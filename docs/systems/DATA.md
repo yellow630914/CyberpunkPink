@@ -929,6 +929,8 @@
 
 樣本只列和舊格式不同的欄位，其餘照 NPC_SYSTEM 第 12 節。
 
+- **關係條目的 `rel`**（關係標籤，M6 實作）：字串或 `null`，預設 `戀人`、`伴侶`、`前任`、`朋友`、`宿敵`，世界編輯器可以新增。事件與任務用效果 `relation_tag { npc, tag \| null }` 設、條件 `relation_tag { npc, tag }` 與 `lover` 讀（EVENTS 2.2、2.4 節）。
+
 ## 9. 委託副本
 
 完整的樣本在 [COMMISSIONS](COMMISSIONS.md) 第 11 節，那一筆已經是階段制的。這裡補三樣它引用到、但還沒有格式的東西。
@@ -1219,7 +1221,7 @@
 | `staff_job`（內容，可蓋，M5-home-people；暫定） | 家務六種：`maid`（派遣女僕）、`robot`（家用機娘）、`cook`（廚師）、`guard`（看門的）、`manager`（店長）、`clerk`（帳房）。每筆 `{ name, wage（週薪，≥ 0）, wage_range?: [最少, 最多]（可談的範圍，看門的 100～300）, effect: { key, value? }, alt?: { key, value? }（機娘的「看家」）, needs?: 家具功能（廚師 `kitchen`、機娘 `charger`）, spy_chance?（女僕 0.1）, faction?, contract?: true（契約人可以做）, how?, note? }`；效果的鍵六種：`comfort`（+2）、`watch`（看家）、`fed`（吃得好）、`guard`（上門 −15）、`shop`（店長；尚未讀）、`chores`（家務上限 +1）。預設工錢：女僕 250、機娘 180、廚師 200、看門的 200、店長 400、帳房 300 |
 | `home_rule.people`（M5-home-people；數字都暫定） | 住戶、同居、家務、訪客、上門、闖空門的數字，資料裡可以蓋其中幾個：`lodge_level` 2、`lodge_loyalty` 40、`lodge_leave` 20、`lodge_week` 1、`cohabit_level` 1、`cohabit_affinity` 80、`cohabit_dc` 18、`cohabit_step` 5、`cohabit_lover` 4、`cohabit_leave` 40、`cohabit_ask_off` 15、`cohabit_day` 1、`cohabit_week_max` 3、`cohabit_comfort` 1、`guest_affinity` 1（住客房的留宿人每週親密度）、`ask_affinity` 20、`ask_dc` 14、`ask_per` 10、`bring_dc` 16、`bring_per` 10、`bring_style` 2、`visit_hours` [2,4]、`visit_gain` [1,3]、`visit_comfort_tier` 2、`visit_comfort_bonus` 1、`visit_base` 30、`visit_conceal` 8、`visit_double` 80、`visit_expose_mult` 2、`visit_expose_clear` 30、`debt_arrears` 2、`warm_check` 1、`fed_hp` 2、`burgle_n` [1,3]、`burgle_dc` 12、`burgle_watch` 4、`burgle_bonus` 0。居家觸發點的機率不在這裡（在 `event_scope`） |
 | 家園狀態（`state.ext.home`，M5-home-people 多的欄位） | 每個住處多：`residents: [{ npc, kind: 'lodger'｜'cohabit', since, room?, gain? }]`（契約人不存在這裡，問掛點 `home.people`）、`staff: [{ id, npc?, job, wage, spy?, since, mode?: 'alt' }]`、`visitors: [{ npc, until（總分鐘）, overnight?, shared? }]`、`asked`（這一週問過的人：`<npc>` 與 `staff:<npc>` → 週的編號）、`exposed_to`（被哪些勢力找到） |
-| 條件（家園的人，M5-home-people） | `home_resident { type?: 'lodger'｜'cohabit'｜'contract', npc? }`（含掛點回來的契約人；住不下的不算）；`home_room { for: 'resident', npc? }`（還住得下一個睡床的人，`npc` 已是住得下的住戶也算）；`home_exposed { faction? }`。`lover`（戀人）**沒有提供者**，同居的 DC −4 暫時用不到（待使用者確認：由誰提供；建議 NPC／親密度系統的關係條目） |
+| 條件（家園的人，M5-home-people） | `home_resident { type?: 'lodger'｜'cohabit'｜'contract', npc? }`（含掛點回來的契約人；住不下的不算）；`home_room { for: 'resident', npc? }`（還住得下一個睡床的人，`npc` 已是住得下的住戶也算）；`home_exposed { faction? }`。`lover`（戀人）讀關係條目的 `rel`（見第 8 節），同居的 DC −4 指向它（M6 實作） |
 | 效果（家園的人，內建專用，`ai: false`） | `home_visitor { npc, hours? }`、`home_expose { faction }`、`home_burgle { n?: [最少, 最多] }`。事件的 `cast` 可寫 `home: 'resident'｜'lodger'｜'cohabit'｜'contract'｜'visitor'｜'staff'`（掛鉤 `director.cast`）；掛點 `home.people` 的回答是 `{ owner, npc, kind: 'contract', job? }` |
 | 狀況與觸發點（家園的人） | 狀況 `home_warmth`（所有檢定 +1）、`well_fed`（生命上限 +2），在家睡一覺後給、下次睡覺換掉；觸發點 `home`、`weekly`、`home_overnight`；報告 `home.resident`、`home.guest`、`home.staff`、`home.weekly`、`home.stay` |
 | `home_mod`（規則表） | 改裝：`name`、`cost`、`days`、`effect: { key, value? }`。內建五種：`hidden`（`stash`）、`shield`（`conceal` +1）、`power`（`power`）、`door`（`door_dc` +4）、`camera`（`camera`）；資料裡同 id 的整筆取代，新的 id 加進去，效果的鍵由讀的功能認 |
