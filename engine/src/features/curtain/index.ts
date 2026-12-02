@@ -48,6 +48,7 @@ import type { CurtainTable, NightEntry, TierId } from './model'
 import { feeLine, feeSettled } from './member'
 import { afterReport } from './after'
 import { onBattleEnd, onBattleStart, onDefeatAccepted, onRound, onSceneEnd } from './battle'
+import { onLiveOpened } from './live'
 import { ctxOf } from './ctx'
 import { foeRefExtra } from './culture'
 import { gigTick, onReplayEnd, tabLine } from './fall'
@@ -215,6 +216,8 @@ export const curtainFeature: Feature = {
       return d ? [d] : undefined
     })
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+    // 內場直播一開播就記上「這一趟開過內場直播」（之後馬上提早收播也還算）：看開播那一份報告的那一拍 live.go 帶的館是 curtain（M5-live-houses；不 import live）
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => onLiveOpened(state, draft))
     // 節點能做的事（遭遇、點單、賞箱、條文、近道、獎品室）
     k.grid.usesOf(OWNER, (g, marker) => {
       const c = ctxOf(k, g.state)

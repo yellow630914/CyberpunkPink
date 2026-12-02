@@ -102,9 +102,12 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: EndBattle, outc
     lines.push(`這一場有 ${h.total} 個亮點（要害 ${h.crits}、過載 ${h.overloads}、一回合倒兩個 ${h.doubles}），場熱 +${gain}。`)
   }
   // 內場直播開著：每場戰鬥結束場熱 +2（CYBERSPACE 8.8）；這一趟記上開過內場直播（之後提早收播也還算）
-  if (liveOn(k, state) && rules.heat.live !== 0) {
-    changes.push(...heatDelta(map, rules.heat.live), ...markLive(k, state, r))
-    lines.push(`內場直播開著，場熱 ${rules.heat.live > 0 ? '+' : ''}${rules.heat.live}。`)
+  if (liveOn(k, state)) {
+    changes.push(...markLive(k, state, r))
+    if (rules.heat.live !== 0) {
+      changes.push(...heatDelta(map, rules.heat.live))
+      lines.push(`內場直播開著，場熱 ${rules.heat.live > 0 ? '+' : ''}${rules.heat.live}。`)
+    }
   }
   // 倒下
   const downs = Object.values(battle.units).filter((u) => u.side === 'ally' && (u.out === 'down' || u.out === 'burnout' || u.out === 'pinned')).length

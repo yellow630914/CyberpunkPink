@@ -6,10 +6,11 @@
 //   打賞加倍（V56）：只加倍館方照場熱算的那一筆（破關在 settle.ts 的 closeRun、落幕在 fall.ts 的 fallDraft）；一筆錢只加倍一次。
 //   內場帶：破關或落幕時，開過內場直播的一趟給一段素材（類型親密、帶 house:curtain、品質照結算時場熱的那一段）；提早離場不給；它和落幕擲的母帶（外流、買回）是兩件事。
 
-import type { Change, GameState, Kernel } from '../../core'
-import { effectCtx } from '../../core'
+import type { Change, GameState, Kernel, ReportDraft } from '../../core'
+import { effectCtx, isRecord } from '../../core'
 import { heatBand } from './heat'
 import type { CurtainRules, RunRecord } from './model'
+import { readCurtain } from './model'
 import { runPatch } from './patch'
 
 /** 簾後館的直播參數（照 live 的資料慣例放在進場那一拍）：觀看數算一半、直播自己那一筆打賞不給（內場的打賞只有館方照場熱算的那一筆）、不進頻道、館方不抽成。 */
@@ -27,6 +28,17 @@ export function liveOn(k: Kernel, state: GameState): boolean {
 /** 直播開著、而這一趟還沒記上「開過」：補一筆（沒有就是空的）。 */
 export function markLive(k: Kernel, state: GameState, run: Pick<RunRecord, 'live'>): Change[] {
   return run.live !== true && liveOn(k, state) ? [runPatch({ set: { live: true } })] : []
+}
+
+/**
+ * 掛點 report.before：開播那一份報告（那一拍 live.go 帶的館是 curtain）就記上「開過」——之後馬上提早收播也還算。
+ * 別的直播（一般的子網、別的館）不算：看那一拍 data.house。
+ */
+export function onLiveOpened(state: GameState, draft: Pick<ReportDraft, 'timeline'>): Change[] | undefined {
+  const r = readCurtain(state).run
+  if (!r || r.over || r.live === true) return undefined
+  const go = draft.timeline.find((b) => b.tag === 'live.go')
+  return go && isRecord(go.data) && go.data.house === HOUSE.id ? [runPatch({ set: { live: true } })] : undefined
 }
 
 /** 這一趟的打賞再乘幾倍：開過內場直播（或結算這一刻直播還開著）是 live_tips_mult，其餘 1。 */
