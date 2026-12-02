@@ -481,6 +481,18 @@
 - 檢定寫成三個值：基本功、屬性、難度。
 - 新加的效果：`neighborhood` 鄰里、`satisfaction` 滿意、`bill` 帳單、`grace` 寬限、`insight` 體悟、`link` 連動、`city_event` 城市的大事。
 - `requires` 可以看主角的性別：`"gender": ["male"]`；也可以看體型（只影響描寫）。
+- **`npc_desc`（效果，事件與任務點都可以用）**：改一位固定 NPC 的描述，用途是任務的結果改變人物，例如走完她的親密任務之後換了髮型、換了穿著、性格多了一句。寫法 `["npc_desc", { "npc": "mugi", "field": "outfit", "op": "append", "text": "她的右手腕多了一條白色的絲帶。" }]`：
+
+| 鍵 | 內容 |
+|---|---|
+| `npc` | 固定 NPC 的 id（夥伴、中間人與 NPCS 第 3、5、6、9、10 節的人物） |
+| `field` | 改哪一段：`appearance` 外觀、`outfit` 穿著、`personality` 性格 |
+| `op` | `replace` 整段換成 `text`；`append` 在原本那一段的後面接上 `text` |
+| `text` | 新的文字，照 [NPCS](../world/NPCS.md) 1.3 節的規則寫，每一句有主詞和動詞 |
+
+  - 改的是這個存檔裡的那位 NPC 的描述，不改設計書、不影響別的存檔；AI 敘事與圖像提示詞之後讀新的描述。同一欄位多次 `append` 依序累加，`replace` 會蓋掉先前所有的 `append`。
+  - 只改描述，不改傾向、數值或旗標；要改傾向用 `tendency` 效果。
+- **`bond` 觸發點的條件**：除了 `affinity` 與關係線段數，`requires` 可以加 `flags_any`（一串旗標，任一個已立起來就算過）、`flags`（全部）與 `flags_none`（都沒有）。格式與任務的條件相同。例：`"requires": { "flags_any": ["cp_shiori_voice", "cp_shiori_end_live"] }`，和親密度與關係線段數的條件一起算（全部成立才進候選）。旗標沒立起來時，這一件不進候選。
 - `feed` 的例子（事件結束三小時後，當事人發一則；八小時後，路人也發一則，只有認識奈奈的人看得到）：
 
 ```json

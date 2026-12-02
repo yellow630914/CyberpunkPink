@@ -2607,7 +2607,7 @@
   - 「說你要投訴。」交涉 DC 19（甜心的人不吃交涉）。成功：店員的笑容停了一秒，她說會轉告料理長，進第二段時料理長先問你想吃什麼，`flag sweetheart_complaint`。失敗：她說感謝您寶貴的意見。
   - 三個選項之後都 `time +24`，進第二段。
 - **第二段：第二天，試吃**。料理長親自來了，粉紅色的廚師服上沾著糖霜，她把長柄湯杓放在床邊，說今天有新口味要試，乖，張嘴。
-  - 「張嘴。」效果：`tendency 口與吞嚥 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`（溺愛與口的動作為主）。
+  - 「張嘴。」效果：`tendency 口與吞嚥 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`（溺愛的口氣，以口交與吞精為主；湯匙與餵食只是料理長的做法）。
   - 「咬緊牙。」定力 DC 19。成功：料理長說不乖的客人她見多了，她有的是時間，`time +24`，第三段的成人場景改成 `gate: ai`。失敗：效果同「張嘴」。
   - 「趁送餐的推車進來時跑。」運動 DC 16。成功：`move （這一區）`、`hostility sweetheart +3`，`bill` 照算（她們會寄帳單來），事件結束。失敗：倉儲保全把你抱回床上，`load +8`，效果同「張嘴」。
   - 之後 `time +24`，進第三段。
