@@ -51,6 +51,14 @@ export class UndoStack {
     this.evicted = null
   }
 
+  /**
+   * 從最新數來第 i 步開始前的狀態（不複製，只讀；i 從 1 起，1 是最新一步）。沒有那一步回傳 null。
+   * 一次回退多步時，每一步「從哪個狀態往回」要問活動擋不擋（Game.undoSteps）。
+   */
+  peek(i: number): GameState | null {
+    return Number.isInteger(i) && i >= 1 && i <= this.steps.length ? this.steps[this.steps.length - i]!.state : null
+  }
+
   /** 回退 n 步：回傳那一步開始前的狀態（複製過的）。n 不是正整數、或沒有那麼多步，回傳 null，什麼都不動。 */
   pop(n = 1): GameState | null {
     if (!Number.isInteger(n) || n < 1 || n > this.steps.length) return null

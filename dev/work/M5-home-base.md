@@ -62,3 +62,9 @@ M5-core-seams（家的地圖種類）。做的時候不要有別的工單在改 
 ## 完成時回報
 
 改了哪些檔、測試結果、改了哪些既有測試與為什麼、跟著改 import 的檔案清單、V46、V47 對不上的地方。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎 `features/home/`（`model.ts`、`ops.ts`、`enter.ts`、`layouts.ts`、`view.ts`、`index.ts`）、`features/rest/`（住處整份搬走，留喘口氣與睡一覺；`sleep_recover_pct`、問條件）、`features/explore/`（`uses.ts`、`walk.ts` 各加 `isHomeMapKind`）、`features/index.ts`（`homeFeature` 排在 `restFeature` 前）、`tests/features/M5-home-base.test.ts`（42 條）、`tests/fixtures/saves/v4-m5-rest-home.json`。
+跟著換的：`testkit/scenarios.ts`、`testkit/steps.ts`（import）、`ui/src/stores/engine.ts`（import 與 `lockWeeks` 改問 `homeRules`）、`ui/tests/fixui/M2-fix-ui-b.test.ts`（import）、`engine/tests/` 十幾份（import、功能清單、`readRest(..).home` 換成 `legacyHome(..)`；其中 M2-rest-housing 兩條的預期改了：安全屋取代「同時只有一個家」、人不在時睡處的名字，見回報）。
+暫定讀法與缺的介面見回報（總指揮同步進設計書）。

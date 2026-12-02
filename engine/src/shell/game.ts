@@ -1,11 +1,12 @@
 // L7 外殼：一局遊戲的門面。ui 的 store 包住的就是這個：呼叫它的動作、拿回報告、把狀態交給畫面。
 // 這裡不寫規則，只把核心、功能、AI 任務鏈、存檔與回退接在一起。
 
-import type { BattleInput, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, SegmentId, SnapshotSlot, Weekday } from '../core/types'
+import type { BattleInput, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
 import { contentWarnings, createKernel, readyFeatures } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
 import { ActionBlocked } from '../core/action/action'
+import type { IntentCtx } from '../core/action/intents'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
@@ -20,7 +21,7 @@ import { blankState } from '../core/state/blank'
 import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
 import { sanitizeRules } from '../core/state/saveRules'
-import { clone, replaceInPlace } from '../core/util/clone'
+import { clone, deepEqual, diffPaths, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
 import type { ChainEnv, ChainStatus, StepRequest } from './ai/chain'
@@ -39,13 +40,16 @@ import { registerSceneTasks } from './ai/sceneTasks'
 import type { PartChainInput } from './ai/partChain'
 import { PART_CHAIN, partChain } from './ai/partChain'
 import { PART_TASK, registerPartTask } from './ai/partTask'
+import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
+import { registerTextTask } from './ai/textTask'
+import { TextFiller } from './texts'
 import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderSource } from './ai/provider'
 import { Limiter } from './ai/provider'
 import type { AiSettings } from './ai/settings'
-import { ProviderHub, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
+import { ProviderHub, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv } from './ai/tasks'
-import { IDLE_TIMEOUT_MS, TaskRegistry } from './ai/tasks'
+import { IDLE_TIMEOUT_MS, TaskRegistry, runTask } from './ai/tasks'
 import type { SaveMeta } from './save'
 import { packSave, saveMeta, snapshotText, unpackSave } from './save'
 import { UndoStack } from './undo'
@@ -165,6 +169,15 @@ export interface StepActions {
   reroll: string | null
 }
 
+/** Game.readIntent 的結果：picks 一定過得了判讀的清單（AI 交的經過 k.intents.check；退路是功能宣告的 fallback）。 */
+export interface IntentResult {
+  picks: Record<string, string[]>
+  /** ai：AI 交的、驗證過；fallback：用了功能宣告的退路（AI 關著、這個判讀被關掉、沒有服務商、逾時、被拒絕、驗證不過、玩家沒寫字） */
+  source: 'ai' | 'fallback'
+  /** 走退路是因為 AI 試過了卻沒成（驗證不過的每一條、或失敗的原因）；AI 沒有被問（關著、被關掉）時沒有這個鍵 */
+  problems?: string[]
+}
+
 type Listener = (state: GameState, reports: Report[]) => void
 
 /** 報告的 launch 最多連開幾層（開出來的活動的開始報告自己又帶 launch……）；超過丟錯，防止兩個功能互相觸發個沒完（dev/adr/0016 第二節）。 */
@@ -192,6 +205,8 @@ export class Game {
   /** 正在跑 part_unreg 的那幾筆（同一筆同時只跑一條；Game.unregDeliver） */
   private unregBusy = new Map<string, Promise<ActResult>>()
   private taskEnv: TaskEnv
+  /** 文字槽的背景執行（k.texts；報告的 texts 代辦與 fillTexts；dev/work/M5-core-ai.md） */
+  private readonly textFiller: TextFiller
   /** 任務鏈的環境：套用時的提交走 commitWithLaunch（報告帶的 launch 在同一次提交裡開；開不成整條鏈的套用不成立） */
   private readonly chainEnv: ChainEnv
 
@@ -212,6 +227,20 @@ export class Game {
     registerFreeActionTasks(this.k, this.tasks)
     registerSceneTasks(this.k, this.tasks)
     registerPartTask(this.k, this.tasks)
+    registerIntentTask(this.tasks)
+    registerTextTask(this.tasks)
+    const game = this
+    this.textFiller = new TextFiller({
+      k: this.k, hub: this.hub, tasks: this.tasks, taskEnv: this.taskEnv,
+      // state 在建構的最後才放進來（blankState）：用 getter 讀現在的
+      get state() { return game.state },
+      settings: () => this.settings, blockOf: (doing) => this.blockOf(doing), busy: () => this.last?.run.status === 'running',
+      filled: (reports, seqBefore) => {
+        // 最新一樓的鏈套用之後只有這一份報告接在後面：流水號跟著走，它還能重試（重試把這份寫回去的字也一併收回，重新套用時會再請一次）
+        if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
+        this.notifyListeners(reports)
+      },
+    })
     this.chains.register(freeActionChain())
     this.chains.register(adultActionChain())
     this.chains.register(sceneRoundChain())
@@ -232,14 +261,26 @@ export class Game {
     return () => { this.listeners = this.listeners.filter((x) => x !== fn) }
   }
 
-  private notify(reports: Report[]): void {
+  private notifyListeners(reports: Report[]): void {
     for (const fn of this.listeners) fn(this.state, reports)
+  }
+
+  /**
+   * 一步做完了：通知畫面，並處理報告帶的 texts 代辦（請外殼在背景替那幾格寫字；被收回的報告不算）、把背景留著的字套上去（最新一條鏈不跑的時候）。
+   * 背景寫回去的那份 text.fill 報告自己只通知畫面（notifyListeners），不再進這裡。
+   */
+  private notify(reports: Report[]): void {
+    this.notifyListeners(reports)
+    for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
+    this.textFiller.flush()
   }
 
   setAiSettings(raw: unknown): void {
     this.settings = sanitizeAiSettings(raw)
     // 關掉 AI：進行中的步驟被取消
     if (!this.settings.ai && this.last?.run.status === 'running') this.last.run.cancel()
+    // 關掉 AI：背景還在寫的字也不要了
+    if (!this.settings.ai) this.textFiller.drop()
   }
 
   /**
@@ -266,6 +307,7 @@ export class Game {
       }
     }
     this.last?.run.cancel()
+    this.textFiller.drop()
     replaceInPlace(this.state, fresh)
     this.undo.clear()
     this.last = null
@@ -306,6 +348,7 @@ export class Game {
   /** 這一步裡有一份報告帶 rewind、而且做了：回到快照之後不能回退到這之前（和 rewind 一樣），最新的鏈也不能再重試。 */
   private afterRewind(): void {
     this.last?.run.cancel()
+    this.textFiller.drop()
     this.undo.clear()
     this.last = null
   }
@@ -539,6 +582,8 @@ export class Game {
     if (block) throw new Error(block)
     const { run, before } = this.last!
     if (run.status === 'applied') {
+      // 套用過的最新一樓被收回重來：它（與背景正在替它寫的字）都作廢，重新套用時再請一次
+      this.textFiller.drop()
       replaceInPlace(this.state, clone(before))
       run.reopen()
       this.last!.seqAfter = null
@@ -613,6 +658,55 @@ export class Game {
     run.reports = reports
     for (const s of run.steps) s.status = 'skipped'
     return { status: 'applied', run, reports }
+  }
+
+  // ---- 判讀與文字槽（dev/work/M5-core-ai.md；dev/adr/0020 第十一節；AI_TASKS 第 1 節、2.4～2.6 節） ----
+
+  /**
+   * 判讀：把玩家寫的一段文字判成功能宣告（k.intents）的封閉清單裡的值。唯讀：不改狀態、不提交任何東西、不碰亂數；功能的入口照常收 picks（例：時段直播的 plan）。
+   * - AI 關著、這個判讀被設定關掉（intentOn）、沒有服務商（成人路由沒有來源也一樣）、玩家沒寫字：不發請求，直接回功能宣告的 fallback（source: 'fallback'）。
+   * - 否則跑 intent 這個任務：玩家的文字原樣放進 <request>；結果過 k.intents.check，有問題帶著錯誤重試一次，還是不過、逾時、被拒絕（softFail）都走 fallback，
+   *   problems 是那一次失敗的每一條原因。回傳的 picks 一定在清單裡。
+   * - 清單照呼叫當下的狀態算（同一個判讀在不同狀態下收的值不一樣）；ctx 是功能自己帶的情境，原樣交給 fields、fallback、adult。
+   * 沒有這個判讀丟錯。
+   */
+  async readIntent(id: string, text: string, ctx: IntentCtx = {}): Promise<IntentResult> {
+    const def = this.k.intents.get(id)
+    if (!def) throw new Error(`沒有 ${id} 這個判讀`)
+    const state = this.state
+    // 判讀是唯讀的：fields、fallback、adult 都是純函式；嚴格模式替它們把關
+    const guard = this.k.strict ? clone(state) : null
+    const fields = def.fields(state, ctx)
+    const fallback = def.fallback(state, ctx)
+    const adult = def.adult?.(state, ctx) === true
+    if (guard && !deepEqual(guard, state)) throw new Error(`判讀 ${id} 的 fields／fallback／adult 直接改了狀態：${diffPaths(guard, state).join('、')}`)
+    if (this.k.strict) {
+      const bad = this.k.intents.check(def, state, ctx, fallback).problems
+      if (bad.length > 0) throw new Error(`判讀 ${id} 的 fallback 自己就過不了清單：${bad.join('；')}`)
+    }
+    const settings = this.settings
+    const live = settings.ai && intentOn(settings, id) && text.trim() !== '' && this.hub.resolve(settings, INTENT_TASK, { adult }) !== null
+    if (!live) return { picks: fallback, source: 'fallback' }
+    const task = this.tasks.get(INTENT_TASK)!
+    const out = await runTask(this.taskEnv, task, { id, describe: def.describe, fields, text, fallback }, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    if (out.status === 'done' && out.value) return { picks: out.value as Record<string, string[]>, source: 'ai' }
+    const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+    return { picks: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
+  }
+
+  /**
+   * 請外殼替這幾格文字跑一次背景的重寫（給「純函式的畫面」用：畫面打開時替還沒有字的格子補；規矩和報告的 texts 代辦一樣）。
+   * slot 是 k.texts 的文字槽，refs 是那幾格。AI 關著、這一槽被關掉、那一格不在、正在跑或排著的格子都不發請求；同一格連叫兩次只跑一次。
+   * 回傳的 Promise 在背景的任務都結束之後才完成（畫面不必等它；永遠不丟錯）。
+   */
+  fillTexts(slot: string, refs: string[]): Promise<void> {
+    this.textFiller.request(refs.map((ref): ReportText => ({ slot, ref })), 'screen')
+    return this.textFiller.idle()
+  }
+
+  /** 背景的文字槽任務都結束了（測試與要等字的畫面用）。永遠不丟錯。 */
+  textsIdle(): Promise<void> {
+    return this.textFiller.idle()
   }
 
   // ---- 戰鬥（COMBAT_SYSTEM；dev/adr/0010、0011）：每一步是一份報告，直接提交；結束時跑 battle_end 這條鏈 ----
@@ -694,7 +788,7 @@ export class Game {
    * 回到一份快照那一刻（保留之後的紀錄；見 rewind）。比它晚存的快照與它自己一起丟掉，比它早的留著。
    * 失敗回傳錯誤訊息；成功回傳 null。
    */
-  rewindTo(id: string, opts: { summary: string; fresh?: boolean }): string | null {
+  rewindTo(id: string, opts: { summary: string; fresh?: boolean; reason?: ReportRewind['reason'] }): string | null {
     const i = this.state.snapshots.findIndex((x) => x.id === id)
     if (i < 0) return '沒有這份快照。'
     const keep = clone(this.state.snapshots.slice(0, i))
@@ -709,12 +803,12 @@ export class Game {
    * 找不到那種快照、回不去回傳原因（狀態不變）；成功回傳 null。
    * o.fresh（見 ReportRewind.fresh）：回去之後亂數的游標往前推，骰子不固定；一般的回退不給。
    */
-  rewindToKind(kind: string, summary: string, o: { fresh?: boolean } = {}): string | null {
+  rewindToKind(kind: string, summary: string, o: { fresh?: boolean; reason?: ReportRewind['reason'] } = {}): string | null {
     const block = this.blockOf(`rewind:${kind}`)
     if (block) return block
     const slot = [...this.state.snapshots].reverse().find((x) => x.kind === kind)
     if (!slot) return noSnapshotOfKind(kind)
-    return this.rewindTo(slot.id, { summary, ...(o.fresh ? { fresh: true } : {}) })
+    return this.rewindTo(slot.id, { summary, ...(o.fresh ? { fresh: true } : {}), ...(o.reason ? { reason: o.reason } : {}) })
   }
 
   /**
@@ -726,10 +820,11 @@ export class Game {
     const asked = reports.filter((r) => r.rewind)
     if (asked.length === 0) return
     if (asked.length > 1) throw new Error(`同一步裡有 ${asked.length} 份報告都帶 rewind（${asked.map((r) => r.action ?? r.id).join('、')}）：一步只能回到一份快照。`)
-    const { kind, summary } = asked[0]!.rewind!
+    const { kind, summary, reason } = asked[0]!.rewind!
+    if (reason !== undefined && reason !== 'retreat' && reason !== 'fail') throw new Error('rewind.reason 要是 retreat（撤退）或 fail（失敗）')
     const at = tx.work.snapshots.map((x) => x.kind).lastIndexOf(kind)
     if (at < 0) throw new ActionBlocked(noSnapshotOfKind(kind))
-    const res = this.restoreFrom(tx.work, tx.work.snapshots[at]!.raw, summary, clone(tx.work.snapshots.slice(0, at)), asked[0]!.rewind!.fresh === true)
+    const res = this.restoreFrom(tx.work, tx.work.snapshots[at]!.raw, summary, clone(tx.work.snapshots.slice(0, at)), asked[0]!.rewind!.fresh === true, reason)
     if (typeof res === 'string') throw new ActionBlocked(res)
     replaceInPlace(tx.work, res.next)
     const retracted = new Set(res.next.reports.filter((r) => r.retracted).map((r) => r.id))
@@ -1007,6 +1102,7 @@ export class Game {
       return `讀檔時的修復沒有成功，這份存檔沒有讀進來（${(e as Error).message}）。`
     }
     this.last?.run.cancel()
+    this.textFiller.drop()
     replaceInPlace(this.state, next)
     this.undo.clear()
     this.last = null
@@ -1035,10 +1131,11 @@ export class Game {
    * - 最後提交一份報告交代這件事，summary 是那一段特別的敘述（由發起的功能寫）。
    * 失敗時回傳錯誤訊息，狀態不變；成功回傳 null。之後不能回退到這之前。
    */
-  rewind(raw: string, opts: { summary: string; fresh?: boolean }, keepSnapshots?: SnapshotSlot[]): string | null {
-    const res = this.restoreFrom(this.state, raw, opts.summary, keepSnapshots, opts.fresh === true)
+  rewind(raw: string, opts: { summary: string; fresh?: boolean; reason?: ReportRewind['reason'] }, keepSnapshots?: SnapshotSlot[]): string | null {
+    const res = this.restoreFrom(this.state, raw, opts.summary, keepSnapshots, opts.fresh === true, opts.reason)
     if (typeof res === 'string') return res
     this.last?.run.cancel()
+    this.textFiller.drop()
     replaceInPlace(this.state, res.next)
     this.undo.clear()
     this.last = null
@@ -1053,14 +1150,14 @@ export class Game {
    * current 是現在的狀態（讀它，不改它）。失敗回傳錯誤訊息。規矩見 rewind。
    * fresh：亂數的游標接在「現在」之後再往前推一格（比快照的、比現在的都大），回去之後的骰子換一批；沒給就照快照的亂數（固定骰值）。
    */
-  private restoreFrom(current: GameState, raw: string, summary: string, keepSnapshots?: SnapshotSlot[], fresh = false): { next: GameState; reports: Report[] } | string {
+  private restoreFrom(current: GameState, raw: string, summary: string, keepSnapshots?: SnapshotSlot[], fresh = false, reason?: ReportRewind['reason']): { next: GameState; reports: Report[] } | string {
     const r = unpackSave(raw)
     if (!r.ok) return r.error
     const next = r.file.state
     const kept = next.reports.length
     if (kept > current.reports.length || next.reports.some((x, i) => current.reports[i]!.id !== x.id)) return '這份快照不是這一局更早的狀態，不能用來撤退。'
     try {
-      const changes = this.k.hooks.run('rewind.keep', { current, restored: next }).flatMap((x) => x.result)
+      const changes = this.k.hooks.run('rewind.keep', { current, restored: next, ...(reason ? { reason } : {}) }).flatMap((x) => x.result)
       next.reports = [...next.reports, ...current.reports.slice(kept).map((x) => ({ ...clone(x), retracted: true }))]
       next.chains = clone(current.chains)
       next.seq = { ...current.seq }
@@ -1091,9 +1188,15 @@ export class Game {
    */
   undoSteps(n = 1): boolean {
     if (this.undoBlock() !== null) return false
+    // 一次回退多步時，中間經過的每一個狀態（第 2 步從第 1 步回到的那個狀態往回……）也都要問：不能一口氣越過直播中（M5-core-ai 順手補）
+    for (let i = 1; i < n && i < this.undo.size; i++) {
+      const passing = this.undo.peek(i)
+      if (passing && this.k.activity.denied(passing, 'undo') !== null) return false
+    }
     const restored = this.undo.pop(n)
     if (!restored) return false
     this.last?.run.cancel()
+    this.textFiller.drop()
     this.last = null
     replaceInPlace(this.state, restored)
     this.notify([])
