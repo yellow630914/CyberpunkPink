@@ -11,13 +11,13 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import type { Actor, Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
+import type { Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { ActionBlocked, computeDegree, deriveRng, effectCtx, meterOf, toMinutes } from '../../src'
 import { FEATURES } from '../../src/features'
 import { channelFeature, airEpisode, episodePreview, fund, openChannel } from '../../src/features/channel'
 import type { EpisodeInput } from '../../src/features/channel'
 import {
-  DEFAULT_IDOL_RULES, HANDSHAKE_OPTION, episodeAnswer, freeArmyUsed, guardBlock, guardBlocks, guardTier, handshakeNumbers, idolFeature, idolRules, idolView, idolTier, isIdol, openAnswer, passivesAnswer, pickIdol, readIdol,
+  DEFAULT_IDOL_RULES, HANDSHAKE_OPTION, freeArmyUsed, guardBlock, guardBlocks, guardTier, handshakeNumbers, idolFeature, idolRules, idolView, idolTier, isIdol, openAnswer, passivesAnswer, pickIdol, readIdol,
   settleWeek, singBlock, singBlocks, singNumbers, singOut, tierOfPopularity, usesLeft, usesMax, useGuard, weeklyDrafts,
 } from '../../src/features/idol'
 import { ruleProblems } from '../../src/features/idol/model'
@@ -1075,7 +1075,5 @@ describe('不依賴別的功能、分層與狀態', () => {
     g.commit(useGuard(g.k, g.state, { what: 'errand' }))
     expect(JSON.parse(JSON.stringify(g.state.ext.idol))).toEqual(g.state.ext.idol)
     expect(idolOf(g).guard.pc!.used).toBe(1)
-    void episodeAnswer
-    void guardBlocks
   })
 })
