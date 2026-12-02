@@ -297,8 +297,6 @@ export interface OpinionBuild {
   setup: OpinionSetupDraft
   /** 寫進副本 links 的結果連動（模板有寫才有） */
   links: Record<string, ResultLink>
-  /** 守方的議題沒有委託人，退回目標勢力了 */
-  employerFallback: boolean
 }
 
 /** 組一件委託的 opinion_setup 骨架。scores 是已經挑好的分數列；strength 是這件委託的 opinion_setup.opponent 的強度。 */
@@ -307,7 +305,7 @@ export function buildOpinionSetup(o: {
   rounds: number; scores: Record<string, number>; types: string[]; links: Record<string, unknown>
 }): OpinionBuild {
   const defending = (DEFENDING_KINDS as readonly string[]).includes(o.tpl.topic_kind)
-  const employerFallback = defending && o.employer === undefined
+  // 守方（滅火、洗白）的議題是委託人的勢力；沒有委託人時退回目標勢力（M4 之後生成的委託寫 commission.employer，只有那一區沒有別的勢力可以當委託人才沒有）
   const faction = defending && o.employer !== undefined ? o.employer : o.target
   const results: Record<string, ResultLink> = {}
   for (const [key, id] of [['major', 'op_major'], ['minor', 'op_minor'], ['lost', 'op_lost']] as const) {
@@ -327,6 +325,6 @@ export function buildOpinionSetup(o: {
       ...(o.tpl.base ? { base: clone(o.tpl.base) } : {}),
       ...(fromLinks.length > 0 ? { from_links: fromLinks } : {}),
     },
-    links: results, employerFallback,
+    links: results,
   }
 }

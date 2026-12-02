@@ -12,3 +12,11 @@
 - 好感度增長的控制：中間人用相關任務當門檻；生成的 NPC（行者、普通人）各一套模板；其他固定 NPC 套通用模板，保留旗標解鎖的接口、可切成夥伴式（第 5 點）。
 - 夥伴同意時可以帶夥伴一起打工（第 13 點；也可以提前到 M5 收尾）。
 - 建角的身體細節分類（胸的大小與外觀類型、腰臀大腿手足的粗細與類型、臉的陽剛到女性化）：設計書先定，程式排 M6 前段（第 16 點；TS 系統的前置）。
+
+## fixer-opinion 留下的（2026-12-02）
+- **opinion 認不得 `pr_generic`**（重要）：生成的委託對不上勢力時寫 `{ id: 'pr_generic', strength }`，`features/opinion/faceopen.ts` 的 `faceOpenSetup` 當內容 id 擋下。改法：內容裡沒有 `pr_generic` 時當作沒給對手，交給 `foeFor`，強度由 `setup.strength` 帶。
+- `features/commission/model.ts` 的 `opinionSetupRequired` 可以改成一律嚴格（舊測試夾具跟著補 `opinion_setup`）。
+- 開場表欄位不夠：COMMISSION_TEMPLATES 的 `deny_first_null`、`opponent_pr_per_round`、`opponent_strength`、`opponent_fuel`、`reveal_opponent`、`base_whitewash` 在 DATA 9.1 與 commission 格式都沒有（滅火、爆料、抹黑的特殊連動差這幾個）。
+- 「同一件事兩邊都有人接」（詞條 `double_booked`、`rival_crew`）沒有機制：要生成器同時給另一側委託、共用議題 id、對手指到一支同行。
+- 設計書不一致：滅火的議題類型 COMMISSION_TEMPLATES 寫 `firefight`，opinion 是 `douse`（改設計書）。8 家主要企業強度 +1 沒做。
+- 紅燈：`tests/probe/contract.probe.test.ts` 要求每個活動都放行 `commit:contract.choose`，`defeat.entry` 照設計不放行（和 battle、defeat 同一組例外），探針要跟著列例外。

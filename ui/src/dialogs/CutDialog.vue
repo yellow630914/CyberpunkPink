@@ -4,127 +4,70 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { useGame } from '../stores/game'
+import RecordsTab from '../components/media/RecordsTab.vue'
+import LibraryTab from '../components/media/LibraryTab.vue'
+import CutTab from '../components/media/CutTab.vue'
+import PublishPane from '../components/media/PublishPane.vue'
+import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { ANGLES, PUBLISH, cutStats, footageQuality, type Angle, type Footage, type MediaRecord } from '../data/media'
-import { d20 } from '../lib/combat/rng'
 
 /**
- * 素材與剪片（對話框，MEDIA 第 1～5 節、mockups/overlays.html#cut）：紀錄 → 做成素材 → 剪（一到三段、一個角度）→ 發布。
- * 錄影義體開著時一直在錄；一則紀錄只能轉一次，超過一週才轉品質 −1。剪片花一個時段，在住處或轉播站做。
- * 對話框：它是頻道的一個工具，從頻道或家園的攝影間打開，做完回到原處。
+ * 素材與剪片（對話框，MEDIA 第 1～5 節、UI.md 6.4 節）：紀錄 → 做成素材 → 素材庫 → 剪（一到三段、一個角度）→ 發布。
+ * 三個分頁：紀錄、素材庫、剪片；選了一件素材或片之後右欄是發布。抬頭是錄影的開關。
+ * 這個畫面只編排：讀 stores/engine.ts 的 media、呼叫它的動作；品質、三個數字、次數、價錢、風險、能不能做都是引擎的答案。
+ * 從主畫面紀錄的一則打開時，帶 record（那一則的 id）與 tab。
  */
-defineProps<{ entryId: number; stacked?: boolean }>()
-const g = useGame()
+const props = defineProps<{ entryId: number; stacked?: boolean; tab?: string; record?: string | null }>()
+const e = useEngine()
 const ui = useUi()
-const tab = ref('cut')
-const m = g.media
-const parts = ref<string[]>([])
-const angle = ref<Angle>('揭弊')
-const forged = ref(false)
-const chosen = computed(() => parts.value.map(id => m.footage.find(f => f.id === id)!).filter(Boolean) as Footage[])
-const stats = computed(() => cutStats(chosen.value, angle.value, forged.value))
-function convert(r: MediaRecord) {
-  if (!r.recorded || r.converted) return
-  r.converted = true
-  m.footage.push({ id: `f${Date.now()}`, name: r.name, kind: r.kind, quality: footageQuality(r, g.day), who: ['藍鯨物流'], truth: '真的', exclusive: !r.live })
-  ui.toast(`「${r.name}」做成素材了。`)
+const tab = ref(props.tab ?? 'records')
+const selected = ref<string | null>(null)
+const v = computed(() => e.media.view())
+const rec = computed(() => v.value.rec)
+const sub = computed(() => {
+  const who = v.value.recorder
+  return `錄影${rec.value ? '開著' : '關著'}${who ? `・最高的鏡頭是${who.name}的` : ''}`
+})
+const tabs = computed(() => [
+  { id: 'records', label: '紀錄' },
+  { id: 'library', label: '素材庫' },
+  { id: 'cut', label: '剪片' },
+])
+const recBlock = computed(() => e.media.recordingBlock(!rec.value))
+async function toggleRec(): Promise<void> {
+  const r = await e.media.setRecording(!rec.value)
+  if (r.status !== 'applied') ui.toast(r.reason ?? '現在開關不了。', 'warn')
 }
-const recReason = (r: MediaRecord) => (!r.recorded ? '這一則沒錄到（錄影關著）。' : r.converted ? '一則紀錄只能轉一次。' : null)
-function togglePart(id: string) {
-  const i = parts.value.indexOf(id)
-  if (i >= 0) parts.value.splice(i, 1)
-  else if (parts.value.length < 3) parts.value.push(id)
-  else ui.toast('一支片最多三段素材。', 'warn')
+function onCut(ref: string | null): void {
+  tab.value = 'library'
+  if (ref) selected.value = ref
 }
-const cutReason = computed(() => (!parts.value.length ? '先選一到三段素材。' : null))
-function cut() {
-  const s = stats.value
-  let note = ''
-  if (forged.value) { const die = d20(Math.random); note = die + 5 >= 13 ? `偽造：介面 1d20(${die}) + 5 對 13，做得像真的。` : `偽造：介面 1d20(${die}) + 5 對 13，有破綻（風險再 +2）。` }
-  m.cuts.unshift({ id: `c${Date.now()}`, name: chosen.value.map(f => f.name).join('＋'), parts: [...parts.value], angle: angle.value, looks: s.looks, cred: s.cred, risk: s.risk + (note.includes('破綻') ? 2 : 0), forged: forged.value })
-  g.advance(240)
-  g.addLog({ prose: [`你花了一個時段把${chosen.value.map(f => `「${f.name}」`).join('、')}剪成一支片，角度是${angle.value}。${note}`] })
-  parts.value = []
-  tab.value = 'publish'
-}
-function publish(cutId: string, how: string) {
-  const c = m.cuts.find(x => x.id === cutId)!
-  const p = PUBLISH.find(x => x.id === how)!
-  c.published = p.name
-  let res = ''
-  if (how === 'upload') {
-    const die = d20(Math.random)
-    const subs = c.looks * 8, cred = c.angle === '揭弊' || c.angle === '英雄' ? 1 : -1
-    g.channel.subs += subs
-    g.channel.cred = Math.max(0, Math.min(100, g.channel.cred + cred))
-    res = die <= c.risk ? `出事了（擲出 ${die} 對風險 ${c.risk}）：被拍到的勢力敵對值上升。` : `訂閱 +${subs}、公信力 ${cred >= 0 ? '+' : ''}${cred}。`
-    if (die <= c.risk) g.hostility['藍鯨'] = (g.hostility['藍鯨'] ?? 0) + 3
-  } else if (how === 'sell') { const v = c.looks * 120; g.money.acc += v; res = `賣斷：帳戶 +${v}。` }
-  else if (how === 'card') res = `變成一張「${ANGLES.find(a => a.id === c.angle)!.card}」牌，下一場相關的輿論戰帶進牌庫。`
-  else res = `${p.name}：${p.what}。`
-  g.addLog({ prose: [`片「${c.name}」：${res}`] })
-  ui.toast(res)
-}
+const showPublish = computed(() => selected.value !== null && tab.value === 'library')
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="素材與剪片" :sub="`錄影義體：${m.recording ? '開著（一直在錄）' : '關著'}`" size="xl">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="素材與剪片" :sub="sub" size="xl">
     <template #header>
-      <Tabs v-model="tab" :tabs="[{ id: 'rec', label: '紀錄' }, { id: 'cut', label: '剪片' }, { id: 'publish', label: '發布' }]" />
-      <button type="button" class="btn sm" :class="{ pri: m.recording }" :aria-pressed="m.recording" @click="m.recording = !m.recording">錄影 {{ m.recording ? '開' : '關' }}</button>
-      <Hint title="錄影">錄影義體開著時一直在錄，不必操作。一直錄著有代價：被捕時紀錄是證據；有些場所與對象不准錄。這是要不要關掉它的理由。</Hint>
+      <Tabs v-model="tab" :tabs="tabs" />
+      <ReasonButton sm :pri="rec" :reason="recBlock" :aria-pressed="rec" data-rec-toggle @go="toggleRec">錄影 {{ rec ? '開' : '關' }}</ReasonButton>
+      <Hint title="錄影">錄影義體（隊伍裡有人裝著）開著時，一件事結束就記一則紀錄，不必操作。一直錄著有代價：被捕時紀錄是證據；有些場所不准錄。關掉它是玩家的選擇。</Hint>
     </template>
-    <div v-if="tab === 'rec'" class="grid2">
-      <div v-for="r in m.records" :key="r.id" class="lrow">
-        <span class="dot" :class="{ on: r.recorded }">●</span>
-        <span class="grow"><b>{{ r.name }}</b><small>第 {{ r.day }} 天・{{ r.kind }}・{{ r.recorded ? (r.converted ? '已經轉成素材' : '錄到') : '已關閉錄影' }}{{ g.day - r.day > 7 ? '・超過一週，品質 −1' : '' }}</small></span>
-        <ReasonButton sm :reason="recReason(r)" @go="convert(r)">做成素材</ReasonButton>
+    <p v-if="!rec" class="off" data-rec-off>關著的時候發生的事不會留下素材。</p>
+    <div class="wrap" :class="{ two: showPublish }">
+      <div class="main">
+        <RecordsTab v-if="tab === 'records'" :focus="record ?? null" />
+        <LibraryTab v-else-if="tab === 'library'" :selected="selected" @select="(r: string) => (selected = r)" />
+        <CutTab v-else @done="onCut" />
       </div>
-    </div>
-    <div v-else-if="tab === 'cut'" class="ct">
-      <section class="panel cut pad stack">
-        <p class="h">素材・選一到三段<Hint>類型：戰鬥、醜聞、罪證、親密、名人、日常。品質 1～5 在轉的時候就定了。獨家：別人也拍到，或直播過的就不算。</Hint></p>
-        <button v-for="f in m.footage" :key="f.id" type="button" class="lrow" :class="{ on: parts.includes(f.id) }" :data-footage="f.id" @click="togglePart(f.id)">
-          <span class="kc" :style="{ '--c': 'var(--ap)' }">{{ f.kind }}</span>
-          <span class="grow"><b>{{ f.name }}</b><small>拍到：{{ f.who.join('、') }}・{{ f.truth }}{{ f.exclusive ? '・獨家' : '' }}</small></span>
-          <span class="mono">品質 {{ f.quality }}</span>
-        </button>
-      </section>
-      <section class="panel cut pad stack">
-        <p class="h">角度</p>
-        <div class="grid2" style="--col-min: 150px">
-          <button v-for="a in ANGLES" :key="a.id" type="button" class="lrow ang" :class="{ on: angle === a.id }" @click="angle = a.id"><span class="grow"><b>{{ a.id }}</b><small>{{ a.card }}・{{ a.what }}</small></span></button>
-        </div>
-        <label class="fg"><button type="button" class="switch" :class="{ on: forged }" :aria-pressed="forged" aria-label="偽造" @click="forged = !forged" /><span>偽造：擲介面，風險 +5</span></label>
-        <div class="nums">
-          <div><span class="k">看點</span><b class="big-num">{{ stats.looks }}</b></div>
-          <div><span class="k">可信</span><b class="big-num">{{ stats.cred }}</b></div>
-          <div><span class="k">風險</span><b class="big-num" :class="{ 'warn-t': stats.risk >= 5 }">{{ stats.risk }}</b><small>d20 擲出 {{ stats.risk }} 以下出事</small></div>
-        </div>
-        <div class="go"><ReasonButton pri :reason="cutReason" data-cut @go="cut">剪（一個時段）</ReasonButton></div>
-      </section>
-    </div>
-    <div v-else class="stack">
-      <div v-if="!m.cuts.length" class="empty-note">還沒有剪好的片。</div>
-      <section v-for="c in m.cuts" :key="c.id" class="panel cut pad">
-        <div class="ch"><b class="t-card">{{ c.name }}</b><span class="tag">{{ c.angle }}</span><span class="t-fine">看點 {{ c.looks }}・可信 {{ c.cred }}・風險 {{ c.risk }}</span><span v-if="c.published" class="tag hot">{{ c.published }}</span></div>
-        <div class="grid2" style="--col-min: 220px">
-          <button v-for="p in PUBLISH" :key="p.id" type="button" class="lrow" :class="{ 'is-unavailable': !!c.published }" :aria-disabled="!!c.published || undefined" @click="c.published ? ui.toast('這支片已經發布過了。', 'warn') : publish(c.id, p.id)"><span class="grow"><b>{{ p.name }}</b><small>{{ p.what }}</small></span></button>
-        </div>
-      </section>
+      <PublishPane v-if="showPublish && selected" :ref-id="selected" @close="selected = null" />
     </div>
   </Dialog>
 </template>
 
 <style scoped>
-.ct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.lrow .grow { display: grid; }
-.dot { color: var(--ink-3); } .dot.on { color: var(--hp); }
-.fg { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
-.nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.nums div { display: grid; background: var(--bg-2); padding: var(--space-3); }
-.nums small { color: var(--ink-3); font-size: var(--fs-fine); }
-.ch { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
-@media (max-width: 900px) { .ct { grid-template-columns: minmax(0, 1fr); } }
+.off { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--warn); color: var(--warn); font-weight: 700; font-size: var(--fs-sm); }
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.wrap.two { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); }
+.main { min-width: 0; }
+@media (max-width: 900px) { .wrap.two { grid-template-columns: minmax(0, 1fr); } }
 </style>

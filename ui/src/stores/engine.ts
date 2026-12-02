@@ -2034,6 +2034,8 @@ export const useEngine = defineStore('engine', () => {
     convert: (id: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.convertDraft(game.k, game.state, id), '做成素材'),
     /** 這幾段素材現在七種角度各自選不選得了與原因（引擎的 angleOptions） */
     angles: (parts: string[]): mediaFx.AngleOption[] => ask(() => mediaFx.angleOptions(game.k, game.state, parts), []),
+    /** 七種角度（引擎的內容 footage_angle）：名字、組別、進輿論戰是哪一種牌（重剪時灰掉用，另外問 recutBlock） */
+    angleList: (): Array<{ id: string; name: string; group: mediaFx.AngleGroup; card: mediaFx.CardKind | null }> => ask(() => mediaFx.anglesOf(game.k).map((a) => ({ id: a.id, name: a.name, group: a.group, card: a.card })), []),
     /** 剪之前先看：三個數字與每一項、片的次數、標題與簡介、截斷的提醒、多機位等加成（引擎的 cutPreview） */
     preview: (o: mediaFx.CutInput): mediaFx.CutPreview => ask(() => mediaFx.cutPreview(game.k, game.state, o), { ok: false, block: '現在查不到剪片的預覽。', detail: null }),
     cut: (o: mediaFx.CutInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.cut(game.k, game.state, o), '剪片'),

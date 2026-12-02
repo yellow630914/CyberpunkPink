@@ -1,0 +1,111 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import Hint from '../Hint.vue'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+
+/**
+ * 發布（選了一件素材或片之後的右欄）：直接上架（可以匿名；預覽訂閱、公信力、風險）、賣斷（價錢）、拿去談判（選對象）、留著；
+ * 另外三個入口（開一集、帶進輿論戰、發一篇文）只是連過去，還沒做的灰掉並寫「還沒有開放。」。每一種寫清楚扣幾次。
+ * 價錢、風險、成功率、出事會怎樣全是引擎的（uploadPreview、sellPrice、dealTargets）；這裡只排版與轉接。
+ */
+const props = defineProps<{ refId: string }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+const e = useEngine()
+const ui = useUi()
+const NOT_OPEN = '還沒有開放。'
+
+const item = computed(() => {
+  const v = e.media.view()
+  return v.footage.find((f) => f.ref === props.refId) ?? v.clips.find((c) => c.ref === props.refId) ?? null
+})
+const anon = ref(false)
+const up = computed(() => e.media.uploadPreview({ ref: props.refId, anon: anon.value }))
+const price = computed(() => e.media.sellPrice(props.refId))
+const targets = computed(() => e.media.dealTargets(props.refId))
+const target = ref('')
+const take = ref<'cash' | 'favor'>('cash')
+watch(() => props.refId, () => { target.value = ''; anon.value = false })
+const chosen = computed(() => targets.value.find((t) => t.id === target.value) ?? null)
+const uploadReason = computed(() => up.value?.block ?? null)
+const sellReason = computed(() => e.media.sellBlock(props.refId))
+const dealOpts = computed(() => ({ ref: props.refId, target: target.value, take: take.value }))
+const dealReason = computed(() => (target.value === '' ? '先選一個談判的對象。' : e.media.dealBlock(dealOpts.value)))
+/** 用掉幾次：上架扣 1、賣斷與談判把剩下的全部用掉（引擎寫的規則；剩幾次是引擎給的） */
+const left = computed(() => item.value?.uses ?? 0)
+
+async function run(f: () => Promise<{ status: string; reason?: string }>, ok: string): Promise<void> {
+  const r = await f()
+  if (r.status === 'applied') ui.toast(ok)
+  else ui.toast(r.reason ?? '現在做不了。', 'warn')
+}
+const doUpload = (): Promise<void> => run(() => e.media.upload({ ref: props.refId, anon: anon.value }), '上架了。')
+const doSell = (): Promise<void> => run(() => e.media.sell(props.refId), '賣斷了。')
+const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談過了。')
+</script>
+
+<template>
+  <aside v-if="item" class="panel cut pad stack pub" data-publish :data-publish-ref="refId">
+    <header class="hd"><b data-publish-title>{{ item.title }}</b><button type="button" class="btn sm ghost" aria-label="不選了" data-publish-close @click="emit('close')">✕</button></header>
+    <p class="t-fine" data-publish-uses>還能用 {{ item.uses }} 次</p>
+
+    <section class="way" data-way="upload">
+      <b>直接上架<Hint title="直接上架">照看點與可信算一次：訂閱、公信力、被拍到的勢力的聲望與敵對值。d20 擲出風險以下就出事。匿名：訂閱與公信力打折、不加敵對值、風險少一點，但假料照樣被拆穿。</Hint></b>
+      <label class="fg"><input v-model="anon" type="checkbox" data-anon> 匿名</label>
+      <template v-if="up">
+        <p class="risk" data-upload-risk>風險 <b>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ Math.round(up.chance * 100) }}%）</p>
+        <ul class="lines" data-upload-lines><li v-for="(l, i) in up.lines" :key="i">{{ l }}</li></ul>
+        <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
+      </template>
+      <ReasonButton pri :reason="uploadReason" data-upload @go="doUpload">上架（用掉 1 次）</ReasonButton>
+    </section>
+
+    <section class="way" data-way="sell">
+      <b>賣斷<Hint title="賣斷">一筆錢進帳戶，剩下的次數全部用掉，其他都沒有。</Hint></b>
+      <p class="risk" data-sell-price>{{ price === null ? '現在不能賣。' : `價錢 ${price} C$` }}</p>
+      <ReasonButton :reason="sellReason" data-sell @go="doSell">賣斷（用掉剩下的 {{ left }} 次）</ReasonButton>
+    </section>
+
+    <section class="way" data-way="deal">
+      <b>拿去談判<Hint title="談判">拿給片裡拍到的勢力或人看，換一筆現金或一個人情。成功率看你的交涉或威嚇；失敗那個勢力敵對值上升。剩下的次數全部用掉。</Hint></b>
+      <p v-if="targets.length === 0" class="empty-note" data-no-target>這件料裡沒有拍到任何勢力或人，沒有人可以談。</p>
+      <template v-else>
+        <select v-model="target" class="inp" aria-label="談判的對象" data-deal-target>
+          <option value="">選對象</option>
+          <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}（{{ t.kind === 'faction' ? '勢力' : '人' }}・DC {{ t.dc }}・成功率 {{ Math.round(t.chance * 100) }}%）</option>
+        </select>
+        <div class="fg"><label><input v-model="take" type="radio" value="cash"> 拿現金</label><label><input v-model="take" type="radio" value="favor"> 拿人情</label></div>
+        <p v-if="chosen" class="risk" data-deal-chance>對 {{ chosen.name }}：DC {{ chosen.dc }}，成功率 {{ Math.round(chosen.chance * 100) }}%</p>
+      </template>
+      <ReasonButton :reason="dealReason" data-deal @go="doDeal">談判（用掉剩下的 {{ left }} 次）</ReasonButton>
+    </section>
+
+    <section class="way" data-way="keep">
+      <b>留著</b>
+      <p class="t-fine" data-keep>不用掉任何一次，先放在素材庫：之後被勢力抓到的時候，手上有對得上的罪證，可能多一個「拿出來」的選項，當保命符。</p>
+    </section>
+
+    <section class="way" data-way="links">
+      <b>其他去處</b>
+      <div class="links">
+        <button type="button" class="btn sm" data-link="episode" @click="ui.open('channel')">開一集（頻道）</button>
+        <ReasonButton sm :reason="NOT_OPEN" data-link="opinion">帶進輿論戰</ReasonButton>
+        <ReasonButton sm :reason="NOT_OPEN" data-link="post">發一篇文</ReasonButton>
+      </div>
+    </section>
+  </aside>
+</template>
+
+<style scoped>
+.hd { display: flex; justify-content: space-between; gap: var(--space-3); align-items: start; }
+.hd b { overflow-wrap: anywhere; }
+.way { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 2px solid var(--line); }
+.fg { display: flex; gap: var(--space-4); align-items: center; font-size: var(--fs-sm); flex-wrap: wrap; }
+.risk { margin: 0; font-size: var(--fs-sm); }
+.risk b { font-family: var(--mono); font-size: var(--fs-lg); }
+.lines { margin: 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--ink-2); }
+.lines.hit { color: var(--warn); }
+.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--font); min-width: 0; max-width: 100%; }
+.links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+</style>
