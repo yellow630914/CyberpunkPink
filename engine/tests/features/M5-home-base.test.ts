@@ -359,8 +359,8 @@ describe('一個家加最多兩處安全屋', () => {
   })
 
   it('listings：內容裡的每一處與現在租不租得到（原因）；here 標出腳下這塊街區', () => {
-    const g = make({ money: { cred: 1000, cash: 0 } })
-    rent(g, 'r_unit')
+    const g = make({ money: { cred: 500, cash: 0 } })
+    rent(g, 'r_unit') // 押金 200，剩 300
     stand(g, 'b_hive', 'F1')
     const l = Object.fromEntries(listings(g.k, g.state).map((x) => [x.id, x]))
     expect(l.r_unit).toMatchObject({ taken: true, here: true, reason: expect.stringContaining('已經租著') })

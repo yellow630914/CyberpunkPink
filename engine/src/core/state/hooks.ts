@@ -3,7 +3,7 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind } from '../types'
+import type { ActionInput, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, TimelineBeat } from '../types'
 import type { Probe } from './probe'
 
 /** 休息的種類（掛點 rest.done）：breath 喘口氣、sleep 睡一覺、stage 副本裡階段之間的喘口氣。 */
@@ -19,6 +19,8 @@ export interface ActivityEndReturn {
   launch?: Launch[]
   /** 結束提交之後回到最近一份這個種類的快照；好幾個處理函式都回傳時只取第一個 */
   rewind?: ReportRewind
+  /** 接在結束報告的 timeline 後面的幾拍（例：宿主結束時收播，要有 live.end 那一拍；M5-core-ai 順手補） */
+  beats?: TimelineBeat[]
 }
 
 /**
@@ -69,7 +71,7 @@ export interface HookMap {
    * 回到快照（委託副本的撤退、戰敗後的回退；SERIES 第 6 節）：current 是回去之前的狀態，restored 是快照那一刻的狀態。
    * 紀錄由核心保留；功能要保留自己那一塊（性經歷、共同記憶……）就回傳變更，套在 restored 上。
    */
-  'rewind.keep': [{ current: GameState; restored: GameState }, Change[] | void]
+  'rewind.keep': [{ current: GameState; restored: GameState; reason?: ReportRewind['reason'] }, Change[] | void]
   /**
    * 一段活動結束了（dev/adr/0016 第一節）：收到活動的種類、這一段的 id、當初是誰發起的（origin）、結果（outcome）與結果的細節（result）。
    * 活動的主人組「結束的那一份報告」時呼叫（共用的函式 endActivity），處理函式回傳的東西併進那一份。

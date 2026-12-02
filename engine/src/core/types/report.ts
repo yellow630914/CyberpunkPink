@@ -48,6 +48,20 @@ export interface ReportRewind {
    * dev/adr/0017 M2 修正批 3）。種子不動（種子是這一局的世界：名冊的出場費、NPC、商品庫存都靠它），只有游標換。沒寫是 false：一般的回退固定骰值。
    */
   fresh?: boolean
+  /**
+   * 為什麼回去（選填）：撤退（retreat，玩家自己決定離開）或失敗（fail，被打倒、任務失敗）。收回來的經歷怎麼算有時要分這兩種（例：媒體的素材撤退時品質 −1、失敗時不扣），
+   * 掛點 rewind.keep 收到它，不必再讀報告的文字。發起的功能各自填；沒寫就是沒有說（M5-core-ai 順手補）。
+   */
+  reason?: 'retreat' | 'fail'
+}
+
+/**
+ * 報告上的文字槽代辦（dev/adr/0020 第十一節；和 launch、rewind、triggers 一樣由外殼在提交之後處理，功能只寫資料）：
+ * slot 是 k.texts 裡登記的文字槽，ref 是那一格的識別（素材的 id、貼文的 id……）。AI 開著而且這一槽沒被關掉時，外殼背景請 AI 重寫那一格的字。
+ */
+export interface ReportText {
+  slot: string
+  ref: string
 }
 
 /** 這一回合碰到的觸發點（EVENTS 3.1 的名字）。外殼不做事；事件導演在 turn.end 讀它。 */
@@ -178,6 +192,8 @@ export interface Report {
   rewind?: ReportRewind
   /** 這一回合碰到的觸發點（事件導演讀） */
   triggers?: ReportTrigger[]
+  /** 提交之後請 AI 在背景重寫的文字格（k.texts；外殼的 Game 處理，用一份 system 的 text.fill 報告寫回去；AI 關著就是原本的字） */
+  texts?: ReportText[]
   /** 這一份是成人場景（GAME_DESIGN 第 9 節的 adult_scene 記號）：寫正文時走成人路由，其餘規則不因它而不同 */
   adult?: boolean
 }

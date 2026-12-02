@@ -3,6 +3,8 @@
 import { ActionRegistry, FREE_ACTION } from './action/kinds'
 import type { ActionKernel } from './action/action'
 import { ActivityRegistry } from './action/activity'
+import { IntentRegistry } from './action/intents'
+import { TextRegistry } from './action/texts'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
 import { unitTracks } from './battle/field'
@@ -22,6 +24,10 @@ export interface Kernel extends ActionKernel {
   activity: ActivityRegistry
   /** 格子地圖的登錄表：站上標記會發生什麼、門過不過得去（現實的固定版面與內海的隨機生成共用；dev/adr/0012） */
   grid: GridRegistry
+  /** 判讀的登錄表：把玩家的一段文字判成功能宣告的封閉清單裡的值（外殼 Game.readIntent 執行；dev/adr/0020 第十一節） */
+  intents: IntentRegistry
+  /** 文字槽的登錄表：狀態裡程式寫的一段字，可以在背景被 AI 換成它寫的（報告的 texts 代辦；外殼執行；dev/adr/0020 第十一節） */
+  texts: TextRegistry
   /** 已經裝上的功能的 id */
   features: string[]
   /** 還沒跑第二段的功能 */
@@ -59,7 +65,7 @@ export function createKernel(features: Feature[] = []): Kernel {
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
   const activity = new ActivityRegistry(base.probe)
   registerCoreActivities(activity)
-  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
+  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
   for (const f of features) installFeature(k, f)
   return k
 }

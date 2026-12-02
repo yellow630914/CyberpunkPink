@@ -11,7 +11,7 @@
 // - deny 是另一條線（dev/adr/0020 第三節；M5-core-seams）：活動進行中時，外殼自己的動作（SHELL_ACTS：現在只有回退步數 'undo'）不准做。
 //   它不看、也不改放行的白名單（allow、allowWhen、allows、allowEverywhere），只管外殼自己的入口（Game.undoSteps 先問 k.activity.denied）。
 
-import type { Change, GameState, Launch, Origin, ReportDraft, ReportRewind } from '../types'
+import type { Change, GameState, Launch, Origin, ReportDraft, ReportRewind, TimelineBeat } from '../types'
 import { guardHooks } from '../state/commit'
 import type { Probe } from '../state/probe'
 import type { StateKernel } from '../state/kernel'
@@ -243,6 +243,8 @@ export interface ActivityEndMerged {
   lines: string[]
   launch: Launch[]
   rewind?: ReportRewind
+  /** 處理函式回傳的 beats（沒有人回傳就沒有這個鍵）：attachActivityEnd 接在結束報告的 timeline 後面 */
+  beats?: TimelineBeat[]
 }
 
 /**
@@ -270,16 +272,21 @@ export function endActivity(k: StateKernel, payload: ActivityEndPayload): Activi
       if (!Array.isArray(r.launch) || r.launch.some((l) => !isRecord(l) || typeof l.kind !== 'string' || !l.kind)) throw bad('launch')
       merged.launch.push(...(clone(r.launch) as Launch[]))
     }
+    if (r.beats !== undefined) {
+      if (!Array.isArray(r.beats) || r.beats.some((b) => !isRecord(b) || (b.layer !== 'meat' && b.layer !== 'net') || typeof b.text !== 'string')) throw bad('beats')
+      (merged.beats ??= []).push(...(clone(r.beats) as TimelineBeat[]))
+    }
     if (r.rewind !== undefined && !merged.rewind) {
-      if (!isRecord(r.rewind) || typeof r.rewind.kind !== 'string' || typeof r.rewind.summary !== 'string' || (r.rewind.fresh !== undefined && typeof r.rewind.fresh !== 'boolean')) throw bad('rewind')
+      if (!isRecord(r.rewind) || typeof r.rewind.kind !== 'string' || typeof r.rewind.summary !== 'string' || (r.rewind.fresh !== undefined && typeof r.rewind.fresh !== 'boolean') || (r.rewind.reason !== undefined && r.rewind.reason !== 'retreat' && r.rewind.reason !== 'fail')) throw bad('rewind')
       merged.rewind = clone(r.rewind) as unknown as ReportRewind
     }
   }
   return merged
 }
 
-/** 把併好的結果放到結束那一份報告的草稿上：launch 與 rewind 放到報告上（changes 與 lines 由呼叫的人自己接）。 */
+/** 把併好的結果放到結束那一份報告的草稿上：launch、rewind 放到報告上、beats 接在 timeline 後面（changes 與 lines 由呼叫的人自己接）。 */
 export function attachActivityEnd(draft: ReportDraft, merged: ActivityEndMerged): ReportDraft {
+  if (merged.beats?.length) draft.timeline = [...draft.timeline, ...merged.beats]
   if (merged.launch.length) draft.launch = [...(draft.launch ?? []), ...merged.launch]
   if (merged.rewind && !draft.rewind) draft.rewind = merged.rewind
   return draft
