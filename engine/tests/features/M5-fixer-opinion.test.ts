@@ -16,6 +16,7 @@ import {
   opponentStrength, registeredFaces, ruleProblems, scoutView, typeProblems,
 } from '../../src/features/fixer'
 import type { FixerEntry, Offer } from '../../src/features/fixer'
+import { faceStartPreview, opinionFeature } from '../../src/features/opinion'
 import { securityFeature } from '../../src/features/security'
 import { summonsFeature } from '../../src/features/summons'
 import { TEST_COMBAT, makeGame, testWeapon } from '../../src/testkit'
@@ -785,5 +786,33 @@ describe('模板與規則的格式', () => {
       }
     }
     expect(scouted).toBeGreaterThan(0)
+  })
+})
+
+// ===================================================================================================================
+// 對照真的 opinion（測試可以 import；fixer 本身不 import）
+// ===================================================================================================================
+
+describe('真的 opinion 認得生成的骨架', () => {
+  const REAL_FOE = { id: 'pr_fa', name: 'A社的公關室', faction: 'f_a', strength: 1, start: 'opposite', cell_priority: {}, actions: [{ do: 'release', when: 'always' }] }
+  it('對手對得上勢力時：五種議題類型的 opinion_setup 都開得了場（faceStartPreview 沒有擋）；議題、對手、強度、回合數對', () => {
+    const g = setup({ rep: 75, opinion: false, features: [opinionFeature as never], content: [pack({ pr_opponent: [REAL_FOE] })] })
+    expect(registeredFaces(g.k)).toEqual(['meat', 'opinion'])
+    const kinds: Record<string, string> = { t_expose: 'ignite', t_smear: 'smear', t_douse: 'douse', t_white: 'whitewash', t_frame: 'frame' }
+    let checked = 0
+    for (const [type, kind] of Object.entries(kinds)) {
+      for (const seed of SEEDS) {
+        const o = gen(g, seed, type)
+        if (o.commission.target_faction !== 'f_a') continue
+        const last = stagesOf(o).length
+        const pv = faceStartPreview(g.k, g.state, { commission: o.commission.id, stage: last, decisive: true, links: [], opinion: o.commission.opinion_setup, employer: o.commission.employer } as never)
+        expect(pv.block, `${type} ${seed}`).toBeNull()
+        expect(pv.topic).toMatchObject({ kind })
+        expect(pv.foe).toMatchObject({ id: 'pr_fa', strength: setupOf(o).opponent.strength })
+        expect(pv.rounds).toBe(6)
+        checked += 1
+      }
+    }
+    expect(checked).toBeGreaterThan(10)
   })
 })
