@@ -9,7 +9,8 @@ import { MATERIAL_NAME, STATE_NAME, gradeOf, partIcon, statLines } from '../../l
  * 背包裡的零件清單（組裝與換零件共用）：放不進這個槽的灰掉，原因是引擎的 slotProblems 寫的那一句；超規的標出來。
  * 這裡只編排：能不能放、超不超規都是問引擎。
  */
-const props = defineProps<{ blueprint: string; type: string; picked: readonly string[]; empty?: string }>()
+/** stock：背包之外現在拿得到的零件（引擎 assemblyPreview 的 stock：在家的工作間，家裡的箱子算背包的延伸；key 是放進槽時給的編號、label 是來源） */
+const props = defineProps<{ blueprint: string; type: string; picked: readonly string[]; empty?: string; stock?: ReadonlyArray<{ key: string; id: string; name: string; qty: number; label: string }> }>()
 const emit = defineEmits<{ (e: 'pick', key: string): void }>()
 const eng = useEngine()
 const ui = useUi()
@@ -31,7 +32,11 @@ function click(r: (typeof rows.value)[number]) {
 
 <template>
   <div class="plist">
-    <div v-if="!rows.length" class="empty-note" data-no-parts>{{ empty ?? '背包裡沒有零件。' }}</div>
+    <div v-if="!rows.length && !(stock && stock.length)" class="empty-note" data-no-parts>{{ empty ?? '背包裡沒有零件。' }}</div>
+    <button v-for="s in stock ?? []" :key="'stock:' + s.key" type="button" class="lrow pr" :class="{ on: used(s.key) > 0 }" :data-part-key="s.key" data-stock-part @click="emit('pick', s.key)">
+      <span class="grow"><b>{{ s.name }}<template v-if="s.qty > 1"> ×{{ s.qty }}</template></b><small data-stock-label>{{ s.label }}</small></span>
+      <span v-if="used(s.key) > 0" class="tag hot">已放{{ used(s.key) > 1 ? ` ×${used(s.key)}` : '' }}</span>
+    </button>
     <button v-for="r in rows" :key="r.key" type="button" class="lrow pr" :class="{ on: used(r.key) > 0, 'is-unavailable': !r.ok }" :aria-disabled="r.ok ? undefined : 'true'" :title="r.ok ? undefined : r.problems.join('')" :data-part-key="r.key" :data-ok="r.ok ? '1' : '0'" @click="click(r)">
       <ItemSlot :item="{ id: r.part.id, name: r.part.name, grade: gradeOf(r.part.grade), icon: partIcon(r.part.type) }" size="sm" :qty="r.stack.qty > 1 ? r.stack.qty : undefined" inert />
       <span class="grow">

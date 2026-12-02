@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
-import { tierEffect } from '../../lib/homeView'
+import { comfortRows, tierEffect } from '../../lib/homeView'
 
 /**
  * 三個數字（UI 第 12 節）：舒適度與它到了哪一段（「?」是引擎 comfortView 的拆解與下一段的門檻）、儲物（種，另寫保險箱與裡面的現金）、住戶（幾個／上限、床位）。
@@ -21,14 +21,9 @@ const people = computed(() => e.home.people(props.base))
       <span class="k">舒適度</span><b data-comfort-total>{{ comfort.total }}</b><small data-comfort-tier>{{ comfort.tier?.name ?? '還沒到第一段' }}</small>
       <Hint title="舒適度">
         <ul class="parts" data-comfort-parts>
-          <li>家具 <b>{{ comfort.furniture }}</b></li>
-          <li>套組 <b>{{ comfort.sets }}</b></li>
-          <li>臥室 <b>{{ comfort.bedrooms }}</b></li>
-          <li>住處自帶 <b>{{ comfort.built }}</b></li>
-          <li>住戶與家務 <b>{{ comfort.people }}</b></li>
-          <li>擁擠 <b>−{{ comfort.crowding }}</b></li>
-          <li>合計 <b>{{ comfort.total }}</b>（床 {{ comfort.beds }}、睡的人 {{ comfort.sleepers }}）</li>
+          <li v-for="r in comfortRows(comfort)" :key="r.key">{{ r.label }} <b>{{ r.value }}</b></li>
         </ul>
+        <p>床 {{ comfort.beds }}、睡的人 {{ comfort.sleepers }}。</p>
         <p v-if="comfort.tier">現在：{{ comfort.tier.name }}。{{ tierEffect(comfort.tier) }}。</p>
         <p v-if="comfort.next" data-comfort-next>下一段：{{ comfort.next.tier.name }}，要 {{ comfort.next.tier.at }}，還差 {{ comfort.next.missing }}（{{ tierEffect(comfort.next.tier) }}）。</p>
         <p v-else>已經是最高的一段。</p>

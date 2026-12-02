@@ -342,7 +342,7 @@ describe('拆解、換零件、解剖（M4-ui-craft）', () => {
     const { e, pinia } = start()
     await stand(e, 'plain')
     const why = e.craft.salvagePreview({ uid: 'P1' }).block
-    expect(why).toContain('拆解要在有工作台')
+    expect(why).toContain('拆解要在有工作間的住處')
     const h = await render(pinia, SalvagePane, { uid: 'P1' })
     expect(tagOf(h, 'data-salvage')).toContain(`title="${why}"`)
   })

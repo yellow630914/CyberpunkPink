@@ -48,3 +48,8 @@ M5-home-base、M5-home-furnish、M5-home-people。排在第一波的介面工單
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎沒給所以沒顯示的、刪掉的舊測試案例有沒有引擎那一邊沒涵蓋的（列出來給審查）、UI 第 12 節要跟著改的地方。
+
+## 做完了（cpp-ui，2026-12-02）
+
+畫面：`ui/src/screens/HomeScreen.vue` 重寫，加 `components/home/`（`HomeHead`、`HomeStats`、`RoomsPanel`、`FurniturePanel`、`PeoplePanel`、`BasesPanel`、`StashPanel`）；`lib/home.ts` 只剩幾何小函式、新增 `lib/homeView.ts`（格子樣式、入口 id、舒適度拆解與一段的效果寫成字、機率）；`stores/engine.ts` 加 `home` 轉接（`features/home` 全部入口）；`components/GridMap.vue` 多兩種標記（住戶、家務）；`MainScreen.vue`（「回家」走引擎的 `home.enter`、租新住處列 `listings`、在家裡時回家園頁）；`RestDialog.vue`（家園的地圖按鈕走 `home.enter`）；`DiveDialog.vue`（家裡的接入點：不收錢）；`dialogs/craft/PartList.vue`＋`AssemblePane.vue`（預覽的 `stock`：背包之外的零件列來源）；`stores/game.ts`（存檔不再存 `home`，舊存檔的欄位略過）；`NewGameScreen.vue`＋`data/demo/home.ts`（示意包：四號塔的單位一二級版面、十八件家具、開局選項「開好的家」）；`ScoutTab.vue` 與 `tests/commission/M2-ui-commission.test.ts` 的踩點句改成引擎的「到名冊上派他去盯梢，週一帶回來。」。刪：`stores/home.ts`、`data/home.ts`、`lib/home.test.ts`、`lib/residences.test.ts`。
+測試：`ui/tests/home/M5-ui-home.test.ts`（26 條）；整個 ui 套件 66 檔 1025 條全過；`vue-tsc` 只剩一條不是這張造成的（見回報）。

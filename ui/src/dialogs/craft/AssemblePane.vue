@@ -143,6 +143,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
                 <small>{{ p.brand }}・{{ MATERIAL_NAME[p.material] ?? p.material }}<template v-if="p.unreg">・未登錄</template></small>
                 <small v-if="p.problems.length" class="warn-t">{{ p.problems.join('') }}</small>
                 <small v-else-if="p.overspec" class="warn-t" data-overspec-tag>超規</small>
+                <small v-if="p.stock" data-picked-stock>{{ p.stock }}</small>
               </span>
               <button type="button" class="btn sm" :aria-label="`拿下${p.name}`" @click="takeOut(s.type, p.key)">拿下來</button>
             </div>
@@ -156,7 +157,7 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
       <!-- 零件 -->
       <aside class="panel cut pad parts" data-parts-col>
         <p class="h">零件・{{ slot?.name ?? '' }}<Hint title="零件清單">背包裡的每一個零件。放不進這個槽的灰掉，原因是引擎寫的（類型、材質、等級、挑剔的設計圖）；比設計圖高一級的可以硬塞（超規），難度會升高。</Hint></p>
-        <PartList v-if="slot && bpId" :blueprint="bpId" :type="slot.type" :picked="pickedKeys" @pick="put" />
+        <PartList v-if="slot && bpId" :blueprint="bpId" :type="slot.type" :picked="pickedKeys" :stock="preview?.stock" @pick="put" />
         <div v-else class="empty-note">先選一個槽。</div>
       </aside>
     </div>

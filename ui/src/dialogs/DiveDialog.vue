@@ -66,9 +66,10 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
       <p class="h">接入點</p>
       <template v-if="opts.here">
         <div class="kv"><span>在哪</span><b data-here-name>{{ opts.here.name }}</b></div>
+        <div v-if="opts.here.type === 'home'" class="empty-note" data-home-access>在家裡的接入室（接入艙）潛入：不收錢、不租甲板，身體留在艙裡，有鎖、有維生。登出之後回到你站的這一格。</div>
         <div class="kv"><span>用的甲板</span><b data-deck>{{ deckLine(opts) }}</b></div>
         <div v-for="p in parts" :key="p.label" class="kv" data-cost-row><span>{{ p.label }}</span><b><MoneyTag kind="cash" :amount="p.amount" /></b></div>
-        <div class="kv"><span>一共付</span><b data-total><MoneyTag kind="cash" :amount="opts.cost" /></b></div>
+        <div class="kv"><span>一共付</span><b data-total><template v-if="opts.cost > 0 || opts.here.type !== 'home'"><MoneyTag kind="cash" :amount="opts.cost" /></template><template v-else>不用錢</template></b></div>
       </template>
       <div v-if="opts.block" class="blocking" data-enter-why>{{ opts.block }}</div>
       <div class="go left"><ReasonButton pri :reason="opts.block" data-dive-enter @go="enter">潛入</ReasonButton></div>

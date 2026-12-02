@@ -82,3 +82,16 @@ export function tierEffect(t: { recover_pct: number; load_cap: number; composure
   if (t.bio_life) parts.push('生體件算「好的生活」')
   return parts.join('、')
 }
+
+/** 舒適度「?」裡的拆解：引擎 comfortView 的每一項照順序（擁擠是扣掉的量，前面加負號），最後是合計。只排字，不算。 */
+export function comfortRows(c: { furniture: number; sets: number; bedrooms: number; built: number; people: number; crowding: number; total: number }): Array<{ key: string; label: string; value: string }> {
+  return [
+    { key: 'furniture', label: '家具', value: String(c.furniture) },
+    { key: 'sets', label: '套組', value: String(c.sets) },
+    { key: 'bedrooms', label: '臥室', value: String(c.bedrooms) },
+    { key: 'built', label: '住處自帶', value: String(c.built) },
+    { key: 'people', label: '住戶與家務', value: String(c.people) },
+    { key: 'crowding', label: '擁擠', value: c.crowding > 0 ? `−${c.crowding}` : '0' },
+    { key: 'total', label: '合計', value: String(c.total) },
+  ]
+}

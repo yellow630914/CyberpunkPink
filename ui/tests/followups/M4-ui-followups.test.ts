@@ -193,9 +193,9 @@ describe('開診所前先問 clinicGate', () => {
     // 主畫面：診所的服務灰掉並帶原因，點了不開
     expect(mainSrc).toContain('e.body.clinicGate()')
     expect(mainSrc).toMatch(/case 'clinic': \{\s*const why = e\.body\.clinicGate\(\)/)
-    // 家園：診療室的選項帶原因，執行時也問
+    // 家園：手術椅旁邊的「自己動刀」帶原因（M5-ui-home：入口是引擎 hereUses 的 surgery，原因照樣問 clinicGate）
     expect(homeSrc).toContain('e.body.clinicGate()')
-    expect(homeSrc).toMatch(/room!\.use === 'clinic' \? \{ reason: e\.body\.clinicGate\(\) \}/)
+    expect(homeSrc).toMatch(/case 'surgery': return e\.body\.clinicGate\(\)/)
   })
 })
 

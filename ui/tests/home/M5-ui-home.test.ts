@@ -19,8 +19,13 @@ import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import HomeScreen from '../../src/screens/HomeScreen.vue'
 import { roomCells, spotIn, furnitureSet, pointKey } from '../../src/lib/home'
-import { homeCellOf, useOptions } from '../../src/lib/homeView'
+import { comfortRows, homeCellOf, useOptions } from '../../src/lib/homeView'
+import DiveDialog from '../../src/dialogs/DiveDialog.vue'
+import PartList from '../../src/dialogs/craft/PartList.vue'
+import assembleSrc from '../../src/dialogs/craft/AssemblePane.vue?raw'
+import statsSrc from '../../src/components/home/HomeStats.vue?raw'
 import { demoPack } from '../../src/data/demo'
+import { HOME_FURNITURE } from '../../src/data/demo/home'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -55,6 +60,7 @@ const ITEMS: Rec[] = [
   furn('plant', '植物', { function: 'decor', comfort: 2, size: [1, 1] }),
   furn('box', '置物箱', { function: 'storage', storage: 2, size: [1, 1] }),
   furn('safe', '保險箱', { function: 'safe', storage: 6, size: [1, 1] }),
+  furn('pod', '接入艙', { function: 'netpod', comfort: 1, size: [1, 2] }),
   item('ore', '礦料'), item('wire', '電線'), item('chip', '晶片'), item('gel', '凝膠'),
 ]
 const PACK: ContentPack = {
@@ -275,11 +281,15 @@ describe('房間與數字', () => {
     expect(c.tier).not.toBeNull()
     const h = clean(await render(pinia))
     const block = h.slice(h.indexOf('data-comfort'), h.indexOf('data-stash'))
-    expect(block).toContain(`data-comfort-total="">${c.total}<`)
+    expect(block).toMatch(new RegExp(`data-comfort-total[^>]*>${c.total}<`))
     expect(text(block)).toContain(c.tier!.name)
-    for (const w of ['家具', '套組', '臥室', '住處自帶', '住戶與家務', '擁擠']) expect(text(block), w).toContain(w)
-    expect(text(block)).toContain(`${c.furniture}`)
-    if (c.next) expect(text(block)).toContain(`還差 ${c.next.missing}`)
+    // 「?」裡的每一項：引擎拆解的每個數字都在（Hint 收起時不在 HTML 裡，所以問畫面的 comfortRows，元件的 v-for 就是它）
+    const rows = comfortRows(c)
+    expect(rows.map((r) => r.label)).toEqual(['家具', '套組', '臥室', '住處自帶', '住戶與家務', '擁擠', '合計'])
+    expect(rows.map((r) => r.value)).toEqual([c.furniture, c.sets, c.bedrooms, c.built, c.people, c.crowding > 0 ? -c.crowding : 0, c.total].map((n) => (n < 0 ? `−${-n}` : String(n))))
+    expect(statsSrc).toContain('comfortRows(comfort)')
+    expect(statsSrc).toContain('comfort.next.missing')
+    expect(e.home.comfort()).toEqual(c)
   })
 })
 
@@ -338,8 +348,9 @@ describe('人的分頁與標記', () => {
   it('住戶與上限等於 peopleView；標記畫在引擎說的那一間裡（位置落在那一間的格子內）', async () => {
     const { pinia, e } = await setup({ inside: true, level2: true })
     expect(e.commit({ summary: '有個人', changes: [{ op: 'actor.add', actor: makeActor({ id: 'n_amy', name: '艾咪', role: 'npc' }) }] as never })).toBeNull()
-    give(e, 'bed1')
+    give(e, 'bed1', 2)
     await e.home.place({ item: 'bed1', x: 1, y: 1, rot: 0 })
+    await e.home.place({ item: 'bed1', x: 2, y: 1, rot: 0 })
     const h0 = structuredClone(readHome(e.state))
     h0.bases.r_two!.residents = [{ npc: 'n_amy', kind: 'lodger', since: 0 }] as never
     expect(e.commit({ summary: '艾咪住進來', changes: [{ op: 'ext', key: 'home', value: h0 }] as never })).toBeNull()
@@ -381,7 +392,7 @@ describe('抬頭、升級、住處', () => {
     const up = upgradeCostOf(g0.k, readHome(g0.state).bases.r_two!)!
     expect(up).not.toBeNull()
     const h = clean(await render(pinia))
-    const btn = h.slice(h.indexOf('data-upgrade'), h.indexOf('</button>', h.indexOf('data-upgrade')))
+    const btn = h.slice(h.lastIndexOf('<button', h.indexOf('data-upgrade')), h.indexOf('</button>', h.indexOf('data-upgrade')))
     expect(text(btn)).toContain('升級')
     expect(text(btn)).toContain(`${up.days} 天`)
     expect(text(btn)).toContain(up.cost.toLocaleString('en-US'))
@@ -394,7 +405,7 @@ describe('抬頭、升級、住處', () => {
     const g1 = oracle(e)
     expect(why).toBe(upgradeBlock(g1.k, g1.state, 'r_two'))
     const h2 = clean(await render(pinia))
-    const btn2 = h2.slice(h2.indexOf('data-upgrade'), h2.indexOf('</button>', h2.indexOf('data-upgrade')))
+    const btn2 = h2.slice(h2.lastIndexOf('<button', h2.indexOf('data-upgrade')), h2.indexOf('</button>', h2.indexOf('data-upgrade')))
     expect(btn2).toContain('aria-disabled="true"')
     expect(btn2).toContain(why!.replace(/"/g, '&quot;'))
   })
@@ -466,11 +477,56 @@ describe('示意包：開好的家', () => {
     expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(2)
   })
 
+  it('示意包的家具：每一件都是引擎認得的 furniture 物品；商店在賣的那幾件也帶 furniture 欄位', () => {
+    const items = (demoPack().content!.item ?? []) as Array<{ id: string; furniture?: unknown }>
+    for (const id of Object.keys(HOME_FURNITURE)) expect(items.find((i) => i.id === id)?.furniture, id).toBeTruthy()
+    expect(Object.keys(HOME_FURNITURE).length).toBeGreaterThanOrEqual(10)
+  })
+
   it('關著示意模式時沒有「開好的家」：沒有住處、沒有家具', () => {
     setActivePinia(createPinia())
     const e = useEngine()
     e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: false, home: true } })
     expect(e.home.bases()).toHaveLength(0)
+  })
+})
+
+// ---- 家裡的接入點 ----
+
+describe('潛入：家裡的接入點', () => {
+  it('接入室裡的接入艙旁邊，潛入的接入點是「家裡的接入艙」（引擎的 diveOptions），畫面寫不收錢', async () => {
+    const { pinia, e } = await setup({ inside: true, level2: true })
+    give(e, 'pod')
+    expect((await e.home.place({ item: 'pod', x: 1, y: 1, rot: 0 })).status).toBe('applied')
+    expect(e.home.rooms().find((r) => r.zone === 'a')!.use?.id).toBe('netroom')
+    e.world.walk([2, 1])
+    expect(e.home.uses().map((u) => u.id)).toContain('dive')
+    const here = e.dive.options().here
+    expect(here).toMatchObject({ type: 'home', name: '家裡的接入艙', fee: 0, deposit: 0 })
+    const app = createSSRApp(DiveDialog, { entryId: 1 })
+    app.use(pinia)
+    const h = clean(await renderToString(app))
+    expect(h).toContain('data-home-access')
+    expect(text(h.slice(h.indexOf('data-total'), h.indexOf('data-total') + 120))).toContain('不用錢')
+  })
+})
+
+// ---- 組裝：背包之外的零件 ----
+
+describe('組裝的零件清單：預覽的 stock 欄位（家裡的箱子）', () => {
+  it('零件清單多列「在家裡的箱子」的零件、標出來源；選好的零件也標來源', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const app = createSSRApp(PartList, { blueprint: '', type: 'chip', picked: ['u7'], stock: [{ key: 'u7', id: 'tp_chip', name: '晶片', qty: 2, label: '在家裡的箱子' }, { key: 'u8', id: 'tp_gel', name: '凝膠', qty: 1, label: '在家裡的箱子' }] })
+    app.use(pinia)
+    const h = clean(await renderToString(app))
+    expect(h.match(/data-stock-part/g)).toHaveLength(2)
+    expect(text(h)).toContain('在家裡的箱子')
+    expect(text(h)).toContain('晶片 ×2')
+    expect(text(h)).toContain('已放')
+    expect(h).not.toContain('data-no-parts')
+    expect(assembleSrc).toContain(':stock="preview?.stock"')
+    expect(assembleSrc).toContain('p.stock')
   })
 })
 

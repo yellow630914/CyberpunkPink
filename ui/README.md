@@ -30,9 +30,9 @@ npm run preview   # 在本機看建置結果
 | `src/components/` | 通用元件：`opinion/`（輿論戰：`OpBoard` 棋盤、`OpHand` 手牌、`OpSide` 右欄與技能、`OpBribe`、`OpVisit`、`OpLost`、`OpEnd`、`PrepPanel` 開戰前的準備、`SelfStart` 自己發起、`OpEmblem` 勢力徽記）、`HereOptions`（「這裡」的選單：預設黃框、帶 E）、`combat/ActionRing`（行動圓環，1～9）、`combat/BattleBoard`（現實與內海戰鬥共用的戰鬥畫面本體：`CombatScreen`、`NetCombatScreen` 只是外殼）、`combat/NetSync`／`NetTrace`／`NetAdmin`（內海的同步檔位、追蹤度條、管理行動）、`combat/HoldButton`（長按的脫離、投降、拔線）、`live/`（直播：`LiveBar` 頂列、`LiveGoals` 目標小窗、`LiveLayer` 彈幕與小窗的疊層、`LiveGo` 開播入口與小卡、`LiveSettle` 結算卡、`SlotForm` 時段直播的表單、`UndoButton` 回退；全讀引擎的 live，M5-ui-live）、`SchemaForm`（世界編輯器照欄位表畫的表單）、`ChainFlow`（任務鏈的流程圖）、`Dialog`（對話框的外框）、`DialogHost`（對話框層、Esc）、`Hint`（「?」提示）、`ItemSlot`（物品格：等級色＋圖標；放在別的按鈕裡時加 `inert`）、`GradeBadge`、`Icon`（sprite 圖標）、`Tabs`、`GridMap`（共用的格子地圖與方向鈕；掛上時登記成這一頁的移動目標）、`AbilityTreeView`（技能樹的本體：對話框與建角第 8 步共用，讀引擎；建角時讀草稿）、`creation/`（建角第 5、6、8、9 步：`LifepathStep`、`CyberStep`、`AbilitiesStep`、`GearStep`、`OwnedList` 身上已經有的，全讀引擎的 creation，M4-ui-creation）、`TrackBar`、`MoneyTag`、`ReasonButton`（做不到的按鈕說原因）、`RuleFields`（存檔規則：設定、建角第 10 步共用）、`PartyRow`、`BodyFigure`、`CityMap`、`LogView`、`StatusBar` |
 | `src/screens/` | 全頁：標題、主畫面、委託、現實戰鬥、內海戰鬥、輿論戰、成人場景（`AdultSceneScreen`）、開新局與建角、世界編輯器、AI 工坊、家園地圖、子網地圖、地下城 |
 | `src/dialogs/` | 對話框：背包、角色與義體（`character/` 是內海、橋、成人三個分頁）、和 NPC 說話、商店、設定、名冊、關係、技能樹、組裝、頻道、契約、每週帳單、指南、備忘錄、待處理、讀檔與存檔、城市地圖、搭車、中間人的店、直播、素材與剪片、機甲整備、診所、修車廠、自訂難度、染色 |
-| `src/stores/` | Pinia：`game`（假存檔；`serialize()`／`hydrate()` 是存檔的進出口，第 3 版起連 `home` 一起存；另有進行中的委託 `job`、機甲 `mech`；媒體不在這裡：紀錄、素材、片在引擎，`engine` store 的 `media` 轉接 `features/media`）、`saves`（存檔的格子）、`ui`（對話框堆疊、提示訊息）、`home`、`settings`（設定與 AI 工坊共用） |
+| `src/stores/` | Pinia：`game`（假存檔；`serialize()`／`hydrate()` 是存檔的進出口，第 3 版的存檔裡有 `home` 欄位，家園搬進引擎之後讀到就略過、不再存出去；另有進行中的委託 `job`、機甲 `mech`；媒體不在這裡：紀錄、素材、片在引擎，`engine` store 的 `media` 轉接 `features/media`）、`saves`（存檔的格子）、`ui`（對話框堆疊、提示訊息）、`home`、`settings`（設定與 AI 工坊共用） |
 | `src/data/demo/` | **示意世界包**（引擎不再匯入內容，畫面自己帶一份，開新局時由 `stores/engine.ts` 載入；不放進 `engine/data`）：`world.ts`（八個區、街區的版面與設施、設施種類，由 `districts.ts` 轉成引擎的 district、block、special_map、facility_type）、`transit.ts`（五條線與計程車的規則）、`events.ts`（街頭與交通的事件範圍與幾件事件）、`commission.ts`（中間人與委託的類型）、`life.ts`（三間店與貨、兩份打工、三處住處，由舊資料 `shops.ts`、`items.ts` 轉成引擎的 item、shop_type、shop、job、residence）、`market.ts`（區的行情）、`scene.ts`（成人場景的五個體位、夜課技能、兩件道具、傾向標籤與琥珀、小麥兩場示範）、`index.ts`（`demoPack()`、`demoStartFeature()` 開局站在四號塔）。之後的介面工單往這裡加自己的檔；正式內容匯入時整包換掉 |
-| `src/data/` | 有型別的假資料：物品（ITEMS；`items2.ts` 是零件、設計圖、構裝、SKIN）、主角與部位、主角第二版的資料（`profile.ts`）、NPC 與名冊、區與街區、商店、家具與家園版面、地下城、建角、組裝、頻道、契約、帳單與待處理、世界編輯器、AI 工坊；`content.generated.ts` 由文件產生 |
+| `src/data/` | 有型別的假資料：物品（ITEMS；`items2.ts` 是零件、設計圖、構裝、SKIN）、主角與部位、主角第二版的資料（`profile.ts`）、NPC 與名冊、區與街區、商店、地下城、建角、組裝、頻道、契約、帳單與待處理、世界編輯器、AI 工坊；`content.generated.ts` 由文件產生 |
 | `src/lib/` | 純邏輯，有測試：`scene/sceneView.ts`（成人場景只整理引擎給的：部位標籤與內容篩選、預覽的字、選部位的點選狀態、戰報卡的欄位；規則在 `engine/src/features/scene`）、`here`（到達的選單與 E）、`dye`（染色的顏色、價錢、外觀的一句）、`shopEvents`（殺價、特別交易、店內事件）、`combat/`（`field` 兩排四格的共用部分、`opinion` 輿論戰、`rng` 有種子的擲骰；現實與內海戰鬥的舊 Demo 規則已拿掉）、`useBattle`（現實與內海戰鬥共用的畫面驅動：選行動與目標、敵人的回合節奏、按鍵、結算，全讀引擎）、`netView`（內海三塊：同步檔位、追蹤度條、管理行動，與卡片上的標記；只整理引擎給的）、`commission`（怎麼付、分帳、踩點、輔助面、連動的效果 `linkMods`、直播目標）、`clinic`（手術費、沉溺成本、休養）、`difficulty`（難度的係數表）、`schemas`（世界編輯器的欄位表）、`lorebook`（世界書的預算、逐行差異）、`keys`（全域快捷鍵）、`transit`（搭車與計程車的車資）、`grid`（尋路、視野）、`home`（佔地、轉向、擺放的檢查、用途、舒適度、儲物）、`grade`、`price`、`creation`（調整值的正負號、外觀推出來的三樣 `derivedLooks`；點數、原因、換多少現金全是引擎的）、`crafting`（槽、難度、成功率）、`bills`（帳單的結算與下坡路）、`save`（存檔的格式、回退、快照）、`worldCheck`（世界編輯器的檢查、所有種類的「用在哪」`whereUsed`）、`dungeon`（地下城的刷新）、`useWalk`、`useGuides` |
 | `src/styles/` | `tokens.css`（顏色、兩套皮、等級色、間距、字級）、`base.css`（斜切角、面板、按鈕、標籤） |
 | `public/` | `icons-sprite.svg`（第 1、2 層）、`icons-items.svg`（第 3 層的子集）、`icon-centers.json`、`city-map.svg`、`legacy/`（四個舊 Demo 的原檔，第四版起都不再連過去） |
@@ -61,7 +61,7 @@ npm run preview   # 在本機看建置結果
 - **戰鬥的鍵**：1～9 按行動圓環的九格、空白鍵結束回合、Tab 換目標、Enter 確定、Esc 取消；輿論戰 1～5 出牌。
 - **委託**（`#/commission`，全頁）：接案（簡報、談判、怎麼付）、踩點（未知清單、七種手段、次數）、召集（隊伍、技能配置、分帳、輔助面）、副本（壓力條、階段軌、選面、輔助結算、分支、進入這一段、里程碑、連動、喘口氣、撤退、快照）。
 - **對話框**：中間人的店、直播、素材與剪片（`components/media/`：紀錄、素材庫、剪片、發布、在場的鏡頭；狀態在 `lib/useCutDraft.ts`）、機甲整備、診所（義體與調校）、修車廠（買車，城市地圖可以自己開車）、自訂難度（BALANCE 7.3 節）。
-- **家園**：住處（搬到高樓層的打通戶）、三級的一樓店面（另一張圖、每週營收）、安全屋（最多兩處）。**子網**：巡邏（你走一步牠走一步、遭遇、斷路）。
+- **家園**：（舊的假資料版本在 M5-ui-home 拿掉，見文末「家園接引擎」）**子網**：巡邏（你走一步牠走一步、遭遇、斷路）。
 - **世界編輯器**其餘十七種內容照 DATA.md 的欄位表畫表單並檢查；**AI 工坊**的世界書（條目、注入方式、字數預算）、生圖、和預設比較、任務鏈的流程圖。
 - **存檔第 3 版**：存檔與快照帶著家園與子網；第 2 版的存檔照樣讀得回來（`migrateSave`）。
 - 方向鈕只在手機與觸控。鍵值列與清單列不再撐滿整列。建角可以寫私處（成人內容，受內容篩選控制）。
@@ -140,3 +140,12 @@ npm run preview   # 在本機看建置結果
 - **寫法指令**：不在瀏覽器擋字數（沒有 `maxlength`）；超過上限字數變紅、照樣送出，由引擎截斷並提醒（上限是引擎的 `DIRECTION_MAX`）。玩家寫的字原樣送出。
 - **其他讀引擎**：名字表（`statName`、`modName`、`partTypeName`）、`coveredSlots`、SKIN 染色（`dyeDraft` 收 SKIN id，拿掉 `where: 'net'` 舊做法）、鎖定目標的名牌（`lockedTarget`）、痛覺編輯器的模糊（衍生數值 `hp_blur`）、未登錄零件（`pendingView`、`Game.unregPaused`）、帳與母帶（`accountView`）。
 - 測試：`tests/fix/M4-fix-ui.test.ts`（新）；寫法指令的行為測試在 `tests/after/M2-ui-battle-after.test.ts`。
+
+## 家園接引擎（M5-ui-home，2026-12-02）
+
+家園頁（`screens/HomeScreen.vue`，加 `components/home/` 的 `HomeHead`、`HomeStats`、`RoomsPanel`、`FurniturePanel`、`PeoplePanel`、`BasesPanel`、`StashPanel`）只編排：`stores/engine.ts` 的 `home` 轉接 `features/home`（`homeView`、`listings`、住處的買賣升改、`placeCheck`／`place`／`move`／`rotate`／`pickUp`、`roomsView`／`setRoomUse`、`comfortView`、`stashView`／`stashPut`／`stashTake`／`stashCash`、`hereUses`、`peopleView`、請人與家務與訪客的機率與動作、`visitChance`、`enter`／`exit`）與核心的 `gridView`／`gridMove`；舊的 `stores/home.ts`、`data/home.ts` 與 `lib/home.ts` 裡的規則（擺放檢查、用途、舒適度、儲物、價格、路徑相對檢查）都拿掉了。
+- `lib/home.ts` 只有幾何小函式（房間的格子、房名的位置、人的標記站哪一格與怎麼走過去：是動畫，不寫回引擎）；`lib/homeView.ts` 是整理（格子種類換樣式、入口 id 換畫面、舒適度拆解與一段的效果寫成字、機率寫成百分比）。
+- 地圖：走進家的地圖（`home.enter`，主畫面「這裡」的「回家」）之後畫引擎的 gridView；不在家裡時畫版面的原樣（`home.layout`），擺設不用站在家裡。擺設時游標下的預覽每移一格問一次 `placeCheck`：綠的放得下，紅的直接寫引擎的原因。
+- 示意包（`data/demo/home.ts`）：四號塔的單位一級與二級兩張版面（special_map，kind home）、十八件家具物品；開新局的示意選項「開好的家」（`demoHomeChanges`）：租好、升到二級、擺好床與一張工作台。
+- 測試：`tests/home/M5-ui-home.test.ts`。
+
