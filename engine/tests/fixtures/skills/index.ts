@@ -6,8 +6,8 @@ import { GUNNER } from './gunner'
 import { MEDIC } from './medic'
 import { NETRUNNER } from './netrunner'
 import { PILOT } from './pilot'
-import { SOCIALITE } from './socialite'
-import { BROKER } from './broker'
+import { SOCIALITE, SOCIALITE_OPINION, SOCIALITE_RESONANCE } from './socialite'
+import { BROKER, BROKER_OPINION, BROKER_RESONANCE } from './broker'
 import { STREAMER, STREAMER_OPINION, STREAMER_RESONANCE } from './streamer'
 import type { OpinionSkill } from './streamer'
 import { IDOL, IDOL_OPINION, IDOL_RESONANCE } from './idol'
@@ -16,6 +16,8 @@ export type { SkillNote, Status, Tree } from './util'
 export type { OpinionSkill } from './streamer'
 export { STREAMER_OPINION, STREAMER_RESONANCE } from './streamer'
 export { IDOL_OPINION, IDOL_RESONANCE } from './idol'
+export { SOCIALITE_OPINION, SOCIALITE_RESONANCE } from './socialite'
+export { BROKER_OPINION, BROKER_RESONANCE } from './broker'
 export { GUNNER, MEDIC, NETRUNNER, PILOT, SOCIALITE, BROKER, STREAMER, IDOL }
 export { FIELD_SURGERY_M4, medicM4 } from './medic'
 
@@ -62,4 +64,10 @@ export function withOpinion(tree: Tree, data: Record<string, OpinionSkill>, reso
 export const OPINION_TREES_A: Record<string, Tree> = {
   streamer: withOpinion(STREAMER, STREAMER_OPINION, STREAMER_RESONANCE),
   idol: withOpinion(IDOL, IDOL_OPINION, IDOL_RESONANCE),
+}
+
+/** 名媛與掮客：內海欄（M3）加輿論欄（M5-skill-opinion-b）。 */
+export const OPINION_TREES_B: Record<string, Tree> = {
+  socialite: withOpinion(SOCIALITE, SOCIALITE_OPINION, SOCIALITE_RESONANCE),
+  fixer: withOpinion(BROKER, BROKER_OPINION, BROKER_RESONANCE),
 }

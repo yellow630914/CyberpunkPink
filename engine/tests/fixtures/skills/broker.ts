@@ -2,7 +2,8 @@
 // 內海的掮客：指揮每回合最多讓 1 點（net.command）、叫人改成遠端叫名冊上帶 netrunner 路數的人（net.remote_call：快駭一個敵人、補我方一格防火牆、排感載；每場 1 次）。
 // 測試規則表要有的狀態：focused（被集火：全隊打他命中 +1，到給的人下個回合開始）、suppressed。
 
-import type { Tree } from './util'
+import type { Status, Tree } from './util'
+import type { OpinionSkill } from './streamer'
 import { buff, treeOf } from './util'
 
 const T = treeOf({
@@ -150,3 +151,61 @@ T.skill(f('connections'), '人脈', 5, 'back', 'passive', 6, 3, f('city_owes_me'
   '叫人的每場次數 +1。', 'done', '修正 remote_uses +1', { net: { mods: [{ kind: 'remote_uses', value: 1 }] } })
 
 export const BROKER: Tree = { path: T.path, abilities: T.abilities, notes: T.notes }
+
+// ================================================================================================================================
+// 輿論欄（M5-skill-opinion-b）：逐條照 SKILL_TREES「掮客：人面」的輿論欄與「預備與日常」寫成技能的 opinion 欄（做法同 streamer.ts：BROKER 一個字不動，輿論欄疊在 withOpinion 合出來的樹上）。
+// 這棵樹在輿論戰是「中」：編輯點 2＋人面階數的一半（無條件捨去），各有兩三招，全部花錢或人情：
+//   錢寫在 use.opinion.cash（整數，或 'grade*N'：等級乘 N，問招的那一刻照這一場輿論戰的等級算）；人情寫在 use.opinion.favor（small、mid、big）。
+//   花的錢與人情都記成戰役外的後果（out：cash、favor_spend），戰役結算時一起套（認輸、被收買、被找上門也扣）。
+// ================================================================================================================================
+
+type Rec = Record<string, unknown>
+const O = (text: string, status: Status, note: string, opinion: Rec | null, more: { use?: Rec; daily?: Rec } = {}): OpinionSkill => ({ text, status, note, opinion, ...more })
+const NONE = (text = '—'): OpinionSkill => O(text, 'done', '輿論欄沒有效果（opinion: null）', null)
+
+/** 技能 id → 輿論欄。 */
+export const BROKER_OPINION: Record<string, OpinionSkill> = {
+  [FA]: O('能坐編輯台。編輯點是 2＋人面的階數的一半（無條件捨去），照 OPINION 4.3b。', 'done', '編輯點由 opinion 讀路數（ep_paths：fixer 捨去）：階 1～5 是 2、3、3、4、4；沒有要寫的機制（opinion: null）', null),
+  [f('focus_fire')]: NONE(),
+  [f('watch_out')]: NONE(),
+  [f('prep')]: NONE(),
+  [f('swap')]: NONE(),
+  [f('im_here')]: NONE(),
+  [f('proxy')]: NONE(),
+  [f('talk_down')]: NONE(),
+  [f('block')]: O('對手用律師函、下架或降流時觸發：那個行動無效，它花的公關點照扣。', 'done',
+    '反應 on [foe.lawyer, foe.takedown, foe.mute]：negate；use.opinion.either：花 1 個小人情，或預留 1 點編輯點（兩種付法是同一招，每場 2 次合算；人情的功能沒裝時只剩編輯點那一種）',
+    { on: ['foe.lawyer', 'foe.takedown', 'foe.mute'], effects: [{ kind: 'negate' }] }, { use: { edit: 1, favor: 'small', either: true, per_war: 2 } }),
+  [f('buy_space')]: O('這一回合的佔領不必和自己的格子相鄰。', 'done', 'free_adjacency { scope: turn }（效果多一個 scope）；編輯點 1＋等級×300 C$，每回合 1', { effects: [{ kind: 'free_adjacency', scope: 'turn' }] }, { use: { edit: 1, cash: 'grade*300', per_turn: 1 } }),
+  [f('a_bit_more')]: O('花錢買推播：聲量 +2。', 'done', 'voice 2；不花編輯點，等級×200 C$，每回合 1', { effects: [{ kind: 'voice', amount: 2 }] }, { use: { edit: 0, cash: 'grade*200', per_turn: 1 } }),
+  [f('black_market')]: NONE(),
+  [f('bribe')]: O('收買對手的人：對手下一回合的公關點 −2。', 'done', 'foe_pr { −2, next }；編輯點 1＋等級×500 C$，每場 1（SKILL_TREES 寫「2 行＋錢，或 1 編＋同樣的錢」：輿論取 1 編）', { effects: [{ kind: 'foe_pr', amount: -2, scope: 'next' }] }, { use: { edit: 1, cash: 'grade*500', per_war: 1 } }),
+  [f('bail')]: NONE(),
+  [f('intel_net')]: O('—（預備，見「預備與日常」：後面有輿論面的話，開戰前就知道對手的強度與性格）', 'none',
+    '寫不出來（差鍵）：同讀人——開場資料沒有「揭開對手的資訊」這一類（要 OpOpen 多一個 reveal，讓畫面在開戰前就列出對手的強度與性格）', null),
+  [f('hit_him')]: NONE(),
+  [f('dispatch_net')]: NONE(),
+  [f('reinforce')]: O('名冊上一名記者或主播這場戰役每回合替你發一則稿：聲量 +1。', 'approx',
+    '現在聲量 +1，並 mark reporter（scope: war）＋ 反應 on turn.start（if_mark）：每個新回合聲量 +1；編輯點 2（消耗欄只寫「2 行；每場 1」，沒有寫編輯點：照行動點的數字當編輯點）。近似：「名冊上有一名記者或主播」沒有條件可以查（in_roster 要指名一個人，沒有「名冊上有哪一種人」的條件），所以沒有名冊也用得了',
+    { effects: [{ kind: 'voice', amount: 1 }, { kind: 'mark', key: 'reporter', scope: 'war' }], reacts: [{ on: 'turn.start', if_mark: 'reporter', effects: [{ kind: 'voice', amount: 1 }] }] }, { use: { edit: 2, per_war: 1 } }),
+  [f('formation')]: NONE(),
+  [f('big_picture')]: O('花 2 編：這一回合多佔一格，第二次佔領的那一格防守 −1。', 'done', 'capture_extra { n: 1, def: −1 }；編輯點 2', { effects: [{ kind: 'capture_extra', n: 1, def: -1 }] }, { use: { edit: 2 } }),
+  [f('i_know_someone')]: NONE(),
+  [f('lets_talk')]: O('花 1 編：對手下一回合的公關點 −1，風向 +1。', 'done', 'foe_pr { −1, next }、wind 1；編輯點 1', { effects: [{ kind: 'foe_pr', amount: -1, scope: 'next' }, { kind: 'wind', amount: 1 }] }, { use: { edit: 1 } }),
+  [f('all_out')]: O('花 2 編：名冊上的人一起發聲，聲量 +4。', 'approx', 'voice 4；編輯點 2，每場 1。近似：「名冊上的人」沒有條件可以查（同增援），沒有名冊也用得了', { effects: [{ kind: 'voice', amount: 4 }] }, { use: { edit: 2, per_war: 1 } }),
+  [f('hold_the_line')]: O('花 2 編：你所有的格子在這一回合與下一回合都不能被搶。', 'done', 'guard all（rounds 2）；編輯點 2，每場 1', { effects: [{ kind: 'guard', cells: 'all', rounds: 2 }] }, { use: { edit: 2, per_war: 1 } }),
+  [f('city_owes_me')]: O('戰役開始時你就佔著任一格，不必相鄰，不扣聲量；對手第一回合的公關點 −2。', 'done',
+    'take { cells: pick, if: empty }（玩家選一格沒人佔的）、foe_pr { −2, next }；moves 的 when: round <= 1（只能在戰役一開始用）；不花編輯點，1 個大人情（favor: big；人情的功能沒裝時灰掉：「這一招要用人情。」），每場 1（SKILL_TREES：每件委託 1）',
+    { when: 'round <= 1', effects: [{ kind: 'take', cells: 'pick', if: 'empty' }, { kind: 'foe_pr', amount: -2, scope: 'next' }] }, { use: { edit: 0, favor: 'big', per_war: 1 } }),
+  [f('command')]: NONE(),
+  [f('connections')]: O('每回合的編輯點上限 +1。', 'done', 'ep_cap 1（SKILL_TREES 補充規則第 4 條：這棵樹唯一提高編輯點上限的被動）', { mods: [{ kind: 'ep_cap', amount: 1 }] }),
+}
+
+/** 共鳴（路數 resonance[i].opinion）：只有第 4 階有輿論效果。 */
+export const BROKER_RESONANCE: Array<{ text: string; status: Status; opinion: Rec | null }> = [
+  { text: '名冊的容量多 1 個人。', status: 'done', opinion: null },
+  { text: '每場戰鬥第一次叫人不花行動點。', status: 'done', opinion: null },
+  { text: '和你相鄰的隊友迴避 +1（現實與內海）。', status: 'done', opinion: null },
+  { text: '輿論戰開場的手牌多 1 張。', status: 'done', opinion: { mods: [{ kind: 'open_hand', amount: 1 }] } },
+  { text: '輔助面與派工的擲骰 +2。', status: 'done', opinion: null },
+]

@@ -322,14 +322,15 @@ describe('4 副本', () => {
     expect(e.commission.view()!.step).toBe('branch')
   })
 
-  it('面卡：三面（現實、內海、輿論）都開放了，面卡不變淡也沒有原因（M5 之後沒有未開放的面）', async () => {
+  it('面卡：輿論面已開放（M5），不再是「這一面還沒有開放」；現實面沒有原因', async () => {
     const { pinia, e } = setup()
     await depart(e)
     const v = e.commission.view()!
-    // 輿論面 M5 已經開放（副本寫了 opinion_setup）：每一面的 block 都是 null，畫面上沒有 data-face-block
-    for (const f of v.faces) expect(f.block).toBeNull()
+    // 輿論面 M5 已經開放（副本寫了 opinion_setup）；內海面隊上沒人有橋與甲板時另有原因，不在這裡驗
+    expect(v.faces.find((f) => f.face === 'opinion')!.block).toBeNull()
+    expect(v.faces.find((f) => f.face === 'meat')!.block).toBeNull()
     const h = await html(pinia, RunTab)
-    for (const face of ['meat', 'net', 'opinion']) {
+    for (const face of ['meat', 'opinion']) {
       const i = h.indexOf(`data-face="${face}"`)
       expect(i).toBeGreaterThan(-1)
       expect(h.slice(i, i + 300)).not.toContain('data-face-block')

@@ -2,7 +2,8 @@
 // 內海的名媛：誘惑攻擊是內海版（net.lure：距離 3 以內、傷害 2d6 ＋ mod(魅力)、目標要有人格 needs.persona）、面具是 net.masked（戰鬥結束的報告標 data.masked）。
 // 戰鬥外的事（偽裝、被看穿、閘門把你當成誰）沒有可以讀技能的接口，寫不出來。測試規則表要有的狀態：suppressed、drowsy（下回合行動點 −1）。
 
-import type { Tree } from './util'
+import type { Status, Tree } from './util'
+import type { OpinionSkill } from './streamer'
 import { buff, treeOf } from './util'
 
 const T = treeOf({
@@ -160,3 +161,59 @@ T.skill(s('the_real_me'), '這才是真的我', 5, 'back', 'passive', 6, 3, s('c
   { net: { pool: { load: { max: 8 } } } })
 
 export const SOCIALITE: Tree = { path: T.path, abilities: T.abilities, notes: T.notes }
+
+// ================================================================================================================================
+// 輿論欄（M5-skill-opinion-b）：逐條照 SKILL_TREES「名媛：入戲」的輿論欄與「預備與日常」寫成技能的 opinion 欄（做法同 streamer.ts：SOCIALITE 一個字不動，輿論欄疊在 withOpinion 合出來的樹上）。
+// 這棵樹在輿論戰是「中」：編輯點 2＋入戲階數的一半（無條件捨去），各有兩三招。對照表在 tests/features/M5-skill-opinion-b.test.ts 開頭的註解。
+// 假身分 → card_mod（下一張說法風向 +1）＋ bust_shield（第一次被拆穿時不扣公信力、風向也不反推）；蜜罐、頂替 → foe_pr（對手下一回合的公關點）；入骨 → bust_narrow（拆穿的範圍縮小）。
+// ================================================================================================================================
+
+type Rec = Record<string, unknown>
+const O = (text: string, status: Status, note: string, opinion: Rec | null, more: { use?: Rec; daily?: Rec } = {}): OpinionSkill => ({ text, status, note, opinion, ...more })
+const NONE = (text = '—'): OpinionSkill => O(text, 'done', '輿論欄沒有效果（opinion: null）', null)
+
+/** 技能 id → 輿論欄。 */
+export const SOCIALITE_OPINION: Record<string, OpinionSkill> = {
+  [IC]: O('能坐編輯台。編輯點是 2＋入戲的階數的一半（無條件捨去），照 OPINION 4.3b。', 'done', '編輯點由 opinion 讀路數（ep_paths：socialite 捨去）：階 1～5 是 2、3、3、4、4；沒有要寫的機制（opinion: null）', null),
+  [s('look_here')]: NONE(),
+  [s('stand_in')]: NONE(),
+  [s('read_people')]: O('—（預備，見「預備與日常」：讀的是對手的公關時，輿論戰第一回合開始前，你知道它這一回合會用哪兩種行動）', 'none',
+    '寫不出來（差鍵）：openOf 的開場資料只有聲量、風向、格子、手牌、公關點、牌，沒有「揭開對手的資訊」這一類；要 OpOpen 多一個 reveal（讓畫面在第一回合開始前列出對手會用的行動），而且對手的行動表要能回報「這一回合會用哪兩種」', null),
+  [s('poke')]: NONE(),
+  [s('sober')]: NONE(),
+  [s('tell_me')]: O('花 1 編：抽 1 張牌，再把 1 張手牌換掉。', 'done', 'draw { n: 2, then_discard: 1 }（抽 1 張，再換掉 1 張：多抽的那一張補上被換掉的那一張）；編輯點 1', { effects: [{ kind: 'draw', n: 2, then_discard: 1 }] }, { use: { edit: 1 } }),
+  [s('stay')]: NONE(),
+  [s('disguise')]: NONE(),
+  [s('false_identity')]: O('扮成員工、當事人或路人放話：這一回合你出的下一張「說法」牌風向多 +1。這場戰役裡你的牌第一次因為擲骰被拆穿時，掉的是這個假身分：不扣公信力，風向也不反推。', 'done',
+    'card_mod { card: line, amount: 1, scope: next }；bust_shield { n: 1, mode: first }（這一場只給一次；水軍與假料被拆穿時，反噬整個不發生，牌照樣無效）；編輯點 1',
+    { effects: [{ kind: 'card_mod', card: 'line', amount: 1, scope: 'next' }, { kind: 'bust_shield', n: 1, mode: 'first' }] }, { use: { edit: 1 } }),
+  [s('honey_pot')]: O('用一個假身分約對手的人出來：對手下一回合的公關點 −2。', 'done', 'foe_pr { −2, next }；編輯點 1，每場 2 次', { effects: [{ kind: 'foe_pr', amount: -2, scope: 'next' }] }, { use: { edit: 1, per_war: 2 } }),
+  [s('good_actor')]: NONE(),
+  [s('charm_pose')]: NONE(),
+  [s('new_face')]: O('不花編輯點：被拆穿的假身分換一個新的，假身分的保護在這場戰役裡可以再用一次。', 'done',
+    'bust_shield { n: 1, mode: regain }（只補回用掉的保護；沒用掉過就沒有東西可補）；編輯點 0', { effects: [{ kind: 'bust_shield', n: 1, mode: 'regain' }] }, { use: { edit: 0 } }),
+  [s('persuade_lace')]: NONE(),
+  [s('swoon')]: NONE(),
+  [s('second_face')]: O('開場的手牌多 1 張。', 'done', 'open_hand 1', { mods: [{ kind: 'open_hand', amount: 1 }] }),
+  [s('dizzy')]: NONE(),
+  [s('deep_in_role')]: O('水軍與假料被拆穿的範圍縮小 2（例如水軍從 5 以下變成 3 以下）。', 'done', 'bust_narrow 2（水軍與假料的 d20 門檻都減 2，最少 0）', { mods: [{ kind: 'bust_narrow', amount: 2 }] }),
+  [s('stand_in_for')]: O('花 2 編：扮成對手內部的人放話，風向 +1，對手下一回合的公關點 −1。', 'done', 'wind 1、foe_pr { −1, next }；編輯點 2', { effects: [{ kind: 'wind', amount: 1 }, { kind: 'foe_pr', amount: -1, scope: 'next' }] }, { use: { edit: 2 } }),
+  [s('payback')]: NONE(),
+  [s('thousand_faces')]: NONE('—'),
+  [s('city_fall')]: O('花 2 編：聲量 +4，風向 +1。', 'done', 'voice 4、wind 1；編輯點 2，每場 1（SKILL_TREES：每場 1）', { effects: [{ kind: 'voice', amount: 4 }, { kind: 'wind', amount: 1 }] }, { use: { edit: 2, per_war: 1 } }),
+  [s('curtain_call')]: O('花 2 編：你所有的格子這一回合不能被搶。', 'done', 'guard all（這一回合）；編輯點 2，每場 1', { effects: [{ kind: 'guard', cells: 'all' }] }, { use: { edit: 2, per_war: 1 } }),
+  [s('everyone')]: O('你同時掛著三個假身分放話。到這場戰役結束：每回合你打出的第一張「說法」牌，風向多 +1；假身分的保護（被拆穿時不扣公信力，風向也不反推）在這場戰役裡多兩次。', 'done',
+    'card_mod { card: line, amount: 1, scope: war, first_each_turn: true }；bust_shield { n: 2 }；不花編輯點，每場 1；不動禁止的三樣（沒有 ep 效果）',
+    { effects: [{ kind: 'card_mod', card: 'line', amount: 1, scope: 'war', first_each_turn: true }, { kind: 'bust_shield', n: 2 }] }, { use: { edit: 0, per_war: 1 } }),
+  [s('silk')]: NONE(),
+  [s('the_real_me')]: O('每回合的編輯點上限 +1。', 'done', 'ep_cap 1（SKILL_TREES 補充規則第 4 條：這棵樹唯一提高編輯點上限的被動）', { mods: [{ kind: 'ep_cap', amount: 1 }] }),
+}
+
+/** 共鳴（路數 resonance[i].opinion）：只有第 4 階有輿論效果。 */
+export const SOCIALITE_RESONANCE: Array<{ text: string; status: Status; opinion: Rec | null }> = [
+  { text: '誘惑與表演的檢定 +2。', status: 'done', opinion: null },
+  { text: '感載上限 +4。', status: 'done', opinion: null },
+  { text: '每場戰鬥第一次換位不花行動點（現實與內海）。', status: 'done', opinion: null },
+  { text: '輿論戰開場的手牌多 1 張。', status: 'done', opinion: { mods: [{ kind: 'open_hand', amount: 1 }] } },
+  { text: '誘惑攻擊的命中 +1（現實與內海）。', status: 'done', opinion: null },
+]
