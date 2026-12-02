@@ -72,8 +72,10 @@ import { billPreview, setBill } from '@engine/src/features/bills'
 import type { BillPreview, BillSetting } from '@engine/src/features/bills'
 import { jobsHere, shift as workShift } from '@engine/src/features/work'
 import type { JobView } from '@engine/src/features/work'
-import { breathBlock, breathDraft, depositOf, homeOf, leaveBlock, leaveDraft, readRest, rentBlock, rentDraft, residencePools, restRules, sleepBlock, sleepDraft, sleepOptions } from '@engine/src/features/rest'
-import type { Level, ResidenceEntry, SleepOption, SleepSpotId } from '@engine/src/features/rest'
+import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepOptions } from '@engine/src/features/rest'
+import type { SleepOption, SleepSpotId } from '@engine/src/features/rest'
+import { depositOf, homeOf, homeRules, leaveBlock, leaveDraft, rentBlock, rentDraft, residencePools } from '@engine/src/features/home'
+import type { Level, ResidenceEntry } from '@engine/src/features/home'
 import * as cyberware from '@engine/src/features/cyberware'
 import * as medical from '@engine/src/features/medical'
 import * as drugs from '@engine/src/features/drugs'
@@ -1447,7 +1449,7 @@ export const useEngine = defineStore('engine', () => {
     home: (): HomeView | null => {
       void state.value
       const h = homeOf(game.k, game.state)
-      return h ? { id: h.residence.id, name: h.residence.name, rent: h.residence.rent, level: h.residence.level, deposit: h.home.deposit, pool: h.home.pool, arrears: h.home.arrears, locked: h.home.locked, lockWeeks: restRules(game.k).lock_weeks } : null
+      return h ? { id: h.residence.id, name: h.residence.name, rent: h.residence.rent, level: h.residence.level, deposit: h.home.deposit, pool: h.home.pool, arrears: h.home.arrears, locked: h.home.locked, lockWeeks: homeRules(game.k).lock_weeks } : null
     },
     /** 內容裡的住處與現在租不租得了（原因是引擎的）；押金是引擎的 depositOf */
     residences: (): ResidenceView[] => {

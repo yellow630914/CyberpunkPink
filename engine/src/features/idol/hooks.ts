@@ -10,6 +10,8 @@
 //   activity.end      live（收播；內場直播不算）：開播的是偶像，記「這一週露過面」，熱度到 live.heat：人氣 +live.pop；
 //                     opinion、face.opinion（結束）：這一場用了不花點的水軍，扣這一週的動用次數一次（輿論戰的後果由 opinion 自己給，這裡不再加一遍）。
 //   report.before     一集節目（action channel.episode、觸發點 episode）的上鏡者是偶像：記「這一週露過面」。
+//   away.jobs         出征（march.ts）：主角或隊伍裡親衛隊四級的偶像，對名冊上任何一個人多回一件 guard_march（free、錢照小委託同級）。
+//   report.before     派工的報告（action away.assign，那一拍帶 owner idol、job guard_march、ref 偶像的 id）：扣那位偶像這一週的動用次數一次。
 
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { effectCtx, isRecord } from '../../core'

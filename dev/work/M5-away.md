@@ -59,3 +59,9 @@ M5-idol（出征；沒有 idol 也跑得起來）。和 M5-home-base 可以同�
 ## 完成時回報
 
 改了哪些檔、測試結果、`bill.collect` 的收入格式夠不夠用、V44 的錢與 DOWNTIME 4.3「自由的人分你一半」怎麼對的、出征的讀法、`away.terms` 的格式給 M5-contract-link 夠不夠用。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎 `features/away/`（`model.ts`、`jobs.ts`、`roll.ts`、`settle.ts`、`view.ts`、`index.ts`）、`features/idol/march.ts` 與 `hooks.ts` 的兩小段、`features/fixer/model.ts` 一句、`features/index.ts` 一行（`awayFeature` 加在最後）、`tests/features/M5-away.test.ts`（45 條）。
+連帶改的測試：`M2-fixer.test.ts` 兩處（踩點灰著那一句的新句子）、`M2-fix-bugs.test.ts` 的 B022 清單（多 `away_trouble`）。
+暫定讀法與缺的介面見回報（總指揮同步進設計書）。

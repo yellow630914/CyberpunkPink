@@ -54,9 +54,10 @@ describe('探針：休息與住處', () => {
 
     // ---- 登錄表與掛鉤（探針開之前就裝好了，直接問登錄表） ----
     const hookOwners = (['bill.collect', 'bill.settled', 'game.new', 'rest.done', 'turn.end'] as const).map((h) => `${h}：${k.hooks.owners(h).join('、') || '（沒有人）'}`)
-    expect(k.hooks.owners('bill.collect')).toContain('rest')
-    expect(k.hooks.owners('bill.settled')).toContain('rest')
-    expect(k.hooks.owners('game.new')).toContain('rest')
+    // M5-home-base：房租與開局的住處掛在 home 上（住處從 rest 搬過去）
+    expect(k.hooks.owners('bill.collect')).toContain('home')
+    expect(k.hooks.owners('bill.settled')).toContain('home')
+    expect(k.hooks.owners('game.new')).toContain('home')
 
     const maxHp = (): number => k.stats.stat(g.state, pc, 'max_hp')
     const hpNow = (): number => g.state.actors[pc]!.hp
