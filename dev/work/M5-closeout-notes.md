@@ -56,3 +56,4 @@
 - （M5-home-furnish 回報）引擎欠帳：rest 睡覺時沒告訴 hook 睡在哪（家的睡眠加成在露宿時也會套）；`studio_slots` 基礎值在 channel（應改 channel 基礎 0、home 有攝影間 +1）；生體件不能放箱子沒做；ui `lib/home.ts` 的文字與判斷和引擎不同（堵死句、家具位訊息、路徑相對檢查、倉庫加成逐箱捨去、後場看 `rooms.store`、擁擠算主角），換引擎時對齊。
 - （使用者 2026-12-02）引擎要改：搬家時家具與箱子都跟著走（收起舊家家具到新家「待擺放」清單、箱子內容與保險箱現金一起搬、請人搬按搬過去的件數收費）；rest 睡覺時把睡在哪一處告訴 hook，home 的加成只套在睡在家／安全屋時（M5-home-links 或收尾修正批）。
 - （M5-ai-media 回報）紅：B022 `home_take` 不在 AI 封閉清單對照表（M5-home-furnish 造成）。引擎欠帳（cpp-architect）：`ReportBeforeAnswer` 加選填 `texts`（stream_chat 在報告上宣告）；`IntentDef.askWithoutText`（pr_move 沒字也問）；判讀收重複值；`TextLimit.lines` 允許 0、limits 可照狀態算；戰鬥中是否放行 `commit:text.fill`（不放行則戰鬥直播沒字）；`apply` 回空時外殼不提交 `text.fill`；ui store 包 readIntent／fillTexts／textsIdle。
+- （使用者 2026-12-02）戰鬥中也放行 `commit:text.fill`（AI 補寫的文字已保證不動數字），戰鬥直播的 stream_goal／stream_chat 要寫得回去：核心 battle/defeat 的白名單加這一項。
