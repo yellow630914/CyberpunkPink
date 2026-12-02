@@ -858,7 +858,7 @@
 
 ## 8. NPC
 
-照 [NPC_SYSTEM](NPC_SYSTEM.md) 第 12 節的樣本，改兩處、加五樣。主角的外觀用同一組欄位（`look`），所以 `look.private` 主角也有：
+照 [NPC_SYSTEM](NPC_SYSTEM.md) 第 12 節的樣本，改兩處、加六樣。主角的外觀用同一組欄位（`look`），所以 `look.private` 主角也有：
 
 | 變動 | 內容 |
 |---|---|
@@ -870,6 +870,7 @@
 | 加 `positions` | 會的體位（基本的不用寫） |
 | 加 `tutor` | 選填。這個人教哪幾項工藝基本功、條件（一串條件，例如好感 20 以上）、每堂加多少沉溺（CRAFTING 11.2 節）；一位老師對一個人只教一項 |
 | 加 `auction_ref` | 選填。這個人寫得出白槌的推薦函（LEWD_SYSTEM 6.2 節） |
+| 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；NPC 生成時一起抽，主角在建角第 1 步選 |
 | 加 `look.private` | 私處的外觀：`{ "options": [詞條的 id], "text": "自由輸入的一段" }`。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁 |
 
 ```json
