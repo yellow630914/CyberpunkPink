@@ -23,6 +23,7 @@ const lit = (id: Cell, can: boolean): boolean => props.live && (props.pick ? pro
         v-for="c in v.cells.slice((r - 1) * 3, r * 3)" :key="c.id" type="button" class="cell"
         :class="{ me: c.owner === 'you', foe: c.owner === 'foe', tg: lit(c.id, c.can), foc: live && focus === v.cells.indexOf(c), locked: c.locked, target: c.target, off: !lit(c.id, c.can) && c.owner !== 'you' }"
         :data-cell="c.id" :data-owner="c.owner ?? 'none'" :data-can="c.can ? '1' : '0'" :data-guard="c.guarded ? '1' : undefined"
+            :title="c.reason ?? undefined"
         :aria-label="`${c.name}，${c.score} 分，${ownerText(c.owner)}${c.need !== null ? `，要 ${c.need} 聲量` : ''}`"
         @click="emit('cell', c.id)"
       >

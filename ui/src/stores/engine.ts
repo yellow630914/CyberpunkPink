@@ -2392,6 +2392,13 @@ export const useEngine = defineStore('engine', () => {
     scoop: (ref: string, o: { kind?: 'ignite' | 'smear' | 'frame'; faction?: string; target_cell?: string } = {}): { setup: opinionFx.OpinionSetup | null; block: string | null } => ask(() => {
       try { return { setup: opinionFx.scoopSetup(game.k, game.state, ref, o), block: null } } catch (e) { return { setup: null, block: reasonOf(e) } }
     }, { setup: null, block: '現在查不到這件料。' }),
+    /** 這件料現在能不能帶進輿論戰（入口按鈕灰不灰）：有戰役在打、料用完、沒有素材庫是原因；目標勢力之後在準備畫面選，所以拿第一個勢力問（只擋真正的原因） */
+    scoopBlock: (ref: string): string | null => ask(() => {
+      if (opinionFx.readWar(game.state)) return '已經有一場輿論戰在進行了。'
+      const f = game.k.content.hasKind('faction') ? game.k.content.list<{ id: string }>('faction')[0]?.id : undefined
+      if (f === undefined) return '世界上沒有可以當目標的勢力。'
+      try { opinionFx.scoopSetup(game.k, game.state, ref, { faction: f }); return null } catch (err) { return reasonOf(err) }
+    }, '現在查不到這件料。'),
     /** 開戰（自己發起）：setup 照引擎的格式；desk 與 bring 是準備畫面選的 */
     start: (setup: opinionFx.OpinionSetup): Promise<ActOutcome> => commitDrafts(() => opinionFx.startWar(game.k, game.state, setup, { by: 'shell' }), '開戰'),
     startBlock: (setup: opinionFx.OpinionSetup): string | null => ask(() => { try { opinionFx.skeleton(game.k, game.state, setup, { by: 'shell' }); return game.blockOf('opinion.start') } catch (e) { return reasonOf(e) } }, '現在開不了。'),

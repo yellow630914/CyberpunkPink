@@ -19,7 +19,7 @@ npm run preview   # 在本機看建置結果
 
 - `vite.config.ts` 設了 `base: './'`，路由用 hash，所以 `dist/` 放在任何路徑底下、用任何靜態伺服器打開都能用。瀏覽器不讓 `file://` 跑模組腳本，直接雙擊 `index.html` 打不開，要經過伺服器（`npm run preview` 或 `python3 -m http.server`）。
 - 直接打開某個對話框：`#/?dialog=shop&shopId=gunshop`、`#/?dialog=character&tab=bridge`、`#/?dialog=skills&tree=night`、`#/?dialog=saves&tab=snap`、`#/?dialog=mech`、`#/?dialog=clinic`（測試與截圖用；對話框的名字見 `src/stores/ui.ts` 的 `DialogName`）。
-- 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion?topic=idol&foe=pr_jess|pr_starbelle|pr_kunlun|pr_nightingale`；成人場景 `#/scene?scene=amber|rin|trio`（示範的場景，`solo=1` 在住處獨處（單人）；只有這個網址入口：要先有主角，技能、體位、道具由示範入口放好，用完不補；遊戲裡沒有任何選單會連到它；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
+- 戰鬥畫面：`#/combat?enc=warehouse|chute|capture|mech`、`#/netcombat`（內海戰鬥：開哪一場由引擎決定，網址只是深連結與內海皮；沒有進行中的戰鬥就只寫一句話）、`#/opinion`（輿論戰：接 `features/opinion`；進行中的戰役由引擎決定，沒有進行中的就是自己發起的準備；`?bring=<素材編號>` 或 `?scoop=<素材編號>` 把那件料先勾進牌庫；`from=` 是打完回哪一頁）；成人場景 `#/scene?scene=amber|rin|trio`（示範的場景，`solo=1` 在住處獨處（單人）；只有這個網址入口：要先有主角，技能、體位、道具由示範入口放好，用完不補；遊戲裡沒有任何選單會連到它；`gate=0` 跳過確認框；`fast=1` 對方的回合不等；引擎開了場景時 App 會自動換到這一頁，`from=` 是結束後回哪一頁）；`from=` 是打完回哪一頁，`seed=` 固定亂數，`fast=1` 讓敵人的回合不等（自動測試用）；委託帶過來的 `minus=`（少幾個敵人）、`va=`、`cells=`、`inside=`、`pr=`、`rounds=`（輿論戰的開場）、`goal0=`（場景目的的起始）。
 - `npm run build` 先跑 `scripts/build-content.mjs`：從 `docs/content/SKILL_TREES.md`、`NIGHT_LESSONS.md`、`GUIDES.md`、`docs/art/UI.md` 3.6 節與 `docs/art/icons/skills.csv` 抽出技能樹、夜課、指南，寫成 `src/data/content.generated.ts`（不要手改）。表格的格式對不上的那一列印出警告並略過，建置照樣成功；找不到文件時保留現有的輸出。
 - `npm run build` 會先跑 `scripts/build-icons.mjs`：從 `docs/art/style/icons-l3-sprite.svg` 抽出資料用到的第 3 層圖標，攤平成 `public/icons-items.svg`（外部 sprite 裡巢狀的 `<use>` 瀏覽器不畫，原檔也有幾個重複的屬性，當成外部 SVG 讀時是 XML 錯誤）。資料加了新的物品，重新建置就會帶進來。
 
@@ -27,7 +27,7 @@ npm run preview   # 在本機看建置結果
 
 | 位置 | 放什麼 |
 |---|---|
-| `src/components/` | 通用元件：`HereOptions`（「這裡」的選單：預設黃框、帶 E）、`combat/ActionRing`（行動圓環，1～9）、`combat/BattleBoard`（現實與內海戰鬥共用的戰鬥畫面本體：`CombatScreen`、`NetCombatScreen` 只是外殼）、`combat/NetSync`／`NetTrace`／`NetAdmin`（內海的同步檔位、追蹤度條、管理行動）、`combat/HoldButton`（長按的脫離、投降、拔線）、`live/`（直播：`LiveBar` 頂列、`LiveGoals` 目標小窗、`LiveLayer` 彈幕與小窗的疊層、`LiveGo` 開播入口與小卡、`LiveSettle` 結算卡、`SlotForm` 時段直播的表單、`UndoButton` 回退；全讀引擎的 live，M5-ui-live）、`SchemaForm`（世界編輯器照欄位表畫的表單）、`ChainFlow`（任務鏈的流程圖）、`Dialog`（對話框的外框）、`DialogHost`（對話框層、Esc）、`Hint`（「?」提示）、`ItemSlot`（物品格：等級色＋圖標；放在別的按鈕裡時加 `inert`）、`GradeBadge`、`Icon`（sprite 圖標）、`Tabs`、`GridMap`（共用的格子地圖與方向鈕；掛上時登記成這一頁的移動目標）、`AbilityTreeView`（技能樹的本體：對話框與建角第 8 步共用，讀引擎；建角時讀草稿）、`creation/`（建角第 5、6、8、9 步：`LifepathStep`、`CyberStep`、`AbilitiesStep`、`GearStep`、`OwnedList` 身上已經有的，全讀引擎的 creation，M4-ui-creation）、`TrackBar`、`MoneyTag`、`ReasonButton`（做不到的按鈕說原因）、`RuleFields`（存檔規則：設定、建角第 10 步共用）、`PartyRow`、`BodyFigure`、`CityMap`、`LogView`、`StatusBar` |
+| `src/components/` | 通用元件：`opinion/`（輿論戰：`OpBoard` 棋盤、`OpHand` 手牌、`OpSide` 右欄與技能、`OpBribe`、`OpVisit`、`OpLost`、`OpEnd`、`PrepPanel` 開戰前的準備、`SelfStart` 自己發起、`OpEmblem` 勢力徽記）、`HereOptions`（「這裡」的選單：預設黃框、帶 E）、`combat/ActionRing`（行動圓環，1～9）、`combat/BattleBoard`（現實與內海戰鬥共用的戰鬥畫面本體：`CombatScreen`、`NetCombatScreen` 只是外殼）、`combat/NetSync`／`NetTrace`／`NetAdmin`（內海的同步檔位、追蹤度條、管理行動）、`combat/HoldButton`（長按的脫離、投降、拔線）、`live/`（直播：`LiveBar` 頂列、`LiveGoals` 目標小窗、`LiveLayer` 彈幕與小窗的疊層、`LiveGo` 開播入口與小卡、`LiveSettle` 結算卡、`SlotForm` 時段直播的表單、`UndoButton` 回退；全讀引擎的 live，M5-ui-live）、`SchemaForm`（世界編輯器照欄位表畫的表單）、`ChainFlow`（任務鏈的流程圖）、`Dialog`（對話框的外框）、`DialogHost`（對話框層、Esc）、`Hint`（「?」提示）、`ItemSlot`（物品格：等級色＋圖標；放在別的按鈕裡時加 `inert`）、`GradeBadge`、`Icon`（sprite 圖標）、`Tabs`、`GridMap`（共用的格子地圖與方向鈕；掛上時登記成這一頁的移動目標）、`AbilityTreeView`（技能樹的本體：對話框與建角第 8 步共用，讀引擎；建角時讀草稿）、`creation/`（建角第 5、6、8、9 步：`LifepathStep`、`CyberStep`、`AbilitiesStep`、`GearStep`、`OwnedList` 身上已經有的，全讀引擎的 creation，M4-ui-creation）、`TrackBar`、`MoneyTag`、`ReasonButton`（做不到的按鈕說原因）、`RuleFields`（存檔規則：設定、建角第 10 步共用）、`PartyRow`、`BodyFigure`、`CityMap`、`LogView`、`StatusBar` |
 | `src/screens/` | 全頁：標題、主畫面、委託、現實戰鬥、內海戰鬥、輿論戰、成人場景（`AdultSceneScreen`）、開新局與建角、世界編輯器、AI 工坊、家園地圖、子網地圖、地下城 |
 | `src/dialogs/` | 對話框：背包、角色與義體（`character/` 是內海、橋、成人三個分頁）、和 NPC 說話、商店、設定、名冊、關係、技能樹、組裝、頻道、契約、每週帳單、指南、備忘錄、待處理、讀檔與存檔、城市地圖、搭車、中間人的店、直播、素材與剪片、機甲整備、診所、修車廠、自訂難度、染色 |
 | `src/stores/` | Pinia：`game`（假存檔；`serialize()`／`hydrate()` 是存檔的進出口，第 3 版起連 `home` 一起存；另有進行中的委託 `job`、機甲 `mech`；媒體不在這裡：紀錄、素材、片在引擎，`engine` store 的 `media` 轉接 `features/media`）、`saves`（存檔的格子）、`ui`（對話框堆疊、提示訊息）、`home`、`settings`（設定與 AI 工坊共用） |
@@ -55,7 +55,7 @@ npm run preview   # 在本機看建置結果
 
 **五條介面規則**的做法見 [UI](../docs/art/UI.md) 的「互動版介面」一節。
 
-**第三版**（`src/lib/combat/` 的規則都照舊 Demo，數字照 BALANCE 的 I 級）：
+**第三版**（現實與內海戰鬥的規則在引擎；輿論戰的舊 Demo（`lib/combat/opinion.ts` 等）已經拿掉，畫面接 `features/opinion`（M5-ui-opinion））：
 
 - **三個戰場重做成元件**：現實戰鬥（`#/combat`：兩排四格、先攻條、行動圓環、遮蔽、監視、制伏、要活的、長按的脫離與投降、敵人的 AI、急救噴劑、戰鬥剛開始可以開直播：頂列、目標小窗、彈幕、收播的結算卡）、內海戰鬥（`#/netcombat`，內海皮：RAM、防火牆、同步檔位、餘韻、追蹤度與增援、管理行動、彈幕、拔線）、輿論戰（`#/opinion`：棋盤、手牌、帶風向與追擊、佔領、六個時段；對手有一般的公關、萬華鏡、緋櫻、第一手的潔絲）。舊的 `#/demo/combat` 等路由轉到新的畫面，`public/legacy/` 的檔案還在。子網的蕾絲、巡邏，地下城的遭遇，委託的每一段都連到新的畫面。
 - **戰鬥的鍵**：1～9 按行動圓環的九格、空白鍵結束回合、Tab 換目標、Enter 確定、Esc 取消；輿論戰 1～5 出牌。

@@ -4,12 +4,13 @@ import type { ChannelGrade, ChannelView } from '@engine/src/features/channel'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
+import { useRouter } from 'vue-router'
 import type { useEpisodeDraft } from '../../lib/useEpisodeDraft'
 import { GRADE_COLOR, GRADE_ORDER, GRADE_TEXT, money, pctText, signed } from '../../lib/channelView'
 
 /**
  * 中欄下半：預覽與開拍（UI 6.2、MEDIA 4.4）。算式一項一項（沒有媒體型技能的 +3 用橘字）、難度、四種評價各自的機率與結果（觀看、訂閱、打賞、廣告）、這一集的其他影響；
- * 全部讀引擎的 episodePreview。開拍之後顯示結果：評價的色塊、擲了多少、每一項變化。獨家播完多一顆「直接開戰」（連到輿論戰的準備；那邊還沒有開放，先灰掉）。
+ * 全部讀引擎的 episodePreview。開拍之後顯示結果：評價的色塊、擲了多少、每一項變化。獨家播完多一顆「直接開戰」（連到輿論戰的準備）。
  */
 const props = defineProps<{ view: Extract<ChannelView, { open: true }>; draft: ReturnType<typeof useEpisodeDraft> }>()
 const e = useEngine()
@@ -24,7 +25,11 @@ const grade = computed(() => (data.value.grade as ChannelGrade | undefined) ?? n
 const num = (k: string): number => (typeof data.value[k] === 'number' ? (data.value[k] as number) : 0)
 const effectLines = computed(() => (Array.isArray(data.value.effect_lines) ? (data.value.effect_lines as string[]) : []))
 const isWarn = (label: string): boolean => label.includes('沒有媒體型技能')
-const SCOOP_WAIT = '輿論戰的準備還沒有開放。'
+const router = useRouter()
+/** 獨家播完：那一件料的編號在報告的 data.scoop；直接開戰連到輿論戰的準備（引擎的 scoopSetup 決定能不能：料用完、有戰役在打是原因） */
+const scoopRef = computed(() => (typeof data.value.scoop === 'string' ? data.value.scoop : null))
+const scoopWhy = computed(() => (scoopRef.value ? e.opinion.scoopBlock(scoopRef.value) : null))
+const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opinion', query: { scoop: scoopRef.value, from: '/' } }) }
 </script>
 
 <template>
@@ -70,7 +75,7 @@ const SCOOP_WAIT = '輿論戰的準備還沒有開放。'
       <p v-if="data.exposed" class="warn-t" data-exposed>藏在裡頭的假料被人拆穿了。</p>
       <p v-for="l in effectLines" :key="l" class="t-fine">{{ l }}</p>
       <p v-for="l in result.narration?.results ?? []" :key="l" class="t-fine">{{ l }}</p>
-      <div v-if="data.scoop" class="go left"><ReasonButton :reason="SCOOP_WAIT" data-scoop>直接開戰</ReasonButton></div>
+      <div v-if="data.scoop" class="go left"><ReasonButton :reason="scoopWhy" data-scoop @go="toWar">直接開戰</ReasonButton></div>
     </div>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import GridMap from '../GridMap.vue'
 import type { CellView, MapToken } from '../GridMap.vue'
@@ -10,6 +10,9 @@ import TrackBar from '../TrackBar.vue'
 import LiveBar from '../live/LiveBar.vue'
 import LiveGo from '../live/LiveGo.vue'
 import LiveLayer from '../live/LiveLayer.vue'
+import PrepPanel from '../opinion/PrepPanel.vue'
+import type { Pick as OpPick } from '../opinion/PrepPanel.vue'
+import { outcomeTitle } from '../../lib/opinionView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { Point } from '../../data/types'
@@ -31,6 +34,14 @@ const grid = computed(() => e.world.grid())
 const working = ref(false)
 const sel = ref<string | null>(null)
 const confirmRetreat = ref(false)
+// ---- 輿論面（M5-ui-opinion）：選了分支之後、進入這一段之前，開戰前的準備（誰坐編輯台、帶哪些料、外包）；開場與議題是引擎的 facePrep（chooseBranch 的草稿），不自己算 ----
+const opPick = reactive<OpPick>({ desk: [], bring: [], outsource: null })
+const chosenFace = computed(() => v.value?.faces.find(f => f.chosen)?.face ?? null)
+const opFace = computed(() => v.value?.step === 'branch' && chosenFace.value === 'opinion')
+const opPrep = computed(() => (opFace.value && sel.value ? e.opinion.facePrep(sel.value) : null))
+const opActive = computed(() => e.opinion.view().active)
+const opResults = computed(() => (v.value?.opinion ?? []).map(o => ({ ...o, links: v.value!.links.filter(l => l.from === o.stage && l.face === 'opinion').map(l => l.name) })))
+watch(() => [v.value?.stage, sel.value], () => { opPick.bring = []; opPick.outsource = null })
 const typeName = computed(() => (v.value ? e.contentName('commission_type', v.value.kind) ?? v.value.kind : ''))
 const nameOf = (id: string): string => e.fixer.actorName(id)
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
@@ -75,8 +86,13 @@ async function run(f: () => Promise<{ status: string; reason?: string }>): Promi
 const chooseFace = (face: FaceId) => run(() => e.commission.chooseFace(face))
 async function enter() {
   if (!sel.value) return
-  if (await run(() => e.commission.chooseBranch(sel.value!))) sel.value = null
+  // 輿論面：帶著準備選的編輯台與料（外包時只給外包的人）；沒有選就是主角一個人、不帶料
+  const input = opFace.value
+    ? (opPick.outsource ? { outsource: opPick.outsource } : { ...(opPick.desk.length ? { desk: [...opPick.desk] } : {}), ...(opPick.bring.length ? { bring: [...opPick.bring] } : {}) })
+    : {}
+  if (await run(() => e.commission.chooseBranch(sel.value!, input))) { sel.value = null; opPick.desk = []; opPick.bring = []; opPick.outsource = null }
 }
+const toOpinion = () => { void router.push({ path: '/opinion', query: { from: '/commission' } }) }
 const breathe = () => run(() => e.commission.breathe())
 async function retreat() {
   confirmRetreat.value = false
@@ -162,6 +178,9 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 
           <p v-if="lastNet" class="netnote" data-net-last>{{ lastNet }}</p>
           <div v-if="auxLines.length" class="aux" data-aux><p v-for="(l, i) in auxLines" :key="i" class="mono">{{ l }}</p></div>
+          <div v-if="opResults.length" class="aux op-results" data-op-results>
+            <p v-for="o in opResults" :key="o.stage" class="mono" data-op-result :data-outcome="o.outcome">第 {{ o.stage }} 階段・輿論：{{ outcomeTitle(o.outcome) }}（你 {{ o.you }} 對 {{ o.foe }}）<template v-if="o.links.length">・給了連動「{{ o.links.join('、') }}」</template></p>
+          </div>
 
           <template v-if="v.step === 'branch'">
             <p class="h">在{{ FACE_LABEL[v.faces.find(f => f.chosen)?.face ?? 'meat'] }}怎麼走<Hint>強攻一定可以選。潛行與交涉要基本功夠；連動與踩點開出來的路另有標示；條件不夠的路變淡並寫原因。選了就不能換。</Hint></p>
@@ -172,7 +191,9 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
                 <span v-if="b.mark === 'link'" class="tag mint">連動</span><span v-else-if="b.mark === 'scouted'" class="tag gold">踩點</span>
               </button>
             </div>
-            <div class="go"><ReasonButton pri :reason="sel ? e.blockOf('commit:commission.branch') : '先選一條路。'" data-enter @go="enter">進入這一段</ReasonButton></div>
+            <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep />
+            <p v-else-if="opFace" class="t-fine" data-op-prep-wait>選了一條路之後，這裡會顯示這一場輿論戰的準備：議題、對手、誰坐編輯台、帶哪些料與開場。</p>
+            <div class="go"><ReasonButton pri :reason="sel ? (opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '進入這一段' }}</ReasonButton></div>
           </template>
 
           <template v-if="v.step === 'play' && inNet">
@@ -180,6 +201,12 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
             <div class="netgo" data-in-net>
               <p>這一段在內海裡做：網內的行程還開著，登出會回到進副本之前。</p>
               <button type="button" class="btn pri" data-to-subnet @click="router.push('/subnet')">回到子網</button>
+            </div>
+          </template>
+          <template v-else-if="v.step === 'play' && chosenFace === 'opinion' && opActive">
+            <div class="netgo" data-in-opinion>
+              <p>這一段在輿論戰裡做：戰役還開著，打完之後回到這一頁。</p>
+              <button type="button" class="btn pri" data-to-opinion @click="toOpinion">回到輿論戰</button>
             </div>
           </template>
           <template v-else-if="v.step === 'play'">

@@ -45,3 +45,4 @@
 - 設計書：OPINION 第 7 節的假身分（加倍）、買版面（佔一格）、擋（只寫人情）和 SKILL_TREES 不一致，程式照 SKILL_TREES（使用者先前：矛盾照技能樹）；OPINION 第 7 節要改成一致。
 - 介面：花錢與人情的招在戰役結算才扣（出招時記待扣），畫面要顯示「待扣」；`MoveView.links`、`OpMove.block` 新欄位。
 - （2026-12-02 補）引擎要支援：`later` 生效時再排下一個同樣的 `later`（烏木廳會員的週五每週一次，`requires` 不成立就結束鏈）且可帶親密度 effects（DATA 第 4 節例外）；新效果 `body_step`（改 `look.body` 一級，BOND_QUESTS 第 9 節莫雷蒂線，可用 `tendency:流動` 關掉）——M6 和身體分級一起做。
+- （M5-ui-opinion 回報的引擎缺口，請 cpp-architect 補）`OpinionView` 給 `pending_out`（待扣句子）；`HandView` 給 `fake`；commission 匯出分支的 `FaceSetup`；view 給留守的人（`stayOf`）；匯出 `SLOTS`／每回合時段名；`reserve`／`passives` 帶 need／out 細節；匯出 `TopicLike`、對手步驟加標籤；solo 決定性一場被帶走後的「重來」。UI 6.1 要補：開戰前的準備（三入口）、右欄待扣／保留點／先選誰出、結算卡與三選一、配色與徽記、手機技能區塊。

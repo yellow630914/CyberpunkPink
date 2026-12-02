@@ -5,10 +5,11 @@ import ReasonButton from '../ReasonButton.vue'
 import { pct } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
+import { useRouter } from 'vue-router'
 
 /**
  * 發布（選了一件素材或片之後的右欄）：直接上架（可以匿名；預覽訂閱、公信力、風險）、賣斷（價錢）、拿去談判（選對象）、留著；
- * 另外三個入口（開一集、帶進輿論戰、發一篇文）只是連過去，還沒做的灰掉並寫「還沒有開放。」。每一種寫清楚扣幾次。
+ * 另外三個入口（開一集、帶進輿論戰、發一篇文）只是連過去（帶進輿論戰連到輿論戰的準備），還沒做的灰掉並寫「還沒有開放。」。每一種寫清楚扣幾次。
  * 價錢、風險、成功率、出事會怎樣全是引擎的（uploadPreview、sellPrice、dealTargets）；這裡只排版與轉接。
  */
 const props = defineProps<{ refId: string; /** 一打開就勾著匿名（預設不勾） */ initialAnon?: boolean }>()
@@ -16,6 +17,10 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const e = useEngine()
 const ui = useUi()
 const NOT_OPEN = '還沒有開放。'
+const router = useRouter()
+/** 帶進輿論戰：連到輿論戰的準備（自己發起；這件料先勾進牌庫）。能不能是引擎的答案 */
+const opinionWhy = computed(() => e.opinion.scoopBlock(props.refId))
+const toOpinion = (): void => { void router.push({ path: '/opinion', query: { bring: props.refId, from: '/' } }) }
 
 const item = computed(() => {
   const v = e.media.view()
@@ -91,7 +96,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
       <b>其他去處</b>
       <div class="links">
         <button type="button" class="btn sm" data-link="episode" @click="ui.open('channel')">開一集（頻道）</button>
-        <ReasonButton sm :reason="NOT_OPEN" data-link="opinion">帶進輿論戰</ReasonButton>
+        <ReasonButton sm :reason="opinionWhy" data-link="opinion" @go="toOpinion">帶進輿論戰</ReasonButton>
         <ReasonButton sm :reason="NOT_OPEN" data-link="post">發一篇文</ReasonButton>
       </div>
     </section>

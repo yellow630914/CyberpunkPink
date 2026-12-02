@@ -49,3 +49,11 @@ M5-opinion、M5-opinion-desk、M5-opinion-face、M5-commission-opinion、M5-fixe
 
 ## defeat-entry 留下的（2026-11-27）
 - `defeatView().entry` 不是 null 時（不從戰鬥來的戰敗，例如輿論戰被帶走），重來與回到階段走 `retryDefeat`／`stageDefeat`，不能叫 `Game.retryBattle()`／`rewindToStage()`；回去之後輿論面要呼叫副本的 `replay`。
+
+## 做完了（2026-12-02，cpp-ui）
+
+- **做了**：輿論戰整頁（`ui/src/screens/OpinionScreen.vue`）與元件 `ui/src/components/opinion/`（`OpBoard`、`OpHand`、`OpSide`、`OpBribe`、`OpVisit`、`OpLost`、`OpEnd`、`OpLog`、`PrepPanel`、`SelfStart`、`OpEmblem`）；`stores/engine.ts` 多 `opinion` 轉接（`opinionView`、`deskOptions`、`bringOptions`、`skeleton`／`faceStartPreview`、`outsourceChance`、出牌、用招、佔領、結束回合、收買、找上門、認輸、結算、三選一、`scoopSetup`）、結算卡（結束那一份報告收成一張）、`commission.chooseBranch` 收 `{ desk, bring, outsource }`、`retryBattle`／`rewindToStage` 在 `defeatView().entry` 不是 null 時改走 `retryDefeat`／`stageDefeat`（重來之後呼叫副本的 `replay`）；副本頁 `RunTab`（選了輿論面的分支之後有準備、戰役開著時有「回到輿論戰」、每個輿論階段的結果行）；媒體對話框的「帶進輿論戰」、頻道的「直接開戰」、主畫面的「輿論戰」入口；App 在引擎開了戰役時自動換頁；示意包 `data/demo/opinion.ts`（議題「企業醜聞」、兩個對手、三階段輿論委託）；`ui/public/emblems-sprite.svg`（從 docs/art/style 複製，格子的徽記）。
+- **拿掉**：`lib/combat/opinion.ts`、`opinion4.test.ts`、`field.ts`、`rng.ts`、`combat.test.ts`（裡面只剩輿論與骰子）。刪的時候只有舊的 `OpinionScreen.vue` 在用（已重寫）。
+- **測試**：`ui/tests/opinion/M5-ui-opinion.test.ts` 35 條。改了 `tests/media/M5-ui-media.test.ts` 一條（「帶進輿論戰」不再灰掉）。
+- **`opinionView` 少給、畫面自己去讀的**：（1）戰役外的待扣（`War.out`）：畫面用 `readWar().out` 加 `k.effects.resolve` 的句子（`$pc`、`$foe_faction` 在畫面端換），建議 `OpinionView.pending_out: string[]`；（2）假牌記號：`HandView` 沒有 `fake`，畫面讀 `War.custom[id].fake`；（3）留守的人：畫面直接叫 `stayOf`；（4）副本準備要 `FaceSetup`，畫面用 `chooseBranch` 的草稿 `launch[0].setup`（建議 commission 匯出一個「這條分支會開什麼」）；（5）每回合的時段名（`SLOTS` 沒匯出，只有現在這一回合的 `slot`）；（6）有 `need`／`out` 的反應與被動的細節（`reserve` 只列花編輯點的、`passives` 只有名字）；（7）`TopicLike` 沒匯出；（8）對手步驟沒有標籤，紀錄的顏色只能看報告的 action。
+- **給設計書要改的地方（UI 6.1）**：加「開戰前的準備」一節（誰坐編輯台、帶哪些料、開場表、外包；三個入口）；右欄加「待扣」「留幾點給反應」「先選誰出」；結算卡與決定性沒贏的三選一；對手回合是整份報告一次顯示，沒有舊 Demo 的逐步動畫；你的格子是粉（`--a`）、對手的是鏽橘（`--warn`），舊 Demo 的藍紅不用；格子徽記：你的格子沒有勢力，用格子自己的（徽記只有同人圈、緋櫻映畫、萬華鏡、夜鶯直播、街上的耳語五格對得上，其餘不畫）；手機版的技能是可展開的區塊，不是 `BottomSheet`（元件表第 16 節有列、`ui/` 沒有這個元件）。
