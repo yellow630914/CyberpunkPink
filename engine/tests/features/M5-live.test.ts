@@ -986,7 +986,8 @@ describe('放行：活動直播時全部放行；commit:live. 在每一層活動
   })
 
   it('goLive 在沒有宿主時照樣被自己的條件擋（前綴放行不等於開得了）', () => {
-    const g = makeN({ flags: { in_dive: true, in_net: true } })
+    // 只有外層的 dive（玩具的 netrun 現在是宿主：M5-live-houses 起一趟網內的行程可以掛直播）
+    const g = makeN({ flags: { in_dive: true } })
     expect(g.blockOf('commit:live.go')).toBeNull()
     expect(reasonOf(() => goLive(g.k, g.state))).toBe('現在沒有可以掛直播的活動：要在戰鬥、成人場景或委託副本裡。')
   })
