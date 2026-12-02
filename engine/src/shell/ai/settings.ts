@@ -38,6 +38,16 @@ export interface AiSettings {
    * 選填：沒寫就是開（用 partAiOf 讀）。和 sceneAi 一樣，預設的物件裡不放它（cpp-ai-v1 的形狀不變）。
    */
   partAi?: boolean
+  /**
+   * 判讀的開關（dev/work/M5-core-ai.md；k.intents）：鍵是判讀的 id，false 時 Game.readIntent 不發請求、直接走退路。選填：沒寫的判讀當開（用 intentOn 讀）。
+   * 和 sceneAi、partAi 一樣，預設的物件裡不放它（cpp-ai-v1 的形狀不變）。
+   */
+  intents?: Record<string, boolean>
+  /**
+   * 文字槽的開關（k.texts）：鍵是文字槽的 id，false 時這一槽不發請求、原本的字留著。選填：沒寫的當開（用 textOn 讀）。
+   * 現有的 bg_stream_goal、bg_stream_chat、bg_footage_caption 是同名文字槽（stream_goal、stream_chat、footage_caption）的開關，兩邊都開才算開。
+   */
+  texts?: Record<string, boolean>
   bg_flavor_shop: boolean
   bg_flavor_roster: boolean
   bg_npc_news: boolean
@@ -80,7 +90,11 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
 }
 
 /** 沒有另外指定時，每個任務用哪個來源（mockups 的 SRC0）。 */
-export const DEFAULT_TASK_SOURCE: Record<string, string> = { judge: '主力', narrate: '主力', design_part: '主力', reward: '便宜的小模型', relate: '便宜的小模型', flavor_shop: '便宜的小模型' }
+export const DEFAULT_TASK_SOURCE: Record<string, string> = {
+  judge: '主力', narrate: '主力', design_part: '主力', reward: '便宜的小模型', relate: '便宜的小模型', flavor_shop: '便宜的小模型',
+  // 判讀與文字槽的通用任務（M5-core-ai）：格式固定的小事，用便宜的小模型
+  intent: '便宜的小模型', text: '便宜的小模型',
+}
 export const DEFAULT_SOURCE_NAME = '主力'
 
 /**
@@ -113,6 +127,13 @@ export function sanitizeAiSettings(raw: unknown): AiSettings {
   }
   if ((SCENE_AI_MODES as readonly unknown[]).includes(r.sceneAi)) out.sceneAi = r.sceneAi
   if (r.partAi === true || r.partAi === false || r.partAi === 1 || r.partAi === 0) out.partAi = bool(r.partAi, true)
+  const switches = (v: unknown): Record<string, boolean> | undefined => {
+    const m = record(v, (x) => (x === true || x === 1 ? true : x === false || x === 0 ? false : undefined))
+    return Object.keys(m).length > 0 ? m : undefined
+  }
+  const intents = switches(r.intents), texts = switches(r.texts)
+  if (intents) out.intents = intents
+  if (texts) out.texts = texts
   out.polish = record(r.polish, (x) => (x === true || x === 1 ? true : x === false || x === 0 ? false : undefined))
   out.retry = record(r.retry, (x) => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), 0, RETRY_MAX) : undefined))
   for (const k of ['src', 'fb', 'adult'] as const) out[k] = record(r[k], (x) => (typeof x === 'string' && x ? x : undefined))
@@ -121,6 +142,19 @@ export function sanitizeAiSettings(raw: unknown): AiSettings {
 
 /** 未登錄零件的起名要不要問 AI（沒寫是要）。 */
 export const partAiOf = (settings: Pick<AiSettings, 'partAi'>): boolean => settings.partAi !== false
+
+/** 這個判讀要不要問 AI（沒寫是要）。總開關另外看（settings.ai）。 */
+export const intentOn = (settings: Pick<AiSettings, 'intents'>, id: string): boolean => settings.intents?.[id] !== false
+
+/** 舊的 bg_ 開關對到的文字槽（AI_TASKS 4.5 節的三個媒體任務；M5-core-ai）。 */
+export const TEXT_SLOT_SWITCH = { stream_goal: 'bg_stream_goal', stream_chat: 'bg_stream_chat', footage_caption: 'bg_footage_caption' } as const
+
+/** 這一槽要不要問 AI（沒寫是要；有舊開關的那三槽，舊開關也要開）。總開關另外看（settings.ai）。 */
+export function textOn(settings: Pick<AiSettings, 'texts' | 'bg_stream_goal' | 'bg_stream_chat' | 'bg_footage_caption'>, id: string): boolean {
+  if (settings.texts?.[id] === false) return false
+  const legacy = (TEXT_SLOT_SWITCH as Record<string, keyof typeof settings>)[id]
+  return legacy === undefined ? true : settings[legacy] !== false
+}
 
 /** 成人場景的 AI 開到哪一層（沒寫是 closing）。 */
 export const sceneAiOf = (settings: Pick<AiSettings, 'sceneAi'>): SceneAiMode => settings.sceneAi ?? 'closing'

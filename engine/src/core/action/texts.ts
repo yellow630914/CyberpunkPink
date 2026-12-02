@@ -148,7 +148,7 @@ export function numericDiff(before: unknown, after: unknown, keptReports: number
       return
     }
     if (Array.isArray(a)) {
-      const bArr = b as unknown[]
+      const bArr = b as unknown as unknown[]
       const n = Math.max(a.length, bArr.length)
       for (let i = 0; i < n; i++) { path.push(String(i)); walk(a[i], bArr[i]); path.pop() }
       return
@@ -160,7 +160,7 @@ export function numericDiff(before: unknown, after: unknown, keptReports: number
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     path.push(k)
     if (k === 'reports') {
-      const ra = (a[k] as unknown[]) ?? [], rb = (b[k] as unknown[]) ?? []
+      const ra = (a[k] as unknown as unknown[]) ?? [], rb = (b[k] as unknown as unknown[]) ?? []
       for (let i = 0; i < keptReports; i++) { path.push(String(i)); walk(ra[i], rb[i]); path.pop() }
     } else if (k === 'seq') {
       const sa = (a[k] ?? {}) as Record<string, unknown>, sb = (b[k] ?? {}) as Record<string, unknown>

@@ -274,7 +274,7 @@ export function endActivity(k: StateKernel, payload: ActivityEndPayload): Activi
     }
     if (r.beats !== undefined) {
       if (!Array.isArray(r.beats) || r.beats.some((b) => !isRecord(b) || (b.layer !== 'meat' && b.layer !== 'net') || typeof b.text !== 'string')) throw bad('beats')
-      (merged.beats ??= []).push(...(clone(r.beats) as TimelineBeat[]))
+      merged.beats = [...(merged.beats ?? []), ...(clone(r.beats) as TimelineBeat[])]
     }
     if (r.rewind !== undefined && !merged.rewind) {
       if (!isRecord(r.rewind) || typeof r.rewind.kind !== 'string' || typeof r.rewind.summary !== 'string' || (r.rewind.fresh !== undefined && typeof r.rewind.fresh !== 'boolean') || (r.rewind.reason !== undefined && r.rewind.reason !== 'retreat' && r.rewind.reason !== 'fail')) throw bad('rewind')
