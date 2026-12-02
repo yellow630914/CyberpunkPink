@@ -36,7 +36,7 @@
 //   對外  fallView、callOffDraft、replayDraft（開演）、settleBlock／settleDraft／pathsOf、payTabDraft、buybackDraft、tapeChance、gigMult、doorBlock
 //
 // 內場直播（M5-live-houses；live.ts）：進場那一拍 live.house 給館的參數、每場戰鬥結束場熱 +2、返場收下、這一趟記上開過、打賞加倍（V56）、內場帶。沒裝 live 的局都不作用。
-// 沒有做的（工單明講不做）：介紹人、試鏡、蚌殼市的假邀請函（內容；引擎只有效果 curtain_invite，P56）；檔期榜與月榜升席（P57）；簾口的位置本身（暗礁的節點、領位員：內容；引擎只問設施種類的欄位 curtain_door，door.ts）。
+// 沒有做的（工單明講不做）：介紹人、試鏡、蚌殼市的假邀請函（內容；引擎只有效果 curtain_invite，P56）；檔期榜與月榜升席（M5-curtain-board 做了：board.ts）；簾口的位置本身（暗礁的節點、領位員：內容；引擎只問設施種類的欄位 curtain_door，door.ts）。
 // 不收的人裡「勢力的清單」是規則表（refuse.factions），內容匯入前是空的。
 
 import type { ActorId, Condition, ConditionCtx, ContentEntry, Effect, Feature, GameState, Kernel } from '../../core'
@@ -49,6 +49,7 @@ import { feeLine, feeSettled } from './member'
 import { afterReport } from './after'
 import { onBattleEnd, onBattleStart, onDefeatAccepted, onRound, onSceneEnd } from './battle'
 import { onLiveOpened } from './live'
+import { boardDrafts } from './board'
 import { ctxOf } from './ctx'
 import { foeRefExtra } from './culture'
 import { gigTick, onReplayEnd, tabLine } from './fall'
@@ -64,6 +65,8 @@ export type { AccountView, FallView, HowSettle, PathView } from './fall'
 export { doorBlock } from './door'
 export { FLAG_LEAD_PREFIX as CURTAIN_FLAG_LEAD_PREFIX, GIG_EFFECT as CURTAIN_GIG_EFFECT, LEAD_EFFECT as CURTAIN_LEAD_EFFECT, PATRON_EFFECT as CURTAIN_PATRON_EFFECT } from './effects'
 export { foeGradeOf } from './culture'
+export { BOARD_ACTION as CURTAIN_BOARD_ACTION, boardOf, boardView, rankRows as curtainRankRows, rivalsOf as curtainRivals, settleWeek as boardSettleWeek, teamName as curtainTeamName } from './board'
+export type { BoardRow, BoardRowView, BoardView } from './board'
 export { curtainView } from './view'
 export type { CurtainView, HeatBand } from './view'
 export { ENCORE_WITHDRAWN as CURTAIN_ENCORE_WITHDRAWN, encoreBlocks, encoreDraft, encoreOf, encoreStale } from './settle'
@@ -90,7 +93,7 @@ export {
 } from './model'
 export { INTERVIEW_SKILLS } from './model'
 export type {
-  ActDef, CurtainRules, CurtainState, CurtainTable, EncoreRec, FallRecord, FallRules, GigRecord, MemberRecord, NightEntry, OfferRec, OrderKind, OrderRec, PendingRec, RunRecord, SettleResult, TableRow, TabRecord, TapeRecord, TierDef, TierId, WeekRecord,
+  ActDef, BoardMonth, BoardRules, BoardState, BoardWeek, CurtainRules, CurtainState, CurtainTable, EncoreRec, FallRecord, FallRules, GigRecord, MemberRecord, NightEntry, OfferRec, OrderKind, OrderRec, PendingRec, RunRecord, SettleResult, TableRow, TabRecord, TapeRecord, TierDef, TierId, WeekRecord,
 } from './model'
 
 /** 做一件事：id 是 fight、order、order:accept、order:refuse、chest、clause、clause:sign、shortcut、prize、book；at 是標記的 id（沒寫是站著的那一格；開戰要寫旁邊的遭遇）。合演的對象可以用 opts.with 指定同行的人。不成立丟 ActionBlocked。 */
@@ -215,6 +218,13 @@ export const curtainFeature: Feature = {
       const d = gigTick(k, state, to)
       return d ? [d] : undefined
     })
+    // 檔期榜（M5-curtain-board）：週一 06:00 結剛結束的那一週（順序 12：帳單 10、頻道 11 之後）；沒上場、沒有會員證、停權的不出報告
+    k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
+      const last = state.reports[state.reports.length - 1]
+      if (!last || last.rewind) return undefined
+      const drafts = boardDrafts(k, state, from, to)
+      return drafts.length > 0 ? drafts : undefined
+    }, 12)
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
     // 內場直播一開播就記上「這一趟開過內場直播」（之後馬上提早收播也還算）：看開播那一份報告的那一拍 live.go 帶的館是 curtain（M5-live-houses；不 import live）
     k.hooks.on('report.before', OWNER, ({ state, draft }) => onLiveOpened(state, draft))

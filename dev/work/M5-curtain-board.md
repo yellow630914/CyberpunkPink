@@ -47,3 +47,12 @@ M4 的簾後館。排在 M5-live-houses 之後（都改 `features/curtain`；那
 ## 完成時回報
 
 改了哪些檔、測試結果、V60 的暫定數字實際寫進規則表的樣子（給 M5-data-rules 與平衡的 session）、升席走的是哪一條路、「貴賓邀請」這一張的讀法（升到貴賓席就是邀請）和設計書對不對得上。
+
+## 做完了（引擎那一半）（2026-12-02）
+
+改了：`engine/src/features/curtain/board.ts`（新）、`model.ts`（`board` 規則與型別、`BoardWeek`／`BoardMonth`／`BoardState`、`readCurtain` 讀 `board`、格式檢查）、`patch.ts`（`board`、`promote` 兩個欄位）、`index.ts`（`time.passed` 順序 12 的掛鉤與匯出）；測試 `engine/tests/features/M5-curtain-board.test.ts`（23 個）。畫面那一半（`ui/`）還沒做。
+
+- `curtain_rule.board` 預設：`{ teams: 7, runs: [1, 3], heat: [25, 95], top: 3, month_weeks: 4, names: ['甲隊'…'庚隊'] }`（names 不夠用天干、再多用序號）。
+- 報告 `curtain.board`（kind `downtime`）；匯出 `boardView`、`boardOf`、`rivalsOf`（`curtainRivals`）、`rankRows`、`settleWeek`。
+- 升席走的是 `curtain.patch` 的 `promote`（`{ ...member, tier, clears: 0 }`，和面談同一個改動，不經面談、不看信譽）；不整筆覆蓋 `curtainChange`，因為同一個週一帳單的 `feeSettled` 已經先寫了會員（會費、停權）。
+- 暫定讀法與設計書對照（逐條）見回報。

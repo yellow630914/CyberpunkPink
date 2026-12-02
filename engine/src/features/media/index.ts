@@ -19,6 +19,9 @@
 // 對外：mediaView、setRecording、recordingBlock、convertDraft、convertBlock、materialOf、materialsOf、spend（掛點 media.spend 的實作）；
 //       angleOptions、cutPreview、cut、recut、retitle、forge、upload、uploadPreview、sell、sellPrice、deal、dealTargets（cut.ts、publish.ts）。
 //
+// 館方授權的料（M5-live-houses；V53）：素材與片的 tags 有 house: 開頭的（簾後館的內場帶：效果 footage 的 tags），upload 要選 via——house 只上內場（只有打賞）、public 過限幅上萬華鏡（訂閱與打賞 ×0.6）；
+//   沒選擋下。規則 media_rule.upload.house_tip、public_mult。
+//
 // 不碰別的功能：不讀別的功能的 state.ext；副本、場景、事件的資訊只從 activity.end 的 origin 與 result、報告的那一拍、核心的狀態拿。
 
 import type { Feature, Kernel } from '../../core'

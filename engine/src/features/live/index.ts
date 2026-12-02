@@ -15,8 +15,9 @@
 //   掛點  用 media.record（字串名字問，沒裝 media 就沒有紀錄）；發 activity.end（種類 live，頻道聽）
 //   狀態  state.ext.live：形狀見 model.ts
 // 報告（kind broadcast）：live.go（開播）、live.cut（提早收播）。宿主結束時收播併在宿主結束的那一份裡。
-// 時段直播（M5-live-slot；slot.ts、slotrules.ts、slotfx.ts）：live.start（擲檢定、推進一半的時間、帶觸發點 live_mid）、live.end（推進另一半、結算）。
-// 對外：livePreview、goLive、cutLive、liveView、viewersOf；slotOptions、slotPreview、slotStart、slotEnd。
+// 時段直播（M5-live-slot；slot.ts、slotrules.ts、slotfx.ts）：live.start（擲檢定、推進一半的時間、帶觸發點 live_mid）、live.end（推進另一半、結算）；
+//   成人種類接單人場景時中間多 live.scene（M5-live-houses，V66）。
+// 對外：livePreview、goLive、cutLive、liveView、viewersOf；slotOptions、slotPreview、slotStart、slotScene、slotEnd。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；宿主的資訊只從 k.activity.active、state.battle、報告的 action 與那一拍的 data 拿；不給戰鬥任何加成。
 

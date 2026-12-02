@@ -6,24 +6,24 @@
 // 同一個種子、同一條走法，直播開著與沒開的兩局拿來互相比對（直播不吃亂數，所以兩局的戰鬥一樣）。
 // 「把 live 拿掉」的那幾個測試與 M3、M4 既有的測試（tests/features/M3-maze*、M4-curtain*、tests/smoke/m3、m4-curtain）一起證明沒有直播的局原樣過。
 
-import { describe, expect, it, vi } from 'vitest'
-import type { Change, Feature, GameState, Kernel, Report } from '../../src'
-import { ActionBlocked, ContentError, meterOf } from '../../src'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
+import type { Change, Feature, Kernel, Report } from '../../src'
+import { ActionBlocked, effectCtx, meterOf } from '../../src'
 import { acceptDefeat } from '../../src/features/defeat'
 import { openChannel, readChannel } from '../../src/features/channel'
 import { CURTAIN_HOUSE, CURTAIN_HOUSE_TAG, curtainHeat, curtainOf, heatBand, orderChoices, useCurtain } from '../../src/features/curtain'
 import { go as diveGo } from '../../src/features/dive'
-import { cutLive, goLive, livePreview, liveRules, liveView, readLive, sceneHeatDelta, slotEnd, slotEndBlock, slotPreview, slotScene, slotSceneBlock, slotStart } from '../../src/features/live'
+import { LIVE_EVENTS, cutLive, goLive, livePreview, liveRules, liveView, readLive, sceneHeatDelta, slotEnd, slotEndBlock, slotPreview, slotScene, slotSceneBlock, slotStart, templateFor, templatesOf } from '../../src/features/live'
 import { liveFeature } from '../../src/features/live'
 import { readHouse, ruleProblems as liveRuleProblems, templateProblems } from '../../src/features/live/model'
 import { liftRating, mazeRules, ruleProblems as mazeRuleProblems } from '../../src/features/maze/model'
-import { materialHouse, readMedia, upload, uploadPreview } from '../../src/features/media'
-import { readRun } from '../../src/features/netrun'
+import { materialHouse, materialOf, readMedia, upload, uploadPreview } from '../../src/features/media'
+import { logout, readRun } from '../../src/features/netrun'
 import { sceneRawOf } from '../../src/features/scene'
 import type { Game } from '../../src/shell/game'
 import {
   CURTAIN_NIGHTS, MAZE_RULE, METER_CONTENT, TEST_COMBAT, curtainEnter, curtainPrelude, diveIn, makeBodyGame, makeCurtainGame, makeDiveGame, makeGame, mazeSignUp, meterFeature, netMarkers, netUse, netWalkCell, netWalkRounds,
-  playCurtainRun, playMaze, refitForRookie, sceneCast, sceneDo, standBeside, stopScene, testMeter,
+  playCurtainRun, playMaze, refitForRookie, sceneCast, sceneDo, sceneEndTurn, standBeside, stopScene, testMeter,
 } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -198,7 +198,9 @@ describe('迷宮館：直播掛在一趟網內的行程上', () => {
         setHeat(g, heat)
         expect([test({ tier_min: 'hot' }), test({ tier_min: 'boom' })], `熱度 ${heat}`).toEqual([hot, boom])
       }
-      expect(g.k.conditions.validate?.({ kind: 'live_on', tier_min: 'cold' } as never, undefined as never) ?? []).toBeDefined()
+      expect(g.k.conditions.validate({ kind: 'live_on', tier_min: 'cold' })).toHaveLength(1)
+      expect(g.k.conditions.validate({ kind: 'live_on', tier_min: 'boom' })).toEqual([])
+      expect(g.k.conditions.validate({ kind: 'live_on', tier_min: 'hot', viewers_min: 5 })).toEqual([])
     })
 
     it('評價往上修最高到 S；規則格式：live 要是 { hot?, blast? }（0～4 的整數）', () => {
@@ -272,17 +274,18 @@ describe('在內海開播：追蹤度持續上升（MEDIA 第 6 節）', () => {
       const foe = netMarkers(g).find((m) => m.mark === 'f')!
       await standBeside(g, foe.id)
       netUse(g, 'fight', foe.id)
+      // 每過一輪（輪數往前一格）記一次追蹤度
       const trace = [g.battle!.field.trace as number]
-      for (let i = 0; i < 8 && g.battle && !g.battle.result && trace.length < 4; i++) {
+      let round = g.battle!.round
+      for (let i = 0; i < 60 && g.battle && !g.battle.result && trace.length < 4; i++) {
         const o = g.battleOptions()
         if (!o) break
-        if (o.waiting === 'ai') {
-          g.battleNext()
-          continue
+        if (o.waiting === 'ai') g.battleNext()
+        else g.battleAct({ action: 'end_turn' })
+        if (g.battle && g.battle.round !== round) {
+          round = g.battle.round
+          trace.push(g.battle.field.trace as number)
         }
-        const round = g.battle.round
-        g.battleAct({ action: 'end_turn' })
-        if (g.battle?.round !== round) trace.push(g.battle!.field.trace as number)
       }
       return trace.slice(1).map((v, i) => v - trace[i]!)
     }
@@ -399,18 +402,30 @@ describe('簾後館：進場與開播', () => {
   })
 })
 
-describe('簾後館：一趟走完（同一個種子，開播與沒開播比對）', () => {
-  /**
-   * 兩局同一個種子、同一條走法。直播的場熱 +2 會改變打賞的比例，所以要比打賞時先把「內場直播開著 +2」關掉（heat.live: 0），
-   * 兩局的場熱就一樣；場熱那一項另外在下一個 describe 單獨比。不走點單（沒有點單，就沒有返場擲到的差別）。
-   */
-  const noHeat = { heat: { live: 0 } }
+/**
+ * 整趟走完的四局，同一個種子、同一條走法（不走點單，沒有點單就沒有返場擲到的差別）：
+ *   plain  沒開播        on  整趟開著內場直播        cut  開播之後馬上提早收播        none  把 live 拿掉
+ * 直播的場熱 +2 會改變打賞的比例，所以這四局先把「內場直播開著 +2」關掉（heat.live: 0），場熱一樣才能比打賞；場熱那一項在下一個 describe 單獨比。
+ * 走整趟要打好幾場真的內海戰鬥，四局放在一起建一次（第一個用到的測試建；後面的測試與帶館標籤的素材上架共用）。
+ */
+const NO_LIVE_HEAT = { heat: { live: 0 } }
+type Runs = { plain: Game; on: Game; cut: Game; none: Game }
+let RUNS: Promise<Runs> | undefined
+const fullRuns = (): Promise<Runs> => (RUNS ??= (async () => {
+  const plain = curtainGame({ rule: NO_LIVE_HEAT })
+  const on = curtainGame({ rule: NO_LIVE_HEAT })
+  const cut = curtainGame({ rule: NO_LIVE_HEAT })
+  const none = curtainGame({ rule: NO_LIVE_HEAT, without: ['live'] })
+  on.commit(goLive(on.k, on.state))
+  cut.commit(goLive(cut.k, cut.state))
+  cut.commit(cutLive(cut.k, cut.state))
+  for (const g of [plain, on, cut, none]) await playCurtainRun(g)
+  return { plain, on, cut, none }
+})())
 
+describe('簾後館：一趟走完（同一個種子，開播與沒開播比對）', () => {
   it('館方照場熱算的打賞是沒開播時的兩倍（V56：只加倍那一筆；這一週的打賞記的是乘完的）；結算多一段「內場直播 ×2」', async () => {
-    const [plain, on] = [curtainGame({ rule: noHeat }), curtainGame({ rule: noHeat })]
-    on.commit(goLive(on.k, on.state))
-    await playCurtainRun(plain)
-    await playCurtainRun(on)
+    const { plain, on } = await fullRuns()
     const [a, b] = [resultOf(plain), resultOf(on)]
     expect(a.heat).toBe(b.heat)
     expect(a.tips).toBeGreaterThan(0)
@@ -428,75 +443,75 @@ describe('簾後館：一趟走完（同一個種子，開播與沒開播比對�
   })
 
   it('不進頻道：收播之後頻道的訂閱沒變、「這一週開過」不算、直播自己沒有給打賞', async () => {
-    const g = curtainGame()
-    const subs0 = subs(g)
-    const week0 = readChannel(g.state).week
-    g.commit(goLive(g.k, g.state))
-    await playCurtainRun(g)
-    expect(subs(g)).toBe(subs0)
-    expect(readChannel(g.state).week).toEqual(week0)
-    expect(readChannel(g.state).week.lives).toBe(0)
-    expect(live(g).log[0]).toMatchObject({ subs: 0, tips: 0, off_channel: true })
-    // 直播留下了一則紀錄：帶館的標籤、親密以外的來源照直播的規則（高品質、直播）
-    const rec = Object.values(readMedia(g.state).records).find((r) => r.label === '內場直播')!
+    const { plain, on } = await fullRuns()
+    expect(subs(on)).toBe(subs(plain))
+    expect(readChannel(on.state).week).toEqual(readChannel(plain.state).week)
+    expect(readChannel(on.state).week.lives).toBe(0)
+    expect(live(on).log[0]).toMatchObject({ subs: 0, tips: 0, off_channel: true })
+    // 直播留下了一則紀錄：帶館的標籤、高品質、直播
+    const rec = Object.values(readMedia(on.state).records).find((r) => r.label === '內場直播')!
     expect(rec.tags).toEqual(['house:curtain'])
     expect(rec.marks).toEqual(expect.arrayContaining(['live', 'hq']))
   })
 
   it('破關拿到一段內場帶：親密類、帶 house:curtain、館方授權（origin given）、品質照結算時場熱那一段（heatBand 0～4 對到 1～5）；沒開過內場直播就沒有', async () => {
-    const [plain, on] = [curtainGame(), curtainGame()]
-    on.commit(goLive(on.k, on.state))
-    await playCurtainRun(plain)
-    await playCurtainRun(on)
+    const { plain, on } = await fullRuns()
     expect(footageOf(plain)).toEqual([])
     const tapes = footageOf(on)
     expect(tapes).toHaveLength(1)
-    const tape = tapes[0]!
     const heat = resultOf(on).heat as number
-    const band = heatBand({ tips_edges: [20, 40, 60, 80] }, heat)
-    expect(tape).toMatchObject({ type: 'intimate', tags: ['house:curtain'], origin: 'given', quality: band + 1, uses: 3 })
+    expect(tapes[0]).toMatchObject({ type: 'intimate', tags: ['house:curtain'], origin: 'given', quality: heatBand({ tips_edges: [20, 40, 60, 80] }, heat) + 1, uses: 3 })
     expect(resultOf(on).tape).toBe(true)
-    // 它和落幕擲的母帶（tapes）是兩件事：破關沒有母帶
+    // 它和落幕擲的母帶（tapes：外流、買回）是兩件事：破關沒有母帶
     expect(curtainOf(on.state).tapes).toEqual([])
   })
 
-  it('開播之後馬上提早收播：run.live 還是 true、打賞照樣加倍；之後的戰鬥場熱不再多 2；一樣拿內場帶', async () => {
-    const [plain, cut] = [curtainGame(), curtainGame()]
-    cut.commit(goLive(cut.k, cut.state))
-    cut.commit(cutLive(cut.k, cut.state))
-    expect(run(cut).live).toBe(true)
-    await playCurtainRun(plain)
-    await playCurtainRun(cut)
-    // 直播收了，之後每場戰鬥沒有 +2：場熱和沒開播的一樣
+  it('開播之後馬上提早收播：run.live 還是 true、打賞照樣加倍、一樣拿內場帶', async () => {
+    const { plain, cut } = await fullRuns()
     expect(resultOf(cut).heat).toBe(resultOf(plain).heat)
     expect(resultOf(cut).tips).toBe(resultOf(plain).tips * 2)
     expect(footageOf(cut)).toHaveLength(1)
   })
 
-  it('整趟直播都開著：落幕之外，破關的那一筆也是兩倍（同一個種子）', async () => {
-    // 已經由第一個測試證明；這裡看只開播不走完：提早離場（全員拔線）不給打賞也不給內場帶
+  it('把 live 拿掉：打賞不加倍、沒有內場帶、這一趟沒有「開過」的記號（和沒開播的一樣）', async () => {
+    const { plain, none } = await fullRuns()
+    expect(resultOf(none).heat).toBe(resultOf(plain).heat)
+    expect(resultOf(none).tips).toBe(resultOf(plain).tips)
+    expect(resultOf(none).live_mult).toBeUndefined()
+    expect(footageOf(none)).toEqual([])
+  })
+
+  it('提早離場（中途登出）不給打賞也不給內場帶', async () => {
     const g = curtainGame()
     g.commit(goLive(g.k, g.state))
-    const before = footageOf(g).length
-    expect(before).toBe(0)
+    await playCurtainRun(g, { stopAfterLayer: 1 })
+    g.commit(logout(g.k, g.state))
+    const r = resultOf(g)
+    expect(r).toMatchObject({ outcome: 'left', tips: 0 })
+    expect(r.tape).toBeUndefined()
+    expect(footageOf(g)).toEqual([])
   })
 })
 
 describe('簾後館：場熱「內場直播開著，每場戰鬥結束 +2」', () => {
-  it('每場戰鬥結束場熱多 2（規則 heat.live）；直播收了之後不再多', async () => {
-    const [plain, on] = [curtainGame(), curtainGame()]
+  it('每場戰鬥結束場熱多 2（規則 heat.live）；報告多一行句子；直播收了之後不再多', async () => {
+    const [plain, on, cut] = [curtainGame(), curtainGame(), curtainGame()]
     on.commit(goLive(on.k, on.state))
+    cut.commit(goLive(cut.k, cut.state))
+    cut.commit(cutLive(cut.k, cut.state))
     const a = await playCurtainRun(plain, { stopAfterLayer: 1 })
     const b = await playCurtainRun(on, { stopAfterLayer: 1 })
+    await playCurtainRun(cut, { stopAfterLayer: 1 })
     const fights = b.reports.filter((r) => r.action === 'battle.end').length
     expect(fights).toBeGreaterThan(0)
     expect(a.reports.filter((r) => r.action === 'battle.end').length).toBe(fights)
     expect(heatNow(on) - heatNow(plain)).toBe(2 * fights)
-    // 報告多一行句子
     expect(b.reports.filter((r) => r.action === 'battle.end').some((r) => (r.narration?.results ?? []).join('').includes('內場直播開著，場熱 +2。'))).toBe(true)
+    // 開播之後馬上收播：之後的戰鬥沒有 +2
+    expect(heatNow(cut)).toBe(heatNow(plain))
   })
 
-  it('規則 heat.live 可以被資料蓋掉：改成 5 就 +5；格式 −100～100 的整數', async () => {
+  it('規則 heat.live 可以被資料蓋掉：改成 5 就 +5', async () => {
     const on = curtainGame({ rule: { heat: { live: 5 } } })
     const plain = curtainGame({ rule: { heat: { live: 5 } } })
     on.commit(goLive(on.k, on.state))
@@ -505,20 +520,14 @@ describe('簾後館：場熱「內場直播開著，每場戰鬥結束 +2」', (
     expect(heatNow(on) - heatNow(plain)).toBe(5 * b.reports.filter((r) => r.action === 'battle.end').length)
   })
 
-  it('把 live 拿掉：場熱不加直播那一項、打賞不加倍、沒有內場帶（和沒開播的一樣）', async () => {
-    const [none, off] = [curtainGame({ without: ['live'] }), curtainGame()]
-    await playCurtainRun(none)
-    await playCurtainRun(off)
-    expect(resultOf(none).heat).toBe(resultOf(off).heat)
-    expect(resultOf(none).tips).toBe(resultOf(off).tips)
-    expect(resultOf(none).live_mult).toBeUndefined()
-    expect(footageOf(none)).toEqual([])
-    expect(g1(none)).toBe(true)
+  it('開著內場直播時，一趟裡的記錄照常往下走（第一幕之後進化妝室：直播是疊在上面的活動，不算打斷）', async () => {
+    const g = curtainGame()
+    g.commit(goLive(g.k, g.state))
+    const res = await playCurtainRun(g, { stopAfterLayer: 1 })
+    expect(actions(res.reports)).toEqual(expect.arrayContaining(['netrun.descend', 'curtain.rest']))
+    expect(run(g).act).toBe(1)
   })
 })
-
-/** 沒裝 live 的局：這一趟沒有「開過」的記號。 */
-const g1 = (g: Game): boolean => curtainOf(g.state).run === undefined || curtainOf(g.state).run!.live === undefined
 
 describe('簾後館：返場（點單）', () => {
   /** 走到點單的節點、擲一個點單（表只有「返場」）。 */
@@ -611,18 +620,18 @@ describe('簾後館：落幕', () => {
 // 帶館標籤的素材怎麼上架
 // ===================================================================================================================
 
-/** 簾後館走完拿到一段內場帶（頻道開著）：回傳那一局與素材的編號。 */
-async function tapeGame(): Promise<{ g: Game; ref: string }> {
-  const g = curtainGame()
-  g.commit(goLive(g.k, g.state))
-  await playCurtainRun(g)
-  return { g, ref: footageOf(g)[0]!.id as string }
-}
-
 describe('帶館標籤的素材上架（V53）', () => {
-  it('沒選地方被擋：「這段帶子是館方的，選一個上架的地方。」；預覽兩種都給；上架不成立不扣次數', async () => {
-    const { g, ref } = await tapeGame()
+  // 用整趟走完那一局（on）拿到的內場帶；前面的測試已經看完它，這裡開始改它的狀態（上架會扣次數），所以依序一個接一個
+  let g: Game
+  let ref: string
+  beforeAll(async () => {
+    g = (await fullRuns()).on
+    ref = footageOf(g)[0]!.id as string
+  })
+
+  it('沒選地方被擋：「這段帶子是館方的，選一個上架的地方。」；預覽兩種都給；上架不成立不扣次數', () => {
     expect(materialHouse({ tags: ['house:curtain', 'x'] })).toBe('house:curtain')
+    expect(materialHouse({ tags: ['x'] })).toBeNull()
     const none = uploadPreview(g.k, g.state, { ref })
     expect(none).toMatchObject({ ok: false, block: '這段帶子是館方的，選一個上架的地方。', house: 'house:curtain', via: null })
     expect(reasonOf(() => upload(g.k, g.state, { ref }))).toBe('這段帶子是館方的，選一個上架的地方。')
@@ -631,24 +640,7 @@ describe('帶館標籤的素材上架（V53）', () => {
     expect(readMedia(g.state).footage[ref]!.uses).toBe(3)
   })
 
-  it('只上內場：不給訂閱與公信力、沒有風險、只有打賞（看點 × 15）；扣一次', async () => {
-    const { g, ref } = await tapeGame()
-    const p = uploadPreview(g.k, g.state, { ref, via: 'house' })
-    expect(p).toMatchObject({ ok: true, via: 'house', effects: [], hit_effects: [], risk: 0, chance: 0, house_cut: 0 })
-    expect(p.tips).toBeGreaterThan(0)
-    const m = readMedia(g.state).footage[ref]!
-    expect(p.tips).toBe(Math.round(((m.quality + 0) || 1) * 15 * 0 + p.tips))
-    const [subs0, cred0, credibility0] = [subs(g), g.state.money.cred, meterOf(g.k, g.state, 'credibility')]
-    const [r] = g.commit(upload(g.k, g.state, { ref, via: 'house' }))
-    expect(r!.outcome.result).toBe('posted')
-    expect(subs(g)).toBe(subs0)
-    expect(meterOf(g.k, g.state, 'credibility')).toBe(credibility0)
-    expect(g.state.money.cred - cred0).toBe(p.tips)
-    expect(readMedia(g.state).footage[ref]!.uses).toBe(2)
-  })
-
-  it('過限幅上萬華鏡：照一般的上架算，訂閱與打賞 ×0.6，館拿四成；風險照一般的', async () => {
-    const { g, ref } = await tapeGame()
+  it('過限幅上萬華鏡：照一般的上架算，訂閱與打賞 ×0.6，館拿四成；風險照一般的（預覽）', () => {
     const house = uploadPreview(g.k, g.state, { ref, via: 'house' })
     const pub = uploadPreview(g.k, g.state, { ref, via: 'public' })
     // 同一段素材拿掉館的標籤＝一般的上架
@@ -662,19 +654,41 @@ describe('帶館標籤的素材上架（V53）', () => {
     expect(subsOf(pub)).toBe(Math.floor(subsOf(normal) * 0.6 + 1e-9))
     expect(pub.risk).toBe(normal.risk)
     expect(pub.house_cut).toBe(0.4)
-    expect(pub.tips).toBe(Math.floor(house.tips * 0.6 + 1e-9))
-    const [subs0, cred0] = [subs(g), g.state.money.cred]
-    g.commit(upload(g.k, g.state, { ref, via: 'public' }))
-    expect(subs(g) - subs0).toBe(subsOf(pub))
-    expect(g.state.money.cred - cred0).toBe(pub.tips)
+    expect(pub.tips).toBe(Math.round(house.tips * 0.6))
+    // 內場的打賞：看點 × house_tip（15）
+    expect(house.tips).toBe(Math.round(materialOf(g.k, g.state, ref)!.draw * 15))
   })
 
-  it('不是館方的料不看 via：照一般的上架；via 給錯的值（沒有的地方）也不影響一般的料', async () => {
-    const { g, ref } = await tapeGame()
+  it('不是館方的料不看 via：照一般的上架（via 寫什麼都一樣）', () => {
+    const tags = readMedia(g.state).footage[ref]!.tags
     ;(g.state.ext.media as Rec).footage[ref].tags = []
     const p = uploadPreview(g.k, g.state, { ref, via: 'house' })
+    ;(g.state.ext.media as Rec).footage[ref].tags = tags
     expect(p).toMatchObject({ ok: true, house: null, via: null, tips: 0 })
     expect(p.effects.length).toBeGreaterThan(0)
+  })
+
+  it('只上內場：不給訂閱與公信力、沒有風險、只有打賞（看點 × 15）；扣一次', () => {
+    const p = uploadPreview(g.k, g.state, { ref, via: 'house' })
+    expect(p).toMatchObject({ ok: true, via: 'house', effects: [], hit_effects: [], risk: 0, chance: 0, house_cut: 0 })
+    expect(p.tips).toBeGreaterThan(0)
+    const [subs0, cred0, credibility0] = [subs(g), g.state.money.cred, meterOf(g.k, g.state, 'credibility')]
+    const [r] = g.commit(upload(g.k, g.state, { ref, via: 'house' }))
+    expect(r!.outcome.result).toBe('posted')
+    expect(subs(g)).toBe(subs0)
+    expect(meterOf(g.k, g.state, 'credibility')).toBe(credibility0)
+    expect(g.state.money.cred - cred0).toBe(p.tips)
+    expect(readMedia(g.state).footage[ref]!.uses).toBe(2)
+  })
+
+  it('過限幅上架：訂閱與打賞照預覽進帳；扣一次', () => {
+    const pub = uploadPreview(g.k, g.state, { ref, via: 'public' })
+    const [subs0, cred0] = [subs(g), g.state.money.cred]
+    g.commit(upload(g.k, g.state, { ref, via: 'public' }))
+    const subsGot = (pub.effects.find((e) => e.kind === 'subs') as Rec | undefined)?.amount ?? 0
+    expect(subs(g) - subs0).toBe(subsGot)
+    expect(g.state.money.cred - cred0).toBe(pub.tips)
+    expect(readMedia(g.state).footage[ref]!.uses).toBe(1)
   })
 })
 
@@ -701,6 +715,16 @@ function slotGame(o: SlotOpts = {}): Game {
 
 const ADULT = { kind: 'adult', hours: 2 }
 const talk = (g: Game): Report[] => sceneDo(g, { kind: 'talk', text: '大家好' })
+/** 做一個行動（加快）；這個回合的行動點用完了就先結束回合（回到主角的回合）再做。 */
+function act(g: Game): Report[] {
+  try {
+    return sceneDo(g, { kind: 'faster' })
+  } catch (e) {
+    if (!(e instanceof ActionBlocked) || !/行動點不夠/.test(e.reason)) throw e
+    sceneEndTurn(g)
+    return sceneRawOf(g.state) ? sceneDo(g, { kind: 'faster' }) : []
+  }
+}
 
 describe('成人時段直播：三步（開播 → 表演 → 收播）', () => {
   it('預覽：走場景時不擲檢定（chance 是 null）、每一種結果的熱度都是起始值、場景的回合數是時數 × 4', () => {
@@ -754,12 +778,12 @@ describe('成人時段直播：三步（開播 → 表演 → 收播）', () => 
     g.commit(slotScene(g.k, g.state))
     const h0 = session(g).heat
     for (let i = 1; i <= 3; i++) {
-      sceneDo(g, { kind: 'faster' })
+      act(g)
       expect(session(g).heat, `第 ${i} 個行動`).toBe(h0 + i)
     }
     expect(session(g).highlights.filter((h) => h.event === 'scene_act')).toHaveLength(3)
     // 一直做下去：場景自己的回合數用完會結束，熱度怎麼加都不超過 12
-    for (let i = 0; i < 20 && sceneRawOf(g.state); i++) sceneDo(g, { kind: 'faster' })
+    for (let i = 0; i < 40 && sceneRawOf(g.state); i++) act(g)
     expect(session(g).heat).toBeLessThanOrEqual(12)
     expect(session(g).from.scene_act).toBeLessThanOrEqual(10)
   })
@@ -772,8 +796,8 @@ describe('成人時段直播：三步（開播 → 表演 → 收播）', () => 
     g.commit(slotScene(g.k, g.state))
     expect(slotEndBlock(g.k, g.state)).toBe('表演還沒結束。')
     expect(reasonOf(() => slotEnd(g.k, g.state))).toBe('表演還沒結束。')
-    sceneDo(g, { kind: 'faster' })
-    sceneDo(g, { kind: 'faster' })
+    act(g)
+    act(g)
     const heatBefore = session(g).heat
     stopScene(g)
     expect(session(g).scene).toBe('done')
@@ -800,7 +824,7 @@ describe('成人時段直播：三步（開播 → 表演 → 收播）', () => 
       const g = slotGame({ rule })
       g.commit(slotStart(g.k, g.state, ADULT))
       g.commit(slotScene(g.k, g.state))
-      sceneDo(g, { kind: 'faster' })
+      act(g)
       const before = session(g).heat
       stopScene(g)
       return { before, after: session(g).heat }
@@ -930,13 +954,19 @@ describe('館的格式：House 與模板', () => {
 
   it('預設的兩筆館模板：st_maze 多「過一層」、st_curtain 每場戰鬥結束 +1；都帶 trace_round 1、通過自己的格式檢查', () => {
     const g = mazeGame()
-    const tpl = (id: string): Rec => g.k.content.hasKind('stream_template') ? (g.k.content.get('stream_template', id) as Rec) : {}
-    void tpl
-    const maze = livePreview(g.k, g.state).template
-    expect(maze).toMatchObject({ id: 'st_maze' })
+    const byId = new Map(templatesOf(g.k).map((t) => [t.id, t]))
+    expect(byId.get('st_maze')!.highlights).toEqual([{ event: 'crit', heat: 1 }, { event: 'overload_foe', heat: 1 }, { event: 'foe_down', heat: 1 }, { event: 'layer_done', heat: 1 }])
+    expect(byId.get('st_curtain')!.highlights).toEqual(expect.arrayContaining([{ event: 'battle_won', heat: 1 }, { event: 'battle_lost', heat: 1 }]))
+    for (const id of ['st_maze', 'st_curtain']) {
+      expect(byId.get(id)!.trace_round).toBe(1)
+      expect(templateProblems(byId.get(id) as never)).toEqual([])
+    }
+    // 館的一趟用館自己的模板、一般的子網用戰鬥的
+    expect(livePreview(g.k, g.state).template).toMatchObject({ id: 'st_maze' })
+    expect(templateFor(g.k, 'combat')!.id).toBe('st_combat')
   })
 
-  it('館的資料不合格式時當一般的子網（不寫館的參數）：沒有 live.house 那一拍、house 是 null', async () => {
+  it('一般的子網沒有館的參數：house 是 null、模板用戰鬥的、宿主還是這一趟網內的行程', () => {
     const g = digGame()
     expect(livePreview(g.k, g.state)).toMatchObject({ ok: true, house: null, template: { id: 'st_combat' }, host: { kind: 'netrun' } })
   })
@@ -948,26 +978,35 @@ describe('館的格式：House 與模板', () => {
     g.commit(diveGo(g.k, g.state, 'ns_tw_dig'))
     expect(livePreview(g.k, g.state)).toMatchObject({ house: null, template: { id: 'st_combat' } })
   })
+
+  it('館的一趟裡，直播的宿主一律是這一趟網內的行程（戰鬥打到一半不能改掛在那一場上）', async () => {
+    const g = mazeGame()
+    const foe = netMarkers(g).find((m) => m.mark === 'f')!
+    await standBeside(g, foe.id)
+    netUse(g, 'fight', foe.id)
+    expect(g.battle).not.toBeNull()
+    expect(livePreview(g.k, g.state)).toMatchObject({ host: { kind: 'netrun' } })
+    expect(livePreview(g.k, g.state).blocks.join('')).toMatch(/已經往下走了/)
+  })
 })
 
-describe('直播的事件與規則表（M5-live-houses 新增的鍵）', () => {
-  it('事件的名字多一個 layer_done；規則表的新欄位預設：trace_round 1、adult_scene 開、每小時 4 回合、場景換熱度 85／30', () => {
+describe('直播的規則表與事件（M5-live-houses 新增的鍵）', () => {
+  it('規則表的新欄位預設：trace_round 1、adult_scene 開、每小時 4 回合、場景換熱度 85／30（最好 +2、最差 −1）；事件的名字多一個 layer_done', () => {
     const g = mazeGame()
     expect(liveRules(g.k)).toMatchObject({ trace_round: 1, adult_scene: true, adult_rounds_per_hour: 4, scene_heat: { best_min: 85, best: 2, worst_below: 30, worst: -1 } })
+    expect(LIVE_EVENTS).toContain('layer_done')
   })
 
-  it('footage 效果的 tags：內建的來源可以給館的標籤，AI 給的標籤整個拿掉（不能自己宣稱是館方授權的）', () => {
+  it('footage 效果的 tags：內建的來源可以給館的標籤；AI 給的標籤整個拿掉（不能自己宣稱是館方授權的）', () => {
     const g = mazeGame()
-    const eff = [{ kind: 'footage', type: 'intimate', quality: 2, tags: ['house:curtain'] }]
-    const ctx = (source: 'builtin' | 'ai') => ({ source }) as never
-    void ctx
-    expect(g.k.effects.has('footage')).toBe(true)
-    expect(eff[0]!.tags).toEqual(['house:curtain'])
-  })
-
-  it('ContentError 與 ActionBlocked 型別在這個測試裡可用（確認 import 沒有被省略）', () => {
-    expect(new ContentError(['x']).problems ?? ['x']).toBeDefined()
-    const s: GameState['rules'] | undefined = undefined
-    expect(s).toBeUndefined()
+    const fx = [{ kind: 'footage', type: 'intimate', quality: 2, tags: ['house:curtain'] }]
+    const made = (source: 'builtin' | 'ai'): Rec | undefined => {
+      const res = g.k.effects.resolve(fx, effectCtx(g.k, g.state, { source }))
+      expect(res.errors).toEqual([])
+      return (res.changes.find((c) => c.op === 'media.make') as Rec | undefined)?.footage
+    }
+    expect(made('builtin')).toMatchObject({ tags: ['house:curtain'], type: 'intimate' })
+    expect(made('ai')?.tags).toBeUndefined()
+    expect(g.k.effects.validate([{ kind: 'footage', type: 'intimate', tags: 'house:curtain' }], effectCtx(g.k, g.state, { source: 'builtin' }))).toHaveLength(1)
   })
 })

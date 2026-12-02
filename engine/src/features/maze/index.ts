@@ -16,7 +16,9 @@
 // 這一區的預設（9 × 7、挖 18～24 步、沒有追蹤度、倒下不加沉溺、每層 2 場遭遇、機關 1、寶箱 1～2、陷阱 0～1）寫在 model.ts 的 DEFAULT_REGION；資料的 maze_rule.region 可以蓋掉。
 // 對外：brackets、enter（報名）、solve、open、useMaze、mazeView、mazeRules、mazeRegion。
 //
-// 沒有做的（CYBERSPACE 8.2 節）：延長賽（第 4、5 層）、直播與觀看數、主題（d8）、十二條詞條；主題、館主、獎品的內容是資料。
+// 直播（M5-live-houses；CYBERSPACE 8.2 節「直播」「時間與評價」）：進場那一份報告（maze.enter）多一拍 tag live.house（館的參數：觀看數照算、打賞照算、進頻道、館方抽兩成），live 開播時讀；
+// 結算（closeRun）問條件 live_on { tier_min }（有人註冊才問；netrun.close 被問的那一刻直播還開著）：觀看數的級距是熱或爆時評價往上修幾級（規則 live，暫定熱 0、爆 1；S 為止）。沒裝 live 的局一個字都不變。
+// 沒有做的（CYBERSPACE 8.2 節）：延長賽（第 4、5 層）、主題（d8）、十二條詞條；主題、館主、獎品的內容是資料。
 // 報告（kind netrun）：maze.enter、maze.use、maze.rest、maze.result。
 
 import type { ContentEntry, Feature, GameState, Kernel } from '../../core'

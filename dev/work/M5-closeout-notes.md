@@ -68,3 +68,4 @@
 - （M5-ui-away-shop 回報）ui 的 data/roster.ts、data/weekly.ts 還被 game.ts（MORE_NPCS、PENDING）、PendingDialog、M2-fix-ui 測試用，等契約／頻道／待處理換引擎再刪；店面種類原因句的區名在示意包顯示成 id（示意內容缺 kabuki42 區）；帳單店面那一列要引擎帶出實際式子才和「?」一致。vue-tsc 紅 2（LivePreview.house、SlotPreview.scene／scene_rounds，live-houses 造成）。
 - （收尾）UI 第 12 節「店面（三級）是第二張地圖」舊句與新店面分頁條目合併；帳單店面「?」式子欄位名對實作核一次。
 - （M5-ai-media 畫面回報）引擎缺：ActOutcome 帶回報告（畫面用 reports.at(-1) 可能讀到 text.fill）；寫回的格子沒有「AI 寫的」標記（設計書沒要求）。
+- （M5-curtain-board）週一才因欠費停權的人當週仍上榜（掛鉤在 bill.settled 之前算草稿）——收尾修正批改成帳單之後再算（建議）。

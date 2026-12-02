@@ -12,6 +12,7 @@
 //   encore?    可以加演的紀錄（結算那一刻場熱到過 90 或點單全部完成；下一趟報名時清掉）
 //   tab?       { owed, since }                              記帳欠的錢（M4-curtain-fall；每週一行利息；欠到保證金的兩倍就不能再報名）
 //   gig?       { start, until, shows, missed, checked }     簽的檔期：四週、每週至少上一場；shows 是每一個「週」（從簽下去那一刻起算的七天）上了幾場
+//   board?     { weeks, month? }                           檔期榜（M5-curtain-board）：最近八週的名次、月榜的累計；只由 board.ts 經 curtain.patch 寫
 //   fall?      { act, heat, tips, ... stage }               落幕之後的一筆：補演（replay）與之後的選擇（choose）；選了路就沒有了
 //   tapes      [{ id, leaked, price, bought? }]             每次落幕擲到外流（或館方保管）的母帶，買回要付錢
 // 沒有這一格的鍵都當作沒有；形狀不對的部分當成沒有（讀的函式回傳複製品）。
@@ -161,8 +162,20 @@ export interface CurtainRules {
   interview_minutes: number
   /** 落幕之後（補演、三條路、母帶） */
   fall: FallRules
+  /** 檔期榜與月榜（M5-curtain-board，V60 暫定） */
+  board: BoardRules
   /** 這一區的生成規則（net_region 的欄位；預設加上資料蓋掉的）。開那一趟時整筆放在 setup.region，再加上 safe: true、pressure: 'none' */
   region: Record<string, unknown>
+}
+
+/** 檔期榜（CYBERSPACE 8.8 節；V60）：別隊幾隊、每隊一週上幾場、每一場結算時的場熱落在哪、前幾名拿獎金（升席）、月榜幾週一段、別隊的代號。 */
+export interface BoardRules {
+  teams: number
+  runs: [number, number]
+  heat: [number, number]
+  top: number
+  month_weeks: number
+  names: string[]
 }
 
 /** 一幕放什麼。encounters 含守閘門的那一場；boss 是閘門前的層主（台柱、導演）或首領（主持；散座的終幕沒有）。 */
@@ -297,6 +310,7 @@ export const DEFAULT_RULES: CurtainRules = {
     events: { foyer: 'df_stage_foyer', stage: 'df_stage_headliner', backstage: 'df_stage_backstage', vip: 'df_stage_vip', encore1: 'df_stage_encore', encore2: 'df_stage_encore' },
     plain: { foyer: 'df_stage_foyer_plain', stage: 'df_stage_headliner_plain', backstage: 'df_stage_backstage_plain', vip: 'df_stage_vip_plain', encore1: 'df_stage_encore_plain', encore2: 'df_stage_encore_plain' },
   },
+  board: { teams: 7, runs: [1, 3], heat: [25, 95], top: 3, month_weeks: 4, names: ['甲隊', '乙隊', '丙隊', '丁隊', '戊隊', '己隊', '庚隊'] },
   checks: {
     line: [{ attr: 'charm', skill: 'perform' }],
     shortcut: [{ attr: 'reflex', skill: 'stealth' }],
@@ -320,6 +334,22 @@ function tierProblems(raw: unknown): string[] {
     for (const key of ['deposit', 'fee_weekly', 'prize'] as const) if (!(isInt(t[key]) && (t[key] as number) >= 0)) p.push(`${at}.${key} 要是 0 以上的整數`)
     if (!(isInt(t.interview_dc) && t.interview_dc >= 1 && t.interview_dc <= 40)) p.push(`${at}.interview_dc 要是 1～40 的整數`)
   })
+  return p
+}
+
+function boardRuleProblems(e: Record<string, unknown>): string[] {
+  if (e.board === undefined) return []
+  const b = e.board
+  if (!isRecord(b)) return ['board 要是 { teams, runs, heat, top, month_weeks, names }']
+  const p: string[] = []
+  for (const [key, lo, hi] of [['teams', 0, 30], ['top', 1, 30], ['month_weeks', 1, 52]] as const) {
+    if (b[key] !== undefined && !(isInt(b[key]) && (b[key] as number) >= lo && (b[key] as number) <= hi)) p.push(`board.${key} 要是 ${lo}～${hi} 的整數`)
+  }
+  for (const [key, lo, hi] of [['runs', 0, 20], ['heat', 0, 100]] as const) {
+    const v = b[key]
+    if (v !== undefined && !(Array.isArray(v) && v.length === 2 && v.every((n) => isInt(n) && n >= lo && n <= hi) && (v[0] as number) <= (v[1] as number))) p.push(`board.${key} 要是 [最少, 最多]，兩個 ${lo}～${hi} 的整數、前面不大於後面`)
+  }
+  if (b.names !== undefined && !(Array.isArray(b.names) && b.names.every(isText))) p.push('board.names 要是別隊代號的陣列（每個都要有字）')
   return p
 }
 
@@ -347,6 +377,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   p.push(...runRuleProblems(e))
   if (e.interview_minutes !== undefined && !(isInt(e.interview_minutes) && e.interview_minutes >= 0 && e.interview_minutes <= 1440)) p.push('interview_minutes 要是 0～1440 的整數（面談花幾分鐘）')
   p.push(...fallRuleProblems(e))
+  p.push(...boardRuleProblems(e))
   if (e.region !== undefined && !isRecord(e.region)) p.push('region 要是 net_region 的欄位（只寫要蓋掉的）')
   return p
 }
@@ -561,6 +592,7 @@ export function curtainRules(k: Cx): CurtainRules {
   for (const key of ['tips', 'tips_edges', 'order_stubs'] as const) if (ok(key)) (out[key] as number[]) = [...(e[key] as number[])]
   for (const key of ['stub_value', 'culture_own'] as const) if (ok(key)) out[key] = e[key] as number
   for (const key of ['encore', 'clause', 'shortcut', 'book', 'tables'] as const) if (ok(key)) (out[key] as unknown) = { ...(out[key] as object), ...clone(e[key] as object) }
+  if (ok('board')) out.board = { ...out.board, ...clone(e.board as Partial<BoardRules>) }
   if (ok('checks')) out.checks = { ...out.checks, ...clone(e.checks as Partial<CurtainRules['checks']>) }
   if (ok('region')) {
     const over = e.region as Record<string, unknown>
@@ -742,6 +774,8 @@ export interface EncoreRec {
 }
 
 export interface CurtainState {
+  /** 檔期榜（M5-curtain-board） */
+  board?: BoardState
   invite?: { until: number }
   member?: MemberRecord
   taste: string[]
@@ -759,6 +793,33 @@ export interface CurtainState {
   /** 母帶 */
   tapes: TapeRecord[]
 }
+
+/** 一週的榜（結算那一刻記下的）：others 由高到低、names 和它一一對應（別隊只有代號與一個數字）。 */
+export interface BoardWeek {
+  index: number
+  /** 結算那一刻的席次（別隊的打賞照這個席次的破關獎金算） */
+  tier: TierId
+  mine: number
+  rank: number
+  others: number[]
+  names?: string[]
+  prize: number
+}
+
+/** 月榜的累計：from 是第一次上榜的那一週；others 是每一隊（規則表 names 的順序）各自的累計。 */
+export interface BoardMonth {
+  from: number
+  mine: number
+  others: number[]
+}
+
+export interface BoardState {
+  /** 最近八週 */
+  weeks: BoardWeek[]
+  month?: BoardMonth
+}
+
+export const BOARD_KEEP = 8
 
 export interface TabRecord {
   owed: number
@@ -891,6 +952,21 @@ function readFall(raw: unknown): FallRecord | undefined {
   }
 }
 
+function readBoard(raw: unknown): BoardState | undefined {
+  if (!isRecord(raw)) return undefined
+  const weeks: BoardWeek[] = []
+  for (const w of Array.isArray(raw.weeks) ? raw.weeks : []) {
+    if (!isRecord(w) || !isInt(w.index) || !(TIER_IDS as readonly unknown[]).includes(w.tier) || !isInt(w.rank) || w.rank < 1) continue
+    const others = Array.isArray(w.others) ? w.others.map(nat) : []
+    const names = Array.isArray(w.names) && w.names.length === others.length && w.names.every(isText) ? [...w.names] : undefined
+    weeks.push({ index: w.index, tier: w.tier as TierId, mine: nat(w.mine), rank: w.rank, others, ...(names ? { names } : {}), prize: nat(w.prize) })
+  }
+  const m = raw.month
+  const month = isRecord(m) && isInt(m.from) ? { from: m.from, mine: nat(m.mine), others: Array.isArray(m.others) ? m.others.map(nat) : [] } : undefined
+  if (weeks.length === 0 && !month) return undefined
+  return { weeks: weeks.slice(-BOARD_KEEP), ...(month ? { month } : {}) }
+}
+
 function readTapes(raw: unknown): TapeRecord[] {
   if (!Array.isArray(raw)) return []
   return raw.filter((t): t is Record<string, unknown> => isRecord(t) && isText(t.id)).map((t) => ({ id: t.id as string, leaked: t.leaked === true, price: nat(t.price), ...(t.bought === true ? { bought: true } : {}) }))
@@ -907,6 +983,7 @@ export function readCurtain(state: Pick<GameState, 'ext'>): CurtainState {
   const tab = isRecord(r.tab) && isInt(r.tab.owed) && r.tab.owed > 0 ? { owed: r.tab.owed, since: isInt(r.tab.since) ? r.tab.since : 0 } : undefined
   const gig = readGig(r.gig)
   const fall = readFall(r.fall)
+  const board = readBoard(r.board)
   return {
     ...(isRecord(r.invite) && isInt(r.invite.until) ? { invite: { until: r.invite.until } } : {}),
     ...(member ? { member } : {}),
@@ -918,6 +995,7 @@ export function readCurtain(state: Pick<GameState, 'ext'>): CurtainState {
     ...(tab ? { tab } : {}),
     ...(gig ? { gig } : {}),
     ...(fall ? { fall } : {}),
+    ...(board ? { board } : {}),
     tapes: readTapes(r.tapes),
   }
 }

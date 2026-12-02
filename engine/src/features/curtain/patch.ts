@@ -17,11 +17,13 @@
 //   tab         記帳：{ delta, since? }，欠款加減（減到 0 就拿掉）
 //   gig         簽的檔期：整筆換掉，null 是拿掉
 //   tape        一支母帶：照 id 新增或換掉
+//   board       檔期榜（M5-curtain-board）：week 記一週的榜（同一週換掉、只留最近八週）、month 換掉月榜的累計（null 是拿掉）
+//   promote     會員的席次改成這一席（月榜升席：不經面談，破關次數歸零；其餘照舊）
 
 import type { Change, GameState, Kernel } from '../../core'
 import { clone } from '../../core'
-import type { EncoreRec, FallRecord, GigRecord, OrderRec, RunRecord, TapeRecord } from './model'
-import { EXT, isInt, readCurtain } from './model'
+import type { BoardMonth, BoardWeek, EncoreRec, FallRecord, GigRecord, OrderRec, RunRecord, TapeRecord, TierId } from './model'
+import { BOARD_KEEP, EXT, TIER_IDS, isInt, readCurtain } from './model'
 
 export const PATCH_OP = 'curtain.patch'
 
@@ -45,6 +47,8 @@ export interface PatchChange extends Change {
   tab?: { delta: number; since?: number }
   gig?: GigRecord | null
   tape?: TapeRecord
+  board?: { week?: BoardWeek; month?: BoardMonth | null }
+  promote?: TierId
 }
 
 /** 一筆 curtain.patch。 */
@@ -68,6 +72,8 @@ function validate(state: GameState, c: PatchChange): string[] {
   if (c.tips !== undefined && !(isInt(c.tips) && c.tips >= 0)) p.push('tips 要是 0 以上的整數')
   if (c.tips !== undefined && !cur.week) p.push('這一週還沒有紀錄，打賞記不上去。')
   if (c.tab !== undefined && !isInt(c.tab.delta)) p.push('tab.delta 要是整數')
+  if (c.promote !== undefined && !(TIER_IDS as readonly unknown[]).includes(c.promote)) p.push('promote 要是 floor、box、vip 其中一個')
+  if (c.promote !== undefined && !cur.member) p.push('還不是會員，席次升不上去。')
   if (c.fall && typeof c.fall === 'object' && !cur.fall && !(c.fall.run && c.fall.stage)) p.push('現在沒有落幕之後的紀錄，只改一部分改不了。')
   return p
 }
@@ -112,6 +118,14 @@ function apply(state: GameState, c: PatchChange): void {
   if (c.gig !== undefined) {
     if (c.gig === null) delete cur.gig
     else cur.gig = clone(c.gig)
+  }
+  if (c.promote && cur.member) cur.member = { ...cur.member, tier: c.promote, clears: 0 }
+  if (c.board) {
+    const b = cur.board ?? { weeks: [] }
+    if (c.board.week) b.weeks = [...b.weeks.filter((w) => w.index !== c.board!.week!.index), clone(c.board.week)].sort((x, y) => x.index - y.index).slice(-BOARD_KEEP)
+    if (c.board.month === null) delete b.month
+    else if (c.board.month) b.month = clone(c.board.month)
+    cur.board = b
   }
   if (c.tape) cur.tapes = [...cur.tapes.filter((t) => t.id !== c.tape!.id), clone(c.tape)]
   state.ext[EXT] = clone(cur) as never
