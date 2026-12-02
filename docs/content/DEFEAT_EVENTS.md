@@ -2621,7 +2621,7 @@
 **開場**：你在倉庫後間的行軍床上醒來，料理長坐在床沿上，高大的身體把整盞燈都擋住了；她圍著繡了桃子的巨大圍裙，把你的頭抱到她的膝上，說瘦成這樣，嘴也要練，今天讓她看看你有多聽話。
 
 - **第一段**：`inherit default.stages.0`，倉儲保全換成店員。
-- **第二段**：`inherit default.stages.1`，換掉：「張嘴」的 `circles`：`[[$pc, $a, $b]]`，`start_position: pos_lap`。
+- **第二段**：`inherit default.stages.1`，換掉：「張嘴」的 `circles`：`[[$pc, $a, $b]]`。
 - **第三段**：`inherit default.stages.2`。
 
 ##### yuri
