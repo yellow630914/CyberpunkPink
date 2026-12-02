@@ -10,8 +10,12 @@
 //               layouts 沒寫就是還沒畫版面：進不了門、也沒有地圖）
 //   home_rule  { id: 'default', ... }：蓋掉下面 DEFAULT_HOME_RULES 的數字（規則表，後載入的取代前面的）
 //   home_mod   { id, name, cost, days, effect: { key, value? } }：五種改裝；沒有資料時用內建的 DEFAULT_MODS，資料裡同 id 的整筆取代
+// M5-home-furnish 多的：
+//   item.furniture  { function, comfort, size, beds?, style?, rooms?, storage?, safe?, seats?, fixed?, adult? }（格式在 furn.ts）
+//   special_map.rooms（kind 為 home 的版面）{ <zones 的小寫字母>: { name, slots, fixed_use?, garage?, store? } }：沒有列在 rooms 的區塊是走廊
+//   home_rule 多：uses（用途九種的條件與順序）、tiers（舒適度三段）、set_size／set_bonus、crowd_each、bedroom_bonus、store_bonus、slots_default、hidden_slots
 
-import type { Change, Condition, ContentEntry, GameState, GridPos, Kernel } from '../../core'
+import type { Change, Condition, ContentEntry, GameState, GridPos, ItemStack, Kernel } from '../../core'
 import { isRecord, isSafeInt, toMinutes } from '../../core'
 
 export const OWNER = 'home'
@@ -61,7 +65,7 @@ export interface ResidenceEntry extends ContentEntry {
   buy?: number | null
   /** 隱蔽（0～6）；沒寫是 0 */
   conceal?: number
-  /** 住處自帶的舒適度（下一張用） */
+  /** 住處自帶的舒適度（DOWNTIME 7.6：玻璃岸 +5、貨櫃屋與防空室 −1；可以是負的） */
   comfort?: number
   /** 付哪一種錢；沒寫就照 cash_ok */
   pay?: PayKind
@@ -69,7 +73,7 @@ export interface ResidenceEntry extends ContentEntry {
   requires?: Condition
   /** 三級的一樓能開哪幾種店面；沒寫是不限 */
   shop_ok?: string[]
-  /** 放得下機甲的房間（下一張用） */
+  /** 放得下機甲的房間（garage 寫在版面的 rooms 上；這個欄位留給之後的店面與機甲用） */
   garage?: boolean
   /** 各級的版面：等級 → special_map 的 id */
   layouts?: Partial<Record<'1' | '2' | '3', string>>
@@ -112,7 +116,7 @@ export function residenceProblems(e: Record<string, unknown>): string[] {
   }
   if (e.buy !== undefined && e.buy !== null && !(isSafeInt(e.buy) && e.buy >= 0)) p.push('buy（買斷價）要是 0 以上的整數，或 null（不賣）')
   if (e.conceal !== undefined && !(isSafeInt(e.conceal) && e.conceal >= 0 && e.conceal <= 6)) p.push('conceal（隱蔽）要是 0～6 的整數')
-  if (e.comfort !== undefined && !(isSafeInt(e.comfort) && e.comfort >= 0)) p.push('comfort 要是 0 以上的整數')
+  if (e.comfort !== undefined && !(isSafeInt(e.comfort) && e.comfort >= -20 && e.comfort <= 20)) p.push('comfort（住處自帶的舒適度）要是 -20～20 的整數')
   if (e.pay !== undefined && !(PAY_KINDS as readonly unknown[]).includes(e.pay)) p.push("pay 要是 'cred'、'cash'、'either' 或 'favor'")
   if (e.requires !== undefined && !isRecord(e.requires)) p.push('requires 要是一個條件（物件）')
   if (e.shop_ok !== undefined && !(Array.isArray(e.shop_ok) && e.shop_ok.every(isText))) p.push('shop_ok 要是店面種類的 id 陣列')
@@ -147,6 +151,41 @@ export interface LevelLimits {
   chores: number
 }
 
+/** 房間的用途（DOWNTIME 7.4 的表）：順序就是預設的優先（越專門的越前面）。條件：房間裡有帶 any 其中一種功能的家具 min 件以上；room 要房間標了 garage；guest 要有人睡在這間。 */
+export interface UseRule {
+  id: string
+  name: string
+  /** 家具的功能（任何一種都算）；沒寫表示不看功能（只看 room、guest） */
+  any?: string[]
+  /** 至少幾件（預設 1） */
+  min?: number
+  /** 房間要有這個旗標（garage） */
+  room?: 'garage'
+  /** 要有住戶或留宿的人睡在這間（M5-home-people 給資料） */
+  guest?: boolean
+  /** 內容篩選的標籤：其中任何一個被玩家關掉，這個用途不出現 */
+  tags?: string[]
+  /** 給玩家看的「要什麼」「有什麼用」 */
+  need?: string
+  effect?: string
+}
+
+/** 舒適度的一段（DOWNTIME 7.6）：第幾段就是狀況 rested_<第幾段>。 */
+export interface ComfortTier {
+  at: number
+  name: string
+  /** 這一次睡一覺的回復率加幾個百分點（衍生數值 sleep_recover_pct） */
+  recover_pct: number
+  /** 感載上限加幾 */
+  load_cap: number
+  /** 定力（基本功 composure）的檢定加幾 */
+  composure: number
+  /** 「安穩」：每週沉溺自然下降再 −幾（寫計數器 snug:<週>，sink 讀它是 M5-home-links） */
+  sink_decay: number
+  /** 生體件算「好的生活」（CRAFTING 8.3） */
+  bio_life?: boolean
+}
+
 export interface HomeRules {
   /** 買斷 = 週租 × 幾 */
   buy_weeks: number
@@ -176,22 +215,92 @@ export interface HomeRules {
   upgrades: Record<string, UpgradeCost>
   /** 各級的住戶與家務上限（下一張用） */
   limits: Record<string, LevelLimits>
+  /** 房間用途的條件與順序 */
+  uses: UseRule[]
+  /** 舒適度的段（由低到高） */
+  tiers: ComfortTier[]
+  /** 套組：同一個風格的家具幾件以上 */
+  set_size: number
+  /** 套組加的舒適 */
+  set_bonus: number
+  /** 擁擠：住的人比床位多，每多一人減 */
+  crowd_each: number
+  /** 臥室加的舒適（每間算一張床） */
+  bedroom_bonus: number
+  /** 倉庫用途的房間，儲物容量加幾成 */
+  store_bonus: number
+  /** 版面的房間沒寫 slots 時的家具位 */
+  slots_default: number
+  /** 暗格的容量（種）；改裝的 effect.value 有寫就用它 */
+  hidden_slots: number
 }
+
+export const FURN_FUNCS = ['bed', 'workbench', 'surgery', 'netpod', 'stream', 'storage', 'safe', 'restraint', 'mechrack', 'kitchen', 'seat', 'decor', 'charger', 'tank'] as const
+
+export const DEFAULT_USES: readonly UseRule[] = [
+  { id: 'garage', name: '車庫', any: ['mechrack'], room: 'garage', need: '整備架；只有放得下機甲的房間', effect: '機甲與載具停在這裡；可以在家修理、大修、換裝與升級機甲' },
+  { id: 'clinic', name: '診療室', any: ['surgery'], need: '手術椅或醫療床', effect: '在家睡一覺算傷口處理過；改造師可以在這裡裝侵入度「一般」以下的義體' },
+  { id: 'netroom', name: '接入室', any: ['netpod'], need: '接入艙', effect: '從家裡潛入：身體有鎖、有維生，可以多人一起潛' },
+  { id: 'workshop', name: '工作間', any: ['workbench', 'surgery', 'mechrack'], need: '工作台', effect: '組裝難度 −1；換零件的時間減半' },
+  { id: 'studio', name: '攝影間', any: ['stream'], need: '直播桌', effect: '放得下棚內設備，每類一件' },
+  { id: 'playroom', name: '遊戲間', any: ['restraint'], tags: ['contract_dom'], need: '拘束類家具', effect: '契約面板與居家事件多一些選項' },
+  { id: 'storeroom', name: '倉庫', any: ['storage'], min: 2, need: '兩件以上的儲物家具', effect: '這間的儲物容量 +25%' },
+  { id: 'guest', name: '客房', any: ['bed'], guest: true, need: '床，而且有住戶或留宿的訪客睡在這間', effect: '住客房的人每週親密度額外 +1' },
+  { id: 'bedroom', name: '臥室', any: ['bed'], need: '床', effect: '那張床的舒適 +1（每間算一張）' },
+]
+
+export const DEFAULT_TIERS: readonly ComfortTier[] = [
+  { at: 6, name: '睡得好', recover_pct: 10, load_cap: 5, composure: 0, sink_decay: 0 },
+  { at: 12, name: '精神飽滿', recover_pct: 20, load_cap: 5, composure: 1, sink_decay: 0 },
+  { at: 20, name: '安穩', recover_pct: 30, load_cap: 10, composure: 1, sink_decay: 1, bio_life: true },
+]
 
 export const DEFAULT_HOME_RULES: HomeRules = {
   buy_weeks: 60, fee_ratio: 0.1, sell_ratio: 0.7, deposit_weeks: 2, lock_weeks: 2, rent_order: 1,
   move_self_hours: 8, move_hired_hours: 4, move_hired_each: 50, safe_max: 2, conceal_max: 6, fake_id_conceal: 2,
   upgrades: { '2': { cost: 3000, days: 5 }, '3': { cost: 10000, days: 10 } },
   limits: { '0': { residents: 0, chores: 0 }, '1': { residents: 1, chores: 1 }, '2': { residents: 3, chores: 2 }, '3': { residents: 5, chores: 4 } },
+  uses: DEFAULT_USES.map((u) => ({ ...u, ...(u.any ? { any: [...u.any] } : {}), ...(u.tags ? { tags: [...u.tags] } : {}) })),
+  tiers: DEFAULT_TIERS.map((t) => ({ ...t })),
+  set_size: 4, set_bonus: 2, crowd_each: 2, bedroom_bonus: 1, store_bonus: 0.25, slots_default: 6, hidden_slots: 4,
 }
 
 const INT_FIELDS: Array<[keyof HomeRules, number, number]> = [
   ['buy_weeks', 1, 1000], ['deposit_weeks', 0, 52], ['lock_weeks', 1, 52], ['rent_order', 1, 10],
   ['move_self_hours', 0, 72], ['move_hired_hours', 0, 72], ['move_hired_each', 0, 100000], ['safe_max', 0, 10], ['conceal_max', 0, 20], ['fake_id_conceal', 0, 20],
+  ['set_size', 1, 100], ['set_bonus', 0, 100], ['crowd_each', 0, 100], ['bedroom_bonus', 0, 100], ['slots_default', 0, 100], ['hidden_slots', 0, 100],
 ]
-const RATIO_FIELDS: Array<keyof HomeRules> = ['fee_ratio', 'sell_ratio']
+const RATIO_FIELDS: Array<keyof HomeRules> = ['fee_ratio', 'sell_ratio', 'store_bonus']
 
 const isUpgrade = (v: unknown): v is UpgradeCost => isRecord(v) && isSafeInt(v.cost) && v.cost >= 0 && isSafeInt(v.days) && v.days >= 0
+const isIntIn = (v: unknown, lo: number, hi: number): v is number => isSafeInt(v) && v >= lo && v <= hi
+const textList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
+
+function useProblems(v: unknown, path: string): string[] {
+  if (!isRecord(v)) return [`${path} 要是一筆用途 { id, name, any?, min?, room?, guest?, tags? }`]
+  const p: string[] = []
+  if (!isText(v.id)) p.push(`${path}.id 要是用途的 id`)
+  if (!isText(v.name)) p.push(`${path}.name 要有名字`)
+  if (v.any !== undefined && !(textList(v.any) && v.any.every((f) => (FURN_FUNCS as readonly string[]).includes(f)))) p.push(`${path}.any 要是家具功能的陣列（${FURN_FUNCS.join('、')}）`)
+  if (v.min !== undefined && !isIntIn(v.min, 1, 99)) p.push(`${path}.min 要是 1～99 的整數`)
+  if (v.room !== undefined && v.room !== 'garage') p.push(`${path}.room 只能是 garage`)
+  if (v.guest !== undefined && typeof v.guest !== 'boolean') p.push(`${path}.guest 要是布林值`)
+  if (v.tags !== undefined && !textList(v.tags)) p.push(`${path}.tags 要是標籤的陣列`)
+  if (v.need !== undefined && typeof v.need !== 'string') p.push(`${path}.need 要是字串`)
+  if (v.effect !== undefined && typeof v.effect !== 'string') p.push(`${path}.effect 要是字串`)
+  return p
+}
+
+function tierProblems(v: unknown, path: string): string[] {
+  if (!isRecord(v)) return [`${path} 要是一段 { at, name, recover_pct, load_cap, composure, sink_decay }`]
+  const p: string[] = []
+  if (!isIntIn(v.at, -99, 999)) p.push(`${path}.at（舒適度的門檻）要是整數`)
+  if (!isText(v.name)) p.push(`${path}.name 要有名字`)
+  for (const f of ['recover_pct', 'load_cap', 'composure', 'sink_decay'] as const) if (!isIntIn(v[f], -100, 100)) p.push(`${path}.${f} 要是整數`)
+  if (v.bio_life !== undefined && typeof v.bio_life !== 'boolean') p.push(`${path}.bio_life 要是布林值`)
+  return p
+}
+
 const isLimits = (v: unknown): v is LevelLimits => isRecord(v) && isSafeInt(v.residents) && v.residents >= 0 && isSafeInt(v.chores) && v.chores >= 0
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -216,6 +325,22 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
       }
     }
   }
+  if (e.uses !== undefined) {
+    if (!Array.isArray(e.uses) || e.uses.length === 0) p.push('uses 要是一串用途（越專門的越前面）')
+    else {
+      e.uses.forEach((u, i) => p.push(...useProblems(u, `uses.${i}`)))
+      const ids = e.uses.map((u) => (isRecord(u) ? u.id : undefined))
+      if (new Set(ids).size !== ids.length) p.push('uses 裡的用途 id 不能重複')
+    }
+  }
+  if (e.tiers !== undefined) {
+    if (!Array.isArray(e.tiers) || e.tiers.length === 0 || e.tiers.length > 9) p.push('tiers 要是 1～9 段舒適度（由低到高）')
+    else {
+      e.tiers.forEach((t, i) => p.push(...tierProblems(t, `tiers.${i}`)))
+      const ats = e.tiers.map((t) => (isRecord(t) ? t.at : undefined))
+      if (ats.some((a, i) => typeof a === 'number' && i > 0 && typeof ats[i - 1] === 'number' && a <= (ats[i - 1] as number))) p.push('tiers 的 at 要由低到高')
+    }
+  }
   return p
 }
 
@@ -226,7 +351,7 @@ type Cx = Pick<Kernel, 'content'>
  * 規則表搬家之前資料還寫在那裡，M5-data-rules 會移到 home_rule），最後是資料 home_rule/default（格式不對的欄位忽略）。
  */
 export function homeRules(k: Cx): HomeRules {
-  const out: HomeRules = { ...DEFAULT_HOME_RULES, upgrades: { ...DEFAULT_HOME_RULES.upgrades }, limits: { ...DEFAULT_HOME_RULES.limits } }
+  const out: HomeRules = { ...DEFAULT_HOME_RULES, upgrades: { ...DEFAULT_HOME_RULES.upgrades }, limits: { ...DEFAULT_HOME_RULES.limits }, uses: DEFAULT_HOME_RULES.uses, tiers: DEFAULT_HOME_RULES.tiers }
   const legacy = k.content.get<ContentEntry & Record<string, unknown>>('rest_rule', 'default')
   if (legacy) {
     for (const [key, lo, hi] of INT_FIELDS) {
@@ -242,6 +367,10 @@ export function homeRules(k: Cx): HomeRules {
       for (const [lv, v] of Object.entries(e.upgrades as Record<string, unknown>)) if (['1', '2', '3'].includes(lv) && isUpgrade(v)) out.upgrades[lv] = { cost: v.cost, days: v.days }
     } else if (key === 'limits') {
       for (const [lv, v] of Object.entries(e.limits as Record<string, unknown>)) if ((LEVELS as readonly number[]).includes(Number(lv)) && isLimits(v)) out.limits[lv] = { residents: v.residents, chores: v.chores }
+    } else if (key === 'uses') {
+      out.uses = (e.uses as UseRule[]).map((u) => ({ ...u, ...(u.any ? { any: [...u.any] } : {}), ...(u.tags ? { tags: [...u.tags] } : {}) }))
+    } else if (key === 'tiers') {
+      out.tiers = (e.tiers as ComfortTier[]).map((t) => ({ ...t }))
     } else (out[key] as unknown) = e[key]
   }
   return out
@@ -293,6 +422,20 @@ export interface Construction {
   done_at: number
 }
 
+export type Rot = 0 | 90 | 180 | 270
+export const ROTS: readonly Rot[] = [0, 90, 180, 270]
+
+/** 一件擺好的家具：uid 是這一處自己的編號（f1、f2……），sheet 是版面裡哪一張圖，x、y 是左上角，rot 是轉了幾度；data 是背包裡那一疊的實例資料（染色之類，收起來時還回去）。 */
+export interface FurnitureRow {
+  uid: string
+  item: string
+  sheet: string
+  x: number
+  y: number
+  rot: Rot
+  data?: Record<string, unknown>
+}
+
 export interface Base {
   /** 就是住處（residence）的 id：一個人同一處只租一次 */
   id: string
@@ -327,6 +470,14 @@ export interface Base {
   buy_price?: number
   /** 三級一樓選的店面種類（M5-shop 讀） */
   shop?: string
+  /** 擺好的家具（M5-home-furnish） */
+  furniture: FurnitureRow[]
+  /** 玩家改選的房間用途，鍵是版面 zones 的字母；條件不再滿足（或和預設一樣）時會被拿掉 */
+  rooms: Record<string, { use?: string }>
+  /** 儲物：鍵是儲物家具的 uid，或 'hidden'（暗格）；每一格是一串物品（id 加實例資料一樣的併成一疊） */
+  stash: Record<string, ItemStack[]>
+  /** 保險箱裡的現金晶片（不算身上的錢） */
+  safe_cash: number
 }
 
 export interface HomeInside {
@@ -370,7 +521,42 @@ function readBase(id: string, raw: unknown): Base | null {
     mods: Array.isArray(raw.mods) ? raw.mods.filter(isText) : [], exposed_to: Array.isArray(raw.exposed_to) ? raw.exposed_to.filter(isText) : [],
     ...(raw.fake_id === true ? { fake_id: true } : {}), construction: c,
     ...(isSafeInt(raw.buy_price) && raw.buy_price >= 0 ? { buy_price: raw.buy_price } : {}), ...(isText(raw.shop) ? { shop: raw.shop } : {}),
+    furniture: readFurniture(raw.furniture), rooms: readRoomChoices(raw.rooms), stash: readStash(raw.stash), safe_cash: nat(raw.safe_cash),
   }
+}
+
+function readFurniture(v: unknown): FurnitureRow[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  const out: FurnitureRow[] = []
+  for (const r of v) {
+    if (!isRecord(r) || !isText(r.uid) || seen.has(r.uid) || !isText(r.item) || !isText(r.sheet)) continue
+    if (!isSafeInt(r.x) || !isSafeInt(r.y) || r.x < 0 || r.y < 0 || !(ROTS as readonly unknown[]).includes(r.rot)) continue
+    seen.add(r.uid)
+    out.push({ uid: r.uid, item: r.item, sheet: r.sheet, x: r.x, y: r.y, rot: r.rot as Rot, ...(isRecord(r.data) ? { data: JSON.parse(JSON.stringify(r.data)) as Record<string, unknown> } : {}) })
+  }
+  return out
+}
+
+function readRoomChoices(v: unknown): Record<string, { use?: string }> {
+  const out: Record<string, { use?: string }> = {}
+  if (isRecord(v)) for (const [id, r] of Object.entries(v)) if (isRecord(r) && isText(r.use)) out[id] = { use: r.use }
+  return out
+}
+
+function readStash(v: unknown): Record<string, ItemStack[]> {
+  const out: Record<string, ItemStack[]> = {}
+  if (!isRecord(v)) return out
+  for (const [box, list] of Object.entries(v)) {
+    if (!Array.isArray(list)) continue
+    const stacks: ItemStack[] = []
+    for (const s of list) {
+      if (!isRecord(s) || !isText(s.id) || !isSafeInt(s.qty) || s.qty <= 0) continue
+      stacks.push({ id: s.id, qty: s.qty, ...(isRecord(s.data) ? { data: JSON.parse(JSON.stringify(s.data)) as Record<string, unknown> } : {}) })
+    }
+    if (stacks.length > 0) out[box] = stacks
+  }
+  return out
 }
 
 /** 讀 state.ext.home：沒有、或形狀不對的部分當成空的（回傳的是複製品，改它不會動到狀態）。main 一定指到真的有的那一處；沒有就用第一處。 */

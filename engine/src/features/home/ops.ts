@@ -97,7 +97,7 @@ export function newBase(r: NonNullable<ReturnType<typeof residenceEntry>>, over:
   return {
     id: r.id, residence: r.id, district: r.district, block: r.block, ...(r.facility !== undefined ? { facility: r.facility } : {}),
     level: r.level, max_level: maxLevelOf(r), home: false, owned: false, rent_weekly: r.rent, deposit: 0, pool: 'cred', arrears: 0, locked: false,
-    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, ...over,
+    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, furniture: [], rooms: {}, stash: {}, safe_cash: 0, ...over,
   }
 }
 
@@ -231,8 +231,8 @@ export interface MoveOpts {
   hire?: boolean
 }
 
-/** 這一處有幾件家具（家具是 M5-home-furnish 的事，這一張先當 0 件）。 */
-export const furnitureCount = (_state: Pick<GameState, 'ext'>, _base: Base): number => 0
+/** 這一處有幾件家具（請人搬家按件數收費；固定設備也算一件）。 */
+export const furnitureCount = (_state: Pick<GameState, 'ext'>, base: Base): number => base.furniture.length
 
 /** 把這一處設成家現在行不行；行是 null。 */
 export function setMainBlock(k: Kernel, state: GameState, id: string, opts: MoveOpts = {}): string | null {

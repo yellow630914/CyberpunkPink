@@ -3,7 +3,8 @@
 // 純函式，載入之後（ready）呼叫；也匯出給測試與之後的編輯器用。
 
 import type { Kernel, SpecialMapEntry } from '../../core'
-import { Sheet, isHomeMapKind } from '../../core'
+import { Sheet, isHomeMapKind, isRecord } from '../../core'
+import { roomsProblems } from './furn'
 import type { ResidenceEntry } from './model'
 import { MAP_KIND, isText, maxLevelOf } from './model'
 
@@ -33,6 +34,13 @@ export function layoutProblems(k: Cx, r: ResidenceEntry): string[] {
     if (!def) continue
     const doors = (def.cells ?? []).filter((m) => m.mark === 'E').length
     if (doors !== 1) p.push(`${at}：${lv} 級的版面 ${id} 要有一個大門（E），現在有 ${doors} 個`)
+    for (const m of roomsProblems(map.rooms)) p.push(`${at}：${lv} 級的版面 ${id}：${m}`)
+    if (isRecord(map.rooms)) {
+      // 房間是版面 zones 的區塊（小寫字母）：rooms 列的每一個字母在版面上都要真的有這個區塊
+      const letters = new Set<string>()
+      for (const sh of map.sheets) for (let y = 0; y < sh.size[1]; y++) for (let x = 0; x < sh.size[0]; x++) { const z = sh.zones?.[y]?.[x]; if (z && /[a-z]/.test(z)) letters.add(z) }
+      for (const z of Object.keys(map.rooms)) if (!letters.has(z)) p.push(`${at}：${lv} 級的版面 ${id}：rooms.${z} 在版面的 zones 裡找不到這個區塊`)
+    }
     sheets.set(lv, new Sheet(def))
   }
   for (let lv = lo; lv < hi; lv++) {
@@ -47,6 +55,7 @@ export function layoutProblems(k: Cx, r: ResidenceEntry): string[] {
     for (let y = 0; y < low.h; y++) {
       for (let x = 0; x < low.w; x++) {
         if (low.kindAt(x, y) !== up.kindAt(x, y)) bad.push(`${x},${y}（${lv} 級是 ${low.kindAt(x, y)}、${lv + 1} 級是 ${up.kindAt(x, y)}）`)
+        else if (low.zoneAt(x, y) !== up.zoneAt(x, y)) bad.push(`${x},${y}（區塊 ${lv} 級是 ${low.zoneAt(x, y) ?? '無'}、${lv + 1} 級是 ${up.zoneAt(x, y) ?? '無'}：家具屬於哪一間房不能變）`)
       }
     }
     if (bad.length) p.push(`${at}：${lv + 1} 級的版面沒有包含 ${lv} 級的（左上角對齊，每一格要是同一種格子）：${bad.slice(0, 3).join('、')}${bad.length > 3 ? `……共 ${bad.length} 格` : ''}`)

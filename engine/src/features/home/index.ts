@@ -14,17 +14,32 @@
 //   掛鉤  game.new（內容裡有 start 的住處，主角一開始就租著它、不收押金）、save.loaded（舊存檔的 ext.rest.home 搬成一個家，搬完清掉）、time.passed（工期到了：發 home.built）
 //   格子  usesOf：人站在自己住處的設施上（而且那一級畫了版面）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
+//
+// M5-home-furnish 多的（DOWNTIME 7.4～7.7、第 8 節；UI 第 12 節；dev/adr/0020 第十節、V47～V49、V59）：
+//   家具  物品的 furniture 欄位（furn.ts）、擺放與檢查（place.ts：placeCheck、place、move、rotate、pickUp）、房間的用途（rooms.ts：roomsView、setRoomUse；用途照規則表 home_rule.uses 推）、
+//         舒適度（comfort.ts：comfortView 的拆解）、儲物（stash.ts：stashView、stashPut、stashTake、stashCash）、站在家具旁邊能做的事（uses.ts：hereUses）
+//   條件  at_home 的 use（這一處有一間房現在的用途是它）、home_use { use, base? }（這一處〔不寫是家〕有這種用途的房間，不問人在不在）、home_has_item { item, qty?, base? }（人在的那一處〔沒有是家〕的箱子裡有這個東西）
+//   效果  home_take { item, qty }：從箱子拿走用掉（只有內建的來源能用）
+//   衍生數值  home_beds（床位）、home_comfort（舒適度）；對 sleep_recover_pct、load_cap 加 provider；對 studio_slots 校正（有攝影間 1、沒有 0：channel 的基礎是有住處就 1，沒有攝影間時這裡減 1）
+//   檢定修正  基本功 composure 的檢定（睡得好之後 +1）
+//   掛鉤  rest.done（睡一覺之後給狀況 rested_1～3、寫計數器 snug:<週>；sleep.ts）
+//   報告  kind system 的 home.place（擺、搬、轉、收、改選用途）、home.stash（存取）：DOWNTIME 第 8 節說擺設與存取不出報告，引擎沒有「不進紀錄的提交」，所以做成一般的報告、摘要一句
 // 報告：kind downtime 的 home.rent、home.leave、home.move、home.upgrade、home.enter、home.exit、home.built、home.arrears；kind deal 的 home.buy、home.sell、home.mod。觸發點 home（進門）。
 // 對外：rentDraft（rent）、leaveDraft（leave）、buyDraft（buy）、sellDraft（sell）、setMainDraft（setMain）、upgradeDraft（upgrade）、addModDraft（addMod）、enterDraft（enter）、exitDraft（exit）、
 //       payArrearsDraft（payArrears）與各自的 …Block；homeView、listings、readHome、mainBase、homeOf、depositOf、residencePools、standingAt、concealOf、homeRules、layoutProblems。
 
-import type { Change, Condition, ConditionCtx, ContentEntry, Feature, GridUse, Kernel, ReportDraft } from '../../core'
+import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepCtx, Feature, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
+import { bedsOf, comfortOf } from './comfort'
 import { enterBlock, exitBlock, swapChanges } from './enter'
+import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
-import type { ResidenceEntry } from './model'
+import type { Base, ResidenceEntry } from './model'
+import { hasUse } from './rooms'
+import { installSleep } from './sleep'
+import { stashCount } from './stash'
 import {
-  BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, basesHere, blankHome, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
+  BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
   residenceEntry, residenceProblems, ruleProblems, writeHome, nowOf,
 } from './model'
 import { draftOf, finishedBases, newBase, rentLines, rentSettled } from './ops'
@@ -32,7 +47,24 @@ import { draftOf, finishedBases, newBase, rentLines, rentSettled } from './ops'
 export { addModBlock, addModDraft, arrearsOwed, buyBlock, buyDraft, leaveBlock, leaveDraft, payArrearsBlock, payArrearsDraft, rentBlock, rentDraft, sellBlock, sellDraft, setMainBlock, setMainDraft, upgradeBlock, upgradeCostOf, upgradeDraft } from './ops'
 export { rentDraft as rent, leaveDraft as leave, buyDraft as buy, sellDraft as sell, setMainDraft as setMain, upgradeDraft as upgrade, addModDraft as addMod, payArrearsDraft as payArrears } from './ops'
 export type { BuyOpts, ModOpts, MoveOpts, RentOpts, UpgradeOpts } from './ops'
-export { enterBlock, enterDraft, exitBlock, exitDraft, insideOf } from './enter'
+export { enterBlock, enterDraft, exitBlock, exitDraft, furniturePatches, insideOf } from './enter'
+export { FURN_FUNCS } from './model'
+export type { ComfortTier, FurnitureRow, Rot, UseRule } from './model'
+export { defOfRow, footprint, furnDef, furnProblems, roomsProblems } from './furn'
+export type { FurnDef, Layout, RoomDef } from './furn'
+export { moveDraft as move, placeDraft as place, pickUpDraft as pickUp, rotateDraft as rotate } from './place'
+export { moveBlock, moveDraft, nextRot, pickStack, pickUpBlock, pickUpDraft, placeBlock, placeCheck, placeDraft, rotateBlock, rotateDraft } from './place'
+export type { MoveReq, PlaceReq, PlaceResult } from './place'
+export { hasUse, pickBase, pruneChoices, residentRoomsOf, roomsInfo, roomsView, setRoomUseBlock, setRoomUseDraft, setRoomUseDraft as setRoomUse } from './rooms'
+export type { RoomInfo, RoomView, UseOpts } from './rooms'
+export { bedsOf, comfortOf, comfortView, peopleComfortOf, sleepersOf, tierFor } from './comfort'
+export type { ComfortBreakdown, ComfortTierView } from './comfort'
+export { HIDDEN, boxesOf, capacityOf, hiddenCapacity, kindKey, stashCashBlock, stashCashDraft, stashCount, stashPutBlock, stashPutDraft, stashTakeBlock, stashTakeDraft, stashView } from './stash'
+export { stashCashDraft as stashCash, stashPutDraft as stashPut, stashTakeDraft as stashTake } from './stash'
+export type { Box, StashBoxView, StashCashReq, StashPutReq, StashStackView, StashTakeReq, StashView } from './stash'
+export { FUNC_USES, hereUses } from './uses'
+export type { HereUse } from './uses'
+export { restedIndex, sleepBase, sleepTier, snugKey, weekNumber } from './sleep'
 export { enterDraft as enter, exitDraft as exit } from './enter'
 export { layoutProblems } from './layouts'
 export { homeView, listings } from './view'
@@ -64,6 +96,22 @@ function migrateLegacy(k: Kernel, state: { ext: Record<string, unknown> }): Chan
   return [writeHome(h), { op: 'ext', key: LEGACY_SLOT, value: { ...slot, [LEGACY_FIELD]: null } }]
 }
 
+const useName = (k: Pick<Kernel, 'content'>, use: string): string => homeRules(k).uses.find((u) => u.id === use)?.name ?? use
+
+/** 條件看的是哪一處：'main' 是家、'here' 是人所在的那一處（沒有就是家）、其他是那一處的 id；不寫用 dflt。 */
+function condBase(state: Parameters<typeof basesHere>[0], base: string | undefined, dflt: 'main' | 'here'): Base | null {
+  const h = readHome(state)
+  const want = base ?? dflt
+  if (want === 'main') return h.main ? (h.bases[h.main] ?? null) : null
+  if (want === 'here') return basesHere(state)[0] ?? (h.main ? (h.bases[h.main] ?? null) : null)
+  return h.bases[want] ?? null
+}
+
+interface TakeEffect extends Effect {
+  item: string
+  qty: number
+}
+
 export const homeFeature: Feature = {
   id: OWNER,
   install(kernel) {
@@ -83,7 +131,7 @@ export const homeFeature: Feature = {
       describe: () => '要有自己的住處',
     })
     // at_home：人站在自己住處的設施上、或在那一處的地圖裡；不寫 base 是任何一處（家或安全屋），'main' 只認家，寫某一處的 id 只認那一處。
-    // level_min（選填）是「人所在的那一處」的等級至少多少（組裝要有工作台的二級以上；M4）；use 先收格式、一律不成立（房間的用途是 M5-home-furnish 的事）
+    // level_min（選填）是「人所在的那一處」的等級至少多少（組裝要有工作台的二級以上；M4）；use（選填）是那一處有一間房現在的用途是它（M5-home-furnish）
     k.conditions.register<Condition & { level_min?: number; use?: string; base?: string }>({
       kind: 'at_home', owner: OWNER,
       validate: (raw) => [
@@ -92,13 +140,39 @@ export const homeFeature: Feature = {
         ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id 或 'main'"]),
       ],
       test(c, { state }: ConditionCtx) {
-        if (c.use !== undefined) return false
         const here = basesHere(state)
         const main = readHome(state).main
         const cands = c.base === undefined ? here : here.filter((b) => (c.base === 'main' ? b.id === main : b.id === c.base))
-        return cands.some((b) => c.level_min === undefined || b.level >= c.level_min)
+        return cands.some((b) => (c.level_min === undefined || b.level >= c.level_min) && (c.use === undefined || hasUse(k, state, b, c.use)))
       },
-      describe: (c) => `要在自己的${c.base === 'main' ? '家' : '住處'}${c.level_min !== undefined && c.level_min > 0 ? `（${c.level_min} 級以上）` : ''}`,
+      describe: (c) => `要在自己的${c.base === 'main' ? '家' : '住處'}${c.level_min !== undefined && c.level_min > 0 ? `（${c.level_min} 級以上）` : ''}${c.use !== undefined ? `，而且有一間房是${useName(k, c.use)}` : ''}`,
+    })
+    // home_use：這一處（不寫 base 是家，'here' 是人所在的那一處，寫 id 是那一處）有一間房現在的用途是 use；不問人在不在（遠端也能問「家有沒有接入室」）
+    k.conditions.register<Condition & { use: string; base?: string }>({
+      kind: 'home_use', owner: OWNER,
+      validate: (raw) => [
+        ...(isText(raw.use) ? [] : ['use 要是房間用途的 id']),
+        ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id、'main'（家，預設）或 'here'（人所在的那一處）"]),
+      ],
+      test(c, { state }: ConditionCtx) {
+        const b = condBase(state, c.base, 'main')
+        return !!b && hasUse(k, state, b, c.use)
+      },
+      describe: (c) => `${c.base === 'here' ? '這個住處' : '家'}要有一間房是${useName(k, c.use)}`,
+    })
+    // home_has_item：人所在的那一處（不寫 base；沒有就是家）的箱子裡有這個東西（在家組裝時箱子算背包的延伸，DOWNTIME 7.7；craft 接上去是 M5-home-links）
+    k.conditions.register<Condition & { item: string; qty?: number; base?: string }>({
+      kind: 'home_has_item', owner: OWNER,
+      validate: (raw) => [
+        ...(isText(raw.item) ? [] : ['item 要是物品的 id']),
+        ...(raw.qty === undefined || (isSafeInt(raw.qty) && raw.qty >= 1) ? [] : ['qty 要是 1 以上的整數']),
+        ...(raw.base === undefined || isText(raw.base) ? [] : ["base 要是住處的 id、'main' 或 'here'"]),
+      ],
+      test(c, { state }: ConditionCtx) {
+        const b = condBase(state, c.base, 'here')
+        return !!b && stashCount(b, c.item) >= (c.qty ?? 1)
+      },
+      describe: (c) => `箱子裡要有${c.item}${c.qty !== undefined && c.qty > 1 ? ` ×${c.qty}` : ''}`,
     })
     k.conditions.register<Condition & { min?: number; max?: number }>({
       kind: 'home_level', owner: OWNER,
@@ -142,6 +216,54 @@ export const homeFeature: Feature = {
 
     // ---- 讀檔：M2 的存檔把住處放在 ext.rest.home，搬成一個家 ----
     k.hooks.on('save.loaded', OWNER, ({ state }) => migrateLegacy(k, state))
+
+    // ---- 家具（M5-home-furnish）：衍生數值、睡一覺的效果、箱子的效果 ----
+    const spotBase = (state: Parameters<typeof basesHere>[0]): Base | null => {
+      const h = readHome(state)
+      return basesHere(state)[0] ?? (h.main ? (h.bases[h.main] ?? null) : null)
+    }
+    k.stats.defineStat({ id: 'home_beds', owner: OWNER, name: '床位', min: 0, max: 99, base: (state) => { const b = spotBase(state); return b ? bedsOf(k, b) : 0 } })
+    k.stats.defineStat({ id: 'home_comfort', owner: OWNER, name: '住處的舒適度', min: -99, max: 999, base: (state) => { const b = spotBase(state); return b ? comfortOf(k, state, b).total : 0 } })
+    // studio_slots（channel 定義：有住處是 1）：沒有攝影間（現在的用途是 studio 的房間）的住處減 1，結果是「有攝影間 1、沒有 0」；店面的轉播站由 M5-shop 加
+    k.stats.addStatProvider('studio_slots', OWNER, (state) => {
+      const b = spotBase(state)
+      return b && !hasUse(k, state, b, 'studio') ? [{ label: '住處沒有攝影間', value: -1, source: 'home' }] : []
+    })
+    installSleep(k)
+    // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）所有格子合計，不夠的縮成有的
+    k.effects.register<TakeEffect>({
+      kind: 'home_take', owner: OWNER, ai: false,
+      validate: (raw) => [
+        ...Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && f !== 'item' && f !== 'qty').map((f) => `${f}：沒有這個欄位（可以寫：item、qty）`),
+        ...(isText(raw.item) ? [] : ['item 要是物品的 id']),
+        ...(isSafeInt(raw.qty) && raw.qty >= 1 ? [] : ['qty 要是 1 以上的整數']),
+      ],
+      clamp(e, ctx: EffectStepCtx) {
+        const b = spotBase(ctx.state)
+        const have = b ? stashCount(b, e.item) : 0
+        if (have <= 0) return { effect: null, note: { from: e.qty, to: 0, notice: `箱子裡沒有${e.item}，這一筆沒有算。` } }
+        if (e.qty > have) return { effect: { ...e, qty: have }, note: { from: e.qty, to: have, notice: `箱子裡的${e.item}只有 ${have} 個，只拿走了這些。` } }
+        return { effect: e }
+      },
+      toChanges(e, ctx: EffectStepCtx) {
+        const h = readHome(ctx.state)
+        const cur = spotBase(ctx.state)
+        const b = cur ? h.bases[cur.id] : undefined
+        if (!b) return []
+        let left = e.qty
+        for (const box of Object.keys(b.stash)) {
+          b.stash[box] = b.stash[box]!.flatMap((s) => {
+            if (s.id !== e.item || left <= 0) return [s]
+            const take = Math.min(left, s.qty)
+            left -= take
+            return s.qty - take > 0 ? [{ ...s, qty: s.qty - take }] : []
+          })
+          if (b.stash[box]!.length === 0) delete b.stash[box]
+        }
+        return [writeHome(h)]
+      },
+      describe: (e) => `從箱子拿走 ${e.item} ×${e.qty}`,
+    })
 
     // ---- 工期到了：升級的等級 +1（人在裡面就換成新一級的版面）、改裝生效；一份 home.built ----
     k.hooks.on('time.passed', OWNER, ({ state, to }): ReportDraft[] | void => {
@@ -200,6 +322,12 @@ export const homeFeature: Feature = {
         }
       }
       problems.push(...layoutProblems(k, r))
+    }
+    // 物品的 furniture 欄位（沒有裝物品的內容種類就不檢查）
+    if (k.content.hasKind('item')) {
+      for (const e of k.content.list<ContentEntry & { furniture?: unknown }>('item')) {
+        if (e.furniture !== undefined) problems.push(...furnProblems(e.furniture).map((m) => `item/${e.id}：${m}`))
+      }
     }
     if (problems.length) throw new ContentError(problems)
   },

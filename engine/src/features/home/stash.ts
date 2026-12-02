@@ -1,0 +1,325 @@
+// L6 功能 home：儲物（M5-home-furnish；DOWNTIME 7.7 節；dev/adr/0020 第十節、V49）。
+// 每件儲物家具（置物箱、衣櫃、鐵皮櫃、倉庫貨架、保險箱）一格，容量以「種」算（物品 id 加實例資料不一樣就算不同種，數量不限）；
+// 倉庫用途的房間容量 +25%（捨去）；保險箱可以放現金晶片（safe_cash，不算身上的錢）；暗格是改裝（stash），容量在規則表 hidden_slots（4 種），在大門以外任何一格都能開。
+// 存取要人在那一處的地圖裡、站在那件家具旁邊（設計書沒寫保險箱要不要站旁邊：先都要）。零級的地方沒有版面，也就沒有儲物。
+// 存取不出報告（DOWNTIME 第 8 節）：做成 kind system 的報告 home.stash，摘要一句。純函式。
+
+import type { Change, GameState, ItemStack, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, clone, formatAmount } from '../../core'
+import { insideOf } from './enter'
+import type { FurnDef } from './furn'
+import { defOfRow, isBox, layoutAt, roomAtCell, rowCells } from './furn'
+import type { Base, FurnitureRow } from './model'
+import { homeRules, modEntry, readHome, residenceEntry, writeHome } from './model'
+import { activityBlock, draftOf } from './ops'
+import { pickStack } from './place'
+import { pickBase, roomsInfo } from './rooms'
+
+export const STASH_ACTION = 'home.stash'
+export const HIDDEN = 'hidden'
+
+const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
+  const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined
+  return typeof n === 'string' && n ? n : id
+}
+
+const canon = (v: unknown): string => {
+  if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((key) => `${JSON.stringify(key)}:${canon((v as Record<string, unknown>)[key])}`).join(',')}}`
+  return JSON.stringify(v) ?? 'null'
+}
+
+/** 「一種」的鍵：物品 id 加實例資料（沒有資料就只有 id）。 */
+export const kindKey = (s: Pick<ItemStack, 'id' | 'data'>): string => (s.data ? `${s.id}#${canon(s.data)}` : s.id)
+
+/** 一個儲物格。 */
+export interface Box {
+  /** 儲物家具的 uid，或 'hidden'（暗格） */
+  id: string
+  kind: 'box' | 'safe' | 'hidden'
+  name: string
+  item?: string
+  row?: FurnitureRow
+  def?: FurnDef
+  /** 在哪一間房（區塊的字母） */
+  room?: string
+}
+
+/** 暗格的容量：蓋好的改裝裡有 effect.key 是 stash 的；沒有是 null。 */
+export function hiddenCapacity(k: Kernel, b: Pick<Base, 'mods'>): number | null {
+  for (const id of b.mods) {
+    const m = modEntry(k, id)
+    if (m && m.effect.key === 'stash') return typeof m.effect.value === 'number' && m.effect.value > 0 ? Math.floor(m.effect.value) : homeRules(k).hidden_slots
+  }
+  return null
+}
+
+/** 這一處所有的儲物格（儲物家具照擺的順序，暗格在最後）。 */
+export function boxesOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, b: Base): Box[] {
+  const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
+  const out: Box[] = []
+  for (const row of b.furniture) {
+    const def = defOfRow(k, row)
+    if (!isBox(def)) continue
+    const room = layout ? roomAtCell(layout, row.sheet, row.x, row.y)?.zone : undefined
+    out.push({ id: row.uid, kind: def.safe ? 'safe' : 'box', name: def.name, item: row.item, row, def, ...(room ? { room } : {}) })
+  }
+  if (hiddenCapacity(k, b) !== null) out.push({ id: HIDDEN, kind: 'hidden', name: '暗格' })
+  void state
+  return out
+}
+
+/** 一個格子的容量（種）：倉庫用途的房間裡的置物格 +store_bonus（捨去）；保險箱與暗格照寫的。 */
+export function capacityOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, b: Base, box: Box, rooms = roomsInfo(k, state, b)): number {
+  if (box.kind === 'hidden') return hiddenCapacity(k, b) ?? 0
+  const cap = box.def!.storage
+  if (box.kind === 'safe') return cap
+  const store = box.room ? rooms.find((r) => r.zone === box.room)?.use?.id === 'storeroom' : false
+  return store ? Math.floor(cap * (1 + homeRules(k).store_bonus) + 1e-9) : cap
+}
+
+/** 一個格子裡的東西（沒有是空陣列）。 */
+export const stacksOf = (b: Base, box: string): ItemStack[] => b.stash[box] ?? []
+
+/** 這一處的儲物裡某件物品一共有幾個（所有格子，含保險箱與暗格）。 */
+export function stashCount(b: Pick<Base, 'stash'>, item: string): number {
+  let n = 0
+  for (const list of Object.values(b.stash)) for (const s of list) if (s.id === item) n += s.qty
+  return n
+}
+
+// ---- 站的位置 ----
+
+/** 人現在在這一處的地圖裡站的那一格；不在是 null。 */
+function standing(state: GameState, b: Base): { sheet: string; x: number; y: number } | null {
+  const inside = insideOf(state)
+  const at = state.maps.at
+  return inside && inside.base === b.id && at && at.map === inside.map ? { sheet: at.sheet, x: at.x, y: at.y } : null
+}
+
+/** 站在家具旁邊（四鄰格）。 */
+export function adjacentTo(k: Kernel, row: FurnitureRow, at: { sheet: string; x: number; y: number }): boolean {
+  if (row.sheet !== at.sheet) return false
+  return rowCells(k, row).some((c) => Math.abs(c.x - at.x) + Math.abs(c.y - at.y) === 1)
+}
+
+function reachBlock(k: Kernel, state: GameState, b: Base, box: Box): string | null {
+  const at = standing(state, b)
+  if (!at) return '要在家的地圖裡才能存取，先進門。'
+  if (box.kind === 'hidden') {
+    const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
+    return layout?.sheets[at.sheet]?.markerAt(at.x, at.y)?.mark === 'E' ? '大門口不能開暗格，走進屋裡再開。' : null
+  }
+  return adjacentTo(k, box.row!, at) ? null : `要站在${box.name}旁邊才能存取。`
+}
+
+// ---- 看 ----
+
+export interface StashStackView {
+  /** 這一種的鍵（kindKey）：拿出來時指名用 */
+  key: string
+  item: string
+  name: string
+  qty: number
+  data?: Record<string, unknown>
+}
+
+export interface StashBoxView {
+  id: string
+  kind: Box['kind']
+  name: string
+  item?: string
+  room?: string
+  /** 容量與用掉的種數 */
+  capacity: number
+  used: number
+  stacks: StashStackView[]
+  /** 人現在拿得到這一格（在地圖裡、站在旁邊） */
+  reachable: boolean
+}
+
+export interface StashView {
+  base: string
+  boxes: StashBoxView[]
+  /** 置物格的容量合計（種）、保險箱的、暗格的 */
+  kinds: number
+  safe: number
+  hidden: number
+  /** 保險箱裡的現金晶片 */
+  safe_cash: number
+  /** 這一處有沒有保險箱 */
+  has_safe: boolean
+}
+
+/** 儲物的畫面資料：每個格子的容量、用掉幾種、裡面有什麼、現在拿不拿得到。base 不寫是人在的那一處，再沒有是家。 */
+export function stashView(k: Kernel, state: GameState, baseId?: string): StashView | null {
+  const b = pickBase(state, baseId)
+  if (!b) return null
+  const rooms = roomsInfo(k, state, b)
+  const boxes = boxesOf(k, state, b).map((box): StashBoxView => ({
+    id: box.id, kind: box.kind, name: box.name, ...(box.item ? { item: box.item } : {}), ...(box.room ? { room: box.room } : {}),
+    capacity: capacityOf(k, state, b, box, rooms), used: stacksOf(b, box.id).length,
+    stacks: stacksOf(b, box.id).map((s) => ({ key: kindKey(s), item: s.id, name: itemName(k, s.id), qty: s.qty, ...(s.data ? { data: clone(s.data) } : {}) })),
+    reachable: reachBlock(k, state, b, box) === null,
+  }))
+  const sum = (kind: Box['kind']): number => boxes.filter((x) => x.kind === kind).reduce((n, x) => n + x.capacity, 0)
+  return { base: b.id, boxes, kinds: sum('box'), safe: sum('safe'), hidden: sum('hidden'), safe_cash: b.safe_cash, has_safe: boxes.some((x) => x.kind === 'safe') }
+}
+
+// ---- 放進去 ----
+
+export interface StashPutReq {
+  base?: string
+  /** 哪個格子：儲物家具的 uid 或 'hidden' */
+  box: string
+  item: string
+  qty?: number
+  /** 背包裡有實例資料的那一疊用 data.uid 指名 */
+  stack?: string
+}
+
+function boxBlock(k: Kernel, state: GameState, b: Base, id: string): { box: Box } | { reason: string } {
+  const box = boxesOf(k, state, b).find((x) => x.id === id)
+  if (!box) return { reason: id === HIDDEN ? `${residenceEntry(k, b.residence)?.name ?? b.id}沒有暗格。` : '這一處沒有這個儲物格。' }
+  return { box }
+}
+
+const qtyOf = (n: number | undefined): number => (n === undefined ? 1 : n)
+
+export function stashPutBlock(k: Kernel, state: GameState, req: StashPutReq): string | null {
+  const b = pickBase(state, req.base)
+  if (!b) return '你沒有可以存東西的住處。'
+  const act = activityBlock(k, state, STASH_ACTION)
+  if (act) return act
+  const found = boxBlock(k, state, b, req.box)
+  if ('reason' in found) return found.reason
+  const { box } = found
+  const reach = reachBlock(k, state, b, box)
+  if (reach) return reach
+  const qty = qtyOf(req.qty)
+  if (!Number.isInteger(qty) || qty <= 0) return '數量要是 1 以上的整數。'
+  const stack = pickStack(state.inventory, req.item, req.stack)
+  if (!stack) return `背包裡沒有${itemName(k, req.item)}。`
+  if (stack.qty < qty) return `背包裡的${itemName(k, req.item)}只有 ${stack.qty} 個。`
+  const have = stacksOf(b, box.id)
+  const key = kindKey(stack)
+  if (!have.some((s) => kindKey(s) === key)) {
+    const cap = capacityOf(k, state, b, box)
+    if (have.length + 1 > cap) return `${box.name}放不下了（${have.length}／${cap} 種）。`
+  }
+  return null
+}
+
+/** 把背包裡的東西放進儲物格；同一種（id 加實例資料一樣）併成一疊，不佔新的一種。 */
+export function stashPutDraft(k: Kernel, state: GameState, req: StashPutReq): ReportDraft {
+  const block = stashPutBlock(k, state, req)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const b = h.bases[pickBase(state, req.base)!.id]!
+  const stack = pickStack(state.inventory, req.item, req.stack)!
+  const qty = qtyOf(req.qty)
+  const list = (b.stash[req.box] ??= [])
+  const key = kindKey(stack)
+  const into = list.find((s) => kindKey(s) === key)
+  if (into) into.qty += qty
+  else list.push({ id: stack.id, qty, ...(stack.data ? { data: clone(stack.data) } : {}) })
+  const take: Change = typeof stack.data?.uid === 'string' ? { op: 'item', id: stack.id, qty: -qty, data: { uid: stack.data.uid } } : { op: 'item', id: stack.id, qty: -qty }
+  const boxName = boxesOf(k, state, b).find((x) => x.id === req.box)!.name
+  const text = `你把${itemName(k, stack.id)} ×${qty} 放進${boxName}。`
+  return draftOf(state, STASH_ACTION, [take, writeHome(h)], 'put', text, { kind: 'system', data: { base: b.id, box: req.box, item: stack.id, qty } })
+}
+
+// ---- 拿出來 ----
+
+export interface StashTakeReq {
+  base?: string
+  box: string
+  item: string
+  qty?: number
+  /** 那一種的鍵（stashView 的 stacks[].key）；沒寫就是這個物品沒有實例資料的那一種，再沒有就是第一種 */
+  key?: string
+}
+
+function takeFrom(b: Base, req: StashTakeReq): ItemStack | undefined {
+  const list = stacksOf(b, req.box)
+  if (req.key !== undefined) return list.find((s) => kindKey(s) === req.key && s.id === req.item)
+  return list.find((s) => s.id === req.item && !s.data) ?? list.find((s) => s.id === req.item)
+}
+
+export function stashTakeBlock(k: Kernel, state: GameState, req: StashTakeReq): string | null {
+  const b = pickBase(state, req.base)
+  if (!b) return '你沒有可以存東西的住處。'
+  const act = activityBlock(k, state, STASH_ACTION)
+  if (act) return act
+  const found = boxBlock(k, state, b, req.box)
+  if ('reason' in found) return found.reason
+  const reach = reachBlock(k, state, b, found.box)
+  if (reach) return reach
+  const qty = qtyOf(req.qty)
+  if (!Number.isInteger(qty) || qty <= 0) return '數量要是 1 以上的整數。'
+  const s = takeFrom(b, req)
+  if (!s) return `${found.box.name}裡沒有${itemName(k, req.item)}。`
+  if (s.qty < qty) return `${found.box.name}裡的${itemName(k, req.item)}只有 ${s.qty} 個。`
+  return null
+}
+
+/** 從儲物格拿回背包。 */
+export function stashTakeDraft(k: Kernel, state: GameState, req: StashTakeReq): ReportDraft {
+  const block = stashTakeBlock(k, state, req)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const b = h.bases[pickBase(state, req.base)!.id]!
+  const s = takeFrom(b, req)!
+  const qty = qtyOf(req.qty)
+  const data = s.data ? clone(s.data) : undefined
+  s.qty -= qty
+  if (s.qty <= 0) {
+    b.stash[req.box] = stacksOf(b, req.box).filter((x) => x !== s)
+    if (b.stash[req.box]!.length === 0) delete b.stash[req.box]
+  }
+  const give: Change = { op: 'item', id: req.item, qty, ...(data ? { data } : {}) }
+  const boxName = boxesOf(k, state, b).find((x) => x.id === req.box)!.name
+  const text = `你從${boxName}拿出${itemName(k, req.item)} ×${qty}。`
+  return draftOf(state, STASH_ACTION, [give, writeHome(h)], 'take', text, { kind: 'system', data: { base: b.id, box: req.box, item: req.item, qty } })
+}
+
+// ---- 保險箱的現金晶片 ----
+
+export interface StashCashReq {
+  base?: string
+  /** 正的是從身上的現金放進保險箱，負的是拿出來 */
+  amount: number
+  /** 站在哪一個保險箱旁邊（uid）；沒寫是任何一個站得到旁邊的 */
+  box?: string
+}
+
+function safeNear(k: Kernel, state: GameState, b: Base, id?: string): { box?: Box; reason?: string } {
+  const safes = boxesOf(k, state, b).filter((x) => x.kind === 'safe' && (id === undefined || x.id === id))
+  if (safes.length === 0) return { reason: '這一處沒有保險箱。' }
+  const near = safes.find((x) => reachBlock(k, state, b, x) === null)
+  return near ? { box: near } : { reason: reachBlock(k, state, b, safes[0]!) ?? '要站在保險箱旁邊才能存取。' }
+}
+
+export function stashCashBlock(k: Kernel, state: GameState, req: StashCashReq): string | null {
+  const b = pickBase(state, req.base)
+  if (!b) return '你沒有可以存東西的住處。'
+  const act = activityBlock(k, state, STASH_ACTION)
+  if (act) return act
+  if (!Number.isInteger(req.amount) || req.amount === 0) return '金額要是不為 0 的整數。'
+  const near = safeNear(k, state, b, req.box)
+  if (near.reason) return near.reason
+  if (req.amount > 0 && state.money.cash < req.amount) return `身上的現金只有 ${formatAmount(state.money.cash)}，放不進 ${formatAmount(req.amount)}。`
+  if (req.amount < 0 && b.safe_cash < -req.amount) return `保險箱裡的現金只有 ${formatAmount(b.safe_cash)}。`
+  return null
+}
+
+/** 把現金晶片放進（正）或拿出（負）保險箱：保險箱裡的不算身上的錢，戰敗、被搶、被捕沒收都動不到。 */
+export function stashCashDraft(k: Kernel, state: GameState, req: StashCashReq): ReportDraft {
+  const block = stashCashBlock(k, state, req)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const b = h.bases[pickBase(state, req.base)!.id]!
+  b.safe_cash += req.amount
+  const text = req.amount > 0 ? `你把 ${formatAmount(req.amount)} 的現金晶片放進保險箱。` : `你從保險箱拿出 ${formatAmount(-req.amount)} 的現金晶片。`
+  return draftOf(state, STASH_ACTION, [{ op: 'cash', delta: -req.amount }, writeHome(h)], req.amount > 0 ? 'cash_in' : 'cash_out', text, { kind: 'system', data: { base: b.id, amount: req.amount } })
+}

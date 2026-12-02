@@ -1,12 +1,14 @@
 // L6 功能 home：進門與出門（家是一張格子地圖的實例；dev/adr/0020 第十節、V47；DOWNTIME 7.4 節）。
 // 進門時開那一級版面的實例（owner 是住處的 id、ext.home 記是哪一處哪一級）、站到大門 E、記下原本在街區地圖上的位置；
 // 出門時關掉實例、站回去。location 不變（人還是在那個設施上）。在家的地圖上走路不花時間、不發街頭的觸發點（world 的處理函式只管自己開的街區實例）。
-// 升級完工時人在裡面：把實例換成新一級的版面，位置不動（swapChanges）。
+// 升級完工時人在裡面：把實例換成新一級的版面，位置不動（swapChanges）；看過的格子與家具的補丁（map.sheet 的 furniture 格）跟著帶過去。
+// 進門時把這一處所有家具的格子一次補上（M5-home-furnish）。
 
-import type { Change, GameState, Kernel, ReportDraft, ReportTrigger } from '../../core'
+import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, SpecialMapEntry } from '../../core'
 import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
+import { furnitureCells } from './furn'
 import type { Base, HomeState } from './model'
-import { basesHere, layoutOf, readHome, residenceEntry, standingAt, writeHome } from './model'
+import { MAP_KIND, basesHere, layoutOf, readHome, residenceEntry, standingAt, writeHome } from './model'
 import { activityBlock, draftOf } from './ops'
 
 const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
@@ -54,9 +56,30 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
     throw new ActionBlocked(`${nameOf(k, b)}的版面打不開：${(e as Error).message}`)
   }
   h.inside = { base: b.id, map: opened.id, back: state.maps.at ? { ...state.maps.at } : null }
-  const changes: Change[] = [...opened.changes, writeHome(h)]
+  const changes: Change[] = [...opened.changes, ...furniturePatches(k, opened.id, b), writeHome(h)]
   const triggers: ReportTrigger[] = [{ point: 'home', where: whereOf(state) }]
   return draftOf(state, 'home.enter', changes, 'entered', `你進了${nameOf(k, b)}。`, { triggers, data: { base: b.id, level: b.level, map: opened.id } })
+}
+
+/** 把這一處所有家具的格子補在實例上（每一張圖一筆 map.sheet；沒有家具是空的）。 */
+export function furniturePatches(k: Kernel, map: string, base: Pick<Base, 'furniture'>): Change[] {
+  return Object.entries(furnitureCells(k, base.furniture)).map(([sheet, cells]) => ({ op: 'map.sheet', map, sheet, cells }) as Change)
+}
+
+/** 換實例時看過的格子帶過去：舊的看過的格子照原位置併進新的版面（新的版面比較大，多出來的格子沒看過）。 */
+function seenChanges(k: Kernel, state: GameState, oldId: string, opened: { id: string; changes: Change[] }, layout: string): Change[] {
+  const old = state.maps.instances[oldId]
+  const map = k.content.get<SpecialMapEntry>(MAP_KIND, layout)
+  if (!old || !map) return []
+  const out: Change[] = []
+  for (const def of map.sheets) {
+    const oldSeen = old.sheets[def.id]?.seen
+    if (!oldSeen || oldSeen.length === 0) continue
+    const fresh = (opened.changes.find((c) => c.op === 'map.sheet' && c.sheet === def.id) as { seen?: string[] } | undefined)?.seen
+    const rows = def.layout.map((row, y) => [...row].map((_, x) => (oldSeen[y]?.[x] === '1' || fresh?.[y]?.[x] === '1' ? '1' : '0')).join(''))
+    out.push({ op: 'map.sheet', map: opened.id, sheet: def.id, seen: rows } as Change)
+  }
+  return out
 }
 
 // ---- 出門 ----
@@ -116,5 +139,8 @@ export function swapChanges(k: Kernel, state: GameState, h: HomeState, base: Bas
   if (!opened) return []
   h.inside = { ...inside, map: opened.id }
   // 人不在裡面（站在別處）時不把他拉進新的實例
-  return [...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...(old ? [{ op: 'map.close', id: inside.map } as Change] : [])]
+  return [
+    ...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...furniturePatches(k, opened.id, base), ...seenChanges(k, state, inside.map, opened, layout),
+    ...(old ? [{ op: 'map.close', id: inside.map } as Change] : []),
+  ]
 }
