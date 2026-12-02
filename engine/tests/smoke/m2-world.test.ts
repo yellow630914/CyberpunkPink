@@ -32,7 +32,7 @@ const DROPS: Record<string, { kinds: string[]; entries?: string[] }> = {
   work: { kinds: ['job'] },
   lewd: { kinds: ['tendency_tag'] },
   npcs: { kinds: ['name_pool', 'npc_gen'] },
-  rest: { kinds: ['residence'] },
+  home: { kinds: ['residence'] }, // M5-home-base：住處從 rest 搬到 home
   trade: { kinds: ['shop_type', 'shop'] },
   commission: { kinds: ['commission'] },
   fixer: { kinds: ['fixer', 'commission_type', 'commission_link'] },
