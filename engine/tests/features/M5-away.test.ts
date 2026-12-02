@@ -14,6 +14,7 @@ import {
   AWAY_MARCH_ID, DEFAULT_AWAY_JOBS, DEFAULT_AWAY_RULES, AWAY_VENUE_BLOCK, assign, assignBlock, assignBlocks, awayChance, awayFeature, awayJobs, awayOptions, awayRules, awayView, collectIncome, naturalOf, payAt,
   readAway, recall, returnsAt, rollOf, settledChanges, termsOf,
 } from '../../src/features/away'
+import type { AwayJobAnswer } from '../../src/features/away'
 import { billPreview, billsFeature } from '../../src/features/bills'
 import { favorsFeature, favorsOf } from '../../src/features/favors'
 import { idolFeature, marchAnswer, readIdol, usesLeft } from '../../src/features/idol'
@@ -33,7 +34,7 @@ const gun = (tier: number) => ({ paths: [{ path: 'p_gun', slot: 'main', tier }] 
 const ANN = makeActor({ id: 'r_ann', name: '安', role: 'npc', skills: { negotiate: 3, streetwise: 2, stealth: 1, perform: 1 }, ext: gun(2) })
 const BOB = makeActor({ id: 'r_bob', name: '鮑', role: 'npc', skills: { negotiate: 1 }, ext: gun(1) })
 const CORA = makeActor({ id: 'r_cora', name: '柯拉', role: 'npc', skills: { stealth: 2 }, ext: gun(1) })
-const DEE = makeActor({ id: 'r_dee', name: '迪', role: 'companion', skills: { negotiate: 1 }, ext: gun(1) })
+const DEE = makeActor({ id: 'r_dee', name: '迪', role: 'npc', skills: { negotiate: 1 }, ext: gun(1) })
 const OUT = makeActor({ id: 'c_out', name: '路人甲', role: 'npc', ext: gun(1) })
 
 const PACK: ContentPack = {
@@ -92,7 +93,7 @@ function toy(o: Opts): Feature {
       } as never)
       // 問兩個掛點的回答：旗標 extra_job（回一件）、extra_job_block（那一件帶 block）、free_job（回一件不拿出場費的）；terms:<誰>:share、terms:<誰>:block
       k.hooks.on('away.jobs', 'away_toy', ({ state, who }) => {
-        const out: Rec[] = []
+        const out: AwayJobAnswer[] = []
         if (state.flags.extra_job === true) {
           out.push({
             id: 'x_shop', owner: 'toy_shop', name: '幫忙看店', skills: ['negotiate'], pay: 500, brings: [{ kind: 'owed_to_pc', who: '$who', size: 'small' }],
@@ -607,7 +608,7 @@ describe('每週帳單那一份報告（bill.collect、bill.settled）', () => {
     const g = make()
     give(g, [{ op: 'cred', delta: 0 } as unknown as Change])
     goTo(g, 7, 7)
-    expect(g.state.reports.some((r) => r.action.startsWith('away.'))).toBe(false)
+    expect(g.state.reports.some((r) => r.action?.startsWith('away.'))).toBe(false)
     expect(billPreview(g.k, g.state).lines.some((l) => l.id.startsWith('away:'))).toBe(false)
   })
 })
@@ -835,7 +836,7 @@ describe('把 away 拿掉', () => {
     give(g, [{ op: 'meter', kind: 'popularity', key: pc(g), set: 80 } as Change])
     expect(ask(g, 'away.jobs', { state: g.state, who: 'r_ann' }).filter((x) => x.owner === 'idol')).toHaveLength(1)
     goTo(g, 7, 7)
-    expect(g.state.reports.some((r) => r.action.startsWith('away.'))).toBe(false)
+    expect(g.state.reports.some((r) => r.action?.startsWith('away.'))).toBe(false)
     expect(g.k.conditions.kinds()).not.toContain('away_out')
     expect(g.k.effects.kinds()).not.toContain('away_trouble')
     expect(g.k.content.hasKind('away_job')).toBe(false)

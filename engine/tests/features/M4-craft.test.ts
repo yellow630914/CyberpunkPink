@@ -941,7 +941,7 @@ describe('at_home 的 level_min（真的 rest）', () => {
   it('組裝：真的 rest 加 craft，一級的住處自己組被擋、二級的行', () => {
     const run = (id: string) => {
       const { game } = makeGame({
-        features: [characterFeature, worldFeature, restFeature, craftFeature], content: [homePack(), pack((c) => { c.skill = structuredClone(SKILLS); c.weapon_class = structuredClone(WEAPONS); delete c.shop; delete c.shop_type; delete c.special_map; delete c.district; delete c.block; delete c.facility_type })],
+        features: [characterFeature, worldFeature, homeFeature, restFeature, craftFeature], content: [homePack(), pack((c) => { c.skill = structuredClone(SKILLS); c.weapon_class = structuredClone(WEAPONS); delete c.shop; delete c.shop_type; delete c.special_map; delete c.district; delete c.block; delete c.facility_type })],
         seed: 7, pc: { hp: 40, attrs: { tech: 14 }, skills: { mechanics: 2 } }, patch: { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 5000, cash: 5000 } },
       }) as { game: ReturnType<typeof mk> }
       game.commit(rentDraft(game.k, game.state, id))
