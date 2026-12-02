@@ -744,9 +744,11 @@ describe('主播：導流階（衍生數值 flow_tier）與導流技能', () => 
     const t0 = trace(a)
     doAct(a, 'a1', { action: ST('bystanders') })
     expect(trace(a)).toBe(t0 + 10)
-    expect(buffIds(a.f(1))).toEqual(expect.arrayContaining(['bystanders']))
-    expect(modsOf(a, 'save', 'f1', ['pin'])).toBe(-4 - 26)
-    expect(modsOf(a, 'save', 'f2', ['pin'])).toBe(-4 - 26)
+    // 圍觀現在是 netcombat 的群眾（M5-crowd）：場地記著，不再掛 buff；釘住的檢定 −4（企業蕾絲連釘都不能釘，細節在 M5-crowd 的測試）
+    expect(a.battle.field['crowd:watch']).toBe('a1')
+    expect(buffIds(a.f(1))).toEqual([])
+    expect(modsOf(a, 'save', 'f1', ['pin'])).toBe(-4)
+    expect(modsOf(a, 'save', 'f2', ['pin'])).toBe(-4)
     expect(opt(a, ST('bystanders'))!.blocks.join('')).toMatch(/用過了/)
     doAct(a, 'a1', { action: ST('cut_in') })
     expect(trace(a)).toBe(t0 + 5)
@@ -1118,7 +1120,7 @@ describe('偶像：應援（共鳴）', () => {
     expect(modsOf(a, 'load_taken_pct', 'a2')).toBe(-50)
   })
 
-  it('共鳴 3 與 5：感載上限 +4、同步檔位上限 +1 級（只在內海；偶像的現實沒有效果）；召集、合唱寫不出來／等 M5，圓環上沒有', () => {
+  it('共鳴 3 與 5：感載上限 +4、同步檔位上限 +1 級（只在內海；偶像的現實沒有效果）；合唱寫不出來（沒有協力規則），圓環上沒有；召集是群眾（M5-crowd），圓環上有', () => {
     const all = Object.values(NET_TREES_B.idol!.abilities).map((x) => x.id as string)
     const a = arena(team(5, all))
     const base = arena(team(2, [I('cheer_on')]))
@@ -1127,6 +1129,7 @@ describe('偶像：應援（共鳴）', () => {
     expect(modsOf(base, 'sync_cap', 'a1')).toBe(0)
     turnTo(a, 'a1')
     expect(ringIds(a)).toContain(LINK)
-    for (const id of [I('chorus'), I('summon')]) expect(ringIds(a), id).not.toContain(id)
+    expect(ringIds(a)).not.toContain(I('chorus'))
+    expect(ringIds(a)).toContain(I('summon'))
   })
 })

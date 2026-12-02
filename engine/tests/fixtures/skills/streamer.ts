@@ -66,18 +66,11 @@ T.gap(s('scoop_king'), '爆料王', 3, 'front', 'passive', 4, 2, s('exclusive'))
 T.gap(s('lead_rhythm'), '帶節奏', 3, 'front', 'stance', 2, 2.5, s('host'), { use: { ap: 1 } })
 
 T.skill(s('bystanders'), '圍觀', 3, 'front', 'active', 2, 6, s('spam'),
-  '把這場戰鬥變成全城在看的事，到戰鬥結束為止：企業的蕾絲不能釘住人（粉蕾絲改照白蕾絲的行為），其他敵人的釘住檢定 −4。代價是追蹤度立刻 +10。', 'approx',
-  '追蹤度 +10；敵人掛 buff（到戰鬥結束）：釘住的檢定 save −4（tags pin），蕾絲再 −26 近似「不能釘」（自然 20 還是過）；「粉蕾絲改照白蕾絲的行為」沒有',
+  '把這場戰鬥變成全城在看的事，到戰鬥結束為止：企業的蕾絲不能釘住人（粉蕾絲改照白蕾絲的行為），其他敵人的釘住檢定 −4。代價是追蹤度立刻 +10。', 'done',
+  'net.crowd { kind: watch, trace: 10 }（M5-crowd：netcombat 的群眾；圍觀開著的時候企業蕾絲的釘住被擋、粉蕾絲不攻擊，其他敵人的釘住檢定 −4；導流階 1 以上才用得了）',
   {
     use: { net: { ap: 2, per_fight: 1 } },
-    net: {
-      target: 'none', when: { flow_min: 1 },
-      do: [
-        { op: 'net.trace', amount: 10 },
-        buff('bystanders', '圍觀', { who: 'foes', until: 'battle_end', mods: [{ kind: 'save', value: -4, tags: ['pin'] }] }),
-        { op: 'branch', who: 'foes', needs: { tag: 'lace' }, do: [buff('bystanders_lace', '圍觀（蕾絲）', { who: 'target', until: 'battle_end', mods: [{ kind: 'save', value: -26, tags: ['pin'] }] })] },
-      ],
-    },
+    net: { target: 'none', when: { flow_min: 1 }, do: [{ op: 'net.crowd', kind: 'watch', trace: 10 }] },
   })
 
 T.gap(s('chase'), '追擊', 3, 'back', 'active', 2, 3, s('bystanders'), { use: { per_turn: 1 } })

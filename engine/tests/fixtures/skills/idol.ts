@@ -1,6 +1,6 @@
 // 偶像：應援（SKILL_TREES 偶像一節的內海欄；MEDIA 9.1 節；M3-skill-net-b）。現實欄與輿論欄是 null（媒體型，現實沒有效果）。
 // 應援是招牌的 net.link（行動 <id>.link：接上最多樹階＋1 名隊友）；曲目是姿態（net.song：淺檔數字減半、when.sync_min 寫深檔以上那一條；mods 的 who: linked 是同步中的隊友）。
-// 召集與合唱的協力要群眾（M5）／協力規則，沒有。共鳴只在內海生效的寫在 resonance.net。測試規則表要有的狀態：pacified（不攻擊）、dazed（脫鉤衝擊）。
+// 召集是群眾（M5-crowd：net.crowd）；合唱的協力要協力規則，沒有。共鳴只在內海生效的寫在 resonance.net。測試規則表要有的狀態：pacified（不攻擊）、dazed（脫鉤衝擊）。
 
 import type { Status, Tree } from './util'
 import type { OpinionSkill } from './streamer'
@@ -88,8 +88,9 @@ T.skill(s('chorus'), '合唱', 3, 'front', 'stance', 2, 2.5, s('encore'),
 T.gap(s('one_line'), '一句話', 3, 'front', 'passive', 4, 2, s('rally'))
 
 T.skill(s('summon'), '召集', 3, 'front', 'active', 2, 6, s('sing_to_me'),
-  '親衛隊的化身湧進來，到你的第二個回合結束：我方每一格的遮蔽升一級（暴露→半掩體→掩體），而且每回合對敵方第 1 格的人灌 4 點感載。追蹤度 +5。（人氣 40 以上，每場 1）', 'wait',
-  '群眾（親衛隊的化身）是 M5，人氣也是（媒體功能）；內海的「群眾」是一格上的效果，不是單位', { use: { net: { ap: 2, per_fight: 1 } }, net: { pending: true, text: '親衛隊的化身湧進來。（群眾與人氣在 M5）' } })
+  '親衛隊的化身湧進來，到你的第二個回合結束：我方每一格的遮蔽升一級（暴露→半掩體→掩體），而且每回合對敵方第 1 格的人灌 4 點感載。追蹤度 +5。（人氣 40 以上，每場 1）', 'done',
+  'net.crowd { kind: rally, rounds: 2, load: 4, trace: 5 }（M5-crowd：netcombat 的群眾，不是單位，是一格上的效果）；人氣 40 以上由效果自己擋下（讀量表 popularity，用不了的原因「親衛隊還叫不動這麼多人（人氣要 40）。」）',
+  { use: { net: { ap: 2, per_fight: 1 } }, net: { target: 'none', do: [{ op: 'net.crowd', kind: 'rally', rounds: 2, load: 4, trace: 5 }] } })
 
 T.gap(s('concert'), '公演', 3, 'back', 'active', 2, 3, s('one_line'), { use: { per_turn: 1 } })
 T.gap(s('sing_out'), '唱出來', 3, 'back', 'daily', 2, 2, s('one_line'))
