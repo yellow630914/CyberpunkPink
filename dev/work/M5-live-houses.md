@@ -84,3 +84,46 @@ M5-live-slot、M5-ui-live（頂列的元件）、M5-media-cut（上架）。M4 �
 
 ## live-slot 留下的（2026-11-26）
 - 「有人鬧場」失敗時「打賞減半」：沒有效果能改打賞倍率，要加選填的 `tips_mult` 效果（直播事件內容需要時一起做）。
+
+## 做完了（引擎那一半）（2026-12-02）
+
+引擎那一半做完，畫面那一半（`ui/`）沒動。測試：`engine/tests/features/M5-live-houses.test.ts` 60 個全過；相關既有（M5-live、M5-live-slot、M5-media-*、M5-channel、M3-maze、M3-dive、M4-curtain、B025／B030／B031／B042、smoke m3／m4-curtain、probe、boundary、分層檢查）1096 個全過；`npx tsc --noEmit` 0 個錯。
+
+**改了哪些檔**
+- `features/live/`：model（House 改成 `{ id, viewers_mult, tips_mult, to_channel, cut, tags? }`——原本的 `views_mult` 改名；宿主多 `netrun`；模板多 `st_maze`、`st_curtain` 與 `trace_round`；事件多 `layer_done`；規則多 `trace_round`、`adult_scene`、`adult_rounds_per_hour`、`scene_heat`；`Session.scene`）、open（`hostOf`、`houseOfEnter`、館的模板、館不要頻道）、conditions（`live_on.tier_min`）、settle（館方抽成、館的標籤、成人場景結束換熱度）、events（`netrun.descend` → `layer_done`、場景進行中照 st_adult 加熱度）、ops（新變更 `live.scene`；`live.add` 時段直播夾在上限）、slot（`slotScene`、`slotSceneBlock`、成人種類三步）、view、trace.ts（新：在內海開播追蹤度）、index。
+- `features/maze/`：ops（進場多 `live.house` 那一拍、`closeRun` 評價第三項、`liveLevels`）、model（規則 `live`、`liftRating`、`MazeResult.live_tier`／`live_up`）、view、index 的說明。
+- `features/curtain/`：新檔 `live.ts`（館的參數、問條件、標記「開過」、加倍的倍數、內場帶、請 media 記一則）；`enter.ts`（進場多一拍）、`battle.ts`（`onRound`、`onBattleEnd`）、`settle.ts`（打賞 ×2、內場帶）、`fall.ts`（落幕 ×2、內場帶）、`orders.ts`（返場）、`after.ts`、`index.ts`（`report.before`）、`model.ts`（規則 `heat.live`、`live_tips_mult`；`RunRecord.live`；`SettleResult.live_mult`／`tape`）、`view.ts`（`live`）。
+- `features/media/`：publish（`via`、`houseOf`、`uploadPreview` 多欄位）、model（規則 `upload.house_tip`、`public_mult`）、effects（`footage` 效果多 `tags`；AI 給的標籤拿掉）。
+- 既有測試跟著改（都是這一張的預設變了）：`tests/features/M5-live.test.ts`（模板五筆、事件十一種、House 新形狀、玩具 netrun 現在是宿主）。
+
+**`features/curtain`、`maze`、`media` 各改的行（相對 M5-live-slot 之後）**
+- curtain：工單列的六處（進場、記開過、場熱、打賞加倍〔closeRun 與 fall.ts〕、返場、內場帶）加三處工單沒列的：`after.ts` 一行（`busy` 要排除活動 `live`，否則開著內場直播時往下一幕不進化妝室、贊助人與加演都不發）、`index.ts` 一個 `report.before`（開播那一份就記 `run.live`）、`settle.ts` 的戰敗分支也記開過。
+- maze：`ops.ts`（進場那一拍、`closeRun` 的評價）、`model.ts`（規則 `live`）、`view.ts`（`live_up`、`live_tier`）。
+- media：`publish.ts` 的 `planUpload`／`upload` 加 `via`；`effects.ts` 的 `footage` 加 `tags`。
+
+**V56**：照 0020 的建議做（只加倍館方照場熱算的那一筆；直播自己那一筆在內場不給；一筆錢只加倍一次；開過就算）。和設計書沒有對不上；CYBERSPACE 8.8 的「打賞加倍」一句話兩種讀法裡取了「只加倍館方那一筆」。
+
+**暫定的讀法（設計書沒寫或只有一句；要同步進設計書並標暫定）**
+1. 迷宮館評價的第三項：`maze_rule.live = { hot: 0, blast: 1 }`（觀看數級距「爆」往上修 1 級，「熱」不修；S 為止）。工單寫「熱或爆各往上修一級的門檻」，數字沒給，這是我的讀法。
+2. 館的直播只能在剛進場、還沒走第一步時開，宿主一律是那一趟 `netrun`（裡面的戰鬥不能改掛）；一般的子網（沒有館的那一拍）用戰鬥模板；`st_maze`／`st_curtain` 的 scope 寫 `combat`（目標從戰鬥直播的池子抽）。
+3. 內場帶只在「這一趟開過內場直播」時給（工單寫破關或落幕就給；P57 說沒有直播的簾後館不做內場帶，為了沒開播的 M4 行為完全不變取這個讀法）。品質 = `heatBand + 1`（暫定）、origin 是 `given`、類型親密、tags `house:curtain`。
+4. 返場：接受之後當場完成，場熱照點單完成（+8）、票根照點單，另請 media 記一則（親密、`live`、`house:curtain`）；擲到之後直播收了，接受被擋、只能拒絕。
+5. 成人時段直播的場景評價換熱度：用場景結果的節奏 `pace`（`scene_heat`：≥85 加 2、<30 減 1，中間不變）。場景的結果只帶評價的名字，沒有 id，所以不用「最好／最差一級」的字面。
+6. 成人時段直播走場景時：不擲檢定、不動亂數、起始熱度 = 起始值（含第一人稱 +1）、場景裡每個行動 +1（照 `st_adult`，最多 +10）、熱度仍夾在這一場的上限 12、`pending` 時場景開得起來就不能直接收播（「表演還沒開始：…」）、開不起來才能直接收播。`on` 時被擋的句子是「表演還沒結束。」。
+7. 帶館標籤的素材上架：`house` 只有打賞（看點 × 15，沒有風險、不扣別的）、`public` 照一般的上架算，訂閱 ×0.6、打賞（同一個公式）×0.6、館拿四成；數字在 `media_rule.upload.house_tip`、`public_mult`。設計書只寫「只能上內場或簾子後面、上萬華鏡過限幅館拿四成」，打賞的金額公式是我定的。
+8. `live_rule.trace_round`（預設 1）；模板的 `trace_round` 蓋掉它；探索回合用掛點 `netrun.round`（沒有照工單的 `report.before`：掛點更直接、也不用認報告的名字）、戰鬥回合用戰鬥的修正 `trace_round`（只給第一個在場的我方，netcombat 對每個人各問一次）。
+
+**工單沒寫但做了的**
+- 新變更 `live.scene`；`live.add` 在時段直播夾上限；`LivePreview.house`、`SlotPreview.scene`／`scene_rounds`、`liveView` 的 `house`／`slot.scene`、`MazeView.live_up`／`live_tier`、`CurtainView.live`、`UploadPreview.house`／`via`／`tips`／`house_cut`（給畫面）。
+- `curtain/index.ts` 的 `report.before`、`after.ts` 的 `busy`（見上）。
+- `slotSceneBlock` 也問 `scene.start`（別的活動，例如事件視窗，擋下開場景）。
+- `footage` 效果的 `tags`（原本沒有；AI 給的拿掉）。
+
+**和設計書不一致、要跟著改的**
+- CYBERSPACE 8.2（評價第三項的數字）、8.8（返場「直播開著才有」已照做；內場帶「只在開過內場直播時」要寫；內場直播開著時記進 `run.live`）、MEDIA 11.2（內場帶上架的 `house`／`public` 與金額）、MEDIA 1.3（成人種類走單人場景的三步、`scene_heat`）、MEDIA 第 6 節（`trace_round`）、DATA 第 11 節（`stream_template` 加 `st_maze`、`st_curtain`、`trace_round`；事件加 `layer_done`；規則 `live_rule`、`media_rule.upload`、`maze_rule.live`、`curtain_rule.heat.live`／`live_tips_mult` 的新欄位）。
+- 規則表資料（`engine/data/rules/`，M5-data-rules）要補：`maze_rule.live`、`curtain_rule.heat.live`、`curtain_rule.live_tips_mult`、`media_rule.upload.house_tip`／`public_mult`、`live_rule` 的 `trace_round`／`adult_scene`／`adult_rounds_per_hour`／`scene_heat`。**現在 `tests/data/M3-data-rules.test.ts`（maze_rule）與 `M4-data-rules.test.ts`（curtain_rule）逐格對預設會紅，補了資料就綠。**
+
+**引擎缺的／不順的**
+- 引擎沒缺核心的介面。成人時段直播三步順：`slotStart` → 可能有事件 → `slotScene`（開不起來丟 `ActionBlocked`，原因是場景自己的句子）→ 場景 → `slotEnd`；唯一不順的是場景的結果只帶評價的名字不帶 id，所以換熱度用了節奏。
+- 畫面那一半要處理：`ui/src/stores/engine.ts` 兩個空預覽的字面（`LivePreview` 要 `house: null`、`SlotPreview` 要 `scene: false, scene_rounds: null`）現在 vue-tsc 紅 2；舊的「素材上架」呼叫要在素材有 `house:` 標籤時帶 `via`。
+- 沒做：不匯入簾後館的內容；`tips_mult` 效果（live-slot 留下的「有人鬧場失敗打賞減半」）工單說內容需要時一起做，這一張沒有內容所以沒做。

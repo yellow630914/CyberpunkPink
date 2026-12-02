@@ -69,3 +69,4 @@
 - （收尾）UI 第 12 節「店面（三級）是第二張地圖」舊句與新店面分頁條目合併；帳單店面「?」式子欄位名對實作核一次。
 - （M5-ai-media 畫面回報）引擎缺：ActOutcome 帶回報告（畫面用 reports.at(-1) 可能讀到 text.fill）；寫回的格子沒有「AI 寫的」標記（設計書沒要求）。
 - （M5-curtain-board）週一才因欠費停權的人當週仍上榜（掛鉤在 bill.settled 之前算草稿）——收尾修正批改成帳單之後再算（建議）。
+- （M5-live-houses）紅：M3/M4-data-rules（maze_rule、curtain_rule 新欄位資料沒補，M5-data-rules）；cyber/craft/sink_rule 資料與預設不一致（別張）；vue-tsc 2（畫面那一半補空預覽欄位）。內容需要時再做 live-slot 的 tips_mult 效果。
