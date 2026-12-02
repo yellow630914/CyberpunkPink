@@ -1287,8 +1287,8 @@ describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
     expect(live(g).log[0]).toMatchObject({ heat: 2, subs: 20, tips: 40 })
   })
 
-  it('事件的名字是封閉清單（十種）', () => {
-    expect([...LIVE_EVENTS]).toEqual(['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end'])
+  it('事件的名字是封閉清單（十一種：M5-live-houses 加了 layer_done）', () => {
+    expect([...LIVE_EVENTS]).toEqual(['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done'])
   })
 })
 
