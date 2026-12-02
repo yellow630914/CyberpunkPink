@@ -30,3 +30,8 @@
 - 紅燈：`ui/tests/parts/M4-ui-parts.test.ts` 1 條（`fixer.go` 回 refused，疑似同上 `opinion_setup` 格式變嚴）。
 - 引擎缺（給 channel）：`ShowOption` 加 `hidden`／`path_locked`；公帳的「已撥總額度」；預覽的事件機率；編制的忠誠欄；`Episode` log 帶報告 id 與當下訂閱；`channel.weekly` 結構化資料；「可以請誰進編制」的清單；「這一家業配現在掛得了嗎」的查詢。
 - 設計書 UI 6.2 要改的十一點寫在 dev/work/M5-ui-channel.md 末尾。
+
+## ui-live 留下的（2026-12-02）
+- 紅燈：ui 全套 970 過、16 紅——fixui/M2-fix-ui-b 4、parts/M4-ui-parts 1、commission/M2-ui-commission 11，全是 `fixer.go` 被 commission 資料檢查擋（「opinion_setup 要寫…」）。（已派修）
+- 引擎缺：宿主結束時收播沒有 `live.end` 那一拍（ActivityEndReturn 多 beats）；`Settled` 沒有目標清單（多 `goals: {text, done}[]`）；內海戰鬥開播（追蹤度上升）未做；`event_scopes.json` 沒有 `live` 範圍（data-rules）；內容沒有針孔物品。
+- 設計書：UI 6.3（模板沒有日常、彈幕方向照 1.1、提早收播、開播小卡、時段直播對話框三種狀態）、UI 第 10 節成人場景表的直播欄、UI 7.4 副本抬頭、UI 3.1 回退、MEDIA 1.2 結算卡欄位。

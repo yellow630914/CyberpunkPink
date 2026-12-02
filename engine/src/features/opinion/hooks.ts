@@ -38,6 +38,8 @@ export interface OpMove {
   need?: Record<string, unknown>
   /** 時機（和對手行動的 when 同一套文法，只是不能用 can_capture；例：`round <= 1` 只能在戰役一開始用）：不成立就用不了 */
   when?: string
+  /** 固定灰掉的原因（一句完整的話）：別的功能知道這一招現在不能用（例：花人情，人情的功能沒裝）時寫；招照樣列出來、用不了 */
+  block?: string
   effects: OpEffect[]
 }
 
@@ -285,6 +287,7 @@ export function moveProblems(raw: unknown, k?: Pick<Kernel, 'conditions'>): stri
     else if (k) p.push(...k.conditions.validate(raw.need, `${who}的 need`))
   }
   if (raw.when !== undefined) p.push(...whenProblem(raw.when, who))
+  if (raw.block !== undefined && !isText(raw.block)) p.push(`${who}的 block 要是灰掉的原因（一句完整的話）`)
   if (!Array.isArray(raw.effects) || raw.effects.length === 0) p.push(`${who}的 effects 要是效果的陣列（至少一筆）`)
   else raw.effects.forEach((e, i) => p.push(...effectProblems(e, `${who}的 effects[${i}]`, { reaction: false, ...(k ? { k } : {}) })))
   return p

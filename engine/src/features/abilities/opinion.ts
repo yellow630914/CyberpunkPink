@@ -14,7 +14,7 @@
 // 花錢或花人情的招（掮客）：花費翻成 need（錢夠、有這個人情）與一筆 out 的效果（opinion 在戰役結算時才套）：
 //   cash n   → need { kind: 'money', wallet: 'cash', min: n }；out { kind: 'cash', amount: −n }（n 可以寫 'grade*300'：乘上這一場輿論戰的等級，問招與問被動的那一刻算出來）
 //   favor f  → need { kind: 'has_favor', dir: 'owed_to_pc', size: f }；out { kind: 'favor_spend', dir: 'owed_to_pc', size: f }
-//   沒有人註冊效果 favor_spend（favors 功能還沒有）時，花人情的招不回（不讓它變成免費的）。
+//   沒有人註冊效果 favor_spend（favors 功能沒裝）時，花人情的招照樣列出來、但灰掉（原因「這一招要用人情。」，OpMove.block）；花人情的反應不回（不讓它變成免費的）。
 // 反應花人情（或錢）「或」花編輯點（掮客的擋）：use.opinion.either: true，edit 與 cash／favor 都要寫；翻成兩個反應（一個預留編輯點、一個花人情，共用 group 的次數）。
 // 次數：per_turn 與 per_war（per_fight）可以同時寫（opinion 的 limit 是陣列：任何一個用完就不能用）。
 // need 裡字串剛好是 '$actor' 的換成用招（發動反應）的那個人：人氣這種照人的量表寫 { kind: 'popularity', key: '$actor', min: 40 }。
@@ -32,7 +32,7 @@ import { OWNER } from './types'
 type OpEffect = { kind: string; [field: string]: unknown }
 interface OpLimit { per: 'turn' | 'war'; n: number }
 type OpLimits = OpLimit | OpLimit[]
-interface OpMove { id: string; owner: string; actor: string; name: string; cost: number; limit?: OpLimits; need?: Record<string, unknown>; when?: string; effects: OpEffect[] }
+interface OpMove { id: string; owner: string; actor: string; name: string; cost: number; limit?: OpLimits; need?: Record<string, unknown>; when?: string; block?: string; effects: OpEffect[] }
 interface OpReact { on: string | string[]; cost?: number; need?: Record<string, unknown>; out?: Array<Record<string, unknown>>; limit?: OpLimits; group?: string; if_mark?: string; when?: string; effects: OpEffect[] }
 interface OpPassive { id: string; owner: string; actor?: string; name: string; mods?: Array<Record<string, unknown>>; reacts?: OpReact[]; stance?: string; open?: boolean }
 interface OpOpen { owner: string; line: string; voice?: number; wind?: number; cells?: string[]; hand?: number; foe_pr_first?: number; cards?: string[] }
@@ -135,7 +135,7 @@ export function opinionShapeProblems(e: { kind?: unknown; opinion?: unknown; use
     if (u.either !== true) p.push('use.opinion.either 只能是 true')
     else if (kind !== 'reaction' || !(isInt(u.edit) && u.edit > 0) || (u.cash === undefined && u.favor === undefined)) p.push('use.opinion.either 只有反應可以寫，而且 edit（1 以上）與 cash 或 favor 都要寫（花錢或人情，或花編輯點，二選一）')
   }
-  if (u.favor !== undefined && u.favor !== 'small' && u.favor !== 'mid') p.push('use.opinion.favor 只能是 small 或 mid')
+  if (u.favor !== undefined && u.favor !== 'small' && u.favor !== 'mid' && u.favor !== 'big') p.push('use.opinion.favor 只能是 small、mid 或 big')
   if (kind !== 'active' && kind !== 'reaction' && (u.cash !== undefined || u.favor !== undefined || u.edit !== undefined)) p.push(`${kind} 技能的 use.opinion 不能寫 edit、cash、favor`)
   return p
 }
@@ -216,18 +216,20 @@ function spendOf(k: Pick<Kernel, 'effects'>, u: AbilityUse, grade = 1): { needs:
 const all = (list: Array<Record<string, unknown>>): Record<string, unknown> | undefined => (list.length === 0 ? undefined : list.length === 1 ? list[0] : { kind: 'all', of: list })
 
 /** 主動技能變成一招：花錢與人情翻成 need 與一筆 out 的效果。花人情但沒有人能消耗它（沒有效果 favor_spend）時回 undefined。 */
-function moveOf(k: Pick<Kernel, 'effects'>, held: Held, id: string, grade = 1): OpMove | undefined {
+function moveOf(k: Pick<Kernel, 'effects'>, held: Held, id: string, grade = 1): OpMove {
   const { actor, ab, col } = held
   const u = opinionUse(ab)
   const spend = spendOf(k, u, grade)
-  if (!spend) return undefined
   const needs: Array<Record<string, unknown>> = isRec(col.need) ? [forActor(col.need, actor)] : []
-  needs.push(...spend.needs)
-  const effects: OpEffect[] = [...(col.effects as OpEffect[]), ...spend.out.map((effect): OpEffect => ({ kind: 'out', effect }))]
+  if (spend) needs.push(...spend.needs)
+  const effects: OpEffect[] = [...(col.effects as OpEffect[]), ...(spend ? spend.out : []).map((effect): OpEffect => ({ kind: 'out', effect }))]
   const need = all(needs)
   const limit = limitOf(u)
-  return { id, owner: OWNER, actor, name: ab.name, cost: u.edit ?? 0, ...(limit ? { limit } : {}), ...(need ? { need } : {}), ...(typeof col.when === 'string' ? { when: col.when } : {}), effects }
+  return { id, owner: OWNER, actor, name: ab.name, cost: u.edit ?? 0, ...(limit ? { limit } : {}), ...(need ? { need } : {}), ...(typeof col.when === 'string' ? { when: col.when } : {}), ...(spend ? {} : { block: NEED_FAVOR }), effects }
 }
+
+/** 花人情的招，人情的功能沒裝（沒有人註冊效果 favor_spend）時灰掉的原因。 */
+const NEED_FAVOR = '這一招要用人情。'
 
 /** 姿態技能的「換姿態」：不花編輯點，每個人每回合換一次（opinion 的招擋）。id 是 stance:<技能 id>。 */
 function stanceMoveOf(held: Held, id: string): OpMove {
@@ -330,8 +332,7 @@ export function movesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, st
         continue
       }
       if (held.ab.kind !== 'active' || !Array.isArray(held.col.effects)) continue
-      const m = moveOf(k, held, idOf(held.ab.id, actor), war?.grade)
-      if (m) out.push(m)
+      out.push(moveOf(k, held, idOf(held.ab.id, actor), war?.grade))
     }
   }
   return out
@@ -410,8 +411,7 @@ function draftsOf(ab: AbilityEntry): Array<{ what: 'move' | 'passive' | 'open'; 
   // 檢查時不管有沒有人註冊 favor_spend：翻出來的格式要對
   const k = { effects: { has: () => true } } as never
   if (ab.kind === 'active' && Array.isArray(ab.opinion!.effects)) {
-    const m = moveOf(k, held, ab.id)
-    if (m) out.push({ what: 'move', data: m })
+    out.push({ what: 'move', data: moveOf(k, held, ab.id) })
   }
   if (ab.kind === 'stance' && ab.opinion!.stance === true && Array.isArray(ab.opinion!.mods)) out.push({ what: 'move', data: stanceMoveOf(held, `stance:${ab.id}`) })
   if (ab.kind === 'prep' && isRec(ab.opinion!.open)) return [{ what: 'open', data: { ...ab.opinion!.open, owner: `${OPEN_OWNER}_:${ab.id}`, line: ab.name } }]

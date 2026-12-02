@@ -55,6 +55,7 @@ function linkChoices(w: War, m: OpMove): string[] {
 function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput): string | null {
   const seat = w.desk.find((s) => s.actor === m.actor)
   if (!seat) return `${m.name}要由坐在編輯台的人來用。`
+  if (m.block !== undefined) return m.block
   if (m.when !== undefined && !whenHolds(m.when, modVars(w, { cred: credOf(k, state) }))) return `「${m.name}」現在用不了：時機不對（要「${m.when}」）。`
   const l = tightest(w, m)
   if (l !== null && l.left <= 0) return `「${m.name}」${l.per === 'war' ? '這一場' : '這一回合'}的次數用完了。`
