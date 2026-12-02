@@ -312,6 +312,29 @@ describe('開場表（OPINION 4.5、DATA 9.1）', () => {
     expect(faceStartPreview(g2.k, g2.state, setup({ opinion: { topic: TOPIC, opponent: { id: 'pr_idle' }, base: { voice: 'x' } } })).block).toContain('voice 要是整數')
   })
 
+  it('對手寫 pr_generic（fixer 對不上勢力時的寫法）：內容裡沒有這個 id 就當沒給對手，交給通用公關，強度由 opponent.strength 帶；內容裡真有 pr_generic 的照內容', () => {
+    // 內容裡沒有 pr_generic：開得了場，對手是通用公關（勢力是議題涉及的第一個勢力），強度照 opponent.strength（不寫就照等級）
+    const GAMMA = { ...TOPIC, involves: { ...INV, factions: ['f_gamma'] } } // 內容裡沒有 f_gamma 的對手
+    const g = make()
+    const s = setup({ grade: 3, opinion: { topic: GAMMA, opponent: { id: 'pr_generic', strength: 3 } } })
+    const pv = faceStartPreview(g.k, g.state, s)
+    expect(pv.block).toBeNull()
+    expect(pv.foe).toMatchObject({ id: 'pr_generic', strength: 3 })
+    enter(g, s)
+    expect(W(g).foe).toMatchObject({ id: 'pr_generic', faction: 'f_gamma', strength: 3 })
+    expect(W(g).foe.actions.length).toBeGreaterThan(0)
+    // 沒寫強度：通用公關照戰役等級（等級 III 是 2）；寫成字串也一樣
+    const h = make()
+    enter(h, setup({ grade: 3, opinion: { topic: GAMMA, opponent: 'pr_generic' } }))
+    expect(W(h).foe).toMatchObject({ id: 'pr_generic', strength: 2 })
+    // 別的找不到的 id 照舊擋；內容裡真有 pr_generic 這一筆的，照那一筆走
+    const miss = make()
+    expect(faceStartPreview(miss.k, miss.state, setup({ opinion: { topic: TOPIC, opponent: { id: 'pr_nobody', strength: 2 } } })).block).toContain('找不到對手')
+    const own = make({ pack: { id: 'own_generic', content: { pr_opponent: [{ id: 'pr_generic', name: '自己寫的通用公關', faction: 'f_alpha', strength: 2, start: 'opposite', cell_priority: {}, actions: act(['release', 'round > 99']) }] } } as unknown as ContentPack })
+    enter(own, setup({ opinion: { topic: TOPIC, opponent: { id: 'pr_generic' } } }))
+    expect(W(own).foe).toMatchObject({ id: 'pr_generic', name: '自己寫的通用公關', strength: 2 })
+  })
+
   it('回合數：沒寫決定性的是 6、其餘是 4；這一面寫的與議題自己寫的優先', () => {
     const a = make()
     enter(a, setup({ decisive: true }))

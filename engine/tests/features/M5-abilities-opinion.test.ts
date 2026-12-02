@@ -159,7 +159,7 @@ describe('opinion.moves：主動技能變成一招', () => {
 
   it('只問坐在編輯台的人：desk 裡沒有的人不回', () => {
     const g = make({ equipped: ['st_sig', 'st_act'], actors: [mate('m1', 'st', 1)] })
-    expect(moves(g, ['m1']).map((m) => m.id)).toEqual(['st_act', 'st_fight']) // 夥伴 m1 樹階 1 以內的主動技能（他的 actor 是 m1）
+    expect(moves(g, ['m1']).map((m) => m.id)).toEqual(['st_act', 'st_fight', 'stance:st_stance']) // 夥伴 m1 樹階 1 以內的主動技能與姿態的「換姿態」（他的 actor 是 m1）
     expect(moves(g, ['m1'])[0]!.actor).toBe('m1')
     expect(moves(g, [])).toEqual([])
   })
@@ -167,17 +167,17 @@ describe('opinion.moves：主動技能變成一招', () => {
   it('夥伴照路數與樹階回：樹階以內的算、超過的不算；不在這棵樹的路數不算', () => {
     const g = make({ equipped: [], actors: [mate('m1', 'st', 1), mate('m2', 'st', 3), mate('m3', 'fx', 3)] })
     const ids = (who: string) => moves(g, [who]).map((m) => m.id).sort()
-    expect(ids('m1')).toEqual(['st_act', 'st_fight'])
-    // 樹階 3 以內的主動技能也是這兩個（st_daily3 是日常）
-    expect(ids('m2')).toEqual(['st_act', 'st_fight'])
+    expect(ids('m1')).toEqual(['st_act', 'st_fight', 'stance:st_stance'])
+    // 樹階 3 以內的主動技能也是這兩個（st_daily3 是日常），加姿態的「換姿態」
+    expect(ids('m2')).toEqual(['st_act', 'st_fight', 'stance:st_stance'])
     expect(ids('m3')).toEqual(['fx_cash']) // 花人情的那一招沒有 favor_spend 的人註冊，不回
   })
 
   it('兩個人坐著都有同一個技能：第二個人的 id 加上 @人，次數不會混在一起', () => {
     const g = make({ equipped: ['st_sig', 'st_act'], actors: [mate('m1', 'st', 1)] })
     const list = moves(g, ['pc', 'm1'])
-    expect(list.map((m) => m.id)).toEqual(['st_act', 'st_act@m1', 'st_fight'])
-    expect(list.map((m) => m.actor)).toEqual(['pc', 'm1', 'm1'])
+    expect(list.map((m) => m.id)).toEqual(['st_act', 'st_act@m1', 'st_fight', 'stance:st_stance'])
+    expect(list.map((m) => m.actor)).toEqual(['pc', 'm1', 'm1', 'm1'])
   })
 
   it('夜課延伸的技能（night:）沒有輿論欄的寫法：遇到就不回、不丟錯', () => {
@@ -238,14 +238,17 @@ describe('opinion.passives：被動、共鳴、反應、開著的姿態', () => 
     expect(rea.reacts).toEqual([{ on: 'foe.mute', cost: 1, limit: { per: 'war', n: 1 }, effects: [{ kind: 'negate' }, { kind: 'wind', amount: 1 }] }])
   })
 
-  it('姿態：沒開不回、開了才回（開在戰鬥外：ability.stance）；同時只能開一個', () => {
+  it('姿態：一律回，標 stance（哪一個姿態技能）；開著的（開在戰鬥外：ability.stance）多標 open；算不算由 opinion 的 war.stances 管', () => {
     const g = make({ equipped: ['st_sig', 'st_stance', 'st_pas'] })
-    expect(byId(passives(g), 'st_stance')).toBeUndefined()
+    expect(byId(passives(g), 'st_stance')).toMatchObject({ actor: 'pc', stance: 'st_stance', mods: [{ kind: 'line_first', amount: 1 }] })
+    expect(byId(passives(g), 'st_stance')!.open).toBeUndefined()
     g.commit(stance(g.k, g.state, 'pc', 'st_stance'))
-    expect(byId(passives(g), 'st_stance')).toMatchObject({ actor: 'pc', mods: [{ kind: 'line_first', amount: 1 }] })
+    expect(byId(passives(g), 'st_stance')).toMatchObject({ actor: 'pc', stance: 'st_stance', open: true })
     // 再按一次就是關掉
     g.commit(stance(g.k, g.state, 'pc', 'st_stance'))
-    expect(byId(passives(g), 'st_stance')).toBeUndefined()
+    expect(byId(passives(g), 'st_stance')!.open).toBeUndefined()
+    // 每個姿態技能另外回一招「換姿態」：不花編輯點、效果 stance
+    expect(byId(moves(g), 'stance:st_stance')).toMatchObject({ actor: 'pc', cost: 0, effects: [{ kind: 'stance', id: 'st_stance' }] })
   })
 
   it('共鳴：路數 resonance[i].opinion，樹開到那一階、裝著招牌才算', () => {
@@ -263,11 +266,11 @@ describe('opinion.passives：被動、共鳴、反應、開著的姿態', () => 
     expect(passives(make({ equipped: [], actors: [mate('m1', 'st', 1)] }), ['m1']).map((p) => p.id)).not.toContain('res:st:0')
   })
 
-  it('夥伴的被動、反應照樹階回；夥伴的姿態沒有地方記開關，所以不回', () => {
+  it('夥伴的被動、反應照樹階回；夥伴的姿態也回（沒有地方記開關，所以開戰時都是關著的，要用「換姿態」開）', () => {
     const g = make({ equipped: [], actors: [mate('m1', 'st', 1)] })
     const ids = passives(g, ['m1']).map((p) => p.id)
-    expect(ids).toEqual(expect.arrayContaining(['st_sig', 'st_pas', 'st_rea']))
-    expect(ids).not.toContain('st_stance')
+    expect(ids).toEqual(expect.arrayContaining(['st_sig', 'st_pas', 'st_rea', 'st_stance']))
+    expect(byId(passives(g, ['m1']), 'st_stance')!.open).toBeUndefined()
   })
 })
 
@@ -359,15 +362,16 @@ describe('opinion.check：內容載入之後，每個技能的輿論欄經它驗
   it('形狀不對在檢查前就擋下：主動沒寫 edit、被動沒寫 mods、姿態沒寫 stance、預備沒寫 prep.scope、反應花錢', () => {
     const noEdit = patch('st_act', { use: { opinion: { per_turn: 1 } } })
     expect(load(noEdit, [])).toThrow(/st_act：主動技能的輿論欄要寫 use\.opinion\.edit/)
-    expect(load(patch('st_pas', { opinion: {} }), [])).toThrow(/st_pas：opinion\.mods 要是陣列/)
+    expect(load(patch('st_pas', { opinion: {} }), [])).toThrow(/st_pas：opinion 要寫 mods 或 reacts/)
     expect(load(patch('st_stance', { opinion: { mods: [{ kind: 'line_first', amount: 1 }] } }), [])).toThrow(/st_stance：姿態的輿論欄要寫 stance: true/)
     expect(load(patch('st_prep', { prep: { slot: 0 } }), [])).toThrow(/st_prep：預備的輿論欄要在 prep\.scope/)
-    expect(load(patch('st_rea', { use: { opinion: { edit: 1, cash: 100 } } }), [])).toThrow(/st_rea：反應的花費只能是編輯點/)
+    // 反應可以花錢：翻成 need 與 out（M5-skill-opinion-a）
+    expect(load(patch('st_rea', { use: { opinion: { edit: 1, cash: 100 } } }), [])).not.toThrow()
     expect(load(patch('st_act', { opinion: { effects: [{ kind: 'voice', amount: 1 }], extra: 1 } }), [])).toThrow(/st_act：.*extra/)
   })
 
-  it('一個招只認一個次數限制；per_war 與 per_fight 不能並寫；cash 要整數、favor 只有 small、mid', () => {
-    expect(load(patch('st_act', { use: { opinion: { edit: 1, per_turn: 1, per_war: 2 } } }), [])).toThrow(/次數只能寫一種/)
+  it('per_turn 與 per_war 可以並寫（limit 是陣列）；per_war 與 per_fight 不能並寫；cash 要整數、favor 只有 small、mid', () => {
+    expect(load(patch('st_act', { use: { opinion: { edit: 1, per_turn: 1, per_war: 2 } } }), [])).not.toThrow()
     expect(load(patch('st_act', { use: { opinion: { edit: 1, per_war: 1, per_fight: 1 } } }), [])).toThrow(/同一個意思/)
     expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'grade*100' } } }), [])).toThrow(/fx_cash.*cash/)
     expect(load(patch('fx_favor', { use: { opinion: { edit: 1, favor: 'big' } } }), [])).toThrow(/favor 只能是 small 或 mid/)
@@ -560,7 +564,7 @@ describe('接上真的 opinion', () => {
     // 招：st_act 花 2 點，聲量 +3、風向 +1
     const before = { voice: war.voice.you, wind: war.wind, ep: war.desk[0]!.ep }
     const view = op.movesView(g.k, g.state)
-    expect(view.moves.map((m) => m.id).sort()).toEqual(['fx_cash', 'st_act'])
+    expect(view.moves.map((m) => m.id).sort()).toEqual(['fx_cash', 'st_act', 'stance:st_stance'])
     g.commit(op.useMove(g.k, g.state, { id: 'st_act' }))
     const after = op.readWar(g.state)!
     expect(after.voice.you - before.voice).toBe(3)

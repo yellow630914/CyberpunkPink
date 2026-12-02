@@ -472,7 +472,7 @@ describe('三個掛點與封閉清單：每一種效果一個最小的例子', (
     // 下一回合又能用
     turn(g)
     expect(moveBlock(g.k, g.state, { id: 'm1' })).toBeNull()
-    expect(Object.keys(OP_EFFECTS)).toHaveLength(19)
+    expect(Object.keys(OP_EFFECTS)).toHaveLength(20)
     expect(OP_MODS).toHaveLength(18)
     expect(OP_TRIGGERS).toHaveLength(10)
   })
