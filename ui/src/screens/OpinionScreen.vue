@@ -154,7 +154,14 @@ async function endTurn(): Promise<void> {
   hint.value = ''
   mode.value = null
   const keys = [...reserve.value]
-  if (await act(() => e.opinion.endTurn(keys))) reserve.value = []
+  // AI 開著時先問對手這一回合想怎麼做（判讀 pr_move；沒成、關著都是沒有計畫，對手照性格表）；每一步仍由引擎驗
+  const ok = await act(async () => {
+    if (e.ai.intentOn('pr_move')) hint.value = '對手正在盤算……'
+    const plan = await e.opinion.foePlan()
+    hint.value = ''
+    return e.opinion.endTurn(keys, plan)
+  })
+  if (ok) reserve.value = []
 }
 function toggleReserve(key: string): void {
   const i = reserve.value.indexOf(key)

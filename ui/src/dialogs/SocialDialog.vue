@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import Tabs from '../components/Tabs.vue'
@@ -8,6 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { FEED_EMPTY, FEED_NOTE, FEED_SOURCE_COLOR, FEED_SOURCE_NAME, POSTS_EMPTY, agoText, idx, num, signedPart } from '../lib/socialView'
 import { dayOf, FRESH_NAME, SELF_TEXT } from '../lib/mediaView'
+import { SOCIAL_FEED_SLOT } from '@engine/src/features/social'
 
 /**
  * 社群（UI.md 1.1 節的對話框規則；社交媒體沒有 UI 的一節，照 dev/adr/0020 V29 先做）：兩個分頁——我的貼文、動態牆。
@@ -43,6 +44,11 @@ async function doPost(): Promise<void> {
   const r = await e.social.post(picked.value)
   if (r.status === 'applied') { ui.toast('發出去了。'); picked.value = null } else ui.toast(r.reason ?? '現在發不了文。', 'warn')
 }
+// 動態牆的字：打開、換到動態牆、牆上的貼文換了的時候，請引擎替還沒有字的幾則補一次（背景；沒回來之前顯示原本的字，不擋操作；補不成就算了）
+const wallIds = computed(() => feed.value.map((f) => f.id).join(','))
+function fillFeed(): void { void e.ai.fill(SOCIAL_FEED_SLOT, e.social.feedRefs()) }
+onMounted(fillFeed)
+watch([wallIds, mtab], fillFeed)
 const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動態牆' }]
 </script>
 
@@ -93,6 +99,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
           <b data-post-title>{{ p.title }}</b>
           <small class="t-fine">第 {{ dayOf(p.at) }} 天</small>
           <p class="t-fine" data-post-body>{{ p.text }}</p>
+          <ul v-if="p.remarks?.length" class="remarks" data-post-remarks><li v-for="(r, i) in p.remarks" :key="i" data-remark>{{ r }}</li></ul>
           <div class="nums">
             <span><small class="k">觸及</small> <b class="mono">{{ num(p.reach) }}</b></span>
             <span><small class="k">愛心</small> <b class="mono">{{ num(p.likes) }}</b></span>
@@ -136,6 +143,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
 .prev, .post, .fpost { display: grid; gap: var(--space-3); }
 .nums { display: flex; gap: var(--space-5); flex-wrap: wrap; }
 .nums .mono { font-size: var(--fs-lg); }
+.remarks { margin: 0; padding: 0 0 0 var(--space-4); display: grid; gap: var(--space-1); list-style: none; font-size: var(--fs-xs); color: var(--ink-2); border-left: 2px solid var(--line); }
 .parts { margin: 0 0 var(--space-3); padding-left: 1.2em; font-size: var(--fs-sm); }
 .post p, .fpost p, .prev p { margin: 0; overflow-wrap: anywhere; }
 .fpost header { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }

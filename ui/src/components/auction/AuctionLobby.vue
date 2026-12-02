@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { PAY_CHOICES, lookBadge, stageOf } from '../../lib/auctionView'
 import { fmt } from '../../lib/price'
+import { AUCTION_CERT_SLOT } from '@engine/src/features/auction'
 
 /**
  * 拍賣行的會場外面（M4-ui-auction 第 1～4 項）：這一場的時間與階段、會員與推薦、目錄與預展看貨、進場。
@@ -29,6 +30,11 @@ const pay = ref<'cash' | 'cred'>('cash')
 const enterBlocks = computed(() => e.auction.enterBlocks(props.house))
 const enterReason = computed(() => (enterBlocks.value.length ? enterBlocks.value.join('') : null))
 const lots = computed(() => (catalog.value && catalog.value.open ? catalog.value.lots : []))
+// 鑑定書：目錄打開（或換了一場）時請引擎替還沒有 AI 字的拍品補一次（背景；回來之前顯示資料的鑑定書，不擋操作）
+const lotKeys = computed(() => lots.value.map((l) => l.name).join(','))
+function fillCerts(): void { void e.ai.fill(AUCTION_CERT_SLOT, e.auction.certRefs(props.house)) }
+onMounted(fillCerts)
+watch(lotKeys, fillCerts)
 
 async function look(lot: number) {
   const r = await e.auction.inspect({ house: props.house, lot, ...(inspector.value ? { by: inspector.value } : {}) })

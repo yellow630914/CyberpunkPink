@@ -11,6 +11,7 @@ import { GROUP_NAME, GROUP_ORDER, MULTI_ANGLE, cardName } from '../../lib/mediaV
 import { BLAME_ANGLE, useCutDraft } from '../../lib/useCutDraft'
 import type { CutDraft } from '../../lib/useCutDraft'
 import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
 
 /**
  * 剪片（第三個分頁）：三格放素材（放不進去的原因直接顯示）；七個角度的卡分中性、正面、爭議三組，寫傾向與「進輿論戰是哪一種牌」，選不了的灰掉並寫原因；
@@ -20,7 +21,15 @@ import { useEngine } from '../../stores/engine'
 const props = defineProps<{ draft?: CutDraft }>()
 const emit = defineEmits<{ (e: 'library', ref: string | null): void }>()
 const e = useEngine()
+const ui = useUi()
 const d = props.draft ?? useCutDraft()
+/** 剛剪好那支現在的標題（AI 寫的標題回來之後換成它；還沒回來是剪好那一刻的） */
+const lastTitle = computed(() => e.media.view().clips.find((c) => c.ref === d.last?.ref)?.title ?? d.last?.title ?? '')
+function judgeStory(): void {
+  if (d.parts.length === 0) ui.toast('先選一到三段素材。', 'warn')
+  else if (d.story === '') ui.toast('先寫一句你想怎麼講。', 'warn')
+  else void d.judge()
+}
 const lim = e.media.limits
 const byGroup = computed(() => GROUP_ORDER.map((g) => ({ group: g, list: d.options.filter((o) => o.group === g) })).filter((x) => x.list.length > 0))
 const factions = computed(() => e.media.factions().filter((f) => !(d.detail?.involves.factions ?? []).includes(f.id)))
@@ -32,7 +41,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
   <div class="stack" data-cut-tab>
     <p v-if="d.gate" class="gate" data-gate>{{ d.gate }}</p>
     <section v-if="d.last" class="panel cut pad stack done" data-cut-done>
-      <p class="h">剛剛剪好：「{{ d.last.title }}」</p>
+      <p class="h">剛剛剪好：「{{ lastTitle }}」</p>
       <p v-for="(n, i) in d.last.notices" :key="i" class="notice" data-cut-notice>{{ n }}</p>
       <div class="go"><button type="button" class="btn sm" data-to-library @click="emit('library', d.last?.ref ?? null)">到素材庫發布</button></div>
     </section>
@@ -68,6 +77,12 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
         <label v-if="d.angle === BLAME_ANGLE" class="fg">
           <span class="k">把責任導向哪一個勢力</span>
           <select v-model="d.blame" class="inp" data-blame><option value="">選一個</option><option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option></select>
+        </label>
+        <label v-if="d.storyOn" class="fg story" data-story>
+          <span class="k">你想怎麼講這個故事（選填）</span>
+          <textarea v-model="d.story" class="inp" rows="2" aria-label="你想怎麼講這個故事" placeholder="例：想讓大家看到他其實是在幫忙" data-story-input @change="d.judge()" />
+          <span class="ctl"><button type="button" class="btn sm" data-story-judge :class="{ 'is-unavailable': d.parts.length === 0 || d.story === '' }" @click="judgeStory">{{ d.judging ? '判讀中……' : '照這句話挑角度' }}</button>
+            <small v-if="d.judged" class="t-fine" data-story-judged>已照你的話選了角度，可以自己改。</small></span>
         </label>
         <div v-if="d.detail?.pick_can" class="fg" data-pick-row>
           <span class="k">剪輯的巧思：讓哪一項 +1</span>
@@ -121,6 +136,9 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
 .acard.on { box-shadow: inset 0 0 0 2px var(--a); }
 .acard small { color: var(--ink-3); font-size: var(--fs-xs); }
 .acard .why { color: var(--warn); }
+.story { display: grid; gap: var(--space-2); align-items: stretch; }
+.story .inp { width: 100%; resize: vertical; }
+.story .ctl { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fg { display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); }
 .inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--font); min-width: 0; max-width: 100%; }
 .nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }

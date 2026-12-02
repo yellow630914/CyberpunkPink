@@ -86,6 +86,25 @@ export function chatterFly(rnd: () => number = Math.random): Fly {
   return rnd() < 0.25 ? { text: pickOf(LIVE_GIFTS, rnd), kind: 'gift' } : { text: pickOf(LIVE_CHATTER, rnd) }
 }
 
+/**
+ * AI 寫的彈幕（引擎的 session.chat：最近的幾句）：有的話用它、沒有回 null（呼叫的人退回預寫的句子池）。
+ * 從裡面隨機取一句，kind 是這一句該有的樣子（打賞、熱）；字本身不改。
+ */
+export function chatFly(chat: readonly string[] | undefined, kind?: Fly['kind'], rnd: () => number = Math.random): Fly | null {
+  const lines = (chat ?? []).filter((l) => l !== '')
+  if (lines.length === 0) return null
+  return { text: pickOf(lines, rnd), ...(kind ? { kind } : {}) }
+}
+
+/** 這一次的 chat 裡，上次沒看過的句子（AI 剛寫好的那一批）。seen 會被更新；chat 是空的（收播、換一場）就清空。 */
+export function freshChat(chat: readonly string[] | undefined, seen: Set<string>): string[] {
+  const lines = (chat ?? []).filter((l) => l !== '')
+  if (lines.length === 0) { seen.clear(); return [] }
+  const fresh = lines.filter((l) => !seen.has(l))
+  for (const l of fresh) seen.add(l)
+  return fresh
+}
+
 /** 報告的動作對到的場景與副本氣氛（成人場景的行動與結束、副本的階段與分支）；對不到回 null */
 export function flatTagOfAction(action: string | undefined): string | null {
   switch (action) {

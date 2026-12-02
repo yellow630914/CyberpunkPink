@@ -24,6 +24,12 @@ export interface UiAiFields {
   sceneAi: string
   /** 未登錄零件交貨走不走 AI（引擎 partAi；沒給是開）：關掉時名字、說明與怪癖那一句用預設清單的 */
   partAi: boolean
+  /** 判讀的逐個開關（鍵是判讀的 id，沒寫的當開；引擎的 intents） */
+  aiIntents: Record<string, boolean>
+  /** 文字槽的逐槽開關（鍵是文字槽的 id，沒寫的當開；引擎的 texts） */
+  aiTexts: Record<string, boolean>
+  /** AI 工坊的「用 AI／照規則」：其中彈幕、目標的說法、素材標題三項是引擎的背景開關（bg_stream_chat、bg_stream_goal、bg_footage_caption），和上面該槽的開關兩邊都開才算開 */
+  aiRecord: Record<string, boolean>
   hooks: Record<string, boolean>
   hookLimits: { hook?: number; event?: number; other?: number }
   retries: number
@@ -33,6 +39,8 @@ export interface UiAiFields {
 
 const bit = (b: boolean): 0 | 1 => (b ? 1 : 0)
 
+/** AI 工坊「記錄」裡的三項，對到引擎舊的背景開關 */
+const BG_KEYS: Array<[string, string]> = [['streamGoal', 'bg_stream_goal'], ['danmaku', 'bg_stream_chat'], ['footageTitle', 'bg_footage_caption']]
 const CHAIN_ROW: Record<string, number> = { 出錯時展開: 0, 一直展開: 1, 隱藏: 2 }
 const HOOK_KEYS: Array<[string, string]> = [
   ['agent_hook', 'hook_text'], ['agent_event', 'hook_block'], ['agent_night', 'hook_night'], ['agent_commission', 'hook_comm'], ['agent_flavor', 'hook_shop'],
@@ -50,6 +58,9 @@ export function aiSettingsFromUi(s: Partial<UiAiFields>): Record<string, unknown
   flag('narrate', 'narrate')
   flag('tradeProse', 'trade_text')
   if (s.partAi !== undefined) out.partAi = Boolean(s.partAi)
+  if (s.aiIntents && Object.keys(s.aiIntents).length > 0) out.intents = { ...s.aiIntents }
+  if (s.aiTexts && Object.keys(s.aiTexts).length > 0) out.texts = { ...s.aiTexts }
+  for (const [from, to] of BG_KEYS) if (s.aiRecord?.[from] !== undefined) out[to] = bit(s.aiRecord[from]!)
   if (s.combatProse !== undefined) out.combat_text = s.combatProse === '每回合一小段' ? 1 : 0
   if (s.polish !== undefined) out.polish = { free: bit(s.polish) }
   flag('agentMode', 'agent')
@@ -157,6 +168,15 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
   if (r.src && typeof r.src === 'object') out.taskSource = r.src as Record<string, string>
   if (r.sceneAi === 'off' || r.sceneAi === 'closing' || r.sceneAi === 'full') out.sceneAi = r.sceneAi
   if (typeof r.partAi === 'number' || typeof r.partAi === 'boolean') out.partAi = Boolean(r.partAi)
+  const flags = (v: unknown): Record<string, boolean> | undefined => {
+    if (!v || typeof v !== 'object') return undefined
+    const m: Record<string, boolean> = {}
+    for (const [k, x] of Object.entries(v as Record<string, unknown>)) if (typeof x === 'boolean' || x === 0 || x === 1) m[k] = Boolean(x)
+    return Object.keys(m).length > 0 ? m : undefined
+  }
+  const intents = flags(r.intents), texts = flags(r.texts)
+  if (intents) out.aiIntents = intents
+  if (texts) out.aiTexts = texts
   return out
 }
 

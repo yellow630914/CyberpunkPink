@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS } from '../lib/engineView'
+import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
 
 /**
  * 設定（UI.md 第 15 節，樣稿 docs/mockups/settings.html 的七個分頁）。這是簡單版：每頁放幾列，說明都收進「?」。
@@ -44,6 +45,8 @@ const AI_ROWS: Array<{ k: BoolKey; name: string; hint: string }> = [
   { k: 'agentMode', name: 'Agent 模式', hint: 'AI 可以自己用查詢工具。預設關；細項在 AI 工坊。' },
 ]
 const FILTER_LIST: ReadonlyArray<{ k: BoolKey; name: string; hint: string }> = FILTER_ROWS
+const SLOT_ROWS = AI_SWITCH_ROWS
+const slotOn = (r: AiSwitchRow): boolean => rowOn(s, r)
 const SCENE_AI_NAME = { off: '關', closing: '只有進場與收尾', full: '每回合都問' } as const
 const sv = useSaves()
 function save(i: number) { const err = sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
@@ -77,6 +80,14 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
           <span class="seg"><button v-for="m in (['off', 'closing', 'full'] as const)" :key="m" type="button" :class="{ on: s.sceneAi === m }" :data-scene-ai-opt="m" @click="s.sceneAi = m">{{ SCENE_AI_NAME[m] }}</button></span>
         </div>
         <div class="srow"><span class="nm2">自動重試<Hint>每個任務出錯時自動重試幾次；這一格一次設全部，AI 工坊裡可以每個任務各自設。</Hint></span><span class="val">{{ s.retries }} 次</span><span class="seg"><button v-for="n in [0, 1, 2, 3]" :key="n" type="button" :class="{ on: s.retries === n }" @click="s.retries = n">{{ n }}</button></span></div>
+        <p class="sgrp">逐項開關<Hint>判讀（把你寫的字判成選項）與文字槽（標題、說明、彈幕、貼文、鑑定書、口白）各自一列。一列要「AI 開關」的總開關、這一列的開關都開才會問 AI；關掉的那一項照原本的字或規則，遊戲照樣玩得下去。有些項目在 AI 工坊也有一格背景開關，兩邊都開才算開。</Hint></p>
+        <div class="grid2" data-slot-switches>
+        <div v-for="r in SLOT_ROWS" :key="r.id" class="srow" :class="{ chg: !slotOn(r), off: !s.useAi }" :data-slot-row="r.id">
+          <span class="nm2">{{ r.name }}<Hint :text="r.hint" /></span>
+          <button type="button" class="sw" role="switch" :aria-checked="slotOn(r)" :aria-label="r.name" :class="{ on: slotOn(r) }" :data-slot-switch="r.id" @click="setRow(s, r, !slotOn(r))" />
+          <span class="df">預設 <b>開</b></span>
+        </div>
+        </div>
         <div class="go"><button type="button" class="btn sm" @click="toWorkshop('chains')">更細的在 AI 工坊</button></div>
         <div class="srow"><span class="nm2">逾時<Hint>收到文字、思考或工具呼叫就重新計時。這一項不能調。</Hint></span><span class="val">閒置 3 分鐘</span><span class="df">固定</span></div>
       </template>

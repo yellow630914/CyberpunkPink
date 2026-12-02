@@ -19,6 +19,9 @@ const defaults = {
   sceneAi: 'closing' as 'off' | 'closing' | 'full',
   /** 未登錄零件交貨走不走 AI（寫名字、說明與怪癖那一句；關掉用預設清單） */
   partAi: true,
+  /** 判讀與文字槽的逐個開關（鍵是引擎的 id，沒寫的當開）：和 AI 總開關、同名的背景開關兩邊都開才算開 */
+  aiIntents: {} as Record<string, boolean>,
+  aiTexts: {} as Record<string, boolean>,
   // 內容篩選（LEWD_SYSTEM 第 9 節的一部分）
   filterRestraint: true, filterDollChip: true, filterPublic: true, filterContract: true,
   /** 身體的私密描寫：建角的「私處」與角色的成人分頁（第三版） */

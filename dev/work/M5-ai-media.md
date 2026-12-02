@@ -116,3 +116,39 @@ M5-core-ai；第一波的 media、live、social、opinion。
 5. 戰鬥中（`battle`、`defeat`）核心規定只收自己的事，所以戰鬥直播的 `stream_goal`、`stream_chat` 字回來時一律被擋、丟掉（測試記了探針 `text.drop`）。要不要在戰鬥裡放行 `commit:text.fill`（它是 system 報告、不能動數字）要核心決定；不放行的話，戰鬥直播這兩槽等於沒有，只有副本與場景的直播有字。
 6. `apply` 回空陣列時外殼仍提交一份沒有變更的 `text.fill`（會在 `state.reports` 留一份空的）；建議外殼遇到空的就跳過。
 7. `ui` 的 store 還沒包 `readIntent`／`fillTexts`／`textsIdle`；畫面那一半要用的入口：`planOfPicks`、`liveChatRefs`、`clipRef`（不用，報告已帶）、`foePlanText`／`foePlanFromPicks`／`foePreview`、`feedFillRefs`、`certRefs`、`opinionView().foe.line`、`liveView().session.chat`、`SocialPost.remarks`。
+
+## 做完了（畫面那一半）（2026-12-02，cpp-ui 角色，sonnet）
+
+**改了哪些檔**（都在 `ui/`）
+- 新：`src/lib/aiSwitches.ts`（設定的逐列清單、`rowOn`／`setRow`）、`tests/ai/M5-ui-ai.test.ts`（18 個）。
+- `src/stores/engine.ts`：新 `ai`（`enabled`、`intentOn`、`textOn`、`readIntent`、`fill`、`idle`）、`live.chatRefs`、`opinion.foePlan` 與 `endTurn(reserve, foePlan)`、`social.feedRefs`、`auction.certRefs`；`log`、`people.talkLog` 略過 `text.fill`；`setAi` 後 `aiTick` 加一。
+- `src/lib/engineView.ts`：`aiIntents`、`aiTexts` 轉成引擎的 `intents`、`texts`（反向也讀得回來）；AI 工坊的 `aiRecord.streamGoal／danmaku／footageTitle` 轉成 `bg_stream_goal／bg_stream_chat／bg_footage_caption`（原本沒接到引擎）。`src/stores/settings.ts` 加 `aiIntents`、`aiTexts`。
+- `src/dialogs/SettingsDialog.vue`：AI 開關分頁多十二列（三個判讀、九個文字槽）。
+- `src/components/live/SlotForm.vue`（先判讀、確認後才開播）、`LiveLayer.vue` 與 `src/lib/liveView.ts`（`chatFly`、`freshChat`；彈幕、每份報告後補 `stream_chat`）。
+- `src/lib/useCutDraft.ts`、`src/components/media/CutTab.vue`（選填的故事欄、判出角度）。
+- `src/screens/OpinionScreen.vue`（結束回合先預先問）、`src/components/opinion/OpSide.vue`（對手的一句說法）。
+- `src/dialogs/SocialDialog.vue`（留言、動態牆補字）、`src/components/auction/AuctionLobby.vue`（鑑定書補字）。
+- `ui/README.md` 加一段。既有 `tests/live` 的一條斷言文字沒動（AI 關著時那一行小字照舊）。
+
+**做法**
+1. 判讀都是「描述有字、AI 與該判讀都開著」才問；玩家的字原樣交出去（不 trim、不 maxlength）。AI 沒成（退路）時：時段直播顯示「沒判出來、請自己選」、剪片不動玩家已選的角度、對手沒有計畫。
+2. 文字槽的字回來之前顯示原本的（不轉圈、不擋操作）；顯示用的欄位本來就是引擎寫回的那一格（素材標題、片標題、貼文正文、目標說法、拍賣鑑定書與口白），所以只在「該補的時候請引擎補」：動態牆打開、拍賣目錄打開、直播的每份報告之後。補字的觸發排除 `text.fill` 自己那份報告，補不成的格子不會繞圈。
+3. 戰鬥中直播的 `stream_goal`、`stream_chat`：畫面照放行設計，`LiveLayer` 在戰鬥中照樣 `fill`；引擎擋下就是沒字，退回預寫句子池。測試只驗非戰鬥。
+4. 設定：總開關、該槽開關兩邊都開才問；有舊背景開關的三槽（目標說法、彈幕、素材標題）背景開關也要開，按「開」時一併打開背景。
+
+**測試**：`tests/ai` 18 個全過；相關 `tests/live`、`media`、`social`、`opinion`、`auction`、`scene`、`parts` 加 `src` 全部（32 檔 292 個）過；`vue-tsc --noEmit` 只剩已知的 2 個（`engine.ts` 的 LivePreview.house、SlotPreview.scene）。紅燈：0（這一張造成的）。
+
+**引擎缺的／要 cpp-architect 看**
+1. 回報裡 `ui` 有的幾處用 `state.reports.at(-1)` 當「剛做完那一份」讀（例如 `SlotForm` 的夾值提示、`AuctionLobby` 的 toast）：背景填字在 await 回來之前提交了 `text.fill` 的話會讀到它。機率低，需要引擎讓 `act` 的結果帶回報告（`ActOutcome.reports`），畫面改讀它。
+2. 戰鬥中放行 `commit:text.fill`（引擎缺的第 5 條）還沒做，戰鬥直播的目標說法與彈幕仍是預寫的。
+3. `pr_move` 沒有字時要靠介面傳 `foePlanText`（引擎缺的第 2 條）；畫面已照做。
+4. 沒有逐項「AI 寫的」標記（`texts` 寫回後看不出哪一格是 AI 寫的）；設計書沒要求，需要的話要引擎在那一格多記一個旗標。
+5. 沒有審 `ui/src/lib/` 既有的規則（這一張只加編排與顯示；新加的 `aiSwitches.ts` 的開關狀態讀引擎的 `intentOn`／`textOn`）。
+
+**UI 設計書要跟著改**（UI.md 與設定一節）
+- 設定的 AI 分頁：新增逐項開關（三個判讀、九個文字槽的清單與預設全開）；「兩邊都開才算開」的規則（AI 總開關、該槽、舊背景開關）；AI 工坊「記錄」的彈幕、目標的說法、素材標題三項現在真的接到引擎。
+- 時段直播對話框：AI 開著且描述有字時，「開播」先判讀、出判出來的標籤與方向、「確認開播」才送；AI 關著照舊兩個下拉。
+- 剪片：多一格選填「你想怎麼講這個故事」，AI 開著才出現，判出角度並標成選中（可改）。
+- 輿論戰：「結束回合」在 AI 開著時多一個「對手正在盤算」的短暫等待；右欄顯示對手的一句說法。
+- 社群：貼文下方列留言；動態牆與拍賣目錄的字由 AI 補（回來之前顯示原本的）；直播彈幕在有 AI 的字時用它。
+- 紀錄列略過 `text.fill`。

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { SLOT_DIRECTIONS, SLOT_DIRECTION_NAME, SLOT_HOURS, SLOT_RESULTS, SLOT_RESULT_NAME, SLOT_TAGS, SLOT_TAG_NAME } from '@engine/src/features/live'
+import { LIVE_PLAN_INTENT, planOfPicks } from '@engine/src/features/live'
 import type { SlotInput } from '@engine/src/features/live'
 import GradeBadge from '../GradeBadge.vue'
 import Hint from '../Hint.vue'
@@ -14,6 +15,7 @@ import type { Grade } from '../../data/types'
 /**
  * 時段直播的開播表單（MEDIA 1.3、UI 6.3）：四種的卡（不能開的灰掉並寫引擎的原因）、時長 1～3 小時、選填的描述、標籤與表演方向（兩個選填的下拉，第三波之前由玩家選）、
  * 鏡頭（第一人稱的標示）、預覽（檢定的每一項、難度、四種結果的機率與熱度、上限）。「開播」送引擎的 slotStart。
+ * AI 開著而且描述有字時，按「開播」先請引擎判讀（live_plan）：判出來的標籤與方向顯示成兩個下拉（可以改），按「確認開播」才送出；AI 關著（或描述空著）照舊直接是兩個下拉。
  * 描述是玩家打的字：原樣放進引擎（不 trim、不篩選、不設 maxlength；上限與截斷是引擎的，這裡只顯示字數）。檢定與熱度全是引擎 slotPreview 的答案。
  */
 const emit = defineEmits<{ (e: 'started'): void }>()
@@ -30,6 +32,13 @@ const tag2 = ref('')
 const direction = ref('')
 const camera = ref<string | undefined>(undefined)
 const busy = ref(false)
+/** 描述有字、這個判讀開著：開播前先判讀、讓玩家確認（描述原樣交給引擎，這裡只看有沒有字） */
+const wantRead = computed(() => text.value !== '' && e.ai.intentOn(LIVE_PLAN_INTENT))
+/** 已經判過、等玩家確認：source 是判讀用了 AI 還是退路（AI 沒成） */
+const judged = ref<{ source: 'ai' | 'fallback' } | null>(null)
+const reading = ref(false)
+watch(text, () => { judged.value = null })
+watch(wantRead, (on) => { if (!on) judged.value = null })
 const lenses = computed(() => e.live.lenses())
 
 const input = computed<SlotInput>(() => {
@@ -55,7 +64,18 @@ function pickKind(o: { id: string; can: boolean; why: string | null }): void {
   kind.value = o.id
 }
 async function start(): Promise<void> {
-  if (busy.value) return
+  if (busy.value || reading.value) return
+  if (wantRead.value && !judged.value) {
+    reading.value = true
+    const r = await e.ai.readIntent(LIVE_PLAN_INTENT, text.value)
+    reading.value = false
+    const plan = planOfPicks(r?.picks)
+    tag1.value = plan.tags[0] ?? ''
+    tag2.value = plan.tags[1] ?? ''
+    direction.value = plan.direction ?? ''
+    judged.value = { source: r?.source ?? 'fallback' }
+    return
+  }
   busy.value = true
   const r = await e.live.slotStart(input.value)
   busy.value = false
@@ -87,8 +107,10 @@ async function start(): Promise<void> {
     <p class="h">想怎麼播（選填）</p>
     <textarea v-model="text" class="inp" rows="2" aria-label="自訂描述" placeholder="例：在天台彈吉他、順便吐槽樓下的店" data-slot-text />
     <div class="cnt" :class="{ over: chars > pv.text_max }" data-slot-count>{{ chars }}／{{ pv.text_max }} 字<span v-if="chars > pv.text_max">（超過的字引擎不收）</span></div>
-    <p class="t-fine" data-slot-ai-note>AI 開著時會照描述挑標籤與方向；現在照你選的。</p>
-    <div class="plan">
+    <p v-if="judged" class="t-fine" data-slot-judged :data-source="judged.source">{{ judged.source === 'ai' ? '照你的描述判出來的標籤與方向（可以改），確認後才開播。' : '這次沒判出來，先放「不選」，可以自己選，確認後才開播。' }}</p>
+    <p v-else-if="wantRead" class="t-fine" data-slot-ai-note>AI 開著：按「開播」時會先照描述判出標籤與方向，給你確認。</p>
+    <p v-else class="t-fine" data-slot-ai-note>AI 開著時會照描述挑標籤與方向；現在照你選的。</p>
+    <div v-if="!wantRead || judged" class="plan" data-slot-plan>
       <label>標籤（選填，最多兩個）
         <select v-model="tag1" class="inp" aria-label="標籤一" data-slot-tag1><option value="">不選</option><option v-for="t in SLOT_TAGS" :key="t" :value="t">{{ SLOT_TAG_NAME[t] }}</option></select>
       </label>
@@ -134,7 +156,7 @@ async function start(): Promise<void> {
       <p v-if="why" class="warn" data-slot-block>{{ why }}</p>
     </section>
 
-    <div class="go"><ReasonButton pri :reason="why" data-slot-start @go="start">開播</ReasonButton></div>
+    <div class="go"><ReasonButton pri :reason="why ?? (reading ? '正在判讀你的描述。' : null)" data-slot-start @go="start">{{ judged ? '確認開播' : '開播' }}</ReasonButton></div>
   </div>
 </template>
 

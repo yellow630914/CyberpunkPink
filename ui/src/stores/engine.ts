@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx } from '@engine/src'
-import type { ActStatus, StepActions } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx, intentOn, textOn } from '@engine/src'
+import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -199,6 +199,10 @@ export const useEngine = defineStore('engine', () => {
    * 讀檔、開新局不算新報告（讀進來的舊紀錄不會再觸發一次）。
    */
   const feed = shallowRef<{ seq: number; reports: Report[] }>({ seq: 0, reports: [] })
+  /** AI 設定改過就加一（畫面問「這個判讀、這一槽現在開不開」時靠它重算） */
+  const aiTick = ref(0)
+  /** 背景填字（text.fill）的系統報告：紀錄列略過、不算「新發生的事」 */
+  const TEXT_FILL = 'text.fill'
   /**
    * 委託的內海階段離開時的那份帳（M3-ui-commission-net）：引擎把這一趟拿到的東西放在 activity.end 的結果裡，不留在副本的狀態上，
    * 畫面在這一段還開著的時候每次提交都抄一份引擎的 netrunView（loot、controls、層數），這一段結束後副本頁拿它寫「拿到的東西」。不算任何東西。
@@ -302,7 +306,7 @@ export const useEngine = defineStore('engine', () => {
   const log = computed<EngineLogEntry[]>(() => {
     const describe = (c: Change[]): string[] => game.k.changes.describe(state.value, c)
     // 走路（grid.move）每一步都是一份報告，不放進紀錄（位置與時間在狀態列；到了哪、碰到什麼事各有自己的報告）
-    return state.value.reports.filter((r) => r.action !== 'game.new' && r.action !== 'ui.money' && r.action !== 'ui.time' && r.action !== 'grid.move').map((r) => logEntryOf(r, describe, placeName)).reverse()
+    return state.value.reports.filter((r) => r.action !== 'game.new' && r.action !== 'ui.money' && r.action !== 'ui.time' && r.action !== 'grid.move' && r.action !== TEXT_FILL).map((r) => logEntryOf(r, describe, placeName)).reverse()
   })
   /** 報告上的地點（區、街區、設施的 id）換成名字；查不到的照原樣 */
   const placeName = (loc: { district?: string; block?: string; facility?: string }): string => {
@@ -520,6 +524,7 @@ export const useEngine = defineStore('engine', () => {
 
   function setAi(ui: Partial<UiAiFields>): void {
     game.setAiSettings(aiSettingsFromUi(ui))
+    aiTick.value++
   }
   function save(): string {
     return game.save('manual', new Date().toISOString())
@@ -1714,7 +1719,7 @@ export const useEngine = defineStore('engine', () => {
     /** 和這個人的互動紀錄（引擎的報告，照時間，最新的在最下面） */
     talkLog: (id: string, limit = 12): EngineLogEntry[] => {
       void state.value
-      return game.state.reports.filter((r) => r.args?.target === id && r.action !== 'ui.legacy').slice(-limit)
+      return game.state.reports.filter((r) => r.args?.target === id && r.action !== 'ui.legacy' && r.action !== TEXT_FILL).slice(-limit)
         .map((r) => logEntryOf(r, (c: Change[]) => game.k.changes.describe(game.state, c), placeName))
     },
     /** 名冊：容量、成員（出場費、忠誠、有空沒有）、候選人、同行 */
@@ -2230,6 +2235,8 @@ export const useEngine = defineStore('engine', () => {
     inspect: (o: auctionFx.InspectInput): Promise<ActOutcome> => commitAuction(() => auctionFx.inspectDraft(game.k, game.state, o)),
     enterBlocks: (house: string): string[] => ask(() => auctionFx.enterBlocks(game.k, game.state, house), ['現在進不了場。']),
     enter: (house: string, pay: 'cash' | 'cred'): Promise<ActOutcome> => commitAuction(() => auctionFx.enterDraft(game.k, game.state, { house, pay })),
+    /** 這家的目錄裡還沒有 AI 鑑定書的拍品（引擎的 certRefs）：打開目錄時交給 ai.fill('auction_cert', …) */
+    certRefs: (house: string): string[] => ask(() => auctionFx.certRefs(game.k, game.state, house), []),
     view: (): auctionFx.AuctionView | null => ask(() => auctionFx.auctionView(game.k, game.state), null),
     bidOptions: (): auctionFx.BidOptions | null => ask(() => auctionFx.bidOptions(game.k, game.state), null),
     bid: (input: auctionFx.BidInput | auctionFx.AutoInput): Promise<ActOutcome> => commitAuction(() => auctionFx.bidDraft(game.k, game.state, input)),
@@ -2460,7 +2467,26 @@ export const useEngine = defineStore('engine', () => {
   // ---- 直播（M5-ui-live；features/live）：全部轉接引擎的匯出；熱度、觀看數的中心值、目標有沒有達成、訂閱與打賞、能不能開都是引擎的答案，畫面不算 ----
   const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false }
   const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: 12, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false }
+  // ---- AI 的判讀與文字槽（M5-ai-media）：只包 Game.readIntent／fillTexts／textsIdle；AI 的結果只換成字與選項，判讀的退路、驗證、數字都是引擎的 ----
+  const ai = {
+    /** AI 總開關（引擎的設定） */
+    enabled: (): boolean => { void aiTick.value; return game.settings.ai },
+    /** 這個判讀現在會不會問 AI（總開關與該判讀的開關都開；引擎的 intentOn） */
+    intentOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && intentOn(game.settings, id) },
+    /** 這一槽現在會不會問 AI（總開關、該槽的開關與舊的背景開關都開；引擎的 textOn） */
+    textOn: (id: string): boolean => { void aiTick.value; return game.settings.ai && textOn(game.settings, id) },
+    /** 讀玩家寫的字（原樣交出去）；沒有這個判讀或出錯回 null（呼叫的畫面照沒有 AI 的做法） */
+    readIntent: async (id: string, text: string, ctx: Record<string, unknown> = {}): Promise<IntentResult | null> => {
+      try { return await game.readIntent(id, text, ctx) } catch { return null }
+    },
+    /** 替還沒有字的幾格補一次（背景；不擋操作、不丟錯）。該槽關著或沒有格子時什麼都不做 */
+    fill: (slot: string, refs: string[]): Promise<void> => (refs.length === 0 || !ai.textOn(slot) ? Promise.resolve() : game.fillTexts(slot, refs)),
+    /** 背景的文字槽都結束了 */
+    idle: (): Promise<void> => game.textsIdle(),
+  }
   const live = {
+    /** 這一場還沒補彈幕的亮點批次（引擎的 liveChatRefs）：畫面在每份報告之後交給 ai.fill('stream_chat', …)；戰鬥中也照送，被擋與否是引擎的 */
+    chatRefs: (): string[] => ask(() => liveFx.liveChatRefs(game.state), []),
     /** 這一場的樣子（引擎的 liveView）：沒在直播是 { on: false }；log 是最近幾場收播的結果 */
     view: (): liveFx.LiveView => ask(() => liveFx.liveView(game.k, game.state), { on: false, session: null, log: [] } as liveFx.LiveView),
     /** 現在能不能開活動直播、為什麼、抽到哪些目標（camera 是選用的鏡頭 id；沒給就用預設） */
@@ -2533,6 +2559,8 @@ export const useEngine = defineStore('engine', () => {
     view: (): socialFx.SocialView => ask(() => socialFx.socialView(game.k, game.state), EMPTY_SOCIAL),
     /** 動態牆（引擎的 feedView；純函式，不改任何狀態） */
     feed: (): socialFx.FeedPost[] => ask(() => socialFx.feedView(game.k, game.state), []),
+    /** 動態牆現在顯示的貼文裡還沒有 AI 的字的那幾則（引擎的 feedFillRefs）：打開動態牆時交給 ai.fill('feed_text', …) */
+    feedRefs: (): string[] => ask(() => socialFx.feedFillRefs(game.k, game.state), []),
     /** 發這一件的預估（引擎的 postPreview；沒有素材庫、這件用完是 null） */
     preview: (ref: string): socialFx.PostPreview | null => ask(() => socialFx.postPreview(game.k, game.state, ref), null),
     /** 現在不能發這一件的完整原因（引擎的 postBlock；發得了是 null） */
@@ -2621,7 +2649,15 @@ export const useEngine = defineStore('engine', () => {
     move: (input: opinionFx.MoveInput): Promise<ActOutcome> => commitDrafts(() => opinionFx.useMove(game.k, game.state, input), '用招'),
     capture: (cell: string): Promise<ActOutcome> => commitDrafts(() => opinionFx.capture(game.k, game.state, { cell }), '佔領'),
     /** 結束回合；reserve 是勾了「留給反應」的那幾個（view.reserve 的 key） */
-    endTurn: (reserve: string[] = []): Promise<ActOutcome> => commitDrafts(() => opinionFx.endTurn(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '結束回合'),
+    endTurn: (reserve: string[] = [], foePlan: opinionFx.EndTurnInput['foe_plan'] | null = null): Promise<ActOutcome> => commitDrafts(() => opinionFx.endTurn(game.k, game.state, { ...(reserve.length > 0 ? { reserve } : {}), ...(foePlan ? { foe_plan: foePlan } : {}) }), '結束回合'),
+    /** 結束回合之前先問：對手這一回合想怎麼做（判讀 pr_move）。AI 關著、這個判讀關著、現在不是結束回合的時候、AI 沒成都是 null（沒有計畫，對手照性格表） */
+    foePlan: async (): Promise<opinionFx.EndTurnInput['foe_plan'] | null> => {
+      if (!ai.intentOn(opinionFx.OPINION_MOVE_INTENT)) return null
+      const text = ask(() => opinionFx.foePlanText(game.k, game.state), '')
+      if (text === '') return null
+      const r = await ai.readIntent(opinionFx.OPINION_MOVE_INTENT, text)
+      return r && r.source === 'ai' ? opinionFx.foePlanFromPicks(r.picks) : null
+    },
     endTurnBlock: (reserve: string[] = []): string | null => ask(() => opinionFx.endTurnBlock(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '現在結束不了回合。'),
     /** 收買的卡：接受或拒絕 */
     answerBribe: (accept: boolean): Promise<ActOutcome> => commitDrafts(() => opinionFx.answerBribe(game.k, game.state, { accept }), accept ? '收下收買' : '回絕收買'),
@@ -2649,5 +2685,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

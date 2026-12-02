@@ -43,6 +43,7 @@ const sheet = ref(!mobile)
       <span class="grow" />
       <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、律師函、下架……；落後時會開價收買、找上門。強度越高公關點越多。</Hint>
     </div>
+    <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}的公關</small></p>
     <div v-if="v.foe.last.length" class="last" data-foe-last><small>上一步</small><span v-for="(l, i) in v.foe.last" :key="i">{{ l }}</span></div>
 
     <details class="sheet" :open="sheet" data-moves-sheet @toggle="sheet = ($event.target as HTMLDetailsElement).open"><summary class="h">技能（{{ v.moves.length }}）<Hint title="技能">不在牌庫裡、隨時能用的能力：花編輯點（由一個人付），有每場或每回合的次數。花錢與人情的招在結算才扣。換姿態的招每個人每回合一次、不花點。</Hint></summary>
@@ -92,6 +93,7 @@ const sheet = ref(!mobile)
 .wind i { position: absolute; top: -4px; width: 4px; height: 20px; background: var(--ink); transform: translateX(-2px); transition: left var(--dur); }
 .warn-t { color: var(--warn); }
 .pend { margin: 0; display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); }
+.line { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .foe { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding-top: var(--space-2); border-top: 1px solid var(--line-2); }
 .grow { flex: 1; }
 .last { display: grid; gap: 2px; font-size: var(--fs-fine); color: var(--ink-2); }
