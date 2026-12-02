@@ -51,7 +51,8 @@ describe('探針：媒體的一條鏈', () => {
     const hookOwners = hookNames.map((h) => `${h}：${k.hooks.owners(h as never).join('、') || '（沒有人）'}`)
     for (const h of hookNames) expect(k.hooks.owners(h as never), h).toContain('media')
     const regOps = ['media.rec', 'media.add', 'media.stage', 'media.make', 'media.use', 'media.clip', 'media.recut', 'media.retitle', 'media.cam']
-    const opKnown = regOps.map((o) => { try { return `${o}：${(k.changes as any).has?.(o) ? '已登錄' : (k.changes as any).kinds?.().includes?.(o) ? '已登錄' : '（無法從登錄表查到）'}` } catch { return `${o}：（查不到）` } })
+    const opKnown = regOps.map((o) => `變更 ${o}：${k.changes.get(o) ? '已登錄' : '沒有'}`)
+    for (const o of regOps.filter((x) => x !== 'media.cam')) expect(k.changes.get(o), o).toBeDefined()
     const kinds = ['media_rule', 'footage_angle'].map((c) => `${c}：${(k.content as any).hasKind?.(c) ? '已定義' : '沒有'}`)
     const effOn = ['footage'].map((e) => `效果 ${e}：${k.effects.has(e) ? '已登錄' : '沒有'}`)
     expect(k.effects.has('footage')).toBe(true)
@@ -93,7 +94,7 @@ describe('探針：媒體的一條鏈', () => {
     }
     const give = (changes: Change[], action = 'probe.give'): void => { g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '探針的提交。' } }) }
     const addRec = (o: Rec): string => {
-      give([{ op: 'media.add', record: { at: toMinutes(g.state.time), source: { kind: 'battle', ref: 'bx' }, label: '探針的一則紀錄', by: 'pc', grade: 3, type: 'battle', involves: { factions: [], people: [] }, marks: [], exclusive: true, ...o } } as unknown as Change])
+      give([{ op: 'media.add', record: { at: toMinutes(g.state.time), source: { kind: 'battle', ref: 'bx' }, label: '探針的一則紀錄', by: 'pc', grade: 3, type: 'battle', involves: { factions: [], people: [] }, marks: [], exclusive: true, pov: { kind: 'self_pov', who: 'pc' }, ...o } } as unknown as Change])
       return Object.values(M().records).at(-1)!.id
     }
     const giveFootage = (o: Rec): string => {
@@ -200,7 +201,7 @@ describe('探針：媒體的一條鏈', () => {
       const factions = [...new Set(fs.flatMap((f) => f.involves.factions as string[]))]
       const forged = o.forged ?? (fs.some((f) => f.authentic === 'forged') || angle === 'smear')
       const celeb = fs.some((f) => f.type === 'celebrity')
-      const povBonus = fs.some((f) => (f.pov?.kind === 'self_pov') && ['intimate', 'battle'].includes(f.type)) ? 1 : 0
+      const povBonus = fs.some((f) => (f.pov?.kind === 'self_pov' && !!f.pov?.who) && ['intimate', 'battle'].includes(f.type)) ? 1 : 0
       const [ad, at, ar] = A[angle]!
       return {
         quality,
@@ -231,6 +232,14 @@ describe('探針：媒體的一條鏈', () => {
       same('C4', `${label} 片帶來源的類型與涉及的勢力`, [[fo(src).type], fo(src).involves.factions], [c.types, c.involves.factions], 'MEDIA 3「片帶著來源素材的類型與涉及的勢力與人」')
     }
 
+    // 錄影轉出來的素材帶著視角（主角的 POV，帶 who）：戰鬥類看點 +1（MEDIA 2.2、第 3 節「視角的加成」）
+    {
+      const exp = specNums([f1.id], 'hero')
+      await step('B4b 英雄：錄影轉出來的戰鬥素材（主角的 POV）', () => cut(k, g.state, { parts: [f1.id], angle: 'hero' }))
+      const c = clipOf()
+      same('C6', '主角的 POV 的戰鬥素材剪英雄 [品質, 看點, 可信, 風險]（看點 +1 的視角加成）', [exp.quality, exp.draw, exp.trust, exp.risk], [c.quality, c.draw, c.trust, c.risk], 'MEDIA 2.2、3「視角的加成」')
+      notes.push(`B4b 轉出來的素材 pov ${JSON.stringify(f1.pov)}；效果 footage 給的素材 pov ${JSON.stringify(fo(F.battle).pov)}（沒寫 who，視角加成不算；pov.ts 的註解說這是為了舊資料的數字不變。MEDIA 2.2 沒有說「沒寫視角」要當什麼，所以這一條只記不判）`)
+    }
     // 煽情 + 親密 + 主角在畫面：看點加豔名級數（豔名 0 → +0）；紀錄在 notes
     // 抹黑：要指定被嫁禍的勢力，不能是片裡涉及的那一個
     const sm1 = blocked('B7a 抹黑沒指定對象', () => cut(k, g.state, { parts: [F.battle], angle: 'smear' }))
@@ -250,7 +259,7 @@ describe('探針：媒體的一條鏈', () => {
     same('C1', '偽造素材剪的片 [品質, 看點, 可信, 風險]', [eF.quality, eF.draw, eF.trust, eF.risk], [cF.quality, cF.draw, cF.trust, cF.risk], 'MEDIA 3「偽造 −3」「偽造 5」')
 
     // 適用類型：每個角度對每一種類型的灰與亮
-    const typeProbe = new Map<string, string>([['crime', F.crime], ['scandal', F.scandal], ['battle', F.battle], ['celebrity', F.celeb], ['intimate', F.intimate], ['daily', F.daily]])
+    const typeProbe = new Map<string, string>(['crime', 'scandal', 'battle', 'celebrity', 'intimate', 'daily'].map((t) => [t, giveFootage({ type: t, quality: 3, title: `${t} 類的新素材` })]))
     for (const [type, id] of typeProbe) {
       const opts = angleOptions(k, g.state, [id])
       for (const o of opts) {
@@ -327,7 +336,7 @@ describe('探針：媒體的一條鏈', () => {
         same('P4', `${label} 勢力 ${f} 的敵對值增減`, expHostility[f], h1[f]! - h0[f]!, 'MEDIA 5.1「出事」「角度的上架效果」（揭弊 +5、匿名拿掉）')
         same('P4', `${label} 勢力 ${f} 的聲望增減`, expStanding[f], st1[f]! - st0[f]!, 'MEDIA 5.1「角度的上架效果」（揭弊／抹黑 −3）')
       }
-      notes.push(`${label}：看點 ${rec(ref).draw}／可信 ${rec(ref).trust}／風險 ${beat.risk}，擲 ${beat.roll}${hit ? '（出事）' : ''}；訂閱 ${s0}→${meter('subs')}、公信力 ${c0}→${meter('credibility')}；effects ${JSON.stringify(beat.effects)}`)
+      notes.push(`${label}：看點 ${(materialOf(k, g.state, ref) as any)?.draw}／可信 ${(materialOf(k, g.state, ref) as any)?.trust}／風險 ${beat.risk}，擲 ${beat.roll}${hit ? '（出事）' : ''}；訂閱 ${s0}→${meter('subs')}、公信力 ${c0}→${meter('credibility')}；effects ${JSON.stringify(beat.effects)}`)
     }
     await doUpload('D1 紀實片上架', clips.documentary!, false)
     await doUpload('D2 娛樂片上架', clips.fun!, false)
@@ -343,7 +352,8 @@ describe('探針：媒體的一條鏈', () => {
     // 不剪的素材直接上架：沒有角度的單段片，看點 = 品質（名人 +1）、可信 = 品質 × 2（偽造 −3）、風險 = 勢力等級（偽造 +5）
     const raw = giveFootage({ type: 'scandal', quality: 3, title: '不剪的醜聞', involves: { factions: ['f_hi'] } })
     const mRaw = materialOf(k, g.state, raw)! as unknown as Rec
-    same('P5', '不剪的素材：[看點, 可信, 風險]（沒有角度，看點 = 品質、可信 = 品質 × 2、風險 = 勢力等級）', [3, 6, 4], [mRaw.draw, mRaw.trust, mRaw.risk], 'MEDIA 5「不剪的素材」')
+    same('P5', '不剪的素材：[看點, 可信, 風險]（沒有角度，看點 = 品質、可信 = 品質 × 2、風險 = 勢力等級）', [3, 6, 2], [mRaw.draw, mRaw.trust, mRaw.risk], 'MEDIA 5「不剪的素材」：風險＝2＋偽造 5（字面）')
+    notes.push('P5 規格自己的對照：第 3 節的風險 ＝ 涉及的勢力當中最高的等級；第 5 節不剪的素材寫「風險＝2＋偽造 5」。照字面讀，不剪的素材不看勢力等級（本檔按第 5 節字面算；涉及 4 級的高企，不剪上架的風險是 2、剪成片是 4＋角度）。這是規格內部沒有講明的差別，不算引擎的錯。')
     await doUpload('D7 不剪的素材直接上架', raw, false)
 
     // 片與素材各算各的次數
@@ -412,7 +422,7 @@ describe('探針：媒體的一條鏈', () => {
     blocked('G3 偽造日常類', () => forge(k, g.state, { type: 'daily', faction: 'f_hi' }))
     // 偽造素材剪出的片與「偽造的素材也是 3 次」
     const mf = materialOf(k, g.state, Object.keys(M().footage).at(-1)!)! as unknown as Rec
-    same('G4', '偽造素材（不剪）的可信 = 品質 × 2 − 3、風險 = 4 + 5', [clamp(ff.quality * 2 - 3, 0, 10), 9], [mf.trust, mf.risk], 'MEDIA 5「偽造 −3」「風險＝2＋偽造 5」（勢力等級取代 2）')
+    same('G4', '偽造素材（不剪）的可信 = 品質 × 2 − 3、風險 = 2 + 5', [clamp(ff.quality * 2 - 3, 0, 10), 7], [mf.trust, mf.risk], 'MEDIA 5「偽造 −3」「風險＝2＋偽造 5」')
 
     // ================= 輸出 =================
     notes.push(`登錄表：${[...opKnown, ...kinds, ...effOn].join('；')}`)
