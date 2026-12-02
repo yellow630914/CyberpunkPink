@@ -50,3 +50,4 @@
 - （M5-crowd 回報）引擎欠帳：abilities 加 `WhenDef.pop_min`、`whenBlocks` 呼叫 netcombat 的 `rallyBlocks`（召集在人氣 40 以下按鈕先灰掉；目前由效果擋）；仍要核心掛點：`load.before`（偶像分擔）、釘住發 `check.before`（「我來擋！」−5）、追蹤度跨門檻、戰鬥裡偽裝被看穿與協力、現金百分比修正；合唱協力規則未定。
 - （使用者 2026-12-02）opinion 開場手牌可以超過手牌上限，上限只管每回合抽牌那一步：引擎要改（現在開場 3＋第一回合抽 2 頂到上限 5，技能加開場手牌沒效果）。
 - （M5-away 回報）紅 1（預期）：`ui/tests/commission/M2-ui-commission.test.ts:169` 與 `ScoutTab.vue:114` 還是舊句「還沒有開放。」，fixer 改成「到名冊上派他去盯梢，週一帶回來。」——ui 要跟著改。引擎欠帳：roster 定義衍生數值 `roster_reliability`（目前 away 當 50，可靠度低於 40 的出事不會發生）；`bill.settled` 不能帶觸發點（現在另接 `away.trouble` 報告）；`BillLine` 加選填 `detail`；fixer 的 `LOCKED_METHODS` 沒裝 away 時應換回原句；出征叫回來不退次數。
+- （使用者 2026-12-02）輿論戰被帶走也給三選一（重來、回到這段開始、接受），和一般戰鬥一致：引擎 solo 決定性一場被帶走後要能「重來」，opinion／commission／defeat-entry 對齊。
