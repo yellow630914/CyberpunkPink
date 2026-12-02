@@ -87,7 +87,9 @@ export class TextFiller {
    * 同步標好「在跑」，所以連叫兩次只跑一次。
    */
   request(texts: readonly ReportText[], how: 'report' | 'screen'): void {
-    for (const t of texts) {
+    for (const t of Array.isArray(texts) ? texts : []) {
+      // 功能寫壞的代辦（不是 { slot, ref } 兩個字串）：記一筆，不丟錯（報告已經提交了）
+      if (!t || typeof t.slot !== 'string' || typeof t.ref !== 'string') { this.probe('text.skip', { texts: t, reason: 'no_slot' satisfies TextSkip }); continue }
       const key = keyOf(t.slot, t.ref)
       const def = this.host.k.texts.get(t.slot)
       if (!def) { this.probe('text.skip', { slot: t.slot, ref: t.ref, reason: 'no_slot' satisfies TextSkip }); continue }

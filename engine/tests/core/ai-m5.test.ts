@@ -28,8 +28,8 @@ const withItem = (s: { ext: Record<string, unknown> }, ref: string, patch: Parti
 const toyActivity: Feature = {
   id: 'toy_activity',
   install: (k) => {
-    k.activity.define({ kind: 'toy_busy', owner: 'toy_activity', order: 30, active: (s) => (s.flags.toy_busy ? { id: 'busy', label: '玩具活動' } : null), allow: ['toy.'], reason: () => '玩具活動進行中。' })
-    k.activity.define({ kind: 'toy_live', owner: 'toy_activity', order: 40, active: (s) => (s.flags.toy_live ? { id: 'live', label: '直播' } : null), allow: ['toy.'], deny: ['undo'], reason: () => '直播中不能回退。' })
+    k.activity.define({ kind: 'toy_busy', owner: 'toy_activity', order: 30, active: (s) => (s.flags.toy_busy ? { id: 'busy', label: '玩具活動' } : null), allow: ['commit:toy.'], reason: () => '玩具活動進行中。' })
+    k.activity.define({ kind: 'toy_live', owner: 'toy_activity', order: 40, active: (s) => (s.flags.toy_live ? { id: 'live', label: '直播' } : null), allow: ['commit:toy.'], deny: ['undo'], reason: () => '直播中不能回退。' })
   },
 }
 
@@ -482,12 +482,14 @@ describe('文字槽：報告的 texts 代辦與背景填字', () => {
     for (const [slot, reason] of [['toy_ops', 'bad_ops'], ['toy_mutate', 'bad_apply']] as const) {
       const { game } = make({ fake: { byTask: { text: [{ json: { title: '新標題' } }] } } })
       game.commit(makeDraft([{ slot, ref: 'a' }]))
-      const hash = stateHash(game.state)
+      const count = game.state.reports.length
       game.k.probe.start()
       await game.textsIdle()
       const rej = probeTypes(game.k.probe.stop(), 'text.reject')
       expect(rej[0], slot).toMatchObject({ slot, reason })
-      expect(stateHash(game.state), slot).toBe(hash)
+      // 沒有提交任何東西（直接改狀態的那一份是玩具自己弄髒的，嚴格模式抓得到；正式版信任純函式的 apply）
+      expect(game.state.reports, slot).toHaveLength(count)
+      expect(fills(game), slot).toHaveLength(0)
     }
     expect(TEXT_CHANGE_OPS).toEqual(['ext', 'actor.ext', 'narration'])
   })
@@ -531,6 +533,16 @@ describe('文字槽：報告的 texts 代辦與背景填字', () => {
     g2.game.commit(makeDraft([{ slot: 'toy_title', ref: 'a' }]))
     await g2.game.fillTexts('toy_title', ['a'])
     expect(g2.fake.requestsFor('text')).toHaveLength(1)
+  })
+
+  it('功能寫壞的代辦（不是 { slot, ref }、沒有這個槽）：不發請求、不丟錯', async () => {
+    const { game, fake } = make()
+    game.k.probe.start()
+    game.commit(draft([], 'toy.make', { texts: [null, { slot: 'toy_title' }, { slot: 'no_such_slot', ref: 'a' }] as never }))
+    game.commit(draft([], 'toy.make', { texts: 'toy_title' as never }))
+    await game.textsIdle()
+    expect(probeTypes(game.k.probe.stop(), 'text.skip').map((d) => d.reason)).toEqual(['no_slot', 'no_slot', 'no_slot'])
+    expect(fake.requests).toHaveLength(0)
   })
 
   it('同一格同時只跑一個：跑的時候又來好幾份代辦，只排一個「跑完再跑一次」（後來的蓋掉排隊的）', async () => {

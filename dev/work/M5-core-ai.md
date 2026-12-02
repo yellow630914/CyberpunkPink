@@ -88,3 +88,53 @@ M4 的三張外殼工單（M4-core-scene-ai、M4-followups-2、M4-core-part-ai�
 - `RecordHint` 多 `quality?: number`，media 的 `qualityParts` 多一項（live 的 `live_record_quality` 才有效果）。
 - （opinion-face）media 的 `rewind.keep`（`features/media/record.ts` 的 `onRewind`）用 `...now` 保留素材庫，重來一場時用掉的次數回不來；把快照那一刻已存在的素材與片的 `uses` 換回 `before` 的。
 - （media-pov）無人機錄影要做準：`DroneDef` 加選填 `rec`，summons 放出時複製到 `overlay.ext.rec`；craft 的 `BLUEPRINT_KINDS` 加 `drone`（核心）。現在用衍生數值 `drone_rec` 代替，被擊落時分不出是哪一台。手持攝影機「要雙手的事得先放下」要核心加雙手標籤。
+
+## 做完了（2026-12-02，cpp-architect 角色，sonnet）
+
+**改了哪些檔**
+- 核心：`engine/src/core/action/intents.ts`、`texts.ts`（新；`IntentRegistry`、`checkIntentPicks`、`TextRegistry`、`checkTextOut`、`textChangeProblems`、`numericDiff`、`TEXT_CHANGE_OPS`、`TEXT_FILL_ACTION`）、`action/index.ts`、`kernel.ts`（`k.intents`、`k.texts`）、`types/report.ts`（`Report.texts`、`ReportText`、`ReportRewind.reason`）、`action/activity.ts`（`beats`、`reason` 的格式檢查）、`state/hooks.ts`（只改型別：`ActivityEndReturn.beats`、`rewind.keep` 的 `reason`；不在工單列的路徑，但是「順手做」的兩項要它）。
+- 外殼：`shell/game.ts`（`readIntent`、`fillTexts`、`textsIdle`、`notify` 拆成兩層、六個丟掉背景任務的點、`undoSteps` 多步問 denied、`rewind*` 帶 `reason`）、`shell/texts.ts`（新；`TextFiller` 背景執行）、`shell/undo.ts`（`peek`）、`shell/ai/intentTask.ts`、`textTask.ts`（新）、`settings.ts`（`intents`、`texts`、`intentOn`、`textOn`、`TEXT_SLOT_SWITCH`、任務來源兩筆）、`fakeProvider.ts`（自動模式與對抗認得 `intent`、`text`）、`sceneTasks.ts`（註解改成 M7）、兩個 `index.ts`。
+- 測試與文件：`engine/tests/core/ai-m5.test.ts`（44 個）、`dev/invariants.md`（751～759）、`dev/test-harness.md`（第 3、4 節各補一段）。
+
+**測試**：`ai-m5` 44 過；`settings`、`layers`、`chain`、`activity`、`shell-m2`、`M4-part-ai` 原樣過；`tests/core` 全跑 1192 中 2 紅、整個 `npx vitest run` 10993 中 5 紅（都不是這一張造成的，見下）；`npx tsc --noEmit` 只剩 `features/home/furn.ts` 一條（M5-home-base 進行中的檔，不是這一張）。
+**紅燈**（都在別人的檔案上，這一張沒動它們）：`battle-m1-followups`（commission 的 `pick.desk/bring/outsource` 沒宣告）、`battle-m1b-review-core`（media/battle.ts 的 `say` 標籤不在 BATTLE_EVENTS）、`M3-data-rules`（`netcombat_rule.crowd` 預設與資料不一致）、`contract.probe`（`defeat.entry` 沒放行 `commit:contract.choose`）、`M1-picks`（行動 `camera` 沒有圖示）。
+
+**「不能動數字」的檢查**：文字槽的 `apply` 回來的變更先驗種類（只收 `ext`、`actor.ext`、`narration`），再整份丟進一次 `commitAtomic`，提交完（連同 `report.after` 掛鉤接著提交的）在換進正式狀態之前，用 `numericDiff(正式狀態, 工作副本)` 逐路徑比對所有的數字與布林：只有字串的差別、`seq.report`、這一次新提交的報告自己不算；變了就丟錯讓整份不套用，探針記 `text.reject`（`numbers`，附路徑）。不複製、不替每個路徑配字串，一遍走完兩份狀態；實測 2000 份報告、約 650 KB 的狀態約 5～6 ms，和一次 `clone` 同量級（提交本來就複製兩次）。
+
+**給 M5-ai-media 的最小用法**
+```ts
+// 判讀（features 裡 install 時）
+k.intents.define({
+  id: 'live_plan', owner: 'live', describe: '把玩家的一段話判成直播的標籤與方向。',
+  fields: (s) => ({ tags: { name: '標籤', from: tagsOf(s).map((t) => ({ id: t.id, name: t.name })), min: 1, max: 2 }, direction: { name: '方向', from: DIRS, min: 1, max: 1 } }),
+  fallback: (s) => ({ tags: [defaultTag(s)], direction: ['chat'] }),
+})
+// 入口：const { picks } = await game.readIntent('live_plan', 玩家的字)；再照常呼叫收 plan 的純函式
+
+// 文字槽
+k.texts.define({
+  id: 'footage_caption', owner: 'media', describe: '替一件素材寫標題與一句說明。',
+  limits: { title: { max: 20 }, blurb: { max: 60 } },
+  input: (s, ref) => { const f = footageOf(s, ref); return f ? { context: { 摘要: f.text, 類型: f.type }, names: namesOf(s, f) } : null },
+  adult: (s, ref) => footageOf(s, ref)?.intimate === true,
+  apply: (s, ref, out) => [{ op: 'ext', key: 'media', value: withCaption(readMedia(s), ref, out.title as string, out.blurb as string) }],   // 只能改字，不能碰 quality、uses
+})
+// 做出素材的那份報告：draft.texts = [{ slot: 'footage_caption', ref: footage.id }]
+// 畫面打開時：void game.fillTexts('stream_chat', refsWithoutText)
+```
+
+**ADR 做不到的地方與暫定讀法**（請 cpp-architect 看過、設計書跟著改）
+1. 判讀的 `check` 收的 `raw` 是 `picks` 那一層（`{ 欄: [id…] }`），不是外層的 `{ picks }`；外層（只能有 `picks` 一個鍵）由 `intent` 任務自己驗。
+2. 玩家沒寫字（空字串、全空白）時 `readIntent` 直接走退路、不發請求（工單沒寫；AI 沒有東西可以判）。
+3. 判讀與文字槽的「沒有成人來源」讀成「`ProviderHub.resolve(…, { adult: true })` 回 `null`」：沒有指定成人來源時成人路由預設和一般的相同（現行的 hub 規矩），所以只有「整個沒有服務商」或「成人來源指到的來源接不上又沒有假的服務商」才走退路。
+4. 文字槽的 `ref`、`input`、`apply` 都要是純函式；嚴格模式用 `guardHooks` 抓直接改狀態的 `apply`，但抓到時狀態已經被那個壞掉的 `apply` 弄髒了（不複製狀態，成本考量）；正式版信任純函式。
+5. 最新一條任務鏈還在跑時背景的結果回來：工單沒寫，這裡先留著，下一次 `notify`（鏈套用之後、任何一次提交之後）再套，不丟掉；被活動擋下才丟（照工單）。
+6. `Game.fillTexts` 對「正在跑或排著」的格子不再排（補字不是重寫）；報告的代辦對正在跑的格子排一個「跑完再跑一次」。`fillTexts` 回傳的 Promise 等所有背景任務結束（畫面可以不等）。
+7. `stream_goal`、`stream_chat`、`footage_caption` 的開關是「`bg_*` 與 `texts[id]` 兩邊都開才算開」。
+8. 背景填字多一份 `system` 報告進 `state.reports`（每一格一份）：介面的紀錄列要略過 `action === 'text.fill'`（`ui` 還沒處理）。
+9. 一槽的 `retries` 沒固定，照設定的重試次數（預設 1）；`intent` 固定 1。
+10. 文字槽「名字不在清單外」的驗證用 `state.actors` 的名字當「已知角色」；內容裡還沒進狀態的 NPC 名字、世界設定的人名驗不到（引擎沒有統一的人名表）。
+
+**順手做（media-chain、live 留下的）**：做了三項核心——`ReportRewind.reason` 與 `rewind.keep` 的 `reason`（`Game.rewind`／`rewindTo`／`rewindToKind` 也收）、`ActivityEndReturn.beats`（併進 `endActivity`、`attachActivityEnd` 接在 timeline 後面）、`undoSteps(n)` 多步時每個經過的狀態都問 `denied`。**沒做**（不在工單列的路徑，是功能或需要設計）：commission 填 `reason`（`features/commission/run.ts`、`close.ts`）與 media `onRewind` 改讀 `reason`（一行）；media 的 `rewind.keep` 換回素材庫的用掉次數；`RecordHint.quality` 與 `qualityParts` 多一項；`DroneDef.rec`、`BLUEPRINT_KINDS` 加 `drone`（核心 `core/content/product.ts`，會牽動設計圖的驗證與 gear／unreg 的清單，要 cpp-architect 先定）、手持攝影機的雙手標籤。
+
+**引擎還缺的**：沒有功能宣告過任何判讀或文字槽（下一張 M5-ai-media）；`ui` 的 store 還沒包 `readIntent`／`fillTexts`／`textsIdle`；`state.reports` 的畫面要略過 `text.fill`。

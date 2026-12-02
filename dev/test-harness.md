@@ -56,7 +56,8 @@
 - 對抗模式：壞掉的 JSON、超出上限的數值、不存在的 id、少欄位、多欄位、拒絕（refusal）、逾時、串流中斷、`asked` 對不上、少交 `<covered>`。
 - 自動模式的任務（M4-core-scene-ai 加的六個成人場景任務與 `relate`、`reward` 的場景收尾形式）：`goodReply` 照請求的 `<input>` 回合規的結果。成人場景的對抗劇本不放進 `ADVERSARIAL_MODES`（那一組會被每個任務的測試逐個跑），另外放 `SCENE_ADVERSARIES`（`turn_stop`、`turn_other_circle`、`sink_over`、`gate_bad_nature`、`tendency_untouched`、`talk_over`）：`sceneAdversary(名字)` 是一份壞的回應，`sceneScript(名字)` 排成幾份（自動重試也拿到同一份壞的），用法 `new FakeProvider({ byTask: { sink: sceneScript('sink_over') } })`。
 - 自動模式再加 `design_part`（M4-core-part-ai；未登錄零件的起名）：`goodReply` 回名字「測試件」加流水號的國字（流水號取 `<input>.id` 裡的數字，每一件不同）、說明與怪癖各一句、沒有數字（框架沒有怪癖時 `quirk` 是空字串）。對抗劇本同樣不放進 `ADVERSARIAL_MODES`，另外放 `PART_ADVERSARIES`（`bad_json`、`name_digit`、`name_dup`、`desc_long`、`extra_stats`、`refusal`）：`partAdversary(名字, req, { dup? })` 是一份壞的回應（`name_dup` 的 `dup` 是內容裡一個零件的名字，沒給就用 `<input>.samples` 的第一筆），`partScript(名字, { dup?, times? })` 排成幾份，用法 `new FakeProvider({ byTask: { design_part: partScript('desc_long') } })`；`design_part` 自己固定重試 2 次，所以一個劇本最多被請求 3 次（`refusal` 一次）。
-- 記錄每一次收到的請求，讓測試檢查請求裡有沒有 `<results>`、`<previous_error>` 等。
+- 自動模式再加 `intent` 與 `text`（M5-core-ai；判讀與文字槽的通用任務）：`intent` 每一欄回 `<input>.fields` 清單的第一個（那一欄要挑 min 個就挑前 min 個）；`text` 每一欄回固定的一句 `AUTO_TEXT`（超過上限就截短；有 `lines` 的欄回句數下限那麼多句）。十種對抗模式對這兩個任務也有意義：`bad_json`、`over_cap`（挑太多／超長）、`unknown_id`（判讀：清單以外的值）、`missing_field`、`extra_field`（文字槽：夾帶 `viewers`、`heat` 數字欄位）、`refusal`、`timeout`、`stream_break`；`asked_mismatch` 與 `no_covered` 對它們不適用（回合格的）。名字不在清單裡這種對抗要看遊戲裡的角色，用自己的劇本（`byTask.text`）。劇本的回應可以帶 `delayMs`，讓背景的任務在途中停一下（測讀檔、回退、同一格排隊）。
+- 記錄每一次收到的請求，讓測試檢查請求裡有沒有 `<results>`、`<previous_error>` 等；請求的 `adult` 欄位記下它走的是不是成人路由。
 
 ## 4. 種子重播
 - 測試失敗時把種子、初始狀態的建構方式與輸入序列存成 `engine/tests/fixtures/repro/<id>.json`。
@@ -66,6 +67,8 @@
 
 - M4 加的：輸入 `{ "type": "m4", "do": "<步驟名>", …參數 }`（步驟表 `M4_STEPS` ＝ `M3_STEPS` 加 `create { draft }`、`give_product { bp, uid }`、`give_item { id, qty? }`、`give_money { cred, cash? }`、`stand { block, marker }`、`install { uid, via, side? }`、`effect { effects, actor? }`、`drug_use { item }`、`detox { drug }`、`insight { n }`、`night_learn { id }`、`scene_open { setup }`、`scene_do { input }`、`scene_end_turn`、`scene_stop`、`tutor { npc, skill }`、`order { part_type, grade, want?, quirk? }`、`deliver { id? }`、`contract_choose { how }`）；`setup.named` 多 `body_creation`（還沒建角）、`body_scene`（四位 NPC）、`body_contract`（定力很低的主角）、`body_market`（帶主角的武器、站在市場）。固定檔四份，都是基準（不是 bug）：`m4-body.json`（建角 → 裝義臂 → 休養 → 存讀 → 吃兩劑雲絲 → 戒斷 → 存讀 → 戒斷療程）、`m4-scene.json`（學夜課 → 一對一 → 三人與換圈 → 單人，中間存讀）、`m4-contract.json`（簽債務契約 → 收到指令 → 抗拒 → 存讀 → 過幾天）、`m4-market.json`（訂做 → 存讀 → 三天後交貨 → 學義體學）。簾後館的一趟與拍賣、委託報酬那一條沒有錄成固定檔（要打好幾場戰鬥／要走完整個委託，步驟表還沒有對應的步驟）：它們在 `tests/smoke/m4-curtain.test.ts`、`m4-market.test.ts` 裡逐欄比「中途存讀」與「不中斷」的 `stateHash`，每一條都有。固定檔的重錄用 `tests/helpers/record-m4-repro.ts`（檔頭寫了跑法）。
 - 中途存讀：每一條 M4 主幹在檢查點呼叫 `roundTrip`（存檔、讀檔、狀態雜湊讀前讀後一樣），再把整條主幹跑兩遍（一遍有檢查點、一遍沒有）比最後的 `stateHash`；身體、成人場景、契約（契約人）、簾後館（一趟與落幕）、市集與工藝（訂做、報酬零件）各一組。
+
+- M5-core-ai 加的：背景的文字槽（`Game.fillTexts`、報告的 `texts` 代辦）寫回去的那份報告是 `kind: 'system'`、`action: 'text.fill'`，不進回退步數、不推進亂數：重播比對狀態位置與雜湊時，`text.fill` 照 `system` 類的報告處理（固定檔的 `expect.paths` 不含報告數，所以多一份不讓它紅）；重播時 AI 是假的服務商的固定劇本，背景的填字用 `await game.textsIdle()` 等它做完再比。
 
 ## 5. 分層檢查腳本
 - 掃描 import，違反 CODESCAN 第 3 節的規則就讓測試失敗（L6 之間互相 import、下層 import 上層）。`src/testkit/layers.ts` 的 `checkLayers`，測試在 `tests/core/layers.test.ts`。
