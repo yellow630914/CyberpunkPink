@@ -83,8 +83,8 @@
   1. 幫他去和室友談（交涉 13）。成功：鄰里 +2、親密度 +3；失敗：室友把音量開得更大，鄰里 −1。
   2. 笑一笑，把話題岔開（表演 10）。成功：沒事，親密度 +1；失敗：消息在樓裡傳開，蜂巢豔名 +2、鄰里 −1。
   3. 問他要不要進來喝杯茶（誘惑 10）。成功：親密度 +6；失敗：他落荒而逃，親密度 −2。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     男性主角（masc）：照常。玩家選：主角帶（`start_position`=面對面，主角是 A），或讓他帶（`start_position`=騎乘，他在上面）。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。玩家選：主角帶（`start_position`=面對面，主角是 A），或讓他帶（`start_position`=騎乘，他在上面）。
+     男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$a 是女大學生，「讓他帶」寫成讓她帶，他在上面改成她在上面。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女大學生。`tendency:性別流動` 有的主角權重 ×(1 ＋ 等級 × 0.2)；夜課的「讓我看看你」在這一場用得到。
 
 ### 地下二階的同行（`ev_ad_recog_rival_idol`）
@@ -97,8 +97,8 @@
   1. 跟她說幾句真心話（交涉 13）。成功：親密度 +5、一則傳聞（哪個製作人在挖人）；失敗：她冷笑一聲，親密度 −2。
   2. 給她看你在台上怎麼做（表演 16）。大成功：她拜你當前輩，親密度 +8、櫻町豔名 +2；成功：親密度 +4；失敗：她說你也不過如此；大失敗：她拍下來發到應援圈，櫻町豔名 +2、她的親密度 −3。
   3. 讓她自己來試（誘惑 13）。成功：親密度 +6、體悟 +3；失敗：她先親了你，然後罵自己，親密度 +2。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     百合（yuri）、男性主角（masc）：照常（她本來就是女性）。玩家選：主角帶（`start_position`=面對面，主角是 A），或讓她帶（她是 A）。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。玩家選：主角帶（`start_position`=面對面，主角是 A），或讓她帶（她是 A）。
+     男性主角（masc）、百合（yuri）：`inherit` default，照常（她本來就是女性）。
 - **篩選**：`female_partner` 關掉時整件不出現。`tendency:偶像`（扮相）相合時權重加成；夜課「要看好喔」的人選項 2 +2。
 
 ### 蜜糖會的姐姐們（`ev_ad_recog_honey_sister`）
@@ -138,8 +138,8 @@
   1. 推說有事，快步走開（運動 13）。成功：沒事；失敗：她們跟上來，`chain` 到選項 2 再擲一次；大失敗：開一場戰鬥（chrome，II 級）。
   2. 盯回去，叫她們讓路（威嚇 16）。成功：chrome 好感 +2（她們欣賞有膽的人）；失敗：chrome 敵對值 +3，她們拿走你的現金晶片的一半（`cash` −50%，上限 C$300）。
   3. 跟她們去看黑拳（交涉 10）。成功：`move` 到熔爐的黑拳場、chrome 好感 +3、可以下注；之後一位請客的人約你去車廠後面。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     男性主角（masc）：$a 是那位打手。玩家選：讓她把你抱起來（`start_position`=抱起來，她是 A），或主角帶（`start_position`=靠牆，主角是 A）。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。玩家選：讓她把你抱起來（`start_position`=抱起來，她是 A），或主角帶（`start_position`=靠牆，主角是 A）。
+     男性主角（masc）：`inherit` default，$a 是那位打手，兩個選項照舊。百合（yuri）：`inherit` default，照常（她們本來就是女性）。
 - **篩選**：選項 2 的大失敗原本是「她們把你架上車」，標 `pc_unwilling`；關掉時改成上面寫的現金被拿走。`tendency:半機娘` 相合時權重加成；夜課「冰涼的手」「插槽」道具在這一場用得到。
 
 ### 車廂裡貼過來的人（`ev_ad_recog_train`）
@@ -167,8 +167,8 @@
   2. 要她下架（威嚇 13）。成功：她下架，doujin 好感 −2；失敗：旁邊的攤主圍過來護她，doujin 敵對值 +2。
   3. 跟她談分成（交涉 16）。成功：之後每週帳單 −C$40（分成，持續四週，旗標 `doujin_royalty`）；失敗：她說同人本沒有分成這回事。
   4. 說你可以照本子裡的內容演一次給她看（誘惑 13）。成功：親密度 +6、doujin 好感 +2、體悟 +3；失敗：她笑到把本子掉在地上，親密度 +2。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     男性主角（masc）：照常（她本來就是扶他）。玩家選：讓她帶（`start_position`=從後面，她是 A），或主角帶（照本子演，主角是 A）。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。玩家選：讓她帶（`start_position`=從後面，她是 A），或主角帶（照本子演，主角是 A）。
+     男性主角（masc）：`inherit` default，照常（她本來就是扶他）。百合（yuri）：`inherit` default，$a 改成女性作者，寫法照女性（沒有從後面的扶他寫法，改成她貼上來）。
 - **篩選**：`futa_partner` 關掉時 $a 改成女性作者。選項 4 帶 `tendency:妄想`；夜課「照那本來演」在這一場用得到。
 
 ### 鏡廳外的名片（`ev_ad_recog_glass_lady`）
@@ -383,8 +383,8 @@
   1. 只在鏡子後面看（調查 13）。成功：認出一位企業高層，一則情報；失敗：什麼都沒看出來，時間 +4。
   2. 用針孔把鏡子後面的人錄下來（隱匿 19）。成功：素材一段（醜聞，品質 4）；失敗：被會員的保全請出去，旗標 `mirrorhall_banned`。
   3. 戴上面具走進去（誘惑 13）。大成功：兩位都選你，玻璃岸豔名 +2、一則情報；成功：一位選你；失敗：沒有人選你，你在旁邊看完全場（`tendency` 窺視 +1）。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none（大成功時 info）、circles=[[$pc,$a,$b]]（成功時只有 [[$pc,$a]]）。
-     男性主角（masc）：照常。玩家選：主角在中間（B，兩人都帶他），或主角在前面（A，$a 在中間）。百合（yuri）：$b 改成女性。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none（大成功時 info）、circles=[[$pc,$a,$b]]（成功時只有 [[$pc,$a]]）。玩家選：主角在中間（B，兩人都帶他），或主角在前面（A，$a 在中間）。
+     男性主角（masc）：`inherit` default，照常。百合（yuri）：`inherit` default，$b 改成女性。
 - **篩選**：選項 2 偷錄標 `target_unwilling`，關掉時不出現。選項 3 帶 `tendency:窺視`；夜課「有人在看」「全場都看過來」在這一場用得到。
 
 ### 隔壁的牆很薄（`ev_ad_venue_lovehotel`）
@@ -420,7 +420,8 @@
     1. 讓她帶你回糖罐（交涉 10）。成功：生命值回到一半、honey 好感 +2、`move` 糖罐；失敗：照樣帶回去，欠一個小人情。
     2. 自己站起來走（運動 13）。成功：沒事；失敗：又倒了一次，時間 +2。
     3. 跟她說謝謝，問她今晚有沒有事（誘惑 13）。成功：親密度 +5。
-       `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=並躺。百合（yuri）：照常。男性主角（masc）：照常（她本來就是女性）。玩家選：主角帶，或讓她帶。
+       `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=並躺。玩家選：主角帶，或讓她帶。
+       百合（yuri）、男性主角（masc）：`inherit` default，照常（她本來就是女性）。
   - 好心人：
     1. 讓他扶你去旅館坡休息（交涉 10）。成功：時間 +4、短休、親密度 +3；失敗：他扶你進旅館後拿走了你的現金（`cash` −50%，上限 C$300）。
     2. 謝謝他，叫一台浮空計程車（現金 −C$40）。
@@ -757,8 +758,8 @@
   2. 說你是胭脂堂的客人（表演 16）。成功：他們讓路；失敗：他們打電話去海棠樓問，rouge 敵對值 +2。
   3. 跑（運動 13）。成功：甩掉；失敗：被追進貨櫃城，時間 +1、狀態「受驚」。
   4. 問他們有什麼好玩的（誘惑 13）。成功：舊港豔名 +2、兩人的親密度 +3。
-     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]、`start_position`=夾在中間。
-     男性主角（masc）：$a、$b 換成女性與扶他。玩家選：主角在中間（B，兩人帶他），或主角在前面（A，$a 在中間）。
+     `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]、`start_position`=夾在中間。玩家選：主角在中間（B，兩人帶他），或主角在前面（A，$a 在中間）。
+     男性主角（masc）：`inherit` default，$a、$b 換成女性與扶他。百合（yuri）：`inherit` default，$a、$b 換成女性與扶他。
 - **篩選**：`tendency:野外` 相合時權重加成；兩位都被性別篩選關掉時選項 4 不出現。選項 1 的失敗是戰鬥，戰敗照那個勢力的戰敗事件。
 
 ### 蜂巢的阿姨們（`ev_ad_out_hive_aunties`）
