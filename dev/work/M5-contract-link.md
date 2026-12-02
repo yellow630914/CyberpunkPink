@@ -33,3 +33,8 @@ M5-away（`away.terms`）、M5-home-people（`home.people`、`home_room`）。�
 ## 完成時回報
 
 改了哪些檔、測試結果、`away.terms` 與 `home.people` 的格式夠不夠用（不夠的列出來，不自己改那兩個功能）、「工作的安排」要不要變成每週自動派（設計書沒寫，這一張沒做）、主角是契約人那一面有沒有需要接到派工與家園的（預期：沒有）。
+
+## 做完了（cpp-feature，2026-12-02）
+
+`features/contract/`：`holder.ts`（`awayTermsAnswer`、`homePeopleAnswer`、`jobKindOf`、`homeBlock` 多問 `home_room`、`adjustDraft` 的家務提醒）、`holderView.ts`（`job_kind`）、`index.ts`（用名字掛 `away.terms`、`home.people`；檔頭註解）、`model.ts`（幾個名字常數）。測試 `tests/features/M5-contract-link.test.ts`（18 條）。
+暫定讀法與缺的介面見回報（總指揮同步進設計書）。

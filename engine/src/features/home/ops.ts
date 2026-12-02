@@ -262,6 +262,18 @@ export function setMainDraft(k: Kernel, state: GameState, id: string, opts: Move
   const pool = cost > 0 ? payFor(state.money, cost) : null
   if (cost > 0 && pool === null) throw new ActionBlocked(`請人搬家要 ${formatAmount(cost)}，錢不夠。`)
   const hours = opts.hire ? rules.move_hired_hours : rules.move_self_hours
+  // 住戶與家務跟著搬到新的家（訪客不跟：他們是舊地方的客人）；曝光到搬家為止（DOWNTIME 7.10：被找到的是舊的地址）
+  if (from && from.id !== id) {
+    const to = h.bases[id]!
+    to.residents = from.residents
+    to.staff = from.staff
+    to.asked = from.asked
+    from.residents = []
+    from.staff = []
+    from.asked = {}
+    from.visitors = []
+  }
+  for (const b of Object.values(h.bases)) b.exposed_to = []
   h.main = id
   settleMain(h)
   const changes: Change[] = [...(pool && cost > 0 ? [{ op: pool, delta: -cost } as Change] : []), { op: 'time', minutes: hours * 60 }, writeHome(h)]

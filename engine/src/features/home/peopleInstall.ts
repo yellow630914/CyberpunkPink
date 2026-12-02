@@ -1,9 +1,9 @@
 // L6 功能 home：住戶、家務、訪客接上登錄表的地方（M5-home-people；install 與 ready 各呼叫一次）。
 //   條件  home_resident { npc?, type? }（住在家裡的人，含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }（家被那個勢力找到了）、
-//         home_room { for: 'resident' }（家裡還住得下一個要睡床的人：住戶上限與床位都還有）
+//         home_room { for: 'resident', npc? }（家裡還住得下一個要睡床的人：住戶上限與床位都還有；npc 已經是住得下的住戶也算）
 //   效果  home_burgle { n? }（闖空門：從不在保險箱與暗格的箱子裡拿走 1～3 種；看家的機娘或加固門讓它先過一次檢定）、home_expose { faction }（家被那個勢力找到了：上門的機率 ×2）、
 //         home_visitor { npc, hours? }（事件帶一個人上門：沒有擲）；都是 ai: false（只有內建的來源能用）
-//   掛鉤  rest.done（睡一覺之後：同居的人在 → 狀況 home_warmth，廚師在 → 狀況 well_fed）、time.passed（順序 15）、report.before（帶記號的草稿用新狀態重算變更）
+//   掛鉤  director.cast（spec.home：resident、lodger、cohabit、contract、visitor、staff：從家裡的這一類人挑一位當事件的登場角色）、rest.done（睡一覺之後：同居的人在 → 狀況 home_warmth，廚師在 → 狀況 well_fed）、time.passed（順序 15）、report.before（帶記號的草稿用新狀態重算變更）
 //   衍生  max_hp 加 provider（well_fed +2）、所有檢定的修正（home_warmth +1）：兩個都等 ready 才加（沒有 character 就沒有 max_hp）
 // 不讀別的功能的 state.ext：名冊問條件 in_roster，量表問 meterOf，契約人問掛點 home.people。
 
@@ -114,12 +114,15 @@ export function installPeople(k: Kernel): void {
     },
     describe: (c) => (c.faction === undefined ? '你的家要已經被人找到' : `你的家要已經被${factionName(k, c.faction)}找到`),
   })
-  k.conditions.register<Condition & { for?: string }>({
+  // npc（選填）：這個人已經是住得下的住戶（含契約人）就算還住得下（設定契約人的住處時他自己已經在名單裡）
+  k.conditions.register<Condition & { for?: string; npc?: string }>({
     kind: 'home_room', owner: OWNER,
-    validate: (raw) => (raw.for === 'resident' ? [] : ["for 只能是 'resident'（家裡還住得下一個人）"]),
-    test(_c, { state }: ConditionCtx) {
+    validate: (raw) => [...(raw.for === 'resident' ? [] : ["for 只能是 'resident'（家裡還住得下一個人）"]), ...(raw.npc === undefined || isText(raw.npc) ? [] : ['npc 要是角色的 id'])],
+    test(c, { state }: ConditionCtx) {
       const b = mainBase(state)
-      return !!b && roomForResident(k, state, b)
+      if (!b) return false
+      if (c.npc !== undefined && residentsOf(k, state, b).some((p) => p.npc === c.npc && p.fits)) return true
+      return roomForResident(k, state, b)
     },
     describe: () => '家裡要還住得下一個人（住戶上限與床位都還有）',
   })
@@ -185,6 +188,21 @@ export function installPeople(k: Kernel): void {
       return [writeHome(h), { op: 'rng', advance: 1 }]
     },
     describe: (e, ctx) => `${nameOf(ctx.state, e.npc)}上門來了`,
+  })
+
+  // ---- 登場角色（director.cast）：事件的 cast 寫 { role, home: 'resident' | 'lodger' | 'cohabit' | 'contract' | 'visitor' | 'staff' }，從家裡的這一類人裡挑一位 ----
+  // 居家事件的「同居的人準備了晚餐」「訪客過夜之後吃醋」要有人當登場角色；沒有這一類的人就不回答（導演退回臨時角色）。
+  k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
+    const want = spec.home
+    if (typeof want !== 'string') return
+    const b = mainBase(state)
+    if (!b) return
+    const now = toMinutes(state.time)
+    const res = residentsOf(k, state, b).filter((p) => p.fits)
+    const pool = (want === 'visitor' ? b.visitors.filter((v) => v.until > now).map((v) => v.npc) : want === 'staff' ? b.staff.flatMap((s) => (s.npc ? [s.npc] : [])) : res.filter((p) => want === 'resident' || p.kind === want).map((p) => p.npc))
+      .filter((id) => Object.hasOwn(state.actors, id) && id !== state.pc).sort()
+    if (pool.length === 0) return
+    return { actor: new Rng(hash32(state.rng.seed, 'home/cast', event, role, state.time.day)).pick(pool) }
   })
 
   // ---- 睡一覺之後：家的溫暖、吃得好（到下次睡一覺） ----

@@ -11,7 +11,7 @@ import { billsFeature, setBill } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
 import {
   DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, activeJobs, askLeave, bringBlock, bringChance, bringHome, burglePlan, comfortOf, enterDraft, fire, hire, hireBlock, hireChance, homeFeature, homeRules, invite, inviteBlock, inviteChance,
-  nextMorning, peopleView, peopleWhere, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, sleepersOf, stayOver, visitChance,
+  nextMorning, peopleView, peopleWhere, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, setMainDraft, sleepersOf, stayOver, visitChance,
 } from '../../src/features/home'
 import type { Placed } from '../../src/features/home'
 import { join, rosterFeature } from '../../src/features/roster'
@@ -1124,6 +1124,59 @@ describe('居家的觸發點', () => {
     const out = inHome()
     advance(out, 4 * 60)
     expect(actions(out, 'home.stay')).toHaveLength(0)
+  })
+})
+
+describe('搬家：住戶與家務跟著搬、曝光解除', () => {
+  it('搬進另一處當家：住戶與家務跟過去（住不下的另算）、訪客不跟、曝光解除；原來的家變安全屋沒有人', () => {
+    const g = inHome()
+    setAff(g, 'n_amy', 90)
+    g.commit(rolled(g, 'pass', () => invite(g.k, g.state, 'n_amy', 'cohabit')))
+    g.commit(hire(g.k, g.state, 'maid'))
+    g.commit(bringHome(g.k, g.state, 'n_ed', { invited: true }))
+    g.commit(draft(g.k.effects.resolve([{ kind: 'home_expose', faction: 'f_alpha' }] as never, effectCtx(g.k, g.state, { source: 'builtin' })).changes))
+    g.commit(rentDraft(g.k, g.state, 'r_one'))
+    g.commit(setMainDraft(g.k, g.state, 'r_one'))
+    const h = readHome(g.state)
+    expect(h.main).toBe('r_one')
+    expect(h.bases.r_one!.residents.map((r) => r.npc)).toEqual(['n_amy'])
+    expect(h.bases.r_one!.staff.map((s) => s.job)).toEqual(['maid'])
+    expect(h.bases.r_one!.visitors).toEqual([])
+    expect(h.bases.r_two).toMatchObject({ residents: [], staff: [], visitors: [], exposed_to: [] })
+    expect(test(g, { kind: 'home_exposed' })).toBe(false)
+    expect(test(g, { kind: 'home_resident', npc: 'n_amy' })).toBe(true)
+  })
+
+  it('home_room 的 npc：已經是住得下的住戶（含契約人）就算還住得下，滿了也一樣', () => {
+    const g = inHome()
+    contractAnswer = [{ owner: 'c', npc: 'n_cy', kind: 'contract' }, { owner: 'c', npc: 'n_di', kind: 'contract' }, { owner: 'c', npc: 'n_ed', kind: 'contract' }]
+    expect(test(g, { kind: 'home_room', for: 'resident' })).toBe(false)
+    expect(test(g, { kind: 'home_room', for: 'resident', npc: 'n_cy' })).toBe(true)
+    expect(test(g, { kind: 'home_room', for: 'resident', npc: 'n_amy' })).toBe(false)
+  })
+})
+
+describe('居家事件的登場角色（director.cast，spec.home）', () => {
+  const cast = (g: G, home: string) => g.k.hooks.run('director.cast', { state: g.state, event: 'ev_home', role: 'who', spec: { home } }).map((r) => (r.result as Rec).actor)
+
+  it('從家裡的這一類人裡挑一位；沒有這一類的人就不回答；別的 spec 不理', () => {
+    const g = inHome({ extra: [ROSTER_COND] })
+    expect(cast(g, 'resident')).toEqual([])
+    setAff(g, 'n_amy', 90)
+    g.commit(rolled(g, 'pass', () => invite(g.k, g.state, 'n_amy', 'cohabit')))
+    setRoster(g, 'n_bo', true)
+    setLoy(g, 'n_bo', 60)
+    g.commit(invite(g.k, g.state, 'n_bo', 'lodger'))
+    g.commit(bringHome(g.k, g.state, 'n_ed', { invited: true }))
+    expect(cast(g, 'cohabit')).toEqual(['n_amy'])
+    expect(cast(g, 'lodger')).toEqual(['n_bo'])
+    expect(cast(g, 'visitor')).toEqual(['n_ed'])
+    expect(['n_amy', 'n_bo']).toContain(cast(g, 'resident')[0])
+    expect(cast(g, 'contract')).toEqual([])
+    expect(cast(g, 'staff')).toEqual([])
+    expect(g.k.hooks.run('director.cast', { state: g.state, event: 'e', role: 'r', spec: { npc: 'n_amy' } as never })).toEqual([])
+    contractAnswer = [{ owner: 'c', npc: 'n_cy', kind: 'contract' }]
+    expect(cast(g, 'contract')).toEqual(['n_cy'])
   })
 })
 
