@@ -60,3 +60,4 @@
 - （M5-contract-link 回報）home 的內建家務（DEFAULT_STAFF_JOBS）與 away 的內建派工（DEFAULT_AWAY_JOBS）不在 k.content，契約認不出內建的 maid 等——修法：home 與 away 把內建種類登記進 k.content（建議，收尾修正批）。
 - （M5-home-people 回報）紅：全套 9 紅／7 檔（皆非本張，已知的 pick.*、media run.say、contract.probe 等）；M5-ai-media.test.ts 有未使用匯入的 tsc 錯。引擎欠帳：`ReportBeforeAnswer` 加 `triggers`（rest 睡醒觸發點帶住戶與家務）；帳房從保險箱自動付工錢與房租（bills 只認帳戶與現金）；同居「沒有被別人包住」；security 沒有 lying_low 消退（躲風頭 ×2 沒有消費者）；討債用結算前的欠繳週數；條件 `lover` 沒人提供；樣本事件缺「鄰里不差」條件、「一則傳聞」效果、「違禁品沒收」效果、「藏匿量」條件、據點內戰鬥入口；`people.extraResidentCap` 留給 M5-shop。
 - （M5-home-links 回報）核心 `rest.done` 加選填 `spot`（現在用狀態副本的旗標 `rest.sleeping_at` 繞，cpp-architect 換掉）；暗格內容搬家時留在舊家——使用者定「都跟著走」，暗格內容也要搬（收尾修正批）；cyberware modify／bridge 是否比照在家侵入度上限；接入室多人一起潛沒檢查隊友有沒有橋與艙數上限；sink view 沒顯示 snug 額外下降；示意包要二級住處＋工作台（M5-ui-home）；`at_own_shop` 欄位暫寫 `shop: 'relay'`，與 M5-shop 對齊。
+- （使用者 2026-12-02）躲風頭的人住在據點時敵對值消退 ×2：security 讀 `home_resident { npc }` 接上；討債改成欠繳滿 2 週起每週一一件（確認 home weekly 照此）。
