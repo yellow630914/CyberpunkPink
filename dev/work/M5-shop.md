@@ -55,3 +55,7 @@ M5-home-people、M5-away（`away.jobs` 的宣告；沒有也跑得起來）、M5
 ## 完成時回報
 
 改了哪些檔、測試結果、三個「設計書沒寫、先這樣做」的地方（沒有店長的那一週、賠錢、階段的倍率）、診所與同人工坊要 0019 的 medical、craft 讀什麼條件、media 的剪片地點要不要認轉播站。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎 `features/home/` 新增 `shopModel.ts`（shop_kind 五筆內建與格式、`home_rule.shop` 規則）、`shop.ts`（開店、店長、每週營收與結算、附帶、在自己的店工作、階段、shopView）、`shopGate.ts`（三級一樓店面圖進不進得去）、`shopInstall.ts`（內容種類、條件 `has_shop`／`at_own_shop`、記號變更 `shop.mark`、掛點 `away.jobs`、`report.after`）。改 `model.ts`（`Base.store`、`ShopRow`、`ShopLast`、`storeReleaseChanges`）、`index.ts`（帳單收集與結算、`studio_slots`、`home_rule` 驗證、匯出）、`enter.ts`（進門補一樓的牆）、`place.ts`（沒開店一樓擺不了）、`people.ts`（`extraResidentCap`）、`weekly.ts`（黑診所的 `shop_bonus`、上門 `at_shop`）、`uses.ts`（一樓列 `shop` 入口）、`ops.ts`（退租、賣掉放走店長；搬家雇來的店長不跟著搬）；`features/work/index.ts`（`usesOf` 在 `at_own_shop` 成立時多列 `shop.shift`）。測試 `engine/tests/features/M5-shop.test.ts`（50 條）。
