@@ -40,3 +40,9 @@ M5-social。排在 M5-ui-opinion 之後（都改 `stores/engine.ts`）；它不�
 ## 完成時回報
 
 改了哪些檔、測試結果、用了哪個字母鍵、UI 要補的那一節的草稿（區塊、資訊、操作三欄的表，給文件代理）。
+
+## 做完了（2026-12-02）
+
+- 新增 `ui/src/dialogs/SocialDialog.vue`、`ui/src/lib/socialView.ts`、`ui/tests/social/M5-ui-social.test.ts`（10 條）。
+- 改 `stores/engine.ts`（只加 `social` 轉接）、`stores/ui.ts`、`DialogHost.vue`、`MainScreen.vue`（工具列「社群」）、`lib/keys.ts`（字母鍵 P＋快捷鍵表）、`components/media/PublishPane.vue`（「發一篇文」接上，帶 `source` 與 `tab: 'mine'`）、`tests/media/M5-ui-media.test.ts`（發文入口那條改成亮的）。
+- 測試：social 10 過、media＋opinion＋keys 共 78 過；`vue-tsc --noEmit` 0 錯；紅 0。
