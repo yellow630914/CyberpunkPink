@@ -6,6 +6,7 @@
 
 import type { ActorId, AttrId, CheckRoll, ContentEntry, GameState, Kernel } from '../../core'
 import { ActionBlocked, REP_TIERS, REP_TIER_NAME, clone, isRecord, isSafeInt, repTierOf, rollCheck } from '../../core'
+import { opinionRuleProblems } from './opinion'
 
 export const OWNER = 'fixer'
 /** state.ext 的鍵 */
@@ -213,6 +214,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (bad) p.push(bad)
   }
   p.push(...netRuleProblems(e))
+  p.push(...opinionRuleProblems(e))
   return p
 }
 
@@ -310,8 +312,8 @@ export interface UnknownItem {
   /** 揭開之後給玩家看的內容 */
   text: string
   reveal: Reveal
-  /** 這一項說的是哪一面（M3：內海階段的蕾絲、守備、路標 net；沒寫是整個階段或現實面） */
-  face?: 'meat' | 'net'
+  /** 這一項說的是哪一面（M3：內海階段的蕾絲、守備、路標 net；M5：輿論階段的對手與議題標 opinion；沒寫是整個階段或現實面） */
+  face?: 'meat' | 'net' | 'opinion'
 }
 
 /** 一件具體的副本（commission 這個內容種類的格式）；這個功能只讀它的幾個欄位，其餘原樣帶進副本。 */
@@ -381,7 +383,7 @@ export function offerProblems(o: unknown): string[] {
       else seen.add(u.id)
       if (!(CATS as readonly unknown[]).includes(u.cat)) p.push(`${at}.cat 只能是 ${CATS.join('、')}`)
       if (!isText(u.text)) p.push(`${at}.text 要是文字`)
-      if (u.face !== undefined && u.face !== 'meat' && u.face !== 'net') p.push(`${at}.face 只能是 meat 或 net`)
+      if (u.face !== undefined && u.face !== 'meat' && u.face !== 'net' && u.face !== 'opinion') p.push(`${at}.face 只能是 meat、net 或 opinion`)
       const r = revealProblem(u.reveal, stages)
       if (r) p.push(`${at}.${r}`)
     })

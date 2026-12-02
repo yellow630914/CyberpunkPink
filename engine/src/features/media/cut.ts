@@ -130,7 +130,7 @@ export function clipNumbers(k: Kernel, state: GameState, o: { quality: number; a
   add(draw, `${a.name}角度`, a.draw)
   if (o.celebrity) add(draw, '涉及名人', rules.draw.celebrity)
   if (o.types.includes('intimate')) add(draw, '豔名', fameLevel(k, state, rules))
-  // 視角的加成（某人的 POV、無人機、監視器）與多機位：一支片只要有一段來源符合就加一次（MEDIA 2.2、第 3 節）
+  // 視角的加成（主角的 POV、空拍、監視器）與多機位：一支片只要有一段來源符合就加一次（MEDIA 2.2、第 3 節）
   for (const p of o.pov?.draw ?? []) add(draw, p.label, p.value)
   if (o.pick === 'draw') add(draw, '剪輯的巧思', 1)
   const trust: Part[] = [{ label: '品質 × ' + rules.trust.mult, value: o.quality * rules.trust.mult }]

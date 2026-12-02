@@ -1,5 +1,6 @@
-// L6 功能 live 的鏡頭（MEDIA 第 6 節、1.2、1.3 節；dev/work/M5-media-pov.md 要做的 6）：開播時選用哪個鏡頭。
-// 隊上有哪些鏡頭只問掛點 media.cameras（media 回答：錄影義體、錄影無人機、架好的攝影機各一筆；不 import media）。
+// L6 功能 live 的鏡頭（MEDIA 第 6 節、1.2、1.3 節；dev/work/M5-media-pov.md 要做的 6、M5-media-cam.md 要做的 5）：開播時選用哪個鏡頭。
+// 隊上有哪些鏡頭只問掛點 media.cameras（media 回答：錄影義體、戴著或夾好的攝影臂、錄影無人機各一筆；不 import media）。
+// 能開播的鏡頭是錄影義體、攝影臂、無人機；監視器（含針孔）與別人的義眼不能（media 不列，這裡再擋一次：視角是 cctv 或 other_pov 的不收）。
 //   沒有人回答這個掛點（沒裝 media）：不要求鏡頭，照舊開得了、沒有鏡頭可選。
 //   有人回答、清單是空的：隊上沒有任何一種鏡頭來源，開不了播。
 //   選用的那一個鏡頭的視角就是這場直播的視角，也是播完留下的紀錄的視角（settle.ts 交給 media.record 的 hint）。
@@ -15,11 +16,14 @@ type AnyHook = (name: string, payload: unknown) => Array<{ owner: string; result
 
 export type CameraChoice = SessionCamera
 
-const NONE = '隊上沒有任何一種鏡頭（錄影義體、錄影無人機或架好的攝影機），開不了直播。'
+const NONE = '隊上沒有能開直播的鏡頭（錄影義體、戴著或夾好的攝影臂、錄影無人機；監視器與別人的義眼不能開直播），開不了直播。'
+
+/** 這些視角的鏡頭不能開直播（MEDIA 第 6 節） */
+const NO_LIVE_POVS: readonly string[] = ['cctv', 'other_pov']
 
 /** media 回答的鏡頭清單的一筆讀成選項（格式不對的略過）。 */
 function readChoice(v: unknown): CameraChoice | null {
-  if (!isRecord(v) || !isText(v.id) || !isText(v.by) || !isRecord(v.pov) || !isText(v.pov.kind)) return null
+  if (!isRecord(v) || !isText(v.id) || !isText(v.by) || !isRecord(v.pov) || !isText(v.pov.kind) || NO_LIVE_POVS.includes(v.pov.kind)) return null
   return {
     id: v.id, label: typeof v.label === 'string' ? v.label : v.id, pov: { kind: v.pov.kind, ...(isText(v.pov.who) ? { who: v.pov.who } : {}) },
     pov_text: typeof v.pov_text === 'string' ? v.pov_text : v.pov.kind, by: v.by, grade: typeof v.grade === 'number' && Number.isFinite(v.grade) ? v.grade : 1, first_person: v.first_person === true,

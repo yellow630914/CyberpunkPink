@@ -29,7 +29,7 @@ interface FootageEffect extends Effect {
   forged?: boolean
   exclusive?: boolean
   origin?: Origin
-  /** 視角（事件給監視器、別人的 POV 的入口；沒寫是「某人的 POV」，MEDIA 2.2） */
+  /** 視角（事件給監視器、別人的 POV 的入口；沒寫是「主角的 POV」，MEDIA 2.2） */
   pov?: Pov
 }
 

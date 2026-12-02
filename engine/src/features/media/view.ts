@@ -103,7 +103,7 @@ export function mediaView(k: Kernel, state: GameState): MediaView {
   const rules = mediaRules(k)
   const who = recorderOf(k, state)
   return {
-    lenses: lensInfos(k, state), cams: camRows(k, state), rec: m.rec, recording: isRecording(k, state), recorder: who ? { id: who.id, name: state.actors[who.id]?.name ?? who.id, grade: who.grade } : null,
+    lenses: lensInfos(k, state, true), cams: camRows(k, state), rec: m.rec, recording: isRecording(k, state), recorder: who ? { id: who.id, name: state.actors[who.id]?.name ?? who.id, grade: who.grade } : null,
     records: Object.values(m.records).sort((a, b) => b.at - a.at || seqOf(b.id) - seqOf(a.id)).map((r) => rowOf(k, state, r)),
     footage: Object.values(m.footage).sort((a, b) => b.made_at - a.made_at || seqOf(b.id) - seqOf(a.id)).map((f) => ({
       ...materialOfFootage(k, state, f, rules), spent: f.uses <= 0, made_at: f.made_at, origin: f.origin, authentic: f.authentic, from_record: f.from_record ?? null,

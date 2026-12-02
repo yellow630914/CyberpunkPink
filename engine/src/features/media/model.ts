@@ -27,6 +27,8 @@ export const RULE_KIND = 'media_rule'
 export const REC_STAT = 'rec_grade'
 /** 隊上帶著的錄影無人機（感測器帶內建錄影）的等級 0～5：只定義、預設 0，由裝備或組裝成品的效果 { stat: 'drone_rec' } 給（M5-media-pov） */
 export const DRONE_REC_STAT = 'drone_rec'
+/** 戴在身上的攝影臂的等級（飾品通用格；0～3，只定義、預設 0）：攝影臂（飾品）的被動效果寫 { stat: 'arm_rec', amount: 等級 }，戴著的人就有一個隨身鏡頭（M5-media-cam） */
+export const ARM_REC_STAT = 'arm_rec'
 export const QUALITY_STAT = 'footage_quality'
 export const CAP_STAT = 'footage_cap'
 
@@ -139,10 +141,10 @@ export interface MediaRules {
   keep: { type: MediaType; quality_min: number; floor: number }
   /** 勢力的資料沒寫等級時當幾級（V8） */
   grade_default: number
-  /** 視角（MEDIA 2.2、第 3 節；M5-media-pov）：看點與可信的加減（POV 的親密與戰鬥 +1、無人機的戰鬥 +1、監視器看點 −1 與可信 +2、別人的 POV 可信 +2、多機位 +1）、監視器與別人的 POV 的等級（品質的上限） */
+  /** 視角（MEDIA 2.2、第 3 節；M5-media-pov、M5-media-cam）：看點與可信的加減（主角的 POV 的親密與戰鬥 +1、空拍的戰鬥 +1、監視器看點 −1 與可信 +2、別人的 POV 的罪證類可信 +2、多機位 +1）、監視器與別人的 POV 的等級（品質的上限） */
   pov: { pov_draw: number; drone_draw: number; cctv_draw: number; cctv_trust: number; other_trust: number; multi_draw: number; cctv_grade: number; other_grade: number }
-  /** 攝影機（ITEMS 第 6 節）：腳架重架花的分鐘、針孔留下花的分鐘、手持的人戰鬥中每回合少回的行動點 */
-  cam: { tripod_minutes: number; pinhole_minutes: number; hand_ap: number }
+  /** 攝影臂與針孔（ITEMS 第 6 節、MEDIA 2.2 節）：夾在定點的攝影臂換地方花的分鐘、藏針孔花的分鐘、戰鬥中收合或拆裝攝影臂花的行動點 */
+  cam: { clamp_minutes: number; pinhole_minutes: number; arm_ap: number }
 }
 
 export const DEFAULT_MEDIA_RULES: MediaRules = {
@@ -164,8 +166,8 @@ export const DEFAULT_MEDIA_RULES: MediaRules = {
   deal: { dc: 13, per_grade: 2, cash_mult: 2, fail_hostility: 5, floor: 5 },
   keep: { type: 'crime', quality_min: 4, floor: 5 },
   grade_default: 2,
-  pov: { pov_draw: 1, drone_draw: 1, cctv_draw: -1, cctv_trust: 2, other_trust: 2, multi_draw: 1, cctv_grade: 2, other_grade: 3 },
-  cam: { tripod_minutes: 240, pinhole_minutes: 10, hand_ap: 1 },
+  pov: { pov_draw: 1, drone_draw: 1, cctv_draw: -1, cctv_trust: 2, other_trust: 2, multi_draw: 1, cctv_grade: 1, other_grade: 3 },
+  cam: { clamp_minutes: 240, pinhole_minutes: 10, arm_ap: 1 },
 }
 
 /** 新加的幾組數字：每一格的合法範圍（有小數的）。 */
@@ -177,7 +179,7 @@ const NEW_RULE_FIELDS: Record<string, Record<string, [number, number]>> = {
   deal: { dc: [1, 40], per_grade: [0, 10], cash_mult: [0, 20], fail_hostility: [0, 100], floor: [0, 100] },
   keep: { quality_min: [1, 5], floor: [0, 100] },
   pov: { pov_draw: [0, 5], drone_draw: [0, 5], cctv_draw: [-5, 0], cctv_trust: [0, 10], other_trust: [0, 10], multi_draw: [0, 5], cctv_grade: [1, 5], other_grade: [1, 5] },
-  cam: { tripod_minutes: [0, 1440], pinhole_minutes: [0, 1440], hand_ap: [0, 3] },
+  cam: { clamp_minutes: [0, 1440], pinhole_minutes: [0, 1440], arm_ap: [0, 3] },
 }
 const finiteIn = (v: unknown, lo: number, hi: number, int = false): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi && (!int || Number.isInteger(v))
 /** 這幾組的數字都是整數（看點、分鐘、行動點） */
@@ -298,7 +300,7 @@ export interface RecordEntry {
   tags?: string[]
   /** 轉成了哪一段素材 */
   made?: string
-  /** 視角（這一則是從哪個鏡頭看出去的；MEDIA 2.2）。舊存檔沒有的當「某人的 POV」（不帶人） */
+  /** 視角（這一則是從哪個鏡頭看出去的；MEDIA 2.2）。舊存檔沒有的當「主角的 POV」（不帶人） */
   pov: Pov
   /** 沒有寫視角的舊寫法（舊存檔、media.add 不帶 pov）：鏡頭等級不當品質的上限，照舊 */
   legacy?: true
@@ -323,7 +325,7 @@ export interface Footage {
   self: boolean
   adult: boolean
   tags?: string[]
-  /** 視角（從紀錄帶過來，之後不變）與同一件事的鍵；沒有的當「某人的 POV」、沒有鍵 */
+  /** 視角（從紀錄帶過來，之後不變）與同一件事的鍵；沒有的當「主角的 POV」、沒有鍵 */
   pov: Pov
   event?: string
 }
@@ -383,21 +385,22 @@ export interface StagePending {
   cut?: string[]
 }
 
-/** 一台攝影機的架設（ITEMS 第 6 節；M5-media-pov）：hand 手持（要有人拿）、worn 運動（別在身上）、tripod 腳架（架在這個地點）、pinhole 針孔（留在現場） */
-export const CAM_KINDS = ['hand', 'worn', 'tripod', 'pinhole'] as const
+/**
+ * 一台架在現場的鏡頭（ITEMS 第 6 節、MEDIA 2.2 節；M5-media-cam）：clamp 拆下來夾在定點的攝影臂（固定機位）、pinhole 自己藏的針孔（監視器）。
+ * 戴在身上的攝影臂不在這裡：它是飾品通用格裡的東西，由衍生數值 arm_rec 帶出來（lens.ts）。
+ */
+export const CAM_KINDS = ['clamp', 'pinhole'] as const
 export type CamKind = (typeof CAM_KINDS)[number]
-export const CAM_NAME: Record<CamKind, string> = { hand: '手持攝影機', worn: '運動攝影機', tripod: '腳架攝影機', pinhole: '針孔攝影機' }
+export const CAM_NAME: Record<CamKind, string> = { clamp: '攝影臂（夾在定點）', pinhole: '針孔攝影機' }
 export const isCamKind = (v: unknown): v is CamKind => (CAM_KINDS as readonly unknown[]).includes(v)
 /** 架在哪裡（和 state.location 比：每一欄都一樣才算在這個地點） */
 export interface CamPlace { district?: string; block?: string; facility?: string }
 export interface Cam {
   uid: string
-  /** 背包裡那一件攝影機的物品 id */
+  /** 背包裡那一件攝影臂或針孔的物品 id */
   item: string
   kind: CamKind
-  /** hand 拿著的人（角色 id，或 'producer'：頻道編制的製作）、worn 戴著的人 */
-  holder?: string
-  /** tripod、pinhole 架在哪裡 */
+  /** 夾在、藏在哪裡 */
   place?: CamPlace
 }
 
@@ -409,7 +412,7 @@ export interface MediaState {
   /** 片（M5-media-cut） */
   clips: Record<string, Clip>
   stage: StagePending | null
-  /** 攝影機的架設（拿著、別著、架著；M5-media-pov） */
+  /** 夾在定點的攝影臂與藏好的針孔（M5-media-pov、M5-media-cam） */
   cams: Cam[]
 }
 
@@ -486,9 +489,12 @@ function readCams(v: unknown): Cam[] {
   if (!Array.isArray(v)) return []
   const out: Cam[] = []
   for (const c of v) {
-    if (!isRecord(c) || !isText(c.uid) || !isText(c.item) || !isCamKind(c.kind) || out.some((x) => x.uid === c.uid)) continue
+    // 舊存檔（六種視角時代）：腳架讀成夾在定點的攝影臂；手持、運動沒有對應的東西，丟掉
+    if (!isRecord(c)) continue
+    const kind = c.kind === 'tripod' ? 'clamp' : c.kind
+    if (!isText(c.uid) || !isText(c.item) || !isCamKind(kind) || out.some((x) => x.uid === c.uid)) continue
     const place = isRecord(c.place) ? { ...(isText(c.place.district) ? { district: c.place.district } : {}), ...(isText(c.place.block) ? { block: c.place.block } : {}), ...(isText(c.place.facility) ? { facility: c.place.facility } : {}) } : undefined
-    out.push({ uid: c.uid, item: c.item, kind: c.kind, ...(isText(c.holder) ? { holder: c.holder } : {}), ...(place ? { place } : {}) })
+    out.push({ uid: c.uid, item: c.item, kind, ...(place ? { place } : {}) })
   }
   return out
 }
@@ -572,7 +578,7 @@ function stepBonus(table: Array<[number, number]>, n: number): number {
   return out
 }
 
-const LENS_NAME: Record<Pov['kind'], string> = { self_pov: '錄影義體', follow: '錄影義體', drone: '無人機感測器', camera: '攝影機', cctv: '監視器', other_pov: '別人的義眼' }
+const LENS_NAME: Record<Pov['kind'], string> = { self_pov: '錄影義體', follow: '錄影義體', worn: '攝影臂', fixed: '攝影臂', drone: '無人機感測器', cctv: '監視器', other_pov: '別人的義眼' }
 const sum = (ps: Array<{ value: number }>): number => ps.reduce((n, p) => n + p.value, 0)
 
 /** 一則紀錄現在轉成素材的品質與每一項（V5；上限看那個鏡頭的等級，MEDIA 2.2 節）。 */
@@ -689,6 +695,8 @@ export interface LensInfo {
   by: string
   grade: number
   first_person: boolean
+  /** 能不能開直播（監視器含針孔不能） */
+  live: boolean
 }
 
 export type SpendAnswer = { changes: Change[]; material: Material } | { block: string }

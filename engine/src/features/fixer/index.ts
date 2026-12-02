@@ -29,6 +29,17 @@
 //   規則  fixer_rule 多（另放 DEFAULT_FIXER_NET_RULES、fixerNetRules 讀；資料檔之後由 M3-data-rules 補）trace_start: { noted, wanted, scout_alert }、net_layers（內海階段數 → 各用哪一層）、net_branch_skills（內海潛行分支看哪幾項基本功）
 //   出發  go 算 setup.trace_start：目標勢力的敵對值（問條件 hostility_tier：記名以上 noted、通緝 wanted；委託有內海階段才算）與踩點驚動的取最高的；traceStartOf 是同一個算法
 //   未知  內海階段多蕾絲、守備、路的未知（UnknownItem.face 標 net；scoutView 的 UnknownRow.face 照面標出來）；簡報 BoardRow.net 給「主面是內海」的一句話與「要有甲板」的提醒（衍生數值 deck_grade）
+// 輿論面（M5-fixer-opinion；opinion.ts、gen.ts、scout.ts、board.ts；dev/adr/0020 第六節）：
+//   模板  commission_type 多選填的 opinion: { topic_kind, scores?, target_cell?, types?, from_links?, base?, results? }（主面是輿論的類型一定要寫；decisive 可以不寫）與 stream_goals（直播目標的候選）；
+//         階段的面列了 opinion、類型有 opinion 欄、世界裡有人登記 face.opinion 才生成輿論面；沒有登記或類型沒有欄位時每個階段的輿論選項拿掉（主面是輿論的類型因此抽不到）
+//   生成  faces.opinion：{ branches（assault、模板的 talk、連動開的路、踩點開的路；沒有潛行）、rounds（最後一個階段 6、其餘 4）、gives、opponent?（主面是輿論時前面的短戰蓋較低的強度）}；
+//         副本的 opinion_setup：topic（id tp_<委託 id>、kind、rounds、scores、involves：攻方是目標勢力、守方〔滅火、洗白〕是委託人 commission.employer，沒有委託人退回目標勢力）、
+//         opponent（pr_opponent 有 faction 是目標勢力的就用它的 id，沒有 pr_generic；強度＝等級表 I～II 1、III～IV 2、V 3，大型 +1 上限 3，短戰 −1 下限 1）、base、from_links（只留拿得到的連動）；
+//         links 多 op_major／op_minor／op_lost（模板的 results 有寫才放）；stream_goals（模板有候選、世界裡有人定義 stream_goal 才寫，一到三個）
+//   規則  fixer_rule/default 的 opinion 欄（DEFAULT_FIXER_OPINION_RULES、fixerOpinionRules 讀；資料檔由 M5-data-rules 補）：strength、large_plus、short_minus、strength_min／max、rounds、short_rounds、
+//         presets（OPINION 3.2 的四列分數）、kind_scores（每一型挑哪幾列）、kind_types、scout_open、stream_goals
+//   踩點  輿論階段多對手與強度（守備那一類，UnknownItem.face 標 opinion）、整件委託一項議題哪幾格值錢（目標那一類）、可能多一條踩點開出來的路（open 聲量）；簡報 BriefView.main_hint 寫「可以帶素材或片進去」
+//   亂數  這一批的抽籤各用自己的用途字串（commission_gen/<標籤>/opinion/scores、…/opinion/scout、…/stream），沒有輿論面的委託與以前一模一樣
 // 報酬欄多的一樣東西（M4-part-sources；board.ts、gen.ts、pay.ts）：
 //   掛點  fixer.reward（這個功能宣告，別的功能回答；寫法照 scan.carried）：
 //         [{ state, phase: 'offer' | 'payout', fixer, commission: { id, kind?, grade, employer? }, seed, rating? }, RewardExtra | void]
@@ -74,8 +85,13 @@ export { WALLET_NAME, payoutDraft, splitOf, splitPreview } from './pay'
 export { repChanges, repGainOf, repNonCommissionCeil } from './rep'
 export type { RepGain, RepRelation } from './rep'
 export {
+  DEFAULT_FIXER_OPINION_RULES, DEFENDING_KINDS, OPINION_CELLS, OPINION_CELL_NAME, OPINION_KINDS, OPINION_KIND_NAME,
+  buildOpinionSetup, fixerOpinionRules, opinionRuleProblems, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, valuableCells,
+} from './opinion'
+export type { FixerOpinionRules, FromLinkTemplate, OpinionBuild, OpinionKind, OpinionSetupDraft, OpinionTemplate, ResultLink } from './opinion'
+export {
   DEFAULT_GEN_RULES, GEN_FACES, GEN_RETRIES, GEN_RULE_KIND, GEN_SCALES, LINK_KIND, MODIFIER_KIND, OFFERS_PER_DAY, TYPE_KIND,
-  commissionIdOf, eligibleTypes, generate, generateTrace, genProblems, genRuleProblems, genRules, linkProblems, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems,
+  commissionIdOf, eligibleTypes, facesOf, generate, generateTrace, genProblems, genRuleProblems, genRules, linkProblems, modifierProblems, offerIdOf, offerSeed, offersFor, registeredFaces, stagePlan, typeProblems,
 } from './gen'
 export type { DecisiveDef, GenFace, GenOpts, GenRules, GenTrace, LinkEntry, ModifierEffect, ModifierEntry, NetTemplate, StageTemplate, TypeEntry } from './gen'
 export type { Split, SplitOutside, SplitSegment, Wallet } from './pay'

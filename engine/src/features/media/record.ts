@@ -3,7 +3,7 @@
 //   report.before（commission.milestone）  階段做完那一拍：把暫存加上那一拍的資料出一則；輿論面的階段不出
 //   media.record（別的功能請它記：直播）
 //   rewind.keep                            回到快照：索引、素材庫、流水號用回去之前的；回去之後才記的紀錄標 retracted（直播的改標 lost）
-// 有沒有錄到（V6）在記的那一刻定：錄影開著、在場有鏡頭（義體、無人機、攝影機；lens.ts）、這個地方沒有標 no_rec。沒錄到的照樣記，by 是 null。
+// 有沒有錄到（V6）在記的那一刻定：錄影開著、在場有鏡頭（義體、攝影臂、無人機、針孔；lens.ts）、這個地方沒有標 no_rec。沒錄到的照樣記，by 是 null。
 // 一件事結束時在場的每一個鏡頭各記一則（M5-media-pov；MEDIA 2.2 節）：每一則帶自己的視角（pov），同一件事的幾則共用一個 event 鍵。
 
 import type { ActivityEndReturn, BattleState, Change, GameState, Kernel, ReportDraft } from '../../core'
@@ -11,8 +11,8 @@ import { OUTCOME_NAME, isRecord, isSafeInt } from '../../core'
 import type { RecordInit } from './ops'
 import type { Involves, Mark, Miss, RecordEntry, RecordHint, RecordSource } from './model'
 import { EXT, MARKS, eventOfSource, isText, isType, mediaRules, mediaValue, minutesNow, readMedia } from './model'
-import type { Lens } from './lens'
-import { downedDrones, lensesOf } from './lens'
+import type { Lens, LensAdjust } from './lens'
+import { adjustOf, downedDrones, lensesOf } from './lens'
 import type { Pov } from './pov'
 import { legacyPov, povSelf, readPov } from './pov'
 
@@ -71,12 +71,12 @@ export function recStatus(k: Kernel, state: GameState, extra: { hint?: RecordHin
  * 這一刻在錄的每一個鏡頭（或沒錄到的原因）：錄影關著（off）、在場沒有任何鏡頭（none）、這個地方不准錄（banned，在場的鏡頭都被擋）。
  * direct 是直接指定的那一個鏡頭（直播開播時選的）：只看它，不看在場的其他鏡頭。事件給的監視器、別人的 POV（hint.pov）不受開關與「不准錄」影響。
  */
-export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[]; direct?: RecLens } = {}): { lenses: RecLens[]; miss?: Miss } {
+export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[]; direct?: RecLens; adjust?: LensAdjust } = {}): { lenses: RecLens[]; miss?: Miss } {
   const rules = mediaRules(k)
   const hp = readPov(extra.hint?.pov)
   const givenPov = hp && (hp.kind === 'cctv' || hp.kind === 'other_pov') ? hp : null
   const given: RecLens[] = givenPov ? [{ id: `given:${givenPov.kind}`, pov: givenPov, by: extra.hint?.by ?? state.pc ?? '', grade: extra.hint?.grade ?? (givenPov.kind === 'cctv' ? rules.pov.cctv_grade : rules.pov.other_grade) }] : []
-  const own: RecLens[] = extra.direct ? [extra.direct] : lensesOf(k, state).map((l: Lens) => ({ id: l.id, pov: l.pov, by: l.by, grade: l.grade }))
+  const own: RecLens[] = extra.direct ? [extra.direct] : lensesOf(k, state, extra.adjust).map((l: Lens) => ({ id: l.id, pov: l.pov, by: l.by, grade: l.grade }))
   if (!readMedia(state).rec) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'off' }
   if (own.length === 0) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'none' }
   if (noRecHere(k, state, extra)) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'banned' }
@@ -110,6 +110,8 @@ export interface RecordOpts {
   cut?: string[]
   /** 直接指定的鏡頭（直播開播時選的；hint 的 pov、by、grade） */
   direct?: boolean
+  /** 戰鬥中收合與拆裝的攝影臂（battle.ts） */
+  adjust?: LensAdjust
 }
 
 /**
@@ -122,7 +124,7 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
   const base: Mark[] = union(input.marks ?? [], hintMarks(hint)).filter((m): m is Mark => (MARKS as readonly unknown[]).includes(m) && m !== 'self' && m !== 'cut_short')
   const hp = readPov(hint.pov)
   const direct = opts.direct === true && hp && isText(hint.by) ? { id: `direct:${hp.kind}`, pov: hp, by: hint.by, grade: hint.grade ?? 1 } : undefined
-  const status = lensStatus(k, state, { hint, people: input.people ?? input.involves?.people ?? [], ...(direct ? { direct } : {}) })
+  const status = lensStatus(k, state, { hint, people: input.people ?? input.involves?.people ?? [], ...(direct ? { direct } : {}), ...(opts.adjust ? { adjust: opts.adjust } : {}) })
   const type = hint.type !== undefined && isType(hint.type) ? hint.type : rules.source_type[input.typeKey ?? input.source.kind] ?? rules.source_type[input.source.kind] ?? 'daily'
   const tags = union(input.tags ?? [], hint.tags ?? [])
   const shared = {
@@ -136,7 +138,7 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
   }
   return status.lenses.map((l) => ({
     ...shared, by: l.by, grade: l.grade, pov: { ...l.pov },
-    marks: [...base, ...(povSelf(l.pov, hint.self) ? ['self' as const] : []), ...(l.id.startsWith('drone:') && (opts.cut ?? []).includes(l.id) ? ['cut_short' as const] : [])],
+    marks: [...base, ...(povSelf(l.pov, hint.self, state.pc ?? undefined) ? ['self' as const] : []), ...(l.id.startsWith('drone:') && (opts.cut ?? []).includes(l.id) ? ['cut_short' as const] : [])],
   }))
 }
 
@@ -167,7 +169,7 @@ const nameOf = (k: Kernel, kind: string, id: string): string => {
   return isText(n) ? n : id
 }
 
-interface Found { input: RecordInput; stage: { marks: Mark[]; people: string[]; factions: string[]; cut?: string[] }; cut?: string[] }
+interface Found { input: RecordInput; stage: { marks: Mark[]; people: string[]; factions: string[]; cut?: string[] }; cut?: string[]; adjust?: LensAdjust }
 
 function fromBattle(k: Kernel, p: EndPayload): Found | null {
   const b = p.state.battle
@@ -183,7 +185,7 @@ function fromBattle(k: Kernel, p: EndPayload): Found | null {
   const last = b.steps[b.steps.length - 1]
   // 戰鬥中被擊落的無人機：那一台的紀錄只錄到被擊落為止（cut_short）
   const cut = downedDrones(b)
-  return { input: { source: { kind: 'battle', ref: b.id, ...(last ? { report: last } : {}) }, label, marks, involves: { factions, people }, hint, people, event: `battle:${b.id}` }, stage: { marks: union(marks, hintMarks(hint)), people, factions: union(factions, hint.involves?.factions ?? []), ...(cut.length > 0 ? { cut } : {}) }, cut }
+  return { input: { source: { kind: 'battle', ref: b.id, ...(last ? { report: last } : {}) }, label, marks, involves: { factions, people }, hint, people, event: `battle:${b.id}` }, stage: { marks: union(marks, hintMarks(hint)), people, factions: union(factions, hint.involves?.factions ?? []), ...(cut.length > 0 ? { cut } : {}) }, cut, adjust: adjustOf(b) }
 }
 
 function fromScene(k: Kernel, p: EndPayload): Found | null {
@@ -215,7 +217,7 @@ export function onActivityEnd(k: Kernel, p: EndPayload): ActivityEndReturn | und
   if (!found) return undefined
   const commission = p.origin.ext?.commission
   if (isText(commission)) return { changes: [{ op: 'media.stage', add: { commission, marks: found.stage.marks, people: found.stage.people, factions: found.stage.factions, cut: found.stage.cut ?? [] } }] }
-  return { changes: addRecords(recordInits(k, p.state, found.input, { cut: found.cut ?? [] })) }
+  return { changes: addRecords(recordInits(k, p.state, found.input, { cut: found.cut ?? [], ...(found.adjust ? { adjust: found.adjust } : {}) })) }
 }
 
 // ---- 委託階段的里程碑 ----

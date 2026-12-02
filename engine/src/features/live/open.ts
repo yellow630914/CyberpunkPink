@@ -188,7 +188,7 @@ export interface LivePreview {
   consent: ConsentRow[]
   secret: boolean
   risk: string[]
-  /** 隊上現在有的鏡頭（義體、無人機、攝影機；沒裝 media 是空的）與選用的那一個（開播時選；沒選用預設）：視角就是這場直播的視角 */
+  /** 隊上現在有的鏡頭（義體、攝影臂、無人機；沒裝 media 是空的）與選用的那一個（開播時選；沒選用預設）：視角就是這場直播的視角 */
   cameras: CameraChoice[]
   camera: CameraChoice | null
   /** 只用主角自己的錄影義體開播：第一人稱直播（成人場景的熱度 +1、一般內容收播的訂閱 ×0.8；起始熱度已經含了這一點） */

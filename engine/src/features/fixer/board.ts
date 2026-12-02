@@ -50,6 +50,8 @@ export function fixerEntry(k: Pick<Kernel, 'content'>, id: string): FixerEntry {
 
 export const FACE_NAME: Record<string, string> = { meat: '現實', net: '內海', opinion: '輿論' }
 const MAIN_TEXT: Record<string, string> = { meat: '這是一件要動手的委託。', net: '這是一件要進內海的委託。', opinion: '這是一件要打輿論戰的委託。' }
+/** 主面的第二句提示（M5-fixer-opinion）：輿論戰開打前可以把手上的素材與片帶進去當牌 */
+const MAIN_HINT: Record<string, string> = { opinion: '輿論戰開打前，可以帶素材或片進去，它們會變成牌庫裡的牌。' }
 
 export interface BriefStageRow {
   n: number
@@ -75,6 +77,8 @@ export interface BriefView {
   main_name: string | null
   /** 「這是一件要動手的委託」 */
   main_text: string | null
+  /** 主面的提示：主面是輿論時寫「可以帶素材或片進去」；其他主面是 null */
+  main_hint: string | null
   conditions: string[]
   rows: BriefStageRow[]
   /** 報酬欄多的那一句（有才有；現金只剩 cash_pct 那一部分，報酬數字已經是乘過的） */
@@ -96,7 +100,7 @@ export function briefOf(k: Pick<Kernel, 'content'>, offer: Pick<Offer, 'title' |
   return {
     title: offer.title, brief: offer.brief, grade: gradeOf(c), scale: typeof c.scale === 'string' ? c.scale : null, stages: total,
     target_faction: target, target_name: target ? factionName(k, target) : null, district: typeof c.district === 'string' ? c.district : null,
-    main, main_name: main ? (FACE_NAME[main] ?? main) : null, main_text: main ? (MAIN_TEXT[main] ?? null) : null,
+    main, main_name: main ? (FACE_NAME[main] ?? main) : null, main_text: main ? (MAIN_TEXT[main] ?? null) : null, main_hint: main ? (MAIN_HINT[main] ?? null) : null,
     conditions: Array.isArray(c.conditions) ? [...c.conditions] : [], rows,
     ...(offer.extra ? { extra_label: offer.extra.label } : {}),
   }

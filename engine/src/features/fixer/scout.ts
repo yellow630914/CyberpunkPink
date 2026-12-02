@@ -151,8 +151,8 @@ export interface UnknownRow {
   cat: Cat
   cat_name: string
   revealed: boolean
-  /** 這一項說的是哪一面：內海階段的蕾絲、守備、路是 net；整個階段或現實面是 null（畫面照面標出來） */
-  face: 'meat' | 'net' | null
+  /** 這一項說的是哪一面：內海階段的蕾絲、守備、路是 net；輿論階段的對手與議題是 opinion；整個階段或現實面是 null（畫面照面標出來） */
+  face: 'meat' | 'net' | 'opinion' | null
   /** 揭開了才有內容；沒揭開是 null（畫面寫「？？？？」） */
   text: string | null
   /** 哪些手段揭得開（沒揭開的格子下面寫） */

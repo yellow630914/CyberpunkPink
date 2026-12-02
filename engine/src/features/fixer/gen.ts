@@ -15,6 +15,10 @@
 //   layer 照這件委託的內海階段數與順序（fixer_rule.net_layers）、encounter 同現實面的點數、分支至少一條強攻，加潛行（看 fixer_rule.net_branch_skills）與連動開出來的路、
 //   主面是內海時最後一個階段的 objective 從模板的清單照種子抽（沒寫是下載、turns 3）、照 airgap 的機率把決定性的那一面加 locked_by 並保證前面有一個只開現實的階段給那個連動（隔離區）。
 //   內海面的挑選一律用另一顆亂數（'commission_gen/<seed>/net'），沒有內海面的委託與以前一模一樣。
+// 輿論面（M5-fixer-opinion；opinion.ts）：模板多選填的 opinion: { topic_kind, scores?, target_cell?, types?, from_links?, base?, results? } 與 stream_goals（直播目標的候選）；
+//   階段的面列了 opinion 而且類型有 opinion 欄、世界裡有人登記 face.opinion 才生成輿論面（faces.opinion：分支 assault＋模板的 talk＋連動開的路＋踩點開的路，沒有潛行；
+//   rounds 最後一個階段 6、其餘 4；gives 照連動）與副本的 opinion_setup（議題、對手、開場表）、links 的 op_major／op_minor／op_lost。沒有登記或類型沒有 opinion 欄時，每個階段的輿論選項拿掉
+//   （主面是輿論的類型因此抽不到）。輿論面的挑選一律用另外的亂數（'commission_gen/<標籤>/opinion/…'、'…/stream'），沒有輿論面的委託與以前一模一樣。
 // 規則（commission_rule/default 的另一部分，commission 的功能只讀它自己的欄位）：reward_range（每一級的報酬範圍）、scales_by_tier（每個信譽階給哪幾種規模）、
 //   encounters（每一級的遭遇組合：normal 是一般的階段、last 是最後一個階段）。
 //
@@ -32,6 +36,10 @@ import { UNIT_RANKS, clone, compareText, deriveRng, isRecord, isSafeInt, repGrad
 import type { CommissionDef, FixerEntry, Offer, Reveal, UnknownItem } from './model'
 import { CATS, cleanExtra, factionName, fixerNetRules, gradeOf, offerProblems, rewardExtraProblems } from './model'
 import type { Cat } from './model'
+import type { OpinionTemplate } from './opinion'
+import {
+  OPINION_KIND_NAME, buildOpinionSetup, fixerOpinionRules, opinionTemplateProblems, opponentIdFor, opponentStrength, scoresRowOf, streamGoalsProblem, valuableCells,
+} from './opinion'
 
 export const TYPE_KIND = 'commission_type'
 export const MODIFIER_KIND = 'commission_modifier'
@@ -39,6 +47,10 @@ export const LINK_KIND = 'commission_link'
 /** 規則放在 commission 的規則表裡（id: default） */
 export const GEN_RULE_KIND = 'commission_rule'
 const COMMISSION_KIND = 'commission'
+/** 直播目標（live 定義的內容種類；沒有人定義就不寫 stream_goals） */
+const STREAM_GOAL_KIND = 'stream_goal'
+/** 輿論戰打完給的結果連動（commission 的保留鍵）；模板的 opinion.results 寫進副本 links 的這三個 */
+const OPINION_RESULT_IDS = ['op_major', 'op_minor', 'op_lost'] as const
 
 export const GEN_FACES = ['meat', 'net', 'opinion'] as const
 export type GenFace = (typeof GEN_FACES)[number]
@@ -110,7 +122,8 @@ const LACE_NAME: Record<string, string> = { white: '白蕾絲', pink: '粉蕾絲
 export interface TypeEntry extends ContentEntry {
   name: string
   main: GenFace
-  decisive: DecisiveDef
+  /** 決定性的一步的寫法；主面是輿論的類型可以不寫（決定性的一步是贏下最後一場輿論戰） */
+  decisive?: DecisiveDef
   stages: StageTemplate[]
   extra: StageTemplate[]
   branches: { stealth?: string; talk?: string }
@@ -119,6 +132,10 @@ export interface TypeEntry extends ContentEntry {
   net?: NetTemplate
   /** 這種委託常見的委託人（勢力的 id）；沒寫就從那一區的勢力抽（M4-core-part-ai：生成委託時寫進 commission.employer） */
   employers?: string[]
+  /** 輿論面的參數（M5-fixer-opinion）：議題的類型、分數列、開場表、結果連動；階段的面列了 opinion 而類型沒寫這一欄時，那個輿論選項拿掉 */
+  opinion?: OpinionTemplate
+  /** 副本直播的目標候選（stream_goal 的 id）：生成時照種子挑一到三個寫進副本的 stream_goals（世界裡有人定義 stream_goal 才寫） */
+  stream_goals?: string[]
 }
 
 export interface ModifierEffect {
@@ -187,7 +204,7 @@ export function typeProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('name 要是文字')
   if (!isFace(e.main)) p.push(`main 只能是 ${GEN_FACES.join('、')}`)
-  p.push(...decisiveProblems(e.decisive, e.main))
+  if (!(e.decisive === undefined && e.main === 'opinion')) p.push(...decisiveProblems(e.decisive, e.main))
   if (!Array.isArray(e.stages) || e.stages.length !== 3) p.push('stages 要剛好三個階段（小型的樣子；COMMISSIONS 7.1 節）')
   else {
     e.stages.forEach((s: unknown, i: number) => p.push(...stageTemplateProblems(s, `stages[${i}]`)))
@@ -208,6 +225,9 @@ export function typeProblems(e: Record<string, unknown>): string[] {
   }
   if (e.net !== undefined) p.push(...netTemplateProblems(e.net))
   if (e.employers !== undefined && !(Array.isArray(e.employers) && e.employers.length > 0 && e.employers.every(isText))) p.push('employers 要是至少一個勢力 id 的陣列（這種委託常見的委託人）')
+  if (e.opinion !== undefined) p.push(...opinionTemplateProblems(e.opinion))
+  else if (e.main === 'opinion') p.push('主面是輿論的類型要寫 opinion（議題的類型 topic_kind、分數、開場表、結果連動；M5-fixer-opinion）')
+  if (e.stream_goals !== undefined) { const m = streamGoalsProblem(e.stream_goals); if (m) p.push(m) }
   if (!isText(e.brief)) p.push('brief 要是一句帶空格的話')
   else {
     for (const m of e.brief.matchAll(/\{([^{}]*)\}/g)) if (!(PLACEHOLDERS as readonly string[]).includes(m[1]!)) p.push(`brief 的空格 {${m[1]}} 不認得（可以用 ${PLACEHOLDERS.map((x) => `{${x}}`).join('、')}）`)
@@ -366,6 +386,17 @@ export function genProblems(k: Pick<Kernel, 'content'>): string[] {
     if (Array.isArray(t.employers) && k.content.hasKind('faction')) {
       for (const id of t.employers) if (isText(id) && !k.content.has('faction', id)) p.push(`${TYPE_KIND}/${t.id}：employers 的勢力 ${id} 查不到`)
     }
+    if (isRecord(t.opinion) && opinionTemplateProblems(t.opinion).length === 0) {
+      const o = t.opinion as OpinionTemplate
+      // 分數列的 id 要查得到（資料的 topic_kind 或規則表的預設列）；開場表指到的連動要在常見的連動裡，或是三個結果連動
+      if (isText(o.scores) && scoresRowOf(k, fixerOpinionRules(k), o.scores) === null) p.push(`${TYPE_KIND}/${t.id}：opinion.scores 的分數列 ${o.scores} 查不到（topic_kind 內容或 fixer_rule 的 opinion.presets）`)
+      for (const l of o.from_links ?? []) {
+        if (!links.has(l.link) && !(OPINION_RESULT_IDS as readonly string[]).includes(l.link)) p.push(`${TYPE_KIND}/${t.id}：opinion.from_links 的連動 ${l.link} 在 ${LINK_KIND} 裡查不到`)
+      }
+    }
+    if (Array.isArray(t.stream_goals) && k.content.hasKind(STREAM_GOAL_KIND)) {
+      for (const id of t.stream_goals) if (isText(id) && !k.content.has(STREAM_GOAL_KIND, id)) p.push(`${TYPE_KIND}/${t.id}：stream_goals 的直播目標 ${id} 查不到`)
+    }
   }
   if (k.content.hasKind('enemy')) {
     for (const m of k.content.list<ModifierEntry>(MODIFIER_KIND)) {
@@ -396,6 +427,13 @@ export function registeredFaces(k: Pick<Kernel, 'activity'>): GenFace[] {
 
 const playable = (faces: readonly GenFace[], reg: readonly GenFace[]): boolean => faces.some((f) => reg.includes(f))
 
+/**
+ * 這一型現在玩得了的面：輿論面要有人登記 face.opinion，而且類型有 opinion 欄（沒有欄位就組不出 opinion_setup）；內海照舊（沒登記也列著）。
+ * 玩不了的輿論面從每個階段拿掉：主面是輿論的類型每個階段都剩不到面，所以抽不到。
+ */
+export const facesOf = (type: Pick<TypeEntry, 'opinion'>, reg: readonly GenFace[]): GenFace[] => reg.filter((f) => f !== 'opinion' || type.opinion !== undefined)
+const keepFaces = (faces: readonly GenFace[], reg: readonly GenFace[]): GenFace[] => faces.filter((f) => f !== 'opinion' || reg.includes('opinion'))
+
 /** 這個規模的階段怎麼排（COMMISSION_TEMPLATES 的階段表：中型是 1、2a、2、★，大型是 1、2a、2、2b、★；extra 照表的順序寫 [2a, 2b]）；模板的階段不夠回傳 null。 */
 export function stagePlan(t: Pick<TypeEntry, 'stages' | 'extra'>, scale: Scale): StageTemplate[] | null {
   const [s1, s2, s3] = t.stages
@@ -406,7 +444,8 @@ export function stagePlan(t: Pick<TypeEntry, 'stages' | 'extra'>, scale: Scale):
 }
 
 /** 這種類型現在抽得到的規模（模板的階段排得出來、每個階段都有一個有人登記玩法的面）。 */
-function feasibleScales(t: TypeEntry, reg: readonly GenFace[]): Scale[] {
+function feasibleScales(t: TypeEntry, registered: readonly GenFace[]): Scale[] {
+  const reg = facesOf(t, registered)
   return GEN_SCALES.filter((sc) => {
     const plan = stagePlan(t, sc)
     return plan !== null && plan.every((s) => playable(s.faces, reg))
@@ -461,6 +500,8 @@ interface Branch {
   name: string
   entry?: string
   need?: Record<string, unknown>
+  /** 輿論面：這條分支的開場加減 */
+  open?: Record<string, unknown>
 }
 
 interface StageWork {
@@ -567,6 +608,7 @@ function build(c: Ctx): Offer | string {
   const types = eligibleTypes(k, fixer)
   if (types.length === 0) return '這位中間人的門路裡沒有現在抽得到的類型。'
   const type = rng.pick(types)
+  const regT = facesOf(type, reg)
 
   // 等級（±1）、規模（照信譽階）、目標勢力（那一區的勢力）
   const base = repGrade(k, state)
@@ -585,8 +627,8 @@ function build(c: Ctx): Offer | string {
   // 階段照模板
   const plan = stagePlan(type, scale)!
   const total = plan.length
-  const stages: StageWork[] = plan.map((s, i) => ({ name: s.name ?? `第 ${i + 1} 階段`, faces: [...s.faces], built: {} }))
-  const multi = type.stages.slice(0, 2).some((s) => s.faces.length >= 2)
+  const stages: StageWork[] = plan.map((s, i) => ({ name: s.name ?? `第 ${i + 1} 階段`, faces: keepFaces(s.faces, regT), built: {} }))
+  const multi = type.stages.slice(0, 2).some((s) => keepFaces(s.faces, regT).length >= 2)
   const hasMulti = (list: readonly StageWork[]): boolean => list.some((s) => s.faces.length >= 2)
 
   const allLinks = k.content.list<LinkEntry>(LINK_KIND).filter((l) => linkProblems(l as unknown as Record<string, unknown>).length === 0).sort((a, b) => compareText(a.id, b.id))
@@ -602,7 +644,7 @@ function build(c: Ctx): Offer | string {
     if (ef.lock_face) {
       const { stage, face } = ef.lock_face
       const st = stages[stage - 1]
-      if (!st || stage >= total || st.faces.length < 2 || !st.faces.includes(face) || !reg.includes(face)) continue
+      if (!st || stage >= total || st.faces.length < 2 || !st.faces.includes(face) || !regT.includes(face)) continue
       const after = stages.map((s, i) => (i === stage - 1 ? { ...s, faces: [face] } : s))
       if (multi && !hasMulti(after)) continue
       if (pickLinks(rng, type, allLinks, after.map((x) => x.faces), LINKS_MIN).length < LINKS_MIN) continue
@@ -637,7 +679,7 @@ function build(c: Ctx): Offer | string {
 
   // 現實面用哪張圖：fits 含這個類型、照區的權重抽
   const meatIdx = stages.map((s, i) => (s.faces.includes('meat') ? i : -1)).filter((i) => i >= 0)
-  const decisiveMark = type.main === 'meat' && (type.decisive.kind === 'take' || type.decisive.kind === 'reach' || type.decisive.kind === 'check') ? type.decisive.at : undefined
+  const decisiveMark = type.main === 'meat' && type.decisive && (type.decisive.kind === 'take' || type.decisive.kind === 'reach' || type.decisive.kind === 'check') ? type.decisive.at : undefined
   let map: MapEntry | undefined
   let sheetOf: number[] = []
   if (meatIdx.length > 0) {
@@ -674,9 +716,21 @@ function build(c: Ctx): Offer | string {
   const scoutNet = new Set<number>(netLive ? [...netIdx.filter((i) => scoutStages.includes(i)), ...shuffle(nrng, netOnly).slice(0, Math.max(0, SCOUT_BRANCH_MAX - scoutStages.length))] : [])
   const enc = rules.encounters[grade] ?? DEFAULT_GEN_RULES.encounters[grade]!
   const alertTotal = chosenMods.reduce((s, m) => s + (m.effect.alert_start ?? 0), 0)
-  const decisive = type.decisive
+  // 主面是輿論的類型可以不寫 decisive：決定性的一步是贏下最後一場輿論戰，不用面上的 goal（輿論面不寫 goal）
+  const decisive: DecisiveDef = type.decisive ?? { kind: 'fight' }
   const used: Array<{ stage: number; faction: string; rank: Rank }> = []
   const usedNet: Array<{ stage: number; faction: string; rank: Rank; color?: string }> = []
+
+  // 輿論面（M5-fixer-opinion）：另外的亂數；對手的強度（短戰 −1）、踩點開出來的路放在哪幾個輿論階段
+  const opIdx = stages.map((x, i) => (x.faces.includes('opinion') ? i : -1)).filter((i) => i >= 0)
+  const opR = fixerOpinionRules(k)
+  const opMain = type.main === 'opinion'
+  const strengthLong = opponentStrength(opR, grade, { large: scale === 'large', short: false })
+  const strengthShort = opponentStrength(opR, grade, { large: scale === 'large', short: true })
+  /** 這件委託的 opinion_setup.opponent 的強度：主面是輿論時是決定性那一場的，其餘階段的短戰在面上蓋；主面不是輿論時每一場都是短戰 */
+  const setupStrength = opMain ? strengthLong : strengthShort
+  const opScoutBase = new Set<number>([...scoutStages, ...scoutNet])
+  const opScout = new Set<number>([...opIdx.filter((i) => opScoutBase.has(i)), ...shuffle(deriveRng(state.rng, `commission_gen/${c.label}/opinion/scout`), opIdx.filter((i) => !opScoutBase.has(i))).slice(0, Math.max(0, SCOUT_BRANCH_MAX - opScoutBase.size))])
 
   stages.forEach((st, i) => {
     const n = i + 1
@@ -690,7 +744,10 @@ function build(c: Ctx): Offer | string {
       const meat = face === 'meat'
       const net = face === 'net'
       const branches: Branch[] = [{ id: 'assault', kind: 'assault', name: '正面強攻', ...(meat ? { entry: nextEntry() } : {}) }]
-      if (net && netLive) {
+      if (face === 'opinion') {
+        // 輿論面：沒有潛行（dev/adr/0020 第六節）；交涉照模板（先放風聲、要交涉）；連動開的路在下面
+        if (type.branches.talk) branches.push({ id: 'talk', kind: 'talk', name: '交涉', need: { basic: type.branches.talk, level: lvl } })
+      } else if (net && netLive) {
         // 內海面（有人登記了內海的玩法）：潛行看 net_branch_skills 裡的一項（照種子挑）；沒有交涉。還沒有人登記時內海的面只是列著，分支照現實面的寫法（M2 的樣子）
         if (type.branches.stealth) branches.push({ id: 'stealth', kind: 'stealth', name: '潛進去', need: { basic: nrng.pick(fixerR.net_branch_skills), level: lvl } })
       } else {
@@ -704,6 +761,16 @@ function build(c: Ctx): Offer | string {
       }
       if (meat && scoutStages.includes(i)) branches.push({ id: `back_s${n}`, kind: 'scouted', name: '踩點才知道的路', entry: nextEntry(), need: { scouted: `route_s${n}` } })
       if (net && scoutNet.has(i)) branches.push({ id: `back_s${n}`, kind: 'scouted', name: '踩點才知道的路', need: { scouted: `route_s${n}` } })
+      if (face === 'opinion') {
+        if (opScout.has(i)) branches.push({ id: `back_s${n}`, kind: 'scouted', name: '踩點才知道的路', need: { scouted: `route_s${n}` }, open: { ...opR.scout_open } })
+        // 輿論面只有分支、回合數、gives（沒有遭遇、沒有目標）；主面是輿論時前面的短戰的對手強度比決定性那一場低
+        const opFace: Record<string, unknown> = { branches, rounds: last ? opR.rounds : opR.short_rounds }
+        const giveOp = chosen.find((ch) => ch.from === n && ch.link.from === face)
+        if (giveOp) opFace.gives = giveOp.link.id
+        if (opMain && !last && strengthShort !== setupStrength) opFace.opponent = { strength: strengthShort }
+        st.built.opinion = opFace
+        continue
+      }
       const ranks = [...(last ? enc.last : enc.normal)]
       const f: Record<string, unknown> = { branches, encounter: ranks }
       if (net) {
@@ -793,6 +860,36 @@ function build(c: Ctx): Offer | string {
   const to = lo + (hi - lo) * t1
   const reward = clamp(Math.round(rng.int(Math.round(from), Math.max(Math.round(from), Math.round(to))) / 10) * 10, lo, hi)
 
+  // 輿論面的設定（M5-fixer-opinion）：有輿論階段才有 opinion_setup；結果連動 op_major／op_minor／op_lost 併進 links
+  const opinionBuilt = ((): { setup: Record<string, unknown>; foeName: string; cells: ReturnType<typeof valuableCells>; kindName: string } | null => {
+    const tpl = type.opinion
+    if (opIdx.length === 0 || !tpl) return null
+    const srng = deriveRng(state.rng, `commission_gen/${c.label}/opinion/scores`)
+    const rowIds = tpl.scores !== undefined ? [tpl.scores] : (opR.kind_scores[tpl.topic_kind] ?? [])
+    const rowId = rowIds.length > 0 ? srng.pick(rowIds) : undefined
+    const scores = rowId !== undefined ? scoresRowOf(k, opR, rowId) : null
+    if (!scores) return null
+    const foe = opponentIdFor(k, faction)
+    const built = buildOpinionSetup({
+      tpl, commission: commissionIdOf(c.seed), kindName: OPINION_KIND_NAME[tpl.topic_kind], factionName: factionText, target: faction, employer, opponent: foe, strength: setupStrength,
+      rounds: opMain ? opR.rounds : opR.short_rounds, scores, types: tpl.types ?? opR.kind_types[tpl.topic_kind] ?? [], links,
+    })
+    Object.assign(links, built.links)
+    const foeEntry = foe === 'pr_generic' || !k.content.hasKind('pr_opponent') ? undefined : k.content.get('pr_opponent', foe)
+    return { setup: built.setup as unknown as Record<string, unknown>, foeName: typeof foeEntry?.name === 'string' ? foeEntry.name : `${factionText}的公關`, cells: valuableCells(scores), kindName: OPINION_KIND_NAME[tpl.topic_kind] }
+  })()
+  if (opIdx.length > 0 && !opinionBuilt) return '查不到議題的分數列，組不出輿論戰的設定。'
+  const opinionNote = opinionBuilt
+
+  // 副本直播的目標（COMMISSIONS 第 11 節）：模板有候選、而且世界裡有人定義 stream_goal 才寫；一到三個，照種子挑
+  const goalPool = Array.isArray(type.stream_goals) && k.content.hasKind(STREAM_GOAL_KIND) ? type.stream_goals.filter((id) => isText(id) && k.content.has(STREAM_GOAL_KIND, id)) : []
+  let streamGoals: string[] = []
+  if (goalPool.length > 0 && opR.stream_goals.max > 0) {
+    const grng = deriveRng(state.rng, `commission_gen/${c.label}/stream`)
+    const want = Math.min(goalPool.length, grng.int(Math.max(1, opR.stream_goals.min), opR.stream_goals.max))
+    streamGoals = shuffle(grng, goalPool).slice(0, want)
+  }
+
   const commission: CommissionDef = {
     id: commissionIdOf(c.seed), name: title, kind: type.id, main: type.main, scale, grade, target_faction: faction, district: fixer.district,
     ...(isText(fixer.block) ? { block: fixer.block } : {}),
@@ -802,10 +899,12 @@ function build(c: Ctx): Offer | string {
     ...(alertTotal > 0 ? { alert_start: clamp(alertTotal, 0, 100) } : {}),
     stages: stages.map((s) => ({ name: s.name, faces: s.built as Record<string, unknown> })),
     links,
+    ...(opinionBuilt ? { opinion_setup: opinionBuilt.setup } : {}),
+    ...(streamGoals.length > 0 ? { stream_goals: streamGoals } : {}),
   }
 
   // 未知清單 4～8 項：每一項都指到副本裡真的東西（目標、雇主先只給旗標）
-  interface Cand2 { cat: Cat; text: string; reveal: Reveal; face?: 'meat' | 'net' }
+  interface Cand2 { cat: Cat; text: string; reveal: Reveal; face?: 'meat' | 'net' | 'opinion' }
   const paths: Cand2[] = []
   const rest: Cand2[] = []
   stages.forEach((s, i) => {
@@ -826,7 +925,19 @@ function build(c: Ctx): Offer | string {
       const nb = nf.branches?.find((x) => x.kind === 'scouted')
       if (nb && !m?.branches?.some((x) => x.kind === 'scouted')) paths.push({ cat: 'path', text: `第 ${n} 階段的內海面多一條路：${nb.name}。`, reveal: { branch: String((nb.need as { scouted: string }).scouted) }, face: 'net' })
     }
+    // 輿論的階段（M5）：對手與強度（守備那一類）、踩點開出來的路；議題哪幾格值錢整件委託寫一項（下面）
+    const of = s.built.opinion as { branches?: Branch[]; opponent?: { strength?: number } } | undefined
+    if (of && opinionNote) {
+      rest.push({ cat: 'guard', text: `第 ${n} 階段的輿論面：對手是${opinionNote.foeName}，強度 ${of.opponent?.strength ?? setupStrength}。`, reveal: { flag: `opinion_foe_s${n}` }, face: 'opinion' })
+      const ob = of.branches?.find((x) => x.kind === 'scouted')
+      const route = ob ? String((ob.need as { scouted: string }).scouted) : null
+      if (ob && route && !paths.some((x) => (x.reveal as { branch?: string }).branch === route)) paths.push({ cat: 'path', text: `第 ${n} 階段的輿論面多一條路：${ob.name}。`, reveal: { branch: route }, face: 'opinion' })
+    }
   })
+  if (opinionNote) {
+    const cellText = opinionNote.cells.map((x) => `${x.name}（${x.score} 分）`).join('、')
+    rest.push({ cat: 'target', text: `輿論戰的議題（${opinionNote.kindName}）：最值錢的格子是${cellText || '沒有特別高分的格子'}。`, reveal: { flag: 'opinion_topic' }, face: 'opinion' })
+  }
   for (const m of chosenMods) rest.push({ cat: 'modifier', text: `${m.name}：${m.text}`, reveal: { modifier: m.id } })
   rest.push({ cat: 'target', text: '目標的行蹤與作息摸清楚了。', reveal: { flag: 'target_known' } })
   rest.push({ cat: 'employer', text: `${fill.fixer}沒說的事：雇主另有盤算。`, reveal: { flag: 'employer_secret' } })

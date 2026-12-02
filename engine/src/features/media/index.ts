@@ -21,23 +21,24 @@
 
 import type { Feature, Kernel } from '../../core'
 import { modeOf } from '../../core'
-import { ANGLE_KIND, blankMedia, CAP_STAT, DRONE_REC_STAT, CUT_PICK_STAT, EXT, FORGE_BONUS_STAT, FORGE_QUALITY_STAT, FORGE_RISK_STAT, OWNER, QUALITY_STAT, REC_STAT, RULE_KIND, mediaValue, ruleProblems } from './model'
+import { ANGLE_KIND, ARM_REC_STAT, blankMedia, CAP_STAT, DRONE_REC_STAT, CUT_PICK_STAT, EXT, FORGE_BONUS_STAT, FORGE_QUALITY_STAT, FORGE_RISK_STAT, OWNER, QUALITY_STAT, REC_STAT, RULE_KIND, mediaValue, ruleProblems } from './model'
 import { angleProblems } from './angles'
 import { keepOptions } from './publish'
 import { installOps } from './ops'
 import { installEffects } from './effects'
 import { onActivityEnd, onMilestone, onRecord, onRewind } from './record'
 import { materialsOf, spend } from './chain'
-import { lensInfos, lensesOf } from './lens'
-import { mediaRules } from './model'
+import { lensInfos } from './lens'
+import { armAction, endChanges } from './battle'
 
 export { camBlock, camRows, dropCamera, setCamera } from './cams'
+export { ARM_ACTION as MEDIA_ARM_ACTION } from './battle'
 export type { CamInput, CamPlan, CamRow } from './cams'
-export { camItem, defaultLens, downedDrones, lensInfos, lensesOf } from './lens'
-export type { Lens } from './lens'
+export { ARM_MAX as MEDIA_ARM_MAX, adjustOf, armStock, camItem, defaultLens, downedDrones, lensInfos, lensesOf, wearers } from './lens'
+export type { ArmUnitExt, Lens, LensAdjust } from './lens'
 export { POV_KINDS, isPovKind, legacyPov, multiAngle, povKey, povParts, povSelf, povText, readPov } from './pov'
 export type { Pov, PovKind } from './pov'
-export { CAM_ACTION as MEDIA_CAM_ACTION, CAM_KINDS as MEDIA_CAM_KINDS, CAM_NAME as MEDIA_CAM_NAME, DRONE_REC_STAT as MEDIA_DRONE_REC_STAT } from './model'
+export { CAM_ACTION as MEDIA_CAM_ACTION, CAM_KINDS as MEDIA_CAM_KINDS, CAM_NAME as MEDIA_CAM_NAME, DRONE_REC_STAT as MEDIA_DRONE_REC_STAT, ARM_REC_STAT as MEDIA_ARM_REC_STAT } from './model'
 export type { Cam, CamKind, LensInfo } from './model'
 
 export { convertBlock, convertDraft, materialOf, materialsOf, recordingBlock, setRecording, spend } from './chain'
@@ -74,6 +75,8 @@ export const mediaFeature: Feature = {
     k.stats.defineStat({ id: CAP_STAT, owner: OWNER, name: '素材品質的上限加成', base: () => 0, min: 0, max: 2 })
     // 隊上帶著的錄影無人機（感測器帶內建錄影）的等級：只定義、預設 0，由裝備或組裝成品的效果 { stat: 'drone_rec' } 給（M5-media-pov；組裝成品還沒有無人機這一類，見實作補記）
     k.stats.defineStat({ id: DRONE_REC_STAT, owner: OWNER, name: '錄影無人機的等級', base: () => 0, min: 0, max: 5 })
+    // 戴在身上的攝影臂的等級（0～3）：攝影臂是飾品，戴在通用格時的被動效果（來源 gear）{ stat: 'arm_rec', amount: 等級 } 讓戴的人有一個隨身鏡頭（M5-media-cam）
+    k.stats.defineStat({ id: ARM_REC_STAT, owner: OWNER, name: '攝影臂的等級', base: () => 0, min: 0, max: 3 })
     // 剪與偽造的衍生數值：技能（假料工坊、聚光燈）的日常寫它們；只定義、預設 0，不加任何 provider
     k.stats.defineStat({ id: CUT_PICK_STAT, owner: OWNER, name: '剪輯的巧思', base: () => 0, min: 0, max: 1 })
     k.stats.defineStat({ id: FORGE_BONUS_STAT, owner: OWNER, name: '偽造的手藝', base: () => 0, min: 0, max: 5 })
@@ -90,12 +93,12 @@ export const mediaFeature: Feature = {
     k.hooks.on('media.spend', OWNER, ({ state, ref, how, all }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}) }))
     k.hooks.on('media.record', OWNER, (p) => onRecord(k, p))
     k.hooks.on('media.cameras', OWNER, ({ state }) => lensInfos(k, state))
-    // 手持攝影機：拿的人手上一直是它，戰鬥中每回合先給鏡頭 cam.hand_ap 點行動點（少回那麼多；放下就不錄）
-    k.battle.loadout(OWNER, (state, actor, mode) => {
-      if (modeOf(k.content, mode)?.layer !== 'meat') return
-      return lensesOf(k, state).some((l) => l.hand === true && l.by === actor) ? { tags: ['holding_camera'] } : undefined
+    // 攝影臂：戴著不佔行動點；戰鬥中收合與拆裝是一個行動，花 cam.arm_ap 點（battle.ts）。戰鬥結束時夾上、收走的寫進狀態
+    k.battle.action(armAction)
+    k.battle.onEnd(OWNER, ({ state, battle }) => {
+      if (modeOf(k.content, battle.mode)?.layer !== 'meat') return undefined
+      return endChanges(state, battle)
     })
-    k.battle.modifier(OWNER, (q) => (q.kind === 'ap_regen' && q.unit.tags.includes('holding_camera') ? [{ label: '手持攝影機', value: -mediaRules(q.view.k).cam.hand_ap, source: 'media' }] : []))
     // 留著當保命符：被贏的那一方的勢力俘虜時，手上有對得上的罪證就多一個選項（V11）
     k.hooks.on('defeat.options', OWNER, ({ state, pending }) => keepOptions(k, state, pending.faction))
   },
