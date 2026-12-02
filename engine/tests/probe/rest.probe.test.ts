@@ -11,7 +11,8 @@ import { describe, expect, it } from 'vitest'
 import type { Change, Report, ReportDraft } from '../../src'
 import { ActionBlocked, attrMod, toMinutes } from '../../src'
 import { readBills } from '../../src/features/bills'
-import { breathDraft, homeOf, leaveDraft, readRest, rentDraft, sleepDraft, sleepOptions } from '../../src/features/rest'
+import { homeOf, leaveDraft, legacyHome, rentDraft } from '../../src/features/home'
+import { breathDraft, readRest, sleepDraft, sleepOptions } from '../../src/features/rest'
 import type { Game } from '../../src/shell/game'
 import { arrive } from '../../src/features/world'
 import { CITY_HOME, makeCityGame, observed, passTime, passUntil, summarize, walkTo } from '../../src/testkit'
@@ -193,12 +194,12 @@ describe('探針：休息與住處', () => {
     })
     const settle1 = wk1.find((r) => r.action === 'bill.settle')
     expect(settle1, '週一 06:00 一定有一份 bill.settle').toBeTruthy()
-    expect(readRest(g.state).home!.arrears).toBe(1)
-    expect(readRest(g.state).home!.locked).toBe(false) // 第 1 週：還沒鎖門
+    expect(legacyHome(g.state)!.arrears).toBe(1)
+    expect(legacyHome(g.state)!.locked).toBe(false) // 第 1 週：還沒鎖門
     const wk2 = await step('6b 再過一週（仍然沒錢）', () => passTime(g, 7 * 1440))
     expect(wk2.some((r) => r.action === 'bill.settle')).toBe(true)
-    expect(readRest(g.state).home!.arrears).toBe(2)
-    expect(readRest(g.state).home!.locked).toBe(true) // 第 2 週：門鎖換掉（DOWNTIME 5.2）
+    expect(legacyHome(g.state)!.arrears).toBe(2)
+    expect(legacyHome(g.state)!.locked).toBe(true) // 第 2 週：門鎖換掉（DOWNTIME 5.2）
     const lockMsg = blocked('6c 門鎖換掉後在住處睡覺', () => sleepDraft(k, g.state))
     expect(lockMsg).toContain('門鎖')
     // 第 3、4 週：債權賣給伊甸園、要求簽契約（DOWNTIME 5.2）；房租的欠款去哪了
@@ -208,13 +209,13 @@ describe('探針：休息與住處', () => {
     void wk4u
     // 付清：給錢，下一個週一結算付成，門鎖開
     g.commit({ kind: 'system', action: 'test.money', location: { ...g.state.location }, party: [], timeline: [], changes: [{ op: 'cred', delta: 1000 }], outcome: { result: 'ok', summary: 'rich' } })
-    const lockedStillBeforeMonday = readRest(g.state).home!.locked
+    const lockedStillBeforeMonday = legacyHome(g.state)!.locked
     expect(lockedStillBeforeMonday).toBe(true)
     notes.push('DOWNTIME 5.2「房租欠了兩週：門鎖換掉，付清才開」：實作在欠兩週的那個週一鎖門，之後「付清」要等到下一個週一結算才開；中間手上有錢也不能主動補繳（沒有「補繳欠租」的行動，只有每週結算）。規格說「付清才開」沒有說要等下一個週一，記下。')
     const wk3 = await step('6d 下一個週一（有錢）', () => passTime(g, 7 * 1440))
     const settle3 = wk3.find((r) => r.action === 'bill.settle')
     expect(settle3).toBeTruthy()
-    const rest3 = readRest(g.state).home!
+    const rest3 = legacyHome(g.state)!
     expect({ arrears: rest3.arrears, locked: rest3.locked }).toEqual({ arrears: 0, locked: false })
     notes.push(`第 3 個週一付的是：${settle3!.outcome.summary}（欠繳的兩週房租有沒有補，要看這一行；DOWNTIME 5.2：付清歸零）`)
 
@@ -241,13 +242,13 @@ describe('探針：休息與住處', () => {
       monday()
       monday()
       const owed = bills2()
-      expect(readRest(g2.state).home!.locked).toBe(true)
+      expect(legacyHome(g2.state)!.locked).toBe(true)
       g2.commit({ kind: 'system', action: 'test.money', location: { ...g2.state.location }, party: [], timeline: [], changes: [{ op: 'cred', delta: 1000 }], outcome: { result: 'ok', summary: 'rich' } })
       monday()
       const after = bills2()
       const paid = 1000 - g2.state.money.cred
-      rows.push({ step: '7.5 欠兩週後有錢的週一', action: 'bill.settle', kind: 'downtime', result: 'paid', summary: `欠 ${owed.arrears}（overdue ${owed.overdue}、門鎖 ${String(true)}）→ 這個週一實際付了 ${paid}；之後 overdue ${after.overdue}、arrears ${after.arrears}、門鎖 ${String(readRest(g2.state).home!.locked)}`, minutes: 0, ops: '—', hp: '—', money: `付了 ${paid}`, triggers: '—', rest: JSON.stringify(readRest(g2.state)), bills: `overdue ${after.overdue}、arrears ${after.arrears}、debts ${after.debts}` })
-      if (owed.arrears === 200 && paid === 100 && after.arrears === 0 && !readRest(g2.state).home!.locked) {
+      rows.push({ step: '7.5 欠兩週後有錢的週一', action: 'bill.settle', kind: 'downtime', result: 'paid', summary: `欠 ${owed.arrears}（overdue ${owed.overdue}、門鎖 ${String(true)}）→ 這個週一實際付了 ${paid}；之後 overdue ${after.overdue}、arrears ${after.arrears}、門鎖 ${String(legacyHome(g2.state)!.locked)}`, minutes: 0, ops: '—', hp: '—', money: `付了 ${paid}`, triggers: '—', rest: JSON.stringify(readRest(g2.state)), bills: `overdue ${after.overdue}、arrears ${after.arrears}、debts ${after.debts}` })
+      if (owed.arrears === 200 && paid === 100 && after.arrears === 0 && !legacyHome(g2.state)!.locked) {
         mismatches.push('**M1（待決定）欠的房租沒補收、門鎖卻開了**（DOWNTIME 5.2「房租欠了兩週：門鎖換掉，東西扣在裡面，付清才開」；5.1「付清歸零」）：欠兩週（欠款 200，門鎖換掉）之後，有錢的那個週一只收當週的 100，`bills.arrears` 的 200 直接歸零（`features/bills/model.ts` 的 `else { next.overdue = 0; next.arrears = 0 }`），`rest` 的 `rentSettled` 看到「這一週沒有欠」就把門鎖打開。欠的 200 不會再被收，也沒有變成債；「付清才開」實際上是「付當週的就開」。同樣的情形欠第 4 週之後付當週，累積的欠款（本局 115）也一筆勾銷。見 dev/bugs/B039。規格沒有明說「付清」是補清全部欠款還是當週，所以記為待決定。')
       }
     }

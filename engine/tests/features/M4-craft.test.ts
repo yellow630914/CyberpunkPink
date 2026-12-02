@@ -17,7 +17,8 @@ import {
 import { characterFeature } from '../../src/features/character'
 import { gearFeature, weaponOf } from '../../src/features/gear'
 import { buyBlock, checkout, planCheckout, quote, sellBlock, sellHere, shopView, stockOf, tradeFeature } from '../../src/features/trade'
-import { breathDraft, rentDraft, restFeature } from '../../src/features/rest'
+import { homeFeature, rentDraft } from '../../src/features/home'
+import { breathDraft, restFeature } from '../../src/features/rest'
 import { arrive, worldFeature } from '../../src/features/world'
 import { makeActor, makeGame, observed } from '../../src/testkit'
 
@@ -907,7 +908,7 @@ describe('at_home 的 level_min（真的 rest）', () => {
     } as unknown as ContentPack['content'],
   })
   const mk = (id: string) => {
-    const { game } = makeGame({ features: [characterFeature, worldFeature, restFeature], content: [homePack()], seed: 7, pc: { hp: 40 }, patch: { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 5000, cash: 5000 } } })
+    const { game } = makeGame({ features: [characterFeature, worldFeature, homeFeature, restFeature], content: [homePack()], seed: 7, pc: { hp: 40 }, patch: { time: { day: 3, hour: 10, minute: 0 }, money: { cred: 5000, cash: 5000 } } })
     game.commit(rentDraft(game.k, game.state, id))
     game.commit(arrive(game.k, game.state, 'b_hive', id === 'r_one' ? 'F1' : 'F2'))
     return game

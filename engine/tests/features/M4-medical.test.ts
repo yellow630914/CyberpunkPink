@@ -15,6 +15,7 @@ import { combatFeature } from '../../src/features/combat'
 import { cyberOf, cyberwareFeature } from '../../src/features/cyberware'
 import { productPrice } from '../../src'
 import { medicalFeature, aidBlock, aidDraft, aidQuote, clinicBlock, clinicHealDraft, clinicQuote, medicalRules, medicalView, woundSurgeryBlock, woundSurgeryDraft, woundSurgeryProblems, woundSurgeryQuote, woundsOf } from '../../src/features/medical'
+import { homeFeature } from '../../src/features/home'
 import { restFeature, sleepDraft } from '../../src/features/rest'
 import { arrive, worldFeature } from '../../src/features/world'
 import { BATTLE_SETUPS, TEST_NET_COMBAT, makeActor, makeBattleGame, makeGame } from '../../src/testkit'
@@ -96,7 +97,7 @@ interface Opts {
 }
 const make = (o: Opts = {}) => {
   const features: Feature[] = [
-    characterFeature, worldFeature, ...(o.rest ? [restFeature, { id: 'med_stubs2', install: (k: any) => k.stats.defineStat({ id: 'armor_body', owner: 'med_stubs2', name: '護甲', base: () => 3 }) } as Feature] : [STUBS]),
+    characterFeature, worldFeature, ...(o.rest ? [homeFeature, restFeature, { id: 'med_stubs2', install: (k: any) => k.stats.defineStat({ id: 'armor_body', owner: 'med_stubs2', name: '護甲', base: () => 3 }) } as Feature] : [STUBS]),
     medicalFeature, ...(o.ability === 'ok' ? [ABILITY_OK] : o.ability === 'mate' ? [ABILITY_MATE] : []), ...(o.extra ?? []),
   ]
   const { game } = makeGame({

@@ -10,7 +10,8 @@ import { commissionView, readRun } from '../../src/features/commission'
 import { directorView, eventView, directorOf, openEventOf } from '../../src/features/director'
 import { favorsOf } from '../../src/features/favors'
 import { billPreview, readBills } from '../../src/features/bills'
-import { homeOf, readRest } from '../../src/features/rest'
+import { homeOf } from '../../src/features/home'
+import { readRest } from '../../src/features/rest'
 import { rosterView, readRoster, candidatesOf } from '../../src/features/roster'
 import { sceneView, sceneRawOf } from '../../src/features/scene'
 import { favorView, hostilityView, scanView } from '../../src/features/security'
@@ -22,7 +23,7 @@ import { memoriesOf, newsOf, readNpcs, npcOf } from '../../src/features/npcs'
 import { makeCityGame, doStep } from '../../src/testkit'
 
 const BAD: unknown[] = [null, 'x', '', -1, 0, 1.5, Number.NaN, [], {}, true, [null], [1, 2], { a: 1 }, { id: 'x' }, [{}], [[]]]
-const KEYS = ['world', 'transit', 'director', 'security', 'npcs', 'roster', 'bills', 'rest', 'trade', 'commission', 'fixer', 'scene', 'work', 'favors']
+const KEYS = ['world', 'transit', 'director', 'security', 'npcs', 'roster', 'bills', 'rest', 'home', 'trade', 'commission', 'fixer', 'scene', 'work', 'favors']
 
 describe('白箱 M2 狀態的讀取：ext 被弄壞時不丟例外', () => {
   it('每個功能的 ext 鍵 × 每一層鍵 × 十六種壞值，讀取函式與畫面資料函式都只能回傳東西，不能丟例外', async () => {

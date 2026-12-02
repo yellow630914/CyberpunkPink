@@ -7,7 +7,8 @@
 
 import { describe, expect, it } from 'vitest'
 import { ActionBlocked, toMinutes } from '../../src'
-import { breathDraft, leaveDraft, rentDraft, sleepDraft } from '../../src/features/rest'
+import { leaveDraft, rentDraft } from '../../src/features/home'
+import { breathDraft, sleepDraft } from '../../src/features/rest'
 import { setBill } from '../../src/features/bills'
 import { taxi, transitOf } from '../../src/features/transit'
 import { checkout } from '../../src/features/trade'

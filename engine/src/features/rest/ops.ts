@@ -1,13 +1,11 @@
-// L6 功能 rest 的入口：喘口氣、睡一覺、睡在哪（sleepOptions）、租與退租。
+// L6 功能 rest 的入口：喘口氣、睡一覺、睡在哪（sleepOptions）。租與退租、房租在 M5-home-base 搬到 features/home。
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit。
-// 規格：DOWNTIME 第 2 節、7.1、7.2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md。
+// 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, restDone, toMinutes, weeklyRule } from '../../core'
-import type { HomeState, Pool, RestState } from './model'
-import {
-  EXT, POOL_NAME, depositOf, hasCondition, homeOf, maxHpOf, payFor, readRest, rentPayOf, residenceEntry, residencePools, restRules, sleepFacilityAt, spanText, standingAt,
-} from './model'
+import type { Pool, RestState } from './model'
+import { BLOCK_KIND, EXT, POOL_NAME, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
 const writeRest = (r: RestState): Change => ({ op: 'ext', key: EXT, value: clone(r) as unknown as Record<string, unknown> })
 
@@ -140,19 +138,43 @@ export function sleepBlock(k: Kernel, state: GameState): string | null {
   return null
 }
 
+/** 問一個條件：沒有人註冊它就當不成立（住處是 features/home 的；沒裝 home 的局沒有「睡在家」這一項）。 */
+const asks = (k: Kernel, state: GameState, cond: { kind: string; [field: string]: unknown }): boolean =>
+  k.conditions.kinds().includes(cond.kind) && k.conditions.test(cond, { state, stats: k.stats, timeRules: k.timeRules })
+
+/** 站的那一處住處的設施名字（街區資料裡設施的 name）；站的不是設施或查不到是 null。 */
+function standingName(k: Pick<Kernel, 'content'>, state: GameState): string | null {
+  const { block, facility } = state.location
+  if (!block || !facility) return null
+  const b = k.content.get<{ id: string; facilities?: Record<string, { name?: unknown }> }>(BLOCK_KIND, block)
+  const f = b && b.facilities ? b.facilities[facility] : undefined
+  return f && isText(f.name) ? f.name : null
+}
+
+/**
+ * 自己的住處現在是幾級：站在那裡時用 at_home { level_min } 由高往低問（都不成立而 at_home 成立就是 0：舊存檔搬過來的零級住處）；
+ * 人不在時用 home_level { min }（家的等級）。問不出來是 0。
+ */
+function homeLevel(k: Kernel, state: GameState, at: boolean): number {
+  for (const lv of [3, 2, 1]) if (asks(k, state, at ? { kind: 'at_home', level_min: lv } : { kind: 'home_level', min: lv })) return lv
+  return 0
+}
+
 /** 現在能選的睡處（含灰掉的，帶原因）：自己的住處、站著的那一間有 sleep 的設施、露宿（永遠有）。 */
 export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
   const rules = restRules(k)
   const general = sleepBlock(k, state)
   const out: SleepOption[] = []
-  const h = homeOf(k, state)
   const fac = sleepFacilityAt(k, state)
-  const atHome = !!h && standingAt(state, h.residence)
+  // 自己的住處（features/home 註冊 at_home、has_home）：站在那裡是 home；有家但人在別處列出來但灰掉；沒有人註冊 at_home 就沒有這一項
+  const atHome = asks(k, state, { kind: 'at_home' })
+  const away = !atHome && asks(k, state, { kind: 'has_home' }) && k.conditions.kinds().includes('at_home')
   const here: SleepSpotId = atHome ? 'home' : fac ? 'facility' : 'wild'
 
-  if (h) {
-    const specific = !atHome ? `你不在自己的住處（${h.residence.name}）。` : h.home.locked ? `${h.residence.name}的門鎖被換掉了，房租付清才開。` : null
-    out.push({ id: 'home', name: h.residence.name, rate: rules.home_rates[String(h.residence.level)] ?? 0, cost: 0, pay: null, current: here === 'home', treated: false, block: general ?? specific })
+  if (atHome || away) {
+    const name = atHome ? (standingName(k, state) ?? '自己的住處') : '自己的住處'
+    const specific = !atHome ? '你不在自己的住處。' : asks(k, state, { kind: 'home_locked' }) ? `${name}的門鎖被換掉了，房租付清才開。` : null
+    out.push({ id: 'home', name, rate: rules.home_rates[String(homeLevel(k, state, atHome))] ?? 0, cost: 0, pay: null, current: here === 'home', treated: false, block: general ?? specific })
   }
   if (fac) {
     const pay = payFor(state.money, fac.sleep.cost)
@@ -190,7 +212,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   for (const who of ids) {
     const a = state.actors[who]!
     const max = maxHpOf(k, state, who)
-    let target = Math.min(max, a.hp + Math.floor(Math.round(max * spot.rate * 1e6) / 1e6))
+    // 睡一覺的回復率再加 sleep_recover_pct 個百分點（家的舒適度、藥的被動效果；基礎 0）
+    const rate = spot.rate + k.stats.stat(state, who, SLEEP_RECOVER_PCT) / 100
+    let target = Math.min(max, a.hp + Math.floor(Math.round(max * rate * 1e6) / 1e6))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）
     if (a.hp < max * rules.hurt_ratio && !spot.treated && !hasCondition(state, who, 'treated')) {
@@ -234,87 +258,4 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   if (spot.id === 'wild') triggers.push({ point: 'sleep_out', where })
   if (spot.id === 'home') triggers.push({ point: 'home', where })
   return draftOf(state, 'rest.sleep', changes, spot.id, lines.join(''), { beats, triggers })
-}
-
-// ---- 租與退租 ----
-
-export interface RentOpts {
-  pay?: Pool
-}
-
-/** 租這一間現在行不行；行是 null。 */
-export function rentBlock(k: Kernel, state: GameState, id: string, opts: RentOpts = {}): string | null {
-  const r = residenceEntry(k, id)
-  if (!r) return `沒有 ${id} 這個住處。`
-  const act = activityBlock(k, state, 'home.rent')
-  if (act) return act
-  const cur = homeOf(k, state)
-  if (cur) return cur.residence.id === id ? `你已經租著${r.name}了。` : `你已經有一個家了（${cur.residence.name}），要換先退租。`
-  const deposit = depositOf(k, r)
-  const pools = residencePools(r)
-  if (opts.pay && !pools.includes(opts.pay)) return `${r.name}${opts.pay === 'cash' ? '不收現金' : '只收現金'}。`
-  if (deposit > 0 && payFor(state.money, deposit, opts.pay, pools) === null) {
-    return `押金要 ${formatAmount(deposit)}（兩週房租），${pools.map((p) => `${POOL_NAME[p]}有 ${formatAmount(state.money[p])}`).join('、')}，不夠。`
-  }
-  return null
-}
-
-/** 租一個地方：付押金（兩週房租；收現金的住處照它收的錢付），同時只有一個家。 */
-export function rentDraft(k: Kernel, state: GameState, id: string, opts: RentOpts = {}): ReportDraft {
-  const block = rentBlock(k, state, id, opts)
-  if (block) throw new ActionBlocked(block)
-  const r = residenceEntry(k, id)!
-  const deposit = depositOf(k, r)
-  const pool = payFor(state.money, deposit, opts.pay, residencePools(r)) ?? residencePools(r)[0]!
-  const rest = readRest(state)
-  rest.home = { id, deposit, pool, arrears: 0, locked: false }
-  const changes: Change[] = [...(deposit > 0 ? [{ op: pool, delta: -deposit } as Change] : []), writeRest(rest)]
-  const text = `你租下了${r.name}，每週房租 ${formatAmount(r.rent)}${deposit > 0 ? `，先付了押金 ${formatAmount(deposit)}（${POOL_NAME[pool]}）` : ''}。`
-  return draftOf(state, 'home.rent', changes, 'rented', text, { beats: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'home.rent', data: { residence: id, deposit, pool } }] })
-}
-
-/** 現在能不能退租；能是 null。 */
-export function leaveBlock(k: Kernel, state: GameState): string | null {
-  if (!homeOf(k, state)) return '你現在沒有租任何住處。'
-  return activityBlock(k, state, 'home.leave')
-}
-
-/** 退租：押金退回去（用什麼錢付的就退什麼錢）。 */
-export function leaveDraft(k: Kernel, state: GameState): ReportDraft {
-  const block = leaveBlock(k, state)
-  if (block) throw new ActionBlocked(block)
-  const { home, residence } = homeOf(k, state)!
-  const rest = readRest(state)
-  rest.home = null
-  const changes: Change[] = [...(home.deposit > 0 ? [{ op: home.pool, delta: home.deposit } as Change] : []), writeRest(rest)]
-  const text = `你退租了${residence.name}${home.deposit > 0 ? `，拿回押金 ${formatAmount(home.deposit)}（${POOL_NAME[home.pool]}）` : ''}。`
-  return draftOf(state, 'home.leave', changes, 'left', text, { beats: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'home.leave', data: { residence: residence.id, refund: home.deposit, pool: home.pool } }] })
-}
-
-// ---- 每週帳單（bill.collect、bill.settled 的處理；掛在 index.ts） ----
-
-export const RENT_ID = 'rent'
-
-/** 帳單裡的房租這一項；沒有家或不用付租就沒有。 */
-export function rentLine(k: Kernel, state: GameState): { id: string; owner: string; name: string; kind: 'due'; amount: number; order: number; pay: 'cred' | 'cash' | 'either' } | null {
-  const h = homeOf(k, state)
-  if (!h || h.residence.rent <= 0) return null
-  return { id: RENT_ID, owner: 'rest', name: `${h.residence.name}的房租`, kind: 'due', amount: h.residence.rent, order: restRules(k).rent_order, pay: rentPayOf(h.residence) }
-}
-
-/** 一週結算之後房租的後果：沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉；付清（這一週付成了）歸零、門鎖開。回傳要套的變更。 */
-export function rentSettled(k: Kernel, state: GameState, line: { paid: number; unpaid: number; skipped?: true } | undefined): Change[] {
-  const h = homeOf(k, state)
-  if (!h || !line || line.skipped) return []
-  const rest = readRest(state)
-  const home: HomeState = rest.home!
-  if (line.unpaid > 0) {
-    home.arrears += 1
-    home.locked = home.arrears >= restRules(k).lock_weeks
-  } else if (home.arrears === 0 && !home.locked) return []
-  else {
-    home.arrears = 0
-    home.locked = false
-  }
-  return [writeRest(rest)]
 }

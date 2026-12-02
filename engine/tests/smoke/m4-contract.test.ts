@@ -13,7 +13,8 @@ import { adjustDraft, arriveDraft, boundView, chooseDraft, contractOf, heldIn, p
 import { lureView } from '../../src/features/lure'
 import { shift } from '../../src/features/work'
 import { cleanDraft, malwareOf, malwareView } from '../../src/features/malware'
-import { rentDraft, sleepDraft } from '../../src/features/rest'
+import { rentDraft } from '../../src/features/home'
+import { sleepDraft } from '../../src/features/rest'
 import type { Game } from '../../src/shell/game'
 import { BODY_BLOCKS, M4_ACTION_PREFIXES, applyEffects, diveIn, flow, giveItem, giveMoney, makeActor, prefixProblems, roundTrip, stateHash, wearDeck, makeBodyGame, observed, passTime, standAt, untilIdle } from '../../src/testkit'
 

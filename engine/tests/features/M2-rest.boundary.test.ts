@@ -9,7 +9,8 @@ import type { ContentPack, ReportDraft } from '../../src'
 import { ActionBlocked, attrMod, toMinutes } from '../../src'
 import { billsFeature } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
-import { breathDraft, leaveDraft, readRest, rentDraft, restFeature, sleepDraft, sleepOptions } from '../../src/features/rest'
+import { homeFeature, leaveDraft, legacyHome, rentDraft } from '../../src/features/home'
+import { breathDraft, readRest, restFeature, sleepDraft, sleepOptions } from '../../src/features/rest'
 import { arrive, worldFeature } from '../../src/features/world'
 import { METER_CONTENT, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
@@ -42,7 +43,7 @@ const pack = (rent = 100, extra: Record<string, unknown> = {}): ContentPack => (
 
 function make(o: { body?: number; hp?: number; money?: { cred: number; cash: number }; rent?: number; extra?: Record<string, unknown> } = {}) {
   const { game } = makeGame({
-    features: [meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' })), characterFeature, worldFeature, billsFeature, restFeature],
+    features: [meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' })), characterFeature, worldFeature, billsFeature, homeFeature, restFeature],
     content: [METER_CONTENT, pack(o.rent ?? 100, o.extra)], seed: 7,
     pc: { hp: o.hp ?? 40, attrs: { body: o.body ?? 10 } },
     patch: { time: { day: 3, hour: 10, minute: 0 }, money: o.money ?? { cred: 1000, cash: 100 } },
@@ -173,15 +174,15 @@ describe('邊界 DOWNTIME 7.2：押金與換鎖', () => {
     const ok = make({ rent: 100, money: { cred: 200, cash: 0 } })
     ok.commit(rentDraft(ok.k, ok.state, 'r_unit'))
     expect(ok.state.money.cred).toBe(0)
-    expect(readRest(ok.state).home).toMatchObject({ id: 'r_unit', deposit: 200, pool: 'cred' })
+    expect(legacyHome(ok.state)).toMatchObject({ id: 'r_unit', deposit: 200, pool: 'cred' })
     ok.commit(leaveDraft(ok.k, ok.state))
     expect(ok.state.money.cred).toBe(200)
-    expect(readRest(ok.state).home).toBeNull()
+    expect(legacyHome(ok.state)).toBeNull()
     const poor = make({ rent: 100, money: { cred: 199, cash: 0 } })
     expect(() => rentDraft(poor.k, poor.state, 'r_unit')).toThrow(ActionBlocked)
     const free = make({ rent: 0, money: { cred: 0, cash: 0 } })
     free.commit(rentDraft(free.k, free.state, 'r_unit'))
-    expect(readRest(free.state).home).toMatchObject({ deposit: 0 })
+    expect(legacyHome(free.state)).toMatchObject({ deposit: 0 })
     expect(free.state.money).toEqual({ cred: 0, cash: 0 })
   })
 
@@ -208,14 +209,14 @@ describe('邊界 DOWNTIME 7.2：押金與換鎖', () => {
     expect(g.state.money.cred).toBe(0)
     const monday = (n: number) => toMinutes({ day: 7 * n, hour: 6, minute: 0 })
     advance(g, monday(1) - toMinutes(g.state.time))
-    expect(readRest(g.state).home).toMatchObject({ arrears: 1, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 1, locked: false })
     advance(g, monday(2) - toMinutes(g.state.time))
-    expect(readRest(g.state).home).toMatchObject({ arrears: 2, locked: true })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 2, locked: true })
     // 鎖著的時候睡不了自己的家
     g.commit(arrive(g.k, g.state, 'b_hive', 'F1'))
     expect(sleepOptions(g.k, g.state).find((x) => x.id === 'home')!.block).toContain('門鎖')
     g.state.money.cred = 1000
     advance(g, monday(3) - toMinutes(g.state.time))
-    expect(readRest(g.state).home).toMatchObject({ arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 0, locked: false })
   })
 })

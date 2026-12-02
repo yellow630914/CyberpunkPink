@@ -11,9 +11,8 @@ import { ActionBlocked, ContentError, toMinutes } from '../../src'
 import type { SpecialMapEntry } from '../../src'
 import { billPreview, billsFeature, currentLines, readBills, setBill } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
-import {
-  breathDraft, depositOf, homeOf, leaveDraft, readRest, rentDraft, residencePools, restFeature, restRules, sleepDraft, sleepOptions,
-} from '../../src/features/rest'
+import { depositOf, homeFeature, homeOf, leaveDraft, legacyHome, rentDraft, residencePools } from '../../src/features/home'
+import { breathDraft, readRest, restFeature, restRules, sleepDraft, sleepOptions } from '../../src/features/rest'
 import { arrive, worldFeature } from '../../src/features/world'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, observed, testMeter } from '../../src/testkit'
 
@@ -97,7 +96,7 @@ interface Opts {
 const make = (o: Opts = {}) => {
   const features: Feature[] = [meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' })), characterFeature]
   if (o.world !== false) features.push(worldFeature)
-  features.push(billsFeature, restFeature, ...(o.extra ?? []))
+  features.push(billsFeature, homeFeature, restFeature, ...(o.extra ?? []))
   const { game } = makeGame({
     features, content: [METER_CONTENT, o.pack ?? base()], seed: o.seed ?? 7,
     pc: { hp: o.hp ?? 40, ...(o.pc ?? {}) }, actors: o.actors ?? [],
@@ -446,7 +445,7 @@ describe('sleepOptions 與站在設施上能做的事', () => {
     rentHome(g)
     const opts = sleepOptions(g.k, g.state)
     expect(opts.map((o) => o.id)).toEqual(['home', 'wild'])
-    expect(opts[0]).toMatchObject({ name: '四號塔的單位', rate: 0.55, current: false })
+    expect(opts[0]).toMatchObject({ name: '自己的住處', rate: 0.55, current: false }) // M5-home-base：人不在時 rest 只問得到條件，問不到住處的名字
     expect(opts[0]!.block).toContain('不在自己的住處')
     expect(opts[1]).toMatchObject({ current: true, block: null })
   })
@@ -515,7 +514,7 @@ describe('租與退租', () => {
     expect(d).toMatchObject({ kind: 'downtime', action: 'home.rent' })
     g.commit(d)
     expect(g.state.money).toEqual({ cred: 800, cash: 100 })
-    expect(readRest(g.state).home).toEqual({ id: 'r_unit', deposit: 200, pool: 'cred', arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toEqual({ id: 'r_unit', deposit: 200, pool: 'cred', arrears: 0, locked: false })
     expect(test(g, { kind: 'has_home' })).toBe(true)
   })
 
@@ -525,7 +524,7 @@ describe('租與退租', () => {
     expect(why).toContain('200')
     expect(why).toContain('150')
     expect(g.state.money).toEqual({ cred: 150, cash: 0 })
-    expect(readRest(g.state).home).toBeNull()
+    expect(legacyHome(g.state)).toBeNull()
     expect(test(g, { kind: 'has_home' })).toBe(false)
   })
 
@@ -536,7 +535,7 @@ describe('租與退租', () => {
     expect(d).toMatchObject({ kind: 'downtime', action: 'home.leave' })
     g.commit(d)
     expect(g.state.money).toEqual({ cred: 1000, cash: 100 })
-    expect(readRest(g.state).home).toBeNull()
+    expect(legacyHome(g.state)).toBeNull()
     expect(test(g, { kind: 'has_home' })).toBe(false)
     const shack = make({ money: { cred: 0, cash: 500 } })
     rentHome(shack, 'r_shack')
@@ -550,14 +549,16 @@ describe('租與退租', () => {
     expect(reasonOf(() => leaveDraft(g.k, g.state))).toContain('沒有租')
   })
 
-  it('同時只有一個家：第二個被擋，先退租才能換', () => {
+  it('同一處不能租兩次；第二處是安全屋（M5-home-base：一個家加最多兩處安全屋，原本「同時只有一個家」改了）；家退租之後安全屋接著當家', () => {
     const g = make()
     rentHome(g)
-    expect(reasonOf(() => rentDraft(g.k, g.state, 'r_loft'))).toContain('已經有一個家')
     expect(reasonOf(() => rentDraft(g.k, g.state, 'r_unit'))).toContain('已經租著')
-    g.commit(leaveDraft(g.k, g.state))
     g.commit(rentDraft(g.k, g.state, 'r_loft'))
-    expect(readRest(g.state).home!.id).toBe('r_loft')
+    expect(legacyHome(g.state)!.id).toBe('r_unit') // 家還是第一處
+    g.commit(leaveDraft(g.k, g.state))
+    expect(legacyHome(g.state)!.id).toBe('r_loft')
+    g.commit(leaveDraft(g.k, g.state))
+    expect(legacyHome(g.state)).toBeNull()
   })
 
   it('查不到的住處被擋', () => {
@@ -574,7 +575,7 @@ describe('租與退租', () => {
     const either = make({ money: { cred: 100, cash: 1000 } })
     either.commit(rentDraft(either.k, either.state, 'r_loft'))
     expect(either.state.money).toEqual({ cred: 100, cash: 400 })
-    expect(readRest(either.state).home!.pool).toBe('cash')
+    expect(legacyHome(either.state)!.pool).toBe('cash')
     const chosen = make({ money: { cred: 1000, cash: 1000 } })
     chosen.commit(rentDraft(chosen.k, chosen.state, 'r_loft', { pay: 'cash' }))
     expect(chosen.state.money).toEqual({ cred: 1000, cash: 400 })
@@ -584,7 +585,7 @@ describe('租與退租', () => {
     const g = make({ pack: base((c) => { c.residence!.push({ id: 'r_free', name: '收容所', district: 'd_hive', block: 'b_hive', level: 0, rent: 0 }) }) })
     g.commit(rentDraft(g.k, g.state, 'r_free'))
     expect(g.state.money).toEqual({ cred: 1000, cash: 100 })
-    expect(currentLines(g.k, g.state).filter((l) => l.owner === 'rest')).toEqual([])
+    expect(currentLines(g.k, g.state).filter((l) => l.owner === 'home')).toEqual([])
   })
 })
 
@@ -594,7 +595,7 @@ describe('房租在每週帳單裡', () => {
   it('帳單有房租這一項（order 1；pay 照住處收的錢）', () => {
     const g = make()
     rentHome(g)
-    const lines = currentLines(g.k, g.state).filter((l) => l.owner === 'rest')
+    const lines = currentLines(g.k, g.state).filter((l) => l.owner === 'home')
     expect(lines).toHaveLength(1)
     expect(lines[0]).toMatchObject({ id: 'rent', kind: 'due', amount: 100, order: 1, pay: 'cred' })
     expect(billPreview(g.k, g.state).lines.some((l) => l.id === 'rent' && l.amount === 100)).toBe(true)
@@ -609,10 +610,10 @@ describe('房租在每週帳單裡', () => {
 
   it('沒有家就沒有這一項；退租之後也沒有', () => {
     const g = make()
-    expect(currentLines(g.k, g.state).some((l) => l.owner === 'rest')).toBe(false)
+    expect(currentLines(g.k, g.state).some((l) => l.owner === 'home')).toBe(false)
     rentHome(g)
     g.commit(leaveDraft(g.k, g.state))
-    expect(currentLines(g.k, g.state).some((l) => l.owner === 'rest')).toBe(false)
+    expect(currentLines(g.k, g.state).some((l) => l.owner === 'home')).toBe(false)
   })
 
   it('週一照帳戶扣房租；付成了欠繳週數是 0', () => {
@@ -620,7 +621,7 @@ describe('房租在每週帳單裡', () => {
     rentHome(g)
     goTo(g, 7, 7)
     expect(g.state.money.cred).toBe(700)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 0, locked: false })
   })
 
   it('連兩週沒付：門鎖被換、sleepOptions 裡自己的住處灰掉並有原因；付清之後恢復', () => {
@@ -629,10 +630,10 @@ describe('房租在每週帳單裡', () => {
     expect(g.state.money.cred).toBe(0)
     stand(g, 'b_hive', 'F1')
     goTo(g, 7, 7)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 1, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 1, locked: false })
     expect(sleepOptions(g.k, g.state)[0]).toMatchObject({ id: 'home', block: null })
     goTo(g, 14, 7)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 2, locked: true })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 2, locked: true })
     const home = sleepOptions(g.k, g.state).find((o) => o.id === 'home')!
     expect(home.block).toContain('門鎖')
     expect(home.block).toContain('房租')
@@ -645,7 +646,7 @@ describe('房租在每週帳單裡', () => {
     // 付清：下一個週一付得出房租，門鎖開、欠繳歸零
     g.state.money.cred = 500
     goTo(g, 21, 7)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 0, locked: false })
     expect(sleepOptions(g.k, g.state)[0]).toMatchObject({ id: 'home', current: true, block: null })
     expect(() => sleepDraft(g.k, g.state)).not.toThrow()
   })
@@ -654,7 +655,7 @@ describe('房租在每週帳單裡', () => {
     const g = make({ money: { cred: 200, cash: 0 } })
     rentHome(g)
     goTo(g, 15, 10)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 2, locked: true })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 2, locked: true })
     expect(g.state.reports.filter((r) => r.action === 'bill.settle')).toHaveLength(2)
   })
 
@@ -666,7 +667,7 @@ describe('房租在每週帳單裡', () => {
     rentHome(g)
     g.state.money.cred = 150
     goTo(g, 7, 7)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 0, locked: false })
     expect(g.state.money.cred).toBe(50)
   })
 
@@ -675,7 +676,7 @@ describe('房租在每週帳單裡', () => {
     rentHome(g)
     g.commit(setBill(g.k, g.state, 'rent', { stopped: true }))
     goTo(g, 15, 10)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 0, locked: false })
     expect(readBills(g.state).overdue).toBe(0)
   })
 
@@ -685,18 +686,18 @@ describe('房租在每週帳單裡', () => {
     expect(g.state.money.cash).toBe(0)
     goTo(g, 14, 7)
     expect(g.state.money.cred).toBe(5000)
-    expect(readRest(g.state).home).toMatchObject({ arrears: 2, locked: true })
+    expect(legacyHome(g.state)).toMatchObject({ arrears: 2, locked: true })
   })
 
   it('門鎖被換掉之後，退租照樣退押金；退租後不再收房租也不再累計', () => {
     const g = make({ money: { cred: 200, cash: 0 } })
     rentHome(g)
     goTo(g, 14, 7)
-    expect(readRest(g.state).home!.locked).toBe(true)
+    expect(legacyHome(g.state)!.locked).toBe(true)
     g.commit(leaveDraft(g.k, g.state))
     expect(g.state.money.cred).toBe(200)
     goTo(g, 28, 7)
-    expect(readRest(g.state).home).toBeNull()
+    expect(legacyHome(g.state)).toBeNull()
   })
 })
 
@@ -709,7 +710,7 @@ describe('開新局', () => {
     const g = make({ pack: withStart() })
     g.newGame({ seed: 11 })
     expect(test(g, { kind: 'has_home' })).toBe(true)
-    expect(readRest(g.state).home).toEqual({ id: 'r_unit', deposit: 0, pool: 'cred', arrears: 0, locked: false })
+    expect(legacyHome(g.state)).toEqual({ id: 'r_unit', deposit: 0, pool: 'cred', arrears: 0, locked: false })
     expect(homeOf(g.k, g.state)!.residence.name).toBe('四號塔的單位')
     expect(g.state.money).toEqual(expect.objectContaining({ cred: expect.any(Number) }))
     // 房租照收；退租不退押金（沒付過）
@@ -879,9 +880,9 @@ describe('報告與不變式', () => {
   it('狀態形狀壞掉時讀成空的，不丟錯', () => {
     const g = make()
     g.state.ext.rest = { lastSleep: 'x', breaths: -3, home: { id: 5 } }
-    expect(readRest(g.state)).toEqual({ lastSleep: null, breaths: 0, home: null })
+    expect(readRest(g.state)).toEqual({ lastSleep: null, breaths: 0 })
     g.state.ext.rest = 42
-    expect(readRest(g.state)).toEqual({ lastSleep: null, breaths: 0, home: null })
+    expect(readRest(g.state)).toEqual({ lastSleep: null, breaths: 0 })
     expect(() => g.commit(sleepDraft(g.k, g.state))).not.toThrow()
   })
 })
@@ -943,7 +944,7 @@ describe('M2-fix-bugs：醫療床、押金與收的錢', () => {
     const before = g.state.money.cred
     rentHome(g)
     expect(before - g.state.money.cred).toBe(depositOf(k, unit))
-    expect(readRest(g.state).home!.deposit).toBe(depositOf(k, unit))
+    expect(legacyHome(g.state)!.deposit).toBe(depositOf(k, unit))
     expect(residencePools({})).toEqual(['cred'])
     expect(residencePools({ cash_ok: true })).toEqual(['cred', 'cash'])
     expect(residencePools({ cash_ok: 'only' })).toEqual(['cash'])

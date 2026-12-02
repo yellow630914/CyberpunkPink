@@ -17,7 +17,8 @@ import { quickBlock } from '../../src/features/gear'
 import { cyberOf, cyberwareFeature, kindOfBlueprint } from '../../src/features/cyberware'
 import { lewdFeature } from '../../src/features/lewd'
 import { malwareFeature, malwareOf } from '../../src/features/malware'
-import { rentDraft, restFeature, sleepDraft } from '../../src/features/rest'
+import { homeFeature, rentDraft } from '../../src/features/home'
+import { restFeature, sleepDraft } from '../../src/features/rest'
 import { PC_SUNK_DONE, followsDownFlag, join, muster, readRoster, rosterFeature, sunkAwayFlag, weeklyDrafts as rosterWeekly } from '../../src/features/roster'
 import { securityFeature } from '../../src/features/security'
 import { sinkFeature } from '../../src/features/sink'
@@ -939,7 +940,7 @@ describe('化身的外觀描述 actor.ext.avatar.text', () => {
     return p
   }
   const avatarGame = () => {
-    const { game } = makeGame({ features: [characterFeature, worldFeature, restFeature, deckFeature], content: [homePack()], seed: 7, patch: { time: { day: 3, hour: 10, minute: 0 } } })
+    const { game } = makeGame({ features: [characterFeature, worldFeature, homeFeature, restFeature, deckFeature], content: [homePack()], seed: 7, patch: { time: { day: 3, hour: 10, minute: 0 } } })
     game.commit(arrive(game.k, game.state, 'b_street', 'F2'))
     game.commit(rentDraft(game.k, game.state, 'r_home'))
     return game

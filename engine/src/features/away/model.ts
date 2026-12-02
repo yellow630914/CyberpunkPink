@@ -5,6 +5,7 @@
 //   away_job   { id, name, skills: 基本功[], graded: boolean, pay: 'gig' | 'work' | 'none' | 'collect', face?, brings?: 效果[], needs?: 條件, contract?: true }（overridable）
 //              內建五筆（DEFAULT_AWAY_JOBS）；資料裡同一個 id 的蓋掉內建的、新的 id 加進清單。
 //              pay：gig 照規則表 gig（等級由玩家選）、work 是一份打工（job）的時薪、none 沒有錢、collect 是等級 × collect_per_grade。
+//              在場所工作（venue）設計書沒給錢的表（V44 寫「等 M4」）：暫定照小委託的錢表算、等級由玩家選。
 //              face：他的路數在哪個戰場算分量修正（meat、net、opinion；沒寫是 meat）。contract: true：只有主角持約的人能派（條件 contract { side: 'holder' }）。
 //   away_rule  { id: 'default', ... }（overridable；DEFAULT_AWAY_RULES）
 //
@@ -113,7 +114,7 @@ export const DEFAULT_AWAY_JOBS: AwayJobEntry[] = [
   { id: 'stakeout', name: '盯梢', skills: ['stealth', 'investigate'], graded: false, pay: 'none', brings: [{ kind: 'scout_reveal', count: 1 }, { kind: 'clue', from: 'away' }] },
   { id: 'collect', name: '收帳', skills: ['intimidate', 'negotiate'], graded: true, pay: 'collect', brings: [{ kind: 'owed_to_pc', who: '$who', size: 'small' }] },
   {
-    id: 'venue', name: '在場所工作', skills: ['perform', 'seduce'], graded: false, pay: 'work', contract: true,
+    id: 'venue', name: '在場所工作', skills: ['perform', 'seduce'], graded: true, pay: 'gig', contract: true,
     brings: [{ kind: 'owed_to_pc', who: '$who', size: 'small' }],
   },
 ]

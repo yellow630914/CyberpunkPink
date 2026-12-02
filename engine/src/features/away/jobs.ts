@@ -207,8 +207,8 @@ export function personBlocks(k: Kernel, state: GameState, who: string): string[]
 /** 派這個人去做這件事現在不行的原因（人的、事的、等級的；一條一個條件；可以派是空的）。 */
 export function assignBlocks(k: Kernel, state: GameState, who: string, job: string | undefined, grade?: number): string[] {
   const out = personBlocks(k, state, who)
-  if (job === undefined) return out
-  const opt = own(state.actors, who) ? awayOptions(k, state, who).find((o) => o.id === job) : undefined
+  if (job === undefined || !own(state.actors, who)) return out
+  const opt = awayOptions(k, state, who).find((o) => o.id === job)
   if (!opt) {
     out.push('沒有這件事可以派。')
     return out

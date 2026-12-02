@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { readBills, billRules, planWeek } from '../../src/features/bills'
-import { readRest } from '../../src/features/rest'
+import { legacyHome } from '../../src/features/home'
 import { makeCityGame, observed, passUntil } from '../../src/testkit'
 
 type G = ReturnType<typeof makeCityGame>['game']
@@ -30,7 +30,7 @@ describe('B039：欠的房租沒補齊時轉成債', () => {
     const owed = readBills(g.state)
     expect(owed).toMatchObject({ overdue: 2, arrears: 200 })
     expect(owed.debts).toEqual([])
-    expect(readRest(g.state).home!.locked).toBe(true)
+    expect(legacyHome(g.state)!.locked).toBe(true)
 
     money(g, [{ op: 'cred', delta: 1000 }])
     const run = await observed(g, () => monday(g))
@@ -40,7 +40,7 @@ describe('B039：欠的房租沒補齊時轉成債', () => {
     expect(after.arrears).toBe(0)
     expect(after.debts).toHaveLength(1)
     expect(after.debts[0]).toMatchObject({ principal: 200, to: billRules(g.k).debt_faction })
-    expect(readRest(g.state).home!.locked).toBe(false)
+    expect(legacyHome(g.state)!.locked).toBe(false)
     expect(run.violations).toEqual([])
   })
 
@@ -75,7 +75,7 @@ describe('B039：欠的房租沒補齊時轉成債', () => {
     expect(after.arrears).toBe(0)
     expect(owedDebts(g)).toBe(300 + 115)
     expect(after.debts).toHaveLength(2)
-    expect(readRest(g.state).home!.locked).toBe(false)
+    expect(legacyHome(g.state)!.locked).toBe(false)
   })
 
   it('一直付得起的人不受影響：沒有欠款就不會有新債；預覽（planWeek）與真的結算是同一個數字', () => {

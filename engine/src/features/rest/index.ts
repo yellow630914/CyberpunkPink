@@ -1,34 +1,31 @@
-// L6 功能：休息與住處（DOWNTIME 第 1、2 節、7.1 節開頭與等級 0、1、7.2 節的表與「押金」；EVENTS 3.1 節；CORE_RULES 4.1、4.2 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md）。
+// L6 功能：休息（DOWNTIME 第 1、2 節；EVENTS 3.1 節；CORE_RULES 4.1、4.2 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md）。
 //
-// 喘口氣（60 分鐘）、睡一覺（480 分鐘）、睡在哪裡的差別（露宿、有床位的設施、自己的住處）；最小的住處：租一個地方、付房租、在那裡睡、退租。
-// 家園的地圖、家具、舒適度、儲物、住戶、訪客、安全屋、買斷、假身分租、搬家不在這裡（M5）；治療、沉溺的消退、成癮是 M4。
+// 喘口氣（60 分鐘）、睡一覺（480 分鐘）、睡在哪裡的差別（露宿、有床位的設施、自己的住處）。
+// 住處（租、退、房租、欠繳與換鎖、買斷、安全屋、升級、進出家門）在 M5-home-base 搬到 features/home：這裡問它註冊的條件 at_home（站在自己的住處）、has_home、home_level、home_locked 決定「睡在自己的住處」。
+// 家具、舒適度、儲物、住戶不在這裡；治療、沉溺的消退、成癮是 M4。
 //
 // 接上核心的地方：
-//   內容  residence { id, name, district, block, facility?, level, rent, cash_ok?, start? }、rest_rule（id: default，蓋掉內建的規則數字）；
+//   內容  rest_rule（id: default，蓋掉內建的規則數字；deposit_weeks、lock_weeks、rent_order 三個鍵現在是 home 讀的，資料還寫在這裡）；
 //         設施的種類（world 的 facility_type）多讀一個欄位 sleep: { rate, cost }（載入之後 ready 檢查格式）
-//   條件  has_home、at_home { level_min? }（住處的等級至少多少；M4-craft）、slept_within { hours }
-//   掛點  bill.collect（回房租這一項：order 1；收現金的住處 pay 是 either，只收現金是 cash）、bill.settled（房租沒付成就累計欠繳週數，欠到兩週門鎖被換掉，付清才開）：
-//         宣告在 features/bills，這裡只掛處理函式；rest.done：這個功能是發的人（用核心的 restDone）；game.new：內容裡有 start 的住處，主角一開始就租著它（不收押金）
-//   格子  usesOf：人站在自己住處的設施上列「睡一覺」「喘口氣」；站在有 sleep 的設施上列「睡一覺」
-//   狀態  state.ext.rest：{ lastSleep, breaths, home: { id, deposit, pool, arrears, locked } | null }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
+//   條件  slept_within { hours }；讀別人的 at_home { level_min }、has_home、home_level { min }、home_locked（沒有人註冊就沒有「睡在自己的住處」這一項）
+//   衍生數值  sleep_recover_pct：這個功能定義，基礎 0；睡一覺的回復率再加這麼多個百分點（家的舒適度、藥的被動效果加 provider）
+//   掛點  rest.done：這個功能是發的人（用核心的 restDone）
+//   格子  usesOf：人站在自己住處的設施上列「睡一覺」「喘口氣」；站在有 sleep 的設施上列「睡一覺」；在家的地圖裡不列（那是 home 的格子）
+//   狀態  state.ext.rest：{ lastSleep, breaths }（形狀見 model.ts；只經由報告裡的 ext 變更寫；舊存檔的 home 欄位由 home 在讀檔時搬走）
 // 讀的：k.stats（max_hp；沒有人註冊時照 CORE_RULES 4.1 節）、actor.conditions 的共用狀況 treated（傷口處理過；M2 只讀）、k.activity.blockOf、k.content（block、facility_type）。
-// 報告（kind downtime）：rest.breath、rest.sleep、home.rent、home.leave；觸發點 rest、sleep_out（露宿）、home（睡在自己的住處）。
+// 報告（kind downtime）：rest.breath、rest.sleep；觸發點 rest、sleep_out（露宿）、home（睡在自己的住處）。
 // 計數器：睡一覺的報告多一筆 { op: 'counter', key: 'sleeps:<週>', delta: 1 }（睡下去那一刻所在的週；features/sink 週一讀上一週的，DOWNTIME 3.3 節的自然下降）。
-// 對外：breathDraft、sleepDraft、sleepOptions、rentDraft、leaveDraft（以及各自的 …Block）、readRest、homeOf、restRules。
+// 對外：breathDraft、sleepDraft、sleepOptions（以及各自的 …Block）、readRest、restRules。
 
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridUse, Kernel } from '../../core'
-import { ContentError, toMinutes } from '../../core'
-import { RENT_ID, breathBlock, rentLine, rentSettled, sleepBlock, sleepOptions } from './ops'
-import type { ResidenceEntry } from './model'
-import {
-  EXT, FACILITY_TYPE_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, BLOCK_KIND,
-  blankRest, homeOf, readRest, residenceProblems, ruleProblems, sleepProblems, standingAt, isText,
-} from './model'
+import { ContentError, isHomeMapKind, toMinutes } from '../../core'
+import { breathBlock, sleepBlock, sleepOptions } from './ops'
+import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, sleepProblems } from './model'
 
-export { breathBlock, breathDraft, leaveBlock, leaveDraft, rentBlock, rentDraft, sleepBlock, sleepDraft, sleepOptions } from './ops'
-export type { RentOpts, SleepOption, SleepOpts, SleepSpotId } from './ops'
-export { DEFAULT_REST_RULES, blankRest, depositOf, homeOf, readRest, residencePools, restRules, sleepFacilityAt, standingAt } from './model'
-export type { HomeState, Level, ResidenceEntry, RestRules, RestState, SleepDef } from './model'
+export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepOptions } from './ops'
+export type { SleepOption, SleepOpts, SleepSpotId } from './ops'
+export { DEFAULT_REST_RULES, blankRest, readRest, restRules, sleepFacilityAt } from './model'
+export type { Level, RestRules, RestState, SleepDef } from './model'
 
 const isHours = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0
 
@@ -37,20 +34,12 @@ export const restFeature: Feature = {
   install(kernel) {
     const k = kernel as Kernel
 
-    k.content.defineKind<ResidenceEntry>({ kind: RESIDENCE_KIND, owner: OWNER, validate: residenceProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
+    // 睡一覺的回復率再加幾個百分點：基礎 0，home 的舒適度與 M4 的藥（被動效果）加 provider
+    k.stats.defineStat({ id: SLEEP_RECOVER_PCT, owner: OWNER, name: '睡眠回復加成（百分點）', base: () => 0, min: 0, max: 100 })
+
     // ---- 條件 ----
-    k.conditions.register<Condition>({ kind: 'has_home', owner: OWNER, validate: () => [], test: (_c, { state }: ConditionCtx) => !!homeOf(k, state) })
-    // at_home：人站在自己的住處；level_min（選填）是住處的等級至少多少（組裝要有工作台的二級以上；沒寫和以前一樣）
-    k.conditions.register<Condition & { level_min?: number }>({
-      kind: 'at_home', owner: OWNER,
-      validate: (raw) => (raw.level_min === undefined || (Number.isInteger(raw.level_min) && (raw.level_min as number) >= 0 && (raw.level_min as number) <= 3) ? [] : ['level_min 要是 0～3 的整數']),
-      test(c, { state }: ConditionCtx) {
-        const h = homeOf(k, state)
-        return !!h && standingAt(state, h.residence) && (c.level_min === undefined || h.residence.level >= c.level_min)
-      },
-    })
     k.conditions.register<Condition & { hours: number }>({
       kind: 'slept_within', owner: OWNER,
       validate: (raw) => (isHours(raw.hours) ? [] : ['hours 要是大於 0 的數字']),
@@ -60,30 +49,14 @@ export const restFeature: Feature = {
       },
     })
 
-    // ---- 每週帳單：房租是第 1 項 ----
-    k.hooks.on('bill.collect', OWNER, ({ state }) => {
-      const line = rentLine(k, state)
-      return line ? [line] : undefined
-    })
-    k.hooks.on('bill.settled', OWNER, ({ state, lines }) => {
-      const changes = rentSettled(k, state, lines.find((l) => l.owner === OWNER && l.id === RENT_ID && l.kind === 'due'))
-      return changes.length > 0 ? changes : undefined
-    })
-
-    // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金） ----
-    k.hooks.on('game.new', OWNER, () => {
-      const start = k.content.list<ResidenceEntry>(RESIDENCE_KIND).find((r) => r.start === true)
-      if (!start) return undefined
-      return [{ op: 'ext', key: EXT, value: { ...blankRest(), home: { id: start.id, deposit: 0, pool: 'cred', arrears: 0, locked: false } } }]
-    })
-
     // ---- 站在自己住處的設施上：睡一覺與喘口氣；站在有 sleep 的設施上：睡一覺 ----
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
+      if (isHomeMapKind(ctx.map.kind)) return []
       const kk = ctx.k as Kernel
       const st = ctx.state
-      const h = homeOf(kk, st)
       const options = () => sleepOptions(kk, st)
-      if (h && h.residence.facility === marker.id && st.location.block === h.residence.block) {
+      // 站在自己的住處（at_home 成立）而且站的就是這一格設施
+      if (st.location.facility === marker.id && kk.conditions.kinds().includes('at_home') && kk.conditions.test({ kind: 'at_home' }, { state: st, stats: kk.stats, timeRules: kk.timeRules })) {
         const home = options().find((o) => o.id === 'home')
         return [{ id: 'rest.sleep', name: '睡一覺', block: home?.block ?? sleepBlock(kk, st) }, { id: 'rest.breath', name: '喘口氣', block: breathBlock(kk, st) }]
       }
@@ -100,20 +73,8 @@ export const restFeature: Feature = {
     for (const t of k.content.list<ContentEntry & { sleep?: unknown }>(FACILITY_TYPE_KIND)) {
       if (t.sleep !== undefined) problems.push(...sleepProblems(t.sleep).map((m) => `${FACILITY_TYPE_KIND}/${t.id}：${m}`))
     }
-    // 住處的街區與設施要真的在（block 是 world 的內容種類；沒有裝世界就不檢查）
-    if (k.content.hasKind(BLOCK_KIND)) {
-      for (const r of k.content.list<ResidenceEntry>(RESIDENCE_KIND)) {
-        const b = k.content.get<ContentEntry & { district?: unknown; facilities?: Record<string, unknown> }>(BLOCK_KIND, r.block)
-        if (!b) {
-          problems.push(`${RESIDENCE_KIND}/${r.id}：block ${r.block} 沒有這塊街區`)
-          continue
-        }
-        if (isText(b.district) && b.district !== r.district) problems.push(`${RESIDENCE_KIND}/${r.id}：district 是 ${r.district}，可是街區 ${r.block} 在 ${b.district}`)
-        if (r.facility !== undefined && !(b.facilities && Object.hasOwn(b.facilities, r.facility))) problems.push(`${RESIDENCE_KIND}/${r.id}：街區 ${r.block} 沒有 ${r.facility} 這個設施`)
-      }
-    }
     if (problems.length) throw new ContentError(problems)
   },
 }
 
-export { EXT as REST_EXT, OWNER as REST_OWNER, RULE_KIND as REST_RULE_KIND, RESIDENCE_KIND }
+export { OWNER as REST_OWNER, RULE_KIND as REST_RULE_KIND }

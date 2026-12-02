@@ -1,14 +1,11 @@
-// L6 功能 rest 的資料與純函式：內容的型別與格式檢查、規則（內建的預設加資料蓋掉）、狀態的形狀（state.ext.rest）、住處與睡處的查詢。
-// 規格：DOWNTIME 第 1、2 節（2.1 喘口氣、2.2 睡一覺、2.3 睡在哪裡）、7.1 節開頭與等級 0、1、7.2 節的表與「押金」；
-// EVENTS 3.1 節（rest、sleep_out、home）；CORE_RULES 4.1、4.2 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md。
+// L6 功能 rest 的資料與純函式：內容的型別與格式檢查、規則（內建的預設加資料蓋掉）、狀態的形狀（state.ext.rest）、睡處的查詢。
+// 規格：DOWNTIME 第 1、2 節（2.1 喘口氣、2.2 睡一覺、2.3 睡在哪裡）；EVENTS 3.1 節（rest、sleep_out、home）；CORE_RULES 4.1、4.2 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md。
+// 住處（residence、租與退、房租、欠繳與換鎖）在 M5-home-base 搬到 features/home；這裡問條件 at_home、has_home、home_level、home_locked 決定「睡在自己的住處」。
 //
 // 不碰登錄表（登記在 index.ts）。
 //
 // 內容種類：
-//   residence   { id, name, district, block, facility?, level: 0|1|2|3, rent, cash_ok?: boolean | 'only', start?: boolean }
-//               facility 是那一塊街區上設施的標記 id（沒寫就是整塊街區都算在家）；cash_ok：不寫是只收帳戶、true 帳戶與現金都收、'only' 只收現金；
-//               start：開新局時主角就租著它（不收押金；有好幾間時用內容裡的第一間）
-//   rest_rule   { id: 'default', ... }：蓋掉下面 DEFAULT_REST_RULES 的數字
+//   rest_rule   { id: 'default', ... }：蓋掉下面 DEFAULT_REST_RULES 的數字（deposit_weeks、lock_weeks、rent_order 三個鍵現在是 home 讀的，資料還寫在這裡，M5-data-rules 會搬到 home_rule）
 //   facility_type 多讀的欄位（種類本身是 world 的）：sleep: { rate: 0～1 的回復率, cost: 一晚的價錢 }
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
@@ -17,27 +14,16 @@ import { isRecord, isSafeInt, toMinutes } from '../../core'
 export const OWNER = 'rest'
 /** state.ext 的鍵 */
 export const EXT = 'rest'
-export const RESIDENCE_KIND = 'residence'
 export const RULE_KIND = 'rest_rule'
 export const BLOCK_KIND = 'block'
+/** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0；家的舒適度與藥的被動效果加 provider） */
+export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
 export const FACILITY_TYPE_KIND = 'facility_type'
 
 export type Pool = 'cred' | 'cash'
 export type Level = 0 | 1 | 2 | 3
 export const LEVELS: readonly Level[] = [0, 1, 2, 3]
 export const POOL_NAME: Record<Pool, string> = { cred: '帳戶', cash: '現金' }
-
-export interface ResidenceEntry extends ContentEntry {
-  name: string
-  district: string
-  block: string
-  facility?: string
-  level: Level
-  /** 週租 */
-  rent: number
-  cash_ok?: boolean | 'only'
-  start?: boolean
-}
 
 export interface SleepDef {
   /** 回復率：生命值上限的幾成（0～1） */
@@ -68,11 +54,12 @@ export interface RestRules {
   home_rates: Record<string, number>
   /** 生命值低於這個比例而且沒有處理過：睡一覺最多回到這個比例（DOWNTIME 2.2 的「一半」） */
   hurt_ratio: number
-  /** 租的時候先付幾週的房租當押金 */
+  /**
+   * 下面三個鍵是住處的規則，M5-home-base 起由 features/home 讀（home_rule 的同名鍵）：租的時候先付幾週的房租當押金、房租欠幾週門鎖被換掉、房租在每週帳單裡排第幾項。
+   * 這裡留著只因為規則表的資料（engine/data/rules/rest_rules.json）還寫在 rest_rule 裡；home 在 home_rule 沒寫時退回讀這裡的值。M5-data-rules 搬完就拿掉。
+   */
   deposit_weeks: number
-  /** 房租欠幾週門鎖被換掉 */
   lock_weeks: number
-  /** 房租在每週帳單裡排第幾項（DOWNTIME 5.1：第 1 項） */
   rent_order: number
 }
 
@@ -125,19 +112,6 @@ export function restRules(k: Pick<Kernel, 'content'>): RestRules {
 
 // ---- 內容的格式檢查 ----
 
-export function residenceProblems(e: Record<string, unknown>): string[] {
-  const p: string[] = []
-  if (!isText(e.name)) p.push('要有 name')
-  if (!isText(e.district)) p.push('要有 district（區的 id）')
-  if (!isText(e.block)) p.push('要有 block（街區的 id）')
-  if (e.facility !== undefined && !isText(e.facility)) p.push('facility 要是設施的標記 id')
-  if (!(LEVELS as readonly unknown[]).includes(e.level)) p.push('level 要是 0、1、2、3')
-  if (!(isSafeInt(e.rent) && e.rent >= 0)) p.push('rent（週租）要是 0 以上的整數')
-  if (e.cash_ok !== undefined && e.cash_ok !== true && e.cash_ok !== false && e.cash_ok !== 'only') p.push("cash_ok 要是 true、false 或 'only'")
-  if (e.start !== undefined && typeof e.start !== 'boolean') p.push('start 要是布林值')
-  return p
-}
-
 export function sleepProblems(v: unknown): string[] {
   if (!isRecord(v)) return ['sleep 要是 { rate, cost }']
   const p: string[] = []
@@ -149,59 +123,25 @@ export function sleepProblems(v: unknown): string[] {
 
 // ---- 狀態 ----
 
-export interface HomeState {
-  /** 住處（residence）的 id */
-  id: string
-  /** 付了多少押金（開新局的起點是 0） */
-  deposit: number
-  /** 押金是用哪一種錢付的，退租時退回去 */
-  pool: Pool
-  /** 房租連續欠了幾週 */
-  arrears: number
-  /** 門鎖被換掉了：不能在那裡睡，付清才開 */
-  locked: boolean
-}
-
 export interface RestState {
   /** 上次睡一覺做完的時間（總分鐘）；沒睡過是 null */
   lastSleep: number | null
   /** 上次睡一覺之後喘過幾次氣 */
   breaths: number
-  home: HomeState | null
 }
 
-export const blankRest = (): RestState => ({ lastSleep: null, breaths: 0, home: null })
+export const blankRest = (): RestState => ({ lastSleep: null, breaths: 0 })
 
-/** 讀 state.ext.rest：沒有、或形狀不對的部分當成空的（回傳的是複製品，改它不會動到狀態）。 */
+/** 讀 state.ext.rest：沒有、或形狀不對的部分當成空的（回傳的是複製品，改它不會動到狀態）。舊存檔裡的 home 欄位由 features/home 在讀檔時搬走，這裡不看。 */
 export function readRest(state: Pick<GameState, 'ext'>): RestState {
   const raw = state.ext[EXT]
   const r = isRecord(raw) ? raw : {}
-  const h = isRecord(r.home) ? r.home : null
-  const home: HomeState | null = h && isText(h.id)
-    ? { id: h.id, deposit: isSafeInt(h.deposit) && h.deposit > 0 ? h.deposit : 0, pool: h.pool === 'cash' ? 'cash' : 'cred', arrears: isSafeInt(h.arrears) && h.arrears > 0 ? h.arrears : 0, locked: h.locked === true }
-    : null
-  return { lastSleep: isSafeInt(r.lastSleep) && r.lastSleep >= 0 ? r.lastSleep : null, breaths: isSafeInt(r.breaths) && r.breaths > 0 ? r.breaths : 0, home }
+  return { lastSleep: isSafeInt(r.lastSleep) && r.lastSleep >= 0 ? r.lastSleep : null, breaths: isSafeInt(r.breaths) && r.breaths > 0 ? r.breaths : 0 }
 }
 
 // ---- 查詢 ----
 
 type Cx = Pick<Kernel, 'content'>
-
-export const residenceEntry = (k: Cx, id: string | undefined): ResidenceEntry | undefined => (id ? k.content.get<ResidenceEntry>(RESIDENCE_KIND, id) : undefined)
-
-/** 現在租著的住處（狀態裡有、內容裡也查得到才算）。 */
-export function homeOf(k: Cx, state: Pick<GameState, 'ext'>): { home: HomeState; residence: ResidenceEntry } | null {
-  const home = readRest(state).home
-  const residence = home ? residenceEntry(k, home.id) : undefined
-  return home && residence ? { home, residence } : null
-}
-
-/** 站在住處上：同一塊街區，而且（住處寫了設施的話）站在那一間設施上。 */
-export function standingAt(state: Pick<GameState, 'location'>, r: ResidenceEntry): boolean {
-  const loc = state.location
-  if (!loc.block || loc.block !== r.block) return false
-  return r.facility === undefined || loc.facility === r.facility
-}
 
 /** 現在站的設施有沒有 sleep（潛艙店的隔間、膠囊旅館）：回傳設施的名字與 sleep；不在設施上、或那種設施沒寫 sleep 回傳 null。 */
 export function sleepFacilityAt(k: Cx, state: Pick<GameState, 'location'>): { name: string; type: string; sleep: SleepDef } | null {
@@ -222,17 +162,6 @@ export function payFor(money: GameState['money'], cost: number, want?: Pool, all
   const pools = want ? [want] : allowed
   return pools.find((p) => allowed.includes(p) && money[p] >= cost) ?? null
 }
-
-/** 住處收哪幾種錢（cash_ok：沒寫是只收帳戶、true 都收、'only' 只收現金）。 */
-export function residencePools(r: Pick<ResidenceEntry, 'cash_ok'>): Pool[] {
-  return r.cash_ok === 'only' ? ['cash'] : r.cash_ok === true ? ['cred', 'cash'] : ['cred']
-}
-
-/** 租這個住處要付的押金（週租 × deposit_weeks 週；規則表 rest_rule 管幾週）。畫面與租的流程用同一份。 */
-export const depositOf = (k: Cx, r: Pick<ResidenceEntry, 'rent'>): number => r.rent * restRules(k).deposit_weeks
-
-/** 帳單裡房租這一項從哪裡扣（掛點 bill.collect 的 pay）。 */
-export const rentPayOf = (r: Pick<ResidenceEntry, 'cash_ok'>): 'cred' | 'cash' | 'either' => (r.cash_ok === 'only' ? 'cash' : r.cash_ok === true ? 'either' : 'cred')
 
 /** 生命值上限：有 max_hp 就用它；沒有人註冊時（只有核心的測試）照 CORE_RULES 4.1 節的 20 ＋ 體格 × 2。 */
 export function maxHpOf(k: Pick<Kernel, 'stats'>, state: GameState, id: string): number {
