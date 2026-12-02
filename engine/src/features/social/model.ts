@@ -260,6 +260,10 @@ export interface Post {
   gained: number
   /** 豔名加在哪一區（有加才有） */
   fame?: string
+  /** 來源是成人的內容（文字槽 post_text 走成人路由；M5-ai-media） */
+  adult?: true
+  /** AI 寫的留言（0～5 句；條數由愛心的多寡定，每 50 個愛心一句；只給畫面看，不進任何算式；M5-ai-media） */
+  remarks?: string[]
 }
 
 export interface SocialState {
@@ -268,7 +272,15 @@ export interface SocialState {
   seq: number
   /** 這一週：發了幾篇、豔名加了幾次 */
   week: { posts: number; fame: number }
+  /** 動態牆貼文的 AI 字的快取：貼文 id → 字（最多 FEED_TEXT_KEEP 筆，舊的丟掉；沒有就是用模板；M5-ai-media；沒寫過就沒有這一欄） */
+  feed_text?: Record<string, string>
 }
+
+export const FEED_TEXT_KEEP = 100
+/** 每多少個愛心一句留言、最多幾句。 */
+export const REMARK_PER_LIKES = 50
+export const REMARK_MAX = 5
+export const remarkCount = (likes: number): number => Math.min(REMARK_MAX, Math.floor(Math.max(0, likes) / REMARK_PER_LIKES))
 
 export const blankSocial = (): SocialState => ({ posts: [], seq: 0, week: { posts: 0, fame: 0 } })
 
@@ -279,6 +291,7 @@ function readPost(v: unknown): Post | null {
   return {
     id: v.id, at: v.at, ref: v.ref, kind: v.kind, title: typeof v.title === 'string' ? v.title : '', text: typeof v.text === 'string' ? v.text : '',
     reach: nat(v.reach), likes: nat(v.likes), comments: nat(v.comments), gained: nat(v.gained), ...(isText(v.fame) ? { fame: v.fame } : {}),
+    ...(v.adult === true ? { adult: true as const } : {}), ...(Array.isArray(v.remarks) && v.remarks.some(isText) ? { remarks: v.remarks.filter(isText) } : {}),
   }
 }
 
@@ -288,7 +301,9 @@ export function readSocial(state: Pick<GameState, 'ext'>): SocialState {
   const r = isRecord(raw) ? raw : {}
   const posts = (Array.isArray(r.posts) ? r.posts : []).map(readPost).filter((p): p is Post => p !== null)
   const w = isRecord(r.week) ? r.week : {}
-  return { posts, seq: nat(r.seq), week: { posts: nat(w.posts), fame: nat(w.fame) } }
+  const feedText: Record<string, string> = {}
+  if (isRecord(r.feed_text)) for (const [id, t] of Object.entries(r.feed_text)) if (Object.hasOwn(r.feed_text, id) && id !== '__proto__' && isText(t)) feedText[id] = t
+  return { posts, seq: nat(r.seq), week: { posts: nat(w.posts), fame: nat(w.fame) }, ...(Object.keys(feedText).length > 0 ? { feed_text: feedText } : {}) }
 }
 
 /** 寫回的值（ext 變更用）。 */
@@ -313,6 +328,8 @@ export interface Source {
   involves: { factions: string[]; people: string[] }
   tags: string[]
   intro?: string
+  /** 成人的內容（media.materials 回的 adult；沒寫當一般） */
+  adult?: boolean
 }
 
 export const FRESH_NAME: Record<Source['fresh'], string> = { new: '新', ok: '尚可', old: '舊貨' }

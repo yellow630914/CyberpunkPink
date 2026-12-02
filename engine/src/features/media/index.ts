@@ -30,7 +30,10 @@ import { onActivityEnd, onMilestone, onRecord, onRewind } from './record'
 import { materialsOf, spend } from './chain'
 import { lensInfos } from './lens'
 import { armAction, endChanges } from './battle'
+import { installAi } from './ai'
 
+export { ANGLE_INTENT as MEDIA_ANGLE_INTENT, CLIP_SLOT as MEDIA_CLIP_SLOT, FOOTAGE_BLURB_MAX, FOOTAGE_SLOT as MEDIA_FOOTAGE_SLOT, FOOTAGE_TITLE_MAX, clipRef } from './ai'
+export type { AngleCtx } from './ai'
 export { camBlock, camRows, dropCamera, setCamera } from './cams'
 export { ARM_ACTION as MEDIA_ARM_ACTION } from './battle'
 export type { CamInput, CamPlan, CamRow } from './cams'
@@ -84,6 +87,7 @@ export const mediaFeature: Feature = {
     k.stats.defineStat({ id: FORGE_RISK_STAT, owner: OWNER, name: '假料的風險加減', base: () => 0, min: -5, max: 5 })
     installOps(k)
     installEffects(k)
+    installAi(k)
 
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: mediaValue(blankMedia()) }])
     k.hooks.on('activity.end', OWNER, (p) => onActivityEnd(k, p))

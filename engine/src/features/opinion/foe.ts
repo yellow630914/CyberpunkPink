@@ -30,6 +30,25 @@ export function whenVars(run: Run): WhenVars {
 
 const amountOf = (def: PrActionEntry, grade: number): number => (Array.isArray(def.amount) ? (def.amount[grade - 1] ?? 0) : (def.amount ?? 0))
 
+/**
+ * 對手這一回合的計畫（M5-ai-media；AI 的判讀 pr_move 預先問來的）：actions 是 AI 想先做的行動（照它排的順序，每一種一次）、
+ * capture 是 AI 想佔的格子（第一次佔領、追擊時第二次；'none' 或佔不了的就照性格表挑）。
+ * 計畫只是「建議」：每一步仍然由程式驗花費、次數、條件與開放的招，不合的那一步改照性格表（表上由上往下第一個做得了的）；計畫做完之後剩下的公關點照原本的掃法花掉。
+ * 沒給計畫（或空的計畫）和這一張之前的結果逐位元組相同。
+ */
+export interface FoePlan {
+  actions: string[]
+  capture: string[]
+}
+
+/** 輸入的計畫整理成 FoePlan（不是物件、欄位不是字串陣列的欄當空的）；整個不是物件是 null。 */
+export function foePlanOf(raw: unknown): FoePlan | null {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null
+  const r = raw as Record<string, unknown>
+  const list = (v: unknown, max: number): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, max) : [])
+  return { actions: list(r.actions, 12), capture: list(r.capture, 3) }
+}
+
 /** 每場一次的行動：條件成立的第一個（收買要還沒用完；找上門每場一次，委託副本與自己發起的都有，V35）。 */
 export function checkOnce(run: Run): { rule: OnceRule; price?: number } | null {
   const w = run.w
@@ -47,7 +66,7 @@ export function checkOnce(run: Run): { rule: OnceRule; price?: number } | null {
 }
 
 /** 每回合照固定亂數從行動表開放三到四種（mimic）。 */
-function openSet(run: Run): Set<string> | null {
+export function openSet(run: Run): Set<string> | null {
   const m = run.w.foe.mimic
   if (!m) return null
   const all = [...new Set(run.w.foe.actions.map((a) => a.do))]
@@ -61,7 +80,7 @@ function openSet(run: Run): Set<string> | null {
 const actionName = (run: Run, id: ActionId): string => prActions(run.k).find((a) => a.id === id)?.name ?? id
 
 /** 下架丟得掉的手牌（內幕不能被下架）。 */
-function discardable(run: Run): number[] {
+export function discardable(run: Run): number[] {
   return run.w.hand.map((id, i) => ({ id, i })).filter((x) => cardOf(run.k, run.w, x.id)?.inside !== true).map((x) => x.i)
 }
 
@@ -91,7 +110,7 @@ function foeTakes(run: Run, cell: Cell, forced: boolean): boolean {
 }
 
 /** 對手的一整個回合（不含一開始的 once）。war 可能在中途分出勝負（你的格子被清空）。 */
-export function foeTurn(run: Run): void {
+export function foeTurn(run: Run, plan: FoePlan | null = null): void {
   const w = run.w
   const start = run.beats.length
   const defs = new Map(prActions(run.k).map((d) => [d.id, d]))
@@ -103,24 +122,33 @@ export function foeTurn(run: Run): void {
   let extraCaps = 0
   const sig = w.foe.signature?.effect
 
+  /** 試著做表上的一列：條件、花費、次數都過了才做；做了回 true */
+  const attempt = (a: (typeof w.foe.actions)[number]): boolean => {
+    if (open && !open.has(a.do)) return false
+    const def = defs.get(a.do)
+    if (!def) return false
+    const cost = sig?.cost?.[a.do] ?? def.cost
+    if (cost > pts || (def.min_strength !== undefined && w.foe.strength < def.min_strength)) return false
+    if (def.limit?.per === 'turn' && (used[a.do] ?? 0) >= def.limit.n) return false
+    if (def.limit?.per === 'war' && (w.used[`war:${a.do}`] ?? 0) >= def.limit.n) return false
+    if (!whenHolds(a.when, whenVars(run))) return false
+    if (!perform(run, a.do, def, cost)) return false
+    if (a.do === 'chase' || a.do === 'host') extraCaps++
+    pts -= cost
+    used[a.do] = (used[a.do] ?? 0) + 1
+    if (def.limit?.per === 'war') w.used[`war:${a.do}`] = (w.used[`war:${a.do}`] ?? 0) + 1
+    return true
+  }
+
+  // AI 的計畫（M5-ai-media）：照它排的順序一步一步試，不合的那一步改照性格表（表上由上往下第一個做得了的）
+  for (const id of plan?.actions ?? []) {
+    if (w.foe.actions.some((a) => a.do === id && attempt(a))) continue
+    w.foe.actions.some((a) => attempt(a))
+  }
+
   for (let sweep = 0; sweep < run.rules.sweeps; sweep++) {
     let did = false
-    for (const a of w.foe.actions) {
-      if (open && !open.has(a.do)) continue
-      const def = defs.get(a.do)
-      if (!def) continue
-      const cost = sig?.cost?.[a.do] ?? def.cost
-      if (cost > pts || (def.min_strength !== undefined && w.foe.strength < def.min_strength)) continue
-      if (def.limit?.per === 'turn' && (used[a.do] ?? 0) >= def.limit.n) continue
-      if (def.limit?.per === 'war' && (w.used[`war:${a.do}`] ?? 0) >= def.limit.n) continue
-      if (!whenHolds(a.when, whenVars(run))) continue
-      if (!perform(run, a.do, def, cost)) continue
-      if (a.do === 'chase' || a.do === 'host') extraCaps++
-      pts -= cost
-      used[a.do] = (used[a.do] ?? 0) + 1
-      if (def.limit?.per === 'war') w.used[`war:${a.do}`] = (w.used[`war:${a.do}`] ?? 0) + 1
-      did = true
-    }
+    for (const a of w.foe.actions) if (attempt(a)) did = true
     if (!did) break
   }
 
@@ -144,9 +172,12 @@ export function foeTurn(run: Run): void {
       break
     }
     const weight = (c: Cell): number => (w.foe.cell_priority[c] ?? 1) * (cellScore(w, c) + 1)
+    // AI 想佔的格子：佔得了就照它；'none' 或佔不了的照性格表挑
+    const want = plan?.capture[i]
+    const wanted = list.find((c) => c === want)
     const best = Math.max(...list.map(weight))
     const top = list.filter((c) => weight(c) === best)
-    const cell = top.length === 1 ? top[0]! : run.rng.pick(top)
+    const cell = wanted ?? (top.length === 1 ? top[0]! : run.rng.pick(top))
     if (foeTakes(run, cell, false)) break
   }
   w.foe_state.last = run.beats.slice(start).filter((b) => b.tag?.startsWith('opinion.foe.') && b.tag !== 'opinion.foe.start' && b.tag !== 'opinion.foe.open').map((b) => b.text)

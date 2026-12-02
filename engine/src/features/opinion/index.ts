@@ -20,6 +20,7 @@
 import type { Feature, Kernel, Origin, ReportDraft } from '../../core'
 import type { ContentEntry } from '../../core'
 import { clone } from '../../core'
+import { installAi } from './ai'
 import { keepBribes } from './bribe'
 import { EP_BONUS_STAT, OPEN_HAND_STAT } from './desk'
 import { faceStartDraft } from './face'
@@ -33,6 +34,8 @@ import {
 import type { OpinionSetup } from './start'
 import { startDraft } from './start'
 
+export { FOE_DOABLE, LINE_MAX as OPINION_LINE_MAX, LINE_SLOT as OPINION_LINE_SLOT, MOVE_INTENT as OPINION_MOVE_INTENT, NO_CELL as OPINION_NO_CELL, foePlanFromPicks, foePlanText, foePreview } from './ai'
+export type { FoePreview } from './ai'
 export { cardBlock, cardOf, cardText, costOf, faceOf, fuelVoice, guardable, lineWind, playBlock, playDraft as playCard, warBlock } from './cards'
 export type { Face, PlayInput } from './cards'
 export { startDraft, skeleton } from './start'
@@ -70,7 +73,8 @@ export { factionGrade, foeFor, isSelfTopic, scoopSetup, selfTopic } from './self
 export { WHEN_OPS, WHEN_VARS, evalWhen, parseWhen, whenHolds } from './when'
 export type { When, WhenOp, WhenTerm, WhenVar, WhenVars } from './when'
 export { Run, credOf, outcomeName } from './run'
-export { checkOnce, foeTurn, prPoints, whenVars } from './foe'
+export { checkOnce, foePlanOf, foeTurn, prPoints, whenVars } from './foe'
+export type { FoePlan } from './foe'
 export {
   ACTION_IDS, CELLS as OPINION_CELLS, CELL_NAME as OPINION_CELL_NAME, DEFAULT_CARDS, DEFAULT_CITY_CARDS, DEFAULT_OPINION_RULES, DEFAULT_PR_ACTIONS, DEFAULT_TOPIC_KINDS, EXT as OPINION_EXT,
   ACTIVITY as OPINION_ACTIVITY, adjacent, cardCatalog, cityCatalog, neighbors, normalizeCellMap, opinionRules, oppositeOf, prActions, readBribes, readWar, topicKinds,
@@ -134,6 +138,8 @@ export const opinionFeature: Feature = {
       reason: (state) => (readWar(state)?.pending === 'lost' ? LOST_CHOICE_TEXT : BUSY_REASON),
       start: (k2, state, setup, origin) => [faceStartDraft(k2 as Kernel, state, setup, origin)],
     })
+    // 輿論的 AI 接縫：判讀 pr_move（對手的計畫）與文字槽 pr_line（對手的一句說法）
+    installAi(k)
     k.activity.allow('commission', 'commit:opinion.', OWNER)
     k.activity.allow('commission', `${FACE_ACTIVITY}.start`, OWNER)
     // 收買被接受之後回到快照（委託失敗、撤退、重來）：錢、公信力與委託人的好感留著，各套一次（bribe.ts）

@@ -22,12 +22,14 @@ import type { Feature, Kernel } from '../../core'
 import { defineStats, installConditions } from './conditions'
 import { onReportBefore } from './events'
 import { blankLive, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND, goalProblems, liveValue, readLive, ruleProblems, templateProblems } from './model'
+import { installAi } from './ai'
 import { installOps } from './ops'
 import { onRewind } from './rewind'
 import { onActivityEnd } from './settle'
 import { SLOT_ALLOW, SLOT_BLOCK_REASON } from './slot'
 import { installSlotEffects } from './slotfx'
 
+export { CHAT_LINES as LIVE_CHAT_LINES, CHAT_LINE_MAX as LIVE_CHAT_LINE_MAX, CHAT_SLOT as LIVE_CHAT_SLOT, GOAL_SLOT as LIVE_GOAL_SLOT, NO_DIRECTION as LIVE_NO_DIRECTION, PLAN_INTENT as LIVE_PLAN_INTENT, liveChatRefs, planOfPicks } from './ai'
 export { goLive, hostOf, livePreview, riskLines } from './open'
 export type { ConsentRow, GoInput, HostInfo, LivePreview } from './open'
 export { cutBlock, cutLive, settleSession } from './settle'
@@ -62,6 +64,7 @@ export const liveFeature: Feature = {
     installOps(k)
     installConditions(k)
     installSlotEffects(k)
+    installAi(k)
 
     // 活動直播：疊在別的活動上，全部放行（宿主照常擋它自己要擋的）；開播與收播（commit:live.）在每一層活動裡都做得了：
     // 不列例外（戰鬥第一輪要開得了、任何一層裡都要收播得了；M4 的 B030 就是簾後館漏列了外面那一層 dive）。

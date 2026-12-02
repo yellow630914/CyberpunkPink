@@ -9,6 +9,7 @@
 
 import type { ActorId, CheckRoll, ClampNote, Condition, ContentEntry, GameState, Kernel, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import { ActionBlocked, checkParts, checkPassChance, clamp, dcFor, isRecord, rollCheck } from '../../core'
+import { clipRef } from './ai'
 import type { AngleEntry } from './angles'
 import { angleOf, angleTakes, anglesOf } from './angles'
 import { draftOf, spend } from './chain'
@@ -305,8 +306,11 @@ export function cut(k: Kernel, state: GameState, o: CutInput): ReportDraft {
     data: { from: d.sources.map((s) => s.ref), angle: d.angle, quality: d.quality, uses: d.uses, draw: d.draw, trust: d.trust, risk: d.risk, forged: d.forged, titled: p.init.titled === true, parts: d.parts, ...(d.pick ? { pick: d.pick } : {}) },
   }
   const line = `你把${p.footage.length}段素材剪成了一支${d.angle_name}的片「${d.title}」。`
+  // 片的標題與簡介請 AI 重寫（文字槽 clip_caption）：只在玩家兩格都空著時；片的 id 在套用時才發（cl<seq>），所以 ref 連來源與角度一起寫，input 對不上就不寫
+  const texts = p.init.titled ? [] : [{ slot: 'clip_caption', ref: clipRef(`cl${readMedia(state).seq + 1}`, p.init.from, p.init.angle) }]
   return draftOf(state, CUT_ACTION, changes, 'cut', line, {
     timeline: [beat], narration: { results: [line, ...d.notices] }, ...(d.clamps.length > 0 ? { clamps: d.clamps } : {}), ...(p.init.titled ? { input: `${d.title}\n${d.intro}` } : {}),
+    ...(texts.length > 0 ? { texts } : {}),
   })
 }
 

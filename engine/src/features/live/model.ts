@@ -354,7 +354,15 @@ export interface Session {
   cap?: number
   /** 前一半的時間已經過了（開播那一份推進一半、收播推進另一半） */
   half_done?: boolean
+  // 以下是 AI 寫的字（M5-ai-media；文字槽 stream_chat：只給畫面，不進結算、不影響任何數字）
+  /** 最近的彈幕（最多 CHAT_KEEP 句，舊的在前） */
+  chat?: string[]
+  /** 已經替哪幾份報告的亮點補過彈幕（報告 id；最多 CHAT_DONE_KEEP 個，只拿來避免重複補） */
+  chat_done?: string[]
 }
+
+export const CHAT_KEEP = 15
+export const CHAT_DONE_KEEP = 40
 
 export interface SlotPlan { tags: string[]; direction?: SlotDirection }
 export interface SlotRoll { natural: number; total: number; dc: number; degree: string; gain: number }
@@ -423,7 +431,18 @@ function readSession(v: unknown): Session | null {
     ...(isText(v.faction) ? { faction: v.faction } : {}), ...(isSafeInt(v.grade) && v.grade >= 1 ? { grade: v.grade } : {}),
     ...readCamera(v.camera),
     ...readSlotFields(v),
+    ...readChat(v),
   }
+}
+
+/** AI 寫的彈幕（形狀不對的當沒有）。 */
+function readChat(v: Record<string, unknown>): Partial<Session> {
+  const out: Partial<Session> = {}
+  const chat = Array.isArray(v.chat) ? v.chat.filter(isText) : []
+  if (chat.length > 0) out.chat = chat.slice(-CHAT_KEEP)
+  const done = Array.isArray(v.chat_done) ? v.chat_done.filter(isText) : []
+  if (done.length > 0) out.chat_done = done.slice(-CHAT_DONE_KEEP)
+  return out
 }
 
 function readCamera(v: unknown): { camera?: SessionCamera } {

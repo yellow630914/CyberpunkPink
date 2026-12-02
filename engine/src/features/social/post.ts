@@ -26,7 +26,7 @@ export function sourceOf(raw: unknown): Source | null {
   return {
     ref: raw.ref, kind: raw.kind, title: typeof raw.title === 'string' ? raw.title : '', types: strings(raw.types), quality: num(raw.quality), draw: num(raw.draw),
     fresh: raw.fresh === 'new' || raw.fresh === 'ok' ? raw.fresh : 'old', exclusive: raw.exclusive === true, celebrity: raw.celebrity === true, self: raw.self === true,
-    involves: { factions: strings(inv.factions), people: strings(inv.people) }, tags: strings(raw.tags), ...(typeof raw.intro === 'string' ? { intro: raw.intro } : {}),
+    involves: { factions: strings(inv.factions), people: strings(inv.people) }, tags: strings(raw.tags), ...(typeof raw.intro === 'string' ? { intro: raw.intro } : {}), adult: raw.adult === true,
   }
 }
 
@@ -115,7 +115,7 @@ export function post(k: Kernel, state: GameState, ref: string): ReportDraft {
   if (fame) changes.push(...fame.changes)
   changes.push({
     op: 'social.post',
-    post: { at, ref: s.source.ref, kind: s.source.kind, title, text, reach: n.reach, likes: n.likes, comments: n.comments, gained: n.gained, ...(fame ? { fame: fame.district } : {}) },
+    post: { at, ref: s.source.ref, kind: s.source.kind, title, text, reach: n.reach, likes: n.likes, comments: n.comments, gained: n.gained, ...(fame ? { fame: fame.district } : {}), ...(s.source.adult ? { adult: true as const } : {}) },
   })
   const summary = `你發了一篇貼文「${title}」：觸及 ${n.reach}、愛心 ${n.likes}、留言 ${n.comments}、新增追蹤 ${n.gained}。`
   const lines = [`你把「${title}」發上了社群。`, ...(fame ? ['這一區又有幾個人認得你了。'] : [])]
@@ -129,5 +129,7 @@ export function post(k: Kernel, state: GameState, ref: string): ReportDraft {
       },
     }],
     changes, outcome: { result: 'ok', summary }, narration: { results: lines },
+    // 貼文的正文與留言請 AI 重寫（文字槽 post_text；ref 是這一篇的 id：套用時從 seq 發）；AI 關著就是模板的字
+    texts: [{ slot: 'post_text', ref: `sp${readSocial(state).seq + 1}` }],
   }
 }

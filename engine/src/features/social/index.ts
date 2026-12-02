@@ -16,10 +16,13 @@
 
 import type { Feature, Kernel, MeterDef } from '../../core'
 import { meterEffectDef, meterOf } from '../../core'
+import { installAi } from './ai'
 import { installOps } from './ops'
 import { weeklyDrafts } from './weekly'
 import { blankSocial, EXT, FOLLOWERS, OWNER, RULE_KIND, ruleProblems, socialRules, socialValue } from './model'
 
+export { FEED_SLOT as SOCIAL_FEED_SLOT, FEED_TEXT_MAX, POST_SLOT as SOCIAL_POST_SLOT, POST_TEXT_MAX, REMARK_LINE_MAX, feedFillRefs } from './ai'
+export { FEED_TEXT_KEEP, REMARK_MAX, REMARK_PER_LIKES, remarkCount } from './model'
 export { feedView } from './feed'
 export type { FeedPost } from './feed'
 export { NO_LIBRARY as SOCIAL_NO_LIBRARY, TAG_OFF as SOCIAL_TAG_OFF, fameGain, post, postBlock, postPreview, postSources, sourceOf } from './post'
@@ -63,6 +66,7 @@ export const socialFeature: Feature = {
     k.meters.define(followers)
 
     installOps(k)
+    installAi(k)
 
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: socialValue(blankSocial()) }])
 

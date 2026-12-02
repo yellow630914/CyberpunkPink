@@ -36,7 +36,7 @@ const MISS_TEXT: Record<Miss, string> = {
   banned: '那個地方不准錄，沒有留下畫面。',
 }
 
-const MARK_TEXT: Record<Mark, string> = {
+export const MARK_TEXT: Record<Mark, string> = {
   crit: '拍到了要害的一擊', boss: '拍到首領倒下的那一刻', celebrity: '畫面裡有名人', hq: '畫面很清楚', live: '這一段直播過', lost: '是一段戰敗的畫面', adult: '是成人的畫面', self: '畫面裡有你自己', cut_short: '無人機被擊落，只錄到那一刻為止',
 }
 
@@ -63,6 +63,8 @@ export function convertDraft(k: Kernel, state: GameState, id: string): ReportDra
   }
   return draftOf(state, CONVERT_ACTION, [{ op: 'media.make', record: rec.id, footage }], 'converted', `你把「${rec.label}」做成了素材。`, {
     timeline: [beat], narration: { results: [`「${rec.label}」做成了一段${TYPE_NAME[rec.type]}類的素材。`] },
+    // 素材的標題與說明請 AI 重寫（文字槽 footage_caption；ref 是紀錄的 id；AI 關著就是程式寫的字）
+    texts: [{ slot: 'footage_caption', ref: rec.id }],
   })
 }
 

@@ -23,7 +23,7 @@ import type { CatalogLot } from './catalog'
 import { giveEffects, undeliverable } from './give'
 import { LOOK_TEXT, catalogOf } from './catalog'
 import type { AuctionRules, LotKind } from './model'
-import { ACTIVITY, BID_ACTION, CLOSE_ACTION, DONE_POINT, ENTER_ACTION, LEAVE_ACTION, PATCH_OP, auctionOf, auctionRules, houseOf, isText, kindName } from './model'
+import { ACTIVITY, BID_ACTION, CERT_SLOT, CLOSE_ACTION, PATTER_SLOT, DONE_POINT, ENTER_ACTION, LEAVE_ACTION, PATCH_OP, auctionOf, auctionRules, certOf, houseOf, isText, kindName } from './model'
 import { memberOf } from './member'
 import { housesHere, sessionAt, sessionOf } from './session'
 
@@ -103,6 +103,8 @@ export interface Run {
   spent: number
   won: Won[]
   log: LogEntry[]
+  /** AI 寫的主持人口白（文字槽 auction_patter；ref 是 <拍品的鍵>#<第幾回合>）：只有對得上現在這一件這一回合的才顯示，不然用程式的句子（M5-ai-media） */
+  patter?: { ref: string; text: string }
 }
 
 /** 讀進行中的一場；沒有或壞掉是 null。回傳的是複本。 */
@@ -115,6 +117,8 @@ export function readRun(state: Pick<GameState, 'ext'>): Run | null {
 }
 
 const lotOf = (run: Run): LotRun | undefined => run.lots[run.at]
+/** 主持人口白的 ref：這一件、這一回合（下一個要喊的回合）。 */
+export const patterRef = (lot: Pick<LotRun, 'key' | 'round'>): string => `${lot.key}#${lot.round}`
 const feeOf = (rules: Pick<AuctionRules, 'fee_pct'>, price: number): number => Math.round(price * rules.fee_pct)
 const nameOfBidder = (run: Run, who: string): string => (who === PC ? '你' : run.bidders.find((b) => b.id === who)?.name ?? who)
 const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
@@ -180,6 +184,8 @@ export function enterDraft(k: Kernel, state: GameState, input: EnterInput): Repo
     kind: 'action', action: ENTER_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: beats,
     changes: [{ op: PATCH_OP, run: run as unknown as Record<string, unknown> }],
     outcome: { result: 'entered', summary: lines.join('') }, narration: { results: lines.slice(0, 1) },
+    // 鑑定書與主持人的口白請 AI 寫（文字槽 auction_cert、auction_patter）：只換字，價錢、仿品、預算都不在上下文裡
+    texts: [...run.lots.filter((l) => auctionOf(state).certs?.[l.key] === undefined).map((l) => ({ slot: CERT_SLOT, ref: l.key })), { slot: PATTER_SLOT, ref: patterRef(first) }],
   }
 }
 
@@ -199,7 +205,7 @@ const beat = (state: GameState, text: string, tag: string, data?: Record<string,
 
 /** 主持人報現價（程式的句子；P84：這一批不叫 AI）。 */
 function announce(state: GameState, lot: LotRun): string {
-  return `主持人：第 ${lot.lot + 1} 件，${kindName(lot.kind, state)}「${lot.name}」，${lot.cert}底價 ${formatAmount(lot.reserve)}，一階 ${formatAmount(lot.step)}。`
+  return `主持人：第 ${lot.lot + 1} 件，${kindName(lot.kind, state)}「${lot.name}」，${certOf(state, lot.key, lot.cert)}底價 ${formatAmount(lot.reserve)}，一階 ${formatAmount(lot.step)}。`
 }
 
 // ---- 一回合 ----
@@ -771,6 +777,8 @@ function draftOf(k: Kernel, state: GameState, action: string, plan: Plan): Repor
   const d: ReportDraft = {
     kind: 'action', action: actionName, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: beats, changes,
     outcome, ...(triggers.length > 0 ? { triggers } : {}), narration: { results: plain },
+    // 下一回合的主持人口白請 AI 寫（文字槽 auction_patter）：整場結束了就不用
+    ...(st.closed || !lotOf(run) ? {} : { texts: [{ slot: PATTER_SLOT, ref: patterRef(lotOf(run)!) }] }),
   }
   return end ? attachActivityEnd(d, end) : d
 }
@@ -851,7 +859,7 @@ export function auctionView(k: Kernel, state: GameState): AuctionView | null {
     house: run.house, house_name: houseOf(k, run.house)?.name ?? run.house, pay: run.pay, pay_name: PAY_NAME[run.pay],
     lot_no: lot.lot + 1, lot_count: run.lots.length,
     lot: {
-      index: lot.lot, name: lot.name, ...(lot.desc !== undefined ? { desc: lot.desc } : {}), kind: lot.kind, kind_name: kindName(lot.kind, state), cert: lot.cert,
+      index: lot.lot, name: lot.name, ...(lot.desc !== undefined ? { desc: lot.desc } : {}), kind: lot.kind, kind_name: kindName(lot.kind, state), cert: certOf(state, lot.key, lot.cert),
       ...(looked !== undefined ? { looked: { result: looked, text: LOOK_TEXT[looked] } } : {}),
     },
     reserve: lot.reserve, price: lot.price, step: lot.step,
@@ -859,7 +867,7 @@ export function auctionView(k: Kernel, state: GameState): AuctionView | null {
     auto: lot.auto ?? null,
     round: lot.round + 1, rounds_done: lot.round, rounds_max: auctionRules(k).rounds_max, quiet: lot.quiet, countdown: lot.quiet === 1,
     bidders: run.bidders.map((b) => ({ id: b.id, name: b.name, out: lot.out.includes(b.id) })),
-    host: announce(state, lot),
+    host: run.patter && run.patter.ref === patterRef(lot) ? run.patter.text : announce(state, lot),
     spent: run.spent,
     won: run.won.map((w) => ({ lot: w.lot, name: run.lots[w.lot]?.name ?? '', price: w.price, fee: w.fee })),
     money: state.money[run.pay],

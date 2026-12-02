@@ -206,13 +206,14 @@ export function catalogView(k: Kernel, state: GameState, houseId: string): Catal
   const name = k.content.get<HouseEntry>('auction_house', houseId)!.name
   if (toMinutes(state.time) < c.session.catalog_at) return { house: houseId, name, open: false, at: c.session.catalog_at }
   const looked = auctionOf(state).looked
+  const certs = auctionOf(state).certs ?? {}
   return {
     house: houseId, name, open: true, at: c.session.catalog_at, day: c.session.day,
     session: { start: c.session.start, end: c.session.end, preview: { ...c.session.preview } },
     lots: c.lots.map((l): CatalogLotView => {
       const r = looked[l.key]
       return {
-        index: l.index, name: l.name, ...(l.desc !== undefined ? { desc: l.desc } : {}), kind: l.kind, kind_name: kindName(l.kind, state), reserve: l.reserve, step: l.step, cert: l.cert,
+        index: l.index, name: l.name, ...(l.desc !== undefined ? { desc: l.desc } : {}), kind: l.kind, kind_name: kindName(l.kind, state), reserve: l.reserve, step: l.step, cert: certs[l.key] ?? l.cert,
         ...(r !== undefined ? { looked: { result: r, text: LOOK_TEXT[r] } } : {}),
       }
     }),

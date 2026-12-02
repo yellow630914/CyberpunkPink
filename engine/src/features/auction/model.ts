@@ -321,7 +321,14 @@ export interface AuctionState {
   done: Record<string, number>
   /** 一場拍賣進行中的狀態（M4-auction-bid；形狀見 bid.ts 的 Run） */
   run?: Record<string, unknown>
+  /** AI 寫的鑑定書（M5-ai-media；文字槽 auction_cert）：拍品的鍵（lotKey）→ 一句字，最多 CERT_KEEP 筆，舊的丟掉；沒有就用資料的 cert。只換字，不影響任何價錢與仿品 */
+  certs?: Record<string, string>
 }
+
+export const CERT_KEEP = 100
+/** 兩個文字槽的 id（M5-ai-media；宣告在 ai.ts） */
+export const CERT_SLOT = 'auction_cert'
+export const PATTER_SLOT = 'auction_patter'
 
 export const emptyAuction = (): AuctionState => ({ member: {}, banned: {}, looked: {}, sold: [], done: {} })
 
@@ -338,8 +345,16 @@ export function auctionOf(state: Pick<GameState, 'ext'>): AuctionState {
   if (Array.isArray(raw.sold)) for (const id of raw.sold) if (isText(id) && !out.sold.includes(id)) out.sold.push(id)
   if (isRecord(raw.done)) for (const [h, n] of Object.entries(raw.done)) if (isSafeInt(n)) out.done[h] = n
   if (isRecord(raw.run)) out.run = clone(raw.run)
+  if (isRecord(raw.certs)) {
+    const certs: Record<string, string> = {}
+    for (const [key, t] of Object.entries(raw.certs)) if (Object.hasOwn(raw.certs, key) && key !== '__proto__' && isText(t)) certs[key] = t
+    if (Object.keys(certs).length > 0) out.certs = certs
+  }
   return out
 }
+
+/** 這一件拍品現在的鑑定書：AI 寫過的用它，沒有用資料的（或預設的）。 */
+export const certOf = (state: Pick<GameState, 'ext'>, key: string, fallback: string): string => auctionOf(state).certs?.[key] ?? fallback
 
 export function writeAuction(state: Pick<GameState, 'ext'>, a: AuctionState): void {
   state.ext[EXT] = clone(a)

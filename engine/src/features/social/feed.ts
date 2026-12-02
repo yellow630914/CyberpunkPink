@@ -10,7 +10,7 @@
 import type { GameState, Kernel, Report } from '../../core'
 import { Rng, hash32, isRecord, isSafeInt, meterOf, tagsAllowed, toMinutes } from '../../core'
 import type { FeedAnswer, FeedRow, FeedSource, SocialRules } from './model'
-import { fill, firstSentence, isFeedSource, isText, socialRules } from './model'
+import { fill, firstSentence, isFeedSource, isText, readSocial, socialRules } from './model'
 
 const DAY = 1440
 
@@ -108,6 +108,8 @@ export function feedView(k: Kernel, state: GameState): FeedPost[] {
   const now = toMinutes(state.time)
   const since = now - rules.feed.days * DAY
   const day = Math.floor(now / DAY)
+  // AI 寫的字（文字槽 feed_text 的快取）：有就用、沒有用模板；帶 adult 的永遠是固定的那一句
+  const aiText = readSocial(state).feed_text ?? {}
   const raws: Raw[] = []
   for (const r of state.reports) raws.push(...fromReport(k, state, rules, r, since))
   raws.push(...fromHook(k, state, since))
@@ -115,7 +117,7 @@ export function feedView(k: Kernel, state: GameState): FeedPost[] {
     const rng = new Rng(hash32(state.rng.seed, 'social/feed', day, r.id))
     const likes = Math.round(rules.feed.base[BASE_OF[r.source]] * (rules.feed.spread.low + rng.next() * (rules.feed.spread.high - rules.feed.spread.low)))
     const comments = Math.round((likes * rules.feed.comments_pct) / 100)
-    const post: FeedPost = { id: r.id, at: r.at, ...(r.who ? { who: r.who } : {}), source: r.source, text: r.adult ? rules.feed.adult_text : r.text, ...(r.adult ? { adult: true as const } : {}), likes, comments }
+    const post: FeedPost = { id: r.id, at: r.at, ...(r.who ? { who: r.who } : {}), source: r.source, text: r.adult ? rules.feed.adult_text : (aiText[r.id] ?? r.text), ...(r.adult ? { adult: true as const } : {}), likes, comments }
     return { post, i }
   })
   return posts.sort((a, b) => b.post.at - a.post.at || b.i - a.i).slice(0, rules.feed.max).map((x) => x.post)

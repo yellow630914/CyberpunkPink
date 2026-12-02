@@ -75,7 +75,7 @@ export type OpinionView =
     foe: {
       id: string; name: string; faction: string | null; strength: number; pr: number; signature: { id: string; text: string } | null
       /** 上一回合它做了什麼（新的一回合開始前留著給畫面看） */
-      last: string[]; open: string[] | null; bribes: number
+      last: string[]; /** AI 寫的對手的一句說法（沒有是 null；M5-ai-media） */ line: string | null; open: string[] | null; bribes: number
     }
     ep_penalty: number
     city: { id: string; name: string; text: string } | null
@@ -148,7 +148,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     captured: w.captured, captures: w.captures, can_capture: cells.some((c) => c.can), hand, deck: w.deck.length, discard: w.discard.length,
     foe: {
       id: w.foe.id, name: w.foe.name, faction: w.foe.faction ?? null, strength: w.foe.strength, pr: prPoints(run), signature: sig ? { id: sig.id, text: sig.text } : null,
-      last: [...(w.foe_state.last ?? [])], open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
+      last: [...(w.foe_state.last ?? [])], line: w.foe_state.line ? w.foe_state.line.text : null, open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
     },
     ep_penalty: w.foe_state.ep_penalty ?? 0,
     city: w.city ? { id: w.city, name: city?.name ?? w.city, text: city ? (city.text ?? cityText(city.name, w.city_fx ?? city.effect)) : '' } : null,

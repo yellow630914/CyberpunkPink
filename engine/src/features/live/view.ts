@@ -36,6 +36,8 @@ export interface LiveSessionView {
   goals: LiveGoalView[]
   highlights: Array<Highlight & { name: string }>
   counts: Record<string, number>
+  /** AI 寫的彈幕（最近的最多 15 句，舊的在前；沒有就是空的，畫面用預寫的句子池；M5-ai-media） */
+  chat: string[]
   secret: boolean
   risk: string[]
   /** 選用的鏡頭（視角就是這場直播的視角）；沒有是 null（沒裝 media） */
@@ -88,7 +90,7 @@ export function liveView(k: Kernel, state: GameState): LiveView {
       id: s.id, mode: s.mode, template: { id: s.template, name: s.mode === 'slot' && s.kind ? `${SLOT_KIND_NAME[s.kind]}時段直播` : (tpl?.name ?? s.template) },
       host: s.host ? { ...s.host, name: HOST_NAME[s.host.kind] } : null,
       heat: s.heat, viewers: { count: v.viewers, base: v.base, mult: v.mult, tier: v.tier, tier_name: VIEWER_TIER_NAME[v.tier] },
-      tips: s.tips, goals, highlights: s.highlights.map((h) => ({ ...h, name: h.event === 'highlight' ? '亮點' : (EVENT_NAME[h.event as keyof typeof EVENT_NAME] ?? h.event) })), counts: { ...s.counts },
+      tips: s.tips, goals, highlights: s.highlights.map((h) => ({ ...h, name: h.event === 'highlight' ? '亮點' : (EVENT_NAME[h.event as keyof typeof EVENT_NAME] ?? h.event) })), counts: { ...s.counts }, chat: [...(s.chat ?? [])],
       secret: s.secret === true, risk: tpl ? riskLines(tpl, s.secret === true) : [], camera: s.camera ? { ...s.camera, pov: { ...s.camera.pov } } : null, first_person: s.camera?.first_person === true,
       projection: {
         heat, subs: toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, pv.viewers) * (s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1) + 1e-9) : 0,

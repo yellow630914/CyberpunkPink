@@ -10,7 +10,9 @@ import { LOST_CHOICE_TEXT, warBlock } from './cards'
 import { consequences } from './after'
 import { acceptedChanges } from './bribe'
 import { beginTurn, reservables } from './fx'
-import { checkOnce, foeTurn } from './foe'
+import { checkOnce, foePlanOf, foeTurn } from './foe'
+import type { FoePlan } from './foe'
+import { LINE_SLOT } from './ai'
 import type { Cell, Outcome } from './model'
 import { ACTIVITY, FACE_ACTIVITY, BRIBE_ACTION, CAPTURE_ACTION, CELLS, CELL_NAME, CONCEDE_ACTION, END_ACTION, TURN_ACTION, isCell, opinionRules, readWar } from './model'
 import { modsOf } from './mods'
@@ -67,6 +69,11 @@ export function captureDraft(k: Kernel, state: GameState, input: CaptureInput): 
 export interface EndTurnInput {
   /** 預留給反應的編輯點（reservables 列出的 key）：有 cost 的反應從這回合沒用完的編輯點扣 */
   reserve?: string[]
+  /**
+   * 對手這一回合的計畫（M5-ai-media；判讀 pr_move 預先問來的 { actions, capture }）：沒給（AI 關著）就是性格表。
+   * 計畫只是建議：每一步仍由程式驗花費、次數與條件，不合的那一步改照性格表（foe.ts 的 FoePlan）；形狀不對的欄位當沒有。
+   */
+  foe_plan?: { actions?: string[]; capture?: string[] }
 }
 
 export function endTurnBlock(k: Kernel, state: GameState, input: EndTurnInput = {}): string | null {
@@ -97,9 +104,9 @@ export function endTurnBlock(k: Kernel, state: GameState, input: EndTurnInput = 
 }
 
 /** 對手的回合做完之後：最後一回合就結算，不然開下一回合。 */
-export function advance(run: Run): void {
+export function advance(run: Run, plan: FoePlan | null = null): void {
   const w = run.w
-  foeTurn(run)
+  foeTurn(run, plan)
   if (w.turn === 'ended') return
   if (w.round >= w.rounds) run.finish('rounds')
   else {
@@ -138,8 +145,10 @@ export function endTurnDraft(k: Kernel, state: GameState, input: EndTurnInput = 
     run.note(`對手找上門了：${once.rule.squad ?? '一隊人'}往編輯台去。`, { tag: 'opinion.foe.visit', data: { squad: once.rule.squad ?? null }, plain: '對手的人找上門來了。' })
     return run.draft(TURN_ACTION, 'visit', run.beats.map((b) => b.text).join(''))
   }
-  advance(run)
-  return run.draft(TURN_ACTION, w.turn === 'ended' ? 'ended' : 'turn', run.beats.map((b) => b.text).join(''))
+  const played = w.round
+  advance(run, foePlanOf(input.foe_plan))
+  // 對手那一回合的一句說法請 AI 寫（文字槽 pr_line）：寫進戰役的 foe_state.line，AI 關著就沒有這一句
+  return { ...run.draft(TURN_ACTION, w.turn === 'ended' ? 'ended' : 'turn', run.beats.map((b) => b.text).join('')), texts: [{ slot: LINE_SLOT, ref: `${w.id}#${played}` }] }
 }
 
 // ---- 收買的回應 ----
@@ -174,8 +183,9 @@ export function bribeDraft(k: Kernel, state: GameState, input: BribeInput): Repo
   delete w.pending
   delete w.offer
   run.note(`你回絕了 C$${price.toLocaleString('en-US')}。`, { tag: 'opinion.bribe', data: { accept: false, price }, plain: '你回絕了對手的價碼。' })
+  const played = w.round
   advance(run)
-  return run.draft(BRIBE_ACTION, w.turn === 'ended' ? 'ended' : 'declined', run.beats.map((b) => b.text).join(''))
+  return { ...run.draft(BRIBE_ACTION, w.turn === 'ended' ? 'ended' : 'declined', run.beats.map((b) => b.text).join('')), texts: [{ slot: LINE_SLOT, ref: `${w.id}#${played}` }] }
 }
 
 // ---- 認輸、結算 ----

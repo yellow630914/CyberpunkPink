@@ -291,5 +291,7 @@ export function goLive(k: Kernel, state: GameState, input: GoInput = {}): Report
     outcome: { result: 'go', summary: text },
     narration: { results: [`你開了直播。${preview.secret ? '對象沒有同意，這是偷播。' : ''}`] },
     ...(preview.secret ? { triggers: [{ point: 'live_secret', where: { host: { kind: host.kind, id: host.id }, template: tpl.id } }] } : {}),
+    // 目標的說法請 AI 重寫（文字槽 stream_goal；AI 關著就是原本的字）
+    ...(goals.length > 0 ? { texts: [{ slot: 'stream_goal', ref: session.id }] } : {}),
   }
 }
