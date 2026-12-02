@@ -152,6 +152,7 @@ async function start(): Promise<void> {
           <tr v-for="r in SLOT_RESULTS" :key="r" :data-result="r"><td>{{ SLOT_RESULT_NAME[r] }}</td><td class="mono" data-chance>{{ pv.chance![r] }}%</td><td class="mono">+{{ pv.gain[r] }}</td><td class="mono" data-heat>{{ pv.heat![r] }}</td></tr>
         </tbody>
       </table>
+      <p v-if="pv.scene" class="t-fine" data-slot-scene>走單人場景：不擲檢定，開播之後按「開始表演」，演一場有觀眾的單人場景（最多 {{ pv.scene_rounds }} 個回合）；熱度從起始熱度起算，場景裡每個行動都加熱度，場景結束照節奏加減。</p>
       <p v-if="pv.minutes" class="t-fine" data-slot-minutes>開播花 {{ pv.minutes.start }} 分鐘、收播再花 {{ pv.minutes.end }} 分鐘。</p>
       <p v-if="why" class="warn" data-slot-block>{{ why }}</p>
     </section>

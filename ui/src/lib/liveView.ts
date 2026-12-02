@@ -33,6 +33,25 @@ export const DEGREE_NAME: Record<string, string> = { fumble: '冷場', fail: '�
 /** 掃過的「這一場」說明：活動直播與時段直播 */
 export const MODE_NAME: Record<string, string> = { activity: '活動直播', slot: '時段直播' }
 
+// ---- 館（M5-live-houses）：館的名字與開播卡上的條件句子；數字全是引擎給的（house 的欄位），這裡只排字 ----
+
+/** 館的小標：不進頻道的（簾後館的內場直播）寫「內場」，其餘寫館名 */
+export const HOUSE_NAME: Record<string, string> = { maze: '迷宮館', curtain: '簾後館' }
+export const houseName = (h: { id: string; to_channel: boolean }): string => (h.to_channel ? HOUSE_NAME[h.id] ?? h.id : '內場')
+
+interface HouseNums { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number }
+const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`
+/** 開播卡多出來的館的條件（每條一行）；liveTipsMult 是簾後館館方打賞開過內場直播的倍數（引擎 curtainView.live.tips_mult） */
+export function houseLines(h: HouseNums, liveTipsMult: number | null = null): string[] {
+  const out: string[] = []
+  if (!h.to_channel) out.push('不進頻道：只有館裡的會員看得到，不算頻道的訂閱與公信力。')
+  if (h.viewers_mult !== 1) out.push(`觀看數 ×${h.viewers_mult}。`)
+  if (h.tips_mult === 0) out.push(`直播自己不給打賞；打賞算在館方照場熱給的那一筆裡${liveTipsMult && liveTipsMult > 1 ? `，開過內場直播的那一趟 ×${liveTipsMult}` : ''}。`)
+  else if (h.tips_mult !== 1) out.push(`直播的打賞 ×${h.tips_mult}。`)
+  if (h.cut > 0) out.push(`館方抽走打賞的 ${pct(h.cut)}。`)
+  return out
+}
+
 // ---- 彈幕：預寫的句子（按事件標籤挑；AI 開著的第三波才換成 AI 寫的） ----
 
 type Kind = 'hot' | 'gift'

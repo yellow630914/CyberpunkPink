@@ -2347,6 +2347,8 @@ export const useEngine = defineStore('engine', () => {
     forgeQuote: (): mediaFx.ForgeQuote | null => ask(() => mediaFx.forgeQuote(game.k, game.state), null),
     forgeBlock: (o: mediaFx.ForgeInput): string | null => ask(() => mediaFx.forgeBlock(game.k, game.state, o), '現在偽造不了。'),
     forge: (o: mediaFx.ForgeInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.forge(game.k, game.state, o), '偽造'),
+    /** 館方授權的料（tags 有 house: 開頭的）：回那一館的標籤，不是就 null；上架要多選一個地方（via） */
+    houseOf: (m: { tags: string[] }): string | null => mediaFx.materialHouse(m),
     uploadPreview: (o: mediaFx.UploadOpts): mediaFx.UploadPreview | null => ask(() => mediaFx.uploadPreview(game.k, game.state, o), null),
     upload: (o: mediaFx.UploadOpts): Promise<ActOutcome> => commitDrafts(() => mediaFx.upload(game.k, game.state, o), '上架'),
     sellPrice: (ref: string): number | null => ask(() => mediaFx.sellPrice(game.k, game.state, ref), null),

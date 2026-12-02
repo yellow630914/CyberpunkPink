@@ -127,3 +127,35 @@ M5-live-slot、M5-ui-live（頂列的元件）、M5-media-cut（上架）。M4 �
 - 引擎沒缺核心的介面。成人時段直播三步順：`slotStart` → 可能有事件 → `slotScene`（開不起來丟 `ActionBlocked`，原因是場景自己的句子）→ 場景 → `slotEnd`；唯一不順的是場景的結果只帶評價的名字不帶 id，所以換熱度用了節奏。
 - 畫面那一半要處理：`ui/src/stores/engine.ts` 兩個空預覽的字面（`LivePreview` 要 `house: null`、`SlotPreview` 要 `scene: false, scene_rounds: null`）現在 vue-tsc 紅 2；舊的「素材上架」呼叫要在素材有 `house:` 標籤時帶 `via`。
 - 沒做：不匯入簾後館的內容；`tips_mult` 效果（live-slot 留下的「有人鬧場失敗打賞減半」）工單說內容需要時一起做，這一張沒有內容所以沒做。
+
+
+## 做完了（畫面那一半）（2026-12-02）
+
+引擎沒動（`engine/`、`docs/` 都沒改）。測試：`ui/tests/live/M5-ui-live-houses.test.ts` 20 個全過；ui 全套 70 個檔、1089 個全過（含同批的 M5-ui-curtain-board 7 個）；`vue-tsc --noEmit` 0 個錯。紅燈 0。
+
+**做了什麼**
+- `stores/engine.ts`：兩個空預覽字面補 `house: null`、`scene: false, scene_rounds: null`（vue-tsc 的 2 個錯消了）；`live.slotSceneBlock`、`live.slotScene`、`media.houseOf`（引擎的 `materialHouse`）、`curtain.board`（給檔期榜那一張）。
+- 迷宮館與簾後館的開播：`SubnetScreen` 放 `LiveBar`、`LiveGo`（只在引擎 `livePreview.host` 是 `netrun` 時；委託副本的內海階段直播掛在副本上，入口在副本頁）、`LiveLayer`。進場後第一步之前灰不灰、原因全是引擎 `livePreview` 的。`LiveGo` 小卡多館的小標與條件句（`lib/liveView.ts` 的 `houseLines`、`houseName`：只排字，數字是 `house` 的欄位與 `curtainView.live.tips_mult`）；簾後館的按鈕寫「開內場直播」。
+- 頂列（`LiveBar`）：有 `house` 就多小標（不進頻道的寫「內場」，其餘寫館名）；`gives_tips` 為 false 時打賞那一格寫「算在館方的打賞裡」。
+- 簾後館面板：`HeatBar` 多一行「內場直播開著，每場戰鬥結束場熱 +N」（開著才亮、其餘暗著；開過就補「這一趟開過內場直播：打賞 ×N」）；返場是引擎的點單句子，面板原本就列，沒另外處理。`ResultCard`：打賞那一格多「內場直播 ×N」（`result.live_mult`），多一行「拿到一段內場帶」（`result.tape`）連到素材庫（`openRoot('cut', { tab: 'library' })`）。
+- 素材：`MaterialLine` 帶館標籤的多「館方授權」小標；`PublishPane` 帶館標籤的先選「只上內場」或「過限幅上萬華鏡」（兩個預覽都是 `uploadPreview` 帶 `via`；館拿幾成讀 `house_cut`），沒選時上架鈕的原因是引擎的 `NO_VIA`；上架與預覽都帶 `via`。
+- 成人時段直播：`SlotForm` 預覽多「走單人場景」一行（`pv.scene`、`scene_rounds`）；`LiveDialog` 開播之後多「開始表演」（`slotScene`；事件視窗或場景開不起來時是引擎的 `slotSceneBlock` 原因，收播鈕照 `slotEndBlock` 灰或亮）、表演中多「回到場景」；場景一開 App 自己換到 `/scene`（原本的做法）；表演結束回主畫面時 `MainScreen` 看到 `slot.scene` 變 `done` 自動把直播對話框開起來，按「收播」。`AdultSceneScreen` 沒改：頂列本來就在。
+- 測試用的共用假資料：`ui/tests/helpers/curtainWorld.ts`（從 M4-ui-curtain 抽出同一份）、`mazeWorld.ts`（從 M3-ui-dive 抽出）、`giveLive.ts`（頻道＋錄影義眼）。
+
+**測試涵蓋**：迷宮館剛進場有「開播」、走一步後灰且原因逐字是引擎的；簾後館的卡片有「不進頻道」「觀看數 ×0.5」；頂列「內場」小標與打賞格；提早收播後這一趟還算開過；帶館標籤的素材要先選地方、兩種預覽等於 `uploadPreview`、沒帶 `via` 被引擎擋、原因逐字相同；成人種類開播 → 開始表演 → 場景（單人、有觀眾）→ 收播的每一步讀引擎；結算卡的 `live_mult`、`tape`。
+
+**沒做到的／限制**
+- 結算卡的打賞「等於引擎那一份結算的數字」：一趟走完（四幕）在介面測試裡太重，卡片的測試餵的是引擎結算資料的形狀（`live_mult`、`tape`、`tips`），數字的對照是引擎測試（`M5-live-houses.test.ts`）的事。
+- 落幕（`FallPanel`）的打賞沒有「內場直播 ×2」與內場帶的標示：`FallView` 沒給這兩個欄位（落幕時 `run` 已經收掉）。見下。
+- 場景開不起來的那一格（內容篩選、沒有橋）在這個最小世界裡開得起來，測試只驗「開得起來時按鈕不灰；不能時原因逐字是 `slotSceneBlock`」兩條路，沒有真的造出一個被擋的局。
+
+**引擎缺的（沒改 engine/）**
+- `FallView` 加 `live_mult`（或 `live: boolean`）與「內場帶有沒有給」：落幕之後的面板要顯示。
+- 成人場景結果沒帶評價 id（引擎自己已經回報過），畫面不需要。
+
+**UI 設計書要跟著改**（`docs/art/UI.md`，6.3 時段直播與 5 節子網、簾後館那幾節；請標「暫定」）
+- 子網頁：地圖卡頂上放直播頂列，「開播」放地圖抬頭（迷宮館與簾後館的進場後、第一步之前；之後灰，原因讀引擎）；簾後館寫「開內場直播」，小卡多館的條件句（不進頻道、觀看數 ×0.5、館方的打賞照場熱算且開過內場直播加倍、迷宮館館方抽兩成打賞）。
+- 頂列：館的小標（內場／迷宮館）；內場直播打賞格寫「算在館方的打賞裡」。
+- 簾後館面板：場熱說明多一行內場直播（開著才亮、開過補「打賞 ×N」）；結算卡多「內場直播 ×N」與「拿到一段內場帶」（連素材庫）。
+- 素材與剪片：帶館標籤的料多「館方授權」小標；上架前先選「只上內場」或「過限幅上萬華鏡（館拿四成）」，兩種預覽都讀引擎，沒選時上架鈕灰。
+- 時段直播的成人種類：開播之後多「開始表演」，成人場景（單人、有觀眾）頂列照樣在，場景結束回主畫面時直播對話框自動開起來按「收播」；表單預覽多「走單人場景」一行。

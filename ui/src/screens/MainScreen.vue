@@ -42,6 +42,9 @@ const st = useSettings()
 void PENDING_DIALOGS
 const router = useRouter()
 // 人在家的地圖裡（進門之後讀檔、回退）時主畫面沒有街區可畫：回到家園頁
+/** 成人時段直播接單人場景：表演結束回到主畫面，直播的對話框接著開（收播要在那裡按；引擎擋住別的事，所以回來就是它） */
+const slotScene = computed(() => e.live.view().session?.slot?.scene ?? null)
+watch(slotScene, (st, old) => { if (st === 'done' && old !== 'done' && ui.top?.name !== 'live') ui.openRoot('live') }, { immediate: true })
 watch(() => e.home.inside() !== null, (inHome) => { if (inHome) void router.push('/home') }, { immediate: true })
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)

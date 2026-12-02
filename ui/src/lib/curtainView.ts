@@ -103,6 +103,9 @@ export interface CurtainResultView {
   forfeited: number
   stubs: number
   encore: boolean
+  /** 開過內場直播的倍數（沒開過是 0）與破關給的內場帶（有給是 true）；都是引擎結算的資料 */
+  liveMult: number
+  tape: boolean
   lines: string[]
 }
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -110,7 +113,7 @@ export function curtainResultOf(data: Record<string, unknown>): CurtainResultVie
   return {
     outcome: typeof data.outcome === 'string' ? data.outcome : '', early: data.early === true, heat: num(data.heat), act: num(data.act),
     prize: num(data.prize), tips: num(data.tips), tipsRatio: num(data.tips_ratio), refund: num(data.refund), forfeited: num(data.forfeited), stubs: num(data.stubs),
-    encore: typeof data.encore === 'number', lines: Array.isArray(data.lines) ? data.lines.filter((l): l is string => typeof l === 'string') : [],
+    encore: typeof data.encore === 'number', liveMult: num(data.live_mult), tape: data.tape === true, lines: Array.isArray(data.lines) ? data.lines.filter((l): l is string => typeof l === 'string') : [],
   }
 }
 /** 結算的標題 */

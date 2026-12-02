@@ -7,6 +7,7 @@ import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import Tabs from '../components/Tabs.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
+import BoardPanel from '../components/curtain/BoardPanel.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { INTERVIEW_SKILL_LIST, interviewTier, memberLine, roman, tasteGroups, tierRep, toggleParty, toggleTag, tapeLine } from '../lib/curtainView'
@@ -16,17 +17,19 @@ import { INTERVIEW_SKILL_LIST, interviewTier, memberLine, roman, tasteGroups, ti
  * （席次、會費繳到哪、這一週的主打、今晚還能報幾場、口味單）；報名選席次與夜（或擲）、隊伍、保證金與同伴券；帳與母帶。
  * 全部讀引擎的 memberView、tasteOptions、nightPool、enterQuote、enterBlocks、fallView；做事是 store 的 curtain 動作。擋住的原因逐字是引擎的。這裡沒有規則。
  */
-const props = defineProps<{ entryId: number; stacked?: boolean; initial?: 'member' | 'taste' | 'enter' | 'account' }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; initial?: 'member' | 'taste' | 'enter' | 'account' | 'board' }>()
 const e = useEngine()
 const ui = useUi()
 
 const m = computed(() => e.curtain.member())
 const fall = computed(() => e.curtain.fall())
 const active = computed(() => !!m.value?.member && !m.value.member.suspended)
-const tab = ref<'member' | 'taste' | 'enter' | 'account'>(props.initial ?? 'member')
+const tab = ref<'member' | 'taste' | 'enter' | 'account' | 'board'>(props.initial ?? 'member')
 const tabs = computed(() => [
   { id: 'member', label: active.value ? '會員' : '面談' }, { id: 'taste', label: '口味單' },
   { id: 'enter', label: '報名', disabled: !active.value }, { id: 'account', label: '帳與母帶', dot: !!fall.value || (m.value?.member?.overdue ?? 0) > 0 },
+  // 檔期榜：沒有會員證（或停權）時不顯示這個分頁（引擎的 boardView.active）
+  ...(e.curtain.board()?.active ? [{ id: 'board', label: '檔期榜' }] : []),
 ])
 const dayOf = (minutes: number): number => fromMinutes(minutes).day
 
@@ -172,6 +175,8 @@ const tabView = computed(() => account.value.tab)
       <div v-for="(b, i) in blocks" :key="i" class="blocking" data-enter-block>{{ b }}</div>
       <div class="go left"><ReasonButton pri :reason="enterReason" data-enter-go @go="enter">報名</ReasonButton></div>
     </section>
+
+    <BoardPanel v-if="tab === 'board' && e.curtain.board()?.active" />
 
     <section v-if="tab === 'account' && m" class="panel cut pad mt" data-account>
       <p class="h">帳與母帶</p>

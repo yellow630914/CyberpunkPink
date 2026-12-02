@@ -13,6 +13,9 @@ import EndCard from '../components/EndCard.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import CurtainPanel from '../components/curtain/CurtainPanel.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
+import LiveBar from '../components/live/LiveBar.vue'
+import LiveGo from '../components/live/LiveGo.vue'
+import LiveLayer from '../components/live/LiveLayer.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { curtainOptions } from '../lib/curtainView'
@@ -109,6 +112,8 @@ function onEnter() {
   if (msg) ui.toast(msg, 'warn')
 }
 const admin = computed(() => view.value?.admin ?? [])
+/** 直播的開播入口只在這一趟網內的行程是宿主時放（委託副本的內海階段，直播掛在副本上，入口在副本頁）；按鈕灰不灰、原因是引擎的 livePreview（館的直播只能在進場後、走第一步之前開） */
+const netHost = computed(() => (view.value && e.live.preview().host?.kind === 'netrun'))
 
 // ---- 登出 ----
 const flow = logoutFlow({ block: () => view.value?.logout.block ?? null, logout: () => e.net.logout(), toast: m => ui.toast(m, 'warn') })
@@ -126,6 +131,7 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
 
 <template>
   <div class="screen">
+    <LiveLayer />
     <StatusBar back :title="view ? `${curtain ? `簾後館・${curtain.night.name}` : maze ? `迷宮館・${maze.name}` : `子網：${view.region.name}`}` : ended ? '離開結算' : fall ? '落幕' : '子網'" />
     <div v-if="!view && ended" class="empty panel cut pad" data-settle>
       <EndCard :end="ended">
@@ -139,9 +145,11 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
     </div>
     <div v-else class="sub" data-subnet>
       <section class="panel cut pad mapp">
+        <LiveBar class="lbar" />
         <div class="mh">
           <Tabs :model-value="String(view.layer.index)" :tabs="layerTabs" @blocked="ui.toast('換層只能從閘門往下一層。', 'warn')" />
           <Hint title="子網地圖">點看得到或看過的格子，化身照最短的路走過去；沒探索的格子在迷霧裡。站上節點算一個探索回合。節點站上去，右欄「這裡」列出能做的事，不會自動做；黃框那一個按 E。遭遇站不上去，走到它旁邊再選開戰或潛行繞過。</Hint>
+          <LiveGo v-if="netHost" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>
         <div v-if="dig" class="digh" data-dig>
@@ -233,6 +241,7 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
 .empty { margin: var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
 .sub { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
 .mapp { min-width: 0; }
+.lbar { margin-bottom: var(--space-3); }
 .digh { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .ratio { height: 6px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); margin: var(--space-2) 0; }
 .ratio i { display: block; height: 100%; background: var(--ap); }

@@ -56,3 +56,19 @@ M4 的簾後館。排在 M5-live-houses 之後（都改 `features/curtain`；那
 - 報告 `curtain.board`（kind `downtime`）；匯出 `boardView`、`boardOf`、`rivalsOf`（`curtainRivals`）、`rankRows`、`settleWeek`。
 - 升席走的是 `curtain.patch` 的 `promote`（`{ ...member, tier, clears: 0 }`，和面談同一個改動，不經面談、不看信譽）；不整筆覆蓋 `curtainChange`，因為同一個週一帳單的 `feeSettled` 已經先寫了會員（會費、停權）。
 - 暫定讀法與設計書對照（逐條）見回報。
+
+
+## 做完了（畫面那一半）（2026-12-02）
+
+引擎沒動（`engine/`、`docs/` 都沒改）。測試：`ui/tests/curtain/M5-ui-curtain-board.test.ts` 7 個全過；ui 全套 70 個檔、1089 個全過；`vue-tsc --noEmit` 0 個錯。紅燈 0。
+
+- `stores/engine.ts`：`curtain.board()` 轉接 `boardView`。
+- 新元件 `components/curtain/BoardPanel.vue`：「這一週」（到現在的打賞、上了幾場、沒上場寫明不上榜）、「上一次的榜」（第幾週與席次、你的名次、獎金或「沒有（前 N 名才有）」、含你與別隊的排名清單：自己那一列標「你」、前 N 名有記號，別隊只有代號與數字）、「月榜」（這一段的累計、還有幾週結算、目前名次、前 N 名的獎勵是升席或獎金、排名清單）、「最近幾週」（名次與獎金）。全部讀 `boardView`，元件裡沒有排名、獎金、亂數的運算（測試掃原始檔）。
+- `dialogs/CurtainDialog.vue`：`boardView.active` 為真（有會員證且沒停權）才多「檔期榜」分頁；`initial` 多收 `'board'`。
+- 測試是真的走過一個週一：把這一週寫成打賞很大（第一名、拿一份獎金）或 0 但上了場（第四名以後、沒有獎金），時間推到引擎自己結出一份榜，再和 `boardView` 逐格比；沒有會員證時沒有分頁也沒有 `data-board`。
+
+**沒做到的／限制**：月榜升席的當下沒有專屬提示（引擎報告「館方把你請到了<席次>。」走一般的報告提示）；沒測四週跑完的升席，那是引擎測試的事。
+
+**引擎缺的**：沒有。
+
+**UI 設計書要跟著改**（簾後館的對話框那一節，請標「暫定」）：分頁多「檔期榜」（有會員證且沒停權才有）；內容四塊：這一週、上一次的榜（名次、獎金、含自己的由高到低排名清單，前三有記號）、月榜（累計、還剩幾週、前三的獎勵：升一席或獎金）、最近八週的名次與獎金。別隊只顯示代號與數字。

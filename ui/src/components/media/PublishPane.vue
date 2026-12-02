@@ -29,12 +29,18 @@ const item = computed(() => {
   return v.footage.find((f) => f.ref === props.refId) ?? v.clips.find((c) => c.ref === props.refId) ?? null
 })
 const anon = ref(props.initialAnon === true)
-const up = computed(() => e.media.uploadPreview({ ref: props.refId, anon: anon.value }))
+/** 館方授權的料：上架先選地方（只上內場／過限幅上萬華鏡）；兩種的預覽都是引擎的 uploadPreview（帶 via） */
+const house = computed(() => (item.value ? e.media.houseOf(item.value) : null))
+const via = ref<'house' | 'public' | ''>('')
+const viaOpts = computed(() => (via.value ? { via: via.value } : {}))
+const up = computed(() => e.media.uploadPreview({ ref: props.refId, anon: anon.value, ...viaOpts.value }))
+const upHouse = computed(() => (house.value ? e.media.uploadPreview({ ref: props.refId, anon: anon.value, via: 'house' }) : null))
+const upPublic = computed(() => (house.value ? e.media.uploadPreview({ ref: props.refId, anon: anon.value, via: 'public' }) : null))
 const price = computed(() => e.media.sellPrice(props.refId))
 const targets = computed(() => e.media.dealTargets(props.refId))
 const target = ref('')
 const take = ref<'cash' | 'favor'>('cash')
-watch(() => props.refId, () => { target.value = ''; anon.value = false })
+watch(() => props.refId, () => { target.value = ''; anon.value = false; via.value = '' })
 const chosen = computed(() => targets.value.find((t) => t.id === target.value) ?? null)
 const uploadReason = computed(() => up.value?.block ?? null)
 const sellReason = computed(() => e.media.sellBlock(props.refId))
@@ -48,7 +54,7 @@ async function run(f: () => Promise<{ status: string; reason?: string }>, ok: st
   if (r.status === 'applied') ui.toast(ok)
   else ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
-const doUpload = (): Promise<void> => run(() => e.media.upload({ ref: props.refId, anon: anon.value }), '上架了。')
+const doUpload = (): Promise<void> => run(() => e.media.upload({ ref: props.refId, anon: anon.value, ...viaOpts.value }), '上架了。')
 const doSell = (): Promise<void> => run(() => e.media.sell(props.refId), '賣斷了。')
 const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談過了。')
 </script>
@@ -61,7 +67,16 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
     <section class="way" data-way="upload">
       <b>直接上架<Hint title="直接上架">照看點與可信算一次：訂閱、公信力、被拍到的勢力的聲望與敵對值。d20 擲出風險以下就出事。匿名：訂閱與公信力打折、不加敵對值、風險少一點，但假料照樣被拆穿。</Hint></b>
       <label class="fg"><input v-model="anon" type="checkbox" data-anon> 匿名</label>
-      <template v-if="up">
+      <div v-if="house" class="vias" data-via-pick>
+        <p class="t-fine" data-via-note><span class="tag hot">館方授權</span> 這段帶子是館方的，先選上架的地方。</p>
+        <label class="via" :class="{ on: via === 'house' }" data-via="house">
+          <input v-model="via" type="radio" value="house" name="via"> <span class="tx"><b>只上內場</b><small>不給訂閱與公信力，只有打賞<template v-if="upHouse"> <span class="mono" data-via-tips="house">+{{ upHouse.tips }}</span></template>。</small></span>
+        </label>
+        <label class="via" :class="{ on: via === 'public' }" data-via="public">
+          <input v-model="via" type="radio" value="public" name="via"> <span class="tx"><b>過限幅上萬華鏡</b><small>照一般的上架算，館拿 <span data-via-cut>{{ pct(upPublic?.house_cut ?? 0) }}</span><template v-if="upPublic"> ・打賞 <span class="mono" data-via-tips="public">+{{ upPublic.tips }}</span></template>。</small></span>
+        </label>
+      </div>
+      <template v-if="up && (!house || via)">
         <p class="risk" data-upload-risk>風險 <b>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ pct(up.chance) }}）</p>
         <ul class="lines" data-upload-lines><li v-for="(l, i) in up.lines" :key="i">{{ l }}</li></ul>
         <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
@@ -115,5 +130,10 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
 .lines { margin: 0; padding-left: 1.2em; font-size: var(--fs-sm); color: var(--ink-2); }
 .lines.hit { color: var(--warn); }
 .inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--font); min-width: 0; max-width: 100%; }
+.vias { display: grid; gap: var(--space-2); }
+.via { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-2) var(--space-3); background: var(--bg-2); cursor: pointer; }
+.via.on { box-shadow: inset 3px 0 0 var(--ap); }
+.via .tx { display: grid; gap: 2px; min-width: 0; }
+.via small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import LiveBar from '../components/live/LiveBar.vue'
@@ -23,6 +24,15 @@ const s = computed(() => view.value.session)
 const slotOn = computed(() => s.value?.mode === 'slot')
 const settled = computed(() => e.live.settled())
 const endWhy = computed(() => e.live.slotEndBlock())
+const sceneState = computed(() => s.value?.slot?.scene ?? null)
+const sceneWhy = computed(() => e.live.slotSceneBlock())
+const router = useRouter()
+/** 開始表演（成人種類接單人場景）：引擎 launch 一場單人場景，之後換到場景畫面（頂列照樣在）；開不起來顯示引擎的原因，玩家可以直接收播 */
+async function perform(): Promise<void> {
+  const r = await e.live.slotScene()
+  if (r.status !== 'applied') { ui.toast(r.reason ?? '現在開始不了表演。', 'warn'); return }
+  // 場景一開，App 就換到場景畫面（單人；頂列照樣在）；對話框跟著路由關掉
+}
 const REASON = '直播進行中：先收播，這個視窗才能關。'
 
 async function end(): Promise<void> {
@@ -50,6 +60,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
           <div v-if="s.slot!.tags.length || s.slot!.direction_name" class="kv"><span>這場的標籤與方向</span><b data-slot-plan>{{ [...s.slot!.tags, s.slot!.direction_name].filter(Boolean).join('、') }}</b></div>
           <p class="t-fine" data-slot-half>{{ s.slot!.half_done ? '播到一半了：收播會花掉另一半的時間，熱度換成訂閱與打賞。' : '準備收播。' }}</p>
           <p class="t-fine">直播進行中先收播才能做別的事；直播裡出了事件，會有事件視窗疊上來，回應完才能收播。</p>
+          <div v-if="sceneState" class="scene" data-slot-scene :data-scene="sceneState">
+            <p class="t-fine" data-scene-text>{{ sceneState === 'pending' ? '這一場是單人場景：先開始表演，把它演完才能收播（場景開不起來才能直接收播，熱度只有起始值）。' : sceneState === 'on' ? '表演進行中。' : '表演結束了：熱度已經照場景的節奏加減，可以收播。' }}</p>
+            <ReasonButton v-if="sceneState === 'pending'" sm pri :reason="sceneWhy" data-slot-perform @go="perform">開始表演</ReasonButton>
+            <button v-else-if="sceneState === 'on'" type="button" class="btn sm pri" data-slot-back @click="router.push({ path: '/scene', query: { from: '/' } })">回到場景</button>
+          </div>
           <div class="go"><ReasonButton pri :reason="endWhy" data-slot-end @go="end">收播</ReasonButton></div>
         </section>
       </template>
@@ -69,4 +84,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 .ld { display: grid; gap: var(--space-4); align-content: start; }
 .run { display: grid; gap: var(--space-3); }
 .go { display: flex; justify-content: flex-end; }
+.scene { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); }
 </style>

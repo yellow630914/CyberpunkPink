@@ -14,6 +14,7 @@ const props = defineProps<{ item: Material & { spent: boolean } }>()
 const e = useEngine()
 const names = computed(() => [...props.item.involves.factions, ...props.item.involves.people].map((id) => e.media.nameOf(id)))
 const cells = computed(() => useCells(props.item.uses, e.media.usesMax()))
+const house = computed(() => e.media.houseOf(props.item))
 const truth = computed(() => (props.item.forged ? '偽造' : null))
 const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
 </script>
@@ -31,6 +32,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
         <template v-if="names.length">・拍到：{{ names.join('、') }}</template>
         <span v-if="truth" class="tag warn" data-forged title="只有你自己看得到這個記號">{{ truth }}</span>
         <span v-if="item.exclusive" class="tag" data-exclusive>獨家</span>
+        <span v-if="house" class="tag hot" data-house-licensed title="館方的帶子：上架要選地方">館方授權</span>
         <span class="tag" data-fresh :title="'新鮮度'">{{ FRESH_NAME[item.fresh] }}</span>
       </small>
     </span>

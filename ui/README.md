@@ -95,7 +95,6 @@ npm run preview   # 在本機看建置結果
 
 ## 還沒做（第五版）
 
-- 簾後館與迷宮館的直播（第三波，M5-live-houses；頂列元件已經做成放得進去）。
 - 戰鬥其餘的主動技能、機甲的部位與開艙、載具叫來當掩體、其他三種無人機；輿論戰其餘的對手與城市事件、公信力。
 - 委託其餘十二型、中型與大型的 2a／2b 階段、附帶條件與報酬公式、詞條、踩點開出來的路。
 - 機甲武器與零件的買賣；另外三處住處、買斷與假身分；商店的長期折扣；染色接上 AI 的外觀描述。
@@ -151,3 +150,12 @@ npm run preview   # 在本機看建置結果
 
 
 **AI 的判讀與文字槽接畫面**（M5-ai-media 畫面那一半）：`stores/engine.ts` 的 `ai` 只包 `Game.readIntent`／`fillTexts`／`textsIdle` 與引擎的 `intentOn`／`textOn`（`aiTick` 讓設定改了之後畫面重算）；AI 的結果只換成字與選項，退路、驗證、數字都是引擎的。紀錄列（`log`、`people.talkLog`）略過 `text.fill` 這種背景填字的系統報告。時段直播的開播表單（`SlotForm`）描述有字且 `live_plan` 開著時，按「開播」先判讀、顯示判出的標籤與方向（可以改）、再「確認開播」；剪片（`useCutDraft` 的 `story`、`CutTab`）多一格選填的「你想怎麼講這個故事」，`cut_angle` 判出的角度標成選中；輿論戰按「結束回合」先 `opinion.foePlan()`（`pr_move`，AI 沒成就是沒有計畫）再 `endTurn(reserve, plan)`，右欄 `OpSide` 顯示對手的一句說法 `foe.line`；社群的貼文列出 `remarks`，動態牆與拍賣目錄打開時各自請引擎補 `feed_text`、`auction_cert`；直播的疊層（`LiveLayer`）每份報告之後補 `stream_chat`，有 `session.chat` 就用它當彈幕、沒有用預寫的句子池。設定的「AI 開關」分頁逐列列出判讀與文字槽（`lib/aiSwitches.ts`；有舊背景開關的三槽，背景開關與該槽開關兩邊都開才算開）；設定存在 `aiIntents`、`aiTexts`（和 AI 工坊的 `aiRecord` 三項對到引擎的 `bg_*`）。
+
+## 直播接三個館與簾後館檔期榜（M5-live-houses、M5-curtain-board 畫面那一半，2026-12-02）
+
+- 子網頁（`SubnetScreen`）放直播頂列與開播入口（宿主是 `netrun` 時）；迷宮館與簾後館的條件句在 `LiveGo` 小卡（`lib/liveView.ts` 的 `houseLines`、`houseName` 只排字，數字是引擎 `house` 的欄位）；頂列有館的小標，內場直播的打賞格寫「算在館方的打賞裡」。
+- 簾後館面板（`HeatBar`）多內場直播那一行，結算卡（`ResultCard`）多「內場直播 ×N」與「拿到一段內場帶」。
+- 素材：`MaterialLine` 的「館方授權」小標、`PublishPane` 上架先選「只上內場／過限幅上萬華鏡」（預覽與上架都帶 `via`）。
+- 成人時段直播：`LiveDialog` 的「開始表演」（`slotScene`）→ 單人場景 → 回主畫面（`MainScreen` 自動開直播對話框）→ 收播。
+- 簾後館對話框的「檔期榜」分頁（`components/curtain/BoardPanel.vue`，讀 `boardView`；有會員證且沒停權才有）。
+- 測試：`tests/live/M5-ui-live-houses.test.ts`、`tests/curtain/M5-ui-curtain-board.test.ts`；共用假資料 `tests/helpers/curtainWorld.ts`、`mazeWorld.ts`、`giveLive.ts`。
