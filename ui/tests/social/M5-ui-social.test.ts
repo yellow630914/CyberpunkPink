@@ -216,13 +216,13 @@ describe('3 動態牆', () => {
     const { e, pinia } = setup()
     rumorReport(e, '路人拍到一角。')
     footage(e)
-    const before = JSON.stringify(e.save())
+    const before = JSON.stringify(e.state)
     const reports = e.state.reports.length
     const logs = e.log.length
     await render(pinia, SocialDialog, { tab: 'feed' })
     await render(pinia, SocialDialog, { tab: 'mine' })
     e.social.feed(); e.social.view(); e.social.rules()
-    expect(JSON.stringify(e.save())).toBe(before)
+    expect(JSON.stringify(e.state)).toBe(before)
     expect(e.state.reports.length).toBe(reports)
     expect(e.log.length).toBe(logs)
     const h = await render(pinia, SocialDialog, { tab: 'feed' })
