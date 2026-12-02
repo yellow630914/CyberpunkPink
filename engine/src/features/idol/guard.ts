@@ -122,12 +122,12 @@ export function useGuard(k: Kernel, state: GameState, input: GuardInput): Report
   const plan = planGuard(k, state, who, input.what)
   const left = usesLeft(k, state, who) - 1
   const lines: string[] = [input.what === 'ask' ? `${name}讓親衛隊去街上打聽了一圈。` : `${name}請親衛隊幫忙帶話、排隊跑腿。`]
-  if (plan.ask_lines.length > 0) lines.push(...plan.ask_lines)
+  if (plan.ask_lines.length > 0) lines.push('他們帶回來一則消息。')
   else if (input.what === 'ask') lines.push('他們帶回來的多半是些閒話，沒有什麼能抓的。')
-  if (plan.far) lines.push('不過他們做過頭了，場面有點難看，惹出了一點麻煩。', ...plan.hostility_lines)
+  if (plan.far) lines.push('不過他們做過頭了，場面有點難看，惹出了一點麻煩。')
   const beat: TimelineBeat = {
     layer: 'meat', actor: who, text: lines[0]!, tag: GUARD_ACTION,
-    data: { who, what: input.what, far: plan.far, die: plan.die, threshold: plan.threshold, left, district: plan.district, faction: plan.faction, went_too_far: guardRow(readIdol(state), who).went_too_far + (plan.far ? 1 : 0) },
+    data: { who, what: input.what, far: plan.far, die: plan.die, threshold: plan.threshold, left, district: plan.district, faction: plan.faction, went_too_far: guardRow(readIdol(state), who).went_too_far + (plan.far ? 1 : 0), effect_lines: [...plan.ask_lines, ...plan.hostility_lines] },
   }
   const summary = `${GUARD_WHAT_NAME[input.what]}：${plan.far ? '做過頭了' : '辦妥了'}。這一週還能動用 ${left} 次。`
   return {

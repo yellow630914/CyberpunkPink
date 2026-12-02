@@ -2353,6 +2353,8 @@ export const useEngine = defineStore('engine', () => {
     desk: (): opinionFx.DeskOption[] => ask(() => opinionFx.deskOptions(game.k, game.state), []),
     /** 素材庫裡每一件進牌庫會是什麼牌、和議題的關係、不能進的原因（引擎的 bringOptions；沒有素材庫是空的） */
     bring: (topic: { involves: { factions: string[]; people: string[]; types: string[] } }, desk?: string[]): opinionFx.BringOption[] => ask(() => opinionFx.bringOptions(game.k, game.state, topic, desk), []),
+    /** 規則表的數字（聲量與風向的範圍、手牌上限、一次最多帶幾件料）：畫面畫量條用 */
+    rules: (): opinionFx.OpinionRules => ask(() => opinionFx.opinionRules(game.k), opinionFx.DEFAULT_OPINION_RULES),
     /** 一次最多帶幾件（規則表 bring_max） */
     bringMax: (): number => ask(() => opinionFx.opinionRules(game.k).bring_max, 3),
     /** 準備：自己發起的議題與對手（引擎的 skeleton，純函式） */
