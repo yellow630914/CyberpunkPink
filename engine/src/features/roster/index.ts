@@ -22,7 +22,7 @@
 //
 // 沉溺到 100（M4-followups；NPC_SYSTEM 10.6 節）：每週結帳（time.passed）時，名冊上的人自己的沉溺到 100 就離開（原因 sunk，旗標 sunk_away:<npc>）；
 // 主角看起來的沉溺到 100（藏著的時候，這一週被召集過的人各擲一次看穿，hide 問 scan.person）：忠誠 70 以下離開（pc_sunk）、親密度 80 以上而且自己沉溺 40 以上的跟著走
-// （旗標 follows_down:<npc>）、其餘留下；只發生一次（旗標 pc_sunk_done）。「同住」還沒有狀態可以認，現在只算這一週被召集過（隊伍或同行）的人。
+// （旗標 follows_down:<npc>）、其餘留下；只發生一次（旗標 pc_sunk_done）。「同住」：這一週被召集過（隊伍或同行）的人，加上住在主角家裡的人（條件 home_resident：M5-home-people；有人註冊才問）。
 //
 // 不在這裡（NPC_SYSTEM 第 10 節）：關係線的五段、被挖走、牆報徵人、拿掉人時的親密度 −5。
 

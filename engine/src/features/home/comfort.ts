@@ -2,24 +2,16 @@
 //   舒適度 = 家具的舒適合計 ＋ 套組 ＋ 臥室（每間算一張床 +1）＋ 住處自帶 ＋ 住戶與家務 − 擁擠
 //   套組：同一個住處裡同一個風格的家具 4 件以上 +2（每個風格各算）；擁擠：住的人比床位多，每多一人 −2；住處自帶：住處資料的 comfort（玻璃岸 +5、貨櫃屋 −1）
 //   三段（6、12、20；睡一覺之後取最高的那一段）：回復率、感載上限、定力、沉溺的自然下降、生體件的「好的生活」，數字在規則表 home_rule.tiers。
-// 住戶與家務、住的人數兩個入口先給固定的值（M5-home-people 改 peopleComfortOf、sleepersOf）。純函式。
+// 住戶與家務、住的人數兩個入口在 people.ts（M5-home-people）。純函式。
 
 import type { GameState, Kernel } from '../../core'
 import { defOfRow } from './furn'
 import type { Base, ComfortTier } from './model'
 import { homeRules, residenceEntry } from './model'
+import { bedsOf, peopleComfortOf, sleepersOf } from './people'
 import { pickBase, roomsInfo } from './rooms'
 
-type Cx = Pick<Kernel, 'content'>
-
-/** 住戶與家務給的舒適度（DOWNTIME 7.6 的「住戶與家務」）：M5-home-people 才有資料，這一張先是 0。 */
-export const peopleComfortOf = (_k: Cx, _state: Pick<GameState, 'ext'>, _base: Base): number => 0
-
-/** 睡在這一處的人數（主角加住戶與留宿的人）：擁擠用。M5-home-people 才有住戶，這一張先只算主角。 */
-export const sleepersOf = (_k: Cx, _state: Pick<GameState, 'ext'>, _base: Base): number => 1
-
-/** 這一處的床位（家具的 beds 加總）。 */
-export const bedsOf = (k: Cx, base: Pick<Base, 'furniture'>): number => base.furniture.reduce((n, r) => n + defOfRow(k, r).beds, 0)
+export { bedsOf, peopleComfortOf, sleepersOf }
 
 export interface ComfortTierView extends ComfortTier {
   /** 第幾段（1 起；狀況是 rested_<index>） */
@@ -62,7 +54,7 @@ export function tierFor(tiers: readonly ComfortTier[], total: number): ComfortTi
 }
 
 /** 這一處的舒適度拆解（家具、套組、臥室、住處自帶、住戶與家務、擁擠、合計、哪一段、離下一段多少）。 */
-export function comfortOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, base: Base): ComfortBreakdown {
+export function comfortOf(k: Kernel, state: GameState, base: Base): ComfortBreakdown {
   const rules = homeRules(k)
   const defs = base.furniture.map((r) => defOfRow(k, r))
   const furniture = defs.reduce((n, d) => n + d.comfort, 0)

@@ -8,8 +8,9 @@ import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, SpecialMapE
 import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
 import { furnitureCells } from './furn'
 import type { Base, HomeState } from './model'
-import { MAP_KIND, basesHere, layoutOf, readHome, residenceEntry, standingAt, writeHome } from './model'
+import { MAP_KIND, basesHere, layoutOf, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
 import { activityBlock, draftOf } from './ops'
+import { peopleWhere } from './people'
 
 const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
 
@@ -55,9 +56,10 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
   } catch (e) {
     throw new ActionBlocked(`${nameOf(k, b)}的版面打不開：${(e as Error).message}`)
   }
-  h.inside = { base: b.id, map: opened.id, back: state.maps.at ? { ...state.maps.at } : null }
+  h.inside = { base: b.id, map: opened.id, back: state.maps.at ? { ...state.maps.at } : null, since: nowOf(state) }
   const changes: Change[] = [...opened.changes, ...furniturePatches(k, opened.id, b), writeHome(h)]
-  const triggers: ReportTrigger[] = [{ point: 'home', where: whereOf(state) }]
+  // 觸發點 home 的 where 多帶有哪些住戶與家務（M5-home-people：居家事件的條件看它）
+  const triggers: ReportTrigger[] = [{ point: 'home', where: { ...whereOf(state), ...peopleWhere(k, state, b) } }]
   return draftOf(state, 'home.enter', changes, 'entered', `你進了${nameOf(k, b)}。`, { triggers, data: { base: b.id, level: b.level, map: opened.id } })
 }
 

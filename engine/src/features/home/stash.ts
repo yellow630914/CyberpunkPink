@@ -69,7 +69,7 @@ export function boxesOf(k: Kernel, _state: Pick<GameState, 'ext' | 'rules'>, b: 
 }
 
 /** 一個格子的容量（種）：倉庫用途的房間裡的置物格 +store_bonus（捨去）；保險箱與暗格照寫的。 */
-export function capacityOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, b: Base, box: Box, rooms = roomsInfo(k, state, b)): number {
+export function capacityOf(k: Kernel, state: GameState, b: Base, box: Box, rooms = roomsInfo(k, state, b)): number {
   if (box.kind === 'hidden') return hiddenCapacity(k, b) ?? 0
   const cap = box.def!.storage
   if (box.kind === 'safe') return cap

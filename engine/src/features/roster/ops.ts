@@ -147,6 +147,12 @@ function hideOf(k: Pick<Kernel, 'hooks'>, state: GameState, actor: string): numb
 /** 這一週有沒有和主角在一起：上一個週一 06:00 之後被召集過（隊伍或同行）。從最近一次召集走到這個週一，只跨過這個週一自己一次。 */
 const withPcThisWeek = (m: Member, at: GameTime, rule: ReturnType<typeof weeklyRule>): boolean => countCrossings(m.last_called, at, rule) <= 1
 
+/** 住在主角家裡（條件 home_resident：留宿、同居、契約人；有人註冊才問，roster 不 import home）：同住的人整週都和主角在一起。 */
+function livesWithPc(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, id: string): boolean {
+  if (!k.conditions.kinds().includes('home_resident')) return false
+  return k.conditions.test({ kind: 'home_resident', npc: id }, { state, stats: k.stats, timeRules: k.timeRules })
+}
+
 interface Sunk {
   /** 離開的人與原因 */
   gone: Map<string, LeaveReason>
@@ -165,7 +171,7 @@ interface Sunk {
  *    親密度 follow_affinity 以上而且他自己沉溺 follow_sink 以上的人跟著走（只立旗標），其餘留下。
  * 主角藏著的時候（別人看到的比真正的低），這一週和主角在一起的每個人各擲一次看穿，骰面從狀態導出。
  */
-function sunkAt(k: Pick<Kernel, 'content' | 'meters' | 'stats' | 'hooks' | 'timeRules'>, state: GameState, at: GameTime, ids: string[], gone: Set<string>, done: boolean): Sunk {
+function sunkAt(k: Pick<Kernel, 'content' | 'meters' | 'stats' | 'hooks' | 'timeRules' | 'conditions'>, state: GameState, at: GameTime, ids: string[], gone: Set<string>, done: boolean): Sunk {
   const rules = rosterRules(k)
   const roster = readRoster(state)
   const rule = weeklyRule(k.timeRules)
@@ -187,7 +193,7 @@ function sunkAt(k: Pick<Kernel, 'content' | 'meters' | 'stats' | 'hooks' | 'time
   const hide = hidden ? hideOf(k, state, pc.id) : 0
   const dc = rules.see_base + attrMod(k.stats.effectiveAttr(state, pc.id, 'resolve')) + (pc.skills.composure ?? 0) + hide * rules.see_per_hide
   for (const id of ids) {
-    if (gone.has(id) || !withPcThisWeek(roster.members[id]!, at, rule)) continue
+    if (gone.has(id) || !(withPcThisWeek(roster.members[id]!, at, rule) || livesWithPc(k, state, id))) continue
     const a = state.actors[id]!
     let sees = !hidden
     if (hidden) {
@@ -294,7 +300,7 @@ const clampLoyalty = (v: number): number => Math.max(0, Math.min(100, v))
  *  - 忠誠低於 leave_at 的人 30% 離開（NPC_SYSTEM 10.4：20 剛好是「出場費 +25%」那一段，不離開）（照人與那一週的固定亂數；先扣、再判斷）。
  * 一次跨好幾週就一週一週算。回傳忠誠的報告（roster.weekly）與每個離開的人一份報告（roster.leave）；沒有事就是 []。
  */
-export function weeklyDrafts(k: Pick<Kernel, 'content' | 'timeRules' | 'meters' | 'stats' | 'hooks'>, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
+export function weeklyDrafts(k: Pick<Kernel, 'content' | 'timeRules' | 'meters' | 'stats' | 'hooks' | 'conditions'>, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
   const weeks = weeklyCrossings(from, to, k.timeRules)
   if (weeks.length === 0) return []
   const rules = rosterRules(k)

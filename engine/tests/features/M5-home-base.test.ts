@@ -636,7 +636,7 @@ describe('進門與出門', () => {
     expect(g.gridView()!.here.marker).toMatchObject({ mark: 'E', name: '大門' })
     expect(streetInstances(g)).toHaveLength(1)
     expect(g.state.location).toEqual(loc)
-    expect(readHome(g.state).inside).toEqual({ base: 'r_unit', map: at.map, back })
+    expect(readHome(g.state).inside).toEqual({ base: 'r_unit', map: at.map, back, since: toMinutes(g.state.time) })
     expect(homeView(g.k, g.state)[0]!.inside).toBe(true)
     expect(test(g, { kind: 'at_home' })).toBe(true)
     expect(reasonOf(() => enterDraft(g.k, g.state))).toContain('已經在家裡')

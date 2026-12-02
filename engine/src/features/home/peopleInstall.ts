@@ -1,0 +1,232 @@
+// L6 功能 home：住戶、家務、訪客接上登錄表的地方（M5-home-people；install 與 ready 各呼叫一次）。
+//   條件  home_resident { npc?, type? }（住在家裡的人，含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }（家被那個勢力找到了）、
+//         home_room { for: 'resident' }（家裡還住得下一個要睡床的人：住戶上限與床位都還有）
+//   效果  home_burgle { n? }（闖空門：從不在保險箱與暗格的箱子裡拿走 1～3 種；看家的機娘或加固門讓它先過一次檢定）、home_expose { faction }（家被那個勢力找到了：上門的機率 ×2）、
+//         home_visitor { npc, hours? }（事件帶一個人上門：沒有擲）；都是 ai: false（只有內建的來源能用）
+//   掛鉤  rest.done（睡一覺之後：同居的人在 → 狀況 home_warmth，廚師在 → 狀況 well_fed）、time.passed（順序 15）、report.before（帶記號的草稿用新狀態重算變更）
+//   衍生  max_hp 加 provider（well_fed +2）、所有檢定的修正（home_warmth +1）：兩個都等 ready 才加（沒有 character 就沒有 max_hp）
+// 不讀別的功能的 state.ext：名冊問條件 in_roster，量表問 meterOf，契約人問掛點 home.people。
+
+import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepCtx, Kernel, RollPart } from '../../core'
+import { Rng, computeDegree, deriveRng, hash32, isSafeInt, toMinutes } from '../../core'
+import { nameOf } from './lodge'
+import { sleepBase } from './sleep'
+import { hasJobEffect, residentsOf, roomForResident, visitorCap } from './people'
+import { OWNER, homeRules, isText, mainBase, modEntry, readHome, writeHome } from './model'
+import { boxesOf } from './stash'
+import { peopleChanges, peopleDrafts } from './weekly'
+
+export const WARMTH = 'home_warmth'
+export const WELL_FED = 'well_fed'
+
+const pairOk = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((x) => isSafeInt(x) && x >= 1 && x <= 20) && (v[0] as number) <= (v[1] as number)
+const unknownFields = (raw: Record<string, unknown>, ok: string[]): string[] =>
+  Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !ok.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${ok.join('、')}）`)
+
+const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<ContentEntry & { name?: string }>('faction', id)?.name ?? id
+
+// ---- 闖空門 ----
+
+interface BurgleEffect extends Effect {
+  n?: [number, number]
+}
+
+interface BurglePlan {
+  /** 要套的變更（空的是沒拿走東西） */
+  changes: Change[]
+  text: string
+  taken: Array<{ item: string; qty: number }>
+  blocked: boolean
+}
+
+/** 闖空門會發生什麼（純函式；固定亂數：存檔種子與游標、時間）。 */
+export function burglePlan(k: Kernel, ctx: EffectStepCtx, e: BurgleEffect): BurglePlan {
+  const state = ctx.state
+  const none = (text: string, blocked = false): BurglePlan => ({ changes: [{ op: 'rng', advance: 1 }], text, taken: [], blocked })
+  const h = readHome(state)
+  const b = h.main ? h.bases[h.main] : undefined
+  if (!b) return { changes: [], text: '你沒有家，沒有東西可以偷。', taken: [], blocked: false }
+  const r = homeRules(k).people
+  const now = toMinutes(state.time)
+  // 先過一次檢定：看家的機娘、加固門
+  const door = b.mods.reduce((n, id) => {
+    const m = modEntry(k, id)
+    return n + (m && m.effect.key === 'door_dc' ? (m.effect.value ?? 0) : 0)
+  }, 0)
+  const watch = hasJobEffect(k, state, b, 'watch')
+  if (watch || door > 0) {
+    const dc = r.burgle_dc + door + (watch ? r.burgle_watch : 0)
+    const natural = deriveRng(state.rng, `home.burgle/${now}/check`).int(1, 20)
+    const degree = computeDegree(natural, natural + r.burgle_bonus, dc)
+    if (degree !== 'success' && degree !== 'critical') return none(`有人想闖進你家，被${watch ? '看家的機娘' : '加固的門'}擋了下來（${natural + r.burgle_bonus} 對 ${dc}）。`, true)
+  }
+  // 不在保險箱與暗格的箱子裡的每一「種」
+  const closed = new Set(boxesOf(k, state, b).filter((x) => x.kind !== 'box').map((x) => x.id))
+  const kinds: Array<{ box: string; i: number; item: string; qty: number }> = []
+  for (const box of Object.keys(b.stash).sort()) {
+    if (closed.has(box)) continue
+    b.stash[box]!.forEach((s, i) => kinds.push({ box, i, item: s.id, qty: s.qty }))
+  }
+  if (kinds.length === 0) return none('有人闖進你家翻了一遍，沒有拿走什麼。')
+  const [lo, hi] = e.n ?? r.burgle_n
+  const rng = new Rng(hash32(state.rng.seed, state.rng.cursor, `home.burgle/${now}/pick`))
+  const want = Math.min(kinds.length, rng.int(Math.min(lo, hi), Math.max(lo, hi)))
+  const pool = [...kinds]
+  const picked: typeof kinds = []
+  while (picked.length < want) picked.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
+  for (const box of new Set(picked.map((p) => p.box))) {
+    const gone = new Set(picked.filter((p) => p.box === box).map((p) => p.i))
+    b.stash[box] = b.stash[box]!.filter((_, i) => !gone.has(i))
+    if (b.stash[box]!.length === 0) delete b.stash[box]
+  }
+  const itemName = (id: string): string => (k.content.hasKind('item') && k.content.has('item', id) ? ((k.content.get('item', id) as { name?: unknown }).name as string | undefined) : undefined) ?? id
+  const taken = picked.map((p) => ({ item: p.item, qty: p.qty }))
+  return {
+    changes: [writeHome(h), { op: 'rng', advance: 1 }],
+    text: `有人闖進你家，拿走了${taken.map((t) => `${itemName(t.item)} ×${t.qty}`).join('、')}。保險箱與暗格沒有被動到。`,
+    taken, blocked: false,
+  }
+}
+
+// ---- 安裝 ----
+
+export function installPeople(k: Kernel): void {
+  // ---- 條件（都是唯讀的純函式） ----
+  // 種類的欄位叫 type（condition 的 kind 已經是條件自己的名字：dev/work/M5-home-people.md 寫的 kind 衝突，照契約條件的寫法改叫 type）
+  k.conditions.register<Condition & { npc?: string; type?: string }>({
+    kind: 'home_resident', owner: OWNER,
+    validate: (raw) => [
+      ...(raw.npc === undefined || isText(raw.npc) ? [] : ['npc 要是角色的 id']),
+      ...(raw.type === undefined || raw.type === 'lodger' || raw.type === 'cohabit' || raw.type === 'contract' ? [] : ["type 只能是 'lodger'（留宿）、'cohabit'（同居）或 'contract'（契約人）"]),
+    ],
+    test(c, { state }: ConditionCtx) {
+      const b = mainBase(state)
+      return !!b && residentsOf(k, state, b).some((p) => p.fits && (c.npc === undefined || p.npc === c.npc) && (c.type === undefined || p.kind === c.type))
+    },
+    describe: (c) => `${c.npc ?? '有人'}要住在你家${c.type === 'lodger' ? '（留宿）' : c.type === 'cohabit' ? '（同居）' : c.type === 'contract' ? '（契約人）' : ''}`,
+  })
+  k.conditions.register<Condition & { faction?: string }>({
+    kind: 'home_exposed', owner: OWNER,
+    validate: (raw) => (raw.faction === undefined || isText(raw.faction) ? [] : ['faction 要是勢力的 id']),
+    test(c, { state }: ConditionCtx) {
+      const b = mainBase(state)
+      return !!b && (c.faction === undefined ? b.exposed_to.length > 0 : b.exposed_to.includes(c.faction))
+    },
+    describe: (c) => (c.faction === undefined ? '你的家要已經被人找到' : `你的家要已經被${factionName(k, c.faction)}找到`),
+  })
+  k.conditions.register<Condition & { for?: string }>({
+    kind: 'home_room', owner: OWNER,
+    validate: (raw) => (raw.for === 'resident' ? [] : ["for 只能是 'resident'（家裡還住得下一個人）"]),
+    test(_c, { state }: ConditionCtx) {
+      const b = mainBase(state)
+      return !!b && roomForResident(k, state, b)
+    },
+    describe: () => '家裡要還住得下一個人（住戶上限與床位都還有）',
+  })
+
+  // ---- 效果（只有內建的來源能用） ----
+  k.effects.register<BurgleEffect>({
+    kind: 'home_burgle', owner: OWNER, ai: false,
+    validate: (raw) => [...unknownFields(raw, ['n']), ...(raw.n === undefined || pairOk(raw.n) ? [] : ['n 要是 [最少, 最多]，兩個 1～20 的整數'])],
+    clamp: (e, ctx) => (mainBase(ctx.state) ? { effect: e } : { effect: null, note: { from: 1, to: 0, notice: '你沒有家，這一筆沒有算。' } }),
+    toChanges: (e, ctx) => burglePlan(k, ctx, e).changes,
+    describe: (e, ctx) => burglePlan(k, ctx, e).text,
+  })
+  interface ExposeEffect extends Effect {
+    faction: string
+  }
+  k.effects.register<ExposeEffect>({
+    kind: 'home_expose', owner: OWNER, ai: false,
+    validate: (raw) => [
+      ...unknownFields(raw, ['faction']),
+      ...(isText(raw.faction) ? (k.content.hasKind('faction') && !k.content.has('faction', raw.faction) ? [`faction：查不到勢力 ${raw.faction}`] : []) : ['faction 要是勢力的 id']),
+    ],
+    clamp(e, ctx) {
+      const b = mainBase(ctx.state)
+      if (!b) return { effect: null, note: { from: 1, to: 0, notice: '你沒有家，這一筆沒有算。' } }
+      if (b.exposed_to.includes(e.faction)) return { effect: null }
+      return { effect: e }
+    },
+    toChanges(e, ctx) {
+      const h = readHome(ctx.state)
+      const b = h.main ? h.bases[h.main] : undefined
+      if (!b || b.exposed_to.includes(e.faction)) return []
+      b.exposed_to.push(e.faction)
+      return [writeHome(h)]
+    },
+    describe: (e) => `${factionName(k, e.faction)}找到了你的家`,
+  })
+  interface VisitorEffect extends Effect {
+    npc: string
+    hours?: number
+  }
+  k.effects.register<VisitorEffect>({
+    kind: 'home_visitor', owner: OWNER, ai: false,
+    validate: (raw) => [
+      ...unknownFields(raw, ['npc', 'hours']),
+      ...(isText(raw.npc) ? [] : ['npc 要是角色的 id']),
+      ...(raw.hours === undefined || (isSafeInt(raw.hours) && raw.hours >= 1 && raw.hours <= 24) ? [] : ['hours 要是 1～24 的整數']),
+    ],
+    clamp(e, ctx) {
+      const b = mainBase(ctx.state)
+      if (!b || b.level < 1) return { effect: null, note: { from: 1, to: 0, notice: '你沒有家可以讓人上門，這一筆沒有算。' } }
+      const now = toMinutes(ctx.state.time)
+      if (b.visitors.some((v) => v.npc === e.npc)) return { effect: null }
+      if (b.visitors.filter((v) => v.until > now).length >= visitorCap(k, b)) return { effect: null, note: { from: 1, to: 0, notice: '家裡已經容納不下更多訪客了，這一筆沒有算。' } }
+      return { effect: e }
+    },
+    toChanges(e, ctx) {
+      const h = readHome(ctx.state)
+      const b = h.main ? h.bases[h.main] : undefined
+      if (!b) return []
+      const r = homeRules(k).people
+      const hours = e.hours ?? new Rng(hash32(ctx.state.rng.seed, ctx.state.rng.cursor, 'home.visitor', e.npc)).int(r.visit_hours[0], r.visit_hours[1])
+      b.visitors.push({ npc: e.npc, until: toMinutes(ctx.state.time) + hours * 60 })
+      return [writeHome(h), { op: 'rng', advance: 1 }]
+    },
+    describe: (e, ctx) => `${nameOf(ctx.state, e.npc)}上門來了`,
+  })
+
+  // ---- 睡一覺之後：家的溫暖、吃得好（到下次睡一覺） ----
+  k.hooks.on('rest.done', OWNER, ({ state, kind }): Change[] | void => {
+    if (kind !== 'sleep') return
+    const b = sleepBase(k, state)
+    const home = !!b && b.home
+    const warm = home && residentsOf(k, state, b).some((p) => p.fits && p.kind === 'cohabit')
+    const fed = home && hasJobEffect(k, state, b, 'fed')
+    const changes: Change[] = []
+    for (const id of new Set(state.party)) {
+      const a = state.actors[id]
+      if (!a) continue
+      for (const c of a.conditions) if (c.id === WARMTH || c.id === WELL_FED) changes.push({ op: 'actor.condition', id, condition: c.id, remove: true })
+      if (warm) changes.push({ op: 'actor.condition', id, condition: WARMTH })
+      if (fed) changes.push({ op: 'actor.condition', id, condition: WELL_FED })
+    }
+    return changes.length > 0 ? changes : undefined
+  })
+  k.stats.addCheckModifier(OWNER, (state, actor): RollPart[] => {
+    const a = state.actors[actor]
+    const v = homeRules(k).people.warm_check
+    return a && v !== 0 && a.conditions.some((c) => c.id === WARMTH) ? [{ label: '家的溫暖', value: v, source: 'condition' }] : []
+  })
+
+  // ---- 時間：每天、每週、訪客離開、在家待滿 3 小時 ----
+  k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
+    const last = state.reports[state.reports.length - 1]
+    if (!last || last.rewind) return
+    const drafts = peopleDrafts(k, state, from, to)
+    return drafts.length > 0 ? drafts : undefined
+  }, 15)
+  k.hooks.on('report.before', OWNER, ({ state, draft }) => peopleChanges(k, state, draft))
+}
+
+/** 全部裝好之後：max_hp 有人定義才加「吃得好」的生命上限。 */
+export function readyPeople(k: Kernel): void {
+  if (!k.stats.hasStat('max_hp')) return
+  k.stats.addStatProvider('max_hp', OWNER, (state, actor): RollPart[] => {
+    const a = state.actors[actor]
+    const v = homeRules(k).people.fed_hp
+    return a && v !== 0 && a.conditions.some((c) => c.id === WELL_FED) ? [{ label: '吃得好', value: v, source: 'condition' }] : []
+  })
+}
+

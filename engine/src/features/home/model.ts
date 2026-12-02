@@ -14,6 +14,10 @@
 //   item.furniture  { function, comfort, size, beds?, style?, rooms?, storage?, safe?, seats?, fixed?, adult? }（格式在 furn.ts）
 //   special_map.rooms（kind 為 home 的版面）{ <zones 的小寫字母>: { name, slots, fixed_use?, garage?, store? } }：沒有列在 rooms 的區塊是走廊
 //   home_rule 多：uses（用途九種的條件與順序）、tiers（舒適度三段）、set_size／set_bonus、crowd_each、bedroom_bonus、store_bonus、slots_default、hidden_slots
+// M5-home-people 多的：
+//   staff_job  { id, name, wage, effect: { key, value? }, alt?, needs?, spy_chance?, faction?, contract?, wage_range? }：家務六種（overridable；沒有資料時用內建的 DEFAULT_STAFF_JOBS，資料裡同 id 的整筆取代）
+//   home_rule 多：people（住戶、同居、家務、訪客、上門、闖空門的數字；格式見 PeopleRules）
+//   Base 多：residents（留宿、同居）、staff（家務）、visitors（訪客）、asked（這一週問過的人）
 
 import type { Change, Condition, ContentEntry, GameState, GridPos, ItemStack, Kernel } from '../../core'
 import { isRecord, isSafeInt, toMinutes } from '../../core'
@@ -186,6 +190,76 @@ export interface ComfortTier {
   bio_life?: boolean
 }
 
+/** 住戶、家務、訪客、上門與闖空門的數字（DOWNTIME 7.8～7.10；M5-home-people；都是暫定的預設，資料 home_rule.people 可以蓋掉其中幾個）。 */
+export interface PeopleRules {
+  /** 留宿：家要幾級以上 */
+  lodge_level: number
+  /** 留宿：忠誠要幾以上 */
+  lodge_loyalty: number
+  /** 留宿的人忠誠低於這個數自己走 */
+  lodge_leave: number
+  /** 留宿的人每週忠誠加幾 */
+  lodge_week: number
+  /** 同居：家要幾級以上 */
+  cohabit_level: number
+  /** 同居：親密度要幾以上 */
+  cohabit_affinity: number
+  /** 同居：DC 的底（18 − ⌊(親密度 − 門檻) ÷ cohabit_step⌋） */
+  cohabit_dc: number
+  cohabit_step: number
+  /** 已經是戀人再減幾 */
+  cohabit_lover: number
+  /** 同居的人親密度低於這個數搬走 */
+  cohabit_leave: number
+  /** 請同居的人搬走，親密度減幾 */
+  cohabit_ask_off: number
+  /** 同居：每天親密度加幾 */
+  cohabit_day: number
+  /** 同居：每週最多加幾 */
+  cohabit_week_max: number
+  /** 同居的人給的舒適度（每位） */
+  cohabit_comfort: number
+  /** 住在客房的人每週親密度額外加幾 */
+  guest_affinity: number
+  /** 請熟人做家務：親密度要幾以上 */
+  ask_affinity: number
+  /** 請熟人做家務：DC = ask_dc − ⌊親密度 ÷ ask_per⌋ */
+  ask_dc: number
+  ask_per: number
+  /** 帶人回來：DC = bring_dc − ⌊親密度 ÷ bring_per⌋；風格合他的偏好再減 bring_style */
+  bring_dc: number
+  bring_per: number
+  bring_style: number
+  /** 訪客一次待幾小時（最少、最多） */
+  visit_hours: [number, number]
+  /** 訪客結束時親密度加幾（最少、最多） */
+  visit_gain: [number, number]
+  /** 舒適度到了這一段（第幾段，1 起）再加 visit_comfort_bonus */
+  visit_comfort_tier: number
+  visit_comfort_bonus: number
+  /** 上門的機率 = 最高的敵對值 − visit_base − 隱蔽 × visit_conceal − 看門的（家務 guard 的效果值，預設 15）（%，最低 0） */
+  visit_base: number
+  visit_conceal: number
+  /** 敵對值到了這個數再擲一次 */
+  visit_double: number
+  /** 曝光的倍率 */
+  visit_expose_mult: number
+  /** 曝光在敵對值降到這個數以下解除 */
+  visit_expose_clear: number
+  /** 欠繳到幾週，那一週必有一件討債 */
+  debt_arrears: number
+  /** 同居的人給的「家的溫暖」：在家睡一覺之後到下次睡一覺，所有檢定加幾 */
+  warm_check: number
+  /** 「吃得好」：生命上限加幾（到下次睡一覺） */
+  fed_hp: number
+  /** 闖空門拿走幾種（最少、最多） */
+  burgle_n: [number, number]
+  /** 看家的機娘或加固門在時，闖空門的檢定：1d20 + burgle_bonus 對 burgle_dc（+ 加固門的 door_dc + 看家的 burgle_watch） */
+  burgle_dc: number
+  burgle_watch: number
+  burgle_bonus: number
+}
+
 export interface HomeRules {
   /** 買斷 = 週租 × 幾 */
   buy_weeks: number
@@ -233,6 +307,17 @@ export interface HomeRules {
   slots_default: number
   /** 暗格的容量（種）；改裝的 effect.value 有寫就用它 */
   hidden_slots: number
+  /** 住戶、家務、訪客、上門（M5-home-people） */
+  people: PeopleRules
+}
+
+export const DEFAULT_PEOPLE: PeopleRules = {
+  lodge_level: 2, lodge_loyalty: 40, lodge_leave: 20, lodge_week: 1,
+  cohabit_level: 1, cohabit_affinity: 80, cohabit_dc: 18, cohabit_step: 5, cohabit_lover: 4, cohabit_leave: 40, cohabit_ask_off: 15, cohabit_day: 1, cohabit_week_max: 3, cohabit_comfort: 1,
+  guest_affinity: 1, ask_affinity: 20, ask_dc: 14, ask_per: 10, bring_dc: 16, bring_per: 10, bring_style: 2,
+  visit_hours: [2, 4], visit_gain: [1, 3], visit_comfort_tier: 2, visit_comfort_bonus: 1,
+  visit_base: 30, visit_conceal: 8, visit_double: 80, visit_expose_mult: 2, visit_expose_clear: 30, debt_arrears: 2,
+  warm_check: 1, fed_hp: 2, burgle_n: [1, 3], burgle_dc: 12, burgle_watch: 4, burgle_bonus: 0,
 }
 
 export const FURN_FUNCS = ['bed', 'workbench', 'surgery', 'netpod', 'stream', 'storage', 'safe', 'restraint', 'mechrack', 'kitchen', 'seat', 'decor', 'charger', 'tank'] as const
@@ -263,6 +348,7 @@ export const DEFAULT_HOME_RULES: HomeRules = {
   uses: DEFAULT_USES.map((u) => ({ ...u, ...(u.any ? { any: [...u.any] } : {}), ...(u.tags ? { tags: [...u.tags] } : {}) })),
   tiers: DEFAULT_TIERS.map((t) => ({ ...t })),
   set_size: 4, set_bonus: 2, crowd_each: 2, bedroom_bonus: 1, store_bonus: 0.25, slots_default: 6, hidden_slots: 4,
+  people: DEFAULT_PEOPLE,
 }
 
 const INT_FIELDS: Array<[keyof HomeRules, number, number]> = [
@@ -303,8 +389,24 @@ function tierProblems(v: unknown, path: string): string[] {
 
 const isLimits = (v: unknown): v is LevelLimits => isRecord(v) && isSafeInt(v.residents) && v.residents >= 0 && isSafeInt(v.chores) && v.chores >= 0
 
+const PEOPLE_PAIRS: Array<keyof PeopleRules> = ['visit_hours', 'visit_gain', 'burgle_n']
+const isPair = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((x) => isSafeInt(x) && x >= 0 && x <= 1000) && (v[0] as number) <= (v[1] as number)
+
+export function peopleProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['people 要是一個物件（住戶、同居、家務、訪客、上門的數字）']
+  const p: string[] = []
+  for (const key of Object.keys(v)) {
+    if (!Object.hasOwn(DEFAULT_PEOPLE, key)) p.push(`people.${key}：沒有這個欄位`)
+    else if ((PEOPLE_PAIRS as string[]).includes(key)) {
+      if (!isPair(v[key])) p.push(`people.${key} 要是 [最少, 最多] 兩個 0～1000 的整數`)
+    } else if (!isIntIn(v[key], -1000, 1000)) p.push(`people.${key} 要是 −1000～1000 的整數`)
+  }
+  return p
+}
+
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
+  if (e.people !== undefined) p.push(...peopleProblems(e.people))
   for (const [key, lo, hi] of INT_FIELDS) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
   for (const key of RATIO_FIELDS) if (e[key] !== undefined && !isRatio(e[key])) p.push(`${key} 要是 0～1 的數字`)
   if (e.upgrades !== undefined) {
@@ -351,7 +453,10 @@ type Cx = Pick<Kernel, 'content'>
  * 規則表搬家之前資料還寫在那裡，M5-data-rules 會移到 home_rule），最後是資料 home_rule/default（格式不對的欄位忽略）。
  */
 export function homeRules(k: Cx): HomeRules {
-  const out: HomeRules = { ...DEFAULT_HOME_RULES, upgrades: { ...DEFAULT_HOME_RULES.upgrades }, limits: { ...DEFAULT_HOME_RULES.limits }, uses: DEFAULT_HOME_RULES.uses, tiers: DEFAULT_HOME_RULES.tiers }
+  const out: HomeRules = {
+    ...DEFAULT_HOME_RULES, upgrades: { ...DEFAULT_HOME_RULES.upgrades }, limits: { ...DEFAULT_HOME_RULES.limits }, uses: DEFAULT_HOME_RULES.uses, tiers: DEFAULT_HOME_RULES.tiers,
+    people: { ...DEFAULT_PEOPLE, visit_hours: [...DEFAULT_PEOPLE.visit_hours], visit_gain: [...DEFAULT_PEOPLE.visit_gain], burgle_n: [...DEFAULT_PEOPLE.burgle_n] },
+  }
   const legacy = k.content.get<ContentEntry & Record<string, unknown>>('rest_rule', 'default')
   if (legacy) {
     for (const [key, lo, hi] of INT_FIELDS) {
@@ -362,7 +467,7 @@ export function homeRules(k: Cx): HomeRules {
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   for (const key of Object.keys(out) as Array<keyof HomeRules>) {
-    if (e[key] === undefined || bad.has(key)) continue
+    if (e[key] === undefined || (bad.has(key) && key !== 'people')) continue
     if (key === 'upgrades') {
       for (const [lv, v] of Object.entries(e.upgrades as Record<string, unknown>)) if (['1', '2', '3'].includes(lv) && isUpgrade(v)) out.upgrades[lv] = { cost: v.cost, days: v.days }
     } else if (key === 'limits') {
@@ -371,6 +476,14 @@ export function homeRules(k: Cx): HomeRules {
       out.uses = (e.uses as UseRule[]).map((u) => ({ ...u, ...(u.any ? { any: [...u.any] } : {}), ...(u.tags ? { tags: [...u.tags] } : {}) }))
     } else if (key === 'tiers') {
       out.tiers = (e.tiers as ComfortTier[]).map((t) => ({ ...t }))
+    } else if (key === 'people') {
+      // 逐欄收：格式對的欄位蓋掉預設，其餘（沒有這個欄位、型別不對）忽略
+      for (const [f, val] of Object.entries(e.people as Record<string, unknown>)) {
+        if (!Object.hasOwn(DEFAULT_PEOPLE, f)) continue
+        if ((PEOPLE_PAIRS as string[]).includes(f)) {
+          if (isPair(val)) (out.people as unknown as Record<string, unknown>)[f] = [...val]
+        } else if (isIntIn(val, -1000, 1000)) (out.people as unknown as Record<string, unknown>)[f] = val
+      }
     } else (out[key] as unknown) = e[key]
   }
   return out
@@ -413,6 +526,74 @@ export function modTable(k: Cx): ModEntry[] {
 
 export const modEntry = (k: Cx, id: string): ModEntry | undefined => modTable(k).find((m) => m.id === id)
 
+// ---- 內容：家務 ----
+
+export const STAFF_KIND = 'staff_job'
+/** 家務的效果：comfort 舒適度、watch 看家（闖空門先過一次檢定）、fed 吃得好、guard 上門的機率減、shop 店面照常營業（M5-shop 讀）、chores 家務上限 */
+export const JOB_EFFECTS = ['comfort', 'watch', 'fed', 'guard', 'shop', 'chores'] as const
+export type JobEffectKey = (typeof JOB_EFFECTS)[number]
+
+export interface JobEffect {
+  key: JobEffectKey
+  value?: number
+}
+
+export interface StaffJobEntry extends ContentEntry {
+  name: string
+  /** 每週的工錢（家用機娘的韌體訂閱也算在這裡：售價 6,000 的 3%） */
+  wage: number
+  /** 工錢可以談的範圍（看門的 100～300）；沒寫是固定的 */
+  wage_range?: [number, number]
+  effect: JobEffect
+  /** 另一種模式的效果（家用機娘設成「看家」） */
+  alt?: JobEffect
+  /** 要什麼家具功能（廚房組 kitchen、充電座 charger） */
+  needs?: string
+  /** 雇的時候是耳目的機率（0～1） */
+  spy_chance?: number
+  /** 這個職位是對哪個勢力的生意（女僕公會跟著緋櫻、看門的是保護費）；只存著給內容用 */
+  faction?: string
+  /** 契約人可以做（不用工錢、不佔上限） */
+  contract?: boolean
+  /** 給畫面看的：怎麼請、另一面 */
+  how?: string
+  note?: string
+}
+
+export const DEFAULT_STAFF_JOBS: readonly StaffJobEntry[] = [
+  { id: 'maid', name: '派遣女僕', wage: 250, effect: { key: 'comfort', value: 2 }, spy_chance: 0.1, contract: true, how: '女僕公會（白手套）', note: '公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道' },
+  { id: 'robot', name: '家用機娘', wage: 180, effect: { key: 'comfort', value: 2 }, alt: { key: 'watch' }, needs: 'charger', how: '向織女買（6,000），另付韌體訂閱（每週 3%）', note: '會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報' },
+  { id: 'cook', name: '廚師', wage: 200, effect: { key: 'fed' }, needs: 'kitchen', contract: true, how: '熟人、桃子屋的外包', note: '要有廚房組' },
+  { id: 'guard', name: '看門的', wage: 200, wage_range: [100, 300], effect: { key: 'guard', value: 15 }, contract: true, how: '保護費：孤星連（蜂巢東側）、特攻姬（櫻町）、胭脂堂（舊港）', note: '這是對那個勢力的生意；斷了，上門的機率回升' },
+  { id: 'manager', name: '店長', wage: 400, effect: { key: 'shop' }, how: '名冊上的人，或雇人', note: '三級店面一定要' },
+  { id: 'clerk', name: '帳房', wage: 300, effect: { key: 'chores', value: 1 }, how: '名冊上的掮客、胭脂堂介紹', note: '他看得到你的帳' },
+]
+
+const isEffect = (v: unknown): v is JobEffect => isRecord(v) && (JOB_EFFECTS as readonly unknown[]).includes(v.key) && (v.value === undefined || (typeof v.value === 'number' && Number.isFinite(v.value)))
+
+export function staffJobProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  if (!isText(e.name)) p.push('要有 name')
+  if (!(isSafeInt(e.wage) && e.wage >= 0)) p.push('wage（週薪）要是 0 以上的整數')
+  if (!isEffect(e.effect)) p.push(`effect 要是 { key: ${JOB_EFFECTS.join('、')}, value? }`)
+  if (e.alt !== undefined && !isEffect(e.alt)) p.push('alt 要是 { key, value? }')
+  if (e.wage_range !== undefined && !(isPair(e.wage_range))) p.push('wage_range 要是 [最少, 最多]')
+  if (e.needs !== undefined && !(isText(e.needs) && (FURN_FUNCS as readonly string[]).includes(e.needs))) p.push(`needs 要是家具的功能（${FURN_FUNCS.join('、')}）`)
+  if (e.spy_chance !== undefined && !isRatio(e.spy_chance)) p.push('spy_chance 要是 0～1 的數字')
+  if (e.faction !== undefined && !isText(e.faction)) p.push('faction 要是勢力的 id')
+  if (e.contract !== undefined && typeof e.contract !== 'boolean') p.push('contract 要是布林值')
+  return p
+}
+
+/** 現在的家務表：內建的六種，資料裡同 id 的整筆取代、新的 id 加進去。 */
+export function staffJobs(k: Cx): StaffJobEntry[] {
+  const out = new Map<string, StaffJobEntry>(DEFAULT_STAFF_JOBS.map((j) => [j.id, j]))
+  if (k.content.hasKind(STAFF_KIND)) for (const j of k.content.list<StaffJobEntry>(STAFF_KIND)) out.set(j.id, j)
+  return [...out.values()]
+}
+
+export const staffJob = (k: Cx, id: string): StaffJobEntry | undefined => staffJobs(k).find((j) => j.id === id)
+
 // ---- 狀態 ----
 
 export interface Construction {
@@ -434,6 +615,47 @@ export interface FurnitureRow {
   y: number
   rot: Rot
   data?: Record<string, unknown>
+}
+
+export type ResidentKind = 'lodger' | 'cohabit'
+export const RESIDENT_KINDS: readonly ResidentKind[] = ['lodger', 'cohabit']
+
+/** 住戶：留宿的名冊成員（lodger）或同居的人（cohabit）。契約人不存在這裡（每次從掛點 home.people 問）。 */
+export interface Resident {
+  npc: string
+  kind: ResidentKind
+  /** 住進來的時間（總分鐘） */
+  since: number
+  /** 固定睡哪一間（區塊的字母）；沒寫就照床位分 */
+  room?: string
+  /** 同居的人這一週已經加了幾次親密度（每週最多 cohabit_week_max） */
+  gain?: { week: number; n: number }
+}
+
+/** 家務：一個人或一個派遣的名額。 */
+export interface StaffRow {
+  /** 這一處自己的編號（s1、s2……）；帳單的項目是 staff:<id> */
+  id: string
+  /** 熟人（角色的 id）；派遣、機娘沒有 */
+  npc?: string
+  job: string
+  /** 每週的工錢 */
+  wage: number
+  /** 雇的時候擲出來的耳目旗標（只存著，後果是內容） */
+  spy?: boolean
+  since: number
+  /** 家用機娘的模式：沒寫是預設的效果，'alt' 是 alt（看家） */
+  mode?: string
+}
+
+/** 訪客：帶回家的人。 */
+export interface Visitor {
+  npc: string
+  /** 待到什麼時候（總分鐘） */
+  until: number
+  overnight?: boolean
+  /** 過夜時和主角同床（不佔床位） */
+  shared?: boolean
 }
 
 export interface Base {
@@ -478,6 +700,14 @@ export interface Base {
   stash: Record<string, ItemStack[]>
   /** 保險箱裡的現金晶片（不算身上的錢） */
   safe_cash: number
+  /** 留宿與同居的住戶（M5-home-people；契約人不存在這裡） */
+  residents: Resident[]
+  /** 家務 */
+  staff: StaffRow[]
+  /** 訪客 */
+  visitors: Visitor[]
+  /** 這一週問過的人：鍵是人（同居）或 staff:<人>（請熟人做家務），值是問的那一週的編號 */
+  asked: Record<string, number>
 }
 
 export interface HomeInside {
@@ -487,6 +717,8 @@ export interface HomeInside {
   map: string
   /** 進門之前站在街區地圖上的位置（出門時站回去）；沒有格子地圖時是 null */
   back: GridPos | null
+  /** 進門的時間（總分鐘）：在家待滿 3 小時的觸發點從這裡算起（M5-home-people；舊的存檔沒有，就不發） */
+  since?: number
 }
 
 export interface HomeState {
@@ -522,7 +754,51 @@ function readBase(id: string, raw: unknown): Base | null {
     ...(raw.fake_id === true ? { fake_id: true } : {}), construction: c,
     ...(isSafeInt(raw.buy_price) && raw.buy_price >= 0 ? { buy_price: raw.buy_price } : {}), ...(isText(raw.shop) ? { shop: raw.shop } : {}),
     furniture: readFurniture(raw.furniture), rooms: readRoomChoices(raw.rooms), stash: readStash(raw.stash), safe_cash: nat(raw.safe_cash),
+    residents: readResidents(raw.residents), staff: readStaff(raw.staff), visitors: readVisitors(raw.visitors), asked: readAsked(raw.asked),
   }
+}
+
+function readResidents(v: unknown): Resident[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  const out: Resident[] = []
+  for (const r of v) {
+    if (!isRecord(r) || !isText(r.npc) || seen.has(r.npc) || !(RESIDENT_KINDS as readonly unknown[]).includes(r.kind) || !isSafeInt(r.since)) continue
+    seen.add(r.npc)
+    const g = isRecord(r.gain) && isSafeInt(r.gain.week) && isSafeInt(r.gain.n) && r.gain.n > 0 ? { week: r.gain.week, n: r.gain.n } : undefined
+    out.push({ npc: r.npc, kind: r.kind as ResidentKind, since: r.since, ...(isText(r.room) ? { room: r.room } : {}), ...(g ? { gain: g } : {}) })
+  }
+  return out
+}
+
+function readStaff(v: unknown): StaffRow[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  const out: StaffRow[] = []
+  for (const r of v) {
+    if (!isRecord(r) || !isText(r.id) || seen.has(r.id) || !isText(r.job) || !isSafeInt(r.wage) || r.wage < 0 || !isSafeInt(r.since)) continue
+    seen.add(r.id)
+    out.push({ id: r.id, ...(isText(r.npc) ? { npc: r.npc } : {}), job: r.job, wage: r.wage, ...(r.spy === true ? { spy: true } : {}), since: r.since, ...(isText(r.mode) ? { mode: r.mode } : {}) })
+  }
+  return out
+}
+
+function readVisitors(v: unknown): Visitor[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  const out: Visitor[] = []
+  for (const r of v) {
+    if (!isRecord(r) || !isText(r.npc) || seen.has(r.npc) || !isSafeInt(r.until)) continue
+    seen.add(r.npc)
+    out.push({ npc: r.npc, until: r.until, ...(r.overnight === true ? { overnight: true } : {}), ...(r.shared === true ? { shared: true } : {}) })
+  }
+  return out
+}
+
+function readAsked(v: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (isRecord(v)) for (const [k, w] of Object.entries(v)) if (isSafeInt(w) && k) out[k] = w
+  return out
 }
 
 function readFurniture(v: unknown): FurnitureRow[] {
@@ -569,7 +845,7 @@ export function readHome(state: Pick<GameState, 'ext'>): HomeState {
   const main = isText(r.main) && bases[r.main] ? r.main : (ids.find((id) => bases[id]!.home) ?? ids[0] ?? null)
   for (const id of ids) bases[id]!.home = id === main
   const i = isRecord(r.inside) && isText(r.inside.base) && bases[r.inside.base] && isText(r.inside.map)
-    ? { base: r.inside.base, map: r.inside.map, back: readGridPos(r.inside.back) }
+    ? { base: r.inside.base, map: r.inside.map, back: readGridPos(r.inside.back), ...(isSafeInt(r.inside.since) && r.inside.since >= 0 ? { since: r.inside.since } : {}) }
     : null
   return { bases, main, seq: nat(r.seq), inside: i }
 }

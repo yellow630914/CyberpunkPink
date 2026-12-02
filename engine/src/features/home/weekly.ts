@@ -1,0 +1,291 @@
+// L6 功能 home：住戶與家務的每週與每天、訪客離開、上門與曝光、在家待滿 3 小時（M5-home-people；DOWNTIME 7.8～7.10 節；dev/adr/0020 V50）。
+// 掛在 time.passed（順序 15，接在名冊 14 後面；功能自己看 from 到 to 跨過了什麼，一次跨好幾個就一個一個算）：
+//   每天 08:00：同居的人親密度 +1（每週最多 +3）；親密度低於 40 的搬走。
+//   每週一 06:00：留宿的人忠誠低於 20（或不在名冊上了）自己走，其餘忠誠 +1，住客房的人親密度再 +1；曝光的勢力敵對值降到 30 以下解除（不是家的住處不留曝光）；
+//                上門：機率 = 最高的那條敵對值 − 30 − 隱蔽 × 8 − 看門的 15（%，最低 0），曝光的 ×2，敵對值 80 以上再擲一次；中了報告帶觸發點 weekly（where 帶 visit: 勢力、base）；
+//                家欠繳到 2 週，再帶一個觸發點 weekly（where.debt: true）。
+//   訪客到時間離開（親密度 +1～+3）。
+//   在家待滿 3 小時（從進門起算，每 3 小時一次）：一份 home.stay，帶觸發點 home（where 帶住戶與家務）。
+//
+// 為什麼要 report.before：time.passed 的處理函式看到的是時間往前走之前的狀態（同一個週一的帳單在它之後才提交），而 state.ext.home 是整份換掉的；
+// 如果這裡直接寫整份家園，會把帳單剛寫的欠繳與換鎖蓋回舊的。所以 time.passed 只決定「有沒有事、觸發點帶什麼」（上門與討債讀的是結算之前的狀態），
+// 草稿的變更是空的；真正的變更在 report.before 用提交當下的新狀態重算（peopleChanges），接在那份報告後面。
+// 報告：home.weekly（downtime；有事才出）、home.resident（social；只有每天的變化、沒有跨過週一時）、home.guest（social：訪客離開）、home.stay（downtime）。
+
+import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, ReportTrigger } from '../../core'
+import { dailyCrossings, deriveRng, meterOf, toMinutes, weeklyCrossings } from '../../core'
+import { GUEST_ACTION, endChanges, endVisits } from './guests'
+import { askCondition, nameOf } from './lodge'
+import type { Base } from './model'
+import { concealOf, homeRules, readHome, writeHome } from './model'
+import { draftOf } from './ops'
+import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
+import { roomsInfo } from './rooms'
+
+export const WEEKLY_ACTION = 'home.weekly'
+export const DAILY_ACTION = 'home.resident'
+export const STAY_ACTION = 'home.stay'
+export const STAY_MINUTES = 180
+
+const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<ContentEntry & { name?: string }>('faction', id)?.name ?? id
+
+// ---- 上門的機率 ----
+
+export interface VisitOdds {
+  base: string
+  /** 來的勢力：敵對值最高的那一個 */
+  faction: string
+  hostility: number
+  conceal: number
+  /** 看門的減幾（%） */
+  guard: number
+  exposed: boolean
+  /** 照式子算出來（還沒乘曝光、最低 0 之前） */
+  raw: number
+  /** 這一週上門的機率（%，0～100） */
+  chance: number
+  /** 擲幾次（敵對值 80 以上是 2 次） */
+  rolls: 1 | 2
+}
+
+/** 這一處（家）這一週上門的機率與式子的每一項；不是家、沒有勢力或敵對值的量表是 null。 */
+export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | null {
+  if (!b.home || !k.meters.has('hostility') || !k.content.hasKind('faction')) return null
+  const r = homeRules(k).people
+  let best: { id: string; v: number } | null = null
+  for (const f of k.content.list<{ id: string }>('faction').map((x) => x.id).sort()) {
+    const v = meterOf(k, state, 'hostility', f)
+    if (!best || v > best.v) best = { id: f, v }
+  }
+  if (!best) return null
+  const conceal = concealOf(k, b)
+  const guard = jobValue(k, state, b, 'guard')
+  const raw = best.v - r.visit_base - conceal * r.visit_conceal - guard
+  const exposed = b.exposed_to.includes(best.id)
+  const chance = Math.min(100, Math.max(0, raw) * (exposed ? r.visit_expose_mult : 1))
+  return { base: b.id, faction: best.id, hostility: best.v, conceal, guard, exposed, raw, chance, rolls: best.v >= r.visit_double ? 2 : 1 }
+}
+
+/** 這一週上門的機率與式子的每一項（家）；沒有家、沒有勢力或敵對值的量表是 null。 */
+export function visitChance(k: Kernel, state: GameState): VisitOdds | null {
+  const h = readHome(state)
+  const b = h.main ? h.bases[h.main] : undefined
+  return b ? visitOddsFor(k, state, b) : null
+}
+
+// ---- 算這一段時間裡發生的事 ----
+
+export interface Plan {
+  changes: Change[]
+  lines: string[]
+  triggers: ReportTrigger[]
+  /** 有沒有擲過骰（報告要讓亂數的游標往前） */
+  rolled: boolean
+  /** 有沒有事要出報告 */
+  emit: boolean
+}
+
+const sum = (m: Map<string, number>, key: string, d: number): void => void m.set(key, (m.get(key) ?? 0) + d)
+
+/** 這一段時間裡訪客離開（到時間的）：變更是完整的家園狀態加親密度。state 是算的那一刻的狀態。 */
+export function planGuests(k: Kernel, state: GameState, to: GameTime): Plan {
+  const h = readHome(state)
+  const ends = endVisits(k, state, h, toMinutes(to))
+  if (ends.length === 0) return { changes: [], lines: [], triggers: [], rolled: false, emit: false }
+  const hasAff = k.meters.has('affinity')
+  const lines = ends.map((e) => `${nameOf(state, e.npc)}回去了${hasAff && e.gain > 0 ? `，你們相處得不錯（親密度 +${e.gain}）` : ''}。`)
+  return { changes: [writeHome(h), ...endChanges(k, ends)], lines, triggers: [], rolled: false, emit: true }
+}
+
+/** 同居的人親密度低於 40 搬走。 */
+function coolOff(k: Kernel, state: GameState, b: Base, affOf: (npc: string) => number, lines: string[]): boolean {
+  const r = homeRules(k).people
+  let changed = false
+  for (const res of [...b.residents]) {
+    if (res.kind !== 'cohabit' || affOf(res.npc) >= r.cohabit_leave) continue
+    b.residents = b.residents.filter((x) => x.npc !== res.npc)
+    lines.push(`${nameOf(state, res.npc)}和你的感情冷了下來，搬走了。`)
+    changed = true
+  }
+  return changed
+}
+
+interface Ev {
+  at: number
+  type: 'day' | 'week'
+}
+
+/**
+ * 每天與每週的住戶變化、曝光、上門。rolls 是 true 才擲上門與討債（time.passed 決定觸發點時）；report.before 重算變更時不擲。
+ * 一次跨好幾天、好幾週就一個一個照時間順序算（親密度與忠誠的門檻用「加上前面累計的量」比）。
+ */
+export function planPeople(k: Kernel, state: GameState, from: GameTime, to: GameTime, rolls: boolean): Plan {
+  const none: Plan = { changes: [], lines: [], triggers: [], rolled: false, emit: false }
+  const h = readHome(state)
+  const b = h.main ? h.bases[h.main] : undefined
+  if (!b || toMinutes(to) <= toMinutes(from)) return none
+  const r = homeRules(k).people
+  const hasAff = k.meters.has('affinity')
+  const hasLoy = k.meters.has('loyalty')
+  const weeks = weeklyCrossings(from, to, k.timeRules).map(toMinutes)
+  const days = dailyCrossings(from, to).map(toMinutes)
+  const lines: string[] = []
+  const triggers: ReportTrigger[] = []
+  const dAff = new Map<string, number>()
+  const dLoy = new Map<string, number>()
+  const affOf = (npc: string): number => meterOf(k, state, 'affinity', npc) + (dAff.get(npc) ?? 0)
+  const loyOf = (npc: string): number => meterOf(k, state, 'loyalty', npc) + (dLoy.get(npc) ?? 0)
+  let touched = false
+  let rolled = false
+
+  const events: Ev[] = [...days.map((at): Ev => ({ at, type: 'day' })), ...weeks.map((at): Ev => ({ at, type: 'week' }))].sort((a, c) => a.at - c.at)
+  for (const ev of events) {
+    if (ev.type === 'day') {
+      if (!hasAff) continue
+      // 先看搬不搬走，留下的才加（親密度掉到 39 的那一天就走，不會因為當天的 +1 又回到 40）
+      if (coolOff(k, state, b, affOf, lines)) touched = true
+      const wk = weekOf(k, ev.at)
+      for (const res of b.residents) {
+        if (res.kind !== 'cohabit') continue
+        const g = res.gain && res.gain.week === wk ? res.gain : { week: wk, n: 0 }
+        const add = Math.max(0, Math.min(r.cohabit_day, r.cohabit_week_max - g.n))
+        if (add > 0) {
+          res.gain = { week: wk, n: g.n + add }
+          sum(dAff, res.npc, add)
+          touched = true
+        }
+      }
+      continue
+    }
+    // 每週一
+    for (const res of [...b.residents]) {
+      if (res.kind !== 'lodger') continue
+      const name = nameOf(state, res.npc)
+      if (askCondition(k, state, { kind: 'in_roster', who: res.npc }) === false) {
+        b.residents = b.residents.filter((x) => x.npc !== res.npc)
+        lines.push(`${name}已經不在你的名冊上，從你家搬走了。`)
+        touched = true
+        continue
+      }
+      if (!hasLoy) continue
+      if (loyOf(res.npc) < r.lodge_leave) {
+        b.residents = b.residents.filter((x) => x.npc !== res.npc)
+        lines.push(`${name}對你已經沒有信任了，自己搬走了。`)
+        touched = true
+        continue
+      }
+      if (r.lodge_week !== 0) sum(dLoy, res.npc, r.lodge_week)
+      const zone = nightRoom(k, state, b, res.npc)
+      if (hasAff && zone && r.guest_affinity !== 0 && roomsInfo(k, state, b).find((x) => x.zone === zone)?.use?.id === 'guest') {
+        sum(dAff, res.npc, r.guest_affinity)
+        lines.push(`${name}住在客房，睡得安穩，對你多了一分好感。`)
+      }
+    }
+    if (coolOff(k, state, b, affOf, lines)) touched = true
+    // 曝光：敵對值降到 30 以下就解除；不是家的住處不留
+    if (b.exposed_to.length > 0 && k.meters.has('hostility')) {
+      const kept = b.exposed_to.filter((f) => meterOf(k, state, 'hostility', f) > r.visit_expose_clear)
+      if (kept.length !== b.exposed_to.length) {
+        const freed = b.exposed_to.filter((f) => !kept.includes(f))
+        b.exposed_to = kept
+        lines.push(`${freed.map((f) => factionName(k, f)).join('、')}對你的盯梢鬆了，家不再被他們盯著。`)
+        touched = true
+      }
+    }
+    for (const other of Object.values(h.bases)) {
+      if (other.id !== b.id && other.exposed_to.length > 0) {
+        other.exposed_to = []
+        touched = true
+      }
+    }
+    // 上門與討債
+    if (rolls) {
+      const odds = visitOddsFor(k, state, b)
+      if (odds && odds.chance > 0) {
+        rolled = true
+        let hit = false
+        for (let i = 0; i < odds.rolls && !hit; i++) hit = deriveRng(state.rng, `home.visit/${ev.at}/${i}`).int(1, 100) <= odds.chance
+        if (hit) {
+          triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id } })
+          lines.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
+        }
+      }
+      if (b.arrears >= r.debt_arrears) {
+        triggers.push({ point: 'weekly', where: { debt: true, base: b.id } })
+        lines.push(`房租欠了 ${b.arrears} 週，討債的人會上門。`)
+      }
+    }
+  }
+  const changes: Change[] = []
+  if (touched) changes.push(writeHome(h))
+  for (const [npc, d] of dAff) if (d !== 0 && hasAff) changes.push({ op: 'meter', kind: 'affinity', key: npc, delta: d })
+  for (const [npc, d] of dLoy) if (d !== 0 && hasLoy) changes.push({ op: 'meter', kind: 'loyalty', key: npc, delta: d })
+  return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0 }
+}
+
+// ---- 在家待滿 3 小時 ----
+
+/** 進門之後每 3 小時一次：落在 (from, to] 裡的個數。 */
+export function stayCrossings(since: number, from: number, to: number): number {
+  if (to <= from || to < since + STAY_MINUTES) return 0
+  const lo = Math.max(from, since)
+  return Math.floor((to - since) / STAY_MINUTES) - Math.floor((lo - since) / STAY_MINUTES)
+}
+
+// ---- 掛鉤 ----
+
+/** 草稿的拍上帶的記號：這份報告的變更要在 report.before 用新狀態重算。 */
+const MARK = 'home.people'
+
+interface Mark {
+  part: 'guests' | 'main'
+  from: GameTime
+  to: GameTime
+  rolled: boolean
+}
+
+function marked(part: Mark['part'], from: GameTime, to: GameTime, rolled: boolean): Record<string, unknown> {
+  return { [MARK]: { part, from, to, rolled } as Mark }
+}
+
+/** time.passed（順序 15）：回傳草稿（變更是空的，真正的變更在 report.before 補）。 */
+export function peopleDrafts(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
+  const out: ReportDraft[] = []
+  const h = readHome(state)
+  const b = h.main ? h.bases[h.main] : undefined
+  const fromMin = toMinutes(from)
+  const toMin = toMinutes(to)
+  if (b) {
+    const guests = planGuests(k, state, to)
+    if (guests.emit) out.push(draftOf(state, GUEST_ACTION, [], 'left', guests.lines.join(''), { kind: 'social', data: marked('guests', from, to, false) }))
+    const main = planPeople(k, state, from, to, true)
+    if (main.emit) {
+      const weekly = weeklyCrossings(from, to, k.timeRules).length > 0
+      out.push(draftOf(state, weekly ? WEEKLY_ACTION : DAILY_ACTION, [], weekly ? 'weekly' : 'daily', main.lines.length > 0 ? main.lines.join('') : weekly ? '這一週家裡沒有什麼事。' : '家裡的人過了一天。', {
+        kind: weekly ? 'downtime' : 'social', ...(main.triggers.length > 0 ? { triggers: main.triggers } : {}), data: marked('main', from, to, main.rolled),
+      }))
+    }
+  }
+  // 在家待滿 3 小時（睡一覺的那一份自己帶 rest 與 home，不再多發）
+  const last = state.reports[state.reports.length - 1]
+  const inside = h.inside
+  if (inside && inside.since !== undefined && state.maps.at?.map === inside.map && last && !(last.action ?? '').startsWith('rest.')) {
+    const hb = h.bases[inside.base]
+    if (hb && stayCrossings(inside.since, fromMin, toMin) > 0) {
+      const loc = state.location
+      const where = { ...(loc.district ? { district: loc.district } : {}), ...(loc.block ? { block: loc.block } : {}), ...(loc.facility ? { facility: loc.facility } : {}), ...peopleWhere(k, state, hb), stay: true }
+      out.push(draftOf(state, STAY_ACTION, [], 'stay', '你在家待了好一陣子。', { triggers: [{ point: 'home', where }] }))
+    }
+  }
+  return out
+}
+
+/** report.before：帶記號的草稿，用提交當下的狀態重算變更（和草稿的文字、觸發點是同一批事，只是不讀舊的狀態）。 */
+export function peopleChanges(k: Kernel, state: GameState, draft: ReportDraft): Change[] | undefined {
+  const mark = draft.timeline[0]?.data?.[MARK] as Mark | undefined
+  if (!mark || (mark.part !== 'guests' && mark.part !== 'main')) return undefined
+  const plan = mark.part === 'guests' ? planGuests(k, state, mark.to) : planPeople(k, state, mark.from, mark.to, false)
+  const changes = [...plan.changes]
+  if (mark.rolled) changes.push({ op: 'rng', advance: 1 })
+  return changes.length > 0 ? changes : undefined
+}

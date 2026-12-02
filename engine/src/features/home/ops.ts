@@ -97,7 +97,7 @@ export function newBase(r: NonNullable<ReturnType<typeof residenceEntry>>, over:
   return {
     id: r.id, residence: r.id, district: r.district, block: r.block, ...(r.facility !== undefined ? { facility: r.facility } : {}),
     level: r.level, max_level: maxLevelOf(r), home: false, owned: false, rent_weekly: r.rent, deposit: 0, pool: 'cred', arrears: 0, locked: false,
-    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, furniture: [], rooms: {}, stash: {}, safe_cash: 0, ...over,
+    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, furniture: [], rooms: {}, stash: {}, safe_cash: 0, residents: [], staff: [], visitors: [], asked: {}, ...over,
   }
 }
 
@@ -415,10 +415,13 @@ export function rentLines(k: Kernel, state: GameState): RentLine[] {
 }
 
 /** 一週結算之後每一處的後果：沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉；付清（這一週付成了）歸零、門鎖開。回傳要套的變更。 */
-export function rentSettled(k: Kernel, state: GameState, lines: Array<{ id: string; owner: string; paid: number; unpaid: number; skipped?: true }>): Change[] {
+export function rentSettled(
+  k: Kernel, state: GameState, lines: Array<{ id: string; owner: string; paid: number; unpaid: number; skipped?: true }>, extra?: (h: HomeState) => boolean,
+): Change[] {
   const h = readHome(state)
   const rules = homeRules(k)
-  let touched = false
+  // 同一份家園狀態只寫一次（state.ext.home 是整份換掉的）：別的後果（家務沒付成就不再來）由 extra 在同一份上改
+  let touched = extra ? extra(h) : false
   for (const b of Object.values(h.bases)) {
     const line = lines.find((l) => l.owner === 'home' && l.id === rentLineId(h, b))
     if (!line || line.skipped) continue

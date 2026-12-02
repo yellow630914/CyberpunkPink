@@ -24,6 +24,15 @@
 //   檢定修正  基本功 composure 的檢定（睡得好之後 +1）
 //   掛鉤  rest.done（睡一覺之後給狀況 rested_1～3、寫計數器 snug:<週>；sleep.ts）
 //   報告  kind system 的 home.place（擺、搬、轉、收、改選用途）、home.stash（存取）：DOWNTIME 第 8 節說擺設與存取不出報告，引擎沒有「不進紀錄的提交」，所以做成一般的報告、摘要一句
+// M5-home-people 多的（DOWNTIME 7.8～7.10、第 5 節第 7 項；EVENTS 3.1、4.6；dev/adr/0020 第十節、V47、V50、D5）：
+//   內容  staff_job（家務六種，overridable；內建 DEFAULT_STAFF_JOBS）；home_rule.people（住戶、同居、家務、訪客、上門、闖空門的數字）
+//   狀態  Base 多 residents（留宿、同居）、staff（家務）、visitors（訪客）、asked（這一週問過的人）；HomeInside 多 since（進門的時間）
+//   條件  home_resident { npc?, type? }（含掛點 home.people 回來的契約人；type 是 lodger、cohabit、contract）、home_exposed { faction? }、home_room { for: 'resident' }
+//   效果  home_burgle { n? }、home_expose { faction }、home_visitor { npc, hours? }（都只有內建的來源能用）
+//   掛點  home.people（宣告、問：現在有哪些契約人住在據點，job 是他做的家務；M5-contract-link 回答）；bill.collect 多每個家務一項（順序 7）、bill.settled 沒付成的家務不再來
+//   掛鉤  time.passed（順序 15：每天與每週的住戶變化、上門、曝光、訪客離開、在家待滿 3 小時）、report.before（那幾份報告的變更用提交當下的狀態重算）、rest.done（狀況 home_warmth、well_fed）
+//   報告  home.resident（social）、home.guest（social）、home.staff（deal）、home.weekly（downtime）、home.stay（downtime）；觸發點 home 的 where 多帶住戶與家務，weekly（上門 visit、討債 debt）、home_overnight
+//   對外  inviteDraft／inviteChance／askLeaveDraft、hireDraft／hireChance／fireDraft、bringDraft／bringChance／seeOffDraft／stayOverDraft、peopleView、roomOf、visitChance、residentsOf、peopleComfortOf、sleepersOf
 // 報告：kind downtime 的 home.rent、home.leave、home.move、home.upgrade、home.enter、home.exit、home.built、home.arrears；kind deal 的 home.buy、home.sell、home.mod。觸發點 home（進門）。
 // 對外：rentDraft（rent）、leaveDraft（leave）、buyDraft（buy）、sellDraft（sell）、setMainDraft（setMain）、upgradeDraft（upgrade）、addModDraft（addMod）、enterDraft（enter）、exitDraft（exit）、
 //       payArrearsDraft（payArrears）與各自的 …Block；homeView、listings、readHome、mainBase、homeOf、depositOf、residencePools、standingAt、concealOf、homeRules、layoutProblems。
@@ -35,12 +44,14 @@ import { enterBlock, exitBlock, swapChanges } from './enter'
 import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
 import type { Base, ResidenceEntry } from './model'
+import { installPeople, readyPeople } from './peopleInstall'
+import { dismissUnpaid, staffLines } from './staff'
 import { hasUse } from './rooms'
 import { installSleep } from './sleep'
 import { stashCount } from './stash'
 import {
-  BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
-  residenceEntry, residenceProblems, ruleProblems, writeHome, nowOf,
+  BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
+  residenceEntry, residenceProblems, ruleProblems, staffJobProblems, writeHome, nowOf,
 } from './model'
 import { draftOf, finishedBases, newBase, rentLines, rentSettled } from './ops'
 
@@ -66,6 +77,23 @@ export { FUNC_USES, hereUses } from './uses'
 export type { HereUse } from './uses'
 export { restedIndex, sleepBase, sleepTier, snugKey, weekNumber } from './sleep'
 export { enterDraft as enter, exitDraft as exit } from './enter'
+export { askLeaveBlock, askLeaveDraft, cohabitDc, inviteBlock, inviteChance, inviteDraft } from './lodge'
+export { askLeaveDraft as askLeave, inviteDraft as invite } from './lodge'
+export { STAFF_ACTION, STAFF_ORDER, fireBlock, fireDraft, hireBlock, hireChance, hireDraft, staffLineId, staffLines } from './staff'
+export { fireDraft as fire, hireDraft as hire } from './staff'
+export type { HireOpts } from './staff'
+export { GUEST_ACTION, OVERNIGHT_POINT, bringBlock, bringChance, bringDraft, nextMorning, seeOffBlock, seeOffDraft, stayOverBlock, stayOverDraft, visitorLoad } from './guests'
+export { bringDraft as bringHome, seeOffDraft as seeOff, stayOverDraft as stayOver } from './guests'
+export type { BringOpts, StayOpts } from './guests'
+export { WEEKLY_ACTION, STAY_ACTION, planPeople, visitChance, visitOddsFor } from './weekly'
+export type { VisitOdds } from './weekly'
+export { WARMTH, WELL_FED, burglePlan } from './peopleInstall'
+export { activeJobs, choreCap, contractPeople, hasJobEffect, jobValue, limitsOf, nightRoom, peopleWhere, residentsOf, roomForResident, roomOf, seatsOf, visitorCap } from './people'
+export type { ActiveJob, ContractPersonAnswer, Placed, PersonKind } from './people'
+export { peopleView } from './peopleView'
+export type { PeopleView, PersonView } from './peopleView'
+export { DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, JOB_EFFECTS, staffJob, staffJobs } from './model'
+export type { JobEffect, JobEffectKey, PeopleRules, Resident, ResidentKind, StaffJobEntry, StaffRow, Visitor } from './model'
 export { layoutProblems } from './layouts'
 export { homeView, listings } from './view'
 export type { BaseView, Listing } from './view'
@@ -123,6 +151,7 @@ export const homeFeature: Feature = {
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: MOD_KIND, owner: OWNER, overridable: true, validate: modProblems })
+    k.content.defineKind({ kind: STAFF_KIND, owner: OWNER, overridable: true, validate: staffJobProblems })
 
     // ---- 條件（都是唯讀的純函式） ----
     k.conditions.register<Condition>({
@@ -196,11 +225,13 @@ export const homeFeature: Feature = {
 
     // ---- 每週帳單：每一處一項（房租、買斷的是管理費），order 預設 1 ----
     k.hooks.on('bill.collect', OWNER, ({ state }) => {
-      const lines = rentLines(k, state)
+      const lines = [...rentLines(k, state), ...staffLines(k, state)]
       return lines.length > 0 ? lines : undefined
     })
     k.hooks.on('bill.settled', OWNER, ({ state, lines }) => {
-      const changes = rentSettled(k, state, lines as Array<{ id: string; owner: string; paid: number; unpaid: number; skipped?: true }>)
+      const settled = lines as Array<{ id: string; owner: string; paid: number; unpaid: number; skipped?: true }>
+      // 家園整份換掉：房租的後果與「沒付成的家務不再來」在同一份上改、只寫一次
+      const changes = rentSettled(k, state, settled, (h) => dismissUnpaid(h, settled).length > 0)
       return changes.length > 0 ? changes : undefined
     })
 
@@ -230,6 +261,7 @@ export const homeFeature: Feature = {
       return b && !hasUse(k, state, b, 'studio') ? [{ label: '住處沒有攝影間', value: -1, source: 'home' }] : []
     })
     installSleep(k)
+    installPeople(k)
     // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）所有格子合計，不夠的縮成有的
     k.effects.register<TakeEffect>({
       kind: 'home_take', owner: OWNER, ai: false,
@@ -309,6 +341,7 @@ export const homeFeature: Feature = {
   },
 
   ready(k) {
+    readyPeople(k)
     const problems: string[] = []
     // 住處的街區與設施要真的在（block 是 world 的內容種類；沒有裝世界就不檢查）
     const hasBlocks = k.content.hasKind(BLOCK_KIND)

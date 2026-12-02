@@ -10,11 +10,10 @@ import { defOfRow, furnDef, layoutAt, roomAtCell } from './furn'
 import type { Base, FurnitureRow, UseRule } from './model'
 import { basesHere, homeRules, readHome, residenceEntry, writeHome } from './model'
 import { activityBlock, draftOf } from './ops'
+import { residentRoomsOf } from './people'
 
-type Cx = Pick<Kernel, 'content'>
 
-/** 有住戶或留宿的人睡在哪幾間（區塊的字母）：客房用途的條件（DOWNTIME 7.4）。住戶是 M5-home-people 的事，這一張先給空的；那一張改這裡。 */
-export const residentRoomsOf = (_k: Cx, _state: Pick<GameState, 'ext'>, _base: Base): string[] => []
+export { residentRoomsOf }
 
 /** 一間房現在的樣子。 */
 export interface RoomInfo {
@@ -55,7 +54,7 @@ function qualify(state: Pick<GameState, 'rules'>, rules: readonly UseRule[], roo
 }
 
 /** 這一處每一間房的樣子（版面裡 rooms 的順序）。沒有版面是空的。可以傳家具表（要試擺的時候用）。 */
-export function roomsInfo(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, base: Base, o: { rows?: readonly FurnitureRow[]; layout?: Layout | null; choices?: Base['rooms'] } = {}): RoomInfo[] {
+export function roomsInfo(k: Kernel, state: GameState, base: Base, o: { rows?: readonly FurnitureRow[]; layout?: Layout | null; choices?: Base['rooms'] } = {}): RoomInfo[] {
   const rules = homeRules(k)
   const layout = o.layout !== undefined ? o.layout : layoutAt(k, base, base.level, rules.slots_default)
   if (!layout) return []
@@ -93,7 +92,7 @@ export function roomsInfo(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, ba
 }
 
 /** 拿掉失效的改選：不在滿足的用途裡、或和預設一樣的。擺放、搬走、收起之後呼叫，回傳新的 rooms。 */
-export function pruneChoices(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, base: Base, rows: readonly FurnitureRow[]): Base['rooms'] {
+export function pruneChoices(k: Kernel, state: GameState, base: Base, rows: readonly FurnitureRow[]): Base['rooms'] {
   const out: Base['rooms'] = {}
   const info = roomsInfo(k, state, base, { rows, choices: base.rooms })
   for (const r of info) {
@@ -104,7 +103,7 @@ export function pruneChoices(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>,
 }
 
 /** 這一處有沒有一間房現在的用途是 use。 */
-export const hasUse = (k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, base: Base, use: string): boolean => roomsInfo(k, state, base).some((r) => r.use?.id === use)
+export const hasUse = (k: Kernel, state: GameState, base: Base, use: string): boolean => roomsInfo(k, state, base).some((r) => r.use?.id === use)
 
 // ---- 給畫面的 ----
 
