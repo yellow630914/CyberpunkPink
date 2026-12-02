@@ -7,7 +7,7 @@
 // 「把 live 拿掉」的那幾個測試與 M3、M4 既有的測試（tests/features/M3-maze*、M4-curtain*、tests/smoke/m3、m4-curtain）一起證明沒有直播的局原樣過。
 
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Change, Feature, Kernel, Report } from '../../src'
+import type { Change, Feature, GameState, Kernel, Report } from '../../src'
 import { ActionBlocked, effectCtx, meterOf } from '../../src'
 import { acceptDefeat } from '../../src/features/defeat'
 import { openChannel, readChannel } from '../../src/features/channel'
@@ -931,6 +931,25 @@ describe('成人時段直播：場景開不起來', () => {
     expect(live(g).log[0]).toMatchObject({ heat: start, tips: start * 8 })
   })
 
+  it('事件視窗之類別的活動還開著：開始表演與收播都被那個活動擋下（要先處理完）', () => {
+    const toyAct: Feature = {
+      id: 'toy_act',
+      install(k: Kernel) {
+        k.activity.define({ kind: 'toy', owner: 'toy_act', order: 60, active: (s) => (s.flags.toy_act === true ? { id: 't1', label: '玩具活動' } : null), allow: ['commit:test.'], reason: () => '玩具活動進行中，先把它做完。' })
+      },
+    }
+    const g = makeGame({
+      features: [TEST_COMBAT, meterFeature(testMeter({ kind: 'subs', owner: 'ch_toy', name: '訂閱', min: 0, max: Infinity, start: 0, keyed: 'none' })), channel, sceneToy(true), toyAct, liveFeature],
+      content: [METER_CONTENT], seed: 9, pc: { skills: { seduce: 2 } }, patch: { meters: { subs: { _: 1000 } } },
+    }).game
+    g.commit(slotStart(g.k, g.state, ADULT))
+    g.state.flags.toy_act = true
+    expect(slotSceneBlock(g.k, g.state)).toBe('玩具活動進行中，先把它做完。')
+    expect(slotEndBlock(g.k, g.state)).toBe('玩具活動進行中，先把它做完。')
+    g.state.flags.toy_act = false
+    expect(slotSceneBlock(g.k, g.state)).toBeNull()
+  })
+
   it('場景開得起來的時候，直接收播被擋（要先演）', () => {
     const g = toy(true)
     g.commit(slotStart(g.k, g.state, ADULT))
@@ -950,6 +969,23 @@ describe('館的格式：House 與模板', () => {
     expect(readHouse({ id: 'x' })).toEqual({ id: 'x', viewers_mult: 1, tips_mult: 1, to_channel: true, cut: 0 })
     expect(readHouse({ id: 'x', viewers_mult: 0.5, tips_mult: 0, to_channel: false, cut: 5, tags: ['a', 'a', 3] })).toEqual({ id: 'x', viewers_mult: 0.5, tips_mult: 0, to_channel: false, cut: 1, tags: ['a'] })
     expect(readHouse({ id: 'x', viewers_mult: -3, cut: 'z' })).toMatchObject({ viewers_mult: 1, cut: 0 })
+  })
+
+  it('存檔：館的參數與時段直播接場景的進度（pending、on、done）原樣存、原樣讀回；形狀不對的欄位當沒有', () => {
+    const g = mazeGame()
+    g.commit(goLive(g.k, g.state))
+    const copy = JSON.parse(JSON.stringify(g.state.ext)) as GameState['ext']
+    expect(readLive({ ext: copy }).session).toMatchObject({ house: { id: 'maze', viewers_mult: 1, tips_mult: 1, to_channel: true, cut: 0.2 } })
+    ;(copy.live as Rec).session.house = { id: 5 }
+    expect(readLive({ ext: copy }).session!.house).toBeUndefined()
+    const h = slotGame()
+    h.commit(slotStart(h.k, h.state, ADULT))
+    for (const state of ['pending', 'on', 'done'] as const) {
+      ;(h.state.ext.live as Rec).session.scene = state
+      expect(readLive({ ext: JSON.parse(JSON.stringify(h.state.ext)) }).session!.scene).toBe(state)
+    }
+    ;(h.state.ext.live as Rec).session.scene = 'later'
+    expect(readLive(h.state).session!.scene).toBeUndefined()
   })
 
   it('預設的兩筆館模板：st_maze 多「過一層」、st_curtain 每場戰鬥結束 +1；都帶 trace_round 1、通過自己的格式檢查', () => {
