@@ -322,17 +322,18 @@ describe('4 副本', () => {
     expect(e.commission.view()!.step).toBe('branch')
   })
 
-  it('面卡：沒有開放的面變淡並寫引擎的原因', async () => {
+  it('面卡：三面（現實、內海、輿論）都開放了，面卡不變淡也沒有原因（M5 之後沒有未開放的面）', async () => {
     const { pinia, e } = setup()
     await depart(e)
     const v = e.commission.view()!
-    // 內海面 M3 已經開放；輿論面（M5）還沒有，拿它驗「未開放的面變淡並寫原因」
-    const opinion = v.faces.find((f) => f.face === 'opinion')!
-    expect(opinion.block).toBe('這一面還沒有開放。')
+    // 輿論面 M5 已經開放（副本寫了 opinion_setup）：每一面的 block 都是 null，畫面上沒有 data-face-block
+    for (const f of v.faces) expect(f.block).toBeNull()
     const h = await html(pinia, RunTab)
-    const chunk = h.slice(h.indexOf('data-face="opinion"'), h.indexOf('data-face="opinion"') + 600)
-    expect(text(chunk)).toContain('這一面還沒有開放。')
-    expect(h.slice(h.indexOf('data-face="meat"'), h.indexOf('data-face="meat"') + 300)).not.toContain('data-face-block')
+    for (const face of ['meat', 'net', 'opinion']) {
+      const i = h.indexOf(`data-face="${face}"`)
+      expect(i).toBeGreaterThan(-1)
+      expect(h.slice(i, i + 300)).not.toContain('data-face-block')
+    }
   })
 
   it('警戒條的刻度在 60；副本直播的入口是「開播」（M5-ui-live：接引擎的 livePreview）', async () => {

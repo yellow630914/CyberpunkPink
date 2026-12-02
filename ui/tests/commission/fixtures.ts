@@ -55,6 +55,8 @@ function commission(id: string, map: string, extra: Rec = {}, scale: 'small' | '
       ? [stage('摸進去', ['meat', 'net', 'opinion']), stage('多一道門', ['meat', 'net']), stage('往裡面走', ['meat', 'net']), stage('動手', ['meat'])]
       : [stage('摸進去', ['meat', 'net', 'opinion']), stage('往裡面走', ['meat', 'net']), stage('動手', ['meat'])],
     links: { lk_pass: { type: 'open', name: '員工憑證' } },
+    // 第一階段開了輿論面：DATA 9.1 的 opinion_setup 要寫（topic、opponent；pr_generic 沒有內容時由引擎當沒給對手）
+    opinion_setup: { topic: { id: `tp_${id}`, name: '測試議題', involves: { people: [] } }, opponent: { id: 'pr_generic', strength: 1 } },
     ...extra,
   }
 }

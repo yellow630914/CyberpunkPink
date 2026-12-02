@@ -170,7 +170,7 @@ describe('opinion.moves：主動技能變成一招', () => {
     expect(ids('m1')).toEqual(['st_act', 'st_fight', 'stance:st_stance'])
     // 樹階 3 以內的主動技能也是這兩個（st_daily3 是日常），加姿態的「換姿態」
     expect(ids('m2')).toEqual(['st_act', 'st_fight', 'stance:st_stance'])
-    expect(ids('m3')).toEqual(['fx_cash']) // 花人情的那一招沒有 favor_spend 的人註冊，不回
+    expect(ids('m3')).toEqual(['fx_cash', 'fx_favor']) // 花人情的那一招沒有 favor_spend 的人註冊：照樣列出來，但灰掉（M5-skill-opinion-b：原因「這一招要用人情。」）
   })
 
   it('兩個人坐著都有同一個技能：第二個人的 id 加上 @人，次數不會混在一起', () => {
@@ -206,9 +206,12 @@ describe('opinion.moves：主動技能變成一招', () => {
     expect(g.k.conditions.test(m.need as never, ctx)).toBe(false)
   })
 
-  it('花人情的招：沒有人註冊效果 favor_spend 時不回；註冊了（favors）翻成 need 加 out，兩個條件合成 all', () => {
+  it('花人情的招：沒有人註冊效果 favor_spend 時列出來但灰掉（block）；註冊了（favors）翻成 need 加 out，兩個條件合成 all', () => {
     const none = make({ equipped: ['fx_sig', 'fx_favor'] })
-    expect(moves(none)).toEqual([])
+    expect(moves(none)).toHaveLength(1)
+    expect(moves(none)[0]).toMatchObject({ id: 'fx_favor', block: '這一招要用人情。' })
+    expect(moves(none)[0]!.need).toEqual({ kind: 'flag', key: 'ok' })
+    expect(moves(none)[0]!.effects).toEqual([{ kind: 'wind', amount: 2 }])
     const g = make({ equipped: ['fx_sig', 'fx_favor'], features: [FAVORS] })
     const m = byId(moves(g), 'fx_favor')!
     expect(m.limit).toEqual({ per: 'war', n: 1 })
@@ -376,7 +379,8 @@ describe('opinion.check：內容載入之後，每個技能的輿論欄經它驗
     // cash 是整數，或 'grade*N'（M5-skill-opinion-b：等級乘 N；輿論戰只認這一種公式）
     expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'level*100' } } }), [])).toThrow(/fx_cash.*cash/)
     expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'grade*100' } } }), [])).not.toThrow()
-    expect(load(patch('fx_favor', { use: { opinion: { edit: 1, favor: 'big' } } }), [])).toThrow(/favor 只能是 small 或 mid/)
+    expect(load(patch('fx_favor', { use: { opinion: { edit: 1, favor: 'big' } } }), [])).not.toThrow() // 全城欠我花一個大人情（M5-skill-opinion-b）
+    expect(load(patch('fx_favor', { use: { opinion: { edit: 1, favor: 'huge' } } }), [])).toThrow(/favor 只能是/)
   })
 
   it('use.edit 只有輿論那一組能寫；日常、預備不能寫 edit', () => {
