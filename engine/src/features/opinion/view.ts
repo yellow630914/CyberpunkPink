@@ -148,7 +148,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     captured: w.captured, captures: w.captures, can_capture: cells.some((c) => c.can), hand, deck: w.deck.length, discard: w.discard.length,
     foe: {
       id: w.foe.id, name: w.foe.name, faction: w.foe.faction ?? null, strength: w.foe.strength, pr: prPoints(run), signature: sig ? { id: sig.id, text: sig.text } : null,
-      last: [...(w.foe_state.last ?? [])], line: w.foe_state.line ? w.foe_state.line.text : null, open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
+      last: [...(w.foe_state.last ?? [])], line: w.foe_state.line ?? null, open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
     },
     ep_penalty: w.foe_state.ep_penalty ?? 0,
     city: w.city ? { id: w.city, name: city?.name ?? w.city, text: city ? (city.text ?? cityText(city.name, w.city_fx ?? city.effect)) : '' } : null,

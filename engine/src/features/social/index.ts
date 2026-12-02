@@ -12,7 +12,8 @@
 // 對外：postPreview、postBlock、post、postSources、socialView、feedView。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；用料只走 media.spend；別人的量表（subs、reco、credibility、popularity、fame、affinity）只經 meterOf、
-// 效果 subs 與 fame 先問有沒有人註冊；名冊只問條件 in_roster。沒有任何入口給街頭信譽、動公信力、加敵對值、動親密度（MEDIA 13.1「之後再定」）；沒有 AI 任務。
+// 效果 subs 與 fame 先問有沒有人註冊；名冊只問條件 in_roster。沒有任何入口給街頭信譽、動公信力、加敵對值、動親密度（MEDIA 13.1「之後再定」）。
+// AI（M5-ai-media；ai.ts）：只有兩個文字槽 post_text（貼文的正文與留言）、feed_text（動態牆的字，快取在 state.ext.social.feed_text），沒有任何 AI 任務會改數字。
 
 import type { Feature, Kernel, MeterDef } from '../../core'
 import { meterEffectDef, meterOf } from '../../core'

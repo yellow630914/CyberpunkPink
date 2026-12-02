@@ -9,6 +9,7 @@
 //   變更  live.open、live.add、live.heat、live.close（ops.ts）；回到快照時用整份 ext 換
 //   效果  heat、highlight（slotfx.ts；M5-live-slot）
 //   活動  live（order 40；session 存在就是進行中；deny: ['undo']；活動直播時全部放行，用 allowEverywhere 放行 commit:live.）
+//   AI（M5-ai-media；ai.ts）  判讀 live_plan（時段直播的標籤與方向）、文字槽 stream_goal（目標的說法）與 stream_chat（彈幕，寫進 session.chat）；只挑清單裡的值、只換字
 //   掛鉤  game.new（空的狀態）、report.before（亮點與敵對值 ×1.5；順序 100，排在別人的變更後面）、activity.end（宿主結束就收播）、rewind.keep（不回退）
 //   掛點  用 media.record（字串名字問，沒裝 media 就沒有紀錄）；發 activity.end（種類 live，頻道聽）
 //   狀態  state.ext.live：形狀見 model.ts

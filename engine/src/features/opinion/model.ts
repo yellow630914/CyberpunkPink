@@ -865,7 +865,7 @@ export interface War {
   city_fx?: CityEffect
   /** 這一場某一格的分數加成（偶像的畢業公演） */
   bonus: Partial<Record<Cell, number>>
-  foe_state: { bribes: number; visited: boolean; visit_stun?: boolean; ep_penalty?: number; open?: string[]; last?: string[]; pr_mod?: number; guard?: number; first_done?: boolean; line?: { round: number; text: string } }
+  foe_state: { bribes: number; visited: boolean; visit_stun?: boolean; ep_penalty?: number; open?: string[]; last?: string[]; pr_mod?: number; guard?: number; first_done?: boolean; line?: string; line_ref?: string }
   /** 開戰時問回來的被動（修正與反應；戰役中途不再問，免得中途換裝備改變規則） */
   passives: OpPassive[]
   /** 現在開著的姿態：人 → 姿態技能的 id（姿態類的被動只有開著的才算；效果 stance 換，每個人每回合換一次） */

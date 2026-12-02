@@ -14,6 +14,8 @@
 //   掛點  media.materials、media.spend、media.record（這個功能宣告並回答；格式在 model.ts 的 declare module；素材與片都答）
 //   狀態  state.ext.media：形狀見 model.ts 的 MediaState；只經由 media.* 變更（與回到快照時的 ext 變更）寫
 // 報告（kind broadcast）：media.rec（開關錄影）、media.convert（轉成素材）、media.cut、media.recut、media.forge、media.upload、media.sell、media.deal；media.retitle（kind system，不花時間）。
+// AI（M5-ai-media；ai.ts）：判讀 cut_angle（剪輯的自由行動：選得了的角度裡挑一個）、文字槽 footage_caption（素材的標題與說明）與 clip_caption（片的標題與簡介，玩家兩格都空著才寫）；
+//   只挑清單裡的值、只換字，素材與片的品質、次數、三個數字都不動。
 // 對外：mediaView、setRecording、recordingBlock、convertDraft、convertBlock、materialOf、materialsOf、spend（掛點 media.spend 的實作）；
 //       angleOptions、cutPreview、cut、recut、retitle、forge、upload、uploadPreview、sell、sellPrice、deal、dealTargets（cut.ts、publish.ts）。
 //

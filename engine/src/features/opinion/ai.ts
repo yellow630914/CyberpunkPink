@@ -5,7 +5,7 @@
 //                  沒給 foe_plan（AI 關著、判讀退路都是空的計畫）就是現在的性格表，逐位元組相同。mimic 的對手：清單就是程式這一回合開放的那三到四種（和對手回合裡開的是同一組：同一顆固定的亂數）。
 //                  判讀只收清單裡的 id、不重複（核心的規矩），所以計畫裡每一種行動一次；沒花完的公關點照性格表花掉。收買、找上門、價錢不歸這個判讀（程式的條件）。
 //   文字槽  pr_line  對手那一回合的一句公關說法（40 字以內）：opinion.turn（與回絕收買之後的 opinion.bribe）的報告帶代辦，ref 是 <戰役 id>#<那一回合>；
-//                    寫進 war.foe_state.line，畫面顯示在對手那一回合的紀錄後面；不影響戰役的任何數字。
+//                    寫進 war.foe_state.line（字串；line_ref 記是哪一回合的，文字槽不能寫數字），畫面顯示在對手那一回合的紀錄後面；不影響戰役的任何數字。
 // 判讀是唯讀的：fields、fallback 都是純函式（同一個狀態同一個結果）。
 
 import type { Change, GameState, Kernel } from '../../core'
@@ -115,10 +115,12 @@ export function installAi(k: Kernel): void {
       const at = ref.lastIndexOf('#')
       const round = Number(ref.slice(at + 1))
       if (!w || at < 0 || w.id !== ref.slice(0, at) || !Number.isInteger(round)) return []
-      // 更晚的一回合已經有說法了就不蓋掉
-      if ((w.foe_state.line?.round ?? 0) > round) return []
+      // 更晚的一回合已經有說法了就不蓋掉（字串裡的回合數：文字槽不能寫數字，所以記的是 ref）
+      const have = Number(w.foe_state.line_ref?.slice(w.foe_state.line_ref.lastIndexOf('#') + 1))
+      if (Number.isInteger(have) && have > round) return []
       const next = clone(w)
-      next.foe_state.line = { round, text: out.line as string }
+      next.foe_state.line = out.line as string
+      next.foe_state.line_ref = ref
       return [{ op: 'ext', key: EXT, value: extValue(next) } as Change]
     },
   })

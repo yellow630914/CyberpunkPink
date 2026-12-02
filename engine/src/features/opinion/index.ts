@@ -8,7 +8,8 @@
 //   變更  opinion.war（整份換上一場戰役、或清掉；形狀見 War）
 //   量表  standing（勢力的聲望；V41）；衍生數值 ep_bonus、open_hand_bonus（義體、藥、裝備經被動效果加）
 //   活動  opinion（order 50；放行 commit:opinion.；原因「輿論戰進行中，要先打完（或認輸）。」）；也往 commission 的放行清單加 commit:opinion.
-//   狀態  state.ext.opinion.war；只經由 opinion.war 寫
+//   AI（M5-ai-media；ai.ts）  判讀 pr_move（對手的計畫，預先問，endTurn 的輸入 foe_plan）、文字槽 pr_line（對手那一回合的一句說法，寫進 war.foe_state.line）
+//   狀態  state.ext.opinion.war；只經由 opinion.war 寫（文字槽 pr_line 的寫回用 ext 變更整份換同一個值）
 //   警告  資料裡寫 murmur 的（議題、對手、議題類型）：當 whisper 收，提醒改寫
 // 報告（kind broadcast）：opinion.start（setup 多 desk、bring、links）、opinion.play、opinion.move（用一招）、opinion.capture、opinion.turn（對手的整個回合與下一回合的城市事件、抽牌都在這一份）、
 //   opinion.bribe、opinion.concede、opinion.end（結算；發 activity.end：outcome 是 major、minor、draw、lost）。
