@@ -1176,6 +1176,8 @@
 ```
 
 - 素材與片的新欄位（欄位名暫定，引擎端定案時再改）：`view` 是視角（七種，[MEDIA](MEDIA.md) 2.2 節：`pov` 主角的 POV、`follow` 跟拍、`body` 隨身鏡頭、`fixed` 固定機位、`aerial` 空拍、`cctv` 監視器、`other_pov` 別人的 POV），轉成時從紀錄帶過來，之後不變。`uses_left` 是剩下的使用次數：素材轉成時是 3，片取來源素材剪完扣過之後最少的那一個，之後兩邊各自獨立計算（MEDIA 2.1 節）。`made_day` 是轉成素材或剪成片那天，新鮮度（3 天內新、一週內尚可、之後舊貨）由程式從它算，不存。片的 `views` 是來源素材的視角清單，程式用它判斷多機位（同一件事、視角不同，MEDIA 第 3 節）。
+- **直播模板與館的新欄位**（M5-live-houses；暫定）：`stream_template` 在既有的模板（`st_combat`、`st_adult` 等）之外多 `st_maze`（迷宮館）與 `st_curtain`（簾後館），`scope` 寫 `combat`（目標從戰鬥直播的池子抽）；模板可寫 `trace_round`（蓋掉規則的追蹤度每回合量）。`House`（館的參數）是 `{ id, viewers_mult, tips_mult, to_channel, cut, tags? }`（原本的 `views_mult` 改名 `viewers_mult`）；`cut` 是館方抽成（迷宮館 0.2）。宿主多一種 `netrun`（一趟內海或館的探索）。直播事件多 `layer_done`（`netrun.descend`，下一層）。
+- **規則表新欄位**（M5-live-houses；數字都暫定，資料補在 `engine/data/rules/`，M5-data-rules）：`maze_rule.live`＝`{ hot: 0, blast: 1 }`（評價往上修幾級，S 為止）；`curtain_rule.heat.live`（內場直播每場戰鬥結束場熱，預設 2）與 `curtain_rule.live_tips_mult`（館方照場熱的打賞倍數，預設 2）；`media_rule.upload.house_tip`（內場上架的打賞倍率，看點 × 15）與 `media_rule.upload.public_mult`（過限幅上萬華鏡的倍率，0.6）；`live_rule.trace_round`（在內海開播每回合追蹤度，預設 1）、`adult_scene`（成人時段直播接單人場景，預設開）、`adult_rounds_per_hour`（每小時場景回合，預設 4）、`scene_heat`（場景結束依節奏換熱度，預設 ≥85 加 2、<30 減 1）。素材的效果 `footage` 多 `tags`（AI 來源給的館標籤拿掉）。
 - 直播有活動直播與時段直播兩種。`stream_template` 只管**活動直播**（戰鬥、副本、成人）；**時段直播**（閒聊、才藝、逛街、成人）由程式照 [MEDIA](MEDIA.md) 1.3 節的表算種類、時長（1～3 小時）、起始熱度與表演檢定，不用模板，資料裡不存。
 - 片的 `card` 是它進輿論戰牌庫時的樣子：`angle` 有七種（`documentary` 紀實、`daily` 日常、`fun` 娛樂、`hero` 英雄、`expose` 揭弊、`sensational` 煽情、`smear` 抹黑）：紀實、英雄、揭弊是 `line`（說法），數字用 `trust`；煽情、抹黑是 `fuel`（料），數字用 `draw`；日常的 `card` 是 `null`，不能當牌；娛樂的 `card` 是 `{ "kind": "decoy" }`，只能當轉移焦點的燃料。和議題無關的片進不了牌庫（[OPINION](OPINION.md) 4.3a 節）。
 
