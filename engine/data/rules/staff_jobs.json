@@ -1,0 +1,79 @@
+[
+  {
+    "id": "maid",
+    "name": "派遣女僕",
+    "wage": 250,
+    "effect": {
+      "key": "comfort",
+      "value": 2
+    },
+    "spy_chance": 0.1,
+    "contract": true,
+    "how": "女僕公會（白手套）",
+    "note": "公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道"
+  },
+  {
+    "id": "robot",
+    "name": "家用機娘",
+    "wage": 180,
+    "effect": {
+      "key": "comfort",
+      "value": 2
+    },
+    "alt": {
+      "key": "watch"
+    },
+    "needs": "charger",
+    "how": "向織女買（6,000），另付韌體訂閱（每週 3%）",
+    "note": "會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報"
+  },
+  {
+    "id": "cook",
+    "name": "廚師",
+    "wage": 200,
+    "effect": {
+      "key": "fed"
+    },
+    "needs": "kitchen",
+    "contract": true,
+    "how": "熟人、桃子屋的外包",
+    "note": "要有廚房組"
+  },
+  {
+    "id": "guard",
+    "name": "看門的",
+    "wage": 200,
+    "wage_range": [
+      100,
+      300
+    ],
+    "effect": {
+      "key": "guard",
+      "value": 15
+    },
+    "contract": true,
+    "how": "保護費：孤星連（蜂巢東側）、特攻姬（櫻町）、胭脂堂（舊港）",
+    "note": "這是對那個勢力的生意；斷了，上門的機率回升"
+  },
+  {
+    "id": "manager",
+    "name": "店長",
+    "wage": 400,
+    "effect": {
+      "key": "shop"
+    },
+    "how": "名冊上的人，或雇人",
+    "note": "三級店面一定要"
+  },
+  {
+    "id": "clerk",
+    "name": "帳房",
+    "wage": 300,
+    "effect": {
+      "key": "chores",
+      "value": 1
+    },
+    "how": "名冊上的掮客、胭脂堂介紹",
+    "note": "他看得到你的帳"
+  }
+]

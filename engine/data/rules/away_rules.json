@@ -1,0 +1,44 @@
+[
+  {
+    "id": "default",
+    "dc_base": 10,
+    "dc_per_grade": 2,
+    "aux_bonus": {
+      "strong": 4,
+      "mid": 2,
+      "weak": 0,
+      "none": 0
+    },
+    "money": {
+      "great": 1,
+      "success": 1,
+      "fail": 0.5,
+      "mishap": 0
+    },
+    "gig": [
+      30,
+      90,
+      300,
+      975,
+      3000
+    ],
+    "work": {
+      "hours": 8,
+      "shifts": 5,
+      "share": 0.5
+    },
+    "collect_per_grade": 150,
+    "reliability_low": 40,
+    "reliability_default": 50,
+    "trouble": {
+      "injured_days": 3,
+      "hostility": 3
+    },
+    "face": {
+      "path": "fixer",
+      "tree": "人面"
+    },
+    "pool": "cred",
+    "order": 1
+  }
+]

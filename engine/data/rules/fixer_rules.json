@@ -68,6 +68,113 @@
     "net_branch_skills": [
       "interface",
       "stealth"
-    ]
+    ],
+    "opinion": {
+      "strength": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "large_plus": 1,
+      "short_minus": 1,
+      "strength_min": 1,
+      "strength_max": 3,
+      "rounds": 6,
+      "short_rounds": 4,
+      "presets": {
+        "preset_mass": {
+          "kaleido": 3,
+          "sakura": 2,
+          "nightingale": 1,
+          "tape": 1,
+          "doujin": 1,
+          "fanclub": 1,
+          "whisper": 1,
+          "wall": 1,
+          "relay": 0
+        },
+        "preset_niche": {
+          "kaleido": 0,
+          "sakura": 0,
+          "nightingale": 2,
+          "tape": 1,
+          "doujin": 3,
+          "fanclub": 2,
+          "whisper": 1,
+          "wall": 1,
+          "relay": 1
+        },
+        "preset_street": {
+          "kaleido": 0,
+          "sakura": 1,
+          "nightingale": 0,
+          "tape": 2,
+          "doujin": 0,
+          "fanclub": 0,
+          "whisper": 3,
+          "wall": 2,
+          "relay": 2
+        },
+        "preset_idol": {
+          "kaleido": 2,
+          "sakura": 1,
+          "nightingale": 2,
+          "tape": 1,
+          "doujin": 2,
+          "fanclub": 3,
+          "whisper": 0,
+          "wall": 1,
+          "relay": 0
+        }
+      },
+      "kind_scores": {
+        "ignite": [
+          "preset_mass"
+        ],
+        "smear": [
+          "preset_mass"
+        ],
+        "douse": [
+          "preset_idol",
+          "preset_mass"
+        ],
+        "whitewash": [
+          "preset_idol",
+          "preset_niche"
+        ],
+        "frame": [
+          "preset_mass"
+        ]
+      },
+      "kind_types": {
+        "ignite": [
+          "crime",
+          "scandal"
+        ],
+        "smear": [
+          "scandal",
+          "intimate"
+        ],
+        "douse": [
+          "scandal"
+        ],
+        "whitewash": [
+          "scandal"
+        ],
+        "frame": [
+          "scandal",
+          "intimate"
+        ]
+      },
+      "scout_open": {
+        "voice": 2
+      },
+      "stream_goals": {
+        "min": 1,
+        "max": 3
+      }
+    }
   }
 ]

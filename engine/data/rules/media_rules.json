@@ -1,0 +1,121 @@
+[
+  {
+    "id": "default",
+    "source_type": {
+      "battle": "battle",
+      "scene": "intimate",
+      "event": "daily",
+      "stage": "battle",
+      "stage:net": "crime",
+      "live": "daily"
+    },
+    "quality": {
+      "base": 1,
+      "rec_steps": [
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "highlight": 1,
+      "skill_steps": [
+        [
+          3,
+          1
+        ],
+        [
+          5,
+          2
+        ]
+      ],
+      "skills": [
+        "perform",
+        "investigate"
+      ],
+      "hq": 1,
+      "old": -1,
+      "lost": -1,
+      "retreat": -1,
+      "cap_base": 3,
+      "cap_max": 5
+    },
+    "draw": {
+      "celebrity": 1
+    },
+    "trust": {
+      "mult": 2,
+      "forged": 3,
+      "max": 10
+    },
+    "risk": {
+      "base": 2,
+      "forged": 5
+    },
+    "fame_step": 30,
+    "old_days": 7,
+    "fresh_days": {
+      "new": 3,
+      "ok": 7
+    },
+    "uses": 3,
+    "cut": {
+      "minutes": 240
+    },
+    "forge": {
+      "minutes": 240,
+      "dc": 15,
+      "q_ok": 2,
+      "q_crit": 3,
+      "q_fail": 1
+    },
+    "upload": {
+      "subs_pct": 0.5,
+      "subs_min": 2,
+      "cred_base": 5,
+      "cred_div": 2,
+      "cred_limit": 2,
+      "hostility": 5,
+      "exposed": 8,
+      "house_tip": 15,
+      "public_mult": 0.6,
+      "anon_mult": 0.7,
+      "anon_risk": 5
+    },
+    "sell": {
+      "price": 80,
+      "exclusive": 1.5
+    },
+    "deal": {
+      "dc": 13,
+      "per_grade": 2,
+      "cash_mult": 2,
+      "fail_hostility": 5,
+      "floor": 5
+    },
+    "keep": {
+      "type": "crime",
+      "quality_min": 4,
+      "floor": 5
+    },
+    "grade_default": 2,
+    "pov": {
+      "pov_draw": 1,
+      "drone_draw": 1,
+      "cctv_draw": -1,
+      "cctv_trust": 2,
+      "other_trust": 2,
+      "multi_draw": 1,
+      "cctv_grade": 1,
+      "other_grade": 3
+    },
+    "cam": {
+      "clamp_minutes": 240,
+      "pinhole_minutes": 10,
+      "arm_ap": 1
+    }
+  }
+]

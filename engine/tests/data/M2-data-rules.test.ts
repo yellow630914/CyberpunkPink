@@ -108,17 +108,19 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
     it(`${kind}：資料的每一格等於預設，功能讀出來的也一樣`, () => {
       // M3 加的內海欄位（fixer_rule 的 trace_start、net_layers、net_branch_skills）由 M3-data-rules.test.ts 對 DEFAULT_FIXER_NET_RULES 驗
       // M4 的欄位（scene_rule 的多人／單人／結算、ability_rule 的 teach 與 tutor 等）已由 M4-data-rules 補進資料檔，逐格和預設比
-      const { trace_start: _t, net_layers: _l, net_branch_skills: _b, ...own } = raw(g, kind)
+      // M5 加的欄位（event_rule.startable、fixer_rule.opinion）由 M5-data-rules.test.ts 驗；rest_rule 住處的三個鍵（deposit_weeks、lock_weeks、rent_order）搬到 home_rule（M5-data-rules）
+      const { trace_start: _t, net_layers: _l, net_branch_skills: _b, opinion: _o, startable: _s, ...own } = raw(g, kind)
       // security_rule 的 M4 欄位（掃橋讀人：readers、sink_*、cyber_*）和預設的另一半 DEFAULT_PERSON_RULES 在 M4-data-rules.test.ts 驗；這裡的預設合起來比
-      const expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
-      expect(kind === 'fixer_rule' ? own : raw(g, kind)).toEqual(JSON.parse(JSON.stringify(expected)))
+      let expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
+      if (kind === 'rest_rule') { const { deposit_weeks: _d, lock_weeks: _w, rent_order: _r, ...rest } = def; expected = rest }
+      expect(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind)).toEqual(JSON.parse(JSON.stringify(expected)))
       expect(JSON.parse(JSON.stringify(resolved))).toEqual(JSON.parse(JSON.stringify(def)))
     })
   }
 
   it('commission_rule：副本的欄位和生成的三個欄位在同一筆，各自等於兩邊的預設', () => {
     const r = raw(g, 'commission_rule')
-    const { reward_range, scales_by_tier, encounters, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, ...own } = r // 內海的八個欄位由 M3-data-rules.test.ts 驗
+    const { reward_range, scales_by_tier, encounters, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, op_lost_alert: _i, op_lost_hostility: _j, op_enemy_hostility: _k, op_bribe_favor: _l, ...own } = r // 內海的八個與 M5 輿論面的四個（M5-data-rules.test.ts 驗）欄位由 M3-data-rules.test.ts 驗
     expect(own).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))
     expect({ reward_range, scales_by_tier, encounters }).toEqual(JSON.parse(JSON.stringify(DEFAULT_GEN_RULES)))
     expect(JSON.parse(JSON.stringify(commissionRules(g.k)))).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))
@@ -144,7 +146,7 @@ describe('M2-data-rules：抽查設計書的數字', () => {
 
   it('十種範圍加交通都寫了；導演讀得到（範圍進得了導演的清單）', () => {
     const ids = (scopes as Array<{ id: string }>).map((s) => s.id)
-    expect(ids).toEqual(['street', 'transit', 'site', 'net', 'commission', 'contract', 'home', 'adult', 'rogue_ai', 'work', 'mascot'])
+    expect(ids).toEqual(['street', 'transit', 'site', 'net', 'commission', 'contract', 'home', 'adult', 'rogue_ai', 'live', 'channel', 'work', 'mascot'])  // M5-data-rules 加 live、channel
     expect(g.k.content.list('event_scope').map((s) => s.id)).toEqual(ids)
   })
 
@@ -190,7 +192,7 @@ describe('M2-data-rules：抽查設計書的數字', () => {
     expect(r.home_rates['3']).toBe(0.6)
     expect(sleep('pod_shop').cost).toBe(10)
     expect(sleep('clinic').cost).toBe(50)
-    expect(raw(g, 'rest_rule')).toMatchObject({ sleep_gap_hours: 16, hurt_ratio: 0.5, rent_order: 1 })
+    expect(raw(g, 'rest_rule')).toMatchObject({ sleep_gap_hours: 16, hurt_ratio: 0.5 })
   })
 
   it('帳單（DOWNTIME 5.1、5.2）', () => {

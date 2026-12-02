@@ -63,3 +63,9 @@
 ## media-chain 留下的（2026-11-26）
 - 新資料慣例：事件 `event/<id>.record`、戰鬥 `encounter/<id>.record`（與 `origin.ext.record`），欄位 `type`、`involves`、`celebrity`、`hq`、`live`、`lost`、`adult`、`self`、`exclusive`、`no_rec`、`tags`；補格式說明與 schema。
 - （opinion-desk）事件指示 `start` 的白名單是獨立的 `startableActivities(k)`（預設 `['opinion']`），資料檔要寫 `startable`；不要放進 `EventRules`（M2-data-rules 逐格比對）。
+
+## 做完了（cpp-data，2026-12-02）
+
+- 新的檔（19 個，都在 `engine/data/rules/`）：`media_rules`、`footage_angles`（7）、`channel_rules`、`shows`（6）、`live_rules`、`stream_templates`（5：三筆加迷宮館與內場）、`social_rules`、`opinion_rules`、`topic_kinds`（五種議題加四列分數）、`pr_actions`（15：九種加鏡像對手六個）、`opinion_cards`（8）、`city_cards`（6）、`idol_rules`、`away_rules`、`away_jobs`（5）、`home_rules`（含 `shop` 區）、`home_mods`（5）、`staff_jobs`（6）、`shop_kinds`（5）。
+- 補欄位：`netcombat_rules`（crowd）、`maze_rules`（live）、`curtain_rules`（heat.live、live_tips_mult、board）、`cyber_rules`、`craft_rules`、`sink_rules`、`commission_rules`（op_*）、`fixer_rules`（opinion）、`event_rules`（startable）、`event_scopes`（live、channel；home 補 weekly 與 shop_trouble）、`facility_types`（studio.edit、theater.stage）；`rest_rules` 的 deposit_weeks、lock_weeks、rent_order 搬到 `home_rules` 並移除。
+- `engine/data/index.ts`：接進 CORE_PACK，加 `SOURCES_M5`、`SOURCES_M5_SUPPLEMENT`、`PROVISIONAL_M5`。測試 `engine/tests/data/M5-data-rules.test.ts`；`M2-data-rules.test.ts` 因多了欄位改了四處。

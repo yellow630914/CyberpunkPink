@@ -7,6 +7,9 @@
     },
     "city_daily_blocking": 8,
     "category_recent": 6,
-    "category_penalty": 0.35
+    "category_penalty": 0.35,
+    "startable": [
+      "opinion"
+    ]
   }
 ]

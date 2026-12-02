@@ -139,6 +139,7 @@
       "over_pen": -2,
       "explore_per": 3,
       "explore_pen": -1,
+      "live": 2,
       "scene": [
         {
           "min": 60,
@@ -343,6 +344,29 @@
         "b",
         "c",
         "p"
+      ]
+    },
+    "live_tips_mult": 2,
+    "board": {
+      "teams": 7,
+      "runs": [
+        1,
+        3
+      ],
+      "heat": [
+        25,
+        95
+      ],
+      "top": 3,
+      "month_weeks": 4,
+      "names": [
+        "甲隊",
+        "乙隊",
+        "丙隊",
+        "丁隊",
+        "戊隊",
+        "己隊",
+        "庚隊"
       ]
     }
   }

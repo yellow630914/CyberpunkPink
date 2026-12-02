@@ -170,6 +170,10 @@
     "net_located_hostility": 5,
     "net_watchers": [],
     "net_watcher_hostility": 2,
-    "rating_trace_peak": 90
+    "rating_trace_peak": 90,
+    "op_lost_alert": 10,
+    "op_lost_hostility": 3,
+    "op_enemy_hostility": 3,
+    "op_bribe_favor": 5
   }
 ]

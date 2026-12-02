@@ -1,0 +1,95 @@
+[
+  {
+    "id": "small_gig",
+    "name": "小委託",
+    "skills": [
+      "streetwise",
+      "negotiate"
+    ],
+    "graded": true,
+    "pay": "gig",
+    "brings": [
+      {
+        "kind": "owed_to_pc",
+        "who": "$who",
+        "size": "small"
+      },
+      {
+        "kind": "clue",
+        "from": "away"
+      }
+    ]
+  },
+  {
+    "id": "work",
+    "name": "打工",
+    "skills": [
+      "negotiate",
+      "perform"
+    ],
+    "graded": false,
+    "pay": "work",
+    "brings": [
+      {
+        "kind": "owed_to_pc",
+        "who": "$who",
+        "size": "small"
+      }
+    ]
+  },
+  {
+    "id": "stakeout",
+    "name": "盯梢",
+    "skills": [
+      "stealth",
+      "investigate"
+    ],
+    "graded": false,
+    "pay": "none",
+    "brings": [
+      {
+        "kind": "scout_reveal",
+        "count": 1
+      },
+      {
+        "kind": "clue",
+        "from": "away"
+      }
+    ]
+  },
+  {
+    "id": "collect",
+    "name": "收帳",
+    "skills": [
+      "intimidate",
+      "negotiate"
+    ],
+    "graded": true,
+    "pay": "collect",
+    "brings": [
+      {
+        "kind": "owed_to_pc",
+        "who": "$who",
+        "size": "small"
+      }
+    ]
+  },
+  {
+    "id": "venue",
+    "name": "在場所工作",
+    "skills": [
+      "perform",
+      "seduce"
+    ],
+    "graded": true,
+    "pay": "gig",
+    "contract": true,
+    "brings": [
+      {
+        "kind": "owed_to_pc",
+        "who": "$who",
+        "size": "small"
+      }
+    ]
+  }
+]

@@ -1,0 +1,161 @@
+[
+  {
+    "id": "release",
+    "name": "發稿",
+    "cost": 1,
+    "amount": [
+      2,
+      2,
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "deny",
+    "name": "否認",
+    "cost": 1,
+    "amount": [
+      1,
+      1,
+      1,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "mute",
+    "name": "降流",
+    "cost": 1,
+    "amount": 2,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "counter",
+    "name": "反爆料",
+    "cost": 2,
+    "amount": [
+      2,
+      2,
+      2,
+      2,
+      3
+    ]
+  },
+  {
+    "id": "lawyer",
+    "name": "律師函",
+    "cost": 2,
+    "amount": 1,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "takedown",
+    "name": "下架",
+    "cost": 2,
+    "amount": 1,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "chase",
+    "name": "追擊",
+    "cost": 2,
+    "amount": 1,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    },
+    "min_strength": 3
+  },
+  {
+    "id": "bribe",
+    "name": "收買",
+    "cost": 0,
+    "limit": {
+      "per": "war",
+      "n": 1
+    }
+  },
+  {
+    "id": "visit",
+    "name": "找上門",
+    "cost": 0,
+    "limit": {
+      "per": "war",
+      "n": 1
+    }
+  },
+  {
+    "id": "fuel",
+    "name": "料",
+    "cost": 1,
+    "amount": [
+      2,
+      2,
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "id": "line",
+    "name": "說法",
+    "cost": 1,
+    "amount": [
+      1,
+      1,
+      1,
+      1,
+      2
+    ]
+  },
+  {
+    "id": "guard",
+    "name": "設防",
+    "cost": 1,
+    "amount": 1,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "shift",
+    "name": "轉移焦點",
+    "cost": 1,
+    "amount": 2,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "army",
+    "name": "水軍",
+    "cost": 1,
+    "amount": 3,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  },
+  {
+    "id": "host",
+    "name": "造勢",
+    "cost": 2,
+    "amount": 3,
+    "limit": {
+      "per": "turn",
+      "n": 1
+    }
+  }
+]

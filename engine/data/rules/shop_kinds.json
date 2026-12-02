@@ -1,0 +1,360 @@
+[
+  {
+    "id": "bar",
+    "name": "酒吧",
+    "fitting": 8000,
+    "base": 600,
+    "check": {
+      "attr": "charm",
+      "skill": "negotiate"
+    },
+    "weekly": [
+      {
+        "id": "rumor",
+        "text": "這週的客人帶來了一則傳聞。",
+        "effects": [
+          {
+            "kind": "clue",
+            "from": "shop"
+          }
+        ]
+      },
+      {
+        "id": "favor",
+        "text": "有個客人欠了你一個小人情。",
+        "chance": 0.3,
+        "effects": [
+          {
+            "kind": "owed_to_pc",
+            "who": "$manager",
+            "size": "small"
+          }
+        ]
+      }
+    ],
+    "rewards": [
+      {
+        "id": "rumor",
+        "name": "一則傳聞",
+        "chance": 0.3,
+        "effects": [
+          {
+            "kind": "clue",
+            "from": "shop"
+          }
+        ]
+      },
+      {
+        "id": "favor",
+        "name": "一個小人情",
+        "chance": 0.2,
+        "effects": [
+          {
+            "kind": "owed_to_pc",
+            "who": "$guest",
+            "size": "small"
+          }
+        ]
+      },
+      {
+        "id": "regular",
+        "name": "一位客人的好感",
+        "chance": 0.3,
+        "effects": [
+          {
+            "kind": "affinity",
+            "key": "$guest",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "name": "剛開張"
+      },
+      {
+        "name": "熟客多了",
+        "need": {
+          "hours": 30
+        }
+      }
+    ],
+    "note": "派工可以多派一個人（away 讀條件 has_shop { kind: bar }）"
+  },
+  {
+    "id": "clinic",
+    "name": "診所",
+    "fitting": 15000,
+    "base": 900,
+    "check": {
+      "attr": "tech",
+      "skill": "medicine"
+    },
+    "manager": {
+      "skill": "medicine",
+      "min": 3
+    },
+    "rewards": [
+      {
+        "id": "part",
+        "name": "一件拆下來的零件",
+        "chance": 0.25,
+        "effects": [
+          {
+            "kind": "item",
+            "id": "spare_part",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": "lesson",
+        "name": "一次請教的機會",
+        "chance": 0.25,
+        "effects": [
+          {
+            "kind": "clue",
+            "from": "shop_lesson"
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "name": "剛開張"
+      },
+      {
+        "name": "熟客多了",
+        "need": {
+          "hours": 30
+        }
+      }
+    ],
+    "note": "自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { kind: clinic }）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成"
+  },
+  {
+    "id": "doll",
+    "name": "小型人偶館",
+    "fitting": 20000,
+    "base": 1500,
+    "check": {
+      "attr": "charm",
+      "skill": [
+        "negotiate",
+        "seduce"
+      ]
+    },
+    "tags": [
+      "puppet_amnesia"
+    ],
+    "weekly": [
+      {
+        "id": "eden",
+        "text": "伊甸園對你的店盯得更緊了。",
+        "effects": [
+          {
+            "kind": "hostility",
+            "key": "eden",
+            "amount": 2
+          }
+        ],
+        "unless": {
+          "kind": "any",
+          "of": [
+            {
+              "kind": "flag",
+              "key": "eden_franchise"
+            },
+            {
+              "kind": "favor",
+              "key": "honey",
+              "min": 40
+            }
+          ]
+        }
+      }
+    ],
+    "rewards": [
+      {
+        "id": "fame",
+        "name": "豔名",
+        "chance": 0.35,
+        "effects": [
+          {
+            "kind": "fame",
+            "amount": 1
+          }
+        ]
+      },
+      {
+        "id": "tip",
+        "name": "一則客人嘴裡的情報",
+        "chance": 0.2,
+        "effects": [
+          {
+            "kind": "clue",
+            "from": "shop_guest"
+          }
+        ]
+      },
+      {
+        "id": "insight",
+        "name": "一點體悟",
+        "chance": 0.15,
+        "effects": [
+          {
+            "kind": "insight",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "name": "剛開張"
+      },
+      {
+        "name": "熟客多了",
+        "need": {
+          "hours": 30
+        }
+      },
+      {
+        "name": "常客與熟人",
+        "need": {
+          "hours": 72,
+          "extra": {
+            "kind": "fame",
+            "min": 20
+          }
+        },
+        "tags": [
+          "puppet_amnesia"
+        ]
+      }
+    ],
+    "note": "伊甸園敵對值每週 +2，除非蜜糖會好感 40 以上，或接受加盟（旗標 eden_franchise：敵對值不漲，抽三成營收）"
+  },
+  {
+    "id": "relay",
+    "name": "轉播站",
+    "fitting": 10000,
+    "base": 200,
+    "check": {
+      "attr": "charm",
+      "skill": "perform"
+    },
+    "rewards": [
+      {
+        "id": "subs",
+        "name": "一批訂閱",
+        "chance": 0.4,
+        "effects": [
+          {
+            "kind": "subs",
+            "amount": 5
+          }
+        ]
+      },
+      {
+        "id": "footage",
+        "name": "一段素材",
+        "chance": 0.3,
+        "effects": [
+          {
+            "kind": "footage",
+            "type": "street",
+            "quality": 2,
+            "title": "轉播站裡拍到的畫面",
+            "origin": "own"
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "name": "剛開張"
+      },
+      {
+        "name": "熟客多了",
+        "need": {
+          "hours": 30
+        }
+      }
+    ],
+    "note": "棚內設備每類放兩件（衍生數值 studio_slots 是 2）；頻道的據點；剪片的地點（條件 at_own_shop { kind: relay }）"
+  },
+  {
+    "id": "workshop",
+    "name": "同人工坊",
+    "fitting": 6000,
+    "base": 500,
+    "check": {
+      "attr": "tech",
+      "skill": "mechanics"
+    },
+    "weekly": [
+      {
+        "id": "stall",
+        "text": "週六的同人夜市有你的攤位。",
+        "effects": [
+          {
+            "kind": "flag",
+            "key": "doujin_stall",
+            "value": true
+          }
+        ]
+      }
+    ],
+    "rewards": [
+      {
+        "id": "part",
+        "name": "一件同人零件",
+        "chance": 0.3,
+        "effects": [
+          {
+            "kind": "item",
+            "id": "doujin_part",
+            "qty": 1
+          }
+        ]
+      },
+      {
+        "id": "blueprint",
+        "name": "一張設計圖的線索",
+        "chance": 0.2,
+        "effects": [
+          {
+            "kind": "clue",
+            "from": "shop_blueprint"
+          }
+        ]
+      },
+      {
+        "id": "circle",
+        "name": "同人眾的好感",
+        "chance": 0.25,
+        "effects": [
+          {
+            "kind": "favor",
+            "key": "doujin",
+            "amount": 1
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "name": "剛開張"
+      },
+      {
+        "name": "熟客多了",
+        "need": {
+          "hours": 30
+        }
+      }
+    ],
+    "note": "每週六同人夜市有攤位、接訂做（craft 讀條件 has_shop { kind: workshop }；這一批只給條件與旗標）"
+  }
+]

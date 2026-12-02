@@ -1,0 +1,153 @@
+[
+  {
+    "id": "documentary",
+    "name": "紀實",
+    "group": "neutral",
+    "types": "any",
+    "draw": 0,
+    "trust": 2,
+    "risk": 0,
+    "card": "line",
+    "upload": [
+      {
+        "kind": "credibility",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "daily",
+    "name": "日常",
+    "group": "neutral",
+    "types": [
+      "daily",
+      "celebrity",
+      "intimate"
+    ],
+    "draw": -1,
+    "trust": 1,
+    "risk": -1,
+    "card": null,
+    "upload": [
+      {
+        "kind": "popularity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "fun",
+    "name": "娛樂",
+    "group": "neutral",
+    "types": "any",
+    "draw": 2,
+    "trust": -2,
+    "risk": 0,
+    "card": "decoy",
+    "upload": [
+      {
+        "kind": "subs",
+        "pct": 1
+      }
+    ]
+  },
+  {
+    "id": "hero",
+    "name": "英雄",
+    "group": "positive",
+    "types": [
+      "battle",
+      "celebrity"
+    ],
+    "draw": 1,
+    "trust": 0,
+    "risk": 0,
+    "card": "line",
+    "upload": [
+      {
+        "kind": "subs",
+        "pct": 1
+      },
+      {
+        "kind": "popularity",
+        "amount": 1
+      }
+    ]
+  },
+  {
+    "id": "expose",
+    "name": "揭弊",
+    "group": "dispute",
+    "types": [
+      "crime",
+      "scandal"
+    ],
+    "draw": 0,
+    "trust": 1,
+    "risk": 1,
+    "card": "line",
+    "upload": [
+      {
+        "kind": "credibility",
+        "amount": 1
+      },
+      {
+        "kind": "standing",
+        "amount": -3,
+        "to": "targets"
+      },
+      {
+        "kind": "hostility",
+        "amount": 5,
+        "to": "targets",
+        "anon": "drop"
+      }
+    ]
+  },
+  {
+    "id": "sensational",
+    "name": "煽情",
+    "group": "dispute",
+    "types": [
+      "intimate",
+      "scandal",
+      "battle"
+    ],
+    "draw": 2,
+    "trust": -1,
+    "risk": 1,
+    "card": "fuel",
+    "upload": [
+      {
+        "kind": "subs",
+        "pct": 2
+      },
+      {
+        "kind": "credibility",
+        "amount": -1
+      },
+      {
+        "kind": "fame",
+        "amount": 1,
+        "when": "self_intimate"
+      }
+    ]
+  },
+  {
+    "id": "smear",
+    "name": "抹黑",
+    "group": "dispute",
+    "types": "any",
+    "draw": 1,
+    "trust": -1,
+    "risk": 3,
+    "card": "fuel",
+    "upload": [
+      {
+        "kind": "standing",
+        "amount": -3,
+        "to": "blame"
+      }
+    ]
+  }
+]

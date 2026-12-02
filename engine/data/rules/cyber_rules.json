@@ -80,6 +80,7 @@
     "repair_dc": 13,
     "repair_home_level": 2,
     "forge_dc_bonus": 2,
-    "forge_fee": 0.3
+    "forge_fee": 0.3,
+    "home_surgery_max": "invasive"
   }
 ]

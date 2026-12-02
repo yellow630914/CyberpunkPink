@@ -110,7 +110,8 @@
     "over_step": 25,
     "decay": {
       "amount": 2,
-      "sleeps": 4
+      "sleeps": 4,
+      "snug": 1
     },
     "watchers": [],
     "therapy": {

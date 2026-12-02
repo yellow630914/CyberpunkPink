@@ -14,9 +14,6 @@
       "2": 0.6,
       "3": 0.6
     },
-    "hurt_ratio": 0.5,
-    "deposit_weeks": 2,
-    "lock_weeks": 2,
-    "rent_order": 1
+    "hurt_ratio": 0.5
   }
 ]

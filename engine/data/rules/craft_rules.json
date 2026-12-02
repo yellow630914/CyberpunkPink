@@ -73,6 +73,10 @@
     "salvage_max": 0.95,
     "salvage_minutes": 60,
     "swap_minutes": 60,
-    "swap_shop_ratio": 0.5
+    "swap_shop_ratio": 0.5,
+    "home_workshop": {
+      "dc": -1,
+      "swap_time_mult": 0.5
+    }
   }
 ]

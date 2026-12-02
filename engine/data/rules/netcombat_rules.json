@@ -62,6 +62,13 @@
       },
       "trace": 1,
       "fail_trace": 5
+    },
+    "crowd": {
+      "watch_pin": -4,
+      "rally_pop": 40,
+      "lace_prefix": "lace:",
+      "lace_except": "wild",
+      "watch_quiet": "lace:pink"
     }
   }
 ]

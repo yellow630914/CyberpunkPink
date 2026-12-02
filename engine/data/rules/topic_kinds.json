@@ -1,0 +1,98 @@
+[
+  {
+    "id": "ignite",
+    "name": "引爆",
+    "side": "attack",
+    "layout": "street",
+    "wind": 0
+  },
+  {
+    "id": "smear",
+    "name": "抹黑",
+    "side": "attack",
+    "layout": "street",
+    "wind": 0
+  },
+  {
+    "id": "douse",
+    "name": "滅火",
+    "side": "defend",
+    "layout": "main_two",
+    "wind": 0
+  },
+  {
+    "id": "whitewash",
+    "name": "洗白",
+    "side": "defend",
+    "layout": "whitewash",
+    "wind": -3
+  },
+  {
+    "id": "frame",
+    "name": "嫁禍",
+    "side": "attack",
+    "layout": "street",
+    "wind": 0,
+    "needs_target": true
+  },
+  {
+    "id": "preset_mass",
+    "name": "大眾議題（企業醜聞）",
+    "scores": {
+      "kaleido": 3,
+      "sakura": 2,
+      "nightingale": 1,
+      "tape": 1,
+      "doujin": 1,
+      "fanclub": 1,
+      "whisper": 1,
+      "wall": 1,
+      "relay": 0
+    }
+  },
+  {
+    "id": "preset_niche",
+    "name": "小眾議題（同人社團的糾紛）",
+    "scores": {
+      "kaleido": 0,
+      "sakura": 0,
+      "nightingale": 2,
+      "tape": 1,
+      "doujin": 3,
+      "fanclub": 2,
+      "whisper": 1,
+      "wall": 1,
+      "relay": 1
+    }
+  },
+  {
+    "id": "preset_street",
+    "name": "街頭的事（幫派的地盤）",
+    "scores": {
+      "kaleido": 0,
+      "sakura": 1,
+      "nightingale": 0,
+      "tape": 2,
+      "doujin": 0,
+      "fanclub": 0,
+      "whisper": 3,
+      "wall": 2,
+      "relay": 2
+    }
+  },
+  {
+    "id": "preset_idol",
+    "name": "偶像的醜聞",
+    "scores": {
+      "kaleido": 2,
+      "sakura": 1,
+      "nightingale": 2,
+      "tape": 1,
+      "doujin": 2,
+      "fanclub": 3,
+      "whisper": 0,
+      "wall": 1,
+      "relay": 0
+    }
+  }
+]

@@ -1,0 +1,123 @@
+[
+  {
+    "id": "default",
+    "goal_heat": 3,
+    "heat_subs": 6,
+    "heat_tips": 8,
+    "views_div": 400,
+    "viewers": {
+      "base_pct": 5,
+      "base_min": 20,
+      "per_heat": 0.1,
+      "heat_cap": 20
+    },
+    "tiers": [
+      1.5,
+      2.5
+    ],
+    "adult_cap": 10,
+    "consent": 60,
+    "fame_step": 30,
+    "exposure_step": 2,
+    "highlight_keep": 100,
+    "log_keep": 20,
+    "slot": {
+      "kinds": {
+        "chat": {
+          "skills": [
+            "perform",
+            "negotiate"
+          ],
+          "start": "pop",
+          "street": false,
+          "tags": []
+        },
+        "talent": {
+          "skills": [
+            "perform"
+          ],
+          "start": "pop",
+          "street": false,
+          "tags": []
+        },
+        "stroll": {
+          "skills": [
+            "streetwise",
+            "perform"
+          ],
+          "start": "pop",
+          "street": true,
+          "tags": []
+        },
+        "adult": {
+          "skills": [
+            "seduce"
+          ],
+          "start": "fame",
+          "street": false,
+          "tags": []
+        }
+      },
+      "dc": [
+        {
+          "subs": 0,
+          "dc": 10
+        },
+        {
+          "subs": 1000,
+          "dc": 13
+        },
+        {
+          "subs": 10000,
+          "dc": 16
+        },
+        {
+          "subs": 100000,
+          "dc": 19
+        }
+      ],
+      "gain": {
+        "fumble": 0,
+        "fail": 1,
+        "success": 3,
+        "critical": 6
+      },
+      "hour_heat": 1,
+      "cap": 12,
+      "pop_div": 20,
+      "digits_base": 3,
+      "gear_cap": 3,
+      "custom": {
+        "check": 2,
+        "heat": 1
+      },
+      "steady": {
+        "check": 1,
+        "cap": 6
+      },
+      "bold": {
+        "check": -1,
+        "success_heat": 1
+      },
+      "niche": {
+        "start": -1,
+        "subs_mult": 1.2
+      },
+      "fame_gain": 1,
+      "text_max": 200
+    },
+    "first_person": {
+      "subs_mult": 0.8,
+      "adult_heat": 1
+    },
+    "trace_round": 1,
+    "adult_scene": true,
+    "adult_rounds_per_hour": 4,
+    "scene_heat": {
+      "best_min": 85,
+      "best": 2,
+      "worst_below": 30,
+      "worst": -1
+    }
+  }
+]

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "city_scandal",
+    "name": "另一樁醜聞爆出來",
+    "effect": {
+      "kind": "voice",
+      "you": -2,
+      "foe": -2
+    }
+  },
+  {
+    "id": "city_festival",
+    "name": "祭典組封街",
+    "effect": {
+      "kind": "def_row",
+      "row": "street",
+      "amount": 1
+    }
+  },
+  {
+    "id": "city_algo",
+    "name": "萬華鏡換了演算法",
+    "effect": {
+      "kind": "lock",
+      "cells": [
+        "kaleido"
+      ]
+    }
+  },
+  {
+    "id": "city_graduation",
+    "name": "偶像的畢業公演",
+    "effect": {
+      "kind": "score",
+      "cell": "fanclub",
+      "amount": 1
+    }
+  },
+  {
+    "id": "city_blackout",
+    "name": "停電",
+    "effect": {
+      "kind": "lock",
+      "row": "main"
+    }
+  },
+  {
+    "id": "city_quiet",
+    "name": "平靜的一個時段",
+    "effect": {
+      "kind": "none"
+    }
+  }
+]

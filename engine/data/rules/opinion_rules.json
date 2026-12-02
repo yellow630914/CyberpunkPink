@@ -1,0 +1,157 @@
+[
+  {
+    "id": "default",
+    "rounds": 6,
+    "short_rounds": 4,
+    "open_hand": 3,
+    "draw": 2,
+    "hand_max": 5,
+    "ep_base": 2,
+    "empty_def": 2,
+    "foe_def_base": 3,
+    "voice_max": 10,
+    "wind_max": 5,
+    "big_gap": 4,
+    "grade_fuel": [
+      0,
+      0,
+      1,
+      1,
+      2
+    ],
+    "line_cred": {
+      "high": 60,
+      "low": 30
+    },
+    "army": {
+      "voice": 3,
+      "risk": 5,
+      "wind": 1,
+      "cred": 3
+    },
+    "fake": {
+      "risk": 6,
+      "wind": 2,
+      "cred": 8
+    },
+    "mute": 2,
+    "shift": 2,
+    "sweeps": 3,
+    "pr_by_difficulty": {
+      "story": -1,
+      "easy": -1,
+      "normal": 0,
+      "hard": 1,
+      "legend": 2,
+      "custom": 0
+    },
+    "ep_paths": {
+      "streamer": "up",
+      "idol": "up",
+      "socialite": "down",
+      "fixer": "down"
+    },
+    "ep_cap_max": 3,
+    "bring_max": 6,
+    "deck": {
+      "fuel_div": 2,
+      "fuel_max": 4,
+      "fuel_two_at": 3,
+      "line_two_at": 6,
+      "fake_plus": 1
+    },
+    "fame": {
+      "step": 30,
+      "max": 2,
+      "counter_at": 60,
+      "counter_plus": 1
+    },
+    "self": {
+      "subs_at": 10000,
+      "interview_plus": 1
+    },
+    "visit": {
+      "dc_base": 12,
+      "dc_per_strength": 2,
+      "live_voice": 4
+    },
+    "bribe": {
+      "cred": 5,
+      "favor": 5
+    },
+    "outsource": {
+      "dc_base": 10,
+      "dc_per_strength": 3,
+      "gap": 5,
+      "weight": {
+        "streamer": 4,
+        "idol": 4,
+        "socialite": 2,
+        "fixer": 2
+      },
+      "skills": [
+        "perform",
+        "investigate",
+        "negotiate"
+      ]
+    },
+    "after": {
+      "major": {
+        "standing": -10,
+        "hostility": 10,
+        "subs_pct": 10,
+        "cred": 5
+      },
+      "minor": {
+        "standing": -5,
+        "hostility": 6,
+        "subs_pct": 5,
+        "cred": 2
+      },
+      "draw": {
+        "hostility": 3
+      },
+      "lost": {
+        "hostility": 5,
+        "cred": -3
+      }
+    },
+    "cells": {
+      "main_subs_pct": 2,
+      "circle_pop": 1,
+      "circle_tip": 50,
+      "street_cred": 1
+    },
+    "generic": {
+      "strength": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "actions": [
+        {
+          "do": "release",
+          "when": "always"
+        },
+        {
+          "do": "deny",
+          "when": "wind > 0"
+        },
+        {
+          "do": "mute",
+          "when": "your_voice >= 3"
+        },
+        {
+          "do": "counter",
+          "when": "wind > 1"
+        },
+        {
+          "do": "takedown",
+          "when": "hand >= 4"
+        }
+      ]
+    }
+  }
+]

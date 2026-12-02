@@ -91,7 +91,7 @@
       ],
       [
         30,
-        1.0
+        1
       ],
       [
         70,
@@ -106,7 +106,9 @@
     "id": "home",
     "triggers": {
       "home": 0.1,
-      "rest": 0.2
+      "rest": 0.2,
+      "weekly": 1,
+      "shop_trouble": 1
     },
     "priority": 3,
     "cooldown_hours": 6,
@@ -136,6 +138,20 @@
     "cooldown_hours": 24,
     "daily_cap": 1,
     "lost": "defer"
+  },
+  {
+    "id": "live",
+    "triggers": {
+      "live_mid": 0.35
+    },
+    "repeat_days": 3
+  },
+  {
+    "id": "channel",
+    "triggers": {
+      "episode": 0.2,
+      "channel_week": 0.3
+    }
   },
   {
     "id": "work",

@@ -334,14 +334,18 @@
     "name": "片場",
     "functions": [
       "work"
-    ]
+    ],
+    "edit": true
   },
   {
     "id": "theater",
     "name": "舞台與劇場",
     "functions": [
       "work"
-    ]
+    ],
+    "stage": {
+      "size": "theater"
+    }
   },
   {
     "id": "casino",

@@ -1,0 +1,49 @@
+[
+  {
+    "id": "hidden",
+    "name": "暗格",
+    "cost": 800,
+    "days": 1,
+    "effect": {
+      "key": "stash"
+    }
+  },
+  {
+    "id": "shield",
+    "name": "訊號屏蔽",
+    "cost": 1500,
+    "days": 2,
+    "effect": {
+      "key": "conceal",
+      "value": 1
+    }
+  },
+  {
+    "id": "power",
+    "name": "獨立電源",
+    "cost": 1200,
+    "days": 1,
+    "effect": {
+      "key": "power"
+    }
+  },
+  {
+    "id": "door",
+    "name": "加固門",
+    "cost": 600,
+    "days": 1,
+    "effect": {
+      "key": "door_dc",
+      "value": 4
+    }
+  },
+  {
+    "id": "camera",
+    "name": "監視器",
+    "cost": 400,
+    "days": 1,
+    "effect": {
+      "key": "camera"
+    }
+  }
+]

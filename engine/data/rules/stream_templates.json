@@ -1,0 +1,142 @@
+[
+  {
+    "id": "st_combat",
+    "name": "戰鬥直播",
+    "scope": "combat",
+    "highlights": [
+      {
+        "event": "crit",
+        "heat": 1
+      },
+      {
+        "event": "overload_foe",
+        "heat": 1
+      },
+      {
+        "event": "foe_down",
+        "heat": 1
+      }
+    ],
+    "goals": {
+      "pick": [
+        1,
+        3
+      ]
+    },
+    "risk": {
+      "hostility_mult": 1.5
+    }
+  },
+  {
+    "id": "st_commission",
+    "name": "副本直播",
+    "scope": "commission",
+    "highlights": [
+      {
+        "event": "stage_done",
+        "heat": 1
+      },
+      {
+        "event": "branch",
+        "heat": 1
+      },
+      {
+        "event": "battle_won",
+        "heat": 1
+      },
+      {
+        "event": "battle_lost",
+        "heat": 1
+      }
+    ],
+    "goals": "host",
+    "blocks": [
+      "stealth_branch"
+    ]
+  },
+  {
+    "id": "st_adult",
+    "name": "成人直播",
+    "scope": "adult",
+    "highlights": [
+      {
+        "event": "scene_act",
+        "heat": 1
+      }
+    ],
+    "max_from": {
+      "scene_act": 10
+    },
+    "goals": {
+      "pick": [
+        1,
+        3
+      ]
+    },
+    "start_heat": "fame_tier"
+  },
+  {
+    "id": "st_maze",
+    "name": "迷宮館直播",
+    "scope": "combat",
+    "highlights": [
+      {
+        "event": "crit",
+        "heat": 1
+      },
+      {
+        "event": "overload_foe",
+        "heat": 1
+      },
+      {
+        "event": "foe_down",
+        "heat": 1
+      },
+      {
+        "event": "layer_done",
+        "heat": 1
+      }
+    ],
+    "goals": {
+      "pick": [
+        1,
+        3
+      ]
+    },
+    "trace_round": 1
+  },
+  {
+    "id": "st_curtain",
+    "name": "內場直播",
+    "scope": "combat",
+    "highlights": [
+      {
+        "event": "crit",
+        "heat": 1
+      },
+      {
+        "event": "overload_foe",
+        "heat": 1
+      },
+      {
+        "event": "foe_down",
+        "heat": 1
+      },
+      {
+        "event": "battle_won",
+        "heat": 1
+      },
+      {
+        "event": "battle_lost",
+        "heat": 1
+      }
+    ],
+    "goals": {
+      "pick": [
+        1,
+        3
+      ]
+    },
+    "trace_round": 1
+  }
+]

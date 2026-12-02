@@ -1,0 +1,131 @@
+[
+  {
+    "id": "default",
+    "start_subs": 100,
+    "name_max": 20,
+    "churn": {
+      "active": 2,
+      "idle": 5
+    },
+    "reco_growth": 1,
+    "over_step": 500,
+    "quota_pct": 20,
+    "level_at": [
+      1000,
+      10000
+    ],
+    "seats": 2,
+    "flow_cred": 60,
+    "ai_subs": {
+      "pct": 2,
+      "min": 20
+    },
+    "max_catch_up": 8,
+    "log_keep": 10,
+    "tiers": {
+      "all": {
+        "subs": 1,
+        "tips": 1,
+        "ad": 1,
+        "fame": 0,
+        "cred": 0,
+        "cred_hard": 0,
+        "reco": 0,
+        "tags": []
+      },
+      "edgy": {
+        "subs": 1.3,
+        "tips": 1.5,
+        "ad": 0.5,
+        "fame": 1,
+        "cred": -1,
+        "cred_hard": -2,
+        "reco": 0,
+        "tags": []
+      },
+      "adult": {
+        "subs": 1.6,
+        "tips": 2.5,
+        "ad": 0.5,
+        "fame": 2,
+        "cred": -2,
+        "cred_hard": -4,
+        "reco": -1,
+        "tags": []
+      }
+    },
+    "grades": {
+      "flop": {
+        "views": 0.2,
+        "subs": -2,
+        "cred": -2
+      },
+      "ok": {
+        "views": 0.5,
+        "subs": 1,
+        "cred": 0
+      },
+      "good": {
+        "views": 1,
+        "subs": 3,
+        "cred": 1
+      },
+      "hit": {
+        "views": 3,
+        "subs": 10,
+        "cred": 2
+      }
+    },
+    "ad": {
+      "unit": 0.1,
+      "cred_div": 50
+    },
+    "tip_rate": 0.02,
+    "material": {
+      "div": 4,
+      "cap": 3,
+      "trust_hi": 8,
+      "trust_lo": 3
+    },
+    "gear": {
+      "bonus": [
+        1,
+        2,
+        3
+      ],
+      "portable_cut": 1,
+      "cap": 6,
+      "stream_cap": 3
+    },
+    "dc": {
+      "base": 12,
+      "no_media": 3
+    },
+    "producer": {
+      "bonus": 2,
+      "media_bonus": 4
+    },
+    "wage": {
+      "hired": 250,
+      "roster_div": 2
+    },
+    "plug_cred": -1,
+    "expose": 8,
+    "source": {
+      "q_min": 1,
+      "q_max": 2,
+      "types": [
+        "scandal",
+        "crime",
+        "celebrity",
+        "daily",
+        "battle"
+      ]
+    },
+    "slot_minutes": 240,
+    "paths": {
+      "anchor": "streamer",
+      "idol": "idol"
+    }
+  }
+]

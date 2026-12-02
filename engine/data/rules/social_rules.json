@@ -1,0 +1,92 @@
+[
+  {
+    "id": "default",
+    "minutes": 10,
+    "e": {
+      "fresh": {
+        "new": 2,
+        "ok": 1,
+        "old": 0
+      },
+      "exclusive": 2,
+      "involves": 1,
+      "quality_base": 3,
+      "max": 12
+    },
+    "fame": {
+      "pop_div": 200,
+      "fame_mult": 0.05,
+      "step": 30
+    },
+    "channel": {
+      "reco": 0.1,
+      "cred_base": 50,
+      "cred_div": 250,
+      "subs_per": 1000,
+      "subs_mult": 0.02,
+      "subs_cap": 0.2
+    },
+    "reach": {
+      "pct": 20,
+      "min": 30,
+      "e_mult": 0.15
+    },
+    "likes_pct": 10,
+    "comments_pct": 15,
+    "gain_pct": 20,
+    "fame_week_cap": 3,
+    "weekly": {
+      "subs_pct": 3,
+      "churn_pct": 3
+    },
+    "ai_followers": {
+      "pct": 2,
+      "min": 20
+    },
+    "posts_keep": 30,
+    "max_catch_up": 8,
+    "feed": {
+      "base": {
+        "passerby": 20,
+        "acquaintance": 50,
+        "celebrity": 300,
+        "rumor": 150
+      },
+      "spread": {
+        "low": 0.5,
+        "high": 1.5
+      },
+      "comments_pct": 10,
+      "days": 3,
+      "max": 30,
+      "known_affinity": 30,
+      "sources": [
+        {
+          "action": "npc.life",
+          "unit": "beat",
+          "beat": "npc.life",
+          "as": "npc",
+          "text": "{summary}"
+        },
+        {
+          "action": "commission.finish",
+          "unit": "report",
+          "as": "witness",
+          "text": "路過的人拍到一角：{summary}"
+        },
+        {
+          "action": "event.close",
+          "unit": "report",
+          "as": "party",
+          "text": "當事人說：{summary}"
+        }
+      ],
+      "adult_text": "發了一則不方便細說的貼文。"
+    },
+    "texts": {
+      "footage": "{title}",
+      "clip": "「{title}」{intro}",
+      "clip_plain": "「{title}」"
+    }
+  }
+]

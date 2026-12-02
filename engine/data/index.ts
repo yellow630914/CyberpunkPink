@@ -61,6 +61,25 @@ import curtainRules from './rules/curtain_rules.json'
 import gearRules from './rules/gear_rules.json'
 import unregRules from './rules/unreg_rules.json'
 import auctionRules from './rules/auction_rules.json'
+import mediaRules from './rules/media_rules.json'
+import footageAngles from './rules/footage_angles.json'
+import channelRules from './rules/channel_rules.json'
+import shows from './rules/shows.json'
+import liveRules from './rules/live_rules.json'
+import streamTemplates from './rules/stream_templates.json'
+import socialRules from './rules/social_rules.json'
+import opinionRules from './rules/opinion_rules.json'
+import topicKinds from './rules/topic_kinds.json'
+import prActions from './rules/pr_actions.json'
+import opinionCards from './rules/opinion_cards.json'
+import cityCards from './rules/city_cards.json'
+import idolRules from './rules/idol_rules.json'
+import awayRules from './rules/away_rules.json'
+import awayJobs from './rules/away_jobs.json'
+import homeRules from './rules/home_rules.json'
+import homeMods from './rules/home_mods.json'
+import staffJobs from './rules/staff_jobs.json'
+import shopKinds from './rules/shop_kinds.json'
 import maps from './world/maps.json'
 import factions from './world/factions.json'
 import npcs from './world/npcs.json'
@@ -90,6 +109,10 @@ export const CORE_PACK: ContentPack = {
     cyber_rule: cyberRules, craft_rule: craftRules, medical_rule: medicalRules, drug_rule: drugRules, sink_rule: sinkRules, lure_rule: lureRules,
     malware_rule: malwareRules, tuning_rule: tuningRules, contract_rule: contractRules, night_rule: nightRules, arena_rule: arenaRules,
     curtain_rule: curtainRules, gear_rule: gearRules, unreg_rule: unregRules, auction_rule: auctionRules,
+    // M5 的規則表（dev/work/M5-data-rules.md）：只有數字與種類表，不含內容（議題、公關對手、直播目標、住處、家具、具名的牌、店面的事件都不在）；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M5
+    media_rule: mediaRules, footage_angle: footageAngles, channel_rule: channelRules, show: shows, live_rule: liveRules, stream_template: streamTemplates, social_rule: socialRules,
+    opinion_rule: opinionRules, topic_kind: topicKinds, pr_action: prActions, opinion_card: opinionCards, city_card: cityCards, idol_rule: idolRules,
+    away_rule: awayRules, away_job: awayJobs, home_rule: homeRules, home_mod: homeMods, staff_job: staffJobs, shop_kind: shopKinds,
   },
 }
 
@@ -294,4 +317,87 @@ export const PROVISIONAL_M4: Record<string, Record<string, string>> = {
   },
   ability_rule: { skill_xp_per_level: 'M4-abilities-m4（暫定）', skill_free_max: 'M4-abilities-m4（暫定）', respec_price_per_xp: 'M4-abilities-m4（暫定）', respec_minutes: 'M4-abilities-m4（暫定）', teach: 'M4-training（暫定）', tutor: 'P85' },
   security_rule: { sink_notice: 'P17（暫定）', sink_stop: 'P17（暫定）', sink_hostility: 'P17（暫定）', sink_see: 'P21', cyber_fine: 'M4-security-m4（暫定）', cyber_lock_hours: 'M4-security-m4（暫定）', cyber_hostility: 'M4-security-m4（暫定）' },
+}
+
+/**
+ * M5 新增的規則表的出處（dev/work/M5-data-rules.md）。每一張的數字等於那個功能匯出的 DEFAULT_…（以功能的預設為準，設計書的數字已同步過）；
+ * 設計書沒有逐格寫死的見 PROVISIONAL_M5。只有數字與種類表，不含內容（議題、公關對手、直播目標、住處、家具、具名的牌、店面的事件都不在）。
+ */
+export const SOURCES_M5: Record<string, string> = {
+  media_rule: 'MEDIA 1.1 節（來源對類型的預設）、第 2、2.1 節（品質、舊貨、新鮮度、三次）、第 3 節（剪的三個數字：看點、可信、風險；剪片 240 分鐘）、第 5 節（上架、賣斷、談判、保命符、偽造）；dev/adr/0020 V2、V4～V11、V53、V64',
+  footage_angle: 'MEDIA 第 3 節的兩張表（七種角度：適用的類型、看點／可信／風險的修正）；OPINION 4.3a 節（進牌庫是哪一種：說法、料、燃料、不能當牌）；dev/adr/0020 V9（上架的範本）',
+  channel_rule: 'MEDIA 4.1～4.6、4.8 節（訂閱從 100 起算、流失 2%／5%、成人檔三段、評價表四列、廣告與打賞、料的加成、設備上限、薪水）；dev/adr/0020 V12～V19',
+  show: 'MEDIA 4.3 節（現場、專題、八卦、雜談）、4.3a 節（公演、獨家）；每集的檢定與評價 4.4 節',
+  live_rule: 'MEDIA 1.2 節（每點熱度 6 個訂閱、打賞 8）、1.3 節（時段直播的四種、難度 10／13／16／19、熱度 +0／+1／+3／+6、最高 12、方向三種）、第 6 節（第一人稱）；dev/adr/0020 V24、V25、V27、V28、V66',
+  stream_template: 'MEDIA 1.2 節的表（戰鬥、副本、成人三筆）；DATA 第 11 節；第三波的迷宮館與簾後館（內場直播）兩筆照 M5-live-houses',
+  social_rule: 'MEDIA 第 13 節（發文的算式：互動分、名聲指數、頻道指數、觸及、愛心 10%、留言 15%、新追蹤 20%；每週 3%；動態牆的基數與來源對照）；dev/adr/0020 V29、V30',
+  opinion_rule: 'OPINION 第 3～6、9 節（回合、手牌、編輯點、防守 2 與 3、範圍、結果的門檻、等級的加成、拆穿、找上門、收買、外包、後果、格子的加成）；dev/adr/0020 V33～V41',
+  topic_kind: 'OPINION 3.2 節（五種議題的開場與勝利條件）、5.1 節（四列預設分數：大眾、小眾、街頭、偶像；每列九格、0～3、總分 10～12）',
+  pr_action: 'OPINION 5.2 節（對手的九種行動與公關點）；另外六個鏡像對手用的行動（OPINION 5.4 節的另一個主播）；公關點 = 強度 × 2 在 opinion_rule 以外的 foe.ts 算',
+  opinion_card: 'OPINION 4.3 節（基本牌與手段牌）；dev/adr/0020 V33、V34（內幕牌）。素材與片轉成的牌不是這張表（4.3a 節）',
+  city_card: 'OPINION 5.3 節（六張城市事件）；dev/adr/0020 V34',
+  idol_rule: 'MEDIA 第 9 節（親衛隊的門檻 20／40／60／80 與次數、做過頭、握手會、人氣的漲跌）；dev/adr/0020 V42、V43',
+  away_rule: 'FIXER 第 7 節（派工的算式、錢的表、出事）；dev/adr/0020 V44、V45（第二波）',
+  away_job: 'FIXER 第 7 節（派工的五種：小差事、打工、踩點、收帳、場地）（第二波）',
+  home_rule: 'DOWNTIME 第 7 節（買斷、押金、搬家、升級、上限、用途、舒適度三段、套組、同居與訪客的 DC、上門的式子）、7.11 節與 4.1b 節（home_rule.shop：營運費、DC、四級倍率、每班加成）；dev/adr/0020 V46～V51、V61、V62（第二波）。deposit_weeks、lock_weeks、rent_order 三個鍵從 rest_rule 搬來',
+  home_mod: 'DOWNTIME 7.2 節的改裝五種（暗格、屏蔽、電力、門、監視器）（第二波）',
+  staff_job: 'DOWNTIME 7.8 節的家務六種（女僕、家用機娘、廚子、看門的、店長、店員）（第二波）',
+  shop_kind: 'DOWNTIME 7.11 節與 4.1b 節的店面五種（酒吧、診所、小型人偶館、轉播站、同人工坊：裝潢、每週基礎營收、經營的檢定、每班的獎勵）；dev/adr/0020 V51、V61（第二波）。districts 沒有寫（見回報）',
+}
+
+/** M5 補在既有規則表上的欄位的出處（接在 SOURCES 與 SOURCES_M4 同一種類的出處後面看）。 */
+export const SOURCES_M5_SUPPLEMENT: Record<string, string> = {
+  netcombat_rule: 'M5：crowd（群眾：召集與圍觀的場地效果；M5-crowd、dev/adr/0020 第十三節）',
+  maze_rule: 'M5：live（迷宮館直播：觀看數級距的門檻；M5-live-houses）',
+  curtain_rule: 'M5：heat.live、live_tips_mult（內場直播；V56）與 board（檔期榜；V60、M5-curtain-board）',
+  cyber_rule: 'M5：home_surgery_max（家裡的診療室能裝的侵入度上限；M5-home-links）',
+  craft_rule: 'M5：home_workshop（家裡的工作間；DOWNTIME 7.5 節、M5-home-furnish）',
+  sink_rule: 'M5：decay.snug（舒適度「安穩」每週沉溺自然下降再 −1；DOWNTIME 7.6 節）',
+  commission_rule: 'M5：op_lost_alert、op_lost_hostility、op_enemy_hostility、op_bribe_favor（輿論面；M5-commission-opinion、V38）',
+  fixer_rule: 'M5：opinion（生成帶輿論面的委託：強度、分數列、議題類型的素材、踩點的開場、直播目標；M5-fixer-opinion、OPINION 3.2、5.1 節）',
+  event_rule: 'M5：startable（指示 start 可以開的活動；M5-opinion-desk）',
+  event_scope: 'M5：live（EVENTS 3.3 節直播那一列：live_mid 35%；V16 的 channel：episode 20%、channel_week 30%；home 補 weekly 與 shop_trouble）',
+  facility_type: 'M5：studio 的 edit（剪輯設備；MEDIA 第 3 節）、theater 的 stage（公演的舞台大小；MEDIA 4.3a 節、V20）。示範值',
+  rest_rule: 'M5：deposit_weeks、lock_weeks、rent_order 搬到 home_rule（DOWNTIME 7.2、5.1 節）；睡一覺的回復率（home_rates）留在這裡',
+}
+
+/**
+ * M5 規則表裡設計書沒有逐格寫死、暫定的格子（平衡在另一個工作階段做）：種類 → { 欄位（點號是裡面一層）: 對到 dev/adr/0020 的哪一個 V 編號（或哪一張工單） }。
+ * 數字都是功能內建的預設（DEFAULT_…）；這裡只列「設計書完全沒寫、或功能自己挑的」。event_scope 的鍵是「範圍.觸發點」。
+ */
+export const PROVISIONAL_M5: Record<string, Record<string, string>> = {
+  media_rule: {
+    source_type: 'V2、V4', quality: 'V5', trust: 'V5（MEDIA 第 3 節的暫定算式）', risk: 'V8', old_days: 'V5', fresh_days: 'V5', forge: 'V7', upload: 'V9', sell: 'V10', deal: 'V10', keep: 'V11',
+    pov: 'V64（M5-media-pov）', cam: 'M5-media-cam（暫定）', 'upload.house_tip': 'V53（M5-live-houses）', 'upload.public_mult': 'V53（M5-live-houses）',
+  },
+  channel_rule: {
+    churn: 'V12', reco_growth: 'V13', over_step: 'M5-channel（暫定）', quota_pct: 'M5-channel（暫定）', flow_cred: 'M5-channel（暫定）', ai_subs: '0020 第十三節（暫定）', wage: 'V15', gear: 'V17', plug_cred: 'V19',
+    expose: 'M5-channel-shows（暫定）', source: 'M5-channel-shows（暫定）', slot_minutes: 'M5-channel-shows（暫定）', ad: 'MEDIA 4.4 節（暫定）', material: 'MEDIA 4.4 節與 M5-channel-shows（暫定）',
+  },
+  live_rule: {
+    heat_subs: 'V25', heat_tips: 'V25', views_div: 'V25', viewers: 'M5-live（暫定）', tiers: 'M5-live（暫定）', adult_cap: 'V24', consent: 'V24', fame_step: 'V24', exposure_step: 'V24',
+    highlight_keep: 'M5-live（暫定）', log_keep: 'M5-live（暫定）', first_person: 'MEDIA 第 6 節（待平衡）', trace_round: 'MEDIA 第 6 節（暫定 1）', adult_scene: 'V66', adult_rounds_per_hour: 'V66', scene_heat: 'V66',
+    'slot.text_max': 'V28（暫定 200 字）', 'slot.custom': 'V28', 'slot.pop_div': 'V27', 'slot.gear_cap': 'V27',
+  },
+  social_rule: { minutes: 'V29', e: 'V29（MEDIA 13.1 暫定算法）', reach: 'V29', weekly: 'V29', feed: 'V30', ai_followers: '0020 第十三節（暫定）', posts_keep: 'V29（暫定）', max_catch_up: 'V29（暫定）' },
+  opinion_rule: {
+    big_gap: 'V33', grade_fuel: 'V33', line_cred: 'V34', army: 'V34', fake: 'V34', mute: 'V34', shift: 'V34', sweeps: 'V39', pr_by_difficulty: 'V39', ep_paths: 'V40', ep_cap_max: 'V40', bring_max: 'V34',
+    deck: 'V34', fame: 'V40', self: 'V34', visit: 'V35', bribe: 'V36', outsource: 'V35（外包，暫定）', after: 'V37、V38、V41', cells: 'V41', generic: 'V39',
+  },
+  idol_rule: { tiers: 'V42', uses_per_tier: 'V42', far: 'V42', handshake: 'V43', live: 'V43', weekly: 'V43', open: 'V42', army: 'V42', concert_bonus: 'V43', sing: 'V43', ask: 'V42' },
+  away_rule: { dc_base: 'V44', dc_per_grade: 'V44', money: 'V44', gig: 'V44', work: 'V44', collect_per_grade: 'V44', reliability_low: 'V44', reliability_default: 'V44', trouble: 'V45', face: 'V44', pool: 'V44', order: 'V44' },
+  home_rule: {
+    move_hired_hours: 'M5-home-base（暫定 4 小時）', safe_max: 'V46', conceal_max: 'V50', fake_id_conceal: 'V50', upgrades: 'V47', limits: 'V47', hidden_slots: 'V49',
+    people: 'V50', 'people.visit_base': 'V50', 'people.visit_conceal': 'V50', 'people.visit_double': 'V50', 'people.burgle_dc': 'V49', shop: 'V51、V61',
+  },
+  shop_kind: { relay: 'V51（轉播站的每班獎勵與階段）', doll: 'V51', bar: 'V51', clinic: 'V51', workshop: 'V51' },
+  curtain_rule: { 'heat.live': 'V56', live_tips_mult: 'V56', board: 'V60' },
+  maze_rule: { live: 'M5-live-houses（暫定）' },
+  netcombat_rule: { crowd: 'M5-crowd（暫定）' },
+  commission_rule: { op_lost_alert: 'V38', op_lost_hostility: 'V38', op_enemy_hostility: 'V38', op_bribe_favor: 'V36' },
+  fixer_rule: { opinion: 'M5-fixer-opinion（暫定：強度、分數列、議題素材、踩點的開場）' },
+  event_scope: {
+    'live.live_mid': 'EVENTS 3.3 節（35%；擦邊與挑釁標籤 +10% 沒有地方寫，見回報）', 'channel.episode': 'V16（20%）', 'channel.channel_week': 'V16（30%）',
+    'home.weekly': 'M5-data-rules（機率先給 1：上門與討債的那一擲引擎已經擲過）', 'home.shop_trouble': 'M5-data-rules（機率先給 1：大失敗那一週引擎才發）',
+  },
 }

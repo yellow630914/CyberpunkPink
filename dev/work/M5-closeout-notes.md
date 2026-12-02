@@ -72,3 +72,4 @@
 - （M5-live-houses）紅：M3/M4-data-rules（maze_rule、curtain_rule 新欄位資料沒補，M5-data-rules）；cyber/craft/sink_rule 資料與預設不一致（別張）；vue-tsc 2（畫面那一半補空預覽欄位）。內容需要時再做 live-slot 的 tips_mult 效果。
 - （收尾）核對 house.cut（館方抽兩成）怎麼套在訂閱與打賞上，DATA 寫預設值。
 - （M5 畫面：live-houses／curtain-board）引擎缺：FallView 給內場直播倍數與內場帶有沒有給。
+- （M5-data-rules 回報）shop_kinds 資料沒寫 districts（區是世界內容，寫了載不進）→ readyShop 在區表空時略過檢查，或匯入後補；rest/model.ts 的 deposit_weeks／lock_weeks／rent_order 要從 DEFAULT_REST_RULES 拿掉；「轉播站 edit」暫放在 studio（轉播站不是設施種類，要確認）；EVENTS 3.3 直播「標籤擦邊、挑釁 +10%」與頻道「翻車 +15、成人檔 +10」範圍表沒地方寫——設計書標尚未實作或範圍表加加成欄；全套紅 6：picks 未宣告（M1-picks、battle-m1-followups）、run.say 標籤、B022 aiKinds 缺 home_* 效果、defeat.entry 缺 commit:contract.choose（contract 探針與 M4-contract-props 邊界）。

@@ -1,0 +1,65 @@
+[
+  {
+    "id": "card_interview",
+    "name": "採訪",
+    "kind": "fuel",
+    "cost": 1,
+    "voice": 2,
+    "basic": 3
+  },
+  {
+    "id": "card_boost",
+    "name": "加碼",
+    "kind": "fuel",
+    "cost": 2,
+    "voice": 3,
+    "basic": 1
+  },
+  {
+    "id": "card_wind",
+    "name": "帶風向",
+    "kind": "line",
+    "cost": 1,
+    "wind": 1,
+    "basic": 2
+  },
+  {
+    "id": "card_guard",
+    "name": "設防",
+    "kind": "means",
+    "cost": 1,
+    "means": "guard",
+    "basic": 1
+  },
+  {
+    "id": "card_mute",
+    "name": "降流",
+    "kind": "means",
+    "cost": 1,
+    "means": "mute",
+    "basic": 1
+  },
+  {
+    "id": "card_shift",
+    "name": "轉移焦點",
+    "kind": "means",
+    "cost": 1,
+    "means": "shift",
+    "basic": 1
+  },
+  {
+    "id": "card_army",
+    "name": "水軍",
+    "kind": "means",
+    "cost": 1,
+    "means": "army"
+  },
+  {
+    "id": "card_inside_scoop",
+    "name": "內幕",
+    "kind": "fuel",
+    "cost": 2,
+    "voice": 4,
+    "inside": true
+  }
+]

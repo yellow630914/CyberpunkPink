@@ -1,0 +1,235 @@
+[
+  {
+    "id": "live_news",
+    "name": "現場",
+    "skills": [
+      "streetwise",
+      "perform"
+    ],
+    "slots": 1,
+    "cost": 300,
+    "accepts": [
+      "battle",
+      "celebrity",
+      "daily",
+      "scandal"
+    ],
+    "min_quality": 1,
+    "adult_accepts": [
+      "intimate"
+    ],
+    "cred_affected": true,
+    "materials": [
+      1,
+      3
+    ],
+    "gear": [
+      "lens",
+      "mic",
+      "edit"
+    ]
+  },
+  {
+    "id": "feature",
+    "name": "專題",
+    "skills": [
+      "investigate"
+    ],
+    "slots": 2,
+    "cost": 800,
+    "accepts": [
+      "crime"
+    ],
+    "min_quality": 3,
+    "adult_accepts": [
+      "intimate"
+    ],
+    "cred_affected": true,
+    "adult_needs_media": true,
+    "materials": [
+      1,
+      3
+    ],
+    "gear": [
+      "lens",
+      "mic",
+      "edit"
+    ]
+  },
+  {
+    "id": "gossip",
+    "name": "八卦",
+    "skills": [
+      "negotiate",
+      "perform"
+    ],
+    "slots": 1,
+    "cost": 200,
+    "accepts": [
+      "scandal",
+      "intimate",
+      "celebrity"
+    ],
+    "min_quality": 2,
+    "materials": [
+      1,
+      3
+    ],
+    "gear": [
+      "mic",
+      "light",
+      "edit"
+    ]
+  },
+  {
+    "id": "talk",
+    "name": "雜談",
+    "skills": [
+      "perform",
+      "negotiate"
+    ],
+    "slots": 1,
+    "cost": 100,
+    "accepts": "any",
+    "min_quality": 1,
+    "adult_needs_media": true,
+    "materials": [
+      1,
+      3
+    ],
+    "gear": [
+      "lens",
+      "mic",
+      "light",
+      "edit"
+    ]
+  },
+  {
+    "id": "concert",
+    "name": "公演",
+    "skills": [
+      "perform"
+    ],
+    "slots": 1,
+    "cost": {
+      "basement": 200,
+      "livehouse": 600,
+      "theater": 1500,
+      "festival": 3000,
+      "dome": 3000
+    },
+    "accepts": [
+      "daily",
+      "celebrity"
+    ],
+    "min_quality": 1,
+    "venue": "stage",
+    "materials": [
+      0,
+      3
+    ],
+    "material_bonus": {
+      "types": [
+        "daily",
+        "celebrity"
+      ],
+      "each": 1,
+      "max": 2
+    },
+    "requires": {
+      "kind": "channel_path",
+      "path": "idol",
+      "min": 1
+    },
+    "adult_sizes": [
+      "basement",
+      "livehouse"
+    ],
+    "gear": [
+      "mic",
+      "light"
+    ],
+    "on_grade": {
+      "flop": [
+        {
+          "kind": "popularity",
+          "key": "$host",
+          "amount": -2
+        }
+      ],
+      "ok": [
+        {
+          "kind": "popularity",
+          "key": "$host",
+          "amount": 1
+        }
+      ],
+      "good": [
+        {
+          "kind": "popularity",
+          "key": "$host",
+          "amount": 3
+        }
+      ],
+      "hit": [
+        {
+          "kind": "popularity",
+          "key": "$host",
+          "amount": 6
+        }
+      ]
+    }
+  },
+  {
+    "id": "scoop",
+    "name": "獨家",
+    "skills": [
+      "investigate",
+      "perform"
+    ],
+    "slots": 1,
+    "cost": 500,
+    "accepts": [
+      "crime",
+      "scandal"
+    ],
+    "min_quality": 3,
+    "adult_accepts": [
+      "intimate"
+    ],
+    "materials": [
+      1,
+      1
+    ],
+    "requires": {
+      "kind": "channel_path",
+      "path": "anchor",
+      "min": 1
+    },
+    "scoop": true,
+    "gear": [
+      "mic",
+      "edit"
+    ],
+    "on_grade": {
+      "flop": [
+        {
+          "kind": "credibility",
+          "amount": -4
+        }
+      ],
+      "good": [
+        {
+          "kind": "credibility",
+          "amount": 2
+        }
+      ],
+      "hit": [
+        {
+          "kind": "credibility",
+          "amount": 3
+        }
+      ]
+    }
+  }
+]

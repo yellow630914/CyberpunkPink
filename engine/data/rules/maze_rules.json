@@ -130,6 +130,10 @@
     "mimic_foes": [
       "minion",
       "minion"
-    ]
+    ],
+    "live": {
+      "hot": 0,
+      "blast": 1
+    }
   }
 ]

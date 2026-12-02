@@ -1,0 +1,73 @@
+[
+  {
+    "id": "default",
+    "path": "idol",
+    "tiers": [
+      20,
+      40,
+      60,
+      80
+    ],
+    "uses_per_tier": 1,
+    "far": {
+      "hit": 2,
+      "hit_unseen": 3,
+      "unseen_pop": 60,
+      "hostility": 1
+    },
+    "handshake": {
+      "shows": [
+        "concert"
+      ],
+      "pop": 2,
+      "tips_mult": 1.5,
+      "load": 5,
+      "extra_slots": 1,
+      "daily": "handshake",
+      "skill": {
+        "income_pct": 50,
+        "pop": 1,
+        "load_pct": 30
+      }
+    },
+    "live": {
+      "heat": 10,
+      "pop": 1
+    },
+    "weekly": {
+      "unseen": -1
+    },
+    "open": {
+      "tier": 2,
+      "cell": "fanclub",
+      "wind": 1
+    },
+    "army": {
+      "tier": 1,
+      "risk": 3
+    },
+    "concert_bonus": 1,
+    "sing": {
+      "slots": 1,
+      "subs_pct": 0.5,
+      "subs_min": 2,
+      "pop_div": 2,
+      "pop_cap": 3,
+      "daily": "sing",
+      "flag": "idol_signed"
+    },
+    "ask": {
+      "effects": [
+        "clue",
+        "rumor"
+      ]
+    },
+    "looks": [
+      "還沒有人替你跑腿。",
+      "十幾個熟面孔。",
+      "有隊長、有制服。",
+      "一區之內叫得動上百人。",
+      "有地盤、有收入。"
+    ]
+  }
+]
