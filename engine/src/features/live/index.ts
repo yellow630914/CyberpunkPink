@@ -65,6 +65,8 @@ export const liveFeature: Feature = {
     installConditions(k)
     installSlotEffects(k)
     installAi(k)
+    // AI 寫的字（stream_goal、stream_chat）在直播進行中才寫得回去：任何一層活動都放行文字槽的提交（system 的 text.fill，不能動數字）；戰鬥與等著選的戰敗照核心的規定不收（缺的介面見回報）
+    k.activity.allowEverywhere('commit:text.fill', OWNER, ['battle', 'defeat'])
 
     // 活動直播：疊在別的活動上，全部放行（宿主照常擋它自己要擋的）；開播與收播（commit:live.）在每一層活動裡都做得了：
     // 不列例外（戰鬥第一輪要開得了、任何一層裡都要收播得了；M4 的 B030 就是簾後館漏列了外面那一層 dive）。

@@ -26,7 +26,10 @@ import {
 import { memberOf } from './member'
 import { readRun } from './bid'
 import { giveProblems } from './give'
+import { installAi } from './ai'
 
+export { CERT_MAX as AUCTION_CERT_MAX, PATTER_MAX as AUCTION_PATTER_MAX, certRefs } from './ai'
+export { CERT_SLOT as AUCTION_CERT_SLOT, PATTER_SLOT as AUCTION_PATTER_SLOT, certOf as auctionCertOf } from './model'
 export { DEFAULT_AUCTION_RULES, auctionOf, auctionRules, auctionRuleProblems, kindName, lotKey, KIND_NAME, LOT_KINDS, DEFAULT_CERT } from './model'
 export type { AuctionRules, AuctionState, BidderEntry, HouseEntry, LookResult, LotEntry, LotKind, MemberRecord } from './model'
 export { SESSION_STAGE_NAME, housesHere, inPreview, sessionAt, sessionOf, stageOf } from './session'
@@ -101,6 +104,9 @@ export const auctionFeature: Feature = {
       refs: (e) => (e.npc !== undefined ? [['npc', e.npc]] : []),
     })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: auctionRuleProblems })
+    installAi(k)
+    // 鑑定書與口白（auction_cert、auction_patter）寫回去時一場拍賣還在進行：活動放行文字槽的提交（system 的 text.fill，不能動數字）；戰鬥與等著選的戰敗照核心的規定不收
+    k.activity.allowEverywhere('commit:text.fill', OWNER, ['battle', 'defeat'])
 
     // ---- 變更 ----
     k.changes.register<PatchChange>({
