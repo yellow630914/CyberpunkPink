@@ -62,3 +62,4 @@
 - （M5-home-links 回報）核心 `rest.done` 加選填 `spot`（現在用狀態副本的旗標 `rest.sleeping_at` 繞，cpp-architect 換掉）；暗格內容搬家時留在舊家——使用者定「都跟著走」，暗格內容也要搬（收尾修正批）；cyberware modify／bridge 是否比照在家侵入度上限；接入室多人一起潛沒檢查隊友有沒有橋與艙數上限；sink view 沒顯示 snug 額外下降；示意包要二級住處＋工作台（M5-ui-home）；`at_own_shop` 欄位暫寫 `shop: 'relay'`，與 M5-shop 對齊。
 - （使用者 2026-12-02）躲風頭的人住在據點時敵對值消退 ×2：security 讀 `home_resident { npc }` 接上；討債改成欠繳滿 2 週起每週一一件（確認 home weekly 照此）。
 - （M6）關係標籤 `rel`：條件 `relation_tag`／`lover`（含契約主僕關係戀人）、效果 `relation_tag`（AI 只能提議），同居設伴侶、搬走改前任（NPC_SYSTEM 7.2）。
+- （M5-shop 回報）全套紅 9：pick.*、media run.say、camera 圖示、B022 封閉清單缺 home_burgle／home_expose／home_take／home_visitor、M3／M4 規則資料與預設不一致（deck、netcombat、netrun、maze、craft、cyber、sink）、contract 探針。下游：medical 診所治療 −30% 與 craft 同人工坊訂做讀 `has_shop { shop }`；EVENTS 3.1 補 `shop_trouble` 範圍；附帶效果多數未註冊。

@@ -59,3 +59,11 @@ M5-home-people、M5-away（`away.jobs` 的宣告；沒有也跑得起來）、M5
 ## 做完了（cpp-feature，2026-12-02）
 
 引擎 `features/home/` 新增 `shopModel.ts`（shop_kind 五筆內建與格式、`home_rule.shop` 規則）、`shop.ts`（開店、店長、每週營收與結算、附帶、在自己的店工作、階段、shopView）、`shopGate.ts`（三級一樓店面圖進不進得去）、`shopInstall.ts`（內容種類、條件 `has_shop`／`at_own_shop`、記號變更 `shop.mark`、掛點 `away.jobs`、`report.after`）。改 `model.ts`（`Base.store`、`ShopRow`、`ShopLast`、`storeReleaseChanges`）、`index.ts`（帳單收集與結算、`studio_slots`、`home_rule` 驗證、匯出）、`enter.ts`（進門補一樓的牆）、`place.ts`（沒開店一樓擺不了）、`people.ts`（`extraResidentCap`）、`weekly.ts`（黑診所的 `shop_bonus`、上門 `at_shop`）、`uses.ts`（一樓列 `shop` 入口）、`ops.ts`（退租、賣掉放走店長；搬家雇來的店長不跟著搬）；`features/work/index.ts`（`usesOf` 在 `at_own_shop` 成立時多列 `shop.shift`）。測試 `engine/tests/features/M5-shop.test.ts`（50 條）。
+
+### 補：驗收與回報用的細節（cpp-feature 接手檢查，2026-12-02）
+
+- 測試：`M5-shop.test.ts` 50 條全過；M5-home-*、M2-work、M5-away、M5-channel-*、M5-media-* 共 13 檔 631 條過；分層檢查 29 條過；`npx tsc --noEmit` 乾淨。全套 `npx vitest run`：9 條紅、都不是這一張（commission 的 pick 宣告、media 的 `run.say` 標籤、`camera` 圖示、`home_burgle/home_expose/home_take/home_visitor` 沒進 B022 的 aiKinds 封閉清單、M3/M4 的 deck/netcombat/netrun/maze/craft/cyber/sink 規則資料與預設不同、contract 探針）。
+- 暫定讀法：(1) 沒店長又沒待滿一班：不營業（無收入、無營運費、無附帶）；(2) 營收與營運費拆兩項（收入先入帳、營運費第 9 項扣帳戶），大失敗會賠錢、不夾 0；營運費付不出：那週不開店、已入帳的收入不收回；(3) 階段倍率 `stage_mult` [1, 1.5, 2.5] 乘在每班獎勵的機率上，獎勵一班只擲一次、各項佔一段機率，再乘時數比例與檢定結果倍率 `degree_reward`（大成功 1.5／成功 1／失敗 0.5／大失敗 0）；(4) 雇來的店長擲檢定加值 +2（`hired_bonus`）；(5) 黑診所市警上門機率視同敵對 +20（`black_clinic`）；(6) 加盟抽三成直接乘在營收上；(7) 店面狀態存在 `Base.store`（工單寫 `shop`，但 `Base.shop` 已是升級時選的種類，所以改名）。
+- 工單沒寫但做了：動作 `shop.trouble`（帳單報告後接一份，帶 `shop_trouble` 觸發點）、記號變更 `shop.mark`、旗標 `doujin_stall`、`clinic_license`、`eden_franchise`；`has_shop` 與 `at_own_shop` 的種類欄位名是 `shop`（照派工單）；一樓沒開店時家具擺不進、連接格是牆；退租與賣掉放走名冊店長；搬家雇來的店長不跟著搬；`hereUses` 在一樓列 `shop` 入口。
+- 要註冊的效果（沒人註冊就略過）：`clue`（from: shop、shop_lesson、shop_guest、shop_blueprint）、`owed_to_pc`、`affinity`、`item`（spare_part、doujin_part）、`fame`、`insight`、`subs`、`footage`、`favor`（doujin）、`hostility`（eden）。
+- 下游：診所治療折扣 −30%（medical）與同人工坊接訂做（craft）讀 `has_shop { shop }`；media 剪片地點與 channel 轉播站已由 home-links 用 `at_own_shop { shop: 'relay' }` 接上；`shop_trouble` 觸發點在 EVENTS 3.1 還沒有對應範圍；店面的事件、客人、任務線沒寫。
