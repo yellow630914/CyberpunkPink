@@ -307,6 +307,8 @@ export function useBattle(opts: BattleOpts) {
     const err = engine.retryBattle()
     if (err) { hint.value = err; return }
     hint.value = ''
+    // 不從戰鬥來的戰敗（輿論戰被帶走）：回去之後沒有戰鬥，輿論面由 store 再開一次，畫面會自己換過去
+    if (!engine.inBattle) return
     resetSel()
     lines.value = []
     // 重來之後是一場新的戰鬥：開場的紀錄照引擎已經提交的報告重建

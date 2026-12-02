@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed } from '@engine/src'
+import { lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx } from '@engine/src'
 import type { ActStatus, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -17,12 +17,13 @@ import * as auctionFx from '@engine/src/features/auction'
 import * as mediaFx from '@engine/src/features/media'
 import * as channelFx from '@engine/src/features/channel'
 import * as liveFx from '@engine/src/features/live'
+import * as opinionFx from '@engine/src/features/opinion'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
 import { abilitiesOf, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, PathEntry } from '@engine/src/features/abilities'
-import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, skipDefeat, watchDefeat } from '@engine/src/features/defeat'
+import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
 import type { AuxChance, CommissionView } from '@engine/src/features/commission'
@@ -114,6 +115,23 @@ export interface LiveSessionMemo { id: string; mode: string; name: string; goals
 /** 一張結算卡：引擎記的那一筆（熱度、達成幾條、訂閱、打賞、有沒有留下紀錄）加直播進行中抄下的目標字 */
 export interface LiveSettleCard { seq: number; entry: liveFx.LiveSettled; memo: LiveSessionMemo }
 
+/** 一場輿論戰結束時的結算卡（M5-ui-opinion）：引擎結束那一份報告的結果、句子與變更的每一行，加上結束前最後一眼的棋盤（分數、料、對手）；數字都是引擎的，不算 */
+export interface OpinionEndCard {
+  seq: number
+  action: string
+  /** 結果的四級（major、minor、draw、lost）或 captured（被帶走）、bribed 之類報告自己的 result */
+  outcome: string
+  summary: string
+  /** 報告每一拍的字 */
+  beats: string[]
+  /** 報告變更的每一行（引擎的 k.changes.describe） */
+  changes: string[]
+  /** 結束前最後一次看到的戰役（戰役在同一份報告裡結束時，結果還沒寫進去：分數是那時的） */
+  war: opinionFx.OpinionView | null
+  /** 報告帶出去的後續（被帶走：戰敗的入口） */
+  launched: boolean
+}
+
 export interface EndRecord {
   seq: number
   action: string
@@ -167,6 +185,7 @@ export const useEngine = defineStore('engine', () => {
     undoSize.value = game.undo.size
     refreshSteps()
     rememberLive()
+    rememberWar()
   }
   /**
    * 這一步提交新產生的報告（引擎每次提交通知的那一份）：App 靠它開帳單、顯示通知。
@@ -200,7 +219,7 @@ export const useEngine = defineStore('engine', () => {
     if (nv && nv.kind === 'netrun') runMemo.value = { id: nv.id, kind: nv.kind, region: nv.region.name, loot: nv.loot.map((l) => ({ name: l.name, qty: l.qty })), layers: nv.layer.total, rounds: nv.round, site: nv.dig?.site ?? null }
   }
   /** 讀檔、回退、開新局、重來：這一趟的帳都不算數了，清掉（之後只認引擎現在的行程） */
-  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; liveMemo.value = null; liveSettled.value = null; rememberRun(); rememberNetStage() }
+  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; liveMemo.value = null; liveSettled.value = null; warMemo.value = null; opinionEnd.value = null; rememberRun(); rememberNetStage() }
   function recordEnd(reports: Report[]): void {
     const end = reports.find((r) => r.action === 'netrun.logout' || r.action === 'netrun.end' || r.action === 'netrun.located')
     const memo = runMemo.value
@@ -222,6 +241,26 @@ export const useEngine = defineStore('engine', () => {
   const liveMemo = shallowRef<LiveSessionMemo | null>(null)
   const liveSettled = shallowRef<LiveSettleCard | null>(null)
   let settleSeq = 0
+  /**
+   * 輿論戰（M5-ui-opinion）：進行中每次提交抄一份引擎的 opinionView；戰役在同一份報告裡結束（認輸、收買、被帶走）時，結果卡用結束前最後一眼的棋盤。
+   * 結束那一份報告進來時（opinion.end、concede、bribe、visit、accept、outsource）收成一張結算卡給畫面。不算任何東西：數字與句子都是引擎的報告。
+   */
+  const warMemo = shallowRef<opinionFx.OpinionView | null>(null)
+  const opinionEnd = shallowRef<OpinionEndCard | null>(null)
+  let endSeq = 0
+  const OPINION_ENDERS = new Set(['opinion.end', 'opinion.concede', 'opinion.bribe', 'opinion.visit', 'opinion.accept', 'opinion.outsource'])
+  function rememberWar(): void {
+    if (opinionFx.readWar(game.state)) warMemo.value = opinionFx.opinionView(game.k, game.state)
+  }
+  function recordOpinionEnd(reports: Report[]): void {
+    if (opinionFx.readWar(game.state)) return
+    const r = reports.find((x) => x.action !== undefined && OPINION_ENDERS.has(x.action))
+    if (!r) return
+    opinionEnd.value = {
+      seq: ++endSeq, action: r.action ?? '', outcome: r.outcome.result, summary: r.outcome.summary, beats: r.timeline.map((b) => b.text),
+      changes: game.k.changes.describe(game.state, r.changes).filter((l) => l.trim() !== ''), war: warMemo.value ? structuredClone(warMemo.value) : null, launched: (r.launch?.length ?? 0) > 0,
+    }
+  }
   function rememberLive(): void {
     const v = liveFx.liveView(game.k, game.state)
     const s = v.session
@@ -242,6 +281,7 @@ export const useEngine = defineStore('engine', () => {
     refresh()
     rememberNetStage()
     recordEnd(reports)
+    recordOpinionEnd(reports)
     rememberRun()
     scheduleDeliver()
   }
@@ -568,13 +608,25 @@ export const useEngine = defineStore('engine', () => {
   const finishBattle = (direction?: string) => run(() => game.finishBattle(direction ? { direction } : {}))
   /** 戰敗畫面的「想怎麼發生」：戰敗事件演的每一步（事件選項的正文）帶著它；接受結果之後清掉 */
   const defeatDirection = ref('')
+  /** 戰敗是不是從戰鬥以外的入口來的（輿論戰被帶走）：重來與回到階段走引擎的 retryDefeat、stageDefeat，不走 Game.retryBattle、rewindToStage（M5-defeat-entry） */
+  const defeatEntry = (): boolean => defeatView(game.k, game.state)?.entry != null
   function retryBattle(): string | null {
+    if (defeatEntry()) {
+      const why = commitMade(() => retryDefeat(game.k, game.state))
+      if (why === null) { clearQueued(); void replayFace() }
+      return why
+    }
     const err = game.retryBattle()
     if (err === null) { clearQueued(); refresh() }
     return err
   }
   /** 回到這個階段開始時（戰敗三選一的第三個）：規則在引擎（Game.rewindToStage，COMBAT_SYSTEM 8.4 節），這裡只轉接。 */
   function rewindToStage(): string | null {
+    if (defeatEntry()) {
+      const why = commitMade(() => stageDefeat(game.k, game.state))
+      if (why === null) clearQueued()
+      return why
+    }
     const err = game.rewindToStage()
     if (err === null) { clearQueued(); refresh() }
     return err
@@ -1321,7 +1373,7 @@ export const useEngine = defineStore('engine', () => {
       return m && cv && m.commission === cv.id && m.stage === stage ? m : null
     },
     chooseFace: (face: 'meat' | 'net' | 'opinion') => commitDrafts(() => chooseFace(game.k, game.state, face), '選面'),
-    chooseBranch: (id: string) => commitDrafts(() => chooseBranch(game.k, game.state, id), '進入這一段'),
+    chooseBranch: (id: string, input: { desk?: unknown[]; bring?: string[]; outsource?: string } = {}) => commitDrafts(() => chooseBranch(game.k, game.state, id, input), '進入這一段'),
     breathe: () => commitDrafts(() => commissionBreathe(game.k, game.state), '喘口氣'),
     retreat: () => commitDrafts(() => commissionRetreat(game.k, game.state), '撤退'),
     check: () => commitDrafts(() => commissionCheckGoal(game.k, game.state), '動手'),
@@ -2238,5 +2290,136 @@ export const useEngine = defineStore('engine', () => {
     lenses: (): Array<{ id: string; label: string; pov_text: string; grade: number; first_person: boolean; live: boolean }> => ask(() => mediaFx.mediaView(game.k, game.state).lenses.map((l) => ({ id: l.id, label: l.label, pov_text: l.pov_text, grade: l.grade, first_person: l.first_person, live: l.live })), []),
   }
 
-  return { state, feed, demoMode, adult, media, channel, live, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+
+  // ---- 輿論戰（M5-ui-opinion；features/opinion）：全部轉接引擎的匯出；防守、能不能佔、牌面的數字、對手做什麼、結果、機率都是引擎的答案，畫面不算、不擲骰 ----
+  /** 準備畫面看的整理：議題（分數與涉及的東西）、對手、回合數；解不出來（內容缺、類型不對）有原因 */
+  interface OpinionPrep {
+    block: string | null
+    topic: { id: string; name: string; kind: string; kind_name: string; side: 'attack' | 'defend'; scores: Record<opinionFx.Cell, number>; preset: boolean; involves: { factions: string[]; people: string[]; types: string[] }; target_cell: string | null } | null
+    foe: { id: string; name: string; strength: number; faction: string | null; desc: string | null; signature: string | null } | null
+    rounds: number
+    grade: number
+  }
+  const NO_PREP: OpinionPrep = { block: '現在查不到這一場的準備。', topic: null, foe: null, rounds: 0, grade: 1 }
+  const prepOf = (setup: opinionFx.OpinionSetup, origin: { by: string; ref?: string }): OpinionPrep => {
+    try {
+      const sk = opinionFx.skeleton(game.k, game.state, { ...setup, bring: undefined, desk: undefined }, origin)
+      const w = sk.war
+      const foe = game.k.content.hasKind('pr_opponent') ? game.k.content.get<{ id: string; desc?: string }>('pr_opponent', w.foe.id) : undefined
+      return {
+        block: null,
+        topic: { id: w.topic.id, name: w.topic.name, kind: w.topic.kind, kind_name: sk.kindEntry.name ?? w.topic.kind, side: w.topic.side, scores: { ...w.topic.scores }, preset: sk.needPreset, involves: structuredClone(w.topic.involves), target_cell: w.topic.target_cell ?? null },
+        foe: { id: w.foe.id, name: w.foe.name, strength: w.foe.strength, faction: w.foe.faction ?? null, desc: foe?.desc ?? (w.foe.id === 'pr_generic' ? '沒有專屬公關的勢力，找一間通用的公關公司上場。' : null), signature: w.foe.signature?.text ?? null },
+        rounds: w.rounds, grade: w.grade,
+      }
+    } catch (e) {
+      return { ...NO_PREP, block: reasonOf(e) ?? NO_PREP.block }
+    }
+  }
+  /** 戰役外的待扣（效果 out：花的錢與人情在結算時才扣）：'$pc'、'$foe_faction' 換成人與勢力，句子是引擎效果自己的 describe */
+  const outLines = (): string[] => {
+    const w = opinionFx.readWar(game.state)
+    if (!w || w.out.length === 0) return []
+    const sub = (v: unknown): unknown => (v === '$pc' ? game.state.pc : v === '$foe_faction' ? w.foe.faction : Array.isArray(v) ? v.map(sub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k2, x]) => [k2, sub(x)])) : v)
+    return w.out.map((o) => {
+      try {
+        const r = game.k.effects.resolve([sub(o)], effectCtx(game.k, game.state, { source: 'builtin' }))
+        return r.errors.length === 0 && r.lines[0] ? r.lines[0] : String(o.kind)
+      } catch { return String(o.kind) }
+    })
+  }
+  /** 現在這一場帶進牌庫的料裡，假的牌（引擎給的 fake 記號；只有自己看得到） */
+  const fakeCards = (): string[] => { const w = opinionFx.readWar(game.state); return w ? Object.values(w.custom ?? {}).filter((c) => c.fake === true).map((c) => c.id) : [] }
+  const opinion = {
+    /** 現在這一場的樣子（引擎的 opinionView）：沒有輿論戰是 { active: false, note } */
+    view: (): opinionFx.OpinionView => ask(() => opinionFx.opinionView(game.k, game.state), { active: false, note: '現在沒有輿論戰。' } as opinionFx.OpinionView),
+    /** 戰役外的待扣（花錢與人情的招，結算時才扣）：一行一筆 */
+    pending: (): string[] => ask(outLines, []),
+    /** 假牌的 id（牌面標記用）：這一場帶進來的假料 */
+    fakes: (): string[] => ask(fakeCards, []),
+    /** 結算卡（結束那一份報告收成的）；關掉之後是 null */
+    ended: (): OpinionEndCard | null => opinionEnd.value,
+    dismissEnded: (): void => { opinionEnd.value = null },
+    /** 這一場開始以來的紀錄：每一份輿論報告的每一拍（引擎報告的 timeline），舊的在前 */
+    log: (): Array<{ id: string; action: string; text: string; tag: string | null }> => {
+      void state.value
+      const list = game.state.reports.filter((r) => !r.retracted)
+      let from = -1
+      for (let i = list.length - 1; i >= 0; i--) if (list[i]!.action === 'opinion.start') { from = i; break }
+      if (from < 0) return []
+      return list.slice(from).filter((r) => r.action?.startsWith('opinion.')).flatMap((r) => r.timeline.map((b, i) => ({ id: `${r.id}.${i}`, action: r.action ?? '', text: b.text, tag: b.tag ?? null })))
+    },
+    /** 隊伍裡誰可以坐編輯台、各自的編輯點與每一項（引擎的 deskOptions） */
+    desk: (): opinionFx.DeskOption[] => ask(() => opinionFx.deskOptions(game.k, game.state), []),
+    /** 素材庫裡每一件進牌庫會是什麼牌、和議題的關係、不能進的原因（引擎的 bringOptions；沒有素材庫是空的） */
+    bring: (topic: { involves: { factions: string[]; people: string[]; types: string[] } }, desk?: string[]): opinionFx.BringOption[] => ask(() => opinionFx.bringOptions(game.k, game.state, topic, desk), []),
+    /** 一次最多帶幾件（規則表 bring_max） */
+    bringMax: (): number => ask(() => opinionFx.opinionRules(game.k).bring_max, 3),
+    /** 準備：自己發起的議題與對手（引擎的 skeleton，純函式） */
+    prep: (setup: opinionFx.OpinionSetup): OpinionPrep => ask(() => prepOf(setup, { by: 'shell' }), NO_PREP),
+    /** 委託副本的輿論面在選了分支之後會是什麼：用 chooseBranch 的草稿拿到引擎要交給 face.opinion 的 setup，再問開場表與議題、對手；選不了的原因在 block */
+    facePrep: (branch: string): { setup: opinionFx.FaceSetup | null; preview: opinionFx.FaceStartPreview | null; prep: OpinionPrep } => ask(() => {
+      try {
+        const launch = chooseBranch(game.k, game.state, branch, {}).launch?.[0]
+        if (!launch) return { setup: null, preview: null, prep: { ...NO_PREP, block: '這一條路不是輿論面。' } }
+        const setup = launch.setup as opinionFx.FaceSetup
+        const preview = opinionFx.faceStartPreview(game.k, game.state, setup)
+        const prep = preview.block ? { ...NO_PREP, block: preview.block } : prepOf({ ...opinionFx.faceOpenSetup(game.k, setup), mode: 'face' }, launch.origin as { by: string; ref?: string })
+        return { setup, preview, prep }
+      } catch (e) {
+        return { setup: null, preview: null, prep: { ...NO_PREP, block: reasonOf(e) ?? NO_PREP.block } }
+      }
+    }, { setup: null, preview: null, prep: NO_PREP }),
+    /** 外包：名冊上不在隊伍裡的人、各自的勝算與現在能不能（引擎的 outsourceChance 與 outsourceBlock；給的是 facePrep 的 setup） */
+    outsourceList: (setup: opinionFx.FaceSetup): Array<{ actor: string; name: string; block: string | null; odds: opinionFx.OutsourceOdds | null }> => ask(() => {
+      const ids = Object.keys(readRoster(game.state).members).filter((id) => id !== game.state.pc && !game.state.party.includes(id) && game.state.actors[id])
+      return ids.map((actor) => {
+        const block = opinionFx.outsourceBlock(game.k, game.state, setup, actor)
+        let odds: opinionFx.OutsourceOdds | null = null
+        try { odds = opinionFx.outsourceChance(game.k, game.state, setup, actor) } catch { odds = null }
+        return { actor, name: game.state.actors[actor]!.name, block, odds }
+      })
+    }, []),
+    /** 議題類型（引擎的 topicKinds，有版面的）：自己發起選類型用 */
+    kinds: (): Array<{ id: string; name: string; side: 'attack' | 'defend'; needsTarget: boolean }> => ask(() => opinionFx.topicKinds(game.k).filter((x) => x.layout !== undefined).map((x) => ({ id: x.id, name: x.name ?? x.id, side: x.side ?? 'attack', needsTarget: x.needs_target === true })), []),
+    /** 可以當目標的勢力（內容裡的 faction） */
+    factions: (): Array<{ id: string; name: string; grade: number | null }> => ask(() => (game.k.content.hasKind('faction') ? game.k.content.list<{ id: string; name?: string }>('faction').map((f) => ({ id: f.id, name: f.name ?? f.id, grade: opinionFx.factionGrade(game.k, f.id) })) : []), []),
+    /** 拿一件料自己發起的 setup（頻道的「直接開戰」、素材的「帶進輿論戰」；引擎的 scoopSetup）：料用完或沒涉及勢力又沒指定回原因 */
+    scoop: (ref: string, o: { kind?: 'ignite' | 'smear' | 'frame'; faction?: string; target_cell?: string } = {}): { setup: opinionFx.OpinionSetup | null; block: string | null } => ask(() => {
+      try { return { setup: opinionFx.scoopSetup(game.k, game.state, ref, o), block: null } } catch (e) { return { setup: null, block: reasonOf(e) } }
+    }, { setup: null, block: '現在查不到這件料。' }),
+    /** 開戰（自己發起）：setup 照引擎的格式；desk 與 bring 是準備畫面選的 */
+    start: (setup: opinionFx.OpinionSetup): Promise<ActOutcome> => commitDrafts(() => opinionFx.startWar(game.k, game.state, setup, { by: 'shell' }), '開戰'),
+    startBlock: (setup: opinionFx.OpinionSetup): string | null => ask(() => { try { opinionFx.skeleton(game.k, game.state, setup, { by: 'shell' }); return game.blockOf('opinion.start') } catch (e) { return reasonOf(e) } }, '現在開不了。'),
+    play: (index: number, cell?: string): Promise<ActOutcome> => commitDrafts(() => opinionFx.playCard(game.k, game.state, { index, ...(cell !== undefined ? { cell } : {}) }), '出牌'),
+    move: (input: opinionFx.MoveInput): Promise<ActOutcome> => commitDrafts(() => opinionFx.useMove(game.k, game.state, input), '用招'),
+    capture: (cell: string): Promise<ActOutcome> => commitDrafts(() => opinionFx.capture(game.k, game.state, { cell }), '佔領'),
+    /** 結束回合；reserve 是勾了「留給反應」的那幾個（view.reserve 的 key） */
+    endTurn: (reserve: string[] = []): Promise<ActOutcome> => commitDrafts(() => opinionFx.endTurn(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '結束回合'),
+    endTurnBlock: (reserve: string[] = []): string | null => ask(() => opinionFx.endTurnBlock(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '現在結束不了回合。'),
+    /** 收買的卡：接受或拒絕 */
+    answerBribe: (accept: boolean): Promise<ActOutcome> => commitDrafts(() => opinionFx.answerBribe(game.k, game.state, { accept }), accept ? '收下收買' : '回絕收買'),
+    /** 找上門：結算（沒有選擇） */
+    resolveVisit: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.resolveVisit(game.k, game.state), '找上門'),
+    concedeBlock: (): string | null => ask(() => opinionFx.concedeBlock(game.k, game.state), '現在不能認輸。'),
+    concede: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.concede(game.k, game.state), '認輸'),
+    settleBlock: (): string | null => ask(() => opinionFx.settleBlock(game.k, game.state), '現在不能結算。'),
+    settle: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.settle(game.k, game.state), '結算'),
+    /** 決定性的一場沒贏：重來這一場（回去之後這一段還沒開：副本的 replay 再開一次）、回到這個階段開始、接受結果 */
+    retry: async (): Promise<ActOutcome> => {
+      const r = await commitDrafts(() => opinionFx.retryWar(game.k, game.state), '重來這一場')
+      if (r.status === 'applied') { const again = await replayFace(); if (again) return again }
+      return r
+    },
+    back: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.backToStage(game.k, game.state), '回到這個階段開始'),
+    accept: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.acceptLoss(game.k, game.state), '接受結果'),
+  }
+  /** 回去之後副本停在「這一段還沒開」（輿論面）：呼叫副本的 replay 再開一次（引擎的 replay；M5-defeat-entry 與 M5-commission-opinion 留給介面的那一步）。不在那個狀態回 null */
+  async function replayFace(): Promise<ActOutcome | null> {
+    const cv = commissionView(game.k, game.state)
+    if (!cv || cv.step !== 'play' || cv.faces.find((f) => f.chosen)?.face !== 'opinion' || opinionFx.readWar(game.state)) return null
+    return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
+  }
+
+  return { state, feed, demoMode, adult, media, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
