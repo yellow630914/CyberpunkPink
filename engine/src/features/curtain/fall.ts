@@ -17,6 +17,7 @@ import type { Change, GameState, Kernel, Launch, ReportDraft } from '../../core'
 import { ActionBlocked, clone, contentAllowed, deriveRng, effectCtx, formatAmount, isRecord, resolveFiltered, toMinutes } from '../../core'
 import { defOf } from './ctx'
 import { tipsRatio } from './heat'
+import { tapeFootage } from './live'
 import type { CurtainRules, FallRecord, RunRecord, TierDef } from './model'
 import { FALL_ACTION, FLAG_RAIDED, FLAG_TAPE, ORIGIN_BY, REPLAY_ACTION, SETTLE_ACTION, TAB_BILL_ID, TAPE_ACTION, curtainRules, isText, nowOf, readCurtain, tierOf, weekMinutes } from './model'
 import { patch } from './patch'
@@ -179,7 +180,9 @@ export function fallDraft(k: Kernel, state: GameState, run: RunRecord): ReportDr
   const tier = tierOf(rules, run.tier)!
   const lost = run.lost!
   const ratio = tipsRatio(rules, lost.heat)
-  const full = Math.round(tier.prize * ratio * (run.tips_mult ?? 1) * (run.feature ? rules.feature_bonus : 1))
+  // 開過內場直播（這一趟的記錄：落幕時直播早就跟著那一趟收了）：館方照場熱算的這一筆打賞再乘 live_tips_mult（V56）
+  const liveMult = run.live === true ? rules.live_tips_mult : 1
+  const full = Math.round(tier.prize * ratio * (run.tips_mult ?? 1) * (run.feature ? rules.feature_bonus : 1) * liveMult)
   const half = Math.round(full * rules.fall.tips_mult)
   const ev = run.lost_event
   const stageEvent = ev?.kind === STAGE_KIND ? ev : undefined
@@ -191,7 +194,7 @@ export function fallDraft(k: Kernel, state: GameState, run: RunRecord): ReportDr
     act, heat: lost.heat, tips: half, full, stage: replay ? 'replay' : 'choose', run: run.id, night: run.night, tier: run.tier, deposit: run.deposit, party: [...run.party],
     ...(replay && stageEvent ? { event: stageEvent.event, ...(stageEvent.version ? { version: stageEvent.version } : {}) } : {}),
   }
-  const lines = [`全隊倒下了，在「${name}」落幕。場熱 ${lost.heat}（打賞 ×${ratio}），打賞減半：${money(half)}。保證金 ${money(run.deposit)} 沒收，倒下的人沒有受傷，身上的東西館方寄存在櫃台。`]
+  const lines = [`全隊倒下了，在「${name}」落幕。場熱 ${lost.heat}（打賞 ×${ratio}${liveMult !== 1 ? `、內場直播 ×${liveMult}` : ''}），打賞減半：${money(half)}。保證金 ${money(run.deposit)} 沒收，倒下的人沒有受傷，身上的東西館方寄存在櫃台。`]
   const changes: Change[] = []
   let paid = 0
   if (replay) lines.push('館方派了補演：你可以開演，也可以說「落幕」喊停（補演不演，這一場的打賞也沒有了）。')
@@ -202,6 +205,12 @@ export function fallDraft(k: Kernel, state: GameState, run: RunRecord): ReportDr
   if (paid > 0) changes.push({ op: 'cash', delta: paid })
   const tape = tapeChanges(k, state, run, act, rules)
   lines.push(...tape.lines)
+  // 內場帶：開過內場直播的一趟落幕也給一段（品質照落幕時的場熱）；它和上面擲的母帶（外流、買回）是兩件事
+  if (run.live === true) {
+    const got = tapeFootage(k, state, rules, lost.heat, `${(k.content.hasKind('curtain_night') ? (k.content.get('curtain_night', run.night)?.name as string | undefined) : undefined) ?? '簾後館'}的內場帶`)
+    changes.push(...got.changes)
+    lines.push(...got.lines)
+  }
   changes.push(...tape.changes, patch({ fall: record, run: { clear: true }, ...(paid > 0 ? { tips: paid } : {}) }))
   return draftOf(state, FALL_ACTION, replay ? 'replay' : 'choose', lines.join(''), changes, { lines })
 }

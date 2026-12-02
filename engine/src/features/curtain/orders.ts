@@ -5,7 +5,7 @@
 //   收尾   下一場最後一個被打倒的敵人是被神經或快感傷害打倒的
 //   合演   開一場 scene（nature work、goal please、layer net）；對象是 director.cast 生成的演出者，或同行的人；結算照契合的評價換場熱（取代 +8）；沒有人回答時重擲
 //   台詞   一個人過表演檢定（DC 照等級），大成功場熱再 +4；沒過當拒絕
-//   返場   P57：沒有直播，重擲
+//   返場   把剛打完的層主的一段錄下來（M5-live-houses）：內場直播開著才收下（條件 live_on 有人註冊而且成立），接受之後當場完成（場熱 +order_done、票根），請 media 記一則（親密、直播、帶 house:curtain）；直播沒開照舊重擲
 // 純舞台場次（pure_stage）：合演換成一次表演檢定（沒有成人場景）。
 
 import type { ActorId, BattleState, Change, GameState, Kernel, Launch, MarkerDef, ReportDraft, Report } from '../../core'
@@ -16,6 +16,7 @@ import { heatDelta, sceneHeat } from './heat'
 import type { CurtainRules, OfferRec, OrderKind, OrderRec, RunRecord, TableRow } from './model'
 import { ORIGIN_BY, isText } from './model'
 import { runPatch } from './patch'
+import { liveOn, markLive, recordLive } from './live'
 import { rollRow, stubChange, tableOf } from './tables'
 import { BUSY, bestCheck, nameOf, partyOf, rngStep, rollPicked, useDraft } from './util'
 
@@ -30,7 +31,7 @@ export function orderText(kind: OrderKind, name: string, style?: string): string
     case 'finish': return `${name}：下一場用神經或快感傷害打倒最後一個敵人。`
     case 'duet': return `${name}：兩個人進一場成人場景（自願）；結算照契合的評價換場熱。`
     case 'line': return `${name}：一個人過一次表演檢定，大成功場熱再加成。`
-    case 'encore': return `${name}：沒有直播，這一格不會出現。`
+    case 'encore': return `${name}：把剛打完的層主的一段錄下來（內場直播開著才有）。`
   }
 }
 
@@ -85,11 +86,12 @@ interface Usable {
   style?: string
 }
 
-/** 這一列現在能不能當點單：返場一律重擲（P57）；換裝要有人答得出風格；合演要有對象（純舞台場次換成表演檢定）。不能是 null。 */
+/** 這一列現在能不能當點單：返場要內場直播開著、沒開就重擲（M5-live-houses；沒裝 live 照舊一律重擲）；換裝要有人答得出風格；合演要有對象（純舞台場次換成表演檢定）。不能是 null。 */
 function usable(c: Ctx, row: TableRow): Usable | null {
   const kind = row.order
-  if (!kind || kind === 'encore') return null
+  if (!kind) return null
   const name = row.name ?? kind
+  if (kind === 'encore') return liveOn(c.k, c.state) ? { kind, name } : null
   if (kind === 'skin') {
     const tags = styleTags(c, row)
     return tags.length && c.k.conditions.kinds().includes(SKIN_CONDITION) ? { kind, name, style: tags[0]! } : null
@@ -228,6 +230,14 @@ export function decideDraft(c: Ctx, marker: MarkerDef | undefined, accept: boole
         lines.push(`${nameOf(c.state, pick.id)}卡了詞，場面冷了下來。`, ...refused.lines)
       }
       return useDraft(c.state, r.ok ? 'order_done' : 'order_failed', lines.join(''), [...changes, ...closing], { lines, beats: [r.beat] })
+    }
+    case 'encore': {
+      // 返場：把剛打完的層主的一段錄下來。內場直播要還開著；當場完成（場熱照點單完成、票根），請 media 記一則
+      if (!liveOn(c.k, c.state)) throw new ActionBlocked('內場直播已經收了：沒有人在看，返場接不了，只能拒絕。')
+      const done = completeChanges(c, index)
+      const rec = recordLive(c.k, c.state, `${c.run.id}:encore:${index}`, `${c.night.name}：返場的一段`)
+      const lines = [`你接了「${offer.name}」，把剛打完的那一場的一段錄了下來。`, ...done.lines]
+      return useDraft(c.state, 'order_done', lines.join(''), [add, ...done.changes, ...rec, ...markLive(c.k, c.state, c.run), ...closing], { lines })
     }
     case 'duet': {
       const cast = partnerOf(c, o.with)

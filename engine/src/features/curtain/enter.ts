@@ -17,6 +17,7 @@ import { gigSlot, tabCap } from './fall'
 import type { NightRow } from './nights'
 import { nightOf, nightPool, rollNight, weekOf } from './nights'
 import { hasBridge, hasDeck } from './member'
+import { HOUSE } from './live'
 
 const NOT_OPEN = '簾後館現在沒有開放。'
 
@@ -176,7 +177,11 @@ export function enterDraft(k: Kernel, state: GameState, o: EnterOpts): ReportDra
   ]
   return {
     kind: 'netrun', action: ENTER_ACTION, location: clone(state.location), actor: state.pc!, party: [],
-    timeline: [{ layer: 'net', actor: state.pc!, text: lines[0]!, tag: ENTER_ACTION, data: { ...extra, deposit: quote.deposit, companions: quote.companions.length } }],
+    timeline: [
+      { layer: 'net', actor: state.pc!, text: lines[0]!, tag: ENTER_ACTION, data: { ...extra, deposit: quote.deposit, companions: quote.companions.length } },
+      // 館方的機位（CYBERSPACE 8.8「內場直播」）：館的參數放在進場那一拍（tag live.house；直播開播時讀，不 import live）
+      { layer: 'net', actor: state.pc!, text: '館方的機位開著：內場直播只有會員看得到，不進頻道。', tag: 'live.house', data: { house: { ...HOUSE, tags: [...HOUSE.tags] } } },
+    ],
     changes, outcome: { result: 'entered', summary: lines.join('') }, narration: { results: lines }, launch: [{ kind: ACT_NETRUN, setup, origin }],
   }
 }

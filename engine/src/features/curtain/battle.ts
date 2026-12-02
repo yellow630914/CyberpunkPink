@@ -9,6 +9,7 @@ import { isRecord } from '../../core'
 import { defOf, netOf } from './ctx'
 import { fallEventFor } from './fall'
 import { heatDelta, highlightHeat, highlightsOf } from './heat'
+import { liveOn, markLive } from './live'
 import type { CurtainRules, RunRecord } from './model'
 import { NIGHT_KIND, ORIGIN_BY, curtainRules, isInt, isText, readCurtain } from './model'
 import type { NightEntry } from './model'
@@ -35,7 +36,7 @@ export function onRound(k: Kernel, state: GameState, run: RunLike): Change[] | u
   if (!r || r.over) return undefined
   const rules = curtainRules(k)
   const act = actOf(rules, r, run.layer)
-  const changes: Change[] = [{ op: 'counter', key: roundKey(r.id, act), delta: 1 }, { op: 'counter', key: exploreKey(r.id, act), delta: 1 }]
+  const changes: Change[] = [{ op: 'counter', key: roundKey(r.id, act), delta: 1 }, { op: 'counter', key: exploreKey(r.id, act), delta: 1 }, ...markLive(k, state, r)]
   if (run.round > 0 && run.round % rules.heat.explore_per === 0) changes.push(...heatDelta(run.map, rules.heat.explore_pen))
   return changes
 }
@@ -99,6 +100,11 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: EndBattle, outc
   if (gain > 0) {
     changes.push(...heatDelta(map, gain))
     lines.push(`這一場有 ${h.total} 個亮點（要害 ${h.crits}、過載 ${h.overloads}、一回合倒兩個 ${h.doubles}），場熱 +${gain}。`)
+  }
+  // 內場直播開著：每場戰鬥結束場熱 +2（CYBERSPACE 8.8）；這一趟記上開過內場直播（之後提早收播也還算）
+  if (liveOn(k, state) && rules.heat.live !== 0) {
+    changes.push(...heatDelta(map, rules.heat.live), ...markLive(k, state, r))
+    lines.push(`內場直播開著，場熱 ${rules.heat.live > 0 ? '+' : ''}${rules.heat.live}。`)
   }
   // 倒下
   const downs = Object.values(battle.units).filter((u) => u.side === 'ally' && (u.out === 'down' || u.out === 'burnout' || u.out === 'pinned')).length

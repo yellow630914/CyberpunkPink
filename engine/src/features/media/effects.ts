@@ -1,5 +1,5 @@
 // L6 功能 media 的效果與條件（EVENTS 2.4 節的 footage；dev/work/M5-media-chain.md「新的格式與鍵」）。
-//   效果 footage { type, quality?, title?, involves?, forged?, exclusive?, origin? }：給一段素材（3 次）。內建的照寫；
+//   效果 footage { type, quality?, title?, involves?, forged?, exclusive?, origin?, tags? }：給一段素材（3 次）。tags 是內容標籤（館方的素材帶 house:<館>，M5-live-houses；內容篩選認它）。內建的照寫；
 //                AI 的來源（ctx.level === 'cap'）一件事最多一段、品質不超過所在那一區的等級。素材放進素材庫，不進背包。
 //   條件 has_footage { faction?, type?, min_quality?, usable? }：素材庫裡有沒有符合的一段（usable: true 只看還有次數的）。被捕時素材是證據用它問。
 //   條件 rec_on：現在真的在錄（錄影開著、隊伍裡有人錄得到、這個地方准錄）。「被發現在錄」是事件的內容，引擎只給條件。
@@ -29,6 +29,8 @@ interface FootageEffect extends Effect {
   forged?: boolean
   exclusive?: boolean
   origin?: Origin
+  /** 內容標籤（簾後館的內場帶寫 house:curtain；上架時帶館標籤的素材要選地方） */
+  tags?: string[]
   /** 視角（事件給監視器、別人的 POV 的入口；沒寫是「主角的 POV」，MEDIA 2.2） */
   pov?: Pov
 }
@@ -48,6 +50,7 @@ function init(k: Kernel, e: FootageEffect, ctx: EffectStepCtx): FootageInit {
     title, text: `${title}。`, type: e.type, quality, authentic: e.forged === true ? 'forged' : 'real', exclusive: e.exclusive !== false,
     involves: { factions: [...(e.involves?.factions ?? [])], people: [...(e.involves?.people ?? [])] }, uses: rules.uses, made_at: toMinutes(ctx.state.time),
     origin: e.origin ?? 'event', celebrity: e.type === 'celebrity', self: false, adult: false, ...(e.pov ? { pov: e.pov } : {}),
+    ...(Array.isArray(e.tags) && e.tags.length > 0 ? { tags: [...new Set(e.tags.filter(isText))] } : {}),
   }
 }
 
@@ -55,7 +58,8 @@ export function installEffects(k: Kernel): void {
   k.effects.register<FootageEffect>({
     kind: FOOTAGE, owner: OWNER,
     validate(raw, ctx) {
-      const p = unknownFields(raw, ['type', 'quality', 'title', 'involves', 'forged', 'exclusive', 'origin', 'pov'])
+      const p = unknownFields(raw, ['type', 'quality', 'title', 'involves', 'forged', 'exclusive', 'origin', 'pov', 'tags'])
+      if (raw.tags !== undefined && !(Array.isArray(raw.tags) && raw.tags.length <= 8 && raw.tags.every(isText))) p.push('tags 要是字串的陣列（最多八個）')
       if (raw.pov !== undefined && readPov(raw.pov) === null) p.push(`pov 要是 { kind, who? }（kind 是 ${POV_KINDS.join('、')} 其中一個）`)
       if (!isType(raw.type)) p.push(`type 要是 ${TYPES.join('、')} 其中一個`)
       if (raw.quality !== undefined && !(isSafeInt(raw.quality) && raw.quality >= 1 && raw.quality <= 5)) p.push('quality 要是 1～5 的整數')
@@ -74,9 +78,11 @@ export function installEffects(k: Kernel): void {
     // AI 給的品質不超過所在那一區的等級
     clamp(e, ctx) {
       if (ctx.level !== 'cap') return { effect: e }
+      // 館方授權的標籤（house:）只有內建的來源能給（AI 不能自己宣稱一段素材是館方的）
+      const { tags: _tags, ...plain } = e
       const quality = e.quality ?? DEFAULT_QUALITY
-      if (quality <= ctx.grade) return { effect: e }
-      return { effect: { ...e, quality: ctx.grade }, note: { from: quality, to: ctx.grade, limit: ctx.grade, notice: '這一帶拍得到的素材品質有限，品質降到這一區的等級。' } }
+      if (quality <= ctx.grade) return { effect: plain as FootageEffect }
+      return { effect: { ...plain, quality: ctx.grade } as FootageEffect, note: { from: quality, to: ctx.grade, limit: ctx.grade, notice: '這一帶拍得到的素材品質有限，品質降到這一區的等級。' } }
     },
     toChanges: (e, ctx) => [{ op: 'media.make', footage: init(k, e, ctx) }],
     describe: (e) => `拿到一段素材：「${isText(e.title) ? e.title.trim() : `一段${TYPE_NAME[e.type]}的畫面`}」。`,

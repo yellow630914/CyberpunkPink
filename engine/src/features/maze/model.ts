@@ -96,6 +96,11 @@ export interface MazeRules {
   /** 遊戲敵人的勢力（enemy_pick 用） */
   faction: string
   solve: SolveOption[]
+  /**
+   * 直播的觀看數算進評價（CYBERSPACE 8.2 的第三項；M5-live-houses，數字暫定）：破關那一刻直播還開著、觀看數的級距是熱或爆時，評價各往上修幾級（S 為止）。
+   * 沒有直播（或沒有裝 live）評價只看回合與倒下兩項。
+   */
+  live: { hot: number; blast: number }
   /** 寶箱怪與警報節點叫出來的敵人（位階） */
   mimic_foes: Rank[]
   chest_table?: string
@@ -131,6 +136,7 @@ export const DEFAULT_RULES: MazeRules = {
     { id: 'street', name: '街頭直覺', attr: 'intellect', skill: 'streetwise' },
     { id: 'body', name: '體格', attr: 'body' },
   ],
+  live: { hot: 0, blast: 1 },
   mimic_foes: ['minion', 'minion'],
 }
 
@@ -185,6 +191,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.load_mult !== undefined && !(Array.isArray(e.load_mult) && e.load_mult.length === 5 && e.load_mult.every((n) => isNum(n) && n >= 0 && n <= 20))) p.push('load_mult 要是五個數字（I～V 級各一）')
   if (e.faction !== undefined && !isText(e.faction)) p.push('faction 要是勢力的 id')
   if (e.solve !== undefined && !(Array.isArray(e.solve) && e.solve.length >= 1 && e.solve.every((s) => isRecord(s) && isText(s.id) && isText(s.name) && isText(s.attr) && (s.skill === undefined || isText(s.skill))))) p.push('solve 要是一串 { id, name, attr, skill? }（解機關的辦法）')
+  if (e.live !== undefined && !(isRecord(e.live) && (e.live.hot === undefined || (isInt(e.live.hot) && e.live.hot >= 0 && e.live.hot <= 4)) && (e.live.blast === undefined || (isInt(e.live.blast) && e.live.blast >= 0 && e.live.blast <= 4)))) p.push('live 要是 { hot?, blast? }（觀看數熱或爆時評價往上修幾級，0～4 的整數）')
   if (e.mimic_foes !== undefined && !(Array.isArray(e.mimic_foes) && e.mimic_foes.length >= 1 && e.mimic_foes.length <= 8 && e.mimic_foes.every((r) => (RANKS as readonly unknown[]).includes(r)))) p.push(`mimic_foes 要是位階（${RANKS.join('、')}）的陣列`)
   for (const key of ['chest_table', 'prize_table', 'defeat_event'] as const) if (e[key] !== undefined && !isText(e[key])) p.push(`${key} 要是 id（字串）`)
   if (e.region !== undefined && !isRecord(e.region)) p.push('region 要是 net_region 的欄位（只寫要蓋掉的）')
@@ -245,6 +252,7 @@ export function mazeRules(k: Cx): MazeRules {
   if (ok('load_mult')) out.load_mult = [...(e.load_mult as number[])]
   if (ok('faction')) out.faction = e.faction as string
   if (ok('solve')) out.solve = clone(e.solve as SolveOption[])
+  if (ok('live')) out.live = { ...out.live, ...(clone(e.live) as Partial<MazeRules['live']>) }
   if (ok('mimic_foes')) out.mimic_foes = [...(e.mimic_foes as Rank[])]
   for (const key of ['chest_table', 'prize_table', 'defeat_event'] as const) if (ok(key)) out[key] = e[key] as string
   if (ok('region')) out.region = clone(e.region as Record<string, unknown>)
@@ -277,6 +285,9 @@ export interface MazeResult {
   /** 評價（破關才有） */
   rating?: string
   mult?: number
+  /** 直播的觀看數把評價往上修了幾級（觀看數的級距 tier；沒有直播或沒有修就沒有這兩欄） */
+  live_up?: number
+  live_tier?: string
   rounds: number
   standard: number
   downs: number
@@ -356,6 +367,12 @@ export function resetTally(state: Pick<GameState, 'counters'>, m: Pick<MazeState
 }
 
 // ---- 評價 ----
+
+/** 評價往上修幾級（S 為止）：照順序往前數。 */
+export function liftRating(rules: MazeRules, row: RatingRow, levels: number): RatingRow {
+  const at = rules.rating.indexOf(row)
+  return at < 0 || levels <= 0 ? row : rules.rating[Math.max(0, at - levels)]!
+}
 
 /** 評價：總回合數對標準的比例與倒下的人數；照順序第一列符合的就是，最後一列墊底。 */
 export function rate(rules: MazeRules, rounds: number, standard: number, downs: number): RatingRow {

@@ -3,6 +3,8 @@
 //   sell      賣斷（扣光）：錢進帳戶，其他都沒有
 //   deal      拿去談判（扣光）：對象是涉及的一個勢力或人，擲交涉或威嚇；成功拿錢或中人情，失敗那個勢力敵對值 +5；不論成敗留下敵對值的下限
 //   keep      留著（不扣）：回答掛點 defeat.options，贏的那一方的勢力對得上一件夠重的罪證時多一個選項
+// 館方授權的料（tags 有 house: 開頭的；M5-live-houses，V53）：上架要先選地方（via）——house 只上內場（不給訂閱與公信力、只有打賞、沒有風險）、
+// public 過限幅上萬華鏡（照一般的上架算，訂閱與打賞 ×public_mult，館拿其餘的）；沒選擋下。賣斷、談判不看館的標籤。
 // 「帶進輿論戰」不在這裡：那是 opinion 來問掛點 media.spend。
 // 結果寫到別人的數字一律用效果（subs、credibility、popularity、fame、standing、hostility、hostility_floor、owed_to_pc），每一筆先問 k.effects.has、
 // 再驗格式，沒有人註冊（那個功能這一局沒裝）或格式不成立的整筆略過，不擋上架。錢（賣斷、勒索的現金）直接用變更 cred、cash：
@@ -59,10 +61,21 @@ function selfKey(k: Kernel, state: GameState, kind: string): { key?: string } | 
 
 // ---- 直接上架 ----
 
+/** 館方授權的標籤（素材與片的 tags 有這個開頭的就是）。 */
+export const HOUSE_TAG_PREFIX = 'house:'
+export const UPLOAD_VIA = ['house', 'public'] as const
+export type UploadVia = (typeof UPLOAD_VIA)[number]
+const NO_VIA = '這段帶子是館方的，選一個上架的地方。'
+
+/** 這件料的館（tags 裡第一個 house: 開頭的；沒有是 null）。 */
+export const houseOf = (m: Pick<Material, 'tags'>): string | null => m.tags.find((t) => t.startsWith(HOUSE_TAG_PREFIX)) ?? null
+
 export interface UploadOpts {
   ref: string
   /** 匿名：訂閱與公信力的增減打折、不加敵對值、風險少 */
   anon?: boolean
+  /** 館方授權的料上架的地方：house 只上內場、public 過限幅上萬華鏡；其他的料不看這一欄 */
+  via?: UploadVia
 }
 
 export interface UploadPreview {
@@ -83,6 +96,11 @@ export interface UploadPreview {
   /** 風險擲中時另外發生的 */
   hit_effects: Effect[]
   hit_lines: string[]
+  /** 館方授權的料：那一館的標籤（house:curtain）、選的地方、這一次進帳的打賞（上內場是看點 × house_tip、上萬華鏡再 ×public_mult）、館拿幾成（上萬華鏡才有）；其他的料是 null、0 */
+  house: string | null
+  via: UploadVia | null
+  tips: number
+  house_cut: number
   /** 沒有人註冊或格式不成立而略過的效果種類 */
   skipped: string[]
   clamps: ClampNote[]
@@ -97,19 +115,28 @@ interface UploadPlan {
   base: Effect[]
   hit: Effect[]
   skipped: string[]
+  house: string | null
+  via: UploadVia | null
+  tips: number
+  house_cut: number
 }
 
 function planUpload(k: Kernel, state: GameState, o: UploadOpts): UploadPlan {
   const anon = o.anon === true
   const u = usable(k, state, o.ref)
   const m = u.material
-  const empty = (block: string): UploadPlan => ({ block, material: m, anon, risk: 0, risk_parts: [], base: [], hit: [], skipped: [] })
+  const house = m ? houseOf(m) : null
+  const via = house && (o.via === 'house' || o.via === 'public') ? o.via : null
+  const empty = (block: string): UploadPlan => ({ block, material: m, anon, risk: 0, risk_parts: [], base: [], hit: [], skipped: [], house, via, tips: 0, house_cut: 0 })
   if (!m) return empty(u.why!)
   const act = k.activity.blockOf(state, `commit:${UPLOAD_ACTION}`)
   if (act) return empty(act)
   if (u.why) return empty(u.why)
+  if (house && !via) return empty(NO_VIA)
   const rules = mediaRules(k)
   const up = rules.upload
+  // 只上內場：沒有訂閱、公信力、角度的範本，也沒有風險；只有打賞
+  if (house && via === 'house') return { block: null, material: m, anon, risk: 0, risk_parts: [], base: [], hit: [], skipped: [], house, via, tips: Math.round(m.draw * up.house_tip), house_cut: 0 }
   const angle = m.angle ? angleOf(k, m.angle) : undefined
   const templates: UploadTemplate[] = (angle?.upload ?? []).filter((t) => t.when !== 'self_intimate' || (m.self && m.types.includes('intimate')))
   const skipped: string[] = []
@@ -122,6 +149,8 @@ function planUpload(k: Kernel, state: GameState, o: UploadOpts): UploadPlan {
   const flatSubs = templates.filter((t) => t.kind === 'subs').reduce((s, t) => s + (t.amount ?? 0), 0)
   let subs = m.draw > 0 ? Math.max(m.draw * up.subs_min, Math.floor((subsNow * pct) / 100 + 1e-9)) + flatSubs : flatSubs
   if (anon) subs = scaleToward0(subs, up.anon_mult)
+  // 過限幅上萬華鏡：訂閱與打賞 ×public_mult，館拿其餘的
+  if (via === 'public') subs = scaleToward0(subs, up.public_mult)
   if (subs !== 0) push({ kind: 'subs', amount: subs })
 
   // 公信力：（可信 − 5）÷ 2 往 0 捨去、夾 ±2，加角度的；匿名打折
@@ -156,7 +185,8 @@ function planUpload(k: Kernel, state: GameState, o: UploadOpts): UploadPlan {
   const hitPush = (fx: Effect): void => { const ok = checkedEffect(k, state, fx, skipped); if (ok) hit.push(ok) }
   if (!anon) for (const f of factions) hitPush({ kind: 'hostility', key: f, amount: up.hostility })
   if (m.forged) hitPush({ kind: 'credibility', amount: -up.exposed })
-  return { block: null, material: m, anon, risk, risk_parts, base, hit, skipped }
+  const publicTips = via === 'public' ? scaleToward0(Math.round(m.draw * up.house_tip), up.public_mult) : 0
+  return { block: null, material: m, anon, risk, risk_parts, base, hit, skipped, house, via, tips: publicTips, house_cut: via === 'public' ? Math.round((1 - up.public_mult) * 100) / 100 : 0 }
 }
 
 const lineOf = (k: Kernel, state: GameState, effects: Effect[]): { lines: string[]; effects: Effect[]; clamps: ClampNote[]; changes: ReportDraft['changes'] } => {
@@ -173,6 +203,7 @@ export function uploadPreview(k: Kernel, state: GameState, o: UploadOpts): Uploa
   return {
     ok: p.block === null, block: p.block, ref: o.ref, title: p.material?.title ?? '', anon: p.anon, risk: p.risk, risk_parts: p.risk_parts, chance: clamp(p.risk, 0, 20) / 20,
     effects: base.effects, lines: base.lines, hit_effects: hit.effects, hit_lines: hit.lines, skipped: [...new Set(p.skipped)], clamps: base.clamps,
+    house: p.house, via: p.via, tips: p.tips, house_cut: p.house_cut,
   }
 }
 
@@ -189,15 +220,16 @@ export function upload(k: Kernel, state: GameState, o: UploadOpts): ReportDraft 
   const hit = roll <= p.risk
   // 上架的效果與出事的效果依序結算（後面的看得到前面的結果）
   const res = lineOf(k, state, hit ? [...p.base, ...p.hit] : p.base)
-  const lines = [`你把「${m.title}」${p.anon ? '匿名' : ''}上架了。`]
+  const lines = [p.via === 'house' ? `你把「${m.title}」上了內場：只有打賞，沒有訂閱與公信力。` : `你把「${m.title}」${p.anon ? '匿名' : ''}${p.via === 'public' ? '過了限幅、上了萬華鏡' : '上架'}了。`]
+  if (p.tips > 0) lines.push(p.via === 'public' ? '館方抽了四成，剩下的打賞進了帳。' : '內場的打賞進了帳。')
   if (hit) lines.push(m.forged ? '風聲走漏了，而且有人看穿了那是假的。' : p.anon ? '風聲走漏了，但沒有人知道是誰放的。' : '風聲走漏了，被拍到的勢力注意到了你。')
   const beat: TimelineBeat = {
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: lines[0]!, tag: 'media.upload',
-    data: { ref: m.ref, angle: m.angle ?? null, anon: p.anon, risk: p.risk, roll, hit, forged: m.forged, draw: m.draw, trust: m.trust, effects: res.effects, ...(p.skipped.length > 0 ? { skipped: [...new Set(p.skipped)] } : {}) },
+    data: { ref: m.ref, angle: m.angle ?? null, anon: p.anon, risk: p.risk, roll, hit, forged: m.forged, draw: m.draw, trust: m.trust, effects: res.effects, ...(p.skipped.length > 0 ? { skipped: [...new Set(p.skipped)] } : {}), ...(p.house ? { house: p.house, via: p.via, tips: p.tips } : {}) },
   }
   const clip = m.kind === 'clip'
   const titled = clip && readMedia(state).clips[m.ref]?.titled === true
-  return draftOf(state, UPLOAD_ACTION, [...sp.changes, ...res.changes, { op: 'rng', advance: 1 }], hit ? (m.forged ? 'exposed' : 'caught') : 'posted', lines.join(''), {
+  return draftOf(state, UPLOAD_ACTION, [...sp.changes, ...res.changes, ...(p.tips > 0 ? [{ op: 'cred', delta: p.tips } as const] : []), { op: 'rng', advance: 1 }], hit ? (m.forged ? 'exposed' : 'caught') : 'posted', lines.join(''), {
     timeline: [beat], narration: { results: lines }, ...(res.clamps.length > 0 ? { clamps: res.clamps } : {}),
     ...(titled ? { input: `${m.title}\n${m.intro ?? ''}` } : {}),
   })

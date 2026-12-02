@@ -3,8 +3,8 @@
 
 import type { GameState, GridUse, Kernel, MarkerDef } from '../../core'
 import type { MazeResult } from './model'
-import { mazeRules, rate, readMaze, tallyOf } from './model'
-import { isMazeInstance, layerIndexOf, nearUses } from './ops'
+import { liftRating, mazeRules, rate, readMaze, tallyOf } from './model'
+import { isMazeInstance, layerIndexOf, liveLevels, nearUses } from './ops'
 
 export interface MazeView {
   id: string
@@ -29,6 +29,9 @@ export interface MazeView {
   rating: string
   mult: number
   prize: number
+  /** 直播的觀看數現在把評價往上修了幾級（沒有直播、或觀看數不到熱是 0）與現在的級距（hot、blast；沒有是 null） */
+  live_up: number
+  live_tier: string | null
   /** 站在旁邊的機關與腳下的寶箱 */
   near: Array<{ marker: Pick<MarkerDef, 'id' | 'name' | 'mark'>; kind: 'puzzle' | 'chest'; uses: GridUse[] }>
   /** 結算完、等著發結果的（維持到 maze.result 之後清掉；一般看不到） */
@@ -45,7 +48,8 @@ export function mazeView(k: Kernel, state: GameState): MazeView | null {
   const standard = rules.layers.reduce((s, l) => s + l.standard, 0)
   const at = state.maps.at
   const here = at && isMazeInstance(state, at.map) ? layerIndexOf(state, at.map, at.sheet) : -1
-  const row = rate(rules, rounds, standard, tally.downs)
+  const live = liveLevels(k, state, rules)
+  const row = liftRating(rules, rate(rules, rounds, standard, tally.downs), live.up)
   const bracket = rules.brackets[m.bracket]
   const g = bracket?.grades.find((x) => x.grade === m.grade)
   return {
@@ -53,7 +57,7 @@ export function mazeView(k: Kernel, state: GameState): MazeView | null {
     layer: here >= 0 ? { index: here + 1, total: rules.layers.length, name: rules.layers[here]?.name ?? `第 ${here + 1} 層` } : null,
     layers: rules.layers.map((l, i) => ({ name: l.name, standard: l.standard, used: tally.rounds[i] ?? 0, current: i === here })),
     rounds, standard, ratio: standard > 0 ? rounds / standard : 0, downs: tally.downs, chips: tally.chips, chipValue: rules.chip,
-    rating: row.rating, mult: row.mult, prize: Math.round((g?.prize ?? 0) * row.mult),
+    rating: row.rating, mult: row.mult, prize: Math.round((g?.prize ?? 0) * row.mult), live_up: live.up, live_tier: live.tier ?? null,
     near: nearUses(k, state).map((n) => ({ marker: { id: n.marker.id, name: n.marker.name, mark: n.marker.mark }, kind: n.kind, uses: n.uses })),
     ...(m.over ? { over: m.over } : {}),
   }

@@ -14,7 +14,7 @@ import { ActionBlocked, clone, formatAmount } from '../../core'
 import { defOf } from './ctx'
 import { heatDelta, heatOf, overshoot, tipsRatio } from './heat'
 import type { CurtainRules, EncoreRec, RunRecord, SettleResult } from './model'
-import { ENCORE_ACTION, ENCORE_VOID_ACTION, ORIGIN_BY, REGION_ID, RESULT_ACTION, curtainChange, curtainRules, nowOf, readCurtain, tierOf } from './model'
+import { ENCORE_ACTION, ENCORE_VOID_ACTION, NIGHT_KIND, ORIGIN_BY, REGION_ID, RESULT_ACTION, curtainChange, curtainRules, nowOf, readCurtain, tierOf } from './model'
 import { allActs, resetTally, roundsOf } from './nodes'
 import { actOf } from './battle'
 import { allOrdersDone } from './orders'
@@ -25,6 +25,7 @@ import { ACT_NETRUN } from './model'
 import { layerCountsOf } from './enter'
 import { nightOf } from './nights'
 import { gigMult } from './fall'
+import { liveRan, liveTipsMult, markLive, tapeFootage } from './live'
 import { hasBridge, hasDeck } from './member'
 import { doorBlock } from './door'
 
@@ -53,7 +54,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   const tally = resetTally(state, r.id, allActs({ rules }))
   // 全隊倒下：只記輸在哪一幕、當時的場熱（M4-curtain-fall 接手）
   if (outcome === 'defeat') {
-    return { changes: [runPatch({ set: { lost: { act, heat: heat0 } } }), ...tally], lines: ['全隊倒下了：館方的熔斷設定沒有讓任何人受傷，接下來是落幕。'] }
+    return { changes: [runPatch({ set: { lost: { act, heat: heat0 } } }), ...markLive(k, state, r), ...tally], lines: ['全隊倒下了：館方的熔斷設定沒有讓任何人受傷，接下來是落幕。'] }
   }
   const done = outcome === 'done'
   const early = r.cut === true
@@ -70,6 +71,8 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   let refund = 0
   let clears: number | undefined
   let mult = 0
+  let liveMult = 1
+  let tape = false
   if (early) {
     refund = kept
     // 加演中途散場：已經走完的那幾幕的獎金照算（和自己登出同一個算法；CYBERSPACE 8.8 節「已經拿到的獎金與票根照算，沒有打賞」）
@@ -79,7 +82,9 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
     mult = r.encore ? (rules.encore.prize[Math.min(run.layer, rules.encore.prize.length - 1)] ?? 1) : 1
     prize = Math.round(tier.prize * mult)
     ratio = tipsRatio(rules, heat)
-    tips = Math.round(prize * ratio * (r.tips_mult ?? 1) * (r.feature ? rules.feature_bonus : 1))
+    // 開過內場直播：館方照場熱算的這一筆打賞再乘 live_tips_mult（V56；直播自己那一筆在內場不給，所以只加倍一次）
+    liveMult = liveTipsMult(k, state, rules, r)
+    tips = Math.round(prize * ratio * (r.tips_mult ?? 1) * (r.feature ? rules.feature_bonus : 1) * liveMult)
     // 簽著檔期：獎金與打賞只拿 split（館六你四）
     const split = gigMult(k, state)
     if (split !== 1) {
@@ -88,17 +93,26 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
     }
     refund = kept
     if (!r.encore) clears = 1
-    lines.push(`破關了。${r.encore ? `加演的獎金 ×${mult}：` : ''}獎金 ${money(prize)}，場熱 ${heat}（打賞 ×${ratio}${r.feature ? `、主打 ×${rules.feature_bonus}` : ''}${(r.tips_mult ?? 1) !== 1 ? `、倍率 ×${r.tips_mult}` : ''}）打賞 ${money(tips)}${split !== 1 ? `（簽著檔期，獎金與打賞只拿 ${Math.round(split * 100)}%）` : ''}${refund > 0 ? `，保證金 ${money(refund)} 退回` : ''}。`)
+    lines.push(`破關了。${r.encore ? `加演的獎金 ×${mult}：` : ''}獎金 ${money(prize)}，場熱 ${heat}（打賞 ×${ratio}${r.feature ? `、主打 ×${rules.feature_bonus}` : ''}${(r.tips_mult ?? 1) !== 1 ? `、倍率 ×${r.tips_mult}` : ''}${liveMult !== 1 ? `、內場直播 ×${liveMult}` : ''}）打賞 ${money(tips)}${split !== 1 ? `（簽著檔期，獎金與打賞只拿 ${Math.round(split * 100)}%）` : ''}${refund > 0 ? `，保證金 ${money(refund)} 退回` : ''}。`)
   } else {
     // 全員拔線、登出：加演的一趟走過第一幕就登出拿第一幕的獎金（沒有打賞）；基本的四幕保證金退一半
     if (r.encore && run.layer >= 1) prize = Math.round(tier.prize * (rules.encore.prize[Math.min(run.layer - 1, rules.encore.prize.length - 1)] ?? 1))
     refund = r.encore ? 0 : Math.floor(kept / 2)
     lines.push(`你們中途離場了：保證金退一半（${money(refund)}），票根留著，沒有${prize > 0 ? '打賞' : '獎金與打賞'}。${prize > 0 ? `加演的第一幕走完了，獎金 ${money(prize)}。` : ''}`)
   }
+  // 內場帶：開過內場直播的一趟破關給一段素材（提早離場不給）
+  if (done && !early && liveRan(k, state, r)) {
+    const got = tapeFootage(k, state, rules, heat, `${k.content.hasKind(NIGHT_KIND) ? ((k.content.get(NIGHT_KIND, r.night)?.name as string | undefined) ?? '簾後館') : '簾後館'}的內場帶`)
+    if (got.changes.length > 0) {
+      changes.push(...got.changes)
+      lines.push(...got.lines)
+      tape = true
+    }
+  }
   const cash = refund + prize + tips
   if (cash > 0) changes.push({ op: 'cash', delta: cash })
   const result: SettleResult = {
-    outcome, ...(early ? { early: true } : {}), ...(r.encore ? { encore: r.encore } : {}), heat, act, prize, tips, tips_ratio: ratio, refund, forfeited: Math.max(0, r.deposit - refund), stubs,
+    outcome, ...(early ? { early: true } : {}), ...(r.encore ? { encore: r.encore } : {}), heat, act, prize, tips, tips_ratio: ratio, ...(liveMult !== 1 ? { live_mult: liveMult } : {}), ...(tape ? { tape: true as const } : {}), refund, forfeited: Math.max(0, r.deposit - refund), stubs,
     ...(clears ? { clears } : {}), lines: lines.slice(),
   }
   // 加演的資格

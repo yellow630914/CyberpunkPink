@@ -122,6 +122,8 @@ export interface CurtainRules {
   taste_min: number
   /** 主打的打賞倍率（下一張用） */
   feature_bonus: number
+  /** 開過內場直播的那一趟，館方照場熱算的打賞再乘幾倍（CYBERSPACE 8.8；M5-live-houses，V56：只加倍那一筆，破關與落幕都算） */
+  live_tips_mult: number
   /** 升一席要在目前的席次破關幾次 */
   upgrade_clears: number
   /** 一隊最多幾個人 */
@@ -193,6 +195,8 @@ export interface HeatRules {
   over_pen: number
   explore_per: number
   explore_pen: number
+  /** 內場直播開著時，每場戰鬥結束的場熱（M5-live-houses；CYBERSPACE 8.8 場熱表「內場直播開著，每場戰鬥結束 +2」） */
+  live: number
   /** 成人場景的三級：契合到這個數字以上就是這一級（由高到低） */
   scene: Array<{ min: number; delta: number }>
   rest: number
@@ -256,6 +260,7 @@ export const DEFAULT_RULES: CurtainRules = {
   refuse: { sink: 80, hostility: 40, factions: [] },
   taste_min: 3,
   feature_bonus: 1.2,
+  live_tips_mult: 2,
   upgrade_clears: 5,
   max_party: 4,
   fee_order: 6,
@@ -267,7 +272,7 @@ export const DEFAULT_RULES: CurtainRules = {
     { id: 'vip', name: '終幕・貴賓席', encounters: [2, 2], orders: [0, 0], chests: [0, 0], boss: 'host', turns: 12, prize_room: true },
   ],
   heat: {
-    highlight: 2, highlight_cap: 10, order_done: 8, order_refuse: -5, down: -10, over_per: 3, over_pen: -2, explore_per: 3, explore_pen: -1,
+    highlight: 2, highlight_cap: 10, order_done: 8, order_refuse: -5, down: -10, over_per: 3, over_pen: -2, explore_per: 3, explore_pen: -1, live: 2,
     scene: [{ min: 60, delta: 10 }, { min: 30, delta: 5 }, { min: 0, delta: -5 }], rest: 5, book: 10, line_crit: 4, sponsor: 70, encore: 90,
   },
   tips: [0, 0.1, 0.2, 0.35, 0.5],
@@ -326,6 +331,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (e[key] !== undefined && !(isInt(e[key]) && (e[key] as number) >= lo && (e[key] as number) <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
   }
   if (e.feature_bonus !== undefined && !(isNum(e.feature_bonus) && e.feature_bonus >= 0 && e.feature_bonus <= 10)) p.push('feature_bonus 要是 0～10 的數字')
+  if (e.live_tips_mult !== undefined && !(isNum(e.live_tips_mult) && e.live_tips_mult >= 0 && e.live_tips_mult <= 10)) p.push('live_tips_mult 要是 0～10 的數字')
   if (e.refuse !== undefined) {
     const r = e.refuse
     if (!isRecord(r)) p.push('refuse 要是 { sink, hostility, factions }')
@@ -403,7 +409,7 @@ function runRuleProblems(e: Record<string, unknown>): string[] {
     const h = e.heat
     if (!isRecord(h)) p.push('heat 要是 { highlight, highlight_cap, order_done, order_refuse, down, over_per, over_pen, explore_per, explore_pen, scene, rest, book, line_crit, sponsor, encore }')
     else {
-      for (const key of ['highlight', 'highlight_cap', 'order_done', 'order_refuse', 'down', 'over_pen', 'explore_pen', 'rest', 'book', 'line_crit'] as const) if (h[key] !== undefined && !(isInt(h[key]) && Math.abs(h[key] as number) <= 100)) p.push(`heat.${key} 要是 −100～100 的整數`)
+      for (const key of ['highlight', 'highlight_cap', 'order_done', 'order_refuse', 'down', 'over_pen', 'explore_pen', 'live', 'rest', 'book', 'line_crit'] as const) if (h[key] !== undefined && !(isInt(h[key]) && Math.abs(h[key] as number) <= 100)) p.push(`heat.${key} 要是 −100～100 的整數`)
       for (const key of ['over_per', 'explore_per'] as const) if (h[key] !== undefined && !(isInt(h[key]) && (h[key] as number) >= 1 && (h[key] as number) <= 100)) p.push(`heat.${key} 要是 1～100 的整數`)
       for (const key of ['sponsor', 'encore'] as const) if (h[key] !== undefined && !(isInt(h[key]) && (h[key] as number) >= 1 && (h[key] as number) <= 100)) p.push(`heat.${key} 要是 1～100 的整數（場熱的門檻）`)
       if (h.scene !== undefined && !(Array.isArray(h.scene) && h.scene.length >= 1 && h.scene.every((r) => isRecord(r) && isInt(r.min) && isInt(r.delta) && Math.abs(r.delta) <= 100))) p.push('heat.scene 要是一串 { min, delta }（契合到 min 以上換 delta 點場熱，由高到低）')
@@ -544,7 +550,7 @@ export function curtainRules(k: Cx): CurtainRules {
       events: merge(out.fall.events, f.events), plain: merge(out.fall.plain, f.plain),
     }
   }
-  for (const key of ['invite_days', 'interview_retry_days', 'fee_grace_weeks', 'runs_per_night', 'companion_fee', 'taste_min', 'upgrade_clears', 'max_party', 'fee_order', 'feature_bonus'] as const) if (ok(key)) out[key] = e[key] as number
+  for (const key of ['invite_days', 'interview_retry_days', 'fee_grace_weeks', 'runs_per_night', 'companion_fee', 'taste_min', 'upgrade_clears', 'max_party', 'fee_order', 'feature_bonus', 'live_tips_mult'] as const) if (ok(key)) out[key] = e[key] as number
   if (ok('refuse')) out.refuse = { ...out.refuse, ...clone(e.refuse as Partial<RefuseRule>) }
   if (ok('acts')) {
     const list = e.acts as unknown[]
@@ -631,6 +637,8 @@ export interface RunRecord {
   pending?: PendingRec
   /** 贊助人在場（場熱第一次到 sponsor 門檻） */
   sponsor?: boolean
+  /** 這一趟開過內場直播（M5-live-houses）：之後提早收播也算；落幕與破關的打賞再乘 live_tips_mult、破關與落幕給一段內場帶 */
+  live?: true
   /** 打賞的倍率（起始 1；條文與包場會減） */
   tips_mult?: number
   /** 這一趟倒下的人次 */
@@ -704,6 +712,10 @@ export interface SettleResult {
   prize: number
   tips: number
   tips_ratio: number
+  /** 開過內場直播而加倍的倍率（沒有就沒有這一欄；M5-live-houses） */
+  live_mult?: number
+  /** 這一趟拿到一段內場帶（開過內場直播、破關） */
+  tape?: true
   refund: number
   forfeited: number
   stubs: number
@@ -838,7 +850,7 @@ function readRun(raw: unknown): RunRecord | undefined {
     ...(Array.isArray(raw.orders) ? { orders: raw.orders.map(readOrder).filter((o): o is OrderRec => !!o) } : {}),
     ...(offer ? { offer: { node: offer.node as string, act: offer.act as number, kind: offer.kind as OrderKind, name: isText(offer.name) ? offer.name : String(offer.kind), ...(isText(offer.style) ? { style: offer.style } : {}), ...(isText(offer.partner) ? { partner: offer.partner } : {}) } } : {}),
     ...(pending ? { pending: { kind: pending.kind as PendingRec['kind'], order: pending.order as number, ...(isText(pending.style) ? { style: pending.style } : {}) } } : {}),
-    ...(raw.sponsor === true ? { sponsor: true } : {}), ...(isNum(raw.tips_mult) ? { tips_mult: raw.tips_mult } : {}),
+    ...(raw.sponsor === true ? { sponsor: true } : {}), ...(raw.live === true ? { live: true as const } : {}), ...(isNum(raw.tips_mult) ? { tips_mult: raw.tips_mult } : {}),
     ...(isInt(raw.downed) ? { downed: raw.downed } : {}), ...(isInt(raw.over_turns) ? { over_turns: raw.over_turns } : {}),
     ...(raw.double === true ? { double: true } : {}), ...(isInt(raw.docked) ? { docked: raw.docked } : {}), ...(raw.cut === true ? { cut: true } : {}),
     ...(raw.encore_open === true ? { encore_open: true } : {}), ...(isInt(raw.encore) ? { encore: raw.encore } : {}), ...(raw.signed === true ? { signed: true } : {}),

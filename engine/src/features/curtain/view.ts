@@ -9,6 +9,7 @@ import type { NightEntry } from './model'
 import { bookBlock, exploreOf, nearUses, roomOpen, roundsOf } from './nodes'
 import { orderText } from './orders'
 import { stubsOf } from './tables'
+import { liveOn } from './live'
 
 export interface HeatBand {
   /** 這一段的下限 */
@@ -50,6 +51,8 @@ export interface CurtainView {
   /** 化妝室現在開著 */
   room: boolean
   docked: number
+  /** 內場直播（M5-live-houses）：現在開著（開著時每場戰鬥結束場熱 + heat_per_battle）、這一趟開過（打賞 ×tips_mult、破關與落幕給一段內場帶）；沒裝 live 是都不亮 */
+  live: { on: boolean; ran: boolean; heat_per_battle: number; tips_mult: number }
 }
 
 /** 現在這一趟（沒有是 null）。人不在簾後館的地圖上（例如結算中）也回得出大部分欄位，只是沒有 near。 */
@@ -82,5 +85,6 @@ export function curtainView(k: Kernel, state: GameState): CurtainView | null {
     free: c ? [{ id: 'book', name: '包場', block: bookBlock(c) }].filter((u) => run.sponsor === true || u.block === null) : [],
     room: c ? roomOpen(c) : false,
     docked: run.docked ?? 0,
+    live: { on: liveOn(k, state), ran: run.live === true, heat_per_battle: rules.heat.live, tips_mult: rules.live_tips_mult },
   }
 }

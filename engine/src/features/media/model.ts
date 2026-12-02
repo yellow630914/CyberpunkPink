@@ -132,6 +132,12 @@ export interface MediaRules {
     /** 風險擲中：涉及的每個勢力敵對值加多少；假料被拆穿公信力扣多少 */
     hostility: number
     exposed: number
+    /**
+     * 館方授權的料（tags 有 house: 開頭的，M5-live-houses；V53）上架要選地方：只上內場（via: house）不給訂閱與公信力，只給打賞（看點 × house_tip，沒有風險）；
+     * 過限幅上萬華鏡（via: public）照一般的上架算，訂閱與打賞 ×public_mult（館拿其餘的）。
+     */
+    house_tip: number
+    public_mult: number
     /** 匿名：訂閱與公信力的增減乘多少（往 0 捨去）、風險少多少 */
     anon_mult: number
     anon_risk: number
@@ -161,7 +167,7 @@ export const DEFAULT_MEDIA_RULES: MediaRules = {
   uses: 3,
   cut: { minutes: 240 },
   forge: { minutes: 240, dc: 15, q_ok: 2, q_crit: 3, q_fail: 1 },
-  upload: { subs_pct: 0.5, subs_min: 2, cred_base: 5, cred_div: 2, cred_limit: 2, hostility: 5, exposed: 8, anon_mult: 0.7, anon_risk: 5 },
+  upload: { subs_pct: 0.5, subs_min: 2, cred_base: 5, cred_div: 2, cred_limit: 2, hostility: 5, exposed: 8, house_tip: 15, public_mult: 0.6, anon_mult: 0.7, anon_risk: 5 },
   sell: { price: 80, exclusive: 1.5 },
   deal: { dc: 13, per_grade: 2, cash_mult: 2, fail_hostility: 5, floor: 5 },
   keep: { type: 'crime', quality_min: 4, floor: 5 },
@@ -174,7 +180,7 @@ export const DEFAULT_MEDIA_RULES: MediaRules = {
 const NEW_RULE_FIELDS: Record<string, Record<string, [number, number]>> = {
   cut: { minutes: [1, 1440] },
   forge: { minutes: [1, 1440], dc: [1, 40], q_ok: [1, 5], q_crit: [1, 5], q_fail: [1, 5] },
-  upload: { subs_pct: [0, 100], subs_min: [0, 1000], cred_base: [0, 10], cred_div: [1, 10], cred_limit: [0, 20], hostility: [0, 100], exposed: [0, 100], anon_mult: [0, 1], anon_risk: [0, 20] },
+  upload: { subs_pct: [0, 100], subs_min: [0, 1000], cred_base: [0, 10], cred_div: [1, 10], cred_limit: [0, 20], hostility: [0, 100], exposed: [0, 100], house_tip: [0, 100000], public_mult: [0, 1], anon_mult: [0, 1], anon_risk: [0, 20] },
   sell: { price: [0, 100000], exclusive: [1, 10] },
   deal: { dc: [1, 40], per_grade: [0, 10], cash_mult: [0, 20], fail_hostility: [0, 100], floor: [0, 100] },
   keep: { quality_min: [1, 5], floor: [0, 100] },

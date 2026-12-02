@@ -35,6 +35,7 @@
 //   報告  curtain.fall、curtain.replay、curtain.settle（三條路與還款、檔期的週結）、curtain.tape（買回）
 //   對外  fallView、callOffDraft、replayDraft（開演）、settleBlock／settleDraft／pathsOf、payTabDraft、buybackDraft、tapeChance、gigMult、doorBlock
 //
+// 內場直播（M5-live-houses；live.ts）：進場那一拍 live.house 給館的參數、每場戰鬥結束場熱 +2、返場收下、這一趟記上開過、打賞加倍（V56）、內場帶。沒裝 live 的局都不作用。
 // 沒有做的（工單明講不做）：介紹人、試鏡、蚌殼市的假邀請函（內容；引擎只有效果 curtain_invite，P56）；檔期榜與月榜升席（P57）；簾口的位置本身（暗礁的節點、領位員：內容；引擎只問設施種類的欄位 curtain_door，door.ts）。
 // 不收的人裡「勢力的清單」是規則表（refuse.factions），內容匯入前是空的。
 
@@ -70,6 +71,7 @@ export { heatBand, heatOf as curtainHeat, highlightHeat, highlightsOf, overshoot
 export { exploreOf as curtainExplored, roundsOf as curtainRounds } from './nodes'
 export { stubsOf as curtainStubs, tableOf as curtainTableOf } from './tables'
 export { PATCH_OP as CURTAIN_PATCH_OP } from './patch'
+export { HOUSE as CURTAIN_HOUSE, HOUSE_TAG as CURTAIN_HOUSE_TAG } from './live'
 export type { OrderChoice } from './orders'
 export type { EnterOpts, EnterQuote } from './enter'
 export { hasBridge, hasDeck, interviewBlock, interviewBlocks, interviewDraft, interviewProblems, memberView, refuseReasons } from './member'

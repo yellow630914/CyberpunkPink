@@ -1,7 +1,8 @@
 // L6 功能 curtain 的場熱（CYBERSPACE 8.8 節「場熱」「打賞」）。沒有直播的簾後館（P57）：場熱只算戰鬥與場景。
 //
-// 開播（M5）時要動的三個地方：每場戰鬥結束場熱 +2（battle.ts 的 onBattleEnd，規則加一個 heat.live）、打賞加倍（settle.ts 的 closeRun 算 tips 的那一行）、
-// 點單擲到「返場」不再重擲（orders.ts 的 usable，把 encore 收下並記下剛打完的層主）。內場帶、檔期榜上別隊的模擬也是 M5。
+// 內場直播（M5-live-houses）動到的地方：每場戰鬥結束場熱 +2（battle.ts 的 onBattleEnd，規則 heat.live）、打賞加倍（settle.ts 的 closeRun 與 fall.ts 的 fallDraft，規則 live_tips_mult）、
+// 點單擲到「返場」直播開著就收下（orders.ts 的 usable 與 decideDraft）、進場那一拍 live.house（enter.ts）、這一趟記上開過（run.live；battle.ts）、內場帶（settle.ts、fall.ts）。這些都在 live.ts。
+// 檔期榜上別隊的模擬是 M5-curtain-board。
 //
 // 場熱是量表 heat（0～100、起算 30、鍵是那一趟的地圖實例），這裡只放算法：每一項漲跌多少、戰鬥的亮點怎麼數、打賞的比例。
 // 漲跌都寫成量表的 delta 變更（加法，同一份報告裡好幾個掛點各加各的不會蓋掉）；跨門檻（贊助人、加演、到 0）等報告套用之後由 report.after 看（curtain.stage）。

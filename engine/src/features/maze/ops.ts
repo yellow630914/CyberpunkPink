@@ -8,10 +8,12 @@ import type { ActorId, AttrId, Change, CheckRoll, Effect, GameState, GridCtx, Gr
 import { ActionBlocked, DEGREE_NAME, attrMod, checkParts, clone, deriveRng, effectCtx, formatAmount, gridHere, isRecord, modeAttr, pointKey, rollCheck, toMinutes } from '../../core'
 import type { BracketDef, BracketGrade, MazeResult, MazeRules, MazeState, MazeTable, SolveOption, TableRow } from './model'
 import {
-  ACT_DIVE, ACT_NETRUN, ORIGIN_BY, REGION_ID, chipKey, downKey, isText, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
+  ACT_DIVE, ACT_NETRUN, ORIGIN_BY, REGION_ID, chipKey, downKey, isText, liftRating, mazeChange, mazeRegion, mazeRules, rate, readMaze, resetTally, roundKey, tableOf, tallyOf, BRACKET_ORDER,
 } from './model'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
+/** 迷宮館的直播（SITES 13.4 節：館方抽打賞的兩成）：觀看數與打賞照算、進頻道、館方抽兩成。照 live 的資料慣例放在進場那一拍。 */
+const HOUSE = { id: 'maze', viewers_mult: 1, tips_mult: 1, to_channel: true, cut: 0.2 } as const
 const NOT_OPEN = '迷宮館現在沒有開放。'
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const roman = (g: number): string => ROMAN[g] ?? String(g)
@@ -186,7 +188,12 @@ export function enter(k: Kernel, state: GameState, bracketId: string, o: EnterOp
   const deckLine = b.deck ? '館方發了比賽甲板，用完要還。' : '用自己的甲板。'
   const lines = [`你在迷宮館報名了${b.name}，走進了前庭。`, deckLine]
   const money = g.deposit > 0 ? `付了押金 ${formatAmount(g.deposit)}；破關的獎金 ${formatAmount(g.prize)}（乘評價），沒闖過押金沒收。` : ''
-  return draftOf(state, 'maze.enter', 'entered', `${lines.join('')}${money}`, changes, { lines, launch: [{ kind: ACT_NETRUN, setup, origin }] })
+  // 館方提供直播的機位（CYBERSPACE 8.2）：館的參數放在進場那一拍（tag live.house；直播開播時讀，不 import live）
+  const beats: TimelineBeat[] = [
+    { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: lines[0]!, tag: 'maze.enter' },
+    { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: '館方提供直播的機位：觀看數算進評價，館方抽打賞的兩成。', tag: 'live.house', data: { house: { ...HOUSE } } },
+  ]
+  return draftOf(state, 'maze.enter', 'entered', `${lines.join('')}${money}`, changes, { lines, beats, launch: [{ kind: ACT_NETRUN, setup, origin }] })
 }
 
 // ---- 看這一趟 ----
@@ -543,6 +550,15 @@ export function descendedInMaze(k: Kernel, state: GameState, action: string): bo
 
 // ---- 結算（掛點 netrun.close） ----
 
+/** 直播的觀看數把評價往上修幾級：條件 live_on 有人註冊才問（沒裝 live 就是 0）；爆與熱各自的級數放在規則 live（暫定）。 */
+export function liveLevels(k: Kernel, state: GameState, rules: MazeRules): { up: number; tier?: string } {
+  if (!k.conditions.kinds().includes('live_on')) return { up: 0 }
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (k.conditions.test({ kind: 'live_on', tier_min: 'boom' }, ctx)) return { up: rules.live.blast, tier: 'blast' }
+  if (k.conditions.test({ kind: 'live_on', tier_min: 'hot' }, ctx)) return { up: rules.live.hot, tier: 'hot' }
+  return { up: 0 }
+}
+
 /**
  * 這一趟結束了（outcome：done、left、retreat、located、defeat）：破關（done）照總回合數對標準的比例與倒下的人數評價，
  * 獎金乘評價、退押金、獎品表擲一次、籌碼換現金；其餘（打輸、全員拔線、中途登出）押金沒收、籌碼照算到那一刻。收回比賽甲板、計數器歸零。
@@ -565,13 +581,21 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   let refund = 0
   let rating: string | undefined
   let mult: number | undefined
+  let liveUp: number | undefined
+  let liveTier: string | undefined
   if (done) {
-    const row = rate(rules, rounds, standard, tally.downs)
+    const base = rate(rules, rounds, standard, tally.downs)
+    // 直播的觀看數是評價的第三項（有人註冊條件 live_on 才問；這一刻直播還開著：activity.end 在 netrun.close 後面才發）
+    const live = liveLevels(k, state, rules)
+    const row = liftRating(rules, base, live.up)
     rating = row.rating
     mult = row.mult
     prize = Math.round((g?.prize ?? 0) * row.mult)
     refund = m.deposit
     lines.push(`破關了，評價 ${row.rating}。`)
+    if (row.rating !== base.rating) lines.push(`直播的觀看數很高，評價從 ${base.rating} 往上修了一級。`)
+    liveUp = live.up
+    liveTier = live.tier
     // 館主的獎品表擲一次
     const got = reward(k, state, { rules, maze: m }, 'prize', `maze/${m.id}/prize`)
     changes.push({ op: 'rng', advance: 1 }, ...got.changes)
@@ -591,7 +615,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   }
   changes.push(...resetTally(state, m, rules.layers.length))
   const result: MazeResult = {
-    outcome, ...(rating ? { rating, mult } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
+    outcome, ...(rating ? { rating, mult } : {}), ...(liveUp ? { live_up: liveUp, ...(liveTier ? { live_tier: liveTier } : {}) } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
     lines: lines.filter((l) => l.length > 0),
   } as MazeResult
   changes.push(mazeChange({ ...m, over: result }))
