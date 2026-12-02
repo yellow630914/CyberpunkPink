@@ -475,7 +475,9 @@ export function slotSceneBlock(k: Kernel, state: GameState): string | null {
   if (s.mode !== 'slot' || s.kind !== 'adult' || s.scene === undefined) return '這一場不是接場景的成人時段直播。'
   if (s.scene === 'on') return '表演已經開始了。'
   if (s.scene === 'done') return '表演已經結束了：可以收播了。'
-  const other = k.activity.blockOf(state, `commit:${SCENE_ACTION}`)
+  // 別的活動（事件視窗……）還開著：開場景那一步（scene.start）被它擋下；live.scene 這份報告自己每一層活動都放行
+  const launch = { kind: SCENE_ACTIVITY, setup: sceneSetup(liveRules(k), s), origin: { by: OWNER, ref: s.id } }
+  const other = k.activity.blockOf(state, `commit:${SCENE_ACTION}`) ?? k.activity.blockOf(state, `${SCENE_ACTIVITY}.start`, undefined, launch)
   if (other) return other
   return sceneStartBlock(k, state, s)
 }
