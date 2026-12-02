@@ -49,11 +49,11 @@ export const HOME_FURNITURE: Record<string, Rec> = {
   fu_shower: { function: 'decor', comfort: 0, size: [1, 1], fixed: true },
 }
 
-/** 舊商店貨已經有的家具物品（data/items.ts）：life.ts 的 itemOf 照上表補 furniture 欄位，這裡不重複給。 */
-const SHOP_FURNITURE = new Set(['fu_plant', 'fu_workbench', 'fu_box', 'fu_neon', 'fu_doublebed', 'fu_netpod'])
+/** 商店在賣的家具物品（data/shops.ts 的貨架上有的）：life.ts 的 itemOf 照上表補 furniture 欄位，這裡不重複給。 */
+const SHOP_FURNITURE = new Set(['fu_box', 'fu_neon'])
 const NAMES: Record<string, [string, number]> = {
   fu_mattress: ['折疊床墊', 40], fu_capsule: ['膠囊床艙', 300], fu_sofa: ['沙發', 500], fu_kitchen: ['廚房組', 800], fu_surgery: ['手術椅', 6000], fu_mechrack: ['整備架', 12000],
-  fu_streamdesk: ['直播桌', 1500], fu_wardrobe: ['衣櫃', 180], fu_locker: ['鐵皮櫃', 400], fu_shelf: ['倉庫貨架', 600], fu_safe: ['保險箱', 1500], fu_shower: ['淋浴設備', 0],
+  fu_streamdesk: ['直播桌', 1500], fu_plant: ['植物（真的）', 200], fu_workbench: ['機械工作台', 3000], fu_doublebed: ['雙人床', 600], fu_netpod: ['接入艙', 4000], fu_wardrobe: ['衣櫃', 180], fu_locker: ['鐵皮櫃', 400], fu_shelf: ['倉庫貨架', 600], fu_safe: ['保險箱', 1500], fu_shower: ['淋浴設備', 0],
 }
 
 function homeItems(): Rec[] {
