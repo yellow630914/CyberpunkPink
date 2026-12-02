@@ -170,7 +170,7 @@ export function registerKinds(k: Pick<Kernel, 'content' | 'battle'>): void {
 const DOMAIN_COLUMNS = [['meat', '現實'], ['net', '內海'], ['opinion', '輿論']] as const
 
 /** 內容載入之後跑一次：要看別筆才知道對不對的檢查。有錯就丟，訊息一條一條列。 */
-export function checkAbilities(k: Pick<Kernel, 'content' | 'battle' | 'hooks'>): void {
+export function checkAbilities(k: Pick<Kernel, 'content' | 'battle' | 'hooks' | 'effects'>): void {
   const problems: string[] = []
   const paths = new Map(k.content.list<PathEntry>('path').map((x) => [x.id, x]))
   // 夜課延伸的技能（night:<id>）也在內：cost.ability、alter 可以指到它們

@@ -205,7 +205,6 @@ function scan(g: G, build: () => ReportDraft, pick: (d: ReportDraft) => boolean,
   throw new Error('掃不到想要的骰面')
 }
 const rollOf = (d: ReportDraft): number => beats(d, 'opinion.play').find((b) => typeof b.data.roll === 'number')!.data.roll as number
-const stat = (g: G, id: string, who = 'pc'): number => g.k.stats.stat(g.state, who, id)
 const abOf = (tree: Tree, id: string): Rec => tree.abilities.find((a) => a.id === id) as Rec
 const cred = (g: G): number => meterOf(g.k, g.state, 'credibility')
 const favorAdd = (n = 1, size: 'small' | 'mid' | 'big' = 'small'): Change[] => Array.from({ length: n }, (_, i) => ({ op: 'favor.add', dir: 'owed_to_pc', who: `npc_f${i}`, size }) as Change)
@@ -398,7 +397,7 @@ describe('名媛：入戲（逐條在真的輿論戰裡用一次）', () => {
     // 沒有假身分：被拆穿，風向 −1、公信力 −3
     const bare = mk([])
     bare.commit(busted(bare))
-    expect([bare.state.ext.opinion.war.wind, cred(bare)]).toEqual([-1, 47])
+    expect([W(bare).wind, cred(bare)]).toEqual([-1, 47])
     // 有假身分：被保護，公信力沒動、風向沒有反推（水軍的聲量照給：牌本身沒有被收回，被拆穿的反噬才免）
     const g = mk([SO('false_identity')])
     use(g, SO('false_identity'))
@@ -743,7 +742,7 @@ describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情�
 
 // ===================================================================================================================
 describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律師函、下架、降流', () => {
-  const guardG = (o: Opts & { foe?: string; favors?: Change[]; voice?: number } = {}) => {
+  const guardG = (o: Opts & { foe?: string; favors?: Change[]; voice?: number; ep?: number } = {}) => {
     const g = war({ tree: 'fixer', equip: [BK('block')], tier: 2, foe: o.foe ?? 'pr_mute', ...o })
     if (o.favors) give(g, o.favors)
     tune(g, { you: o.voice ?? 5 })
