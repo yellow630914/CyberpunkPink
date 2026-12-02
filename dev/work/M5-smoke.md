@@ -69,3 +69,9 @@
 ## 完成時回報
 
 冒煙哪幾條過、哪幾條斷（各自的 bug 報告）、存檔在主幹跑完之後多大（紀錄的索引與素材庫佔多少；0020「後果」那一條要的數字）、掛點表與程式對不上的地方、給審查與白箱、邊界、探針的建議重點（接在 M5-plan 的清單後面）。
+
+## 做完了（cpp-tester-smoke，2026-12-02）
+
+- 新增：`engine/src/testkit/` 的 `scenariosMedia.ts`、`opinionPlay.ts`、`scenariosHome.ts`、`scenariosM5.ts`、`worldMedia.ts`、`worldHome.ts`（`index.ts` 匯出；`scenariosBody.ts` 的 `makeBodyGame` 多收一個 `world`、`scenariosNet.ts` 多 `M5_ACTION_PREFIXES`、`repro.ts` 多 `type: 'm5'`）；`engine/tests/smoke/m5.test.ts`、`m5-home.test.ts`、`m5-live.test.ts`、`m5-world.test.ts`、`m5-whitelist.test.ts`、`m5-replay.test.ts`、`m5-layers.test.ts`；種子重播固定檔 `tests/fixtures/repro/m5-media.json`、`m5-opinion.json`、`m5-commission.json` 與重錄腳本 `tests/helpers/record-m5-repro.ts`；`dev/test-harness.md`（第 1 節與第 6 節）、`dev/invariants.md`（第 760～774 條）。
+- 斷的：沒有主幹斷掉（沒有 `it.fails` 的功能 bug）。兩條 `it.fails` 是靜態檢查的不一致：B043（ui 兩個檔案深入功能的內部檔案）、B044（0020 第十三節的掛點表寫的幾個答覆，程式裡沒有）；報告在 `dev/bugs/`。
+- 沒做／簡化：偶像的冒煙只有情境（`MEDIA_SETUPS.idol`）沒有走公演；工單第 2 點沒列偶像的步驟。簾後館與迷宮館的情境用 `RECORDER_STUB`（義體被動效果的替身），不走診所裝義體（這兩個情境不是用 `bodyWorld()` 做的）。輿論戰「基本」情境的對手設成不放消息（強度 2、放消息要等到第 99 回合）：基本牌的簡單策略（`opinionPlay`）打不贏會放消息的強度 2 對手（連打三個種子都是敗），給平衡的 session 看。

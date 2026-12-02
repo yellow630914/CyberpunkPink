@@ -13,6 +13,7 @@ import { observed } from './invariants'
 import { makeCityGame, makeCommissionGame } from './scenarios'
 import { makeDiveGame, makeNetCommissionGame } from './scenariosNet'
 import { doStep, doStep3, doStep4 } from './steps'
+import { doStep5, makeM5Named } from './scenariosM5'
 import { makeM4Named } from './scenariosBody'
 
 export type ReproInput =
@@ -31,6 +32,8 @@ export type ReproInput =
   | { type: 'm3'; do: string; [arg: string]: unknown }
   /** M4 的步驟（M3 的全部加上建角、裝義體、效果、夜課與場景、契約、訂做與交貨、學工藝）：名字與參數見 testkit/steps.ts 的 M4_STEPS */
   | { type: 'm4'; do: string; [arg: string]: unknown }
+  /** M5 的步驟（M4 的全部加上打一場小戰鬥、轉素材、剪片、開節目、發文、時段直播、輿論戰、委託的選面）：名字與參數見 testkit/scenariosM5.ts 的 M5_STEPS */
+  | { type: 'm5'; do: string; [arg: string]: unknown }
 
 export interface Repro {
   id: string
@@ -41,7 +44,7 @@ export interface Repro {
     /** 工廠的情境（沒寫是空房間）；寫了 named 就不看它 */
     scenario?: ScenarioId
     /** 具名的情境（testkit/scenarios.ts、scenariosNet.ts）：city 是 makeCityGame、commission 是 makeCommissionGame、net_commission 是 makeNetCommissionGame、dive 是 makeDiveGame；帶假世界與全部功能，features 不用寫 */
-    named?: 'city' | 'commission' | 'net_commission' | 'dive' | 'body_creation' | 'body_scene' | 'body_contract' | 'body_market'
+    named?: 'city' | 'commission' | 'net_commission' | 'dive' | 'body_creation' | 'body_scene' | 'body_contract' | 'body_market' | 'm5_recorder' | 'm5_library' | 'm5_idol' | 'm5_opinion_basic' | 'm5_opinion_hard' | 'm5_commission' | 'm5_commission_lose' | 'm5_home' | 'm5_away'
     overrides?: Omit<StateOverrides, 'seed'>
     /** AI 的設定；沒有就是 AI 關閉 */
     ai?: Record<string, unknown>
@@ -91,7 +94,7 @@ export async function runRepro(repro: Repro, features: Record<string, Feature> =
   }
   const extra = { seed: repro.seed, ...(repro.setup.ai ? { ai: repro.setup.ai } : {}), ...(repro.setup.fake ? { fake: repro.setup.fake } : {}) }
   const named = repro.setup.named
-  const test = named === 'city' ? makeCityGame(extra) : named === 'commission' ? makeCommissionGame(extra) : named === 'net_commission' ? makeNetCommissionGame(extra) : named === 'dive' ? makeDiveGame(extra) : named ? makeM4Named(named, extra) : makeGame(setup)
+  const test = named === 'city' ? makeCityGame(extra) : named === 'commission' ? makeCommissionGame(extra) : named === 'net_commission' ? makeNetCommissionGame(extra) : named === 'dive' ? makeDiveGame(extra) : named ? (named.startsWith('m5_') ? makeM5Named(named, extra) : makeM4Named(named, extra)) : makeGame(setup)
   const { game } = test
   let error: string | undefined
   const { violations } = await observed(game, async () => {
@@ -111,6 +114,7 @@ export async function runRepro(repro: Repro, features: Record<string, Feature> =
         } else if (step.type === 'm2') await doStep(game, step.do, step)
         else if (step.type === 'm3') await doStep3(game, step.do, step)
         else if (step.type === 'm4') await doStep4(game, step.do, step)
+        else if (step.type === 'm5') await doStep5(game, step.do, step)
       }
     } catch (e) {
       error = (e as Error).message

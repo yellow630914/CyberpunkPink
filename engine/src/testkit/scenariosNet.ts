@@ -49,6 +49,14 @@ export const M4_ACTION_PREFIXES: readonly string[] = [
   'cyber', 'craft', 'medical', 'drug', 'sink', 'lure', 'malware', 'tuning', 'contract', 'nightclass', 'arena', 'curtain', 'unreg', 'auction', 'enemies', 'creation',
 ]
 
+/**
+ * M5 加的前綴（dev/adr/0020；dev/work/M5-smoke.md）：media、channel、live、social、opinion、idol、away、shop（店面的 shop.open、shop.shift 等；家園自己的是 home）、text（AI 補字的報告）。
+ */
+export const M5_ACTION_PREFIXES: readonly string[] = [
+  ...M4_ACTION_PREFIXES,
+  'media', 'channel', 'live', 'social', 'opinion', 'idol', 'away', 'shop', 'text',
+]
+
 /** 這一局的報告裡，action 不是「功能的前綴.動詞」或前綴不在清單裡的（排序、不重複；rewind 那一份的 action 整個就是 rewind，不算）。預設用 M4 的清單（M3 的清單加上 M4 的前綴）。 */
 export function prefixProblems(game: Game, allowed: readonly string[] = M4_ACTION_PREFIXES): string[] {
   return [...new Set(game.state.reports.map((r) => r.action ?? ''))].filter((a) => a !== 'rewind' && (!/^[a-z_]+\.[a-z_]+$/.test(a) || !allowed.includes(a.split('.')[0]!))).sort()

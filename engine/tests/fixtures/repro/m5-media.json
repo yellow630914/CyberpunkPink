@@ -1,0 +1,320 @@
+{
+  "id": "m5-media",
+  "seed": 8,
+  "note": "基準（不是 bug）：M5 第一波冒煙的媒體鏈（簡化）。打一場小戰鬥 → 轉成素材 → 剪成片 → 用片開一集雜談 → 發文 → 時段直播（閒聊 2 小時）→ 存讀 → 在戰鬥上開活動直播 → 重來這一場 → 過一個週一。",
+  "setup": {
+    "named": "m5_recorder"
+  },
+  "inputs": [
+    {
+      "type": "m5",
+      "do": "battle"
+    },
+    {
+      "type": "m5",
+      "do": "convert_last"
+    },
+    {
+      "type": "m5",
+      "do": "cut_last",
+      "angle": "hero"
+    },
+    {
+      "type": "m5",
+      "do": "episode",
+      "show": "talk"
+    },
+    {
+      "type": "m5",
+      "do": "post_last"
+    },
+    {
+      "type": "m5",
+      "do": "slot",
+      "kind": "chat",
+      "hours": 2
+    },
+    {
+      "type": "save_load"
+    },
+    {
+      "type": "m5",
+      "do": "battle",
+      "live": true
+    },
+    {
+      "type": "m5",
+      "do": "pass_monday"
+    }
+  ],
+  "expect": {
+    "paths": {
+      "time": {
+        "day": 7,
+        "hour": 8,
+        "minute": 0
+      },
+      "money": {
+        "cred": 16816,
+        "cash": 2269
+      },
+      "rng.cursor": 4,
+      "meters.subs": {
+        "_": 1248
+      },
+      "meters.credibility": {
+        "_": 55
+      },
+      "ext.media": {
+        "rec": true,
+        "seq": 6,
+        "records": {
+          "rc1": {
+            "id": "rc1",
+            "at": 3480,
+            "label": "診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "source": {
+              "kind": "battle",
+              "ref": "b2",
+              "report": "r25"
+            },
+            "by": "pc",
+            "grade": 3,
+            "type": "battle",
+            "involves": {
+              "factions": [
+                "f_gang"
+              ],
+              "people": []
+            },
+            "marks": [
+              "crit"
+            ],
+            "exclusive": true,
+            "made": "ft2",
+            "pov": {
+              "kind": "self_pov",
+              "who": "pc"
+            },
+            "event": "battle:b2"
+          },
+          "rc4": {
+            "id": "rc4",
+            "at": 4030,
+            "label": "閒聊時段直播",
+            "source": {
+              "kind": "live",
+              "ref": "lv1"
+            },
+            "by": "pc",
+            "grade": 3,
+            "type": "daily",
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "marks": [
+              "hq",
+              "live"
+            ],
+            "exclusive": false,
+            "pov": {
+              "kind": "self_pov",
+              "who": "pc"
+            },
+            "event": "live:lv1"
+          },
+          "rc5": {
+            "id": "rc5",
+            "at": 4090,
+            "label": "診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "source": {
+              "kind": "battle",
+              "ref": "b3",
+              "report": "r56"
+            },
+            "by": "pc",
+            "grade": 3,
+            "type": "battle",
+            "involves": {
+              "factions": [
+                "f_gang"
+              ],
+              "people": []
+            },
+            "marks": [
+              "crit"
+            ],
+            "exclusive": true,
+            "pov": {
+              "kind": "self_pov",
+              "who": "pc"
+            },
+            "event": "battle:b3"
+          },
+          "rc6": {
+            "at": 4090,
+            "source": {
+              "kind": "live",
+              "ref": "lv2"
+            },
+            "label": "戰鬥直播（戰鬥）",
+            "type": "battle",
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "exclusive": false,
+            "event": "live:lv2",
+            "by": "pc",
+            "grade": 3,
+            "pov": {
+              "kind": "self_pov",
+              "who": "pc"
+            },
+            "marks": [
+              "hq",
+              "live"
+            ],
+            "id": "rc6"
+          }
+        },
+        "footage": {
+          "ft2": {
+            "id": "ft2",
+            "from_record": "rc1",
+            "title": "診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "text": "診所街的後巷：和野良的minion的戰鬥（勝利）。拍到了要害的一擊。視角：主角的 POV。",
+            "type": "battle",
+            "quality": 3,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [
+                "f_gang"
+              ],
+              "people": []
+            },
+            "uses": 1,
+            "made_at": 3480,
+            "origin": "own",
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov",
+              "who": "pc"
+            },
+            "event": "battle:b2"
+          }
+        },
+        "clips": {
+          "cl3": {
+            "id": "cl3",
+            "from": [
+              "ft2"
+            ],
+            "angle": "hero",
+            "title": "英雄：診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "intro": "診所街的後巷：和野良的minion的戰鬥（勝利）。拍到了要害的一擊。視角：主角的 POV。",
+            "quality": 3,
+            "types": [
+              "battle"
+            ],
+            "involves": {
+              "factions": [
+                "f_gang"
+              ],
+              "people": []
+            },
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "forged": false,
+            "exclusive": true,
+            "draw": 5,
+            "trust": 6,
+            "risk": 2,
+            "uses": 1,
+            "card": {
+              "kind": "line",
+              "value": 6
+            },
+            "made_at": 3480,
+            "povs": [
+              {
+                "kind": "self_pov",
+                "who": "pc"
+              }
+            ],
+            "pov_parts": {
+              "draw": [
+                {
+                  "label": "主角的 POV",
+                  "value": 1
+                }
+              ],
+              "trust": []
+            }
+          }
+        },
+        "stage": null,
+        "cams": []
+      },
+      "ext.live": {
+        "session": null,
+        "seq": 2,
+        "log": [
+          {
+            "id": "lv1",
+            "at": 4090,
+            "mode": "slot",
+            "template": "slot",
+            "heat": 7,
+            "subs": 33,
+            "tips": 56,
+            "goals_done": 0,
+            "record": true,
+            "viewers": 102,
+            "tier": "hot"
+          },
+          {
+            "id": "lv2",
+            "at": 4090,
+            "mode": "activity",
+            "template": "st_combat",
+            "heat": 6,
+            "subs": 28,
+            "tips": 48,
+            "goals_done": 0,
+            "record": true,
+            "viewers": 99,
+            "tier": "hot",
+            "grade": 1
+          }
+        ]
+      },
+      "ext.social": {
+        "posts": [
+          {
+            "id": "sp1",
+            "at": 3970,
+            "ref": "ft2",
+            "kind": "footage",
+            "title": "診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "text": "診所街的後巷：和野良的minion的戰鬥（勝利）",
+            "reach": 74,
+            "likes": 7,
+            "comments": 1,
+            "gained": 1
+          }
+        ],
+        "seq": 1,
+        "week": {
+          "posts": 0,
+          "fame": 0
+        }
+      }
+    }
+  }
+}

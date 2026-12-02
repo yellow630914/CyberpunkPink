@@ -1,0 +1,256 @@
+{
+  "id": "m5-opinion",
+  "seed": 9,
+  "note": "基準（不是 bug）：M5 第一波冒煙的輿論戰（簡化）。自己發起一場輿論戰（帶兩件片）→ 打到第三回合 → 存讀 → 打完結算。",
+  "setup": {
+    "named": "m5_opinion_basic"
+  },
+  "inputs": [
+    {
+      "type": "m5",
+      "do": "opinion_start"
+    },
+    {
+      "type": "m5",
+      "do": "opinion_play",
+      "until_round": 3
+    },
+    {
+      "type": "save_load"
+    },
+    {
+      "type": "m5",
+      "do": "opinion_play"
+    }
+  ],
+  "expect": {
+    "paths": {
+      "time": {
+        "day": 3,
+        "hour": 18,
+        "minute": 0
+      },
+      "money": {
+        "cred": 16800,
+        "cash": 2050
+      },
+      "rng.cursor": 20,
+      "meters.subs": {
+        "_": 1368
+      },
+      "meters.credibility": {
+        "_": 61
+      },
+      "meters.hostility": {
+        "f_gang": 10
+      },
+      "ext.media": {
+        "rec": true,
+        "seq": 7,
+        "records": {},
+        "footage": {
+          "ft1": {
+            "id": "ft1",
+            "title": "倉庫的槍戰",
+            "text": "倉庫的槍戰。",
+            "type": "battle",
+            "quality": 1,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "uses": 3,
+            "made_at": 3480,
+            "origin": "event",
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov"
+            }
+          },
+          "ft2": {
+            "id": "ft2",
+            "title": "議員的密會",
+            "text": "議員的密會。",
+            "type": "scandal",
+            "quality": 2,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "uses": 2,
+            "made_at": 3480,
+            "origin": "event",
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov"
+            }
+          },
+          "ft3": {
+            "id": "ft3",
+            "title": "碼頭的交易",
+            "text": "碼頭的交易。",
+            "type": "crime",
+            "quality": 3,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "uses": 1,
+            "made_at": 3480,
+            "origin": "event",
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov"
+            }
+          },
+          "ft4": {
+            "id": "ft4",
+            "title": "早市的日常",
+            "text": "早市的日常。",
+            "type": "daily",
+            "quality": 4,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "uses": 0,
+            "made_at": 3480,
+            "origin": "event",
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov"
+            }
+          },
+          "ft5": {
+            "id": "ft5",
+            "title": "名人的酒後",
+            "text": "名人的酒後。",
+            "type": "celebrity",
+            "quality": 5,
+            "authentic": "real",
+            "exclusive": true,
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "uses": 3,
+            "made_at": 3480,
+            "origin": "event",
+            "celebrity": true,
+            "self": false,
+            "adult": false,
+            "pov": {
+              "kind": "self_pov"
+            }
+          }
+        },
+        "clips": {
+          "cl6": {
+            "id": "cl6",
+            "from": [
+              "ft2"
+            ],
+            "angle": "sensational",
+            "title": "煽情的一支",
+            "intro": "冒煙用。",
+            "titled": true,
+            "own_title": true,
+            "own_intro": true,
+            "quality": 2,
+            "types": [
+              "scandal"
+            ],
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "forged": false,
+            "exclusive": true,
+            "draw": 4,
+            "trust": 3,
+            "risk": 3,
+            "uses": 1,
+            "card": {
+              "kind": "fuel",
+              "value": 4
+            },
+            "made_at": 3480,
+            "povs": [
+              {
+                "kind": "self_pov"
+              }
+            ],
+            "pov_parts": {
+              "draw": [],
+              "trust": []
+            }
+          },
+          "cl7": {
+            "id": "cl7",
+            "from": [
+              "ft3"
+            ],
+            "angle": "expose",
+            "title": "揭弊的一支",
+            "intro": "冒煙用。",
+            "titled": true,
+            "own_title": true,
+            "own_intro": true,
+            "quality": 3,
+            "types": [
+              "crime"
+            ],
+            "involves": {
+              "factions": [],
+              "people": []
+            },
+            "celebrity": false,
+            "self": false,
+            "adult": false,
+            "forged": false,
+            "exclusive": true,
+            "draw": 3,
+            "trust": 7,
+            "risk": 3,
+            "uses": 1,
+            "card": {
+              "kind": "line",
+              "value": 7
+            },
+            "made_at": 3720,
+            "povs": [
+              {
+                "kind": "self_pov"
+              }
+            ],
+            "pov_parts": {
+              "draw": [],
+              "trust": []
+            }
+          }
+        },
+        "stage": null,
+        "cams": []
+      }
+    }
+  }
+}

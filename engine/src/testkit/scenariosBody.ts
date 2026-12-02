@@ -52,9 +52,9 @@ export interface BodyGameOptions extends WorldGameSetup {
 
 /** 帶著 bodyWorld() 與全部功能的一局。預設站在診所街的 E1（沒有走進任何設施）、帳戶 20,000、現金 2,000。 */
 export function makeBodyGame(o: BodyGameOptions = {}): WorldGame {
-  const { pc, at, patch, ...rest } = o
+  const { pc, at, patch, world, ...rest } = o
   const t = makeWorldGame({
-    seed: 6, noGear: true, ...rest, world: bodyWorld(), pc: pc ?? BODY_PC,
+    seed: 6, noGear: true, ...rest, world: world ?? bodyWorld(), pc: pc ?? BODY_PC,
     patch: { time: { ...BODY_START }, money: { cred: 20000, cash: 2000 }, ...patch },
   })
   if (at !== null) t.game.commit(arrive(t.game.k, t.game.state, at?.block ?? BODY_BLOCKS.clinics, at?.marker ?? 'E1'))
