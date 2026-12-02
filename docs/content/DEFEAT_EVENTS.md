@@ -2589,6 +2589,8 @@
 
 ### 倉庫後面的照顧（`df_fed_sweetheart_backroom`）
 
+> ⚠ **待改寫**（口與吞嚥＝口交與吞精，LEWD 1.1、DECISIONS 2026-12-02）：這一則目前仍以餵食、吃東西為主，只在成人場景的括號裡補了新定義；正文與選項要改寫成以口交與吞精為主，食物只留做背景。
+
 - **kind**：`fed`
 - **factions**：`sweetheart`（中央廚房的料理長、桃子屋店員、倉儲保全）
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:溺愛`、`tendency:口與吞嚥`
@@ -2635,6 +2637,8 @@
 ---
 
 ### 附加條款（`df_fed_sweetheart_lossprev`）
+
+> ⚠ **待改寫**（口與吞嚥＝口交與吞精，LEWD 1.1、DECISIONS 2026-12-02）：這一則目前仍以餵食、吃東西為主，只在成人場景的括號裡補了新定義；正文與選項要改寫成以口交與吞精為主，食物只留做背景。
 
 - **kind**：`fed`
 - **factions**：`sweetheart`（損失防治專員帶隊時）
