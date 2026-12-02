@@ -18,7 +18,8 @@ import { useBattle } from '../../src/lib/useBattle'
 import { combatKey } from '../../src/lib/keys'
 import { ringOf, RING_KEYS } from '../../src/lib/battleView'
 import { NET_SHIFT, defeatNetRows, gearPanel, netUnitOf, outLabel, traceBar, traceDelta } from '../../src/lib/netView'
-import { danmakuOf, liveEventsOf } from '../../src/lib/liveEvents'
+import { liveEventsOf } from '../../src/lib/liveEvents'
+import { danmakuOf } from '../../src/lib/liveView'
 import { COMBAT_ICONS } from '../../src/data/combatIcons'
 
 // 整頁的元件會 import 路由檔（建 hash 路由要瀏覽器的 location）：伺服器端渲染用不到，只留頁面清單

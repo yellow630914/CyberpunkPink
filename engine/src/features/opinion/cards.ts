@@ -70,6 +70,8 @@ export function faceOf(rules: OpinionRules, war: War, c: ResolvedCard, env: Env 
   const used: number[] = []
   war.cardmods.forEach((m, i) => {
     if (m.card !== c.kind) return
+    // 整場的加減（scope: war）寫了 first：只管每回合打出的第一張料或說法
+    if (m.scope === 'war' && m.first === true && (war.moves_used[c.kind === 'fuel' ? 'turn:fuel_n' : 'turn:line_n'] ?? 0) > 0) return
     n = modded(n, m)
     used.push(i)
   })
@@ -87,12 +89,14 @@ export function cardText(k: Kernel, state: GameState, war: War, c: ResolvedCard)
   const rules = opinionRulesOf(k)
   const sign = (n: number): string => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`
   const env = { cred: credOf(k, state) }
-  if (c.kind === 'fuel') return `聲量 ${sign(faceOf(rules, war, c, env)!.n)}${c.inside ? '（不能被下架）' : ''}${c.fake ? `。擲 d20，${rules.fake.risk} 以下被拆穿` : ''}`
-  if (c.kind === 'line') return `風向 ${sign(faceOf(rules, war, c, env)!.n)}${c.fake ? `。擲 d20，${rules.fake.risk} 以下被拆穿` : ''}`
+  const narrow = modSum(war, 'bust_narrow', env)
+  const fakeRisk = Math.max(0, rules.fake.risk - narrow)
+  if (c.kind === 'fuel') return `聲量 ${sign(faceOf(rules, war, c, env)!.n)}${c.inside ? '（不能被下架）' : ''}${c.fake ? `。擲 d20，${fakeRisk} 以下被拆穿` : ''}`
+  if (c.kind === 'line') return `風向 ${sign(faceOf(rules, war, c, env)!.n)}${c.fake ? `。擲 d20，${fakeRisk} 以下被拆穿` : ''}`
   switch (c.means) {
     case 'guard': return '你的一格到對手那一回合不能被搶'
     case 'mute': return `對手聲量 −${rules.mute}`
-    case 'army': return `聲量 +${rules.army.voice}。擲 d20，${rules.army.risk} 以下被拆穿：風向 −${rules.army.wind}`
+    case 'army': return `聲量 +${rules.army.voice}。擲 d20，${Math.max(0, rules.army.risk - narrow)} 以下被拆穿：風向 −${rules.army.wind}`
     default: return `雙方聲量各 −${rules.shift}`
   }
 }
@@ -221,7 +225,9 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
   } else {
     // 水軍：聲量 +3，擲一次 d20，5 以下被拆穿（風向 −1、公信力 −3）；被動 free_army：每場第一張不花點，拆穿的門檻改成 n
     run.addVoice('you', rules.army.voice)
-    const risk = free ? (modsOf(w, 'free_army', run.env)[0]?.amount ?? rules.army.risk) : rules.army.risk
+    // 被拆穿的範圍：bust_narrow（入骨）縮小，最少 0
+    const narrow = modSum(w, 'bust_narrow', run.env)
+    const risk = Math.max(0, (free ? (modsOf(w, 'free_army', run.env)[0]?.amount ?? rules.army.risk) : rules.army.risk) - narrow)
     if (free) w.moves_used['war:free_army'] = (w.moves_used['war:free_army'] ?? 0) + 1
     const roll = run.rng.int(1, 20)
     run.note(`${head}${free ? '（這一場第一張水軍，不花點）' : ''}：聲量 +${rules.army.voice}。擲 d20：${roll}。`, { tag: 'opinion.play', data: { ...data, voice: rules.army.voice, roll, risk }, plain: `你放出了水軍。`, ...(who ? { actor: who } : {}) })
@@ -235,7 +241,7 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
   if (c.fake && c.kind !== 'means') {
     const roll = run.rng.int(1, 20)
     run.note(`假料的真假：擲 d20：${roll}。`, { tag: 'opinion.roll', data: { card: id, roll, risk: rules.fake.risk } })
-    if (roll <= rules.fake.risk) {
+    if (roll <= Math.max(0, rules.fake.risk - modSum(w, 'bust_narrow', run.env))) {
       busted = true
       if (c.kind === 'fuel') run.addVoice('you', -face!.n)
       else run.addWind(-pushed)
@@ -249,6 +255,13 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
 
 /** 被拆穿的反噬：風向往對手那邊、公信力（有人定義這個量表才扣）。 */
 function bust(run: Run, what: string, wind: number, cred: number): void {
+  // 假身分的保護（效果 bust_shield）：掉的是那個假身分，不扣公信力，風向也不反推
+  if (run.w.bust_shield > 0) {
+    run.w.bust_shield--
+    run.w.moves_used['war:bust_spent'] = (run.w.moves_used['war:bust_spent'] ?? 0) + 1
+    run.note(`${what}，但掉的是那個假身分：不扣公信力，風向也沒有反推（假身分的保護還剩 ${run.w.bust_shield} 次）。`, { tag: 'opinion.bust', data: { shielded: true, left: run.w.bust_shield }, plain: `${what}，掉的是假身分，沒有留下痕跡。` })
+    return
+  }
   run.addWind(-wind)
   const has = run.k.meters.has('credibility')
   if (has) {

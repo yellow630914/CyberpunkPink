@@ -42,6 +42,10 @@ export const START_ACTION = 'opinion.start'
 export const PLAY_ACTION = 'opinion.play'
 export const CAPTURE_ACTION = 'opinion.capture'
 export const MOVE_ACTION = 'opinion.move'
+/** 旗標（效果 mark）記到整場結束時 war.marks 裡存的值（記一個回合的存回合數）。 */
+export const MARK_WAR = -1
+/** 效果 free_adjacency（scope: turn）記在 war.marks 的旗標：記的回合數等於現在的回合才算。 */
+export const FREE_ADJ_TURN = '__free_adjacency'
 export const TURN_ACTION = 'opinion.turn'
 export const CONCEDE_ACTION = 'opinion.concede'
 export const BRIBE_ACTION = 'opinion.bribe'
@@ -830,7 +834,9 @@ export interface CardMod {
   amount?: number
   mult?: number
   cap?: number
-  scope: 'next' | 'turn'
+  /** next 打出去就拿掉；turn 只管這一回合；war 整場（要和 first 一起：每回合打出的第一張才算） */
+  scope: 'next' | 'turn' | 'war'
+  first?: boolean
 }
 
 export interface War {
@@ -866,7 +872,7 @@ export interface War {
   stances: Record<string, string>
   /** 招與反應用過幾次：turn:<id> 每回合清掉、war:<id> 整場 */
   moves_used: Record<string, number>
-  /** 效果 mark 記下的旗標：旗標 → 記在第幾回合 */
+  /** 效果 mark 記下的旗標：旗標 → 記在第幾回合（MARK_WAR 是記到整場結束） */
   marks: Record<string, number>
   /** 戰役外的效果（k.effects 的格式）：先存著，結算時一起套 */
   out: Array<Record<string, unknown>>
@@ -880,8 +886,10 @@ export interface War {
   links: string[]
   /** 這回合多佔的次數還剩幾次：每一次的防守加減、能不能不相鄰（原本那一次用掉了沒有，看 captured 與 captures 推得出來：board.ts 的 baseUsed） */
   xcap: Array<{ def: number; any: boolean }>
-  /** 到整場結束都不必相鄰（效果 free_adjacency） */
+  /** 到整場結束都不必相鄰（效果 free_adjacency；scope 是 turn 的記在 marks，只管那一回合） */
   free_adj: boolean
+  /** 假身分的保護還剩幾次：牌（水軍、假料）被拆穿時不扣公信力、風向也不反推（效果 bust_shield） */
+  bust_shield: number
   defmods: DefMod[]
   cardmods: CardMod[]
   /** 這回合防守當作 0 的對手的格子（效果 take 的 foe_def_zero） */
@@ -908,8 +916,8 @@ export interface War {
 const finiteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** 編輯台那一張加的欄位的預設（舊的戰役沒有這些欄位：讀的時候補上）。 */
-const warExtras = (): Pick<War, 'passives' | 'stances' | 'moves_used' | 'marks' | 'out' | 'brought' | 'fame' | 'self' | 'links' | 'xcap' | 'free_adj' | 'defmods' | 'cardmods' | 'zero_def' | 'shield' | 'reserved'> => ({
-  passives: [], stances: {}, moves_used: {}, marks: {}, out: [], brought: [], fame: 0, self: false, links: [], xcap: [], free_adj: false, defmods: [], cardmods: [], zero_def: [], shield: [], reserved: [],
+const warExtras = (): Pick<War, 'passives' | 'stances' | 'moves_used' | 'marks' | 'out' | 'brought' | 'fame' | 'self' | 'links' | 'xcap' | 'free_adj' | 'bust_shield' | 'defmods' | 'cardmods' | 'zero_def' | 'shield' | 'reserved'> => ({
+  passives: [], stances: {}, moves_used: {}, marks: {}, out: [], brought: [], fame: 0, self: false, links: [], xcap: [], free_adj: false, bust_shield: 0, defmods: [], cardmods: [], zero_def: [], shield: [], reserved: [],
 })
 const EXTRA_KEYS = Object.keys(warExtras())
 
@@ -970,6 +978,7 @@ export function warProblems(w: unknown): string[] {
   for (const f of ['passives', 'out', 'brought', 'links', 'xcap', 'defmods', 'cardmods', 'zero_def', 'shield', 'reserved']) if (w[f] !== undefined && !Array.isArray(w[f])) p.push(`${f} 要是陣列`)
   for (const f of ['moves_used', 'marks', 'stances']) if (w[f] !== undefined && !isRecord(w[f])) p.push(`${f} 要是物件`)
   if (w.fame !== undefined && !isSafeInt(w.fame)) p.push('fame 要是整數')
+  if (w.bust_shield !== undefined && !(Number.isInteger(w.bust_shield) && (w.bust_shield as number) >= 0)) p.push('bust_shield 要是 0 以上的整數')
   for (const f of ['self', 'free_adj', 'stun']) if (w[f] !== undefined && typeof w[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
   if (w.face !== undefined && !(isRecord(w.face) && typeof w.face.commission === 'string' && isSafeInt(w.face.stage) && typeof w.face.decisive === 'boolean')) p.push('face 要是 { commission, stage, decisive }')
   if (w.visit !== undefined && !(isRecord(w.visit) && isSafeInt(w.visit.roll) && isSafeInt(w.visit.dc) && typeof w.visit.held === 'boolean')) p.push('visit 要是 { roll, total, dc, held, stay }')

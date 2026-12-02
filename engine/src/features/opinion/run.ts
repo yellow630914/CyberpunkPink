@@ -145,7 +145,7 @@ export class Run {
     w.reserved = []
     delete w.stun
     w.defmods = w.defmods.filter((m) => m.scope === 'war')
-    w.cardmods = []
+    w.cardmods = w.cardmods.filter((m) => m.scope === 'war')
     let pen = w.foe_state.ep_penalty ?? 0
     delete w.foe_state.ep_penalty
     for (const s of w.desk) {

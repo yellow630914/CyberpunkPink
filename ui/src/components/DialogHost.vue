@@ -36,6 +36,8 @@ import PartOrderDialog from '../dialogs/PartOrderDialog.vue'
 import AuctionDialog from '../dialogs/AuctionDialog.vue'
 import RepairDialog from '../dialogs/RepairDialog.vue'
 import EventDialog from '../dialogs/EventDialog.vue'
+import LiveSettle from './live/LiveSettle.vue'
+import { useEngine } from '../stores/engine'
 
 /** 對話框層：照 ui.stack 的順序畫。Esc 關最上面那一個（App.vue 的全域快捷鍵）。 */
 const REGISTRY: Record<DialogName, Component> = {
@@ -45,12 +47,15 @@ const REGISTRY: Record<DialogName, Component> = {
   fixer: FixerDialog, live: LiveDialog, cut: CutDialog, mech: MechDialog, clinic: ClinicDialog, garage: GarageDialog, difficulty: DifficultyDialog, dye: DyeDialog, work: WorkDialog, rest: RestDialog, dive: DiveDialog, lesson: LessonDialog, curtain: CurtainDialog, repair: RepairDialog, partorder: PartOrderDialog, auction: AuctionDialog,
 }
 const ui = useUi()
+const eng = useEngine()
 </script>
 
 <template>
   <component :is="REGISTRY[d.name]" v-for="(d, i) in ui.stack" :key="d.id" :entry-id="d.id" :stacked="i > 0" v-bind="d.props" />
   <!-- 事件視窗不在對話框的堆疊裡：引擎有開著的事件就自動打開、擋住別的操作（沒有關閉鈕、Esc 不關） -->
   <EventDialog />
+  <!-- 直播收播的結算卡（宿主結束時收播，畫面可能已經換頁）：浮在右下；時段直播的對話框開著時由對話框自己畫 -->
+  <LiveSettle v-if="eng.live.settled() && ui.top?.name !== 'live'" :card="eng.live.settled()!" floating @close="eng.live.dismissSettled()" />
   <div class="toasts" aria-live="polite">
     <div v-for="t in ui.toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div>
   </div>

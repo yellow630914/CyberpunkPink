@@ -238,6 +238,8 @@ function perform(run: Run, id: ActionId, def: PrActionEntry, cost: number): bool
         w.discard.push(card)
       }
       run.note(`對手下架：你丟掉一張「${run.cardName(card)}」。`, { tag: 'opinion.foe.takedown', data: { ...data, card }, plain: '對手檢舉下架了你的一張牌。' })
+      // 丟完之後才問：被丟的牌已經離手（偶像的 C 位是我的：先丟再抽）
+      react('foe.takedown_done')
       return true
     }
     case 'chase':

@@ -1,5 +1,10 @@
 import type { BattleState, Report } from '@engine/src'
-import type { LiveEvent } from './liveLegacy'
+
+/**
+ * 一個值得直播的事件（從引擎報告的每一拍整理出來）：tag 是引擎的事件標籤、good 是對我方有利、text 是那一拍的字。
+ * 只給彈幕氣氛用：不影響任何數字（熱度、目標、亮點都是引擎的 liveView）。
+ */
+export interface LiveEvent { tag: string; good: boolean; text: string; outcome?: string }
 
 /**
  * 直播與彈幕的事件：只看引擎每一拍的 tag（BATTLE_EVENTS），不掃文字。MEDIA 1.2 節：亮點來自引擎本來就會發出的事件。
@@ -29,10 +34,4 @@ export function liveEventsOf(reports: Report[], battle: BattleState | null): Liv
     }
   }
   return out
-}
-
-/** 彈幕：要害、過載、打倒、制伏、重創（內海另有換檔、干擾、破損、釘住、拔線、管理行動、追蹤度、被定位）各一則，字用那一拍的 text。 */
-export function danmakuOf(events: LiveEvent[]): Array<{ text: string; kind?: 'hot' }> {
-  const tags: readonly string[] = [...DANMAKU_TAGS, ...NET_DANMAKU_TAGS]
-  return events.filter((e) => tags.includes(e.tag)).map((e) => ({ text: e.text, ...(e.good && (e.tag === 'crit' || e.tag === 'subdue' || e.tag === 'pin') ? { kind: 'hot' as const } : {}) }))
 }

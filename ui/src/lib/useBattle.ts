@@ -4,11 +4,11 @@ import { END_TURN } from '@engine/src'
 import type { BattleActionOption, BattleInput, BattleStepResult, BattleTarget, BattleTargetOption } from '@engine/src'
 import type { RingItem } from '../components/combat/ActionRing.vue'
 import { COMBAT_ICONS } from '../data/combatIcons'
-import type { LiveEvent } from './liveLegacy'
 import { pickFlow, type PickOptionView, type PickView } from './battlePicks'
 import { RING_KEYS, battleView, disabledReason, ringOf, slotLayout, type BattleCell, type SlotPos } from './battleView'
 import { combatKey, isTyping } from './keys'
-import { danmakuOf, liveEventsOf } from './liveEvents'
+import { liveEventsOf } from './liveEvents'
+import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
 import { NET_SHIFT, adminPanel, beatText, gearPanel, isAdminAction, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
 import { useAfterBattle } from './useAfterBattle'
@@ -31,8 +31,6 @@ export interface BattleOpts {
   enc: () => string | undefined
   /** 沒有指定遭遇也開一場預設的（現實戰鬥的深連結）；內海不開 */
   fallback: boolean
-  /** 離開這一頁之前要收的東西（直播小窗） */
-  beforeLeave?: () => void
 }
 
 const RESULT: Record<string, string> = { win: '勝利', lose: '戰敗', fled: '脫離', surrender: '投降', jack_out: '撤退' }
@@ -48,9 +46,6 @@ export function useBattle(opts: BattleOpts) {
 
   const hint = ref('')
   const skillOpen = ref(false)
-  const liveOn = ref(false)
-  const live = ref({ on: false, viewers: 0 })
-  const liveEvents = ref<LiveEvent[]>([])
   const lines = ref<Array<{ t: string; c: string }>>([])
   const settling = ref(false)
   /** 彈幕層（Board 掛上之後給）；沒有掛上時丟掉 */
@@ -122,7 +117,6 @@ export function useBattle(opts: BattleOpts) {
     const id = list.find((e) => e.id === wanted)?.id ?? (opts.fallback ? list.find((e) => e.grade === 1)?.id ?? list[0]?.id : undefined)
     if (!id) { if (opts.fallback) hint.value = '內容裡沒有任何遭遇。'; return }
     lines.value = []
-    liveEvents.value = []
     // 開場的「戰鬥開始」「第 1 回合」「輪到誰」在 battle.start 這份報告的 timeline 裡
     after({ status: 'applied', over: false, reports: engine.startEncounter(id) })
   }
@@ -140,10 +134,8 @@ export function useBattle(opts: BattleOpts) {
     if (!fresh) return
     const d = traceDelta(reports)
     if (d !== 0) traceBump.value = { n: traceBump.value.n + 1, delta: d }
-    const ev = liveEventsOf(reports, engine.battle)
-    liveEvents.value.push(...ev)
-    // 內海的彈幕只是氣氛，一直放；現實的彈幕跟著直播小窗
-    if (live.value.on || isNet.value) for (const x of danmakuOf(ev)) danmaku?.(x.text, x.kind)
+    // 內海的彈幕只是氣氛，沒開直播時一直放；開了直播之後，彈幕由直播的疊層（components/live/LiveLayer.vue）照事件標籤放。亮點、熱度、目標都是引擎的 liveView，這裡不算
+    if (isNet.value && !engine.live.view().on) for (const x of danmakuOf(liveEventsOf(reports, engine.battle))) danmaku?.(x.text, x.kind)
   }
 
   // ---- 敵人的回合：等的是 AI 就每隔一小段時間走一步 ----
@@ -287,7 +279,6 @@ export function useBattle(opts: BattleOpts) {
   const retreat = computed(() => battle.value?.result?.outcome === 'jack_out')
   const lost = computed(() => battle.value?.result?.outcome === 'lose' || battle.value?.result?.outcome === 'surrender')
   function leave(): void {
-    opts.beforeLeave?.()
     afterBattle.dismiss()
     const from = opts.from()
     // 內海戰鬥：行程可能在戰鬥裡結束了（拔線、接受戰敗、回到階段開始），照引擎的狀態決定回哪頁
@@ -318,7 +309,6 @@ export function useBattle(opts: BattleOpts) {
     hint.value = ''
     resetSel()
     lines.value = []
-    liveEvents.value = []
     // 重來之後是一場新的戰鬥：開場的紀錄照引擎已經提交的報告重建
     restoreLines()
     scheduleAi()
@@ -343,7 +333,7 @@ export function useBattle(opts: BattleOpts) {
   })
 
   return {
-    route, router, engine, afterBattle, hint, skillOpen, liveOn, live, liveEvents, lines, settling, mobile, layout, traceBump, bindDanmaku,
+    route, router, engine, afterBattle, hint, skillOpen, lines, settling, mobile, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, chanceOf,

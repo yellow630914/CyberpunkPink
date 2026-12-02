@@ -12,6 +12,9 @@ import SceneActions from '../components/scene/SceneActions.vue'
 import SceneCircles from '../components/scene/SceneCircles.vue'
 import SceneConfirm from '../components/scene/SceneConfirm.vue'
 import SceneDebrief from '../components/scene/SceneDebrief.vue'
+import LiveBar from '../components/live/LiveBar.vue'
+import LiveGo from '../components/live/LiveGo.vue'
+import LiveLayer from '../components/live/LiveLayer.vue'
 import { hidesIntimate, isGroup, isSolo, needsPick, othersOf, partLabels, partNames, partState, pickMark, reasonText, signed } from '../lib/scene/sceneView'
 import { isTyping } from '../lib/keys'
 import { useEngine } from '../stores/engine'
@@ -250,6 +253,7 @@ function onKey(ev: KeyboardEvent): void {
     <StatusBar :back="!v" title="成人場景" />
 
     <SceneConfirm v-if="showGate && v" :view="v" :summary="gate" :title="gateTitle" :busy="playing" :ai-live="aiLive" @enter="entered = v.id" @skip="skip" />
+    <LiveLayer />
 
     <div v-if="v && opts && pc" class="sc" data-scene>
       <header class="panel cut pad head">
@@ -267,8 +271,10 @@ function onKey(ev: KeyboardEvent): void {
           <span class="k">同步<Hint>同步檔位：換檔不花行動點，但每個回合只能換一次。開不了的檔會寫原因。</Hint></span>
           <button v-for="g in pc.gear.gears" :key="g.id" type="button" :class="{ on: g.current, 'is-unavailable': !g.current && gearReasons(g.id, g.blocks).length > 0 }" :title="g.current ? '現在的檔位。' : gearReasons(g.id, g.blocks).length ? reasonText(gearReasons(g.id, g.blocks)) : undefined" :data-gear="g.id" @click="shiftGear(g.id, g.current, g.blocks)">{{ g.name }}</button>
         </div>
-        <span class="tag" title="還沒有開放。">直播：關<Hint>場景裡的直播還沒有開放。</Hint></span>
+        <LiveGo />
+        <Hint title="場景裡的直播">開播要在還沒有做任何行動之前（和「略過」同一個時機）；播的是這一場，場景結束就收播。單人場景有觀眾時，說話與要觀眾的技能會變成可以用。偷播（對象沒有同意）被發現的後果很重。</Hint>
       </header>
+      <LiveBar />
 
       <section class="stage" :class="{ solo, group }">
         <ScenePerson who="pc" :person="pc" :chips="chipsOf('pc', pc)" :simple="simple" :role-text="solo ? '' : roleText(pc)" @part="onPart('pc', pc, $event)" />

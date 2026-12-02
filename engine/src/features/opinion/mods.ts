@@ -3,7 +3,7 @@
 
 import type { OpMod, OpModKind, OpPassive } from './hooks'
 import type { War } from './model'
-import { CELLS } from './model'
+import { CELLS, MARK_WAR } from './model'
 import type { WhenVars } from './when'
 import { whenHolds } from './when'
 
@@ -59,3 +59,6 @@ export const modsOf = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): OpMod[]
 
 export const modSum = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): number => modsOf(w, kind, env).reduce((s, m) => s + (m.amount ?? 0), 0)
 export const modHas = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): boolean => modsOf(w, kind, env).length > 0
+
+/** 效果 mark 的旗標現在有沒有立著：記在這一回合的，或記到整場結束的（scope: war）。 */
+export const markOn = (w: Pick<War, 'marks' | 'round'>, key: string): boolean => w.marks[key] === w.round || w.marks[key] === MARK_WAR

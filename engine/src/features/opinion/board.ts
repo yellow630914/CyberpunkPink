@@ -3,7 +3,7 @@
 // 被動的修正（def_own、def_first_empty、def_cell）、效果 def_mod 留下的加減、豔名（看臉三格）、效果 take 的 foe_def_zero。
 
 import type { OpinionRules, War, Who } from './model'
-import { CELLS, CELL_NAME, DEFAULT_OPINION_RULES, cellsOfRow, neighbors, type Cell } from './model'
+import { CELLS, CELL_NAME, DEFAULT_OPINION_RULES, FREE_ADJ_TURN, cellsOfRow, neighbors, type Cell } from './model'
 import type { Env } from './mods'
 import { DEFAULT_ENV, modSum, modsOf } from './mods'
 
@@ -19,6 +19,9 @@ export function scoreOf(war: War, who: Who): number {
 }
 
 export const cellsOwnedBy = (war: War, who: Who): Cell[] => CELLS.filter((c) => war.cells[c].owner === who)
+
+/** 你的佔領現在不必和自己的格子相鄰：整場的（效果 free_adjacency）、或這一回合的（scope: turn，記在 war.marks）。 */
+export const freeAdjacent = (war: War): boolean => war.free_adj || war.marks[FREE_ADJ_TURN] === war.round
 
 /** 城市事件這一回合鎖住的格子。 */
 export function lockedCells(war: War): Cell[] {
@@ -88,7 +91,12 @@ export function defenseOf(war: War, c: Cell, who: Who, rules: DefRules = DEFAULT
   } else {
     const m = war.foe.signature?.effect.def_minus
     if (m && m.cells.includes(c)) d -= m.amount ?? 1
-    if (owner === 'you') d += modSum(war, 'def_own', env)
+    if (owner === 'you') {
+      d += modSum(war, 'def_own', env)
+      // 這一格上一回合設過防（設防結束後的下一回合）：對手搶它的防守再加
+      const g = war.cells[c].guard
+      if (g !== undefined && g === war.round - 1) d += modSum(war, 'def_after_guard', env)
+    }
   }
   return Math.max(0, d)
 }
@@ -105,7 +113,7 @@ export function cellBlock(war: War, c: Cell, who: Who): string | null {
   const owner = war.cells[c].owner
   const mine = who === 'you' ? '你' : '對手'
   if (owner === who) return `「${name}」已經是${mine}的了。`
-  if (!neighbors(c).some((n) => war.cells[n].owner === who) && !(who === 'you' && war.free_adj)) return `「${name}」和${mine}佔著的格子不相鄰（只算上下左右）。`
+  if (!neighbors(c).some((n) => war.cells[n].owner === who) && !(who === 'you' && freeAdjacent(war))) return `「${name}」和${mine}佔著的格子不相鄰（只算上下左右）。`
   if (lockedCells(war).includes(c)) return `「${name}」這一回合不能被佔（城市事件）。`
   if (who === 'foe' && owner === 'you') {
     const g = war.cells[c].guard
@@ -148,7 +156,7 @@ export function planCapture(war: War, c: Cell, rules: DefRules = DEFAULT_OPINION
   if (war.stun) return { why: '對手的人把你的人手牽制住了，這一回合不能佔領。' }
   if (war.captured >= war.captures) return { why: '這一回合已經佔領過了。' }
   if (war.cells[c].owner === 'you') return { why: `「${name}」已經是你的了。` }
-  const adj = war.free_adj || neighbors(c).some((n) => war.cells[n].owner === 'you')
+  const adj = freeAdjacent(war) || neighbors(c).some((n) => war.cells[n].owner === 'you')
   let slot: 'base' | number | null = !baseUsed(war) && adj ? 'base' : null
   if (slot === null) {
     const i = war.xcap.findIndex((x) => x.any || adj)

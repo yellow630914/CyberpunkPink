@@ -335,14 +335,15 @@ describe('4 副本', () => {
     expect(h.slice(h.indexOf('data-face="meat"'), h.indexOf('data-face="meat"') + 300)).not.toContain('data-face-block')
   })
 
-  it('警戒條的刻度在 60；副本直播灰掉並寫「還沒有開放。」', async () => {
+  it('警戒條的刻度在 60；副本直播的入口是「開播」（M5-ui-live：接引擎的 livePreview）', async () => {
     const { pinia, e } = setup()
     await depart(e)
     expect(e.commission.view()!.alert.reinforce).toBe(60)
     const h = await html(pinia, RunTab)
     expect(h).toContain('data-alert')
     expect(h).toMatch(/left:\s*60%/)
-    expect(text(h)).toContain('副本直播（還沒有開放。）')
+    expect(h).toContain('data-live-go')
+    expect(text(h)).not.toContain('還沒有開放')
   })
 
   it('上鎖的門被擋下時給撬與破門兩個按鈕；開了之後走得過去', async () => {

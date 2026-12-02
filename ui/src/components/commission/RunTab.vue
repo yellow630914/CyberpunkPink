@@ -7,10 +7,13 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import StageTrack from '../StageTrack.vue'
 import TrackBar from '../TrackBar.vue'
+import LiveBar from '../live/LiveBar.vue'
+import LiveGo from '../live/LiveGo.vue'
+import LiveLayer from '../live/LiveLayer.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { Point } from '../../data/types'
-import { FACE_CLASS, FACE_ICON, FACE_LABEL, NOT_OPEN, auxLine, branchChar, gradeRoman, hasNetStage, linkKind, linkWhere, lockedNear, mapCell, netFalloutLine, netStageLine, repForecastText, scaleName, stepPips, traceText } from '../../lib/commissionView'
+import { FACE_CLASS, FACE_ICON, FACE_LABEL, auxLine, branchChar, gradeRoman, hasNetStage, linkKind, linkWhere, lockedNear, mapCell, netFalloutLine, netStageLine, repForecastText, scaleName, stepPips, traceText } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
 
 /**
@@ -126,10 +129,12 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
         <TrackBar :value="v.trace.value" :max="100" color="var(--net)" label="追蹤度" :marks="v.trace.marks" />
         <small class="t-fine">刻度在 {{ v.trace.marks.join('、') }}<template v-if="v.trace.peak > v.trace.value">・到過 {{ traceText(v.trace.peak) }}</template></small>
       </div>
-      <label class="live"><input type="checkbox" disabled aria-label="副本直播" /> 副本直播<small>（{{ NOT_OPEN }}）</small></label>
+      <LiveGo />
       <ReasonButton :reason="v.breathe.reason" data-breathe @go="breathe">喘口氣</ReasonButton>
       <ReasonButton :reason="v.retreat.reason" data-retreat @go="confirmRetreat = true">撤退</ReasonButton>
     </section>
+    <LiveBar />
+    <LiveLayer />
     <section v-if="confirmRetreat" class="panel cut pad warnbox" data-confirm>
       <p><b>要撤退嗎？</b>時間與錢會回到進副本之前，這一趟的紀錄標成被收回。你會回到召集。</p>
       <div class="go"><button type="button" class="btn" @click="confirmRetreat = false">再想想</button><button type="button" class="btn pri" data-retreat-yes @click="retreat">撤退</button></div>
@@ -231,7 +236,6 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .rh { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .rh .grow { flex: 1; min-width: 200px; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .pres { display: grid; gap: 2px; min-width: 140px; }
-.live { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-xs); color: var(--ink-3); }
 .warnbox { box-shadow: inset 3px 0 0 var(--warn); }
 .runcols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
 .sth { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }

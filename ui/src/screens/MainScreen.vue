@@ -21,6 +21,9 @@ import { fmt } from '../lib/price'
 import type { Point, Facility } from '../data/types'
 import { KEY_OF } from '../lib/keys'
 import HereOptions from '../components/HereOptions.vue'
+import LiveBar from '../components/live/LiveBar.vue'
+import LiveLayer from '../components/live/LiveLayer.vue'
+import UndoButton from '../components/live/UndoButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
@@ -237,10 +240,12 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
       <!-- 中欄 -->
       <div class="col center">
+        <LiveBar />
         <nav class="panel cut tools" aria-label="工具列">
           <button v-for="t in tools" :key="t.id" type="button" class="tool cut-bg" :title="KEY_OF[t.id] ? `${t.name}（${KEY_OF[t.id]}）` : t.name" :aria-keyshortcuts="KEY_OF[t.id]" @click="tool(t.id)">
             <Icon :id="t.icon" :size="18" fit />{{ t.name }}<kbd v-if="KEY_OF[t.id]">{{ KEY_OF[t.id] }}</kbd><span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南" />
           </button>
+          <UndoButton />
         </nav>
         <RetreatPanel />
         <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
@@ -321,6 +326,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
     <nav class="mtabs" aria-label="主畫面的分頁">
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
+  <LiveLayer />
   </div>
 </template>
 

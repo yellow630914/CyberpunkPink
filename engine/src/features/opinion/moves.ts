@@ -11,8 +11,10 @@ import { applyEffects, newFlags, seatOf } from './fx'
 import type { OpMove } from './hooks'
 import { askMoves, limitsOf } from './hooks'
 import type { Cell, War } from './model'
-import { CELL_NAME, MOVE_ACTION, isCell, readWar } from './model'
-import { Run } from './run'
+import { CELLS, CELL_NAME, MOVE_ACTION, isCell, readWar } from './model'
+import { modVars } from './mods'
+import { Run, credOf } from './run'
+import { whenHolds } from './when'
 
 export interface MoveInput extends FxInput {
   id: string
@@ -28,13 +30,32 @@ function tightest(w: War, m: OpMove): { per: 'turn' | 'war'; n: number; left: nu
   return best
 }
 
-/** 這一招的效果裡有沒有要玩家選格子的設防。 */
-const needsCell = (m: OpMove): boolean => m.effects.some((e) => e.kind === 'guard' && e.cells === 'pick')
+/** 這一招的效果裡有沒有要玩家選格子：設防（guard）選自己的一格、直接佔格（take）選一格沒人佔的（寫 if: any 的選對手的也可以）。 */
+const pickEffect = (m: OpMove): { kind: 'guard' | 'take'; any: boolean } | null => {
+  const e = m.effects.find((x) => (x.kind === 'guard' || x.kind === 'take') && x.cells === 'pick')
+  return e ? { kind: e.kind as 'guard' | 'take', any: e.if === 'any' } : null
+}
+const needsCell = (m: OpMove): boolean => pickEffect(m) !== null
+
+/** 可以選的格子：設防是自己的，直接佔格是還沒有人佔的（if: any 是不是你的都行）。 */
+function pickable(w: War, m: OpMove): Cell[] {
+  const p = pickEffect(m)
+  if (!p) return []
+  if (p.kind === 'guard') return cellsOwnedBy(w, 'you')
+  return CELLS.filter((c) => (p.any ? w.cells[c].owner !== 'you' : w.cells[c].owner === null))
+}
+
+/** 這一招的效果裡要選連動的（link_voice 寫了 pick）：還沒選過的連動；沒有（沒連動、或都選過了）是空的，效果自己走 else。 */
+function linkChoices(w: War, m: OpMove): string[] {
+  if (!m.effects.some((e) => e.kind === 'link_voice' && e.pick === true)) return []
+  return w.links.filter((l) => (w.moves_used[`war:link:${l}`] ?? 0) === 0)
+}
 
 /** 這一招現在做得了嗎：回傳原因（一句完整的話），可以回 null。move 是已經問回來的那一筆。 */
 function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput): string | null {
   const seat = w.desk.find((s) => s.actor === m.actor)
   if (!seat) return `${m.name}要由坐在編輯台的人來用。`
+  if (m.when !== undefined && !whenHolds(m.when, modVars(w, { cred: credOf(k, state) }))) return `「${m.name}」現在用不了：時機不對（要「${m.when}」）。`
   const l = tightest(w, m)
   if (l !== null && l.left <= 0) return `「${m.name}」${l.per === 'war' ? '這一場' : '這一回合'}的次數用完了。`
   // 換姿態的招（效果 stance）：已經開著的不用換；每個人每回合只能換一次（不花編輯點）
@@ -48,10 +69,17 @@ function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput)
     if (!k.conditions.test(m.need as never, ctx)) return `${k.conditions.explain(m.need as never, ctx) ?? `「${m.name}」現在用不了（條件不成立）`}。`
   }
   if (seat.ep < m.cost) return `編輯點不夠：「${m.name}」要 ${m.cost} 點，${state.actors[m.actor]?.name ?? '他'}只有 ${seat.ep} 點（一招由一個人付）。`
-  if (needsCell(m)) {
-    if (input.cell === undefined) return '要選一格來設防。'
+  const pick = pickEffect(m)
+  if (pick) {
+    const what = pick.kind === 'guard' ? '設防' : '佔下'
+    if (input.cell === undefined) return `要選一格來${what}。`
     if (!isCell(input.cell)) return `「${input.cell}」不是格子的 id。`
-    if (!cellsOwnedBy(w, 'you').includes(input.cell)) return `「${CELL_NAME[input.cell]}」不是你的格子。`
+    if (!pickable(w, m).includes(input.cell)) return pick.kind === 'guard' ? `「${CELL_NAME[input.cell]}」不是你的格子。` : `「${CELL_NAME[input.cell]}」${w.cells[input.cell].owner === 'you' ? '已經是你的了' : '已經有人佔了'}。`
+  }
+  const links = linkChoices(w, m)
+  if (links.length > 0) {
+    if (input.link === undefined) return `要選一個前面階段拿到的連動（${links.join('、')}）。`
+    if (!links.includes(input.link)) return `「${input.link}」不是你前面拿到、而且還沒選過的連動（${links.join('、')}）。`
   }
   return null
 }
@@ -99,8 +127,10 @@ export interface MoveView {
   reason: string | null
   /** 次數限制：每場或每回合、還剩幾次 */
   limit: { per: 'turn' | 'war'; n: number; left: number } | null
-  /** 要先選格子（設防）：可以選的格子 */
+  /** 要先選格子（設防、直接佔格）：可以選的格子 */
   pick: Cell[] | null
+  /** 要先選連動（link_voice）：還能選的連動 */
+  links: string[] | null
 }
 
 /** 現在有哪些招（照 opinion.moves 問回來的）：每一招能不能用與原因；格式不對略過的另外列。唯讀。 */
@@ -110,10 +140,12 @@ export function movesView(k: Kernel, state: GameState): { moves: MoveView[]; ski
   const phase = warBlock(w)
   const asked = askMoves(k, state, w, w.desk.map((s) => s.actor))
   const moves = asked.items.map((m): MoveView => {
-    const why = phase ?? blockOf(k, state, w, m, needsCell(m) ? { cell: cellsOwnedBy(w, 'you')[0] } : {})
+    const cells = pickable(w, m)
+    const links = linkChoices(w, m)
+    const why = phase ?? blockOf(k, state, w, m, { ...(needsCell(m) ? { cell: cells[0] } : {}), ...(links.length > 0 ? { link: links[0] } : {}) })
     return {
       id: m.id, name: m.name, owner: m.owner, actor: m.actor, cost: m.cost, can: why === null, reason: why,
-      limit: tightest(w, m), pick: needsCell(m) ? cellsOwnedBy(w, 'you') : null,
+      limit: tightest(w, m), pick: needsCell(m) ? cells : null, links: links.length > 0 ? links : null,
     }
   })
   return { moves, skipped: asked.skipped }

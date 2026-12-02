@@ -21,6 +21,12 @@ function go(path: string) { ui.menuOpen = false; router.push(path) }
 const MENU_DIALOGS: Array<{ id: DialogName; name: string }> = [
   { id: 'settings', name: '設定' }, { id: 'saves', name: '讀檔與存檔' }, { id: 'pending', name: '待處理' }, { id: 'bills', name: '每週帳單' }, { id: 'memo', name: '備忘錄' },
 ]
+/** 回退一步：不能回退時（沒有可退的步驟、直播中）說出引擎的原因 */
+function undoStep() {
+  if (eng.undoWhy) { ui.toast(eng.undoWhy, 'warn'); return }
+  ui.menuOpen = false
+  if (!eng.undo()) ui.toast('現在回退不了。', 'warn')
+}
 void props
 </script>
 
@@ -51,6 +57,8 @@ void props
         <button v-for="p in FULL_PAGES" :key="p.path" type="button" class="mi" :aria-disabled="p.pending ? 'true' : undefined" @click="p.pending ? ui.toast(p.pending, 'warn') : go(p.path)">
           <span>{{ p.name }}</span><small v-if="p.legacy">Demo</small><small v-else-if="p.pending">v3</small>
         </button>
+        <p class="h">回退</p>
+        <button type="button" class="mi" :aria-disabled="eng.undoWhy ? 'true' : undefined" :title="eng.undoWhy || undefined" data-undo @click="undoStep"><span>回退一步</span></button>
         <p class="h">對話框</p>
         <button v-for="d in MENU_DIALOGS" :key="d.id" type="button" class="mi" @click="ui.openRoot(d.id)"><span>{{ d.name }}</span></button>
       </div>

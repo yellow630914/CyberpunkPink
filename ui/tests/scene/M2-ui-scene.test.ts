@@ -310,7 +310,8 @@ describe('7 內容篩選與同步檔位', () => {
       }
     }
     expect(text(h)).not.toContain('還沒有開放。同步')
-    expect(text(h)).toContain('直播：關')
+    expect(text(h)).not.toContain('直播：關')
+    expect(h).toContain('data-live-go')
     // 換到一個開得了的檔：畫面的檔位與引擎一致，這回合不能再換
     const to = gv.gears.find((g) => !g.current && g.blocks.length === 0)
     expect(to, '要有一個開得了的檔可以換').toBeTruthy()

@@ -20,9 +20,6 @@ export const gradeRoman = (g: number): string => ROMAN[Math.max(0, Math.min(5, M
 const SCALE_NAME: Record<string, string> = { small: '小型', medium: '中型', large: '大型' }
 export const scaleName = (s: string | null | undefined): string => (s ? SCALE_NAME[s] ?? s : '？')
 
-/** 副本直播、輿論的壓力等引擎有了再接；這裡是畫面上寫的那句話 */
-export const NOT_OPEN = '還沒有開放。'
-
 // ---- 這一段的五步 ----
 
 export interface StepPip { label: string; state: 'done' | 'now' | 'todo' }

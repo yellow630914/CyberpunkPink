@@ -5,7 +5,9 @@ import { END_TURN } from '@engine/src'
 import Hint from '../Hint.vue'
 import ActionRing from './ActionRing.vue'
 import HoldButton from './HoldButton.vue'
-import LiveWindow from './LiveWindow.vue'
+import LiveBar from '../live/LiveBar.vue'
+import LiveGo from '../live/LiveGo.vue'
+import LiveLayer from '../live/LiveLayer.vue'
 import Danmaku from './Danmaku.vue'
 import DefeatPanel from './DefeatPanel.vue'
 import SpoilsPanel from './SpoilsPanel.vue'
@@ -31,11 +33,10 @@ const router = useRouter()
 /** 戰鬥結束時玩家寫的「想怎麼寫這一場」（原樣交給結算；引擎截到 200 字、AI 關著時回提醒） */
 const direction = ref('')
 const dm = ref<InstanceType<typeof Danmaku> | null>(null)
-const liveWin = ref<InstanceType<typeof LiveWindow> | null>(null)
-const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: () => props.enc, fallback: !!props.fallback, beforeLeave: () => liveWin.value?.stop() })
+const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: () => props.enc, fallback: !!props.fallback })
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
-  engine, hint, skillOpen, liveOn, live, liveEvents, lines, settling, mobile, layout, traceBump,
+  engine, hint, skillOpen, lines, settling, mobile, layout, traceBump,
   battle, options, isNet, view, net, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
   selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, chanceOf,
@@ -60,6 +61,8 @@ function plainStatuses(u: CellUnit): string[] {
 const blurHp = (id: string): boolean => engine.body.painBlind(id)
 const formOf = (id: string) => (engine.inBattle ? engine.curtain.unitForm(id) : null)
 const nameOf = (u: { id: string; name: string; side: string }): string => (u.side === 'foe' ? formOf(u.id)?.current.name ?? u.name : u.name)
+/** 直播開著（引擎的 liveView）：頂列出現、重新開始灰掉 */
+const liveOn = computed(() => engine.live.view().on)
 const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !afterBattle.spoils.value)
 </script>
 
@@ -92,13 +95,11 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
           <button v-if="hit(`n:${n.id}`)" type="button" class="tag tgt" :class="stateOf(hit(`n:${n.id}`))" :title="hit(`n:${n.id}`)?.reason || undefined" :data-node="n.id" @click="activate(hit(`n:${n.id}`))">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</button>
           <span v-else class="tag" :class="{ hot: n.taken && !n.used }" :data-node="n.id">{{ n.name }}・{{ n.used ? '用過了' : n.taken ? '拿下了' : '沒拿下' }}</span>
         </template>
-        <template v-if="!isNet">
-          <span v-if="live.on" class="live mono" data-live-on>● LIVE　觀看 {{ live.viewers.toLocaleString('en-US') }}</span>
-          <button v-else type="button" class="btn sm" :class="{ pri: liveOn }" @click="liveOn = !liveOn">直播</button>
-        </template>
-        <button type="button" class="btn sm" :disabled="live.on" :title="live.on ? '直播中不能重新開始' : undefined" data-restart @click="retry">重新開始</button>
+        <LiveGo v-if="!isNet" />
+        <button type="button" class="btn sm" :disabled="liveOn" :title="liveOn ? '直播中不能重新開始' : undefined" data-restart @click="retry">重新開始</button>
         <Hint v-if="isNet" title="內海戰鬥">和現實同一個版面：卡片上只有感載一條，遮蔽換成防火牆。攻擊花 RAM；同步檔位每回合換一次：越深檢定越高、受到的感載越重。餘韻在內海裡是加成。感載在內海不會自己消退（基礎是 0）：只有技能與甲板的散熱、休息點與腳本會把它降下來。追蹤度隨回合往上，過了刻度對方會增援，被定位就會被強制斷線。過載的人會閃斷：RAM 斷了，到狀態結束才回復。拔線（長按）讓這個人登出；全隊都拔線就是撤退。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。</Hint>
         <Hint v-else title="現實戰鬥">雙方各一排四格，面對面；格子底下是那一格的遮蔽。卡片上紅的是生命、粉的是感載，圓點是餘韻（疊滿之後再過載就倒下）。鍵盤：1～9 按圓環的格，Tab 換目標、Enter 確定、Esc 取消，空白鍵結束回合。脫離與投降要長按。手機上敵人在上排、我方在下排，兩排的第 1 格都在左邊。</Hint>
+        <LiveBar v-if="liveOn" class="bt-live" style="flex-basis: 100%" />
         <div class="bt-order" aria-label="先攻條" style="flex-basis: 100%">
           <span v-for="o in view.order" :key="o.id" class="bt-chip" :class="{ e: o.side === 'foe', now: o.now, gone: !!o.out, pinned: o.out === 'pinned' }" :title="o.out ? outLabel(o.out) : undefined" :data-out="o.out || undefined">{{ nameOf(o) }}<small v-if="o.out === 'pinned' || o.out === 'jacked_out'">　{{ outLabel(o.out) }}</small></span>
         </div>
@@ -199,8 +200,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
           <div class="bt-log" aria-live="polite" data-log><p v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i" :class="l.c">{{ l.t }}</p></div>
         </section>
       </div>
-      <LiveWindow v-if="!isNet && (liveOn || live.on)" ref="liveWin" :events="liveEvents" :title="`戰鬥直播：${place}`" :locked="over ? '戰鬥已經結束了' : null"
-        @chat="(t, k) => dm?.push(t, k)" @state="(s) => (live = s)" @close="liveOn = false; live = { on: false, viewers: 0 }" />
+      <LiveLayer />
     </template>
   </div>
 </template>
@@ -209,7 +209,6 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 .bt-blur { display: flex; gap: 3px; flex: 1; min-width: 0; }
 .bt-blur i { flex: 1; height: 8px; background: var(--bg-3); border-radius: 3px; filter: blur(1.5px); }
 .bt-blur i.on { background: var(--hp); }
-.live { color: var(--hp); font-weight: 900; font-size: var(--fs-sm); }
 .bt-chip.gone { opacity: .45; text-decoration: line-through; }
 .bt-chip.pinned { opacity: .8; color: var(--warn); box-shadow: inset 0 0 0 2px var(--warn); }
 .bt-chip small { font-weight: 700; }

@@ -36,6 +36,8 @@ export interface OpMove {
   limit?: OpLimits
   /** 條件（k.conditions 的格式；看用招的那個人） */
   need?: Record<string, unknown>
+  /** 時機（和對手行動的 when 同一套文法，只是不能用 can_capture；例：`round <= 1` 只能在戰役一開始用）：不成立就用不了 */
+  when?: string
   effects: OpEffect[]
 }
 
@@ -63,6 +65,8 @@ export interface OpReact {
   /** 發動時記一筆戰役外的效果（k.effects 的格式，和效果 out 一樣先存著、結算時一起套） */
   out?: Array<Record<string, unknown>>
   limit?: OpLimits
+  /** 同一個被動裡寫了同一個 group 的反應共用次數（「花人情，或花編輯點」兩種付法是同一招，每場的次數合算）；同一個觸發點先發動的那個若讓那一步無效，後面也寫 negate 的就不再發動 */
+  group?: string
   /** 這一回合有人記過這個旗標（效果 mark）才發動 */
   if_mark?: string
   when?: string
@@ -115,7 +119,7 @@ declare module '../../core' {
 // ---- 三張封閉清單 ----
 
 export const OP_EFFECTS = [
-  'voice', 'foe_voice', 'wind', 'draw', 'guard', 'capture_extra', 'def_mod', 'card_mod', 'ep', 'foe_pr', 'take', 'free_adjacency', 'negate', 'reverse', 'retake', 'link_voice', 'roll', 'mark', 'out', 'stance',
+  'voice', 'foe_voice', 'wind', 'draw', 'guard', 'capture_extra', 'def_mod', 'card_mod', 'ep', 'foe_pr', 'take', 'free_adjacency', 'negate', 'reverse', 'retake', 'link_voice', 'roll', 'mark', 'out', 'stance', 'bust_shield',
 ] as const
 export type OpEffectKind = (typeof OP_EFFECTS)[number]
 /** 只能寫在反應裡的三種。 */
@@ -123,12 +127,12 @@ export const REACTION_ONLY = ['negate', 'reverse', 'retake'] as const
 
 export const OP_MODS = [
   'ep', 'ep_cap', 'open_hand', 'open_voice', 'open_wind', 'fuel_first', 'fuel_first2', 'line_first', 'wind_first', 'cred_line_at', 'def_own', 'def_first_empty', 'def_cell', 'draw_extra', 'foe_release',
-  'shield', 'forged_ok', 'free_army',
+  'shield', 'forged_ok', 'free_army', 'def_after_guard', 'out_half', 'bust_narrow',
 ] as const
 export type OpModKind = (typeof OP_MODS)[number]
 
 export const OP_TRIGGERS = [
-  'foe.release', 'foe.deny', 'foe.counter', 'foe.mute', 'foe.lawyer', 'foe.takedown', 'foe.capture', 'foe.capture_last', 'cell.lost', 'turn.start',
+  'foe.release', 'foe.deny', 'foe.counter', 'foe.mute', 'foe.lawyer', 'foe.takedown', 'foe.takedown_done', 'foe.capture', 'foe.capture_last', 'cell.lost', 'turn.start',
 ] as const
 export type OpTrigger = (typeof OP_TRIGGERS)[number]
 
@@ -139,6 +143,7 @@ export const SHIELD_WHAT = ['lawyer', 'takedown', 'mute'] as const
 const MOD_AMOUNT: Record<OpModKind, [number, number] | 'none'> = {
   ep: [-3, 3], ep_cap: [0, 3], open_hand: [-3, 5], open_voice: [-5, 10], open_wind: [-5, 5], fuel_first: [-3, 5], fuel_first2: [-3, 5], line_first: [-3, 5], wind_first: [0, 5], cred_line_at: [1, 100],
   def_own: [-3, 3], def_first_empty: [0, 5], def_cell: [-3, 3], draw_extra: [1, 3], foe_release: [0, 5], shield: 'none', forged_ok: 'none', free_army: [0, 10],
+  def_after_guard: [0, 3], out_half: 'none', bust_narrow: [1, 5],
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -167,7 +172,7 @@ function limitProblems(v: unknown, at: string): string[] {
 }
 
 /** 一筆效果的格式問題（reaction：是不是寫在反應裡，negate、reverse、retake 只能在反應裡）。深度最多兩層（roll 裡的 roll）。 */
-export function effectProblems(e: unknown, at: string, o: { reaction: boolean; depth?: number } = { reaction: false }): string[] {
+export function effectProblems(e: unknown, at: string, o: { reaction: boolean; depth?: number; k?: Pick<Kernel, 'conditions'> } = { reaction: false }): string[] {
   if (!isRecord(e)) return [`${at} 要是 { kind, … }`]
   const kind = e.kind
   if (typeof kind !== 'string' || !(OP_EFFECTS as readonly string[]).includes(kind)) return [`${at}.kind「${String(kind)}」不在效果的封閉清單裡（可以用的：${list(OP_EFFECTS)}）`]
@@ -175,10 +180,15 @@ export function effectProblems(e: unknown, at: string, o: { reaction: boolean; d
   const p: string[] = []
   const need = (key: string, ok: boolean, text: string): void => { if (!ok) p.push(`${at}.${key} ${text}`) }
   if (!o.reaction && (REACTION_ONLY as readonly string[]).includes(kind)) p.push(`${at}.kind「${kind}」只能寫在反應（reacts）裡`)
+  // 任何一種效果都可以帶 need（k.conditions 的格式，看用招的那個人；'$actor' 換成他）：條件成立才做這一筆
+  if (e.need !== undefined) {
+    if (!isRecord(e.need)) p.push(`${at}.need 要是條件（物件）`)
+    else if (o.k) p.push(...o.k.conditions.validate(e.need, `${at}.need`))
+  }
   const sub = (v: unknown, key: string): void => {
     if (!Array.isArray(v)) return void p.push(`${at}.${key} 要是效果的陣列`)
     if (depth >= 2) return void p.push(`${at}.${key} 的效果疊太深了（roll 裡最多再放一層 roll）`)
-    v.forEach((x, i) => p.push(...effectProblems(x, `${at}.${key}[${i}]`, { reaction: o.reaction, depth: depth + 1 })))
+    v.forEach((x, i) => p.push(...effectProblems(x, `${at}.${key}[${i}]`, { reaction: o.reaction, depth: depth + 1, ...(o.k ? { k: o.k } : {}) })))
   }
   switch (kind) {
     case 'voice': case 'foe_voice': need('amount', intIn(e.amount, -10, 10), '要是 −10～10 的整數'); break
@@ -206,7 +216,8 @@ export function effectProblems(e: unknown, at: string, o: { reaction: boolean; d
     case 'card_mod':
       // 效果自己的種類欄就叫 kind，所以「改哪一種牌」的欄位叫 card（工單原本寫 kind，撞名）
       need('card', e.card === 'fuel' || e.card === 'line', "要是 'fuel' 或 'line'（改哪一種牌）")
-      need('scope', e.scope === 'next' || e.scope === 'turn', "要是 'next' 或 'turn'")
+      need('scope', e.scope === 'next' || e.scope === 'turn' || e.scope === 'war', "要是 'next'、'turn' 或 'war'")
+      need('first_each_turn', e.first_each_turn === undefined || (typeof e.first_each_turn === 'boolean' && e.scope === 'war'), '只有 scope 是 war 的可以寫，而且要是 true 或 false（每回合打出的第一張才算）')
       need('amount', e.amount === undefined || intIn(e.amount, -5, 5), '要是 −5～5 的整數')
       need('mult', e.mult === undefined || intIn(e.mult, 2, 4), '要是 2～4 的整數')
       need('cap', e.cap === undefined || intIn(e.cap, 1, 10), '要是 1～10 的整數（最多多出幾點）')
@@ -221,13 +232,14 @@ export function effectProblems(e: unknown, at: string, o: { reaction: boolean; d
       need('scope', e.scope === 'next', "要是 'next'")
       break
     case 'take':
-      need('cells', cellList(e.cells), `要是格子 id 的陣列（${list(CELLS)}）`)
+      need('cells', e.cells === 'pick' || cellList(e.cells), `要是 'pick'（玩家選一格）或格子 id 的陣列（${list(CELLS)}）`)
       need('if', e.if === 'empty' || e.if === 'any', "要是 'empty' 或 'any'")
       need('foe_def_zero', e.foe_def_zero === undefined || typeof e.foe_def_zero === 'boolean', '要是 true 或 false')
       break
-    case 'free_adjacency': need('scope', e.scope === 'war', "要是 'war'"); break
+    case 'free_adjacency': need('scope', e.scope === 'war' || e.scope === 'turn', "要是 'war' 或 'turn'"); break
     case 'link_voice': {
       need('amount', intIn(e.amount, 1, 10), '要是 1～10 的整數')
+      need('pick', e.pick === undefined || typeof e.pick === 'boolean', '要是 true 或 false（true：要選副本前面拿到的哪一個連動，選到的那一個這一場不能再選）')
       const el = e.else
       if (!isRecord(el)) { p.push(`${at}.else 要是 { skill, dc, pass, fail }`); break }
       need('else.skill', isText(el.skill), '要是基本功的 id')
@@ -246,7 +258,14 @@ export function effectProblems(e: unknown, at: string, o: { reaction: boolean; d
       sub(e.pass, 'pass')
       sub(e.fail, 'fail')
       break
-    case 'mark': need('key', isText(e.key), '要是旗標的名字'); break
+    case 'mark':
+      need('key', isText(e.key), '要是旗標的名字')
+      need('scope', e.scope === undefined || e.scope === 'war', "要是 'war'（記到整場結束；沒寫是只記這一回合）")
+      break
+    case 'bust_shield':
+      need('n', intIn(e.n, 1, 3), '要是 1～3 的整數（假身分的保護多幾次）')
+      need('mode', e.mode === undefined || e.mode === 'first' || e.mode === 'regain', "要是 'first'（這一場只給一次，而且保護還沒用掉過）或 'regain'（只補回用掉的次數）")
+      break
     case 'stance': need('id', isText(e.id), '要是姿態技能的 id（換成它；同一個人同時只開一個姿態）'); break
     case 'out': need('effect', isRecord(e.effect) && isText(e.effect.kind), '要是一筆 k.effects 的效果 { kind, … }'); break
     default: break
@@ -265,8 +284,9 @@ export function moveProblems(raw: unknown, k?: Pick<Kernel, 'conditions'>): stri
     if (!isRecord(raw.need)) p.push(`${who}的 need 要是條件（物件）`)
     else if (k) p.push(...k.conditions.validate(raw.need, `${who}的 need`))
   }
+  if (raw.when !== undefined) p.push(...whenProblem(raw.when, who))
   if (!Array.isArray(raw.effects) || raw.effects.length === 0) p.push(`${who}的 effects 要是效果的陣列（至少一筆）`)
-  else raw.effects.forEach((e, i) => p.push(...effectProblems(e, `${who}的 effects[${i}]`)))
+  else raw.effects.forEach((e, i) => p.push(...effectProblems(e, `${who}的 effects[${i}]`, { reaction: false, ...(k ? { k } : {}) })))
   return p
 }
 
@@ -282,6 +302,9 @@ function modProblems(m: unknown, at: string): string[] {
   if (kind === 'def_cell') {
     if (!isCell(m.cell)) p.push(`${at}.cell 要是格子的 id（${list(CELLS)}）`)
     if (m.once !== undefined && typeof m.once !== 'boolean') p.push(`${at}.once 要是 true 或 false`)
+  }
+  if (kind === 'out_half') {
+    if (!isText(m.what)) p.push(`${at}.what 要是戰役外的效果的種類（例：popularity；那一種效果的損失減半，無條件捨去）`)
   }
   if (kind === 'shield') {
     const what = Array.isArray(m.what) ? m.what : [m.what]
@@ -305,16 +328,17 @@ function reactProblems(r: unknown, at: string, k?: Pick<Kernel, 'conditions'>): 
   if (r.cost !== undefined && !intIn(r.cost, 1, 6)) p.push(`${at}.cost 要是 1～6 的整數（編輯點；沒寫就是自動發動）`)
   p.push(...limitProblems(r.limit, at))
   if (r.if_mark !== undefined && !isText(r.if_mark)) p.push(`${at}.if_mark 要是旗標的名字`)
+  if (r.group !== undefined && !isText(r.group)) p.push(`${at}.group 要是字串（同一個被動裡共用次數的反應寫同一個）`)
   if (r.when !== undefined) p.push(...whenProblem(r.when, at))
   if (!Array.isArray(r.effects) || r.effects.length === 0) return [...p, `${at}.effects 要是效果的陣列（至少一筆）`]
   const effects = r.effects as unknown[]
-  effects.forEach((e, i) => p.push(...effectProblems(e, `${at}.effects[${i}]`, { reaction: true })))
+  effects.forEach((e, i) => p.push(...effectProblems(e, `${at}.effects[${i}]`, { reaction: true, ...(k ? { k } : {}) })))
   if (okOn) {
     const has = (kind: string): boolean => effects.some((e) => isRecord(e) && e.kind === kind)
     const onList = ons as string[]
     if (has('retake') && !onList.every((x) => x === 'cell.lost')) p.push(`${at}：retake 只能用在 cell.lost 的反應`)
     if (has('reverse') && !onList.every((x) => x === 'foe.deny' || x === 'foe.counter')) p.push(`${at}：reverse 只能用在 foe.deny、foe.counter 的反應`)
-    if (has('negate') && onList.some((x) => x === 'cell.lost' || x === 'turn.start')) p.push(`${at}：negate 不能用在 cell.lost、turn.start 的反應（沒有哪一步可以讓它無效）`)
+    if (has('negate') && onList.some((x) => x === 'cell.lost' || x === 'turn.start' || x === 'foe.takedown_done')) p.push(`${at}：negate 不能用在 cell.lost、turn.start、foe.takedown_done 的反應（沒有哪一步可以讓它無效）`)
     if (r.cost !== undefined && onList.includes('turn.start')) p.push(`${at}：turn.start 的反應沒有「沒用完的編輯點」可以預留，不能寫 cost`)
   }
   return p

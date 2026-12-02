@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { LiveSettleCard } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { signed } from '../../lib/liveView'
+
+/**
+ * 收播的結算卡（MEDIA 1.2、V25）：熱度、達成幾條目標、訂閱、打賞、「留下了一則紀錄」連到素材對話框。
+ * 數字是引擎收播時記的那一筆（liveView().log 的最後一筆；提早收播的那一拍 live.end 帶的是同一組數字），這裡只顯示、不算。
+ * floating 時是浮在畫面右下的一張卡（宿主結束時收播，畫面可能已經換頁）；放在時段直播的對話框裡時是一般的卡。
+ */
+const props = defineProps<{ card: LiveSettleCard; floating?: boolean }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+const ui = useUi()
+const entry = computed(() => props.card.entry)
+const total = computed(() => props.card.memo.goals.length)
+function toRecords(): void { emit('close'); ui.openRoot('cut', { tab: 'records' }) }
+</script>
+
+<template>
+  <section class="st panel cut pad" :class="{ floating }" aria-label="直播結算" data-live-settle :data-live-id="entry.id">
+    <h3>收播了<small data-settle-name>{{ card.memo.name }}</small></h3>
+    <div class="kv"><span>熱度</span><b class="mono" data-settle-heat>{{ entry.heat }}</b></div>
+    <div v-if="card.memo.mode === 'activity'" class="kv"><span>直播目標</span><b class="mono" data-settle-goals>達成 {{ entry.goals_done }}／{{ total }} 條</b></div>
+    <div class="kv"><span>訂閱</span><b class="mono" data-settle-subs>{{ signed(entry.subs) }}</b></div>
+    <div class="kv"><span>打賞</span><b class="mono" data-settle-tips>{{ entry.tips.toLocaleString('en-US') }}</b></div>
+    <p v-if="card.memo.firstPerson" class="t-fine" data-settle-fp>這一場是第一人稱直播。</p>
+    <p v-if="entry.record" class="rec" data-settle-record>留下了一則紀錄<span v-if="entry.lost">（戰敗的畫面）</span>。<button type="button" class="lnk" data-settle-open @click="toRecords">到素材與剪片看看</button></p>
+    <div class="go"><button type="button" class="btn sm pri" data-settle-close @click="emit('close')">知道了</button></div>
+  </section>
+</template>
+
+<style scoped>
+.st { display: grid; gap: var(--space-2); background: var(--bg-1); box-shadow: inset 0 0 0 2px var(--a); }
+.st.floating { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: var(--z-dialog); width: min(340px, calc(100vw - 32px)); }
+h3 { margin: 0; display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
+.rec { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.lnk { background: none; border: 0; color: var(--a); font: 800 var(--fs-sm) var(--font); cursor: pointer; text-decoration: underline; padding: 0 var(--space-2); }
+.go { display: flex; justify-content: flex-end; }
+@media (max-width: 720px) { .st.floating { left: 12px; right: 12px; bottom: 12px; width: auto; } }
+</style>

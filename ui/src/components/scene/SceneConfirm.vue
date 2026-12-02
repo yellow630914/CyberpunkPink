@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import type { SceneView, StartSummary } from '@engine/src/features/scene'
 import DirectionField from './DirectionField.vue'
+import LiveGo from '../live/LiveGo.vue'
 
 /**
  * 成人場景開始前的確認框（scene_gate，LEWD_SYSTEM 3.1 節；UI 第 10 節）：誰、性質、身分、目的、會碰到的標籤、是不是單人、在哪一層、不展開的別的圈——
@@ -34,6 +35,7 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
       <div class="kv"><span>略過時</span><b>不操作：照雙方的數值直接算出契合，體悟打折，這一段寫成敘事</b></div>
       <DirectionField v-model="direction" :live="aiLive" />
       <div class="go">
+        <LiveGo />
         <button type="button" class="btn sm" data-skip :class="{ 'is-unavailable': busy }" @click="emit('skip', direction)">略過</button>
         <button type="button" class="btn sm pri" data-enter @click="emit('enter')">進入場景</button>
       </div>

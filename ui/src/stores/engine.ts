@@ -16,6 +16,7 @@ import * as unregFx from '@engine/src/features/unreg'
 import * as auctionFx from '@engine/src/features/auction'
 import * as mediaFx from '@engine/src/features/media'
 import * as channelFx from '@engine/src/features/channel'
+import * as liveFx from '@engine/src/features/live'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
@@ -108,6 +109,11 @@ export type StartKind = 'normal' | 'bound' | 'holder'
 export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean }
 export interface ActOutcome { status: ActStatus | 'busy'; reason?: string; /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */ notices?: string[] }
 /** 自己潛進去的一趟離開時的帳（見 store 的 lastEnd）：報告的句子、拿到的東西、迷宮館的結算 */
+/** 直播進行中抄下來的一份（收播之後結算卡要用的字；數字不在這裡，數字是引擎記的那一筆） */
+export interface LiveSessionMemo { id: string; mode: string; name: string; goals: Array<{ text: string; heat: number; tip: number; met: boolean }>; firstPerson: boolean; secret: boolean; hours: number | null }
+/** 一張結算卡：引擎記的那一筆（熱度、達成幾條、訂閱、打賞、有沒有留下紀錄）加直播進行中抄下的目標字 */
+export interface LiveSettleCard { seq: number; entry: liveFx.LiveSettled; memo: LiveSessionMemo }
+
 export interface EndRecord {
   seq: number
   action: string
@@ -160,6 +166,7 @@ export const useEngine = defineStore('engine', () => {
     state.value = snapshot()
     undoSize.value = game.undo.size
     refreshSteps()
+    rememberLive()
   }
   /**
    * 這一步提交新產生的報告（引擎每次提交通知的那一份）：App 靠它開帳單、顯示通知。
@@ -193,7 +200,7 @@ export const useEngine = defineStore('engine', () => {
     if (nv && nv.kind === 'netrun') runMemo.value = { id: nv.id, kind: nv.kind, region: nv.region.name, loot: nv.loot.map((l) => ({ name: l.name, qty: l.qty })), layers: nv.layer.total, rounds: nv.round, site: nv.dig?.site ?? null }
   }
   /** 讀檔、回退、開新局、重來：這一趟的帳都不算數了，清掉（之後只認引擎現在的行程） */
-  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; rememberRun(); rememberNetStage() }
+  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; liveMemo.value = null; liveSettled.value = null; rememberRun(); rememberNetStage() }
   function recordEnd(reports: Report[]): void {
     const end = reports.find((r) => r.action === 'netrun.logout' || r.action === 'netrun.end' || r.action === 'netrun.located')
     const memo = runMemo.value
@@ -207,6 +214,28 @@ export const useEngine = defineStore('engine', () => {
       curtain: curtainResult ? { summary: curtainResult.outcome.summary, data: (curtainResult.timeline[0]?.data ?? {}) as Record<string, unknown> } : null,
     }
     runMemo.value = null
+  }
+  /**
+   * 一場直播收播的結算（M5-ui-live）：引擎收播時把結果記進 liveView().log 的最後一筆；目標的字與有沒有第一人稱這些只在直播進行中看得到，
+   * 所以直播開著的時候每次提交都抄一份，收掉之後和引擎記的那一筆配成一張結算卡。不算任何東西：數字都是引擎記的那一筆。
+   */
+  const liveMemo = shallowRef<LiveSessionMemo | null>(null)
+  const liveSettled = shallowRef<LiveSettleCard | null>(null)
+  let settleSeq = 0
+  function rememberLive(): void {
+    const v = liveFx.liveView(game.k, game.state)
+    const s = v.session
+    if (s) {
+      liveMemo.value = {
+        id: s.id, mode: s.mode, name: s.template.name, goals: s.goals.map((g) => ({ text: g.text, heat: g.heat, tip: g.tip, met: g.met })),
+        firstPerson: s.first_person, secret: s.secret, hours: s.slot?.hours ?? null,
+      }
+      return
+    }
+    const memo = liveMemo.value
+    liveMemo.value = null
+    const last = v.log.at(-1)
+    if (memo && last && last.id === memo.id) liveSettled.value = { seq: ++settleSeq, entry: structuredClone(last), memo }
   }
   const onCommit = (_state: GameState, reports: Report[]): void => {
     if (reports.length > 0) feed.value = { seq: feed.value.seq + 1, reports: structuredClone(reports) }
@@ -236,6 +265,15 @@ export const useEngine = defineStore('engine', () => {
   }
   const chainSteps = computed(() => steps.value)
   const canUndo = computed(() => undoSize.value > 0)
+  /**
+   * 回退按鈕不能按的原因（null 是可以按）：沒有可以回退的步驟，或進行中的活動擋住（直播中：引擎的 Game.undoBlock）。
+   * 按鈕是 canUndo 而且 undoBlock() 是 null；被擋時說明用引擎的句子。
+   */
+  const undoWhy = computed<string | null>(() => {
+    void state.value
+    if (undoSize.value <= 0) return '沒有可以回退的步驟。'
+    return game.undoBlock()
+  })
 
   /** 示意世界包的開局名冊（小麥、雷在名冊上，奈奈、喬是候選人）的變更：併進建角那份報告（開局不多一份紀錄） */
   const seedChanges = (): Change[] => (demoOn ? demoPeopleChanges(game.k, game.state) : [])
@@ -2171,5 +2209,34 @@ export const useEngine = defineStore('engine', () => {
     stage: (): channelFx.StageInfo | null => ask(() => channelFx.stageHere(game.k, game.state), null),
   }
 
-  return { state, feed, demoMode, adult, media, channel, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  // ---- 直播（M5-ui-live；features/live）：全部轉接引擎的匯出；熱度、觀看數的中心值、目標有沒有達成、訂閱與打賞、能不能開都是引擎的答案，畫面不算 ----
+  const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false }
+  const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: 12, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false }
+  const live = {
+    /** 這一場的樣子（引擎的 liveView）：沒在直播是 { on: false }；log 是最近幾場收播的結果 */
+    view: (): liveFx.LiveView => ask(() => liveFx.liveView(game.k, game.state), { on: false, session: null, log: [] } as liveFx.LiveView),
+    /** 現在能不能開活動直播、為什麼、抽到哪些目標（camera 是選用的鏡頭 id；沒給就用預設） */
+    preview: (camera?: string): liveFx.LivePreview => ask(() => liveFx.livePreview(game.k, game.state, camera), EMPTY_PREVIEW),
+    /** 開播：drop 是玩家挑掉的目標 id（引擎說抽多了要挑掉幾個才有），camera 是選用的鏡頭 */
+    go: (o: liveFx.GoInput = {}): Promise<ActOutcome> => commitDrafts(() => liveFx.goLive(game.k, game.state, o), '開播'),
+    cutBlock: (): string | null => ask(() => liveFx.cutBlock(game.k, game.state), '現在收不了播。'),
+    /** 提早收播（活動直播） */
+    cut: (): Promise<ActOutcome> => commitDrafts(() => liveFx.cutLive(game.k, game.state), '提早收播'),
+    /** 時段直播四種各自開不開得出來與原因 */
+    slotOptions: (): liveFx.SlotOption[] => ask(() => liveFx.slotOptions(game.k, game.state), []),
+    slotPreview: (o: liveFx.SlotInput): liveFx.SlotPreview => ask(() => liveFx.slotPreview(game.k, game.state, o), EMPTY_SLOT_PREVIEW),
+    /** 開播：玩家寫的描述原樣送出（不 trim、不篩選；上限與截斷是引擎的） */
+    slotStart: (o: liveFx.SlotInput): Promise<ActOutcome> => commitDrafts(() => liveFx.slotStart(game.k, game.state, o), '時段直播'),
+    slotEndBlock: (): string | null => ask(() => liveFx.slotEndBlock(game.k, game.state), '現在收不了播。'),
+    slotEnd: (): Promise<ActOutcome> => commitDrafts(() => liveFx.slotEnd(game.k, game.state), '收播'),
+    /** 規則表的數字（第一人稱的修正、標籤的上限）：畫面寫字用 */
+    rules: (): liveFx.LiveRules => ask(() => liveFx.liveRules(game.k), liveFx.DEFAULT_LIVE_RULES),
+    /** 最近收掉的那一場的結算卡；關掉之後是 null */
+    settled: (): LiveSettleCard | null => liveSettled.value,
+    dismissSettled: (): void => { liveSettled.value = null },
+    /** 開播時能選的鏡頭（引擎的 mediaView.lenses，live 標能不能開直播）：沒裝 media 是空的 */
+    lenses: (): Array<{ id: string; label: string; pov_text: string; grade: number; first_person: boolean; live: boolean }> => ask(() => mediaFx.mediaView(game.k, game.state).lenses.map((l) => ({ id: l.id, label: l.label, pov_text: l.pov_text, grade: l.grade, first_person: l.first_person, live: l.live })), []),
+  }
+
+  return { state, feed, demoMode, adult, media, channel, live, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
