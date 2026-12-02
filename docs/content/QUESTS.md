@@ -2625,7 +2625,7 @@
    - 完成：`rg_bigsis_want_done`、`sink +3`。
 4. **③ 你的那一週**（`end`）：`net`，門町她的書房；`rg_bigsis_want_done`；choice。她把一本行程本推到你面前，說你也一樣累。
    - **拒絕牠的安排**：`rg_bigsis_end_refuse`、`affinity 姐姐大人 −3`。
-   - **讓牠替你安排一週**：`rg_bigsis_end_schedule`、`sink +2`、`condition 排好的一週`（7 天：每天早上收到行程；照做的那天所有檢定 +1，沒照做的那天定力 −2）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 姐姐大人]]。
+   - **讓牠替你安排一週**：`rg_bigsis_end_schedule`、`sink +2`、`condition 排好的一週`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 姐姐大人]]。
 
 **結局**
 
@@ -2832,7 +2832,7 @@
    - 完成：`rg_silk_want_done`、`sink +3`、`affinity 小椿 +5`。
 4. **③ 剪，或被纏**（`end`）：`net`，門町，絲坐在線的中間；`rg_silk_want_done`；choice。
    - **剪斷一根線**：絲替一位契約人剪斷伊甸園的橋權（小椿，或主角認識的另一位契約人）。他變回自由人，伊甸園追不回來。`rg_silk_end_cut`、`contract −1`、`hostility eden +5`、`affinity 絲 −2`（牠捨不得）。`contract_dom` 關掉時改成抹掉那筆債的登記。
-   - **被纏一陣子**：`rg_silk_end_bound`、`sink +2`、`condition 線`（5 天：離開所在的區要定力 DC 16；被抓捕索、制伏時掙脫 −2）。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 絲]]，牠是主導的一方。
+   - **被纏一陣子**：`rg_silk_end_bound`、`sink +2`、`condition 線`。🔞 `adult_scene`：always／ai／mutual／none／none／[[$pc, 絲]]，牠是主導的一方。
 
 **結局**
 
