@@ -17,6 +17,7 @@ import type { Feature } from '../../core'
 import { statusRuleOf } from '../../core'
 import { installActions } from './actions'
 import { installAdmin } from './admin'
+import { installCrowd } from './crowd'
 import { installEffects } from './effects'
 import { installJam } from './jam'
 import { installOut } from './out'
@@ -37,6 +38,10 @@ export type { RepairRow } from './repair'
 export { gearBlocks, capIndex, setGear } from './sync'
 export { addTrace, pinBlocks, pinDc, pinUnit, traceOf } from './out'
 export { ADMIN_NAMES } from './model'
+export type { CrowdRules } from './model'
+export { crowdView, crowdOf, isCorporateLace, watchPinBlocks } from './crowdstate'
+export type { CrowdState, CrowdView, RallyState, WatchState } from './crowdstate'
+export { endRally, popularityOfUnit, rallyBlocks, startRally, startWatch } from './crowd'
 export type { AdminName, AdminNumbers, AdminRules } from './model'
 export { adminCalc, adminDc, adminLeft, adminLimit, adminUsed, isAdmin, markOf, spendAdmin } from './admin'
 
@@ -51,6 +56,7 @@ export const netcombatFeature: Feature = {
     installTiers(k)
     installEffects(k)
     installOut(k)
+    installCrowd(k)
     installAdmin(k)
     installRepair(k)
   },

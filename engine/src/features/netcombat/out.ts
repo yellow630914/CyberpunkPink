@@ -12,6 +12,7 @@
 
 import type { BattleActionDef, BattleRun, BattleState, BattleTarget, BattleUnit, BattleView, Change, Kernel, UnitRef } from '../../core'
 import { BattleBlocked, afterglowFull, attrMod, isRecord, modeOf, otherSide, toMinutes, unitTag, unitsOf } from '../../core'
+import { watchPinBlocks } from './crowdstate'
 import { MODES, OWNER, ensureNet, netcombatRules } from './model'
 
 type SubdueDc = { base: number; perGrade: number; elite: number; boss: number }
@@ -47,7 +48,7 @@ function pinCheckOf(u: BattleUnit): { attr: 'intellect' | 'resolve'; skill: 'int
  * 成功就讓目標以 pinned 退出（out.before 掛點可以擋下：技能「不讓你帶走」）；「被釘住了」那一拍（標籤 pin，data 帶 target、by、side）核心的 leave 記，這裡不再另記。回傳目標有沒有真的被釘住。
  */
 export function pinUnit(run: BattleRun, user: BattleUnit, t: BattleUnit): boolean {
-  if (t.out || run.isStandIn(t) || run.isStandIn(user) || t.side === user.side || pinBlocks(user.slot, t).length) return false
+  if (t.out || run.isStandIn(t) || run.isStandIn(user) || t.side === user.side || pinBlocks(user.slot, t).length || watchPinBlocks(run, user).length) return false
   const { attr, skill } = pinCheckOf(user)
   const { ok } = run.save(user, attr, skill, pinDc(run, t), '釘住', [], ['pin'])
   if (!ok) return false
@@ -62,11 +63,13 @@ const pin: BattleActionDef = {
   id: 'net_pin', owner: OWNER, name: '釘住', desc: '把一個餘韻疊滿、近身的敵人釘在線上，讓他退出戰鬥、登不出去；要先過一次檢定（智識加介面，或意志加格鬥）。',
   group: 'tactic', icon: 'subdue', order: 4, target: 'foe', modes: MODES,
   cost: () => ({ ap: 2, ram: 1 }),
+  // 圍觀：企業的蕾絲不能釘住（M5-crowd；AI 的行動列表也看它，改選別的行動）
+  blocks: (view, u) => watchPinBlocks(view, u),
   targets: (view, u) => unitsOf(view.battle, otherSide(u.side)).map((t) => ({ target: { unit: t.id } as BattleTarget, blocks: pinBlocks(u.slot, t), hint: { dc: pinDc(view, t) } })),
   run: (run, u, target) => {
     if (!target || !('unit' in target)) return
     const t = run.unit(target.unit)
-    const why = pinBlocks(u.slot, t)
+    const why = [...watchPinBlocks(run, u), ...pinBlocks(u.slot, t)]
     if (why.length) throw new BattleBlocked(why)
     pinUnit(run, u, t)
   },

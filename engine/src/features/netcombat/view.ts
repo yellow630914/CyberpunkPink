@@ -4,6 +4,8 @@
 import type { BattleKernel, BattleUnit, GameState, SyncGear } from '../../core'
 import { BattleRun, SYNC_GEARS, clone, currentUnit, modeOf, syncRuleOf } from '../../core'
 import { adminLimit, adminUsed, isAdmin } from './admin'
+import { crowdView } from './crowdstate'
+import type { CrowdView } from './crowdstate'
 import { brokenOf, constructEntry, gearAt, netOf, netcombatRules } from './model'
 import { traceOf } from './out'
 import { capIndex, gearBlocks, shiftLimit, shiftsUsed } from './sync'
@@ -55,6 +57,8 @@ export interface NetBattleView {
   located: number | null
   /** 這一場是不是在委託副本裡（origin.ext.commission）：拔線要提醒「會回到進副本之前」 */
   commission: boolean
+  /** 群眾（召集、圍觀；M5-crowd）：召集是哪一邊、還剩幾輪（含這一輪）、每輪灌多少；圍觀開著沒有。不是單位，畫面畫在格子上 */
+  crowd: CrowdView
 }
 
 function adminState(run: BattleRun, u: BattleUnit): { limit: number; used: number; left: number } {
@@ -97,6 +101,7 @@ export function netBattleView(k: BattleKernel, state: GameState): NetBattleView 
     battle: b.id, round: b.round, units,
     trace: traceOf(b) ?? null, thresholds: { t1, t2, t3 },
     located: typeof located === 'number' ? located : located === true ? 0 : null,
+    crowd: crowdView(b),
     commission: b.origin.ext?.commission !== undefined && b.origin.ext.commission !== null && b.origin.ext.commission !== false,
   }
 }

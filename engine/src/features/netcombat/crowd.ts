@@ -16,7 +16,7 @@
 
 import type { BattleRun, BattleSide, BattleUnit, GameState, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, hostileSide, meterOf, otherSide, unitAt, unitTag } from '../../core'
-import { DEFAULT_RALLY_LOAD, DEFAULT_RALLY_ROUNDS, POPULARITY, RALLY, RALLY_BY, RALLY_LOAD, RALLY_UNTIL, WATCH, WATCH_SIDE, coverKey, crowdOf, hpKey, isCorporateLace } from './crowdstate'
+import { DEFAULT_RALLY_LOAD, DEFAULT_RALLY_ROUNDS, POPULARITY, RALLY, RALLY_BY, RALLY_LOAD, RALLY_UNTIL, WATCH, WATCH_SIDE, coverKey, crowdOf, hpKey, isCorporateLace, num } from './crowdstate'
 import { OWNER, netcombatRules } from './model'
 import { addTrace } from './out'
 

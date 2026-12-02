@@ -38,7 +38,7 @@ export interface CrowdState {
 }
 
 const isSide = (v: unknown): v is BattleSide => v === 'ally' || v === 'foe'
-const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d)
+export const num = (v: unknown, d: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 
 /** 這一場現在的群眾（沒有就是空物件）。 */
 export function crowdOf(b: Pick<BattleState, 'field'>): CrowdState {

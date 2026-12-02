@@ -63,7 +63,7 @@ function setup(): { e: Eng; pinia: Pinia } {
   const pinia = createPinia()
   setActivePinia(pinia)
   const e = useEngine()
-  e.newGame({ seed: 9, testFeatures: [FEED_FEATURE] })
+  e.newGame({ seed: 9, testContent: [{ id: 'ui_social_test', content: {} } as never], testFeatures: [FEED_FEATURE] })
   e.setAi({ useAi: false })
   expect(e.createCharacter(DRAFT)).toEqual([])
   return { e, pinia }
@@ -109,11 +109,12 @@ describe('1 抬頭與預估', () => {
     expect(inner(h0, 'data-comments')).toBe(num(pv.comments))
     expect(inner(h0, 'data-gained')).toBe(num(pv.gained))
     expect(text(h0)).toContain('會扣 1 次、花 10 分鐘')
-    // 互動分的每一項與兩個指數
-    expect(count(h0, /<li>[^<]*看點/g)).toBe(1)
-    for (const p of pv.e.parts) expect(text(h0)).toContain(p.label)
-    expect(h0).toContain('data-fame-parts')
-    expect(h0).toContain('data-channel-parts')
+    // 互動分的每一項與兩個指數收在「?」裡（浮層，打開才畫）：引擎給的項目五項、兩個指數各有組成
+    expect(pv.e.parts.map((p) => p.label).join('')).toContain('看點')
+    expect(pv.e.parts).toHaveLength(5)
+    expect(pv.fame_index.parts.length).toBeGreaterThan(0)
+    expect(pv.channel_index.parts.length).toBeGreaterThan(0)
+    expect(h0).toContain('aria-label="說明"')
   })
 
   it('沒有來源時「發文」是灰的、點了說的是引擎的原因', async () => {
