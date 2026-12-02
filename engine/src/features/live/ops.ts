@@ -3,12 +3,13 @@
 //   live.add   { events, heat, tips }   這一份報告裡聽到的事件：次數、亮點、熱度與打賞（熱度與打賞已經照模板與上限算好）
 //   live.close { entry }                收播：清掉 session、記一筆結果（最近 log_keep 筆）
 //   live.heat  { delta, highlight? }    直接加減這一場的熱度（效果 heat、highlight；M5-live-slot）：時段直播夾在 0～這一場的上限、其餘最少 0；打賞跟著熱度走
+//   live.scene { state }                成人時段直播接單人場景的進度（M5-live-houses；V66）：on（開始表演了）、done（場景結束了）；只有時段直播的 adult 種類做得了
 // 回到快照時（rewind.keep）用整份 ext 換（rewind.ts）。
 
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
 import type { Highlight, LiveState, Session, Settled } from './model'
-import { EXT, MODES, OWNER, isText, liveRules, liveValue, readLive } from './model'
+import { EXT, MODES, OWNER, SCENE_STATES, isText, liveRules, liveValue, readLive } from './model'
 import { SLOT_KINDS } from './slotrules'
 
 const write = (state: GameState, fn: (l: LiveState) => void): void => {
@@ -36,7 +37,9 @@ export function sessionProblems(s: unknown): string[] {
     if (!isSafeInt(s.hours) || s.hours < 1 || s.hours > 9) p.push('時段直播的 hours 要是 1 以上的整數')
     if (!isSafeInt(s.cap) || s.cap < 0 || (isSafeInt(s.heat) && s.heat > s.cap)) p.push('時段直播的 cap 要是 0 以上的整數，而且不小於 heat')
     if (!isRecord(s.plan) || !Array.isArray(s.plan.tags)) p.push('時段直播的 plan 要是 { tags, direction? }')
+    if (s.scene !== undefined && !(SCENE_STATES as readonly unknown[]).includes(s.scene)) p.push(`時段直播的 scene 要是 ${SCENE_STATES.join('、')} 其中一個`)
   }
+  if (s.house !== undefined && !(isRecord(s.house) && isText(s.house.id))) p.push('session.house 要是 { id, viewers_mult, tips_mult, to_channel, cut }')
   return p
 }
 
@@ -89,8 +92,10 @@ export function installOps(k: Kernel): void {
         }
       }
       if (ses.highlights.length > keep) ses.highlights = ses.highlights.slice(-keep)
-      ses.heat += c.heat
-      ses.tips += c.tips
+      // 時段直播的熱度有上限（成人種類接場景時亮點來自場景的每個行動）：多的不算，打賞照實際加的熱度算
+      const real = ses.cap !== undefined ? Math.max(0, Math.min(c.heat, ses.cap - ses.heat)) : c.heat
+      ses.heat += real
+      ses.tips += c.heat > 0 ? Math.round((c.tips * real) / c.heat) : c.tips
     }),
   })
 
@@ -114,6 +119,20 @@ export function installOps(k: Kernel): void {
         if (ses.highlights.length > keep) ses.highlights = ses.highlights.slice(-keep)
       }
     }),
+  })
+
+  k.changes.register<Change & { state: 'on' | 'done' }>({
+    op: 'live.scene', owner: OWNER,
+    validate: (s, c) => {
+      const ses = readLive(s).session
+      if (!ses) return [NO_SESSION]
+      if (ses.mode !== 'slot' || ses.kind !== 'adult') return ['只有成人的時段直播接得上場景。']
+      if (c.state === 'on') return ses.scene === 'pending' ? [] : ['這一場沒有等著開始的表演。']
+      if (c.state === 'done') return ses.scene === 'on' ? [] : ['這一場沒有進行中的表演。']
+      return ['state 要是 on 或 done']
+    },
+    apply: (s, c) => write(s, (l) => { l.session!.scene = c.state }),
+    describe: (c) => (c.state === 'on' ? '表演開始了。' : '表演結束了。'),
   })
 
   k.changes.register<Change & { entry: Settled }>({

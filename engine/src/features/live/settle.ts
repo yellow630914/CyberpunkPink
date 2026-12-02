@@ -41,7 +41,7 @@ export interface Settlement {
   goals: Array<{ id: string; text: string; heat: number; tip: number; done: boolean }>
 }
 
-const TYPE_OF_HOST: Record<HostKind, string> = { battle: 'battle', scene: 'intimate', commission: 'battle' }
+const TYPE_OF_HOST: Record<HostKind, string> = { battle: 'battle', scene: 'intimate', commission: 'battle', netrun: 'battle' }
 
 /** 收一場直播：純函式，回傳要併進報告的變更與句子。 */
 export function settleSession(k: Kernel, state: GameState, s: Session, o: SettleOpts): Settlement {
@@ -51,14 +51,15 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   const done = goals.filter((g) => g.done)
   const heat = s.heat + done.reduce((n, g) => n + g.heat, 0)
   const goalTips = done.reduce((n, g) => n + g.tip, 0)
-  const viewers = viewersFrom(rules, meterOf(k, num, 'subs'), heat, s.house?.views_mult ?? 1)
+  const viewers = viewersFrom(rules, meterOf(k, num, 'subs'), heat, s.house?.viewers_mult ?? 1)
   const toChannel = s.house?.to_channel !== false
   // 冷門題材（時段直播的方向 niche）：訂閱換算 ×subs_mult
   const nicheMult = s.mode === 'slot' && s.plan?.direction === 'niche' ? rules.slot.niche.subs_mult : 1
   // 第一人稱直播（主角自己的錄影義體）：一般內容收播的訂閱 ×first_person.subs_mult（成人的是熱度 +1，開播時已經加了）
   const fpMult = s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1
   const subs = toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, viewers.viewers) * nicheMult * fpMult + 1e-9) : 0
-  const tips = Math.floor((heat * rules.heat_tips + goalTips) * (s.house?.tips_mult ?? 1) + 1e-9)
+  // 館的打賞：直播自己那一筆乘館的倍率（內場是 0：內場的打賞只有館方照場熱算的那一筆，V56），再被館方抽成
+  const tips = Math.floor((heat * rules.heat_tips + goalTips) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) + 1e-9)
 
   const changes: Change[] = []
   if (subs !== 0) changes.push({ op: 'meter', kind: 'subs', key: '_', delta: subs })
@@ -71,7 +72,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
     const kind = s.host?.kind
     const quality = partyMax(k, num, RECORD_QUALITY_STAT)
     // 時段直播：成人種類記親密、其餘記日常（MEDIA 1.3；內容篩選的標籤跟著那一種的規則走）
-    const slotTags = s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []
+    const slotTags = [...(s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []), ...(s.house?.tags ?? [])]
     const hint = {
       live: true, hq: true, ...(o.lost ? { lost: true } : {}), ...(kind ? { type: TYPE_OF_HOST[kind] } : {}), ...(kind === 'scene' ? { adult: true } : {}),
       ...(s.mode === 'slot' ? (s.kind === 'adult' ? { type: 'intimate', adult: true } : { type: 'daily' }) : {}), ...(slotTags.length > 0 ? { tags: [...slotTags] } : {}),
@@ -79,7 +80,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
       // 開播時選的鏡頭：這一則紀錄的視角、拍的人與等級（media 讀 pov、by、grade）
       ...(s.camera ? { pov: { ...s.camera.pov }, by: s.camera.by, grade: s.camera.grade } : {}),
     }
-    const label = s.mode === 'slot' && s.kind ? `${SLOT_KIND_NAME[s.kind]}時段直播` : `${tpl?.name ?? '直播'}${kind ? `（${HOST_NAME[kind]}）` : ''}`
+    const label = s.mode === 'slot' && s.kind ? `${SLOT_KIND_NAME[s.kind]}時段直播` : `${tpl?.name ?? '直播'}${kind && kind !== 'netrun' ? `（${HOST_NAME[kind]}）` : ''}`
     for (const a of askHook(k, 'media.record', { state, source: { kind: 'live', ref: s.id }, label, hint })) {
       if (Array.isArray(a.result) && a.result.length > 0) { changes.push(...(clone(a.result) as Change[])); recorded = true }
     }
@@ -92,7 +93,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   }
   const result: Record<string, unknown> = {
     mode: s.mode, template: s.template, heat, viewers: viewers.viewers, subs, tips, goals_done: done.length, to_channel: toChannel,
-    ...(s.host ? { host: { kind: s.host.kind, id: s.host.id } } : {}), ...(s.kind ? { kind: s.kind } : {}), ...(s.hours ? { hours: s.hours } : {}), tier: viewers.tier, ...(s.grade !== undefined ? { grade: s.grade } : {}),
+    ...(s.host ? { host: { kind: s.host.kind, id: s.host.id } } : {}), ...(s.house ? { house: s.house.id } : {}), ...(s.kind ? { kind: s.kind } : {}), ...(s.hours ? { hours: s.hours } : {}), tier: viewers.tier, ...(s.grade !== undefined ? { grade: s.grade } : {}),
     ...(o.lost ? { lost: true } : {}), ...(s.secret ? { secret: true } : {}),
   }
   const end = endActivity(k, { state, kind: 'live', id: s.id, origin: { by: OWNER, ...(s.host ? { ref: s.host.id } : {}) }, outcome: o.early ? 'cut' : o.lost ? 'lost' : 'done', result })
@@ -112,9 +113,36 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   }
 }
 
-/** 掛鉤 activity.end：宿主（種類與 id 對得上）結束，就把這一場收掉，結算併進宿主結束的那一份。 */
-export function onActivityEnd(k: Kernel, p: { state: GameState; kind: string; id: string; outcome: string }): ActivityEndReturn | undefined {
+/** 場景結束換成熱度的加減（M5-live-houses；規則 scene_heat）：節奏到 best_min 加 best、不到 worst_below 加 worst，其餘不加不減。 */
+export const sceneHeatDelta = (rules: { scene_heat: { best_min: number; best: number; worst_below: number; worst: number } }, pace: number): number =>
+  pace >= rules.scene_heat.best_min ? rules.scene_heat.best : pace < rules.scene_heat.worst_below ? rules.scene_heat.worst : 0
+
+type EndPayload = { state: GameState; kind: string; id: string; outcome: string; origin?: { by: string; ref?: string }; result?: Record<string, unknown> }
+
+/**
+ * 成人時段直播開的那一場單人場景結束了（activity.end，種類 scene、origin 是 live 與這一場的 id）：評價換成熱度的加減（夾在 0～這一場的上限），
+ * 這一場的 scene 記成 done；之後照常收播（slotEnd）。沒有開在這一場上的場景（或不是 on）不處理。
+ */
+function onSceneEnd(k: Kernel, p: EndPayload, s: Session): ActivityEndReturn | undefined {
+  if (p.kind !== 'scene' || s.mode !== 'slot' || s.scene !== 'on' || p.origin?.by !== OWNER || p.origin.ref !== s.id) return undefined
+  const rules = liveRules(k)
+  const pace = typeof p.result?.pace === 'number' && Number.isFinite(p.result.pace) ? p.result.pace : 0
+  const delta = sceneHeatDelta(rules, pace)
+  const before = s.heat
+  const after = Math.min(s.cap ?? Infinity, Math.max(0, before + delta))
+  const changes: Change[] = []
+  if (after !== before) changes.push({ op: 'live.heat', delta: after - before })
+  changes.push({ op: 'live.scene', state: 'done' })
+  const lines = ['表演結束了。']
+  if (after > before) lines.push('場子被你帶熱了一點。')
+  else if (after < before) lines.push('這一場有點冷，熱度掉了。')
+  return { changes, lines }
+}
+
+/** 掛鉤 activity.end：宿主（種類與 id 對得上）結束，就把這一場收掉，結算併進宿主結束的那一份。成人時段直播的單人場景結束換成熱度。 */
+export function onActivityEnd(k: Kernel, p: EndPayload): ActivityEndReturn | undefined {
   const s = liveSession(p.state)
+  if (s?.mode === 'slot') return onSceneEnd(k, p, s)
   if (!s || s.mode !== 'activity' || !s.host || s.host.kind !== p.kind || s.host.id !== p.id) return undefined
   const st = settleSession(k, p.state, s, { outcome: p.outcome, early: false, lost: LOST_OUTCOMES.includes(p.outcome) })
   return { changes: [...st.changes, st.close], lines: st.lines }

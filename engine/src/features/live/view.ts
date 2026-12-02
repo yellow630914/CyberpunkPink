@@ -40,6 +40,8 @@ export interface LiveSessionView {
   chat: string[]
   secret: boolean
   risk: string[]
+  /** 館的參數（迷宮館、簾後館的一趟；一般的直播是 null）：id、觀看數的倍率（內場是 0.5：打對折）、直播自己那一筆打賞的倍率（內場是 0：不給）、進不進頻道、館方抽打賞的比例 */
+  house: { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number; halved_views: boolean; gives_tips: boolean } | null
   /** 選用的鏡頭（視角就是這場直播的視角）；沒有是 null（沒裝 media） */
   camera: SessionCamera | null
   /** 第一人稱直播 */
@@ -58,6 +60,8 @@ export interface LiveSessionView {
     cap: number
     /** 前一半的時間已經過了：事件視窗開著時還不能收播 */
     half_done: boolean
+    /** 成人種類接單人場景（V66）：pending 還沒開始表演、on 表演中、done 表演結束了；沒有接場景（退回一次檢定）是 null */
+    scene: 'pending' | 'on' | 'done' | null
   } | null
 }
 
@@ -75,14 +79,14 @@ export function liveView(k: Kernel, state: GameState): LiveView {
   const rules = liveRules(k)
   const tpl = templateById(k, s.template)
   const subsNow = meterOf(k, state, 'subs')
-  const v = viewersFrom(rules, subsNow, s.heat, s.house?.views_mult ?? 1)
+  const v = viewersFrom(rules, subsNow, s.heat, s.house?.viewers_mult ?? 1)
   const goals = s.goals.map((g): LiveGoalView => {
     const met = goalMet(g.check, s.counts)
     return { id: g.id, text: g.text, heat: g.heat, tip: g.tip, met, settled: capOnly(g.check) ? false : met, check: { ...g.check } }
   })
   const done = goals.filter((g) => g.met && !capOnly(g.check))
   const heat = s.heat + done.reduce((n, g) => n + g.heat, 0)
-  const pv = viewersFrom(rules, subsNow, heat, s.house?.views_mult ?? 1)
+  const pv = viewersFrom(rules, subsNow, heat, s.house?.viewers_mult ?? 1)
   const toChannel = s.house?.to_channel !== false
   return {
     on: true,
@@ -91,17 +95,18 @@ export function liveView(k: Kernel, state: GameState): LiveView {
       host: s.host ? { ...s.host, name: HOST_NAME[s.host.kind] } : null,
       heat: s.heat, viewers: { count: v.viewers, base: v.base, mult: v.mult, tier: v.tier, tier_name: VIEWER_TIER_NAME[v.tier] },
       tips: s.tips, goals, highlights: s.highlights.map((h) => ({ ...h, name: h.event === 'highlight' ? '亮點' : (EVENT_NAME[h.event as keyof typeof EVENT_NAME] ?? h.event) })), counts: { ...s.counts }, chat: [...(s.chat ?? [])],
-      secret: s.secret === true, risk: tpl ? riskLines(tpl, s.secret === true) : [], camera: s.camera ? { ...s.camera, pov: { ...s.camera.pov } } : null, first_person: s.camera?.first_person === true,
+      secret: s.secret === true, risk: tpl ? riskLines(tpl, s.secret === true) : [],
+      house: s.house ? { ...s.house, halved_views: s.house.viewers_mult < 1, gives_tips: s.house.tips_mult > 0 } : null, camera: s.camera ? { ...s.camera, pov: { ...s.camera.pov } } : null, first_person: s.camera?.first_person === true,
       projection: {
         heat, subs: toChannel && k.meters.has('subs') ? Math.floor(subsOfHeat(rules, heat, pv.viewers) * (s.camera?.first_person === true && !isAdultSession(s) ? rules.first_person.subs_mult : 1) + 1e-9) : 0,
-        tips: Math.floor((heat * rules.heat_tips + done.reduce((n, g) => n + g.tip, 0)) * (s.house?.tips_mult ?? 1) + 1e-9),
+        tips: Math.floor((heat * rules.heat_tips + done.reduce((n, g) => n + g.tip, 0)) * (s.house?.tips_mult ?? 1) * (1 - (s.house?.cut ?? 0)) + 1e-9),
       },
       slot: s.mode === 'slot' && s.kind
         ? {
           kind: s.kind, kind_name: SLOT_KIND_NAME[s.kind], hours: s.hours ?? 1, tags: [...(s.plan?.tags ?? [])], direction: s.plan?.direction ?? null,
           direction_name: s.plan?.direction ? SLOT_DIRECTION_NAME[s.plan.direction] : null,
           roll: s.roll ? { natural: s.roll.natural, total: s.roll.total, dc: s.roll.dc, degree: s.roll.degree as SlotResult, gain: s.roll.gain } : null,
-          cap: s.cap ?? s.heat, half_done: s.half_done === true,
+          cap: s.cap ?? s.heat, half_done: s.half_done === true, scene: s.scene ?? null,
         }
         : null,
     },

@@ -775,15 +775,15 @@ describe('收播：宿主結束就收（V25、V26）', () => {
     expect(live(g).seq).toBe(22)
   })
 
-  it('house（內場、迷宮館的參數；第三波才有人給）：觀看數的倍率、打賞的倍率、to_channel 在結算時照算', () => {
+  it('house（內場、迷宮館的參數）：觀看數的倍率、打賞的倍率、to_channel 在結算時照算', () => {
     const g = liveB({ subs: 10000 })
     const base = session(g)
     const heated: LiveSession = { ...base, heat: 10, tips: 80 }
     const plain = settleSession(g.k, g.state, heated, { outcome: 'win', early: false, lost: false })
     expect(plain.entry).toMatchObject({ viewers: 1000, subs: 60 + 2, tips: 80 })
-    const half = settleSession(g.k, g.state, { ...heated, house: { views_mult: 0.5, tips_mult: 2, to_channel: true } }, { outcome: 'win', early: false, lost: false })
+    const half = settleSession(g.k, g.state, { ...heated, house: { id: 'x', viewers_mult: 0.5, tips_mult: 2, to_channel: true, cut: 0 } }, { outcome: 'win', early: false, lost: false })
     expect(half.entry).toMatchObject({ viewers: 500, subs: 60 + 1, tips: 160 })
-    const off = settleSession(g.k, g.state, { ...heated, house: { views_mult: 1, tips_mult: 0, to_channel: false } }, { outcome: 'win', early: false, lost: false })
+    const off = settleSession(g.k, g.state, { ...heated, house: { id: 'x', viewers_mult: 1, tips_mult: 0, to_channel: false, cut: 0 } }, { outcome: 'win', early: false, lost: false })
     expect(off.entry).toMatchObject({ subs: 0, tips: 0, off_channel: true })
     expect(off.result).toMatchObject({ to_channel: false })
     expect(off.changes.some((c) => c.op === 'meter')).toBe(false)
@@ -1218,8 +1218,8 @@ describe('場景知道有人在看（features/scene 的 watchedNow；M4 對帳 D
 
 // ===================================================================================================================
 describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
-  it('預設三筆模板照 MEDIA 1.2 的表；每一筆都通過自己的格式檢查', () => {
-    expect(DEFAULT_TEMPLATES.map((t) => t.id)).toEqual(['st_combat', 'st_commission', 'st_adult'])
+  it('預設五筆模板（MEDIA 1.2 的三張表加 M5-live-houses 的兩個館）；每一筆都通過自己的格式檢查', () => {
+    expect(DEFAULT_TEMPLATES.map((t) => t.id)).toEqual(['st_combat', 'st_commission', 'st_adult', 'st_maze', 'st_curtain'])
     for (const t of DEFAULT_TEMPLATES) expect(templateProblems(t as unknown as Rec), t.id).toEqual([])
     const g = makeB()
     expect(templateFor(g.k, 'combat')).toMatchObject({ id: 'st_combat', risk: { hostility_mult: 1.5 } })
@@ -1230,7 +1230,7 @@ describe('內容種類與規則表：格式、預設、被資料蓋掉', () => {
   it('資料同 id 整筆蓋掉預設、新的 id 加在後面；格式不對的不收', () => {
     const pack = { id: 't', content: { stream_template: [{ id: 'st_combat', name: '新的戰鬥直播', scope: 'combat', highlights: [{ event: 'crit', heat: 5 }], goals: { pick: [0, 0] } }, { id: 'st_extra', name: '多的', scope: 'combat', highlights: [], goals: 'host' }] } }
     const g = makeB({ content: [pack] })
-    expect(templatesOf(g.k).map((t) => t.id)).toEqual(['st_combat', 'st_commission', 'st_adult', 'st_extra'])
+    expect(templatesOf(g.k).map((t) => t.id)).toEqual(['st_combat', 'st_commission', 'st_adult', 'st_maze', 'st_curtain', 'st_extra'])
     expect(templateFor(g.k, 'combat')!.name).toBe('新的戰鬥直播')
     go(g)
     g.commit(step(crit()))

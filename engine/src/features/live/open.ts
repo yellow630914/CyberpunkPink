@@ -8,12 +8,12 @@ import type { ContentEntry, GameState, Kernel, Report, ReportDraft, TimelineBeat
 import { ActionBlocked, areaGrade, clone, deriveRng, isRecord, meterOf } from '../../core'
 import type { CameraChoice } from './camera'
 import { cameraPlan } from './camera'
-import type { GoalRow, HostKind, LiveRules, Session, TemplateEntry } from './model'
+import type { GoalRow, HostKind, House, LiveRules, Session, TemplateEntry } from './model'
 import {
-  GOAL_EXTRA_STAT, GOAL_KIND, GO_ACTION, HOST_NAME, SCOPE_OF_HOST, fameLevel, isText, liveRules, liveSession, partyMax, readGoal, readLive, templateFor,
+  GOAL_EXTRA_STAT, GOAL_KIND, GO_ACTION, HOST_NAME, SCOPE_OF_HOST, fameLevel, isText, liveRules, liveSession, partyMax, readGoal, readHouse, readLive, templateById, templateFor,
 } from './model'
 
-/** 宿主：進行中的戰鬥、成人場景或委託副本（同時有副本與戰鬥時是副本，V22）。 */
+/** 宿主：進行中的戰鬥、成人場景、委託副本或一趟網內的行程（同時有副本與戰鬥時是副本，V22；一趟網內的行程裡的戰鬥與場景自己是宿主，除非直播已經開著、算同一場）。 */
 export interface HostInfo {
   kind: HostKind
   id: string
@@ -23,7 +23,7 @@ export interface HostInfo {
 /** 照 V22 的順序找宿主：副本、戰鬥、成人場景。 */
 export function hostOf(k: Pick<Kernel, 'activity'>, state: GameState): HostInfo | null {
   const act = k.activity.active(state)
-  for (const kind of ['commission', 'battle', 'scene'] as const) {
+  for (const kind of ['commission', 'battle', 'scene', 'netrun'] as const) {
     const a = act.find((x) => x.kind === kind)
     if (a) return { kind, id: a.id, label: a.label }
   }
@@ -46,6 +46,23 @@ export function commissionEnter(state: GameState): { id?: string; grade?: number
     ...(isText(data.faction) && data.faction !== 'none' ? { faction: data.faction } : {}),
     stream_goals: Array.isArray(data.stream_goals) ? data.stream_goals.filter(isText) : [],
   }
+}
+
+/** 館的資料慣例（M5-live-houses）：館自己在進場那一份報告放一拍 tag 'live.house'（data.house）。 */
+export const HOUSE_BEAT = 'live.house'
+
+/**
+ * 這一趟網內的行程的館：最近一份 netrun.enter 的前一份報告（館的進場報告：maze.enter、curtain.enter）有 live.house 那一拍就讀它，沒有就是一般的子網。
+ * 只看緊接在前面的那一份：舊的一趟留下的拍子不會誤算在後來自己去挖的子網上。
+ */
+export function houseOfEnter(state: GameState): House | undefined {
+  for (let i = state.reports.length - 1; i >= 0; i--) {
+    if (state.reports[i]!.action !== 'netrun.enter') continue
+    const prev = state.reports[i - 1]
+    const d = prev?.timeline.find((b) => b.tag === HOUSE_BEAT)?.data
+    return isRecord(d) ? readHouse(d.house) : undefined
+  }
+  return undefined
 }
 
 /** 場景開場那一拍（scene.start：對象、單人、層）。 */
@@ -78,12 +95,16 @@ function firstStepBlock(state: GameState, host: HostInfo): string | null {
     // steps 裡有開打那一步；再多一步就是有人行動過了
     return !b || b.result || b.round > 1 || b.steps.length > 1 ? '這場戰鬥已經有人動手了：直播要在第一輪、還沒有人行動之前開播。' : null
   }
+  if (host.kind === 'netrun') {
+    // 一趟網內的行程：最近一份 netrun. 開頭的報告是進場那一份（進場帶出來的 login 事件、簾後館自己的 curtain.stage 都不是 netrun. 開頭，不影響；V21）
+    return lastReport(state, (r) => (r.action ?? '').startsWith('netrun.'))?.action === 'netrun.enter' ? null : '這一趟已經往下走了：直播要在剛進場、還沒有走第一步之前開播。'
+  }
   const last = lastReport(state, (r) => (r.action ?? '').startsWith('commission.') || (r.action ?? '').startsWith('scene.'))
   if (host.kind === 'commission') return last?.action === 'commission.enter' ? null : '副本已經往下走了：直播要在剛進副本、還沒有選面之前開播。'
   return last?.action === 'scene.start' ? null : '這一場已經做過行動了：直播要在場景剛開始、還沒有做任何行動之前開播。'
 }
 
-/** 條件 channel_open 有人註冊才問。 */
+/** 條件 channel_open 有人註冊才問（館方的機位不進頻道的直播不問：內場直播沒有頻道也開得了）。 */
 export function channelBlock(k: Kernel, state: GameState): string | null {
   if (!k.conditions.kinds().includes('channel_open')) return null
   return k.conditions.test({ kind: 'channel_open' }, { state, stats: k.stats, timeRules: k.timeRules }) ? null : '還沒有開頻道，不能直播。'
@@ -188,6 +209,8 @@ export interface LivePreview {
   consent: ConsentRow[]
   secret: boolean
   risk: string[]
+  /** 館的參數（迷宮館、簾後館的一趟；一般的直播是 null）：觀看數的倍率、直播自己那一筆打賞的倍率、進不進頻道、館方抽打賞的比例 */
+  house: { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number } | null
   /** 隊上現在有的鏡頭（義體、攝影臂、無人機；沒裝 media 是空的）與選用的那一個（開播時選；沒選用預設）：視角就是這場直播的視角 */
   cameras: CameraChoice[]
   camera: CameraChoice | null
@@ -207,15 +230,17 @@ interface Plan {
   tpl: TemplateEntry | null
   rows: GoalRow[]
   rules: LiveRules
+  house: House | undefined
 }
 
 function plan(k: Kernel, state: GameState, camera?: string): Plan {
   const rules = liveRules(k)
   const blocks: string[] = []
   const host = hostOf(k, state)
+  const house = host?.kind === 'netrun' ? houseOfEnter(state) : undefined
   if (!state.pc) blocks.push('還沒有主角，不能直播。')
   if (liveSession(state)) blocks.push('已經在直播了：先收播。')
-  const ch = channelBlock(k, state)
+  const ch = house?.to_channel === false ? null : channelBlock(k, state)
   if (ch) blocks.push(ch)
   const cam = cameraPlan(k, state, camera)
   blocks.push(...cam.blocks)
@@ -228,7 +253,8 @@ function plan(k: Kernel, state: GameState, camera?: string): Plan {
   else {
     const step = firstStepBlock(state, host)
     if (step) blocks.push(step)
-    tpl = templateFor(k, SCOPE_OF_HOST[host.kind])
+    // 館的一趟用館自己的模板（st_<館的 id>；沒有就照戰鬥的）
+    tpl = (house ? templateById(k, `st_${house.id}`) : null) ?? templateFor(k, SCOPE_OF_HOST[host.kind])
     if (!tpl) blocks.push(`沒有${HOST_NAME[host.kind]}直播的模板。`)
     consent = consentOf(k, state, rules, host)
     if (noRecHere(k, state, consent.map((c) => c.id))) blocks.push('這裡不准錄影，開不了直播。')
@@ -249,9 +275,10 @@ function plan(k: Kernel, state: GameState, camera?: string): Plan {
   const preview: LivePreview = {
     ok: blocks.length === 0, blocks, host, template: tpl ? { id: tpl.id, name: tpl.name, scope: tpl.scope } : null,
     goals: drawn.goals.map((g) => ({ id: g.id, text: g.text, heat: g.heat, tip: g.tip })), drop: drawn.drop, start_heat: heat, grade, consent, secret,
-    risk: tpl ? riskLines(tpl, secret) : [], cameras: cam.list, camera: cam.chosen, first_person: cam.first_person,
+    risk: tpl ? riskLines(tpl, secret) : [],
+    house: house ? { id: house.id, viewers_mult: house.viewers_mult, tips_mult: house.tips_mult, to_channel: house.to_channel, cut: house.cut } : null, cameras: cam.list, camera: cam.chosen, first_person: cam.first_person,
   }
-  return { preview, tpl, rows: drawn.goals, rules }
+  return { preview, tpl, rows: drawn.goals, rules, house }
 }
 
 const GO_ACTION_DOING = `commit:${GO_ACTION}`
@@ -264,7 +291,7 @@ export const livePreview = (k: Kernel, state: GameState, camera?: string): LiveP
  * 不成立（沒有宿主、宿主做過第一步、沒開頻道、有別的直播、不准錄……）丟 ActionBlocked；live_goal_extra 讓抽到的比平常多時，input.drop 要剛好挑掉那麼多個。
  */
 export function goLive(k: Kernel, state: GameState, input: GoInput = {}): ReportDraft {
-  const { preview, tpl, rows, rules } = plan(k, state, input.camera)
+  const { preview, tpl, rows, rules, house } = plan(k, state, input.camera)
   if (!preview.ok || !tpl || !preview.host || !state.pc) throw new ActionBlocked(preview.blocks.join('') || '現在開不了直播。')
   const dropped = input.drop ?? []
   if (dropped.length !== preview.drop || new Set(dropped).size !== dropped.length) throw new ActionBlocked(preview.drop > 0 ? `這一場抽到的目標多了 ${preview.drop} 個：要挑掉剛好 ${preview.drop} 個才能開播。` : '這一場沒有要挑掉的目標。')
@@ -275,21 +302,21 @@ export function goLive(k: Kernel, state: GameState, input: GoInput = {}): Report
   const session: Session = {
     id: `lv${readLive(state).seq + 1}`, mode: 'activity', template: tpl.id, host: { kind: host.kind, id: host.id }, by: state.pc, where: clone(state.location),
     heat: preview.start_heat, goals, highlights: [], counts: {}, from: {}, tips: preview.start_heat * rules.heat_tips,
-    ...(preview.secret ? { secret: true as const } : {}), ...(faction ? { faction } : {}), grade: preview.grade, ...(preview.camera ? { camera: { ...preview.camera } } : {}),
+    ...(preview.secret ? { secret: true as const } : {}), ...(house ? { house } : {}), ...(faction ? { faction } : {}), grade: preview.grade, ...(preview.camera ? { camera: { ...preview.camera } } : {}),
   }
-  const net = host.kind === 'scene' && sceneStart(state).net
-  const text = `你開了${tpl.name}${host.kind === 'scene' ? '' : `（${HOST_NAME[host.kind]}）`}：${goals.length > 0 ? `這一場有 ${goals.length} 個直播目標。` : '這一場沒有直播目標。'}${preview.secret ? '對象不知道你在播。' : ''}`
+  const net = host.kind === 'netrun' || (host.kind === 'scene' && sceneStart(state).net)
+  const text = `你開了${tpl.name}${host.kind === 'scene' || host.kind === 'netrun' ? '' : `（${HOST_NAME[host.kind]}）`}：${goals.length > 0 ? `這一場有 ${goals.length} 個直播目標。` : '這一場沒有直播目標。'}${preview.secret ? '對象不知道你在播。' : ''}`
   return {
     kind: 'broadcast', action: GO_ACTION, location: clone(state.location), actor: state.pc, party: [],
     timeline: [{
       layer: net ? 'net' : 'meat', actor: state.pc, text, tag: 'live.go',
-      data: { id: session.id, mode: 'activity', template: tpl.id, host: { kind: host.kind, id: host.id }, goals: goals.map((g) => g.id), start_heat: preview.start_heat, ...(preview.secret ? { secret: true } : {}),
+      data: { id: session.id, mode: 'activity', template: tpl.id, host: { kind: host.kind, id: host.id }, goals: goals.map((g) => g.id), start_heat: preview.start_heat, ...(preview.secret ? { secret: true } : {}), ...(house ? { house: house.id } : {}),
         ...(preview.camera ? { camera: preview.camera.id, pov: preview.camera.pov, first_person: preview.first_person } : {}),
       },
     }],
     changes: [{ op: 'live.open', session }],
     outcome: { result: 'go', summary: text },
-    narration: { results: [`你開了直播。${preview.secret ? '對象沒有同意，這是偷播。' : ''}`] },
+    narration: { results: [`你開了${house?.to_channel === false ? '館方機位的直播（不進頻道）' : '直播'}。${preview.secret ? '對象沒有同意，這是偷播。' : ''}`] },
     ...(preview.secret ? { triggers: [{ point: 'live_secret', where: { host: { kind: host.kind, id: host.id }, template: tpl.id } }] } : {}),
     // 目標的說法請 AI 重寫（文字槽 stream_goal；AI 關著就是原本的字）
     ...(goals.length > 0 ? { texts: [{ slot: 'stream_goal', ref: session.id }] } : {}),

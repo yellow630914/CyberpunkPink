@@ -8,13 +8,15 @@
 //     battle_won／battle_lost（tag battle.end，data.outcome 是 win／lose 或 surrender）
 //   副本：commission.milestone → stage_done；commission.branch → branch
 //   成人場景：scene.act → scene_act（玩家按「等著」的那一步不算；被視窗換掉的行動照換了之後的算一次，不多算）；scene.end → scene_end
+//   一趟網內的行程（迷宮館、簾後館、一般的子網；M5-live-houses）：netrun.descend → layer_done；裡面的戰鬥照戰鬥的算
+// 成人時段直播接單人場景進行中（Session.scene 是 on；V66）：場景裡的行動照成人模板（st_adult）加熱度，同樣最多 adult_cap。
 // 單位在哪一邊先查 state.battle，查不到（這一步才進場的）用單位 id 的開頭（a 是我方、f 是敵方）。
 // 數不出來的：「有人只剩一口氣」（MEDIA 1.2 的戰鬥亮點）——現在沒有這種標籤。
 
 import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { isRecord } from '../../core'
 import type { LiveEvent, LiveRules, TemplateEntry } from './model'
-import { isText, liveRules, liveSession, templateById } from './model'
+import { isText, liveRules, liveSession, templateById, templateFor } from './model'
 
 const sideOf = (state: GameState, id: unknown): 'ally' | 'foe' | undefined => {
   if (!isText(id)) return undefined
@@ -50,6 +52,7 @@ function battleEvents(state: GameState, beats: readonly TimelineBeat[]): LiveEve
 export function eventsOf(state: GameState, draft: Pick<ReportDraft, 'action' | 'timeline'>): LiveEvent[] {
   const action = draft.action ?? ''
   if (action.startsWith('battle.')) return action === 'battle.end' || action === 'battle.abort' ? [] : battleEvents(state, draft.timeline)
+  if (action === 'netrun.descend') return ['layer_done']
   if (action === 'commission.milestone') return ['stage_done']
   if (action === 'commission.branch') return ['branch']
   if (action === 'scene.act') return draft.timeline.some((b) => b.tag === 'end_turn') ? [] : ['scene_act']
@@ -79,8 +82,10 @@ export function onReportBefore(k: Kernel, state: GameState, draft: ReportDraft):
   // 回到快照的那一份是補結算的（rewind.ts），不是一場直播裡的事
   if (draft.action === 'rewind') return undefined
   const ses = liveSession(state)
-  if (!ses || ses.mode !== 'activity') return undefined
-  const tpl = templateById(k, ses.template)
+  // 活動直播照自己的模板；成人時段直播接場景、場景進行中時，場景裡的行動照成人的模板
+  const sceneOn = ses?.mode === 'slot' && ses.scene === 'on'
+  if (!ses || (ses.mode !== 'activity' && !sceneOn)) return undefined
+  const tpl = sceneOn ? templateFor(k, 'adult') : templateById(k, ses.template)
   if (!tpl) return undefined
   const out: Change[] = []
   // 這一份已經把直播收掉了（宿主結束）：事件不再算，不然變更接在收播後面會沒有這一場可以加

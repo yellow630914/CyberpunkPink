@@ -28,26 +28,26 @@ export const GOAL_EXTRA_STAT = 'live_goal_extra'
 export const RECORD_QUALITY_STAT = 'live_record_quality'
 
 /** 事件的名字（模板與目標的 event）：封閉清單，從報告的 action 與每一拍的標籤對出來（events.ts）。 */
-export const EVENTS = ['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end'] as const
+export const EVENTS = ['crit', 'overload_foe', 'foe_down', 'ally_down', 'battle_won', 'battle_lost', 'stage_done', 'branch', 'scene_act', 'scene_end', 'layer_done'] as const
 export type LiveEvent = (typeof EVENTS)[number]
 export const EVENT_NAME: Record<LiveEvent, string> = {
   crit: '打出要害', overload_foe: '敵人過載', foe_down: '打倒敵人', ally_down: '隊友倒下', battle_won: '戰鬥打贏', battle_lost: '戰鬥打輸',
-  stage_done: '過了一個階段', branch: '做了一次分支的選擇', scene_act: '場景裡的一個行動', scene_end: '場景結束',
+  stage_done: '過了一個階段', branch: '做了一次分支的選擇', scene_act: '場景裡的一個行動', scene_end: '場景結束', layer_done: '過了一層',
 }
 
 export const SCOPES = ['combat', 'commission', 'adult'] as const
 export type Scope = (typeof SCOPES)[number]
-export const HOST_KINDS = ['battle', 'scene', 'commission'] as const
+export const HOST_KINDS = ['battle', 'scene', 'commission', 'netrun'] as const
 export type HostKind = (typeof HOST_KINDS)[number]
 export const MODES = ['activity', 'slot'] as const
 export type Mode = (typeof MODES)[number]
 /** 宿主的種類對到模板的範圍 */
-export const SCOPE_OF_HOST: Record<HostKind, Scope> = { battle: 'combat', commission: 'commission', scene: 'adult' }
-export const HOST_NAME: Record<HostKind, string> = { battle: '戰鬥', commission: '委託副本', scene: '成人場景' }
+export const SCOPE_OF_HOST: Record<HostKind, Scope> = { battle: 'combat', commission: 'commission', scene: 'adult', netrun: 'combat' }
+export const HOST_NAME: Record<HostKind, string> = { battle: '戰鬥', commission: '委託副本', scene: '成人場景', netrun: '網內的行程' }
 /** 每個範圍預設用哪一筆模板 */
 export const DEFAULT_TEMPLATE_ID: Record<Scope, string> = { combat: 'st_combat', commission: 'st_commission', adult: 'st_adult' }
 /** 宿主這樣收場算「輸」（紀錄標戰敗的畫面）：戰敗、投降、委託失敗、撤退 */
-export const LOST_OUTCOMES: readonly string[] = ['lose', 'surrender', 'failed', 'retreat']
+export const LOST_OUTCOMES: readonly string[] = ['lose', 'surrender', 'failed', 'retreat', 'defeat', 'located']
 
 export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object | undefined, key: string): boolean => !!o && Object.hasOwn(o, key)
@@ -82,6 +82,14 @@ export interface LiveRules {
   slot: SlotRules
   /** 第一人稱直播（只用主角自己的錄影義體開播；MEDIA 第 6 節，待平衡）：一般內容收播的訂閱乘 subs_mult、成人的熱度加 adult_heat */
   first_person: { subs_mult: number; adult_heat: number }
+  /** 在內海開播時每個探索回合與戰鬥回合追蹤度多加幾點（MEDIA 第 6 節；模板的 trace_round 蓋掉它；區沒有追蹤度的地方不作用；暫定 1） */
+  trace_round: number
+  /** 成人時段直播接單人場景（M5-live-houses；V66）：false 就退回一次誘惑檢定（M5-live-slot 的做法） */
+  adult_scene: boolean
+  /** 成人時段直播接場景時每小時幾個回合（場景的 max_rounds = 時數 × 這個數；暫定 4） */
+  adult_rounds_per_hour: number
+  /** 場景結束換成熱度的加減（看場景結算的節奏 pace：best_min 以上加 best、worst_below 以下加 worst；暫定 85 與 30 對應場景評價的最好與最差一級） */
+  scene_heat: { best_min: number; best: number; worst_below: number; worst: number }
 }
 
 export const DEFAULT_LIVE_RULES: LiveRules = {
@@ -90,12 +98,16 @@ export const DEFAULT_LIVE_RULES: LiveRules = {
   tiers: [1.5, 2.5], adult_cap: 10, consent: 60, fame_step: 30, exposure_step: 2, highlight_keep: 100, log_keep: 20,
   slot: DEFAULT_SLOT,
   first_person: { subs_mult: 0.8, adult_heat: 1 },
+  trace_round: 1, adult_scene: true, adult_rounds_per_hour: 4,
+  scene_heat: { best_min: 85, best: 2, worst_below: 30, worst: -1 },
 }
 
 const RULE_SPECS: Array<[path: string, lo: number, hi: number, int: boolean]> = [
   ['goal_heat', 0, 100, true], ['heat_subs', 0, 1000, true], ['heat_tips', 0, 100000, true], ['views_div', 1, 1_000_000, true],
   ['viewers.base_pct', 0, 100, false], ['viewers.base_min', 0, 100000, true], ['viewers.per_heat', 0, 10, false], ['viewers.heat_cap', 1, 1000, true],
-  ['first_person.subs_mult', 0, 1, false], ['first_person.adult_heat', 0, 10, true], ['adult_cap', 0, 1000, true], ['consent', -100, 100, true], ['fame_step', 1, 1000, true], ['exposure_step', 1, 100, true], ['highlight_keep', 1, 1000, true], ['log_keep', 1, 200, true],
+  ['first_person.subs_mult', 0, 1, false], ['first_person.adult_heat', 0, 10, true],
+  ['trace_round', 0, 20, true], ['adult_rounds_per_hour', 1, 100, true],
+  ['scene_heat.best_min', 0, 100, true], ['scene_heat.best', -20, 20, true], ['scene_heat.worst_below', 0, 100, true], ['scene_heat.worst', -20, 20, true], ['adult_cap', 0, 1000, true], ['consent', -100, 100, true], ['fame_step', 1, 1000, true], ['exposure_step', 1, 100, true], ['highlight_keep', 1, 1000, true], ['log_keep', 1, 200, true],
 ]
 
 const getPath = (o: unknown, path: string): unknown => path.split('.').reduce<unknown>((cur, key) => (isRecord(cur) && own(cur, key) ? cur[key] : undefined), o)
@@ -106,6 +118,8 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.viewers !== undefined && !isRecord(e.viewers)) p.push('viewers 要是一組設定（物件）')
   if (e.first_person !== undefined && !isRecord(e.first_person)) p.push('first_person 要是一組設定（物件）')
+  if (e.scene_heat !== undefined && !isRecord(e.scene_heat)) p.push('scene_heat 要是一組設定（物件）')
+  if (e.adult_scene !== undefined && typeof e.adult_scene !== 'boolean') p.push('adult_scene 要是 true 或 false')
   for (const spec of RULE_SPECS) {
     const v = getPath(e, spec[0])
     if (v !== undefined && !specOk(v, spec)) p.push(`${spec[0]} 要是 ${spec[1]}～${spec[2]} 的${spec[3] ? '整數' : '數字'}`)
@@ -118,7 +132,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
 /** 現在生效的規則：資料 live_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function liveRules(k: Pick<Kernel, 'content'>): LiveRules {
   const d = DEFAULT_LIVE_RULES
-  const out: LiveRules = { ...d, viewers: { ...d.viewers }, tiers: [...d.tiers], slot: cloneSlot(d.slot), first_person: { ...d.first_person } }
+  const out: LiveRules = { ...d, viewers: { ...d.viewers }, tiers: [...d.tiers], slot: cloneSlot(d.slot), first_person: { ...d.first_person }, scene_heat: { ...d.scene_heat } }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
   for (const spec of RULE_SPECS) {
@@ -126,9 +140,9 @@ export function liveRules(k: Pick<Kernel, 'content'>): LiveRules {
     if (!specOk(v, spec)) continue
     const keys = spec[0].split('.')
     if (keys.length === 1) (out as unknown as Record<string, number>)[keys[0]!] = v
-    else if (keys[0] === 'first_person') (out.first_person as unknown as Record<string, number>)[keys[1]!] = v
-    else (out.viewers as unknown as Record<string, number>)[keys[1]!] = v
+    else ((out as unknown as Record<string, Record<string, number>>)[keys[0]!]!)[keys[1]!] = v
   }
+  if (typeof e.adult_scene === 'boolean') out.adult_scene = e.adult_scene
   if (tiersOk(e.tiers)) out.tiers = [e.tiers[0], e.tiers[1]]
   if (e.slot !== undefined) out.slot = readSlot(e.slot)
   return out
@@ -146,6 +160,8 @@ export interface TemplateEntry {
   /** pick：從 stream_goal 裡 scope 對得上的抽 [最少, 最多] 個；host：宿主自己列（副本的 stream_goals） */
   goals: { pick: [number, number] } | 'host'
   risk?: { hostility_mult?: number }
+  /** 在內海（區有追蹤度）開播時每個探索回合與戰鬥回合追蹤度多加幾點；沒寫用規則的 trace_round（M5-live-houses） */
+  trace_round?: number
   /** 這種直播擋掉的玩法（例：副本直播擋潛行）；引擎只留著，宿主自己問條件 live_on */
   blocks?: string[]
   start_heat?: 'fame_tier'
@@ -167,6 +183,18 @@ export const DEFAULT_TEMPLATES: TemplateEntry[] = [
     id: 'st_adult', name: '成人直播', scope: 'adult',
     highlights: [{ event: 'scene_act', heat: 1 }], max_from: { scene_act: DEFAULT_LIVE_RULES.adult_cap },
     goals: { pick: [1, 3] }, start_heat: 'fame_tier',
+  },
+  // 三個館（M5-live-houses）：迷宮館與簾後館的一趟（宿主是 netrun）。亮點照戰鬥的表；迷宮館多「過一層」、簾後館每場戰鬥結束 +1。
+  // 兩筆的範圍寫 combat（目標從戰鬥直播的池子抽）；trace_round 在這兩館沒有作用（區沒有追蹤度），一般子網裡開播才有。
+  {
+    id: 'st_maze', name: '迷宮館直播', scope: 'combat',
+    highlights: [{ event: 'crit', heat: 1 }, { event: 'overload_foe', heat: 1 }, { event: 'foe_down', heat: 1 }, { event: 'layer_done', heat: 1 }],
+    goals: { pick: [1, 3] }, trace_round: 1,
+  },
+  {
+    id: 'st_curtain', name: '內場直播', scope: 'combat',
+    highlights: [{ event: 'crit', heat: 1 }, { event: 'overload_foe', heat: 1 }, { event: 'foe_down', heat: 1 }, { event: 'battle_won', heat: 1 }, { event: 'battle_lost', heat: 1 }],
+    goals: { pick: [1, 3] }, trace_round: 1,
   },
 ]
 
@@ -205,6 +233,7 @@ export function templateProblems(e: Record<string, unknown>): string[] {
     if (!isRecord(e.risk)) p.push('risk 要是 { hostility_mult? }')
     else if (e.risk.hostility_mult !== undefined && !(finite(e.risk.hostility_mult) && e.risk.hostility_mult >= 1 && e.risk.hostility_mult <= 10)) p.push('risk.hostility_mult 要是 1～10 的數字')
   }
+  if (e.trace_round !== undefined && !(isSafeInt(e.trace_round) && e.trace_round >= 0 && e.trace_round <= 20)) p.push('trace_round 要是 0～20 的整數')
   if (e.blocks !== undefined && !textList(e.blocks)) p.push('blocks 要是字串的陣列')
   if (e.start_heat !== undefined && e.start_heat !== 'fame_tier') p.push("start_heat 只能是 'fame_tier'")
   return p
@@ -216,6 +245,7 @@ const readTemplate = (e: Record<string, unknown>): TemplateEntry => ({
   ...(isRecord(e.max_from) ? { max_from: { ...(e.max_from as Record<string, number>) } } : {}),
   goals: e.goals === 'host' ? 'host' : { pick: [...(e.goals as { pick: [number, number] }).pick] as [number, number] },
   ...(isRecord(e.risk) ? { risk: { ...(e.risk as { hostility_mult?: number }) } } : {}),
+  ...(isSafeInt(e.trace_round) ? { trace_round: e.trace_round } : {}),
   ...(Array.isArray(e.blocks) ? { blocks: [...(e.blocks as string[])] } : {}),
   ...(e.start_heat === 'fame_tier' ? { start_heat: 'fame_tier' as const } : {}),
 })
@@ -306,8 +336,11 @@ export interface GoalRow {
 
 export interface Highlight { event: string; heat: number; report: string }
 
-/** 內場、迷宮館的參數（第三波才有人給）：觀看數的倍率、打賞的倍率、進不進頻道。 */
-export interface House { views_mult: number; tips_mult: number; to_channel: boolean }
+/**
+ * 館的參數（M5-live-houses）：id（maze、curtain、……）、觀看數的倍率、直播自己那一筆打賞的倍率、進不進頻道、館方抽打賞的比例、留下的紀錄與素材帶的標籤（例：house:curtain）。
+ * 館自己在進場那一份報告放一拍 tag 'live.house'（data.house），live 開播時讀（houseOfEnter）；不 import 館。
+ */
+export interface House { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number; tags?: string[] }
 
 /** 開播時選用的鏡頭（掛點 media.cameras 回的一筆）：視角就是這場直播的視角 */
 export interface SessionCamera {
@@ -337,6 +370,7 @@ export interface Session {
   /** 目前為止的打賞（= 熱度 × 每點熱度的打賞；達成的目標另外在收播時加） */
   tips: number
   secret?: true
+  /** 館的參數；沒有就是一般的直播 */
   house?: House
   faction?: string
   grade?: number
@@ -352,6 +386,8 @@ export interface Session {
   roll?: SlotRoll
   /** 這一場熱度的上限（12；穩著播是 6） */
   cap?: number
+  /** 成人種類接單人場景（V66）：pending 是開播了、還沒開始表演；on 是場景進行中；done 是場景結束了。沒有這一欄就是退回一次誘惑檢定的做法 */
+  scene?: SceneState
   /** 前一半的時間已經過了（開播那一份推進一半、收播推進另一半） */
   half_done?: boolean
   // 以下是 AI 寫的字（M5-ai-media；文字槽 stream_chat：只給畫面，不進結算、不影響任何數字）
@@ -360,6 +396,9 @@ export interface Session {
   /** 已經替哪幾份報告的亮點補過彈幕（報告 id；最多 CHAT_DONE_KEEP 個，只拿來避免重複補） */
   chat_done?: string[]
 }
+
+export const SCENE_STATES = ['pending', 'on', 'done'] as const
+export type SceneState = (typeof SCENE_STATES)[number]
 
 export const CHAT_KEEP = 15
 export const CHAT_DONE_KEEP = 40
@@ -412,10 +451,12 @@ const readGoalRow = (v: unknown): GoalRow | null => {
   return { id: v.id, text: typeof v.text === 'string' ? v.text : v.id, heat: nat(v.heat), tip: nat(v.tip), done: v.done === true, check }
 }
 
-function readHouse(v: unknown): House | undefined {
-  if (!isRecord(v)) return undefined
-  const m = (x: unknown): number => (finite(x) && x >= 0 && x <= 100 ? x : 1)
-  return { views_mult: m(v.views_mult), tips_mult: m(v.tips_mult), to_channel: v.to_channel !== false }
+/** 一份館的參數（形狀不對的欄位用「一般」的值：倍率 1、進頻道、不抽成）；不是物件回 undefined。進場那一拍與存檔裡的 session 都用它讀。 */
+export function readHouse(v: unknown): House | undefined {
+  if (!isRecord(v) || !isText(v.id)) return undefined
+  const m = (x: unknown, dflt: number): number => (finite(x) && x >= 0 && x <= 100 ? x : dflt)
+  const tags = Array.isArray(v.tags) ? [...new Set(v.tags.filter(isText))] : []
+  return { id: v.id, viewers_mult: m(v.viewers_mult, 1), tips_mult: m(v.tips_mult, 1), to_channel: v.to_channel !== false, cut: Math.min(1, m(v.cut, 0)), ...(tags.length > 0 ? { tags } : {}) }
 }
 
 function readSession(v: unknown): Session | null {
@@ -468,6 +509,7 @@ function readSlotFields(v: Record<string, unknown>): Partial<Session> {
     out.roll = { natural: v.roll.natural, total: v.roll.total, dc: v.roll.dc, degree: v.roll.degree, gain: finite(v.roll.gain) ? v.roll.gain : 0 }
   }
   if (isSafeInt(v.cap) && v.cap >= 0) out.cap = v.cap
+  if ((SCENE_STATES as readonly unknown[]).includes(v.scene)) out.scene = v.scene as SceneState
   if (typeof v.half_done === 'boolean') out.half_done = v.half_done
   return out
 }
@@ -526,7 +568,7 @@ export function viewersFrom(rules: LiveRules, subs: number, heat: number, viewsM
 /** 現在的觀看數：訂閱讀量表 subs（沒有人定義是 0）；heat 沒給用這一場的熱度（沒在直播是 0）。 */
 export function viewersOf(k: Pick<Kernel, 'content' | 'meters'>, state: GameState, heat?: number): Viewers {
   const s = liveSession(state)
-  return viewersFrom(liveRules(k), meterOf(k, state, 'subs'), heat ?? s?.heat ?? 0, s?.house?.views_mult ?? 1)
+  return viewersFrom(liveRules(k), meterOf(k, state, 'subs'), heat ?? s?.heat ?? 0, s?.house?.viewers_mult ?? 1)
 }
 
 /** 熱度換成訂閱：熱度 × heat_subs ＋ 觀看數 ÷ views_div（捨去）。 */

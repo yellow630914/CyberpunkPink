@@ -1,12 +1,13 @@
 // L6 功能：直播的容器（熱度、目標、亮點、收播結算）與活動直播——掛在進行中的戰鬥、成人場景或委託副本上，宿主結束就收播；直播不回退
 // （MEDIA 1.2 節、第 3 節「副本裡的直播不回退」、第 6 節；DATA 9.2、第 11 節；COMMISSIONS 2.3 節；UI 6.3 節；dev/adr/0020 第三節、V21～V26；dev/work/M5-live.md）。
-// 內場、迷宮館的直播（M5-live-houses）在後面的工單；容器已經留好 house 欄位。
+// 三個館（M5-live-houses）：宿主多一種 netrun（一趟網內的行程：迷宮館、簾後館、一般的子網），館的參數（Session.house）從進場那一份報告的 live.house 那一拍讀；
+//   在內海開播時追蹤度持續上升（trace.ts）；成人時段直播接單人場景（slot.ts 的 slotScene；V66）。
 //
 // 接上核心的地方：
 //   內容  live_rule（規則表，overridable；id: default；DEFAULT_LIVE_RULES）、stream_template（直播模板，overridable；DEFAULT_TEMPLATES 三筆）、stream_goal（直播目標，內容）
 //   衍生數值  live_goal_extra、live_record_quality：只定義、預設 0
-//   條件  live_on { mode?, viewers_min? }（conditions.ts）
-//   變更  live.open、live.add、live.heat、live.close（ops.ts）；回到快照時用整份 ext 換
+//   條件  live_on { mode?, viewers_min?, tier_min? }（conditions.ts）
+//   變更  live.open、live.add、live.heat、live.scene、live.close（ops.ts）；回到快照時用整份 ext 換
 //   效果  heat、highlight（slotfx.ts；M5-live-slot）
 //   活動  live（order 40；session 存在就是進行中；deny: ['undo']；活動直播時全部放行，用 allowEverywhere 放行 commit:live.）
 //   AI（M5-ai-media；ai.ts）  判讀 live_plan（時段直播的標籤與方向）、文字槽 stream_goal（目標的說法）與 stream_chat（彈幕，寫進 session.chat）；只挑清單裡的值、只換字
@@ -26,16 +27,21 @@ import { blankLive, EXT, GOAL_KIND, LIVE_PREFIX, OWNER, RULE_KIND, TEMPLATE_KIND
 import { installAi } from './ai'
 import { installOps } from './ops'
 import { onRewind } from './rewind'
+import { installTrace } from './trace'
 import { onActivityEnd } from './settle'
 import { SLOT_ALLOW, SLOT_BLOCK_REASON } from './slot'
 import { installSlotEffects } from './slotfx'
 
 export { CHAT_LINES as LIVE_CHAT_LINES, CHAT_LINE_MAX as LIVE_CHAT_LINE_MAX, CHAT_SLOT as LIVE_CHAT_SLOT, GOAL_SLOT as LIVE_GOAL_SLOT, NO_DIRECTION as LIVE_NO_DIRECTION, PLAN_INTENT as LIVE_PLAN_INTENT, liveChatRefs, planOfPicks } from './ai'
-export { goLive, hostOf, livePreview, riskLines } from './open'
+export { HOUSE_BEAT as LIVE_HOUSE_BEAT, goLive, hostOf, houseOfEnter, livePreview, riskLines } from './open'
 export type { ConsentRow, GoInput, HostInfo, LivePreview } from './open'
-export { cutBlock, cutLive, settleSession } from './settle'
+export { cutBlock, cutLive, sceneHeatDelta, settleSession } from './settle'
+export { liveTraceRound } from './trace'
 export type { SettleOpts, Settlement } from './settle'
-export { SLOT_ALLOW, SLOT_BLOCK_REASON, SLOT_TEMPLATE, START_ACTION as LIVE_START_ACTION, END_ACTION as LIVE_END_ACTION, LIVE_MID, directionMods, popLevel, slotChances, slotDc, slotEnd, slotEndBlock, slotOptions, slotPreview, slotStart, startHeat, totalHeat } from './slot'
+export {
+  SLOT_ALLOW, SLOT_BLOCK_REASON, SLOT_TEMPLATE, START_ACTION as LIVE_START_ACTION, END_ACTION as LIVE_END_ACTION, SCENE_ACTION as LIVE_SCENE_ACTION, LIVE_MID,
+  directionMods, popLevel, slotChances, slotDc, slotEnd, slotEndBlock, slotOptions, slotPreview, slotScene, slotSceneBlock, slotStart, startHeat, totalHeat,
+} from './slot'
 export type { DirectionMods, SlotInput, SlotOption, SlotPreview } from './slot'
 export {
   DEFAULT_SLOT, SLOT_DIRECTIONS, SLOT_DIRECTION_NAME, SLOT_HOURS, SLOT_KINDS, SLOT_KIND_NAME, SLOT_MAX_TAGS, SLOT_RESULTS, SLOT_RESULT_NAME, SLOT_TAGS, SLOT_TAG_NAME,
@@ -49,9 +55,9 @@ export { eventsOf, hostilityExtra } from './events'
 export {
   CUT_ACTION as LIVE_CUT_ACTION, DEFAULT_LIVE_RULES, DEFAULT_TEMPLATES, EVENTS as LIVE_EVENTS, EVENT_NAME as LIVE_EVENT_NAME, EXT as LIVE_EXT, GOAL_EXTRA_STAT as LIVE_GOAL_EXTRA_STAT,
   GO_ACTION as LIVE_GO_ACTION, GOAL_KIND as LIVE_GOAL_KIND, OWNER as LIVE_OWNER, RECORD_QUALITY_STAT as LIVE_RECORD_QUALITY_STAT, RULE_KIND as LIVE_RULE_KIND, TEMPLATE_KIND as LIVE_TEMPLATE_KIND,
-  VIEWER_TIER_NAME as LIVE_VIEWER_TIER_NAME, blankLive, liveRules, liveSession, readLive, subsOfHeat, templateFor, templatesOf, viewersFrom, viewersOf,
+  VIEWER_TIER_NAME as LIVE_VIEWER_TIER_NAME, blankLive, liveRules, liveSession, readHouse as readLiveHouse, readLive, subsOfHeat, templateFor, templatesOf, viewersFrom, viewersOf,
 } from './model'
-export type { SessionCamera as LiveSessionCamera, GoalCheck, GoalEntry, GoalRow, Highlight, House, LiveEvent, LiveRules, LiveState, Mode as LiveMode, SlotPlan, SlotRoll, Scope as LiveScope, Session as LiveSession, Settled as LiveSettled, TemplateEntry, Viewers, ViewerTier } from './model'
+export type { SessionCamera as LiveSessionCamera, GoalCheck, GoalEntry, GoalRow, Highlight, House, LiveEvent, SceneState as LiveSceneState, LiveRules, LiveState, Mode as LiveMode, SlotPlan, SlotRoll, Scope as LiveScope, Session as LiveSession, Settled as LiveSettled, TemplateEntry, Viewers, ViewerTier } from './model'
 
 export const liveFeature: Feature = {
   id: OWNER,
@@ -65,6 +71,7 @@ export const liveFeature: Feature = {
     installOps(k)
     installConditions(k)
     installSlotEffects(k)
+    installTrace(k)
     installAi(k)
     // AI 寫的字（stream_goal、stream_chat）在直播進行中才寫得回去：任何一層活動都放行文字槽的提交（system 的 text.fill，不能動數字）；戰鬥與等著選的戰敗照核心的規定不收（缺的介面見回報）
     k.activity.allowEverywhere('commit:text.fill', OWNER, ['battle', 'defeat'])

@@ -5,7 +5,10 @@
 //   slotEnd       收播：推進另一半、結算（訂閱、打賞、紀錄、豔名、aired）、發 activity.end；報告 live.end，裡面有一拍 tag: 'live.end'
 // 時段直播不掛在任何活動上、不吃素材、不是行動種類。進行中只放行 commit:live.、事件視窗與事件帶出來的戰鬥與場景（SLOT_ALLOW；index.ts 的活動 live 用它）。
 // 自訂輸入：text 原樣放進報告的 input（只照「字」截斷，不 trim、不篩選、不影響任何數字）；plan 由呼叫的人給（第三波的判讀會把 text 變成 plan），沒給就是預設（不加不減）。
-// 成人種類在接單人場景（M5-live-houses，V66）之前是一次誘惑檢定、不開場景，收播時這一區的豔名 +1。
+// 成人種類：有人登記了成人場景（活動 scene）而且規則 adult_scene 開著時走三步（M5-live-houses，V66）：slotStart（不擲檢定、Session.scene 記 pending）→ slotScene（launch 一場單人場景；
+// audience 是 true、max_rounds = 時數 × adult_rounds_per_hour；每個行動熱度 +1，最多 +10，照模板 st_adult）→ 場景結束把評價換成熱度的加減、scene 記 done → slotEnd。
+// 場景還沒結束 slotEnd 被擋；場景開不起來（沒有橋、內容篩選……）而 slotScene 丟 ActionBlocked 時，玩家可以直接 slotEnd（熱度只有起始值）。
+// 沒有人登記 scene（或 adult_scene 關掉）時照舊是一次誘惑檢定。收播時這一區的豔名 +1。
 
 import type { ActorId, AttrId, Change, ContentEntry, Effect, GameState, Kernel, ClampNote, ReportDraft, RollPart } from '../../core'
 import {
@@ -14,7 +17,7 @@ import {
 import { cameraPlan } from './camera'
 import type { CameraChoice } from './camera'
 import type { LiveRules, Session } from './model'
-import { liveRules, liveSession, readLive, viewersFrom } from './model'
+import { OWNER, liveRules, liveSession, readLive, viewersFrom } from './model'
 import { channelBlock, noRecHere } from './open'
 import { settleSession } from './settle'
 import type { SlotDirection, SlotKind, SlotResult, SlotRules } from './slotrules'
@@ -24,6 +27,10 @@ import {
 
 export const START_ACTION = 'live.start'
 export const END_ACTION = 'live.end'
+/** 成人時段直播開場景那一步的報告 */
+export const SCENE_ACTION = 'live.scene'
+/** 成人場景這種活動的名字（只問有沒有人登記，不 import scene） */
+const SCENE_ACTIVITY = 'scene'
 /** 時段直播 session.template 寫的字（沒有對應的模板；亮點與敵對值 ×1.5 都只看活動直播） */
 export const SLOT_TEMPLATE = 'slot'
 export const STREAM_GEAR_STAT = 'stream_gear_bonus'
@@ -39,6 +46,29 @@ export const SLOT_ALLOW: readonly string[] = [
   'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry', 'commit:defeat.', 'scene.start', 'commit:scene.',
 ]
 export const SLOT_BLOCK_REASON = '直播中，先收播才能做別的事。'
+
+// ---- 成人種類接單人場景 ----
+
+/** 成人種類走場景嗎：規則 adult_scene 開著、而且有人登記了成人場景這種活動。 */
+const adultViaScene = (k: Kernel, rules: LiveRules): boolean => rules.adult_scene && k.activity.get(SCENE_ACTIVITY) !== undefined
+
+/** 這一場要開的單人場景的設定（setup）：單人、拿素材為目的、有人在看、回合數 = 時數 × 每小時的回合。 */
+function sceneSetup(rules: LiveRules, s: Pick<Session, 'hours'>): Record<string, unknown> {
+  return { solo: true, nature: 'solo', goal: 'footage', audience: true, max_rounds: (s.hours ?? 1) * rules.adult_rounds_per_hour }
+}
+
+/** 場景自己開不開得起來（沒有橋、內容篩選、已經有一場在進行……）：問場景登記的 start（純函式），回傳它的原因；開得起來是 null。 */
+function sceneStartBlock(k: Kernel, state: GameState, s: Session): string | null {
+  const def = k.activity.get(SCENE_ACTIVITY)
+  if (!def?.start) return '這裡沒有成人場景可以開。'
+  try {
+    def.start(k, state, sceneSetup(liveRules(k), s), { by: OWNER, ref: s.id })
+    return null
+  } catch (e) {
+    if (e instanceof ActionBlocked) return e.reason
+    throw e
+  }
+}
 
 // ---- 小工具 ----
 
@@ -342,6 +372,10 @@ export interface SlotPreview {
   camera: CameraChoice | null
   /** 只用主角自己的錄影義體開播：第一人稱直播（成人種類總熱度 +1；一般內容收播的訂閱 ×0.8） */
   first_person: boolean
+  /** 這一場走單人場景（成人種類、有人登記 scene）：不擲檢定、起始熱度就是開場的熱度，場景裡每個行動 +1；chance 是 null、heat 每一種結果都一樣 */
+  scene: boolean
+  /** 走場景時場景的回合數（時數 × 每小時的回合）；不走場景是 null */
+  scene_rounds: number | null
 }
 
 /** 開播之前先看（純函式，不改狀態）。 */
@@ -349,12 +383,15 @@ export function slotPreview(k: Kernel, state: GameState, input: SlotInput): Slot
   const p = planSlot(k, state, input)
   const slot = p.rules.slot
   const ready = p.kind !== null && p.hours !== null && p.roll !== null && p.start !== null
+  const viaScene = p.kind === 'adult' && adultViaScene(k, p.rules)
+  const flat = ready && viaScene ? clamp(p.start!.value + p.fp_heat, 0, p.mods.cap) : 0
   return {
     ok: p.blocks.length === 0, blocks: [...p.blocks], kind: p.kind ? { id: p.kind, name: SLOT_KIND_NAME[p.kind] } : null, hours: p.hours, tags: [...p.tags], direction: p.direction,
-    roll: p.roll, start: p.start, cap: p.mods.cap, chance: ready ? slotChances(p.roll!.bonus, p.roll!.dc) : null, gain: { ...slot.gain },
-    heat: ready ? (Object.fromEntries(SLOT_RESULTS.map((r) => [r, totalHeat(slot, p.mods, p.start!.value, r, p.hours!, p.fp_heat)])) as Record<SlotResult, number>) : null,
+    roll: p.roll, start: p.start, cap: p.mods.cap, chance: ready && !viaScene ? slotChances(p.roll!.bonus, p.roll!.dc) : null, gain: { ...slot.gain },
+    heat: ready ? (Object.fromEntries(SLOT_RESULTS.map((r) => [r, viaScene ? flat : totalHeat(slot, p.mods, p.start!.value, r, p.hours!, p.fp_heat)])) as Record<SlotResult, number>) : null,
     minutes: p.hours !== null ? { start: Math.floor((p.hours * 60) / 2), end: p.hours * 60 - Math.floor((p.hours * 60) / 2) } : null, text_max: slot.text_max,
     cameras: p.cameras, camera: p.camera, first_person: p.camera?.first_person === true,
+    scene: viaScene, scene_rounds: viaScene && p.hours !== null ? p.hours * p.rules.adult_rounds_per_hour : null,
   }
 }
 
@@ -372,16 +409,18 @@ export function slotStart(k: Kernel, state: GameState, input: SlotInput): Report
   const slot = p.rules.slot
   const kind = p.kind
   const hours = p.hours
-  const natural = deriveRng(state.rng, `${START_ACTION}/${kind}`).int(1, 20)
-  const roll = makeCheck({ natural, parts: p.roll.parts, dc: p.roll.dc, attr: p.roll.attr, skill: p.roll.skill })
-  const result = roll.degree as SlotResult
-  const heat = totalHeat(slot, p.mods, p.start.value, result, hours, p.fp_heat)
+  // 成人種類接單人場景：不擲檢定，起始熱度就是開場的熱度，Session.scene 記 pending（等 slotScene 開場景）
+  const viaScene = kind === 'adult' && adultViaScene(k, p.rules)
+  const natural = viaScene ? 0 : deriveRng(state.rng, `${START_ACTION}/${kind}`).int(1, 20)
+  const roll = viaScene ? null : makeCheck({ natural, parts: p.roll.parts, dc: p.roll.dc, attr: p.roll.attr, skill: p.roll.skill })
+  const result = (roll?.degree ?? 'fail') as SlotResult
+  const heat = viaScene ? clamp(p.start.value + p.fp_heat, 0, p.mods.cap) : totalHeat(slot, p.mods, p.start.value, result, hours, p.fp_heat)
   const half = Math.floor((hours * 60) / 2)
   const id = `lv${readLive(state).seq + 1}`
   const session: Session = {
     id, mode: 'slot', template: SLOT_TEMPLATE, by: state.pc, where: clone(state.location), heat, goals: [], highlights: [], counts: {}, from: {},
     tips: heat * p.rules.heat_tips, kind, hours, plan: { tags: [...p.tags], ...(p.direction ? { direction: p.direction } : {}) },
-    roll: { natural, total: roll.total, dc: roll.dc, degree: roll.degree, gain: slot.gain[result] }, cap: p.mods.cap, half_done: true,
+    ...(roll ? { roll: { natural, total: roll.total, dc: roll.dc, degree: roll.degree, gain: slot.gain[result] } } : { scene: 'pending' as const }), cap: p.mods.cap, half_done: true,
     ...(p.camera ? { camera: { ...p.camera } } : {}),
   }
 
@@ -393,20 +432,20 @@ export function slotStart(k: Kernel, state: GameState, input: SlotInput): Report
     clamps.push({ path: 'input', from: len(text), to: slot.text_max, limit: slot.text_max, notice: `自訂的描述最多 ${slot.text_max} 個字，多的沒有收。` })
   }
   const name = `${SLOT_KIND_NAME[kind]}時段直播`
-  const line = `你開了一場${name}（${hours} 小時）。${START_LINE[result]}`
+  const line = `你開了一場${name}（${hours} 小時）。${viaScene ? '接下來要開始表演。' : START_LINE[result]}`
   const where: Record<string, unknown> = { kind, tags: [...p.tags], ...(state.location.district ? { district: state.location.district } : {}), ...(state.location.facility ? { facility: state.location.facility } : {}) }
   return {
     kind: 'broadcast', action: START_ACTION, location: clone(state.location), actor: state.pc, party: [],
     ...(shown !== undefined && shown.length > 0 ? { input: shown } : {}),
     timeline: [{
-      layer: 'meat', actor: state.pc, text: line, roll, tag: 'live.start',
-      data: { id, mode: 'slot', kind, hours, plan: session.plan, heat, cap: session.cap, start_heat: p.start.value, gain: slot.gain[result], degree: roll.degree, minutes: half,
+      layer: 'meat', actor: state.pc, text: line, ...(roll ? { roll } : {}), tag: 'live.start',
+      data: { id, mode: 'slot', kind, hours, plan: session.plan, heat, cap: session.cap, start_heat: p.start.value, ...(roll ? { gain: slot.gain[result], degree: roll.degree } : { scene: 'pending' }), minutes: half,
         ...(p.camera ? { camera: p.camera.id, pov: p.camera.pov, first_person: p.camera.first_person } : {}),
       },
     }],
-    changes: [{ op: 'live.open', session }, { op: 'time', minutes: half }, { op: 'rng', advance: 1 }],
-    outcome: { result: roll.degree, summary: line },
-    narration: { results: [`你開了一場${name}。${START_LINE[result]}`] },
+    changes: [{ op: 'live.open', session }, { op: 'time', minutes: half }, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])],
+    outcome: { result: roll ? roll.degree : 'scene', summary: line },
+    narration: { results: [`你開了一場${name}。${viaScene ? '接下來要開始表演。' : START_LINE[result]}`] },
     ...(clamps.length > 0 ? { clamps } : {}),
     triggers: [{ point: LIVE_MID, where }],
   }
@@ -419,7 +458,47 @@ export function slotEndBlock(k: Kernel, state: GameState): string | null {
   const s = liveSession(state)
   if (!s) return '現在沒有在直播。'
   if (s.mode !== 'slot') return '這是掛在活動上的直播：要把那場活動做完，或提早收播。'
-  return otherActivityBlock(k, state, `commit:${END_ACTION}`)
+  // 接場景的成人種類：表演進行中不能收；還沒開始的，場景開得起來就要先演（開不起來才能直接收，熱度只有起始值）
+  if (s.scene === 'on') return SCENE_NOT_OVER
+  const other = otherActivityBlock(k, state, `commit:${END_ACTION}`)
+  if (other) return other
+  if (s.scene === 'pending' && sceneStartBlock(k, state, s) === null) return '表演還沒開始：先開始表演，把它演完才能收播。'
+  return null
+}
+
+const SCENE_NOT_OVER = '表演還沒結束。'
+
+/** 現在不能開始表演的原因（一條一句）；能開是 null。表演還沒開始（scene 是 pending）、沒有別的活動擋著（事件視窗要先處理完）、場景自己開得起來。 */
+export function slotSceneBlock(k: Kernel, state: GameState): string | null {
+  const s = liveSession(state)
+  if (!s) return '現在沒有在直播。'
+  if (s.mode !== 'slot' || s.kind !== 'adult' || s.scene === undefined) return '這一場不是接場景的成人時段直播。'
+  if (s.scene === 'on') return '表演已經開始了。'
+  if (s.scene === 'done') return '表演已經結束了：可以收播了。'
+  const other = k.activity.blockOf(state, `commit:${SCENE_ACTION}`)
+  if (other) return other
+  return sceneStartBlock(k, state, s)
+}
+
+/**
+ * 開始表演（成人種類、scene 是 pending；V66 的第二步）：launch 一場單人場景（audience: true、goal: footage、max_rounds = 時數 × adult_rounds_per_hour）。
+ * 報告 live.scene（kind broadcast）；場景開不起來（沒有橋、內容篩選……）或事件視窗還開著丟 ActionBlocked，原因照場景自己的句子，玩家可以改用 slotEnd 直接收播。
+ */
+export function slotScene(k: Kernel, state: GameState): ReportDraft {
+  const block = slotSceneBlock(k, state)
+  if (block) throw new ActionBlocked(block)
+  const s = liveSession(state)!
+  const rules = liveRules(k)
+  const setup = sceneSetup(rules, s)
+  const text = `你開始表演：一個人的場景，有觀眾在看（最多 ${setup.max_rounds as number} 個回合）。`
+  return {
+    kind: 'broadcast', action: SCENE_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
+    timeline: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'live.scene', data: { id: s.id, hours: s.hours, max_rounds: setup.max_rounds } }],
+    changes: [{ op: 'live.scene', state: 'on' }],
+    outcome: { result: 'scene', summary: text },
+    narration: { results: ['你開始表演了。'] },
+    launch: [{ kind: SCENE_ACTIVITY, setup, origin: { by: OWNER, ref: s.id } }],
+  }
 }
 
 /** 這一份收播的報告用 week 記一次，還是交給頻道聽 activity.end 去記（頻道的 activity.end 已經記一次；再發 aired 會記兩次）。 */
