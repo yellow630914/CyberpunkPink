@@ -1199,3 +1199,13 @@
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 
+
+## 13. 住處與家園
+
+規則在 [DOWNTIME](DOWNTIME.md) 第 7 節；這裡只寫資料的樣子。
+
+| 種類 | 內容 |
+|---|---|
+| `residence`（內容） | 一筆是一處可以租的住處：`district`、`block`、`facility`（站在哪個設施上才「回家」）、`level`（起始）、`max_level`（上限，沒寫是不能升）、`rent`（週租）、`pay`（`cred`／`cash`／`either`／`favor`；舊寫法 `cash_ok` 照收）、`buy`（買斷價；沒寫是週租 × `buy_weeks`，`null` 不賣）、`conceal`（0～6）、`comfort`、`requires`（條件，不成立租不到）、`shop_ok`（三級一樓能開的店面種類）、`garage`、`layouts`（`{ "1": special_map 的 id, … }`，要涵蓋起始到上限的每一級；每張 `kind` 是 `home`、有一個大門 `E`，高一級的包含低一級的）。`favor` 目前租不到（暫定） |
+| `home_rule`（規則表，id `default`） | `buy_weeks` 60、`fee_ratio` 0.1、`sell_ratio` 0.7、`deposit_weeks` 2、`lock_weeks` 2、`rent_order` 1、`move_self_hours` 8、`move_hired_hours` 4、`move_hired_each` 50、`safe_max` 2、`conceal_max` 6、`fake_id_conceal` 2、`upgrades`（`{ "2": { cost 3000, days 5 }, "3": { cost 10000, days 10 } }`）、`limits`（各級的住戶與家務上限，`{ residents, chores }`）。數字都暫定；`deposit_weeks`、`lock_weeks`、`rent_order` 原本在 `rest_rule`，現在讀這裡（`rest_rule` 裡舊的值還認） |
+| `home_mod`（規則表） | 改裝：`name`、`cost`、`days`、`effect: { key, value? }`。內建五種：`hidden`（`stash`）、`shield`（`conceal` +1）、`power`（`power`）、`door`（`door_dc` +4）、`camera`（`camera`）；資料裡同 id 的整筆取代，新的 id 加進去，效果的鍵由讀的功能認 |
