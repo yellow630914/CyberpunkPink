@@ -167,6 +167,7 @@ const tools = computed(() => [
   { id: 'craft', name: '組裝', icon: 'ic-tool' },
   { id: 'cut', name: '素材', icon: 'ic-footage', badge: mediaBadge.value || undefined },
   { id: 'channel', name: '頻道', icon: 'ic-fac_studio', badge: g.pending.filter(p => p.kind === '頻道').length },
+  { id: 'social', name: '社群', icon: 'ic-bs_perform' },
   { id: 'home', name: '家園', icon: 'ic-fac_home' },
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)

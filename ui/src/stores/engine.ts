@@ -18,6 +18,7 @@ import * as mediaFx from '@engine/src/features/media'
 import * as channelFx from '@engine/src/features/channel'
 import * as liveFx from '@engine/src/features/live'
 import * as opinionFx from '@engine/src/features/opinion'
+import * as socialFx from '@engine/src/features/social'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
@@ -2332,6 +2333,27 @@ export const useEngine = defineStore('engine', () => {
   }
   /** 現在這一場帶進牌庫的料裡，假的牌（引擎給的 fake 記號；只有自己看得到） */
   const fakeCards = (): string[] => { const w = opinionFx.readWar(game.state); return w ? Object.values(w.custom ?? {}).filter((c) => c.fake === true).map((c) => c.id) : [] }
+  // ---- 社群（M5-ui-social；features/social）：全部轉接引擎的匯出；觸及、愛心、留言、新追蹤、豔名、動態牆的氛圍數字都是引擎的答案，畫面不算 ----
+  const EMPTY_SOCIAL: socialFx.SocialView = { followers: 0, week: { posts: 0, fame: 0, fame_cap: 0 }, posts: [] }
+  const social = {
+    /** 追蹤、這一週的篇數與豔名、最近的貼文（引擎的 socialView） */
+    view: (): socialFx.SocialView => ask(() => socialFx.socialView(game.k, game.state), EMPTY_SOCIAL),
+    /** 動態牆（引擎的 feedView；純函式，不改任何狀態） */
+    feed: (): socialFx.FeedPost[] => ask(() => socialFx.feedView(game.k, game.state), []),
+    /** 發這一件的預估（引擎的 postPreview；沒有素材庫、這件用完是 null） */
+    preview: (ref: string): socialFx.PostPreview | null => ask(() => socialFx.postPreview(game.k, game.state, ref), null),
+    /** 現在不能發這一件的完整原因（引擎的 postBlock；發得了是 null） */
+    block: (ref: string): string | null => ask(() => socialFx.postBlock(game.k, game.state, ref), '現在發不了文。'),
+    /** 發一篇（引擎的 post） */
+    post: (ref: string): Promise<ActOutcome> => commitDrafts(() => socialFx.post(game.k, game.state, ref), '發文'),
+    /** 每週的規則數字（規則表的轉換與流失，說明用） */
+    rules: (): { subs_pct: number; churn_pct: number; minutes: number } => ask(() => { const r = socialFx.socialRules(game.k); return { subs_pct: r.weekly.subs_pct, churn_pct: r.weekly.churn_pct, minutes: r.minutes } }, { subs_pct: 0, churn_pct: 0, minutes: 0 }),
+    /** 一個人、勢力的名字（沒有就原樣） */
+    nameOf: (id: string): string => ask(() => media.nameOf(id), id),
+    districtName: (id: string): string => ask(() => game.k.content.get<{ id: string; name?: string }>('district', id)?.name ?? id, id),
+    /** 現在的總分鐘（「多久以前」用） */
+    now: (): number => { void state.value; return toMinutes(game.state.time) },
+  }
   const opinion = {
     /** 現在這一場的樣子（引擎的 opinionView）：沒有輿論戰是 { active: false, note } */
     view: (): opinionFx.OpinionView => ask(() => opinionFx.opinionView(game.k, game.state), { active: false, note: '現在沒有輿論戰。' } as opinionFx.OpinionView),
@@ -2434,5 +2456,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, demoMode, adult, media, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, demoMode, adult, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

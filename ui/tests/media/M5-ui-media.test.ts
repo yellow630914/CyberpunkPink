@@ -492,13 +492,13 @@ describe('4 發布', () => {
     expect(e.media.view().footage[0]!.uses).toBe(0)
   })
 
-  it('留著、三個入口：開一集連到頻道、帶進輿論戰連到輿論戰的準備（M5-ui-opinion 接上）、發文灰掉並寫「還沒有開放。」', async () => {
+  it('留著、三個入口：開一集連到頻道、帶進輿論戰連到輿論戰的準備（M5-ui-opinion 接上）、發文連到社群（M5-ui-social 接上）', async () => {
     const { e, pinia } = await setup()
     const f = footage(e)
     const h = await render(pinia, PublishPane, { refId: f })
     expect(text(after(h, 'data-keep', 400))).toContain('不用掉任何一次')
-    expect(tagOf(h, 'data-link="post"')).toContain('aria-disabled="true"')
-    expect(tagOf(h, 'data-link="post"')).toContain('title="還沒有開放。"')
+    expect(e.social.block(f)).toBeNull()
+    expect(tagOf(h, 'data-link="post"')).not.toContain('aria-disabled')
     // 帶進輿論戰：引擎的 scoopSetup 說可以（這件料沒用完、沒有輿論戰在打）就能按
     expect(e.opinion.scoopBlock(f)).toBeNull()
     expect(tagOf(h, 'data-link="opinion"')).not.toContain('aria-disabled')

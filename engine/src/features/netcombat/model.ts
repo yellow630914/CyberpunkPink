@@ -45,6 +45,22 @@ export interface NetcombatRules {
   admin: AdminRules
   /** 重創的構裝付錢修（CYBERSPACE 6.5 節；repair.ts）：價錢是那件構裝價的 pct %（四捨五入）、最少 min（沒寫價的構裝與傷害骰少一顆都收 min） */
   repair: RepairRules
+  /** 群眾（召集、圍觀；CYBERSPACE 6.9 節；crowd.ts） */
+  crowd: CrowdRules
+}
+
+/**
+ * 群眾的數字（M5-crowd）：
+ * watch_pin 圍觀時被圍觀的那一方釘住檢定的加減（−4）；rally_pop 召集要的人氣（MEDIA 9.3 節：40）；
+ * lace_prefix、lace_except 企業的蕾絲怎麼認（暫定：帶 lace: 開頭的標籤、而且不帶 wild；設計書沒有「勢力是企業」的單位欄位）；
+ * watch_quiet 圍觀時連攻擊也不做的那一種蕾絲（粉蕾絲照白蕾絲的行為：不攻擊）。
+ */
+export interface CrowdRules {
+  watch_pin: number
+  rally_pop: number
+  lace_prefix: string
+  lace_except: string
+  watch_quiet: string
 }
 
 export interface RepairRules {
@@ -97,6 +113,7 @@ export const DEFAULT_NETCOMBAT_RULES: NetcombatRules = {
   trace: { round: 3, white: 5, t1: 30, t2: 60, t3: 90, locate_rounds: 3 },
   burn_minutes: 60,
   repair: { pct: 10, min: 1 },
+  crowd: { watch_pin: -4, rally_pop: 40, lace_prefix: 'lace:', lace_except: 'wild', watch_quiet: 'lace:pink' },
   admin: {
     wall: { ram: 2, levels: 1, amount: 0 },
     breach: { ram: 2, levels: 1, slots: 1 },
@@ -116,7 +133,7 @@ export const isText = (v: unknown): v is string => typeof v === 'string' && v.tr
 
 const AP_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.ap) as Array<keyof NetActionAp>
 const TRACE_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.trace) as Array<keyof TraceRules>
-const RULE_FIELDS = ['id', 'refill', 'ap', 'jam_wall_mult', 'sync_shifts', 'shift_split', 'admin_full', 'trace', 'burn_minutes', 'admin', 'repair']
+const RULE_FIELDS = ['id', 'refill', 'ap', 'jam_wall_mult', 'sync_shifts', 'shift_split', 'admin_full', 'trace', 'burn_minutes', 'admin', 'repair', 'crowd']
 /** 管理行動每一個數字可以寫的範圍（規則表與駭入程式共用的鍵）。 */
 const ADMIN_FIELD_RANGE: Record<keyof AdminNumbers, [number, number]> = { ram: [0, 6], levels: [1, 2], slots: [1, 4], turns: [1, 9], amount: [0, 100], targets: [1, 4] }
 const ADMIN_NUM_KEYS = Object.keys(ADMIN_FIELD_RANGE) as Array<keyof AdminNumbers>
@@ -167,6 +184,23 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
       }
     }
   }
+  if (e.crowd !== undefined) p.push(...crowdProblems(e.crowd))
+  return p
+}
+
+const CROWD_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.crowd) as Array<keyof CrowdRules>
+
+function crowdProblems(v: unknown): string[] {
+  if (!isRecord(v)) return [`crowd 要是 { ${CROWD_KEYS.join('、')} } 各自的數字或字串`]
+  const p: string[] = []
+  for (const [key, x] of Object.entries(v)) {
+    if (!(CROWD_KEYS as string[]).includes(key)) p.push(`crowd.${key}：沒有這個欄位（可以寫的：${CROWD_KEYS.join('、')}）`)
+    else if (key === 'watch_pin') {
+      if (!(isInt(x) && x >= -20 && x <= 0)) p.push('crowd.watch_pin 要是 −20～0 的整數（釘住檢定的減值）')
+    } else if (key === 'rally_pop') {
+      if (!(isInt(x) && x >= 0 && x <= 100)) p.push('crowd.rally_pop 要是 0～100 的整數（召集要的人氣）')
+    } else if (!isText(x)) p.push(`crowd.${key} 要是標籤的名字（不是空字串）`)
+  }
   return p
 }
 
@@ -193,7 +227,7 @@ const cloneAdmin = (a: AdminRules): AdminRules => ({ ...a, ...Object.fromEntries
 
 /** 現在生效的規則：資料（netcombat_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設。 */
 export function netcombatRules(k: Pick<Kernel, 'content'>): NetcombatRules {
-  const out: NetcombatRules = { ...DEFAULT_NETCOMBAT_RULES, ap: { ...DEFAULT_NETCOMBAT_RULES.ap }, trace: { ...DEFAULT_NETCOMBAT_RULES.trace }, admin: cloneAdmin(DEFAULT_NETCOMBAT_RULES.admin), repair: { ...DEFAULT_NETCOMBAT_RULES.repair } }
+  const out: NetcombatRules = { ...DEFAULT_NETCOMBAT_RULES, ap: { ...DEFAULT_NETCOMBAT_RULES.ap }, trace: { ...DEFAULT_NETCOMBAT_RULES.trace }, admin: cloneAdmin(DEFAULT_NETCOMBAT_RULES.admin), repair: { ...DEFAULT_NETCOMBAT_RULES.repair }, crowd: { ...DEFAULT_NETCOMBAT_RULES.crowd } }
   if (!k.content.hasKind(RULE_KIND)) return out
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
@@ -207,6 +241,14 @@ export function netcombatRules(k: Pick<Kernel, 'content'>): NetcombatRules {
     }
   }
   if (isRecord(e.repair) && !bad.has('repair')) for (const key of ['pct', 'min'] as const) if (isInt(e.repair[key])) out.repair[key] = e.repair[key] as number
+  if (isRecord(e.crowd) && !bad.has('crowd')) {
+    for (const key of CROWD_KEYS) {
+      const v = e.crowd[key]
+      if (key === 'watch_pin' || key === 'rally_pop') {
+        if (isInt(v)) out.crowd[key] = v
+      } else if (isText(v)) out.crowd[key] = v
+    }
+  }
   if (isRecord(e.trace) && !bad.has('trace')) for (const key of TRACE_KEYS) if (isInt(e.trace[key])) out.trace[key] = e.trace[key] as number
   if (isRecord(e.ap)) {
     for (const key of AP_KEYS) {

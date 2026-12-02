@@ -3,7 +3,7 @@
  * - 方向鍵與 WASD 走一格、E 互動：不必先點地圖，只要這一頁有可以走的地圖、沒有對話框開著、不是在打字。
  * - 字母開對話框；Esc 關最上面的對話框，沒有對話框時開系統選單；F5／Ctrl+S 快速存檔、F9 快速讀檔。
  */
-export type DialogKey = 'bag' | 'character' | 'skills' | 'memo' | 'pending' | 'roster' | 'relations' | 'craft' | 'channel' | 'contract' | 'bills' | 'saves' | 'settings'
+export type DialogKey = 'bag' | 'character' | 'skills' | 'memo' | 'pending' | 'roster' | 'relations' | 'craft' | 'channel' | 'contract' | 'bills' | 'social' | 'saves' | 'settings'
 export type KeyAction =
   | { type: 'move'; dx: number; dy: number }
   | { type: 'interact' }
@@ -34,7 +34,7 @@ const MOVES: Record<string, [number, number]> = {
 }
 /** 字母 → 對話框。顯示在工具列的提示與設定的快捷鍵表（SHORTCUTS）裡。 */
 export const DIALOG_KEYS: Record<string, DialogKey> = {
-  b: 'bag', c: 'character', k: 'skills', j: 'memo', n: 'pending', r: 'roster', l: 'relations', g: 'craft', v: 'channel', t: 'contract', y: 'bills',
+  b: 'bag', c: 'character', k: 'skills', j: 'memo', n: 'pending', r: 'roster', l: 'relations', g: 'craft', v: 'channel', t: 'contract', y: 'bills', p: 'social',
 }
 
 export function keyAction(e: KeyLike, ctx: KeyContext): KeyAction | null {
@@ -93,6 +93,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['V'], name: '頻道' },
   { keys: ['T'], name: '契約' },
   { keys: ['Y'], name: '每週帳單' },
+  { keys: ['P'], name: '社群（發文、動態牆）' },
   { keys: ['H'], name: '家園' },
   { keys: ['F5', 'Ctrl+S'], name: '快速存檔（存進自動格）' },
   { keys: ['F9'], name: '快速讀檔（讀最新的自動格）' },
