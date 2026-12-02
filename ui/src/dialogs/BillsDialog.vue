@@ -7,6 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
+import { weeklyRows } from '../lib/channelView'
 import { POOL_NAME, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -25,6 +26,10 @@ const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
 const POOLS: Pool[] = ['cred', 'cash']
+/** 頻道這一週（引擎的 channelView 與最近一份 channel.weekly）：沒有頻道不顯示 */
+const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null })
+const chWeekly = computed(() => e.channel.lastWeekly())
+const chRows = computed(() => weeklyRows(chWeekly.value))
 
 async function set(row: BillRow, patch: { cash?: boolean; stopped?: boolean }) {
   const r = await e.bills.set(row.id, patch)
@@ -82,6 +87,13 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
             <div class="kv"><span>差多少</span><b :class="{ 'warn-t': p.money[pool].short > 0 }">{{ p.money[pool].short > 0 ? fmt(p.money[pool].short) : '不差' }}</b></div>
           </template>
           <div class="kv"><span>欠繳</span><b>{{ p.overdue }} 週</b></div>
+        </section>
+        <section v-if="ch" class="panel cut pad" data-channel-week>
+          <p class="h">頻道這一週<Hint>頻道的預算不是你身上的錢，不走帳單：贊助撥款、編制的薪水、訂閱的流失與自然成長，每週一由頻道自己結算。</Hint></p>
+          <div class="kv"><span>「{{ ch.name }}」這一週</span><b data-channel-counts>開了 {{ ch.week.episodes }} 集節目、{{ ch.week.lives }} 場直播</b></div>
+          <div class="kv"><span>訂閱與公信力</span><b data-channel-now>{{ fmt(ch.subs) }}・{{ ch.credibility }}</b></div>
+          <p v-if="!chRows.length" class="empty-note" data-channel-none>還沒有結算過。</p>
+          <div v-for="(r, i) in chRows" :key="i" class="kv" :data-channel-row="r.tag"><span>{{ r.label }}</span><b>{{ r.text }}</b></div>
         </section>
         <section class="panel cut pad">
           <p class="h">下坡路<Hint>欠繳一週：訂閱件全部鎖住。兩週：討債人上門。三週：債權賣給債主。四週起：要求簽契約。付清了就回到第一格以前。</Hint></p>

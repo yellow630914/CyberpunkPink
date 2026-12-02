@@ -15,6 +15,7 @@ import * as curtainFx from '@engine/src/features/curtain'
 import * as unregFx from '@engine/src/features/unreg'
 import * as auctionFx from '@engine/src/features/auction'
 import * as mediaFx from '@engine/src/features/media'
+import * as channelFx from '@engine/src/features/channel'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
@@ -87,7 +88,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
@@ -104,7 +105,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean }
 export interface ActOutcome { status: ActStatus | 'busy'; reason?: string; /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */ notices?: string[] }
 /** 自己潛進去的一趟離開時的帳（見 store 的 lastEnd）：報告的句子、拿到的東西、迷宮館的結算 */
 export interface EndRecord {
@@ -283,7 +284,7 @@ export const useEngine = defineStore('engine', () => {
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
     const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, roster)] }
-    if (start === 'normal' && !demo?.invite && !demo?.media) return base
+    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
     game.k.changes.applyAll(sim, base.changes)
@@ -291,6 +292,7 @@ export const useEngine = defineStore('engine', () => {
       ...(start === 'holder' ? demoHolderChanges(game.k, sim) : start === 'bound' ? demoBoundChanges(game.k, sim) : []),
       ...(demo?.invite ? demoCurtainChanges(game.k, sim) : []),
       ...(demo?.media ? demoMediaChanges(game.k, sim) : []),
+      ...(demo?.channel ? demoChannelChanges(game.k, sim) : []),
     ]
     return { ...base, changes: [...base.changes, ...extra] }
   }
@@ -2094,5 +2096,80 @@ export const useEngine = defineStore('engine', () => {
     limits: { title: mediaFx.CLIP_TITLE_MAX, intro: mediaFx.CLIP_INTRO_MAX },
   }
 
-  return { state, feed, demoMode, adult, media, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+
+  // ---- 頻道（M5-ui-channel；features/channel）：全部轉接引擎的匯出；機率、評價、能不能開、灰掉的原因、算式的每一項都是引擎的答案，畫面不算 ----
+  const channel = {
+    /** 頻道現在的樣子（引擎的 channelView）：沒有頻道是 { open: false, note } */
+    view: (): channelFx.ChannelView => ask(() => channelFx.channelView(game.k, game.state), { open: false, note: '還沒有頻道。' } as channelFx.ChannelView),
+    /** 規則表的數字（成人檔的倍率、設備的上限、名字的字數上限）：畫面寫字用 */
+    rules: (): channelFx.ChannelRules => ask(() => channelFx.channelRules(game.k), channelFx.DEFAULT_CHANNEL_RULES),
+    openBlock: (name: string): string | null => ask(() => channelFx.openBlock(game.k, game.state, name), '現在開不了頻道。'),
+    open: (name: string): Promise<ActOutcome> => commitDrafts(() => channelFx.openChannel(game.k, game.state, name), '開頻道'),
+    fundBlock: (o: channelFx.FundInput): string | null => ask(() => channelFx.fundBlock(game.k, game.state, o), '現在補貼不了。'),
+    fund: (o: channelFx.FundInput): Promise<ActOutcome> => commitDrafts(() => channelFx.fund(game.k, game.state, o), '補貼'),
+    withdrawPreview: (o: channelFx.WithdrawInput): channelFx.WithdrawPreview => ask(() => channelFx.withdrawPreview(game.k, game.state, o), { ok: false, block: '現在查不到。', pool: o.pool, purse: o.purse ?? 'cred', amount: o.amount, free: 0, over: 0, steps: 0, faction: null, favor: 0, hostility: 0, quota_before: 0, quota_after: 0 }),
+    withdraw: (o: channelFx.WithdrawInput): Promise<ActOutcome> => commitDrafts(() => channelFx.withdraw(game.k, game.state, o), '拿出預算'),
+    endSponsorBlock: (faction: string): string | null => ask(() => channelFx.endSponsorBlock(game.k, game.state, faction), '現在終止不了。'),
+    endSponsor: (faction: string): Promise<ActOutcome> => commitDrafts(() => channelFx.endSponsor(game.k, game.state, faction), '終止贊助'),
+    /** 每一種節目現在開不開得出來與原因（上鏡的人預設主角） */
+    shows: (host?: string): channelFx.ShowOption[] => ask(() => channelFx.showOptions(game.k, game.state, host ? { host } : {}), []),
+    /** 這個節目要不要路數（公演要偶像、獨家要主播）而這個人沒有：卡片不給看（UI 6.2、MEDIA 4.3a）。問引擎的條件，不自己判斷路數 */
+    pathLocked: (showId: string, host: string): boolean => ask(() => {
+      const show = channelFx.showOf(game.k, showId)
+      const req = show?.requires
+      if (!req || req.kind !== 'channel_path') return false
+      return !game.k.conditions.test(req, { state: game.state, stats: game.k.stats, timeRules: game.k.timeRules, actor: host })
+    }, false),
+    /** 素材庫裡還能用的料（引擎問 media；沒有素材庫是 null） */
+    library: (): channelFx.EpisodeMaterial[] | null => ask(() => channelFx.library(game.k, game.state), null),
+    /** 這件料放不放得進這個節目（成人檔另收的算進去）：放不進回引擎的一句原因 */
+    fit: (showId: string, tier: channelFx.ChannelTier, m: channelFx.EpisodeMaterial): string | null => ask(() => {
+      const show = channelFx.showOf(game.k, showId)
+      return show ? channelFx.fitReason(show, tier !== 'all', m, game.state) : null
+    }, null),
+    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false }),
+    /** 開拍：送出；成功之後那一份報告在 lastEpisode */
+    air: (o: channelFx.EpisodeInput): Promise<ActOutcome> => commitDrafts(() => channelFx.airEpisode(game.k, game.state, o), '開一集'),
+    /** 最近一份開一集的報告（結果的卡片用：擲了多少、評價、每一項變化）；沒有是 null */
+    lastEpisode: (): Report | null => {
+      const list = state.value.reports
+      for (let i = list.length - 1; i >= 0; i--) if (list[i]!.action === channelFx.CHANNEL_EPISODE_ACTION) return structuredClone(list[i]!)
+      return null
+    },
+    /** 最近一份每週結算（channel.weekly）；還沒有是 null */
+    lastWeekly: (): Report | null => {
+      const list = state.value.reports
+      for (let i = list.length - 1; i >= 0; i--) if (list[i]!.action === channelFx.CHANNEL_WEEKLY_ACTION) return structuredClone(list[i]!)
+      return null
+    },
+    /** 能上鏡的人（引擎的隊伍） */
+    hosts: (): Array<{ id: string; name: string; me: boolean }> => ask(() => game.state.party.flatMap((id) => (game.state.actors[id] ? [{ id, name: game.state.actors[id]!.name, me: id === game.state.pc }] : [])), []),
+    /** 編制可以請的人：隊伍裡的夥伴、名冊上的人與認識的人（要在狀態裡有這個角色）；坐不坐得上由 hireBlock 說 */
+    candidates: (): Array<{ id: string; name: string; roster: boolean }> => ask(() => {
+      const roster = new Set(Object.keys(readRoster(game.state).members))
+      const ids = [...new Set([...game.state.party, ...roster, ...Object.keys(readNpcs(game.state).rel)])]
+      return ids.filter((id) => id !== game.state.pc && game.state.actors[id]).map((id) => ({ id, name: game.state.actors[id]!.name, roster: roster.has(id) }))
+    }, []),
+    hireBlock: (o: channelFx.HireInput): string | null => ask(() => channelFx.hireBlock(game.k, game.state, o), '現在坐不上去。'),
+    seat: (o: channelFx.HireInput): Promise<ActOutcome> => commitDrafts(() => channelFx.seatStaff(game.k, game.state, o), '編制'),
+    dismissBlock: (role: channelFx.ChannelRole): string | null => ask(() => channelFx.dismissBlock(game.k, game.state, role), '現在請不走。'),
+    dismiss: (role: channelFx.ChannelRole): Promise<ActOutcome> => commitDrafts(() => channelFx.dismissStaff(game.k, game.state, role), '編制'),
+    /** 背包裡帶 studio 欄位的物品（引擎的 studioOf 認得的）：裝上用 */
+    gearItems: (): Array<{ item: string; name: string; qty: number; studio: channelFx.Studio; block: string | null }> => ask(() => game.state.inventory.flatMap((s) => {
+      const st = channelFx.studioOf(game.k, s.id)
+      if (!st || s.qty < 1) return []
+      return [{ item: s.id, name: game.k.content.get<{ id: string; name?: string }>('item', s.id)?.name ?? s.id, qty: s.qty, studio: st, block: channelFx.mountBlock(game.k, game.state, s.id) }]
+    }), []),
+    mount: (item: string): Promise<ActOutcome> => commitDrafts(() => channelFx.mountGear(game.k, game.state, item), '裝設備'),
+    unmountBlock: (uid: string): string | null => ask(() => channelFx.unmountBlock(game.k, game.state, uid), '現在拆不了。'),
+    unmount: (uid: string): Promise<ActOutcome> => commitDrafts(() => channelFx.unmountGear(game.k, game.state, uid), '拆設備'),
+    /** 勢力與角色的名字 */
+    nameOf: (id: string): string => media.nameOf(id),
+    /** 節目的名字（引擎的節目表；查不到就是 id） */
+    showName: (id: string): string => ask(() => channelFx.showOf(game.k, id)?.name ?? id, id),
+    /** 現在站的地方是不是舞台（引擎的 stageHere） */
+    stage: (): channelFx.StageInfo | null => ask(() => channelFx.stageHere(game.k, game.state), null),
+  }
+
+  return { state, feed, demoMode, adult, media, channel, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

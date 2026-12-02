@@ -4,7 +4,7 @@ import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
-import { LIVE_GOALS, LIVE_DANMAKU, liveHighlights, liveSettle, type LiveGoal } from '../lib/liveLegacy'
+import { LIVE_GOALS, LIVE_DANMAKU, liveHighlights, liveSettle, type LiveGoal, legacyChannel } from '../lib/liveLegacy'
 
 /**
  * 直播面板（MEDIA 1.2 節、mockups/overlays.html#live）：疊在現有的玩法旁邊，玩法照常進行。
@@ -40,9 +40,9 @@ const heat = computed(() => hl.value.length + goals.value.filter(goalDone).lengt
 function start() {
   started.value = true
   startAt.value = props.lines?.length ?? 0
-  viewers.value = Math.round(g.channel.subs * 0.8)
+  viewers.value = Math.round(legacyChannel.subs * 0.8)
   if (!props.inCombat) {
-    const die = 1 + Math.floor(Math.random() * 20), dc = 10 + Math.floor(g.channel.subs / 1000)
+    const die = 1 + Math.floor(Math.random() * 20), dc = 10 + Math.floor(legacyChannel.subs / 1000)
     dailyRoll.value = { die, total: die + 4, dc }
   }
   timer = setInterval(() => {
@@ -60,7 +60,7 @@ onMounted(() => { if (!props.inCombat) return })
 function stop() {
   if (timer) clearInterval(timer)
   const r = liveSettle(heat.value, viewers.value, tips.value)
-  g.channel.subs += r.subs
+  legacyChannel.subs += r.subs
   g.money.acc += r.tips
   g.addLog({ prose: [`你收播了。熱度 ${heat.value}，最高 ${viewers.value.toLocaleString('en-US')} 人在看。`], changes: [{ text: `訂閱 +${r.subs}`, kind: 'plus' }, { text: `打賞 +${r.tips}`, kind: 'plus' }] })
   ui.toast(`收播：訂閱 +${r.subs}，打賞 ${r.tips} 進帳戶。`)
@@ -73,7 +73,7 @@ function stop() {
   <section class="panel cut pad live" aria-label="直播面板" data-live>
     <div class="lh">
       <b class="onair" :class="{ on: started }">● {{ started ? 'LIVE' : '準備開播' }}</b>
-      <span class="t-fine">{{ inCombat ? '戰鬥直播' : '日常直播' }}・{{ g.channel.name }}</span>
+      <span class="t-fine">{{ inCombat ? '戰鬥直播' : '日常直播' }}・{{ legacyChannel.name }}</span>
       <span class="grow" />
       <Hint title="直播">直播是疊在現有玩法上的一層：戰鬥照常進行，旁邊多這個面板。要害、過載、打倒敵人、有人只剩一口氣是亮點（熱度 +1）；達成直播目標熱度 +3。收播時熱度換成訂閱與打賞，並存一則錄到的紀錄，之後可以剪成片。戰鬥直播的風險：敵人也在看，增援來得快，敵對值的增加 ×1.5。直播中不能回退。</Hint>
       <button type="button" class="btn sm ghost" aria-label="關掉直播面板" @click="started ? stop() : emit('close')">{{ started ? '收播' : '關掉' }}</button>
@@ -98,7 +98,7 @@ function stop() {
     </template>
     <div v-else class="go">
       <button type="button" class="btn sm" @click="draw">換一組目標</button>
-      <ReasonButton pri :reason="g.channel.equipment.find(e => e.cls === '串流')?.portable ? null : '串流設備不是便攜的，出門開不了播。'" @go="start">開播</ReasonButton>
+      <ReasonButton pri :reason="legacyChannel.equipment.find(e => e.cls === '串流')?.portable ? null : '串流設備不是便攜的，出門開不了播。'" @go="start">開播</ReasonButton>
     </div>
   </section>
 </template>

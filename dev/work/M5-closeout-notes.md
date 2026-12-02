@@ -25,3 +25,8 @@
 - 紅燈：`ui/tests/fixui/M2-fix-ui-b.test.ts` 4 條，假委託 `of_ui_a` 缺 `opinion_setup`（fixer-opinion 之後格式變嚴），夾具補上即可。
 - 引擎缺：`RecordRow` 沒有來源種類（場景、事件、階段的紀錄沒有報告 id）；`AngleOption` 沒有「要指定抹黑對象」的欄位（畫面寫死 smear）；`forgeQuote` 沒帶屬性與基本功的名字；`FORGE_TYPES` 沒匯出；風險出事會惹到誰只有句子沒有名字。
 - 設計書：UI 6.4 節補視角、在場的鏡頭面板（夾上、藏針孔、收回）、攝影臂戰鬥行動與 `camera` 圖示退路、發布欄每種扣幾次、主畫面錄影入口與紀錄記號、地點不對時的整頁原因、標題簡介字數規則。
+
+## ui-channel 留下的（2026-12-02）
+- 紅燈：`ui/tests/parts/M4-ui-parts.test.ts` 1 條（`fixer.go` 回 refused，疑似同上 `opinion_setup` 格式變嚴）。
+- 引擎缺（給 channel）：`ShowOption` 加 `hidden`／`path_locked`；公帳的「已撥總額度」；預覽的事件機率；編制的忠誠欄；`Episode` log 帶報告 id 與當下訂閱；`channel.weekly` 結構化資料；「可以請誰進編制」的清單；「這一家業配現在掛得了嗎」的查詢。
+- 設計書 UI 6.2 要改的十一點寫在 dev/work/M5-ui-channel.md 末尾。

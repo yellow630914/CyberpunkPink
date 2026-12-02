@@ -9,7 +9,6 @@ import { ITEMS, itemDef } from '../data/items'
 import { EQUIP_SLOTS } from '../data/character'
 import { MORE_NPCS } from '../data/roster'
 import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX, START_GUIDES } from '../data/profile'
-import { START_CHANNEL } from '../data/channel'
 import { PENDING } from '../data/weekly'
 import { START_MECH, type MechState } from '../data/garage'
 import { useHome } from './home'
@@ -31,7 +30,9 @@ export interface SaveShape {
   character: typeof PROTAGONIST; party: typeof PARTY; inventory: ItemStack[]; equip: Partial<Record<EquipSlotId, string>>
   quick: Array<string | null>; coatClosed: boolean; npcs: Record<string, import('../data/types').Npc>; loc: { district: DistrictId; block: string; pos?: Point; facility: string | null }; log: LogEntry[]
   basics: Record<string, number>; learned: string[]; nightLearned: string[]; params: typeof START_PARAMS; tendency: typeof START_TENDENCY
-  fame: Record<string, number>; sexRecord: typeof START_SEX; channel: typeof START_CHANNEL
+  fame: Record<string, number>; sexRecord: typeof START_SEX
+  /** 舊存檔的假頻道（頻道搬進引擎之後不再使用；讀到就略過） */
+  channel?: unknown
   /** 舊存檔的假契約（契約搬進引擎之後不再使用；讀到就略過） */
   contracts?: unknown
   /** 舊存檔的假帳單（帳單搬進引擎之後不再使用；讀到就略過） */
@@ -96,7 +97,6 @@ export const useGame = defineStore('game', () => {
   /** 自己的車（ITEMS 第 14 節）：有的話城市地圖可以直接開過去，不要錢。假存檔沒有車。 */
   // 第四版：假存檔有一台二手街車，上一場被打爛了（機甲整備的「載具」一列可以拖車與修）
   const vehicles = ref<string[]>(['veh_street:used'])
-  const channel = reactive(structuredClone(START_CHANNEL))
   const pending = ref(structuredClone(PENDING))
   const guides = reactive(structuredClone(START_GUIDES))
   const dungeonSeed = ref(1)
@@ -214,7 +214,7 @@ export const useGame = defineStore('game', () => {
       money: { fav: money.fav }, hostility: { ...hostility }, character: { ...character }, party: [...party],
       inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
-      fame: { ...fame }, sexRecord: { ...sexRecord }, channel: { ...channel },
+      fame: { ...fame }, sexRecord: { ...sexRecord },
       pending: pending.value, guides: { ...guides }, dungeonSeed: dungeonSeed.value, vehicles: vehicles.value, mech: { ...mech },
       home: useHome().serialize(), dyes: { ...dyes },
     })) as SaveShape
@@ -241,7 +241,6 @@ export const useGame = defineStore('game', () => {
     if (d.tendency) Object.assign(tendency, structuredClone(d.tendency))
     if (d.fame) Object.assign(fame, d.fame)
     if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
-    if (d.channel) Object.assign(channel, structuredClone(d.channel))
     if (d.pending) pending.value = structuredClone(d.pending)
     if (d.guides) Object.assign(guides, structuredClone(d.guides))
     if (typeof d.dungeonSeed === 'number') dungeonSeed.value = d.dungeonSeed
@@ -283,7 +282,7 @@ export const useGame = defineStore('game', () => {
     day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
     timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
     advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, channel, pending, guides, dungeonSeed, vehicles, mech, lastBattle, snapshots,
+    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, dungeonSeed, vehicles, mech, lastBattle, snapshots,
     dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

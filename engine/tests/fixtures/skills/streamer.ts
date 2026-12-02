@@ -3,7 +3,7 @@
 // 洗版、圍觀、插播的 when.flow_min 1：沒有頻道（導流階 0）時灰掉，原因「還沒有頻道。」；曝光、灌流、直擊 0 階照用（數字照 0 階算）。
 // 共鳴只在內海生效的寫在 resonance.net（媒體型現實沒有效果，resonance.effect 寫了會被擋）。測試規則表要有的狀態：focused、marked、jam_*。
 
-import type { Tree } from './util'
+import type { Status, Tree } from './util'
 import { buff, treeOf } from './util'
 
 const T = treeOf({
@@ -118,3 +118,85 @@ T.skill(s('cant_stop'), '還不能下播', 5, 'back', 'reaction', 3, 11, s('fix_
   { use: { net: { ap: 0, per_fight: 1 } }, net: { trigger: { on: 'overload', who: 'self' }, react: { flash: { ram: 'full', end: true } } } })
 
 export const STREAMER: Tree = { path: T.path, abilities: T.abilities, notes: T.notes }
+
+// ================================================================================================================================
+// 輿論欄（M5-skill-opinion-a）：逐條照 SKILL_TREES「主播：聚光燈」的輿論欄與「預備與日常」寫成技能的 opinion 欄。
+// 另外放：M3 的 STREAMER 一個字不動（M3-skill-net-b 的測試原樣讀它，opinion 欄是 null）；輿論欄與 use.opinion、daily 疊在 withOpinion（index.ts）合出來的樹上。
+// 每一條一個 OpinionSkill：text 是設計書輿論欄的原文、status 做得出來的程度（done、approx、none 寫不出來標 pending）、note 一句說明（近似在哪、差什麼）。
+// 對照表（設計書的寫法 → 清單的鍵）在 tests/features/M5-skill-opinion-a.test.ts 開頭的註解。
+// ================================================================================================================================
+
+export interface OpinionSkill {
+  /** 設計書輿論欄的原文（「—」是這一欄沒有效果） */
+  text: string
+  status: Status
+  note: string
+  /** 技能的 opinion 欄（沒有效果是 null；寫不出來的是 { pending: true, text }） */
+  opinion: Rec | null
+  /** use.opinion：{ edit, per_turn?, per_war? } */
+  use?: Rec
+  /** 日常的欄位（kind 與 stat） */
+  daily?: Rec
+}
+
+type Rec = Record<string, unknown>
+const O = (text: string, status: Status, note: string, opinion: Rec | null, more: { use?: Rec; daily?: Rec } = {}): OpinionSkill => ({ text, status, note, opinion, ...more })
+
+/** 技能 id → 輿論欄。 */
+export const STREAMER_OPINION: Record<string, OpinionSkill> = {
+  [SP]: O('坐上編輯台時，每回合的編輯點是 2＋聚光燈的樹階的一半（無條件進位），照 OPINION 4.3b。能用本樹的輿論技能，也能把偽造素材剪成的片（假料）放進牌庫。', 'done',
+    '編輯點由 opinion 讀路數（desk.ts）；能用輿論技能就是裝著；forged_ok；日常：素材品質 +1（footage_quality）、樹階 3 以上剪片時看點或可信擇一 +1（cut_pick：amount −2、per_tier 1、夾 0～1）',
+    { mods: [{ kind: 'forged_ok' }] }, { daily: { kind: 'studio', stat: { footage_quality: 1, cut_pick: { amount: -2, per_tier: 1, min: 0, max: 1 } } } }),
+  [s('expose')]: O('聲量 +3。', 'done', 'voice 3', { effects: [{ kind: 'voice', amount: 3 }] }, { use: { edit: 1 } }),
+  [s('check_it')]: O('風向 +1，並抽 1 張牌。', 'done', 'wind 1、draw 1', { effects: [{ kind: 'wind', amount: 1 }, { kind: 'draw', n: 1 }] }, { use: { edit: 1 } }),
+  [s('live_link')]: O('在委託副本裡：選這個副本前面階段拿到的一個連動，把它當場再用一次，換成聲量 +5。不在副本裡：擲一次表演對 13，成功聲量 +5，失敗聲量 +2。', 'approx',
+    'link_voice { amount: 5, else: 表演對 13，成功 5、失敗 2 }；有連動就聲量 +5（不選哪一個、也不真的把那個連動再用一次）',
+    { effects: [{ kind: 'link_voice', amount: 5, else: { skill: 'perform', dc: 13, pass: 5, fail: 2 } }] }, { use: { edit: 1, per_war: 1 } }),
+  [s('edit_paste')]: O('每回合你打出的第一張「料」，數字 +1。', 'done', 'fuel_first 1', { mods: [{ kind: 'fuel_first', amount: 1 }] }),
+  [s('hold_back')]: O('對手第一次對你用降流或下架時，那個手段無效，而且風向 +1。', 'done', '反應 on foe.mute／foe.takedown：negate、wind 1；每場 1（任何一種的第一次）',
+    { on: ['foe.mute', 'foe.takedown'], effects: [{ kind: 'negate' }, { kind: 'wind', amount: 1 }] }, { use: { per_war: 1 } }),
+  [s('go_live')]: O('—（日常，見「預備與日常」：開播的那一刻直播目標多抽一個再挑掉一個；收播存下的那則紀錄品質再 +1）', 'done', 'daily.stat：live_goal_extra 1、live_record_quality 1', null,
+    { daily: { kind: 'live', stat: { live_goal_extra: 1, live_record_quality: 1 } } }),
+  [s('flood')]: O('聲量 +3，對手的聲量 −1。', 'done', 'voice 3、foe_voice −1', { effects: [{ kind: 'voice', amount: 3 }, { kind: 'foe_voice', amount: -1 }] }, { use: { edit: 1 } }),
+  [s('host')]: O('開著時，每回合你打出的第一張「說法」，風向多 +1。', 'done', '姿態：line_first 1；編輯台上換姿態用效果 stance（不花編輯點，每個人每回合一次）',
+    { stance: true, mods: [{ kind: 'line_first', amount: 1 }] }),
+  [s('spam')]: O('對手的聲量 −2，你的聲量 +1，並抽 1 張牌。', 'done', 'foe_voice −2、voice 1、draw 1', { effects: [{ kind: 'foe_voice', amount: -2 }, { kind: 'voice', amount: 1 }, { kind: 'draw', n: 1 }] }, { use: { edit: 1 } }),
+  [s('exclusive')]: O('這回合你打出的下一張「料」，數字加倍（最多多 +4）。', 'done', 'card_mod { card: fuel, mult: 2, cap: 4, scope: next }',
+    { effects: [{ kind: 'card_mod', card: 'fuel', mult: 2, cap: 4, scope: 'next' }] }, { use: { edit: 1 } }),
+  [s('old_fans')]: O('開場聲量 +1。每回合第一次有格子被對手搶走時，你的聲量 +1。', 'done', 'open_voice 1；反應 cell.lost（每回合 1）：voice 1（被動欄的 reacts：M5-skill-opinion-a 加的鍵）',
+    { mods: [{ kind: 'open_voice', amount: 1 }], reacts: [{ on: 'cell.lost', limit: { per: 'turn', n: 1 }, effects: [{ kind: 'voice', amount: 1 }] }] }),
+  [s('scoop_king')]: O('編輯點的上限 +1。', 'done', 'ep_cap 1（SKILL_TREES 補充規則第 4 條：這棵樹唯一提高編輯點上限的被動）', { mods: [{ kind: 'ep_cap', amount: 1 }] }),
+  [s('lead_rhythm')]: O('開著時，每回合你打出的第一張「說法」風向多 +1；對手的發稿每次只讓它的聲量 +1。', 'done', '姿態：line_first 1、foe_release 1', { stance: true, mods: [{ kind: 'line_first', amount: 1 }, { kind: 'foe_release', amount: 1 }] }),
+  [s('bystanders')]: O('聲量 +3，風向 +1。到這場結束為止，你每回合第一次佔領時，那一格的防守 −1。', 'done', 'voice 3、wind 1、def_mod { amount: −1, scope: war, first_each_turn }',
+    { effects: [{ kind: 'voice', amount: 3 }, { kind: 'wind', amount: 1 }, { kind: 'def_mod', amount: -1, scope: 'war', first_each_turn: true }] }, { use: { edit: 2, per_war: 1 } }),
+  [s('chase')]: O('這回合多佔一格（照付聲量），這一次佔領的防守 −2（最少 0）。', 'done', 'capture_extra { n: 1, def: −2 }', { effects: [{ kind: 'capture_extra', n: 1, def: -2 }] }, { use: { edit: 1, per_turn: 1 } }),
+  [s('fake_workshop')]: O('—（日常，見「預備與日常」：偽造擲介面 +2、偽造素材的品質 +1、用偽造素材剪的片風險 −3）', 'done', 'daily.stat：forge_bonus 2、forge_quality 1、forge_risk −3', null,
+    { daily: { kind: 'forge', stat: { forge_bonus: 2, forge_quality: 1, forge_risk: -3 } } }),
+  [s('headline')]: O('聲量 +5，這回合多佔一格（照付聲量）。', 'done', 'voice 5、capture_extra 1', { effects: [{ kind: 'voice', amount: 5 }, { kind: 'capture_extra', n: 1 }] }, { use: { edit: 2, per_turn: 1 } }),
+  [s('rebound')]: O('對手打出否認或反爆料時，那一次的風向反過來，往你這邊推同樣的格數。', 'done', '反應 on foe.deny／foe.counter：reverse；從沒用完的編輯點扣 1，每回合 1',
+    { on: ['foe.deny', 'foe.counter'], effects: [{ kind: 'reverse' }] }, { use: { edit: 1, per_turn: 1 } }),
+  [s('cut_in')]: O('對手下一回合的公關點 −3，你的聲量 +2，並抽 2 張牌。', 'done', 'foe_pr { −3, next }、voice 2、draw 2', { effects: [{ kind: 'foe_pr', amount: -3, scope: 'next' }, { kind: 'voice', amount: 2 }, { kind: 'draw', n: 2 }] }, { use: { edit: 1, per_war: 1 } }),
+  [s('traffic_code')]: O('每回合你打出的前兩張「料」，數字各 +1；開場聲量 +1。', 'done', 'fuel_first2 1、open_voice 1', { mods: [{ kind: 'fuel_first2', amount: 1 }, { kind: 'open_voice', amount: 1 }] }),
+  [s('strike')]: O('聲量 +2，對手的聲量 −2；這回合你搶對手的一格時，防守再 −2（最少 0）。', 'done', 'voice 2、foe_voice −2、def_mod { −2, turn, vs: foe }',
+    { effects: [{ kind: 'voice', amount: 2 }, { kind: 'foe_voice', amount: -2 }, { kind: 'def_mod', amount: -2, scope: 'turn', vs: 'foe' }] }, { use: { edit: 1 } }),
+  [s('extra')]: O('終極（進攻）。聲量 +7，這回合多佔兩格（照付聲量），這回合的每一次佔領防守 −1（最少 0）。', 'done', 'voice 7、capture_extra 2、def_mod { −1, turn }',
+    { effects: [{ kind: 'voice', amount: 7 }, { kind: 'capture_extra', n: 2 }, { kind: 'def_mod', amount: -1, scope: 'turn' }] }, { use: { edit: 3, per_war: 1 } }),
+  [s('fix_tone')]: O('終極（防守）。風向 +3；你所有的格子這回合設防；對手這回合的否認與反爆料無效。', 'done', 'wind 3、guard all、mark tone；反應 on foe.deny／foe.counter 帶 if_mark tone：negate（主動欄的 reacts）',
+    {
+      effects: [{ kind: 'wind', amount: 3 }, { kind: 'guard', cells: 'all' }, { kind: 'mark', key: 'tone' }],
+      reacts: [{ on: ['foe.deny', 'foe.counter'], if_mark: 'tone', effects: [{ kind: 'negate' }] }],
+    }, { use: { edit: 3, per_war: 1 } }),
+  [s('network_broadcast')]: O('終極（改變規則）。到這場結束為止，你每回合的編輯點 +1，而且你的佔領不必和自己的格子相鄰。這是本樹唯一會改到每回合編輯點的技能。', 'done', 'ep { 1, war }、free_adjacency（這棵樹唯一的 ep 效果）',
+    { effects: [{ kind: 'ep', amount: 1, scope: 'war' }, { kind: 'free_adjacency', scope: 'war' }] }, { use: { edit: 2, per_war: 1 } }),
+  [s('number_one')]: O('開場聲量 +2，開場手牌 +1。', 'done', 'open_voice 2、open_hand 1', { mods: [{ kind: 'open_voice', amount: 2 }, { kind: 'open_hand', amount: 1 }] }),
+  [s('cant_stop')]: O('對手要搶你最後一個格子時，那一次佔領無效，而且風向 +2。', 'done', '反應 on foe.capture_last：negate、wind 2；每場 1', { on: 'foe.capture_last', effects: [{ kind: 'negate' }, { kind: 'wind', amount: 2 }] }, { use: { per_war: 1 } }),
+}
+
+/** 共鳴（路數 resonance[i].opinion）：沒有輿論效果的是 null（第 2 階只在內海生效）。 */
+export const STREAMER_RESONANCE: Array<{ text: string; status: Status; opinion: Rec | null }> = [
+  { text: '輿論戰的開場手牌 +1。', status: 'done', opinion: { mods: [{ kind: 'open_hand', amount: 1 }] } },
+  { text: '每場內海戰鬥第一次用曝光時，不花 RAM。', status: 'done', opinion: null },
+  { text: '每場輿論戰第一次佔沒人的格子時，那一格的防守當作 1。', status: 'done', opinion: { mods: [{ kind: 'def_first_empty', amount: 1 }] } },
+  { text: '輿論戰每回合抽牌時多抽 1 張，再從手上棄掉 1 張。', status: 'done', opinion: { mods: [{ kind: 'draw_extra', amount: 1 }] } },
+  { text: '公信力 50 以上，「說法」牌的效果就 +1（原本要 60）。', status: 'done', opinion: { mods: [{ kind: 'cred_line_at', amount: 50 }] } },
+]

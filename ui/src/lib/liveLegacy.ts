@@ -1,3 +1,4 @@
+import { reactive } from 'vue'
 /**
  * 直播面板與彈幕的舊假資料（原本在 data/media.ts）：M5-ui-media 把紀錄、素材、剪片、發布搬進引擎之後，直播與彈幕還沒換，
  * 先放在這裡讓畫面不壞；M5-ui-live 會整個換成引擎的 live，到時候這個檔就拿掉。
@@ -76,3 +77,6 @@ export function liveReact(line: string, rnd: () => number = Math.random): { text
   const r = REACT.find(x => x.re.test(line))
   return r ? { text: r.pool[Math.floor(rnd() * r.pool.length)], kind: r.kind } : null
 }
+
+/** 直播面板還在用的假頻道（原本是 stores/game.ts 的 channel）：頻道搬進引擎之後這兩個畫面還沒換，先放在這裡；M5-ui-live 換成引擎的 live 與 channelView 時一起拿掉。不存檔。 */
+export const legacyChannel = reactive({ name: '夜班之後', subs: 860, equipment: [{ cls: '串流', portable: true }] as Array<{ cls: string; portable: boolean }> })

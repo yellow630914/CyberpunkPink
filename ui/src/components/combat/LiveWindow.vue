@@ -4,7 +4,7 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useGame } from '../../stores/game'
 import { useUi } from '../../stores/ui'
-import { COMBAT_LIVE_GOALS, LIVE_DANMAKU, eventHighlights, liveSettle, type LiveEvent, type LiveEventGoal } from '../../lib/liveLegacy'
+import { COMBAT_LIVE_GOALS, LIVE_DANMAKU, eventHighlights, liveSettle, type LiveEvent, type LiveEventGoal, legacyChannel } from '../../lib/liveLegacy'
 
 /**
  * 戰鬥直播的小窗（MEDIA 1.2 節）：版面照內海戰鬥——頂列一個 ● LIVE 與觀看數、彈幕直接飄過戰場；
@@ -46,7 +46,7 @@ watch(doneN, (n, o) => { if (started.value && n > o) emit('chat', `直播目標�
 function start() {
   started.value = true
   startAt.value = props.events.length
-  viewers.value = Math.round(g.channel.subs * 0.8)
+  viewers.value = Math.round(legacyChannel.subs * 0.8)
   emit('chat', '開台了！', 'hot')
   if (mobile) min.value = true
   timer = setInterval(() => {
@@ -64,7 +64,7 @@ function stop() {
   if (timer) clearInterval(timer)
   timer = null
   const r = liveSettle(heat.value, viewers.value, tips.value)
-  g.channel.subs += r.subs
+  legacyChannel.subs += r.subs
   g.money.acc += r.tips
   g.addLog({ prose: [`你收播了。熱度 ${heat.value}，最高 ${viewers.value.toLocaleString('en-US')} 人在看。`], changes: [{ text: `訂閱 +${r.subs}`, kind: 'plus' }, { text: `打賞 +${r.tips}`, kind: 'plus' }] })
   ui.toast(`收播：訂閱 +${r.subs}，打賞 ${r.tips} 進帳戶。`)
@@ -116,7 +116,7 @@ const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${po
       </template>
       <div v-else class="go">
         <button type="button" class="btn sm" @click="draw">換一組目標</button>
-        <ReasonButton pri :reason="locked ?? (g.channel.equipment.find(e => e.cls === '串流')?.portable ? null : '串流設備不是便攜的，出門開不了播。')" @go="start">開播</ReasonButton>
+        <ReasonButton pri :reason="locked ?? (legacyChannel.equipment.find(e => e.cls === '串流')?.portable ? null : '串流設備不是便攜的，出門開不了播。')" @go="start">開播</ReasonButton>
       </div>
     </div>
   </section>

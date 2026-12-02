@@ -43,3 +43,12 @@ M5-channel、M5-channel-shows。排在 M5-ui-media 之後（都改 `stores/engin
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎沒給所以沒顯示的、UI 6.2 節要跟著改的地方（給文件代理）。
+
+## 做完了（cpp-ui，2026-12-02）
+
+- **畫面**：`dialogs/ChannelDialog.vue` 重寫成三欄的編排；元件在 `components/channel/`（`OpenForm` 開頻道的取名表單、`StatusPanel` 三個數字與曲線與推薦權重、`BudgetPanel` 預算、`EpisodePanel` 開一集、`PreviewPanel` 預覽與開拍與結果、`SidePanels` 事件／編制／最近的集數／設備）；狀態在 `lib/useEpisodeDraft.ts`（節目、成人檔、上鏡、放料、編制、業配、加開選項；測試可以自己給一份）與 `lib/useBudgetDraft.ts`（補貼、拿出來的預覽與確認）；顯示用字在 `lib/channelView.ts`。`stores/engine.ts` 加 `channel` 轉接（`channelView`、`openChannel`、`fund`、`withdrawPreview`／`withdraw`、`endSponsor`、`showOptions`、`library`、`fitReason`、`episodePreview`、`airEpisode`、`hireBlock`／`seatStaff`／`dismissStaff`、`mountBlock`／`mountGear`／`unmountGear`、`studioOf`）；畫面沒有任何規則，沒有擲骰、機率、評價的式子。
+- **帳單對話框**：多一段「頻道這一週」（`data-channel-week`）：這一週開了幾集與幾場、訂閱與公信力、最近一份 `channel.weekly` 的每一行（撥款、薪水、線人、流失、自然成長、推薦權重；讀報告每一拍的 tag）。
+- **示意包**：`data/demo/channel.ts`（兩件帶 `studio` 的物品：便攜專業收音麥、棚內專業燈組；一件事件 `ev_street_sponsor`，選項「收下名片」給效果 `sponsor`；`demoChannelChanges`）；開新局的選項「開好的頻道」（`DemoOpts.channel`，只有示意模式開著才出現）：開好的頻道（420 訂閱）、設備裝著、隊伍裡第一位夥伴坐製作（薪水與雇來或名冊上由引擎的 `wageOf` 算）、一份贊助。一般的新局走「還沒有頻道 → 取名 → 開頻道」。
+- **拿掉**：`data/channel.ts`、`stores/game.ts` 的 `channel` 假狀態（舊存檔的 `channel` 欄位讀到就略過）；`MainScreen` 的徽章改讀待處理裡種類是「頻道」的件數。直播面板與戰鬥的直播小窗還在用的假頻道（訂閱、名字、串流設備）搬到 `lib/liveLegacy.ts` 的 `legacyChannel`，M5-ui-live 換成引擎時一起刪。
+- **測試**：`ui/tests/channel/M5-ui-channel.test.ts`（21 條，引擎用真的）。
+- **UI 6.2 要跟著改的地方（給文件代理）**：(1) 拿掉「錄播或直播」「開播」「可以存成草稿」（MEDIA 沒有，V55）；(2) 「在哪裡（棚內或出門）」不是選項，是引擎照現在站的地方判斷，畫面只寫「在住處／在舞台／在外面」；(3) 業配是「掛哪一家金主」，只有帶 `plug_every` 的贊助出現；(4) 設備欄的操作是從背包「裝上」與「拆下」，沒有「買、換、放到據點」；(5) 可支領額度的條：實色是額度內、斜紋是超過額度才拿得到的部分（引擎只記現在剩的額度，沒記已經拿過多少）；(6) 編制沒有「忠誠」（引擎沒有這一欄）；換人是先請走再請；(7) 預覽的「事件的機率」引擎沒給，沒顯示；(8) 手機版的頂端一條是可展開的按鈕（沒有 `BottomSheet`）；(9) 訂閱曲線是從現在的訂閱用每一集的增減往回推，不含每週的流失與成長；(10) 「點開看那一集的紀錄」沒做（引擎的 log 沒有報告 id）；(11) 事件那一塊沒有待處理的頻道事件就不顯示。

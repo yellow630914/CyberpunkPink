@@ -11,7 +11,6 @@ describe('存檔的打包與讀回', () => {
     g.money.acc = 1234
     g.learned.push('gun:看我的！')
     g.addItem('it_57e531', 3)
-    g.channel.subs = 999
     const raw = packSave(g.serialize(), g.saveMeta())
     const before = g.serialize()
     setActivePinia(createPinia())
