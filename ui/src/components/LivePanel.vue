@@ -4,7 +4,7 @@ import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
-import { LIVE_GOALS, LIVE_DANMAKU, liveHighlights, liveSettle, type LiveGoal } from '../data/media'
+import { LIVE_GOALS, LIVE_DANMAKU, liveHighlights, liveSettle, type LiveGoal } from '../lib/liveLegacy'
 
 /**
  * 直播面板（MEDIA 1.2 節、mockups/overlays.html#live）：疊在現有的玩法旁邊，玩法照常進行。
@@ -62,7 +62,6 @@ function stop() {
   const r = liveSettle(heat.value, viewers.value, tips.value)
   g.channel.subs += r.subs
   g.money.acc += r.tips
-  g.media.records.unshift({ id: `rec${Date.now()}`, name: props.title ?? (props.inCombat ? '戰鬥直播' : '日常直播'), day: g.day, kind: props.inCombat ? '戰鬥' : '日常', recorded: true, live: true })
   g.addLog({ prose: [`你收播了。熱度 ${heat.value}，最高 ${viewers.value.toLocaleString('en-US')} 人在看。`], changes: [{ text: `訂閱 +${r.subs}`, kind: 'plus' }, { text: `打賞 +${r.tips}`, kind: 'plus' }] })
   ui.toast(`收播：訂閱 +${r.subs}，打賞 ${r.tips} 進帳戶。`)
   started.value = false

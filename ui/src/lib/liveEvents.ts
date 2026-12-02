@@ -1,5 +1,5 @@
 import type { BattleState, Report } from '@engine/src'
-import type { LiveEvent } from '../data/media'
+import type { LiveEvent } from './liveLegacy'
 
 /**
  * 直播與彈幕的事件：只看引擎每一拍的 tag（BATTLE_EVENTS），不掃文字。MEDIA 1.2 節：亮點來自引擎本來就會發出的事件。

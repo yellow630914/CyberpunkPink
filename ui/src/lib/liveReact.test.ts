@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { liveReact } from '../data/media'
+import { liveReact } from './liveLegacy'
 
 describe('戰鬥直播的彈幕反應', () => {
   it('我方要害是大字', () => { expect(liveReact('你 開槍打 敵・打手：17 對 14，要害！傷害 9，扣護甲後 7。', () => 0)).toMatchObject({ kind: 'hot' }) })

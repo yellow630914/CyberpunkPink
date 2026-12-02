@@ -4,7 +4,7 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useGame } from '../../stores/game'
 import { useUi } from '../../stores/ui'
-import { COMBAT_LIVE_GOALS, LIVE_DANMAKU, eventHighlights, liveSettle, type LiveEvent, type LiveEventGoal } from '../../data/media'
+import { COMBAT_LIVE_GOALS, LIVE_DANMAKU, eventHighlights, liveSettle, type LiveEvent, type LiveEventGoal } from '../../lib/liveLegacy'
 
 /**
  * 戰鬥直播的小窗（MEDIA 1.2 節）：版面照內海戰鬥——頂列一個 ● LIVE 與觀看數、彈幕直接飄過戰場；
@@ -66,7 +66,6 @@ function stop() {
   const r = liveSettle(heat.value, viewers.value, tips.value)
   g.channel.subs += r.subs
   g.money.acc += r.tips
-  g.media.records.unshift({ id: `rec${Date.now()}`, name: props.title ?? '戰鬥直播', day: g.day, kind: '戰鬥', recorded: true, live: true })
   g.addLog({ prose: [`你收播了。熱度 ${heat.value}，最高 ${viewers.value.toLocaleString('en-US')} 人在看。`], changes: [{ text: `訂閱 +${r.subs}`, kind: 'plus' }, { text: `打賞 +${r.tips}`, kind: 'plus' }] })
   ui.toast(`收播：訂閱 +${r.subs}，打賞 ${r.tips} 進帳戶。`)
   started.value = false

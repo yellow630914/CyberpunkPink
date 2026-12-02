@@ -14,6 +14,7 @@ import type { UnitFormView } from '@engine/src/features/enemies'
 import * as curtainFx from '@engine/src/features/curtain'
 import * as unregFx from '@engine/src/features/unreg'
 import * as auctionFx from '@engine/src/features/auction'
+import * as mediaFx from '@engine/src/features/media'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
@@ -2016,5 +2017,70 @@ export const useEngine = defineStore('engine', () => {
     }) : '示意模式沒有開（開新局時的選項）。',
   }
 
-  return { state, feed, demoMode, adult, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  // ---- 素材與剪片（M5-ui-media；features/media）：全部轉接引擎的匯出；品質、三個數字、次數、價錢、風險、能不能剪都是引擎的答案，畫面不算 ----
+  const EMPTY_MEDIA: mediaFx.MediaView = { rec: true, recording: false, recorder: null, lenses: [], cams: [], records: [], footage: [], clips: [] }
+  const media = {
+    /** 錄影的開關、現在在場的鏡頭、夾著的攝影臂與針孔、紀錄、素材庫與片（引擎的 mediaView） */
+    view: (): mediaFx.MediaView => ask(() => mediaFx.mediaView(game.k, game.state), EMPTY_MEDIA),
+    /** 開或關錄影不成立的原因（已經是那個樣子、有活動擋著）；成立是 null */
+    recordingBlock: (on: boolean): string | null => ask(() => mediaFx.recordingBlock(game.k, game.state, on), '現在開關不了錄影。'),
+    setRecording: (on: boolean): Promise<ActOutcome> => commitDrafts(() => mediaFx.setRecording(game.k, game.state, on), '錄影'),
+    /** 一則紀錄現在轉成素材的品質、上限與每一項（引擎的 qualityParts）；沒有這則是 null */
+    recordQuote: (id: string): { value: number; cap: number; parts: Array<{ label: string; value: number }> } | null => ask(() => {
+      const rec = mediaFx.readMedia(game.state).records[id]
+      return rec ? mediaFx.qualityParts(game.k, game.state, rec) : null
+    }, null),
+    convertBlock: (id: string): string | null => ask(() => mediaFx.convertBlock(game.k, game.state, id), '現在轉不了。'),
+    convert: (id: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.convertDraft(game.k, game.state, id), '做成素材'),
+    /** 這幾段素材現在七種角度各自選不選得了與原因（引擎的 angleOptions） */
+    angles: (parts: string[]): mediaFx.AngleOption[] => ask(() => mediaFx.angleOptions(game.k, game.state, parts), []),
+    /** 剪之前先看：三個數字與每一項、片的次數、標題與簡介、截斷的提醒、多機位等加成（引擎的 cutPreview） */
+    preview: (o: mediaFx.CutInput): mediaFx.CutPreview => ask(() => mediaFx.cutPreview(game.k, game.state, o), { ok: false, block: '現在查不到剪片的預覽。', detail: null }),
+    cut: (o: mediaFx.CutInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.cut(game.k, game.state, o), '剪片'),
+    recutBlock: (o: mediaFx.RecutInput): string | null => ask(() => mediaFx.recutBlock(game.k, game.state, o), '現在重剪不了。'),
+    recut: (o: mediaFx.RecutInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.recut(game.k, game.state, o), '重剪'),
+    retitleBlock: (ref: string, o: { title?: string; intro?: string }): string | null => ask(() => mediaFx.retitleBlock(game.k, game.state, ref, o), '現在改不了。'),
+    /** 玩家寫的標題與簡介原樣送出：不 trim、不篩選；上限與截斷是引擎的 */
+    retitle: (ref: string, o: { title?: string; intro?: string }): Promise<ActOutcome> => commitDrafts(() => mediaFx.retitle(game.k, game.state, ref, o), '片的標題'),
+    /** 現在站的地方能不能剪片、偽造（住處或帶剪輯設備的設施）；不能是 null */
+    place: (): mediaFx.EditPlace | null => ask(() => mediaFx.editPlace(game.k, game.state), null),
+    forgeQuote: (): mediaFx.ForgeQuote | null => ask(() => mediaFx.forgeQuote(game.k, game.state), null),
+    forgeBlock: (o: mediaFx.ForgeInput): string | null => ask(() => mediaFx.forgeBlock(game.k, game.state, o), '現在偽造不了。'),
+    forge: (o: mediaFx.ForgeInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.forge(game.k, game.state, o), '偽造'),
+    uploadPreview: (o: mediaFx.UploadOpts): mediaFx.UploadPreview | null => ask(() => mediaFx.uploadPreview(game.k, game.state, o), null),
+    upload: (o: mediaFx.UploadOpts): Promise<ActOutcome> => commitDrafts(() => mediaFx.upload(game.k, game.state, o), '上架'),
+    sellPrice: (ref: string): number | null => ask(() => mediaFx.sellPrice(game.k, game.state, ref), null),
+    sellBlock: (ref: string): string | null => ask(() => mediaFx.sellBlock(game.k, game.state, ref), '現在賣不了。'),
+    sell: (ref: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.sell(game.k, game.state, ref), '賣斷'),
+    dealTargets: (ref: string): mediaFx.DealTarget[] => ask(() => mediaFx.dealTargets(game.k, game.state, ref), []),
+    dealBlock: (o: mediaFx.DealOpts): string | null => ask(() => mediaFx.dealBlock(game.k, game.state, o), '現在談不了。'),
+    deal: (o: mediaFx.DealOpts): Promise<ActOutcome> => commitDrafts(() => mediaFx.deal(game.k, game.state, o), '談判'),
+    /** 內容裡的勢力（偽造與抹黑要選的） */
+    factions: (): Array<{ id: string; name: string }> => ask(() => (game.k.content.hasKind('faction') ? game.k.content.list<{ id: string; name?: string }>('faction').map((f) => ({ id: f.id, name: f.name ?? f.id })) : []), []),
+    /** 一個勢力或人的名字（勢力、角色、NPC 的內容；都沒有就原樣） */
+    nameOf: (id: string): string => ask(() => {
+      const k = game.k
+      const pick = (kind: string): string | undefined => (k.content.hasKind(kind) ? k.content.get<{ id: string; name?: string }>(kind, id)?.name : undefined)
+      return pick('faction') ?? game.state.actors[id]?.name ?? pick('npc') ?? id
+    }, id),
+    /** 背包裡的攝影臂與針孔（夾上與藏下用）：引擎的 camItem 認得的物品 */
+    camItems: (): Array<{ item: string; name: string; kind: 'arm' | 'pinhole'; grade: number; qty: number }> => ask(() => game.state.inventory.flatMap((s) => {
+      const it = mediaFx.camItem(game.k, s.id)
+      return it ? [{ item: s.id, name: it.name, kind: it.kind, grade: it.grade, qty: s.qty }] : []
+    }), []),
+    camBlock: (o: mediaFx.CamInput): { block: string | null; minutes: number } => ask(() => { const p = mediaFx.camBlock(game.k, game.state, o); return { block: p.block, minutes: p.minutes } }, { block: '現在夾不了、藏不了。', minutes: 0 }),
+    setCamera: (o: mediaFx.CamInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.setCamera(game.k, game.state, o), '架設鏡頭'),
+    dropCamera: (uid: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.dropCamera(game.k, game.state, uid), '收回鏡頭'),
+    /** 最近一份媒體報告的提醒（引擎的 clamps：標題與簡介超過字數被截掉）：剪完與改標題之後畫面照它顯示 */
+    lastNotices: (): string[] => ask(() => {
+      const r = [...game.state.reports].reverse().find((x) => x.action?.startsWith('media.'))
+      return r?.clamps?.map((c) => c.notice) ?? []
+    }, []),
+    /** 一件料的使用次數上限（引擎的規則表 uses；畫面畫三格就是這個數字） */
+    usesMax: (): number => ask(() => mediaFx.mediaRules(game.k).uses, 3),
+    /** 標題與簡介的字數上限（引擎的常數） */
+    limits: { title: mediaFx.CLIP_TITLE_MAX, intro: mediaFx.CLIP_INTRO_MAX },
+  }
+
+  return { state, feed, demoMode, adult, media, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
