@@ -64,3 +64,8 @@ M5-home-furnish。
 ## 完成時回報
 
 改了哪些檔、測試結果、「躲風頭的人敵對值消退加倍」security 那一邊要不要改、居家觸發點的 `where` 帶不帶得到住戶、EVENTS 4.6 那五件樣本事件用現在的效果與條件寫不寫得出來（寫不出來的差什麼）、`home.people` 與 `home_room` 給 M5-contract-link 夠不夠用。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎 `features/home/` 新增 `people.ts`（住戶、家務、舒適度、睡幾個人、人在哪一間、居家觸發點的 where：純讀）、`lodge.ts`（留宿、同居、請他搬走、社交檢定的共用小工具）、`staff.ts`（雇、辭、帳單的工錢）、`guests.ts`（訪客：帶回家、送走、過夜、到時間離開）、`weekly.ts`（每天與每週、上門與曝光、在家待滿 3 小時、time.passed 與 report.before 的處理）、`peopleInstall.ts`（條件、效果、掛鉤、director.cast、闖空門）、`peopleView.ts`（畫面的資料）；改 `model.ts`（Base 多 residents／staff／visitors／asked、HomeInside 多 since、內容種類 staff_job、`home_rule.people`）、`comfort.ts`、`rooms.ts`、`enter.ts`（進門的 where 帶住戶與家務）、`ops.ts`（`rentSettled` 多一個 extra、搬家帶住戶與家務並解除曝光）、`index.ts`；`features/roster/ops.ts` 一處（同住算在一起）。測試 `engine/tests/features/M5-home-people.test.ts`；`M5-home-base.test.ts` 一行（inside 多了 since）。
+暫定讀法與缺的介面見回報。
