@@ -280,8 +280,8 @@
     {
       "id": "sk_gunner_point_shot", "name": "定點射", "path": "gunner", "category": "meat",
       "tier": 2, "layer": "front", "after": "sk_gunner_aimed_shot", "kind": "passive",
-      "cap": 1, "xp": 40, "cells": 2,
-      "meat":    { "cost": { "ability": "sk_gunner_aimed_shot", "ap": 2 }, "weapon_cost": { "trait": "aimed", "ap": 2 } },
+      "cap": 3, "xp": 40, "cells": 2,
+      "meat":    { "cost": { "ability": "sk_gunner_aimed_shot", "ap": 2, "first_per_turn": true }, "weapon_cost": { "trait": "aimed", "ap": 2, "first_per_turn": true } },
       "net":     { "pending": true, "text": "每場 1 次，要害射擊只花 2 行動點。" },
       "opinion": null
     },
@@ -312,4 +312,4 @@
 - `category` 決定吃哪一類容量；`domains` 只寫在樹上，技能的三個欄位要照它換算好（1.6 節），載入時檢查：媒體類技能的 `meat` 必須是 `null`，現實類與內海類技能的 `opinion` 必須是 `null`。
 - `tree_tier`、`traffic` 這種字串是公式，由引擎代入（1.4 節、第 8 節）。
 - 共鳴與橋的機能不寫在技能上，由引擎在裝配時算。
-- 被動技能只改別的技能或武器的花費時（例：定點射讓要害射擊與狙擊槍的一槍只花 2 點），不是一個行動，資料寫 `cost`／`weapon_cost`。
+- 被動技能只改別的技能或武器的花費時（例：定點射讓要害射擊與狙擊槍的一槍在每回合第一次只花 2 點，欄位 `first_per_turn`），不是一個行動，資料寫 `cost`／`weapon_cost`。

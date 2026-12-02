@@ -1158,9 +1158,11 @@
   "footage": { "id": "ft_0412", "from_record": "rec_d41_h22_03", "title": "倉庫裡的十分鐘",
                "text": "畫面拍到星旗的回收隊把三個人押上車。",
                "type": "crime", "quality": 3, "authentic": "real", "exclusive": true,
-               "involves": { "factions": ["starbelle"], "people": [] }, "age_weeks": 0 },
+               "involves": { "factions": ["starbelle"], "people": [] },
+               "view": "cctv", "uses_left": 3, "made_day": 412 },
   "clip": { "id": "cl_0077", "from": ["ft_0412", "ft_0398"], "angle": "expose",
-            "draw": 4, "trust": 3, "risk": 6, "card": { "kind": "line", "value": 3 } },
+            "draw": 4, "trust": 3, "risk": 6, "card": { "kind": "line", "value": 3 },
+            "views": ["cctv", "pov"], "uses_left": 1, "made_day": 415 },
   "stream_template": { "id": "st_combat", "name": "戰鬥直播",
                        "highlights": [ { "event": "crit", "heat": 1 }, { "event": "overload", "heat": 1 },
                                        { "event": "enemy_down", "heat": 1 }, { "event": "ally_near_down", "heat": 1 } ],
@@ -1170,6 +1172,8 @@
 }
 ```
 
+- 素材與片的新欄位（欄位名暫定，引擎端定案時再改）：`view` 是視角（七種，[MEDIA](MEDIA.md) 2.2 節：`pov` 主角的 POV、`follow` 跟拍、`body` 隨身鏡頭、`fixed` 固定機位、`aerial` 空拍、`cctv` 監視器、`other_pov` 別人的 POV），轉成時從紀錄帶過來，之後不變。`uses_left` 是剩下的使用次數：素材轉成時是 3，片取來源素材剪完扣過之後最少的那一個，之後兩邊各自獨立計算（MEDIA 2.1 節）。`made_day` 是轉成素材或剪成片那天，新鮮度（3 天內新、一週內尚可、之後舊貨）由程式從它算，不存。片的 `views` 是來源素材的視角清單，程式用它判斷多機位（同一件事、視角不同，MEDIA 第 3 節）。
+- 直播有活動直播與時段直播兩種。`stream_template` 只管**活動直播**（戰鬥、副本、成人）；**時段直播**（閒聊、才藝、逛街、成人）由程式照 [MEDIA](MEDIA.md) 1.3 節的表算種類、時長（1～3 小時）、起始熱度與表演檢定，不用模板，資料裡不存。
 - 片的 `card` 是它進輿論戰牌庫時的樣子：`angle` 有七種（`documentary` 紀實、`daily` 日常、`fun` 娛樂、`hero` 英雄、`expose` 揭弊、`sensational` 煽情、`smear` 抹黑）：紀實、英雄、揭弊是 `line`（說法），數字用 `trust`；煽情、抹黑是 `fuel`（料），數字用 `draw`；日常的 `card` 是 `null`，不能當牌；娛樂的 `card` 是 `{ "kind": "decoy" }`，只能當轉移焦點的燃料。和議題無關的片進不了牌庫（[OPINION](OPINION.md) 4.3a 節）。
 
 ## 12. 設施的種類

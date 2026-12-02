@@ -1109,7 +1109,7 @@
 | 構裝與快駭 | 構裝、快駭程式、機甲與載具 | ITEMS 第 11 節、DATA 7.3 節與 7.5 節與 7.6 節 |
 | 惡意韌體 | 感染義體的程式：潛伏、發作、擴散三個階段，與清除的方法 | [CYBERWARE](../gear/CYBERWARE.md) 第 5 節 |
 | 未登錄零件的選項表 | 每種零件每一項「一份給多少、算幾格、最多幾份」，與 AI 關著時用的預設清單 | [CRAFTING](../gear/CRAFTING.md) 11.1 節、DATA 7.8 節 |
-| 攝影臂與鏡頭 | 錄影用的義體與飾品：鏡頭的等級、攝影臂、針孔攝影機 | ITEMS 第 6 節、[EQUIPMENT](../gear/EQUIPMENT.md) 第 3 節、[MEDIA](../systems/MEDIA.md) 2.2 節 |
+| 攝影臂與鏡頭 | 錄影用的義體與飾品：鏡頭的等級、攝影臂 | ITEMS 第 6 節、[EQUIPMENT](../gear/EQUIPMENT.md) 第 3 節、[MEDIA](../systems/MEDIA.md) 2.2 節 |
 
 **技能**
 
