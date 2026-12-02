@@ -19,6 +19,7 @@ import { auctionContent } from './auction'
 import { mediaContent } from './media'
 import { channelContent } from './channel'
 import { liveContent } from './live'
+import { opinionContent, demoOpinionFeature } from './opinion'
 
 /**
  * 示意世界包（dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，畫面接上引擎之後城市是空的，
@@ -41,6 +42,7 @@ import { liveContent } from './live'
  * media.ts 媒體：內建錄影的義眼設計圖、一場小戰鬥；開局選項「錄影的義眼」（M5-ui-media）。
  * channel.ts 頻道：兩件帶 studio 欄位的設備、一件會給贊助的事件；開局選項「頻道」（M5-ui-channel）。
  * live.ts 直播：五條直播目標（stream_goal）；三個模板用引擎的預設（M5-ui-live）。
+ * opinion.ts 輿論：一個議題、兩個公關對手、一件三階段主面是輿論的委託（M5-ui-opinion）。
  * 之後的介面工單往這裡加自己的檔。
  */
 export const DEMO_PACK_ID = 'demo_world'
@@ -50,7 +52,7 @@ export function demoPack(): ContentPack {
   // （內容種類的 overridable，dev/adr/0017）：示意包放在核心包後面，用自己的機率與公里數表
   // 同一種內容在好幾個檔裡有（物品：成人場景的道具與商店的貨）：把每個檔的接起來，不互相蓋掉
   const merged: Record<string, unknown[]> = {}
-  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent()] as Array<Record<string, unknown[]>>) {
+  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent(), opinionContent()] as Array<Record<string, unknown[]>>) {
     for (const [kind, list] of Object.entries(part)) merged[kind] = [...(merged[kind] ?? []), ...list]
   }
   // 外露的義體與風格寫在設計圖與物品自己的欄位上（引擎的建角外觀讀它們）
@@ -69,6 +71,7 @@ export function demoStartFeature(): Feature {
     id: 'demo_start',
     install(kernel) {
       demoCommissionFeature().install(kernel)
+      demoOpinionFeature().install(kernel)
       const k = kernel as unknown as GridKernel
       k.hooks.on('game.new', 'demo_start', ({ state }) => {
         const start = demoStart()
@@ -94,3 +97,4 @@ export { demoMediaChanges, DEMO_REC_EYE, DEMO_REC_EYE_UID, DEMO_REC_ENCOUNTER, D
 export { demoAuctionChanges, demoAuctionRefEffect, AUCTION_HOUSE, AUCTION_REF_NPC } from './auction'
 export type { DemoScene } from './scene'
 export { demoStart, legacyFacilityAt, blockIdOf, stationMarkerOf }
+export { DEMO_OP_OFFER, DEMO_TOPIC, DEMO_FOES, DEMO_OP_COMMISSION } from './opinion'
