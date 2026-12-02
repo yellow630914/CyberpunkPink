@@ -55,7 +55,7 @@ export function hiddenCapacity(k: Kernel, b: Pick<Base, 'mods'>): number | null 
 }
 
 /** 這一處所有的儲物格（儲物家具照擺的順序，暗格在最後）。 */
-export function boxesOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, b: Base): Box[] {
+export function boxesOf(k: Kernel, _state: Pick<GameState, 'ext' | 'rules'>, b: Base): Box[] {
   const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
   const out: Box[] = []
   for (const row of b.furniture) {
@@ -65,7 +65,6 @@ export function boxesOf(k: Kernel, state: Pick<GameState, 'ext' | 'rules'>, b: B
     out.push({ id: row.uid, kind: def.safe ? 'safe' : 'box', name: def.name, item: row.item, row, def, ...(room ? { room } : {}) })
   }
   if (hiddenCapacity(k, b) !== null) out.push({ id: HIDDEN, kind: 'hidden', name: '暗格' })
-  void state
   return out
 }
 
@@ -194,10 +193,10 @@ export function stashPutBlock(k: Kernel, state: GameState, req: StashPutReq): st
   const found = boxBlock(k, state, b, req.box)
   if ('reason' in found) return found.reason
   const { box } = found
-  const reach = reachBlock(k, state, b, box)
-  if (reach) return reach
   const qty = qtyOf(req.qty)
   if (!Number.isInteger(qty) || qty <= 0) return '數量要是 1 以上的整數。'
+  const reach = reachBlock(k, state, b, box)
+  if (reach) return reach
   const stack = pickStack(state.inventory, req.item, req.stack)
   if (!stack) return `背包裡沒有${itemName(k, req.item)}。`
   if (stack.qty < qty) return `背包裡的${itemName(k, req.item)}只有 ${stack.qty} 個。`
@@ -253,10 +252,10 @@ export function stashTakeBlock(k: Kernel, state: GameState, req: StashTakeReq): 
   if (act) return act
   const found = boxBlock(k, state, b, req.box)
   if ('reason' in found) return found.reason
-  const reach = reachBlock(k, state, b, found.box)
-  if (reach) return reach
   const qty = qtyOf(req.qty)
   if (!Number.isInteger(qty) || qty <= 0) return '數量要是 1 以上的整數。'
+  const reach = reachBlock(k, state, b, found.box)
+  if (reach) return reach
   const s = takeFrom(b, req)
   if (!s) return `${found.box.name}裡沒有${itemName(k, req.item)}。`
   if (s.qty < qty) return `${found.box.name}裡的${itemName(k, req.item)}只有 ${s.qty} 個。`

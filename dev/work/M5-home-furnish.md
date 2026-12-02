@@ -62,3 +62,7 @@ M5-home-base。
 
 ## core-seams 留下的（2026-11-26）
 - 擺放檢查要擋標記格、連接格與連接的著陸格：家具壓在著陸格上時 `gridWalk` 會丟普通 `Error`（不是 `GridBlocked`）。核心不檢查補丁的 `kind`，查不到的種類當牆。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎 `features/home/` 新增 `furn.ts`（物品的 `furniture` 欄位與版面 `rooms` 的格式與讀法、佔地）、`place.ts`（`placeCheck`、`place`／`move`／`rotate`／`pickUp`）、`rooms.ts`（房間的用途、`roomsView`、`setRoomUse`）、`comfort.ts`（舒適度與拆解）、`stash.ts`（儲物、保險箱的現金、暗格）、`sleep.ts`（睡一覺的效果：`sleep_recover_pct`／`load_cap` 的 provider、`composure` 檢定修正、`rest.done`、`snug:<週>`）、`uses.ts`（`hereUses`）；改了 `model.ts`（`Base` 多 `furniture`／`rooms`／`stash`／`safe_cash`、`home_rule` 多 `uses`／`tiers` 等、住處 `comfort` 可以是負的）、`enter.ts`（進門補家具格；升級換實例帶過去家具補丁與看過的格子：home-base 回報的缺口）、`layouts.ts`（`rooms` 檢查與高低級區塊字母一致）、`ops.ts`（搬家按家具件數）、`index.ts`。測試 `engine/tests/features/M5-home-furnish.test.ts`（51 條）。
