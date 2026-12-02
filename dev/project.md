@@ -108,3 +108,10 @@ L0 型別 → L1 純工具 → L2 內容 → L3 狀態核心 → L4 規則核心
 
 使用者只看設計書成品（https://claude.ai/artifact/BHwtMYmiWEydrSVzSur4pg）。**每次提交 docs/ 的修改之後，總指揮都要重建並發布成品**：`python3 tools/book/build.py --artifact <scratchpad>/artifact/design-book.html`，再用 Artifact publish 同一個 url（files 帶 content-catalog、content-events、content-quests 三個 html）。回報時寫上新的版本號。
 - 事件的版本與主被動（使用者 2026-11-27）：版本 default／masc／yuri 只管對象與寫法，不管主被動；主被動照 LEWD_SYSTEM 第 2 節的開場主動權公式，由 adult_scene 的 nature、role、start_position 推出；性交易付錢的一方主導；男主角不額外扣主動權；戰敗主線被動、玩家自選的誘惑交易分支照公式；公式算不出來的特例寫成兩個選項。之後新增或匯入的事件、任務、委託、戰敗事件都照這條（不加 initiative 欄位）。
+
+## 實作與設計書同步（使用者 2026-12-02）
+
+設計書（含 docs/content 的內容設計書）要隨時和實作對得起來，**不留到收尾或匯入**，否則匯入時只能一筆一筆追溯。
+- 每張工單提交後，總指揮把代理回報裡的「暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的」**當下**同步進 docs/（系統與內容設計書都算），在 DECISIONS 記一筆，重建並發布成品。
+- 需要使用者裁決的（規格矛盾、要不要保留某個做法）先照建議寫進設計書並標「暫定」，同批列給使用者。
+- 只有「引擎還沒做」的待辦留在 dev/work 的收尾筆記；那是程式的欠帳，不是設計書的。
