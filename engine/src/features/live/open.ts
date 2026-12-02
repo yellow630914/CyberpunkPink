@@ -23,6 +23,9 @@ export interface HostInfo {
 /** 照 V22 的順序找宿主：副本、戰鬥、成人場景。 */
 export function hostOf(k: Pick<Kernel, 'activity'>, state: GameState): HostInfo | null {
   const act = k.activity.active(state)
+  // 館的一趟（迷宮館、簾後館）：裡面的戰鬥與場景算同一場，宿主一律是這一趟網內的行程（館的直播只能在剛進場時開，之後不能改掛在某一場戰鬥上）
+  const net = act.find((x) => x.kind === 'netrun')
+  if (net && houseOfEnter(state)) return { kind: 'netrun', id: net.id, label: net.label }
   for (const kind of ['commission', 'battle', 'scene', 'netrun'] as const) {
     const a = act.find((x) => x.kind === kind)
     if (a) return { kind, id: a.id, label: a.label }

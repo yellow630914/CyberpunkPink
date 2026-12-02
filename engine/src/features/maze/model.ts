@@ -285,7 +285,7 @@ export interface MazeResult {
   /** 評價（破關才有） */
   rating?: string
   mult?: number
-  /** 直播的觀看數把評價往上修了幾級（觀看數的級距 tier；沒有直播或沒有修就沒有這兩欄） */
+  /** 直播的觀看數的級距（hot、blast；沒有直播或不到熱就沒有這兩欄）與評價實際往上修了幾級（已經是 S 就是 0） */
   live_up?: number
   live_tier?: string
   rounds: number

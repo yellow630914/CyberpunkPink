@@ -594,7 +594,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
     refund = m.deposit
     lines.push(`破關了，評價 ${row.rating}。`)
     if (row.rating !== base.rating) lines.push(`直播的觀看數很高，評價從 ${base.rating} 往上修了一級。`)
-    liveUp = live.up
+    liveUp = rules.rating.indexOf(base) - rules.rating.indexOf(row)
     liveTier = live.tier
     // 館主的獎品表擲一次
     const got = reward(k, state, { rules, maze: m }, 'prize', `maze/${m.id}/prize`)
@@ -615,7 +615,7 @@ export function closeRun(k: Kernel, state: GameState, run: RunLike, outcome: str
   }
   changes.push(...resetTally(state, m, rules.layers.length))
   const result: MazeResult = {
-    outcome, ...(rating ? { rating, mult } : {}), ...(liveUp ? { live_up: liveUp, ...(liveTier ? { live_tier: liveTier } : {}) } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
+    outcome, ...(rating ? { rating, mult } : {}), ...(liveTier ? { live_tier: liveTier, live_up: liveUp ?? 0 } : {}), rounds, standard, downs: tally.downs, chips, prize, refund, forfeited: done ? 0 : m.deposit, chipCash,
     lines: lines.filter((l) => l.length > 0),
   } as MazeResult
   changes.push(mazeChange({ ...m, over: result }))
