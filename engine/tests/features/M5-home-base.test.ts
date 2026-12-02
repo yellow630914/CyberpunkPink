@@ -262,7 +262,7 @@ describe('舊存檔（ext.rest.home）搬成一個家', () => {
     expect(g2.load(again)).toBeNull()
     expect(base(g2, 'r_unit')).toMatchObject({ arrears: 0, deposit: 200 })
     expect((g2.state.ext.rest as Rec).home).toBeNull()
-    expect(g2.state.reports.filter((r) => r.action === 'save.repair')).toHaveLength(0)
+    expect(g2.state.reports.filter((r) => r.action === 'save.repair')).toHaveLength(1) // 存檔裡帶著的是第一次讀檔的那一份；第二次讀檔沒有再多一份
   })
 
   it('住處的內容查不到時不搬（保留舊的欄位，不丟錯）', () => {
@@ -362,7 +362,7 @@ describe('一個家加最多兩處安全屋', () => {
     const g = make({ money: { cred: 1000, cash: 0 } })
     rent(g, 'r_unit')
     stand(g, 'b_hive', 'F1')
-    const l = Object.fromEntries(listings(g.k, g).map((x) => [x.id, x]))
+    const l = Object.fromEntries(listings(g.k, g.state).map((x) => [x.id, x]))
     expect(l.r_unit).toMatchObject({ taken: true, here: true, reason: expect.stringContaining('已經租著') })
     expect(l.r_loft).toMatchObject({ taken: false, here: true, reason: expect.stringContaining('不夠'), deposit: 600, pay: 'either' })
     expect(l.r_yard).toMatchObject({ here: false, districtName: '鏽帶', reason: expect.stringContaining('不夠') })
@@ -461,9 +461,9 @@ describe('升級與工期', () => {
     g.commit(upgradeDraft(g.k, g.state, 'r_loft', { shop: 'bar' }))
     expect(g.state.money.cred).toBe(50000 - 600 - 10000)
     expect(base(g, 'r_loft')).toMatchObject({ shop: 'bar', level: 2, construction: { to: 3 } })
-    goTo(g, 13, 10)
+    goTo(g, 12, 10)
     expect(base(g, 'r_loft').level).toBe(2)
-    goTo(g, 14, 10)
+    goTo(g, 13, 10)
     expect(base(g, 'r_loft')).toMatchObject({ level: 3, construction: null, shop: 'bar' })
   })
 
@@ -522,8 +522,9 @@ describe('版面的檢查', () => {
     expect(problems({ layouts: { 1: 'home_a1', 2: 'no_such' } }).join('')).toContain('no_such 不存在')
     expect(problems({ layouts: { 1: 'home_a1', 2: 'm_street' } }).join('')).toContain('家的版面要是 home')
     expect(problems({ layouts: { 1: 'home_a2', 2: 'home_a1' } }).join('')).toContain('比 1 級的')
-    const g2 = make({ pack: packOf((c) => { c.special_map!.push(homeMap('home_nodoor', A1.map((r) => r.replace('E', '#')))) }) })
-    expect(layoutProblems(g2.k, entry({ layouts: { 1: 'home_nodoor', 2: 'home_a2' } })).join('')).toContain('一個大門')
+    // 一張圖有兩個大門（沒有大門的圖連載入都過不了：核心要求有入口）
+    const g2 = make({ pack: packOf((c) => { c.special_map!.push(homeMap('home_twodoors', A1.map((r, y) => (y === 0 ? '##E##E#####' : r)))) }) })
+    expect(layoutProblems(g2.k, entry({ layouts: { 1: 'home_twodoors', 2: 'home_a2' } })).join('')).toContain('一個大門（E），現在有 2 個')
     // 少寫一級的版面：資料格式就擋
     expect(() => make({ pack: packOf((c) => { c.residence![0] = { ...c.residence![0]!, layouts: { 1: 'home_a1' } } }) })).toThrow(/layouts 缺 2 級/)
     expect(() => make({ pack: packOf((c) => { c.residence![0] = { ...c.residence![0]!, layouts: { 1: 'home_a1', 2: 'nope' } } }) })).toThrow(ContentError)
@@ -647,7 +648,7 @@ describe('進門與出門', () => {
     g.commit(enterDraft(g.k, g.state))
     const home = g.state.maps.at!.map
     expect(g.gridView()!.here.uses).toEqual([{ id: 'home.exit', name: '出門', block: null }])
-    expect(g.gridMove([5, 4]).status).toBe('applied')
+    expect(g.gridMove([4, 4]).status).toBe('applied')
     expect(g.gridView()!.here.uses).toEqual([])
     expect(exitBlock(g.k, g.state)).toBe('要走到大門才能出去。')
     expect(reasonOf(() => exitDraft(g.k, g.state))).toBe('要走到大門才能出去。')
@@ -711,7 +712,7 @@ describe('進門與出門', () => {
     const g = inHome({ explore: true })
     g.commit(enterDraft(g.k, g.state))
     const homeMap = g.state.maps.at!.map
-    for (const to of [[5, 4], [1, 4], [1, 1]] as Array<[number, number]>) {
+    for (const to of [[4, 4], [1, 4], [1, 1]] as Array<[number, number]>) {
       const r = g.gridMove(to)
       expect(r.reports.flatMap((x) => x.changes).filter((c) => c.op === 'meter')).toEqual([])
     }
@@ -792,9 +793,10 @@ describe('條件 at_home、has_home、home_level', () => {
     expect(test(g, { kind: 'home_level', min: 2 })).toBe(false)
     g.commit(setMainDraft(g.k, g.state, 'r_loft'))
     expect(test(g, { kind: 'home_level', min: 2 })).toBe(true)
-    const ctx = { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules }
+    const none = make() // 還沒有任何住處：四個條件都不成立，explain 回「要什麼」
+    const ctx = { state: none.state, stats: none.k.stats, timeRules: none.k.timeRules }
     for (const c of [{ kind: 'has_home' }, { kind: 'at_home', level_min: 2 }, { kind: 'home_level', min: 2 }, { kind: 'home_locked' }]) {
-      expect(g.k.conditions.explain(c as never, ctx), c.kind).toEqual(expect.any(String))
+      expect(none.k.conditions.explain(c as never, ctx), c.kind).toEqual(expect.any(String))
     }
   })
 
@@ -912,8 +914,9 @@ describe('規則表與狀態', () => {
     const run = () => {
       const g = make({ money: { cred: 30000, cash: 0 } })
       rent(g, 'r_unit')
-      g.commit(upgradeDraft(g.k, g.state, 'r_unit'))
       g.commit(addModDraft(g.k, g.state, 'r_unit', 'camera'))
+      goTo(g, 5, 10)
+      g.commit(upgradeDraft(g.k, g.state, 'r_unit'))
       goTo(g, 14, 7)
       return JSON.stringify([g.state.ext.home, g.state.money, g.state.reports.map((r) => r.action)])
     }
