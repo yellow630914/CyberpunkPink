@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { packSave, unpackSave, rollbackKeeping, underageAt, snapshotUse, migrateSave, SAVE_VERSION, type Snapshot } from './save'
-import { useHome } from '../stores/home'
 import { useGame } from '../stores/game'
 
 describe('存檔的打包與讀回', () => {
@@ -85,18 +84,11 @@ describe('第 3 版：家園跟著存檔與快照走', () => {
     expect(f.version).toBe(4)
     expect(f.state).toMatchObject({ day: 3, home: null, subnet: null, dyes: {} })
   })
-  it('家園的等級與家具存了再讀回來', () => {
-    const g = useGame(), h = useHome()
-    h.upgrade()
-    h.addSafehouse('container')
-    const raw = packSave(g.serialize(), g.saveMeta())
-    setActivePinia(createPinia())
-    const g2 = useGame(), h2 = useHome()
-    expect(h2.tier).toBe(1)
-    const r = unpackSave<ReturnType<typeof g2.serialize>>(raw)
-    if (r.ok) g2.hydrate(r.file.state)
-    expect(h2.tier).toBe(2)
-    expect(h2.safehouses).toEqual(['container'])
+  it('舊存檔裡的家園欄位讀進來略過（家園搬進引擎之後不再存在畫面的 store），存出去的也不再有它', () => {
+    const g = useGame()
+    const state = { ...g.serialize(), home: { tier: 2, safehouses: ['container'] } }
+    expect(() => g.hydrate(state)).not.toThrow()
+    expect('home' in g.serialize()).toBe(false)
   })
   it('舊存檔裡的子網欄位讀進來略過（子網搬進引擎之後不再存在畫面的 store）', () => {
     const g = useGame()

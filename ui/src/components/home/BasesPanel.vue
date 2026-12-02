@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import Hint from '../Hint.vue'
+import MoneyTag from '../MoneyTag.vue'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { POOL_NAME, failText, moneyKind } from '../../lib/lifeView'
+import { fmt } from '../../lib/price'
+import { leftText } from '../../lib/homeView'
+
+/**
+ * 住處（UI 第 12 節）：家加最多兩處安全屋，每一處一列：地點、等級、隱蔽、週租與付哪種錢（買斷的寫管理費）、欠繳與鎖；
+ * 去那裡（只提示怎麼走）、設成家（搬家）、退租、補繳、買斷與賣回、改裝五種、租新的住處。名字、錢、工期、原因全是引擎的（homeView、listings、…Block）。
+ */
+const e = useEngine()
+const ui = useUi()
+const bases = computed(() => e.home.bases())
+const listings = computed(() => e.home.listings().filter((l) => !l.taken))
+const mods = computed(() => e.home.mods())
+const safes = computed(() => bases.value.filter((b) => !b.home))
+async function run(p: Promise<{ status: string; reason?: string }>, fallback: string) {
+  const r = await p
+  const why = failText(r, fallback)
+  if (why) ui.toast(why, 'warn')
+  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+}
+function goThere(b: { name: string; districtName: string; blockName: string; facility?: string }) {
+  ui.toast(`${b.name}在${b.districtName}・${b.blockName}：走到那裡的住處設施上，「這裡」會列出「進${b.name}」。`)
+}
+</script>
+
+<template>
+  <div class="ppl" data-side="place">
+    <p class="h">家與安全屋<Hint title="住處">一個人可以有一個家和最多兩處安全屋。家是同居、訪客、居家事件發生的地方；安全屋只能睡、存東西、躲。每一處都付房租；退租時退押金。搬家家具與箱子裡的東西跟著走，擺不下的放進待擺放。</Hint></p>
+    <div v-for="b in bases" :key="b.id" class="res" :class="{ on: b.home }" :data-base="b.id">
+      <div class="rh"><b>{{ b.name }}</b><span class="k">{{ b.home ? '家' : '安全屋' }}・{{ b.districtName }}・{{ b.blockName }}・{{ b.level }}→{{ b.max_level }} 級・隱蔽 {{ b.conceal }}</span></div>
+      <small class="t-fine">{{ b.owned ? '管理費' : '週租' }} <MoneyTag :kind="moneyKind(b.pool)" :amount="b.charge" :size="11" />（{{ b.pay === 'cash' ? '只收現金' : b.pay === 'favor' ? '人情' : b.pay === 'either' ? '帳戶或現金' : '帳戶' }}）<template v-if="b.deposit">・押金 {{ fmt(b.deposit) }}（{{ POOL_NAME[b.pool] }}）</template><template v-if="!b.has_layout">・這一級還沒有畫地圖</template></small>
+      <div v-if="b.mods.length" class="chips"><span v-for="m in b.mods" :key="m.id" class="tag">{{ m.name }} ✓</span></div>
+      <div v-if="b.construction" class="warn-t" data-construction>施工中：{{ b.construction.label }}，還剩 {{ leftText(b.construction.left_minutes) }}。</div>
+      <div v-if="b.arrears > 0" class="warn-t" data-arrears>欠繳 {{ b.arrears }} 週（共 {{ fmt(e.home.arrearsOwed(b.id)) }}），欠到 {{ b.lock_weeks }} 週門鎖會被換掉。</div>
+      <div v-if="b.locked" class="blocking" data-locked>{{ b.name }}的門鎖被換掉了，欠的房租付清才開。</div>
+      <div class="go left">
+        <ReasonButton v-if="b.arrears > 0 || b.locked" sm pri :reason="e.home.payArrearsBlock(b.id)" :data-pay-arrears="b.id" @go="run(e.home.payArrears(b.id), '現在補繳不了。')">補繳</ReasonButton>
+        <button v-if="!b.home" type="button" class="btn sm" :data-goto="b.id" @click="goThere(b)">去那裡</button>
+        <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id)" :data-set-main="b.id" @go="run(e.home.setMain(b.id), '現在搬不了。')">設成家（自己搬）</ReasonButton>
+        <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id, true)" :data-set-main-hire="b.id" @go="run(e.home.setMain(b.id, true), '現在搬不了。')">請人搬</ReasonButton>
+        <template v-if="b.buy_price !== null && !b.owned"><ReasonButton sm :reason="e.home.buyBlock(b.id)" :data-buy="b.id" @go="run(e.home.buy(b.id), '現在買不了。')">買斷 <MoneyTag kind="acc" :amount="b.buy_price" :size="11" /></ReasonButton></template>
+        <ReasonButton v-if="b.owned" sm :reason="e.home.sellBlock(b.id)" :data-sell="b.id" @go="run(e.home.sell(b.id), '現在賣不了。')">賣回</ReasonButton>
+        <ReasonButton sm :reason="e.home.leaveBlock(b.id)" :data-leave="b.id" @go="run(e.home.leave(b.id), '現在退不了租。')">退租</ReasonButton>
+      </div>
+      <div v-if="b.home && mods.length" class="mods" data-mods>
+        <span class="k">改裝<Hint title="改裝">改裝要工期，蓋好之前不算。同一處同時只有一件在施工。</Hint></span>
+        <div v-for="m in mods" :key="m.id" class="mod" :data-mod="m.id">
+          <b>{{ m.name }}</b>
+          <small><MoneyTag kind="acc" :amount="m.cost" :size="11" />・{{ m.days }} 天</small>
+          <span v-if="b.mods.some((x) => x.id === m.id)" class="tag" data-mod-done>已經有了</span>
+          <ReasonButton v-else sm :reason="e.home.addModBlock(b.id, m.id)" :data-add-mod="m.id" @go="run(e.home.addMod(b.id, m.id), '現在改裝不了。')">加裝</ReasonButton>
+        </div>
+      </div>
+    </div>
+    <p class="h" style="margin-top: 10px">安全屋 {{ safes.length }}／2</p>
+    <div v-if="!safes.length" class="empty-note">沒有安全屋。</div>
+
+    <p class="h" style="margin-top: 10px">租新的住處</p>
+    <div v-for="l in listings" :key="l.id" class="res" :class="{ 'is-unavailable': !!l.reason }" :data-listing="l.id">
+      <div class="rh"><b>{{ l.name }}</b><span class="k">{{ l.districtName }}・{{ l.blockName }}・{{ l.level }}→{{ l.max_level }} 級・隱蔽 {{ l.conceal }}</span></div>
+      <small class="t-fine">週租 {{ fmt(l.rent) }}（收{{ l.pools.map((p) => POOL_NAME[p]).join('、') }}）・押金 {{ fmt(l.deposit) }}<template v-if="l.buy !== null">・買斷 {{ fmt(l.buy) }}</template></small>
+      <div class="go left"><ReasonButton sm :reason="l.reason" :data-rent-btn="l.id" @go="run(e.home.rent(l.id), '現在租不了。')">租</ReasonButton></div>
+    </div>
+    <div v-if="!listings.length" class="empty-note">沒有可以租的地方。</div>
+  </div>
+</template>
+
+<style scoped>
+.ppl { margin-top: 10px; }
+.res { padding: 8px 10px; background: var(--bg-2); margin-bottom: 6px; display: grid; gap: 4px; }
+.res.on { box-shadow: inset 3px 0 0 var(--a); }
+.res .rh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.go.left { justify-content: flex-start; flex-wrap: wrap; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.warn-t { color: var(--warn); font-size: var(--fs-sm); }
+.mods { display: grid; gap: 4px; margin-top: 4px; }
+.mod { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 4px 8px; background: var(--bg-1); font-size: var(--fs-sm); }
+.mod small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: 4px; align-items: center; }
+@media (max-width: 560px) { .mod { grid-template-columns: 1fr auto; } .mod small { grid-column: 1 / -1; order: 3; } }
+</style>

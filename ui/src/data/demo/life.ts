@@ -4,6 +4,7 @@ import { ITEMS } from '../items'
 import { DISTRICTS, blockSpec } from '../districts'
 import type { ItemDef, Legality, TradeCategory } from '../types'
 import { blockIdOf, markerOfFacility } from './world'
+import { HOME_FURNITURE, HOME_RESIDENCE_FIELDS } from './home'
 
 /**
  * 示意世界包的「過日子」部分（M2-ui-life；dev/work/M2-plan.md 使用者定案第 5 項）：把 ui/src/data/shops.ts 的三間店與它們的貨、
@@ -25,7 +26,7 @@ function itemOf(d: ItemDef, shop: string): Rec {
   const statsText = (d.stats ?? []).map(([k, v]) => `${k}：${v}`).join('；')
   return {
     id: d.id, name: d.name, desc: d.note ?? (statsText || `${d.type}。`), category: CATEGORY[d.kind] ?? 'misc', grade: d.grade, size: 0, legal: LEGAL[d.legality], price: Math.round(d.price),
-    trade_category: TRADE[d.trade], tags: [`stock_${shop}`, ...(d.kind === 'drug' ? ['medical'] : [])],
+    trade_category: TRADE[d.trade], ...(HOME_FURNITURE[d.id] ? { furniture: HOME_FURNITURE[d.id] } : {}), tags: [`stock_${shop}`, ...(d.kind === 'drug' ? ['medical'] : [])],
   }
 }
 
@@ -106,7 +107,7 @@ function jobContent(): Rec[] {
 function residenceContent(): Rec[] {
   const home = locate('myhome')
   return [
-    { id: 'res_hive_unit', name: '四號塔的單位（7 樓）', district: home.district, block: home.block, facility: home.marker, level: 1, rent: 150, cash_ok: true },
+    { id: 'res_hive_unit', name: '四號塔的單位（7 樓）', district: home.district, block: home.block, facility: home.marker, level: 1, rent: 150, cash_ok: true, conceal: 1, ...HOME_RESIDENCE_FIELDS },
     { id: 'res_oldport_container', name: '舊港的貨櫃屋', district: 'oldport', block: blockIdOf('oldport', '貨櫃城'), level: 0, rent: 120, cash_ok: 'only' },
     { id: 'res_ave42_capsule', name: '旅館坡的膠囊房', district: 'ave42', block: blockIdOf('ave42', '旅館坡'), level: 2, rent: 260 },
   ]

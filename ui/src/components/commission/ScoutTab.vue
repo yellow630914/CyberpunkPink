@@ -12,7 +12,7 @@ import type { FaceId } from '../../lib/commissionView'
 
 /**
  * 踩點（UI 7.2）：未知清單、次數、副本的樣子、上一次的結果、手段、買情報。資料全部是引擎的 scoutView；
- * 手段能不能用、買情報的價錢與原因、次數用完的原因都是引擎寫的句子。派名冊的人去踩點引擎說「還沒有開放。」，照列、灰掉。
+ * 手段能不能用、買情報的價錢與原因、次數用完的原因都是引擎寫的句子。派名冊的人去踩點引擎說「到名冊上派他去盯梢，週一帶回來。」（派工在名冊上做，M5-away），照列、灰掉。
  */
 const props = defineProps<{ jobId: string }>()
 const emit = defineEmits<{ (e: 'next'): void }>()
@@ -111,7 +111,7 @@ async function buy() {
         </div>
         <div class="go"><ReasonButton :reason="buyReason" data-buy @go="buy">買下去</ReasonButton></div>
       </section>
-      <section class="panel cut pad"><p class="h">誰去</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '還沒有開放。' }}</p></section>
+      <section class="panel cut pad"><p class="h">誰去</p><p class="t-fine">自己去：{{ span }}。派名冊的人去踩點：{{ sv.locked.find(l => l.id === 'dispatch')?.block ?? '到名冊上派他去盯梢，週一帶回來。' }}</p></section>
     </aside>
   </div>
 </template>

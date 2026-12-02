@@ -41,6 +41,8 @@ const ui = useUi()
 const st = useSettings()
 void PENDING_DIALOGS
 const router = useRouter()
+// 人在家的地圖裡（進門之後讀檔、回退）時主畫面沒有街區可畫：回到家園頁
+watch(() => e.home.inside() !== null, (inHome) => { if (inHome) void router.push('/home') }, { immediate: true })
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
@@ -77,14 +79,23 @@ async function runUse(id: string) {
   const life = lifeDialogOf(id)
   if (life) ui.openRoot(life.name, life.props)
   else if (id === 'transit.board') ui.openRoot('transit')
-  else if (id === 'world.go') {
+  else if (id === 'home.enter') {
+    // 回家（引擎的 home.enter：開家的地圖實例、站到大門）：進了門才換到家園頁；被擋下顯示引擎的原因
+    const r = await e.home.enter()
+    if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
+    else void router.push('/home')
+  } else if (id === 'world.go') {
     // 站在出口上「前往」：引擎的 arrive(出口的 to, 出口的 arrive)；被擋下顯示引擎的原因
     const r = await e.world.go()
     if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
   } else ui.toast('這一項的畫面還沒有接上引擎。')
 }
+async function rentHere(id: string) {
+  const r = await e.home.rent(id)
+  ui.toast(r.status === 'applied' ? (e.state.reports.at(-1)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
+}
 /** 還沒搬進引擎的舊服務（診所、家園……；示意資料）：設施開著才列。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
-const ENGINE_SERVICES = ['transit', 'shop', 'rest']
+const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home']
 function optionsOf(f: Facility): HereOption[] {
   // 診所：開之前先問引擎（clinicGate：站在診所、或自己動得了刀）；開不了就灰掉並寫原因
   const svcs = (f.services ?? []).filter(s => !ENGINE_SERVICES.includes(s.action ?? '')).map((s, i) => ({ id: `svc${i}`, name: s.name, sub: s.price ? `現金 ${fmt(s.price)}` : undefined, ...(s.action === 'clinic' ? { reason: e.body.clinicGate() } : {}), run: () => service(s) }))
@@ -93,6 +104,8 @@ function optionsOf(f: Facility): HereOption[] {
 const hereOpts = computed<HereOption[]>(() => {
   const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}) }))
   if (here.value?.open && g.facility) mine.push(...optionsOf(g.facility))
+  // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
+  for (const l of e.home.listings().filter(x => x.here && !x.taken)) mine.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
   // 組裝：站的設施帶 craft（店家、同人社團、原廠）時多一項；誰能做、工錢是引擎的 makers
   const craftHere = e.craft.here()
   // 進行中的活動（拍賣……）擋住的別的入口：灰掉、原因是引擎的那一句（blockOf）
@@ -137,7 +150,6 @@ const people = computed(() => e.people.here().map(n => ({ npc: n, known: e.peopl
 const favorTotal = computed(() => favorTotals(e.people.favors()))
 function service(s: NonNullable<Facility['services']>[number]) {
   switch (s.action) {
-    case 'home': router.push('/home'); break
     case 'dungeon': router.push('/dungeon'); break
     case 'clinic': {
       const why = e.body.clinicGate()

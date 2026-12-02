@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -11,11 +12,12 @@ import { POOL_NAME, failText, moneyKind, ratePct } from '../lib/lifeView'
 
 /**
  * 休息與住處（UI.md 3.12 節與第 12 節的住處抬頭）：睡一覺與喘口氣的選項照引擎的 sleepOptions（回復率、價錢、選不了的原因）；
- * 住處的抬頭（哪一間、週租、欠了幾週）、租與退。回復多少生命、距上次要隔多久、押金多少全是引擎的；這裡只送出。家園的地圖還沒有開放。
+ * 住處的抬頭（哪一間、週租、欠了幾週）、租與退。回復多少生命、距上次要隔多久、押金多少全是引擎的；這裡只送出。家園的地圖在家園頁（回家的入口：站在住處的設施上，「這裡」列出「回家」）。
  */
-defineProps<{ entryId: number; stacked?: boolean }>()
+const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
+const router = useRouter()
 
 const home = computed(() => e.rest.home())
 const options = computed(() => e.rest.options())
@@ -34,6 +36,16 @@ const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sl
 const breath = async () => done(await e.rest.breath(), '現在喘不了口氣。')
 const rent = async (id: string) => done(await e.rest.rent(id), '現在租不了。')
 const leave = async () => done(await e.rest.leave(), '現在退不了租。')
+/** 家園的地圖：已經在家裡就直接過去；不在就先進門（引擎的 home.enter，被擋下顯示它的原因：不在住處、鎖著、沒畫地圖） */
+const homeWhy = computed(() => (e.home.inside() ? null : e.home.enterBlock()))
+async function openHome() {
+  if (!e.home.inside()) {
+    const r = await e.home.enter()
+    if (r.status !== 'applied') { ui.toast(r.reason ?? '現在進不去。', 'warn'); return }
+  }
+  ui.close(props.entryId)
+  void router.push('/home')
+}
 </script>
 
 <template>
@@ -47,7 +59,7 @@ const leave = async () => done(await e.rest.leave(), '現在退不了租。')
         <div class="kv"><span>押金</span><b><MoneyTag :kind="moneyKind(home.pool)" :amount="home.deposit" /></b></div>
         <div class="kv"><span>欠繳</span><b :class="{ 'warn-t': home.arrears > 0 }">{{ home.arrears }} 週<template v-if="home.arrears > 0">（欠到 {{ home.lockWeeks }} 週門鎖會被換掉）</template></b></div>
         <div v-if="home.locked" class="blocking" data-locked>{{ home.name }}的門鎖被換掉了，房租付清才開。</div>
-        <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm reason="還沒有開放。">家園的地圖</ReasonButton></div>
+        <div class="go left"><ReasonButton sm :reason="leaveWhy" data-leave @go="leave">退租</ReasonButton><ReasonButton sm :reason="homeWhy" data-open-home @go="openHome">家園的地圖</ReasonButton></div>
       </template>
       <div v-else class="empty-note">你現在沒有租任何住處。下面挑一處租。</div>
     </section>

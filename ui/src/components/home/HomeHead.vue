@@ -1,0 +1,53 @@
+<script setup lang="ts">
+import type { BaseView } from '@engine/src/features/home'
+import Hint from '../Hint.vue'
+import MoneyTag from '../MoneyTag.vue'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { moneyKind, failText } from '../../lib/lifeView'
+import { leftText } from '../../lib/homeView'
+
+/**
+ * 家園的抬頭（UI 第 12 節）：住處名與所在、等級與上限、地圖大小、隱蔽、週租；施工中顯示還剩幾天；升級先顯示費用與工期。
+ * 名字、等級、費用、工期、原因都是引擎的（homeView、upgradeBlock）；這裡只排版。
+ */
+const props = defineProps<{ base: BaseView; size: string | null }>()
+const emit = defineEmits<{ (e: 'tab', id: string): void }>()
+const e = useEngine()
+const ui = useUi()
+async function upgrade() {
+  const r = await e.home.upgrade(props.base.id)
+  const why = failText(r, '現在升不了級。')
+  ui.toast(why ?? (e.state.reports.at(-1)?.outcome.summary ?? '升級開工了。'), why ? 'warn' : undefined)
+}
+</script>
+
+<template>
+  <section class="panel cut pad" data-home-head>
+    <div class="k">{{ base.home ? '家' : '安全屋' }}・{{ base.districtName }}・{{ base.blockName }}</div>
+    <h2>{{ base.name }}</h2>
+    <div class="chips">
+      <span class="tag" data-level>{{ base.level }} 級（上限 {{ base.max_level }}）</span>
+      <span v-if="size" class="tag" data-size>{{ size }}</span>
+      <span class="tag" data-conceal>隱蔽 {{ base.conceal }}</span>
+      <span class="tag" data-rent>{{ base.owned ? '管理費' : '週租' }} <MoneyTag :kind="moneyKind(base.pool)" :amount="base.charge" :size="11" /></span>
+      <Hint title="等級與地圖大小">升級時地圖往外長，原本的房間與家具不動；工期內等級還是舊的。隱蔽越高，闖空門與上門的人越不容易找到你。</Hint>
+    </div>
+    <p v-if="base.construction" class="note" data-construction>施工中：{{ base.construction.label }}，還剩 {{ leftText(base.construction.left_minutes) }}。</p>
+    <div class="go left">
+      <ReasonButton v-if="base.upgrade" sm pri :reason="e.home.upgradeBlock(base.id)" data-upgrade @go="upgrade">
+        升級（{{ base.upgrade.to }} 級）<MoneyTag kind="acc" :amount="base.upgrade.cost" :size="12" /><span class="days">・{{ base.upgrade.days }} 天</span>
+      </ReasonButton>
+      <button type="button" class="btn sm" data-to-place @click="emit('tab', 'place')">搬家與住處</button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+h2 { margin: 2px 0 8px; font-size: var(--fs-section); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
+.note { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--warn); }
+.days { margin-left: 2px; }
+</style>

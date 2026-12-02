@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { failText } from '../../lib/lifeView'
+
+/**
+ * 打開箱子（UI 第 12 節）的小面板：左邊背包、右邊這個箱子；放進去與拿出來各是一個動作，滿了、離得太遠的原因是引擎的（stashView、stashPutBlock、stashTake）。
+ * 保險箱多一列現金晶片的存取。容量以「種」算。
+ */
+defineProps<{ base: string }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+const e = useEngine()
+const ui = useUi()
+const view = computed(() => e.home.stash())
+const bag = computed(() => e.gear.inventory().filter((s) => s.qty > 0))
+const pick = ref<string>('')
+const box = computed(() => view.value?.boxes.find((b) => b.id === pick.value) ?? view.value?.boxes.find((b) => b.reachable) ?? view.value?.boxes[0] ?? null)
+const amount = ref(0)
+const nameOf = (id: string): string => e.contentName('item', id) ?? id
+const stackOf = (s: { data?: Record<string, unknown> }): string | undefined => (typeof s.data?.uid === 'string' ? s.data.uid : undefined)
+async function run(p: Promise<{ status: string; reason?: string }>) {
+  const r = await p
+  const why = failText(r, '現在存取不了。')
+  if (why) ui.toast(why, 'warn')
+}
+const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, qty: number) => ({ box: box.value!.id, item: s.id, qty, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })
+</script>
+
+<template>
+  <section class="panel cut pad stash" data-stash-panel>
+    <div class="top"><p class="h">箱子</p><button type="button" class="btn sm" data-stash-close @click="emit('close')">關上</button></div>
+    <div v-if="!view || !view.boxes.length" class="empty-note">這一處沒有可以放東西的地方。</div>
+    <template v-else>
+      <div class="tabs">
+        <button v-for="b in view.boxes" :key="b.id" type="button" class="bx" :class="{ on: box?.id === b.id, 'is-unavailable': !b.reachable }" :data-box="b.id" @click="pick = b.id">{{ b.name }} <small>{{ b.used }}／{{ b.capacity }} 種</small></button>
+      </div>
+      <div v-if="box" class="cols">
+        <div class="col" data-stash-bag>
+          <p class="k">背包</p>
+          <div v-for="(s, i) in bag" :key="s.id + (stackOf(s) ?? '') + i" class="it">
+            <span class="nm">{{ nameOf(s.id) }} ×{{ s.qty }}</span>
+            <ReasonButton sm :reason="e.home.stashPutBlock({ box: box.id, item: s.id, qty: 1, ...(stackOf(s) ? { stack: stackOf(s) } : {}) })" :data-put="s.id" @go="run(e.home.stashPut(putReq(s, 1)))">放 1</ReasonButton>
+            <ReasonButton v-if="s.qty > 1" sm :reason="e.home.stashPutBlock(putReq(s, s.qty))" :data-put-all="s.id" @go="run(e.home.stashPut(putReq(s, s.qty)))">全放</ReasonButton>
+          </div>
+          <div v-if="!bag.length" class="empty-note">背包是空的。</div>
+        </div>
+        <div class="col" data-stash-box>
+          <p class="k">{{ box.name }}<template v-if="!box.reachable">（離得太遠，先走到旁邊）</template></p>
+          <div v-for="s in box.stacks" :key="s.key" class="it">
+            <span class="nm">{{ s.name }} ×{{ s.qty }}</span>
+            <button type="button" class="btn sm" :data-take="s.item" @click="run(e.home.stashTake({ box: box.id, item: s.item, key: s.key, qty: 1 }))">拿 1</button>
+            <button v-if="s.qty > 1" type="button" class="btn sm" @click="run(e.home.stashTake({ box: box.id, item: s.item, key: s.key, qty: s.qty }))">全拿</button>
+          </div>
+          <div v-if="!box.stacks.length" class="empty-note">空的。</div>
+        </div>
+      </div>
+      <div v-if="view.has_safe" class="cash" data-stash-cash>
+        <span class="k">保險箱的現金晶片 {{ view.safe_cash }}</span>
+        <label class="sr-only" for="stash-cash">金額</label>
+        <input id="stash-cash" v-model.number="amount" type="number" min="0" class="num" />
+        <button type="button" class="btn sm" @click="run(e.home.stashCash({ amount: Math.abs(amount) }))">存入</button>
+        <button type="button" class="btn sm" @click="run(e.home.stashCash({ amount: -Math.abs(amount) }))">取出</button>
+      </div>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.top { display: flex; justify-content: space-between; align-items: center; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.bx { border: 0; padding: 4px 10px; background: var(--bg-2); color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); cursor: pointer; }
+.bx.on { background: var(--a); color: var(--on-a); }
+.bx small { font-size: var(--fs-fine); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.col { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.it { display: flex; gap: 4px; align-items: center; background: var(--bg-2); padding: 4px 8px; font-size: var(--fs-sm); flex-wrap: wrap; }
+.it .nm { flex: 1; min-width: 80px; }
+.cash { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: 4px 6px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }
+@media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
+</style>

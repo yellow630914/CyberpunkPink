@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx } from '@engine/src'
+import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx } from '@engine/src'
 import type { ActStatus, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -76,6 +76,7 @@ import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, 
 import type { SleepOption, SleepSpotId } from '@engine/src/features/rest'
 import { depositOf, homeOf, homeRules, leaveBlock, leaveDraft, rentBlock, rentDraft, residencePools } from '@engine/src/features/home'
 import type { Level, ResidenceEntry } from '@engine/src/features/home'
+import * as homeFx from '@engine/src/features/home'
 import * as cyberware from '@engine/src/features/cyberware'
 import * as medical from '@engine/src/features/medical'
 import * as drugs from '@engine/src/features/drugs'
@@ -93,7 +94,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
@@ -110,7 +111,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean }
 export interface ActOutcome { status: ActStatus | 'busy'; reason?: string; /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */ notices?: string[] }
 /** 自己潛進去的一趟離開時的帳（見 store 的 lastEnd）：報告的句子、拿到的東西、迷宮館的結算 */
 /** 直播進行中抄下來的一份（收播之後結算卡要用的字；數字不在這裡，數字是引擎記的那一筆） */
@@ -367,7 +368,7 @@ export const useEngine = defineStore('engine', () => {
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
     const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, roster)] }
-    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel) return base
+    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
     game.k.changes.applyAll(sim, base.changes)
@@ -376,6 +377,7 @@ export const useEngine = defineStore('engine', () => {
       ...(demo?.invite ? demoCurtainChanges(game.k, sim) : []),
       ...(demo?.media ? demoMediaChanges(game.k, sim) : []),
       ...(demo?.channel ? demoChannelChanges(game.k, sim) : []),
+      ...(demo?.home ? demoHomeChanges(game.k, sim) : []),
     ]
     return { ...base, changes: [...base.changes, ...extra] }
   }
@@ -1465,6 +1467,146 @@ export const useEngine = defineStore('engine', () => {
   }
 
 
+  // ---- 家園（M5-ui-home）：全部轉接 features/home 與核心的格子；畫面不判斷（放不放得下、用途、舒適度、儲物、機率、能不能做都是引擎的） ----
+  /** 版面的一張圖：每一格的種類、屬於哪間房（zones 的字母）、標記（版面的資料，不是規則） */
+  interface HomeSheet { id: string; name: string; w: number; h: number; kinds: string[][]; zones: Array<Array<string | null>>; marks: Array<{ x: number; y: number; mark: string; name: string }> }
+  interface HomeLayoutView { id: string; sheets: HomeSheet[]; rooms: Record<string, { name: string; slots?: number; fixed_use?: string; garage?: boolean; store?: boolean }> }
+  /** 擺好的家具：位置、轉向與引擎的家具定義（佔地、舒適、功能） */
+  interface HomeFurnRow { uid: string; item: string; sheet: string; x: number; y: number; rot: homeFx.Rot; name: string; w: number; h: number; funcs: string[]; comfort: number; fixed: boolean; adult: boolean; beds: number; storage: number }
+  /** 背包裡帶 furniture 欄位的一疊 */
+  interface HomeBagRow { item: string; name: string; qty: number; w: number; h: number; comfort: number; funcs: string[]; fixed: boolean; stack?: string; icon?: string }
+  type HomeOdds = NonNullable<ReturnType<typeof homeFx.inviteChance>>
+  const homeBase = (id?: string) => homeFx.pickBase(game.state, id)
+  /** 提交一份擺設或存取的報告：不進敘事（擺設不是故事），被擋下回傳引擎的原因 */
+  const commitQuiet = (make: () => ReportDraft): Promise<ActOutcome> => run(async () => {
+    try {
+      game.commit(make())
+      return { status: 'applied' as const }
+    } catch (e) {
+      const why = reasonOf(e)
+      if (why === null) throw e
+      return { status: 'refused' as const, reason: why }
+    }
+  })
+  const homeFurnRow = (r: homeFx.Base['furniture'][number]): HomeFurnRow => {
+    const d = homeFx.defOfRow(game.k, r)
+    const fp = homeFx.footprint(d, r.rot)
+    return { uid: r.uid, item: r.item, sheet: r.sheet, x: r.x, y: r.y, rot: r.rot, name: d.name, w: fp.w, h: fp.h, funcs: d.funcs, comfort: d.comfort, fixed: d.fixed, adult: d.adult, beds: d.beds, storage: d.storage }
+  }
+  const home = {
+    /** 每一處（家排第一）：抬頭、升級的錢與工期、待擺放（引擎的 homeView） */
+    bases: (): homeFx.BaseView[] => { void state.value; return homeFx.homeView(game.k, game.state) },
+    /** 腳下這塊街區能租的住處與現在租不租得到（引擎的 listings） */
+    listings: (): homeFx.Listing[] => { void state.value; return homeFx.listings(game.k, game.state) },
+    /** 看的是哪一處：人在裡面的、站著的，再沒有是家（引擎的 pickBase） */
+    baseId: (): string | null => { void state.value; return homeBase()?.id ?? null },
+    /** 人現在在哪一處的地圖裡；不在家裡是 null */
+    inside: (): { base: string; map: string } | null => { void state.value; const i = homeFx.insideOf(game.state); return i ? { base: i.base, map: i.map } : null },
+    /** 家的地圖現在的格子（引擎的 gridView）；不在家裡是 null */
+    grid: (): GridView | null => { void state.value; return homeFx.insideOf(game.state) ? game.gridView() : null },
+    /** 這一處這一級的版面（special_map 的資料）：每一格的種類、房間的字母、房間的名字；沒畫版面是 null */
+    layout: (baseId?: string): HomeLayoutView | null => {
+      void state.value
+      const b = homeBase(baseId)
+      const id = b ? homeFx.layoutOf(game.k, b, b.level) : null
+      const map = id ? game.k.content.get<SpecialMapEntry>('special_map', id) : undefined
+      if (!map) return null
+      const sheets = map.sheets.map((def): HomeSheet => {
+        const sh = new Sheet(def)
+        const rows = (f: (x: number, y: number) => unknown): unknown[][] => Array.from({ length: sh.h }, (_, y) => Array.from({ length: sh.w }, (_, x) => f(x, y)))
+        return { id: def.id, name: def.name, w: sh.w, h: sh.h, kinds: rows((x, y) => sh.kindAt(x, y)) as string[][], zones: rows((x, y) => sh.zoneAt(x, y) ?? null) as Array<Array<string | null>>, marks: (def.cells ?? []).map((m) => ({ x: m.at[0], y: m.at[1], mark: m.mark, name: m.name })) }
+      })
+      return { id: map.id, sheets, rooms: ((map as unknown as { rooms?: HomeLayoutView['rooms'] }).rooms) ?? {} }
+    },
+    /** 擺好的家具 */
+    furniture: (baseId?: string): HomeFurnRow[] => { void state.value; return (homeBase(baseId)?.furniture ?? []).map(homeFurnRow) },
+    /** 一件物品的家具定義（佔地、舒適、功能）；不是家具是 null */
+    def: (item: string): { name: string; w: number; h: number; comfort: number; funcs: string[]; fixed: boolean } | null => { void state.value; const d = homeFx.furnDef(game.k, item); return d ? { name: d.name, w: d.w, h: d.h, comfort: d.comfort, funcs: d.funcs, fixed: d.fixed } : null },
+    /** 背包裡的家具（引擎認得 furniture 欄位的） */
+    bag: (): HomeBagRow[] => {
+      void state.value
+      const out: HomeBagRow[] = []
+      for (const s of game.state.inventory) {
+        const d = homeFx.furnDef(game.k, s.id)
+        if (!d) continue
+        const uid = typeof s.data?.uid === 'string' ? s.data.uid : undefined
+        out.push({ item: s.id, name: d.name, qty: s.qty, w: d.w, h: d.h, comfort: d.comfort, funcs: d.funcs, fixed: d.fixed, ...(uid ? { stack: uid } : {}) })
+      }
+      return out
+    },
+    /** 擺放的檢查：行回傳房間與佔的格子，不行回傳原因（引擎的 placeCheck；預覽每移一格問一次） */
+    placeCheck: (req: homeFx.PlaceReq): homeFx.PlaceResult => ask(() => homeFx.placeCheck(game.k, game.state, req), { ok: false, reason: '現在查不到。' } as homeFx.PlaceResult),
+    place: (req: homeFx.PlaceReq): Promise<ActOutcome> => commitQuiet(() => homeFx.place(game.k, game.state, req)),
+    move: (req: homeFx.MoveReq): Promise<ActOutcome> => commitQuiet(() => homeFx.move(game.k, game.state, req)),
+    rotate: (uid: string, o: { base?: string; rot?: homeFx.Rot } = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.rotate(game.k, game.state, uid, o)),
+    pickUp: (uid: string, o: { base?: string } = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.pickUp(game.k, game.state, uid, o)),
+    pickUpBlock: (uid: string): string | null => ask(() => homeFx.pickUpBlock(game.k, game.state, uid), '現在查不到。'),
+    /** 每間房：名字、格數、家具幾件／家具位、滿足的用途（下拉選單）、現在的用途（引擎的 roomsView） */
+    rooms: (baseId?: string): homeFx.RoomView[] => { void state.value; return homeFx.roomsView(game.k, game.state, baseId) },
+    setRoomUse: (room: string, use: string | null, o: homeFx.UseOpts = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.setRoomUse(game.k, game.state, room, use, o)),
+    /** 舒適度與拆解、到了哪一段、下一段的門檻（引擎的 comfortView） */
+    comfort: (baseId?: string): homeFx.ComfortBreakdown | null => { void state.value; return homeFx.comfortView(game.k, game.state, baseId) },
+    /** 儲物：每個格子的容量、用掉幾種、裡面有什麼、拿不拿得到（引擎的 stashView） */
+    stash: (baseId?: string): homeFx.StashView | null => { void state.value; return homeFx.stashView(game.k, game.state, baseId) },
+    stashPut: (req: homeFx.StashPutReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashPut(game.k, game.state, req)),
+    stashTake: (req: homeFx.StashTakeReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashTake(game.k, game.state, req)),
+    stashCash: (req: homeFx.StashCashReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashCash(game.k, game.state, req)),
+    stashPutBlock: (req: homeFx.StashPutReq): string | null => ask(() => homeFx.stashPutBlock(game.k, game.state, req), '現在查不到。'),
+    /** 站在家具旁邊能做的事（引擎的 hereUses；只列入口的 id） */
+    uses: (): homeFx.HereUse[] => { void state.value; return homeFx.hereUses(game.k, game.state) },
+    /** 住戶、家務、訪客（引擎的 peopleView）；安全屋沒有人是 null */
+    people: (baseId?: string): homeFx.PeopleView | null => { void state.value; return homeFx.peopleView(game.k, game.state, baseId) },
+    /** 這一週有人找上門的機會與式子的每一項（引擎的 visitChance） */
+    visit: (): homeFx.VisitOdds | null => { void state.value; return ask(() => homeFx.visitChance(game.k, game.state), null) },
+    /** 認識的、還沒住進來的人（請住進來、帶回家用）：有親密度的關係 */
+    knownPeople: (): Array<{ id: string; name: string }> => { void state.value; return Object.keys(readNpcs(game.state).rel).sort().filter((id) => game.state.actors[id]).map((id) => ({ id, name: game.state.actors[id]!.name })) },
+    inviteChance: (npc: string): HomeOdds | null => ask(() => homeFx.inviteChance(game.k, game.state, npc), null),
+    inviteBlock: (npc: string, kind: homeFx.ResidentKind): string | null => ask(() => homeFx.inviteBlock(game.k, game.state, npc, kind), '現在查不到。'),
+    invite: (npc: string, kind: homeFx.ResidentKind): Promise<ActOutcome> => commitDrafts(() => homeFx.invite(game.k, game.state, npc, kind), '請他住進來'),
+    askLeaveBlock: (npc: string): string | null => ask(() => homeFx.askLeaveBlock(game.k, game.state, npc), '現在查不到。'),
+    askLeave: (npc: string): Promise<ActOutcome> => commitDrafts(() => homeFx.askLeave(game.k, game.state, npc), '請他搬走'),
+    bringChance: (npc: string): HomeOdds | null => ask(() => homeFx.bringChance(game.k, game.state, npc), null),
+    bringBlock: (npc: string): string | null => ask(() => homeFx.bringBlock(game.k, game.state, npc), '現在查不到。'),
+    bringHome: (npc: string): Promise<ActOutcome> => commitDrafts(() => homeFx.bringHome(game.k, game.state, npc), '帶人回來'),
+    seeOffBlock: (npc: string): string | null => ask(() => homeFx.seeOffBlock(game.k, game.state, npc), '現在查不到。'),
+    seeOff: (npc: string): Promise<ActOutcome> => commitDrafts(() => homeFx.seeOff(game.k, game.state, npc), '送走'),
+    stayOverBlock: (npc: string, shared = false): string | null => ask(() => homeFx.stayOverBlock(game.k, game.state, npc, { shared }), '現在查不到。'),
+    stayOver: (npc: string, shared = false): Promise<ActOutcome> => commitDrafts(() => homeFx.stayOver(game.k, game.state, npc, { shared }), '留他過夜'),
+    hireChance: (npc: string): HomeOdds | null => ask(() => homeFx.hireChance(game.k, game.state, npc), null),
+    /** 家務的職位表（引擎的 staffJobs：名字、工錢、效果、要什麼家具） */
+    jobs: (): homeFx.StaffJobEntry[] => ask(() => homeFx.staffJobs(game.k), []),
+    hireBlock: (job: string, o: homeFx.HireOpts = {}): string | null => ask(() => homeFx.hireBlock(game.k, game.state, job, o), '現在查不到。'),
+    hire: (job: string, o: homeFx.HireOpts = {}): Promise<ActOutcome> => commitDrafts(() => homeFx.hire(game.k, game.state, job, o), '雇人'),
+    fireBlock: (id: string): string | null => ask(() => homeFx.fireBlock(game.k, game.state, id), '現在查不到。'),
+    fire: (id: string): Promise<ActOutcome> => commitDrafts(() => homeFx.fire(game.k, game.state, id), '辭掉'),
+    /** 進門與出門（引擎的 enterDraft／exitDraft）：回家的入口在主畫面的「這裡」 */
+    enterBlock: (base?: string): string | null => ask(() => homeFx.enterBlock(game.k, game.state, base), '現在進不去。'),
+    enter: (base?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.enterDraft(game.k, game.state, base), '進門'),
+    exitBlock: (): string | null => ask(() => homeFx.exitBlock(game.k, game.state), '現在出不去。'),
+    exit: (): Promise<ActOutcome> => commitDrafts(() => homeFx.exitDraft(game.k, game.state), '出門'),
+    /** 住處的買賣、搬家、升級、改裝、補繳（引擎的 …Block 與 …Draft） */
+    rentBlock: (id: string): string | null => ask(() => homeFx.rentBlock(game.k, game.state, id), '現在查不到。'),
+    rent: (id: string, pay?: 'cred' | 'cash'): Promise<ActOutcome> => commitDrafts(() => homeFx.rent(game.k, game.state, id, pay ? { pay } : {}), '租房'),
+    leaveBlock: (id?: string): string | null => ask(() => homeFx.leaveBlock(game.k, game.state, id), '現在查不到。'),
+    leave: (id?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.leave(game.k, game.state, id), '退租'),
+    buyBlock: (id: string): string | null => ask(() => homeFx.buyBlock(game.k, game.state, id), '現在查不到。'),
+    buy: (id: string): Promise<ActOutcome> => commitDrafts(() => homeFx.buy(game.k, game.state, id), '買斷'),
+    sellBlock: (id?: string): string | null => ask(() => homeFx.sellBlock(game.k, game.state, id), '現在查不到。'),
+    sell: (id?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.sell(game.k, game.state, id), '賣回'),
+    setMainBlock: (id: string, hire = false): string | null => ask(() => homeFx.setMainBlock(game.k, game.state, id, { hire }), '現在查不到。'),
+    setMain: (id: string, hire = false): Promise<ActOutcome> => commitDrafts(() => homeFx.setMain(game.k, game.state, id, { hire }), '搬家'),
+    upgradeBlock: (id: string): string | null => ask(() => homeFx.upgradeBlock(game.k, game.state, id), '現在查不到。'),
+    upgrade: (id: string): Promise<ActOutcome> => commitDrafts(() => homeFx.upgrade(game.k, game.state, id), '升級'),
+    /** 改裝的五種（引擎的 modTable）：費用、工期 */
+    mods: (): homeFx.ModEntry[] => ask(() => homeFx.modTable(game.k), []),
+    addModBlock: (id: string, mod: string): string | null => ask(() => homeFx.addModBlock(game.k, game.state, id, mod), '現在查不到。'),
+    addMod: (id: string, mod: string): Promise<ActOutcome> => commitDrafts(() => homeFx.addMod(game.k, game.state, id, mod), '改裝'),
+    payArrearsBlock: (id?: string): string | null => ask(() => homeFx.payArrearsBlock(game.k, game.state, id), '現在查不到。'),
+    payArrears: (id?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.payArrears(game.k, game.state, id), '補繳'),
+    /** 欠的總額（引擎的 arrearsOwed） */
+    arrearsOwed: (id: string): number => ask(() => { const b = game.state.ext.home ? homeFx.readHome(game.state).bases[id] : undefined; return b ? homeFx.arrearsOwed(game.k, b) : 0 }, 0),
+  }
+
   // ---- 人（M2-ui-people）：全部轉接 features/npcs、roster、favors、abilities，畫面不算 DC、成功率、親密度的階段、容量 ----
   /** 查內容的名字（顯示用，不是規則） */
   const nameIn = (kind: string, id: string): string => game.k.content.get<{ id: string; name?: string; short?: string }>(kind, id)?.name ?? id
@@ -2458,5 +2600,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, demoMode, adult, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, demoMode, adult, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

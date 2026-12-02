@@ -1,0 +1,162 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import Hint from '../Hint.vue'
+import MoneyTag from '../MoneyTag.vue'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { failText } from '../../lib/lifeView'
+import { leftText, pct } from '../../lib/homeView'
+
+/**
+ * 人（UI 第 12 節）：主角、住戶（留宿、同居、契約人）與效果、訪客與剩多久、家務與週薪；請住進來先顯示機率、請離開先確認、送走訪客、留下來過夜；雇與辭；
+ * 最下面是「這一週有人找上門的機會」與式子的每一項。名單、效果、住不下的原因、機率、能不能做與原因全是引擎的（peopleView、…Chance、…Block、visitChance）。
+ */
+const props = defineProps<{ base: string }>()
+const e = useEngine()
+const ui = useUi()
+const pv = computed(() => e.home.people(props.base))
+const visit = computed(() => e.home.visit())
+const known = computed(() => e.home.knownPeople())
+const jobs = computed(() => e.home.jobs())
+const who = ref('')
+const jobPick = ref('')
+const alt = ref(false)
+const confirming = ref<string | null>(null)
+const KIND: Record<string, string> = { lodger: '留宿', cohabit: '同居', contract: '契約人', staff: '家務', visitor: '訪客' }
+const skillName = (id: string): string => e.contentName('skill', id) ?? id
+const odds = (o: { chance: number; dc: number; bonus: number; skill: string } | null): string => (o ? `成功率 ${pct(o.chance)}（DC ${o.dc}，加值 ${o.bonus}，${skillName(o.skill)}）` : '')
+async function run(p: Promise<{ status: string; reason?: string }>, fallback: string) {
+  const r = await p
+  const why = failText(r, fallback)
+  if (why) ui.toast(why, 'warn')
+  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+}
+async function askLeave(npc: string) {
+  if (confirming.value !== npc) { confirming.value = npc; return }
+  confirming.value = null
+  await run(e.home.askLeave(npc), '現在請不走。')
+}
+const wageText = (j: { wage: number; wage_range?: [number, number] }): string => (j.wage_range ? `${j.wage_range[0]}～${j.wage_range[1]}` : `${j.wage}`)
+const jobSel = computed(() => jobs.value.find((j) => j.id === jobPick.value) ?? jobs.value[0] ?? null)
+const VISIT_ROWS = computed(() => {
+  const v = visit.value
+  if (!v) return []
+  return [
+    { k: '來的勢力', v: e.contentName('faction', v.faction) ?? v.faction },
+    { k: '敵對值', v: String(v.hostility) },
+    { k: '隱蔽', v: String(v.conceal) },
+    { k: '看門的', v: `−${v.guard}%` },
+    ...(v.shop_bonus ? [{ k: '黑診所的加成', v: `+${v.shop_bonus}` }] : []),
+    { k: '曝光', v: v.exposed ? '是（已經被找到了）' : '沒有' },
+    { k: '算出來', v: `${v.raw}%` },
+    { k: '擲幾次', v: String(v.rolls) },
+  ]
+})
+</script>
+
+<template>
+  <div class="ppl" data-people-panel>
+    <div v-if="!pv" class="empty-note">安全屋沒有住戶，只能睡、存東西、躲。</div>
+    <template v-else>
+      <p class="sub k" data-people-count>住戶 {{ pv.residents.used }}／{{ pv.residents.cap }}・家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・訪客 {{ pv.visitors.now }}／{{ pv.visitors.cap }}・床 {{ pv.beds.total }}</p>
+      <div class="pp me"><span class="dot me" /><b>你</b><small>主角</small></div>
+      <div v-for="(p, i) in pv.people" :key="(p.npc ?? p.job ?? '') + p.kind + i" class="pp row" :class="{ 'is-unavailable': p.fits === false }" :data-person="p.npc ?? p.job" :data-kind="p.kind">
+        <span class="dot" :class="p.kind" />
+        <div class="who">
+          <b>{{ p.name }}</b>
+          <small>{{ KIND[p.kind] }}<template v-if="p.job_name">・{{ p.job_name }}</template><template v-if="p.room_name">・在{{ p.room_name }}</template>
+            <template v-if="p.wage !== undefined">・<MoneyTag kind="acc" :amount="p.wage" :size="11" />／週</template>
+            <template v-if="p.left_minutes !== undefined">・還剩 {{ leftText(p.left_minutes) }}</template><template v-if="p.overnight">・過夜</template></small>
+          <small v-if="p.note" :class="{ warn: p.fits === false }" data-note>{{ p.note }}</small>
+        </div>
+        <div class="acts">
+          <template v-if="p.kind === 'lodger' || p.kind === 'cohabit'">
+            <template v-if="confirming === p.npc">
+              <span class="ask">{{ p.kind === 'cohabit' ? '同居的人搬走會掉親密度。' : '他會搬走。' }}確定嗎？</span>
+              <button type="button" class="btn sm" data-confirm @click="askLeave(p.npc!)">確定</button>
+              <button type="button" class="btn sm" @click="confirming = null">取消</button>
+            </template>
+            <ReasonButton v-else sm :reason="e.home.askLeaveBlock(p.npc!)" data-ask-leave @go="askLeave(p.npc!)">請他搬走</ReasonButton>
+          </template>
+          <template v-else-if="p.kind === 'contract'"><button type="button" class="btn sm" @click="ui.openRoot('contract')">契約面板</button></template>
+          <template v-else-if="p.kind === 'visitor'">
+            <ReasonButton sm :reason="e.home.seeOffBlock(p.npc!)" data-see-off @go="run(e.home.seeOff(p.npc!), '現在送不走。')">送走</ReasonButton>
+            <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!)" data-stay @go="run(e.home.stayOver(p.npc!), '現在留不住。')">留他過夜</ReasonButton>
+            <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!, true)" data-stay-shared @go="run(e.home.stayOver(p.npc!, true), '現在留不住。')">同床</ReasonButton>
+          </template>
+          <template v-else-if="p.kind === 'staff'">
+            <ReasonButton sm :reason="e.home.fireBlock(p.job!)" data-fire @go="run(e.home.fire(p.job!), '現在辭不了。')">辭掉</ReasonButton>
+          </template>
+        </div>
+      </div>
+      <p class="h" style="margin-top: 10px">家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・週薪合計 <MoneyTag kind="acc" :amount="pv.wage_total" :size="12" />
+        <Hint title="家務">工錢是每週帳單的一項；同一個職位雇兩個，效果只算一個。缺家具的職位沒有效果。</Hint></p>
+      <div v-if="pv.exposed.length" class="exposed" data-exposed>曝光中：{{ pv.exposed.map((f) => e.contentName('faction', f) ?? f).join('、') }}（搬家可以解除）</div>
+
+      <p class="h" style="margin-top: 10px">找人</p>
+      <div class="pick">
+        <label class="sr-only" for="home-who">認識的人</label>
+        <select id="home-who" v-model="who" class="sel" data-who>
+          <option value="">挑一個認識的人……</option>
+          <option v-for="n in known" :key="n.id" :value="n.id">{{ n.name }}</option>
+        </select>
+      </div>
+      <div v-if="who" class="rows" data-who-rows>
+        <div class="line"><span>留宿（名冊上的人）</span><small>不用擲</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'lodger')" data-invite-lodger @go="run(e.home.invite(who, 'lodger'), '現在請不進來。')">請他留宿</ReasonButton></div>
+        <div class="line"><span>同居</span><small data-odds-cohabit>{{ odds(e.home.inviteChance(who)) }}</small><ReasonButton sm :reason="e.home.inviteBlock(who, 'cohabit')" data-invite-cohabit @go="run(e.home.invite(who, 'cohabit'), '現在請不進來。')">請他同居</ReasonButton></div>
+        <div class="line"><span>帶回來坐坐</span><small data-odds-bring>{{ odds(e.home.bringChance(who)) }}</small><ReasonButton sm :reason="e.home.bringBlock(who)" data-bring @go="run(e.home.bringHome(who), '現在帶不回來。')">帶他回來</ReasonButton></div>
+      </div>
+      <div v-if="jobs.length" class="rows" data-hire>
+        <div class="pick">
+          <label class="sr-only" for="home-job">家務的職位</label>
+          <select id="home-job" v-model="jobPick" class="sel" data-job>
+            <option v-for="j in jobs" :key="j.id" :value="j.id">{{ j.name }}（週薪 {{ wageText(j) }}）</option>
+          </select>
+          <label v-if="jobSel?.alt" class="chk"><input v-model="alt" type="checkbox" data-job-alt /> 看家</label>
+        </div>
+        <p v-if="jobSel?.how" class="t-fine">{{ jobSel.how }}</p>
+        <div v-if="jobSel" class="line">
+          <span>派遣來做</span><small>{{ jobSel.needs ? '要有對應的家具' : '' }}</small>
+          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, alt ? { mode: 'alt' } : {})" data-hire-btn @go="run(e.home.hire(jobSel.id, alt ? { mode: 'alt' } : {}), '現在雇不了。')">雇</ReasonButton>
+        </div>
+        <div v-if="jobSel && who" class="line">
+          <span>請他來做</span><small data-odds-hire>{{ odds(e.home.hireChance(who)) }}</small>
+          <ReasonButton sm :reason="e.home.hireBlock(jobSel.id, { npc: who })" data-hire-npc @go="run(e.home.hire(jobSel.id, { npc: who }), '現在請不動。')">請他做</ReasonButton>
+        </div>
+      </div>
+
+      <div v-if="visit" class="visit" data-visit>
+        <span>這一週有人找上門的機會 <b data-visit-chance>{{ visit.chance }}%</b></span>
+        <Hint title="上門的機率">
+          <ul class="parts"><li v-for="r in VISIT_ROWS" :key="r.k">{{ r.k }} <b>{{ r.v }}</b></li></ul>
+          <p>每週一擲一次（敵對值很高時擲兩次），中了就有人找上門；曝光之後機率更高。</p>
+        </Hint>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.ppl { margin-top: 10px; display: grid; gap: 4px; }
+.sub { margin: 0 0 4px; }
+.pp { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-ui); }
+.pp.row { align-items: flex-start; flex-wrap: wrap; }
+.who { flex: 1; min-width: 140px; display: grid; gap: 1px; }
+.who small, .pp small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.warn { color: var(--warn) !important; }
+.acts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.ask { font-size: var(--fs-fine); color: var(--warn); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; margin-top: 5px; }
+.dot.me { background: var(--a); } .dot.lodger, .dot.cohabit, .dot.contract { background: var(--ram); } .dot.visitor { background: var(--ap); } .dot.staff { background: var(--b); }
+.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sel { font: 800 var(--fs-sm) var(--font); padding: 4px 8px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
+.rows { display: grid; gap: 4px; margin-top: 6px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; background: var(--bg-2); padding: 6px 10px; font-size: var(--fs-sm); }
+.line small { color: var(--ink-3); font-size: var(--fs-fine); }
+.chk { font-size: var(--fs-sm); display: inline-flex; gap: 4px; align-items: center; }
+.exposed { color: var(--warn); font-size: var(--fs-sm); margin-top: 4px; }
+.visit { margin-top: 12px; padding: 8px 10px; background: var(--bg-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.parts { margin: 0 0 6px; padding: 0 0 0 16px; }
+@media (max-width: 560px) { .line { grid-template-columns: 1fr auto; } .line small { grid-column: 1 / -1; order: 3; } }
+</style>

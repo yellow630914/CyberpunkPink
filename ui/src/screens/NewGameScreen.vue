@@ -221,7 +221,8 @@ const demoInvite = ref(false)
 const demoAuction = ref(false)
 const demoMedia = ref(false)
 const demoChannel = ref(false)
-const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value }))
+const demoHome = ref(false)
+const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value, channel: demoOn.value && demoChannel.value, home: demoOn.value && demoHome.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
 const QUICK_REASON = '快速開始的預設角色還沒有做：這一版請從「基本資料」自己建角。'
 function quick() { ui.toast(QUICK_REASON, 'warn') }
@@ -289,6 +290,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
             <div class="setrow"><span class="nm">拍賣行常客的交情</span><span class="val">交情夠寫推薦函（不是會員）</span><button type="button" class="switch" role="switch" aria-label="拍賣行常客的交情" :aria-checked="demoAuction" :class="{ on: demoAuction }" data-demo-auction @click="demoAuction = !demoAuction" /></div>
             <div class="setrow"><span class="nm">錄影的義眼與一段素材</span><span class="val">開局就裝著內建錄影的義眼，素材庫裡有一段現成的素材</span><button type="button" class="switch" role="switch" aria-label="錄影的義眼與一段素材" :aria-checked="demoMedia" :class="{ on: demoMedia }" data-demo-media @click="demoMedia = !demoMedia" /></div>
             <div class="setrow"><span class="nm">開好的頻道</span><span class="val">開局就有一個幾百訂閱的頻道：設備裝著、一位夥伴坐製作、一份贊助</span><button type="button" class="switch" role="switch" aria-label="開好的頻道" :aria-checked="demoChannel" :class="{ on: demoChannel }" data-demo-channel @click="demoChannel = !demoChannel" /></div>
+            <div class="setrow"><span class="nm">開好的家</span><span class="val">開局就租好四號塔的單位、升到二級，擺好床、衣櫃、保險箱與一張工作台（在家睡覺、組裝）</span><button type="button" class="switch" role="switch" aria-label="開好的家" :aria-checked="demoHome" :class="{ on: demoHome }" data-demo-home @click="demoHome = !demoHome" /></div>
           </template>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ ORIGINS.find(o => o.id === q.origin)!.name }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>

@@ -13,7 +13,7 @@ import { useUi } from '../stores/ui'
 export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string }
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
-export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor'; title?: string }
+export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor' | 'resident' | 'staff'; title?: string }
 export interface MapArea { id: string; x: number; y: number; label: string; sub?: string; color?: string }
 
 const props = withDefaults(defineProps<{
@@ -157,6 +157,8 @@ function over(e: MouseEvent) {
 .t-me span { background: var(--a); color: #fff; box-shadow: 0 0 0 2px var(--bg-term), 0 0 10px var(--a); }
 .t-ally span { background: var(--ram); }
 .t-visitor span { background: var(--ap); }
+.t-resident span { background: var(--ram); }
+.t-staff span { background: var(--b); color: var(--on-a); }
 .t-enemy span { background: var(--hp); color: #fff; }
 [data-skin="net"] .tok span { box-shadow: 0 0 0 2px var(--o); }
 </style>

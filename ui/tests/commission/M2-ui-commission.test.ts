@@ -166,12 +166,12 @@ describe('2 踩點', () => {
     expect(minutes(e)).toBe(t)
   })
 
-  it('派名冊的人去踩點：灰掉並寫「還沒有開放。」', async () => {
+  it('派名冊的人去踩點：灰掉並寫引擎的句子「到名冊上派他去盯梢，週一帶回來。」', async () => {
     const { pinia, e } = setup()
     await accept(e)
     const h = await html(pinia, ScoutTab, { jobId: 'of_ui_a' })
     expect(h).toContain('data-locked="dispatch"')
-    expect(text(h.slice(h.indexOf('data-locked="dispatch"'), h.indexOf('data-locked="dispatch"') + 200))).toContain('還沒有開放。')
+    expect(text(h.slice(h.indexOf('data-locked="dispatch"'), h.indexOf('data-locked="dispatch"') + 200))).toContain('到名冊上派他去盯梢，週一帶回來。')
   })
 
   it('買情報：付現金直接揭開、不花時間、不算踩點的次數', async () => {

@@ -11,7 +11,6 @@ import { MORE_NPCS } from '../data/roster'
 import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX, START_GUIDES } from '../data/profile'
 import { PENDING } from '../data/weekly'
 import { START_MECH, type MechState } from '../data/garage'
-import { useHome } from './home'
 import { useEngine } from './engine'
 import { useUi } from './ui'
 import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
@@ -41,7 +40,7 @@ export interface SaveShape {
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
   media?: unknown
   mech?: MechState
-  /** 第 3 版：家園的 store（null 是 v2 升上來的存檔，讀的時候不動）。subnet 是舊存檔留下的欄位（子網搬進引擎之後不再使用，讀到就略過） */
+  /** 第 3 版：家園的 store（家園搬進引擎之後不再使用，讀到就略過）。subnet 是舊存檔留下的欄位（子網搬進引擎之後不再使用，讀到就略過） */
   home?: Record<string, unknown> | null
   subnet?: Record<string, unknown> | null
   /** 第 4 版：染色（key 是「uid:背包那一疊」或「slot:穿著的格子」） */
@@ -216,7 +215,7 @@ export const useGame = defineStore('game', () => {
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
       fame: { ...fame }, sexRecord: { ...sexRecord },
       pending: pending.value, guides: { ...guides }, dungeonSeed: dungeonSeed.value, vehicles: vehicles.value, mech: { ...mech },
-      home: useHome().serialize(), dyes: { ...dyes },
+      dyes: { ...dyes },
     })) as SaveShape
   }
   type SaveState = SaveShape
@@ -246,7 +245,7 @@ export const useGame = defineStore('game', () => {
     if (typeof d.dungeonSeed === 'number') dungeonSeed.value = d.dungeonSeed
     if (Array.isArray(d.vehicles)) vehicles.value = [...d.vehicles]
     if (d.mech) Object.assign(mech, structuredClone(d.mech))
-    if (d.home) useHome().hydrate(d.home)
+    // d.home 是舊存檔（第 3 版）的家園：家園搬進引擎之後不再存在畫面的 store，讀到就略過
     if (d.dyes) { for (const k of Object.keys(dyes)) delete dyes[k]; Object.assign(dyes, sanitizeDyes(d.dyes)) }
   }
   function saveMeta(kind: '手動' | '自動' | '快照' = '手動') {
