@@ -46,3 +46,9 @@ M5-idol（`popularity`）、M5-channel（`flow_tier`）、M5-skill-opinion-b（�
 ## 完成時回報
 
 改了哪些檔、測試結果、M3-skill-net-b 的缺口這一張收了哪幾條、還剩哪幾條要核心（給 M5 的審查或修正批）、「企業的蕾絲」怎麼認的。
+
+## 做完了（2026-12-02）
+
+- 做的：`engine/src/features/netcombat/crowd.ts`（召集、圍觀、效果 `net.crowd`、掛點與修正）、`crowdstate.ts`（讀法，out.ts 的釘住用）；`model.ts` 規則表多 `crowd`（`watch_pin` −4、`rally_pop` 40、`lace_prefix`／`lace_except`／`watch_quiet`）；`out.ts` 的釘住行動與 `pinUnit` 圍觀時擋企業蕾絲；`view.ts` 的 `netBattleView.crowd`；`index.ts` 安裝與匯出；fixtures `streamer.ts`（圍觀）、`idol.ts`（召集）的內海欄換成 `net.crowd`；`M3-skill-net-b.test.ts` 兩處期望跟著改；新測試 `engine/tests/features/M5-crowd.test.ts`（28 條）。
+- 場地記號：核心的 `battle.field` 只收數字、字串、布林，所以工單寫的 `field.crowd` 物件攤平成 `crowd:rally`（受益的一邊）、`crowd:rally:until`／`:load`／`:by`、`crowd:rally:cover:<格>`／`:hp:<格>`（還原用）、`crowd:watch`（放的人）、`crowd:watch:side`；`crowdOf(battle)` 讀回 `{ rally?, watch? }`。
+- 人氣的灰掉：技能的 `when` 沒有「人氣至少多少」這個鍵（`abilities` 不在這張的路徑），所以人氣門檻由效果自己擋（丟 `BattleBlocked`，原因「親衛隊還叫不動這麼多人（人氣要 40）。」，整步不成立、狀態不變）；圓環上召集的按鈕不會先灰掉。要灰掉：`abilities` 的 `WhenDef` 加 `pop_min`、`whenBlocks` 呼叫 netcombat 匯出的 `rallyBlocks`（已備好）。

@@ -715,7 +715,7 @@
 
 ```json
 "opinion_setup": {
-  "topic": { "kind": "firefight", "rounds": 4,
+  "topic": { "kind": "douse", "rounds": 4,
              "involves": { "factions": ["<target_faction>"], "people": ["<client>"], "types": ["scandal"] },
              "scores": "大眾議題或偶像的醜聞（看委託人是誰）" },
   "opponent": { "id": "pr_tabloid", "strength": "照共通規則" },
@@ -991,7 +991,7 @@
 
 ### 滅火（`ct_type_firefight`）
 
-- **主面**：輿論。決定性的一步是守住：議題的類型 `firefight`，你是公關，開場佔著主流那一排的兩格，對手從街頭的一格打上來；結算時分數比對手高算達成。萬華鏡不會當滅火的對手。
+- **主面**：輿論。決定性的一步是守住：議題的類型 `douse`，你是公關，開場佔著主流那一排的兩格，對手從街頭的一格打上來；結算時分數比對手高算達成。萬華鏡不會當滅火的對手。
 - **委託人**：被拍的名媛、偶像的事務所、企業的公關部、委託人自己（`cm_pr_skeleton`）。
 - **目標勢力**（手上有料的那一方）：狗仔、另一個主播、對立的企業、勒索的人、牆報。
 - **常抽的地圖**（現實的階段）：片場、旅館、公寓、俱樂部、小辦公室。
@@ -1022,7 +1022,7 @@
 
 ```json
 "opinion_setup": {
-  "topic": { "id": "tp_<generated>", "kind": "firefight", "rounds": 6,
+  "topic": { "id": "tp_<generated>", "kind": "douse", "rounds": 6,
              "involves": { "factions": [], "people": ["<client>"], "types": ["scandal", "gossip"] },
              "scores": "偶像的醜聞（委託人是偶像）／大眾議題（企業）" },
   "opponent": { "id": "pr_<leaker>", "strength": "照共通規則" },
@@ -2339,7 +2339,7 @@ DATA 9.1 節的 `topic` 加一欄 `category`，其餘照舊。議題模板存在
 ```
 
 - `category` 的值：`scandal` 醜聞、`crime` 犯罪、`product` 商品、`person` 人物、`policy` 政策、`affair` 緋聞、`circle` 圈子。
-- `kind` 的值：`ignite` 引爆、`smear` 抹黑、`firefight` 滅火、`whitewash` 洗白、`frame` 嫁禍。嫁禍另外帶 `must_hold`（指定的那一格）。
+- `kind` 的值：`ignite` 引爆、`smear` 抹黑、`douse` 滅火、`whitewash` 洗白、`frame` 嫁禍。嫁禍另外帶 `must_hold`（指定的那一格）。
 - `opponent.strength` 不寫的時候照 DATA 6.3 節。
 
 ## 委託系列的範例

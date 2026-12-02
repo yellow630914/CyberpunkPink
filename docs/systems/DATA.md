@@ -638,6 +638,8 @@
 | `once` | 每場一次的行動：收買、找上門，各寫觸發的條件 |
 | `mimic` | 只有「另一個主播」（第一手的潔絲，`pr_jess`）：模擬抽牌，每回合隨機開放幾種行動 |
 
+資料裡寫 `murmur` 與 `whisper` 都收，`murmur` 是 `whisper` 的別名（暫定；之後統一寫 `whisper`）。滅火的議題類型是 `douse`（舊寫法 `firefight` 作廢）。
+
 格子的 id：`doujin` 同人圈、`tape` 帶子街、`fanclub` 應援圈、`sakura` 緋櫻映畫、`kaleido` 萬華鏡、`nightingale` 夜鶯直播、`wall` 牆報、`whisper` 街上的耳語、`relay` 地下轉播站。
 
 ```json
@@ -952,13 +954,18 @@
 }
 ```
 
-- `from_links` 的每一列對應前面的階段或輔助面給出的一個連動。拿到了就套用，沒拿到就沒有。
+- `from_links` 的每一列對應前面的階段或輔助面給出的一個連動。拿到了就套用，沒拿到就沒有。套用順序：`base` → 每一個拿到的 `from_links` → 分支的 `open` → 技能給的開場。**目前能寫的連動鍵**只有 `add_card`、`voice`、`wind`、`cells`、`opponent_pr_first_round`（第一回合對手少幾點公關）；`deny_first_null`、`opponent_pr_per_round`、`opponent_strength`、`opponent_fuel`、`reveal_opponent`、`base_whitewash` 是 COMMISSION_TEMPLATES 寫了、引擎還沒接的鍵。
+- `opponent` 可以是內容的 id（`pr_*`）或整筆；寫 `pr_generic` 而內容裡沒有這個 id 時，當作沒給對手、用通用公關，強度由 `opponent.strength` 帶。`topic` 沒寫 `rounds` 時決定性的一場是 6、其餘是 4；`topic.scores` 空著時從預設的四列（`preset_*`）隨機挑一列，`topic.types` 可以蓋掉類型的預設（議題涉及的素材類型）。生成的委託議題 id 是 `tp_<委託 id>`，名字是「類型名：勢力名」。
 - 短的輿論戰（非最後階段）把 `rounds` 寫成 4。
 - 手寫的委託另外可以用這幾個欄位：
   - `topic.category`：議題的題材（醜聞、人物、圈子、政策……），給 AI 與生成看；`kind` 留給開場的類型。
   - `opponent.named`：對手的公關由一位具名的人坐鎮（寫具名敵人或固定 NPC 的 id），只影響描寫與事件。
   - `from_flags`：和 `from_links` 一樣的寫法，但讀的是特殊任務的旗標（例如前一個任務點的選擇）。
   - `cells_by_flag`：照旗標決定玩家開場佔哪些格子。
+
+### 9.1a 紀錄的來源資料（`record` 欄位）
+
+事件、遭遇（`encounter`）與發起功能的 `origin` 可以帶一筆 `record`，告訴媒體這件事留下的紀錄長什麼樣（暫定）。只認這幾個鍵，其餘忽略：`type`（戰鬥 `battle`、醜聞、罪證 `crime`、親密 `intimate`、名人、日常 `daily`）、`involves`（勢力與人）、`celebrity`、`hq`（高畫質）、`live`（直播過的）、`lost`（敗的畫面）、`adult`、`self`（畫面裡有你）、`exclusive`、`no_rec`（不准錄）、`tags`（題材標籤，內容篩選用）。沒寫的類型預設：戰鬥 `battle`、場景 `intimate`、事件 `daily`、委託階段的現實 `battle`、內海 `crime`。事件的 `footage` 效果另外可以直接給一段素材（品質預設 2、來歷預設 `event`、標題最多 60 字）。
 
 ### 9.2 直播目標
 
