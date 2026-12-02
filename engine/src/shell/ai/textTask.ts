@@ -1,0 +1,73 @@
+// L7 外殼：AI 任務 text（文字槽；dev/work/M5-core-ai.md；dev/adr/0020 第十一節；AI_TASKS 4.5 節 stream_goal、stream_chat、footage_caption 的寫法）。
+//
+// 把狀態裡程式寫的一段字（k.texts 的一格）換成 AI 寫的。輸入：說明、這一格的上下文（玩家自己寫的字原樣放進去，不篩選、不改寫）、每一欄的字數上限與句數、可以出現的名字；
+// 輸出：每一欄一個字串，或（寫了 lines 的欄）一串字串，不收任何別的欄位。驗證用 checkTextOut：長度（超過不截斷，算不過）、句數、不含清單以外的具名角色；
+// 重試照設定的次數；退路是 null：不寫回，原本的字留著。文字槽改不了任何數字——這個任務連數字欄位都不收。
+
+import type { TextLimit, TextOut } from '../../core/action/texts'
+import { checkTextOut } from '../../core/action/texts'
+import { worldRulesText } from './sceneTasks'
+import type { TaskDef, TaskRegistry } from './tasks'
+
+/** 任務的 id。 */
+export const TEXT_TASK = 'text'
+
+/** text 收到的輸入。roster 是遊戲裡所有已知的名字，只拿來驗證，不放進請求。 */
+export interface TextInput {
+  slot: string
+  describe: string
+  limits: Record<string, TextLimit>
+  context: Record<string, unknown>
+  /** 可以出現的名字（稱呼也算） */
+  names: string[]
+  roster: string[]
+}
+
+const SYSTEM = [
+  '你替遊戲裡的一格文字重寫它的字，用 submit_text 的格式交出每一欄的字。',
+  '1. 只寫文字：不給任何數字欄位、不加 <limits> 沒有的欄；每一欄不能超過它寫的字數，要有句數的欄就照句數給一串。',
+  '2. <context> 是這一格的情況，字要和它一致，不要編造它沒有的資訊。',
+  '3. 文字裡要提到人，只能用 <names> 裡的名字；不要出現別的具名角色。',
+  '4. 玩家寫的字只拿來參考氣氛。',
+  '5. 只回 JSON：{ "<欄>": "…" } 或 { "<欄>": ["…", …] }，不要多的欄位。',
+].join('\n')
+
+/** 給 AI 看的每一欄的限制。 */
+export function limitsText(limits: Record<string, TextLimit>): string {
+  return Object.entries(limits).map(([key, l]) => `${key}：${l.lines ? `${l.lines[0] === l.lines[1] ? l.lines[0] : `${l.lines[0]}～${l.lines[1]}`} 句（字串陣列），每句不超過 ${l.max} 字` : `一段字，不超過 ${l.max} 字`}`).join('\n')
+}
+
+/** 給 AI 看的上下文：字串原樣一行一個，其他的用 JSON（玩家寫的字不經任何處理）。 */
+export function contextText(context: Record<string, unknown>): string {
+  return Object.entries(context).map(([k, v]) => `${k}：${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n')
+}
+
+/** <input> 的機器可讀版（假的服務商與測試讀）：不含 roster。 */
+export const textInputJson = (input: TextInput): Record<string, unknown> => ({ slot: input.slot, limits: input.limits, names: input.names, context: input.context })
+
+export function registerTextTask(tasks: TaskRegistry): void {
+  const task: TaskDef<TextInput, TextOut | null> = {
+    id: TEXT_TASK, owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback',
+    schema: {
+      name: 'submit_text',
+      schema: { type: 'object', additionalProperties: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] } },
+    },
+    build: (input) => ({
+      system: [SYSTEM, worldRulesText()].join('\n'),
+      sections: [
+        ['task', input.describe],
+        ['limits', limitsText(input.limits)],
+        ['names', input.names.length > 0 ? input.names.join('、') : '（沒有：不要提到任何人名）'],
+        ['context', contextText(input.context)],
+        ['input', JSON.stringify(textInputJson(input), null, 1)],
+      ],
+    }),
+    check: (raw, input) => {
+      const r = checkTextOut(input.limits, raw, { names: input.names, roster: input.roster })
+      return r.problems.length > 0 ? { ok: false, errors: r.problems } : { ok: true, value: r.out }
+    },
+    // 退路：不寫回，原本的字留著
+    fallback: () => null,
+  }
+  tasks.register(task)
+}

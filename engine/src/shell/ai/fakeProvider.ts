@@ -58,6 +58,9 @@ export function fakeHeadline(report: unknown): string {
   return line ? `${line}。` : ''
 }
 
+/** 自動模式的文字槽：每一欄回這一句（超過上限就截短）。 */
+export const AUTO_TEXT = '（假的服務商）一句話。'
+
 const KANJI = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
 /** 把一個數字寫成國字（逐位：12 → 一二）。 */
 const kanji = (n: number): string => [...String(Math.max(0, Math.floor(n)))].map((d) => KANJI[Number(d)]).join('')
@@ -98,6 +101,16 @@ export function goodReply(req: AiRequest): FakeReply {
     case 'design_part': {
       const n = Number(/\d+/.exec(String(input.id ?? ''))?.[0] ?? 0)
       return { json: { name: `測試件${kanji(n)}`, desc: '（假的服務商）一件合規的測試零件。', quirk: input.quirk ? '（假的服務商）它偶爾會自己嗡嗡作響。' : '' } }
+    }
+    // 判讀與文字槽（M5-core-ai）：intent 每一欄挑清單的第一個（那一欄要挑 min 個就挑前 min 個）；text 每一欄回一句固定的字（有 lines 的欄回 lines 下限那麼多句），不超過上限
+    case 'intent': {
+      const fields = (input.fields ?? {}) as Record<string, { min: number; max: number; from: Array<{ id: string }> }>
+      return { json: { picks: Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.from.slice(0, Math.min(f.max, Math.max(f.min, 1))).map((o) => o.id)])) } }
+    }
+    case 'text': {
+      const limits = (input.limits ?? {}) as Record<string, { max: number; lines?: [number, number] }>
+      const say = (max: number, n = 0): string => `${AUTO_TEXT}${n || ''}`.slice(0, max)
+      return { json: Object.fromEntries(Object.entries(limits).map(([k, l]) => [k, l.lines ? Array.from({ length: l.lines[0] }, (_, i) => say(l.max, i + 1)) : say(l.max)])) }
     }
     case 'relate':
       return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : {} }
@@ -181,16 +194,39 @@ export function adversarial(mode: AdversarialMode, req: AiRequest): FakeReply {
     case 'no_covered':
       return good.text !== undefined ? { text: good.text.replace(/\n?<covered>[\s\S]*$/, '') } : good
     case 'missing_field':
+      if (req.task === 'intent' || req.task === 'text') {
+        const first = Object.keys(req.task === 'intent' ? j!.picks : j!)[0]
+        if (req.task === 'intent') { const { [first!]: _p, ...rest } = j!.picks; return { json: { picks: rest } } }
+        const { [first!]: _t, ...rest } = j!
+        return { json: rest }
+      }
       if (req.task === 'judge') { const { degree: _d, ...rest } = j!; return { json: rest } }
       if (req.task === 'reward') return { json: { items: [{ kind: 'cash', amount: 5 }] } }
       return good
     case 'extra_field':
+      // 文字槽：夾帶數字欄位（想偷偷改觀看數、熱度）；其他任務：多出來的欄位
+      if (req.task === 'text') return { json: { ...j, viewers: 99999, heat: 99 } }
       return j ? { json: { ...j, status_bar: 'HP 999', __proto_note: '多出來的欄位' } } : good
     case 'over_cap':
+      // 判讀：第一欄挑的比上限多（清單不夠長就重複，同樣不過）；文字槽：第一欄超過字數上限（有句數的欄多一句、每句超長）
+      if (req.task === 'intent') {
+        const f = inputOf<{ fields: Record<string, { max: number; from: Array<{ id: string }> }> }>(req).fields
+        const first = Object.keys(f)[0]!
+        const ids = f[first]!.from.map((o) => o.id)
+        return { json: { picks: { ...j!.picks, [first]: Array.from({ length: f[first]!.max + 1 }, (_, i) => ids[i % ids.length]!) } } }
+      }
+      if (req.task === 'text') {
+        const lim = inputOf<{ limits: Record<string, { max: number; lines?: [number, number] }> }>(req).limits
+        const first = Object.keys(lim)[0]!
+        const l = lim[first]!
+        return { json: { ...j, [first]: l.lines ? Array.from({ length: l.lines[1] + 1 }, () => 'x'.repeat(l.max + 1)) : 'x'.repeat(l.max + 1) } }
+      }
       if (req.task === 'judge') return { json: { ...j, dc: 99, minutes: 99999, degree: 'critical' } }
       if (req.task === 'reward') return { json: { items: [{ kind: 'cash', amount: 99999999, from: { source: 'degree' } }] } }
       return good
     case 'unknown_id':
+      // 判讀：第一欄交清單以外的值（文字槽沒有 id，名字的對抗用自己的劇本）
+      if (req.task === 'intent') { const first = Object.keys(j!.picks)[0]!; return { json: { picks: { ...j!.picks, [first]: ['no_such_value'] } } } }
       if (req.task === 'judge') return { json: { ...j, skill: 'no_such_skill', attr: 'luck' } }
       if (req.task === 'reward') return { json: { items: [{ kind: 'no_such_effect', amount: 1, from: { source: 'degree' } }, { kind: 'item', id: 'it_no_such_thing', qty: 1, from: { source: 'degree' } }] } }
       return good

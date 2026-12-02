@@ -29,7 +29,7 @@ const note = (path: string, from: unknown, to: unknown, notice: string, limit?: 
 
 // ---- 世界的固定規則（PROMPTS 4 節 H5、H16、H17；使用者 2026-11-25：玩家可以改寫或刪掉，預設帶著） ----
 
-/** 預設的世界固定規則；玩家改過的版本由 AI 工坊（M5）換掉這一份。 */
+/** 預設的世界固定規則；玩家改過的版本由 AI 工坊換掉這一份（AI 工坊接上引擎在 M7，MIGRATION 第 6 節）。 */
 export const WORLD_RULES_DEFAULT: readonly string[] = [
   'H5 所有角色都是成年人；不以幼態描寫任何人。',
   'H16 不寫血腥：受傷與倒下用狀態與動作帶過，不寫斷肢、內臟、大量出血的細節。',
