@@ -617,6 +617,13 @@ export interface FurnitureRow {
   data?: Record<string, unknown>
 }
 
+/** 待擺放的家具（搬家時舊家的家具收到新家的清單；DOWNTIME 7.2）：還沒有位置，保留原本的 uid（箱子的內容照那個 uid 跟著走）與實例資料。 */
+export interface PendingFurn {
+  uid: string
+  item: string
+  data?: Record<string, unknown>
+}
+
 export type ResidentKind = 'lodger' | 'cohabit'
 export const RESIDENT_KINDS: readonly ResidentKind[] = ['lodger', 'cohabit']
 
@@ -658,6 +665,42 @@ export interface Visitor {
   shared?: boolean
 }
 
+/** 店面一週結算留下的紀錄（shopModel.ts 的 ShopLast 就是它）。 */
+export interface ShopLast {
+  /** 結算的是哪一週（帳單的週編號） */
+  week: number
+  /** 經營結果：四級，或沒有營業（closed） */
+  result: 'critical' | 'success' | 'fail' | 'fumble' | 'closed'
+  /** 沒營業的原因：沒有店長也沒有人待滿一班（no_manager）、營運費沒付成（upkeep） */
+  closed?: 'no_manager' | 'upkeep'
+  /** 誰擲的 */
+  by?: 'pc' | 'manager' | 'hired'
+  natural?: number
+  total?: number
+  dc?: number
+  income: number
+  upkeep: number
+}
+
+/** 一間開起來的店面（M5-shop；DOWNTIME 7.11）。 */
+export interface ShopRow {
+  /** shop_kind 的 id */
+  kind: string
+  /** 名冊上的人當店長（雇來的店長是家務裡的 manager，不記在這裡） */
+  manager?: string
+  /** 人偶館：內容篩選關掉「人偶晶片的失憶工作」時只能開清醒的店 */
+  awake?: boolean
+  /** 開店的時間（總分鐘） */
+  opened: number
+  /** 這一週主角待在店裡工作的分鐘（每個週一結算後歸零） */
+  week: { minutes: number }
+  /** 現在在第幾階段（從 0 起算） */
+  stage: number
+  /** 在自己的店累計工作的分鐘 */
+  minutes_total: number
+  last?: ShopLast
+}
+
 export interface Base {
   /** 就是住處（residence）的 id：一個人同一處只租一次 */
   id: string
@@ -690,10 +733,14 @@ export interface Base {
   construction: Construction | null
   /** 買斷時付的價錢（賣回的底價） */
   buy_price?: number
-  /** 三級一樓選的店面種類（M5-shop 讀） */
+  /** 三級一樓選的店面種類（升級時選的；開店的時候照它，shop.open 可以改選；M5-shop） */
   shop?: string
+  /** 開起來的店面（shop.open 之後才有；工單寫成 Base.shop，名字已經被上面那一欄用掉了；M5-shop） */
+  store?: ShopRow
   /** 擺好的家具（M5-home-furnish） */
   furniture: FurnitureRow[]
+  /** 待擺放的家具（搬家時舊家的家具收到這裡，由玩家重新擺；擺好之前箱子裡的東西照樣在、可以取用；M5-home-links） */
+  pending: PendingFurn[]
   /** 玩家改選的房間用途，鍵是版面 zones 的字母；條件不再滿足（或和預設一樣）時會被拿掉 */
   rooms: Record<string, { use?: string }>
   /** 儲物：鍵是儲物家具的 uid，或 'hidden'（暗格）；每一格是一串物品（id 加實例資料一樣的併成一疊） */
@@ -752,9 +799,34 @@ function readBase(id: string, raw: unknown): Base | null {
     pool: raw.pool === 'cash' ? 'cash' : 'cred', arrears: nat(raw.arrears), locked: raw.locked === true, conceal: nat(raw.conceal),
     mods: Array.isArray(raw.mods) ? raw.mods.filter(isText) : [], exposed_to: Array.isArray(raw.exposed_to) ? raw.exposed_to.filter(isText) : [],
     ...(raw.fake_id === true ? { fake_id: true } : {}), construction: c,
-    ...(isSafeInt(raw.buy_price) && raw.buy_price >= 0 ? { buy_price: raw.buy_price } : {}), ...(isText(raw.shop) ? { shop: raw.shop } : {}),
-    furniture: readFurniture(raw.furniture), rooms: readRoomChoices(raw.rooms), stash: readStash(raw.stash), safe_cash: nat(raw.safe_cash),
+    ...(isSafeInt(raw.buy_price) && raw.buy_price >= 0 ? { buy_price: raw.buy_price } : {}), ...(isText(raw.shop) ? { shop: raw.shop } : {}), ...readStore(raw.store),
+    furniture: readFurniture(raw.furniture), pending: readPending(raw.pending), rooms: readRoomChoices(raw.rooms), stash: readStash(raw.stash), safe_cash: nat(raw.safe_cash),
     residents: readResidents(raw.residents), staff: readStaff(raw.staff), visitors: readVisitors(raw.visitors), asked: readAsked(raw.asked),
+  }
+}
+
+const RESULTS = ['critical', 'success', 'fail', 'fumble', 'closed']
+const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
+
+function readLast(v: unknown): ShopLast | undefined {
+  if (!isRecord(v) || !isSafeInt(v.week) || !RESULTS.includes(v.result as string)) return undefined
+  const roll = ['natural', 'total', 'dc'].map((f) => [f, num(v[f])] as const).filter(([, n]) => n !== undefined)
+  return {
+    week: v.week, result: v.result as ShopLast['result'], ...(v.closed === 'no_manager' || v.closed === 'upkeep' ? { closed: v.closed } : {}),
+    ...(v.by === 'pc' || v.by === 'manager' || v.by === 'hired' ? { by: v.by } : {}), ...Object.fromEntries(roll), income: nat(v.income), upkeep: nat(v.upkeep),
+  } as ShopLast
+}
+
+/** 店面的欄位：格式不對的整個略過（回傳要攤進 Base 的片段）。 */
+function readStore(v: unknown): { store?: ShopRow } {
+  if (!isRecord(v) || !isText(v.kind)) return {}
+  const w = isRecord(v.week) && isSafeInt(v.week.minutes) && v.week.minutes > 0 ? v.week.minutes : 0
+  const last = readLast(v.last)
+  return {
+    store: {
+      kind: v.kind, ...(isText(v.manager) ? { manager: v.manager } : {}), ...(v.awake === true ? { awake: true } : {}), opened: nat(v.opened), week: { minutes: w },
+      stage: isSafeInt(v.stage) && v.stage >= 0 && v.stage <= 9 ? v.stage : 0, minutes_total: nat(v.minutes_total), ...(last ? { last } : {}),
+    },
   }
 }
 
@@ -810,6 +882,18 @@ function readFurniture(v: unknown): FurnitureRow[] {
     if (!isSafeInt(r.x) || !isSafeInt(r.y) || r.x < 0 || r.y < 0 || !(ROTS as readonly unknown[]).includes(r.rot)) continue
     seen.add(r.uid)
     out.push({ uid: r.uid, item: r.item, sheet: r.sheet, x: r.x, y: r.y, rot: r.rot as Rot, ...(isRecord(r.data) ? { data: JSON.parse(JSON.stringify(r.data)) as Record<string, unknown> } : {}) })
+  }
+  return out
+}
+
+function readPending(v: unknown): PendingFurn[] {
+  if (!Array.isArray(v)) return []
+  const seen = new Set<string>()
+  const out: PendingFurn[] = []
+  for (const r of v) {
+    if (!isRecord(r) || !isText(r.uid) || seen.has(r.uid) || !isText(r.item)) continue
+    seen.add(r.uid)
+    out.push({ uid: r.uid, item: r.item, ...(isRecord(r.data) ? { data: JSON.parse(JSON.stringify(r.data)) as Record<string, unknown> } : {}) })
   }
   return out
 }
@@ -951,4 +1035,10 @@ export interface LegacyHome {
 export function legacyHome(state: Pick<GameState, 'ext'>): LegacyHome | null {
   const b = mainBase(state)
   return b ? { id: b.residence, deposit: b.deposit, pool: b.pool, arrears: b.arrears, locked: b.locked } : null
+}
+
+/** 這一處的店面沒了（退租、賣掉）：名冊上的店長放回去，拿掉他的 busy（M5-shop）。 */
+export function storeReleaseChanges(state: Pick<GameState, 'actors'>, b: Pick<Base, 'store'>): Change[] {
+  const m = b.store?.manager
+  return m && state.actors[m] ? [{ op: 'actor.condition', id: m, condition: 'busy', remove: true }] : []
 }

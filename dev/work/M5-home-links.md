@@ -47,3 +47,9 @@ M5-home-furnish（條件與計數器）、M5-shop（`at_own_shop`）、M5-media-
 
 ## channel-shows 留下的（2026-11-26）
 - V17：棚內設備在「住處或轉播站」算。channel 現在只認自己的住處；在 `features/channel/gear.ts` 的 `gearValue` 加轉播站的條件。
+
+## 做完了（cpp-feature，2026-12-02）
+
+引擎改的：`craft/`（`model.ts` 工作間判斷與 `home_workshop` 規則、`preview.ts` 難度多一行「工作間」與背包之外的零件、`swap.ts`、`assemble.ts`、`salvage.ts`、新檔 `stock.ts`：掛點 `craft.stock` 與用掉箱子裡的料）、`cyberware/`（`surgery.ts` 診療室與侵入度、`repair.ts`、`model.ts` 的 `home_surgery_max`）、`medical/`（`common.ts`、`surgery.ts`）、`rest/`（`ops.ts`：診療室算處理過、睡覺時傳旗標；`model.ts`）、`dive/`（`options.ts` 家裡的接入點、`ops.ts` 登出站回原位、`model.ts` 的 `body.map`）、`sink/`（`model.ts`、`weekly.ts`：`decay.snug`）、`media/cut.ts`（轉播站）、`channel/gear.ts`（V17：棚內設備在轉播站也算）、`home/`（`model.ts` 的 `Base.pending`、`ops.ts` 搬家、`place.ts` 從待擺放擺、`stash.ts` 待擺放的箱子與 `craft.stock` 用的函式、`sleep.ts` 睡在哪、`index.ts` 的 `home_take` 多收 `uid` 與回答 `craft.stock`、`view.ts`）。測試 `engine/tests/features/M5-home-links.test.ts`（40 條）；因規格改變而改預期的既有測試：M4-craft（真的 home 加 craft 的那一條）、M4-sink（`decay` 多一格 `snug`）、M5-home-furnish（搬家家具搬走）。
+
+要點與回報見總指揮收到的報告（暫定讀法、工單沒寫但做了的、和設計書不一致的）。

@@ -77,6 +77,8 @@ export interface CraftRules {
   self_home_level: number
   /** 條件 ability（daily: 'workshop'）成立時檢定 +這麼多，超規的修正減半（無條件進位） */
   workshop_bonus: number
+  /** 在家的工作間自己做（家園有裝才看；DOWNTIME 7.4）：組裝難度加減這麼多（負的是容易）、換零件花的時間乘這個倍數（0～1，暫定：減半） */
+  home_workshop: { dc: number; swap_time_mult: number }
   /** 自己組裝的檢定用哪一項屬性與基本功：義體用義體學、武器與護甲用機械、全生體用醫療（CRAFTING 10.1 節） */
   attr: AttrId
   skills: { cyberware: string; mech: string; bio: string }
@@ -99,6 +101,7 @@ export const DEFAULT_CRAFT_RULES: CraftRules = {
   minutes: 240,
   self_home_level: 2,
   workshop_bonus: 2,
+  home_workshop: { dc: -1, swap_time_mult: 0.5 },
   attr: 'tech',
   skills: { cyberware: 'cyberware', mech: 'mechanics', bio: 'medicine' },
   makers: {
@@ -129,6 +132,14 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   for (const f of ['salvage_minutes', 'swap_minutes'] as const) if (e[f] !== undefined && !(isSafeInt(e[f]) && (e[f] as number) >= 0 && (e[f] as number) <= 10_080)) p.push(`${f} 要是 0～10080 的整數（分鐘）`)
   if (e.minutes !== undefined && !(isSafeInt(e.minutes) && e.minutes >= 0 && e.minutes <= 10_080)) p.push('minutes 要是 0～10080 的整數（分鐘）')
   if (e.self_home_level !== undefined && !(isSafeInt(e.self_home_level) && e.self_home_level >= 0 && e.self_home_level <= 3)) p.push('self_home_level 要是 0～3 的整數')
+  if (e.home_workshop !== undefined) {
+    const h = e.home_workshop
+    if (!isRecord(h)) p.push('home_workshop 要是 { dc, swap_time_mult }')
+    else {
+      if (h.dc !== undefined && !(isSafeInt(h.dc) && h.dc >= -10 && h.dc <= 10)) p.push('home_workshop.dc 要是 −10～10 的整數（組裝難度的加減）')
+      if (h.swap_time_mult !== undefined && !isRatio(h.swap_time_mult)) p.push('home_workshop.swap_time_mult 要是 0～1 的數字（換零件的時間乘它）')
+    }
+  }
   if (e.attr !== undefined && !(ATTR_IDS as readonly unknown[]).includes(e.attr)) p.push(`attr 要是屬性的 id（${ATTR_IDS.join('、')}）`)
   if (e.skills !== undefined) {
     if (!isRecord(e.skills)) p.push('skills 要是 { cyberware, mech, bio }：每一項是基本功的 id')
@@ -165,6 +176,11 @@ export function craftRules(k: Pick<Kernel, 'content'>): CraftRules {
   if (ok('dc')) out.dc = [...(e.dc as number[])]
   for (const f of ['brand_step', 'seam_step', 'overspec_step', 'bridge_step', 'minutes', 'self_home_level', 'workshop_bonus', 'reject_sink'] as const) if (ok(f)) out[f] = e[f] as number
   for (const f of ['salvage_base', 'salvage_per_skill', 'salvage_max', 'salvage_minutes', 'swap_minutes', 'swap_shop_ratio'] as const) if (ok(f)) out[f] = e[f] as number
+  if (ok('home_workshop')) {
+    const h = e.home_workshop as Record<string, unknown>
+    if (h.dc !== undefined) out.home_workshop.dc = h.dc as number
+    if (h.swap_time_mult !== undefined) out.home_workshop.swap_time_mult = h.swap_time_mult as number
+  }
   if (ok('attr')) out.attr = e.attr as AttrId
   if (ok('skills')) for (const [key, v] of Object.entries(e.skills as Record<string, unknown>)) if (key in out.skills && isText(v)) out.skills[key as keyof CraftRules['skills']] = v
   // makers 有一項格式不對就整個 makers 不收（bad 只看第一個字）：逐欄檢查，好的欄位照收
@@ -249,15 +265,32 @@ export function craftHere(k: Kernel, state: GameState): (CraftFacility & { type:
   return null
 }
 
-/** 有工作台的地方：帶 craft 的設施，或住處（條件 at_home，等級至少 self_home_level）。 */
-export function workbenchHere(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): boolean {
-  if (craftHere(k, state)) return true
-  return k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home', level_min: rules.self_home_level }, { state, stats: k.stats, timeRules: k.timeRules })
+const ctxOf = (k: Kernel, state: GameState) => ({ state, stats: k.stats, timeRules: k.timeRules })
+
+/** 家園有沒有裝（有人註冊 home_use 就看家具；沒有就照 M4 原樣只看住處的等級）。 */
+export const homeInstalled = (k: Pick<Kernel, 'conditions'>): boolean => k.conditions.kinds().includes('home_use')
+
+/** 在家園的工作間（有一間房現在的用途是工作間：工作台、手術椅或整備架；M5-home-links）。家園沒裝是 false。 */
+export function atHomeWorkshop(k: Kernel, state: GameState): boolean {
+  return homeInstalled(k) && k.conditions.test({ kind: 'at_home', use: 'workshop' }, ctxOf(k, state))
 }
 
-/** 自己組裝的地方：住處（條件 at_home，等級至少 self_home_level）或帶 craft 的設施。 */
+/**
+ * 在家的工作間自己做嗎：站的不是帶 craft 的設施、家園有裝、而且人在一處有工作間的住處（難度 −1、換零件時間減半的條件）。
+ */
+export const homeWorkroom = (k: Kernel, state: GameState): boolean => !craftHere(k, state) && atHomeWorkshop(k, state)
+
+/** 有工作台的地方：帶 craft 的設施，或住處。家園沒裝：住處的等級至少 self_home_level（條件 at_home 的 level_min，M4 原樣）；裝了：住處有工作間（at_home 的 use: workshop）。 */
+export function workbenchHere(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): boolean {
+  if (craftHere(k, state)) return true
+  if (homeInstalled(k)) return atHomeWorkshop(k, state)
+  return k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home', level_min: rules.self_home_level }, ctxOf(k, state))
+}
+
+/** 自己組裝的地方：住處（有工作間；家園沒裝是等級夠）或帶 craft 的設施。 */
 export function selfPlaceBlock(k: Kernel, state: GameState, rules: CraftRules = craftRules(k)): string | null {
-  return workbenchHere(k, state, rules) ? null : '自己組裝要在有工作台的住處（二級以上）或有工作台的店面。'
+  if (workbenchHere(k, state, rules)) return null
+  return homeInstalled(k) ? '自己組裝要在有工作間的住處（擺了工作台）或有工作台的店面。' : '自己組裝要在有工作台的住處（二級以上）或有工作台的店面。'
 }
 
 /** 組裝的人是主角或隊上的人嗎。 */

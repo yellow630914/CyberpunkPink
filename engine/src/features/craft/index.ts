@@ -10,8 +10,10 @@
 //   內容  craft_rule（規則表，overridable；id: default；DEFAULT_CRAFT_RULES）；設施種類（world 的 facility_type）多讀 craft: { by: 'shop' | 'doujin' | 'factory', brand? }（載入之後 ready 檢查格式）；
 //         物品（類別 blueprint）多讀 teaches：設計圖的 id（ready 檢查查得到）
 //   效果  blueprint { id }：學會一張設計圖（內建的來源才收，ai: false）
-//   條件  用到別人登記的：at_facility（站的設施帶 craft）、at_home（level_min：住處的等級）、ability（daily: 'workshop'：工坊 +2、超規的修正減半；沒有人登記就沒有這個加成）
+//   條件  用到別人登記的：at_facility（站的設施帶 craft）、at_home（家園沒裝：level_min 住處的等級；家園有裝〔有人註冊 home_use〕：use: 'workshop' 住處有工作間，M5-home-links）、ability（daily: 'workshop'：工坊 +2、超規的修正減半；沒有人登記就沒有這個加成）
 //   狀態  state.ext.craft = { known: string[] }（只經由報告裡的 ext 變更寫）
+//   掛點  craft.stock（craft 宣告並問，stock.ts）：背包之外現在拿得到的料（在家的工作間，整個住處的箱子算背包的延伸；home 回答）；用掉那一疊發效果 home_take { uid, qty }（k.effects.has 是真的才列）
+//   在家的工作間自己做：難度 −1（craft_rule.home_workshop.dc）、換零件的時間乘 home_workshop.swap_time_mult（M5-home-links）
 // 報告（kind action）：craft.assemble、craft.learn、craft.salvage、craft.swap。
 // 對外：knownBlueprints、craftOf、isKnown、learnBlock／learnProblems／learnDraft、makers、assemblyPreview、assembleBlock／assembleProblems／assembleDraft（polish：精工的項目）、
 //       salvagePreview／salvageBlock／salvageDraft、swapPreview／swapBlock／swapDraft、craftRules、DEFAULT_CRAFT_RULES。

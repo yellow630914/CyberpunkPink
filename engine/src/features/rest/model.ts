@@ -19,6 +19,12 @@ export const BLOCK_KIND = 'block'
 /** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0；家的舒適度與藥的被動效果加 provider） */
 export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
 export const FACILITY_TYPE_KIND = 'facility_type'
+/**
+ * 睡覺時放在「傳給衍生數值與 rest.done 的狀態副本」上的旗標：這一覺睡在哪一處（'home'、'facility'、'wild'；不寫進存檔）。
+ * 住處的加成（舒適度、睡醒的狀況）只套在睡在家或安全屋的時候（DOWNTIME 2.3；使用者 2026-12-02）；home 看這個旗標，不 import rest。
+ * 暫定做法：rest.done 的內容還沒有「睡在哪」這一格（核心的 HookMap），先用旗標傳；核心補上之後換掉。
+ */
+export const SLEEPING_AT_FLAG = 'rest.sleeping_at'
 
 export type Pool = 'cred' | 'cash'
 export type Level = 0 | 1 | 2 | 3

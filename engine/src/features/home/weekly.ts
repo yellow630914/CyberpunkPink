@@ -21,6 +21,7 @@ import { concealOf, homeRules, readHome, writeHome } from './model'
 import { draftOf } from './ops'
 import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
 import { roomsInfo } from './rooms'
+import { ownShopHere, visitBonusOf } from './shop'
 
 export const WEEKLY_ACTION = 'home.weekly'
 export const DAILY_ACTION = 'home.resident'
@@ -32,6 +33,8 @@ const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.conten
 // ---- 上門的機率 ----
 
 export interface VisitOdds {
+  /** 黑診所（沒有執照的診所）時，市警的敵對值在這個式子裡視同加幾（M5-shop；hostility 是量表的真實數字） */
+  shop_bonus: number
   base: string
   /** 來的勢力：敵對值最高的那一個 */
   faction: string
@@ -52,18 +55,20 @@ export interface VisitOdds {
 export function visitOddsFor(k: Kernel, state: GameState, b: Base): VisitOdds | null {
   if (!b.home || !k.meters.has('hostility') || !k.content.hasKind('faction')) return null
   const r = homeRules(k).people
-  let best: { id: string; v: number } | null = null
+  let best: { id: string; v: number; bonus: number } | null = null
   for (const f of k.content.list<{ id: string }>('faction').map((x) => x.id).sort()) {
+    const bonus = visitBonusOf(k, state, b, f)
     const v = meterOf(k, state, 'hostility', f)
-    if (!best || v > best.v) best = { id: f, v }
+    if (!best || v + bonus > best.v + best.bonus) best = { id: f, v, bonus }
   }
   if (!best) return null
   const conceal = concealOf(k, b)
   const guard = jobValue(k, state, b, 'guard')
-  const raw = best.v - r.visit_base - conceal * r.visit_conceal - guard
+  const eff = best.v + best.bonus
+  const raw = eff - r.visit_base - conceal * r.visit_conceal - guard
   const exposed = b.exposed_to.includes(best.id)
   const chance = Math.min(100, Math.max(0, raw) * (exposed ? r.visit_expose_mult : 1))
-  return { base: b.id, faction: best.id, hostility: best.v, conceal, guard, exposed, raw, chance, rolls: best.v >= r.visit_double ? 2 : 1 }
+  return { base: b.id, faction: best.id, hostility: best.v, shop_bonus: best.bonus, conceal, guard, exposed, raw, chance, rolls: eff >= r.visit_double ? 2 : 1 }
 }
 
 /** 這一週上門的機率與式子的每一項（家）；沒有家、沒有勢力或敵對值的量表是 null。 */
@@ -137,6 +142,8 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   const loyOf = (npc: string): number => meterOf(k, state, 'loyalty', npc) + (dLoy.get(npc) ?? 0)
   let touched = false
   let rolled = false
+  // 主角在自己的店裡：上門的觸發點 where 帶 at_shop（DOWNTIME 4.1b：上門事件直接找到店面來）
+  const atShop = ownShopHere(k, state) !== null
 
   const events: Ev[] = [...days.map((at): Ev => ({ at, type: 'day' })), ...weeks.map((at): Ev => ({ at, type: 'week' }))].sort((a, c) => a.at - c.at)
   for (const ev of events) {
@@ -206,12 +213,12 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
         let hit = false
         for (let i = 0; i < odds.rolls && !hit; i++) hit = deriveRng(state.rng, `home.visit/${ev.at}/${i}`).int(1, 100) <= odds.chance
         if (hit) {
-          triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id } })
+          triggers.push({ point: 'weekly', where: { visit: odds.faction, base: b.id, ...(atShop ? { at_shop: true } : {}) } })
           lines.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
         }
       }
       if (b.arrears >= r.debt_arrears) {
-        triggers.push({ point: 'weekly', where: { debt: true, base: b.id } })
+        triggers.push({ point: 'weekly', where: { debt: true, base: b.id, ...(atShop ? { at_shop: true } : {}) } })
         lines.push(`房租欠了 ${b.arrears} 週，討債的人會上門。`)
       }
     }

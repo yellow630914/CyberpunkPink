@@ -45,15 +45,23 @@ type StageCondition = Condition & { job: string; min?: number; max?: number }
 
 const isStageNo = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 3
 
-/** 站著的這一格列「打工」：這個位置有工作就列；全部都現在不能做時灰掉，原因寫第一份的。 */
+/** 在自己的店工作的入口 id（M5-shop：做是家園功能的 workShift，這裡只是把入口列出來；work 不 import home，靠條件 at_own_shop 相接）。 */
+export const OWN_SHOP_USE = 'shop.shift'
+
+/** 站著的這一格列「打工」：這個位置有工作就列；全部都現在不能做時灰掉，原因寫第一份的。人在自己的店門口（條件 at_own_shop 成立）再多列一項「在自己的店工作」。 */
 function workUses(ctx: GridCtx, marker: { id: string }): GridUse[] {
   const k = ctx.k as Kernel
   if (ctx.state.location.facility !== marker.id) return []
+  const out: GridUse[] = []
   const jobs = jobsAt(k, ctx.state)
-  if (jobs.length === 0) return []
-  const blocks = jobs.map((j) => jobBlock(k, ctx.state, j))
-  const open = blocks.some((b) => b === null)
-  return [{ id: 'work.shift', name: '打工', block: open ? null : (blocks[0] ?? null) }]
+  if (jobs.length > 0) {
+    const blocks = jobs.map((j) => jobBlock(k, ctx.state, j))
+    const open = blocks.some((b) => b === null)
+    out.push({ id: 'work.shift', name: '打工', block: open ? null : (blocks[0] ?? null) })
+  }
+  const own = k.conditions.kinds().includes('at_own_shop') && k.conditions.test({ kind: 'at_own_shop' }, { state: ctx.state, stats: k.stats, timeRules: k.timeRules })
+  if (own) out.push({ id: OWN_SHOP_USE, name: '在自己的店工作', block: k.activity.blockOf(ctx.state, 'commit:shop.shift') })
+  return out
 }
 
 export const workFeature: Feature = {

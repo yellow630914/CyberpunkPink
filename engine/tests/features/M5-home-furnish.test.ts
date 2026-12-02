@@ -1003,7 +1003,7 @@ describe('升級換實例與存檔', () => {
 // ===================================================================================================================
 
 describe('搬家：請人搬按家具件數收費', () => {
-  it('每件 50（move_hired_each）；家具留在原來那一處', () => {
+  it('每件 50（move_hired_each）；家具搬到新家的待擺放清單（M5-home-links，使用者 2026-12-02）', () => {
     const g = make()
     g.commit(rentDraft(g.k, g.state, 'r_unit'))
     g.commit(rentDraft(g.k, g.state, 'r_glass'))
@@ -1017,6 +1017,7 @@ describe('搬家：請人搬按家具件數收費', () => {
     const cred = g.state.money.cred
     g.commit(setMainDraft(g.k, g.state, 'r_glass', { hire: true }))
     expect(g.state.money.cred).toBe(cred - 150)
-    expect(readHome(g.state).bases.r_unit!.furniture).toHaveLength(3)
+    expect(readHome(g.state).bases.r_unit!.furniture).toHaveLength(0)
+    expect(readHome(g.state).bases.r_glass!.pending).toHaveLength(3)
   })
 })

@@ -77,10 +77,20 @@ export function hereOf(k: Kernel, state: GameState): DiveHere | null {
   return null
 }
 
+/** 家裡的接入艙的安全程度：身體有鎖、有維生，是最安全的那一級（0～3 的 3；暫定，M5-home-links）。 */
+export const HOME_ACCESS_SAFE = 3
+
+/** 從家裡潛入（M5-home-links；DOWNTIME 7.4、CYBERSPACE 2.2）：家園有裝（有人註冊 home_use）而且住處有一間房是接入室（條件 at_home 的 use: netroom）。不收錢、不租甲板。 */
+export function homeAccess(k: Kernel, state: GameState): DiveHere | null {
+  if (!k.conditions.kinds().includes('home_use') || !k.conditions.kinds().includes('at_home')) return null
+  if (!k.conditions.test({ kind: 'at_home', use: 'netroom' }, { state, stats: k.stats, timeRules: k.timeRules })) return null
+  return { type: 'home', typeName: '家裡的接入艙', name: '家裡的接入艙', fee: 0, deposit: 0, safe: HOME_ACCESS_SAFE }
+}
+
 /** 這裡能不能潛入、要付多少、為什麼不行。不改狀態。 */
 export function diveOptions(k: Kernel, state: GameState): DiveOptions {
   const diving = !!readDive(state)
-  const here = hereOf(k, state)
+  const here = hereOf(k, state) ?? homeAccess(k, state)
   const pc = state.pc && state.actors[state.pc] ? state.pc : null
   const owns = !!pc && ownsDeck(k, state, pc)
   const deck: DeckSource = owns ? 'own' : here?.rental ? 'rental' : 'none'

@@ -11,7 +11,7 @@
 
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, effectCtx, formatAmount, formatDuration, productPrice } from '../../core'
-import { atHomeOrClinic, clinicHere, moneyProblem, outOfBattleBlock, payPool, reportOf, selfConditionProblem, selfListed } from './common'
+import { clinicHere, moneyProblem, outOfBattleBlock, payPool, reportOf, selfConditionProblem, selfListed, selfPlaceBlock } from './common'
 import type { Pool, WoundPart } from './model'
 import { CLINIC_NAME, WOUND_NAME, WOUND_RECOVERING, hasCond, isWoundPart, medicalRules, nameOf, nowOf, woundCondition } from './model'
 
@@ -112,7 +112,10 @@ function planSurgery(k: Kernel, state: GameState, o: WoundSurgeryOpts): Plan {
     else {
       const need = selfConditionProblem(k, state, by, rules)
       if (need) problems.push(need)
-      else if (!atHomeOrClinic(k, state)) problems.push('自己動刀要在住處或診所。')
+      else {
+        const place = selfPlaceBlock(k, state)
+        if (place) problems.push(place)
+      }
     }
   }
   const quote: WoundSurgeryQuote = {

@@ -9,7 +9,9 @@
 import type { ActorId, AttrId, BlueprintEntry, GameState, ItemStack, Kernel, PartEntry, PartNeed, PartRef, PartState, ProductData, ProductInfo, RollPart } from '../../core'
 import { checkParts, clone, dcFor, formatAmount, isRecord, makeCheck, partOf, partTypeName, productOf, productPrice, setPartState, slotProblems, stackPart } from '../../core'
 import type { CraftRules, MakerKind, MakerRule, Pool } from './model'
-import { ASSEMBLE_ACTION, MAKER_KINDS, MAKER_NAME, craftHere, craftRules, inParty, isKnown, isMakerKind, selfPlaceBlock } from './model'
+import { ASSEMBLE_ACTION, MAKER_KINDS, MAKER_NAME, craftHere, craftRules, homeWorkroom, inParty, isKnown, isMakerKind, selfPlaceBlock } from './model'
+import type { StockStack } from './stock'
+import { stockStacks } from './stock'
 
 export interface PreviewOpts {
   /** 設計圖的 id */
@@ -42,6 +44,19 @@ export interface PickView {
   problems: string[]
   /** 放得進、但高設計圖一級（超規） */
   overspec: boolean
+  /** 這個零件在背包之外（例：在家裡的箱子）；背包裡的沒有這一欄 */
+  stock?: string
+}
+
+/** 背包之外現在拿得到的一疊零件（預覽標出來源）。 */
+export interface StockView {
+  /** 指名用的編號（放進槽時給它） */
+  key: string
+  id: string
+  name: string
+  qty: number
+  /** 來源，例「在家裡的箱子」 */
+  label: string
 }
 
 /** 設計圖的一個槽。 */
@@ -59,7 +74,7 @@ export interface SlotView {
 }
 
 export interface DifficultyLine {
-  id: 'grade' | 'brands' | 'seams' | 'overspec' | 'bridge' | 'offset'
+  id: 'grade' | 'brands' | 'seams' | 'overspec' | 'bridge' | 'workroom' | 'offset'
   label: string
   value: number
 }
@@ -71,6 +86,8 @@ export interface Difficulty {
   seams: number
   overspec: number
   bridge: number
+  /** 在家的工作間自己做的加減（M5-home-links；沒有就不寫） */
+  workroom?: number
   offset: number
   total: number
   lines: DifficultyLine[]
@@ -145,6 +162,8 @@ export interface AssemblyPreview {
   problems: string[]
   /** 第一條原因；能做是 null */
   block: string | null
+  /** 背包之外現在拿得到的零件（例：在家的工作間，家裡的箱子算背包的延伸）；沒有就不寫 */
+  stock?: StockView[]
 }
 
 /** 這裡有誰可以做（makers）的一項。 */
@@ -204,6 +223,8 @@ export interface Picked {
   state?: PartState
   problems: string[]
   overspec: boolean
+  /** 這一疊在背包之外（用掉時發 home_take）；uid 是指名用的編號 */
+  stock?: StockStack
 }
 
 export const slotOf = (bp: BlueprintEntry, type: string): { need: PartNeed; required: boolean } | undefined => {
@@ -214,11 +235,11 @@ export const slotOf = (bp: BlueprintEntry, type: string): { need: PartNeed; requ
 }
 
 /** 把玩家給的 parts 對到背包：每一個放得進哪個槽、問題與超規。背包裡找不到、不是零件、同一個放兩次的寫進 problems。 */
-function resolvePicks(k: Kernel, state: GameState, bp: BlueprintEntry, parts: Record<string, string | string[]>): { picks: Picked[]; problems: string[] } {
+function resolvePicks(k: Kernel, state: GameState, bp: BlueprintEntry, parts: Record<string, string | string[]>, stock: readonly StockStack[] = []): { picks: Picked[]; problems: string[] } {
   const picks: Picked[] = []
   const problems: string[] = []
   const plainUsed = new Map<string, number>()
-  const uidUsed = new Set<string>()
+  const uidUsed = new Map<string, number>()
   for (const [type, v] of Object.entries(parts)) {
     const keys = Array.isArray(v) ? v : [v]
     const slot = slotOf(bp, type)
@@ -234,14 +255,17 @@ function resolvePicks(k: Kernel, state: GameState, bp: BlueprintEntry, parts: Re
         continue
       }
       const byUid = state.inventory.find((s) => s.data?.uid === key)
-      let stack: ItemStack | undefined = byUid
+      // 背包之外的一疊（家裡的箱子）：用 uid 指名，一疊有幾個就能放幾次
+      const fromStock = byUid ? undefined : stock.find((s) => s.uid === key)
+      let stack: ItemStack | undefined = byUid ?? fromStock?.stack
       let plain = false
-      if (byUid) {
-        if (uidUsed.has(key)) {
+      if (byUid || fromStock) {
+        const used = uidUsed.get(key) ?? 0
+        if (used >= (fromStock ? fromStock.stack.qty : 1)) {
           problems.push('同一個零件不能放兩次。')
           continue
         }
-        uidUsed.add(key)
+        uidUsed.set(key, used + 1)
       } else {
         const total = state.inventory.reduce((n, s) => (s.id === key && !s.data ? n + s.qty : n), 0)
         const used = plainUsed.get(key) ?? 0
@@ -263,10 +287,21 @@ function resolvePicks(k: Kernel, state: GameState, bp: BlueprintEntry, parts: Re
       }
       const sp = slotProblems(k.content, bp, type, ref)
       const own = typeof ref === 'string' ? partOf(k.content, ref) : undefined
-      picks.push({ type, key, stack, plain, ref, part, ...(own && own.state !== part.state ? { state: part.state as PartState } : {}), problems: sp.problems, overspec: sp.overspec })
+      picks.push({ type, key, stack, plain, ref, part, ...(own && own.state !== part.state ? { state: part.state as PartState } : {}), problems: sp.problems, overspec: sp.overspec, ...(fromStock ? { stock: fromStock } : {}) })
     }
   }
   return { picks, problems }
+}
+
+/** 背包之外拿得到的零件（只列是零件的疊）。 */
+export function stockViews(k: Kernel, stock: readonly StockStack[]): StockView[] {
+  const out: StockView[] = []
+  for (const s of stock) {
+    const ref = refOfStack(k, s.stack)
+    const part = ref === undefined ? undefined : stackPart(k.content, s.stack)
+    if (part) out.push({ key: s.uid, id: part.id, name: part.name, qty: s.stack.qty, label: s.label })
+  }
+  return out
 }
 
 /** 把一組 picks 整理成成品資料的 parts（一個的給單一的引用，兩個以上給陣列）。內嵌的零件整筆複製。 */
@@ -328,7 +363,7 @@ export function skillFor(rules: CraftRules, bp: Pick<BlueprintEntry, 'kind'>, al
  * 難度的每一項（P16）：設計圖等級的標準 DC、牌子數 −1、接面數、超規每件（有工坊減半）、橋 +3，再加難度偏移。
  * 組裝與換零件共用這一個算法；info 是成品現在（或換完之後）的樣子，overspecN 是超規的零件有幾個。
  */
-export function difficultyOf(rules: CraftRules, state: Pick<GameState, 'rules'>, bp: BlueprintEntry, info: ProductInfo | undefined, overspecN: number, workshop: boolean): Difficulty {
+export function difficultyOf(rules: CraftRules, state: Pick<GameState, 'rules'>, bp: BlueprintEntry, info: ProductInfo | undefined, overspecN: number, workshop: boolean, workroom = false): Difficulty {
   const brands = info?.brands ?? [bp.brand]
   const base = rules.dc[Math.min(5, Math.max(1, bp.grade)) - 1] ?? rules.dc[0] ?? 10
   const brandPlus = Math.max(0, brands.length - 1) * rules.brand_step
@@ -336,15 +371,17 @@ export function difficultyOf(rules: CraftRules, state: Pick<GameState, 'rules'>,
   const rawOver = overspecN * rules.overspec_step
   const overPlus = workshop ? Math.ceil(rawOver / 2) : rawOver
   const bridgePlus = isBridgeBp(bp) ? rules.bridge_step : 0
+  const roomMod = workroom ? rules.home_workshop.dc : 0
   const offset = state.rules.dcOffset
-  const total = dcFor(base + brandPlus + seamPlus + overPlus + bridgePlus, state.rules)
+  const total = dcFor(base + brandPlus + seamPlus + overPlus + bridgePlus + roomMod, state.rules)
   const lines: DifficultyLine[] = [{ id: 'grade', label: `設計圖等級的標準 DC`, value: base }]
   if (brandPlus !== 0) lines.push({ id: 'brands', label: `牌子（共 ${brands.length} 個，每多一個）`, value: brandPlus })
   if (seamPlus !== 0) lines.push({ id: 'seams', label: `機械接生體的接面（${info!.seams} 個）`, value: seamPlus })
   if (overPlus !== 0) lines.push({ id: 'overspec', label: `超規（${overspecN} 件${workshop ? '，工坊減半' : ''}）`, value: overPlus })
   if (bridgePlus !== 0) lines.push({ id: 'bridge', label: '組的是橋', value: bridgePlus })
+  if (roomMod !== 0) lines.push({ id: 'workroom', label: `工作間（在家的工作台上做）`, value: roomMod })
   if (offset !== 0) lines.push({ id: 'offset', label: '難度偏移', value: offset })
-  return { base, brands: brandPlus, seams: seamPlus, overspec: overPlus, bridge: bridgePlus, offset, total, lines }
+  return { base, brands: brandPlus, seams: seamPlus, overspec: overPlus, bridge: bridgePlus, ...(roomMod !== 0 ? { workroom: roomMod } : {}), offset, total, lines }
 }
 
 // ---- 整份預覽 ----
@@ -391,7 +428,8 @@ export function planAssembly(k: Kernel, state: GameState, o: PreviewOpts): Plan 
   if (mr.needs_known && !isKnown(state, bp.id)) problems.push(maker === 'doujin' ? `同人社團照著圖組，你自己要先會做${bp.name}。` : `你還沒學過${bp.name}的設計圖。`)
 
   // 零件
-  const { picks: all, problems: pickProblems } = resolvePicks(k, state, bp, o.parts ?? {})
+  const stock = stockStacks(k, state)
+  const { picks: all, problems: pickProblems } = resolvePicks(k, state, bp, o.parts ?? {}, stock)
   problems.push(...pickProblems)
   const picks = all.filter((p) => p.problems.length === 0)
   for (const p of all) for (const m of p.problems) problems.push(`${p.part.name}：${m}`)
@@ -405,6 +443,7 @@ export function planAssembly(k: Kernel, state: GameState, o: PreviewOpts): Plan 
       type: n.type, name: partTypeName(n.type), required, count, material: n.material ?? 'any', ...(n.grade_min !== undefined ? { grade_min: n.grade_min } : {}),
       picked: picked.map((p): PickView => ({
         key: p.key, id: p.part.id, name: p.part.name, grade: p.part.grade, brand: p.part.brand, material: p.part.material, unreg: p.part.unreg === true, problems: p.problems, overspec: p.overspec,
+        ...(p.stock ? { stock: p.stock.label } : {}),
       })),
       missing: required ? Math.max(0, count - have) : 0,
     }
@@ -438,7 +477,8 @@ export function planAssembly(k: Kernel, state: GameState, o: PreviewOpts): Plan 
 
   // 難度
   const workshop = maker === 'self' && state.actors[by] !== undefined && workshopOf(k, state, by)
-  const difficulty = difficultyOf(rules, state, bp, info, overspec.length, workshop)
+  const workroom = maker === 'self' && homeWorkroom(k, state)
+  const difficulty = difficultyOf(rules, state, bp, info, overspec.length, workshop, workroom)
   const total = difficulty.total
 
   // 自己動手的檢定
@@ -473,6 +513,7 @@ export function planAssembly(k: Kernel, state: GameState, o: PreviewOpts): Plan 
   const preview: AssemblyPreview = {
     blueprint: { id: bp.id, name: bp.name, kind: bp.kind, grade: bp.grade, brand: bp.brand },
     maker, by, slots, missing, difficulty, check, result, fee, pay, minutes: rules.minutes, registered: mr.registers, problems, block: problems[0] ?? null,
+    ...(stockViews(k, stock).length > 0 ? { stock: stockViews(k, stock) } : {}),
   }
   return { preview, bp, rules, maker, by, picks, data, ...(info ? { info } : {}), ...(o.polish !== undefined ? { polish: o.polish } : {}) }
 }

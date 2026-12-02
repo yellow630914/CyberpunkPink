@@ -938,7 +938,7 @@ describe('at_home 的 level_min（真的 rest）', () => {
     expect(g.k.conditions.validate({ kind: 'at_home', level_min: 'x' })).not.toEqual([])
   })
 
-  it('組裝：真的 rest 加 craft，一級的住處自己組被擋、二級的行', () => {
+  it('組裝：真的 home 加 craft（家園有裝，M5-home-links：看工作間、不看等級），沒擺工作台的一、二級住處自己組都被擋', () => {
     const run = (id: string) => {
       const { game } = makeGame({
         features: [characterFeature, worldFeature, homeFeature, restFeature, craftFeature], content: [homePack(), pack((c) => { c.skill = structuredClone(SKILLS); c.weapon_class = structuredClone(WEAPONS); delete c.shop; delete c.shop_type; delete c.special_map; delete c.district; delete c.block; delete c.facility_type })],
@@ -950,8 +950,8 @@ describe('at_home 的 level_min（真的 rest）', () => {
       give(game as unknown as G, 'pt_barrel'); give(game as unknown as G, 'pt_action')
       return assembleBlock(game.k, game.state, opts())
     }
-    expect(run('r_one')).toContain('有工作台')
-    expect(run('r_two')).toBeNull()
+    expect(run('r_one')).toContain('工作間')
+    expect(run('r_two')).toContain('工作間')
   })
 })
 

@@ -34,13 +34,14 @@ const conditionOn = (k: Kernel, kind: string): boolean => k.conditions.kinds().i
 
 // ---- 地點 ----
 
-export type EditPlace = { kind: 'home' } | { kind: 'facility'; type: string; name: string }
+export type EditPlace = { kind: 'home' } | { kind: 'shop'; shop: string } | { kind: 'facility'; type: string; name: string }
 
 const hasEdit = (t: Record<string, unknown>): boolean => t.edit === true || isRecord(t.edit)
 
-/** 現在站的地方能不能剪片、偽造：自己的住處（條件 at_home，不看等級），或帶 edit 欄位的設施（條件 at_facility）。 */
+/** 現在站的地方能不能剪片、偽造：自己的住處（條件 at_home，不看等級）、自己的轉播站（條件 at_own_shop 的 relay，有人註冊才問；M5-home-links），或帶 edit 欄位的設施（條件 at_facility）。 */
 export function editPlace(k: Kernel, state: GameState): EditPlace | null {
   if (conditionOn(k, 'at_home') && k.conditions.test({ kind: 'at_home' } as Condition, ctxOf(k, state))) return { kind: 'home' }
+  if (conditionOn(k, 'at_own_shop') && k.conditions.test({ kind: 'at_own_shop', shop: 'relay' } as Condition, ctxOf(k, state))) return { kind: 'shop', shop: 'relay' }
   if (conditionOn(k, 'at_facility') && k.content.hasKind(FACILITY_TYPE_KIND)) {
     for (const t of k.content.list<ContentEntry & Record<string, unknown>>(FACILITY_TYPE_KIND)) {
       if (hasEdit(t) && k.conditions.test({ kind: 'at_facility', types: [t.id] } as Condition, ctxOf(k, state))) return { kind: 'facility', type: t.id, name: typeof t.name === 'string' && t.name ? t.name : t.id }

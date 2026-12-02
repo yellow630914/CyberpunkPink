@@ -11,8 +11,8 @@
 //   掛鉤  activity.end：自己開的那一趟被定位、網內的戰敗被接受之後標成被強制斷線；report.after：標了而且手上沒有別的事，自動登出（押金沒收）。
 //         熔斷場地（迷宮館）打輸沒有戰敗被接受這一步（defeat 不接手，netrun 直接收掉那一趟）：不標、不強制登出、押金照退（M3 修正批）
 //   效果  只用別人登記的：deck_rental（租用與收回）、move（把人放到網內的街區、回到身體的位置；沒有人登記就不用）
-//   條件  只用別人登記的：at_facility（站在哪一種設施；沒有人登記就沒有接入點）
-//   狀態  state.ext.dive：{ since, body: { location, at? }, access: { facility?, type, safe, name? }, deck, paid?, over? }（只經由報告裡的 ext 變更寫）
+//   條件  只用別人登記的：at_facility（站在哪一種設施；沒有人登記就沒有接入點）、at_home { use: 'netroom' }（家園有裝，家裡有接入室：不收錢、不租甲板的接入點，安全度 HOME_ACCESS_SAFE；M5-home-links）
+//   狀態  state.ext.dive：{ since, body: { location, at?, map? }, access: { facility?, type, safe, name? }, deck, paid?, over? }（只經由報告裡的 ext 變更寫）
 // 讀的：k.stats（deck_grade）、actor.ext.bridge（有沒有橋）、actor.conditions（net_burn）、k.content（facility_type、block、deck）、現金。不 import 別的功能。
 // 報告（kind netrun）：dive.enter、dive.go、dive.exit；觸發點 login、logout（範圍「子網與內海」）。
 // 對外：diveOptions、enter、sites、go、exit、diveView（以及 enterBlock、goBlock、exitBlock、readDive）。
@@ -24,7 +24,7 @@ import { ACT, BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, OWNER, SITE_KIND, acces
 import { diveOptions } from './options'
 import { afterReport, enter, enterBlock, exitBlock, onEnd } from './ops'
 
-export { diveOptions, hasBridge, burning, ownsDeck } from './options'
+export { diveOptions, hasBridge, burning, ownsDeck, homeAccess, HOME_ACCESS_SAFE } from './options'
 export type { DiveHere, DiveOptions } from './options'
 export { enter, enterBlock, exit, exitBlock, go, goBlock, sites } from './ops'
 export type { SiteRow } from './ops'

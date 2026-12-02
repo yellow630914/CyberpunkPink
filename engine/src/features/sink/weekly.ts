@@ -1,6 +1,7 @@
 // L6 功能 sink 的每週（DOWNTIME 3.3 節「自然下降」；CORE_RULES 4.3 節的分段表；dev/adr/0019 P17、P19）。
 // 每跨過一個週一 06:00（一次跨好幾週各算一次，最多補最近的三次），只看主角：
-//   自然下降  上一週的計數器 sleeps:<週> 滿 decay.sleeps 而且沉溺不到 100：沉溺 −decay.amount，走 sink 效果（下限會擋）。
+//   自然下降  上一週的計數器 sleeps:<週> 滿 decay.sleeps 而且沉溺不到 100：沉溺 −decay.amount，走 sink 效果（下限會擋）；
+//             上一週的計數器 snug:<週>（features/home 在安穩的家睡一覺 +1）大於 0 再多降 decay.snug（DOWNTIME 7.6；一個效果一次降完）。
 //   每週的事  那一刻沉溺所在的那一段（下降之前，也就是剛過完的那一週待的地方）：
 //             weekly.hostility：替 watchers 的每個勢力加敵對值（量表 hostility 的效果；沒有人註冊、查不到勢力就略過）；
 //             weekly.trigger：這一份報告帶那個觸發點（事件導演讀）。
@@ -10,7 +11,7 @@
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { clone, effectCtx, toMinutes, weeklyCrossings } from '../../core'
 import type { SinkRules } from './model'
-import { EXT_OP, MAX_CATCH_UP, SUNK_AT, WEEK_ACTION, bandOf, liveMods, nowOf, readExt, sinkRules, sleepKey, weekOf } from './model'
+import { EXT_OP, MAX_CATCH_UP, SUNK_AT, WEEK_ACTION, bandOf, liveMods, nowOf, readExt, sinkRules, sleepKey, snugKey, weekOf } from './model'
 
 const HOSTILITY = 'hostility'
 
@@ -42,10 +43,12 @@ function oneWeek(k: Kernel, work: GameState, rules: SinkRules, at: GameTime): Re
 
   // 自然下降：睡得夠、沒到溺感者
   if (rules.decay.amount > 0 && sleeps >= rules.decay.sleeps && cur < SUNK_AT) {
-    const r = resolveAll(k, work, pc, [{ kind: 'sink', amount: -rules.decay.amount }])
+    // 安穩的家：上一週在安穩的家睡過（計數器 snug:<週> 大於 0；沒有人寫就是 0）再多降 decay.snug（DOWNTIME 7.6）
+    const snug = (work.counters[snugKey(week - 1)] ?? 0) > 0 ? rules.decay.snug : 0
+    const r = resolveAll(k, work, pc, [{ kind: 'sink', amount: -(rules.decay.amount + snug) }])
     if (r && r.changes.length > 0) {
       changes.push(...r.changes)
-      say('這一週睡得夠，沉溺慢慢退了一點。', 'sink.decay', { sleeps })
+      say(snug > 0 ? '這一週睡得夠，又睡在安穩的家裡，沉溺慢慢退了一些。' : '這一週睡得夠，沉溺慢慢退了一點。', 'sink.decay', { sleeps, ...(snug > 0 ? { snug } : {}) })
     }
   }
 

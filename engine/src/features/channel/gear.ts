@@ -25,7 +25,10 @@ const ctxOf = (k: Kernel, state: GameState) => ({ state, stats: k.stats, timeRul
 const conditionOn = (k: Pick<Kernel, 'conditions'>, kind: string): boolean => k.conditions.kinds().includes(kind)
 
 /** 在自己的住處嗎（條件 at_home；沒有人註冊就當不在）。 */
-export const atHome = (k: Kernel, state: GameState): boolean => conditionOn(k, 'at_home') && k.conditions.test({ kind: 'at_home' }, ctxOf(k, state))
+/** 棚內設備在「自己的住處或自己的轉播站」算（V17）：轉播站的條件 at_own_shop 有人註冊才問（M5-home-links；欄位名 shop 暫定，見回報）。 */
+export const atHome = (k: Kernel, state: GameState): boolean =>
+  (conditionOn(k, 'at_home') && k.conditions.test({ kind: 'at_home' }, ctxOf(k, state))) ||
+  (conditionOn(k, 'at_own_shop') && k.conditions.test({ kind: 'at_own_shop', shop: 'relay' }, ctxOf(k, state)))
 
 export interface Studio {
   cls: GearClass

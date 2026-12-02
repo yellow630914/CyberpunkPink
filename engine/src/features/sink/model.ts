@@ -26,6 +26,9 @@ export const RETREAT_ACTIVITY = 'retreat'
 
 /** 沉溺到這個數字就是溺感者（CORE_RULES 4.3 節）。 */
 export const SUNK_AT = 100
+/** 在安穩的家睡一覺的計數器鍵（features/home 寫的，M5-home-links）：snug:<第幾週>，編號和 sleepKey 同一個算法。 */
+export const snugKey = (week: number): string => `snug:${week}`
+
 /** 睡一覺的計數器鍵（features/rest 寫的）：sleeps:<第幾週>。週的編號見 weekOf。 */
 export const sleepKey = (week: number): string => `sleeps:${week}`
 /** 一次跨好幾週最多補幾次。 */
@@ -62,8 +65,8 @@ export interface SinkRules {
   bands: SinkBand[]
   /** 超過 100 之後每滿這麼多點，承受層數再 +1 */
   over_step: number
-  /** 每週自然下降：這一週睡滿 sleeps 次，沉溺 −amount */
-  decay: { amount: number; sleeps: number }
+  /** 每週自然下降：這一週睡滿 sleeps 次，沉溺 −amount；上一週有睡在「安穩」的家（計數器 snug:<週> 大於 0，home 寫的）而且自然下降成立，再多降 snug（DOWNTIME 7.6） */
+  decay: { amount: number; sleeps: number; snug: number }
   /** 每週替這些勢力加敵對值（band.weekly.hostility） */
   watchers: string[]
   therapy: {
@@ -99,7 +102,7 @@ export const DEFAULT_SINK_RULES: SinkRules = {
     { min: 100, id: 'sunk', name: '溺感', effects: [{ stat: 'afterglow_cap', amount: 2 }], double: true },
   ],
   over_step: 25,
-  decay: { amount: 2, sleeps: 4 },
+  decay: { amount: 2, sleeps: 4, snug: 1 },
   watchers: [],
   therapy: { counsel: { amount: 5, minutes: 240, price: 1000, per_week: 1, district_price: true }, retreat: { amount: 6, days: 3 } },
   hide_step: 20,
@@ -147,10 +150,11 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.over_step !== undefined && !isPositive(e.over_step, 10_000)) p.push('over_step 要是 1～10000 的整數')
   if (e.decay !== undefined) {
     const d = e.decay
-    if (!isRecord(d)) p.push('decay 要是 { amount, sleeps }')
+    if (!isRecord(d)) p.push('decay 要是 { amount, sleeps, snug? }')
     else {
       if (d.amount !== undefined && !isCount(d.amount, 1000)) p.push('decay.amount 要是 0～1000 的整數')
       if (d.sleeps !== undefined && !isCount(d.sleeps, 1000)) p.push('decay.sleeps 要是 0～1000 的整數')
+      if (d.snug !== undefined && !isCount(d.snug, 1000)) p.push('decay.snug 要是 0～1000 的整數（安穩的家每週多降的沉溺）')
     }
   }
   if (e.watchers !== undefined && !(Array.isArray(e.watchers) && e.watchers.every(isText))) p.push('watchers 要是勢力 id 的陣列')

@@ -37,7 +37,7 @@
 // 對外：rentDraft（rent）、leaveDraft（leave）、buyDraft（buy）、sellDraft（sell）、setMainDraft（setMain）、upgradeDraft（upgrade）、addModDraft（addMod）、enterDraft（enter）、exitDraft（exit）、
 //       payArrearsDraft（payArrears）與各自的 …Block；homeView、listings、readHome、mainBase、homeOf、depositOf、residencePools、standingAt、concealOf、homeRules、layoutProblems。
 
-import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepCtx, Feature, GridUse, Kernel, ReportDraft } from '../../core'
+import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepCtx, Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
 import { bedsOf, comfortOf } from './comfort'
 import { enterBlock, exitBlock, swapChanges } from './enter'
@@ -47,8 +47,11 @@ import type { Base, ResidenceEntry } from './model'
 import { installPeople, readyPeople } from './peopleInstall'
 import { dismissUnpaid, staffLines } from './staff'
 import { hasUse } from './rooms'
+import { installShop, readyShop } from './shopInstall'
+import { shopLines, shopSettled } from './shop'
+import { shopRuleProblems } from './shopModel'
 import { installSleep } from './sleep'
-import { stashCount } from './stash'
+import { craftStock, stashCount, stockLeft, takeStock } from './stash'
 import {
   BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
   residenceEntry, residenceProblems, ruleProblems, staffJobProblems, writeHome, nowOf,
@@ -95,12 +98,25 @@ export type { PeopleView, PersonView } from './peopleView'
 export { DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, JOB_EFFECTS, staffJob, staffJobs } from './model'
 export type { JobEffect, JobEffectKey, PeopleRules, Resident, ResidentKind, StaffJobEntry, StaffRow, Visitor } from './model'
 export { layoutProblems } from './layouts'
+export {
+  closeShop, closeShopBlock, extraResidents, incomeLineId, managerOf, openShop, openShopBlock, ownShopHere, setManager, setManagerBlock, shiftHours, shiftsOf, shopBases, shopKinds, shopLines,
+  shopSettled, shopShiftBlock, shopView, stageOf, storeOf, troubleDraft, upkeepLineId, visitBonusOf, weekIncome, weekPlan, workShift,
+} from './shop'
+export type { KindOption, ManagerInfo, ManagerOpts, OpenOpts, ShiftOpts, ShopSettle, ShopView, StageView, WeekPlan } from './shop'
+export { gateChanges, gatePatches, onShopSheet, shopSheetOf } from './shopGate'
+export { SHOP_MANAGER_JOB } from './shopInstall'
+export {
+  CLOSE_ACTION as SHOP_CLOSE_ACTION, DEFAULT_SHOP_KINDS, DEFAULT_SHOP_RULES, FLAG_FRANCHISE, FLAG_LICENSE, MANAGER_ACTION as SHOP_MANAGER_ACTION, OPEN_ACTION as SHOP_OPEN_ACTION,
+  SHIFT_ACTION as SHOP_SHIFT_ACTION, SHOP_KIND, TROUBLE_ACTION as SHOP_TROUBLE_ACTION, TROUBLE_POINT as SHOP_TROUBLE_POINT, shopKindOf, shopKindTable, shopRules, skillsOf,
+} from './shopModel'
+export type { ShopKindEntry, ShopReward, ShopRules, ShopStage, ShopWeekly } from './shopModel'
 export { homeView, listings } from './view'
 export type { BaseView, Listing } from './view'
 export {
   DEFAULT_HOME_RULES, DEFAULT_MODS, basesHere, buyPriceOf, concealOf, depositOf, homeOf, homeRules, layoutOf, legacyHome, mainBase, maxLevelOf, modTable, payKindOf, priceMultOf, readHome,
   residencePools, standingAt, weeklyCharge,
 } from './model'
+export type { ShopLast, ShopRow } from './model'
 export type { Base, Construction, HomeInside, HomeRules, HomeState, LegacyHome, Level, ModEntry, PayKind, Pool, ResidenceEntry } from './model'
 
 const isLevel = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3
@@ -136,8 +152,10 @@ function condBase(state: Parameters<typeof basesHere>[0], base: string | undefin
 }
 
 interface TakeEffect extends Effect {
-  item: string
+  item?: string
   qty: number
+  /** 指名箱子裡的哪一疊（craft.stock 的回答帶的 data.uid；M5-home-links）；寫了就只拿那一疊，item 可以不寫 */
+  uid?: string
 }
 
 export const homeFeature: Feature = {
@@ -149,7 +167,7 @@ export const homeFeature: Feature = {
       kind: RESIDENCE_KIND, owner: OWNER,
       validate: (e) => [...residenceProblems(e), ...(isRecord(e.requires) ? k.conditions.validate(e.requires, 'requires') : [])],
     })
-    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: (e) => [...ruleProblems(e), ...shopRuleProblems(e.shop)] })
     k.content.defineKind({ kind: MOD_KIND, owner: OWNER, overridable: true, validate: modProblems })
     k.content.defineKind({ kind: STAFF_KIND, owner: OWNER, overridable: true, validate: staffJobProblems })
 
@@ -224,15 +242,20 @@ export const homeFeature: Feature = {
     })
 
     // ---- 每週帳單：每一處一項（房租、買斷的是管理費），order 預設 1 ----
-    k.hooks.on('bill.collect', OWNER, ({ state }) => {
-      const lines = [...rentLines(k, state), ...staffLines(k, state)]
+    k.hooks.on('bill.collect', OWNER, ({ state, week }) => {
+      const lines = [...rentLines(k, state), ...staffLines(k, state), ...shopLines(k, state, week)]
       return lines.length > 0 ? lines : undefined
     })
-    k.hooks.on('bill.settled', OWNER, ({ state, lines }) => {
+    k.hooks.on('bill.settled', OWNER, ({ state, week, lines }) => {
       const settled = lines as Array<{ id: string; owner: string; paid: number; unpaid: number; skipped?: true }>
-      // 家園整份換掉：房租的後果與「沒付成的家務不再來」在同一份上改、只寫一次
-      const changes = rentSettled(k, state, settled, (h) => dismissUnpaid(h, settled).length > 0)
-      return changes.length > 0 ? changes : undefined
+      // 家園整份換掉：房租的後果、「沒付成的家務不再來」與店面這一週的紀錄在同一份上改、只寫一次；店面的其他變更（附帶、店長）接在後面
+      const shop = shopSettled(k, state, week, settled)
+      const changes = rentSettled(k, state, settled, (h) => {
+        const dismissed = dismissUnpaid(h, settled).length > 0
+        return shop.apply(h) || dismissed
+      })
+      const all = [...changes, ...shop.changes]
+      return all.length > 0 ? all : undefined
     })
 
     // ---- 開新局：有 start 的住處，主角一開始就租著它（不收押金） ----
@@ -258,23 +281,30 @@ export const homeFeature: Feature = {
     // studio_slots（channel 定義：有住處是 1）：沒有攝影間（現在的用途是 studio 的房間）的住處減 1，結果是「有攝影間 1、沒有 0」；店面的轉播站由 M5-shop 加
     k.stats.addStatProvider('studio_slots', OWNER, (state) => {
       const b = spotBase(state)
-      return b && !hasUse(k, state, b, 'studio') ? [{ label: '住處沒有攝影間', value: -1, source: 'home' }] : []
+      if (!b) return []
+      // 轉播站（三級一樓的店面）：棚內設備每類放兩件，不看住處有沒有攝影間（M5-shop）
+      if (b.store?.kind === 'relay') return [{ label: '轉播站的棚', value: 1, source: 'home' }]
+      return !hasUse(k, state, b, 'studio') ? [{ label: '住處沒有攝影間', value: -1, source: 'home' }] : []
     })
     installSleep(k)
     installPeople(k)
-    // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）所有格子合計，不夠的縮成有的
+    installShop(k, OWNER)
+    // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）。
+    //   { item, qty }：所有格子合計（不夠的縮成有的）；{ uid, qty }：只拿 craft.stock 回答裡那一疊（不在保險箱與暗格的箱子；不夠的縮成有的）
     k.effects.register<TakeEffect>({
       kind: 'home_take', owner: OWNER, ai: false,
       validate: (raw) => [
-        ...Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && f !== 'item' && f !== 'qty').map((f) => `${f}：沒有這個欄位（可以寫：item、qty）`),
-        ...(isText(raw.item) ? [] : ['item 要是物品的 id']),
+        ...Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && f !== 'item' && f !== 'qty' && f !== 'uid').map((f) => `${f}：沒有這個欄位（可以寫：item、qty、uid）`),
+        ...(isText(raw.item) || isText(raw.uid) ? [] : ['item 要是物品的 id（或用 uid 指名那一疊）']),
+        ...(raw.uid === undefined || isText(raw.uid) ? [] : ['uid 要是字串']),
         ...(isSafeInt(raw.qty) && raw.qty >= 1 ? [] : ['qty 要是 1 以上的整數']),
       ],
       clamp(e, ctx: EffectStepCtx) {
         const b = spotBase(ctx.state)
-        const have = b ? stashCount(b, e.item) : 0
-        if (have <= 0) return { effect: null, note: { from: e.qty, to: 0, notice: `箱子裡沒有${e.item}，這一筆沒有算。` } }
-        if (e.qty > have) return { effect: { ...e, qty: have }, note: { from: e.qty, to: have, notice: `箱子裡的${e.item}只有 ${have} 個，只拿走了這些。` } }
+        const what = e.uid ?? e.item ?? ''
+        const have = !b ? 0 : e.uid !== undefined ? stockLeft(k, ctx.state, b, e.uid) : stashCount(b, e.item ?? '')
+        if (have <= 0) return { effect: null, note: { from: e.qty, to: 0, notice: `箱子裡沒有${what}，這一筆沒有算。` } }
+        if (e.qty > have) return { effect: { ...e, qty: have }, note: { from: e.qty, to: have, notice: `箱子裡的${what}只有 ${have} 個，只拿走了這些。` } }
         return { effect: e }
       },
       toChanges(e, ctx: EffectStepCtx) {
@@ -282,6 +312,10 @@ export const homeFeature: Feature = {
         const cur = spotBase(ctx.state)
         const b = cur ? h.bases[cur.id] : undefined
         if (!b) return []
+        if (e.uid !== undefined) {
+          takeStock(k, ctx.state, b, e.uid, e.qty)
+          return [writeHome(h)]
+        }
         let left = e.qty
         for (const box of Object.keys(b.stash)) {
           b.stash[box] = b.stash[box]!.flatMap((s) => {
@@ -294,8 +328,15 @@ export const homeFeature: Feature = {
         }
         return [writeHome(h)]
       },
-      describe: (e) => `從箱子拿走 ${e.item} ×${e.qty}`,
+      describe: (e) => `從箱子拿走 ${e.uid ?? e.item} ×${e.qty}`,
     })
+    // craft.stock（craft 宣告並問）：人在自己住處的地圖裡或站在那個設施上、而且那一處有工作間時，回那一處不在保險箱與暗格的箱子裡的每一疊；其餘不回
+    ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('craft.stock', OWNER, (({ state }: { state: GameState }) => {
+      const b = basesHere(state)[0]
+      if (!b || b.locked || !hasUse(k, state, b, 'workshop')) return undefined
+      const stacks = craftStock(k, state, b)
+      return stacks.length > 0 ? { owner: OWNER, stacks, label: '在家裡的箱子' } : undefined
+    }) as never)
 
     // ---- 工期到了：升級的等級 +1（人在裡面就換成新一級的版面）、改裝生效；一份 home.built ----
     k.hooks.on('time.passed', OWNER, ({ state, to }): ReportDraft[] | void => {
@@ -342,7 +383,7 @@ export const homeFeature: Feature = {
 
   ready(k) {
     readyPeople(k)
-    const problems: string[] = []
+    const problems: string[] = [...readyShop(k)]
     // 住處的街區與設施要真的在（block 是 world 的內容種類；沒有裝世界就不檢查）
     const hasBlocks = k.content.hasKind(BLOCK_KIND)
     for (const r of k.content.list<ResidenceEntry>(RESIDENCE_KIND)) {

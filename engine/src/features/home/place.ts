@@ -12,6 +12,7 @@ import type { Base, FurnitureRow, HomeState, Rot } from './model'
 import { ROTS, homeRules, layoutOf, readHome, residenceEntry, writeHome } from './model'
 import { activityBlock, draftOf } from './ops'
 import { pickBase, pruneChoices, roomsInfo, standingCell } from './rooms'
+import { shopSheetOf } from './shopGate'
 
 const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
 
@@ -23,6 +24,8 @@ export interface PlaceReq {
   /** 從背包擺一件新的：物品的 id；背包裡同一種有好幾疊（實例資料不同）時用 stack 指名（那一疊的 data.uid） */
   item?: string
   stack?: string
+  /** 從「待擺放」清單擺一件（搬家帶過來的）：它的 uid；擺下去之後保留原本的 uid（箱子裡的東西照舊） */
+  pending?: string
   /** 搬、轉已經擺好的那一件：它的 uid */
   uid?: string
   /** 版面裡哪一張圖；沒寫是原本那張（搬）或第一張（新擺） */
@@ -89,6 +92,11 @@ export function placeCheck(k: Kernel, state: GameState, req: PlaceReq): PlaceRes
     row = b.furniture.find((f) => f.uid === req.uid)
     if (!row) return no('這一處沒有這件家具。')
     def = defOfRow(k, row)
+  } else if (req.pending !== undefined) {
+    const p = b.pending.find((x) => x.uid === req.pending)
+    if (!p) return no('待擺放清單裡沒有這件家具。')
+    def = furnDef(k, p.item)
+    if (!def) return no('這不是家具。')
   } else {
     if (req.item === undefined) return no('要說是哪一件家具。')
     def = furnDef(k, req.item)
@@ -100,6 +108,7 @@ export function placeCheck(k: Kernel, state: GameState, req: PlaceReq): PlaceRes
   if (!(ROTS as readonly unknown[]).includes(rot)) return no('轉向只能是 0、90、180、270 度。')
   const s = layout.sheets[sheet]
   if (!s) return no(`版面裡沒有 ${sheet} 這張圖。`)
+  if (sheet === shopSheetOf(k, b) && !b.store) return no('一樓的店面還沒有裝潢，先開店才擺得了。')
   const cells = cellsOf({ x: req.x, y: req.y }, def, rot)
 
   // 超出地圖（施工中的新區域也算：升級完工之前新的房間不能用）
@@ -190,13 +199,17 @@ export function placeDraft(k: Kernel, state: GameState, req: PlaceReq): ReportDr
   const r = placeCheck(k, state, req) as Extract<PlaceResult, { ok: true }>
   const h = readHome(state)
   const b = h.bases[r.base]!
-  const def = furnDef(k, req.item!)!
-  const stack = pickStack(state.inventory, req.item!, req.stack)!
-  const row: FurnitureRow = { uid: nextUid(h), item: def.item, sheet: r.sheet, x: req.x, y: req.y, rot: req.rot ?? 0, ...(stack.data ? { data: clone(stack.data) } : {}) }
+  // 從待擺放清單擺：保留原本的 uid 與實例資料，不動背包
+  const pend = req.pending !== undefined ? b.pending.find((x) => x.uid === req.pending) : undefined
+  const def = furnDef(k, pend ? pend.item : req.item!)!
+  const stack = pend ? undefined : pickStack(state.inventory, req.item!, req.stack)!
+  const data = pend ? pend.data : stack!.data
+  const row: FurnitureRow = { uid: pend ? pend.uid : nextUid(h), item: def.item, sheet: r.sheet, x: req.x, y: req.y, rot: req.rot ?? 0, ...(data ? { data: clone(data) } : {}) }
+  if (pend) b.pending = b.pending.filter((x) => x.uid !== pend.uid)
   b.furniture.push(row)
   b.rooms = pruneChoices(k, state, b, b.furniture)
-  const take: Change = typeof stack.data?.uid === 'string' ? { op: 'item', id: def.item, qty: -1, data: { uid: stack.data.uid } } : { op: 'item', id: def.item, qty: -1 }
-  const changes: Change[] = [take, writeHome(h), ...patchChanges(state, b.id, { [r.sheet]: cellMap(r.cells, FURN_PATCH) })]
+  const take: Change[] = pend ? [] : [typeof stack!.data?.uid === 'string' ? { op: 'item', id: def.item, qty: -1, data: { uid: stack!.data.uid } } : { op: 'item', id: def.item, qty: -1 }]
+  const changes: Change[] = [...take, writeHome(h), ...patchChanges(state, b.id, { [r.sheet]: cellMap(r.cells, FURN_PATCH) })]
   const text = `你把${def.name}擺在${nameOf(k, b)}的${layoutRoomName(k, b, r.room)}。`
   return draftOf(state, PLACE_ACTION, changes, 'placed', text, { kind: 'system', data: { base: b.id, uid: row.uid, item: def.item, sheet: r.sheet, x: row.x, y: row.y, rot: row.rot, room: r.room } })
 }
@@ -288,7 +301,7 @@ export function pickUpBlock(k: Kernel, state: GameState, uid: string, o: { base?
   if (act) return act
   if ((b.stash[uid]?.length ?? 0) > 0) return '先把裡面的東西拿出來。'
   const def = defOfRow(k, row)
-  if (def.safe && b.safe_cash > 0 && !b.furniture.some((f) => f.uid !== uid && defOfRow(k, f).safe)) return '保險箱裡還有現金，先拿出來。'
+  if (def.safe && b.safe_cash > 0 && !b.furniture.some((f) => f.uid !== uid && defOfRow(k, f).safe) && !b.pending.some((p) => defOfRow(k, p).safe)) return '保險箱裡還有現金，先拿出來。'
   return null
 }
 

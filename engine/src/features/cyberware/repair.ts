@@ -49,11 +49,13 @@ interface RepairPlan {
 
 const inParty = (state: GameState, who: ActorId): boolean => !!state.actors[who] && (who === state.pc || state.party.includes(who))
 
-/** 自己修的地方：診所，或有工作台的住處。 */
+/** 自己修的地方：診所，或有工作台的住處（家園有裝：住處有工作間；沒裝：住處的等級至少 level，M4 原樣）。 */
 function selfPlaceBlock(k: Kernel, state: GameState, level: number): string | null {
   if (clinicHere(k, state)) return null
-  if (k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home', level_min: level }, { state, stats: k.stats, timeRules: k.timeRules })) return null
-  return '自己修要在有工作台的住處（二級以上）或診所。'
+  if (!k.conditions.kinds().includes('at_home')) return '自己修要在有工作台的住處（二級以上）或診所。'
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (k.conditions.kinds().includes('home_use')) return k.conditions.test({ kind: 'at_home', use: 'workshop' }, ctx) ? null : '自己修要在有工作間的住處（擺了工作台）或診所。'
+  return k.conditions.test({ kind: 'at_home', level_min: level }, ctx) ? null : '自己修要在有工作台的住處（二級以上）或診所。'
 }
 
 function planRepair(k: Kernel, state: GameState, o: RepairOpts): RepairPlan {

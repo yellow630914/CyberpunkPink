@@ -47,11 +47,23 @@ export function selfConditionProblem(k: Kernel, state: GameState, by: ActorId, r
   return null
 }
 
-/** 人在住處或診所嗎（自己動刀的地方）。住處用條件 at_home 問，沒有人註冊就沒有住處。 */
+/**
+ * 人在住處或診所嗎（自己動刀的地方）。住處用條件 at_home 問，沒有人註冊就沒有住處；
+ * 家園有裝（有人註冊 home_use）時，住處那一半要有診療室（at_home 的 use: clinic；M5-home-links），診所不變。
+ */
 export function atHomeOrClinic(k: Kernel, state: GameState): boolean {
   if (clinicHere(k, state)) return true
   if (!k.conditions.kinds().includes('at_home')) return false
-  return k.conditions.test({ kind: 'at_home' }, { state, stats: k.stats, timeRules: k.timeRules })
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (k.conditions.kinds().includes('home_use')) return k.conditions.test({ kind: 'at_home', use: 'clinic' }, ctx)
+  return k.conditions.test({ kind: 'at_home' }, ctx)
+}
+
+/** 自己動刀的地方不行的原因（行是 null）：沒在住處或診所是「要在住處或診所」；家園有裝而且住處沒有診療室是另一句。 */
+export function selfPlaceBlock(k: Kernel, state: GameState): string | null {
+  if (atHomeOrClinic(k, state)) return null
+  const atAnyHome = k.conditions.kinds().includes('at_home') && k.conditions.test({ kind: 'at_home' }, { state, stats: k.stats, timeRules: k.timeRules })
+  return atAnyHome && k.conditions.kinds().includes('home_use') ? '家裡沒有診療室（要有手術椅或醫療床的房間），自己動刀要在有診療室的住處或診所。' : '自己動刀要在住處或診所。'
 }
 
 /** 戰鬥中與別的活動擋住時的原因（戰鬥外的治療都先過這一關）；行是 null。 */

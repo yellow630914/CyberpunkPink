@@ -11,6 +11,7 @@ import type { Base, HomeState } from './model'
 import { MAP_KIND, basesHere, layoutOf, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
 import { activityBlock, draftOf } from './ops'
 import { peopleWhere } from './people'
+import { gatePatches } from './shopGate'
 
 const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
 
@@ -63,9 +64,9 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
   return draftOf(state, 'home.enter', changes, 'entered', `你進了${nameOf(k, b)}。`, { triggers, data: { base: b.id, level: b.level, map: opened.id } })
 }
 
-/** 把這一處所有家具的格子補在實例上（每一張圖一筆 map.sheet；沒有家具是空的）。 */
-export function furniturePatches(k: Kernel, map: string, base: Pick<Base, 'furniture'>): Change[] {
-  return Object.entries(furnitureCells(k, base.furniture)).map(([sheet, cells]) => ({ op: 'map.sheet', map, sheet, cells }) as Change)
+/** 把這一處所有家具的格子補在實例上（每一張圖一筆 map.sheet；沒有家具是空的）；三級而店面還沒開，順便把通往一樓店面的連接格補成牆（M5-shop）。 */
+export function furniturePatches(k: Kernel, map: string, base: Pick<Base, 'furniture' | 'residence' | 'level' | 'store'>): Change[] {
+  return [...Object.entries(furnitureCells(k, base.furniture)).map(([sheet, cells]) => ({ op: 'map.sheet', map, sheet, cells }) as Change), ...gatePatches(k, map, base)]
 }
 
 /** 換實例時看過的格子帶過去：舊的看過的格子照原位置併進新的版面（新的版面比較大，多出來的格子沒看過）。 */

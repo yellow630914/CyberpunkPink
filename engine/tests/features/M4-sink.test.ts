@@ -812,7 +812,7 @@ describe('其餘', () => {
     const g = make({ pack: pack((c) => { delete c.sink_rule }) })
     const rules = sinkRules(g.k)
     expect(rules.bands.map((b) => b.min)).toEqual([0, 20, 40, 60, 80, 100])
-    expect(rules.decay).toEqual({ amount: 2, sleeps: 4 })
+    expect(rules.decay).toEqual({ amount: 2, sleeps: 4, snug: 1 })
     expect(rules.hide_step).toBe(20)
     expect(rules.over_step).toBe(25)
     expect(rules.therapy.counsel).toEqual({ amount: 5, minutes: 240, price: 1000, per_week: 1, district_price: true })

@@ -10,6 +10,7 @@ import { Rng, hash32, isRecord, segmentDayOf, segmentOf, toMinutes, weeklyRule }
 import { defOfRow, layoutAt, roomAtCell } from './furn'
 import type { Base, JobEffect, JobEffectKey, StaffJobEntry } from './model'
 import { homeRules, isText, staffJob } from './model'
+import { shopRules } from './shopModel'
 
 type Cx = Pick<Kernel, 'content'>
 type Cy = Pick<Kernel, 'content' | 'hooks'>
@@ -67,8 +68,8 @@ export const seatsOf = (k: Cx, base: Pick<Base, 'furniture'>): number => base.fu
 /** 同時在場的訪客上限＝床位＋訪客座（DOWNTIME 7.9）。 */
 export const visitorCap = (k: Cx, base: Pick<Base, 'furniture'>): number => bedsOf(k, base) + seatsOf(k, base)
 
-/** 這一處額外的住戶名額（有店面 +2：M5-shop 才有資料，這一張先是 0）。 */
-export const extraResidentCap = (_k: Cx, _state: Pick<GameState, 'ext'>, _base: Base): number => 0
+/** 這一處額外的住戶名額：有開起來的店面 +2（home_rule.shop.resident_extra；M5-shop）。 */
+export const extraResidentCap = (k: Cx, _state: Pick<GameState, 'ext'>, base: Base): number => (base.store ? shopRules(k).resident_extra : 0)
 
 /** 這一級的住戶上限與家務上限（家務上限不含帳房的 +1，那個看有沒有雇：choreCap）。 */
 export function limitsOf(k: Cx, state: Pick<GameState, 'ext'>, base: Base): { residents: number; chores: number } {

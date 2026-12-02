@@ -6,6 +6,7 @@ import type { GameState, Kernel } from '../../core'
 import { insideOf } from './enter'
 import { defOfRow, layoutAt } from './furn'
 import { homeRules, readHome } from './model'
+import { ownShopHere } from './shop'
 import { adjacentTo, hiddenCapacity } from './stash'
 
 /** 家具的功能 → 入口的 id（一件家具可能有好幾個）。 */
@@ -14,7 +15,7 @@ export const FUNC_USES: Readonly<Record<string, string>> = {
 }
 
 export interface HereUse {
-  /** 入口的 id：sleep、stash、channel、craft、surgery、dive */
+  /** 入口的 id：sleep、stash、channel、craft、surgery、dive、shop（站在一樓的店面圖上：在自己的店工作） */
   id: string
   /** 是哪一件家具的（uid）；暗格沒有家具是 null */
   furniture: string | null
@@ -35,6 +36,8 @@ export function hereUses(k: Kernel, state: GameState): HereUse[] {
     const def = defOfRow(k, row)
     for (const id of new Set(def.funcs.map((f) => FUNC_USES[f]).filter((x): x is string => !!x))) out.push({ id, furniture: row.uid, item: row.item, name: def.name })
   }
+  // 站在一樓的店面圖上（自己的店）：在自己的店工作（shop，M5-shop；做是 workShift）
+  if (ownShopHere(k, state, undefined, b.id)) out.push({ id: 'shop', furniture: null, item: null, name: '店面' })
   if (hiddenCapacity(k, b) !== null) {
     const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
     if (layout?.sheets[at.sheet]?.markerAt(at.x, at.y)?.mark !== 'E') out.push({ id: 'stash', furniture: null, item: null, name: '暗格' })

@@ -16,7 +16,7 @@ import { DECK_FULL, brainDeck, deckContentOf, isDeckPiece, netActivityBlock, pie
 import { usedExtras } from './used'
 import type { CyberPiece, CyberRules, PartId, Side, SurgeonKind } from './model'
 import {
-  EXT, FACILITY_TYPE_KIND, PART_NAME, RECOVERING, SURGEON_NAME, cyberExtValue, cyberOf, cyberRules, hasBridge, isSurgeonKind, nowOf, partIdOf,
+  EXT, FACILITY_TYPE_KIND, INV_IDS, PART_NAME, RECOVERING, SURGEON_NAME, cyberExtValue, cyberOf, cyberRules, hasBridge, isSurgeonKind, nowOf, partIdOf,
 } from './model'
 
 /** 衍生數值：動刀的人讓沉溺成本加減百分之幾（cyberware 定義；夾在 −25～0）。 */
@@ -74,15 +74,25 @@ function selfConditionProblems(k: Kernel, state: GameState, by: ActorId, rules: 
   return [...new Set(out)]
 }
 
-/** 人在住處或診所嗎（自己動刀的地方）。住處用條件 at_home 問，沒有人登記就沒有住處。 */
-function atHomeOrClinic(k: Kernel, state: GameState): boolean {
-  if (clinicHere(k, state)) return true
-  if (!k.conditions.kinds().includes('at_home')) return false
-  return k.conditions.test({ kind: 'at_home' }, { state, stats: k.stats, timeRules: k.timeRules })
+const homeOn = (k: Kernel): boolean => k.conditions.kinds().includes('home_use')
+const askHome = (k: Kernel, state: GameState, cond: { kind: string; [f: string]: unknown }): boolean =>
+  k.conditions.kinds().includes('at_home') && k.conditions.test(cond as never, { state, stats: k.stats, timeRules: k.timeRules })
+
+/**
+ * 自己動刀的地方不行的原因（行是 null）：診所，或住處。家園沒裝：在住處就行（M4 原樣）；
+ * 家園有裝：住處要有診療室（有一間房現在的用途是診療室：手術椅或醫療床），而且只做得了 home_surgery_max 以下的侵入度（inv 是這一件的侵入度；診所不限）。
+ */
+function selfPlaceProblem(k: Kernel, state: GameState, rules: CyberRules, inv?: string): string | null {
+  if (clinicHere(k, state)) return null
+  if (!askHome(k, state, { kind: 'at_home' })) return '自己動刀要在住處或診所。'
+  if (!homeOn(k)) return null
+  if (!askHome(k, state, { kind: 'at_home', use: 'clinic' })) return '家裡沒有診療室（要有手術椅或醫療床的房間），自己動刀要在有診療室的住處或診所。'
+  if (inv !== undefined && INV_IDS.indexOf(inv) > INV_IDS.indexOf(rules.home_surgery_max)) return '家裡的診療室只做得了一般以下的手術。'
+  return null
 }
 
 /** 這個人（by 動刀、替 actor 動）現在選這一種動刀的人不行的原因；行是 null。 */
-export function surgeonBlock(k: Kernel, state: GameState, via: SurgeonKind, actor: ActorId, by: ActorId, rules: CyberRules): string | null {
+export function surgeonBlock(k: Kernel, state: GameState, via: SurgeonKind, actor: ActorId, by: ActorId, rules: CyberRules, inv?: string): string | null {
   if (via !== 'self') {
     const here = clinicHere(k, state)
     if (here?.grade === via) return null
@@ -93,8 +103,7 @@ export function surgeonBlock(k: Kernel, state: GameState, via: SurgeonKind, acto
   if (by !== actor && !state.party.includes(by)) return '動刀的人不在隊上。'
   const need = selfConditionProblems(k, state, by, rules)
   if (need.length > 0) return need[0]!
-  if (!atHomeOrClinic(k, state)) return '自己動刀要在住處或診所。'
-  return null
+  return selfPlaceProblem(k, state, rules, inv)
 }
 
 /** surgeons 的一項：一種動刀的人。block 是現在選不了的原因（能選是 null）。 */
@@ -285,7 +294,7 @@ function planInstall(k: Kernel, state: GameState, o: InstallOpts): InstallPlan {
   }
   if (bp.needs_bridge !== false && bp.slot !== 'bridge' && !hasBridge(state, o.actor)) problems.push('這件義體要接在橋上，你還沒有橋。')
 
-  const sb = surgeonBlock(k, state, o.via, o.actor, by, rules)
+  const sb = surgeonBlock(k, state, o.via, o.actor, by, rules, bp.invasiveness ?? 'light')
   if (sb) problems.push(sb)
 
   // 成品甲板的價錢是那一筆自己寫的 price（沒寫是 0）
@@ -473,7 +482,7 @@ function planRemove(k: Kernel, state: GameState, o: RemoveOpts): RemovePlan {
   const name = bp?.name ?? deck?.name ?? piece.bp
   if (piece.slot === 'bridge') problems.push('橋不能這樣拆，換橋是另一種手術。')
   if (piece.off?.why === 'lock') problems.push('有授權鎖，要先解鎖。')
-  const sb = surgeonBlock(k, state, o.via, o.actor, by, rules)
+  const sb = surgeonBlock(k, state, o.via, o.actor, by, rules, bp?.invasiveness ?? deck?.invasiveness ?? 'light')
   if (sb) problems.push(sb)
 
   const price = piece.kind_of === 'deck' ? (deck?.price ?? 0) : productPrice(k.content, piece.bp, piece)

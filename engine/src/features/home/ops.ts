@@ -4,11 +4,14 @@
 
 import type { Change, GameState, Kernel, ReportDraft, ReportKind, ReportTrigger, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, formatAmount } from '../../core'
-import type { Base, HomeState, Pool } from './model'
+import type { Base, HomeState, PendingFurn, Pool } from './model'
 import {
   POOL_NAME, billPayOf, buyPriceOf, depositOf, homeRules, isText, maxLevelOf, modEntry, nowOf, payFor, payKindOf, priceMultOf, readHome, residenceEntry, residencePools, weeklyCharge,
-  weeksText, writeHome,
+  storeReleaseChanges, weeksText, writeHome,
 } from './model'
+
+/** 暗格的箱子 id（stash.ts 的 HIDDEN；這裡不 import stash 以免循環）。 */
+const HIDDEN_BOX = 'hidden'
 
 // ---- 共用 ----
 
@@ -97,7 +100,7 @@ export function newBase(r: NonNullable<ReturnType<typeof residenceEntry>>, over:
   return {
     id: r.id, residence: r.id, district: r.district, block: r.block, ...(r.facility !== undefined ? { facility: r.facility } : {}),
     level: r.level, max_level: maxLevelOf(r), home: false, owned: false, rent_weekly: r.rent, deposit: 0, pool: 'cred', arrears: 0, locked: false,
-    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, furniture: [], rooms: {}, stash: {}, safe_cash: 0, residents: [], staff: [], visitors: [], asked: {}, ...over,
+    conceal: r.conceal ?? 0, mods: [], exposed_to: [], construction: null, furniture: [], pending: [], rooms: {}, stash: {}, safe_cash: 0, residents: [], staff: [], visitors: [], asked: {}, ...over,
   }
 }
 
@@ -137,7 +140,7 @@ export function leaveDraft(k: Kernel, state: GameState, base?: string): ReportDr
   const b = pick(h, base)!
   const name = nameOf(k, b)
   dropBase(h, b.id)
-  const changes: Change[] = [...(b.deposit > 0 ? [{ op: b.pool, delta: b.deposit } as Change] : []), writeHome(h)]
+  const changes: Change[] = [...(b.deposit > 0 ? [{ op: b.pool, delta: b.deposit } as Change] : []), ...storeReleaseChanges(state, b), writeHome(h)]
   const text = `你退租了${name}${b.deposit > 0 ? `，拿回押金 ${formatAmount(b.deposit)}（${POOL_NAME[b.pool]}）` : ''}。`
   return draftOf(state, 'home.leave', changes, 'left', text, { data: { residence: b.residence, refund: b.deposit, pool: b.pool } })
 }
@@ -219,7 +222,7 @@ export function sellDraft(k: Kernel, state: GameState, base?: string): ReportDra
   const name = nameOf(k, b)
   const price = Math.round((b.buy_price ?? 0) * homeRules(k).sell_ratio)
   dropBase(h, b.id)
-  const changes: Change[] = [...(price > 0 ? [{ op: b.pool, delta: price } as Change] : []), writeHome(h)]
+  const changes: Change[] = [...(price > 0 ? [{ op: b.pool, delta: price } as Change] : []), ...storeReleaseChanges(state, b), writeHome(h)]
   const text = `你把${name}賣了，拿到 ${formatAmount(price)}（${POOL_NAME[b.pool]}）。`
   return draftOf(state, 'home.sell', changes, 'sold', text, { kind: 'deal', data: { residence: b.residence, price, pool: b.pool } })
 }
@@ -231,8 +234,8 @@ export interface MoveOpts {
   hire?: boolean
 }
 
-/** 這一處有幾件家具（請人搬家按件數收費；固定設備也算一件）。 */
-export const furnitureCount = (_state: Pick<GameState, 'ext'>, base: Base): number => base.furniture.length
+/** 這一處有幾件家具（請人搬家按件數收費；固定設備、還沒擺的〔待擺放〕也算一件）。 */
+export const furnitureCount = (_state: Pick<GameState, 'ext'>, base: Base): number => base.furniture.length + base.pending.length
 
 /** 把這一處設成家現在行不行；行是 null。 */
 export function setMainBlock(k: Kernel, state: GameState, id: string, opts: MoveOpts = {}): string | null {
@@ -263,22 +266,38 @@ export function setMainDraft(k: Kernel, state: GameState, id: string, opts: Move
   if (cost > 0 && pool === null) throw new ActionBlocked(`請人搬家要 ${formatAmount(cost)}，錢不夠。`)
   const hours = opts.hire ? rules.move_hired_hours : rules.move_self_hours
   // 住戶與家務跟著搬到新的家（訪客不跟：他們是舊地方的客人）；曝光到搬家為止（DOWNTIME 7.10：被找到的是舊的地址）
+  // 家具與箱子也跟著搬（DOWNTIME 7.2，使用者 2026-12-02）：舊家的家具全部收進新家的「待擺放」清單（保留 uid 與實例資料），箱子裡的東西與保險箱的現金一起搬；
+  // 暗格是改裝、不是家具，裡面的東西留在舊家
+  let moved = 0
   if (from && from.id !== id) {
     const to = h.bases[id]!
     to.residents = from.residents
-    to.staff = from.staff
+    // 雇來的店長是店面的：店面搬不走（DOWNTIME 7.2），他不跟著搬（M5-shop）
+    to.staff = from.store ? from.staff.filter((x) => x.job !== 'manager') : from.staff
     to.asked = from.asked
     from.residents = []
     from.staff = []
     from.asked = {}
     from.visitors = []
+    moved = furnitureCount(state, from)
+    to.pending.push(...from.pending, ...from.furniture.map((r): PendingFurn => ({ uid: r.uid, item: r.item, ...(r.data ? { data: clone(r.data) } : {}) })))
+    for (const [box, stacks] of Object.entries(from.stash)) {
+      if (box === HIDDEN_BOX) continue
+      to.stash[box] = [...(to.stash[box] ?? []), ...stacks]
+      delete from.stash[box]
+    }
+    to.safe_cash += from.safe_cash
+    from.safe_cash = 0
+    from.furniture = []
+    from.pending = []
+    from.rooms = {}
   }
   for (const b of Object.values(h.bases)) b.exposed_to = []
   h.main = id
   settleMain(h)
   const changes: Change[] = [...(pool && cost > 0 ? [{ op: pool, delta: -cost } as Change] : []), { op: 'time', minutes: hours * 60 }, writeHome(h)]
-  const text = `你搬進了${nameOf(k, h.bases[id]!)}${opts.hire ? `，請人搬花了 ${formatAmount(cost)}、${hours} 小時` : `，自己搬花了 ${hours} 小時`}。這裡現在是你的家。`
-  return draftOf(state, 'home.move', changes, 'moved', text, { data: { to: id, from: from?.id ?? null, hired: opts.hire === true, cost, hours } })
+  const text = `你搬進了${nameOf(k, h.bases[id]!)}${opts.hire ? `，請人搬花了 ${formatAmount(cost)}、${hours} 小時` : `，自己搬花了 ${hours} 小時`}。這裡現在是你的家。${moved > 0 ? `舊家的 ${moved} 件家具連同箱子裡的東西一起搬來了，先放在待擺放清單裡，等你重新擺。` : ''}`
+  return draftOf(state, 'home.move', changes, 'moved', text, { data: { to: id, from: from?.id ?? null, hired: opts.hire === true, cost, hours, moved } })
 }
 
 // ---- 升級 ----

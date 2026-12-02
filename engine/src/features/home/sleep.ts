@@ -5,6 +5,9 @@
 //       感載上限（衍生數值 load_cap 的 provider）、定力（基本功 composure 的檢定修正，別的基本功不加）；
 //   - 「安穩」每週沉溺自然下降再 −1：features/sink 現在讀「上一週的計數器 sleeps:<週>」，沒有別人加碼的入口，所以這裡只寫一個同樣編號的計數器 snug:<週>
 //     （在安穩的家睡一覺 +1；週的編號和 rest 寫 sleeps:<週> 的算法一樣）；讓 sink 讀它是 M5-home-links 的事。
+// 睡在哪（使用者 2026-12-02；DOWNTIME 2.3）：住處的加成（回復率、狀況 rested_*、安穩的計數器、同居的溫暖、吃得好）只套在「這一覺睡在家或安全屋」的時候：
+//   rest 睡覺時在傳給衍生數值與 rest.done 的狀態副本上放旗標 rest.sleeping_at（'home'、'facility'、'wild'；不寫進存檔），這裡看它：
+//   沒有旗標（平常查衍生數值、預覽）就照人所在的那一處算；有旗標而且不是 home（人在家卻選露宿或旅館）就不算睡在這一處（sleepBase 回 null）。
 // 不走被動效果（k.passives 的來源清單是封閉的，沒有 home）。
 
 import type { Change, GameState, Kernel, RollPart } from '../../core'
@@ -17,9 +20,13 @@ import { OWNER, basesHere, homeRules } from './model'
 export const RESTED = 'rested_'
 export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
 const SNUG_COUNTER = 'snug'
+/** rest 睡覺時放在狀態副本上的旗標：這一覺睡在哪一處（和 features/rest 的 SLEEPING_AT_FLAG 是同一個字串；共用的資料慣例，不 import）。 */
+export const SLEEPING_AT_FLAG = 'rest.sleeping_at'
 
-/** 人現在能睡的那一處：站在自己住處的設施上或在它的地圖裡、門鎖開著、有床。沒有是 null。 */
+/** 人現在能睡的那一處：站在自己住處的設施上或在它的地圖裡、門鎖開著、有床。沒有是 null。這一覺睡在別處（旗標不是 home）時也是 null。 */
 export function sleepBase(k: Kernel, state: GameState): Base | null {
+  const at = state.flags[SLEEPING_AT_FLAG]
+  if (at !== undefined && at !== 'home') return null
   const b = basesHere(state).find((x) => !x.locked && bedsOf(k, x) >= 1)
   return b ?? null
 }

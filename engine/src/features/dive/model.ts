@@ -6,10 +6,10 @@
 //                   kind 是 netrun：setup 原樣交給活動 netrun（setup.by 寫了就是 launch 的 origin.by，讓別的功能接手；沒寫是 dive）；
 //                   kind 是 block：用 move 效果把人放到街區 block 的標記 marker（沒有人登記 move 就灰掉）。
 //   facility_type   （world 的）多讀的欄位 dive?: { fee?, rental?, deposit?, safe? }，functions 裡有 dive 的才讀。
-// 狀態 state.ext.dive：{ since, body: { location, at? }, access: { facility?, type, safe, name? }, deck, paid?, over? }（沒有潛入是沒有這個鍵；只經由報告裡的 ext 變更寫）。
+// 狀態 state.ext.dive：{ since, body: { location, at?, map? }, access: { facility?, type, safe, name? }, deck, paid?, over? }（沒有潛入是沒有這個鍵；只經由報告裡的 ext 變更寫）。
 // 這個功能不 import 別的功能：甲板只問衍生數值 deck_grade、租用走效果 deck_rental、把人放到街區走效果 move、站在哪一種設施走條件 at_facility。
 
-import type { Change, ContentEntry, GameState, ReportLocation } from '../../core'
+import type { Change, ContentEntry, GameState, GridPos, ReportLocation } from '../../core'
 import { clone, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'dive'
@@ -91,8 +91,8 @@ export function netSiteProblems(e: Record<string, unknown>): string[] {
 export interface DiveState {
   /** 潛入的時間（總分鐘） */
   since: number
-  /** 身體在哪：潛入時的位置；at 是那一格設施的標記 id */
-  body: { location: ReportLocation; at?: string }
+  /** 身體在哪：潛入時的位置；at 是那一格設施的標記 id；map 是從家裡的接入艙潛入時站的那一格（登出時站回去；M5-home-links） */
+  body: { location: ReportLocation; at?: string; map?: GridPos }
   /** 從哪個接入點進來：facility 是標記 id、type 是設施的種類、safe 是安全程度、name 是給玩家看的名字 */
   access: { facility?: string; type: string; safe: number; name?: string }
   /** 用的是自己的甲板、租來的、還是沒有（訪客） */
@@ -109,10 +109,12 @@ export function readDive(state: Pick<GameState, 'ext'>): DiveState | null {
   if (!isRecord(raw) || !isRecord(raw.body) || !isRecord(raw.body.location) || !isRecord(raw.access) || !isText(raw.access.type)) return null
   const a = raw.access
   const at = raw.body.at
+  const m = raw.body.map
+  const map = isRecord(m) && isText(m.map) && isText(m.sheet) && isSafeInt(m.x) && isSafeInt(m.y) && m.x >= 0 && m.y >= 0 ? { map: m.map, sheet: m.sheet, x: m.x, y: m.y } : undefined
   const paid = isRecord(raw.paid) && isSafeInt(raw.paid.fee) && isSafeInt(raw.paid.deposit) ? { fee: raw.paid.fee, deposit: raw.paid.deposit } : undefined
   return {
     since: isSafeInt(raw.since) && raw.since >= 0 ? raw.since : 0,
-    body: { location: clone(raw.body.location) as ReportLocation, ...(isText(at) ? { at } : {}) },
+    body: { location: clone(raw.body.location) as ReportLocation, ...(isText(at) ? { at } : {}), ...(map ? { map } : {}) },
     access: { ...(isText(a.facility) ? { facility: a.facility } : {}), type: String(a.type), safe: isSafeInt(a.safe) && a.safe >= 0 ? a.safe : 0, ...(isText(a.name) ? { name: a.name } : {}) },
     deck: raw.deck === 'own' || raw.deck === 'rental' ? raw.deck : 'none',
     ...(paid ? { paid } : {}),

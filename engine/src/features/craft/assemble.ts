@@ -17,6 +17,7 @@ import type { ActorId, Change, CheckRoll, GameState, Kernel, ProductData, QuirkE
 import { ActionBlocked, DEGREE_NAME, clone, deriveRng, rollCheck } from '../../core'
 import type { Picked, PreviewOpts } from './preview'
 import { planAssembly } from './preview'
+import { stockTakeChanges } from './stock'
 import { ASSEMBLE_ACTION, MAKER_NAME, nameOf } from './model'
 
 /** 新成品的 uid 前綴（核心的流水號 seq.uid ＋ 1）。 */
@@ -47,15 +48,17 @@ export function fineBonus(kind: string, stats: Record<string, number>, polish?: 
   return best === undefined ? undefined : { [best]: 1 }
 }
 
-/** 這些零件從背包拿走的變更：沒有實例資料的照 id 合併成一筆，有的照 uid 各一筆。 */
-function takeChanges(picks: readonly Picked[]): Change[] {
+/** 這些零件從背包拿走的變更：沒有實例資料的照 id 合併成一筆，有的照 uid 各一筆；在背包之外（家裡的箱子）的用 home_take（M5-home-links）。 */
+function takeChanges(k: Kernel, state: GameState, picks: readonly Picked[]): Change[] {
   const plain = new Map<string, number>()
   const out: Change[] = []
+  const stock: Array<{ uid: string; qty: number }> = []
   for (const p of picks) {
-    if (p.plain) plain.set(p.stack.id, (plain.get(p.stack.id) ?? 0) + 1)
+    if (p.stock) stock.push({ uid: p.stock.uid, qty: 1 })
+    else if (p.plain) plain.set(p.stack.id, (plain.get(p.stack.id) ?? 0) + 1)
     else out.push({ op: 'item', id: p.stack.id, qty: -1, data: { uid: p.stack.data!.uid } })
   }
-  return [...[...plain].map(([id, qty]): Change => ({ op: 'item', id, qty: -qty })), ...out]
+  return [...[...plain].map(([id, qty]): Change => ({ op: 'item', id, qty: -qty })), ...out, ...stockTakeChanges(k, state, stock)]
 }
 
 /**
@@ -97,7 +100,7 @@ export function assembleDraft(k: Kernel, state: GameState, o: AssembleOpts): Rep
     const over = picks.filter((p) => p.overspec)
     const pool = over.length > 0 ? over : picks
     const burned = deriveRng(state.rng, `${purpose}/burn`).pick(pool)
-    changes.push(...takeChanges([burned]), { op: 'time', minutes: pv.minutes })
+    changes.push(...takeChanges(k, state, [burned]), { op: 'time', minutes: pv.minutes })
     lines.push(`${who}組${bp.name}的時候失了手，${burned.part.name}燒壞了，成品沒有做成，其餘的零件還在。`)
     Object.assign(data, { burned: burned.part.id })
     result = 'burned'
@@ -141,7 +144,7 @@ export function assembleDraft(k: Kernel, state: GameState, o: AssembleOpts): Rep
       }
     }
     if (quirks.length > 0) product.quirks = quirks
-    changes.push(...takeChanges(picks), { op: 'item', id: bp.id, qty: 1, data: product as unknown as Record<string, unknown> }, { op: 'uid', advance: 1 }, { op: 'time', minutes: pv.minutes })
+    changes.push(...takeChanges(k, state, picks), { op: 'item', id: bp.id, qty: 1, data: product as unknown as Record<string, unknown> }, { op: 'uid', advance: 1 }, { op: 'time', minutes: pv.minutes })
     Object.assign(data, { quality: product.quality, ...(product.bonus ? { bonus: product.bonus } : {}), ...(quirks.length > 0 ? { quirks, quirk: quirkName ?? null } : {}), state: product.state })
   }
   if (pv.fee > 0 && pv.pay) changes.push({ op: pv.pay, delta: -pv.fee })

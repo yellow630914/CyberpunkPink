@@ -10,7 +10,7 @@
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ProductData, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, deriveRng } from '../../core'
 import type { CraftRules } from './model'
-import { SALVAGE_ACTION, craftOf, craftRules, isKnown, knownChange, nameOf, workbenchHere } from './model'
+import { SALVAGE_ACTION, craftOf, craftRules, homeInstalled, isKnown, knownChange, nameOf, workbenchHere } from './model'
 import type { Fitted } from './parts'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, fittedOf, needsUid, productStack, usedPartChange, wornUid } from './parts'
 import { skillFor } from './preview'
@@ -86,7 +86,7 @@ function planSalvage(k: Kernel, state: GameState, o: SalvageOpts): SalvagePlan {
   }
   const { stack, bp } = found
   const data = dataOf(k, stack)
-  if (!workbenchHere(k, state, rules)) problems.push('拆解要在有工作台的住處（二級以上）或有工作台的店面。')
+  if (!workbenchHere(k, state, rules)) problems.push(homeInstalled(k) ? '拆解要在有工作間的住處（擺了工作台）或有工作台的店面。' : '拆解要在有工作台的住處（二級以上）或有工作台的店面。')
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
 

@@ -7,6 +7,7 @@ import {
   BLOCK_KIND, DISTRICT_KIND, buyPriceOf, concealOf, depositOf, homeRules, layoutOf, modEntry, orderedBases, payKindOf, readHome, residenceEntry, residencePools, weeklyCharge,
 } from './model'
 import { insideOf } from './enter'
+import { defOfRow } from './furn'
 import { rentBlock, upgradeCostOf } from './ops'
 
 const textOf = (k: Pick<Kernel, 'content'>, kind: string, id: string): string => k.content.get<ContentEntry & { name?: unknown }>(kind, id)?.name as string | undefined ?? id
@@ -46,6 +47,8 @@ export interface BaseView {
   shop?: string
   /** 下一次升級的錢與工期（沒有或已經到上限是 null） */
   upgrade: { to: number; cost: number; days: number } | null
+  /** 待擺放的家具（搬家帶過來、還沒擺）：用 place 的 pending 指名那一件的 uid 擺下去 */
+  pending: Array<{ uid: string; item: string; name: string }>
 }
 
 /** 每一處（家排第一）的畫面資料：名字、所在、等級與上限、家或安全屋、週租與付哪種錢、隱蔽、改裝、施工中、欠繳與鎖。 */
@@ -73,6 +76,7 @@ export function homeView(k: Kernel, state: GameState): BaseView[] {
       arrears: b.arrears, locked: b.locked, lock_weeks: rules.lock_weeks, inside: inside?.base === b.id, has_layout: layoutOf(k, b, b.level) !== null,
       buy_price: r ? buyPriceOf(k, r) : null, ...(b.shop ? { shop: b.shop } : {}),
       upgrade: up && b.level + 1 <= 3 ? { to: b.level + 1, cost: up.cost, days: up.days } : null,
+      pending: b.pending.map((p) => ({ uid: p.uid, item: p.item, name: defOfRow(k, p).name })),
     }
   })
 }

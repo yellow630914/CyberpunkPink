@@ -12,8 +12,10 @@ import type { ActorId, BlueprintEntry, Change, CheckRoll, GameState, ItemStack, 
 import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart } from '../../core'
 import type { CheckPreview, Difficulty } from './preview'
 import { difficultyOf, oddsOf, payPool, refOfStack, skillFor, slotOf, workshopOf } from './preview'
+import type { StockStack } from './stock'
+import { stockStacks, stockTakeChanges } from './stock'
 import type { CraftRules, Pool } from './model'
-import { MAKER_NAME, SWAP_ACTION, craftHere, craftRules, nameOf, workbenchHere } from './model'
+import { MAKER_NAME, SWAP_ACTION, craftHere, craftRules, homeInstalled, homeWorkroom, nameOf, workbenchHere } from './model'
 import { USED_PART_UID_PREFIX, byBlock, byOf, dataOf, needsUid, partsByType, productStack, toPartsRecord, usedPartChange, wornUid } from './parts'
 import { quirkPool } from './assemble'
 
@@ -89,6 +91,8 @@ interface SwapPlan {
   next?: ProductData
   /** 背包裡換上去的那一疊 */
   taken?: ItemStack
+  /** 換上去的那一疊其實在背包之外（家裡的箱子）：用掉時發 home_take */
+  takenStock?: StockStack
   newRef?: PartRef
   newPart?: PartEntry
   oldRef?: PartRef
@@ -99,8 +103,11 @@ interface SwapPlan {
 const isSwapMaker = (v: unknown): v is SwapMaker => v === 'self' || v === 'shop'
 
 /** 背包裡找這個零件：帶 uid 的（二手、未登錄）指名 uid；沒有實例資料的那一疊給 id。 */
-function findPartStack(state: GameState, key: string): ItemStack | undefined {
-  return state.inventory.find((s) => s.data?.uid === key) ?? state.inventory.find((s) => s.id === key && !s.data && s.qty >= 1)
+function findPartStack(state: GameState, key: string, stock: readonly StockStack[]): { stack: ItemStack; stock?: StockStack } | undefined {
+  const inv = state.inventory.find((s) => s.data?.uid === key) ?? state.inventory.find((s) => s.id === key && !s.data && s.qty >= 1)
+  if (inv) return { stack: inv }
+  const out = stock.find((s) => s.uid === key)
+  return out ? { stack: out.stack, stock: out } : undefined
 }
 
 const resultOf = (k: Kernel, bp: BlueprintEntry, data: ProductData, info: ProductInfo, overspec: number): SwapResult => ({
@@ -121,9 +128,12 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   const maker: SwapMaker = isSwapMaker(o.maker) ? o.maker : 'self'
   const index = o.index ?? 0
   const problems: string[] = []
+  // 在家的工作間自己換：花的時間乘 home_workshop.swap_time_mult（M5-home-links）
+  const workroom = maker === 'self' && homeWorkroom(k, state)
+  const minutes = workroom ? Math.round(rules.swap_minutes * rules.home_workshop.swap_time_mult) : rules.swap_minutes
   const mk = (extra: Partial<SwapPreview> = {}): SwapPreview => ({
     blueprint: null, uid: o.uid, maker, by, type: o.type, index, old: null, next: null, before: null, after: null, difficulty: null, check: null,
-    fee: 0, pay: null, minutes: rules.swap_minutes, problems, block: problems[0] ?? null, ...extra,
+    fee: 0, pay: null, minutes, problems, block: problems[0] ?? null, ...extra,
   })
   const act = k.activity.blockOf(state, `commit:${SWAP_ACTION}`)
   if (act) problems.push(act)
@@ -146,7 +156,7 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
       const b = byBlock(state, by)
       if (b) problems.push(b)
     }
-    if (!workbenchHere(k, state, rules)) problems.push('換零件要在有工作台的住處（二級以上）或有工作台的店面。')
+    if (!workbenchHere(k, state, rules)) problems.push(homeInstalled(k) ? '換零件要在有工作間的住處（擺了工作台）或有工作台的店面。' : '換零件要在有工作台的住處（二級以上）或有工作台的店面。')
   } else if (craftHere(k, state)?.by !== 'shop') problems.push(`這裡沒有${MAKER_NAME.shop}。`)
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
@@ -162,7 +172,8 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   const oldPart = oldRef === undefined ? undefined : partOf(k.content, oldRef)
 
   // 換上去的零件
-  const taken = typeof o.part === 'string' && o.part !== '' ? findPartStack(state, o.part) : undefined
+  const found2 = typeof o.part === 'string' && o.part !== '' ? findPartStack(state, o.part, stockStacks(k, state)) : undefined
+  const taken = found2?.stack
   let newRef: PartRef | undefined
   let newPart: PartEntry | undefined
   let overspec = false
@@ -204,7 +215,7 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
 
   // 難度與檢定（自己動手）
   const workshop = maker === 'self' && state.actors[by] !== undefined && workshopOf(k, state, by)
-  const difficulty = difficultyOf(rules, state, bp, info, overN, workshop)
+  const difficulty = difficultyOf(rules, state, bp, info, overN, workshop, workroom)
   let check: CheckPreview | null = null
   if (mr.check && state.actors[by]) {
     const skill = skillFor(rules, bp, info.allBio)
@@ -220,7 +231,7 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   if (fee > 0 && pay === null) problems.push(`錢不夠：${MAKER_NAME.shop}的工錢要 ${formatAmount(fee)}，${o.pay ? (o.pay === 'cred' ? '帳戶' : '現金') : '帳戶與現金'}付不起。`)
 
   const preview = mk({ blueprint: { id: bp.id, name: bp.name, kind: bp.kind, grade: bp.grade }, old: oldView, next: nextView, before, after, difficulty, check, fee, pay })
-  return { preview, bp, rules, maker, by, stack, data, next, taken, newRef, newPart, ...(oldRef !== undefined ? { oldRef } : {}), ...(oldPart ? { oldPart } : {}), info }
+  return { preview, bp, rules, maker, by, stack, data, next, taken, ...(found2?.stock ? { takenStock: found2.stock } : {}), newRef, newPart, ...(oldRef !== undefined ? { oldRef } : {}), ...(oldPart ? { oldPart } : {}), info }
 }
 
 /** 換零件的預覽：現在與換完之後的數字、難度與成功率、工錢；不改狀態、不擲骰。 */
@@ -231,7 +242,8 @@ export const swapProblems = (k: Kernel, state: GameState, o: SwapOpts): string[]
 export const swapBlock = (k: Kernel, state: GameState, o: SwapOpts): string | null => planSwap(k, state, o).preview.block
 
 /** 把背包裡換上去（或燒掉）的那一疊拿走的變更。 */
-const takeChange = (s: ItemStack): Change => (s.data?.uid !== undefined ? { op: 'item', id: s.id, qty: -1, data: { uid: s.data.uid } } : { op: 'item', id: s.id, qty: -1 })
+const takeChange = (k: Kernel, state: GameState, s: ItemStack, fromStock?: StockStack): Change[] =>
+  fromStock ? stockTakeChanges(k, state, [{ uid: fromStock.uid, qty: 1 }]) : [s.data?.uid !== undefined ? { op: 'item', id: s.id, qty: -1, data: { uid: s.data.uid } } : { op: 'item', id: s.id, qty: -1 }]
 
 /**
  * 換一個零件。不成立丟 ActionBlocked（swapProblems 的第一條）。
@@ -242,6 +254,7 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
   const pv = plan.preview
   if (pv.problems.length > 0 || !plan.bp || !plan.stack || !plan.data || !plan.next || !plan.taken || !plan.newPart) throw new ActionBlocked(pv.problems[0] ?? '現在換不了。')
   const { bp, rules, maker, by, next, taken, newPart, oldRef, oldPart } = plan
+  const takenStock = plan.takenStock
   const mr = rules.makers[maker]
   const purpose = `${SWAP_ACTION}/${o.uid}`
 
@@ -264,7 +277,7 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
 
   if (degree === 'fumble') {
     // 新的零件燒掉；舊的留在原位，成品沒有變
-    changes.push(takeChange(taken), { op: 'time', minutes: pv.minutes })
+    changes.push(...takeChange(k, state, taken, takenStock), { op: 'time', minutes: pv.minutes })
     lines.push(`${who}換${bp.name}的${partTypeName(o.type)}時失了手，${newPart.name}燒壞了，原來的零件還在原位。`)
     result = 'burned'
   } else {
@@ -286,7 +299,7 @@ export function swapDraft(k: Kernel, state: GameState, o: SwapOpts): ReportDraft
       }
     } else lines.push(`${who}把${newPart.name}換上了${bp.name}${oldPart ? `，換下了${oldPart.name}` : ''}。`)
     // 成品換成新的資料（uid 不變）；換上去的零件拿掉；換下來的零件回背包
-    changes.push({ op: 'item', id: bp.id, qty: -1, data: { uid: o.uid } }, takeChange(taken), { op: 'item', id: bp.id, qty: 1, data: product as unknown as Record<string, unknown> })
+    changes.push({ op: 'item', id: bp.id, qty: -1, data: { uid: o.uid } }, ...takeChange(k, state, taken, takenStock), { op: 'item', id: bp.id, qty: 1, data: product as unknown as Record<string, unknown> })
     if (oldRef !== undefined && oldPart) {
       const c = usedPartChange(oldRef, oldPart, `${USED_PART_UID_PREFIX}${state.seq.uid + 1}`)
       if (c) {

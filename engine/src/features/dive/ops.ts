@@ -54,7 +54,7 @@ export function enter(k: Kernel, state: GameState): ReportDraft {
   }
   const next: DiveState = {
     since: toMinutes(state.time),
-    body: { location: clone(state.location), ...(state.location.facility ? { at: state.location.facility } : {}) },
+    body: { location: clone(state.location), ...(state.location.facility ? { at: state.location.facility } : {}), ...(here.type === 'home' && state.maps.at ? { map: { ...state.maps.at } } : {}) },
     access: { ...(here.marker ? { facility: here.marker } : {}), type: here.type, safe: here.safe, name: here.name },
     deck: o.deck,
     ...(o.fee > 0 || o.deposit > 0 ? { paid: { fee: o.fee, deposit: o.deposit } } : {}),
@@ -154,6 +154,11 @@ export function exitBlock(k: Kernel, state: GameState): string | null {
 /** 身體回去的位置：能用 move 就用（人站回接入點那一格，地圖也跟著回來）；沒有人登記 move 或放不上去，位置不一樣就直接改位置。 */
 function bodyChanges(k: Kernel, state: GameState, d: DiveState): Change[] {
   const loc = d.body.location
+  // 從家裡的接入艙潛入的：站回潛入時那一格（家的地圖還開著才行；沒了就照下面的老辦法回到街區）
+  const spot = d.body.map
+  if (spot && state.maps.instances[spot.map]) {
+    return [...(JSON.stringify(state.location) === JSON.stringify(loc) ? [] : [{ op: 'location', to: clone(loc) } as Change]), { op: 'map.at', to: { ...spot } }]
+  }
   if (loc.block && k.effects.has('move')) {
     const res = k.effects.resolve([{ kind: 'move', block: loc.block, ...(d.body.at ? { at: d.body.at } : {}) }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length === 0) return res.changes

@@ -9,10 +9,11 @@
 //         設施的種類（world 的 facility_type）多讀一個欄位 sleep: { rate, cost }（載入之後 ready 檢查格式）
 //   條件  slept_within { hours }；讀別人的 at_home { level_min }、has_home、home_level { min }、home_locked（沒有人註冊就沒有「睡在自己的住處」這一項）
 //   衍生數值  sleep_recover_pct：這個功能定義，基礎 0；睡一覺的回復率再加這麼多個百分點（家的舒適度、藥的被動效果加 provider）
-//   掛點  rest.done：這個功能是發的人（用核心的 restDone）
+//   掛點  rest.done：這個功能是發的人（用核心的 restDone）；睡覺時傳的狀態副本帶旗標 rest.sleeping_at（睡在哪：home、facility、wild；SLEEPING_AT_FLAG，暫定做法，見 model.ts），住處的加成只套在睡在家的時候（M5-home-links）
 //   格子  usesOf：人站在自己住處的設施上列「睡一覺」「喘口氣」；站在有 sleep 的設施上列「睡一覺」；在家的地圖裡不列（那是 home 的格子）
 //   狀態  state.ext.rest：{ lastSleep, breaths }（形狀見 model.ts；只經由報告裡的 ext 變更寫；舊存檔的 home 欄位由 home 在讀檔時搬走）
 // 讀的：k.stats（max_hp；沒有人註冊時照 CORE_RULES 4.1 節）、actor.conditions 的共用狀況 treated（傷口處理過；M2 只讀）、k.activity.blockOf、k.content（block、facility_type）。
+// 在家的診療室（at_home 的 use: clinic）睡一覺算傷口處理過（sleepOptions 的 treated；M5-home-links）。
 // 報告（kind downtime）：rest.breath、rest.sleep；觸發點 rest、sleep_out（露宿）、home（睡在自己的住處）。
 // 計數器：睡一覺的報告多一筆 { op: 'counter', key: 'sleeps:<週>', delta: 1 }（睡下去那一刻所在的週；features/sink 週一讀上一週的，DOWNTIME 3.3 節的自然下降）。
 // 對外：breathDraft、sleepDraft、sleepOptions（以及各自的 …Block）、readRest、restRules。

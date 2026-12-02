@@ -43,6 +43,8 @@ export interface Box {
   def?: FurnDef
   /** 在哪一間房（區塊的字母） */
   room?: string
+  /** 還在「待擺放」清單裡（搬家帶過來、還沒擺）：沒有位置，人在這一處的地圖裡就拿得到，不用站在旁邊 */
+  pending?: true
 }
 
 /** 暗格的容量：蓋好的改裝裡有 effect.key 是 stash 的；沒有是 null。 */
@@ -63,6 +65,12 @@ export function boxesOf(k: Kernel, _state: Pick<GameState, 'ext' | 'rules'>, b: 
     if (!isBox(def)) continue
     const room = layout ? roomAtCell(layout, row.sheet, row.x, row.y)?.zone : undefined
     out.push({ id: row.uid, kind: def.safe ? 'safe' : 'box', name: def.name, item: row.item, row, def, ...(room ? { room } : {}) })
+  }
+  // 待擺放的箱子（搬家帶過來的）：內容照樣在、可以取用
+  for (const p of b.pending) {
+    const def = defOfRow(k, p)
+    if (!isBox(def)) continue
+    out.push({ id: p.uid, kind: def.safe ? 'safe' : 'box', name: def.name, item: p.item, def, pending: true })
   }
   if (hiddenCapacity(k, b) !== null) out.push({ id: HIDDEN, kind: 'hidden', name: '暗格' })
   return out
@@ -87,6 +95,46 @@ export function stashCount(b: Pick<Base, 'stash'>, item: string): number {
   return n
 }
 
+// ---- 給組裝的：箱子算背包的延伸（M5-home-links；DOWNTIME 7.7） ----
+
+/** 一疊的指名編號：有實例資料 uid 的用它，沒有的用「箱子的 id:那一種的鍵」（同一個箱子裡一種只有一疊，所以不會重複）。 */
+export function stockUid(box: string, s: ItemStack): string {
+  return typeof s.data?.uid === 'string' && s.data.uid ? s.data.uid : `${box}:${kindKey(s)}`
+}
+
+/** 這一處不在保險箱與暗格的箱子裡的每一疊（帶 data.uid，給 craft.stock 的回答與 home_take 用）。 */
+export function craftStock(k: Kernel, state: GameState, b: Base): ItemStack[] {
+  const out: ItemStack[] = []
+  for (const box of boxesOf(k, state, b)) {
+    if (box.kind !== 'box') continue
+    for (const s of stacksOf(b, box.id)) out.push({ id: s.id, qty: s.qty, data: { ...(s.data ? clone(s.data) : {}), uid: stockUid(box.id, s) } })
+  }
+  return out
+}
+
+/** 從箱子拿走 uid 指名的那一疊的 qty 個（最多拿到它有的；找不到回 0）。改的是傳進來的 base（readHome 的複製品）。回傳實際拿走的個數。 */
+export function takeStock(k: Kernel, state: GameState, b: Base, uid: string, qty: number): number {
+  for (const box of boxesOf(k, state, b)) {
+    if (box.kind !== 'box') continue
+    const list = stacksOf(b, box.id)
+    const s = list.find((x) => stockUid(box.id, x) === uid)
+    if (!s) continue
+    const take = Math.min(qty, s.qty)
+    s.qty -= take
+    if (s.qty <= 0) {
+      b.stash[box.id] = list.filter((x) => x !== s)
+      if (b.stash[box.id]!.length === 0) delete b.stash[box.id]
+    }
+    return take
+  }
+  return 0
+}
+
+/** 這一處指名的那一疊還有幾個（不在保險箱與暗格的箱子裡）。 */
+export function stockLeft(k: Kernel, state: GameState, b: Base, uid: string): number {
+  return craftStock(k, state, b).find((s) => s.data?.uid === uid)?.qty ?? 0
+}
+
 // ---- 站的位置 ----
 
 /** 人現在在這一處的地圖裡站的那一格；不在是 null。 */
@@ -109,6 +157,7 @@ function reachBlock(k: Kernel, state: GameState, b: Base, box: Box): string | nu
     const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
     return layout?.sheets[at.sheet]?.markerAt(at.x, at.y)?.mark === 'E' ? '大門口不能開暗格，走進屋裡再開。' : null
   }
+  if (box.pending) return null
   return adjacentTo(k, box.row!, at) ? null : `要站在${box.name}旁邊才能存取。`
 }
 

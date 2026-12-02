@@ -5,7 +5,7 @@
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, restDone, toMinutes, weeklyRule } from '../../core'
 import type { Pool, RestState } from './model'
-import { BLOCK_KIND, EXT, POOL_NAME, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
+import { BLOCK_KIND, EXT, POOL_NAME, SLEEPING_AT_FLAG, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
 const writeRest = (r: RestState): Change => ({ op: 'ext', key: EXT, value: clone(r) as unknown as Record<string, unknown> })
 
@@ -174,7 +174,9 @@ export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
   if (atHome || away) {
     const name = atHome ? (standingName(k, state) ?? '自己的住處') : '自己的住處'
     const specific = !atHome ? '你不在自己的住處。' : asks(k, state, { kind: 'home_locked' }) ? `${name}的門鎖被換掉了，房租付清才開。` : null
-    out.push({ id: 'home', name, rate: rules.home_rates[String(homeLevel(k, state, atHome))] ?? 0, cost: 0, pay: null, current: here === 'home', treated: false, block: general ?? specific })
+    // 診療室（手術椅或醫療床的房間）：在家睡一覺算傷口處理過（DOWNTIME 7.4；家園有裝才看，人不在家時不成立）
+    const clinic = atHome && asks(k, state, { kind: 'at_home', use: 'clinic' })
+    out.push({ id: 'home', name, rate: rules.home_rates[String(homeLevel(k, state, atHome))] ?? 0, cost: 0, pay: null, current: here === 'home', treated: clinic, block: general ?? specific })
   }
   if (fac) {
     const pay = payFor(state.money, fac.sleep.cost)
@@ -203,6 +205,9 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   if (spot.cost > 0 && pool === null) throw new ActionBlocked(`${POOL_NAME[opts.pay ?? 'cred']}不夠付一晚的 ${formatAmount(spot.cost)}。`)
 
   const ids = partyOf(state)
+  // 這一覺睡在哪：傳給衍生數值與 rest.done 的狀態副本多一個旗標（住處的加成只套在睡在家或安全屋時）
+  const slept = clone(state)
+  slept.flags[SLEEPING_AT_FLAG] = spot.id
   const changes: Change[] = []
   if (pool && spot.cost > 0) changes.push({ op: pool, delta: -spot.cost })
   changes.push({ op: 'time', minutes: rules.sleep_minutes }, ...clearChanges(state, ids))
@@ -213,7 +218,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     const a = state.actors[who]!
     const max = maxHpOf(k, state, who)
     // 睡一覺的回復率再加 sleep_recover_pct 個百分點（家的舒適度、藥的被動效果；基礎 0）
-    const rate = spot.rate + k.stats.stat(state, who, SLEEP_RECOVER_PCT) / 100
+    const rate = spot.rate + k.stats.stat(slept, who, SLEEP_RECOVER_PCT) / 100
     let target = Math.min(max, a.hp + Math.floor(Math.round(max * rate * 1e6) / 1e6))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）
@@ -237,7 +242,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   // 這一週睡了幾次（features/sink 每週一讀上一週的，滿 4 次才自然下降沉溺；DOWNTIME 3.3 節）：計數器 sleeps:<週>，週從第一個週一 06:00 起算第 1 週，記睡下去的那一刻所在的那一週
   const wk = weeklyRule(k.timeRules)
   changes.push({ op: 'counter', key: `sleeps:${Math.floor((toMinutes(state.time) - wk.offset) / wk.every) + 1}`, delta: 1 })
-  changes.push(...restDone(k, state, 'sleep'))
+  changes.push(...restDone(k, slept, 'sleep'))
   // 睡在診所的病床：每個人另外掛上「傷口處理過」，讓 medical 的狀況一致（有人註冊效果 treated 才發；沒裝就只看這裡的 spot.treated）
   if (spot.treated && k.effects.has('treated')) {
     for (const who of ids) {
