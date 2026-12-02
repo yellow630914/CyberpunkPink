@@ -373,7 +373,9 @@ describe('opinion.check：內容載入之後，每個技能的輿論欄經它驗
   it('per_turn 與 per_war 可以並寫（limit 是陣列）；per_war 與 per_fight 不能並寫；cash 要整數、favor 只有 small、mid', () => {
     expect(load(patch('st_act', { use: { opinion: { edit: 1, per_turn: 1, per_war: 2 } } }), [])).not.toThrow()
     expect(load(patch('st_act', { use: { opinion: { edit: 1, per_war: 1, per_fight: 1 } } }), [])).toThrow(/同一個意思/)
-    expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'grade*100' } } }), [])).toThrow(/fx_cash.*cash/)
+    // cash 是整數，或 'grade*N'（M5-skill-opinion-b：等級乘 N；輿論戰只認這一種公式）
+    expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'level*100' } } }), [])).toThrow(/fx_cash.*cash/)
+    expect(load(patch('fx_cash', { use: { opinion: { edit: 1, cash: 'grade*100' } } }), [])).not.toThrow()
     expect(load(patch('fx_favor', { use: { opinion: { edit: 1, favor: 'big' } } }), [])).toThrow(/favor 只能是 small 或 mid/)
   })
 

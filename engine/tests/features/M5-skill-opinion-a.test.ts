@@ -9,7 +9,7 @@
 // ===== 對照表（設計書的寫法 → 清單的鍵） =====
 // 聲量 +N／對手的聲量 −N      → voice N／foe_voice −N                風向 +N → wind N              抽 N 張牌 → draw N
 // 曝光（聲量 +3）             → voice 3；編輯點在 use.opinion.edit      我查查看 → wind 1、draw 1
-// 現場連線                    → link_voice 5（else：表演對 13，成功 5、失敗 2），每場 1
+// 現場連線                    → link_voice 5（pick：選一個連動；else：表演對 13，成功 5、失敗 2），每場 1
 // 剪接手（舊名剪剪貼貼）      → 被動 fuel_first 1（每回合第一張料 +1）；流量密碼 → fuel_first2 1（前兩張）、open_voice 1
 // 留一手                      → 反應 on [foe.mute, foe.takedown]：negate、wind 1，每場 1
 // 主持、帶節奏                → 姿態：line_first 1（第一張說法風向多 +1）；帶節奏另有 foe_release 1（對手的發稿只讓它 +1）
@@ -24,11 +24,12 @@
 // 爆料王、傳說                → ep_cap 1（補充規則第 4 條）；老粉都在 → open_voice 1 ＋ 反應 cell.lost（每回合 1）：voice 1
 // 今天也第一名、傳說          → open_voice／open_hand；聚光燈 → forged_ok（假料進牌庫）
 // 共鳴（主播）1、3、4、5      → open_hand 1、def_first_empty 1、draw_extra 1、cred_line_at 50；（偶像）2、4 → def_cell（應援圈、一次）−1、open_hand 1
-// 表態                        → wind 2、mark ＋ 反應 on foe.counter（if_mark）：out 人氣 −1；聲援 → voice 2（人氣 40 以上 +3 寫不出來，見回報）
+// 表態                        → wind 2、mark（scope: war）＋ 反應 on foe.counter（if_mark）：out 人氣 −1（$actor）；聲援 → voice 2、voice 1 帶 need（人氣 40 以上）
 // 動員                        → guard 兩格、roll d20 dc 3（擲出 1～2 沒過）→ out 敵對值 +1；聽我唱 → voice 2、wind 1
 // 召集／巨蛋                  → need 人氣（$actor）40／60；召集 voice 4、wind 1、guard 1 格；巨蛋 take 三格 if empty、foe_def_zero
 // 公演                        → guard [應援圈、帶子街、夜鶯直播]、voice 1；我來擋！ → 反應 on foe.capture：negate、wind 1
-// 一句話                      → wind_first 1；大家都在喔 → open_hand 1；C 位是我的 → def_own 1 ＋ 反應 foe.takedown（每場 1）：draw 1
+// 一句話                      → wind_first 1 ＋ out_half（人氣）；大家都在喔 → open_hand 1 ＋ def_after_guard 1；C 位是我的 → def_own 1 ＋ 反應 foe.takedown_done（每場 1）：draw 1
+// （M5-skill-opinion-b 把原來的 6 條近似補成精確：link_voice 的 pick、mark 的 scope war、out 的 $actor、效果的 need、def_after_guard、out_half、foe.takedown_done）
 // 畢業公演／為你而唱          → voice 6、wind 2、capture_extra 2／guard all（兩個回合）、wind 2；大家不要走 → 反應 cell.lost：retake，每場 1
 // 日常：開台囉～ → daily.stat live_goal_extra 1、live_record_quality 1；假料工坊 → forge_bonus 2、forge_quality 1、forge_risk −3；握握手、唱出來 → daily { kind: handshake／sing }
 // 骰子：d20 從種子、游標、用途導出；要固定結果就掃游標找到想要的那一顆（草稿是純函式，不改狀態）。城市事件全部換成「沒事」。
@@ -286,8 +287,9 @@ describe('資料：兩棵樹的輿論欄逐條寫成測試資料，載得進來�
     const none = BOTH.flatMap((t) => t.notes.filter((n) => n.status === 'none').map((n) => n.id))
     expect(none).toEqual([])
     for (const t of BOTH) for (const ab of t.abilities) expect((ab.opinion as Rec | null)?.pending, String(ab.id)).toBeUndefined()
+    // M5-skill-opinion-b 補了鍵之後，原來 6 條近似（現場連線、表態、聲援、大家都在喔、一句話、C 位是我的）都是精確的：近似 0 條
     const approx = BOTH.flatMap((t) => t.notes.filter((n) => n.status === 'approx').map((n) => n.id)).sort()
-    expect(approx).toEqual([ST('live_link'), ID('stance'), ID('support'), ID('everyone_here'), ID('one_line'), ID('center')].sort())
+    expect(approx).toEqual([])
     // 近似的每一條都在說明裡寫明差什麼
     for (const t of BOTH) for (const n of t.notes.filter((x) => x.status === 'approx')) expect(n.note.length, n.id).toBeGreaterThan(20)
   })
@@ -416,7 +418,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     expect(W(g).hand).toHaveLength(1)
   })
 
-  it('現場連線：不在副本裡擲表演對 13，成功聲量 +5、失敗 +2；有連動就聲量 +5（不擲骰）；每場 1', () => {
+  it('現場連線：不在副本裡擲表演對 13，成功聲量 +5、失敗 +2；有連動要選一個、聲量 +5（不擲骰）、選到的這一場不能再選；連動都選過了照擲骰；每場 1', () => {
     const mk = () => war({ equip: [ST('live_link')] })
     const win = mk()
     win.commit(scan(win, () => useMove(win.k, win.state, { id: ST('live_link') }), (d) => beats(d, 'opinion.roll').some((b) => b.data.pass === true)))
@@ -424,14 +426,25 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     const lose = mk()
     lose.commit(scan(lose, () => useMove(lose.k, lose.state, { id: ST('live_link') }), (d) => beats(d, 'opinion.roll').some((b) => b.data.pass === false)))
     expect(W(lose).voice.you).toBe(2)
-    // 副本前面階段拿到了連動：不擲骰，聲量 +5
+    // 副本前面階段拿到了連動：要選一個（沒選、選錯都擋），不擲骰，聲量 +5，選到的記下來
     const linked = mk()
-    W(linked).links = ['bought_slot']
-    const d = use(linked, ST('live_link'))
+    W(linked).links = ['bought_slot', 'leaked_doc']
+    expect(movesView(linked.k, linked.state).moves[0]!.links).toEqual(['bought_slot', 'leaked_doc'])
+    expect(moveBlock(linked.k, linked.state, { id: ST('live_link') })).toContain('要選一個前面階段拿到的連動')
+    expect(moveBlock(linked.k, linked.state, { id: ST('live_link'), link: 'nope' })).toContain('不是你前面拿到')
+    const d = use(linked, ST('live_link'), { link: 'leaked_doc' })
     expect(beats(d, 'opinion.roll')).toHaveLength(0)
     expect(W(linked).voice.you).toBe(5)
+    expect(W(linked).moves_used['war:link:leaked_doc']).toBe(1)
+    expect(movesView(linked.k, linked.state).moves[0]!.links).toEqual(['bought_slot'])
     // 每場 1 次
-    expect(moveBlock(linked.k, linked.state, { id: ST('live_link') })).toContain('這一場的次數用完了')
+    expect(moveBlock(linked.k, linked.state, { id: ST('live_link'), link: 'bought_slot' })).toContain('這一場的次數用完了')
+    // 連動都選過了：不用選，照擲骰
+    const spent = mk()
+    W(spent).links = ['bought_slot']
+    W(spent).moves_used['war:link:bought_slot'] = 1
+    expect(movesView(spent.k, spent.state).moves[0]!.links).toBeNull()
+    expect(beats(use(spent, ST('live_link')), 'opinion.roll')).toHaveLength(1)
   })
 
   it('剪接手：每回合打出的第一張料，數字 +1（第二張照舊）', () => {
@@ -789,31 +802,32 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     expect(movesView(g.k, g.state).moves.map((m) => m.id)).toEqual([ID('sing_to_me')])
   })
 
-  it('表態：風向 +2；同一回合對手每用一次反爆料，人氣 −1（out，結算時扣）；表態之後的回合不算（近似）', () => {
+  it('表態：風向 +2；這一場之後對手每用一次反爆料，人氣 −1（out，$actor，結算時扣）；沒用表態不扣', () => {
     const g = I({ equip: [ID('stance')], foe: 'pr_counter', pop: 10 })
     use(g, ID('stance'))
     expect(W(g).wind).toBe(2)
+    expect(W(g).marks.speak_out).toBe(-1)
     const d = turn(g)
     expect(beats(d, 'opinion.foe.counter')[0]!.data.wind).toBe(-2)
     expect(beats(d, 'opinion.react')).toHaveLength(1)
-    expect(W(g).out).toEqual([{ kind: 'popularity', key: '$pc', amount: -1 }])
-    // 下一回合沒有再用表態：對手的反爆料不再扣人氣（「這一場之後每一次」要跨回合的旗標，寫不出來）
+    expect(W(g).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }])
+    // 下一回合沒有再用表態：旗標記到整場結束，對手的反爆料照樣再扣一次
     turn(g)
-    expect(W(g).out).toHaveLength(1)
-    // 結算時扣：認輸結算之後人氣 10 → 9
+    expect(W(g).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }, { kind: 'popularity', key: 'pc', amount: -1 }])
+    // 結算時扣：認輸結算之後人氣 10 → 8
     g.commit(concede(g.k, g.state))
-    expect(meterOf(g.k, g.state, 'popularity', 'pc')).toBe(9)
+    expect(meterOf(g.k, g.state, 'popularity', 'pc')).toBe(8)
     // 沒用表態：對手反爆料不扣
     const h = I({ equip: [ID('stance')], foe: 'pr_counter' })
     turn(h)
     expect(W(h).out).toEqual([])
   })
 
-  it('聲援：聲量 +2（人氣 40 以上改成 +3 寫不出來：效果沒有條件，標近似）；人氣 40 照樣 +2', () => {
-    for (const pop of [0, 40]) {
+  it('聲援：聲量 +2；人氣 40 以上改成 +3（效果帶 need：39 是 +2、40 是 +3）', () => {
+    for (const [pop, want] of [[0, 2], [39, 2], [40, 3], [100, 3]] as const) {
       const g = I({ equip: [ID('support')], pop })
       use(g, ID('support'))
-      expect(W(g).voice.you, `人氣 ${pop}`).toBe(2)
+      expect(W(g).voice.you, `人氣 ${pop}`).toBe(want)
     }
   })
 
@@ -838,21 +852,50 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     expect([W(g).voice.you, W(g).wind]).toEqual([2, 1])
   })
 
-  it('大家都在喔：開場手牌 +1（「設防結束後的下一回合防守再 +1」寫不出來，標近似）', () => {
+  it('大家都在喔：開場手牌 +1；你設防的格子在設防結束後的下一回合，對手搶它的防守再 +1（只有那一回合）', () => {
     expect(opened({ tree: 'idol', equip: [ID('everyone_here')] }).hand.length - opened({ tree: 'idol', equip: [] }).hand.length).toBe(1)
+    const g = I({ equip: [ID('everyone_here')], hand: ['card_guard'], cells: [['whisper', 'wall'], ['tape']] })
+    expect(defenseOf(W(g), 'whisper', 'foe')).toBe(3)
+    play(g, 0, { cell: 'whisper' })
+    expect(defenseOf(W(g), 'whisper', 'foe')).toBe(3) // 設防的這一回合對手搶不了，沒有加成
+    turn(g)
+    expect(W(g).round).toBe(2)
+    expect(defenseOf(W(g), 'whisper', 'foe')).toBe(4) // 設防結束後的下一回合：+1
+    expect(defenseOf(W(g), 'wall', 'foe')).toBe(3) // 沒設過防的格子不加
+    W(g).round = 3
+    expect(defenseOf(W(g), 'whisper', 'foe')).toBe(3) // 再下一回合沒有了
+    // 沒裝這個技能：不加
+    const h = I({ equip: [], hand: ['card_guard'], cells: SPOTS })
+    play(h, 0, { cell: 'whisper' })
+    turn(h)
+    expect(defenseOf(W(h), 'whisper', 'foe')).toBe(3)
   })
 
-  it('一句話：每回合第一次讓風向往你這邊推時多推 1（表態害你掉的人氣減半寫不出來，標近似）', () => {
+  it('一句話：每回合第一次讓風向往你這邊推時多推 1；表態害你掉的人氣減半（無條件捨去：1 → 0 沒有損失，3 → 1）', () => {
     const g = I({ equip: [ID('one_line')], hand: ['card_wind', 'card_wind'] })
     play(g, 0)
     expect(W(g).wind).toBe(2)
     play(g, 0)
     expect(W(g).wind).toBe(3)
-    // 表態的人氣損失照扣，不減半
-    const h = I({ equip: [ID('one_line'), ID('stance')], foe: 'pr_counter' })
+    // 表態的人氣損失 1，減半 0.5 → 無條件捨去是 0：沒有記，紀錄寫明
+    const h = I({ equip: [ID('one_line'), ID('stance')], foe: 'pr_counter', pop: 10 })
     use(h, ID('stance'))
-    turn(h)
-    expect(W(h).out).toEqual([{ kind: 'popularity', key: '$pc', amount: -1 }])
+    const d = turn(h)
+    expect(W(h).out).toEqual([])
+    expect(beats(d, 'opinion.out')[0]!.data).toMatchObject({ kind: 'popularity', halved: true, amount: 0 })
+    // 損失 3 的版本（改過的資料）：減半是 1
+    const heavy = BOTH.map(lean)
+    const st = abOf(heavy[1]!, ID('stance')) as Rec
+    st.opinion.reacts[0].effects[0].effect.amount = -3
+    const k = I({ equip: [ID('one_line'), ID('stance')], foe: 'pr_counter', pop: 10, trees: heavy })
+    use(k, ID('stance'))
+    turn(k)
+    expect(W(k).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -1 }])
+    // 沒有一句話：照扣 −3
+    const m = I({ equip: [ID('stance')], foe: 'pr_counter', pop: 10, trees: heavy })
+    use(m, ID('stance'))
+    turn(m)
+    expect(W(m).out).toEqual([{ kind: 'popularity', key: 'pc', amount: -3 }])
   })
 
   it('召集：人氣 40 以上才用得了（39 不行、原因的句子對）；聲量 +4、風向 +1、替一格設防；每場 1', () => {
@@ -906,7 +949,7 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     expect(defenseOf(W(g), 'tape', 'you')).toBe(0)
   })
 
-  it('C 位是我的：對手搶你的格子時防守 +1；每場第一次被下架時抽 1 張（抽在丟掉之前，近似）', () => {
+  it('C 位是我的：對手搶你的格子時防守 +1；每場第一次被下架丟掉手牌「之後」抽 1 張（手牌滿了也抽得到）', () => {
     const g = I({ equip: [ID('center')], tier: 4, cells: SPOTS })
     expect(defenseOf(W(g), 'whisper', 'foe')).toBe(4)
     const h = I({ equip: [ID('center')], tier: 4, foe: 'pr_down', hand: ['card_interview', 'card_wind'] })
@@ -916,6 +959,12 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     expect(beats(d, 'opinion.foe.takedown')[0]!.data.blocked).toBeUndefined()
     // 第二次下架沒有（每場 1）
     expect(beats(turn(h), 'opinion.react')).toHaveLength(0)
+    // 先丟再抽：手牌正好滿（上限 5）時，下架丟掉一張，反應抽到 1 張（抽在丟掉之前會抽不到）
+    const full = I({ equip: [ID('center')], tier: 4, foe: 'pr_down', hand: ['card_interview', 'card_interview', 'card_interview', 'card_interview', 'card_interview'] })
+    const e = turn(full)
+    const idx = (tag: string) => e.timeline.findIndex((b) => b.tag === tag)
+    expect(idx('opinion.foe.takedown')).toBeLessThan(idx('opinion.react'))
+    expect(beats(e, 'opinion.react')[0]!.text).toContain('抽了 1 張')
   })
 
   it('畢業公演：聲量 +6，風向 +2，這回合多佔兩格；每場 1', () => {

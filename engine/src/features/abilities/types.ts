@@ -410,6 +410,8 @@ export interface AbilityUse {
   edit?: number
   /** 輿論欄的每場次數（和 per_fight 同義，輿論戰沒有「戰鬥」；只寫在 use.opinion） */
   per_war?: number
+  /** 輿論欄的反應：花錢或人情，「或」花編輯點（二選一；edit 與 cash 或 favor 都要寫；只寫在 use.opinion） */
+  either?: true
   per_turn?: number
   per_fight?: number
   per_commission?: number

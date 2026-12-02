@@ -12,9 +12,10 @@
 //   prep      { open: { voice?, wind?, cells?, hand?, foe_pr_first?, cards? } }
 // 欄寫 pending: true 的整欄不回、不驗。夜課延伸的技能（night:）沒有輿論欄的寫法，遇到就不回。
 // 花錢或花人情的招（掮客）：花費翻成 need（錢夠、有這個人情）與一筆 out 的效果（opinion 在戰役結算時才套）：
-//   cash n   → need { kind: 'money', wallet: 'cash', min: n }；out { kind: 'cash', amount: −n }
+//   cash n   → need { kind: 'money', wallet: 'cash', min: n }；out { kind: 'cash', amount: −n }（n 可以寫 'grade*300'：乘上這一場輿論戰的等級，問招與問被動的那一刻算出來）
 //   favor f  → need { kind: 'has_favor', dir: 'owed_to_pc', size: f }；out { kind: 'favor_spend', dir: 'owed_to_pc', size: f }
 //   沒有人註冊效果 favor_spend（favors 功能還沒有）時，花人情的招不回（不讓它變成免費的）。
+// 反應花人情（或錢）「或」花編輯點（掮客的擋）：use.opinion.either: true，edit 與 cash／favor 都要寫；翻成兩個反應（一個預留編輯點、一個花人情，共用 group 的次數）。
 // 次數：per_turn 與 per_war（per_fight）可以同時寫（opinion 的 limit 是陣列：任何一個用完就不能用）。
 // need 裡字串剛好是 '$actor' 的換成用招（發動反應）的那個人：人氣這種照人的量表寫 { kind: 'popularity', key: '$actor', min: 40 }。
 
@@ -31,8 +32,8 @@ import { OWNER } from './types'
 type OpEffect = { kind: string; [field: string]: unknown }
 interface OpLimit { per: 'turn' | 'war'; n: number }
 type OpLimits = OpLimit | OpLimit[]
-interface OpMove { id: string; owner: string; actor: string; name: string; cost: number; limit?: OpLimits; need?: Record<string, unknown>; effects: OpEffect[] }
-interface OpReact { on: string | string[]; cost?: number; need?: Record<string, unknown>; out?: Array<Record<string, unknown>>; limit?: OpLimits; if_mark?: string; when?: string; effects: OpEffect[] }
+interface OpMove { id: string; owner: string; actor: string; name: string; cost: number; limit?: OpLimits; need?: Record<string, unknown>; when?: string; effects: OpEffect[] }
+interface OpReact { on: string | string[]; cost?: number; need?: Record<string, unknown>; out?: Array<Record<string, unknown>>; limit?: OpLimits; group?: string; if_mark?: string; when?: string; effects: OpEffect[] }
 interface OpPassive { id: string; owner: string; actor?: string; name: string; mods?: Array<Record<string, unknown>>; reacts?: OpReact[]; stance?: string; open?: boolean }
 interface OpOpen { owner: string; line: string; voice?: number; wind?: number; cells?: string[]; hand?: number; foe_pr_first?: number; cards?: string[] }
 
@@ -48,12 +49,14 @@ export const OPEN_OWNER = `${OWNER}:`
 const OPEN_TAG = 'opinion.open'
 
 /** 用的消耗只認這幾個鍵（use.opinion）。 */
-const USE_OPINION_KEYS = ['edit', 'per_turn', 'per_war', 'per_fight', 'cash', 'favor', 'note'] as const
+const USE_OPINION_KEYS = ['edit', 'per_turn', 'per_war', 'per_fight', 'cash', 'favor', 'either', 'note'] as const
+/** 輿論戰的現金可以寫 'grade*N'（等級乘 N）。 */
+const GRADE_CASH = /^grade\*(\d+)$/
 const OPEN_KEYS = ['voice', 'wind', 'cells', 'hand', 'foe_pr_first', 'cards'] as const
 
 /** 每一種 kind 的輿論欄可以寫的鍵。 */
 const COLUMN_KEYS: Record<string, readonly string[]> = {
-  active: ['effects', 'need', 'reacts', 'pending', 'text'],
+  active: ['effects', 'need', 'reacts', 'when', 'pending', 'text'],
   passive: ['mods', 'reacts', 'pending', 'text'],
   reaction: ['on', 'effects', 'when', 'if_mark', 'pending', 'text'],
   stance: ['mods', 'stance', 'pending', 'text'],
@@ -103,6 +106,7 @@ export function opinionShapeProblems(e: { kind?: unknown; opinion?: unknown; use
     listOf('effects')
     reactsOf()
     if (col.need !== undefined && !isRec(col.need)) p.push('opinion.need 要是條件（物件）')
+    if (col.when !== undefined && !isText(col.when)) p.push('opinion.when 要是時機的字串（例：round <= 1）')
     if (u.edit === undefined) p.push('主動技能的輿論欄要寫 use.opinion.edit（花幾點編輯點；不花就寫 0）')
   } else if (kind === 'passive') {
     if (col.mods === undefined && col.reacts === undefined) p.push('opinion 要寫 mods 或 reacts（至少一個）')
@@ -126,7 +130,11 @@ export function opinionShapeProblems(e: { kind?: unknown; opinion?: unknown; use
   // 消耗只認 use.opinion 這一組
   if (isRec(e.use) && ('meat' in e.use || 'net' in e.use || 'opinion' in e.use) && isRec(e.use.opinion)) p.push(...onlyKeys('use.opinion', e.use.opinion, USE_OPINION_KEYS))
   if (u.per_war !== undefined && u.per_fight !== undefined) p.push('use.opinion 的 per_war 與 per_fight 是同一個意思，只寫一個')
-  if (u.cash !== undefined && !(isInt(u.cash) && u.cash >= 1)) p.push('use.opinion.cash 要是 1 以上的整數（輿論戰沒有行動者的等級可以代公式）')
+  if (u.cash !== undefined && !((isInt(u.cash) && u.cash >= 1) || (typeof u.cash === 'string' && GRADE_CASH.test(u.cash.replace(/\s/g, ''))))) p.push("use.opinion.cash 要是 1 以上的整數，或 'grade*N'（等級乘 N；輿論戰只認這一種公式）")
+  if (u.either !== undefined) {
+    if (u.either !== true) p.push('use.opinion.either 只能是 true')
+    else if (kind !== 'reaction' || !(isInt(u.edit) && u.edit > 0) || (u.cash === undefined && u.favor === undefined)) p.push('use.opinion.either 只有反應可以寫，而且 edit（1 以上）與 cash 或 favor 都要寫（花錢或人情，或花編輯點，二選一）')
+  }
   if (u.favor !== undefined && u.favor !== 'small' && u.favor !== 'mid') p.push('use.opinion.favor 只能是 small 或 mid')
   if (kind !== 'active' && kind !== 'reaction' && (u.cash !== undefined || u.favor !== undefined || u.edit !== undefined)) p.push(`${kind} 技能的 use.opinion 不能寫 edit、cash、favor`)
   return p
@@ -181,13 +189,21 @@ function forActor<T>(v: T, actor: string): T {
   return v
 }
 
+/** 現金的數字：整數照寫，'grade*N' 乘上這一場輿論戰的等級（沒有戰役時當 1 級）。 */
+function cashOf(u: AbilityUse, grade: number): number | undefined {
+  if (typeof u.cash === 'number') return u.cash
+  const m = typeof u.cash === 'string' ? GRADE_CASH.exec(u.cash.replace(/\s/g, '')) : null
+  return m ? Number(m[1]) * Math.max(1, grade) : undefined
+}
+
 /** 花錢與人情翻成的條件與戰役外的效果（k.effects 的格式）。花人情但沒有人能消耗它（沒有效果 favor_spend）時回 undefined。 */
-function spendOf(k: Pick<Kernel, 'effects'>, u: AbilityUse): { needs: Array<Record<string, unknown>>; out: Array<Record<string, unknown>> } | undefined {
+function spendOf(k: Pick<Kernel, 'effects'>, u: AbilityUse, grade = 1): { needs: Array<Record<string, unknown>>; out: Array<Record<string, unknown>> } | undefined {
   const needs: Array<Record<string, unknown>> = []
   const out: Array<Record<string, unknown>> = []
-  if (typeof u.cash === 'number') {
-    needs.push({ kind: 'money', wallet: 'cash', min: u.cash })
-    out.push({ kind: 'cash', amount: -u.cash })
+  const cash = cashOf(u, grade)
+  if (cash !== undefined) {
+    needs.push({ kind: 'money', wallet: 'cash', min: cash })
+    out.push({ kind: 'cash', amount: -cash })
   }
   if (u.favor !== undefined) {
     if (!k.effects.has('favor_spend')) return undefined
@@ -200,17 +216,17 @@ function spendOf(k: Pick<Kernel, 'effects'>, u: AbilityUse): { needs: Array<Reco
 const all = (list: Array<Record<string, unknown>>): Record<string, unknown> | undefined => (list.length === 0 ? undefined : list.length === 1 ? list[0] : { kind: 'all', of: list })
 
 /** 主動技能變成一招：花錢與人情翻成 need 與一筆 out 的效果。花人情但沒有人能消耗它（沒有效果 favor_spend）時回 undefined。 */
-function moveOf(k: Pick<Kernel, 'effects'>, held: Held, id: string): OpMove | undefined {
+function moveOf(k: Pick<Kernel, 'effects'>, held: Held, id: string, grade = 1): OpMove | undefined {
   const { actor, ab, col } = held
   const u = opinionUse(ab)
-  const spend = spendOf(k, u)
+  const spend = spendOf(k, u, grade)
   if (!spend) return undefined
   const needs: Array<Record<string, unknown>> = isRec(col.need) ? [forActor(col.need, actor)] : []
   needs.push(...spend.needs)
   const effects: OpEffect[] = [...(col.effects as OpEffect[]), ...spend.out.map((effect): OpEffect => ({ kind: 'out', effect }))]
   const need = all(needs)
   const limit = limitOf(u)
-  return { id, owner: OWNER, actor, name: ab.name, cost: u.edit ?? 0, ...(limit ? { limit } : {}), ...(need ? { need } : {}), effects }
+  return { id, owner: OWNER, actor, name: ab.name, cost: u.edit ?? 0, ...(limit ? { limit } : {}), ...(need ? { need } : {}), ...(typeof col.when === 'string' ? { when: col.when } : {}), effects }
 }
 
 /** 姿態技能的「換姿態」：不花編輯點，每個人每回合換一次（opinion 的招擋）。id 是 stance:<技能 id>。 */
@@ -230,7 +246,7 @@ function reactOf(r: Record<string, unknown>, actor: string): OpReact {
  * 被動、姿態、反應變成一筆被動；帶 reacts 的主動技能也回一筆（只有反應）。
  * 姿態一律回（標 stance 是哪一個技能、open 是開戰時開著沒有），開著才算由 opinion 的 war.stances 管；不是這幾種的回 undefined。
  */
-function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id: string): OpPassive | undefined {
+function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id: string, grade = 1): OpPassive | undefined {
   const { actor, ab, col } = held
   const reacts = Array.isArray(col.reacts) ? (col.reacts as Array<Record<string, unknown>>).map((r) => reactOf(r, actor)) : undefined
   if (ab.kind === 'active') return reacts ? { id, owner: OWNER, actor, name: ab.name, reacts } : undefined
@@ -245,19 +261,25 @@ function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id:
   }
   if (ab.kind === 'reaction' && Array.isArray(col.effects)) {
     const u = opinionUse(ab)
-    const spend = spendOf(k, u)
+    const spend = spendOf(k, u, grade)
     if (!spend) return undefined
     const limit = limitOf(u)
-    const react: OpReact = {
+    const base = {
       on: col.on as string | string[],
-      ...(isInt(u.edit) && u.edit > 0 ? { cost: u.edit } : {}),
-      ...(spend.needs.length > 0 ? { need: forActor(all(spend.needs)!, actor) } : {}),
-      ...(spend.out.length > 0 ? { out: spend.out } : {}),
       ...(limit ? { limit } : {}),
       ...(typeof col.if_mark === 'string' ? { if_mark: col.if_mark } : {}),
       ...(typeof col.when === 'string' ? { when: col.when } : {}),
       effects: col.effects as OpEffect[],
     }
+    const pay = {
+      ...(spend.needs.length > 0 ? { need: forActor(all(spend.needs)!, actor) } : {}),
+      ...(spend.out.length > 0 ? { out: spend.out } : {}),
+    }
+    // either：兩種付法是同一招——預留編輯點的那一個排前面（玩家預留了就走它），沒預留才看人情或錢；次數共用
+    if (u.either === true && isInt(u.edit) && u.edit > 0) {
+      return { id, owner: OWNER, actor, name: ab.name, reacts: [{ ...base, cost: u.edit, group: 'pay' }, { ...base, ...pay, group: 'pay' }] }
+    }
+    const react: OpReact = { ...base, ...(isInt(u.edit) && u.edit > 0 ? { cost: u.edit } : {}), ...pay }
     return { id, owner: OWNER, actor, name: ab.name, reacts: [react] }
   }
   return undefined
@@ -298,7 +320,7 @@ function preparedOpen(k: Pick<Kernel, 'content' | 'activity'>, state: GameState,
 // ---- 掛點的回答 ----
 
 /** 三個掛點的回答（給測試與 registerOpinion 用）。 */
-export function movesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, state: GameState, desk: string[]): OpMove[] {
+export function movesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, state: GameState, desk: string[], war?: { grade: number } | null): OpMove[] {
   const idOf = uniqueIds()
   const out: OpMove[] = []
   for (const actor of desk) {
@@ -308,19 +330,19 @@ export function movesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, st
         continue
       }
       if (held.ab.kind !== 'active' || !Array.isArray(held.col.effects)) continue
-      const m = moveOf(k, held, idOf(held.ab.id, actor))
+      const m = moveOf(k, held, idOf(held.ab.id, actor), war?.grade)
       if (m) out.push(m)
     }
   }
   return out
 }
 
-export function passivesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, state: GameState, desk: string[]): OpPassive[] {
+export function passivesFor(k: Pick<Kernel, 'content' | 'activity' | 'effects'>, state: GameState, desk: string[], war?: { grade: number } | null): OpPassive[] {
   const idOf = uniqueIds()
   const out: OpPassive[] = []
   for (const actor of desk) {
     for (const held of heldOf(k, state, actor)) {
-      const pas = passiveOf(k, state, held, idOf(held.ab.id, actor))
+      const pas = passiveOf(k, state, held, idOf(held.ab.id, actor), war?.grade)
       if (pas) out.push(pas)
     }
     out.push(...resonancesOf(k, state, actor))
@@ -368,8 +390,8 @@ export function usedPrep(k: Pick<Kernel, 'content' | 'activity'>, state: GameSta
 
 export function registerOpinion(k: Kernel): void {
   const h = hooksOf(k)
-  h.on('opinion.moves', OWNER, (({ state, desk }: { state: GameState; desk: string[] }) => movesFor(k, state, desk)) as never)
-  h.on('opinion.passives', OWNER, (({ state, desk }: { state: GameState; desk: string[] }) => passivesFor(k, state, desk)) as never)
+  h.on('opinion.moves', OWNER, (({ state, desk, war }: { state: GameState; desk: string[]; war?: { grade: number } | null }) => movesFor(k, state, desk, war)) as never)
+  h.on('opinion.passives', OWNER, (({ state, desk, war }: { state: GameState; desk: string[]; war?: { grade: number } | null }) => passivesFor(k, state, desk, war)) as never)
   h.on('opinion.open', OWNER, (({ state, desk }: { state: GameState; desk: string[] }) => opensFor(k, state, desk)) as never)
   h.on('report.before', OWNER, (({ state, draft }: { state: GameState; draft: { timeline: ReadonlyArray<{ tag?: string; data?: Record<string, unknown> }> } }) => {
     if (!draft.timeline.some((b) => b.tag === OPEN_TAG && typeof b.data?.owner === 'string' && b.data.owner.startsWith(OPEN_OWNER))) return undefined

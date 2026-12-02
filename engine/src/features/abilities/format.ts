@@ -40,7 +40,7 @@ export const CALL_OPTIONS = ['shot', 'cover_up', 'cover_down', 'heal', 'vent'] a
 const CALL_AMOUNT = ['heal', 'vent'] as const
 export const SUPPRESS_AREAS = ['adjacent', 'row'] as const
 const LEGACY_TRIGGERS = ['ally_attacked', 'ally_attacked_adjacent'] as const
-export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war'] as const
+export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war', 'either'] as const
 export const FAVORS = ['small', 'mid', 'big'] as const
 export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min'] as const
 export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const
@@ -135,7 +135,7 @@ export function useProblems(u: unknown, kind: unknown): string[] {
         if (col !== 'net' && (u[col] as Record<string, unknown>).admin !== undefined) p.push(`use.${col}.admin 只有內海用（寫在 use.net，或直接寫的那一組）`)
         if (col !== 'net' && (u[col] as Record<string, unknown>).weapon_ram !== undefined) p.push(`use.${col}.weapon_ram 只有內海用（寫在 use.net，或直接寫的那一組）`)
         // 編輯點與每場次數是輿論戰的消耗：現實與內海那一組不能寫
-        if (col !== 'opinion') for (const key of ['edit', 'per_war'] as const) if ((u[col] as Record<string, unknown>)[key] !== undefined) p.push(`use.${col}.${key} 只有輿論用（寫在 use.opinion）`)
+        if (col !== 'opinion') for (const key of ['edit', 'per_war', 'either'] as const) if ((u[col] as Record<string, unknown>)[key] !== undefined) p.push(`use.${col}.${key} 只有輿論用（寫在 use.opinion）`)
       }
     }
     return p

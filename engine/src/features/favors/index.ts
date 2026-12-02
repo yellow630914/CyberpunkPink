@@ -7,6 +7,7 @@
 // 接上核心的地方：
 //   變更  favor.add、favor.spend
 //   效果  owed_to_pc（別人欠主角）、owed（主角欠別人）：{ kind, who, size, note? }。AI 給的只收小與中，大的整筆拿掉並提醒；一件事最多一個
+//         favor_spend：{ dir?, size, who? } 用掉一筆人情（內建的結算用，不給 AI；輿論戰裡掮客的招「花人情」在結算時走它；沒有這一筆就整筆拿掉）
 //   條件  has_favor：{ who?, size?, dir }（dir 是 owed_to_pc 或 owed_by_pc；size 要剛好是那一種大小）
 //   衍生  favor_small、favor_mid、favor_big：主角名下「欠你的」各有幾個（不是主角、或沒有主角時是 0）
 //   內容  favor_rule（id: default）：作價與拒絕被討的信譽，蓋掉內建的預設
@@ -26,6 +27,7 @@ const NOTE_MAX = 80
 interface FavorEffect extends Effect { who: string; size: FavorSize; note?: string }
 interface AddChange extends Change { dir: FavorDir; who: string; size: FavorSize; note?: string; at?: { day: number; hour: number; minute: number } }
 interface SpendChange extends Change { dir?: FavorDir; id?: string; who?: string; size?: FavorSize }
+interface SpendEffect extends Effect { dir?: FavorDir; size: FavorSize; who?: string }
 
 /** favor.spend 要用掉的那一筆：指定了 id 就是那一筆；否則是這個大小（加上對象）最早記下的一筆。 */
 function target(state: GameState, c: SpendChange): { dir: FavorDir; favor?: Favor } {
@@ -118,6 +120,23 @@ export const favorsFeature: Feature = {
       },
     })
 
+    // 用掉一筆人情（技能花人情的結算：輿論戰的 out）。內部結算用：不給 AI 與玩家的結果；手上沒有這一筆就整筆拿掉（不讓結算失敗）
+    k.effects.register<SpendEffect>({
+      kind: 'favor_spend', owner: OWNER, ai: false,
+      validate(raw): string[] {
+        const p: string[] = []
+        if (raw.dir !== undefined && !isDir(raw.dir)) p.push(`dir 只能是 ${DIRS.join('、')}`)
+        if (!isSize(raw.size)) p.push(`size 只能是 ${SIZES.join('、')}`)
+        if (raw.who !== undefined && !isText(raw.who)) p.push('who 要是人或勢力的 id')
+        return p
+      },
+      clamp: (e, ctx) => (target(ctx.state, { op: 'favor.spend', dir: e.dir, size: e.size, who: e.who }).favor ? { effect: e } : { effect: null }),
+      toChanges: (e, ctx) => {
+        const c: SpendChange = { op: 'favor.spend', dir: e.dir ?? 'owed_to_pc', size: e.size, ...(e.who !== undefined ? { who: e.who } : {}) }
+        return target(ctx.state, c).favor ? [c] : []
+      },
+      describe: (e) => ((e.dir ?? 'owed_to_pc') === 'owed_to_pc' ? `人情：用掉別人欠你的一個${SIZE_NAME[e.size]}人情` : `人情：還清你欠別人的一個${SIZE_NAME[e.size]}人情`),
+    })
     k.effects.register<FavorEffect>(effectDef('owed_to_pc', 'owed_to_pc'))
     k.effects.register<FavorEffect>(effectDef('owed', 'owed_by_pc'))
 

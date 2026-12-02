@@ -47,3 +47,29 @@ M5-live、M5-live-slot、M5-core-seams。排在 M5-ui-channel 之後。
 
 ## core-seams 留下的（2026-11-26）
 - 回退按鈕：`canUndo` 而且 `game.undoBlock() === null`；被擋時用 `undoBlock()` 的句子當按鈕說明。
+
+## 做完了（cpp-ui，2026-12-02）
+
+**做了什麼**：直播整個接上引擎的 `live`，舊的假直播（`LivePanel`、`combat/LiveWindow`、`lib/liveLegacy.ts`、`lib/liveReact.test.ts`）全拿掉；`data/media.ts` 在 M5-ui-media 時已經不在。
+- `stores/engine.ts` 加 `live` 轉接（`view`、`preview`、`go`、`cutBlock`、`cut`、`slotOptions`、`slotPreview`、`slotStart`、`slotEndBlock`、`slotEnd`、`rules`、`lenses`、`settled`／`dismissSettled`）與 `undoWhy`（沒有可退的步驟，或 `Game.undoBlock()` 的句子；null 才能按）。收播的結算卡由 store 在直播進行中抄一份目標的字、收掉時和引擎記的 `liveView().log` 最後一筆配成（數字全是引擎的那一筆）。
+- `components/live/`：`LiveBar`（頂列，五個畫面共用：● LIVE、模板、觀看數 ±5% 起伏、級距顏色、熱度、最近亮點、打賞、偷播與第一人稱的小標、提早收播先確認）、`LiveGoals`（目標小窗：縮成一條、拖標題列、拉右下角、手機固定底部且開播後自動縮成一條）、`LiveLayer`（彈幕疊層＋小窗；彈幕照每份報告的事件標籤放預寫的句子）、`LiveGo`（「開播」按鈕與小卡：模板、目標、風險、同意、鏡頭、第一人稱的修正、多抽時挑掉；不能開時灰掉、原因用 `livePreview.blocks`）、`LiveSettle`（結算卡）、`SlotForm`（時段直播的表單）、`UndoButton`。
+- 接到的畫面：`BattleBoard`（現實與內海：頂列在先攻條上一行；開播入口只在現實戰鬥）、`AdultSceneScreen`（標題列的入口取代「直播：關」；確認框 `SceneConfirm` 也有一顆）、`RunTab`（副本頁，取代灰掉的勾選）、`MainScreen`（頂列、回退按鈕）、`StatusBar` 選單（回退一步）、`DialogHost`（收播後浮在右下的結算卡）、`LiveDialog`（時段直播：表單／進行中／結算卡；進行中鎖住、Esc 說原因）。
+- `lib/liveView.ts`（新）：觀看數的起伏 `jitterOf`、級距顏色、預寫的句子池與 `reactTo`／`reactionsOf`、內海氣氛用的 `danmakuOf`（從 `liveEvents.ts` 搬來；`liveEvents.ts` 只剩從報告標籤整理事件的對照）。`useBattle.ts` 拿掉自己累積事件、算亮點的部分。
+- 示意包 `data/demo/live.ts`：五條 `stream_goal`（兩次要害、讓敵人過載兩次、不讓隊友倒下〔`ally_down` 最多 0〕、打倒或制伏三個、打倒或制伏至少一個）；三個模板用引擎預設。
+- 新增 `ui/tests/live/M5-ui-live.test.ts`（23 條）；改了三條既有的測試（場景的「直播：關」、副本的「還沒有開放」、`M3-ui-netcombat` 的 `danmakuOf` 改從 `liveView` import）。
+
+**給設計書要改的地方**：
+- UI 6.3：「抬頭」的模板沒有「日常」（V55，只有戰鬥、副本、成人；時段直播另有種類）；彈幕寫「由下往上捲」與 1.1 節的「從右往左飄」不一致，實作照 1.1；「風險」旁的收播按鈕改成頂列的「提早收播」（先確認），時段直播的收播在對話框裡；加一段「時段直播的對話框」（表單、進行中、結算卡）與「開播的小卡」。
+- UI 第 10 節（成人場景）表格的「直播」一欄：改成標題列的「開播」＋頂列＋小窗；UI 7.4 副本抬頭的「副本直播開關」改成「開播」（點開是小卡）。
+- UI 3.1／選單與工具列：多了「回退」（工具列的按鈕與選單的「回退一步」），直播中灰掉、原因讀 `Game.undoBlock()`。
+- MEDIA 1.2：「結算」寫成一則「留下了一則紀錄」連到素材與剪片，結算卡要寫的欄位（熱度、達成幾條目標、訂閱、打賞、紀錄）。
+
+**引擎少給的**（不改 `engine/src`，回報給 cpp-architect／cpp-feature）：
+1. 宿主結束時收播沒有 `live.end` 那一拍（M5-live 補記第 3 點）：結算卡讀的是同一份報告的 `live.close` 變更與 `liveView().log` 最後一筆；要的話 `ActivityEndReturn` 多 `beats?`。
+2. `Settled` 沒有這一場的目標總數與每條的字／有沒有達成：畫面在直播進行中抄一份（`liveMemo`），讀檔後收播的那一場沒有目標清單（只有 `goals_done`）。要的話 `Settled` 多 `goals: Array<{ text; done }>`。
+3. 內海戰鬥的開播入口沒開（`BattleBoard` 只在現實戰鬥放 `LiveGo`）：MEDIA 第 6 節「內海開播追蹤度會持續上升」引擎還沒做，等引擎定案（宿主種類、風險句）再開；頂列在內海戰鬥照樣會出現（只要引擎有進行中的直播）。
+4. 時段直播的 `live_mid` 事件：`event_scopes.json` 還沒有 `live` 範圍（M5-data-rules），所以進行中看不到事件視窗疊上來；畫面這邊現有的事件視窗已經會接。
+5. 示意包沒有帶 `stream_goals` 的副本（`commission.enter` 那一拍要 M5-commission-opinion）：副本直播現在沒有目標。
+6. 沒有針孔的內容物品（示意包與 `engine/data` 都沒有）：「只有針孔時開不了」的測試用測試自帶的物品。
+
+**測試**：`ui/tests/live/M5-ui-live.test.ts` 23 條全綠；`vue-tsc --noEmit` 乾淨；全套 `vitest run`：970 過、16 紅——已知的 fixui/M2-fix-ui-b 4 條與 parts/M4-ui-parts 1 條，另外 `tests/commission/M2-ui-commission.test.ts` 11 條（開頭的 `fixer.go` 被擋：「這件副本的資料有問題：opinion_setup 要寫……」，是引擎的輿論資料檢查變嚴，我改動之前就紅；所以副本頁的「開播」入口只有 `RunTab` 的來源碼與 `LiveGo` 的測試佐證，沒有整頁渲染的驗證）。

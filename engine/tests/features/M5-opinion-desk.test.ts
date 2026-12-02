@@ -472,9 +472,10 @@ describe('三個掛點與封閉清單：每一種效果一個最小的例子', (
     // 下一回合又能用
     turn(g)
     expect(moveBlock(g.k, g.state, { id: 'm1' })).toBeNull()
-    expect(Object.keys(OP_EFFECTS)).toHaveLength(20)
-    expect(OP_MODS).toHaveLength(18)
-    expect(OP_TRIGGERS).toHaveLength(10)
+    // M5-skill-opinion-b 補了 bust_shield（效果）、def_after_guard、out_half、bust_narrow（修正）、foe.takedown_done（觸發點）
+    expect(Object.keys(OP_EFFECTS)).toHaveLength(21)
+    expect(OP_MODS).toHaveLength(21)
+    expect(OP_TRIGGERS).toHaveLength(11)
   })
 
   it('draw：抽 n 張再棄 n 張（自己選或棄花費最低的）；手牌上限照夾', () => {

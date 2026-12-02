@@ -83,6 +83,7 @@ export { demoHolderChanges, demoBoundChanges, DEMO_HOLDER_NPC, DEMO_TEACHER_NPC,
 export { demoNetChanges, DEMO_DECK, DEMO_DECK_UID, DEMO_SCRIPT } from './net'
 export { demoBodyChanges, DEMO_START_SINK } from './body'
 export { demoCraftChanges } from './craft'
+export { DEMO_STREAM_GOALS } from './live'
 export { withDemoOrigins, withDemoLooks, BLUEPRINT_LOOK, ITEM_STYLE, SUGGESTED, DAILY_WEAR } from './creation'
 export type { CyberLook } from './creation'
 export { DEMO_SCENES, demoSceneChanges } from './scene'

@@ -148,18 +148,18 @@ export const IDOL: Tree = { path: T.path, abilities: T.abilities, notes: T.notes
 const O = (text: string, status: Status, note: string, opinion: Rec | null, more: { use?: Rec; daily?: Rec } = {}): OpinionSkill => ({ text, status, note, opinion, ...more })
 const NONE = (text = '—'): OpinionSkill => O(text, 'done', '輿論欄沒有效果（opinion: null）', null)
 const popAt = (min: number): Rec => ({ kind: 'popularity', key: '$actor', min })
-const POP = (n: number): Rec => ({ kind: 'out', effect: { kind: 'popularity', key: '$pc', amount: n } })
+const POP = (n: number): Rec => ({ kind: 'out', effect: { kind: 'popularity', key: '$actor', amount: n } })
 
 /** 技能 id → 輿論欄。 */
 export const IDOL_OPINION: Record<string, OpinionSkill> = {
   [CH]: O('坐上編輯台時，每回合的編輯點是 2＋應援的樹階的一半（無條件進位），照 OPINION 4.3b。能用本樹的輿論技能；本樹寫著人氣門檻的技能，看的是 MEDIA 9.2 節的人氣。', 'done',
     '編輯點由 opinion 讀路數（desk.ts）；能用輿論技能就是裝著；人氣門檻用 need 寫在各技能上；沒有要寫的機制（opinion: null）', null),
   [s('march')]: NONE(),
-  [s('stance')]: O('風向 +2。這一場之後對手每用一次反爆料，你的人氣 −1（說錯話的代價）。', 'approx',
-    'wind 2；mark speak_out ＋ 反應 on foe.counter（if_mark）→ out 人氣 −1。近似：mark 只記一個回合，所以只有「同一個回合裡」對手的反爆料會扣（要「這一場之後每一次」得有跨回合的旗標）；扣的人是 $pc（主角），夥伴偶像用表態會扣到主角',
-    { effects: [{ kind: 'wind', amount: 2 }, { kind: 'mark', key: 'speak_out' }], reacts: [{ on: 'foe.counter', if_mark: 'speak_out', effects: [POP(-1)] }] }, { use: { edit: 1 } }),
-  [s('support')]: O('親衛隊替你造勢，聲量 +2；人氣 40 以上改成聲量 +3。', 'approx',
-    'voice 2。近似：人氣 40 以上多 +1 寫不出來——一個技能只有一組效果，效果沒有條件（兩筆帶條件的效果要效果有 if），need 會把整招擋掉', { effects: [{ kind: 'voice', amount: 2 }] }, { use: { edit: 1 } }),
+  [s('stance')]: O('風向 +2。這一場之後對手每用一次反爆料，你的人氣 −1（說錯話的代價）。', 'done',
+    'wind 2；mark speak_out（scope: war，記到整場結束）＋ 反應 on foe.counter（if_mark，不限次數）→ out 人氣 −1（key 是 $actor：用表態的那個偶像）',
+    { effects: [{ kind: 'wind', amount: 2 }, { kind: 'mark', key: 'speak_out', scope: 'war' }], reacts: [{ on: 'foe.counter', if_mark: 'speak_out', effects: [POP(-1)] }] }, { use: { edit: 1 } }),
+  [s('support')]: O('親衛隊替你造勢，聲量 +2；人氣 40 以上改成聲量 +3。', 'done',
+    'voice 2；再一筆 voice 1 帶 need（人氣 40 以上，$actor）：效果自己帶條件，條件成立才做', { effects: [{ kind: 'voice', amount: 2 }, { kind: 'voice', amount: 1, need: popAt(40) }] }, { use: { edit: 1 } }),
   [s('lullaby')]: NONE(),
   [s('im_ok')]: NONE(),
   [s('handshake')]: O('—（日常，見「預備與日常」：半天辦一場握手會，入口是 M5-idol）', 'done', 'daily { kind: handshake }：條件 ability { daily: handshake } 對裝著的人成立；握手會的效果由 idol 與 channel 接', null, { daily: { kind: 'handshake' } }),
@@ -169,12 +169,11 @@ export const IDOL_OPINION: Record<string, OpinionSkill> = {
     { effects: [{ kind: 'guard', cells: 2 }, { kind: 'roll', skill: 'd20', dc: 3, pass: [], fail: [{ kind: 'out', effect: { kind: 'hostility', key: '$foe_faction', amount: 1 } }] }] }, { use: { edit: 1 } }),
   [s('sing_to_me')]: O('聲量 +2，風向 +1。', 'done', 'voice 2、wind 1', { effects: [{ kind: 'voice', amount: 2 }, { kind: 'wind', amount: 1 }] }, { use: { edit: 1 } }),
   [s('soothe')]: NONE(),
-  [s('everyone_here')]: O('開場手牌 +1。你設防的格子在設防結束後的下一回合，對手搶它的防守再 +1。', 'approx',
-    'open_hand 1。近似：後一句寫不出來——要記得「上一回合設過防的格子」，修正（def_own）沒有這個條件', { mods: [{ kind: 'open_hand', amount: 1 }] }),
+  [s('everyone_here')]: O('開場手牌 +1。你設防的格子在設防結束後的下一回合，對手搶它的防守再 +1。', 'done',
+    'open_hand 1；def_after_guard 1（這一格上一回合設過防：guard 記的回合數等於現在的回合數 −1，對手搶它的防守 +1）', { mods: [{ kind: 'open_hand', amount: 1 }, { kind: 'def_after_guard', amount: 1 }] }),
   [s('chorus')]: NONE(),
-  [s('one_line')]: O('每回合你第一次讓風向往你這邊推時，多推 1。表態害你掉的人氣減半（無條件捨去）。', 'approx',
-    'wind_first 1。近似：「表態掉的人氣減半」寫不出來——表態的人氣損失是 out 的效果，沒有任何修正可以把另一個技能的 out 打折',
-    { mods: [{ kind: 'wind_first', amount: 1 }] }),
+  [s('one_line')]: O('每回合你第一次讓風向往你這邊推時，多推 1。表態害你掉的人氣減半（無條件捨去）。', 'done',
+    'wind_first 1；out_half { what: popularity }（戰役外記的人氣損失減半，無條件捨去；表態的人氣損失 1 減半是 0）', { mods: [{ kind: 'wind_first', amount: 1 }, { kind: 'out_half', what: 'popularity' }] }),
   [s('summon')]: O('聲量 +4，風向 +1，並替你的一格設防。', 'done', 'need 人氣 40 以上（$actor）；voice 4、wind 1、guard 1 格（分數最高的一格）；每場 1',
     { need: popAt(40), effects: [{ kind: 'voice', amount: 4 }, { kind: 'wind', amount: 1 }, { kind: 'guard', cells: 1 }] }, { use: { edit: 1, per_war: 1 } }),
   [s('concert')]: O('應援圈，以及和它相鄰的帶子街與夜鶯直播，凡是你的格子這回合都設防；聲量 +1。', 'done', 'guard [應援圈、帶子街、夜鶯直播]（只對你的格子）、voice 1；每回合 1',
@@ -186,9 +185,8 @@ export const IDOL_OPINION: Record<string, OpinionSkill> = {
   [s('dome')]: O('一場大公演。帶子街、應援圈、夜鶯直播三格裡沒人的，你直接佔下（不必相鄰、不花聲量）；是對手的，那一格這回合的防守當作 0。', 'done', 'need 人氣 60 以上（$actor）；take [帶子街、應援圈、夜鶯直播] if empty、foe_def_zero；每場 1',
     { need: popAt(60), effects: [{ kind: 'take', cells: ['tape', 'fanclub', 'nightingale'], if: 'empty', foe_def_zero: true }] }, { use: { edit: 3, per_war: 1 } }),
   [s('rest_a_bit')]: NONE(),
-  [s('center')]: O('對手搶你的格子時，防守 +1。每場第一次被下架丟掉手牌時，抽 1 張。', 'approx',
-    'def_own 1；反應 on foe.takedown（每場 1）：draw 1（被動欄的 reacts）。近似：抽牌發生在那張牌被丟掉之前（反應先於下架做），手牌已滿時抽不到',
-    { mods: [{ kind: 'def_own', amount: 1 }], reacts: [{ on: 'foe.takedown', limit: { per: 'war', n: 1 }, effects: [{ kind: 'draw', n: 1 }] }] }),
+  [s('center')]: O('對手搶你的格子時，防守 +1。每場第一次被下架丟掉手牌時，抽 1 張。', 'done',
+    'def_own 1；反應 on foe.takedown_done（每場 1）：draw 1（觸發點在那張牌丟掉「之後」）', { mods: [{ kind: 'def_own', amount: 1 }], reacts: [{ on: 'foe.takedown_done', limit: { per: 'war', n: 1 }, effects: [{ kind: 'draw', n: 1 }] }] }),
   [s('graduation')]: O('終極（進攻）。聲量 +6，風向 +2，這回合多佔兩格（照付聲量）。', 'done', 'voice 6、wind 2、capture_extra 2；每場 1',
     { effects: [{ kind: 'voice', amount: 6 }, { kind: 'wind', amount: 2 }, { kind: 'capture_extra', n: 2 }] }, { use: { edit: 3, per_war: 1 } }),
   [s('for_you')]: O('你所有的格子這回合與下一回合都設防；風向 +2。', 'done', 'guard all（兩個回合）、wind 2；每場 1', { effects: [{ kind: 'guard', cells: 'all', rounds: 2 }, { kind: 'wind', amount: 2 }] }, { use: { edit: 2, per_war: 1 } }),

@@ -27,7 +27,7 @@ npm run preview   # 在本機看建置結果
 
 | 位置 | 放什麼 |
 |---|---|
-| `src/components/` | 通用元件：`HereOptions`（「這裡」的選單：預設黃框、帶 E）、`combat/ActionRing`（行動圓環，1～9）、`combat/BattleBoard`（現實與內海戰鬥共用的戰鬥畫面本體：`CombatScreen`、`NetCombatScreen` 只是外殼）、`combat/NetSync`／`NetTrace`／`NetAdmin`（內海的同步檔位、追蹤度條、管理行動）、`combat/HoldButton`（長按的脫離、投降、拔線）、`LivePanel`（直播面板）、`SchemaForm`（世界編輯器照欄位表畫的表單）、`ChainFlow`（任務鏈的流程圖）、`Dialog`（對話框的外框）、`DialogHost`（對話框層、Esc）、`Hint`（「?」提示）、`ItemSlot`（物品格：等級色＋圖標；放在別的按鈕裡時加 `inert`）、`GradeBadge`、`Icon`（sprite 圖標）、`Tabs`、`GridMap`（共用的格子地圖與方向鈕；掛上時登記成這一頁的移動目標）、`AbilityTreeView`（技能樹的本體：對話框與建角第 8 步共用，讀引擎；建角時讀草稿）、`creation/`（建角第 5、6、8、9 步：`LifepathStep`、`CyberStep`、`AbilitiesStep`、`GearStep`、`OwnedList` 身上已經有的，全讀引擎的 creation，M4-ui-creation）、`TrackBar`、`MoneyTag`、`ReasonButton`（做不到的按鈕說原因）、`RuleFields`（存檔規則：設定、建角第 10 步共用）、`PartyRow`、`BodyFigure`、`CityMap`、`LogView`、`StatusBar` |
+| `src/components/` | 通用元件：`HereOptions`（「這裡」的選單：預設黃框、帶 E）、`combat/ActionRing`（行動圓環，1～9）、`combat/BattleBoard`（現實與內海戰鬥共用的戰鬥畫面本體：`CombatScreen`、`NetCombatScreen` 只是外殼）、`combat/NetSync`／`NetTrace`／`NetAdmin`（內海的同步檔位、追蹤度條、管理行動）、`combat/HoldButton`（長按的脫離、投降、拔線）、`live/`（直播：`LiveBar` 頂列、`LiveGoals` 目標小窗、`LiveLayer` 彈幕與小窗的疊層、`LiveGo` 開播入口與小卡、`LiveSettle` 結算卡、`SlotForm` 時段直播的表單、`UndoButton` 回退；全讀引擎的 live，M5-ui-live）、`SchemaForm`（世界編輯器照欄位表畫的表單）、`ChainFlow`（任務鏈的流程圖）、`Dialog`（對話框的外框）、`DialogHost`（對話框層、Esc）、`Hint`（「?」提示）、`ItemSlot`（物品格：等級色＋圖標；放在別的按鈕裡時加 `inert`）、`GradeBadge`、`Icon`（sprite 圖標）、`Tabs`、`GridMap`（共用的格子地圖與方向鈕；掛上時登記成這一頁的移動目標）、`AbilityTreeView`（技能樹的本體：對話框與建角第 8 步共用，讀引擎；建角時讀草稿）、`creation/`（建角第 5、6、8、9 步：`LifepathStep`、`CyberStep`、`AbilitiesStep`、`GearStep`、`OwnedList` 身上已經有的，全讀引擎的 creation，M4-ui-creation）、`TrackBar`、`MoneyTag`、`ReasonButton`（做不到的按鈕說原因）、`RuleFields`（存檔規則：設定、建角第 10 步共用）、`PartyRow`、`BodyFigure`、`CityMap`、`LogView`、`StatusBar` |
 | `src/screens/` | 全頁：標題、主畫面、委託、現實戰鬥、內海戰鬥、輿論戰、成人場景（`AdultSceneScreen`）、開新局與建角、世界編輯器、AI 工坊、家園地圖、子網地圖、地下城 |
 | `src/dialogs/` | 對話框：背包、角色與義體（`character/` 是內海、橋、成人三個分頁）、和 NPC 說話、商店、設定、名冊、關係、技能樹、組裝、頻道、契約、每週帳單、指南、備忘錄、待處理、讀檔與存檔、城市地圖、搭車、中間人的店、直播、素材與剪片、機甲整備、診所、修車廠、自訂難度、染色 |
 | `src/stores/` | Pinia：`game`（假存檔；`serialize()`／`hydrate()` 是存檔的進出口，第 3 版起連 `home` 一起存；另有進行中的委託 `job`、機甲 `mech`；媒體不在這裡：紀錄、素材、片在引擎，`engine` store 的 `media` 轉接 `features/media`）、`saves`（存檔的格子）、`ui`（對話框堆疊、提示訊息）、`home`、`settings`（設定與 AI 工坊共用） |
@@ -57,7 +57,7 @@ npm run preview   # 在本機看建置結果
 
 **第三版**（`src/lib/combat/` 的規則都照舊 Demo，數字照 BALANCE 的 I 級）：
 
-- **三個戰場重做成元件**：現實戰鬥（`#/combat`：兩排四格、先攻條、行動圓環、遮蔽、監視、制伏、要活的、長按的脫離與投降、敵人的 AI、急救噴劑、戰鬥中可以開直播面板）、內海戰鬥（`#/netcombat`，內海皮：RAM、防火牆、同步檔位、餘韻、追蹤度與增援、管理行動、彈幕、拔線）、輿論戰（`#/opinion`：棋盤、手牌、帶風向與追擊、佔領、六個時段；對手有一般的公關、萬華鏡、緋櫻、第一手的潔絲）。舊的 `#/demo/combat` 等路由轉到新的畫面，`public/legacy/` 的檔案還在。子網的蕾絲、巡邏，地下城的遭遇，委託的每一段都連到新的畫面。
+- **三個戰場重做成元件**：現實戰鬥（`#/combat`：兩排四格、先攻條、行動圓環、遮蔽、監視、制伏、要活的、長按的脫離與投降、敵人的 AI、急救噴劑、戰鬥剛開始可以開直播：頂列、目標小窗、彈幕、收播的結算卡）、內海戰鬥（`#/netcombat`，內海皮：RAM、防火牆、同步檔位、餘韻、追蹤度與增援、管理行動、彈幕、拔線）、輿論戰（`#/opinion`：棋盤、手牌、帶風向與追擊、佔領、六個時段；對手有一般的公關、萬華鏡、緋櫻、第一手的潔絲）。舊的 `#/demo/combat` 等路由轉到新的畫面，`public/legacy/` 的檔案還在。子網的蕾絲、巡邏，地下城的遭遇，委託的每一段都連到新的畫面。
 - **戰鬥的鍵**：1～9 按行動圓環的九格、空白鍵結束回合、Tab 換目標、Enter 確定、Esc 取消；輿論戰 1～5 出牌。
 - **委託**（`#/commission`，全頁）：接案（簡報、談判、怎麼付）、踩點（未知清單、七種手段、次數）、召集（隊伍、技能配置、分帳、輔助面）、副本（壓力條、階段軌、選面、輔助結算、分支、進入這一段、里程碑、連動、喘口氣、撤退、快照）。
 - **對話框**：中間人的店、直播、素材與剪片（`components/media/`：紀錄、素材庫、剪片、發布、在場的鏡頭；狀態在 `lib/useCutDraft.ts`）、機甲整備、診所（義體與調校）、修車廠（買車，城市地圖可以自己開車）、自訂難度（BALANCE 7.3 節）。
@@ -77,7 +77,7 @@ npm run preview   # 在本機看建置結果
 
 **人接引擎**（M2-ui-people）：「這裡的人」、說話與互動、關係、名冊與招募、人情、橋分頁的換配置只編排（`TalkDialog`、`RelationsDialog`、`RosterDialog`、`components/StatusBar` 與 `MoneyTag` 的人情、`character/BridgeTab`），`stores/engine.ts` 的 `people` 只轉接 `features/npcs`、`roster`、`favors`、`abilities`；`lib/peopleView.ts` 只整理（已知的事沒揭開的寫問號、互動列的 DC 與成功率字樣、記憶與近況的列、名單的篩選、人情的列），沒有 DC、成功率、親密度階段、容量的算式。主畫面「這裡的人」是引擎的 `npcsHere`；站在設施上時，只有出沒表寫了那一種設施的人才在。互動送出去走主動行動（送禮選背包裡的東西、讀橋選類別、「我要做別的」帶著對象）；威嚇中間人、沒有甲板讀橋、名冊滿了的原因都是引擎的；關係線、傳訊息、邀約、採訪、請教、派工還沒有開放。人情欠你的可以用掉、你欠的可以答應或回絕（引擎的 `favors.call`），錢包旁列出兩種數字（你欠的橘字）。橋分頁最下面一行寫現在能不能換（引擎的原因）與要花幾分鐘（衍生數值 `loadout_minutes`）。示意世界包多了 `data/demo/people.ts`：固定 NPC 用 `engine/data` 已有的 id（那邊只有 id 與名字；`npc` 可覆寫，示意包整筆取代同 id 的）、八區的生成規則與三份名字池、候選人（奈奈、喬）在開局那份報告裡由引擎自己的 `meetChanges` 放進去；名冊的成員（小麥、雷）是建角時照出身的名冊由引擎放進去（沒有主角的示意局才由 `demoPeopleChanges` 給）。
 
-**成人場景接引擎**（M2-ui-scene）：`AdultSceneScreen` 與 `components/scene/` 只編排，感載、契合、主動權、預覽、能不能做與原因全是 `features/scene` 的（`stores/engine.ts` 的 `scene` 只轉接）。開場先出確認框（進入或略過；略過直接算結果、紀錄多一份）；一對一的回合，玩家做完一步就呼叫對方的一步；結束後出戰報卡（評價、體悟、關係、餘韻，AI 開著時有整場的正文）；場景進行中引擎不收別的報告，App 也不讓人停在別的全頁。設定的「成人場景的操作」（遊戲分頁）：**精簡版**（預設）由引擎自動接線，畫面只顯示持續效果的條數與大概數值；**完整版**自己選部位（技能、說話、道具要選時，照引擎宣告的選項點卡上的部位）。兩種的規則與數值相同，下一場生效。同步檔位固定「標準」（還沒有開放）、直播關。「身體的私密描寫」關掉時私密部位的名字收起來換成編號。
+**成人場景接引擎**（M2-ui-scene）：`AdultSceneScreen` 與 `components/scene/` 只編排，感載、契合、主動權、預覽、能不能做與原因全是 `features/scene` 的（`stores/engine.ts` 的 `scene` 只轉接）。開場先出確認框（進入或略過；略過直接算結果、紀錄多一份）；一對一的回合，玩家做完一步就呼叫對方的一步；結束後出戰報卡（評價、體悟、關係、餘韻，AI 開著時有整場的正文）；場景進行中引擎不收別的報告，App 也不讓人停在別的全頁。設定的「成人場景的操作」（遊戲分頁）：**精簡版**（預設）由引擎自動接線，畫面只顯示持續效果的條數與大概數值；**完整版**自己選部位（技能、說話、道具要選時，照引擎宣告的選項點卡上的部位）。兩種的規則與數值相同，下一場生效。同步檔位固定「標準」（還沒有開放）；直播的入口在標題列旁（還沒有做任何行動時才開得了，引擎說了算）。「身體的私密描寫」關掉時私密部位的名字收起來換成編號。
 
 **過日子接引擎**（M2-ui-life）：商店、每週帳單、打工、休息與住處（`ShopDialog`、`BillsDialog`、`WorkDialog`、`RestDialog`）只編排，`stores/engine.ts` 的 `trade`、`bills`、`work`、`rest` 只轉接 `features/trade`、`bills`、`work`、`rest`；`lib/lifeView.ts` 只整理與排序（購物車列、拆解的字、帳單分支出與收入、下坡的四格、升階的條件進度），沒有價錢、報酬、回復量的算式。站在店、打工的設施、自己的住處或有床位的設施上，「這裡」列引擎給的項目（`trade.shop:<店>`、`work.shift`、`rest.sleep`、`rest.breath`），點了打開對應的對話框（`#/?dialog=shop&shopId=alian`、`dialog=work`、`dialog=rest`、`dialog=bills`）；有活動進行時入口灰掉，原因是引擎的 `blockOf`。結帳之後買到的進引擎的背包、存檔帶著走。引擎出了 `bill.settle`（跨過週一）App 把帳單打開、`bill.notice`（週日晚上）顯示成通知。價錢的拆解、殺價（每間店每天一次）、結帳都是引擎的；洗錢、AI 的當日優惠、派別人去打工、家園的地圖還沒有開放。
 
@@ -95,7 +95,7 @@ npm run preview   # 在本機看建置結果
 
 ## 還沒做（第五版）
 
-- 場景裡的直播與觀眾（M5）。
+- 簾後館與迷宮館的直播（第三波，M5-live-houses；頂列元件已經做成放得進去）。
 - 戰鬥其餘的主動技能、機甲的部位與開艙、載具叫來當掩體、其他三種無人機；輿論戰其餘的對手與城市事件、公信力。
 - 委託其餘十二型、中型與大型的 2a／2b 階段、附帶條件與報酬公式、詞條、踩點開出來的路。
 - 機甲武器與零件的買賣；另外三處住處、買斷與假身分；商店的長期折扣；染色接上 AI 的外觀描述。
