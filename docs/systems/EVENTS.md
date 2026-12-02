@@ -50,6 +50,7 @@
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
 | 人 | 某個 NPC 的親密度、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
 | 地方 | 這一區的狀態（封鎖、祭典）、據點的等級、鄰里（蜂巢）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
+| 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
 | 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠 |
 | 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、某條特殊任務的階段、某件委託正在進行 |
@@ -225,7 +226,8 @@
 | `open` | 開鎖、開檔案庫、搜索 |
 | `stage` | 委託副本的每個階段開始；壓力條跨過 60 |
 | `rest` | 短休、長休醒來 |
-| `work` | 打工每做完一班 |
+| `work` | 打工每做完一班（在自己的店工作也帶，`where.own_shop` 是店的種類） |
+| `shop_trouble` | 店面營收大失敗的那一週，帳單結算之後（範圍是家園，4.6 節；M5-shop，暫定） |
 | `sleep_out` | 露宿醒來（算街頭範圍，機率 25%） |
 | `home` | 回到據點；在據點待滿 3 小時 |
 | `daily` | 每天 08:00 一次（契約的排程、流竄 AI、NPC 自己的日子長出來的事） |
@@ -452,6 +454,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 
 實作對照（M5-home-people；暫定）：
 - **觸發點**：`home`（進門；在家待滿 3 小時；睡一覺醒來帶 `rest` 與 `home`）、`weekly`（上門與討債，`where.visit: 勢力` 或 `where.debt: true`）、`home_overnight`（訪客過夜，`where.npc`）。居家的 `where` 另帶 `residents`、`cohabit`、`staff`、`visitors`。
+- **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
 - **登場角色**：事件 `cast` 的一項寫 `home: "cohabit"`（或 `resident`＝任何住戶、`lodger`、`contract`、`visitor`、`staff`），導演從家裡這一類人挑一位（照存檔種子，不隨機漂移）；沒有這一類的人就退回臨時角色。`staff` 只有請了人（認識的人）來做的才有。
 - **目前寫得出來的**：討債（欠繳條件、`bill`、`grace`、`hostility`）、有人來搜的條件與「開門應付」「從後面走」（`home_exposed`、敵對值、`check`）、半夜的談話（`home_resident` 同居、`affinity`、`scene_gate`）、帶傷來躲的人（`in_roster`、`loyalty`、`hostility`）。
 - **尚未實作，樣本事件還寫不出來**：鄰居送麵的「鄰里不差」條件、「一則傳聞」效果；有人來搜的「違禁品沒收」（從箱子沒收）、「藏匿量」（暗格容量當檢定的 DC）、「戰鬥在據點裡」（據點內的 `fight`）。這幾項要補了才能照表寫完。

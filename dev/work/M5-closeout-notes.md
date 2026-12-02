@@ -63,3 +63,4 @@
 - （使用者 2026-12-02）躲風頭的人住在據點時敵對值消退 ×2：security 讀 `home_resident { npc }` 接上；討債改成欠繳滿 2 週起每週一一件（確認 home weekly 照此）。
 - （M6）關係標籤 `rel`：條件 `relation_tag`／`lover`（含契約主僕關係戀人）、效果 `relation_tag`（AI 只能提議），同居設伴侶、搬走改前任（NPC_SYSTEM 7.2）。
 - （M5-shop 回報）全套紅 9：pick.*、media run.say、camera 圖示、B022 封閉清單缺 home_burgle／home_expose／home_take／home_visitor、M3／M4 規則資料與預設不一致（deck、netcombat、netrun、maze、craft、cyber、sink）、contract 探針。下游：medical 診所治療 −30% 與 craft 同人工坊訂做讀 `has_shop { shop }`；EVENTS 3.1 補 `shop_trouble` 範圍；附帶效果多數未註冊。
+- （M5-shop 同步）`shop_trouble` 的 where 帶店的種類（對稱 work 的 where.own_shop）；收尾時核一遍 DATA 第 13 節的 `Base.store` 形狀與規則名是否和引擎一致。
