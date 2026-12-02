@@ -4,7 +4,7 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { VIEWER_TICK_MS, jitterOf, tierColor } from '../../lib/liveView'
+import { VIEWER_TICK_MS, houseName, jitterOf, tierColor } from '../../lib/liveView'
 
 /**
  * 直播的頂列（MEDIA 1.2、UI 1.1 節）：畫面頂部單獨一行，戰鬥、內海戰鬥、成人場景、委託副本、主畫面（時段直播）共用這一個；不依賴戰鬥畫面的版位，別的館也放得進去。
@@ -42,11 +42,13 @@ async function doCut(): Promise<void> {
     <div class="row">
       <b class="onair mono" data-onair><i class="dot" aria-hidden="true" />LIVE</b>
       <span class="nm" data-live-name>{{ s.template.name }}</span>
+      <span v-if="s.house" class="tag hot" data-house :data-house-id="s.house.id">{{ houseName(s.house) }}</span>
       <span class="n" data-viewers>觀看 <b class="mono">{{ shown.toLocaleString('en-US') }}</b></span>
       <span class="tag tier" data-tier>{{ s.viewers.tier_name }}</span>
       <span class="n" data-heat>熱度 <b class="mono">{{ s.heat }}</b><small v-if="s.slot" class="mono">／{{ s.slot.cap }}</small></span>
       <span v-if="last" class="n hl" data-highlight>{{ last.name }} <small class="mono">+{{ last.heat }}</small></span>
-      <span class="n" data-tips>打賞 <b class="mono">{{ s.tips.toLocaleString('en-US') }}</b></span>
+      <span v-if="s.house && !s.house.gives_tips" class="n" data-tips data-tips-house>打賞 <small data-tips-note>算在館方的打賞裡</small></span>
+      <span v-else class="n" data-tips>打賞 <b class="mono">{{ s.tips.toLocaleString('en-US') }}</b></span>
       <span v-if="s.mode === 'activity'" class="n" data-goals>目標 <b class="mono">{{ doneN }}／{{ s.goals.length }}</b></span>
       <span v-if="s.secret" class="tag warn" data-secret>偷播</span>
       <span v-if="s.first_person" class="tag" data-first-person>第一人稱</span>

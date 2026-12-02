@@ -6,6 +6,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { Grade } from '../../data/types'
+import { houseLines, houseName } from '../../lib/liveView'
 
 /**
  * 活動直播的開播入口（戰鬥、成人場景、委託副本；MEDIA 1.2、第 6 節）：一顆「開播」，點開是一張小卡——模板的名字、這一場的目標（一到三條，開播時就定好）、
@@ -28,6 +29,9 @@ const lenses = computed(() => e.live.lenses())
 const why = computed(() => (pv.value.ok ? null : pv.value.blocks.join('')))
 /** 第一人稱的修正：成人場景是熱度加幾點（起始熱度已經含了），其餘是收播的訂閱乘幾（數字是規則表的） */
 const fpLine = computed(() => (pv.value.host?.kind === 'scene' ? `成人場景的第一人稱直播：熱度 +${rules.value.first_person.adult_heat}（已算進起始熱度）。` : `第一人稱直播：收播時換成的訂閱 ×${rules.value.first_person.subs_mult}。`))
+/** 館的條件（迷宮館：館方抽打賞；簾後館：不進頻道、觀看數打折、館方的打賞加倍）：數字是引擎給的（livePreview.house、curtainView.live），畫面只排句子 */
+const houseNote = computed(() => (pv.value.house ? houseLines(pv.value.house, pv.value.house.id === 'curtain' ? e.curtain.view()?.live.tips_mult ?? null : null) : []))
+const openText = computed(() => (pv.value.house && !pv.value.house.to_channel ? '開內場直播' : '開播'))
 const grade = (n: number): Grade => Math.min(5, Math.max(1, n)) as Grade
 
 // 鏡頭：挑到現在用不了的（例：收起來了）就退回預設
@@ -52,11 +56,12 @@ onMounted(() => { mounted.value = true })
 
 <template>
   <span v-if="pv.host && !on" class="lgo" data-live-go>
-    <ReasonButton sm :pri="pv.ok" :reason="why" data-live-open @go="open = true">開播</ReasonButton>
+    <ReasonButton sm :pri="pv.ok" :reason="why" data-live-open @go="open = true">{{ openText }}</ReasonButton>
     <Teleport to="body" :disabled="!mounted">
       <div v-if="open" class="ov" role="dialog" aria-modal="true" aria-label="開播" data-live-card @mousedown.self="open = false">
         <div class="box panel cut pad">
-          <h3 data-card-title>{{ pv.template?.name ?? '直播' }}<small>{{ pv.host?.label }}</small></h3>
+          <h3 data-card-title>{{ pv.template?.name ?? '直播' }}<small>{{ pv.host?.label }}</small><span v-if="pv.house" class="tag hot" data-house-tag>{{ houseName(pv.house) }}</span></h3>
+          <div v-if="houseNote.length" class="hn" data-house-note><p v-for="(l, i) in houseNote" :key="i" class="lockline" data-house-line><span class="lk">館</span>{{ l }}</p></div>
           <p class="h">這一場的目標・開播時就定好<Hint title="直播目標">每達成一條，熱度加它寫的點數、另拿一筆打賞；沒達成不扣。亮點（要害、過載、打倒敵人……）照舊讓熱度慢慢漲。「最多幾次」的目標要打完才算。</Hint></p>
           <p v-if="pv.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
           <p v-if="pv.drop > 0" class="warn" data-drop-note>抽到的比平常多：要挑掉 {{ pv.drop }} 條才能開播（已挑 {{ dropped.length }} 條）。</p>
@@ -111,6 +116,8 @@ h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
 .lens.no { opacity: .6; cursor: not-allowed; }
 .lens .tx { flex: 1; display: grid; min-width: 0; }
 .lens small { color: var(--ink-3); font-size: var(--fs-fine); }
+.hn { display: grid; gap: var(--space-2); }
+.hn p { margin: 0; }
 .fp { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fp small { color: var(--ink-2); }
 .go { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
