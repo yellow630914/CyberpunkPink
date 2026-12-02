@@ -431,7 +431,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     expect(beats(d, 'opinion.roll')).toHaveLength(0)
     expect(W(linked).voice.you).toBe(5)
     // 每場 1 次
-    expect(reason(() => moveBlock(linked.k, linked.state, { id: ST('live_link') }) && (() => { throw new ActionBlocked(moveBlock(linked.k, linked.state, { id: ST('live_link') })!) })())).toContain('這一場的次數用完了')
+    expect(moveBlock(linked.k, linked.state, { id: ST('live_link') })).toContain('這一場的次數用完了')
   })
 
   it('剪接手：每回合打出的第一張料，數字 +1（第二張照舊）', () => {
@@ -499,8 +499,8 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     use(g, `stance:${ST('host')}`)
     expect(W(g).stances).toEqual({ pc: ST('host') })
     expect(W(g).desk[0]!.ep).toBe(ep)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: `stance:${ST('lead_rhythm')}` }); if (b) throw new ActionBlocked(b) })).toContain('已經換過姿態')
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: `stance:${ST('host')}` }); if (b) throw new ActionBlocked(b) })).toContain('已經開著')
+    expect(moveBlock(g.k, g.state, { id: `stance:${ST('lead_rhythm')}` })).toContain('已經換過姿態')
+    expect(moveBlock(g.k, g.state, { id: `stance:${ST('host')}` })).toContain('已經開著')
     play(g, 0)
     expect(W(g).wind).toBe(2)
     // 下一回合可以換成帶節奏，主持的修正不再算
@@ -579,7 +579,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     expect(defenseOf(W(g), 'relay', 'you')).toBe(2)
     turn(g)
     expect(defenseOf(W(g), 'relay', 'you')).toBe(1)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ST('bystanders') }); if (b) throw new ActionBlocked(b) })).toContain('這一場的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ST('bystanders') })).toContain('這一場的次數用完了')
   })
 
   it('追擊：這回合多佔一格，那一次的防守 −2（最少 0）；每回合 1', () => {
@@ -591,7 +591,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     cap(g, 'relay') // 多佔的：2 − 2 = 0
     expect(W(g).voice.you).toBe(8)
     expect(W(g).cells.relay.owner).toBe('you')
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ST('chase') }); if (b) throw new ActionBlocked(b) })).toContain('這一回合的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ST('chase') })).toContain('這一回合的次數用完了')
     turn(g)
     expect(moveBlock(g.k, g.state, { id: ST('chase') })).toBeNull()
   })
@@ -643,7 +643,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     // 只管下一回合
     const d2 = turn(g)
     expect(beats(d2, 'opinion.foe.start')[0]!.data.pts).toBe(2)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ST('cut_in') }); if (b) throw new ActionBlocked(b) })).toContain('這一場的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ST('cut_in') })).toContain('這一場的次數用完了')
   })
 
   it('流量密碼：每回合打出的前兩張料各 +1（第三張照舊）；開場聲量 +1', () => {
@@ -679,7 +679,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     cap(g, 'relay')
     cap(g, 'kaleido')
     expect(W(g).voice.you).toBe(7 - 1 - 1 - 1)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ST('extra') }); if (b) throw new ActionBlocked(b) })).toMatch(/次數用完了|編輯點不夠/)
+    expect(moveBlock(g.k, g.state, { id: ST('extra') })).toMatch(/次數用完了|編輯點不夠/)
   })
 
   it('定調：風向 +3、你所有的格子這回合設防、對手這回合的否認與反爆料無效（下一回合照常）', () => {
@@ -712,7 +712,7 @@ describe('主播：聚光燈（逐條在真的輿論戰裡用一次）', () => {
     expect(W(g).cells.sakura.owner).toBe('you')
     turn(g)
     expect(W(g).desk[0]!.ep).toBe(4)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ST('network_broadcast') }); if (b) throw new ActionBlocked(b) })).toContain('這一場的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ST('network_broadcast') })).toContain('這一場的次數用完了')
   })
 
   it('今天也第一名：開場聲量 +2、開場手牌 +1', () => {
@@ -867,7 +867,7 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     use(g, ID('summon'))
     expect([W(g).voice.you, W(g).wind]).toEqual([4, 1])
     expect((W(g).cells.whisper.guard ?? 0) >= W(g).round).toBe(true)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ID('summon') }); if (b) throw new ActionBlocked(b) })).toContain('這一場的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ID('summon') })).toContain('這一場的次數用完了')
   })
 
   it('公演：應援圈與相鄰的帶子街、夜鶯直播，凡是你的都設防；聲量 +1；每回合 1', () => {
@@ -876,7 +876,7 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     const guarded = OPINION_CELLS.filter((c) => (W(g).cells[c].guard ?? 0) >= W(g).round)
     expect(guarded.sort()).toEqual(['fanclub', 'tape'])
     expect(W(g).voice.you).toBe(1)
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ID('concert') }); if (b) throw new ActionBlocked(b) })).toContain('這一回合的次數用完了')
+    expect(moveBlock(g.k, g.state, { id: ID('concert') })).toContain('這一回合的次數用完了')
   })
 
   it('我來擋！：對手要搶你的格子時，那一次佔領無效（對手不扣聲量），風向 +1；結束回合時預留 1 點，每回合 1', () => {
@@ -922,7 +922,7 @@ describe('偶像：應援（逐條在真的輿論戰裡用一次）', () => {
     const g = I({ equip: [ID('graduation')], tier: 2, cells: SPOTS })
     use(g, ID('graduation'))
     expect([W(g).voice.you, W(g).wind, W(g).captures]).toEqual([6, 2, 3])
-    expect(reason(() => { const b = moveBlock(g.k, g.state, { id: ID('graduation') }); if (b) throw new ActionBlocked(b) })).toMatch(/次數用完了|編輯點不夠/)
+    expect(moveBlock(g.k, g.state, { id: ID('graduation') })).toMatch(/次數用完了|編輯點不夠/)
   })
 
   it('為你而唱：你所有的格子這回合與下一回合都設防；風向 +2；每場 1', () => {

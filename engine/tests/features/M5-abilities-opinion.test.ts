@@ -4,8 +4,8 @@
 // 測試不裝 opinion（最後一組例外：真的 opinion 回答 opinion.check）：自帶六種技能（主動、被動、反應、姿態、預備、日常各一）加幾個邊角，
 // 替身回答 opinion.check，一個問掛點的小函式（照 opinion 的問法：用 k.hooks.run 把回答攤平）。
 // 與工單不一樣的地方（回報裡也有）：
-// - 「切換姿態的那一招（花 0 點、每回合一次）」沒有做：opinion 的封閉清單裡沒有「換姿態」的效果，被動又是開戰時問一次存起來的；
-//   姿態改成在開戰前用 ability.stance（abilities 的 stance()）開，開著才回；戰役中換姿態要 opinion 加一個效果與重問（要的介面見回報）。
+// - 「切換姿態的那一招（花 0 點、每回合一次）」當時沒有做（opinion 沒有「換姿態」的效果）；M5-skill-opinion-a 補上了：效果 stance 與 War.stances，
+//   姿態技能一律回被動（標 stance、開著的標 open）並另回一招 stance:<技能 id>。這裡的姿態斷言已經照補之後的介面改過。
 // - 花人情的招要有效果 favor_spend（favors 還沒有）；沒有人註冊時那一招不回（這裡用替身效果驗翻出來的樣子）。
 
 import { describe, expect, it } from 'vitest'
