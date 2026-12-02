@@ -69,10 +69,10 @@ export function peopleView(k: Kernel, state: GameState, baseId?: string): People
     return { room, ...(name ? { room_name: name } : {}) }
   }
   const active = activeJobs(k, state, b)
-  const noteOf = (jobId: string): { note?: string; active: boolean } => {
+  const noteOf = (jobId: string, counted = true): { note?: string; active: boolean } => {
     const a = active.find((x) => x.job.id === jobId)
     const job = staffJob(k, jobId)
-    if (!a || !job) return { active: false, ...(job ? { note: '同一個職位只算一個，這個沒有加成' } : {}) }
+    if (!a || !job || !counted) return { active: false, ...(job ? { note: '同一個職位只算一個，這個沒有加成' } : {}) }
     if (!a.ok) return { active: false, note: '缺少要的家具，這個職位沒有效果' }
     return { active: true, note: (EFFECT_NOTE[a.effect.key] ?? (() => ''))(a.effect.value) }
   }
@@ -87,7 +87,7 @@ export function peopleView(k: Kernel, state: GameState, baseId?: string): People
   for (const s of b.staff) {
     const job = staffJob(k, s.job)
     people.push({
-      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null }), wage: s.wage, ...noteOf(s.job),
+      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null }), wage: s.wage, ...noteOf(s.job, b.staff.findIndex((x) => x.job === s.job) === b.staff.indexOf(s)),
     })
   }
   for (const v of b.visitors) {

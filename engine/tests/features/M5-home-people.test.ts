@@ -11,7 +11,7 @@ import { billsFeature, setBill } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
 import {
   DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, activeJobs, askLeave, bringBlock, bringChance, bringHome, burglePlan, comfortOf, enterDraft, fire, hire, hireBlock, hireChance, homeFeature, homeRules, invite, inviteBlock, inviteChance,
-  nextMorning, peopleView, peopleWhere, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, sleepersOf, stayOver, upgradeDraft, visitChance,
+  nextMorning, peopleView, peopleWhere, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, sleepersOf, stayOver, visitChance,
 } from '../../src/features/home'
 import type { Placed } from '../../src/features/home'
 import { join, rosterFeature } from '../../src/features/roster'
@@ -23,7 +23,7 @@ type Rec = Record<string, any>
 
 // ---- 版面（和 M5-home-furnish 的一樣：13 × 8 的一級、13 × 11 的二級） ----
 
-const L1 = ['####E########', '#......#....#', '#......#....#', '#......+....#', '#......#....#', '#S.....#....#', '#...........#', '####+########']
+const L1 = ['####E########', '#......#....#', '#......#....#', '#......+....#', '#......#....#', '#......#....#', '#...........#', '####+########']
 const L2 = [...L1, '#...........#', '#...........#', '#############']
 const ZONES1 = ['#############', '#aaaaaa#bbbb#', '#aaaaaa#bbbb#', '#aaaaaa#bbbb#', '#aaaadd#bbbb#', '#aaaadd#bbbb#', '#...........#', '#############']
 const ZONES2 = [...ZONES1, '#ccccccccccc#', '#ccccccccccc#', '#############']
@@ -229,7 +229,7 @@ describe('內容與規則：staff_job、home_rule.people', () => {
     const g = make({
       pack: PACK((c) => {
         c.staff_job = [{ id: 'maid', name: '金牌女僕', wage: 999, effect: { key: 'comfort', value: 5 } }]
-        c.home_rule = [{ id: 'default', people: { cohabit_affinity: 70, visit_hours: [1, 2], nope: 3, lodge_loyalty: 'x' } }]
+        c.home_rule = [{ id: 'default', people: { cohabit_affinity: 70, visit_hours: [1, 2] } }]
       }),
     })
     const r = homeRules(g.k).people
@@ -237,6 +237,12 @@ describe('內容與規則：staff_job、home_rule.people', () => {
     g.commit(rentDraft(g.k, g.state, 'r_two'))
     g.commit(hire(g.k, g.state, 'maid'))
     expect(main(g).staff[0]).toMatchObject({ job: 'maid', wage: 999 })
+  })
+
+  it('格式不對的 people 欄位載不進來（沒有這個欄位、型別不對、最少大於最多）', () => {
+    for (const people of [{ nope: 3 }, { lodge_loyalty: 'x' }, { visit_hours: [4, 2] }, { cohabit_dc: 1.5 }, 5]) {
+      expect(() => make({ pack: PACK((c) => { c.home_rule = [{ id: 'default', people }] }) })).toThrow(/people/)
+    }
   })
 
   it('格式不對的 staff_job 載不進來', () => {
@@ -599,9 +605,9 @@ describe('家務', () => {
 
   it('請認識的人來做：親密度 20 以上、DC = 14 − ⌊親密度 ÷ 10⌋；失敗這一週不能再問；名冊上的人不能當家務', () => {
     const g = inHome({ extra: [ROSTER_COND] })
+    furnish(g, [['kit', 1, 3]])
     setAff(g, 'n_amy', 19)
     expect(hireBlock(g.k, g.state, 'cook', { npc: 'n_amy' })).toContain('不夠熟')
-    furnish(g, [['kit', 1, 3]])
     setAff(g, 'n_amy', 45)
     expect(hireChance(g.k, g.state, 'n_amy')).toMatchObject({ dc: 10 })
     g.commit(rolled(g, 'fail', () => hire(g.k, g.state, 'cook', { npc: 'n_amy' })))
@@ -1133,7 +1139,7 @@ describe('把 roster、npcs 拿掉（量表沒有人定義）', () => {
     expect(inviteChance(g.k, g.state, 'n_amy')).toBeNull()
     expect(bringChance(g.k, g.state, 'n_amy')).toBeNull()
     expect(hireChance(g.k, g.state, 'n_amy')).toBeNull()
-    expect(hireBlock(g.k, g.state, 'cook', { npc: 'n_amy' })).toBe('還沒有這個人的資料。')
+    expect(hireBlock(g.k, g.state, 'maid', { npc: 'n_amy' })).toBe('還沒有這個人的資料。')
     g.commit(hire(g.k, g.state, 'maid'))
     g.commit(bringHome(g.k, g.state, 'n_ed', { invited: true }))
     expect(main(g).visitors).toHaveLength(1)

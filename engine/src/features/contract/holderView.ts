@@ -8,7 +8,7 @@ import {
   AFFINITY, BRIDGE_PARAMS, DOCILITY_STAT, HOMES, HOME_NAME, LOYALTY, ORDER_KINDS, ORDER_NAME, RELATIONS, RELATION_NAME, TYPE_NAME, pcOf,
 } from './model'
 import type { HolderEvent } from './holder'
-import { heldIn, holderEvents, homeBlock, lendBlock, relationBlock } from './holder'
+import { heldIn, holderEvents, homeBlock, jobKindOf, lendBlock, relationBlock } from './holder'
 
 export interface HolderAdjustItem {
   key: 'rules' | 'home' | 'job' | 'split' | 'relation' | 'lend' | 'release'
@@ -18,6 +18,8 @@ export interface HolderAdjustItem {
   /** 現在改不了的原因（一條；改得了是 null）。多選項的項目（住處、主僕關係）看 options */
   blocked: string | null
   options?: Array<{ value: string; name: string; blocked: string | null }>
+  /** 只有「工作的安排」那一項：寫的是什麼——staff（家務的 id）、work（打工的 id）、away（派工的事的 id）、text（一句話；那幾種內容沒有人定義也是 text） */
+  job_kind?: 'staff' | 'work' | 'away' | 'text'
 }
 
 export interface HolderContractView {
@@ -45,6 +47,8 @@ export interface HolderContractView {
   home: Home
   home_name: string
   job: string | null
+  /** 工作的安排寫的是什麼（和 adjust 裡 job 那一項的 job_kind 一樣） */
+  job_kind: 'staff' | 'work' | 'away' | 'text'
   split: number
   relation: Relation
   relation_name: string
@@ -74,6 +78,7 @@ export function holderContractView(k: Kernel, state: GameState, npc: string): Ho
   if (isRecord(rawTend) && isRecord(rawTend.tags)) for (const [tag, st] of Object.entries(rawTend.tags)) if (typeof st === 'string') tags[tag] = st
   const docility = k.stats.hasStat(DOCILITY_STAT) ? k.stats.stat(state, npc, DOCILITY_STAT) : (bridge?.docility ?? 0)
   if (bridge && k.stats.hasStat(DOCILITY_STAT)) bridge.docility = docility
+  const jobKind = jobKindOf(k, h.job)
   const lend = h.lent ? null : lendBlock(k, state, npc)
   const adjust: HolderAdjustItem[] = [
     { key: 'rules', name: '規矩', value: h.rules, blocked: null },
@@ -81,7 +86,7 @@ export function holderContractView(k: Kernel, state: GameState, npc: string): Ho
       key: 'home', name: '住處', value: h.home, blocked: HOMES.every((x) => homeBlock(k, state, npc, x)) ? '他的住處沒有地方可以改。' : null,
       options: HOMES.map((x) => ({ value: x, name: HOME_NAME[x], blocked: homeBlock(k, state, npc, x) })),
     },
-    { key: 'job', name: '工作的安排', value: h.job ?? null, blocked: null },
+    { key: 'job', name: '工作的安排', value: h.job ?? null, blocked: null, job_kind: jobKind },
     { key: 'split', name: '分帳', value: h.split, blocked: null },
     {
       key: 'relation', name: '主僕關係', value: h.relation, blocked: RELATIONS.every((x) => relationBlock(k, state, npc, x)) ? '現在沒有別的關係可以選。' : null,
@@ -94,7 +99,7 @@ export function holderContractView(k: Kernel, state: GameState, npc: string): Ho
     npc, name: actor.name, level: 'manage', type: h.type, type_name: TYPE_NAME[h.type], origin: h.origin, ...(h.debt !== undefined ? { debt: h.debt } : {}), ...(h.until !== undefined ? { until: h.until } : {}),
     orders: ORDER_KINDS.map((kind) => ({ kind, name: ORDER_NAME[kind], ticked: h.orders.includes(kind) })),
     bridge, tendency: isRecord(rawTend) ? { axes: numberMap(rawTend.axes), tags } : null, docility, complied: h.complied, sink: actor.sink,
-    affinity: meterOf(k, state, AFFINITY, npc), loyalty: meterOf(k, state, LOYALTY, npc), rules: h.rules, home: h.home, home_name: HOME_NAME[h.home], job: h.job ?? null, split: h.split,
+    affinity: meterOf(k, state, AFFINITY, npc), loyalty: meterOf(k, state, LOYALTY, npc), rules: h.rules, home: h.home, home_name: HOME_NAME[h.home], job: h.job ?? null, job_kind: jobKind, split: h.split,
     relation: h.relation, relation_name: RELATION_NAME[h.relation], lent: h.lent ?? null, mark: h.mark, events: holderEvents(k, state, npc), adjust,
   }
 }

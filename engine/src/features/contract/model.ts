@@ -59,6 +59,15 @@ export const AFFINITY = 'affinity'
 export const LOYALTY = 'loyalty'
 /** 有沒有住處（rest 定義的條件）。 */
 export const HAS_HOME = 'has_home'
+/** 家裡還住得下一個人（home 定義的條件，M5-home-people；只認名字與格式）。 */
+export const HOME_ROOM = 'home_room'
+/** 派工與家園的掛點（away、home 宣告；contract 用名字掛、回答的型別在這一邊照那兩張工單的格式寫，不 import）。 */
+export const AWAY_TERMS_HOOK = 'away.terms'
+export const HOME_PEOPLE_HOOK = 'home.people'
+/** 工作的安排認得的內容種類（別的功能定義；沒有人定義就一律當一句話）：家務、打工、派工的事。 */
+export const STAFF_JOB_KIND = 'staff_job'
+export const WORK_JOB_KIND = 'job'
+export const AWAY_JOB_KIND = 'away_job'
 /** 報告的觸發點：持約人叫他做事（事件由導演從範圍 contract 挑）、解約之後他走不走。 */
 export const HOLDER_POINT = 'holder_order'
 export const RELEASED_POINT = 'released'

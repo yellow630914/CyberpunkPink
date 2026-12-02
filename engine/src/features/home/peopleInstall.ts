@@ -13,7 +13,7 @@ import { nameOf } from './lodge'
 import { sleepBase } from './sleep'
 import { hasJobEffect, residentsOf, roomForResident, visitorCap } from './people'
 import { OWNER, homeRules, isText, mainBase, modEntry, readHome, writeHome } from './model'
-import { boxesOf } from './stash'
+import { HIDDEN, boxesOf } from './stash'
 import { peopleChanges, peopleDrafts } from './weekly'
 
 export const WARMTH = 'home_warmth'
@@ -61,7 +61,7 @@ export function burglePlan(k: Kernel, ctx: EffectStepCtx, e: BurgleEffect): Burg
     if (degree !== 'success' && degree !== 'critical') return none(`有人想闖進你家，被${watch ? '看家的機娘' : '加固的門'}擋了下來（${natural + r.burgle_bonus} 對 ${dc}）。`, true)
   }
   // 不在保險箱與暗格的箱子裡的每一「種」
-  const closed = new Set(boxesOf(k, state, b).filter((x) => x.kind !== 'box').map((x) => x.id))
+  const closed = new Set([HIDDEN, ...boxesOf(k, state, b).filter((x) => x.kind !== 'box').map((x) => x.id)])
   const kinds: Array<{ box: string; i: number; item: string; qty: number }> = []
   for (const box of Object.keys(b.stash).sort()) {
     if (closed.has(box)) continue

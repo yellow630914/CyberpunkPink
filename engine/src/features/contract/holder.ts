@@ -16,8 +16,8 @@ import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, resistPlan, rollBeat }
 import type { ResistPlan } from './draft'
 import type { ContractRule, Home, Held, HolderEventKind, Relation } from './model'
 import {
-  ADJUST_ACTION, AFFINITY, HAS_HOME, HOLDER_EVENTS, HOLDER_EVENT_NAME, HOLDER_POINT, HOMES, JOB_LEN, LEND_TO_LEN, LOYALTY, PAPER_KIND, REFUSE_ACTION, RELATIONS, RELATION_NAME,
-  RELEASE_ACTION, RULE_TYPES, TRIGGER_ACTION, contractRules, dayOf, extChange, extOf, isHome, isHolderEvent, isRelation, isRuleType, isText, nowOf, pcOf,
+  ADJUST_ACTION, AFFINITY, AWAY_JOB_KIND, HAS_HOME, HOME_ROOM, HOLDER_EVENTS, HOLDER_EVENT_NAME, HOLDER_POINT, HOMES, JOB_LEN, LEND_TO_LEN, LOYALTY, PAPER_KIND, REFUSE_ACTION, RELATIONS, RELATION_NAME,
+  RELEASE_ACTION, RULE_TYPES, STAFF_JOB_KIND, TRIGGER_ACTION, WORK_JOB_KIND, OWNER, contractRules, dayOf, extChange, extOf, isHome, isHolderEvent, isRelation, isRuleType, isText, nowOf, pcOf,
 } from './model'
 import { affinityOf, docilityStep, meterDelta, nameOf, releasePlan, releasedTrigger } from './held'
 
@@ -30,11 +30,49 @@ export const heldIn = (state: GameState, npc: string): Held | undefined => (Obje
 /** 主角持有的所有契約（照契約人的 id）。回傳的是複製：呼叫的人不能靠它改狀態。 */
 export const heldOf = (state: GameState): Record<string, Held> => extOf(state).held
 
-/** 給 M5（派工、住戶、家務）：主角持約的每一個人與他住在哪。 */
+/** 外殼與介面用：主角持約的每一個人與他住在哪（功能之間走掛點 away.terms、home.people，不呼叫這個）。 */
 export const heldPeople = (state: GameState): Array<{ id: string; home: Home }> =>
   Object.entries(extOf(state).held).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([id, h]) => ({ id, home: h.home }))
 
 const lentText = (state: GameState, npc: string, h: Held): string => `${nameOf(state, npc)}現在被借給${h.lent!.to}了，要等他回來才能再叫他。`
+
+// ---- 接派工與家園（M5-contract-link；回答別的功能宣告的掛點，只認名字與格式，不 import） ----
+
+/** 他現在被借出去而且還沒到期。 */
+const lentNow = (state: GameState, h: Held): boolean => h.lent !== undefined && h.lent.until > nowOf(state)
+
+/** 這個內容種類有定義、而且有這一筆（種類沒有人定義就是沒有）。 */
+const hasEntry = (k: Pick<Kernel, 'content'>, kind: string, id: string): boolean => k.content.hasKind(kind) && k.content.has(kind, id)
+
+/** 工作的安排寫的是什麼：家務（staff_job 的 id）、打工（job 的 id）、派工的事（away_job 的 id），其餘是一句話。 */
+export type JobKind = 'staff' | 'work' | 'away' | 'text'
+export function jobKindOf(k: Pick<Kernel, 'content'>, job: string | null | undefined): JobKind {
+  if (typeof job !== 'string' || job.length === 0) return 'text'
+  if (hasEntry(k, STAFF_JOB_KIND, job)) return 'staff'
+  if (hasEntry(k, WORK_JOB_KIND, job)) return 'work'
+  if (hasEntry(k, AWAY_JOB_KIND, job)) return 'away'
+  return 'text'
+}
+
+/** 掛點 away.terms 的回答：主角持約的人照契約分帳（收入他拿 split 成、不扣出場費）；借出去還沒到期時不能派。不是持約的人不回。 */
+export function awayTermsAnswer(state: GameState, who: string): { owner: string; label: string; fee_share: number; block?: string } | undefined {
+  if (!pcOf(state)) return undefined
+  const h = heldIn(state, who)
+  if (!h) return undefined
+  return { owner: OWNER, label: '契約人', fee_share: h.split, ...(lentNow(state, h) ? { block: lentText(state, who, h) } : {}) }
+}
+
+/** 掛點 home.people 的回答：住在據點、而且沒有被借出去的持約人（照 heldPeople 的順序）；job 只在工作的安排是一份家務（staff_job 的 id）時帶。 */
+export function homePeopleAnswer(k: Pick<Kernel, 'content'>, state: GameState): Array<{ owner: string; npc: string; kind: 'contract'; job?: string }> {
+  if (!pcOf(state)) return []
+  const out: Array<{ owner: string; npc: string; kind: 'contract'; job?: string }> = []
+  for (const { id } of heldPeople(state)) {
+    const h = heldIn(state, id)!
+    if (h.home !== 'base' || lentNow(state, h) || !state.actors[id]) continue
+    out.push({ owner: OWNER, npc: id, kind: 'contract', ...(h.job !== undefined && hasEntry(k, STAFF_JOB_KIND, h.job) ? { job: h.job } : {}) })
+  }
+  return out
+}
 
 // ---- 觸發事件 ----
 
@@ -193,12 +231,13 @@ export function relationBlock(k: Kernel, state: GameState, npc: string, to: Rela
   return null
 }
 
-/** 他要住在據點：主角要有住處（有人註冊 has_home 才檢查；沒有人註冊就都可以）。 */
+/** 他要住在據點：主角要有住處（有人註冊 has_home 才檢查），而且家裡還住得下一個人（有人註冊 home_room 才檢查；沒有人註冊就都可以）。已經住在據點的不重複擋。 */
 export function homeBlock(k: Kernel, state: GameState, npc: string, to: Home): string | null {
   const h = heldIn(state, npc)
   if (!h) return '他不是你持有契約的人。'
   if (to === h.home) return to === 'base' ? `${nameOf(state, npc)}已經住在你的據點了。` : `${nameOf(state, npc)}已經住在自己的地方了。`
   if (to === 'base' && k.conditions.kinds().includes(HAS_HOME) && !k.conditions.test({ kind: HAS_HOME }, { state, actor: pcOf(state) ?? undefined, stats: k.stats, timeRules: k.timeRules })) return '你還沒有住處，沒有地方讓他住進來。'
+  if (to === 'base' && k.conditions.kinds().includes(HOME_ROOM) && !k.conditions.test({ kind: HOME_ROOM, for: 'resident' }, { state, actor: pcOf(state) ?? undefined, stats: k.stats, timeRules: k.timeRules })) return '你的據點住不下了：住戶的上限或床位不夠。'
   return null
 }
 
@@ -296,6 +335,8 @@ export function adjustDraft(k: Kernel, state: GameState, o: AdjustOpts): ReportD
     } else {
       h.job = patch.job
       lines.push(`你替${who}安排了工作：${patch.job}。`)
+      // 安排成家務而他不住在據點（這一份調整裡一起改的住處算）：提醒，不擋
+      if (jobKindOf(k, patch.job) === 'staff' && h.home !== 'base') lines.push('他不住在你的據點，做不了家務。')
     }
   }
   if (patch.split !== undefined) {

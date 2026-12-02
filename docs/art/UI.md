@@ -191,6 +191,7 @@
 - **直播中**的報告卡右上角一個「● LIVE 1,240」標籤，正文裡的彈幕句用次要色。
 - **成人場景**的報告卡預設展開；設定可以改成摺疊成一行「（私密的場景）」，點開才顯示（第 15 節）。
 - **AI 關閉**時顯示戰報：`describe` 依報告產生的條列，和那邊相同。
+- **背景補字不進紀錄**：AI 在背景補字之後提交的 `system` 報告（`action: text.fill`，[AI_TASKS](../plan/AI_TASKS.md) 4.8 節）每一格一份，**紀錄列略過它**；補好的字直接出現在它所屬的畫面上（直播面板的彈幕、素材與片的標題、貼文與動態牆、對手的那句說法、拍賣的鑑定書與口白）（暫定）。
 
 ### 3.3 待處理事件
 
@@ -951,7 +952,7 @@
 | 分頁 | 內容 | ElondiaRPG |
 |---|---|---|
 | AI 來源 | 模型來源（最多 8 個）、主要五個任務用哪一個與備用、成人路由的五個來源（[PROMPTS](../systems/PROMPTS.md) 2.13 節的路由）、連線測試（加工具調用測試）；全部 30 個任務在 AI 工坊（PROMPTS 2.14 節） | `ModelSourceEditor`、`SettingsView` |
-| AI 開關 | 使用 AI；判定依種類各有開關（自由行動、打工的一班、事件的「我要做別的」，預設全開）；敘事、交易與戰鬥的正文、潤色；玩家要求的結果也夾值（預設開）；記下性經歷與六個背景任務用 AI 還是照規則；Agent 模式（預設關）、五種掛點的開關與每天的上限；自動重試、任務鏈列；逾時只讀（[AI_TASKS](../plan/AI_TASKS.md) 2.5、2.6、3.13、6.1 節）。每一項在 AI 工坊也改得到（PROMPTS 2.14 節） | `AiToggles`、`JudgeToggle` |
+| AI 開關 | 使用 AI；判定依種類各有開關（自由行動、打工的一班、事件的「我要做別的」，預設全開）；敘事、交易與戰鬥的正文、潤色；玩家要求的結果也夾值（預設開）；記下性經歷與六個背景任務用 AI 還是照規則；Agent 模式（預設關）、五種掛點的開關與每天的上限；自動重試、任務鏈列；逾時只讀（[AI_TASKS](../plan/AI_TASKS.md) 2.5、2.6、3.13、6.1 節）。每一項在 AI 工坊也改得到（PROMPTS 2.14 節）。**另有判讀與文字槽的逐槽開關**（`live_plan`、`cut_angle`、`pr_move`；`footage_caption`、`clip_caption`、`stream_goal`、`stream_chat`、`post_text`、`feed_text`、`pr_line`、`auction_cert`、`auction_patter`），沒有新的設定鍵，這一頁照每一槽目前開著或關著列出（暫定）；媒體三槽另受「直播目標的說法、彈幕、素材的標題」的背景開關管，兩邊都開才算開 | `AiToggles`、`JudgeToggle` |
 | 提示詞 | 目前的提示詞組、文風與正則的摘要，和打開 AI 工坊的入口；內容都在 AI 工坊（[PROMPTS](../systems/PROMPTS.md) 第 2 節） | `PromptsView`、`PromptEntryList`、`PromptSetBar`、`RegexPanel`、`TavernPresetDialog` |
 | **內容篩選** | [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 第 9 節的每個開關；頂端固定一行不可關閉的規則（所有角色皆為成年人） | 新頁；開關列借 `ContentTagChips` |
 | 遊戲 | 存檔規則：難度（五檔與自訂，只調敵人與 DC）與各項倍率、戰敗的設定，完整清單見 15.1 節 | `CustomDifficultyEditor`、`RuleFields` |

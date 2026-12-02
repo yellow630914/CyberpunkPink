@@ -5,7 +5,7 @@
 // 主角是持約人那一面（M4-contract-holder；LEWD_SYSTEM 7.5 節）：效果 contract_hold／contract_release；state.ext.contract.held[他的 id]（形狀見 model.ts 的 Held）；
 //   面板兩頁：holderEvents（現在能對他做的事）與 holderContractView（契約上寫了什麼與能調的），都是唯讀的；觸發事件 triggerDraft（發觸發點 holder_order，事件由導演從範圍 contract 挑，一個人一天一次）、
 //   他的抗命（親密度低於 20 或紙上劃掉時先擲定力，contract.refuse）、調整 adjustDraft（規矩、住處、工作、分帳、主僕關係、出借）、解約 releaseDraft（留旗標 released:<npc>）；
-//   報告 contract.hold、contract.trigger、contract.refuse、contract.adjust、contract.release；掛點 scan.person 也回答他的（被掃的是他時）；heldPeople 給 M5（派工、住戶）。
+//   報告 contract.hold、contract.trigger、contract.refuse、contract.adjust、contract.release；掛點 scan.person 也回答他的（被掃的是他時）；heldPeople 給外殼與介面用（功能之間走掛點 away.terms、home.people）。
 //
 // 接上核心的地方：
 //   內容  contract_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_CONTRACT_RULES：kind_weights、person_weights、deadline_hours、resist、satisfaction、docility_every、
@@ -16,7 +16,9 @@
 //   條件  contract（side: bound／holder）、order_pending（order_kind?）
 //   掛點  time.passed（逾期、每天的指令、月息、宵禁、副本裡期限暫停）、report.before（打工收入歸屬）、report.after（通知與禁區）；
 //         掃橋用匯出的 scanAnswer（掛點 scan.person 由 M4-security-m4 接）
-//   用到別人登記的（查不到就略過）：效果 bridge、cyber_lock、load、hostility；衍生數值 bridge_docility、load_cap；條件 at_home；內容 faction、npc、block、item、event_scope；k.activity（commission）
+//   用到別人登記的（查不到就略過）：效果 bridge、cyber_lock、load、hostility；衍生數值 bridge_docility、load_cap；條件 at_home、has_home、home_room { for: 'resident' }（住處設成據點時問：有人註冊才問）；
+//         內容 faction、npc、block、item、event_scope、staff_job／job／away_job（工作的安排認得 id：有人定義才查）；k.activity（commission）
+//   回答別人宣告的掛點（M5-contract-link；只認名字與格式，不 import）：away.terms（主角持約的人照契約分帳、借出去時不能派）、home.people（住在據點的持約人，帶他做的家務）
 // 狀態  state.ext.contract：{ mine, held, rights, seq, notes }（形狀見 model.ts；只經由報告裡的 ext 變更寫；跟著快照回去）；主角的身分 actor.ext.identity.class（簽下是 bound，解約改回去）
 // 報告  contract.sign、contract.order、contract.choose、contract.arrive（帶觸發點 order，where { order, holder, relation }）、contract.done、contract.overdue、contract.pay、contract.end、
 //       contract.rule、contract.pause（副本裡期限往後挪，system）、contract.cover
@@ -29,7 +31,8 @@
 import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { afterDrafts, incomeBefore, timeDrafts } from './time'
 import { installEffects } from './effects'
-import { OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
+import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
+import { awayTermsAnswer, homePeopleAnswer } from './holder'
 import { scanPerson } from './view'
 
 export {
@@ -50,8 +53,8 @@ export { overdueOptions } from './time'
 export type { OverdueOption } from './time'
 export { boundView, scanAnswer, scanPerson } from './view'
 export type { BoundView, OrderView, PersonContractAnswer, ScanAnswer, ScanContract } from './view'
-export { adjustBlock, adjustDraft, crossedOut, heldIn, heldOf, heldPeople, holderEvents, homeBlock, lendBlock, relationBlock, releaseBlock, releaseDraft, triggerBlock, triggerDraft, willRoll } from './holder'
-export type { AdjustOpts, AdjustPatch, HolderEvent, ReleaseOpts, TriggerOpts } from './holder'
+export { adjustBlock, adjustDraft, awayTermsAnswer, crossedOut, heldIn, heldOf, heldPeople, holderEvents, homeBlock, homePeopleAnswer, jobKindOf, lendBlock, relationBlock, releaseBlock, releaseDraft, triggerBlock, triggerDraft, willRoll } from './holder'
+export type { AdjustOpts, AdjustPatch, HolderEvent, JobKind, ReleaseOpts, TriggerOpts } from './holder'
 export { holderContractView } from './holderView'
 export type { HolderAdjustItem, HolderContractView } from './holderView'
 export { holdPlan, releasePlan } from './held'
@@ -86,6 +89,16 @@ export const contractFeature: Feature = {
     })
     // 掃橋（M4-security-m4 宣告的掛點；沒有人問也不會壞）：主角的契約人身分與橋權、被掃的是主角持有的人時他的
     ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('scan.person', OWNER, (({ state, actor }: { state: GameState; actor: string }) => scanPerson(state, actor)) as never)
+
+    // 派工與家園（M5-contract-link；away、home 宣告的掛點，只認名字與格式；沒有裝那兩個功能就沒有人問）：
+    //   away.terms：主角持約的人 → { owner, label: '契約人', fee_share: 他的 split（他拿幾成，取代出場費）、借出去還沒到期時多帶 block }
+    //   home.people：住處是據點而且沒有借出去的持約人 → { owner, npc, kind: 'contract', job?（工作的安排是一份 staff_job 時）}；契約人不存在 home 的狀態裡
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook(AWAY_TERMS_HOOK, OWNER, (({ state, who }: { state: GameState; who: string }) => awayTermsAnswer(state, who)) as never)
+    onHook(HOME_PEOPLE_HOOK, OWNER, (({ state }: { state: GameState }) => {
+      const list = homePeopleAnswer(k, state)
+      return list.length > 0 ? list : undefined
+    }) as never)
 
     k.hooks.on('time.passed', OWNER, ({ state, from, to, before }): ReportDraft[] | void => {
       const last = state.reports[state.reports.length - 1]
