@@ -41,7 +41,7 @@
   2. 問他在哪裡買到那捲帶子（街頭直覺 13）。成功：一則傳聞（誰在轉賣你的帶子），旗標 `tape_reseller`；失敗：他以為你在調情，親密度 +2，事件照選項 3 再問一次。
   3. 答應他（誘惑 10）。大成功：現金 +200、豔名 +2、這個人 `roster_add` 候選；成功：豔名 +2、親密度 +5；失敗：他臨陣退縮，跑掉了；大失敗：他帶了朋友來，`chain` 到 `ev_ad_recog_honey_sister` 的「三個人」版本。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他，`start_position`=面對面（主角是 A）。
+     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。
 - **篩選**：對象的性別照第 5 條改抽。
 
 ### 帶子街的常客（`ev_ad_recog_tape_buyer`）
@@ -55,7 +55,7 @@
   2. 開一個高價讓他知難而退（交涉 16）。大成功：他照付，現金 +600，之後再談錄帶；成功：現金 +300 的訂金、旗標 `private_tape_order`（之後在片場做）；失敗：他把價錢壓回一般行情，現金 +150；大失敗：他記住你，豔名 +2。
   3. 跟他去試聽間後面的錄音室（誘惑 13）。成功：現金 +400、素材一段（親密，品質照鏡頭的等級）；失敗：現金 +150、他嫌你不夠投入，親密度 −2。
      `adult_scene`：when=always、gate=ai、nature=work、role=worker、goal=footage、circles=[[$pc,$a]]。
-     男性主角（masc）：$a 改成扶他或女性收藏家，`start_position`=跪姿（你是被看的那一個）。
+     男性主角（masc）：$a 改成扶他或女性收藏家。
   4. （要有：`blacktape` 開著）他壓低聲音說要一捲「不能上架的」。答應：現金 +900、沉溺 +2、旗標 `blacktape_made`，伊甸園與貞網局之後可以從這捲帶找到你。
 - **篩選**：選項 4 帶 `blacktape`，關掉時不出現。夜課：會「對著鏡頭笑」的人，選項 3 拿到的素材品質 +1。
 
@@ -70,7 +70,7 @@
   2. 收下，查她是誰（調查 13）。大成功：她的名字、部門與一個會讓她丟工作的把柄（旗標 `exec_leverage`）；成功：她的名字與部門；失敗：沒查到；大失敗：她的保全注意到你，hizakura 敵對值 +3。
   3. 週五赴約（誘惑 13）。成功：一張一次性的冠冕區憑證（`item` `pass_crown_once`）、親密度 +5；失敗：她只請你喝了一杯，現金 0，親密度 +1。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]。
-     百合（yuri）：照常（她本來就是女性）。男性主角（masc）：照常，`start_position`=騎乘（她在上面）。看對方：她有支配傾向（企業主管，習慣由她安排）時主動權開場 −10、由她帶；沒有這個傾向時照開場公式。
+     百合（yuri）：照常（她本來就是女性）。男性主角（masc）：照常。看對方：她有支配傾向（企業主管，習慣由她安排）時主動權開場 −10、由她帶；沒有這個傾向時照開場公式。
 - **篩選**：`female_partner` 關掉時 $a 改成男性主管。
 
 ### 隔壁的大學生（`ev_ad_recog_neighbor`）
@@ -112,7 +112,7 @@
   2. 向她們打聽伊甸園最近在找誰（街頭直覺 13）。成功：一則情報、蜜糖會好感 +1；失敗：她們說休假不談公事，親密度 −1。
   3. 跟她們走（誘惑 13）。大成功：蜜糖會好感 +3、四十二番街豔名 +2、體悟 +3；成功：蜜糖會好感 +2；失敗：只有一位跟你上樓，另外兩位先走了（circles 縮成兩人）。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]（三人版本再加一圈 [[$c]] 或併進同一圈，最多四人）、`start_position`=夾在中間。
-     百合（yuri）：照常（她們本來就是女性）。男性主角（masc）：照常，`start_position`=夾在中間（主角是 B）。看對方：蜜糖會的姐姐們是帶人、寵人的引導型，由她們帶；$c 是生成的人時，沒有支配傾向就照開場公式。
+     百合（yuri）：照常（她們本來就是女性）。男性主角（masc）：照常。看對方：蜜糖會的姐姐們是帶人、寵人的引導型，由她們帶；$c 是生成的人時，沒有支配傾向就照開場公式。
 - **篩選**：`tendency:群與融合` 關掉時只剩一位，circles 是兩人。`futa_partner`、`femboy_partner` 關掉時 $c 不登場。夜課的「三王一后」「一手一個」在這一場用得到。
 
 ### 伊甸園的星探（`ev_ad_recog_eden_scout`）
@@ -215,7 +215,7 @@
   2. 不戴，用清醒模式陪他（表演 13，需要名媛的清醒模式或琉璃宮的許可）。大成功：收入 ×0.7、一則情報（他公司的事，旗標 `ruri_intel`）、親密度 +5；成功：收入 ×0.7、一則傳聞；失敗：他發現你在套話，eden 好感 −2。
   3. 跟領班說你不接指名（交涉 13）。成功：換一位客人，收入照常；失敗：eden 好感 −3、這一班的收入 −50%。
   `adult_scene`（選項 1、2）：when=success、gate=fixed、nature=work、role=worker、goal=please（選項 2 是 info）、circles=[[$pc,$a]]。
-  男性主角（masc）：$a 改成女性主管，`start_position`=跪姿（她坐著，你跪著）。
+  男性主角（masc）：$a 改成女性主管。
 - **篩選**：選項 1 帶 `puppet_amnesia`，關掉時不出現，晶片的規則改成「戴著但記得」。夜課的「今晚的客人」穿歡場風格時這一班收入 +15%；「說悄悄話」在選項 2 讓情報多一條。
 
 ### 喝醉的主管說漏嘴（`ev_ad_venue_ruri_exec`）
@@ -230,7 +230,7 @@
   3. 塞錢給人偶的領班，換她今晚的錄音（交涉 16）。成功：素材一段（醜聞類，品質 2）、現金 −400；失敗：領班報給園方，eden 敵對值 +3。
   4. 留下來陪他（誘惑 13）。成功：一則情報、現金 +200；失敗：他睡著了，一則傳聞。
      `adult_scene`：when=success、gate=ai、nature=trade、role=guest、goal=info、circles=[[$pc,$a,$b]]。
-     百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常，`start_position`=夾在中間（主角是 A，$b 在中間）。
+     百合（yuri）：$a 改成女性主管。男性主角（masc）：$a 改成女性主管，$b 照常。
 - **篩選**：$b 是戴著晶片的人偶，`puppet_amnesia` 關掉時她改成清醒模式的人偶，circles 不變。
 
 ### 逃出來的人偶（`ev_ad_venue_hanmu_runaway`）
@@ -270,7 +270,7 @@
 - **選項**：
   1. 進去陪她們（誘惑 13）。大成功：現金 +600、四十二番街豔名 +3、兩人親密度各 +3；成功：現金 +400；失敗：現金 +100，她們嫌你太緊張。
      `adult_scene`：when=success、gate=ai、nature=work、role=worker、goal=please、circles=[[$pc,$a,$b]]、`start_position`=夾在中間。
-     男性主角（masc）：照常，`start_position`=夾在中間（主角是 B）。
+     男性主角（masc）：照常。
   2. 只陪她們喝酒跳舞（表演 13）。成功：現金 +200；失敗：現金 +80、領班的親密度 −2。
   3. 找另一位同事一起進去（交涉 13）。成功：現金 +300、circles 分成兩圈；失敗：同事不肯，照選項 1 或 2 再選。
 - **篩選**：`femboy_partner` 關掉時 $b 改成女性；`tendency:群與融合` 關掉時 $b 不登場。夜課的「今晚的客人」穿歡場風格時收入 +15%。
@@ -286,7 +286,7 @@
   2. 順著音樂一直跳到天亮（運動 13）。成功：感載 +15、四十二番街豔名 +2、時間 +4；失敗：感載 +20、餘韻 +1。
   3. 跟那個人到樓上的休息區（誘惑 10）。成功：親密度 +4、感載 +10。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=靠牆。
-     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他，`start_position`=靠牆（主角是 A）。
+     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性或扶他。
 - **篩選**：選項 3 帶 `tendency:野外`。
 
 ### 後台的女 DJ（`ev_ad_venue_overload_dj`）
@@ -300,7 +300,7 @@
   2. 說你明天還要上班（交涉 10）。成功：她把那段音檔傳給你，素材一段（日常，品質 1）；失敗：她不高興，親密度 −2。
   3. 把耳機戴到她頭上，換你來放（誘惑 13）。成功：親密度 +6、體悟 +3。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=面對面。
-     百合（yuri）、男性主角（masc）：照常（她本來就是女性）。選項 3 成功時由主角帶，`start_position`=面對面（主角是 A）；選項 1 成功時直接進場景，由她帶（`start_position`=騎乘，她在上面）。
+     百合（yuri）、男性主角（masc）：照常（她本來就是女性）。所有版本一樣：選項 3 成功時由主角帶（面對面，主角是 A）；選項 1 成功時直接進場景，由她帶（她是 A）。
 - **篩選**：`female_partner` 關掉時 $a 改成男性 DJ。選項 1 帶 `tendency:聲音`；夜課「咬耳朵」與道具「只給你聽」在這一場用得到。
 
 ### 對手演員沒來（`ev_ad_venue_studio_costar`）
@@ -312,7 +312,7 @@
 - **選項**：
   1. 照拍（表演 13）。大成功：現金 +500、豔名 +3、素材一段（親密，品質 3）；成功：現金 +350、豔名 +2；失敗：現金 +150，導演說要重拍。
      `adult_scene`：when=always、gate=fixed、nature=work、role=worker、goal=footage、circles=[[$pc,$b]]。
-     男性主角（masc）：$b 改成扶他或女性，`start_position`=從後面（她是 A）。百合（yuri）：$b 改成女性。
+     男性主角（masc）：$b 改成扶他或女性。百合（yuri）：$b 改成女性。
   2. 要求換一位你認識的演員（交涉 13）。成功：`roster_add` 一位你名冊上的人代替 $b，現金照選項 1；失敗：導演說今天不拍了，現金 0。
   3. 叫導演自己下來演（誘惑 16）。成功：導演的親密度 +6，現金 +450，素材一段。
      `adult_scene`：when=success、gate=ai、nature=work、role=worker、goal=footage、circles=[[$pc,$a]]。
@@ -342,7 +342,7 @@
   1. 自己錄完（定力 13，撐得越久收入越高）。大成功：現金 +600、素材一段（品質 4）；成功：現金 +400；失敗：太快就過載了，現金 +200、餘韻 +1。
   2. 叫錄音師一起進錄音間（誘惑 13）。成功：現金 +500、親密度 +4。
      `adult_scene`：when=success、gate=ai、nature=work、role=worker、goal=footage、circles=[[$pc,$a]]。
-     男性主角（masc）：照常（錄音師本來就是男娘），`start_position`=並躺。
+     男性主角（masc）：照常（錄音師本來就是男娘）。
   3. 只錄一段說話（表演 10）。成功：現金 +150；失敗：現金 +80。
 - **篩選**：`femboy_partner` 關掉時 $a 改成女性。整件帶 `tendency:聲音`；夜課的「整夜開麥」在這一場不生效（這裡沒有直播），「說悄悄話」讓選項 3 的現金 ×1.5。
 
@@ -355,7 +355,7 @@
 - **選項**：
   1. 上場（開一場感官擂台：感載對感載，LEWD 第 6 節）。贏：現金 +400（加上自己押的注）、四十二番街豔名 +3；輸：現金 0、餘韻照擂台。輸的一方的後續：
      `adult_scene`：when=fail（主角輸）或 success（主角贏，對方輸），gate=ai，nature=trade，role=guest（贏）或 worker（輸），goal=none，circles=[[$pc,$a]]。
-     男性主角（masc）且輸：$a 是女性或扶他時，`start_position`=騎乘（贏的她在上面）。百合（yuri）：$a 改成女性。
+     男性主角（masc）：$a 是女性或扶他時照常。百合（yuri）：$a 改成女性。
   2. 押別人（街頭直覺 13）。大成功：現金 +300；成功：現金 +150；失敗：現金 −100；大失敗：現金 −200。
   3. 拒絕，留下來看（定力 10）。成功：一則傳聞（誰最近常來）；失敗：觀眾的低頻讓你感載 +10。
 - **篩選**：對象照第 5 條改抽。輸了之後的場景是上場前說好的賭約（nature=trade），所以不標 `pc_unwilling`；上場前可以把賭約改成只賭錢，那時輸贏都不帶 `adult_scene`。
@@ -384,7 +384,7 @@
   2. 用針孔把鏡子後面的人錄下來（隱匿 19）。成功：素材一段（醜聞，品質 4）；失敗：被會員的保全請出去，旗標 `mirrorhall_banned`。
   3. 戴上面具走進去（誘惑 13）。大成功：兩位都選你，玻璃岸豔名 +2、一則情報；成功：一位選你；失敗：沒有人選你，你在旁邊看完全場（`tendency` 窺視 +1）。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none（大成功時 info）、circles=[[$pc,$a,$b]]（成功時只有 [[$pc,$a]]）。
-     男性主角（masc）：照常，`start_position`=夾在中間。玩家選：主角在中間（B，兩人都帶他），或主角在前面（A，$a 在中間）。百合（yuri）：$b 改成女性。
+     男性主角（masc）：照常。玩家選：主角在中間（B，兩人都帶他），或主角在前面（A，$a 在中間）。百合（yuri）：$b 改成女性。
 - **篩選**：選項 2 偷錄標 `target_unwilling`，關掉時不出現。選項 3 帶 `tendency:窺視`；夜課「有人在看」「全場都看過來」在這一場用得到。
 
 ### 隔壁的牆很薄（`ev_ad_venue_lovehotel`）
@@ -443,7 +443,7 @@
   2. 跟她說你是被誰打倒的（街頭直覺 13）。成功：她要去討回來，tokko 好感 +3、`start_commission` 小型（一起去教訓那個人）；失敗：她不信。
   3. 說你沒錢，問她要怎麼還（誘惑 13）。成功：她把你扛回神社後面的小屋，親密度 +5。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=面對面（她是 A）。
-     百合（yuri）：照常（她本來就是女性，揪領子）。男性主角（masc）：照常，`start_position`=騎乘（她在上面）。看對方：特攻姬是強勢型，有支配傾向，兩個版本都由她帶。
+     百合（yuri）：照常（她本來就是女性，揪領子）。男性主角（masc）：照常。看對方：特攻姬是強勢型，有支配傾向，每個版本都由她帶。
 - **篩選**：`female_partner` 關掉時整件不出現。`tendency:特攻`（扮相）相合時權重加成；夜課「揪領子」「立正」在這一場用得到。
 
 ### 鄰居把你拖進門（`ev_ad_downed_hive`）
@@ -471,7 +471,7 @@
   2. 跟她講道理（交涉 13）。成功：她放你走，親密度 +3；失敗：她把你的鞋子藏起來，時間 +2。
   3. 讓她「收養」你一晚（誘惑 10）。成功：親密度 +6、nora 好感 +2。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=交纏。
-     男性主角（masc）：照常，`start_position`=騎乘。看對方：野良有支配傾向（撿到的東西歸撿到的人）時由她在上面，否則照開場公式。
+     男性主角（masc）：照常。看對方：野良有支配傾向（撿到的東西歸撿到的人）時由她帶，否則照開場公式。
 - **篩選**：`tendency:獸` 帶在選項 3，關掉時選項 3 改成「讓她陪你睡到天亮」（不進場景，親密度 +3）。夜課「蹭蹭」「喵尾」道具在這一場用得到。
 
 ### 白銀車的出勤（`ev_ad_downed_angel`）
@@ -511,7 +511,7 @@
   2. 記帳（`owed` 欠胭脂堂一個小人情）。
   3. 問她能不能用別的還（誘惑 13）。成功：帳一筆勾銷、親密度 +5。
      `adult_scene`：when=success、gate=ai、nature=trade、role=guest、goal=none、circles=[[$pc,$a]]。
-     男性主角（masc）：照常，`start_position`=騎乘。百合（yuri）：照常。看對方：$a 是奈奈時她有支配傾向（算好的人情，由她帶，同 `ev_ad_bond_nana`）；是跑腿的人時照開場公式。
+     百合（yuri）、男性主角（masc）：照常。看對方：$a 是奈奈時她有支配傾向（算好的人情，由她帶，同 `ev_ad_bond_nana`）；是跑腿的人時照開場公式。
 - **篩選**：`tendency:恩與債` 相合時權重加成；夜課「這次算我的」在這一場用得到。$a 是奈奈時，奈奈的親密度要 40 以上才有選項 3。
 
 ---
@@ -758,7 +758,7 @@
   3. 跑（運動 13）。成功：甩掉；失敗：被追進貨櫃城，時間 +1、狀態「受驚」。
   4. 問他們有什麼好玩的（誘惑 13）。成功：舊港豔名 +2、兩人的親密度 +3。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]、`start_position`=夾在中間。
-     男性主角（masc）：$a、$b 換成女性與扶他，`start_position`=夾在中間。玩家選：主角在中間（B，兩人帶他），或主角在前面（A，$a 在中間）。
+     男性主角（masc）：$a、$b 換成女性與扶他。玩家選：主角在中間（B，兩人帶他），或主角在前面（A，$a 在中間）。
 - **篩選**：`tendency:野外` 相合時權重加成；兩位都被性別篩選關掉時選項 4 不出現。選項 1 的失敗是戰鬥，戰敗照那個勢力的戰敗事件。
 
 ### 蜂巢的阿姨們（`ev_ad_out_hive_aunties`）
@@ -892,7 +892,7 @@
   1. 問他退路是什麼（交涉 13）。成功：雷的親密度 +5、他說出一件他「想要」的事（旗標，推進關係線）；失敗：他又開始說笑，親密度 +1。
   2. 跟他說今晚不用退路（誘惑 10）。成功：親密度 +6。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$雷]]。
-     男性主角（masc）：`start_position`=從後面（雷是 A）。其他版本：`start_position`=抱起來（雷是 A）。看對方：雷習慣由他帶，每個版本都由雷帶（不依賴傾向）。
+     `start_position`=抱起來（雷是 A，每個版本一樣）。男性主角（masc）：照常。看對方：雷習慣由他帶，每個版本都由雷帶（不依賴傾向）。
   3. 舉杯，說你們是最好的朋友（表演 10）。成功：忠誠 +3；失敗：他笑得有點勉強，親密度不變。
 - **篩選**：`male_partner` 關掉時整件不出現。男性主角也照常出現（男性對男性），玩家可以在選項 3 走開。
 
@@ -908,7 +908,7 @@
   3. 照他問的，教他（誘惑 10）。成功：親密度 +6、體悟 +3。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$柚]]、`start_position`=膝上（主角是 A）。
      男性主角（masc）：照常。想讓柚帶的玩家用夜課「交給你」把主動權交出去。
-- **篩選**：`femboy_partner` 關掉時整件不出現。`tendency:御姐`（主角是教人的那一方）相合時權重加成；夜課「我來教你」在這一場用得到。
+- **篩選**：`femboy_partner` 關掉時整件不出現。`tendency:性別流動`、`tendency:歡場`（柚的傾向）相合時權重加成；夜課「我來教你」在這一場用得到。
 
 ### 澄：義體檢查超時（`ev_ad_bond_sumi`）
 
@@ -1120,7 +1120,7 @@
   3. 說要借就三個人一起（誘惑 13）。成功：三人的親密度各 +3、honey 好感 +2。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]。
      男性主角（masc）：$b 照常。玩家選：主角帶，或讓 $b 帶。
-  4. 答應她的價錢（現金 +C$360）。戀人跟她走，`adult_scene` 不展開（主角不在那一場裡），旗標 `lover_lent`，戀人的親密度 −5、忠誠 −5；主角可以選擇在隔壁看（`tendency` 奪與被奪 +1）。
+  4. 答應她的價錢（現金 +C$360）。戀人跟她走，主角不在那一場裡，沒有 `adult_scene`；旗標 `lover_lent`，戀人的親密度 −5、忠誠 −5。排一個延遲的世界結果：`later`：`{ after_hours: 12, npc: $a, life: "$a 隔天中午才回來，襯衫的扣子扣錯了一顆，進門時沒有看你的眼睛，只把一張收據放在桌上。", feed: [{ who: $b, as: party, text: "昨天借到的人，比我想的還要會喝。", delay_hours: 14, audience: { knows: $a } }] }`（主角想看的，走選項 3 的三人場景）。
 - **篩選**：選項 4 標 `ntr`，關掉時不出現；整件在 `ntr` 關掉時照樣出現，只是沒有選項 4。`female_partner` 關掉時 $b 改成男性。
 
 ---
@@ -1398,7 +1398,7 @@
   1. 照規矩擺姿勢，讓瑪姬畫（表演 13）。大成功：現金 +400、$a 的親密度 +3、旗標 `nose_art_nude`（那架機會帶著你的樣子飛過前進基地）；成功：現金 +300；失敗：現金 +150，瑪姬說你太緊張，畫出來的線條是硬的。
   2. 讓機師走近一點看（誘惑 13）。成功：現金 +300、$a 的親密度 +5、人情：$a 欠你（小，前進基地的換班時間表）；失敗：她看完就走，現金 +150。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=worker、goal=none、circles=[[$pc,$a]]、`start_position`=面對面。
-     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師，`start_position`=騎乘。
+     百合（yuri）：$a 改成女性。男性主角（masc）：$a 改成女性機師。
   3. 先講好只准畫、不准拍（交涉 13）。成功：照選項 1 擲，另外這張畫不會外流；失敗：她還是偷拍了一張，旗標 `nose_art_leak`，三天後蜂巢的豔名 +2。
 - **篩選**：選項 1、2 帶 `tendency:暴露`；選項 2 另帶 `tendency:畫報系`。
 
@@ -1427,7 +1427,7 @@
   1. （主角是舞者）上包廂替她跳一首（表演 13）。大成功：現金 +500（全是塞進腰帶的小費）、上城段的豔名 +3、$a 的親密度 +4；成功：現金 +300、上城段的豔名 +2；失敗：現金 +80，伴娘們嫌你太拘謹。
   2. （主角是舞者）她拉著你的手，說要去後台（誘惑 13）。成功：現金 +400、$a 的親密度 +5；大成功時伴娘也跟過來。
      `adult_scene`：when=success、gate=ai、nature=work、role=worker、goal=please、circles=[[$pc,$a]]（大成功時 [[$pc,$a,$b]]）。
-     百合（yuri）：照常。男性主角（masc）：照常，`start_position`=騎乘。
+     百合（yuri）：照常。男性主角（masc）：照常。
   3. （主角是客人）幫準新娘塞錢給「警長」，跟著伴娘們一起起鬨（交涉 10）。成功：$a 的親密度 +3、一則傳聞（新郎家是哪一家企業的人）；失敗：你被當成隔壁派對的人，時間 +1。
   4. （主角是客人）讓「警長」把你拉上台當道具（表演 10）。成功：上城段的豔名 +1、$c 的親密度 +3，散場後他在後台等你。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$c]]。
@@ -1474,7 +1474,7 @@
 - **選項**：
   1. 下坑（三回合的對抗：每回合格鬥或運動對 $a 的 13，先拿下兩回合的人贏；泥裡義體的加值不算，神經武器也沒有用）。贏：現金 +300（加上自己押的注）、野薔薇好感 +2、旗標 `mud_won`；輸：現金 0。串珠夜的果凍坑，贏的現金 ×1.5。輸的一方照賭約：
      `adult_scene`：when=fail（主角輸，對方主導）或 success（主角贏，主角主導）、gate=ai、nature=trade、role=guest、goal=none、circles=[[$pc,$a]]、`start_position`=交纏。
-     百合（yuri）：$a 改成女性。男性主角（masc）且輸：$a 是女性或扶他時，`start_position`=騎乘（贏的她在上面）。
+     百合（yuri）：$a 改成女性。男性主角（masc）：$a 是女性或扶他時照常。
   2. 下坑，但先說服開盤的人讓你只賭錢（交涉 10）。贏：現金 +200；輸：現金 −100。沒有場景。
   3. 押別人（街頭直覺 13）。大成功：現金 +250；成功：現金 +120；失敗：現金 −80；大失敗：現金 −160。
   4. 坐在輪胎上看（不擲）：感載 −5、一則傳聞（車隊這一趟在荒地看到了什麼）。
