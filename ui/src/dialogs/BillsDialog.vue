@@ -8,6 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { weeklyRows } from '../lib/channelView'
+import { estimateRows } from '../lib/shopView'
 import { POOL_NAME, billRows, failText, moneyKind, settledRows, slopeCells, timeText, type BillRow, type Pool } from '../lib/lifeView'
 
 /**
@@ -26,6 +27,8 @@ const lock = computed(() => e.bills.lock())
 const last = computed(() => e.bills.lastSettle())
 const lastRows = computed(() => settledRows(last.value))
 const POOLS: Pool[] = ['cred', 'cash']
+/** 店面的兩列帶「?」：這一週預估的式子（引擎的 shopView；帳單那一列的金額是照那一週的骰面結的，這裡照「成功」算） */
+const shopLines = computed(() => e.shop.lineViews())
 /** 頻道這一週（引擎的 channelView 與最近一份 channel.weekly）：沒有頻道不顯示 */
 const ch = computed(() => { const v = e.channel.view(); return v.open ? v : null })
 const chWeekly = computed(() => e.channel.lastWeekly())
@@ -63,7 +66,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
         <div v-for="r in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
           <span class="ord mono">{{ r.order }}</span>
-          <span class="grow"><b>{{ r.name }}</b></span>
+          <span class="grow"><b>{{ r.name }}</b><Hint v-if="shopLines[r.id]" title="店面的營運費" data-shop-formula><ul class="fm"><li v-for="f in estimateRows(shopLines[r.id]!)" :key="f.key">{{ f.label }}：<b>{{ f.value }}</b></li></ul></Hint></span>
           <span class="from">
             <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="r.cashOk ? '按一下換成另一種錢付' : '這一項不收現金'" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast('這一項不收現金，只能用原本的錢付。', 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}
@@ -75,7 +78,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         </div>
         <p class="h mt">收入・先入帳</p>
         <div v-if="!rows.incomes.length" class="empty-note">這一週沒有收入。</div>
-        <div v-for="r in rows.incomes" :key="r.id" class="bill inc"><span class="ord mono">＋</span><span class="grow"><b>{{ r.name }}</b></span><MoneyTag :kind="moneyKind(r.pool)" :amount="r.amount" /></div>
+        <div v-for="r in rows.incomes" :key="r.id" class="bill inc" :data-income="r.id"><span class="ord mono">＋</span><span class="grow"><b>{{ r.name }}</b><Hint v-if="shopLines[r.id]" title="店面的營收" data-shop-formula><ul class="fm"><li v-for="f in estimateRows(shopLines[r.id]!)" :key="f.key">{{ f.label }}：<b>{{ f.value }}</b></li></ul></Hint></span><MoneyTag :kind="moneyKind(r.pool)" :amount="r.amount" /></div>
       </section>
       <aside class="stack">
         <section class="panel cut pad" data-totals>
@@ -116,6 +119,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .bl { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; margin-top: 10px; }
 .last { margin-top: 10px; }
 .bill { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 70px minmax(64px, auto) auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--bg-2); margin-bottom: 4px; font-size: var(--fs-sm); }
+.fm { margin: 0; padding: 0 0 0 16px; }
 .bill.inc { grid-template-columns: 22px minmax(0, 1fr) auto; }
 .bill.sm { grid-template-columns: minmax(0, 1fr) auto auto; }
 .bill.short { box-shadow: inset 3px 0 0 var(--danger); }

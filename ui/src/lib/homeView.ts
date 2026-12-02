@@ -42,8 +42,8 @@ export function leftText(minutes: number): string {
   return `${Math.max(1, minutes)} 分鐘`
 }
 
-/** 引擎的入口 id（hereUses）對應到要開的畫面。沒有畫面的（店面：M5-ui-away-shop）不列。 */
-export const USE_NAME: Readonly<Record<string, string>> = { sleep: '睡一覺', stash: '打開箱子', channel: '打開頻道', craft: '組裝', surgery: '自己動刀', dive: '潛入' }
+/** 引擎的入口 id（hereUses）對應到要開的畫面。店面的入口開店面的分頁（M5-ui-away-shop）。 */
+export const USE_NAME: Readonly<Record<string, string>> = { sleep: '睡一覺', stash: '打開箱子', channel: '打開頻道', craft: '組裝', surgery: '自己動刀', dive: '潛入', shop: '在自己的店工作' }
 
 export interface UseHandlers {
   /** 每個入口做不成的原因（引擎的；做得成是 null） */

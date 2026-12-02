@@ -5,25 +5,40 @@ import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
+import AwayMenu from '../components/away/AwayMenu.vue'
+import AwayLast from '../components/away/AwayLast.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
-import { SOURCE_NAME, UNOPENED, chancePct, factionOf, identityOf, memberRows, recruitIds } from '../lib/peopleView'
+import { awayStatusText } from '../lib/awayView'
+import { SOURCE_NAME, chancePct, factionOf, identityOf, memberRows, recruitIds } from '../lib/peopleView'
 
 /**
  * 名冊（UI 第 13 節，規則 FIXER 第 6 節、NPC_SYSTEM 第 10 節）：成員（路數與階數、出場費或分紅、忠誠、現在的狀況）、容量、候選人、招募、把人拿掉。
- * 容量、出場費、有空沒有、招募的 DC 與成功率與原因都是引擎的（features/roster）；召集在委託的召集頁；派工、外包還沒有開放。
+ * 容量、出場費、有空沒有、招募的 DC 與成功率與原因都是引擎的（features/roster）；召集在委託的召集頁；派工的選單、成功率、錢、叫回來與上一週的結果都是引擎的（features/away，M5-ui-away-shop）；外包還沒有開放。
  * 主角持約的人多一個「契約」鈕，打開契約面板的持約人那一面（M4-ui-contract）。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
-const FILTERS = ['全部', '有空', '出場費', '分紅'] as const
+const FILTERS = ['全部', '有空', '出場費', '分紅', '在派工'] as const
 const filter = ref<(typeof FILTERS)[number]>('全部')
 
 const view = computed(() => e.people.roster())
 const members = computed(() => memberRows(view.value.members, e.people.npc, e.people.look))
-const shown = computed(() => members.value.filter((m) => filter.value === '全部' || (filter.value === '有空' ? m.busy.length === 0 : filter.value === '出場費' ? m.payAmount !== null : m.payAmount === null)))
+/** 派工（引擎的 awayView）：每個人的派出去狀況、這一週派出去幾人 */
+const awayRows = computed(() => new Map(e.away.view().rows.map((r) => [r.who, r])))
+const outCount = computed(() => e.away.view().rows.filter((r) => r.out).length)
+const shown = computed(() => members.value.filter((m) => filter.value === '全部' || (filter.value === '有空' ? m.busy.length === 0 : filter.value === '在派工' ? !!awayRows.value.get(m.id)?.out : filter.value === '出場費' ? m.payAmount !== null : m.payAmount === null)))
+const menuFor = ref<string | null>(null)
+const recalling = ref<string | null>(null)
+async function recall(id: string) {
+  const r = await e.away.recall(id)
+  const why = failText(r, '現在叫不回來。')
+  recalling.value = null
+  if (why) ui.toast(why, 'warn')
+  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '叫回來了。')
+}
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
   .filter((r) => r.npc))
@@ -44,35 +59,43 @@ async function remove(id: string) {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="名冊" :sub="`${view.size}／${view.cap}・召集在委託的召集頁`" size="xl">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="名冊" :sub="`${view.size}／${view.cap}・召集在委託的召集頁・這一週派出去 ${outCount} 人`" size="xl">
     <template #header>
       <div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="filter = f">{{ f }}</button></div>
       <Hint title="名冊">容量與出場費由引擎算：夥伴拿一份分紅；行者拿出場費。忠誠太低的人會在結帳時離開。名冊上的人要在這裡拿掉才會空出位子。</Hint>
     </template>
-    <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}</p>
+    <AwayLast />
+    <p class="cap" data-cap>名冊 <b class="mono">{{ view.size }}／{{ view.cap }}</b>・空位 {{ free }}<span data-out-count>・這一週派出去 {{ outCount }} 人</span></p>
     <div class="grid" data-members>
-      <article v-for="m in shown" :key="m.id" class="card panel cut" :data-member="m.id">
+      <article v-for="m in shown" :key="m.id" class="card panel cut" :class="{ wide: menuFor === m.id }" :data-member="m.id">
         <header class="ch">
           <div class="ava" aria-hidden="true">{{ m.name.slice(0, 1) }}</div>
           <div class="who">
             <b>{{ m.name }}</b>
             <small>{{ e.people.npc(m.id) ? identityOf(e.people.npc(m.id)!) : '' }}<template v-if="e.people.npc(m.id)?.faction">・{{ factionOf(e.people.npc(m.id)!, e.people.look) }}</template></small>
           </div>
-          <span class="status" :class="{ busy: m.busy.length }" data-status>{{ m.status }}</span>
+          <span class="status" :class="{ busy: m.busy.length || awayRows.get(m.id)?.out }" data-status>{{ awayStatusText(awayRows.get(m.id)!) ?? m.status }}</span>
         </header>
         <div class="paths"><span v-for="p in m.paths" :key="p" class="tag">{{ p }}</span><span v-if="m.inParty" class="tag hot">在隊上</span></div>
-        <div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div>
+        <div v-if="awayRows.get(m.id)?.out" class="note" data-away-out>在派工：{{ awayRows.get(m.id)!.out!.name }}（{{ awayRows.get(m.id)!.out!.grade }} 級），週一回來。</div>
+        <template v-else><div v-for="b in m.busy" :key="b" class="note" data-busy>{{ b }}</div></template>
         <div class="kv"><span>{{ m.payText }}</span><b data-pay><MoneyTag v-if="m.payAmount !== null" kind="cash" :amount="m.payAmount" :size="13" /><template v-else>一份</template><template v-if="m.weekly"> ＋ 週薪 <MoneyTag kind="cash" :amount="m.weekly" :size="13" /></template></b></div>
         <TrackBar label="可靠" :value="m.reliability" :max="100" color="var(--b)" :height="6" />
         <TrackBar label="忠誠" :value="m.loyalty" :max="100" color="var(--ram)" :height="6" class="mt" />
         <footer class="acts">
           <ReasonButton sm reason="召集在委託的召集頁：接了委託、踩完點之後才開。">召集</ReasonButton>
-          <ReasonButton sm :reason="UNOPENED">派工</ReasonButton>
+          <button v-if="awayRows.get(m.id)?.out" type="button" class="btn sm" :data-recall="m.id" @click="recalling = recalling === m.id ? null : m.id">叫回來</button>
+          <ReasonButton v-else sm :reason="awayRows.get(m.id)?.can === false ? awayRows.get(m.id)!.blocks[0] : null" :data-away="m.id" @go="menuFor = menuFor === m.id ? null : m.id">派工</ReasonButton>
           <button type="button" class="btn sm" @click="ui.open('talk', { npcId: m.id })">說話</button>
           <button v-if="heldIds.has(m.id)" type="button" class="btn sm pri" :data-contract="m.id" @click="ui.open('contract', { npcId: m.id, side: 'held' })">契約</button>
           <button type="button" class="btn sm ghost" @click="ui.open('relations', { npcId: m.id })">關係</button>
           <button type="button" class="btn sm ghost" :data-remove="m.id" @click="remove(m.id)">拿出名冊</button>
         </footer>
+        <div v-if="recalling === m.id" class="warnbox" :data-recall-confirm="m.id">
+          <p>叫回{{ m.name }}：這一週不能再派他，也沒有這一件的收入。</p>
+          <div class="acts"><button type="button" class="btn sm" @click="recalling = null">再想想</button><button type="button" class="btn sm pri" :data-recall-yes="m.id" @click="recall(m.id)">叫回來</button></div>
+        </div>
+        <AwayMenu v-if="menuFor === m.id" :who="m.id" @close="menuFor = null" />
       </article>
       <article v-if="!shown.length" class="card empty cut"><b>{{ members.length ? '沒有符合的人' : '名冊是空的' }}</b><small>下面的候選人與認識的行者可以招募。</small></article>
     </div>
@@ -102,6 +125,9 @@ async function remove(id: string) {
 .sec { margin: 18px 0 8px; font-size: var(--fs-card); display: flex; gap: 6px; align-items: center; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
 .card { padding: 12px; display: grid; gap: 8px; align-content: start; }
+.card.wide { grid-column: 1 / -1; }
+.warnbox { display: grid; gap: 6px; padding: 8px; box-shadow: inset 0 0 0 2px var(--warn); font-size: var(--fs-sm); }
+.warnbox p { margin: 0; }
 .card.empty { background: transparent; box-shadow: inset 0 0 0 2px var(--line); border: 0; color: var(--ink-3); place-content: center; text-align: center; min-height: 120px; }
 .card.empty small { display: block; margin-top: 4px; font-size: var(--fs-xs); }
 .ch { display: flex; align-items: center; gap: 10px; }

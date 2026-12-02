@@ -4,6 +4,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
+import ShiftBox from '../components/home/ShiftBox.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
@@ -20,6 +21,8 @@ const ui = useUi()
 
 const jobs = computed(() => e.work.here())
 const lock = computed(() => e.work.lock())
+/** 站在自己的店門口或店面裡：多一項「在自己的店工作」（引擎的 ownShopHere、shopView；做是 home 的 workShift） */
+const own = computed(() => { const id = e.shop.hereBase(); const v = id ? e.shop.view(id) : null; return id && v ? { id, name: v.name, place: v.place } : null })
 /** 內容裡的名字（屬性、基本功；顯示用） */
 const nm = (kind: string, id: string): string => e.contentName(kind, id) ?? id
 const DEGREES: Degree[] = ['critical', 'success', 'fail', 'fumble']
@@ -33,10 +36,11 @@ async function shift(job: string, hours: number) {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="打工" :sub="jobs[0]?.facility ?? ''" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="打工" :sub="jobs[0]?.facility ?? own?.place ?? ''" size="lg">
     <template #header><Hint title="打工">一班 2、4、6 或 8 小時，花的是遊戲裡的時間。有檢定的工作照成功程度領錢：大成功多一半、失敗只有一半、大失敗領不到還會讓雇主不高興。做滿班數、雇主親密度到了就會問你要不要升階。</Hint></template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
-    <div v-if="!jobs.length" class="empty-note">這裡沒有可以打的工。</div>
+    <div v-if="!jobs.length && !own" class="empty-note">這裡沒有可以打的工。</div>
+    <section v-if="own" class="panel cut pad job" data-own-shop><header class="jh"><b class="jn">在自己的店工作：{{ own.name }}</b><span class="tag">{{ own.place }}</span></header><ShiftBox :base="own.id" /></section>
     <section v-for="j in jobs" :key="j.id" class="panel cut pad job" :data-job="j.id">
       <header class="jh">
         <b class="jn">{{ j.name }}</b>

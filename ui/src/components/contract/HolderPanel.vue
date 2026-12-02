@@ -166,6 +166,7 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
               <input v-model="job" class="inp wide" placeholder="一句話（例：麵攤洗碗）" aria-label="工作的安排">
               <ReasonButton sm :reason="jobReason" data-job-set @go="adjust(jobSet, '工作安排好了。')">安排</ReasonButton>
               <ReasonButton v-if="v.job" sm :reason="eng.contract.adjustBlock(npc, jobClear)" data-job-clear @go="adjust(jobClear, '撤掉了。')">撤掉</ReasonButton>
+              <button type="button" class="btn sm ghost" data-to-away @click="ui.open('roster')">派工（名冊）</button>
             </div>
           </div>
         </div>

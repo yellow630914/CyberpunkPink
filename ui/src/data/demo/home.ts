@@ -12,6 +12,7 @@ type Rec = Record<string, unknown>
 export const HOME_RESIDENCE = 'res_hive_unit'
 export const HOME_MAP_1 = 'm_home_tower4_1'
 export const HOME_MAP_2 = 'm_home_tower4_2'
+export const HOME_MAP_3 = 'm_home_tower4_3'
 
 /** 一級：11 × 8。右邊 (10,3) 與下面 (5,7) 的門在一級通到外面（版面外），升到二級才接上新長出來的房間。大門 (3,7)。 */
 const L1 = ['###########', '#.........#', '#.........#', '#.........+', '#.........#', '#......#+##', '#......#..#', '###E#+#####']
@@ -21,6 +22,18 @@ const L2 = ['###############', '#.........#...#', '#.........#...#', '#.........
 const Z2 = ['###############', '#mmmmmmmmm#ccc#', '#mmmmmmmmm#ccc#', '#mmmmmmmmm#ccc#', '#mmmmmmmmm#ccc#', '#mmmmmm#.##.###', '#mmmmmm#bb#ddd#', '###########ddd#', '#eeeeeeeee#ddd#', '###############']
 const ROOMS_1 = { m: { name: '主室', slots: 6 }, b: { name: '浴廁', slots: 2, fixed_use: '浴廁' } }
 const ROOMS_2 = { ...ROOMS_1, c: { name: '第三間', slots: 6 }, d: { name: '第四間', slots: 6 }, e: { name: '後間', slots: 4 } }
+
+/** 三級（店面）：樓上和二級完全一樣（15 × 10），多一張一樓的店面圖（前場 f、後場 k）；樓上後間 (6,8) 的樓梯接到一樓 (5,8) 旁邊。店面沒開之前樓梯口是牆（引擎的 gateChanges）。 */
+const SHOP_LAYOUT = ['###############', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '###############']
+const SHOP_ZONES = ['###############', '#ffffffkkkkkkk#', '#ffffffkkkkkkk#', '#ffffffkkkkkkk#', '#ffffffkkkkkkk#', '#ffffffkkkkkkk#', '#ffffffkkkkkkk#', '#fffffffkkkkkk#', '#.............#', '###############']
+const ROOMS_3 = { ...ROOMS_2, f: { name: '前場', slots: 8 }, k: { name: '後場', slots: 6, store: true } }
+const homeMap3 = (): Rec => ({
+  id: HOME_MAP_3, kind: 'home', size: [15, 10], rooms: ROOMS_3,
+  sheets: [
+    { id: 'main', name: '四號塔的單位', size: [15, 10], layout: L2, zones: Z2, cells: [{ id: 'E1', at: [3, 7], mark: 'E', name: '大門' }], links: [{ at: [[6, 8]], to: 'shop', land: [6, 7] }] },
+    { id: 'shop', name: '一樓店面', size: [15, 10], layout: SHOP_LAYOUT, zones: SHOP_ZONES, links: [{ at: [[6, 8]], to: 'main', land: [5, 8] }] },
+  ],
+})
 
 const homeMap = (id: string, layout: string[], zones: string[], rooms: Rec): Rec => ({
   id, kind: 'home', size: [layout[0]!.length, layout.length], rooms,
@@ -65,13 +78,13 @@ function homeItems(): Rec[] {
 
 export function homeContent(): Record<string, ContentEntry[]> {
   return {
-    special_map: [homeMap(HOME_MAP_1, L1, Z1, ROOMS_1), homeMap(HOME_MAP_2, L2, Z2, ROOMS_2)],
+    special_map: [homeMap(HOME_MAP_1, L1, Z1, ROOMS_1), homeMap(HOME_MAP_2, L2, Z2, ROOMS_2), homeMap3()],
     item: homeItems(),
   } as unknown as Record<string, ContentEntry[]>
 }
 
-/** 住處（life.ts 的 res_hive_unit）多的欄位：上限二級與兩張版面 */
-export const HOME_RESIDENCE_FIELDS = { max_level: 2, layouts: { 1: HOME_MAP_1, 2: HOME_MAP_2 } }
+/** 住處（life.ts 的 res_hive_unit）多的欄位：上限三級（三級有一樓店面，給店面的分頁看）與三張版面 */
+export const HOME_RESIDENCE_FIELDS = { max_level: 3, layouts: { 1: HOME_MAP_1, 2: HOME_MAP_2, 3: HOME_MAP_3 } }
 
 /** 開局擺好的幾件（二級的版面）：主室一張床、衣櫃、保險箱、直播桌、沙發；第三間是工作間（工作台、置物箱）；浴廁的淋浴設備 */
 const START_ROWS: Array<{ item: string; x: number; y: number; rot?: 0 | 90 | 180 | 270 }> = [

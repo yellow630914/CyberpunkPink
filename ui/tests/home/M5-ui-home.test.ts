@@ -446,7 +446,7 @@ describe('示意包：開好的家', () => {
     e.setAi({ useAi: false })
     const bases = e.home.bases()
     expect(bases).toHaveLength(1)
-    expect(bases[0]).toMatchObject({ id: 'res_hive_unit', home: true, level: 2, max_level: 2, has_layout: true })
+    expect(bases[0]).toMatchObject({ id: 'res_hive_unit', home: true, level: 2, max_level: 3, has_layout: true })
     const items = e.home.furniture().map((f) => f.item)
     expect(items).toEqual(expect.arrayContaining(['fu_mattress', 'fu_workbench']))
     const layout = e.home.layout()!
@@ -474,7 +474,7 @@ describe('示意包：開好的家', () => {
       expect(open.some((c) => seen.has(`${c.x},${c.y}`)), r.name).toBe(true)
     }
     // 一級是二級的左上角（引擎的 layoutProblems 載入時就檢查，進得了局就是過了）
-    expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(2)
+    expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(3)
   })
 
   it('示意包的家具：每一件都是引擎認得的 furniture 物品；商店在賣的那幾件也帶 furniture 欄位', () => {

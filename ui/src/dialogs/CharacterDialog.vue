@@ -17,6 +17,7 @@ import NetTab from './character/NetTab.vue'
 import BridgeTab from './character/BridgeTab.vue'
 import AdultTab from './character/AdultTab.vue'
 import GearTab from './character/GearTab.vue'
+import GuardPanel from './character/GuardPanel.vue'
 import { BASIC_SKILLS, ATTRS } from '../data/creation'
 import { useGuides } from '../lib/useGuides'
 
@@ -71,6 +72,7 @@ const sinkNow = computed(() => eng.body.sink())
         <div class="kv"><span>歷練點</span><b style="color: var(--ap)" data-xp>{{ myXp }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-card-insight>{{ insight }}</b></div>
         <div class="kv"><span>街頭信譽</span><b>{{ g.character.rep }}・{{ g.character.repTitle }}</b></div>
+        <GuardPanel />
         <HpBar v-if="me" label="生命" :hp="me.hp[0]" :max="me.hp[1]" :blur="eng.body.painBlind()" class="mt" data-card-hp />
         <TrackBar v-else label="生命" :value="g.character.hp[0]" :max="g.character.hp[1]" color="var(--hp)" class="mt" />
         <TrackBar label="感載" :value="me?.load[0] ?? 0" :max="me?.load[1] ?? 1" color="var(--load)" striped class="mt" data-card-load />

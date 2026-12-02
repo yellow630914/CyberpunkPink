@@ -17,6 +17,8 @@ import * as auctionFx from '@engine/src/features/auction'
 import * as mediaFx from '@engine/src/features/media'
 import * as channelFx from '@engine/src/features/channel'
 import * as liveFx from '@engine/src/features/live'
+import * as awayFx from '@engine/src/features/away'
+import * as idolFx from '@engine/src/features/idol'
 import * as opinionFx from '@engine/src/features/opinion'
 import * as socialFx from '@engine/src/features/social'
 import type { DissectOption } from '@engine/src/features/enemies'
@@ -1607,6 +1609,53 @@ export const useEngine = defineStore('engine', () => {
     arrearsOwed: (id: string): number => ask(() => { const b = game.state.ext.home ? homeFx.readHome(game.state).bases[id] : undefined; return b ? homeFx.arrearsOwed(game.k, b) : 0 }, 0),
   }
 
+  // ---- 派工、店面、親衛隊（M5-ui-away-shop）：全部轉接 features/away、home（店面）、idol；成功率、錢、能不能做都是引擎的 ----
+  const away = {
+    /** 名冊上每個人能不能派、可以派去的每一件事與成功率、預估的錢、已經派出去的、上一週的結果（引擎的 awayView） */
+    view: (): awayFx.AwayView => { void state.value; return awayFx.awayView(game.k, game.state) },
+    /** 派這個人去做這件事、選這個等級的成功率與預估的錢（引擎的 awayChance）；查不到是 null */
+    chance: (who: string, job: string, grade?: number): awayFx.AwayChance | null => ask(() => awayFx.awayChance(game.k, game.state, who, job, grade), null),
+    /** 這一件現在派不派得了的全部原因（一條一個條件）；可以派是空的 */
+    blocks: (who: string, job: string, grade?: number): string[] => ask(() => awayFx.assignBlocks(game.k, game.state, who, job, grade), ['現在查不到。']),
+    assign: (input: awayFx.AssignInput): Promise<ActOutcome> => commitDrafts(() => awayFx.assign(game.k, game.state, input), '派工'),
+    recallBlock: (who: string): string | null => ask(() => awayFx.recallBlock(game.k, game.state, who), '現在查不到。'),
+    recall: (who: string): Promise<ActOutcome> => commitDrafts(() => awayFx.recall(game.k, game.state, who), '叫回來'),
+  }
+  const shop = {
+    /** 這一處的店面（種類、階段、店長、這一週的預估與式子的每一項、附帶、上一週的結果）；沒有店是 null（引擎的 shopView） */
+    view: (base?: string): homeFx.ShopView | null => ask(() => homeFx.shopView(game.k, game.state, base), null),
+    /** 能開哪幾種店面與擋下的原因（引擎的 shopKinds） */
+    kinds: (base?: string): homeFx.KindOption[] => ask(() => homeFx.shopKinds(game.k, game.state, base), []),
+    /** 每種店面的資料：基礎營收、經營看哪一項基本功、附帶一行（引擎的 shopKindTable） */
+    kindTable: (): homeFx.ShopKindEntry[] => ask(() => homeFx.shopKindTable(game.k), []),
+    openBlock: (o: homeFx.OpenOpts): string | null => ask(() => homeFx.openShopBlock(game.k, game.state, o), '現在查不到。'),
+    open: (o: homeFx.OpenOpts): Promise<ActOutcome> => commitDrafts(() => homeFx.openShop(game.k, game.state, o), '開店'),
+    closeBlock: (base?: string): string | null => ask(() => homeFx.closeShopBlock(game.k, game.state, base), '現在查不到。'),
+    close: (base?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.closeShop(game.k, game.state, base), '結束營業'),
+    managerBlock: (o: homeFx.ManagerOpts): string | null => ask(() => homeFx.setManagerBlock(game.k, game.state, o), '現在查不到。'),
+    setManager: (o: homeFx.ManagerOpts): Promise<ActOutcome> => commitDrafts(() => homeFx.setManager(game.k, game.state, o), '店長'),
+    /** 每週帳單的店面兩列（營收、營運費）各對到哪一家店的畫面資料：給帳單旁邊「?」的式子（引擎的 incomeLineId、upkeepLineId） */
+    lineViews: (): Record<string, homeFx.ShopView> => ask(() => {
+      const out: Record<string, homeFx.ShopView> = {}
+      for (const b of homeFx.shopBases(homeFx.readHome(game.state))) {
+        const v = homeFx.shopView(game.k, game.state, b.id)
+        if (v) { out[homeFx.incomeLineId(b)] = v; out[homeFx.upkeepLineId(b)] = v }
+      }
+      return out
+    }, {}),
+    /** 人現在站在自己的店裡的那一處（引擎的 ownShopHere）；不在是 null */
+    hereBase: (): string | null => { void state.value; return ask(() => homeFx.ownShopHere(game.k, game.state)?.id ?? null, null) },
+    shiftBlock: (hours: number, base?: string): string | null => ask(() => homeFx.shopShiftBlock(game.k, game.state, hours, base ? { base } : {}), '現在查不到。'),
+    shift: (hours: number, base?: string): Promise<ActOutcome> => commitDrafts(() => homeFx.workShift(game.k, game.state, hours, base ? { base } : {}), '在自己的店工作'),
+    /** 一樓店面那張圖的 id（版面的第二張圖）；這一處不是三級是 null */
+    sheet: (base?: string): string | null => { void state.value; const b = homeBase(base); return b ? homeFx.shopSheetOf(game.k, b) : null },
+  }
+  const idol = {
+    /** 偶像面板：人氣、親衛隊的級與樣子、這一週還能動用幾次、能叫他們做什麼與灰掉的原因（引擎的 idolView） */
+    view: (who?: string): idolFx.IdolView | null => ask(() => idolFx.idolView(game.k, game.state, who), null),
+    useGuard: (what: idolFx.GuardWhat): Promise<ActOutcome> => commitDrafts(() => idolFx.useGuard(game.k, game.state, { what }), '動用親衛隊'),
+  }
+
   // ---- 人（M2-ui-people）：全部轉接 features/npcs、roster、favors、abilities，畫面不算 DC、成功率、親密度的階段、容量 ----
   /** 查內容的名字（顯示用，不是規則） */
   const nameIn = (kind: string, id: string): string => game.k.content.get<{ id: string; name?: string; short?: string }>(kind, id)?.name ?? id
@@ -2600,5 +2649,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, demoMode, adult, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

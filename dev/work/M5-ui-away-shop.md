@@ -44,3 +44,9 @@ M5-away、M5-shop、M5-idol。排在 M5-ui-home 之後。
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎沒給所以沒顯示的、UI 第 12、13 節與 3.10 節要跟著改的地方。
+
+## 做完了（cpp-ui，2026-12-02）
+
+畫面：新增 `ui/src/components/away/AwayMenu.vue`（名冊卡的派工小選單：每件事、等級、成功率、預估的錢、灰掉的原因、確認才送）、`AwayLast.vue`（上一週的結果，可收起）、`components/home/ShopPanel.vue`（店面分頁：開店面板／種類與階段、店長、預估式子與四種結果機率、附帶、上一週、結束營業）、`components/home/ShiftBox.vue`（在自己的店工作 2、4、6、8 小時；家園與打工對話框共用）、`dialogs/character/GuardPanel.vue`（親衛隊）；`lib/awayView.ts`、`lib/shopView.ts`（只有名字與排版）。改：`RosterDialog.vue`（派工、叫回來先確認、篩選「在派工」、標題「這一週派出去 N 人」）、`BillsDialog.vue`（店面營收與營運費旁「?」式子）、`WorkDialog.vue`（多列「在自己的店工作」）、`CharacterDialog.vue`（街頭信譽下放親衛隊）、`screens/HomeScreen.vue`（三級才有「店面」分頁；地圖在該分頁畫一樓店面圖；`hereUses` 的 shop 入口開店面分頁）、`lib/homeView.ts`、`lib/lifeView.ts`（`shop.shift` 開打工對話框）、`components/contract/HolderPanel.vue`（「工作的安排」旁邊連到名冊的派工）、`stores/engine.ts`（只加 `away`、`shop`、`idol` 轉接）、`data/demo/home.ts`（四號塔的單位升到三級：第三張版面有一樓店面圖；示意名冊與打工本來就有）。
+測試：`ui/tests/away/M5-ui-away-shop.test.ts`（19 條）；改了 `tests/home/M5-ui-home.test.ts` 兩處斷言（示意住處上限 3 級、版面三張）。整個 ui 套件 67 檔 1044 條全過；`vue-tsc` 只剩 LivePreview／SlotPreview 兩處（M5-live-houses 引擎造成，不是這張）。
+沒做：`data/roster.ts`、`data/weekly.ts` 沒有刪——`stores/game.ts`（MORE_NPCS、PENDING）、`PendingDialog.vue`、`tests/fixui` 還在 import，要等別張工單（契約、頻道、待處理）拿掉；`RosterDialog.vue`、`HomeScreen.vue` 已經不 import 它們。

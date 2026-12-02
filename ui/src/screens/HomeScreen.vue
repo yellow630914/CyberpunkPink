@@ -14,6 +14,7 @@ import FurniturePanel from '../components/home/FurniturePanel.vue'
 import PeoplePanel from '../components/home/PeoplePanel.vue'
 import BasesPanel from '../components/home/BasesPanel.vue'
 import StashPanel from '../components/home/StashPanel.vue'
+import ShopPanel from '../components/home/ShopPanel.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { failText, lifeDialogOf } from '../lib/lifeView'
 import { footOf, furnIcon, furnitureSet, homeCellOf, pointKey, roomCells, roomCorner, roomTint, spotIn, stepToward, useOptions, walkableKind } from '../lib/homeView'
@@ -49,7 +50,10 @@ const bases = computed(() => e.home.bases())
 const baseId = computed(() => inside.value?.base ?? e.home.baseId())
 const cur = computed(() => bases.value.find((b) => b.id === baseId.value) ?? null)
 const layout = computed(() => (baseId.value ? e.home.layout(baseId.value) : null))
-const sheet = computed(() => layout.value?.sheets.find((s) => s.id === grid.value?.sheet) ?? layout.value?.sheets[0] ?? null)
+/** 店面的分頁（三級的住處）：一樓店面那張圖的 id（引擎的 shopSheetOf）；不是三級是 null */
+const shopSheet = computed(() => (baseId.value ? e.shop.sheet(baseId.value) : null))
+/** 地圖畫哪一張：人在家裡面就是他站的那一張；不在家裡、開著店面的分頁時畫一樓店面那一張（前場與後場）；其餘是第一張 */
+const sheet = computed(() => layout.value?.sheets.find((s) => s.id === (inside.value ? grid.value?.sheet : sideTab.value === 'shop' ? shopSheet.value : null)) ?? layout.value?.sheets[0] ?? null)
 const order = computed(() => Object.keys(layout.value?.rooms ?? {}))
 const furn = computed(() => (baseId.value ? e.home.furniture(baseId.value) : []).filter((f) => f.sheet === sheet.value?.id))
 const mePos = computed<Point | null>(() => (inside.value && grid.value ? { x: grid.value.at[0], y: grid.value.at[1] } : null))
@@ -210,6 +214,7 @@ const useReason = (id: string): string | null => {
     case 'craft': return e.craft.makers().find((m) => m.id === 'self')?.block ?? null
     case 'surgery': return e.body.clinicGate()
     case 'dive': return e.dive.view().diving ? null : e.dive.options().block
+    case 'shop': return e.shop.shiftBlock(e.shop.view(baseId.value ?? undefined)?.hours[0] ?? 2, baseId.value ?? undefined)
     default: return null
   }
 }
@@ -220,6 +225,7 @@ function runUse(id: string) {
     case 'channel': ui.openRoot('channel'); break
     case 'craft': ui.openRoot('craft'); break
     case 'surgery': ui.openRoot('clinic'); break
+    case 'shop': sideTab.value = 'shop'; break
     case 'dive': if (e.net.view()) void router.push('/subnet'); else ui.openRoot('dive'); break
   }
 }
@@ -345,10 +351,11 @@ const tokens = computed<MapToken[]>(() => {
         <StashPanel v-if="stashOpen && baseId" :base="baseId" @close="stashOpen = false" />
         <HomeStats v-if="baseId" :base="baseId" />
         <section class="panel cut pad">
-          <Tabs v-model="sideTab" :tabs="[{ id: 'rooms', label: '房間' }, { id: 'bag', label: '家具' }, { id: 'people', label: '人' }, { id: 'place', label: '住處' }]" />
+          <Tabs v-model="sideTab" :tabs="[{ id: 'rooms', label: '房間' }, { id: 'bag', label: '家具' }, { id: 'people', label: '人' }, ...(shopSheet ? [{ id: 'shop', label: '店面' }] : []), { id: 'place', label: '住處' }]" />
           <RoomsPanel v-if="sideTab === 'rooms' && baseId" :base="baseId" :order="order" :selected="selected" @select="(uid) => { mode = 'build'; selected = uid; placing = null }" />
           <FurniturePanel v-else-if="sideTab === 'bag' && baseId" :base="baseId" :pending="cur?.pending ?? []" @place="startPlace" />
           <PeoplePanel v-else-if="sideTab === 'people' && baseId" :base="baseId" />
+          <ShopPanel v-else-if="sideTab === 'shop' && baseId && shopSheet" :base="baseId" />
           <BasesPanel v-else-if="sideTab === 'place'" />
         </section>
       </aside>
