@@ -22,7 +22,7 @@ import { readRun } from '../../src/features/netrun'
 import { sceneRawOf } from '../../src/features/scene'
 import type { Game } from '../../src/shell/game'
 import {
-  CURTAIN_NIGHTS, METER_CONTENT, TEST_COMBAT, curtainEnter, curtainPrelude, diveIn, makeBodyGame, makeCurtainGame, makeDiveGame, makeGame, mazeSignUp, meterFeature, netMarkers, netUse, netWalkCell, netWalkRounds,
+  CURTAIN_NIGHTS, MAZE_RULE, METER_CONTENT, TEST_COMBAT, curtainEnter, curtainPrelude, diveIn, makeBodyGame, makeCurtainGame, makeDiveGame, makeGame, mazeSignUp, meterFeature, netMarkers, netUse, netWalkCell, netWalkRounds,
   playCurtainRun, playMaze, refitForRookie, sceneCast, sceneDo, standBeside, stopScene, testMeter,
 } from '../../src/testkit'
 
@@ -95,7 +95,7 @@ interface MazeOpts {
 function mazeGame(o: MazeOpts = {}): Game {
   const { game: g } = makeDiveGame({
     features: [REC], ...(o.seed !== undefined ? { seed: o.seed } : {}), ...(o.without ? { without: o.without } : {}),
-    ...(o.rule ? { content: [{ id: 'lh_maze_rule', content: { maze_rule: [{ id: 'default', ...o.rule }] } as never }] } : {}),
+    ...(o.rule ? { content: [{ id: 'lh_maze_rule', content: { maze_rule: [{ ...MAZE_RULE, ...o.rule }] } as never }] } : {}),
   })
   g.state.actors.pc!.ext.rec = 1
   if (!o.noChannel) g.commit(openChannel(g.k, g.state, '測試頻道'))

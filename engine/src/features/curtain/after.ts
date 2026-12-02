@@ -64,10 +64,10 @@ export function afterReport(k: Kernel, state: GameState, report: Report): Report
   }
   if (!run) return undefined
   if (run.over) return [resultDraft(state, run)]
-  // 潛入（dive）是簾口放在潛入裡的網內街區時一趟的外框，不算打斷（B030、B031）；netrun 是這一趟自己
-  const busy = k.activity.active(state).filter((a) => a.kind !== 'netrun' && a.kind !== 'dive')
+  // 潛入（dive）是簾口放在潛入裡的網內街區時一趟的外框，不算打斷（B030、B031）；netrun 是這一趟自己；live 是這一趟開的內場直播（疊在上面的活動，不是打斷；M5-live-houses）
+  const busy = k.activity.active(state).filter((a) => a.kind !== 'netrun' && a.kind !== 'dive' && a.kind !== 'live')
   // 全隊倒下、戰敗也被接受了（netrun 收掉這一趟之後；潛入的外框還在不算）：落幕
-  if (run.lost && !state.battle && k.activity.active(state).every((a) => a.kind === 'dive')) return [fallDraft(k, state, run)]
+  if (run.lost && !state.battle && k.activity.active(state).every((a) => a.kind === 'dive' || a.kind === 'live')) return [fallDraft(k, state, run)]
   // 戰鬥、場景、戰敗的選擇進行中不插報告（戰鬥結束與場景結束那一份套用之後才問）
   if (state.battle || busy.length) return undefined
   const c = ctxOf(k, state)
