@@ -9,7 +9,7 @@ import { warBlock } from './cards'
 import type { FxInput } from './fx'
 import { applyEffects, newFlags, seatOf } from './fx'
 import type { OpMove } from './hooks'
-import { askMoves } from './hooks'
+import { askMoves, limitsOf } from './hooks'
 import type { Cell, War } from './model'
 import { CELL_NAME, MOVE_ACTION, isCell, readWar } from './model'
 import { Run } from './run'
@@ -18,7 +18,15 @@ export interface MoveInput extends FxInput {
   id: string
 }
 
-const left = (w: War, m: OpMove): number | null => (m.limit ? Math.max(0, m.limit.n - (w.moves_used[`${m.limit.per}:${m.id}`] ?? 0)) : null)
+/** 次數限制裡最緊的那一個：還剩幾次、是每回合還是每一場的限制（每回合與每一場各有一個時，剩得最少的先擋）。沒有限制是 null。 */
+function tightest(w: War, m: OpMove): { per: 'turn' | 'war'; n: number; left: number } | null {
+  let best: { per: 'turn' | 'war'; n: number; left: number } | null = null
+  for (const l of limitsOf(m.limit)) {
+    const left = Math.max(0, l.n - (w.moves_used[`${l.per}:${m.id}`] ?? 0))
+    if (best === null || left < best.left) best = { per: l.per, n: l.n, left }
+  }
+  return best
+}
 
 /** 這一招的效果裡有沒有要玩家選格子的設防。 */
 const needsCell = (m: OpMove): boolean => m.effects.some((e) => e.kind === 'guard' && e.cells === 'pick')
@@ -27,8 +35,14 @@ const needsCell = (m: OpMove): boolean => m.effects.some((e) => e.kind === 'guar
 function blockOf(k: Kernel, state: GameState, w: War, m: OpMove, input: FxInput): string | null {
   const seat = w.desk.find((s) => s.actor === m.actor)
   if (!seat) return `${m.name}要由坐在編輯台的人來用。`
-  const l = left(w, m)
-  if (l !== null && l <= 0) return `「${m.name}」${m.limit!.per === 'war' ? '這一場' : '這一回合'}的次數用完了。`
+  const l = tightest(w, m)
+  if (l !== null && l.left <= 0) return `「${m.name}」${l.per === 'war' ? '這一場' : '這一回合'}的次數用完了。`
+  // 換姿態的招（效果 stance）：已經開著的不用換；每個人每回合只能換一次（不花編輯點）
+  for (const e of m.effects) {
+    if (e.kind !== 'stance') continue
+    if (w.stances[m.actor] === e.id) return `「${w.passives.find((p) => p.actor === m.actor && p.stance === e.id)?.name ?? m.name}」已經開著了。`
+    if ((w.moves_used[`turn:stance:${m.actor}`] ?? 0) >= 1) return '這一回合已經換過姿態了（編輯台上每個人每回合換一次）。'
+  }
   if (m.need !== undefined) {
     const ctx = { state, actor: m.actor, stats: k.stats, timeRules: k.timeRules }
     if (!k.conditions.test(m.need as never, ctx)) return `${k.conditions.explain(m.need as never, ctx) ?? `「${m.name}」現在用不了（條件不成立）`}。`
@@ -99,7 +113,7 @@ export function movesView(k: Kernel, state: GameState): { moves: MoveView[]; ski
     const why = phase ?? blockOf(k, state, w, m, needsCell(m) ? { cell: cellsOwnedBy(w, 'you')[0] } : {})
     return {
       id: m.id, name: m.name, owner: m.owner, actor: m.actor, cost: m.cost, can: why === null, reason: why,
-      limit: m.limit ? { per: m.limit.per, n: m.limit.n, left: left(w, m) ?? 0 } : null, pick: needsCell(m) ? cellsOwnedBy(w, 'you') : null,
+      limit: tightest(w, m), pick: needsCell(m) ? cellsOwnedBy(w, 'you') : null,
     }
   })
   return { moves, skipped: asked.skipped }

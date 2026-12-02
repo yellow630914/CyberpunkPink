@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
+import { pct } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -10,7 +11,7 @@ import { useUi } from '../../stores/ui'
  * 另外三個入口（開一集、帶進輿論戰、發一篇文）只是連過去，還沒做的灰掉並寫「還沒有開放。」。每一種寫清楚扣幾次。
  * 價錢、風險、成功率、出事會怎樣全是引擎的（uploadPreview、sellPrice、dealTargets）；這裡只排版與轉接。
  */
-const props = defineProps<{ refId: string }>()
+const props = defineProps<{ refId: string; /** 一打開就勾著匿名（預設不勾） */ initialAnon?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 const e = useEngine()
 const ui = useUi()
@@ -20,7 +21,7 @@ const item = computed(() => {
   const v = e.media.view()
   return v.footage.find((f) => f.ref === props.refId) ?? v.clips.find((c) => c.ref === props.refId) ?? null
 })
-const anon = ref(false)
+const anon = ref(props.initialAnon === true)
 const up = computed(() => e.media.uploadPreview({ ref: props.refId, anon: anon.value }))
 const price = computed(() => e.media.sellPrice(props.refId))
 const targets = computed(() => e.media.dealTargets(props.refId))
@@ -54,7 +55,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
       <b>直接上架<Hint title="直接上架">照看點與可信算一次：訂閱、公信力、被拍到的勢力的聲望與敵對值。d20 擲出風險以下就出事。匿名：訂閱與公信力打折、不加敵對值、風險少一點，但假料照樣被拆穿。</Hint></b>
       <label class="fg"><input v-model="anon" type="checkbox" data-anon> 匿名</label>
       <template v-if="up">
-        <p class="risk" data-upload-risk>風險 <b>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ Math.round(up.chance * 100) }}%）</p>
+        <p class="risk" data-upload-risk>風險 <b>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ pct(up.chance) }}）</p>
         <ul class="lines" data-upload-lines><li v-for="(l, i) in up.lines" :key="i">{{ l }}</li></ul>
         <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
       </template>
@@ -73,10 +74,10 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
       <template v-else>
         <select v-model="target" class="inp" aria-label="談判的對象" data-deal-target>
           <option value="">選對象</option>
-          <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}（{{ t.kind === 'faction' ? '勢力' : '人' }}・DC {{ t.dc }}・成功率 {{ Math.round(t.chance * 100) }}%）</option>
+          <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}（{{ t.kind === 'faction' ? '勢力' : '人' }}・DC {{ t.dc }}・成功率 {{ pct(t.chance) }}）</option>
         </select>
         <div class="fg"><label><input v-model="take" type="radio" value="cash"> 拿現金</label><label><input v-model="take" type="radio" value="favor"> 拿人情</label></div>
-        <p v-if="chosen" class="risk" data-deal-chance>對 {{ chosen.name }}：DC {{ chosen.dc }}，成功率 {{ Math.round(chosen.chance * 100) }}%</p>
+        <p v-if="chosen" class="risk" data-deal-chance>對 {{ chosen.name }}：DC {{ chosen.dc }}，成功率 {{ pct(chosen.chance) }}</p>
       </template>
       <ReasonButton :reason="dealReason" data-deal @go="doDeal">談判（用掉剩下的 {{ left }} 次）</ReasonButton>
     </section>

@@ -17,6 +17,15 @@ import { CELLS, isCell } from './model'
 /** 戰役的效果（封閉清單 OP_EFFECTS 裡的一種；欄位照種類，見 effectProblems）。 */
 export type OpEffect = { kind: string; [field: string]: unknown }
 
+/** 次數限制：每回合或每一場最多幾次。 */
+export interface OpLimit {
+  per: 'turn' | 'war'
+  n: number
+}
+/** 一個限制，或每回合與每一場各一個（兩個一起管：任何一個用完就不能用；M5-skill-opinion-a）。 */
+export type OpLimits = OpLimit | OpLimit[]
+export const limitsOf = (l: OpLimits | undefined): OpLimit[] => (l === undefined ? [] : Array.isArray(l) ? l : [l])
+
 export interface OpMove {
   id: string
   owner: string
@@ -24,7 +33,7 @@ export interface OpMove {
   name: string
   /** 編輯點 */
   cost: number
-  limit?: { per: 'turn' | 'war'; n: number }
+  limit?: OpLimits
   /** 條件（k.conditions 的格式；看用招的那個人） */
   need?: Record<string, unknown>
   effects: OpEffect[]
@@ -49,7 +58,11 @@ export interface OpReact {
   on: string | string[]
   /** 從這回合沒用完的編輯點扣（玩家在結束回合時預留）；沒寫就自動發動 */
   cost?: number
-  limit?: { per: 'turn' | 'war'; n: number }
+  /** 還要花錢或人情：條件（k.conditions 的格式，看發動的那個人）成立才發動；花掉的東西寫在 out（戰役結算時才套） */
+  need?: Record<string, unknown>
+  /** 發動時記一筆戰役外的效果（k.effects 的格式，和效果 out 一樣先存著、結算時一起套） */
+  out?: Array<Record<string, unknown>>
+  limit?: OpLimits
   /** 這一回合有人記過這個旗標（效果 mark）才發動 */
   if_mark?: string
   when?: string
@@ -64,6 +77,10 @@ export interface OpPassive {
   name: string
   mods?: OpMod[]
   reacts?: OpReact[]
+  /** 姿態類的被動：這是哪一個姿態（技能的 id）。開著那個姿態的人才算（war.stances；效果 stance 換） */
+  stance?: string
+  /** 姿態類：開戰時這個姿態是開著的（同一個人只有第一個開著的算） */
+  open?: boolean
 }
 
 export interface OpOpen {
@@ -98,7 +115,7 @@ declare module '../../core' {
 // ---- 三張封閉清單 ----
 
 export const OP_EFFECTS = [
-  'voice', 'foe_voice', 'wind', 'draw', 'guard', 'capture_extra', 'def_mod', 'card_mod', 'ep', 'foe_pr', 'take', 'free_adjacency', 'negate', 'reverse', 'retake', 'link_voice', 'roll', 'mark', 'out',
+  'voice', 'foe_voice', 'wind', 'draw', 'guard', 'capture_extra', 'def_mod', 'card_mod', 'ep', 'foe_pr', 'take', 'free_adjacency', 'negate', 'reverse', 'retake', 'link_voice', 'roll', 'mark', 'out', 'stance',
 ] as const
 export type OpEffectKind = (typeof OP_EFFECTS)[number]
 /** 只能寫在反應裡的三種。 */
@@ -138,9 +155,15 @@ function whenProblem(v: unknown, at: string): string[] {
 
 const cellList = (v: unknown): v is string[] => Array.isArray(v) && v.length > 0 && v.every(isCell)
 
+const oneLimit = (v: unknown): boolean => isRecord(v) && (v.per === 'turn' || v.per === 'war') && intIn(v.n, 1, 9)
+
 function limitProblems(v: unknown, at: string): string[] {
   if (v === undefined) return []
-  return isRecord(v) && (v.per === 'turn' || v.per === 'war') && intIn(v.n, 1, 9) ? [] : [`${at}.limit 要是 { per: turn 或 war, n: 1～9 }`]
+  if (Array.isArray(v)) {
+    const pers = v.map((x) => (isRecord(x) ? x.per : undefined))
+    return v.length >= 1 && v.length <= 2 && v.every(oneLimit) && new Set(pers).size === v.length ? [] : [`${at}.limit 寫成陣列時，每回合與每一場各最多一個：[{ per: turn, n }, { per: war, n }]`]
+  }
+  return oneLimit(v) ? [] : [`${at}.limit 要是 { per: turn 或 war, n: 1～9 }（或每回合與每一場各一個的陣列）`]
 }
 
 /** 一筆效果的格式問題（reaction：是不是寫在反應裡，negate、reverse、retake 只能在反應裡）。深度最多兩層（roll 裡的 roll）。 */
@@ -224,6 +247,7 @@ export function effectProblems(e: unknown, at: string, o: { reaction: boolean; d
       sub(e.fail, 'fail')
       break
     case 'mark': need('key', isText(e.key), '要是旗標的名字'); break
+    case 'stance': need('id', isText(e.id), '要是姿態技能的 id（換成它；同一個人同時只開一個姿態）'); break
     case 'out': need('effect', isRecord(e.effect) && isText(e.effect.kind), '要是一筆 k.effects 的效果 { kind, … }'); break
     default: break
   }
@@ -267,9 +291,14 @@ function modProblems(m: unknown, at: string): string[] {
   return p
 }
 
-function reactProblems(r: unknown, at: string): string[] {
+function reactProblems(r: unknown, at: string, k?: Pick<Kernel, 'conditions'>): string[] {
   if (!isRecord(r)) return [`${at} 要是 { on, effects }`]
   const p: string[] = []
+  if (r.need !== undefined) {
+    if (!isRecord(r.need)) p.push(`${at}.need 要是條件（物件）`)
+    else if (k) p.push(...k.conditions.validate(r.need, `${at}.need`))
+  }
+  if (r.out !== undefined && !(Array.isArray(r.out) && r.out.length > 0 && r.out.every((x) => isRecord(x) && isText(x.kind)))) p.push(`${at}.out 要是 k.effects 的效果的陣列（每一筆有 kind）`)
   const ons = Array.isArray(r.on) ? r.on : [r.on]
   const okOn = ons.length > 0 && ons.every((x) => (OP_TRIGGERS as readonly unknown[]).includes(x))
   if (!okOn) p.push(`${at}.on「${ons.map(String).join('、')}」不在觸發點的封閉清單裡（可以用的：${list(OP_TRIGGERS)}）`)
@@ -291,20 +320,22 @@ function reactProblems(r: unknown, at: string): string[] {
   return p
 }
 
-export function passiveProblems(raw: unknown): string[] {
+export function passiveProblems(raw: unknown, k?: Pick<Kernel, 'conditions'>): string[] {
   if (!isRecord(raw)) return ['被動要是 { id, owner, name, mods?, reacts? }']
   const p: string[] = []
   const who = isText(raw.name) ? `被動「${raw.name}」` : isText(raw.id) ? `被動「${raw.id}」` : '這一筆被動'
   for (const f of ['id', 'owner', 'name']) if (!isText(raw[f])) p.push(`${who}的 ${f} 要是字串`)
   if (raw.actor !== undefined && !isText(raw.actor)) p.push(`${who}的 actor 要是角色 id`)
   if (raw.mods === undefined && raw.reacts === undefined) p.push(`${who}要寫 mods 或 reacts`)
+  if (raw.stance !== undefined && !isText(raw.stance)) p.push(`${who}的 stance 要是姿態技能的 id`)
+  if (raw.open !== undefined && (typeof raw.open !== 'boolean' || raw.stance === undefined)) p.push(`${who}的 open 只有姿態類的被動（有 stance）可以寫，而且要是 true 或 false`)
   if (raw.mods !== undefined) {
     if (!Array.isArray(raw.mods)) p.push(`${who}的 mods 要是修正的陣列`)
     else raw.mods.forEach((m, i) => p.push(...modProblems(m, `${who}的 mods[${i}]`)))
   }
   if (raw.reacts !== undefined) {
     if (!Array.isArray(raw.reacts)) p.push(`${who}的 reacts 要是反應的陣列`)
-    else raw.reacts.forEach((r, i) => p.push(...reactProblems(r, `${who}的 reacts[${i}]`)))
+    else raw.reacts.forEach((r, i) => p.push(...reactProblems(r, `${who}的 reacts[${i}]`, k)))
   }
   return p
 }
@@ -350,7 +381,7 @@ export function askMoves(k: Kernel, state: GameState, war: War, desk: string[]):
 }
 
 export function askPassives(k: Kernel, state: GameState, war: War | null, desk: string[]): Asked<OpPassive> {
-  return collect<OpPassive>(flat(k.hooks.run('opinion.passives', { state, war, desk })), passiveProblems, (p) => p.actor === undefined || desk.includes(p.actor))
+  return collect<OpPassive>(flat(k.hooks.run('opinion.passives', { state, war, desk })), (x) => passiveProblems(x, k), (p) => p.actor === undefined || desk.includes(p.actor))
 }
 
 export function askOpen(k: Kernel, state: GameState, topic: WarTopic, foe: WarFoe, desk: string[]): Asked<OpOpen> {
@@ -359,5 +390,5 @@ export function askOpen(k: Kernel, state: GameState, topic: WarTopic, foe: WarFo
 
 /** opinion.check 的回答：opinion 自己驗（abilities 在內容載入之後把每個技能的輿論欄交過來）。 */
 export function answerCheck(k: Pick<Kernel, 'conditions'>, what: 'move' | 'passive' | 'open', data: unknown): string[] {
-  return what === 'move' ? moveProblems(data, k) : what === 'passive' ? passiveProblems(data) : openProblems(data)
+  return what === 'move' ? moveProblems(data, k) : what === 'passive' ? passiveProblems(data, k) : openProblems(data)
 }

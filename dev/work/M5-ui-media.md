@@ -43,3 +43,13 @@ M5-media-chain、M5-media-cut。
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎沒給所以沒顯示的（例：風險出事會惹到誰的名字）、UI 6.4 節要跟著改的地方（給文件代理）。
+
+## 做完了（cpp-ui，2026-12-02）
+
+- **畫面**：`dialogs/CutDialog.vue` 重寫成三個分頁（紀錄、素材庫、剪片）加選了一件之後的發布右欄；元件在 `components/media/`（`RecordsTab`、`LensPanel`、`LibraryTab`、`ClipRow`、`CutTab`、`ForgeForm`、`PublishPane`、`MaterialLine`、`CountField`）；剪片的狀態在 `lib/useCutDraft.ts`（測試可以自己給一份）；顯示用字在 `lib/mediaView.ts`。`stores/engine.ts` 加 `media` 轉接（`mediaView`、`setRecording`、`convert`、`angleOptions`、`cutPreview`、`cut`、`recut`、`retitle`、`forge`、`upload`、`uploadPreview`、`sell`、`sellPrice`、`deal`、`dealTargets`、`camBlock`、`setCamera`、`dropCamera`、`qualityParts`）；畫面沒有任何規則。
+- **視角與鏡頭**：紀錄、素材、片都顯示 `pov_text` 與「畫面裡有你」；剪片預覽顯示多機位的加成（引擎給的那一項）；「在場的鏡頭」面板列 `mediaView.lenses`（等級、能不能開直播）與夾著的攝影臂、針孔（夾上、藏下、換到這裡、收回，原因與花的分鐘是引擎的 `camBlock`）；戰鬥的 `media_arm` 走圓環的通用路徑（`picks`），圖示鍵 `camera` 沒有圖，退成技能的圖（`useBattle.iconOf`，ADR 0014）。
+- **主畫面**：工具列多「素材」（數字是轉得了素材的紀錄數）、行動列多「錄影」入口（關著時變淡）、紀錄的一則報告上有紅點「錄到／沒錄到」（引擎記了報告 id 的才有：戰鬥、直播），點了打開那一則。
+- **示意包**：`data/demo/media.ts`（內建錄影的義眼設計圖、一場小戰鬥 `enc_demo_rec`）；開新局的選項「錄影的義眼與一段素材」（`DemoOpts.media`，只有示意模式開著才出現）。
+- **拿掉**：`data/media.ts`、`stores/game.ts` 的 `media` 假狀態（舊存檔的 `media` 欄位讀到就略過）；直播與彈幕的部分搬到 `lib/liveLegacy.ts`（M5-ui-live 刪）；`OpinionScreen` 的「剪好的片進牌庫」先沒有片（M5-ui-opinion 改接引擎）；直播面板收播時不再往假紀錄寫一則。
+- **測試**：`ui/tests/media/M5-ui-media.test.ts`（27 條，引擎用真的）。
+- **回報給別人**：引擎的 `RecordRow` 沒有 `source`（來源的種類與標題）、`AngleOption` 沒有「要不要指定抹黑的對象」；角度的原因句子沒有「類型」兩個字（寫的是「…類的素材，…只收…類的素材」）；UI 6.4 節要補：視角、鏡頭、發布右欄的寫法、錄影入口。

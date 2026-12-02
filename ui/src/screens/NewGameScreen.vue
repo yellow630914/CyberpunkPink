@@ -219,7 +219,8 @@ const startKind = ref<StartKind>('normal')
 const demoOn = ref(demoDefault())
 const demoInvite = ref(false)
 const demoAuction = ref(false)
-const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value }))
+const demoMedia = ref(false)
+const demoOpts = computed(() => ({ on: demoOn.value, invite: demoOn.value && demoInvite.value, auction: demoOn.value && demoAuction.value, media: demoOn.value && demoMedia.value }))
 /** 快速開始的預設角色還沒有做（使用者 2026-11-25）：按鈕留著、灰掉，點了說明。 */
 const QUICK_REASON = '快速開始的預設角色還沒有做：這一版請從「基本資料」自己建角。'
 function quick() { ui.toast(QUICK_REASON, 'warn') }
@@ -285,6 +286,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
             <p class="k" data-start-line>{{ START_KINDS.find(k => k.id === startKind)!.line }}</p>
             <div class="setrow"><span class="nm">簾後館的邀請函</span><span class="val">開局就有一張，可以直接去面談</span><button type="button" class="switch" role="switch" aria-label="簾後館的邀請函" :aria-checked="demoInvite" :class="{ on: demoInvite }" data-demo-invite @click="demoInvite = !demoInvite" /></div>
             <div class="setrow"><span class="nm">拍賣行常客的交情</span><span class="val">交情夠寫推薦函（不是會員）</span><button type="button" class="switch" role="switch" aria-label="拍賣行常客的交情" :aria-checked="demoAuction" :class="{ on: demoAuction }" data-demo-auction @click="demoAuction = !demoAuction" /></div>
+            <div class="setrow"><span class="nm">錄影的義眼與一段素材</span><span class="val">開局就裝著內建錄影的義眼，素材庫裡有一段現成的素材</span><button type="button" class="switch" role="switch" aria-label="錄影的義眼與一段素材" :aria-checked="demoMedia" :class="{ on: demoMedia }" data-demo-media @click="demoMedia = !demoMedia" /></div>
           </template>
           <p class="setgrp">快速開始<Hint>每個出身準備兩個預設角色，一個偏戰鬥、一個偏非戰鬥。選了直接填好，最後一頁還能回頭改。</Hint></p>
           <div class="grid2 quick"><button v-for="q in QUICK_STARTS" :key="q.name" type="button" class="lrow is-unavailable" aria-disabled="true" :title="QUICK_REASON" data-quick @click="quick"><span class="grow"><b>{{ q.name }}・{{ ORIGINS.find(o => o.id === q.origin)!.name }}・{{ q.role }}</b><small>{{ q.line }}</small></span></button></div>

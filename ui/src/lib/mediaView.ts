@@ -48,3 +48,6 @@ export const textCount = (s: string): number => Array.from(s).length
 
 /** 預覽裡的加成項：多機位是引擎給的那一項的名字 */
 export const MULTI_ANGLE = '多機位'
+
+/** 0～1 的機率顯示成百分比（引擎給的 chance；這裡只換寫法） */
+export const pct = (chance: number): string => `${Math.round(chance * 100)}%`

@@ -862,6 +862,8 @@ export interface War {
   foe_state: { bribes: number; visited: boolean; visit_stun?: boolean; ep_penalty?: number; open?: string[]; last?: string[]; pr_mod?: number; guard?: number; first_done?: boolean }
   /** 開戰時問回來的被動（修正與反應；戰役中途不再問，免得中途換裝備改變規則） */
   passives: OpPassive[]
+  /** 現在開著的姿態：人 → 姿態技能的 id（姿態類的被動只有開著的才算；效果 stance 換，每個人每回合換一次） */
+  stances: Record<string, string>
   /** 招與反應用過幾次：turn:<id> 每回合清掉、war:<id> 整場 */
   moves_used: Record<string, number>
   /** 效果 mark 記下的旗標：旗標 → 記在第幾回合 */
@@ -906,8 +908,8 @@ export interface War {
 const finiteNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 /** 編輯台那一張加的欄位的預設（舊的戰役沒有這些欄位：讀的時候補上）。 */
-const warExtras = (): Pick<War, 'passives' | 'moves_used' | 'marks' | 'out' | 'brought' | 'fame' | 'self' | 'links' | 'xcap' | 'free_adj' | 'defmods' | 'cardmods' | 'zero_def' | 'shield' | 'reserved'> => ({
-  passives: [], moves_used: {}, marks: {}, out: [], brought: [], fame: 0, self: false, links: [], xcap: [], free_adj: false, defmods: [], cardmods: [], zero_def: [], shield: [], reserved: [],
+const warExtras = (): Pick<War, 'passives' | 'stances' | 'moves_used' | 'marks' | 'out' | 'brought' | 'fame' | 'self' | 'links' | 'xcap' | 'free_adj' | 'defmods' | 'cardmods' | 'zero_def' | 'shield' | 'reserved'> => ({
+  passives: [], stances: {}, moves_used: {}, marks: {}, out: [], brought: [], fame: 0, self: false, links: [], xcap: [], free_adj: false, defmods: [], cardmods: [], zero_def: [], shield: [], reserved: [],
 })
 const EXTRA_KEYS = Object.keys(warExtras())
 
@@ -966,7 +968,7 @@ export function warProblems(w: unknown): string[] {
   if (w.turn === 'ended' && w.result === undefined) p.push('turn 是 ended 就要有 result')
   if (w.pending !== undefined && !['bribe', 'visit', 'lost'].includes(w.pending as string)) p.push('pending 要是 bribe、visit、lost 之一')
   for (const f of ['passives', 'out', 'brought', 'links', 'xcap', 'defmods', 'cardmods', 'zero_def', 'shield', 'reserved']) if (w[f] !== undefined && !Array.isArray(w[f])) p.push(`${f} 要是陣列`)
-  for (const f of ['moves_used', 'marks']) if (w[f] !== undefined && !isRecord(w[f])) p.push(`${f} 要是物件`)
+  for (const f of ['moves_used', 'marks', 'stances']) if (w[f] !== undefined && !isRecord(w[f])) p.push(`${f} 要是物件`)
   if (w.fame !== undefined && !isSafeInt(w.fame)) p.push('fame 要是整數')
   for (const f of ['self', 'free_adj', 'stun']) if (w[f] !== undefined && typeof w[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
   if (w.face !== undefined && !(isRecord(w.face) && typeof w.face.commission === 'string' && isSafeInt(w.face.stage) && typeof w.face.decisive === 'boolean')) p.push('face 要是 { commission, stage, decisive }')

@@ -31,11 +31,8 @@ const seed = Number(route.query.seed) || 0
 const hint = ref('')
 const busy = ref(false)
 const focus = ref(0)
-/** 剪好的片進牌庫（OPINION 4.3a 節）：片的勢力與人、類型取自它用到的素材 */
-const clips = computed<ClipInput[]>(() => g.media.cuts.map(c => {
-  const parts = g.media.footage.filter(f => c.parts.includes(f.id))
-  return { id: c.id, name: c.name, angle: c.angle, looks: c.looks, cred: c.cred, who: parts.flatMap(f => f.who), types: parts.map(f => f.kind) }
-}))
+/** 剪好的片進牌庫（OPINION 4.3a 節）：片現在在引擎的素材庫（stores/engine.ts 的 media）；輿論戰的畫面換成引擎之前（M5-ui-opinion）這裡先沒有片 */
+const clips = computed<ClipInput[]>(() => [])
 const liveOn = ref(false)
 /** 委託前面的階段換成的開場（OPINION 4.5 節；COMMISSION_TEMPLATES 的 from_links）：?va= 開場聲量、cells= 開場佔的格子、inside=1 多一張內幕、pr= 對手公關點、rounds= 回合數 */
 const boost = { va: Number(q('va')) || 0, cells: q('cells') ? q('cells').split(',').map(Number) : [], inside: q('inside') === '1', pr: Number(q('pr')) || 0 }

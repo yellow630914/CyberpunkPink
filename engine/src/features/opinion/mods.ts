@@ -25,11 +25,22 @@ export function modVars(w: War, env: Env): WhenVars {
   return { round: w.round, wind: w.wind, voice: w.voice.foe, your_voice: w.voice.you, score_gap: foe - you, can_capture: 0, hand: w.hand.length, cred: env.cred }
 }
 
-/** 一串被動裡這一種修正的每一筆。有 when 的要給 vars 才算得出來（沒給就不算；開戰之前還沒有戰役，bring 與編輯台選項只看沒有 when 的）。 */
-export function passiveMods(passives: readonly OpPassive[], kind: OpModKind, vars: (() => WhenVars) | null): OpMod[] {
+/**
+ * 這一筆被動現在算不算：不是姿態類的一律算；姿態類的看這個人現在開的是不是它（戰役的 stances）。
+ * 還沒有戰役（stances 沒給：編輯台選項、帶料）看被動自己標的 open（開戰那一刻開著的姿態）。
+ */
+export const stanceOn = (p: Pick<OpPassive, 'stance' | 'actor' | 'open'>, stances?: Readonly<Record<string, string>> | null): boolean =>
+  p.stance === undefined || (stances ? stances[p.actor ?? ''] === p.stance : p.open === true)
+
+/** 戰役裡現在算數的被動（姿態類的只算開著的）。 */
+export const livePassives = (w: Pick<War, 'passives' | 'stances'>): OpPassive[] => w.passives.filter((p) => stanceOn(p, w.stances))
+
+/** 一串被動裡這一種修正的每一筆。有 when 的要給 vars 才算得出來（沒給就不算；開戰之前還沒有戰役，bring 與編輯台選項只看沒有 when 的）。stances 是戰役裡現在開著的姿態。 */
+export function passiveMods(passives: readonly OpPassive[], kind: OpModKind, vars: (() => WhenVars) | null, stances?: Readonly<Record<string, string>> | null): OpMod[] {
   const out: OpMod[] = []
   let at: WhenVars | null = null
   for (const p of passives) {
+    if (!stanceOn(p, stances)) continue
     for (const m of p.mods ?? []) {
       if (m.kind !== kind) continue
       if (m.when !== undefined) {
@@ -44,7 +55,7 @@ export function passiveMods(passives: readonly OpPassive[], kind: OpModKind, var
 }
 
 /** 這一種修正現在成立的每一筆。 */
-export const modsOf = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): OpMod[] => passiveMods(w.passives, kind, () => modVars(w, env))
+export const modsOf = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): OpMod[] => passiveMods(w.passives, kind, () => modVars(w, env), w.stances)
 
 export const modSum = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): number => modsOf(w, kind, env).reduce((s, m) => s + (m.amount ?? 0), 0)
 export const modHas = (w: War, kind: OpModKind, env: Env = DEFAULT_ENV): boolean => modsOf(w, kind, env).length > 0

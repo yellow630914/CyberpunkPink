@@ -7,10 +7,11 @@ import type { ContentEntry } from '../../core'
 import { checkParts, makeCheck } from '../../core'
 import { cellScore, cellsOwnedBy } from './board'
 import type { OpEffect, OpReact, OpTrigger } from './hooks'
+import { limitsOf } from './hooks'
 import type { Cell, Seat } from './model'
 import { CELL_NAME, isCell } from './model'
 import type { Run } from './run'
-import { modVars } from './mods'
+import { livePassives, modVars } from './mods'
 import { whenHolds } from './when'
 
 export interface FxInput {
@@ -226,6 +227,20 @@ export function applyEffects(run: Run, effects: OpEffect[], cx: FxCtx, flags: Fx
       case 'mark':
         w.marks[e.key as string] = w.round
         break
+      case 'stance': {
+        // 換姿態：要是這個人身上有的姿態；每個人每回合換一次（用招的那一邊也擋，這裡記次數）
+        const who = cx.actor ?? seatOf(run).actor
+        const id = e.id as string
+        const p = w.passives.find((x) => x.actor === who && x.stance === id)
+        if (!p) {
+          lines.push('沒有這個姿態可以換')
+          break
+        }
+        w.stances[who] = id
+        w.moves_used[`turn:stance:${who}`] = (w.moves_used[`turn:stance:${who}`] ?? 0) + 1
+        lines.push(`換成「${p.name}」姿態`)
+        break
+      }
       case 'out':
         w.out.push({ ...(e.effect as Record<string, unknown>) })
         lines.push('戰役外還有一筆後果，結算時才算')
@@ -242,9 +257,11 @@ const onList = (r: OpReact): string[] => (Array.isArray(r.on) ? r.on : [r.on])
 
 /** 一個反應這一刻還能不能發動的次數限制。 */
 function usable(run: Run, key: string, r: OpReact): boolean {
-  if (!r.limit) return true
-  return (run.w.moves_used[`${r.limit.per}:${key}`] ?? 0) < r.limit.n
+  return limitsOf(r.limit).every((l) => (run.w.moves_used[`${l.per}:${key}`] ?? 0) < l.n)
 }
+
+/** 次數用完的那一個限制（沒有就是 null）。 */
+const spentLimit = (run: Run, key: string, r: OpReact): 'turn' | 'war' | null => limitsOf(r.limit).find((l) => (run.w.moves_used[`${l.per}:${key}`] ?? 0) >= l.n)?.per ?? null
 
 /**
  * 觸發點到了：每個寫了這個觸發點的反應照順序問一次（次數沒用完、旗標對得上、條件成立；有 cost 的要玩家預留過）。
@@ -253,17 +270,22 @@ function usable(run: Run, key: string, r: OpReact): boolean {
 export function fireReactions(run: Run, on: OpTrigger, cx: { cell?: Cell; amount?: number } = {}): FxFlags {
   const flags = newFlags()
   const w = run.w
-  for (const p of w.passives) {
+  for (const p of livePassives(w)) {
     ;(p.reacts ?? []).forEach((r, i) => {
       if (!onList(r).includes(on)) return
       const key = reactKey(p.id, i)
       if (!usable(run, key, r)) return
       if (r.if_mark !== undefined && w.marks[r.if_mark] !== w.round) return
       if (r.when !== undefined && !whenHolds(r.when, modVars(w, run.env))) return
+      const at = r.cost !== undefined ? w.reserved.findIndex((x) => x.key === key) : -1
+      if (r.cost !== undefined && at < 0) return
+      // 花錢或人情的反應：發動的那個人（預留的座位、沒有就是被動的主人）要過條件（看戰役開始時的狀態；已知的洞：同一場第二次不看第一次的扣款）
+      if (r.need !== undefined) {
+        const who = seatOf(run, at >= 0 ? w.reserved[at]!.seat : p.actor).actor
+        if (!run.k.conditions.test(r.need as never, { state: run.state, actor: who, stats: run.k.stats, timeRules: run.k.timeRules })) return
+      }
       let paid: { seat: string } | null = null
-      if (r.cost !== undefined) {
-        const at = w.reserved.findIndex((x) => x.key === key)
-        if (at < 0) return
+      if (at >= 0) {
         paid = { seat: w.reserved[at]!.seat }
         w.reserved.splice(at, 1)
       }
@@ -272,6 +294,7 @@ export function fireReactions(run: Run, on: OpTrigger, cx: { cell?: Cell; amount
       const seat = seatOf(run, paid?.seat ?? p.actor)
       const lines: string[] = []
       applyEffects(run, r.effects, { src: p.name, actor: seat.actor, seat, trig: { on, ...cx } }, flags, lines)
+      for (const o of r.out ?? []) w.out.push({ ...o })
       run.note(`${p.name}：${lines.join('，')}。`, { tag: 'opinion.react', actor: seat.actor, data: { id: p.id, on, cost: r.cost ?? 0, ...(cx.cell ? { cell: cx.cell } : {}) }, plain: `${p.name}派上用場了。` })
     })
   }
@@ -293,13 +316,13 @@ export interface Reservable {
 export function reservables(run: Run): Reservable[] {
   const w = run.w
   const out: Reservable[] = []
-  for (const p of w.passives) {
+  for (const p of livePassives(w)) {
     ;(p.reacts ?? []).forEach((r, i) => {
       if (r.cost === undefined) return
       const key = reactKey(p.id, i)
       const seat = w.desk.find((s) => s.actor === p.actor && s.ep >= r.cost!) ?? w.desk.find((s) => s.ep >= r.cost!)
       const have = Math.max(0, ...w.desk.map((s) => s.ep))
-      const reason = !usable(run, key, r) ? `「${p.name}」這${r.limit!.per === 'war' ? '一場' : '一回合'}的次數用完了。` : !seat ? `編輯點不夠：「${p.name}」要預留 ${r.cost} 點，你剩下最多 ${have} 點。` : null
+      const reason = !usable(run, key, r) ? `「${p.name}」這${spentLimit(run, key, r) === 'war' ? '一場' : '一回合'}的次數用完了。` : !seat ? `編輯點不夠：「${p.name}」要預留 ${r.cost} 點，你剩下最多 ${have} 點。` : null
       out.push({ key, name: p.name, cost: r.cost, on: onList(r), seat: (seat ?? w.desk[0]!).actor, can: reason === null, reason })
     })
   }

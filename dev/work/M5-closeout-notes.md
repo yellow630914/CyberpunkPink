@@ -20,3 +20,8 @@
 - 「同一件事兩邊都有人接」（詞條 `double_booked`、`rival_crew`）沒有機制：要生成器同時給另一側委託、共用議題 id、對手指到一支同行。
 - 設計書不一致：滅火的議題類型 COMMISSION_TEMPLATES 寫 `firefight`，opinion 是 `douse`（改設計書）。8 家主要企業強度 +1 沒做。
 - 紅燈：`tests/probe/contract.probe.test.ts` 要求每個活動都放行 `commit:contract.choose`，`defeat.entry` 照設計不放行（和 battle、defeat 同一組例外），探針要跟著列例外。
+
+## ui-media 留下的（2026-12-02）
+- 紅燈：`ui/tests/fixui/M2-fix-ui-b.test.ts` 4 條，假委託 `of_ui_a` 缺 `opinion_setup`（fixer-opinion 之後格式變嚴），夾具補上即可。
+- 引擎缺：`RecordRow` 沒有來源種類（場景、事件、階段的紀錄沒有報告 id）；`AngleOption` 沒有「要指定抹黑對象」的欄位（畫面寫死 smear）；`forgeQuote` 沒帶屬性與基本功的名字；`FORGE_TYPES` 沒匯出；風險出事會惹到誰只有句子沒有名字。
+- 設計書：UI 6.4 節補視角、在場的鏡頭面板（夾上、藏針孔、收回）、攝影臂戰鬥行動與 `camera` 圖示退路、發布欄每種扣幾次、主畫面錄影入口與紀錄記號、地點不對時的整頁原因、標題簡介字數規則。

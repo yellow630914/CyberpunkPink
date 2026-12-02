@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { MEDIA_TYPE_NAME } from '@engine/src/features/media'
+import { pct } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -33,7 +34,7 @@ async function go(): Promise<void> {
       <label>栽在 <select v-model="faction" class="inp" data-forge-faction><option value="">選一個勢力</option><option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
     </div>
     <p v-if="quote" class="q" data-forge-quote>
-      擲 1d20 ＋ {{ quote.bonus }}（介面）對 DC {{ quote.dc }}，成功率 {{ Math.round(quote.chance * 100) }}%・花 {{ quote.minutes }} 分鐘。
+      擲 1d20 ＋ {{ quote.bonus }}（介面）對 DC {{ quote.dc }}，成功率 {{ pct(quote.chance) }}・花 {{ quote.minutes }} 分鐘。
       品質：大成功 {{ quote.quality.crit }}、成功 {{ quote.quality.ok }}、失敗 {{ quote.quality.fail }}。
     </p>
     <div class="go"><ReasonButton :reason="reason" data-forge-go @go="go">偽造一段</ReasonButton></div>

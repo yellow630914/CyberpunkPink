@@ -8,6 +8,7 @@ import RecordsTab from '../components/media/RecordsTab.vue'
 import LibraryTab from '../components/media/LibraryTab.vue'
 import CutTab from '../components/media/CutTab.vue'
 import PublishPane from '../components/media/PublishPane.vue'
+import { useCutDraft } from '../lib/useCutDraft'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
@@ -22,6 +23,8 @@ const e = useEngine()
 const ui = useUi()
 const tab = ref(props.tab ?? 'records')
 const selected = ref<string | null>(null)
+/** 剪片的草稿：切到別的分頁再回來還在 */
+const draft = useCutDraft()
 const v = computed(() => e.media.view())
 const rec = computed(() => v.value.rec)
 const sub = computed(() => {
@@ -57,7 +60,7 @@ const showPublish = computed(() => selected.value !== null && tab.value === 'lib
       <div class="main">
         <RecordsTab v-if="tab === 'records'" :focus="record ?? null" />
         <LibraryTab v-else-if="tab === 'library'" :selected="selected" @select="(r: string) => (selected = r)" />
-        <CutTab v-else @done="onCut" />
+        <CutTab v-else :draft="draft" @library="onCut" />
       </div>
       <PublishPane v-if="showPublish && selected" :ref-id="selected" @close="selected = null" />
     </div>

@@ -2,7 +2,8 @@
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
 /** 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。 */
-defineProps<{ entries: Array<LogEntry | EngineLogEntry> }>()
+defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>> }>()
+defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
 <template>
@@ -25,6 +26,9 @@ defineProps<{ entries: Array<LogEntry | EngineLogEntry> }>()
       </div>
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
+      </div>
+      <div v-if="records?.[String(e.id)]?.length" class="recs" data-log-records>
+        <button v-for="r in records[String(e.id)]" :key="r.id" type="button" class="rec" :class="{ missed: !r.got }" :data-log-record="r.id" @click="$emit('record', r.id)"><i>●</i>{{ r.got ? '錄到' : '沒錄到' }}</button>
       </div>
       <div v-if="e.changes?.length" class="chg">
         <span v-for="c in e.changes" :key="c.text" :class="c.kind">{{ c.text }}</span>
@@ -52,6 +56,10 @@ defineProps<{ entries: Array<LogEntry | EngineLogEntry> }>()
 .chg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .chg span { font-size: var(--fs-sm); font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 .chg .plus { color: var(--ram); } .chg .minus { color: var(--hp); }
+.recs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.rec { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font: 800 var(--fs-sm) var(--font); padding: 3px 10px; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
+.rec i { font-style: normal; color: var(--hp); }
+.rec.missed { opacity: .55; } .rec.missed i { color: var(--ink-3); }
 .notices { margin-top: 8px; }
 .notices p { margin: 2px 0 0; font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); }
 </style>

@@ -16,6 +16,7 @@ import { contractContent } from './contract'
 import { curtainContent, CURTAIN_BLOCK, CURTAIN_DISTRICT } from './curtain'
 import { partsContent } from './parts'
 import { auctionContent } from './auction'
+import { mediaContent } from './media'
 
 /**
  * 示意世界包（dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，畫面接上引擎之後城市是空的，
@@ -35,6 +36,7 @@ import { auctionContent } from './auction'
  * curtain.ts 簾後館：簾口設施與去處、兩個夜（兩種文化）、雙形象的敵人與層主、三張表、落幕的戰敗事件（M4-ui-curtain）。
  * parts.ts 未登錄零件：一張小規則表、六筆預設清單、三筆怪癖、委託台的設施種類、教機械的 NPC、開局的好感與大人情（M4-ui-parts）。
  * auction.ts 拍賣行：白槌、十件拍品、五位競標者、寫推薦函的常客、設施種類（M4-ui-auction）。
+ * media.ts 媒體：內建錄影的義眼設計圖、一場小戰鬥；開局選項「錄影的義眼」（M5-ui-media）。
  * 之後的介面工單往這裡加自己的檔。
  */
 export const DEMO_PACK_ID = 'demo_world'
@@ -44,7 +46,7 @@ export function demoPack(): ContentPack {
   // （內容種類的 overridable，dev/adr/0017）：示意包放在核心包後面，用自己的機率與公里數表
   // 同一種內容在好幾個檔裡有（物品：成人場景的道具與商店的貨）：把每個檔的接起來，不互相蓋掉
   const merged: Record<string, unknown[]> = {}
-  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent()] as Array<Record<string, unknown[]>>) {
+  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent()] as Array<Record<string, unknown[]>>) {
     for (const [kind, list] of Object.entries(part)) merged[kind] = [...(merged[kind] ?? []), ...list]
   }
   // 外露的義體與風格寫在設計圖與物品自己的欄位上（引擎的建角外觀讀它們）
@@ -82,6 +84,7 @@ export type { CyberLook } from './creation'
 export { DEMO_SCENES, demoSceneChanges } from './scene'
 export { CURTAIN_BLOCK, CURTAIN_SITE, CURTAIN_NIGHTS, CURTAIN_CULTURES, demoCurtainChanges } from './curtain'
 export { demoPartsChanges, DEMO_TUTOR_NPC, DEMO_WINDOW_FACTION } from './parts'
+export { demoMediaChanges, DEMO_REC_EYE, DEMO_REC_EYE_UID, DEMO_REC_ENCOUNTER, DEMO_FOOTAGE_FACTION } from './media'
 export { demoAuctionChanges, demoAuctionRefEffect, AUCTION_HOUSE, AUCTION_REF_NPC } from './auction'
 export type { DemoScene } from './scene'
 export { demoStart, legacyFacilityAt, blockIdOf, stationMarkerOf }

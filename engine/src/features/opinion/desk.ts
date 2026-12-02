@@ -10,6 +10,7 @@ import { askPassives } from './hooks'
 import type { OpPassive } from './hooks'
 import type { OpinionRules, Seat } from './model'
 import { opinionRules, pathsOf } from './model'
+import { stanceOn } from './mods'
 
 export const EP_BONUS_STAT = 'ep_bonus'
 export const OPEN_HAND_STAT = 'open_hand_bonus'
@@ -48,6 +49,7 @@ export function epOf(k: Kernel, state: GameState, actor: string, passives: OpPas
   if (path && path.bonus > 0) parts.push({ label: `路數（${path.path} ${path.tier} 階）`, value: path.bonus })
   let cap = 0
   for (const p of passives) {
+    if (!stanceOn(p)) continue
     if (p.actor !== actor && !(p.actor === undefined && first)) continue
     for (const m of p.mods ?? []) {
       if (m.kind === 'ep' && (m.amount ?? 0) !== 0) parts.push({ label: p.name, value: m.amount! })

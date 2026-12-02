@@ -151,6 +151,8 @@ function service(s: NonNullable<Facility['services']>[number]) {
 const guides = useGuides()
 /** 契約鈕：主角身上有管理級的契約（boundView）或持有別人的契約（heldPeople）才出現 */
 const hasContract = computed(() => e.contract.bound() !== null || e.contract.held().length > 0)
+/** 素材鈕的數字：現在轉得了素材的紀錄幾則（引擎的 can） */
+const mediaBadge = computed(() => e.media.view().records.filter(r => r.can).length)
 const tools = computed(() => [
   { id: 'city', name: '城市', icon: 'ic-fac_metro' },
   { id: 'character', name: '角色', icon: 'ic-bs_resolve' },
@@ -160,7 +162,8 @@ const tools = computed(() => [
   { id: 'relations', name: '關係', icon: 'ic-bs_seduce', badge: favorTotal.value.youOwe || undefined },
   { id: 'memo', name: '備忘錄', icon: 'ic-bs_investigate', dot: guides.unseen.value.length > 0 },
   { id: 'craft', name: '組裝', icon: 'ic-tool' },
-  { id: 'channel', name: '頻道', icon: 'ic-footage', badge: g.channel.events.length },
+  { id: 'cut', name: '素材', icon: 'ic-footage', badge: mediaBadge.value || undefined },
+  { id: 'channel', name: '頻道', icon: 'ic-fac_studio', badge: g.channel.events.length },
   { id: 'home', name: '家園', icon: 'ic-fac_home' },
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
 ] as Array<{ id: string; name: string; icon: string; badge?: number; dot?: boolean }>)
@@ -240,7 +243,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </button>
         </nav>
         <RetreatPanel />
-        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" /></section>
+        <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
         <section class="panel cut act">
           <form class="input" @submit.prevent="freeAction">
             <span class="die" aria-hidden="true" />
@@ -252,6 +255,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn" data-rest @click="ui.openRoot('rest')">休息</button>
             <button type="button" class="btn" :class="{ pri: diving }" data-dive @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
             <button type="button" class="btn" @click="ui.openRoot('live')">直播</button>
+            <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
           </div>
         </section>
       </div>
@@ -350,6 +354,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .input input::placeholder { color: var(--ink-3); }
 .die { width: 24px; height: 24px; flex: none; background: var(--a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
 .ctx { display: flex; gap: 6px; }
+.rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: 4px; }
+.rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
 .person { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 8px; background: var(--bg-2); border-radius: 12px; margin-bottom: 8px; }
 .person .ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
 .person .ava::before { content: ""; position: absolute; left: 12px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }

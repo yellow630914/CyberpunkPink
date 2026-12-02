@@ -6,7 +6,7 @@
 import type { Change, GameState, Kernel, Origin } from '../../core'
 import { ActionBlocked, clone, isRecord, isSafeInt } from '../../core'
 import type { OpOpen } from './hooks'
-import { CELL_NAME, TOPIC_KIND, cardCatalog, isCell, cellKey, opinionRules } from './model'
+import { CELL_NAME, OPPONENT_KIND, TOPIC_KIND, cardCatalog, isCell, cellKey, opinionRules } from './model'
 import type { Cell } from './model'
 import type { OpinionSetup } from './start'
 import { skeleton } from './start'
@@ -146,6 +146,14 @@ export function faceRounds(k: Pick<Kernel, 'content'>, setup: FaceSetup): number
   return setup.decisive === true ? rules.rounds : rules.short_rounds
 }
 
+/** 通用公關（fixer 對不上勢力時寫的 { id: 'pr_generic', strength }）：內容裡沒有這個 id，就當沒給對手，交給 foeFor（強度由 setup.strength 帶）。 */
+const GENERIC_FOE = 'pr_generic'
+function isGenericFoe(k: Pick<Kernel, 'content'>, opponent: unknown): boolean {
+  const id = typeof opponent === 'string' ? opponent : isRecord(opponent) && !Array.isArray(opponent.actions) ? opponent.id : undefined
+  if (id !== GENERIC_FOE) return false
+  return !(k.content.hasKind(OPPONENT_KIND) && k.content.get(OPPONENT_KIND, GENERIC_FOE))
+}
+
 /** 副本給的 setup 變成 startDraft 吃的設定。 */
 export function faceOpenSetup(k: Kernel, setup: FaceSetup): OpinionSetup {
   if (!isRecord(setup)) return fail('輿論面的 setup 要是一個物件。')
@@ -154,8 +162,9 @@ export function faceOpenSetup(k: Kernel, setup: FaceSetup): OpinionSetup {
   if (typeof setup.commission !== 'string' || setup.commission === '') return fail('輿論面的 setup 要寫是哪一件委託（commission）。')
   if (setup.stage !== undefined && !isSafeInt(setup.stage)) fail('輿論面的 setup.stage 要是整數。')
   const opponent = op.opponent
-  const foe = typeof opponent === 'string' ? opponent : isRecord(opponent) && Array.isArray(opponent.actions) ? (opponent as Record<string, unknown>) : (opponent.id as string | undefined)
-  if (foe === undefined) return fail('這一段的對手要寫 id（opinion.opponent.id）。')
+  const generic = isGenericFoe(k, opponent)
+  const foe = generic ? undefined : typeof opponent === 'string' ? opponent : isRecord(opponent) && Array.isArray(opponent.actions) ? (opponent as Record<string, unknown>) : (opponent.id as string | undefined)
+  if (foe === undefined && !generic) return fail('這一段的對手要寫 id（opinion.opponent.id）。')
   const strength = isRecord(opponent) && opponent.strength !== undefined ? opponent.strength : undefined
   const items = faceOpens(k, setup)
   const opens: OpOpen[] = items
@@ -165,7 +174,7 @@ export function faceOpenSetup(k: Kernel, setup: FaceSetup): OpinionSetup {
       ...(i.card !== undefined ? { cards: [i.card] } : {}), ...(i.foe_pr_first !== 0 ? { foe_pr_first: i.foe_pr_first } : {}), line: i.line,
     }))
   return {
-    topic: op.topic, foe, ...(strength !== undefined ? { strength: strength as number } : {}), ...(setup.grade !== undefined ? { grade: setup.grade } : {}),
+    topic: op.topic, ...(foe !== undefined ? { foe } : {}), ...(strength !== undefined ? { strength: strength as number } : {}), ...(setup.grade !== undefined ? { grade: setup.grade } : {}),
     ...(setup.desk !== undefined ? { desk: setup.desk } : {}), ...(setup.bring !== undefined ? { bring: setup.bring } : {}),
     rounds: faceRounds(k, setup), mode: 'face', links: [...(setup.links ?? [])], commission: setup.commission, stage: setup.stage ?? 0, decisive: setup.decisive === true,
     ...(setup.employer !== undefined ? { employer: setup.employer } : {}), opens,

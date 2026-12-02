@@ -11,6 +11,7 @@ import type { Reservable } from './fx'
 import { reservables } from './fx'
 import type { MoveView } from './moves'
 import { movesView } from './moves'
+import { livePassives } from './mods'
 import type { Cell, Outcome, Row, WarResult } from './model'
 import { CELLS, CELL_NAME, ROW_NAME, SLOTS, cityCatalog, readWar, rowOf, topicKinds } from './model'
 import { Run, cityText, outcomeName } from './run'
@@ -155,7 +156,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     end_turn: end, concede: w.pending === 'lost' ? LOST_CHOICE_TEXT : w.turn === 'ended' ? '這場輿論戰已經分出勝負了，先結算。' : null,
     settle: w.pending === 'lost' ? LOST_CHOICE_TEXT : w.turn === 'ended' ? null : '這場輿論戰還沒分出勝負。',
     result: w.result ? { ...w.result, outcome_name: outcomeName(w.result.outcome as Outcome) } : null,
-    moves: mv.moves, moves_skipped: mv.skipped, reserve: reservables(run), passives: w.passives.map((p) => ({ id: p.id, name: p.name, owner: p.owner })),
+    moves: mv.moves, moves_skipped: mv.skipped, reserve: reservables(run), passives: livePassives(w).map((p) => ({ id: p.id, name: p.name, owner: p.owner })),
     brought: w.brought.map((b) => ({ ref: b.ref, name: run.cardName(b.card) })), extra_captures: w.xcap.length,
     face: w.face ? { commission: w.face.commission, stage: w.face.stage, decisive: w.face.decisive } : null,
     visit: w.visit ? { ...w.visit, stay: [...w.visit.stay] } : null, visit_block: w.pending === 'visit' ? visitBlock(k, state) : '現在沒有人找上門。',

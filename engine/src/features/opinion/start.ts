@@ -134,7 +134,7 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
     cells: Object.fromEntries(CELLS.map((c) => [c, { owner: null }])) as War['cells'], voice: { you: 0, foe: 0 }, wind: kindEntry.wind ?? 0,
     desk: seatsOf(k, state, setup.desk, []), deck: [], hand: [], discard: [], captured: 0, captures: 1, used: {}, bonus: {},
     foe_state: { bribes: 0, visited: false }, origin: clone(origin),
-    passives: [], moves_used: {}, marks: {}, out: [], brought: [], fame: fameOf(k, state), links: [...(setup.links ?? [])],
+    passives: [], stances: {}, moves_used: {}, marks: {}, out: [], brought: [], fame: fameOf(k, state), links: [...(setup.links ?? [])],
     // 自己發起：不是委託副本、也不是事件（導演）開的
     self: mode !== 'face' && origin.by !== 'director' && origin.by !== 'commission',
     ...(mode === 'face' ? { face: { commission: setup.commission ?? '', stage: setup.stage ?? 0, decisive: setup.decisive === true, ...(setup.employer !== undefined ? { employer: setup.employer } : {}) } } : {}),
@@ -143,6 +143,8 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
   // 被動只在開戰時問一次（戰役中途不再問，免得中途換裝備改變規則）；編輯點要算進被動的 ep
   const asked = askPassives(k, state, war, war.desk.map((s) => s.actor))
   war.passives = asked.items
+  // 姿態：開戰時開著的（每個人第一個）；戰役中途用效果 stance 換
+  for (const p of asked.items) if (p.stance !== undefined && p.open === true && p.actor !== undefined && war.stances[p.actor] === undefined) war.stances[p.actor] = p.stance
   war.desk = seatsOf(k, state, setup.desk, asked.items)
   war.shield = passiveMods(asked.items, 'shield', null).map((m) => ({ what: ([] as unknown[]).concat(m.what).map(String), left: m.n ?? 1 }))
   const bring = planBring(k, state, wTopic, setup.bring, asked.items)
