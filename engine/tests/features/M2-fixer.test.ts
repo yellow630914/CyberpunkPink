@@ -522,9 +522,9 @@ describe('踩點：手段與它能揭開的類', () => {
     const g = setup()
     take(g)
     expect(() => scout(g.k, g.state, 'o_small', 'dollhouse')).toThrow(/還沒有開放/)
-    expect(() => scout(g.k, g.state, 'o_small', 'dispatch')).toThrow(/還沒有開放/)
+    expect(() => scout(g.k, g.state, 'o_small', 'dispatch')).toThrow(/到名冊上派他去盯梢/)
     expect(() => scout(g.k, g.state, 'o_small', 'bogus')).toThrow(/沒有 bogus/)
-    expect(scoutView(g.k, g.state, 'o_small').locked.map((l) => l.block)).toEqual(['還沒有開放。', '還沒有開放。'])
+    expect(scoutView(g.k, g.state, 'o_small').locked.map((l) => l.block)).toEqual(['還沒有開放。', '到名冊上派他去盯梢，週一帶回來。'])
   })
 
   it('實地勘查不會揭開「雇主」類：連踩三次大成功，雇主與目標、詞條都還是問號', () => {

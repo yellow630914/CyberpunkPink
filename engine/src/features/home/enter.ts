@@ -1,0 +1,120 @@
+// L6 功能 home：進門與出門（家是一張格子地圖的實例；dev/adr/0020 第十節、V47；DOWNTIME 7.4 節）。
+// 進門時開那一級版面的實例（owner 是住處的 id、ext.home 記是哪一處哪一級）、站到大門 E、記下原本在街區地圖上的位置；
+// 出門時關掉實例、站回去。location 不變（人還是在那個設施上）。在家的地圖上走路不花時間、不發街頭的觸發點（world 的處理函式只管自己開的街區實例）。
+// 升級完工時人在裡面：把實例換成新一級的版面，位置不動（swapChanges）。
+
+import type { Change, GameState, Kernel, ReportDraft, ReportTrigger } from '../../core'
+import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
+import type { Base, HomeState } from './model'
+import { basesHere, layoutOf, readHome, residenceEntry, standingAt, writeHome } from './model'
+import { activityBlock, draftOf } from './ops'
+
+const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
+
+/** 觸發點的 where：現在在哪一區哪一塊（有站在設施上就帶設施的標記）。 */
+function whereOf(state: GameState): Record<string, string> {
+  const { district, block, facility } = state.location
+  return { ...(district ? { district } : {}), ...(block ? { block } : {}), ...(facility ? { facility } : {}) }
+}
+
+/** 現在在家裡面嗎（狀態記著、而且那份實例還在才算）。 */
+export function insideOf(state: GameState): NonNullable<HomeState['inside']> | null {
+  const i = readHome(state).inside
+  return i && state.maps.instances[i.map] ? i : null
+}
+
+// ---- 進門 ----
+
+/** 進門現在行不行；行是 null。不寫 base 是人現在所在的那一處（家排前面）。 */
+export function enterBlock(k: Kernel, state: GameState, base?: string): string | null {
+  const h = readHome(state)
+  if (insideOf(state)) return '你已經在家裡了。'
+  const b = base ? h.bases[base] : basesHere(state)[0]
+  if (!b) return base ? `你沒有 ${base} 這個住處。` : '你不在自己的住處。'
+  const name = nameOf(k, b)
+  if (!standingAt(state, b)) return `你不在${name}。`
+  const act = activityBlock(k, state, 'home.enter')
+  if (act) return act
+  if (b.locked) return '門鎖被換掉了，付清欠的房租才開。'
+  if (!layoutOf(k, b, b.level)) return `${name}還沒有畫好版面，進不去。`
+  return null
+}
+
+/** 進門：開那一級版面的實例、站到大門；報告帶觸發點 home（EVENTS 3.1 節）。 */
+export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDraft {
+  const block = enterBlock(k, state, base)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const b = base ? h.bases[base]! : basesHere(state)[0]!
+  const layout = layoutOf(k, b, b.level)!
+  let opened: ReturnType<typeof openMap>
+  try {
+    opened = openMap(k, state, layout, { owner: b.id, ext: { home: { base: b.id, level: b.level } } })
+  } catch (e) {
+    throw new ActionBlocked(`${nameOf(k, b)}的版面打不開：${(e as Error).message}`)
+  }
+  h.inside = { base: b.id, map: opened.id, back: state.maps.at ? { ...state.maps.at } : null }
+  const changes: Change[] = [...opened.changes, writeHome(h)]
+  const triggers: ReportTrigger[] = [{ point: 'home', where: whereOf(state) }]
+  return draftOf(state, 'home.enter', changes, 'entered', `你進了${nameOf(k, b)}。`, { triggers, data: { base: b.id, level: b.level, map: opened.id } })
+}
+
+// ---- 出門 ----
+
+/** 出門現在行不行；行是 null。要站在大門（E）上。 */
+export function exitBlock(k: Kernel, state: GameState): string | null {
+  const h = readHome(state)
+  if (!h.inside) return '你不在家裡面。'
+  const act = activityBlock(k, state, 'home.exit')
+  if (act) return act
+  // 實例不在了（舊狀態壞掉）：不卡人，讓他出門把記的東西清掉
+  if (!state.maps.instances[h.inside.map]) return null
+  const here = gridHere(k, state)
+  if (!here || here.at.map !== h.inside.map) return '你不在家的地圖上。'
+  return here.sheet.markerAt(here.at.x, here.at.y)?.mark === 'E' ? null : '要走到大門才能出去。'
+}
+
+/** 出門：關掉家的實例、站回街區地圖上原本的那一格。 */
+export function exitDraft(k: Kernel, state: GameState): ReportDraft {
+  const block = exitBlock(k, state)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const inside = h.inside!
+  const b = h.bases[inside.base]
+  const changes: Change[] = []
+  if (state.maps.instances[inside.map]) changes.push(...closeMap(state, inside.map))
+  if (inside.back && state.maps.instances[inside.back.map]) changes.push({ op: 'map.at', to: { ...inside.back } })
+  h.inside = null
+  changes.push(writeHome(h))
+  return draftOf(state, 'home.exit', changes, 'exited', `你出了${b ? nameOf(k, b) : '家'}的門。`, { data: { base: inside.base } })
+}
+
+// ---- 升級完工時人在裡面 ----
+
+/**
+ * 升到 level 完工的時候，人在這一處的地圖裡：換成新一級版面的實例，位置不動（高一級的版面包含低一級的，左上角對齊；V47）。
+ * 回傳要套的變更，並把 h.inside 改成新實例（呼叫的人最後寫 writeHome）。人不在裡面、沒有新一級的版面就什麼也不做。
+ */
+export function swapChanges(k: Kernel, state: GameState, h: HomeState, base: Base, level: number): Change[] {
+  const inside = h.inside
+  if (!inside || inside.base !== base.id) return []
+  const layout = layoutOf(k, base, level)
+  if (!layout) return []
+  const old = state.maps.instances[inside.map]
+  const standing = state.maps.at?.map === inside.map ? state.maps.at : null
+  const ext = { home: { base: base.id, level } }
+  let opened: ReturnType<typeof openMap> | null = null
+  try {
+    opened = openMap(k, state, layout, { owner: base.id, ...(standing ? { at: [standing.x, standing.y] as [number, number] } : {}), ext })
+  } catch {
+    try {
+      opened = openMap(k, state, layout, { owner: base.id, ext })
+    } catch {
+      opened = null
+    }
+  }
+  if (!opened) return []
+  h.inside = { ...inside, map: opened.id }
+  // 人不在裡面（站在別處）時不把他拉進新的實例
+  return [...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...(old ? [{ op: 'map.close', id: inside.map } as Change] : [])]
+}

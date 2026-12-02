@@ -4,7 +4,7 @@
 
 import type { Change, ContentEntry, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, repGrade, toMinutes, weeklyRule } from '../../core'
-import type { AwayJobAnswer, AwayJobEntry, AwayRules, AwayTermsAnswer, Face, OutEntry, PayKind } from './model'
+import type { AwayJobAnswer, AwayRules, AwayTermsAnswer, Face, OutEntry, PayKind } from './model'
 import {
   ASSIGN_ACTION, FACES, RECALL_ACTION, VENUE_BLOCK, actorName, awayJobs, awayRules, conditionHolds, conditionWhy, hasCondition, isText, readAway,
 } from './model'

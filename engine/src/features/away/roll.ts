@@ -125,7 +125,7 @@ export interface Payout {
 }
 
 /** 錢怎麼分：契約人（away.terms 回了 fee_share）他拿 fee_share 成、不扣出場費；自由的人扣出場費（free 的不扣、不夠扣到 0）。 */
-export function payoutOf(k: Pick<Kernel, 'stats'>, state: GameState, who: string, e: Pick<OutEntry, 'pay' | 'free'>, outcome: Outcome, terms: AwayTermsAnswer | null, rules: AwayRules): Payout {
+export function payoutOf(k: Pick<Kernel, 'stats'>, state: GameState, who: string, e: { pay: number; free?: boolean }, outcome: Outcome, terms: AwayTermsAnswer | null, rules: AwayRules): Payout {
   const gross = Math.max(0, Math.floor(e.pay * rules.money[outcome]))
   if (terms?.fee_share !== undefined) {
     const mine = Math.floor(gross * (1 - terms.fee_share))

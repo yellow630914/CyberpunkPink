@@ -13,6 +13,7 @@
 
 import type { Change, Effect, GameState, Kernel, ReportDraft } from '../../core'
 import { effectCtx, isRecord } from '../../core'
+import { MARCH_ID, marchAnswer } from './march'
 import { actorName, conditionHolds, guardTier, idolRules, isIdol, popularityOf, POPULARITY, usesLeft } from './model'
 
 // ---- 掛點的格式（只認用得到的欄位） ----
@@ -47,6 +48,8 @@ export const HANDSHAKE_OPTION = 'handshake'
 /** channel 開一集的報告與觸發點（0020 第十三節：報告的 action 用自己的前綴；觸發點 episode） */
 const EPISODE_ACTION = 'channel.episode'
 const EPISODE_TRIGGER = 'episode'
+/** away 派工的報告（0020 第十三節：報告的 action 用自己的前綴；idol 只認這個字串，不 import away） */
+const AWAY_ASSIGN_ACTION = 'away.assign'
 const GRADES = ['flop', 'ok', 'good', 'hit'] as const
 
 /** 握握手（日常技能）有沒有裝著；沒有人註冊條件 ability 當沒有（握手會照基本的數字）。 */
@@ -156,6 +159,7 @@ export function installHooks(k: Kernel, owner: string): void {
   on('channel.episode', owner, (p) => episodeAnswer(k, p as EpisodeAsk))
   on('opinion.open', owner, (p) => openAnswer(k, p as OpenAsk))
   on('opinion.passives', owner, (p) => passivesAnswer(k, p as PassivesAsk))
+  on('away.jobs', owner, (p) => marchAnswer(k, p as { state: GameState; who: string }))
 
   k.hooks.on('activity.end', owner, ({ state, kind, result }) => {
     const rules = idolRules(k)
@@ -188,6 +192,13 @@ export function installHooks(k: Kernel, owner: string): void {
 
   // 一集節目的上鏡者是偶像：這一週露過面
   k.hooks.on('report.before', owner, ({ state, draft }: { state: GameState; draft: ReportDraft }) => {
+    // 派工的報告：派的是出征（owner 是 idol、job 是 guard_march、ref 是哪一位偶像）：扣那位偶像這一週的動用次數一次
+    if (draft.action === AWAY_ASSIGN_ACTION) {
+      const beat = draft.timeline.find((b) => b.tag === AWAY_ASSIGN_ACTION && isRecord(b.data) && b.data.owner === owner && b.data.job === MARCH_ID)
+      const who = beat && isRecord(beat.data) && typeof beat.data.ref === 'string' ? beat.data.ref : undefined
+      if (!who || !Object.hasOwn(state.actors, who) || usesLeft(k, state, who) < 1) return undefined
+      return { changes: [{ op: 'idol.guard', who, used: 1 } as Change], lines: [`${actorName(state, who)}的親衛隊替你跑了這一趟。`] }
+    }
     if (draft.action !== EPISODE_ACTION) return undefined
     const trig = (draft.triggers ?? []).find((t) => t.point === EPISODE_TRIGGER)
     const host = typeof trig?.where?.host === 'string' ? trig.where.host : draft.actor
