@@ -51,7 +51,7 @@ docs/
 │   ├─ SKILL_TREES      技能樹的技能清單
 │   ├─ ENEMY_ROSTER     敵人名單
 │   ├─ EVENTS_CITY、ADULT_EVENTS、DEFEAT_EVENTS、LURE_EVENTS  城市事件、成人事件、戰敗事件、流竄 AI 的接觸
-│   ├─ BOND_QUESTS      親密任務線：夥伴的傾向主題任務、結局改描述、解鎖的日子
+│   ├─ BOND_QUESTS      親密任務線：夥伴、中間人、固定 NPC、非人的傾向主題任務與結局，一夜情、利益交換、反派的非自願線
 │   ├─ NIGHT_LESSONS    夜課
 │   └─ GUIDES           指南
 │
