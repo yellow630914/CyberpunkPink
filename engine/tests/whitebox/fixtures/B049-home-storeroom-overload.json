@@ -1,0 +1,10 @@
+{
+  "id": "B049-home-storeroom-overload",
+  "note": "B049：二級的家主室放兩個置物箱（各 12 種）、主室用途設倉庫（+25% 捨去 → 15）；第一個箱子裝滿 15 種；收走第二個（空的）箱子之後倉庫用途消失，第一個箱子用掉 15、容量 12。",
+  "seed": 7,
+  "setup": { "named": "m5_home", "options": { "noLodger": true, "bare": true } },
+  "steps": [
+    "進家", "擺 it_smk_box 在 (1,1)", "擺 it_smk_box 在 (3,1)", "setRoomUse a → storeroom", "站到第一個箱子旁、存 15 種不同的物品（item 內容的前 15 種）", "收走第二個箱子"
+  ],
+  "expect": { "after": "第一個箱子 used <= capacity，或收走第二個箱子被擋下" }
+}

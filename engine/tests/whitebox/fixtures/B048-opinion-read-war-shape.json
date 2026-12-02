@@ -1,0 +1,12 @@
+{
+  "id": "B048-opinion-read-war-shape",
+  "note": "B048：readWar 只看 raw.war 是不是物件。war 是 {}、或原本有一場戰役而 topic 被換成 null，opinionView／k.activity.active 丟 TypeError。",
+  "seed": 9,
+  "setup": { "named": "m5_opinion_basic" },
+  "inputs": [{ "type": "m5", "do": "opinion_start" }],
+  "corrupt": [
+    { "path": "ext.opinion.war", "value": {}, "throws": "opinionView：Cannot read properties of undefined (reading 'doujin')" },
+    { "path": "ext.opinion.war.topic", "value": null, "throws": "k.activity.active：Cannot read properties of null (reading 'name')" }
+  ],
+  "expect": { "opinionView": "{ active: false } 或正常的畫面資料", "k.activity.active": "不丟例外（壞的戰役當沒有）" }
+}

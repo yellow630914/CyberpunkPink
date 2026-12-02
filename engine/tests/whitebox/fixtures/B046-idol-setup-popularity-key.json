@@ -1,0 +1,8 @@
+{
+  "id": "B046-idol-setup-popularity-key",
+  "note": "B046：MEDIA_SETUPS.idol()（具名 m5_idol）建不起來：idolGame 用 setMeter(game, 'popularity', 45)，鍵預設 '_'，人氣是照人記的量表。",
+  "seed": 8,
+  "setup": { "named": "m5_idol" },
+  "inputs": [],
+  "expect": { "throws": "「人氣」的 key 要是人的 id", "fixed": "建得起來，偶像夥伴的人氣 45" }
+}

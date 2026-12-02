@@ -1,0 +1,10 @@
+{
+  "id": "B047-media-stage-cut-not-validated",
+  "note": "B047：變更 media.stage 的 add.cut 沒驗型別：add.cut 是 0、-1、1.5、true、{}、{a:1} 時 validate 放行、apply 丟 TypeError: b is not iterable。",
+  "seed": 8,
+  "setup": { "named": "m5_recorder" },
+  "change": { "op": "media.stage", "add": { "commission": "cm_x", "marks": [], "people": [], "factions": [], "cut": 0 } },
+  "badCut": [0, -1, 1.5, true, {}, { "a": 1 }],
+  "badCutNotInJson": ["NaN", "Infinity"],
+  "expect": { "validate": "回問題清單（非空）", "apply": "不丟例外" }
+}

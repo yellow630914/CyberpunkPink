@@ -1,0 +1,14 @@
+{
+  "id": "B045-text-name-substring",
+  "note": "B045：文字槽的名字驗證（checkTextOut）先把「可以出現的名字」從文字裡拿掉再找清單以外的角色；清單以外的角色名字裡含著一個可以出現的名字時（安娜貝爾含安娜、小安娜含安娜），拿掉之後就找不到它，AI 的字照收。由 engine/tests/pending/B045-text-name-substring.test.ts 讀。",
+  "seed": 4505,
+  "seed_note": "checkTextOut 是純函式、不碰亂數；seed 給 pending 測試裡的 fast-check 性質（任意的可出現名字 × 前後加字當成清單以外的角色），固定之後每次找到同一組反例。",
+  "spec": "AI_TASKS 4.8 節文字槽的驗證：「名字只能是可以出現的名字，且不能出現清單以外的角色」；不變式 755（含清單以外的具名角色：不寫回）",
+  "cases": [
+    { "limits": { "t": { "max": 40 } }, "raw": { "t": "安娜貝爾來了" }, "names": ["安娜"], "roster": ["安娜", "安娜貝爾"], "expect": "problems 有一條，提到「安娜貝爾」；out 是空的（不寫回）" },
+    { "limits": { "t": { "max": 40 } }, "raw": { "t": "小安娜來了" }, "names": ["安娜"], "roster": ["安娜", "小安娜"], "expect": "problems 有一條，提到「小安娜」" },
+    { "limits": { "t": { "max": 40 } }, "raw": { "t": "安娜來了" }, "names": ["安娜"], "roster": ["安娜", "安娜貝爾"], "expect": "對照：只提到可以出現的安娜，收（現在也收）" },
+    { "limits": { "t": { "max": 40 } }, "raw": { "t": "安娜貝爾來了" }, "names": ["主角"], "roster": ["安娜", "安娜貝爾", "主角"], "expect": "對照：可以出現的名字和它無關時擋得下來（現在也擋）" }
+  ],
+  "actual": "前兩筆 checkTextOut 回 { out: { t: '安娜貝爾來了' }, problems: [] }（和 { out: { t: '小安娜來了' }, problems: [] }）：照收、會寫回"
+}

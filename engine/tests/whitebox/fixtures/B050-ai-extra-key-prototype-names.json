@@ -1,0 +1,8 @@
+{
+  "id": "B050-ai-extra-key-prototype-names",
+  "note": "B050：checkTextOut／checkIntentPicks 用 `key in limits` 檢查多的欄位：constructor、toString、__proto__ 這些原型上的名字不算多的欄，照收（安靜地丟掉）。",
+  "seed": 0,
+  "text": { "limits": { "title": { "max": 10 } }, "raw": ["{\"title\":\"好\",\"constructor\":5}", "{\"title\":\"好\",\"toString\":1}", "{\"title\":\"好\",\"__proto__\":{\"a\":1}}"] },
+  "intent": { "fields": { "a": { "name": "a", "from": [{ "id": "x", "name": "x" }], "min": 1, "max": 1 } }, "raw": ["{\"a\":[\"x\"],\"toString\":[\"y\"]}", "{\"a\":[\"x\"],\"constructor\":[\"y\"]}"] },
+  "expect": "problems 非空（多的欄位整份不收）"
+}
