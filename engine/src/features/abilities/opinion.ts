@@ -264,7 +264,6 @@ function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id:
   if (ab.kind === 'reaction' && Array.isArray(col.effects)) {
     const u = opinionUse(ab)
     const spend = spendOf(k, u, grade)
-    if (!spend) return undefined
     const limit = limitOf(u)
     const base = {
       on: col.on as string | string[],
@@ -273,13 +272,17 @@ function passiveOf(k: Pick<Kernel, 'effects'>, state: GameState, held: Held, id:
       ...(typeof col.when === 'string' ? { when: col.when } : {}),
       effects: col.effects as OpEffect[],
     }
+    const either = u.either === true && isInt(u.edit) && u.edit > 0
+    // either：兩種付法是同一招——預留編輯點的那一個排前面（玩家預留了就走它），沒預留才看人情或錢；次數共用。
+    // 人情的功能沒裝（花人情沒有人能消耗）時，花人情那一種不回，只剩預留編輯點那一種
+    if (either && !spend) return { id, owner: OWNER, actor, name: ab.name, reacts: [{ ...base, cost: u.edit!, group: 'pay' }] }
+    if (!spend) return undefined
     const pay = {
       ...(spend.needs.length > 0 ? { need: forActor(all(spend.needs)!, actor) } : {}),
       ...(spend.out.length > 0 ? { out: spend.out } : {}),
     }
-    // either：兩種付法是同一招——預留編輯點的那一個排前面（玩家預留了就走它），沒預留才看人情或錢；次數共用
-    if (u.either === true && isInt(u.edit) && u.edit > 0) {
-      return { id, owner: OWNER, actor, name: ab.name, reacts: [{ ...base, cost: u.edit, group: 'pay' }, { ...base, ...pay, group: 'pay' }] }
+    if (either) {
+      return { id, owner: OWNER, actor, name: ab.name, reacts: [{ ...base, cost: u.edit!, group: 'pay' }, { ...base, ...pay, group: 'pay' }] }
     }
     const react: OpReact = { ...base, ...(isInt(u.edit) && u.edit > 0 ? { cost: u.edit } : {}), ...pay }
     return { id, owner: OWNER, actor, name: ab.name, reacts: [react] }
@@ -404,12 +407,12 @@ export function registerOpinion(k: Kernel): void {
 // ---- 內容載入之後：經 opinion.check 驗 ----
 
 /** 一個技能要交給 opinion.check 的資料（actor 用 _ 代：格式檢查不看人）。 */
-function draftsOf(ab: AbilityEntry): Array<{ what: 'move' | 'passive' | 'open'; data: unknown }> {
+function draftsOf(real: Pick<Kernel, 'effects'>, ab: AbilityEntry): Array<{ what: 'move' | 'passive' | 'open'; data: unknown }> {
   if (!opinionOn(ab)) return []
   const held: Held = { actor: '_', ab, col: ab.opinion! }
   const out: Array<{ what: 'move' | 'passive' | 'open'; data: unknown }> = []
-  // 檢查時不管有沒有人註冊 favor_spend：翻出來的格式要對
-  const k = { effects: { has: () => true } } as never
+  // 檢查的是實際會翻出來的樣子：人情的功能沒裝時，花人情的部分不翻（招灰掉、反應只剩預留編輯點），就不會去驗它的條件與效果
+  const k = { effects: { has: (kind: string) => real.effects.has(kind) } } as never
   if (ab.kind === 'active' && Array.isArray(ab.opinion!.effects)) {
     out.push({ what: 'move', data: moveOf(k, held, ab.id) })
   }
@@ -430,12 +433,12 @@ const askCheck = (k: Pick<Kernel, 'hooks'>, at: string, what: 'move' | 'passive'
  * 一個技能的輿論欄的問題（內容載入之後、ready 時查）：先看形狀；形狀對了再經 opinion.check 驗內容（沒有人回答，也就是 opinion 沒裝，就不驗）。
  * 訊息開頭是技能的 id。夜課延伸的、敵人的招牌行動不查。
  */
-export function opinionColumnProblems(k: Pick<Kernel, 'hooks'>, ab: AbilityEntry): string[] {
+export function opinionColumnProblems(k: Pick<Kernel, 'hooks' | 'effects'>, ab: AbilityEntry): string[] {
   if (ab.enemy || isNightId(ab.id)) return []
   const shape = opinionShapeProblems(ab).map((m) => `${ab.id}：${m}`)
   if (shape.length > 0) return shape
   if (hooksOf(k).owners('opinion.check').length === 0) return []
-  return draftsOf(ab).flatMap((d) => askCheck(k, ab.id, d.what, d.data))
+  return draftsOf(k, ab).flatMap((d) => askCheck(k, ab.id, d.what, d.data))
 }
 
 /** 一棵樹的共鳴裡的輿論欄的問題：形狀、樹在輿論戰有沒有效果、經 opinion.check 驗。 */
