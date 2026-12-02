@@ -2258,6 +2258,8 @@ export const useEngine = defineStore('engine', () => {
   const curtain = {
     /** 會員的全貌（邀請函、席次、會費、這一週的主打、今晚還能報幾場、每個席次能不能升與原因）；引擎的 memberView */
     member: (): curtainFx.MemberView | null => ask(() => curtainFx.memberView(game.k, game.state), null),
+    /** 檔期榜與月榜（M5-curtain-board）：這一週到現在的打賞、上一週的榜、月榜的累計與還剩幾週；別隊只有代號與數字 */
+    board: (): curtainFx.BoardView | null => ask(() => curtainFx.boardView(game.k, game.state), null),
     /** 簾口：現在站的位置不是簾口時報名不成立的原因；站在簾口或這一局沒有簾口這回事是 null（引擎的 doorBlock） */
     door: (): string | null => ask(() => curtainFx.doorBlock(game.k, game.state), null),
     interviewBlocks: (o: curtainFx.InterviewOpts): string[] => ask(() => curtainFx.interviewBlocks(game.k, game.state, o), ['現在談不了。']),
@@ -2465,8 +2467,8 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 直播（M5-ui-live；features/live）：全部轉接引擎的匯出；熱度、觀看數的中心值、目標有沒有達成、訂閱與打賞、能不能開都是引擎的答案，畫面不算 ----
-  const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false }
-  const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: 12, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false }
+  const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false, house: null }
+  const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: 12, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false, scene: false, scene_rounds: null }
   // ---- AI 的判讀與文字槽（M5-ai-media）：只包 Game.readIntent／fillTexts／textsIdle；AI 的結果只換成字與選項，判讀的退路、驗證、數字都是引擎的 ----
   const ai = {
     /** AI 總開關（引擎的設定） */
@@ -2503,6 +2505,9 @@ export const useEngine = defineStore('engine', () => {
     slotStart: (o: liveFx.SlotInput): Promise<ActOutcome> => commitDrafts(() => liveFx.slotStart(game.k, game.state, o), '時段直播'),
     slotEndBlock: (): string | null => ask(() => liveFx.slotEndBlock(game.k, game.state), '現在收不了播。'),
     slotEnd: (): Promise<ActOutcome> => commitDrafts(() => liveFx.slotEnd(game.k, game.state), '收播'),
+    /** 成人時段直播接單人場景（V66）：開始表演能不能做與原因（事件視窗還開著、場景開不起來……）；做了就 launch 一場單人場景 */
+    slotSceneBlock: (): string | null => ask(() => liveFx.slotSceneBlock(game.k, game.state), '現在開始不了表演。'),
+    slotScene: (): Promise<ActOutcome> => commitDrafts(() => liveFx.slotScene(game.k, game.state), '開始表演'),
     /** 規則表的數字（第一人稱的修正、標籤的上限）：畫面寫字用 */
     rules: (): liveFx.LiveRules => ask(() => liveFx.liveRules(game.k), liveFx.DEFAULT_LIVE_RULES),
     /** 最近收掉的那一場的結算卡；關掉之後是 null */
