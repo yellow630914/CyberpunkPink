@@ -95,7 +95,7 @@ describe('探針：媒體的一條鏈', () => {
     const give = (changes: Change[], action = 'probe.give'): void => { g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '探針的提交。' } }) }
     const addRec = (o: Rec): string => {
       give([{ op: 'media.add', record: { at: toMinutes(g.state.time), source: { kind: 'battle', ref: 'bx' }, label: '探針的一則紀錄', by: 'pc', grade: 3, type: 'battle', involves: { factions: [], people: [] }, marks: [], exclusive: true, pov: { kind: 'self_pov', who: 'pc' }, ...o } } as unknown as Change])
-      return Object.values(M().records).at(-1)!.id
+      return (Object.values(M().records).at(-1) as Rec).id
     }
     const giveFootage = (o: Rec): string => {
       const r = applyEffects(g, [{ kind: 'footage', ...o }])
@@ -186,7 +186,6 @@ describe('探針：媒體的一條鏈', () => {
     expect(fo(F.one).uses).toBe(1)
 
     // 地點：街上剪不了（MEDIA 3：住處或自己的轉播站）
-    const pol = (id: string, ang: string): string => cutPreview(k, g.state, { parts: [id], angle: ang }).block ?? ''
     const why0 = blocked('B0 不在住處（站在街上）剪片', () => cut(k, g.state, { parts: [F.crime], angle: 'documentary' }))
     notes.push(`B0 街上剪片被擋的原因：${why0}`)
     standAt(g, 'tw_tower', 'F1')
@@ -349,6 +348,28 @@ describe('探針：媒體的一條鏈', () => {
     await doUpload('D5 煽情片上架', clips.sensational!, false)
     await doUpload('D6 偽造素材剪的揭弊片上架', cFClip(), false)
     function cFClip(): string { return cF.id as string }
+    // 假料出事：公信力 −8（匿名也一樣）；匿名時敵對值不加。擲骰是 deriveRng 定的，所以一支一支剪、上架，直到各擲中一次（最多 25 支）
+    for (const anon of [false, true]) {
+      let found = false
+      for (let i = 0; i < 25 && !found; i++) {
+        const src = giveFootage({ type: 'crime', quality: 3, title: `假料第 ${i} 號`, forged: true, involves: { factions: ['f_hi'] } })
+        await step(`D8${anon ? 'b' : 'a'}-${i} 剪假料的揭弊`, () => cut(k, g.state, { parts: [src], angle: 'expose' }))
+        const ref = clipOf().id as string
+        const exp = upExpect(ref, { anon, rollHit: false })
+        const c0 = meter('credibility'); const h0 = meter('hostility', 'f_hi')
+        const rr = await step(`D8${anon ? 'b' : 'a'}-${i} 假料${anon ? '匿名' : ''}上架`, () => upload(k, g.state, { ref, anon }))
+        const beat = rr[0]!.timeline.find((b) => b.tag === 'media.upload')!.data as Rec
+        if (beat.roll <= beat.risk) {
+          found = true
+          same('P6', `假料${anon ? '匿名' : ''}出事（擲 ${beat.roll} ≤ 風險 ${beat.risk}）的公信力增減（上架的量 ${exp.cred}，再 −8）`, exp.cred - 8, meter('credibility') - c0, 'MEDIA 5.1「假料同時被拆穿，公信力 −8（匿名也一樣）」')
+          // 敵對值：一般 = 揭弊 +5 與出事 +5；匿名 = 都沒有
+          same('P6', `假料${anon ? '匿名' : ''}出事的敵對值增減`, anon ? 0 : 10, meter('hostility', 'f_hi') - h0, 'MEDIA 5.1「出事：涉及的每個勢力敵對值 +5（匿名沒有）」「揭弊 +5（匿名拿掉）」')
+          same('P6', `出事的結果名稱`, 'exposed', rr[0]!.outcome.result, '（報告 result：假料出事 = exposed）')
+          notes.push(`D8${anon ? 'b' : 'a'} 第 ${i} 支擲中：擲 ${beat.roll}／風險 ${beat.risk}；effects ${JSON.stringify(beat.effects)}`)
+        }
+      }
+      if (!found) notes.push(`D8${anon ? 'b' : 'a'} 25 支假料都沒有擲中風險（沒驗到假料出事的那一條）`)
+    }
     // 不剪的素材直接上架：沒有角度的單段片，看點 = 品質（名人 +1）、可信 = 品質 × 2（偽造 −3）、風險 = 勢力等級（偽造 +5）
     const raw = giveFootage({ type: 'scandal', quality: 3, title: '不剪的醜聞', involves: { factions: ['f_hi'] } })
     const mRaw = materialOf(k, g.state, raw)! as unknown as Rec
@@ -424,6 +445,10 @@ describe('探針：媒體的一條鏈', () => {
     const mf = materialOf(k, g.state, Object.keys(M().footage).at(-1)!)! as unknown as Rec
     same('G4', '偽造素材（不剪）的可信 = 品質 × 2 − 3、風險 = 2 + 5', [clamp(ff.quality * 2 - 3, 0, 10), 7], [mf.trust, mf.risk], 'MEDIA 5「偽造 −3」「風險＝2＋偽造 5」')
 
+    // 規格寫得含糊、引擎選了一種讀法的地方（不算不一致，列給設計書補一句）
+    notes.push('讀法 1（規格含糊）：MEDIA 5.1 公信力 =「無條件捨去（可信 − 5）÷ 2」。可信 4 時算出 −0.5、可信 2 時 −1.5：往 0 捨去得 0、−1（引擎的讀法，media/model.ts 的註解寫「往 0 捨去」），往下取整得 −1、−2。同一節的訂閱寫「往下取整」，兩處用字不同。本檔的期望值照引擎的讀法算，所以沒有記成不一致。')
+    notes.push('讀法 2（規格含糊）：MEDIA 2.2 表的「主角的 POV：親密、戰鬥類看點 +1」，引擎只給帶著 who 的 POV（錄影轉出來的素材有，效果 footage 給的、舊資料沒有）；事件、買來、偷來的戰鬥或親密素材因此沒有這一點看點。MEDIA 2.2 沒有說沒寫視角的素材算什麼視角。')
+    notes.push('沒有覆蓋到：撤退與失敗收回的紀錄轉素材（品質 −1，MEDIA 1.1，要走完副本）、直播留下的紀錄、多機位（需要兩個鏡頭）、館標籤的上架（via）、重剪成功的那一條（要頻道編制有「製作」）、AI 開著的剪輯與標題文字槽。這些在 tests/features/M5-media-*.test.ts 有驗收測試，本探針沒有重複。')
     // ================= 輸出 =================
     notes.push(`登錄表：${[...opKnown, ...kinds, ...effOn].join('；')}`)
     notes.push(`規則表 media_rule（實際讀到的）：upload ${JSON.stringify(rules.upload)}；sell ${JSON.stringify(rules.sell)}；deal ${JSON.stringify(rules.deal)}；keep ${JSON.stringify(rules.keep)}`)

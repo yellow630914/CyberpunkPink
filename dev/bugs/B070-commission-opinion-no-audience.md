@@ -1,0 +1,12 @@
+# B070：走了輿論面的委託做完，設計書說額外得到觀眾、公信力、人氣，實際三樣都沒給
+- 發現者：cpp-tester-probe（M5 收尾探針：一件輿論委託）
+- 嚴重度：小問題（沒有東西壞掉；是設計書的一句承諾沒有人兌現。若使用者決定那句是舊的，改設計書即可，不必改程式）
+- 規格出處：docs/systems/COMMISSIONS.md 第 8 節「路線與後果」的表：「有階段走了輿論 → 留下一個公開的敵人 → 額外得到：觀眾、公信力、人氣」。對照 docs/systems/OPINION.md 第 9 節：「委託副本裡只套議題的 `on_end` 與戰役外的支出，結果那一列與格子加成不給（副本自己的結果表是唯一來源，免得敵對值重複）」——把結果那一列拿掉之後，「副本自己的結果表」（COMMISSIONS 第 8 節）承諾的觀眾、公信力、人氣沒有人補上。
+- 實際行為：`OPINION_SETUPS.commission()`（短戰 → 現實 → 輿論，兩場輿論都贏，打到 `commission.finish`、`fixer.payout`）整趟下來：
+  - 兩份 `opinion.end` 的 changes 只有 `ext`、`opinion.war`、`rng`（沒有訂閱、公信力、人氣、打賞，這一半符合 OPINION 第 9 節）。
+  - `commission.finish` 只給了目標勢力（f_gang）敵對值 +11（現實面 5 + 3×強攻 1 = 8，輿論面「公開的敵人」`op_enemy_hostility` 3；符合「公開的敵人」那一欄）。
+  - 訂閱 1200 → 1200、公信力 55 → 55、人氣不變。`fallout()`（`features/commission/close.ts`）沒有任何一路給這三樣。
+  - 對照：走了現實有「實體的戰利品」（`battle.end` 的現金）、走了內海有資料；只有輿論那一列的「額外得到」是空的。
+- 重現：`engine/tests/probe/bugs-B070-B071.probe.test.ts`（`it.fails`，修好之後改成 `it`）；追蹤紀錄 dev/probes/opinion-2026-12-02.md 第一個部分最後的「規格第 8 節的『走了輿論』後果對帳」。種子與情境：`OPINION_SETUPS.commission()`（種子 6）。
+- 可能的位置（只寫推測，不改）：`features/commission/close.ts` 的 `fallout`／`finishChanges`（算結算的地方）要加一條「有階段走了輿論而且贏了：給訂閱、公信力、人氣」（量表在，只要有 `subs`／`credibility`／`popularity` 就給），數字放 `commission_rule`（和 `op_enemy_hostility` 並排）；或把 COMMISSIONS 第 8 節那一格改成只寫「一個公開的敵人」（要使用者決定：委託裡打輿論戰要不要漲頻道的數字）。
+- 狀態：開著。

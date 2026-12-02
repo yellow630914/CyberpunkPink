@@ -1,0 +1,12 @@
+# B071：非最後階段的輿論戰輸了，設計書說對手勢力另加敵對值 +3，實際沒有；`op_enemy_hostility` 改成在「做完」時加給目標勢力
+- 發現者：cpp-tester-probe（M5 收尾探針：一件輿論委託）
+- 嚴重度：小問題（數字小、設計書那一句也有兩種讀法；但欄位名稱與時機跟設計書對不上）
+- 規格出處：docs/systems/COMMISSIONS.md 第 2.3 節「沒贏的後果」：「非最後階段的輿論戰輸了，給警戒 +10、目標勢力敵對值 +3（欄位 `op_lost_alert`、`op_lost_hostility`），接著走里程碑；**對手勢力另加敵對值 +3（`op_enemy_hostility`）**」。
+- 實際行為：第一階段的短戰（對手 `foe.faction = f_corp`，目標勢力 `target_faction = f_gang`）輸了：
+  - 警戒 +10、目標勢力 f_gang 敵對值 +3、接著走里程碑：符合。
+  - 對手勢力 f_corp 的敵對值 +0：和設計書「另加 +3」不符。
+  - `op_enemy_hostility` 實際只在 `fallout()`（`features/commission/close.ts` 約 95 行）用：整件委託**做完**（`commission.finish`）時、有階段走了輿論、一律加給**目標勢力**，不看輸贏、一件委託一次；委託失敗（被收買、被帶走、最後一戰輸、撤退）時根本沒有 `finish`，所以失敗時這一項不會給。欄位註解（`model.ts` 260 行）寫的是「路線的後果：目標勢力多一個公開的敵人」，和設計書 2.3 節那句「對手勢力」「輸了」是兩件事。
+  - 另：`op_bribe_favor`（設計書同一句、`commission_rule` 欄位）沒有任何程式讀它；收買扣委託人好感用的是 opinion 自己的 `bribe.favor`（探針看到 −5，數字剛好相同，所以現在看不出來）。
+- 重現：`engine/tests/probe/bugs-B070-B071.probe.test.ts`（`it.fails`，修好之後改成 `it`）；追蹤紀錄 dev/probes/opinion-2026-12-02.md 的「C1：第一階段（非最後階段）輸了」。情境：`libraryGame` ＋ 自帶的委託（`OP_COMMISSION` 複本，第一階段對手 `f_corp` 強度 3 追擊）。
+- 可能的位置（只寫推測，不改）：`features/commission/close.ts` 的 `opinionEnd`（`outcome === 'lost'` 那一支）：在給目標勢力 +`op_lost_hostility` 之後，對 `run.opinion` 記下的對手勢力（`result.foe_faction`，face.opinion 交回時要多帶；現在 `result` 沒有）再加 +`op_enemy_hostility`；`fallout()` 的「公開的敵人」那一項要和它分清楚（同一個欄位不能兩個意思）。先要使用者決定設計書那句到底是哪一種（2.3 節是「輸了、對手勢力」，第 8 節是「走了輿論、公開的敵人」），再改程式或設計書。
+- 狀態：開著。
