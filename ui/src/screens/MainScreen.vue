@@ -260,6 +260,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn" data-rest @click="ui.openRoot('rest')">休息</button>
             <button type="button" class="btn" :class="{ pri: diving }" data-dive @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
             <button type="button" class="btn" @click="ui.openRoot('live')">直播</button>
+            <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :title="e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力'" @click="router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
             <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>
           </div>
         </section>

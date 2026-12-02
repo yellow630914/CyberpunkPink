@@ -127,7 +127,7 @@ export interface OpinionEndCard {
   /** 報告變更的每一行（引擎的 k.changes.describe） */
   changes: string[]
   /** 結束前最後一次看到的戰役（戰役在同一份報告裡結束時，結果還沒寫進去：分數是那時的） */
-  war: opinionFx.OpinionView | null
+  war: Extract<opinionFx.OpinionView, { active: true }> | null
   /** 報告帶出去的後續（被帶走：戰敗的入口） */
   launched: boolean
 }
@@ -245,12 +245,14 @@ export const useEngine = defineStore('engine', () => {
    * 輿論戰（M5-ui-opinion）：進行中每次提交抄一份引擎的 opinionView；戰役在同一份報告裡結束（認輸、收買、被帶走）時，結果卡用結束前最後一眼的棋盤。
    * 結束那一份報告進來時（opinion.end、concede、bribe、visit、accept、outsource）收成一張結算卡給畫面。不算任何東西：數字與句子都是引擎的報告。
    */
-  const warMemo = shallowRef<opinionFx.OpinionView | null>(null)
+  const warMemo = shallowRef<Extract<opinionFx.OpinionView, { active: true }> | null>(null)
   const opinionEnd = shallowRef<OpinionEndCard | null>(null)
   let endSeq = 0
   const OPINION_ENDERS = new Set(['opinion.end', 'opinion.concede', 'opinion.bribe', 'opinion.visit', 'opinion.accept', 'opinion.outsource'])
   function rememberWar(): void {
-    if (opinionFx.readWar(game.state)) warMemo.value = opinionFx.opinionView(game.k, game.state)
+    if (!opinionFx.readWar(game.state)) return
+    const v = opinionFx.opinionView(game.k, game.state)
+    if (v.active) warMemo.value = v
   }
   function recordOpinionEnd(reports: Report[]): void {
     if (opinionFx.readWar(game.state)) return
@@ -2393,7 +2395,7 @@ export const useEngine = defineStore('engine', () => {
     /** 開戰（自己發起）：setup 照引擎的格式；desk 與 bring 是準備畫面選的 */
     start: (setup: opinionFx.OpinionSetup): Promise<ActOutcome> => commitDrafts(() => opinionFx.startWar(game.k, game.state, setup, { by: 'shell' }), '開戰'),
     startBlock: (setup: opinionFx.OpinionSetup): string | null => ask(() => { try { opinionFx.skeleton(game.k, game.state, setup, { by: 'shell' }); return game.blockOf('opinion.start') } catch (e) { return reasonOf(e) } }, '現在開不了。'),
-    play: (index: number, cell?: string): Promise<ActOutcome> => commitDrafts(() => opinionFx.playCard(game.k, game.state, { index, ...(cell !== undefined ? { cell } : {}) }), '出牌'),
+    play: (index: number, o: { cell?: string; actor?: string } = {}): Promise<ActOutcome> => commitDrafts(() => opinionFx.playCard(game.k, game.state, { index, ...(o.cell !== undefined ? { cell: o.cell } : {}), ...(o.actor !== undefined ? { actor: o.actor } : {}) }), '出牌'),
     move: (input: opinionFx.MoveInput): Promise<ActOutcome> => commitDrafts(() => opinionFx.useMove(game.k, game.state, input), '用招'),
     capture: (cell: string): Promise<ActOutcome> => commitDrafts(() => opinionFx.capture(game.k, game.state, { cell }), '佔領'),
     /** 結束回合；reserve 是勾了「留給反應」的那幾個（view.reserve 的 key） */
@@ -2401,6 +2403,8 @@ export const useEngine = defineStore('engine', () => {
     endTurnBlock: (reserve: string[] = []): string | null => ask(() => opinionFx.endTurnBlock(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '現在結束不了回合。'),
     /** 收買的卡：接受或拒絕 */
     answerBribe: (accept: boolean): Promise<ActOutcome> => commitDrafts(() => opinionFx.answerBribe(game.k, game.state, { accept }), accept ? '收下收買' : '回絕收買'),
+    /** 找上門時留守的人（隊伍裡沒坐編輯台的；引擎的 stayOf）：名字 */
+    stay: (): string[] => ask(() => { const w = opinionFx.readWar(game.state); return w ? opinionFx.stayOf(game.state, w).map((id) => game.state.actors[id]?.name ?? id) : [] }, []),
     /** 找上門：結算（沒有選擇） */
     resolveVisit: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.resolveVisit(game.k, game.state), '找上門'),
     concedeBlock: (): string | null => ask(() => opinionFx.concedeBlock(game.k, game.state), '現在不能認輸。'),

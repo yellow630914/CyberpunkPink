@@ -57,6 +57,12 @@ watch(() => eng.net.view()?.id ?? null, (id) => {
   if (id && !NET_ELSEWHERE.has(route.path)) void netRouter.push('/subnet')
 }, { immediate: true })
 
+// ---- 引擎開了一場輿論戰（自己發起、委託副本的輿論面、事件）：畫面換到輿論戰（M5-ui-opinion）。照進行中的活動換，不照按鈕；讀檔讀到一半在打的也一樣 ----
+const opinionRouter = useRouter()
+watch(() => eng.opinion.view().active, (on) => {
+  if (on && !BATTLE_ELSEWHERE.has(route.path)) void opinionRouter.push({ path: '/opinion', query: { from: route.fullPath } })
+}, { immediate: true })
+
 // ---- 簾後館落幕之後（M4-ui-curtain）：引擎有等著處理的一筆（補演的確認、三條路）就把簾後館的對話框打開；戰鬥、場景、標題那幾頁自己管（回到主畫面時再開） ----
 watch(() => [eng.curtain.fall()?.step ?? null, route.path] as const, ([step, path]) => {
   if (step && !BATTLE_ELSEWHERE.has(path) && !eng.inBattle && !eng.scene.active() && ui.top?.name !== 'curtain') ui.openRoot('curtain')

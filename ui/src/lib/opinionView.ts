@@ -52,5 +52,7 @@ export function logTone(action: string, tag: string | null): 'me' | 'foe' | 'not
 /** 回到發起的那一頁：from 沒給時，在副本裡回副本頁，否則回主畫面 */
 export const returnTo = (from: string, inCommission: boolean): string => (from && from.startsWith('/') && !from.startsWith('/opinion') ? from : inCommission ? '/commission' : '/')
 
+/** 引擎的 opinionView 在局中的那一支 */
+export type ActiveView = Extract<OpinionView, { active: true }>
 /** 從引擎的 opinionView 取在局中的那一支（沒有戰役是 null） */
-export const activeOf = (v: OpinionView): Extract<OpinionView, { active: true }> | null => (v.active ? v : null)
+export const activeOf = (v: OpinionView): ActiveView | null => (v.active ? v : null)

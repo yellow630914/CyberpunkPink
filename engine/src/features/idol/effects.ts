@@ -62,7 +62,7 @@ export function installEffects(k: Kernel): void {
 }
 
 export function installConditions(k: Kernel): void {
-  const whoOf = (c: GuardTierCondition, ctx: ConditionCtx): string | undefined => c.who ?? ctx.actor ?? ctx.state.pc
+  const whoOf = (c: GuardTierCondition, ctx: ConditionCtx): string | undefined => c.who ?? ctx.actor ?? ctx.state.pc ?? undefined
   k.conditions.register<GuardTierCondition>({
     kind: 'guard_tier', owner: OWNER,
     validate: (raw) => {
@@ -77,6 +77,6 @@ export function installConditions(k: Kernel): void {
       const tier = guardTier(k, ctx.state, who)
       return (c.min === undefined || tier >= c.min) && (c.max === undefined || tier <= c.max)
     },
-    describe: (c) => `親衛隊的級${rangeText(c)}`,
+    describe: (c) => (c.min !== undefined && c.max === undefined ? `親衛隊要在 ${c.min} 級以上` : c.max !== undefined && c.min === undefined ? `親衛隊要在 ${c.max} 級以下` : `親衛隊的級${rangeText(c)}`),
   })
 }

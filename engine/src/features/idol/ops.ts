@@ -15,7 +15,6 @@ const write = (state: GameState, fn: (s: IdolState) => void): void => {
 const whoOk = (v: unknown): v is string => isText(v) && v !== '__proto__'
 
 export function installOps(k: Kernel): void {
-  void k
   k.changes.register<Change & { who: string; used?: number; far?: number; bonus?: number }>({
     op: 'idol.guard', owner: OWNER,
     validate: (s, c) => {
