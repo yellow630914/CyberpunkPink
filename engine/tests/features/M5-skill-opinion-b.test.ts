@@ -42,7 +42,7 @@ import { hackFeature } from '../../src/features/hack'
 import { liveFeature } from '../../src/features/live'
 import { mediaFeature } from '../../src/features/media'
 import { netcombatFeature } from '../../src/features/netcombat'
-import { OPINION_CELLS, capture, concede, defenseOf, deskOptions, endTurn, movesView, opinionFeature, planCapture, playCard, readWar, useMove, moveBlock } from '../../src/features/opinion'
+import { OPINION_CELLS, cardOf, cardText, capture, concede, defenseOf, deskOptions, endTurn, movesView, opinionFeature, planCapture, playCard, readWar, settle, useMove, moveBlock } from '../../src/features/opinion'
 import type { Cell, War } from '../../src/features/opinion'
 import { summonsFeature } from '../../src/features/summons'
 import { makeGame, METER_CONTENT } from '../../src/testkit'
@@ -187,8 +187,9 @@ function tune(g: G, o: { you?: number; foe?: number; wind?: number; hand?: strin
   if (o.ep !== undefined) w.desk[0]!.ep = o.ep
 }
 /** 一場乾淨的戰役：主角一個人坐編輯台，聲量、風向都是 0，手牌換成指定的，編輯點補滿。 */
-function war(o: Opts & { foe?: string; hand?: string[]; ep?: number; cells?: [Cell[], Cell[]]; setup?: Rec } = {}): G {
+function war(o: Opts & { foe?: string; hand?: string[]; ep?: number; cells?: [Cell[], Cell[]]; setup?: Rec; favors?: Change[] } = {}): G {
   const g = make(o)
+  if (o.favors) give(g, o.favors) // 開戰前給（輿論戰進行中別的報告進不來）
   begin(g, { foe: o.foe ?? 'pr_idle', ...(o.setup ?? {}) })
   tune(g, { you: 0, foe: 0, wind: 0, hand: o.hand ?? [], ...(o.ep !== undefined ? { ep: o.ep } : { ep: W(g).desk[0]!.ep_max }) })
   if (o.cells) setCells(g, ...o.cells)
@@ -252,7 +253,7 @@ describe('資料：兩棵樹的輿論欄逐條寫成測試資料，載得進來�
   it('裝進真的 abilities 與 opinion 與 favors（opinion 回答 opinion.check）：連內海欄一起載得進來（M3 的那一組功能），沒有問題', () => {
     const SKILLS = ['firearms', 'brawl', 'interface', 'sync', 'composure', 'seduce', 'negotiate', 'perform'].map((id) => ({ id, name: id, attr: 'charm', desc: id }))
     const k = createKernel([combatFeature, deckFeature, netcombatFeature, hackFeature, summonsFeature, abilitiesFeature, mediaFeature, toy, favorsFeature, opinionFeature])
-    k.content.loadPack({ id: 'rules', content: { skill: SKILLS, battle_status: [...TEST_STATUSES, { id: 'focused', name: '被集火', desc: '被集火。', mods: { hit_against: 1 }, until: 'source_turn_start', turns: 1, kind: 'mark' }, { id: 'pacified', name: '被安撫', desc: '被安撫。', until: 'own_turn_end', turns: 1, kind: 'control' }, { id: 'suppressed', name: '被壓制', desc: '被壓制。', until: 'own_turn_end', turns: 1, kind: 'control' }, { id: 'drowsy', name: '昏沉', desc: '昏沉。', turn_start: { ap: -1 }, once: true, until: 'battle_end', kind: 'debuff' }, ...(['weapon', 'defense', 'tool'] as const).map((s) => ({ id: `jam_${s}`, name: s, desc: s, until: 'own_turn_end', turns: 1, kind: 'debuff' }))] } } as unknown as ContentPack)
+    k.content.loadPack({ id: 'rules', content: { skill: SKILLS, battle_status: [...TEST_STATUSES, { id: 'focused', name: '被集火', desc: '被集火。', mods: { hit_against: 1 }, until: 'source_turn_start', turns: 1, kind: 'mark' }, { id: 'pacified', name: '被安撫', desc: '被安撫。', until: 'own_turn_end', turns: 1, kind: 'control' }, { id: 'drowsy', name: '昏沉', desc: '昏沉。', turn_start: { ap: -1 }, once: true, until: 'battle_end', kind: 'debuff' }, ...(['weapon', 'defense', 'tool'] as const).map((s) => ({ id: `jam_${s}`, name: s, desc: s, until: 'own_turn_end', turns: 1, kind: 'debuff' }))] } } as unknown as ContentPack)
     k.content.loadPack(pack(BOTH))
     expect(() => readyFeatures(k)).not.toThrow()
   })
@@ -434,14 +435,17 @@ describe('名媛：入戲（逐條在真的輿論戰裡用一次）', () => {
     expect(W(g).desk[0]!.ep).toBe(ep - 1)
     expect(W(g).foe_state.pr_mod).toBe(-2)
     expect(pts(g)).toBe(base - 2)
-    // 第二次、第三次：每場 2 次
+    // 第二次：下一回合再用一次；第三次：每場 2 次，用完了
     tune(g, { ep: 9 })
     use(g, SO('honey_pot'))
-    use(g, SO('honey_pot'))
     expect(blocked(g, SO('honey_pot'))).toContain('這一場的次數用完了')
-    // 最少 0：兩次疊起來是 −4，強度 1 的對手 2 點，不會變成負的
-    expect(W(g).foe_state.pr_mod).toBe(-4)
-    expect(pts(g)).toBe(Math.max(0, base - 4))
+    expect(pts(g)).toBe(base - 2)
+    // 最少 0：同一回合疊兩次是 −4，強度 1 的對手 2 點，不會變成負的
+    const h = war({ equip: [SO('honey_pot')], ep: 9 })
+    use(h, SO('honey_pot'))
+    use(h, SO('honey_pot'))
+    expect(W(h).foe_state.pr_mod).toBe(-4)
+    expect(pts(h)).toBe(Math.max(0, base - 4))
   })
 
   it('第二張臉：開場手牌 +1', () => {
@@ -479,6 +483,9 @@ describe('名媛：入戲（逐條在真的輿論戰裡用一次）', () => {
     g.commit(d)
     expect(cred(g)).toBe(50) // 同樣骰 5：有入骨，不被拆穿
     expect(W(g).wind).toBe(0)
+    // 牌的說明跟著縮小：沒有入骨 5 以下，有入骨 3 以下
+    expect(cardText(plain.k, plain.state, W(plain), cardOf(plain.k, W(plain), 'card_army')!)).toContain('5 以下')
+    expect(cardText(g.k, g.state, W(g), cardOf(g.k, W(g), 'card_army')!)).toContain('3 以下')
     // 骰 3 還是被拆穿
     const h = mk([SO('deep_in_role')])
     h.commit(scan(h, () => playCard(h.k, h.state, { index: 0 }), (x) => rollOf(x) === 3))
@@ -623,9 +630,11 @@ describe('掮客：人面（逐條在真的輿論戰裡用一次）', () => {
     expect([W(g).captures, W(g).xcap]).toEqual([2, [{ def: -1, any: false }]])
     cap(g, 'wall')
     const before = W(g).voice.you
-    const def = defenseOf(W(g), 'relay', 'you')
+    const base = defenseOf(W(g), 'relay', 'you')
+    const planned = planCapture(W(g), 'relay') as { plan: { def: number } }
+    expect(planned.plan.def).toBe(Math.max(0, base - 1)) // 多佔的那一次防守 −1
     cap(g, 'relay')
-    expect(before - W(g).voice.you).toBe(Math.max(0, def - 1) === def - 1 ? def - 1 : 0)
+    expect(before - W(g).voice.you).toBe(planned.plan.def)
     expect(W(g).cells.relay.owner).toBe('you')
   })
 
@@ -678,18 +687,16 @@ describe('掮客：人面（逐條在真的輿論戰裡用一次）', () => {
 // ===================================================================================================================
 describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情）', () => {
   const owes = (o: Opts & { favors?: Change[] } = {}) => {
-    const g = war({ tree: 'fixer', equip: [BK('city_owes_me')], tier: 5, ...o })
-    if (o.favors) give(g, o.favors)
-    return g
+    return war({ tree: 'fixer', equip: [BK('city_owes_me')], tier: 5, ...o })
   }
 
   it('有一個大人情才用得了（原因寫出來）；用了：佔一格沒人的（不必相鄰、不扣聲量），對手第一回合的公關點 −2；人情在結算時才少一個', () => {
     const none = owes()
-    expect(blocked(none, BK('city_owes_me'), { cell: 'wall' })).toMatch(/人情/)
+    expect(blocked(none, BK('city_owes_me'), { cell: 'wall' })).toBe('要有人欠你一個大人情。')
     const g = owes({ favors: favorAdd(1, 'big') })
     expect(favorLeft(g, 'big')).toBe(1)
     const mv = movesView(g.k, g.state).moves.find((m) => m.id === BK('city_owes_me'))!
-    expect(mv.pick).toHaveLength(9)
+    expect(mv.pick).toEqual((Object.keys(W(g).cells) as Cell[]).filter((c) => W(g).cells[c].owner === null))
     expect(blocked(g, BK('city_owes_me'))).toContain('要選一格')
     expect(blocked(g, BK('city_owes_me'), { cell: 'nope' })).toContain('不是格子的 id')
     // 已經有人佔的格子不能選
@@ -697,12 +704,12 @@ describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情�
     expect(blocked(g, BK('city_owes_me'), { cell: taken })).toContain('已經')
     // 沒人佔的格子：不必相鄰
     const empty = (Object.keys(W(g).cells) as Cell[]).filter((c) => W(g).cells[c].owner === null)
-    expect(empty.length).toBeGreaterThan(0)
-    const far = empty.find((c) => !('plan' in planCapture({ ...W(g), voice: { you: 0, foe: 0 } }, c)) ) ?? empty[0]!
+    const far = empty.find((c) => { const r = planCapture(W(g), c); return 'why' in r && r.why.includes('不相鄰') })
+    expect(far, '開場的棋盤上有一格沒人佔、而且和你的格子不相鄰').toBeDefined()
     const ep = W(g).desk[0]!.ep
     const voice = W(g).voice.you
-    use(g, BK('city_owes_me'), { cell: far })
-    expect(W(g).cells[far].owner).toBe('you')
+    use(g, BK('city_owes_me'), { cell: far! })
+    expect(W(g).cells[far!].owner).toBe('you')
     expect(W(g).voice.you).toBe(voice) // 不扣聲量
     expect(W(g).desk[0]!.ep).toBe(ep) // 不花編輯點
     expect(W(g).foe_state.pr_mod).toBe(-2)
@@ -712,7 +719,7 @@ describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情�
     expect(favorLeft(g, 'big')).toBe(0)
     // 小人情不能代替大人情
     const small = owes({ favors: favorAdd(2, 'small') })
-    expect(blocked(small, BK('city_owes_me'), { cell: 'wall' })).toMatch(/人情/)
+    expect(blocked(small, BK('city_owes_me'), { cell: 'wall' })).toBe('要有人欠你一個大人情。')
   })
 
   it('只能在戰役一開始用（when: round <= 1）：第二回合起灰掉，原因寫出時機；每場 1', () => {
@@ -744,7 +751,6 @@ describe('全城欠我：開場佔一格（OPINION 第 6 節：掮客的人情�
 describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律師函、下架、降流', () => {
   const guardG = (o: Opts & { foe?: string; favors?: Change[]; voice?: number; ep?: number } = {}) => {
     const g = war({ tree: 'fixer', equip: [BK('block')], tier: 2, foe: o.foe ?? 'pr_mute', ...o })
-    if (o.favors) give(g, o.favors)
     tune(g, { you: o.voice ?? 5 })
     return g
   }
@@ -758,9 +764,13 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
     expect(p.reacts![0]!.need).toBeUndefined()
     expect(p.reacts![1]).toMatchObject({ group: 'pay', limit: { per: 'war', n: 2 }, need: { kind: 'has_favor', dir: 'owed_to_pc', size: 'small' }, out: [{ kind: 'favor_spend', dir: 'owed_to_pc', size: 'small' }] })
     expect(p.reacts![1]!.cost).toBeUndefined()
-    // 沒有人情的功能（沒有效果 favor_spend）：只剩預留編輯點那一個（換成「花人情才有」的版本會整個不回，見下一條）
+    // 沒有人情的功能（沒有效果 favor_spend）：只剩預留編輯點那一個（只花人情的版本會整個不回，見最後一條）
     const bare = war({ tree: 'fixer', equip: [BK('block')], tier: 2, noFavors: true })
-    expect(W(bare).passives.some((x) => x.id === BK('block'))).toBe(false)
+    const only = W(bare).passives.find((x) => x.id === BK('block'))!.reacts!
+    expect(only).toHaveLength(1)
+    expect(only[0]).toMatchObject({ cost: 1, group: 'pay' })
+    expect(only[0]!.need).toBeUndefined()
+    expect(only[0]!.out).toBeUndefined()
   })
 
   it('用人情擋降流：對手的降流無效（聲量不變、它花的公關點照扣），少一個小人情（結算時）；沒有人情就沒有這一擋', () => {
@@ -838,18 +848,30 @@ describe('擋（反應）：用人情，或預留編輯點，抵銷對手的律�
 
 // ===================================================================================================================
 describe('花的錢與人情在結算時一起扣（戰役外的後果 out）', () => {
-  it('戰役打完（回合用完）、認輸、被收買：out 都套（花的錢扣、人情少）；出牌前就用了的招在中途放棄也扣', () => {
-    // 回合用完
+  it('戰役打完（回合用完，要再按一次結算）與認輸：out 都套（花的錢扣、人情少）；中途放棄也扣', () => {
+    // 回合用完：分出勝負之後、結算那一份報告才扣
     const g = war({ tree: 'fixer', equip: [BK('a_bit_more')], tier: 2, cash: 5000 })
+    const cost = 200 * W(g).grade
     use(g, BK('a_bit_more'))
     while (W(g).turn !== 'ended') turn(g)
     expect(W(g).result).toBeDefined()
-    expect(g.state.money.cash).toBe(5000 - 200 * W(g).grade)
-    // 認輸
+    expect(g.state.money.cash).toBe(5000)
+    const d = first(g.commit(settle(g.k, g.state)))
+    expect(g.state.money.cash).toBe(5000 - cost)
+    expect(beats(d, 'opinion.after')[0]!.data.effects).toEqual(expect.arrayContaining([{ kind: 'cash', amount: -cost }]))
+    // 認輸（中途放棄）：同一份報告裡扣
     const h = war({ tree: 'fixer', equip: [BK('a_bit_more')], tier: 2, cash: 5000 })
     use(h, BK('a_bit_more'))
+    expect(h.state.money.cash).toBe(5000)
     h.commit(concede(h.k, h.state))
-    expect(h.state.money.cash).toBe(5000 - 200 * W(h).grade)
+    expect(h.state.money.cash).toBe(5000 - cost)
+    // 花人情的招一樣：認輸時用掉
+    const f = war({ tree: 'fixer', equip: [BK('city_owes_me')], tier: 5, favors: favorAdd(1, 'big') })
+    const spot = (Object.keys(W(f).cells) as Cell[]).find((c) => W(f).cells[c].owner === null)!
+    use(f, BK('city_owes_me'), { cell: spot })
+    expect(favorLeft(f, 'big')).toBe(1)
+    f.commit(concede(f.k, f.state))
+    expect(favorLeft(f, 'big')).toBe(0)
   })
 
   it('已知的洞：need 只看現在的現金，同一場兩次的第二次不看第一次的扣款；結算時扣的錢不會超過手上有的（扣到 0 為止，不變成負的）', () => {
@@ -932,7 +954,7 @@ describe('這一張補的介面（寫不出來的鍵）：單獨驗一遍', () =
   })
 
   it('反應的 group：同一個被動裡寫同一個 group 的反應共用次數（技能自己的次數合算）', () => {
-    const g = war({ tree: 'fixer', equip: [BK('block')], tier: 2, favorsToo: undefined } as never)
+    const g = war({ tree: 'fixer', equip: [BK('block')], tier: 2 })
     const react = W(g).passives.find((p) => p.id === BK('block'))!.reacts!
     expect(react.map((r) => r.group)).toEqual(['pay', 'pay'])
   })

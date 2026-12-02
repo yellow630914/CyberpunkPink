@@ -148,6 +148,8 @@ export const favorsFeature: Feature = {
         ...(raw.size === undefined || isSize(raw.size) ? [] : [`size 只能是 ${SIZES.join('、')}`]),
       ],
       test: (c, { state }) => !!state.pc && favorsOf(state)[c.dir].some((f) => (c.who === undefined || f.who === c.who) && (c.size === undefined || f.size === c.size)),
+      // 灰掉的原因（技能花人情用不了時看得到，例：「這一招要有人欠你一個大人情」）
+      describe: (c) => (c.dir === 'owed_to_pc' ? `要有人欠你一個${c.size ? SIZE_NAME[c.size] : ''}人情` : `要欠別人一個${c.size ? SIZE_NAME[c.size] : ''}人情`),
     })
 
     const names: Record<FavorSize, string> = { small: '小人情', mid: '中人情', big: '大人情' }
