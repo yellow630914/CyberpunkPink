@@ -226,7 +226,7 @@
    - 把手拿開，說今晚到這裡就好（定力 10）：不進場景，喬別過頭說「少囉嗦」，耳根紅到領子，親密度 +3，`bq_jo_arm`。
    - 完成：`bq_jo_2`。
 3. **長官**｜at `block` 東側（彈殼樓上）｜條件：`bq_jo_2`、深夜｜kind `choice`。喬把那件駁船駕駛的深藍色防水外套從櫃子裡拿出來穿上，領口的反光條已經褪色。她說被人用命令口氣叫「長官」的時候，她會愣一下，然後不反對，問主角敢不敢。
-   - 用平穩的口氣下令（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,jo]]、`start_position`=跪姿（主角站著或坐著，喬跪在面前，夜課「准你稍息」在這一場用得到）。`bq_jo_order`，立起 `bq_jo_end_coat`。
+   - 用平穩的口氣下令（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,jo]]、`start_position`=跪姿（主角站著或坐著，喬跪在面前，夜課「立正」在這一場用得到）。`bq_jo_order`，立起 `bq_jo_end_coat`。
    - 讓她反過來叫你長官（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（喬是 A）。`bq_jo_arm2`，立起 `bq_jo_end_coat`。
    - 不玩這個（定力 10）：喬把外套掛回去，坐到床邊，說今晚不用演。立起 `bq_jo_end_arm`。
    - 完成：`bq_jo_3`、`bq_jo_life_on`。
@@ -1428,7 +1428,7 @@
    - 完成：`bq_fengfeng_2`。
    - **退化**（`tendency:護士` 關掉）：她穿平常的墨綠色手術服，沒有「看診」的口氣，場景照進，不帶 `護士`。
 3. **最小的那一格**｜at `block` 四號塔（診所）｜條件：`bq_fengfeng_2`、深夜｜kind `choice`。縫縫把冰箱最下層那個保溫盒拿出來，裡面是一支一毫升的針筒，她說這是藥單上最輕的一種：它只讓皮膚變得更敏感，兩個小時就會退。她把針筒放在桌上，請主角決定要不要用，用的話，劑量由兩個人一起定。
-   - 用四分之一（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,fengfeng]]、`start_position`=並躺（縫縫是 A，她隨時一手按在主角的脈搏上，隨時可以停；夜課「喊停」在這一場不扣行動點）。`bq_fengfeng_dose`，立起 `bq_fengfeng_end_dose`。
+   - 用四分之一（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,fengfeng]]、`start_position`=並躺（縫縫是 A，她隨時一手按在主角的脈搏上，隨時可以停；夜課「讓我喘一下」在這一場用得到）。`bq_fengfeng_dose`，立起 `bq_fengfeng_end_dose`。
    - 兩個人各用一點（醫療 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=交纏。`bq_fengfeng_dose`，立起 `bq_fengfeng_end_dose`。失敗：劑量算錯一格，場景改成她替主角冰敷到天亮，親密度 +2，立起 `bq_fengfeng_end_coat`。
    - 不用，把針筒放回冰箱（定力 10）：不進場景，縫縫沉默了一會兒，說「好，那我再算一遍」，立起 `bq_fengfeng_end_coat`。
    - 完成：`bq_fengfeng_3`、`bq_fengfeng_life_on`。
@@ -1467,7 +1467,7 @@
    - 提醒她還有一份報告（定力 10）：她的肩膀縮回去，說對，她應該先把報告做完，親密度 −2，三天後再試。
    - 完成：`bq_haruka_1`。沒有成人場景。
 2. **交給你了**｜at `block` 四號塔（主角的據點）｜條件：`bq_haruka_1`、夜｜kind `choice`。遙洗完澡，穿著起毛球的灰色運動服坐在沙發邊緣，說她想把這個週末完全交給主角決定，吃什麼、睡幾點、做什麼都可以。她說這句話的時候一直盯著自己的膝蓋。
-   - 替她決定，從現在開始（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,haruka]]、`start_position`=膝上（主角是 A；遙坐在主角的腿上，每一個動作都先等主角開口）。夜課「交給你」「帶我」在這一場用得到。結果：親密度 +6，`bq_haruka_gave`，立起 `bq_haruka_end_gave`。
+   - 替她決定，從現在開始（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,haruka]]、`start_position`=膝上（主角是 A；遙坐在主角的腿上，每一個動作都先等主角開口）。夜課「交給你」在這一場用得到。結果：親密度 +6，`bq_haruka_gave`，立起 `bq_haruka_end_gave`。
    - 問她想要什麼，讓她選一件（交涉 10）：成功，她用很小的聲音說了一件事，主角照辦；`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（遙是 A，慢慢地，從容地，她睡著之前一直牽著主角的手）。親密度 +6，`bq_haruka_chose`，立起 `bq_haruka_end_chose`。失敗：她紅著臉說「都可以」，主角改走第一個選項。
    - 讓她先睡（定力 10）：不進場景，她在沙發上睡了九個小時，醒來時身上蓋著毯子，親密度 +4，`bq_haruka_rest`，立起 `bq_haruka_end_chose`。
    - 完成：`bq_haruka_2`、`bq_haruka_life_on`。
@@ -1512,7 +1512,7 @@
    - 完成：`bq_debbie_2`。
    - **退化**（`tendency:半機娘` 關掉）：換成她的肩與背，這一晚她只讓主角替她按摩肩膀上扛行軍包磨出來的繭，場景照進，不碰義肢。
 3. **沒有人下命令的夜晚**｜at `block` 東側（她的房間）｜條件：`bq_debbie_2`、深夜｜kind `choice`。黛比說她下了二十年的命令，每一句都不超過十個字。她想試試一整個晚上不下命令，由主角決定，她只回答「是」或「不是」。
-   - 接下來由你決定（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=跪姿（黛比跪在床邊，主角站著；她只用一個字回答）。夜課「准你稍息」在這一場用得到。`bq_debbie_off`，立起 `bq_debbie_end_off`。
+   - 接下來由你決定（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=跪姿（黛比跪在床邊，主角站著；她只用一個字回答）。夜課「立正」在這一場用得到。`bq_debbie_off`，立起 `bq_debbie_end_off`。
    - 她下命令，你照辦（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（黛比是 A，每一句都是十個字以內的命令）。`bq_debbie_order`，立起 `bq_debbie_end_leg`。
    - 只陪她睡（定力 10）：不進場景，她把整個頭枕在主角的肩膀上，立起 `bq_debbie_end_leg`。
    - 完成：`bq_debbie_3`、`bq_debbie_life_on`。
@@ -1595,7 +1595,7 @@
    - 完成：`bq_sanmao_1`。沒有成人場景。
 2. **尾巴**｜at `block` 同上（鐵皮屋）｜條件：`bq_sanmao_1`、夜｜kind `choice`。三毛把尾巴孔的寬褲解開，說她的尾巴比耳朵誠實，開心的時候會自己捲起來，她管不住。她要主角陪她躺在鐵皮屋的墊子上。
    - 「我來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,sanmao]]、`start_position`=並躺（主角是 A，手放在尾巴的根部，她會用鼻子頂主角的下巴）。結果：親密度 +5，`bq_sanmao_tail`。
-   - 「你來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（三毛是 A，慢，尾音拖得很長；夜課「慢慢來」用得到）。結果：親密度 +5，`bq_sanmao_tail`。
+   - 「你來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（三毛是 A，慢，尾音拖得很長；夜課「指腹游走」用得到）。結果：親密度 +5，`bq_sanmao_tail`。
    - 替她梳尾巴的毛（定力 10）：不進場景，她趴著睡著，呼嚕聲響了半個晚上，親密度 +3，`bq_sanmao_tail`。
    - 完成：`bq_sanmao_2`。
 3. **睡覺的那一團**｜at `block` 同上（村子中間的大墊子）｜條件：`bq_sanmao_2`、夜、不下雨｜kind `choice`。屋頂村的人睡覺時擠在一張大墊子上，三毛說今晚她想讓主角睡在最中間。屋頂村另外有兩位成年的野良（生成人物）也在，她問主角要不要加入。
@@ -1809,7 +1809,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 說「讓我背你」（交涉 13）：成功，她罵了一句，卻把一隻手搭在主角的肩上，親密度 +4，`bq_norashin_ribs`。
    - 完成：`bq_norashin_1`。沒有成人場景。
 2. **反過來**｜at `site` 冠冕區・天使急救總站（值班室的更衣間）｜條件：`bq_norashin_1`、深夜｜kind `choice`。諾拉脫下護甲板，坐在更衣間的長椅上，說她替人處理傷口時下手很重，被處理的時候卻不知道該不該叫。她把急救包推到主角面前，說這一次由主角來，她只需要躺著。
-   - 替她處理，力道輕（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,norashin]]、`start_position`=並躺（主角是 A，一邊替她擦傷口、一邊往下）。夜課「慢慢來」用得到。結果：親密度 +5，`bq_norashin_care`。
+   - 替她處理，力道輕（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,norashin]]、`start_position`=並躺（主角是 A，一邊替她擦傷口、一邊往下）。夜課「再忍一下」用得到。結果：親密度 +5，`bq_norashin_care`。
    - 替她處理，她說要重一點（誘惑 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=抱起來（諾拉是 A，她抱著主角靠在置物櫃上，用手背上那些細小的疤去按主角的手）。標籤 `tendency:痛`：她事先說好暗號，說「壓住這裡」是繼續，說「讓開」是停。結果：親密度 +6，`bq_norashin_care`。
    - 只幫她把肋骨綁好，坐在旁邊陪她：不進場景，她睡著之前說了一句「別走」，親密度 +3，`bq_norashin_care`。
    - 完成：`bq_norashin_2`。
@@ -1902,7 +1902,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 陪她把糖吃完（定力 10）：成功，她說了一件二十四歲那年的事，親密度 +4，`bq_rosa_sit`。
    - 完成：`bq_rosa_1`。沒有成人場景。
 2. **今晚幾位**｜at `block` 中城段南・糖罐（三樓）｜條件：`bq_rosa_1`、夜｜kind `choice`。蘿莎換上香檳色的亮片長禮服，披肩掛在椅背，把蜜糖會的粉紅臂章取下來放在桌上。她說她很久沒有當歡場的人了，今晚她想用最老的方式，一個人招待一位客人，不收錢，也不記帳。
-   - 當客人，由她招待（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,rosa]]、`start_position`=膝上（主角是 A，蘿莎坐在主角腿上，一邊遞糖、一邊替主角解衣）。夜課「今晚幾位」用得到。結果：親密度 +5，`bq_rosa_host`。
+   - 當客人，由她招待（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,rosa]]、`start_position`=膝上（主角是 A，蘿莎坐在主角腿上，一邊遞糖、一邊替主角解衣）。夜課「今晚的客人」用得到。結果：親密度 +5，`bq_rosa_host`。
    - 換主角招待她（交涉 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（蘿莎是 A，她一直想替主角做點什麼，卻被主角按回枕頭）。結果：親密度 +6，`bq_rosa_host`。
    - 只陪她喝一杯，聽她點的歌（同步 10）：不進場景，親密度 +3，`bq_rosa_host`。
    - 完成：`bq_rosa_2`。
@@ -1945,7 +1945,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 問她妹妹的事（交涉 13）：成功，她沉默很久，說她最怕的不是妹妹不想出來，是妹妹說「姐，妳也來吧」，親密度 +4，`bq_enya_fire`。失敗：她把打火機收進口袋說「別問」，親密度 +1。
    - 完成：`bq_enya_1`。沒有成人場景。
 2. **暗號**｜at `block` 中城段南（她的房間）｜條件：`bq_enya_1`、深夜｜kind `choice`。恩雅把釘鞋放在門口，把電擊棍放在最高的櫃子上。她說她喜歡在別人身上留下痛處，是因為這樣她才知道自己還在，今晚她想問問，被留下的那一邊是什麼感覺。她要主角先說一個停止的暗號，主角說「辣椒」，這個詞一出口，任何事都立刻停。
-   - 替她留下一個記號（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,enya]]、`start_position`=靠牆（主角是 A，在她的鎖骨與大腿內側留下咬痕與指痕，她會先說「再重一點」，再說「夠了」）。標籤 `tendency:痛`；夜課「喊停」在這一場不扣行動點。結果：親密度 +6，`bq_enya_mark`。
+   - 替她留下一個記號（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,enya]]、`start_position`=靠牆（主角是 A，在她的鎖骨與大腿內側留下咬痕與指痕，她會先說「再重一點」，再說「夠了」）。標籤 `tendency:痛`；夜課「讓我喘一下」在這一場用得到。結果：親密度 +6，`bq_enya_mark`。
    - 讓她留，你說暗號就停（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（恩雅是 A，她的牙齒與指甲落在主角的肩上，每一次都先看主角的臉）。結果：親密度 +5，`bq_enya_mark`。
    - 說今晚什麼都不做（定力 10）：不進場景，她冷哼一聲，卻在主角的手臂上咬了一小口，親密度 +3，`bq_enya_mark`。
    - 完成：`bq_enya_2`。
@@ -1989,7 +1989,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 靜靜等她決定，什麼都不說（定力 10）：成功，她把茶端起來喝完，親密度 +4，`bq_hongxiao_tea`。
    - 完成：`bq_hongxiao_1`。沒有成人場景。
 2. **盤扣**｜at `block` 舊港（九姑老宅的偏房）｜條件：`bq_hongxiao_1`、夜｜kind `choice`。紅綃在偏房等主角，穿一件墨綠色的旗袍，領口一排七顆盤扣由她自己扣好。她說她不知道怎麼回答「你想怎麼樣」，所以她想請主角下令，一顆一顆，她照辦。
-   - 一顆一顆地下令，解開盤扣（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,hongxiao]]、`start_position`=跪姿（主角坐在床緣，紅綃跪在面前，每一顆由主角開口，她再動手；夜課「准你稍息」「交給你」用得到）。結果：親密度 +6，`bq_hongxiao_buttons`。
+   - 一顆一顆地下令，解開盤扣（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,hongxiao]]、`start_position`=跪姿（主角坐在床緣，紅綃跪在面前，每一顆由主角開口，她再動手；夜課「立正」「交給你」用得到）。結果：親密度 +6，`bq_hongxiao_buttons`。
    - 請她自己選哪一顆先解（交涉 13）：成功，她猶豫了很久，解了第三顆，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=面對面（紅綃是 A，每一個動作前先看主角一眼）。結果：親密度 +6，`bq_hongxiao_buttons`。
    - 替她把扣子重新扣好，說今晚不必（定力 10）：不進場景，她站在原地很久，輕聲說「是」，親密度 +3，`bq_hongxiao_buttons`。
    - 完成：`bq_hongxiao_2`。
@@ -2034,7 +2034,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 完成：`bq_rin_1`。沒有成人場景。
 2. **聲音太大**｜at `block` 櫻町（神社坡下，她的公寓二樓）｜條件：`bq_rin_1`、夜｜kind `choice`。凜在自己的公寓裡把特攻服的外套掛在牆上，纏胸布和白色工作褲換成平常的襯衫。她說她的聲音太大，隔壁的老奶奶已經投訴過兩次，所以今晚她想試試用最小的音量說話。她的耳根已經紅了，卻仍然站得很直。
    - 「我來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,rin]]、`start_position`=靠牆（主角是 A，凜靠著玄關的牆，一隻手捂住自己的嘴，用鼻子呼吸）。結果：親密度 +5，`bq_rin_quiet`。
-   - 「你來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（凜是 A，每一次想喊出聲，都改成咬主角的肩膀；夜課「輕一點」用得到）。結果：親密度 +5，`bq_rin_quiet`。
+   - 「你來」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（凜是 A，每一次想喊出聲，都改成咬主角的肩膀；夜課「再忍一下」用得到）。結果：親密度 +5，`bq_rin_quiet`。
    - 讓她大聲喊，隔壁投訴也沒關係（定力 10）：不進場景，她對著窗口喊了「七代目鬼塚凜，今晚休假！」，笑得喘不過氣，親密度 +3，`bq_rin_quiet`。
    - 完成：`bq_rin_2`。
 3. **碎片**｜at `block` 櫻町（重機停車場）｜條件：`bq_rin_2`、夜｜kind `choice`。凜把重機的座墊掀開，從工具盒底下拿出一個信封，裡面是撕成十幾片的緋櫻家政課通知書。她說她從沒有後悔過，只是每一次巡到緋櫻警備局的街口，她的手都會自己去摸那個工具盒。她把信封放在主角的手上，說這件事她只告訴過主角一個人。
@@ -2081,7 +2081,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 只替她把束腰的帶子重新繫好（定力 10）：不進場景，她閉上眼睛站了很久，說這是她沒嚐過的一種，親密度 +4，`bq_camilla_rose`。
    - 完成：`bq_camilla_2`。
 3. **香**｜at `site` 玻璃岸・廢教堂（祭壇）｜條件：`bq_camilla_2`、夜｜kind `choice`。卡蜜拉拿出一只小玻璃瓶，裡面是她用藥調出來的香，會讓皮膚變熱、讓人的反應慢半拍，兩個小時之後完全退掉。她說她在別人身上用了很多次，從沒有在自己身上用過，也從沒有請人替她決定用不用。
-   - 替她滴三滴，自己也沾一滴（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,camilla]]、`start_position`=交纏（兩個人一起，每二十分鐘，主角確認她的呼吸與心跳；夜課「喊停」在這一場不扣行動點）。`bq_camilla_scent`，立起 `bq_camilla_end_scent`。
+   - 替她滴三滴，自己也沾一滴（醫療 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,camilla]]、`start_position`=交纏（兩個人一起，每二十分鐘，主角確認她的呼吸與心跳；夜課「讓我喘一下」在這一場用得到）。`bq_camilla_scent`，立起 `bq_camilla_end_scent`。
    - 把瓶子還給她，說今晚不用（定力 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=並躺（卡蜜拉是 A，慢，沒有藥）。`bq_camilla_clear`，立起 `bq_camilla_end_rose`。
    - 把瓶子放進主角的口袋，說下次再說：不進場景，立起 `bq_camilla_end_rose`。
    - 完成：`bq_camilla_3`、`bq_camilla_life_on`。
