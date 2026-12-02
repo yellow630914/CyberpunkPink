@@ -50,7 +50,7 @@ const room = (sheet: string): Rec => ({
   ],
   spots: [{ id: '!1', at: [3, 1], cover: 'dense' }, { id: '!2', at: [3, 3], cover: 'medium' }],
 })
-const TYPE_IDS = ['t_expose', 't_hit', 't_douse', 't_white', 't_smear', 't_frame', 't_bare']
+const TYPE_IDS = ['t_expose', 't_hit', 't_douse', 't_white', 't_smear', 't_frame', 't_bare', 't_pure']
 const MAP = { id: 'map_room', kind: 'room', size: [9, 5], fits: TYPE_IDS, district_weight: {}, sheets: [room('room_a')] }
 
 const OPINION_EXPOSE = {
@@ -87,7 +87,7 @@ const TYPE_HIT = {
   extra: [{ name: '他的護衛', faces: ['meat'] }, { name: '最後一道門', faces: ['meat'] }],
   branches: { stealth: 'stealth', talk: 'negotiate' },
   brief: '替{fixer}處理{faction}在{district}的一個人，地點在{place}。',
-  gives: { meat: ['lk_key'], opinion: ['lk_lured'] },
+  gives: { meat: ['lk_key', 'lk_door'], opinion: ['lk_lured'] },
   opinion: { topic_kind: 'smear', scores: 'preset_street', from_links: [{ link: 'lk_lured', voice: 2 }], results: { lost: { type: 'open', name: '輸了的傳聞' } } },
 }
 const opinionVariant = (id: string, over: Rec): Rec => ({ ...TYPE_EXPOSE, id, name: id, stream_goals: undefined, opinion: { ...OPINION_EXPOSE, ...over } })
@@ -96,6 +96,12 @@ const TYPE_DOUSE = opinionVariant('t_douse', { topic_kind: 'douse', scores: unde
 const TYPE_WHITE = opinionVariant('t_white', { topic_kind: 'whitewash', scores: undefined })
 const TYPE_SMEAR = opinionVariant('t_smear', { topic_kind: 'smear', scores: undefined })
 const TYPE_FRAME = opinionVariant('t_frame', { topic_kind: 'frame', scores: undefined, target_cell: 'tape' })
+/** 第一個與最後一個階段都只有輿論面：沒登記 face.opinion 時第一階段沒有面可選，這一型這一次不生 */
+const TYPE_PURE = {
+  ...TYPE_EXPOSE, id: 't_pure', name: '純輿論', stream_goals: undefined,
+  stages: [{ name: '先放風聲', faces: ['opinion'] }, { name: '查證', faces: ['meat', 'opinion'] }, { name: '輿論戰', faces: ['opinion'] }],
+  extra: [{ name: '保護消息來源', faces: ['meat', 'opinion'] }, { name: '第二個來源', faces: ['opinion'] }],
+}
 /** 沒有 opinion 欄的類型：階段列了輿論，但類型組不出 opinion_setup */
 const TYPE_BARE = { ...TYPE_HIT, id: 't_bare', name: '沒有輿論欄', opinion: undefined }
 
@@ -106,6 +112,7 @@ const LINKS = [
   { id: 'lk_unused', name: '用不到的連動', from: 'meat', to: 'opinion', type: 'open' },
   { id: 'lk_lured', name: '他被引到公開場合', from: 'opinion', to: 'meat', type: 'open' },
   { id: 'lk_key', name: '門禁卡', from: 'meat', to: 'meat', type: 'open' },
+  { id: 'lk_door', name: '接管控制節點', from: 'meat', to: 'meat', type: 'ease', effect: { encounter_half: true } },
 ]
 const FIXERS = [
   { id: 'fx_a', name: '帳房', npc: 'npc_a', district: 'glass_shore', kinds: TYPE_IDS, cut: 0.1 },
@@ -119,7 +126,7 @@ const DEFEAT = [{ id: 'df_generic', name: '醒在巷子裡', kind: 'generic', fa
 const GOALS = ['goal_a', 'goal_b', 'goal_c', 'goal_d'].map((id) => ({ id, text: id }))
 const OPPONENTS = [{ id: 'pr_fa', name: 'A社的公關室', faction: 'f_a' }]
 
-const ALL_TYPES = [TYPE_EXPOSE, TYPE_HIT, TYPE_DOUSE, TYPE_WHITE, TYPE_SMEAR, TYPE_FRAME, TYPE_BARE]
+const ALL_TYPES = [TYPE_EXPOSE, TYPE_HIT, TYPE_DOUSE, TYPE_WHITE, TYPE_SMEAR, TYPE_FRAME, TYPE_BARE, TYPE_PURE]
 const pack = (more: Record<string, unknown[]> = {}): ContentPack => ({
   id: 'm5_fixer_opinion',
   content: {
@@ -170,7 +177,6 @@ const fixerOf = (g: G, id = 'fx_a'): FixerEntry => g.k.content.get('fixer', id) 
 const gen = (g: G, seed: string, type: string, fixerId = 'fx_a'): Offer => {
   const fixer = { ...fixerOf(g, fixerId), kinds: [type] } as FixerEntry
   const o = generate(g.k, g.state, { fixer, seed })
-  if (!o) console.log(JSON.stringify(generateTrace(g.k, g.state, { fixer, seed }).tries))
   expect(o, `${type} seed ${seed} 生成不出來`).not.toBeNull()
   return o!
 }
@@ -195,6 +201,8 @@ describe('有沒有登記 face.opinion', () => {
     expect(registeredFaces(g.k)).toEqual(['meat'])
     const ids = eligibleTypes(g.k, fixerOf(g)).map((t) => t.id).sort()
     expect(ids).toEqual(['t_bare', 't_hit'])
+    // 第一個階段只剩零個面的類型（純輿論）這一次不生
+    expect(ids).not.toContain('t_pure')
     for (const type of ids) {
       for (const seed of SEEDS) {
         const o = gen(g, seed, type)
@@ -211,7 +219,7 @@ describe('有沒有登記 face.opinion', () => {
   it('登記之後：爆料等主面輿論的類型抽得到、暗殺的第一階段有輿論面；沒有 opinion 欄的類型階段還是拿掉輿論', () => {
     const g = setup({ rep: 75 })
     expect(registeredFaces(g.k)).toEqual(['meat', 'opinion'])
-    expect(eligibleTypes(g.k, fixerOf(g)).map((t) => t.id).sort()).toEqual(['t_bare', 't_douse', 't_expose', 't_frame', 't_hit', 't_smear', 't_white'])
+    expect(eligibleTypes(g.k, fixerOf(g)).map((t) => t.id).sort()).toEqual(['t_bare', 't_douse', 't_expose', 't_frame', 't_hit', 't_pure', 't_smear', 't_white'])
     let hitWith = 0
     for (const seed of SEEDS) {
       const o = gen(g, seed, 't_hit')
@@ -378,7 +386,7 @@ describe('暗殺：前面的階段可以選輿論', () => {
   })
 
   it('沒有輿論面的類型（階段沒列輿論）與有沒有登記 face.opinion 無關：同一個種子一模一樣', () => {
-    const noOp = { ...TYPE_HIT, id: 't_hit', stages: TYPE_HIT.stages.map((s) => ({ ...s, faces: s.faces.filter((f) => f !== 'opinion') })), gives: { meat: ['lk_key'] }, opinion: undefined }
+    const noOp = { ...TYPE_HIT, id: 't_hit', stages: TYPE_HIT.stages.map((s) => ({ ...s, faces: s.faces.filter((f) => f !== 'opinion') })), gives: { meat: ['lk_key', 'lk_door'] }, opinion: undefined }
     const content = [pack({ commission_type: [noOp] })]
     const a = setup({ rep: 55, content, opinion: false })
     const b = setup({ rep: 55, content })
@@ -544,10 +552,11 @@ describe('直播目標（stream_goals）', () => {
     expect(gen(g, 'x', 't_hit').commission.stream_goals).toBeUndefined()
   })
 
-  it('沒有人定義 stream_goal 這種內容時不寫；候選裡查不到的 id 不挑', () => {
+  it('沒有人定義 stream_goal 這種內容時不寫；只有一個候選時就是那一個', () => {
     const g = setup({ rep: 75 })
     for (const seed of SEEDS) expect(gen(g, seed, 't_expose').commission.stream_goals).toBeUndefined()
-    const h = setup({ rep: 75, features: [GOAL_KIND], content: [pack({ stream_goal: [GOALS[1]!] })] })
+    const one = { ...TYPE_EXPOSE, stream_goals: ['goal_b'] }
+    const h = setup({ rep: 75, features: [GOAL_KIND], content: [pack({ commission_type: [one], stream_goal: [GOALS[1]!] })] })
     for (const seed of SEEDS) expect(gen(h, seed, 't_expose').commission.stream_goals).toEqual(['goal_b'])
   })
 
@@ -658,11 +667,12 @@ describe('踩點：輿論階段', () => {
     expect(line).not.toContain('地下轉播站')
   })
 
-  it('踩點開出來的輿論面的路：未知清單的「路」類（標 opinion）揭開之後進 scouted.branches，對得到面上的 scouted 分支', () => {
-    const g = setup({ rep: 75 })
+  it('踩點開出來的輿論面的路：只有輿論面的階段也可以有（現實階段已經占滿兩條時沒有）；揭開之後進 scouted.branches，對得到面上的 scouted 分支', () => {
+    // 小型（信譽 0）：純輿論的類型只有一個現實階段，輿論階段補上第二條路
+    const g = setup({ rep: 0 })
     g.state.money.cash = 100000
     for (const seed of SEEDS) {
-      const o = gen(g, seed, 't_expose')
+      const o = gen(g, seed, 't_pure')
       const path = o.unknowns.find((u) => u.cat === 'path' && u.face === 'opinion')
       if (!path) continue
       const job = takeOffer(g, o)
@@ -691,12 +701,13 @@ describe('模板與規則的格式', () => {
 
   it('genProblems：查不到的分數列、查不到的連動、查不到的直播目標各一句', () => {
     const bad = { ...TYPE_EXPOSE, opinion: { ...OPINION_EXPOSE, scores: 'preset_nope', from_links: [{ link: 'lk_nope', voice: 1 }, { link: 'op_major', voice: 1 }] }, stream_goals: ['goal_nope'] }
-    const g = setup({ features: [GOAL_KIND], content: [pack({ commission_type: [bad], stream_goal: GOALS })] })
-    const p = genProblems(g.k).join('\n')
-    expect(p).toMatch(/preset_nope/)
-    expect(p).toMatch(/lk_nope/)
-    expect(p).toMatch(/goal_nope/)
-    expect(p).not.toMatch(/op_major.*查不到/)
+    // 載入時（ready）就擋下來，原因是 genProblems 的那幾句
+    let msg = ''
+    try { setup({ features: [GOAL_KIND], content: [pack({ commission_type: [bad], stream_goal: GOALS })] }) } catch (e) { msg = String((e as Error).message) }
+    expect(msg).toMatch(/preset_nope/)
+    expect(msg).toMatch(/lk_nope/)
+    expect(msg).toMatch(/goal_nope/)
+    expect(msg).not.toMatch(/op_major.*查不到/)
   })
 
   it('壞的 opinion 欄：每一條一句', () => {
