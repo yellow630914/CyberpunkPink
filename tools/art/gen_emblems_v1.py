@@ -38,14 +38,31 @@ rouge = ('<rect x="22" y="6" width="76" height="108" rx="6" fill="#C2264B"/>'
          + blossom(78, 34) + blossom(50, 40, .8) + blossom(64, 70, .9) + blossom(40, 84, .7) +
          '<rect x="34" y="16" width="14" height="40" rx="2" fill="#F3E9FF"/><path d="M41 22v28" stroke="#C2264B" stroke-width="2.4"/>')
 
-# 鉻娘子：不用字。半張女性側臉，後腦是齒輪，鉻色加一點粉。
-chrome = ('<defs><linearGradient id="chr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#9AA3B5"/><stop offset=".55" stop-color="#5A6275"/><stop offset="1" stop-color="#D5DBE6"/></linearGradient></defs>'
-          '<rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(-40)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(-18)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(4)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(26)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(48)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(70)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(92)"/><rect x="-5" y="-38" width="10" height="12" rx="2" fill="url(#chr)" transform="translate(78 54) rotate(114)"/>'
-          '<path d="M72 18C52 18 40 32 40 48L32 60L40 62L38 70L42 72L40 78C42 86 50 88 58 86L60 104H90L88 86C100 78 106 64 104 48C102 30 90 18 72 18Z" fill="url(#chr)" stroke="#17111F" stroke-width="3"/>'
-          '<circle cx="78" cy="54" r="15" fill="none" stroke="#17111F" stroke-width="3"/><circle cx="78" cy="54" r="5" fill="#17111F"/>'
-          '<path d="M66 22C64 40 64 70 70 90" fill="none" stroke="#17111F" stroke-width="3"/>'
-          '<path d="M44 46h10" stroke="#F06AA0" stroke-width="5" stroke-linecap="round"/>'
-          '<path d="M64 96v10M72 96v10M80 96v10" stroke="#17111F" stroke-width="2.4"/>')
+# 鉻娘子（無主風格，2026-12-03 裁決）：斗笠下的半機娘側臉。黑漆圓牌金邊；
+# 背後交叉一把長刀與一張機械弓（紅色的弦）；斗笠沿一道金色刻線；面甲是黑紅金漆，一點紅。
+# 不用 clipPath（外部 sprite 與 display:none 的 sprite 裡裁切不穩），幾何自己收在圓牌裡。
+chrome = ('<circle cx="60" cy="60" r="52" fill="#2A2233"/><circle cx="60" cy="60" r="49" fill="none" stroke="#E2B13C" stroke-width="4"/>'
+          # 長刀：左下刀柄、右上刀尖
+          '<path d="M36 84L90 30" stroke="#E2B13C" stroke-width="4" stroke-linecap="round"/>'
+          '<path d="M27 93L36 84" stroke="#E2B13C" stroke-width="6" stroke-linecap="round"/><path d="M28 90l4 4M31 87l4 4" stroke="#17111F" stroke-width="1.4"/>'
+          '<rect x="-8" y="-2.5" width="16" height="5" rx="2" fill="#E2B13C" transform="translate(40 80) rotate(-45)"/>'
+          # 機械弓：弓臂弧、兩端的滑輪、紅色的弦
+          '<path d="M31 31Q98 26 90 89" fill="none" stroke="#E2B13C" stroke-width="4" stroke-linecap="round"/>'
+          '<path d="M31 31L90 89" stroke="#C2264B" stroke-width="2"/>'
+          '<circle cx="31" cy="31" r="5" fill="#E2B13C"/><circle cx="31" cy="31" r="2" fill="#17111F"/>'
+          '<circle cx="90" cy="89" r="5" fill="#E2B13C"/><circle cx="90" cy="89" r="2" fill="#17111F"/>'
+          # 披風與肩（下緣貼著圓牌）
+          '<path d="M52 88L36 106A52 52 0 0 0 84 106L74 86Z" fill="#17111F" stroke="#E2B13C" stroke-width="1.6" stroke-linejoin="round"/>'
+          '<path d="M56 92L52 104M70 90L74 104" stroke="#E2B13C" stroke-width="1.6"/>'
+          # 側臉（朝左）：金色的額、鼻、唇、下巴
+          '<path d="M44 56V66L39 72L44 74L43 79L46 83L49 90Q62 96 74 86L76 56Z" fill="#E2B13C" stroke="#17111F" stroke-width="2" stroke-linejoin="round"/>'
+          # 面甲：後半張是黑漆板，金色接縫；前半的眼是紅色
+          '<path d="M62 60H76L74 86Q66 92 58 88L62 74Z" fill="#17111F"/><path d="M64 70L74 66M62 78L72 78" stroke="#E2B13C" stroke-width="1.6"/>'
+          '<path d="M45 66H56" stroke="#C2264B" stroke-width="4" stroke-linecap="round"/>'
+          # 斗笠與沿上的金色刻線
+          '<path d="M60 14L104 58Q60 66 16 58Z" fill="#17111F" stroke="#17111F" stroke-width="2" stroke-linejoin="round"/>'
+          '<path d="M60 22V54M42 36L36 56M78 36L84 56" stroke="#E2B13C" stroke-width="1.4" opacity=".75"/>'
+          '<path d="M19 57Q60 65 101 57" fill="none" stroke="#E2B13C" stroke-width="3" stroke-linecap="round"/>')
 
 # 野良：噴漆的模板貓，橘色，有滴下來的漆與飛沫。
 nora = ('<g fill="#FF9D4D"><path d="M28 86V44L36 22L50 38H70L84 22L92 44V86Z"/>'
@@ -235,7 +252,7 @@ ALL = [  # (id, 名字, 一句方向, 內容)
     ('sweetheart', '甜心食品', '桃子吉祥物', sweetheart),
     ('honey', '蜜糖會', '霓虹燈管的唇印', honey),
     ('rouge', '胭脂堂', '花牌的梅', rouge),
-    ('chrome', '鉻娘子', '半機娘側臉與齒輪', chrome),
+    ('chrome', '鉻娘子', '斗笠下的半機娘側臉，背後長刀與機械弓', chrome),
     ('tokko', '特攻姬', '菱盾與「夜露死苦」', tokko),
     ('nora', '野良', '噴漆模板的貓', nora),
     ('whisper', '牆語者', '細線的秘儀符號', whisper),
