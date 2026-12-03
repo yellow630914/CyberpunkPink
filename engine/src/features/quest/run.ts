@@ -316,13 +316,13 @@ export function openNode(k: Kernel, state: GameState, quest: string, nodeId: str
   run.beats.unshift({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: OPEN_ACTION, data: { quest, node: nodeId } })
   if (story) {
     const done = new Run(k, run.work, true)
-    settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
+    const { ending } = settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
     run.changes.push(...done.changes)
     run.lines.push(...done.lines)
     run.clamps.push(...done.clamps)
     run.beats.push(...done.beats)
     run.launch.push(...done.launch)
-    return draft(state, NODE_ACTION, 'success', `${text}${done.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''}`, run)
+    return draft(state, NODE_ACTION, ending ? `success:${ending}` : 'success', `${text}${done.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''}`, run)
   }
   return draft(state, OPEN_ACTION, 'open', text, run)
 }

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, GameState, Report } from '../../src'
 import { attachActivityEnd, clone, endActivity, storyCounter } from '../../src'
 import {
-  ACT_ACTION, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
+  ACT_ACTION, NOT_YET, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
   storyFlag, tick, useId, windowOf, windowView,
 } from '../../src/features/quest'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
@@ -30,12 +30,13 @@ const BLOCKS = [
 ]
 const DISTRICTS = [{ id: 'd_old', name: '舊城' }]
 const ENEMIES = [{ id: 'en_thug', name: '打手' }]
+const EVENTS = [{ id: 'df_any' }]
 const COMMISSIONS = [{ id: 'cm_lian', series: 'fx_t' }]
 const SKILLS = [{ id: 'persuade', name: '說服', attr: 'charm', desc: '說服。' }]
 const DEFEATS = [{ id: 'df_any', name: '醒在巷子裡', kind: 'generic', factions: [], fails_commission: false, default: true, versions: { default: { text: '你醒來的時候人在巷子裡。', effects: [] } } }]
 const SUPPORT: ContentPack = {
   id: 'run_support',
-  content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS } as unknown as ContentPack['content'],
+  content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS, event: EVENTS } as unknown as ContentPack['content'],
 }
 const DEFEAT_PACK = { id: 'run_defeat', content: { defeat_event: DEFEATS } } as unknown as ContentPack
 
@@ -133,8 +134,8 @@ const store = (g: G) => g.state.ext.quest as { active: Record<string, { nodes: R
 const open = (g: G, node: string, quest = 'fx_t'): Report[] => g.launch('quest', { quest, node })
 const act = (g: G, option?: string): Report[] => g.commit(actNode(g.k, g.state, option))
 const tags = (rs: Report[], tag: string) => rs.flatMap((r) => r.timeline.filter((b) => b.tag === tag))
-const uses = (g: G, mapKind: string | null = 'street') => questUses(g.k, g.state, mapKind)
-const useNames = (g: G, mapKind: string | null = 'street'): string[] => uses(g, mapKind).map((u) => u.name)
+const uses = (g: G, mapKind: string | null = 'block') => questUses(g.k, g.state, mapKind)
+const useNames = (g: G, mapKind: string | null = 'block'): string[] => uses(g, mapKind).map((u) => u.name)
 const joe = (g: G): void => {
   g.state.actors.npc_joe = { ...clone(g.state.actors[g.state.pc!]!), id: 'npc_joe', name: '喬', role: 'companion' } as never
   g.state.party.push('npc_joe')
@@ -184,17 +185,22 @@ describe('「這裡」的任務項目與去哪裡做（DATA 14.4、14.5；W22、
     expect(useNames(g)).toContain('任務：點b')
     expect(useNames(g, 'site')).toEqual([])
     expect(useNames(g, 'net')).toEqual([])
-    expect(useNames(g, 'street')).toContain('任務：點b')
+    expect(useNames(g, 'bridge')).toContain('任務：點b')
     // 沒寫 at 的點也只在街區地圖
     expect(useNames(g, 'site')).not.toContain('任務：點d')
   })
 
-  it('site、area、net 的 at 照核心的 placeMatch 比，不寫死成到不了：核心對得上就列（要地與任務區域由 M6-sites 補）', () => {
-    const g = rig({ quests: [line([story('s', { at: { where: 'site', site: 'x_site' } })])] })
-    begin(g)
-    expect(useNames(g, 'site')).toEqual([])
-    // 核心的 placeMatch 看 state 的位置；對得上時沒有被執行器擋掉
-    expect(hereMatches(g.k, g.state, { where: 'site', site: 'x_site' }, 'site')).toBe(false)
+  it('site、area、net 的 at 照核心的 placeMatch 比，不寫死成到不了：站在那個地點（地圖實例的 place）就對得上；街區的點在要地裡不對', () => {
+    const g = rig({ quests: [line([story('a')])] })
+    g.state.maps = { ...g.state.maps, at: { map: 'm1', sheet: 's1' }, instances: { m1: { place: { where: 'site', id: 'x_site', sheets: ['s1', 's2'] } } } } as never
+    expect(hereMatches(g.k, g.state, { where: 'site', site: 'x_site' }, 'site')).toBe(true)
+    expect(hereMatches(g.k, g.state, { where: 'site', site: 'x_site', floor: 1 }, 'site')).toBe(true)
+    expect(hereMatches(g.k, g.state, { where: 'site', site: 'x_site', floor: 2 }, 'site')).toBe(false)
+    expect(hereMatches(g.k, g.state, { where: 'site', site: 'other' }, 'site')).toBe(false)
+    expect(hereMatches(g.k, g.state, { where: 'area', area: 'x_site' }, 'site')).toBe(false)
+    // 沒寫 at、block、bridge 的點只在街區地圖上對（W95）
+    expect(hereMatches(g.k, g.state, undefined, 'site')).toBe(false)
+    expect(hereMatches(g.k, g.state, { where: 'block', block: 'blk_home' }, 'site')).toBe(false)
   })
 
   it('隊友沒到齊：項目列出來但灰掉，原因是「要帶著…。」；到齊就能開', () => {
@@ -211,7 +217,7 @@ describe('「這裡」的任務項目與去哪裡做（DATA 14.4、14.5；W22、
     expect(() => openNode(g.k, g.state, 'fx_t', 'a')).toThrow('這條任務線現在沒有在進行。')
     begin(g)
     expect(() => openNode(g.k, g.state, 'fx_t', 'a')).toThrow('你不在這個任務點的地方。')
-    expect(() => openNode(g.k, g.state, 'fx_t', 'zz')).toThrow('這條線上沒有這個點'.slice(0, 8))
+    expect(() => openNode(g.k, g.state, 'fx_t', 'nope')).toThrow('這條線上沒有這個任務點。')
     expect(() => openNode(g.k, g.state, 'fx_none', 'a')).toThrow('找不到這條任務線。')
   })
 
@@ -235,7 +241,7 @@ describe('「這裡」的任務項目與去哪裡做（DATA 14.4、14.5；W22、
   it('k.grid.listUses 問得到：任務的項目掛在核心的格子地圖「這裡」之下（usesOf 由 quest 登記）', () => {
     const g = rig({ quests })
     begin(g)
-    const asked = g.k.grid.listUses({ k: g.k, state: g.state, map: { id: 'm', kind: 'street' }, pos: [0, 0] } as never, { kind: 'x', id: 'x', pos: [0, 0] } as never)
+    const asked = g.k.grid.listUses({ k: g.k, state: g.state, map: { id: 'm', kind: 'block' }, pos: [0, 0] } as never, { kind: 'x', id: 'x', pos: [0, 0] } as never)
     expect(asked.map((u) => u.name)).toContain('任務：點d')
   })
 })
@@ -259,8 +265,8 @@ describe('story：開了就結算（DATA 14.6；W36）', () => {
     expect((g.state.ext.t_feed as Rec[])[0]).toMatchObject({ text: '風聲' })
     expect((g.state.ext.t_later as Rec[])[0]).toMatchObject({ text: '晚點' })
     // 順序：旗標 → 計數器 → 效果（現金）→ 歷練點 → feed → later
-    const order = rs[0]!.changes.map((c) => (c.op === 'flag' ? 'flag' : c.op === 'story_counter' ? 'counter' : c.op === 'ext' && (c as unknown as { key: string }).key !== 'quest' ? (c as unknown as { key: string }).key : c.op === 'money' ? 'money' : null)).filter((x) => x !== null)
-    expect(order).toEqual(['flag', 'counter', 'money', 't_xp', 't_feed', 't_later'])
+    const order = rs[0]!.changes.map((c) => (c.op === 'flag' ? 'flag' : c.op === 'story_counter' ? 'counter' : c.op === 'ext' && (c as unknown as { key: string }).key !== 'quest' ? (c as unknown as { key: string }).key : c.op === 'cash' ? 'cash' : null)).filter((x) => x !== null)
+    expect(order).toEqual(['flag', 'counter', 'cash', 't_xp', 't_feed', 't_later'])
     const beat = tags(rs, NODE_TAG)
     expect(beat).toHaveLength(1)
     expect(beat[0]!.data).toEqual({ quest: 'fx_t', node: 'a', branch: null, outcome: 'success' })
@@ -323,6 +329,31 @@ describe('story：開了就結算（DATA 14.6；W36）', () => {
     expect(flagOn(g, 'fx_x3')).toBe(false)
   })
 
+  it('extra 在失敗那一支也套（檢定失敗寫了 fail）', () => {
+    const node: Rec = {
+      id: 'k', title: '說服', kind: 'check', at: HOME, check: { skill: 'persuade', attr: 'charm', dc: 100 }, success: { set_flags: ['fx_ok'] }, fail: { set_flags: ['fx_bad'] },
+      extra: [{ requires: { flags: ['fx_bad'] }, set_flags: ['fx_extra'] }],
+    }
+    const g = seedFor((seed) => { const x = rig({ quests: [line([node])], seed }); begin(x); open(x, 'k'); return x }, 'fail')
+    act(g)
+    expect(flagOn(g, 'fx_bad')).toBe(true)
+    expect(flagOn(g, 'fx_extra')).toBe(true)
+  })
+
+  it('windowView：隊友沒到齊時動作灰掉、列出還缺的人；到齊後可做', () => {
+    const g = rig({ quests: [line([{ id: 'c', title: '選', kind: 'choice', at: HOME, allies: ['npc_joe'], options: [{ label: '甲', success: { set_flags: ['fx_j'] } }, { label: '乙', success: { set_flags: ['fx_j2'] } }] }])] })
+    begin(g)
+    expect(uses(g)[0]!.block).toBe('要帶著喬。')
+    joe(g)
+    open(g, 'c')
+    expect(windowView(g.k, g.state)).toMatchObject({ allies_missing: [], quest_title: '測試線', title: '選', where: { kind: 'block', id: 'blk_home' } })
+    g.state.party = g.state.party.filter((x) => x !== 'npc_joe')
+    const v = windowView(g.k, g.state)!
+    expect(v.allies_missing).toEqual(['npc_joe'])
+    expect(v.options.every((o) => o.locked === '要帶著喬。')).toBe(true)
+    expect(() => act(g, '甲')).toThrow('要帶著喬。')
+  })
+
   it('node 的 dress：第一次開這一點時套上（until 固定是 node），只套一次；沒人登記 dress 就略過', () => {
     const g = rig({ quests: [line([{ id: 'c', title: '選', kind: 'choice', at: HOME, dress: { items: ['coat'] }, options: [{ label: '甲', success: { set_flags: ['fx_j'] } }, { label: '乙', success: { set_flags: ['fx_j2'] } }] }])] })
     begin(g)
@@ -355,9 +386,11 @@ describe('story：開了就結算（DATA 14.6；W36）', () => {
     // 標籤被關：不進場景
     const g3 = rig({ quests, features: [toyScene], patch: { rules: { contentOff: ['ntr'] } } })
     begin(g3)
-    expect(useNames(g3)).toEqual([])
+    open(g3, 'a')
+    expect(flagOn(g3, 'fx_a')).toBe(true)
+    expect(g3.state.ext.qr_scene).toBeUndefined()
     // when 對不上（只在失敗時）：不進場景
-    const g4 = rig({ quests: [line([story('a', { adult_scene: { scene: 'x', when: 'fail' } })])], features: [toyScene] })
+    const g4 = rig({ quests: [line([story('a', { tags: ['ntr'], adult_scene: { scene: 'x', when: 'fail' } })])], features: [toyScene] })
     begin(g4)
     open(g4, 'a')
     expect(g4.state.ext.qr_scene).toBeUndefined()
@@ -431,7 +464,7 @@ describe('choice：選項、隱藏與互斥（DATA 14.4、14.5；W29）', () => 
     const quests = [line([
       story('a', { success: { set_flags: ['fx_gone'] } }),
       story('b', { requires: { flags: ['fx_gone'] }, success: { set_flags: ['fx_b'] } }),
-      story('c', { requires: { flags: ['fx_gone'] }, success: { set_flags: ['fx_late'] } }),
+      story('c', { requires: { flags: ['fx_gone'] }, success: { set_flags: ['fx_late'], complete: 'good' } }),
     ], { missable: [{ flag: 'fx_late', closed_by: ['fx_b'] }] })]
     const g = rig({ quests })
     begin(g)
@@ -525,8 +558,6 @@ describe('check：檢定、重試與 dc_if（DATA 14.4；W23）', () => {
 
   it('檢定的選項（choice 的一個選項帶 check）：結算走選項的 success／fail，picks 記 label', () => {
     const node: Rec = { id: 'k', title: '選', kind: 'choice', at: HOME, options: [{ label: '硬說', check: { skill: 'persuade', attr: 'charm', dc: -100 }, success: { set_flags: ['fx_win' ] }, fail: { set_flags: ['fx_lose'] } }, { label: '算了', success: { set_flags: ['fx_skip'] } }] }
-    const g = seedFor((seed) => { const x = rig({ quests: [line([node])], seed }); begin(x); open(x, 'k'); return x }, 'success', undefined)
-    void g
     const g2 = rig({ quests: [line([node])] })
     begin(g2)
     open(g2, 'k')
@@ -561,8 +592,9 @@ describe('視窗：離開、進行中不能做別的、自癒（DATA 14.6）', (
     const g = rig({ quests })
     begin(g)
     open(g, 'c')
-    expect(() => open(g, 'c')).toThrow('這一步已經開著了。')
-    expect(() => open(g, 's')).toThrow('「測試線」正在進行，先把這一步做完。')
+    expect(() => openNode(g.k, g.state, 'fx_t', 'c')).toThrow('這一步已經開著了。')
+    expect(() => openNode(g.k, g.state, 'fx_t', 's')).toThrow('「測試線」正在進行，先把這一步做完。')
+    expect(() => open(g, 's')).toThrow('測試線正在進行，先把這一步做完。')
     const rs = g.commit(leaveNode(g.k, g.state))
     expect(rs[0]!.action).toBe('quest.leave')
     expect(windowOf(g.state)).toBeNull()
@@ -615,9 +647,9 @@ describe('combat：開戰、交回、戰敗（DATA 14.4；ADR 0021；dev/adr/001
     expect(rs[0]!.action).toBe(ACT_ACTION)
     expect(windowOf(g.state)).toMatchObject({ node: 'f', step: 'wait', launched: 'battle' })
     const b = g.state.battle!
-    expect(b.origin.by).toBe('quest')
-    expect(b.origin.ext).toMatchObject({ quest: 'fx_t', node: 'f' })
-    expect(b.units.filter((u) => u.side === 'foe')).toHaveLength(2)
+    expect(b.origin.ext).toMatchObject({ by: 'quest', quest: 'fx_t', node: 'f' })
+    expect(Object.values(b.units).filter((u) => u.side === 'foe')).toHaveLength(2)
+    expect(b.origin.escapable).toBe(true)
     expect(windowView(g.k, g.state)).toMatchObject({ step: 'wait', can_leave: false })
     expect(() => act(g)).toThrow('這一步已經開出去了，先把它做完。')
     expect(() => leaveNode(g.k, g.state)).toThrow('這一步已經開出去了，先把它做完。')
@@ -758,7 +790,7 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     open(g, 'm')
     act(g)
     const origin = (g.state.ext.qr_commission as { origin: never }).origin
-    expect(g.rewindToKind('entry', '委託失敗，回到入口。')).toBeNull()
+    expect(g.rewindTo(g.state.snapshots.find((x) => x.kind === 'entry')!.id, { summary: '委託失敗，回到入口。' })).toBeNull()
     expect(g.state.ext.qr_commission).toBeUndefined()
     // 回到入口那一刻：視窗還是 wait，但活動不在了，視窗退回「還沒做」
     expect(windowView(g.k, g.state)!.step).toBe('open')
@@ -775,7 +807,7 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     open(g, 'm')
     act(g)
     const origin = (g.state.ext.qr_commission as { origin: never }).origin
-    g.rewindToKind('entry', '撤退。')
+    g.rewindTo(g.state.snapshots.find((x) => x.kind === 'entry')!.id, { summary: '撤退。' })
     const end = endActivity(g.k, { state: g.state, kind: 'commission', id: 'commission1', origin, outcome: 'retreat', result: {} })
     g.commit(attachActivityEnd({ kind: 'event', action: 'commission.retreat', location: clone(g.state.location), party: [], timeline: [], changes: [...end.changes], outcome: { result: 'retreat', summary: '撤退。' } }, end))
     expect(nodes(g).m).toBe('open')
@@ -791,16 +823,15 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
       quests: [line([
         op({ id: 'o' }), cm({ id: 'm' }),
         { id: 'n', title: '內海', kind: 'netfight', at: HOME, netfight: { foes: [{ en: 'en_thug' }] }, success: { set_flags: ['fx_n'] } },
-        cm({ id: 'v', commission: undefined, variants: [{ id: 'a', commission: 'cm_lian', ending: 'good' }] }),
+        cm({ id: 'v', title: '傳奇', commission: undefined, variants: [{ id: 'a', commission: 'cm_lian', ending: 'good' }] }),
       ])],
-      features: [],
     })
-    // 這一局只裝了玩具的 opinion、commission；把它們整個拿掉測「沒裝」
     begin(g)
     const reasons = Object.fromEntries(uses(g).map((u) => [u.name, u.block]))
     expect(reasons['任務：內海']).toBe(NO_NETFIGHT)
     expect(reasons['任務：委託']).toBeNull()
     expect(reasons['任務：輿論戰']).toBeNull()
+    expect(reasons['任務：傳奇']).toBe(NOT_YET)
   })
 
   it('opinion、commission 沒人登記：點灰掉，原因 NO_PLAY；開不了', () => {
@@ -845,8 +876,7 @@ describe('期限（DATA 14.5；W30）', () => {
     const rs = pass(g, DAY)
     expect(flagOn(g, 'fx_late')).toBe(true)
     expect(storyCounter(g.state, 'wall')).toBe(-1)
-    expect(tags(rs, 'quest.deadline')).toHaveLength(0)
-    expect(g.state.reports.some((r) => r.action === 'quest.deadline')).toBe(true)
+    expect(tags(rs, 'quest.deadline')[0]!.data).toEqual({ quest: 'fx_t', node: 'd', close: false })
     expect(nodes(g).d).not.toBe('closed')
     expect(useNames(g)).toEqual([])
     pass(g, DAY)
@@ -859,7 +889,7 @@ describe('期限（DATA 14.5；W30）', () => {
   })
 
   it('期限的結果可以走結局（complete）：結算 reward、線轉 done', () => {
-    const g = start([dl({ kind: 'days', from: 'fx_go', days: 1, on_expire: { complete: 'bad', close: true } })])
+    const g = start([dl({ kind: 'days', from: 'fx_go', days: 1, on_expire: { complete: 'bad', close: true } }), story('z', { requires: { flags: ['fx_never'] }, success: { complete: 'good' } })])
     go(g)
     pass(g, DAY)
     expect(ending(g)).toBe('bad')
@@ -929,7 +959,7 @@ describe('期限（DATA 14.5；W30）', () => {
   })
 
   it('整條線停住：期限關掉了最後一個點而沒走到結局，why 是 expired；日誌標「期限到了，沒趕上」', () => {
-    const g = start([dl({ kind: 'days', from: 'fx_go', days: 1, on_expire: 'wait' })])
+    const g = start([dl({ kind: 'days', from: 'fx_go', days: 1, on_expire: 'wait' }, { success: { set_flags: ['fx_d_ok'], complete: 'good' } })])
     go(g)
     pass(g, DAY)
     expect(store(g).closed.fx_t).toMatchObject({ why: 'expired' })
@@ -996,7 +1026,6 @@ describe('地圖標記：報告點（DATA 14.11）', () => {
       story('b', { at: { where: 'block', block: 'blk_pier' } }),
       story('c', { at: { where: 'npc', npc: 'npc_lian' } }),
       story('d', { at: { where: 'net', net: 'blk_pier' } }),
-      story('e', { at: { where: 'site', site: 'x' } }),
     ])] })
     begin(g)
     const rep = (p: Rec) => questMarkers(g.k, g.state, p as never).filter((m) => m.role === 'report').map((m) => m.node)

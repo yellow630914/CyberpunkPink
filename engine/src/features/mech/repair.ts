@@ -20,7 +20,7 @@ import type { Service } from './garage_rules'
 import { SERVICE_NAME } from './garage_rules'
 import { frameOf, mechRules, OWNER } from './model'
 import type { MechUnit } from './own'
-import { CLEAR, mechOf, mechsOf, stateFor } from './own'
+import { CLEAR, mechOf, mechsOf, seizedText, stateFor } from './own'
 import { hullMax } from './ownview'
 import type { Filled, Need } from './parts'
 import { brandLock, fillNeeds, missingText, repairCoef, weaponPrice } from './parts'
@@ -68,6 +68,7 @@ function commonBlock(k: Kernel, state: GameState, id: string, action: string, by
   if (doing) return { why: doing }
   const unit = mechOf(state, id)
   if (!unit) return { why: `沒有 ${id} 這具機甲。` }
+  if (unit.where === 'seized') return { why: `這具機甲${seizedText(k, unit)}，拿不到。` }
   if (by !== undefined && !inParty(state, by)) return { why: '動手的人要是主角或隊上的人。' }
   return { unit }
 }

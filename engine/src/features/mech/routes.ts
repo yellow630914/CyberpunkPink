@@ -18,7 +18,7 @@ import { pilotSync } from './loadout'
 import type { MechFrame } from './model'
 import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
 import type { MechOffers, MechUnit } from './own'
-import { CLEAR, mechOf, pilotMech, readMech, stateFor } from './own'
+import { CLEAR, mechOf, pilotMech, readMech, seizedText, stateFor } from './own'
 import { framePrice } from './parts'
 
 export const BUY_ACTION = 'mech.buy'
@@ -324,6 +324,7 @@ function planReboot(k: Kernel, state: GameState, o: RebootOpts): { m: MechUnit; 
   if (doing) return { why: doing }
   const m = mechOf(state, o.id)
   if (!m) return { why: `沒有 ${o.id} 這具機甲。` }
+  if (m.where === 'seized') return { why: `這具機甲${seizedText(k, m)}，拿不到。` }
   if (m.core === undefined) return { why: '這具骨架沒有接著核心。' }
   if (m.echo !== true) return { why: '核心沒有殘響，不用重啟。' }
   if (m.retry?.reboot === state.time.day) return { why: '今天已經試過重啟了，明天才能再試。' }

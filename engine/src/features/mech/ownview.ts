@@ -42,6 +42,7 @@ const WHERE_BLOCK: Record<MechWhere, string | null> = {
   vehicle: null,
   garage: '機甲放在車庫，要先帶出來。',
   yard: '機甲在整備坑，要先領走。',
+  seized: '機甲被扣押了，拿不到。',
 }
 
 /** 這一具機體耐久現在的上限：骨架、技能加值（mech_hull_bonus）、減欠整備費；板材另算（M6-mech-garage）。查不到骨架用現在的耐久。 */

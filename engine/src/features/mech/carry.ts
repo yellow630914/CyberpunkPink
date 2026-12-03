@@ -4,14 +4,15 @@
 //   領走  mech.take：站在整備坑（設施種類的欄位 mech_service: 'yard'，W17）上，yard → carried（摺起來背著，佔機師自己的主武器格）。格子上的選項（站上去才列）。
 //   放上車與卸下  mech.stow（carried → vehicle）、mech.unstow（vehicle → carried）：放上車要有載具（條件 has_vehicle，有人註冊才有；沒有人註冊就沒有放上車這一項）。
 //         卸下不看載具有沒有：載具沒了機甲不能卡在「在車上」出不來。
-//   掛點  gear.slots_taken（gear 宣告）：背著（carried）的那一具佔主武器格（slot 'main'，大小 4）；scan.carried（security 宣告）：背著的那一具是違禁（掛著武器；拆光了是許可），item 是 mech_<id>。
+//   掛點  gear.slots_taken（gear 宣告）：背著（carried）的那一具佔主武器格（slot 'main'，大小 4）；scan.carried（security 宣告）：背著的那一具是違禁（掛著武器；拆光了是許可），item 是 mech_<id>；
+//         被沒收時回答帶 seize（M6-mech-gaps）：機甲 where 改成 seized（記勢力與日子）、核心拆回機師身上，機師可以再拿新的一具（不扣背包的物品）。
 // 報告（kind action）：mech.take、mech.stow、mech.unstow。改狀態的入口：xxxBlock 回傳原因（做得到是 null）、xxxDraft 回傳報告草稿（不成立丟 ActionBlocked）。
 
-import type { ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
+import type { Change, ContentEntry, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isNetMapKind } from '../../core'
 import { OWNER, frameOf } from './model'
 import type { MechUnit } from './own'
-import { mechOf, mechsOf } from './own'
+import { CLEAR, mechOf, mechsOf, seizedText } from './own'
 
 export const TAKE_ACTION = 'mech.take'
 export const STOW_ACTION = 'mech.stow'
@@ -44,6 +45,7 @@ function moveBlock(k: Kernel, state: GameState, id: string, action: string, from
   if (doing) return { why: doing }
   const unit = mechOf(state, id)
   if (!unit) return { why: `沒有 ${id} 這具機甲。` }
+  if (unit.where === 'seized') return { why: `這具機甲${seizedText(k, unit)}，拿不到。` }
   if (unit.where !== from) return { why: from === 'yard' ? '這具機甲不在整備坑裡。' : from === 'carried' ? '這具機甲不是背在身上的。' : '這具機甲不在車上。' }
   return { unit }
 }
@@ -103,10 +105,16 @@ export function installCarry(k: Kernel): void {
     return out.length ? out : undefined
   })
 
-  // 臨檢（security 宣告）：背著的那一具掃得到（摺起來也掃得到）；掛著武器是違禁，拆光了是許可
-  k.hooks.on('scan.carried', OWNER, ({ state, actor }) => {
+  // 臨檢（security 宣告）：背著的那一具掃得到（摺起來也掃得到）；掛著武器是違禁，拆光了是許可。
+  // 被沒收時不是從背包扣物品（機甲不在背包裡）：回答帶 seize，security 沒收時用它代替預設的那一筆——機甲改成被這個勢力扣押，核心拆回機師身上（W107，暫定）
+  k.hooks.on('scan.carried', OWNER, ({ state, actor, faction }) => {
     const out = mechsOf(state).filter((m) => m.pilot === actor && m.where === 'carried')
-      .map((m) => ({ item: `mech_${m.id}`, name: frameName(k, m), legal: m.mounts.weapons.some((w) => w !== null) ? 'banned' : 'permit' }))
+      .map((m) => ({ item: `mech_${m.id}`, name: frameName(k, m), legal: m.mounts.weapons.some((w) => w !== null) ? 'banned' : 'permit', seize: seizeOf(m, faction, state.time.day) }))
     return out.length ? out : undefined
   })
+}
+
+/** 沒收這一具要寫的變更：where 改成 seized、記勢力與日子、核心拆掉。 */
+function seizeOf(m: MechUnit, faction: string | undefined, day: number): Change[] {
+  return [{ op: 'mech.patch', id: m.id, patch: { where: 'seized', seized: { ...(faction ? { faction } : {}), day }, core: CLEAR } }]
 }

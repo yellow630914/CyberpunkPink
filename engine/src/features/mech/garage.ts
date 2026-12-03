@@ -13,7 +13,7 @@ import { pilotSync } from './loadout'
 import type { MechFrame } from './model'
 import { durationOf, frameOf, mechRules } from './model'
 import type { MechState, MechUnit, MechWhere } from './own'
-import { STATE_NAME, mechOf, upkeepCutBy } from './own'
+import { STATE_NAME, mechOf, seizedText, upkeepCutBy } from './own'
 import { hullMax } from './ownview'
 import type { RepairQuote } from './repair'
 import { repairQuote } from './repair'
@@ -39,6 +39,7 @@ export function garageBlock(k: Kernel, state: GameState, o: GarageOpts): string 
   if (doing) return doing
   const m = mechOf(state, o.id)
   if (!m) return `沒有 ${o.id} 這具機甲。`
+  if (m.where === 'seized') return `這具機甲${seizedText(k, m)}，拿不到。`
   if (o.to === 'garage') {
     if (m.where !== 'carried') return m.where === 'garage' ? '這具機甲已經在車庫裡了。' : '要先把機甲背在身上（從整備坑領走、從車上卸下），才能放進車庫。'
     if (!hasGarage(k, state)) return NO_GARAGE

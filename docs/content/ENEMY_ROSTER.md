@@ -4243,7 +4243,7 @@
 | 莉莉絲 | Ａ子 ② | `en_kd_double` | III 精英 | 現實 | 玻璃岸・鏡廳 | `exposed` |
 | 凌霄 | 小仙 ② | `en_kl_senior` | IV 首領 | 現實 | 冠冕區・崑崙的宴會廳 | `arrest` |
 | 朝霧 | 女僕長 ② | `en_hz_hk_seat` | II 精英 | 現實 | 櫻町・白手套 | `tuning` |
-| 黑鐵・薇拉 | 夜露死苦 ③ | `en_chrome_roadhunter` | III 精英 | 現實 | 鏽帶・外環公路 | `chrome` |
+| 黑鐵・薇拉 | 夜露死苦 ⑤ | `en_chrome_roadhunter` | III 精英 | 現實 | 鏽帶・外環公路 | `chrome` |
 | 鐵門・葛瑞絲 | 寧死不屈 ② | `en_suppress_leader` | II 首領 | 現實 | 地下層淺層・月台市 | `quarantine` |
 | 註解的守門人 | 夜后 ① | `en_lace_gatekeeper` | III 首領 | 內海 | 深海最底層 | `polluted` |
 | 霜（替身） | 夜后 ② | `en_netvigil_agent` | III 首領 | 內海 | 地下層・聖堂的子網 | `bridge_lock` |
@@ -4252,7 +4252,7 @@
 
 | 名字 | 線（任務點） | base | 等級與位階 | 戰場 | 替身 | 戰敗事件 |
 |---|---|---|---|---|---|---|
-| 第五席「椿」 | `fc_hizakura` ② | `en_hz_hk_seat` | III 首領 | 現實 | — | 考核（醒在客房） |
+| 第五席「椿」 | `fc_hizakura` ③ | `en_hz_hk_seat` | III 首領 | 現實 | — | 考核（醒在客房） |
 | 軍需官「鐵帳」布魯克少校 | `fc_starbelle` ③ | `en_sb_sergeant` | III 首領 | 現實 | — | `pow` |
 | 師姐蘇凝 | `fc_kunlun` ③ | `en_kl_senior` | IV 首領 | 現實 | — | 考核（醒在休息室） |
 | 採樣長柯緹 | `fc_nectar` ②③ | `en_nc_shifter` | III 精英 | 現實 | — | `lab` |

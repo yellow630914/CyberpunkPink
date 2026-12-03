@@ -3,7 +3,7 @@
 //
 // 存檔：state.ext.mech = { units: Record<id, MechUnit>, seq, offers? }（offers 是 M6-mech-garage 的備援路線，這裡原樣保留不讀）。
 // 一具 MechUnit 綁一位機師（core 是核心的 id；一位機師最多一具接著核心的，ITEMS 14.6）；where 是摺起來背著（carried）、放在載具上（vehicle）、
-// 家的車庫（garage）、墳場的整備坑（yard）；戰鬥裡「啟動中」不寫進存檔（那是 BattleHull），戰鬥結束只把耐久、狀態、壞掉的武器寫回（loadout.ts）。
+// 家的車庫（garage）、墳場的整備坑（yard）、被臨檢扣押（seized；M6-mech-gaps）；戰鬥裡「啟動中」不寫進存檔（那是 BattleHull），戰鬥結束只把耐久、狀態、壞掉的武器寫回（loadout.ts）。
 // 變更：mech.put（整筆放進一具）、mech.patch（改幾個欄位；整備、換骨架、領走、放上車都用它）。
 // 對外：mechsOf、mechOf、pilotMech、readMech、stateFor、ownView（ownView 在 view.ts 旁的 ownview.ts）。
 
@@ -13,7 +13,7 @@ import { OWNER } from './model'
 
 export const EXT = 'mech'
 
-export const WHERES = ['carried', 'vehicle', 'garage', 'yard'] as const
+export const WHERES = ['carried', 'vehicle', 'garage', 'yard', 'seized'] as const
 export type MechWhere = (typeof WHERES)[number]
 export const MECH_STATES = ['intact', 'damaged', 'heavy', 'wrecked'] as const
 export type MechState = (typeof MECH_STATES)[number]
@@ -53,6 +53,8 @@ export interface MechUnit {
   retry?: { reframe?: number; reboot?: number }
   /** 這一次休息已經緊急處理過了（rest.done 清掉；M6-mech-garage） */
   patched?: boolean
+  /** 被臨檢扣押（where 是 seized）：哪個勢力（沒有勢力的點沒有這一格）、遊戲的第幾天（M6-mech-gaps，W107 暫定）。核心已經拆回機師身上（core 拿掉） */
+  seized?: { faction?: string; day: number }
 }
 
 /** 備援路線在存檔裡記的東西（M6-mech-garage）：墳場這一週賣掉了哪幾具、黑市開了哪幾筆出價。路線自己的檢查在 routes.ts。 */
@@ -97,6 +99,11 @@ export function unitProblems(u: unknown): string[] {
   if (u.unique !== undefined && typeof u.unique !== 'boolean') p.push('unique 要是 true 或 false')
   if (u.echo !== undefined && typeof u.echo !== 'boolean') p.push('echo 要是 true 或 false')
   if (u.patched !== undefined && typeof u.patched !== 'boolean') p.push('patched 要是 true 或 false')
+  if (u.seized !== undefined && !(isRecord(u.seized) && isInt(u.seized.day) && u.seized.day >= 0 && (u.seized.faction === undefined || isText(u.seized.faction)) && Object.keys(u.seized).every((key) => key === 'faction' || key === 'day'))) p.push('seized 要是 { faction?, day }（勢力的 id、遊戲的第幾天）')
+  if (u.where === 'seized') {
+    if (u.seized === undefined) p.push('where 是 seized 的機甲要記 seized（哪個勢力、哪一天）')
+    if (u.core !== undefined) p.push('被扣押的機甲不接著核心（核心已經拆回機師身上，core 要拿掉）')
+  }
   if (u.registered !== undefined && typeof u.registered !== 'boolean') p.push('registered 要是 true 或 false')
   if (u.retry !== undefined && !(isRecord(u.retry) && Object.entries(u.retry).every(([key, v]) => (key === 'reframe' || key === 'reboot') && isInt(v) && v >= 0))) p.push('retry 要是 { reframe?, reboot? }（遊戲的第幾天）')
   return p
@@ -138,10 +145,19 @@ export const upkeepCut = (owed: number): number => upkeepCutBy(owed, { owed_cut:
 
 const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 
+/** 被扣押的那一句（給畫面與灰掉的原因）：「被<勢力名>扣押」，沒有勢力是「被扣押」。勢力名先看短名（faction 的 short），再看 name，查不到用 id。 */
+export function seizedText(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'seized'>): string {
+  const id = m.seized?.faction
+  if (!id) return '被扣押'
+  const f = k.content.hasKind('faction') ? k.content.get<{ id: string; short?: unknown; name?: unknown }>('faction', id) : undefined
+  const name = typeof f?.short === 'string' && f.short ? f.short : typeof f?.name === 'string' && f.name ? f.name : id
+  return `被${name}扣押`
+}
+
 type PutChange = Change & { unit: MechUnit; seq?: number }
 type PatchChange = Change & { id: string; patch: Partial<MechUnit> }
 
-const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'unique', 'echo', 'registered', 'retry', 'patched']
+const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'unique', 'echo', 'registered', 'retry', 'patched', 'seized']
 
 /** patch 裡寫這個就是把那個欄位拿掉（存檔與變更是 JSON，undefined 會掉，所以寫成 null）。 */
 export const CLEAR = null as unknown as undefined

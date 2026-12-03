@@ -60,7 +60,9 @@ function grantProblems(raw: Record<string, unknown>, ctx: EffectCtx): string[] {
   else if (ctx.content.hasKind(FRAME_KIND) && !ctx.content.has(FRAME_KIND, raw.frame)) p.push(`frame：查不到機甲骨架「${raw.frame}」`)
   if (!isText(raw.pilot)) p.push('pilot 要是機師（角色）的 id')
   if (raw.grade !== undefined && !(typeof raw.grade === 'number' && Number.isInteger(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) p.push('grade 要是 1～5 的整數')
-  if (raw.where !== undefined && !(WHERES as readonly unknown[]).includes(raw.where)) p.push(`where 只能是 ${WHERES.join('、')}`)
+  // 被扣押（seized）是臨檢的結果，不是取得的落腳處
+  const places = WHERES.filter((w) => w !== 'seized')
+  if (raw.where !== undefined && !(places as readonly unknown[]).includes(raw.where)) p.push(`where 只能是 ${places.join('、')}`)
   for (const f of ['unique', 'overhauled'] as const) if (raw[f] !== undefined && typeof raw[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
   if (raw.weapons !== undefined) {
     if (!(Array.isArray(raw.weapons) && raw.weapons.every(isText))) p.push('weapons 要是機甲武器 id 的陣列')
