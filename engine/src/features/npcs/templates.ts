@@ -14,7 +14,7 @@
 // 怎麼夾：量表 affinity 的 ceilOf——第一道沒過的門檻的 at（全過或沒有門檻是 100）。往上加的量（互動、事件、任務、AI 提議，一視同仁）在範圍夾值之前夾到它；
 // 負的不夾；已經高過它的人不會被往下拉；final: true 的效果不受它管（核心）。溢出的量不記、不補回；最近一次被夾掉的量記在關係條目的 gate.clipped（只給提示用）。
 // 效果 gate_clear { npc }（ai: false）：清掉他現在卡住的那道 relation_event 門檻（記進 gate.cleared）；條件 gate_waiting { npc }：親密度停在那道門檻上、要關係事件、還沒清。
-// 提示（很輕）：互動被夾住時，第一次、之後同一個人一天最多一次，結果多一句他的口氣（互動的 report.before）；不寫機制名，也不寫「要做一件事」。
+// 提示（很輕）：互動被夾住時，第一次、之後同一個人一天最多一次，結果多一句他的口氣（互動的 report.before；兩種門檻都有，口氣不同）；不寫機制名，也不寫「要做一件事」。
 // 變更 npcs.gate { npc, clear?, clipped?, hinted? }。
 
 import type { Change, Condition, ConditionCtx, ContentEntry, Effect, GameState, Kernel } from '../../core'
@@ -326,7 +326,7 @@ export function installTemplates(k: Kernel): void {
     const n = npcOf(k, state, args.target)
     if (!n) return
     const g = unmetGate(k, state, n.id)
-    if (!g || g.need !== RELATION_EVENT) return
+    if (!g) return
     const degree = draft.outcome.result as 'critical' | 'success' | 'fail' | 'fumble'
     const wanted = tableEffects(k, state, kind as InteractKind, n, draft.args as never, degree)
       .filter((e) => e.kind === AFFINITY && e.key === n.id && typeof e.amount === 'number' && e.amount > 0)

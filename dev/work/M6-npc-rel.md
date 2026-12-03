@@ -44,3 +44,7 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、home 與 contract 各改了哪幾行、shell 裡組人物描述的地方、NPC_SYSTEM 7.2、7.3 要跟著改的句子。
+
+## 做完了
+
+見回報：新增 npcs 的 `desc.ts`、`rel.ts`、`templates.ts`、`topics.ts`、`view.ts`；改 `interact.ts`、`index.ts`、`model.ts`、home 的 `lodge.ts`／`weekly.ts`、contract 的 `holder.ts`／`index.ts`；驗收 `engine/tests/features/M6-npc-rel.test.ts`；不變式 1030～1041。

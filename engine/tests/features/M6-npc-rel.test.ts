@@ -53,7 +53,7 @@ const COMP = npc('npc_comp', '夥伴', { affinity_template: 'companion', line: '
 const MID = npc('npc_mid', '阿蓮', { gender: 'female', line: 'fd_mid', affinity_gates: [{ at: 40, need: { flags: ['fd_mid_1'] } }, { at: 60, need: { flags: ['fd_mid_2'] } }, { at: 80, need: { flags: ['fd_mid_3'] } }] })
 
 const GEN_HIVE = {
-  id: 'ng_hive', district: 'd_hive', citizens: 6, runners: 4,
+  id: 'ng_hive', district: 'd_hive', citizens: 20, runners: 6,
   occupations: [['攤販', 2], ['社畜', 1]], factions: [['none', 1]], names: ['np_zh'], haunts: [{ block: 'b_market' }],
 }
 
@@ -473,8 +473,11 @@ describe('home：同居成立時戀人改伴侶、搬走時伴侶改前任', () 
     id: 'm_street', kind: 'street', size: [10, 5],
     sheets: [{
       id: 'street', name: '街', size: [10, 5], layout: ['##########', '#F.F.F...#', 'E.1....2.E', '#........#', '##########'],
-      cells: [{ id: 'F1', at: [1, 1], mark: 'F', name: '住處' }, { id: 'E1', at: [0, 2], mark: 'E', name: '西口' }, { id: 'E2', at: [9, 2], mark: 'E', name: '東口' }],
-      spots: [{ id: '!1', at: [2, 2], cover: 'sparse' }],
+      cells: [
+        { id: 'F1', at: [1, 1], mark: 'F', name: '住處' }, { id: 'F2', at: [3, 1], mark: 'F', name: '別處' }, { id: 'F3', at: [5, 1], mark: 'F', name: '野外' },
+        { id: 'E1', at: [0, 2], mark: 'E', name: '西口' }, { id: 'E2', at: [9, 2], mark: 'E', name: '東口' },
+      ],
+      spots: [{ id: '!1', at: [2, 2], cover: 'sparse' }, { id: '!2', at: [7, 2], cover: 'dense' }],
     }],
   }
   const bed = { id: 'bed2', name: '雙人床', desc: '雙人床。', category: 'misc', grade: 1, size: 1, legal: 'free', furniture: { comfort: 0, function: 'bed', beds: 2, size: [2, 2] } }
@@ -485,13 +488,13 @@ describe('home：同居成立時戀人改伴侶、搬走時伴侶改前任', () 
       special_map: [structuredClone(STREET), structuredClone(HOME_MAP)] as Rec[],
       facility_type: [{ id: 'fac_home', name: '公寓' }],
       district: [{ id: 'd_hive', name: '蜂巢', grade: 1, blocks: ['b_hive'] }],
-      block: [{ id: 'b_hive', district: 'd_hive', name: '四號塔', kind: 'block', map: 'm_street', exits: {}, facilities: { F1: { type: 'fac_home', name: '四號塔的單位' } } }],
+      block: [{ id: 'b_hive', district: 'd_hive', name: '四號塔', kind: 'block', map: 'm_street', exits: {}, facilities: { F1: { type: 'fac_home', name: '四號塔的單位' }, F2: { type: 'fac_home', name: '別的公寓' }, F3: { type: 'fac_home', name: '野外' } } }],
       residence: [{ id: 'r_two', name: '四號塔的大單位', district: 'd_hive', block: 'b_hive', facility: 'F1', level: 2, max_level: 2, rent: 100, conceal: 2, layouts: { 2: 'home_l2' } }],
       item: [bed],
       bill_rule: [{ id: 'default', debt_faction: 'f_alpha', debt_rate: 0.1 }],
       npc: [
-        { id: 'n_amy', name: '艾咪', kind: 'citizen', age: 26, home: { district: 'd_hive' }, haunts: [{ district: 'd_hive' }] },
-        { id: 'n_bo', name: '鮑', kind: 'citizen', age: 26, home: { district: 'd_hive' }, haunts: [{ district: 'd_hive' }] },
+        { id: 'npc_amy', name: '艾咪', kind: 'citizen', age: 26, home: { district: 'd_hive' }, haunts: [{ district: 'd_hive' }] },
+        { id: 'npc_bo', name: '鮑', kind: 'citizen', age: 26, home: { district: 'd_hive' }, haunts: [{ district: 'd_hive' }] },
       ],
     }
     if (noNpcs) delete c.npc
@@ -528,58 +531,58 @@ describe('home：同居成立時戀人改伴侶、搬走時伴侶改前任', () 
 
   it('戀人同居成立：標籤改伴侶（一份報告）；朋友同居不變；沒有標籤也不變', () => {
     const g = makeHome()
-    meet(g, 'n_amy', 'lover')
-    meet(g, 'n_bo', 'friend')
-    cohabit(g, 'n_amy')
-    expect(relTagOf(g.state, 'n_amy')).toBe('partner')
-    expect(readHome(g.state).bases[readHome(g.state).main!]!.residents.map((r) => r.npc)).toEqual(['n_amy'])
+    meet(g, 'npc_amy', 'lover')
+    meet(g, 'npc_bo', 'friend')
+    cohabit(g, 'npc_amy')
+    expect(relTagOf(g.state, 'npc_amy')).toBe('partner')
+    expect(readHome(g.state).bases[readHome(g.state).main!]!.residents.map((r) => r.npc)).toEqual(['npc_amy'])
     const last = g.state.reports[g.state.reports.length - 1]!
     expect(last.action).toBe('home.resident')
     expect(last.changes.some((c) => c.op === 'npcs.rel')).toBe(true)
-    cohabit(g, 'n_bo')
-    expect(relTagOf(g.state, 'n_bo')).toBe('friend')
+    cohabit(g, 'npc_bo')
+    expect(relTagOf(g.state, 'npc_bo')).toBe('friend')
     const g2 = makeHome()
-    meet(g2, 'n_bo', null)
-    cohabit(g2, 'n_bo')
-    expect(relTagOf(g2.state, 'n_bo')).toBeNull()
+    meet(g2, 'npc_bo', null)
+    cohabit(g2, 'npc_bo')
+    expect(relTagOf(g2.state, 'npc_bo')).toBeNull()
   })
 
   it('搬走：伴侶改前任；戀人（沒有同居過）、朋友不動；留宿的人也一樣照標籤', () => {
     const g = makeHome()
-    meet(g, 'n_amy', 'lover')
-    meet(g, 'n_bo', 'friend')
-    cohabit(g, 'n_amy')
-    cohabit(g, 'n_bo')
-    g.commit(askLeave(g.k, g.state, 'n_bo'))
-    expect(relTagOf(g.state, 'n_bo')).toBe('friend')
-    g.commit(askLeave(g.k, g.state, 'n_amy'))
-    expect(relTagOf(g.state, 'n_amy')).toBe('ex')
+    meet(g, 'npc_amy', 'lover')
+    meet(g, 'npc_bo', 'friend')
+    cohabit(g, 'npc_amy')
+    cohabit(g, 'npc_bo')
+    g.commit(askLeave(g.k, g.state, 'npc_bo'))
+    expect(relTagOf(g.state, 'npc_bo')).toBe('friend')
+    g.commit(askLeave(g.k, g.state, 'npc_amy'))
+    expect(relTagOf(g.state, 'npc_amy')).toBe('ex')
     // 戀人直接以「伴侶之外」的身分住進來（資料寫的）再搬走：不是伴侶，不動
     const g2 = makeHome()
-    meet(g2, 'n_amy', 'lover')
+    meet(g2, 'npc_amy', 'lover')
     const h = readHome(g2.state)
-    h.bases[h.main!]!.residents.push({ npc: 'n_amy', kind: 'lodger', since: 0 } as never)
+    h.bases[h.main!]!.residents.push({ npc: 'npc_amy', kind: 'lodger', since: 0 } as never)
     g2.state.ext.home = JSON.parse(JSON.stringify(h))
-    g2.commit(askLeave(g2.k, g2.state, 'n_amy'))
-    expect(relTagOf(g2.state, 'n_amy')).toBe('lover')
+    g2.commit(askLeave(g2.k, g2.state, 'npc_amy'))
+    expect(relTagOf(g2.state, 'npc_amy')).toBe('lover')
   })
 
   it('感情冷了自己搬走（每天 08:00 親密度低於 40）：伴侶也改前任', () => {
     const g = makeHome()
-    meet(g, 'n_amy', 'lover')
-    cohabit(g, 'n_amy')
-    expect(relTagOf(g.state, 'n_amy')).toBe('partner')
-    g.commit(draft([{ op: 'meter', kind: 'affinity', key: 'n_amy', set: 30 } as never], 'test.cool'))
+    meet(g, 'npc_amy', 'lover')
+    cohabit(g, 'npc_amy')
+    expect(relTagOf(g.state, 'npc_amy')).toBe('partner')
+    g.commit(draft([{ op: 'meter', kind: 'affinity', key: 'npc_amy', set: 30 } as never], 'test.cool'))
     g.commit(draft([{ op: 'time', minutes: 1440 }], 'test.wait'))
     expect(readHome(g.state).bases[readHome(g.state).main!]!.residents).toEqual([])
-    expect(relTagOf(g.state, 'n_amy')).toBe('ex')
+    expect(relTagOf(g.state, 'npc_amy')).toBe('ex')
   })
 
   it('npcs 沒裝：同居與搬走照舊（沒有人註冊 relation_tag 就不發）', () => {
     const g = makeHome(true)
     expect(g.k.effects.has('relation_tag')).toBe(false)
     // 沒有 npcs 就沒有親密度的量表，同居不成立：只確認入口不會因為標籤而壞掉
-    expect(() => askLeave(g.k, g.state, 'n_amy')).toThrow(ActionBlocked)
+    expect(() => askLeave(g.k, g.state, 'npc_amy')).toThrow(ActionBlocked)
   })
 })
 
@@ -594,7 +597,7 @@ describe('好感度的模板：門檻與 ceilOf', () => {
     expect(templateById(g.k, 'street')!.gates).toEqual([{ at: 60, need: 'relation_event' }])
     expect(templateById(g.k, 'fixer')!.gates[0]).toMatchObject({ at: 40, need: { flags: ['flag_a'] } })
     expect(templateById(g.k, 'nope')).toBeNull()
-    const g2 = make({ content: (c) => { c.affinity_template = [{ id: 'street', gates: [{ at: 50, need: 'relation_event' }] }] } })
+    const g2 = make({ content: (c) => { c.affinity_template!.push({ id: 'street', gates: [{ at: 50, need: 'relation_event' }] }) } })
     expect(templateById(g2.k, 'street')!.gates.map((x) => x.at)).toEqual([50])
     expect(DEFAULT_NPC_RULES.templates).toEqual({ citizen: 'street', staff: 'street', runner: 'runner' })
   })
