@@ -16,6 +16,7 @@ export type { Deck } from './deck'
 export { DEFAULT_TREE, GRADE_CHECK, deckOf, levelOfTier, runLevel, treeTier } from './deck'
 export type { QuickhackEntry } from './kinds'
 export { traceOfAction } from './trace'
+export { DEFAULT_MECH_QUICKHACKS, DEFAULT_MECH_STATUSES, MECH_OPS, MECH_REASON, MECH_STATUS } from './mech'
 
 export const hackFeature: Feature = {
   id: OWNER,

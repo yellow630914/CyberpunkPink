@@ -15,6 +15,7 @@
 import type { Feature } from '../../core'
 import { MECH_ACTIONS } from './actions'
 import { installAi } from './ai'
+import { installCounter } from './counter'
 import { installHooks } from './hooks'
 import { FRAME_KIND, OWNER, RULE_KIND, WEAPON_KIND, frameProblems, ruleProblems, weaponProblems } from './model'
 import type { MechFrame } from './model'
@@ -23,12 +24,13 @@ import { installTraits } from './traits'
 export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
 export { HULL_PARTS } from './hooks'
 export {
-  DEFAULT_MECH_RULES, FRAME_KIND, MAIN_GUN_TAG, MECH_WEAPON_TRAITS, RULE_KIND, WEAPON_KIND, advancedBlock, backlashOf, durationOf, frameOf, gearBlocks, gearOf, isMech, mechExt, mechRules, readyOf, toBattleWeapon, weaponDefOf,
+  DEFAULT_MECH_RULES, JAM_REASON, JAM_STATUS, LOCK_STATUS, PUSH_STATUS, isJammed, FRAME_KIND, MAIN_GUN_TAG, MECH_WEAPON_TRAITS, RULE_KIND, WEAPON_KIND, advancedBlock, backlashOf, durationOf, frameOf, gearBlocks, gearOf, isMech, mechExt, mechRules, readyOf, toBattleWeapon, weaponDefOf,
 } from './model'
 export type { MechExt, MechFrame, MechPartRule, MechReady, MechRules, MechWeaponDef } from './model'
 export { ACTIVATE_ROUND, BASELINE_ATTACK_SCORE, MAIN_GUN_SCORE, mainGunScore } from './ai'
 export { MECH_TRAITS, TRAIT_DEFAULTS, hullTraits, traitIds, traitParams } from './traits'
 export type { MechAiExt, MechTraitId } from './traits'
+export { STAND_DOWN_KEY } from './counter'
 export { mechView } from './view'
 export type { MechGearView, MechView } from './view'
 
@@ -50,5 +52,7 @@ export const mechFeature: Feature = {
     // 敵方機甲的 AI（啟動、換檔、主砲、逃生艙）與型號的招牌（M6-mech-enemy）
     installTraits(k)
     installAi(k)
+    // 反制：讀 hack 放的狀態（鏈路干擾、鎖槍、推檔）與橋權（M6-mech-counter）
+    installCounter(k)
   },
 }

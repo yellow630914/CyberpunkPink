@@ -9,6 +9,14 @@ export const OWNER = 'mech'
 export const FRAME_KIND = 'mech_frame'
 export const WEAPON_KIND = 'mech_weapon'
 export const RULE_KIND = 'mech_rule'
+/** 反制放在機師身上的狀態（hack 的快駭放、這個功能讀；M6-mech-counter，資料 battle_status）：鏈路干擾（到下一輪結束不能換檔）、鎖槍（data.weapon 是那一件在 unit.weapons 的位置）、推檔（data.steps）。 */
+export const JAM_STATUS = 'mech_link_jam'
+export const LOCK_STATUS = 'mech_gun_lock'
+export const PUSH_STATUS = 'mech_gear_push'
+export const JAM_REASON = '同步鏈路被干擾，這一輪不能換檔。'
+/** 同步鏈路被干擾中（身上帶著 mech_link_jam）。 */
+export const isJammed = (u: Pick<BattleUnit, 'statuses'>): boolean => u.statuses.some((s) => s.id === JAM_STATUS)
+
 /** 這個功能只在現實戰場（內海的構裝體在 features/netcombat）。 */
 export const MODES = ['meat']
 /** 主砲齊射的攻擊帶這個標籤：沒帶的話，拿著主砲（charge 特性）的一般射擊會被擋下。 */
@@ -406,6 +414,7 @@ export function gearBlocks(view: BattleView, u: BattleUnit, gear: SyncGear): str
   const fid = typeof u.hull?.ext?.frame === 'string' ? u.hull.ext.frame : ready?.frame
   const frame = fid ? frameOf(view.k, fid) : undefined
   if (!u.hull) return ['機甲還沒有啟動。']
+  if (isJammed(u)) return [JAM_REASON]
   if (gear === gearOf(u)) return [`已經是${name}了。`]
   const idx = syncGearIndex(gear)
   if (frame && frame.backlash[idx] === null) return [`這具機甲開不了${name}。`]

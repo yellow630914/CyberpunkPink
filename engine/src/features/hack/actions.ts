@@ -7,6 +7,8 @@ import { BattleBlocked, isRecord, otherSide, overlayAt, unitsOf } from '../../co
 import { CLASS_NAME, OWNER, ROMAN, canHack, cyberCount, deckOf, levelOfTier, runLevel, treeTier } from './deck'
 import type { HackClass } from './deck'
 import type { QuickhackEntry } from './kinds'
+import type { MechOp } from './mech'
+import { mechOpOf, mechPicks, mechPreflight, mechTargetBlocks, missingMechStatuses } from './mech'
 
 /** 支援類每回合一次（用掉幾次記在單位的 uses，回合開始時核心清掉 turn: 開頭的鍵）。 */
 const SUPPORT_USED = 'turn:hack.support'
@@ -55,6 +57,9 @@ function needsOf(e: QuickhackEntry): { bridged: boolean; cyber: boolean; marked:
 function unitBlocks(view: BattleView, e: QuickhackEntry, t: BattleUnit): string[] {
   const n = needsOf(e)
   const out: string[] = []
+  // 對付機甲的程式（M6-mech-counter）：目標要開著機甲、機體駭得了；鎖槍另要有器靈與可以鎖的武器
+  const mech = mechOpOf(e)
+  if (mech) return mechTargetBlocks(mech, t)
   // 機器（無人機、砲塔、機器的單位）只吃裝置與控制類
   if (t.tags.includes('machine') && e.class !== 'device' && e.class !== 'control') out.push(`${t.name}是機器，只吃裝置與控制類的快駭。`)
   if (n.machine && !t.tags.includes('machine')) out.push(`${e.name}只打得到機器，${t.name}不是機器。`)
@@ -100,9 +105,10 @@ function targetsOf(view: BattleView, u: BattleUnit, e: QuickhackEntry): BattleTa
 /** 一支程式的行動。 */
 function programAction(e: QuickhackEntry, order: number): BattleActionDef {
   const id = `hack.${e.id}`
+  const mechOp = mechOpOf(e)
   const shownGrade = (u: BattleUnit): number => gradeFor(e, runLevel(u)) ?? Math.min(...e.grades)
   const def: BattleActionDef = {
-    id, owner: OWNER, name: e.name, desc: e.desc, group: 'skill', icon: 'hack', modes: ['meat', 'net'], tags: ['hack', `hack:${e.class}`],
+    id, owner: OWNER, name: e.name, desc: e.desc, group: 'skill', icon: 'hack', modes: mechOp ? ['meat'] : ['meat', 'net'], tags: ['hack', `hack:${e.class}`],
     target: TARGET_KIND[e.target], order,
     has: (_v, u) => canHack(u) && deckOf(u)!.slots.includes(e.id),
     cost: (_v, u) => {
@@ -113,6 +119,8 @@ function programAction(e: QuickhackEntry, order: number): BattleActionDef {
     run: (run, u, target, input) => runProgram(run, u, e, target, input),
   }
   if (e.target !== 'self') def.targets = (v, u) => targetsOf(v, u, e)
+  // 對付機甲的程式要玩家選模式或武器（picks 宣告；選項用 for 對到目標）
+  if (mechOp) def.picks = (v, u) => mechPicks(mechOp, v, u)
   // 敵方的潛網者：2.4 ＋ 目標的義體數 × 0.3（ENEMIES 4.3 節）。只有對一個敵人用的程式列
   if (e.target === 'foe') def.aiScore = (_v, _u, t) => (t ? 2.4 + cyberCount(t) * 0.3 : null)
   return def
@@ -123,6 +131,9 @@ function runProgram(run: Parameters<BattleActionDef['run']>[0], u: BattleUnit, e
   const grade = gradeFor(e, level)
   if (grade === null) throw new BattleBlocked(levelBlocks(u, e))
   const s = shapeAt(e, grade)
+  // 對付機甲的程式：目標與選的東西不成立就在花費之前擋下（行動點與 RAM 已經扣了的話，回合的交易整筆退回）
+  const mech = mechOpOf(e)
+  if (mech) preflightMech(run, mech, target, input.pick ?? {})
   // 這一次的檢定結果從頭記（trace.ts 在行動做完時看）
   if (isRecord(u.ext.hack)) delete u.ext.hack.checks
   if (e.class === 'support') u.uses[SUPPORT_USED] = (u.uses[SUPPORT_USED] ?? 0) + 1
@@ -131,15 +142,30 @@ function runProgram(run: Parameters<BattleActionDef['run']>[0], u: BattleUnit, e
   // 對敵人（或敵方的東西、控制節點）的程式先檢定：沒過就沒有效果（RAM 照扣）；支援類與對自己、隊友用的不必檢定
   const roll = e.class !== 'support' && (e.target === 'foe' || e.target === 'foe_overlay' || e.target === 'node')
   const list: Array<Record<string, unknown>> = [
-    ...(roll ? [{ op: 'hack.check', class: e.class, grade, ...(s.bonus ? { bonus: s.bonus } : {}), stop: true }] : []),
+    ...(roll ? [{ op: 'hack.check', class: e.class, grade, ...(s.bonus ? { bonus: s.bonus } : {}), ...(e.mech_firewall !== undefined ? { mech_dc: e.mech_firewall } : {}), stop: true }] : []),
     ...s.do,
   ]
   const tier = treeTier(u)
   run.effects(list, { user: u, target: t, source: { kind: 'hack', id: e.id, name: e.name }, pick: input.pick ?? {}, n: { tier }, last: {} })
 }
 
-/** 內容載入之後：照內容註冊每一支程式的行動。 */
+/** 對付機甲的程式：對象與選的東西不成立丟 BattleBlocked。 */
+function preflightMech(run: Parameters<BattleActionDef['run']>[0], op: MechOp, target: BattleTarget | null, pick: Record<string, unknown>): void {
+  const t = target && 'unit' in target ? run.battle.units[target.unit] : undefined
+  if (!t) throw new BattleBlocked(['要選一個開著機甲的敵人。'])
+  const why = mechPreflight(op, t, pick)
+  if (why.length) throw new BattleBlocked(why)
+}
+
+/** 內容載入之後：照內容註冊每一支程式的行動。用到對付機甲的效果的程式，規則表（battle_status）要有它放的狀態。 */
 export function registerActions(k: Kernel): void {
-  k.content.list<QuickhackEntry>('quickhack').forEach((e, i) => k.battle.action(programAction(e, i)))
+  k.content.list<QuickhackEntry>('quickhack').forEach((e, i) => {
+    const mech = mechOpOf(e)
+    if (mech) {
+      const missing = missingMechStatuses(mech, (id) => k.content.has('battle_status', id))
+      if (missing.length) throw new Error(`快駭「${e.id}」要用狀態 ${missing.join('、')}，規則表（battle_status）還沒有：先補上`)
+    }
+    k.battle.action(programAction(e, i))
+  })
 }
 

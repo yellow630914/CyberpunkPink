@@ -4,12 +4,14 @@
 //   hack.takeover  接管一台敵方的無人機或砲塔 turns 回合（或 until: 'battle_end'）：變成我方、由做的人指揮，到期還回去；mode: 'rewrite'：不接管，到期之前它每一輪自己打它原本那一方的人
 //   hack.node      拿下一個控制節點
 //   hack.detonate  引爆目標快取格裡的一件爆裂物：那一格受一擊、遮蔽降一級、那件道具沒了
+//   hack.mech_link／mech_lock／mech_push  對付機甲（mech.ts；M6-mech-counter）：駭同步鏈路、鎖槍、推檔
 // 狀態都記在戰鬥狀態裡（單位的 ext.hack、掛著的東西的 ext.hack），存檔、回退才對得上。
 
 import type { BattleEffectCtx, BattleOverlay, ItemEntry, BattleRun, BattleSide, BattleTarget, BattleUnit, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, amount, onField, otherSide, overlayAt, unitAt, unitTag } from '../../core'
 import { GRADE_CHECK, OWNER, deckOf } from './deck'
 import { isExplosive } from './actions'
+import { mechDc, mechOps } from './mech'
 import { noteCheck } from './trace'
 import { B, F, S, isRecord, oneOf, schema } from './schema'
 
@@ -47,7 +49,9 @@ function checkOp(ctx: Ctx, e: Eff): void {
     vs = { firewall: true }
     at = { overlay: ctx.overlay.id }
   } else if (ctx.unit && !run.isStandIn(ctx.unit) && ctx.unit.id !== user.id) {
-    vs = { firewall: true, ...(cls === 'control' ? { elite: 2, boss: 4 } : {}) }
+    // 對機甲的程式（mech_dc）：有機體的目標 DC ＝ mech_dc ＋ 機體的級（ENEMIES 11.2；W：階＝級），取代甲板的防火牆與對精英、首領的加成
+    const dc = typeof e.mech_dc === 'number' ? mechDc(ctx.unit, e.mech_dc) : null
+    vs = dc !== null ? dc : { firewall: true, ...(cls === 'control' ? { elite: 2, boss: 4 } : {}) }
     at = { unit: ctx.unit.id }
   } else if (!ctx.unit && t && 'node' in t) {
     const fw = run.battle.nodes.find((n) => n.id === t.node)?.ext?.firewall
@@ -244,8 +248,12 @@ function detonateOp(ctx: Ctx, e: Eff): void {
 
 export function registerOps(k: Kernel): void {
   k.battle.effect('hack.check', OWNER, checkOp, {
-    problems: schema({ class: oneOf(['device', 'cyberware', 'neural', 'control', 'support']), grade: (v) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 4 ? null : '要是 1～4 的整數'), bonus: F, stop: B }),
+    problems: schema({ class: oneOf(['device', 'cyberware', 'neural', 'control', 'support']), grade: (v) => (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 4 ? null : '要是 1～4 的整數'), bonus: F, stop: B, mech_dc: F }),
   })
+  // 對付機甲（mech.ts）：駭同步鏈路、鎖槍、推檔。只放狀態與感載，機甲自己的反應在 features/mech/counter.ts
+  k.battle.effect('hack.mech_link', OWNER, mechOps.linkOp, { problems: schema({ amount: F }) })
+  k.battle.effect('hack.mech_lock', OWNER, (ctx) => mechOps.lockOp(ctx), { problems: schema({}) })
+  k.battle.effect('hack.mech_push', OWNER, mechOps.pushOp, { problems: schema({ steps: F }) })
   k.battle.effect('hack.dot', OWNER, dotOp, { problems: schema({ amount: F, turns: F }, ['amount', 'turns']) })
   k.battle.effect('hack.takeover', OWNER, takeoverOp, { problems: schema({ turns: F, until: oneOf(['battle_end']), mode: oneOf(['takeover', 'rewrite']) }) })
   k.battle.effect('hack.node', OWNER, nodeOp, { problems: schema({}) })

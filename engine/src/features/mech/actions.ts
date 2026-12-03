@@ -5,7 +5,7 @@
 import type { AttrId, BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleUnit, BattleView, BattleWeapon, SyncGear } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, SYNC_GEARS, distance, hostiles, otherSide, syncRuleOf, unitTag, unitsOf, wielded } from '../../core'
 import {
-  MAIN_GUN_TAG, MODES, OWNER, advancedBlock, backlashOf, durationOf, ensureExt, fistWeapon, frameOf, gearBlocks, gearOf, hullGrade, isMech, mechExt, mechRules, readyOf,
+  JAM_REASON, MAIN_GUN_TAG, MODES, OWNER, advancedBlock, backlashOf, durationOf, ensureExt, fistWeapon, frameOf, gearBlocks, gearOf, hullGrade, isJammed, isMech, mechExt, mechRules, readyOf,
   statOf, toBattleWeapon, weaponDefOf,
 } from './model'
 import type { MechExt, MechFrame, MechWeaponDef } from './model'
@@ -117,7 +117,7 @@ const shift: BattleActionDef = {
   group: 'system', icon: 'mech_shift', order: 7, target: 'none', modes: MODES,
   has: (_v, u) => isMech(u),
   cost: () => ({ ap: 0 }),
-  blocks: (view, u) => (shiftedThisRound(view, u) ? ['這個回合已經換過檔了。'] : []),
+  blocks: (view, u) => [...(isJammed(u) ? [JAM_REASON] : []), ...(shiftedThisRound(view, u) ? ['這個回合已經換過檔了。'] : [])],
   picks: (view, u): BattlePick[] => {
     const rule = syncRuleOf(view.k.content)
     return [{
