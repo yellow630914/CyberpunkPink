@@ -5,6 +5,7 @@ import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import PartWindow from '../components/PartWindow.vue'
+import DressPanel from './character/DressPanel.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -37,11 +38,28 @@ const news = computed(() => (sel.value ? newsRows(e.people.news(sel.value.id)) :
 const owedToYou = computed(() => favorRows(favors.value, 'owed_to_pc', e.people.favorName))
 const youOwe = computed(() => favorRows(favors.value, 'owed_by_pc', e.people.favorName))
 const hostility = computed(() => e.hostilityRows())
+/** 這個人的人物卡（M6-ui-people）：三段描述、關係標籤、等確認的提議、下一道好感度門檻都是引擎的 npcView */
+const view = computed(() => (sel.value ? e.people.view(sel.value.id) : null))
+const tagOptions = computed(() => e.people.relTags())
+/** 待確認的提議在引擎名單裡的位置（確認、不要都用它） */
+const pendingIndex = computed(() => (sel.value ? e.people.relPending().findIndex((p) => p.npc === sel.value!.id) : -1))
+const pendingName = (tag: string | null) => (tag === null ? null : tagOptions.value.find((t) => t.id === tag)?.name ?? tag)
+const DESC_PARTS = [['appearance', '外觀'], ['outfit', '穿著'], ['personality', '性格']] as const
+const descRows = computed(() => (view.value?.desc ? DESC_PARTS.map(([k, label]) => ({ k, label, text: view.value!.desc![k] })).filter((r) => r.text) : []))
+/** 這個人在你的隊伍或名冊上（有自己的穿著可看） */
+const dressable = computed(() => (sel.value ? e.gear.dress(sel.value.id) !== null && (members.value.has(sel.value.id) || e.partyRows().some((m) => m.id === sel.value!.id)) : false))
 const editing = ref<string | null>(null)
 const draft = ref('')
 
 function say(why: string | null) { if (why) ui.toast(why, 'warn') }
 async function run(p: Promise<{ status: string; reason?: string }>) { say(failText(await p, '現在做不了。')) }
+async function chooseTag(ev: Event) {
+  if (!sel.value) return
+  const v = (ev.target as HTMLSelectElement).value
+  say(failText(await e.people.setRel(sel.value.id, v === '' ? null : v), '現在改不了。'))
+}
+const confirmTag = async () => say(failText(await e.people.confirmRel(pendingIndex.value), '現在確認不了。'))
+const dismissTag = async () => say(failText(await e.people.dismissRel(pendingIndex.value), '現在做不了。'))
 const toggleWatch = () => sel.value && run(e.people.watch(sel.value.id, !sel.value.watch))
 function edit(id: string, text: string) { editing.value = id; draft.value = text }
 async function saveMemory(id: string) {
@@ -87,6 +105,25 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>
         </div>
+        <div v-if="view?.pending && pendingIndex >= 0" class="pend" data-rel-pending>
+          <span class="grow">{{ view.pending.tag === null ? '有人提議清掉你們的關係標籤。' : `有人提議你們的關係是「${pendingName(view.pending.tag)}」。` }}</span>
+          <button type="button" class="btn sm pri" data-rel-confirm @click="confirmTag">確認</button>
+          <button type="button" class="btn sm ghost" data-rel-dismiss @click="dismissTag">不要</button>
+        </div>
+        <div class="relline" data-rel-tag-row>
+          <span v-if="view?.rel" class="tag hot" data-rel-tag>{{ view.rel.name }}</span>
+          <label class="tagpick">關係標籤
+            <select class="inp" :value="view?.rel?.id ?? ''" aria-label="關係標籤" data-rel-select @change="chooseTag">
+              <option value="">（沒有）</option>
+              <option v-for="t in tagOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </label>
+          <Hint>只有你自己改或確認才算數；AI 與事件提議的會先放在上面等你點頭。</Hint>
+        </div>
+        <div v-if="view?.gate" class="gate" data-gate>{{ view.gate.note }}</div>
+        <div v-if="descRows.length" class="desc" data-desc>
+          <div v-for="r in descRows" :key="r.k" :data-desc-part="r.k"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
+        </div>
         <div class="relline"><span data-relation>{{ rel?.relation || '（還沒有寫）' }}</span><Hint>和你的關係一句：AI 提議；沒有時留空。</Hint></div>
         <div class="cols2 mt">
           <div>
@@ -109,6 +146,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
             </div>
           </div>
         </div>
+        <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
         <div class="go">
           <button type="button" class="btn sm" :aria-pressed="sel.watch" data-watch @click="toggleWatch">{{ sel.watch ? '取消關注' : '關注' }}</button>
           <ReasonButton sm :reason="UNOPENED">關係線</ReasonButton>
@@ -180,6 +218,13 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .affbig small { color: var(--ink-3); font-weight: 800; }
 .relline { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); flex-wrap: wrap; }
 .relline span { flex: 1; min-width: 0; }
+.relline .tag { flex: none; }
+.tagpick { display: flex; gap: var(--space-2); align-items: center; font-size: var(--fs-sm); color: var(--ink-3); }
+.pend { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--ap); font-size: var(--fs-sm); }
+.gate { margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-2); font-size: var(--fs-sm); }
+.desc { margin-top: var(--space-3); display: grid; gap: var(--space-2); }
+.desc b { font-size: var(--fs-fine); color: var(--ink-3); }
+.desc p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); }
 .inp { flex: 1; min-width: 0; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); padding: var(--space-3) var(--space-3); font: inherit; }
 .mt { margin-top: var(--space-4); }
 .unk { color: var(--ink-3); }

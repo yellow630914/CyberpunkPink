@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -9,6 +9,10 @@ import { useSettings, type Settings } from '../stores/settings'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
 import { useSaves } from '../stores/saves'
+import { useEngine } from '../stores/engine'
+import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE } from '@engine/src/features/npcs'
+import type { LifeSettings } from '@engine/src/features/npcs'
+import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
 import { SHORTCUTS } from '../lib/keys'
@@ -49,6 +53,24 @@ const SLOT_ROWS = AI_SWITCH_ROWS
 const slotOn = (r: AiSwitchRow): boolean => rowOn(s, r)
 const SCENE_AI_NAME = { off: '關', closing: '只有進場與收尾', full: '每回合都問' } as const
 const sv = useSaves()
+
+// ---- NPC 日子的三個數字（M6-ui-people；NPC_SYSTEM 9.1 節）：存在這局的存檔裡，讀寫引擎的 lifeSettings／setLifeSettings；夾值與範圍是引擎的，這裡只送玩家打的數字 ----
+const eng = useEngine()
+const life = computed<LifeSettings | null>(() => (eng.hasCharacter ? eng.people.lifeSettings() : null))
+/** 關掉之前的值：再打開時回到它（沒有就是範圍的下界／引擎的預設門檻） */
+const lastEvery = ref<number>(LIFE_EVERY_RANGE[0])
+const lastIntimate = ref<number>(DEFAULT_INTIMATE_AT)
+async function setLife(patch: Partial<LifeSettings>) {
+  const r = await eng.people.setLifeSettings(patch)
+  const why = failText(r, '現在改不了。')
+  if (why) ui.toast(why, 'warn')
+}
+function numIn(ev: Event): number | null { const v = (ev.target as HTMLInputElement).value; return v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v) }
+function onEvery(ev: Event) { const n = numIn(ev); if (n !== null) { if (n > 0) lastEvery.value = n; void setLife({ npcLifeEvery: n }) } }
+function onCatchup(ev: Event) { const n = numIn(ev); if (n !== null) void setLife({ npcLifeCatchup: n }) }
+function onIntimate(ev: Event) { const n = numIn(ev); if (n !== null) { lastIntimate.value = n; void setLife({ npcLifeIntimate: n }) } }
+function toggleEvery() { if (!life.value) return; if (life.value.npcLifeEvery === 0) void setLife({ npcLifeEvery: lastEvery.value }); else { lastEvery.value = life.value.npcLifeEvery; void setLife({ npcLifeEvery: 0 }) } }
+function toggleIntimate() { if (!life.value) return; if (life.value.npcLifeIntimate === null) void setLife({ npcLifeIntimate: lastIntimate.value }); else { lastIntimate.value = life.value.npcLifeIntimate; void setLife({ npcLifeIntimate: null }) } }
 function save(i: number) { const err = sv.saveTo(i); ui.toast(err ?? `存到了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
 function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? `讀了第 ${i + 1} 格。`, err ? 'warn' : 'info') }
 </script>
@@ -114,6 +136,27 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 
       <template v-else-if="tab === 'game'">
         <RuleFields />
+        <p class="sgrp">NPC 的日子<Hint>NPC 在你不看的時候也會過日子（搬家、換工作、談戀愛）。這幾個數字存在這一局裡：幾天擲一次（關掉就整個停住、不補擲）、你離開很久時一次最多補擲幾次、專情的門檻（對你的親密度到了這個數字，他的日子就不會再有別的戀情）。</Hint></p>
+        <div v-if="!life" class="empty-note" data-life-none>開始一局之後才能調。</div>
+        <div v-else class="grid2" data-life>
+          <div class="srow" data-life-every>
+            <span class="nm2">幾天擲一次<Hint>{{ LIFE_EVERY_RANGE[0] }}～{{ LIFE_EVERY_RANGE[1] }} 天；關掉時 NPC 的日子停住。</Hint></span>
+            <span v-if="life.npcLifeEvery === 0" class="val" data-life-every-val>關</span>
+            <input v-else type="number" class="inp num" :value="life.npcLifeEvery" aria-label="幾天擲一次" data-life-every-input @change="onEvery">
+            <button type="button" class="sw" role="switch" :aria-checked="life.npcLifeEvery !== 0" aria-label="NPC 的日子" :class="{ on: life.npcLifeEvery !== 0 }" data-life-every-switch @click="toggleEvery" />
+          </div>
+          <div class="srow" data-life-catchup>
+            <span class="nm2">補擲上限<Hint>{{ LIFE_CATCHUP_RANGE[0] }}～{{ LIFE_CATCHUP_RANGE[1] }} 次。</Hint></span>
+            <input type="number" class="inp num" :value="life.npcLifeCatchup" aria-label="補擲上限" data-life-catchup-input @change="onCatchup">
+            <span />
+          </div>
+          <div class="srow" data-life-intimate>
+            <span class="nm2">專情的門檻<Hint>{{ LIFE_INTIMATE_RANGE[0] }}～{{ LIFE_INTIMATE_RANGE[1] }}；關掉時對你再親密的人也照樣有自己的戀情。</Hint></span>
+            <span v-if="life.npcLifeIntimate === null" class="val" data-life-intimate-val>關</span>
+            <input v-else type="number" class="inp num" :value="life.npcLifeIntimate" aria-label="專情的門檻" data-life-intimate-input @change="onIntimate">
+            <button type="button" class="sw" role="switch" :aria-checked="life.npcLifeIntimate !== null" aria-label="專情的門檻" :class="{ on: life.npcLifeIntimate !== null }" data-life-intimate-switch @click="toggleIntimate" />
+          </div>
+        </div>
       </template>
 
       <template v-else-if="tab === 'display'">
@@ -168,6 +211,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 .sgrp:first-child { margin-top: 0; }
 .grid2 > .srow { margin-bottom: 0; }
 .keys { --col-min: 260px; }
+.num { width: 84px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); padding: var(--space-3); font: inherit; }
 .krow { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); }
 .kk { display: inline-flex; gap: var(--space-2); min-width: 112px; flex-wrap: wrap; }
 .srow { display: grid; grid-template-columns: minmax(120px, 1fr) auto auto; gap: var(--space-3) var(--space-5); align-items: center; padding: var(--space-4) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }

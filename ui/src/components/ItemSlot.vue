@@ -62,6 +62,7 @@ const aria = computed(() => [props.label, name.value, props.item && !props.unkno
       <GradeBadge v-if="item && !unknown" class="badge" :grade="item.grade" small />
       <span v-if="item?.unique && !unknown" class="uq" title="非制式的獨特物品" />
       <span v-if="item?.legality === '登記' && !unknown && size !== 'sm'" class="reg">登記</span>
+      <svg v-if="locked" class="lk" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" data-lock-icon><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" /><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
       <span v-if="qty && qty > 1" class="qty">×{{ qty }}</span>
       <span v-if="dye && item" class="dye" aria-hidden="true" data-dye><i class="p" /><i class="s" /></span>
     </span>
@@ -85,6 +86,7 @@ const aria = computed(() => [props.label, name.value, props.item && !props.unkno
 .covered .frame { opacity: .4; }
 .locked .frame { border-color: var(--g4); }
 .badge { position: absolute; left: 3px; bottom: 3px; }
+.lk { position: absolute; right: 3px; top: 3px; color: var(--g4); filter: drop-shadow(0 0 2px var(--bg)); }
 .uq { position: absolute; right: -2px; top: -2px; width: 13px; height: 13px; background: var(--uq); clip-path: polygon(0 0, 100% 0, 100% 100%); }
 .reg { position: absolute; left: 4px; top: 2px; font-size: var(--fs-micro); font-weight: 900; color: var(--ink-3); }
 .qty { position: absolute; right: 4px; bottom: 2px; font: 800 var(--fs-tiny) var(--mono); color: var(--ink-2); }

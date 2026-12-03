@@ -4,6 +4,7 @@ import GradeBadge from '../../components/GradeBadge.vue'
 import Hint from '../../components/Hint.vue'
 import ItemSlot from '../../components/ItemSlot.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
+import DressPanel from './DressPanel.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { partTypeName } from '@engine/src'
@@ -38,12 +39,19 @@ function say(why: string | null, ok?: string) {
   else if (ok) ui.toast(ok)
 }
 
+// ---- 穿著的鎖（引擎的 dressView：哪一格被誰鎖住、原因句；這裡只顯示） ----
+const dress = computed(() => eng.gear.dress())
+const slotDress = (slot: string) => dress.value?.slots.find((s) => s.slot === slot) ?? null
+/** 鎖住的格：游標停上去（手機是點一下）看到的那一句，引擎的 reason */
+const lockTitle = (slot: string): string | undefined => { const v = slotDress(slot); return v?.locked ? v.reason ?? undefined : undefined }
+
 // ---- 選到的格 ----
 const selCell = computed<GearCell | null>(() => {
   const s = sel.value
   if (!s || s.kind !== 'slot') return null
   return groups.value.find((g) => g.id === s.group)?.cells.find((c) => c.slot === s.slot) ?? null
 })
+const selDress = computed(() => (selCell.value ? slotDress(selCell.value.slot) : null))
 const selEntry = computed(() => (selCell.value?.uid ? carriedItem(look, inventory.value, selCell.value.group, selCell.value.uid) : null))
 const selWeapon = computed(() => (selEntry.value?.category === 'weapon' && selEntry.value.what ? eng.gear.weapon(selEntry.value.what) : null))
 const candidates = computed(() => {
@@ -104,10 +112,11 @@ function setCoat(coat: 'open' | 'closed') {
       <template v-for="grp in groups" :key="grp.id">
         <p class="h">{{ grp.title }}・{{ grp.cells.length }} 格</p>
         <div class="eqgrid" :data-group="grp.id">
-          <ItemSlot v-for="c in grp.cells" :key="c.slot" :item="c.item" :slot-icon="c.icon" :label="c.label" show-name :covered="c.covered" :note="c.covered ? '被外套蓋住' : undefined"
+          <ItemSlot v-for="c in grp.cells" :key="c.slot" :item="c.item" :slot-icon="c.icon" :label="c.label" show-name :covered="c.covered" :locked="!!slotDress(c.slot)?.locked" :title="lockTitle(c.slot)" :note="slotDress(c.slot)?.locked ? '被鎖住' : c.covered ? '被外套蓋住' : undefined"
             :selected="sel?.kind === 'slot' && sel.group === c.group && sel.slot === c.slot" :data-slot="c.slot" @select="pickCell(c)" />
         </div>
       </template>
+      <DressPanel v-if="dress && (dress.locks.length || dress.stash.length)" class="mt" />
       <p class="h">快取格 <span data-quick-count>{{ quickUsed }}／{{ cap }}</span><Hint title="快取格">戰鬥中只能用這裡的道具（1 點行動點）。一格放一件小東西；快取格只是記著要帶哪些，東西還在背包裡算。</Hint></p>
       <div class="eqgrid" data-group="quick">
         <ItemSlot v-for="q in quick" :key="q.index" :item="q.item" slot-icon="ic-consumable" label="快取" show-name size="sm" :selected="sel?.kind === 'quick' && sel.index === q.index" :data-quick="q.index" @select="sel = { kind: 'quick', index: q.index }" />
@@ -153,7 +162,12 @@ function setCoat(coat: 'open' | 'closed') {
           <div v-for="(p, i) in selParts" :key="i" class="kv" data-part><span>{{ partTypeName(p.type) }}</span><b :style="{ color: `var(--g${p.part.grade})` }">{{ p.part.name }}</b></div>
         </template>
         <div v-else class="empty-note">這一格是空的。</div>
-        <div class="go"><ReasonButton sm :reason="lock ?? (selEntry ? null : '這一格沒有東西。')" @go="takeOff">脫下</ReasonButton></div>
+        <div v-if="selDress?.locked" class="blocking" data-slot-lock>{{ selDress.reason }}</div>
+        <div v-if="selDress?.stashed" class="kv" data-slot-stash><span>原本穿的（收起來了）</span><b>{{ selDress.stashed.name }}</b></div>
+        <div class="go">
+          <ReasonButton sm :reason="lock ?? selDress?.reason ?? (selEntry ? null : '這一格沒有東西。')" data-act="takeoff" @go="takeOff">脫下</ReasonButton>
+          <ReasonButton v-if="selEntry && selCell.group === 'worn'" sm :reason="lock ?? selDress?.reason ?? null" data-act="dye" @go="ui.open('dye', { uid: selEntry.what })">染色</ReasonButton>
+        </div>
         <p class="h mt">背包裡放得進{{ selCell.label }}的</p>
         <div v-if="!candidates.length" class="empty-note">背包裡沒有可以放進這一格的東西。</div>
         <div class="qgrid">

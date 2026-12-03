@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -27,11 +27,27 @@ const own = computed(() => { const id = e.shop.hereBase(); const v = id ? e.shop
 const nm = (kind: string, id: string): string => e.contentName(kind, id) ?? id
 const DEGREES: Degree[] = ['critical', 'success', 'fail', 'fumble']
 
+/** 每份工作這一班帶誰（引擎的 jobView.partners 的 id；沒有就是一個人） */
+const withOf = ref<Record<string, string | null>>({})
+const partnerOf = (jobId: string) => withOf.value[jobId] ?? null
+/** 這一班的結果：主角與夥伴的每一拍（引擎的報告，兩個人的都在） */
+const done = ref<{ job: string; lines: string[] } | null>(null)
+/** 選了夥伴時，這個時數現在不能上的原因（引擎的 shiftBlock；沒選或可以是 null） */
+const shiftReason = (jobId: string, block: string | null, hours: number): string | null => {
+  if (block ?? lock.value) return block ?? lock.value
+  const w = partnerOf(jobId)
+  return w ? e.work.shiftBlock(jobId, hours, w) : null
+}
+/** 制服一句話（店裡發、或要自己穿來的條件）：讀內容資料，穿得對不對是引擎的 block */
+const uniform = (jobId: string) => e.work.uniform(jobId)
 async function shift(job: string, hours: number) {
-  const r = await e.work.shift(job, hours)
+  const w = partnerOf(job)
+  const r = await e.work.shift(job, hours, w ?? undefined)
   const why = failText(r, '現在做不了這份工。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(lastReport(r)?.outcome.summary ?? '這一班做完了。')
+  const rep = lastReport(r)
+  done.value = { job, lines: (rep?.timeline ?? []).map((b) => b.text).filter(Boolean) }
+  ui.toast(rep?.outcome.summary ?? '這一班做完了。')
 }
 </script>
 
@@ -52,6 +68,11 @@ async function shift(job: string, hours: number) {
       </header>
       <div v-if="j.block" class="blocking" data-block>{{ j.block }}</div>
 
+      <div v-if="uniform(j.id)" class="uni" data-uniform :data-mode="uniform(j.id)!.mode">
+        <template v-if="uniform(j.id)!.mode === 'issue'">店裡發：上班時換上、下班換回<template v-if="uniform(j.id)!.items.length">（{{ uniform(j.id)!.items.join('、') }}）</template>。<span v-if="uniform(j.id)!.text"> {{ uniform(j.id)!.text }}</span></template>
+        <template v-else>要自己穿來：{{ uniform(j.id)!.text || '要穿著工作的服裝' }}</template>
+      </div>
+
       <p class="h">階段</p>
       <div class="stages">
         <div v-for="s in j.stages" :key="s.number" class="stage" :class="{ now: s.current, off: !s.reached }" :data-stage="s.number">
@@ -66,6 +87,14 @@ async function shift(job: string, hours: number) {
         </div>
       </div>
 
+      <template v-if="j.partners.length">
+        <p class="h mt">帶誰一起<Hint title="帶夥伴打工">夥伴自己擲一次、錢另外算一份給他、那一班他在忙；帶得了帶不了與原因都是引擎寫的。</Hint></p>
+        <div class="partners" data-partners>
+          <button type="button" class="btn sm" :class="{ pri: partnerOf(j.id) === null }" :aria-pressed="partnerOf(j.id) === null" data-partner="none" @click="withOf[j.id] = null">自己一個人</button>
+          <ReasonButton v-for="p in j.partners" :key="p.id" sm :pri="partnerOf(j.id) === p.id" :reason="p.ok ? null : p.reason ?? '現在帶不了。'" :data-partner="p.id" :class="{ on: partnerOf(j.id) === p.id }" @go="withOf[j.id] = p.id">{{ p.name }}</ReasonButton>
+        </div>
+      </template>
+
       <p class="h mt">做多久</p>
       <div class="opts">
         <div v-for="o in j.options" :key="o.hours" class="opt" :data-hours="o.hours">
@@ -75,10 +104,11 @@ async function shift(job: string, hours: number) {
           <div v-if="j.check" class="degs">
             <span v-for="d in DEGREES" :key="d">{{ DEGREE_NAME[d] }} {{ pctText(j.check.chances[d]) }}・{{ fmt(o.by_degree[d]) }}</span>
           </div>
-          <ReasonButton sm pri :reason="j.block ?? lock" :data-shift="o.hours" @go="shift(j.id, o.hours)">上班</ReasonButton>
+          <ReasonButton sm pri :reason="shiftReason(j.id, j.block, o.hours)" :data-shift="o.hours" @go="shift(j.id, o.hours)">上班</ReasonButton>
         </div>
       </div>
 
+      <div v-if="done && done.job === j.id" class="done" data-shift-result><p v-for="(l, i) in done.lines" :key="i">{{ l }}</p></div>
       <p v-if="j.last" class="last" data-last>上一班：{{ j.last.hours }} 小時・{{ j.last.degree ? DEGREE_NAME[j.last.degree] : '照常' }}・第 {{ j.last.stage }} 階段・領了 <MoneyTag :kind="moneyKind(j.last.pay)" :amount="j.last.amount" :size="13" /></p>
     </section>
   </Dialog>
@@ -99,6 +129,11 @@ async function shift(job: string, hours: number) {
 .need.ok { color: var(--ram); }
 .lack { color: var(--warn); font-size: var(--fs-fine); }
 .mt { margin-top: var(--space-4); }
+.uni { margin-bottom: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.partners { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.partners .on { box-shadow: inset 0 0 0 2px var(--a); }
+.done { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); display: grid; gap: var(--space-2); }
+.done p { margin: 0; }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3); }
 .opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); }

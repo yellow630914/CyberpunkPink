@@ -14,6 +14,11 @@ import { HOME_FURNITURE, HOME_RESIDENCE_FIELDS } from './home'
  */
 type Rec = Record<string, unknown>
 
+/** 露露餐館的示意版打工與店裡發的圍裙（M6-ui-people） */
+export const DEMO_DINER_JOB = 'job_demo_diner'
+export const DEMO_DINER_APRON = 'it_demo_diner_apron'
+const DINER_APRON: Rec = { id: DEMO_DINER_APRON, name: '露露餐館的圍裙', desc: '店裡發的深紅圍裙，掛在脖子上，下班要還。', category: 'accessory', grade: 1, size: 0, legal: 'free', tags: ['acc:neck'], weight: 0.1, price: 0 }
+
 const LEGAL: Record<Legality, string> = { 自由: 'free', 登記: 'register', 許可: 'permit', 違禁: 'banned' }
 /** 貿易類別（舊資料用中文名）對到引擎 trade_rules 的類別 id */
 const TRADE: Record<TradeCategory, string> = {
@@ -97,6 +102,16 @@ function jobContent(): Rec[] {
         { name: '掌勺', mult: 1.4, need: { hours: 30, affinity: 0 } },
       ],
     },
+    // 露露餐館的示意版（DOWNTIME 4.1c「店裡發」）：上班時店裡發圍裙換上、下班換回；穿著格會顯示鎖
+    {
+      id: DEMO_DINER_JOB, name: '露露餐館的服務生', facility: `${noodle.block}/${noodle.marker}`, district: noodle.district,
+      check: { attr: 'charm', skill: 'negotiate', dc: 9 }, wage: 11, pay: 'cash',
+      uniform: { mode: 'issue', items: [{ item: DEMO_DINER_APRON }], text: '店裡的圍裙，掛在脖子上。' },
+      stages: [
+        { name: '跑堂', mult: 1 },
+        { name: '領班', mult: 1.3, need: { hours: 30, affinity: 0 } },
+      ],
+    },
   ]
 }
 
@@ -115,5 +130,5 @@ function residenceContent(): Rec[] {
 
 export function lifeContent(): Record<string, ContentEntry[]> {
   const { item, shop_type, shop } = shopContent()
-  return { item, shop_type, shop, job: jobContent(), residence: residenceContent() } as unknown as Record<string, ContentEntry[]>
+  return { item: [...item, DINER_APRON], shop_type, shop, job: jobContent(), residence: residenceContent() } as unknown as Record<string, ContentEntry[]>
 }

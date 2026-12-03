@@ -61,6 +61,8 @@ const NPCS: Rec[] = [
   },
   {
     id: 'npc_ray', name: '雷', kind: 'runner', age: 27, gender: 'male', occupation: '跑酒吧與賭場的掮客', guard: 14, wealth: 2,
+    // 好感度的門檻（NPC_SYSTEM 7.4 節）：行者的模板，親密度 80 要一件關係事件才能再往上；詳情裡會顯示一句說明
+    affinity_template: 'runner',
     haunts: [
       { district: 'ave42', block: blockIdOf('ave42', '中城段・北'), time: EVENING, weight: 3 },
       { district: 'ave42', block: blockIdOf('ave42', '上城段'), time: DAY, weight: 1 },
@@ -157,6 +159,8 @@ export function demoPeopleChanges(k: Kernel, state: GameState, opts: { origin?: 
   if (!fromOrigin) {
     for (const m of START_MEMBERS) out.push(...joinChanges(k, state, m.id, { pay: m.pay, fixed: m.fixed }))
   }
+  // 關係標籤的示意（NPC_SYSTEM 7.2 節）：小麥是朋友；內建來源直接寫，AI 提的才要等確認
+  if (seen.has('npc_xiaomai')) out.push({ op: 'npcs.rel', npc: 'npc_xiaomai', tag: 'friend' } as unknown as Change)
   for (const id of START_CANDIDATES) {
     if (opts.origin?.includes(id)) continue
     meet(id)

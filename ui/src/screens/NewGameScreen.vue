@@ -164,12 +164,32 @@ const money = computed(() => summary.value.money.total)
 const derived = computed(() => e.creation.look(draft.value))
 const hasBeast = computed(() => derived.value.beast.length > 0)
 
+// ---- 身體（M6-ui-people；CHARACTER 1.2 節）：十四個欄位的下拉（值與順序、預設都是引擎的 creationLook.body）各一格自由輸入；自由輸入原樣送，不 trim、不擋字數（超過的由引擎收成上限並提醒） ----
+const bodyPick = reactive<Record<string, string>>({})
+/** 下拉照部位分組：胸、腰、臀、大腿、足、手、臉各兩格（引擎的順序） */
+const bodyGroups = computed(() => {
+  const groups: Array<{ part: string; fields: typeof derived.value.body }> = []
+  for (const o of derived.value.body) {
+    const g = groups.find(x => x.part === o.part)
+    if (g) g.fields.push(o)
+    else groups.push({ part: o.part, fields: [o] })
+  }
+  return groups
+})
+/** 身體的欄位交給引擎的草稿（沒選的不送：男性的胸由引擎補預設；自由輸入有字就原樣送） */
+const bodyDraft = computed(() => {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(bodyPick)) if (v !== undefined && v !== '') out[k] = v
+  return out
+})
+
 // ---- 外觀、私處與整份草稿（交給引擎的樣子） ----
 const LOOK_SKIP = new Set(['name', 'gender', 'pronoun', 'age', 'looks', 'background', 'privates', 'privatesNote'])
 /** 私處是 look.private（{ options, text }）；內容篩選關掉時引擎不寫（看存檔規則的 contentOff），這裡照交。 */
 const draft = computed<CreationDraft>(() => {
   const look: CreationLook = {}
   for (const [k, v] of Object.entries(basic)) if (!LOOK_SKIP.has(k)) look[k] = v
+  if (Object.keys(bodyDraft.value).length > 0) look.body = { ...bodyDraft.value }
   look.private = { options: basic.privates && basic.privates !== '（不寫）' ? [basic.privates] : [], text: String(basic.privatesNote ?? '').trim() }
   return {
     name: basic.name, gender: basic.gender, pronoun: basic.pronoun, age: basic.age, look, lookNote: basic.looks, background: basic.background,
@@ -349,6 +369,21 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
                   </select>
                 </label>
                 <label v-if="grp.id === 'detail' && st.s.filterIntimateBody" class="fld wide"><span>私處的補充（選用・成人）<Hint>用自己的話寫，例：左邊大腿內側有一顆痣。所有角色都是成年人。</Hint></span><input v-model="basic.privatesNote" class="inp" placeholder="例：剃得很乾淨，左邊大腿內側有一顆小痣" data-privates-note></label>
+              </div>
+            </section>
+            <section class="lgrp cut-sm bodyd" data-body>
+              <h4>身體<Hint>胸、腰、臀、大腿、足、手、臉各兩格，下拉選一個詞；後面的空格可以用自己的話補一句（選填）。沒選的就是預設：性別是男性時胸的大小預設「平」。</Hint></h4>
+              <div v-for="grp in bodyGroups" :key="grp.part" class="bgrp" :data-body-part="grp.part">
+                <b class="bp">{{ grp.part }}</b>
+                <div v-for="f in grp.fields" :key="f.field" class="bfld">
+                  <label :for="`body-${f.field}`"><span>{{ f.name }}</span>
+                    <select :id="`body-${f.field}`" :value="bodyPick[f.field] ?? ''" class="inp" :data-body-field="f.field" @change="bodyPick[f.field] = ($event.target as HTMLSelectElement).value">
+                      <option value="">{{ f.default ? `（預設：${f.default}）` : '（不選）' }}</option>
+                      <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
+                    </select>
+                  </label>
+                  <input v-model="bodyPick[f.field + '_text']" class="inp" :aria-label="`${f.label}的補充`" :placeholder="`${f.label}的補充（選填）`" :data-body-text="f.field">
+                </div>
               </div>
             </section>
             <section class="lgrp cut-sm derived" data-derived>
@@ -547,6 +582,11 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
 .setrow .inp.wide { grid-column: auto; }
 .pick { margin-bottom: var(--space-2); }
 .looks { --col-min: 360px; }
+.bgrp { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); align-items: start; margin-bottom: var(--space-3); }
+.bp { font-size: var(--fs-sm); color: var(--ink-3); padding-top: var(--space-5); }
+.bfld { display: grid; gap: var(--space-2); min-width: 0; }
+.bfld label { display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-3); }
+@media (max-width: 720px) { .bgrp { grid-template-columns: 1fr; } .bp { padding-top: 0; } }
 .derived .dl { display: grid; gap: var(--space-2); }
 .derived .dl p { margin: 0; line-height: 1.6; }
 .derived .tag { margin-right: var(--space-2); }

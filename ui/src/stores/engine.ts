@@ -7,7 +7,7 @@ import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, weaponOf } from '@engine/src/features/gear'
-import type { DyeOpts } from '@engine/src/features/gear'
+import type { DressView, DyeOpts } from '@engine/src/features/gear'
 import * as craftFx from '@engine/src/features/craft'
 import { dissectDraft, dissectOptions, unitFormView } from '@engine/src/features/enemies'
 import type { UnitFormView } from '@engine/src/features/enemies'
@@ -38,8 +38,8 @@ import { abandonRepOf, accept as fixerAccept, activeJobs, board as fixerBoard, b
 import type { AuxFace, BoardView, FixerEntry, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesOf, meetNpc, newsOf, npcOf, npcsHere, readNpcs, recall, relationOf, successChance, watchNpc } from '@engine/src/features/npcs'
-import type { InteractExtra, InteractKind, InteractionView, Memory, MemoryPatch, NewsItem, Npc, Relation, StageView } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesOf, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import type { InteractExtra, InteractKind, InteractionView, LifeSettings, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairDraft } from '@engine/src/features/deck'
@@ -81,7 +81,7 @@ import { bargainByFavor, bargainInput, checkout as tradeCheckout, planCheckout, 
 import type { BargainMethod, Cart, CheckoutPlan, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { billPreview, setBill } from '@engine/src/features/bills'
 import type { BillPreview, BillSetting } from '@engine/src/features/bills'
-import { jobsHere, shift as workShift } from '@engine/src/features/work'
+import { jobsHere, jobEntry, requireCondition, shift as workShift, shiftBlock as workShiftBlock, uniformOf } from '@engine/src/features/work'
 import type { JobView } from '@engine/src/features/work'
 import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepOptions } from '@engine/src/features/rest'
 import type { SleepOption, SleepSpotId } from '@engine/src/features/rest'
@@ -976,6 +976,13 @@ export const useEngine = defineStore('engine', () => {
         unifiedMin: gearRules(game.k).unified_min, unifiedBonus: gearRules(game.k).unified_bonus,
       }
     },
+    /** 一個人的穿著：每一格的鎖（誰要求、期限、原因句）、疊著的鎖、收納（原本穿的）；引擎的 dressView。沒給 actor 是主角；沒有這個人是 null */
+    dress: (actor?: string): DressView | null => {
+      void state.value
+      const who = actor ?? game.state.pc
+      if (!who || !game.state.actors[who]) return null
+      return gearDressView(game.k, game.state, who)
+    },
     concealment: () => { void state.value; return game.state.pc === null ? { capacity: 0, hidden: [] as string[], shown: [] as string[] } : concealment(game.k, game.state, game.state.pc) },
     scanFinds: (strength: number): string[] => { void state.value; return game.state.pc === null ? [] : scanFinds(game.k, game.state, game.state.pc, strength) },
     /** 一件組好的武器在戰鬥裡的數字；不是武器或找不到是 null */
@@ -1499,7 +1506,24 @@ export const useEngine = defineStore('engine', () => {
     here: (): JobView[] => { void state.value; return jobsHere(game.k, game.state) },
     lock: (): string | null => { void state.value; return game.blockOf('commit:work.shift') },
     /** 上一班：升階的詢問是事件，做完之後事件視窗自己打開 */
-    shift: (job: string, hours: number) => commitDrafts(() => workShift(game.k, game.state, job, hours), '打工'),
+    shift: (job: string, hours: number, withId?: string) => commitDrafts(() => workShift(game.k, game.state, job, hours, undefined, withId), '打工'),
+    /** 帶這個人一起上這一班現在不行的原因（引擎的 shiftBlock；可以是 null） */
+    shiftBlock: (job: string, hours: number, withId: string): string | null => { void state.value; return workShiftBlock(game.k, game.state, job, hours, undefined, withId) },
+    /**
+     * 這份工作的制服一句話（DOWNTIME 4.1c）：issue 是店裡發、own 是要自己穿來（條件的那一句是引擎的 conditions.explain，或資料寫的 text）；沒有制服是 null。
+     * JobView 還沒有 uniform 欄位，這裡讀內容的資料，不判斷穿得對不對（那是 jobView.block 的事）。
+     */
+    uniform: (jobId: string): { mode: 'own' | 'issue'; text: string; items: string[] } | null => {
+      void state.value
+      const job = jobEntry(game.k, jobId)
+      const u = job ? uniformOf(job) : undefined
+      if (!u) return null
+      const items = (u.items ?? []).map((i) => nameIn('item', i.item))
+      if (u.mode === 'issue') return { mode: 'issue', text: u.text ?? '', items }
+      const ctx = { state: game.state, actor: game.state.pc ?? undefined, stats: game.k.stats, timeRules: game.k.timeRules }
+      const why = u.text ?? (u.require !== undefined && game.k.conditions.kinds().includes('wearing') ? game.k.conditions.explain(requireCondition(u.require), ctx) : null) ?? ''
+      return { mode: 'own', text: why, items }
+    },
   }
 
   const rest = {
@@ -1810,6 +1834,20 @@ export const useEngine = defineStore('engine', () => {
     removeMember: (id: string) => commitDrafts(() => rosterLeave(game.state, id, 'removed'), '拿出名冊'),
     /** 這個人是候選人嗎（候選人名單的列） */
     candidates: (): RosterCandidate[] => { void state.value; return readRoster(game.state).candidates },
+    /** 一個人的人物卡（M6-ui-people）：三段描述（npcDescOf；固定 NPC 才有）、關係標籤、等確認的提議、下一道好感度門檻（只有 at 與一句說明）。引擎的 npcView */
+    view: (id: string): NpcView | null => { void state.value; return npcView(game.k, game.state, id) ?? null },
+    /** 關係標籤的清單（內建五個加內容的）：下拉用 */
+    relTags: (): Array<{ id: string; name: string }> => { void state.value; return relTags(game.k) },
+    /** 自己改標籤（tag 是 null 就是清除）：現在不行的原因是引擎的 */
+    relBlock: (id: string, tag: string | null): string | null => { void state.value; return npcSetRelBlock(game.k, game.state, id, tag) },
+    setRel: (id: string, tag: string | null) => commitDrafts(() => npcSetRel(game.k, game.state, id, tag), '改關係標籤'),
+    /** 等玩家確認的提議（照引擎的順序；確認、不要都用它的位置） */
+    relPending: () => { void state.value; return npcRelPending(game.state) },
+    confirmRel: (index: number) => commitDrafts(() => npcConfirmRel(game.k, game.state, index), '確認關係標籤'),
+    dismissRel: (index: number) => commitDrafts(() => npcDismissRel(game.k, game.state, index), '不採用關係標籤'),
+    /** NPC 日子的三個數字（幾天擲一次、補擲上限、專情的門檻）：引擎的 lifeSettings；範圍與夾值是引擎的 */
+    lifeSettings: (): LifeSettings => { void state.value; return npcLifeSettings(game.state, game.k) },
+    setLifeSettings: (patch: Partial<LifeSettings>) => commitDrafts(() => npcSetLifeSettings(game.k, game.state, patch), '改 NPC 日子的規則'),
     /** 人情：欠你的與你欠的（引擎的 favorsOf） */
     favors: (): FavorsState => { void state.value; return favorsOf(game.state) },
     /** 人情的對象（角色、固定 NPC 或勢力）的名字；都查不到才用 id */
