@@ -203,7 +203,8 @@ describe('潛入、去處、登出', () => {
     expect(tag(h, 'data-go="site_own"')).toContain(`title="${own.block}"`)
     expect(tag(h, 'data-go="site_dig"')).not.toContain('aria-disabled')
     // 去得了的排在前面
-    expect(sortSites(v.sites).map((s) => s.id)).toEqual(['site_dig', 'site_own'])
+    // ns_wall_ferry 是 engine/data 的（沒有 when），示意包世界下也在清單裡
+    expect(sortSites(v.sites).map((s) => s.id).filter((id) => id !== 'ns_wall_ferry')).toEqual(['site_dig', 'site_own'])
     // 登出區：原因與提醒是引擎的
     expect(within(h, 'data-exit-note')).toContain(v.exit!.note)
   })

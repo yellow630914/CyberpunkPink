@@ -23,6 +23,7 @@ const program = (id: string, name: string, rank: string, extra: Rec = {}): Rec =
 /** 一筆碎片：只剩牠想要的那件事（沒有牠的判斷）；兩個形象只換名字、外觀與攻擊的名字，數值相同 */
 const fragment = (id: string, name: string, zone: 'welcome' | 'bath' | 'origin', o: { source: string | null; axis: string | null; tag: string | null; rank: string; a: [string, string, string]; b: [string, string, string] }): Rec => program(id, name, o.rank, {
   adult: true, defeat: 'polluted', mods: { load: 0.5 },
+  constructs: [{ id: `cs_${id}`, class: 'smg', type: 'neural', ram: 1, marks: ['taint'] }],
   fragment: { source: o.source, axis: o.axis, zone, tag: o.tag, class: 1, lord: true },
   form_a: { name: o.a[0], desc: o.a[1], attacks: [o.a[2]] }, form_b: { name: o.b[0], desc: o.b[1], attacks: [o.b[2]] },
 })

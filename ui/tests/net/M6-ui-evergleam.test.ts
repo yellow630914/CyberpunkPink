@@ -319,7 +319,8 @@ describe('開播與碎片', () => {
     expect(foes.length).toBeGreaterThan(0)
     const lord = foes.find((u) => e.curtain.unitForm(u.id)?.current.name !== undefined)
     expect(lord, '至少有一隻敵人有雙形象').toBeTruthy()
-    const names = ['披肩的人影', '織披肩的人']
+    // 守閘門的層主可能是示意包的碎片，也可能是 engine/data 的正式碎片（welcome 區）
+    const names = ['披肩的人影', '織披肩的人', '披肩的女人影', '披肩的年長男聲']
     expect(names).toContain(e.curtain.unitForm(lord!.id)!.current.name)
     // 名牌讀的是 store 的 unitForm（元件掃一遍）
     const board = (await import('../../src/components/combat/BattleBoard.vue?raw')).default as string

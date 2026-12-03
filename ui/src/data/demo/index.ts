@@ -53,7 +53,7 @@ import { evergleamContent } from './evergleam'
  * opinion.ts 輿論：一個議題、兩個公關對手、一件三階段主面是輿論的委託（M5-ui-opinion）。
  * quest.ts 任務線：何伯的鑰匙（npc 開頭、check、choice＋combat、互斥、dress、mech_grant 結局）、阿蓮的訂貨、牆報的零工；開局選項「示意任務線」（M6-ui-quest）。
  * sites.ts 垃圾滑道（任務區域，三層、黑、離開後重擺）、四號塔的設備層（要地，兩層、兩個入口：一個要旗標）、一張兩層的固定子網與它的潛網點（M6-ui-sites）。
- * outside.ts 牆外：網內的蚌殼市與暗礁的水道口（兩個網內街區）、沉船帶／暗礁／深海要的兵種與物品、八個海域、一個關係群落與牆邊的渡口；開局選項「示意：沉溺 65」（M6-ui-outside、M6-ui-evergleam）。
+ * outside.ts 牆外：網內的蚌殼市與暗礁的水道口（兩個網內街區）、沉船帶／深海要的物品與規則表點名但 engine/data 還沒有的敵人（海域、暗礁的事件、渡口 ns_wall_ferry 用 engine/data 的）、一個關係群落（門町）；wreck_rule、deep_rule 以 engine/data 的 default 為底只填物品；開局選項「示意：沉溺 65」（M6-ui-outside、M6-ui-evergleam）。
  * evergleam.ts 永晝園：前庭的看門人、兩筆示意碎片（歡迎回來廳與湯屋的層主，各帶雙形象）、原點的接待員、沉積用的物品、戰敗事件（純文字版）、一份只改前庭與沉積的規則表；門町的園門在 outside.ts；開局選項「示意：沉溺 65」讓園門開（M6-ui-evergleam）。
  * 之後的介面工單往這裡加自己的檔。
  */

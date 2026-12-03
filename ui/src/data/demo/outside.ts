@@ -6,7 +6,7 @@ import { CORE_PACK } from '@engine/data'
 /**
  * 示意包的牆外（M6-ui-outside；CYBERSPACE 8.4～8.6 節、dev/adr/0021 第十節）：
  *  - 網內的蚌殼市（賣水道圖的攤位）與暗礁的水道口（兩個網內街區，示意包放在「地下層」底下；潛入之後去處選它們）；
- *  - 沉船帶、暗礁與深海要的物品；兵種、八個海域（sea_1..8）、暗礁的六件事、牆邊的渡口（ns_wall_ferry）都用 engine/data 的正式資料；
+ *  - 沉船帶、暗礁與深海要的物品；八個海域（sea_1..8）、暗礁的六件事、牆邊的渡口（ns_wall_ferry）用 engine/data 的正式資料；規則表點名但 engine/data 還沒有的十一個敵人（en_ghost_*、en_lace_wild_*、en_whisper_*）補在這裡；
  *    wreck_rule 與 deep_rule 以 engine/data 的 default 為底，只填它留空的物品清單（不整筆蓋掉）；
  *  - 一個關係軸的群落（門町）與四位流竄 AI。
  * 整份是資料：沉溺、DC、門開不開、成功率都是引擎的；數字用引擎的預設。不放進 engine/data；正式內容匯入時整包換掉。測試自帶更小的一份，不用這裡。
@@ -54,7 +54,18 @@ const net_site_blocks: Rec[] = [
   { id: REEF_SITE, name: '暗礁的水道口', kind: 'block', need: 'any', desc: '貼牆的水道從這裡進去：要一張有效的水道圖，過三段水道，盡頭是一條沉船。', block: REEF_BLOCK, marker: REEF_MOUTH_MARKER },
 ]
 
-// ---- 物品（兵種與海域用 engine/data 的正式資料，不另放示意的）----
+// ---- 兵種：engine/data 的規則表（wreck_rule 的船、reef_rule 的遭遇）點名、但 engine/data 還沒有的敵人，用同一個 id 補在這裡 ----
+const lace = (id: string, name: string, rank: 'minion' | 'elite' | 'boss', color: 'pink' | 'white' | 'black' = 'pink'): Rec => ({
+  id, name, desc: `牆外的網內敵人：${name}。`, faction: 'none', rank, grades: [1, 5], kind: 'lace', color,
+  position: { prefer: [2, 3], cover_use: 0.5 }, ai: { prefer: 'overloaded', focus: 1, flee_below: 0 },
+  constructs: [{ id: `cs_${id}`, class: 'pistol', name: '牆外的探針' }],
+})
+const enemy: Rec[] = [
+  lace('en_ghost_oldhound', '老獵犬的殘影', 'minion'), lace('en_lace_wild_lamp', '野生的燈', 'minion'), lace('en_lace_wild_maid', '野生的女僕', 'minion'),
+  lace('en_whisper_salvager', '牆語者的拾荒客', 'minion'), lace('en_ghost_wreck', '漂流的遺魂', 'minion'),
+  lace('en_ghost_sysop', '沉船的管理員', 'elite'), lace('en_lace_wild_veil', '野生的面紗', 'elite'), lace('en_whisper_navigator', '牆語者的領航員', 'elite'), lace('en_ghost_imprint', '印記的遺魂', 'elite'),
+  lace('en_ghost_shipheart', '船心的遺魂', 'boss'), lace('en_lace_wild_nest', '野生的巢', 'boss'),
+]
 const ITEM = (id: string, name: string, extra: Rec = {}): Rec => ({ id, name, desc: `${name}。牆外撈上來的東西。`, category: 'misc', size: 1, legal: 'free', grade: 3, ...extra })
 const item: Rec[] = [
   ITEM('it_demo_aug', '大潮崩之前的構裝', { category: 'part', size: 3, tags: [BIG_TAG] }), ITEM('it_demo_imprint', '一段印記', { category: 'part', size: 3, tags: [BIG_TAG] }),
@@ -99,7 +110,7 @@ const rogue_ai: Rec[] = [rogue('rg_demo_1', '小渡', 'relation'), rogue('rg_dem
 
 export function outsideContent(): Record<string, ContentEntry[]> {
   return {
-    special_map: [...special_map, map_col_rel], block, facility_type, net_site: [...net_site_blocks, ...net_site_colony], item, wreck_rule, deep_rule, rogue_ai,
+    special_map: [...special_map, map_col_rel], block, facility_type, net_site: [...net_site_blocks, ...net_site_colony], enemy, item, wreck_rule, deep_rule, rogue_ai,
   } as unknown as Record<string, ContentEntry[]>
 }
 
