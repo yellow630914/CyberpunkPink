@@ -295,8 +295,8 @@ export interface MeatDef {
     at?: 'attacker'
     /** true：這一次連射不花彈匣（花掉的格數照樣算在傷害與壓制上：火力牆） */
     free_mag?: true
-    /** true：手上拿的不一定是槍（機甲的近戰武器、拳頭也行；撞過去！）；不看彈匣（M6-mech-skills） */
-    any_weapon?: true
+    /** true：手上拿的不一定是槍（機甲的近戰武器、拳頭也行）；不看彈匣。寫武器的類型或特性（'melee'）：用機體上第一件還能用的那一類（撞過去！用機甲的近戰武器，不管手上拿的是哪一件；M6-mech-skills） */
+    any_weapon?: true | string
     /** true：機體上每一件還能用的武器各打一次，各擲各的命中（雙聯火控的機甲版）；hit 對每一下都算（M6-mech-skills） */
     each_weapon?: true
     /** true：這一擊打在遮蔽上的傷害加倍（撞過去！；M6-mech-skills） */

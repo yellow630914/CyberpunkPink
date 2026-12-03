@@ -114,6 +114,9 @@ export const questFeature: Feature = {
     installRun(k)
     // 七種開頭的觸發（M6-quest-start）：auto、block 的 report.after（排在 tick 之後）、回答 npcs.topics、director.pool、格子的牆報與敲門
     installTriggers(k)
+    // 要地裡（活動 site；M6-sites）：任務點的視窗與結算也放行（活動還沒登記時 allow 先記著；沒裝 sites 就沒有這回事）
+    k.activity.allow('site', 'quest.start', OWNER)
+    k.activity.allow('site', 'commit:quest.', OWNER)
   },
 
   // 載入之後：每一條線的錯誤（引用別的內容的都在這裡查）。照引擎慣例整批擋下（W21）

@@ -20,6 +20,11 @@ export interface QuestPlace {
   district?: string
   facility?: string
   rogue_doors?: readonly string[]
+  /** 站在要地、任務區域、固定子網（或群落）裡時：那一處的 id 與站的這一層（圖的 id；M6-sites）。這時 block 還是門外的街區，標記只看這幾個 */
+  site?: string
+  area?: string
+  net?: string
+  floor?: string
 }
 
 /** 解出來的位置（日誌的 where、標記的 where）。 */
@@ -28,6 +33,10 @@ export interface QuestWhere {
   id: string
   name: string
   facility?: string
+  /** site、area、net 的任務點寫了 floor：層名（site 的 floors[].name，沒有就圖的 name；好幾層用「、」接起來） */
+  floor?: string
+  /** site、area、net 的任務點寫了 marker：那一格的標記 id（畫面標在那一格；沒寫標在這一層掃描順序第一個 E） */
+  marker?: string
 }
 
 const nameOf = (k: Kernel, kind: string, id: string): string => {
@@ -35,7 +44,68 @@ const nameOf = (k: Kernel, kind: string, id: string): string => {
   return typeof e?.name === 'string' && e.name.trim() ? e.name : id
 }
 
-/** 照 at（DATA 14.4）解出地名；格式壞的是 null。net 寫內海的區名，不給座標；npc 是「跟著 <名字>」。 */
+const asRec = (v: unknown): Raw | null => (isRecord(v) ? v : null)
+
+/** 固定子網（net_map）與群落（net_site）的內容；都不是就是 null（網內的街區）。 */
+function netEntry(k: Kernel, id: string): { kind: string; e: Raw } | null {
+  for (const kind of ['net_map', 'net_site']) {
+    const e = k.content.hasKind(kind) ? asRec(k.content.get(kind, id)) : null
+    if (e) return { kind, e }
+  }
+  return null
+}
+
+/** 這一處的地圖（special_map）的圖與樓層的資料：site、area 讀 floors 與 map；固定子網讀 map；群落讀 colony.map（沒有就讀 map）。 */
+function floorSource(k: Kernel, kind: 'site' | 'area' | 'net', id: string): { floors: Raw[]; sheets: Raw[] } | null {
+  const hit = kind === 'net' ? netEntry(k, id)?.e : k.content.hasKind(kind) ? asRec(k.content.get(kind, id)) : null
+  if (!hit) return null
+  const colony = asRec(hit.colony)
+  const mapId = typeof colony?.map === 'string' ? colony.map : hit.map
+  const map = typeof mapId === 'string' && k.content.hasKind('special_map') ? asRec(k.content.get('special_map', mapId)) : null
+  return { floors: Array.isArray(hit.floors) ? hit.floors.filter(isRecord) : [], sheets: Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [] }
+}
+
+/** at.floor（整數第幾層、圖的 id、或它們的陣列）換成圖的 id 的清單；沒寫 floor 是 null（不限哪一層）。查不到的整數／id 原樣（字串）或略過（整數）。 */
+function floorIds(k: Kernel, kind: 'site' | 'area' | 'net', id: string, floor: unknown): string[] | null {
+  if (floor === undefined) return null
+  const src = floorSource(k, kind, id)
+  const one = (f: unknown): string[] => {
+    if (typeof f === 'string' && f) return [f]
+    if (typeof f === 'number') {
+      const sheet = src?.floors[f - 1]?.id ?? src?.sheets[f - 1]?.id
+      return typeof sheet === 'string' ? [sheet] : []
+    }
+    return []
+  }
+  return Array.isArray(floor) ? floor.flatMap(one) : one(floor)
+}
+
+/** 圖的 id 對成層名：site 的 floors[].name，沒有就圖的 name，再沒有就 id。 */
+function floorName(k: Kernel, kind: 'site' | 'area' | 'net', id: string, sheet: string): string {
+  const src = floorSource(k, kind, id)
+  const named = (rows: Raw[] | undefined) => {
+    const n = rows?.find((r) => r.id === sheet)?.name
+    return typeof n === 'string' && n.trim() ? n : null
+  }
+  return named(src?.floors) ?? named(src?.sheets) ?? sheet
+}
+
+/** site、area、net 的 at 寫了 floor、marker 時，QuestWhere 多帶的欄位。 */
+function floorExtras(k: Kernel, kind: 'site' | 'area' | 'net', id: string, at: Raw): Pick<QuestWhere, 'floor' | 'marker'> {
+  const ids = floorIds(k, kind, id, at.floor)
+  return {
+    ...(ids && ids.length > 0 ? { floor: ids.map((x) => floorName(k, kind, id, x)).join('、') } : {}),
+    ...(typeof at.marker === 'string' && at.marker ? { marker: at.marker } : {}),
+  }
+}
+
+/** net 的地名：固定子網（net_map）、群落（net_site）、網內的街區（block），有人定義那個種類才查；都查不到是 id。 */
+function netName(k: Kernel, id: string): string {
+  const n = netEntry(k, id)
+  return n && typeof n.e.name === 'string' && n.e.name.trim() ? n.e.name : nameOf(k, 'block', id)
+}
+
+/** 照 at（DATA 14.4）解出地名；格式壞的是 null。net 寫內海的地名（固定子網、群落、網內的街區），不給座標；npc 是「跟著 <名字>」。site、area、net 寫了 floor／marker 時多帶層名與標記。 */
 export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
   if (!isRecord(at)) return null
   const w = at.where
@@ -48,10 +118,10 @@ export function whereOf(k: Kernel, at: unknown): QuestWhere | null {
       return { kind: 'block', id, name: nameOf(k, 'block', id), ...(fac ? { facility: fac } : {}) }
     }
     case 'bridge': { const id = pick('bridge'); return id ? { kind: 'bridge', id, name: nameOf(k, 'block', id) } : null }
-    case 'net': { const id = pick('net'); return id ? { kind: 'net', id, name: nameOf(k, 'block', id) } : null }
+    case 'net': { const id = pick('net'); return id ? { kind: 'net', id, name: netName(k, id), ...floorExtras(k, 'net', id, at) } : null }
     case 'npc': { const id = pick('npc'); return id ? { kind: 'npc', id, name: `跟著 ${nameOf(k, 'npc', id)}` } : null }
-    case 'site': { const id = pick('site'); return id ? { kind: 'site', id, name: nameOf(k, 'site', id) } : null }
-    case 'area': { const id = pick('area'); return id ? { kind: 'area', id, name: nameOf(k, 'area', id) } : null }
+    case 'site': { const id = pick('site'); return id ? { kind: 'site', id, name: nameOf(k, 'site', id), ...floorExtras(k, 'site', id, at) } : null }
+    case 'area': { const id = pick('area'); return id ? { kind: 'area', id, name: nameOf(k, 'area', id), ...floorExtras(k, 'area', id, at) } : null }
     default: return null
   }
 }
@@ -236,6 +306,7 @@ export function postedChanges(k: Kernel, state: GameState, at: GameTime): Return
 
 // ---- 地圖標記 ----
 
+/** 地圖標記。where.marker 有寫：標在那一格；沒寫：標在這一層掃描順序第一個 E（畫面照做；M6-sites）。 */
 export interface QuestMarker {
   quest: string
   node?: string
@@ -246,9 +317,21 @@ export interface QuestMarker {
   title: string
 }
 
-/** 這個地方是不是 at（block、bridge、net 比街區；寫了 facility 也要比設施）。 */
-function placeIs(place: QuestPlace, where: QuestWhere | null): boolean {
-  if (!where || place.block === undefined) return false
+/** 固定子網與群落（要標的 net）；網內的街區不是（照舊不標）。 */
+const isNetPlace = (k: Kernel, id: string): boolean => netEntry(k, id) !== null
+
+/**
+ * 這個地方是不是 at：block、bridge、net（網內的街區）比街區（寫了 facility 也要比設施）；
+ * site、area、net（固定子網、群落）比 place 的那一處，寫了 floor 的要站在那一層（at 是原本的寫法，floor 在裡面；M6-sites）。
+ */
+function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unknown): boolean {
+  if (!where) return false
+  if (where.kind === 'site' || where.kind === 'area' || (where.kind === 'net' && isNetPlace(k, where.id))) {
+    if (place[where.kind] !== where.id) return false
+    const floors = isRecord(at) ? floorIds(k, where.kind, where.id, at.floor) : null
+    return floors === null || (place.floor !== undefined && floors.includes(place.floor))
+  }
+  if (place.block === undefined) return false
   if (where.kind !== 'block' && where.kind !== 'bridge' && where.kind !== 'net') return false
   if (place.block !== where.id) return false
   return where.facility === undefined || place.facility === where.facility
@@ -258,7 +341,8 @@ function placeIs(place: QuestPlace, where: QuestWhere | null): boolean {
  * 地圖標記視圖：place 這一塊街區（或設施）上的開啟點與回報點。
  * 開啟點：place 上現在開得了頭的線。npc：start.where 指到這裡（沒寫 start.where 的要有人註冊 npc_here 條件、而且那個人現在在這裡）；block：start.block 是這裡；board：貼文貼在這裡；rogue：place.rogue_doors 有那個流竄 AI。
  * 回報點（M6-quest-run）：線在進行、這一點開著（nodes 是 open、requires 成立、沒被關）的任務點，照 at 解出來的位置；block、bridge 比街區（寫了 facility 也比設施）；
- * npc 標在那個人所在的格子（要有人註冊 npc_here、那個人現在在這裡；她在隊上是「跟著走」，不標）；net 不標；site、area 由 M6-sites 補。
+ * npc 標在那個人所在的格子（要有人註冊 npc_here、那個人現在在這裡；她在隊上是「跟著走」，不標）；
+ * site、area、固定子網與群落（M6-sites）：place 是那一處（寫了 floor 的任務點要站在那一層；place.floor 是圖的 id）就給，where 帶層名 floor 與 marker；網內的街區照舊不標。
  * status：開啟點 available；回報點 active，有期限而且剩 urgent_days 天內 urgent。條件沒成立的不給（不劇透、不留殘影）。
  * 同一格多條線：開啟點在前、回報點在後，再按 since 新的在上。
  */
@@ -273,7 +357,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     switch (s.kind) {
       case 'npc': {
         const npc = typeof s.npc === 'string' ? s.npc : ''
-        if (s.where !== undefined) { const w = whereOf(k, s.where); if (placeIs(place, w)) where = w }
+        if (s.where !== undefined) { const w = whereOf(k, s.where); if (placeIs(k, place, w, s.where)) where = w }
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
           if (k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'block', id: place.block, name: nameOf(k, 'block', place.block) }
@@ -281,8 +365,9 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         break
       }
       case 'block': {
-        const w = whereOf(k, { where: 'block', block: s.block, ...(typeof s.facility === 'string' ? { facility: s.facility } : {}) })
-        if (placeIs(place, w)) where = w
+        const raw = { where: 'block', block: s.block, ...(typeof s.facility === 'string' ? { facility: s.facility } : {}) }
+        const w = whereOf(k, raw)
+        if (placeIs(k, place, w, raw)) where = w
         break
       }
       case 'board':
@@ -311,7 +396,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
       } else {
         const w = whereOf(k, at)
-        if (w && w.kind !== 'net' && placeIs(place, w)) where = w
+        if (w && (w.kind !== 'net' || isNetPlace(k, w.id)) && placeIs(k, place, w, at)) where = w
       }
       if (!where) continue
       const dl = c.deadline ? deadlineView(k, state, a, c.id, c.deadline) : null

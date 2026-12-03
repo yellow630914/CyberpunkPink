@@ -14,6 +14,8 @@
 
 import type { Feature } from '../../core'
 import { MECH_ACTIONS } from './actions'
+import { installActive } from './active'
+import { COPILOT_ACTIONS, installCopilot } from './copilot'
 import { installAi } from './ai'
 import { installCarry } from './carry'
 import { installCounter } from './counter'
@@ -40,6 +42,7 @@ export { MECH_TRAITS, TRAIT_DEFAULTS, hullTraits, peekAi, traitIds, traitParams 
 export type { MechAiExt, MechTraitId } from './traits'
 export { STAND_DOWN_KEY } from './counter'
 export { mechView } from './view'
+export { copilotOf, pilotOfCopilot } from './copilot'
 export type { MechGearView, MechView } from './view'
 // 己方的機甲（M6-mech-own）
 export { MECH_STATES, STATE_NAME, WHERES, mechOf, mechsOf, pilotMech, readMech, stateFor, unitProblems, upkeepCut, upkeepCutBy } from './own'
@@ -77,8 +80,11 @@ export const mechFeature: Feature = {
     k.stats.defineStat({ id: 'mech_hull_bonus', owner: OWNER, name: '機體耐久加值', base: () => 0, min: -999 })
     k.stats.defineStat({ id: 'mech_turns_bonus', owner: OWNER, name: '機甲持續回合加值', base: () => 0, min: -9 })
     k.stats.defineStat({ id: 'mech_backlash_pct', owner: OWNER, name: '機甲回灌百分比加減', base: () => 0, min: -100, max: 100 })
-    for (const def of MECH_ACTIONS) k.battle.action(def)
+    for (const def of [...MECH_ACTIONS, ...COPILOT_ACTIONS]) k.battle.action(def)
     installHooks(k)
+    // 條件 mech_active 與副駕（M6-mech-skills）
+    installActive(k)
+    installCopilot(k)
     // 敵方機甲的 AI（啟動、換檔、主砲、逃生艙）與型號的招牌（M6-mech-enemy）
     installTraits(k)
     installAi(k)

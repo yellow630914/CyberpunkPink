@@ -261,7 +261,7 @@ function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlyS
 const INTRO_BUSY = '先回答眼前這件事（接下來，或現在不管）。'
 
 /** 站在這個地方（格子地圖的種類 mapKind）時，這條線現在列得出來的任務點與灰掉的原因（k.grid.usesOf 的回答）。 */
-export function questUses(k: Kernel, state: GameState, mapKind: string | null): GridUse[] {
+export function questUses(k: Kernel, state: GameState, mapKind: string | null, marker?: string): GridUse[] {
   if (!state.pc) return []
   const store = peekStore(state)
   const out: GridUse[] = []
@@ -274,7 +274,7 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null): 
     for (const node of nodeList(entry)) {
       const c = compiledNode(k, node)
       if (!availability(k, state, entry, a, node, blocked).open) continue
-      if (!hereMatches(k, state, c.raw.at, mapKind)) continue
+      if (!hereMatches(k, state, c.raw.at, mapKind, marker)) continue
       out.push({ id: useId(qid, c.id), name: `任務：${c.title}`, block: busy ?? actionReason(k, state, { entry, a, c }, blocked) })
     }
   }
@@ -789,7 +789,7 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
 
 export function installRun(k: Kernel): void {
   installActivity(k)
-  k.grid.usesOf(OWNER, (ctx) => questUses(ctx.k as Kernel, ctx.state, ctx.map.kind ?? ''))
+  k.grid.usesOf(OWNER, (ctx, marker) => questUses(ctx.k as Kernel, ctx.state, ctx.map.kind ?? '', marker.id))
   k.hooks.on('activity.end', OWNER, (p) => onEnd(k, p))
   // 先於別的功能：同一份報告之後別人接的草稿若也整份換 ext.quest（start_quest），它們排在後面、以它們為準；我們掃的東西下一份報告會補回來
   k.hooks.on('report.after', OWNER, ({ state, report }) => {

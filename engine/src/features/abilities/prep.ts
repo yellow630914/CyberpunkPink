@@ -77,7 +77,7 @@ export function prepBlock(k: PrepKernel, state: GameState, actor: ActorId, id: s
   if (!mine.learned.includes(id)) return `還沒學會${ab.name}。`
   if (!mine.equipped.includes(id)) return `要先裝上${ab.name}。`
   const def = ab.prep
-  if (!def || def.slot === undefined || !def.scope || (!def.meat && !def.net && !def.effects && !def.out_mods && !openOf(ab))) return `${ab.name}還沒有可以帶進戰鬥的效果。`
+  if (!def || def.slot === undefined || !def.scope || (!def.meat && !def.net && !def.effects && !def.out_mods && !def.stats && !openOf(ab))) return `${ab.name}還沒有可以帶進戰鬥的效果。`
   if (def.target === 'person' && !(typeof input.target === 'string' && input.target.length > 0)) return `${ab.name}要先選一個人。`
   if (def.target === 'person' && input.target === actor) return `${ab.name}要選別人，不能選自己。`
   // 每件委託的次數：照輸入的委託記，沒給就擋下

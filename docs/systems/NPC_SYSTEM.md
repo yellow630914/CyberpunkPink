@@ -470,21 +470,21 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
   "id": "nl_ray_nana_meet",
   "who": ["nana"],
   "p": 0.25,
-  "requires": { "flags": ["ntr_ray_3_push"], "flags_none": ["ntr_ray_veto_nana"],
+  "requires": { "flags": ["ntr_ray_3_push"], "flags_none": ["ntr_ray_veto_nana", "nl:ray_nana_lv1"],
                 "intimacy": { "ray": { "min": 20 } } },
-  "tags": ["ntr", "male_partner"],
+  "tags": ["ntr", "male_partner", "female_partner"],
   "intimate": true,
   "cooldown_days": 6,
   "result": {
-    "news": "奈奈這幾天又去碼頭找了雷，兩個人在貨櫃城的屋頂坐到天亮。",
-    "feed": [{ "who": "$self", "as": "party", "text": "貨櫃城的屋頂，今晚的風有一點涼。", "delay_hours": 3 },
-             { "who": "passerby", "as": "witness", "text": "在貨櫃城的屋頂看到一男一女並肩坐著，女生披著男生的外套。", "delay_hours": 8 }],
+    "news": "奈奈這幾天又去碼頭找雷，兩個人在貨櫃城的安全屋待到天亮。雷的床單濕了一大片，她的內褲和襪子留在床尾，雷隔天用紙袋裝著拿去還她。",
+    "feed": [{ "who": "$self", "as": "party", "text": "今晚的風有一點涼。〔影像：窗台上晾著兩條濕毛巾，毛巾旁邊放著一條黑色的蕾絲內褲，窗外是港口的夜景。〕", "delay_hours": 3 },
+             { "who": "passerby", "as": "witness", "text": "雷提著一個紙袋走向過載，袋口露出一截蕾絲邊。", "delay_hours": 8 }],
     "spawn": { "event": "ev_ray_nana_roof_seen", "p": 0.2 }
   }
 }
 ```
 
-這一列的各項：旗標 `ntr_ray_3_push` 是雷的線 ④（貨櫃城的屋頂，旗標名的 3 是原來的步驟號）促成之後才有的；`ntr` 或 `male_partner` 關掉就不擲；奈奈對主角的親密度到門檻（預設 60）也不擲；擲到時記一則近況、在動態牆發兩則貼文（[MEDIA](MEDIA.md) 13.2 節），有 20% 長出一件讓主角撞見的事件（效果 `event_seed { id, p: 0.2 }`；`ev_ray_nana_roof_seen` 只是示意的 id）。⚠ 暫定：例子裡的 `intimacy`（NPC 對 NPC 的親密度）目前沒有條件可用，實作只認對主角的 `affinity`，這一項待條件補上或改寫。
+這一列是程度 1（濕濡的床鋪與貼身衣物）；程度 2（遮臉的性侍奉）與程度 3（配合度高的影片）是同一組的另外兩列 `nl_ray_nana_meet_2`、`nl_ray_nana_meet_3`，用日子自己的旗標 `nl:ray_nana_lv1`、`nl:ray_nana_lv2` 接力（這一列生效後記 `nl:ray_nana_lv1`，所以只出一次），內容寫在 [QUESTS](../content/QUESTS.md) 奪的線〈動態與近況的程度〉。奪的三條線的貼文與近況是成人標記貼文，寫得直接，不受 [MEDIA](MEDIA.md) 13.2 節「只留一句話與氛圍」限制。這一列的各項：旗標 `ntr_ray_3_push` 是雷的線 ④（貨櫃城的屋頂，旗標名的 3 是原來的步驟號）促成之後才有的；`ntr` 或 `male_partner` 關掉就不擲；奈奈對主角的親密度到門檻（預設 60）也不擲；擲到時記一則近況、在動態牆發兩則貼文（[MEDIA](MEDIA.md) 13.2 節），有 20% 長出一件讓主角撞見的事件（效果 `event_seed { id, p: 0.2 }`；`ev_ray_nana_roof_seen` 只是示意的 id）。⚠ 暫定：例子裡的 `intimacy`（NPC 對 NPC 的親密度）目前沒有條件可用，實作只認對主角的 `affinity`，這一項待條件補上或改寫。
 
 ## 10. 夥伴
 

@@ -3,7 +3,7 @@
 // 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
 
 import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
-import { isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import { gridHere, isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
 import type { ExtraOutcome, Outcome } from './convert'
 import { convertExtra, convertOutcome, convertRequires, outcomeFlags, requiresWhy } from './convert'
 import { blockedFlags, nodeBlocked } from './exclusive'
@@ -159,9 +159,10 @@ const npcHere = (k: Kernel, state: GameState, npc: string): boolean =>
 /**
  * 人現在站的地方對得上這一點的 at 嗎（W22）。沒寫 at 是哪裡都行（只算街區地圖）。
  * block、bridge 只在街區地圖上對（isStreetMapKind；W95：人在要地、委託、網內時 state.location 還是門外的街區，不擋的話每一層都會冒出街區的任務）；
- * npc 用條件 npc_here 或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch（要地與任務區域由 M6-sites 補，這裡不寫死到不了）。
+ * npc 用條件 npc_here 或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch；
+ * site、area、net 寫了 marker 時再比站的那一格的標記 id（marker：usesOf 拿到的那一格；沒給就看現在站的；M6-sites）。
  */
-export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: string | null): boolean {
+export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: string | null, marker?: string): boolean {
   // null：現在沒有開著任何格子地圖（讀存檔、沒有版面的局）——沒有「不是街區」的地圖擋著，照街區算
   const street = mapKind === null || isStreetMapKind(mapKind)
   if (at === undefined) return street
@@ -171,7 +172,13 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
     return npc !== '' && (state.party.includes(npc) || npcHere(k, state, npc))
   }
   if ((at.where === 'block' || at.where === 'bridge') && !street) return false
-  return placeMatch(state, at as unknown as Parameters<typeof placeMatch>[1])
+  if (!placeMatch(state, at as unknown as Parameters<typeof placeMatch>[1])) return false
+  // site、area、net 的 marker（W94）：placeMatch 不看，這裡比站的那一格的標記 id（k.grid.usesOf 拿到的、沒有就看現在站的那一格）；沒寫 marker 是這一層的每一個標記都算
+  if (typeof at.marker === 'string') {
+    const here = gridHere(k, state)
+    return (marker ?? here?.sheet.markerAt(here.at.x, here.at.y)?.id) === at.marker
+  }
+  return true
 }
 
 /** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 沒有入口；commission 的 variants 還沒做；其餘一定有。沒問題是 null。 */

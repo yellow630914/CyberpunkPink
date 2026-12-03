@@ -286,7 +286,9 @@ function suppressProblems(s: unknown): string[] {
 function attackProblems(a: unknown): string[] {
   if (!isRec(a)) return ['meat.attack 要是物件']
   const p = onlyKeys('meat.attack', a, ['aimed', 'hit', 'spend', 'min_mag', 'dice', 'suppress', 'at', 'free_mag', 'any_weapon', 'each_weapon', 'cover_double'])
-  for (const key of ['any_weapon', 'each_weapon', 'cover_double'] as const) if (a[key] !== undefined && a[key] !== true) p.push(`meat.attack.${key} 只能是 true`)
+  for (const key of ['each_weapon', 'cover_double'] as const) if (a[key] !== undefined && a[key] !== true) p.push(`meat.attack.${key} 只能是 true`)
+  if (a.any_weapon !== undefined && a.any_weapon !== true && !isText(a.any_weapon)) p.push('meat.attack.any_weapon 要是 true，或武器的類型、特性（例如 melee）')
+  if (a.any_weapon !== undefined && a.each_weapon !== undefined) p.push('meat.attack.any_weapon 與 each_weapon 只能寫一個')
   if (a.aimed !== undefined && typeof a.aimed !== 'boolean') p.push('meat.attack.aimed 要是 true 或 false')
   if (a.hit !== undefined && !isNum(a.hit)) p.push('meat.attack.hit 要是數字')
   if (a.spend !== undefined && a.spend !== 'all' && !(isInt(a.spend) && a.spend >= 1)) p.push("meat.attack.spend 只能是 'all' 或 1 以上的整數（花彈匣幾格）")

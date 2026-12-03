@@ -1,0 +1,85 @@
+// L6 功能：要地（SITES 1.3、10、10.1、15 節；DISTRICTS 1.3 節；EVENTS 2.4（move）、3.1（enter_floor）；DATA 14.4 節；dev/adr/0021 W93～W103；dev/work/M6-sites.md）。
+//
+// 內容種類 site：一處多層的要地（地圖是 special_map、樓層和它的 sheets 一一對應）、從街上或另一處要地進去的幾個入口、每一層的守衛。
+// 從街上站在入口設施的標記上列「進入<要地>：<入口>」；進去之後是活動 site（run 在 ＝ 進行中）：在多層地圖裡走、走樓梯換層（守備換成新一層的、發 enter_floor）、
+// 站在入口列「離開」、地下通道連到另一處要地、戰敗被接受之後被丟回入口外面。每次進去都重開一份實例（W98）。
+// 「人在哪一處」看地圖實例的 place（核心的 placeOf）；state.location 不動（W95）。
+//
+// 接上核心與別的功能的地方：
+//   內容   site（載入之後 ready 查：地圖、樓層、入口的落腳處、from、守衛、敵人的單位來源；warnings：入口少於兩個、每個入口都要先打）
+//   狀態   state.ext.sites = { run?: { kind, id, map, entry, floor, since }, seq }
+//   活動   site（order 60；放行見 model.ts 的 SITE_ALLOW；start 的 setup：{ site, entry } 或 { site, floor?, at? }）
+//   格子   usesOf（街上的入口、離開、前往另一處）、onSheet（換層）
+//   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來）、director.move（回答 site）
+// 報告：sites.go（點了入口）、sites.gate（入口要先打一場）、sites.enter、sites.floor、sites.leave、sites.thrown；觸發點 enter_floor：where { place: 'site', site, district, floor }。
+// 不碰別的功能：回街上用效果 move（world 註冊；沒有人註冊時離開灰掉）；守衛的格式照探索的地圖實例 ext 慣例寫（guards、grade、dc_base、origin），不 import。
+
+import type { Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
+import { ContentError, isRecord } from '../../core'
+import { insideUses, startSite, streetUses, thrownDraft, useHere } from './enter'
+import { onSheet } from './floors'
+import type { SiteEntity } from './model'
+import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteOf, siteProblems, siteReadyProblems, siteWarnings } from './model'
+import { answerMove } from './move'
+
+export { enterFloor, entryBlock, goDraft, leaveDraft, startSite, thrownDraft } from './enter'
+export * from './model'
+export { siteEntries, siteView } from './views'
+export type { SiteEntryRow, SiteView } from './views'
+
+export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: string): ReportDraft } = {
+  id: OWNER,
+  install(kernel) {
+    const k = kernel as Kernel
+
+    k.content.defineKind<SiteEntity>({ kind: KIND, owner: OWNER, validate: (e) => siteProblems(k, e as unknown as Record<string, unknown>) })
+
+    k.activity.define({
+      kind: ACTIVITY, owner: OWNER, order: 60,
+      active: (state) => {
+        const run = readRun(state)
+        return run && run.kind === 'site' ? { id: run.id, label: `在${siteOf(k, run.id)?.name ?? run.id}裡` } : null
+      },
+      allow: [...SITE_ALLOW],
+      reason: (state) => `你在${siteOf(k, readRun(state)?.id ?? '')?.name ?? '要地'}裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。`,
+      start: (kk, state, setup) => startSite(kk as Kernel, state, setup),
+    })
+
+    k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => [...streetUses(k, ctx, marker), ...insideUses(k, ctx, marker)])
+    k.grid.onSheet(OWNER, (ctx) => onSheet(k, ctx))
+
+    // 入口要先打一場：贏了再開一次活動 site（passed：不再打、不再查 requires）；輸了照戰敗走，人還在門外
+    k.hooks.on('activity.end', OWNER, ({ kind, origin, outcome }) => {
+      if (kind !== 'battle' || outcome !== 'win' || origin.by !== OWNER) return
+      const s = isRecord(origin.ext?.sites) ? origin.ext!.sites : null
+      if (!s || s.gate !== true || typeof s.site !== 'string' || typeof s.entry !== 'string') return
+      return { launch: [{ kind: ACTIVITY, setup: { site: s.site, entry: s.entry, passed: true }, origin: { by: OWNER, ref: s.site } }] }
+    })
+
+    // 戰敗被接受之後 run 還在：丟出來（人還在這份實例上）或只清掉（戰敗的事件把人帶去別處了）。
+    // 用 report.after：戰敗事件的效果（可能把人搬走）在接受那一份或事件視窗裡才套上，activity.end 時還看不到。
+    k.hooks.on('report.after', OWNER, ({ state, report }) => {
+      if ((report.action !== 'defeat.accept' && report.action !== 'defeat.option') || report.rewind) return
+      const run = readRun(state)
+      if (!run || run.kind !== 'site') return
+      return [thrownDraft(k, state, run)]
+    })
+
+    // 導演宣告的掛點：只認名字與格式（不 import director）
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerMove(k, move)) as never)
+  },
+
+  ready(kernel) {
+    const problems = siteReadyProblems(kernel as Kernel)
+    if (problems.length) throw new ContentError(problems)
+  },
+
+  warnings: (kernel) => siteWarnings(kernel as Kernel),
+
+  useHere(k, state, id) {
+    return useHere(k, state, id)
+  },
+}
+
+export { ACT_THROWN as SITES_THROWN }

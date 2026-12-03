@@ -81,6 +81,7 @@ function attackBlocks(u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer:
   if (layer === 'net') return wielded(u) ? [] : ['手上沒有攻擊構裝。']
   // 機甲的近戰武器、拳頭也行（any_weapon）；每一件各打一次（each_weapon）要有一件還能用的
   if (atk.each_weapon) return liveWeapons(u).length ? [] : ['沒有還能用的武器。']
+  if (typeof atk.any_weapon === 'string') return typedWeapon(u, atk.any_weapon) ? [] : [`沒有還能用的${atk.any_weapon}類武器。`]
   if (atk.any_weapon) return wielded(u) ? [] : ['手上沒有武器。']
   const w = heldGun(u)
   if (!w) return ['要拿著槍才能用。']
@@ -92,6 +93,9 @@ function attackBlocks(u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer:
 
 /** 機體上每一件還能用的武器（沒被打掉的、彈匣不空的）：each_weapon 各打一次。沒有機體時就是身上拿得出手的。 */
 const liveWeapons = (u: BattleUnit): BattleWeapon[] => u.weapons.filter((w) => !u.hull?.off?.includes(w.id) && !(w.mag && w.mag.now < 1))
+
+/** 機體上第一件還能用的、類型或特性是 kind 的武器（撞過去！的 melee）。 */
+const typedWeapon = (u: BattleUnit, kind: string): BattleWeapon | undefined => liveWeapons(u).find((w) => w.class === kind || w.traits.includes(kind))
 
 /**
  * 這一次實際用的 meat：別的裝著的技能的 alter 改在上面（路徑照那個技能 meat 裡的）。
@@ -198,7 +202,7 @@ function doAttack(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, t
   const w = wielded(u)
   // 花掉的格數：spend 'all' 是彈匣現在的全部（內海：行動做完才知道實際花掉的 RAM，spentRam），數字是那麼多格，沒寫是 1 格；free_mag 的格數照算（傷害、壓制），只是不扣彈匣
   const spent = atk.spend === 'all' ? (spentRam ?? w?.mag?.now ?? 1) : typeof atk.spend === 'number' ? atk.spend : 1
-  const weapons = atk.each_weapon ? liveWeapons(u) : [undefined]
+  const weapons = atk.each_weapon ? liveWeapons(u) : typeof atk.any_weapon === 'string' ? [typedWeapon(u, atk.any_weapon)] : [undefined]
   let result: AttackResult | undefined
   for (const each of weapons) {
     if (result && (target.out || u.out)) break

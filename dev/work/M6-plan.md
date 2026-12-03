@@ -271,3 +271,6 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - 內容（M6-data-rules）：補 `nl_poached`、`nl_relation` 兩列 `npc_life`；`roster.leave` 要不要帶旗標由 roster 定。
 - NPC_SYSTEM 9.2 例子的 `intimacy`（NPC 對 NPC）沒有條件可用：補條件或改例子——收尾前定。
 - M6-quest-start 留：灰掉／失敗的原因句會露出內部旗標鍵名（「還沒有發生過「story:fx_ok」那件事」，來自核心條件說明）——交 M6-ui-quest 或核心收尾時處理。`rogue_door` 不在核心 `MarkerDef` 型別裡（當額外欄位讀，M6-colony 照寫）。
+
+### 奪的動態改寫留下的事（2026-12-03）
+- 引擎：貼文模板槽 `$mark`（換成該夥伴的黑桃Q印記位置；沒實作時「`$mark`的」略過）——併進 M6-later 或 M6-data-rules。印記本身用 `npc_desc` + 旗標 `ntr_club_mark_<夥伴>`，不需新效果。
