@@ -271,7 +271,7 @@ export interface QuestStore {
   /** 日誌的流水號 */
   seq: number
   /** 開著的任務點視窗；沒有視窗就沒有這個欄位 */
-  window?: QuestWindow
+  'window'?: QuestWindow
 }
 
 export const emptyStore = (): QuestStore => ({ active: {}, done: {}, closed: {}, log: [], counter_log: [], orphans: [], skipped: {}, posted: {}, seq: 0 })
@@ -336,7 +336,7 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
   s.skipped = numMap(raw.skipped)
   s.posted = numMap(raw.posted)
   s.seq = isSafeInt(raw.seq) ? raw.seq : s.log.reduce((m, x) => Math.max(m, x.seq), 0)
-  const w = readWindow(raw.window)
+  const w = readWindow(raw['window'])
   if (w) s.window = w
   return s
 }
