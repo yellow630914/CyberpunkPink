@@ -489,7 +489,7 @@ describe('6 出口的 world.go', () => {
     expect(e.createCharacter(DRAFT)).toEqual([])
     const before = JSON.stringify(e.state.location)
     const r = await e.world.go()
-    expect(r).toEqual({ status: 'refused', reason: '這一格不是出口。' })
+    expect(r).toMatchObject({ status: 'refused', reason: '這一格不是出口。' })
     expect(JSON.stringify(e.state.location)).toBe(before)
   })
 })

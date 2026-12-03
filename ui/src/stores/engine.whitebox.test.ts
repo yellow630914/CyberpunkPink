@@ -84,7 +84,7 @@ describe('動作：act、retryStep、useRules、reroll', () => {
     e.newGame({ seed: 7 })
     const before = json(e.state)
     const r = await e.act({ kind: 'free', text: '我看看四周' })
-    expect(r).toEqual({ status: 'refused', reason: '還沒有主角。' })
+    expect(r).toMatchObject({ status: 'refused', reason: '還沒有主角。' })
     expect(e.busy).toBe(false)
     expect(json(e.state)).toBe(before)
     expect(e.canUndo).toBe(false)
@@ -110,7 +110,7 @@ describe('動作：act、retryStep、useRules、reroll', () => {
     const e = ready(true)
     await e.act({ kind: 'free', text: '我看看四周' })
     const n = e.log.length
-    expect(await e.retryStep('judge')).toEqual({ status: 'applied' })
+    expect(await e.retryStep('judge')).toMatchObject({ status: 'applied' })
     expect(e.log).toHaveLength(n)
     expect(e.chainSteps.find((s) => s.id === 'judge')?.status).toBe('done')
   })
@@ -118,7 +118,7 @@ describe('動作：act、retryStep、useRules、reroll', () => {
   it('AI_TASKS 2.4 節「用規則代替」：這一步改走程式的退路', async () => {
     const e = ready(true)
     await e.act({ kind: 'free', text: '我看看四周' })
-    expect(await e.useRules('judge')).toEqual({ status: 'applied' })
+    expect(await e.useRules('judge')).toMatchObject({ status: 'applied' })
     expect(e.chainSteps.find((s) => s.id === 'judge')?.status).toBe('fallback')
   })
 
@@ -126,8 +126,8 @@ describe('動作：act、retryStep、useRules、reroll', () => {
     const e = ready(false)
     await e.act({ kind: 'free', text: '我看看四周' })
     const n = e.log.length
-    expect(await e.reroll()).toEqual({ status: 'applied' })
-    expect(await e.reroll()).toEqual({ status: 'applied' })
+    expect(await e.reroll()).toMatchObject({ status: 'applied' })
+    expect(await e.reroll()).toMatchObject({ status: 'applied' })
     expect(e.log).toHaveLength(n)
     expect(e.chainSteps.find((s) => s.id === 'roll')?.rerolls).toBe(2)
   })

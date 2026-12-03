@@ -1155,6 +1155,36 @@
 | `curtain` | `seat`、`menu`、`stage_heat`、`encore` | 席次（`stand`、`box`、`vip`）；口味單；場熱 0～100；加演開了沒有（8.8 節）；檔期主題寫在 `theme`。會員證與欠款不在這一筆，在存檔的勢力欄 |
 | `evergleam` | `zones`、`depth`、`gate` | 這一趟擲到的園區 id，照順序；現在的層；從哪個群落的門進來（`rel`、`sense`、`body`、`look`，8.9 節）。`theme` 留空，園區就是主題 |
 
+**區的規則表（`net_region`）的壓力欄位**（M6 擴充；數字暫定；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節「壓力條的種類」）
+
+| 欄位 | 內容 |
+|---|---|
+| `pressure` | `trace`（追蹤度）、`sink`（沉溺）、`none`（沒有）。原本只收 `trace`、`none`；資料檢查改成三個值 |
+| `pursuit` | 只有 `trace` 區可以寫，預設 `true`。`false`：追蹤度照漲，但 30、60、90 的門檻不發增援、不發 `pressure` 觸發點、不定位（沉船帶） |
+| `sink` | `pressure` 是 `sink` 才要有，沒有就過不了檢查。一包數字，見下 |
+
+`sink` 的欄位（每一項的意思見 CYBERSPACE 8.1 節的表）：
+
+| 欄位 | 內容 | 深海 | 永晝園 |
+|---|---|---|---|
+| `enter` | 進區時一次的沉溺（深海是穿牆，永晝園是進前庭） | 1 | 2 |
+| `layer`、`layer_deep`、`deep_from` | 每進一層加多少；從第幾層（永晝園）或第幾個深度（深海）起改加 `layer_deep` | 2、3、3 | 3、4、3 |
+| `step` | `{ every, add }`：探索回合每累計 `every` 個加 `add`，整趟累計；戰鬥中、休息點與出口的時間不算 | `{ 6, 1 }` | `{ 4, 1 }` |
+| `battle` | 每場戰鬥結束對在場的每個人加多少 | 0 | 1 |
+| `pleasure_mult` | 快感傷害的沉溺增量的倍率（進位） | 1 | 1.5 |
+| `hit_cap` | 單一來源對同一個人一次最多加多少（乘過倍率之後） | 6 | 6 |
+| `unplug` | 拔線：`{ base, div, cap, fail }`，DC ＝ `base` ＋ 沉溺 ÷ `div`（無條件捨去）、最高 `cap`；失敗加 `fail` 點沉溺 | `{ 10, 10, 25, 1 }` | `{ 12, 8, 25, 2 }` |
+| `lock` | 選填。`{ at, basic, dc }`：沉溺到 `at` 以上的人每層開始過 `basic` 的檢定（`dc: "grade"` 照等級），失敗這一層不能主動拔線 | — | `{ 80, composure, grade }` |
+
+```json
+{ "id": "deep", "name": "深海", "map_kind": "deep", "pressure": "sink",
+  "sink": { "enter": 1, "layer": 2, "layer_deep": 3, "deep_from": 3, "step": { "every": 6, "add": 1 }, "battle": 0,
+            "pleasure_mult": 1, "hit_cap": 6, "unplug": { "base": 10, "div": 10, "cap": 25, "fail": 1 } } }
+```
+
+- 沒有上限與下降：`sink` 區不寫「到 100 就停」也不寫降的項。沉溺的上限與下限照 [CORE_RULES](CORE_RULES.md) 4.3 節（下限是義體成本合計）。
+- `sink` 區不開追蹤度量表；`netrun` 對「追蹤度」這一筆的處理照迷宮館（回「這裡沒有追蹤度。」）。
+
 ## 11. 素材、片與直播模板
 
 ```json

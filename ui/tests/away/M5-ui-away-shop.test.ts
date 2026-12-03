@@ -377,7 +377,7 @@ describe('店面的分頁', () => {
     expect(pre.lines.some((l) => l.id === id)).toBe(true)
     const dom = clean(await html(pinia, BillsDialog))
     expect(dom).toContain(`data-income="${id}"`)
-    expect(dom).toContain('data-shop-formula')
+    expect(dom).toContain('data-bill-detail')
     expect(Object.keys(e.shop.lineViews())).toContain(id)
     expect(crossMonday(e)).toBeNull()
     const last = e.shop.view('r_up')!.last!

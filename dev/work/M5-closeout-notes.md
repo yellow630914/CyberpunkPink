@@ -73,3 +73,10 @@
 - （收尾）核對 house.cut（館方抽兩成）怎麼套在訂閱與打賞上，DATA 寫預設值。
 - （M5 畫面：live-houses／curtain-board）引擎缺：FallView 給內場直播倍數與內場帶有沒有給。
 - （M5-data-rules 回報）shop_kinds 資料沒寫 districts（區是世界內容，寫了載不進）→ readyShop 在區表空時略過檢查，或匯入後補；rest/model.ts 的 deposit_weeks／lock_weeks／rent_order 要從 DEFAULT_REST_RULES 拿掉；「轉播站 edit」暫放在 studio（轉播站不是設施種類，要確認）；EVENTS 3.3 直播「標籤擦邊、挑釁 +10%」與頻道「翻車 +15、成人檔 +10」範圍表沒地方寫——設計書標尚未實作或範圍表加加成欄；全套紅 6：picks 未宣告（M1-picks、battle-m1-followups）、run.say 標籤、B022 aiKinds 缺 home_* 效果、defeat.entry 缺 commit:contract.choose（contract 探針與 M4-contract-props 邊界）。
+
+## M5 收尾之後留下的（2026-12-03，丁組回報；排 M6 前的第二輪或 M6）
+- 介面沒接：roomsView 的 tiles／rects（房間外框）、PersonView.job_id／mode、Listing.facility、SocialOdds、layoutProblems；ui/src/lib/home.ts 與引擎重複的判斷（堵死句、家具位、路徑、倉庫加成、後場、擁擠）；opinion 的 OPINION_SLOTS、MoveView.links、reserve／passives 的 need／out、對手步驟標籤、TopicLike；episodePreview.events（引擎沒有）。
+- 引擎缺：opinion 匯出 seatsOf 的 block（畫面自拼「編輯台最多坐 N 個人。」）；fixer 的 PayoutRecord 帶 opinion_reward（結算框顯示輿論面收穫）；預算「好感 −1、敵對值 +1」沒有規則表欄位。
+- 測試沒驗到：寄放處三條成功路徑（示意包造不出超載）、店長那一處的互斥、換下來當週都灰；LiveGoals 視窗縮放夾回；四個畫面沒截圖看跑版。
+- ui/src/lib 與 stores/engine.ts 仍有規則判斷（prepOf、candidates 等），請 cpp-architect 盤點。
+- 12-02 排進收尾但移到第二輪：攝影臂與針孔留在現場、化身外觀只在特定設施換、NPC 日子資料化與 feed。

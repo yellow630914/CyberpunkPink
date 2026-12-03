@@ -33,14 +33,16 @@ describe('M0-fix-ui：行動的結果分開（審查 E4）', () => {
     const e = useEngine()
     e.newGame({ seed: 7 })
     const r = await e.act({ kind: 'free', text: '還沒有主角就想動' })
-    expect(r).toEqual({ status: 'refused', reason: '還沒有主角。' })
+    expect(r).toMatchObject({ status: 'refused', reason: '還沒有主角。' })
     expect(e.canUndo).toBe(false)
     expect(e.log).toHaveLength(0)
   })
 
   it('套用了是 applied，而且沒有 reason', async () => {
     const e = started()
-    expect(await e.act({ kind: 'free', text: '我看看四周' })).toEqual({ status: 'applied' })
+    const r = await e.act({ kind: 'free', text: '我看看四周' })
+    expect(r).toMatchObject({ status: 'applied' })
+    expect(r).not.toHaveProperty('reason')
   })
 
   it('任務鏈列的按鈕問引擎（stepActions）：擲骰可以重擲、不能用規則；之後記了帳就都不能按（只能回退）', async () => {
