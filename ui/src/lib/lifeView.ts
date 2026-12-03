@@ -96,11 +96,13 @@ export interface BillRow {
   amount: number
   paid: number
   unpaid: number
+  /** 這一項的式子或說明（引擎的 BillLine.detail；「?」旁邊的提示用）；沒有就沒有「?」 */
+  detail?: string
   /** paid 付了、short 這一項沒付成（會停在這裡）、after 停在前面所以沒付、skipped 你停掉的、grace 寬限中 */
   state: 'paid' | 'short' | 'after' | 'skipped' | 'grace'
 }
 const rowOf = (l: PlanLine, stopsAt: string | null): BillRow => ({
-  id: l.id, name: l.name, order: l.order, pool: l.pool, cashOk: l.pay === 'either', amount: l.amount, paid: l.paid, unpaid: l.unpaid,
+  id: l.id, name: l.name, order: l.order, pool: l.pool, cashOk: l.pay === 'either', amount: l.amount, paid: l.paid, unpaid: l.unpaid, ...(l.detail ? { detail: l.detail } : {}),
   state: l.skipped ? (l.why === 'grace' ? 'grace' : 'skipped') : l.unpaid > 0 ? (l.id === stopsAt ? 'short' : 'after') : 'paid',
 })
 /** 預覽的項目分成支出與收入（支出照引擎排好的順序） */

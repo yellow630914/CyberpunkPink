@@ -44,7 +44,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
         <ReasonButton v-if="b.arrears > 0 || b.locked" sm pri :reason="e.home.payArrearsBlock(b.id)" :data-pay-arrears="b.id" @go="run(e.home.payArrears(b.id), '現在補繳不了。')">補繳</ReasonButton>
         <button v-if="!b.home" type="button" class="btn sm" :data-goto="b.id" @click="goThere(b)">去那裡</button>
         <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id)" :data-set-main="b.id" @go="run(e.home.setMain(b.id), '現在搬不了。')">設成家（自己搬）</ReasonButton>
-        <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id, true)" :data-set-main-hire="b.id" @go="run(e.home.setMain(b.id, true), '現在搬不了。')">請人搬</ReasonButton>
+        <ReasonButton v-if="!b.home" sm :reason="e.home.setMainBlock(b.id, true)" :data-set-main-hire="b.id" @go="run(e.home.setMain(b.id, true), '現在搬不了。')">請人搬<template v-if="b.move_count > 0">（{{ b.move_count }} 件，每件 {{ b.move_each }}，共 {{ b.move_total }}）</template></ReasonButton>
         <template v-if="b.buy_price !== null && !b.owned"><ReasonButton sm :reason="e.home.buyBlock(b.id)" :data-buy="b.id" @go="run(e.home.buy(b.id), '現在買不了。')">買斷 <MoneyTag kind="acc" :amount="b.buy_price" :size="11" /></ReasonButton></template>
         <ReasonButton v-if="b.owned" sm :reason="e.home.sellBlock(b.id)" :data-sell="b.id" @go="run(e.home.sell(b.id), '現在賣不了。')">賣回</ReasonButton>
         <ReasonButton sm :reason="e.home.leaveBlock(b.id)" :data-leave="b.id" @go="run(e.home.leave(b.id), '現在退不了租。')">退租</ReasonButton>

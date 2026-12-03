@@ -9,7 +9,7 @@ import DepotPanel from './DepotPanel.vue'
  * 家具（UI 第 12 節）：背包裡帶 furniture 欄位的東西（佔地、舒適；點了進擺設）和搬家帶過來還沒擺的（待擺放：箱子裡的東西照樣在）。
  * 認不認得是家具、佔地、舒適都是引擎的（furnDef、homeView 的 pending）。
  */
-const props = defineProps<{ base: string; pending: Array<{ uid: string; item: string; name: string }> }>()
+const props = defineProps<{ base: string; pending: Array<{ uid: string; item: string; name: string; w: number; h: number }> }>()
 const emit = defineEmits<{ (e: 'place', v: { kind: 'new'; item: string; stack?: string; name: string; w: number; h: number } | { kind: 'pending'; uid: string; item: string; name: string; w: number; h: number }): void }>()
 const e = useEngine()
 const bag = computed(() => e.home.bag())
@@ -25,8 +25,8 @@ const sizeOf = (item: string): { w: number; h: number } => { const d = e.home.de
     <div v-if="!bag.length && !pending.length" class="empty-note">背包裡沒有家具。</div>
     <div v-for="p in pending" :key="p.uid" class="fb" data-pending>
       <span class="bxi" aria-hidden="true">箱</span>
-      <div><b>{{ p.name }}</b><small>待擺放：搬家時打包的</small></div>
-      <button type="button" class="btn sm" data-place-pending @click="emit('place', { kind: 'pending', uid: p.uid, item: p.item, name: p.name, ...sizeOf(p.item) })">擺放</button>
+      <div><b>{{ p.name }}</b><small>待擺放：搬家時打包的・{{ p.w }} × {{ p.h }}</small></div>
+      <button type="button" class="btn sm" data-place-pending @click="emit('place', { kind: 'pending', uid: p.uid, item: p.item, name: p.name, w: p.w, h: p.h })">擺放</button>
     </div>
     <div v-for="(s, i) in bag" :key="s.item + (s.stack ?? '') + i" class="fb" data-bag-item>
       <span class="ico"><Icon :id="furnIcon(s.funcs)" size="26px" fit /></span>
