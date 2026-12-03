@@ -159,7 +159,7 @@ describe('邊界 EVENTS 2.4：M2 量表的每件上限（AI 給的）', () => {
             return read(b, m) === want && read(p, m) === want && r.clamps.length === 0
           },
         ), { numRuns: 40 })
-      })
+      }, 120_000) // 全套平行跑時偶爾超過預設的 10 秒（2026-12-03）；單獨跑本來就過
 
       it('性質（關，沒附 asked 或對不上）：和開著一模一樣（當成 AI 自己生成的）', () => {
         fc.assert(fc.property(

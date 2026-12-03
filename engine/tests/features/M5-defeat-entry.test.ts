@@ -951,3 +951,39 @@ describe('真的 commission：被帶走的整條路', () => {
     expect(free.state.ext.commission_failed).toBeUndefined()
   })
 })
+
+// ===================================================================================================================
+describe('骰面不取決於報告數（M5 收尾修正批乙 2；GAME_DESIGN 第 3 節、不變式第 5 條、790）', () => {
+  const fill = (g: G, n: number): void => {
+    for (let i = 0; i < n; i++) g.commit({ kind: 'system', action: 'text.fill', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '補寫。' } })
+  }
+  const picks = (extra: number, seed: number): { event: string; version: string; battle: string; uid: number } => {
+    const g = make({ seed })
+    fill(g, extra)
+    enter(g, { foes: ['en_goon2'] })
+    const p = pending(g)
+    return { event: p.event, version: p.version, battle: p.battle, uid: g.state.seq.uid }
+  }
+
+  it('同一個種子、同一個狀態：先塞三份 text.fill 的 system 報告再進 defeat.entry，抽到的事件與版本和不塞時一樣（八個種子）', () => {
+    let differ = 0
+    for (let seed = 1; seed <= 8; seed++) {
+      const a = picks(0, seed), b = picks(3, seed)
+      expect({ e: b.event, v: b.version, id: b.battle }).toEqual({ e: a.event, v: a.version, id: a.battle })
+      if (a.event !== 'df_own') differ++
+    }
+    expect(differ).toBeGreaterThan(0) // 兩件事件都抽得到，這條測試才有鑑別力
+  })
+
+  it('編號用 uid：進一次推進；沒有事件可演的當場交回那一條也推進', () => {
+    const g = make()
+    const u0 = g.state.seq.uid
+    enter(g, { faction: 'hizakura' })
+    expect(g.state.seq.uid).toBeGreaterThan(u0) // 事件視窗一開也會用掉編號，所以只看有推進
+    expect(pending(g).battle).toBe(`entry:test_taken:${u0 + 1}`)
+    const none = make({ events: [df('df_only', { factions: ['hizakura'] })] })
+    const v0 = none.state.seq.uid
+    expect(actions(enter(none, { faction: 'nora' }))).toEqual(['defeat.accept'])
+    expect(none.state.seq.uid).toBe(v0 + 1)
+  })
+})

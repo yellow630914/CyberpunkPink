@@ -79,7 +79,8 @@ export function installEffects(k: Kernel): void {
     clamp(e, ctx) {
       if (ctx.level !== 'cap') return { effect: e }
       // 館方授權的標籤（house:）只有內建的來源能給（AI 不能自己宣稱一段素材是館方的）
-      const { tags: _tags, ...plain } = e
+      // 一併拿掉 pov（拍攝視角）、origin（來歷）、exclusive（獨家）：這幾個只有內建的來源能給（AI 不能宣稱一段素材是監視器拍的、獨家的）；forged 留著（故事需要）
+      const { tags: _tags, pov: _pov, origin: _origin, exclusive: _exclusive, ...plain } = e
       const quality = e.quality ?? DEFAULT_QUALITY
       if (quality <= ctx.grade) return { effect: plain as FootageEffect }
       return { effect: { ...plain, quality: ctx.grade } as FootageEffect, note: { from: quality, to: ctx.grade, limit: ctx.grade, notice: '這一帶拍得到的素材品質有限，品質降到這一區的等級。' } }

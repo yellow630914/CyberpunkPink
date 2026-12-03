@@ -1262,3 +1262,43 @@ describe('分層與規則（原始碼、街頭信譽、B022）', () => {
     }
   })
 })
+
+// ===================================================================================================================
+describe('開一集的掛點答案有上限（M5 收尾修正批乙 6；channel_rule.cap）', () => {
+  const greedy = (extra: number, mult: number): Feature => ({
+    id: 'greedy', install(k: Kernel) { k.hooks.on('channel.episode', 'greedy', () => ({ owner: 'greedy', extra_slots: extra, tips_mult: mult }) as EpisodeAnswer) },
+  })
+
+  it('掛點回 extra_slots 99、tips_mult 99：夾到規則表的上限（3 個時段、×4），預覽的 lines 提醒', () => {
+    const g = make({ features: [greedy(99, 99)] })
+    const base = make()
+    const pv = episodePreview(g.k, g.state, { show: 'live_news', materials: [addFootage(g, { quality: 4 })] })
+    const pv0 = episodePreview(base.k, base.state, { show: 'live_news', materials: [addFootage(base, { quality: 4 })] })
+    expect(pv.ok, pv.block ?? '').toBe(true)
+    expect(pv.minutes - pv0.minutes).toBe(3 * 240)
+    expect(pv.lines.join('')).toContain('多出來的時段最多算 3 個')
+    expect(pv.lines.join('')).toContain('打賞的加成最多算到 ×4')
+    // 打賞：同一個評價下是不加成的 4 倍（預覽的四種結果）
+    for (const grade of ['ok', 'good', 'hit'] as const) {
+      const r = pv.results![grade], r0 = pv0.results![grade]
+      expect(r0.tips).toBeGreaterThan(0)
+      expect(Math.abs(r.tips - r0.tips * 4)).toBeLessThanOrEqual(4) // 四捨五入的誤差內：是 ×4，不是 ×99
+    }
+  })
+
+  it('沒被夾到就不提醒：extra_slots 1、tips_mult 2 原樣算；規則表 cap 可以調（資料蓋掉）', () => {
+    const g = make({ features: [greedy(1, 2)] })
+    const pv = episodePreview(g.k, g.state, { show: 'live_news', materials: [addFootage(g)] })
+    expect(pv.lines.join('')).not.toContain('最多算')
+    const c = make({ features: [greedy(5, 1)], channelRule: { cap: { extra_slots: 1 } } })
+    const pc = episodePreview(c.k, c.state, { show: 'live_news', materials: [addFootage(c)] })
+    expect(pc.lines.join('')).toContain('最多算 1 個')
+  })
+
+  it('規則表的格式：cap 的欄位要在範圍內；預設不會夾到現有的 idol（1 個時段、×2.25）', () => {
+    expect(ruleProblems({ cap: { extra_slots: -1 } })).not.toEqual([])
+    expect(ruleProblems({ cap: { tips_mult: 'x' } })).not.toEqual([])
+    expect(ruleProblems({ cap: { extra_slots: 3, tips_mult: 4 } })).toEqual([])
+    expect(DEFAULT_CHANNEL_RULES.cap).toEqual({ extra_slots: 3, tips_mult: 4 })
+  })
+})

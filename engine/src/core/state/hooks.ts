@@ -3,7 +3,7 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, TimelineBeat } from '../types'
+import type { ActionInput, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
 import type { Probe } from './probe'
 
 /** 休息的種類（掛點 rest.done）：breath 喘口氣、sleep 睡一覺、stage 副本裡階段之間的喘口氣。 */
@@ -37,6 +37,13 @@ export interface ActionWindowAnswer {
 export interface ReportBeforeAnswer {
   changes: Change[]
   lines?: string[]
+  /**
+   * 替這份報告宣告的文字槽代辦（例：開播那份報告上的 stream_chat；M5 收尾修正批）：核心接在這份報告自己的 texts 後面（不去重）。
+   * 功能不必改別人的草稿就能宣告；格式和報告自己帶的同一套（slot、ref 都要是非空字串），壞的整份報告不收。
+   */
+  texts?: ReportText[]
+  /** 替這份報告補的觸發點（例：睡醒那份報告補居家的 where；EVENTS 3.1）：接在報告自己的 triggers 後面，格式檢查同上。 */
+  triggers?: ReportTrigger[]
 }
 
 /**

@@ -570,7 +570,7 @@ describe('決定性的一步沒贏：三選一（V37、COMBAT_SYSTEM 8.4）', ()
 })
 
 // ===================================================================================================================
-describe('帶進牌庫的料：重來之後（V37）', () => {
+describe('帶進牌庫的料：重來之後（V37；toyMedia 的幾條是「替身驗接縫」：替身的次數跟著快照回去，真的 media 現況不退）', () => {
   const usesNow = (g: G): number => (g.state.ext.face_media as Rec | undefined)?.ft1 ?? 3
   const entered = (g: G, decisive = true): void => {
     g.launch('commission', {}, { by: 'test' })
@@ -578,7 +578,7 @@ describe('帶進牌庫的料：重來之後（V37）', () => {
     g.commit(branchDraft(g, setup({ decisive, bring: ['ft1'] }) as unknown as Rec))
   }
 
-  it('開戰時帶進牌庫扣 1 次，快照是在扣之前存的：重來、回到階段開始都回到開戰前（次數回來）', () => {
+  it('替身驗接縫：開戰時帶進牌庫扣 1 次，快照是在扣之前存的：重來、回到階段開始都回到開戰前（替身的次數回來）', () => {
     const g = make({ toyMedia: true })
     entered(g)
     expect(usesNow(g)).toBe(2)
@@ -595,7 +595,7 @@ describe('帶進牌庫的料：重來之後（V37）', () => {
     expect(usesNow(h)).toBe(3)
   })
 
-  it('重來之後照快照留的 setup 再開一次：又扣 1 次、不會越扣越多', () => {
+  it('替身驗接縫：重來之後照快照留的 setup 再開一次：又扣 1 次、不會越扣越多', () => {
     const g = make({ toyMedia: true })
     entered(g)
     const data = g.state.snapshots.find((s) => s.kind === 'opinion')!.data as Rec
@@ -606,7 +606,7 @@ describe('帶進牌庫的料：重來之後（V37）', () => {
     expect(usesNow(g)).toBe(2)
   })
 
-  it('接受結果：次數不退（這一場真的打過了）', () => {
+  it('替身驗接縫：接受結果：次數不退（這一場真的打過了）', () => {
     const g = make({ toyMedia: true })
     entered(g)
     finishWith(g, ...SETS.lost!)
@@ -614,7 +614,7 @@ describe('帶進牌庫的料：重來之後（V37）', () => {
     expect(usesNow(g)).toBe(2)
   })
 
-  it('真的 media：開戰時扣次數、快照在扣之前存（回去之後次數回不回來是 media 的 rewind.keep 決定）', () => {
+  it('真的 media：開戰時扣次數、快照在扣之前存；重來之後次數照舊是扣過的（不退，見 opinion/lost.ts）', () => {
     const g = make()
     const ref = addFootage(g, { uses: 3 })
     g.launch('commission', {}, { by: 'test' })
@@ -625,6 +625,8 @@ describe('帶進牌庫的料：重來之後（V37）', () => {
     g.commit(retryWar(g.k, g.state))
     expect(readWar(g.state)).toBeNull()
     expect(g.state.snapshots.some((x) => x.kind === 'opinion')).toBe(false)
+    // 釘住現況：重來之後素材的次數仍是扣過的數字（media 的 rewind.keep 保留回去之前的素材庫；media 開始退次數時翻過來）
+    expect(readMedia(g.state).footage[ref]!.uses).toBe(2)
   })
 })
 

@@ -15,6 +15,7 @@ import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
 import { ChangeError } from './changes'
 import { underageAt } from './coreChanges'
+import type { ReportBeforeAnswer } from './hooks'
 import type { StateKernel } from './kernel'
 
 /** 掛鉤接著提交的報告最多連幾層，超過就丟錯（防止兩個功能互相觸發個沒完）。 */
@@ -77,6 +78,29 @@ export function guardHooks<T>(k: StateKernel, state: GameState, names: string, r
   return out
 }
 
+/**
+ * 報告上的文字槽代辦與觸發點的格式檢查（報告自己帶的、report.before 的掛鉤補的都用這一套）：
+ * texts 是 { slot, ref } 的陣列（兩個都是非空字串）、triggers 是 { point, where? } 的陣列（point 非空字串，where 沒有就算了、有的話要是物件）。
+ * 回傳問題的清單（每條一句話）；undefined 與空陣列都算沒事。
+ */
+export function agendaProblems(texts: unknown, triggers: unknown): string[] {
+  const p: string[] = []
+  if (texts !== undefined) {
+    if (!Array.isArray(texts)) p.push('texts 要是陣列')
+    else texts.forEach((t: unknown, i) => {
+      if (!isRecord(t) || typeof t.slot !== 'string' || !t.slot || typeof t.ref !== 'string' || !t.ref) p.push(`texts[${i}] 要有 slot 與 ref（都是非空字串）`)
+    })
+  }
+  if (triggers !== undefined) {
+    if (!Array.isArray(triggers)) p.push('triggers 要是陣列')
+    else triggers.forEach((t: unknown, i) => {
+      if (!isRecord(t) || typeof t.point !== 'string' || !t.point) p.push(`triggers[${i}] 要有 point（非空字串）`)
+      else if (t.where !== undefined && !isRecord(t.where)) p.push(`triggers[${i}].where 要是物件`)
+    })
+  }
+  return p
+}
+
 /** 在 work 上提交一份報告與掛鉤接著提交的。失敗時 work 可能套了一半：呼叫的人丟掉 work。 */
 function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: number, events: Array<() => void>): Report[] {
   if (depth > MAX_FOLLOW_UP_DEPTH) throw new Error(`掛鉤接著提交的報告超過 ${MAX_FOLLOW_UP_DEPTH} 層，可能是兩個功能互相觸發`)
@@ -88,11 +112,18 @@ function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   notFinite(draft)
   const d: ReportDraft = clone(draft)
   guardHooks(k, work, 'report.before', () => {
-    for (const { result } of k.hooks.run('report.before', { state: work, draft: d })) {
+    for (const { owner, result } of k.hooks.run('report.before', { state: work, draft: d })) {
       notFinite(result)
-      // 回傳變更的陣列，或 { changes, lines }：lines 接在這份報告的結果與摘要後面（掛點不可以自己改草稿的正文）
-      const answer = Array.isArray(result) ? { changes: result } : result
+      // 回傳變更的陣列，或 { changes, lines, texts, triggers }：lines 接在這份報告的結果與摘要後面（掛點不可以自己改草稿的正文）；
+      // texts、triggers 接在這份報告自己的後面（不去重；格式照 agendaProblems，壞的整份不收，訊息點名是誰回的）
+      const answer: ReportBeforeAnswer = Array.isArray(result) ? { changes: result } : result
       d.changes.push(...clone(answer.changes ?? []))
+      if (answer.texts !== undefined || answer.triggers !== undefined) {
+        const bad = agendaProblems(answer.texts, answer.triggers)
+        if (bad.length) throw new ChangeError([`report.before（${owner}）回傳的${bad.join('、')}`])
+        if (answer.texts?.length) d.texts = [...(d.texts ?? []), ...clone(answer.texts)]
+        if (answer.triggers?.length) d.triggers = [...(d.triggers ?? []), ...clone(answer.triggers)]
+      }
       const lines = (answer as { lines?: string[] }).lines?.filter((l) => typeof l === 'string' && l.length > 0) ?? []
       if (lines.length > 0) {
         d.narration = { ...(d.narration ?? {}), results: [...(d.narration?.results ?? []), ...lines] }
@@ -100,6 +131,9 @@ function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
       }
     }
   })
+  // 報告的文字槽代辦與觸發點（自己帶的加上掛鉤補的）：格式不對整份不收
+  const agenda = agendaProblems(d.texts, d.triggers)
+  if (agenda.length) throw new ChangeError([`報告的${agenda.join('、')}`])
   // 所有角色都是成年人：報告裡任何深度有低於 18 的年齡，整份不收（和讀檔同一條底線，所以提交得進去的一定讀得回來）
   const young = underageAt(d)
   if (young.length) throw new ChangeError([`所有角色都是成年人：報告裡有低於 18 的年齡（${young.slice(0, 3).join('、')}）`])

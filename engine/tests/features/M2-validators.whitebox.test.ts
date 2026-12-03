@@ -9,8 +9,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
-// 這個檔掃整份原始碼，全套平行跑時常超過 10 秒（2026-11-25）。
-vi.setConfig({ testTimeout: 30_000 })
+// 這個檔掃整份原始碼，全套平行跑時常超過 10 秒（2026-11-25），兩條 fuzz 在全套下 35 秒左右，放寬到 120 秒（2026-12-03）。
+vi.setConfig({ testTimeout: 120_000 })
 import { allFeatures } from '../../src/features'
 import { makeWorldGame } from '../../src/testkit'
 

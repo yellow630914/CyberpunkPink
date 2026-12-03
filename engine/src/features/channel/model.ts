@@ -97,6 +97,8 @@ export interface ChannelRules {
   source: { q_min: number; q_max: number; types: string[] }
   /** 一個時段幾分鐘 */
   slot_minutes: number
+  /** 開一集的掛點答案的上限（M5 收尾修正批）：各功能答的 extra_slots 加起來最多 extra_slots、tips_mult 乘起來最多 tips_mult（暫定；現有 idol 最大是 1 與 2.25） */
+  cap: { extra_slots: number; tips_mult: number }
   /** 媒體型的路數（actor.ext.paths 的 path id） */
   paths: { anchor: string; idol: string }
 }
@@ -122,6 +124,7 @@ export const DEFAULT_CHANNEL_RULES: ChannelRules = {
   gear: { bonus: [1, 2, 3], portable_cut: 1, cap: 6, stream_cap: 3 },
   dc: { base: 12, no_media: 3 }, producer: { bonus: 2, media_bonus: 4 }, wage: { hired: 250, roster_div: 2 },
   plug_cred: -1, expose: 8, source: { q_min: 1, q_max: 2, types: ['scandal', 'crime', 'celebrity', 'daily', 'battle'] }, slot_minutes: 240,
+  cap: { extra_slots: 3, tips_mult: 4 },
   paths: { anchor: 'streamer', idol: 'idol' },
 }
 
@@ -202,9 +205,10 @@ const NUM_SPECS: NumSpec[] = [
   ['dc.base', 0, 40, true], ['dc.no_media', 0, 20, true], ['producer.bonus', 0, 10, true], ['producer.media_bonus', 0, 20, true],
   ['wage.hired', 0, 1_000_000, true], ['wage.roster_div', 1, 100, true], ['plug_cred', -50, 50, true], ['expose', 0, 100, true],
   ['source.q_min', 1, 5, true], ['source.q_max', 1, 5, true], ['slot_minutes', 1, 1440, true],
+  ['cap.extra_slots', 0, 20, true], ['cap.tips_mult', 0, 100],
 ]
 
-const GROUP_KEYS = ['tiers', 'grades', 'ad', 'material', 'gear', 'dc', 'producer', 'wage', 'source', 'paths'] as const
+const GROUP_KEYS = ['tiers', 'grades', 'ad', 'material', 'gear', 'dc', 'producer', 'wage', 'source', 'cap', 'paths'] as const
 
 const getPath = (o: unknown, path: string): unknown => path.split('.').reduce<unknown>((cur, key) => (isRecord(cur) && Object.hasOwn(cur, key) ? cur[key] : undefined), o)
 function setPath(o: Record<string, unknown>, path: string, v: unknown): void {
@@ -273,7 +277,7 @@ export function channelRules(k: Pick<Kernel, 'content'>): ChannelRules {
     tiers: Object.fromEntries(TIER_IDS.map((t) => [t, { ...d.tiers[t], tags: [...d.tiers[t].tags] }])) as Record<TierId, TierRule>,
     grades: Object.fromEntries(GRADES.map((g) => [g, { ...d.grades[g] }])) as Record<Grade, GradeRule>,
     ad: { ...d.ad }, material: { ...d.material }, gear: { ...d.gear, bonus: [...d.gear.bonus] }, dc: { ...d.dc }, producer: { ...d.producer }, wage: { ...d.wage },
-    source: { ...d.source, types: [...d.source.types] }, paths: { ...d.paths },
+    source: { ...d.source, types: [...d.source.types] }, cap: { ...d.cap }, paths: { ...d.paths },
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out

@@ -123,6 +123,10 @@
       ]
     },
     "slot_minutes": 240,
+    "cap": {
+      "extra_slots": 3,
+      "tips_mult": 4
+    },
     "paths": {
       "anchor": "streamer",
       "idol": "idol"

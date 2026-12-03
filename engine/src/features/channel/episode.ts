@@ -366,9 +366,14 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
     else if (o.block) plan.blocks.push(o.block)
   }
   plan.bonus = plan.answers.flatMap((a) => (a.bonus ?? []).filter((b) => Number.isFinite(b.value) && b.value !== 0).map((b) => ({ label: b.label, value: Math.trunc(b.value) })))
-  plan.extra_slots = Math.max(0, plan.answers.reduce((s, a) => s + (Number.isSafeInteger(a.extra_slots) ? a.extra_slots! : 0), 0))
-  plan.tips_mult = plan.answers.reduce((m, a) => (typeof a.tips_mult === 'number' && Number.isFinite(a.tips_mult) && a.tips_mult >= 0 ? m * a.tips_mult : m), 1)
+  // 各功能答的多花時段、打賞倍率加起來／乘起來各夾上限（規則表 cap；被夾到時提醒一句）
+  const slotsRaw = Math.max(0, plan.answers.reduce((s, a) => s + (Number.isSafeInteger(a.extra_slots) ? a.extra_slots! : 0), 0))
+  const multRaw = plan.answers.reduce((m, a) => (typeof a.tips_mult === 'number' && Number.isFinite(a.tips_mult) && a.tips_mult >= 0 ? m * a.tips_mult : m), 1)
+  plan.extra_slots = Math.min(slotsRaw, rules.cap.extra_slots)
+  plan.tips_mult = Math.min(multRaw, rules.cap.tips_mult)
   plan.lines = plan.answers.flatMap((a) => a.lines ?? [])
+  if (plan.extra_slots < slotsRaw) plan.lines.push(`多出來的時段最多算 ${rules.cap.extra_slots} 個，多的沒有算。`)
+  if (plan.tips_mult < multRaw) plan.lines.push(`打賞的加成最多算到 ×${rules.cap.tips_mult}，多的沒有算。`)
   for (const g of GRADES) {
     const list = [...(show.on_grade?.[g] ?? []), ...plan.answers.flatMap((a) => a.on_grade?.[g] ?? [])]
     if (list.length > 0) plan.on_grade[g] = list

@@ -1,6 +1,6 @@
 // 委託副本決定性的一步沒贏（平手或敗）的三選一（COMBAT_SYSTEM 8.4 的三個選項；dev/adr/0020 V37）：戰役留在狀態裡（pending: 'lost'），不交回，
 // 出牌、佔領、走路都被擋；做得了的只有這三個——
-//   重來這一場（opinion.retry）：回到種類 opinion 的快照（開戰前；帶進牌庫的料扣掉的次數跟著回去）。報告帶 rewind（fresh：回去之後骰子換一批）；
+//   重來這一場（opinion.retry）：回到種類 opinion 的快照（開戰前）。帶進牌庫的料扣掉的次數**不退**（media 的 `rewind.keep` 保留回去之前的素材庫；退次數是之後的事）。報告帶 rewind（fresh：回去之後骰子換一批）；
 //                                  回去之後這一段還沒開，由介面照快照 data 帶的 setup 與 origin 再開一次（報告不能同時帶 launch 與 rewind）。
 //   回到這個階段開始（opinion.back）：回到種類 stage 的快照（副本在選面之前存的）；副本沒有存的話就等於重來這一場。委託沒有失敗，可以換一面、換一條分支。
 //   接受結果（opinion.accept）：這時才發 activity.end（outcome lost；result.board 是棋盤上的結果），副本照「戰敗被接受而且算失敗」處理。
