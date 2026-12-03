@@ -26,7 +26,7 @@ import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import type { ScopeEntry } from './model'
 import { DIRECTOR_OPS } from './seed'
-import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
+import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
 
 export const EVENT_RUN_OWNER = 'event_run'
@@ -489,11 +489,13 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   // 結果：登場角色的代號換成 id，指示拆出來，效果交給 k.effects 結算
   const ids: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
   const names = Object.fromEntries(Object.entries(ids).map(([role, id]) => [role, state.actors[id]?.name ?? id]))
-  const list = outcomeList(o, degree).map((e) => (isSeam(e) ? fillSeam(e, ids, names) : substitute(e, ids)))
+  // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
+  const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
+  const list = outcomeList(o, degree).map((e) => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids)))
   const launch = launchesOf(k, state, l, o, list, degree, ids)
   const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
-  const seams = [...seamEffects(k, o, ids, names), ...(closing ? seamEffects(k, l.entry, ids, names) : [])]
+  const seams = [...seamEffects(k, o, ids, names, eventTags), ...(closing ? seamEffects(k, l.entry, ids, names, eventTags) : [])]
   const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))
   if (res.errors.length > 0) throw new ActionBlocked(`這個選項現在做不成：${res.errors.join('；')}。`)
   const lines = res.lines.filter((x) => x.length > 0)

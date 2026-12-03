@@ -38,15 +38,25 @@ export function fillSeam<T>(value: T, ids: Record<string, string>, names: Record
 }
 
 /**
- * 一個選項或一件事件寫的 feed／later（兩個陣列）換成效果，feed 在前、later 在後；陣列裡每一筆各一個效果。
- * 沒有人註冊那個效果、或沒寫的略過。ids 是代號 → id，names 是代號 → 名字。
+ * feed／later 效果繼承事件的內容標籤（DATA 第 4 節，定案）：事件的標籤併進效果自己寫的 tags（聯集，自己寫的在前、保留）。
+ * later 的 tags 由 later 傳給它生效時發的每一則貼文。不是 feed／later 的效果、事件沒有標籤時原樣回傳。不改傳進來的。
  */
-export function seamEffects(k: Pick<Kernel, 'effects'>, src: { feed?: unknown; later?: unknown }, ids: Record<string, string>, names: Record<string, string>): Array<Record<string, unknown>> {
+export function inheritTags<T>(effect: T, tags: readonly string[] | undefined): T {
+  if (!isSeam(effect) || !Array.isArray(tags) || tags.length === 0) return effect
+  const own = Array.isArray(effect.tags) ? (effect.tags as unknown[]).filter((t): t is string => typeof t === 'string') : []
+  return { ...effect, tags: [...own, ...tags.filter((t) => !own.includes(t))] } as T
+}
+
+/**
+ * 一個選項或一件事件寫的 feed／later（兩個陣列）換成效果，feed 在前、later 在後；陣列裡每一筆各一個效果。
+ * 沒有人註冊那個效果、或沒寫的略過。ids 是代號 → id，names 是代號 → 名字。tags 是要繼承的事件標籤（見 inheritTags）。
+ */
+export function seamEffects(k: Pick<Kernel, 'effects'>, src: { feed?: unknown; later?: unknown }, ids: Record<string, string>, names: Record<string, string>, tags?: readonly string[]): Array<Record<string, unknown>> {
   const out: Array<Record<string, unknown>> = []
   for (const kind of SEAM_KINDS) {
     const list = src[kind]
     if (!k.effects.has(kind) || !Array.isArray(list)) continue
-    for (const item of list) if (isRecord(item)) out.push(fillSeam({ ...item, kind }, ids, names))
+    for (const item of list) if (isRecord(item)) out.push(inheritTags(fillSeam({ ...item, kind }, ids, names), tags))
   }
   return out
 }

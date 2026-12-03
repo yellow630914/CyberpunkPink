@@ -16,7 +16,7 @@ import {
 } from './model'
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
-import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
+import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
 export interface Pass {
@@ -243,8 +243,8 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   // 不擋的事件：效果當場結算（內建的，照寫的算）。feed、later（DATA 第 4 節）接在後面，沒有人註冊那個效果就略過
   const ids = { pc: state.pc ?? 'pc' }
   const names = { pc: state.actors[ids.pc]?.name ?? ids.pc }
-  const written = dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? fillSeam(x, ids, names) : x))
-  const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names)], effectCtx(k, sim, { source: 'builtin' }))
+  const written = dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? inheritTags(fillSeam(x, ids, names), e.tags) : x))
+  const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names, e.tags)], effectCtx(k, sim, { source: 'builtin' }))
   if (res.errors.length > 0) return null
   // event_seed 是導演專用的變更（director.seed，套用時合併現況），留在這則通知的 changes 裡；這裡先套在 sim 上，後面的通知才看得到
   k.changes.applyAll(sim, res.changes)
