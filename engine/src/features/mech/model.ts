@@ -77,6 +77,11 @@ export interface MechRules extends GarageRules {
   pilot_path: string
   formation: string
   formation_name: string
+  /** 副駕（M6-mech-skills，COMBAT_SYSTEM 9.4 節）：機師要有的技能 id、接上的行動點（1）、副駕用副武器射擊一次的行動點（2）、骨架有 twin_seat 招牌時射擊的行動點（1，ITEMS 14.2 雛的雙座） */
+  copilot_skill: string
+  copilot_ap: number
+  copilot_fire_ap: number
+  twin_seat_ap: number
 }
 
 export const DEFAULT_MECH_RULES: MechRules = {
@@ -91,10 +96,11 @@ export const DEFAULT_MECH_RULES: MechRules = {
   eject_chance: 50,
   pilot: { hp: 0.7, dmg: 0.8 },
   pilot_path: 'pilot', formation: 'sk_pilot_formation', formation_name: '編隊',
+  copilot_skill: 'sk_pilot_resonant_pilot', copilot_ap: 1, copilot_fire_ap: 2, twin_seat_ap: 1,
   ...DEFAULT_GARAGE_RULES,
 }
 
-const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name', ...GARAGE_FIELDS]
+const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name', 'copilot_skill', 'copilot_ap', 'copilot_fire_ap', 'twin_seat_ap', ...GARAGE_FIELDS]
 const PART_KEYS = ['leg', 'sensor', 'sensor_hit']
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -140,7 +146,8 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
       }
     }
   }
-  for (const f of ['pilot_path', 'formation', 'formation_name'] as const) if (e[f] !== undefined && !isText(e[f])) p.push(`${f} 要是文字（不是空字串）`)
+  for (const f of ['pilot_path', 'formation', 'formation_name', 'copilot_skill'] as const) if (e[f] !== undefined && !isText(e[f])) p.push(`${f} 要是文字（不是空字串）`)
+  for (const f of ['copilot_ap', 'copilot_fire_ap', 'twin_seat_ap'] as const) if (e[f] !== undefined && !(isInt(e[f]) && (e[f] as number) >= 0 && (e[f] as number) <= 6)) p.push(`${f} 要是 0～6 的整數（行動點）`)
   p.push(...garageRuleProblems(e))
   return p
 }
@@ -168,7 +175,8 @@ export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
     if (isNum(e.pilot.hp)) out.pilot.hp = e.pilot.hp
     if (isNum(e.pilot.dmg)) out.pilot.dmg = e.pilot.dmg
   }
-  for (const f of ['pilot_path', 'formation', 'formation_name'] as const) if (isText(e[f]) && !bad.has(f)) out[f] = e[f] as string
+  for (const f of ['pilot_path', 'formation', 'formation_name', 'copilot_skill'] as const) if (isText(e[f]) && !bad.has(f)) out[f] = e[f] as string
+  for (const f of ['copilot_ap', 'copilot_fire_ap', 'twin_seat_ap'] as const) if (e[f] !== undefined && !bad.has(f)) out[f] = e[f] as number
   return out
 }
 

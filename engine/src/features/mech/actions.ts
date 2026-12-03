@@ -131,9 +131,11 @@ const shift: BattleActionDef = {
   run: (run, u, _t, input) => {
     const want = input.pick?.gear
     if (typeof want !== 'string' || !(SYNC_GEARS as readonly string[]).includes(want)) throw new BattleBlocked(['要選換到哪一檔。'])
-    const why = [...(shiftedThisRound(run, u) ? ['這個回合已經換過檔了。'] : []), ...gearBlocks(run, u, want as SyncGear)]
+    // pick.free：技能叫的換檔（女武神：同步立刻換到最高檔）不算這個回合的換檔次數（M6-mech-skills）
+    const free = input.pick?.free === true
+    const why = [...(!free && shiftedThisRound(run, u) ? ['這個回合已經換過檔了。'] : []), ...gearBlocks(run, u, want as SyncGear)]
     if (why.length) throw new BattleBlocked(why)
-    ensureExt(u).shifted_round = run.battle.round
+    if (!free) ensureExt(u).shifted_round = run.battle.round
     setGear(run, u, want as SyncGear)
   },
 }
