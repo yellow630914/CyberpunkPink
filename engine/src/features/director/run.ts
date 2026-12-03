@@ -371,7 +371,7 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
 
 // ---- 選一個選項 ----
 
-const touchesDirector = (changes: Change[]): boolean => changes.some((c) => c.op === 'ext' && c.key === EXT)
+const touchesDirector = (changes: Change[]): boolean => changes.some((c) => (c.op === 'ext' && c.key === EXT) || DIRECTOR_OPS.includes(c.op))
 
 /** 這批變更套上去之後的狀態（只拿來讀導演的 ext；不改傳進來的）。 */
 function stateAfter(k: Kernel, state: GameState, changes: Change[]): GameState {

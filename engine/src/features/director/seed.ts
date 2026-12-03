@@ -8,10 +8,62 @@
 // 已經在 seeded 裡的同一件不重複記；沒擲中的整筆拿掉（沒有白話、沒有提醒：這是看不見的機制）。
 
 import type { Change, Effect, Kernel } from '../../core'
-import { clone, deriveRng, isSafeInt, toMinutes } from '../../core'
+import { clone, deriveRng, isRecord, isSafeInt, toMinutes } from '../../core'
 import { EVENT_KIND, EXT, OWNER, directorOf } from './model'
 
 export const EVENT_SEED = 'event_seed'
+
+// 導演專用的變更（apply 時讀「現況」合併，不是整份覆蓋）：
+// 別的功能（later，time.passed 順序 18）和導演（順序 20）在同一個 time.passed 裡從同一份舊狀態各算草稿，
+// 導演整份寫 state.ext.director 會蓋掉前者剛記進 seeded 的那一筆。所以 seeded 只經由這三種變更改：
+//   director.seed   { id, since }：記一件長出來的事件（已經有就不重複）
+//   director.unseed { id }：放行了，拿掉
+//   director.save   { value }：導演自己的整份（value 不帶 seeded），套用時保留現況的 seeded
+export const SEED_OP = 'director.seed'
+export const UNSEED_OP = 'director.unseed'
+export const SAVE_OP = 'director.save'
+/** 會動到 state.ext.director 的導演專用變更。 */
+export const DIRECTOR_OPS: readonly string[] = [SEED_OP, UNSEED_OP, SAVE_OP]
+
+function registerOps(k: Kernel): void {
+  const writeSeeded = (s: Parameters<typeof directorOf>[0], seeded: Array<{ id: string; since: number }>): void => {
+    const d = directorOf(s)
+    if (seeded.length > 0) d.seeded = seeded
+    else delete d.seeded
+    s.ext[EXT] = clone(d)
+  }
+  k.changes.register<Change & { id: string; since: number }>({
+    op: SEED_OP, owner: OWNER,
+    validate: (_s, c) => [...(typeof c.id === 'string' && c.id ? [] : ['id 要是事件的 id']), ...(isSafeInt(c.since) ? [] : ['since 要是總分鐘（整數）'])],
+    apply: (s, c) => {
+      const cur = directorOf(s).seeded ?? []
+      if (cur.some((x) => x.id === c.id)) return
+      writeSeeded(s, [...cur, { id: c.id, since: c.since }])
+    },
+    describe: () => null,
+  })
+  k.changes.register<Change & { id: string }>({
+    op: UNSEED_OP, owner: OWNER,
+    validate: (_s, c) => (typeof c.id === 'string' && c.id ? [] : ['id 要是事件的 id']),
+    apply: (s, c) => {
+      const cur = directorOf(s).seeded ?? []
+      if (cur.some((x) => x.id === c.id)) writeSeeded(s, cur.filter((x) => x.id !== c.id))
+    },
+    describe: () => null,
+  })
+  k.changes.register<Change & { value: Record<string, unknown> }>({
+    op: SAVE_OP, owner: OWNER,
+    validate: (_s, c) => (isRecord(c.value) ? [] : ['value 要是導演的狀態']),
+    apply: (s, c) => {
+      const keep = directorOf(s).seeded
+      const next: Record<string, unknown> = { ...clone(c.value) }
+      delete next.seeded
+      if (keep && keep.length > 0) next.seeded = clone(keep)
+      s.ext[EXT] = next
+    },
+    describe: () => null,
+  })
+}
 
 interface SeedEffect extends Effect {
   id: string
@@ -20,6 +72,7 @@ interface SeedEffect extends Effect {
 }
 
 export function registerEventSeed(k: Kernel): void {
+  registerOps(k)
   k.effects.register<SeedEffect>({
     kind: EVENT_SEED, owner: OWNER, ai: false,
     validate(raw, ctx) {
@@ -39,8 +92,7 @@ export function registerEventSeed(k: Kernel): void {
       return deriveRng(ctx.state.rng, `director/event_seed/${e.id}/${e.seq ?? ctx.state.seq.report}`).chance(p) ? { effect: e } : { effect: null }
     },
     toChanges(e, ctx): Change[] {
-      const d = directorOf(ctx.state)
-      return [{ op: 'ext', key: EXT, value: { ...clone(d), seeded: [...(d.seeded ?? []), { id: e.id, since: toMinutes(ctx.state.time) }] } }]
+      return [{ op: SEED_OP, id: e.id, since: toMinutes(ctx.state.time) }]
     },
     // 看不見的機制：沒有白話（呼叫的人略過空字串）
     describe: () => '',
