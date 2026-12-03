@@ -1618,3 +1618,9 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1243 | **白名單**：quest、deep、colony、reef 各自進行中，放行的前綴只有該放行的（疊在潛入上的取交集）、allowEverywhere 的（live、contract.choose、text.fill、defeat.entry.start）照樣放行、商店睡覺打工媒體被擋且原因句是那個活動的那一句 | 工單第 2 項「白名單」 | `tests/smoke/m6-whitelist.test.ts` |
 | 1244 | **分層**：mech、quest、later、wreck、deep、colony、evergleam、sites 只 import 核心、彼此不 import、不讀不寫別的功能的 state.ext；EXT_READ_EXCEPTIONS 沒有 M6 的功能；每個鍵都認得出主人 | 工單第 4 項 | `tests/smoke/m6-layers.test.ts` |
 | 1245 | **種子重播**：m6-mech-duel（前五輪，戰鬥中存讀）、m6-quest-demo（走到結局、過兩天）、m6-deep-two（第一層、存讀）的固定檔在、步驟名都在 M6_STEPS、有存讀、狀態摘要多於三項；重播跑兩次一樣、摘要相同，每份在 10 秒的時限內 | 工單第 3 項 | `tests/smoke/m6-replay.test.ts`；`tests/repro/replay.test.ts` |
+
+## M6-ui 審查修補（dev/reviews/2026-12-03-M6-ui.md 必修 M1）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1246 | **NPC 的日子一次補推多個 tick，同一個人只推一次 `roster.leave`**：這次補推裡已經推過 leave 的人不再算名冊成員（日子的 leave 列與 churnTick 都一樣），報告整批套得上、不會因第二筆驗證失敗而被拒 | 審查 M1；NPC_SYSTEM 9.1 | `tests/features/M6-npc-life-leave-once.test.ts` |

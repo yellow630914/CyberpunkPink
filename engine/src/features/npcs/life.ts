@@ -262,7 +262,10 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
   if (ticks.length > 0) {
     const rows = lifeRowsOf(k)
     const sims = lifeSubjects(k, state).map((id) => simOf(k, state, id)).filter((s): s is Sim => s !== null)
-    const isMember = memberTest(k, state)
+    // 這次補推裡已經推過 roster.leave 的人不再算成員：同一份報告對同一個人只離開一次（第二筆驗證會失敗）
+    const leftRoster = new Set<string>()
+    const wasMember = memberTest(k, state)
+    const isMember = (id: string): boolean => !leftRoster.has(id) && wasMember(id)
     const arrested = new Set(Object.values(state.actors).filter((a) => a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
     for (const s of sims) if (s.arrested) arrested.add(s.id)
     const cs = newChurn(k, state)
@@ -381,6 +384,7 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
           // 離開名冊（被挖走）：要有名冊的條件與變更；不在名冊上的人沒有可離開的
           if (r.leave && canLeave && isMember(s.id)) {
             out.changes.push({ op: 'roster.leave', who: s.id } as Change)
+            leftRoster.add(s.id)
             take('left', '被對家挖走了，離開了你的名冊。')
           }
           if (closedOnly.has(row.id) && hit === null) continue
