@@ -274,3 +274,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 
 ### 奪的動態改寫留下的事（2026-12-03）
 - ~~`$mark` 模板槽~~：使用者裁決不需要（動態只寫有黑桃Q印記，不寫位置）。印記本身用 `npc_desc` + 旗標 `ntr_club_mark_<夥伴>`，不需新效果。
+- M6-legend 留：真的 commission 撤退／失敗路徑清 `picked` 只用玩具活動驗過，M6-smoke 走一次真的。

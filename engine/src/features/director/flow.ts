@@ -100,9 +100,13 @@ export function runPasses(k: Kernel, state: GameState, passes: Pass[], o: RunOpt
   // 導演自己的整份：seeded 不在裡面（套用時保留現況的，別的功能同一個 time.passed 剛記的才不會被蓋掉）；放行的先拿掉
   const value: Record<string, unknown> = { ...clone(run.d) }
   delete value.seeded
-  const tail: Change[] = [...run.unseeded.map((id): Change => ({ op: UNSEED_OP, id })), { op: SAVE_OP, value }]
-  if (drafts.length > 0) drafts[0]!.changes.push(...tail)
-  else drafts.push({ kind: 'system', action: 'director.queue', location: clone(state.location), party: [], timeline: [], changes: tail, outcome: { result: 'queued', summary: '有一件事排到之後再發生。' } })
+  const save: Change = { op: SAVE_OP, value }
+  const unseed = run.unseeded.map((id): Change => ({ op: UNSEED_OP, id }))
+  if (drafts.length > 0) {
+    drafts[0]!.changes.push(save)
+    // 拿掉的放在最後一份：同一次走導演裡先長出來（某則通知的 director.seed）又放行的，才是先記後拿
+    drafts[drafts.length - 1]!.changes.push(...unseed)
+  } else drafts.push({ kind: 'system', action: 'director.queue', location: clone(state.location), party: [], timeline: [], changes: [...unseed, save], outcome: { result: 'queued', summary: '有一件事排到之後再發生。' } })
   return drafts
 }
 
