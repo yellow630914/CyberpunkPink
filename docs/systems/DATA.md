@@ -626,6 +626,103 @@
 }
 ```
 
+**碎片**（永晝園與深海的敵人，[CYBERSPACE](CYBERSPACE.md) 8.9 節；流竄 AI 留在海裡的一小片）照上面內海敵人的寫法，`kind` 是 `program`，多三塊：
+
+| 欄位 | 內容 |
+|---|---|
+| `fragment` | `{ source, axis, zone, tag, class, lord }`：`source` 是流竄 AI 的 id（[DATA](DATA.md) 1.1 節，`npc_` 開頭；內容篩選關掉那一位時這一筆不出現）；`axis` 是軸（`relation`、`sense`、`body`、`costume`）；`zone` 是園區 id（`welcome` 歡迎回來廳、`bath` 湯屋、`specimen` 標本室、`parade` 遊行大道；`origin` 原點）；`tag` 是牠對應的傾向標籤（層主的標籤決定戰敗的習慣）；`class` 是兩大類外表（1 可愛性感、2 針對版，8.7 節）；`lord: true` 是標「主」的條目，可以當層主 |
+| `form_a`、`form_b` | 雙形象（8.7 節）：`{ name, desc, attacks }`。`attacks` 與 `constructs` 同順序，一一對應。數值與效果記號只寫一份，不隨形象變 |
+| `constructs[].marks` | 效果記號：`bind`〔縛〕、`pour`〔灌〕、`tease`〔挑〕、`stack`〔疊〕、`area`〔範〕、`taint`〔染〕（標「主」的每一個攻擊都帶 `taint`）。傷害類型只有 `pleasure`、`neural`，不打生命 |
+| `adult` | 一律 `true`：碎片是成人題材，受內容篩選管 |
+
+- `rank` 只寫 `minion` 或 `elite`。標「主」的在永晝園當層主時升成 `boss`（遭遇預算 6 點），在深海只當 `elite`；原點的首領本來就是 `boss`。
+- 碎片的等級 `grades` 是 `[4, 5]`（永晝園層 1～2 是 IV、層 3 起 V；深海照深度）。`mods` 照 ENEMIES 1.5 節的內海表：雜兵空的，精英與「主」加 `load` 與 `guard`。
+- `defeat` 寫 `polluted`；在永晝園裡戰敗走 `df_polluted_evergleam`（M6 先用 `_plain`），在深海走 `df_polluted_deep`。不寫 `pinned`，碎片不釘住、不扣線。
+- 掉落的 `sediment` 是那個園區特有的沉積（8.9 節），不走零件的系統。
+- 數字都暫定；M6 只做下面這幾筆級別的假資料，五十種對照表留給 ENEMY_ROSTER「永晝園的住客」。
+
+```json
+[
+  {
+    "id": "en_ev_blanket", "name": "暖毯",
+    "faction": "none", "grades": [4, 5], "rank": "minion", "kind": "program", "adult": true,
+    "fragment": { "source": "npc_hearthside", "axis": "relation", "zone": "welcome", "tag": "溺愛", "class": 1, "lord": false },
+    "form_a": { "name": "抱毯子的女人", "desc": "豐腴，毯子裹住人。", "attacks": ["裹住", "拍背"] },
+    "form_b": { "name": "裹毯子的魁梧大叔", "desc": "像一座暖爐，胸膛很寬。", "attacks": ["摟住", "哄"] },
+    "mods": {}, "sync": "standard",
+    "constructs": [
+      { "id": "wrap", "class": "smg", "type": "pleasure", "ram": 1, "marks": ["bind"] },
+      { "id": "pat", "class": "smg", "type": "neural", "ram": 1, "marks": ["tease"] }
+    ],
+    "position": { "prefer": [1, 2], "size": 1, "cover_use": 0.4 }, "signature": [],
+    "ai": { "focus": 1, "prefer": "overloaded", "mode": "neural", "flee_below": 0 },
+    "defeat": "polluted",
+    "loot": [ { "sediment": "welcome", "chance": 0.25 } ]
+  },
+  {
+    "id": "en_ev_steward", "name": "帳房",
+    "faction": "none", "grades": [4, 5], "rank": "elite", "kind": "program", "adult": true,
+    "fragment": { "source": "npc_oath", "axis": "relation", "zone": "welcome", "tag": "恩與債", "class": 2, "lord": true },
+    "form_a": { "name": "帳房小姐", "desc": "算盤，細長的眼睛。", "attacks": ["利息", "討債"] },
+    "form_b": { "name": "瘦老帳房", "desc": "算盤很長，算珠一顆顆撥在你身上。", "attacks": ["滾利", "撥珠"] },
+    "mods": { "load": 1.2, "guard": 1 }, "sync": "standard",
+    "constructs": [
+      { "id": "interest", "class": "smg", "type": "pleasure", "ram": 1, "marks": ["stack", "taint"] },
+      { "id": "collect", "class": "rifle", "type": "pleasure", "ram": 2, "marks": ["pour", "taint"] }
+    ],
+    "position": { "prefer": [2, 3], "size": 1, "cover_use": 0.5 }, "signature": [],
+    "ai": { "focus": 1.2, "prefer": "overloaded", "mode": "neural", "flee_below": 0 },
+    "defeat": "polluted",
+    "loot": [ { "sediment": "welcome", "chance": 0.5 } ]
+  },
+  {
+    "id": "en_ev_spot", "name": "聚光燈",
+    "faction": "none", "grades": [4, 5], "rank": "minion", "kind": "program", "adult": true,
+    "fragment": { "source": "npc_spotlight", "axis": "sense", "zone": "bath", "tag": "暴露", "class": 2, "lord": false },
+    "form_a": { "name": "聚光燈・女主持款", "desc": "一束燈，燈裡站著女主持。", "attacks": ["照亮"] },
+    "form_b": { "name": "舞台升降台", "desc": "站上去就被升到半空，燈全打在身上。", "attacks": ["升起"] },
+    "mods": {}, "sync": "standard",
+    "constructs": [ { "id": "lit", "class": "smg", "type": "neural", "ram": 1, "marks": ["tease"] } ],
+    "position": { "prefer": [2, 3], "size": 1, "cover_use": 0.5 }, "signature": [],
+    "ai": { "focus": 1, "prefer": "weakest", "mode": "neural", "flee_below": 0 },
+    "defeat": "polluted",
+    "loot": [ { "sediment": "bath", "chance": 0.25 } ]
+  },
+  {
+    "id": "en_ev_mic", "name": "麥克風",
+    "faction": "none", "grades": [4, 5], "rank": "elite", "kind": "program", "adult": true,
+    "fragment": { "source": "npc_spotlight", "axis": "sense", "zone": "bath", "tag": "暴露", "class": 1, "lord": false },
+    "form_a": { "name": "亮片的女主持", "desc": "麥克風，笑得很大。", "attacks": ["廣播", "特別來賓"] },
+    "form_b": { "name": "油腔滑調的深夜電台主持", "desc": "金嗓子，一直叫你的名字。", "attacks": ["現場連線", "點播"] },
+    "mods": { "load": 1.1, "guard": 1 }, "sync": "standard",
+    "constructs": [
+      { "id": "broadcast", "class": "smg", "type": "pleasure", "ram": 2, "marks": ["area"] },
+      { "id": "guest", "class": "rifle", "type": "pleasure", "ram": 2, "marks": ["pour"] }
+    ],
+    "position": { "prefer": [3, 4], "size": 1, "cover_use": 0.6 }, "signature": [],
+    "ai": { "focus": 1, "prefer": "leader", "mode": "neural", "flee_below": 0 },
+    "defeat": "polluted",
+    "loot": [ { "sediment": "bath", "chance": 0.4 } ]
+  },
+  {
+    "id": "en_ev_concierge", "name": "永遠的接待員",
+    "faction": "none", "grades": [5, 5], "rank": "boss", "kind": "program", "adult": true,
+    "fragment": { "source": null, "axis": null, "zone": "origin", "tag": null, "class": 1, "lord": true },
+    "form_a": { "name": "穿制服的女接待員", "desc": "笑容固定在同一個角度，每一句都從「歡迎回來」開始。", "attacks": ["歡迎回來", "請往這邊"] },
+    "form_b": { "name": "迎賓櫃台", "desc": "一座會說「歡迎回來」的自動櫃台，一條手臂把人帶進去。", "attacks": ["歡迎回來", "帶你進去"] },
+    "mods": { "load": 1.3, "guard": 2 }, "sync": "deep",
+    "constructs": [
+      { "id": "welcome", "class": "smg", "type": "pleasure", "ram": 2, "marks": ["area", "taint"] },
+      { "id": "usher", "class": "rifle", "type": "pleasure", "ram": 2, "marks": ["bind", "taint"] }
+    ],
+    "position": { "prefer": [3, 4], "size": 1, "cover_use": 0.3 }, "signature": [],
+    "ai": { "focus": 1, "prefer": "overloaded", "mode": "neural", "flee_below": 0, "never_flee": true },
+    "defeat": "polluted",
+    "loot": [ { "sediment": "origin", "chance": 1 } ]
+  }
+]
+```
+
 ### 6.3 輿論戰的對手
 
 對手是公關，不是單位。一個勢力一筆，強度在每一場指定。
