@@ -1165,6 +1165,8 @@
 - **內容種類 `affinity_template`**（`overridable`，`data/rules/affinity.json`）：`{ id, gates: [{ at, need, note? }] }`。`gates` 照 `at` 由小到大。`at`：親密度停在這個數字（能升到 `at`，不能超過）；`need`：要成立才能超過它，兩種寫法：**條件物件**（寫法同任務線的 `requires`，DATA 14.5 節，例：`{ "flags": ["fd_lian_1"] }`，每次問都現算，所以旗標解鎖、條件消失就重新夾住）或字串 `"relation_event"`（要一件關係事件清掉這道門，見下）。`note` 是關係條目上顯示的一句話（例：「還差一件事」）。
 - **內建的模板**四個**（內容可以用同一個 id 蓋掉）：`none`（沒有門檻，所有人沒寫就是它，行為不變）、`street`（`[{ at: 60, need: "relation_event" }]`，街坊與職員）、`runner`（`[{ at: 80, need: "relation_event" }]`，行者）、`companion`（夥伴式：10.3 的四段門檻，`[{ at: 20, … }, { at: 40, … }, { at: 60, … }, { at: 80, … }]`，四道的 `need` 依序是 `{ "flags": ["$line_0"] }`、`$line_1`、`$line_2`、`$line_3`，`$line` 換成那個人資料裡 `line` 欄位的值；`at` 20 那道的 `$line_0` 由事件「一起完成過一件委託」之後設旗標）。`gates` 的每一道可以另寫 `hint`（被夾住時的那一句口氣，沒寫用內建的兩句，見 NPC_SYSTEM 7.4 節）。
 - **掛在哪裡**，由上而下第一個有的算：①NPC 資料的 `affinity_gates`（整串直接寫；六位中間人用這個，每人三道，`need` 讀自己的 `fd_<名>_<n>` 旗標）；②`affinity_template: "<id>"`（固定 NPC 指定一個模板；**要切成夥伴式就寫 `companion`**）；③`affinity_template_if: [{ requires, template }]`（由上而下第一個成立的換掉②，用來讓旗標解鎖或切換：例如「走完某條線之後這個人改套 `companion`」）；④種類預設：規則表 `npc_rule.templates`（`npc_gen.json`；**鍵是身分類 `citizen`／`staff`／`runner`，值是模板 id**，預設 `{ citizen: "street", staff: "street", runner: "runner" }`，世界包可蓋）；⑤`none`。十二位夥伴、`final: true` 的關係條目都不套（夥伴的門檻在 10.3 節的關係線，不夾親密度）。
+
+- **身材帶的加權 `npc_rule.figure`**（`npc_rule` 規則表；M6-data-seams，暫定）：`{ weights: { 纖細, 勻稱, 豐腴 }, mods: [{ factions?, occupations?, mult?, exclude? }] }`。`weights` 是三帶的基本權重（預設 30／45／25）。每條 `mods` 對上一個人就套用：`factions` 是勢力 id 的陣列，`occupations` 是職業字的陣列（職業是自由文字，含其中一段字就算，「碼頭工與漁工」含「碼頭工」），兩者是「或」，至少寫一個；`mult` 是那一帶的權重乘幾倍（0 以上），`exclude` 是不抽的帶（權重歸零），兩者至少寫一個。對上好幾條時照順序疊乘；三帶全被排除時退回基本權重（人一定生得出來）。預設值就是 NPC_SYSTEM 13.9 節的那幾條，資料與預設一樣。載入檢查：帶名只能是三個中文詞，權重與倍率不能是負數。
 - **關係條目的狀態**：`gate: { cleared: [<at>…], clipped?: 整數 }`。`cleared` 是已經被關係事件清掉的門檻（只給 `need: "relation_event"` 的用）；`clipped` 是最近一次被夾掉的量（只給提示用，不累積、不補回；同一人一天最多提示一次）。
 - **怎麼夾**（暫定）：任何正的親密度變動（互動、事件、任務、`update_relationship`、成人場景的提議，AI 與內建一視同仁）結算前先算天花板 `ceil`＝第一道沒過的門檻的 `at`（全過、或沒有門檻就是 100）。新值夾到 `ceil`，夾掉的量記在 `clipped`、**不累積**。負的變動不夾；已經高過 `ceil`（資料改過、條件失效）的人不會被往下拉，只是不再往上。同一次結算裡，任務點的 `set_flags` 先於 `effects`，所以「做完任務、旗標立起來、那一筆 +3 馬上過得了門檻」。
 - **效果與條件**（`ai: false`，EVENTS 2.2、2.4 節）：效果 `gate_clear { npc }`＝清掉這個人現在卡住的那道 `relation_event` 門檻，記進 `cleared`（只清得掉現在卡住的那一道要關係事件的門檻；卡在要旗標的門檻、沒有門檻、不認識的人整筆落空並提醒）；條件 `gate_waiting { npc? }`（沒寫 `npc` 是「有任何一位」）＝這個人親密度已經停在門檻、而且那道門檻的 `need` 是 `relation_event`、還沒清（關係事件的 `requires` 用它）。
@@ -1440,8 +1442,8 @@
 | `down_sink` | 2 | 戰敗被接受：每個人沉溺加多少（0～20） |
 | `habit_days` | 7 | 戰敗帶回的習慣（狀況 `habit:<標籤>`）幾天（0～365） |
 | `colony_sink` | 50 | 三選一的「去群落」要全隊每個人的沉溺到這個數字（0～100） |
-| `dream_foe` | `en_deep_dream`（⚠ 資料寫 `en_deep_drift`，即 ENEMY_ROSTER 的浮游的殘夢；程式預設待 M6-data-seams 統一成 `en_deep_drift`） | 海況夢雨每場遭遇多出來的那一隻（敵人 id，浮游的殘夢） |
-| `bosses` | `{ whale: [], vortex: [] }` | 首領戰的兩種首領（鯨落、漩渦之心）：每一種是敵人 id 的陣列，多個就抽一個；沒填的種類退回一般的抽法。只能寫這兩個鍵。資料：`whale: ['en_deep_whalefall']`、`vortex: ['en_deep_vortex']`（⚠ 與八筆 `deep_sea` 一起放在 `M6_PACK`，另外載入，待 M6-data-seams 併回 `CORE_PACK`） |
+| `dream_foe` | `en_deep_drift`（ENEMY_ROSTER 的浮游的殘夢；資料與程式預設一致，M6-data-seams） | 海況夢雨每場遭遇多出來的那一隻（敵人 id，浮游的殘夢） |
+| `bosses` | `{ whale: [], vortex: [] }` | 首領戰的兩種首領（鯨落、漩渦之心）：每一種是敵人 id 的陣列，多個就抽一個；沒填的種類退回一般的抽法。只能寫這兩個鍵。資料：`whale: ['en_deep_whalefall']`、`vortex: ['en_deep_vortex']`（與八筆 `deep_sea` 都在 `CORE_PACK`，M6-data-seams 已併回，不另外載入） |
 | `states` | 八列（下） | 海況 d8，每進一個海域擲一次。一到二十列，擲的是 1～列數；每列 `{ id, name?, effects }`，`id` 不能重複 |
 | `sediment` | 六列（下） | 沉積 d6，**恰好六列**：每列 `{ sea?: true, items?: [物品 id], name? }`，`sea: true`（取這個海域的 `deep_sea.sediment`）與 `items`（物品 id；查不到的略過）至少寫一個 |
 | `grade_by_depth` | `[4, 4, 5]` | 敵人的等級（1～5）照深度：第 1 項是深度 1，往後的深度用最後一項 |
