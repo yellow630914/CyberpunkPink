@@ -260,3 +260,8 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M2-scout.boundary：踩點性質測試 10 秒逾時（長測試）。
 - M6-mech-own「耐久到狀態（W83）與欠整備費的削減」、B022 缺 `mech_auction`：M6-mech-garage 進行中，由它收。
 - M6-quest-run 注意：`counters` 效果的白話是空字串，列結果時要略過。
+
+### M6-quest-run 留下的事（2026-12-03）
+- 要修：`features/quest/check.ts` 約 171 行 `combat.defeat` 查的是 `event` 種類，戰敗那邊讀 `defeat_event`；兩種都裝時載入失敗。併進 M6-quest-start 修。
+- `combat.map` 沒有戰鬥開場的消費者；`alt` 結果與 `closed.why: 'failed'` 沒有語意；`netfight` 沒有內海戰入口（灰掉）——收尾前要定。
+- 設計書同步待做：DATA 14.4／14.10／14.11（欄位、委託 `def`、報告 action／tag、停住的原因、重試規則、tick 取代 `time.passed`）、內容書任務點 `text`／`combat.grade`。
