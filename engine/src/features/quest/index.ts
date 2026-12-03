@@ -1,0 +1,125 @@
+// L6 功能 quest：任務線的底座（M6-quest；DATA 第 14 節；dev/adr/0021 第四節、W20、W21、W35、W38、W86）。
+// 這一張只做底座：內容種類、條件與效果的寫法轉換、劇情計數器、旗標、效果 start_quest、存檔的形狀、讀檔的孤兒與重新夾值、三個視圖、載入檢查與警告。
+// 任務點的執行（M6-quest-run）、七種開頭的觸發（M6-quest-start）、傳奇（M6-legend）接在後面；這一張沒有任何一條會自己動起來的規則。
+//
+// 接上核心的地方：
+//   內容  quest（任務線，overridable）、story_rule（規則表，id: default，overridable）、counter（劇情計數器，overridable；內建的 wall、hizakura、contract、truth 寫在 model.ts）
+//   效果  counters（ai: false；每個計數器出 story_counter 變更，記 counter_log）、start_quest（ai: false；開頭，不成立整筆落空、報告記一行原因）
+//   條件  quest { quest, status?, ending? }、hour_range { from, to }（requires 的 hours 轉出來的；核心的 time 條件沒有鐘點）
+//   狀態  state.ext.quest（model.ts）；旗標 state.flags['story:<名>']、計數器 state.counters['story:<id>']，不在 ext 裡
+//   掛鉤  game.new（起始值不是 0 的計數器寫起始值）；save.loaded（孤兒搬到 orphans、計數器重新夾值並出探針警告）；time.passed（每天 08:00 更新牆報貼文第一次成立的時間，沒變就不出報告）
+//   警告  check.ts：可達性、讀沒人寫的旗標、寫別條線前綴的旗標、計數器沒人推或沒人讀……（沒有任何任務線時是空的）
+// 不碰別的功能：不用 npcs 的程式，只問條件有沒有人註冊（in_party、in_roster、npc_here、tendency_tag）。
+
+import type { Change, Feature, GameState, Kernel, ReportDraft } from '../../core'
+import { ContentError, clone, dailyCrossings } from '../../core'
+import { allQuestProblems, questProblems, questWarnings } from './check'
+import { counterFixups, installCounters } from './counters'
+import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
+import type { Orphan } from './model'
+import { installStart } from './start'
+import { postedChanges } from './views'
+
+export { COUNTER_DELTA_MAX, DEFAULT_COUNTERS, DEFAULT_PREFIXES, DEFAULT_STORY_RULES, LINES, LINE_NAME, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questEntry, questOf, questRules, storyFlag } from './model'
+export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry, Orphan, QuestEntry, QuestRecord, QuestStore, StoryPrefix, StoryRules } from './model'
+export { allOf, convertEffect, convertEffects, convertFeed, convertOutcome, convertRequires, EFFECT_ARGS, EFFECT_DEFAULTS, emptyOutcome, requiresHold, requiresWhy } from './convert'
+export type { Outcome } from './convert'
+export { canComplete, compileQuest, questProblems, questWarnings } from './check'
+export { counterChanges, counterFixups } from './counters'
+export { startBlock, startPlan } from './start'
+export type { StartPlan } from './start'
+export { boardPosts, postedChanges, questLog, questMarkers, whereOf } from './views'
+export type { BoardPost, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
+
+const POSTED_ACTION = 'quest.posted'
+
+/**
+ * 讀檔修復的孤兒：進度引用的線在現在的資料裡沒有 → 整筆搬到 orphans；線還在、進行中的任務點不在 → 只搬那一點的狀態與選擇。
+ * 不崩、不進日誌（日誌只增不改）。回傳變更；沒有東西要搬是 []。
+ */
+export function orphanChanges(k: Kernel, state: GameState): Change[] {
+  const store = readStore(state)
+  const moved: Orphan[] = []
+  for (const from of ['active', 'done', 'closed'] as const) {
+    for (const id of Object.keys(store[from])) {
+      const e = questEntry(k, id)
+      if (!e) {
+        moved.push({ from, quest: id, data: clone(store[from][id]) })
+        delete store[from][id]
+        continue
+      }
+      if (from !== 'active') continue
+      const a = store.active[id]!
+      const ids = new Set((Array.isArray(e.nodes) ? e.nodes : []).map((n) => (n as { id?: unknown }).id))
+      for (const nid of Object.keys(a.nodes)) {
+        if (ids.has(nid)) continue
+        moved.push({ from, quest: id, node: nid, data: { state: a.nodes[nid], ...(a.picks[nid] !== undefined ? { pick: a.picks[nid] } : {}) } })
+        delete a.nodes[nid]
+        delete a.picks[nid]
+        delete a.picked[nid]
+      }
+    }
+  }
+  if (moved.length === 0) return []
+  store.orphans.push(...moved)
+  return [storeChange(store)]
+}
+
+export const questFeature: Feature = {
+  id: OWNER,
+
+  install(kernel) {
+    const k = kernel as Kernel
+    k.content.defineKind({ kind: QUEST_KIND, owner: OWNER, overridable: true, validate: (e) => questProblems(k, e, 'load') })
+    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    k.content.defineKind({ kind: COUNTER_KIND, owner: OWNER, overridable: true, validate: counterProblems })
+    installCounters(k)
+    installStart(k)
+
+    k.hooks.on('game.new', OWNER, ({ state }) => {
+      const { changes } = counterFixups(k, state, 'new')
+      return changes.length > 0 ? changes : undefined
+    })
+
+    k.hooks.on('save.loaded', OWNER, ({ state }) => {
+      const out: Change[] = []
+      const fix = counterFixups(k, state, 'load')
+      for (const w of fix.warnings) k.probe.emit(OWNER, 'counter.reclamped', { warning: w })
+      out.push(...fix.changes)
+      const orphans = orphanChanges(k, state)
+      if (orphans.length > 0) {
+        k.probe.emit(OWNER, 'orphans.moved', { count: (orphans[0] as unknown as { value: { orphans: unknown[] } }).value.orphans.length })
+        out.push(...orphans)
+      }
+      return out.length > 0 ? out : undefined
+    })
+
+    // 每天 08:00：牆報貼文第一次成立的時間。沒有變化就不出報告（安靜的 system 報告只在記錄真的變了時才有）
+    k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
+      const pc = state.pc
+      if (!pc || !state.actors[pc]) return
+      const days = dailyCrossings(from, to)
+      const last = days[days.length - 1]
+      if (!last) return
+      const changes = postedChanges(k, state, last)
+      if (changes.length === 0) return
+      const draft: ReportDraft = {
+        kind: 'system', action: POSTED_ACTION, location: clone(state.location), actor: pc, party: [], timeline: [], changes,
+        outcome: { result: 'posted', summary: '牆報上換了新的貼文。' },
+      }
+      return [draft]
+    }, 12)
+  },
+
+  // 載入之後：每一條線的錯誤（引用別的內容的都在這裡查）。照引擎慣例整批擋下（W21）
+  ready(kernel) {
+    const k = kernel as Kernel
+    const problems = allQuestProblems(k)
+    if (problems.length > 0) throw new ContentError(problems)
+  },
+
+  warnings(kernel) {
+    return questWarnings(kernel as Kernel)
+  },
+}
+
