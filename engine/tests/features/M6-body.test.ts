@@ -1,7 +1,8 @@
 // 驗收：dev/work/M6-body.md（cpp-feature）。規格：CHARACTER 1.2 節（十四個欄位與可選值）；DATA 第 8 節（look.body、{欄位}_text）；NPC_SYSTEM 4.3、13.9、13.10 節；
 // BOND_QUESTS 莫雷蒂線第 2 步「關於這個身體變化」；dev/adr/0021 第七節、W51、W52。
 // 內容一律用測試自帶的最小假資料。建角用 creation 與 MINI_PACK；生成用 npcs 加兩個區的名單規則。
-// 機率與亂數：生成用固定的存檔種子；「三格裡隨機挑 1～2 格」的挑法在測試裡用固定亂數（事件的格式沒有這個參數，見最後一章）。
+// 機率與亂數：生成用固定的存檔種子；「三格裡隨機挑 1～2 格」用 body_step 的 pick 參數（固定亂數：存檔種子＋from＋seq）。
+// 補（總指揮追加）：npcs 的條件 look 認 field: 'body.<欄位>'（含 min／max）讓 NPC 也能比身體欄；body_step 加 pick。
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Game, Kernel, ReportDraft } from '../../src'
@@ -633,3 +634,194 @@ describe('M6-body：BOND_QUESTS 莫雷蒂第 2 步「配方」的身體變化用
 function bodyIndexOf(field: string, body: Record<string, unknown>): number {
   return (BODY_FIELDS[field as keyof typeof BODY_FIELDS] as readonly string[]).indexOf(body[field] as string)
 }
+
+
+// ---- 補一：npcs 的條件 look 認 'body.<欄位>' ----
+
+/** 主角與生成的人同一局：npcs 的 look 條件兩邊都讀。 */
+function mixedGame(): { g: Game; npc: string } {
+  const { game } = makeGame({ features: [STUBS, npcsFeature, creationFeature], content: [GEN_PACK], seed: 7, patch: { location: { district: 'd_a' } } })
+  game.commit({ kind: 'action', action: 'test.roster', location: { district: 'd_a' }, party: [], timeline: [], changes: [{ op: 'time', minutes: 1 } as Change], outcome: { result: 'ok', summary: '建名單' } } as ReportDraft)
+  const npc = Object.keys(readNpcs(game.state).gen)[0]!
+  // 把這個人的身體換成已知的（直接寫存檔裡的資料，免得靠亂數）
+  readNpcs(game.state).gen[npc]!.look = { figure: '勻稱', body: { bust_size: '大', bust_shape: '水滴', face_gender: '中性', hip_size: '中' } }
+  game.commit({ kind: 'action', action: 'test.body', location: { ...game.state.location }, party: [], timeline: [], changes: [{ op: 'actor.ext', id: 'pc', key: 'profile', value: { look: { body: { bust_size: '小', bust_shape: '圓' } } } } as Change], outcome: { result: 'ok', summary: '放身體' } } as ReportDraft)
+  return { g: game, npc }
+}
+
+describe('M6-body 補：npcs 的條件 look 認 field: "body.<欄位>"（NPC 與主角都能比身體欄）', () => {
+  const { g, npc } = mixedGame()
+  const t = (c: Record<string, unknown>, who?: string) => condOk(g, { kind: 'look', ...(who ? { who } : {}), ...c })
+
+  it('value 等於（或一串裡的一個）、min、max、區間；級數照表的順序', () => {
+    expect(t({ field: 'body.bust_shape', value: '水滴' }, npc)).toBe(true)
+    expect(t({ field: 'body.bust_shape', value: '圓' }, npc)).toBe(false)
+    expect(t({ field: 'body.bust_shape', value: ['圓', '水滴'] }, npc)).toBe(true)
+    expect(t({ field: 'body.bust_size', min: '大' }, npc)).toBe(true)
+    expect(t({ field: 'body.bust_size', min: '巨' }, npc)).toBe(false)
+    expect(t({ field: 'body.bust_size', max: '大' }, npc)).toBe(true)
+    expect(t({ field: 'body.bust_size', max: '中' }, npc)).toBe(false)
+    expect(t({ field: 'body.bust_size', min: '中', max: '巨' }, npc)).toBe(true)
+    expect(t({ field: 'body.face_gender', min: '偏陽剛', max: '偏女性化' }, npc)).toBe(true)
+    expect(t({ field: 'body.face_gender', min: '偏女性化' }, npc)).toBe(false)
+    expect(t({ field: 'body.bust_size', value: '大', min: '中' }, npc)).toBe(true)
+    expect(t({ field: 'body.bust_size', value: '小', min: '中' }, npc)).toBe(false)
+  })
+
+  it('who 沒寫是主角（讀 profile.look.body），這一次條件問的人也行；沒有這個欄位、沒有 body 的人（固定 NPC、舊存檔）、不認得的人不成立', () => {
+    expect(t({ field: 'body.bust_size', value: '小' })).toBe(true)
+    expect(t({ field: 'body.bust_size', min: '中' })).toBe(false)
+    expect(condOk(g, { kind: 'look', field: 'body.bust_size', value: '大' }, npc)).toBe(true)
+    expect(t({ field: 'body.waist_size', min: '極細' }, npc)).toBe(false)
+    expect(t({ field: 'body.waist_size', max: '厚實' }, npc)).toBe(false)
+    expect(t({ field: 'body.bust_size', min: '平' }, 'npc_fixed')).toBe(false)
+    expect(t({ field: 'body.bust_size', min: '平' }, 'nobody')).toBe(false)
+    const other = Object.keys(readNpcs(g.state).gen)[1]!
+    readNpcs(g.state).gen[other]!.look = {}
+    expect(t({ field: 'body.bust_size', min: '平' }, other)).toBe(false)
+  })
+
+  it('look_body 的 who 指沒有 profile 的 NPC 仍是不成立（照舊）；NPC 用 look 的點號寫法', () => {
+    expect(condOk(g, { kind: 'look_body', field: 'bust_size', eq: '大', who: npc })).toBe(false)
+    expect(condOk(g, { kind: 'look', field: 'body.bust_size', value: '大', who: npc })).toBe(true)
+  })
+
+  it('載入檢查：欄位不在表上、值不在清單、形狀類寫 min／max、什麼都沒寫、非身體的欄位寫 min／max 都是錯誤；舊寫法不變', () => {
+    const v = (c: Record<string, unknown>) => condProblems(g, { kind: 'look', ...c })
+    expect(v({ field: 'body.cup', value: 'D' })[0]).toContain('沒有「cup」')
+    expect(v({ field: 'body.bust_size', value: '超大' })[0]).toContain('選項')
+    expect(v({ field: 'body.bust_size', value: ['大', '超大'] })[0]).toContain('選項')
+    expect(v({ field: 'body.bust_size', min: '超大' })[0]).toContain('選項')
+    expect(v({ field: 'body.bust_shape', min: '圓' })[0]).toContain('沒有級數')
+    expect(v({ field: 'body.face_shape', max: '圓' })[0]).toContain('沒有級數')
+    expect(v({ field: 'body.bust_size' })[0]).toContain('value、min 或 max')
+    expect(v({ field: 'hair', value: '黑', min: '中' })[0]).toContain('只能用在身體細節')
+    expect(v({ field: 'hair' })[0]).toContain('value')
+    expect(v({ field: 'body.bust_size', value: '大', who: 3 })[0]).toContain('who')
+    expect(v({ field: 'body.bust_shape', value: ['圓', '水滴'] })).toEqual([])
+    expect(v({ field: 'body.bust_size', min: '小', max: '巨', who: 'pc' })).toEqual([])
+    expect(v({ field: 'hair', value: '黑色短髮' })).toEqual([])
+  })
+})
+
+// ---- 補二：body_step 的 pick ----
+
+const PICK3 = { from: ['bust_size', 'hip_size', 'face_gender'], n: [1, 2] }
+const pickFx = (over: Record<string, unknown> = {}) => ({ kind: 'body_step', pick: PICK3, dir: 1, ...over })
+
+describe('M6-body 補：body_step 的 pick { from, n }（固定亂數從還沒到頂的格子挑）', () => {
+  it('挑 n 個（n 是整數或 [最少, 最多]）各 +1 級；只挑還沒到頂的；其他欄位不動；報告一行列出每一格', () => {
+    const counts = new Set<number>()
+    for (let seq = 1; seq <= 40; seq++) {
+      const g = pcGame({ bust_size: '爆', hip_size: '中', face_gender: '中性', bust_shape: '圓', waist_size: '細' })
+      const before = bodyOf(g.state, 'pc')
+      const r = step(g, [pickFx({ seq })])
+      expect(r.errors).toEqual([])
+      const after = bodyOf(g.state, 'pc')
+      const changed = Object.keys(after).filter((f) => after[f as keyof typeof after] !== before[f as keyof typeof before])
+      counts.add(changed.length)
+      expect(changed.length).toBeGreaterThanOrEqual(1)
+      expect(changed.length).toBeLessThanOrEqual(2)
+      expect(changed.every((f) => f === 'hip_size' || f === 'face_gender')).toBe(true) // 胸已經是「爆」，不會被挑到
+      for (const f of changed) expect(bodyIndexOf(f, after)).toBe(bodyIndexOf(f, before) + 1)
+      expect(after.bust_shape).toBe('圓')
+      expect(after.waist_size).toBe('細')
+      expect(r.lines).toHaveLength(1)
+      expect(r.lines[0]).toMatch(/^身體變了：/)
+      expect(r.clamps).toEqual([])
+    }
+    expect(counts).toEqual(new Set([1, 2])) // 兩種數量都出現過
+    // n 寫整數：恰好挑那麼多
+    const g = pcGame({ bust_size: '中', hip_size: '中', face_gender: '中性' })
+    step(g, [pickFx({ pick: { ...PICK3, n: 3 } })])
+    expect(bodyOf(g.state, 'pc')).toEqual({ bust_size: '大', hip_size: '大', face_gender: '偏女性化' })
+    // 開著的格子比 n 少：有幾格挑幾格；dir −1 往下
+    const h = pcGame({ bust_size: '爆', hip_size: '巨', face_gender: '中性' })
+    step(h, [pickFx({ pick: { ...PICK3, n: 3 } })])
+    expect(bodyOf(h.state, 'pc')).toEqual({ bust_size: '爆', hip_size: '巨', face_gender: '偏女性化' })
+    const d = pcGame({ bust_size: '中', hip_size: '中' })
+    step(d, [pickFx({ dir: -1, pick: { from: ['bust_size', 'hip_size'], n: 2 } })])
+    expect(bodyOf(d.state, 'pc')).toEqual({ bust_size: '小', hip_size: '小' })
+  })
+
+  it('全部到頂：整筆跳過並記一行（列出所有欄位）；沒有變更、不丟錯', () => {
+    const g = pcGame({ bust_size: '爆', hip_size: '巨', face_gender: '女性化' })
+    const before = JSON.stringify(g.state.actors.pc!.ext)
+    const r = step(g, [pickFx()])
+    expect(r.errors).toEqual([])
+    expect(r.changes).toEqual([])
+    expect(r.lines).toEqual([])
+    expect(r.clamps.map((c) => c.notice)).toEqual(['胸的大小、臀的大小、臉的陽剛↔女性化都已經到頭了，身體沒有變。'])
+    expect(JSON.stringify(g.state.actors.pc!.ext)).toBe(before)
+  })
+
+  it('固定亂數：同一局同一個 seq 挑到一樣的；seq 不同挑得不一樣；沒寫 seq 用報告的序號', () => {
+    const body = { bust_size: '中', hip_size: '中', face_gender: '中性' }
+    const run = (seq?: number) => { const g = pcGame(body); step(g, [pickFx(seq === undefined ? {} : { seq })]); return JSON.stringify(bodyOf(g.state, 'pc')) }
+    for (const seq of [1, 2, 3]) expect(run(seq)).toBe(run(seq))
+    expect(run()).toBe(run())
+    expect(new Set(Array.from({ length: 30 }, (_, i) => run(i + 1))).size).toBeGreaterThan(3)
+  })
+
+  it('同一批裡有兩筆：後面的看得到前面的結果（到頂了就不再挑）', () => {
+    const g = pcGame({ bust_size: '巨', hip_size: '大', face_gender: '偏女性化' })
+    const r = step(g, [pickFx({ pick: { ...PICK3, n: 3 }, seq: 1 }), pickFx({ pick: { ...PICK3, n: 3 }, seq: 2 })])
+    expect(bodyOf(g.state, 'pc')).toEqual({ bust_size: '爆', hip_size: '巨', face_gender: '女性化' })
+    expect(r.lines).toHaveLength(1)
+    expect(r.clamps).toHaveLength(1)
+  })
+
+  it('格式錯誤整批不收：field 與 pick 同寫、沒寫 dir、寫 to、pick 裡有形狀類或重複或不在表上的欄位、n 不合法、seq 不是整數', () => {
+    const g = pcGame({})
+    const bad = (fx: Record<string, unknown>) => problems(g, fx)
+    expect(bad({ kind: 'body_step', field: 'bust_size', ...{ pick: PICK3, dir: 1 } })[0]).toContain('只能寫一個')
+    expect(bad({ kind: 'body_step', pick: PICK3 })[0]).toContain('dir')
+    expect(bad(pickFx({ to: '大' })).join()).toContain('不能用 to')
+    expect(bad(pickFx({ dir: 2 }))[0]).toContain('dir')
+    expect(bad(pickFx({ pick: { from: ['bust_shape'], n: 1 } }))[0]).toContain('形狀類')
+    expect(bad(pickFx({ pick: { from: ['bust_size', 'bust_size'], n: 1 } }))[0]).toContain('不能重複')
+    expect(bad(pickFx({ pick: { from: ['cup'], n: 1 } }))[0]).toContain('pick.from')
+    expect(bad(pickFx({ pick: { from: [], n: 1 } }))[0]).toContain('pick.from')
+    expect(bad(pickFx({ pick: { from: 'bust_size', n: 1 } }))[0]).toContain('pick.from')
+    expect(bad(pickFx({ pick: 3 }))[0]).toContain('pick 要是')
+    for (const n of [0, 4, -1, 1.5, [2, 1], [0, 2], [1, 4], [1], 'a', undefined]) expect(bad(pickFx({ pick: { ...PICK3, n } }))[0]).toContain('pick.n')
+    expect(bad(pickFx({ seq: 1.5 }))[0]).toContain('seq')
+    expect(bad({ kind: 'body_step', field: 'bust_size', dir: 1, seq: 1 })[0]).toContain('seq')
+    expect(bad(pickFx({ text: '' }))[0]).toContain('text')
+    expect(bad(pickFx({ picked: ['bust_size'] }))[0]).toContain('picked')
+    expect(bad(pickFx())).toEqual([])
+    expect(bad(pickFx({ seq: 3, text: '身體有一點熱。' }))).toEqual([])
+    const r = step(g, [pickFx(), pickFx({ dir: 5 })])
+    expect(r.errors).not.toEqual([])
+    expect(r.changes).toEqual([])
+  })
+
+  it('text 進報告那一行；不給 AI；沒有主角時跳過並提醒', () => {
+    const g = pcGame({ hip_size: '中' })
+    const r = step(g, [pickFx({ pick: { from: ['hip_size'], n: 1 }, text: '褲頭緊了。' })])
+    expect(r.lines[0]).toBe('身體變了：臀的大小從中變成大。褲頭緊了。')
+    expect(JSON.stringify(g.state.actors.pc!.ext)).not.toContain('褲頭')
+    for (const source of ['ai', 'player'] as const) expect(step(g, [pickFx()], source).errors.join()).toContain('body_step')
+    const none = makeGame({ scenario: 'beforeCreation', features: [creationFeature], content: [MINI_PACK] }).game
+    const n = none.k.effects.resolve([pickFx()], effectCtx(none.k, none.state, { source: 'builtin' }))
+    expect(n.changes).toEqual([])
+    expect(n.clamps[0]!.notice).toBe('還沒有主角，身體沒有變。')
+  })
+
+  it('莫雷蒂「配方」用一筆 pick 寫得出來：1～2 格各 +1、到頂的不會被挑、其他欄位不動；三格都到頂整筆跳過', () => {
+    const fx = [{ kind: 'body_step', pick: { from: ['bust_size', 'hip_size', 'face_gender'], n: [1, 2] }, dir: 1 }]
+    const g = pcGame({ bust_size: '中', hip_size: '中', face_gender: '中性', bust_shape: '圓', thigh_size: '粗' })
+    expect(g.k.effects.validate(fx, effectCtx(g.k, g.state, { source: 'builtin' }))).toEqual([])
+    const before = bodyOf(g.state, 'pc')
+    step(g, fx)
+    const after = bodyOf(g.state, 'pc')
+    const changed = Object.keys(after).filter((f) => after[f as keyof typeof after] !== before[f as keyof typeof before])
+    expect(changed.length).toBeGreaterThanOrEqual(1)
+    expect(changed.length).toBeLessThanOrEqual(2)
+    expect(after.bust_shape).toBe('圓')
+    expect(after.thigh_size).toBe('粗')
+    const top = pcGame({ bust_size: '爆', hip_size: '巨', face_gender: '女性化' })
+    expect(condOk(top, MORETTI_REQUIRES)).toBe(false)
+    expect(step(top, fx).changes).toEqual([])
+  })
+})

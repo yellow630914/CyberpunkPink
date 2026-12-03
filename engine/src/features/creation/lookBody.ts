@@ -8,7 +8,7 @@
 // 不做：TS 系統（療程、生殖器拆裝、改性別）、NPC 的 body_step（NPC 的 look.body 由 npcs 生成時抽，npcs 自己有一份同樣的欄位表；兩邊的表由測試對齊）。
 
 import type { Change, ClampNote, Condition, Effect, GameState, Kernel } from '../../core'
-import { clone, isRecord } from '../../core'
+import { clone, deriveRng, isRecord, isSafeInt } from '../../core'
 import type { LookBody } from './model'
 
 // ---- 欄位表（CHARACTER 1.2 節）----
@@ -196,15 +196,15 @@ function currentValue(body: LookBody, field: BodyField, gender: string | undefin
 interface Plan { from: string | null; to: string }
 
 /** 一筆 body_step 在現在這個身體上的結果：到頭或沒有變化回傳 null。 */
-function planStep(body: LookBody, gender: string | undefined, e: BodyStepEffect): Plan | null {
-  const from = currentValue(body, e.field, gender)
-  const list = BODY_FIELDS[e.field] as readonly string[]
-  if (e.dir !== undefined) {
+function planStep(body: LookBody, gender: string | undefined, field: BodyField, dir: 1 | -1 | undefined, to: string | undefined): Plan | null {
+  const from = currentValue(body, field, gender)
+  const list = BODY_FIELDS[field] as readonly string[]
+  if (dir !== undefined) {
     const at = from === null ? -1 : list.indexOf(from)
-    const next = at + e.dir
+    const next = at + dir
     return next < 0 || next >= list.length ? null : { from, to: list[next]! }
   }
-  return e.to === from ? null : { from, to: e.to! }
+  return to === from ? null : { from, to: to! }
 }
 
 // ---- 條件 look_body ----
@@ -255,8 +255,20 @@ function lookBodyDescribe(c: LookBodyCondition): string {
 
 // ---- 效果 body_step ----
 
-interface BodyStepEffect extends Effect { field: BodyField; dir?: 1 | -1; to?: string; text?: string }
-const STEP_FIELDS = ['field', 'dir', 'to', 'text']
+/**
+ * pick（M6-body 補）：從 from 裡「還沒到頂的」格子隨機挑 n 個（n 是整數或 [最少, 最多]），每格各走 dir 一級；只收有級數的欄位。
+ * 亂數固定（存檔種子＋from＋seq，seq 沒寫用報告的序號，和 event_seed 同一個做法；同一份報告裡好幾筆 pick 要帶不同的 seq）。
+ * 挑的結果在 clamp 時存進 picked（內部欄位，資料不能寫）；全部到頂時整筆跳過並記一行。
+ */
+interface BodyPick { from: BodyField[]; n: number | [number, number] }
+interface BodyStepEffect extends Effect { field?: BodyField; dir?: 1 | -1; to?: string; text?: string; pick?: BodyPick; seq?: number; picked?: BodyField[] }
+const STEP_FIELDS = ['field', 'dir', 'to', 'text', 'pick', 'seq']
+
+const nRange = (n: BodyPick['n']): [number, number] => (Array.isArray(n) ? n : [n, n])
+
+/** 這一筆實際要走的格子（pick 的是 clamp 挑好的）。 */
+const targetsOf = (e: BodyStepEffect): Array<{ field: BodyField; dir: 1 | -1 | undefined; to: string | undefined }> =>
+  e.pick ? (e.picked ?? []).map((field) => ({ field, dir: e.dir, to: undefined })) : [{ field: e.field!, dir: e.dir, to: e.to }]
 
 /** 主角的資料（沒有主角是 null）。 */
 const pcOf = (state: GameState) => (state.pc !== null && own(state.actors, state.pc) ? state.actors[state.pc]! : null)
@@ -273,7 +285,28 @@ export function installBody(k: Kernel): void {
     kind: 'body_step', owner: 'creation', ai: false,
     validate(raw) {
       const p: string[] = Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !STEP_FIELDS.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${STEP_FIELDS.join('、')}）`)
-      if (!isBodyField(raw.field)) return [...p, `field 要是身體細節的欄位（${BODY_FIELD_IDS.join('、')}）`]
+      if (raw.pick !== undefined) {
+        if (raw.field !== undefined) p.push('field 與 pick 只能寫一個')
+        if (raw.dir !== 1 && raw.dir !== -1) p.push('dir：pick 要寫 dir（1 往上一級、-1 往下一級）')
+        if (raw.to !== undefined) p.push('to：pick 一次改一級，不能用 to')
+        const pk = raw.pick
+        if (!isRecord(pk)) return [...p, 'pick 要是 { from: [欄位…], n: [最少, 最多] }']
+        const from = pk.from
+        if (!Array.isArray(from) || from.length === 0 || !from.every(isBodyField)) p.push(`pick.from 要是身體細節欄位的陣列（${BODY_FIELD_IDS.join('、')}）`)
+        else {
+          if (new Set(from).size !== from.length) p.push('pick.from 的欄位不能重複')
+          const bad = from.find((f) => !isGradedField(f as BodyField))
+          if (bad !== undefined) p.push(`pick.from：${BODY_FIELD_LABELS[bad as BodyField]}是形狀類、沒有級數，pick 只收有級數的欄位`)
+        }
+        const range = Array.isArray(pk.n) ? pk.n : [pk.n, pk.n]
+        const cap = Array.isArray(from) ? from.length : Infinity
+        if (!(range.length === 2 && range.every((x) => isSafeInt(x) && x >= 1) && range[0]! <= range[1]! && range[1]! <= cap)) p.push('pick.n 要是 1 以上的整數或 [最少, 最多]（最多不超過 from 的個數）')
+        if (raw.seq !== undefined && !isSafeInt(raw.seq)) p.push('seq 要是整數')
+        if (raw.text !== undefined && !(isText(raw.text) && chars(raw.text).length <= BODY_STEP_TEXT_MAX)) p.push(`text 要是 ${BODY_STEP_TEXT_MAX} 字以內的非空字串`)
+        return p
+      }
+      if (raw.seq !== undefined) p.push('seq：只有 pick 用得到')
+      if (!isBodyField(raw.field)) return [...p, `field 要是身體細節的欄位（${BODY_FIELD_IDS.join('、')}），或寫 pick`]
       const f = raw.field
       if (isGradedField(f)) {
         if (raw.dir !== 1 && raw.dir !== -1) p.push(`dir：${BODY_FIELD_LABELS[f]}有級數，要寫 dir（1 往上一級、-1 往下一級）`)
@@ -290,26 +323,45 @@ export function installBody(k: Kernel): void {
       const pc = pcOf(ctx.state)
       if (!pc) return { effect: null, note: { from: null, to: null, limit: 'body_step', notice: '還沒有主角，身體沒有變。' } }
       const body = bodyOf(ctx.state, pc.id)
-      if (planStep(body, pc.gender, e)) return { effect: e }
-      const now = currentValue(body, e.field, pc.gender) ?? ''
-      return { effect: null, note: { from: now, to: now, limit: 'body_step', notice: `${BODY_FIELD_LABELS[e.field]}已經是${now}了。` } }
+      if (e.pick) {
+        // 從還沒到頂的格子挑（固定亂數：存檔種子＋from＋seq）；挑不出格子整筆跳過
+        const open = e.pick.from.filter((f) => planStep(body, pc.gender, f, e.dir, undefined) !== null)
+        if (open.length === 0) {
+          return { effect: null, note: { from: null, to: null, limit: 'body_step', notice: `${e.pick.from.map((f) => BODY_FIELD_LABELS[f]).join('、')}都已經到頭了，身體沒有變。` } }
+        }
+        const rng = deriveRng(ctx.state.rng, `creation/body_step/${e.pick.from.join(',')}/${e.seq ?? ctx.state.seq.report}`)
+        const [lo, hi] = nRange(e.pick.n)
+        const count = Math.min(open.length, rng.int(lo, hi))
+        const pool = [...open]
+        const picked: BodyField[] = []
+        while (picked.length < count) picked.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
+        return { effect: { ...e, picked } }
+      }
+      const t = targetsOf(e)[0]!
+      if (planStep(body, pc.gender, t.field, t.dir, t.to)) return { effect: e }
+      const now = currentValue(body, t.field, pc.gender) ?? ''
+      return { effect: null, note: { from: now, to: now, limit: 'body_step', notice: `${BODY_FIELD_LABELS[t.field]}已經是${now}了。` } }
     },
     toChanges(e, ctx): Change[] {
       const pc = pcOf(ctx.state)!
-      const plan = planStep(bodyOf(ctx.state, pc.id), pc.gender, e)!
       const profile = isRecord(pc.ext.profile) ? clone(pc.ext.profile) : {}
       const look = isRecord(profile.look) ? profile.look : {}
       const body = isRecord(look.body) ? look.body : {}
-      body[e.field] = plan.to
+      for (const t of targetsOf(e)) {
+        const plan = planStep(bodyOf(ctx.state, pc.id), pc.gender, t.field, t.dir, t.to)
+        if (plan) body[t.field] = plan.to
+      }
       look.body = body
       profile.look = look
       return [{ op: 'actor.ext', id: pc.id, key: 'profile', value: profile }]
     },
     describe(e, ctx) {
       const pc = pcOf(ctx.state)!
-      const plan = planStep(bodyOf(ctx.state, pc.id), pc.gender, e)
-      const label = BODY_FIELD_LABELS[e.field]
-      return `身體變了：${label}${plan?.from ? `從${plan.from}` : ''}變成${plan?.to ?? ''}${e.text ? `。${e.text}` : ''}`
+      const bits = targetsOf(e).map((t) => {
+        const plan = planStep(bodyOf(ctx.state, pc.id), pc.gender, t.field, t.dir, t.to)
+        return `${BODY_FIELD_LABELS[t.field]}${plan?.from ? `從${plan.from}` : ''}變成${plan?.to ?? ''}`
+      })
+      return `身體變了：${bits.join('、')}${e.text ? `。${e.text}` : ''}`
     },
   })
 }
