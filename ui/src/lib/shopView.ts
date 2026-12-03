@@ -17,7 +17,7 @@ export const BY_NAME: Record<'pc' | 'manager' | 'hired', string> = { pc: '你', 
 
 /** 這一週預估的式子，每一項一列（基礎、區倍率、地區、經營結果、主角待了幾班的加成、加盟、營收、營運費） */
 export interface EstimateRow { key: string; label: string; value: string }
-export function estimateRows(v: Pick<ShopView, 'estimate' | 'franchise'>): EstimateRow[] {
+export function estimateRows(v: Pick<ShopView, 'estimate' | 'franchise' | 'franchise_cut'>): EstimateRow[] {
   const p = v.estimate.plan
   const rows: EstimateRow[] = [
     { key: 'basic', label: '每週基礎營收', value: String(p.basic) },
@@ -26,7 +26,7 @@ export function estimateRows(v: Pick<ShopView, 'estimate' | 'franchise'>): Estim
     { key: 'result', label: '經營結果（照「成功」算）', value: `×${p.result_mult}` },
     { key: 'bonus', label: `你待滿 ${p.shifts} 班的加成`, value: `+${Math.round(p.bonus * 100)}%` },
   ]
-  if (v.franchise) rows.push({ key: 'franchise', label: '加盟', value: '抽三成' })
+  if (v.franchise) rows.push({ key: 'franchise', label: '加盟', value: `抽 ${Math.round(v.franchise_cut * 100)}%` })
   rows.push({ key: 'gross', label: '預估營收', value: String(p.gross) }, { key: 'upkeep', label: '營運費', value: String(p.upkeep) }, { key: 'net', label: '淨額', value: String(p.net) })
   return rows
 }

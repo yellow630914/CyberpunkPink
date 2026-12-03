@@ -74,15 +74,6 @@ export function furnIcon(funcs: readonly string[]): string {
 /** 擺設時家具的佔地（轉 90、270 度寬高對調）：預覽的方塊大小；放不放得下是引擎的 placeCheck */
 export const footOf = (w: number, h: number, rot: number): { w: number; h: number } => (rot === 90 || rot === 270 ? { w: h, h: w } : { w, h })
 
-/** 舒適度一段的效果寫成一句（數字都是引擎規則表的 tiers）：只排字，不算 */
-export function tierEffect(t: { recover_pct: number; load_cap: number; composure: number; sink_decay: number; bio_life?: boolean }): string {
-  const parts = [`睡一覺回復 +${t.recover_pct}%`, `感載上限 +${t.load_cap}`]
-  if (t.composure) parts.push(`定力檢定 +${t.composure}`)
-  if (t.sink_decay) parts.push(`沉溺每週多降 ${t.sink_decay}`)
-  if (t.bio_life) parts.push('生體件算「好的生活」')
-  return parts.join('、')
-}
-
 /** 舒適度「?」裡的拆解：引擎 comfortView 的每一項照順序（擁擠是扣掉的量，前面加負號），最後是合計。只排字，不算。 */
 export function comfortRows(c: { furniture: number; sets: number; bedrooms: number; built: number; people: number; crowding: number; total: number }): Array<{ key: string; label: string; value: string }> {
   return [

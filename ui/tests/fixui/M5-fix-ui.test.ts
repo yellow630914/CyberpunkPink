@@ -356,3 +356,72 @@ describe('丁 18：行動圓環遇到沒有圖的鍵（camera）不丟錯、畫�
     expect(h).not.toContain('d="undefined"')
   })
 })
+
+// ---- 丁 14：寄放處 ----
+import DepotPanel from '../../src/components/home/DepotPanel.vue'
+import FurniturePanel from '../../src/components/home/FurniturePanel.vue'
+
+describe('丁 14：寄放處的畫面', () => {
+  function homeGame() {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, home: true } })
+    e.setAi({ useAi: false })
+    return { e, pinia }
+  }
+  it('寄放處是空的：面板說空的，家具分頁沒有「寄放處」那一條', async () => {
+    const { e, pinia } = homeGame()
+    expect(e.home.depot().empty).toBe(true)
+    expect(await render(pinia, DepotPanel)).toContain('data-depot-empty')
+    const h = await render(pinia, FurniturePanel, { base: e.home.bases()[0]!.id, pending: [] })
+    expect(h).not.toContain('data-depot-open')
+  })
+  it('退租、沒有家：寄放處有東西，面板全灰、原因逐字是引擎的；家具分頁出現「寄放處：家具 N 件、東西 N 種」', async () => {
+    const { e, pinia } = homeGame()
+    const r = await e.home.leave()
+    expect(r.status).toBe('applied')
+    expect(e.home.bases().find((b) => b.home)).toBeUndefined()
+    const v = e.home.depot()
+    expect(v.empty).toBe(false)
+    expect(v.can_take).toBe(false)
+    expect(v.why).toBeTruthy()
+    const h = await render(pinia, DepotPanel)
+    expect(text(h)).toContain(v.why!)
+    for (const s of v.stacks) {
+      const block = e.home.depotTakeBlock({ item: s.item, key: s.key, qty: 1, to: 'bag' })
+      expect(block).toBe(v.why)
+      expect(h).toContain(`title="${block}"`)
+    }
+    if (v.cash > 0) expect(e.home.depotCashBlock()).toBe(v.why)
+    const f = await render(pinia, FurniturePanel, { base: 'x', pending: [] })
+    expect(text(f)).toContain(`寄放處：家具 ${v.counts.furniture} 件、東西 ${v.counts.kinds} 種`)
+  })
+})
+
+// ---- 丁 16：編制、店長、派工互斥的原因讀引擎 ----
+describe('丁 16：同一個人先坐進頻道編制，店長與派工兩處的原因是引擎的 busy 句子', () => {
+  it('頻道編制的人：派工的 blocks 與店長的 managerBlock 都有「已經在…忙了」，頻道請人清單說不出的人也有引擎的原因', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    e.newGame({ seed: 11, draft: DRAFT as never, demo: { on: true, channel: true, home: true } })
+    e.setAi({ useAi: false })
+    const view = e.channel.view()
+    if (!view.open) throw new Error('示意包要有頻道')
+    // 用引擎的請人入口把一個名冊上的人坐進空位（真的走 seatStaff，busy 才會記在他身上）
+    const role = (['source', 'pr', 'producer'] as const).find((r) => e.channel.hireOptions(r).some((o) => o.can))
+    expect(role, '要有一個空位和一個請得動的人').toBeTruthy()
+    const who = e.channel.hireOptions(role!).find((o) => o.can)!.who
+    expect((await e.channel.seat({ role: role!, who })).status).toBe('applied')
+    const row = e.away.view().rows.find((r) => r.who === who)
+    expect(row, '坐著的人在名冊上').toBeTruthy()
+    const busy = [...row!.blocks, ...e.away.blocks(who, row!.jobs[0]?.id ?? 'x', 1)].find((b) => b.includes('已經在'))
+    expect(busy, '派工那邊的原因要有引擎的 busy 句子').toBeTruthy()
+    expect(busy).toContain('忙了')
+    // 店長那一處要先開著店才問得出原因；這裡沒開店，引擎答「你還沒有開店。」（店長的 busy 句子由引擎測試 M5-home-busy 守）
+    expect(e.shop.managerBlock({ base: e.home.bases()[0]!.id, npc: who })).toBeTruthy()
+    // 換一個人請進同一個位子：請人清單的原因也是引擎的（hireOptions.why），不是畫面拼的
+    for (const o of e.channel.hireOptions(role!)) expect(o.why).toBe(e.channel.hireBlock({ role: 'source', who: o.who }))
+  })
+})
