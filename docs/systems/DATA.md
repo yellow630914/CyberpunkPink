@@ -1512,15 +1512,16 @@ QUESTS 的七種開頭，每一種怎麼開：
 
 | `start.kind` | 必填 | 什麼時候開 |
 |---|---|---|
-| `auto` | — | 條件成立就開始。檢查的時機：建角完成那一刻（開場線）、之後每天 08:00 一次（傳奇的「每天 08:00 檢查」就是這個）。開始時放一則通知（`start.notice`，選填，一句話） |
-| `npc` | `npc`（固定 NPC 的 id）；`where` 選填：地點，寫法同 `at`（14.4 節） | 主角和那位 NPC 在同一處、條件成立時，對話選單多一個「談那件事」；選了才開始。鐘點與星期（QUESTS 的「`hours: 3–5`」「`weekday` 日」）寫在 `requires` |
-| `block` | `block`（街區 id）；`facility` 選填 | 主角走進那個街區（設施）、條件成立時，彈出開頭那一幕；選項「現在不管」把這一次略過，下次進來再問 |
+| `auto` | — | 條件成立就開始。檢查的時機：建角完成那一刻（開場線）、之後每天 08:00 一次（傳奇的「每天 08:00 檢查」就是這個）。每天的檢查不掛 `time.passed`，而是**每份報告之後**（`report.after`）看 `report.time` 有沒有跨過 08:00（和 tick、牆報的 `posted` 更新同一個做法，14.11 節）。開始時放一則通知（`start.notice`，選填，一句話） |
+| `npc` | `npc`（固定 NPC 的 id）；`where` 選填：地點，寫法同 `at`（14.4 節） | 主角和那位 NPC 在同一處、條件成立時，對話選單多一個「談那件事」；選了才開始（透過 `npcs.topics` 交話題，id `quest:<線>`、act `quest.talk`）。鐘點與星期（QUESTS 的「`hours: 3–5`」「`weekday` 日」）寫在 `requires` |
+| `block` | `block`（街區 id）；`facility` 選填 | 主角走進那個街區（設施）、條件成立時，彈出開頭那一幕；選項「接下來」「現在不管」，「現在不管」把這一次略過。開頭那一幕的字寫在 `start.text`（選填；沒寫用線的 `summary`，再沒有用線名）。**「走進」的定義**（暫定，M6-quest-start）：報告帶 `location` 變更，而動身前（報告自己的 `location`）不在那個街區（設施）、現在在；只過了時間、或在同一個街區裡走動都不彈，離開再進來才再問。`skipped[線]` 只是記錄，值是走進來的時間（再問時清掉）。同一次走進來有好幾條 block 線時用 `intro.queue` 一條一條問（14.10 節）。已經開著任務點視窗或別的活動時不彈，錯過就等下次走進來 |
 | `event` | — | 只能由事件、戰敗事件、委託結局的效果 `start_quest { quest: <id> }` 開（[EVENTS](EVENTS.md) 2.4 節）。開的那一刻 `requires` 要成立，不成立整筆效果落空，在報告記一行 |
-| `board` | `text`（牆報上的一行，不超過 `board_text_max`）；`district` 或 `block`（貼在哪一區、哪一塊牆報板） | 條件成立時貼上牆報（14.11 節）；玩家在牆報板上選「接」才開始。貼文不過期，接了就撤下 |
-| `rogue` | `rogue`（流竄 AI 的 id） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向） |
-| `bond` | `weight`（預設 4）；`where`、`when`（同事件） | 親密任務線與一夜情的第 1 步：由 `bond` 觸發點（[ADULT_EVENTS](../content/ADULT_EVENTS.md) 補充規則 1）擲到時開始，一個存檔只走一次。BOND_QUESTS 1.1 節的 `trigger: "bond"` 就是這一種（STORY_QUESTS 1.1 節原本寫六種，BOND_QUESTS 用的是第七種） |
+| `board` | `text`（牆報上的一行，不超過 `board_text_max`）；`district` 或 `block`（貼在哪一區、哪一塊牆報板） | 條件成立時貼上牆報（14.11 節）；玩家在牆報板上選「接」才開始（格子動作「看牆報」，項目 id `quest.board`，板上沒有貼文時灰掉；要站在牆報板上）。貼文不過期，接了就撤下 |
+| `rogue` | `rogue`（流竄 AI 的 id） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門（格子動作「敲門」，項目 id `quest.knock:<線>`，只在條件成立時列；引擎驗站的那一格標記的 `rogue_door`）；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向） |
+| `bond` | `weight`（預設 4）；`where`、`when`（同事件） | 親密任務線與一夜情的第 1 步：由 `bond` 觸發點（[ADULT_EVENTS](../content/ADULT_EVENTS.md) 補充規則 1）擲到時開始，一個存檔只走一次。開頭透過導演的 `director.pool` 交合成候選，候選多給 `text`（`start.notice`，沒有就是「「線名」開始了。」）；每個被問到 `bond` 的範圍都得到同一批候選。BOND_QUESTS 1.1 節的 `trigger: "bond"` 就是這一種（STORY_QUESTS 1.1 節原本寫六種，BOND_QUESTS 用的是第七種） |
 
 - 所有種類都可以有 `start.requires`（14.5 節），成立才有機會開。**開始之後不再檢查開頭的條件**；每個任務點各自檢查自己的 `requires`。
+- **地圖標記**（暫定，M6-quest-start）：開頭能標在街區圖上的有四種，`npc`、`block`、`board`、`rogue`；`event`、`auto`、`bond` 沒有地點，不標。`rogue_door` 是地圖標記（格子標記）的**額外欄位**，不在核心的標記型別裡，資料照寫、引擎讀的時候當額外欄位。
 - 一條線**只開頭一次**（`repeatable` 為 `false`）；已經在進行中或已完成的線，開頭的觸發一律略過。
 - 開頭的那一刻，存檔裡立起 `active[<id>]`（14.10 節）；沒有條件的第一個任務點馬上算「開著」。
 
@@ -1794,6 +1795,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
   "counter_log": [ { "id": "wall", "applied": 1, "source": "fx_lian.buyback", "day": 12 } ],
   "orphans": [],
   "skipped": {},
+  "intro": { "quest": "cp_zero", "at": 52000, "queue": [] },
   "posted": { "fx_notice": 25920 },
   "seq": 1
 }
@@ -1809,6 +1811,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `counter_log` | 14.8 節 |
 | `orphans` | 讀檔時發現引用的線或任務點在現在的資料裡不存在（世界包被拿掉、改過）：搬到這裡，不進日誌、不擲、不崩；日誌頁最下面標「已失效」。**兩種粒度**（暫定，M6-quest）：整條線不存在 → 整筆（`active`／`done`／`closed` 的那一筆）搬；線在、進行中的某個任務點不在 → **只搬那一點**的狀態與選擇（`nodes`、`picks` 的那一項），線的其餘照舊 |
 | `skipped` | 線 id → 街區開頭按了「現在不管」那一次的總分鐘（`start_quest` 開頭時清掉這條線的；暫定，M6-quest） |
+| `intro` | 等著回答的開頭那一幕（`block` 開頭），沒有就沒有這一欄：`{ quest, at, queue }`，`quest` 是正在問的線、`at` 是走進來的總分鐘（也是 `skipped` 記的值）、`queue` 是同一次走進來還排著等問的線 id。開著時活動 `quest` 進行中，`openNode` 與格子的任務項目回「先回答眼前這件事」；答「接下來」（`acceptIntro`）開頭、答「現在不管」（`skipIntro`）記 `skipped`，兩者都拿掉這一筆（開頭那一線還沒進行中，放不進 `window`，所以另開這一欄；暫定，M6-quest-start） |
 | `posted` | 牆報貼文：線 id → 第一次成立的總分鐘（14.11 節 `boardPosts` 的 `since`）；每天 08:00 更新，成立了就記、不成立了就清（暫定，M6-quest）；M6-quest-run 起由 tick 看 `report.time` 跨日來算，不再掛 `time.passed` |
 | `seq` | 日誌條目的流水號（`log[].seq` 由它發，只增不減） |
 

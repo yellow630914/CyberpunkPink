@@ -505,6 +505,7 @@
 - 2026-12-03｜實作同步（M6-quest-run，皆暫定）：14.4 補任務點的 `text`（選項也可寫）與 `grade`、`combat.grade` 與 `defeat` 查 `defeat_event` 種類、委託 launch 的 setup 鍵 `{ def }`（原本工單寫 `{ id }` → 以實作為準）、`netfight` 灰掉並說明沒有內海戰入口（⚠）、`alt` 沒有語意不執行、檢定失敗沒寫 `fail` 的重試規則、`extra` 兩支都套；14.5 補期限的處理時機（tick）與視窗開著的點先不動、停住原因 `expired`／`missed`；14.6 補結算順序；14.10 補 `window`、`expired`、`dressed`、`clocks['city:<點>']`、tick 取代 `time.passed`、報告的 action 與 tag；14.11 補 `open[].deadline`、`missed`、報告點標記、格子項目 id `quest.open:<線>:<點>`；14.12 載入檢查補「每條線至少一個點寫 `complete`」（期限 `on_expire` 的不算）；`story_rule` 補 `urgent_days`。
 - 2026-12-03｜實作同步（M6-director-seams，皆暫定）：第 4 節補 `feed`／`later` 可寫在選項、結果的某一組（陣列裡放 `{ kind: 'feed' | 'later', … }`）、事件本身，與排的順序、事件本身的只在收尾時排（多段中間段與「我要做別的」不排）、不擋的通知也排、沒人註冊時略過、代號只換 `$a`／`$b`／`$pc`（地名代號留給 later）。
 
+- 2026-12-03｜實作同步（M6-quest-start，皆暫定）：14.3 `auto` 的每日檢查改為每份報告後看 `report.time` 跨過 08:00（不是 `time.passed`）；`block` 補 `start.text` 與「走進」的定義（動身前不在、現在在；`skipped` 只是記錄；`intro.queue` 一條一條問；已開視窗或別的活動不彈）；`npc` 透過 `npcs.topics`、`bond` 透過 `director.pool` 交候選（`text`＝`start.notice`）；牆報「看牆報」、rogue「敲門」是格子動作；地圖標記四種（npc、block、board、rogue）、`rogue_door` 是額外欄位；14.10 補 `intro { quest, at, queue }`。
 ### BALANCE.md
 
 - 2026-11-20｜第一階段夾值只改核心規則表（ENEMIES 1.5／13 節、COMBAT_SYSTEM 1.1／5 節、CYBERSPACE 6.2／8.1 節、CORE_RULES 第 3 節、COMMISSION_TEMPLATES 的共通約定），內容表第二階段再改
@@ -971,6 +972,7 @@
 - 2026-12-03｜**rg_hiss 線的鏘！改成機械女浪人**（使用者裁決）：線首敘述與 ③ 的描寫改成斗笠、羽織、長刀、黑紅金甲板的浪人形象；任務點、旗標、結局與報酬不動。
 - 2026-12-03｜實作同步（M6-quest-run，暫定）：共用寫法補任務點與選項的 `text`、`combat`／`netfight` 的 `grade`（沒寫看任務點的 `grade`）、`combat.defeat` 要是 `defeat_event` 種類的 id（載入檢查由 M6-quest-start 修）、`netfight` 目前灰掉與 `alt` 沒有語意（⚠ 暫定）、每條線至少一個點寫 `complete`（期限 `on_expire` 的不算）、`extra` 成功與失敗兩支都套。
 
+- 2026-12-03｜實作同步（M6-quest-start，暫定）：共用寫法補開頭的字：`block` 寫 `start.text`、`bond` 與 `auto` 寫 `start.notice`。
 ### COMMISSION_TEMPLATES.md
 
 - 2026-11-20｜遭遇預算固定、每級一樣，等級的差別在敵人的數字裡（BALANCE 2.7 節）。

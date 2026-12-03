@@ -8,6 +8,7 @@
 
 **任務線的共用寫法（引擎載入時會檢查；暫定，M6-quest，依據 [DATA](../systems/DATA.md) 14.8、14.12 節）**：
 
+- **開頭的字**（暫定，M6-quest-start，DATA 14.3 節）：`block` 開頭那一幕的字寫 `start.text`（沒寫用線的 `summary`）；`bond` 開頭給導演的候選字寫 `start.notice`（沒寫就是「「線名」開始了。」）；`auto` 也可寫 `start.notice` 當開始的通知。
 - **`counters`**：每個任務點（含選項、結局的 `reward`）對每個計數器單次 |delta| ≤ 2，而且不能是 0（要不動就不寫）；傳奇前兩個任務的「最後的調整」|delta| ≤ 1。**可以重複的事件**（有 `repeat_days`）不能帶 `counters`。
 - **`foes` 的敵人**：帶 `npc` 欄位（指向固定 NPC）的敵人不能直接當 `foes`，要寫**替身**（例：橘靜的替身「放水的一番」）。
 - **傳奇線**（`line: legend`）不寫 `exclusive`、`missable`、`deadline`、`repeatable`（結局只走一次，沒有可以錯過的點）。
