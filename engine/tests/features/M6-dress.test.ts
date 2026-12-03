@@ -6,14 +6,20 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentPack, Feature, ItemStack, Report, ReportDraft } from '../../src'
-import { ActionBlocked, effectCtx, toMinutes } from '../../src'
+import { ActionBlocked, ContentError, effectCtx, toMinutes } from '../../src'
 import { characterFeature } from '../../src/features/character'
+import { chooseOption, directorFeature, eventRunFeature, openEventOf } from '../../src/features/director'
+import { arrive, worldFeature } from '../../src/features/world'
+import { shift, shiftBlock, workFeature } from '../../src/features/work'
+import { adjustDraft, contractFeature, releaseDraft, ruleWearingMet } from '../../src/features/contract'
+import { extOf } from '../../src/features/contract/model'
+import { lewdFeature } from '../../src/features/lewd'
 import {
   DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, dressDraft, dressLockChange, dressPick, dressPickOptions, dressView, dyeBlock, equip, equipBlock, gearFeature, gearOf, locksOf, stashOf, undressDraft, unequip, wearingCondition,
 } from '../../src/features/gear'
 import { itemLockBlock } from '../../src/features/gear/wardrobe'
 import { dressWarnings } from '../../src/features/gear/dress'
-import { makeActor, makeGame, TEST_COMBAT } from '../../src/testkit'
+import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter, TEST_COMBAT } from '../../src/testkit'
 
 type Rec = Record<string, any>
 
@@ -303,7 +309,9 @@ describe('dress：換上、收納、鎖住的格', () => {
     const u = undress(g, { id: 'd1' })
     expect(u.lines.join('')).toBe('老闆要你穿的那一身解除了，換回白襯衫。')
     expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
-    expect(gearOf(g.state, 'pc')).toEqual({ worn: { upper: 'u_shirt', lower: 'u_skirt' }, acc: {}, carry: {}, quick: [], coat: 'open' })
+    expect(gearOf(g.state, 'pc')).toMatchObject({ worn: { upper: 'u_shirt', lower: 'u_skirt' }, acc: {}, carry: {}, quick: [], coat: 'open' })
+    expect(gearOf(g.state, 'pc').locks).toBeUndefined()
+    expect(gearOf(g.state, 'pc').stash).toBeUndefined()
   })
 
   it('pick：背包裡有符合的就挑最高的（成品不是借的，留在背包）；玩家可以指定哪一件；沒有符合的落空並記一行；fallback_items 補位', () => {
@@ -371,7 +379,7 @@ describe('dress：換上、收納、鎖住的格', () => {
     expect(stashOf(g.state, 'pc')).toEqual([{ slot: 'neck', item: 'it_collar', lock: 'd1' }])
     expect(equipBlock(g.k, g.state, 'pc', 'it_collar')).toBe('老闆要你穿著這一身，直到解除。') // 頸那一格被鎖著
     expect(equipBlock(g.k, g.state, 'pc', 'it_ring')).toBeNull()
-    expect(itemLockBlock(g.k, g.state, 'it_collar')).toBeNull() // 飾品不是成品，沒有 uid 可鎖；擋在格上
+    expect(itemLockBlock(g.k, g.state, 'it_collar')).toBe('項圈被收起來了。老闆要你穿著這一身，直到解除。') // 收進收納的飾品也不能賣、不能用
     undress(g, { id: 'd1' })
     expect(acc(g).neck).toBe('it_collar')
   })
@@ -501,14 +509,16 @@ describe('疊鎖：同一格最新的管，到期換成下面還在的，全部�
     const last = undress(g, { id: 'b' })
     expect(last.lines.join('')).toContain('換回白襯衫、百褶裙')
     expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
-    expect(gearOf(g.state, 'pc')).toEqual({ worn: { upper: 'u_shirt', lower: 'u_skirt' }, acc: {}, carry: {}, quick: [], coat: 'open' })
+    expect(gearOf(g.state, 'pc')).toMatchObject({ worn: { upper: 'u_shirt', lower: 'u_skirt' }, acc: {}, carry: {}, quick: [], coat: 'open' })
+    expect(gearOf(g.state, 'pc').locks).toBeUndefined()
+    expect(gearOf(g.state, 'pc').stash).toBeUndefined()
   })
 
   it('undress { all: true }：全部一起解除；原本那件被拿走了就留空、記一行', () => {
     const g = three()
     put(g, [{ op: 'item', id: 'bp_shirt', qty: -1, data: { uid: 'u_shirt' } }])
     const u = undress(g, { all: true })
-    expect(u.lines.join('')).toContain('原本的白襯衫已經不在了，那一格留空。')
+    expect(u.lines.join('')).toContain('原本的那一件已經不在了，那一格留空。')
     expect(worn(g)).toEqual({ lower: 'u_skirt' })
     expect(locksOf(g.state, 'pc')).toEqual([])
     expect(stashOf(g.state, 'pc')).toEqual([])
@@ -785,5 +795,262 @@ describe('載入檢查與警告', () => {
     expect(warn([ev('n1', [dressFx({ id: 'w2', until: 'contract' })])]).join()).toContain('契約')
     expect(warn([ev('n1', [dressFx({ id: 'ct_x', until: 'contract' })])])).toEqual([])
     expect(warn([ev('n1', [dressFx({ id: 'w3', until: { hours: 3 } })])])).toEqual([])
+  })
+})
+
+// ---- 打工的制服（DOWNTIME 4.1c） ----
+
+describe('打工的制服', () => {
+  const MAP = {
+    id: 'm_street', kind: 'street', size: [10, 5],
+    sheets: [{
+      id: 'street', name: '街', size: [10, 5],
+      layout: ['##########', '#F.F.F...#', 'E.1....2.E', '#........#', '##########'],
+      cells: [
+        { id: 'F1', at: [1, 1], mark: 'F', name: '市場' }, { id: 'F2', at: [3, 1], mark: 'F', name: '夜店' }, { id: 'F3', at: [5, 1], mark: 'F', name: '診所' },
+        { id: 'E1', at: [0, 2], mark: 'E', name: '西口' }, { id: 'E2', at: [9, 2], mark: 'E', name: '東口' },
+      ],
+      spots: [{ id: '!1', at: [2, 2], cover: 'sparse' }, { id: '!2', at: [7, 2], cover: 'dense' }],
+    }],
+  }
+  const STAGES = [{ name: '店員', mult: 1 }, { name: '領班', mult: 1.5, need: { hours: 40, affinity: 0 } }]
+  const JOBS = (): Rec[] => [
+    { id: 'j_cafe', name: '咖啡店', facility: 'fac_market', employer: 'npc_boss', wage: 10, pay: 'cash', stages: STAGES, uniform: { mode: 'issue', items: [{ item: 'bp_uni' }] } },
+    { id: 'j_own', name: '女僕店', facility: 'fac_market', wage: 10, pay: 'cash', stages: STAGES, uniform: { mode: 'own', require: { style: 'sakuramachi' }, text: '要穿櫻町系的衣服。' } },
+    { id: 'j_own2', name: '另一間店', facility: 'fac_market', wage: 10, pay: 'cash', stages: STAGES, uniform: { mode: 'own', require: [{ item: 'bp_maid' }, { slot: 'shoes', empty: true }] } },
+    { id: 'j_plain', name: '搬貨', facility: 'fac_market', wage: 10, pay: 'cash', stages: STAGES },
+  ]
+  const EVENTS = (): Rec[] => [
+    { id: 'ev_cafe', scope: 'street', triggers: ['work'], where: { job: 'j_cafe' }, blocking: true, text: '客人上門了。', options: [{ id: 'o1', text: '招呼他。', outcomes: { any: [] } }] },
+  ]
+  const workPack = (patch: (c: Record<string, Rec[]>) => void = () => {}): ContentPack => {
+    const c: Record<string, Rec[]> = {
+      special_map: [structuredClone(MAP) as unknown as Rec],
+      facility_type: [{ id: 'fac_market', name: '天井市場' }],
+      district: [{ id: 'd_hive', name: '蜂巢', grade: 1, blocks: ['b_hive'] }],
+      block: [{ id: 'b_hive', district: 'd_hive', name: '四號塔', kind: 'block', map: 'm_street', exits: {}, facilities: { F1: { type: 'fac_market', name: '市場' } } }],
+      event_scope: [{ id: 'street', triggers: { work: 1 } }],
+      event: EVENTS(),
+      job: JOBS(),
+    }
+    patch(c)
+    return { id: 'work_dress', content: c as unknown as ContentPack['content'] }
+  }
+  const wrig = (o: { pack?: ContentPack; noEvents?: boolean } = {}) => {
+    const pack = o.pack ?? workPack()
+    if (o.noEvents) {
+      delete (pack.content as Rec).event_scope
+      delete (pack.content as Rec).event
+    }
+    const { game } = makeGame({
+      features: [
+        meterFeature(testMeter({ kind: 'affinity', owner: 'npcs', name: '親密度', keyed: 'npc', min: -100, max: 100 }), testMeter({ kind: 'fame', owner: 'lewd', name: '豔名', keyed: 'district' })),
+        worldFeature, ...(o.noEvents ? [] : [directorFeature, eventRunFeature]), characterFeature, gearFeature, TEST_COMBAT, STUBS, workFeature,
+      ],
+      content: [METER_CONTENT, PACK, NPCS, pack], seed: 7, pc: { hp: 40, attrs: { body: 12 } },
+      patch: { inventory: INVENTORY(), time: { day: 3, hour: 10, minute: 0 }, money: { cred: 100, cash: 100 } } as never,
+    })
+    game.commit(arrive(game.k, game.state, 'b_hive', 'F1'))
+    return game as unknown as G
+  }
+  const go = (g: G, job: string, hours = 4): Report[] => g.commit(shift(g.k, g.state, job, hours))
+  const actionsOf = (rs: Report[]): string[] => rs.map((r) => r.action)
+
+  it('own：條件不成立那一份灰掉，原因寫 text；穿上櫻町系的衣服就放行；沒寫 text 用條件自己的那一句', () => {
+    const g = wrig()
+    start(g)
+    expect(shiftBlock(g.k, g.state, 'j_own', 4)).toBe('要穿櫻町系的衣服。')
+    wear(g, 'u_maid')
+    expect(shiftBlock(g.k, g.state, 'j_own', 4)).toBeNull()
+    expect(shiftBlock(g.k, g.state, 'j_own2', 4)).toBeNull()
+    wear(g, 'u_boots')
+    const why = shiftBlock(g.k, g.state, 'j_own2', 4)!
+    expect(why).toMatch(/。$/)
+    expect(why).not.toBe('')
+    expect(shiftBlock(g.k, g.state, 'j_plain', 4)).toBeNull()
+    // 灰掉的那一份真的做不了
+    expect(reasonOf(() => shift(g.k, g.state, 'j_own2', 4))).toBe(why)
+  })
+
+  it('uniform 的格式：mode、items、require 與多餘的欄位都在載入時擋下', () => {
+    const bad = (u: unknown) => () => wrig({ pack: workPack((c) => { c.job![3]!.uniform = u }) })
+    expect(bad({ mode: 'weird' })).toThrow(ContentError)
+    expect(bad({ mode: 'issue' })).toThrow(ContentError)
+    expect(bad({ mode: 'issue', items: [{ item: 'bp_nope' }] })).toThrow(ContentError) // 查不到的衣物
+    expect(bad({ mode: 'own' })).toThrow(ContentError)
+    expect(bad({ mode: 'own', require: { style: 'x' }, items: [{ item: 'bp_uni' }] })).toThrow(ContentError)
+    expect(bad({ mode: 'own', require: { bogus: 1 } })).toThrow(ContentError)
+    expect(bad({ mode: 'own', require: { style: 'x' }, nope: 1 })).toThrow(ContentError)
+    expect(bad('制服')).toThrow(ContentError)
+    expect(bad({ mode: 'issue', items: [{ item: 'bp_uni' }] })).not.toThrow()
+  })
+
+  it('issue：這一班導演開的事件進行中穿著店裡發的制服（鎖著），事件走完才換回', () => {
+    const g = wrig()
+    start(g)
+    const reports = go(g, 'j_cafe')
+    expect(openEventOf(g.state)).not.toBeNull()
+    expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['work:j_cafe'])
+    expect(holds(g, { item: 'bp_uni' })).toBe(true)
+    expect(locksOf(g.state, 'pc')[0]!.until).toEqual([{ k: 'shift' }])
+    expect(actionsOf(reports)).toContain('work.shift_end')
+    expect(reasonOf(() => equip(g.k, g.state, 'pc', 'u_shirt'))).toBe('老闆要你穿著這一身，到下班。')
+    const closed = g.commit(chooseOption(g.k, g.state, 'o1'))
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(actionsOf(closed)).toContain('work.uniform_off')
+    expect(closed.find((r) => r.action === 'work.uniform_off')!.outcome.summary).toContain('換回白襯衫、百褶裙')
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+    expect(stashOf(g.state, 'pc')).toEqual([])
+  })
+
+  it('issue：這一班沒有事件，同一個回合裡換上又換回（不留鎖、原本的衣服原樣）', () => {
+    const g = wrig({ pack: workPack((c) => { c.event = [] }) })
+    start(g)
+    const reports = go(g, 'j_cafe')
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+    expect(actionsOf(reports)).toEqual(expect.arrayContaining(['work.shift', 'work.shift_end', 'work.uniform_off']))
+  })
+
+  it('issue：沒有這份工作的制服（j_plain）、沒有導演與執行器（沒人登記事件）都不穿', () => {
+    const g = wrig()
+    start(g)
+    go(g, 'j_plain')
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    const h = wrig({ noEvents: true })
+    start(h)
+    const reports = go(h, 'j_cafe')
+    expect(locksOf(h.state, 'pc')).toEqual([])
+    expect(actionsOf(reports)).toEqual(['work.shift'])
+    expect(worn(h)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+  })
+
+  it('事件裡提早 undress work:<工作>：之後不會再被鎖回去，事件走完也沒有多餘的換回', () => {
+    const early = workPack((c) => { c.event![0]!.options = [{ id: 'o1', text: '早退。', outcomes: { any: [{ kind: 'undress', id: 'work:j_cafe' }] } }] })
+    const g = wrig({ pack: early })
+    start(g)
+    go(g, 'j_cafe')
+    expect(locksOf(g.state, 'pc')).toHaveLength(1)
+    const closed = g.commit(chooseOption(g.k, g.state, 'o1'))
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+    expect(actionsOf(closed)).not.toContain('work.uniform_off')
+  })
+})
+
+// ---- 契約的服裝規矩（LEWD_SYSTEM 7.4） ----
+
+describe('契約的規矩：要求（wearing）只是條件，指定（dress）鎖到契約結束', () => {
+  const WHITE: Rec = { kind: 'person', name: '白衣', npc: 'npc_white', place: { district: 'd_hive', block: 'b_street', facility: 'F1' } }
+  const MAID_RULE: Rec = { kind: 'dress', value: 'maid', dress: { items: [{ item: 'bp_uni' }] } }
+  const BRIDGE = { sensitivity: 30, tolerance: 30, craving: 30, docility: 40 }
+  const npcA = (): Actor => makeActor({ id: 'npc_a', name: '阿晴', role: 'npc', age: 26, ext: { bridge: { ...BRIDGE }, gear: { worn: { upper: 'u_a' }, acc: {}, carry: {}, quick: [], coat: 'open' } } })
+  const fakes: Feature[] = [
+    { id: 't_lock', install: (k) => k.effects.register<{ kind: string; on: boolean }>({ kind: 'cyber_lock', owner: 't_lock', ai: false, validate: () => [], toChanges: () => [], describe: () => '鎖住了一件義體' }) },
+    { id: 't_hostility', install: (k) => k.effects.register<{ kind: string }>({ kind: 'hostility', owner: 't_hostility', ai: false, validate: () => [], toChanges: () => [], describe: () => '敵對值上升' }) },
+    { id: 't_home', install: (k) => k.conditions.register({ kind: 'at_home', owner: 't_home', validate: () => [], test: () => false }) },
+    { id: 't_roster', install: (k) => k.effects.register<{ kind: string }>({ kind: 'roster_add', owner: 't_roster', validate: () => [], toChanges: () => [], describe: () => '名冊候選' }) },
+    { id: 't_meters', install: (k) => { k.meters.define({ kind: 'affinity', owner: 't_meters', name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc' }); k.meters.define({ kind: 'loyalty', owner: 't_meters', name: '忠誠', min: 0, max: 100, start: 30, keyed: 'npc' }) } },
+  ]
+  const crig = () => {
+    const { game } = makeGame({
+      features: [characterFeature, gearFeature, lewdFeature, contractFeature, TEST_COMBAT, STUBS, ...fakes],
+      content: [PACK, { id: 'ct_pack', content: { faction: [{ id: 'eden', name: '伊甸園', short: '伊甸', class: 'corp' }] } as unknown as ContentPack['content'] }],
+      seed: 7, pc: { hp: 40, skills: {}, ext: { bridge: { ...BRIDGE } } },
+      actors: [npcA()],
+      patch: { inventory: [...INVENTORY(), made('u_a', 'bp_shirt')], time: { day: 3, hour: 10, minute: 0 }, money: { cred: 20000, cash: 1000 }, location: { district: 'test', block: 'empty_room' } } as never,
+    })
+    start(game as unknown as G)
+    return game as unknown as G
+  }
+  const sign = (g: G, rules: Rec[], more: Rec = {}) => fx(g, [{ kind: 'contract_sign', holder: WHITE, type: 'private', report_weekday: 2, rules, ...more }])
+  const ct = (g: G) => extOf(g.state)
+
+  it('指定：簽下去就換上並鎖著，過了很久還在；契約結束（contract_end）換回、記一份 contract.undress', () => {
+    const g = crig()
+    const r = sign(g, [MAID_RULE])
+    expect(r.errors).toEqual([])
+    expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['ct_maid'])
+    expect(r.reports.map((x) => x.action)).toEqual(expect.arrayContaining(['contract.sign', 'contract.dress']))
+    expect(holds(g, { item: 'bp_uni' })).toBe(true)
+    expect(reasonOf(() => equip(g.k, g.state, 'pc', 'u_shirt'))).toBe('持約人要你穿著這一身，到契約解除。')
+    wait(g, 60 * 24 * 20)
+    expect(locksOf(g.state, 'pc')).toHaveLength(1)
+    const end = fx(g, [{ kind: 'contract_end', how: 'released' }])
+    expect(end.errors).toEqual([])
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+    expect(end.reports.map((x) => x.action)).toContain('contract.undress')
+  })
+
+  it('期滿（days）也換回', () => {
+    const g = crig()
+    sign(g, [MAID_RULE], { days: 3 })
+    expect(locksOf(g.state, 'pc')).toHaveLength(1)
+    wait(g, 60 * 24 * 4)
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+  })
+
+  it('要求：只是條件，不鎖；ruleWearingMet 看現在穿的', () => {
+    const g = crig()
+    const rule: Rec = { kind: 'dress', value: 'neat', wearing: [{ item: 'bp_shirt' }, { slot: 'shoes', empty: true }] }
+    sign(g, [rule])
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(ruleWearingMet(g.k, g.state, ct(g).mine!.rules[0]!, 'pc')).toBe(true)
+    wear(g, 'u_boots')
+    expect(ruleWearingMet(g.k, g.state, ct(g).mine!.rules[0]!, 'pc')).toBe(false)
+    expect(ruleWearingMet(g.k, g.state, { kind: 'curfew', value: 22 } as never, 'pc')).toBe(true) // 沒寫要求就當成立
+  })
+
+  it('格式：dress 只能寫在 dress 種類的規矩上、wearing 要是子句', () => {
+    const g = crig()
+    expect(sign(g, [{ kind: 'curfew', value: 22, dress: { items: [{ item: 'bp_uni' }] } }]).errors.join()).toContain('dress')
+    expect(sign(g, [{ kind: 'zone', value: 'd_hive', wearing: { item: 'bp_uni' } }]).errors.join()).toContain('wearing')
+    expect(sign(g, [{ kind: 'dress', value: 'x', wearing: 5 }]).errors.join()).toContain('wearing')
+    expect(locksOf(g.state, 'pc')).toEqual([])
+  })
+
+  it('pc_unwilling 被關掉：換上、不鎖；contract_dom 被關掉：不指定', () => {
+    const g = crig()
+    g.state.rules.contentOff = ['pc_unwilling']
+    sign(g, [MAID_RULE])
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(holds(g, { item: 'bp_uni' })).toBe(true)
+    const h = crig()
+    h.state.rules.contentOff = ['contract_dom']
+    sign(h, [MAID_RULE])
+    expect(locksOf(h.state, 'pc')).toEqual([])
+    expect(holds(h, { item: 'bp_uni' })).toBe(false)
+  })
+
+  it('主角是持約人：加規矩時他換上並鎖著、撤掉規矩換回；解約也換回（不是主角的衣服，不影響主角）', () => {
+    const g = crig()
+    expect(fx(g, [{ kind: 'contract_hold', npc: 'npc_a', type: 'private' }]).errors).toEqual([])
+    const add = g.commit(adjustDraft(g.k, g.state, { npc: 'npc_a', patch: { rules_add: [MAID_RULE] } }))
+    expect(add.length).toBeGreaterThan(0)
+    expect(locksOf(g.state, 'npc_a').map((l) => l.id)).toEqual(['ct_maid'])
+    expect(worn(g, 'npc_a').upper).toMatch(/^lent#/)
+    expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    const rm = g.commit(adjustDraft(g.k, g.state, { npc: 'npc_a', patch: { rules_remove: [MAID_RULE] } }))
+    expect(rm.map((r) => r.action)).toContain('contract.undress')
+    expect(locksOf(g.state, 'npc_a')).toEqual([])
+    expect(worn(g, 'npc_a')).toEqual({ upper: 'u_a' })
+    g.commit(adjustDraft(g.k, g.state, { npc: 'npc_a', patch: { rules_add: [MAID_RULE] } }))
+    expect(locksOf(g.state, 'npc_a')).toHaveLength(1)
+    g.commit(releaseDraft(g.k, g.state, { npc: 'npc_a', stay: true }))
+    expect(locksOf(g.state, 'npc_a')).toEqual([])
+    expect(worn(g, 'npc_a')).toEqual({ upper: 'u_a' })
+  })
+
+  it('存讀之後契約的鎖還在，解約照樣換回', () => {
+    const g = crig()
+    sign(g, [MAID_RULE])
+    const snap = g.save('manual')
+    expect(g.load(snap)).toBeNull()
+    expect(locksOf(g.state, 'pc')).toHaveLength(1)
+    fx(g, [{ kind: 'contract_end', how: 'released' }])
+    expect(locksOf(g.state, 'pc')).toEqual([])
   })
 })

@@ -372,6 +372,7 @@
 - 2026-12-03｜實作同步（M6-sites）：2.4 `move` 列去掉「暫定」，寫成 `{ kind:'move', site, floor?, at? }`（沒有 `block`）是指示、走掛點 `director.move`；`floor` 整數或圖 id、`at` 是標記 id；載入時查不到與 `block` 同寫擋下，執行時沒人回答略過，人已在同一處只換層，一組結果最多一個指示（含 move）。
 - 2026-12-03｜實作同步（M6-later）：2.4 補效果 `later`、`feed` 兩列（`ai: false`，內建專用，暫定）。
 - 2026-12-03｜實作同步（M6-body，暫定）：2.2 加條件 `look_body { who?, field, eq?|min?|max? }`（讀不到值不成立），2.4 加效果 `body_step { field, dir?, to?, text?, pick? }`（`ai: false`；只改主角；到頂或已是那個值跳過並記入 `clamps`；`text` 最多 120 字只進報告）；`pick` 與 npcs `look` 條件的點號寫法 `body.<欄>` 標「補做中」。
+- 2026-12-03｜實作同步（M6-body 補）：npcs 的 `look` 條件認 `body.<欄>`；`body_step` 的 `pick` 與 `seq` 定案，拿掉「補做中」。
 
 
 ### NPC_SYSTEM.md

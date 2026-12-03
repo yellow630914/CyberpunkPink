@@ -371,6 +371,11 @@ export function dropLocks(k: Kernel, state: GameState, actor: ActorId, g: Gear, 
     if (now) {
       const v = now.put[s]
       setRef(g, s, typeof v === 'string' ? v : null)
+      if (typeof v === 'string') {
+        const list = back.get(was.id) ?? []
+        if (!list.includes(pieceName(k, state, v))) list.push(pieceName(k, state, v))
+        back.set(was.id, list)
+      }
       continue
     }
     const i = stash.findIndex((e) => e.slot === s)
@@ -388,7 +393,8 @@ export function dropLocks(k: Kernel, state: GameState, actor: ActorId, g: Gear, 
     } else {
       setRef(g, s, null)
       const list = missing.get(was.id) ?? []
-      list.push(pieceName(k, state, e.item))
+      const nm = pieceName(k, state, e.item)
+      list.push(nm === e.item ? '那一件' : nm) // 東西已經不在背包，查不到名字就不報出內部編號
       missing.set(was.id, list)
     }
   }
