@@ -1,11 +1,15 @@
 // L6 功能 quest 的三個視圖（DATA 14.11）：日誌 questLog、牆報 boardPosts、地圖標記 questMarkers。都是純函式：只讀狀態與內容，不改任何東西，不洩漏還沒成立的開啟點、沒開著的任務點、旗標與計數器。
-// 這一張先做「開頭」的那一半（開啟點）；回報點、期限的 remaining_days 由 M6-quest-run 補（questLog 的 deadline 現在不給）。
-// 加上牆報貼文「第一次成立」的記錄：每天 08:00（time.passed）寫進 state.ext.quest.posted，視圖只讀。
+// M6-quest 先做「開頭」的那一半（開啟點）；M6-quest-run 補回報點（開著的任務點）、期限（remaining_days、urgent）與已錯過的任務點。
+// 加上牆報貼文「第一次成立」的記錄：每天 08:00 寫進 state.ext.quest.posted（run.ts 的 tick 呼叫 applyPosted），視圖只讀。
 
 import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import { compareText, isRecord, tagsAllowed, toMinutes } from '../../core'
-import type { ClosedWhy, LineId, QuestEntry } from './model'
+import { deadlineView } from './deadline'
+import type { DeadlineView } from './deadline'
+import { blockedFlags } from './exclusive'
+import type { ActiveQuest, ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
+import { availability, compiledNode, hereMatches, nodeList } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -60,7 +64,11 @@ export interface OpenNodeView {
   where: QuestWhere | null
   /** 還要帶的隊友（已經在隊裡的不列）；沒有寫 allies 或都在隊裡就沒有這個欄位 */
   allies?: Array<{ id: string; name: string }>
+  /** 期限（有 deadline、計時開始了才有）：days 是 remaining_days（到期前 urgent_days 天起 urgent），city_event 是大事的名字 */
+  deadline?: DeadlineView
 }
+/** 錯過的任務點（只標「已錯過」，不給內容）。 */
+export interface MissedNodeView { node: string; title: string; why: string }
 export interface DoneNodeView { node: string; title: string; day: number; branch: string | null }
 
 export interface QuestLogEntry {
@@ -83,6 +91,8 @@ export interface QuestLogEntry {
   open: OpenNodeView[]
   /** 做完的任務點（active 與 done 給；closed 只標已錯過，不給內容） */
   done: DoneNodeView[]
+  /** 錯過的任務點（active 與 done 給；日誌標「已錯過」） */
+  missed: MissedNodeView[]
 }
 
 export interface QuestLogGroup { line: LineId; name: string; quests: QuestLogEntry[] }
@@ -119,6 +129,11 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     id: e.id, title: titleOf(e), summary: typeof e.summary === 'string' ? e.summary : '', line: (LINES as readonly unknown[]).includes(e.line) ? (e.line as LineId) : 'other',
     new: store.log.some((x) => x.quest === e.id && !x.seen),
   })
+  const missedNodes = (e: QuestEntry, nodes: Record<string, string>): MissedNodeView[] => Object.entries(nodes)
+    .filter(([, st]) => st === 'closed')
+    .map(([nid]) => ({ node: nid, title: (nodeOf(e, nid)?.title as string | undefined) ?? nid, why: '已錯過' }))
+  // 完成的線不再記每個點的狀態：錯過的點由日誌（kind closed、有 node）補回
+  const closedFromLog = (quest: string): Record<string, string> => Object.fromEntries(store.log.filter((x) => x.quest === quest && x.kind === 'closed' && x.node !== null).map((x) => [x.node as string, 'closed']))
   const doneNodes = (e: QuestEntry): DoneNodeView[] => store.log
     .filter((x) => x.quest === e.id && x.kind === 'node' && x.node !== null)
     .map((x) => ({ node: x.node as string, title: nodeOf(e, x.node as string)?.title as string ?? (x.node as string), day: x.day, branch: x.branch }))
@@ -129,25 +144,30 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     const a = Object.prototype.hasOwnProperty.call(store.active, id) ? store.active[id] : undefined
     if (a) {
       const open: OpenNodeView[] = []
+      const blocked = blockedFlags(e, state)
       for (const [nid, st] of Object.entries(a.nodes)) {
         if (st !== 'open') continue
         const n = nodeOf(e, nid)
         if (!n) continue
+        // 開著＝線在進行、requires 成立、沒被互斥或期限關掉（現在不成立的先不列）
+        if (!availability(k, state, e, a, n, blocked).open) continue
+        const c = compiledNode(k, n)
         const allies = alliesLeft(k, state, n.allies)
-        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where: whereOf(k, n.at), ...(allies.length > 0 ? { allies } : {}) })
+        const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null
+        open.push({ node: nid, title: typeof n.title === 'string' ? n.title : nid, where: whereOf(k, n.at), ...(allies.length > 0 ? { allies } : {}), ...(dl ? { deadline: dl } : {}) })
       }
-      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, done: doneNodes(e) })
+      put(e, { ...base(e), status: 'active', since: a.since, day: null, open, done: doneNodes(e), missed: missedNodes(e, a.nodes) })
       continue
     }
     const d = Object.prototype.hasOwnProperty.call(store.done, id) ? store.done[id] : undefined
     if (d) {
       const ending = Array.isArray(e.endings) ? e.endings.find((x) => isRecord(x) && x.id === d.ending) : undefined
       const endTitle = isRecord(ending) && typeof ending.title === 'string' ? ending.title : d.ending
-      put(e, { ...base(e), status: 'done', since: null, day: d.day, ending: { id: d.ending, title: endTitle }, open: [], done: doneNodes(e) })
+      put(e, { ...base(e), status: 'done', since: null, day: d.day, ending: { id: d.ending, title: endTitle }, open: [], done: doneNodes(e), missed: missedNodes(e, closedFromLog(e.id)) })
       continue
     }
     const c = store.closed[id]
-    if (c) put(e, { ...base(e), status: 'closed', since: null, day: c.day, why: WHY[c.why], open: [], done: [] })
+    if (c) put(e, { ...base(e), status: 'closed', since: null, day: c.day, why: WHY[c.why], open: [], done: [], missed: [] })
   }
   const out: QuestLogGroup[] = []
   for (const line of LINES) {
@@ -190,9 +210,11 @@ export function boardPosts(k: Kernel, state: GameState, place: QuestPlace): Boar
   return out.sort((a, b) => b.since - a.since || compareText(a.quest, b.quest))
 }
 
-/** 每天 08:00 的更新：現在貼得出來的、還沒記的記下 at（第一次成立的時間）；已經不成立的清掉（之後再成立算新的）。沒有變就是 []。 */
-export function postedChanges(k: Kernel, state: GameState, at: GameTime): ReturnType<typeof storeChange>[] {
-  const store = readStore(state)
+/**
+ * 每天 08:00 的更新（直接改傳進來的進度 store）：現在貼得出來的、還沒記的記下 at（第一次成立的時間）；已經不成立的清掉（之後再成立算新的）。
+ * 有變回傳 true。run.ts 的 tick 呼叫它，和別的進度變更合成一個 ext 變更。
+ */
+export function applyPosted(k: Kernel, state: GameState, store: QuestStore, at: GameTime): boolean {
   const when = toMinutes(at)
   let changed = false
   for (const e of questEntries(k)) {
@@ -202,7 +224,13 @@ export function postedChanges(k: Kernel, state: GameState, at: GameTime): Return
     if (shows && !has) { store.posted[e.id] = when; changed = true }
     else if (!shows && has) { delete store.posted[e.id]; changed = true }
   }
-  return changed ? [storeChange(store)] : []
+  return changed
+}
+
+/** applyPosted 的變更版：沒有變就是 []。 */
+export function postedChanges(k: Kernel, state: GameState, at: GameTime): ReturnType<typeof storeChange>[] {
+  const store = readStore(state)
+  return applyPosted(k, state, store, at) ? [storeChange(store)] : []
 }
 
 // ---- 地圖標記 ----
@@ -226,9 +254,12 @@ function placeIs(place: QuestPlace, where: QuestWhere | null): boolean {
 }
 
 /**
- * 地圖標記視圖的開啟點（這一張先做這一半）：place 這一塊街區（或設施）上現在開得了頭的線。
- * npc：start.where 指到這裡（沒寫 start.where 的要有人註冊 npc_here 條件、而且那個人現在在這裡）；block：start.block 是這裡；board：貼文貼在這裡；rogue：place.rogue_doors 有那個流竄 AI。
- * 回報點（開著的任務點）由 M6-quest-run 補。條件沒成立的不給（不劇透、不留殘影）。同一格多條線：開啟點在前，新的在上（since 小的在後）。
+ * 地圖標記視圖：place 這一塊街區（或設施）上的開啟點與回報點。
+ * 開啟點：place 上現在開得了頭的線。npc：start.where 指到這裡（沒寫 start.where 的要有人註冊 npc_here 條件、而且那個人現在在這裡）；block：start.block 是這裡；board：貼文貼在這裡；rogue：place.rogue_doors 有那個流竄 AI。
+ * 回報點（M6-quest-run）：線在進行、這一點開著（nodes 是 open、requires 成立、沒被關）的任務點，照 at 解出來的位置；block、bridge 比街區（寫了 facility 也比設施）；
+ * npc 標在那個人所在的格子（要有人註冊 npc_here、那個人現在在這裡；她在隊上是「跟著走」，不標）；net 不標；site、area 由 M6-sites 補。
+ * status：開啟點 available；回報點 active，有期限而且剩 urgent_days 天內 urgent。條件沒成立的不給（不劇透、不留殘影）。
+ * 同一格多條線：開啟點在前、回報點在後，再按 since 新的在上。
  */
 export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): QuestMarker[] {
   const out: QuestMarker[] = []
@@ -262,6 +293,33 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     }
     if (where) out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e) })
   }
-  void store
-  return out.sort((a, b) => compareText(a.quest, b.quest))
+  // 回報點
+  const since = new Map<string, number>()
+  for (const [qid, a] of Object.entries(store.active)) {
+    const e = questEntry(k, qid)
+    if (!e || !tagsAllowed(state.rules, e.tags)) continue
+    const blocked = blockedFlags(e, state)
+    for (const n of nodeList(e)) {
+      const c = compiledNode(k, n)
+      if (a.nodes[c.id] !== 'open' || !availability(k, state, e, a, n, blocked).open) continue
+      let where: QuestWhere | null = null
+      const at = isRecord(c.raw.at) ? c.raw.at : null
+      if (at?.where === 'npc') {
+        const npc = typeof at.npc === 'string' ? at.npc : ''
+        const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
+        if (hasHere && npc && place.block !== undefined && !state.party.includes(npc) && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
+      } else {
+        const w = whereOf(k, at)
+        if (w && w.kind !== 'net' && placeIs(place, w)) where = w
+      }
+      if (!where) continue
+      const dl = c.deadline ? deadlineView(k, state, a, c.id, c.deadline) : null
+      out.push({ quest: qid, node: c.id, role: 'report', where, status: dl?.urgent ? 'urgent' : 'active', priority: 'quest', title: `${titleOf(e)}：${c.title}` })
+      since.set(`${qid}:${c.id}`, a.since)
+    }
+  }
+  const rank = (m: QuestMarker): number => (m.role === 'start' ? 0 : 1)
+  return out.sort((a, b) => rank(a) - rank(b)
+    || (since.get(`${b.quest}:${b.node}`) ?? 0) - (since.get(`${a.quest}:${a.node}`) ?? 0)
+    || compareText(a.quest, b.quest) || compareText(a.node ?? '', b.node ?? ''))
 }
