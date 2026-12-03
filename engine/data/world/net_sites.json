@@ -1,0 +1,17 @@
+[
+  {
+    "id": "ns_wall_ferry",
+    "name": "渡口",
+    "kind": "netrun",
+    "need": "any",
+    "setup": {
+      "region": "deep",
+      "grade": 4
+    },
+    "colony": {
+      "wall": true,
+      "name": "渡口",
+      "map": "map_wall_ferry"
+    }
+  }
+]

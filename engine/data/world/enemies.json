@@ -7815,27 +7815,11 @@
     "forms": {
       "a": {
         "name": "穿睡衣、眼神溫柔的女人",
-        "look": "穿睡衣、眼神溫柔的女人",
-        "moves": {
-          "stay_here": {
-            "name": "別走"
-          },
-          "stay_more": {
-            "name": "再多待一下"
-          }
-        }
+        "look": "穿睡衣、眼神溫柔的女人"
       },
       "b": {
         "name": "穿舊會員服、笑得很累的男人",
-        "look": "穿舊會員服、笑得很累的男人",
-        "moves": {
-          "stay_here": {
-            "name": "別走"
-          },
-          "stay_more": {
-            "name": "再多待一下"
-          }
-        }
+        "look": "穿舊會員服、笑得很累的男人"
       }
     }
   },
@@ -7968,27 +7952,11 @@
     "forms": {
       "a": {
         "name": "只有輪廓的女聲",
-        "look": "只有輪廓的女聲",
-        "moves": {
-          "call_name": {
-            "name": "叫名字"
-          },
-          "look_back": {
-            "name": "回頭"
-          }
-        }
+        "look": "只有輪廓的女聲"
       },
       "b": {
         "name": "只有輪廓的男聲",
-        "look": "只有輪廓的男聲",
-        "moves": {
-          "call_name": {
-            "name": "叫名字"
-          },
-          "look_back": {
-            "name": "回頭"
-          }
-        }
+        "look": "只有輪廓的男聲"
       }
     }
   },
@@ -8303,27 +8271,11 @@
     "forms": {
       "a": {
         "name": "女裝的空衣",
-        "look": "女裝的空衣",
-        "moves": {
-          "measure": {
-            "name": "量身"
-          },
-          "put_on": {
-            "name": "換上"
-          }
-        }
+        "look": "女裝的空衣"
       },
       "b": {
         "name": "男裝的空衣",
-        "look": "男裝的空衣",
-        "moves": {
-          "measure": {
-            "name": "量身"
-          },
-          "put_on": {
-            "name": "換上"
-          }
-        }
+        "look": "男裝的空衣"
       }
     }
   },
@@ -8637,7 +8589,8 @@
         "sediment": "welcome",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "抱毯子的女人。豐腴，毯子裹住人。"
   },
   {
     "id": "en_ev_steward",
@@ -8722,7 +8675,8 @@
         "sediment": "welcome",
         "chance": 0.5
       }
-    ]
+    ],
+    "desc": "帳房小姐。算盤，細長的眼睛。"
   },
   {
     "id": "en_ev_spot",
@@ -8791,7 +8745,8 @@
         "sediment": "bath",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "聚光燈・女主持款。一束燈，燈裡站著女主持。"
   },
   {
     "id": "en_ev_mic",
@@ -8874,7 +8829,8 @@
         "sediment": "bath",
         "chance": 0.4
       }
-    ]
+    ],
+    "desc": "亮片的女主持。麥克風，笑得很大。"
   },
   {
     "id": "en_ev_concierge",
@@ -8960,7 +8916,8 @@
         "sediment": "origin",
         "chance": 1
       }
-    ]
+    ],
+    "desc": "穿制服的女接待員。笑容固定在同一個角度，每一句都從「歡迎回來」開始。"
   },
   {
     "id": "en_ev_shawl",
@@ -9045,7 +9002,8 @@
         "sediment": "welcome",
         "chance": 0.5
       }
-    ]
+    ],
+    "desc": "披肩的女人影。懷裡抱著燈。"
   },
   {
     "id": "en_ev_coach",
@@ -9128,7 +9086,8 @@
         "sediment": "welcome",
         "chance": 0.4
       }
-    ]
+    ],
+    "desc": "大衣的女教官。細框眼鏡，從容。"
   },
   {
     "id": "en_ev_hem",
@@ -9208,7 +9167,8 @@
         "sediment": "welcome",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "拉衣角的成年女人。袖子蓋住手。"
   },
   {
     "id": "en_ev_ious",
@@ -9288,7 +9248,8 @@
         "sediment": "welcome",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "欠條機・女會計款。吐欠條的機台，旁邊站著女會計。"
   },
   {
     "id": "en_ev_eyelet",
@@ -9357,7 +9318,8 @@
         "sediment": "bath",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "小眼睛・粉款。浮在空中的螢幕，眼睛是粉紅的。"
   },
   {
     "id": "en_ev_cloak",
@@ -9442,7 +9404,8 @@
         "sediment": "bath",
         "chance": 0.5
       }
-    ]
+    ],
+    "desc": "披斗篷的女人影。滿身是眼睛。"
   },
   {
     "id": "en_ev_breath",
@@ -9522,6 +9485,7 @@
         "sediment": "bath",
         "chance": 0.25
       }
-    ]
+    ],
+    "desc": "睡衣的女人。手指豎在唇前。"
   }
 ]

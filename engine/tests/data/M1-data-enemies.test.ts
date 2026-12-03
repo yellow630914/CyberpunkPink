@@ -9,7 +9,8 @@ import { CORE_PACK, SOURCES } from '../../data'
 
 interface EnemyRow { [key: string]: unknown; id: string; name: string; desc: string; faction: string; rank: 'minion' | 'elite' | 'boss'; grades: [number, number]; kind: string; mode: string; mods?: Record<string, number>; weapons: Array<{ class: string }>; position: { prefer: number[] }; adult?: string[] | null; named?: boolean }
 const game = () => new Game({ features: allFeatures(), content: [CORE_PACK], strict: true })
-const rows = (g: Game) => g.k.content.list<EnemyRow>('enemy')
+// 現實的兵種（網內的程式與碎片、深海的生物在 M3、M6，不在這一份名冊的範圍）
+const rows = (g: Game) => g.k.content.list<EnemyRow>('enemy').filter((e) => !['lace', 'program'].includes(e.kind))
 
 describe('M1-data-enemies：敵人名冊', () => {
   it('整包載得進去、引用都找得到；每個敵人屬於一個勢力（或 none），等級範圍落在那個勢力的範圍裡（ENEMIES 1.6 節）', () => {

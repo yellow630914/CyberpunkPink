@@ -100,6 +100,10 @@ import npcs from './world/npcs.json'
 import enemies from './world/enemies.json'
 import encounters from './world/encounters.json'
 import defeatEvents from './world/defeat_events.json'
+import npcLife from './world/npc_life.json'
+import events from './world/events.json'
+import netSites from './world/net_sites.json'
+import deepSeas from './world/deep_sea.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -110,6 +114,8 @@ export const CORE_PACK: ContentPack = {
     attribute: attributes, skill: skills, perk: perks, faction: factions, npc: npcs, origin: origins, creation_rule: creation, effect_cap: effectCaps, action_kind: actions,
     battle_mode: battleModes, damage_type: damageTypes, battle_status: battleStatuses, weapon_class: weaponClasses, item: items, special_map: maps,
     enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
+    // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點（深海八個海域在 DEEP_PACK，見下）
+    net_site: netSites, event: events, npc_life: npcLife,
     path: paths, ability: abilities,
     // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
     event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
@@ -130,6 +136,21 @@ export const CORE_PACK: ContentPack = {
     // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
     mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, reef_rule: reefRules, wreck_rule: wreckRules,
     deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
+  },
+}
+
+/**
+ * 深海的內容（dev/work/M6-data-rules.md 總指揮補充；出處見 SOURCES_M6_CONTENT）：八個海域（deep_sea）、deep_rule 的首領（bosses）與夢雨多出來的那一隻（dream_foe）。
+ * 為什麼不在 CORE_PACK：deep_sea 與 deep_rule 都是規則表（overridable），testkit 的 dataRules 把 CORE_PACK 的規則表搬進測試世界，
+ * 而測試世界沒有 en_deep_*，深海功能的 ready 查不到敵人就丟錯（makeWorldGame 的一百多個測試跟著紅）。
+ * 等 testkit 的 dataRules 跳過深海這兩種（需要改 engine/src/testkit），再把這包併回 CORE_PACK（把這三樣搬進去即可）。載入時放在 CORE_PACK 後面。
+ */
+export const DEEP_PACK: ContentPack = {
+  id: 'core_deep',
+  content: {
+    deep_sea: deepSeas,
+    // 整筆取代 CORE_PACK 的 deep_rule（規則表的取代是整筆）：其餘欄位原樣，只多 bosses 與 dream_foe
+    deep_rule: deepRules.map((r) => ({ ...r, dream_foe: 'en_deep_drift', bosses: { whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] } })),
   },
 }
 
@@ -437,4 +458,13 @@ export const SOURCES_M6: Record<string, string> = {
   evergleam_zone: 'CYBERSPACE 8.9 節（永晝園的區）；DATA 第 6.2 節；M6-evergleam',
   mark_rule: 'NPCS 第 8 節（標記）；DATA 第 10 節 mark_rule；M6-data-rules 補充清單',
   area_rule: 'DATA 第 10 節（地圖區域規則：溜滑梯等）；M6-data-rules 補充清單',
+}
+
+/** M6 補的內容（world/）的出處（dev/work/M6-data-rules.md 總指揮補充）。數字與招式暫定；格式與規則見各節。 */
+export const SOURCES_M6_CONTENT: Record<string, string> = {
+  deep_sea: 'CYBERSPACE 8.6 節「海域」表（名字、軸、地形、住著的生物；id 為 sea_1..sea_8，照 d8 的順序）；DATA 第 10 節「deep_sea」。沉積物品與習慣標籤 id 規格沒寫，先不填（見回報）',
+  net_site: 'CYBERSPACE 8.6 節「牆邊的群落：渡口」；DATA 第 10 節（net_site 的 colony 欄位）；dev/work/M6-wall-colony.md（地圖：入口 E、3 個 rogue_spot、1 個 colony_rest、1 個 colony_stall）。ns_wall_ferry 的 setup.region 與 grade 為暫定',
+  'special_map/map_wall_ferry': 'CYBERSPACE 8.6 節「牆邊的群落：渡口」；版面是示意',
+  'enemy/en_deep_*': 'ENEMY_ROSTER「深海的生物——IV～V」；攻擊的名稱與效果記號照 CYBERSPACE 8.6 節「深海的生物的攻擊」表；數字暫定',
+  'enemy/en_ev_*': 'DATA 6.2 節示意五筆（原樣）；其餘七筆照 CYBERSPACE 8.9 節「敵人：流竄 AI 的碎片」對照表（雙形象的名稱、外觀、攻擊名、記號）；數字（類、RAM、mods、站位、掉落機率）照 DATA 6.2 節示意五筆的同位階筆，暫定',
 }

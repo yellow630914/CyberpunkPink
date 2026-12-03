@@ -1,0 +1,719 @@
+[
+  {
+    "id": "nt_atoll_credential",
+    "scope": "net",
+    "triggers": [
+      "open"
+    ],
+    "category": "opportunity",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "一個沒人整理的暫存資料夾裡，躺著一張上週離職員工的憑證，權限還沒撤銷。旁邊的修改時間顯示有人五分鐘前也打開過這個資料夾。",
+    "options": [
+      {
+        "id": "copy",
+        "text": "拷走。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 1
+            }
+          ],
+          "fail": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 2
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          13
+        ]
+      },
+      {
+        "id": "trace",
+        "text": "查是誰五分鐘前也來過。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 1
+            }
+          ]
+        },
+        "check": [
+          "investigate",
+          "intellect",
+          16
+        ]
+      },
+      {
+        "id": "leave",
+        "text": "不碰。",
+        "outcomes": {
+          "any": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_atoll_white_lace",
+    "scope": "net",
+    "triggers": [
+      "enter_floor"
+    ],
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "走廊的節點那頭，一隻白蕾絲提著燈籠慢慢走過來，每經過一扇門就停下來嗅一下。牠不攻擊人，但牠一叫，整個子網都會知道。",
+    "options": [
+      {
+        "id": "hide",
+        "text": "躲進節點的陰影。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion1"
+                },
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion2"
+                }
+              ]
+            }
+          ]
+        },
+        "check": [
+          "stealth",
+          "reflex",
+          16
+        ]
+      },
+      {
+        "id": "decoy",
+        "text": "丟一個誘餌把牠引開。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "flag",
+              "key": "subnet:lace_route",
+              "value": true
+            }
+          ],
+          "fail": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion1"
+                },
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion2"
+                }
+              ]
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          16
+        ]
+      },
+      {
+        "id": "back",
+        "text": "退回上一層等。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "time",
+              "hours": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_atoll_pink_lace",
+    "scope": "net",
+    "triggers": [
+      "enter_floor"
+    ],
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "一隻穿著粉色女僕裝的蕾絲擋在閘門前，沒有拔出武器，只是歪著頭對你笑。她說她讀了你的橋參數，知道你今天很累，停下來讓她照顧不好嗎。",
+    "options": [
+      {
+        "id": "refuse",
+        "text": "不聽她。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 2
+            }
+          ]
+        },
+        "check": [
+          "composure",
+          "resolve",
+          16
+        ]
+      },
+      {
+        "id": "bluff",
+        "text": "冒充管理員騙她開門。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "pink",
+                  "color": "pink"
+                }
+              ]
+            }
+          ]
+        },
+        "check": [
+          "perform",
+          "charm",
+          16
+        ]
+      },
+      {
+        "id": "fight",
+        "text": "開打。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "pink",
+                  "color": "pink"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_atoll_archive",
+    "scope": "net",
+    "triggers": [
+      "open"
+    ],
+    "category": "opportunity",
+    "weight": 2,
+    "repeat_days": 3,
+    "text": "你要的檔案旁邊，還有一個沒有標名字的資料夾，大小剛好是一段影片。修改人那一欄是這家企業的某位理事。",
+    "options": [
+      {
+        "id": "both",
+        "text": "一起下載。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 2
+            }
+          ],
+          "fail": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion1"
+                },
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "minion",
+                  "seed": "minion2"
+                }
+              ]
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          16
+        ]
+      },
+      {
+        "id": "thumb",
+        "text": "只看縮圖。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 1
+            }
+          ]
+        },
+        "check": [
+          "investigate",
+          "intellect",
+          13
+        ]
+      },
+      {
+        "id": "leave",
+        "text": "不碰。",
+        "outcomes": {
+          "any": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "cm_net_trace30",
+    "scope": "commission",
+    "triggers": [
+      "trace"
+    ],
+    "where": {
+      "trace": "30"
+    },
+    "requires": {
+      "kind": "trace",
+      "min": 30,
+      "max": 59
+    },
+    "category": "trouble",
+    "weight": 4,
+    "repeat_days": 3,
+    "text": "四周節點的顏色從冷白慢慢轉成淡黃，閘門的鎖多了一道。遠處響起一聲短促的鈴，接著是一隻白蕾絲落地的聲音。",
+    "options": [
+      {
+        "id": "wipe",
+        "text": "擦痕跡。",
+        "outcomes": {
+          "critical": [
+            {
+              "kind": "trace",
+              "amount": -15
+            }
+          ],
+          "success": [
+            {
+              "kind": "trace",
+              "amount": -10
+            }
+          ],
+          "fail": [
+            {
+              "kind": "trace",
+              "amount": 5
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          16
+        ]
+      },
+      {
+        "id": "rush",
+        "text": "加快腳步，趕在牠到之前過閘門。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "trace",
+              "amount": 10
+            }
+          ]
+        },
+        "check": [
+          "athletics",
+          "body",
+          13
+        ]
+      },
+      {
+        "id": "unplug",
+        "text": "拔線。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cm_net_trace60",
+    "scope": "commission",
+    "triggers": [
+      "trace"
+    ],
+    "where": {
+      "trace": "60"
+    },
+    "requires": {
+      "kind": "trace",
+      "min": 60,
+      "max": 89
+    },
+    "category": "trouble",
+    "weight": 4,
+    "repeat_days": 3,
+    "text": "一個化身從天花板的節點垂下來，SKIN 是公司配發的灰色款，名牌上寫著值班工程師。他說他今晚只想準時下班，你現在走，他就當沒看到。",
+    "options": [
+      {
+        "id": "talk",
+        "text": "跟他談條件。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "trace",
+              "amount": -20
+            }
+          ],
+          "fail": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "elite",
+                  "seed": "runner"
+                }
+              ]
+            }
+          ]
+        },
+        "check": [
+          "negotiate",
+          "charm",
+          16
+        ]
+      },
+      {
+        "id": "bribe",
+        "text": "塞錢給他。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -500
+            },
+            {
+              "kind": "trace",
+              "amount": -10
+            }
+          ]
+        }
+      },
+      {
+        "id": "strike",
+        "text": "先動手。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "fight",
+              "foes": [
+                {
+                  "from": "enemy_pick",
+                  "faction": "$faction",
+                  "grade": 4,
+                  "rank": "elite",
+                  "seed": "runner"
+                }
+              ],
+              "first": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "unplug",
+        "text": "拔線。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 3
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "cm_net_trace90",
+    "scope": "commission",
+    "triggers": [
+      "trace"
+    ],
+    "where": {
+      "trace": "90"
+    },
+    "requires": {
+      "kind": "trace",
+      "min": 90
+    },
+    "category": "trouble",
+    "weight": 5,
+    "repeat_days": 3,
+    "text": "你的視野角落跳出一個倒數，下面是一張地圖，上面標著你身體所在的那間潛艙店。現實那邊有人已經在路上了。",
+    "options": [
+      {
+        "id": "clean",
+        "text": "把痕跡擦乾淨。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "trace",
+              "amount": -20
+            }
+          ],
+          "fail": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 5
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          19
+        ]
+      },
+      {
+        "id": "guard",
+        "text": "叫現實的人去顧你的身體。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "flag",
+              "key": "body:guarded",
+              "value": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "unplug",
+        "text": "拔線。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "hostility",
+              "key": "$faction",
+              "amount": 5
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_colony_stall",
+    "scope": "rogue_ai",
+    "triggers": [
+      "colony_stall"
+    ],
+    "category": "trade",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "攤子鋪著一塊不屬於任何年代的布，上面擺著牆內買不到的東西：一段沒有簽章的構裝、一顆會發熱的零件、一個名字。擺攤的居民沒有攻擊你的意思，只是看著你，等你開口。",
+    "options": [
+      {
+        "id": "sit",
+        "text": "坐下來談。",
+        "outcomes": {
+          "any": []
+        }
+      },
+      {
+        "id": "ask",
+        "text": "先問牠要什麼。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "flag",
+              "key": "deep:knows_price",
+              "value": true
+            }
+          ],
+          "fail": [
+            {
+              "kind": "sink",
+              "amount": 1
+            }
+          ]
+        },
+        "check": [
+          "negotiate",
+          "charm",
+          13
+        ]
+      },
+      {
+        "id": "leave",
+        "text": "點頭走開。",
+        "outcomes": {
+          "any": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_deep_passing_ai",
+    "scope": "net",
+    "triggers": [
+      "deep_sea"
+    ],
+    "where": {
+      "state": "passing_ai"
+    },
+    "category": "rumor",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "水流裡有一個不是人也不是生物的影子慢慢游過去，沒有看你，也沒有留下名字。牠只是路過。",
+    "options": [
+      {
+        "id": "watch",
+        "text": "看著牠游遠。",
+        "outcomes": {
+          "any": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "nt_wreck_vortex",
+    "scope": "net",
+    "triggers": [
+      "enter_floor"
+    ],
+    "where": {
+      "region": "wreck"
+    },
+    "category": "trouble",
+    "weight": 2,
+    "repeat_days": 3,
+    "text": "船艙裡飄著一片粉紅色的碎片，你還沒碰到，橋就開始自己往上灌。四周的鏽和雪花一瞬間變得很溫暖。",
+    "options": [
+      {
+        "id": "away",
+        "text": "立刻脫離。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "wreck_vortex"
+            },
+            {
+              "kind": "load",
+              "amount": 30
+            },
+            {
+              "kind": "sink",
+              "amount": 3
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "intellect",
+          16
+        ]
+      },
+      {
+        "id": "grab",
+        "text": "硬撐著把它撈起來。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "wreck_vortex"
+            },
+            {
+              "kind": "load",
+              "amount": 30
+            },
+            {
+              "kind": "sink",
+              "amount": 3
+            }
+          ]
+        }
+      },
+      {
+        "id": "isolate",
+        "text": "叫隊上的潛網者把它隔開。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "wreck_vortex"
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

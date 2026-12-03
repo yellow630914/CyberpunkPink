@@ -112,7 +112,8 @@ describe('M1-data-rules：戰鬥的規則數值', () => {
 })
 
 describe('M1-data-rules：兩張地圖（先證明版面讀得進來；其餘的在 M2）', () => {
-  const maps = () => kernel().content.list<SpecialMapEntry>('special_map')
+  // 現實的兩張地圖（網內的地圖，例如渡口 map_wall_ferry，在 M6）
+  const maps = () => kernel().content.list<SpecialMapEntry>('special_map').filter((m) => m.kind !== 'subnet')
   const count = (m: SpecialMapEntry, mark: string) => m.sheets.reduce((n, s) => n + markersInLayout(s).filter((x) => x.mark === mark).length, 0)
 
   it('小辦公室（單張 9×9）與俱樂部（串兩張 13×9）：版面和設計書一字不差', () => {
