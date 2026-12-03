@@ -6,7 +6,7 @@
 // 一個任務點用 g.launch('quest', { quest, node }) 開（quest.open／story 直接結算），視窗裡用 actNode、leaveNode 提交。
 
 import { describe, expect, it } from 'vitest'
-import type { Change, ContentPack, Feature, GameState, Report } from '../../src'
+import type { Change, ContentPack, Feature, Report } from '../../src'
 import { attachActivityEnd, clone, endActivity, storyCounter } from '../../src'
 import {
   ACT_ACTION, NOT_YET, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
