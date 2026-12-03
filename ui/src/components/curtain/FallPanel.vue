@@ -34,6 +34,7 @@ const settle = (how: 'pay' | 'tab' | 'gig') => run(() => e.curtain.settle(how), 
     <div class="kv"><span>場熱</span><b data-fall-heat>{{ fall.heat }}</b></div>
     <div class="kv"><span>打賞</span><b data-fall-tips><MoneyTag kind="cash" :amount="fall.tips" /><small v-if="fall.tips !== fall.full">（沒減半是 <MoneyTag kind="cash" :amount="fall.full" />）</small></b></div>
     <div class="kv"><span>保證金</span><b data-fall-deposit><MoneyTag kind="cash" :amount="fall.deposit" />（沒收）</b></div>
+    <p v-if="fall.house.live_mult > 1 || fall.house.tape" class="t-fine" data-fall-house>這一趟開過內場直播<template v-if="fall.house.live_mult > 1">：打賞 ×{{ fall.house.live_mult }}</template><template v-if="fall.house.tape">；落幕時館方給了一段內場帶</template>。</p>
     <div class="kv"><span>設備費與違約金</span><b data-fall-fine><MoneyTag kind="cash" :amount="fall.fine" /></b></div>
 
     <template v-if="fall.step === 'replay'">
