@@ -364,6 +364,7 @@
 - 2026-12-02｜2.4.1 狀態一覽再整理（使用者照建議）：①「吃飽了」拆開：戰敗那種留「吃飽了」，LURE 那處另立「被餵飽了」（四小時，生命值低於一半的懲罰不算）；②「沒睡好」改成「下一次休息只回一半，事件可指定短休或長休」（原本只有短休），LURE 兩處指定長休；③「恍神」併進「分神」（調查 −1，時間由事件寫），表刪恍神列；④另立「失措」（第一次檢定 −2）收「不知道該做什麼」「被丟下的臉」，從「精神好」拿掉反面；「推不下去」改成「心神不寧」並由事件指定扣交涉，「想打架」留在「得意」；⑤瘀傷定案為外觀記號、不影響檢定，紅線的數字由事件給。表現為 67 列。
 - 2026-12-03｜實作同步（M5 收尾修正批）：討債的觸發點掛在 `bill.settle`；`shop_trouble` 的 `where` 多 `shop`；`media` 戰鬥事件不是亮點。
 - 2026-12-03｜2.2 加條件 `gate_waiting { npc }`，2.4 加效果 `gate_clear { npc }`（`ai: false`），給關係事件用（NPC_SYSTEM 7.4 節；暫定，M6 實作）。
+- 2026-12-03｜實作同步（M6-director-seams，皆暫定）：2.4 效果加 `event_seed { id, p?, seq? }`（`ai: false`、無白話；`seq` 是實作加的選填欄位，給同一份報告擲好幾次的人錯開亂數）；3.2 補長出來的事件與合成候選；新增 3.8 掛點 `director.pool`（`EventLike`；設計書原本只在 ADR 0021 W34 提過，且 `EventLike` 的格式是子集 → 實作多收選填的 `text`、`repeat_days`、`category`、`adult`、`where`、`when`）。
 
 
 ### NPC_SYSTEM.md
@@ -499,6 +500,8 @@
 - 2026-12-03｜實作同步（M6-quest，暫定；EVENTS 2.2、content/QUESTS 開頭共用寫法跟著改）：14.5 補 `hours`→`hour_range { from, to }`（[from,to)、跨午夜拆兩段、起迄相同是錯誤）、條件 `quest`（沒寫 status＝開過就算、ending 要完成且是那個結局）、`rep` 階換算（階表 0／15／35／55／75／90，min→下限、max→下一階下限−1、max 5 無上限、`story_rule.rep_tiers` 可改）、`city_event` 條件欄位名 `event`、`tendency` 三級對照；14.6 補效果位置參數表（多寫是錯誤、少寫用預設、只能寫物件的一組）；14.7 前綴 16 個（`lg_` 只當旗標）、`story_rule.prefixes` 內建加資料同前綴取資料、`end_`／`lg_` 不算別條線前綴；14.8 `counters` 效果不顯示白話、起始值非 0 開新遊戲寫入、讀檔重新夾值並發探針警告；14.10 `ext.quest` 多 `skipped`、`posted`、`seq`、孤兒兩種粒度；14.11 `boardPosts` 的 since 讀 posted（每天 08:00 更新）、有 block 只比街區、`place` 的形狀；14.12 載入檢查分 load／ready 兩段、complete 走不到是錯誤、任務點開不了是警告、推超過一半的讀法、`at` 的 site／area／固定子網等 M6-sites；QUESTS 開頭補 counters 單次 ≤ 2 且非 0、可重複事件不帶 counters、帶 npc 的敵人要寫替身、傳奇線不寫 exclusive／missable／deadline／repeatable、variants 只查格式。
 - 2026-12-03｜實作同步（M6-mech-garage，暫定）：7.6 加 `mech_rule` 的整備欄位與預設、`routes`（墳場、標售、黑市、exclude，型號與中間人預設全空）、骨架的 `frame_price`、`series`、零件 `type` 五種、機甲殘件 `kind: mech_scrap`、設施種類 `mech_service`、家裡整備架與車庫的條件、`overspec` 招牌、效果 `mech_auction`、`MechUnit.registered`／`retry`／`patched`、`ext.mech.offers`。
 - 2026-12-03｜實作同步（M6-sites-core、M6-mech-gaps）：14.4 任務點的 `site`／`area`／`net` 樓層（整數、字串、陣列）與 `marker`（引擎不比）、`net` 的 id 兩種（固定子網、群落）、載入檢查的問題訊息、`MapInstance.place`（`where`、`id`、`sheets`）；9.3 圖例多 M、P、L、R；7.6 機甲 `where` 多 `seized` 與 `seized` 欄位、`echo` 己方接手不再「待補」。
+- 2026-12-03｜實作同步（M6-quest-run，皆暫定）：14.4 補任務點的 `text`（選項也可寫）與 `grade`、`combat.grade` 與 `defeat` 查 `defeat_event` 種類、委託 launch 的 setup 鍵 `{ def }`（原本工單寫 `{ id }` → 以實作為準）、`netfight` 灰掉並說明沒有內海戰入口（⚠）、`alt` 沒有語意不執行、檢定失敗沒寫 `fail` 的重試規則、`extra` 兩支都套；14.5 補期限的處理時機（tick）與視窗開著的點先不動、停住原因 `expired`／`missed`；14.6 補結算順序；14.10 補 `window`、`expired`、`dressed`、`clocks['city:<點>']`、tick 取代 `time.passed`、報告的 action 與 tag；14.11 補 `open[].deadline`、`missed`、報告點標記、格子項目 id `quest.open:<線>:<點>`；14.12 載入檢查補「每條線至少一個點寫 `complete`」（期限 `on_expire` 的不算）；`story_rule` 補 `urgent_days`。
+- 2026-12-03｜實作同步（M6-director-seams，皆暫定）：第 4 節補 `feed`／`later` 可寫在選項、結果的某一組（陣列裡放 `{ kind: 'feed' | 'later', … }`）、事件本身，與排的順序、事件本身的只在收尾時排（多段中間段與「我要做別的」不排）、不擋的通知也排、沒人註冊時略過、代號只換 `$a`／`$b`／`$pc`（地名代號留給 later）。
 
 ### BALANCE.md
 
@@ -964,6 +967,7 @@
 - 2026-12-03｜**鉻娘子改成浪人加流浪槍手的「無主」風格**（使用者裁決；原本 → 現在）：`fc_chrome` 的具名敵人「齒輪」「熔爐」（葛蕾塔的替身）、嘶—— ② 的「鐵蘭」、夜露死苦 ③ 的「黑鐵・薇拉」、到哪算哪的「回頭彎」騎手（原本半張臉鍍鉻面板，改成臉是人的）、獨特零件「熔線 爐心」的外觀改甲板與浪人；1F 車廠改馬廄工坊。
 - 2026-12-03｜琥珀線 cp_amber ② 的「主角的據點」改成 `at npc` 琥珀＋條件 `at_home`，照桃桃七號 bq_peach7 的寫法。
 - 2026-12-03｜**rg_hiss 線的鏘！改成機械女浪人**（使用者裁決）：線首敘述與 ③ 的描寫改成斗笠、羽織、長刀、黑紅金甲板的浪人形象；任務點、旗標、結局與報酬不動。
+- 2026-12-03｜實作同步（M6-quest-run，暫定）：共用寫法補任務點與選項的 `text`、`combat`／`netfight` 的 `grade`（沒寫看任務點的 `grade`）、`combat.defeat` 要是 `defeat_event` 種類的 id（載入檢查由 M6-quest-start 修）、`netfight` 目前灰掉與 `alt` 沒有語意（⚠ 暫定）、每條線至少一個點寫 `complete`（期限 `on_expire` 的不算）、`extra` 成功與失敗兩支都套。
 
 ### COMMISSION_TEMPLATES.md
 

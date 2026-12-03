@@ -450,6 +450,13 @@
 - 動態牆只有氛圍：貼文不改任何狀態、不給素材、不算得知一條線索。
 - AI 開著時，`text` 當底稿，由文字槽 `feed_text` 改寫成那個人的口氣（只改措辭，不加進模板沒有的事）；關著時直接用模板。
 - 特殊任務的任務點（[STORY_QUESTS](../world/STORY_QUESTS.md) 1.1 節）有同樣的選填欄位 `feed`，格式相同；玩家走完那一點（寫了分支的，依走的那一支）之後照同樣的規則出現。
+- **事件裡 `feed`、`later` 寫在哪裡、怎麼排**（暫定，M6-director-seams）：
+  - 三個位置收得到：(1) **選項**的 `feed`／`later` 欄位（選了就排，不分成功程度）；(2) **結果的某一組**（`outcomes.<組>` 的效果陣列）裡直接放 `{ "kind": "feed" \| "later", … }`（只在那一組成立時排；那一組沒被走到就不排）；(3) **事件本身**的 `feed`／`later` 欄位。格式都照這一節；陣列的每一筆各換成一個效果。
+  - 事件視窗結算那一刻（玩家實際走過、結果結算）才換成效果，接在結果的效果後面。順序：那一組結果的效果 → 選項的 `feed` → 選項的 `later` → 事件本身的 `feed` → 事件本身的 `later`。
+  - **事件本身的只在收尾時排一次**：多段事件的中間段不排；玩家選「我要做別的」收尾也不排。**不擋行動的通知事件**（`notice`，EVENTS 3.4 節）放行時同一條規則照樣排。
+  - 沒有人註冊對應的效果（`k.effects.has('feed')`／`has('later')` 是 false，例如沒裝 later 的局）時略過、不丟錯，行為和沒寫一樣。載入檢查：有人註冊那個效果就問它的 `validate`，沒有就只查是陣列。
+  - **代號**：只換 `$a`、`$b`、`$pc`：整個字串就是代號時換成那個角色的 id（例 `who: "$a"`），夾在句子裡時換成名字。**地名的代號不在導演這邊換**，原樣留給 `later` 到時處理（目前設計書沒有地名代號清單，要換要先定代號表）。
+  - 效果 `event_seed`（讓 `event` 長出來用）見 [EVENTS](EVENTS.md) 2.4 節；`later` 的 `event` 欄位預定走這個效果（M6-later 實作），可帶 `seq`（填那一筆 `later` 的序號）錯開亂數。
 
 ```json
 {
@@ -1480,7 +1487,7 @@
 | 種類 | 檔案 | 內容 |
 |---|---|---|
 | `quest`（任務線，可蓋） | `data/rules/stories.json`（陣列，一條線一筆；內容多時照線拆檔） | 一條特殊任務線：開頭＋任務點＋結局。**任務線的 `id` 就是它的系列 id**（QUESTS 每一條的「系列 id」）：一條特殊任務線在 [SERIES](SERIES.md) 裡是一個 `quest` 成員，同一個系列還可以有委託副本、事件、線索成員；`members` 寫在系列的檔案裡，任務線不重複寫 |
-| `story_rule`（規則表，id `default`） | 同上 | `prefixes`：登記的前綴表（`{ prefix, line, name }`，14.7 節）；`board_text_max` 40（牆報一行的字數上限）；`retry_hours` 1（檢定失敗沒寫 `fail` 時再試要花的時間）。世界包可以加前綴 |
+| `story_rule`（規則表，id `default`） | 同上 | `prefixes`：登記的前綴表（`{ prefix, line, name }`，14.7 節）；`board_text_max` 40（牆報一行的字數上限）；`retry_hours` 1（檢定失敗沒寫 `fail` 時再試要花的時間）；`urgent_days` 3（期限剩幾天起標紅）。世界包可以加前綴 |
 | `counter`（劇情計數器，可蓋） | `data/rules/counters.json` | 14.8 節 |
 | 旗標 | 不用先宣告 | 寫在哪裡就存在；檢查工具從資料裡收集（14.12 節） |
 
@@ -1523,6 +1530,8 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|
 | `id` | 線內唯一。小寫英文、數字、底線；QUESTS 用 `1`～`5`（對到 ①～⑤），BOND_QUESTS 用 `bq_<名>_1` |
 | `title` | 日誌上的名字（QUESTS 每一點的粗體名） |
+| `text` | 選填：這一點的一句話，開視窗時顯示（給畫面與寫正文用）；沒寫就是程式組的一句（ADR 0021 W36；使用者 2026-12-03 定案）。**選項也可以各寫一個選填的 `text`**（一句話，選項的名字與 `picks` 記的仍是 `label`） |
+| `grade` | 選填：這一點的等級（I～V，寫成 1～5），給 `combat`、`netfight` 的敵人用；沒寫就照這一點所在區的等級（ADR 0021 W24） |
 | `kind` | 這一點的主要動作：`story` 劇情（只有經過，沒有檢定與戰鬥）、`check` 檢定、`choice` 選擇、`combat` 現實戰鬥、`netfight` 網內戰鬥、`opinion` 腳本化的輿論戰、`commission` 委託副本（QUESTS 的「kind：委託副本」，STORY_QUESTS 1.1 節原本沒列） |
 | `at` | 在哪裡（下一張表） |
 | `requires` | 條件（14.5 節）。這一點「開著」＝線在進行中、這一點還沒做完也沒關閉、`requires` 成立 |
@@ -1532,7 +1541,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `tags` | 只有這一點帶的篩選標籤（例：BOND_QUESTS 第 2 步另帶 `tendency:野外`）。關掉時這一點**照樣開著、照樣給結果與旗標**，但不進 `adult_scene`，帶同一個標籤的選項與 `extra` 略過；正文改寫不含該題材的版本（BOND_QUESTS 1.4 節）。整條線的 `tags` 關掉才是整條不出現 |
 | `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，一點最多一個 |
 | `deadline` | 期限（14.5 節）。一條線最多一個任務點帶 |
-| `feed`、`later` | 格式照第 4 節；`feed` 在玩家走完這一點之後出現，`later` 在這一點結算時排 |
+| `feed`、`later` | 格式照第 4 節；`feed` 在玩家走完這一點之後出現，`later` 在這一點結算時排（沒有人註冊對應的效果時略過，不丟錯） |
 | 動作的欄位 | 照 `kind`（下面） |
 
 **`at.where` 的解析**（主角站在那個地方、這一點開著，才會出現在「進行中」與地點的選單裡；地點 id 載入時都要查得到）：
@@ -1590,16 +1599,18 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|
 | `story` | `success`（結果，14.6 節）。沒有檢定，到了就結算 |
 | `check` | `check: { attr, skill, dc, dc_if? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）。大成功與大失敗不分，檢定照成功與失敗兩級算 |
-| `choice` | `options`：2～4 個，每個 `{ label, requires?, allies?, check?, combat?, netfight?, opinion?, success?, fail? }`。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
-| `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail` |
-| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id） |
+| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, check?, combat?, netfight?, opinion?, success?, fail? }`。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
+| `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（M6-quest-start 正在修，原本查成 `event` 種類，兩種都裝時寫了 `combat.defeat` 的點會載入失敗）。`map` 目前只存在戰鬥的 `origin.ext.map`，戰鬥開場還沒有人讀它（暫定） |
+| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**⚠ 暫定：目前灰掉、點不開。** netcombat 沒有「由活動單獨開一場內海戰鬥」的入口（沒有讓別的功能 `launch` 一場 `mode: net` 的 `battle`、再由打完的 `activity.end kind battle` 交回 `origin` 的做法），任務線不自己寫戰場；格子的原因句是「這一步的內海戰鬥還沒有入口。」。入口定了才開（M6 收尾前要定） |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
-| `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節） |
+| `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節）。開委託時 `launch` 活動 `commission` 的 setup 鍵是 `{ def: "<委託 id>" }`（以委託活動實際讀的 `def` 為準）；`done` → `success`、`failed` → `fail`；撤退回到入口什麼都不做，視窗回到「還沒做」。寫了 `variants` 的點目前灰掉（原因「這一步還沒有做好。」，等 M6-legend） |
 
 - **替身敵人**：任務裡要打的固定 NPC 本人不能當 `foes`（他們在任務完成前不能被攻擊，STORY_QUESTS 1.1 節）；要打就另寫一筆具名的 `en_` 敵人當替身（第 6 節），`foes` 引用它。載入時 `foes` 查到這筆敵人帶 `npc` 欄位指向固定 NPC，整條線不收。
+- **`alt` 結果目前沒有語意、不執行**（暫定）：14.6 節列了 `alt`，但沒有定義它在什麼時候取代 `success`／`fail`，執行器不讀它；與它相連的 `closed.why: failed`（14.10 節）也還沒有觸發點。要用之前先定語意。
 - **戰敗**：`combat`／`netfight` 打輸時先照 `defeat` 走戰敗事件。QUESTS 寫「戰敗：robbed（不算失敗）」＝只寫 `defeat`、不寫 `fail`：戰敗事件演完之後回到這個任務點，可以再打。寫了 `fail` 才走失敗的分支。
 - **選項的 `label` 要在線內不重複**：日誌與存檔用它記「選了哪一個」（`picks`，14.10 節）。
-- **隊友的反應（不改選項、只多一筆效果）**：任務點與選項都可以有 `extra`：`[{ requires, … 結果的欄位 }]`，結算完之後，`requires` 成立的每一筆再套一次（例：`{ "requires": { "allies": ["npc_mashiro"] }, "effects": [["affinity", "npc_mashiro", 5]] }`）。
+- **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。
+- **隊友的反應（不改選項、只多一筆效果）**：任務點與選項都可以有 `extra`：`[{ requires, … 結果的欄位 }]`，結算完之後，`requires` 成立的每一筆再套一次，**`success` 與 `fail` 兩支都套**（暫定；原本只寫「結算完之後」；標籤被關掉的 `extra` 略過）（例：`{ "requires": { "allies": ["npc_mashiro"] }, "effects": [["affinity", "npc_mashiro", 5]] }`）。
 
 ### 14.5 條件、期限與互斥
 
@@ -1643,6 +1654,9 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `from`、`days` | `days` 用：`from` 是旗標（立起的那一刻引擎記時間，存在 `clocks`），`days` 是天數（遊戲內，從立起那天算滿幾天）。柚 ②：`from: cp_yuzu_secret`、`days: 60`；真白被帶走：`from: cp_mashiro_taken`、`days: 30` |
 | `on_expire` | `"wait"`：這一次作廢，等下一次那件大事（偶像 ⑤；沒有下一次就維持關著）；或一個結果 `{ set_flags?, effects?, counters?, close?: true }`：結算它並（`close`）關掉這一點，之後的走向由旗標接（真白離隊、柚被伊甸園帶走） |
 
+- **何時處理**（暫定，M6-quest-run；W30）：期限由每份報告之後的 tick 處理（`report.after`，取代原本的 `time.passed`，見 14.10 節）。`days` 在旗標第一次被看到時記 `clocks[<from>]`（不論誰立的旗標），記之前沒有壓力；滿 `days` 天到期。`city_event` 的點只在那件大事進行時開著（記 `clocks['city:<點>']`），大事結束時還沒做完就照 `on_expire`：`wait` 清掉記號、等下一次；結果型結算一次。沒有人註冊城市大事的條件時，這種期限當作沒有開始，載入時警告。
+- **期限到的那一刻視窗開著的那一點先不動**：玩家正在做那一點時不被收掉，之後的 tick 再看。
+- **整條線因期限停住**：`closed.why` 是 `expired`；其他原因（可錯過的點全關了、互斥關光）一律 `missed`（14.10 節）。
 ### 14.6 結果、效果與報酬
 
 **結果 `outcome`**（`success`、`fail`、`alt`、`extra` 的內容）：
@@ -1686,6 +1700,8 @@ QUESTS 的七種開頭，每一種怎麼開：
 **報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["part", "<id>"]`）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 
 - **結局的世界旗標**（傳奇終幕之後城裡的事件、NPC 的處境改變）寫在結局的 `reward.set_flags`，命名見 14.7 節。
+- **一個點結算的順序**（暫定，M6-quest-run；在複製的狀態上依序套用，後面的步驟看得到前面的結果）：`set_flags` → `counters`（`source: '<線>.<點>'`）→ `effects` → `xp`（有人註冊才給）→ `feed` → `later`，接著 `extra`（`success`、`fail` 兩支都套）、任務點自己的 `feed`／`later`、進度（`nodes[id] = "done"`、日誌一筆 `node`）。`xp`、`feed`、`later`、`dress`、`scene` 都先問有沒有人註冊，沒有就略過、不丟錯。效果 `counters` 的白話是空字串，結果列表略過。
+- **報告**：action 與 tag 見 14.11 節（慣例：一份結算一拍 tag `quest.node`，`data` 是 `{ quest, node, branch, outcome }`；走完整條線多一拍 tag `quest.end`，`data` 是 `{ quest, ending }`；M6-dress 的期限讀這兩個 tag）。
 - **走完任務線的順序**：最後一點的結果結算 → 該結局的 `reward` 結算 → 線轉成 `done`（存檔 `done[<id>] = { ending, day }`）→ 日誌留一筆結局。
 
 ### 14.7 旗標的命名與存放
@@ -1765,10 +1781,13 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
       "via": "auto",
       "nodes": { "1": "done", "2": "open", "3": "closed" },
       "picks": { "3": "請孤星連出面" },
-      "clocks": { "cp_yuzu_secret": 51840 },
+      "clocks": { "cp_yuzu_secret": 51840, "city:4": 52000 },
+      "expired": { "4": 60480 },
+      "dressed": { "2": true },
       "picked": { "finale": "seal" }
     }
   },
+  "window": { "quest": "org_hive", "node": "2", "step": "open" },
   "done": { "org_corp": { "ending": "done", "day": 6, "picks": { "3": "…" } } },
   "closed": { "cp_zero": { "why": "missed", "day": 40 } },
   "log": [ { "seq": 1, "day": 1, "quest": "org_hive", "node": "1", "kind": "node", "branch": null, "seen": false } ],
@@ -1782,16 +1801,19 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 
 | 欄位 | 內容 |
 |---|---|
-| `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘；`picked`：傳奇的版本（14.9 節） |
+| `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘，`city_event` 的期限用 `city:<點 id>` 當鍵、記大事開始那一刻（暫定，M6-quest-run）；`expired`：期限到而作廢的點 id → 到期的總分鐘（日誌標「已錯過」與停住的原因 `expired` 讀它）；`dressed`：點 id → `true`，任務點的 `dress` 已經套過（只套一次，id 是 `quest:<線>:<點>`、`until: node`）；`picked`：傳奇的版本（14.9 節） |
+| `window` | 在 `state.ext.quest` 底下（不在 `active` 裡），沒有進行中的視窗就沒有這一欄。一個任務點一個視窗：`{ quest, node, step: "open" \| "wait", option?, launched? }`。`open`：視窗開著、等玩家選；`wait`：已經 `launch` 了戰鬥、輿論戰或委託，等它們交回（`option` 是選了的選項 `label`）。視窗開著時活動 `quest`（order 32）進行中，只放行自己的報告、戰鬥、內海戰鬥、輿論戰、委託、場景、事件、戰敗與自由行動；`wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`；線不在進行的視窗當作沒有（暫定，M6-quest-run） |
 | `done[<線 id>]` | 完成：結局 id、完成那天、各點的 `picks`（日誌的「已完成」頁用，`active` 的整筆搬過來） |
-| `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了）、`expired`（期限到了、結果是關掉）、`failed`（結局寫了失敗） |
-| `log` | 日誌條目，一個事件一筆：`kind` 是 `start`、`node`（做完一點）、`ending`、`closed`、`deadline`（期限的提醒與到期）；`branch` 是選了的選項 `label`；`seen` 是玩家看過沒有（日誌頁籤的紅點）。保留最近 200 筆；只增不改，回退照一般的存檔回退 |
+| `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了、或點全部做完或關掉而沒走到結局；**預設的原因**）、`expired`（**只有因期限關掉而停住的線**才是；其餘一律 `missed`）、`failed`（結局寫了失敗；目前沒有觸發點，見 14.4 節 `alt`） |
+| `log` | 日誌條目，一個事件一筆：`kind` 是 `start`、`node`（做完一點）、`ending`、`closed`（任務點被互斥、可錯過或期限關掉，日誌標「已錯過」）、`deadline`（期限的提醒與到期）；`branch` 是選了的選項 `label`；`seen` 是玩家看過沒有（日誌頁籤的紅點）。保留最近 200 筆；只增不改，回退照一般的存檔回退 |
 | `counter_log` | 14.8 節 |
 | `orphans` | 讀檔時發現引用的線或任務點在現在的資料裡不存在（世界包被拿掉、改過）：搬到這裡，不進日誌、不擲、不崩；日誌頁最下面標「已失效」。**兩種粒度**（暫定，M6-quest）：整條線不存在 → 整筆（`active`／`done`／`closed` 的那一筆）搬；線在、進行中的某個任務點不在 → **只搬那一點**的狀態與選擇（`nodes`、`picks` 的那一項），線的其餘照舊 |
 | `skipped` | 線 id → 街區開頭按了「現在不管」那一次的總分鐘（`start_quest` 開頭時清掉這條線的；暫定，M6-quest） |
-| `posted` | 牆報貼文：線 id → 第一次成立的總分鐘（14.11 節 `boardPosts` 的 `since`）；每天 08:00 更新，成立了就記、不成立了就清（暫定，M6-quest） |
+| `posted` | 牆報貼文：線 id → 第一次成立的總分鐘（14.11 節 `boardPosts` 的 `since`）；每天 08:00 更新，成立了就記、不成立了就清（暫定，M6-quest）；M6-quest-run 起由 tick 看 `report.time` 跨日來算，不再掛 `time.passed` |
 | `seq` | 日誌條目的流水號（`log[].seq` 由它發，只增不減） |
 
+- **tick 取代 `time.passed`**（暫定，M6-quest-run）：任務線的推進改由**每份報告之後**的 tick（`report.after`，order −10）做。一份報告一份草稿：`state.ext.quest` 的變更整份換掉，所以第一次被看到（`nodes[id] = "open"`）、互斥關點、期限計時與到期、整條線停住、牆報第一次成立的時間，合成**一個**變更；同一份報告之後別人接的 `start_quest` 排在後面、以它為準。回退、被收回的報告、沒有主角、沒有進行中的線與視窗都沒有草稿；沒有變化就不出報告。
+- **報告的 action 與 tag**（暫定，M6-quest-run）：action 是 `quest.open`（開視窗）、`quest.act`（在視窗裡做一個動作）、`quest.node`（一點結算）、`quest.leave`（關視窗、點還開著）、`quest.seen`（日誌看過）、`quest.closed`（點或線停住）、`quest.deadline`（期限提醒與到期）、`quest.posted`（牆報更新）。tag：`quest.node`（`data`：`{ quest, node, branch, outcome }`，`branch` 是選了的選項 `label`、沒有是 `null`，`outcome` 是 `success` 或 `fail`）、`quest.end`（`data`：`{ quest, ending }`）、`quest.roll`（擲骰）、`quest.deadline`（期限到）。**`quest.node` 與 `quest.end` 是資料慣例**，M6-dress 的 `until: { node }` 讀它們。
 - **旗標與 `nodes` 的關係**：任務點做完時引擎寫 `nodes[id] = "done"`，並照 `success`／`fail` 立旗標；條件只讀旗標與計數器，不讀 `nodes`（`nodes` 給日誌與期限用）。所以舊資料改了任務點的 id，存檔的旗標照樣有效。
 - **線不在 `active` 也不在 `done`、`closed`**：就是還沒開頭。
 - 存檔版本：舊存檔沒有 `state.ext.quest` 視為整份都是空的；之前存下的 `story:` 旗標照舊讀，不另外轉。
@@ -1806,7 +1828,8 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | 線 | `id`、`title`、`summary`、`line`、`status`（`active`、`done`、`closed`）、`since`、`new`（有沒有沒看過的 `log` 條目）、結局的 `title`（完成的）、`why`（停住的） |
-| 開著的任務點 | `{ node, title, where, allies?, deadline? }`：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`deadline` 是 `{ kind, remaining_days }` 或 `{ kind, event_name }`，**到期前三天起標紅** |
+| 開著的任務點 | `{ node, title, where, allies?, deadline? }`：`where` 是照 `at` 解出來的地名（區、街區、設施或「跟著 <名字>」；`net` 寫內海的區名，不給座標）；`allies` 是還要帶的隊友；`open[].deadline` 是 `{ kind, remaining_days?, event_name?, urgent }`（`days` 給 `remaining_days`、`city_event` 給 `event_name`），**剩 `urgent_days`（三天）起 `urgent`、標紅** |
+| 已錯過的任務點 | `missed`：被互斥、可錯過或期限關掉的點，只給 `{ node, title }` 標「已錯過」，不給內容 |
 | 做完的任務點 | `{ node, title, day, branch }`，`branch` 是選的那一項的 `label` |
 | 不給 | 還沒開著的任務點（不劇透；**地圖標記視圖**例外，見下，只給開啟點與回報點的位置，不給內容）、`closed` 的任務點的內容（只標「已錯過」）、旗標、計數器、選項裡沒選的那幾個 |
 
@@ -1823,6 +1846,8 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `title` | 線的 `title`（回報點加任務點的 `title`）；長按格子時顯示 |
 | 不給 | 還沒成立的開啟點、還沒開著的任務點、`closed` 的線（不劇透，也不留殘影）；不給旗標與計數器 |
 
+- **報告點的標法**（暫定，M6-quest-run）：`role: report` 的 `status` 是 `active` 或 `urgent`（剩三天內，和日誌同步），`title` 是「<線>：<點>」；只標開著、站在這一塊街區（橋、設施）的點，位置照 `at` 解出來；`npc` 的點標在那個人所在的格子，找不到格子或那個人在隊上時不標；`net`、「跟著某人」、`site`、`area` 不標（`site`、`area`、`net` 的標法與 `at.marker` 由 M6-sites 補）；線不在進行、點做完或關掉、線的題材被關的不標。
+- **格子的任務項目**（暫定，M6-quest-run）：站在對的地方、點開著時，格子（`k.grid.usesOf`）的「這裡」多一項，項目 id 是 `quest.open:<線>:<點>`、名稱是「任務：<任務點 title>」；隊友沒到齊灰掉（「要帶著（名字）。」）。`block`、`bridge` 與沒寫 `at` 的點只在街區地圖上列（人在要地、委託、網內時 `state.location` 還是門外的街區，不擋的話每一層都會冒出街區的任務）。拿掉 `opinion`／`commission` 的玩法時，那兩種點灰掉，原因「這一步要的玩法沒有裝。」。
 - **優先度高於其他圖示**：同一格有任務標記和別的圖示（設施、出口、人、委託的 ◆）重疊時，格子顯示任務標記，其他的退到長按的說明與「這裡」欄。同一格有多條線的標記時，顯示一個圖示加數字角標，點開列出各條線（開啟點在前、回報點在後，再按 `since` 新的在上）。
 - 開啟點與回報點是兩個圖示（形狀與色不同，樣式在 [ART_STYLE](../art/ART_STYLE.md) 第 5 節；UI 3.1 節定規則）。介面只讀這個視圖，不自己算位置。
 
@@ -1832,7 +1857,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 |---|---|
 | 貼文 | `{ quest, text, district, block?, since }`：`start.kind: board` 的線，`requires` 成立、還沒開頭、也沒 `closed`、`tags` 沒被篩掉；`text` 是牆報上的一行，`since` 是它第一次成立的那一刻（排序用，新的在上） |
 
-- **`since` 讀 `state.ext.quest.posted`**（14.10 節）：由 `time.passed` **每天 08:00** 更新一次（成立了就記、不成立了就清；沒變化不出報告）；沒記的（還沒到 08:00）算現在。
+- **`since` 讀 `state.ext.quest.posted`**（14.10 節）：由 tick（`report.after`，看 `report.time` 跨過 08:00；取代原本的 `time.passed`）**每天 08:00** 更新一次（成立了就記、不成立了就清；沒變化不出報告）；沒記的（還沒到 08:00）算現在。
 - **有 `start.block` 的牆報只比街區**（`place.block` 要一樣）；只寫 `district` 的比區。
 - `place` 參數的形狀：`{ block?, district?, facility?, rogue_doors? }`——`facility` 是設施，`rogue_doors` 是這一塊看得到入口的流竄 AI 的 id（由世界或網路那邊算好給進來）。`questMarkers` 也吃同一個 `place`（暫定，M6-quest）。
 | 動作 | `acceptPost(quest)`：開頭（14.3 節），貼文撤下，日誌多一條 |
@@ -1854,7 +1879,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `foes` 沒有帶 `npc` 欄位指向固定 NPC 的敵人（替身規則） | 錯誤 |
 | 條件與效果都在清單內、參數合法（親密度的 npc id、勢力 id、`counters` 的計數器有宣告、`min`／`max`／`eq` 在計數器的範圍內，不可能成立的條件算錯誤） | 錯誤 |
 | `counters` 的 delta 是非 0 整數、delta 的絕對值沒超過 14.8 節的上限；可重複的事件（有 `repeat_days`）帶 `counters` | 錯誤 |
-| `complete` 指到不存在的結局；沒有任何任務點能走到 `complete`（線走不完） | 錯誤 |
+| `complete` 指到不存在的結局；沒有任何任務點能走到 `complete`（線走不完）：**每條線至少要有一個任務點的結果寫 `complete`**，期限的 `on_expire` 結果裡的 `complete` 不算；結局的 `reward` 裡不能再寫 `complete` | 錯誤 |
 | `exclusive` 每組 ≥ 2 個旗標，且都是這條線自己寫得出來的；`missable` 的 `flag`／`node` 存在，`closed_by` 的旗標有人寫 | 錯誤 |
 | `deadline`：一條線超過一個；`city_event` 的大事 id 不存在；`days` 沒有 `from`、`days` ≤ 0；`on_expire` 不合法 | 錯誤 |
 | `variants`：範圍內有漏、有重疊（14.9 節）；預設版不是最後一個或不只一個；`commission` 或 `ending` 不存在 | 錯誤 |

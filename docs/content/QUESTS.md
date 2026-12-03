@@ -13,6 +13,10 @@
 - **傳奇線**（`line: legend`）不寫 `exclusive`、`missable`、`deadline`、`repeatable`（結局只走一次，沒有可以錯過的點）。
 - **`variants`**（傳奇終幕選版）：引擎現在只查格式；版本範圍的涵蓋、重疊與 `commission` 查不查得到，等 M6-legend。
 - **`at` 的 `site`、`area`、固定子網**（暫定，M6-sites 做，DATA 14.4 節）：`site` 要寫在 SITES 第 10 節的 17 處要地裡（`floor` 可以寫整數或那一層的 id）；`area` 要寫在 SITES 第 11 節的任務區域裡；固定子網寫 `net`，id 要是一張 `net_map`（流竄 AI 線 ① 的 `rg_<id>_origin`）。不在這些表裡的店、會館、船、廳（海棠樓、賭船、烏木廳、糖罐之類）一律寫 `block` 加 `facility`（那個街區的設施 id；還沒有 id 的標「⚠ 待補設施 id」）。
+- **任務點的 `text` 與 `grade`**（暫定，M6-quest-run，DATA 14.4 節）：任務點與選項可以各寫一個選填的 `text`（一句話，給畫面與寫正文用；沒寫引擎組一句）；`combat`、`netfight` 可以寫 `grade`（敵人的等級），沒寫就看任務點的 `grade`，再沒寫照所在區的等級。
+- **`combat.defeat`**（暫定，M6-quest-run）：id 要是 `defeat_event` 種類的戰敗事件 id（DEFEAT_EVENTS 的 `df_`），不是一般事件；載入檢查原本查成 `event`，由 M6-quest-start 修。QUESTS 寫「戰敗：robbed（不算失敗）」＝只寫 `defeat`、不寫 `fail`。
+- **`netfight` 與 `alt`**（⚠ 暫定）：`netfight` 的任務點目前灰掉（還沒有內海戰鬥的入口）；`alt` 結果目前沒有語意、不執行，內容別依賴它。
+- **每條線至少一個任務點的結果寫 `complete`**（載入檢查，DATA 14.12 節）；期限 `on_expire` 結果裡的 `complete` 不算。`extra` 在 `success`、`fail` 兩支都套。
 - 旗標前綴與計數器的寫法照 DATA 14.7、14.8 節；`lg_` 只當旗標、沒有任務線。
 
 **寫死的遭遇怎麼算點**（[BALANCE](../systems/BALANCE.md)）：
