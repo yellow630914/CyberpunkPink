@@ -276,7 +276,8 @@
             "goals_done": 0,
             "record": true,
             "viewers": 102,
-            "tier": "hot"
+            "tier": "hot",
+            "goals": []
           },
           {
             "id": "lv2",
@@ -287,6 +288,7 @@
             "subs": 28,
             "tips": 48,
             "goals_done": 0,
+            "goals": [],
             "record": true,
             "viewers": 99,
             "tier": "hot",
