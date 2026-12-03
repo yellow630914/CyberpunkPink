@@ -72,6 +72,8 @@ import { changeBackBlock as deepChangeBackBlock, changeBackDraft as deepChangeBa
 import type { DeepView } from '@engine/src/features/deep'
 import { colonyFeature, colonyView } from '@engine/src/features/colony'
 import type { ColonyView } from '@engine/src/features/colony'
+import { evergleamFeature, evergleamView, evRules as evergleamRules } from '@engine/src/features/evergleam'
+import type { EvergleamView } from '@engine/src/features/evergleam'
 import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
@@ -1384,6 +1386,16 @@ export const useEngine = defineStore('engine', () => {
   const colony = {
     view: (): ColonyView | null => { void state.value; return colonyView(game.k, game.state) },
     use: (id: string): Promise<ActOutcome> => commitDrafts(() => colonyFeature.useHere(game.k, game.state, id)),
+  }
+  /**
+   * 永晝園（M6-ui-evergleam）：全部轉接 features/evergleam；層、園區的給與取、帳、出口鈴、沉溺、能不能做與原因都是引擎的 view 與格子上的 uses，畫面只讀。
+   * 進園（evergleam.enter:<園區>）、留一會兒、結帳、敲出口鈴都是格子上的事（gridView.here.uses），做事走 use。
+   */
+  const evergleam = {
+    view: (): EvergleamView => { void state.value; return evergleamView(game.k, game.state) },
+    use: (id: string): Promise<ActOutcome> => commitDrafts(() => evergleamFeature.useHere(game.k, game.state, id)),
+    /** 留一會兒的規則數字（沉溺加幾、清不清負面狀況）：引擎的規則表，畫面只排字 */
+    stayRule: (): { sink: number; tendency: number } => { void state.value; const r = evergleamRules(game.k).stay; return { sink: r.sink, tendency: r.tendency } },
   }
   /**
    * 牆外現在有哪一件事要在牆外的頁面上看（只問引擎的 view，不判斷規則）：過礁中、深海海域走完等著三選一、在群落裡。
@@ -3088,5 +3100,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
