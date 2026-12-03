@@ -8,7 +8,8 @@ import type { Change, Effect, EffectCtx, GameState, ItemEntry, Kernel } from '..
 import { stackOf } from '../../core'
 import { withQuickTrim } from './equip'
 import type { Gear, GearGroup } from './model'
-import { GROUP_SLOTS, OWNER, blueprintOf, gearOf } from './model'
+import { GROUP_SLOTS, LENT_ACC_PREFIX, OWNER, blueprintOf, gearOf, isLentUid } from './model'
+import { pieceName, stashedCount } from './wardrobe'
 
 export const TAKE_KIND = 'gear_take'
 
@@ -37,10 +38,18 @@ function matches(gear: Gear, e: TakeEffect): Taken[] {
   return out
 }
 
-/** 拿走的格（連身類佔著的每一格都算）與背包要減的東西。 */
-function plan(k: Kernel, state: GameState, actor: string, e: TakeEffect): { changes: Change[]; names: string[] } {
+/** 拿走的格（連身類佔著的每一格都算）與背包要減的東西。借來的衣物與飾品（事件給的、不是主角的）略過並記一行（M6-dress、W53）。 */
+function plan(k: Kernel, state: GameState, actor: string, e: TakeEffect): { changes: Change[]; names: string[]; skipped: string[] } {
   const gear = gearOf(state, actor)
-  const hit = matches(gear, e)
+  const lentAcc = new Set((gear.locks ?? []).flatMap((l) => l.lent.filter((u) => u.startsWith(LENT_ACC_PREFIX)).map((u) => u.split('#')[1]!)))
+  const all = matches(gear, e)
+  const skipped = [
+    ...new Set([
+      ...all.filter((t) => t.group !== 'acc' && isLentUid(t.id)).map((t) => pieceName(k, state, t.id)),
+      ...all.filter((t) => t.group === 'acc' && lentAcc.has(t.slot)).map((t) => pieceName(k, state, t.id)),
+    ]),
+  ]
+  const hit = all.filter((t) => (t.group === 'acc' ? !lentAcc.has(t.slot) : !isLentUid(t.id)))
   // 成品（worn、carry）整件：同一個 uid 佔著的每一格
   const products = new Set(hit.filter((t) => t.group !== 'acc').map((t) => t.id))
   const slots: Taken[] = [
@@ -60,12 +69,14 @@ function plan(k: Kernel, state: GameState, actor: string, e: TakeEffect): { chan
   const acc = new Map<string, number>()
   for (const t of hit.filter((x) => x.group === 'acc')) acc.set(t.id, (acc.get(t.id) ?? 0) + 1)
   for (const [id, qty] of acc) {
-    const have = state.inventory.filter((s) => s.id === id && s.data === undefined).reduce((n, s) => n + s.qty, 0)
+    // 收起來的原本的飾品拿不到：背包裡的份數要扣掉收納的
+    const stashed = state.actors[actor] ? stashedCount(state, id) : 0
+    const have = state.inventory.filter((s) => s.id === id && s.data === undefined).reduce((n, s) => n + s.qty, 0) - stashed
     if (have > 0) changes.push({ op: 'item', id, qty: -Math.min(qty, have) })
     names.push(k.content.get<ItemEntry>('item', id)?.name ?? id)
   }
   // 換了裝備之後快取格可能變少：超出的收回
-  return { changes: slots.length ? withQuickTrim(k, state, actor, gear, changes).changes : changes, names }
+  return { changes: slots.length ? withQuickTrim(k, state, actor, gear, changes).changes : changes, names, skipped }
 }
 
 export function installTake(k: Kernel): void {
@@ -82,8 +93,9 @@ export function installTake(k: Kernel): void {
     },
     toChanges: (e, ctx) => plan(k, ctx.state, ctx.actor, e).changes,
     describe(e, ctx) {
-      const { names } = plan(k, ctx.state, ctx.actor, e)
-      return names.length > 0 ? `被拿走：${names.join('、')}` : '身上沒有可以被拿走的東西。'
+      const { names, skipped } = plan(k, ctx.state, ctx.actor, e)
+      const tail = skipped.length > 0 ? `（${skipped.join('、')}是借給你穿的，沒有被拿走。）` : ''
+      return names.length > 0 ? `被拿走：${names.join('、')}${tail}` : `${skipped.length > 0 ? '' : '身上沒有可以被拿走的東西。'}${tail}`
     },
   })
 

@@ -34,6 +34,9 @@ import { installEffects } from './effects'
 import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
 import { awayTermsAnswer, homePeopleAnswer, loverAnswer } from './holder'
 import { scanPerson } from './view'
+import { dressOff } from './dress'
+
+export { RULE_LOCK_PREFIX, dressLockId, ruleWearingMet } from './dress'
 
 export {
   ACTIVE_STATES, CONTRACT_TYPES, DEFAULT_CONTRACT_RULES, DEFAULT_DAILY_ROLL, DEFAULT_QUEUE_MAX, DEFAULT_SATISFACTION_MULT, EXT as CONTRACT_EXT, HOLDER_KINDS, ORDER_KINDS, ORDER_NAME,
@@ -84,7 +87,8 @@ export const contractFeature: Feature = {
 
     k.hooks.on('report.before', OWNER, ({ state, draft }) => incomeBefore(k, state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }): ReportDraft[] | void => {
-      const drafts = afterDrafts(k, state, report)
+      // 指定的服裝：規矩不在了（解約、期滿、撤掉）就換回（dress.ts）
+      const drafts = [...afterDrafts(k, state, report), ...dressOff(k, state)]
       return drafts.length > 0 ? drafts : undefined
     })
     // 掃橋（M4-security-m4 宣告的掛點；沒有人問也不會壞）：主角的契約人身分與橋權、被掃的是主角持有的人時他的

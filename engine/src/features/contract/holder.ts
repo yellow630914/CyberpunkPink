@@ -10,15 +10,16 @@
 //   releaseBlock／releaseDraft   解約。報告 contract.release
 // 面板的資料在 holderView.ts（唯讀）。
 
-import type { GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
+import type { Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, contentAllowed, rollCheck } from '../../core'
 import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, resistPlan, rollBeat } from './draft'
 import type { ResistPlan } from './draft'
 import type { ContractRule, Home, Held, HolderEventKind, Relation } from './model'
 import {
   ADJUST_ACTION, AFFINITY, AWAY_JOB_KIND, HAS_HOME, HOME_ROOM, HOLDER_EVENTS, HOLDER_EVENT_NAME, HOLDER_POINT, HOMES, JOB_LEN, LEND_TO_LEN, LOYALTY, PAPER_KIND, REFUSE_ACTION, RELATIONS, RELATION_NAME,
-  RELEASE_ACTION, RULE_TYPES, STAFF_JOB_KIND, TRIGGER_ACTION, WORK_JOB_KIND, OWNER, contractRules, dayOf, extChange, extOf, isHome, isHolderEvent, isRelation, isRuleType, isText, nowOf, pcOf,
+  RELEASE_ACTION, RULE_TYPES, ruleExtras, STAFF_JOB_KIND, TRIGGER_ACTION, WORK_JOB_KIND, OWNER, contractRules, dayOf, extChange, extOf, isHome, isHolderEvent, isRelation, isRuleType, isText, nowOf, pcOf,
 } from './model'
+import { dressRules, ruleDressProblem } from './dress'
 import { affinityOf, docilityStep, meterDelta, nameOf, releasePlan, releasedTrigger } from './held'
 
 const DOM_TAGS = new Set<HolderEventKind>(['modify', 'serve'])
@@ -217,7 +218,7 @@ const ruleProblem = (r: unknown): string | null => {
   if (!x || typeof x !== 'object' || !isRuleType(x.kind)) return `規矩的種類只能是 ${RULE_TYPES.join('、')}。`
   if (!(isText(x.value) || (typeof x.value === 'number' && Number.isFinite(x.value)))) return '規矩要寫內容（地方、時間或服裝）。'
   if (x.kind === 'zone' && typeof x.value !== 'string') return '禁區要寫成區或街區的名字。'
-  return null
+  return ruleDressProblem(x)
 }
 
 /** 現在借出去的限制：戀人不借、「NTR」關掉時親密度夠高的人不借、契約支配關掉時不出借；一次借一個地方。 */
@@ -328,13 +329,18 @@ export function adjustDraft(k: Kernel, state: GameState, o: AdjustOpts): ReportD
   const who = nameOf(state, o.npc)
   const patch = o.patch
   const lines: string[] = []
+  const dressChanges: Change[] = []
   if (patch.rules_remove) {
     h.rules = h.rules.filter((x) => !patch.rules_remove!.some((r) => sameRule(r, x)))
     lines.push(`你把${patch.rules_remove.length}條規矩從${who}的契約上拿掉了。`)
   }
   if (patch.rules_add) {
-    h.rules.push(...patch.rules_add.map((r) => ({ kind: r.kind, value: r.value })))
+    h.rules.push(...patch.rules_add.map((r) => ({ kind: r.kind, value: r.value, ...ruleExtras(r as unknown as Record<string, unknown>) })))
     lines.push(`你在${who}的契約上加了${patch.rules_add.length}條規矩。`)
+    // 指定的服裝（M6-dress）：加上的那一刻換上並鎖住
+    const dressed = dressRules(k, state, o.npc, patch.rules_add)
+    dressChanges.push(...dressed.changes)
+    lines.push(...dressed.lines)
   }
   if (patch.home) {
     h.home = patch.home
@@ -369,7 +375,7 @@ export function adjustDraft(k: Kernel, state: GameState, o: AdjustOpts): ReportD
       lines.push(`你把${who}借給了${patch.lend.to}。`)
     }
   }
-  return draftOf(state, 'action', ADJUST_ACTION, [extChange(ext)], lines, 'adjusted')
+  return draftOf(state, 'action', ADJUST_ACTION, [extChange(ext), ...dressChanges], lines, 'adjusted')
 }
 
 // ---- 解約 ----

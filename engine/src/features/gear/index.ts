@@ -20,6 +20,7 @@ import { ContentError, isRecord, isSafeInt, passiveProblems } from '../../core'
 import { installBattle } from './battle'
 import { installChanges } from './changes'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
+import { dressWarnings, installDress } from './dress'
 import { isColor } from './dye'
 import { exposureSpec, styleOf, styleSpec, styleTagValue, styleValueOf } from './look'
 import { OWNER, blueprintOf, stackOf } from './model'
@@ -27,6 +28,7 @@ import { armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
 import { RULE_KIND, ruleProblems } from './rules'
 import { installTake } from './take'
+import { installWearing } from './wearing'
 import { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from './weight'
 
 export { equip, equipBlock, unequip } from './equip'
@@ -43,6 +45,12 @@ export { wornPassives } from './passive'
 export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeProblems, dyeShopHere, isColor } from './dye'
 export type { DyeBy, DyeColors, DyeOpts } from './dye'
 export { TAKE_KIND } from './take'
+export { DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, UNDRESS_ACTION, dressDraft, dressLockChange, dressPick, dressPickOptions, dressRules, dressView, locksOf, stashOf, undressDraft } from './dress'
+export type { DressInput } from './dress'
+export type { DressSlotView, DressView } from './wardrobe'
+export { DESIGN_SLOTS, designOf, engineSlots } from './wardrobe'
+export { wearingCondition, wearingHolds, wearingProblems } from './wearing'
+export type { LockUntil, StashEntry, WardrobeLock } from './model'
 
 type ExposureCondition = Condition & { min?: number; max?: number }
 type StyleCondition = Condition & { tag: string; min?: number }
@@ -57,6 +65,8 @@ export const gearFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     installChanges(k)
     installTake(k)
+    installWearing(k)
+    installDress(k)
     // 戰鬥的單位與報告讀同一個數字：全身的護甲（義體上的板材值在 M4 加進來）
     k.stats.defineStat({ id: 'armor', owner: OWNER, name: '護甲值', base: (state, actor) => (state.actors[actor] ? armorOf(k, state, actor) : 0) })
     // 全身的護甲裡身上那一件的份：軀幹的重創只讓這一份失效，頭盔與（M4 之後）義體上的板材不受影響
@@ -115,6 +125,8 @@ export const gearFeature: Feature = {
       return out.length > 0 ? out : undefined
     })
   },
+
+  warnings: (k) => dressWarnings(k),
 
   ready(kernel) {
     const k = kernel as Kernel

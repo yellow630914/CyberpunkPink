@@ -3,6 +3,7 @@
 
 import type { ActorId, Change, Effect, GameState, Kernel } from '../../core'
 import { MINUTES_PER_DAY, clone, effectCtx, toMinutes } from '../../core'
+import { dressRules } from './dress'
 import type { Contract, ContractExt, ContractRule, ContractType, Holder, Order, OrderKind, OrderState, Place, Relation } from './model'
 import {
   BOUND, DEBT_PERIOD_DAYS, METER_KEY, ORDER_NAME, SATISFACTION, TYPE_NAME, classOf, contractRules, deadlineMinutes, extChange, extOf, holderId, identityChange,
@@ -59,7 +60,7 @@ export function signPlan(k: Kernel, state: GameState, actor: ActorId, e: SignInp
   const was = classOf(state, actor)
   const c: Contract = {
     id: `c${ext.seq + 1}`, holder: e.holder, type: e.type, orders: e.orders ? [...new Set(e.orders)] : ['errand', 'modify', 'serve', 'work', 'report', 'lend'],
-    relation: e.relation ?? 'formal', rules: (e.rules ?? []).map((r) => ({ ...r })), queue: [], mark: { covered: false },
+    relation: e.relation ?? 'formal', rules: (e.rules ?? []).map((r) => clone(r)), queue: [], mark: { covered: false },
     was_class: was === BOUND ? 'citizen' : was, complied: 0, signed: now, report_weekday: e.report_weekday ?? e.weekday,
   }
   if (e.type === 'debt') {
@@ -72,9 +73,11 @@ export function signPlan(k: Kernel, state: GameState, actor: ActorId, e: SignInp
   ext.seq += 1
   const text = `你簽下了一份${TYPE_NAME[c.type]}，持約人是${c.holder.name}。後頸多了一段光紋，你的身分成了契約人。`
   ext.notes.push({ kind: 'sign', text })
+  // 指定的服裝（M6-dress）：簽下的那一刻換上並鎖住（契約人是主角：帶 pc_unwilling）
+  const dressed = dressRules(k, state, actor, c.rules)
   return {
-    changes: [extChange(ext), identityChange(state, actor, BOUND), { op: 'meter', kind: SATISFACTION, key: METER_KEY, set: rules.satisfaction.start }],
-    text, contract: c,
+    changes: [extChange(ext), identityChange(state, actor, BOUND), { op: 'meter', kind: SATISFACTION, key: METER_KEY, set: rules.satisfaction.start }, ...dressed.changes],
+    text: `${text}${dressed.lines.join('')}`, contract: c,
   }
 }
 

@@ -47,6 +47,11 @@ function setRef(g: Gear, slot: string, v: string | null): void {
 /** 全部會被鎖的引擎格（穿著 10 格加飾品 5 格）。 */
 export const ALL_SLOTS: readonly string[] = [...WEAR_SLOTS, ...ACCESSORY_SLOTS]
 
+/** 設計書格位 id 的中文名（句子用）。 */
+export const SLOT_NAME: Record<string, string> = {
+  head: '頭部', face: '面部', upper: '上身', lower: '下身', outer: '外套', armor: '護甲', hands: '手', shoes: '鞋', underwear_top: '內衣', underwear_bottom: '內褲', neck: '頸', legs: '腿', misc: '通用飾品',
+}
+
 /** 一組設計書的格位 id 展開成引擎的格（不認得的丟掉，去重）。 */
 export function expandSlots(design: unknown): string[] {
   const list = Array.isArray(design) ? design : design === undefined ? [] : [design]
@@ -130,6 +135,23 @@ export function lockBlock(k: Kernel, state: GameState, actor: ActorId, g: Gear, 
 /** 被收進收納的東西（成品的 uid、飾品的物品 id）：不能穿、染、賣、用。回傳是哪一道鎖收的；沒有是 undefined。 */
 export function stashedBy(g: Gear, what: string): StashEntry | undefined {
   return (g.stash ?? []).find((e) => e.item === what)
+}
+
+/** 這一件（成品的 uid）現在能不能動（染色、改造、賣掉用）：收進收納的、穿在被鎖住的格上的回傳原因；沒事是 null。 */
+export function itemLockBlock(k: Kernel, state: GameState, what: string): string | null {
+  for (const a of Object.values(state.actors)) {
+    const g = gearOf(state, a.id)
+    if (!g.locks?.length) continue
+    const e = stashedBy(g, what)
+    if (e) {
+      const l = g.locks.find((x) => x.id === e.lock)
+      return `${pieceName(k, state, what)}被收起來了。${l ? lockReason(k, state, a.id, l) : ''}`
+    }
+    const slots = ALL_SLOTS.filter((x) => refOf(g, x) === what)
+    const why = lockBlock(k, state, a.id, g, slots)
+    if (why) return why
+  }
+  return null
 }
 
 /** 全隊每個人的收納裡，這一件（uid 或物品 id）被收起來幾件。 */
@@ -536,7 +558,7 @@ export function planDress(k: Kernel, state: GameState, spec: DressSpec, rules: {
   const strips = strip.map((s) => designOf(s))
   if (lock) {
     const reason = lockReason(k, state, actor, lock)
-    lines.push(wear ? reason : `${by}要${name}把${[...new Set(strips)].join('、')}空著，${untilPhrase(lock.until)}。`)
+    lines.push(wear ? reason : `${by}要${name}把${[...new Set(strips)].map((x) => SLOT_NAME[x] ?? x).join('、')}空著，${untilPhrase(lock.until)}。`)
   } else lines.push(wear ? `${by}幫${name}換上了${wear}。` : `${by}幫${name}脫掉了身上的東西。`)
 
   const changes: Change[] = [...items, wardrobeChange(actor, before, g)]

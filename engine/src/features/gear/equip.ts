@@ -5,6 +5,7 @@ import { clone, countItem } from '../../core'
 import type { Gear, GearGroup } from './model'
 import { ACCESSORY_SLOTS, CARRY_NAMES, GENERIC_ACCESSORY_SLOTS, blueprintOf, fitQuick, gearOf, quickCapacity, setSlot, stackOf, sumQty, wornPieces } from './model'
 import { slotsTaken } from './numbers'
+import { lockBlock, stashedBy, topLockOf } from './wardrobe'
 
 interface Plan {
   block: string | null
@@ -61,6 +62,10 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
       const kept = pieces.filter((p) => !replaced.includes(p))
       if (bp.weight_class === 'heavy' && gear.worn.outer && !covers.includes('outer')) return blocked('穿重甲的時候不能再穿外套，先把外套脫掉。')
       if (covers.includes('outer') && kept.some((p) => p.bp.weight_class === 'heavy')) return blocked('穿著重甲，不能再穿外套。')
+      // 被要求穿著鎖住的格不能換（這一件佔的、被它換下來的連身類佔的）；收進收納的那一件不能穿
+      const locked = lockBlock(k, state, actor, gear, [...new Set([...covers, ...replaced.flatMap((p) => p.slots)])])
+      if (locked) return blocked(locked)
+      if (stashedBy(gear, what)) return blocked(`${bp.name}被收起來了，現在不能穿。`)
       const clears = new Set(replaced.flatMap((p) => p.slots).filter((s) => !covers.includes(s)))
       changes = [...[...clears].map((s) => slotChange(actor, 'worn', s, null)), ...covers.map((s) => slotChange(actor, 'worn', s, what))]
       summary = `穿上${bp.name}。`
@@ -70,11 +75,14 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
     const item = k.content.get<ItemEntry>('item', what)
     if (!item || item.category !== 'accessory') return blocked('這一件不能穿戴。')
     const tags = item.tags ?? []
-    const target = tags.includes('acc:neck') ? 'neck' : tags.includes('acc:leg') ? 'leg' : GENERIC_ACCESSORY_SLOTS.find((s) => !gear.acc[s])
-    if (!target) return blocked(`通用的飾品格滿了（${GENERIC_ACCESSORY_SLOTS.length} 格）。`)
-    // 頸與腿原本的那個會換下來，所以不算在已經戴著的數量裡
+    const target = tags.includes('acc:neck') ? 'neck' : tags.includes('acc:leg') ? 'leg' : GENERIC_ACCESSORY_SLOTS.find((s) => !gear.acc[s] && !topLockOf(gear, s))
+    if (!target) return blocked(GENERIC_ACCESSORY_SLOTS.some((s) => topLockOf(gear, s)) ? (lockBlock(k, state, actor, gear, GENERIC_ACCESSORY_SLOTS) ?? '通用的飾品格被鎖住了。') : `通用的飾品格滿了（${GENERIC_ACCESSORY_SLOTS.length} 格）。`)
+    const locked = lockBlock(k, state, actor, gear, [target])
+    if (locked) return blocked(locked)
+    // 頸與腿原本的那個會換下來，所以不算在已經戴著的數量裡；收進收納的那幾個（M6-dress）也不能用
     const worn = ACCESSORY_SLOTS.filter((s) => s !== target && gear.acc[s] === what).length
-    if (worn >= countItem(state.inventory, what)) return blocked('背包裡的這個飾品都已經戴上了。')
+    const stashed = (gear.stash ?? []).filter((e) => e.item === what && !(e.slot === target)).length
+    if (worn >= countItem(state.inventory, what) - stashed) return blocked('背包裡的這個飾品都已經戴上了。')
     changes = [slotChange(actor, 'acc', target, what)]
     summary = `戴上${item.name}。`
   }
@@ -109,6 +117,8 @@ export function unequip(k: Kernel, state: GameState, actor: string, what: string
   const name = (stack ? blueprintOf(k, stack)?.name : undefined) ?? k.content.get<ItemEntry>('item', what)?.name ?? what
 
   const worn = Object.entries(gear.worn).filter(([, uid]) => uid === what)
+  const wornLocked = lockBlock(k, state, actor, gear, worn.map(([s]) => s))
+  if (wornLocked) throw new Error(wornLocked)
   const carried = Object.entries(gear.carry).filter(([, uid]) => uid === what)
   if (worn.length) {
     for (const [s] of worn) changes.push(slotChange(actor, 'worn', s, null))
@@ -117,7 +127,9 @@ export function unequip(k: Kernel, state: GameState, actor: string, what: string
     for (const [s] of carried) changes.push(slotChange(actor, 'carry', s, null))
     summary = `收起${name}。`
   } else {
-    const last = [...ACCESSORY_SLOTS].reverse().find((s) => gear.acc[s] === what)
+    const mine = [...ACCESSORY_SLOTS].reverse().filter((s) => gear.acc[s] === what)
+    const last = mine.find((s) => !topLockOf(gear, s))
+    if (mine.length > 0 && !last) throw new Error(lockBlock(k, state, actor, gear, mine) ?? '這一件被鎖住了。')
     if (last) {
       changes.push(slotChange(actor, 'acc', last, null))
       summary = `摘下${name}。`

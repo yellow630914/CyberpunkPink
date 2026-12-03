@@ -33,12 +33,15 @@ import {
   BLOCK_KIND, FACILITY_TYPE_KIND, JOB_KIND, OWNER, RULE_KIND, effectiveStage, isText, jobProblems, jobStateOf, jobsAt, ruleProblems,
 } from './model'
 import { announceDraft, jobBlock, onPromoteEnd } from './shift'
+import { shiftEndMarker, uniformOff, uniformReady } from './uniform'
 
 export { DEFAULT_WORK_RULES, DEGREES, EXT as WORK_EXT, JOB_KIND, OWNER as WORK_OWNER, PROMOTE_ACTION, RULE_KIND as WORK_RULE_KIND, SHIFT_ACTION, WORK_POINT, blankJob, blankWork, effectiveStage, facilityHere, hasModes, jobAtFacility, jobEntry, jobStateOf, jobsAt, openModes, readWork, stageHidden, workRules } from './model'
 export type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, ModeEvery, Pool, StageDef, StageNeed, WageFormula, WorkRules, WorkState } from './model'
 export { AMNESIA_RESIDUE, OPTION_PROMOTE, OPTION_STAY, chancesOf, checkPlan, hourlyWage, jobBlock, modeCheck, needProgress, payBasis, promoteEvent, promotionDue, shift, shiftBlock, wageOf } from './shift'
 export type { CheckPlan, NeedProgress, PayOpts } from './shift'
 export { jobView, jobsHere } from './view'
+export { SHIFT_END_ACTION, UNIFORM_OFF_ACTION, requireCondition, uniformBlock, uniformOf } from './uniform'
+export type { UniformDef } from './uniform'
 export type { JobView, ModeView, ShiftOptionView, StageView } from './view'
 
 type StageCondition = Condition & { job: string; min?: number; max?: number }
@@ -98,6 +101,10 @@ export const workFeature: Feature = {
       return draft ? [draft] : undefined
     })
 
+    // 制服（M6-dress）：回合結束接一份標記報告（排在導演開的事件後面），這一班收尾了就換回（uniform.ts）
+    k.hooks.on('turn.end', OWNER, ({ state, reports }) => shiftEndMarker(state, reports))
+    k.hooks.on('report.after', OWNER, ({ state, report }) => uniformOff(k, state, report))
+
     k.grid.usesOf(OWNER, workUses)
   },
 
@@ -129,6 +136,7 @@ export const workFeature: Feature = {
         m.every?.forEach((ev, n) => problems.push(...k.effects.validate(ev.effects, ctx, 'effects').map((x) => `${here}.every[${n}].${x}`)))
         if (m.check && hasSkills && m.check.skill && !k.content.has('skill', m.check.skill)) problems.push(`${here}.check.skill ${m.check.skill} 沒有這項基本功`)
       }
+      problems.push(...uniformReady(k, j, ctx))
       j.stages.forEach((s, i) => {
         const here = `${at}：stages[${i}]`
         if (s.perks) problems.push(...k.effects.validate(s.perks, ctx, 'perks').map((m) => `${here}.${m}`))

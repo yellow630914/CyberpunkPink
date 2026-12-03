@@ -108,6 +108,8 @@ export interface WageFormula {
 }
 
 export interface JobEntry extends ContentEntry {
+  /** 制服（M6-dress；格式與規則見 uniform.ts） */
+  uniform?: { mode: 'own' | 'issue'; require?: unknown; items?: Array<{ item: string; slot?: string }>; text?: string }
   name: string
   facility: string
   district?: string
@@ -191,6 +193,25 @@ function checkProblems(c: unknown): string[] {
   return p
 }
 
+/** 格式檢查（job 內容載入時）。內容的 id 查不查得到由 ready 看。 */
+export function uniformProblems(raw: unknown): string[] {
+  if (raw === undefined) return []
+  if (!isRecord(raw)) return ['uniform 要是 { mode, require?, items?, text? }']
+  const p: string[] = []
+  for (const key of Object.keys(raw)) if (!['mode', 'require', 'items', 'text'].includes(key)) p.push(`uniform 沒有 ${key} 這個欄位（可以寫：mode、require、items、text）`)
+  if (raw.mode !== 'own' && raw.mode !== 'issue') p.push("uniform.mode 要是 'own'（自己準備）或 'issue'（店裡發）")
+  if (raw.text !== undefined && !isText(raw.text)) p.push('uniform.text 要是一句話')
+  if (raw.mode === 'own') {
+    if (raw.require === undefined) p.push('uniform.mode 是 own 時要寫 require（一個 wearing 條件）')
+    if (raw.items !== undefined) p.push('uniform.items 只有 issue 才寫（own 是自己準備）')
+  }
+  if (raw.mode === 'issue') {
+    if (!Array.isArray(raw.items) || raw.items.length === 0 || !raw.items.every((x) => isRecord(x) && isText(x.item) && (x.slot === undefined || isText(x.slot)))) p.push('uniform.mode 是 issue 時要寫 items（{ item, slot? } 的陣列，至少一件）')
+  }
+  if (raw.require !== undefined && !(isRecord(raw.require) || (Array.isArray(raw.require) && raw.require.length > 0 && raw.require.every(isRecord)))) p.push('uniform.require 要是 wearing 的子句（或子句的陣列）')
+  return p
+}
+
 export function jobProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('要有 name')
@@ -198,6 +219,7 @@ export function jobProblems(e: Record<string, unknown>): string[] {
   if (e.district !== undefined && !isText(e.district)) p.push('district 要是區的 id')
   if (e.employer !== undefined && !isText(e.employer)) p.push('employer 要是 NPC 的 id')
   if (e.check !== undefined) p.push(...checkProblems(e.check))
+  p.push(...uniformProblems(e.uniform))
   if (e.wage === undefined && (isRecord(e.modes) || isRecord(e.wage_formula))) {
     // 有 modes 或 wage_formula 的工作時薪不在這裡
   } else if (!(isSafeInt(e.wage) && e.wage >= 0)) p.push('wage（時薪）要是 0 以上的整數')

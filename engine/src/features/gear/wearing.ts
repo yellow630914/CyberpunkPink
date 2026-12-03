@@ -13,7 +13,7 @@ import type { ActorId, Condition, ConditionCtx, GameState, ItemEntry, Kernel } f
 import { isRecord } from '../../core'
 import { coveredSlots, pieceLook, styleSpec } from './look'
 import { ACCESSORY_SLOTS, GENERIC_ACCESSORY_SLOTS, gearOf, wornPieces } from './model'
-import { DESIGN_SLOTS, expandSlots, matchFacts } from './wardrobe'
+import { DESIGN_SLOTS, SLOT_NAME, expandSlots, matchFacts } from './wardrobe'
 
 type Rec = Record<string, unknown>
 
@@ -157,9 +157,6 @@ export function wearingHolds(k: Kernel, state: GameState, act: ActorId, cond: Re
 
 // ---- 說明句 ----
 
-const SLOT_NAME: Record<string, string> = {
-  head: '頭部', face: '面部', upper: '上身', lower: '下身', outer: '外套', armor: '護甲', hands: '手', shoes: '鞋', underwear_top: '內衣', underwear_bottom: '內褲', neck: '頸', legs: '腿', misc: '通用飾品',
-}
 const joinList = (v: unknown): string => (Array.isArray(v) ? v : [v]).filter((x): x is string => typeof x === 'string').join('、')
 
 function describeClause(k: Kernel, c: Rec): string {

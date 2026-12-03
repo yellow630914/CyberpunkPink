@@ -29,6 +29,11 @@ export function carryLoadOf(k: Kernel, state: GameState, actor: ActorId): number
   }
   for (const id of Object.values(gear.acc)) total += itemWeight(id as string)
   for (const q of gear.quick) total += itemWeight(q.item) * q.qty
+  // 被收起來的原本的衣物與飾品：重量照算（M6-dress）
+  for (const e of gear.stash ?? []) {
+    const st = stackOf(state, e.item)
+    total += st ? finite(productOfStack(k, st)?.weight) : itemWeight(e.item)
+  }
   return total
 }
 

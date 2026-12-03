@@ -13,6 +13,7 @@
 
 import type { Condition, ConditionCtx, Effect, EffectCtx, EffectStepCtx, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
+import { ruleDressProblem } from './dress'
 import { completePlan, endPlan, pushOrderPlan, resolveHolder, signPlan } from './plans'
 import { holdPlan, releasePlan } from './held'
 import type { ContractRule, ContractType, Holder, OrderKind, Place, Relation, RightLevel } from './model'
@@ -71,6 +72,7 @@ export function installEffects(k: Kernel): void {
         else raw.rules.forEach((x, i) => {
           if (!isRecord(x) || !isRuleType(x.kind)) p.push(`rules[${i}].kind 只能是 ${RULE_TYPES.join('、')}`)
           else if (!(isText(x.value) || (typeof x.value === 'number' && Number.isFinite(x.value)))) p.push(`rules[${i}].value 要是字串或數字`)
+          else if (ruleDressProblem(x)) p.push(`rules[${i}]：${ruleDressProblem(x)}`)
         })
       }
       if (raw.report_weekday !== undefined && !(isSafeInt(raw.report_weekday) && raw.report_weekday >= 0 && raw.report_weekday <= 6)) p.push('report_weekday 要是 0～6（0 是週一）')

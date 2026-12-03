@@ -11,6 +11,7 @@ import type { ActorId, Change, ContentEntry, GameState, ItemEntry, Kernel, Repor
 import { ActionBlocked, clone, countItem, formatAmount, formatDuration, stackOf } from '../../core'
 import { blueprintOf, gearOf } from './model'
 import { gearRules } from './rules'
+import { itemLockBlock } from './wardrobe'
 
 export const DYE_ACTION = 'gear.dye'
 export const DYE_TAG = 'dye'
@@ -133,6 +134,12 @@ function plan(k: Kernel, state: GameState, o: DyeOpts): DyePlan {
     return out
   }
   out.name = skin ? skin.name : bp!.name
+  // 被要求穿著的鎖住、或收進收納的，不能染（M6-dress）
+  const locked = !skin && typeof o.uid === 'string' ? itemLockBlock(k, state, o.uid) : null
+  if (locked) {
+    out.problems.push(locked)
+    return out
+  }
   const stored = (skin ? gearOf(state, actor).skin_dye?.[skin.id] : stack?.data?.dye) as DyeColors | undefined
 
   const now = dyeOf(k, state, o.uid, actor) ?? {}

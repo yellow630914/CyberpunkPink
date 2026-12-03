@@ -10,6 +10,7 @@ import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
   blankJob, daysBlock, effectiveStage, facilityHere, facilityLabel, hasModes, jobAtFacility, jobEntry, jobStateOf, openModes, readWork, stageHidden, workRules,
 } from './model'
+import { issueDress, uniformBlock } from './uniform'
 
 /** 事件視窗做完時，origin.ext 帶的東西。 */
 interface PromoteOrigin {
@@ -140,7 +141,7 @@ export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | n
   if (!jobAtFacility(k, state, job) || (job.district !== undefined && job.district !== state.location.district)) {
     return `${job.name}要到${facilityLabel(k, job.facility)}才能做，你現在不在那裡。`
   }
-  return daysBlock(k, state, job)
+  return daysBlock(k, state, job) ?? uniformBlock(k, state, job)
 }
 
 /** 這一班現在能不能做；能是 null。有 modes 的工作要給 mode。 */
@@ -237,9 +238,11 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const degree: Degree = roll ? roll.degree : 'success'
   const amount = wageOf(rules, job, stage, hours, degree, payOpts)
 
-  const changes: Change[] = [{ op: 'time', minutes }]
+  // 店裡發的制服（M6-dress）：換上排在這一班的變更最前面，這一班的事件走完才換回（uniform.ts）
+  const dressed = issueDress(k, state, job)
+  const changes: Change[] = [...dressed.changes, { op: 'time', minutes }]
   if (amount > 0) changes.push({ op: job.pay, delta: amount })
-  const lines: string[] = []
+  const lines: string[] = [...dressed.lines]
 
   // 大失敗：雇主親密度（沒有人定義 affinity、或這一筆結算不成立就略過）
   if (degree === 'fumble' && job.employer && rules.fumble_affinity > 0 && k.effects.has('affinity')) {

@@ -132,6 +132,10 @@ export interface Holder {
 export interface ContractRule {
   kind: RuleType
   value: string | number
+  /** 指定的服裝（M6-dress；dress 效果的參數，格式與規則見 dress.ts） */
+  dress?: Record<string, unknown>
+  /** 要求的服裝（M6-dress；條件 wearing 的子句或子句的陣列，只是條件，不鎖） */
+  wearing?: Record<string, unknown> | Array<Record<string, unknown>>
 }
 
 export interface Order {
@@ -491,7 +495,15 @@ function readOrder(v: unknown): Order | undefined {
   return out
 }
 
-const readRule = (v: unknown): ContractRule | undefined => (isRecord(v) && isRuleType(v.kind) && (isText(v.value) || isNum(v.value)) ? { kind: v.kind, value: v.value as string | number } : undefined)
+/** 規矩上帶的指定與要求（形狀不對的丟掉）：readRule 與調整契約都用。 */
+export function ruleExtras(v: Record<string, unknown>): Pick<ContractRule, 'dress' | 'wearing'> {
+  const out: Pick<ContractRule, 'dress' | 'wearing'> = {}
+  if (isRecord(v.dress)) out.dress = JSON.parse(JSON.stringify(v.dress)) as Record<string, unknown>
+  if (isRecord(v.wearing) || (Array.isArray(v.wearing) && v.wearing.length > 0)) out.wearing = JSON.parse(JSON.stringify(v.wearing)) as ContractRule['wearing']
+  return out
+}
+
+const readRule = (v: unknown): ContractRule | undefined => (isRecord(v) && isRuleType(v.kind) && (isText(v.value) || isNum(v.value)) ? { kind: v.kind, value: v.value as string | number, ...ruleExtras(v) } : undefined)
 
 export function readContract(v: unknown): Contract | null {
   if (!isRecord(v) || !isText(v.id) || !isContractType(v.type) || !isSafeInt(v.signed)) return null
