@@ -39,3 +39,16 @@
 
 - 多一張新表 `engine/data/rules/area_rules.json`（`area_rule`，照 M6-areas 的 `DEFAULT_AREA_RULES`），可以改的路徑與「資料 = 預設」的測試跟著多這一張。`event_scopes.json` 不用為要地改（範圍 `site` 已經有 `enter_floor`、`open`、`rest`）。`site`、`area`、`net_map` 是內容，不寫。
 - 步驟換到第二十步（dev/work/M6-plan.md 的新步驟表）：M6-sites、M6-areas、M6-net-maps 都做完之後。
+
+## 總指揮補充（2026-12-03 第三、四波做完之後）
+
+先讀 dev/work/M6-plan.md 末尾每一張工單的「留」，凡標「M6-data-rules」「資料」的都屬這張。清單（逐項做，做不到的回報）：
+
+- **規則表同步**：tests/data 的舊紅 `work_rule`、`npc_rule`（M2-data-rules）、`channel_rule`（M5-data-rules）資料與預設不一致——讓資料等於預設（或回報該改哪邊）。`netrun_rule` 的 `blind_spot_*` 已加；`colony_rule` 的 `wall_ais`、`rest_minutes`；`wreck_rule.trace.vortex_trace`；`deep_rule.terrain`；`evergleam_rule`、`evergleam_zone`；`partner_affinity` 40、`nl_poached`／`nl_relation`、chute map、`later_rule`、figure weighting、`mark_rule`／`mark_bind`／`mark_tease`、reef/wreck 規則與空的 d6 表。
+- **物品**：雜訊包（無牌 I，誰都能用，−10；價格照 ITEMS）、腳本「本子橡皮擦」、程式「拖把」（ITEMS 對應列）。戰鬥端走 `net_script`、只讀快取格——沒有甲板的人怎麼帶進戰鬥，照 ITEMS 讀法做或回報。
+- **深海**：八筆 `deep_sea`（含 `terrain`、`habit`、沉積）、敵人 `en_deep_reflection`（倒影）、`deep_rule.bosses`。
+- **永晝園**：ENEMY_ROSTER 永晝園住客的數值（碎片 10～12 筆即可，`loot: { sediment, chance }`）、永遠的接待員。
+- **渡口**：渡口的 `net_site`（`ns_wall_ferry`，`colony: { wall: true, name: '渡口', map }`）與它的 `special_map`（入口 E、3 個 `rogue_spot`、1 個 `colony_rest`、1 個 `colony_stall`）；攤子事件 `nt_colony_stall`（改寫自 EVENTS_CITY `nt_deep_trader`，觸發點 `colony_stall`）；`event_scopes.json` 的 `rogue_ai` 範圍收 `colony`、`colony_ai`、`colony_stall`。
+- **沉船帶**：漩渦碎片的出現點（`wreck_vortex` 效果，放進殘骸表或一件沉船帶事件；照 CYBERSPACE 8.5）。
+- **事件改寫**：EVENTS_CITY 環礁四件（`nt_atoll_white_lace`、`credential`、`pink_lace`、`archive`：+5／+10 追蹤度 → 敵對值 +1／+2；+15／+20 → 打一場；白蕾絲的 requires 拿掉）；`cm_net_trace30/60/90`（觸發點 `trace`，已在 `commission` 範圍登記）；深海 `passing_ai` 的事件一件。若這些事件已有資料檔就改資料，沒有就照設計書新增；設計書的 ⚠ 由總指揮拿掉，你只回報。
+- 不改 engine/src（只改 engine/data 與 tests/data）；需要程式改動的回報。
