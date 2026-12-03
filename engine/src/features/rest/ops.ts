@@ -3,9 +3,9 @@
 // 規格：DOWNTIME 第 2 節；EVENTS 3.1 節；dev/adr/0016 第六節；dev/work/M2-rest-housing.md；dev/work/M5-home-base.md。
 
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, restDone, toMinutes, weeklyRule } from '../../core'
+import { ActionBlocked, attrMod, clone, effectCtx, formatAmount, guardHooks, isRecord, restDone, toMinutes, weeklyRule } from '../../core'
 import type { Pool, RestState } from './model'
-import { BLOCK_KIND, EXT, POOL_NAME, SLEEPING_AT_FLAG, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
+import { BLOCK_KIND, EXT, POOL_NAME, SLEEP_RECOVER_PCT, hasCondition, isText, maxHpOf, payFor, readRest, restRules, sleepFacilityAt, spanText } from './model'
 
 const writeRest = (r: RestState): Change => ({ op: 'ext', key: EXT, value: clone(r) as unknown as Record<string, unknown> })
 
@@ -189,6 +189,28 @@ export function sleepOptions(k: Kernel, state: GameState): SleepOption[] {
 
 // ---- 睡一覺 ----
 
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 睡一覺的回復率加成（rest 宣告；home 回答；M5 收尾修正批）：who 是隊上的一個人，spot 是這一覺睡在哪一處（home、facility、wild）。
+     * 回 { pct: 加幾個百分點, label: 給玩家看的名稱 }，沒有就不回；每個回答的 pct 加進回復率，和衍生數值 sleep_recover_pct 並列。
+     * 住處的加成只在睡在那一處時才答（人在家卻選露宿不答）。回答要從狀態導出，唯讀。
+     */
+    'rest.sleep_bonus': [{ state: GameState; who: string; spot: string }, { pct: number; label: string } | void]
+  }
+}
+
+/** 這一覺睡在 spot，who 的回復率再加幾個百分點（掛點 rest.sleep_bonus 每個回答的 pct 加起來）。回答的格式不對丟錯，訊息寫出是誰。 */
+function sleepBonusOf(k: Kernel, state: GameState, who: string, spot: string): number {
+  let pct = 0
+  for (const { owner, result } of guardHooks(k, state, 'rest.sleep_bonus', () => k.hooks.run('rest.sleep_bonus', { state, who, spot }))) {
+    const r = result as unknown
+    if (!isRecord(r) || typeof r.pct !== 'number' || !Number.isFinite(r.pct) || typeof r.label !== 'string' || !r.label) throw new Error(`rest.sleep_bonus：${owner} 回傳的要是 { pct, label }（pct 是有限的數字、label 是非空字串）`)
+    pct += r.pct
+  }
+  return pct
+}
+
 /**
  * 睡一覺（480 分鐘）：距上次至少 16 小時，不到給原因；感載、餘韻歸零；生命回「上限 × 睡處的回復率」；
  * 生命低於一半而且身上沒有 treated、睡的地方也不是醫療床（設施的 sleep.treated）的人最多回到一半；發 rest.done（sleep）；帶觸發點 rest，露宿另帶 sleep_out，在自己的住處另帶 home。
@@ -205,9 +227,6 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   if (spot.cost > 0 && pool === null) throw new ActionBlocked(`${POOL_NAME[opts.pay ?? 'cred']}不夠付一晚的 ${formatAmount(spot.cost)}。`)
 
   const ids = partyOf(state)
-  // 這一覺睡在哪：傳給衍生數值與 rest.done 的狀態副本多一個旗標（住處的加成只套在睡在家或安全屋時）
-  const slept = clone(state)
-  slept.flags[SLEEPING_AT_FLAG] = spot.id
   const changes: Change[] = []
   if (pool && spot.cost > 0) changes.push({ op: pool, delta: -spot.cost })
   changes.push({ op: 'time', minutes: rules.sleep_minutes }, ...clearChanges(state, ids))
@@ -217,8 +236,8 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   for (const who of ids) {
     const a = state.actors[who]!
     const max = maxHpOf(k, state, who)
-    // 睡一覺的回復率再加 sleep_recover_pct 個百分點（家的舒適度、藥的被動效果；基礎 0）
-    const rate = spot.rate + k.stats.stat(slept, who, SLEEP_RECOVER_PCT) / 100
+    // 睡一覺的回復率再加 sleep_recover_pct 個百分點（藥的被動效果；基礎 0）與掛點 rest.sleep_bonus 的回答（住處的舒適度：只在睡在那一處時才答）
+    const rate = spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100
     let target = Math.min(max, a.hp + Math.floor(Math.round(max * rate * 1e6) / 1e6))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）
@@ -242,7 +261,7 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   // 這一週睡了幾次（features/sink 每週一讀上一週的，滿 4 次才自然下降沉溺；DOWNTIME 3.3 節）：計數器 sleeps:<週>，週從第一個週一 06:00 起算第 1 週，記睡下去的那一刻所在的那一週
   const wk = weeklyRule(k.timeRules)
   changes.push({ op: 'counter', key: `sleeps:${Math.floor((toMinutes(state.time) - wk.offset) / wk.every) + 1}`, delta: 1 })
-  changes.push(...restDone(k, slept, 'sleep'))
+  changes.push(...restDone(k, state, 'sleep', spot.id))
   // 睡在診所的病床：每個人另外掛上「傷口處理過」，讓 medical 的狀況一致（有人註冊效果 treated 才發；沒裝就只看這裡的 spot.treated）
   if (spot.treated && k.effects.has('treated')) {
     for (const who of ids) {

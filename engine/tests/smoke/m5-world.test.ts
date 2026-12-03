@@ -3,9 +3,15 @@
 // 另外把 contract、curtain、scene 各拿掉一次：away、home、live 照樣跑（掛點沒有人答、條件沒有人註冊都當沒有）。
 
 import { describe, expect, it, vi } from 'vitest'
-import { assign, readAway } from '../../src/features/away'
-import { enterDraft, exitDraft } from '../../src/features/home'
-import { slotEnd, slotStart } from '../../src/features/live'
+import { assign, awayOptions, awayView, readAway } from '../../src/features/away'
+import { airBlock, channelView, openBlock, showOptions } from '../../src/features/channel'
+import { boardView } from '../../src/features/curtain'
+import { comfortView, enterDraft, exitDraft, homeView, listings, peopleView, roomsView, stashView } from '../../src/features/home'
+import { idolView, singBlocks } from '../../src/features/idol'
+import { liveView, slotEnd, slotPreview, slotStart } from '../../src/features/live'
+import { materialsOf, mediaView, uploadBlock } from '../../src/features/media'
+import { opinionView } from '../../src/features/opinion'
+import { feedView, postBlock, postSources, socialView } from '../../src/features/social'
 import type { Game } from '../../src/shell/game'
 import {
   AWAY_SETUPS, BODY_BLOCKS, HAND, HOME_SETUPS, MEDIA_SETUPS, M5_ACTION_PREFIXES, makeBodyGame, mediaWorld, passUntil, playOut, prefixProblems, roundTrip, standAt,
@@ -61,5 +67,32 @@ describe('M5：拿掉 contract、curtain、scene：away、home、live 照樣跑'
     expect(live.commit(slotEnd(live.k, live.state)).map((r) => r.action)).toEqual(['live.end'])
     // 派工再派一次（掛點 away.terms 沒有人答、條件 contract 沒有人註冊都當沒有）
     if (id === 'contract') expect(() => assign(away.k, away.state, { who: HAND.amy, job: 'work:j_tw_porter' })).not.toThrow(/contract/)
+  })
+})
+
+// 拿掉一個功能的探針（M5 收尾修正批乙 8；審查建議 5）：八個新功能各拿掉一次，呼叫其餘功能的畫面資料函式與五個入口的「…Block」
+// （開頻道、時段直播、發文、上架、開一集），只准回傳東西或丟 ActionBlocked。相依的功能（沒有 media 時 channel／social／opinion／idol 的入口；沒有 channel 時 live／idol）都在裡面。
+describe('M5：拿掉一個功能，其餘功能的畫面資料與五個入口的擋下原因只准回傳或丟 ActionBlocked', () => {
+  it.each(NEW)('拿掉 %s', (id) => {
+    const { game: g } = makeBodyGame({ without: [id], world: mediaWorld() })
+    const k = g.k
+    const s = g.state
+    const calls: Array<[string, () => unknown]> = [
+      ['mediaView', () => mediaView(k, s)], ['materialsOf', () => materialsOf(k, s)],
+      ['channelView', () => channelView(k, s)], ['showOptions', () => showOptions(k, s)],
+      ['liveView', () => liveView(k, s)], ['socialView', () => socialView(k, s)], ['feedView', () => feedView(k, s)], ['postSources', () => postSources(k, s)],
+      ['opinionView', () => opinionView(k, s)], ['idolView', () => idolView(k, s)], ['singBlocks', () => singBlocks(k, s)],
+      ['awayView', () => awayView(k, s)], ['awayOptions', () => awayOptions(k, s, 'pc')],
+      ['homeView', () => homeView(k, s)], ['listings', () => listings(k, s)], ['roomsView', () => roomsView(k, s)], ['stashView', () => stashView(k, s)], ['comfortView', () => comfortView(k, s)], ['peopleView', () => peopleView(k, s)],
+      ['boardView', () => boardView(k, s)],
+      // 五個入口
+      ['openBlock', () => openBlock(k, s, '探針頻道')], ['slotPreview', () => slotPreview(k, s, { kind: 'chat', hours: 2 })], ['postBlock', () => postBlock(k, s, 'ft1')],
+      ['uploadBlock', () => uploadBlock(k, s, { ref: 'ft1' })], ['airBlock', () => airBlock(k, s, { show: 'talk' })],
+    ]
+    const crashes: string[] = []
+    for (const [name, fn] of calls) {
+      try { fn() } catch (e) { if ((e as Error).name !== 'ActionBlocked') crashes.push(`${name}：${(e as Error).name}：${(e as Error).message.slice(0, 100)}`) }
+    }
+    expect(crashes).toEqual([])
   })
 })

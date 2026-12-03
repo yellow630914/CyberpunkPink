@@ -8,12 +8,14 @@
 // - 回來時：被活動擋下（k.activity.blockOf 的 commit:text.fill）或那一格不在了（input 回 null）就丟掉；最新一條任務鏈還在跑（commit 會丟錯）就先留著，等下一次畫面更新（Game.notify）再套。
 // - apply 回來的變更由外殼再驗一次：只收 ext、actor.ext、narration；整份提交在一次 commitAtomic 裡，前後把狀態裡所有的數字與布林攤平比對（numericDiff），
 //   除了流水號與這一份報告自己，一個都不能變；變了整份丟掉、狀態不動、探針記 text.reject。
+// - apply 回 []（沒有東西要寫）就直接丟掉（探針 text.drop，reason empty），不提交空報告。
+// - limits 可以是照狀態與 ref 算的函式（limitsOf）：算不出來或格式不對，這一格當現在寫不了（探針 text.skip，reason bad_limits）。
 // - 回退、讀檔、開新局、關掉 AI 時還在跑的被取消、排著的與留著的丟掉（drop）。
 
 import type { GameState, Report, ReportDraft, ReportText } from '../core/types'
 import type { Kernel } from '../core/kernel'
 import type { TextOut, TextSlotDef } from '../core/action/texts'
-import { TEXT_FILL_ACTION, numericDiff, textChangeProblems } from '../core/action/texts'
+import { TEXT_FILL_ACTION, limitsOf, numericDiff, textChangeProblems } from '../core/action/texts'
 import { commitAtomic, guardHooks } from '../core/state/commit'
 import { clone } from '../core/util/clone'
 import type { AiSettings, ProviderHub } from './ai/settings'
@@ -40,7 +42,7 @@ export interface TextHost {
 }
 
 /** 為什麼沒有寫回（探針 text.skip、text.drop、text.reject 的 reason）。 */
-export type TextSkip = 'no_slot' | 'off' | 'gone' | 'no_provider' | 'failed' | 'blocked' | 'stale' | 'bad_apply' | 'bad_ops' | 'numbers' | 'rejected'
+export type TextSkip = 'no_slot' | 'off' | 'gone' | 'no_provider' | 'failed' | 'blocked' | 'stale' | 'bad_apply' | 'bad_ops' | 'numbers' | 'rejected' | 'bad_limits' | 'empty'
 
 class NumbersChanged extends Error {
   constructor(public readonly paths: string[]) {
@@ -123,12 +125,19 @@ export class TextFiller {
     if (!settings.ai || !textOn(settings, def.id)) return void this.probe('text.skip', { slot: def.id, ref, reason: 'off' satisfies TextSkip })
     const inp = this.inputOf(def, ref)
     if (!inp) return void this.probe('text.skip', { slot: def.id, ref, reason: 'gone' satisfies TextSkip })
+    // 這一格現在的限制（limits 可以是照狀態算的函式）：算不出來或格式不對，這一格現在寫不了
+    let limits: ReturnType<typeof limitsOf>
+    try {
+      limits = guardHooks(this.host.k, state, 'text.limits', () => limitsOf(def, state, ref))
+    } catch (e) {
+      return void this.probe('text.skip', { slot: def.id, ref, reason: 'bad_limits' satisfies TextSkip, error: (e as Error)?.message ?? String(e) })
+    }
     const adult = def.adult?.(state, ref) === true
     if (this.host.hub.resolve(settings, TEXT_TASK, { adult }) === null) return void this.probe('text.skip', { slot: def.id, ref, reason: 'no_provider' satisfies TextSkip })
     const task = this.host.tasks.get(TEXT_TASK)
     if (!task) throw new Error('沒有註冊 text 這個 AI 任務')
     const input: TextInput = {
-      slot: def.id, describe: def.describe, limits: clone(def.limits), context: clone(inp.context), names: [...inp.names],
+      slot: def.id, describe: def.describe, limits: clone(limits), context: clone(inp.context), names: [...inp.names],
       roster: Object.values(state.actors).map((a) => a.name),
     }
     const ac = new AbortController()
@@ -181,6 +190,8 @@ export class TextFiller {
     }
     const bad = textChangeProblems(changes)
     if (bad.length > 0) return void this.probe('text.reject', { slot: def.id, ref, reason: 'bad_ops' satisfies TextSkip, problems: bad })
+    // 沒有東西要寫（apply 回 []：例如這一次沒有句子可補）：不提交空報告、不推進流水號
+    if ((changes as unknown[]).length === 0) return void this.probe('text.drop', { slot: def.id, ref, reason: 'empty' satisfies TextSkip })
     const draft: ReportDraft = {
       kind: 'system', action: TEXT_FILL_ACTION, location: clone(state.location), party: [], timeline: [],
       changes: clone(changes as ReportDraft['changes']),

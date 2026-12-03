@@ -329,6 +329,7 @@ export class Game {
    * 核心內建的兩個：
    * - 戰鬥中只能做戰鬥的事（戰鬥的每一步、結束的結算、重來）：別的報告、別的任務鏈、走地圖都擋下。
    * - 有等著選的戰敗時，只能三選一：重來、回到快照，或提交一份把開打前的快照丟掉的報告（接受結果）。
+   * - 例外：system 的 text.fill（AI 補寫的文字，不能動數字）在兩種情況下都收（commit:text.fill 放行）。
    * 其餘的活動（事件、成人場景、委託副本）由功能登記。
    * doing：chain:<鏈的 id>、commit:<報告的 action>、<種類>.start、battle.retry、rewind:<快照的種類>、grid.enter、grid.move。
    * launch：問的是「開一段活動」時，要開的是哪一段（帶條件的放行看它的 origin：戰敗只放自己開的事件與戰鬥）。
@@ -357,7 +358,7 @@ export class Game {
    * 提交一份程式結算的報告（不經過 AI 的動作：建角的確認、買賣、穿脫……）。
    * 預設留一步回退；opts.attach 是併進最新一樓、不另留回退。第二個參數給字串就是 label。
    * 不合法時丟 ChangeError：狀態完全不變，能回退的步數也不變。任務鏈還在跑的時候不能提交（丟錯）。
-   * 戰鬥中、或有等著選的戰敗時，別的報告不收：丟 ActionBlocked（reason 是給玩家看的原因；見 blockOf），狀態不變。
+   * 戰鬥中、或有等著選的戰敗時，別的報告不收（system 的 text.fill 例外）：丟 ActionBlocked（reason 是給玩家看的原因；見 blockOf），狀態不變。
    * 這之後，更早套用的那條鏈就不能再重試、重擲（只能回退）：重試會把這一份提交一起抹掉。
    * 停在半路等玩家的鏈則作廢（和開始新的行動一樣）。
    * 報告帶 launch（dev/adr/0016）：提交之後照順序開那些活動，開出來的報告接在回傳的後面；和這份報告是同一步回退、不另算一個回合。
@@ -664,7 +665,7 @@ export class Game {
 
   /**
    * 判讀：把玩家寫的一段文字判成功能宣告（k.intents）的封閉清單裡的值。唯讀：不改狀態、不提交任何東西、不碰亂數；功能的入口照常收 picks（例：時段直播的 plan）。
-   * - AI 關著、這個判讀被設定關掉（intentOn）、沒有服務商（成人路由沒有來源也一樣）、玩家沒寫字：不發請求，直接回功能宣告的 fallback（source: 'fallback'）。
+   * - AI 關著、這個判讀被設定關掉（intentOn）、沒有服務商（成人路由沒有來源也一樣）、玩家沒寫字（判讀宣告 askWithoutText 的除外）：不發請求，直接回功能宣告的 fallback（source: 'fallback'）。
    * - 否則跑 intent 這個任務：玩家的文字原樣放進 <request>；結果過 k.intents.check，有問題帶著錯誤重試一次，還是不過、逾時、被拒絕（softFail）都走 fallback，
    *   problems 是那一次失敗的每一條原因。回傳的 picks 一定在清單裡。
    * - 清單照呼叫當下的狀態算（同一個判讀在不同狀態下收的值不一樣）；ctx 是功能自己帶的情境，原樣交給 fields、fallback、adult。
@@ -685,7 +686,7 @@ export class Game {
       if (bad.length > 0) throw new Error(`判讀 ${id} 的 fallback 自己就過不了清單：${bad.join('；')}`)
     }
     const settings = this.settings
-    const live = settings.ai && intentOn(settings, id) && text.trim() !== '' && this.hub.resolve(settings, INTENT_TASK, { adult }) !== null
+    const live = settings.ai && intentOn(settings, id) && (text.trim() !== '' || def.askWithoutText === true) && this.hub.resolve(settings, INTENT_TASK, { adult }) !== null
     if (!live) return { picks: fallback, source: 'fallback' }
     const task = this.tasks.get(INTENT_TASK)!
     const out = await runTask(this.taskEnv, task, { id, describe: def.describe, fields, text, fallback }, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })

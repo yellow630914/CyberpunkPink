@@ -15,7 +15,7 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import type { AiRequest, EffectCtx, GameState } from '../../src'
-import { ADVERSARIAL_MODES, askedMatches, checkIntentPicks, checkTextOut, clone, effectCtx, inputOf, meterOf, sectionOf, textLength } from '../../src'
+import { ADVERSARIAL_MODES, askedMatches, checkIntentPicks, checkTextOut, clone, effectCtx, inputOf, limitsOf, meterOf, sectionOf, textLength } from '../../src'
 import type { IntentField } from '../../src'
 import { ANCHOR_BUDDY, MEDIA_SETUPS, observed, setMeter, standAt } from '../../src/testkit'
 import { readLive, slotStart } from '../../src/features/live'
@@ -584,7 +584,8 @@ describe('邊界 AI_TASKS 4.8：判讀的驗證（checkIntentPicks，純函式�
     expect(ok(['a'])).toBe(true)
     expect(ok(['a', 'b', 'c'])).toBe(true)
     expect(ok(['a', 'b', 'c', 'd'])).toBe(false)
-    expect(ok(['a', 'a'])).toBe(false)
+    expect(ok(['a', 'a'])).toBe(true) // 重複的值先去重再比個數（M5 收尾修正批），去重之後在 1～3 內
+    expect(ok(['a', 'a', 'b', 'b', 'c', 'c', 'd'])).toBe(false) // 去重之後 4 個，超過上限
     expect(ok(['zz'])).toBe(false)
     expect(checkIntentPicks({ t: f }, { t: ['a'], u: ['a'] }).problems.length).toBeGreaterThan(0)
     // 空的清單、min 0（cut_angle 沒有選得了的角度時）：只收空的
@@ -668,12 +669,13 @@ describe('邊界 AI_TASKS 4.8：文字槽的驗證（checkTextOut，純函式；
 
   it('實際登錄的九個文字槽：欄位與上限逐列對 AI_TASKS 4.8 節的表', () => {
     const g = fresh()
-    const got = Object.fromEntries(g.k.texts.list().map((t) => [t.id, t.limits]))
+    // limits 可以是照狀態算的函式（stream_goal：句數等於這一場的目標數；沒有這一場時給備用的範圍 [1, 10]）：用 limitsOf 取現在的限制
+    const got = Object.fromEntries(g.k.texts.list().map((t) => [t.id, limitsOf(t, g.state, 'none')]))
     expect(got).toEqual({
       footage_caption: { title: { max: 20 }, blurb: { max: 60 } },
       clip_caption: { title: { max: 30 }, intro: { max: 100 } },
       stream_goal: { goals: { max: 30, lines: [1, 10] } },
-      stream_chat: { lines: { max: 20, lines: [1, 5] } },
+      stream_chat: { lines: { max: 20, lines: [0, 5] } },
       post_text: { text: { max: 80 }, comments: { max: 30, lines: [1, 5] } },
       feed_text: { text: { max: 60 } },
       pr_line: { line: { max: 40 } },

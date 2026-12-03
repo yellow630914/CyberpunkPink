@@ -25,8 +25,9 @@ export function battleSetupWithOrigin(setup: BattleSetup, origin: Origin): Battl
 const battleActivity: ActivityDef = {
   kind: 'battle', owner: 'core', order: 0,
   active: (s: GameState) => (s.battle ? { id: s.battle.id, label: '戰鬥' } : null),
-  // 戰鬥的每一步與結束的結算（battle_end 這條鏈）、重來
-  allow: ['battle.', 'commit:battle.'],
+  // 戰鬥的每一步與結束的結算（battle_end 這條鏈）、重來；
+  // 例外：system 的 text.fill（AI 補寫的文字已經保證不動數字，戰鬥直播的 stream_goal、stream_chat 在戰鬥中也要寫得回去；使用者 2026-12-02）
+  allow: ['battle.', 'commit:battle.', 'commit:text.fill'],
   allows: (_s, doing) => doing === 'chain:battle_end',
   reason: () => '正在戰鬥，先把這一場打完。',
   start(k, state, setup, origin) {
@@ -47,8 +48,8 @@ const defeatActivity: ActivityDef = {
     const p = pendingDefeat(s)
     return p ? { id: p.snapshot, label: '戰敗的三個選擇' } : null
   },
-  // 重來；或提交一份把開打前的快照丟掉的報告（接受結果）
-  allow: [],
+  // 重來；或提交一份把開打前的快照丟掉的報告（接受結果）；例外：system 的 text.fill（不能動數字；等著三選一時戰鬥直播的字還要寫得回去）
+  allow: ['commit:text.fill'],
   allows: (_s, doing, draft) => doing === 'battle.retry' || !!draft?.changes.some((c) => c.op === 'snapshot.drop' && c.kind === 'battle'),
   reason: () => '先在戰敗的三個選擇裡選一個：接受結果、重來這場戰鬥，或回到這個階段開始時。',
 }

@@ -830,19 +830,33 @@ describe('opinion：被對手帶走（face 模式）先開戰敗事件', () => {
 describe('opinion：被對手帶走（solo 模式，沒有副本）', () => {
   const startSolo = (g: OG, foe = 'pr_gang'): void => void g.commit(startWar(g.k, g.state, { topic: TOPIC as never, foe }))
 
-  it('一樣先開戰敗事件；戰役照舊結算（交回 lost 帶 captured），同一份報告多帶 launch；沒有開戰前的快照，所以沒有「重來」', () => {
+  it('一樣先開戰敗事件；戰役照舊結算（交回 lost 帶 captured），同一份報告多帶 launch；開戰時留了快照，所以有「重來」（M5 收尾修正批乙 11）', () => {
     const g = makeOp()
     startSolo(g)
     expect(W(g)!.mode).toBe('solo')
+    expect(g.state.snapshots.map((s) => s.kind)).toEqual(['opinion'])
     const reports = gotCaught(g)
     expect(actions(reports)).toEqual(['opinion.visit', 'defeat.pending', 'event.open'])
     expect(W(g)).toBeNull()
     expect(OP_ENDS).toHaveLength(1)
     expect(OP_ENDS[0]).toMatchObject({ kind: 'opinion', outcome: 'lost', result: { captured: true, by: 'visit' } })
-    expect(opPending(g)).toMatchObject({ event: 'df_beta', faction: 'f_beta', origin: { by: 'shell' }, entry: { reason: 'opinion_captured', who: g.state.pc, where: 'd_a' } })
-    expect(opPending(g).entry).not.toHaveProperty('retry')
-    expect(view(g).choices.find((c) => c.id === 'retry')).toMatchObject({ can: false })
-    expect(view(g).choices.find((c) => c.id === 'stage')).toMatchObject({ can: false })
+    expect(opPending(g)).toMatchObject({ event: 'df_beta', faction: 'f_beta', origin: { by: 'shell' }, entry: { reason: 'opinion_captured', who: g.state.pc, where: 'd_a', retry: 'opinion' } })
+    expect(view(g).choices.find((c) => c.id === 'retry')).toMatchObject({ can: true })
+    expect(view(g).choices.find((c) => c.id === 'accept')).toBeDefined() // 接受要等事件演完（下一條）
+  })
+
+  it('solo 被帶走：「重來」回到開戰前（不在戰役中、結算的東西沒有了、快照種類 opinion 被收走）；face 的既有行為不變', () => {
+    const g = makeOp()
+    const before = JSON.stringify({ ext: g.state.ext, money: g.state.money, flags: g.state.flags })
+    startSolo(g)
+    expect(W(g)).not.toBeNull()
+    gotCaught(g)
+    const reports = g.commit(retryDefeat(g.k, g.state))
+    expect(reports.some((r) => r.action === 'rewind')).toBe(true)
+    expect(W(g)).toBeNull()
+    expect(defeatOf(g.state)).toBeNull()
+    expect(JSON.stringify({ ext: g.state.ext, money: g.state.money, flags: g.state.flags })).toBe(before)
+    expect(g.state.snapshots).toEqual([])
   })
 
   it('接受：發起的人（shell）收到戰敗的 activity.end，戰敗收掉；不會有副本失敗的回退', () => {

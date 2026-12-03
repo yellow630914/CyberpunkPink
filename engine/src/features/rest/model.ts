@@ -5,7 +5,7 @@
 // 不碰登錄表（登記在 index.ts）。
 //
 // 內容種類：
-//   rest_rule   { id: 'default', ... }：蓋掉下面 DEFAULT_REST_RULES 的數字（deposit_weeks、lock_weeks、rent_order 三個鍵現在是 home 讀的，資料還寫在這裡，M5-data-rules 會搬到 home_rule）
+//   rest_rule   { id: 'default', ... }：蓋掉下面 DEFAULT_REST_RULES 的數字（deposit_weeks、lock_weeks、rent_order 三個鍵已經搬到 home_rule：這裡不再有、舊資料還寫著時 ruleWarnings 給一句警告，不擋載入）
 //   facility_type 多讀的欄位（種類本身是 world 的）：sleep: { rate: 0～1 的回復率, cost: 一晚的價錢 }
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
@@ -16,16 +16,9 @@ export const OWNER = 'rest'
 export const EXT = 'rest'
 export const RULE_KIND = 'rest_rule'
 export const BLOCK_KIND = 'block'
-/** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0；家的舒適度與藥的被動效果加 provider） */
+/** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0；藥的被動效果加 provider；家的舒適度走掛點 rest.sleep_bonus，因為它要看這一覺睡在哪） */
 export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
 export const FACILITY_TYPE_KIND = 'facility_type'
-/**
- * 睡覺時放在「傳給衍生數值與 rest.done 的狀態副本」上的旗標：這一覺睡在哪一處（'home'、'facility'、'wild'；不寫進存檔）。
- * 住處的加成（舒適度、睡醒的狀況）只套在睡在家或安全屋的時候（DOWNTIME 2.3；使用者 2026-12-02）；home 看這個旗標，不 import rest。
- * 暫定做法：rest.done 的內容還沒有「睡在哪」這一格（核心的 HookMap），先用旗標傳；核心補上之後換掉。
- */
-export const SLEEPING_AT_FLAG = 'rest.sleeping_at'
-
 export type Pool = 'cred' | 'cash'
 export type Level = 0 | 1 | 2 | 3
 export const LEVELS: readonly Level[] = [0, 1, 2, 3]
@@ -60,30 +53,30 @@ export interface RestRules {
   home_rates: Record<string, number>
   /** 生命值低於這個比例而且沒有處理過：睡一覺最多回到這個比例（DOWNTIME 2.2 的「一半」） */
   hurt_ratio: number
-  /**
-   * 下面三個鍵是住處的規則，M5-home-base 起由 features/home 讀（home_rule 的同名鍵）：租的時候先付幾週的房租當押金、房租欠幾週門鎖被換掉、房租在每週帳單裡排第幾項。
-   * 這裡留著只因為規則表的資料（engine/data/rules/rest_rules.json）還寫在 rest_rule 裡；home 在 home_rule 沒寫時退回讀這裡的值。M5-data-rules 搬完就拿掉。
-   */
-  deposit_weeks: number
-  lock_weeks: number
-  rent_order: number
 }
 
 export const DEFAULT_REST_RULES: RestRules = {
   breath_minutes: 60, breath_hp: 2, breath_hp_min: 1, breath_heals: 2,
   sleep_minutes: 480, sleep_gap_hours: 16,
   wild_rate: 0.1, home_rates: { 0: 0.25, 1: 0.55, 2: 0.6, 3: 0.6 }, hurt_ratio: 0.5,
-  deposit_weeks: 2, lock_weeks: 2, rent_order: 1,
 }
 
 const INT_FIELDS: Array<[keyof RestRules, number, number]> = [
   ['breath_minutes', 1, 1440], ['breath_hp', 0, 1000], ['breath_hp_min', 0, 1000], ['breath_heals', 0, 1000],
-  ['sleep_minutes', 1, 1440], ['sleep_gap_hours', 0, 1000], ['deposit_weeks', 0, 52], ['lock_weeks', 1, 52], ['rent_order', 1, 10],
+  ['sleep_minutes', 1, 1440], ['sleep_gap_hours', 0, 1000],
 ]
 const RATIO_FIELDS: Array<keyof RestRules> = ['wild_rate', 'hurt_ratio']
 
 const isRatio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
 export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 搬到 home_rule 的三個鍵（M5-data-rules；DOWNTIME 7.2、5.1 節）。 */
+export const MOVED_RULE_KEYS = ['deposit_weeks', 'lock_weeks', 'rent_order'] as const
+
+/** 舊資料包的 rest_rule 還寫著搬走的鍵時，每個鍵一句警告（不擋載入：舊資料才載得進來）。純函式。 */
+export function ruleWarnings(e: Record<string, unknown>): string[] {
+  return MOVED_RULE_KEYS.filter((key) => e[key] !== undefined).map((key) => `${RULE_KIND}/${String(e.id)}：${key} 這個鍵搬到 home_rule 了（rest 不再讀它；請改寫在 home_rule 裡，home 在 home_rule 沒寫時暫時還會退回讀這裡的值）。`)
+}
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []

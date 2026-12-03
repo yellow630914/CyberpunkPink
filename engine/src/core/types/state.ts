@@ -61,8 +61,12 @@ export interface Actor {
   afterglow: number
   /** 沉溺 */
   sink: number
-  /** 暫時的狀態（EVENTS 2.4.1 節）：id 與到期的時間（總分鐘數；沒有就是不會自己消退） */
-  conditions: Array<{ id: string; until?: number }>
+  /**
+   * 暫時的狀態（EVENTS 2.4.1 節）：id 與到期的時間（總分鐘數；沒有就是不會自己消退）。
+   * by、note 是共用的狀況 busy 用的（M5 收尾修正批）：by 是哪個功能放的（channel、home、away……），note 是給玩家看的「在忙什麼」（一個名詞片語，例：「頻道的製作」「店面的店長」「派去收帳」；最長 40 字）；
+   * 沒有 by、note 的舊 busy 照舊有效。讀的人用 busyBy（core/state/busy.ts）。
+   */
+  conditions: Array<{ id: string; until?: number; by?: string; note?: string }>
   ext: Record<string, unknown>
 }
 

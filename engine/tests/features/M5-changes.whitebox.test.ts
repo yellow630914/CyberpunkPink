@@ -145,9 +145,6 @@ function mutations(change: Change): Array<{ label: string; change: Change }> {
   return out
 }
 
-/** 已知會丟例外的（dev/bugs 有報告；修好之後清掉）：B046 media.stage 的 add.cut 沒驗是不是字串陣列，validate 放行、apply 丟 TypeError。 */
-const KNOWN = (key: string): boolean => key.startsWith('media.stage add.cut←')
-
 const hasNaN = (v: unknown, depth = 0): boolean => {
   if (typeof v === 'number') return !Number.isFinite(v)
   if (depth > 8 || !v || typeof v !== 'object') return false
@@ -207,7 +204,7 @@ describe('白箱 M5 變更：validate 不丟例外；放行的 apply 也不丟�
     }
     expect(passed).toBeGreaterThan(100)
     expect(calls).toBeGreaterThan(3000)
-    expect([...throws].filter((x) => !KNOWN(x)).slice(0, 20), `丟例外的（共 ${throws.size}）`).toEqual([])
+    expect([...throws].slice(0, 20), `丟例外的（共 ${throws.size}）`).toEqual([])
     expect([...badState].slice(0, 20)).toEqual([])
     expect([...nans].slice(0, 20)).toEqual([])
   })

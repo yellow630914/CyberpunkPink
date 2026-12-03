@@ -17,10 +17,13 @@ export const REST_KINDS: readonly RestKind[] = ['breath', 'sleep', 'stage']
 /**
  * 發 rest.done，把每個處理函式回傳的變更照順序接起來（沒有人聽就是空的）。state 是休息做完之前的狀態，唯讀
  * （嚴格模式會抓處理函式偷改）。回傳的變更格式不對（不是 { op } 的陣列）丟錯，訊息寫出是誰回傳的。
+ * spot 是睡在哪一處（只有睡覺帶；功能自己的識別，rest 用 home、facility、wild；DOWNTIME 2.3 節「睡在哪」）：給了就一起交給處理函式，
+ * 不用再靠狀態副本上的旗標傳（M5 收尾修正批）。給了就要是非空字串。
  */
-export function restDone(k: StateKernel, state: GameState, kind: RestKind): Change[] {
+export function restDone(k: StateKernel, state: GameState, kind: RestKind, spot?: string): Change[] {
   if (!REST_KINDS.includes(kind)) throw new Error(`rest.done：休息的種類只能是 ${REST_KINDS.join('、')}（拿到 ${String(kind)}）`)
-  const results = guardHooks(k, state, 'rest.done', () => k.hooks.run('rest.done', { state, kind }))
+  if (spot !== undefined && (typeof spot !== 'string' || !spot)) throw new Error('rest.done：spot（睡在哪）要是非空字串')
+  const results = guardHooks(k, state, 'rest.done', () => k.hooks.run('rest.done', { state, kind, ...(spot !== undefined ? { spot } : {}) }))
   const out: Change[] = []
   for (const { owner, result } of results) {
     const list = result as unknown

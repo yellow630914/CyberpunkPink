@@ -79,7 +79,7 @@ export function guardHooks<T>(k: StateKernel, state: GameState, names: string, r
 }
 
 /**
- * 報告上的文字槽代辦與觸發點的格式檢查（報告自己帶的、report.before 的掛鉤補的都用這一套）：
+ * 報告上的文字槽代辦與觸發點的格式檢查（report.before 的掛鉤替報告補的 texts、triggers 用它；報告自己帶的壞代辦照舊由外殼容忍：記一筆探針、不丟錯）：
  * texts 是 { slot, ref } 的陣列（兩個都是非空字串）、triggers 是 { point, where? } 的陣列（point 非空字串，where 沒有就算了、有的話要是物件）。
  * 回傳問題的清單（每條一句話）；undefined 與空陣列都算沒事。
  */
@@ -131,9 +131,6 @@ function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
       }
     }
   })
-  // 報告的文字槽代辦與觸發點（自己帶的加上掛鉤補的）：格式不對整份不收
-  const agenda = agendaProblems(d.texts, d.triggers)
-  if (agenda.length) throw new ChangeError([`報告的${agenda.join('、')}`])
   // 所有角色都是成年人：報告裡任何深度有低於 18 的年齡，整份不收（和讀檔同一條底線，所以提交得進去的一定讀得回來）
   const young = underageAt(d)
   if (young.length) throw new ChangeError([`所有角色都是成年人：報告裡有低於 18 的年齡（${young.slice(0, 3).join('、')}）`])

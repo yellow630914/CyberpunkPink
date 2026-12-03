@@ -1,7 +1,7 @@
 // 冒煙 M5・分層檢查與掛點表（dev/work/M5-smoke.md 第 5 點；dev/adr/0020 第十三節）：
 //   八個新功能（media、channel、live、social、opinion、idol、away、home）只 import 核心、彼此沒有互相 import；`features/` 沒有 import `shell/`；`ui/` 的引擎入口只經由 `@engine/src`；
 //   掛點表上的每一個掛點名字對一次程式：宣告的那一方有 `declare module`、回答的那一方沒有 import 宣告的那一方（上一條的核心只 import 保證），問的與答的 id 對得上。
-// 對不上的列：不改程式，記成 it.fails 並寫 bug 報告（dev/bugs/2026-12-02-B043、B044）。
+// 對不上的列：不改程式，記成 it.fails 並寫 bug 報告（dev/bugs/2026-12-02-B043；B044 已修，M5 收尾修正批乙）。
 
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -97,8 +97,8 @@ describe('第十三節的掛點表', () => {
     { hook: 'media.cameras', declare: 'media', answer: ['media'] },
     { hook: 'channel.episode', declare: 'channel', answer: ['idol'] },
     { hook: 'social.feed', declare: 'social', answer: [] },
-    { hook: 'opinion.passives', declare: 'opinion', answer: ['abilities', 'idol'] },
-    { hook: 'opinion.open', declare: 'opinion', answer: ['abilities', 'idol'] },
+    { hook: 'opinion.passives', declare: 'opinion', answer: ['abilities', 'channel', 'idol'] },
+    { hook: 'opinion.open', declare: 'opinion', answer: ['abilities', 'channel', 'idol'] },
     { hook: 'opinion.moves', declare: 'opinion', answer: ['abilities'] },
     { hook: 'opinion.check', declare: 'opinion', answer: ['opinion'] },
     { hook: 'away.jobs', declare: 'away', answer: ['home', 'idol'] },
@@ -128,10 +128,11 @@ describe('第十三節的掛點表', () => {
     expect(bad).toEqual([])
   })
 
-  // B044：0020 第十三節的表寫「channel 也答 channel.episode、opinion.moves/passives/open；abilities 也答 channel.episode」，程式裡沒有這幾個答覆（abilities 走的是衍生數值 episode_bonus）
-  it.fails('B044：表上寫 channel 答 opinion.moves、opinion.passives、opinion.open，abilities 答 channel.episode：程式裡這幾個答覆都有', () => {
-    for (const hook of ['opinion.moves', 'opinion.passives', 'opinion.open']) expect(owners(hook), hook).toContain('channel')
-    for (const hook of ['opinion.moves']) expect(owners(hook), hook).toContain('idol')
-    expect(owners('channel.episode')).toContain('abilities')
+  // B044（已修）：0020 第十三節的表照程式改過——channel.episode 只有 idol 答（abilities 走衍生數值 episode_bonus）、opinion.moves 只有 abilities 答（招是技能樹上的技能）；
+  // channel 補答 opinion.passives（製作、公關、串流伺服器）與 opinion.open（線人）。
+  it('B044：channel 答 opinion.passives、opinion.open；opinion.moves 只有 abilities；channel.episode 只有 idol', () => {
+    for (const hook of ['opinion.passives', 'opinion.open']) expect(owners(hook), hook).toContain('channel')
+    expect(owners('opinion.moves')).toEqual(['abilities'])
+    expect(owners('channel.episode')).toEqual(['idol'])
   })
 })

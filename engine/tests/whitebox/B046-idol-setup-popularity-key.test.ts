@@ -1,18 +1,18 @@
 // B046（cpp-tester-whitebox，M5 白箱）：情境 MEDIA_SETUPS.idol（具名 m5_idol）建不起來——人氣量表的鍵寫成 '_'，人氣是照人記的。
 // 重現：tests/whitebox/fixtures/B046-idol-setup-popularity-key.json；報告：dev/bugs/B046-idol-setup-popularity-key.md。
-// 修好之後把 it.fails 改成 it。
+// M5 收尾修正批修好了，it.fails 已改成 it。
 
 import { describe, expect, it } from 'vitest'
 import { meterOf } from '../../src'
 import { IDOL_BUDDY, MEDIA_SETUPS, makeM5Named } from '../../src/testkit'
 
 describe('B046：偶像情境建得起來', () => {
-  it.fails('MEDIA_SETUPS.idol() 不丟錯，夥伴偶像的人氣是 45', () => {
+  it('MEDIA_SETUPS.idol() 不丟錯，夥伴偶像的人氣是 45', () => {
     const t = MEDIA_SETUPS.idol()
     expect(meterOf(t.game.k, t.game.state, 'popularity', IDOL_BUDDY)).toBe(45)
   })
 
-  it.fails('具名情境 m5_idol 建得起來（種子重播用）', () => {
+  it('具名情境 m5_idol 建得起來（種子重播用）', () => {
     expect(() => makeM5Named('m5_idol', { seed: 8 })).not.toThrow()
   })
 

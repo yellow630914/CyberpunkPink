@@ -2,8 +2,8 @@
 // 一個判讀、兩個文字槽，全都只「宣告」：AI 只挑清單裡的值、只換字，不改任何數字（核心與外殼各擋一層）。
 //   判讀  live_plan   玩家寫的一段話 → 標籤（0～2 個）與表演方向（三種加「不特別」）。入口不變：介面拿結果交給 planOfPicks，當 slotStart 的 plan。
 //                     數字照方向查表（directionMods），天生夾在 ±custom.check 檢定、±custom.heat 熱度以內，AI 不給數字。
-//   文字槽  stream_goal  開播的報告（live.go）帶代辦：每個目標一句說法，換掉 GoalRow.text；目標的 id、種類、數字、次數都不在可以寫的欄位裡。
-//           stream_chat  有亮點的那一份報告的一批彈幕（1～5 句、每句 20 字以內）：寫進 session.chat（最近 15 句，只給畫面）。
+//   文字槽  stream_goal  開播的報告（live.go）帶代辦：每個目標一句說法（句數剛好等於這一場的目標數：limits 是照狀態算的函式），換掉 GoalRow.text；目標的 id、種類、數字、次數都不在可以寫的欄位裡。
+//           stream_chat  有亮點的那一份報告的一批彈幕（0～5 句、每句 20 字以內）：寫進 session.chat（最近 15 句，只給畫面）。
 //                        ref 是 <場>@<報告 id>。亮點是別的功能的報告（戰鬥、場景、副本）裡的事，report.before 的回答放不了 texts，
 //                        所以由介面（外殼）在報告之後對 liveChatRefs(state) 呼叫 Game.fillTexts('stream_chat', refs)（回報裡寫了缺的介面）。
 // 這兩個文字槽寫回去用一次 ext 變更整份換 state.ext.live（apply 是純函式：先讀出新的複本再改）。
@@ -22,11 +22,14 @@ export const CHAT_SLOT = 'stream_chat'
 /** 方向欄裡「不特別」的值（plan 不帶 direction） */
 export const NO_DIRECTION = 'none'
 
-/** 目標的說法：每句的字數上限（工單沒寫，暫定 30）與一場最多幾條（lines 的上限；數量要剛好等於這一場的目標數，否則整格不寫回）。 */
+/**
+ * 目標的說法：每句的字數上限（工單沒寫，暫定 30）。句數要剛好等於這一場的目標數，否則整格不寫回：limits 是函式，照這一場的目標數算（[n, n]）；
+ * GOAL_LINES_MAX 是找不到這一場時的備用上限（M5 收尾修正批以前的固定範圍 [1, 10]）。
+ */
 export const GOAL_LINE_MAX = 30
 export const GOAL_LINES_MAX = 10
-/** 彈幕：每批句數與每句字數（工單：1～5 句、每句 20 字以內）。 */
-export const CHAT_LINES: [number, number] = [1, 5]
+/** 彈幕：每批句數與每句字數（0～5 句、每句 20 字以內；這一次沒有亮點可以說的就是 0 句：M5 收尾修正批把下限從 1 放寬成 0）。 */
+export const CHAT_LINES: [number, number] = [0, 5]
 export const CHAT_LINE_MAX = 20
 
 const TAG_HINT: Record<string, string> = {
@@ -81,7 +84,12 @@ export function installAi(k: Kernel): void {
 
   k.texts.define({
     id: GOAL_SLOT, owner: OWNER, describe: '替一場直播的每一個直播目標各寫一句給觀眾看的說法（照順序、一個目標一句；意思要和原本的目標一樣，不要加新的條件）。',
-    limits: { goals: { max: GOAL_LINE_MAX, lines: [1, GOAL_LINES_MAX] } },
+    // 句數 = 這一場的目標數（直播的目標開播時就定了）；找不到這一場（input 也會回 null）給備用的範圍
+    limits: (state, ref) => {
+      const s = readLive(state).session
+      const n = s && s.id === ref && s.goals.length > 0 ? s.goals.length : null
+      return { goals: { max: GOAL_LINE_MAX, lines: n === null ? [1, GOAL_LINES_MAX] : [n, n] } }
+    },
     input(state, ref) {
       const s = readLive(state).session
       if (!s || s.id !== ref || s.goals.length === 0) return null

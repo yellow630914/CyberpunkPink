@@ -75,10 +75,14 @@ export class Run {
     return a
   }
 
-  /** 抽 n 張（手牌上限；牌庫抽完就把棄牌洗回去）。回傳抽到的牌 id。 */
-  draw(n: number): string[] {
+  /**
+   * 抽 n 張（預設受手牌上限管；牌庫抽完就把棄牌洗回去）。回傳抽到的牌 id。
+   * `{ cap: false }`：不管手牌上限（開場發牌用：OPINION 第 4 節「開場手牌與上限」——開場可以超過上限，上限只管每回合抽牌那一步）。
+   */
+  draw(n: number, o: { cap?: boolean } = {}): string[] {
     const got: string[] = []
-    for (let i = 0; i < n && this.w.hand.length < this.rules.hand_max; i++) {
+    const capped = o.cap !== false
+    for (let i = 0; i < n && (!capped || this.w.hand.length < this.rules.hand_max); i++) {
       if (this.w.deck.length === 0) {
         if (this.w.discard.length === 0) break
         this.w.deck = this.shuffle(this.w.discard)

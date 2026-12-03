@@ -146,9 +146,12 @@ describe('M5-data-rules：資料和功能的預設一致（逐格）', () => {
 
   it('rest_rule 住處的三個鍵搬到 home_rule：rest_rule 沒有了，睡一覺的回復率還在，home_rule 的值等於 rest 舊預設', () => {
     const rest = restRulesJson[0] as Rec
+    // rest 的預設與格式表也沒有這三個鍵了（M5 收尾修正批）；home_rule 的值就是從前 rest 的預設
+    const OLD_REST_DEFAULTS: Rec = { deposit_weeks: 2, lock_weeks: 2, rent_order: 1 }
     for (const key of ['deposit_weeks', 'lock_weeks', 'rent_order']) {
       expect(rest, key).not.toHaveProperty(key)
-      expect((homeRules(game().k) as unknown as Rec)[key], key).toBe((DEFAULT_REST_RULES as unknown as Rec)[key])
+      expect(DEFAULT_REST_RULES, key).not.toHaveProperty(key)
+      expect((homeRules(game().k) as unknown as Rec)[key], key).toBe(OLD_REST_DEFAULTS[key])
     }
     expect(rest.home_rates).toEqual({ 0: 0.25, 1: 0.55, 2: 0.6, 3: 0.6 })
   })

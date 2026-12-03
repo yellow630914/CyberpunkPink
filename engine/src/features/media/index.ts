@@ -54,7 +54,7 @@ export { mediaView } from './view'
 export type { ClipRow, FootageRow, MediaView, RecordRow } from './view'
 export { DEFAULT_ANGLES, angleOf, anglesOf } from './angles'
 export type { AngleEntry, AngleGroup, CardKind, UploadTemplate } from './angles'
-export { angleOptions, clipNumbers, cut, cutBlock, cutPreview, editPlace, forge, forgeBlock, forgeQuote, partsOf, recut, recutBlock, retitle, retitleBlock } from './cut'
+export { angleOptions, clipNumbers, cut, cutBlock, cutPreview, editPlace, FORGE_TYPES, forge, forgeBlock, forgeQuote, partsOf, recut, recutBlock, retitle, retitleBlock } from './cut'
 export type { AngleOption, CutDetail, CutInput, CutPreview, EditPlace, ForgeInput, ForgeQuote, Numbers, Part, RecutInput } from './cut'
 export { HOUSE_TAG_PREFIX as MEDIA_HOUSE_TAG_PREFIX, UPLOAD_VIA as MEDIA_UPLOAD_VIA, deal, dealBlock, dealTargets, houseOf as materialHouse, keepMaterial, sell, sellBlock, sellPrice, upload, uploadBlock, uploadPreview } from './publish'
 export type { DealOpts, DealSkill, DealTarget, UploadOpts, UploadPreview, UploadVia as MediaUploadVia } from './publish'
@@ -97,7 +97,7 @@ export const mediaFeature: Feature = {
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: mediaValue(blankMedia()) }])
     k.hooks.on('activity.end', OWNER, (p) => onActivityEnd(k, p))
     k.hooks.on('report.before', OWNER, ({ state, draft }) => onMilestone(k, state, draft))
-    k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => onRewind(current, restored))
+    k.hooks.on('rewind.keep', OWNER, ({ current, restored, reason }) => onRewind(current, restored, reason))
     k.hooks.on('media.materials', OWNER, ({ state, kinds }) => materialsOf(k, state, kinds))
     k.hooks.on('media.spend', OWNER, ({ state, ref, how, all }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}) }))
     k.hooks.on('media.record', OWNER, (p) => onRecord(k, p))

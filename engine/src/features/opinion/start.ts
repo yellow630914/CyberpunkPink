@@ -17,7 +17,7 @@ import type { OpOpen } from './hooks'
 import { askOpen, askPassives } from './hooks'
 import type { Cell, KindId, TopicEntry, TopicKindEntry, War, WarCard, WarFoe, WarTopic } from './model'
 import {
-  CELLS, CELL_NAME, MAIN, OPPONENT_KIND, STREET, START_ACTION, TOPIC_KIND, cardCatalog, isCell, cellKey, normalizeCellMap, opinionRules, opponentProblems, oppositeOf, readWar, topicKinds,
+  CELLS, CELL_NAME, MAIN, OPPONENT_KIND, STREET, START_ACTION, TOPIC_KIND, cardCatalog, snapshotChange, isCell, cellKey, normalizeCellMap, opinionRules, opponentProblems, oppositeOf, readWar, topicKinds,
   topicProblems, type OpponentEntry,
 } from './model'
 import { passiveMods, modSum } from './mods'
@@ -47,6 +47,8 @@ export interface OpinionSetup {
   stage?: number
   decisive?: boolean
   employer?: string
+  /** 收買被接受時委託人的好感掉多少（face；沒給用規則 bribe.favor） */
+  bribe_favor?: number
   /** 開場表（face.ts 照 opinion_setup 的 base、from_links 與分支的 open 算好的）：排在 opinion.open 掛點的回答前面 */
   opens?: OpOpen[]
 }
@@ -137,7 +139,7 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
     passives: [], stances: {}, moves_used: {}, marks: {}, out: [], brought: [], fame: fameOf(k, state), links: [...(setup.links ?? [])],
     // 自己發起：不是委託副本、也不是事件（導演）開的
     self: mode !== 'face' && origin.by !== 'director' && origin.by !== 'commission',
-    ...(mode === 'face' ? { face: { commission: setup.commission ?? '', stage: setup.stage ?? 0, decisive: setup.decisive === true, ...(setup.employer !== undefined ? { employer: setup.employer } : {}) } } : {}),
+    ...(mode === 'face' ? { face: { commission: setup.commission ?? '', stage: setup.stage ?? 0, decisive: setup.decisive === true, ...(setup.employer !== undefined ? { employer: setup.employer } : {}), ...(isSafeInt(setup.bribe_favor) && setup.bribe_favor >= 0 ? { bribe_favor: setup.bribe_favor } : {}) } } : {}),
     xcap: [], free_adj: false, bust_shield: 0, defmods: [], cardmods: [], zero_def: [], shield: [], reserved: [],
   }
   // 被動只在開戰時問一次（戰役中途不再問，免得中途換裝備改變規則）；編輯點要算進被動的 ep
@@ -263,8 +265,10 @@ export function startDraft(k: Kernel, state: GameState, setup: OpinionSetup, ori
     if (o.foe_pr_first) w.foe_state.pr_mod = (w.foe_state.pr_mod ?? 0) - o.foe_pr_first
     run.note(`${o.line}。`.replace(/。+$/, '。'), { tag: 'opinion.open', data: { owner: o.owner, ...(o.voice ? { voice: o.voice } : {}), ...(o.wind ? { wind: o.wind } : {}), ...(taken.length > 0 ? { cells: taken } : {}), ...(o.foe_pr_first ? { foe_pr_first: o.foe_pr_first } : {}) } })
   }
-  const dealt = run.draw(Math.max(0, hand))
+  const dealt = run.draw(Math.max(0, hand), { cap: false }) // 開場手牌可以超過手牌上限（只有每回合抽牌那一步受上限管）
   run.note(`開場的手牌：${dealt.map((id) => `「${run.cardName(id)}」`).join('、') || '（沒有牌）'}。`, { tag: 'opinion.draw', data: { cards: dealt } })
   beginTurn(run)
-  return run.draft(START_ACTION, 'started', run.beats.map((b) => b.text).join(''), { extra: [{ op: 'uid', advance: 1 }] })
+  // 自己發起的（solo）也留開戰前的快照：被對手帶走、等三選一時才有「重來」（face 的快照由 faceStartDraft 放在最前面）
+  const first = w.mode === 'face' ? [] : [snapshotChange(setup, origin)]
+  return run.draft(START_ACTION, 'started', run.beats.map((b) => b.text).join(''), { ...(first.length > 0 ? { first } : {}), extra: [{ op: 'uid', advance: 1 }] })
 }

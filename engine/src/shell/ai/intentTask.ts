@@ -33,6 +33,9 @@ const SYSTEM = [
   '4. 只回 JSON：{ "picks": { "<欄>": ["<id>", …] } }，不要多的欄位。',
 ].join('\n')
 
+/** 玩家沒寫字（判讀宣告 askWithoutText）時放進 <request> 的一句話。 */
+export const NO_TEXT_LINE = '（玩家沒有寫字：照現況挑最合理的）'
+
 const range = (f: IntentField): string => (f.min === f.max ? `${f.min} 個` : `${f.min}～${f.max} 個`)
 
 /** 給 AI 看的每一欄：欄的名字與個數，下面一行一個選項（id、名字、補充）。 */
@@ -63,8 +66,8 @@ export function registerIntentTask(tasks: TaskRegistry): void {
       sections: [
         ['task', input.describe],
         ['fields', fieldsText(input.fields)],
-        // 玩家的字原樣放進去：不篩選、不改寫、不提示
-        ['request', input.text],
+        // 玩家的字原樣放進去：不篩選、不改寫、不提示（沒寫字的才用一句說明代替）
+        ['request', input.text.trim() === '' ? NO_TEXT_LINE : input.text],
         ['input', JSON.stringify(intentInputJson(input), null, 1)],
       ],
     }),

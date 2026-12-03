@@ -650,6 +650,21 @@ describe('收買（V36）', () => {
     expect(ends).toEqual([])
   })
 
+  it('B071：副本給的 bribe_favor（commission 的 op_bribe_favor）蓋掉 opinion 自己的 bribe.favor：好感扣 8；沒給用規則的 5；0 就不扣', () => {
+    const g = make()
+    enter(g, bribed({ decisive: true, bribe_favor: 8 }))
+    turn(g)
+    g.commit(answerBribe(g.k, g.state, { accept: true }))
+    expect(meter(g, 'favor', 'f_beta')).toBe(42)
+    expect(meter(g, 'credibility')).toBe(45) // 公信力照 opinion 自己的規則
+    const z = make()
+    enter(z, bribed({ decisive: true, bribe_favor: 0 }))
+    turn(z)
+    z.commit(answerBribe(z.k, z.state, { accept: true }))
+    expect(meter(z, 'favor', 'f_beta')).toBe(50)
+    expect(W(z)).toBeNull()
+  })
+
   it('接受：錢進帳（價 × 等級）、公信力 −5、委託人的好感 −5、交回 lost 帶 bribed；沒有三選一', () => {
     const g = make()
     enter(g, bribed({ decisive: true }))

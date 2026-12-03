@@ -3,8 +3,8 @@
 // 最後才是 opinion.open 掛點的回答（start.ts 把這裡算好的排在掛點前面）。前面的階段在開戰前就結算完了，所以開場表只讀 setup，不讀狀態。
 // 回合數沒寫：決定性的一步是 6、其餘是 4（短戰；DATA 9.1）。這個檔不改任何東西：faceStartPreview 與實際開場共用同一個函式，所以兩邊一樣。
 
-import type { Change, GameState, Kernel, Origin } from '../../core'
-import { ActionBlocked, clone, isRecord, isSafeInt } from '../../core'
+import type { GameState, Kernel, Origin } from '../../core'
+import { ActionBlocked, isRecord, isSafeInt } from '../../core'
 import type { OpOpen } from './hooks'
 import { CELL_NAME, OPPONENT_KIND, TOPIC_KIND, cardCatalog, isCell, cellKey, opinionRules } from './model'
 import type { Cell } from './model'
@@ -55,6 +55,8 @@ export interface FaceSetup {
   bring?: string[]
   /** 委託人（收買被接受時好感掉；faction 的 id） */
   employer?: string
+  /** 收買被接受時委託人好感掉多少（commission 的規則 op_bribe_favor 放進來；沒給用 opinion 自己的 bribe.favor） */
+  bribe_favor?: number
   /** 外包：指定名冊上一個不在隊伍裡的人，不開棋盤直接出結果（outsource.ts） */
   outsource?: string
   [more: string]: unknown
@@ -177,7 +179,7 @@ export function faceOpenSetup(k: Kernel, setup: FaceSetup): OpinionSetup {
     topic: op.topic, ...(foe !== undefined ? { foe } : {}), ...(strength !== undefined ? { strength: strength as number } : {}), ...(setup.grade !== undefined ? { grade: setup.grade } : {}),
     ...(setup.desk !== undefined ? { desk: setup.desk } : {}), ...(setup.bring !== undefined ? { bring: setup.bring } : {}),
     rounds: faceRounds(k, setup), mode: 'face', links: [...(setup.links ?? [])], commission: setup.commission, stage: setup.stage ?? 0, decisive: setup.decisive === true,
-    ...(setup.employer !== undefined ? { employer: setup.employer } : {}), opens,
+    ...(setup.employer !== undefined ? { employer: setup.employer } : {}), ...(typeof setup.bribe_favor === 'number' ? { bribe_favor: setup.bribe_favor } : {}), opens,
   }
 }
 
@@ -226,13 +228,4 @@ export function faceStartPreview(k: Kernel, state: GameState, setup: FaceSetup, 
   return { block, rounds, decisive: setup?.decisive === true, topic, foe, items, total }
 }
 
-export const OPINION_SNAPSHOT = 'opinion'
-
-/** 開戰前的快照（第一筆變更）：重來這一場、回到這個階段開始都從這裡回去。 */
-export function snapshotChange(setup: FaceSetup, origin: Origin): Change {
-  return {
-    op: 'snapshot.take', kind: OPINION_SNAPSHOT, label: '輿論戰開打前', replace: true,
-    ...(typeof setup.commission === 'string' && setup.commission !== '' ? { owner: setup.commission } : {}),
-    data: { setup: clone(setup), origin: clone(origin) },
-  }
-}
+export { OPINION_SNAPSHOT, snapshotChange } from './model'

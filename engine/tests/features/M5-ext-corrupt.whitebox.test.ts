@@ -24,8 +24,6 @@ import type { Game } from '../../src/shell/game'
 vi.setConfig({ testTimeout: 180_000 })
 
 const BAD: unknown[] = [null, 'x', '', -1, 0, 1.5, Number.NaN, [], {}, true, [null], [1, 2], { a: 1 }, { id: 'x' }, [{}]]
-/** 已知會丟例外的（dev/bugs/B047：readWar 只看是不是物件，war 缺 topic 或 topic 不是物件時 opinionView 與 k.activity.active 丟 TypeError）；修好之後清掉。 */
-const KNOWN = (key: string): boolean => /\| ext\.opinion\.war(\.topic)?←/.test(key)
 const KEYS = ['media', 'channel', 'live', 'social', 'opinion', 'idol', 'away', 'home'] as const
 
 /** 這個檔的讀取函式：每一個要回傳東西、不能丟 TypeError／RangeError（ActionBlocked 是正常的擋下） */
@@ -130,7 +128,7 @@ describe('白箱 M5 狀態的讀取：ext 被弄壞時不丟例外（invariants 
     expect(readWar(t.game.state)).not.toBeNull()
     const r = sweep('opinion', t.game)
     expect(r.calls).toBeGreaterThan(3000)
-    expect([...r.crashes.entries()].filter(([key]) => !KNOWN(key)).slice(0, 30), `丟例外的（共 ${r.crashes.size}）`).toEqual([])
+    expect([...r.crashes.entries()].slice(0, 30), `丟例外的（共 ${r.crashes.size}）`).toEqual([])
     expect(r.nans.slice(0, 30)).toEqual([])
   })
 

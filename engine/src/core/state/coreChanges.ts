@@ -18,7 +18,7 @@
 // | actor.track | id, track(hp/load/sink/afterglow), delta | 三條軌與餘韻的加減，最低 0（上限由產生變更的人先算好） |
 // | actor.skill | id, skill, delta | 基本功等級加減，0～6 |
 // | actor.perk | id, perk, remove? | 加上或拿掉一個特質 |
-// | actor.condition | id, condition, until?, remove? | 加上或拿掉一個暫時的狀態 |
+// | actor.condition | id, condition, until?, by?, note?, remove? | 加上或拿掉一個暫時的狀態；by（哪個功能放的）、note（給玩家看的「在忙什麼」，最長 40 字）給共用的 busy 用 |
 // | actor.ext | id, key, value | 角色身上某個功能自己的資料，整份換掉 |
 // | pc | id | 指定主角 |
 // | party | id, remove? | 進出隊伍 |
@@ -50,6 +50,7 @@ import type { ChangeDef, ChangeRegistry } from './changes'
 import { addItem, countItem, findByUid, removeItem, removeItemByUid } from './inventory'
 import type { MeterRegistry } from './meters'
 import { meterKeyLabel, meterKeyProblems, nextMeterValue } from './meters'
+import { BUSY_NOTE_MAX } from './busy'
 import { sanitizeRules } from './saveRules'
 
 /**
@@ -257,13 +258,18 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     },
   })
 
-  reg.register<Change & { id: string; condition: string; until?: number; remove?: boolean }>({
+  reg.register<Change & { id: string; condition: string; until?: number; by?: string; note?: string; remove?: boolean }>({
     op: 'actor.condition', owner: 'core',
-    validate: (s, c) => [...needActor(s, c.id), ...(isId(c.condition) ? [] : ['condition 的 id 格式不對']), ...(c.until === undefined || isInt(c.until) ? [] : ['until 要是整數（總分鐘數）'])],
+    validate: (s, c) => [
+      ...needActor(s, c.id), ...(isId(c.condition) ? [] : ['condition 的 id 格式不對']), ...(c.until === undefined || isInt(c.until) ? [] : ['until 要是整數（總分鐘數）']),
+      // by（哪個功能放的）、note（給玩家看的「在忙什麼」）：選填；寫了就要是非空字串，note 最長 40 字
+      ...(c.by === undefined || (typeof c.by === 'string' && c.by !== '') ? [] : ['by 要是非空字串（哪個功能放的）']),
+      ...(c.note === undefined || (typeof c.note === 'string' && c.note !== '' && Array.from(c.note).length <= BUSY_NOTE_MAX) ? [] : [`note 要是非空字串，最長 ${BUSY_NOTE_MAX} 字（給玩家看的「在忙什麼」）`]),
+    ],
     apply: (s, c) => {
       const a = s.actors[c.id]!
       a.conditions = a.conditions.filter((x) => x.id !== c.condition)
-      if (!c.remove) a.conditions.push(c.until === undefined ? { id: c.condition } : { id: c.condition, until: c.until })
+      if (!c.remove) a.conditions.push({ id: c.condition, ...(c.until === undefined ? {} : { until: c.until }), ...(c.by === undefined ? {} : { by: c.by }), ...(c.note === undefined ? {} : { note: c.note }) })
     },
   })
 

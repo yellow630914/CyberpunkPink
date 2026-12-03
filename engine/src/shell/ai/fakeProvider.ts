@@ -102,7 +102,7 @@ export function goodReply(req: AiRequest): FakeReply {
       const n = Number(/\d+/.exec(String(input.id ?? ''))?.[0] ?? 0)
       return { json: { name: `測試件${kanji(n)}`, desc: '（假的服務商）一件合規的測試零件。', quirk: input.quirk ? '（假的服務商）它偶爾會自己嗡嗡作響。' : '' } }
     }
-    // 判讀與文字槽（M5-core-ai）：intent 每一欄挑清單的第一個（那一欄要挑 min 個就挑前 min 個）；text 每一欄回一句固定的字（有 lines 的欄回 lines 下限那麼多句），不超過上限
+    // 判讀與文字槽（M5-core-ai）：intent 每一欄挑清單的第一個（那一欄要挑 min 個就挑前 min 個）；text 每一欄回一句固定的字（有 lines 的欄回 lines 下限那麼多句、至少 1 句，上限是 0 就是 0 句），不超過上限
     case 'intent': {
       const fields = (input.fields ?? {}) as Record<string, { min: number; max: number; from: Array<{ id: string }> }>
       return { json: { picks: Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.from.slice(0, Math.min(f.max, Math.max(f.min, 1))).map((o) => o.id)])) } }
@@ -110,7 +110,7 @@ export function goodReply(req: AiRequest): FakeReply {
     case 'text': {
       const limits = (input.limits ?? {}) as Record<string, { max: number; lines?: [number, number] }>
       const say = (max: number, n = 0): string => `${AUTO_TEXT}${n || ''}`.slice(0, max)
-      return { json: Object.fromEntries(Object.entries(limits).map(([k, l]) => [k, l.lines ? Array.from({ length: l.lines[0] }, (_, i) => say(l.max, i + 1)) : say(l.max)])) }
+      return { json: Object.fromEntries(Object.entries(limits).map(([k, l]) => [k, l.lines ? Array.from({ length: Math.min(l.lines[1], Math.max(1, l.lines[0])) }, (_, i) => say(l.max, i + 1)) : say(l.max)])) }
     }
     case 'relate':
       return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : {} }

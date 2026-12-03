@@ -103,7 +103,7 @@ export function libraryGame(o: MediaSetupOptions = {}): WorldGame {
 /** 偶像：夥伴偶像路數 3 階、人氣 45、站在一個帶舞台的設施。 */
 export function idolGame(o: MediaSetupOptions = {}): WorldGame {
   const t = recorderGame({ ...o, actors: [idolBuddy(), ...(o.actors ?? [])] })
-  setMeter(t.game, 'popularity', 45)
+  setMeter(t.game, 'popularity', 45, IDOL_BUDDY) // 人氣是照人記的量表：鍵是夥伴的 id（B046）
   return t
 }
 

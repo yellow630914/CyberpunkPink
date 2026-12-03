@@ -39,7 +39,7 @@ export interface ReportBeforeAnswer {
   lines?: string[]
   /**
    * 替這份報告宣告的文字槽代辦（例：開播那份報告上的 stream_chat；M5 收尾修正批）：核心接在這份報告自己的 texts 後面（不去重）。
-   * 功能不必改別人的草稿就能宣告；格式和報告自己帶的同一套（slot、ref 都要是非空字串），壞的整份報告不收。
+   * 功能不必改別人的草稿就能宣告；格式（slot、ref 都要是非空字串）不對的，整份報告不收（核心的 agendaProblems）。
    */
   texts?: ReportText[]
   /** 替這份報告補的觸發點（例：睡醒那份報告補居家的 where；EVENTS 3.1）：接在報告自己的 triggers 後面，格式檢查同上。 */
@@ -89,8 +89,9 @@ export interface HookMap {
   /**
    * 休息做完了（dev/adr/0016 第六節）：「每次休息回滿」的東西聽它、回傳變更（回傳的接在休息那一份報告的變更後面）。
    * 發的人是功能（休息、副本的階段之間），用共用的函式 restDone；state 是休息做完之前的狀態，唯讀。
+   * spot：睡在哪一處（只有睡覺帶；rest 用 home、facility、wild）；喘口氣與階段之間的喘口氣沒有。住處的加成只在睡在家時才給（DOWNTIME 2.3 節）。
    */
-  'rest.done': [{ state: GameState; kind: RestKind }, Change[] | void]
+  'rest.done': [{ state: GameState; kind: RestKind; spot?: string }, Change[] | void]
   /**
    * 玩家要做一個主動行動（prepareAction 擲骰之前）的視窗：功能可以插一個選項（option；畫面用 actionWindow 取來列出）、
    * 或替玩家選（replace：這一次的行動換成它，換了之後的行動種類要存在、而且沒被擋；pending.replaced 記著原本的與原因）。

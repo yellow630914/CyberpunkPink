@@ -590,12 +590,16 @@ describe('舒適度對睡一覺的效果（V48）', () => {
   const composure = (g: G): number => g.k.stats.checkModifiers(g.state, 'pc', { attr: 'resolve', skill: 'composure', tags: [] }).reduce((n, p) => n + p.value, 0)
   const otherSkill = (g: G): number => g.k.stats.checkModifiers(g.state, 'pc', { attr: 'resolve', skill: 'negotiate', tags: [] }).reduce((n, p) => n + p.value, 0)
   const cap = (g: G): number => g.k.stats.stat(g.state, 'pc', 'load_cap')
+  /** 睡一覺的回復率加成（掛點 rest.sleep_bonus 的回答合計；M5 收尾修正批：家的那一份不再走衍生數值 sleep_recover_pct，要看這一覺睡在哪） */
+  const bonus = (g: G, spot: string): number => g.k.hooks.run('rest.sleep_bonus', { state: g.state, who: 'pc', spot }).reduce((n, r) => n + r.result.pct, 0)
 
   it('在家睡一覺：舒適度 12 → 身上有 rested_2、load_cap +5、基本功 composure 的檢定 +1（別的基本功不加）；睡之前回復率加 20', () => {
     const g = furnished(12)
     const cap0 = cap(g)
     const other0 = otherSkill(g)
-    expect(g.k.stats.stat(g.state, 'pc', 'sleep_recover_pct')).toBe(20)
+    expect(bonus(g, 'home')).toBe(20)
+    expect(bonus(g, 'wild')).toBe(0) // 人在家卻選露宿：家的加成不套
+    expect(g.k.stats.stat(g.state, 'pc', 'sleep_recover_pct')).toBe(0) // 衍生數值只剩藥的被動效果
     expect(restedIndex(g.state, 'pc')).toBe(0)
     g.commit(sleepDraft(g.k, g.state))
     expect(last(g).action).toBe('rest.sleep')
@@ -647,14 +651,14 @@ describe('舒適度對睡一覺的效果（V48）', () => {
     give(g, 'lux8', 2)
     put(g, 'lux8', 1, 1)
     put(g, 'lux8', 2, 1)
-    expect(g.k.stats.stat(g.state, 'pc', 'sleep_recover_pct')).toBe(0)
+    expect(bonus(g, 'home')).toBe(0)
     g.commit(sleepDraft(g.k, g.state))
     expect(g.state.actors.pc!.conditions).toEqual([])
     const h = furnished(12)
     const home = readHome(h.state)
     home.bases.r_unit!.locked = true
     h.state.ext.home = JSON.parse(JSON.stringify(home))
-    expect(h.k.stats.stat(h.state, 'pc', 'sleep_recover_pct')).toBe(0)
+    expect(bonus(h, 'home')).toBe(0)
   })
 
   it('studio_slots：擺了直播桌是 1、搬走是 0（沒有家就是 0）', () => {

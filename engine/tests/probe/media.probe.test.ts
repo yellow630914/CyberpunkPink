@@ -418,9 +418,9 @@ describe('探針：媒體的一條鏈', () => {
     same('K1', '有一件罪證、品質 4、涉及高企、還有次數 → 戰敗事件多一條選項', 1, ko?.length ?? 0, 'MEDIA 5.1「保命符」')
     same('K1', '對沒有罪證的勢力（野良）沒有這條', undefined, keepOptions(k, g.state, 'f_gang'), 'MEDIA 5.1「涉及那個勢力」')
     useUp(keepOk, 3)
-    // 品質 3 的罪證、偽造的罪證（也算）
+    // 品質 3 的罪證、偽造的罪證（使用者 2026-12-03：假料不能當保命符，選項列出但灰掉）
     const keepForged = giveFootage({ type: 'crime', quality: 4, title: '偽造的保命符', forged: true, involves: { factions: ['f_gang'] } })
-    same('K2', '偽造的罪證也算保命符', 1, keepOptions(k, g.state, 'f_gang')?.length ?? 0, 'MEDIA 5.1「偽造的也算」')
+    same('K2', '偽造的罪證不能當保命符（選項灰掉、寫原因）', 1, keepOptions(k, g.state, 'f_gang')?.filter((o) => o.blocks.length > 0).length ?? 0, '使用者 2026-12-03 裁決（取代 MEDIA 5.1「偽造的也算」）')
     useUp(keepForged, 3)
     giveFootage({ type: 'crime', quality: 3, title: '品質不夠的罪證', involves: { factions: ['f_gang'] } })
     same('K2', '用完次數的、品質 3 的都不算', undefined, keepOptions(k, g.state, 'f_gang'), 'MEDIA 5.1「品質 4 以上、還有次數」')

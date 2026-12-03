@@ -99,6 +99,9 @@ export function materialsOf(k: Kernel, state: GameState, kinds?: Array<'footage'
   ]
 }
 
+/** 這幾種用法會讓那件料不再是獨家（公開出去了） */
+const PUBLIC_HOWS: readonly string[] = ['sing']
+
 /**
  * 用掉一件（掛點 media.spend；自己的下一張工單也用它）：扣 1 次，或 all 扣光。用完的、不存在的回原因。
  * 回傳的 material 是扣完之後的樣子（次數已經少了）；變更由問的人併進自己那一份報告，套用了次數才少。
@@ -111,7 +114,10 @@ export function spend(k: Kernel, state: GameState, o: { ref: string; how?: strin
   if (!item) return { block: '素材庫裡沒有這件料。' }
   if (item.uses <= 0) return { block: `「${item.title}」已經用完了，只能留著當紀念。` }
   const uses = o.all === true ? 0 : item.uses - 1
-  const change = { op: 'media.use', ref: item.id, take: o.all === true ? 'all' : 1 } as const
+  // 唱出來（how 'sing'）之類公開的用法：這件料從此不算獨家（MEDIA 第 2 節「直播過的內容不算獨家」同一個道理；M5 收尾修正批乙 13③）
+  const open = o.how !== undefined && PUBLIC_HOWS.includes(o.how) && item.exclusive
+  const change = { op: 'media.use', ref: item.id, take: o.all === true ? 'all' : 1, ...(open ? { exclusive: false } : {}) } as const
   // 片和素材各算各的次數：用片不動來源、用素材也不動剪出來的片（MEDIA 2.1 節）
-  return { changes: [change], material: f ? materialOfFootage(k, state, { ...f, uses }) : materialOfClip(k, state, { ...c!, uses }) }
+  const after = { uses, ...(open ? { exclusive: false } : {}) }
+  return { changes: [change], material: f ? materialOfFootage(k, state, { ...f, ...after }) : materialOfClip(k, state, { ...c!, ...after }) }
 }

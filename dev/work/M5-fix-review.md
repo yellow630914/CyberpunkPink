@@ -57,6 +57,8 @@
 
 15. testkit `DRUG_GAPS` 裡「睡覺回復率那一條」若因為 `sleep_recover_pct` 已經能寫而可以刪，就刪（`src/testkit/drugCatalog.ts:172`）；`checkExtReads`（`src/testkit/layers.ts:164`）若 home 的 `const …` 命名繞法還在，換成明確的例外清單；`grid.usesOf` 在家的地圖上被 work／trade／dive 誤列的話，加家的地圖篩選（核心 `core/grid`）。每一項做不做都寫進回報。
 
+**甲組做完了**（2026-12-03，cpp-architect 角色）：第 1～15 項全做（第 15 項的三小項：`DRUG_GAPS`「睡覺回復率」不能刪、`checkExtReads` 的例外清單機制備好但 home 的 `LEGACY_SLOT` 改名要丙組、家的地圖沒有誤列只補測試）；B045、B046、B050 轉正。不變式 777～788（789 沒用；第 54 條補一句）；ADR 0020「實作補記：M5 收尾修正批・甲組」；新測試 `tests/core/M5-fix-review-core.test.ts`、`tests/features/M5-fix-review-core.test.ts`。**設計書要跟著改的與留下的**都寫在那一段 ADR 補記裡。下游要用的：丙組第 1 項用 `busyBy`（`core/state/busy.ts`）與 `actor.condition` 的 `by`／`note`；丙組第 8 項、乙組第 13 項用 `ReportBeforeAnswer.texts`／`triggers`；丙組請把 `home/model.ts` 的 `LEGACY_SLOT` 改名 `LEGACY_EXT`（`EXT_READ_EXCEPTIONS` 已經列了 `home:rest`）。
+
 ### 乙組：媒體、頻道、輿論戰、直播、委託
 
 1. **① 偽造的料不能賣斷、不能談判換現金**（審查必修 1；使用者裁決①）：`features/media/publish.ts`。

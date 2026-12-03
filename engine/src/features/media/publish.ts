@@ -104,6 +104,10 @@ export interface UploadPreview {
   /** 沒有人註冊或格式不成立而略過的效果種類 */
   skipped: string[]
   clamps: ClampNote[]
+  /** 風險擲中（出事）會惹到誰：片裡拍到的勢力與人（匿名上架沒有人知道是誰放的，是空的）；M5 收尾修正批乙 14 */
+  trouble: Array<{ kind: 'faction' | 'person'; id: string; name: string }>
+  /** 風險的警告門檻（規則表 risk.forged）：畫面把風險到這個數字以上標成警告，不再寫死 */
+  risk_warn: number
 }
 
 interface UploadPlan {
@@ -205,6 +209,11 @@ export function uploadPreview(k: Kernel, state: GameState, o: UploadOpts): Uploa
     ok: p.block === null, block: p.block, ref: o.ref, title: p.material?.title ?? '', anon: p.anon, risk: p.risk, risk_parts: p.risk_parts, chance: clamp(p.risk, 0, 20) / 20,
     effects: base.effects, lines: base.lines, hit_effects: hit.effects, hit_lines: hit.lines, skipped: [...new Set(p.skipped)], clamps: base.clamps,
     house: p.house, via: p.via, tips: p.tips, house_cut: p.house_cut,
+    trouble: p.material && !p.anon ? [
+      ...p.material.involves.factions.map((id) => ({ kind: 'faction' as const, id, name: nameOfFaction(k, id) })),
+      ...p.material.involves.people.map((id) => ({ kind: 'person' as const, id, name: personName(k, state, id) })),
+    ] : [],
+    risk_warn: mediaRules(k).risk.forged,
   }
 }
 
@@ -380,19 +389,33 @@ export function deal(k: Kernel, state: GameState, o: DealOpts): ReportDraft {
 
 // ---- 留著當保命符 ----
 
-/** 對得上那個勢力的保命符：罪證類、品質夠、涉及那個勢力、還有次數；有好幾件時取品質高的、次數多的。 */
-export function keepMaterial(k: Kernel, state: GameState, faction: string): Material | null {
+/** 對得上那個勢力的保命符候選：罪證類、品質夠、涉及那個勢力、還有次數；有好幾件時取品質高的、次數多的（forged：要真料還是假料）。 */
+function keepCandidate(k: Kernel, state: GameState, faction: string, forged: boolean): Material | null {
   const rules = mediaRules(k)
-  const list = materialsOf(k, state).filter((m) => m.types.includes(rules.keep.type) && m.quality >= rules.keep.quality_min && m.involves.factions.includes(faction))
+  const list = materialsOf(k, state).filter((m) => m.forged === forged && m.types.includes(rules.keep.type) && m.quality >= rules.keep.quality_min && m.involves.factions.includes(faction))
   list.sort((a, b) => b.quality - a.quality || b.uses - a.uses || (a.ref < b.ref ? -1 : a.ref > b.ref ? 1 : 0))
   return list[0] ?? null
 }
+
+/** 對得上那個勢力的保命符（真料；假料不能當保命符，使用者 2026-12-03）。 */
+export const keepMaterial = (k: Kernel, state: GameState, faction: string): Material | null => keepCandidate(k, state, faction, false)
+
+export const FORGED_KEEP_BLOCK = '這是假料，對方不吃這一套：保命符只能用真的料。'
 
 /** 掛點 defeat.options 的答案：被那個勢力（贏的那一方）俘虜時，多一個「帶子會自己發出去」。 */
 export function keepOptions(k: Kernel, state: GameState, faction: string | undefined): Array<{ id: string; name: string; desc: string; blocks: string[]; changes: ReportDraft['changes']; lines: string[]; summary: string }> | undefined {
   if (!faction) return undefined
   const m = keepMaterial(k, state, faction)
-  if (!m) return undefined
+  if (!m) {
+    // 只有假料夠格：選項照樣列出來，灰掉並寫原因（假料不能當保命符）
+    const f = keepCandidate(k, state, faction, true)
+    if (!f) return undefined
+    return [{
+      id: 'media_keep', name: '帶子會自己發出去',
+      desc: `你手上有「${f.title}」：${nameOfFaction(k, faction)}的罪證，可惜它是假的。`,
+      blocks: [FORGED_KEEP_BLOCK], changes: [], lines: [], summary: '',
+    }]
+  }
   const rules = mediaRules(k)
   const name = nameOfFaction(k, faction)
   const floor = checkedEffect(k, state, { kind: 'hostility_floor', key: faction, amount: rules.keep.floor }, [])

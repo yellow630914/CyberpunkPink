@@ -5,11 +5,12 @@
 // 家具、舒適度、儲物、住戶不在這裡；治療、沉溺的消退、成癮是 M4。
 //
 // 接上核心的地方：
-//   內容  rest_rule（id: default，蓋掉內建的規則數字；deposit_weeks、lock_weeks、rent_order 三個鍵現在是 home 讀的，資料還寫在這裡）；
+//   內容  rest_rule（id: default，蓋掉內建的規則數字；deposit_weeks、lock_weeks、rent_order 三個鍵搬到 home_rule 了，舊資料還寫著時給警告：warnings）；
 //         設施的種類（world 的 facility_type）多讀一個欄位 sleep: { rate, cost }（載入之後 ready 檢查格式）
 //   條件  slept_within { hours }；讀別人的 at_home { level_min }、has_home、home_level { min }、home_locked（沒有人註冊就沒有「睡在自己的住處」這一項）
-//   衍生數值  sleep_recover_pct：這個功能定義，基礎 0；睡一覺的回復率再加這麼多個百分點（家的舒適度、藥的被動效果加 provider）
-//   掛點  rest.done：這個功能是發的人（用核心的 restDone）；睡覺時傳的狀態副本帶旗標 rest.sleeping_at（睡在哪：home、facility、wild；SLEEPING_AT_FLAG，暫定做法，見 model.ts），住處的加成只套在睡在家的時候（M5-home-links）
+//   衍生數值  sleep_recover_pct：這個功能定義，基礎 0；睡一覺的回復率再加這麼多個百分點（藥的被動效果加 provider，所有睡處都加）
+//   掛點  rest.done：這個功能是發的人（用核心的 restDone）；睡覺時帶 spot（睡在哪：home、facility、wild），住處的加成只套在睡在家的時候（M5 收尾修正批；不再用狀態副本上的旗標）
+//         rest.sleep_bonus（這個功能宣告，home 回答）：{ state, who, spot } → { pct, label } | void；睡一覺時每個隊員問一次，回答的 pct 加進回復率（和 sleep_recover_pct 並列）
 //   格子  usesOf：人站在自己住處的設施上列「睡一覺」「喘口氣」；站在有 sleep 的設施上列「睡一覺」；在家的地圖裡不列（那是 home 的格子）
 //   狀態  state.ext.rest：{ lastSleep, breaths }（形狀見 model.ts；只經由報告裡的 ext 變更寫；舊存檔的 home 欄位由 home 在讀檔時搬走）
 // 讀的：k.stats（max_hp；沒有人註冊時照 CORE_RULES 4.1 節）、actor.conditions 的共用狀況 treated（傷口處理過；M2 只讀）、k.activity.blockOf、k.content（block、facility_type）。
@@ -21,7 +22,7 @@
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridUse, Kernel } from '../../core'
 import { ContentError, isHomeMapKind, toMinutes } from '../../core'
 import { breathBlock, sleepBlock, sleepOptions } from './ops'
-import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, sleepProblems } from './model'
+import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, SLEEP_RECOVER_PCT, readRest, ruleProblems, ruleWarnings, sleepProblems } from './model'
 
 export { breathBlock, breathDraft, sleepBlock, sleepDraft, sleepOptions } from './ops'
 export type { SleepOption, SleepOpts, SleepSpotId } from './ops'
@@ -67,6 +68,11 @@ export const restFeature: Feature = {
       }
       return []
     })
+  },
+
+  // 資料檢查的警告：舊資料包的 rest_rule 還寫著搬到 home_rule 的三個鍵（不擋載入）
+  warnings(k) {
+    return k.content.list<ContentEntry & Record<string, unknown>>(RULE_KIND).flatMap((e) => ruleWarnings(e))
   },
 
   ready(k) {

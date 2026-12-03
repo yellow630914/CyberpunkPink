@@ -15,7 +15,7 @@ import { RETREAT_REWIND, resultOf, retreatEnd, settleDone } from './close'
 import type { BranchDef, BranchKind, CommissionEntry, Face, FaceDef, GoalDef, Rank, Run, RunPick, RouteEntry } from './model'
 import {
   ACTIVITY, FAILED_EXT, FACE_ACTIVITY, FACE_NAME, KIND, branchName, clamp, commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, faceOf, gradeOf,
-  isLast, netFx, normalSetup, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
+  isLast, netFx, normalSetup, opinionFaceRules, opinionSetupRequired, readRun, runChange, stageName, stagesOf,
 } from './model'
 
 declare module '../../core' {
@@ -377,7 +377,7 @@ function opinionOf(run: Run, face: FaceDef): Record<string, unknown> {
   return out
 }
 
-function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[]): Launch {
+function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[], bribeFavor?: number): Launch {
   const face = faceOf(run)!
   const { branches: _b, gives: _g, goal: _goal, locked_by: _l, ...rest } = face
   const net = run.face === 'net'
@@ -405,6 +405,8 @@ function faceLaunch(run: Run, b: BranchDef, stealth: boolean, team?: string[]): 
       ...(opinion ? {
         opinion: opinionOf(run, face), route: clone(run.route.filter((r) => r.stage < run.stage)), decisive: isLast(run), where: stageWhere(run, 'opinion'),
         ...(employer !== undefined ? { employer } : {}),
+        // 收買被接受時委託人好感掉多少：讀 commission 的規則 op_bribe_favor（opinion 不另寫死）
+        ...(bribeFavor !== undefined ? { bribe_favor: bribeFavor } : {}),
         ...(b.open ? { open: clone(b.open) } : {}),
         ...(run.pick?.desk ? { desk: clone(run.pick.desk) } : {}), ...(run.pick?.bring ? { bring: [...run.pick.bring] } : {}), ...(run.pick?.outsource !== undefined ? { outsource: run.pick.outsource } : {}),
       } : {}),
@@ -486,7 +488,7 @@ export function chooseBranch(k: Kernel, state: GameState, branchId: string, inpu
     lines.push(...plan.notes)
   } else {
     // 別的面：把它的玩法開起來，等它的 activity.end（M3、M5）
-    launch.push(faceLaunch({ ...run, ...(pick ? { pick } : {}) }, b, roll === 'pass', run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined))
+    launch.push(faceLaunch({ ...run, ...(pick ? { pick } : {}) }, b, roll === 'pass', run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor))
     delete next.map
   }
   changes.push(runChange(next))
@@ -665,7 +667,7 @@ export function replay(k: Kernel, state: GameState): ReportDraft {
   if (!b) throw new ActionBlocked('找不到這一段選的那條路。')
   if (run.face !== 'meat') {
     if (run.done) throw new ActionBlocked('這一面已經做完了。')
-    return draft(state, 'commission.replay', 'launch', `再來一次：${FACE_NAME[run.face]}面。`, [], { launch: [faceLaunch(run, b, run.route.at(-1)?.stealth === true, run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined)] })
+    return draft(state, 'commission.replay', 'launch', `再來一次：${FACE_NAME[run.face]}面。`, [], { launch: [faceLaunch(run, b, run.route.at(-1)?.stealth === true, run.face === 'net' && k.stats.hasStat('deck_grade') ? netTeam(k, state) : undefined, opinionFaceRules(k).op_bribe_favor)] })
   }
   if (run.map && state.maps.instances[run.map]) throw new ActionBlocked('這一段的地圖還開著，不用再進去。')
   const left = run.map ? meterOf(k, state, 'alert', run.map) : (run.start_alert ?? run.alert)

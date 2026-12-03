@@ -12,7 +12,7 @@ vi.setConfig({ testTimeout: 90_000 })
 type Rec = Record<string, any>
 
 describe('B070：走了輿論的委託做完，COMMISSIONS 8 說額外得到觀眾、公信力、人氣，實際什麼都沒給', () => {
-  it.fails('短戰 → 現實 → 輿論（贏）做完：訂閱或公信力或人氣有增加', async () => {
+  it('短戰 → 現實 → 輿論（贏）做完：訂閱或公信力有增加（COMMISSIONS 第 8 節：最後一場大勝／小勝給一次訂閱與公信力）', async () => {
     const { game: g } = OPINION_SETUPS.commission()
     const k = g.k
     const before = { subs: meterOf(k, g.state, 'subs'), cred: meterOf(k, g.state, 'credibility'), pop: meterOf(k, g.state, 'popularity', g.state.pc!) }
@@ -41,7 +41,7 @@ const OFFER: Feature = {
 }
 
 describe('B071：非最後階段的輿論戰輸了，COMMISSIONS 2.3 說對手勢力另加敵對值 +3（op_enemy_hostility），實際沒有', () => {
-  it.fails('第一階段對手（f_corp）強到贏不了：對手勢力 f_corp 的敵對值 +3', () => {
+  it('第一階段對手（f_corp）強到贏不了：對手勢力 f_corp 的敵對值 +3', () => {
     const t = libraryGame({ seed: 6, noGear: false, content: [{ id: 'b071', content: { commission: [C as never] } } as never], features: [OFFER] })
     const g = t.game
     const k = g.k

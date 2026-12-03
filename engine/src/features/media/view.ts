@@ -29,6 +29,8 @@ export interface RecordRow {
   exclusive: boolean
   retracted: boolean
   made: string | null
+  /** 來源的種類與來源 id（場景、事件、階段的紀錄沒有報告 id 是 null；M5 收尾修正批乙 14） */
+  source: { kind: string; ref: string | null }
   /** 視角與給玩家看的一句話（「〇〇的 POV」「跟拍」「無人機跟拍」……）、同一件事的鍵 */
   pov: Pov
   pov_text: string
@@ -93,7 +95,7 @@ function rowOf(k: Kernel, state: GameState, r: RecordEntry): RecordRow {
   const q = why === null ? qualityParts(k, state, r) : null
   return {
     id: r.id, at: r.at, label: r.label, type: r.type, type_name: TYPE_NAME[r.type], marks: [...r.marks], by: r.by, by_name: r.by ? state.actors[r.by]?.name ?? r.by : null, grade: r.grade,
-    pov: { ...r.pov }, pov_text: povText(state, r.pov), event: r.event, exclusive: r.exclusive, retracted: r.retracted === true, made: r.made ?? null, can: why === null, why, quality: q?.value ?? null, cap: q?.cap ?? null,
+    pov: { ...r.pov }, pov_text: povText(state, r.pov), event: r.event, exclusive: r.exclusive, retracted: r.retracted === true, made: r.made ?? null, source: { kind: r.source.kind, ref: r.source.ref ?? null }, can: why === null, why, quality: q?.value ?? null, cap: q?.cap ?? null,
   }
 }
 

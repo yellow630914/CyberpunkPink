@@ -1,6 +1,6 @@
 // B050（cpp-tester-whitebox，M5 白箱）：checkTextOut／checkIntentPicks 的「多的欄位」檢查用 `in`，原型上的名字漏過去。
 // 重現：tests/whitebox/fixtures/B050-ai-extra-key-prototype-names.json；報告：dev/bugs/B050-ai-extra-key-prototype-names.md。
-// 修好之後把 it.fails 改成 it。
+// M5 收尾修正批修好了，it.fails 已改成 it。
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -12,7 +12,7 @@ const FIX = JSON.parse(readFileSync(new URL('./fixtures/B050-ai-extra-key-protot
 }
 
 describe('B050：多的欄位（原型上的名字）', () => {
-  it.fails('文字槽：{"title":"好","constructor":5} 之類整份不收（problems 非空、out 是空的）', () => {
+  it('文字槽：{"title":"好","constructor":5} 之類整份不收（problems 非空、out 是空的）', () => {
     for (const raw of FIX.text.raw) {
       const r = checkTextOut(FIX.text.limits, JSON.parse(raw))
       expect(r.problems.length, raw).toBeGreaterThan(0)
@@ -20,7 +20,7 @@ describe('B050：多的欄位（原型上的名字）', () => {
     }
   })
 
-  it.fails('判讀：{"a":["x"],"toString":["y"]} 之類整份不收', () => {
+  it('判讀：{"a":["x"],"toString":["y"]} 之類整份不收', () => {
     for (const raw of FIX.intent.raw) {
       const r = checkIntentPicks(FIX.intent.fields, JSON.parse(raw))
       expect(r.problems.length, raw).toBeGreaterThan(0)

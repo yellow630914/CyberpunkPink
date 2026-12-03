@@ -135,7 +135,7 @@ export class ActivityRegistry {
 
   /**
    * 把一個 doing 的前綴加進「每一種活動」的放行清單：現在登記了的、和之後才登記的都算（例：契約的回話在任何活動裡都能做）。
-   * except 是不放行的活動（核心規定戰鬥與等著選的戰敗只收自己的事，例：['battle', 'defeat']）。
+   * except 是不放行的活動（核心規定戰鬥與等著選的戰敗只收自己的事，例：['battle', 'defeat']；唯一的例外是 system 的 text.fill，核心自己放行）。
    */
   allowEverywhere(prefix: string, owner: string, except: readonly string[] = []): void {
     this.everywhere.push({ prefix, owner, except })

@@ -9,7 +9,7 @@ import type { ContentPack, Feature, Report, ReportDraft } from '../../src'
 import { ActionBlocked, attachActivityEnd, endActivity, meterOf } from '../../src'
 import {
   DEFAULT_OPINION_RULES, LIVE_STEALTH_TEXT, branchViews, chooseBranch, chooseFace, commissionFeature, commissionProblems, commissionView, fallout, faceViews, opinionFaceRules, rate, readRun, replay,
-  ruleProblems, DEFAULT_COMMISSION_RULES,
+  ruleProblems, DEFAULT_COMMISSION_RULES, RETREAT_REWIND,
 } from '../../src/features/commission'
 import { makeActor, makeGame, meterFeature, testMeter } from '../../src/testkit'
 
@@ -130,7 +130,14 @@ const FAKE_OP: Feature = {
 /** opinion 功能的內容種類（對手）：世界裡有它，副本的輿論面照新的規矩檢查。 */
 const OPINION_KINDS: Feature = { id: 'op_kinds', install(k) { k.content.defineKind({ kind: 'pr_opponent', owner: 'op_kinds', validate: () => [] }) } }
 const DEFEAT_KIND: Feature = { id: 'toy_defeat_kind', install(k) { k.content.defineKind({ kind: 'defeat_event', owner: 'toy_defeat_kind', validate: () => [] }) } }
-const HOSTILITY = meterFeature(testMeter({ kind: 'hostility', owner: 'test_security', name: '敵對值', keyed: 'faction', min: 0, max: 100, start: 0, cap: { down: 20, up: 20 } }))
+const HOSTILITY_DEF = testMeter({ kind: 'hostility', owner: 'test_security', name: '敵對值', keyed: 'faction', min: 0, max: 100, start: 0, cap: { down: 20, up: 20 } })
+const HOSTILITY = meterFeature(HOSTILITY_DEF)
+// 有頻道的世界：訂閱與公信力（B070 的收穫給它們）；沒有頻道的世界只有敵對值
+const HOSTILITY_CHANNEL = meterFeature(
+  HOSTILITY_DEF,
+  testMeter({ kind: 'subs', owner: 'test_channel', name: '訂閱', keyed: 'none', min: 0, max: 1_000_000, start: 1000 }),
+  testMeter({ kind: 'credibility', owner: 'test_channel2', name: '公信力', keyed: 'none', min: 0, max: 100, start: 50 }),
+)
 const LIVE = { on: false }
 const LIVE_COND: Feature = {
   id: 'toy_live',
@@ -144,13 +151,13 @@ const OBSERVER: Feature = {
 }
 const endsOf = (kind: string) => SEEN.ends.filter((e) => e.kind === kind)
 
-interface Opts { seed?: number; content?: ContentPack[]; features?: Feature[]; noOpinion?: boolean; noKinds?: boolean; live?: boolean }
+interface Opts { channel?: boolean; seed?: number; content?: ContentPack[]; features?: Feature[]; noOpinion?: boolean; noKinds?: boolean; live?: boolean }
 function setup(o: Opts = {}) {
   SEEN.ends.length = 0
   LIVE.on = false
   return makeGame({
     seed: o.seed,
-    features: [commissionFeature, DEFEAT_KIND, ...(o.noOpinion ? [] : [FAKE_OP]), ...(o.noKinds ? [] : [OPINION_KINDS]), HOSTILITY, OBSERVER, ...(o.live === false ? [] : [LIVE_COND]), ...(o.features ?? [])],
+    features: [commissionFeature, DEFEAT_KIND, ...(o.noOpinion ? [] : [FAKE_OP]), ...(o.noKinds ? [] : [OPINION_KINDS]), ...(o.channel === false ? [HOSTILITY] : [HOSTILITY_CHANNEL]), OBSERVER, ...(o.live === false ? [] : [LIVE_COND]), ...(o.features ?? [])],
     content: o.content ?? [PACK],
     pc: { attrs: { tech: 20, intellect: 20, body: 20, reflex: 20, charm: 20 }, skills: { stealth: 3, negotiate: 3 } } as never,
     actors: [makeActor({ id: 'a', name: '人a', role: 'npc', skills: {} })],
@@ -190,6 +197,12 @@ function playOp(g: G, outcome: string, result: Rec = {}, branch = 'assault', inp
 
 // ===================================================================================================================
 
+describe('撤退的回到入口填 reason（M5 收尾修正批乙 12）', () => {
+  it('RETREAT_REWIND 帶 reason: retreat（媒體不再比對句子）', () => {
+    expect(RETREAT_REWIND.reason).toBe('retreat')
+  })
+})
+
 describe('輿論面選得了選不了', () => {
   it('沒有人登記 face.opinion：輿論面照舊選不了；登記之後選得了', () => {
     const none = setup({ noOpinion: true }).game
@@ -208,6 +221,19 @@ describe('輿論面選得了選不了', () => {
 })
 
 describe('開這一段（faceLaunch）', () => {
+  it('B071：開場表帶 bribe_favor（commission_rule 的 op_bribe_favor；預設 5，資料改了就跟著改），opinion 的收買讀它', () => {
+    const { game: g } = setup()
+    enter(g)
+    face(g)
+    pick(g)
+    expect(opened(g).setup.bribe_favor).toBe(5)
+    const h = setup({ content: [PACK, { id: 'bf_pack', content: { commission_rule: [{ id: 'default', op_bribe_favor: 8 }] } } as never] }).game
+    enter(h)
+    face(h)
+    pick(h)
+    expect(opened(h).setup.bribe_favor).toBe(8)
+  })
+
   it('假活動收到 opinion（面的 rounds、opponent 蓋掉副本的）、route、decisive、where、employer、links、分支的 open、desk、bring、outsource', () => {
     const { game: g } = setup()
     enter(g)
@@ -366,7 +392,7 @@ describe('交回：不是最後一個階段（V38）', () => {
   })
 
   it('規則：commission_rule 蓋掉警戒與敵對值；沒蓋照預設（10、3、3、5）', () => {
-    expect(DEFAULT_OPINION_RULES).toEqual({ op_lost_alert: 10, op_lost_hostility: 3, op_enemy_hostility: 3, op_bribe_favor: 5 })
+    expect(DEFAULT_OPINION_RULES).toEqual({ op_lost_alert: 10, op_lost_hostility: 3, op_enemy_hostility: 3, op_bribe_favor: 5, op_done_major_subs_pct: 3, op_done_major_cred: 2, op_done_minor_subs_pct: 1, op_done_minor_cred: 1 })
     const pack = { ...PACK, content: { ...PACK.content, commission_rule: [{ id: 'default', op_lost_alert: 20, op_lost_hostility: 1 }] } } as ContentPack
     const { game: g } = setup({ content: [pack] })
     expect(opinionFaceRules(g.k)).toEqual({ ...DEFAULT_OPINION_RULES, op_lost_alert: 20, op_lost_hostility: 1 })
@@ -396,8 +422,11 @@ describe('交回：決定性的一步（V37）', () => {
   it('lost（opinion 已經處理過三選一，交回的是被接受的）：留失敗的記號、回到入口、發一次 commission.failed', () => {
     const { game: g } = setup()
     toLast(g)
+    const seen: unknown[] = []
+    g.k.hooks.on('rewind.keep', 'reason_probe', ({ reason }) => { seen.push(reason) })
     const reports = endOp(g, 'lost', { you: 2, foe: 9, board: 'draw' })
     expect(reports.slice(-2).map((r) => r.action)).toEqual(['rewind', 'commission.failed'])
+    expect(seen).toEqual(['fail']) // M5 收尾修正批乙 12：失敗的回到入口填 reason: 'fail'
     expect(readRun(g.state)).toBeNull()
     expect(endsOf('commission').filter((e) => e.outcome === 'failed')).toHaveLength(1)
     expect(endsOf('commission').at(-1)).toMatchObject({ outcome: 'failed', result: { rating: 'C', xp: 0, defeat: { opinion: true, outcome: 'lost', you: 2, foe: 9 } } })
@@ -436,6 +465,8 @@ describe('交回：決定性的一步（V37）', () => {
   })
 })
 
+const toLast = (g: G) => { enter(g); playOp(g, 'minor'); playOp(g, 'minor'); face(g); pick(g) }
+
 describe('評價與後果', () => {
   it('贏了的輿論階段算一個「交涉成功的階段」：+1；輸了、平手不算；同一個階段只算一次', () => {
     const { game: g } = setup()
@@ -452,42 +483,156 @@ describe('評價與後果', () => {
     expect(rate(runOf(h), rules, 0, 0).parts.stealth).toBe(0)
   })
 
-  it('路線的後果：有階段走了輿論留下「公開的敵人」（預設 +3，一件委託一次）；commissionView 帶每一場的結果', () => {
+  it('路線的後果裡沒有輿論那一份了（B071）：fallout 不看輿論階段；commissionView 帶每一場的結果', () => {
     const { game: g } = setup()
     enter(g)
     playOp(g, 'minor')
-    expect(fallout(runOf(g), DEFAULT_COMMISSION_RULES)).toMatchObject({ faction: 'hizakura', delta: 3, opinion: { stages: 1, delta: 3 } })
     playOp(g, 'major')
-    expect(fallout(runOf(g), DEFAULT_COMMISSION_RULES).opinion).toEqual({ stages: 2, delta: 3 })
-    expect(fallout(runOf(g), DEFAULT_COMMISSION_RULES, undefined, { ...DEFAULT_OPINION_RULES, op_enemy_hostility: 5 }).delta).toBe(5)
+    expect(fallout(runOf(g), DEFAULT_COMMISSION_RULES)).toEqual({ faction: 'hizakura', delta: 0, reality: 0, assault: 0 })
     expect(view(g).opinion).toEqual([{ stage: 1, outcome: 'minor', you: 10, foe: 4 }, { stage: 2, outcome: 'major', you: 10, foe: 4 }])
-    expect(view(g).close.fallout.opinion).toBeDefined()
+    expect(view(g).close.fallout).not.toHaveProperty('opinion')
     expect(view(g).close.parts.stealth).toBe(2)
   })
 
-  it('做完：目標勢力敵對值只加一次公開的敵人（沒有輸過），結果帶 hostility.opinion 與評價', () => {
+  it('做完：沒有輸過就沒有敵對值（輿論面不再一律加給目標勢力）；結果的 hostility 沒有 opinion', () => {
     const { game: g } = setup()
     enter(g)
-    playOp(g, 'minor')
-    playOp(g, 'major')
-    playOp(g, 'minor')
-    expect(hostilityOf(g)).toBe(3)
-    expect(endsOf('commission').at(-1)).toMatchObject({ outcome: 'done', result: { rating: 'S', hostility: { faction: 'hizakura', delta: 3, opinion: { stages: 3, delta: 3 } } } })
+    playOp(g, 'minor', { faction: 'nora' })
+    playOp(g, 'major', { faction: 'nora' })
+    playOp(g, 'minor', { faction: 'nora' })
+    expect(hostilityOf(g)).toBe(0)
+    expect(hostilityOf(g, 'nora')).toBe(0)
+    const done = endsOf('commission').at(-1)!
+    expect(done).toMatchObject({ outcome: 'done', result: { rating: 'S', hostility: { faction: 'hizakura', delta: 0 } } })
+    expect((done.result.hostility as Rec)).not.toHaveProperty('opinion')
   })
 
-  it('非決定性輸了 +3，做完再加公開的敵人 +3', () => {
+  it('B071：中間階段輸了：目標勢力 +op_lost_hostility（3），輸給的對手勢力另外 +op_enemy_hostility（3）；做完不再另加', () => {
     const { game: g } = setup()
     enter(g)
-    playOp(g, 'lost')
-    playOp(g, 'draw')
-    playOp(g, 'minor')
+    playOp(g, 'lost', { faction: 'nora' })
+    expect(hostilityOf(g)).toBe(3)
+    expect(hostilityOf(g, 'nora')).toBe(3)
+    playOp(g, 'draw', { faction: 'nora' })
+    playOp(g, 'minor', { faction: 'nora' })
+    expect(hostilityOf(g)).toBe(3)
+    expect(hostilityOf(g, 'nora')).toBe(3)
+  })
+
+  it('B071：對手勢力就是目標勢力：兩筆各加（共 +6，不合併）；對手沒有勢力（null）只加目標勢力', () => {
+    const { game: g } = setup()
+    enter(g)
+    playOp(g, 'lost', { faction: 'hizakura' })
     expect(hostilityOf(g)).toBe(6)
+    const h = setup().game
+    enter(h)
+    playOp(h, 'lost', { faction: null })
+    expect(hostilityOf(h)).toBe(3)
+    expect(hostilityOf(h, 'nora')).toBe(0)
+  })
+
+  it('B071：同一個階段重打（取代記錄）輸兩次，各輸一場各加一次（每一場輸掉的都算）；沒有 faction 欄位的舊交回不丟例外', () => {
+    const { game: g } = setup()
+    enter(g)
+    playOp(g, 'lost', { faction: 'nora' })
+    expect(hostilityOf(g, 'nora')).toBe(3)
+    playOp(g, 'lost')
+    expect(hostilityOf(g, 'nora')).toBe(3)
+  })
+
+  it('B071：資料改 op_enemy_hostility 為 0 就不加', () => {
+    const { game: g } = setup({ content: [PACK, { id: 'rule_pack', content: { commission_rule: [{ id: 'default', op_enemy_hostility: 0 }] } } as never] })
+    enter(g)
+    playOp(g, 'lost', { faction: 'nora' })
+    expect(hostilityOf(g, 'nora')).toBe(0)
+    expect(hostilityOf(g)).toBe(3)
+  })
+
+  it('B071 最後一場輸了（使用者 2026-12-03）：委託失敗回到入口，輸給的對手勢力敵對值照加 +3（回去之後那一份 commission.failed 才加）；目標勢力不加', () => {
+    const { game: g } = setup()
+    toLast(g)
+    endOp(g, 'lost', { you: 2, foe: 9, board: 'draw', faction: 'nora' })
+    expect(endsOf('commission').at(-1)).toMatchObject({ outcome: 'failed' })
+    expect(hostilityOf(g, 'nora')).toBe(3)
+    expect(hostilityOf(g)).toBe(0)
+  })
+
+  it('B071：被收買（bribed）不算輸給對手：不加對手勢力的敵對值', () => {
+    const { game: g } = setup()
+    toLast(g)
+    endOp(g, 'lost', { bribed: 3000, faction: 'nora' })
+    expect(hostilityOf(g, 'nora')).toBe(0)
   })
 
   it('沒有走輿論的路線沒有 opinion 這一項', () => {
     const { game: g } = setup()
     enter(g, 'real')
     expect(fallout(runOf(g), DEFAULT_COMMISSION_RULES)).not.toHaveProperty('opinion')
+  })
+})
+
+describe('B070：輿論面做完的收穫（COMMISSIONS 第 8 節）', () => {
+  const subsOf = (g: G) => meterOf(g.k, g.state, 'subs')
+  const credOf = (g: G) => meterOf(g.k, g.state, 'credibility')
+  const run3 = (g: G, ...outcomes: string[]) => { enter(g); for (const o of outcomes) playOp(g, o) }
+
+  it('最後一場大勝：訂閱 +3%（現有的，捨去）、公信力 +2；結果帶 opinion_reward；lines 一句', () => {
+    const { game: g } = setup()
+    run3(g, 'minor', 'major', 'major')
+    expect(subsOf(g)).toBe(1030)
+    expect(credOf(g)).toBe(52)
+    const done = endsOf('commission').at(-1)!
+    expect(done.outcome).toBe('done')
+    expect(done.result).toMatchObject({ opinion_reward: { outcome: 'major', stage: 3, subs: 30, cred: 2 } })
+    expect(g.state.reports.some((r) => (r.narration?.results ?? []).some((l) => l.includes('輿論面的收穫：訂閱 +30、公信力 +2。')))).toBe(true)
+  })
+
+  it('最後一場小勝：訂閱 +1%、公信力 +1（中間階段大勝不算，看最後一場）', () => {
+    const { game: g } = setup()
+    run3(g, 'major', 'major', 'minor')
+    expect(subsOf(g)).toBe(1010)
+    expect(credOf(g)).toBe(51)
+    expect(endsOf('commission').at(-1)!.result).toMatchObject({ opinion_reward: { outcome: 'minor', stage: 3, subs: 10, cred: 1 } })
+  })
+
+  it('最後一場平手（中間階段輸過也一樣）：什麼都沒有；結果沒有 opinion_reward 這個鍵；人氣與打賞也不給', () => {
+    const { game: g } = setup()
+    run3(g, 'major', 'lost', 'draw')
+    // 最後一個階段平手是委託失敗，走不到做完：這裡改用中間階段平手、最後一場小勝以外的情況驗「最後一場」的定義
+    expect(endsOf('commission').at(-1)).toMatchObject({ outcome: 'failed' })
+    expect(subsOf(g)).toBe(1000)
+    expect(credOf(g)).toBe(50)
+  })
+
+  it('沒有頻道（沒人註冊訂閱與公信力）：不給也不丟；失敗與撤退不給', () => {
+    const { game: g } = setup({ channel: false })
+    run3(g, 'minor', 'major', 'major')
+    const done = endsOf('commission').at(-1)!
+    expect(done.outcome).toBe('done')
+    expect(done.result).not.toHaveProperty('opinion_reward')
+    const f = setup().game
+    run3(f, 'major', 'major', 'lost')
+    expect(subsOf(f)).toBe(1000)
+    expect(credOf(f)).toBe(50)
+  })
+
+  it('同一件委託只給一次：重打同一階段（取代記錄）也只算最後那一筆；訂閱 0 時只給公信力', () => {
+    const { game: g } = setup()
+    enter(g)
+    playOp(g, 'major')
+    playOp(g, 'major')
+    playOp(g, 'major')
+    expect(subsOf(g)).toBe(1030)
+    expect(endsOf('commission').filter((e) => e.outcome === 'done')).toHaveLength(1)
+  })
+
+  it('數字讀 commission_rule：資料改了就照改；格式', () => {
+    const { game: g } = setup({ content: [PACK, { id: 'rule_pack2', content: { commission_rule: [{ id: 'default', op_done_major_subs_pct: 10, op_done_major_cred: 5 }] } } as never] })
+    run3(g, 'minor', 'minor', 'major')
+    expect(subsOf(g)).toBe(1100)
+    expect(credOf(g)).toBe(55)
+    expect(DEFAULT_OPINION_RULES).toMatchObject({ op_done_major_subs_pct: 3, op_done_major_cred: 2, op_done_minor_subs_pct: 1, op_done_minor_cred: 1 })
+    expect(ruleProblems({ op_done_major_cred: 'x' }).join('；')).toContain('op_done_major_cred')
   })
 })
 

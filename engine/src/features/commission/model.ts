@@ -257,15 +257,23 @@ export interface OpinionFaceRules {
   /** 輿論階段打輸（不是最後一個階段，V38）：委託的警戒 +op_lost_alert（10）、目標勢力的敵對值 +op_lost_hostility（3） */
   op_lost_alert: number
   op_lost_hostility: number
-  /** 路線的後果：有階段走了輿論，目標勢力多一個公開的敵人，敵對值 +op_enemy_hostility（3），一件委託一次 */
+  /** 輸掉的那一場輿論戰：對手勢力的敵對值 +op_enemy_hostility（3；一個階段一次，不看最後有沒有做完；B071） */
   op_enemy_hostility: number
-  /** 收買被接受時委託人的好感（−5）：opinion 那一邊已經扣，這裡不重複，只留欄位給評價與畫面看 */
+  /** 收買被接受時委託人的好感（−5）：放進輿論面的開場表（bribe_favor），opinion 的收買讀它扣（B071；沒有委託的輿論戰用 opinion 自己的 bribe.favor） */
   op_bribe_favor: number
+  /** 輿論面做完的收穫（COMMISSIONS 第 8 節，B070）：最後一場輿論戰大勝，訂閱 +op_done_major_subs_pct %（現有訂閱的，無條件捨去）、公信力 +op_done_major_cred；小勝同理（minor）。平手與其餘不給 */
+  op_done_major_subs_pct: number
+  op_done_major_cred: number
+  op_done_minor_subs_pct: number
+  op_done_minor_cred: number
 }
 
-export const DEFAULT_OPINION_RULES: OpinionFaceRules = { op_lost_alert: 10, op_lost_hostility: 3, op_enemy_hostility: 3, op_bribe_favor: 5 }
+export const DEFAULT_OPINION_RULES: OpinionFaceRules = {
+  op_lost_alert: 10, op_lost_hostility: 3, op_enemy_hostility: 3, op_bribe_favor: 5, op_done_major_subs_pct: 3, op_done_major_cred: 2, op_done_minor_subs_pct: 1, op_done_minor_cred: 1,
+}
 const OPINION_RULE_FIELDS: Array<[keyof OpinionFaceRules, number, number]> = [
   ['op_lost_alert', 0, 100], ['op_lost_hostility', 0, 100], ['op_enemy_hostility', 0, 100], ['op_bribe_favor', 0, 100],
+  ['op_done_major_subs_pct', 0, 100], ['op_done_major_cred', 0, 100], ['op_done_minor_subs_pct', 0, 100], ['op_done_minor_cred', 0, 100],
 ]
 type NetNumeric = Exclude<keyof NetRules, 'net_watchers'>
 const NET_RULE_FIELDS: Array<[NetNumeric, number, number]> = [

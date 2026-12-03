@@ -39,6 +39,11 @@ export interface IntentDef {
   fallback(state: GameState, ctx: IntentCtx): Record<string, string[]>
   /** 這一次要不要走成人路由（沒寫是 false）。純函式 */
   adult?(state: GameState, ctx: IntentCtx): boolean
+  /**
+   * 玩家沒寫字（空字串或只有空白）時，要不要照樣問 AI（沒寫是 false：沒字就直接走退路，不發請求）。
+   * 給「本來就沒有玩家的字、照現況挑」的判讀用；寫了的話沒有字時給 AI 的請求是一句「（玩家沒有寫字：照現況挑最合理的）」。
+   */
+  askWithoutText?: boolean
 }
 
 export interface IntentCheck {
@@ -49,24 +54,25 @@ export interface IntentCheck {
 }
 
 /**
- * 驗一份 picks（純函式）：形狀是 { 欄: [id…] }，不能有清單以外的欄、每一欄是字串陣列、每個值都在那一欄的清單裡、不重複、數量在 min～max。
+ * 驗一份 picks（純函式）：形狀是 { 欄: [id…] }，不能有清單以外的欄（只認 fields 自己的鍵：Object.hasOwn）、每一欄是字串陣列、每個值都在那一欄的清單裡、數量在 min～max。
+ * 重複的值先去重（保留第一次出現的順序）再比數量與清單，不算錯（M5 收尾修正批：AI 偶爾會把同一個 id 寫兩次，去重之後仍合格就收）。
  * 缺的欄當成空陣列（min 是 0 才算數）。fields 是 IntentDef.fields 算出來的。
  */
 export function checkIntentPicks(fields: Record<string, IntentField>, raw: unknown): IntentCheck {
   const problems: string[] = []
   if (!isRecord(raw)) return { picks: {}, problems: ['picks：期望一個物件，每一欄一個陣列'] }
-  for (const key of Object.keys(raw)) if (!(key in fields)) problems.push(`picks.${key}：沒有這一欄（可以有的欄：${Object.keys(fields).join('、')}）`)
+  for (const key of Object.keys(raw)) if (!Object.hasOwn(fields, key)) problems.push(`picks.${key}：沒有這一欄（可以有的欄：${Object.keys(fields).join('、')}）`)
   const picks: Record<string, string[]> = {}
   for (const [key, f] of Object.entries(fields)) {
     const at = `picks.${key}`
-    const v = raw[key] ?? []
-    if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) { problems.push(`${at}：期望一個字串陣列（清單裡的 id）`); continue }
+    const got = Object.hasOwn(raw, key) ? raw[key] ?? [] : []
+    if (!Array.isArray(got) || got.some((x) => typeof x !== 'string')) { problems.push(`${at}：期望一個字串陣列（清單裡的 id）`); continue }
+    const v = [...new Set(got as string[])]
     const ids = new Set(f.from.map((o) => o.id))
-    const bad = v.filter((x) => !ids.has(x as string))
+    const bad = v.filter((x) => !ids.has(x))
     if (bad.length) problems.push(`${at}：${bad.map((x) => JSON.stringify(x)).join('、')} 不在清單裡（可以挑：${f.from.map((o) => o.id).join('、')}）`)
-    if (new Set(v).size !== v.length) problems.push(`${at}：不能挑重複的值`)
     if (v.length < f.min || v.length > f.max) problems.push(`${at}：要挑 ${f.min === f.max ? f.min : `${f.min}～${f.max}`} 個，拿到 ${v.length} 個`)
-    picks[key] = v as string[]
+    picks[key] = v
   }
   return problems.length ? { picks: {}, problems } : { picks, problems }
 }

@@ -34,8 +34,10 @@ export function acceptedChanges(run: Run, price: number): Accepted {
   }
   let favor = 0
   const employer = w.face?.employer
-  if (rule.favor > 0 && employer !== undefined && k.meters.has('favor')) {
-    favor = rule.favor
+  // 副本給的 bribe_favor（commission 的 op_bribe_favor）優先；沒有就用 opinion 自己的規則
+  const favorRule = w.face?.bribe_favor ?? rule.favor
+  if (favorRule > 0 && employer !== undefined && k.meters.has('favor')) {
+    favor = favorRule
     changes.push({ op: 'meter', kind: 'favor', key: employer, delta: -favor })
     parts.push(`委託人的好感 −${favor}`)
   }

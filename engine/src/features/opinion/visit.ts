@@ -40,7 +40,7 @@ const isLive = (k: Kernel, state: GameState): boolean => k.conditions.kinds().in
 /**
  * 被帶走（對手 capture）：世界裡有戰敗的入口（活動 defeat.entry）就先開戰敗事件；沒有就像以前，交回 lost 帶 captured。
  *   face：戰役清掉、不發這一場的 activity.end——交回由戰敗的接受接手（副本聽 kind defeat，算失敗就回到入口）；「重來」回到開戰前的 opinion 快照。
- *   solo：照舊結算（標準結果列的敗、議題的 on_end），同一份報告多帶 launch；沒有開戰前的快照，沒有「重來」。
+ *   solo：照舊結算（標準結果列的敗、議題的 on_end），同一份報告多帶 launch；開戰時也留了快照（start.ts），「重來」回到開戰前（M5 收尾修正批乙 11）。
  * origin 是這一場的發起人（副本的 origin 帶 commission 與 stage，副本認得）。
  */
 function takenDraft(run: Run): ReportDraft {
@@ -51,7 +51,7 @@ function takenDraft(run: Run): ReportDraft {
     kind: DEFEAT_ENTRY, origin: clone(w.origin),
     setup: {
       reason: 'opinion_captured', ...(state.pc ? { who: state.pc } : {}), ...(w.foe.faction !== undefined ? { faction: w.foe.faction } : {}),
-      ...(state.location.district ? { where: state.location.district } : {}), ...(face ? { retry: OPINION_SNAPSHOT } : {}),
+      ...(state.location.district ? { where: state.location.district } : {}), retry: OPINION_SNAPSHOT,
     },
   }
   const d = face ? run.draft(VISIT_ACTION, 'captured', run.beats.map((b) => b.text).join(''), { war: null }) : closeDraft(run, VISIT_ACTION)

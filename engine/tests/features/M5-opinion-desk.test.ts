@@ -272,11 +272,30 @@ describe('義體、藥、裝備給的編輯點（ep_bonus；M4 對帳 D8）與�
     const drawn = (d: { timeline: Array<{ tag?: string; data?: unknown }> }) => (beats(d, 'opinion.draw')[0]!.data as { cards: string[] }).cards.length
     expect(drawn(r1!)).toBe(drawn(r0!) + 1)
     expect(W(a).hand.length).toBe(W(plain).hand.length + 1)
-    // 手牌上限照舊夾（預設 5）
+    // 開場可以超過手牌上限（預設 5）：3 + 3 = 6 張，第一回合抽牌那一步手牌已經 ≥ 5，不再抽也不丟牌
     const b = make()
     give(b, [{ op: 'actor.ext', id: 'pc', key: 'oh', value: 3 } as Change])
-    begin(b)
-    expect(W(b).hand.length).toBe(5)
+    const [rb] = begin(b)
+    expect(W(b).hand.length).toBe(6)
+    expect(beats(rb!, 'opinion.draw')).toHaveLength(1) // 只有開場那一拍，回合的抽牌沒有發生
+    expect(W(b).discard).toEqual([])
+  })
+
+  it('開場手牌超過上限（M5 收尾修正批乙 10）：開場 3 ＋ 技能 open_hand 1 ＋ 義體 open_hand_bonus 2 ＝ 6 張；沒加成時照舊 3 張 ＋ 每回合抽 2 張', () => {
+    const g = make()
+    give(g, [{ op: 'actor.ext', id: 'pc', key: 'oh', value: 2 } as Change])
+    ANS.passives = [passive('open1', { actor: 'pc', mods: [{ kind: 'open_hand', amount: 1 }] })]
+    const [r] = begin(g)
+    expect((beats(r!, 'opinion.draw')[0]!.data as { cards: string[] }).cards).toHaveLength(6)
+    expect(W(g).hand.length).toBe(6)
+    // 之後每回合抽牌那一步仍受上限管：手牌 6 ≥ 5 不抽；打掉兩張變 4，下一回合只補到 5（不是補 2 張）
+    for (const c of OPINION_CELLS) W(g).cells[c] = { owner: null }
+    W(g).hand = W(g).hand.slice(0, 4)
+    turn(g)
+    expect(W(g).hand.length).toBeLessThanOrEqual(5)
+    const plain = make()
+    begin(plain)
+    expect(W(plain).hand.length).toBe(5) // 3 ＋ 抽 2
   })
 })
 
@@ -825,9 +844,10 @@ describe('被動的修正（OP_MODS）', () => {
     start(i, [{ kind: 'free_army', amount: 0 }])
     W(i).hand = ['card_army', 'card_army']
     const d = play(i, 0)[0]!
-    expect(d.timeline.find((b) => b.tag === 'opinion.play')!.data).toMatchObject({ cost: 0, risk: 0 })
+    expect(d.timeline.find((b) => b.tag === 'opinion.play')!.data).toMatchObject({ cost: 0, risk: 0, free: true }) // 不花點的那一拍帶 data.free（M5 收尾修正批乙 13④；idol 認 free 或 cost 0）
     expect(W(i).desk[0]!.ep).toBe(9)
-    play(i, 0)
+    const second = play(i, 0)[0]!
+    expect(second.timeline.find((b) => b.tag === 'opinion.play')!.data).not.toHaveProperty('free') // 第二張水軍照常花點，沒有 free
     expect(W(i).desk[0]!.ep).toBe(8)
   })
 })
@@ -1330,5 +1350,19 @@ describe('分層與規則表', () => {
     expect(deskOptions(g.k, g.state).find((o) => o.actor === 's3')!.ep).toBe(3)
     expect(DEFAULT_OPINION_RULES.bring_max).toBe(6)
     expect(() => make({ extra: { opinion_rule: [{ id: 'default', fame: { step: 0 }, after: { epic: {} }, ep_paths: { x: 'sideways' }, generic: { strength: [1] } }] } })).toThrow(/fame\.step.*|after\.epic|ep_paths\.x|generic\.strength/s)
+  })
+})
+
+// ===================================================================================================================
+describe('帶進輿論戰不加內容篩選（M5 收尾修正批乙 9；使用者裁決③，審查建議 2 作廢）', () => {
+  it('關掉某題材的內容篩選：該題材的素材照樣帶得進牌庫（bringOptions 可以、開戰成立、扣 1 次）', () => {
+    const g = make()
+    g.state.rules.contentOff = ['gore']
+    const ref = addFootage(g, { tags: ['gore'] })
+    const opt = bringOptions(g.k, g.state, { involves: INV }).find((o) => o.ref === ref)!
+    expect(opt.can).toBe(true)
+    begin(g, { bring: [ref] })
+    expect(W(g).brought.map((b) => b.ref)).toEqual([ref])
+    expect(usesOf(g, ref)).toBe(2)
   })
 })

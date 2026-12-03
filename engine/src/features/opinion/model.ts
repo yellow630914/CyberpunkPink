@@ -14,7 +14,7 @@
 // 狀態 state.ext.opinion.war（形狀見 War）。只經由變更 opinion.war 寫（整份換；一份報告一個戰役，不會疊）。
 
 import type { Change, GameState, Kernel, Origin } from '../../core'
-import { isRecord, isSafeInt } from '../../core'
+import { clone, isRecord, isSafeInt } from '../../core'
 import type { ContentEntry } from '../../core'
 import type { OpEffect, OpPassive } from './hooks'
 import { parseWhen } from './when'
@@ -29,6 +29,20 @@ export const BRIBES_EXT = 'opinion_bribes'
 export const WAR_OP = 'opinion.war'
 /** 戰敗的入口（features/defeat 登記的活動；M5-defeat-entry）：被帶走時帶 launch 開，不 import 戰敗；沒有人登記就照舊交回 lost */
 export const DEFEAT_ENTRY = 'defeat.entry'
+/** 開戰前的快照種類（face 與 solo 共用：重來這一場、被帶走之後的「重來」都回到這裡） */
+export const OPINION_SNAPSHOT = 'opinion'
+
+/**
+ * 開戰前的快照（第一筆變更）：重來這一場、回到這個階段開始都從這裡回去。data 帶原本的 setup 與 origin，介面重來時照它再開一次（face 照 face.opinion、solo 照 opinion 再開）。
+ * face 與 solo 共用（M5 收尾修正批乙 11）：委託副本的 setup 有 commission 時 owner 是委託的 id，自己發起的沒有 owner。
+ */
+export function snapshotChange(setup: object & { commission?: unknown }, origin: Origin): Change {
+  return {
+    op: 'snapshot.take', kind: OPINION_SNAPSHOT, label: '輿論戰開打前', replace: true,
+    ...(typeof setup.commission === 'string' && setup.commission !== '' ? { owner: setup.commission } : {}),
+    data: { setup: clone(setup), origin: clone(origin) },
+  }
+}
 
 export const RULE_KIND = 'opinion_rule'
 export const TOPIC_KIND_KIND = 'topic_kind'
@@ -903,7 +917,7 @@ export interface War {
   /** 收買的價錢（pending 是 bribe 時） */
   offer?: number
   /** 委託副本的輿論面（mode 是 face）：哪件委託、第幾個階段、是不是決定性的、委託人（好感用）；外包開出來的沒有棋盤 */
-  face?: { commission: string; stage: number; decisive: boolean; employer?: string; outsourced?: boolean }
+  face?: { commission: string; stage: number; decisive: boolean; employer?: string; bribe_favor?: number; outsourced?: boolean }
   /** 找上門的結算：擲的骰面、合計、DC、擋住了沒有、留守的人 */
   visit?: { roll: number; total: number; dc: number; held: boolean; stay: string[] }
   /** 這一回合被找上門打斷：編輯點 0、不能佔領（只有這一回合） */
@@ -932,6 +946,8 @@ export function pathsOf(state: Pick<GameState, 'actors'>, actor: string): Array<
 export function readWar(state: Pick<GameState, 'ext'>): War | null {
   const raw = state.ext?.[EXT]
   if (!isRecord(raw) || !isRecord(raw.war)) return null
+  // 形狀不對（缺 topic、topic 是 null 之類）當沒有這場戰役：k.activity.active 每個入口都問它，不能丟例外（B048；不變式第 6 條）
+  if (warProblems(raw.war).length > 0) return null
   const war = raw.war as unknown as War
   return EXTRA_KEYS.every((key) => Object.hasOwn(war, key)) ? war : ({ ...warExtras(), ...war } as War)
 }
@@ -980,8 +996,8 @@ export function warProblems(w: unknown): string[] {
   if (w.fame !== undefined && !isSafeInt(w.fame)) p.push('fame 要是整數')
   if (w.bust_shield !== undefined && !(Number.isInteger(w.bust_shield) && (w.bust_shield as number) >= 0)) p.push('bust_shield 要是 0 以上的整數')
   for (const f of ['self', 'free_adj', 'stun']) if (w[f] !== undefined && typeof w[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
-  if (w.face !== undefined && !(isRecord(w.face) && typeof w.face.commission === 'string' && isSafeInt(w.face.stage) && typeof w.face.decisive === 'boolean')) p.push('face 要是 { commission, stage, decisive }')
+  if (w.face !== undefined && !(isRecord(w.face) && typeof w.face.commission === 'string' && isSafeInt(w.face.stage) && typeof w.face.decisive === 'boolean' && (w.face.bribe_favor === undefined || (isSafeInt(w.face.bribe_favor) && w.face.bribe_favor >= 0)))) p.push('face 要是 { commission, stage, decisive }（bribe_favor 要是 0 以上的整數）')
   if (w.visit !== undefined && !(isRecord(w.visit) && isSafeInt(w.visit.roll) && isSafeInt(w.visit.dc) && typeof w.visit.held === 'boolean')) p.push('visit 要是 { roll, total, dc, held, stay }')
-  if (isRecord(w.topic) && isRecord(w.topic.scores) && !CELLS.every((c) => finiteNum((w.topic as Record<string, Record<string, unknown>>).scores![c]))) p.push('topic.scores 要有九個格子的分數')
+  if (isRecord(w.topic) && !(isRecord(w.topic.scores) && CELLS.every((c) => finiteNum((w.topic as Record<string, Record<string, unknown>>).scores![c])))) p.push('topic.scores 要有九個格子的分數')
   return p
 }

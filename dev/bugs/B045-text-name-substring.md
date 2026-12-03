@@ -10,4 +10,4 @@
 - 重現：`engine/tests/boundary/fixtures/B045-text-name-substring.json`（四筆案例＋fast-check 的種子 4505）；會失敗的測試：`engine/tests/pending/B045-text-name-substring.test.ts`（三條失敗、一條對照通過）。跑法：在 `engine/` 跑 `npx vitest run --config vitest.pending.config.ts B045`。
 - 可能的位置（只寫推測，不改）：`core/action/texts.ts` 的 `checkTextOut` 名字那一段。換掉允許的名字之前，先在原文裡找每一個陌生角色出現的位置，只有被一個允許的名字的出現位置完整蓋住的才算沒事（例：允許「安娜貝爾」、陌生「安娜」時，「安娜貝爾」裡的「安娜」不算）；或者把允許的名字與陌生的名字一起照長度排序，從長的先比對。這是 L5 核心，修改歸 cpp-architect。
 - 附帶（不是這個 bug，記錄現況的讀法）：一個字的名字不比（`n.length >= 2`），照「寧可漏擋也不誤殺」的寫法是刻意的；人名表只有 `state.actors`（M5-closeout-notes 已記）。
-- 狀態：開著。
+- 狀態：已修（M5 收尾修正批・甲組，2026-12-03）：`checkTextOut` 改成「陌生角色的出現位置要被某一個可以出現的名字完整蓋住才算沒事」；測試已從 `tests/pending/` 搬到 `tests/boundary/B045-text-name-substring.test.ts`，種子 4505 過。

@@ -11,8 +11,8 @@ import { ActionBlocked, ContentError, toMinutes } from '../../src'
 import type { SpecialMapEntry } from '../../src'
 import { billPreview, billsFeature, currentLines, readBills, setBill } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
-import { depositOf, homeFeature, homeOf, leaveDraft, legacyHome, rentDraft, residencePools } from '../../src/features/home'
-import { breathDraft, readRest, restFeature, restRules, sleepDraft, sleepOptions } from '../../src/features/rest'
+import { depositOf, homeFeature, homeOf, homeRules, leaveDraft, legacyHome, rentDraft, residencePools } from '../../src/features/home'
+import { breathDraft, readRest, restFeature, sleepDraft, sleepOptions } from '../../src/features/rest'
 import { arrive, worldFeature } from '../../src/features/world'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, observed, testMeter } from '../../src/testkit'
 
@@ -938,7 +938,7 @@ describe('M2-fix-bugs：醫療床、押金與收的錢', () => {
   it('depositOf 是租的流程用的同一份押金；residencePools 是這個住處收的錢（介面不重算）', () => {
     const g = make()
     const k = g.k
-    const weeks = restRules(k).deposit_weeks
+    const weeks = homeRules(k).deposit_weeks // 押金週數搬到 home_rule 了（M5-data-rules）
     const unit = k.content.get<{ id: string; rent: number; cash_ok?: boolean | 'only' }>('residence', 'r_unit')!
     expect(depositOf(k, unit)).toBe(unit.rent * weeks)
     const before = g.state.money.cred

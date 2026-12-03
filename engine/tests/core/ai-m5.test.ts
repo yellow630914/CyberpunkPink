@@ -185,7 +185,10 @@ describe('登錄表', () => {
     expect(bad({ tags: ['news', 'chat', 'game'], mood: ['calm'] })).toMatch(/picks\.tags：要挑 1～2 個，拿到 3 個/)
     expect(bad({ tags: [], mood: ['calm'] })).toMatch(/picks\.tags：要挑 1～2 個，拿到 0 個/)
     expect(bad({ tags: ['news'], mood: ['calm', 'hype'] })).toMatch(/picks\.mood：要挑 1 個/)
-    expect(bad({ tags: ['news', 'news'], mood: ['calm'] })).toMatch(/不能挑重複/)
+    // 重複的值先去重（保留第一次出現的順序）再比數量與清單：去重之後仍在 min～max 就收（M5 收尾修正批）
+    expect(bad({ tags: ['news', 'news'], mood: ['calm'] })).toBe('')
+    expect(game.k.intents.check(def, game.state, {}, { tags: ['chat', 'news', 'chat'], mood: ['calm', 'calm'] })).toEqual({ picks: { tags: ['chat', 'news'], mood: ['calm'] }, problems: [] })
+    expect(bad({ tags: ['news', 'news', 'chat', 'game'], mood: ['calm'] })).toMatch(/picks\.tags：要挑 1～2 個，拿到 3 個/) // 去重之後還是超過
     expect(bad({ tags: ['news'], mood: ['calm'], extra: [] })).toMatch(/picks\.extra：沒有這一欄/)
     expect(bad({ tags: 'news', mood: ['calm'] })).toMatch(/picks\.tags：期望一個字串陣列/)
     expect(bad({ tags: [3], mood: ['calm'] })).toMatch(/picks\.tags：期望一個字串陣列/)

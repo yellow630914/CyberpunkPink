@@ -590,6 +590,22 @@ describe('用掉一件（掛點 media.spend）與問素材庫（media.materials�
     const f = convert(g, addRec(g))
     expect(spend(g.k, g.state, { ref: f.id, how: 'post' })).toEqual(ask(g, f.id))
   })
+
+  it('M5 收尾修正批乙 13③：how: sing（唱出來）標成非獨家的用法：次數照扣、這件料從此不是獨家；其餘用法不動獨家', () => {
+    const g = make()
+    const f = convert(g, addRec(g))
+    expect(f.exclusive).toBe(true)
+    const post = spend(g.k, g.state, { ref: f.id, how: 'post' })
+    expect(post as Rec).toMatchObject({ material: { exclusive: true, uses: 2 } })
+    const sung = spend(g.k, g.state, { ref: f.id, how: 'sing' })
+    expect((sung as Rec).material).toMatchObject({ exclusive: false, uses: 2 })
+    give(g, (sung as Rec).changes)
+    expect(media(g).footage[f.id]).toMatchObject({ uses: 2, exclusive: false })
+    // 已經不是獨家的再唱：不再帶 exclusive 欄位
+    expect((spend(g.k, g.state, { ref: f.id, how: 'sing' }) as Rec).changes).toEqual([{ op: 'media.use', ref: f.id, take: 1 }])
+    // 變更自己的格式：exclusive 只能寫 false
+    expect(g.k.changes.get('media.use')!.validate(g.state, { op: 'media.use', ref: f.id, take: 1, exclusive: true } as never)).not.toEqual([])
+  })
 })
 
 // ===================================================================================================================
@@ -717,7 +733,7 @@ describe('掛點 media.record（直播之類請它記）', () => {
 // ===================================================================================================================
 describe('回到快照（rewind.keep）', () => {
   /** 快照之前：一則轉好、扣過一次的素材。快照。快照之後：一則普通的、一則直播的，再多扣一次。 */
-  function scenario(retreat: boolean) {
+  function scenario(retreat: boolean, rw: { summary?: string; reason?: 'retreat' | 'fail' | null } = {}) {
     const g = make({ pc: { ext: { rec: 3 } } })
     const before = addRec(g, { grade: 3, label: '快照之前' })
     const f = convert(g, before)
@@ -729,7 +745,8 @@ describe('回到快照（rewind.keep）', () => {
     give(g, [{ op: 'media.use', ref: f.id, take: 1 }])
     const seq = media(g).seq
     // 回去：撤退是一份帶 rewind 的報告（外殼提交完自己回去）；其他是 Game.rewindToKind
-    if (retreat) g.commit(sys([], 'commission.retreat', { rewind: { kind: 'entry', summary: '你從副本撤退，所有進度回到進去之前。', fresh: true }, outcome: { result: 'retreat', summary: '你撤退了。' } }))
+    const reason = rw.reason === undefined ? 'retreat' : rw.reason
+    if (retreat) g.commit(sys([], 'commission.retreat', { rewind: { kind: 'entry', summary: rw.summary ?? '你從副本撤退，所有進度回到進去之前。', fresh: true, ...(reason ? { reason } : {}) }, outcome: { result: 'retreat', summary: '你撤退了。' } }))
     else expect(g.rewindToKind('entry', '回到入口。')).toBeNull()
     return { g, before, f, plain, live, seq }
   }
@@ -758,6 +775,18 @@ describe('回到快照（rewind.keep）', () => {
     expect(m.records[plain]).toMatchObject({ retracted: true, retreat: true })
     expect(qualityParts(g.k, g.state, m.records[plain]!).value).toBe(1)
     expect(m.records[live]!.retreat).toBeUndefined()
+  })
+
+  it('讀 rewind.reason、不再比對句子（M5 收尾修正批乙 12）：撤退（reason retreat）改了 summary 的字也照樣算撤退；失敗（reason fail）、沒填 reason 的，句子寫得像撤退也不算', () => {
+    const worded = scenario(true, { summary: '完全不同的一句話。', reason: 'retreat' })
+    expect(media(worded.g).records[worded.plain]).toMatchObject({ retracted: true, retreat: true })
+    expect(qualityParts(worded.g.k, worded.g.state, media(worded.g).records[worded.plain]!).value).toBe(1)
+    const failed = scenario(true, { summary: '「某委託」失敗了，所有進度回到進去之前。', reason: 'fail' })
+    expect(media(failed.g).records[failed.plain]).toMatchObject({ retracted: true })
+    expect(media(failed.g).records[failed.plain]!.retreat).toBeUndefined()
+    expect(qualityParts(failed.g.k, failed.g.state, media(failed.g).records[failed.plain]!).value).toBe(2)
+    const bare = scenario(true, { reason: null }) // 句子是「你從副本撤退…」、outcome 也是 retreat，但沒填 reason
+    expect(media(bare.g).records[bare.plain]!.retreat).toBeUndefined()
   })
 
   it('流水號用回去之前的（不重複發號）；之後記的又轉得出新的素材；委託階段的暫存回到快照那一刻的', () => {
@@ -898,5 +927,37 @@ describe('用全部功能的局：錄影等級由義體的被動效果給，medi
     for (const stat of ['rec_grade', 'footage_quality', 'footage_cap']) expect(g.k.stats.hasStat(stat)).toBe(true)
     expect(g.k.conditions.kinds()).toEqual(expect.arrayContaining(['has_footage', 'rec_on']))
     expect(g.k.effects.aiKinds()).toContain('footage')
+  })
+})
+
+// ===================================================================================================================
+describe('AI 給的素材：pov、origin、exclusive 不收（M5 收尾修正批乙 5；審查建議 1）', () => {
+  const aiMake = (g: G, extra: Rec): Rec => {
+    const res = g.k.effects.resolve([{ kind: 'footage', type: 'crime', quality: 1, title: '傳聞', ...extra }], effectCtx(g.k, g.state, { source: 'ai' }))
+    expect(res.errors).toEqual([])
+    give(g, res.changes)
+    return Object.values(media(g).footage).at(-1)! as unknown as Rec
+  }
+
+  it('帶 pov: cctv、exclusive: true、origin: own 的 AI 效果：寫進去的素材和什麼都沒帶的一樣（視角、來歷、獨家都是預設）；forged 保留', () => {
+    const plain = aiMake(make(), {})
+    const g = make()
+    const got = aiMake(g, { pov: { kind: 'cctv' }, exclusive: true, origin: 'own' })
+    expect(got.pov).toEqual(plain.pov)
+    expect(got.pov).not.toMatchObject({ kind: 'cctv' })
+    expect(got.origin).toBe(plain.origin)
+    expect(got.origin).not.toBe('own')
+    expect(got.exclusive).toBe(plain.exclusive)
+    const f = aiMake(make(), { forged: true })
+    expect(f.authentic).toBe('forged')
+  })
+
+  it('內建的來源照寫：pov、origin、exclusive 都留著', () => {
+    const g = make()
+    const res = g.k.effects.resolve([{ kind: 'footage', type: 'crime', title: '內建', pov: { kind: 'cctv' }, exclusive: false, origin: 'own' }], effectCtx(g.k, g.state, { source: 'builtin' }))
+    expect(res.errors).toEqual([])
+    give(g, res.changes)
+    const m = Object.values(media(g).footage).at(-1)! as unknown as Rec
+    expect(m).toMatchObject({ pov: { kind: 'cctv' }, exclusive: false, origin: 'own' })
   })
 })

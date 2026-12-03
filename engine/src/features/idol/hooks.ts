@@ -36,6 +36,7 @@ interface EpisodeAnswer {
   extra_slots?: number
   tips_mult?: number
   lines?: string[]
+  triggers?: Array<{ point: string; where?: Record<string, unknown> }>
 }
 
 interface OpenAsk { state: GameState; desk: string[] }
@@ -94,6 +95,8 @@ export function episodeAnswer(k: Kernel, ask: EpisodeAsk): EpisodeAnswer | undef
   answer.on_grade = grade
   answer.extra_slots = n.extra_slots
   answer.tips_mult = n.tips_mult
+  // 握手會的觸發點（EVENTS 3.1：handshake）：開一集的報告接上它，事件才接得到
+  answer.triggers = [{ point: 'handshake', where: { show: ask.show.id, host } }]
   answer.lines = [`加開一場握手會：多花一個時段，一個一個握手，打賞更多、人氣漲得更快，${actorName(state, host)}也要承受一些感載。${n.skill ? '握握手讓這一場更順。' : ''}`]
   return answer
 }

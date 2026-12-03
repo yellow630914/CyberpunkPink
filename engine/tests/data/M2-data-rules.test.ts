@@ -108,11 +108,10 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
     it(`${kind}：資料的每一格等於預設，功能讀出來的也一樣`, () => {
       // M3 加的內海欄位（fixer_rule 的 trace_start、net_layers、net_branch_skills）由 M3-data-rules.test.ts 對 DEFAULT_FIXER_NET_RULES 驗
       // M4 的欄位（scene_rule 的多人／單人／結算、ability_rule 的 teach 與 tutor 等）已由 M4-data-rules 補進資料檔，逐格和預設比
-      // M5 加的欄位（event_rule.startable、fixer_rule.opinion）由 M5-data-rules.test.ts 驗；rest_rule 住處的三個鍵（deposit_weeks、lock_weeks、rent_order）搬到 home_rule（M5-data-rules）
+      // M5 加的欄位（event_rule.startable、fixer_rule.opinion）由 M5-data-rules.test.ts 驗；rest_rule 住處的三個鍵（deposit_weeks、lock_weeks、rent_order）搬到 home_rule（M5-data-rules；M5 收尾修正批把 rest 的預設也拿掉了）
       const { trace_start: _t, net_layers: _l, net_branch_skills: _b, opinion: _o, startable: _s, ...own } = raw(g, kind)
       // security_rule 的 M4 欄位（掃橋讀人：readers、sink_*、cyber_*）和預設的另一半 DEFAULT_PERSON_RULES 在 M4-data-rules.test.ts 驗；這裡的預設合起來比
-      let expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
-      if (kind === 'rest_rule') { const { deposit_weeks: _d, lock_weeks: _w, rent_order: _r, ...rest } = def; expected = rest }
+      const expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
       expect(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind)).toEqual(JSON.parse(JSON.stringify(expected)))
       expect(JSON.parse(JSON.stringify(resolved))).toEqual(JSON.parse(JSON.stringify(def)))
     })

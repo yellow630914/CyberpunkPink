@@ -48,15 +48,18 @@ describe('白箱 M5 文字槽登記（k.texts.define）', () => {
     expect(() => k.texts.define({ ...okText('t2'), limits: {} })).toThrow(/t2.*至少有一欄/)
     expect(() => k.texts.define({ ...okText('t3'), limits: undefined as never })).toThrow(/t3.*至少有一欄/)
     for (const max of [0, -1, 1.5, Number.NaN]) expect(() => k.texts.define({ ...okText('t4'), limits: { title: { max } } }), String(max)).toThrow(/t4.*max 要是正整數/)
-    for (const lines of [[0, 2], [3, 2], [1], [1, 2, 3], [1.5, 2]] as Array<number[]>) {
+    for (const lines of [[-1, 2], [3, 2], [1], [1, 2, 3], [1.5, 2]] as Array<number[]>) {
       expect(() => k.texts.define({ ...okText('t5'), limits: { lines: { max: 10, lines: lines as never } } }), JSON.stringify(lines)).toThrow(/t5.*lines 要是/)
     }
     expect(() => k.texts.define({ ...okText('t6'), input: undefined as never })).toThrow(/t6.*input 與 apply/)
     expect(() => k.texts.define({ ...okText('t7'), apply: 'x' as never })).toThrow(/t7.*input 與 apply/)
     for (const id of ['t0', 't1', 't2', 't3', 't4', 't5', 't6', 't7']) expect(k.texts.get(id), id).toBeUndefined()
-    // 合法的句數範圍：[1, 1]、[2, 5]
+    // 合法的句數範圍：[1, 1]、[2, 5]、[0, 3]（最少可以是 0：這一次可以一句都不寫；M5 收尾修正批）
     k.texts.define({ ...okText('t8'), limits: { lines: { max: 10, lines: [1, 1] } } })
     k.texts.define({ ...okText('t9'), limits: { lines: { max: 10, lines: [2, 5] } } })
+    k.texts.define({ ...okText('t10'), limits: { lines: { max: 10, lines: [0, 3] } } })
+    // limits 寫成函式：登記只驗它是函式，之後每一次問的時候才驗它回的東西（limitsOf）
+    k.texts.define({ ...okText('t11'), limits: () => ({ lines: { max: 10, lines: [0, 3] } }) })
   })
 })
 
@@ -121,9 +124,7 @@ describe('白箱 M5 checkIntentPicks 與 textChangeProblems', () => {
       [{ tag: 'a' }, /picks\.tag：期望一個字串陣列/],
       [{ tag: ['a', 3] }, /picks\.tag：期望一個字串陣列/],
       [{ tag: ['zzz'] }, /picks\.tag：.*不在清單裡/],
-      [{ tag: ['a', 'a'] }, /picks\.tag：不能挑重複的值/],
       [{ tag: [] }, /picks\.tag：要挑 1～2 個，拿到 0 個/],
-      [{ tag: ['a', 'b', 'a'] }, /picks\.tag/],
       [{ tag: ['a'], mood: ['calm', 'x'] }, /picks\.mood/],
     ]
     for (const [raw, re] of cases) {
@@ -132,6 +133,10 @@ describe('白箱 M5 checkIntentPicks 與 textChangeProblems', () => {
       expect(r.problems.some((p) => re.test(p)), `${JSON.stringify(raw)} → ${r.problems.join('｜')}`).toBe(true)
     }
     expect(checkIntentPicks(fields, { tag: ['b'] })).toEqual({ picks: { tag: ['b'], mood: [] }, problems: [] })
+    // 重複的值先去重（保留第一次出現的順序）：去重之後在範圍內就收，不再報「不能挑重複」；去重之後數量不夠照樣不過
+    expect(checkIntentPicks(fields, { tag: ['a', 'a'] })).toEqual({ picks: { tag: ['a'], mood: [] }, problems: [] })
+    expect(checkIntentPicks(fields, { tag: ['b', 'a', 'b'] })).toEqual({ picks: { tag: ['b', 'a'], mood: [] }, problems: [] })
+    expect(checkIntentPicks({ tag: { ...fields.tag, min: 2, max: 2 } }, { tag: ['a', 'a'] }).problems.join()).toContain('picks.tag：要挑 2 個，拿到 1 個')
     // min 是 1 的欄缺了：算「要挑 1～2 個，拿到 0 個」
     expect(checkIntentPicks(fields, {}).problems.join()).toContain('picks.tag：要挑 1～2 個，拿到 0 個')
   })

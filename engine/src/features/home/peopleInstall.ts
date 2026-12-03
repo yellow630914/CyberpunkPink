@@ -206,9 +206,9 @@ export function installPeople(k: Kernel): void {
   })
 
   // ---- 睡一覺之後：家的溫暖、吃得好（到下次睡一覺） ----
-  k.hooks.on('rest.done', OWNER, ({ state, kind }): Change[] | void => {
+  k.hooks.on('rest.done', OWNER, ({ state, kind, spot }): Change[] | void => {
     if (kind !== 'sleep') return
-    const b = sleepBase(k, state)
+    const b = sleepBase(k, state, spot)
     const home = !!b && b.home
     const warm = home && residentsOf(k, state, b).some((p) => p.fits && p.kind === 'cohabit')
     const fed = home && hasJobEffect(k, state, b, 'fed')

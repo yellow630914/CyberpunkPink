@@ -141,8 +141,8 @@ function scanFeatures(files: Record<string, string>): { consts: Map<string, Map<
     for (const m of text.matchAll(KEY_CONST)) {
       if (!consts.has(f)) consts.set(f, new Map())
       consts.get(f)!.set(m[1]!, m[2]!)
-      // 名字帶 EXT 的才是 state.ext 的鍵；_KEY 只用來把常數解成字串（不當成擁有者）
-      if (/EXT/.test(m[1]!) && !owners.has(m[2]!)) owners.set(m[2]!, f)
+      // 名字帶 EXT 的才是 state.ext 的鍵；_KEY 只用來把常數解成字串（不當成擁有者）；LEGACY_ 開頭的是「引用舊格式的鍵」（舊存檔搬家），也不是擁有
+      if (/EXT/.test(m[1]!) && !m[1]!.startsWith('LEGACY_') && !owners.has(m[2]!)) owners.set(m[2]!, f)
     }
   }
   return { consts, owners, code }
@@ -154,18 +154,28 @@ export function extOwners(files: Record<string, string>): Record<string, string>
 }
 
 /**
+ * 明確列出的例外：這個功能可以讀寫那個鍵（一次性的舊存檔搬家這種；不靠常數的取名躲過掃描）。每一筆寫清楚為什麼。
+ * 常數的名字用 LEGACY_EXT 開頭（掃描不把它當成「這個鍵是我的」，但寫變更時仍認得出它指的是哪個鍵）。
+ */
+export const EXT_READ_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string; why: string }> = [
+  { feature: 'home', key: 'rest', why: '舊存檔（M2 的 rest 把住處放在 state.ext.rest.home）的搬家：save.loaded 讀一次、搬完清掉（features/home/index.ts）' },
+]
+
+/**
  * 掃 engine/src 的功能（features/<功能>/），找出「讀或寫別的功能的 state.ext.<鍵>」。純函式：吃「路徑 → 原始碼」的表（同 checkLayers）。
  *
  * 一個鍵是誰的：在某個功能的檔案裡寫了 `const EXT = '鍵'`（名字帶 EXT 或以 _KEY 結尾）的那個功能。
  * 抓三種寫法：state.ext.鍵、state.ext['鍵']、state.ext[常數]（常數在同一個功能裡找得到），以及報告的變更 { op: 'ext', key: '鍵' }。
  * 註解、字串裡的不算；actor.ext、unit.ext 這種不是整局狀態的不算（共用的資料慣例照 0016 第七節，只認格式）。
+ * exceptions 是明確列出的例外（EXT_READ_EXCEPTIONS）：功能與鍵都對上的不算。
  * 功能的總表（features/index.ts）與測試基礎建設、外殼不檢查。
  */
-export function checkExtReads(files: Record<string, string>): ExtViolation[] {
+export function checkExtReads(files: Record<string, string>, exceptions: ReadonlyArray<{ feature: string; key: string }> = EXT_READ_EXCEPTIONS): ExtViolation[] {
   const { consts, owners, code } = scanFeatures(files)
   const out: ExtViolation[] = []
   const flag = (file: string, f: string, key: string, how: string): void => {
     const owner = owners.get(key)
+    if (exceptions.some((e) => e.feature === f && e.key === key)) return
     if (owner && owner !== f) out.push({ file, feature: f, key, owner, message: `${file}：功能 ${f} ${how}了功能 ${owner} 的 state.ext.${key}（只經由 meterOf、k.stats、k.conditions、內容與核心的狀態讀，經由變更與效果寫）` })
   }
   for (const [file, text] of code) {

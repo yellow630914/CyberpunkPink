@@ -10,7 +10,10 @@ import type { Change, GameState } from '../types'
 import type { Probe } from '../state/probe'
 import { isRecord } from '../util/sanitize'
 
-/** 一欄的長度限制：max 是字數上限（超過算驗證不過，不截斷）；lines 是「幾句」的範圍（寫了，這一欄就是字串陣列，每一句各自不超過 max；彈幕）。 */
+/**
+ * 一欄的長度限制：max 是字數上限（超過算驗證不過，不截斷）；lines 是「幾句」的範圍（寫了，這一欄就是字串陣列，每一句各自不超過 max；彈幕）。
+ * 最少可以是 0（[0, n]：這一次可以一句都不寫，交空陣列；M5 收尾修正批）；每一句各自不能是空字串的規則不變。
+ */
 export interface TextLimit {
   max: number
   lines?: [number, number]
@@ -25,8 +28,12 @@ export interface TextSlotDef {
   owner: string
   /** 給 AI 的一句說明：這一格是什麼、要寫成什麼樣 */
   describe: string
-  /** 每一欄的字數上限（與句數）。一格多欄時各欄各驗，有一欄不過整格不寫回 */
-  limits: Record<string, TextLimit>
+  /**
+   * 每一欄的字數上限（與句數）。一格多欄時各欄各驗，有一欄不過整格不寫回。
+   * 可以寫成函式：照狀態與這一格的 ref 算（例：直播的目標句數要剛好等於這一場的目標數；M5 收尾修正批）。函式要是純函式；
+   * 丟錯或回壞格式，這一格當「現在寫不了」丟掉（外殼的探針記 text.skip）。用 limitsOf 取出現在的限制。
+   */
+  limits: Record<string, TextLimit> | ((state: GameState, ref: string) => Record<string, TextLimit>)
   /**
    * 這一格現在要給 AI 的上下文與「可以出現的名字」（稱呼也算）。null：這一格已經不在了，不用寫（背景任務回來時也會再問一次）。
    * 上下文裡玩家自己寫的字（片的標題與簡介、稱呼、化身描述）原樣放進去，不篩選、不改寫。
@@ -62,10 +69,11 @@ export interface TextCheck {
 export function checkTextOut(limits: Record<string, TextLimit>, raw: unknown, o: { names?: readonly string[]; roster?: readonly string[] } = {}): TextCheck {
   const problems: string[] = []
   if (!isRecord(raw)) return { out: {}, problems: ['(root)：期望一個物件，每一欄一段字'] }
-  for (const key of Object.keys(raw)) if (!(key in limits)) problems.push(`${key}：沒有這一欄，只能交文字（可以有的欄：${Object.keys(limits).join('、')}）`)
+  // 多的欄：只認 limits 自己的鍵（Object.hasOwn；原型上的 constructor、toString、__proto__ 不算它的欄，JSON.parse 產生的自有鍵 __proto__ 也擋）
+  for (const key of Object.keys(raw)) if (!Object.hasOwn(limits, key)) problems.push(`${key}：沒有這一欄，只能交文字（可以有的欄：${Object.keys(limits).join('、')}）`)
   const out: TextOut = {}
   for (const [key, lim] of Object.entries(limits)) {
-    const v = raw[key]
+    const v = Object.hasOwn(raw, key) ? raw[key] : undefined
     if (v === undefined) { problems.push(`${key}：少了這一欄`); continue }
     if (lim.lines) {
       const [lo, hi] = lim.lines
@@ -85,18 +93,56 @@ export function checkTextOut(limits: Record<string, TextLimit>, raw: unknown, o:
       out[key] = s
     }
   }
-  // 名字：先把可以出現的名字拿掉（長的先，免得短的名字吃掉長名字的一截），剩下的不能再有已知角色的名字
-  const allowed = [...new Set(o.names ?? [])].filter((n) => n).sort((a, b) => b.length - a.length)
+  // 名字：清單以外的角色出現在文字裡，只有「被某一個可以出現的名字的出現位置完整蓋住」的出現才算沒事
+  // （可以出現「安娜貝爾」時，裡面的「安娜」不算；可以出現「安娜」時，「安娜貝爾」「小安娜」整個都不算；B045）
+  const allowed = [...new Set(o.names ?? [])].filter((n) => n)
   const strangers = [...new Set(o.roster ?? [])].filter((n) => n.length >= 2 && !allowed.includes(n))
   if (strangers.length > 0) {
     for (const [key, v] of Object.entries(out)) {
-      let text = (Array.isArray(v) ? v : [v]).join('\n')
-      for (const n of allowed) text = text.split(n).join('　')
-      const hit = strangers.filter((n) => text.includes(n))
+      const text = (Array.isArray(v) ? v : [v]).join('\n')
+      const covers = allowed.flatMap((a) => occurrences(text, a).map((at): [number, number] => [at, at + a.length]))
+      const hit = strangers.filter((n) => occurrences(text, n).some((at) => !covers.some(([from, to]) => from <= at && at + n.length <= to)))
       if (hit.length) problems.push(`${key}：不能出現清單以外的角色 ${hit.map((n) => `「${n}」`).join('、')}`)
     }
   }
   return problems.length ? { out: {}, problems } : { out, problems }
+}
+
+/** name 在 text 裡每一次出現的起點（會重疊的也算：「安安安」裡的「安安」有兩次）。 */
+function occurrences(text: string, name: string): number[] {
+  const at: number[] = []
+  for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) at.push(i)
+  return at
+}
+
+/** 一份 limits 的格式問題（每條一句話）：至少一欄；每欄 max 是正整數；lines 是 [最少, 最多]，0 ≤ 最少 ≤ 最多。沒問題是空陣列。 */
+export function limitsProblems(limits: unknown): string[] {
+  if (!isRecord(limits)) return ['limits 要至少有一欄，寫成 { 欄: { max, lines? } }']
+  const entries = Object.entries(limits)
+  if (entries.length === 0) return ['limits 要至少有一欄']
+  const p: string[] = []
+  for (const [key, l] of entries) {
+    if (!isRecord(l) || !Number.isInteger(l.max) || (l.max as number) < 1) { p.push(`${key} 的 max 要是正整數`); continue }
+    const lines = l.lines
+    if (lines !== undefined && !(Array.isArray(lines) && lines.length === 2 && Number.isInteger(lines[0]) && Number.isInteger(lines[1]) && lines[0] >= 0 && lines[0] <= lines[1])) p.push(`${key} 的 lines 要是 [最少, 最多]，0 ≤ 最少 ≤ 最多`)
+  }
+  return p
+}
+
+/**
+ * 這一格現在的限制：limits 是物件就是它自己；是函式就照狀態與 ref 算。算出來的東西要過 limitsProblems（和登記時同一套）。
+ * 函式丟錯、回壞格式都丟 Error（訊息點名是哪一個文字槽）：外殼接住，這一格當「現在寫不了」丟掉、探針記 text.skip。純函式，不改任何東西。
+ */
+export function limitsOf(def: Pick<TextSlotDef, 'id' | 'limits'>, state: GameState, ref: string): Record<string, TextLimit> {
+  let limits: unknown
+  try {
+    limits = typeof def.limits === 'function' ? def.limits(state, ref) : def.limits
+  } catch (e) {
+    throw new Error(`文字槽 ${def.id}：算 limits 時丟了錯（${(e as Error)?.message ?? String(e)}）`)
+  }
+  const bad = limitsProblems(limits)
+  if (bad.length > 0) throw new Error(`文字槽 ${def.id}：limits 格式不對（${bad[0]}）`)
+  return limits as Record<string, TextLimit>
 }
 
 /** 一份文字槽的 apply 回傳的變更有沒有不該有的：不是陣列、不是變更、種類不在 TEXT_CHANGE_OPS 裡。沒問題是空陣列。 */
@@ -182,11 +228,10 @@ export class TextRegistry {
     if (old) throw new Error(`文字槽重複登記：${def.id}（已經由 ${old.owner} 登記）`)
     if (typeof def.id !== 'string' || !def.id) throw new Error('文字槽要有 id')
     if (typeof def.describe !== 'string' || !def.describe) throw new Error(`文字槽 ${def.id}：要有 describe`)
-    const keys = Object.keys(def.limits ?? {})
-    if (keys.length === 0) throw new Error(`文字槽 ${def.id}：limits 要至少有一欄`)
-    for (const [key, l] of Object.entries(def.limits)) {
-      if (!Number.isInteger(l.max) || l.max < 1) throw new Error(`文字槽 ${def.id}：${key} 的 max 要是正整數`)
-      if (l.lines && !(l.lines.length === 2 && Number.isInteger(l.lines[0]) && Number.isInteger(l.lines[1]) && l.lines[0] >= 1 && l.lines[0] <= l.lines[1])) throw new Error(`文字槽 ${def.id}：${key} 的 lines 要是 [最少, 最多]，1 ≤ 最少 ≤ 最多`)
+    // limits 寫成函式時，登記只驗它是函式（每一次問的時候才驗它回的東西：limitsOf）
+    if (typeof def.limits !== 'function') {
+      const bad = limitsProblems(def.limits)
+      if (bad.length > 0) throw new Error(`文字槽 ${def.id}：${bad[0]}`)
     }
     if (typeof def.input !== 'function' || typeof def.apply !== 'function') throw new Error(`文字槽 ${def.id}：要有 input 與 apply（純函式）`)
     this.defs.set(def.id, def)

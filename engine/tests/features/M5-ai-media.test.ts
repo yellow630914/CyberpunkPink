@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentEntry, ContentPack, Feature, GameState, Kernel, Report, ReportDraft } from '../../src'
-import { TEXT_FILL_ACTION, deriveRng, numericDiff, toMinutes } from '../../src'
+import { TEXT_FILL_ACTION, deriveRng, limitsOf, numericDiff, toMinutes } from '../../src'
 import type { FakeProviderOpts } from '../../src/shell/ai/fakeProvider'
 import { sectionOf } from '../../src/shell/ai/fakeProvider'
 import { liveFeature, liveView, planOfPicks, readLive, slotPreview, slotStart, directionMods, liveRules, goLive, liveChatRefs, SLOT_DIRECTIONS, SLOT_TAGS } from '../../src/features/live'
@@ -209,6 +209,24 @@ describe('stream_goal：直播目標的說法', () => {
     expect(liveView(g.k, g.state).session!.goals.map((x) => x.text)).toEqual(['這一場要連過兩關！', '一個人也不能倒。'])
   })
 
+  it('limits 是照狀態算的函式（M5 收尾修正批）：句數 = 這一場的目標數（[n, n]）；請求裡的 limits 也是這一次算出來的；沒有這一場時給備用範圍', async () => {
+    const { g, fake } = makeLive({ fake: textReplies({ goals: ['一。', '二。'] }) })
+    const def = g.k.texts.get('stream_goal')!
+    expect(typeof def.limits).toBe('function')
+    expect(limitsOf(def, g.state, 'lv1')).toEqual({ goals: { max: 30, lines: [1, 10] } }) // 還沒開播：備用的範圍
+    g.commit(cEnter({ stream_goals: ['g_two_stages', 'g_no_one_down'] }))
+    g.commit(goLive(g.k, g.state))
+    expect(limitsOf(def, g.state, 'lv1')).toEqual({ goals: { max: 30, lines: [2, 2] } })
+    expect(limitsOf(def, g.state, 'lv9')).toEqual({ goals: { max: 30, lines: [1, 10] } }) // 別場的 ref
+    await g.textsIdle()
+    expect(JSON.parse(sectionOf(fake!.requestsFor('text')[0]!, 'input')!).limits).toEqual({ goals: { max: 30, lines: [2, 2] } })
+    // 一個目標的場：[1, 1]
+    const one = makeLive()
+    one.g.commit(cEnter({ stream_goals: ['g_two_stages'] }))
+    one.g.commit(goLive(one.g.k, one.g.state))
+    expect(limitsOf(one.g.k.texts.get('stream_goal')!, one.g.state, 'lv1')).toEqual({ goals: { max: 30, lines: [1, 1] } })
+  })
+
   it('超長、條數對不上目標數、夾帶欄位：不寫，原本的字留著，沒有錯誤；沒有目標的直播不帶代辦', async () => {
     for (const bad of [{ goals: ['短的。', 'x'.repeat(31)] }, { goals: ['只有一句。'] }, { goals: ['一。', '二。'], heat: 99 }]) {
       const { g } = makeLive({ fake: { byTask: { text: [{ json: bad }, { json: bad }] } } })
@@ -216,8 +234,8 @@ describe('stream_goal：直播目標的說法', () => {
       g.commit(goLive(g.k, g.state))
       await g.textsIdle()
       expect(readLive(g.state).session!.goals.map((x) => x.text)).toEqual(['過兩個階段。', '沒有任何一個隊友倒下。'])
-      // 條數對不上時 apply 回空的變更：外殼仍提交一份空的 text.fill（回報裡記一筆），但狀態沒有任何變化
-      expect(fills(g).every((r) => r.changes.length === 0)).toBe(true)
+      // 條數對不上時 AI 的回應過不了 limits（句數剛好等於目標數），整份不收：沒有任何 text.fill
+      expect(fills(g)).toHaveLength(0)
     }
     const none = makeLive()
     none.g.commit(cEnter({ stream_goals: [] }))
@@ -264,7 +282,7 @@ describe('stream_goal：直播目標的說法', () => {
     )
   })
 
-  it('戰鬥中不收（核心規定戰鬥只收自己的事）：字回來時被活動擋下、丟掉，原本的字留著；探針記 text.drop', async () => {
+  it('戰鬥中也收（使用者 2026-12-02：AI 補寫的文字不動數字，核心對 commit:text.fill 放行戰鬥）：字回來時寫回；戰鬥的狀態逐位元組不變；探針沒有 text.drop', async () => {
     const t = makeBattleGame({
       features: [TEST_COMBAT, meterFeature(testMeter({ kind: 'subs', owner: 'ch_toy', name: '訂閱', min: 0, max: Infinity, start: 0, keyed: 'none' })), CHANNEL_STUB, liveFeature],
       content: [METER_CONTENT, LIVE_PACK], seed: 11, patch: { flags: { channel_on: true }, meters: { subs: { _: 1000 } } }, fake: textReplies({ goals: ['戰鬥中的說法。'] }),
@@ -273,11 +291,15 @@ describe('stream_goal：直播目標的說法', () => {
     g.k.probe.start()
     const [go] = g.commit(goLive(g.k, g.state))
     expect(go!.texts).toEqual([{ slot: 'stream_goal', ref: 'lv1' }])
+    const battleBefore = JSON.stringify(g.state.battle)
+    expect(g.blockOf('commit:text.fill')).toBeNull()
     await g.textsIdle()
     const drops = g.k.probe.stop().filter((e) => e.type === 'text.drop').map((e) => e.data)
-    expect(drops).toMatchObject([{ slot: 'stream_goal', reason: 'blocked' }])
-    expect(readLive(g.state).session!.goals[0]!.text).not.toBe('戰鬥中的說法。')
-    expect(fills(g)).toHaveLength(0)
+    expect(drops).toEqual([])
+    expect(readLive(g.state).session!.goals[0]!.text).toBe('戰鬥中的說法。')
+    expect(fills(g)).toHaveLength(1)
+    expect(JSON.stringify(g.state.battle)).toBe(battleBefore)
+    expect(g.state.battle).not.toBeNull()
   })
 })
 
@@ -314,8 +336,8 @@ describe('stream_chat：彈幕', () => {
     expect(chat).toHaveLength(15)
     expect(chat.at(-1)).toBe('第4批四')
     expect(chat[0]).toBe('第1批二')
-    // 超過的（六句、或一句 21 字）不寫
-    for (const bad of [{ lines: ['1', '2', '3', '4', '5', '6'] }, { lines: ['x'.repeat(21)] }, { lines: [] }]) {
+    // 超過的（六句、或一句 21 字、有一句是空的）不寫
+    for (const bad of [{ lines: ['1', '2', '3', '4', '5', '6'] }, { lines: ['x'.repeat(21)] }, { lines: ['好', ''] }]) {
       const t = makeLive({ fake: { byTask: { text: [{ json: bad }, { json: bad }] } } })
       t.g.commit(cEnter({ stream_goals: [] }))
       t.g.commit(goLive(t.g.k, t.g.state))
@@ -323,6 +345,42 @@ describe('stream_chat：彈幕', () => {
       await t.g.fillTexts('stream_chat', liveChatRefs(t.g.state))
       expect(readLive(t.g.state).session!.chat).toBeUndefined()
     }
+  })
+
+  it('一批可以是 0 句（M5 收尾修正批：下限放寬成 0）：交空陣列算過，這一批記成補過、不再列，彈幕不變；每一句各自不能是空的', async () => {
+    const { g } = makeLive({ fake: textReplies({ lines: [] }) })
+    g.commit(cEnter({ stream_goals: [] }))
+    g.commit(goLive(g.k, g.state))
+    g.commit(milestone())
+    const refs = liveChatRefs(g.state)
+    expect(refs).toHaveLength(1)
+    await g.fillTexts('stream_chat', refs)
+    expect(readLive(g.state).session!.chat ?? []).toEqual([])
+    expect(liveChatRefs(g.state)).toEqual([])
+    expect(limitsOf(g.k.texts.get('stream_chat')!, g.state, refs[0]!)).toEqual({ lines: { max: 20, lines: [0, 5] } })
+  })
+
+  it('戰鬥中也寫得回去（核心對 commit:text.fill 放行戰鬥）：戰鬥直播的亮點之後補一批彈幕，報告多一份 text.fill，戰鬥狀態逐位元組不變', async () => {
+    const t = makeBattleGame({
+      features: [TEST_COMBAT, meterFeature(testMeter({ kind: 'subs', owner: 'ch_toy', name: '訂閱', min: 0, max: Infinity, start: 0, keyed: 'none' })), CHANNEL_STUB, liveFeature],
+      content: [METER_CONTENT, LIVE_PACK], seed: 11, patch: { flags: { channel_on: true }, meters: { subs: { _: 1000 } } }, fake: textReplies(chatLines), ai: { ai: 1, bg_stream_goal: 0 },
+    })
+    const g = t.game
+    g.commit(goLive(g.k, g.state))
+    let refs: string[] = []
+    for (let i = 0; i < 60 && g.battle && !g.battle.result && refs.length === 0; i++) {
+      g.battleNext({ anyone: true })
+      refs = liveChatRefs(g.state)
+    }
+    expect(refs.length, '打了一陣子，戰鬥裡總會有亮點').toBeGreaterThan(0)
+    expect(g.battle).not.toBeNull()
+    expect(g.battle!.result).toBeFalsy()
+    const battle = JSON.stringify(g.state.battle)
+    const fillCount = fills(g).length
+    await g.fillTexts('stream_chat', refs)
+    expect(readLive(g.state).session!.chat).toEqual(chatLines.lines)
+    expect(fills(g)).toHaveLength(fillCount + 1)
+    expect(JSON.stringify(g.state.battle)).toBe(battle)
   })
 
   it('舊的開關 bg_stream_chat 關掉或 texts.stream_chat 關掉：不發請求', async () => {

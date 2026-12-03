@@ -90,6 +90,8 @@ export function installOps(k: Kernel): void {
       if (c.clear === true) return []
       const a = c.add
       if (!isRecord(a) || !isText(a.commission)) return ['要寫 clear: true，或 add 帶 commission']
+      // cut：沒有（undefined、null）就算了；有的話要是字串的陣列（字串會被攤成字元、其他型別 apply 會丟 TypeError；B047）
+      if (a.cut !== undefined && a.cut !== null && !(Array.isArray(a.cut) && a.cut.every((x) => isText(x)))) return ['add.cut 要是字串的陣列（或不寫）']
       return Array.isArray(a.marks) && a.marks.every((m) => (MARKS as readonly unknown[]).includes(m)) && Array.isArray(a.people) && Array.isArray(a.factions) ? [] : ['add 要有 marks、people、factions 的陣列']
     },
     apply: (s, c) => write(s, (m) => {
@@ -126,20 +128,22 @@ export function installOps(k: Kernel): void {
   })
 
   // 素材（ft…）與片（cl…）各有各的次數：用片不動來源，用素材也不動剪出來的片
-  k.changes.register<Change & { ref: string; take: number | 'all' }>({
+  k.changes.register<Change & { ref: string; take: number | 'all'; exclusive?: false }>({
     op: 'media.use', owner: OWNER,
     validate: (s, c) => {
       const m = isText(c.ref) ? readMedia(s) : undefined
       const f = m ? m.footage[c.ref] ?? m.clips[c.ref] : undefined
       if (!f) return [`沒有 ${String(c.ref)} 這件料`]
       if (c.take !== 'all' && !(isSafeInt(c.take) && c.take >= 1)) return ['take 要是 1 以上的整數，或 all']
+      if (c.exclusive !== undefined && c.exclusive !== false) return ['exclusive 只能寫 false（這一次用法之後不再是獨家）']
       return f.uses > 0 ? [] : [`「${f.title}」已經用完了`]
     },
     apply: (s, c) => write(s, (m) => {
       const f = m.footage[c.ref]
-      if (f) { m.footage[c.ref] = { ...f, uses: c.take === 'all' ? 0 : Math.max(0, f.uses - c.take) }; return }
+      const open = c.exclusive === false ? { exclusive: false } : {}
+      if (f) { m.footage[c.ref] = { ...f, uses: c.take === 'all' ? 0 : Math.max(0, f.uses - c.take), ...open }; return }
       const cl = m.clips[c.ref]
-      if (cl) m.clips[c.ref] = { ...cl, uses: c.take === 'all' ? 0 : Math.max(0, cl.uses - c.take) }
+      if (cl) m.clips[c.ref] = { ...cl, uses: c.take === 'all' ? 0 : Math.max(0, cl.uses - c.take), ...open }
     }),
   })
 

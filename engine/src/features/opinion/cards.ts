@@ -230,7 +230,7 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
     const risk = Math.max(0, (free ? (modsOf(w, 'free_army', run.env)[0]?.amount ?? rules.army.risk) : rules.army.risk) - narrow)
     if (free) w.moves_used['war:free_army'] = (w.moves_used['war:free_army'] ?? 0) + 1
     const roll = run.rng.int(1, 20)
-    run.note(`${head}${free ? '（這一場第一張水軍，不花點）' : ''}：聲量 +${rules.army.voice}。擲 d20：${roll}。`, { tag: 'opinion.play', data: { ...data, voice: rules.army.voice, roll, risk }, plain: `你放出了水軍。`, ...(who ? { actor: who } : {}) })
+    run.note(`${head}${free ? '（這一場第一張水軍，不花點）' : ''}：聲量 +${rules.army.voice}。擲 d20：${roll}。`, { tag: 'opinion.play', data: { ...data, voice: rules.army.voice, roll, risk, ...(free ? { free: true } : {}) }, plain: `你放出了水軍。`, ...(who ? { actor: who } : {}) })
     if (roll <= risk) {
       busted = true
       bust(run, `水軍被拆穿了`, rules.army.wind, rules.army.cred)

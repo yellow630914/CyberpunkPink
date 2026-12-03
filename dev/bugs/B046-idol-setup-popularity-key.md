@@ -5,4 +5,4 @@
 - 實際行為：`engine/src/testkit/scenariosMedia.ts` 的 `idolGame` 呼叫 `setMeter(t.game, 'popularity', 45)`，`setMeter` 預設鍵是 `'_'`；人氣是照人記的量表，變更 `meter` 的驗證回「「人氣」的 key 要是人的 id：內容與存檔裡都查不到 _」，`ChangeError` 往上丟，情境建不起來。`makeM5Named('m5_idol', …)`（種子重播的 `named: 'm5_idol'`）同一個下場。
 - 重現：`engine/tests/whitebox/fixtures/B046-idol-setup-popularity-key.json`；會失敗的測試：`engine/tests/whitebox/B046-idol-setup-popularity-key.test.ts`（以 `it.fails` 記著，修好之後去掉 `.fails`）。
 - 可能的位置（只寫推測，不改）：`testkit/scenariosMedia.ts` 的 `idolGame`：`setMeter(t.game, 'popularity', 45, IDOL_BUDDY)`（鍵用夥伴的 id）。testkit 是 `src/` 底下的測試輔助，歸 cpp-architect 或測試層改。
-- 狀態：開著。
+- 狀態：已修（M5 收尾修正批・甲組，2026-12-03）：`idolGame` 的人氣量表鍵改用夥伴的 id；`tests/whitebox/B046-*` 兩條 `it.fails` 改 `it`；另補 M5 每個具名情境都建得起來的測試與一條 `checkRepro` 用 `named: m5_idol`（`tests/features/M5-fix-review-core.test.ts`）。

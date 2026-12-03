@@ -15,8 +15,8 @@
 
 import type { ActivityEndMerged, ActivityEndReturn, Change, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
 import { clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
-import type { OpinionFaceRules, OpinionRecord, Run } from './model'
-import { ACTIVITY, DEFAULT_NET_RULES, DEFAULT_OPINION_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
+import type { OpinionRecord, Run } from './model'
+import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
 
 /** 評價的四級，由低到高 */
@@ -75,31 +75,26 @@ export interface Fallout {
   net?: { stages: number; trace: number; located: number; delta: number }
   /** 管網路的勢力各加多少（net_watchers；有階段走了內海才有這個欄位） */
   watchers?: Array<{ faction: string; delta: number }>
-  /** 有階段走了輿論留下的那一份（一個公開的敵人；有階段走了輿論才有這個欄位）：走了幾個輿論的階段、目標勢力的敵對值加多少（delta 已經包含它） */
-  opinion?: { stages: number; delta: number }
 }
 
 /**
  * 路線的後果（COMMISSIONS 第 8 節、FACTIONS 6.2 節）：有階段走了現實，目標勢力的敵對值 +5，每個強攻的階段再 +3，最多 +15；全部走潛行或交涉成功不加。
  * 有階段走了內海（N34）：每 20 點追蹤度（做完時整趟最後的值）目標勢力的敵對值 +1（進位、最多 5），不算被定位的那一次（不算失敗的戰敗而且是被定位：另外 +5）；
  * 管網路的勢力（規則表 net_watchers）各 +2。
+ * 輿論面的敵對值不在這裡：輸掉的那一場的對手勢力 +op_enemy_hostility，在那一場交回時加（opinionEnd；B071）。
  */
-export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAULT_NET_RULES, opR: OpinionFaceRules = DEFAULT_OPINION_RULES): Fallout {
+export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAULT_NET_RULES): Fallout {
   const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
   const real = run.route.filter((r) => r.face === 'meat' && r.roll !== 'pass')
   const assault = real.filter((r) => r.kind === 'assault' || r.roll === 'fail').length
   const meat = faction !== null && real.length > 0 ? Math.min(rules.hostility_max, rules.hostility_base + rules.hostility_per_assault * assault) : 0
   const stages = new Set(run.route.filter((r) => r.face === 'net').map((r) => r.stage)).size
-  // 有階段走了輿論：一個公開的敵人（一件委託一次，不看輸贏）
-  const opStages = new Set(run.route.filter((r) => r.face === 'opinion').map((r) => r.stage)).size
-  const opinion = faction !== null && opStages > 0 ? opR.op_enemy_hostility : 0
-  const tail = opStages > 0 ? { opinion: { stages: opStages, delta: opinion } } : {}
-  if (stages === 0) return { faction, delta: meat + opinion, reality: real.length, assault, ...tail }
+  if (stages === 0) return { faction, delta: meat, reality: real.length, assault }
   const trace = run.trace ?? 0
   const located = run.net_located === true ? netR.net_located_hostility : 0
   const net = faction !== null ? Math.min(netR.net_hostility_max, Math.ceil(Math.max(0, trace) / netR.net_hostility_step)) + located : 0
   const watchers = netR.net_watcher_hostility > 0 ? netR.net_watchers.map((f) => ({ faction: f, delta: netR.net_watcher_hostility })) : []
-  return { faction, delta: meat + net + opinion, reality: real.length, assault, net: { stages, trace, located, delta: net }, watchers, ...tail }
+  return { faction, delta: meat + net, reality: real.length, assault, net: { stages, trace, located, delta: net }, watchers }
 }
 
 // ---- 歷練點 ----
@@ -124,9 +119,9 @@ export interface CloseForecast {
 }
 
 /** 預估：照現在的路線、連動與警戒（alert 是現在的、peak 是到過的最高）算做完的話會是什麼。 */
-export function forecast(state: GameState, run: Run, rules: CommissionRules, alert: number, peak: number, net: NetRules = DEFAULT_NET_RULES, op: OpinionFaceRules = DEFAULT_OPINION_RULES): CloseForecast {
+export function forecast(state: GameState, run: Run, rules: CommissionRules, alert: number, peak: number, net: NetRules = DEFAULT_NET_RULES): CloseForecast {
   const r = rate(run, rules, alert, peak, net)
-  return { rating: r.rating, parts: r.parts, fallout: fallout(run, rules, net, op), xp: xpFor(state, rules, run.def.scale) }
+  return { rating: r.rating, parts: r.parts, fallout: fallout(run, rules, net), xp: xpFor(state, rules, run.def.scale) }
 }
 
 // ---- 結果 ----
@@ -151,7 +146,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   const rules = commissionRules(k)
   const nr = netRules(k)
   const { rating, parts } = rate(run, rules, run.alert, run.peak, nr)
-  const fall = fallout(run, rules, nr, opinionFaceRules(k))
+  const fall = fallout(run, rules, nr)
   const xp = xpFor(state, rules, run.def.scale)
   const changes: Change[] = []
   const lines: string[] = [`評價 ${rating}。`]
@@ -176,22 +171,61 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       lines.push(...res.lines)
     }
   }
+  const reward = opinionReward(k, state, run)
+  if (reward) {
+    changes.push(...reward.changes)
+    lines.push(...reward.lines)
+  }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}), ...(fall.opinion ? { opinion: fall.opinion } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 
 // ---- 撤退（玩家按撤退，與 face.net 交回 retreat 共用） ----
 
 /** 撤退回到進去之前的那一句（報告的 rewind） */
-export const RETREAT_REWIND: ReportRewind = { kind: 'entry', summary: '你從副本撤退，所有進度回到進去之前；剛才那段經歷只留下紀錄。', fresh: true }
+export const RETREAT_REWIND: ReportRewind = { kind: 'entry', summary: '你從副本撤退，所有進度回到進去之前；剛才那段經歷只留下紀錄。', fresh: true, reason: 'retreat' }
 
 /** 撤退的結算：發 commission 的 activity.end（outcome retreat；中間人聽它記下「委託還在手上」）。撤退之後不會再開新的活動：處理函式要的 launch 丟掉。 */
 export function retreatEnd(k: Kernel, state: GameState, run: Run): ActivityEndMerged {
   const end = endActivity(k, { state, kind: ACTIVITY, id: run.def.id, origin: run.origin, outcome: 'retreat', result: resultOf(run) })
   end.launch = []
   return end
+}
+
+// ---- 輿論面做完的收穫（COMMISSIONS 第 8 節；B070） ----
+
+/**
+ * 委託做完時，有階段走了輿論的，照最後一場輿論戰（Run.opinion 裡 stage 最大的那一筆）的結果給一次：
+ * 大勝 訂閱 +3%（現有訂閱的，無條件捨去）、公信力 +2；小勝 +1%、+1；平手與其餘什麼都沒有。人氣、打賞、格子加成、議題結果、街頭信譽都不給。
+ * 沒有人註冊訂閱或公信力的效果（沒裝頻道）那一項略過；兩項都沒給就沒有收穫。
+ */
+export function opinionReward(k: Kernel, state: GameState, run: Run): { changes: Change[]; lines: string[]; info: { outcome: string; stage: number; subs: number; cred: number } } | null {
+  const rec = (run.opinion ?? []).reduce<OpinionRecord | null>((best, o) => (best === null || o.stage > best.stage ? o : best), null)
+  if (!rec || (rec.outcome !== 'major' && rec.outcome !== 'minor')) return null
+  const rules = opinionFaceRules(k)
+  const pct = rec.outcome === 'major' ? rules.op_done_major_subs_pct : rules.op_done_minor_subs_pct
+  const credGain = rec.outcome === 'major' ? rules.op_done_major_cred : rules.op_done_minor_cred
+  const wanted: Array<Record<string, unknown>> = []
+  let subs = 0
+  if (k.effects.has('subs') && k.meters.has('subs')) {
+    subs = Math.floor((meterOf(k, state, 'subs') * pct) / 100 + 1e-9)
+    if (subs > 0) wanted.push({ kind: 'subs', amount: subs })
+  }
+  let cred = 0
+  if (k.effects.has('credibility') && credGain > 0) {
+    cred = credGain
+    wanted.push({ kind: 'credibility', amount: cred })
+  }
+  if (wanted.length === 0) return null
+  const res = k.effects.resolve(wanted, effectCtx(k, state, { source: 'builtin' }))
+  if (res.errors.length > 0) return null
+  return {
+    changes: res.changes,
+    lines: [`輿論面的收穫：訂閱 +${subs}、公信力 +${cred}。`],
+    info: { outcome: rec.outcome, stage: rec.stage, subs, cred },
+  }
 }
 
 // ---- 內海面交回（活動 face.net 的 activity.end；dev/adr/0018 第九節） ----
@@ -247,8 +281,8 @@ const forcedLoss = (result: Record<string, unknown>): boolean => result.bribed !
  *     major  給 op_major（副本有寫才給）；小勝以上的 gives 由里程碑給。
  *     minor  給 op_minor；同上。
  *     draw   什麼都不給（連這一面的 gives 也不給）。
- *     lost   給 op_lost（有寫才給）、警戒 +op_lost_alert、目標勢力的敵對值 +op_lost_hostility；不給 gives。
- *   最後一個階段（V37）：major、minor 標成做完（接里程碑與 finish）；其餘（opinion 先給過三選一，交回來的就是被接受的）照「戰敗被接受而且算失敗」：留記號、回到入口。
+ *     lost   給 op_lost（有寫才給）、警戒 +op_lost_alert、目標勢力的敵對值 +op_lost_hostility、輸給的那個對手勢力的敵對值 +op_enemy_hostility；不給 gives。
+ *   最後一個階段（V37）：major、minor 標成做完（接里程碑與 finish）；其餘（opinion 先給過三選一，交回來的就是被接受的）照「戰敗被接受而且算失敗」：留記號、回到入口；輸的話對手勢力的敵對值 +op_enemy_hostility 也照加（回去之後那一份 commission.failed 才加，FailedMark.foe）。
  *   被收買、被帶走（result.bribed、result.captured）：不論哪個階段都照上一條失敗；被帶走本來還要先開戰敗事件，做不到（要 defeat 開一個不是從戰鬥來的入口），先只回到入口。
  */
 export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: string, result: Record<string, unknown>): ActivityEndReturn {
@@ -256,11 +290,14 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
   const rec: OpinionRecord = { stage: run.stage, outcome, you: scoreOf(result.you), foe: scoreOf(result.foe) }
   const opinion = [...(run.opinion ?? []).filter((o) => o.stage !== run.stage), rec]
   const won = outcome === 'major' || outcome === 'minor'
+  const rules = opinionFaceRules(k)
+  // 輸掉的那一場：對手勢力的敵對值 +op_enemy_hostility（B071；使用者 2026-12-03：一個階段一次、不看最後有沒有做完，最後一場輸了也加）。被收買（result.bribed）不算輸給對手
+  const foeFaction = typeof result.faction === 'string' && result.faction.trim() !== '' ? result.faction : null
+  const foeHostile = outcome === 'lost' && result.bribed === undefined && foeFaction !== null && rules.op_enemy_hostility > 0 ? { faction: foeFaction, amount: rules.op_enemy_hostility } : null
   if (forcedLoss(result) || (isLast(run) && !won)) {
     const defeat = { opinion: true, outcome, you: rec.you, foe: rec.foe, ...(result.bribed !== undefined ? { bribed: result.bribed } : {}), ...(result.captured === true ? { captured: true } : {}) }
-    return failReturn(k, { ...run, opinion }, defeat, false)
+    return failReturn(k, { ...run, opinion }, defeat, false, foeHostile)
   }
-  const rules = opinionFaceRules(k)
   const next: Run = { ...run, done: true, opinion }
   const lines: string[] = []
   const changes: Change[] = []
@@ -286,6 +323,14 @@ export function opinionEnd(k: Kernel, state: GameState, run: Run, outcome: strin
         lines.push(...res.lines)
       }
     }
+    // 對手勢力另外加（和目標勢力是同一個勢力時兩筆各加，不合併）
+    if (foeHostile !== null && k.effects.has(HOSTILITY_EFFECT)) {
+      const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: foeHostile.faction, amount: foeHostile.amount }], effectCtx(k, state, { source: 'builtin' }))
+      if (res.errors.length === 0) {
+        changes.push(...res.changes)
+        lines.push(...res.lines)
+      }
+    }
   }
   return { changes: [...changes, runChange(next)], lines }
 }
@@ -303,6 +348,8 @@ export interface FailedMark {
   pending: boolean
   /** 被定位而失敗（N15、N34）：回去之後目標勢力的敵對值 +amount（失敗的路線後果不留，這一份是被定位另外的） */
   located?: { faction: string; amount: number }
+  /** 輿論戰最後一場輸了（B071）：回去之後輸給的那個對手勢力的敵對值 +amount（和被定位一樣，失敗的路線後果不留、這一份是另外的） */
+  foe?: { faction: string; amount: number }
 }/** 讀 state.ext.commission_failed：沒有、或壞掉的回傳 null（回傳的是複製品）。 */
 export function failedOf(state: Pick<GameState, 'ext'>): FailedMark | null {
   const raw = state.ext[FAILED_EXT]
@@ -338,7 +385,7 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
  * 委託失敗：留下失敗的記號、回傳 rewind（entry），其餘交給核心回到進去之前。戰敗被接受（fails_commission）與內海被定位（N15）共用。
  * 被定位的（located）多記一份目標勢力的敵對值（規則表 net_located_hostility），回去之後那一份 commission.failed 才加。
  */
-export function failReturn(k: Pick<Kernel, 'content'>, run: Run, defeat: Record<string, unknown>, located: boolean): ActivityEndReturn {
+export function failReturn(k: Pick<Kernel, 'content'>, run: Run, defeat: Record<string, unknown>, located: boolean, foe: { faction: string; amount: number } | null = null): ActivityEndReturn {
   const name = run.def.name ?? run.def.id
   const rules = netRules(k)
   const faction = run.def.target_faction !== 'none' && run.def.target_faction.trim() ? run.def.target_faction : null
@@ -347,12 +394,12 @@ export function failReturn(k: Pick<Kernel, 'content'>, run: Run, defeat: Record<
     commission: run.def.id, name, origin: clone(run.origin), pending: true,
     // 失敗：評價最低，不給歷練點（CORE_RULES 7.1 節「戰敗後回退的不算」）；路線的後果跟著回去，不留（被定位的那一份例外，見 FailedMark.located）
     result: resultOf(run, { rating: 'C' satisfies Rating, xp: 0, defeat, ...(hostile ? { hostility: { faction: hostile.faction, delta: hostile.amount, reality: 0, assault: 0, located: true } } : {}) }),
-    ...(hostile ? { located: hostile } : {}),
+    ...(hostile ? { located: hostile } : {}), ...(foe ? { foe } : {}),
   }
   return {
     changes: [failedChange(mark)],
     lines: [`「${name}」失敗了。`],
-    rewind: { kind: 'entry', summary: `「${name}」失敗了，所有進度回到進去之前；剛才那段經歷只留下紀錄。`, fresh: true },
+    rewind: { kind: 'entry', summary: `「${name}」失敗了，所有進度回到進去之前；剛才那段經歷只留下紀錄。`, fresh: true, reason: 'fail' },
   }
 }
 
@@ -394,6 +441,13 @@ export function failedDraft(k: Kernel, state: GameState): ReportDraft | undefine
   const hostile: Change[] = []
   if (mark.located && k.effects.has(HOSTILITY_EFFECT)) {
     const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: mark.located.faction, amount: mark.located.amount }], effectCtx(k, state, { source: 'builtin' }))
+    if (res.errors.length === 0) {
+      hostile.push(...res.changes)
+      lines.push(...res.lines)
+    }
+  }
+  if (mark.foe && k.effects.has(HOSTILITY_EFFECT)) {
+    const res = k.effects.resolve([{ kind: HOSTILITY_EFFECT, key: mark.foe.faction, amount: mark.foe.amount }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length === 0) {
       hostile.push(...res.changes)
       lines.push(...res.lines)

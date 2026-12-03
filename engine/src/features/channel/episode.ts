@@ -78,6 +78,22 @@ export interface EpisodeAnswer {
   tips_mult?: number
   /** 給預覽看的說明句 */
   lines?: string[]
+  /** 這一集的報告多帶的觸發點（例：握手會的 handshake；M5 收尾修正批乙 13①）。格式不對（point 不是非空字串、where 不是物件）的略過，不擋整集 */
+  triggers?: Array<{ point: string; where?: Record<string, unknown> }>
+}
+
+/** 各功能的答案多帶的觸發點（只收格式對的，原樣複製）。 */
+function answerTriggers(answers: EpisodeAnswer[]): Array<{ point: string; where?: Record<string, unknown> }> {
+  const out: Array<{ point: string; where?: Record<string, unknown> }> = []
+  for (const a of answers) {
+    if (!Array.isArray(a.triggers)) continue
+    for (const t of a.triggers) {
+      if (!t || typeof t !== 'object' || typeof t.point !== 'string' || t.point === '') continue
+      if (t.where !== undefined && (typeof t.where !== 'object' || t.where === null || Array.isArray(t.where))) continue
+      out.push({ point: t.point, ...(t.where ? { where: clone(t.where) } : {}) })
+    }
+  }
+  return out
 }
 
 declare module '../../core' {
@@ -283,7 +299,7 @@ function checkedEffects(k: Kernel, state: GameState, list: Effect[] | undefined,
   for (const e of list ?? []) {
     const fx: Effect = Object.fromEntries(Object.entries(e).map(([key, v]) => [key, v === '$host' ? host : v])) as Effect
     if (!k.effects.has(fx.kind)) continue
-    if (k.effects.validate([fx], effectCtx(k, state, { source: 'builtin' })).length > 0) continue
+    if (k.effects.validate([fx], effectCtx(k, state, { source: 'builtin', actor: host as ActorId })).length > 0) continue
     out.push(fx)
   }
   return out
@@ -575,7 +591,8 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   const die = plan.risk ? deriveRng(state.rng, `${EPISODE_ACTION}/risk`).int(1, 20) : null
   const exposed = plan.risk !== null && die !== null && die <= plan.risk.risk
 
-  const effects = res.effects.length > 0 ? k.effects.resolve(res.effects, effectCtx(k, state, { source: 'builtin' })) : null
+  // 效果落在上鏡的人身上（夥伴上鏡的感載、人氣不落在主角；M5 收尾修正批乙 13②）
+  const effects = res.effects.length > 0 ? k.effects.resolve(res.effects, effectCtx(k, state, { source: 'builtin', actor: host as ActorId })) : null
   const credTotal = res.cred - (exposed ? rules.expose : 0)
   const now = toMinutes(state.time)
   const ch = readChannel(state)
@@ -612,7 +629,7 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
     kind: 'broadcast', action: EPISODE_ACTION, location: clone(state.location), actor: host, party: [], timeline: [beat], changes,
     outcome: { result: grade, summary }, narration: { results: lines.slice(1) },
     ...(effects && effects.clamps.length > 0 ? { clamps: effects.clamps } : {}),
-    triggers: [{ point: EPISODE_TRIGGER, where: { show: show.id, adult: plan.tier, grade, host } }],
+    triggers: [{ point: EPISODE_TRIGGER, where: { show: show.id, adult: plan.tier, grade, host } }, ...answerTriggers(plan.answers)],
   }
 }
 

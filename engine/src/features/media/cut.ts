@@ -25,7 +25,8 @@ import { povKey, povParts } from './pov'
 const FACILITY_TYPE_KIND = 'facility_type'
 const FORGE_ATTR = 'intellect'
 const FORGE_SKILL = 'interface'
-const FORGE_TYPES: MediaType[] = ['scandal', 'crime']
+/** 偽造只做這兩類（畫面列選項用） */
+export const FORGE_TYPES: MediaType[] = ['scandal', 'crime']
 
 const len = (s: string): number => Array.from(s).length
 const trunc = (s: string, max: number): string => (len(s) > max ? Array.from(s).slice(0, max).join('') : s)
@@ -92,6 +93,8 @@ export interface AngleOption {
   can: boolean
   /** 選不了的原因（完整的一句）；選得了是 null */
   why: string | null
+  /** 這個角度要指定抹黑的對象（目前只有抹黑，對象是勢力）；不用指定的沒有這個欄位（畫面不再寫死 smear） */
+  needs_target?: 'faction' | 'person'
 }
 
 /** 這幾段素材現在七種角度各自選不選得了、為什麼（來源本身不能剪時，每一種的原因都是那一句）。 */
@@ -99,7 +102,7 @@ export function angleOptions(k: Kernel, state: GameState, parts: string[]): Angl
   const got = partsOf(state, parts)
   return anglesOf(k).map((a) => {
     const why = got.why ?? fitReason(a, got.footage.map((f) => ({ title: f.title, type: f.type })))
-    return { id: a.id, name: a.name, group: a.group, card: a.card, can: why === null, why }
+    return { id: a.id, name: a.name, group: a.group, card: a.card, can: why === null, why, ...(a.id === 'smear' ? { needs_target: 'faction' as const } : {}) }
   })
 }
 
@@ -200,6 +203,8 @@ export interface CutPreview {
   block: string | null
   /** 三個數字與片的次數等；來源或角度本身就不成立時是 null（地點不對時照樣有） */
   detail: CutDetail | null
+  /** 風險的警告門檻（規則表 risk.forged：假料的風險加成；畫面把風險到這個數字以上標成警告） */
+  risk_warn: number
 }
 
 const nameOfFaction = (k: Kernel, id: string): string => {
@@ -285,7 +290,7 @@ function planCut(k: Kernel, state: GameState, o: CutInput): CutPlan {
 /** 剪之前先看：三個數字、片的次數、標題與簡介；現在剪得了或剪不了的原因。 */
 export function cutPreview(k: Kernel, state: GameState, o: CutInput): CutPreview {
   const p = planCut(k, state, o)
-  return { ok: p.block === null && p.detail !== null, block: p.block, detail: p.detail }
+  return { ok: p.block === null && p.detail !== null, block: p.block, detail: p.detail, risk_warn: mediaRules(k).risk.forged }
 }
 
 export const cutBlock = (k: Kernel, state: GameState, o: CutInput): string | null => planCut(k, state, o).block
@@ -429,6 +434,9 @@ export interface ForgeQuote {
   minutes: number
   /** 成功、大成功、失敗各自的品質（已經加上 forge_quality） */
   quality: { ok: number; crit: number; fail: number }
+  /** 擲骰用的屬性與基本功的名字（給畫面顯示，不再寫死） */
+  attr_name: string
+  skill_name: string
 }
 
 export function forgeBlock(k: Kernel, state: GameState, o: ForgeInput): string | null {
@@ -455,7 +463,7 @@ export function forgeQuote(k: Kernel, state: GameState): ForgeQuote | null {
   const bonus = forgeParts(k, state).reduce((s, p) => s + p.value, 0)
   const fq = partyMax(k, state, FORGE_QUALITY_STAT)
   const q = (v: number): number => clamp(v + fq, 1, 5)
-  return { dc, bonus, chance: checkPassChance(bonus, dc), minutes: rules.forge.minutes, quality: { ok: q(rules.forge.q_ok), crit: q(rules.forge.q_crit), fail: q(rules.forge.q_fail) } }
+  return { dc, bonus, chance: checkPassChance(bonus, dc), minutes: rules.forge.minutes, quality: { ok: q(rules.forge.q_ok), crit: q(rules.forge.q_crit), fail: q(rules.forge.q_fail) }, attr_name: k.stats.attrName(FORGE_ATTR), skill_name: k.stats.skillName(FORGE_SKILL) }
 }
 
 /** 偽造一段素材（V7）：在剪片的地方花一個時段，擲介面；產生一段 forged 的素材（醜聞或罪證，涉及指定的勢力，3 次）。 */

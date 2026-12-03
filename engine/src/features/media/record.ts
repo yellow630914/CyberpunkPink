@@ -257,13 +257,12 @@ export function onRecord(k: Kernel, p: { state: GameState; source: RecordSource;
 // ---- 回到快照 ----
 
 /** 掛點 rewind.keep：current 是回去之前、restored 是快照那一刻。 */
-export function onRewind(current: GameState, restored: GameState): Change[] | undefined {
+export function onRewind(current: GameState, restored: GameState, reason?: 'retreat' | 'fail'): Change[] | undefined {
   if (current.ext?.[EXT] === undefined) return undefined
   const now = readMedia(current)
   const before = readMedia(restored)
-  // 撤退（使用者 2026-11-24 第 2、3 題：撤退收回的轉素材時品質 −1，失敗收回的不扣）：讓這次回去的那一份報告是撤退
-  const carrier = [...current.reports.slice(restored.reports.length)].reverse().find((r) => r.rewind)
-  const retreat = !!carrier && (carrier.outcome.result === 'retreat' || carrier.rewind!.summary.startsWith('你從副本撤退'))
+  // 撤退（使用者 2026-11-24 第 2、3 題：撤退收回的轉素材時品質 −1，失敗收回的不扣）：讀回去的那份報告自己填的 rewind.reason，不再比對句子
+  const retreat = reason === 'retreat'
   const records: Record<string, RecordEntry> = {}
   for (const [id, r] of Object.entries(now.records)) {
     if (before.records[id] || r.retracted) { records[id] = r; continue }

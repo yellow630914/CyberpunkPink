@@ -10,7 +10,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { ActionBlocked, computeDegree, deriveRng, effectCtx, meterOf, toMinutes } from '../../src'
 import { FEATURES } from '../../src/features'
@@ -524,9 +524,25 @@ describe('握手會（整合：真的 channel 開公演）', () => {
     expect(pop(g)).toBe(10 + 6 + 2) // 公演爆 +6、握手會 +2
     expect(g.state.actors.pc!.load).toBe(5)
     expect(g.state.money.cred - cred0).toBe(Math.floor(3000 * 0.02 * 1.5)) // 製作費從頻道的預算付，打賞進主角的口袋
-    expect(r.triggers).toEqual([{ point: 'episode', where: expect.objectContaining({ show: 'concert', host: 'pc' }) }])
+    // M5 收尾修正批乙 13①：選了握手會，報告多帶 handshake 觸發點（channel 把答案裡的 triggers 接上）
+    expect(r.triggers).toEqual([
+      { point: 'episode', where: expect.objectContaining({ show: 'concert', host: 'pc' }) },
+      { point: 'handshake', where: { show: 'concert', host: 'pc' } },
+    ])
     expect(idolOf(g).week.pc).toEqual({ shown: true })
     expect(idolOf(g).guard.pc!.bonus).toBe(1)
+  })
+
+  it('M5 收尾修正批乙 13②：夥伴上鏡的握手會，感載與人氣落在上鏡的夥伴身上（不是主角）；沒選握手會不帶 handshake 觸發點', () => {
+    const g = makeInt()
+    setPop(g, 10)
+    const r = air(g, { show: 'concert', materials: [], host: 'bud', options: [HANDSHAKE_OPTION] }, 'good')
+    expect(g.state.actors.bud!.load).toBe(5)
+    expect(g.state.actors.pc!.load).toBe(0)
+    expect(r.triggers!.map((t) => t.point)).toEqual(['episode', 'handshake'])
+    const h = makeInt()
+    const r2 = air(h, { show: 'concert', materials: [], host: 'bud' }, 'good')
+    expect(r2.triggers!.map((t) => t.point)).toEqual(['episode'])
   })
 
   it('沒選握手會：只有公演自己的人氣；爆的那一集照樣多一次動用；這一週露過面', () => {
@@ -1075,5 +1091,22 @@ describe('不依賴別的功能、分層與狀態', () => {
     g.commit(useGuard(g.k, g.state, { what: 'errand' }))
     expect(JSON.parse(JSON.stringify(g.state.ext.idol))).toEqual(g.state.ext.idol)
     expect(idolOf(g).guard.pc!.used).toBe(1)
+  })
+})
+
+// ===================================================================================================================
+describe('唱出來：效果結算有 errors 就整份不成立（M5 收尾修正批乙 7；審查建議 4）', () => {
+  it('resolve 回 errors：丟 ActionBlocked、片的次數與訂閱都不動', () => {
+    const g = make({ media: true })
+    flag(g, 'ability:sing:pc', true)
+    flag(g, 'clip_uses', 3)
+    give(g, [{ op: 'meter', kind: 'subs', key: '_', set: 1000 } as Change])
+    const spy = vi.spyOn(g.k.effects, 'resolve').mockReturnValue({ effects: [], changes: [], lines: [], clamps: [], errors: ['測試用：結算壞了'] })
+    expect(reasonOf(() => singOut(g.k, g.state, { ref: 'cl1' }))).toContain('效果結算不成立')
+    spy.mockRestore()
+    expect(g.state.flags.clip_uses).toBe(3)
+    expect(meter(g, 'subs')).toBe(1000)
+    expect(() => g.commit(singOut(g.k, g.state, { ref: 'cl1' }))).not.toThrow()
+    expect(g.state.flags.clip_uses).toBe(2)
   })
 })
