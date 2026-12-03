@@ -523,6 +523,7 @@
 - 2026-12-03｜14.9 版本的 `commission` 只要查得到、不要求 `series` 等於線 id；`variants` 不限傳奇線、任何 `kind: commission` 的點都能寫（皆暫定）。
 - 2026-12-03｜14.12 `variants` 列補 `ending` 必填、預設版位置與數量為 `load` 階段的錯誤。
 - 2026-12-03｜14.10 `picked`：進入時寫（與開委託同一份報告）、撤退或失敗時清、完成後保留。
+- 2026-12-03｜實作同步（M6-areas）：14.4 節內容種類 `area` 與規則表 `area_rule` 照實作補齊欄位與驗證（地圖 1～4 張、第 1 層恰一個 E、每層至少一個 R、`dark` 與 `light` 一致、`area` 不可 override、`area_rule` 預設值與 `keep_away` 放不下為載入錯誤）；`encounters`／`traps`／`caches` 可省略（暫定）。
 
 ### BALANCE.md
 
@@ -761,6 +762,7 @@
 - 2026-12-03｜**鉻娘子改成浪人加流浪槍手的「無主」風格**（使用者裁決；原本 → 現在）：熔爐 1F 由「車廠：機車、改裝、噴漆」改成「馬廄與工坊：機械馬、改裝、上漆與刻線」。
 - 2026-12-03｜實作同步（M6-sites-core）：11 節光源只延長視野（取大不取小，亮的地方帶光源仍是 5、暗而有光源 3）；去掉「暫定，M6-sites」。
 - 2026-12-03｜實作同步（M6-sites）：15 節樣本 `via` 改寫成 `from {site, floor, at}`；入口 `kind` 不讀（由 `from` 的有無分街上或通道）；`subnet`、`hazard`、`alarm_minutes` 留給 M6-net-maps 與 M6-areas；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀；去掉「暫定」。
+- 2026-12-03｜實作同步（M6-areas）：11 節照實作改——`refresh.mode`（`never`／`leave`／`days: n`）與存檔 `kept`、`visits`；每天整張重新生成＝`days: 1`、每四週重排＝`days: 28`；`days` 第一次進去用作者的版面、到期才重擺（暫定）；重擺只搬 M、L、陷阱不重擺，離 E、樓梯、H、R、連接格要大於 `keep_away`、放不下是載入錯誤；照明（暗＝`dark` 或夜晚的 `night`，有光＝`light_if`，暗而沒光視野 1、戰場 `dark`、陷阱 DC +`dark_dc`）；陷阱失敗是資料的效果、可接 `fight`；只有短休（不補 HP）；報告 `sites.trap`／`loot`／`rest` 與觸發點 `enter_floor`／`open`／`rest`；戰鬥等級用區的 `grade`、`encounters`／`traps`／`caches` 可省略（暫定）；長休、營地、週輪換、淹水、開關燈標⚠ 未實作；15 節 `hazard`、`alarm_minutes` 標⚠ 尚無實作（待定）。
 
 ### WORLD_ITEMS.md
 
