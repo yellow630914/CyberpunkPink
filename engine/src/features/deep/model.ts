@@ -39,7 +39,7 @@ export const DAY_MINUTES = 1440
 
 export const ACTIONS = { sea: 'deep.sea', choice: 'deep.choice', surface: 'deep.surface', end: 'deep.end' } as const
 /** 站在格子上能做、與畫面三個入口的 id。 */
-export const USES = { surface: 'deep.surface', current: 'deep.current', colony: 'deep.colony' } as const
+export const USES = { surface: 'deep.surface', current: 'deep.current', colony: 'deep.colony', ferry: 'deep.ferry' } as const
 
 /** 一個海域走兩層：外圍與中心（層的名字）。 */
 export const LAYER_NAMES: readonly string[] = ['海域的外圍', '海域的中心']
@@ -432,7 +432,8 @@ export interface DeepRun {
   [field: string]: unknown
 }
 
-export type EndHow = 'surface' | 'logout' | 'defeat'
+/** 一趟怎麼收的：surface 上浮、logout 登出、defeat 戰敗被接受、colony 三選一的「回渡口」（人沒登出，東西在身上，交給渡口）。 */
+export type EndHow = 'surface' | 'logout' | 'defeat' | 'colony'
 
 /** 上一趟的結尾（deep.end 讀）。 */
 export interface DeepLast {
@@ -462,7 +463,7 @@ export function readDeep(state: Pick<GameState, 'ext'>): DeepState {
   if (!isObj(raw)) return out
   if (isInt(raw.seq) && raw.seq >= 0) out.seq = raw.seq
   const l = raw.last
-  if (isObj(l) && (l.how === 'surface' || l.how === 'logout' || l.how === 'defeat') && isInt(l.depth)) {
+  if (isObj(l) && (l.how === 'surface' || l.how === 'logout' || l.how === 'defeat' || l.how === 'colony') && isInt(l.depth)) {
     out.last = { how: l.how, depth: l.depth, seas: strList(l.seas), since: isInt(l.since) ? l.since : 0 }
   }
   if (isObj(raw.marks)) {

@@ -1,21 +1,21 @@
 // L6 功能：深海（M6-deep；CYBERSPACE 8.6 節、8.1 節；NETRUNNING 第 7 節；DATA 第 10 節；dev/adr/0021 第十節、W64～W70；dev/work/M6-deep.md）。
 //
-// 一趟潛水：從牆進來 → 海域 d8 與海況 d8 → 每個海域兩層（第一層外圍、第二層中心；最後一場是首領）→ 海流與浮點 → 三選一（上浮、跟著海流往下、去群落）。
+// 一趟潛水：從牆進來 → 海域 d8 與海況 d8 → 每個海域兩層（第一層外圍、第二層中心；最後一場是首領）→ 海流與浮點 → 三選一（上浮、跟著海流往下、去群落、回渡口）。
 // 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。八種地形在 terrain.ts（M6-deep-seas）。不做：更深的地方（沉溺 100 以上的中間人）。
 //
 // 接上核心的地方：
 //   內容  deep_rule（規則表，overridable，id: default：region、fragment_share、axis_share、float_layer1、calm_at、down_sink、habit_days、colony_sink、dream_foe、bosses、states、sediment、grade_by_depth）、
 //         deep_sea（海域，overridable，八個各一筆：name、axis、terrain、sediment、habit、creatures；terrain 這一張只收格式）
 //   效果  deep_sediment（ai: false，只有內建的來源收）：站的這一格擲一份沉積（deep 的 net_region 的檔案庫表只有這一列）
-//   活動  deep（order 52）：進行中 = state.ext.deep.run 在；start 收 { from: 'wall' }（wreck 過牆之後發）
+//   活動  deep（order 52）：進行中 = state.ext.deep.run 在；start 收 { from: 'wall' }（wreck 過牆之後發；沒有渡口時）與 { from: 'colony' }（渡口的「潛入深海」：新的一趟，深度 1）
 //   狀態  state.ext.deep：形狀見 model.ts
-//   放行  活動 deep 自己的清單見 trip.ts 的 DEEP_ALLOW；潛入（dive）進行中放行 commit:deep.、colony.start、commit:colony.；網內的一趟（netrun）進行中放行 commit:deep.
+//   放行  活動 deep 自己的清單見 trip.ts 的 DEEP_ALLOW；潛入（dive）進行中放行 commit:deep.、colony.start、commit:colony.（渡口的 deep.start 由 colony 放行）；網內的一趟（netrun）進行中放行 commit:deep.
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
 //         report.before（記地圖、第幾層；漲潮事件多給的沉溺）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
 //         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
 //   地形  terrain.ts：report.before（一層開始與結束、離開海域；和 deep 自己的合成一個處理函式，因為同一個掛點的回答彼此看不到）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
 //   條件  不登記
-// 報告（kind netrun）：deep.sea（進一個海域）、deep.choice（三選一）、deep.surface（浮點上浮）、deep.end（這一趟結束）。
+// 報告（kind netrun）：deep.sea（進一個海域）、deep.choice（三選一；回渡口的 result 是 ferry，收尾 colony）、deep.surface（浮點上浮）、deep.end（這一趟結束）。
 // 對外：deepView、optionsOf／choiceDraft／floatDraft／useDeep、rollSediment、pickFoe／foeRefOf、seaOpen／seasLeft、readDeep、deepRules。
 
 import type { Feature, GameState, Kernel } from '../../core'
@@ -32,7 +32,7 @@ import { SEDIMENT_EFFECT } from './model'
 
 export { deepView } from './view'
 export type { DeepView } from './view'
-export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
+export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, ferrySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
 export type { ChoiceId, ChoiceOption } from './trip'
 export { axisWeights, fragmentPool, foeRefOf, pickBoss, pickFoe } from './foes'
 export { calmCount, rollSediment, sedimentCount } from './sediment'

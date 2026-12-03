@@ -264,9 +264,9 @@ describe('走進群落（活動 colony 的 start）', () => {
   })
 
   it('enter_sink 是規則表：colony_rule 蓋成 30，沉溺 30 就去得了；預設是 50、65、兩個園區', () => {
-    expect(DEFAULT_COLONY_RULES).toEqual({ enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'] })
+    expect(DEFAULT_COLONY_RULES).toEqual({ enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480 })
     const g = rig({ sink: 30, content: { colony_rule: [{ id: 'default', enter_sink: 30 }] } })
-    expect(colonyRules(g.k)).toEqual({ enter_sink: 30, door_sink: 65, open_zones: ['welcome', 'bath'] })
+    expect(colonyRules(g.k)).toEqual({ enter_sink: 30, door_sink: 65, open_zones: ['welcome', 'bath'], wall_ais: 3, rest_minutes: 480 })
     goColony(g)
     expect(visit(g)).not.toBeNull()
     const h = rig({ sink: 49 })

@@ -4,21 +4,16 @@
 // 群落是一個地點：開地圖時給 place { where: 'net', id: <net_site 的 id> }（核心的 placeOf／placeMatch 認它）。
 
 import type { Change, ContentEntry, GameState, GridCtx, GridPos, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, gridHere, isRecord, openMap, toMinutes } from '../../core'
+import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, isRecord, openMap, toMinutes } from '../../core'
 import type { Axis, ColonySite, Visit } from './model'
 import {
   ACTIONS, ACTIVITY, ACT_NETRUN, AXIS_NAME, BUSY, NET_MAP_KIND, OWNER, TRIGGER, USES, axisOf, colonyChange, colonyOfAxis, colonyRules, isText, nameOf, partyIds, readColony, readVisit,
 } from './model'
+import { draftOf, isEntrance, standing } from './common'
 import { mapOfColony } from './doors'
+import { NO_LEAVE, ferryFrom, ferryStart, ferryUses } from './ferry'
 
-/** 一份報告草稿（kind netrun，和潛入、網內、深海的報告同一個種類）。 */
-function draftOf(state: GameState, action: string, result: string, summary: string, changes: Change[], o: Pick<ReportDraft, 'triggers' | 'launch'> = {}): ReportDraft {
-  return {
-    kind: 'netrun', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [{ layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: action }],
-    changes, outcome: { result, summary }, narration: { results: [summary] }, ...(o.triggers?.length ? { triggers: o.triggers } : {}), ...(o.launch?.length ? { launch: o.launch } : {}),
-  }
-}
+export { isEntrance }
 
 // ---- 走進群落 ----
 
@@ -51,8 +46,12 @@ export function enterBlock(k: Kernel, state: GameState, axis: Axis): string | nu
   return null
 }
 
-/** 活動 colony 的開始：開那一張地圖、站在入口、記 visit、發觸發點 colony（W82）。不成立丟 ActionBlocked。 */
+/**
+ * 活動 colony 的開始：開那一張地圖、站在入口、記 visit、發觸發點 colony（W82）。不成立丟 ActionBlocked。
+ * setup 有 from（'wall' 過牆、'deep' 從深海回渡口）是渡口（ferry.ts，不查沉溺）；否則是四軸的群落 { axis, back: 'deep' }。
+ */
 export function startDraft(k: Kernel, state: GameState, rawSetup: unknown, origin: Origin): ReportDraft {
+  if (ferryFrom(rawSetup) !== null) return ferryStart(k, state, rawSetup, origin)
   const { axis } = parseSetup(rawSetup)
   const why = enterBlock(k, state, axis)
   if (why) throw new ActionBlocked(why)
@@ -74,34 +73,12 @@ export function startDraft(k: Kernel, state: GameState, rawSetup: unknown, origi
   return draftOf(state, ACTIONS.enter, 'entered', summary, [...opened.changes, colonyChange({ seq, visit })], { triggers: [{ point: TRIGGER, where: { axis, site: site.id } }] })
 }
 
-// ---- 站在哪 ----
-
-interface Standing {
-  visit: Visit
-  site: ColonySite
-  ctx: NonNullable<ReturnType<typeof gridHere>>
-  marker: MarkerDef | undefined
-}
-
-function standing(k: Kernel, state: GameState): Standing | null {
-  const visit = readVisit(state)
-  const g = gridHere(k, state)
-  if (!visit || !g || g.at.map !== visit.map) return null
-  const site = colonyOfAxis(k, visit.axis)
-  if (!site) return null
-  return { visit, site, ctx: g, marker: g.sheet.markerAt(g.at.x, g.at.y) }
-}
-
-/** 站的這一格是不是入口：群落地圖第一張圖的 E。 */
-export function isEntrance(ctx: Pick<GridCtx, 'map' | 'at'>, marker: MarkerDef | undefined): boolean {
-  return !!marker && marker.mark === 'E' && ctx.at.sheet === ctx.map.sheets[0]?.id
-}
-
 // ---- 回海流 ----
 
 export function leaveBlock(k: Kernel, state: GameState): string | null {
   const st = standing(k, state)
   if (!readVisit(state)) return '現在不在群落裡。'
+  if (readVisit(state)!.wall) return NO_LEAVE
   if (state.battle) return BUSY
   if (!st) return '現在不在群落裡（人在網內的一趟裡）。'
   if (!isEntrance(st.ctx, st.marker)) return '要走回群落的入口才能回到海流。'
@@ -115,7 +92,7 @@ export function leaveDraft(k: Kernel, state: GameState): ReportDraft {
   const { visit, site } = standing(k, state)!
   const changes: Change[] = [...closeMap(state, visit.map), colonyChange({ seq: readColony(state).seq })]
   if (visit.from && state.maps.instances[visit.from.map] && visit.from.map !== visit.map) changes.push({ op: 'map.at', to: clone(visit.from) })
-  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'left', result: { axis: visit.axis, site: visit.site, back: 'deep' } })
+  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'left', result: { axis: visit.axis ?? null, site: visit.site, back: 'deep' } })
   const summary = `你從${site.colony.name}走回海流。${end.lines.join('')}`
   const d = draftOf(state, ACTIONS.leave, 'left', summary, [...changes, ...end.changes])
   return attachActivityEnd(d, end)
@@ -154,12 +131,16 @@ export function routesOf(k: Kernel, state: GameState, site: ColonySite): RouteRo
     })
 }
 
-/** 站在入口的這一格列的項目：回海流、每一條往固定子網的路。 */
+/**
+ * 站在群落的這一格列的項目。四軸的群落：入口列回海流與每一條往固定子網的路。渡口：入口列潛入深海、拔線與每一條往固定子網的路（沒有回海流），
+ * 其他格列搭話、睡一覺、看看攤子（ferry.ts）。
+ */
 export function entranceUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
   const st = standing(k, ctx.state)
-  if (!st || st.ctx.at.map !== ctx.at.map || !isEntrance(ctx, marker)) return []
-  const out: GridUse[] = [{ id: USES.leave, name: '回到海流', block: null }]
-  for (const r of routesOf(k, ctx.state, st.site)) out.push({ id: `${USES.route}:${r.id}`, name: `前往${r.name}`, block: r.block })
+  if (!st || st.ctx.at.map !== ctx.at.map) return []
+  const entrance = isEntrance(ctx, marker)
+  const out: GridUse[] = st.visit.wall ? ferryUses(k, ctx, marker) : entrance ? [{ id: USES.leave, name: '回到海流', block: null }] : []
+  if (entrance) for (const r of routesOf(k, ctx.state, st.site)) out.push({ id: `${USES.route}:${r.id}`, name: `前往${r.name}`, block: r.block })
   return out
 }
 

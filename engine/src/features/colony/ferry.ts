@@ -1,0 +1,308 @@
+// L6 功能 colony：渡口（牆邊的群落；CYBERSPACE 8.6 節「牆邊的群落：渡口」；DATA 第 10 節 colony.wall 與 colony_rule；NPCS 8.3 節；dev/work/M6-wall-colony.md）。
+//
+// 渡口是一個有 colony.wall: true 的 net_site，不屬於任何一軸；過牆（wreck launch { from: 'wall' }）或從深海三選一的「回渡口」（deep launch { from: 'deep' }）走進來，
+// 兩條都不查沉溺。不戰鬥、沒有遭遇。這個檔案放渡口獨有的：
+//   進入    抽 colony_rule.wall_ais 位流竄 AI（居民，排除五位中間人；篩選關掉的不抽；可重現的亂數；名單記在 visit.ais，離開再進才重抽）；觸發點 colony { site, wall, ais }
+//   格子    rogue_spot 搭話（觸發點 colony_ai { site, rogue }）、colony_rest 睡一覺（報告 colony.rest；一次一個）、colony_stall 看看攤子（觸發點 colony_stall { site }；沒有事件回應時灰掉）、
+//           入口 E 的「潛入深海」（launch deep { from: 'colony' }）與「拔線」
+//   離開    只有潛入深海與拔線；沒有「回到海流」
+// 全部是純函式：讀狀態、回傳報告草稿。不 import 別的功能：深海只用活動名字 deep 與 launch；事件只讀內容種類 event 的格式；拔線的數字讀區（net_region）的 sink.unplug。
+
+import type { ActorId, Change, ContentEntry, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, ReportDraft, TimelineBeat } from '../../core'
+import { ActionBlocked, DEGREE_NAME, attachActivityEnd, clone, closeMap, deriveRng, endActivity, isRecord, openMap, rollCheck, sinkUpChanges, tagsAllowed, toMinutes } from '../../core'
+import { draftOf, isEntrance, markFlag, standing } from './common'
+import type { Standing } from './common'
+import { markersOf, mapOfColony } from './doors'
+import type { ColonySite, Visit } from './model'
+import {
+  ACTIONS, ACTIVITY, ACT_DEEP, BUSY, EVENT_KIND, MARK_REST, MARK_SPOT, MARK_STALL, MIDDLEMEN_IDS, MIDDLEMEN_NAMES, OWNER, REGION_KIND, ROGUE_KIND, SITE_KIND, TRIGGER, TRIGGER_AI, TRIGGER_STALL,
+  USES, colonyChange, colonyRules, isText, maxHpOf, nameOf, partyIds, readColony, readVisit, wallColony,
+} from './model'
+
+export const NO_SEA = '海還沒有開。'
+export const NO_STALL = '攤子上今天什麼也沒有。'
+export const SLEPT = '這次已經睡過了。'
+export const NO_WALL = '這裡沒有渡口。'
+export const NO_LEAVE = '渡口沒有回到海流的路：要潛入深海，或拔線。'
+export const UNPLUG_SPENT = '這一次拔線沒有成功，不能再拔：只能潛入深海。'
+
+const rngStep: Change = { op: 'rng', advance: 1 }
+
+// ---- 走進渡口 ----
+
+/** setup 是渡口的寫法（有 from）：回 from；不是回 null（四軸的群落寫 axis 與 back）。 */
+export const ferryFrom = (raw: unknown): unknown => (isRecord(raw) && raw.from !== undefined ? raw.from : null)
+
+/** 現在走得進渡口嗎：擋住的原因（一句完整的話）；走得進是 null。不查沉溺。 */
+export function ferryBlock(k: Kernel, state: GameState): string | null {
+  if (readVisit(state)) return '你已經在群落裡了。'
+  if (state.battle) return BUSY
+  if (!wallColony(k)) return NO_WALL
+  return null
+}
+
+type RogueLite = ContentEntry & { name?: unknown; filter?: unknown; tag?: unknown }
+
+/** 是五位中間人之一（自稱或 id 對得上 NPCS 8.2 節的名單）。 */
+export const isMiddleman = (a: Pick<RogueLite, 'id' | 'name'>): boolean => MIDDLEMEN_IDS.includes(a.id) || (isText(a.name) && MIDDLEMEN_NAMES.includes(a.name))
+
+/** 這一次抽得到的居民：每一位流竄 AI（rogue_ai）去掉中間人、去掉被內容篩選關掉的（filter、tag 任一個），照 id 排。沒有 rogue_ai 這個內容種類是空的。 */
+export function residentPool(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rules'>): string[] {
+  if (!k.content.hasKind(ROGUE_KIND)) return []
+  return k.content.list<RogueLite>(ROGUE_KIND)
+    .filter((a) => !isMiddleman(a) && tagsAllowed(state.rules, [a.filter, a.tag].filter(isText)))
+    .map((a) => a.id)
+    .sort()
+}
+
+/** 抽 n 位（不重複、不夠就有幾位放幾位）：亂數由存檔的種子、游標與這一次造訪的 id 導出，同一份狀態抽出來的一定一樣。 */
+export function drawAis(k: Pick<Kernel, 'content'>, state: GameState, visitId: string, n: number): string[] {
+  const pool = residentPool(k, state)
+  const rng = deriveRng(state.rng, `colony/ferry/${visitId}`)
+  const out: string[] = []
+  while (out.length < n && pool.length) out.push(pool.splice(rng.int(0, pool.length - 1), 1)[0]!)
+  return out
+}
+
+/** 活動 colony 的開始（渡口）：setup { from: 'wall' | 'deep' }。開渡口的地圖、站在入口、記 visit（含這次的名單）、發觸發點 colony。不成立丟 ActionBlocked。 */
+export function ferryStart(k: Kernel, state: GameState, raw: unknown, origin: Origin): ReportDraft {
+  const from = ferryFrom(raw)
+  if (from !== 'wall' && from !== 'deep') throw new ActionBlocked("渡口只從牆或深海走進來（setup.from 要是 'wall' 或 'deep'）。")
+  const why = ferryBlock(k, state)
+  if (why) throw new ActionBlocked(why)
+  const site = wallColony(k)!
+  const map = mapOfColony(k, site)
+  if (!map) throw new ActionBlocked(`${site.colony.name}的地圖現在打不開。`)
+  let opened: ReturnType<typeof openMap>
+  try {
+    opened = openMap(k, state, map.id, { owner: `${OWNER}:${site.id}`, place: { where: 'net', id: site.id } })
+  } catch (e) {
+    throw new ActionBlocked(`${site.colony.name}的地圖現在打不開（${(e as Error).message}）。`)
+  }
+  const seq = readColony(state).seq + 1
+  const id = `c${seq}`
+  const ais = drawAis(k, state, id, colonyRules(k).wall_ais)
+  const visit: Visit = { id, site: site.id, wall: true, ais, map: opened.id, origin: clone(origin), since: toMinutes(state.time) }
+  const summary = from === 'wall' ? `你們穿過了牆，來到${site.colony.name}。` : `你們回到了${site.colony.name}。`
+  return draftOf(state, ACTIONS.enter, 'entered', summary, [...opened.changes, colonyChange({ seq, visit }), rngStep], {
+    triggers: [{ point: TRIGGER, where: { site: site.id, wall: true, ais } }],
+  })
+}
+
+// ---- 地圖上的標記 ----
+
+/** 這個渡口的地圖上每一個 rogue_spot（照圖的順序）。抽到的第 i 位站第 i 個。 */
+export function spotsOf(k: Pick<Kernel, 'content'>, site: ColonySite): Array<{ marker: MarkerDef; sheet: string }> {
+  const map = mapOfColony(k, site)
+  return map ? markersOf(map).filter((m) => markFlag(m.marker, MARK_SPOT)) : []
+}
+
+/** 站的這一格上的流竄 AI（沒有 rogue_spot 或這個位子沒有人是 null）。 */
+function aiHere(k: Kernel, st: Standing): string | null {
+  if (!markFlag(st.marker, MARK_SPOT)) return null
+  const i = spotsOf(k, st.site).findIndex((s) => s.marker.id === st.marker!.id && s.sheet === st.ctx.at.sheet)
+  return i >= 0 ? (st.visit.ais?.[i] ?? null) : null
+}
+
+const rogueName = (k: Pick<Kernel, 'content'>, id: string): string => (k.content.hasKind(ROGUE_KIND) ? (k.content.get<RogueLite>(ROGUE_KIND, id)?.name as string | undefined) ?? id : id)
+
+/** 站在渡口的這一格，要有渡口的 visit。 */
+function ferryStanding(k: Kernel, state: GameState): Standing {
+  const st = standing(k, state)
+  if (!st || !st.visit.wall) throw new ActionBlocked('現在不在渡口。')
+  if (state.battle) throw new ActionBlocked(BUSY)
+  return st
+}
+
+// ---- 搭話 ----
+
+/** 搭話（報告 colony.talk）：發觸發點 colony_ai { site, rogue }，由那位的任務線與事件回答；渡口自己不寫對話。 */
+export function talkDraft(k: Kernel, state: GameState, rogue: string): ReportDraft {
+  const st = ferryStanding(k, state)
+  const here = aiHere(k, st)
+  if (!here || here !== rogue) throw new ActionBlocked('這裡沒有人可以搭話。')
+  const summary = `你走向${rogueName(k, rogue)}，搭了話。`
+  return draftOf(state, ACTIONS.talk, 'talk', summary, [], { triggers: [{ point: TRIGGER_AI, where: { site: st.site.id, rogue } }] })
+}
+
+// ---- 長休格 ----
+
+/** 睡一覺現在不行的原因（站在長休格上才問）；行是 null。 */
+export function restBlock(state: GameState): string | null {
+  const v = readVisit(state)
+  if (v?.slept) return SLEPT
+  if (state.battle) return BUSY
+  return null
+}
+
+/**
+ * 睡一覺（報告 colony.rest）：花 rest_minutes；全隊生命值全滿、感載歸零、餘韻全消；RAM 回滿（RAM 只在戰鬥裡有，每一場開打時本來就是滿的，這裡沒有東西要寫）；不動沉溺。
+ * 每次走進渡口一次（visit.slept）。不是現實的長休：不發 rest 的報告（沒有夢、不清待確認的關係標籤、不重設上次長休的時間）。
+ */
+export function restDraft(k: Kernel, state: GameState): ReportDraft {
+  const st = ferryStanding(k, state)
+  if (!markFlag(st.marker, MARK_REST)) throw new ActionBlocked('要站在長休格上。')
+  const why = restBlock(state)
+  if (why) throw new ActionBlocked(why)
+  const minutes = colonyRules(k).rest_minutes
+  const changes: Change[] = []
+  if (minutes > 0) changes.push({ op: 'time', minutes })
+  for (const id of partyIds(state)) {
+    const a = state.actors[id]!
+    const heal = maxHpOf(k, state, id) - a.hp
+    if (heal > 0) changes.push({ op: 'actor.track', id, track: 'hp', delta: heal })
+    if (a.load > 0) changes.push({ op: 'actor.track', id, track: 'load', delta: -a.load })
+    if (a.afterglow > 0) changes.push({ op: 'actor.track', id, track: 'afterglow', delta: -a.afterglow })
+  }
+  const prev = readColony(state)
+  changes.push(colonyChange({ ...prev, visit: { ...st.visit, slept: true } }))
+  const hours = minutes % 60 === 0 ? `${minutes / 60} 小時` : `${minutes} 分鐘`
+  const summary = `你們在渡口的長休格睡了一覺（${hours}）：傷口都好了，感載與餘韻都退了，下一場戰鬥的 RAM 是滿的。沉溺沒有動。`
+  return draftOf(state, ACTIONS.rest, 'rested', summary, changes)
+}
+
+// ---- 攤子 ----
+
+/** 有沒有事件會回答這個渡口的 colony_stall：內容種類 event 裡有事件的 triggers 寫了它、過了內容篩選、where.site 對得上（沒寫就是任何渡口）、requires 現在成立。 */
+export function stallResponds(k: Kernel, state: GameState, site: string): boolean {
+  if (!k.content.hasKind(EVENT_KIND)) return false
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  return k.content.list<ContentEntry & Record<string, unknown>>(EVENT_KIND).some((e) => {
+    if (!Array.isArray(e.triggers) || !e.triggers.includes(TRIGGER_STALL)) return false
+    if (!tagsAllowed(state.rules, Array.isArray(e.tags) ? e.tags.filter(isText) : [])) return false
+    const want = isRecord(e.where) ? e.where.site : undefined
+    if (want !== undefined && !(Array.isArray(want) ? want.includes(site) : want === site)) return false
+    if (e.requires !== undefined) {
+      const cond = { kind: 'all', of: Array.isArray(e.requires) ? e.requires : [e.requires] }
+      if (!k.conditions.test(cond as never, ctx)) return false
+    }
+    return true
+  })
+}
+
+/** 看看攤子現在不行的原因；行是 null。 */
+export function stallBlock(k: Kernel, state: GameState, site: string): string | null {
+  if (state.battle) return BUSY
+  return stallResponds(k, state, site) ? null : NO_STALL
+}
+
+/** 看看攤子（報告 colony.stall）：發觸發點 colony_stall { site }，由事件回答。 */
+export function stallDraft(k: Kernel, state: GameState): ReportDraft {
+  const st = ferryStanding(k, state)
+  if (!markFlag(st.marker, MARK_STALL)) throw new ActionBlocked('要站在攤子前面。')
+  const why = stallBlock(k, state, st.site.id)
+  if (why) throw new ActionBlocked(why)
+  return draftOf(state, ACTIONS.stall, 'stall', '你在攤子前看了看。', [], { triggers: [{ point: TRIGGER_STALL, where: { site: st.site.id } }] })
+}
+
+// ---- 入口：潛入深海 ----
+
+/** 潛入深海現在不行的原因；行是 null。沒有人登記活動 deep 是「海還沒有開。」。 */
+export function diveBlock(k: Kernel, state: GameState): string | null {
+  if (state.battle) return BUSY
+  return k.activity.get(ACT_DEEP) ? null : NO_SEA
+}
+
+/**
+ * 潛入深海（報告 colony.dive）：關掉渡口的地圖、清 visit、交回發起的人（activity.end kind colony，outcome dive），帶 launch 開新的一趟深海
+ * （setup { from: 'colony' }，origin { by: colony, ref: 渡口的 id }；深度從 1 起算）。
+ */
+export function diveDraft(k: Kernel, state: GameState): ReportDraft {
+  const st = ferryStanding(k, state)
+  if (!isEntrance(st.ctx, st.marker)) throw new ActionBlocked('要走到渡口的入口才能潛入深海。')
+  const why = diveBlock(k, state)
+  if (why) throw new ActionBlocked(why)
+  const { visit, site } = st
+  const changes: Change[] = [...closeMap(state, visit.map), colonyChange({ seq: readColony(state).seq })]
+  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'dive', result: { site: visit.site, wall: true } })
+  const d = draftOf(state, ACTIONS.dive, 'dive', `你們從${site.colony.name}的入口潛進深海。${end.lines.join('')}`, [...changes, ...end.changes], {
+    launch: [{ kind: ACT_DEEP, setup: { from: 'colony' }, origin: { by: OWNER, ref: site.id } }],
+  })
+  return attachActivityEnd(d, end)
+}
+
+// ---- 入口：拔線 ----
+
+interface UnplugRule { base: number; div: number; cap: number; fail: number }
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+/** 拔線的數字：渡口的 net_site 的 setup.region 指到的區（net_region）的 sink.unplug（照深海的沉溺區寫法）；查不到是 null（拔線不用檢定）。 */
+function unplugRule(k: Kernel, site: ColonySite): UnplugRule | null {
+  if (!k.content.hasKind(SITE_KIND) || !k.content.hasKind(REGION_KIND)) return null
+  const setup = k.content.get<ContentEntry & { setup?: unknown }>(SITE_KIND, site.id)?.setup
+  const id = isRecord(setup) ? setup.region : undefined
+  const region = isText(id) ? k.content.get<ContentEntry & { sink?: unknown }>(REGION_KIND, id) : undefined
+  const u = isRecord(region?.sink) ? region!.sink.unplug : undefined
+  if (!isRecord(u) || !isNum(u.base) || !isNum(u.div) || u.div <= 0 || !isNum(u.cap) || !isNum(u.fail)) return null
+  return { base: u.base, div: u.div, cap: u.cap, fail: u.fail }
+}
+
+/** 一個人拔線的難度：base ＋ 沉溺 ÷ div（捨去），最高 cap。 */
+const unplugDc = (r: UnplugRule, sink: number): number => Math.min(r.cap, r.base + Math.floor(Math.max(0, sink) / r.div))
+
+/** 拔線現在不行的原因；行是 null。 */
+export function unplugBlock(state: GameState): string | null {
+  if (state.battle) return BUSY
+  return readVisit(state)?.unplugFailed ? UNPLUG_SPENT : null
+}
+
+/**
+ * 拔線（報告 colony.unplug）：照深海的沉溺拔線規則——每個人過一次意志檢定，DC ＝ base ＋ 沉溺 ÷ div（最高 cap）；任一人沒過就是沒拔成：沒過的人沉溺 +fail，
+ * 渡口這一次不能再拔（只能潛入深海）。過了（或查不到數字，不用檢定）：關掉渡口、清 visit、交回發起的人（outcome unplug）；人還在潛入裡，之後從潛入登出。
+ * 這不是安全登出：要把東西安全帶回去，要在深海走到浮點或三選一的上浮。
+ */
+export function unplugDraft(k: Kernel, state: GameState): ReportDraft {
+  const st = ferryStanding(k, state)
+  if (!isEntrance(st.ctx, st.marker)) throw new ActionBlocked('要走到渡口的入口才能拔線。')
+  const why = unplugBlock(state)
+  if (why) throw new ActionBlocked(why)
+  const { visit, site } = st
+  const rule = unplugRule(k, site)
+  const beats: TimelineBeat[] = []
+  const failed: ActorId[] = []
+  const changes: Change[] = []
+  if (rule) {
+    for (const id of partyIds(state)) {
+      const dc = unplugDc(rule, state.actors[id]?.sink ?? 0)
+      const roll = rollCheck(k.stats, state, { actor: id, attr: 'resolve', dc, purpose: `colony/${visit.id}/unplug/${id}`, tags: ['colony', 'unplug'] })
+      beats.push({
+        layer: 'net', actor: id, tag: ACTIONS.unplug, roll, data: { dc },
+        text: `${nameOf(state, id)}拔線：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
+      })
+      if (roll.degree !== 'critical' && roll.degree !== 'success') failed.push(id)
+    }
+    changes.push(rngStep)
+  }
+  if (failed.length) {
+    for (const id of failed) changes.push(...sinkUpChanges(k, state, id, rule!.fail))
+    const prev = readColony(state)
+    changes.push(colonyChange({ ...prev, visit: { ...visit, unplugFailed: true } }))
+    const names = failed.map((id) => nameOf(state, id)).join('、')
+    const summary = `${names}不想走：拔線沒有成功（沉溺 +${rule!.fail}）。渡口這一次不能再拔線，只能潛入深海。`
+    return draftOf(state, ACTIONS.unplug, 'unplug_fail', summary, changes, { timeline: [...beats, { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: ACTIONS.unplug }] })
+  }
+  changes.push(...closeMap(state, visit.map), colonyChange({ seq: readColony(state).seq }))
+  const end = endActivity(k, { state, kind: ACTIVITY, id: visit.id, origin: visit.origin, outcome: 'unplug', result: { site: visit.site, wall: true } })
+  const summary = `你們從${site.colony.name}拔了線。${end.lines.join('')}`
+  const d = draftOf(state, ACTIONS.unplug, 'unplugged', summary, [...changes, ...end.changes], { timeline: [...beats, { layer: 'net', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: ACTIONS.unplug }] })
+  return attachActivityEnd(d, end)
+}
+
+// ---- 格子上列的項目 ----
+
+/** 站在渡口的這一格列的項目（渡口以外的群落回空的）：入口的潛入深海與拔線、流竄 AI 的搭話、長休格的睡一覺、攤子的看看攤子。 */
+export function ferryUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
+  const st = standing(k, ctx.state)
+  if (!st || !st.visit.wall || st.ctx.at.map !== ctx.at.map) return []
+  const out: GridUse[] = []
+  if (isEntrance(ctx, marker)) {
+    out.push({ id: USES.dive, name: '潛入深海', block: diveBlock(k, ctx.state) })
+    out.push({ id: USES.unplug, name: '拔線', block: unplugBlock(ctx.state) })
+  }
+  const rogue = aiHere(k, st)
+  if (rogue) out.push({ id: `${USES.talk}:${rogue}`, name: '搭話', block: ctx.state.battle ? BUSY : null })
+  if (markFlag(marker, MARK_REST)) out.push({ id: USES.rest, name: '睡一覺', block: restBlock(ctx.state) })
+  if (markFlag(marker, MARK_STALL)) out.push({ id: USES.stall, name: '看看攤子', block: stallBlock(k, ctx.state, st.site.id) })
+  return out
+}

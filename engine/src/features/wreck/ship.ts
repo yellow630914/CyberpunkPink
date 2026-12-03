@@ -8,13 +8,14 @@
 //   首領  k.battle.onEnd：贏了有首領的那一場，必掉一件大潮崩之前的構裝（wreck_rule.ship.drop）
 // 接縫（W62）：船心的「人節點」（區的 handled: ['p']，只有最後一層放一個）。站上去列「穿過接縫」；牆是全隊的（8.6 節的「沉溺到 50 的人，牆讓他過去」，見回報）：
 //   全隊每個人的沉溺都到了 wall.sink_min 而且有人登記了活動 deep → 這一趟以 done 收掉（netrun.finish_request；追蹤度就地結算、不算登出、沒有敵對值），
-//   第一次立 story:wall_crossed、貞網局的敵對值下限 +10（W63），接著 launch { kind: 'deep', setup: { from: 'wall' } }；否則（有人不到、或 deep 沒裝）是一段固定的事件，醒在船心的錨點，這一趟繼續。
+//   第一次立 story:wall_crossed、貞網局的敵對值下限 +10（W63），接著 launch 牆邊的群落「渡口」{ kind: 'colony', setup: { from: 'wall' } }（M6-wall-colony：內容裡有渡口、而且有人登記活動 colony 時）；
+//   沒有渡口（或沒有群落功能）就退回直接 launch { kind: 'deep', setup: { from: 'wall' } }；否則（有人不到、或 deep 沒裝）是一段固定的事件，醒在船心的錨點，這一趟繼續。
 
 import type { ActivityEndReturn, ActorId, BattleEndExtra, BattleState, Change, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft, UnitRef } from '../../core'
 import { ActionBlocked, deriveRng, gridHere, instanceDef, isNetMapKind, isRecord, meterOf } from '../../core'
 import { carriedBig } from './reef'
 import type { Ship, WreckRules, WreckState } from './model'
-import { ACTIONS, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
+import { ACTIONS, ACT_COLONY, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, SITE_KIND, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
 import { draftOf, resolveEffects } from './util'
 
 /** 這一趟的地圖（netrun 開出來的那份實例）上，現在站的位置是這個功能的沉船帶嗎。 */
@@ -286,8 +287,14 @@ const cleared = (w: WreckState): WreckState => {
   return out
 }
 
-/** 掛點 activity.end：這一趟（netrun，origin.by 是 wreck）收掉了，或這一趟的戰敗被接受了：過牆接深海、走回程接暗礁的回程；其餘一律清掉這一趟的帳。 */
-export function netrunEnd(_k: Kernel, state: GameState, kind: string, origin: Origin, outcome: string): ActivityEndReturn | undefined {
+/** 內容裡有渡口（net_site 有 colony.wall: true）而且有人登記活動 colony：過牆之後先到渡口；否則直接進深海（沒有渡口的內容、沒有群落功能）。 */
+export function ferryOpen(k: Pick<Kernel, 'content' | 'activity'>): boolean {
+  if (!k.activity.get(ACT_COLONY) || !k.content.hasKind(SITE_KIND)) return false
+  return k.content.list<{ id: string; colony?: unknown }>(SITE_KIND).some((e) => isRecord(e.colony) && e.colony.wall === true)
+}
+
+/** 掛點 activity.end：這一趟（netrun，origin.by 是 wreck）收掉了，或這一趟的戰敗被接受了：過牆接渡口（沒有渡口就接深海）、走回程接暗礁的回程；其餘一律清掉這一趟的帳。 */
+export function netrunEnd(k: Kernel, state: GameState, kind: string, origin: Origin, outcome: string): ActivityEndReturn | undefined {
   const w = readWreck(state)
   const ship = w.ship
   if (!ship) return undefined
@@ -299,7 +306,8 @@ export function netrunEnd(_k: Kernel, state: GameState, kind: string, origin: Or
   if (kind !== 'netrun' || origin.by !== ORIGIN_BY) return undefined
   if (outcome === 'done' && ship.leaving === 'wall') {
     delete w.ship
-    return { changes: [wreckChange(w)], lines: ['穿過了牆。'], launch: [{ kind: ACT_DEEP, setup: { from: 'wall' }, origin: { by: OWNER, ref: 'wall' } }] }
+    const next = ferryOpen(k) ? ACT_COLONY : ACT_DEEP
+    return { changes: [wreckChange(w)], lines: ['穿過了牆。'], launch: [{ kind: next, setup: { from: 'wall' }, origin: { by: OWNER, ref: 'wall' } }] }
   }
   if (outcome === 'done' && ship.leaving === 'back') {
     delete w.ship

@@ -14,7 +14,7 @@
 //         activity.end（這一趟收掉之後：過牆開深海、走回程開暗礁的回程；戰敗被接受清帳；過礁的戰鬥）、report.before（往下一層追蹤度 +15、撈到的東西記下來）、
 //         report.after（netrun.enter 之後記這一趟的地圖與接縫）、k.battle.onEnd（首領必掉）、k.grid.onMark（錨點）、k.grid.usesOf（穿過接縫、走回程）
 //   條件  只用別人登記的：at_facility（站在賣水道圖的設施；沒有人登記就沒有商店）
-//   和 deep 的交接  { kind: 'deep', setup: { from: 'wall' }, origin: { by: 'wreck', ref: 'wall' } }：沒有人登記活動 deep 就只剩「勸回頭」，不丟錯
+//   和 deep／colony 的交接  { kind: 'colony', setup: { from: 'wall' }, origin: { by: 'wreck', ref: 'wall' } }（內容裡有渡口、有人登記活動 colony）；否則退回 { kind: 'deep', setup: { from: 'wall' }, 同樣的 origin }：沒有人登記活動 deep 就只剩「勸回頭」，不丟錯
 // 報告（kind netrun）：reef.buy、reef.start、reef.leg、reef.event、reef.done、wreck.enter、wreck.wall、wreck.back。
 // 對外：buyDraft／buyBlock、reefStartBlock、legDraft／legBlock、chooseDraft／chooseBlock、reefView、wreckView、seamDraft、backDraft、useWreck、lackingOf。
 
@@ -23,7 +23,7 @@ import { ContentError } from '../../core'
 import { chartDefProblems, registerChart } from './chart'
 import { REEF_ALLOW, onFightEnd, startReef } from './reef'
 import {
-  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
+  ACT_COLONY, ACT_DEEP, ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
 } from './model'
 import { afterReport, anchorMark, beforeReport, bossDrop, closeHook, finishRequest, foeRefOf, netrunEnd, registerVortex, usesOf } from './ship'
 
@@ -69,6 +69,8 @@ export const wreckFeature: Feature = {
     k.activity.allow(ACT_DIVE, 'reef.start', OWNER)
     // 過牆之後接著開深海（活動 deep；沒有人登記就沒有這一支）：潛入還在，這一個 launch 要放行
     k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
+    // 有渡口的內容時，過牆之後先開渡口（活動 colony；colony 自己也放行）
+    k.activity.allow(ACT_DIVE, `${ACT_COLONY}.start`, OWNER)
     // 網內的一趟（netrun）進行中：接縫與回程在沉船帶裡做；wreck.enter 與收尾的報告也是這個前綴
     k.activity.allow(ACT_NETRUN, 'commit:wreck.', OWNER)
 

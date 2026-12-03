@@ -12,16 +12,22 @@
 //   格子  usesOf（入口：回到海流、前往<固定子網>；園門：灰掉的「推門」）
 //   掛鉤  report.before（netrun.enter 時人還站在群落：記下站在哪一格）、report.after（網內的一趟收掉了：放回那一格）
 //   條件  只用別人登記的：tendency_tag（有才問）、net_map 的 requires（任何已登記的種類）
-// 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back；觸發點 colony（範圍 rogue_ai）：where { axis, site }。
+// 渡口（牆邊的群落，M6-wall-colony）：colony.wall: true 的 net_site（最多一筆、不寫 axis／doors／residents）；過牆（wreck）與深海三選一的「回渡口」（deep）走進來，都不查 enter_sink
+//   （setup { from: 'wall' | 'deep' }）。進來抽 colony_rule.wall_ais 位流竄 AI（居民，排除中間人）站在 rogue_spot；colony_rest 睡一覺、colony_stall 看看攤子；入口 E 潛入深海（launch deep { from: 'colony' }）與拔線。
+//   規則表多 wall_ais、rest_minutes；ferry.ts。
+// 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back、colony.rest、colony.talk、colony.stall、colony.dive、colony.unplug；
+//   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }）、colony_ai { site, rogue }、colony_stall { site }。
 // 不碰別的功能：deep 只經由活動名字 colony 與 launch；netrun 經由活動名字、setup 的格式與掛點；永晝園只問有沒有人定義它的內容種類。
 // 對外：colonyView、startDraft／enterBlock、leaveDraft／leaveBlock、routeDraft／routesOf、doorStatus、readColony、colonyRules。
 
 import type { ContentEntry, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, NET_MAP_KINDS } from '../../core'
+import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
+import { diveDraft, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
 import type { ColonyDef } from './model'
 import {
-  ACTIVITY, ACT_DEEP, ACT_DIVE, COLONY_ALLOW, OWNER, RULE_KIND, ROGUE_KIND, SITE_KIND, USES, ZONE_AXIS, colonyDefProblems, isText, isZone, ruleProblems, readVisit,
+  ACTIVITY, ACT_DEEP, ACT_DIVE, COLONY_ALLOW, MARK_REST, MARK_SPOT, MARK_STALL, OWNER, RULE_KIND, ROGUE_KIND, SITE_KIND, USES, ZONE_AXIS, colonyDefProblems, colonyRules, isText, isZone, ruleProblems, readVisit,
 } from './model'
 import { afterReport, beforeReport, entranceUses, leaveDraft, routeDraft, startDraft } from './visit'
 
@@ -29,12 +35,16 @@ export { colonyView } from './view'
 export type { ColonyView, DoorView, ResidentView } from './view'
 export { enterBlock, entranceUses, isEntrance, leaveBlock, leaveDraft, lackingOf, routeDraft, routesOf, startDraft } from './visit'
 export type { ColonySetup, RouteRow } from './visit'
+export {
+  NO_LEAVE, NO_SEA, NO_STALL, NO_WALL, SLEPT, UNPLUG_SPENT, diveBlock, diveDraft, drawAis, ferryBlock, ferryStart, ferryUses, isMiddleman, residentPool, restBlock, restDraft, spotsOf,
+  stallBlock, stallDraft, stallResponds, talkDraft, unplugBlock, unplugDraft,
+} from './ferry'
 export { doorStatus, doorUses, doorZoneOf, hasEvergleam, mapOfColony, ownsTagOfAxis, pcSink, rogueDoorOf, rogueOfAxis, zonesAvailable } from './doors'
 export type { DoorStatus } from './doors'
 export {
-  ACTIONS as COLONY_ACTIONS, ACTIVITY as COLONY_ACTIVITY, AXES as COLONY_AXES, AXIS_NAME as COLONY_AXIS_NAME, CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, EXT as COLONY_EXT, NOT_YET, NO_ROAD,
+  ACTIONS as COLONY_ACTIONS, ACTIVITY as COLONY_ACTIVITY, AXES as COLONY_AXES, AXIS_NAME as COLONY_AXIS_NAME, CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, EXT as COLONY_EXT, MIDDLEMEN_IDS, MIDDLEMEN_NAMES, NOT_YET, NO_ROAD,
   RULE_KIND as COLONY_RULE_KIND, TRIGGER as COLONY_TRIGGER, USES as COLONY_USES, ZONES as COLONY_ZONES, ZONE_AXIS, ZONE_NAME,
-  colonyById, colonyChange, colonyDefProblems, colonyOfAxis, colonyRules, colonySites, readColony, readVisit, ruleProblems as colonyRuleProblems,
+  colonyById, colonyChange, colonyDefProblems, colonyOfAxis, colonyRules, colonySites, readColony, readVisit, ruleProblems as colonyRuleProblems, wallColony,
 } from './model'
 export type { Axis as ColonyAxis, ColonyDef, ColonyRules, ColonySite, ColonyState, Visit as ColonyVisit, Zone as ColonyZone } from './model'
 
@@ -44,6 +54,11 @@ function useHere(k: Kernel, state: GameState, id: string): ReportDraft {
   const kind = cut < 0 ? id : id.slice(0, cut)
   const arg = cut < 0 ? '' : id.slice(cut + 1)
   if (id === USES.leave) return leaveDraft(k, state)
+  if (id === USES.dive) return diveDraft(k, state)
+  if (id === USES.unplug) return unplugDraft(k, state)
+  if (id === USES.rest) return restDraft(k, state)
+  if (id === USES.stall) return stallDraft(k, state)
+  if (kind === USES.talk && arg) return talkDraft(k, state, arg)
   if (kind === USES.route && arg) return routeDraft(k, state, arg)
   if (kind === USES.door && arg) {
     if (!isZone(arg)) throw new Error(`這裡沒有「${id}」可以做。`)
@@ -58,6 +73,7 @@ function readyProblems(k: Kernel): string[] {
   const p: string[] = []
   if (!k.content.hasKind(SITE_KIND)) return p
   const byAxis = new Map<string, string[]>()
+  const walls: string[] = []
   for (const s of k.content.list<ContentEntry & { colony?: unknown }>(SITE_KIND)) {
     if (s.colony === undefined) continue
     const at = `${SITE_KIND}/${s.id}`
@@ -67,10 +83,12 @@ function readyProblems(k: Kernel): string[] {
       continue
     }
     const def = s.colony as unknown as ColonyDef
-    byAxis.set(def.axis, [...(byAxis.get(def.axis) ?? []), s.id])
+    if (def.wall === true) walls.push(s.id)
+    else byAxis.set(def.axis!, [...(byAxis.get(def.axis!) ?? []), s.id])
     p.push(...mapProblems(k, s.id, at, def))
   }
   for (const [axis, ids] of byAxis) if (ids.length > 1) p.push(`${SITE_KIND}：${axis} 這一軸有 ${ids.length} 個群落（${ids.join('、')}），深海分不出要走哪一個`)
+  if (walls.length > 1) p.push(`${SITE_KIND}：渡口（colony.wall）有 ${walls.length} 個（${walls.join('、')}），整份內容最多一個`)
   return p
 }
 
@@ -89,6 +107,19 @@ function mapProblems(k: Kernel, id: string, at: string, def: ColonyDef): string[
     const raw = m.marker as unknown as { colony_door?: unknown; rogue_door?: unknown }
     if (raw.colony_door !== undefined && !isZone(raw.colony_door)) p.push(`${at}：${m.sheet} 的標記 ${m.marker.id} 的 colony_door 要是園區（welcome、bath、specimen、parade）`)
     if (raw.rogue_door !== undefined && !isText(raw.rogue_door)) p.push(`${at}：${m.sheet} 的標記 ${m.marker.id} 的 rogue_door 要是流竄 AI 的 id`)
+  }
+  if (def.wall === true) {
+    for (const m of markers) {
+      const raw = m.marker as unknown as Record<string, unknown>
+      for (const key of [MARK_SPOT, MARK_REST, MARK_STALL]) if (raw[key] !== undefined && raw[key] !== true) p.push(`${at}：${m.sheet} 的標記 ${m.marker.id} 的 ${key} 只能寫 true`)
+      if (raw.colony_door !== undefined) p.push(`${at}：渡口的地圖不能畫園門（${m.sheet} 的標記 ${m.marker.id} 有 colony_door）`)
+      if (raw.rogue_door !== undefined) p.push(`${at}：渡口的地圖不能畫居民的門（${m.sheet} 的標記 ${m.marker.id} 有 rogue_door）`)
+    }
+    const spots = markers.filter((m) => markFlag(m.marker, MARK_SPOT)).length
+    const need = colonyRules(k).wall_ais
+    if (spots < need) p.push(`${at}：渡口的地圖要畫至少 ${need}（colony_rule.wall_ais）個 ${MARK_SPOT}，現在只有 ${spots} 個`)
+    if (!markers.some((m) => markFlag(m.marker, MARK_REST))) p.push(`${at}：渡口的地圖要畫至少一個長休格（${MARK_REST}）`)
+    return p
   }
   const doorMarkers = markers.filter((m) => doorZoneOf(m.marker))
   const residentMarkers = markers.filter((m) => rogueDoorOf(m.marker))
@@ -125,7 +156,7 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
         return v ? { id: v.id, label: `在群落裡（${v.site}）` } : null
       },
       allow: [...COLONY_ALLOW],
-      reason: () => '你在群落裡，先走回海流那裡。',
+      reason: (state) => (readVisit(state)?.wall ? '你在渡口：要從入口潛入深海，或拔線。' : '你在群落裡，先走回海流那裡。'),
       start: (kk, state, setup, origin) => [startDraft(kk as Kernel, state, setup, origin)],
     })
     // 潛入與深海進行中：群落的報告與開始要放行（深海自己的清單也放行它；這裡兩邊都加，誰先登記都一樣）
@@ -133,6 +164,8 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
       k.activity.allow(act, 'commit:colony.', OWNER)
       k.activity.allow(act, `${ACTIVITY}.start`, OWNER)
     }
+    // 渡口的「潛入深海」：渡口關掉之後潛入還在，這一個 launch（deep.start）要放行（wreck 也放行；誰先登記都一樣）
+    k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
 
     k.grid.usesOf(OWNER, (ctx, marker) => [...entranceUses(k, ctx, marker), ...(readVisit(ctx.state)?.map === ctx.at.map ? doorUses(k, ctx.state, marker) : [])])
 

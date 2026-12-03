@@ -5,9 +5,9 @@
 //   進一個海域  報告 deep.sea（開始）、deep.choice（跟著海流）：擲海域 d8、海況 d8、首領 d6，記進 run，帶觸發點 deep_sea，launch netrun
 //   浮點        區的 handled: ['b']：netrun 不列安全點的用途，由這裡列「從浮點上浮」（k.grid.usesOf）；站上去報告 deep.surface，要求 netrun 以 done 收掉（netrun.finish_request）
 //               第二層的浮點在首領之後才接得上外面（守閘門的那一場還沒處理完時列出來但擋下）
-//   海域的最後  第二層的閘門過了 = 海流：netrun 以 done 收掉，run.pending 記 'current'；三選一（上浮、跟著海流、去群落）是 deepView.options 與 useDeep（不在格子上）
-//   收尾        上浮（浮點或三選一的上浮）、拔線登出、戰敗被接受：清掉 run、記 last；run 清掉的那一份報告之後接一份 deep.end
-// 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」）、net_site 的 colony.axis、netrun 的活動與掛點、地圖實例的 ext.net。
+//   海域的最後  第二層的閘門過了 = 海流：netrun 以 done 收掉，run.pending 記 'current'；三選一（上浮、跟著海流、去群落、回渡口）是 deepView.options 與 useDeep（不在格子上）
+//   收尾        上浮（浮點或三選一的上浮）、拔線登出、戰敗被接受、三選一的「回渡口」（colony；人不登出，launch 渡口 { from: 'deep' }）：清掉 run、記 last；run 清掉的那一份報告之後接一份 deep.end
+// 和別的功能的交界只認名字與格式：活動 colony（沒有人登記就不列「去群落」與「回渡口」）、net_site 的 colony.axis 與 colony.wall、netrun 的活動與掛點、地圖實例的 ext.net。
 
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
 import { ActionBlocked, gridHere, isRecord, sinkUpChanges } from '../../core'
@@ -98,10 +98,10 @@ function seaReport(k: Kernel, state: GameState, d: DeepState, run: DeepRun, roll
 
 // ---- 開始：活動 deep ----
 
-/** 活動 deep 的 start：setup { from: 'wall' }。開一趟、擲第一個海域、發 netrun。 */
+/** 活動 deep 的 start：setup { from: 'wall' }（沒有渡口的內容時，過牆直接進來）或 { from: 'colony' }（從渡口潛入：新的一趟，深度 1）。開一趟、擲第一個海域、發 netrun。 */
 export function startTrip(k: Kernel, state: GameState, setup: unknown, _origin: Origin): ReportDraft[] {
   const s = isRecord(setup) ? setup : {}
-  if (s.from !== 'wall') throw new ActionBlocked("深海現在只從牆進來（setup.from 要是 'wall'）。")
+  if (s.from !== 'wall' && s.from !== 'colony') throw new ActionBlocked("深海現在只從牆或渡口進來（setup.from 要是 'wall' 或 'colony'）。")
   const d = readDeep(state)
   if (d.run) throw new ActionBlocked('你已經在深海裡了。')
   if (state.battle) throw new ActionBlocked(BUSY)
@@ -111,7 +111,7 @@ export function startTrip(k: Kernel, state: GameState, setup: unknown, _origin: 
   if (!roll) throw new ActionBlocked('深海裡沒有可以去的海域（內容裡沒有海域，或對應的流竄 AI 都被內容篩選關掉了）。')
   const run = runFor(roll, { id, since: nowOf(state), depth: 1, seas: [] })
   const changes: Change[] = []
-  const head = ['你們穿過了牆，落進深海。']
+  const head = [s.from === 'colony' ? '你們從渡口潛進深海。' : '你們穿過了牆，落進深海。']
   // 過牆的標記：wreck 已經立了；直接 launch 進來的（測試、之後的入口）補立
   if (state.flags[FLAG_WALL] !== true) changes.push({ op: 'flag', key: FLAG_WALL, value: true })
   const next: DeepState = { seq: d.seq + 1 }
@@ -120,7 +120,7 @@ export function startTrip(k: Kernel, state: GameState, setup: unknown, _origin: 
 
 // ---- 三選一 ----
 
-export type ChoiceId = 'surface' | 'current' | 'colony'
+export type ChoiceId = 'surface' | 'current' | 'colony' | 'ferry'
 
 export interface ChoiceOption {
   id: ChoiceId
@@ -140,7 +140,17 @@ export function colonySite(k: Pick<Kernel, 'content'>, axis: string): string | n
   return null
 }
 
-/** 現在的三選一（海域走完、等著選才有；其他時候是空的）。去群落：沒有人登記活動 colony、或這一軸沒有群落，就不列。 */
+/** 有沒有渡口（net_site 有 colony.wall: true；沒有 net_site 這個種類當沒有）。 */
+export function ferrySite(k: Pick<Kernel, 'content'>): string | null {
+  if (!k.content.hasKind(SITE_KIND)) return null
+  for (const e of k.content.list<{ id: string; colony?: unknown }>(SITE_KIND)) if (isRecord(e.colony) && e.colony.wall === true) return e.id
+  return null
+}
+
+/**
+ * 現在的三選一（海域走完、等著選才有；其他時候是空的）。去群落：沒有人登記活動 colony、或這一軸沒有群落，就不列。
+ * 回渡口：有登記活動 colony 而且內容裡有渡口時，每個海域都列、不看軸、不查沉溺（過牆時查過了）。
+ */
 export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
   const run = readDeep(state).run
   if (!run || run.pending !== 'current') return []
@@ -156,6 +166,7 @@ export function optionsOf(k: Kernel, state: GameState): ChoiceOption[] {
     const lacking = partyIds(state).filter((id) => (state.actors[id]?.sink ?? 0) < rules.colony_sink)
     out.push({ id: 'colony', use: USES.colony, name: '去群落', block: busy ?? (lacking.length ? `沉溺要到 ${rules.colony_sink}：${lacking.map((id) => nameOf(state, id)).join('、')}還不夠。` : null) })
   }
+  if (k.activity.get(ACT_COLONY) && ferrySite(k)) out.push({ id: 'ferry', use: USES.ferry, name: '回渡口', block: busy })
   return out
 }
 
@@ -166,12 +177,18 @@ export function choiceDraft(k: Kernel, state: GameState, id: ChoiceId): ReportDr
   if (!run) throw new ActionBlocked('現在不在深海裡。')
   if (run.pending !== 'current') throw new ActionBlocked('這個海域還沒走完：要走到最後一層的閘門、過了海流才能選。')
   const opt = optionsOf(k, state).find((o) => o.id === id)
-  if (!opt) throw new ActionBlocked(id === 'colony' ? '這裡沒有通往群落的路。' : `沒有「${id}」這個選擇。`)
+  if (!opt) throw new ActionBlocked(id === 'colony' ? '這裡沒有通往群落的路。' : id === 'ferry' ? '這裡沒有通往渡口的路。' : `沒有「${id}」這個選擇。`)
   if (opt.block) throw new ActionBlocked(opt.block)
   const rules = deepRules(k)
   if (id === 'surface') {
     const lines = ['你們沒有再往下，抓住上浮的纜，水面在頭頂亮起來：東西都帶著。']
     return draftOf(state, ACTIONS.choice, 'surface', lines.join(''), endChanges(state, d, 'surface'), { lines })
+  }
+  if (id === 'ferry') {
+    const lines = ['你們沿著海流旁的路走回渡口：這一趟潛水在這裡收尾，東西都帶在身上。']
+    return draftOf(state, ACTIONS.choice, 'ferry', lines.join(''), endChanges(state, d, 'colony'), {
+      lines, launch: [{ kind: ACT_COLONY, setup: { from: 'deep' }, origin: { by: ORIGIN_BY, ref: run.id } }],
+    })
   }
   if (id === 'colony') {
     const sea = seaById(k, run.sea)!
@@ -221,12 +238,13 @@ export function usesOf(_k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
   return [{ id: USES.surface, name: '從浮點上浮', block: floatBlock(ctx.state, ctx.at.sheet) }]
 }
 
-/** 做這個功能的行動：id 是 deep.surface（站在浮點上）、deep.current、deep.colony（三選一；三選一的上浮是 deep.choice，id 也用 deep.surface）。 */
+/** 做這個功能的行動：id 是 deep.surface（站在浮點上）、deep.current、deep.colony、deep.ferry（三選一；三選一的上浮是 deep.choice，id 也用 deep.surface）。 */
 export function useDeep(k: Kernel, state: GameState, id: string): ReportDraft {
   const run = readDeep(state).run
   if (id === USES.surface) return run?.pending === 'current' ? choiceDraft(k, state, 'surface') : floatDraft(k, state)
   if (id === USES.current) return choiceDraft(k, state, 'current')
   if (id === USES.colony) return choiceDraft(k, state, 'colony')
+  if (id === USES.ferry) return choiceDraft(k, state, 'ferry')
   throw new ActionBlocked(`沒有「${id}」這件事。`)
 }
 
@@ -245,6 +263,7 @@ const END_LINE: Record<EndHow, string> = {
   surface: '你們上浮了：這一趟潛水結束，東西都帶出來了。',
   logout: '你們登出了：這一趟潛水結束。',
   defeat: '你們倒在深海裡：這一趟潛水到這裡為止。',
+  colony: '你們回到了渡口：這一趟潛水到這裡收尾，東西都帶在身上，人沒有登出。',
 }
 
 /** 掛點 netrun.finish_request：站上浮點之後，要求 netrun 以 done 收掉這一趟。 */

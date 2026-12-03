@@ -22,6 +22,9 @@ export const ACT_DIVE = 'dive'
 export const ACT_NETRUN = 'netrun'
 /** 深海的活動（features/deep；沒有人登記就只剩「勸回頭」）。 */
 export const ACT_DEEP = 'deep'
+/** 群落的活動與潛網點的內容種類（features/colony；渡口是有 colony.wall: true 的 net_site，只讀格式；沒有渡口時過牆照舊直接進深海）。 */
+export const ACT_COLONY = 'colony'
+export const SITE_KIND = 'net_site'
 /** netrun 的 origin.by 就是這個功能自己（hook 的 payload 看它分辨是不是這個功能開的那一趟）。 */
 export const ORIGIN_BY = OWNER
 export const REEF_RULE_KIND = 'reef_rule'
