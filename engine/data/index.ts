@@ -115,7 +115,7 @@ export const CORE_PACK: ContentPack = {
     battle_mode: battleModes, damage_type: damageTypes, battle_status: battleStatuses, weapon_class: weaponClasses, item: items, special_map: maps,
     enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
     // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點（深海八個海域在 DEEP_PACK，見下）
-    net_site: netSites, event: events, npc_life: npcLife,
+    net_site: netSites, event: events,
     path: paths, ability: abilities,
     // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
     event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
@@ -134,25 +134,30 @@ export const CORE_PACK: ContentPack = {
     opinion_rule: opinionRules, topic_kind: topicKinds, pr_action: prActions, opinion_card: opinionCards, city_card: cityCards, idol_rule: idolRules,
     away_rule: awayRules, away_job: awayJobs, home_rule: homeRules, home_mod: homeMods, staff_job: staffJobs, shop_kind: shopKinds,
     // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
-    mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, reef_rule: reefRules, wreck_rule: wreckRules,
-    deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
+    mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, wreck_rule: wreckRules,
+    reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
   },
 }
 
 /**
- * 深海的內容（dev/work/M6-data-rules.md 總指揮補充；出處見 SOURCES_M6_CONTENT）：八個海域（deep_sea）、deep_rule 的首領（bosses）與夢雨多出來的那一隻（dream_foe）。
- * 為什麼不在 CORE_PACK：deep_sea 與 deep_rule 都是規則表（overridable），testkit 的 dataRules 把 CORE_PACK 的規則表搬進測試世界，
- * 而測試世界沒有 en_deep_*，深海功能的 ready 查不到敵人就丟錯（makeWorldGame 的一百多個測試跟著紅）。
- * 等 testkit 的 dataRules 跳過深海這兩種（需要改 engine/src/testkit），再把這包併回 CORE_PACK（把這三樣搬進去即可）。載入時放在 CORE_PACK 後面。
+ * M6 的第二包（dev/work/M6-data-rules.md 總指揮補充；出處見 SOURCES_M6_CONTENT）：八個海域（deep_sea）、deep_rule 的首領（bosses）與夢雨多出來的那一隻（dream_foe）、
+ * npc_life 的 nl_poached（條件 loyalty）。
+ * 為什麼不在 CORE_PACK：這幾樣都是規則表（overridable），testkit 的 dataRules 把 CORE_PACK 的規則表搬進測試世界；
+ *   測試世界沒有 en_deep_*，深海功能的 ready 查不到敵人就丟錯（makeWorldGame 的一百多個測試跟著紅）；
+ *   「拿掉某個功能」的測試（tests/smoke/m2-world 等）拿掉提供 loyalty 的功能（roster）之後，nl_poached 的 ready 丟錯。
+ * 等 testkit 的 dataRules 跳過這幾種（或功能的 ready 對沒有人登記的條件寬容；需要改 engine/src），再把這包併回 CORE_PACK（把這三樣搬進去即可）。載入時放在 CORE_PACK 後面。
  */
-export const DEEP_PACK: ContentPack = {
-  id: 'core_deep',
+export const M6_PACK: ContentPack = {
+  id: 'core_m6',
   content: {
     deep_sea: deepSeas,
     // 整筆取代 CORE_PACK 的 deep_rule（規則表的取代是整筆）：其餘欄位原樣，只多 bosses 與 dream_foe
     deep_rule: deepRules.map((r) => ({ ...r, dream_foe: 'en_deep_drift', bosses: { whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] } })),
+    npc_life: npcLife,
   },
 }
+/** 舊名（M6_PACK 的前身只有深海）。 */
+export const DEEP_PACK = M6_PACK
 
 /** 每一種資料的出處（文件與節） */
 export const SOURCES: Record<string, string> = {
