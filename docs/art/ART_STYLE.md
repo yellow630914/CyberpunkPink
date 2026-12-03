@@ -210,6 +210,7 @@ node tools/art/render.mjs
 
 - [第 1、2 層與技能的備用圖標](style/icons-l2.svg)（[預覽](preview/icons-l2.png)）：物品 53 個（含內海的七個：武器、防護、工具構裝，駭入程式、構裝體、專屬構裝、SKIN）、技能 54 個，由 `tools/art/gen_icons.py` 產生。畫面引用 [icons-sprite.svg](style/icons-sprite.svg) 裡的 `ic-<id>`。
 - **基本功、傷害類型、設施**（同一張總覽的「基本功・傷害類型・設施」段，同一份 sprite）：基本功 18 個（`ic-bs_…`，[CORE_RULES](../systems/CORE_RULES.md) 第 2 節）、傷害類型 5 個（`ic-dmg_…`，[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 5 節）、設施 31 個（`ic-fac_…`：[TRADE](../systems/TRADE.md) 第 2 節的 17 種商店，加上從 [DOWNTIME](../systems/DOWNTIME.md) 第 4 節與 [SITES](../world/SITES.md) 的設施歸出來的 14 種：酒吧、潛艙店、旅館、住處、餐館、擂台、片場、修車廠、神社、地鐵站、渡輪碼頭、巴士站、地下層入口、橋接區）。向量原稿在 `tools/art/subjects/basics.py`；那裡的 `FACILITY_KEYWORDS` 把街區設施的名字對到設施圖標，街區圖用它。清單在 [glyphs.csv](icons/glyphs.csv)（`icon_manifest.py` 產生，會拿三份規則文件的表來對，對不上會印出來）。這三組是通用圖標，沒有第 3 層。
+- ⚠ **渡口、群落、深海的專屬圖示待畫**（M6-ui-outside）：現在借用 `ic-fac_gate`、`ic-net_defense`、`ic-bs_negotiate`、`ic-bs_resolve`、`ic-cargo`。
 - **一律置中**：產生器先用瀏覽器量每個圖標的幾何外框（存在 `style/icon-centers.json`），再把外框的中心對到 (100, 100)。技能的符號另外縮到 84 以內；心形底框的視覺中心比較低，符號往下放 6。改了圖形就跑一次 `python3 tools/art/gen_icons.py --measure`。
 - **第 3 層已經畫好**（[總覽](../mockups/icons-l3.html)）：物品 1645 個（含構裝與 SKIN 132 個，左下角一個青色游標表示是網內的東西）、技能 280 個，由 `tools/art/gen_icons_l3.py` 產生，輸出 [icons-l3-sprite.svg](style/icons-l3-sprite.svg)，id 與下面兩份清單一致。這台機器沒有 GPU，所以沒用 ComfyUI，改成向量拼裝：
   - 主體圖庫在 `tools/art/subjects/`：武器與工具 39 種、服裝飾品與成人道具 68 種、義體零件與藥品 35 種、技能符號 226 種，一個主體畫一次。成人道具只畫物件，露骨的一律用愛心禮盒；夜課只用抽象符號。
