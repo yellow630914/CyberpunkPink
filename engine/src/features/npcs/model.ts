@@ -5,7 +5,7 @@
 // npcOf 讀出來都是同一個形狀（Npc）。
 
 import type { Actor, AttrId, ContentEntry, GameState, GameTime, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, Rng, SEGMENT_IDS, clone, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf } from '../../core'
+import { ATTR_IDS, Rng, SEGMENT_IDS, clone, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 
 export const OWNER = 'npcs'
 export const EXT = 'npcs'
@@ -19,6 +19,8 @@ export const AFFINITY = 'affinity'
 export const TEMP_FLAG = 'event_temp'
 /** 這些狀態的人今天不照出沒表（NPC_SYSTEM 5.2 節；id 是核心共用的字彙）。 */
 export const ABSENT_CONDITIONS = ['busy', 'lying_low', 'arrested'] as const
+/** 效果 npc_state 的 name 是這個詞時，到期之前他不照出沒表（M6-npc-life；W41）。 */
+export const STATE_AWAY = '外出'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
@@ -219,6 +221,12 @@ export interface NpcsState {
   memSeq?: number
   /** 每個人最多 6 則近況（M2-npc-life） */
   news?: Record<string, NewsItem[]>
+  /** 日子的列的冷卻（M6-npc-life）：人 → 列 id → 到哪一刻之前不擲（總分鐘）；沒有冷卻過就沒有這個欄位 */
+  cooldown?: Record<string, Record<string, number>>
+  /** 帶期限的標記（M6-npc-life，效果 npc_state）：人 → 名字 → 到期的總分鐘（過了就當沒有） */
+  states?: Record<string, Record<string, number>>
+  /** 玩家在設定頁調的日子規則（M6-npc-life；核心的 SaveRules 還沒有這三個鍵，先放這裡）；沒調過就沒有這個欄位，只有調過的鍵 */
+  life?: LifeSettingsPatch
   /** 固定 NPC 的描述（M6-npc-rel，效果 npc_desc）：base 沒寫就是內容（設計書）的原文，add 依序接在後面 */
   desc?: Record<string, Partial<Record<DescField, DescPart>>>
   /** AI 提議、等玩家確認的關係標籤（W46）；同一個人只留最新一筆，下一次長休丟掉沒確認的 */
@@ -230,6 +238,12 @@ export type DescField = (typeof DESC_FIELDS)[number]
 export interface DescPart {
   base?: string
   add: string[]
+}
+/** 存檔裡記的日子規則（只有調過的鍵）：npcLifeEvery 0 是關、npcLifeIntimate null 是關。 */
+export interface LifeSettingsPatch {
+  npcLifeEvery?: number
+  npcLifeCatchup?: number
+  npcLifeIntimate?: number | null
 }
 export interface RelPending {
   npc: string
@@ -251,6 +265,9 @@ export function readNpcs(state: Pick<GameState, 'ext'>): NpcsState {
     ...(Array.isArray(raw.memories) ? { memories: raw.memories as Memory[] } : {}),
     ...(isSafeInt(raw.memSeq) ? { memSeq: raw.memSeq } : {}),
     ...(isRecord(raw.news) ? { news: raw.news as unknown as Record<string, NewsItem[]> } : {}),
+    ...(isRecord(raw.cooldown) ? { cooldown: raw.cooldown as unknown as NpcsState['cooldown'] } : {}),
+    ...(isRecord(raw.states) ? { states: raw.states as unknown as NpcsState['states'] } : {}),
+    ...(isRecord(raw.life) ? { life: raw.life as unknown as LifeSettingsPatch } : {}),
     ...(isRecord(raw.desc) ? { desc: raw.desc as unknown as NpcsState['desc'] } : {}),
     ...(Array.isArray(raw.rel_pending) ? { rel_pending: raw.rel_pending as RelPending[] } : {}),
   } as NpcsState
@@ -731,10 +748,16 @@ export function rosterIds(state: Pick<GameState, 'ext'>): string[] {
   return out
 }
 
-/** 他在忙別的事（被捕、躲風頭、在忙）：不照出沒表。 */
-function absent(state: Pick<GameState, 'actors'>, id: string): boolean {
+/** 他身上有沒有一個還沒到期的標記（效果 npc_state；到期的當沒有）。 */
+export function stateOn(state: Pick<GameState, 'ext' | 'time'>, id: string, name: string): boolean {
+  const until = readNpcs(state).states?.[id]?.[name]
+  return typeof until === 'number' && until > toMinutes(state.time)
+}
+
+/** 他在忙別的事（被捕、躲風頭、在忙）或外出（npc_state）：不照出沒表。 */
+function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: string): boolean {
   const a = own(state.actors, id) ? state.actors[id] : undefined
-  return !!a && a.conditions.some((c) => (ABSENT_CONDITIONS as readonly string[]).includes(c.id))
+  return (!!a && a.conditions.some((c) => (ABSENT_CONDITIONS as readonly string[]).includes(c.id))) || stateOn(state, id, STATE_AWAY)
 }
 
 /**
