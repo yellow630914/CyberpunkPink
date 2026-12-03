@@ -414,12 +414,13 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
 
 | 規則 | 預設 | 範圍 |
 |---|---|---|
-| 幾天擲一次 | 3 天 | 1～14 天；也可以關掉（整個 NPC 的日子停住，不補擲） |
-| 最多補擲幾次 | 10 次 | 0～30 次 |
-| 專情的門檻 | 親密度 60 | 0～100；也可以關掉（親密度再高也擲） |
+| 幾天擲一次（`npcLifeEvery`） | 3 天 | 1～14 天；`0` 是關（整個 NPC 的日子停住，不補擲） |
+| 最多補擲幾次（`npcLifeCatchup`） | 10 次 | 0～30 次 |
+| 專情的門檻（`npcLifeIntimate`） | 親密度 60 | 0～100；`null` 是關（親密度再高也擲） |
 
+- ⚠ 暫定：這三個數字目前存在 `state.ext.npcs.life`（優先），其次讀 `state.rules.npcLife*`（核心補了鍵之後生效），再來是預設；之後核心把它們收進存檔規則（`SaveRules`），`ext` 的值遷移過去。
 - **專情的門檻**：標了 `intimate` 的列（和別人發展關係的事），在「這個人對主角的親密度」達到門檻時不擲。這條規則管所有標了 `intimate` 的列，包括任務與事件解鎖的列（9.2 節）：解鎖了也一樣被擋，除非玩家把門檻調高或關掉。專情的門檻只擋池子裡的列；事件或任務用 `later` 直接排出的日子近況，不管親密度多高都會寫。
-- **每一列各擲一次**，條件不成立的列不擲；帶著被玩家關掉的內容標籤的列（內容篩選，[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節）不擲，也不留下「被篩掉」的記錄。同一個人同一次擲，標了 `intimate` 的列最多生效一列，先擲到的算（照表的順序）。
+- **每一列各擲一次**，條件不成立的列不擲；帶著被玩家關掉的內容標籤的列（內容篩選，[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節）不擲，也不留下「被篩掉」的記錄。同一個人同一次擲，標了 `intimate` 的列最多生效一列，先擲到的算（照表的順序）；同一天兩列 `intimate` 都中，只生效第一列。**有封閉鍵**（`job`、`promote`、`leave`、`near_sink`、`condition`、`sink`、`implant`）的列，一個都沒生效就算沒中：不留近況、不記冷卻。生效後依 `cooldown_days` 進冷卻。
 
 **擲什麼**（內建的列；機率是每次、每個人）：
 
@@ -434,7 +435,10 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
 | 換了義體 | 5% | 外貌與能力改變一點 |
 | 有了一段關係 | 依傾向與內容篩選（`requires` 看傾向，`tags` 看題材）；`intimate` | 近況一則；受專情的門檻管 |
 
-- 有變化的事記一則**近況**（每人最多 6 則）。重逢時交給 AI：`npc_news` 把幾則寫成一段（[AI_TASKS](../plan/AI_TASKS.md) 2.2 節）；AI 不改數值。
+- **外出**：狀況「外出」讓那個人「今天在哪」不在出沒地（`whereIs`、`npcsHere` 當作不在），到期恢復；日子本身仍然照擲外出的人。
+- **契約人**：主角持約的契約人靠 `contract` 條件才問（列的 `requires` 寫 `contract`）。
+- **內建列與內容**：內建列目前六列（自己接了案、受傷、被捕、欠債、沉溺上升、換了義體），數字從 `npc_life_rule` 讀。⚠「被挖走」「有了一段關係」兩列尚未內建（舊程式就沒擲，放進預設會讓有名冊的人多出隨機離隊），待內容補 `nl_poached`（`requires` 忠誠最大 30、`p` 0.1、`who` 名冊、`leave` 封閉鍵）與 `nl_relation`（`intimate`、`tags`）。內容種類 `npc_life` 的列，同 id 蓋掉內建的，新 id 接在後面（不是「有給就整個取代內建」）。
+- 有變化的事記一則**近況**（每人最多 6 則，第 7 則擠掉最舊的）。重逢時交給 AI：`npc_news` 把幾則寫成一段（[AI_TASKS](../plan/AI_TASKS.md) 2.2 節）；AI 不改數值。
 - 被捕、欠債、溺感邊緣、被挖走都會在 [EVENTS](EVENTS.md) 長出事件。
 
 ### 9.2 列的格式與旗標解鎖
@@ -444,13 +448,13 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
 | 欄位 | 說明 |
 |---|---|
 | `id` | `nl_` 開頭 |
-| `who` | 適用的人：NPC 的 id 清單，或 `runner`、`citizen`、`staff` 這類的種類；沒寫就是 9.1 節「誰」裡的所有人 |
-| `p` | 每次的機率（0～1，或寫成「基礎＋每多少點加多少」的式子） |
-| `requires` | 條件，格式同事件（[EVENTS](EVENTS.md) 2.2 節）：旗標（`flags`、`flags_none`、`flags_any`）、任務或事件完成（`quest`、`event_done`）、關係（這個人對主角的親密度 `affinity`、對另一位 NPC 的 `intimacy`）、傾向 |
+| `who` | 適用的人：NPC 的 id 清單，或 `runner`、`citizen`、`staff` 這類的種類；沒寫就是 9.1 節「誰」裡的所有人。字串 `$self` 在條件、效果、貼文裡都換成那個人的 id |
+| `p` | 每次的機率（0～1，或寫成「基礎＋每多少點加多少」的式子，`of` 取 `rival_hostility`、`sink`、`affinity`） |
+| `requires` | 條件：可寫單一條件、一串條件，或 `{ flags, flags_any, flags_none }` 簡寫；格式同事件（[EVENTS](EVENTS.md) 2.2 節）：旗標（`flags`、`flags_none`、`flags_any`）、任務或事件完成（`quest`、`event_done`）、關係（這個人對主角的親密度 `affinity`、對另一位 NPC 的 `intimacy`，⚠ 暫定：目前沒有對應的條件可用，只有對主角的 `affinity`）、傾向 |
 | `tags` | 內容篩選的題材標籤，例如 `ntr`、`target_unwilling`、`male_partner`。有任何一個標籤被玩家關掉，這一列不擲 |
 | `intimate` | 布林：和別人發展關係的事，受專情的門檻管 |
 | `cooldown_days` | 同一個人這一列生效之後多少天內不再擲；沒寫就可以連續擲到 |
-| `result` | 結果：`news`（近況的一句話，進 6 則的上限）、`feed`（動態牆的貼文，格式同 [DATA](DATA.md) 第 4 節的 `feed`）、`state`（狀況）、`effects`（照 EVENTS 2.4 節的封閉清單）、`spawn`（長出一件事件：`event` 的 id 與機率；讓玩家撞見或被告知） |
+| `result` | 結果：`news`（近況的一句話，進 6 則的上限）、`feed`（動態牆的貼文，格式同 [DATA](DATA.md) 第 4 節的 `feed`；時間從那一次擲的時間點算）、`state`（狀況）、`effects`（照 EVENTS 2.4 節的封閉清單；日子專用的效果有 `npc_news`（寫近況，上限 6 則）、`npc_state`（如外出，帶天數）、`event_seed { id, p }`（長出一件事件，`p` 自己擲））、`spawn`（長出一件事件：`event` 的 id 與機率；讓玩家撞見或被告知） |
 
 **任務線與事件可以解鎖新的列。** 玩家完成某個任務步驟或事件後會設一個旗標；列的 `requires` 讀這個旗標，那個人的日子才開始多出新的事。沒有旗標的時候這一列不存在，不擲、不佔機率。
 
@@ -473,14 +477,14 @@ AI 要用的時候走查詢工具 `get_relationship`（`memories ≤ 6`）或 `s
   "cooldown_days": 6,
   "result": {
     "news": "奈奈這幾天又去碼頭找了雷，兩個人在貨櫃城的屋頂坐到天亮。",
-    "feed": [{ "who": "nana", "as": "party", "text": "貨櫃城的屋頂，今晚的風有一點涼。", "delay_hours": 3 },
+    "feed": [{ "who": "$self", "as": "party", "text": "貨櫃城的屋頂，今晚的風有一點涼。", "delay_hours": 3 },
              { "who": "passerby", "as": "witness", "text": "在貨櫃城的屋頂看到一男一女並肩坐著，女生披著男生的外套。", "delay_hours": 8 }],
     "spawn": { "event": "ev_ray_nana_roof_seen", "p": 0.2 }
   }
 }
 ```
 
-這一列的各項：旗標 `ntr_ray_3_push` 是雷的線 ④（貨櫃城的屋頂，旗標名的 3 是原來的步驟號）促成之後才有的；`ntr` 或 `male_partner` 關掉就不擲；奈奈對主角的親密度到門檻（預設 60）也不擲；擲到時記一則近況、在動態牆發兩則貼文（[MEDIA](MEDIA.md) 13.2 節），有 20% 長出一件讓主角撞見的事件（`ev_ray_nana_roof_seen` 只是示意的 id）。
+這一列的各項：旗標 `ntr_ray_3_push` 是雷的線 ④（貨櫃城的屋頂，旗標名的 3 是原來的步驟號）促成之後才有的；`ntr` 或 `male_partner` 關掉就不擲；奈奈對主角的親密度到門檻（預設 60）也不擲；擲到時記一則近況、在動態牆發兩則貼文（[MEDIA](MEDIA.md) 13.2 節），有 20% 長出一件讓主角撞見的事件（效果 `event_seed { id, p: 0.2 }`；`ev_ray_nana_roof_seen` 只是示意的 id）。⚠ 暫定：例子裡的 `intimacy`（NPC 對 NPC 的親密度）目前沒有條件可用，實作只認對主角的 `affinity`，這一項待條件補上或改寫。
 
 ## 10. 夥伴
 

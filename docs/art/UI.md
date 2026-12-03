@@ -1031,9 +1031,11 @@
 | 折扣合計上限 | 30% | 0～60% | 同上 |
 | 生成的人的性別比例 | 女性四成（其餘照 NPC_SYSTEM） | 每一種性別 0～100% | [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 第 4 節 |
 | 戰敗事件的版本 | 照主角的性別 | 指定一個版本，或調三個版本的比例。版本不決定主被動 | [ENEMIES](../systems/ENEMIES.md) 第 6 節 |
-| NPC 的日子：幾天擲一次 | 3 天 | 1～14 天，或關掉（NPC 的日子停住，不補擲） | [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 第 9 節 |
-| NPC 的日子：最多補擲幾次 | 10 次 | 0～30 次 | 同上 |
-| NPC 的日子：專情的門檻 | 親密度 60 | 0～100，或關掉；只管定期從池子裡擲的日子列：標了 `intimate` 的列（包括任務與事件旗標解鎖的列）在對主角的親密度到門檻時不擲。事件或任務直接排出的延遲世界結果（`later`）不受這一列管，幾天擲一次與補擲上限也一樣 | 同上 9.1 節 |
+| NPC 的日子：幾天擲一次（`npcLifeEvery`） | 3 天 | 1～14 天，`0` 是關（NPC 的日子停住，不補擲） | [NPC_SYSTEM](../systems/NPC_SYSTEM.md) 第 9 節 |
+| NPC 的日子：最多補擲幾次（`npcLifeCatchup`） | 10 次 | 0～30 次 | 同上 |
+| NPC 的日子：專情的門檻（`npcLifeIntimate`） | 親密度 60 | 0～100，或 `null` 關掉；只管定期從池子裡擲的日子列：標了 `intimate` 的列（包括任務與事件旗標解鎖的列）在對主角的親密度到門檻時不擲。事件或任務直接排出的延遲世界結果（`later`）不受這一列管，幾天擲一次與補擲上限也一樣 | 同上 9.1 節 |
+
+- ⚠ 暫定：「NPC 的日子」三格，畫面讀 `lifeSettings(state, k)`、寫 `setLifeSettings(k, state, patch)`（`patch` 的欄位名 `npcLifeEvery`、`npcLifeCatchup`、`npcLifeIntimate`；回報告 `npc.life_rules`、kind `system`）。核心把三個數字收進存檔規則之後，改成走一般的規則變更（`{ op: 'rules', patch }`）。
 
 - **重來與回退一律可以**：任何難度、任何設定下，戰敗之後都可以重來這場戰鬥，或回到這個階段開始時（[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 8.4 節）。這一條不是設定，設定頁上不放開關。
 - 難度與歷練、帳單、報酬、戰敗的設定彼此獨立：換難度不會改到這些格子（[BALANCE](../systems/BALANCE.md) 7.4 節）。
