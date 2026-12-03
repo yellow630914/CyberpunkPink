@@ -12,7 +12,7 @@ import RunTab from '../components/commission/RunTab.vue'
 import { PAY_NAME } from '@engine/src/features/fixer'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { FACE_LABEL, abandonText, gradeRoman, repChangeText, repGainText, scaleName } from '../lib/commissionView'
+import { FACE_LABEL, abandonText, gradeRoman, opinionRewardText, repChangeText, repGainText, scaleName } from '../lib/commissionView'
 import type { FaceId } from '../lib/commissionView'
 
 /**
@@ -99,6 +99,7 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
           <div v-if="settledPay.rating" class="kv"><span>評價</span><b data-settle-rating>{{ settledPay.rating }}</b></div>
           <div v-if="settledPay.outcome === 'done'" class="kv"><span>你實拿</span><b data-settle-net><MoneyTag :kind="settledPay.wallet === 'cred' ? 'acc' : 'cash'" :amount="settledPay.pc_net" :size="14" /></b></div>
           <div class="kv"><span>街頭信譽</span><b data-settle-rep>{{ repChangeText(settledPay.rep) }}</b></div>
+          <div v-if="settledPay.opinion_reward" class="kv"><span>輿論面收穫</span><b data-settle-opinion>{{ opinionRewardText(settledPay.opinion_reward) }}</b></div>
           <p v-for="(l, i) in settledPay.extra ?? []" :key="i" class="t-fine" data-settle-extra>{{ l }}</p>
           <div class="go left"><button type="button" class="btn" data-settle-close @click="settledId = null">知道了</button></div>
         </section>

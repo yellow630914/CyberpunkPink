@@ -70,10 +70,10 @@ const net_region: Rec[] = [{
 }]
 
 /**
- * 設施種類：潛艙店（CYBERSPACE 第 2 節：街上的付費隔間；示意包的潛艙店賣腳本，甲板與構裝的店是內容，等匯入）。
+ * 設施種類：潛艙店（CYBERSPACE 第 2 節：街上的付費隔間；示意包的潛艙店賣腳本，也是改化身樣子的 SKIN 店（avatar: true，W90），甲板與構裝的店是內容，等匯入）。
  * M3-ui-dive：帶 dive（每次潛入的費用、租給沒有甲板的人的甲板、押金、安全程度）；functions 有 dive 的才讀（features/dive）。數字是示意的。
  */
-const facility_type: Rec[] = [{ id: 'fac_dive', name: '潛艙店', functions: ['dive'], dive: { fee: 40, rental: DIVE_RENTAL, deposit: 120, safe: 1 } }]
+const facility_type: Rec[] = [{ id: 'fac_dive', name: '潛艙店', functions: ['dive'], avatar: true, dive: { fee: 40, rental: DIVE_RENTAL, deposit: 120, safe: 1 } }]
 export const DIVE_SHOP = 'divepod'
 const shop_type: Rec[] = [{ id: 'demo_divepod', name: '潛艙店', catalog: ['stock_divepod'], buys: ['stock_divepod'], grade_max: 3, cash: true, scan_registered: false, shop_mult: 1, temper: 0 }]
 /** 潛艙店在示意包的哪一塊街區的哪個設施（舊資料的設施 id 是 divepod；找不到會丟錯） */

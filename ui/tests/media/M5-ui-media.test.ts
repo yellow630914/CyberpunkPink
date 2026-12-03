@@ -573,14 +573,17 @@ describe('6 視角與鏡頭', () => {
     expect(lens.find((l) => l.pov.kind === 'cctv')?.live).toBe(false)
     expect(lens.find((l) => l.pov.kind === 'fixed')?.live).toBe(true)
     expect(h).toContain('data-live-no')
-    // 收回
+    // 同一個地點：拆掉針孔、收回攝影臂（夾上時背包少一件，收回多回來）
     const cam = e.media.view().cams.find((c) => c.kind === 'pinhole')!
-    expect((await e.media.dropCamera(cam.uid)).status).toBe('applied')
+    expect(cam.retrieve).toBeNull()
+    expect(text(await render(pinia, LensPanel))).toContain('拆掉')
+    expect((await e.media.retrieveCamera(cam.uid)).status).toBe('applied')
     expect(e.media.view().cams).toHaveLength(1)
-    // 換個地方才能「換到這裡」
-    const move = tagOf(await render(pinia, LensPanel), 'data-cam-move')
-    expect(move).toContain('aria-disabled="true"')
-    expect(move).toContain(`title="${e.media.camBlock({ item: 'it_m_arm', uid: e.media.view().cams[0]!.uid }).block}"`)
+    const arm = e.media.view().cams[0]!
+    expect(e.media.camItems().some((i) => i.item === 'it_m_arm')).toBe(false)
+    expect((await e.media.retrieveCamera(arm.uid)).status).toBe('applied')
+    expect(e.media.camItems().some((i) => i.item === 'it_m_arm')).toBe(true)
+    expect(e.media.view().cams).toHaveLength(0)
   })
 
   it('攝影臂的戰鬥行動 media_arm：引擎給的選項、圖示鍵 camera；畫面沒有這張圖時退成技能的圖', async () => {

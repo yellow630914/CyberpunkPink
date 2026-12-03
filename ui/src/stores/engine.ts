@@ -2389,7 +2389,8 @@ export const useEngine = defineStore('engine', () => {
     }), []),
     camBlock: (o: mediaFx.CamInput): { block: string | null; minutes: number } => ask(() => { const p = mediaFx.camBlock(game.k, game.state, o); return { block: p.block, minutes: p.minutes } }, { block: '現在夾不了、藏不了。', minutes: 0 }),
     setCamera: (o: mediaFx.CamInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.setCamera(game.k, game.state, o), '架設鏡頭'),
-    dropCamera: (uid: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.dropCamera(game.k, game.state, uid), '收回鏡頭'),
+    /** 收回夾著的攝影臂、拆掉針孔（id 是留在現場那一筆；要回到那個地點，原因在 CamRow.retrieve） */
+    retrieveCamera: (id: string): Promise<ActOutcome> => commitDrafts(() => mediaFx.retrieveCamera(game.k, game.state, id), '收回鏡頭'),
     /** 最近一份媒體報告的提醒（引擎的 clamps：標題與簡介超過字數被截掉）：剪完與改標題之後畫面照它顯示 */
     lastNotices: (): string[] => ask(() => {
       const r = [...game.state.reports].reverse().find((x) => x.action?.startsWith('media.'))
@@ -2603,6 +2604,8 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 隊伍裡誰可以坐編輯台、各自的編輯點與每一項（引擎的 deskOptions） */
     desk: (): opinionFx.DeskOption[] => ask(() => opinionFx.deskOptions(game.k, game.state), []),
+    /** 這份座位名單成不成立（引擎 seatsBlock：坐太多人的「編輯台最多坐 N 個人。」等原因；成立是 null）：畫面不自己拼句子 */
+    seatsBlock: (desk: string[]): string | null => ask(() => opinionFx.seatsBlock(game.k, game.state, desk, opinionFx.askPassives(game.k, game.state, null, desk).items), null),
     /** 素材庫裡每一件進牌庫會是什麼牌、和議題的關係、不能進的原因（引擎的 bringOptions；沒有素材庫是空的） */
     bring: (topic: { involves: { factions: string[]; people: string[]; types: string[] } }, desk?: string[]): opinionFx.BringOption[] => ask(() => opinionFx.bringOptions(game.k, game.state, topic, desk), []),
     /** 規則表的數字（聲量與風向的範圍、手牌上限、一次最多帶幾件料）：畫面畫量條用 */

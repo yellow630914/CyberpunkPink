@@ -139,6 +139,12 @@ export function repChangeText(rep: { from: number; to: number } | null | undefin
   return `信譽 ${rep.from} → ${rep.to}（${d > 0 ? '+' : '−'}${Math.abs(d)}）`
 }
 
+/** 結算框的「輿論面收穫」一行（引擎記的 PayoutRecord.opinion_reward：實際給的訂閱與公信力；只排字，不算） */
+export function opinionRewardText(r: { subs: number; credibility: number; grade: 'major' | 'minor' | 'draw' | 'lost' }): string {
+  const g = { major: '大勝', minor: '小勝', draw: '平手', lost: '敗' }[r.grade]
+  return `${g}：訂閱 +${r.subs}、公信力 +${r.credibility}`
+}
+
 // ---- 內海的階段（M3-ui-commission-net） ----
 
 /** 這件委託有沒有內海的階段（主面是內海，或階段軌上看得到的階段有開內海面）：追蹤度條只有這時顯示 */

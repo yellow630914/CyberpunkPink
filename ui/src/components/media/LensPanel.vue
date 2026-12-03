@@ -23,19 +23,15 @@ async function setup(): Promise<void> {
   const r = await e.media.setCamera({ item: chosen.value.item })
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
-async function move(uid: string, item: string): Promise<void> {
-  const r = await e.media.setCamera({ item, uid })
-  if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
-}
-async function drop(uid: string): Promise<void> {
-  const r = await e.media.dropCamera(uid)
+async function retrieve(id: string): Promise<void> {
+  const r = await e.media.retrieveCamera(id)
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
 }
 </script>
 
 <template>
   <section class="panel cut pad stack lens" data-lens-panel>
-    <p class="h">在場的鏡頭<Hint title="鏡頭">一件事結束時，在場的每一個鏡頭各記一則紀錄，同一件事的好幾則可以剪成多機位。錄影義體、攝影臂、無人機能開直播；監視器（含針孔）不能。戰鬥中攝影臂的收合與夾上，在戰鬥的行動圈裡。</Hint></p>
+    <p class="h">在場的鏡頭<Hint title="鏡頭">一件事結束時，在場的每一個鏡頭各記一則紀錄，同一件事的好幾則可以剪成多機位。錄影義體、攝影臂、無人機能開直播；監視器（含針孔）不能。戰鬥中攝影臂的收合與夾上，在戰鬥的行動圈裡。夾好的鏡頭留在那個地點，要回到那裡才收得回來。</Hint></p>
     <p v-if="v.lenses.length === 0" class="empty-note" data-no-lens>現在沒有任何鏡頭在場：沒有人裝著錄影的義體，也沒有戴著或夾著攝影臂、帶著錄影無人機。</p>
     <ul v-else class="list">
       <li v-for="l in v.lenses" :key="l.id" class="lrow" data-lens :data-lens-id="l.id">
@@ -51,9 +47,8 @@ async function drop(uid: string): Promise<void> {
     <p v-if="v.cams.length === 0" class="empty-note" data-no-cam>還沒有夾上或藏下任何一台。</p>
     <ul v-else class="list">
       <li v-for="c in v.cams" :key="c.uid" class="lrow" data-cam :data-cam-uid="c.uid">
-        <span class="grow"><b>{{ c.name }}</b><small>{{ c.recording ? '現在錄著' : '現在沒有錄（不在那個地點，或東西不在背包裡）' }}</small></span>
-        <ReasonButton sm :reason="e.media.camBlock({ item: c.item, uid: c.uid }).block" data-cam-move @go="move(c.uid, c.item)">換到這裡</ReasonButton>
-        <button type="button" class="btn sm" data-cam-drop @click="drop(c.uid)">收回</button>
+        <span class="grow"><b>{{ c.name }}</b><small>{{ c.recording ? '現在錄著' : '現在沒有錄（人不在那個地點）' }}</small></span>
+        <ReasonButton sm :reason="c.retrieve" data-cam-retrieve @go="retrieve(c.uid)">{{ c.kind === 'pinhole' ? '拆掉' : '收回' }}</ReasonButton>
       </li>
     </ul>
     <div class="setup">

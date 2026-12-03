@@ -8,7 +8,7 @@ import { INTIMATE_PARTS, hidesIntimate } from '../../lib/scene/sceneView'
 
 /**
  * 化身（角色的內海分頁，M4-scene-net；CYBERSPACE 第 4 節）：內海的成人場景裡的樣子。性別、三個可以自由開關的部位（加裝、尾、觸手）、存幾套。
- * 外觀不改任何數值。改化身要在接入點（潛艙店、據點或住處），戰鬥與場景進行中不能改；能不能改與原因、最多存幾套都是引擎的（stores/engine.ts 的 deck.avatar 只轉接）。
+ * 外觀不改任何數值。改化身的樣子（性別、詞條、加裝、尾、觸手）要站在 SKIN 店（設施帶 avatar），自由描述隨時能改；戰鬥與場景進行中不能改；能不能改與原因、最多存幾套都是引擎的（stores/engine.ts 的 deck.avatar 只轉接）。
  * 部位的名字是畫面的中性文字標籤；內容篩選關掉「身體的私密描寫」時尾與觸手的名字收起來換成編號。
  */
 const e = useEngine()
@@ -43,7 +43,7 @@ const labelOf = (id: string): string => (hidden.value && INTIMATE_PARTS.includes
 
 <template>
   <div v-if="av" class="panel cut pad avatar" data-avatar>
-    <p class="h">化身<Hint>內海的場景裡的樣子：性別、三個可以自由開關的部位（只有內海的場景用得到）。外觀不改任何數值。要在接入點才能改；戰鬥與場景進行中不能改。最多存 {{ e.deck.avatar.savesMax }} 套。</Hint></p>
+    <p class="h">化身<Hint>內海的場景裡的樣子：性別、三個可以自由開關的部位（只有內海的場景用得到）。外觀不改任何數值。樣子要到 SKIN 店才能改（外觀描述隨時可以）；戰鬥與場景進行中不能改。最多存 {{ e.deck.avatar.savesMax }} 套。</Hint></p>
     <div class="grp"><span class="k">性別</span>
       <span class="seg"><button type="button" :class="{ on: av.gender === undefined, 'is-unavailable': !!genderWhy(null) && av.gender !== undefined }" :title="av.gender !== undefined ? genderWhy(null) ?? undefined : undefined" data-gender="self" @click="setGender(null)">照角色的</button>
         <button v-for="g in e.deck.avatar.genders" :key="g" type="button" :class="{ on: av.gender === g, 'is-unavailable': av.gender !== g && !!genderWhy(g) }" :title="av.gender !== g ? genderWhy(g) ?? undefined : undefined" :data-gender="g" @click="setGender(g)">{{ GENDER_NAME[g] ?? g }}</button></span>

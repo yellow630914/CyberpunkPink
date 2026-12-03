@@ -21,8 +21,6 @@ const kindName = (k: string): string => KIND_NAME[k as keyof typeof KIND_NAME] ?
 const deskList = computed(() => e.opinion.desk())
 /** 一場最多帶幾件料：引擎的 bringOptions 每一列都帶（規則表 bring_max）；沒有素材時退回規則表的值 */
 const maxBring = computed(() => bringList.value[0]?.max ?? e.opinion.bringMax())
-/** 編輯台最多坐幾個人：引擎的 deskOptions 每一列都帶 */
-const maxDesk = computed(() => deskList.value[0]?.max ?? 1)
 const bringList = computed(() => (props.prep.topic ? e.opinion.bring(props.prep.topic, props.pick.desk.length > 0 ? props.pick.desk : undefined) : []))
 const outsourceList = computed(() => (props.face?.setup ? e.opinion.outsourceList(props.face.setup) : []))
 const REL: Record<string, string> = { full: '全額', half: '減半', none: '只能當燃料' }
@@ -32,7 +30,8 @@ const emit = defineEmits<{ (e: 'update:pick', v: Pick): void }>()
 const set = (patch: Partial<Pick>): void => emit('update:pick', { desk: [...props.pick.desk], bring: [...props.pick.bring], outsource: props.pick.outsource, ...patch })
 function toggleDesk(id: string): void {
   if (props.pick.desk.includes(id)) { set({ desk: props.pick.desk.filter((x) => x !== id) }); return }
-  if (props.pick.desk.length >= maxDesk.value) { ui.toast(`編輯台最多坐 ${maxDesk.value} 個人。`, 'warn'); return }
+  const why = e.opinion.seatsBlock([...props.pick.desk, id])
+  if (why) { ui.toast(why, 'warn'); return }
   set({ desk: [...props.pick.desk, id] })
 }
 function toggleBring(ref: string, can: boolean, why: string | null): void {
@@ -73,7 +72,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div class="panel cut pad" data-prep-desk>
-        <p class="h">誰坐編輯台<Hint title="編輯台">隊伍裡選一到兩個人。每個人每回合有自己的編輯點（基礎、路數、義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span class="t-fine">（最多兩個）</span></p>
+        <p class="h">誰坐編輯台<Hint title="編輯台">隊伍裡選一到兩個人。每個人每回合有自己的編輯點（基礎、路數、義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span v-if="deskList[0]" class="t-fine">（最多 {{ deskList[0].max }} 個）</span></p>
         <div class="row-list">
           <button v-for="d in deskList" :key="d.actor" type="button" class="lrow" :class="{ on: pick.desk.includes(d.actor) }" :data-desk="d.actor" :aria-pressed="pick.desk.includes(d.actor)" @click="toggleDesk(d.actor)">
             <span class="grow"><b>{{ d.name }}</b><small>每回合編輯點 {{ d.ep }}</small></span>

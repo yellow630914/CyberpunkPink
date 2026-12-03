@@ -32,7 +32,7 @@ async function end(faction: string): Promise<void> {
 
 <template>
   <section class="panel cut pad" data-budget>
-    <p class="h">預算<Hint>頻道有自己的錢包。開銷先扣公帳，再扣自有資金，所以你自己投的錢留到最後，隨時拿得回來。觀眾的打賞不算預算，直接進上鏡那個人的口袋。公帳每一次撥款進來，可支領額度增加撥款的 {{ rules.quota_pct }}%；超過額度拿出來，每超過 {{ money(rules.over_step) }}，那個勢力的好感下降、敵對值上升。</Hint></p>
+    <p class="h">預算<Hint>頻道有自己的錢包。開銷先扣公帳，再扣自有資金，所以你自己投的錢留到最後，隨時拿得回來。觀眾的打賞不算預算，直接進上鏡那個人的口袋。公帳每一次撥款進來，可支領額度增加撥款的 {{ rules.quota_pct }}%；超過額度拿出來，每超過 {{ money(rules.overdraw.per) }}，那個勢力的好感 {{ signed(rules.overdraw.favor) }}、敵對值 {{ signed(rules.overdraw.hostility) }}。</Hint></p>
     <div class="two" data-budget-total><MoneyTag kind="acc" :amount="view.budget.total.cred" /><MoneyTag kind="cash" :amount="view.budget.total.cash" /></div>
     <p v-if="view.budget.granted_total > 0" class="t-fine" data-granted-total>公帳已撥進來的合計 <MoneyTag kind="acc" :amount="view.budget.granted_total" :size="12" /></p>
     <template v-for="r in view.budget.rows" :key="r.pool">
