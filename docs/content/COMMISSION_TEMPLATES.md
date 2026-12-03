@@ -897,7 +897,7 @@
   "check": { "event": "fake_card_played", "count_max": 0 }, "heat": 3, "tip_per_grade": 150, "channel": "news" }
 ```
 
-- **報酬**：類型係數 1.0；大勝 ×1.2。目標勢力的敵對值 +3（輿論的階段留下一個公開的敵人）。
+- **報酬**：類型係數 1.0；大勝 ×1.2。輿論的階段輸掉時，輸的那一場的對手勢力敵對值 +3（見 [COMMISSIONS](../systems/COMMISSIONS.md) 2.3 節）；原本「目標勢力的敵對值 +3（公開的敵人）」那一份已取消。
 - **opinion_setup**（決定性的那一場）：
 
 ```json

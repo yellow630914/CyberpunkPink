@@ -7,6 +7,7 @@ import ItemSlot from '../components/ItemSlot.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import PendingParts from '../components/PendingParts.vue'
+import DepotPanel from '../components/home/DepotPanel.vue'
 import { partTypeName } from '@engine/src'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -104,6 +105,7 @@ function doQuick() {
           <Hint title="等級色">物品的邊框、名字與等級標用等級的顏色：I {{ GRADE_COLOR_NAME[1] }}、II {{ GRADE_COLOR_NAME[2] }}、III {{ GRADE_COLOR_NAME[3] }}、IV {{ GRADE_COLOR_NAME[4] }}、V {{ GRADE_COLOR_NAME[5] }}。等級色只用在物品上，金色的 IV 級不代表錢。</Hint>
         </div>
         <PendingParts v-if="eng.unreg.pending().length" class="mt" data-bag-pending />
+        <DepotPanel v-if="!eng.home.depot().empty" class="mt" data-bag-depot />
       </section>
       <aside v-if="sel" class="panel cut pad det" :style="{ '--gc': `var(--g${sel.grade})` }" data-detail>
         <div class="head">

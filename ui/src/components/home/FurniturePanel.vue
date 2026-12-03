@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from '../Icon.vue'
 import { useEngine } from '../../stores/engine'
 import { furnIcon } from '../../lib/homeView'
+import DepotPanel from './DepotPanel.vue'
 
 /**
  * 家具（UI 第 12 節）：背包裡帶 furniture 欄位的東西（佔地、舒適；點了進擺設）和搬家帶過來還沒擺的（待擺放：箱子裡的東西照樣在）。
@@ -12,11 +13,15 @@ const props = defineProps<{ base: string; pending: Array<{ uid: string; item: st
 const emit = defineEmits<{ (e: 'place', v: { kind: 'new'; item: string; stack?: string; name: string; w: number; h: number } | { kind: 'pending'; uid: string; item: string; name: string; w: number; h: number }): void }>()
 const e = useEngine()
 const bag = computed(() => e.home.bag())
+const depot = computed(() => e.home.depot())
+const depotOpen = ref(false)
 const sizeOf = (item: string): { w: number; h: number } => { const d = e.home.def(item); return d ? { w: d.w, h: d.h } : { w: 1, h: 1 } }
 </script>
 
 <template>
   <div class="fbag" data-furniture-bag>
+    <button v-if="!depot.empty" type="button" class="btn sm depot-row" data-depot-open :aria-expanded="depotOpen" @click="depotOpen = !depotOpen">寄放處：家具 {{ depot.counts.furniture }} 件、東西 {{ depot.counts.kinds }} 種</button>
+    <DepotPanel v-if="depotOpen && !depot.empty" />
     <div v-if="!bag.length && !pending.length" class="empty-note">背包裡沒有家具。</div>
     <div v-for="p in pending" :key="p.uid" class="fb" data-pending>
       <span class="bxi" aria-hidden="true">箱</span>

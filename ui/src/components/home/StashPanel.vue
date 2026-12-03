@@ -4,6 +4,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
+import DepotPanel from './DepotPanel.vue'
 
 /**
  * 打開箱子（UI 第 12 節）的小面板：左邊背包、右邊這個箱子；放進去與拿出來各是一個動作，滿了、離得太遠的原因是引擎的（stashView、stashPutBlock、stashTake）。
@@ -18,6 +19,8 @@ const bag = computed(() => e.gear.inventory().filter((s) => s.qty > 0))
 const pick = ref<string>('')
 const box = computed(() => view.value?.boxes.find((b) => b.id === pick.value) ?? view.value?.boxes.find((b) => b.reachable) ?? view.value?.boxes[0] ?? null)
 const amount = ref(0)
+const depot = computed(() => e.home.depot())
+const depotOpen = ref(false)
 const nameOf = (id: string): string => e.contentName('item', id) ?? id
 const stackOf = (s: { data?: Record<string, unknown> }): string | undefined => (typeof s.data?.uid === 'string' ? s.data.uid : undefined)
 async function run(p: Promise<{ status: string; reason?: string }>) {
@@ -64,6 +67,10 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
         <button type="button" class="btn sm" @click="run(e.home.stashCash({ amount: -Math.abs(amount) }))">取出</button>
       </div>
     </template>
+    <div v-if="!depot.empty && box" class="depot-line" data-stash-depot>
+      <button type="button" class="btn sm" data-depot-open :aria-expanded="depotOpen" @click="depotOpen = !depotOpen">寄放處：家具 {{ depot.counts.furniture }} 件、東西 {{ depot.counts.kinds }} 種</button>
+      <DepotPanel v-if="depotOpen" :into="box.id" @close="depotOpen = false" />
+    </div>
   </section>
 </template>
 

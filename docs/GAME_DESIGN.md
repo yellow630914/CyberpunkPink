@@ -147,7 +147,7 @@
 
 | 欄位 | 改動 |
 |---|---|
-| `kind` | `gig`（委託的階段結算）／`combat`／`netrun`／`action`／`event`／`broadcast`（發布與直播）／`deal`（交易與談判）／`social`／`downtime`（生活、改造、治療）／`system`（開新遊戲、建角、讀檔時的修復：不是玩家在世界裡做的事，但一樣經由報告改狀態；AI 背景補字的 `text.fill` 也是 `system`：不進回退步數、不推進亂數、不算一個回合，AI_TASKS 4.8 節） |
+| `kind` | `gig`（委託的階段結算）／`combat`／`netrun`／`action`／`event`／`broadcast`（發布與直播）／`deal`（交易與談判）／`social`／`downtime`（生活、改造、治療）／`system`（開新遊戲、建角、讀檔時的修復：不是玩家在世界裡做的事，但一樣經由報告改狀態；AI 背景補字的 `text.fill` 也是 `system`：不進回退步數、不推進亂數、不算一個回合，AI_TASKS 4.8 節；**戰鬥中與等著三選一的戰敗事件進行時，唯一多收的報告就是 system 的 `text.fill`**） |
 | `time` | 第幾天、幾點（以小時計） |
 | `location` | 區、街區、設施、場景格；竄網時另有 `subnet`（子網 id 與層） |
 | `party` | 快照改成 `hp`、`load`（感載）、`sink`（沉溺）各一組 `[前, 後, 上限]`，另外記 `afterglow`（餘韻的層數） |

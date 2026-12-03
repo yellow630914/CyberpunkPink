@@ -1,5 +1,5 @@
 import type { AwayJobView, AwayRow, LastRow, Outcome } from '@engine/src/features/away'
-import { OUTCOME_NAME as ENGINE_OUTCOME_NAME, TROUBLE_NAME } from '@engine/src/features/away/model'
+import { OUTCOME_NAME as ENGINE_OUTCOME_NAME, TROUBLE_NAME } from '@engine/src/features/away'
 import { fromMinutes } from '@engine/src'
 import { timeText } from './lifeView'
 import { pctOf } from './format'

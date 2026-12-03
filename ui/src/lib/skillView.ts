@@ -5,8 +5,8 @@
  */
 import { usesOf } from '@engine/src/features/abilities'
 import type { AbilityEntry, AbilityState, AbilityUse, PathEntry } from '@engine/src/features/abilities'
-import { CATEGORIES, CATEGORY_NAME } from '@engine/src/features/abilities/types'
-import type { Category } from '@engine/src/features/abilities/types'
+import { CATEGORIES, CATEGORY_NAME } from '@engine/src/features/abilities'
+import type { Category } from '@engine/src/features/abilities'
 
 export { CATEGORIES, CATEGORY_NAME }
 export type { Category }

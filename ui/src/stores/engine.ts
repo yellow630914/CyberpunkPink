@@ -1569,6 +1569,12 @@ export const useEngine = defineStore('engine', () => {
     stashPut: (req: homeFx.StashPutReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashPut(game.k, game.state, req)),
     stashTake: (req: homeFx.StashTakeReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashTake(game.k, game.state, req)),
     stashCash: (req: homeFx.StashCashReq): Promise<ActOutcome> => commitQuiet(() => homeFx.stashCash(game.k, game.state, req)),
+    /** 寄放處（超載、退租、搬家時放不下的都進來；引擎的 depotView）：看、取到背包或箱子、現金存進保險箱；灰掉的原因都是引擎的 */
+    depot: (): homeFx.DepotView => { void state.value; return ask(() => homeFx.depotView(game.k, game.state), { furniture: [], stacks: [], cash: 0, counts: { furniture: 0, kinds: 0 }, empty: true, can_take: false, why: '現在查不到寄放處。' }) },
+    depotTake: (req: homeFx.DepotTakeReq): Promise<ActOutcome> => commitQuiet(() => homeFx.depotTake(game.k, game.state, req)),
+    depotCash: (req: homeFx.DepotCashReq = {}): Promise<ActOutcome> => commitQuiet(() => homeFx.depotCash(game.k, game.state, req)),
+    depotTakeBlock: (req: homeFx.DepotTakeReq): string | null => ask(() => homeFx.depotTakeBlock(game.k, game.state, req), '現在查不到。'),
+    depotCashBlock: (req: homeFx.DepotCashReq = {}): string | null => ask(() => homeFx.depotCashBlock(game.k, game.state, req), '現在查不到。'),
     stashPutBlock: (req: homeFx.StashPutReq): string | null => ask(() => homeFx.stashPutBlock(game.k, game.state, req), '現在查不到。'),
     /** 站在家具旁邊能做的事（引擎的 hereUses；只列入口的 id） */
     uses: (): homeFx.HereUse[] => { void state.value; return homeFx.hereUses(game.k, game.state) },

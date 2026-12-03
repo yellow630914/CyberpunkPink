@@ -124,7 +124,7 @@
 | `grace` | 寬限：一項欠款延後，最多 7 天 | 欠繳的週數在寬限期間不往上加 |
 | `item`（負數） | 拿走一件物品、快取格的東西，或一件義體（醒來少了） | 戰敗、搜查、沒收；拿走義體只在戰敗事件 |
 | `credibility` | 公信力 ±5 | [MEDIA](MEDIA.md) 4.1 節 |
-| `highlight` | 只在直播中：亮點，熱度最多 +3 | [MEDIA](MEDIA.md) |
+| `highlight` | 只在直播中：亮點，熱度最多 +3 | [MEDIA](MEDIA.md)。戰鬥事件裡的 `media`（攝影臂收合、展開、夾上、收回）不是亮點，一拍 `media` 不算亮點、不改場熱 |
 | `bill`（新項目） | 每週帳單加一個新的項目（保護費、分期），寫明金額與週數 | |
 | `tuning` | 強制裝上一個調校 | [LEWD_SYSTEM](LEWD_SYSTEM.md) 第 4 節；只在戰敗與契約事件 |
 | `hostility_floor` | 一個勢力的敵對值下限 +10，**必須寫持續天數**，到期解除 | 只有戰敗與契約事件能用（鎖橋、隔離這類）；AI 生成的一般事件不能用這一版。沒寫天數的算格式錯誤。同一個勢力同時有兩種下限時，取較高的那個，各自到期各自解除（FACTIONS 6.3 節） |
@@ -453,8 +453,8 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 據點（[FIXER](FIXER.md) 第 9 節）裡的事：**住戶**與**訪客**。規格細節見 [DOWNTIME](DOWNTIME.md) 7.10 節。
 
 實作對照（M5-home-people；暫定）：
-- **觸發點**：`home`（進門；在家待滿 3 小時；睡一覺醒來帶 `rest` 與 `home`）、`weekly`（上門與討債，`where.visit: 勢力` 或 `where.debt: true`）、`home_overnight`（訪客過夜，`where.npc`）。居家的 `where` 另帶 `residents`、`cohabit`、`staff`、`visitors`。
-- **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
+- **觸發點**：`home`（進門；在家待滿 3 小時；睡一覺醒來帶 `rest` 與 `home`）、`weekly`（上門，`where.visit: 勢力`；討債 `where.debt: true` 掛在 `bill.settle` 那份報告上）、`home_overnight`（訪客過夜，`where.npc`）。居家的 `where` 另帶 `residents`、`cohabit`、`staff`、`visitors`。
+- **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；`shop_trouble` 的 `where` 多帶 `shop`（店的種類，`kind` 照留），和 `work` 的 `where.own_shop` 對稱；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
 - **登場角色**：事件 `cast` 的一項寫 `home: "cohabit"`（或 `resident`＝任何住戶、`lodger`、`contract`、`visitor`、`staff`），導演從家裡這一類人挑一位（照存檔種子，不隨機漂移）；沒有這一類的人就退回臨時角色。`staff` 只有請了人（認識的人）來做的才有。
 - **目前寫得出來的**：討債（欠繳條件、`bill`、`grace`、`hostility`）、有人來搜的條件與「開門應付」「從後面走」（`home_exposed`、敵對值、`check`）、半夜的談話（`home_resident` 同居、`affinity`、`scene_gate`）、帶傷來躲的人（`in_roster`、`loyalty`、`hostility`）。
 - **尚未實作，樣本事件還寫不出來**：鄰居送麵的「鄰里不差」條件、「一則傳聞」效果；有人來搜的「違禁品沒收」（從箱子沒收）、「藏匿量」（暗格容量當檢定的 DC）、「戰鬥在據點裡」（據點內的 `fight`）。這幾項要補了才能照表寫完。

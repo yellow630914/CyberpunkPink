@@ -73,6 +73,8 @@ export { NO_BRIDGE_ABILITY } from './creation'
 export { prep, prepBlock } from './prep'
 export type { PrepInput } from './prep'
 export { defaultAlloc, fitAlloc, allocOf } from './instinct'
+export { CATEGORIES, CATEGORY_NAME } from './types'
+export type { Category } from './types'
 
 export const abilitiesFeature: Feature = {
   id: OWNER,

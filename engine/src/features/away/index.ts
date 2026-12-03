@@ -36,6 +36,7 @@ export {
   TROUBLE_ACTION as AWAY_TROUBLE_ACTION, TROUBLE_TRIGGER as AWAY_TROUBLE_TRIGGER, VENUE_BLOCK as AWAY_VENUE_BLOCK,
   awayJobs, awayRules, blankAway, isOut, readAway,
 } from './model'
+export { OUTCOME_NAME, TROUBLE_NAME } from './model'
 export type { AwayJobAnswer, AwayJobEntry, AwayRules, AwayState, AwayTermsAnswer, LastRow, OutEntry, Outcome, Trouble } from './model'
 
 const own = (o: object | undefined, key: string): boolean => !!o && Object.hasOwn(o, key)
