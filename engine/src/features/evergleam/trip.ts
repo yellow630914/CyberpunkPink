@@ -464,20 +464,32 @@ interface LootLite {
 }
 
 /**
- * 掛點 netrun.close（戰敗）：倒下丟東西 d6 擲到 defeat.loss（預設 1～4）。netrun 自己照 lose_max（預設 1～3）丟；這裡用 netrun 同一個固定亂數鍵（netrun/<id>/lose/<第幾件>）
- * 再看一次，落在 loss 範圍裡、netrun 沒丟的那幾件補丟（背包裡沒有那麼多就拿走剩下的，把 netrun 已經拿走的算進去）。其餘結局不管。
+ * 掛點 netrun.close（戰敗）：倒下丟東西 d6 擲到 defeat.loss（預設 1～4）。netrun 自己照 lose_max（預設 1～3）丟、而且帶出來的那一件（goal）一定丟；這裡用 netrun 同一個固定亂數鍵
+ * （netrun/<id>/lose/<第幾件>）看每一件的骰面：netrun 丟掉的那幾件（從它回報的 lost 的件數反推它的上限，不比對內容，因為兩件一模一樣的東西分不出哪一件）不再丟，
+ * 其餘落在 loss 範圍裡的補丟（背包裡沒有那麼多就拿走剩下的，把 netrun 已經拿走的算進去）。其餘結局不管。
  */
 export function closeLoss(k: Kernel, p: { state: GameState; run: { id: string; origin: Origin; loot: unknown[] }; outcome: string; lost?: unknown[] }): { changes: Change[]; lines: string[] } | undefined {
   if (p.outcome !== 'defeat' || p.run.origin.by !== OWNER) return undefined
   const { state } = p
   const rules = evRules(k)
-  const pool: LootLite[] = Array.isArray(p.lost) ? (p.lost.filter(isRecord) as unknown as LootLite[]) : []
-  const same = (a: LootLite, b: LootLite): boolean => a.kind === b.kind && a.id === b.id && a.qty === b.qty && a.name === b.name
+  const loot = p.run.loot.filter(isRecord) as unknown as LootLite[]
+  const rolls = loot.map((_, i) => deriveRng(state.rng, `netrun/${p.run.id}/lose/${i}`).int(1, 6))
+  const lostN = Array.isArray(p.lost) ? p.lost.length : 0
+  // netrun 的丟法：goal 一定丟、其餘擲到不大於它的上限（預設 3）丟；從回報的件數反推上限（沒有符合的當預設）
+  const droppedAt = (max: number): boolean[] => loot.map((e, i) => e.goal === true || rolls[i]! <= max)
+  let max = 3
+  for (let m = 0; m <= 6; m++) {
+    if (droppedAt(m).filter(Boolean).length === lostN) {
+      max = m
+      break
+    }
+  }
+  const byNetrun = droppedAt(max)
   const items = new Map<string, number>()
   let cred = state.money.cred
   let cash = state.money.cash
   const changes: Change[] = []
-  const gone: string[] = []
+  const gone = new Map<string, { kind: string; name: string; qty: number }>()
   const take = (e: LootLite, emit: boolean): void => {
     if (e.kind === 'item' && e.id) {
       const have = items.get(e.id) ?? countItem(state.inventory, e.id)
@@ -495,19 +507,19 @@ export function closeLoss(k: Kernel, p: { state: GameState; run: { id: string; o
     }
   }
   const [lo, hi] = rules.defeat.loss
-  p.run.loot.filter(isRecord).forEach((raw, i) => {
-    const e = raw as unknown as LootLite
-    const at = pool.findIndex((x) => same(x, e))
-    if (at >= 0) {
-      pool.splice(at, 1)
+  loot.forEach((e, i) => {
+    if (byNetrun[i]) {
       take(e, false)
       return
     }
-    const roll = deriveRng(state.rng, `netrun/${p.run.id}/lose/${i}`).int(1, 6)
-    if (e.goal || roll < lo || roll > hi) return
+    if (rolls[i]! < lo || rolls[i]! > hi) return
     take(e, true)
-    gone.push(e.kind === 'item' ? `${e.name ?? e.id ?? ''}${e.qty > 1 ? ` ×${e.qty}` : ''}` : `${e.name ?? e.kind}（${e.qty}）`)
+    const name = e.kind === 'item' ? (e.name ?? e.id ?? '') : (e.name ?? e.kind)
+    const row = gone.get(`${e.kind}:${name}`) ?? { kind: e.kind, name, qty: 0 }
+    row.qty += e.qty
+    gone.set(`${e.kind}:${name}`, row)
   })
-  return gone.length ? { changes, lines: [`永晝園的水退得很快，又沖走了：${gone.join('、')}。`] } : undefined
+  const text = [...gone.values()].map((r) => (r.kind === 'item' ? `${r.name}${r.qty > 1 ? ` ×${r.qty}` : ''}` : `${r.name}（${r.qty}）`))
+  return gone.size ? { changes, lines: [`永晝園的水退得很快，又沖走了：${text.join('、')}。`] } : undefined
 }
 
