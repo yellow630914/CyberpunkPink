@@ -10,11 +10,11 @@
 //   全隊每個人的沉溺都到了 wall.sink_min 而且有人登記了活動 deep → 這一趟以 done 收掉（netrun.finish_request；追蹤度就地結算、不算登出、沒有敵對值），
 //   第一次立 story:wall_crossed、貞網局的敵對值下限 +10（W63），接著 launch { kind: 'deep', setup: { from: 'wall' } }；否則（有人不到、或 deep 沒裝）是一段固定的事件，醒在船心的錨點，這一趟繼續。
 
-import type { ActivityEndReturn, ActorId, BattleEndExtra, BattleState, Change, GameState, GridCtx, GridEffect, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft, UnitRef } from '../../core'
+import type { ActivityEndReturn, ActorId, BattleEndExtra, BattleState, Change, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft, UnitRef } from '../../core'
 import { ActionBlocked, deriveRng, gridHere, instanceDef, isNetMapKind, isRecord, meterOf } from '../../core'
 import { carriedBig } from './reef'
 import type { Ship, WreckRules, WreckState } from './model'
-import { ACTIONS, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, TRACE, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
+import { ACTIONS, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
 import { draftOf, resolveEffects } from './util'
 
 /** 這一趟的地圖（netrun 開出來的那份實例）上，現在站的位置是這個功能的沉船帶嗎。 */
@@ -65,6 +65,25 @@ export function bossDrop(k: Kernel, state: GameState, battle: BattleState, outco
   const got = resolveEffects(k, state, [{ kind: 'item', id: row.item, qty: row.qty ?? 1 }])
   if (!got.changes.length) return undefined
   return { changes: got.changes, lines: [`船心裡掉出一件大潮崩之前的構裝：${String(k.content.get('item', row.item)?.name ?? row.item)}。`] }
+}
+
+// ---- 快感漩渦的碎片：追蹤度 +10（M6-trace-scope） ----
+
+/**
+ * 效果 wreck_vortex（ai: false，只有內建的來源收；事件與殘骸表的資料寫它）：碰到快感漩渦的碎片，沉船帶這一趟的追蹤度 +wreck_rule.trace.vortex_trace（預設 10）。
+ * 不在這個功能的沉船帶上、或沒有追蹤度量表的時候什麼都不做（回傳空的變更）。感載與沉溺是事件自己寫的，不在這裡。
+ */
+export function registerVortex(k: Kernel): void {
+  k.effects.register<Effect>({
+    kind: VORTEX_EFFECT, owner: OWNER, ai: false,
+    validate: (raw) => Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked').map((f) => `${f}：沒有這個欄位（這個效果不帶欄位）`),
+    toChanges(_e, ctx) {
+      const here = shipHere(ctx.state)
+      const add = wreckRules(k).trace.vortex_trace
+      return here && add > 0 && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: here.ship.map!, delta: add }] : []
+    },
+    describe: () => `碰到快感漩渦的碎片：追蹤度 +${wreckRules(k).trace.vortex_trace}`,
+  })
 }
 
 // ---- 報告之前：往下一層追蹤度 +15、撈到的東西記下來 ----

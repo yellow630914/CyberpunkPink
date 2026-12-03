@@ -8,6 +8,7 @@
 import type { BattleActionDef, BattlePick, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, ItemEntry, Kernel } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, actionCost, distance, otherSide, unitTag, unitsOf, wielded } from '../../core'
 import { JAM_NAME, JAM_SLOTS, MODES, OWNER, brokenOf, isJamSlot, isJammed, netcombatRules } from './model'
+import { traceOf } from './out'
 
 const isMelee = (w: { traits: string[] } | undefined): boolean => !!w?.traits.includes('melee')
 
@@ -201,6 +202,13 @@ const cellsOf = (side: 'ally' | 'foe'): BattleTarget[] => Array.from({ length: B
  * why 是用得上、但現在行不通的原因（隊友要相鄰、敵人要在距離裡）。
  */
 function scriptAim(view: BattleView, u: BattleUnit, s: Script, t: BattleTarget): { applies: boolean; why: string | null } {
+  const aim = scriptAimOf(view, u, s, t)
+  // 降追蹤度的腳本與物品（雜訊包、本子橡皮擦；效果 net.trace）：這一場沒有追蹤度（battle.field.trace 不是數字）就灰掉（M6-trace-scope）
+  if (aim.applies && aim.why === null && s.entry.use.effects.some((e) => e.op === 'net.trace') && traceOf(view.battle) === undefined) return { applies: true, why: '這裡沒有追蹤度。' }
+  return aim
+}
+
+function scriptAimOf(view: BattleView, u: BattleUnit, s: Script, t: BattleTarget): { applies: boolean; why: string | null } {
   const use = s.entry.use
   if ('unit' in t) {
     const x = view.battle.units[t.unit]

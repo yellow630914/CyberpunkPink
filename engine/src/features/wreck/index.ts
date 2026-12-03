@@ -6,7 +6,7 @@
 // 接上核心的地方：
 //   內容  reef_rule（規則表，overridable，id: default：reach.wall、chart_days、assist、events d6 六列、back_dc、big_dc）、
 //         wreck_rule（規則表，overridable，id: default：ship、region、trace、wall）；設施種類（facility_type）多讀 reef_chart: { price, reach }
-//   效果  reef_chart { reach, days }（ai: false，只有內建的來源收）：拿到一張水道圖（state.ext.wreck.chart，到期失效）
+//   效果  reef_chart { reach, days }（ai: false，只有內建的來源收）：拿到一張水道圖（state.ext.wreck.chart，到期失效）；wreck_vortex（ai: false）：碰到快感漩渦的碎片，沉船帶這一趟追蹤度 +wreck_rule.trace.vortex_trace（M6-trace-scope）
 //   活動  reef（order 55）：暗礁的通路；開始在潛入裡、站在帶 reef: true 的街區（資料）、有一張有效的水道圖；回程由沉船帶開（back: true）
 //   狀態  state.ext.wreck：形狀見 model.ts
 //   放行  潛入（dive）進行中放行 commit:reef.、commit:wreck.、reef.start；網內的一趟（netrun）進行中放行 commit:wreck.
@@ -25,7 +25,7 @@ import { REEF_ALLOW, onFightEnd, startReef } from './reef'
 import {
   ACT_DEEP, ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
 } from './model'
-import { afterReport, anchorMark, beforeReport, bossDrop, closeHook, finishRequest, foeRefOf, netrunEnd, usesOf } from './ship'
+import { afterReport, anchorMark, beforeReport, bossDrop, closeHook, finishRequest, foeRefOf, netrunEnd, registerVortex, usesOf } from './ship'
 
 export { buyBlock, buyDraft, chartShopHere, chartDefProblems } from './chart'
 export { REEF_ALLOW, carriedBig, chooseBlock, chooseDraft, inReefBlock, legBlock, legDc, legDraft, netrunSetup, payCost, reefStartBlock } from './reef'
@@ -50,6 +50,7 @@ export const wreckFeature: Feature = {
     k.content.defineKind({ kind: REEF_RULE_KIND, owner: OWNER, overridable: true, validate: reefRuleProblems })
     k.content.defineKind({ kind: WRECK_RULE_KIND, owner: OWNER, overridable: true, validate: wreckRuleProblems })
     registerChart(k)
+    registerVortex(k)
 
     // ---- 活動 reef：暗礁的通路 ----
     k.activity.define({

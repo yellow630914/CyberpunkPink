@@ -10,7 +10,7 @@ import { fightDraft, foeNeighbours, foeNodeOf, sneakDraft } from './fight'
 import type { NetExt, NetRun } from './model'
 import { ACT_FACE, TRACE, isInt, netExt, nodeAt, readRun, runChange } from './model'
 import { exitWithoutGate } from './fixed'
-import { doNodeUse, gateDraft, gateExtras, nodeUsesOf, wipeDraft, wipeUse } from './nodes'
+import { blindDraft, blindUses, doNodeUse, gateDraft, gateExtras, isBlind, nodeUsesOf, traceItemDraft, traceItemUses, wipeDraft, wipeUse } from './nodes'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
 import { netrunRules } from './rules'
 import { entering, sinkRuleOf, sinkRunOf } from './sink'
@@ -80,6 +80,8 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
         ...gateExtras(k, state, run, net, gateOpen(run, net, sheetId)),
       ]
     case 'r':
+      // 訊號死角（M6-trace-scope）：版面上是休息點那一種格子，ext.net.blind 記哪幾個是
+      if (isBlind(net, sheetId, marker)) return blindUses(k, state, run, net, sheetId, marker)
       return [{ id: 'rest', name: '短休', block: state.battle ? BUSY : net.rested.includes(sheetId) ? '這一層的休息點已經用過了。' : null }]
     case 'f': {
       const node = foeNodeOf(net, sheetId, marker.id)
@@ -94,7 +96,7 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
 /** 不在哪一格都能做的事（探索中的管理行動：擦痕跡）；沒有主控的隊伍沒有。 */
 export function freeUses(k: Kernel, state: GameState): GridUse[] {
   const h = hereOf(k, state)
-  return h ? [wipeUse(k, state, h.run, h.net), backdoorUse(k, state, h.run, h.net)].filter((u): u is GridUse => !!u) : []
+  return h ? [wipeUse(k, state, h.run, h.net), backdoorUse(k, state, h.run, h.net), ...traceItemUses(k, state, h.run)].filter((u): u is GridUse => !!u) : []
 }
 
 /** 現在站的這一格能做的事（站在遭遇節點旁邊的不在這裡，見 netrunView.near）。 */
@@ -119,6 +121,8 @@ export function useNode(k: Kernel, state: GameState, id: string, at?: string): R
   if (id === 'wipe') return wipeDraft(k, state, run, net)
   // 留後門：自己去挖的子網，做在哪一格都可以
   if (id === 'backdoor') return backdoorDraft(k, state, run, net)
+  // 用物品降追蹤度（雜訊包這一路）：id 是 item:<物品的 id>，誰都能用，做在哪一格都可以
+  if (id.startsWith('item:')) return traceItemDraft(k, state, run, net, id.slice('item:'.length))
   const standing = h.sheet.markerAt(h.at.x, h.at.y)
   let marker = standing
   if (at !== undefined) {
@@ -136,6 +140,7 @@ export function useNode(k: Kernel, state: GameState, id: string, at?: string): R
     case 'fight': return fightDraft(k, state, run, net, sheetId, marker)
     case 'sneak': return sneakDraft(k, state, run, net, sheetId, marker)
     case 'rest': return restDraft(k, state, run, net, sheetId, marker)
+    case 'hide': return blindDraft(k, state, run, net, sheetId, marker)
     case 'descend': return descend(k, state)
     case 'pass': return passDraft(state, run)
     case 'crack':
@@ -235,7 +240,7 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
     ...startTrace,
     ...(sink?.changes ?? []),
   ]
-  const summary = rule ? `穿過閘門，到了${def.name}。${sink!.lines.join('')}` : `穿過閘門，到了${def.name}。追蹤度沒有歸零。`
+  const summary = rule ? `穿過閘門，到了${def.name}。${sink!.lines.join('')}` : `穿過閘門，到了${def.name}。${region.pressure === 'trace' ? '追蹤度沒有歸零。' : ''}`
   return draft(state, nextRun, 'netrun.descend', 'descend', summary, changes, sink?.beats.length ? { timeline: sink.beats } : {})
 }
 

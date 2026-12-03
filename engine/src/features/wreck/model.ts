@@ -27,6 +27,8 @@ export const ORIGIN_BY = OWNER
 export const REEF_RULE_KIND = 'reef_rule'
 export const WRECK_RULE_KIND = 'wreck_rule'
 export const CHART_EFFECT = 'reef_chart'
+/** 碰到快感漩渦的碎片（M6-trace-scope）：沉船帶這一趟的追蹤度 +wreck_rule.trace.vortex_trace；只有內建的來源收（事件、殘骸表的資料寫它） */
+export const VORTEX_EFFECT = 'wreck_vortex'
 export const FACILITY_TYPE_KIND = 'facility_type'
 export const BLOCK_KIND = 'block'
 export const ITEM_KIND = 'item'
@@ -136,8 +138,8 @@ export interface WreckRules {
   ship: ShipRule
   /** net_region 的那一筆（沉船帶）。archive_table 沒寫就由 ship.debris 的前五列導出 */
   region: Record<string, unknown>
-  /** 追蹤度的上升（往下一層）。戰鬥的回合、漩渦的碎片、白蕾絲的警報是 netcombat 與敵人的事，不在這裡 */
-  trace: { descend: number }
+  /** 追蹤度的上升：往下一層 +descend；碰到快感漩渦的碎片 +vortex_trace（效果 wreck_vortex）。戰鬥的回合（沿用全域的 +3）、白蕾絲的警報是 netcombat 與敵人的事，不在這裡 */
+  trace: { descend: number; vortex_trace: number }
   wall: WallRule
 }
 
@@ -203,7 +205,7 @@ export const DEFAULT_WRECK: WreckRules = {
     big: [],
   },
   region: DEFAULT_REGION,
-  trace: { descend: 15 },
+  trace: { descend: 15, vortex_trace: 10 },
   wall: { sink_min: 50, floor: 10, faction: 'netvigil' },
 }
 
@@ -293,7 +295,12 @@ export function wreckRuleProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.region !== undefined && !isObj(e.region)) p.push('region 要是 net_region 的那一筆（物件）')
-  if (e.trace !== undefined && !(isObj(e.trace) && isInt(e.trace.descend) && e.trace.descend >= 0 && e.trace.descend <= 100)) p.push('trace 要是 { descend }（往下一層加多少，0～100）')
+  if (e.trace !== undefined) {
+    const t = e.trace
+    const bad = !isObj(t) || Object.keys(t).some((key) => key !== 'descend' && key !== 'vortex_trace')
+      || (t.descend !== undefined && !(isInt(t.descend) && t.descend >= 0 && t.descend <= 100)) || (t.vortex_trace !== undefined && !(isInt(t.vortex_trace) && t.vortex_trace >= 0 && t.vortex_trace <= 100))
+    if (bad) p.push('trace 要是 { descend?, vortex_trace? }（往下一層加多少、碰到快感漩渦的碎片加多少，各 0～100）')
+  }
   if (e.wall !== undefined) {
     const w = e.wall
     if (!isObj(w)) p.push('wall 要是 { sink_min, floor, faction }')

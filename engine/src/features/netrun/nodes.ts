@@ -11,7 +11,7 @@
 //   安全點        登出（自己的那一趟：東西全部帶走；委託的階段仍是撤退，N13）；帶出來拿到之後從這裡離開算完成。
 // 管理行動不花 RAM（脫離戰鬥立刻回滿，N23）；探索回合只有下載、放東西、休息算（N5）。
 
-import type { Change, GameState, GridUse, Grade, Kernel, MarkerDef, ReportDraft } from '../../core'
+import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, ReportDraft } from '../../core'
 import { ActionBlocked, deriveRng, effectCtx, isRecord, pointKey } from '../../core'
 import { bestTier, checkBeat, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
 import { closeDraft, logoutBlock } from './close'
@@ -320,6 +320,81 @@ export function wipeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt)
   const delta = (ok ? -rules.wipe : 0) + rules.admin_trace + (ok ? 0 : rules.fail_trace)
   out.lines.push(ok ? `追蹤度 ${delta >= 0 ? '+' : ''}${delta}（擦掉 ${rules.wipe}，管理行動 +${rules.admin_trace}）。` : `追蹤度 +${delta}。`)
   return report(state, w, out, ok ? 'wipe' : 'wipe_fail', ok ? '擦掉了一部分痕跡。' : '痕跡沒擦掉，反而留了更多。', [rngStep, ...traceChanges(k, state, w.run, delta)])
+}
+
+
+// ---- 訊號死角（M6-trace-scope；CYBERSPACE 8.1 節）：有追蹤度的一趟每層 1/3 機率放一個，停一個探索回合追蹤度 −10，一個點一趟只能用一次 ----
+
+/** 這個標記是不是訊號死角（版面上和休息點是同一種格子；生成時記在 ext.net.blind）。 */
+export const isBlind = (net: NetExt, sheetId: string, marker: Pick<MarkerDef, 'id'>): boolean => net.blind?.[sheetId]?.includes(marker.id) === true
+
+/** 訊號死角現在能做的事：躲一下。用過的淡掉、戰鬥中、這一趟沒有追蹤度都灰掉並寫原因。 */
+export function blindUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
+  const rules = netrunRules(k)
+  const block = state.battle ? BUSY
+    : runRegion(k, run).pressure !== 'trace' ? '這裡沒有追蹤度。'
+    : usedHere(net, sheetId, marker.id) ? '這個訊號死角已經用過了，淡掉了。'
+    : null
+  return [{ id: 'hide', name: `躲一下（追蹤度 −${rules.blind_spot_trace}）`, block }]
+}
+
+/**
+ * 躲一下：過一個探索回合，追蹤度 −blind_spot_trace，這個點記成用過（淡掉）。被定位（倒數中）時用，倒數另外延後 blind_spot_delay 個探索回合
+ * （這一個回合本身照樣讓倒數少一，所以倒數不動）；追蹤度壓回 90 以下時定位自己取消（門檻的收尾）。
+ */
+export function blindDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): ReportDraft {
+  const rules = netrunRules(k)
+  const w = workOf(run, net)
+  const out = newOut()
+  if (w.run.located !== undefined && w.run.located > 0 && rules.blind_spot_delay > 0) {
+    w.run.located += rules.blind_spot_delay
+    w.runDirty = true
+    out.lines.push(`定位的倒數延後了 ${rules.blind_spot_delay} 個探索回合。`)
+  }
+  markUsed(w, sheetId, marker, out)
+  const base = traceChanges(k, state, w.run, -rules.blind_spot_trace)
+  advanceRound(k, state, w, out)
+  const at = state.maps.at
+  const node = at ? nodeAt(w.net, sheetId, at) : undefined
+  if (node) patrolFight(k, state, w, out, node.id)
+  return report(state, w, out, 'hide', `你們躲進了訊號死角，等了一個回合：追蹤度 −${rules.blind_spot_trace}。`, base)
+}
+
+// ---- 用物品降追蹤度（雜訊包、本子橡皮擦這一路；M6-trace-scope） ----
+
+/** 背包裡「用掉降追蹤度」的物品：use.effects 全是數字 amount 的 net.trace、modes 沒寫或含 net。誰都能用（不看主控與甲板）。 */
+export function traceItemsOf(k: Kernel, state: GameState): Array<{ id: string; name: string; amount: number; qty: number; consume: boolean }> {
+  const out: Array<{ id: string; name: string; amount: number; qty: number; consume: boolean }> = []
+  for (const stack of state.inventory) {
+    if (stack.qty <= 0 || out.some((o) => o.id === stack.id)) continue
+    const def = k.content.get<ItemEntry>('item', stack.id)
+    const use = def?.use
+    if (!def || !use || !Array.isArray(use.effects) || !use.effects.length) continue
+    if (use.modes && !use.modes.includes('net')) continue
+    if (!use.effects.every((e) => isRecord(e) && e.op === 'net.trace' && typeof e.amount === 'number' && Number.isFinite(e.amount))) continue
+    const amount = use.effects.reduce((n, e) => n + (e.amount as number), 0)
+    out.push({ id: stack.id, name: def.name, amount: Math.round(amount), qty: stack.qty, consume: def.consumable !== false })
+  }
+  return out
+}
+
+/** 探索中用物品降追蹤度的各項：不在哪一格都能做；戰鬥中、這一趟沒有追蹤度灰掉（原因「這裡沒有追蹤度。」）。 */
+export function traceItemUses(k: Kernel, state: GameState, run: NetRun): GridUse[] {
+  const block = state.battle ? BUSY : runRegion(k, run).pressure !== 'trace' ? '這裡沒有追蹤度。' : null
+  return traceItemsOf(k, state).map((it) => ({ id: `item:${it.id}`, name: `用${it.name}（追蹤度 ${it.amount >= 0 ? '+' : ''}${it.amount}）`, block }))
+}
+
+/** 探索中用一件物品：用掉一份（可重複用的不扣）、追蹤度照物品的 net.trace 加減。不花探索回合（和擦痕跡一樣是一個動作）。 */
+export function traceItemDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, itemId: string): ReportDraft {
+  const it = traceItemsOf(k, state).find((x) => x.id === itemId)
+  if (!it) throw new ActionBlocked('背包裡沒有這樣的東西可以用（要有「降追蹤度」的物品）。')
+  const block = traceItemUses(k, state, run).find((u) => u.id === `item:${itemId}`)?.block
+  if (block) throw new ActionBlocked(block)
+  const w = workOf(run, net)
+  const out = newOut()
+  const base: Change[] = [...(it.consume ? [{ op: 'item', id: it.id, qty: -1 } as Change] : []), ...traceChanges(k, state, w.run, it.amount)]
+  out.lines.push(`追蹤度 ${it.amount >= 0 ? '+' : ''}${it.amount}。`)
+  return report(state, w, out, 'item', `用了${it.name}。`, base)
 }
 
 // ---- 安全點 ----

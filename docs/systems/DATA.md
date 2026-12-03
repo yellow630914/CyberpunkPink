@@ -1391,7 +1391,7 @@
 | `subnet` | `faction`、`facility`、`entry`、`airgap` | 哪一家企業；設施類型（`office`、`logistics`、`lab`、`server`、`store`、`estate`）；`commission`（委託）或 `dig`（自己去挖）；隔離區在哪一層、由哪個連動打開（8.3 節） |
 | `reef` | `reach`、`legs`、`chart` | 去哪一段（`near`、`mid`、`wall`）；每一段的檢定結果與過礁事件；水道圖的來源與失效的日子。這一區沒有格子圖，`layers` 與 `theme` 留空（8.4 節） |
 | `wreck` | `ship`、`reach`、`signal` | 船的種類；位置（`near`、`mid`、`wall`）；目前的追蹤度（8.5 節） |
-| `deep` | `biomes`、`depth`、`sea` | 走過的海域 id，照順序；現在的深度；每個海域擲到的海況（8.6 節） |
+| `deep` | `seas`、`depth`、`sea`、`state` | 走過的海域 id，照順序（含現在的）；現在的深度；現在的海域 id；現在的海況 id（`deep_rule.states` 的 id，8.6 節）。一趟潛水完整的狀態存在 `state.ext.deep`，見下面「深海的規則表」 |
 | `curtain` | `seat`、`menu`、`stage_heat`、`encore` | 席次（`stand`、`box`、`vip`）；口味單；場熱 0～100；加演開了沒有（8.8 節）；檔期主題寫在 `theme`。會員證與欠款不在這一筆，在存檔的勢力欄 |
 | `evergleam` | `zones`、`depth`、`gate` | 這一趟擲到的園區 id，照順序；現在的層；從哪個群落的門進來（`rel`、`sense`、`body`、`look`，8.9 節）。`theme` 留空，園區就是主題 |
 
@@ -1421,6 +1421,60 @@
 | `region` | 沉船帶的 `net_region`（`pressure: 'trace'`、`pursuit: false`、`handled: ['p']`、拔線表等） | 沒寫 `archive_table` 就由 `ship.debris` 前五列導出 |
 | `trace` | `{ descend: 15, vortex_trace: 10 }` | 往下一層追蹤度加多少；碰到快感漩渦的碎片加多少（新增 `vortex_trace`，預設 10）。戰鬥回合（沿用全域的 3，原規劃的 +2 作廢）與白蕾絲（沿用 +5）的追蹤度不在這裡，見 CYBERSPACE 8.5 節。⚠ 待實作（M6-trace-scope） |
 | `wall` | `{ sink_min: 50, floor: 10, faction: 'netvigil' }` | 牆：全隊每個人沉溺都要 ≥ `sink_min` 才過（⚠ 暫定讀法）；第一次過牆（旗標 `story:wall_crossed` 未立時）`faction` 的敵對值下限加 `floor` |
+
+**深海的規則表（`deep_rule`）與海域（`deep_sea`）**（M6-deep；規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節；預設值以 `engine/src/features/deep/model.ts` 的 `DEFAULT_DEEP`、`DEFAULT_REGION`、`DEFAULT_STATES`、`DEFAULT_SEDIMENT` 為準）
+
+兩種內容種類，都 `overridable`。`deep_rule` 只有一筆 `id: default`；`deep_sea` 八個海域各一筆。`deep_rule` 沒寫的欄位用預設；每個頂層的欄位各自檢查，壞的欄位（格式沒過）退回預設，不拖累別的欄位；物件欄位（`region`、`bosses`）往下合併一層（`region` 的 `sink`、`layer` 再往下合併一層），陣列欄位（`states`、`sediment`、`grade_by_depth`）整個換掉。
+
+`deep_rule`（id: `default`）：
+
+| 欄位 | 預設 | 內容 |
+|---|---|---|
+| `region` | 深海的 `net_region`：`id: deep`、`map_kind: deep`、`size: [11, 9]`、`carve: [24, 34]`、`sight: 2`、`loops: 2`、`pressure: sink`、`cover: medium`、`dc: [10, 13, 16, 19, 22]`、`handled: ['b']`、`sink`（`enter` 0、`layer` 0、`battle` 0、`pleasure_mult` 1、`hit_cap` 6、`unplug` `{ 10, 10, 25, 1 }`）、`layer`（`foe` [2, 3]、`patrol` [1, 1]、`archive` [1, 2]、`rest` [1, 1]，其餘 0）、`archive_table`（只有一列「沉積」，給效果 `deep_sediment`） | 整筆區放在每個海域的 netrun 的 `setup.region`。`map_kind` 只能是 `deep`、`pressure` 只能是 `sink`。`handled: ['b']` 是浮點由深海功能處理 |
+| `fragment_share` | 0.5 | 每場遭遇是碎片的機率（0～1），其餘是深海的生物 |
+| `axis_share` | 0.6 | 碎片是這個海域的軸的比例（0～1），其餘三軸平分剩下的 |
+| `float_layer1` | 0.1 | 第一層有浮點的機率（0～1；第二層一定有） |
+| `calm_at` | 60 | 溫和的門檻（0～100）：沉溺到這個數字、這一場還沒攻擊過的我方單位，敵方挑目標權重 −100；撈沉積時每個到這個數字的人多擲一次 |
+| `down_sink` | 2 | 戰敗被接受：每個人沉溺加多少（0～20） |
+| `habit_days` | 7 | 戰敗帶回的習慣（狀況 `habit:<標籤>`）幾天（0～365） |
+| `colony_sink` | 50 | 三選一的「去群落」要全隊每個人的沉溺到這個數字（0～100） |
+| `dream_foe` | `en_deep_dream` | 海況夢雨每場遭遇多出來的那一隻（敵人 id，浮游的殘夢） |
+| `bosses` | `{ whale: [], vortex: [] }` | 首領戰的兩種首領（鯨落、漩渦之心）：每一種是敵人 id 的陣列，多個就抽一個；沒填的種類退回一般的抽法。只能寫這兩個鍵 |
+| `states` | 八列（下） | 海況 d8，每進一個海域擲一次。一到二十列，擲的是 1～列數；每列 `{ id, name?, effects }`，`id` 不能重複 |
+| `sediment` | 六列（下） | 沉積 d6，**恰好六列**：每列 `{ sea?: true, items?: [物品 id], name? }`，`sea: true`（取這個海域的 `deep_sea.sediment`）與 `items`（物品 id；查不到的略過）至少寫一個 |
+| `grade_by_depth` | `[4, 4, 5]` | 敵人的等級（1～5）照深度：第 1 項是深度 1，往後的深度用最後一項 |
+
+海況的 `effects` 只收下面這些鍵（寫別的是格式錯誤；AI 與資料都寫不出別的）：
+
+| 鍵 | 值 | 效果 |
+|---|---|---|
+| `sink_plus` | 0～6 的整數 | 漲潮：一趟進行中的事件給的沉溺每筆多 +N；快感傷害命中的沉溺每次多 +N（先加再夾 `hit_cap`） |
+| `sediment_plus` | 0～6 的整數 | 一份沉積多擲 N 次 |
+| `event` | `true` | 進海域的觸發點 `deep_sea` 的 `where` 帶 `passing_ai: true`（不產生敵人） |
+| `person` | `true` | 第一層多一個「人」節點 `p` |
+| `boss` | `whale` \| `vortex` | 首領固定是這一種 |
+| `dream_rain` | `true` | 每一場遭遇多一隻 `dream_foe`；沉積另加一次固定擲第 4 列（夢的樣本） |
+| `float_first` | `true` | 第一層一定有浮點 |
+| `grade_plus` | 0～6 的整數 | 敵人等級 +N（最高 V）；首領多擲一次沉積。只加敵人，網內地圖本身的等級與閘門 DC 不加 |
+
+預設的八列海況：`calm`（平靜，空）、`high_tide`（漲潮：`sink_plus` 1、`sediment_plus` 1）、`passing_ai`（`event`）、`other_diver`（`person`）、`whale_song`（`boss: whale`）、`dream_rain`、`neap`（潮間：`float_first`）、`wall_quake`（牆在震：`grade_plus` 1）。預設的六列沉積：1～2 是 `sea: true`（這個海域特有的），3～6 是 `items: []`（牆外的構裝、夢的樣本、牆外的 SKIN、一段印記或一個名字；物品 id 由內容包填，空的那一列擲到什麼也沒有）。
+
+`deep_sea`（八個海域各一筆）：
+
+| 欄位 | 內容 |
+|---|---|
+| `id`、`name` | `name` 必填（海域的名字，CYBERSPACE 8.6 節的表） |
+| `axis` | `relation`、`sense`、`body`、`look` 其中一個；碎片的 `costume` 也收，等於 `look`，`rel` 等於 `relation` |
+| `terrain?` | 一個物件（地形的鍵）。⚠ M6-deep-seas 實作中：M6-deep 只檢查它是不是物件，不解讀八種地形 |
+| `sediment?` | 這個海域特有的沉積：物品 id，或物品 id 的陣列（沉積 d6 的 1～2 列取這裡） |
+| `habit?` | 戰敗時帶回的習慣標籤（小寫英數與 `_ . : -`），狀況寫成 `habit:<標籤>` |
+| `creatures?` | 這個海域住著的深海的生物：敵人 id 的陣列（每場遭遇不是碎片時從這裡抽） |
+
+載入後的檢查（`ready`）：`sediment` 與海域的物品 id、`bosses` 與 `creatures` 的敵人 id 要在內容裡（那一種內容有人定義才查）；效果 `deep_sediment` 要已登記。效果 `deep_sediment`（`ai: false`，只有內建的來源收）不收別的欄位，站的那一格擲一份沉積（8.6 節「沉積怎麼擲」）。
+
+**一趟潛水的狀態 `state.ext.deep`**（只經由報告裡的 `ext` 變更寫）：`{ run?, seq, last? }`。`seq` 是開過幾趟（`run.id` 是 `d<seq>`）；`last` 是上一趟怎麼結束的 `{ how: 'surface' | 'logout' | 'defeat', depth, seas, since }`（`deep.end` 讀它）。`run`（有它活動 `deep` 就進行中，order 52）：`{ id, since, depth, seas, sea, state, layer, map?, net?, boss, float1, seed, pending?, leaving? }`——`depth` 現在的深度；`seas` 走過的海域（含現在的）；`sea`、`state` 現在的海域與海況；`layer` 第幾層（1 或 2）；`map`、`net` 這個海域的網內地圖實例與行程 id；`boss` 這個海域的首領（`whale`、`vortex`）；`float1` 第一層有沒有浮點；`seed` 這個海域用的固定亂數；`pending: 'current'` 海域走完、等著三選一；`leaving: 'surface'` 已要求網內行程收掉（站上浮點）。八種地形（M6-deep-seas）會把自己的記錄接在 `run` 後面。
+
+活動 `deep` 的 `start` 收 `{ from: 'wall' }`（沉船帶過牆之後發）；報告（kind `netrun`）：`deep.sea`（進一個海域）、`deep.choice`（三選一）、`deep.surface`（浮點上浮）、`deep.end`（這一趟結束）。每個海域開一次 netrun：`setup` 是 `{ region（整筆）, grade（照深度）, seed, layers: ['海域的外圍', '海域的中心'], layer_counts }`（第一層 `safe` 有浮點才 1、海況 `person` 時 `person` 1；第二層 `safe` 1），`origin` 是 `{ by: 'deep', ref: <run.id>, ext.deep }`。觸發點 `deep_sea`（範圍 `net`）的 `where`：`{ face: 'net', region, sea, state, depth, passing_ai? }`。
 
 **其他種類多讀的欄位**（M6-reef-wreck）
 
@@ -1652,6 +1706,8 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`special_map` 的 id，`kind: area`，1～4 張，使用者 2026-12-03；第 1 層恰一個 `E`、其餘層沒有 `E`、每層至少一個安全點 `R`）；`entrance`（`{ block, facility }`）；`light`（`dark` \| `lit` \| `night`；`dark` 要和圖上的 `light` 一致）；`refresh`（`{ mode: never \| leave \| days, days? }`，`days` 要有正整數 n）；`requires?`；`encounters?`、`traps?`、`caches?`（可以省略，暫定；鍵對版面上 `M`、`P`、`L` 標記的 `kind`）：`encounters.<k>`＝`{ foes, faction?, cover? }`、`traps.<k>`＝`{ name, check?, fail, fight? }`（`fail` 是資料的效果、`fight` 失敗後接一場）、`caches.<k>`＝`{ give }` 或 `{ table: [{ weight, give }] }`。**`area` 不可 override**。存檔的 `SitesState` 另有 `kept`、`visits`（見 [SITES](../world/SITES.md) 第 11 節） |
 | `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設 `{ attr: intellect, skill: investigate }`，智識＋調查）、`light_if`（有光的條件，預設 `has_item { tag: light }`，帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離 E、樓梯、H、R、連接格要大於這個距離；放不下是載入錯誤） |
 | `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度；只在委託發起、有追蹤度的一趟才起作用，非委託的固定子網沒有追蹤度，⚠ 待實作（M6-trace-scope））；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭。`floor`（任務點 `at`）從固定的第一張起算，前面接的路線那幾層不算，人還在路線上時不成立；事件掛鉤 `enter_floor` 的 `where`，在固定的那幾張上多帶 `net`（`net_map` 的 id）與 `floor`（那一張圖的 id），在路線上的層照原本的寫法。進去之後敵人的規則（寫了 `gate: true` 的守閘門、沒寫時誰守、看不到的陷阱、沒有閘門時的出口）見 [CYBERSPACE](CYBERSPACE.md) 8.10 節 |
+| `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**標記的慣例**：`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
+| `colony_rule`（規則表，`overridable`，id `default`） | `enter_sink` 50（走進群落：隊上每個人的沉溺要到這個數字；0～100）、`door_sink` 65（園門：沒有「有」或「深」標籤時，主角的沉溺到這個數字也開；0～100）、`open_zones`（M6 開的園區，預設 `['welcome', 'bath']`，從 `welcome` 歡迎回來廳〔關係〕、`bath` 湯屋〔感官〕、`specimen` 標本室〔身體〕、`parade` 遊行大道〔扮相〕裡選，不重複；沒列的園區的門一律推不開）。不能寫別的欄位；壞的欄位退回預設。規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節「群落的實作」與 8.9 節「怎麼進去」 |
 
 **`at` 載入檢查的問題訊息**（`placeProblems`；先查格式，格式有問題就不查內容）：
 

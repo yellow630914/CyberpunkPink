@@ -20,7 +20,10 @@
 //         netrun.foe_ref（生成時發起的功能蓋在每隻遭遇的敵人 UnitRef 上的欄位：單位來源、等級、文化）；設定多 layer_counts（每一層一份密度）
 // 第六批（M6-netrun-sink）：沉溺區（pressure: sink，sink.ts）、沒有人在追的追蹤度區（pursuit: false）、拔線的檢定與拔線表（unplug.ts）。
 //         sink 區不開追蹤度量表（追蹤度的效果與管理行動回「這裡沒有追蹤度。」）；進區、進層、探索回合、每場戰鬥結束、拔線失敗各寫每個人的沉溺；sink.before 回答 mult 與 cap。
-// 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門）、descend、logout、lossOf、tickRun。
+// 第七批（M6-trace-scope）：追蹤度只在有追蹤度的一趟（委託的內海段、沉船帶、或 setup.traced；run.traced，common.ts 的 runRegion 把其餘的 trace 區當成 none）；
+//         訊號死角（版面上是休息點那一種格子，ext.net.blind 認它；動作 hide「躲一下」）；用物品降追蹤度（動作 item:<物品 id>，nodes.ts 的 traceItemsOf）；
+//         沒有追蹤度的一趟踩警報節點只叫出一隊雜兵巡邏（rounds.ts 的 alarmPatrol）。
+// 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門、用物品降追蹤度）、descend、logout、lossOf、tickRun。
 
 import type { Feature, Kernel } from '../../core'
 import { ContentError, isRecord, toMinutes } from '../../core'
@@ -42,10 +45,11 @@ export { NET_MAP_KIND, ROUTE_PREFIX } from './model'
 export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
 export { answerNetMove, buildFixed, fixedBlock, fixedPlan, fixedView, mapOfNet, netMapOf, netMapProblems, netMapReadyProblems, netMapWarnings, netMapsOf, routeLayerName, withFixed } from './fixed'
 export type { FixedPlan, FixedView, NetMapEntry, NetMapFoe, NetMapRoute } from './fixed'
-export { isRouteSheet, onRoute } from './common'
+export { isRouteSheet, onRoute, tracedOf } from './common'
+export { blindUses, isBlind, traceItemsOf } from './nodes'
 export type { AffixFx, ArchiveRow, CloseOutcome, CloseReturn, ControlState, DigInfo, Fx, FoeNode, Goal, LayerCounts, LootEntry, NetAffix, NetExt, NetFacility, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind, TrapState } from './model'
 export { backdoorClears, combineFx, digOwner, expireDraft, expired, hostilityStart, isDigRun, keptOf, rollAffixes } from './dig'
-export { DEFAULT_TRAP, OBJECTIVE_KINDS } from './model'
+export { BLIND_NAME, DEFAULT_TRAP, OBJECTIVE_KINDS, TRACED_ORIGINS } from './model'
 export { countsOf, netrunRules, regionOf } from './rules'
 export { LAYER_NAME, layerLabel, layerSpec, parseSetup, startRun } from './start'
 export { closeDraft, controlsTaken, logout, logoutBlock } from './close'
