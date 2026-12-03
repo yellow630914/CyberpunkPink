@@ -25,6 +25,7 @@ import {
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import type { ScopeEntry } from './model'
+import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
 

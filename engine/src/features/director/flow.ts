@@ -15,6 +15,7 @@ import {
   EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, scopeCountToday, scopeOf, scopesOf,
 } from './model'
 import { poolEvents } from './pool'
+import { SAVE_OP, UNSEED_OP } from './seed'
 import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
@@ -54,6 +55,8 @@ interface Run {
   otherActive: boolean
   launchPending: boolean
   changed: boolean
+  /** 這一次放行而要從 seeded 拿掉的（只經由 director.unseed 拿，整份寫回時 seeded 不帶，見 seed.ts） */
+  unseeded: string[]
   notices: ReportDraft[]
   starts: ReportDraft[]
   /** 掛點 director.pool 的回答（這一次走導演裡同一個範圍與觸發點只問一次） */
@@ -86,7 +89,7 @@ export function runPasses(k: Kernel, state: GameState, passes: Pass[], o: RunOpt
     // 副本以外還有活動進行中：放行「導演開事件」的活動不算（車上：擋住型的 transit_stop、wait 事件要在車上跳出來）；
     // 戰敗等待中、事件視窗、成人場景、戰鬥都不放行，照舊算
     otherActive: active.some((a) => a.kind !== 'commission' && !k.activity.permits(state, a.kind, 'event.start', undefined, DIRECTOR_LAUNCH)),
-    launchPending: o.launchPending, changed: false, notices: [], starts: [], pool: new Map(),
+    launchPending: o.launchPending, changed: false, unseeded: [], notices: [], starts: [], pool: new Map(),
   }
   if (run.d.turn.key !== o.turnKey) run.d.turn = { key: o.turnKey, blocking: 0, notices: 0 }
   const scopes = scopesOf(k)
@@ -94,9 +97,12 @@ export function runPasses(k: Kernel, state: GameState, passes: Pass[], o: RunOpt
   takeOpen(run)
   const drafts = [...run.notices, ...run.starts]
   if (!run.changed) return drafts
-  const change: Change = { op: 'ext', key: EXT, value: clone(run.d) }
-  if (drafts.length > 0) drafts[0]!.changes.push(change)
-  else drafts.push({ kind: 'system', action: 'director.queue', location: clone(state.location), party: [], timeline: [], changes: [change], outcome: { result: 'queued', summary: '有一件事排到之後再發生。' } })
+  // 導演自己的整份：seeded 不在裡面（套用時保留現況的，別的功能同一個 time.passed 剛記的才不會被蓋掉）；放行的先拿掉
+  const value: Record<string, unknown> = { ...clone(run.d) }
+  delete value.seeded
+  const tail: Change[] = [...run.unseeded.map((id): Change => ({ op: UNSEED_OP, id })), { op: SAVE_OP, value }]
+  if (drafts.length > 0) drafts[0]!.changes.push(...tail)
+  else drafts.push({ kind: 'system', action: 'director.queue', location: clone(state.location), party: [], timeline: [], changes: tail, outcome: { result: 'queued', summary: '有一件事排到之後再發生。' } })
   return drafts
 }
 
@@ -203,6 +209,7 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   if (d.seeded?.some((x) => x.id === c.event.id)) {
     d.seeded = d.seeded.filter((x) => x.id !== c.event.id)
     if (d.seeded.length === 0) delete d.seeded
+    if (!run.unseeded.includes(c.event.id)) run.unseeded.push(c.event.id)
   }
   // 同一件委託不重複：記在這件委託名下；換了一件委託就從頭記
   if (c.scope.unique_in_commission && run.commissionId !== null) {
@@ -235,18 +242,15 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   const written = dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? fillSeam(x, ids, names) : x))
   const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names)], effectCtx(k, sim, { source: 'builtin' }))
   if (res.errors.length > 0) return null
-  // event_seed 之類改導演自己的狀態的效果：整份 ext 由最後那一筆一起寫（每一則通知各寫一份會互相蓋掉）。新長出來的併進 run.d，這一筆拿掉
-  const mine = (ch: Change): boolean => ch.op === 'ext' && ch.key === EXT
-  const known = new Set((directorOf(sim).seeded ?? []).map((x) => x.id))
+  // event_seed 是導演專用的變更（director.seed，套用時合併現況），留在這則通知的 changes 裡；這裡先套在 sim 上，後面的通知才看得到
   k.changes.applyAll(sim, res.changes)
-  const added = (directorOf(sim).seeded ?? []).filter((x) => !known.has(x.id))
-  if (added.length > 0) run.d.seeded = [...(run.d.seeded ?? []), ...added]
-  if (res.changes.some(mine)) run.changed = true
+  const grown = (directorOf(sim).seeded ?? []).filter((x) => !(run.d.seeded ?? []).some((y) => y.id === x.id) && !run.unseeded.includes(x.id))
+  if (grown.length > 0) run.d.seeded = [...(run.d.seeded ?? []), ...grown]
   const text = e.text ?? e.id
   return {
     kind: 'event', action: 'event.notice', location: clone(state.location), party: [],
     timeline: [{ layer: 'meat', text, tag: 'event.notice', data: { event: e.id, scope: c.scope.id, trigger: c.trigger } }],
-    changes: res.changes.filter((ch) => !mine(ch)),
+    changes: res.changes,
     outcome: { result: 'notice', summary: text },
     narration: { results: res.lines.filter((x) => x.length > 0) },
     ...(e.adult === true ? { adult: true } : {}),
