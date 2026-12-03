@@ -148,6 +148,16 @@ export interface Relation {
   /** 稱呼（NPC_SYSTEM 7.0 節；使用者 2026-11-25）：你怎麼叫他、他怎麼叫你，玩家自由填，最多 CALL_MAX 字；沒填就照名字與他的習慣。原樣存，不篩選、不改寫；不改親密度與任何數值 */
   call_them?: string
   call_me?: string
+  /** 關係標籤（NPC_SYSTEM 7.2 節；M6-npc-rel）：沒寫就是沒有（null）。標籤的 id 見 rel.ts 的 rel_tag */
+  rel?: string | null
+  /** 好感度門檻的狀態（NPC_SYSTEM 7.4 節）：cleared 是已被關係事件清掉的門檻（at）；clipped 是最近一次被夾掉的量（只給提示用、不累積、不補回）；hinted 是上一次提示是哪一天 */
+  gate?: GateState
+}
+
+export interface GateState {
+  cleared: number[]
+  clipped?: number
+  hinted?: number
 }
 
 /** 稱呼的字數上限（NPC_SYSTEM 7.0 節） */
@@ -209,6 +219,23 @@ export interface NpcsState {
   memSeq?: number
   /** 每個人最多 6 則近況（M2-npc-life） */
   news?: Record<string, NewsItem[]>
+  /** 固定 NPC 的描述（M6-npc-rel，效果 npc_desc）：base 沒寫就是內容（設計書）的原文，add 依序接在後面 */
+  desc?: Record<string, Partial<Record<DescField, DescPart>>>
+  /** AI 提議、等玩家確認的關係標籤（W46）；同一個人只留最新一筆，下一次長休丟掉沒確認的 */
+  rel_pending?: RelPending[]
+}
+
+export const DESC_FIELDS = ['appearance', 'outfit', 'personality'] as const
+export type DescField = (typeof DESC_FIELDS)[number]
+export interface DescPart {
+  base?: string
+  add: string[]
+}
+export interface RelPending {
+  npc: string
+  tag: string | null
+  from: string
+  at: GameTime
 }
 
 const emptyState = (): NpcsState => ({ gen: {}, rosters: {}, seq: {}, rel: {}, over: {} })
@@ -224,6 +251,8 @@ export function readNpcs(state: Pick<GameState, 'ext'>): NpcsState {
     ...(Array.isArray(raw.memories) ? { memories: raw.memories as Memory[] } : {}),
     ...(isSafeInt(raw.memSeq) ? { memSeq: raw.memSeq } : {}),
     ...(isRecord(raw.news) ? { news: raw.news as unknown as Record<string, NewsItem[]> } : {}),
+    ...(isRecord(raw.desc) ? { desc: raw.desc as unknown as NpcsState['desc'] } : {}),
+    ...(Array.isArray(raw.rel_pending) ? { rel_pending: raw.rel_pending as RelPending[] } : {}),
   } as NpcsState
 }
 
@@ -266,6 +295,8 @@ export interface NpcRules {
   }
   haunt_count: number
   name_tries: number
+  /** 生成的人照種類套哪一個好感度模板（NPC_SYSTEM 7.4 節；M6-npc-rel）：沒寫的種類是 none（沒有門檻） */
+  templates: Partial<Record<NpcKind, string>>
 }
 
 export const DEFAULT_NPC_RULES: NpcRules = {
@@ -289,6 +320,7 @@ export const DEFAULT_NPC_RULES: NpcRules = {
   },
   haunt_count: 2,
   name_tries: 30,
+  templates: { citizen: 'street', staff: 'street', runner: 'runner' },
 }
 
 function merge(base: unknown, over: unknown): unknown {
@@ -379,6 +411,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   }
   if (e.haunt_count !== undefined && !isNat(e.haunt_count)) p.push('haunt_count 要是 0 以上的整數')
   if (e.name_tries !== undefined && !(isSafeInt(e.name_tries) && e.name_tries >= 1)) p.push('name_tries 要是 1 以上的整數')
+  if (e.templates !== undefined && !(isRecord(e.templates) && Object.entries(e.templates).every(([kind, id]) => (NPC_KINDS as readonly string[]).includes(kind) && isText(id)))) p.push('templates 要是 { 街坊／行者／職員的 kind: 好感度模板的 id }')
   return p
 }
 
