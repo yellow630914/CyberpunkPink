@@ -17,7 +17,7 @@
 //             check 沒寫就是不擲（當成功）；dc 是整數或階梯的名字（easy、normal……）；
 //             stages 兩個或三個，第一個沒有 need，其餘都要有 need: { hours, affinity, extra?: 條件 }（hours 是這份工作累計做滿幾小時：第二階 30、第三階 72，DOWNTIME 4.1a；不看班數，免得用很短的班刷次數）；
 //             adult 與 tags：這個階段用到的題材；tags 裡有被玩家關掉的，這一階不問、停在前一階
-//   work_rule { id: 'default', hours, degree_mult, fumble_affinity }：蓋掉下面 DEFAULT_WORK_RULES 的數字
+//   work_rule { id: 'default', hours, degree_mult, fumble_affinity, partner_affinity }：蓋掉下面 DEFAULT_WORK_RULES 的數字
 //
 // 狀態 state.ext.work：{ jobs: { [工作 id]: { shifts, minutes, stage, asked, last, modes } }, announce }（形狀見 WorkState；shifts 是班數，minutes 是累計分鐘，升階看它；modes 是每個模式累計的分鐘）。
 
@@ -135,12 +135,15 @@ export interface WorkRules {
   degree_mult: Record<Degree, number>
   /** 大失敗時雇主親密度減多少（DOWNTIME 4.2：3） */
   fumble_affinity: number
+  /** 帶夥伴一起打工：他對主角的親密度要到幾才算同意（DOWNTIME 4.1d：40；M6-partner-work） */
+  partner_affinity: number
 }
 
 export const DEFAULT_WORK_RULES: WorkRules = {
   hours: [2, 4, 6, 8],
   degree_mult: { critical: 1.5, success: 1, fail: 0.5, fumble: 0 },
   fumble_affinity: 3,
+  partner_affinity: 40,
 }
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -159,17 +162,19 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.fumble_affinity !== undefined && !(isSafeInt(e.fumble_affinity) && e.fumble_affinity >= 0 && e.fumble_affinity <= 100)) p.push('fumble_affinity 要是 0～100 的整數')
+  if (e.partner_affinity !== undefined && !(isSafeInt(e.partner_affinity) && e.partner_affinity >= -100 && e.partner_affinity <= 100)) p.push('partner_affinity 要是 −100～100 的整數（帶夥伴打工要的親密度）')
   return p
 }
 
 /** 現在生效的規則：資料 work_rule/default 蓋掉內建的預設（格式不對的欄位忽略）。 */
 export function workRules(k: Pick<Kernel, 'content'>): WorkRules {
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
-  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity }
+  const out: WorkRules = { hours: [...DEFAULT_WORK_RULES.hours], degree_mult: { ...DEFAULT_WORK_RULES.degree_mult }, fumble_affinity: DEFAULT_WORK_RULES.fumble_affinity, partner_affinity: DEFAULT_WORK_RULES.partner_affinity }
   if (!e) return out
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   if (e.hours !== undefined && !bad.has('hours')) out.hours = [...(e.hours as number[])].sort((a, b) => a - b)
   if (e.fumble_affinity !== undefined && !bad.has('fumble_affinity')) out.fumble_affinity = e.fumble_affinity as number
+  if (e.partner_affinity !== undefined && !bad.has('partner_affinity')) out.partner_affinity = e.partner_affinity as number
   if (isRecord(e.degree_mult)) {
     for (const d of DEGREES) {
       const v = (e.degree_mult as Record<string, unknown>)[d]

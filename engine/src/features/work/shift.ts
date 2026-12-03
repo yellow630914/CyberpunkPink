@@ -10,6 +10,7 @@ import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
   blankJob, daysBlock, effectiveStage, facilityHere, facilityLabel, hasModes, jobAtFacility, jobEntry, jobStateOf, openModes, readWork, stageHidden, workRules,
 } from './model'
+import { partnerBlocks, partnerShift } from './partner'
 import { issueDress, uniformBlock } from './uniform'
 
 /** 事件視窗做完時，origin.ext 帶的東西。 */
@@ -46,12 +47,15 @@ export interface CheckPlan {
   tags: string[]
 }
 
-/** 這份工作現在擲的檢定（沒寫 check 是 null，不擲）。選了模式的看模式：它寫了 check 用它的，寫 false 不擲，沒寫用工作的。 */
-export function checkPlan(k: Kernel, state: GameState, job: JobEntry, mode?: ModeDef): CheckPlan | null {
+/**
+ * 這份工作現在擲的檢定（沒寫 check 是 null，不擲）。選了模式的看模式：它寫了 check 用它的，寫 false 不擲，沒寫用工作的。
+ * actor 沒寫是主角；帶夥伴一起打工時（M6-partner-work）傳他，加值照他的屬性與基本功，DC 一樣。
+ */
+export function checkPlan(k: Kernel, state: GameState, job: JobEntry, mode?: ModeDef, actor: string = pcOf(state)): CheckPlan | null {
   const c = mode && mode.check !== undefined ? (mode.check === false ? undefined : mode.check) : job.check
-  if (!c || !state.actors[pcOf(state)]) return null
+  if (!c || !state.actors[actor]) return null
   const tags = [WORK_TAG]
-  const bonus = checkParts(k.stats, state, pcOf(state), { attr: c.attr, ...(c.skill ? { skill: c.skill } : {}), tags }).reduce((s, p) => s + p.value, 0)
+  const bonus = checkParts(k.stats, state, actor, { attr: c.attr, ...(c.skill ? { skill: c.skill } : {}), tags }).reduce((s, p) => s + p.value, 0)
   return { attr: c.attr, ...(c.skill ? { skill: c.skill } : {}), dc: dcFor(c.dc, state.rules), bonus, tags }
 }
 
@@ -144,13 +148,16 @@ export function jobBlock(k: Kernel, state: GameState, job: JobEntry): string | n
   return daysBlock(k, state, job) ?? uniformBlock(k, state, job)
 }
 
-/** 這一班現在能不能做；能是 null。有 modes 的工作要給 mode。 */
-export function shiftBlock(k: Kernel, state: GameState, jobId: string, hours: number, mode?: string): string | null {
+/** 這一班現在能不能做；能是 null。有 modes 的工作要給 mode；帶夥伴（with）時他也要帶得了（partnerBlocks 的第一個原因）。 */
+export function shiftBlock(k: Kernel, state: GameState, jobId: string, hours: number, mode?: string, withId?: string): string | null {
   const job = jobEntry(k, jobId)
   if (!job) return `沒有 ${jobId} 這份工作。`
   const rules = workRules(k)
   if (!rules.hours.includes(hours)) return `一班只能做 ${rules.hours.join('、')} 小時。`
-  return jobBlock(k, state, job) ?? modeCheck(state, job, mode).block
+  const own = jobBlock(k, state, job) ?? modeCheck(state, job, mode).block
+  if (own || withId === undefined) return own
+  const stage = job.stages[effectiveStage(state.rules, job, jobStateOf(state, job.id).stage)]!
+  return partnerBlocks(k, state, job, withId, stage)[0] ?? null
 }
 
 // ---- 階段與升階 ----
@@ -212,9 +219,11 @@ export const AMNESIA_RESIDUE = '這一班的事只剩一段模糊的殘留，怎
  *  - amnesia 的模式：報告的 outcome 多 amnesia: true、結果只有兩句（賺了多少、一句模糊的殘留），時間照過、變更照做；
  *  - 報告帶觸發點 work（where：district、block、facility 是設施的種類、job、stage 是第幾階段從 1 起算、mode 是做法的 id）；
  *  - 這一班做完滿足升階的條件、這一階還沒問過：報告帶 launch 一件內嵌的事件（有人登記事件視窗才問；沒有就不問、也不記成問過）。
+ *  - withId（M6-partner-work）：帶一位夥伴。他自己擲、錢另算一份給他（記在他自己身上，不進主角的帳）、那一班他 busy、每天第一班親密度 +1、issue 的制服也換上；
+ *    報告的 party 是他、timeline 多他的拍子、觸發點 work 的 where 多 with；主角的那一份（錢、擲骰、階段、附帶效果）和不帶人時一樣。
  */
-export function shift(k: Kernel, state: GameState, jobId: string, hours: number, modeId?: string): ReportDraft {
-  const block = shiftBlock(k, state, jobId, hours, modeId)
+export function shift(k: Kernel, state: GameState, jobId: string, hours: number, modeId?: string, withId?: string): ReportDraft {
+  const block = shiftBlock(k, state, jobId, hours, modeId, withId)
   if (block) throw new ActionBlocked(block)
   const job = jobEntry(k, jobId)!
   const mode = modeCheck(state, job, modeId).mode
@@ -240,9 +249,16 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
 
   // 店裡發的制服（M6-dress）：換上排在這一班的變更最前面，這一班的事件走完才換回（uniform.ts）
   const dressed = issueDress(k, state, job)
-  const changes: Change[] = [...dressed.changes, { op: 'time', minutes }]
+  // 帶夥伴（M6-partner-work）：他的制服排在主角的後面，他那一份的結算（擲骰、錢、busy、親密度、帳）跟著
+  const partner = withId === undefined ? null : partnerShift(k, state, withId, {
+    job, hours, shifts: js.shifts, plan: checkPlan(k, state, job, mode?.[1], withId),
+    amountOf: (d) => wageOf(rules, job, stage, hours, d, payOpts),
+  })
+  const partnerDress = withId === undefined ? { changes: [] as Change[], lines: [] as string[] } : issueDress(k, state, job, withId)
+  const changes: Change[] = [...dressed.changes, ...partnerDress.changes, { op: 'time', minutes }]
   if (amount > 0) changes.push({ op: job.pay, delta: amount })
-  const lines: string[] = [...dressed.lines]
+  if (partner) changes.push(...partner.changes)
+  const lines: string[] = [...dressed.lines, ...partnerDress.lines]
 
   // 大失敗：雇主親密度（沒有人定義 affinity、或這一筆結算不成立就略過）
   if (degree === 'fumble' && job.employer && rules.fumble_affinity > 0 && k.effects.has('affinity')) {
@@ -287,23 +303,25 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   }
   done.last = { hours, degree: roll ? degree : null, amount, pay: job.pay, stage: at + 1, at: toMinutes(addMinutes(state.time, minutes)), ...(mode ? { mode: mode[0] } : {}) } satisfies LastShift
   changes.push(writeWork(state, (w) => { w.jobs[job.id] = done }))
-  if (roll) changes.push({ op: 'rng', advance: 1 })
+  const rolls = (roll ? 1 : 0) + (partner?.rolled ? 1 : 0)
+  if (rolls > 0) changes.push({ op: 'rng', advance: rolls })
 
   // 報告
   const where: Record<string, string> = {
     ...(state.location.district ? { district: state.location.district } : {}), ...(state.location.block ? { block: state.location.block } : {}),
-    facility: facilityHere(k, state)?.type ?? job.facility, job: job.id, stage: String(at + 1), ...(mode ? { mode: mode[0] } : {}),
+    facility: facilityHere(k, state)?.type ?? job.facility, job: job.id, stage: String(at + 1), ...(mode ? { mode: mode[0] } : {}), ...(withId !== undefined ? { with: withId } : {}),
   }
   const triggers: ReportTrigger[] = [{ point: WORK_POINT, where }]
   const place = facilityHere(k, state)?.name ?? facilityLabel(k, job.facility)
-  const data = { job: job.id, stage: at + 1, hours, degree: roll ? degree : null, amount, pay: job.pay, ...(mode ? { mode: mode[0] } : {}) }
+  const data = { job: job.id, stage: at + 1, hours, degree: roll ? degree : null, amount, pay: job.pay, ...(mode ? { mode: mode[0] } : {}), ...(partner ? { with: partner.data } : {}) }
+  const party = withId !== undefined ? [{ id: withId, name: state.actors[withId]!.name }] : []
   if (amnesia) {
     // 戴著晶片的那一班：只留賺了多少與一句模糊的殘留，過程與附帶的句子都不寫（變更照做）
     const earned = amount > 0 ? `你從${place}下了班，${POOL_NAME[job.pay]}多了 ${formatAmount(amount)}。` : `你從${place}下了班，一毛錢也沒領到。`
     const results = [earned, AMNESIA_RESIDUE]
     const outcome: ReportOutcome = { result: roll ? degree : 'done', summary: results.join(''), amnesia: true }
     return {
-      kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party: [],
+      kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party,
       timeline: [{ layer: 'meat', actor: pc, text: earned, tag: SHIFT_ACTION, data: { ...data, amnesia: true } }, { layer: 'meat', actor: pc, text: AMNESIA_RESIDUE, tag: 'work.amnesia' }],
       changes, outcome, narration: { results }, triggers, ...(launch ? { launch } : {}),
     }
@@ -313,9 +331,10 @@ export function shift(k: Kernel, state: GameState, jobId: string, hours: number,
   const text = `${head}${pay}`
   const beats: TimelineBeat[] = [{ layer: 'meat', actor: pc, text, tag: SHIFT_ACTION, data }]
   if (roll) beats.push({ layer: 'meat', actor: pc, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'work.roll', data: { job: job.id, degree: roll.degree } })
-  const results = [text, ...lines.map((l) => `${l}。`)]
+  if (partner) beats.push(...partner.beats)
+  const results = [text, ...lines.map((l) => `${l}。`), ...(partner ? partner.lines : [])]
   return {
-    kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party: [], timeline: beats, changes,
+    kind: 'downtime', action: SHIFT_ACTION, location: clone(state.location), actor: pc, party, timeline: beats, changes,
     outcome: { result: roll ? degree : 'done', summary: results.join('') },
     narration: { results }, triggers, ...(launch ? { launch } : {}),
   }

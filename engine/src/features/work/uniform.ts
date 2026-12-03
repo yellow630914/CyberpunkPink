@@ -10,12 +10,14 @@
 //   （工單寫「沒有事件就在同一份報告的最後換回、相抵不留鎖」：報告的當下不知道導演會不會開事件，所以只有沒人登記事件這一種活動時才相抵；其餘是同一個回合內的第三份報告換回。）
 
 import type { ActorId, Change, Condition, Effect, GameState, Kernel, Report, ReportDraft } from '../../core'
-import { clone, effectCtx, isRecord } from '../../core'
+import { busyBy, clone, effectCtx, isRecord, meterOf, toMinutes } from '../../core'
 import type { JobEntry } from './model'
-import { SHIFT_ACTION } from './model'
+import { SHIFT_ACTION, workRules } from './model'
 
 export const SHIFT_END_ACTION = 'work.shift_end'
 export const UNIFORM_OFF_ACTION = 'work.uniform_off'
+/** 一起打工的夥伴身上 busy 的 by 與 note（M6-partner-work；別的功能的原因句會引用 note） */
+export const PARTNER_BY = 'work'
 const EVENT_ACTIVITY = 'event'
 const LOCK_PREFIX = 'work:'
 
@@ -49,20 +51,34 @@ export function uniformBlock(k: Kernel, state: GameState, job: JobEntry): string
   return /[。！？]$/.test(why) ? why : `${why}。`
 }
 
-/** issue 的制服：這一班開頭要發的 dress 效果。不是 issue、沒有人登記 dress 就是 null。 */
-export function issueEffect(k: Kernel, job: JobEntry): Effect | null {
+/**
+ * own 的制服，夥伴現在不符合：回傳原因（一句話）；符合、不是 own、或沒有人登記 wearing 是 null（M6-partner-work；DOWNTIME 4.1c「帶夥伴一起打工」）。
+ * 照 `wearing { actor: 夥伴 }` 問他自己的穿著；他沒有穿著格位時 wearing 不成立，那就帶不了他。
+ */
+export function partnerUniformBlock(k: Kernel, state: GameState, job: JobEntry, partner: ActorId, name: string): string | null {
+  const u = uniformOf(job)
+  if (!u || u.mode !== 'own' || u.require === undefined || !hasWearing(k)) return null
+  const cond = requireCondition(u.require, partner)
+  const ctx = { state, actor: partner, stats: k.stats, timeRules: k.timeRules }
+  if (k.conditions.test(cond, ctx)) return null
+  const why = (u.text ?? k.conditions.explain(cond, ctx) ?? '要穿著工作的服裝').replace(/[。！？]$/, '')
+  return `${name}沒有穿著符合的衣服（${why}）。`
+}
+
+/** issue 的制服：這一班開頭要發的 dress 效果。不是 issue、沒有人登記 dress 就是 null。夥伴（M6-partner-work）的鎖 id 多接他的 id，對象是他。 */
+export function issueEffect(k: Kernel, job: JobEntry, partner?: ActorId): Effect | null {
   const u = uniformOf(job)
   if (!u || u.mode !== 'issue' || !u.items || !k.effects.has('dress')) return null
-  return { kind: 'dress', id: `${LOCK_PREFIX}${job.id}`, by: job.employer ?? 'shift', until: 'shift', after: 'return', items: clone(u.items) }
+  return { kind: 'dress', id: `${LOCK_PREFIX}${job.id}${partner ? `:${partner}` : ''}`, ...(partner ? { actor: partner } : {}), by: job.employer ?? 'shift', until: 'shift', after: 'return', items: clone(u.items) }
 }
 
 /**
  * 上班那一份報告開頭要接的換上制服（變更與句子）。
  * 沒有人登記事件這一種活動（沒有導演就不會有事件接著來）時換上又當場換回，同一份報告裡相抵：什麼都不做。
  */
-export function issueDress(k: Kernel, state: GameState, job: JobEntry): { changes: Change[]; lines: string[] } {
+export function issueDress(k: Kernel, state: GameState, job: JobEntry, partner?: ActorId): { changes: Change[]; lines: string[] } {
   const none = { changes: [] as Change[], lines: [] as string[] }
-  const e = issueEffect(k, job)
+  const e = issueEffect(k, job, partner)
   if (!e || !k.activity.get(EVENT_ACTIVITY)) return none
   const res = k.effects.resolve([e], effectCtx(k, state, { source: 'builtin' }))
   return res.errors.length > 0 ? none : { changes: res.changes, lines: res.lines.map((l) => l.replace(/。$/, '')) }
@@ -108,7 +124,23 @@ export function shiftEndMarker(state: GameState, reports: readonly Report[]): Re
   return [draftOf(state, SHIFT_END_ACTION, [], [], 'marker')]
 }
 
-/** 每份報告提交之後：該不該換回制服了。 */
+/**
+ * 夥伴這一班提早走了嗎（M6-partner-work；DOWNTIME 4.1c）：不在名冊上了（離隊）、親密度掉到不同意、或有別的功能放了 busy（有事）。
+ * 一起打工自己放的 busy 到下班就過期，看不到；他人在不在身邊不看（下班之後出沒表會把他帶走，那不算提早走）。
+ */
+export function partnerGone(k: Kernel, state: GameState, id: ActorId): boolean {
+  if (!Object.hasOwn(state.actors, id)) return true
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (!k.conditions.kinds().includes('in_roster') || !k.conditions.test({ kind: 'in_roster', who: id }, ctx)) return true
+  if (k.meters.get('affinity') && meterOf(k, state, 'affinity', id) < workRules(k).partner_affinity) return true
+  const busy = busyBy(state, id, toMinutes(state.time))
+  return busy !== null && busy.by !== PARTNER_BY
+}
+
+/**
+ * 每份報告提交之後：該不該換回制服了。
+ * 這一班收尾了（標記報告之後、沒有活動也沒有接著要開的）全部換回；沒收尾以前，已經提早走的夥伴（partnerGone）那一道當場換回。
+ */
 export function uniformOff(k: Kernel, state: GameState, report: Report): ReportDraft[] | undefined {
   if (report.action === SHIFT_ACTION || !k.effects.has('undress')) return undefined
   const locks = worklocks(state)
@@ -124,15 +156,15 @@ export function uniformOff(k: Kernel, state: GameState, report: Report): ReportD
     }
     if (a === SHIFT_END_ACTION) armed = true
   }
-  if (!armed) return undefined
   // 標記報告當下：這一班到現在還有報告要開活動（launch）就先等；之後的報告看自己有沒有接著要開的
   const pending = report.action === SHIFT_END_ACTION ? state.reports.slice(Math.max(from, 0)).some((r) => (r.launch?.length ?? 0) > 0) : (report.launch?.length ?? 0) > 0
-  if (pending) return undefined
-  if (k.activity.active(state).length > 0) return undefined
+  const ended = armed && !pending && k.activity.active(state).length === 0
+  const off = ended ? locks : locks.filter(([actor]) => actor !== state.pc && partnerGone(k, state, actor))
+  if (off.length === 0) return undefined
   const changes: Change[] = []
   const lines: string[] = []
   const ctx = effectCtx(k, state, { source: 'builtin' })
-  for (const [actor, id] of locks) {
+  for (const [actor, id] of off) {
     const res = k.effects.resolve([{ kind: 'undress', id, actor }], { ...ctx, actor })
     if (res.errors.length > 0) continue
     changes.push(...res.changes)

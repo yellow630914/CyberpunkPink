@@ -5,6 +5,8 @@ import type { Degree, GameState, GameTime, Kernel } from '../../core'
 import { addMinutes, effectCtx, meterOf } from '../../core'
 import type { NeedProgress } from './shift'
 import { chancesOf, jobBlock, needProgress, payBasis, wageOf } from './shift'
+import type { PartnerView } from './partner'
+import { partnersFor } from './partner'
 import type { JobEntry, LastShift, ModeDef, Pool } from './model'
 import { DEGREES, effectiveStage, facilityLabel, jobStateOf, jobsAt, openModes, stageHidden, workRules } from './model'
 
@@ -80,6 +82,8 @@ export interface JobView {
   options: ShiftOptionView[]
   /** 可以選的做法（沒有 modes 的工作是空的）；上班前要選一種，shift 的 mode 就是它的 id */
   modes: ModeView[]
+  /** 現在可以帶誰一起上班（M6-partner-work）：名冊上的人各一列，帶不了的寫第一個原因；沒有名冊是空的。shift 的 with 就是它的 id */
+  partners: PartnerView[]
   /** 現在不能做的原因（給玩家看的完整句子）；能做是 null */
   block: string | null
   /** 上一班的結果 */
@@ -145,6 +149,7 @@ export function jobView(k: Kernel, state: GameState, job: JobEntry): JobView {
     check: plan && chances ? { attr: plan.attr, ...(plan.skill ? { skill: plan.skill } : {}), dc: plan.dc, bonus: plan.bonus, chances } : null,
     shifts: js.shifts, hours: Math.floor(js.minutes / 60), stage: at + 1, stages, next: stages.find((s) => s.number === at + 2) ?? null, asked: js.asked,
     options: optionsOf(k, state, job, first, at), modes,
+    partners: partnersFor(k, state, job, job.stages[at]!),
     block: jobBlock(k, state, job), last: js.last,
   }
 }

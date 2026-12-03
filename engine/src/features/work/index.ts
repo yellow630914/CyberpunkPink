@@ -24,6 +24,10 @@
 // M4-venues：工作多讀 modes（人偶館的戴晶片與清醒；shift 的入口多收 mode）、cut（店家的分帳與晶片租金）、wage_formula（公式型的時薪）；
 //   amnesia 的那一班報告的 outcome 多 amnesia: true（共同記憶、性經歷之類聽 report.after 的功能要不要略過是它們的事）。對外多：modeCheck、hourlyWage、payBasis、openModes、hasModes。
 //
+// M6-partner-work（DOWNTIME 4.1d、4.1c；dev/adr/0021 第九節、W55）：shift 與 shiftBlock 多收 with（夥伴的 id，見 partner.ts）：他自己擲、錢另算一份給他（記在他 actor.ext.work，不進主角的帳）、
+//   那一班他 busy（by: work、note: 一起打工）、每天第一班親密度 +1、issue 的制服也換上；觸發點 work 的 where 多 with；jobView 多 partners；規則 work_rule 多 partner_affinity（40）；
+//   班中他離隊或不同意或有事，他那一道制服的鎖當場換回（uniform.ts 的 partnerGone）。報告：party 是他、timeline 多 work.partner（與 work.partner_roll）兩種拍子。
+//
 // 不在這裡（DOWNTIME 第 4 節）：4.1b 自己的店面、4.3 派別人去打工（M5）、契約人的收入歸屬（M4）、區域狀態的修正（這一步是 1）、小費與玩家寫做法的主動行動（AI_TASKS 3.13 第 2、5、6 步）。
 
 import type { Condition, ConditionCtx, ContentEntry, Feature, GridCtx, GridUse, Kernel } from '../../core'
@@ -40,7 +44,9 @@ export type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, ModeEver
 export { AMNESIA_RESIDUE, OPTION_PROMOTE, OPTION_STAY, chancesOf, checkPlan, hourlyWage, jobBlock, modeCheck, needProgress, payBasis, promoteEvent, promotionDue, shift, shiftBlock, wageOf } from './shift'
 export type { CheckPlan, NeedProgress, PayOpts } from './shift'
 export { jobView, jobsHere } from './view'
-export { SHIFT_END_ACTION, UNIFORM_OFF_ACTION, requireCondition, uniformBlock, uniformOf } from './uniform'
+export { PARTNER_EXT, PARTNER_NOTE, PARTNER_ROLL_TAG, PARTNER_TAG, blankPartner, partnerBlocks, partnerShift, partnerWeekEarned, partnersFor, readPartner, rosterMembers, weekOf } from './partner'
+export type { Money, PartnerRecord, PartnerShift, PartnerView } from './partner'
+export { PARTNER_BY, SHIFT_END_ACTION, UNIFORM_OFF_ACTION, partnerGone, partnerUniformBlock, requireCondition, uniformBlock, uniformOf } from './uniform'
 export type { UniformDef } from './uniform'
 export type { JobView, ModeView, ShiftOptionView, StageView } from './view'
 
