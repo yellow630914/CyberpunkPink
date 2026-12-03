@@ -55,6 +55,12 @@ export const NPC_BODY_FIELDS: Readonly<Record<string, readonly string[]>> = {
   face_shape: ['鵝蛋', '圓', '瓜子', '方', '心形', '長'],
 }
 
+/** 有級數的欄位（和 creation 的 BODY_GRADED 同一份）：條件 look 的 min／max 只收這些。 */
+export const NPC_BODY_GRADED: readonly string[] = ['bust_size', 'waist_size', 'hip_size', 'thigh_size', 'thigh_tone', 'foot_size', 'foot_arch', 'hand_size', 'finger_length', 'face_gender']
+
+/** 值在那一欄的第幾級（不在清單裡是 -1）。 */
+export const npcBodyIndex = (field: string, value: unknown): number => (typeof value === 'string' && Object.hasOwn(NPC_BODY_FIELDS, field) ? NPC_BODY_FIELDS[field]!.indexOf(value) : -1)
+
 /** 身材帶與抽到的機率（NPC_SYSTEM 13.9 節；勢力與職業的加權之後補）。 */
 export const FIGURES = [['纖細', 30], ['勻稱', 45], ['豐腴', 25]] as const
 export type Figure = (typeof FIGURES)[number][0]

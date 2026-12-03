@@ -24,7 +24,7 @@
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
 import { answerCreation as answerLifepath } from './creation'
-import { generateNpc, planRoster, takenNames } from './generate'
+import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
 import { installLife, lifeProblems } from './life'
 import type { Npc, NpcKind, PathRow } from './model'
@@ -497,21 +497,52 @@ export const npcsFeature: Feature = {
     })
 
     // 條件 look { field, value, who? }（M4-followups-2 第 11 項）：外觀詞條（CHARACTER 第 1 節、DATA 第 8 節 look）：欄位的詞條等於 value（欄位是陣列就包含 value）。
-    // 主角看建角寫的 actor.ext.profile.look，具名人與生成的人看他自己的 look；who 沒寫是這一次條件問的那個人（沒有就是主角）。沒有這個欄位、不認得的人不成立
-    k.conditions.register<Condition & { field: string; value: string; who?: string }>({
+    // 主角看建角寫的 actor.ext.profile.look，具名人與生成的人看他自己的 look；who 沒寫是這一次條件問的那個人（沒有就是主角）。沒有這個欄位、不認得的人不成立。
+    // 身體細節（M6-body；CHARACTER 1.2）：field 寫 'body.<欄位>'（例：body.bust_size）進 look.body；value 可以是一串、等於其中一個就成立，
+    // 有級數的欄位另可寫 min、max（照表的順序，和 creation 的條件 look_body 同一個意思；欄位表在 generate.ts 的 NPC_BODY_FIELDS）。主角與生成的人都讀得到，固定 NPC 與舊存檔沒有 body 就不成立
+    k.conditions.register<Condition & { field: string; value?: string | string[]; min?: string; max?: string; who?: string }>({
       kind: 'look', owner: OWNER,
-      validate: (raw) => [
-        ...(isText(raw.field) ? [] : ['field 要是外觀的欄位名']),
-        ...(isText(raw.value) ? [] : ['value 要是詞條（字串）']),
-        ...(raw.who === undefined || isText(raw.who) ? [] : ['who 要是人的 id']),
-      ],
+      validate(raw) {
+        const p: string[] = []
+        if (!isText(raw.field)) return ['field 要是外觀的欄位名']
+        if (raw.who !== undefined && !isText(raw.who)) p.push('who 要是人的 id')
+        if (!raw.field.startsWith('body.')) {
+          if (!isText(raw.value)) p.push('value 要是詞條（字串）')
+          if (raw.min !== undefined || raw.max !== undefined) p.push('min、max 只能用在身體細節（field 寫 body.<欄位>）')
+          return p
+        }
+        const sub = raw.field.slice(5)
+        if (!Object.hasOwn(NPC_BODY_FIELDS, sub)) return [...p, `field：身體細節沒有「${sub}」這個欄位（可以寫：${Object.keys(NPC_BODY_FIELDS).map((f) => `body.${f}`).join('、')}）`]
+        const inList = (v: unknown): boolean => npcBodyIndex(sub, v) >= 0
+        if (raw.value !== undefined) {
+          const list = Array.isArray(raw.value) ? raw.value : [raw.value]
+          if (list.length === 0 || !list.every(inList)) p.push(`value：${sub} 的選項是 ${NPC_BODY_FIELDS[sub]!.join('、')}`)
+        }
+        for (const side of ['min', 'max'] as const) {
+          if (raw[side] === undefined) continue
+          if (!NPC_BODY_GRADED.includes(sub)) p.push(`${side}：${sub} 沒有級數，只能用 value`)
+          else if (!inList(raw[side])) p.push(`${side}：${sub} 的選項是 ${NPC_BODY_FIELDS[sub]!.join('、')}`)
+        }
+        if (raw.value === undefined && raw.min === undefined && raw.max === undefined) p.push('要寫 value、min 或 max')
+        return p
+      },
       test(c, ctx) {
         const id = typeof c.who === 'string' ? c.who : (ctx.actor ?? ctx.state.pc ?? '')
         const a = own(ctx.state.actors, id) ? ctx.state.actors[id] : undefined
         const prof = a && isRecord(a.ext.profile) ? a.ext.profile : undefined
         const look = prof && isRecord(prof.look) ? prof.look : npcOf(k, ctx.state, id)?.look
+        if (c.field.startsWith('body.')) {
+          const sub = c.field.slice(5)
+          const v = isRecord(look?.body) ? (look.body as Record<string, unknown>)[sub] : undefined
+          const at = npcBodyIndex(sub, v)
+          if (at < 0) return false
+          if (c.value !== undefined && !(Array.isArray(c.value) ? c.value : [c.value]).includes(v as string)) return false
+          if (c.min !== undefined && at < npcBodyIndex(sub, c.min)) return false
+          if (c.max !== undefined && at > npcBodyIndex(sub, c.max)) return false
+          return true
+        }
         const v = look?.[c.field]
-        return Array.isArray(v) ? v.includes(c.value) : v === c.value
+        return Array.isArray(v) ? v.includes(c.value as string) : v === c.value
       },
     })
 
