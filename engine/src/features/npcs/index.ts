@@ -16,6 +16,7 @@
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）
 // 報告：npc.meet、npc.watch、各種互動（kind 都是 social）。
+// M6-npc-life：內容 npc_life（日子的列，lifeRows.ts）、效果 npc_news／npc_state、變更 npcs.life.cooldown／state／settings、lifeSettings／setLifeSettings；狀態 state.ext.npcs 多 cooldown、states、life。
 // M2-npc-life：內容 npc_life_rule（id: default）；效果 memory；變更 npcs.memory.*（add、edit、delete、keep）與 npcs.life.*（join、leave、move、news、attr）；
 //   掛鉤 report.before（照 8.1 節記一筆共同記憶，記成那份報告的最後一筆變更）、time.passed（順序 16：自己的日子與名單的變動）、rewind.keep（記憶留著）；
 //   報告 npc.life（downtime；有變化時一份，出事的帶 npc_life 的觸發點）、npc.memory（玩家的操作）；狀態 state.ext.npcs 多 memories、memSeq、news。

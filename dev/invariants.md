@@ -1286,3 +1286,19 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1015 | **導演自己的 ext 不被蓋掉**：事件視窗結算（含多段的中間那一段）的 `event_seed` 讓收尾與換段那一筆以套用之後的導演狀態為底；不擋的通知裡的 `event_seed` 併進這一回合最後那一筆整份寫回（每則各寫一份會互相蓋掉），所以同一回合兩則通知各長一件都留下、冷卻與上次的日子也在 | dev/adr/0021 W42 | `M6-director-seams`「不擋的通知事件的效果裡寫 event_seed」「兩則通知各自長出一件」「事件視窗的結果裡寫 event_seed」 |
 | 1016 | **掛點 `director.pool`（`{ state, scope, point } → EventLike[] \| void`）**：範圍擲中之後問一次（同一次走導演同一個範圍與觸發點只問一次）；回答換成不擋的事件，和資料裡的事件一起過同一條流程（內容篩選、`where`、`when`、`requires`、權重、類型平衡）、抽一件；被挑中的效果當場結算、一份 `event.notice`（帶範圍與觸發點）；`repeat_days` 不寫就沒有冷卻（範圍的不套用）；範圍的機率與冷卻照舊管 | dev/adr/0021 W34 | `M6-director-seams`「替身回一筆合成候選」「問的是 { scope, point }」「權重照寫的」「repeat_days」 |
 | 1017 | **回答格式不對的一筆略過、不丟錯；沒有人回答時逐位元組照舊**：`id` 要是「功能:…」（小寫英文開頭）、`scope` 要是被問的範圍、`weight` 要有（0 以上）、`notice` 要是物件陣列、表頭欄位照事件的格式，重複的 id 先答的算；`notice` 結算不成立的不放行、不記冷卻；沒裝、沒答、答了別的範圍時候選、報告與導演的狀態和沒掛一模一樣；被每回合上限擠到下一回合的合成候選存在通知佇列，下次再問一次那個功能，還要給才放 | dev/adr/0021 W34 | `M6-director-seams`「格式不對的一筆略過」「沒有人回答」「被每回合上限擠到下一回合」「效果格式不對」 |
+
+
+## M6-npc-life（dev/work/M6-npc-life.md；NPC_SYSTEM 9.1、9.2 節；DATA 第 4 節；dev/adr/0021 W41、W50；測試 `engine/tests/features/M6-npc-life.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1042 | **內建的六列是資料、數字照 `npc_life_rule`**：`lifeRowsOf` ＝ 內建列（`defaultRows(規則表的 life)`，順序 job、injured、arrested、debt、sink、implant）加內容 `npc_life` 的列（同 id 蓋掉、新的接後面）；被捕的機率是 `p` 的式子；用內建的列跑，M2-npc-life 的測試原樣過 | NPC_SYSTEM 9.1；工單「行為不變」 | `M6-npc-life`「內建的列」；`M2-npc-life` 原樣過 |
+| 1043 | **每一列各擲一次、抽數固定**：每個人每個三天用「種子、id、日子」的亂數，照列的順序每一列先抽好自己的數（機率一個，另依 job、promote、condition.days、sink、implant 各多一個），條件成不成立都先抽；不擲的：who 對不上、帶被關掉的標籤、cooldown 之內、requires 不成立、intimate 被擋；被篩掉的列不留任何記錄（近況、冷卻、貼文） | NPC_SYSTEM 9.1 | `M6-npc-life`「例子」「擲的規則」「固定亂數」 |
+| 1044 | **intimate 的列**：同一個人同一次擲最多生效一列（照表的順序，被冷卻擋住的讓給下一列）；親密度到專情的門檻（`npcLifeIntimate`，預設 60，`null` 關）時一列都不擲（包括旗標解鎖的列）；沒標 `intimate` 的不受管 | NPC_SYSTEM 9.1、9.2 | `M6-npc-life`「同一次擲」 |
+| 1045 | **`cooldown_days`**：那個人那一列生效之後記 `state.ext.npcs.cooldown[npc][row] = 到期的總分鐘`，到期之前不擲、到期那一刻可以擲；同一次推演裡跨好幾個三天也算；沒生效的不記 | NPC_SYSTEM 9.2 | `M6-npc-life`「cooldown_days: 6」 |
+| 1046 | **存檔規則三項**：`lifeSettings` 的現值先看玩家調過的（`state.ext.npcs.life`）、再看 `state.rules` 的選填鍵（壞的值不算）、最後是預設（3、10、60；給了 `k` 時前兩項的預設看規則表）；`setLifeSettings` 夾在範圍內（幾天 0 或 1～14、補擲 0～30、專情 0～100 或 `null`），報告 `npc.life_rules`（system）；`npcLifeEvery: 0` 整個停住（名單的變動也停）、改回之後不補之前停掉的；補擲上限照 `npcLifeCatchup`（0 就是不擲） | NPC_SYSTEM 9.1；W50 | `M6-npc-life`「存檔規則三項」 |
+| 1047 | **結果**：`news` → 近況（6 則上限）；`feed` → 效果 `feed`（`$self` 換成那個人；有人註冊才給，時間用那一次擲的點）；`state` → `npc_state`；`effects` → `k.effects`（內建的來源，`$self` 換成那個人）；`spawn` → `event_seed { id, p }`（有人註冊才給）；`flag` → `flag` 變更（`nl:`），同一次推演裡後面的列看得到；沒有人註冊 feed、event_seed 時照擲、只是不排貼文不長事件 | NPC_SYSTEM 9.2；DATA 第 4 節 | `M6-npc-life`「例子」「擲的規則」 |
+| 1048 | **載入擋下**：日子的列 `flag` 與 `effects` 裡的旗標只能 `nl:` 開頭；列上或 `result` 上寫 `counters`、`effects` 放 `counters`、`start_quest` 一律擋；`id` 要 `nl_` 開頭；p、who、requires、tags、cooldown_days、result 欄位與封閉鍵、效果在封閉清單裡（含格式）、條件看得懂，錯一列整批不收 | NPC_SYSTEM 9.2「不在背景推進任務線」 | `M6-npc-life`「載入檢查」 |
+| 1049 | **`npc_news { npc, text }`**：進那個人的近況，第 7 則擠掉最舊的；查不到的人整筆落空並提醒；`ai: false` | W41；NPC_SYSTEM 9.1 | `M6-npc-life`「效果 npc_news、npc_state」；`M2-fix-bugs` B022 |
+| 1050 | **`npc_state { npc, name, hours }`**：記 `state.ext.npcs.states[npc][name] = 到期的總分鐘`（同名換新期限、寫入時順手清掉到期的）；`name` 是「外出」時到期之前 `whereIs`／`npcsHere` 把他當成不在出沒地、到期恢復；`ai: false`；存讀之後還在 | W41 | `M6-npc-life`「效果 npc_news、npc_state」；`M2-fix-bugs` B022 |
+| 1051 | **`lifeDraft` 仍是純函式**：有列中了（近況、效果、旗標、冷卻）也不改狀態；`leave` 只對名冊上的人、要有 `roster.leave` 變更；誰會過日子多了「主角持約的契約人」（有 `contract` 條件時）；`npcs` 只 import `'../../core'` | NPC_SYSTEM 9.1 | `M6-npc-life`「lifeDraft 是純函式」「契約人」「leave」；`layers` |

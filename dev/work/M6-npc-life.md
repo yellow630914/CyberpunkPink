@@ -39,3 +39,22 @@ M6-npc-rel（同一個資料夾，依序）。
 ## 完成時回報
 
 改了哪些檔、測試結果、三個存檔規則要不要進核心的 `SaveRules`（建議與理由）、NPC_SYSTEM 9.1、9.2 與 UI 15.1 要跟著改的句子。
+
+## 做完了
+
+- 改了：`engine/src/features/npcs/`（新 `lifeRows.ts`；改 `life.ts`、`model.ts`、`index.ts`）、`engine/tests/features/M6-npc-life.test.ts`（新，40 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `npc_news`、`npc_state`）、`dev/invariants.md`（1042～1051）。`lifeRules.ts` 沒動。
+- 測試：M6-npc-life 40／40；M2-npc-life、M2-npcs、M2-npc-interact、M6-npc-rel、M2-fix-bugs、M4-creation-lifepath、M5-social、M2-roster、layers、whitebox 全套（1175）全過；`npx tsc --noEmit` 0 錯（M6-director-seams 那邊測試檔的兩個 delete 型別錯誤是它的，不是這張的）。
+- 重點讀法（暫定）：
+  - 內建列從 `npc_life_rule` 讀數字（所以 M2 的測試原樣過）；內容 `npc_life` 的同 id 蓋掉內建的、新 id 接在後面（不是「有給就整個取代內建」）。
+  - 抽數：每一列照形狀固定抽（機率、錢、升階、受傷天數、沉溺量、義體屬性），順序與舊程式一樣；所以舊結果逐位元組相同，但在中間插一列會讓後面的列換結果（和舊程式的性質一樣）。
+  - 內建列的「這個人適不適用」（已受傷、已被捕、財富、沉溺 40 以上、屬性到頂）寫在封閉鍵 `condition`、`sink`、`implant` 的處理裡；多出來的封閉鍵：`condition { id: injured|arrested|debt, days?, wealth_max? }`、`sink { min, gain, max }`、`near_sink { at }`、`implant { attr_max }`（工單只列了 job、promote、leave、near_sink）。有封閉鍵的列，一個都沒生效就算沒中（不留近況、不記冷卻）。
+  - `requires` 收條件、一串條件、`{ flags, flags_any, flags_none }` 簡寫；字串 `$self` 換成那個人（條件、效果、貼文都適用）。`p` 的 `of`：rival_hostility、sink、affinity。
+  - `result.news` 是完整的一句話（報告照原樣用）；內建列的近況沒有主詞（照舊），報告句加名字。
+  - 貼文、事件長出：`feed`、`event_seed { id, p }` 只往效果送，`p` 由 event_seed 自己擲；效果時間用那一次擲的時間點。
+- 回報：
+  - **三個存檔規則要不要進核心的 `SaveRules`：建議要。** 現在放 `state.rules` 的選填鍵行不通：核心的 `sanitizeRules` 重建整個物件、不認得的鍵存讀就丟掉，`rules` 變更也只收 `state.rules` 裡已有的鍵。所以 npcs 暫時：玩家調的存 `state.ext.npcs.life`（優先），讀 `state.rules.npcLife*` 當第二順位（核心補了鍵之後生效），再來是預設。建議核心加 `npcLifeEvery`（預設 3、0～14）、`npcLifeCatchup`（10、0～30）、`npcLifeIntimate`（60、`null` 或 0～100）進 `SaveRules`／`DEFAULT_RULES`／`sanitizeRules`；之後 `setLifeSettings` 改成回 `{ op: 'rules', patch }`、拿掉 `npcs.life.settings` 與 `ext.npcs.life`（存檔遷移：把 ext 的值搬進 rules）。型別已用 `declare module '../../core'` 補在 `SaveRules` 上。
+  - 9.1 的八列只做了六列：被挖走（要名冊的忠誠條件）與有了一段關係（要傾向資料）舊程式就沒擲，放進預設會讓有名冊的既有測試多出隨機離隊；`leave` 封閉鍵與格式都做好了（名冊上的人、要有 `roster.leave` 變更才生效，沒有實際的名冊變更時略過），內容或 M6-data-rules 補 `nl_poached`（`requires` loyalty 最大 30、`p` 0.1、`who` 名冊）與 `nl_relation`（`intimate`、`tags`）就行。`roster.leave` 這個變更目前只送 `{ op, who }`，roster 的 `leaveChanges` 還會帶旗標，要不要同步請 roster 那邊定。
+  - 9.2 的例子要改的句子：`requires` 的 `intimacy`（NPC 對另一位 NPC 的親密度）目前沒有條件可用，只有對主角的 `affinity`——例子的 `intimacy: { ray: { min: 20 } }` 要嘛補條件、要嘛改寫；`feed` 的 `who: "nana"` 改寫成 `$self` 也行（已支援）。
+  - 9.1 要補：存檔規則放哪（暫時 `state.ext.npcs.life`，核心收進去之後是 `SaveRules`）；多了「`外出`」標記讓「今天在哪」不在出沒地；契約人靠 `contract` 條件問。
+  - UI 15.1「遊戲」分頁的三個數字：畫面讀 `lifeSettings(state, k)`、寫 `setLifeSettings(k, state, patch)`（回報告 `npc.life_rules`）；數字的欄位名 `npcLifeEvery`、`npcLifeCatchup`、`npcLifeIntimate`。
+  - 「日子把他當成不在出沒地」我只接到 `whereIs`／`npcsHere`（`absent`）；日子本身仍然會擲外出的人（沒有規格說要停）。

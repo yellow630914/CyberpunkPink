@@ -168,7 +168,7 @@ function fightProblems(x: Ctx, kind: 'combat' | 'netfight', raw: unknown, path: 
   const allowed = kind === 'combat' ? ['foes', 'defeat', 'map', 'grade'] : ['foes', 'defeat', 'region', 'grade']
   for (const key of Object.keys(raw)) if (!allowed.includes(key)) x.p.push(`${path}.${key}：不認得（${kind} 只有 ${allowed.join('、')}）`)
   if (raw.defeat !== undefined && !isText(raw.defeat)) x.p.push(`${path}.defeat：要是戰敗事件的 id`)
-  else if (raw.defeat !== undefined && x.refs && x.k.content.hasKind('event') && !x.k.content.has('event', raw.defeat as string)) x.p.push(`${path}.defeat：查不到戰敗事件 ${String(raw.defeat)}`)
+  else if (raw.defeat !== undefined && x.refs && x.k.content.hasKind('defeat_event') && !x.k.content.has('defeat_event', raw.defeat as string)) x.p.push(`${path}.defeat：查不到戰敗事件 ${String(raw.defeat)}`)
   if (raw.map !== undefined) {
     if (!isText(raw.map)) x.p.push(`${path}.map：要是場地（special_map）的 id`)
     else if (x.refs && !x.k.content.has('special_map', raw.map)) x.p.push(`${path}.map：查不到場地 ${raw.map}`)

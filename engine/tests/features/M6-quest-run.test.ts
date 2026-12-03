@@ -30,13 +30,12 @@ const BLOCKS = [
 ]
 const DISTRICTS = [{ id: 'd_old', name: '舊城' }]
 const ENEMIES = [{ id: 'en_thug', name: '打手' }]
-const EVENTS = [{ id: 'df_any' }]
 const COMMISSIONS = [{ id: 'cm_lian', series: 'fx_t' }]
 const SKILLS = [{ id: 'persuade', name: '說服', attr: 'charm', desc: '說服。' }]
 const DEFEATS = [{ id: 'df_any', name: '醒在巷子裡', kind: 'generic', factions: [], fails_commission: false, default: true, versions: { default: { text: '你醒來的時候人在巷子裡。', effects: [] } } }]
 const SUPPORT: ContentPack = {
   id: 'run_support',
-  content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS, event: EVENTS } as unknown as ContentPack['content'],
+  content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS } as unknown as ContentPack['content'],
 }
 const DEFEAT_PACK = { id: 'run_defeat', content: { defeat_event: DEFEATS } } as unknown as ContentPack
 
@@ -53,7 +52,7 @@ const recorder = (k: Parameters<NonNullable<Feature['install']>>[0], kind: strin
 const STUBS: Feature = {
   id: 'run_stubs',
   install(k) {
-    for (const kind of ['block', 'district', 'event']) k.content.defineKind({ kind, owner: 'run_stubs', ...INERT })
+    for (const kind of ['block', 'district']) k.content.defineKind({ kind, owner: 'run_stubs', ...INERT })
     k.content.defineKind({ kind: 'enemy', owner: 'run_stubs', ...INERT })
     k.content.defineKind({ kind: 'commission', owner: 'run_stubs', ...INERT })
     k.meters.define({ kind: 'rep', owner: 'run_stubs', name: '信譽', min: 0, max: 100, start: 0, keyed: 'none' })
@@ -697,6 +696,20 @@ describe('combat：開戰、交回、戰敗（DATA 14.4；ADR 0021；dev/adr/001
     expect(nodes(g).f).toBe('done')
     expect(windowOf(g.state)).toBeNull()
     expect(flagOn(g, 'fx_won')).toBe(false)
+  })
+
+  it('combat.defeat 的載入檢查查戰敗事件（defeat_event）：事件（event）種類同時裝著也不受影響', () => {
+    const both = { id: 'run_event_kind', content: { event: [{ id: 'ev_other' }] } } as unknown as ContentPack
+    const stub: Feature = { id: 'run_event_stub', install: (k) => k.content.defineKind({ kind: 'event', owner: 'run_event_stub', ...INERT }) }
+    const load = (defeat: string) => () => makeGame({
+      features: [STUBS, stub, questFeature, TEST_COMBAT, defeatFeature],
+      content: [SUPPORT, DEFEAT_PACK, both, { id: 'run_quests', content: { quest: [line([fight({}, { defeat })])] } } as unknown as ContentPack],
+    })
+    // 只在 defeat_event 裡有的 id：兩種內容都裝時照樣載入
+    expect(load('df_any')).not.toThrow()
+    // 只在事件（event）裡有的 id：戰敗那邊讀不到，要擋下
+    expect(load('ev_other')).toThrow('查不到戰敗事件 ev_other')
+    expect(load('df_nope')).toThrow('查不到戰敗事件 df_nope')
   })
 
   it('打輸而沒寫 fail：接受戰敗之後回到任務點（視窗關掉、點還開著）', async () => {
