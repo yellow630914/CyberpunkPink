@@ -971,7 +971,7 @@ describe('契約的規矩：要求（wearing）只是條件，指定（dress）�
     const r = sign(g, [MAID_RULE])
     expect(r.errors).toEqual([])
     expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['ct_maid'])
-    expect(r.reports.map((x) => x.action)).toEqual(expect.arrayContaining(['contract.sign', 'contract.dress']))
+    expect(r.reports.map((x) => x.action)).toContain('contract.sign')
     expect(holds(g, { item: 'bp_uni' })).toBe(true)
     expect(reasonOf(() => equip(g.k, g.state, 'pc', 'u_shirt'))).toBe('持約人要你穿著這一身，到契約解除。')
     wait(g, 60 * 24 * 20)

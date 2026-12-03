@@ -58,7 +58,7 @@
 
 #### 2.2.0 身體條件 `look_body`（暫定，M6-body 實作）
 
-`{ kind: 'look_body', who?, field, eq?, min?, max? }`：讀一個人的 `look.body` 欄位（[CHARACTER](CHARACTER.md) 1.2 節；值是表上的中文詞，暫定）。`field` 是十四欄之一；`who` 沒寫是主角；`eq` 是一個值或一串值（任一）、`min`／`max` 是級數的下限與上限（含）。`min`／`max` **只給有級數的欄位**，寫在形狀類是載入錯誤。**讀不到值（欄位沒選過、`who` 不是有 `look.body` 的人）就不成立**，`min`、`max` 也一樣；沒選過的有級數欄位不套預設值。目前 `who` 只讀得到有 `profile` 的角色（主角）；NPC 的 `look.body` 要走 `npcs` 的 `look` 條件的點號寫法 `field: "body.bust_size"`（M6-body 補做中）。AI 可以用。
+`{ kind: 'look_body', who?, field, eq?, min?, max? }`：讀一個人的 `look.body` 欄位（[CHARACTER](CHARACTER.md) 1.2 節；值是表上的中文詞，暫定）。`field` 是十四欄之一；`who` 沒寫是主角；`eq` 是一個值或一串值（任一）、`min`／`max` 是級數的下限與上限（含）。`min`／`max` **只給有級數的欄位**，寫在形狀類是載入錯誤。**讀不到值（欄位沒選過、`who` 不是有 `look.body` 的人）就不成立**，`min`、`max` 也一樣；沒選過的有級數欄位不套預設值。目前 `who` 只讀得到有 `profile` 的角色（主角）；NPC 的 `look.body` 要走 `npcs` 的 `look` 條件的點號寫法 `field: "body.bust_size"`。AI 可以用。
 
 #### 2.2.1 穿著條件 `wearing`（暫定，M6 實作）
 
