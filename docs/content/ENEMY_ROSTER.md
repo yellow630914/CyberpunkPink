@@ -4263,7 +4263,7 @@
 | 「辣椒」 | `fc_honey` ③ | `en_honey_firebrand` | II 首領 | 現實 | 金恩雅 | `lesson` |
 | 紅棍「鐵扇」 | `fc_rouge` ⑤ | `en_rouge_redpole` | II 首領 | 現實 | — | `ransom` |
 | 黑拳王「齒輪」 | `fc_chrome` ① | `en_chrome_brawler` | III 精英 | 現實 | — | `chrome` |
-| 「熔爐」 | `fc_chrome` ③ | `en_chrome_officer` | III 首領 | 現實 | 葛蕾塔 | `chrome` |
+| 「熔爐」 | `fc_chrome` ④ | `en_chrome_officer` | III 首領 | 現實 | 葛蕾塔 | `chrome` |
 | 副長「霞」 | `fc_tokko` ④ | `en_tokko_captain` | II 首領 | 現實 | — | `lesson` |
 | 「第七代」 | `fc_tokko` ④ | `en_tokko_captain` | II 首領 | 現實 | 鬼塚凜 | `lesson` |
 | 「回聲」 | `fc_whisper` ③ | `en_whisper_ferryman` | III 首領 | 內海 | 回聲 | `communion` |
