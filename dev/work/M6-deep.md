@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `deep`：一趟潛水——從牆進來、海域（d8）與海況（d8）、每個海域兩層、首領與沉積、敵人的抽法（碎片與深海的生物）、60 以上溫和、第一層一成機會的浮點、海域最後的三選一（上浮、跟著海流、去群落）、深度、戰敗、過牆的標記。八個海域的地形在 M6-deep-seas。
 - 規格出處：CYBERSPACE 8.6 節（全部，地形那一欄除外）、8.1 節（生成、密度表深海那一列、壓力條、帶出去才算數）、8.7 節（雙形象、記號）；NETRUNNING 第 7 節；DATA 第 10 節（`deep` 的欄位、`net_region` 的 `deep` 樣本）、6.2 節（碎片的格式）；dev/adr/0021 第十節「深海」、W64～W70。
-- 可以改的路徑：`engine/src/features/deep/`（新）、`engine/src/features/index.ts`（加 `deepFeature`，排在 `wreckFeature` 之後）、`engine/tests/features/M6-deep.test.ts`（新）、dev/invariants.md（1100～1114）。
+- 可以改的路徑：`engine/src/features/deep/`（新）、`engine/src/features/index.ts`（加 `deepFeature`，排在 `wreckFeature` 之後）、`engine/tests/features/M6-deep.test.ts`（新）、dev/invariants.md（1158～1172）。
 - 可以用的介面：netrun 的活動（`launch`，`setup.region`）、`netrun.round`／`netrun.close`／`netrun.foe_ref`／`netrun.finish_request`、M6-netrun-sink 的 `sink` 區；`k.battle.on('battle.start')`（記 `origin.ext.defeat_event`、`ext.habit`，照 curtain 的做法）、`k.battle.modifier`（`ai_target_pct`）、`activity.end`（戰敗被接受）；`k.activity.define`（活動 `deep`，wreck 交接用）、`k.activity.allow('dive', 'commit:deep.', 'deep')`；`k.grid.usesOf`；`k.content`（`rogue_ai` 內容的 `filter` 標籤、敵人的 `fragment`）；`tagsAllowed`；`actor.condition` 變更（`habit:`）；`sinkUpChanges`。
 - 不可以做的事：不改核心、不改 netrun；不做「更深的地方」（沉溺 100 的中間人）；不寫八種地形（M6-deep-seas）；不 import wreck、colony；共同的規定見 dev/work/M6-plan.md。
 

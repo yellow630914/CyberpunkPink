@@ -11,7 +11,7 @@
 7. **wreck 的 ready 寬容**：預設 reef_rule.events 用了 hostility、load、sink，拿掉 character 或 security 時 ready 丟錯（tests/smoke/m2-world 的 5 條舊紅）。
 8. **deep_rule.dream_foe 預設**：程式預設 `en_deep_dream`、ENEMY_ROSTER 是 `en_deep_drift`，統一成 `en_deep_drift`（程式與 DATA 一起改）。
 9. **evergleamView 補兩句**（M6-ui-evergleam 留）：`tollBlock`（往下一層被帳擋住的原因）、`stayLine`（留一會兒的完整說明），ui 之後換掉照抄的字。
-10. **永晝園歡迎回來廳補血**：規格是**每場**戰鬥開場全隊 +10%，程式只在第一場（M6-evergleam 審出）；照規格改，不變式 1148 跟著改。
+10. **永晝園歡迎回來廳補血**：規格是**每場**戰鬥開場全隊 +10%，程式只在第一場（M6-evergleam 審出）；照規格改，不變式 1207 跟著改。
 
 不改：環礁子網的 where（沒有環礁子網 id，內容問題）、nl_relation（缺值）、垃圾滑道的 area 條目（缺 id）——列入收尾的使用者決定。
 

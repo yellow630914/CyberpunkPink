@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：身體細節的分類 `look.body`（TS 系統的前置）：建角第 1 步收、NPC 生成時抽、條件 `look_body`、效果 `body_step`（一次性逐級改主角的身體）。
 - 規格出處：CHARACTER 1.2 節（十四個欄位與可選值）；DATA 第 8 節（`look.body`、`{欄位}_text`）；NPC_SYSTEM 1.2、4.3、13.10 節（生成時的身材帶與句子）；BOND_QUESTS 莫雷蒂線第 2 步「關於這個身體變化」；PLAN 3.1 節；dev/adr/0021 第七節、W51、W52。
-- 可以改的路徑：`engine/src/features/creation/`（`model.ts` 的 `CreationLook` 與 `lookBlock`、`catalog.ts` 的選項清單、新檔 `body.ts` 改名不衝突即可（現有的 `body.ts` 是第 6、8、9 步：新檔用 `lookBody.ts`）、`index.ts`）、`engine/src/features/npcs/`（**只有生成**：`generate.ts` 抽 `look.body`；`model.ts` 的 `Look` 型別多 `body`）、`engine/tests/features/M6-body.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `body_step`）、dev/invariants.md（1052～1059）。
+- 可以改的路徑：`engine/src/features/creation/`（`model.ts` 的 `CreationLook` 與 `lookBlock`、`catalog.ts` 的選項清單、新檔 `body.ts` 改名不衝突即可（現有的 `body.ts` 是第 6、8、9 步：新檔用 `lookBody.ts`）、`index.ts`）、`engine/src/features/npcs/`（**只有生成**：`generate.ts` 抽 `look.body`；`model.ts` 的 `Look` 型別多 `body`）、`engine/tests/features/M6-body.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `body_step`）、dev/invariants.md（1053～1060）。
 - 可以用的介面：creation 的草稿與 `profile.look`（`actor.ext.profile.look`）；npcs 的 `generateNpc`、身材帶（`body`：masc、fem、andro 與纖細、勻稱、豐腴）、固定亂數；`k.effects.register`、`k.conditions.register`；`actor.ext` 的變更（`actor.ext`）。
 - 不可以做的事：不改核心；不做 TS 系統（療程、生殖器拆裝、改性別）；不做 NPC 的 `body_step`；不改既有 `look` 的其他部位；共同的規定見 dev/work/M6-plan.md。
 
@@ -64,7 +64,7 @@ M6-npc-life（同一個資料夾 `features/npcs`，依序）。
 
 ## 補（總指揮追加：NPC 的身體條件與 `pick`）
 
-- 改了：`engine/src/features/npcs/index.ts`（條件 `look`）、`npcs/generate.ts`（匯出 `NPC_BODY_GRADED`、`npcBodyIndex`）、`engine/src/features/creation/lookBody.ts`（`body_step` 加 `pick`）、`engine/tests/features/M6-body.test.ts`（34 → 45 條）、`dev/invariants.md`（1055、1057、1059 的字）。
+- 改了：`engine/src/features/npcs/index.ts`（條件 `look`）、`npcs/generate.ts`（匯出 `NPC_BODY_GRADED`、`npcBodyIndex`）、`engine/src/features/creation/lookBody.ts`（`body_step` 加 `pick`）、`engine/tests/features/M6-body.test.ts`（34 → 45 條）、`dev/invariants.md`（1056、1058、1060 的字）。
 - **NPC 的身體條件**：不加新條件，npcs 的 `look` 認 `field: 'body.<欄位>'`（例 `body.bust_size`）。`value` 可以是一個值或一串；有級數的欄位另可寫 `min`、`max`（順序照 `NPC_BODY_FIELDS`，和 creation 的 `look_body` 同一個意思）。主角（讀 `profile.look.body`）與生成的人（讀 `look.body`）都讀得到；固定 NPC、舊存檔沒有 `body` 的人、沒有那個欄位的人一律不成立。載入檢查：欄位不在表上、值不在清單、形狀類寫 `min`／`max`、三樣都沒寫、非身體欄位寫 `min`／`max` 都是錯誤；原本 `value` 是字串的舊寫法不變。
 - **`look_body` 的 `who` 指 NPC**：照舊，對沒有 `profile` 的人回 false（creation 不讀 npcs 的資料）；內容要比 NPC 的身體就用 `look` 的點號寫法，比主角兩個條件都行。
 - **`body_step` 的 `pick`**：`{ kind: 'body_step', pick: { from: [欄位…], n: 整數 | [最少, 最多] }, dir: 1 | -1, seq?, text? }`。與 `field` 擇一；要 `dir`、不能用 `to`；`from` 只收有級數的欄位、不重複、至少一個；`n` 在 1 到 `from` 個數之間。從 `from` 裡「這一步還走得動的」格子，用固定亂數（存檔種子＋`from`＋`seq`；`seq` 沒寫用報告的序號，同一份報告有好幾筆 `pick` 要帶不同的 `seq`，和 `event_seed` 同一個做法）挑 `min(n, 可挑的格數)` 個，各走一級；全部都到頭整筆跳過並記一行「胸的大小、臀的大小、臉的陽剛↔女性化都已經到頭了，身體沒有變。」。挑的結果由 clamp 存進內部欄位 `picked`（資料不能寫，寫了是格式錯誤）；報告一行：「身體變了：臀的大小從中變成大、臉的陽剛↔女性化從中性變成偏女性化」。

@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `colony`：深海的群落（手工的網內地圖，資料）——從海域的最後走過去、在群落裡走、回來接著海流的選擇；居民（流竄 AI）的門給任務線的 `rogue` 開頭；園門（M6 只開門町與湯屋街兩扇）；觸發點。
 - 規格出處：CYBERSPACE 8.6 節「生成的海域與群落」、8.9 節「怎麼進去」與「M6 的範圍」的入口那一列；NPCS 8.3 節（四個群落）；QUESTS 流竄 AI 的開頭的共同條件；LURE_EVENTS（觸發點的範圍）；dev/adr/0021 第十節「群落」、W80～W82。
-- 可以改的路徑：`engine/src/features/colony/`（新）、`engine/src/features/index.ts`（加 `colonyFeature`，排在 `deepFeature` 之後）、`engine/tests/features/M6-colony.test.ts`（新）、dev/invariants.md（1125～1132）。
+- 可以改的路徑：`engine/src/features/colony/`（新）、`engine/src/features/index.ts`（加 `colonyFeature`，排在 `deepFeature` 之後）、`engine/tests/features/M6-colony.test.ts`（新）、dev/invariants.md（1183～1190）。
 - 可以用的介面：dive 的內容種類 `net_site`（只讀格式、多讀欄位 `colony`）；`k.activity.define`（活動 `colony`）、`k.activity.allow('dive', 'commit:colony.', 'colony')`；核心的格子地圖（`map.open`、`map.at`、`gridHere`）、`k.grid.usesOf`；報告的 `triggers`；條件 `tendency_tag`（npcs 或 lewd 註冊；有才問）、角色的 `sink`；`k.content`（`rogue_ai` 的 `axis`、`filter`）；`tagsAllowed`。
 - 不可以做的事：不改核心、不改 dive、不改 deep；不寫群落的手工地圖內容（測試資料）；居民不戰鬥；園門的那一頭（永晝園）是 M6-evergleam 的事：這一張只放格子標記與判斷「開不開」；共同的規定見 dev/work/M6-plan.md。
 
@@ -48,4 +48,4 @@ M6-deep。
 - **2. 往固定子網的路**（W111）：入口那一格 `usesOf` 列每一個 `route.from` 是這個群落的 `net_map`：「前往<名字>」；`requires` 不成立灰掉（`k.conditions.explain`）；沒有人定義 `net_map` 就不列。點了 → `launch` 活動 `netrun`，`setup: { fixed: <id>, route: true }`（前面那一段隨機的深海路由 netrun 生成，QUESTS 第 2756 行）。
 - **3. 回來**：`activity.end kind netrun`、origin 是群落發的這一趟 → 人回到群落入口那一格（netrun 收掉地圖時把 `maps.at` 清成空的，這裡給 `map.at` 指回群落的實例）。戰敗、拔線、登出都一樣回到入口（深海的戰敗規則是 deep 的事；群落只負責把人放回來）。
 - **4. 放行**：活動 `colony` 的放行清單要涵蓋 netrun 那一趟裡的報告（`commit:netrun.`、`grid.`、`commit:grid.`、戰鬥、事件、戰敗、場景、自由行動；園門開永晝園本來也要）。
-- 驗收多：群落入口列「前往<固定子網>」、`requires` 不成立灰掉、沒有 `net_map` 時不列；走完（真的 netrun）回到群落入口、`colony` 還在、deep 還在三選一；`placeMatch({ where: 'net', net: <群落> })` 在群落裡成立、離開之後不成立。不變式照原本的範圍（1125～1132）。
+- 驗收多：群落入口列「前往<固定子網>」、`requires` 不成立灰掉、沒有 `net_map` 時不列；走完（真的 netrun）回到群落入口、`colony` 還在、deep 還在三選一；`placeMatch({ where: 'net', net: <群落> })` 在群落裡成立、離開之後不成立。不變式照原本的範圍（1183～1190）。

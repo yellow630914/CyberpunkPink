@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：帶夥伴一起打工（使用者 2026-12-02 第 13 點；設計書沒有，照 0021 W55 的暫定讀法，**派工前總指揮確認使用者對「要使用者先定的事」第 2 題的裁決**）；有制服的打工夥伴也換制服（使用者 2026-12-03）；確認三份成人打工的第三階段條件寫得出來。
 - 規格出處：DOWNTIME 4.1、4.1a、4.1c、4.2 節；NPC_SYSTEM 10.0 節（隊伍與同行）；EVENTS 3.1 節（觸發點 `work`）；dev/work/M5-closeout-notes.md「## M6」第 3 點；dev/adr/0021 第九節、W55、W92。
-- 可以改的路徑：`engine/src/features/work/`（`shift.ts`、`model.ts`、`view.ts`、`index.ts`）、`engine/tests/features/M6-partner-work.test.ts`（新）、dev/invariants.md（1072～1077）。
+- 可以改的路徑：`engine/src/features/work/`（`shift.ts`、`model.ts`、`view.ts`、`index.ts`）、`engine/tests/features/M6-partner-work.test.ts`（新）、dev/invariants.md（1110～1115）。
 - 可以用的介面：work 既有的 `shift`、`shiftBlock`、`checkPlan`、`wageOf`、`jobView`、觸發點 `work`；核心 `busyBy` 與 `actor.condition` 的 `by`／`note`；`meterOf`（`affinity`）、條件 `in_roster`、`in_party`、`npc_here`；M6-dress 的效果 `dress`／`undress`（`actor` 是夥伴）；`tagsAllowed`；`rollCheck`。
 - 不可以做的事：不改核心；不改 director（觸發點的 `where.with` 讓事件讀，cast 怎麼用寫進回報）；不改派工（`away`）；不寫成人事件的內容；共同的規定見 dev/work/M6-plan.md。
 
@@ -41,7 +41,7 @@ M6-dress（夥伴換制服；同一個資料夾 `features/work`，依序）。
 - `engine/src/features/work/shift.ts`：`shift`、`shiftBlock` 多最後一個參數 `withId`；`checkPlan` 多選填的 `actor`（預設主角）。不帶人的路徑一個位元組都沒變。
 - `engine/src/features/work/uniform.ts`：`issueEffect`／`issueDress` 多選填的夥伴（鎖 id `work:<打工>:<夥伴>`、`actor` 是他）、`partnerUniformBlock`（own）、`partnerGone`、`uniformOff` 多「提早走的夥伴當場換回」。
 - `engine/src/features/work/model.ts`：`work_rule` 多 `partner_affinity`（預設 40，−100～100 的整數）。`view.ts`：`jobView.partners`。`index.ts`：匯出與檔頭說明。
-- `engine/tests/features/M6-partner-work.test.ts`（新，47 條）、`dev/invariants.md`（1072～1077）。
+- `engine/tests/features/M6-partner-work.test.ts`（新，47 條）、`dev/invariants.md`（1110～1115）。
 
 **測試**：M6-partner-work 47/47；work／gear／roster／contract／away 相關既有 15 檔（M2-work、M2-work.boundary、M4-venues、M4-followups、M5-shop、M6-dress、M5-away、M2-roster、M5-contract-link、M4-contract-holder、M2-fuzzplay／misuse／ext-corrupt／validators 白箱、smoke m2、m4-contract）加 `tests/core/layers.test.ts` 全過；`npx tsc --noEmit` 0 錯。紅燈 2（都不是這張的測試）：`tests/data/M2-data-rules.test.ts` 的 `work_rule`（資料檔 `engine/data/rules` 還沒有 `partner_affinity: 40`，M6-data-rules 補；不在這張的路徑）、`npc_rule`（已知，npc-rel 留的）；`tests/smoke/invariants-doc.test.ts` 的編號連續（已知，M6-smoke 重編）。
 

@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：M6-mech-own 回報的兩個缺口的功能那一半：(1) 己方的殘響接手（核心的出口由 M6-core-gaps 補好之後，mech 回答 `turn.control` 的 `auto`）；(2) 臨檢沒收機甲（接縫開在 security 的掛點 `scan.carried`：回答多一個選填的 `seize`，mech 用它改寫存檔的機甲）。
 - 規格出處：ENEMIES 第 537 行（殘響接手）；ITEMS 14.6 節（通用備援路線一的 `echo`、「最壞的情況」）與第 3165 行（待補）；COMBAT_SYSTEM 第 542、549 行（待補）；dev/work/M6-plan.md「總指揮補充（M6-mech-own 回報後）」；dev/adr/0021 文末「M6-sites 的讀法」W106、W107。
-- 可以改的路徑：`engine/src/features/mech/`（`traits.ts` 的 `echo_takeover` 一段、`loadout.ts` 帶 `echo`、`carry.ts` 的 `scan.carried` 回答、`own.ts` 的 `WHERES`、`PATCHABLE` 與格式檢查、M6-mech-garage 做的整備費與 `garageView`／`routeOffers` 幾行）、`engine/src/features/security/scan.ts`（接縫，幾行）、`engine/tests/features/M6-mech-gaps.test.ts`（新）、dev/invariants.md（1237～1244）。
+- 可以改的路徑：`engine/src/features/mech/`（`traits.ts` 的 `echo_takeover` 一段、`loadout.ts` 帶 `echo`、`carry.ts` 的 `scan.carried` 回答、`own.ts` 的 `WHERES`、`PATCHABLE` 與格式檢查、M6-mech-garage 做的整備費與 `garageView`／`routeOffers` 幾行）、`engine/src/features/security/scan.ts`（接縫，幾行）、`engine/tests/features/M6-mech-gaps.test.ts`（新）、dev/invariants.md（1015～1022）。
 - 可以用的介面：M6-core-gaps 的 `turn.control` 的 `out.auto`／`out.why`（`k.battle.on('turn.control', …)`；寫法照 `features/malware/passive.ts`）；mech 自己的 `aiExt(unit).takeover`、`mech_ready.traits`、`mech.patch`；security 的 `scan.carried`、`itemsStep`。
 - 不可以做的事：不改核心；不改 gear 對 `scan.carried` 的回答；security 除了下面寫的接縫不動；不做贖回（之後的內容）；共同的規定見 dev/work/M6-plan.md。
 
@@ -19,7 +19,7 @@
    - mech 的回答（`carry.ts`）：背著的那一具多 `seize: [{ op: 'mech.patch', id, patch: { where: 'seized', seized: { faction?, day }, core: <拿掉> } }]`（`day` 是 `state.time.day`）。
    - `where: 'seized'`（**W107 等使用者定**，先照這個做）：`WHERES` 多 `seized`；`seized: { faction?, day }` 是新欄位（`PATCHABLE` 加上、格式檢查加上）；核心從骨架上拆回機師身上（`core` 拿掉；ITEMS 14.6「最壞的情況」：核心不會壞、不會卡死）。被扣押的那一具：不能帶出、帶不進戰鬥、不收整備費、不佔名額、不能修、不能換裝；`garageView` 寫「被<勢力名>扣押」（沒有勢力寫「被扣押」）；機師因此算「沒有接著核心的機甲」，備援路線與 `mech_grant` 可以給他新的一具。
    - 使用者若改定成「整筆刪掉」：回報要改的地方（要一個刪除的變更）。
-3. 不變式（1237～1244）：接手只一回合、只對己方；`seize` 沒寫時沒收照舊扣物品；扣押的機甲沒有 `core`、帶不進戰鬥、不收整備費。
+3. 不變式（1015～1022）：接手只一回合、只對己方；`seize` 沒寫時沒收照舊扣物品；扣押的機甲沒有 `core`、帶不進戰鬥、不收整備費。
 
 ## 驗收條件（`engine/tests/features/M6-mech-gaps.test.ts`；測試自帶一具 `echo: true` 的骨架、一個臨檢點）
 
@@ -38,7 +38,7 @@ M6-core-gaps（核心的 `auto`）；M6-mech-garage（都改 `features/mech`，�
 
 ## 做完了（2026-12-03，cpp-feature）
 
-- 改的檔：`engine/src/features/mech/own.ts`（`WHERES` 多 `seized`、`MechUnit.seized?: { faction?, day }`、`PATCHABLE` 加 `seized`、格式檢查、`seizedText`）、`carry.ts`（`scan.carried` 帶 `seize`、`moveBlock` 的扣押原因）、`loadout.ts`（`echo: true` 帶 `traits: ['echo_takeover']`）、`traits.ts`（殘響那一句、`takeover_used`、`turn.control` 的回答）、`ai.ts`（放寬看 `u.autopilot`）、`garage.ts`（`garageView.seized`、`garageBlock`）、`repair.ts`（`commonBlock`，修理、大修、換裝、升級、換骨架、緊急處理共用）、`routes.ts`（重啟核心）、`upkeep.ts`（不收）、`ownview.ts`（`WHERE_BLOCK`）、`grant.ts`（`where` 不收 `seized`）、`index.ts`（匯出 `peekAi`、`seizedText`）；`engine/src/features/security/scan.ts`（接縫，見下）；新測試 `engine/tests/features/M6-mech-gaps.test.ts`（20 條）；`engine/tests/features/M6-mech-own.test.ts` 改三處（見下）；dev/invariants.md 1237～1244。
+- 改的檔：`engine/src/features/mech/own.ts`（`WHERES` 多 `seized`、`MechUnit.seized?: { faction?, day }`、`PATCHABLE` 加 `seized`、格式檢查、`seizedText`）、`carry.ts`（`scan.carried` 帶 `seize`、`moveBlock` 的扣押原因）、`loadout.ts`（`echo: true` 帶 `traits: ['echo_takeover']`）、`traits.ts`（殘響那一句、`takeover_used`、`turn.control` 的回答）、`ai.ts`（放寬看 `u.autopilot`）、`garage.ts`（`garageView.seized`、`garageBlock`）、`repair.ts`（`commonBlock`，修理、大修、換裝、升級、換骨架、緊急處理共用）、`routes.ts`（重啟核心）、`upkeep.ts`（不收）、`ownview.ts`（`WHERE_BLOCK`）、`grant.ts`（`where` 不收 `seized`）、`index.ts`（匯出 `peekAi`、`seizedText`）；`engine/src/features/security/scan.ts`（接縫，見下）；新測試 `engine/tests/features/M6-mech-gaps.test.ts`（20 條）；`engine/tests/features/M6-mech-own.test.ts` 改三處（見下）；dev/invariants.md 1015～1022。
 - security 改的：`scan.carried` 的 `HookMap` 宣告（問題多 `faction?`、回答多 `seize?: Change[]`）、`Carried.seize`、`seizeOk`（非空陣列、每一筆是有 `op` 的物件）、`carriedOf` 多一個 `faction` 參數、`itemsStep` 一行 `flatMap(c => c.seize ?? [item −1])`，共約 12 行。
 - 殘響接手：`hull.mount` 擲 d6 照舊（1 記 `takeover`、6 +1 回合）；`turn.control` 的回答在 `traits.ts`：有 `takeover`、沒用掉、有機體、沒倒下、`control` 不是 `ai`、不是敵方、`out.puppet` 沒設 → `out.auto = true`、`out.why = '的機甲由殘響接手了這一回合'`、`takeover_used = true`。啟動那一回合已經問過了，所以接手的是之後第一個他的回合。啟動那一句改成「<名> 的殘響接手了這一回合：機甲自己打最近的敵人，不聽機師的。」兩邊共用。
 - 核心 AI 在接手那一回合打得對：目標只有敵方（`hostiles`）；`ai.ts` 認 `source: 'own'` 而且 `u.autopilot`，會換檔、充能主砲（測試用主砲骨架驗到 `charge`）；己方機甲沒有 `autopilot` 時 `ai.step` 回 false；己方不會被 AI 啟動。

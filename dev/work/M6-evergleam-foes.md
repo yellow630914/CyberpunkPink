@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：永晝園與深海的敵人「碎片」：DATA 6.2 的格式（`fragment`、`form_a`／`form_b`、`constructs[].marks`、`adult`）在 enemies 收與正規化；六個效果記號〔縛〕〔灌〕〔挑〕〔疊〕〔範〕〔染〕在 netcombat 實作。只用 10～12 筆**測試資料**，不寫進 `engine/data`。
 - 規格出處：DATA 6.2 節（碎片的格式與五筆示意）；CYBERSPACE 8.7 節（記號的表、雙形象、篩選關掉時）、8.9 節「敵人：流竄 AI 的碎片」、8.6 節「深海的敵人」；ENEMIES 第 9 節；dev/adr/0021 第十一節、W78、W79。
-- 可以改的路徑：`engine/src/features/enemies/`（`kinds.ts` 的格式、`forms.ts` 的正規化）、`engine/src/features/netcombat/`（新檔 `marks.ts`、`model.ts` 的規則、`index.ts`）、`engine/tests/features/M6-evergleam-foes.test.ts`（新）、dev/invariants.md（1133～1142）。
+- 可以改的路徑：`engine/src/features/enemies/`（`kinds.ts` 的格式、`forms.ts` 的正規化）、`engine/src/features/netcombat/`（新檔 `marks.ts`、`model.ts` 的規則、`index.ts`）、`engine/tests/features/M6-evergleam-foes.test.ts`（新）、dev/invariants.md（1136～1145）。
 - 可以用的介面：enemies 既有的 `forms: { a, b }`、`neutral`、`pickForm`（擲 A／B 的規則、對 `male` 一律 A、篩選關掉時的中性外觀）；`k.content`（`rogue_ai` 的 `filter`）；`tagsAllowed`；netcombat 的構裝效果、`run.addLoad`、`run.applyStatus`、`overload` 掛點、`run.gainSink`；地圖實例的 `ext.taint`（evergleam 寫，這一張只讀）。
 - 不可以做的事：不改核心；不 import evergleam、deep；共同的規定見 dev/work/M6-plan.md。
 

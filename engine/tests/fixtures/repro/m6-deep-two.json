@@ -1,0 +1,55 @@
+{
+  "id": "m6-deep-two",
+  "note": "基準（不是 bug）：M6 冒煙的 deep_two。沉溺 55 的兩人從牆開進深海第一個海域：打贏第一層、往下一層 → 存讀。海域怎麼抽、層怎麼長、遭遇與往下一層的沉溺都要逐份相同。整個海域（最後一層的首領）一次要好幾秒，超過重播的時限；兩個海域、群落、上浮的那一段在 tests/smoke/m6-outside.test.ts。",
+  "seed": 6,
+  "setup": {
+    "named": "m6_deep_two"
+  },
+  "inputs": [
+    {
+      "type": "m6",
+      "do": "deep_layer"
+    },
+    {
+      "type": "save_load"
+    }
+  ],
+  "expect": {
+    "paths": {
+      "time": {
+        "day": 6,
+        "hour": 10,
+        "minute": 28
+      },
+      "rng.cursor": 2,
+      "ext.deep": {
+        "seq": 1,
+        "run": {
+          "id": "d1",
+          "since": 7808,
+          "depth": 1,
+          "seas": [
+            "sea_tw6_4"
+          ],
+          "sea": "sea_tw6_4",
+          "state": "wall_quake",
+          "layer": 2,
+          "boss": "whale",
+          "float1": false,
+          "seed": 1056670669,
+          "map": "m3",
+          "net": "n1"
+        }
+      },
+      "maps.at": {
+        "map": "m3",
+        "sheet": "l2",
+        "x": 7,
+        "y": 4
+      },
+      "actors.pc.sink": 61,
+      "actors.a_tw_runner.sink": 61,
+      "actors.pc.hp": 40
+    }
+  }
+}

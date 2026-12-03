@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：機甲在戰鬥之外：每週整備費、修理、大修、換裝、升級骨架、換骨架、緊急處理、車庫與整備坑、殘件；通用備援路線（墳場修殘骸、退役標售、黑市拍賣的一次出價）。
 - 規格出處：CRAFTING 第 15 節（15.1～15.5、15.7）；ITEMS 14.1、14.6 節（落腳處、整備費從哪週起、第二具、最壞的情況、通用備援路線一、二）；COMBAT_SYSTEM 9.4 節「戰鬥之外」；FIXER 第 4 節（帳單）；dev/adr/0021 第三節、W17～W19、W83～W85。
-- 可以改的路徑：`engine/src/features/mech/`（`garage.ts`、`upkeep.ts`、`routes.ts` 等新檔與 `index.ts`）、`engine/tests/features/M6-mech-garage.test.ts`（新）、dev/invariants.md（925～939）。
+- 可以改的路徑：`engine/src/features/mech/`（`garage.ts`、`upkeep.ts`、`routes.ts` 等新檔與 `index.ts`）、`engine/tests/features/M6-mech-garage.test.ts`（新）、dev/invariants.md（929～943）。
 - 可以用的介面：M6-mech-own 的 `state.ext.mech`、`mechOf`；掛點 `bill.collect`、`bill.settled`；`k.activity.allow`（往 `commission` 的放行清單加 `commit:mech.patch`）；`k.grid.usesOf`；`k.content`（設施種類的 `mech_service`、物品）；條件 `home_use`（home 註冊；有才問）、`rep`、`affinity`；`rollCheck`；`time` 變更；`item` 效果；固定亂數（`state.rng.seed`＋週）。
 - 不可以做的事：不改核心；不改 commission、home、bills 的程式（只回答它們的掛點、只用 `k.activity.allow`）；以機代酬不做（ITEMS 14.6「之後補」）；共同的規定見 dev/work/M6-plan.md。
 

@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `sites` 的要地那一半：內容種類 `site`、活動 `site`（從街上的入口進去、在多層的地圖裡走、換層、從入口出來、戰敗被丟回門外、要地之間的地下通道）、`enter_floor` 觸發點；事件的 `move` 可以寫要地、任務區域、固定子網（director 宣告掛點 `director.move`，誰的地方誰回答）；quest 認 `site`／`area`／`net` 的任務點（格子的「任務：…」與地圖標記）。任務區域在 M6-areas、固定子網在 M6-net-maps。
 - 規格出處：SITES 1.3、10、10.1、15 節；DISTRICTS 1.3 節；EVENTS 2.4 節（`move`）、3.1 節（`enter_floor`）、3.3 節（範圍 `site`）、4.2 節；DATA 14.4 節；COMBAT_SYSTEM 第 8 節（戰敗）；dev/status.md「M6 第五步後的使用者裁決」；dev/adr/0021 第四節「`at.where`」與文末「M6-sites 的讀法」W93～W103。
-- 可以改的路徑：`engine/src/features/sites/`（新：`index.ts`、`model.ts`、`enter.ts`、`floors.ts`、`move.ts` 等）、`engine/src/features/index.ts`（加 `sitesFeature`，排在 `worldFeature`、`exploreFeature`、`directorFeature` 之後）、`engine/src/features/director/`（`body.ts`、`run.ts`、`model.ts`：`move` 的指示與掛點的宣告，幾行）、`engine/src/features/quest/`（`views.ts` 的 `whereOf`、`QuestPlace`、`questMarkers`；M6-quest-run 放 `usesOf` 的那個檔比 `marker` 的一處；`index.ts` 放行兩行）、`engine/tests/features/M6-sites.test.ts`（新）、dev/invariants.md（1200～1214）。
+- 可以改的路徑：`engine/src/features/sites/`（新：`index.ts`、`model.ts`、`enter.ts`、`floors.ts`、`move.ts` 等）、`engine/src/features/index.ts`（加 `sitesFeature`，排在 `worldFeature`、`exploreFeature`、`directorFeature` 之後）、`engine/src/features/director/`（`body.ts`、`run.ts`、`model.ts`：`move` 的指示與掛點的宣告，幾行）、`engine/src/features/quest/`（`views.ts` 的 `whereOf`、`QuestPlace`、`questMarkers`；M6-quest-run 放 `usesOf` 的那個檔比 `marker` 的一處；`index.ts` 放行兩行）、`engine/tests/features/M6-sites.test.ts`（新）、dev/invariants.md（1071～1085）。
 - 可以用的介面：M6-sites-core 的 `openMap` 的 `place`、`placeOf`、`placeMatch`、`isSiteMapKind`、`k.grid.onSheet`；核心 `closeMap`、`k.grid.usesOf`、`k.activity.define`／`allow`、`activity.end`、`isStreetMapKind`、`k.battle.getUnitSource`；效果 `move`（world 註冊；先問 `k.effects.has('move')`）組回到街上的變更；探索的地圖實例 `ext` 慣例（`guards`、`grade`、`dc_base`、`origin`；格式看 `features/explore/ext.ts`，**不 import**，自己寫 `map.ext` 變更）；核心條件 `flag`、`k.conditions.test`／`explain`。
 - 不可以做的事：不改核心；不 import 別的功能（director、quest 的改動只在下面寫的幾處）；不寫任務區域（M6-areas）、固定子網（M6-net-maps）；不寫要地的內容（測試自帶）；不做權限層 `access`、`hazard`、子網的控制節點、`alarm_minutes` 與增援（W100：資料可以寫，引擎不讀）；共同的規定見 dev/work/M6-plan.md。
 
@@ -72,7 +72,7 @@
    - `QuestPlace` 多 `site?`、`area?`、`net?`、`floor?`（圖的 id）；`questMarkers` 的回報點：開著的任務點 `at` 是這個地方（寫了 `floor` 的要是這一層）就給，`where` 帶 `floor`、`marker`；`QuestMarker` 的說明寫「有 `marker` 標在那一格，沒有就標在這一層掃描順序第一個 `E`」（畫面照做）。M6-quest-run 原本「`net` 不標」改成：網內街區照舊不標；固定子網與群落照這一條標。
    - 放行：`k.activity.allow('site', …, 'quest')`：quest 開視窗的那個 doing 與 `commit:quest.`（照 quest 自己在別的活動放行的寫法；沒有先例就照活動 `quest` 的 `start` doing）。
 10. 給畫面的：`siteView(k, state)`（在哪一處、第幾層／共幾層、層名、這一層的入口位置、等級與主人）；`siteEntries(k, state)`（站在街上某個設施時，這裡的要地入口與灰掉的原因；畫面也可以直接讀 `usesOf`）。
-11. 不變式（1200～1214）：在要地裡 `placeOf` 一定是那一處、`state.location` 不變（W95）；離開或被丟出來之後沒有殘留的地圖實例與 `run`；`enter_floor` 每換一層恰好一次；`move` 的指示沒有人接時載入擋下、執行時略過；拿掉 sites 照樣跑。
+11. 不變式（1071～1085）：在要地裡 `placeOf` 一定是那一處、`state.location` 不變（W95）；離開或被丟出來之後沒有殘留的地圖實例與 `run`；`enter_floor` 每換一層恰好一次；`move` 的指示沒有人接時載入擋下、執行時略過；拿掉 sites 照樣跑。
 
 ## 驗收條件（`engine/tests/features/M6-sites.test.ts`；測試自帶一塊街區、一處三層的要地（兩個街上的入口：一個要旗標、一個要先打一場）、一處從第一處第 2 層的地下通道進的兩層要地）
 
@@ -103,7 +103,7 @@ M6-sites-core；M6-director-seams（都改 director）；M6-quest-start（都改
 
 新增（`engine/src/features/sites/`）：`model.ts`（常數、`SiteEntity`、`readRun`、`siteProblems`、`siteReadyProblems`、`siteWarnings`）、`enter.ts`（入口、換層、離開、被丟出來的草稿與 `useHere`）、`floors.ts`（`onSheet`：換層時換守衛、發 `enter_floor`）、`move.ts`（回答 `director.move`）、`views.ts`（`siteView`、`siteEntries`）、`index.ts`（`sitesFeature`）。
 
-修改：`engine/src/features/index.ts`（登錄 `sitesFeature`）、`engine/src/features/director/{body,run,index}.ts`、`engine/src/features/quest/{nodes,run,index,views}.ts`、`dev/invariants.md`（1200～1214）。
+修改：`engine/src/features/index.ts`（登錄 `sitesFeature`）、`engine/src/features/director/{body,run,index}.ts`、`engine/src/features/quest/{nodes,run,index,views}.ts`、`dev/invariants.md`（1071～1085）。
 
 測試：`engine/tests/features/M6-sites.test.ts`（44 條）。
 

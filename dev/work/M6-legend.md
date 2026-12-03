@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：傳奇終幕的選版：`kind: commission` 的任務點寫 `variants` 時，進入口那一刻照計數器挑版本、記 `picked`、開那一版的委託；入口只預告一句；撤退回入口重選；載入時保證選得出來；結局立世界旗標。
 - 規格出處：DATA 14.9 節（全部）、14.7 節（世界旗標的命名）；STORY_QUESTS 第 2 節；SERIES 第 6 節（撤退回到入口前的快照）；dev/adr/0021 第四節「傳奇的選版」、W37。
-- 可以改的路徑：`engine/src/features/quest/`（`legend.ts`、`check.ts` 補 `variants` 的檢查、`run.ts` 接上）、`engine/tests/features/M6-legend.test.ts`（新）、dev/invariants.md（1005～1009）。
+- 可以改的路徑：`engine/src/features/quest/`（`legend.ts`、`check.ts` 補 `variants` 的檢查、`run.ts` 接上）、`engine/tests/features/M6-legend.test.ts`（新）、dev/invariants.md（993～997）。
 - 可以用的介面：M6-quest-run 的 `commission` 任務點與 `activity.end kind commission`；M6-quest 的 `convertRequires`、`storyCounter`、`counter` 內容；`story_rule.legend_hint`；commission 的撤退（回到入口前的快照；存檔回退本來就會）。
 - 不可以做的事：不改核心、不改 commission；不寫終幕與前兩個任務的正文（內容）；共同的規定見 dev/work/M6-plan.md。
 
@@ -34,7 +34,7 @@ M6-quest-run。
 
 ## 做完了（cpp-feature，2026-12-03）
 
-**改的檔**：`engine/src/features/quest/legend.ts`（新：`variantsOf`、`pickVariant`、`pickedOf`、`legendHint`、`NO_VARIANT`、`variantCoverageProblems`、掛點 `rewind.keep` 的 `installLegend`）、`nodes.ts`（`CompiledNode.variants`；拿掉 `NOT_YET`，`playBlock` 不再看 `variants`、也不再收 `raw`）、`run.ts`（`launchDraft` 選版與寫 `picked`、`settleNode` 用 `picked` 那一版的 `ending`、`onEnd` 沒做成時清 `picked`、`actionReason` 選不出版本灰掉、`windowView` 多 `hint`）、`check.ts`（`variantsProblems` 補齊檢查）、`index.ts`（接上 `installLegend`、匯出）；`engine/tests/features/M6-legend.test.ts`（新，28 條）；dev/invariants.md 1005～1009。連帶改兩處既有測試的期望（都是原本寫「留給 M6-legend」的）：`M6-quest-run.test.ts`（`NOT_YET` 拿掉，variants 的點現在列得出來、`block` 是 null）、`M6-quest.test.ts`（variants 的格式測試：預設版放最後、版本都要有 `ending`、`cm_nobody` 改成查得到的）。
+**改的檔**：`engine/src/features/quest/legend.ts`（新：`variantsOf`、`pickVariant`、`pickedOf`、`legendHint`、`NO_VARIANT`、`variantCoverageProblems`、掛點 `rewind.keep` 的 `installLegend`）、`nodes.ts`（`CompiledNode.variants`；拿掉 `NOT_YET`，`playBlock` 不再看 `variants`、也不再收 `raw`）、`run.ts`（`launchDraft` 選版與寫 `picked`、`settleNode` 用 `picked` 那一版的 `ending`、`onEnd` 沒做成時清 `picked`、`actionReason` 選不出版本灰掉、`windowView` 多 `hint`）、`check.ts`（`variantsProblems` 補齊檢查）、`index.ts`（接上 `installLegend`、匯出）；`engine/tests/features/M6-legend.test.ts`（新，28 條）；dev/invariants.md 993～997。連帶改兩處既有測試的期望（都是原本寫「留給 M6-legend」的）：`M6-quest-run.test.ts`（`NOT_YET` 拿掉，variants 的點現在列得出來、`block` 是 null）、`M6-quest.test.ts`（variants 的格式測試：預設版放最後、版本都要有 `ending`、`cm_nobody` 改成查得到的）。
 
 **測試**：M6-legend 28/28；M6-quest 73/73、M6-quest-run、M6-quest-start 全過（四個檔共 236 條，含分層檢查 `layers`、`M1-picks`）；`npx tsc --noEmit` 0 錯。沒有跑全套。拿掉 `installLegend` 之後撤退、失敗三條會紅（有實際驗到掛點）。
 

@@ -1,0 +1,252 @@
+{
+  "id": "m6-quest-demo",
+  "note": "基準（不是 bug）：M6 冒煙的 quest_demo（何伯的鑰匙）。話題開頭 → 領鑰匙 → 談價錢 → 後門（從後巷繞；紅圍巾鎖到任務點結束）→ 存讀 → 當眾宣布（互斥關掉悄悄交代）→ 結局（mech_grant）→ 過到第 8 天早上（feed 與 later 都生效；灰塔二樓那條線 08:00 自動開頭）。",
+  "seed": 6,
+  "setup": {
+    "named": "m6_quest_demo"
+  },
+  "inputs": [
+    {
+      "type": "m6",
+      "do": "quest_talk"
+    },
+    {
+      "type": "m6",
+      "do": "quest_open",
+      "node": "lock",
+      "at": "F2"
+    },
+    {
+      "type": "m6",
+      "do": "quest_act"
+    },
+    {
+      "type": "m6",
+      "do": "quest_open",
+      "node": "gate",
+      "at": "E1"
+    },
+    {
+      "type": "m6",
+      "do": "quest_act",
+      "option": "從後巷繞"
+    },
+    {
+      "type": "save_load"
+    },
+    {
+      "type": "m6",
+      "do": "quest_open",
+      "node": "loud",
+      "at": "F3"
+    },
+    {
+      "type": "m6",
+      "do": "quest_open",
+      "node": "finale",
+      "at": "F3"
+    },
+    {
+      "type": "m6",
+      "do": "pass_monday",
+      "day": 8
+    }
+  ],
+  "expect": {
+    "paths": {
+      "time": {
+        "day": 8,
+        "hour": 8,
+        "minute": 0
+      },
+      "rng.cursor": 1,
+      "flags": {
+        "story:oth_tw6_key": true,
+        "story:oth_tw6_deal": true,
+        "story:oth_tw6_gate": true,
+        "story:oth_tw6_loud": true
+      },
+      "counters": {
+        "story:truth": 1,
+        "story:hizakura": -1,
+        "story:wall": 1
+      },
+      "ext.quest": {
+        "active": {
+          "oth_tw6_floor": {
+            "since": 10560,
+            "via": "auto",
+            "nodes": {
+              "file": "open"
+            },
+            "picks": {},
+            "clocks": {},
+            "picked": {}
+          }
+        },
+        "done": {
+          "oth_tw6_keys": {
+            "ending": "good",
+            "day": 6,
+            "picks": {
+              "gate": "從後巷繞"
+            }
+          }
+        },
+        "closed": {},
+        "log": [
+          {
+            "seq": 1,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": null,
+            "kind": "start",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 2,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "key",
+            "kind": "node",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 3,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "lock",
+            "kind": "node",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 4,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "gate",
+            "kind": "node",
+            "branch": "從後巷繞",
+            "seen": false
+          },
+          {
+            "seq": 5,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "loud",
+            "kind": "node",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 6,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "quiet",
+            "kind": "closed",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 7,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": "finale",
+            "kind": "node",
+            "branch": null,
+            "seen": false
+          },
+          {
+            "seq": 8,
+            "day": 6,
+            "quest": "oth_tw6_keys",
+            "node": null,
+            "kind": "ending",
+            "branch": "good",
+            "seen": false
+          },
+          {
+            "seq": 9,
+            "day": 8,
+            "quest": "oth_tw6_floor",
+            "node": null,
+            "kind": "start",
+            "branch": null,
+            "seen": false
+          }
+        ],
+        "counter_log": [
+          {
+            "id": "truth",
+            "applied": 1,
+            "source": "oth_tw6_keys.key",
+            "day": 6
+          },
+          {
+            "id": "hizakura",
+            "applied": -1,
+            "source": "oth_tw6_keys.loud",
+            "day": 6
+          },
+          {
+            "id": "wall",
+            "applied": 1,
+            "source": "oth_tw6_keys.loud",
+            "day": 6
+          }
+        ],
+        "orphans": [],
+        "skipped": {},
+        "posted": {},
+        "seq": 9
+      },
+      "ext.mech": {
+        "units": {
+          "m1": {
+            "id": "m1",
+            "frame": "mf_tw6_std_1",
+            "grade": 1,
+            "core": "core_1",
+            "pilot": "pc",
+            "where": "yard",
+            "overhauled": true,
+            "durability_now": 33,
+            "state": "intact",
+            "mounts": {
+              "weapons": [
+                "mw_tw6_gun",
+                "mw_tw6_arm"
+              ],
+              "plates": [
+                null,
+                null
+              ],
+              "aux": [
+                null
+              ]
+            },
+            "broken": [],
+            "upkeep_owed": 0,
+            "since": 7800
+          }
+        },
+        "seq": 1
+      },
+      "ext.later": {
+        "queue": [],
+        "posts": [
+          {
+            "seq": 1,
+            "at": 7920,
+            "who": "npc_tw6_hebo",
+            "as": "witness",
+            "text": "樓長把一串舊鑰匙交給了新來的住戶。"
+          }
+        ],
+        "seq": 2
+      }
+    }
+  }
+}

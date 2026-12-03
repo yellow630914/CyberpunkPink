@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：穿著當條件（`wearing`）與固定穿著（`dress`／`undress`）：鎖住格位、收納原本的、疊鎖、期限到自動換回；對象可以是主角、夥伴與契約人；打工的制服（`own`／`issue`）；契約規矩的「要求」與「指定」。
 - 規格出處（**派工之前總指揮確認設計書已經照使用者 2026-12-03 的更新改完：`dress` 也涉及夥伴與契約人**）：EVENTS 2.2.1 節（`wearing`）、2.4.2 節（`dress`／`undress`、期限、疊鎖、互動的表、資料檢查、AI）；EQUIPMENT 第 10 節（格位 id、鎖住的格）、第 2、5 節（穿脫的規則、看得到的規則）；DATA 第 4 節（效果的欄位、載入檢查）與 14.4、14.5 節；DOWNTIME 4.1c 節（制服）；LEWD_SYSTEM 7.4 節（契約的服裝）、7.8 節（`pc_unwilling`）；UI 8.2、3.12 節；dev/adr/0021 第八節、W53、W54、W87～W89、W92。
-- 可以改的路徑：`engine/src/features/gear/`（新檔 `dress.ts`、`wearing.ts`，`equip.ts`、`take.ts`、`dye.ts` 的擋、`model.ts` 的狀態、`index.ts`）、`engine/src/features/work/`（只有制服：`uniform` 的格式與上班前後兩處）、`engine/src/features/contract/`（只有規矩的資料多 `dress`／`wearing` 與解約時發 `undress`，幾行）、`engine/tests/features/M6-dress.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `dress`、`undress`）、dev/invariants.md（1060～1071）。
+- 可以改的路徑：`engine/src/features/gear/`（新檔 `dress.ts`、`wearing.ts`，`equip.ts`、`take.ts`、`dye.ts` 的擋、`model.ts` 的狀態、`index.ts`）、`engine/src/features/work/`（只有制服：`uniform` 的格式與上班前後兩處）、`engine/src/features/contract/`（只有規矩的資料多 `dress`／`wearing` 與解約時發 `undress`，幾行）、`engine/tests/features/M6-dress.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `dress`、`undress`）、dev/invariants.md（1098～1109）。
 - 可以用的介面：gear 既有的 `gearOf`（每個角色一份 `actor.ext.gear`）、`setSlot`、`equip`／`unequip`、`coveredSlots`、`styleOf`、`styleTagValue`、`pieceLook`、`gear_take`、`gear.dye`；`k.effects.register`、`k.conditions.register`；`time.passed`、`activity.end`、`report.after`（拍子 `quest.node`、`quest.end`：0021 第十三節的資料慣例）、`k.activity.active`；work 的 `work.shift`、`activity.end`（升階事件那一處的做法）；contract 的規矩資料與解約的入口；`tagsAllowed`（`pc_unwilling`）；存檔規則 `state.rules`。
 - 不可以做的事：不改核心；gear 不 import quest、work、contract（期限只認拍子與活動的種類；work 與 contract 各自發 `undress`）；`dress`、`undress` 是 `ai: false`；不改戰鬥的穿脫規則；共同的規定見 dev/work/M6-plan.md。
 
@@ -58,7 +58,7 @@ M6-quest-run（拍子 `quest.node`／`quest.end`；沒有也能用假報告先�
 - `engine/src/features/gear/`：`model.ts`（`locks`、`stash`、`dress_seq`、借來的衣物 uid）、`wardrobe.ts`（新：格位對照、鎖與收納的算法、疊鎖、`dressView`、`itemLockBlock`）、`wearing.ts`（新：條件 `wearing`）、`dress.ts`（新：效果 `dress`／`undress`、變更 `gear.wardrobe`、`gear.dress_lock`、期限 `report.after`、載入警告）、`equip.ts`、`take.ts`、`dye.ts`、`weight.ts`（鎖與收納的擋與重量）、`index.ts`。
 - `engine/src/features/work/`：`uniform.ts`（新）、`model.ts`（`uniformProblems`，22 行）、`shift.ts`（`jobBlock` 結尾接 `uniformBlock`、`shift()` 開頭接 `issueDress`，約 6 行）、`index.ts`（`turn.end`、`report.after` 兩個掛點與載入檢查，8 行）。
 - `engine/src/features/contract/`：`dress.ts`（新）、`model.ts`（`ContractRule` 多 `dress`、`wearing`，`ruleExtras`，約 14 行）、`plans.ts`（簽約接指定，約 9 行）、`effects.ts`（sign 驗證多 2 行）、`holder.ts`（加規矩接指定、`ruleProblem`，約 16 行）、`index.ts`（`report.after` 多接 `dressOff`，6 行）。
-- 測試與文件：`engine/tests/features/M6-dress.test.ts`（57 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 的清單加 `dress`、`undress`）、`dev/invariants.md`（1060～1071）。
+- 測試與文件：`engine/tests/features/M6-dress.test.ts`（57 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 的清單加 `dress`、`undress`）、`dev/invariants.md`（1098～1109）。
 
 **測試**：M6-dress 57/57；gear、work、contract 既有（M1-gear*、M4-gear*、M2-work*、M4-contract*、M5-contract-link、M2-fix-bugs、M4-venues、M4-followups）加分層檢查共 15 檔 473 條全過；`tests/core` 全過（50 檔 1371 條）；`npx tsc --noEmit` 0 錯。
 

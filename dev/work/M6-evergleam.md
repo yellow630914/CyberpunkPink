@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `evergleam`：永晝園的 M6 範圍——從群落的園門進、四層（前庭、園區 A、園區 B、原點）、歡迎回來廳與湯屋的給與取、休息室與「留一會兒」、出口鈴（層 1、2）、原點的推薦與首領、沉溺的各項、戰敗（`_plain`）、不能直播。
 - 規格出處：CYBERSPACE 8.9 節（**「M6 的範圍」的表是範圍**；遊程、園區表的歡迎回來廳與湯屋兩列、原點的推薦、和 8.1、8.6 不一樣的地方、沉溺怎麼漲、休息室、打輸會怎樣、沉積、能不能反覆去、和別的系統、篩選關掉時）、8.7 節（兩座共通的規則）；DATA 第 10 節（`evergleam` 的欄位、`sink` 的永晝園那一欄）、6.2 節；dev/adr/0021 第十一節、W71～W77。
-- 可以改的路徑：`engine/src/features/evergleam/`（新）、`engine/src/features/index.ts`（加 `evergleamFeature`，排在 `colonyFeature` 之後）、`engine/src/features/live/`（**只有一處**：開播前看所在的地圖實例 `ext.no_live`，W77）、`engine/tests/features/M6-evergleam.test.ts`（新）、dev/invariants.md（1143～1157）。
+- 可以改的路徑：`engine/src/features/evergleam/`（新）、`engine/src/features/index.ts`（加 `evergleamFeature`，排在 `colonyFeature` 之後）、`engine/src/features/live/`（**只有一處**：開播前看所在的地圖實例 `ext.no_live`，W77）、`engine/tests/features/M6-evergleam.test.ts`（新）、dev/invariants.md（1202～1216）。
 - 可以用的介面：netrun 的活動（`launch`，`setup.region`）、`netrun.round`／`netrun.close`／`netrun.foe_ref`／`netrun.finish_request`、M6-netrun-sink 的 `sink` 區（數字照 DATA 第 10 節的永晝園那一欄）；`k.grid.usesOf`（園門 `colony_door`、休息室、出口鈴）；`k.battle.on`（`battle.start`、`round.start`）、`k.battle.modifier`（`hit`、`load_taken_pct`、`ai_target_pct`）、`activity.end`（戰敗被接受）；效果 `tendency`（有人註冊才給）；`sinkUpChanges`；`actor.condition`（`habit:`）；`k.content`（碎片：M6-evergleam-foes 的格式、`rogue_ai` 的篩選）；`tagsAllowed`。
 - 不可以做的事：不改核心、不改 netrun、不改 colony；標本室、遊行大道、標本館與後台的門、第五層、詞條、休息室的流竄 AI 路過、舊客人的任務線、舊母帶與具名構裝、成人場景版的戰敗都不做（8.9 的「之後補」欄）；共同的規定見 dev/work/M6-plan.md。
 

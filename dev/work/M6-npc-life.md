@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：NPC 自己的日子改成資料：列的內容種類、內建的列寫成預設資料（行為逐列不變）、存檔規則三項、專情的門檻、冷卻、`nl:` 旗標、旗標解鎖的列、`feed` 與 `spawn`；另註冊 `later` 要用的兩個效果 `npc_news`、`npc_state`。
 - 規格出處：NPC_SYSTEM 9.1、9.2 節（全部；含例子 `nl_ray_nana_meet`）；DATA 第 4 節（`feed` 的格式、`later` 和日子的差別）；UI 15.1 節（遊戲分頁的三個數字）；dev/work/M5-closeout-notes.md「NPC 自己的日子改成資料加 requires／tags／cooldown、存檔規則三項」；dev/adr/0021 第六節末、W41、W50。
-- 可以改的路徑：`engine/src/features/npcs/`（`life.ts`、`lifeRules.ts`、新檔 `lifeRows.ts`、`model.ts`、`index.ts`）、`engine/src/core/` **不改**（存檔規則的三個鍵如果要進核心的 `SaveRules` 型別，回報給 cpp-architect；先放在 npcs 讀 `state.rules` 的選填鍵，型別用 `declare module` 補）、`engine/tests/features/M6-npc-life.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `npc_news`、`npc_state`）、dev/invariants.md（1042～1051）。
+- 可以改的路徑：`engine/src/features/npcs/`（`life.ts`、`lifeRules.ts`、新檔 `lifeRows.ts`、`model.ts`、`index.ts`）、`engine/src/core/` **不改**（存檔規則的三個鍵如果要進核心的 `SaveRules` 型別，回報給 cpp-architect；先放在 npcs 讀 `state.rules` 的選填鍵，型別用 `declare module` 補）、`engine/tests/features/M6-npc-life.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `npc_news`、`npc_state`）、dev/invariants.md（1043～1052）。
 - 可以用的介面：npcs 既有的 `lifeDraft`、`lifeSubjects`、`newsOf`、`NEWS_MAX`、`lifeRules`；`k.conditions`（`requires`）、`tagsAllowed`、`affinity`；`k.effects.register`；效果 `feed`（M6-later）與 `event_seed`（M6-director-seams）——有人註冊才給；核心 `flag` 變更。
 - 不可以做的事：不改核心；日子的列不寫任務旗標、不動計數器、不推進任務（`nl:` 以外的旗標在載入時擋）；不 import 別的功能；共同的規定見 dev/work/M6-plan.md。
 
@@ -42,7 +42,7 @@ M6-npc-rel（同一個資料夾，依序）。
 
 ## 做完了
 
-- 改了：`engine/src/features/npcs/`（新 `lifeRows.ts`；改 `life.ts`、`model.ts`、`index.ts`）、`engine/tests/features/M6-npc-life.test.ts`（新，40 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `npc_news`、`npc_state`）、`dev/invariants.md`（1042～1051）。`lifeRules.ts` 沒動。
+- 改了：`engine/src/features/npcs/`（新 `lifeRows.ts`；改 `life.ts`、`model.ts`、`index.ts`）、`engine/tests/features/M6-npc-life.test.ts`（新，40 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `npc_news`、`npc_state`）、`dev/invariants.md`（1043～1052）。`lifeRules.ts` 沒動。
 - 測試：M6-npc-life 40／40；M2-npc-life、M2-npcs、M2-npc-interact、M6-npc-rel、M2-fix-bugs、M4-creation-lifepath、M5-social、M2-roster、layers、whitebox 全套（1175）全過；`npx tsc --noEmit` 0 錯（M6-director-seams 那邊測試檔的兩個 delete 型別錯誤是它的，不是這張的）。
 - 重點讀法（暫定）：
   - 內建列從 `npc_life_rule` 讀數字（所以 M2 的測試原樣過）；內容 `npc_life` 的同 id 蓋掉內建的、新 id 接在後面（不是「有給就整個取代內建」）。

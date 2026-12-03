@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `later`：延遲的世界結果與動態牆的貼文。效果 `later`、`feed`；排程、到時間生效、重複；回答 `social.feed`；文字槽 `feed_text`。
 - 規格出處：DATA 第 4 節（`feed`、`later` 的欄位與規則、例子）；NPC_SYSTEM 9.1、9.2 節（和日子的差別）；MEDIA 13.2 節（動態牆只有氛圍）；dev/adr/0021 第五節、W39～W44。
-- 可以改的路徑：`engine/src/features/later/`（新）、`engine/src/features/index.ts`（加 `laterFeature`，排在 `npcsFeature`、`socialFeature`、`directorFeature` 之後）、`engine/tests/features/M6-later.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `later`、`feed`）、dev/invariants.md（1018～1029）。
+- 可以改的路徑：`engine/src/features/later/`（新）、`engine/src/features/index.ts`（加 `laterFeature`，排在 `npcsFeature`、`socialFeature`、`directorFeature` 之後）、`engine/tests/features/M6-later.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `later`、`feed`）、dev/invariants.md（1031～1042）。
 - 可以用的介面：`k.effects.register`、`time.passed`（順序 18）、`social.feed` 掛點（social 宣告，回答格式照 `features/social`）、`k.texts.define`（文字槽）、`k.conditions`（`requires`）、核心 `flag` 變更、效果 `npc_news`、`npc_state`（M6-npc-life）、`event_seed`（M6-director-seams）、`affinity`（量表的效果）；`meterOf`（`affinity`）、條件 `in_roster`、`state.location`；`tagsAllowed`。
 - 不可以做的事：不改核心；不 import 別的功能；`later` 不改親密度與忠誠、不動計數器、不推進任務（帶 `repeat_days` 的例外只收 `affinity`）；動態牆的貼文不改任何狀態；共同的規定見 dev/work/M6-plan.md。
 
@@ -69,4 +69,4 @@ M6-director-seams（`event_seed`）；M6-npc-life（`npc_news`、`npc_state`）�
 
 - **`seeded` 被導演蓋掉**：選「導演專用的變更 op」（核心的 `changes` 登錄表本來就讓功能註冊 op，不用改核心）。`seed.ts` 註冊三個 op，`state.ext.director.seeded` 只經由它們改：`director.seed { id, since }`（套用時讀現況，已有的不重複；`event_seed` 的 `toChanges` 改成這一個）、`director.unseed { id }`（放行了拿掉）、`director.save { value }`（導演自己的整份；value 不帶 `seeded`，套用時保留現況的 `seeded`）。`flow.ts` 的 `runPasses` 最後那一筆從 `ext` 整份寫改成 `director.save`，放行拿掉的另記在 `run.unseeded`、放在最後一份報告的 `director.unseed`（同一次走導演裡先長出來又放行的才是先記後拿）；`noticeDraft` 不再把通知裡的 `event_seed` 拆下來併進整份寫（`director.seed` 留在那則通知的 changes 裡，只在 sim 上套一次讓後面的通知看得到）。`run.ts` 的 `touchesDirector` 認這三個 op（事件視窗結算的收尾與換段仍以套用之後的導演狀態為底，整份 ext 照舊，因為那是在「現況」上算的、不是同一個 `time.passed` 的舊狀態）。沒人用 `event_seed` 的存檔 `ext.director` 仍然沒有 `seeded` 欄位。`engine/tests/features/M6-later.test.ts` 那條 `it.fails`「和導演同一個 time.passed」改成 `it` 並通過；M6-director-seams 補一條直接驗三個 op 的合併行為。
 - **feed／later 繼承事件的標籤**：`seams.ts` 新增 `inheritTags(effect, tags)`，`seamEffects` 多收一個 `tags`（事件的 `tags`）：事件的標籤併進換出來的 `feed`／`later` 的 `tags`（聯集，效果自己寫的在前並保留，不重複；事件沒標籤就不加 `tags` 欄位）。三個位置都帶：選項的 feed／later、結果某一組裡直接放的 feed／later（`run.ts`）、事件本身的 feed／later 與不擋的通知事件的 `effects` 裡直接放的（`flow.ts`）。選項本身沒有 `tags` 欄位（資料格式沒有），所以只繼承事件的；`later` 的 `tags` 由 later 傳給它生效時發的每一則貼文，不用另外處理。測試在 `M6-director-seams`「繼承事件的內容標籤」兩條。
-- **新增的變更 op 要記進設計書**：`director.seed`／`director.unseed`／`director.save`（僅導演使用，`describe` 都是 null）；不變式 1010、1015 的敘述已更新。
+- **新增的變更 op 要記進設計書**：`director.seed`／`director.unseed`／`director.save`（僅導演使用，`describe` 都是 null）；不變式 1023、1028 的敘述已更新。

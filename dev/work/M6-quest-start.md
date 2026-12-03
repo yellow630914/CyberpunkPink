@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：任務線的七種開頭（`auto`、`npc`、`block`、`event`、`board`、`rogue`、`bond`）與牆報的接受；回答 npcs 的 `npcs.topics` 與 director 的 `director.pool`。
 - 規格出處：DATA 14.3 節、14.11 節（牆報視圖、`acceptPost`、地圖標記的開啟點）；QUESTS 開頭（七種的寫法、流竄 AI 的共同條件）；BOND_QUESTS 1.1 節（`bond` 的第 1 步）；ADULT_EVENTS 補充規則 1；dev/adr/0021 第四節「開頭」、W31～W35。
-- 可以改的路徑：`engine/src/features/quest/`（`start.ts` 與 `index.ts`）、`engine/tests/features/M6-quest-start.test.ts`（新）、dev/invariants.md（990～1004）。
+- 可以改的路徑：`engine/src/features/quest/`（`start.ts` 與 `index.ts`）、`engine/tests/features/M6-quest-start.test.ts`（新）、dev/invariants.md（979～992）。
 - 可以用的介面：M6-quest 的效果 `start_quest` 與視圖；M6-quest-run 的視窗（開頭那一幕用同一個活動 `quest`）；M6-core-seams 的 `placeMatch`；掛點 `npcs.topics`（M6-npc-rel 宣告）、`director.pool`（M6-director-seams 宣告）；`time.passed`（每日 08:00 的跨點：核心 `dailyCrossings`）、`report.after`（位置的改變、建角完成那一份）；`k.grid.usesOf`（牆報板、門）；設施種類的欄位 `board: true`；格子的標記 `rogue_door`。
 - 不可以做的事：不改核心；不改 npcs、director、lure、colony 的程式（只回答它們的掛點、只認格子標記與設施欄位）；共同的規定見 dev/work/M6-plan.md。
 
@@ -49,7 +49,7 @@ M6-quest-run、M6-director-seams（`director.pool`）、M6-npc-rel（`npcs.topic
 
 **改了哪些檔**
 - 新：`engine/src/features/quest/triggers.ts`（七種開頭的觸發：auto、block 的 `report.after`，回答 `npcs.topics` 與 `director.pool`，`k.grid.usesOf` 的看牆報與敲門；入口 `talkQuest`、`acceptIntro`、`skipIntro`、`acceptPost`、`knockDoor`；視圖 `introView`、`topicRows`、`bondPool`）、`engine/tests/features/M6-quest-start.test.ts`（38 條）。
-- 改：`start.ts`（`startPlan` 多選填的 `edit`，開頭那一幕答完要拿掉 `intro`）、`index.ts`（接上 `installTriggers`、新匯出）、`dev/invariants.md`（990～1003，新一節）。
+- 改：`start.ts`（`startPlan` 多選填的 `edit`，開頭那一幕答完要拿掉 `intro`）、`index.ts`（接上 `installTriggers`、新匯出）、`dev/invariants.md`（979～992，新一節）。
 - **超出工單列的路徑、但非改不可的小改**：`model.ts`（`QuestStore.intro`、`readIntro`、`introOf`）、`run.ts`（活動 `quest` 的 `active` 也認 `intro`、`openNode` 與 `questUses` 在等回答時擋「先回答眼前這件事」，共幾行）。理由：開頭那一幕要「用同一個活動 `quest`」，而視窗 `window` 的形狀是 `{ quest, node }`、而且 `windowOf` 要求線已經在進行中，開頭那一幕的線還沒開頭，放不進去，所以另開 `ext.quest.intro`。
 - 順手修的 bug：`check.ts` 約 171 行 `combat.defeat` 的載入檢查改查 `defeat_event`（總指揮已把這一筆連同 `M6-quest-run.test.ts` 一起提交在 b896e34）；測試拿掉為了繞過而放的 `event` 種類與 `df_any` 假事件，補一條「`combat.defeat` 的載入檢查查戰敗事件」：`event`（事件）種類同時裝著時，只在 `defeat_event` 裡有的 id 放行、只在 `event` 裡有的 id 與不存在的 id 擋下；不修會失敗（已用 stash 驗過）。
 

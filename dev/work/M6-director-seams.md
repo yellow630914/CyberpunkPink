@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：事件導演補三處接縫：(1) 事件內文的 `feed`／`later` 在結算時換成效果；(2) 效果 `event_seed`（`later` 與 NPC 日子「長出一件事件」用）；(3) 掛點 `director.pool`（別的功能交給導演的合成候選；任務線的 `bond` 開頭用）。
 - 規格出處：DATA 第 4 節（`feed`、`later` 的欄位與「玩家實際走過才排」）；EVENTS 2.4 節、3.1～3.3 節；NPC_SYSTEM 9.2 節（`spawn`）；dev/adr/0021 第五節「director 補的」、W34、W42、W44。
-- 可以改的路徑：`engine/src/features/director/`（`body.ts`、`run.ts`、`model.ts`、`flow.ts`、`index.ts`；新檔 `seed.ts`、`pool.ts`）、`engine/tests/features/M6-director-seams.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `event_seed`）、dev/invariants.md（1010～1017）。
+- 可以改的路徑：`engine/src/features/director/`（`body.ts`、`run.ts`、`model.ts`、`flow.ts`、`index.ts`；新檔 `seed.ts`、`pool.ts`）、`engine/tests/features/M6-director-seams.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `event_seed`）、dev/invariants.md（1023～1030）。
 - 可以用的介面：director 既有的 `runPasses`、`eligibleEvents`、`resolveBody`、`outcomeList`、事件視窗的結算；`k.effects`（`has`、`register`）；`declare module '../../core'` 宣告掛點；固定亂數（存檔種子＋事件 id＋那一筆的序號）。
 - 不可以做的事：不改核心；不 import later、quest；沒有人註冊 `feed`／`later` 時行為和現在逐位元組一樣；共同的規定見 dev/work/M6-plan.md。
 

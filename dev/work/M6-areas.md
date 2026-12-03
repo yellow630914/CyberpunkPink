@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：`sites` 的任務區域那一半：內容種類 `area` 與規則表 `area_rule`；四種格子（遭遇、陷阱、藏貨、安全點）；光線；刷新（把介面裡的地下城洗牌搬進引擎，寫成純函式）；從街上的入口進出；事件的 `move { area }`。
 - 規格出處：SITES 第 11 節（共通規則與十個區的表）；DISTRICTS 1.3 節；EVENTS 3.1 節（`enter_floor`、`open`、`rest`）、3.3 節；COMBAT_SYSTEM 第 8 節；舊介面的 `ui/src/lib/dungeon.ts`（`refreshFloor`、`rng`）、`ui/src/data/dungeon.ts`（垃圾滑道）、`ui/src/screens/DungeonScreen.vue`（陷阱 DC 13、黑暗 +3、頭燈三格、短休）——**只讀**：搬的是規則，介面的檔由 M6-ui-sites 刪；dev/adr/0021 文末「M6-sites 的讀法」W103～W105、W108、W109。
-- 可以改的路徑：`engine/src/features/sites/`（新檔 `areas.ts`、`refresh.ts`；`model.ts`、`index.ts` 補 `area` 的部分）、`engine/tests/features/M6-areas.test.ts`（新）、dev/invariants.md（1215～1226）。
+- 可以改的路徑：`engine/src/features/sites/`（新檔 `areas.ts`、`refresh.ts`；`model.ts`、`index.ts` 補 `area` 的部分）、`engine/tests/features/M6-areas.test.ts`（新）、dev/invariants.md（1086～1097）。
 - 可以用的介面：M6-sites 的活動 `site`、`run`、入口與離開、戰敗回到門外、`director.move` 的回答；M6-sites-core 的四種格子（`M`、`P`、`L`、`R`）、`k.grid.lightOf`、`k.grid.onSheet`、`placeOf`、`openMap` 的 `place`；核心 `k.grid.onMark`、`usesOf`、`openMap`（整筆定義＝存進 `gen`，`by: 'sites'`）、`closeMap`、`markersInLayout`、`rollCheck`、`restDone`、`deriveRng`＋`{ op: 'rng', advance: 1 }`、`time` 變更、`segmentOf`（夜晚＝`prime`、`late`）、`k.effects`（內建來源）、`k.battle.onEnd`、核心條件 `has_item { tag }`。
 - 不可以做的事：不改核心；不改 `ui/`（M6-ui-sites）；不做長休與營地（W109）、「每週輪替的幾張小圖」與「淹水」（W108）、開關燈（W105）；不寫區域的內容（測試自帶；垃圾滑道的示意資料由 M6-ui-sites 放進 `ui/src/data/demo/`）；共同的規定見 dev/work/M6-plan.md。
 
@@ -53,7 +53,7 @@
 8. **藏貨 `L`**：`usesOf`「翻找」（`used` 的灰掉「已經翻過了。」）→ `sites.loot`：`give`，或 `table` 照權重擲一次（`deriveRng`）；效果照內建來源套；那一格 `used`；觸發點 `open`。
 9. **安全點 `R`**：`usesOf`「短休」→ `sites.rest`：`restDone(k, state, 'breath')` 的變更＋時間 `rest_minutes`＋觸發點 `rest`。長休不做（W109：`R` 上不列「睡一覺」）。
 10. `areaView(k, state)`：區名、第幾層／共幾層、暗不暗、有沒有光、看得多遠、刷新的方式與下次重擺的日子、這一層看過而還沒處理的遭遇與藏貨的數量。
-11. 不變式（1215～1226）：`refreshSheet` 是純函式、只動 `M` 與 `L`、其餘格子逐格不變、標記的數量與名字集合不變、不放在 `keep_away` 以內；`never` 的區用過的格子離開再進去還是用過；照明只在 `run.map` 上回答；沒有任何 `area` 內容時要地照常。
+11. 不變式（1086～1097）：`refreshSheet` 是純函式、只動 `M` 與 `L`、其餘格子逐格不變、標記的數量與名字集合不變、不放在 `keep_away` 以內；`never` 的區用過的格子離開再進去還是用過；照明只在 `run.map` 上回答；沒有任何 `area` 內容時要地照常。
 
 ## 驗收條件（`engine/tests/features/M6-areas.test.ts`；測試自帶一個 3 層的黑暗區（`leave`）、一個 2 層的亮區（`never`）、一個 `days: 2` 的區、一件帶 `light` 標籤的物品；把 `ui/src/data/dungeon.ts` 的垃圾滑道照引擎的格式改寫一份當其中一個測試資料）
 
@@ -83,7 +83,7 @@ M6-sites。
 
 新增（`engine/src/features/sites/`）：`refresh.ts`（`refreshSheet`、`refreshMap`、`refreshRoom`；純函式）、`areas.ts`（規則表 `area_rule` 與預設值、`areaProblems`／`areaReadyProblems`、照明 `lightingOf`／`areaLight`、`areaView`）、`areaRun.ts`（進入、換層、離開、被丟出來、M／P／L／R 的處理、`answerAreaMove`、`areaUseHere`）。
 
-修改：`engine/src/features/sites/{index,model,enter}.ts`（內容種類 `area`、`area_rule`；`site` 活動認 `isAreaSetup`；第二個 `onSheet`、`lightOf`、`onMark('M'|'P')`、`battle.onEnd`；`director.move` 先答 site 再答 area；`SitesState` 加 `kept`、`visits`；匯出幾個共用的小函式）、`dev/invariants.md`（1215～1226）。沒有動 core、`ui/`、`features/director`、別的 L6 功能。
+修改：`engine/src/features/sites/{index,model,enter}.ts`（內容種類 `area`、`area_rule`；`site` 活動認 `isAreaSetup`；第二個 `onSheet`、`lightOf`、`onMark('M'|'P')`、`battle.onEnd`；`director.move` 先答 site 再答 area；`SitesState` 加 `kept`、`visits`；匯出幾個共用的小函式）、`dev/invariants.md`（1086～1097）。沒有動 core、`ui/`、`features/director`、別的 L6 功能。
 
 測試：`engine/tests/features/M6-areas.test.ts`（43 條；自帶街區、六個區：3 層黑暗 `leave`、同圖的 `never` 洞穴、2 層亮區 `never`、`days: 2`、`night`、舊介面垃圾滑道改寫成引擎格式的 3 層 `leave`）。
 

@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：任務線的執行器：活動 `quest`（一個任務點一個視窗）、七種動作（接 combat、netcombat、opinion、commission 與檢定）、`at.where` 的六種、隊友、`extra`、互斥與可錯過、期限、結局與報酬、`adult_scene`、任務點的 `dress`、回報點的地圖標記與日誌的期限。
 - 規格出處：DATA 14.4～14.6、14.10、14.11 節；STORY_QUESTS 1.1、1.3 節；EVENTS 2.3 節（誰擲）、2.4.2 節（`dress` 的期限 `node`）；COMBAT_SYSTEM 8.3、8.4 節（戰敗）；dev/adr/0021 第四節「執行器」、W22～W30、W36。
-- 可以改的路徑：`engine/src/features/quest/`（`run.ts`、`nodes.ts`、`deadline.ts`、`exclusive.ts`、`index.ts`、`views.ts` 補回報點）、`engine/tests/features/M6-quest-run.test.ts`（新）、`tests/features/M1-picks.test.ts` 的清單（若有新圖示）、dev/invariants.md（970～989）。
+- 可以改的路徑：`engine/src/features/quest/`（`run.ts`、`nodes.ts`、`deadline.ts`、`exclusive.ts`、`index.ts`、`views.ts` 補回報點）、`engine/tests/features/M6-quest-run.test.ts`（新）、`tests/features/M1-picks.test.ts` 的清單（若有新圖示）、dev/invariants.md（964～978）。
 - 可以用的介面：M6-quest 的 `Outcome`、`convertRequires`、狀態與視圖；M6-core-seams 的 `placeMatch`；核心 `k.activity.define`（`launch`、`activity.end`）、`rollCheck`（事件的誰擲規則照 director 的 `normalCheck` 的做法，不 import）、`k.grid.usesOf`、`time.passed`、`report.after`；活動 `battle`（核心）、`opinion`、`commission`、`scene`（有人登記才用）；條件 `npc_here`、`in_party`；效果 `xp`、`feed`、`later`、`dress`（有人註冊才給）。
 - 不可以做的事：不改核心；不寫開頭的觸發（M6-quest-start）、傳奇的 `variants`（M6-legend）；不 import 別的功能；共同的規定見 dev/work/M6-plan.md。
 
@@ -56,7 +56,7 @@ M6-quest（M6-core-seams 已做完）。
 
 ## 做完了（cpp-feature，2026-12-03）
 
-**改的檔**：`engine/src/features/quest/` 的 `run.ts`（新：視窗、活動 `quest`、開／做／離開、`questUses`、交回、tick）、`nodes.ts`（新：任務點編譯、`availability`、`hereMatches`、`playBlock`）、`exclusive.ts`（新）、`deadline.ts`（新）、`views.ts`（日誌的 `deadline`／`missed`、報告點標記、`applyPosted`）、`index.ts`（接上 `installRun`、新匯出、拿掉 M6-quest 的 `time.passed` 掛點）、`model.ts`（`window`、`expired`、`dressed`；`'window'?:` 寫成字串鍵以過分層檢查）；`engine/tests/features/M6-quest-run.test.ts`（新，62 條）；`engine/tests/features/M6-quest.test.ts` 一處期望（`start_quest` 之後 `nodes` 是 `{ n1: 'open' }`：tick 的「第一次被看到」本來就是規格）；dev/invariants.md 970～984。
+**改的檔**：`engine/src/features/quest/` 的 `run.ts`（新：視窗、活動 `quest`、開／做／離開、`questUses`、交回、tick）、`nodes.ts`（新：任務點編譯、`availability`、`hereMatches`、`playBlock`）、`exclusive.ts`（新）、`deadline.ts`（新）、`views.ts`（日誌的 `deadline`／`missed`、報告點標記、`applyPosted`）、`index.ts`（接上 `installRun`、新匯出、拿掉 M6-quest 的 `time.passed` 掛點）、`model.ts`（`window`、`expired`、`dressed`；`'window'?:` 寫成字串鍵以過分層檢查）；`engine/tests/features/M6-quest-run.test.ts`（新，62 條）；`engine/tests/features/M6-quest.test.ts` 一處期望（`start_quest` 之後 `nodes` 是 `{ n1: 'open' }`：tick 的「第一次被看到」本來就是規格）；dev/invariants.md 964～978。
 
 **測試**：M6-quest-run 62/62；M6-quest 73/73；分層檢查 29/29；M1-picks 過（沒有新圖示）；`npx tsc --noEmit` 0 錯。全套的紅燈都是 M6-plan「已知紅燈」裡的（invariants-doc 編號、repro m5-*、M2／M5-data-rules、scout 逾時），沒有新增。
 
@@ -78,6 +78,6 @@ M6-quest（M6-core-seams 已做完）。
 4. `extra` 在成功與失敗兩支都套（工單只寫「結算完之後」）。
 5. 效果 `counters` 的白話是空字串，結果列表略過。
 
-**設計書要跟著改**：DATA 14.4（上面三個欄位、`def`、`alt`）；14.10（`window`、`expired`、`dressed`、`clocks['city:<點>']`）；14.11（日誌 `open[].deadline`、`missed`；報告點標記）；格子的項目 id `quest.open:<線>:<點>`；報告的 action 與 tag（見不變式 974）；停住的原因規則（期限關的是 `expired`，其餘 `missed`）；重試規則；tick 取代 `time.passed`。內容書：任務點可寫 `text`、`combat.grade`；`combat.defeat` 要同時是 `event` 種類的 id（見規格問題 1）。M6-dress 的期限讀 `quest.node`／`quest.end` 的 `until: 'node'`。
+**設計書要跟著改**：DATA 14.4（上面三個欄位、`def`、`alt`）；14.10（`window`、`expired`、`dressed`、`clocks['city:<點>']`）；14.11（日誌 `open[].deadline`、`missed`；報告點標記）；格子的項目 id `quest.open:<線>:<點>`；報告的 action 與 tag（見不變式 968）；停住的原因規則（期限關的是 `expired`，其餘 `missed`）；重試規則；tick 取代 `time.passed`。內容書：任務點可寫 `text`、`combat.grade`；`combat.defeat` 要同時是 `event` 種類的 id（見規格問題 1）。M6-dress 的期限讀 `quest.node`／`quest.end` 的 `until: 'node'`。
 
 **留給後續工單**：M6-sites（`at.marker`、site／area／net 的標記與 `QuestPlace` 欄位）、M6-legend（`variants`）、M6-quest-start（七種開頭、`acceptPost`）、UI 的視窗畫面、`netfight` 入口。

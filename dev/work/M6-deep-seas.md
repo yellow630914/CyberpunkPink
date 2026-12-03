@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：深海八個海域的地形（繫線、呼名、溫水、無聲、塑形、花粉、換裝、鏡面），照 0021 W66 的讀法；**派工前總指揮確認使用者對「要使用者先定的事」第 3 題的裁決**（八種全做、或只做和兩個園區同軸的四種）。
 - 規格出處：CYBERSPACE 8.6 節「海域」表的「地形與危險」欄、「戰敗時帶回的習慣」欄；8.1 節（探索回合、休息點）；COMBAT_SYSTEM 2.4 節（換位）、第 1.2 節（行動點）；dev/adr/0021 第十節、W66。
-- 可以改的路徑：`engine/src/features/deep/`（新檔 `terrain.ts` 與 `index.ts`）、`engine/tests/features/M6-deep-seas.test.ts`（新）、dev/invariants.md（1115～1124）。
+- 可以改的路徑：`engine/src/features/deep/`（新檔 `terrain.ts` 與 `index.ts`）、`engine/tests/features/M6-deep-seas.test.ts`（新）、dev/invariants.md（1173～1182）。
 - 可以用的介面：M6-deep 的 `deep_sea` 內容與 `state.ext.deep`；`netrun.round`（探索回合、換層）、`netrun.foe_ref`（多一場遭遇）、地圖實例的 `ext.net`（鏈路的記號，只讀格式）；`k.battle.on`（`battle.start`、`round.start`、`moved`、`action.done`）、`k.battle.modifier`（`hit`、`load_taken_pct`、`evade`）、`run.save`、`run.addLoad`、`run.move`／`run.place`、`run.applyStatus`；`sinkUpChanges`；netcombat 的視野（`sight`，只讀 region 的欄位）。
 - 不可以做的事：不改核心、不改 netrun、不改 netcombat；換裝不動甲板的 SKIN（只放一個臨時外觀的記號）；共同的規定見 dev/work/M6-plan.md。
 

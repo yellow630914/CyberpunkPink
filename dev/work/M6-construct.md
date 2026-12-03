@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：內海的構裝體（M3 留下的）：機師在內海啟動構裝體——吃感載的機體、要駕駛艙、打爛之後要修復。規則和現實的機甲相同，但走 netcombat 與 deck，不經 `features/mech`。
 - 規格出處：ITEMS 11.6 節（構裝體的表、打爛與修復）；CYBERSPACE 4.2 節、第 5 節的機師列、6.4 節（檔位）；SKILL_TREES 機師「編隊」的內海欄；DATA 7.3 節（`class: 'body'`、`durability`、`guard_bonus`、`weapon`、`needs`、`repair_fee`）；dev/adr/0021 第二節末、W14。
-- 可以改的路徑：`engine/src/features/netcombat/`（新檔 `body.ts` 與 `index.ts` 的註冊）、`engine/src/features/deck/`（構裝體的格式、打爛的記號、修復的入口）、`engine/tests/features/M6-construct.test.ts`（新）、`tests/features/M1-picks.test.ts` 的圖示清單、dev/invariants.md（885～894）。
+- 可以改的路徑：`engine/src/features/netcombat/`（新檔 `body.ts` 與 `index.ts` 的註冊）、`engine/src/features/deck/`（構裝體的格式、打爛的記號、修復的入口）、`engine/tests/features/M6-construct.test.ts`（新）、`tests/features/M1-picks.test.ts` 的圖示清單、dev/invariants.md（870～879）。
 - 可以用的介面：M6-core-hull 的 `mountHull`（`track: 'load'`）／`dropHull`／`hull.end`／`overload`；netcombat 的 `unit.ext.net`（`sync`、構裝的清單）、`gearOf`、`netcombatRules`；deck 的構裝資料與裝在甲板上的清單；`k.grid.usesOf`（修復的地方）；`k.content`（設施種類）；技能的條件 `ability`（有沒有「編隊」）。
 - 不可以做的事：不改核心；不 import `features/mech`；不改現實的機甲；共同的規定見 dev/work/M6-plan.md。
 
@@ -34,7 +34,7 @@ M6-core-hull。
 
 ## 做完了（2026-12-03，cpp-feature）
 
-- 新檔：`engine/src/features/netcombat/body.ts`（`net_body` 啟動、停機、打爛、四款特性、回灌；`index.ts` 註冊並匯出、`ready` 檢查 no_move 要有狀態 `body_heavy`）、`engine/src/features/deck/body.ts`（打爛的記號、修復 `deck.body_repair`、`construct_shop` 設施、格子上的「送修」「自己修」）、`engine/tests/features/M6-construct.test.ts`（44 條）；不變式 885～894。
+- 新檔：`engine/src/features/netcombat/body.ts`（`net_body` 啟動、停機、打爛、四款特性、回灌；`index.ts` 註冊並匯出、`ready` 檢查 no_move 要有狀態 `body_heavy`）、`engine/src/features/deck/body.ts`（打爛的記號、修復 `deck.body_repair`、`construct_shop` 設施、格子上的「送修」「自己修」）、`engine/tests/features/M6-construct.test.ts`（44 條）；不變式 870～879。
 - 改的舊檔：`netcombat/model.ts`（規則表 `netcombat_rule.body`：`bodyRules`、`DEFAULT_BODY_RULES`）、`netcombat/sync.ts`（`setGear` 末尾呼叫 `refreshBodyBacklash`，2 行）、`deck/model.ts`（構裝體格式、`DeckExt.wrecked`、規則表 `deck_rule.body_repair`：`bodyRepairRules`、`DEFAULT_BODY_REPAIR`）、`deck/battle.ts`（單位的構裝多帶 `wrecked`、`onEnd` 把打爛的記進 `ext.deck.wrecked`，和用掉的腳本合在同一筆）、`deck/state.ts`（構裝體沒寫 `slots` 當 2）、`deck/kinds.ts`（`weapon` 的引用檢查）、`deck/view.ts`、`deck/index.ts`。
 - 行動 id 是 **`net_body`**，不是工單寫的 `net.body`：既有的 `M3-netcombat`、`M3-netcombat-out` 規定內海的行動 id 都是 `net_` 或 `adm_` 開頭。圖示鍵 `body`（`modes: ['net']`，不在 `actionsFor('meat')` 裡，`M1-picks` 的清單不用改）。
 - **和工單不一樣的地方**：

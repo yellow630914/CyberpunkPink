@@ -1,6 +1,6 @@
 # M6-core-hull
 
-- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/types/battle.ts`、`engine/src/core/battle/`（`run.ts`、`turn.ts`、`registry.ts`、`field.ts`、`units.ts`、`index.ts`、戰鬥的 view）、`engine/src/core/index.ts`（匯出）、`engine/src/testkit/`（機體的情境）、`engine/tests/core/hull-m6.test.ts`（新）、dev/invariants.md（824～839）、dev/test-harness.md）
+- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/types/battle.ts`、`engine/src/core/battle/`（`run.ts`、`turn.ts`、`registry.ts`、`field.ts`、`units.ts`、`index.ts`、戰鬥的 view）、`engine/src/core/index.ts`（匯出）、`engine/src/testkit/`（機體的情境）、`engine/tests/core/hull-m6.test.ts`（新）、dev/invariants.md（824～837）、dev/test-harness.md）
 - 目標：核心的 `BattleHull` 從「只留接口」變成能用的強化狀態容器：欄位、掛上與拿下、傷害怎麼吃、溢出、停機、開艙、機甲的武器、部位的 pick、回合的行動點與倒數、三個掛點、畫面的欄位。啟動的條件與數字不在這裡（那是 M6-mech）。
 - 規格出處：dev/adr/0021 第一節、W1；COMBAT_SYSTEM 9.3、9.4 節（啟動期間的表、怎麼下來的表、受擊那一列）；ENEMIES 11.1 節；ITEMS 11.6 節（構裝體：吃感載）；dev/adr/0010、0011、0014、0015。
 - 可以用的介面：現有的 `BattleRun`（`damage`、`hpDamage`、`addLoad`、`say`、`setOut`、`leave`）、`k.battle.emit`／`on`、`BATTLE_EVENTS`、`unitTracks`、`wielded`、`TEMPO_SOURCES` 與 `regenTotal`、`AttackOpts`、戰鬥的 view。
@@ -35,7 +35,7 @@
 5. **退出與結束**：`setOut`／`leave` 讓單位退出時，有機體先 `dropHull(u, 'out')`；戰鬥結束（`finish` 之後、`k.battle.onEnd` 的處理函式被叫之前）還掛著機體的每個單位 `dropHull(u, 'battle_end')`。
 6. **畫面**：`BattleView` 的單位多 `hull?: { name, hp: { now, max }, armor, backlashPct, turns?, stalled, open, off: string[], track }`；`unitTracks` 多 `hull`。`BATTLE_EVENTS` 加 `hull.mount`、`hull.end`；`BattleHookMap` 加 `hull.mount`、`hull.end`、`hull.hit`（`hull.break` 已有）。
 7. **testkit**：`BATTLE_SETUPS` 多一個 `hull_duel`（我方一人對一個帶機體的敵人；機體用 `mountHull` 在開打後掛上）；dev/test-harness.md 第 1 節補一行。
-8. 不變式（824～839）：機體在場時生命類傷害不打本人；溢出丟掉；`dropHull` 的六種原因都發 `hull.end` 而且武器換回；停機不倒數；行動點加值不算在全身 +1 裡。
+8. 不變式（824～837）：機體在場時生命類傷害不打本人；溢出丟掉；`dropHull` 的六種原因都發 `hull.end` 而且武器換回；停機不倒數；行動點加值不算在全身 +1 裡。
 
 ## 驗收條件（`engine/tests/core/hull-m6.test.ts`）
 

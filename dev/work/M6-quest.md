@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `quest` 的底座：內容種類、條件與效果的寫法轉換、劇情計數器、旗標、`start_quest`、存檔的形狀、讀檔的孤兒與重新夾值、三個給畫面的視圖、載入檢查與警告。執行器（M6-quest-run）、開頭（M6-quest-start）、傳奇（M6-legend）接在後面。
 - 規格出處：DATA 第 14 節（14.1、14.2、14.5～14.8、14.10～14.12；**這一節是格式的依據**）；STORY_QUESTS 1.1～1.3、第 2 節；EVENTS 2.2、2.4 節（條件與效果的清單）；SERIES 第 4 節；dev/adr/0021 第四節「內容與狀態」、W20、W21、W35、W38、W86。
-- 可以改的路徑：`engine/src/features/quest/`（新：`model.ts`、`convert.ts`、`counters.ts`、`views.ts`、`check.ts`、`index.ts`）、`engine/src/features/index.ts`（加 `questFeature`，排在 `directorFeature`、`npcsFeature`、`commissionFeature`、`opinionFeature` 之後）、`engine/tests/features/M6-quest.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `counters`、`start_quest`）、dev/invariants.md（950～969）。
+- 可以改的路徑：`engine/src/features/quest/`（新：`model.ts`、`convert.ts`、`counters.ts`、`views.ts`、`check.ts`、`index.ts`）、`engine/src/features/index.ts`（加 `questFeature`，排在 `directorFeature`、`npcsFeature`、`commissionFeature`、`opinionFeature` 之後）、`engine/tests/features/M6-quest.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `counters`、`start_quest`）、dev/invariants.md（944～963）。
 - 可以用的介面：M6-core-seams 的 `story_counter` 變更、`storyCounter`、`placeProblems`；核心 `flag` 變更、條件 `flag`／`counter`／`time`／`track`、量表條件（`rep`、`affinity`、`favor`、`hostility`）、`k.conditions`（`kinds`、`explain`）、`k.effects`（`has`、`validate`）、`k.content`（`defineKind`、`refs`、`get`）、`Feature.warnings`、`tagsAllowed`、`save.loaded` 掛鉤、`rewind.keep`；npcs 的條件 `in_party`、`in_roster`、`npc_here`、`tendency_tag`（有人註冊才用）。
 - 不可以做的事：不改核心；不寫任務點的執行（活動、視窗、動作）與開頭的觸發；不 import 別的功能；不匯入任何任務線內容（測試自帶假資料）；共同的規定見 dev/work/M6-plan.md。
 
@@ -51,6 +51,6 @@ M6-core-seams。
 
 - 新功能 `quest`（`engine/src/features/quest/`：`model.ts`、`convert.ts`、`counters.ts`、`start.ts`、`check.ts`、`views.ts`、`index.ts`），掛進 `engine/src/features/index.ts`（排在 `awayFeature` 之後，也就是 director、npcs、commission、opinion 之後）。
 - 內容種類 `quest`、`story_rule`、`counter`（都 `overridable`）；效果 `counters`、`start_quest`（`ai: false`）；條件 `quest`、`hour_range`；`state.ext.quest`；`game.new`、`save.loaded`、`time.passed`（每天 08:00 記牆報貼文第一次成立的時間）三個掛鉤；`Feature.warnings`；三個視圖 `questLog`、`boardPosts`、`questMarkers`。
-- 改的檔：上面七個新檔、`engine/src/features/index.ts`、`engine/tests/features/M6-quest.test.ts`（新，73 個測試）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `counters`、`start_quest`）、dev/invariants.md 第 950～969 條。
+- 改的檔：上面七個新檔、`engine/src/features/index.ts`、`engine/tests/features/M6-quest.test.ts`（新，73 個測試）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `counters`、`start_quest`）、dev/invariants.md 第 944～963 條。
 - 沒動核心；沒有 import 別的 L6；沒有匯入任何任務線內容（測試自帶假資料，地點只用 block、bridge、npc）。
 - 設計上的暫定讀法與 DATA 14 不一致的地方、位置參數表、給 M6-quest-run／start／legend 的留項，見回報。

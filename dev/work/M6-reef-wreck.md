@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `wreck`：貼牆最小版的暗礁通路與沉船帶，加上牆——目的只有一個，**保證玩家走得到深海**。
 - 規格出處：CYBERSPACE 8.4 節（暗礁的通路）、8.5 節（沉船帶；**末尾「M6 的最小版」的表是範圍**）、8.6 節開頭（牆）、8.1 節（生成、密度表沉船帶那一列、錨點、帶出去才算數）；DATA 第 10 節（`reef`、`wreck` 的欄位）；NETRUNNING 7.1 節；dev/adr/0021 第十節、W59～W63。
-- 可以改的路徑：`engine/src/features/wreck/`（新）、`engine/src/features/index.ts`（加 `wreckFeature`，排在 `netrunFeature`、`diveFeature` 之後）、`engine/tests/features/M6-reef-wreck.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `reef_chart`）、dev/invariants.md（1088～1099）。
+- 可以改的路徑：`engine/src/features/wreck/`（新）、`engine/src/features/index.ts`（加 `wreckFeature`，排在 `netrunFeature`、`diveFeature` 之後）、`engine/tests/features/M6-reef-wreck.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `reef_chart`）、dev/invariants.md（1146～1157；實作時用的是 1245～1256，M6-smoke 重編）。
 - 可以用的介面：netrun 的活動（`launch`，`setup.region` 放這一區的規則）、`netrun.round`／`netrun.close`／`netrun.foe_ref`、地圖實例的 `ext.net`（只讀格式）、M6-netrun-sink 的 `pursuit: false` 與 `unplug_trace`；`k.activity.define`、`k.activity.allow('dive', 'commit:reef.'…)`；`k.grid.usesOf`；`rollCheck`、`run.save`；`launch` 戰鬥；`hostility`、`hostility_floor`、`sink` 的效果；核心 `flag`；`k.content`（設施種類 `reef_chart`、遭遇、物品）。
 - 不可以做的事：不改核心、不改 netrun；近岸、中段、八種船、詞條、守礁人、具名 V 級、牆語者的前哨與嚮導、自己找水道都不做（8.5 最小版的「不做」欄）；不 import deep（過牆之後 `launch` 深海是交給活動，deep 沒裝時只剩「勸回頭」）；共同的規定見 dev/work/M6-plan.md。
 

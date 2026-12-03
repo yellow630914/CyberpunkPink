@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：敵方的機甲：enemies 的 `kind: 'mech'` 兵種開打時寫 `mech_ready`；機甲的 AI（啟動時機、換檔、主砲的分數、逃生艙）；型號的招牌；機甲墳場的殘骸；掉落的殘件。八款用**測試資料**，不寫進 `engine/data`。
 - 規格出處：ENEMIES 第 11 節（11.1～11.4）、4.3 節（挑行動）；COMBAT_SYSTEM 9.3 節；ITEMS 14.2 節（特性欄）；CRAFTING 15.3 節（機甲殘件）；dev/adr/0021 第二節、W6～W10、W13。
-- 可以改的路徑：`engine/src/features/enemies/`（`kinds.ts` 的 `mech` 欄位、單位來源、掉落）、`engine/src/features/mech/`（`ai.ts`、`traits.ts` 新檔與 `index.ts` 的註冊）、`engine/tests/features/M6-mech-enemy.test.ts`（新）、dev/invariants.md（860～874）。
+- 可以改的路徑：`engine/src/features/enemies/`（`kinds.ts` 的 `mech` 欄位、單位來源、掉落）、`engine/src/features/mech/`（`ai.ts`、`traits.ts` 新檔與 `index.ts` 的註冊）、`engine/tests/features/M6-mech-enemy.test.ts`（新）、dev/invariants.md（855～869）。
 - 可以用的介面：M6-mech 的 `mech_ready` 慣例、`mech.activate`／`mech.shift`／`mech.charge` 行動（AI 用 `performAction` 做）、`mechView`；核心 `ai.step`、`ai_target_pct`、`performAction`、`run.setOut`、`hull.hit`、`overload`；條件 `live_on`（live 註冊；有才問）；enemies 既有的單位來源 `enemy`／`enemy_pick`、`loot`。
 - 不可以做的事：不改核心；不寫反制（駭鏈路、鎖槍、推檔、橋權：M6-mech-counter）；不改 `engine/data` 的敵人內容；共同的規定見 dev/work/M6-plan.md。
 
@@ -51,7 +51,7 @@ M6-mech。
 
 ## 做完了（2026-12-03，cpp-feature）
 
-- 新檔：`engine/src/features/enemies/mech.ts`（機師的 `mech_ready`、殘骸開打掛機體、`link_down` 停下、機體歸零倒下）、`engine/src/features/mech/ai.ts`（啟動、換檔、主砲、逃生艙）、`engine/src/features/mech/traits.ts`（招牌、blast 的非主砲武器）、`engine/tests/features/M6-mech-enemy.test.ts`（43 條）；不變式 860～874。
+- 新檔：`engine/src/features/enemies/mech.ts`（機師的 `mech_ready`、殘骸開打掛機體、`link_down` 停下、機體歸零倒下）、`engine/src/features/mech/ai.ts`（啟動、換檔、主砲、逃生艙）、`engine/src/features/mech/traits.ts`（招牌、blast 的非主砲武器）、`engine/tests/features/M6-mech-enemy.test.ts`（43 條）；不變式 855～869。
 - 改的檔：`enemies/kinds.ts`（`mech` 欄位與格式、引用、殘骸只能是精英）、`enemies/stats.ts`（單位來源：`mech_ready`、機師 ×0.7／×0.8、不撤退、外接鏈路沒有橋、殘骸沒有橋）、`enemies/loot.ts`（`{ mech_scrap }`、`disabled` 算掉落的退出方式）、`enemies/index.ts`、`mech/index.ts`（註冊 `installTraits`、`installAi`）、`mech/model.ts`（**超出工單列的路徑**：規則表 `mech_rule` 加 `eject_chance`、`pilot` 兩個欄位，原本的欄位是封閉的，不加寫不進去）、`tests/features/M1b-enemy-units.test.ts`（「機甲只收格式、不啟動」那一條改成殘骸開打就掛著機體，是 W8 的直接結果）。
 - 殘件的物品 id：`mech_scrap_<骨架 id>`（`mechScrapItem(frame)`）。
 - 沒有給 `mech.fire`、`mech.charge` 加 `aiScore`：充能要選格（一般的 AI 不送 pick），改由 `ai.step` 的處理函式直接用 `performAction` 做。

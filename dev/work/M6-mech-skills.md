@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：機師樹「機甲狀態下」的技能逐條寫成測試資料、接上 mech 給的條件與衍生數值；技能格式缺的效果補在 abilities；寫不出來的列出來。副駕（共鳴駕駛）在這一張做。
 - 規格出處：SKILL_TREES 機師（1～5 階的機甲那幾條、預備的「整備」、第 9 條機師的解釋）；COMBAT_SYSTEM 9.4 節（「技能」那一列、副駕）；ITEMS 14.2 節（雛的雙座）；dev/adr/0021 第三節末。
-- 可以改的路徑：`engine/src/features/abilities/`（技能格式的新鍵與它們的實作）、`engine/src/features/mech/`（只加條件 `mech_active` 與衍生數值的定義、副駕的行動，幾個檔）、`engine/tests/features/M6-mech-skills.test.ts`（新）、dev/invariants.md（940～949）。
+- 可以改的路徑：`engine/src/features/abilities/`（技能格式的新鍵與它們的實作）、`engine/src/features/mech/`（只加條件 `mech_active` 與衍生數值的定義、副駕的行動，幾個檔）、`engine/tests/features/M6-mech-skills.test.ts`（新）、dev/invariants.md（1061～1070）。
 - 可以用的介面：abilities 既有的 `when.hull`、技能的效果格式與 `when` 的條件；mech 的 `mechView`、`patchHull`、`hull.end`；核心的修正種類（`hit`、`ap_regen`、`load_cap` 這類）；`performAction`；`k.stats.define`。
 - 不可以做的事：不改核心；不改 `engine/data` 的技能內容（測試資料自帶）；不 import mech（abilities 讀條件與衍生數值）；共同的規定見 dev/work/M6-plan.md。
 

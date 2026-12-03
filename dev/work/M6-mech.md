@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新功能 `mech`：兩邊共用的機甲規則——骨架與機甲武器的內容、啟動、換檔、手動解除、主砲充能、開艙、部位、停機、損毀、電磁。敵方的 AI 與招牌（M6-mech-enemy）、己方的存檔與帶法（M6-mech-own）不在這一張。
 - 規格出處：COMBAT_SYSTEM 9.3、9.4 節；ENEMIES 11.1、11.2 節；ITEMS 14.1、14.2、14.4 節；DATA 7.6 節；CORE_RULES 第 5 節（同步的四檔）；dev/adr/0021 第二節、W1～W6、W13、W83。
-- 可以改的路徑：`engine/src/features/mech/`（新）、`engine/src/features/combat/`（只有瞄準的行動宣告 `hull_part` 的 pick，幾行）、`engine/src/features/index.ts`（加 `mechFeature`，排在 `enemiesFeature`、`summonsFeature` 之後、`abilitiesFeature` 之前）、`engine/tests/features/M6-mech.test.ts`（新）、`tests/features/M1-picks.test.ts` 的圖示清單、dev/invariants.md（840～859）。
+- 可以改的路徑：`engine/src/features/mech/`（新）、`engine/src/features/combat/`（只有瞄準的行動宣告 `hull_part` 的 pick，幾行）、`engine/src/features/index.ts`（加 `mechFeature`，排在 `enemiesFeature`、`summonsFeature` 之後、`abilitiesFeature` 之前）、`engine/tests/features/M6-mech.test.ts`（新）、`tests/features/M1-picks.test.ts` 的圖示清單、dev/invariants.md（838～854）。
 - 可以用的介面：M6-core-hull 的 `mountHull`／`dropHull`／`patchHull`、`hull.hit`／`hull.end`／`hull.break`、`AttackOpts.hullPart`；`k.battle.action`（dev/adr/0014）、`overload` 掛點、`k.battle.modifier`、`run.save`、`run.applyStatus`；核心 `sync_rule`（`core/rules/sync.ts` 的 `syncGearRule`、`SYNC_GEARS`）；`k.content.defineKind`；`k.stats`。
 - 不可以做的事：不改核心；不寫敵方的 AI 與招牌；不寫己方的存檔、取得、帶法、帳單；不 import 別的功能；共同的規定見 dev/work/M6-plan.md。
 
@@ -52,7 +52,7 @@ M6-core-hull。
 
 ## 做完了（2026-12-03，cpp-feature）
 
-- 新功能 `engine/src/features/mech/`（`index.ts`、`model.ts`、`actions.ts`、`hooks.ts`、`view.ts`），`FEATURES` 加 `mechFeature`（排在 `summonsFeature` 之後、`abilitiesFeature` 之前）；測試 `engine/tests/features/M6-mech.test.ts`（47 條）；不變式 840～856。
+- 新功能 `engine/src/features/mech/`（`index.ts`、`model.ts`、`actions.ts`、`hooks.ts`、`view.ts`），`FEATURES` 加 `mechFeature`（排在 `summonsFeature` 之後、`abilitiesFeature` 之前）；測試 `engine/tests/features/M6-mech.test.ts`（47 條）；不變式 838～854。
 - 內容種類 `mech_frame`、`mech_weapon`、`mech_rule`（`overridable`）；衍生數值 `mech_hull_bonus`、`mech_turns_bonus`、`mech_backlash_pct`（這裡定義、基礎 0）；行動 `mech.activate`、`mech.shift`、`mech.release`、`mech.charge`、`mech.hatch`，**多一個 `mech.fire`（主砲齊射；工單沒寫，充能之後要有地方開火）**；`mechView(run, unitId)`。
 - combat 改的行：`features/combat/attack.ts`（`HULL_PART_IDS`、`hullPartPick`、`hullPartOf`；`shoot` 的 `picks` 對每一槍都瞄準的武器〔`aimed` 特性〕加 `hull_part`；`run` 把部位帶進 `hullPart`）、`features/combat/ops.ts`（效果 `attack` 讀 `pick.hull_part`，3 行＋1 個 import）。
 - 圖示鍵：`mech`、`mech_shift`、`mech_release`、`mech_charge`、`mech_fire`、`mech_hatch`（`M1-picks` 的清單已補）。

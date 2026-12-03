@@ -1,6 +1,6 @@
 # M6-sites-core
 
-- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/types/grid.ts`、`engine/src/core/grid/model.ts`、`engine/src/core/grid/walk.ts`、`engine/src/core/grid/registry.ts`、`engine/src/core/grid/gen.ts`、`engine/src/core/state/place.ts`、`engine/src/core/state/coreChanges.ts`（`map.open` 與讀檔時 `state.maps` 的檢查）、`engine/src/core/index.ts`（匯出）、`engine/tests/core/sites-core-m6.test.ts`（新）、`engine/tests/core/seams-m6.test.ts`（`site`、`area` 原本「一律 false」的斷言跟著改）、`engine/tests/core/grid-m3.test.ts`（圖例或格子種類的清單有斷言的話跟著改）、dev/invariants.md（1185～1199））。和 M6-core-gaps 同一步、同一位，做完那張再做這張。
+- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/types/grid.ts`、`engine/src/core/grid/model.ts`、`engine/src/core/grid/walk.ts`、`engine/src/core/grid/registry.ts`、`engine/src/core/grid/gen.ts`、`engine/src/core/state/place.ts`、`engine/src/core/state/coreChanges.ts`（`map.open` 與讀檔時 `state.maps` 的檢查）、`engine/src/core/index.ts`（匯出）、`engine/tests/core/sites-core-m6.test.ts`（新）、`engine/tests/core/seams-m6.test.ts`（`site`、`area` 原本「一律 false」的斷言跟著改）、`engine/tests/core/grid-m3.test.ts`（圖例或格子種類的清單有斷言的話跟著改）、dev/invariants.md（1003～1014））。和 M6-core-gaps 同一步、同一位，做完那張再做這張。
 - 目標：讓引擎認得「人在哪一處要地的哪一層、哪一個任務區域、哪一張固定子網」：地圖實例帶地點 `place`；`placeMatch`／`placeProblems` 認 `site`（含 `floor`）、`area`、`net` 的固定子網與群落；要地與任務區域的地圖種類；任務區域的四種格子；換圖的掛點；照明的掛點；手畫的網內地圖導出節點圖（固定子網用）。
 - 規格出處：DATA 14.4 節（`at` 的表）；SITES 1.3、11、15 節；CYBERSPACE 3 節（企業環礁的手工子網）；QUESTS 第 2756 行（流竄 AI 線 ① 的 `rg_<id>_origin`）；dev/status.md「M6 第五步後的使用者裁決」；dev/adr/0021「實作補記：M6-core-seams」的「做不到的」1～3，與文末「M6-sites 的讀法」W93～W97、W104、W105、W110、W113。
 - 可以用的介面：既有的 `openMap`、`closeMap`、`gridHere`、`gridView`、`gridWalk`、`Sheet`、`sheetProblems`、`specialMapProblems`、`markersInLayout`、`sightOf`、`generateSheet` 裡的 `analyze`、`NET_LEGEND`、`isNetMapKind`；`k.grid` 的登錄表；內容的 `get`／`hasKind`。
@@ -32,7 +32,7 @@
    - `hidden` 是空的（手畫的沒有藏起來的東西）。
    - `safe_path`：從 `E` 到出口、不經過有陷阱的節點的最短一條（出口：掃描順序第一個 `g`；沒有 `g` 是離入口最遠的節點）；走不到是一條問題。
    - 同一份版面導出的結果永遠一樣（純函式）。`generateSheet` 改成和它共用轉換的那一段，輸出不變（拿既有的生成測試與種子當對照）。
-9. 不變式（1185～1199）：`placeMatch` 仍是純函式、`block`／`bridge`／網內街區的結果不變；`place.sheets` 一定是實例的圖的子集；`placeOf` 不是 null 時 `floor` 在 1～張數；照明只會調遠；`analyzeNetSheet` 同一份版面同一個結果、`safe_path` 不踩陷阱；沒有人回答 `onSheet`、`lightOf` 時走格子逐位元組照舊。
+9. 不變式（1003～1014）：`placeMatch` 仍是純函式、`block`／`bridge`／網內街區的結果不變；`place.sheets` 一定是實例的圖的子集；`placeOf` 不是 null 時 `floor` 在 1～張數；照明只會調遠；`analyzeNetSheet` 同一份版面同一個結果、`safe_path` 不踩陷阱；沒有人回答 `onSheet`、`lightOf` 時走格子逐位元組照舊。
 10. 寫 dev/adr/0021 文末「實作補記：M6-sites-core」：實際的型別、`placeProblems` 的每一句、和 W93～W97、W104、W105、W110、W113 不一樣的地方。
 
 ## 驗收條件（`engine/tests/core/sites-core-m6.test.ts`；測試自帶一張 `site` 種類的三層地圖、一張 `area` 種類的兩層地圖、兩張手畫的網內圖）
@@ -61,4 +61,4 @@ M6-core-gaps（同一位，先做那張）；M6-core-seams 已做完。
 - 測試：新的 `engine/tests/core/sites-core-m6.test.ts` 30 條全過；`seams-m6` 的 `site`、`area` 兩條與 `floor` 格式那一行、`grid` 的預設圖例清單（多 M、P、L、R）跟著改。核心與地圖相關的 14 個檔 386 條只紅分層檢查一條（`features/quest/model.ts` 的 `window?:` 欄位沒加引號，M6-quest-run 進行中的檔）；`npx tsc --noEmit` 乾淨。
 - `generateSheet` 的輸出沒變（2400 個規格與種子的組合，抽之前與之後逐位元組相同；`mapgen` 原樣過）。
 - 既有資料：`engine/data` 與 `ui/src/data/demo` 沒有用到 M、P、L、R；`ui/src/data/dungeon.ts` 的圖例 E、T 和引擎相反（見 ADR）。
-- 細節、每一句問題訊息、和 W93～W97、W104、W105、W110、W113 不一樣的地方：dev/adr/0021 文末「實作補記：M6-sites-core」。不變式：dev/invariants.md 第 1185～1196 條。
+- 細節、每一句問題訊息、和 W93～W97、W104、W105、W110、W113 不一樣的地方：dev/adr/0021 文末「實作補記：M6-sites-core」。不變式：dev/invariants.md 第 1003～1014 條。

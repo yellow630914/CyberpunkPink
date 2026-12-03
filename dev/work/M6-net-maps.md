@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：新的內容種類「固定子網」`net_map`（手畫的網內地圖、有 id）：netrun 開得了它（`setup.fixed`），可以在前面接一段生成的深海路線（`route`）；三個入口：事件的 `move { net }`（回答 `director.move`）、潛網點（`net_site` 的 netrun setup 原樣寫 `{ fixed }`）、群落的路線（M6-colony 的補充）。任務點 `at: { where: 'net', net: <id>, floor? }` 在裡面成立。流竄 AI 線 ① 每條一張 `rg_<id>_origin`（資料，不在這一張）。
 - 規格出處：DATA 14.4 節（`net`）；CYBERSPACE 第 3 節（企業環礁的手工子網）、8.3 節（一般的子網）、8.6 節（深海、群落）；QUESTS 第 2756 行（「從群落出發、走一段隨機的深海路之後才到」）；dev/status.md「M6 第五步後的使用者裁決」；dev/adr/0021 文末「M6-sites 的讀法」W97、W110～W112。
-- 可以改的路徑：`engine/src/features/netrun/`（新檔 `fixed.ts`；`start.ts`、`model.ts`、`walk.ts`（`enter_floor` 的 `where`）、`view.ts`、`index.ts`）、`engine/tests/features/M6-net-maps.test.ts`（新）、dev/invariants.md（1227～1236）。
+- 可以改的路徑：`engine/src/features/netrun/`（新檔 `fixed.ts`；`start.ts`、`model.ts`、`walk.ts`（`enter_floor` 的 `where`）、`view.ts`、`index.ts`）、`engine/tests/features/M6-net-maps.test.ts`（新）、dev/invariants.md（1126～1135）。
 - 可以用的介面：M6-sites-core 的 `analyzeNetSheet`、`fixedNetProblems`、`openMap` 的 `place`、`placeOf`、`placeMatch`；netrun 自己的 `build`、遭遇的抽法、`net_region`、`NetExt`；M6-sites 宣告的掛點 `director.move`（回答）；`k.conditions`；M6-netrun-sink 的 `pressure: 'sink'`（路線那一段的區）。
 - 不可以做的事：不改核心；不改 dive（`net_site` 的 netrun setup 原樣交過來，dive 不必知道 `fixed`）、deep、colony（群落那一頭寫在 M6-colony 的補充）；不寫 `rg_<id>_origin` 的地圖內容；固定的那幾張不做單向的鏈路、巡邏、看不到的陷阱（W110、W112）；共同的規定見 dev/work/M6-plan.md。
 
@@ -46,7 +46,7 @@
 5. **任務點**：在固定的那幾張上 `placeOf` 是 `{ where: 'net', id }`、`floor` 從 1 算（路線的層不算）。核心已經會比，這裡只要開的時候給對 `place`。
 6. **結束**：照 netrun 原本的（走到出口、登出、拔線、戰敗）；`closeMap` 一起清掉。結束之後人回到哪裡是發起的人的事（群落、潛網點、事件各自處理）。
 7. 給畫面的：`netrunView` 多 `fixed`（`net_map` 的名字、第幾張／共幾張；在路線上時是「路上」與還剩幾層）。
-8. 不變式（1227～1236）：固定的那幾張的版面逐格等於資料（只有實例的格子補丁會變）；`place.sheets` 不含路線；同一份資料、同一個種子開出來一樣；沒寫 `fixed` 的 netrun 逐位元組照舊。
+8. 不變式（1126～1135）：固定的那幾張的版面逐格等於資料（只有實例的格子補丁會變）；`place.sheets` 不含路線；同一份資料、同一個種子開出來一樣；沒寫 `fixed` 的 netrun 逐位元組照舊。
 
 ## 驗收條件（`engine/tests/features/M6-net-maps.test.ts`；測試自帶一個 `net_region`、兩張手畫的網內圖組成的 `net_map`（一張寫了 `foes`、一張靠抽）、一個帶 `route` 的 `net_map` 與一個替身的群落 `net_site`）
 

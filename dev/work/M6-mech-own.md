@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：己方的機甲：存檔裡的一具、取得（效果 `mech_grant`）、帶進戰鬥（背著佔主武器格、放在車上）、臨檢、主角與夥伴與名冊的機師、同時兩具的名額、夥伴由玩家下令、戰後寫回、連結量。整備與修理在 M6-mech-garage。
 - 規格出處：COMBAT_SYSTEM 9.4 節（能不能啟動的五項、夥伴、啟動期間、怎麼下來、戰鬥之外）；ITEMS 14.1 節（核心、骨架、掛件、平常怎麼帶、合法性）、14.6 節（機甲跟著機師、落腳處、開發用的取得）；DATA 7.6 節（存檔裡的一具）；CRAFTING 15.1 節；dev/adr/0021 第三節、W6、W15、W16、W83。
-- 可以改的路徑：`engine/src/features/mech/`（`own.ts`、`grant.ts`、`loadout.ts` 等新檔與 `index.ts`）、`engine/src/features/gear/`（只加掛點 `gear.slots_taken` 的宣告、穿戴時擋、帶進戰鬥時略過主武器，幾行）、`engine/src/features/summons/`（只有連結量讀 `hull.links` 那一處）、`engine/tests/features/M6-mech-own.test.ts`（新）、dev/invariants.md（910～924）。
+- 可以改的路徑：`engine/src/features/mech/`（`own.ts`、`grant.ts`、`loadout.ts` 等新檔與 `index.ts`）、`engine/src/features/gear/`（只加掛點 `gear.slots_taken` 的宣告、穿戴時擋、帶進戰鬥時略過主武器，幾行）、`engine/src/features/summons/`（只有連結量讀 `hull.links` 那一處）、`engine/tests/features/M6-mech-own.test.ts`（新）、dev/invariants.md（902～916）。
 - 可以用的介面：M6-mech 的 `mech_ready` 慣例與行動；`k.battle.loadout`、`k.battle.onEnd`、`unit.ready`；`k.effects.register`；掛點 `scan.carried`、`defeat.gear`；`actor.ext.paths`（路數與階）；條件 `ability`（有沒有「編隊」；abilities 註冊）；summons 的叫載具記號（先確認 `unit.uses` 的鍵名，W16）。
 - 不可以做的事：不改核心；不寫整備費、修理、大修、備援路線（M6-mech-garage）；不寫技能的機甲效果（M6-mech-skills）；共同的規定見 dev/work/M6-plan.md。
 

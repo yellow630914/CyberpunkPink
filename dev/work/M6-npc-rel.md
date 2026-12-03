@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：NPC 的四件事：任務效果改固定 NPC 的描述（`npc_desc`）；關係標籤 `rel`（效果 `relation_tag`、條件 `relation_tag` 與 `lover`、AI 只能提議）；好感度模板的**機制**（數字等使用者）；對話選單的話題掛點 `npcs.topics`。另外 home 的同居與搬走改標籤、contract 回答 `npcs.lover`。
 - 規格出處：DATA 第 4 節（`npc_desc` 的表）；NPC_SYSTEM 7.2 節（`rel`）、7.3 節、10.3 節（關係線的門檻）；EVENTS 2.2 節（人的條件）、2.4 節（`relation_tag` 一列）；DOWNTIME 7.8 節（同居）；LEWD_SYSTEM 7.3 節（主僕關係「戀人」）；dev/work/M5-closeout-notes.md「## M6」第 1、2 點；dev/adr/0021 第六節、W45～W49。
-- 可以改的路徑：`engine/src/features/npcs/`（`desc.ts`、`rel.ts`、`templates.ts`、`topics.ts` 新檔，`model.ts`、`interact.ts`、`index.ts`）、`engine/src/features/home/`（同居成立與搬走那兩處，幾行）、`engine/src/features/contract/`（回答 `npcs.lover`，幾行）、`engine/tests/features/M6-npc-rel.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `npc_desc`；`relation_tag` 是給 AI 的）、dev/invariants.md（1030～1041）。
+- 可以改的路徑：`engine/src/features/npcs/`（`desc.ts`、`rel.ts`、`templates.ts`、`topics.ts` 新檔，`model.ts`、`interact.ts`、`index.ts`）、`engine/src/features/home/`（同居成立與搬走那兩處，幾行）、`engine/src/features/contract/`（回答 `npcs.lover`，幾行）、`engine/tests/features/M6-npc-rel.test.ts`（新）、`tests/features/M2-fix-bugs.test.ts`（B022 清單補 `npc_desc`；`relation_tag` 是給 AI 的）、dev/invariants.md（917～928）。
 - 可以用的介面：npcs 既有的關係條目、`affinity` 量表（`ceilOf`）、互動清單、`npcOf`、`relationOf`；`k.effects.register`、`k.conditions.register`、`declare module '../../core'`；home 的同居（`home_resident { type: 'cohabit' }`）與搬走的入口；contract 的主僕關係的資料。
 - 不可以做的事：不改核心；不 import 別的功能（home、contract 各自回答與發效果）；好感度模板不寫數字（內建的模板都沒有門檻）；共同的規定見 dev/work/M6-plan.md。
 
@@ -47,4 +47,4 @@
 
 ## 做完了
 
-見回報：新增 npcs 的 `desc.ts`、`rel.ts`、`templates.ts`、`topics.ts`、`view.ts`；改 `interact.ts`、`index.ts`、`model.ts`、home 的 `lodge.ts`／`weekly.ts`、contract 的 `holder.ts`／`index.ts`；驗收 `engine/tests/features/M6-npc-rel.test.ts`；不變式 1030～1041。
+見回報：新增 npcs 的 `desc.ts`、`rel.ts`、`templates.ts`、`topics.ts`、`view.ts`；改 `interact.ts`、`index.ts`、`model.ts`、home 的 `lodge.ts`／`weekly.ts`、contract 的 `holder.ts`／`index.ts`；驗收 `engine/tests/features/M6-npc-rel.test.ts`；不變式 917～928。

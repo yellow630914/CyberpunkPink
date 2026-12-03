@@ -1,0 +1,95 @@
+{
+  "id": "m6-mech-duel",
+  "note": "基準（不是 bug）：M6 冒煙的 mech_duel。徒步四人對女武神＋戰姬機咲：開打、打到第 3 輪（咲第 1 輪啟動、女武神第 2 輪起啟動、主砲充能）→ 戰鬥中存讀 → 打到第 5 輪。整場打完（時間到或歸零）一次要十幾秒，超過重播的時限，所以只錄前五輪；打完的那一段在 tests/smoke/m6-mech.test.ts。",
+  "seed": 1,
+  "setup": {
+    "named": "m6_mech_duel"
+  },
+  "inputs": [
+    {
+      "type": "m6",
+      "do": "mech_start"
+    },
+    {
+      "type": "m6",
+      "do": "battle_rounds",
+      "to": 3
+    },
+    {
+      "type": "save_load"
+    },
+    {
+      "type": "m6",
+      "do": "battle_rounds",
+      "to": 5
+    }
+  ],
+  "expect": {
+    "paths": {
+      "rng.cursor": 0,
+      "battle.round": 5,
+      "battle.units.f2.hull": {
+        "id": "mf_tw6_saki_4",
+        "name": "戰姬機「咲」",
+        "hp": {
+          "now": 25,
+          "max": 55
+        },
+        "armor": 4,
+        "backlash": 0.3,
+        "ap": 2,
+        "turns": 3,
+        "tags": [
+          "machine",
+          "hull"
+        ],
+        "links": 2,
+        "owner": "mech",
+        "ext": {
+          "gear": "deep",
+          "grade": 4,
+          "frame": "mf_tw6_saki_4",
+          "traits": [
+            "show",
+            "open_deep"
+          ]
+        },
+        "saved": {
+          "weapons": [
+            {
+              "id": "pistol",
+              "name": "手槍",
+              "class": "pistol",
+              "dice": 5,
+              "flat": 0,
+              "type": "physical",
+              "range": [
+                1,
+                4
+              ],
+              "pierce": 0,
+              "hit": 6,
+              "attr": "reflex",
+              "skill": "firearms",
+              "mag": {
+                "now": 2,
+                "max": 2
+              },
+              "coverMult": 0.25,
+              "traits": []
+            }
+          ],
+          "wield": 0
+        }
+      },
+      "battle.units.a1.hp": {
+        "now": 371,
+        "max": 400
+      },
+      "battle.units.a2.hp": {
+        "now": 400,
+        "max": 400
+      }
+    }
+  }
+}

@@ -3,7 +3,7 @@
 - 交給：cpp-feature（sonnet）
 - 目標：一趟網內的行程（netrun）認第三種壓力條 `sink`（沉溺：每個人自己一條），與沉船帶的 `pursuit: false`、拔線表；之後的沉船帶、深海、永晝園只給數字。
 - 規格出處：DATA 第 10 節「區的規則表的壓力欄位」（全部）；CYBERSPACE 8.1 節「壓力條」「壓力條的種類」「沉溺條怎麼漲」、8.5 節（追蹤度與拔線的表）、8.6 節（拔線、倒下）、8.9 節「沉溺怎麼漲」；CORE_RULES 4.3 節（沉溺、下限、溺感）；dev/adr/0021 第十節、W56～W58。
-- 可以改的路徑：`engine/src/features/netrun/`（`model.ts` 的 `NetRegion` 與 `regionProblems`、`rules.ts`、`close.ts`、`nodes.ts`、`fight.ts`、`rounds.ts`、`index.ts`；新檔 `sink.ts`）、`engine/tests/features/M6-netrun-sink.test.ts`（新）、dev/invariants.md（1078～1087）。
+- 可以改的路徑：`engine/src/features/netrun/`（`model.ts` 的 `NetRegion` 與 `regionProblems`、`rules.ts`、`close.ts`、`nodes.ts`、`fight.ts`、`rounds.ts`、`index.ts`；新檔 `sink.ts`）、`engine/tests/features/M6-netrun-sink.test.ts`（新）、dev/invariants.md（1116～1125）。
 - 可以用的介面：M6-core-seams 的 `sink.before` 的 `mult`／`cap`；核心 `sinkUpChanges`、`track` 條件、`run.save`；netrun 既有的探索回合、休息點、安全點、登出、戰鬥結束的結算、`netrun.round`／`netrun.close`；角色的 `sink`（`actor.sink`）。
 - 不可以做的事：不改核心；不寫沉船帶、深海、永晝園自己的規則（它們是資料或各自的功能）；`trace` 區的行為逐位元組不變；共同的規定見 dev/work/M6-plan.md。
 

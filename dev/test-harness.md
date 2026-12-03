@@ -51,6 +51,10 @@
   - 第二波：`HOME_SETUPS.furnished({ noLodger? })`：租了住宅街的單位、升到二級（工期過完）、六件家具擺好（床、沙發、植物、招牌、置物箱、工作台；`FURNITURE_AT` 是座標）、名冊上的艾咪留宿（`noLodger` 不要，床位留給契約人）；`HOME_SETUPS.shop()`：三級、一樓開著酒吧、名冊上的鮑當店長；`AWAY_SETUPS.out()`：艾咪打工、鮑盯梢派出去了、第 6 天（週日）22:00。`homeBase()`（二級、沒有家具）、`furnishHome(game)`、`joinRoster(game, id)`、`HAND`（艾咪、鮑）、`HOLDER_NPC`（持約人情境的阿音，一直在局裡，沒有契約時只是路人）。
   - 種子重播（`scenariosM5.ts`）：`makeM5Named(名字)`（`m5_recorder`、`m5_library`、`m5_idol`、`m5_opinion_basic`、`m5_opinion_hard`、`m5_commission`、`m5_commission_lose`、`m5_home`、`m5_away`）與 `M5_STEPS`、`doStep5`（repro 的 `type: 'm5'`）：M4 的全部加上 `battle { live? }`、`convert_last`、`cut_last { angle }`、`episode { show }`、`post_last`、`slot { kind, hours }`、`opinion_start { hard? }`、`opinion_play { until_round?, lost? }`、`retry_battle`、`go_job`、`face { face, branch? }`、`play_stage`、`pass_monday { day? }`。固定檔 `tests/fixtures/repro/m5-media.json`、`m5-opinion.json`、`m5-commission.json`；重錄的腳本 `tests/helpers/record-m5-repro.ts`（暫時改名成 `.test.ts` 再跑）。`M5_ACTION_PREFIXES`（M4 的清單加 `media`、`channel`、`live`、`social`、`opinion`、`idol`、`away`、`shop`、`text`）給 `prefixProblems(game, M5_ACTION_PREFIXES)`。
 - M6 加的（`src/testkit/battle.ts`；dev/work/M6-core-hull.md、dev/adr/0021 第一節）：**機體**（機甲、構裝體）的情境不必等 `features/mech`。`BATTLE_SETUPS.hull_duel(grade?)`：我方一人（同級的主力，霰彈槍）對一個敵方的機師（`hullPilot`：精英，生命 ×0.7、傷害倍率 0.5），雙方站第 1 格、全部暴露、不能脫離；機師的 `ext.test_hull` 由 `TEST_HULL` 在開打時（`battle.start`）用 `run.mountHull` 掛上（`makeBattleGame` 看到情境裡有人帶 `ext.test_hull`、又沒給 `features` 時自動加 `TEST_HULL`；自己給 `features` 的要自己放）。`testHull(grade?, 覆蓋?)` 是一具標準的機體（耐久＝同級精英生命 × 0.3、護甲 +4、`ap` 2、`turns` 2 ＋ 等級、回灌 20%、標籤 `machine`、`hull`、連結量 2、`owner: 'test_hull'`、武器一把 `testMechWeapon`），核心的測試直接 `run.mountHull(u, testHull(1, { … }))`；`hullPilot(grade?, { mount? })` 的 `mount` 是那一具的覆蓋。核心給畫面與功能的：`hullView(u)`、`hullBlock(u, def)`、`hullWeaponBlock(u, w)`、`hullInitProblems`、`hullPatchProblems`、`HULL_END_REASONS`、`hullFist`。範例是 `engine/tests/core/hull-m6.test.ts`；機體的不變式是 `dev/invariants.md` 第 824～837 條。
+- M6-smoke 加的（`src/testkit/m6/`：`world.ts`、`mech.ts`、`scenarios.ts`；dev/work/M6-smoke.md）：**M6 的具名情境**，全部是 `makeBodyGame({ world: m6World() })`（`mediaWorld()` 加 `m6Content()`：機甲的武器與骨架、零件、機師路數、四號塔一帶的街區與設施、示意線「何伯的鑰匙」與灰塔二樓那一條、何伯、咖啡店的 issue 制服與打工、網內的區與固定子網、流竄 AI 與傾向標籤、八個海域、碎片、永晝園的規則表與兩個園區、灰塔（三層的要地）與垃圾滑道（三層的任務區域）、頭燈）。M6 的街區圖種類是 `block`（`STREET_MAP_KINDS` 只認 `block`、`bridge`；M4、M5 的假世界寫的是 `street`，任務的街區開頭、要地的入口、直播的格子在那裡都不認）。敵人的 `mods`（hp、load 0.5～1.5，attack、evade 整數）寫錯會被整筆濾掉並連帶濾掉引用它的筆：`M6_SETUPS.*().droppedEntries` 要是空的。
+  - `M6_SETUPS`（選項 `{ seed?, ai?, without?, world? }`；`world` 換一份改過的 `m6World()`）：`mech_duel`（回傳 `setup: MECH_DUEL`：徒步四人〔I 級、生命 400〕對女武神＋戰姬機咲，由測試 `startBattle`）、`mech_own`（第 13 天；主角、喬、路人各一具背著的標準機，第 1 天取得；`MECH_OWN_BATTLE` 是三人對兩個一碰就倒的精英）、`quest_demo`（四號塔巷子的樓長室，何伯在、線還沒開頭）、`dress_shift`（咖啡店；主角穿白襯衫與百褶裙、喬在名冊與隊上）、`reef_wall`（兩人各一副甲板、潛入中、站在暗礁的水道口、買好水道圖、沉溺 50）、`deep_two`（沉溺 55，從牆開進深海第一個海域）、`evergleam_door`（沉溺 65，在門町的園門前；`COLONY_CELLS` 是入口、園門、居民的門）、`site_floors`（後巷；灰塔的入口在 F1；任務線早上 08:00 自動開頭；主角帶一副甲板，事件的 `move { net }` 用）、`chute`（後巷；滑道的投口在 F2；背包有頭燈）。`M6_SETUP_NAMES`、`M6_PC`、`M6_PILOTS`、`M6_BLOCKS`、`M6_QUEST`、`M6_HEBO`、`M6_SITE`、`M6_CHUTE`、`M6_NET_MAP`、`M6_COLONY`、`FERRY_CELLS` 是常數。
+  - 網內的小工具：`clearNetLayer(game, last?)`（這一層的遭遇打贏〔守閘門的優先、走得到旁邊的才打〕、走到閘門、往下一層或通過；最後一層由首領收掉這一趟的〔永晝園的接待員〕就不走閘門）、`winNetFoe`、`walkNet(game, cell)`（走到一格，路上撞上的戰鬥打完；一般地圖也能用）。
+  - 報告前綴：`M6_ACTION_PREFIXES` ＝ M5 的加 `M6_NEW_PREFIXES`（`mech`、`quest`、`later`、`reef`、`wreck`、`deep`、`colony`、`evergleam`、`sites`）。
 
 ## 2. 探針介面
 - 在 L3～L5 開唯讀的觀察點：提交報告前後、每一個掛鉤被呼叫時、登錄表註冊時、任務鏈每一步的狀態變化。
@@ -77,12 +81,17 @@
 
 - M5-core-ai 加的：背景的文字槽（`Game.fillTexts`、報告的 `texts` 代辦）寫回去的那份報告是 `kind: 'system'`、`action: 'text.fill'`，不進回退步數、不推進亂數：重播比對狀態位置與雜湊時，`text.fill` 照 `system` 類的報告處理（固定檔的 `expect.paths` 不含報告數，所以多一份不讓它紅）；重播時 AI 是假的服務商的固定劇本，背景的填字用 `await game.textsIdle()` 等它做完再比。
 
+- M6-smoke 加的：`setup.named` 多 `m6_<情境>`（`makeM6Named`，`M6_SETUPS` 的九個）與輸入 `{ "type": "m6", "do": "<步驟名>", …參數 }`（步驟表 `M6_STEPS` ＝ `M5_STEPS` 加 `mech_fight`、`mech_start`、`battle_rounds { to }`、`battle_finish`、`quest_talk`、`quest_open { node, at? }`、`quest_act { option? }`、`quest_leave`、`hebo_here`、`deep_sea`、`deep_layer`、`deep_choose { use }`、`colony_of { axis }`；`doStep6`）。固定檔 `m6-mech-duel.json`（前五輪、戰鬥中存讀）、`m6-quest-demo.json`（走到結局、過到第 8 天）、`m6-deep-two.json`（第一層、存讀）。重播每份的時限是 10 秒（跑兩次）：整場機甲對決（約 13 秒）與整個海域（約 6 秒）放不進去，固定檔只錄前段，整段在冒煙。
+- M6-smoke 重錄：`m5-media.json`、`m5-opinion.json`、`m5-commission.json` 的期望（M6-fix-carry 把 `ext.media` 的 `cams` 改名 `placed`，行為變更，不是 bug；其餘不變）。
+
 ## 5. 分層檢查腳本
 - 掃描 import，違反 CODESCAN 第 3 節的規則就讓測試失敗（L6 之間互相 import、下層 import 上層）。`src/testkit/layers.ts` 的 `checkLayers`，測試在 `tests/core/layers.test.ts`。
 - M2 加的（dev/adr/0016 第三節；不變式第 107 條）：`checkExtReads` 掃 `features/` 底下有沒有「讀或寫別的功能的 `state.ext.<鍵>`」（`state.ext.鍵`、`state.ext['鍵']`、`state.ext[常數]`、報告的 `{ op: 'ext', key }`；鍵是誰的看哪個功能寫了 `const EXT = '鍵'`；`actor`、`unit`、地圖實例、`origin` 的 `ext` 不算）。測試用真的原始碼、故意寫的反例，以及「在真的原始碼上加一個違規的檔案」都驗過。同一個檔還守著 M2-plan 的兩條規定：每個功能的資料夾都在 `FEATURES` 裡、各功能的驗收測試不 import `engine/data`。
 - M3 加的（`src/testkit/layers.ts`；測試在 `tests/core/layers.test.ts`「M3 每一張都適用的規定」；dev/work/M3-plan.md 規定第 2、3、6、7 條）：`checkCoreOnlyImports(files, 功能的名字)`（`deck`、`netcombat`、`netrun`、`dive`、`maze` 只 import 自己的檔案與核心）；`scanActionDefs` 與 `checkActionModes`（`features/` 底下每一個戰鬥行動的定義都寫了 `modes`：掃物件字面最外層同時有 `owner`、`group`、`run` 的；核心自己的兩個行動在 `core/battle`，不在範圍）；`checkGridWorldGuards(files, 功能的名字)`（`netrun`、`maze`、`explore` 的 `k.grid` 處理函式前 600 個字裡先看是哪個世界的地圖：`isNetMapKind`、`inRun`、`hereOf`、`isMazeInstance`；只是轉給同一個功能裡別的函式的，看那個函式）。三個檢查都用真的原始碼、故意寫的反例、「在真的原始碼上加一個違規的檔案」驗過，也驗過「寫錯功能名字會紅」（不會變成什麼都沒掃）。`checkExtReads` 掃得到的鍵多了 `netrun`、`dive`、`maze`（三個功能的 `const EXT`），別的功能讀或寫它們抓得到。同一個檔還守著 M3 規則表與區的內容種類都是 `overridable`、M3 各功能的驗收測試不 import `engine/data`。
 
 - M4 加的（`tests/core/layers.test.ts`「M4 每一張都適用的規定」；dev/work/M4-plan.md 規定第 3、4 條）：十四個新功能資料夾（`cyberware`、`craft`、`medical`、`drugs`、`sink`、`lure`、`malware`、`tuning`、`contract`、`nightclass`、`arena`、`curtain`、`unreg`、`auction`）都只 import 核心（`checkCoreOnlyImports`）、都在總表 `FEATURES` 裡、沒有一處讀寫別的功能的 `state.ext.<鍵>`、彼此沒有互相 import。
+
+- M6 加的（`tests/smoke/m6-layers.test.ts`；dev/work/M6-smoke.md 第 4 點）：`mech`、`quest`、`later`、`wreck`、`deep`、`colony`、`evergleam`、`sites` 只 import 核心、彼此不 import、都在 `FEATURES`；`checkExtReads` 對它們沒有違規、`EXT_READ_EXCEPTIONS` 沒有 M6 的（M6 不需要例外；網內地圖實例的 `ext.net` 由 netrun 寫、deep 與 evergleam 只讀格式，是地圖實例的資料，不算）；對照組：假的別的功能讀它們的鍵會被抓到。
 
 ## 6. 四種測試
 
@@ -143,3 +152,13 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 - `m5-world.test.ts`：八個新功能（`media`、`channel`、`live`、`social`、`opinion`、`idol`、`away`、`home`）各拿掉一次、跑一段不涉及它的主幹；`contract`、`curtain`、`scene` 各拿掉一次，`away`、`home`、`live` 照樣跑。`m5-whitelist.test.ts`：時段直播（`battle`、`defeat`、`event`、`scene`、`live`）、輿論戰（`opinion`、`live`）、`face.opinion`（同上）、等著三選一（同上）各自放行的前綴；`live` 是每一種活動都放行的（`allowEverywhere`），列在共同的那一段。`m5-replay.test.ts`：固定檔在、步驟名對得上；輿論戰進行中、直播進行中（時段與活動各一次）、等著三選一時各存讀一次，最後的雜湊和沒有中斷的一樣。`m5-layers.test.ts`：八個功能只 import 核心且彼此沒有互相 import、`features/` 沒有 import `shell/`、ui 非測試的檔案不碰 `shell`、`testkit`；掛點表（0020 第十三節）逐列對程式（宣告有 `declare module`、答的人用 `k.hooks.owners` 對）。
 - 已知的斷點（`it.fails`）：B043（ui 的兩個檔案深入功能的內部檔案）、B044（掛點表寫的幾個答覆程式裡沒有）；見 dev/bugs/。
 - 時間：整套 `npm run test:smoke` 約 60 秒（M5 加了之後；最慢的是 `m5-live.test.ts` 約 30 秒：簾後館每一種簾口各走兩趟完整的四幕、每趟十幾場內海戰鬥）。
+
+### M6 加的冒煙（`engine/tests/smoke/m6-*.test.ts`；dev/work/M6-smoke.md）
+- 固定種子、AI 關閉；情境見第 1 節。主幹用 `observed` 包住（不變式沒有違規），收尾 `prefixProblems(g, M6_ACTION_PREFIXES)`。
+- `m6-mech.test.ts`：`mech_duel`（種子 1、2：咲第 1 輪、女武神第 2 輪起啟動；主砲先充能；下來的原因有歸零與時間到；電磁武器瞄部位；開艙被擋）；`mech_own`（兩具同場、第三位灰掉、戰後寫回、週一整備費、送修、大修、中途存讀）。
+- `m6-quest.test.ts`：示意線從話題開頭走到結局，每一步看日誌、牆報、地圖標記；feed 兩小時後、later 隔天；紅圍巾鎖到任務點結束；讀檔重走、回退一步重做，雜湊一樣。`m6-npc.test.ts`：relation_tag、lover、npc_desc；NPC 日子的三個數字；body_step。`m6-dress.test.ts`：issue 制服換上換回、帶夥伴。
+- `m6-outside.test.ts`：牆外一整趟（礁 → 沉船帶〔追蹤度只在這裡〕→ 接縫 → 渡口睡一覺 → 深海兩個海域 → 群落 → 上浮；沉溺不動）；渡口拔線。`m6-evergleam.test.ts`：永晝園四層、接待員散場；沉溺分項照 8.9；8.1 密度的一趟約 +30；第 1 層出口鈴。
+- `m6-sites.test.ts`：要地（正門、換層、第 2 層任務點、離開）；滑道（陷阱、藏貨、短休、離開再進去重擺）；事件的 `move { site }`、`move { net }`；群落路線到固定子網再回來；殘響接手一回合（`mech_own` 種子 5）；臨檢扣押背著的機甲。
+- `m6-world.test.ts`：九個情境建得起來；八個功能各拿掉一次跑 M6 以前的主幹、其餘 M6 畫面只回傳或丟 ActionBlocked。`m6-whitelist.test.ts`：quest、deep、colony、reef 進行中的放行清單（疊在潛入上的取交集）與原因句。`m6-layers.test.ts`、`m6-replay.test.ts`：見第 5、4 節。
+- 已知的斷點（`it.fails`）：B072（`start.rogue` 照 npc 查）、B073（群落裡的任務被潛入擋下）、B074（事件 `move { net }` 從街上進固定子網，走完 `maps.at` 是 null）；見 dev/bugs/2026-12-03-B07x.md。
+- 時間：M6 的幾個檔合計約 3 分鐘（最慢的是 `m6-outside` 與 `m6-mech`，各三四十秒：深海首領與機甲對決的戰鬥很長；`observed` 包住的戰鬥大約慢一倍）。

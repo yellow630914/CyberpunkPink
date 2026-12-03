@@ -1,6 +1,6 @@
 # M6-core-gaps
 
-- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/battle/turn.ts`（`turn.control` 那一段與 `advance` 的還原）、`engine/src/core/battle/registry.ts`（`turn.control` 的 `out` 型別）、`engine/src/core/types/battle.ts`（單位多 `autopilot`）、`engine/src/core/state/coreChanges.ts`（`battleProblems` 查 `puppet`、`autopilot` 的形狀）、`engine/src/core/index.ts`（匯出）、`engine/tests/core/core-gaps-m6.test.ts`（新）、dev/invariants.md（1180～1184））。和 M6-sites-core 同一步、**同一位依序做**（先這張）。
+- 交給：cpp-architect 角色（**改的是核心**；可以改 `engine/src/core/battle/turn.ts`（`turn.control` 那一段與 `advance` 的還原）、`engine/src/core/battle/registry.ts`（`turn.control` 的 `out` 型別）、`engine/src/core/types/battle.ts`（單位多 `autopilot`）、`engine/src/core/state/coreChanges.ts`（`battleProblems` 查 `puppet`、`autopilot` 的形狀）、`engine/src/core/index.ts`（匯出）、`engine/tests/core/core-gaps-m6.test.ts`（新）、dev/invariants.md（998～1002））。和 M6-sites-core 同一步、**同一位依序做**（先這張）。
 - 目標：己方的殘響接手要的核心出口：`turn.control` 多一個「這一回合由 AI 替他打，敵我照舊」的回答 `auto`（傀儡 `puppet` 是「反過來打自己人」，兩個不一樣）。
 - 規格出處：ENEMIES 第 537 行「殘響接手：回收者啟動時擲 d6，1 的話第一回合由 AI 接手」；COMBAT_SYSTEM 第 542 行（己方殘響接手待補）；ITEMS 14.6 節通用備援路線一（`echo`）；dev/work/M6-plan.md「總指揮補充（M6-mech-own 回報後）」核心缺口一；dev/adr/0021 文末「M6-sites 的讀法」W106。
 - 可以用的介面：`BattleRun`、`run.k.battle.emit('turn.control', …)`、`hostileSide`（`core/battle/field.ts`，**不改**）、`unitTag`、`run.say`、核心的 AI（`ai.step`）。
@@ -20,7 +20,7 @@
 3. **還原**（現在第 153～155 行，`advance` 還原 `puppet` 的那裡）：同一處把 `autopilot` 還原（`u.control = u.autopilot.control`、刪掉欄位）。只接手一回合；下一回合要再接手由回答的人再設一次。
 4. **敵我不變**：`hostileSide(u)` 只看 `puppet`，`autopilot` 的單位照自己這一邊打（AI 的選目標本來就用 `hostileSide`）。寫一條測試釘住：接手的己方單位攻擊的是敵方。
 5. **存檔與畫面**：`battleProblems` 現在不查 `puppet`（不認得的欄位放過），這一張補一條兩個一起查的形狀檢查（`control` 是 `'player' | 'ai'`、`why` 選填非空字串）。畫面拿到的是整個單位的話不用改；有挑欄位的地方照 `puppet` 帶 `autopilot`（讓介面顯示「AI 接手中」），回報寫是哪一種。
-6. 不變式（1180～1184）：`autopilot` 不改陣營；回合結束一定還原；`puppet` 與 `auto` 同時時只有傀儡；沒有人回答 `auto` 時戰鬥逐位元組照舊。
+6. 不變式（998～1002）：`autopilot` 不改陣營；回合結束一定還原；`puppet` 與 `auto` 同時時只有傀儡；沒有人回答 `auto` 時戰鬥逐位元組照舊。
 
 ## 驗收條件（`engine/tests/core/core-gaps-m6.test.ts`；測試自己掛 `turn.control` 的回答）
 
@@ -42,6 +42,6 @@
 
 ## 做完了（2026-12-03，cpp-architect）
 
-- 改的檔：`engine/src/core/types/battle.ts`（`BattleUnit.autopilot`）、`engine/src/core/battle/registry.ts`（`turn.control` 的 `out.auto`）、`engine/src/core/battle/turn.ts`（接手與還原）、`engine/src/core/state/coreChanges.ts`（`battleProblems` 查 `puppet`、`autopilot`）；新測試 `engine/tests/core/core-gaps-m6.test.ts`（8 條）；dev/invariants.md 1180～1184；dev/adr/0021 文末「實作補記：M6-core-gaps」。`core/index.ts` 不用改（型別本來就整批匯出）。
+- 改的檔：`engine/src/core/types/battle.ts`（`BattleUnit.autopilot`）、`engine/src/core/battle/registry.ts`（`turn.control` 的 `out.auto`）、`engine/src/core/battle/turn.ts`（接手與還原）、`engine/src/core/state/coreChanges.ts`（`battleProblems` 查 `puppet`、`autopilot`）；新測試 `engine/tests/core/core-gaps-m6.test.ts`（8 條）；dev/invariants.md 998～1002；dev/adr/0021 文末「實作補記：M6-core-gaps」。`core/index.ts` 不用改（型別本來就整批匯出）。
 - 測試：新的 8 條全過；對照的 `M4-core-gaps`、`M4-core.whitebox`、`M4-malware`、`tests/core/battle*`、`save`、`hull-m6`、`battle-run.whitebox` 共 16 檔 620 條全過。`npx tsc --noEmit` 只有 `features/quest/nodes.ts` 找不到 `./deadline` 兩條（另一位正在做 M6-quest-run，不是這一張）。
 - 給 M6-mech-gaps 第 1 項：怎麼答 `auto`、核心的 AI 在己方機甲上不換檔不充能主砲，見 0021「實作補記：M6-core-gaps」。

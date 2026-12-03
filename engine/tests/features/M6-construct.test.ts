@@ -1,4 +1,4 @@
-// M6-construct：內海的構裝體（dev/work/M6-construct.md；ITEMS 11.6 節；CYBERSPACE 4.2、第 5 節的機師列、6.4 節；SKILL_TREES 機師「編隊」的內海欄；DATA 7.3 節；dev/adr/0021 第二節末、W14；不變式 885～894）。
+// M6-construct：內海的構裝體（dev/work/M6-construct.md；ITEMS 11.6 節；CYBERSPACE 4.2、第 5 節的機師列、6.4 節；SKILL_TREES 機師「編隊」的內海欄；DATA 7.3 節；dev/adr/0021 第二節末、W14；不變式 870～879）。
 // 內容用測試自帶的最小假資料（四件構裝體、一件駕駛艙、一件武器構裝）；戰鬥的部分走不經過提交的內海戰鬥（和 M3-netcombat 同一套），修復走真正的 deck 報告（makeDiveGame：站在潛艙店）。
 // 構裝體的容器（掛上、拿下、溢出、回灌、停機）是核心的；這一張測的是 netcombat 的 net_body 與 deck 的格式、打爛的記號、修復。
 

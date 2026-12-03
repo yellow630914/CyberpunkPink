@@ -1,7 +1,7 @@
 {
   "id": "m5-opinion",
   "seed": 9,
-  "note": "基準（不是 bug）：M5 第一波冒煙的輿論戰（簡化）。自己發起一場輿論戰（帶兩件片）→ 打到第三回合 → 存讀 → 打完結算。",
+  "note": "基準（不是 bug）：M5 第一波冒煙的輿論戰（簡化）。自己發起一場輿論戰（帶兩件片）→ 打到第三回合 → 存讀 → 打完結算。（M6-smoke 重錄：M6-fix-carry 把 ext.media 的 cams 改名 placed，期望跟著改，其餘不變）",
   "setup": {
     "named": "m5_opinion_basic"
   },
@@ -249,7 +249,7 @@
           }
         },
         "stage": null,
-        "cams": []
+        "placed": []
       }
     }
   }
