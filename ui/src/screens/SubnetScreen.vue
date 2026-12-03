@@ -16,12 +16,15 @@ import FallPanel from '../components/curtain/FallPanel.vue'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
+import OutsideHead from '../components/outside/OutsideHead.vue'
+import SinkStrip from '../components/outside/SinkStrip.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
 import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
+import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
 import type { Point } from '../data/types'
 
 /**
@@ -43,7 +46,7 @@ const party = computed(() => (view.value ? e.net.party() : []))
 // 自己潛進去的一趟（自己去挖、迷宮館）離開時先停在結算：列帶走的東西、敵對值、迷宮館的評價與獎金，按鈕才離開（M3-ui-dive）
 const ended = computed(() => e.dive.lastEnd())
 const diving = computed(() => e.dive.view().diving)
-watchRunEnd(view, path => { if (!ended.value) void router.replace(path) }, () => { if (!ended.value) ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
+watchRunEnd(view, path => { if (!ended.value) void router.replace(e.outside.where() ? '/outside' : path) }, () => { if (!ended.value) ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
 /** 離開結算：還在潛入中就回到去處的清單，否則回主畫面 */
 function leaveEnd() {
   return leaveSettlement({ clear: () => e.dive.clearEnd(), go: p => router.replace(p), diving: diving.value, openDive: () => ui.openRoot('dive') })
@@ -52,6 +55,10 @@ function leaveEnd() {
 // ---- 自己去挖與迷宮館的抬頭 ----
 const dig = computed(() => view.value?.dig ?? null)
 const maze = computed(() => (view.value ? e.maze.view() : null))
+/** 牆外：沉船帶與深海的抬頭（引擎的 wreckView、deepView；不是那一趟就沒有） */
+const wreck = computed(() => (view.value ? e.wreck.view() : null))
+const deep = computed(() => (view.value ? e.deep.view() : null))
+const deepOn = computed(() => (deep.value?.active ? deep.value : null))
 const mazeLayerSub = computed(() => (maze.value?.layers ?? []).map(l => `${l.name} ${l.used}／${l.standard}`).join('　'))
 
 // ---- 地圖 ----
@@ -103,10 +110,17 @@ async function doCurtain(id: string, at?: string) {
 }
 const curtain = computed(() => (view.value ? e.curtain.view() : null))
 const fall = computed(() => e.curtain.fall())
+/** 牆外的格子動作（穿過接縫、走回程、從浮點上浮）：引擎的 gridView.here.uses 裡 wreck.、deep. 開頭的，netrun 沒有列 */
+async function doOutside(id: string) {
+  const r = id.startsWith('wreck.') ? await e.wreck.use(id) : await e.deep.use(id)
+  if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
+}
+const outsideOpts = computed(() => (view.value && (wreck.value || deepOn.value) ? outsideOptions(outsideUses(grid.value), doOutside) : []))
 const opts = computed(() => {
   if (!view.value) return []
   const m = maze.value
   const c = curtain.value
+  if (wreck.value || deepOn.value) return [...hereOptions(view.value, use), ...outsideOpts.value]
   if (c) return [...hereOptions(view.value, use), ...curtainOptions(c, doCurtain)]
   return m ? [...hereOptions(view.value, use).filter(o => o.id !== 'open' && !o.id.startsWith('solve')), ...mazeOptions(m, doMaze)] : hereOptions(view.value, use)
 })
@@ -134,8 +148,10 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
 /** 固定子網的標頭（M6-net-maps）：名字、第幾張／共幾張，在路線上寫路上還剩幾層 */
 const fixed = computed(() => fixedHeadOf(view.value?.fixed ?? null))
 /** 沉溺區（M6-netrun-sink）：壓力條是每個人自己的沉溺，沒有追蹤度 */
-const sink = computed(() => (view.value ? sinkRows(view.value) : []))
+const sink = computed(() => (view.value ? sinkBarsOf(sinkRows(view.value), deepOn.value) : []))
 const isSink = computed(() => view.value?.pressure === 'sink')
+/** 追蹤度條只在有追蹤度的一趟畫（委託的內海段與沉船帶）：引擎給的 trace.value 是 null 就整條不畫 */
+const hasTrace = computed(() => view.value?.pressure === 'trace' && view.value.trace.value !== null)
 const unplug = computed(() => (view.value ? unplugLine(view.value.unplug) : null))
 const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
 </script>
@@ -174,6 +190,8 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <span v-for="a in dig.affixes" :key="a.id" class="tag warn" data-dig-affix>{{ a.name }}</span>
           <span v-if="dig.backdoors.length" class="tag ok" data-dig-backdoors>後門：{{ dig.backdoors.join('、') }}</span>
         </div>
+        <OutsideHead :wreck="wreck" :deep="deepOn" />
+        <SinkStrip v-if="isSink" :bars="sink" data-sink-panel />
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的子網圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
         <div class="legend">
           <span v-for="k in LEGEND_ORDER" :key="k"><Icon :id="NODE_INFO[k]!.icon" :size="14" fit />{{ NODE_INFO[k]!.name }}<Hint :text="NODE_INFO[k]!.hint" /></span>
@@ -192,21 +210,13 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <div class="kv"><span>押金</span><b><MoneyTag kind="cash" :amount="maze.deposit" /></b></div>
           <div class="kv"><span>獎金</span><b data-maze-prize><MoneyTag kind="cash" :amount="maze.prize" />（照預估的評價）</b></div>
         </section>
-        <section v-else-if="isSink" class="panel cut pad" data-sink-panel>
-          <div class="trh"><b>沉溺</b><Hint title="沉溺">這一區沒有追蹤度，壓力是每個人自己的沉溺：進層、快感、倒下與拔線失敗都會往上。超過 100 還會再往上，拔線的 DC 跟著高。</Hint></div>
-          <div v-for="s in sink" :key="s.id" class="sk" :data-sink="s.id">
-            <div class="mn"><b>{{ s.name }}</b><span class="tag" :class="{ warn: s.over }" data-sink-value>{{ s.text }}</span><span class="tag" data-sink-dc>拔線 DC {{ s.dc }}</span></div>
-            <TrackBar :value="s.ratio" :max="100" color="var(--sink)" :height="10" />
-          </div>
-        </section>
-        <section v-else class="panel cut pad" data-trace-panel>
+        <section v-else-if="hasTrace" class="panel cut pad" data-trace-panel>
           <div class="trh"><b>追蹤度</b><span class="tv mono" data-trace-value>{{ view.trace.value ?? '—' }}</span><span v-if="view.trace.stage" class="tag warn" data-trace-stage>{{ STAGE_NAME[view.trace.stage] }}</span>
             <Hint title="追蹤度">一座子網一條，往下一層不歸零。管理行動與下載會往上加，擦痕跡往下降。<template v-for="s in stages" :key="s.at"><br>{{ s.at }}　{{ s.text }}</template></Hint></div>
           <template v-if="view.trace.value !== null">
             <TrackBar :value="Math.max(0, view.trace.value)" :max="100" :color="traceColor" :marks="view.trace.marks" :height="12" />
             <div class="marks"><span>0</span><span v-for="s in stages" :key="s.at" :title="s.text">{{ s.at }}<small>{{ s.name }}</small></span></div>
           </template>
-          <p v-else class="note">這一區沒有追蹤度。</p>
           <div v-if="view.trace.located !== null" class="blocking" data-located>已被定位：還剩 {{ view.trace.located }} 個探索回合，歸零就全隊被強制斷線。</div>
         </section>
         <section class="panel cut pad">

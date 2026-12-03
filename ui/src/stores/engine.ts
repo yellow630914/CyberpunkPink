@@ -66,6 +66,12 @@ import * as sitesFx from '@engine/src/features/sites'
 import type { AreaView, SiteView } from '@engine/src/features/sites'
 import { descend as netDescend, keptOf, logout as netLogout, netExt, netrunView, useNode as netUseNode } from '@engine/src/features/netrun'
 import { diveOptions, diveView, enter as diveEnter, exit as diveExit, go as diveGo } from '@engine/src/features/dive'
+import { buyDraft as reefBuyDraft, chooseDraft as reefChooseDraft, legDraft as reefLegDraft, reefView, useWreck, wreckView } from '@engine/src/features/wreck'
+import type { LegOpts as ReefLegOpts, ReefChoice, ReefView, WreckView } from '@engine/src/features/wreck'
+import { changeBackBlock as deepChangeBackBlock, changeBackDraft as deepChangeBackDraft, deepView, resetShapeBlock as deepResetShapeBlock, resetShapeDraft as deepResetShapeDraft, useDeep } from '@engine/src/features/deep'
+import type { DeepView } from '@engine/src/features/deep'
+import { colonyFeature, colonyView } from '@engine/src/features/colony'
+import type { ColonyView } from '@engine/src/features/colony'
 import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
@@ -107,7 +113,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
@@ -124,7 +130,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean; /** 示意：沉溺 50（過牆那一關才過得去；牆外的示意） */ sink?: boolean }
 export interface ActOutcome {
   status: ActStatus | 'busy'
   reason?: string
@@ -416,7 +422,7 @@ export const useEngine = defineStore('engine', () => {
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
     const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, roster)] }
-    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn && !demo?.quest) return base
+    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn && !demo?.quest && !demo?.sink) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
     game.k.changes.applyAll(sim, base.changes)
@@ -428,6 +434,7 @@ export const useEngine = defineStore('engine', () => {
       ...(demo?.home ? demoHomeChanges(game.k, sim) : []),
       ...(demo?.mechOwn ? demoMechOwnChanges(game.k, sim) : []),
       ...(demo?.quest ? demoQuestChanges() : []),
+      ...(demo?.sink ? demoSinkChanges(sim) : []),
     ]
     return { ...base, changes: [...base.changes, ...extra] }
   }
@@ -1336,6 +1343,60 @@ export const useEngine = defineStore('engine', () => {
       void state.value
       const q = placeQuery()
       return q ? questFx.questMarkers(game.k, game.state, q) : []
+    },
+  }
+
+  // ---- 牆外（M6-ui-outside）：全部轉接 features/wreck、deep、colony；沉溺、DC、成功率、門開不開、三選一灰不灰都是引擎的 view，畫面只讀 ----
+  /** 暗礁：水道圖、過礁的一段一段與事件的選擇（引擎的 reefView）；開始過礁要在潛入中站在水道口 */
+  const reef = {
+    view: (): ReefView => { void state.value; return reefView(game.k, game.state) },
+    buy: (): Promise<ActOutcome> => commitDrafts(() => reefBuyDraft(game.k, game.state)),
+    /** 開始過礁（活動 reef）：引擎擋下回傳原因 */
+    start(): string | null {
+      try {
+        game.launch('reef', {}, { by: 'ui' })
+        refresh()
+        return null
+      } catch (e) {
+        const w = reasonOf(e)
+        if (w === null) throw e
+        return w
+      }
+    },
+    leg: (o: ReefLegOpts): Promise<ActOutcome> => commitDrafts(() => reefLegDraft(game.k, game.state, o)),
+    choose: (choice: ReefChoice, item?: string): Promise<ActOutcome> => commitDrafts(() => reefChooseDraft(game.k, game.state, { choice, ...(item ? { item } : {}) })),
+  }
+  /** 沉船帶：抬頭的資料（錨點、大件、接縫）；穿過接縫與走回程是格子上的事（wreck.seam、wreck.back） */
+  const wreck = {
+    view: (): WreckView | null => { void state.value; return wreckView(game.k, game.state) },
+    use: (id: string): Promise<ActOutcome> => commitDrafts(() => useWreck(game.k, game.state, id)),
+  }
+  /** 深海：抬頭、三選一（deep.surface／current／colony／ferry）、浮點、換回與 SKIN 店的重設 */
+  const deep = {
+    view: (): DeepView => { void state.value; return deepView(game.k, game.state) },
+    use: (id: string): Promise<ActOutcome> => commitDrafts(() => useDeep(game.k, game.state, id)),
+    changeBackBlock: (): string | null => { void state.value; return deepChangeBackBlock(game.state) },
+    changeBack: (): Promise<ActOutcome> => commitDrafts(() => deepChangeBackDraft(game.state)),
+    resetShapeBlock: (): string | null => { void state.value; return deepResetShapeBlock(game.k, game.state) },
+    resetShape: (): Promise<ActOutcome> => commitDrafts(() => deepResetShapeDraft(game.k, game.state)),
+  }
+  /** 群落與渡口：地圖照核心的格子（net.grid／net.sheet 同一份），這一格能做的事是 gridView.here.uses */
+  const colony = {
+    view: (): ColonyView | null => { void state.value; return colonyView(game.k, game.state) },
+    use: (id: string): Promise<ActOutcome> => commitDrafts(() => colonyFeature.useHere(game.k, game.state, id)),
+  }
+  /**
+   * 牆外現在有哪一件事要在牆外的頁面上看（只問引擎的 view，不判斷規則）：過礁中、深海海域走完等著三選一、在群落裡。
+   * 在網內的一趟裡（子網頁）不算：子網頁自己顯示。
+   */
+  const outside = {
+    where: (): 'reef' | 'deep' | 'colony' | null => {
+      void state.value
+      if (netrunView(game.k, game.state)) return null
+      if (reefView(game.k, game.state).passage) return 'reef'
+      if (colonyView(game.k, game.state)) return 'colony'
+      const d = deepView(game.k, game.state)
+      return d.active && d.pending ? 'deep' : null
     },
   }
 
@@ -3027,5 +3088,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

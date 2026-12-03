@@ -503,7 +503,8 @@ describe('蠱惑：成人分頁列出找過主角的流竄 AI', () => {
     // 範圍表（rogue_ai、contract）是引擎的正式表，示意包只加事件、不重寫
     expect((pack.event_scope ?? []).find((s) => s.id === 'rogue_ai' || s.id === 'contract')).toBeUndefined()
     expect(((CORE_PACK.content as Record<string, Array<Rec>>).event_scope!.find((s) => s.id === 'rogue_ai')!.triggers as Record<string, number>).login).toBe(0.15)
-    expect(pack.rogue_ai).toHaveLength(1)
+    // 蠱惑的流竄 AI 只有一個（媽咪）；牆外的渡口另有幾位居民（M6-ui-outside，id 是 rg_demo_*）
+    expect((pack.rogue_ai ?? []).filter((a) => !String(a.id).startsWith('rg_demo_'))).toHaveLength(1)
   })
 })
 

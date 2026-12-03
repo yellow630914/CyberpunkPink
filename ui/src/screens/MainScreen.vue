@@ -54,6 +54,8 @@ watch(() => e.home.inside() !== null, (inHome) => { if (inHome) void router.push
 /** 潛入與子網：在網內的一趟行程裡就回到子網那一頁；其餘打開「潛入與登出」（站在接入點上列費用，潛入中列去處與登出；做不到的原因是引擎的） */
 const netOn = computed(() => e.net.view() !== null)
 const diving = computed(() => e.dive.view().diving)
+/** 暗礁的入口（M6-ui-outside）：潛入中、站在賣水道圖的攤位或水道口、或手上有水道圖時才放（引擎的 reefView 說了算） */
+const reefOn = computed(() => { const r = e.reef.view(); return diving.value && !netOn.value && (!!r.buy || r.start.here || !!r.chart || !!r.passage) })
 function toNet() { if (netOn.value) void router.push('/subnet'); else ui.openRoot('dive') }
 const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
 const freeText = ref('')
@@ -324,6 +326,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <div class="ctx">
             <button type="button" class="btn" data-rest @click="ui.openRoot('rest')">休息</button>
             <button type="button" class="btn" :class="{ pri: diving }" data-dive @click="toNet">{{ netOn ? '回到子網' : diving ? '去處與登出' : '潛入' }}</button>
+            <button v-if="reefOn" type="button" class="btn" data-reef-entry title="暗礁：水道圖與過礁" @click="ui.openRoot('reef')">暗礁</button>
             <button type="button" class="btn" @click="ui.openRoot('live')">直播</button>
             <button type="button" class="btn" :class="{ pri: e.opinion.view().active }" data-opinion-entry :title="e.opinion.view().active ? '輿論戰進行中：回到編輯台' : '自己發起一場輿論戰：選議題的類型與目標勢力'" @click="router.push({ path: '/opinion', query: { from: '/' } })">輿論戰{{ e.opinion.view().active ? '（進行中）' : '' }}</button>
             <button type="button" class="btn rec-btn" :class="{ off: !e.media.view().rec }" data-rec-entry :title="e.media.view().rec ? '錄影開著：打開素材與剪片' : '錄影關著：關著的時候發生的事不會留下素材'" @click="ui.openRoot('cut', { tab: 'records' })"><i class="rdot" aria-hidden="true">●</i>錄影{{ e.media.view().rec ? '' : '（關）' }}</button>

@@ -295,8 +295,8 @@ describe('站在遭遇節點旁邊：開戰與潛行繞過', () => {
 })
 
 describe('追蹤度條與倒數', () => {
-  it('值與刻度對（引擎的 30、60、90），各段寫會發生什麼', async () => {
-    const { e, pinia } = start()
+  it('值與刻度對（引擎的 30、60、90），各段寫會發生什麼（委託的內海段才有追蹤度：M6-trace-scope）', async () => {
+    const { e, pinia } = start({ kind: 'face.net' })
     const v = e.net.view()!
     expect(v.trace.marks).toEqual([30, 60, 90])
     setTrace(e, 20)
@@ -310,8 +310,17 @@ describe('追蹤度條與倒數', () => {
     expect(h).not.toContain('data-located')
   })
 
-  it('用效果推到 90 之後顯示倒數（剩幾個探索回合是引擎的 trace.located）', async () => {
+  it('自己潛進去的子網沒有追蹤度（引擎給 null）：整條不畫（M6-trace-scope）', async () => {
     const { e, pinia } = start()
+    expect(e.net.view()!.trace.value).toBeNull()
+    const h = clean(await render(pinia))
+    expect(h).not.toContain('data-trace-panel')
+    expect(h).not.toContain('data-trace-value')
+    expect(text(h)).not.toContain('追蹤度 —')
+  })
+
+  it('用效果推到 90 之後顯示倒數（剩幾個探索回合是引擎的 trace.located）', async () => {
+    const { e, pinia } = start({ kind: 'face.net' })
     for (const d of [20, 20, 20, 20, 10]) setTrace(e, d)
     const v = e.net.view()!
     expect(v.trace.value).toBe(90)

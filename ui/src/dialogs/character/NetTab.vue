@@ -8,6 +8,7 @@ import AvatarEditor from '../../components/scene/AvatarEditor.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { dyeOfColors } from '../../lib/craftView'
+import { hasMarks } from '../../lib/outsideView'
 import { LEGAL_NAME, grade, bumpScript, candidateLine, constructLines, deckSlot, pieceSlot, skinSlot, slotRows, slotsText } from '../../lib/deckView'
 
 /**
@@ -24,6 +25,13 @@ const nums = computed(() => eng.deck.numbers())
 const sync = computed(() => eng.deck.sync())
 const deck = computed(() => view.value?.deck ?? null)
 const rows = computed(() => (view.value ? slotRows(view.value) : []))
+/** 軟珊瑚留下的外觀變化（M6-deep-seas）：有記號才列重設；能不能做（要在 SKIN 店、不在深海）是引擎的 resetShapeBlock */
+const shaped = computed(() => hasMarks(eng.deep.view()))
+async function resetShape() {
+  const r = await eng.deep.resetShape()
+  if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
+  else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
+}
 
 /** 選到的槽（格的編號）；新甲板或裝卸之後，選到的格不見了就回到沒選 */
 const sel = ref<number | null>(null)
@@ -132,6 +140,7 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
       <div class="go left"><ReasonButton sm :reason="worn ? null : '沒有穿著的 SKIN。'" data-open-dye @go="ui.open('dye', { uid: worn!.item, where: 'net', place: '化身編輯' })">染 SKIN 的顏色</ReasonButton></div>
     </div>
     <AvatarEditor />
+    <div v-if="shaped" class="go left" data-reset-shape-row><ReasonButton sm :reason="eng.deep.resetShapeBlock()" data-reset-shape @go="resetShape">重設塑形（SKIN 店）</ReasonButton></div>
     </div>
 
     <aside class="panel cut pad">

@@ -57,6 +57,13 @@ watch(() => eng.net.view()?.id ?? null, (id) => {
   if (id && !NET_ELSEWHERE.has(route.path)) void netRouter.push('/subnet')
 }, { immediate: true })
 
+// ---- 牆外（M6-ui-outside）：過礁中、深海海域走完等著三選一、在群落或渡口裡：畫面換到牆外的頁面。照進行中的活動換，不照按鈕；網內的一趟（沉船帶、深海的海域）是子網頁 ----
+const OUTSIDE_ELSEWHERE = new Set([...BATTLE_ELSEWHERE, '/outside'])
+const outsideRouter = useRouter()
+watch(() => eng.outside.where(), (w) => {
+  if (w && !OUTSIDE_ELSEWHERE.has(route.path)) void outsideRouter.push('/outside')
+}, { immediate: true })
+
 // ---- 引擎開了一趟要地或任務區域（站在街上入口「進入…」之後）：畫面換到地點畫面（M6-ui-sites）。照進行中的活動換，不照按鈕；離開、被丟出來時地點畫面自己回主畫面 ----
 const SITE_ELSEWHERE = new Set([...BATTLE_ELSEWHERE, '/site'])
 const siteRouter = useRouter()
@@ -114,7 +121,7 @@ function onKey(e: KeyboardEvent) {
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 // 內海皮：子網、內海戰鬥的頁面、內海的成人場景（引擎的場景資料 layer 是 net）；戰鬥頁看引擎開的是哪一層的戰場（現實戰鬥頁上打的若是內海的戰鬥，也是內海皮）
-const NET_PAGES = new Set(['/subnet', '/netcombat'])
+const NET_PAGES = new Set(['/subnet', '/netcombat', '/outside'])
 // 潛入中（意識在內海，身體躺在接入艙）：主畫面等現實的頁面也套內海皮（M3-ui-dive）；登出就換回來
 const diving = computed(() => eng.dive.view().diving)
 const netSkin = computed(() => (route.path === '/combat' || route.path === '/netcombat' ? (eng.inBattle ? eng.battleLayer() === 'net' : route.path === '/netcombat') : route.path === '/scene' ? eng.scene.view()?.layer === 'net' : NET_PAGES.has(route.path) || (diving.value && route.path !== '/title' && route.path !== '/newgame')))
