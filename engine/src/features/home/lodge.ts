@@ -4,7 +4,7 @@
 // 共用的小工具（取家、名字、問量表、擲一次社交檢定）也在這裡，staff.ts、guests.ts 用。
 
 import type { Change, CheckRoll, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, checkParts, checkPassChance, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, checkParts, checkPassChance, effectCtx, meterOf, rollCheck, toMinutes } from '../../core'
 import type { Base, Resident, ResidentKind } from './model'
 import { homeRules, mainBase, readHome, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
@@ -27,6 +27,19 @@ export function knownPerson(k: Pick<Kernel, 'meters'>, state: Pick<GameState, 'a
 export function askCondition(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, cond: { kind: string; [key: string]: unknown }): boolean | undefined {
   if (!k.conditions.kinds().includes(cond.kind)) return undefined
   return k.conditions.test(cond as never, { state, stats: k.stats, timeRules: k.timeRules })
+}
+
+/**
+ * 關係標籤跟著同居與搬走走（M6-npc-rel，W48）：他現在的標籤是 from 就換成 to（同居成立 lover → partner、搬走 partner → ex；其他標籤不動）。
+ * 有人註冊效果 relation_tag 與條件 relation_tag 才發（npcs 沒裝就什麼都不做）。回傳要加進報告的變更。
+ */
+export function tagShift(k: Kernel, state: GameState, npc: string, from: 'lover' | 'partner', to: 'partner' | 'ex'): Change[] {
+  if (!k.effects.has('relation_tag') || askCondition(k, state, { kind: 'relation_tag', npc, tag: from }) !== true) return []
+  const ctx = effectCtx(k, state, { source: 'builtin' })
+  const fx = [{ kind: 'relation_tag', npc, tag: to }]
+  if (k.effects.validate(fx, ctx).length > 0) return []
+  const res = k.effects.resolve(fx, ctx)
+  return res.errors.length > 0 ? [] : res.changes
 }
 
 /** 家（main）；沒有或只是零級的地方是 null 加原因。 */
@@ -149,7 +162,7 @@ export function inviteDraft(k: Kernel, state: GameState, npc: string, kind: Resi
   if (passed(roll)) {
     b.residents.push(row)
     delete b.asked[npc]
-    return rolledDraft(state, RESIDENT_ACTION, [writeHome(h)], 'cohabit', `${name}答應搬來和你同居了。`, roll, { npc, kind, week })
+    return rolledDraft(state, RESIDENT_ACTION, [writeHome(h), ...tagShift(k, state, npc, 'lover', 'partner')], 'cohabit', `${name}答應搬來和你同居了。`, roll, { npc, kind, week })
   }
   b.asked[npc] = week
   return rolledDraft(state, RESIDENT_ACTION, [writeHome(h)], 'refused', `${name}沒有答應同居，這一週不能再問了。`, roll, { npc, kind, week })
@@ -176,7 +189,7 @@ export function askLeaveDraft(k: Kernel, state: GameState, npc: string): ReportD
   b.residents = b.residents.filter((r) => r.npc !== npc)
   const name = nameOf(state, npc)
   const off = row.kind === 'cohabit' && hasMeter(k, 'affinity') ? homeRules(k).people.cohabit_ask_off : 0
-  const changes: Change[] = [writeHome(h), ...(off > 0 ? [{ op: 'meter', kind: 'affinity', key: npc, delta: -off } as Change] : [])]
+  const changes: Change[] = [writeHome(h), ...(off > 0 ? [{ op: 'meter', kind: 'affinity', key: npc, delta: -off } as Change] : []), ...tagShift(k, state, npc, 'partner', 'ex')]
   const text = row.kind === 'cohabit' ? `你請${name}搬走了，兩個人都不太好受。` : `${name}搬出去了。`
   return draftOf(state, RESIDENT_ACTION, changes, 'left', text, { kind: 'social', data: { npc, kind: row.kind, ...(off > 0 ? { affinity: -off } : {}) } })
 }

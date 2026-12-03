@@ -74,6 +74,18 @@ export function homePeopleAnswer(k: Pick<Kernel, 'content'>, state: GameState): 
   return out
 }
 
+/**
+ * 掛點 npcs.lover 的回答（M6-npc-rel）：主角和他有主僕關係「戀人」的契約——主角是契約人而持約人是他（mine），或主角持有他（held）——回 true；其餘不回。
+ * 契約還在（mine 有、held 有）才算；契約結束（解約、還清）之後就不是了。
+ */
+export function loverAnswer(state: GameState, npc: string): true | undefined {
+  if (!pcOf(state)) return undefined
+  const mine = extOf(state).mine
+  if (mine && mine.relation === 'lover' && mine.holder.kind === 'person' && mine.holder.npc === npc) return true
+  const held = heldIn(state, npc)
+  return held && held.relation === 'lover' ? true : undefined
+}
+
 // ---- 觸發事件 ----
 
 export interface TriggerOpts {

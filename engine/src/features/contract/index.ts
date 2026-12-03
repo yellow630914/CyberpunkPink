@@ -18,7 +18,7 @@
 //         掃橋用匯出的 scanAnswer（掛點 scan.person 由 M4-security-m4 接）
 //   用到別人登記的（查不到就略過）：效果 bridge、cyber_lock、load、hostility；衍生數值 bridge_docility、load_cap；條件 at_home、has_home、home_room { for: 'resident' }（住處設成據點時問：有人註冊才問）；
 //         內容 faction、npc、block、item、event_scope、staff_job／job／away_job（工作的安排認得 id：有人定義才查）；k.activity（commission）
-//   回答別人宣告的掛點（M5-contract-link；只認名字與格式，不 import）：away.terms（主角持約的人照契約分帳、借出去時不能派）、home.people（住在據點的持約人，帶他做的家務）
+//   回答別人宣告的掛點（M5-contract-link；只認名字與格式，不 import）：npcs.lover（M6-npc-rel：主僕關係「戀人」的契約人）、away.terms（主角持約的人照契約分帳、借出去時不能派）、home.people（住在據點的持約人，帶他做的家務）
 // 狀態  state.ext.contract：{ mine, held, rights, seq, notes }（形狀見 model.ts；只經由報告裡的 ext 變更寫；跟著快照回去）；主角的身分 actor.ext.identity.class（簽下是 bound，解約改回去）
 // 報告  contract.sign、contract.order、contract.choose、contract.arrive（帶觸發點 order，where { order, holder, relation }）、contract.done、contract.overdue、contract.pay、contract.end、
 //       contract.rule、contract.pause（副本裡期限往後挪，system）、contract.cover
@@ -32,7 +32,7 @@ import type { Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { afterDrafts, incomeBefore, timeDrafts } from './time'
 import { installEffects } from './effects'
 import { AWAY_TERMS_HOOK, HOME_PEOPLE_HOOK, OWNER, RULE_KIND, SATISFACTION, ruleProblems } from './model'
-import { awayTermsAnswer, homePeopleAnswer } from './holder'
+import { awayTermsAnswer, homePeopleAnswer, loverAnswer } from './holder'
 import { scanPerson } from './view'
 
 export {
@@ -53,7 +53,7 @@ export { overdueOptions } from './time'
 export type { OverdueOption } from './time'
 export { boundView, scanAnswer, scanPerson } from './view'
 export type { BoundView, OrderView, PersonContractAnswer, ScanAnswer, ScanContract } from './view'
-export { adjustBlock, adjustDraft, awayTermsAnswer, crossedOut, heldIn, heldOf, heldPeople, holderEvents, homeBlock, homePeopleAnswer, jobKindOf, lendBlock, relationBlock, releaseBlock, releaseDraft, triggerBlock, triggerDraft, willRoll } from './holder'
+export { adjustBlock, adjustDraft, awayTermsAnswer, crossedOut, loverAnswer, heldIn, heldOf, heldPeople, holderEvents, homeBlock, homePeopleAnswer, jobKindOf, lendBlock, relationBlock, releaseBlock, releaseDraft, triggerBlock, triggerDraft, willRoll } from './holder'
 export type { AdjustOpts, AdjustPatch, HolderEvent, JobKind, ReleaseOpts, TriggerOpts } from './holder'
 export { holderContractView } from './holderView'
 export type { HolderAdjustItem, HolderContractView } from './holderView'
@@ -99,6 +99,9 @@ export const contractFeature: Feature = {
       const list = homePeopleAnswer(k, state)
       return list.length > 0 ? list : undefined
     }) as never)
+
+    // 戀人（M6-npc-rel；npcs 宣告的掛點 npcs.lover，只認名字與格式）：主角和他有主僕關係「戀人」的契約時答 true（條件 lover、同居的難度問它）
+    onHook('npcs.lover', OWNER, (({ state, npc }: { state: GameState; npc: string }) => loverAnswer(state, npc)) as never)
 
     k.hooks.on('time.passed', OWNER, ({ state, from, to, before }): ReportDraft[] | void => {
       const last = state.reports[state.reports.length - 1]

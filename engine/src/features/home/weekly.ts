@@ -15,7 +15,7 @@
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, ReportTrigger } from '../../core'
 import { dailyCrossings, deriveRng, isRecord, meterOf, toMinutes, weeklyCrossings } from '../../core'
 import { GUEST_ACTION, endChanges, endVisits } from './guests'
-import { askCondition, nameOf } from './lodge'
+import { askCondition, nameOf, tagShift } from './lodge'
 import type { Base } from './model'
 import { EXT, concealOf, homeRules, readHome, writeHome } from './model'
 import { draftOf } from './draft'
@@ -103,13 +103,14 @@ export function planGuests(k: Kernel, state: GameState, to: GameTime): Plan {
 }
 
 /** 同居的人親密度低於 40 搬走。 */
-function coolOff(k: Kernel, state: GameState, b: Base, affOf: (npc: string) => number, lines: string[]): boolean {
+function coolOff(k: Kernel, state: GameState, b: Base, affOf: (npc: string) => number, lines: string[], left?: string[]): boolean {
   const r = homeRules(k).people
   let changed = false
   for (const res of [...b.residents]) {
     if (res.kind !== 'cohabit' || affOf(res.npc) >= r.cohabit_leave) continue
     b.residents = b.residents.filter((x) => x.npc !== res.npc)
     lines.push(`${nameOf(state, res.npc)}和你的感情冷了下來，搬走了。`)
+    left?.push(res.npc)
     changed = true
   }
   return changed
@@ -138,6 +139,8 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   const triggers: ReportTrigger[] = []
   const dAff = new Map<string, number>()
   const dLoy = new Map<string, number>()
+  /** 感情冷了搬走的同居的人（M6-npc-rel：他的關係標籤是伴侶就改前任，和請他搬走同一個規則） */
+  const left: string[] = []
   const affOf = (npc: string): number => meterOf(k, state, 'affinity', npc) + (dAff.get(npc) ?? 0)
   const loyOf = (npc: string): number => meterOf(k, state, 'loyalty', npc) + (dLoy.get(npc) ?? 0)
   let touched = false
@@ -150,7 +153,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
     if (ev.type === 'day') {
       if (!hasAff) continue
       // 先看搬不搬走，留下的才加（親密度掉到 39 的那一天就走，不會因為當天的 +1 又回到 40）
-      if (coolOff(k, state, b, affOf, lines)) touched = true
+      if (coolOff(k, state, b, affOf, lines, left)) touched = true
       const wk = weekOf(k, ev.at)
       for (const res of b.residents) {
         if (res.kind !== 'cohabit') continue
@@ -188,7 +191,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
         lines.push(`${name}住在客房，睡得安穩，對你多了一分好感。`)
       }
     }
-    if (coolOff(k, state, b, affOf, lines)) touched = true
+    if (coolOff(k, state, b, affOf, lines, left)) touched = true
     // 曝光：敵對值降到 30 以下就解除；不是家的住處不留
     if (b.exposed_to.length > 0 && k.meters.has('hostility')) {
       const kept = b.exposed_to.filter((f) => meterOf(k, state, 'hostility', f) > r.visit_expose_clear)
@@ -223,6 +226,7 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   if (touched) changes.push(writeHome(h))
   for (const [npc, d] of dAff) if (d !== 0 && hasAff) changes.push({ op: 'meter', kind: 'affinity', key: npc, delta: d })
   for (const [npc, d] of dLoy) if (d !== 0 && hasLoy) changes.push({ op: 'meter', kind: 'loyalty', key: npc, delta: d })
+  for (const npc of left) changes.push(...tagShift(k, state, npc, 'partner', 'ex'))
   return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0 }
 }
 
