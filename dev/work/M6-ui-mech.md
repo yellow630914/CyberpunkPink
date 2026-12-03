@@ -37,3 +37,9 @@ M6-mech、M6-mech-enemy、M6-construct（M6-mech-counter 的快駭由既有的�
 ## 總指揮補充（M6-core-hull 完成後）
 - 機體的拍子一律記成 tag `hull`；`hull.mount`、`hull.end` 只是同名掛點。畫面讀 `tag: 'hull'`，用 `data.mount`／`data.end` 分辨（`end: 'break'` 是損毀）。
 - （M6-construct）內海構裝體啟動鈕圖示鍵 `body` 要補圖並加進 ADR 0014 對照表；修復入口（grid 的 `deck.body_repair:shop|self:<id>`）的畫面。
+
+## 做完了（2026-12-03，cpp-ui）
+
+- 新檔：`ui/src/components/combat/MechPanel.vue`（機體面板：啟動、解除、四檔換檔，灰掉的帶引擎的原因）、`ui/src/lib/mechPanel.ts`（面板模型、`hullBeat`）、`ui/src/data/demo/mech.ts`（女武神骨架、三把機甲武器、機師敵人、遭遇 `enc_demo_valkyrie`）、`ui/tests/battle/M6-ui-mech.test.ts`（12 條）。
+- 改的舊檔：`lib/battleView.ts`（`CellUnit.hull`、`BattleCell.charges`、`battleView` 多收 `mechOf`）、`lib/useBattle.ts`（`mech`、`runAction`、`shiftMech`、紀錄的機體圖示）、`lib/battlePicks.ts`（選項帶 `hint`）、`components/combat/BattleBoard.vue`（機體條、充能格標記、面板、紀錄圖示）、`stores/engine.ts`（`mechOf`、`repair.body`、`DemoOpts.mech`）、`data/combatIcons.ts`（`mech`、`body` 兩張自己畫的圖；`mech_*` 借現有的）、`screens/MainScreen.vue` 與 `lib/lifeView.ts`（構裝店的修復入口 `deck.body_repair:shop|self:<id>`）、`screens/NewGameScreen.vue`（示意模式的「機甲的示範戰鬥」）、`dev/adr/0014`（圖示對照表）。
+- 測試：`ui/tests` 全部 42 檔 855 條過；`src/lib/battle*`、`src/stores/engine.battle`、`engine.picks`、`src/data` 過；`vue-tsc --noEmit` 0 錯。紅 0。

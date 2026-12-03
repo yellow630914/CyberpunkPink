@@ -207,3 +207,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - opinionView 的 reserve／passives 帶 need／out 的描述句；對手步驟標籤欄位；opinion_rule 加編輯台座位數（目前常數 DESK_MAX）。
 - channel 編制候選人清單（ui 自己組 candidates）；dye 染色報價函式；hostilityView 有期限下限的剩餘天數；episodePreview.events。
 - prepOf 的 pr_generic 備用句改由引擎給。
+- （M6-ui-mech 回報）hullPartPick 的選項加 `hint.desc` 效果說明；機甲行動專屬圖示（目前借圖）；Game 給唯讀 battleView 入口（ui 自建 BattleRun 呼叫 mechView）。

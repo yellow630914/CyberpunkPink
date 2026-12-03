@@ -243,7 +243,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-sk .adm { color: var(--ram); }
 .bt-hint { white-space: pre-line; }
 /* 機體條（M6-ui-mech）：機甲吃生命類的傷害，條用機甲的顏色；內海的構裝體吃感載，條照感載的顏色 */
-.bt-hull { display: grid; gap: 3px; padding: var(--space-2); background: var(--bg-term); border-radius: 6px; box-shadow: inset 2px 0 0 var(--ep); }
+.bt-hull { display: grid; gap: var(--space-1); padding: var(--space-2); background: var(--bg-term); border-radius: 6px; box-shadow: inset 2px 0 0 var(--ep); }
 .bt-hull.load { box-shadow: inset 2px 0 0 var(--load); }
 .bt-hull .hn { font-size: var(--fs-fine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7em; }
 .bt-hull .hs { min-height: 0; }
@@ -252,7 +252,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-st span.m-warn { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
 .bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }
 /* 主砲瞄的格：標在格子上，敵方充能是紅、我方是綠；到開火之前一直在 */
-.bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: 2px var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
+.bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: var(--space-1) var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
 .bt-charge.e { color: var(--hp); box-shadow: inset 0 0 0 2px var(--hp); background: color-mix(in srgb, var(--hp) 12%, var(--bg-term)); }
 .bt-charge.ready { animation: bt-pulse 1.2s ease-in-out infinite; }
 .bt-charge small { margin-left: auto; font-weight: 700; }

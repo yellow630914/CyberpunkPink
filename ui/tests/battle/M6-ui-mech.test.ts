@@ -7,8 +7,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { readFileSync, readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import type { BattleSetup, BattleUnit, ContentPack } from '@engine/src'
 import { END_TURN } from '@engine/src'
 import { TEST_HULL, testWeapon, enemyUnit, hullPilot, laceUnit, netAvatar, netWeapon, partyUnit, testHull } from '@engine/src/testkit'
@@ -316,11 +314,10 @@ describe('構裝店的修復入口', () => {
 })
 
 describe('掃原始碼：元件裡沒有規則', () => {
-  const dir = fileURLToPath(new URL('../../src/components/combat/', import.meta.url))
-  const files = [...readdirSync(dir).filter((f) => f.endsWith('.vue')).map((f) => dir + f), fileURLToPath(new URL('../../src/lib/mechPanel.ts', import.meta.url))]
+  const srcs = { ...(import.meta.glob('../../src/components/combat/*.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>), ...(import.meta.glob('../../src/lib/mechPanel.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>) }
   it('沒有回灌、回合數、同步夠不夠的算式（一律讀 view）', () => {
-    for (const f of files) {
-      const src = readFileSync(f, 'utf8')
+    expect(Object.keys(srcs).length).toBeGreaterThan(5)
+    for (const [f, src] of Object.entries(srcs)) {
       expect(src, f).not.toMatch(/backlash\w*\s*[*/]/)
       expect(src, f).not.toMatch(/turns\s*[-+]\s*\d|turns\s*[-+]\s*\w+\.round/)
       expect(src, f).not.toMatch(/sync\s*(>=|<)\s*\w*grade/i)
@@ -330,10 +327,22 @@ describe('掃原始碼：元件裡沒有規則', () => {
 })
 
 describe('示意模式：徒步小隊對女武神', () => {
-  it('示意包載得進去、遭遇與敵人存在；開局選項只在示意模式開著時出現', async () => {
-    const { DEMO_MECH_ENCOUNTER } = await import('../../src/data/demo/mech')
-    const src = readFileSync(fileURLToPath(new URL('../../src/screens/NewGameScreen.vue', import.meta.url)), 'utf8')
+  it('示意包的遭遇開得了：對面是穿機甲的機師，引擎給的機體樣子畫得出來；開局選項只在示意模式開著時出現', async () => {
+    const { DEMO_MECH_ENCOUNTER, DEMO_MECH_FRAME } = await import('../../src/data/demo/mech')
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    expect(e.newGame({ seed: 5, draft: DRAFT as never, demo: { on: true, mech: true } })).toEqual([])
+    expect(e.encounters().map((x) => x.id)).toContain(DEMO_MECH_ENCOUNTER)
+    e.startEncounter(DEMO_MECH_ENCOUNTER)
+    const foe = Object.values(e.battle!.units).find((u) => u.side === 'foe')!
+    expect((foe.ext.mech_ready as Rec).frame).toBe(DEMO_MECH_FRAME)
+    expect(e.mechOf(foe.id)).toMatchObject({ ready: true, frame: { name: '女武神' } })
+    const h = clean(await render(pinia, CombatScreen))
+    expect(h).toContain('data-unit')
+    // 開局選項在示意模式的區塊裡
+    const src = (await import('../../src/screens/NewGameScreen.vue?raw')).default as string
     expect(src).toMatch(/<template v-if="demoOn">[\s\S]*data-demo-mech/)
-    expect(DEMO_MECH_ENCOUNTER).toBe('enc_demo_valkyrie')
+    expect(src).toContain('mech: demoOn.value && demoMech.value')
   })
 })
