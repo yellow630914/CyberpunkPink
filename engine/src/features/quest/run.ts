@@ -20,7 +20,7 @@ import {
 import { convertFeed, convertOutcome, convertRequires, emptyOutcome, requiresHold } from './convert'
 import type { Outcome } from './convert'
 import { counterChanges } from './counters'
-import { cityClock, cityEventOn, deadlineGate } from './deadline'
+import { cityClock, cityEventOn } from './deadline'
 import type { Deadline } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'

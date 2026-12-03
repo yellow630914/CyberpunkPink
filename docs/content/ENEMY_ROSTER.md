@@ -4200,10 +4200,10 @@
 |---|---|---|---|---|---|
 | 稽核蕾絲「朱筆」 | 阿蓮 ③ | `en_hz_lace_maid` | I 級、精英 | 內海 | `pinned` |
 | 回收組長「白線」 | 夢露 ② | `en_ed_collector` | II 級、精英 | 現實 | `contract` |
-| 放水的一番（橘靜的替身） | 千早 ③ | `en_hz_hk_seat` | II 級、首領 | 現實 | `tuning` |
+| 放水的一番（橘靜的替身） | 千早 ④ | `en_hz_hk_seat` | II 級、首領 | 現實 | `tuning` |
 | 紅棍「阿豹」 | 陸伯 ② | `en_rouge_redpole` | II 級、精英 | 現實 | `debt_work` |
 | 直播導演「九十秒」 | 薇薇安 ③ | `en_kd_director` | III 級、首領 | 輿論 | `exposed` |
-| 騎士長「灰十字」 | 瑪拉 ③ | `en_bs_knight_captain` | III 級、首領 | 現實 | `farm` |
+| 騎士長「灰十字」 | 瑪拉 ④ | `en_bs_knight_captain` | III 級、首領 | 現實 | `farm` |
 | 閘門守衛「門房」 | 伊萊莎 ④ | `en_lace_gatekeeper` | III 級、首領 | 內海 | `polluted` |
 | 玩偶熊「氣球熊」 | 小麥 ② | 自寫（`mascot`） | II 級、精英 | 現實 | `taken`（無成人場景） |
 | 回收官「哈洛威」 | 喬 ① | `en_sb_sergeant` | I 級、精英 | 現實 | `pow` |
@@ -4224,7 +4224,7 @@
 | 登記簿 | 陛下 | ② 改成誓約（副本第三階段） | `en_ed_lace_concierge` | IV 首領 | 內海 | `pinned` |
 | 第三號鎖 | 鎖匠 | ② 解開一個人的橋 | `en_netvigil_agent` | II 精英 | 內海 | `bridge_lock` |
 | 晚間頭條 | 本台 | ② 全城的晚間節目 | `en_kd_director` | II 首領（強度 3） | 輿論 | — |
-| 啞鐘 | 噓 | ② 安靜的一刻鐘 | `en_ng_silencer` | II 精英 | 內海 | `pinned` |
+| 啞鐘 | 噓 | ③ 安靜的一刻鐘 | `en_ng_silencer` | II 精英 | 內海 | `pinned` |
 | 回頭彎 | 到哪算哪 | ② 送雅各出城（副本第三階段） | `en_chrome_roadhunter` | III 精英 | 現實 | `stranded` |
 | 第二料理長 | 再一口 | ② 料理長 | `en_sweetheart_chef` | II 首領 | 現實 | `fed` |
 | 館方的濾鏡 | 好多手 | ② 生根 | `en_kd_lace_filter` | II 精英 | 內海 | `polluted` |

@@ -7,9 +7,9 @@ import { compareText, isRecord, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
 import { blockedFlags } from './exclusive'
-import type { ActiveQuest, ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
+import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
 import { LINES, LINE_NAME, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
-import { availability, compiledNode, hereMatches, nodeList } from './nodes'
+import { availability, compiledNode, nodeList } from './nodes'
 import { startBlock } from './start'
 
 type Raw = Record<string, unknown>
@@ -149,8 +149,9 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
         if (st !== 'open') continue
         const n = nodeOf(e, nid)
         if (!n) continue
-        // 開著＝線在進行、requires 成立、沒被互斥或期限關掉（現在不成立的先不列）
-        if (!availability(k, state, e, a, n, blocked).open) continue
+        // 第一次被看到之後就一直列著（requires 暫時不成立，例如鐘點，不撤掉）；被互斥、期限、題材關掉的不列
+        const av = availability(k, state, e, a, n, blocked)
+        if (!av.open && av.why !== 'requires') continue
         const c = compiledNode(k, n)
         const allies = alliesLeft(k, state, n.allies)
         const dl = c.deadline ? deadlineView(k, state, a, nid, c.deadline) : null

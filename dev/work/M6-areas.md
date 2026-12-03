@@ -13,7 +13,7 @@
 
   ```
   { id, name, district, grade: 1～5,
-    map: special_map 的 id（kind 'area'；2～4 張）,
+    map: special_map 的 id（kind 'area'；1～4 張）,
     entrance: { block, facility },
     requires?: 條件或條件的陣列,
     light: 'dark' | 'lit' | 'night',
@@ -25,7 +25,7 @@
 
   - 版面上的 `M`、`P`、`L` 標記用 `cells[].kind` 寫它對到 `encounters`、`traps`、`caches` 的哪一個鍵（W104）；`R` 是安全點；`E` 是入口（只在第 1 層、恰好一個；離開也在這裡）。上下層用樓梯（`<`、`>` 與 `links`）。
   - `light: 'dark'` 與 `'night'` 的每一張圖要寫 `dark: true`；`'lit'` 的不能寫。
-  - 載入檢查：地圖存在、種類 `area`、2～4 張；每個 `M`／`P`／`L` 的 `kind` 查得到；`fight` 查得到；`fail`、`give` 的每一筆效果驗得過（`k.effects` 的驗證）；`entrance` 查得到；每一層至少一個 `R`；第 1 層恰好一個 `E`、其他層沒有；`days` 只和 `mode: 'days'` 一起。
+  - 載入檢查：地圖存在、種類 `area`、1～4 張；每個 `M`／`P`／`L` 的 `kind` 查得到；`fight` 查得到；`fail`、`give` 的每一筆效果驗得過（`k.effects` 的驗證）；`entrance` 查得到；每一層至少一個 `R`；第 1 層恰好一個 `E`、其他層沒有；`days` 只和 `mode: 'days'` 一起。
 - 規則表 `area_rule`（`overridable`，id `default`；`DEFAULT_AREA_RULES`）：`trap_dc` 13、`dark_dc` 3、`trap_check` `{ attr: 'intellect', skill: 'investigate' }`、`light_if`（條件，預設 `{ kind: 'has_item', tag: 'light' }`）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離 `E`、`<`、`>`、`H`、`R` 的曼哈頓距離至少要大於這個數）。
 - `run.kind: 'area'`；地點 `place: { where: 'area', id }`。
 - 報告：`sites.enter`、`sites.leave`、`sites.floor`（照 M6-sites）；新的 `sites.trap`、`sites.loot`、`sites.rest`。

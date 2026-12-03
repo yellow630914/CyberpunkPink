@@ -762,7 +762,8 @@ describe('效果 start_quest 與條件 quest（DATA 14.3、14.10）', () => {
     const r = run(g, [['start_quest', 'fx_lian']])
     expect(r.errors).toEqual([])
     const s = g.state.ext.quest as { active: Rec; log: Rec[]; seq: number }
-    expect(s.active.fx_lian).toEqual({ since: 2 * 1440 + 9 * 60, via: 'npc', nodes: {}, picks: {}, clocks: {}, picked: {} })
+    // 開頭之後執行器（M6-quest-run 的 tick）把「第一次看到」的任務點記成 open：n1 沒有 requires，n2、n3 還不成立
+    expect(s.active.fx_lian).toEqual({ since: 2 * 1440 + 9 * 60, via: 'npc', nodes: { n1: 'open' }, picks: {}, clocks: {}, picked: {} })
     expect(s.log).toEqual([{ seq: 1, day: 3, quest: 'fx_lian', node: null, kind: 'start', branch: null, seen: false }])
     expect(started(g)).toMatchObject({ status: 'active', via: 'npc' })
     expect(r.lines.join()).toMatch(/任務：「連的委託」開始了/)
