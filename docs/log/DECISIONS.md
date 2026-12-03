@@ -277,6 +277,7 @@
 - 2026-12-03｜M5 收尾裁決（使用者）：①偽造的料（假帶子）不能賣斷，談判也換不到現金，只能換人情或讓步（第 3、5 節）；②素材與片各算各的、不是整條鏈合計：素材 3 次，片取來源剪完扣 1 次之後最少的那個（最多 2），剩 1 次的素材剪不了片；規則不變，只是寫清楚（2.1 節）；③直接上架與帶進輿論戰不受內容篩選管（第 5 節）；⑥頻道編制、店長、派工互斥，一人一週只做一件，被佔用原因「他已經在 ○○ 忙了。」（4.5 節）。以上定案
 - 2026-12-03｜實作同步（M5 收尾修正批）：假料不能賣斷、不能談判換現金、不能當保命符（只有假料夠格時保命符選項灰掉）；`media` 是戰鬥事件不是亮點；`house.cut` 只套直播自己的打賞、不套訂閱；channel 回答輿論戰的製作／公關／串流伺服器（設備裡的串流類）／線人，欠薪不給（暫定）；掛點答覆者：`channel.episode` 只有 idol。
 - 2026-12-03｜**13.2 節加例外：奪的三條線的貼文寫得直接**（使用者裁決；原本 → 現在：成人貼文只留一句話與氛圍 → 奪的三條線主角不在場的分支，貼文正文後接影像描述，分三個程度，成人標記貼文固定句子、繼承事件的標籤；其他來源不受影響）。內容見 QUESTS 奪的線〈動態與近況的程度〉。
+- 2026-12-03｜實作同步（M6-later）：13.2 補 `later`／`feed` 排出的路人貼文：名字在排的那一刻用存檔種子＋貼文序號從 `later_rule.passerby` 抽好固定、顯示時接在內文前；`feed_text` 由 social 宣告、`later` 沿用（暫定）。
 
 ### COMMISSIONS.md
 
@@ -368,6 +369,7 @@
 - 2026-12-03｜2.2 加條件 `gate_waiting { npc }`，2.4 加效果 `gate_clear { npc }`（`ai: false`），給關係事件用（NPC_SYSTEM 7.4 節；暫定，M6 實作）。
 - 2026-12-03｜實作同步（M6-director-seams，皆暫定）：2.4 效果加 `event_seed { id, p?, seq? }`（`ai: false`、無白話；`seq` 是實作加的選填欄位，給同一份報告擲好幾次的人錯開亂數）；3.2 補長出來的事件與合成候選；新增 3.8 掛點 `director.pool`（`EventLike`；設計書原本只在 ADR 0021 W34 提過，且 `EventLike` 的格式是子集 → 實作多收選填的 `text`、`repeat_days`、`category`、`adult`、`where`、`when`）。
 - 2026-12-03｜實作同步（M6-sites）：2.4 `move` 列去掉「暫定」，寫成 `{ kind:'move', site, floor?, at? }`（沒有 `block`）是指示、走掛點 `director.move`；`floor` 整數或圖 id、`at` 是標記 id；載入時查不到與 `block` 同寫擋下，執行時沒人回答略過，人已在同一處只換層，一組結果最多一個指示（含 move）。
+- 2026-12-03｜實作同步（M6-later）：2.4 補效果 `later`、`feed` 兩列（`ai: false`，內建專用，暫定）。
 
 
 ### NPC_SYSTEM.md
@@ -513,6 +515,7 @@
 - 2026-12-03｜**第 4 節 `feed`、`later` 加奪的三條線例外**（使用者裁決）：貼文 `text` 可接 `〔影像：…〕`／`〔影片 mm:ss：…〕`（不是新欄位）；`feed` 沒有標籤欄，繼承排它的事件、`later`、日子列的標籤；奪的三條線的 `later` 與 `feed` 不受「成人只留一句話與氛圍」限制。沒有新增效果種類，印記用既有的 `npc_desc`。
 - 2026-12-03｜實作同步（M6-mech-skills）：第 2 節技能格式補機師樹的封閉鍵：`attack.each_weapon`／`any_weapon`／`cover_double`、`mods[].armor_cap`、`when.hull_idle`、`meat.hull_load_max`、`prep.stats`、共鳴階 `effect.stats`、`buff.hull`；效果 `hull.turns`／`hull.gear_max`／`hull.backlash_mult`、`strike_later`；條件 `mech_active`；無人機相關鍵標 ⚠ 待補。
 - 2026-12-03｜實作同步（M6-sites）：14.4 補要地的進出與報告（`sites.go`、`sites.enter`、`sites.floor`、`sites.thrown`；戰敗丟出去在報告之後處理，分「被丟出來」與「被帶去別處」〔只清掉，result `cleared`〕；通道過去時來源那一處結束活動 `left`、回來入口是來源的預設入口；進入口不查守衛看見玩家；兩條載入警告）；`at.marker` 由 quest 比（沒傳就用現在站的格），任務標記標 site、area、固定子網與群落、不標網內街區；「M6-sites 做」「暫定」改定案。
+- 2026-12-03｜實作同步（M6-later，暫定處已標）：第 4 節 `feed` 補 `adult`、標籤繼承排它的事件的標籤（定案）；`later` 補 `repeat_days`、`effects`（只有帶 `repeat_days` 的、只收 `affinity`）、`tags`，與範圍數字（`after_hours` >0 且 ≤ 一年、`day_offset` 0～365、`repeat_days` 1～365、`feed` 300 字、每個 `later` 最多 10 則、`life` 200 字、隊列 200 筆、一次 `time.passed` 最多生效 1000 筆）；暫定：`at` 指到已開始的時段時排程時整筆不排並提醒、`flags` 陣列或 `{鍵:值}` 且只擋 `story:`（其他前綴待定）、人存在排時與生效時各查一次、作廢也寫 `later.fire`（`void`）、地名代號只認 `$district`、`$block`（排的那一刻換）。
 ### BALANCE.md
 
 - 2026-11-20｜第一階段夾值只改核心規則表（ENEMIES 1.5／13 節、COMBAT_SYSTEM 1.1／5 節、CYBERSPACE 6.2／8.1 節、CORE_RULES 第 3 節、COMMISSION_TEMPLATES 的共通約定），內容表第二階段再改
