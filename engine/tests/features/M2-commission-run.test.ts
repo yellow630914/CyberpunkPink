@@ -606,7 +606,7 @@ describe('現實面的一段：照分支的入口開地圖，遭遇變成 enemy_
     expect(inst).toMatchObject({ def: 'map_office_small', owner: 'cm_t1' })
     expect(game.state.maps.at).toEqual({ map: inst.id, sheet: 'office', x: 6, y: 8 }) // E3
     expect(extOf(game)).toMatchObject({
-      grade: 3, dc_base: 16, origin: { by: 'commission', commission: 'cm_t1', stage: 1, face: 'meat', defeat_event: 'df_custom', employer: 'nora' },
+      grade: 3, dc_base: 16, origin: { by: 'commission', commission: 'cm_t1', stage: 1, face: 'meat', defeat_event: 'df_custom', employer: 'nora', links: [] },
     })
     expect(extOf(game).reinforce).toEqual([
       { from: 'enemy_pick', faction: 'hizakura', grade: 3, rank: 'minion', seed: 'cm_t1/1/r1' },
@@ -717,7 +717,10 @@ describe('連動', () => {
     face(game)
     pick(game, 'assault')
     expect(guardFoes(game).map((f) => f.rank)).toEqual(['minion', 'minion']) // 三個 → ceil(3 / 2) = 2
-    expect(extOf(game).origin).toMatchObject({ stage: 2 })
+    expect(extOf(game).origin).toMatchObject({ stage: 2, links: ['badge'] })
+    // 開戰的 origin.ext 帶著這件委託拿到的連動 id（橋權：features/mech 讀它；M6-mech-counter）
+    game.gridMove([6, 3])
+    expect(game.battle!.origin.ext).toMatchObject({ commission: 'cm_t1', stage: 2, links: ['badge'] })
     expect(view(game).links[0]).toMatchObject({ id: 'badge', name: '員工證', type: 'skip', from: 1, stage: 2, used: true })
   })
 

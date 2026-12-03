@@ -45,6 +45,7 @@ const FRAMES = [
   frame('mf_mustang_4', '野馬', { brand: 'starbelle', backlash: [5, 15, 25, null], sync_cap: 'pilot-1', stock: ['mw_smg'], traits: [{ unhackable_frame: true }] }),
   frame('mf_nofull_4', '無全檔機', { backlash: [10, 20, 30, null] }),
   frame('mf_pilot_3', '低階機', { grade: 3, stock: ['mw_blade'] }),
+  frame('mf_res_4', '共鳴機', { traits: ['resonance'] }),
 ]
 const foeData = (id: string, rank: string, more: Rec = {}): Rec & { id: string } => ({
   id, name: `測試${id}`, desc: '測試用的敵人。', faction: 'hizakura', rank, grades: [1, 5], kind: 'human',
@@ -58,6 +59,7 @@ const ENEMIES = [
   mechFoe('en_paladin', 'boss', 'mf_paladin_4'),
   mechFoe('en_mustang', 'elite', 'mf_mustang_4'),
   mechFoe('en_nofull', 'elite', 'mf_nofull_4'),
+  mechFoe('en_res', 'elite', 'mf_res_4'),
   mechFoe('en_contract', 'elite', 'mf_std_4', { traits: ['contract'] }),
   foeData('en_wreck', 'elite', { kind: 'mech', hull: { id: 'hull_wreck', name: '戰姬殘骸', hp: { now: 50, max: 50 }, armor: 5, backlash: 0 }, weapons: [{ class: 'lmg' }, { class: 'blade' }] }),
 ]
@@ -346,6 +348,28 @@ describe('駭鏈路：控制類（鏈路干擾，到他的下一輪結束不能�
     cast(a, 'a1', 'hack.mech_link', U('f1'), { pick: { mode: 'control' } })
     expect(gearBlocks(a.run(), v, 'full')).toEqual([JAM_REASON])
     expect(gearBlocks(a.run(), v, 'shallow')).toEqual([JAM_REASON])
+  })
+})
+
+// ===================================================================================================================
+
+describe('駭鏈路：共鳴的同伴被干擾時不跟著換檔', () => {
+  it('兩台帶共鳴：一台換檔、另一台跟著換；被干擾的那一台不跟（也不被算成這一輪的換檔）', () => {
+    const a = world(['en_res', 'en_res'])
+    const [x, y] = [a.foe(1), a.foe(2)]
+    startMech(a, x)
+    startMech(a, y)
+    cast(a, 'a1', 'hack.mech_link', U('f2'), { pick: { mode: 'control' } })
+    expect(isJammed(y)).toBe(true)
+    performAction(a.run(), x, def(a, 'mech.shift'), null, { action: 'mech.shift', pick: { gear: 'deep' } })
+    expect(gearOf(x)).toBe('deep')
+    expect(gearOf(y)).toBe('standard')
+    // 沒被干擾的另一邊：照樣跟著換
+    const b = world(['en_res', 'en_res'])
+    startMech(b, b.foe(1))
+    startMech(b, b.foe(2))
+    performAction(b.run(), b.foe(1), def(b, 'mech.shift'), null, { action: 'mech.shift', pick: { gear: 'deep' } })
+    expect(gearOf(b.foe(2))).toBe('deep')
   })
 })
 
