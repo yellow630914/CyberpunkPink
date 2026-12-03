@@ -1,0 +1,792 @@
+// L6 功能 quest：任務線的執行器（M6-quest-run；DATA 14.4～14.6、14.10；dev/adr/0021 第四節「執行器」、W22～W30、W36）。
+//
+// 一個任務點在一個視窗裡做完：
+//   quest.open   在「這裡」點了「任務：<任務點>」：開視窗（state.ext.quest.window = { quest, node, step: 'open' }）。story 開了就結算（不留視窗）。
+//   quest.act    視窗裡做這一步：choice 選一個選項（label）；check 擲、combat／opinion／commission 開出去（step 變 wait，等活動交回結果）。
+//   quest.node   結算（success／fail）：旗標、計數器、效果、歷練點、feed、later、extra、complete → 結局的 reward → 線轉 done。
+//   quest.leave  先不做，把視窗關掉（任務點還開著）。
+// 戰鬥、輿論戰、委託做完時交回：掛點 activity.end（origin.by 是 quest 的才處理），在結束那一份報告裡一起結算。
+// 期限、互斥、「第一次被看到」、牆報第一次成立的記錄都在 report.after 的 tick（一份報告、一份草稿：ext 變更整份換掉，所以合成一份）。
+//
+// 報告的資料慣例（M6-dress 的期限讀它）：
+//   quest.node  一拍 tag 'quest.node'，data { quest, node, branch（選了的選項 label，沒有是 null）, outcome（success、fail）}
+//   quest.end   一拍 tag 'quest.end'，data { quest, ending }
+// 不 import 別的 L6：用效果 xp、feed、later、dress 與活動 battle、opinion、commission、scene 都先問「有沒有人登記」。
+
+import type { ActivityEndReturn, AttrId, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import {
+  ASSIST_BONUS, ASSIST_MIN_SKILL, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, rollCheck, tagsAllowed, toMinutes,
+} from '../../core'
+import { convertFeed, convertOutcome, convertRequires, emptyOutcome, requiresHold } from './convert'
+import type { Outcome } from './convert'
+import { counterChanges } from './counters'
+import { cityClock, cityEventOn, deadlineGate } from './deadline'
+import type { Deadline } from './deadline'
+import { blockedFlags, nodeBlocked } from './exclusive'
+import type { ActiveQuest, QuestStore, QuestWindow } from './model'
+import { endingsOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
+import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
+import {
+  NO_NETFIGHT, alliesMissing, alliesReason, availability, compiledNode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
+} from './nodes'
+import type { QuestEntry } from './model'
+import type { QuestWhere } from './views'
+import { applyPosted, whereOf } from './views'
+
+export const QUEST_ACTIVITY = 'quest'
+export const OPEN_ACTION = 'quest.open'
+export const ACT_ACTION = 'quest.act'
+export const NODE_ACTION = 'quest.node'
+export const LEAVE_ACTION = 'quest.leave'
+export const SEEN_ACTION = 'quest.seen'
+export const CLOSED_ACTION = 'quest.closed'
+export const DEADLINE_ACTION = 'quest.deadline'
+export const POSTED_ACTION = 'quest.posted'
+/** 報告的一拍的 tag（資料慣例；M6-dress 的期限讀它） */
+export const NODE_TAG = 'quest.node'
+export const END_TAG = 'quest.end'
+export const DEADLINE_TAG = 'quest.deadline'
+
+const OWNER = 'quest'
+const own = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key)
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 「這裡」列的項目 id：quest.open:<線>:<點>。 */
+export const useId = (quest: string, node: string): string => `quest.open:${quest}:${node}`
+export function parseUseId(id: string): { quest: string; node: string } | null {
+  const m = /^quest\.open:([^:]+):([^:]+)$/.exec(id)
+  return m ? { quest: m[1]!, node: m[2]! } : null
+}
+
+// ---- 現在站在什麼地圖上 ----
+
+/** 現在開著的格子地圖的種類；沒有開著格子地圖是 null（讀存檔、沒有版面的局）。地圖沒寫 kind 是空字串。 */
+export function currentMapKind(k: Kernel, state: GameState): string | null {
+  const at = state.maps?.at
+  if (!at) return null
+  const inst = state.maps.instances[at.map]
+  if (!inst) return null
+  try { return instanceDef(k, inst).kind ?? '' } catch { return null }
+}
+
+// ---- 視窗 ----
+
+/** 現在開著的任務點視窗（線不在進行中的視窗當作沒有）。 */
+export function windowOf(state: Pick<GameState, 'ext'>): QuestWindow | null {
+  const s = peekStore(state)
+  const w = s.window
+  return w && own(s.active, w.quest) ? w : null
+}
+
+/** 已經開出去的活動不在了（回到快照、撤退之後）：視窗退回「還沒做」的樣子。 */
+function staleWait(k: Kernel, state: GameState, w: QuestWindow): boolean {
+  return w.step === 'wait' && !k.activity.active(state).some((a) => a.kind !== QUEST_ACTIVITY)
+}
+
+interface Loaded { entry: QuestEntry; a: ActiveQuest; c: CompiledNode }
+
+function load(k: Kernel, state: GameState, quest: string, nodeId: string): Loaded {
+  const entry = questEntry(k, quest)
+  if (!entry) throw new ActionBlocked('找不到這條任務線。')
+  const s = peekStore(state)
+  if (!own(s.active, quest)) throw new ActionBlocked('這條任務線現在沒有在進行。')
+  const node = findNode(entry, nodeId)
+  if (!node) throw new ActionBlocked('這條線上沒有這個任務點。')
+  return { entry, a: s.active[quest]!, c: compiledNode(k, node) }
+}
+
+// ---- 一次結算：在複製的狀態上依序套用 ----
+
+/**
+ * 一次結算的工作台：每一步都套在複製的狀態（work）上再往下算，所以後面的步驟看得到前面的結果（效果 counters 與 start_quest 都整份換 ext.quest，
+ * 最後一步的進度變更從 work 讀起，不會被前面的蓋掉）。strict：做不成就丟 ActionBlocked（玩家自己按的）；不 strict：略過做不成的（活動交回時，事情已經發生了）。
+ */
+class Run {
+  work: GameState
+  changes: Change[] = []
+  lines: string[] = []
+  clamps: ClampNote[] = []
+  beats: TimelineBeat[] = []
+  launch: Launch[] = []
+  notes: string[] = []
+  constructor(readonly k: Kernel, state: GameState, readonly strict: boolean) { this.work = clone(state) }
+
+  apply(cs: Change[]): void {
+    if (cs.length === 0) return
+    this.k.changes.applyAll(this.work, cs)
+    this.changes.push(...cs)
+  }
+
+  store(fn: (s: QuestStore) => void): void {
+    const s = readStore(this.work)
+    fn(s)
+    this.apply([storeChange(s)])
+  }
+
+  effects(list: Effect[]): void {
+    if (list.length === 0) return
+    const res = this.k.effects.resolve(list, effectCtx(this.k, this.work, { source: 'builtin' }))
+    if (res.errors.length > 0) {
+      if (this.strict) throw new ActionBlocked(`這一步現在做不成：${res.errors.join('；')}。`)
+      this.notes.push(`有幾項結果沒有套上（${res.errors.join('；')}）`)
+      return
+    }
+    this.apply(res.changes)
+    this.lines.push(...res.lines.filter((l) => l.length > 0))
+    this.clamps.push(...res.clamps)
+  }
+
+  /** 一份結果：旗標 → 計數器 → 效果 → 歷練點 → feed、later。 */
+  outcome(o: Outcome, source: string): void {
+    const k = this.k
+    for (const f of o.flags) this.apply([{ op: 'flag', key: storyFlag(f), value: true }])
+    if (Object.keys(o.counters).length > 0) this.apply(counterChanges(k, this.work, o.counters, source))
+    const list: Effect[] = clone(o.effects)
+    if (o.xp > 0 && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
+    for (const kind of ['feed', 'later'] as const) if (k.effects.has(kind)) list.push(...o[kind].map((x) => ({ kind, ...clone(x) }) as Effect))
+    this.effects(list)
+  }
+
+  /** extra：結算完之後，帶的標籤沒被關、requires 成立的每一筆再套一次。 */
+  extras(list: CompiledNode['extra'], source: string): void {
+    for (const e of list) {
+      if (!tagsAllowed(this.work.rules, e.tags)) continue
+      if (!requiresHold(this.k, this.work, e.requires)) continue
+      this.outcome(e.outcome, source)
+    }
+  }
+}
+
+const defaultEnding = (entry: QuestEntry): string => {
+  const list = endingsOf(entry)
+  return (list.find((e) => e.id === 'done') ?? list[0]!).id
+}
+
+/** 走完整條線：結局的 reward 結算 → 線轉成 done、日誌留一筆結局。 */
+function finishEnding(run: Run, entry: QuestEntry, endingId: string): void {
+  const e = endingsOf(entry).find((x) => x.id === endingId)
+  const reward = e?.reward !== undefined ? convertOutcome(run.k, e.reward, { refs: false }).outcome : emptyOutcome()
+  run.outcome(reward, `${entry.id}.ending`)
+  const rules = questRules(run.k)
+  run.store((s) => {
+    const a = s.active[entry.id]
+    if (!a) return
+    s.done[entry.id] = { ending: endingId, day: run.work.time.day, picks: { ...a.picks } }
+    delete s.active[entry.id]
+    if (s.window?.quest === entry.id) delete s.window
+    pushLog(s, rules, { day: run.work.time.day, quest: entry.id, node: null, kind: 'ending', branch: endingId })
+  })
+  run.beats.push({
+    layer: 'meat', text: `「${titleOfEntry(entry)}」走到了結局${e?.title ? `：${e.title}` : ''}。`, tag: END_TAG, data: { quest: entry.id, ending: endingId },
+  })
+}
+
+const sceneWhen = (when: unknown, branch: 'success' | 'fail'): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch === 'success')
+
+/** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: 'success' | 'fail'): { ending: string | null } {
+  const k = run.k
+  const holder = opt ?? l.c
+  const out = holder[branch]
+  const qid = l.entry.id
+  const source = `${qid}.${l.c.id}`
+  const picked = opt?.label ?? null
+  if (out) run.outcome(out, source)
+  run.extras([...(opt?.extra ?? []), ...l.c.extra], source)
+  // 任務點自己的 feed、later 欄位（走完這一點之後出現／結算時排）
+  const mine: Effect[] = []
+  for (const kind of ['feed', 'later'] as const) {
+    if (!k.effects.has(kind)) continue
+    mine.push(...convertFeed(k, kind, l.c.raw[kind], { refs: false }).items.map((x) => ({ kind, ...x }) as Effect))
+  }
+  run.effects(mine)
+  const rules = questRules(k)
+  run.store((s) => {
+    const a = s.active[qid]
+    if (!a) return
+    a.nodes[l.c.id] = 'done'
+    if (picked !== null) a.picks[l.c.id] = picked
+    if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
+    pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
+  })
+  const line = out?.text ?? (branch === 'success' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  run.beats.push({
+    layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
+  })
+  let ending: string | null = null
+  if (out?.complete) {
+    ending = out.complete === true ? defaultEnding(l.entry) : out.complete
+    finishEnding(run, l.entry, ending)
+  }
+  // 成人場景：標籤沒被關、有人登記 scene、成功程度對得上 when 才進；不進時結果照給
+  const scene = opt?.raw.adult_scene ?? l.c.raw.adult_scene
+  if (isRecord(scene) && k.activity.get('scene') && tagsAllowed(run.work.rules, [...l.c.tags, ...(opt?.tags ?? [])]) && sceneWhen(scene.when, branch)) {
+    run.launch.push({ kind: 'scene', setup: clone(scene), origin: { by: OWNER, ref: source, ext: { quest: qid, node: l.c.id } } })
+  }
+  return { ending }
+}
+
+function draft(state: GameState, action: string, result: string, summary: string, run: Run | null, extra: Partial<ReportDraft> = {}): ReportDraft {
+  const lines = run ? [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))] : []
+  const d: ReportDraft = {
+    kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
+    timeline: run ? run.beats : [], changes: run ? run.changes : [],
+    outcome: { result, summary: `${summary}${lines.map((x) => `${x}。`).join('')}` },
+    ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    ...(run && run.clamps.length > 0 ? { clamps: run.clamps } : {}),
+    ...(run && run.launch.length > 0 ? { launch: run.launch, ...(run.launch.some((x) => x.kind === 'scene') ? { adult: true } : {}) } : {}),
+    ...extra,
+  }
+  return d
+}
+
+// ---- 這一步現在做得了嗎 ----
+
+const nodeText = (l: Loaded): string => (isText(l.c.raw.text) ? (l.c.raw.text as string) : `${titleOfEntry(l.entry)}：${l.c.title}。`)
+
+/** 任務點在「這裡」列出來時的灰掉原因（allies 沒到齊、玩法沒裝、choice 沒有選得了的選項）；做得了是 null。 */
+function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlySet<string>): string | null {
+  const miss = alliesMissing(state, l.c.allies)
+  if (miss.length > 0) return alliesReason(k, miss)
+  if (l.c.kind === 'choice') {
+    const visible = l.c.options.filter((o) => optionVisible(k, state, o, blocked))
+    if (visible.length === 0) return '現在沒有可以選的。'
+    const reasons = visible.map((o) => playBlock(k, o.action, o.raw))
+    return reasons.every((r) => r !== null) ? reasons[0]! : null
+  }
+  return playBlock(k, nodeAction(l.c), l.c.raw)
+}
+
+/** 站在這個地方（格子地圖的種類 mapKind）時，這條線現在列得出來的任務點與灰掉的原因（k.grid.usesOf 的回答）。 */
+export function questUses(k: Kernel, state: GameState, mapKind: string | null): GridUse[] {
+  if (!state.pc) return []
+  const store = peekStore(state)
+  const out: GridUse[] = []
+  const busy = k.activity.blockOf(state, `commit:${OPEN_ACTION}`)
+  for (const qid of Object.keys(store.active)) {
+    const entry = questEntry(k, qid)
+    if (!entry || !tagsAllowed(state.rules, entry.tags)) continue
+    const a = store.active[qid]!
+    const blocked = blockedFlags(entry, state)
+    for (const node of nodeList(entry)) {
+      const c = compiledNode(k, node)
+      if (!availability(k, state, entry, a, node, blocked).open) continue
+      if (!hereMatches(k, state, c.raw.at, mapKind)) continue
+      out.push({ id: useId(qid, c.id), name: `任務：${c.title}`, block: busy ?? actionReason(k, state, { entry, a, c }, blocked) })
+    }
+  }
+  return out
+}
+
+// ---- 開視窗 ----
+
+/** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
+export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
+  const l = load(k, state, quest, nodeId)
+  const w = windowOf(state)
+  if (w) {
+    if (w.quest === quest && w.node === nodeId) throw new ActionBlocked('這一步已經開著了。')
+    const cur = questEntry(k, w.quest)
+    throw new ActionBlocked(`「${cur ? titleOfEntry(cur) : w.quest}」正在進行，先把這一步做完。`)
+  }
+  const blocked = blockedFlags(l.entry, state)
+  const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
+  if (!av.open) throw new ActionBlocked(av.reason)
+  if (!hereMatches(k, state, l.c.raw.at, currentMapKind(k, state))) throw new ActionBlocked('你不在這個任務點的地方。')
+  const why = actionReason(k, state, l, blocked)
+  if (why) throw new ActionBlocked(why)
+
+  const run = new Run(k, state, true)
+  const id = `quest:${quest}:${nodeId}`
+  // 任務點的 dress：第一次處理這一點時套用（until 固定是這一點結束）；有人註冊 dress 效果才給
+  let dressed = false
+  if (isRecord(l.c.raw.dress) && k.effects.has('dress') && !l.a.dressed?.includes(nodeId)) {
+    run.effects([{ ...clone(l.c.raw.dress), kind: 'dress', id, until: 'node' } as Effect])
+    dressed = true
+  }
+  const story = nodeAction(l.c) === null && l.c.kind === 'story'
+  run.store((s) => {
+    const a = s.active[quest]
+    if (!a) return
+    if (a.nodes[nodeId] === undefined) a.nodes[nodeId] = 'open'
+    if (dressed) a.dressed = [...(a.dressed ?? []), nodeId]
+    if (!story) s.window = { quest, node: nodeId, step: 'open' }
+  })
+  const text = nodeText(l)
+  run.beats.unshift({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: OPEN_ACTION, data: { quest, node: nodeId } })
+  if (story) {
+    const done = new Run(k, run.work, true)
+    settleNode(done, { ...l, a: readStore(run.work).active[quest]! }, null, 'success')
+    run.changes.push(...done.changes)
+    run.lines.push(...done.lines)
+    run.clamps.push(...done.clamps)
+    run.beats.push(...done.beats)
+    run.launch.push(...done.launch)
+    return draft(state, NODE_ACTION, 'success', `${text}${done.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''}`, run)
+  }
+  return draft(state, OPEN_ACTION, 'open', text, run)
+}
+
+// ---- 檢定 ----
+
+interface CheckSpec { attr: AttrId; skill: string; dc: number; dc_if: Array<{ requires: Condition[]; dc: number }> }
+
+function checkSpecOf(k: Kernel, raw: unknown): CheckSpec | null {
+  if (!isRecord(raw) || !isText(raw.skill) || !isText(raw.attr) || typeof raw.dc !== 'number') return null
+  const dcIf = Array.isArray(raw.dc_if)
+    ? raw.dc_if.filter(isRecord).map((d) => ({ requires: convertRequires(k, d.requires, { refs: false }).conditions, dc: Number(d.dc) }))
+    : []
+  return { attr: raw.attr as AttrId, skill: raw.skill as string, dc: raw.dc, dc_if: dcIf }
+}
+
+interface Plan { spec: CheckSpec; dc: number; roller: string; assist: boolean; situation: RollPart[]; tags: string[] }
+
+/**
+ * 這一次檢定誰擲、難度多少（W23；照事件：director 的 planCheck 同一套，不 import）：
+ * 主角身上的事由主角擲；點或選項寫了 allies 時，由隊上這一項最好的人擲（一樣好的照隊伍的順序），另一位有同一項 2 級以上時協力 +2。
+ * DC ＝ dc_if 由上而下第一個成立的（沒有就是 dc）加存檔規則的難度偏移。
+ */
+function planCheck(k: Kernel, state: GameState, entry: QuestEntry, spec: CheckSpec, team: boolean): Plan {
+  const tags = ['quest', ...(entry.tags ?? [])]
+  const total = (actor: string): number => checkParts(k.stats, state, actor, { attr: spec.attr, skill: spec.skill, tags }).reduce((s, p) => s + p.value, 0)
+  const pc = state.pc ?? 'pc'
+  let roller = pc
+  let assist = false
+  if (team) {
+    const members = state.party.filter((id) => state.actors[id])
+    let best = -Infinity
+    for (const id of members) {
+      const t = total(id)
+      if (t > best) { best = t; roller = id }
+    }
+    assist = members.some((id) => id !== roller && (state.actors[id]!.skills[spec.skill] ?? 0) >= ASSIST_MIN_SKILL)
+  }
+  const hit = spec.dc_if.find((d) => requiresHold(k, state, d.requires))
+  return { spec, dc: dcFor(hit ? hit.dc : spec.dc, state.rules), roller, assist, situation: assist ? [{ label: '協力', value: ASSIST_BONUS, source: 'situation' }] : [], tags }
+}
+
+function chanceOf(k: Kernel, state: GameState, p: Plan): number {
+  const bonus = checkParts(k.stats, state, p.roller, { attr: p.spec.attr, skill: p.spec.skill, tags: p.tags }, p.situation).reduce((s, x) => s + x.value, 0)
+  let ok = 0
+  for (let n = 1; n <= 20; n++) {
+    const d = computeDegree(n, n + bonus, p.dc)
+    if (d === 'success' || d === 'critical') ok += 1
+  }
+  return Math.round((ok / 20) * 100)
+}
+
+export interface CheckView {
+  skill: string
+  skill_name: string
+  attr: string
+  attr_name: string
+  dc: number
+  roller: string
+  roller_name: string
+  assist: boolean
+  /** 成功率（%） */
+  chance: number
+}
+
+function checkView(k: Kernel, state: GameState, l: Loaded, raw: Raw, team: boolean): CheckView | undefined {
+  const spec = checkSpecOf(k, raw.check)
+  if (!spec) return undefined
+  const p = planCheck(k, state, l.entry, spec, team)
+  return {
+    skill: spec.skill, skill_name: k.stats.skillName(spec.skill), attr: spec.attr, attr_name: k.stats.attrName(spec.attr), dc: p.dc, roller: p.roller,
+    roller_name: state.actors[p.roller]?.name ?? p.roller, assist: p.assist, chance: chanceOf(k, state, p),
+  }
+}
+
+// ---- 做這一步 ----
+
+const ACTIVITY_OF: Record<string, string> = { combat: 'battle', opinion: 'opinion', commission: 'commission' }
+
+/** 開出去的活動的 origin：做完交回時照 by 與 ext 對回這一個任務點。 */
+function originOf(l: Loaded, opt: CompiledOption | null, more: Record<string, unknown> = {}): Launch['origin'] {
+  return { by: OWNER, ref: `${l.entry.id}.${l.c.id}`, ext: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), ...more } }
+}
+
+function fightLaunch(l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw): Launch {
+  const c = isRecord(raw.combat) ? raw.combat : {}
+  const foes: Array<Record<string, unknown>> = []
+  for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
+    const n = typeof f.n === 'number' && f.n >= 1 ? Math.floor(f.n) : 1
+    for (let i = 0; i < n; i++) foes.push({ from: 'enemy', id: f.en })
+  }
+  const grade = typeof c.grade === 'number' ? c.grade : typeof l.c.raw.grade === 'number' ? l.c.raw.grade : undefined
+  return {
+    kind: 'battle',
+    setup: {
+      mode: 'meat', allies: state.party.map((id) => ({ from: 'actor', id })), foes,
+      ...(grade !== undefined ? { grade } : {}), origin: { escapable: true },
+    },
+    origin: originOf(l, opt, { ...(isText(c.defeat) ? { defeat_event: c.defeat } : {}), ...(isText(c.map) ? { map: c.map } : {}) }),
+  }
+}
+
+/** 視窗裡做這一步（報告 quest.act 或 quest.node）。choice 要給選項的 label；不成立丟 ActionBlocked。 */
+export function actNode(k: Kernel, state: GameState, option?: string): ReportDraft {
+  const w = windowOf(state)
+  if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
+  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked('這一步已經開出去了，先把它做完。')
+  const l = load(k, state, w.quest, w.node)
+  const blocked = blockedFlags(l.entry, state)
+  const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
+  if (!av.open) throw new ActionBlocked(av.reason)
+  const miss = alliesMissing(state, l.c.allies)
+  if (miss.length > 0) throw new ActionBlocked(alliesReason(k, miss))
+  let opt: CompiledOption | null = null
+  if (l.c.kind === 'choice') {
+    opt = l.c.options.find((o) => o.label === option && optionVisible(k, state, o, blocked)) ?? null
+    if (!opt) throw new ActionBlocked('現在沒有這個選項。')
+  }
+  const raw: Raw = opt ? opt.raw : l.c.raw
+  const kind: ActionKind | null = opt ? opt.action : nodeAction(l.c)
+  const why = playBlock(k, kind, raw)
+  if (why) throw new ActionBlocked(why)
+  const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
+
+  if (kind === null) return settleDraft(k, state, l, opt, 'success', [], [])
+  if (kind === 'check') return checkDraft(k, state, l, opt, raw, team)
+  if (kind === 'combat' || kind === 'opinion' || kind === 'commission') return launchDraft(k, state, l, opt, raw, kind)
+  throw new ActionBlocked(NO_NETFIGHT)
+}
+
+function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: 'success' | 'fail', pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
+  const run = new Run(k, state, true)
+  run.beats.push(...beats)
+  if (pre.length > 0) run.apply(pre)
+  const { ending } = settleNode(run, { ...l, a: readStore(run.work).active[l.entry.id] ?? l.a }, opt, branch)
+  const text = run.beats.find((b) => b.tag === NODE_TAG)?.text ?? ''
+  return draft(state, NODE_ACTION, ending ? `${branch}:${ending}` : branch, `${head}${opt ? `${opt.label}。` : ''}${text}`, run)
+}
+
+function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, team: boolean): ReportDraft {
+  const spec = checkSpecOf(k, raw.check)
+  if (!spec) throw new ActionBlocked('這一步的檢定資料壞了，做不了。')
+  const plan = planCheck(k, state, l.entry, spec, team)
+  const roll = rollCheck(k.stats, state, {
+    actor: plan.roller, attr: spec.attr, skill: spec.skill, dc: plan.dc, purpose: `quest/${l.entry.id}/${l.c.id}${opt ? `/${opt.label}` : ''}`, situation: plan.situation, tags: plan.tags,
+  })
+  const ok = roll.degree === 'success' || roll.degree === 'critical'
+  const beats: TimelineBeat[] = [{
+    layer: 'meat', actor: plan.roller, roll, tag: 'quest.roll', data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), degree: roll.degree },
+    text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`,
+  }]
+  const rng: Change = { op: 'rng', advance: 1 }
+  const holder = opt ?? l.c
+  if (ok || holder.fail) return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
+  // 沒有寫 fail：任務點還開著，這一次花 retry_hours 小時，可以再試
+  const hours = questRules(k).retry_hours
+  const run = new Run(k, state, true)
+  run.beats.push(...beats)
+  run.apply([rng, { op: 'time', minutes: Math.round(hours * 60) }])
+  return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
+}
+
+function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'opinion' | 'commission'): ReportDraft {
+  let launch: Launch
+  if (kind === 'combat') launch = fightLaunch(l, state, opt, raw)
+  else if (kind === 'opinion') {
+    const o = isRecord(raw.opinion) ? raw.opinion : {}
+    launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
+  } else launch = { kind: 'commission', setup: { def: raw.commission }, origin: originOf(l, opt) }
+  const run = new Run(k, state, true)
+  run.store((s) => {
+    s.window = { quest: l.entry.id, node: l.c.id, step: 'wait', ...(opt ? { option: opt.label } : {}), launched: ACTIVITY_OF[kind]! }
+  })
+  const verb = kind === 'combat' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
+  const text = `${opt ? `${opt.label}。` : ''}${l.c.title}：${verb}。`
+  run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
+  run.launch.push(launch)
+  return draft(state, ACT_ACTION, 'launch', text, run)
+}
+
+// ---- 先不做 ----
+
+/** 把視窗關掉，任務點還開著（報告 quest.leave）。已經開出去的活動還在進行時不能離開。 */
+export function leaveNode(k: Kernel, state: GameState): ReportDraft {
+  const w = windowOf(state)
+  if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
+  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked('這一步已經開出去了，先把它做完。')
+  const run = new Run(k, state, true)
+  run.store((s) => { delete s.window })
+  const entry = questEntry(k, w.quest)
+  const node = entry ? findNode(entry, w.node) : undefined
+  const text = `你先放下了「${node ? compiledNode(k, node).title : w.node}」，之後再來。`
+  run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: LEAVE_ACTION, data: { quest: w.quest, node: w.node } })
+  return draft(state, LEAVE_ACTION, 'leave', text, run)
+}
+
+// ---- 視窗的畫面資料 ----
+
+export interface WindowOptionView {
+  label: string
+  /** 選項的一句話（選填） */
+  text?: string
+  /** 接的動作（沒接是 null） */
+  action: ActionKind | null
+  /** 選不了的原因（完整的句子）；選得了是 null */
+  locked: string | null
+  check?: CheckView
+}
+
+export interface WindowView {
+  quest: string
+  quest_title: string
+  node: string
+  title: string
+  /** 一句話：任務點的 text（W36），沒寫是程式組的一句 */
+  text: string
+  where: QuestWhere | null
+  /** 開出去的活動還在進行時是 wait；視窗退回「還沒做」是 open */
+  step: 'open' | 'wait'
+  /** 還沒帶齊的隊友 */
+  allies_missing: string[]
+  /** choice 的選項（看不到的不在清單裡）；其餘的任務點是空的 */
+  options: WindowOptionView[]
+  /** 非 choice 的任務點的動作（choice 的動作在選項上）；story 沒有 */
+  action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string } | null
+  /** 可以先離開 */
+  can_leave: boolean
+}
+
+/** 畫面要的視窗資料（純函式）；沒有視窗是 null。 */
+export function windowView(k: Kernel, state: GameState): WindowView | null {
+  const w = windowOf(state)
+  if (!w) return null
+  let l: Loaded
+  try { l = load(k, state, w.quest, w.node) } catch { return null }
+  const blocked = blockedFlags(l.entry, state)
+  const waiting = w.step === 'wait' && !staleWait(k, state, w)
+  const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
+  const miss = alliesMissing(state, l.c.allies)
+  const base = waiting ? '這一步已經開出去了，先把它做完。' : !av.open ? av.reason : miss.length > 0 ? alliesReason(k, miss) : null
+  const team = l.c.allies.length > 0
+  const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
+    const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
+    return { label: o.label, ...(isText(o.raw.text) ? { text: o.raw.text as string } : {}), action: o.action, locked: base ?? playBlock(k, o.action, o.raw), ...(check ? { check } : {}) }
+  })
+  const kind = nodeAction(l.c)
+  const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
+  const retry = kind === 'check' && !l.c.fail ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
+  return {
+    quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
+    allies_missing: miss, options, can_leave: !waiting,
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
+  }
+}
+
+// ---- 活動 quest ----
+
+function installActivity(k: Kernel): void {
+  const titleOf = (state: GameState): string => {
+    const w = windowOf(state)
+    const e = w ? questEntry(k, w.quest) : undefined
+    return e ? titleOfEntry(e) : '任務'
+  }
+  k.activity.define({
+    kind: QUEST_ACTIVITY, owner: OWNER, order: 32,
+    active: (state) => {
+      const w = windowOf(state)
+      return w ? { id: `${w.quest}.${w.node}`, label: `任務進行中（${titleOf(state)}）` } : null
+    },
+    allow: [
+      'commit:quest.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry', 'opinion.start', 'commit:opinion.', 'commission.start', 'commit:commission.',
+      'scene.start', 'commit:scene.', 'event.start', 'commit:event.', 'commit:defeat.', 'chain:free_action',
+    ],
+    reason: (state) => `${titleOf(state)}正在進行，先把這一步做完。`,
+    start: (kk, state, setup) => {
+      const s = isRecord(setup) ? setup : {}
+      if (!isText(s.quest) || !isText(s.node)) throw new ActionBlocked('開任務點的視窗要給 { quest, node }。')
+      return [openNode(kk as Kernel, state, s.quest, s.node)]
+    },
+  })
+}
+
+// ---- 活動交回：戰鬥、戰敗、輿論戰、委託 ----
+
+/** 打輸、輿論戰沒贏、委託失敗：寫了 fail 就結算 fail，沒寫就回到任務點（視窗關掉，任務點還開著）。 */
+function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: string; ext?: Record<string, unknown> }; outcome: string }): ActivityEndReturn | void {
+  const { state, kind, origin, outcome } = p
+  if (origin.by !== OWNER) return
+  const w = windowOf(state)
+  if (!w || w.quest !== origin.ext?.quest || w.node !== origin.ext?.node) return
+  let what: 'success' | 'fail' | 'clear' | null = null
+  if (kind === 'battle') what = outcome === 'win' ? 'success' : outcome === 'fled' || outcome === 'jack_out' ? 'clear' : null
+  else if (kind === 'defeat') what = outcome === 'accept' ? 'fail' : null
+  else if (kind === 'opinion') what = outcome === 'major' || outcome === 'minor' ? 'success' : 'fail'
+  else if (kind === 'commission') what = outcome === 'done' ? 'success' : outcome === 'failed' ? 'fail' : null
+  if (what === null) return
+  try {
+    const l = load(k, state, w.quest, w.node)
+    const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
+    const run = new Run(k, state, false)
+    if (what === 'clear' || (what === 'fail' && !(opt ?? l.c).fail)) run.store((s) => { delete s.window })
+    else settleNode(run, l, opt, what)
+    return {
+      changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),
+    }
+  } catch (e) {
+    if (e instanceof ActionBlocked) return
+    throw e
+  }
+}
+
+// ---- tick：每一份報告之後掃一次 ----
+
+interface Intent { qid: string; c: CompiledNode; d: Deadline }
+
+const flagOn = (state: Pick<GameState, 'flags'>, name: string): boolean => {
+  const v = state.flags[storyFlag(name)]
+  return v !== undefined && v !== null && v !== false
+}
+
+/**
+ * 每一份報告套用之後掃一次（report.after，一份草稿）：
+ *   1. 期限的計時：days 的 from 旗標第一次立起來（不論誰立的）記 clocks；city_event 的大事開始記一筆。
+ *   2. 互斥或可錯過把一個任務點關了 → closed、日誌一筆；一個任務點第一次開著 → nodes[id] = 'open'（「第一次被看到」）。
+ *   3. 期限到了：on_expire 是 wait → 這一次作廢；是結果 → 結算它（close: true 才關掉那一點）。日誌一筆 deadline。
+ *   4. 線上全部的點都做完或關了、而且沒有走到結局 → 線 closed（why：期限關的是 expired，其餘 missed）。
+ *   5. 牆報貼文第一次成立的時間（每天 08:00 跨過時更新）。
+ * 開著視窗的任務點不動（先做完那一步）。線的標籤被關掉（W35）整條不動。沒有任何變化就沒有草稿。
+ */
+export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 'rewind' | 'retracted'>): ReportDraft[] {
+  if (report.rewind || report.retracted) return []
+  const pc = state.pc
+  if (!pc || !state.actors[pc]) return []
+  const store0 = peekStore(state)
+  const advanced = toMinutes(report.time.end) > toMinutes(report.time.start)
+  const crossings = advanced ? dailyCrossings(report.time.start, report.time.end) : []
+  if (Object.keys(store0.active).length === 0 && crossings.length === 0 && !store0.window) return []
+
+  const rules = questRules(k)
+  const now = nowMinutes(state)
+  const day = state.time.day
+  const run = new Run(k, state, false)
+  const seen = { nodes: false, closed: false, deadline: false, posted: false }
+  const intents: Intent[] = []
+
+  // ---- 一、二、三（wait）、五：只動進度，合成一個變更 ----
+  const s = readStore(state)
+  let changed = false
+  if (s.window && !own(s.active, s.window.quest)) { delete s.window; changed = true }
+  if (crossings.length > 0 && applyPosted(k, state, s, crossings[crossings.length - 1]!)) { changed = true; seen.posted = true }
+  for (const qid of Object.keys(s.active)) {
+    const entry = questEntry(k, qid)
+    if (!entry || !tagsAllowed(state.rules, entry.tags)) continue
+    const a = s.active[qid]!
+    const blocked = blockedFlags(entry, state)
+    for (const node of nodeList(entry)) {
+      const c = compiledNode(k, node)
+      if (s.window?.quest === qid && s.window.node === c.id) continue
+      const d = c.deadline
+      if (d?.kind === 'days' && a.clocks[d.from] === undefined && flagOn(state, d.from)) { a.clocks[d.from] = now; changed = true; seen.nodes = true }
+      const st = a.nodes[c.id]
+      if (st === 'done' || st === 'closed') continue
+      if (nodeBlocked(entry, c, state, blocked)) {
+        a.nodes[c.id] = 'closed'
+        pushLog(s, rules, { day, quest: qid, node: c.id, kind: 'closed', branch: null })
+        changed = true; seen.closed = true
+        continue
+      }
+      if (d && a.expired?.[c.id] === undefined) {
+        if (d.kind === 'city_event') {
+          const on = cityEventOn(k, state, d.events)
+          const key = cityClock(c.id)
+          if (on && a.clocks[key] === undefined) { a.clocks[key] = now; changed = true; seen.nodes = true }
+          else if (!on && a.clocks[key] !== undefined) {
+            // 大事結束了、這一點還沒做完
+            if (d.wait) {
+              delete a.clocks[key]
+              pushLog(s, rules, { day, quest: qid, node: c.id, kind: 'deadline', branch: null })
+              changed = true; seen.deadline = true
+            } else intents.push({ qid, c, d })
+          }
+        } else {
+          const clock = a.clocks[d.from]
+          if (clock !== undefined && now - clock >= d.days * 1440) {
+            if (d.wait) {
+              // 這一次作廢；days 沒有下一次，維持關著
+              a.expired = { ...(a.expired ?? {}), [c.id]: now }
+              a.nodes[c.id] = 'closed'
+              pushLog(s, rules, { day, quest: qid, node: c.id, kind: 'deadline', branch: null })
+              changed = true; seen.deadline = true
+              continue
+            }
+            intents.push({ qid, c, d })
+            continue
+          }
+        }
+      }
+      if (st === undefined && availability(k, state, entry, a, node, blocked).open) { a.nodes[c.id] = 'open'; changed = true; seen.nodes = true }
+    }
+  }
+  if (changed) run.apply([storeChange(s)])
+
+  // ---- 三（結果）：結算期限的結果，進度從 work 讀起 ----
+  for (const it of intents) {
+    const entry = questEntry(k, it.qid)
+    if (!entry || !own(readStore(run.work).active, it.qid)) continue
+    const out = it.d.outcome ?? emptyOutcome()
+    run.outcome(out, `${it.qid}.${it.c.id}`)
+    run.store((s2) => {
+      const a2 = s2.active[it.qid]
+      if (!a2) return
+      a2.expired = { ...(a2.expired ?? {}), [it.c.id]: now }
+      if (it.d.kind === 'city_event') delete a2.clocks[cityClock(it.c.id)]
+      if (out.close) a2.nodes[it.c.id] = 'closed'
+      pushLog(s2, rules, { day, quest: it.qid, node: it.c.id, kind: 'deadline', branch: null })
+      if (out.close) pushLog(s2, rules, { day, quest: it.qid, node: it.c.id, kind: 'closed', branch: null })
+    })
+    run.beats.push({ layer: 'meat', text: `「${it.c.title}」的期限到了。`, tag: DEADLINE_TAG, data: { quest: it.qid, node: it.c.id, close: out.close } })
+    if (out.complete) finishEnding(run, entry, out.complete === true ? defaultEnding(entry) : out.complete)
+    seen.deadline = true
+  }
+
+  // ---- 四：整條線停住 ----
+  const s3 = readStore(run.work)
+  let closedLine = false
+  for (const qid of Object.keys(s3.active)) {
+    const entry = questEntry(k, qid)
+    if (!entry || !tagsAllowed(state.rules, entry.tags)) continue
+    const a = s3.active[qid]!
+    const nodes = nodeList(entry)
+    if (nodes.length === 0) continue
+    const states = nodes.map((n) => a.nodes[String(n.id)])
+    if (!(states.every((x) => x === 'done' || x === 'closed') && states.some((x) => x === 'closed'))) continue
+    const why = Object.keys(a.expired ?? {}).some((id) => a.nodes[id] === 'closed') ? 'expired' : 'missed'
+    s3.closed[qid] = { why, day }
+    delete s3.active[qid]
+    if (s3.window?.quest === qid) delete s3.window
+    pushLog(s3, rules, { day, quest: qid, node: null, kind: 'closed', branch: why })
+    closedLine = true
+  }
+  if (closedLine) { run.apply([storeChange(s3)]); seen.closed = true }
+
+  if (run.changes.length === 0) return []
+  const only = seen.posted && !seen.nodes && !seen.closed && !seen.deadline
+  const action = seen.deadline ? DEADLINE_ACTION : seen.closed ? CLOSED_ACTION : seen.nodes ? SEEN_ACTION : POSTED_ACTION
+  const summary = only ? '牆報上換了新的貼文。' : seen.deadline ? '有任務點的期限到了。' : seen.closed ? '有任務點錯過了，不會再開。' : '任務日誌有了新的進度。'
+  const lines = [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))]
+  return [{
+    kind: 'system', action, location: clone(state.location), actor: pc, party: [], timeline: run.beats, changes: run.changes,
+    outcome: { result: only ? 'posted' : action.slice('quest.'.length), summary: `${summary}${lines.map((x) => `${x}。`).join('')}` },
+    ...(lines.length > 0 ? { narration: { results: lines } } : {}),
+    ...(run.clamps.length > 0 ? { clamps: run.clamps } : {}),
+  }]
+}
+
+// ---- 掛上核心 ----
+
+export function installRun(k: Kernel): void {
+  installActivity(k)
+  k.grid.usesOf(OWNER, (ctx) => questUses(ctx.k as Kernel, ctx.state, ctx.map.kind ?? ''))
+  k.hooks.on('activity.end', OWNER, (p) => onEnd(k, p))
+  // 先於別的功能：同一份報告之後別人接的草稿若也整份換 ext.quest（start_quest），它們排在後面、以它們為準；我們掃的東西下一份報告會補回來
+  k.hooks.on('report.after', OWNER, ({ state, report }) => {
+    const out = tick(k, state, report)
+    return out.length > 0 ? out : undefined
+  }, -10)
+}

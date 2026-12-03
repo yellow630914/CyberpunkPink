@@ -3,7 +3,7 @@
 // 監視器、巡邏、門鎖的檢定（SITES 12.5 節）是 M2 的功能，掛在 pass 與 entered 上。
 
 import type { BattleSetup } from '../battle/setup'
-import type { Change, GameState, GridPos, Launch, MarkerDef, ReportDraft, ReportTrigger, SpecialMapEntry } from '../types'
+import type { Change, GameState, GridPos, Launch, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SpecialMapEntry } from '../types'
 import type { Probe } from '../state/probe'
 import type { RulesKernel } from '../rules/kernel'
 import type { Sheet } from './model'
@@ -51,6 +51,25 @@ export interface GridEffect {
   line?: string
 }
 
+/**
+ * 換圖與照明的掛點拿到的（M6-sites-core）：GridCtx 加上這份地圖實例。openMap 時是還沒提交的那一份（state.maps 裡還沒有它），
+ * 要知道這是哪一處、哪一層讀 instance.place，不要拿 ctx.at.map 去 state 裡找。
+ */
+export interface GridSheetCtx extends GridCtx {
+  instance: MapInstance
+}
+
+/**
+ * 走上連接格、換到另一張圖的那一刻（gridWalk；M6-sites-core）：ctx 是新的那一張與落腳的那一格，from 是換過來之前那一張圖的 id。
+ * 回傳的東西照 GridEffect 併進這一步（變更、觸發點、接著的報告、開打）；這一段路本來就停在換圖的那一格。openMap 不問（開的人自己處理第一層）。
+ */
+export type SheetHook = (ctx: GridSheetCtx & { from: string }) => GridEffect | void
+/**
+ * 照明（dev/adr/0021 W113；M6-sites-core）：這一刻看得多遠。看得多遠 ＝ max(圖的預設 sightOf, 每個回答)，夾在 1～9：
+ * 回答**只能把視野調遠**（比圖的預設小的、不是有限數字的當沒有回答；小數往下取整）。不回答回傳 void。
+ */
+export type LightRule = (ctx: GridSheetCtx) => number | void
+
 /** 站上帶某種標記的格子時呼叫。marker 是那一格的標記（遭遇點的 mark 是 '!'）。回傳 void 就是沒事。 */
 export type MarkTrigger = (ctx: GridCtx, marker: MarkerDef) => GridEffect | void
 /** 每走進一格都呼叫（監視器、巡邏、陷阱）。 */
@@ -76,6 +95,8 @@ export class GridRegistry {
   private enters: Array<{ owner: string; fn: EnterHook }> = []
   private passes = new Map<string, Array<{ owner: string; fn: PassRule }>>()
   private uses: Array<{ owner: string; fn: UseProvider }> = []
+  private sheets: Array<{ owner: string; fn: SheetHook }> = []
+  private lights: Array<{ owner: string; fn: LightRule }> = []
 
   constructor(private probe: Probe) {}
 
@@ -121,5 +142,25 @@ export class GridRegistry {
 
   listUses(ctx: GridCtx, marker: MarkerDef): GridUse[] {
     return this.uses.flatMap((x) => x.fn(ctx, marker))
+  }
+
+  /** 換到另一張圖的那一刻（走上連接格；要地換層時寫那一層的守備、發 enter_floor）。見 SheetHook。 */
+  onSheet(owner: string, fn: SheetHook): void {
+    this.sheets.push({ owner, fn })
+    this.reg('grid.sheet', owner, owner)
+  }
+
+  sheetHooks(): SheetHook[] {
+    return this.sheets.map((x) => x.fn)
+  }
+
+  /** 照明：看得多遠（只能調遠）。見 LightRule；核心照它算的是 walk.ts 的 sightHere。 */
+  lightOf(owner: string, fn: LightRule): void {
+    this.lights.push({ owner, fn })
+    this.reg('grid.light', owner, owner)
+  }
+
+  lightRules(): LightRule[] {
+    return this.lights.map((x) => x.fn)
   }
 }

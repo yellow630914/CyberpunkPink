@@ -12,6 +12,8 @@ export const DEFAULT_LEGEND: Record<string, CellKind> = {
   '#': 'wall', '.': 'floor', ',': 'ground', '~': 'water', '+': 'door', '%': 'door_locked', '=': 'window', '^': 'vent',
   '<': 'stair_up', '>': 'stair_down', H: 'lift', O: 'cover', o: 'half_cover', '*': 'crowd', $: 'safe', '&': 'hostage',
   E: 'entry', T: 'target', D: 'data_port', C: 'control', G: 'guard', S: 'camera', K: 'credential', X: 'extract', F: 'facility',
+  // 任務區域（地下城式；SITES 第 11 節、dev/adr/0021 W104；M6-sites-core）：遭遇、陷阱、藏貨、安全點
+  M: 'lurk', P: 'snare', L: 'cache', R: 'rest_spot',
   1: 'spot', 2: 'spot', 3: 'spot', 4: 'spot', 5: 'spot', 6: 'spot', 7: 'spot', 8: 'spot', 9: 'spot',
 }
 
@@ -61,6 +63,12 @@ export const CELL_TRAITS: Record<CellKind, CellTraits> = {
   extract: { walk: true, see: true, mark: 'X' },
   facility: { walk: true, see: true, mark: 'F' },
   spot: { walk: true, see: true, mark: '!' },
+  // ---- 任務區域的四種格子（M6-sites-core；SITES 第 11 節、dev/adr/0021 W104）：都是走得上去、看得穿的標記。
+  // M 遭遇、P 陷阱、L 藏貨的 MarkerDef.kind 對到任務區域資料的 encounters、traps、caches 的鍵（sites 讀）；R 是安全點（短休）。核心只有性質，站上去的事由 sites 註冊 ----
+  lurk: { walk: true, see: true, mark: 'M' },
+  snare: { walk: true, see: true, mark: 'P' },
+  cache: { walk: true, see: true, mark: 'L' },
+  rest_spot: { walk: true, see: true, mark: 'R' },
   // ---- 網內的節點（M3；CYBERSPACE 8.1 節的「節點」表；dev/adr/0018 第五節）：標記用小寫字母，和現實的大寫不撞（C 是現實的控制面板、c 是網內的控制節點）。
   // 鏈路是 floor，不通的地方是 wall；全部看得穿。節點的規則（處理過改成什麼、放行的條件）由 netrun 這類功能註冊，核心只有這十三種的性質 ----
   net_gate: { walk: true, see: true, mark: 'g' },
@@ -282,6 +290,22 @@ export const HOME_MAP_KINDS: readonly string[] = ['home']
 /** 這個種類的地圖是不是家的地圖。 */
 export const isHomeMapKind = (kind: unknown): boolean => typeof kind === 'string' && HOME_MAP_KINDS.includes(kind)
 
+/**
+ * 要地與任務區域的地圖（M6-sites-core；dev/adr/0021 W96、W104）：special_map 的 kind 是這幾種之一，就是要地（多層的固定地圖）或任務區域（地下城式），
+ * 不要求遭遇點（遭遇是守衛 G 或任務區域的 M，不是遭遇點）。版面上**不能畫** F（設施）與 X（撤離點），見 specialMapProblems。
+ * 和街區、網內、家的地圖同一個做法：用它的功能（sites）自己問 isSiteMapKind。
+ */
+export const SITE_MAP_KINDS: readonly string[] = ['site', 'area']
+
+/** 這個種類的地圖是不是要地或任務區域的地圖。 */
+export const isSiteMapKind = (kind: unknown): boolean => typeof kind === 'string' && SITE_MAP_KINDS.includes(kind)
+
+/** 要地與任務區域的地圖不能畫的格子種類，與原因（一句）。 */
+const SITE_FORBIDDEN: Record<string, string> = {
+  facility: '要地與任務區域的地圖不能畫設施（F）：人在裡面時街區的設施記在 state.location.facility，同名的標記會讓別的功能以為人站在那個設施上。',
+  extract: '要地與任務區域的地圖不能畫撤離點（X）：探索會把它當成離開委託副本的出口；要地與任務區域從入口 E 出去。',
+}
+
 export interface SheetCheckOpts {
   /** 每一張至少要有幾個遭遇點；預設 2（COMMISSION_MAPS 第 1 節），街區地圖、網內的地圖與家的地圖是 0 */
   minSpots?: number
@@ -380,8 +404,18 @@ export function specialMapProblems(e: Record<string, unknown>): string[] {
   const sheets = e.sheets as SheetDef[]
   const ids = sheets.map((s) => s?.id)
   if (new Set(ids).size !== ids.length) p.push('sheets 的 id 不能重複')
-  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) ? { minSpots: 0 } : {}
-  for (const s of sheets) p.push(...sheetProblems(s, ids as string[], opts))
+  const site = isSiteMapKind(e.kind)
+  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) || site ? { minSpots: 0 } : {}
+  for (const s of sheets) {
+    const own = sheetProblems(s, ids as string[], opts)
+    p.push(...own)
+    // 要地與任務區域：不能畫設施與撤離點（每一種一張圖一句）
+    if (site && !own.length) {
+      const legend = { ...DEFAULT_LEGEND, ...(s.legend ?? {}) }
+      const drawn = new Set(s.layout.flatMap((row) => [...row].map((ch) => legend[ch])))
+      for (const [kind, why] of Object.entries(SITE_FORBIDDEN)) if (drawn.has(kind)) p.push(`sheets/${s.id}：${why}`)
+    }
+  }
   return p
 }
 

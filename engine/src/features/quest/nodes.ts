@@ -161,14 +161,16 @@ const npcHere = (k: Kernel, state: GameState, npc: string): boolean =>
  * block、bridge 只在街區地圖上對（isStreetMapKind；W95：人在要地、委託、網內時 state.location 還是門外的街區，不擋的話每一層都會冒出街區的任務）；
  * npc 用條件 npc_here 或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch（要地與任務區域由 M6-sites 補，這裡不寫死到不了）。
  */
-export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: unknown): boolean {
-  if (at === undefined) return isStreetMapKind(mapKind)
+export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: string | null): boolean {
+  // null：現在沒有開著任何格子地圖（讀存檔、沒有版面的局）——沒有「不是街區」的地圖擋著，照街區算
+  const street = mapKind === null || isStreetMapKind(mapKind)
+  if (at === undefined) return street
   if (!isRecord(at)) return false
   if (at.where === 'npc') {
     const npc = typeof at.npc === 'string' ? at.npc : ''
     return npc !== '' && (state.party.includes(npc) || npcHere(k, state, npc))
   }
-  if ((at.where === 'block' || at.where === 'bridge') && !isStreetMapKind(mapKind)) return false
+  if ((at.where === 'block' || at.where === 'bridge') && !street) return false
   return placeMatch(state, at as unknown as Parameters<typeof placeMatch>[1])
 }
 

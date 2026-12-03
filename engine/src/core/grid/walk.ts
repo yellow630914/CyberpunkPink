@@ -5,11 +5,11 @@
 // - 探索不花遊戲裡的時間（副本沒有另外的時鐘；SERIES 第 6 節）：要花時間的由功能在 enter 裡加 time 變更。
 
 import type { BattleSetup } from '../battle/setup'
-import type { Change, GameState, GridPos, Launch, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SheetState, SpecialMapEntry } from '../types'
+import type { Change, GameState, GridPos, Launch, MapInstance, MapPlaceWhere, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SheetState, SpecialMapEntry } from '../types'
 import { clone } from '../util/clone'
 import type { GridDir } from './model'
 import { GRID_DIRS, Sheet, genMapProblems, pointKey, sightOf } from './model'
-import type { GridCtx, GridEffect, GridKernel, GridUse } from './registry'
+import type { GridCtx, GridEffect, GridKernel, GridSheetCtx, GridUse } from './registry'
 
 export class GridBlocked extends Error {
   constructor(public readonly reason: string) {
@@ -40,10 +40,27 @@ function sheetDef(map: SpecialMapEntry, id: string): SheetDef {
 
 const blankSeen = (def: SheetDef): string[] => def.layout.map((row) => '0'.repeat([...row].length))
 
-/** 從 from 看得到的格子併進 seen。 */
-function reveal(sheet: Sheet, seen: string[], at: { x: number; y: number }): string[] {
+/** 視野的上限與下限（SheetDef.sight 的範圍；照明的回答也夾在這裡）。 */
+export const SIGHT_RANGE = { min: 1, max: 9 } as const
+
+/**
+ * 這一刻看得多遠（dev/adr/0021 W113；M6-sites-core）：max(圖的預設 sightOf, 每個 k.grid.lightOf 的回答)，夾在 1～9。
+ * 回答只能把視野調遠：比圖的預設小的、不是有限數字的當沒有；小數往下取整。沒有人回答時就是 sightOf（和之前一樣）。
+ * gridWalk 的看過的格子、openMap 第一格、gridView 的 sight 都用它。
+ */
+export function sightHere(k: GridKernel, ctx: GridSheetCtx): number {
+  let r = sightOf(ctx.sheet.def)
+  for (const fn of k.grid.lightRules()) {
+    const v = fn(ctx)
+    if (typeof v === 'number' && Number.isFinite(v)) r = Math.max(r, Math.floor(v))
+  }
+  return Math.min(SIGHT_RANGE.max, Math.max(SIGHT_RANGE.min, r))
+}
+
+/** 從 from 看得到的格子（半徑 radius）併進 seen。 */
+function reveal(sheet: Sheet, seen: string[], at: { x: number; y: number }, radius: number): string[] {
   const rows = (seen.length === sheet.h ? seen : blankSeen(sheet.def)).map((r) => [...r])
-  for (const key of sheet.visibleFrom(at, sightOf(sheet.def))) {
+  for (const key of sheet.visibleFrom(at, radius)) {
     const [x, y] = key.split(',').map(Number) as [number, number]
     if (rows[y]?.[x] !== undefined) rows[y]![x] = '1'
   }
@@ -62,6 +79,11 @@ export interface OpenMapOpts {
   seed?: number
   /** 誰生成的（功能或區的 id；def 是整筆定義時記進實例的 gen；沒寫是 'gen'）。def 是 id 時不看 */
   by?: string
+  /**
+   * 這份實例是哪一個地點（要地、任務區域、固定子網、群落；M6-sites-core、dev/adr/0021 W96）。sheets 是這個地點的樓層（照順序），
+   * 沒寫是定義的全部圖、照定義的順序；固定子網前面接生成的路線時只列固定的那幾張。記進實例的 place（map.open 驗：sheets 要是定義的圖）
+   */
+  place?: { where: MapPlaceWhere; id: string; sheets?: string[] }
 }
 
 /**
@@ -84,12 +106,16 @@ export function openMap(k: GridKernel, state: GameState, def: string | SpecialMa
   const [x, y] = Array.isArray(o.at) ? o.at : (entry?.at ?? sheetDefn.links?.[0]?.at[0] ?? [-1, -1])
   if (!sheet.walkable(x, y)) throw new Error(`${sheetDefn.id} 的 ${x},${y} 站不上去`)
   const id = `m${state.maps.seq + 1}`
-  const instance: MapInstance = { id, def: map.id, ...(o.owner ? { owner: o.owner } : {}), ...(gen ? { gen } : {}), sheets: {}, ...(o.ext ? { ext: clone(o.ext) } : {}) }
+  const place = o.place ? { where: o.place.where, id: o.place.id, sheets: o.place.sheets ? [...o.place.sheets] : map.sheets.map((x) => x.id) } : undefined
+  const instance: MapInstance = { id, def: map.id, ...(o.owner ? { owner: o.owner } : {}), ...(gen ? { gen } : {}), sheets: {}, ...(place ? { place } : {}), ...(o.ext ? { ext: clone(o.ext) } : {}) }
+  const pos: GridPos = { map: id, sheet: sheetDefn.id, x, y }
+  // 第一格看得多遠也問照明（instance 是還沒提交的這一份）
+  const sight = sightHere(k, { k, state, map, sheet, at: pos, step: 0, last: true, instance })
   return {
     id,
     changes: [
       { op: 'map.open', instance },
-      { op: 'map.sheet', map: id, sheet: sheetDefn.id, seen: reveal(sheet, [], { x, y }) },
+      { op: 'map.sheet', map: id, sheet: sheetDefn.id, seen: reveal(sheet, [], { x, y }, sight) },
       { op: 'map.at', to: { map: id, sheet: sheetDefn.id, x, y } },
     ],
   }
@@ -117,6 +143,8 @@ export interface GridView {
   name: string
   size: [number, number]
   at: [number, number]
+  /** 這一刻看得多遠（sightHere：圖的預設與照明的回答；M6-sites-core）。畫面要畫「光照得到的範圍」用它 */
+  sight: number
   /** 每一格：看過的給種類，沒看過的是 null */
   cells: Array<Array<string | null>>
   /** 站的這一格的標記與現在能做的事（走到了就列出來，按了才做） */
@@ -152,7 +180,7 @@ export function gridView(k: GridKernel, state: GameState): GridView | null {
   const cells = Array.from({ length: sheet.h }, (_, y) => Array.from({ length: sheet.w }, (_, x) => (sheetState.seen[y]?.[x] === '1' ? sheet.kindAt(x, y) : null)))
   const zone = sheet.zoneAt(at.x, at.y)
   return {
-    map: at.map, sheet: at.sheet, name: sheet.def.name, size: [sheet.w, sheet.h], at: [at.x, at.y], cells,
+    map: at.map, sheet: at.sheet, name: sheet.def.name, size: [sheet.w, sheet.h], at: [at.x, at.y], sight: sightHere(k, here), cells,
     here: { marker, uses: marker ? k.grid.listUses(here, marker) : [], ...(zone ? { zone } : {}) },
     moves: Object.fromEntries(Object.entries(GRID_DIRS).map(([dir, [dx, dy]]) => [dir, passBlock(here, at.x + dx, at.y + dy)])) as Record<GridDir, string | null>,
   }
@@ -207,7 +235,8 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
     let stop = false
     // step 是這一段路的第幾格；last 是計畫裡的最後一格（路過的格子是 false，走到終點才是 true）
     const ctx = (): GridCtx => ({ k, state, map, sheet, at: pos, step: steps, last: steps === path.length })
-    seen.set(pos.sheet, reveal(sheet, seen.get(pos.sheet) ?? instance.sheets[pos.sheet]?.seen ?? [], pos))
+    const sight = (): number => sightHere(k, { ...ctx(), instance })
+    seen.set(pos.sheet, reveal(sheet, seen.get(pos.sheet) ?? instance.sheets[pos.sheet]?.seen ?? [], pos, sight()))
     for (const fn of k.grid.enterHooks()) stop = apply(fn(ctx())) || stop
     // 連接格：換到另一張圖（樓梯、電梯、相通的門），站在那一張接回這一張的格子
     const link = sheet.linkAt(pos.x, pos.y)
@@ -218,10 +247,13 @@ export function gridWalk(k: GridKernel, state: GameState, to: GridDir | [number,
       const nextSheet = new Sheet(next, instance.sheets[next.id]?.cells ?? {})
       if (!nextSheet.walkable(lx, ly)) throw new Error(`地圖 ${map.id}：${pos.sheet} 接到 ${link.to} 的連接格站不上去`)
       lines.push(`到了${next.name}。`)
+      const from = pos.sheet
       sheet = nextSheet
       pos = { map: pos.map, sheet: next.id, x: lx, y: ly }
-      seen.set(pos.sheet, reveal(sheet, instance.sheets[pos.sheet]?.seen ?? [], pos))
+      seen.set(pos.sheet, reveal(sheet, instance.sheets[pos.sheet]?.seen ?? [], pos, sight()))
       stop = true
+      // 換圖的那一刻（k.grid.onSheet；M6-sites-core）：用新的那一張與落腳的那一格問一次，結果照 apply 併進這一步
+      for (const fn of k.grid.sheetHooks()) apply(fn({ ...ctx(), instance, from }))
     }
     const marker = sheet.markerAt(pos.x, pos.y) ?? (sheet.spotAt(pos.x, pos.y) ? { id: sheet.spotAt(pos.x, pos.y)!.id, at: [pos.x, pos.y] as [number, number], mark: '!', name: '遭遇點' } : undefined)
     if (marker && !instance.sheets[pos.sheet]?.cells[pointKey(pos.x, pos.y)]?.used) for (const fn of k.grid.markTriggers(marker.mark)) stop = apply(fn(ctx(), marker)) || stop

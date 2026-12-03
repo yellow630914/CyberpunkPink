@@ -136,7 +136,7 @@ describe('地點的比對 placeMatch（DATA 14.4 的 at.where）：只讀狀態'
     expect(placeMatch(at({ block: 'tw_market', facility: 'F3' }), { where: 'block', block: 'tw_market' })).toBe(true)
   })
 
-  it('site、area（引擎還沒有）與 npc（核心不認）一律 false，就算 location 的欄位看起來對得上；格式不對的也是 false、不丟錯', () => {
+  it('site、area 不看 location（看地圖實例的 place，M6-sites-core：不在格子地圖上就不成立）、npc（核心不認）一律 false，就算 location 的欄位看起來對得上；格式不對的也是 false、不丟錯', () => {
     const s = at({ district: 'hive', block: 'hive_tower9', facility: 'hive_tower9', scene: 'hive_tower9', subnet: { id: 'hive_tower9', layer: 1 } })
     expect(placeMatch(s, { where: 'site', site: 'hive_tower9' })).toBe(false)
     expect(placeMatch(s, { where: 'site', site: 'hive_tower9', floor: 1 })).toBe(false)
@@ -192,14 +192,14 @@ describe('placeProblems：格式與 id 查不查得到（任務線的載入檢�
     expect(placeProblems(c, { where: 'npc', npc: 'nope' })).toEqual(['查不到 NPC nope'])
   })
 
-  it('site、area：引擎還認不出（placeMatch 一律 false），寫了就一定有一條問題；內容種類沒有人定義也寫出來', () => {
+  it('site、area（M6-sites-core 起查得到就收）：內容種類沒有人定義是一條；查得到的沒有問題、查不到的一條（樓層的細節在 sites-core-m6）', () => {
     const c = content()
-    expect(placeProblems(c, { where: 'site', site: 'hive_tower9', floor: 2 }).join()).toMatch(/引擎還認不出人在要地裡.*還沒有要地的內容種類（site），查不到 hive_tower9/)
-    expect(placeProblems(c, { where: 'area', area: 'garbage_chute' }).join()).toMatch(/引擎還認不出人在任務區域裡/)
+    expect(placeProblems(c, { where: 'site', site: 'hive_tower9', floor: 2 })).toEqual(['還沒有要地的內容種類（site），查不到 hive_tower9（要地還沒有實作或沒有裝）'])
+    expect(placeProblems(c, { where: 'area', area: 'garbage_chute' })).toEqual(['還沒有任務區域的內容種類（area），查不到 garbage_chute（任務區域還沒有實作或沒有裝）'])
     c.defineKind({ kind: 'site', owner: 'test', validate: () => [] })
     c.load('site', [{ id: 'hive_tower9' }])
-    expect(placeProblems(c, { where: 'site', site: 'hive_tower9' })).toHaveLength(1)
-    expect(placeProblems(c, { where: 'site', site: 'nope' }).join()).toMatch(/查不到要地 nope/)
+    expect(placeProblems(c, { where: 'site', site: 'hive_tower9' })).toEqual([])
+    expect(placeProblems(c, { where: 'site', site: 'nope' })).toEqual(['查不到要地 nope'])
   })
 
   it('格式：不是物件、where 不是六種之一、沒有 id、多寫的鍵、facility 空字串、floor 不是 1 以上的整數；內容種類沒有人定義', () => {
@@ -209,7 +209,8 @@ describe('placeProblems：格式與 id 查不查得到（任務線的載入檢�
     expect(placeProblems(c, { where: 'block' })).toEqual(['要有 block（id）'])
     expect(placeProblems(c, { where: 'bridge', bridge: 'tw_gate', facility: 'F1' })).toEqual(['where 是 bridge 的地點不收 facility（只收 bridge）'])
     expect(placeProblems(c, { where: 'block', block: 'tw_market', facility: '' })).toEqual(['facility 要是設施的 id（街區 facilities 的鍵）'])
-    for (const floor of [0, -1, 1.5, '2']) expect(placeProblems(c, { where: 'site', site: 'x', floor }), String(floor)).toEqual(['floor 要是 1 以上的整數'])
+    // floor 也收樓層的 id（字串）與陣列（W93；M6-sites-core）：格式壞的仍是一條
+    for (const floor of [0, -1, 1.5, '', [], [0], null]) expect(placeProblems(c, { where: 'site', site: 'x', floor }), JSON.stringify(floor)).toEqual(['floor 要是 1 以上的整數（第幾層）、樓層的 id（圖的 id），或它們的陣列'])
     expect(placeProblems(new ContentRegistry(), { where: 'block', block: 'tw_market' })).toEqual(['還沒有街區的內容種類（block），查不到 tw_market'])
     expect(placeProblems(new ContentRegistry(), { where: 'npc', npc: 'npc_a' }).join()).toMatch(/還沒有 NPC 的內容種類（npc）/)
     expect([...PLACE_WHERES]).toEqual(['block', 'bridge', 'site', 'area', 'net', 'npc'])

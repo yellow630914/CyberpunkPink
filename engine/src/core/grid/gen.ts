@@ -18,7 +18,9 @@
 // - 保證：每個節點從入口走得到、而且在「單向照方向、會斷的全斷掉」的最壞情況也走得到；從每個節點都走得到出口（單向只會把人往出口的方向推，不會把人鎖在死路裡）。
 
 import type { CellKind, MarkerDef, SheetDef } from '../types'
+import { clone } from '../util/clone'
 import { Rng, hash32 } from '../util/rng'
+import { isRecord } from '../util/sanitize'
 import { CELL_TRAITS, DEFAULT_LEGEND, NET_LEGEND, Sheet, markersInLayout, sheetProblems } from './model'
 
 // ---- 型別 ----
@@ -322,11 +324,14 @@ interface Struct {
   chains: Chain[]
 }
 
-/** 路口（三條路以上）、死路的盡頭與入口是節點；節點之間的走道是鏈路。 */
-function analyze(open: Uint8Array, w: number, h: number, entry: number): Struct {
+/**
+ * 路口（三條路以上）、死路的盡頭與入口是節點；節點之間的走道是鏈路。forced 是另外一定要當節點的格子（手畫的網內圖：每一個標記；analyzeNetSheet），
+ * 生成器不給（標記本來就放在節點上，或放在鏈路上的 link）。
+ */
+function analyze(open: Uint8Array, w: number, h: number, entry: number, forced?: ReadonlySet<number>): Struct {
   const n = w * h
   const isNode = new Uint8Array(n)
-  for (let i = 0; i < n; i++) if (open[i] && (i === entry || neighborsOf(open, w, h, i).length !== 2)) isNode[i] = 1
+  for (let i = 0; i < n; i++) if (open[i] && (i === entry || forced?.has(i) || neighborsOf(open, w, h, i).length !== 2)) isNode[i] = 1
   const chains: Chain[] = []
   const seen = new Set<number>()
   for (let a = 0; a < n; a++) {
@@ -603,33 +608,57 @@ function attempt(spec: GenSpec, rand: GenRand): GenResult | { fail: string } {
   const cells: MarkerDef[] = markers.map((m) => ({ id: m.id, at: m.at, mark: m.mark, name: names.get(m.at[1] * w + m.at[0]) ?? m.id }))
   const sheet: SheetDef = { ...base, cells, ...(spec.sight !== undefined ? { sight: spec.sight } : {}) }
 
-  // 圖
-  const markerId = new Map(markers.map((m) => [m.at[1] * w + m.at[0], m.id]))
-  let plain = 0
-  const idOf = new Map<number, string>()
-  for (const n of nodes) idOf.set(n, markerId.get(n) ?? `n${++plain}`)
-  const kindAt = (i: number): string => {
-    if (i === entry) return 'entry'
-    const o = occupied.get(i)
-    if (!o || o.hidden) return 'floor'
-    return o.place < 0 ? spec.exit!.kind : places[o.place]!.kind
-  }
-  const graphNodes: GenNode[] = nodes.map((n) => {
-    const o = occupied.get(n)
-    const trap = o && o.place >= 0 && !!places[o.place]!.trap
-    return { id: idOf.get(n)!, at: atOf(n, w), kind: kindAt(n), depth: dist[n]!, ...(trap ? { trap: true } : {}) }
+  // 圖（和手畫的網內圖共用 toGraph）
+  const graph = toGraph({
+    w, markers, nodes, chains: st.chains, dist,
+    kindAt: (i) => {
+      if (i === entry) return 'entry'
+      const o = occupied.get(i)
+      if (!o || o.hidden) return 'floor'
+      return o.place < 0 ? spec.exit!.kind : places[o.place]!.kind
+    },
+    trapAt: (i) => {
+      const o = occupied.get(i)
+      return !!o && o.place >= 0 && !!places[o.place]!.trap
+    },
+    oneway: (c) => (c.kind === 'valve' ? c.dir : undefined),
+    fragile: (c) => c.kind === 'bridge',
   })
-  const edges: GenEdge[] = st.chains.map((c) => ({
-    a: idOf.get(c.a)!, b: idOf.get(c.b)!, cells: c.cells.map((x) => atOf(x, w)),
-    ...(c.kind === 'valve' ? { oneway: c.dir! } : {}), ...(c.kind === 'bridge' ? { fragile: true } : {}),
-  }))
   const hidden: GenResult['hidden'] = []
   for (const [cell, o] of [...occupied.entries()].sort((a, b) => a[0] - b[0])) {
     if (!o.hidden) continue
     const pl = places[o.place]!
     hidden.push({ kind: pl.kind, at: atOf(cell, w), ...(trapKinds.has(pl.kind) ? { trap: true } : {}) })
   }
-  return { sheet, graph: { nodes: graphNodes, edges }, hidden, safe_path: path.map((i) => atOf(i, w)) }
+  return { sheet, graph, hidden, safe_path: path.map((i) => atOf(i, w)) }
+}
+
+/**
+ * 節點與鏈路轉成 GenResult.graph（生成器與手畫的網內圖共用；M6-sites-core）：有標記的節點 id 是那一格的標記 id，沒有的是 n1、n2……
+ * （照 nodes 的順序，也就是由上到下、由左到右）；depth 是 dist；鏈路的 cells 從 a 排到 b。
+ */
+function toGraph(o: {
+  w: number
+  markers: ReadonlyArray<{ id: string; at: [number, number] }>
+  nodes: number[]
+  chains: Chain[]
+  dist: Int32Array
+  kindAt: (i: number) => string
+  trapAt: (i: number) => boolean
+  oneway: (c: Chain) => 'ab' | 'ba' | undefined
+  fragile: (c: Chain) => boolean
+}): GenResult['graph'] {
+  const { w } = o
+  const markerId = new Map(o.markers.map((m) => [m.at[1] * w + m.at[0], m.id]))
+  let plain = 0
+  const idOf = new Map<number, string>()
+  for (const n of o.nodes) idOf.set(n, markerId.get(n) ?? `n${++plain}`)
+  const nodes: GenNode[] = o.nodes.map((n) => ({ id: idOf.get(n)!, at: atOf(n, w), kind: o.kindAt(n), depth: o.dist[n]!, ...(o.trapAt(n) ? { trap: true } : {}) }))
+  const edges: GenEdge[] = o.chains.map((c) => {
+    const oneway = o.oneway(c)
+    return { a: idOf.get(c.a)!, b: idOf.get(c.b)!, cells: c.cells.map((x) => atOf(x, w)), ...(oneway ? { oneway } : {}), ...(o.fragile(c) ? { fragile: true } : {}) }
+  })
+  return { nodes, edges }
 }
 
 /**
@@ -805,3 +834,148 @@ export function genProblems(spec: GenSpec, result: GenResult): string[] {
   }
   return p
 }
+
+// ---- 手畫的網內圖（固定子網；M6-sites-core、dev/adr/0021 W110） ----
+//
+// 固定子網（內容種類 net_map，M6-net-maps）的版面是人畫的：照網內的圖例畫、恰好一個 E、不收單向的鏈路 v、x 照會斷。
+// 節點與鏈路照生成器的同一套導出（analyze：入口、每一個標記、岔路與死路是節點；兩個節點之間的格子是一條鏈路；轉成圖用同一個 toGraph），
+// 所以 netrun 拿到的形狀和生成的一樣（GenResult）：hidden 是空的（手畫的沒有藏起來的東西）、safe_path 從 E 走到出口、不踩陷阱。
+
+/** 手畫的網內圖裡算陷阱的格子：節點的 trap、safe_path 不踩（警報碎片 w、迴圈碎片 o）。 */
+export const FIXED_NET_TRAPS: readonly string[] = ['net_alarm', 'net_loop']
+
+interface FixedScan {
+  sheet: Sheet
+  w: number
+  h: number
+  /** 通的格子（走得上去或要條件才過得去：遭遇 f、機關 m 也算，和生成器挖出來的一樣） */
+  open: Uint8Array
+  /** E 的位置；沒有或不只一個是 -1 */
+  entry: number
+  kind: (i: number) => string
+}
+
+function scanFixed(def: SheetDef): FixedScan {
+  const sheet = new Sheet(def)
+  const [w, h] = def.size
+  const open = new Uint8Array(w * h)
+  const entries: number[] = []
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const t = sheet.traitsAt(x, y)
+    if (t.walk || t.locked) open[y * w + x] = 1
+    if (sheet.kindAt(x, y) === 'entry') entries.push(y * w + x)
+  }
+  return { sheet, w, h, open, entry: entries.length === 1 ? entries[0]! : -1, kind: (i) => sheet.kindAt(i % w, Math.floor(i / w)) }
+}
+
+/** 自己連自己的鏈路（繞一圈回來）從中間切開；切的那一格避開會斷的鏈路 x（x 要留在走道上）。生成器用的是 splitLoops。 */
+function splitFixedLoops(st: Struct, avoid: (cell: number) => boolean): void {
+  for (let i = 0; i < st.chains.length; i++) {
+    const c = st.chains[i]!
+    if (c.a !== c.b || c.cells.length < 3) continue
+    const mid = Math.floor(c.cells.length / 2)
+    const ks = c.cells.map((_, k) => k).filter((k) => !avoid(c.cells[k]!)).sort((p, q) => Math.abs(p - mid) - Math.abs(q - mid) || p - q)
+    promote(st, i, ks[0] ?? mid)
+    i--
+  }
+}
+
+/** 節點與出口：標記都是節點；出口是掃描順序第一個 g，沒有 g 是離入口最遠、不是陷阱的節點（一樣遠取掃描順序第一個；只有入口時是入口）。 */
+function fixedGraph(def: SheetDef, scan: FixedScan): { st: Struct; markers: ReturnType<typeof markersInLayout>; dist: Int32Array; goal: number } {
+  const { w, h, open, entry, kind } = scan
+  const markers = markersInLayout(def)
+  const st = analyze(open, w, h, entry, new Set(markers.map((m) => m.at[1] * w + m.at[0])))
+  splitFixedLoops(st, (i) => kind(i) === 'net_bridge')
+  const dist = distFrom(open, w, h, entry)
+  const nodes = nodeList(st)
+  const gate = nodes.find((n) => kind(n) === 'net_gate')
+  let goal = gate ?? entry
+  if (gate === undefined) for (const n of nodes) if (n !== entry && !FIXED_NET_TRAPS.includes(kind(n)) && (goal === entry || dist[n]! > dist[goal]!)) goal = n
+  return { st, markers, dist, goal }
+}
+
+/** 從 E 到 goal、不踩陷阱的最短一條（格子的 index，含兩端）；走不到是 null。 */
+function fixedSafePath(scan: FixedScan, goal: number): number[] | null {
+  const { w, h, open, entry, kind } = scan
+  const prev = new Int32Array(w * h).fill(-1)
+  prev[entry] = entry
+  const queue = [entry]
+  for (let qi = 0; qi < queue.length && prev[goal]! < 0; qi++) {
+    for (const n of neighborsOf(open, w, h, queue[qi]!)) if (prev[n]! < 0 && !FIXED_NET_TRAPS.includes(kind(n))) {
+      prev[n] = queue[qi]!
+      queue.push(n)
+    }
+  }
+  if (prev[goal]! < 0) return null
+  const path = [goal]
+  while (path[0] !== entry) path.unshift(prev[path[0]!]!)
+  return path
+}
+
+/**
+ * 手畫的網內圖（固定子網的一張）合不合格。回傳問題的清單（空的就是合格）。
+ * 版面本身（sheetProblems，不要求遭遇點）；圖例帶 NET_LEGEND；只用網內的格子；恰好一個 E；沒有單向的鏈路 v；
+ * 每一個不是牆的格子都從 E 連得到；會斷的鏈路 x 不在岔路口或死路上；從 E 到出口有一條不踩陷阱的路。
+ */
+export function fixedNetProblems(def: SheetDef): string[] {
+  const at = `sheets/${String(def?.id)}`
+  const links = Array.isArray(def?.links) ? def.links.map((l) => (isRecord(l) ? String(l.to) : '')) : []
+  const base = sheetProblems(def, links, { minSpots: 0 })
+  if (base.length) return base
+  const p: string[] = []
+  const legend = def.legend ?? {}
+  if (Object.entries(NET_LEGEND).some(([ch, k]) => legend[ch] !== k)) p.push(`${at}：圖例要帶 NET_LEGEND（網內的圖例；o 是迴圈碎片，不是半掩體）`)
+  const scan = scanFixed(def)
+  const { w, h, kind } = scan
+  const netKinds = new Set(Object.values(NET_LEGEND))
+  const merged: Record<string, CellKind> = { ...DEFAULT_LEGEND, ...legend }
+  const foreign = new Map<string, string>()
+  let entries = 0
+  def.layout.forEach((row, y) => [...row].forEach((ch, x) => {
+    const k = kind(y * w + x)
+    if (!netKinds.has(k)) foreign.set(ch, merged[ch] ?? k)
+    if (k === 'entry') entries++
+    if (k === 'net_valve') p.push(`${at}：${x},${y} 是單向的鏈路（v）：固定子網還不能畫單向的鏈路。`)
+  }))
+  for (const [ch, k] of foreign) p.push(`${at}：${JSON.stringify(ch)}（${k}）不是網內的格子，固定子網只能用網內的圖例畫`)
+  if (entries !== 1) p.push(`${at}：入口 E 要恰好一個（有 ${entries} 個）`)
+  if (p.length) return p
+  // 每一個不是牆的格子都從 E 連得到（遭遇、機關當成過得去）
+  const reach = new Int32Array(w * h).fill(-1)
+  reach[scan.entry] = 0
+  const queue = [scan.entry]
+  for (let qi = 0; qi < queue.length; qi++) for (const n of neighborsOf(scan.open, w, h, queue[qi]!)) if (reach[n]! < 0) { reach[n] = 0; queue.push(n) }
+  for (let i = 0; i < w * h; i++) if (scan.open[i] && reach[i]! < 0) p.push(`${at}：${i % w},${Math.floor(i / w)}（${kind(i)}）從入口連不到`)
+  if (p.length) return p
+  const g = fixedGraph(def, scan)
+  for (const n of nodeList(g.st)) if (kind(n) === 'net_bridge') p.push(`${at}：${n % w},${Math.floor(n / w)} 的會斷的鏈路（x）畫在岔路口或死路上，要畫在兩個節點之間的走道上`)
+  if (!fixedSafePath(scan, g.goal)) {
+    const name = g.markers.find((m) => m.at[0] === g.goal % w && m.at[1] === Math.floor(g.goal / w))?.id ?? `${g.goal % w},${Math.floor(g.goal / w)}`
+    p.push(`${at}：從入口到出口（${name}）沒有一條不經過陷阱（w、o）的路`)
+  }
+  return p
+}
+
+/**
+ * 手畫的網內圖導出節點圖（固定子網用；和 generateSheet 回傳同一個形狀）。不合格（fixedNetProblems）丟錯，訊息寫出問題。純函式：同一份版面永遠同一個結果。
+ * - 節點：入口、每一個標記（id 是標記的 id）、岔路與死路（沒標記的是 n1、n2……，由上到下、由左到右）；kind 是那一格的種類；depth 是從 E 走過去的格數（遭遇、機關當成過得去）。
+ * - 鏈路：兩個節點之間的格子；有 x 的是 fragile；沒有單向的（不收 v）。
+ * - trap：警報碎片 w、迴圈碎片 o 的節點。hidden 是空的。
+ * - safe_path：從 E 到出口（掃描順序第一個 g；沒有 g 是離入口最遠、不是陷阱的節點）、不經過陷阱的最短一條。
+ */
+export function analyzeNetSheet(def: SheetDef): GenResult {
+  const bad = fixedNetProblems(def)
+  if (bad.length) throw new Error(`手畫的網內圖不合格：${bad.slice(0, 5).join('；')}`)
+  const scan = scanFixed(def)
+  const { w, kind } = scan
+  const { st, markers, dist, goal } = fixedGraph(def, scan)
+  const graph = toGraph({
+    w, markers, nodes: nodeList(st), chains: st.chains, dist, kindAt: kind,
+    trapAt: (i) => FIXED_NET_TRAPS.includes(kind(i)),
+    oneway: () => undefined,
+    fragile: (c) => c.cells.some((x) => kind(x) === 'net_bridge'),
+  })
+  const path = fixedSafePath(scan, goal)!
+  return { sheet: clone(def), graph, hidden: [], safe_path: path.map((i) => atOf(i, w)) }
+}
+
