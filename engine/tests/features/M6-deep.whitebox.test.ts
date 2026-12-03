@@ -61,6 +61,6 @@ describe('在深海裡擲（M6 的具名情境 deep_two）', () => {
     expect(g.k.effects.validate([{ kind: 'deep_sediment', qty: 2 }], ctx)).toEqual(['effects[0]：qty：沒有這個欄位（deep_sediment 不用寫別的）'])
     expect(g.k.effects.validate([{ kind: 'deep_sediment', asked: '撈' }], ctx)).toEqual([])
     const off = { ...g.state, maps: { ...g.state.maps, at: null } } as GameState
-    expect(g.k.effects.resolve([{ kind: 'deep_sediment' }], { ...ctx, state: off } as never).errors).toEqual([])
+    expect(g.k.effects.resolve([{ kind: 'deep_sediment' }], { ...(ctx as object), state: off } as never).errors).toEqual([])
   })
 })
