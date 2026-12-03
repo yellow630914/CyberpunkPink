@@ -11,6 +11,9 @@
 //         載入之後 ready 跑 directorProblems：scope 查不到、觸發點不在範圍的表裡、通知的效果格式不對，整批擋下並寫出是哪一件
 //   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
+//   效果  event_seed { id, p? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）
+//   掛點  director.pool（pool.ts）：別的功能交給導演的合成候選（不擋的通知事件的子集），和資料裡的事件過同一條流程（quest 的 bond 開頭用）
+//   接縫  事件的選項、結果、事件本身寫的 feed／later，結算時換成效果 feed／later（seams.ts；有人註冊才接，沒有就和以前逐位元組一樣）
 // 報告：event.notice（不擋的事件，效果當場結算）；director.queue（只有排隊的更新，沒有別的事發生時）。
 //
 // 範圍的欄位 unique_in_commission（同一件委託不重複，記在 state.ext.director.in_commission）與 events_as（壓力條那一擲的觸發點 pressure，事件寫的還是 stage）：
@@ -23,6 +26,7 @@ import type { Feature, Kernel } from '../../core'
 import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../core'
 import type { Pass } from './flow'
 import { runPasses } from './flow'
+import { registerEventSeed } from './seed'
 import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
@@ -34,9 +38,12 @@ export { runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
 export {
   CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND,
-  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, emptyDirector, eligibleEvents, eventRules, eventWeight, matchesWhen, matchesWhere, scopeOf, scopesOf,
+  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, emptyDirector, eligibleEvents, eventRules, eventWeight, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
 } from './model'
-export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState } from './model'
+export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded } from './model'
+export { EVENT_SEED } from './seed'
+export type { EventLike } from './pool'
+export { SEAM_KINDS } from './seams'
 
 export const directorFeature: Feature = {
   id: OWNER,
@@ -51,6 +58,9 @@ export const directorFeature: Feature = {
         return p.length > 0 ? p : [...noticeBodyProblems(e), ...runBodyChecks(k, e as unknown as EventEntry, 'load')]
       },
     })
+
+    // 效果 event_seed（W42）：讓一件事件「長出來」，下一次它的觸發點出現時直接放行；ai: false
+    registerEventSeed(k)
 
     // 一個行動的回合結束：這一回合碰到的觸發點。報告帶 rewind 時狀態馬上換成快照那一刻，導演做什麼都不會留下，所以不走
     k.hooks.on('turn.end', OWNER, ({ state, report, reports }) => {
