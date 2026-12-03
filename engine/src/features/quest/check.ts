@@ -7,7 +7,7 @@
 // 先把一條線「編譯」一次（compileQuest）：轉好每一處的條件與結果，順便收集寫了哪些旗標、讀了哪些旗標與計數器、各任務點的走法；錯誤與警告都從編譯的結果算。
 
 import type { Condition, Kernel } from '../../core'
-import { ATTR_IDS, CONTENT_TAGS, isRecord, isSafeInt, placeProblems } from '../../core'
+import { ATTR_IDS, CONTENT_TAGS, compareText, isRecord, isSafeInt, placeProblems } from '../../core'
 import type { Outcome } from './convert'
 import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
@@ -721,7 +721,7 @@ export function questWarnings(k: Kernel): string[] {
     // 期限綁了城市大事、但沒有大事的內容種類（W30）
     if (c.cityEventDeadline) out.push(`${at}有任務點的期限綁在城市的大事上，但沒有人定義城市大事（city_event），這個任務點不會開（W30）。`)
     // 同一個計數器被這條線推超過範圍的一半
-    for (const [cid, v] of [...c.nodePush.entries()].sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [cid, v] of [...c.nodePush.entries()].sort(([a], [b]) => compareText(a, b))) {
       const def = counterDef(k, cid)
       if (!def) continue
       const half = (def.max - def.min) / 2

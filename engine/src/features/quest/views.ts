@@ -3,7 +3,7 @@
 // 加上牆報貼文「第一次成立」的記錄：每天 08:00（time.passed）寫進 state.ext.quest.posted，視圖只讀。
 
 import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { isRecord, tagsAllowed, toMinutes } from '../../core'
+import { compareText, isRecord, tagsAllowed, toMinutes } from '../../core'
 import type { ClosedWhy, LineId, QuestEntry } from './model'
 import { LINES, LINE_NAME, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { startBlock } from './start'
@@ -155,7 +155,7 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     if (!list || list.length === 0) continue
     // 進行中的在前，新的在上；然後完成、錯過
     const rank = { active: 0, done: 1, closed: 2 } as const
-    list.sort((x, y) => rank[x.status] - rank[y.status] || (y.since ?? y.day ?? 0) - (x.since ?? x.day ?? 0) || x.id.localeCompare(y.id))
+    list.sort((x, y) => rank[x.status] - rank[y.status] || (y.since ?? y.day ?? 0) - (x.since ?? x.day ?? 0) || compareText(x.id, y.id))
     out.push({ line, name: LINE_NAME[line], quests: list })
   }
   return out
@@ -187,7 +187,7 @@ export function boardPosts(k: Kernel, state: GameState, place: QuestPlace): Boar
       since: Object.prototype.hasOwnProperty.call(store.posted, e.id) ? (store.posted[e.id] as number) : now,
     })
   }
-  return out.sort((a, b) => b.since - a.since || a.quest.localeCompare(b.quest))
+  return out.sort((a, b) => b.since - a.since || compareText(a.quest, b.quest))
 }
 
 /** 每天 08:00 的更新：現在貼得出來的、還沒記的記下 at（第一次成立的時間）；已經不成立的清掉（之後再成立算新的）。沒有變就是 []。 */
@@ -263,5 +263,5 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
     if (where) out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e) })
   }
   void store
-  return out.sort((a, b) => a.quest.localeCompare(b.quest))
+  return out.sort((a, b) => compareText(a.quest, b.quest))
 }

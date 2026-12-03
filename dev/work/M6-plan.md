@@ -251,3 +251,12 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - shell 組 AI 人物資料要改用 `npcDescOf`／`npcView`（現在只有 shell/ai/people.ts 的稱呼與頭像），排給架構師（併 M6-director-seams）。
 - M6-ui-quest：對話選單認 `npc_topic` 列；關係標籤的確認／丟掉入口；好感被門檻夾住的標記。
 - M6-data-rules／內容：中間人 `fd_` 旗標與 `affinity_gates`、門檻語意「能升到 at」（不是 at−1）、模板鍵是身分類（citizen／staff／runner）。
+
+### 已知紅燈（M6-quest 回報時的全套，2026-12-03；收尾或對應工單處理）
+- invariants-doc 編號連續（M6 各工單保留號段，M6-smoke 重編）。
+- repro m5-commission／m5-media／m5-opinion：`ext.media` 的 `cams: []` 對 `placed: []` 欄位漂移（fix-carry 改名後沒重錄），收尾重錄。
+- M5-data-rules：`channel_rule.overdraw` 缺資料（M6-data-rules）。
+- M2-data-rules：`npc_rule` 資料與預設不一致（npc-rel 改了預設，M6-data-rules 補資料）。
+- M2-scout.boundary：踩點性質測試 10 秒逾時（長測試）。
+- M6-mech-own「耐久到狀態（W83）與欠整備費的削減」、B022 缺 `mech_auction`：M6-mech-garage 進行中，由它收。
+- M6-quest-run 注意：`counters` 效果的白話是空字串，列結果時要略過。
