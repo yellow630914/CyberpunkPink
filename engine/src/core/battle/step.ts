@@ -17,7 +17,7 @@ import { currentUnit, distancesFrom, poolShort, sameTarget, unitTag } from './fi
 import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
 import type { BattleActionDef, BattleActionGroup, BattleKernel, BattlePick, BattleTargetKind, BattleTargetOption } from './registry'
-import { actionCost, actionIcon, flashBlock } from './registry'
+import { actionCost, actionIcon, flashBlock, hullBlock } from './registry'
 import { SINK_RESIST, modeOf, sinkRise } from './rules'
 import { BattleRun } from './run'
 import type { BattleSetup } from './setup'
@@ -74,6 +74,9 @@ function optionOf(run: BattleRun, u: BattleUnit, def: BattleActionDef): BattleAc
   for (const [pool, v] of Object.entries(cost)) if (pool !== 'ap' && v > (u.pools[pool]?.now ?? 0)) blocks.push(poolShort(pool, v, u.pools[pool]?.now ?? 0))
   const flash = flashBlock(run, u, cost)
   if (flash) blocks.push(flash)
+  // 機體的武器不能開火（停機、被打掉）：用武器攻擊一次的行動灰掉（M6-core-hull）
+  const jam = hullBlock(u, def)
+  if (jam) blocks.push(jam)
   blocks.push(...(def.blocks?.(run, u) ?? []))
   const targets = def.target === 'none' ? [] : (def.targets?.(run, u) ?? [])
   if (def.target !== 'none' && targets.length === 0) blocks.push('沒有可以選的目標。')

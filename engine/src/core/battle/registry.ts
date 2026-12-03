@@ -2,12 +2,12 @@
 // 「有哪些行動、每個行動做什麼」由功能註冊：現實戰鬥註冊射擊、近戰、換彈、監視、制伏……，內海戰鬥（M3）註冊它自己的那一組，
 // 技能的功能把每個主動技能註冊成一個行動。功能之間不直接 import，都接在這張表上。dev/adr/0010。
 
-import type { ActorId, BattleImplant, BattleInput, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, Change, GameState, ReportTrigger, RollPart } from '../types'
+import type { ActorId, BattleHull, BattleImplant, BattleInput, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, Change, GameState, HullEndWhy, ReportTrigger, RollPart } from '../types'
 import type { Probe } from '../state/probe'
 import type { RulesKernel } from '../rules/kernel'
 import { isRecord } from '../util/sanitize'
 import { ifProblem, whoProblem } from './effects'
-import { poolName, sameTarget, wielded } from './field'
+import { hullWeaponBlock, poolName, sameTarget, wielded } from './field'
 import type { BattleMode, BattleNumbers, ModKind } from './rules'
 import { FLASH } from './rules'
 import type { BattleRun } from './run'
@@ -252,6 +252,16 @@ export function flashBlock(view: Pick<BattleView, 'mode'>, u: BattleUnit, cost: 
   return `閃斷中：這個回合只能做不花 ${poolName(pool)} 的事（換位、換構裝、回填）。`
 }
 
+/**
+ * 機體的武器不能開火時（dev/adr/0021 第一節；M6-core-hull）：用手上那一把攻擊一次的行動（標籤 weapon_attack）做不了——
+ * 機體停機了（「機甲停機了，武器不能用。」），或手上那一把被打掉了（在 hull.off 裡：「這一件被打掉了。」）。
+ * 沒有機體、或行動不是 weapon_attack 回傳 null。步驟的條件（battleOptions）、AI 挑行動、performAction 都問它，和 flashBlock 一樣。
+ */
+export function hullBlock(u: BattleUnit, def: Pick<BattleActionDef, 'tags'>): string | null {
+  if (!u.hull || !def.tags?.includes('weapon_attack')) return null
+  return hullWeaponBlock(u, wielded(u))
+}
+
 /** 問一個數字的修正時帶的情境。 */
 export interface ModQuery {
   kind: ModKind
@@ -323,7 +333,7 @@ export interface BattleHookMap {
    */
   'attack.hit': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; weapon: BattleWeapon; opts: import('./run').AttackOpts; roll: { natural: number; total: number; evade: number; crit: boolean; wound: boolean }; out: { negate?: boolean; wound?: boolean } }
   /**
-   * 一筆生命傷害即將扣下去（run.damage：護甲、倍率、機體都算過了，amount 是要扣在本人身上的量；打掛著的東西、感載類的傷害不發）。
+   * 一筆生命傷害即將扣下去（run.damage：護甲、倍率都算過了，amount 是要扣在本人身上的量；打掛著的東西、感載類的傷害、被機體吃下的傷害不發）。
    * 處理函式把 out.toLoad 設成 N：這 N 點不扣生命，改加成目標的感載（不乘敏感度、標「痛覺轉譯」）；生命至少還要扣 1 點，
    * 目標沒有橋（沒有感載）就不轉。多個處理函式各自設就是後設的蓋掉前面的（要合計的自己讀 out.toLoad 再加）（M4-core-gaps 第 11 項）
    */
@@ -382,8 +392,27 @@ export interface BattleHookMap {
   'compacted': { run: BattleRun; side: BattleSide; unit: BattleUnit; from: number; to: number }
   /** 有人站上暴露的格子（換位、補位、被推拉、遮蔽被打成暴露）：監視之外的反應 */
   'exposed': { run: BattleRun; unit: BattleUnit }
-  /** 機體（機甲、構裝體）耐久歸零 */
-  'hull.break': { run: BattleRun; unit: BattleUnit }
+  /**
+   * 機體（機甲、構裝體）掛上了（run.mountHull）：武器已經換成機甲的、那一拍已經記了。hull 就是 unit.hull。
+   * 開場就掛著的（墳場的殘骸）也是在開打之後由功能 mountHull，一樣發
+   */
+  'hull.mount': { run: BattleRun; unit: BattleUnit; hull: BattleHull }
+  /**
+   * 機體吃到一筆傷害（run.damage：生命類打在 track hp 的機體上、感載類打在 track load 的機體上；沒開艙）：amount 是機體實際扣掉的（溢出不算），
+   * type 是傷害類型，part 是這一擊攻擊的人選的部位（AttackOpts.hullPart：arm、leg、sensor、link；核心不解讀，沒選是 undefined），
+   * crit 是這一擊有沒有要害（不是攻擊來的傷害是 false）。發的時候回灌還沒加、機體歸零的 hull.break 與 dropHull('break') 還沒做：
+   * 處理函式改 backlash（電磁讓回灌升一檔）會算進這一下的回灌
+   */
+  'hull.hit': { run: BattleRun; unit: BattleUnit; by?: BattleUnit; amount: number; type: import('../types').DamageType; part?: string; crit: boolean }
+  /** 機體（機甲、構裝體）耐久歸零（hull.hit 之後）：發完核心接著 dropHull(unit, 'break') */
+  'hull.break': { run: BattleRun; unit: BattleUnit; by?: BattleUnit }
+  /**
+   * 機體要拿下了（run.dropHull）：why 是 time、break、manual、eject、out、battle_end 之一。**發的時候 unit.hull 還在**（就是 hull）、
+   * 單位的武器還是機甲的：處理函式在這裡記下剩的耐久（hull.hp.now）、彈匣、壞掉的武器；發完核心才把武器換回原本的、拿掉 unit.hull、記一拍。
+   * 同一個單位的 dropHull 在處理函式裡再被叫（例：損毀的感載 +15 讓機師昏過去而退出）不會再發一次。
+   * 戰鬥結束時還掛著的在 battle.result 之後拿下（why: battle_end），所以 k.battle.onEnd 的處理函式看到的單位已經沒有機體
+   */
+  'hull.end': { run: BattleRun; unit: BattleUnit; why: HullEndWhy; hull: BattleHull }
   /** 和人重疊的東西被擊落 */
   'overlay.down': { run: BattleRun; overlay: import('../types').BattleOverlay; by?: BattleUnit }
   /**

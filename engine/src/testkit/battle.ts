@@ -6,8 +6,11 @@
 //   正式的行動表（COMBAT_SYSTEM 1.3 節）在 features/combat；裝了它就不要再裝這一組（行動的 id 不同，可以並存，但 AI 會兩邊都用）。
 // - TEST_NET_COMBAT 是內海的那一組（攻擊：2 行動點加 1 RAM；回填：1 行動點、RAM +2；只在內海），BATTLE_SETUPS.net 是內海的情境
 //   （四個化身對四個雜兵蕾絲；數字照 ENEMIES 1.5 節的內海表）。M3 的核心與下游功能的測試不必等 features/netcombat（dev/adr/0018 第一節）。
+// - BATTLE_SETUPS.hull_duel 是機體的情境（我方一人對一個機師；M6-core-hull）：機師的 ext.test_hull 由 TEST_HULL 在開打時用 run.mountHull 掛上。
+//   機甲的規則（啟動、檔位、部位）在 features/mech；這一個只給核心的機體容器與下游的測試當替身。
 
-import type { BattleUnit, BattleWeapon, Grade, UnitRank } from '../core/types'
+import type { BattleHullInit, BattleUnit, BattleWeapon, Grade, UnitRank } from '../core/types'
+import { isRecord } from '../core/util/sanitize'
 import type { Feature } from '../core/kernel'
 import { distance, otherSide, unitsOf, wielded } from '../core/battle/field'
 import type { BattleUnitInit } from '../core/battle/registry'
@@ -174,7 +177,64 @@ export function laceUnit(rank: UnitRank = 'minion', grade: Grade = 1, o: UnitOve
   return unit
 }
 
+/** 機甲的武器（測試用的一把：機槍，4d6 加等級骰，距離 1～6，彈匣 4；命中照那一級敵人的攻擊加值；W13：屬性反應、基本功操縱）。 */
+export function testMechWeapon(grade: Grade = 1, o: Partial<BattleWeapon> = {}): BattleWeapon {
+  const g = grade - 1
+  return {
+    id: 'mech_gun', name: '機甲機槍', class: 'lmg', dice: 4 + ENEMY_TARGETS.gradeDice[g]!, flat: 0, type: 'physical', range: [1, 6], pierce: 0,
+    hit: ENEMY_TARGETS.attack[g]!, attr: 'reflex', skill: 'piloting', mag: { now: 4, max: 4 }, coverMult: 1, traits: [], ...o,
+  }
+}
+
+/**
+ * 一具測試用的機體（COMBAT_SYSTEM 9.3 節、ENEMIES 11.1 節的標準）：耐久＝同級精英生命 × 0.3（I 33、II 39、III 50、IV 62、V 75）、護甲 +4、
+ * 每回合多回 2 點、持續 2 ＋ 等級（敵方機師的同步＝機甲的級）、回灌 20%（標準檔）、標籤 machine 與 hull、連結量 2、武器一把 testMechWeapon。
+ * 給 run.mountHull（或放進單位的 ext.test_hull，讓 TEST_HULL 在開打時掛上）。
+ */
+export function testHull(grade: Grade = 1, o: Partial<BattleHullInit> = {}): BattleHullInit {
+  const hp = Math.round(ENEMY_TARGETS.hp.elite[grade - 1]! * 0.3)
+  return {
+    id: 'test_mech', name: '測試機甲', hp: { now: hp, max: hp }, armor: 4, backlash: 0.2, ap: 2, turns: 2 + grade,
+    tags: ['machine', 'hull'], links: 2, owner: 'test_hull', weapons: [testMechWeapon(grade)], ...o,
+  }
+}
+
+/** TEST_HULL 讀的單位欄位：開打時要掛上的那一具（BattleHullInit）。 */
+export const TEST_HULL_KEY = 'test_hull'
+
+/**
+ * 開打（battle.start）時，單位的 ext.test_hull 寫著一具機體的，用 run.mountHull 掛上（掛完把那個鍵拿掉）。
+ * BATTLE_SETUPS.hull_duel 要它；makeBattleGame 看到情境裡有人帶 ext.test_hull、又沒給 features 時自動裝（加在 TEST_COMBAT 後面）。
+ */
+export const TEST_HULL: Feature = {
+  id: 'test_hull',
+  install(k) {
+    k.battle.on('battle.start', 'test_hull', ({ run }) => {
+      for (const u of Object.values(run.battle.units)) {
+        const init = u.ext[TEST_HULL_KEY]
+        if (!isRecord(init)) continue
+        delete u.ext[TEST_HULL_KEY]
+        run.mountHull(u, init as unknown as BattleHullInit)
+      }
+    })
+  },
+}
+
 const raw = (unit: BattleUnitInit, slot?: number): UnitRef => ({ from: 'unit', unit: unit as unknown as Record<string, unknown>, ...(slot ? { slot } : {}) })
+
+/**
+ * 一個敵方的機師（精英；ENEMIES 11.1 節：機師本人的生命 ×0.7、傷害倍率約 0.5），開打時掛上 testHull（要 TEST_HULL）。
+ * mount 是那一具 testHull 的覆蓋（耐久、turns……）。
+ */
+export function hullPilot(grade: Grade = 1, o: Omit<UnitOverrides, 'hull'> & { name?: string; mount?: Partial<BattleHullInit> } = {}): BattleUnitInit {
+  const { mount: hull, ...rest } = o
+  const hp = Math.round(ENEMY_TARGETS.hp.elite[grade - 1]! * 0.7)
+  const base = enemyUnit('elite', grade, { name: '機師', ...rest })
+  return {
+    ...base, hp: rest.hp ?? { now: hp, max: hp }, dmgMult: rest.dmgMult ?? { hp: 0.5, load: 1 },
+    skills: { ...base.skills, piloting: grade }, ext: { ...base.ext, [TEST_HULL_KEY]: testHull(grade, hull) },
+  }
+}
 const partyOf = (grade: Grade): UnitRef[] => [0, 1, 2, 3].map((i) => raw(partyUnit(i, grade)))
 
 /** 具名的戰鬥情境（dev/test-harness.md 第 1 節）。每一個回傳一份開打的設定；等級預設 I。 */
@@ -211,6 +271,16 @@ export const BATTLE_SETUPS = {
     mode: 'net', grade, cover: 'medium', allies: [0, 1, 2, 3].map((i) => raw(netAvatar(i, grade))),
     foes: [0, 1, 2, 3].map(() => raw(laceUnit('minion', grade))),
     origin: { escapable: true, place: '測試用的子網' },
+  }),
+  /**
+   * 機體的一場（M6-core-hull）：我方一人（同級的主力，霰彈槍）對一個敵方的機師（hullPilot：精英，開打時由 TEST_HULL 用 run.mountHull 掛上 testHull），
+   * 雙方都站第 1 格、全部暴露；不能脫離。要 TEST_HULL（makeBattleGame 沒給 features 時自動裝）
+   */
+  hull_duel: (grade: Grade = 1): BattleSetup => ({
+    mode: 'meat', grade, cover: { ally: [0, 0, 0, 0], foe: [0, 0, 0, 0] },
+    allies: [raw(partyUnit(0, grade))],
+    foes: [raw(hullPilot(grade))],
+    origin: { escapable: false, place: '測試用的停機坪' },
   }),
   /** 一定會輸的一場：主角一個人、只剩一口氣，對三個首領（戰敗的流程用） */
   hopeless: (grade: Grade = 1): BattleSetup => ({
@@ -329,14 +399,18 @@ export interface BattleGameSetup extends GameSetup {
   grade?: Grade
 }
 
+/** 這份設定裡有沒有人帶著開打時要掛上的機體（ext.test_hull）。 */
+const wantsHull = (setup: BattleSetup): boolean =>
+  [...setup.allies, ...setup.foes].some((ref) => isRecord(ref.unit) && isRecord(ref.unit.ext) && isRecord(ref.unit.ext[TEST_HULL_KEY]))
+
 /**
  * 一局已經開打的遊戲：狀態來自工廠，戰鬥來自具名的情境（預設是一般遭遇）。
- * 沒有給 features 時裝 TEST_COMBAT（內海的情境裝 TEST_NET_COMBAT）；給了 features 就照給的（現實戰鬥的功能做完之後，測試給 allFeatures()）。
+ * 沒有給 features 時裝 TEST_COMBAT（內海的情境裝 TEST_NET_COMBAT；有人帶 ext.test_hull 的再加 TEST_HULL）；給了 features 就照給的（現實戰鬥的功能做完之後，測試給 allFeatures()）。
  */
 export function makeBattleGame(o: BattleGameSetup = {}): TestGame {
   const setup = typeof o.battle === 'object' ? o.battle : BATTLE_SETUPS[o.battle ?? 'encounter'](o.grade ?? 1)
   // 內海的情境裝內海的那一組行動，其餘是現實的那一組
-  const test = makeGame({ ...o, features: o.features ?? [setup.mode === 'net' ? TEST_NET_COMBAT : TEST_COMBAT] })
+  const test = makeGame({ ...o, features: o.features ?? [setup.mode === 'net' ? TEST_NET_COMBAT : TEST_COMBAT, ...(wantsHull(setup) ? [TEST_HULL] : [])] })
   test.game.startBattle(setup)
   return test
 }

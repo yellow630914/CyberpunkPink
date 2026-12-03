@@ -183,6 +183,20 @@ export const HULL_DEFAULT_TAGS: readonly string[] = ['machine', 'hull']
  */
 export type BattleHullInit = Omit<BattleHull, 'stalled' | 'open' | 'off' | 'saved'> & { weapons?: BattleWeapon[] }
 
+/** run.patchHull 收的：只有這幾個鍵（其他鍵丟錯）。值是 undefined 的拿掉那個欄位（backlash 不能拿掉）。 */
+export interface HullPatch {
+  stalled?: boolean
+  open?: boolean
+  backlash?: number
+  off?: string[]
+  turns?: number
+  ap?: number
+  /** 淺層合併進 hull.ext；值是 undefined 的鍵拿掉 */
+  ext?: Record<string, unknown>
+}
+/** run.patchHull 收的鍵。 */
+export const HULL_PATCH_KEYS = ['stalled', 'open', 'backlash', 'off', 'turns', 'ap', 'ext'] as const
+
 /** 機體怎麼下來（dev/adr/0021 第一節）：時間到、機體歸零、自己解除、逃生艙、機師退出、戰鬥結束。 */
 export const HULL_END_REASONS = ['time', 'break', 'manual', 'eject', 'out', 'battle_end'] as const
 export type HullEndWhy = (typeof HULL_END_REASONS)[number]

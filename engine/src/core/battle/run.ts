@@ -5,8 +5,8 @@
 //
 // 以第四版介面的 ui/src/lib/combat/real.ts、field.ts 當底，逐條對照 COMBAT_SYSTEM 改寫；和設計書對不上的地方列在 dev/adr/0013。
 
-import type { AttrId, BattleCover, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, RollPart, SkillId, TimelineBeat } from '../types'
-import { ATTR_IDS, BATTLE_SLOTS } from '../types'
+import type { AttrId, BattleCover, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
+import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS, HULL_PATCH_KEYS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
 import { battleAttr } from '../rules/sync'
 import { deriveRng } from '../util/rng'
@@ -14,12 +14,12 @@ import { clamp, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
 import { BattleBlocked } from './act'
 import { runEffects } from './effects'
-import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
+import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
 import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
 import { AFTERGLOW_DOUBLE, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
-import { buildUnit, resolveUnit } from './units'
+import { buildUnit, hullFist, resolveUnit } from './units'
 
 const sum = (parts: RollPart[]): number => parts.reduce((s, p) => s + p.value, 0)
 
@@ -84,10 +84,18 @@ export interface AttackOpts {
   cancelData?: Record<string, unknown>
   /** 這一擊的傷害類型自己帶的沉溺（快感 +1）不加：由呼叫的人的效果決定（on_hit 帶定力檢定的 sink）。不經過 sink.before */
   noSink?: boolean
+  /**
+   * 這一擊瞄準的機體部位（攻擊的人選的：arm、leg、sensor、link；dev/adr/0021 第一節、W2）。核心不解讀，只放進 hull.hit 的 part；
+   * 目標沒有機體、或這一擊沒有打在機體上時沒有作用。宣告這個 pick 的是瞄準的行動（features/combat）
+   */
+  hullPart?: string
 }
 
 export interface AttackResult {
-  /** 這一擊沒有發生（攻擊者在擲骰之前退出了，或替身那一台被擊落、收走：run.gone；被 opts.cancel 取消；目標已經不在）。效果用 noteAttack 寫進 last，hit 留 undefined */
+  /**
+   * 這一擊沒有發生（攻擊者在擲骰之前退出了，或替身那一台被擊落、收走：run.gone；被 opts.cancel 取消；目標已經不在；
+   * 機體的武器不能開火：停機或被打掉，hullWeaponBlock）。效果用 noteAttack 寫進 last，hit 留 undefined
+   */
   aborted?: boolean
   hit: boolean
   crit: boolean
@@ -98,7 +106,7 @@ export interface AttackResult {
   raw: number
   /** 實際造成的量 */
   dealt: number
-  /** 打在哪：hp、load、hull；none 是沒有效果（沒有橋的人吃神經傷害） */
+  /** 打在哪：hp、load、hull（被機體吃下：機體在場時整筆打在機體上，溢出丟掉）；none 是沒有效果（沒有橋的人吃神經傷害） */
   track: 'hp' | 'load' | 'hull' | 'none'
   wound: boolean
   /** 這一擊讓目標倒下 */
@@ -372,6 +380,8 @@ export class BattleRun implements BattleView {
     const w = o.weapon ?? wielded(attacker)
     if (!w) throw new Error(`${attacker.name} 手上沒有武器`)
     const none: AttackResult = { hit: false, crit: false, natural: 0, total: 0, evade: 0, raw: 0, dealt: 0, track: 'none', wound: false, downed: false }
+    // 機體的武器不能開火（停機、被打掉）：這一擊沒有發生，不扣彈匣、不擲骰、不發掛點（行動的條件已經擋過；技能與監視直接叫 attack 時在這裡擋）
+    if (this.hullJammed(attacker, w, target.id)) return { ...none, aborted: true }
     const spend = o.spend ?? 1
     if (w.mag && spend > 0) w.mag.now = Math.max(0, w.mag.now - spend)
     const opts: AttackOpts = { ...o, tags: [...(o.tags ?? [])] }
@@ -440,9 +450,10 @@ export class BattleRun implements BattleView {
         result = { ...result, negated: true }
       } else {
         const before = !!target.out
-        const d = this.damage(target, raw, opts.type ?? w.type, attacker, { pierce: w.pierce + (opts.pierce ?? 0) + sum(this.mods('pierce', attacker, target, w, tags)), ...(opts.armorMult !== undefined ? { armorMult: opts.armorMult } : {}), ...(opts.noSink ? { noSink: true } : {}) })
+        const d = this.damage(target, raw, opts.type ?? w.type, attacker, { pierce: w.pierce + (opts.pierce ?? 0) + sum(this.mods('pierce', attacker, target, w, tags)), ...(opts.armorMult !== undefined ? { armorMult: opts.armorMult } : {}), ...(opts.noSink ? { noSink: true } : {}), ...(opts.hullPart !== undefined ? { hullPart: opts.hullPart } : {}), crit })
         result = { ...result, dealt: d.dealt, track: d.track, downed: !before && !!target.out }
-        if (wound && target.rank !== 'minion' && !target.out && d.dealt > 0) this.k.battle.emit('wound', { run: this, attacker, target, aimed, ...(opts.part ? { part: opts.part } : {}) })
+        // 打在機體上的那一擊不擲重創：機師的身體沒有挨到（部位由 hull.hit 的 part 與 crit 交給功能；COMBAT_SYSTEM 9.4 節「部位」）
+        if (wound && target.rank !== 'minion' && !target.out && d.dealt > 0 && d.track !== 'hull') this.k.battle.emit('wound', { run: this, attacker, target, aimed, ...(opts.part ? { part: opts.part } : {}) })
       }
     }
     // 任何攻擊都會傷到目標那一格的遮蔽，不管有沒有打中人：這一擊的傷害骰 × 武器的遮蔽倍率
@@ -475,6 +486,7 @@ export class BattleRun implements BattleView {
     if (!w) throw new Error(`${attacker.name} 手上沒有武器`)
     const none: AttackResult = { hit: false, crit: false, natural: 0, total: 0, evade: 0, raw: 0, dealt: 0, track: 'none', wound: false, downed: false }
     if (o.down) return { ...none, aborted: true }
+    if (this.hullJammed(attacker, w, o.id)) return { ...none, aborted: true }
     const spend = opts.spend ?? 1
     if (w.mag && spend > 0) w.mag.now = Math.max(0, w.mag.now - spend)
     const o2: AttackOpts = { ...opts, tags: [...(opts.tags ?? [])], spend: 0 }
@@ -488,6 +500,14 @@ export class BattleRun implements BattleView {
       this.k.battle.emit('attack.after', { run: this, attacker, target: standIn, weapon: w, opts: o2, result })
     }
     return result
+  }
+
+  /** 機體的武器不能開火（hullWeaponBlock）：記一拍原因、回傳 true（這一擊沒有發生）。可以開火回傳 false。 */
+  private hullJammed(attacker: BattleUnit, w: BattleWeapon, target: string): boolean {
+    const why = hullWeaponBlock(attacker, w)
+    if (!why) return false
+    this.say(`${unitTag(attacker)}：${why}`, 'hull', { attacker: attacker.id, target, weapon: w.class, blocked: true }, attacker)
+    return true
   }
 
   /** attack.before 的處理函式取消了這一擊（opts.cancel）：把那一句話記成一拍、發 attack.cancel，回傳 aborted 的結果。 */
@@ -597,14 +617,20 @@ export class BattleRun implements BattleView {
 
   /**
    * 照傷害類型把一筆傷害打在目標身上（COMBAT_SYSTEM 第 4、5 節）。by 是造成傷害的人（敵人的傷害倍率、仇恨）。
-   * 生命：扣護甲（穿甲只抵銷護甲）→ 類型對標籤的倍率 → 位階與難度的倍率 → 有機體的先扣機體、回灌感載。
+   * 生命：扣護甲（穿甲只抵銷護甲）→ 類型對標籤的倍率 → 位階與難度的倍率 → 打在本人身上。
    * 感載：不看護甲（內海的防護照扣）→ 餘韻的加成 → 敏感度 → 過載；傷害類型帶沉溺的（快感）另外走 gainSink，o.noSink 是呼叫的人說「這一點由我決定」。
+   * 機體（dev/adr/0021 第一節、W1、W14）：機體在場、沒開艙時，它吃的那一類傷害（track hp：生命類；track load：感載類）**整筆打在機體上**，
+   * 溢出丟掉、不打本人；回灌照 backlash 變成本人準確的感載（不乘敏感度、不帶沉溺）。生命類打在機體上時 vs 倍率看單位的標籤加上機體的標籤
+   * （電磁對機體加倍）；護甲加值只在沒停機、沒開艙時算。吃下之後發 hull.hit（o.hullPart、o.crit 從攻擊帶過來），歸零發 hull.break 再 dropHull('break')。
+   * 另一類傷害照舊打本人（神經與快感打不到現實的機甲）。
    */
-  damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: { pierce?: number; armorMult?: number; noSink?: boolean } = {}): { dealt: number; track: AttackResult['track'] } {
+  damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: { pierce?: number; armorMult?: number; noSink?: boolean; hullPart?: string; crit?: boolean } = {}): { dealt: number; track: AttackResult['track'] } {
     if (target.out) return { dealt: 0, track: 'none' }
     const type = damageTypeOf(this.k.content, typeId)
-    const armorBase = target.armor + (target.hull?.armor ?? 0) + sum(this.mods('armor', target, by))
+    const armorBase = target.armor + hullArmor(target) + sum(this.mods('armor', target, by))
     const armor = Math.max(0, o.armorMult !== undefined ? Math.round(armorBase * o.armorMult) : armorBase)
+    // 這一筆由機體吃下嗎：機體在場、沒開艙、吃的是這一類
+    const hull = target.hull && !target.hull.open && hullTrack(target.hull) === type.track ? target.hull : undefined
     if (type.track === 'load') {
       if (type.needsBridge && !target.load) {
         this.say(`${unitTag(target)} 沒有橋，${type.name}傷害對他無效。`, 'damage', { target: target.id, type: typeId, amount: 0 })
@@ -612,31 +638,22 @@ export class BattleRun implements BattleView {
       }
       let v = this.mode.armorOnLoad ? this.armorAfter(raw, armor, 1, o.pierce) : raw
       if (by) v *= by.dmgMult.load * (1 + (by.layers * this.afterglowPer(by, this.mode.afterglow.loadDealtPct) + sum(this.mods('load_dealt_pct', by, target))) / 100)
+      // 構裝體（track load 的機體）：算好的感載（防護、做的人的倍率與餘韻的加成；不乘機師的敏感度）整筆打在機體上
+      if (hull) return this.soakHull(target, hull, Math.max(0, Math.round(v)), typeId, by, o)
       const got = this.addLoad(target, v, by)
       // 傷害類型自己帶的沉溺（快感 +1）：走 gainSink（sink.before 擋得下）；noSink 是呼叫的人的效果自己決定
       if (got > 0 && type.sink && !o.noSink) this.gainSink(target, type.sink, { type: typeId, ...(by ? { by } : {}) })
       return { dealt: got, track: got > 0 ? 'load' : 'none' }
     }
     if (!target.hp) return { dealt: 0, track: 'none' }
-    let dm = this.hpDamage(raw, typeId, armor, target.tags, by, o)
+    // 機體吃下的生命類傷害：vs 倍率多看機體的標籤（電磁 vs.machine 只加在機體上；B009）
+    let dm = this.hpDamage(raw, typeId, armor, hull ? [...target.tags, ...hullTags(hull)] : target.tags, by, o)
     if (dm <= 0) {
       this.say(`${unitTag(target)} 的護甲擋下了這一擊。`, 'damage', { target: target.id, type: typeId, amount: 0 })
       return { dealt: 0, track: 'none' }
     }
+    if (hull) return this.soakHull(target, hull, dm, typeId, by, o)
     if (by) by.uses.threat = (by.uses.threat ?? 0) + dm
-    // 機體（機甲、構裝體）：傷害先打在它上面，一部分回灌成機師的感載；多的才打到本人
-    let soaked = 0
-    if (target.hull) {
-      const hull = target.hull
-      soaked = Math.min(hull.hp.now, dm)
-      hull.hp.now -= soaked
-      dm -= soaked
-      this.say(`${unitTag(target)} 的${hull.name}受到 ${soaked} 點傷害（剩 ${hull.hp.now}）。`, 'hull', { target: target.id, amount: soaked, left: hull.hp.now })
-      const back = Math.round(soaked * hull.backlash)
-      if (back > 0) this.addLoad(target, back, undefined, { exact: true, label: '回灌' })
-      if (hull.hp.now <= 0) this.k.battle.emit('hull.break', { run: this, unit: target })
-      if (dm <= 0 || target.out) return { dealt: soaked, track: 'hull' }
-    }
     // 生命傷害結算的掛點（M4-core-gaps 第 11 項）：處理函式可以把其中 toLoad 點換成感載（痛覺轉譯：兩成）；換掉的不扣生命，改成同一個人的感載（不乘敏感度）
     const conv: { toLoad?: number } = {}
     this.k.battle.emit('damage.hp', { run: this, target, ...(by ? { by } : {}), type: typeId, amount: dm, out: conv })
@@ -655,7 +672,35 @@ export class BattleRun implements BattleView {
     // 換成感載的那幾點（痛覺轉譯）：還站著才加
     if (toLoad > 0 && !target.out) this.addLoad(target, toLoad, by, { exact: true, label: '痛覺轉譯' })
     // 被擋下（out.before）而生命拉回 1 的：實際扣掉的只有扣到 1 為止的那一段
-    return { dealt: (prevented ? hpBefore - target.hp.now : dm) + soaked, track: 'hp' }
+    return { dealt: prevented ? hpBefore - target.hp.now : dm, track: 'hp' }
+  }
+
+  /**
+   * 一筆傷害整筆打在機體上（damage 的後半；amount 是算好的量，生命類是扣過護甲與倍率的、感載類是算好的感載）：
+   * 機體扣 min(耐久, amount)、溢出丟掉（W1）→ 記一拍 hull → 發 hull.hit → 歸零就發 hull.break、dropHull('break') →
+   * 回灌照 backlash（hull.hit 的處理函式改過的照改過的）四捨五入加在本人的感載上（exact、不帶沉溺）。
+   * 傷害類型的 on_hit 狀態不上身（打在機體上，不是本人）。回傳實際扣掉的（track: hull）；扣不到（0）回傳 none。
+   */
+  private soakHull(target: BattleUnit, hull: BattleHull, amount: number, typeId: DamageType, by: BattleUnit | undefined, o: { hullPart?: string; crit?: boolean }): { dealt: number; track: AttackResult['track'] } {
+    const type = damageTypeOf(this.k.content, typeId)
+    const soaked = Math.max(0, Math.min(hull.hp.now, Math.round(amount)))
+    if (soaked <= 0) {
+      this.say(`${unitTag(target)} 的${hull.name}擋下了這一擊。`, 'hull', { target: target.id, type: typeId, amount: 0, left: hull.hp.now })
+      return { dealt: 0, track: 'none' }
+    }
+    hull.hp.now -= soaked
+    if (by) by.uses.threat = (by.uses.threat ?? 0) + soaked
+    this.say(`${unitTag(target)} 的${hull.name}受到 ${soaked} 點${type.name}傷害（剩 ${hull.hp.now}）。`, 'hull', { target: target.id, type: typeId, amount: soaked, left: hull.hp.now, ...(by ? { by: by.id } : {}) }, by)
+    this.k.battle.emit('hull.hit', { run: this, unit: target, ...(by ? { by } : {}), amount: soaked, type: typeId, ...(o.hullPart !== undefined ? { part: o.hullPart } : {}), crit: !!o.crit })
+    // 回灌的比例在 hull.hit 之後讀（電磁讓回灌升一檔的處理函式改的算進這一下）；拿下機體之後還是照這一具的比例
+    const ratio = hull.backlash
+    if (hull.hp.now <= 0 && target.hull === hull) {
+      this.k.battle.emit('hull.break', { run: this, unit: target, ...(by ? { by } : {}) })
+      this.dropHull(target, 'break')
+    }
+    const back = Math.round(soaked * ratio)
+    if (back > 0) this.addLoad(target, back, undefined, { exact: true, label: '回灌' })
+    return { dealt: soaked, track: 'hull' }
   }
 
   /**
@@ -917,6 +962,8 @@ export class BattleRun implements BattleView {
     const tag = how === 'subdued' ? 'subdue' : how === 'surrendered' ? 'surrender' : how === 'fled' ? 'flee' : how === 'jacked_out' ? 'jack_out' : how === 'pinned' ? 'pin' : 'down'
     if (how !== 'burnout') this.say(`${unitTag(u)} ${words[how] ?? '退出了戰鬥'}。`, tag, { target: u.id, how, rank: u.rank, side: u.side, ...(by ? { by: by.id } : {}) }, by)
     else this.say(`${unitTag(u)} 倒下了。`, 'down', { target: u.id, how, rank: u.rank, side: u.side, ...(by ? { by: by.id } : {}) }, by)
+    // 開著機體的人退出：機體跟著拿下（dev/adr/0021 第一節）。發的時候 out 已經記了，處理函式對他加感載不會再讓他過載一次
+    if (u.hull) this.dropHull(u, 'out')
     // 操作者退出（COMBAT_SYSTEM 9.1 節；dev/adr/0015 第三節）：他的東西，autonomous 的沒有操作者、自己動（自律）；其餘的停機
     for (const o of this.battle.overlays) {
       if (o.owner !== u.id || o.down) continue
@@ -1130,13 +1177,119 @@ export class BattleRun implements BattleView {
     } else if (standing(this.battle, 'foe') === 0) this.finish('win', '敵人全部倒下或退出：勝利。')
   }
 
-  /** 這場戰鬥分出結果了（勝、敗、脫離、投降，或功能自己的結果）。之後不再有人行動；結束的報告由外殼提交。 */
+  /**
+   * 這場戰鬥分出結果了（勝、敗、脫離、投降，或功能自己的結果）。之後不再有人行動；結束的報告由外殼提交。
+   * 還掛著機體的人在這裡拿下（dropHull(u, 'battle_end')；在 battle.result 與結果那一拍之後）：結束的處理函式（k.battle.onEnd）看到的單位已經沒有機體、
+   * 武器是原本的，功能在 hull.end 記下的東西（unit.ext）跟著戰鬥狀態走到那裡（dev/adr/0021 第一節）。
+   */
   finish(outcome: string, text: string): void {
     if (this.battle.result) return
     this.battle.result = { outcome, text }
     for (const u of Object.values(this.battle.units)) delete u.watch
     this.k.battle.emit('battle.result', { run: this, outcome })
     this.say(text, 'battle.end', { outcome })
+    for (const u of Object.values(this.battle.units)) if (u.hull) this.dropHull(u, 'battle_end')
+  }
+
+  // ---- 機體（機甲、內海的構裝體；COMBAT_SYSTEM 9.3、9.4 節；dev/adr/0021 第一節） ----
+
+  /**
+   * 掛上一具機體（啟動機甲、構裝體；開場就掛著的墳場殘骸也用它）：記下單位原本的武器與手上那一把（hull.saved），
+   * 換成 init.weapons（手上拿第一把）；沒給武器時，有生命那一條的戰場（現實）是一把拳頭（hullFist：近戰 2d6 物理），內海就是沒有武器。
+   * 記一拍 hull（data: { target, mount: true, name, hp: { now, max } }；text 可以換掉那一句），再發 hull.mount。回傳掛上去的那一筆（就是 u.hull）。
+   * 已經有機體、已經退出、戰鬥已經分出結果、格式不對（耐久至少 1、回灌 0～1……）都丟錯：條件由啟動的功能先查（灰掉的原因是它的事）。
+   */
+  mountHull(u: BattleUnit, init: BattleHullInit, o: { text?: string } = {}): BattleHull {
+    if (u.hull) throw new Error(`${u.name} 已經有機體了（${u.hull.name}）`)
+    if (u.out || this.over) throw new Error(`${u.name} 不在戰鬥裡，掛不上機體`)
+    const bad = hullInitProblems(init)
+    if (bad.length) throw new Error(`機體的格式不對：${bad.join('；')}`)
+    const { weapons, ...rest } = clone(init)
+    const hull: BattleHull = { ...rest, saved: { weapons: u.weapons, wield: u.wield } }
+    u.weapons = weapons?.length ? weapons : this.mode.tracks.includes('hp') ? [hullFist(u)] : []
+    u.wield = 0
+    u.hull = hull
+    this.say(o.text ?? `${unitTag(u)} 啟動了${hull.name}（機體 ${hull.hp.now}／${hull.hp.max}）。`, 'hull', { target: u.id, mount: true, name: hull.name, hp: { now: hull.hp.now, max: hull.hp.max } }, u)
+    this.k.battle.emit('hull.mount', { run: this, unit: u, hull })
+    return hull
+  }
+
+  /** 正在拿下機體的單位（dropHull 的處理函式裡又叫到同一個單位的 dropHull 時不重複）。不是戰鬥狀態，不存檔。 */
+  private dropping = new Set<string>()
+
+  /**
+   * 拿下機體：why 是 time（時間到）、break（歸零）、manual（自己解除）、eject（逃生艙）、out（機師退出）、battle_end（戰鬥結束）之一，別的值丟錯。
+   * 沒有機體什麼都不做。先記一拍 hull（data: { target, end: why }；text 可以換掉那一句），再發 hull.end（**這時 u.hull 還在**、武器還是機甲的），
+   * 然後把武器換回記下的（hull.saved；直接寫在單位上、沒有經過 mountHull 的機體不動武器）、拿掉 u.hull。
+   * 同一個單位的 dropHull 在 hull.end 的處理函式裡又被叫（損毀的感載讓機師昏過去而退出）時不重複發。
+   */
+  dropHull(u: BattleUnit, why: HullEndWhy, o: { text?: string } = {}): void {
+    if (!(HULL_END_REASONS as readonly string[]).includes(why)) throw new Error(`dropHull 的原因只能是 ${HULL_END_REASONS.join('、')}，不是 ${String(why)}`)
+    const hull = u.hull
+    if (!hull || this.dropping.has(u.id)) return
+    const words: Record<HullEndWhy, string> = {
+      time: `${unitTag(u)} 的${hull.name}時間到，解除了。`,
+      break: `${unitTag(u)} 的${hull.name}損毀，解除了。`,
+      manual: `${unitTag(u)} 解除了${hull.name}。`,
+      eject: `${unitTag(u)} 從${hull.name}彈射出來。`,
+      out: `${unitTag(u)} 的${hull.name}跟著解除了。`,
+      battle_end: `${unitTag(u)} 的${hull.name}隨著戰鬥結束解除了。`,
+    }
+    this.say(o.text ?? words[why], 'hull', { target: u.id, end: why }, u)
+    this.dropping.add(u.id)
+    try {
+      this.k.battle.emit('hull.end', { run: this, unit: u, why, hull })
+    } finally {
+      this.dropping.delete(u.id)
+    }
+    // 處理函式已經把它換掉了（不該這樣做；保險起見只拿掉同一具）
+    if (u.hull !== hull) return
+    if (hull.saved) {
+      u.weapons = hull.saved.weapons
+      u.wield = hull.saved.wield >= 0 && hull.saved.wield < u.weapons.length ? hull.saved.wield : 0
+    }
+    delete u.hull
+  }
+
+  /**
+   * 改機體的幾個欄位：只收 stalled、open、backlash、off、turns、ap、ext（其他鍵丟錯；沒有機體丟錯）。
+   * 值是 undefined 的拿掉那個欄位（turns 拿掉就是不再倒數）；stalled、open 是 false、off 是空的也拿掉。ext 是淺層合併（值是 undefined 的鍵拿掉）。
+   * 不記拍：給玩家看的話由呼叫的人說。回傳改好的那一筆。
+   */
+  patchHull(u: BattleUnit, patch: HullPatch): BattleHull {
+    const hull = u.hull
+    if (!hull) throw new Error(`${u.name} 沒有機體`)
+    const bad = hullPatchProblems(patch)
+    if (bad.length) throw new Error(`patchHull：${bad.join('；')}`)
+    const has = (k: keyof HullPatch) => Object.prototype.hasOwnProperty.call(patch, k)
+    for (const flag of ['stalled', 'open'] as const) {
+      if (!has(flag)) continue
+      if (patch[flag]) hull[flag] = true
+      else delete hull[flag]
+    }
+    if (has('backlash') && patch.backlash !== undefined) hull.backlash = patch.backlash
+    if (has('off')) {
+      if (patch.off?.length) hull.off = [...new Set(patch.off)]
+      else delete hull.off
+    }
+    for (const num of ['turns', 'ap'] as const) {
+      if (!has(num)) continue
+      if (patch[num] === undefined) delete hull[num]
+      else hull[num] = patch[num]
+    }
+    if (has('ext')) {
+      if (patch.ext === undefined) delete hull.ext
+      else {
+        const ext: Record<string, unknown> = { ...(hull.ext ?? {}) }
+        for (const [key, v] of Object.entries(patch.ext)) {
+          if (v === undefined) delete ext[key]
+          else ext[key] = clone(v)
+        }
+        if (Object.keys(ext).length) hull.ext = ext
+        else delete hull.ext
+      }
+    }
+    return hull
   }
 
   // ---- 先攻的順序 ----
@@ -1473,4 +1626,48 @@ export class BattleRun implements BattleView {
     this.flushWatch()
     this.checkResult()
   }
+}
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
+const isRatio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
+
+/**
+ * 一具要掛上的機體（BattleHullInit）的格式問題，一條一句；空的就是合格。run.mountHull 用它（不合格丟錯）。
+ * id、name 是字串；耐久 { now, max } 是整數、max 至少 1、now 在 1～max；armor 0 以上的整數；backlash 0～1；
+ * turns 1 以上的整數、ap 0 以上的整數、links 0 以上的整數（都可以不寫）；track 是 hp 或 load；tags 是字串陣列；weapons 是陣列；owner 字串；ext 物件。
+ */
+export function hullInitProblems(init: unknown): string[] {
+  if (!isRecord(init)) return ['機體要是一個物件']
+  const p: string[] = []
+  if (typeof init.id !== 'string' || !init.id) p.push('要有 id')
+  if (typeof init.name !== 'string' || !init.name) p.push('要有名字')
+  const hp = init.hp
+  if (!(isRecord(hp) && isInt(hp.now) && isInt(hp.max) && hp.max >= 1 && hp.now >= 1 && hp.now <= hp.max)) p.push('耐久要是 { now, max } 的整數（max 至少 1，now 在 1 到 max 之間）')
+  if (!(isInt(init.armor) && init.armor >= 0)) p.push('armor（護甲加值）要是 0 以上的整數')
+  if (!isRatio(init.backlash)) p.push('backlash（回灌）要是 0～1 的數字')
+  if (init.turns !== undefined && !(isInt(init.turns) && init.turns >= 1)) p.push('turns 要是 1 以上的整數')
+  if (init.ap !== undefined && !(isInt(init.ap) && init.ap >= 0)) p.push('ap 要是 0 以上的整數')
+  if (init.links !== undefined && !(isInt(init.links) && init.links >= 0)) p.push('links 要是 0 以上的整數')
+  if (init.track !== undefined && init.track !== 'hp' && init.track !== 'load') p.push("track 只能是 'hp' 或 'load'")
+  if (init.tags !== undefined && !(Array.isArray(init.tags) && init.tags.every((t) => typeof t === 'string'))) p.push('tags 要是字串的陣列')
+  if (init.weapons !== undefined && !(Array.isArray(init.weapons) && init.weapons.every((w) => isRecord(w) && typeof w.id === 'string' && !!w.id))) p.push('weapons 要是武器（有 id）的陣列')
+  if (init.owner !== undefined && typeof init.owner !== 'string') p.push('owner 要是功能的 id')
+  if (init.ext !== undefined && !isRecord(init.ext)) p.push('ext 要是物件')
+  for (const key of ['stalled', 'open', 'off', 'saved']) if (init[key] !== undefined) p.push(`掛上的時候不能寫 ${key}（之後用 patchHull；saved 是核心專用）`)
+  return p
+}
+
+/** run.patchHull 收的一筆改動的格式問題，一條一句；空的就是合格。不收的鍵、型別不對的值都列出來。 */
+export function hullPatchProblems(patch: unknown): string[] {
+  if (!isRecord(patch)) return ['要是一個物件']
+  const p: string[] = []
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(patch, k)
+  for (const key of Object.keys(patch)) if (!(HULL_PATCH_KEYS as readonly string[]).includes(key)) p.push(`不收 ${key}（只收 ${HULL_PATCH_KEYS.join('、')}）`)
+  for (const flag of ['stalled', 'open']) if (patch[flag] !== undefined && typeof patch[flag] !== 'boolean') p.push(`${flag} 要是布林值`)
+  if (has('backlash') && !isRatio(patch.backlash)) p.push('backlash 要是 0～1 的數字（不能拿掉）')
+  if (patch.off !== undefined && !(Array.isArray(patch.off) && patch.off.every((x) => typeof x === 'string' && !!x))) p.push('off 要是武器 id 的陣列')
+  if (patch.turns !== undefined && !(isInt(patch.turns) && patch.turns >= 1)) p.push('turns 要是 1 以上的整數（拿掉就是不再倒數）')
+  if (patch.ap !== undefined && !(isInt(patch.ap) && patch.ap >= 0)) p.push('ap 要是 0 以上的整數')
+  if (patch.ext !== undefined && !isRecord(patch.ext)) p.push('ext 要是物件')
+  return p
 }

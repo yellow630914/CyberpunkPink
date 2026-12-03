@@ -31,6 +31,20 @@ function unarmed(attrs: Record<AttrId, number>, skills: Record<string, number>):
   }
 }
 
+/** 機甲的拳頭的 id（run.mountHull 沒給武器時換上的那一把）。 */
+export const HULL_FIST_ID = 'fist'
+
+/**
+ * 兩個掛點都空著的機甲啟動時只有拳頭（ITEMS 14.4 節：近戰 2d6 物理）。機甲的命中用操縱，近戰也是；傷害不加體格（ITEMS 14.1 節、W13）：
+ * 命中 = mod(反應) ＋ 操縱。只能打近身，不傷遮蔽。
+ */
+export function hullFist(u: Pick<BattleUnit, 'attrs' | 'skills'>): BattleWeapon {
+  return {
+    id: HULL_FIST_ID, name: '拳頭', class: 'melee', dice: 2, flat: 0, type: 'physical', range: [1, 1], pierce: 0,
+    hit: attrMod(u.attrs.reflex ?? 10) + (u.skills.piloting ?? 0), attr: 'reflex', skill: 'piloting', coverMult: 0, traits: ['melee'],
+  }
+}
+
 /**
  * 把一個角色變成戰鬥裡的單位（COMBAT_SYSTEM 1.2、第 3 節；CORE_RULES 第 4 節）。
  * 上限讀衍生數值（角色的功能註冊的 max_hp、load_cap、ap_max、afterglow_cap、ram_max）；沒有人註冊時照設計書的公式算。

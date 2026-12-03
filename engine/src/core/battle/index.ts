@@ -9,3 +9,5 @@ export * from './ai'
 export * from './setup'
 export * from './step'
 export * from './actions'
+// 機甲的拳頭（run.mountHull 沒給武器時換上的那一把；M6-core-hull）
+export { HULL_FIST_ID, hullFist } from './units'

@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/pending/**/*.test.ts'],
+    // 下游的驗收測試都做完、tests/pending 是空的時候照樣算過（M6-core-hull 把最後一個 B009 搬走之後）
+    passWithNoTests: true,
     testTimeout: 10000,
   },
 })

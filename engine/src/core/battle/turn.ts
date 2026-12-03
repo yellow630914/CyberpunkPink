@@ -67,9 +67,11 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   u.uses.turns = (u.uses.turns ?? 0) + 1
   if (!first) {
     // 帶著 noRegen 的狀態（閃斷：RAM 不回復）的人，那幾池這個回合不回；其餘照常。沒用完的留到下回合，不超過上限
-    // 行動點與 RAM 的修正：義體、藥、裝備、構裝給的正值合計全身最多 +1（regenTotal；CRAFTING 5.5 節、dev/adr/0019 P13），其他來源與負值照算
+    // 行動點與 RAM 的修正：義體、藥、裝備、構裝給的正值合計全身最多 +1（regenTotal；CRAFTING 5.5 節、dev/adr/0019 P13），其他來源與負值照算。
+    // 機體的行動點加值（hull.ap；機甲每回合多回 2 點）不算在那 +1 裡（COMBAT_SYSTEM 9.3 節明寫的例外），停機時不給；一樣夾在 ap.max（dev/adr/0021 第一節）
     const frozen = new Set(u.statuses.flatMap((s) => run.statusRule(s.id).noRegen ?? []))
-    if (!frozen.has('ap')) u.ap.now = Math.min(u.ap.max, u.ap.now + Math.max(0, u.ap.regen + regenTotal(run.mods('ap_regen', u))))
+    const hullAp = u.hull && !u.hull.stalled ? (u.hull.ap ?? 0) : 0
+    if (!frozen.has('ap')) u.ap.now = Math.min(u.ap.max, u.ap.now + Math.max(0, u.ap.regen + regenTotal(run.mods('ap_regen', u)) + hullAp))
     for (const [key, p] of Object.entries(u.pools)) if (!frozen.has(key)) p.now = Math.min(p.max, p.now + (key === 'ram' ? Math.max(0, p.regen + regenTotal(run.mods('ram_regen', u))) : p.regen))
   }
   // 感載每回合自然消退：現實是 2 ＋ mod(意志)（CORE_RULES 4.2 節）；戰場寫了 decayStat（內海）是 decayBase（0）＋ 單位的 decay（衍生數值 net_load_decay：甲板的散熱、技能、構裝、藥、狀態）、
@@ -106,13 +108,10 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
     if (u.out) break
   }
   tickStatuses(run, 'turn_start', u.id, (st) => !carried.has(st))
-  // 機體的時間（機甲持續「2 ＋ 同步」回合）：時間到正常解除
-  if (u.hull?.turns !== undefined && !u.out) {
+  // 機體的時間（機甲持續「2 ＋ 同步」回合）：停機時不倒數（停的那一回合不算；COMBAT_SYSTEM 9.4 節），到 0 正常解除（dropHull 'time'）
+  if (u.hull?.turns !== undefined && !u.hull.stalled && !u.out) {
     u.hull.turns -= 1
-    if (u.hull.turns <= 0) {
-      run.say(`${unitTag(u)} 的${u.hull.name}時間到，解除了。`, 'hull', { target: u.id, end: 'time' })
-      delete u.hull
-    }
+    if (u.hull.turns <= 0) run.dropHull(u, 'time')
   }
   if (u.out || run.over) return false
   if (lost) {
