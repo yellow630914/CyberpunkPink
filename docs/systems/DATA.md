@@ -958,6 +958,8 @@
 | `series` | 系列的 id（暫定）：同型號的二到三級是一個系列，升級找下一級用；沒寫是骨架 id 去掉尾巴的 `_級數` |
 | `stock` | 出廠的武器 id |
 
+存檔裡的每一具機甲有一個 `where`（在哪裡：背著、載具、車庫、整備坑、`seized` 等）。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 可以改 `where`、`seized`、`core`（臨檢的 `seize` 變更就是用它）。
+
 機甲武器（ITEMS 14.4 節）是內容種類 `mech_weapon`，一件一筆（暫定，M6-mech）：
 
 | 欄位 | 內容 |
@@ -1194,7 +1196,7 @@
 | `sheets` | 這個模板的每一張圖，照一個副本串的順序（例：大廳、目標樓層、頂層）。單張的模板只有一筆 |
 | `sheets[].id`、`name`、`size` | 這一張的 id（模板裡不重複）、名字、寬與高。`size` 和模板的 `size` 一樣 |
 | `layout` | 字串陣列，一列一個字串，每個字串的長度都是寬；一格一個字元，字元照 `legend` |
-| `legend` | 選填。字元到種類的對照，只寫和預設不同的；預設的對照是 COMMISSION_MAPS 1.1 節的表（`#` 牆、`.` 地板、`,` 戶外、`~` 水、`+` 門、`%` 要條件的門、`=` 窗、`^` 通風口、`<` `>` 樓梯、`H` 電梯、`O` 掩體、`o` 半掩體、`*` 人群、`$` 保險箱、`&` 人質、`E T D C G S K X` 標記、`1`～`9` 遭遇點） |
+| `legend` | 選填。字元到種類的對照，只寫和預設不同的；預設的對照是 COMMISSION_MAPS 1.1 節的表（`#` 牆、`.` 地板、`,` 戶外、`~` 水、`+` 門、`%` 要條件的門、`=` 窗、`^` 通風口、`<` `>` 樓梯、`H` 電梯、`O` 掩體、`o` 半掩體、`*` 人群、`$` 保險箱、`&` 人質、`E T D C G S K X` 標記、`M` 遭遇、`P` 陷阱、`L` 藏貨、`R` 安全點（後四個是要地與任務區域用的，見 COMMISSION_MAPS 1.1 節）、`1`～`9` 遭遇點） |
 | `zones`、`zone_names` | 和 `layout` 一樣大的字串陣列；小寫字母是區塊，`#` 是牆，`~` 是水。`zone_names` 是每個字母的名字 |
 | `cells` | 每個標記一筆：`id`（照「由上到下、由左到右」編號，`E1`、`T2`、`$1`、`&1`）、`at`（[x, y]，左上角是 [0, 0]）、`mark`、`name`。控制面板 `C` 也各一筆，名字寫成「<區塊>的控制面板」（範圍跨幾區時用面板所在的那一區）。入口另外有 `kind` 與 `need`（寫法同 COMMISSION_TEMPLATES 的 `entries[].need`：基本功與 `dc_plus`、`item`、`scouted`、`any`） |
 | `spots` | 遭遇點：`id` 是模板的編號（`!1`）、`at`、`cover`（`dense`、`medium`、`sparse`、`one_sided`，或八格逐格寫） |
@@ -1540,12 +1542,22 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|---|
 | `block` | `{ where: "block", block: "<街區 id>", facility?: "<設施 id>" }` | 主角站在那個街區（設施上）。`facility` 是**那個街區 `facilities` 的鍵**（版面上 F 標記的 id），不是設施種類（暫定，M6-core-seams） |
 | `bridge` | `{ where: "bridge", bridge: "<橋接區 id>" }` | 主角在那個橋接區 |
-| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個要地（那一層）。`floor` 兩種寫法都收（暫定，W93）：整數是這個要地的第幾層（從 1 起）、字串是那一層的 id（＝地圖那一張的 id，也是要地 `floors[].id`）；跨層寫陣列（任一層都算），範圍 `B1～B2` 寫成 `["B1", "B2"]`。`marker` 選填，指到那一層裡的一格，要和單一的 `floor` 一起寫。**暫定：M6-sites 做（要地做成多層地圖，使用者 2026-12-03 裁決）** |
-| `area` | `{ where: "area", area: "<任務區域 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子；`floor`、`marker` 的寫法同 `site`。**暫定：M6-sites 做（任務區域做成地下城地圖，舊的 UI 地下城搬進引擎）** |
-| `net` | `{ where: "net", net: "<網內街區、固定子網或群落的 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 主角（化身）在那裡。`net` 的 id 有三種（暫定，W97）：網內街區（`block`，照舊比主角的所在街區）、固定子網（內容種類 `net_map`，見下面）、群落（有 `colony` 的 `net_site`）；撞名是載入錯誤。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。固定子網與群落可以寫 `floor`（從 1 起，前面接的生成路線不算），網內街區不能寫 `floor`、`marker`。**暫定：M6-sites 做（新增內容種類「固定子網」，手做的網內地圖，有自己的 id）** |
+| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個要地（那一層）。`floor` 整數、字串、陣列三種都收：整數是這個要地的第幾層（從 1 起，照 `place.sheets` 的順序）、字串是那一層的 id（＝地圖那一張的 id，也是要地 `floors[].id`）；跨層寫陣列（任一層都算，空陣列不成立），範圍 `B1～B2` 寫成 `["B1", "B2"]`。`marker` 選填，指到那一層裡的一格（`3F（帳房）` 這種寫成 `floor` 加 `marker`），要和單一的 `floor`（一個整數或一個樓層 id，不是陣列）一起寫。引擎的 `placeMatch` 只比要地與樓層，**`marker` 不比**：它沒有地圖內容，認不出標記在哪，由回答格子的功能（`k.grid.usesOf` 拿得到站的那個標記）自己比 |
+| `area` | `{ where: "area", area: "<任務區域 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子；`floor`、`marker` 的寫法同 `site`（`marker` 同樣由回答格子的功能自己比） |
+| `net` | `{ where: "net", net: "<網內街區、固定子網或群落的 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 主角（化身）在那裡。`net` 的 id 兩種寫法：**固定子網 id**（內容種類 `net_map`，見下面）與**群落**（有 `colony` 的 `net_site`，id 就是那一筆的 id）；網內街區（`block`，照舊比主角的所在街區）也寫在 `net`，三者之間 id 不能撞名，撞名是載入錯誤。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。固定子網與群落可以寫 `floor`、`marker`（`floor` 從固定的第一張起算，前面接的生成路線不列在樓層裡，人還在路上時不成立）；網內街區只有一層，寫 `floor`、`marker` 是載入錯誤 |
 | `npc` | `{ where: "npc", npc: "<npc id>" }` | 跟著人走：那位 NPC 此刻所在的地方（照她的日子），或她在隊上時任何地方。路線與時段寫在條件的 `hours`／`weekday` 裡，不另寫 |
 
-**地點的內容種類**（暫定，M6-sites；依據 ADR 0021 W93～W113。任務點的 `at` 指到的那三種地方各有一種內容。三種都是「`map` 指一張 `special_map`，樓層就是那張地圖的 `sheets`」的慣例：載入時查 `at` 的 `floor`、`marker` 就查這張地圖）：
+**地圖實例的地點 `MapInstance.place`**：地點（要地、任務區域、固定子網與群落）是多層地圖，開地圖時（`openMap` 的 `place` 選項，`map.open` 的實例）要帶這一份，引擎才認得「人在哪一處的哪一層」：
+
+| 欄位 | 內容 |
+|---|---|
+| `where` | `site`、`area`、`net` 三選一，對到 `at.where` |
+| `id` | 地點的 id（非空字串） |
+| `sheets` | 這個地點的樓層，照順序（第 1 層、第 2 層……）的圖 id；非空、不重複，而且每一張都是這份實例的地圖定義裡的圖。`openMap` 沒寫時是地圖定義的全部 `sheets`；固定子網前面接的生成路線不列在裡面 |
+
+站的那一張在 `place.sheets` 裡時，引擎給出 `{ where, id, floor, sheet }`（`placeOf`；`floor` 從 1 起，不在裡面時沒有），`at` 的 `site`、`area`、`net` 都用它比。`net` 沒寫 `floor` 而且主角的所在街區就是那個 id 時，照舊算網內街區成立。`map.open` 與讀檔都檢查 `place` 的形狀（讀檔讀不到內容，「`sheets` 是定義的圖」只在 `map.open` 擋）。
+
+**地點的內容種類**（依據 ADR 0021 W93～W113。任務點的 `at` 指到的那三種地方各有一種內容。三種都是「`map` 指一張 `special_map`，樓層就是那張地圖的 `sheets`」的慣例：載入時查 `at` 的 `floor`、`marker` 就查這張地圖）：
 
 | 內容種類 | 欄位概要 |
 |---|---|
@@ -1553,6 +1565,22 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`kind: area`，1～4 張，使用者 2026-12-03）；`entrance`（`{ block, facility }`）；`requires?`；`light`（`dark` \| `lit` \| `night`）；`refresh`（`{ mode: never \| leave \| days, days? }`）；`encounters`、`traps`、`caches`（鍵是版面上 `M`、`P`、`L` 標記的 `kind`：遭遇 `{ foes, faction?, cover? }`、陷阱 `{ name?, check?, fail, fight? }`、藏貨 `{ give }` 或 `{ table }`）。版面另有安全點 `R`、入口 `E`（只在第 1 層） |
 | `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設智識＋調查）、`light_if`（有光的條件，預設帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離入口、樓梯、安全點的距離下限） |
 | `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度）；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭 |
+
+**`at` 載入檢查的問題訊息**（`placeProblems`；先查格式，格式有問題就不查內容）：
+
+| 情況 | 訊息（`X` 是寫的 id，`<名>` 是「要地 X」「任務區域 X」「固定子網 X」「群落 X」） |
+|---|---|
+| `floor` 格式不對（空字串、空陣列、陣列裡有壞的） | floor 要是 1 以上的整數（第幾層）、樓層的 id（圖的 id），或它們的陣列 |
+| `marker` 不是非空字串 | marker 要是標記的 id（非空字串） |
+| `marker` 沒配單一的 `floor` | marker 要和單一的 floor（一個整數或一個樓層的 id，不是陣列）一起寫 |
+| `site`、`area` 沒有這種內容或查不到 | 還沒有要地的內容種類（site），查不到 X；查不到要地 X；任務區域同（查不到任務區域 X） |
+| `net` 三種內容種類都沒有人定義、或都查不到 | 還沒有網內地點的內容種類（block、net_map、net_site），查不到 X；查不到內海的固定區 X（要是網內的街區、固定子網或群落）（沒有 `colony` 的 `net_site` 不算群落） |
+| `net` 的 id 同時是兩種以上 | 網內的地名 X 同時是網內的街區、固定子網…，任務點分不出是哪一個 |
+| 街區寫了 `floor`、`marker` | X 是網內的街區，不能寫 floor、marker（街區只有一層） |
+| 查樓層與標記（有寫 `floor`、`marker` 才查地圖） | 還沒有地圖的內容種類（special_map），查不到<名>的樓層；<名>的地圖（map）查不到，不能寫 floor、marker；floor N 超出<名>的樓層（1～張數）；<名>沒有 S 這一層（有 a、b、c）；<名>的 <那一層的 id> 沒有標記 M |
+
+樓層來自那一筆的 `map`（`special_map` 的 id）的 `sheets`；群落讀 `net_site` 的 `colony.map`，沒有就讀那一筆的 `map`。
+
 
 - **地圖實例的 `place`**（暫定，W96）：要地、任務區域、固定子網、群落開出來的地圖實例帶 `place: { where: "site" | "area" | "net", id, sheets }`，`sheets` 是這個地點的樓層（照順序，是實例的圖的子集；固定子網前面接的生成路線不算）。「人在哪」只有兩個來源：`state.location`（街區、網內街區）與地圖實例的 `place`；`at` 的 `site`、`area`、固定子網只比後者。人在要地裡時 `state.location` 不變（還是門外的街區），所以 `block`、`bridge` 的任務點只在街區地圖上列出來。
 - **`site`、`area`、`net_map` 是 M6-sites 做的**（暫定）：載入時 `at` 查得到才收；拿掉那個功能時，`at` 寫了這幾種的任務點照載入慣例擋下（查不到要地／區域／固定子網）。不在這幾個種類裡的地方（店、會館、船、廳）一律寫 `block` 加 `facility`。
@@ -1822,7 +1850,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `id` 格式、唯一；前綴有登記；`line` 與前綴對得上 | 錯誤 |
 | 任務點 `id` 線內唯一；選項 `label` 在同一個任務點內唯一；`choice` 的選項 2～4 個 | 錯誤 |
 | `start.kind` 是七種之一，必填的欄位都在（`npc` 的 npc id、`board` 的 `text` 與 `district`／`block`、`rogue` 的流竄 AI id 存在；`text` 不超過 `board_text_max`） | 錯誤 |
-| `at` 的各種 id 查得到（街區、橋接區、要地與樓層、任務區域、固定區、NPC）；`net` 不是隨機生成的地圖 | 錯誤 |
+| `at` 的各種 id 查得到（街區、橋接區、要地與樓層、任務區域、固定區、NPC）；`net` 不是隨機生成的地圖；`net` 的 id 在街區、固定子網、群落三者之間不撞名；`floor`、`marker` 解得出來（見下面的問題訊息） | 錯誤 |
 | 動作欄位齊全：`check` 的屬性、基本功是 1.1 節的 id、`dc` 是整數；`combat` 的 `foes` 都存在；`commission` 的委託存在、那份委託的 `series` 是這條線的 id | 錯誤 |
 | `foes` 沒有帶 `npc` 欄位指向固定 NPC 的敵人（替身規則） | 錯誤 |
 | 條件與效果都在清單內、參數合法（親密度的 npc id、勢力 id、`counters` 的計數器有宣告、`min`／`max`／`eq` 在計數器的範圍內，不可能成立的條件算錯誤） | 錯誤 |
