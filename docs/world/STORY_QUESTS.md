@@ -9,14 +9,14 @@
 
 ### 1.1 格式
 
-沿用 ElondiaRPG：一條線＝**開頭**＋一串**任務點**＋**完成報酬**。任務點只寫「在哪、什麼條件出現、發生什麼、結果設定哪些旗標」。
+沿用 ElondiaRPG：一條線＝**開頭**＋一串**任務點**＋**完成報酬**。任務點只寫「在哪、什麼條件出現、發生什麼、結果設定哪些旗標」。欄位的完整定義、存檔形狀與載入時的檢查在 [DATA](../systems/DATA.md) 第 14 節；下表與第 10 節的樣本以那一節為準。
 
 | 欄位 | 這裡的值 |
 |---|---|
-| `start.kind` | `npc`（某人在身邊）、`block`（走進某街區）、`auto`（條件成立就開始）、`event`（街頭事件帶出來）、`board`（牆報）、`rogue`（流竄 AI 開口） |
+| `start.kind` | `npc`（某人在身邊）、`block`（走進某街區）、`auto`（條件成立就開始）、`event`（街頭事件帶出來）、`board`（牆報）、`rogue`（流竄 AI 開口）；親密任務線與一夜情的第 1 步另有 `bond`（`bond` 觸發點擲到，[BOND_QUESTS](../content/BOND_QUESTS.md) 1.1 節；DATA 14.3 節） |
 | `at.where` | `block` 街區、`bridge` 橋接區、`site` 要地（加 `floor`）、`area` 地下城式的任務區域（[SITES](SITES.md) 第 11 節）、`net` 內海的固定區或固定子網、`npc` 跟著人走 |
-| `kind` | `story` 劇情、`check` 檢定、`combat` 現實戰鬥、`netfight` 網內戰鬥、`opinion` 腳本化的輿論戰（一張固定的棋盤，[OPINION](../systems/OPINION.md) 第 3 節）、`choice` 選擇 |
-| 條件 | `flags`、`flags_none`、`flags_any`、`counters`，加上這個世界的：`rep`（街頭信譽的階）、`immersion`（沉溺）、`intimacy`（個人的親密度，[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 7.1 節）、`favor`／`hostility`（勢力的好感與敵對值）、`city_event`（正在發生的城市大事，[LIFE](LIFE.md) 8.2 節）、`weekday`、`hours` |
+| `kind` | `story` 劇情、`check` 檢定、`combat` 現實戰鬥、`netfight` 網內戰鬥、`opinion` 腳本化的輿論戰（一張固定的棋盤，[OPINION](../systems/OPINION.md) 第 3 節）、`choice` 選擇、`commission` 委託副本 |
+| 條件 | `flags`、`flags_none`、`flags_any`、`counters`，加上這個世界的：`rep`（街頭信譽的階）、`immersion`（沉溺）、`affinity`（個人的親密度，[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 7.1 節）、`favor`／`hostility`（勢力的好感與敵對值）、`city_event`（正在發生的城市大事，[LIFE](LIFE.md) 8.2 節）、`weekday`、`hours` |
 
 - 任務點可以帶選填欄位 `feed`（動態牆的貼文）：格式與觸發規則照 [DATA](../systems/DATA.md) 第 4 節；寫在任務點上的貼文，玩家走完那一點才出現。
 - 任務點可以要求**隊友在場**（`allies`）：夥伴在隊上時才出現的選項，是關係線與主線交會的地方。
@@ -272,13 +272,13 @@
   "nodes": [
     { "id": "audit", "title": "稽核", "kind": "check",
       "at": { "where": "net", "net": "hizakura_bank_hive" },
-      "requires": { "flags": ["fx_lian_ledger_seen"], "intimacy": { "npc_lian": 40 } },
+      "requires": { "flags": ["fx_lian_ledger_seen"], "affinity": { "npc_lian": { "min": 40 } } },
       "check": { "attr": "intellect", "skill": "interface", "dc": 13 },
       "success": { "set_flags": ["fx_lian_hidden"] },
       "fail": { "set_flags": ["fx_lian_failed"], "counters": { "contract": 1 } } },
     { "id": "buyback", "title": "買回", "kind": "choice",
       "at": { "where": "block", "block": "hive_atrium_market" },
-      "requires": { "flags": ["fx_lian_hidden"], "intimacy": { "npc_lian": 60 } },
+      "requires": { "flags": ["fx_lian_hidden"], "affinity": { "npc_lian": { "min": 60 } } },
       "options": [
         { "label": "四號塔", "success": { "set_flags": ["fx_lian_bought", "fx_lian_bought_t4"], "counters": { "hizakura": -1 }, "complete": true } },
         { "label": "九號塔", "success": { "set_flags": ["fx_lian_bought", "fx_lian_bought_t9"], "counters": { "hizakura": -1 }, "complete": true } }
