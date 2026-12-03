@@ -36,7 +36,7 @@ export {
 } from './model'
 export type { MechExt, MechFrame, MechPartRule, MechReady, MechRules, MechWeaponDef } from './model'
 export { ACTIVATE_ROUND, BASELINE_ATTACK_SCORE, MAIN_GUN_SCORE, mainGunScore } from './ai'
-export { MECH_TRAITS, TRAIT_DEFAULTS, hullTraits, traitIds, traitParams } from './traits'
+export { MECH_TRAITS, TRAIT_DEFAULTS, hullTraits, peekAi, traitIds, traitParams } from './traits'
 export type { MechAiExt, MechTraitId } from './traits'
 export { STAND_DOWN_KEY } from './counter'
 export { mechView } from './view'
@@ -50,7 +50,7 @@ export { STOW_ACTION, TAKE_ACTION, UNSTOW_ACTION, hasVehicle, serviceHere, stowB
 export { START_CHECKS, hullMax, ownView } from './ownview'
 export type { OwnMechView, StartCheck } from './ownview'
 // 整備與備援路線（M6-mech-garage）
-export { CLEAR } from './own'
+export { CLEAR, seizedText } from './own'
 export { DEFAULT_GARAGE_RULES, SERVICES, SERVICE_NAME } from './garage_rules'
 export type { GarageRules, Service } from './garage_rules'
 export { UPKEEP_PREFIX, upkeepDue, upkeepId, upkeepLines } from './upkeep'
