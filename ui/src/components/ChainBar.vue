@@ -28,8 +28,8 @@ const STATUS: Record<StepStatus, string> = { waiting: '等待', running: '進行
 
 <style scoped>
 .chainbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
-.cs { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px 8px; border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--kc, var(--line-2)); font-size: var(--fs-fine); font-weight: 800; }
+.cs { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--kc, var(--line-2)); font-size: var(--fs-fine); font-weight: 800; }
 .cs .stt { color: var(--kc, var(--ink-3)); }
 .cs.done { --kc: var(--ok); } .cs.running { --kc: var(--a); } .cs.failed { --kc: var(--hp); } .cs.fallback { --kc: var(--ap); } .cs.skipped { opacity: .55; }
-.acts { display: inline-flex; gap: 4px; }
+.acts { display: inline-flex; gap: var(--space-2); }
 </style>

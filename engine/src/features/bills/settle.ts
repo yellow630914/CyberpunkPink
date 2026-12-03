@@ -24,7 +24,7 @@ const draftOf = (state: GameState, action: string, changes: Change[], result: st
 
 /** 掛點收到的那一份：把只有這個功能自己用的欄位拿掉。 */
 const settledOf = (l: PlanLine): SettledLine => ({
-  id: l.id, owner: l.owner, name: l.name, kind: l.kind, amount: l.amount, order: l.order, pay: l.pay, paid: l.paid, unpaid: l.unpaid, ...(l.skipped ? { skipped: true as const } : {}), ...(l.skipped && l.why ? { why: l.why } : {}),
+  id: l.id, owner: l.owner, name: l.name, kind: l.kind, amount: l.amount, order: l.order, pay: l.pay, ...(l.detail ? { detail: l.detail } : {}), paid: l.paid, unpaid: l.unpaid, ...(l.skipped ? { skipped: true as const } : {}), ...(l.skipped && l.why ? { why: l.why } : {}),
 })
 
 function lineText(l: PlanLine): string {

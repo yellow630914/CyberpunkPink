@@ -45,5 +45,5 @@ function dissect(key: string) {
 </template>
 
 <style scoped>
-.opt { margin-bottom: 6px; align-items: center; }
+.opt { margin-bottom: var(--space-3); align-items: center; }
 </style>

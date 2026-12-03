@@ -13,7 +13,9 @@ import { Game, FakeProvider, toMinutes } from '@engine/src'
 import type { Feature, Kernel } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { bringOptions, opinionView, outsourceChance, playCard, readWar } from '@engine/src/features/opinion'
+import { DEFAULT_OPINION_RULES, bringOptions, opinionView, outsourceChance, playCard, readWar } from '@engine/src/features/opinion'
+import { makeActor } from '@engine/src/testkit'
+import { useUi } from '../../src/stores/ui'
 import { defeatView } from '@engine/src/features/defeat'
 import { useEngine } from '../../src/stores/engine'
 import { DEMO_OP_OFFER, DEMO_TOPIC, demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
@@ -30,7 +32,7 @@ import PrepPanel from '../../src/components/opinion/PrepPanel.vue'
 import SelfStart from '../../src/components/opinion/SelfStart.vue'
 import RunTab from '../../src/components/commission/RunTab.vue'
 import OpinionScreen from '../../src/screens/OpinionScreen.vue'
-import { combatKey } from '../../src/lib/keys'
+import { mountHeadless } from '../helpers/headlessMount'
 import { emblemOf, returnTo, windPos } from '../../src/lib/opinionView'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -243,6 +245,44 @@ describe('1 開戰前的準備', () => {
     expect(av(e).seats.length).toBe(1)
   })
 
+  it('編輯台人數：上限讀引擎的 deskOptions.max；選第三個人時沒有默默失敗，有原因；不直接改傳進來的 pick（改用 update:pick）', async () => {
+    const { e, pinia } = bare()
+    for (const id of ['m1', 'm2']) {
+      expect(e.commit({ summary: '夥伴', changes: [{ op: 'actor.add', actor: makeActor({ id, name: `夥伴${id}`, role: 'companion', gender: 'female' }) }, { op: 'party', id }] as never })).toBeNull()
+    }
+    const opts = e.opinion.desk()
+    expect(opts.length).toBe(3)
+    const max = opts[0]!.max
+    expect(max).toBe(2)
+    const pick = { desk: [] as string[], bring: [] as string[], outsource: null as string | null }
+    const frozen = JSON.stringify(pick)
+    const r = routerOf()
+    await r.push('/')
+    await r.isReady()
+    const updates: Array<typeof pick> = []
+    const m = mountHeadless(PrepPanel, { prep: e.opinion.prep(SOLO()), pick, 'onUpdate:pick': (p: typeof pick) => { updates.push(p); Object.assign(pick, p) } }, [pinia, r])
+    const ui = useUi()
+    const toast = vi.spyOn(ui, 'toast')
+    try {
+      m.setup().toggleDesk(opts[0]!.actor)
+      m.setup().toggleDesk(opts[1]!.actor)
+      expect(pick.desk).toEqual([opts[0]!.actor, opts[1]!.actor])
+      expect(toast).not.toHaveBeenCalled()
+      m.setup().toggleDesk(opts[2]!.actor)
+      expect(pick.desk).toHaveLength(max)
+      expect(toast).toHaveBeenCalledTimes(1)
+      expect(toast.mock.calls[0]![0]).toContain(String(max))
+      expect(updates).toHaveLength(2)
+      expect(JSON.stringify(updates[0])).not.toBe(frozen)
+    } finally { m.unmount(); toast.mockRestore() }
+  })
+
+  it('帶料的上限退路：沒有素材庫時 store 的 bringMax 等於引擎預設的 bring_max', () => {
+    const { e } = bare()
+    expect(e.opinion.bringMax()).toBe(e.opinion.rules().bring_max)
+    expect(DEFAULT_OPINION_RULES.bring_max).toBe(e.opinion.rules().bring_max)
+  })
+
   it('自己發起的入口：議題類型與目標勢力是引擎的清單；嫁禍多一個指定的格子；準備畫面有開戰鈕', async () => {
     const { pinia, e } = demo()
     expect(e.opinion.kinds().map((k) => k.id)).toEqual(['ignite', 'smear', 'douse', 'whitewash', 'frame'])
@@ -322,7 +362,7 @@ describe('2 棋盤、手牌、右欄', () => {
     for (let n = 0; n < 4; n++) { const k = av(e).hand.findIndex((h) => h.can); if (k >= 0) await e.opinion.play(k) }
     const v = av(e)
     expect(v.ep).toBe(0)
-    const h = await render(pinia, OpHand, { v, live: true, fakes: [], selected: null })
+    const h = await render(pinia, OpHand, { v, live: true, selected: null })
     for (const c of v.hand) {
       expect(tagOf(h, `data-card="${c.index}"`)).toContain('data-can="0"')
       expect(tagOf(h, `data-card="${c.index}"`)).toContain('aria-disabled="true"')
@@ -331,24 +371,55 @@ describe('2 棋盤、手牌、右欄', () => {
     expect(h).toContain('data-cost')
   })
 
-  it('鍵盤：按 1 出第一張手牌、空白鍵結束回合（combatKey 的對應，畫面把它接到 store 的動作）', async () => {
-    const { e } = bare()
+  it('鍵盤：掛上 OpinionScreen 之後，對 window 按 1 出第一張手牌、按空白鍵結束回合（引擎的報告多了出牌、手牌少一張、回合前進）', async () => {
+    const { e, pinia } = bare()
     await start(e)
-    expect(combatKey({ key: '1' }, { typing: false, dialogOpen: false, targeting: false })).toEqual({ type: 'ring', i: 0 })
-    expect(combatKey({ key: ' ' }, { typing: false, dialogOpen: false, targeting: false })).toEqual({ type: 'end' })
     const first = av(e).hand[0]!
+    expect(first.can, '測試局的第一張手牌要出得起').toBe(true)
     const handBefore = av(e).hand.length
-    if (first.can) {
-      expect((await e.opinion.play(0)).status).toBe('applied')
+    const r = routerOf()
+    await r.push('/')
+    await r.isReady()
+    const m = mountHeadless(OpinionScreen, {}, [pinia, r])
+    try {
+      const settle = async (cond: () => boolean): Promise<void> => { for (let i = 0; i < 50 && !cond(); i++) await new Promise((res) => setTimeout(res, 0)) }
+      const logBefore = e.opinion.log().length
+      expect(m.key('1').defaultPrevented).toBe(true)
+      await settle(() => av(e).hand.length < handBefore)
       expect(av(e).hand.length).toBe(handBefore - 1)
-    }
-    const round = av(e).round
-    expect((await e.opinion.endTurn()).status).toBe('applied')
-    expect(av(e).round).toBe(round + 1)
-    const src = readSrc('screens/OpinionScreen.vue')
-    expect(src).toContain("a.type === 'ring'")
-    expect(src).toContain('void play(a.i)')
-    expect(src).toContain("a.type === 'end'")
+      expect(e.opinion.log().length).toBeGreaterThan(logBefore)
+      const round = av(e).round
+      expect(m.key(' ').defaultPrevented).toBe(true)
+      await settle(() => av(e).round !== round)
+      expect(av(e).round).toBe(round + 1)
+      // 打字的時候（目標是輸入框）不攔
+      const input = { closest: (sel: string) => (sel.includes('input') ? input : null) }
+      const ev = Object.assign(new Event('keydown', { cancelable: true }), { key: '1' })
+      Object.defineProperty(ev, 'target', { value: input })
+      m.win.dispatchEvent(ev)
+      expect(ev.defaultPrevented).toBe(false)
+    } finally { m.unmount() }
+  })
+
+  it('結束回合那一步丟了程式錯誤之後，忙碌旗標放開：再按一次，引擎收到第二次呼叫', async () => {
+    const { e, pinia } = bare()
+    await start(e)
+    const spy = vi.spyOn(e.opinion, 'endTurn')
+    spy.mockRejectedValueOnce(new Error('程式錯誤'))
+    const r = routerOf()
+    await r.push('/')
+    await r.isReady()
+    const m = mountHeadless(OpinionScreen, {}, [pinia, r])
+    const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await new Promise((res) => setTimeout(res, 0)) }
+    try {
+      await expect(m.setup().endTurn()).rejects.toThrow('程式錯誤')
+      expect(spy).toHaveBeenCalledTimes(1)
+      const round = av(e).round
+      await m.setup().endTurn()
+      await settle()
+      expect(spy).toHaveBeenCalledTimes(2)
+      expect(av(e).round).toBe(round + 1)
+    } finally { m.unmount(); spy.mockRestore() }
   })
 
   it('結束回合之後，紀錄裡有對手這一回合做的每一步（等於那一份報告的 timeline）', async () => {

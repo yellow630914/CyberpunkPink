@@ -71,13 +71,13 @@ const destWhy = computed(() => (props.ride.dest === null ? '上車時沒有選�
 </template>
 
 <style scoped>
-.maphd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.maphd { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
-.maphd .h small { margin-left: 8px; color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
+.maphd .h small { margin-left: var(--space-3); color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .maphd .grow { flex: 1; }
 .sub { margin: 0 0 var(--space-4); color: var(--ink-2); font-size: var(--fs-sm); }
 .strip { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr)); gap: var(--space-3); }
-.strip li { display: grid; gap: 2px; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--line-2); min-width: 0; }
+.strip li { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--line-2); min-width: 0; }
 .strip li b { overflow-wrap: anywhere; }
 .strip li small { color: var(--ink-3); font-size: var(--fs-fine); }
 .strip li.past { opacity: .45; }

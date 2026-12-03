@@ -1,4 +1,4 @@
-// L6 功能 curtain 的檔期榜與月榜（CYBERSPACE 8.8 節「檔期榜」；dev/work/M5-curtain-board.md；V60 暫定；M4 對帳留下的 P57）。
+// L6 功能 curtain 的檔期榜與月榜（CYBERSPACE 8.8 節「檔期榜」；dev/work/M5-curtain-board.md；V60；M4 對帳留下的 P57）。
 //
 // 每週一 06:00：剛結束的那一週，有會員證（沒停權）、`week.index` 對得上、`week.runs` 不是空的，才結。
 //   什麼時候結（M5 收尾修正批）：time.passed 的處理函式看到的是帳單結算之前的狀態，會費沒付成而停權（bill.settled 才寫 suspended）的那個週一會看不到。

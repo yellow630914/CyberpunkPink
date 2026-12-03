@@ -74,7 +74,7 @@ const aria = computed(() => [props.label, name.value, props.item && !props.unkno
 </template>
 
 <style scoped>
-.slot { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; width: 100%; color: inherit; }
+.slot { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; width: 100%; color: inherit; }
 .frame { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1; background: var(--bg-term); border: 2px solid var(--gc); border-radius: 8px; --o: var(--bg); }
 [data-skin="net"] .frame { --o: #1E2346; }
 .sm .frame { border-radius: 6px; }
@@ -96,7 +96,7 @@ const aria = computed(() => [props.label, name.value, props.item && !props.unkno
 .slot:hover .frame { filter: brightness(1.15); }
 .slot[style*="--dye-p"] .frame { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--dye-p) 42%, var(--bg-term)) 0 48%, var(--bg-term) 78%); }
 .slot[style*="--dye-p"] .frame::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 5px; height: 3px; border-radius: 2px; background: var(--dye-s); }
-.dye { position: absolute; top: 3px; right: 12px; display: flex; gap: 2px; }
+.dye { position: absolute; top: 3px; right: 12px; display: flex; gap: var(--space-1); }
 .dye i { width: 9px; height: 9px; border-radius: 2px; box-shadow: 0 0 0 1px #0008; }
 .dye .p { background: var(--dye-p); } .dye .s { background: var(--dye-s); }
 .sm .dye i { width: 7px; height: 7px; }

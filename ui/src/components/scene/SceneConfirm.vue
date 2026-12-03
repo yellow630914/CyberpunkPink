@@ -47,6 +47,6 @@ const circleText = (c: Array<{ name: string }>): string => c.map((x) => x.name).
 .gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); overflow-y: auto; }
 .box { width: min(520px, 100%); display: grid; gap: var(--space-2); background: var(--bg-1); max-height: 100%; overflow-y: auto; }
 h3 { margin: 0; }
-p { margin: 4px 0; color: var(--ink-2); line-height: 1.7; }
-.chips { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+p { margin: var(--space-2) 0; color: var(--ink-2); line-height: 1.7; }
+.chips { display: inline-flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

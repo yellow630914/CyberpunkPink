@@ -45,6 +45,13 @@ const chosen = computed(() => targets.value.find((t) => t.id === target.value) ?
 const uploadReason = computed(() => up.value?.block ?? null)
 const sellReason = computed(() => e.media.sellBlock(props.refId))
 const dealOpts = computed(() => ({ ref: props.refId, target: target.value, take: take.value }))
+/** 談判成功後拿現金：這件料不能換現金（例：偽造的料）時引擎的 dealBlock 在 take: 'cash' 會說原因；選人情那一邊沒有擋就預設改選人情 */
+const cashWhy = computed(() => {
+  if (!chosen.value) return null
+  const why = e.media.dealBlock({ ref: props.refId, target: target.value, take: 'cash' })
+  return why !== null && e.media.dealBlock({ ref: props.refId, target: target.value, take: 'favor' }) === null ? why : null
+})
+watch(cashWhy, (why) => { if (why !== null && take.value === 'cash') take.value = 'favor' })
 const dealReason = computed(() => (target.value === '' ? '先選一個談判的對象。' : e.media.dealBlock(dealOpts.value)))
 /** 用掉幾次：上架扣 1、賣斷與談判把剩下的全部用掉（引擎寫的規則；剩幾次是引擎給的） */
 const left = computed(() => item.value?.uses ?? 0)
@@ -77,7 +84,8 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
         </label>
       </div>
       <template v-if="up && (!house || via)">
-        <p class="risk" data-upload-risk>風險 <b>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ pct(up.chance) }}）</p>
+        <p class="risk" data-upload-risk>風險 <b :class="{ 'warn-t': up.risk >= up.risk_warn }" data-risk-num>{{ up.risk }}</b>（d20 擲出 {{ up.risk }} 以下出事，機率 {{ pct(up.chance) }}）</p>
+        <p v-if="up.trouble.length" class="risk" data-upload-trouble>出事會惹到：<span v-for="t in up.trouble" :key="t.id" class="tag warn" :data-trouble="t.id" :data-kind="t.kind">{{ t.name }}</span></p>
         <ul class="lines" data-upload-lines><li v-for="(l, i) in up.lines" :key="i">{{ l }}</li></ul>
         <ul v-if="up.hit_lines.length" class="lines hit" data-upload-hit><li v-for="(l, i) in up.hit_lines" :key="i">出事的話：{{ l }}</li></ul>
       </template>
@@ -86,7 +94,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
 
     <section class="way" data-way="sell">
       <b>賣斷<Hint title="賣斷">一筆錢進帳戶，剩下的次數全部用掉，其他都沒有。</Hint></b>
-      <p class="risk" data-sell-price>{{ price === null ? '現在不能賣。' : `價錢 ${price} C$` }}</p>
+      <p class="risk" data-sell-price>{{ price === null ? '不收。' : `價錢 ${price} C$` }}</p>
       <ReasonButton :reason="sellReason" data-sell @go="doSell">賣斷（用掉剩下的 {{ left }} 次）</ReasonButton>
     </section>
 
@@ -98,7 +106,8 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
           <option value="">選對象</option>
           <option v-for="t in targets" :key="t.id" :value="t.id">{{ t.name }}（{{ t.kind === 'faction' ? '勢力' : '人' }}・DC {{ t.dc }}・成功率 {{ pct(t.chance) }}）</option>
         </select>
-        <div class="fg"><label><input v-model="take" type="radio" value="cash"> 拿現金</label><label><input v-model="take" type="radio" value="favor"> 拿人情</label></div>
+        <div class="fg"><label :class="{ 'is-unavailable': !!cashWhy }" :title="cashWhy ?? undefined" data-take-cash><input v-model="take" type="radio" value="cash" :disabled="!!cashWhy"> 拿現金</label><label><input v-model="take" type="radio" value="favor"> 拿人情</label></div>
+        <p v-if="cashWhy" class="t-fine warn-t" data-cash-why>{{ cashWhy }}</p>
         <p v-if="chosen" class="risk" data-deal-chance>對 {{ chosen.name }}：DC {{ chosen.dc }}，成功率 {{ pct(chosen.chance) }}</p>
       </template>
       <ReasonButton :reason="dealReason" data-deal @go="doDeal">談判（用掉剩下的 {{ left }} 次）</ReasonButton>
@@ -121,7 +130,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
 </template>
 
 <style scoped>
-.hd { display: flex; justify-content: space-between; gap: var(--space-3); align-items: start; }
+.hd { display: flex; gap: var(--space-3); align-items: start; }
 .hd b { overflow-wrap: anywhere; }
 .way { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 2px solid var(--line); }
 .fg { display: flex; gap: var(--space-4); align-items: center; font-size: var(--fs-sm); flex-wrap: wrap; }
@@ -133,7 +142,7 @@ const doDeal = (): Promise<void> => run(() => e.media.deal(dealOpts.value), '談
 .vias { display: grid; gap: var(--space-2); }
 .via { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-2) var(--space-3); background: var(--bg-2); cursor: pointer; }
 .via.on { box-shadow: inset 3px 0 0 var(--ap); }
-.via .tx { display: grid; gap: 2px; min-width: 0; }
+.via .tx { display: grid; gap: var(--space-1); min-width: 0; }
 .via small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

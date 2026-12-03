@@ -45,11 +45,11 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
 .ml { display: flex; align-items: center; gap: var(--space-4); min-width: 0; flex: 1; }
 .ml.spent { opacity: .45; }
 .kc { display: flex; flex-direction: column; gap: var(--space-1); flex: none; }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: 2px 8px; background: var(--c); color: var(--bg); text-align: center; white-space: nowrap; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); text-align: center; white-space: nowrap; }
 .grow { flex: 1; min-width: 0; display: grid; }
 .grow b { overflow-wrap: anywhere; }
 .grow small { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--ink-3); font-size: var(--fs-xs); }
-.q, .u { display: inline-flex; gap: 2px; flex: none; }
+.q, .u { display: inline-flex; gap: var(--space-1); flex: none; }
 .q i, .u i { width: 8px; height: 12px; background: var(--bg-3); display: block; }
 .q i.f { background: var(--ap); }
 .u i { width: 12px; height: 12px; border-radius: 50%; }

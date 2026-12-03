@@ -60,7 +60,7 @@ function buy(v: VehicleDef, used: boolean) {
         </div>
       </article>
     </div>
-    <p class="h" style="margin-top: 16px">你的車</p>
+    <p class="h" style="margin-top: var(--space-5)">你的車</p>
     <div v-if="!owned.length" class="empty-note">還沒有車。城市地圖的「自己開車」要有車才能用。</div>
     <div class="grid2">
       <div v-for="v in owned" :key="v.id" class="lrow"><span class="grow"><b>{{ v.name }}</b><small>掩體 {{ v.cover }}・養車費 {{ v.upkeep }}／週・停在{{ g.district.name }}</small></span><span class="tag hot">可以開</span></div>

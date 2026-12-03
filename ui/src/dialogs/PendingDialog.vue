@@ -6,7 +6,7 @@ import Hint from '../components/Hint.vue'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { useUi, type DialogName } from '../stores/ui'
-import type { PendingItem } from '../data/weekly'
+import type { PendingItem } from '../lib/pendingItem'
 
 /**
  * 待處理（UI 3.3 節）：要玩家回應的事。每件一列：種類的色塊、一句標題、一兩句說明、期限（橘字）、處理或稍後。
@@ -56,11 +56,11 @@ function later(p: PendingItem) {
 </template>
 
 <style scoped>
-.pend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 10px; align-items: start; padding: 10px 12px; background: var(--bg-2); }
+.pend { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3) var(--space-4); align-items: start; padding: var(--space-4) var(--space-4); background: var(--bg-2); }
 .pend.block { box-shadow: inset 3px 0 0 var(--danger); }
-.pend p { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.pend p { margin: var(--space-1) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .dir { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); font-size: var(--fs-sm); color: var(--ink-2); }
 .due { color: var(--warn); font-size: var(--fs-sm); font-weight: 800; }
-.acts { grid-column: 2 / -1; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.acts { grid-column: 2 / -1; display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
 .grow { min-width: 0; }
 </style>

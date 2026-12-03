@@ -8,7 +8,7 @@
 //   內容  bill_rule（id: default，蓋掉內建的規則數字；格式見 model.ts 的 BillRules）
 //   掛點  bill.collect、bill.settled（這個功能宣告，型別在 settle.ts；別的功能直接 hooks.on，不 import 這裡）
 //   掛鉤  time.passed（順序 10）：週一 06:00 的結算、週日 20:00 的提醒；人在副本裡（commission 活動進行中）先記成到期，出來之後的下一次才結（G3）
-//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）
+//   變更  bills.tweak、bills.extra、bills.grace、bills.debt（效果用；其餘的狀態改動走 ext）、bills.writeoff（別的功能自己付清欠款之後銷帳；home 的補繳房租用）
 //   效果  bill：{ item, amount }（這一週那一項加減，不超過那一項的一半）或 { name, amount, weeks, pay }（加一個新的項目）；
 //         grace：{ item, days }（寬限，最多 7 天）；debt：{ to, amount, rate }（一筆債，利息是表上第 5 項）
 //   條件  bill_overdue { min }：欠繳週數不少於 min（預設 1）
@@ -85,6 +85,18 @@ export const billsFeature: Feature = {
         store(state, b)
       },
       describe: (c) => `帳單寬限：${c.item}`,
+    })
+    // 銷帳（M5 收尾修正批；home 補繳房租用）：別的功能自己把欠的錢付清了，這裡把累積的欠款扣掉同一個數，下一週付清時才不會把它又轉成債（重複收）。
+    // 只動欠款（arrears），不動欠繳週數：之後照帳單自己的算法，這一週付清就歸零、解開鎖住的東西。
+    k.changes.register<Change & { amount: number }>({
+      op: 'bills.writeoff', owner: OWNER,
+      validate: (_s, c) => (isSafeInt(c.amount) && c.amount > 0 ? [] : ['amount 要是大於 0 的整數']),
+      apply(state, c) {
+        const b = readBills(state)
+        b.arrears = Math.max(0, b.arrears - c.amount)
+        store(state, b)
+      },
+      describe: (c) => `帳單：銷掉欠款 ${c.amount}`,
     })
     k.changes.register<Change & Omit<Debt, 'id'>>({
       op: 'bills.debt', owner: OWNER,

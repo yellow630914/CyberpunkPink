@@ -37,7 +37,6 @@ const from = computed(() => q('from'))
 const view = computed(() => e.opinion.view())
 const v = computed(() => activeOf(view.value))
 const end = computed(() => e.opinion.ended())
-const fakes = computed(() => e.opinion.fakes())
 const pending = computed(() => e.opinion.pending())
 const logLines = computed(() => e.opinion.log())
 const cv = computed(() => e.commission.view())
@@ -59,8 +58,8 @@ watch(() => v.value?.round, () => { mode.value = null; reserve.value = []; focus
 async function act(f: () => Promise<ActOutcome>): Promise<boolean> {
   if (working.value) return false
   working.value = true
-  const r = await f()
-  working.value = false
+  let r: ActOutcome
+  try { r = await f() } finally { working.value = false }
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在做不了。', 'warn'); return false }
   for (const n of r.notices ?? []) ui.toast(n)
   return r.status === 'applied'
@@ -262,7 +261,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 
         <section v-if="!noBoard" class="panel cut pad" :class="{ locked }">
           <p class="h">手牌（{{ v.hand.length }}）・牌庫 {{ v.deck }}・棄牌 {{ v.discard }}<span v-if="v.seats.length > 1" class="t-fine">　出牌的人：{{ actor ? e.fixer.actorName(actor) : '照順序找付得起的' }}</span></p>
-          <OpHand :v="v" :live="live" :fakes="fakes" :selected="mode?.kind === 'card' ? mode.index : null" @play="play" />
+          <OpHand :v="v" :live="live" :selected="mode?.kind === 'card' ? mode.index : null" @play="play" />
         </section>
       </template>
 
@@ -283,8 +282,8 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 .top { display: flex; align-items: center; gap: var(--space-3) var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); }
 .ttl { font-size: var(--fs-section); font-weight: var(--fw-title); }
 .grow { flex: 1; }
-.slots { display: flex; gap: 3px; flex-wrap: wrap; }
-.slots i { font-style: normal; font-size: var(--fs-fine); font-weight: 800; padding: 2px 8px; background: var(--bg-2); color: var(--ink-3); }
+.slots { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.slots i { font-style: normal; font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--bg-2); color: var(--ink-3); }
 .slots i.on { background: var(--a); color: var(--on-a); }
 .slots i.done { color: var(--ink-2); text-decoration: line-through; }
 .stage, .evt { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
@@ -297,6 +296,6 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 .logp { max-height: 360px; overflow: auto; }
 @media (max-width: 1000px) { .main { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) {
-  .op-wrap { padding: var(--space-3) 16px; gap: var(--space-3); }
+  .op-wrap { padding: var(--space-3) var(--space-5); gap: var(--space-3); }
 }
 </style>

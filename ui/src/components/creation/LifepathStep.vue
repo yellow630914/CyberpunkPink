@@ -83,7 +83,7 @@ const kinkBlock = (tag: string) => (!kinkOn(tag) && props.kinks.length >= kinkMa
 .life { background: var(--bg-2); padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
 .lh { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .lh h4 { margin: 0; }
-.inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 8px 10px; font: 600 var(--fs-md) var(--font); }
+.inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 .res { margin: 0; padding: 0; list-style: none; color: var(--ram); font-size: var(--fs-sm); font-weight: 700; display: grid; gap: var(--space-1); }
 .kinks { margin-top: var(--space-5); }
 .kbtn { flex: 1; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }

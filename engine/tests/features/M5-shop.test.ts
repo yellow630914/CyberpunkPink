@@ -839,7 +839,7 @@ describe('附帶（每週）', () => {
 // ===================================================================================================================
 
 describe('大失敗那一週', () => {
-  it('帳單報告後面接一份 shop.trouble，帶觸發點 shop_trouble（where 有 base、kind、district）；沒大失敗就沒有', () => {
+  it('帳單報告後面接一份 shop.trouble，帶觸發點 shop_trouble（where 有 base、kind、shop（店的種類，和 work 的 where.own_shop 對稱）、district）；沒大失敗就沒有', () => {
     const g = inShop()
     rosterSet.add('n_amy')
     g.commit(setManager(g.k, g.state, { npc: 'n_amy' }))
@@ -847,7 +847,7 @@ describe('大失敗那一週', () => {
     settle(g)
     const t = g.state.reports.filter((r) => r.action === 'shop.trouble')
     expect(t).toHaveLength(1)
-    expect(t[0]!.triggers).toEqual([{ point: 'shop_trouble', where: { base: 'r_shop', kind: 'bar', district: 'hive' } }])
+    expect(t[0]!.triggers).toEqual([{ point: 'shop_trouble', where: { base: 'r_shop', kind: 'bar', shop: 'bar', district: 'hive' } }])
     const ok = inShop()
     rosterSet.add('n_amy')
     ok.commit(setManager(ok.k, ok.state, { npc: 'n_amy' }))

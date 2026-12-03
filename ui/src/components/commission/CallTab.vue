@@ -155,21 +155,21 @@ async function go() {
 </template>
 
 <style scoped>
-.crew { background: var(--bg-2); padding: var(--space-3); display: grid; gap: 2px; justify-items: start; }
+.crew { background: var(--bg-2); padding: var(--space-3); display: grid; gap: var(--space-1); justify-items: start; }
 .crew.row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-items: initial; }
 .crew.row .grow { flex: 1; display: grid; min-width: 140px; }
 .crew small { color: var(--ink-3); font-size: var(--fs-fine); }
 .crew.empty { background: transparent; color: var(--ink-3); outline: 2px dashed var(--line); outline-offset: -6px; min-height: 64px; place-items: center; justify-items: center; }
-.split { display: flex; height: 30px; gap: 2px; font-size: var(--fs-fine); font-weight: 800; }
+.split { display: flex; height: 30px; gap: var(--space-1); font-size: var(--fs-fine); font-weight: 800; }
 .split span { display: grid; place-items: center; overflow: hidden; white-space: nowrap; color: var(--bg); min-width: 0; }
 .c1 { background: var(--ap); } .c2 { background: var(--warn); } .c3 { background: var(--a); color: var(--on-a) !important; } .c4 { background: var(--sink); }
 .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.chips .x { margin-left: 6px; background: none; border: 0; color: inherit; cursor: pointer; }
+.chips .x { margin-left: var(--space-3); background: none; border: 0; color: inherit; cursor: pointer; }
 .fc { width: 24px; height: 24px; display: inline-grid; place-items: center; font-weight: 900; font-size: var(--fs-fine); border-radius: 6px; background: var(--bg-3); }
 .fc.m { background: var(--ink-2); color: var(--bg); } .fc.n { background: var(--net); color: var(--bg); } .fc.o { background: var(--ep); color: var(--bg); }
 .off { opacity: .6; }
 .buy { display: flex; gap: var(--space-3); align-items: center; margin: var(--space-2) 0; }
-.buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: 5px; max-width: 100%; }
+.buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: var(--space-2); max-width: 100%; }
 .go.left { justify-content: flex-start; }
 .row-list small { display: block; }
 </style>

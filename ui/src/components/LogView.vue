@@ -38,28 +38,28 @@ defineEmits<{ (e: 'record', id: string): void }>()
 </template>
 
 <style scoped>
-.entry { padding: 14px 0 16px; border-bottom: 2px solid var(--line); }
+.entry { padding: var(--space-5) 0 var(--space-5); border-bottom: 2px solid var(--line); }
 .entry.retracted { opacity: .55; }
-.tag-retracted { margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
-.sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: 8px; }
+.tag-retracted { margin-left: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-2); color: var(--ink-3); font-weight: 800; box-shadow: inset 0 0 0 1px var(--line-2); }
+.sys { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); margin-bottom: var(--space-3); }
 .sys b { color: var(--accent); }
 .prose { line-height: var(--lh-prose); font-size: calc(17px * var(--fs-scale)); max-width: 720px; }
-.prose p { margin: 0 0 10px; }
+.prose p { margin: 0 0 var(--space-4); }
 .say { color: #F58DBA; }
-.netp { border-left: 3px solid var(--net); padding-left: 12px; font-family: var(--mono); font-size: var(--fs-ui); color: var(--ink-2); }
-.check { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bg-2); max-width: 520px; margin: 10px 0; }
-.check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: 6px 14px; display: grid; place-items: center; }
-.check .info { padding: 7px 12px; font-size: var(--fs-sm); }
-.grade { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: 4px; }
+.netp { border-left: 3px solid var(--net); padding-left: var(--space-4); font-family: var(--mono); font-size: var(--fs-ui); color: var(--ink-2); }
+.check { display: flex; align-items: stretch; border-radius: 12px; overflow: hidden; background: var(--bg-2); max-width: 520px; margin: var(--space-4) 0; }
+.check .d { background: var(--a); color: #fff; font-weight: 900; font-size: var(--fs-xl); padding: var(--space-3) var(--space-5); display: grid; place-items: center; }
+.check .info { padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
+.grade { display: inline-block; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--c); color: var(--bg); font-weight: 800; margin-left: var(--space-2); }
 .grade.fail { background: var(--hp); color: #fff; }
-.twist { color: var(--a); font-weight: 800; margin-left: 4px; }
-.chg { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.chg span { font-size: var(--fs-sm); font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
+.twist { color: var(--a); font-weight: 800; margin-left: var(--space-2); }
+.chg { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
+.chg span { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 .chg .plus { color: var(--ram); } .chg .minus { color: var(--hp); }
-.recs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.rec { display: inline-flex; align-items: center; gap: 6px; border: 0; cursor: pointer; font: 800 var(--fs-sm) var(--font); padding: 3px 10px; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
+.recs { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
+.rec { display: inline-flex; align-items: center; gap: var(--space-3); border: 0; cursor: pointer; font: 800 var(--fs-sm) var(--font); padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); }
 .rec i { font-style: normal; color: var(--hp); }
 .rec.missed { opacity: .55; } .rec.missed i { color: var(--ink-3); }
-.notices { margin-top: 8px; }
-.notices p { margin: 2px 0 0; font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); }
+.notices { margin-top: var(--space-3); }
+.notices p { margin: var(--space-1) 0 0; font-size: var(--fs-fine); font-weight: 700; color: var(--ink-3); }
 </style>

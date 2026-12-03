@@ -191,7 +191,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
                 <span v-if="b.mark === 'link'" class="tag mint">連動</span><span v-else-if="b.mark === 'scouted'" class="tag gold">踩點</span>
               </button>
             </div>
-            <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep />
+            <PrepPanel v-if="opPrep" :prep="opPrep.prep" :pick="opPick" @update:pick="(p) => Object.assign(opPick, p)" :face="{ setup: opPrep.setup, preview: opPrep.preview }" data-op-prep />
             <p v-else-if="opFace" class="t-fine" data-op-prep-wait>選了一條路之後，這裡會顯示這一場輿論戰的準備：議題、對手、誰坐編輯台、帶哪些料與開場。</p>
             <div class="go"><ReasonButton pri :reason="sel ? (opPrep?.prep.block ?? e.blockOf('commit:commission.branch')) : '先選一條路。'" data-enter @go="enter">{{ opPick.outsource ? '外包並進入這一段' : '進入這一段' }}</ReasonButton></div>
           </template>
@@ -221,7 +221,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
                   <span v-if="!uses.length" class="empty-note">這一格沒有可以做的事。</span>
                 </div>
                 <template v-if="doors.length">
-                  <p class="h" style="margin-top: 10px">身邊上鎖的門</p>
+                  <p class="h" style="margin-top: var(--space-4)">身邊上鎖的門</p>
                   <div v-for="d in doors" :key="d.join(',')" class="doorrow" data-door>
                     <ReasonButton sm :reason="null" data-unlock="pick" @go="unlock(d, 'pick')">撬鎖</ReasonButton>
                     <ReasonButton sm :reason="null" data-unlock="break" @go="unlock(d, 'break')">破門</ReasonButton>
@@ -262,12 +262,12 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .run { display: grid; gap: var(--space-4); }
 .rh { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .rh .grow { flex: 1; min-width: 200px; display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.pres { display: grid; gap: 2px; min-width: 140px; }
+.pres { display: grid; gap: var(--space-1); min-width: 140px; }
 .warnbox { box-shadow: inset 3px 0 0 var(--warn); }
 .runcols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
 .sth { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
 .steps { display: flex; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-fine); font-weight: 800; }
-.steps span { padding: 3px 8px; background: var(--bg-2); color: var(--ink-3); }
+.steps span { padding: var(--space-2) var(--space-3); background: var(--bg-2); color: var(--ink-3); }
 .steps span.ok { color: var(--ok); } .steps span.now { background: var(--a); color: var(--on-a); }
 .faces3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .facec { display: grid; cursor: default; gap: var(--space-2); justify-items: start; text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; cursor: pointer; }
@@ -282,7 +282,7 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .netnote { margin: 0; padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--net); font-size: var(--fs-xs); color: var(--ink-2); }
 .netgo { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--net); }
 .netgo p { margin: 0; flex: 1 1 220px; font-size: var(--fs-sm); color: var(--ink-2); }
-.aux { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: 2px; }
+.aux { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--ram); font-size: var(--fs-xs); color: var(--ink-2); display: grid; gap: var(--space-1); }
 .br .bt { width: 26px; height: 26px; display: grid; place-items: center; font-weight: 900; background: var(--bg-3); flex: none; }
 .br .bt.link { background: var(--ram); color: var(--bg); } .br .bt.scouted { background: var(--ap); color: var(--bg); }
 .lrow .grow { display: grid; }
@@ -290,10 +290,10 @@ const needText = (b: NonNullable<typeof v.value>['branches'][number]): string =>
 .goal { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .mapwrap { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--space-4); align-items: start; }
 .doorrow { display: flex; gap: var(--space-2); margin-bottom: var(--space-2); }
-.link { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
+.link { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px dashed var(--line); }
 .link small { grid-column: 1 / -1; color: var(--ink-3); font-size: var(--fs-fine); }
 .link.used { opacity: .55; }
-.kc { font-size: var(--fs-fine); font-weight: 800; padding: 1px 6px; border-radius: 4px; color: var(--bg); background: var(--ap); }
+.kc { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 4px; color: var(--bg); background: var(--ap); }
 .kc.mint { background: var(--ram); } .kc.violet { background: var(--ep); } .kc.gold { background: var(--ap); }
 .go.left { justify-content: flex-start; }
 @media (max-width: 1100px) { .runcols { grid-template-columns: minmax(0, 1fr); } }

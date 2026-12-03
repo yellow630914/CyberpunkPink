@@ -105,14 +105,14 @@ function over(e: MouseEvent) {
 /* 方向鈕只在手機與觸控（窄螢幕或粗指標）顯示；桌面用鍵盤 */
 .pad { display: none; }
 @media (max-width: 720px), (pointer: coarse) { .pad { display: grid; } }
-.pad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 34px); gap: 4px; justify-content: center; margin-top: var(--space-3); }
+.pad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 34px); gap: var(--space-2); justify-content: center; margin-top: var(--space-3); }
 .pb { border: 0; background: var(--bg-2); color: var(--ink); font: 900 var(--fs-md) var(--font); cursor: pointer; padding: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-2); touch-action: manipulation; }
 .pb:hover { background: var(--bg-3); }
 .pb:active { background: var(--a); color: var(--on-a); }
 .pb.u { grid-area: 1 / 2; } .pb.l { grid-area: 2 / 1; } .pb.mid { grid-area: 2 / 2; background: var(--a); color: var(--on-a); font-size: var(--fs-sm); } .pb.r { grid-area: 2 / 3; } .pb.dn { grid-area: 3 / 2; }
 [data-skin="net"] .pb { box-shadow: inset 0 0 0 2px var(--o); }
 @media (max-width: 720px) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
-.gm { position: relative; display: grid; gap: 2px; width: 100%; user-select: none; cursor: pointer; }
+.gm { position: relative; display: grid; gap: var(--space-1); width: 100%; user-select: none; cursor: pointer; }
 .c { position: relative; border-radius: 3px; background: var(--tile-floor); min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; }
 .c::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tint, transparent); opacity: .22; pointer-events: none; }
 .k-void { background: transparent; cursor: default; }
@@ -142,9 +142,9 @@ function over(e: MouseEvent) {
 .f-seen { filter: saturate(.35) brightness(.62); }
 [data-skin="net"] .f-seen { filter: saturate(.4) opacity(.6); }
 .ov { position: absolute; inset: 0; pointer-events: none; }
-.area { position: absolute; margin: 2px; padding: 1px 5px; font-size: clamp(9px, 1.1vw, 11px); font-weight: 900; color: var(--ac, var(--ink-2)); white-space: nowrap; z-index: 6; display: flex; gap: 4px; align-items: baseline; line-height: 1.3; background: color-mix(in srgb, var(--bg-term) 82%, transparent); border-radius: 3px; pointer-events: none; }
+.area { position: absolute; margin: var(--space-1); padding: var(--space-1) var(--space-2); font-size: clamp(9px, 1.1vw, 11px); font-weight: 900; color: var(--ac, var(--ink-2)); white-space: nowrap; z-index: 6; display: flex; gap: var(--space-2); align-items: baseline; line-height: 1.3; background: color-mix(in srgb, var(--bg-term) 82%, transparent); border-radius: 3px; pointer-events: none; }
 .area small { font-weight: 800; color: var(--ink-2); }
-.obj { position: absolute; pointer-events: auto; border: 0; padding: 2px; margin: 0; background: color-mix(in srgb, var(--tone, var(--b)) 55%, var(--bg-1)); box-shadow: inset 0 0 0 2px var(--tone, var(--b)); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; overflow: hidden; cursor: pointer; z-index: 2; color: var(--ink); --o: var(--bg-term); }
+.obj { position: absolute; pointer-events: auto; border: 0; padding: var(--space-1); margin: 0; background: color-mix(in srgb, var(--tone, var(--b)) 55%, var(--bg-1)); box-shadow: inset 0 0 0 2px var(--tone, var(--b)); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); overflow: hidden; cursor: pointer; z-index: 2; color: var(--ink); --o: var(--bg-term); }
 .obj .ol { font-size: clamp(8px, .9vw, 10px); font-weight: 800; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .obj.sel { box-shadow: inset 0 0 0 2px var(--a), 0 0 10px var(--a); z-index: 3; }
 .obj.ghost-ok { background: color-mix(in srgb, var(--ok) 35%, transparent); box-shadow: inset 0 0 0 2px var(--ok); z-index: 4; pointer-events: none; }

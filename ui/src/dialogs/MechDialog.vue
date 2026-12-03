@@ -182,7 +182,7 @@ const cars = computed(() => g.vehicles.map(id => vehicleById(id.replace(/:used$/
         <section class="panel cut pad">
           <p class="h">修理的估價</p>
           <div class="stepper"><button type="button" aria-label="少修 5 點" @click="pts = Math.max(0, pts - 5)">−</button><b>{{ pts }}</b><button type="button" aria-label="多修 5 點" @click="pts = Math.min(missing, pts + 5)">＋</button><span class="t-fine">／缺 {{ missing }} 點</span></div>
-          <div class="grid2" style="--col-min: 120px; margin-top: 8px">
+          <div class="grid2" style="--col-min: 120px; margin-top: var(--space-3)">
             <div class="q"><b>自己修</b><small>材料 {{ fmt(qSelf.money) }}・板材 {{ qSelf.plates }}・{{ qSelf.hours }} 小時</small><small>機械 DC {{ qSelf.dc }}・{{ selfPct }}%</small><ReasonButton sm :reason="missing ? null : '已經是滿的。'" @go="repair(true)">自己修</ReasonButton></div>
             <div class="q"><b>送修</b><small>{{ fmt(qShop.money) }}・板材 {{ qShop.plates }}・{{ qShop.hours }} 小時</small><small>不用擲</small><ReasonButton sm pri :reason="missing ? null : '已經是滿的。'" data-repair @go="repair(false)">送修</ReasonButton></div>
           </div>
@@ -203,7 +203,7 @@ const cars = computed(() => g.vehicles.map(id => vehicleById(id.replace(/:used$/
           <div class="kv"><span>狀態</span><b>{{ needsOverhaul ? '損毀：要大修' : '不用大修' }}</b></div>
           <div class="kv"><span>零件</span><b>{{ OVERHAUL_PARTS.map(p => `${(m.parts?.[p] ?? 0) > 0 ? '✓' : '✗'} ${p}`).join('　') }}</b></div>
           <div v-if="needsOverhaul && ohShop.missing.length" class="kv"><span>殘件抵</span><b>缺的 {{ ohShop.missing.length }} 件要 {{ ohShop.salvageNeed }} 件殘件</b></div>
-          <div class="grid2" style="--col-min: 120px; margin-top: 8px">
+          <div class="grid2" style="--col-min: 120px; margin-top: var(--space-3)">
             <div class="q"><b>自己修</b><small>{{ fmt(ohSelf.money) }}・{{ ohSelf.days }} 天・機械 DC {{ ohSelf.dc }}</small><ReasonButton sm :reason="ohReason(true)" @go="overhaul(true)">自己大修</ReasonButton></div>
             <div class="q"><b>送修</b><small>{{ fmt(ohShop.money) }}・{{ ohShop.days }} 天</small><ReasonButton sm pri :reason="ohReason(false)" data-overhaul-go @go="overhaul(false)">送修大修</ReasonButton></div>
           </div>
@@ -241,13 +241,13 @@ const cars = computed(() => g.vehicles.map(id => vehicleById(id.replace(/:used$/
 .ms.on { box-shadow: inset 0 0 0 3px var(--a); }
 .ms small { color: var(--ink-3); font-size: var(--fs-tiny); }
 .bl { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
-.bl span { font: 800 var(--fs-xs) var(--mono); padding: 2px 8px; background: var(--bg-2); }
-.q { display: grid; gap: 2px; background: var(--bg-2); padding: var(--space-3); justify-items: start; }
+.bl span { font: 800 var(--fs-xs) var(--mono); padding: var(--space-1) var(--space-3); background: var(--bg-2); }
+.q { display: grid; gap: var(--space-1); background: var(--bg-2); padding: var(--space-3); justify-items: start; }
 .q small { color: var(--ink-3); font-size: var(--fs-fine); }
 .cars { margin-top: var(--space-4); }
 @media (max-width: 1100px) { .mech { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mech > :first-child { grid-column: 1 / -1; } }
 @media (max-width: 720px) { .mech { grid-template-columns: minmax(0, 1fr); } }
-.carrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed var(--line); max-width: 880px; }
+.carrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); max-width: 880px; }
 .carrow small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .grow { flex: 1; min-width: 0; }
 </style>

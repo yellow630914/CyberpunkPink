@@ -17,7 +17,7 @@ const NAMES = { acc: '帳戶', cash: '現金晶片', fav: '欠你的人情' }
 </template>
 
 <style scoped>
-.money { display: inline-flex; align-items: center; gap: 5px; font: 800 var(--fs-sm) var(--mono); white-space: nowrap; }
+.money { display: inline-flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-sm) var(--mono); white-space: nowrap; }
 .money svg { display: block; flex: none; }
 .acc { color: var(--money-acc); } .cash { color: var(--money-cash); } .fav { color: var(--money-fav); } .fav.owe { color: var(--warn); }
 [data-skin="net"] .acc { color: var(--ink-2); }

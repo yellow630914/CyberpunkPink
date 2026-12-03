@@ -217,37 +217,37 @@ const bpName = computed(() => known.value.find((b) => b.id === bpId.value)?.name
 </template>
 
 <style scoped>
-.steps { display: none; gap: 4px; margin-bottom: var(--space-3); }
-.steps button { font-size: var(--fs-sm); font-weight: 800; padding: 6px 10px; background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; }
+.steps { display: none; gap: var(--space-2); margin-bottom: var(--space-3); }
+.steps button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; }
 .steps button.on { background: var(--a); color: var(--on-a); }
 .cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
-.bps, .parts { display: grid; gap: 5px; align-content: start; }
+.bps, .parts { display: grid; gap: var(--space-2); align-content: start; }
 .bpr small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .lrow :deep(.slot) { width: 40px; flex: none; }
 .mt { margin-top: var(--space-4); }
 .bph { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; margin-bottom: var(--space-4); }
-.bph h3 { margin: 2px 0 4px; font-size: var(--fs-section); }
+.bph h3 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-section); }
 .slotbox { margin-bottom: var(--space-3); background: var(--bg-2); }
 .slotbox.on { box-shadow: inset 0 0 0 2px var(--a); }
 .slotbox.bad { box-shadow: inset 3px 0 0 var(--danger); }
 .slotbox.on.bad { box-shadow: inset 0 0 0 2px var(--a), inset 3px 0 0 var(--danger); }
-.slotrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; width: 100%; padding: 8px; background: none; border: 0; color: var(--ink); cursor: pointer; text-align: left; }
-.req { font-size: var(--fs-fine); font-weight: 900; padding: 2px 5px; border-radius: 4px; background: var(--b); color: #17111F; text-align: center; }
+.slotrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; width: 100%; padding: var(--space-3); background: none; border: 0; color: var(--ink); cursor: pointer; text-align: left; }
+.req { font-size: var(--fs-fine); font-weight: 900; padding: var(--space-1) var(--space-2); border-radius: 4px; background: var(--b); color: #17111F; text-align: center; }
 .req.opt { background: var(--bg-3); color: var(--ink-2); }
 .sn { font-weight: 800; }
 .mat { font: 800 var(--fs-fine) var(--mono); color: var(--ink-3); }
-.picked { display: flex; align-items: center; gap: var(--space-3); padding: 4px 8px 8px; }
+.picked { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3) var(--space-3); }
 .picked :deep(.slot) { width: 40px; flex: none; }
 .picked small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .grow { flex: 1; min-width: 0; }
-.miss { padding: 0 8px 8px; font-size: var(--fs-sm); }
+.miss { padding: 0 var(--space-3) var(--space-3); font-size: var(--fs-sm); }
 .pv { margin-top: var(--space-4); }
 .pvg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }
 .tag.up { color: var(--ram); }
 .kv.sub { padding-left: var(--space-4); font-size: var(--fs-fine); }
-.odds { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0; }
-.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: 4px; }
-.sel { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 5px 8px; font: 700 var(--fs-sm) var(--font); max-width: 100%; }
+.odds { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; }
+.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.sel { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); max-width: 100%; }
 .warn-t { color: var(--warn); }
 @media (max-width: 1180px) { .cr { grid-template-columns: 240px minmax(0, 1fr); } .parts { grid-column: 1 / -1; } }
 @media (max-width: 720px) {

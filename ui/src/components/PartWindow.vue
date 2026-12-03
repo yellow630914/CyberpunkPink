@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { WindowInput, WindowOption } from '@engine/src/features/unreg'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { toggleWant } from '../lib/partsView'
 
@@ -40,7 +40,7 @@ const reason = computed(() => (open.value ? e.unreg.windowBlock(input.value) : n
 async function go() {
   const r = await e.unreg.window(input.value)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在換不了。', 'warn'); confirming.value = false; return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '換到了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '換到了。')
   open.value = null
   confirming.value = false
 }
@@ -91,7 +91,7 @@ async function go() {
 .why { color: var(--warn); font-weight: 700; font-size: var(--fs-xs); }
 .form { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line-2); }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; }
-.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: 7px 9px; font: inherit; max-width: 320px; }
+.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; max-width: 320px; }
 .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .warnbox { padding: var(--space-3); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); display: grid; gap: var(--space-2); }

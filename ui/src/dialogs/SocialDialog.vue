@@ -136,7 +136,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
 .src { text-align: left; }
 .src.on { box-shadow: inset 0 0 0 2px var(--a); }
 .src.off { opacity: .6; }
-.grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .grow b { overflow-wrap: anywhere; }
 .grow small { color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .why { color: var(--warn); }
@@ -148,7 +148,7 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
 .post p, .fpost p, .prev p { margin: 0; overflow-wrap: anywhere; }
 .fpost header { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fpost footer { display: flex; gap: var(--space-4); }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: 2px 8px; background: var(--c); color: var(--bg); white-space: nowrap; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); white-space: nowrap; }
 .soc { --col-min: 360px; }
 @media (max-width: 720px) {
   .mtabs { display: flex; }

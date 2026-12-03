@@ -193,6 +193,7 @@ export function fallDraft(k: Kernel, state: GameState, run: RunRecord): ReportDr
   const record: FallRecord = {
     act, heat: lost.heat, tips: half, full, stage: replay ? 'replay' : 'choose', run: run.id, night: run.night, tier: run.tier, deposit: run.deposit, party: [...run.party],
     ...(replay && stageEvent ? { event: stageEvent.event, ...(stageEvent.version ? { version: stageEvent.version } : {}) } : {}),
+    ...(liveMult !== 1 ? { live_mult: liveMult } : {}),
   }
   const lines = [`全隊倒下了，在「${name}」落幕。場熱 ${lost.heat}（打賞 ×${ratio}${liveMult !== 1 ? `、內場直播 ×${liveMult}` : ''}），打賞減半：${money(half)}。保證金 ${money(run.deposit)} 沒收，倒下的人沒有受傷，身上的東西館方寄存在櫃台。`]
   const changes: Change[] = []
@@ -210,6 +211,7 @@ export function fallDraft(k: Kernel, state: GameState, run: RunRecord): ReportDr
     const got = tapeFootage(k, state, rules, lost.heat, `${(k.content.hasKind('curtain_night') ? (k.content.get('curtain_night', run.night)?.name as string | undefined) : undefined) ?? '簾後館'}的內場帶`)
     changes.push(...got.changes)
     lines.push(...got.lines)
+    if (got.changes.length > 0) record.tape = true
   }
   changes.push(...tape.changes, patch({ fall: record, run: { clear: true }, ...(paid > 0 ? { tips: paid } : {}) }))
   return draftOf(state, FALL_ACTION, replay ? 'replay' : 'choose', lines.join(''), changes, { lines })
@@ -512,6 +514,8 @@ export interface FallView {
   tab: { owed: number; cap: number; weekly: number } | null
   gig: { until: number; shows: Record<string, number>; missed: number } | null
   tapes: Array<{ id: string; leaked: boolean; price: number; bought: boolean }>
+  /** 內場直播（M5-live-houses）：這一趟打賞加倍的倍率（沒開過是 1）、落幕時有沒有給內場帶 */
+  house: { live_mult: number; tape: boolean }
 }
 
 /** 落幕之後現在在哪一步、三條路各自的數字與能不能選；沒有落幕之後等著處理的事是 null。 */
@@ -530,6 +534,7 @@ export function fallView(k: Kernel, state: GameState): FallView | null {
     tab: cur.tab ? { owed: cur.tab.owed, cap: currentTabCap(rules, cur), weekly: Math.round(cur.tab.owed * rules.fall.tab.weekly) } : null,
     gig: cur.gig ? { until: cur.gig.until, shows: { ...cur.gig.shows }, missed: cur.gig.missed } : null,
     tapes: cur.tapes.map((t) => ({ id: t.id, leaked: t.leaked, price: t.price, bought: t.bought === true })),
+    house: { live_mult: fall.live_mult ?? 1, tape: fall.tape === true },
   }
 }
 

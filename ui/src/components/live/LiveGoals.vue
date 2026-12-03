@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
 import { signed } from '../../lib/liveView'
@@ -36,6 +36,15 @@ function move(ev: PointerEvent): void {
   pos.value = { x: Math.max(0, Math.min(window.innerWidth - w, ev.clientX - drag.dx)), y: Math.max(0, Math.min(window.innerHeight - h, ev.clientY - drag.dy)) }
 }
 function up(): void { drag = null }
+/** 視窗縮小之後，被拖到外面的小窗收回可見範圍 */
+function clampIntoView(): void {
+  if (!pos.value || !box.value) return
+  const w = box.value.offsetWidth, h = box.value.offsetHeight
+  const x = Math.max(0, Math.min(window.innerWidth - w, pos.value.x)), y = Math.max(0, Math.min(window.innerHeight - h, pos.value.y))
+  if (x !== pos.value.x || y !== pos.value.y) pos.value = { x, y }
+}
+onMounted(() => window.addEventListener('resize', clampIntoView))
+onBeforeUnmount(() => window.removeEventListener('resize', clampIntoView))
 const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${pos.value.y}px`, right: 'auto', bottom: 'auto' } : {}))
 </script>
 
@@ -51,7 +60,7 @@ const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${po
     <div v-if="!min" class="body">
       <p class="h">開播時就定好<Hint title="直播目標">每達成一條，熱度加上它寫的點數、另拿一筆打賞；沒達成不扣。「最多幾次」的目標要打完才算。小窗可以縮成一條、拖標題列移動、拉右下角改大小。</Hint></p>
       <p v-if="s.goals.length === 0" class="empty-note" data-no-goals>這一場沒有直播目標。</p>
-      <div v-for="g in s.goals" :key="g.text" class="goal" :class="{ done: g.met }" data-goal>
+      <div v-for="(g, i) in s.goals" :key="i" class="goal" :class="{ done: g.met }" data-goal>
         <span class="mk" aria-hidden="true">{{ g.met ? '✓' : '○' }}</span>
         <span class="tx">{{ g.text }}</span>
         <small v-if="g.met && !g.settled" class="mono" data-goal-pending>要打完才算</small>
@@ -69,7 +78,7 @@ const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${po
 .lw-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-2); cursor: move; user-select: none; touch-action: none; flex-wrap: wrap; }
 .ttl { font-size: var(--fs-xs); }
 .n { font-size: var(--fs-fine); color: var(--ink-2); font-weight: 800; }
-.tag.sm { font-size: var(--fs-tiny); padding: 1px 6px; }
+.tag.sm { font-size: var(--fs-tiny); padding: var(--space-1) var(--space-3); }
 .grow { flex: 1; }
 .ic { width: 28px; height: 28px; display: grid; place-items: center; background: var(--bg-3); color: var(--ink); border: 0; cursor: pointer; font: 900 var(--fs-xs) var(--mono); }
 .ic:hover, .ic:focus-visible { background: var(--a); color: var(--on-a); }

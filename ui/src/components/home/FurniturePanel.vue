@@ -32,8 +32,8 @@ const sizeOf = (item: string): { w: number; h: number } => { const d = e.home.de
 </template>
 
 <style scoped>
-.fbag { display: grid; gap: 6px; margin-top: 10px; }
-.fb { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; background: var(--bg-2); padding: 6px 10px; }
+.fbag { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.fb { display: grid; grid-template-columns: 44px 1fr auto; gap: var(--space-4); align-items: center; background: var(--bg-2); padding: var(--space-3) var(--space-4); }
 .fb small { display: block; font-size: var(--fs-fine); color: var(--ink-3); }
 .ico, .bxi { width: 44px; height: 44px; display: grid; place-items: center; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line-2); font-weight: 900; color: var(--ink-3); }
 </style>

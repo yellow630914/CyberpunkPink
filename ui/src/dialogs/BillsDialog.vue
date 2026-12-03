@@ -116,10 +116,10 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 </template>
 
 <style scoped>
-.bl { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; align-items: start; margin-top: 10px; }
-.last { margin-top: 10px; }
-.bill { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 70px minmax(64px, auto) auto; gap: 8px; align-items: center; padding: 8px 10px; background: var(--bg-2); margin-bottom: 4px; font-size: var(--fs-sm); }
-.fm { margin: 0; padding: 0 0 0 16px; }
+.bl { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; margin-top: var(--space-4); }
+.last { margin-top: var(--space-4); }
+.bill { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto 70px minmax(64px, auto) auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.fm { margin: 0; padding: 0 0 0 var(--space-5); }
 .bill.inc { grid-template-columns: 22px minmax(0, 1fr) auto; }
 .bill.sm { grid-template-columns: minmax(0, 1fr) auto auto; }
 .bill.short { box-shadow: inset 3px 0 0 var(--danger); }
@@ -130,11 +130,11 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
 .st { font-size: var(--fs-sm); text-align: center; }
 .warn-t { color: var(--warn); }
 .grow { min-width: 0; }
-.tagbtn { display: inline-flex; align-items: center; gap: 4px; background: var(--bg-term); border: 0; padding: 3px 7px; color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; cursor: pointer; }
+.tagbtn { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--bg-term); border: 0; padding: var(--space-2) var(--space-3); color: var(--ink-2); font-size: var(--fs-fine); font-weight: 800; cursor: pointer; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
-.mt { margin-top: 14px; }
-.down { display: grid; gap: 4px; margin-bottom: 8px; }
-.step { padding: 6px 10px; background: var(--bg-2); font-size: var(--fs-sm); display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 2px 8px; align-items: baseline; }
+.mt { margin-top: var(--space-5); }
+.down { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.step { padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-items: baseline; }
 .step .tag { grid-column: 2; justify-self: start; }
 .step.now { box-shadow: inset 0 0 0 2px var(--danger); }
 .step.next { box-shadow: inset 0 0 0 2px var(--warn); }

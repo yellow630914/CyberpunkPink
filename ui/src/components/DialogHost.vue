@@ -63,7 +63,7 @@ const eng = useEngine()
 </template>
 
 <style scoped>
-.toasts { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: 6px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
-.toast { background: #120D19; color: #F3E9FF; box-shadow: inset 3px 0 0 #45D6C5, 4px 4px 0 #0E0A14; padding: 10px 14px; font-size: var(--fs-ui); font-weight: 700; }
+.toasts { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: var(--z-toast); display: grid; gap: var(--space-3); width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+.toast { background: #120D19; color: #F3E9FF; box-shadow: inset 3px 0 0 #45D6C5, 4px 4px 0 #0E0A14; padding: var(--space-4) var(--space-5); font-size: var(--fs-ui); font-weight: 700; }
 .toast.warn { box-shadow: inset 3px 0 0 #FF8A5C, 4px 4px 0 #0E0A14; }
 </style>

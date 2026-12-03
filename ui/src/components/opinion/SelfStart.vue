@@ -72,7 +72,7 @@ async function go(): Promise<void> {
       <p v-if="bring" class="t-fine" data-self-bring-note>這件料會先勾進牌庫。</p>
       <p class="t-fine">沒有委託人、沒有報酬：得到的是訂閱、公信力與勢力的聲望。</p>
     </section>
-    <PrepPanel :prep="prep" :pick="pick">
+    <PrepPanel :prep="prep" :pick="pick" @update:pick="(p) => Object.assign(pick, p)">
       <div class="go"><ReasonButton pri :reason="why" data-self-start @go="go">開戰</ReasonButton></div>
     </PrepPanel>
   </div>
@@ -82,6 +82,6 @@ async function go(): Promise<void> {
 .self { display: grid; gap: var(--space-4); }
 .pick { display: grid; gap: var(--space-3); justify-items: start; }
 .sel { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.sel select { font: 800 var(--fs-sm) var(--font); padding: 6px 10px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); max-width: 100%; }
+.sel select { font: 800 var(--fs-sm) var(--font); padding: var(--space-3) var(--space-4); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); max-width: 100%; }
 .go { display: flex; gap: var(--space-3); }
 </style>

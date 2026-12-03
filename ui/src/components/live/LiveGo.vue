@@ -5,7 +5,6 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import type { Grade } from '../../data/types'
 import { houseLines, houseName } from '../../lib/liveView'
 
 /**
@@ -32,7 +31,6 @@ const fpLine = computed(() => (pv.value.host?.kind === 'scene' ? `成人場景�
 /** 館的條件（迷宮館：館方抽打賞；簾後館：不進頻道、觀看數打折、館方的打賞加倍）：數字是引擎給的（livePreview.house、curtainView.live），畫面只排句子 */
 const houseNote = computed(() => (pv.value.house ? houseLines(pv.value.house, pv.value.house.id === 'curtain' ? e.curtain.view()?.live.tips_mult ?? null : null) : []))
 const openText = computed(() => (pv.value.house && !pv.value.house.to_channel ? '開內場直播' : '開播'))
-const grade = (n: number): Grade => Math.min(5, Math.max(1, n)) as Grade
 
 // 鏡頭：挑到現在用不了的（例：收起來了）就退回預設
 watch(() => pv.value.cameras.map((c) => c.id).join(), () => { if (camera.value && !pv.value.cameras.some((c) => c.id === camera.value)) camera.value = undefined })
@@ -44,8 +42,8 @@ function toggleDrop(id: string): void {
 async function go(): Promise<void> {
   if (busy.value) return
   busy.value = true
-  const r = await e.live.go({ ...(pv.value.drop > 0 ? { drop: dropped.value } : {}), ...(camera.value ? { camera: camera.value } : {}) })
-  busy.value = false
+  let r: Awaited<ReturnType<typeof e.live.go>>
+  try { r = await e.live.go({ ...(pv.value.drop > 0 ? { drop: dropped.value } : {}), ...(camera.value ? { camera: camera.value } : {}) }) } finally { busy.value = false }
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在開不了直播。', 'warn'); return }
   open.value = false
 }
@@ -81,7 +79,7 @@ onMounted(() => { mounted.value = true })
             <label v-for="l in lenses" :key="l.id" class="lens" :class="{ no: !l.live }" data-lens :data-lens-id="l.id">
               <input type="radio" name="live-lens" :disabled="!l.live" :checked="camera === l.id || (camera === undefined && pv.camera?.id === l.id)" :aria-label="l.label" @change="camera = l.id">
               <span class="tx"><b>{{ l.label }}</b><small data-lens-pov>{{ l.pov_text }}</small></span>
-              <GradeBadge :grade="grade(l.grade)" small />
+              <GradeBadge :grade="l.grade" small />
               <span v-if="l.first_person" class="tag">第一人稱</span>
               <span v-if="!l.live" class="tag" data-lens-no>不能開直播</span>
             </label>
@@ -101,7 +99,7 @@ onMounted(() => { mounted.value = true })
 
 <style scoped>
 .lgo { display: inline-flex; }
-.ov { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, #0b0810 62%, transparent); display: grid; place-items: center; padding: var(--space-4); overflow-y: auto; }
+.ov { position: fixed; inset: 0; z-index: var(--z-dialog); background: color-mix(in srgb, var(--scrim) 62%, transparent); display: grid; place-items: center; padding: var(--space-4); overflow-y: auto; }
 .box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; display: grid; gap: var(--space-3); align-content: start; background: var(--bg-1); }
 h3 { margin: 0; display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }

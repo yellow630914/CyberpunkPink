@@ -3,7 +3,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：消退由 time.passed 掛鉤提交，收買由介面交給 Game.commit。
 
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, isRecord, meterOf, toMinutes, weeklyCrossings } from '../../core'
+import { ActionBlocked, clone, isRecord, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { TierView } from './model'
 import { FLOOR_CHANGE, FLOOR_METER, floorOf, timedFloors } from './floor'
 import { EXT, favorTierOf, hostilityTierOf, securityRules } from './model'
@@ -60,6 +60,26 @@ export function standingBefore(k: Kernel, state: GameState, changes: Change[]): 
   return out
 }
 
+// ---- 躲風頭的人住在據點：消退 ×2（DOWNTIME 7.8；使用者 2026-12-03：躲風頭是名冊成員的狀態） ----
+
+/** 躲風頭的人住在你的據點時，那一週的消退乘幾倍。 */
+export const LYING_LOW_MULT = 2
+const LYING_LOW = 'lying_low'
+
+/**
+ * 這個週一（mark，總分鐘）之前的那一週，有沒有住在據點（條件 home_resident { npc }，home 回答；沒有人註冊就沒有）而且躲風頭的名冊成員。
+ * 躲風頭的狀況（lying_low）到下一個週一 06:00 到期，所以看「期限落在這一個週一往前一週之內」的，不看現在有沒有過期。
+ * 引擎只有「主角對勢力的敵對值」（量表 hostility 的鍵是勢力），沒有名冊成員自己的敵對值：先讀成這一週每一個勢力的消退量（−5、沒有新的再 −5）乘 LYING_LOW_MULT，多個人不疊（暫定）。
+ */
+export function lyingLowAtHome(k: Kernel, state: GameState, mark: number): boolean {
+  if (!k.conditions.kinds().includes('home_resident')) return false
+  const every = weeklyRule(k.timeRules).every
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  return Object.values(state.actors).some((a) => (
+    a.conditions.some((c) => c.id === LYING_LOW && c.until !== undefined && c.until > mark - every && c.until <= mark) && k.conditions.test({ kind: 'home_resident', npc: a.id }, ctx)
+  ))
+}
+
 // ---- 消退（FACTIONS 6.3 節：時間） ----
 
 /**
@@ -72,6 +92,8 @@ export function decayDraft(k: Kernel, state: GameState, from: GameTime, to: Game
   if (weeks === 0) return null
   const rules = securityRules(k)
   const fresh = freshOf(state)
+  // 每一個週一：住在據點的名冊成員躲風頭，那一週的消退 ×2
+  const hiding = crossings.map((c) => lyingLowAtHome(k, state, toMinutes(c)))
   const rows: Array<{ faction: string; from: number; to: number }> = []
   for (const faction of Object.keys(state.meters.hostility ?? {}).sort()) {
     const start = meterOf(k, state, 'hostility', faction)
@@ -81,14 +103,15 @@ export function decayDraft(k: Kernel, state: GameState, from: GameTime, to: Game
     for (let w = 0; w < weeks; w++) {
       const floor = floorOf(k, state, faction, toMinutes(crossings[w]!))
       if (cur <= floor) continue
-      cur = Math.max(floor, cur - (w === 0 && fresh[faction] ? rules.decay_weekly : rules.decay_quiet))
+      cur = Math.max(floor, cur - (w === 0 && fresh[faction] ? rules.decay_weekly : rules.decay_quiet) * (hiding[w] ? LYING_LOW_MULT : 1))
     }
     if (cur !== start) rows.push({ faction, from: start, to: cur })
   }
   const hadFresh = Object.keys(fresh).length > 0
   if (rows.length === 0 && !hadFresh) return null
   const lines = rows.map((r) => `${nameOf(k, r.faction)}對你的敵對值從 ${r.from} 降到 ${r.to}`)
-  const text = lines.length > 0 ? `過了${weeks > 1 ? ` ${weeks} 週` : '一週'}，${lines.join('；')}。` : `過了${weeks > 1 ? ` ${weeks} 週` : '一週'}，沒有勢力的敵對值要消退。`
+  const hideNote = hiding.some(Boolean) && lines.length > 0 ? '（有人在你家躲風頭，消退加倍）' : ''
+  const text = lines.length > 0 ? `過了${weeks > 1 ? ` ${weeks} 週` : '一週'}，${lines.join('；')}${hideNote}。` : `過了${weeks > 1 ? ` ${weeks} 週` : '一週'}，沒有勢力的敵對值要消退。`
   return {
     kind: 'downtime', action: 'security.decay', location: clone(state.location), party: [],
     timeline: rows.map((r) => ({ layer: 'meat' as const, text: `${nameOf(k, r.faction)}對你的敵對值從 ${r.from} 降到 ${r.to}。`, tag: 'security.decay', data: { faction: r.faction, from: r.from, to: r.to } })),

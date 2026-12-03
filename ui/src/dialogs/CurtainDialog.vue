@@ -8,7 +8,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import Tabs from '../components/Tabs.vue'
 import FallPanel from '../components/curtain/FallPanel.vue'
 import BoardPanel from '../components/curtain/BoardPanel.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { INTERVIEW_SKILL_LIST, interviewTier, memberLine, roman, tasteGroups, tierRep, toggleParty, toggleTag, tapeLine } from '../lib/curtainView'
 
@@ -33,10 +33,10 @@ const tabs = computed(() => [
 ])
 const dayOf = (minutes: number): number => fromMinutes(minutes).day
 
-async function run(f: () => Promise<{ status: string; reason?: string }>, fallback: string, okText?: string): Promise<boolean> {
+async function run(f: () => Promise<ActOutcome>, fallback: string, okText?: string): Promise<boolean> {
   const r = await f()
   if (r.status !== 'applied') { ui.toast(r.reason ?? fallback, 'warn'); return false }
-  const s = okText ?? e.state.reports.at(-1)?.outcome.summary
+  const s = okText ?? lastReport(r)?.outcome.summary
   if (s) ui.toast(s)
   return true
 }
@@ -197,10 +197,10 @@ const tabView = computed(() => account.value.tab)
 .note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .go.left { justify-content: flex-start; align-items: center; gap: var(--space-3); display: flex; flex-wrap: wrap; margin: var(--space-3) 0; }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; margin: var(--space-3) 0; }
-.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: 7px 9px; font: inherit; max-width: 360px; }
+.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; max-width: 360px; }
 .tier, .tape, .nrow { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .nrow { align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
-.tier .grow, .tape .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.tier .grow, .tape .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .tier small, .tape small, .nrow small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .tier small.why { color: var(--warn); }
 .grp { margin: var(--space-3) 0; display: grid; gap: var(--space-2); }

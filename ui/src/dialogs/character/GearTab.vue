@@ -194,8 +194,8 @@ function setCoat(coat: 'open' | 'closed') {
 .dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; margin-bottom: var(--space-3); }
 .dh h3 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-section); }
 .mt { margin-top: var(--space-4); }
-.seg { display: inline-flex; gap: 3px; margin-bottom: var(--space-3); }
-.seg button { font-size: var(--fs-sm); font-weight: 800; padding: 6px var(--space-4); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; }
+.seg { display: inline-flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; }
 .seg button.on { background: var(--a); color: var(--on-a); }
 .warn-t { color: var(--warn); }
 @media (max-width: 1100px) { .gear-tab { grid-template-columns: 1fr; } }

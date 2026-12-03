@@ -225,13 +225,13 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
 </template>
 
 <style scoped>
-.who { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.who { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .who .grow { flex: 1; min-width: 140px; }
 .who small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
 .ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-2); display: grid; place-items: center; font-weight: 900; color: var(--b); flex: none; }
 .kv2 { display: grid; }
 .mt { margin-top: var(--space-5); }
-.mt2 { margin-top: 6px; }
+.mt2 { margin-top: var(--space-3); }
 .tag.off { opacity: .5; text-decoration: line-through; }
 .ev small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
 .ev small.why, .why { color: var(--warn); font-weight: 700; font-size: var(--fs-xs); }
@@ -239,13 +239,13 @@ const item = (k: Parameters<typeof adjustOf>[1]) => (v.value ? adjustOf(v.value,
 .last p { margin: 0; }
 .adj { display: grid; gap: var(--space-3); }
 .arow { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: var(--space-3); background: var(--bg-2); }
-.arow > b { font-size: var(--fs-sm); padding-top: 6px; }
-.rl { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; padding: 2px 0; font-size: var(--fs-sm); }
+.arow > b { font-size: var(--fs-sm); padding-top: var(--space-3); }
+.rl { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; padding: var(--space-1) 0; font-size: var(--fs-sm); }
 .inl { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-2); }
-.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 6px 10px; font: 600 var(--fs-sm) var(--font); min-width: 0; }
+.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--font); min-width: 0; }
 .inp.wide { flex: 1; min-width: 160px; }
 .inp.num { width: 84px; }
-.end { margin-top: var(--space-6); padding-top: var(--space-3); border-top: 2px solid var(--line); display: flex; align-items: center; gap: 6px; }
+.end { margin-top: var(--space-6); padding-top: var(--space-3); border-top: 2px solid var(--line); display: flex; align-items: center; gap: var(--space-3); }
 .danger { color: var(--danger); }
 .confirm { display: grid; gap: var(--space-3); box-shadow: inset 3px 0 0 var(--danger); padding: var(--space-3) var(--space-4); background: var(--bg-2); width: 100%; }
 .confirm p { margin: 0; font-weight: 800; }

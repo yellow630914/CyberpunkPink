@@ -9,7 +9,6 @@ import BudgetPanel from '../components/channel/BudgetPanel.vue'
 import EpisodePanel from '../components/channel/EpisodePanel.vue'
 import PreviewPanel from '../components/channel/PreviewPanel.vue'
 import SidePanels from '../components/channel/SidePanels.vue'
-import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { useEpisodeDraft } from '../lib/useEpisodeDraft'
 import { useBudgetDraft } from '../lib/useBudgetDraft'
@@ -23,7 +22,6 @@ import { money } from '../lib/channelView'
  * 手機版：頻道與預算收成頂端一條（訂閱、預算兩個數字，點開展開）；開一集佔整頁一步一段往下捲；事件、編制、集數、設備在第二個分頁。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
-const g = useGame()
 const e = useEngine()
 useGuides().trigger('g_channel')
 const view = computed(() => e.channel.view())
@@ -32,8 +30,6 @@ const mtab = ref('show')
 const leftOpen = ref(false)
 const episode = useEpisodeDraft()
 const budget = useBudgetDraft()
-/** 待處理裡屬於頻道的事件（現有的事件佇列）；沒有就不顯示這一塊 */
-const events = computed(() => g.pending.filter((p) => p.kind === '頻道').map((p) => ({ id: p.id, kind: p.kind, title: p.title, body: p.body, ...(p.due ? { due: p.due } : {}) })))
 </script>
 
 <template>
@@ -55,7 +51,7 @@ const events = computed(() => g.pending.filter((p) => p.kind === '頻道').map((
         <PreviewPanel :view="open" :draft="episode" />
       </section>
       <aside class="stack right">
-        <SidePanels :view="open" :events="events" />
+        <SidePanels :view="open" />
       </aside>
     </div>
   </Dialog>
@@ -64,8 +60,8 @@ const events = computed(() => g.pending.filter((p) => p.kind === '頻道').map((
 <style scoped>
 .mtabs { display: none; }
 .strip { display: none; }
-.chg { display: grid; grid-template-columns: 270px minmax(0, 1fr) 290px; gap: 12px; align-items: start; }
-@media (max-width: 1200px) { .chg { grid-template-columns: 250px minmax(0, 1fr); } .right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; align-items: start; } }
+.chg { display: grid; grid-template-columns: 270px minmax(0, 1fr) 290px; gap: var(--space-4); align-items: start; }
+@media (max-width: 1200px) { .chg { grid-template-columns: 250px minmax(0, 1fr); } .right { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); align-items: start; } }
 @media (max-width: 720px) {
   .mtabs { display: flex; }
   .chg { grid-template-columns: minmax(0, 1fr); }

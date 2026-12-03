@@ -7,7 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import AwayMenu from '../components/away/AwayMenu.vue'
 import AwayLast from '../components/away/AwayLast.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { awayStatusText } from '../lib/awayView'
@@ -37,7 +37,7 @@ async function recall(id: string) {
   const why = failText(r, '現在叫不回來。')
   recalling.value = null
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '叫回來了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '叫回來了。')
 }
 const recruits = computed(() => recruitIds(e.people.candidates(), e.people.known(), members.value.map((m) => m.id), e.people.isRunner)
   .map((id) => ({ id, npc: e.people.npc(id), info: e.people.recruitInfo(id), source: e.people.candidates().find((c) => c.who === id)?.source }))
@@ -121,24 +121,24 @@ async function remove(id: string) {
 
 <style scoped>
 .fl { margin: 0; }
-.cap { margin: 0 0 10px; color: var(--ink-2); font-size: var(--fs-ui); }
-.sec { margin: 18px 0 8px; font-size: var(--fs-card); display: flex; gap: 6px; align-items: center; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
-.card { padding: 12px; display: grid; gap: 8px; align-content: start; }
+.cap { margin: 0 0 var(--space-4); color: var(--ink-2); font-size: var(--fs-ui); }
+.sec { margin: var(--space-5) 0 var(--space-3); font-size: var(--fs-card); display: flex; gap: var(--space-3); align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-4); }
+.card { padding: var(--space-4); display: grid; gap: var(--space-3); align-content: start; }
 .card.wide { grid-column: 1 / -1; }
-.warnbox { display: grid; gap: 6px; padding: 8px; box-shadow: inset 0 0 0 2px var(--warn); font-size: var(--fs-sm); }
+.warnbox { display: grid; gap: var(--space-3); padding: var(--space-3); box-shadow: inset 0 0 0 2px var(--warn); font-size: var(--fs-sm); }
 .warnbox p { margin: 0; }
 .card.empty { background: transparent; box-shadow: inset 0 0 0 2px var(--line); border: 0; color: var(--ink-3); place-content: center; text-align: center; min-height: 120px; }
-.card.empty small { display: block; margin-top: 4px; font-size: var(--fs-xs); }
-.ch { display: flex; align-items: center; gap: 10px; }
+.card.empty small { display: block; margin-top: var(--space-2); font-size: var(--fs-xs); }
+.ch { display: flex; align-items: center; gap: var(--space-4); }
 .ava { width: 40px; height: 40px; border-radius: 10px; background: var(--bg-2); display: grid; place-items: center; font-weight: 900; color: var(--b); flex: none; }
 .who { flex: 1; min-width: 0; }
 .who small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
-.status { font-size: var(--fs-fine); font-weight: 900; padding: 2px 8px; border-radius: 6px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); white-space: nowrap; }
+.status { font-size: var(--fs-fine); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 6px; background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); white-space: nowrap; }
 .status.busy { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
 .dcn { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 800; white-space: nowrap; }
-.paths { display: flex; gap: 4px; flex-wrap: wrap; }
+.paths { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .note { font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
-.mt { margin-top: 2px; }
-.acts { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.mt { margin-top: var(--space-1); }
+.acts { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 </style>

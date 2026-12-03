@@ -69,15 +69,15 @@ const putReq = (s: { id: string; qty: number; data?: Record<string, unknown> }, 
 
 <style scoped>
 .top { display: flex; justify-content: space-between; align-items: center; }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
-.bx { border: 0; padding: 4px 10px; background: var(--bg-2); color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); cursor: pointer; }
+.tabs { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.bx { border: 0; padding: var(--space-2) var(--space-4); background: var(--bg-2); color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); cursor: pointer; }
 .bx.on { background: var(--a); color: var(--on-a); }
 .bx small { font-size: var(--fs-fine); }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.col { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.it { display: flex; gap: 4px; align-items: center; background: var(--bg-2); padding: 4px 8px; font-size: var(--fs-sm); flex-wrap: wrap; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.col { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.it { display: flex; gap: var(--space-2); align-items: center; background: var(--bg-2); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); flex-wrap: wrap; }
 .it .nm { flex: 1; min-width: 80px; }
-.cash { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
-.num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: 4px 6px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }
+.cash { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); flex-wrap: wrap; }
+.num { width: 90px; font: 800 var(--fs-sm) var(--mono); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); color: var(--ink); }
 @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } }
 </style>

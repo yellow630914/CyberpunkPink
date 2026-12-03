@@ -166,17 +166,17 @@ const floorModel = computed({ get: () => String(fi.value), set: v => { const n =
 
 <style scoped>
 .screen { min-height: 100vh; display: flex; flex-direction: column; }
-.dg { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; padding: 12px; align-items: start; }
-.mh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: var(--fs-fine); color: var(--ink-2); font-weight: 700; }
-.legend span { display: inline-flex; align-items: center; gap: 4px; }
-.side { display: grid; gap: 12px; min-width: 0; }
-.seg { display: inline-flex; gap: 4px; margin-bottom: 6px; }
-.seg button { font-size: var(--fs-sm); font-weight: 800; padding: 6px 12px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
+.dg { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
+.mh { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+.legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-fine); color: var(--ink-2); font-weight: 700; }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.side { display: grid; gap: var(--space-4); min-width: 0; }
+.seg { display: inline-flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
 .seg button.on { background: var(--a); color: #fff; }
-.nodeh { display: flex; align-items: center; gap: 8px; }
+.nodeh { display: flex; align-items: center; gap: var(--space-3); }
 .go.left { justify-content: flex-start; }
-.ln { margin: 0 0 6px; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); }
+.ln { margin: 0 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-2); }
 @media (max-width: 1000px) { .dg { grid-template-columns: 1fr; } }
-@media (max-width: 720px) { .dg { padding: 8px; } }
+@media (max-width: 720px) { .dg { padding: var(--space-3); } }
 </style>

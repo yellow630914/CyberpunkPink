@@ -67,14 +67,14 @@ const person = computed(() => personRows(props.view.person))
 .nm { font-size: var(--fs-card); }
 .scans { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
-.step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-3); align-items: baseline; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--line-2); min-width: 0; }
+.step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); align-items: baseline; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--line-2); min-width: 0; }
 .step small { grid-column: 2; color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
-.step .st { font-size: var(--fs-fine); font-weight: 900; padding: 1px 8px; border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
+.step .st { font-size: var(--fs-fine); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
 .step.pass { box-shadow: inset 3px 0 0 var(--ok); } .step.pass .st { background: var(--ok); color: var(--bg-term); }
 .step.attention { box-shadow: inset 3px 0 0 var(--warn); } .step.attention .st { background: var(--warn); color: var(--bg-term); }
 .step.na { opacity: .55; }
 .tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.ct { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ok); min-width: 0; }
+.ct { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ok); min-width: 0; }
 .ct small { color: var(--ink-3); font-size: var(--fs-fine); }
 .ct.seized { box-shadow: inset 0 0 0 2px var(--warn); color: var(--warn); }
 .prows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
@@ -84,7 +84,7 @@ const person = computed(() => personRows(props.view.person))
 .prow small { color: var(--ink-2); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 .psay { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-3); }
-.opt { display: grid; gap: 2px; text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
+.opt { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; font: inherit; min-width: 0; }
 .opt:hover { background: var(--bg-3); }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); }
 .opt .why { color: var(--warn); font-weight: 700; }

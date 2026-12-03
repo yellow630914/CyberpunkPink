@@ -67,24 +67,24 @@ void props
 </template>
 
 <style scoped>
-.status { flex: none; height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--bg-term); border-bottom: 2px solid var(--line); position: relative; z-index: var(--z-sheet); min-width: 0; }
-.logo { display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
+.status { flex: none; height: 52px; display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-5); background: var(--bg-term); border-bottom: 2px solid var(--line); position: relative; z-index: var(--z-sheet); min-width: 0; }
+.logo { display: flex; align-items: center; gap: var(--space-3); font-weight: 900; letter-spacing: 1px; white-space: nowrap; }
 .ttl { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
-.st { display: flex; align-items: center; gap: 6px; font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
+.st { display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-ui); color: var(--ink-2); white-space: nowrap; flex: none; }
 .st b { color: var(--ink); font-weight: 800; }
 .hos { font: 800 var(--fs-sm) var(--mono); color: var(--warn); }
 .sep { width: 2px; height: 22px; background: var(--line); flex: none; }
 .grow { flex: 1; }
 .ibtn { width: 34px; height: 34px; display: grid; place-items: center; position: relative; border: 0; cursor: pointer; flex: none; }
 .menu-wrap { position: relative; }
-.menu { position: absolute; right: 0; top: 42px; width: 240px; max-height: calc(100dvh - 64px); overflow: auto; padding: 12px; display: grid; gap: 4px; background: var(--bg-1); z-index: var(--z-sheet); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); }
-.menu .h { margin: 6px 0 2px; }
-.mi { display: flex; justify-content: space-between; align-items: center; background: var(--bg-2); border: 0; padding: 8px 10px; font-weight: 800; font-size: var(--fs-ui); cursor: pointer; color: var(--ink); text-align: left; }
+.menu { position: absolute; right: 0; top: 42px; width: 240px; max-height: calc(100dvh - 64px); overflow: auto; padding: var(--space-4); display: grid; gap: var(--space-2); background: var(--bg-1); z-index: var(--z-sheet); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); }
+.menu .h { margin: var(--space-3) 0 var(--space-1); }
+.mi { display: flex; justify-content: space-between; align-items: center; background: var(--bg-2); border: 0; padding: var(--space-3) var(--space-4); font-weight: 800; font-size: var(--fs-ui); cursor: pointer; color: var(--ink); text-align: left; }
 .mi:hover { background: var(--a); color: #fff; }
 .mi small { font: 800 var(--fs-tiny) var(--mono); color: var(--ink-3); }
 [data-skin="net"] .status { background: var(--bg-1); border-bottom: 3px solid var(--o); }
 [data-skin="net"] .ibtn { --cut-bg: var(--o); --cut-bg-hover: var(--o); }
 @media (max-width: 1100px) { .hide-t { display: none; } }
-@media (max-width: 720px) { .hide-m { display: none; } .status { gap: 8px; padding: 0 10px; height: 48px; } .status.back .money-st { display: none; } }
+@media (max-width: 720px) { .hide-m { display: none; } .status { gap: var(--space-3); padding: 0 var(--space-4); height: 48px; } .status.back .money-st { display: none; } }
 @media (max-width: 400px) { .hide-xs { display: none; } }
 </style>

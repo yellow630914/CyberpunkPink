@@ -121,24 +121,24 @@ const choiceLines = (c: ChoiceOption): string => previewLines(c.preview, props.t
 .acts { display: grid; gap: var(--space-3); min-width: 0; }
 .aph { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .grow { flex: 1; }
-.ap { display: flex; gap: 4px; }
+.ap { display: flex; gap: var(--space-2); }
 .ap i { width: 16px; height: 16px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--bg-3); }
 .ap i.on { background: var(--ap); }
 .abtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-3); }
-.ab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 8px; background: var(--bg-2); border: 0; font-weight: 900; font-size: var(--fs-md); cursor: pointer; color: var(--ink); }
+.ab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); min-height: 58px; padding: var(--space-3); background: var(--bg-2); border: 0; font-weight: 900; font-size: var(--fs-md); cursor: pointer; color: var(--ink); }
 .ab small { font: 700 var(--fs-fine) var(--mono); color: var(--ink-3); min-height: 1em; }
 .ab.on { box-shadow: inset 0 0 0 2px var(--ink-2); }
 .ab .kn { position: absolute; left: 6px; top: 4px; font-size: var(--fs-tiny); color: var(--ink-3); }
 .ins { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .tg { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .pop { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.opt { display: grid; text-align: left; padding: 6px 10px; background: var(--bg-2); border: 0; cursor: pointer; color: var(--ink); max-width: 100%; }
+.opt { display: grid; text-align: left; padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; cursor: pointer; color: var(--ink); max-width: 100%; }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
-.talk .inp { flex: 1; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 8px 10px; font: 600 var(--fs-md) var(--font); }
-.pv { padding: 8px 12px; background: var(--bg-term); font-size: var(--fs-sm); color: var(--ink-2); min-height: 2.4em; overflow-wrap: anywhere; }
+.talk .inp { flex: 1; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
+.pv { padding: var(--space-3) var(--space-4); background: var(--bg-term); font-size: var(--fs-sm); color: var(--ink-2); min-height: 2.4em; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
   .abtns { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
-  .ab { min-height: 54px; padding: 6px 2px; font-size: var(--fs-sm); }
+  .ab { min-height: 54px; padding: var(--space-3) var(--space-1); font-size: var(--fs-sm); }
   .ab .kn { display: none; }
 }
 </style>

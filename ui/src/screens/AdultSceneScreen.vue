@@ -364,39 +364,39 @@ function onKey(ev: KeyboardEvent): void {
 .sc { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "head head" "stage side" "circles side" "links side" "pick side" "acts side"; gap: var(--space-4); padding: var(--space-4); align-content: start; }
 .sc > :deep(.acts) { grid-area: acts; }
 .head { grid-area: head; display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.goal { display: grid; gap: 2px; min-width: 180px; }
+.goal { display: grid; gap: var(--space-1); min-width: 180px; }
 .grow { flex: 1; }
-.seg { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.seg button { font-size: var(--fs-sm); font-weight: 800; padding: 6px 10px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
+.seg { display: inline-flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
 .seg button.on { background: var(--ink-2); color: var(--bg); }
 .stage { grid-area: stage; display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 240px) minmax(0, 1fr); gap: var(--space-4); }
 .stage.solo { grid-template-columns: minmax(0, 1fr) minmax(200px, 320px); }
 .others { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .mid { display: grid; gap: var(--space-3); align-content: center; min-width: 0; }
-.pos { display: grid; gap: 2px; text-align: center; width: 100%; border: 0; color: var(--ink); cursor: pointer; }
+.pos { display: grid; gap: var(--space-1); text-align: center; width: 100%; border: 0; color: var(--ink); cursor: pointer; }
 .pos small { color: var(--ink-3); font-size: var(--fs-fine); }
 .pospop { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
-.opt { padding: 6px 10px; background: var(--bg-2); border: 0; cursor: pointer; color: var(--ink); font-weight: 800; }
+.opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; cursor: pointer; color: var(--ink); font-weight: 800; }
 .meter .mt { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
 .meter .mt b { font-size: var(--fs-md); }
 .rate { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 800; }
-.fit { height: 10px; border-radius: 5px; background: var(--bg-2); margin-top: 6px; position: relative; overflow: hidden; }
+.fit { height: 10px; border-radius: 5px; background: var(--bg-2); margin-top: var(--space-3); position: relative; overflow: hidden; }
 .fit b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8E7CC3, var(--ep)); border-radius: 5px; }
 .fit i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--bg); }
-.ini { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--bg-2) 0 50%, var(--bg-3) 50%); margin-top: 6px; position: relative; }
+.ini { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--bg-2) 0 50%, var(--bg-3) 50%); margin-top: var(--space-3); position: relative; }
 .ini::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
 .ini i { position: absolute; top: -4px; width: 6px; height: 18px; border-radius: 3px; background: var(--ink); transform: translateX(-50%); }
 .links { grid-area: links; min-width: 0; }
 .sc > :deep([data-circles]) { grid-area: circles; }
-.lk-toggle { display: none; white-space: nowrap; background: var(--bg-2); color: var(--ink); border: 0; padding: 6px 12px; font-weight: 800; cursor: pointer; }
+.lk-toggle { display: none; white-space: nowrap; background: var(--bg-2); color: var(--ink); border: 0; padding: var(--space-3) var(--space-4); font-weight: 800; cursor: pointer; }
 .lks { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-3); max-width: 880px; }
-.lk { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; padding: 7px 10px; background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
+.lk { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: baseline; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
 .lk .ar { font: 900 var(--fs-md) var(--mono); color: var(--a); }
 .lk .per { flex-basis: 100%; color: var(--ink-2); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 .lk.new { box-shadow: inset 3px 0 0 var(--ram); }
-.pickbar { grid-area: pick; display: flex; align-items: center; gap: var(--space-3); padding: 8px 12px; background: color-mix(in srgb, var(--ap) 18%, var(--bg-2)); font-weight: 800; }
+.pickbar { grid-area: pick; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: color-mix(in srgb, var(--ap) 18%, var(--bg-2)); font-weight: 800; }
 .side { grid-area: side; display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
-.log .ln { margin: 0; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.7; }
+.log .ln { margin: 0; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-sm); line-height: 1.7; }
 .log .ln small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .none { grid-template-columns: minmax(0, 1fr); grid-template-areas: none; }
 @media (max-width: 1100px) { .sc { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "circles" "links" "pick" "acts" "side"; } }

@@ -64,24 +64,24 @@ const skills = computed(() => props.person.known?.skills.length ?? 0)
 .person.out { opacity: .5; filter: saturate(.5); }
 .person.picked { box-shadow: inset 0 0 0 2px var(--ap); }
 .who small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
-.after { display: flex; gap: 4px; align-items: center; }
+.after { display: flex; gap: var(--space-2); align-items: center; }
 .after i { width: 18px; height: 8px; border-radius: 2px; background: var(--bg-2); }
 .after i.on { background: var(--load); }
-.pm { display: grid; gap: 2px; }
+.pm { display: grid; gap: var(--space-1); }
 .pm .mt { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
 .rate { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 800; }
-.fit { height: 10px; border-radius: 5px; background: var(--bg-2); margin: 2px 0 6px; position: relative; overflow: hidden; }
+.fit { height: 10px; border-radius: 5px; background: var(--bg-2); margin: var(--space-1) 0 var(--space-3); position: relative; overflow: hidden; }
 .fit b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8E7CC3, var(--ep)); border-radius: 5px; }
 .fit i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--bg); }
-.ini { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--bg-2) 0 50%, var(--bg-3) 50%); margin-top: 4px; position: relative; }
+.ini { height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--bg-2) 0 50%, var(--bg-3) 50%); margin-top: var(--space-2); position: relative; }
 .ini::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--ink-3); }
 .ini i { position: absolute; top: -4px; width: 6px; height: 18px; border-radius: 3px; background: var(--ink); transform: translateX(-50%); }
-.parts { display: flex; gap: 6px; flex-wrap: wrap; }
-.pt { font-size: var(--fs-label); font-weight: 800; padding: 5px 10px; border-radius: 7px; border: 0; cursor: pointer; background: var(--bg-term); color: var(--ink-3); }
+.parts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.pt { font-size: var(--fs-label); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 7px; border: 0; cursor: pointer; background: var(--bg-term); color: var(--ink-3); }
 .pt.reach { color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .pt.link { color: var(--ink); background: color-mix(in srgb, var(--a) 22%, var(--bg-2)); box-shadow: inset 0 0 0 2px var(--a); }
 .pt.off { opacity: .55; }
 .pt.can { opacity: 1; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ap); }
 .pt.picked { opacity: 1; color: var(--ink); background: color-mix(in srgb, var(--ap) 24%, var(--bg-2)); box-shadow: inset 0 0 0 2px var(--ap); }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

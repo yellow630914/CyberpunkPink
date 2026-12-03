@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 
 /**
@@ -19,12 +19,12 @@ async function pick(id: string) {
   const r = await e.unreg.deliver(id)
   if (r.status === 'refused') ui.toast(r.reason ?? '現在交不了貨。', 'warn')
   else if (r.status === 'paused') ui.toast('交貨停在寫正文那一步，可以重試或用規則代替。', 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '收下了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '收下了。')
 }
 async function byRules(id: string) {
   const r = await e.unreg.deliver(id, { autoRules: true })
   if (r.status === 'refused') ui.toast(r.reason ?? '現在交不了貨。', 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '用規則寫好，收下了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '用規則寫好，收下了。')
 }
 </script>
 
@@ -57,7 +57,7 @@ async function byRules(id: string) {
 <style scoped>
 .pend { display: grid; gap: var(--space-3); }
 .prow { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--uq); min-width: 0; flex-wrap: wrap; }
-.grow { flex: 1; min-width: 180px; display: grid; gap: 2px; }
+.grow { flex: 1; min-width: 180px; display: grid; gap: var(--space-1); }
 .grow small { color: var(--ink-3); font-size: var(--fs-xs); }
 .sub { color: var(--ink-3); font-weight: 400; }
 .eta { color: var(--ink-2) !important; font-weight: 800; }

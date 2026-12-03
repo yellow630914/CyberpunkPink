@@ -29,7 +29,7 @@ function click(o: HereOption) {
 <style scoped>
 .here-opts { display: grid; gap: var(--space-3); }
 .here-opts.compact { display: flex; flex-wrap: wrap; }
-.hopt { display: flex; align-items: center; gap: var(--space-3); padding: 9px 10px; background: var(--bg-2); border: 0; border-radius: 10px; font-weight: 700; font-size: var(--fs-ui); color: var(--ink); cursor: pointer; text-align: left; max-width: 880px; }
+.hopt { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; border-radius: 10px; font-weight: 700; font-size: var(--fs-ui); color: var(--ink); cursor: pointer; text-align: left; max-width: 880px; }
 .hopt:hover { background: var(--bg-3); }
 .hopt.auto { box-shadow: inset 0 0 0 2px var(--ap); background: color-mix(in srgb, var(--ap) 16%, var(--bg-2)); }
 .hopt .sub { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }

@@ -80,7 +80,7 @@ const warn = (why: string) => ui.toast(why, 'warn')
 .cast { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
 .prose { margin: 0 0 var(--space-3); line-height: var(--lh-prose); overflow-wrap: anywhere; }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); margin: var(--space-4) 0; }
-.opt { display: grid; gap: 2px; text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; font: inherit; min-width: 0; box-shadow: inset 3px 0 0 var(--line-2); }
+.opt { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; font: inherit; min-width: 0; box-shadow: inset 3px 0 0 var(--line-2); }
 .opt:hover { background: var(--bg-3); }
 .opt .ot { overflow-wrap: anywhere; font-weight: 700; }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }

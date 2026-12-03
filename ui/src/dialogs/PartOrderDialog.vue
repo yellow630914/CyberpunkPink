@@ -7,7 +7,7 @@ import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import PendingParts from '../components/PendingParts.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { moveWant, toggleWant } from '../lib/partsView'
 
@@ -54,7 +54,7 @@ const dirName = (id: string): string => typeRow.value?.directions.find((d) => d.
 async function order() {
   const r = await e.unreg.order(input.value)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在訂不了。', 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '下單了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '下單了。')
   want.value = []
   request.value = ''
 }
@@ -136,19 +136,19 @@ async function order() {
 .panel.stack { gap: var(--space-3); }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; }
 .pick > span { display: inline-flex; align-items: center; gap: var(--space-2); }
-.pick select, .pick textarea { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: 7px 9px; font: inherit; max-width: 420px; }
+.pick select, .pick textarea { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; max-width: 420px; }
 .chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .note { color: var(--ink-3); font-weight: 400; }
 .grades { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-.grade { display: grid; gap: 2px; justify-items: start; min-width: 124px; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line-2); }
+.grade { display: grid; gap: var(--space-1); justify-items: start; min-width: 124px; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line-2); }
 .grade.on { box-shadow: inset 0 0 0 2px var(--a); }
 .grade small { color: var(--ink-3); font-size: var(--fs-xs); }
 .grade .why { color: var(--warn); font-weight: 700; max-width: 220px; }
 .order { display: flex; gap: var(--space-2); flex-wrap: wrap; }
-.mv { background: var(--bg-3); border: 0; color: var(--ink-2); font: inherit; padding: 0 5px; cursor: pointer; margin-left: 2px; }
+.mv { background: var(--bg-3); border: 0; color: var(--ink-2); font: inherit; padding: 0 var(--space-2); cursor: pointer; margin-left: var(--space-1); }
 .mv:disabled { opacity: .4; cursor: default; }
 .quirks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--space-3); }
-.qc { display: grid; gap: 2px; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line-2); }
+.qc { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line-2); }
 .qc.on { box-shadow: inset 0 0 0 2px var(--a); }
 .qc small { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.5; }
 .go { display: flex; gap: var(--space-3); }

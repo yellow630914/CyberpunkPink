@@ -5,7 +5,6 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import type { Grade } from '../../data/types'
 
 /**
  * 在場的鏡頭（義體、攝影臂、無人機、夾在定點的攝影臂、藏好的針孔）：每個鏡頭的視角文字、等級、能不能開直播；夾上、藏下、換地方、收回。
@@ -18,7 +17,6 @@ const items = computed(() => e.media.camItems())
 const pick = ref('')
 const chosen = computed(() => items.value.find((i) => i.item === pick.value) ?? null)
 const plan = computed(() => (chosen.value ? e.media.camBlock({ item: chosen.value.item }) : { block: '先選一件攝影臂或針孔。', minutes: 0 }))
-const grade = (n: number): Grade => Math.min(5, Math.max(1, n)) as Grade
 
 async function setup(): Promise<void> {
   if (!chosen.value) return
@@ -42,7 +40,7 @@ async function drop(uid: string): Promise<void> {
     <ul v-else class="list">
       <li v-for="l in v.lenses" :key="l.id" class="lrow" data-lens :data-lens-id="l.id">
         <span class="grow"><b>{{ l.label }}</b><small><span data-lens-pov>{{ l.pov_text }}</span></small></span>
-        <GradeBadge :grade="grade(l.grade)" small />
+        <GradeBadge :grade="l.grade" small />
         <span v-if="l.live" class="tag hot" data-live-ok>能開直播</span>
         <span v-else class="tag" data-live-no>不能開直播</span>
         <span v-if="l.first_person" class="tag">第一人稱</span>

@@ -37,7 +37,7 @@ async function open(): Promise<void> {
 </template>
 
 <style scoped>
-.open { max-width: 520px; margin: 12px auto; display: grid; gap: var(--space-4); }
+.open { max-width: 520px; margin: var(--space-4) auto; display: grid; gap: var(--space-4); }
 .nm { display: grid; gap: var(--space-2); }
 .inp { width: 100%; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 .cnt { color: var(--ink-3); font-size: var(--fs-fine); }

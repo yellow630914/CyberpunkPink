@@ -1,5 +1,6 @@
 import { DANMAKU_TAGS, NET_DANMAKU_TAGS } from './liveEvents'
 import type { LiveEvent } from './liveEvents'
+import { pct1, signed } from './format'
 
 /**
  * 直播的畫面用字與氣氛（M5-ui-live）：只有顯示的名字、顏色、觀看數的起伏與預寫的彈幕句，沒有規則。
@@ -25,7 +26,6 @@ export function jitterOf(center: number, rnd: () => number = Math.random): numbe
 export const TIER_COLOR: Record<string, string> = { cold: 'var(--ink-3)', hot: 'var(--ap)', blast: 'var(--a)' }
 export const tierColor = (tier: string): string => TIER_COLOR[tier] ?? 'var(--ink-3)'
 
-export const signed = (n: number): string => `${n >= 0 ? '+' : '−'}${Math.abs(n).toLocaleString('en-US')}`
 
 /** 時段直播開播那一擲的結果名字（引擎的 degree：fumble、fail、success、critical） */
 export const DEGREE_NAME: Record<string, string> = { fumble: '冷場', fail: '失敗', success: '成功', critical: '大成功' }
@@ -40,7 +40,6 @@ export const HOUSE_NAME: Record<string, string> = { maze: '迷宮館', curtain: 
 export const houseName = (h: { id: string; to_channel: boolean }): string => (h.to_channel ? HOUSE_NAME[h.id] ?? h.id : '內場')
 
 interface HouseNums { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number }
-const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`
 /** 開播卡多出來的館的條件（每條一行）；liveTipsMult 是簾後館館方打賞開過內場直播的倍數（引擎 curtainView.live.tips_mult） */
 export function houseLines(h: HouseNums, liveTipsMult: number | null = null): string[] {
   const out: string[] = []
@@ -48,7 +47,7 @@ export function houseLines(h: HouseNums, liveTipsMult: number | null = null): st
   if (h.viewers_mult !== 1) out.push(`觀看數 ×${h.viewers_mult}。`)
   if (h.tips_mult === 0) out.push(`直播自己不給打賞；打賞算在館方照場熱給的那一筆裡${liveTipsMult && liveTipsMult > 1 ? `，開過內場直播的那一趟 ×${liveTipsMult}` : ''}。`)
   else if (h.tips_mult !== 1) out.push(`直播的打賞 ×${h.tips_mult}。`)
-  if (h.cut > 0) out.push(`館方抽走打賞的 ${pct(h.cut)}。`)
+  if (h.cut > 0) out.push(`館方抽走打賞的 ${pct1(h.cut)}。`)
   return out
 }
 
@@ -143,3 +142,5 @@ export function danmakuOf(events: LiveEvent[]): Array<{ text: string; kind?: 'ho
   const tags: readonly string[] = [...DANMAKU_TAGS, ...NET_DANMAKU_TAGS]
   return events.filter((e) => tags.includes(e.tag)).map((e) => ({ text: e.text, ...(e.good && (e.tag === 'crit' || e.tag === 'subdue' || e.tag === 'pin') ? { kind: 'hot' as const } : {}) }))
 }
+
+export { signed }

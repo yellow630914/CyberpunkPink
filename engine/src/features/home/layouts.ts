@@ -3,7 +3,7 @@
 // 純函式，載入之後（ready）呼叫；也匯出給測試與之後的編輯器用。
 
 import type { Kernel, SpecialMapEntry } from '../../core'
-import { Sheet, isHomeMapKind, isRecord } from '../../core'
+import { Sheet, isHomeMapKind, isRecord, pointKey } from '../../core'
 import { roomsProblems } from './furn'
 import type { ResidenceEntry } from './model'
 import { MAP_KIND, isText, maxLevelOf } from './model'
@@ -42,6 +42,25 @@ export function layoutProblems(k: Cx, r: ResidenceEntry): string[] {
       for (const z of Object.keys(map.rooms)) if (!letters.has(z)) p.push(`${at}：${lv} 級的版面 ${id}：rooms.${z} 在版面的 zones 裡找不到這個區塊`)
     }
     sheets.set(lv, new Sheet(def))
+    // 每間房從大門（E）、連接格走得到（一條一句）：房間是 zones 的區塊，區塊裡至少一格能走的地板要從入口走得進去
+    if (isRecord(map.rooms)) {
+      const reached = new Set<string>()
+      for (const sh of map.sheets) {
+        const s = new Sheet(sh)
+        const starts: Array<{ x: number; y: number }> = []
+        for (const m of sh.cells ?? []) if (m.mark === 'E') starts.push({ x: m.at[0], y: m.at[1] })
+        for (const l of sh.links ?? []) for (const [x, y] of l.at ?? []) starts.push({ x, y })
+        for (const other of map.sheets) for (const l of other.links ?? []) if (l.to === sh.id && l.land) starts.push({ x: l.land[0], y: l.land[1] })
+        const pass = (x: number, y: number): boolean => s.walkable(x, y) || !!s.traitsAt(x, y).locked
+        const ok = new Set<string>()
+        for (const st of starts) for (const key of s.reachable(st, pass)) ok.add(key)
+        for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) {
+          const z = s.zoneAt(x, y)
+          if (z && s.walkable(x, y) && ok.has(pointKey(x, y))) reached.add(z)
+        }
+      }
+      for (const z of Object.keys(map.rooms)) if (!reached.has(z)) p.push(`${at}：${lv} 級的版面 ${id}：${(map.rooms as Record<string, { name?: string }>)[z]?.name ?? z}（${z}）這間房從大門走不到`)
+    }
   }
   for (let lv = lo; lv < hi; lv++) {
     const low = sheets.get(lv)

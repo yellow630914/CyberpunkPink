@@ -2,6 +2,7 @@ import type { AwayJobView, AwayRow, LastRow, Outcome } from '@engine/src/feature
 import { OUTCOME_NAME as ENGINE_OUTCOME_NAME, TROUBLE_NAME } from '@engine/src/features/away/model'
 import { fromMinutes } from '@engine/src'
 import { timeText } from './lifeView'
+import { pctOf } from './format'
 
 /**
  * 派工的畫面要的整理（M5-ui-away-shop）：引擎的 awayView 給什麼就顯示什麼；這裡只有名字與一句話的排版。
@@ -24,7 +25,6 @@ export function termsText(row: Pick<AwayRow, 'terms'>): string | null {
   return share === null ? `照契約（${row.terms.label}）` : `照契約分帳（他拿 ${Math.round(share * 100)}%）`
 }
 
-export const pctOf = (n: number): string => `${Math.round(n)}%`
 
 /** 一個等級那一列：「2 級・成功率 55%・預估 1,200」 */
 export interface JobRowText { grade: number; label: string; chance: number; great: number; mishap: number; dc: number; pay: number; mineFull: number }
@@ -45,3 +45,5 @@ export function lastText(r: LastRow): { head: string; roll: string; outcome: str
     trouble: r.trouble ? (TROUBLE_TEXT[r.trouble] ?? r.trouble) : null,
   }
 }
+
+export { pctOf }

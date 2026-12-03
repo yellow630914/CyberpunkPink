@@ -865,6 +865,10 @@ export interface FallRecord {
   /** 戰敗事件：哪一件、哪個版本（有補演才有） */
   event?: string
   version?: string
+  /** 開過內場直播而加倍的倍率（沒開過就沒有這一欄；給畫面的 FallView.house；M5 收尾修正批） */
+  live_mult?: number
+  /** 落幕時給了一段內場帶（開過內場直播而且素材真的給出去了） */
+  tape?: true
 }
 
 export interface TapeRecord {
@@ -949,6 +953,7 @@ function readFall(raw: unknown): FallRecord | undefined {
     act: raw.act, heat: raw.heat, tips: nat(raw.tips), full: nat(raw.full), stage: raw.stage, ...(raw.called_off === true ? { called_off: true } : {}), ...(raw.started === true ? { started: true } : {}), ...(replayed ? { replayed } : {}),
     run: raw.run, night: raw.night, tier: raw.tier as TierId, deposit: nat(raw.deposit), party: Array.isArray(raw.party) ? raw.party.filter(isText) : [],
     ...(isText(raw.event) ? { event: raw.event } : {}), ...(isText(raw.version) ? { version: raw.version } : {}),
+    ...(typeof raw.live_mult === 'number' && Number.isFinite(raw.live_mult) && raw.live_mult >= 0 ? { live_mult: raw.live_mult } : {}), ...(raw.tape === true ? { tape: true as const } : {}),
   }
 }
 

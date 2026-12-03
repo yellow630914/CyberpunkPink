@@ -44,10 +44,10 @@ const base = import.meta.env.BASE_URL
 .spot span { font: 900 var(--fs-tiny) var(--font); color: var(--on-a); }
 .spot.on { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 35%, transparent); }
 .spot.here { background: var(--a); }
-.blocks { margin-top: 8px; }
-.dh { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.blocks { margin-top: var(--space-3); }
+.dh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.blk { font-size: var(--fs-sm); font-weight: 800; padding: 5px 10px; border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
+.blk { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-2) var(--space-4); border-radius: 999px; background: var(--bg-2); color: var(--ink-2); border: 0; cursor: pointer; }
 .blk:hover { background: var(--bg-3); }
 .blk.here { background: var(--a); color: var(--on-a); }
 .blk.sel { box-shadow: inset 0 0 0 2px var(--ap); }

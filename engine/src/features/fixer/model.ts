@@ -693,8 +693,15 @@ export const SCOUT_METHODS: readonly ScoutMethod[] = [
 /** 灰掉的手段與原因（不做的：進人偶館當班要名媛的招牌能力；派人去踩點是 M5 的派工，入口在名冊的派工（盯梢，週一帶回 scout_reveal），這裡只留句子）。 */
 export const LOCKED_METHODS: ReadonlyArray<{ id: string; name: string; block: string }> = [
   { id: 'dollhouse', name: '進人偶館當班', block: '還沒有開放。' },
-  { id: 'dispatch', name: '派名冊的人去踩點', block: '到名冊上派他去盯梢，週一帶回來。' },
+  { id: 'dispatch', name: '派名冊的人去踩點', block: '還沒有開放。' },
 ]
+
+/** 派名冊的人去踩點的入口在派工（away，盯梢；週一帶回 scout_reveal）：裝了 away（有 away_job 這種內容）才指路，沒裝就和另一個一樣「還沒有開放。」。 */
+export const DISPATCH_HINT = '到名冊上派他去盯梢，週一帶回來。'
+export function lockedMethods(k: Pick<Kernel, 'content'>): Array<{ id: string; name: string; block: string }> {
+  const away = k.content.hasKind('away_job')
+  return LOCKED_METHODS.map((l) => ({ ...l, ...(l.id === 'dispatch' && away ? { block: DISPATCH_HINT } : {}) }))
+}
 
 export const methodOf = (id: string): ScoutMethod | undefined => SCOUT_METHODS.find((m) => m.id === id)
 

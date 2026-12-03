@@ -28,7 +28,7 @@ const nameOf = (id: string): string => props.branchName?.(id) ?? id
 
 <style scoped>
 .st { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0; }
-.nd { position: relative; display: grid; justify-items: center; gap: 3px; padding: 0 4px; text-align: center; min-width: 0; }
+.nd { position: relative; display: grid; justify-items: center; gap: var(--space-2); padding: 0 var(--space-2); text-align: center; min-width: 0; }
 .line { position: absolute; top: 17px; right: 50%; width: 100%; height: 3px; background: var(--bg-3); z-index: 0; }
 .line.lit { background: var(--a); box-shadow: 0 0 8px var(--a); }
 .dia { position: relative; z-index: 1; width: 34px; height: 34px; padding: 0; border: 0; display: grid; place-items: center; transform: rotate(45deg); background: var(--bg-3); color: var(--ink-3); font: 900 var(--fs-sm) var(--font); cursor: default; }
@@ -42,8 +42,8 @@ const nameOf = (id: string): string => props.branchName?.(id) ?? id
 small { font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere; }
 .key-t { color: var(--ap); font-weight: 800; }
 .chose { color: var(--ink-2); }
-.faces { display: flex; gap: 3px; justify-content: center; }
-.faces em { font-style: normal; font: 900 var(--fs-micro) var(--mono); min-width: 18px; padding: 1px 3px; border-radius: 3px; color: var(--bg); }
+.faces { display: flex; gap: var(--space-2); justify-content: center; }
+.faces em { font-style: normal; font: 900 var(--fs-micro) var(--mono); min-width: 18px; padding: var(--space-1) var(--space-2); border-radius: 3px; color: var(--bg); }
 .faces em.m { background: var(--ink-2); } .faces em.n { background: var(--net); } .faces em.o { background: var(--ep); }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--a) 60%, transparent); } 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--a) 0%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .nd.current .dia { animation: none; } }

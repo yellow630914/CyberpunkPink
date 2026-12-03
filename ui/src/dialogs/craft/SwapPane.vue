@@ -134,14 +134,14 @@ const reason = computed(() => (preview.value ? preview.value.block : '先選要�
 
 <style scoped>
 .cr { display: grid; grid-template-columns: 260px minmax(0, 1fr) 320px; gap: var(--space-4); align-items: start; }
-.sr { margin-bottom: 5px; }
+.sr { margin-bottom: var(--space-2); }
 .sr :deep(.slot) { width: 40px; flex: none; }
 .pv { margin-top: var(--space-4); }
 .pvg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-5); }
 .kv.sub { padding-left: var(--space-4); font-size: var(--fs-fine); }
-.odds { display: flex; gap: 5px; flex-wrap: wrap; margin: 4px 0; }
-.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: 4px; }
-.sel { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 5px 8px; font: 700 var(--fs-sm) var(--font); max-width: 100%; }
+.odds { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; }
+.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.sel { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); max-width: 100%; }
 @media (max-width: 1180px) { .cr { grid-template-columns: 240px minmax(0, 1fr); } .cr > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 720px) { .cr { grid-template-columns: minmax(0, 1fr); } .pvg { grid-template-columns: 1fr; } }
 </style>

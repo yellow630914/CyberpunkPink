@@ -137,7 +137,7 @@ const typeName = computed(() => (job.value ? e.contentName('commission_type', St
 .wrap { flex: 1; padding: var(--space-4); display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
 .head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0; }
 .head .grow { flex: 1; }
-.arrows :deep(.tab) { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%); padding: 9px 24px; }
+.arrows :deep(.tab) { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 10px 50%); padding: var(--space-3) var(--space-6); }
 .says { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-sm); color: var(--ink-2); }
 .go.left { justify-content: flex-start; }
 @media (max-width: 720px) { .wrap { padding: var(--space-3); } }

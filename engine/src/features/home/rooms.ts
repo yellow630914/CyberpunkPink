@@ -21,6 +21,8 @@ export interface RoomInfo {
   name: string
   /** 這間房可以擺東西的地板有幾格 */
   cells: number
+  /** 這些地板格在哪裡（版面的哪一張圖、x、y；畫面畫房間的外框用） */
+  tiles: Array<{ sheet: string; x: number; y: number }>
   /** 房裡的家具（uid） */
   furniture: string[]
   /** 房裡的家具件數（固定設備不算）與家具位 */
@@ -66,13 +68,17 @@ export function roomsInfo(k: Kernel, state: GameState, base: Base, o: { rows?: r
     if (room) inRoom.set(room.zone, [...(inRoom.get(room.zone) ?? []), r])
   }
   const cells = new Map<string, number>()
+  const tiles = new Map<string, Array<{ sheet: string; x: number; y: number }>>()
   for (const id of layout.order) {
     const s = layout.sheets[id]!
     for (let y = 0; y < s.h; y++) {
       for (let x = 0; x < s.w; x++) {
         const z = s.zoneAt(x, y)
         const kind = s.kindAt(x, y)
-        if (z && layout.rooms[z] && (kind === 'floor' || kind === 'ground') && !s.markerAt(x, y)) cells.set(z, (cells.get(z) ?? 0) + 1)
+        if (z && layout.rooms[z] && (kind === 'floor' || kind === 'ground') && !s.markerAt(x, y)) {
+          cells.set(z, (cells.get(z) ?? 0) + 1)
+          tiles.set(z, [...(tiles.get(z) ?? []), { sheet: id, x, y }])
+        }
       }
     }
   }
@@ -83,7 +89,7 @@ export function roomsInfo(k: Kernel, state: GameState, base: Base, o: { rows?: r
     const pick = choices[room.zone]?.use
     const picked = pick ? qualified.find((u) => u.id === pick) : undefined
     return {
-      zone: room.zone, name: room.name, cells: cells.get(room.zone) ?? 0, furniture: list.map((r) => r.uid), used: defs.filter((d) => !d.fixed).length, slots: room.slots,
+      zone: room.zone, name: room.name, cells: cells.get(room.zone) ?? 0, tiles: tiles.get(room.zone) ?? [], furniture: list.map((r) => r.uid), used: defs.filter((d) => !d.fixed).length, slots: room.slots,
       ...(room.fixed_use !== undefined ? { fixed_use: room.fixed_use } : {}), garage: room.garage === true, store: room.store === true, qualified,
       use: picked ?? qualified[0] ?? null, chosen: !!picked && picked.id !== qualified[0]?.id,
     }
@@ -109,7 +115,12 @@ export const hasUse = (k: Kernel, state: GameState, base: Base, use: string): bo
 export interface RoomView {
   zone: string
   name: string
+  /** 地板有幾格（可以擺東西的） */
   cells: number
+  /** 這些地板格在哪裡（版面的哪一張圖、x、y）；畫面畫房間的外框用。cells 已經是格數，所以這一欄叫 tiles */
+  tiles: Array<{ sheet: string; x: number; y: number }>
+  /** 每一張圖上這間房的外框（左上角與寬高） */
+  rects: Array<{ sheet: string; x: number; y: number; w: number; h: number }>
   furniture: Array<{ uid: string; item: string; name: string }>
   /** 家具幾件／家具位（固定設備不算件數） */
   used: number
@@ -122,12 +133,28 @@ export interface RoomView {
   chosen: boolean
 }
 
+/** 每一張圖上這些格子的外框。 */
+function rectsOf(tiles: ReadonlyArray<{ sheet: string; x: number; y: number }>): Array<{ sheet: string; x: number; y: number; w: number; h: number }> {
+  const out = new Map<string, { sheet: string; x0: number; y0: number; x1: number; y1: number }>()
+  for (const t of tiles) {
+    const r = out.get(t.sheet)
+    if (!r) out.set(t.sheet, { sheet: t.sheet, x0: t.x, y0: t.y, x1: t.x, y1: t.y })
+    else {
+      r.x0 = Math.min(r.x0, t.x)
+      r.y0 = Math.min(r.y0, t.y)
+      r.x1 = Math.max(r.x1, t.x)
+      r.y1 = Math.max(r.y1, t.y)
+    }
+  }
+  return [...out.values()].map((r) => ({ sheet: r.sheet, x: r.x0, y: r.y0, w: r.x1 - r.x0 + 1, h: r.y1 - r.y0 + 1 }))
+}
+
 /** 每一處房間的畫面資料：名字、格數、家具幾件／家具位、滿足的用途、現在的用途（UI 第 12 節的「房間」）。base 不寫是人在的那一處（在裡面的、站著的），再沒有是家。 */
 export function roomsView(k: Kernel, state: GameState, baseId?: string): RoomView[] {
   const b = pickBase(state, baseId)
   if (!b) return []
   return roomsInfo(k, state, b).map((r) => ({
-    zone: r.zone, name: r.name, cells: r.cells,
+    zone: r.zone, name: r.name, cells: r.cells, tiles: r.tiles.map((t) => ({ ...t })), rects: rectsOf(r.tiles),
     furniture: r.furniture.map((uid) => {
       const row = b.furniture.find((f) => f.uid === uid)!
       return { uid, item: row.item, name: furnDef(k, row.item)?.name ?? row.item }

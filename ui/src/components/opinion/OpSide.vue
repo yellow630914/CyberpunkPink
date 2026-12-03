@@ -84,7 +84,7 @@ const sheet = ref(!mobile)
 .score .a { color: var(--a); } .score .b { color: var(--warn); }
 .m { display: grid; grid-template-columns: 96px minmax(0, 1fr) 56px; gap: var(--space-3); align-items: center; font-size: var(--fs-xs); color: var(--ink-2); }
 .m b { font-family: var(--mono); text-align: right; }
-.pp { display: flex; gap: 2px; flex-wrap: wrap; }
+.pp { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .pp i { flex: 1; height: 10px; min-width: 6px; background: var(--bg-term); box-shadow: inset 0 0 0 1px var(--line-2); max-width: 22px; }
 .pp i.f { background: var(--a); box-shadow: none; }
 .pp.foe i.f { background: var(--warn); }
@@ -96,14 +96,14 @@ const sheet = ref(!mobile)
 .line { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .foe { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding-top: var(--space-2); border-top: 1px solid var(--line-2); }
 .grow { flex: 1; }
-.last { display: grid; gap: 2px; font-size: var(--fs-fine); color: var(--ink-2); }
+.last { display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-2); }
 .last small { color: var(--ink-3); }
 .sheet > summary { cursor: pointer; list-style: none; margin-bottom: var(--space-2); }
 .sheet > summary::-webkit-details-marker { display: none; }
 .moves { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .moves .h, .moves .who, .moves .empty-note, .moves p { flex-basis: 100%; }
 .who { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
-.cost { margin-left: 6px; font: 800 var(--fs-tiny) var(--mono); opacity: .85; }
+.cost { margin-left: var(--space-3); font: 800 var(--fs-tiny) var(--mono); opacity: .85; }
 .btns { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .reserve { display: grid; gap: var(--space-2); font-size: var(--fs-sm); }
 .rv { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }

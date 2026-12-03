@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, effectCtx, intentOn, textOn } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -114,7 +114,16 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
 export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean }
-export interface ActOutcome { status: ActStatus | 'busy'; reason?: string; /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */ notices?: string[] }
+export interface ActOutcome {
+  status: ActStatus | 'busy'
+  reason?: string
+  /** 提醒（玩家寫的寫法指令被截到 200 字、AI 關著指令用不到） */
+  notices?: string[]
+  /** 這一步提交的報告（沒有成立是空的）。要讀「剛做完那一份」用 lastReport，不要讀 state.reports 的最後一份：背景填字（text.fill）可能在 await 之前先提交了一份 */
+  reports: Report[]
+}
+/** 剛做完那一步的報告：這一步提交的報告裡最後一份不是背景填字（text.fill）的；沒有就是 undefined */
+export const lastReport = (r: Pick<ActOutcome, 'reports'>): Report | undefined => r.reports.filter((x) => x.action !== 'text.fill').at(-1)
 /** 自己潛進去的一趟離開時的帳（見 store 的 lastEnd）：報告的句子、拿到的東西、迷宮館的結算 */
 /** 直播進行中抄下來的一份（收播之後結算卡要用的字；數字不在這裡，數字是引擎記的那一筆） */
 export interface LiveSessionMemo { id: string; mode: string; name: string; goals: Array<{ text: string; heat: number; tip: number; met: boolean }>; firstPerson: boolean; secret: boolean; hours: number | null }
@@ -496,14 +505,14 @@ export const useEngine = defineStore('engine', () => {
     get perks(): PerkEntry[] { return game.k.content.list<PerkEntry>('perk') },
   }
 
-  async function run(f: () => Promise<{ status: ActStatus; reason?: string; notices?: string[] }>): Promise<ActOutcome> {
+  async function run(f: () => Promise<{ status: ActStatus; reason?: string; notices?: string[]; reports?: Report[] }>): Promise<ActOutcome> {
     // 上一條鏈還在跑：這一次不送進引擎，也不碰 busy（第一條鏈結束時才由它放開）
-    if (busy.value) return { status: 'busy', reason: '上一條任務鏈還在跑。' }
+    if (busy.value) return { status: 'busy', reason: '上一條任務鏈還在跑。', reports: [] }
     busy.value = true
     const timer = setInterval(refreshSteps, 120)
     try {
       const r = await f()
-      return { status: r.status, ...(r.reason !== undefined ? { reason: r.reason } : {}), ...(r.notices && r.notices.length > 0 ? { notices: r.notices } : {}) }
+      return { status: r.status, ...(r.reason !== undefined ? { reason: r.reason } : {}), ...(r.notices && r.notices.length > 0 ? { notices: r.notices } : {}), reports: r.reports ?? [] }
     } finally {
       clearInterval(timer)
       busy.value = false
@@ -1107,19 +1116,21 @@ export const useEngine = defineStore('engine', () => {
     } catch (e) {
       const why = reasonOf(e)
       if (why === null) throw e
-      return { status: 'refused', reason: why }
+      return { status: 'refused', reason: why, reports: [] }
     }
-    let last: ActOutcome = { status: 'applied' }
+    let last: ActOutcome = { status: 'applied', reports: [] }
+    const all: Report[] = []
     for (const [i, d] of drafts.entries()) {
       const r = await run(() => game.commitNarrated(d, { mode: 'new', ...(label ? { label } : {}), ...(extra?.direction ? { direction: extra.direction } : {}) }))
       last = r
+      all.push(...r.reports)
       if (r.status !== 'applied') {
         // 前面的已經提交了、這一份被擋下（例：出發之後事件開了）：留著，等引擎放行再提交（計程車的抵達）。第一份就被擋下的不留。
         if (i > 0) for (let j = i; j < drafts.length; j++) queued.push({ action: drafts[j]!.action ?? '', make: remake ? () => remake(j) : () => drafts[j]! })
-        return r
+        return { ...r, reports: all }
       }
     }
-    return last
+    return { ...last, reports: all }
   }
   /** 引擎放行了就把留著的草稿提交掉（事件做完之後呼叫） */
   async function drainQueued(): Promise<void> {
@@ -1152,7 +1163,7 @@ export const useEngine = defineStore('engine', () => {
       const view = worldView(game.k, game.state)
       const at = game.gridView()?.at
       const exit = at ? view.exits.find(x => x.at !== null && x.at[0] === at[0] && x.at[1] === at[1]) : undefined
-      if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。' })
+      if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
       return commitDrafts(() => worldArrive(game.k, game.state, exit.to, exit.arrive))
     },
     /** 走：一個方向（一格）或一個目的地（照最短路走，遇到事情就停）。被擋下回傳引擎的原因。 */
@@ -1692,7 +1703,7 @@ export const useEngine = defineStore('engine', () => {
       try {
         return act(interactInput(game.k, game.state, kind, id, extra))
       } catch (e) {
-        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在做不了。' })
+        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在做不了。', reports: [] })
       }
     },
     /** 稱呼（NPC_SYSTEM 7.0）：你怎麼叫他、他怎麼叫你；沒填的是空字串。字數上限、能不能改與原因是引擎的 */
@@ -1740,7 +1751,7 @@ export const useEngine = defineStore('engine', () => {
       try {
         return act(recruitInput(game.k, game.state, id))
       } catch (e) {
-        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在招募不了。' })
+        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在招募不了。', reports: [] })
       }
     },
     /** 把成員拿出名冊（引擎的 leave） */
@@ -2168,7 +2179,7 @@ export const useEngine = defineStore('engine', () => {
     } catch (e) {
       const why = reasonOf(e)
       if (why === null) throw e
-      return { status: 'refused', reason: why }
+      return { status: 'refused', reason: why, reports: [] }
     }
     return r
   }
@@ -2215,11 +2226,11 @@ export const useEngine = defineStore('engine', () => {
     } catch (e) {
       const why = reasonOf(e)
       if (why === null) throw e
-      return { status: 'refused', reason: why }
+      return { status: 'refused', reason: why, reports: [] }
     }
     if ((d.outcome as { closed?: boolean }).closed === true) return commitDrafts(() => d, '拍賣結束')
     const why = commitMade(() => d)
-    return why ? { status: 'refused', reason: why } : { status: 'applied' }
+    return why ? { status: 'refused', reason: why, reports: [] } : { status: 'applied', reports: [] }
   }
   const auction = {
     /** 腳下的設施是哪幾家拍賣行（設施種類的欄位 auction.house） */
@@ -2335,7 +2346,7 @@ export const useEngine = defineStore('engine', () => {
     /** 七種角度（引擎的內容 footage_angle）：名字、組別、進輿論戰是哪一種牌（重剪時灰掉用，另外問 recutBlock） */
     angleList: (): Array<{ id: string; name: string; group: mediaFx.AngleGroup; card: mediaFx.CardKind | null }> => ask(() => mediaFx.anglesOf(game.k).map((a) => ({ id: a.id, name: a.name, group: a.group, card: a.card })), []),
     /** 剪之前先看：三個數字與每一項、片的次數、標題與簡介、截斷的提醒、多機位等加成（引擎的 cutPreview） */
-    preview: (o: mediaFx.CutInput): mediaFx.CutPreview => ask(() => mediaFx.cutPreview(game.k, game.state, o), { ok: false, block: '現在查不到剪片的預覽。', detail: null }),
+    preview: (o: mediaFx.CutInput): mediaFx.CutPreview => ask(() => mediaFx.cutPreview(game.k, game.state, o), { ok: false, block: '現在查不到剪片的預覽。', detail: null, risk_warn: mediaFx.DEFAULT_MEDIA_RULES.risk.forged }),
     cut: (o: mediaFx.CutInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.cut(game.k, game.state, o), '剪片'),
     recutBlock: (o: mediaFx.RecutInput): string | null => ask(() => mediaFx.recutBlock(game.k, game.state, o), '現在重剪不了。'),
     recut: (o: mediaFx.RecutInput): Promise<ActOutcome> => commitDrafts(() => mediaFx.recut(game.k, game.state, o), '重剪'),
@@ -2388,7 +2399,7 @@ export const useEngine = defineStore('engine', () => {
       return out
     }, {}),
     /** 一件料的使用次數上限（引擎的規則表 uses；畫面畫三格就是這個數字） */
-    usesMax: (): number => ask(() => mediaFx.mediaRules(game.k).uses, 3),
+    usesMax: (): number => ask(() => mediaFx.mediaRules(game.k).uses, mediaFx.DEFAULT_MEDIA_RULES.uses),
     /** 標題與簡介的字數上限（引擎的常數） */
     limits: { title: mediaFx.CLIP_TITLE_MAX, intro: mediaFx.CLIP_INTRO_MAX },
   }
@@ -2410,13 +2421,6 @@ export const useEngine = defineStore('engine', () => {
     endSponsor: (faction: string): Promise<ActOutcome> => commitDrafts(() => channelFx.endSponsor(game.k, game.state, faction), '終止贊助'),
     /** 每一種節目現在開不開得出來與原因（上鏡的人預設主角） */
     shows: (host?: string): channelFx.ShowOption[] => ask(() => channelFx.showOptions(game.k, game.state, host ? { host } : {}), []),
-    /** 這個節目要不要路數（公演要偶像、獨家要主播）而這個人沒有：卡片不給看（UI 6.2、MEDIA 4.3a）。問引擎的條件，不自己判斷路數 */
-    pathLocked: (showId: string, host: string): boolean => ask(() => {
-      const show = channelFx.showOf(game.k, showId)
-      const req = show?.requires
-      if (!req || req.kind !== 'channel_path') return false
-      return !game.k.conditions.test(req, { state: game.state, stats: game.k.stats, timeRules: game.k.timeRules, actor: host })
-    }, false),
     /** 素材庫裡還能用的料（引擎問 media；沒有素材庫是 null） */
     library: (): channelFx.EpisodeMaterial[] | null => ask(() => channelFx.library(game.k, game.state), null),
     /** 這件料放不放得進這個節目（成人檔另收的算進去）：放不進回引擎的一句原因 */
@@ -2447,6 +2451,12 @@ export const useEngine = defineStore('engine', () => {
       const ids = [...new Set([...game.state.party, ...roster, ...Object.keys(readNpcs(game.state).rel)])]
       return ids.filter((id) => id !== game.state.pc && game.state.actors[id]).map((id) => ({ id, name: game.state.actors[id]!.name, roster: roster.has(id) }))
     }, []),
+    /** 這個位子可以請誰：名冊上的人一個一個列（週薪預覽、忠誠、坐得了與坐不了的原因；引擎的 hireOptions） */
+    hireOptions: (role: channelFx.ChannelRole): channelFx.HireOption[] => ask(() => channelFx.hireOptions(game.k, game.state, role), []),
+    /** 每一家金主的業配現在掛不掛得了與原因（引擎的 sponsorOptions） */
+    sponsorOptions: (tier: channelFx.ChannelTier = 'all'): channelFx.SponsorOption[] => ask(() => channelFx.sponsorOptions(game.k, game.state, tier), []),
+    /** 最近一次每週結算的結構化結果（引擎的 lastWeek）；還沒有是 null */
+    lastWeek: (): channelFx.WeekResult | null => { void state.value; return ask(() => channelFx.lastWeek(game.state), null) },
     hireBlock: (o: channelFx.HireInput): string | null => ask(() => channelFx.hireBlock(game.k, game.state, o), '現在坐不上去。'),
     seat: (o: channelFx.HireInput): Promise<ActOutcome> => commitDrafts(() => channelFx.seatStaff(game.k, game.state, o), '編制'),
     dismissBlock: (role: channelFx.ChannelRole): string | null => ask(() => channelFx.dismissBlock(game.k, game.state, role), '現在請不走。'),
@@ -2470,7 +2480,7 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 直播（M5-ui-live；features/live）：全部轉接引擎的匯出；熱度、觀看數的中心值、目標有沒有達成、訂閱與打賞、能不能開都是引擎的答案，畫面不算 ----
   const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false, house: null }
-  const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: 12, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false, scene: false, scene_rounds: null }
+  const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: liveFx.DEFAULT_SLOT.cap, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false, scene: false, scene_rounds: null }
   // ---- AI 的判讀與文字槽（M5-ai-media）：只包 Game.readIntent／fillTexts／textsIdle；AI 的結果只換成字與選項，判讀的退路、驗證、數字都是引擎的 ----
   const ai = {
     /** AI 總開關（引擎的設定） */
@@ -2545,20 +2555,6 @@ export const useEngine = defineStore('engine', () => {
       return { ...NO_PREP, block: reasonOf(e) ?? NO_PREP.block }
     }
   }
-  /** 戰役外的待扣（效果 out：花的錢與人情在結算時才扣）：'$pc'、'$foe_faction' 換成人與勢力，句子是引擎效果自己的 describe */
-  const outLines = (): string[] => {
-    const w = opinionFx.readWar(game.state)
-    if (!w || w.out.length === 0) return []
-    const sub = (v: unknown): unknown => (v === '$pc' ? game.state.pc : v === '$foe_faction' ? w.foe.faction : Array.isArray(v) ? v.map(sub) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k2, x]) => [k2, sub(x)])) : v)
-    return w.out.map((o) => {
-      try {
-        const r = game.k.effects.resolve([sub(o)], effectCtx(game.k, game.state, { source: 'builtin' }))
-        return r.errors.length === 0 && r.lines[0] ? r.lines[0] : String(o.kind)
-      } catch { return String(o.kind) }
-    })
-  }
-  /** 現在這一場帶進牌庫的料裡，假的牌（引擎給的 fake 記號；只有自己看得到） */
-  const fakeCards = (): string[] => { const w = opinionFx.readWar(game.state); return w ? Object.values(w.custom ?? {}).filter((c) => c.fake === true).map((c) => c.id) : [] }
   // ---- 社群（M5-ui-social；features/social）：全部轉接引擎的匯出；觸及、愛心、留言、新追蹤、豔名、動態牆的氛圍數字都是引擎的答案，畫面不算 ----
   const EMPTY_SOCIAL: socialFx.SocialView = { followers: 0, week: { posts: 0, fame: 0, fame_cap: 0 }, posts: [] }
   const social = {
@@ -2585,10 +2581,8 @@ export const useEngine = defineStore('engine', () => {
   const opinion = {
     /** 現在這一場的樣子（引擎的 opinionView）：沒有輿論戰是 { active: false, note } */
     view: (): opinionFx.OpinionView => ask(() => opinionFx.opinionView(game.k, game.state), { active: false, note: '現在沒有輿論戰。' } as opinionFx.OpinionView),
-    /** 戰役外的待扣（花錢與人情的招，結算時才扣）：一行一筆 */
-    pending: (): string[] => ask(outLines, []),
-    /** 假牌的 id（牌面標記用）：這一場帶進來的假料 */
-    fakes: (): string[] => ask(fakeCards, []),
+    /** 戰役外的待扣（花錢與人情的招，結算時才扣）：一行一筆（引擎 opinionView.pending_out，句子是效果自己的）；沒有輿論戰是空的 */
+    pending: (): string[] => ask(() => { const v = opinionFx.opinionView(game.k, game.state); return v.active ? [...v.pending_out] : [] }, []),
     /** 結算卡（結束那一份報告收成的）；關掉之後是 null */
     ended: (): OpinionEndCard | null => opinionEnd.value,
     dismissEnded: (): void => { opinionEnd.value = null },
@@ -2608,7 +2602,7 @@ export const useEngine = defineStore('engine', () => {
     /** 規則表的數字（聲量與風向的範圍、手牌上限、一次最多帶幾件料）：畫面畫量條用 */
     rules: (): opinionFx.OpinionRules => ask(() => opinionFx.opinionRules(game.k), opinionFx.DEFAULT_OPINION_RULES),
     /** 一次最多帶幾件（規則表 bring_max） */
-    bringMax: (): number => ask(() => opinionFx.opinionRules(game.k).bring_max, 3),
+    bringMax: (): number => ask(() => opinionFx.opinionRules(game.k).bring_max, opinionFx.DEFAULT_OPINION_RULES.bring_max),
     /** 準備：自己發起的議題與對手（引擎的 skeleton，純函式） */
     prep: (setup: opinionFx.OpinionSetup): OpinionPrep => ask(() => prepOf(setup, { by: 'shell' }), NO_PREP),
     /** 委託副本的輿論面在選了分支之後會是什麼：用 chooseBranch 的草稿拿到引擎要交給 face.opinion 的 setup，再問開場表與議題、對手；選不了的原因在 block */
@@ -2668,8 +2662,8 @@ export const useEngine = defineStore('engine', () => {
     endTurnBlock: (reserve: string[] = []): string | null => ask(() => opinionFx.endTurnBlock(game.k, game.state, reserve.length > 0 ? { reserve } : {}), '現在結束不了回合。'),
     /** 收買的卡：接受或拒絕 */
     answerBribe: (accept: boolean): Promise<ActOutcome> => commitDrafts(() => opinionFx.answerBribe(game.k, game.state, { accept }), accept ? '收下收買' : '回絕收買'),
-    /** 找上門時留守的人（隊伍裡沒坐編輯台的；引擎的 stayOf）：名字 */
-    stay: (): string[] => ask(() => { const w = opinionFx.readWar(game.state); return w ? opinionFx.stayOf(game.state, w).map((id) => game.state.actors[id]?.name ?? id) : [] }, []),
+    /** 找上門時留守的人（隊伍裡沒坐編輯台的；引擎 opinionView.stay）：名字 */
+    stay: (): string[] => ask(() => { const v = opinionFx.opinionView(game.k, game.state); return v.active ? v.stay.map((id) => game.state.actors[id]?.name ?? id) : [] }, []),
     /** 找上門：結算（沒有選擇） */
     resolveVisit: (): Promise<ActOutcome> => commitDrafts(() => opinionFx.resolveVisit(game.k, game.state), '找上門'),
     concedeBlock: (): string | null => ask(() => opinionFx.concedeBlock(game.k, game.state), '現在不能認輸。'),

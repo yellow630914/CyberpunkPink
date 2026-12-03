@@ -13,7 +13,9 @@ const props = defineProps<{ card: LiveSettleCard; floating?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 const ui = useUi()
 const entry = computed(() => props.card.entry)
-const total = computed(() => props.card.memo.goals.length)
+/** 目標的清單：引擎收播時記的那一筆有（Settled.goals，讀檔之後也有）；舊存檔沒有就退回直播進行中抄下的字 */
+const goalList = computed(() => entry.value.goals ?? props.card.memo.goals.map((g) => ({ text: g.text, done: g.met })))
+const total = computed(() => goalList.value.length)
 function toRecords(): void { emit('close'); ui.openRoot('cut', { tab: 'records' }) }
 </script>
 
@@ -22,6 +24,7 @@ function toRecords(): void { emit('close'); ui.openRoot('cut', { tab: 'records' 
     <h3>收播了<small data-settle-name>{{ card.memo.name }}</small></h3>
     <div class="kv"><span>熱度</span><b class="mono" data-settle-heat>{{ entry.heat }}</b></div>
     <div v-if="card.memo.mode === 'activity'" class="kv"><span>直播目標</span><b class="mono" data-settle-goals>達成 {{ entry.goals_done }}／{{ total }} 條</b></div>
+    <ul v-if="card.memo.mode === 'activity' && goalList.length" class="goals" data-settle-goal-list><li v-for="(g, i) in goalList" :key="i" :class="{ done: g.done }" data-settle-goal :data-done="g.done"><span aria-hidden="true">{{ g.done ? '✓' : '○' }}</span> {{ g.text }}</li></ul>
     <div class="kv"><span>訂閱</span><b class="mono" data-settle-subs>{{ signed(entry.subs) }}</b></div>
     <div class="kv"><span>打賞</span><b class="mono" data-settle-tips>{{ entry.tips.toLocaleString('en-US') }}</b></div>
     <p v-if="card.memo.firstPerson" class="t-fine" data-settle-fp>這一場是第一人稱直播。</p>
@@ -35,6 +38,8 @@ function toRecords(): void { emit('close'); ui.openRoot('cut', { tab: 'records' 
 .st.floating { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: var(--z-dialog); width: min(340px, calc(100vw - 32px)); }
 h3 { margin: 0; display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
 h3 small { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; }
+.goals { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); font-size: var(--fs-sm); color: var(--ink-2); }
+.goals .done { color: var(--ink); }
 .rec { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 .lnk { background: none; border: 0; color: var(--a); font: 800 var(--fs-sm) var(--font); cursor: pointer; text-decoration: underline; padding: 0 var(--space-2); }
 .go { display: flex; justify-content: flex-end; }

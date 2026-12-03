@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { POOL_NAME, failText, moneyKind } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
@@ -19,11 +19,11 @@ const bases = computed(() => e.home.bases())
 const listings = computed(() => e.home.listings().filter((l) => !l.taken))
 const mods = computed(() => e.home.mods())
 const safes = computed(() => bases.value.filter((b) => !b.home))
-async function run(p: Promise<{ status: string; reason?: string }>, fallback: string) {
+async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
 function goThere(b: { name: string; districtName: string; blockName: string; facility?: string }) {
   ui.toast(`${b.name}在${b.districtName}・${b.blockName}：走到那裡的住處設施上，「這裡」會列出「進${b.name}」。`)
@@ -59,10 +59,10 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
         </div>
       </div>
     </div>
-    <p class="h" style="margin-top: 10px">安全屋 {{ safes.length }}／2</p>
+    <p class="h" style="margin-top: var(--space-4)">安全屋 {{ safes.length }}／2</p>
     <div v-if="!safes.length" class="empty-note">沒有安全屋。</div>
 
-    <p class="h" style="margin-top: 10px">租新的住處</p>
+    <p class="h" style="margin-top: var(--space-4)">租新的住處</p>
     <div v-for="l in listings" :key="l.id" class="res" :class="{ 'is-unavailable': !!l.reason }" :data-listing="l.id">
       <div class="rh"><b>{{ l.name }}</b><span class="k">{{ l.districtName }}・{{ l.blockName }}・{{ l.level }}→{{ l.max_level }} 級・隱蔽 {{ l.conceal }}</span></div>
       <small class="t-fine">週租 {{ fmt(l.rent) }}（收{{ l.pools.map((p) => POOL_NAME[p]).join('、') }}）・押金 {{ fmt(l.deposit) }}<template v-if="l.buy !== null">・買斷 {{ fmt(l.buy) }}</template></small>
@@ -73,15 +73,15 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
 </template>
 
 <style scoped>
-.ppl { margin-top: 10px; }
-.res { padding: 8px 10px; background: var(--bg-2); margin-bottom: 6px; display: grid; gap: 4px; }
+.ppl { margin-top: var(--space-4); }
+.res { padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-3); display: grid; gap: var(--space-2); }
 .res.on { box-shadow: inset 3px 0 0 var(--a); }
-.res .rh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.res .rh { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
-.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .warn-t { color: var(--warn); font-size: var(--fs-sm); }
-.mods { display: grid; gap: 4px; margin-top: 4px; }
-.mod { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 4px 8px; background: var(--bg-1); font-size: var(--fs-sm); }
-.mod small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: 4px; align-items: center; }
+.mods { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.mod { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); background: var(--bg-1); font-size: var(--fs-sm); }
+.mod small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: var(--space-2); align-items: center; }
 @media (max-width: 560px) { .mod { grid-template-columns: 1fr auto; } .mod small { grid-column: 1 / -1; order: 3; } }
 </style>

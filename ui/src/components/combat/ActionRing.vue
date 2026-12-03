@@ -123,12 +123,12 @@ g.sel path:not(.ic), g.sel circle.bg { stroke: var(--ok) !important; stroke-widt
 text { fill: var(--ink); text-anchor: middle; pointer-events: none; font-family: var(--mono); }
 text.c { fill: var(--ap); font-size: 13px; font-weight: 900; }
 text.kn { fill: var(--ink-3); font-size: 11px; font-weight: 800; }
-.tip { position: absolute; z-index: var(--z-hint); width: 240px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); padding: 8px 11px; font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
+.tip { position: absolute; z-index: var(--z-hint); width: 240px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--a), var(--shadow); padding: var(--space-3) var(--space-4); font-size: var(--fs-xs); color: var(--ink-2); pointer-events: none; }
 .tip b { color: var(--ink); font-size: var(--fs-card); }
-.tip i { font-style: normal; color: var(--ap); font-weight: 800; margin-left: 8px; }
+.tip i { font-style: normal; color: var(--ap); font-weight: 800; margin-left: var(--space-3); }
 .tip i.rm { color: var(--ram); }
 .tip kbd { float: right; }
-.tip p { margin: 4px 0 0; }
+.tip p { margin: var(--space-2) 0 0; }
 .tip .no { color: var(--hp); font-weight: 800; white-space: pre-line; }
 @media (max-width: 720px) { .ringbox { width: min(300px, calc(100vw - 48px)); height: min(300px, calc(100vw - 48px)); } }
 </style>

@@ -64,20 +64,20 @@ function learn(s: LearnView): void {
 .branches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }
 .br { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); background: var(--bg-2); min-width: 0; }
 .bh { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
-.pips { display: flex; gap: 3px; }
+.pips { display: flex; gap: var(--space-2); }
 .pips i { width: 16px; height: 8px; border-radius: 3px; background: var(--bg-3); }
 .pips i.on { background: var(--a); }
 .basis { margin: 0; color: var(--ink-2); font-size: var(--fs-fine); }
-.gates { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.gates li { display: flex; gap: var(--space-2); align-items: baseline; padding: 2px 6px; background: var(--bg-1); opacity: .6; font-size: var(--fs-fine); }
+.gates { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.gates li { display: flex; gap: var(--space-2); align-items: baseline; padding: var(--space-1) var(--space-3); background: var(--bg-1); opacity: .6; font-size: var(--fs-fine); }
 .gates li.open { opacity: 1; box-shadow: inset 0 0 0 1px var(--a); }
 .gates small { color: var(--ink-3); }
 .s.deep { box-shadow: inset 0 0 0 1px var(--ap); }
 .s .deepnote { color: var(--ap); }
 .s.masked { grid-template-columns: 1fr; }
 .why { color: var(--ink-3); font-size: var(--fs-fine); }
-.sk, .rs { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.s { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px var(--space-3); align-items: center; padding: 6px 8px; background: var(--bg-1); }
+.sk, .rs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.s { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-3) var(--space-3); background: var(--bg-1); }
 .s .nm small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .s .st { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 800; }
 .s .r { grid-column: 1 / -1; color: var(--warn); font-size: var(--fs-fine); overflow-wrap: anywhere; }
@@ -85,7 +85,7 @@ function learn(s: LearnView): void {
 .s.learned .st { color: var(--a); }
 .s.learnable { box-shadow: inset 3px 0 0 var(--ap); }
 .s.tier_closed { opacity: .55; }
-.rs li { display: grid; padding: 6px 8px; background: var(--bg-1); opacity: .6; }
+.rs li { display: grid; padding: var(--space-3) var(--space-3); background: var(--bg-1); opacity: .6; }
 .rs li.on { opacity: 1; box-shadow: inset 3px 0 0 var(--ep); }
 .rs small { color: var(--ink-3); font-size: var(--fs-fine); }
 </style>

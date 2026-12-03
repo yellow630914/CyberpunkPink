@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { leftText, pct } from '../../lib/homeView'
@@ -26,11 +26,11 @@ const confirming = ref<string | null>(null)
 const KIND: Record<string, string> = { lodger: '留宿', cohabit: '同居', contract: '契約人', staff: '家務', visitor: '訪客' }
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
 const odds = (o: { chance: number; dc: number; bonus: number; skill: string } | null): string => (o ? `成功率 ${pct(o.chance)}（DC ${o.dc}，加值 ${o.bonus}，${skillName(o.skill)}）` : '')
-async function run(p: Promise<{ status: string; reason?: string }>, fallback: string) {
+async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
 async function askLeave(npc: string) {
   if (confirming.value !== npc) { confirming.value = npc; return }
@@ -90,11 +90,11 @@ const VISIT_ROWS = computed(() => {
           </template>
         </div>
       </div>
-      <p class="h" style="margin-top: 10px">家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・週薪合計 <MoneyTag kind="acc" :amount="pv.wage_total" :size="12" />
+      <p class="h" style="margin-top: var(--space-4)">家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・週薪合計 <MoneyTag kind="acc" :amount="pv.wage_total" :size="12" />
         <Hint title="家務">工錢是每週帳單的一項；同一個職位雇兩個，效果只算一個。缺家具的職位沒有效果。</Hint></p>
       <div v-if="pv.exposed.length" class="exposed" data-exposed>曝光中：{{ pv.exposed.map((f) => e.contentName('faction', f) ?? f).join('、') }}（搬家可以解除）</div>
 
-      <p class="h" style="margin-top: 10px">找人</p>
+      <p class="h" style="margin-top: var(--space-4)">找人</p>
       <div class="pick">
         <label class="sr-only" for="home-who">認識的人</label>
         <select id="home-who" v-model="who" class="sel" data-who>
@@ -138,25 +138,25 @@ const VISIT_ROWS = computed(() => {
 </template>
 
 <style scoped>
-.ppl { margin-top: 10px; display: grid; gap: 4px; }
-.sub { margin: 0 0 4px; }
-.pp { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-ui); }
+.ppl { margin-top: var(--space-4); display: grid; gap: var(--space-2); }
+.sub { margin: 0 0 var(--space-2); }
+.pp { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); font-size: var(--fs-ui); }
 .pp.row { align-items: flex-start; flex-wrap: wrap; }
-.who { flex: 1; min-width: 140px; display: grid; gap: 1px; }
-.who small, .pp small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.who { flex: 1; min-width: 140px; display: grid; gap: var(--space-1); }
+.who small, .pp small { color: var(--ink-3); font-size: var(--fs-fine); display: inline-flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .warn { color: var(--warn) !important; }
-.acts { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.acts { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .ask { font-size: var(--fs-fine); color: var(--warn); }
-.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; margin-top: 5px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-3); flex: none; margin-top: var(--space-2); }
 .dot.me { background: var(--a); } .dot.lodger, .dot.cohabit, .dot.contract { background: var(--ram); } .dot.visitor { background: var(--ap); } .dot.staff { background: var(--b); }
-.pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.sel { font: 800 var(--fs-sm) var(--font); padding: 4px 8px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
-.rows { display: grid; gap: 4px; margin-top: 6px; }
-.line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; background: var(--bg-2); padding: 6px 10px; font-size: var(--fs-sm); }
+.pick { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.sel { font: 800 var(--fs-sm) var(--font); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
+.rows { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-3); align-items: center; background: var(--bg-2); padding: var(--space-3) var(--space-4); font-size: var(--fs-sm); }
 .line small { color: var(--ink-3); font-size: var(--fs-fine); }
-.chk { font-size: var(--fs-sm); display: inline-flex; gap: 4px; align-items: center; }
-.exposed { color: var(--warn); font-size: var(--fs-sm); margin-top: 4px; }
-.visit { margin-top: 12px; padding: 8px 10px; background: var(--bg-2); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-sm); }
-.parts { margin: 0 0 6px; padding: 0 0 0 16px; }
+.chk { font-size: var(--fs-sm); display: inline-flex; gap: var(--space-2); align-items: center; }
+.exposed { color: var(--warn); font-size: var(--fs-sm); margin-top: var(--space-2); }
+.visit { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-2); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
+.parts { margin: 0 0 var(--space-3); padding: 0 0 0 var(--space-5); }
 @media (max-width: 560px) { .line { grid-template-columns: 1fr auto; } .line small { grid-column: 1 / -1; order: 3; } }
 </style>

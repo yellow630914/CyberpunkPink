@@ -28,7 +28,7 @@ const emit = defineEmits<{ (e: 'toggle', id: string): void }>()
 
 <style scoped>
 .grow { flex: 1; min-width: 0; }
-.pick { margin-bottom: 4px; }
+.pick { margin-bottom: var(--space-2); }
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick small.perk-off { color: var(--warn); }
 .pt { font-size: var(--fs-md); color: var(--ap); min-width: 26px; text-align: right; }

@@ -135,7 +135,7 @@ const capacity = computed(() => summary.value.capacity)
 
 <style scoped>
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-5); align-items: start; }
-.pick { margin-bottom: 4px; }
+.pick { margin-bottom: var(--space-2); }
 .pick small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .pick .why { color: var(--warn); }
 .pt { font-size: var(--fs-md); color: var(--ap); min-width: 26px; text-align: right; }
@@ -145,8 +145,8 @@ const capacity = computed(() => summary.value.capacity)
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .side { display: grid; gap: var(--space-2); align-content: start; }
 .note-line { margin: 0; color: var(--warn); font-size: var(--fs-sm); }
-.fld { display: grid; gap: 4px; font-size: var(--fs-sm); font-weight: 800; color: var(--ink-2); }
+.fld { display: grid; gap: var(--space-2); font-size: var(--fs-sm); font-weight: 800; color: var(--ink-2); }
 .beastline { max-width: 320px; margin: var(--space-4) 0; }
-.inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 8px 10px; font: 600 var(--fs-md) var(--font); }
+.inp { width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 @media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
 </style>

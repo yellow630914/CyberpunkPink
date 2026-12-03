@@ -68,7 +68,7 @@ void props
 [data-skin="net"] .hint { box-shadow: inset 0 0 0 2px var(--o); }
 </style>
 <style>
-.hint-pop { position: fixed; z-index: var(--z-hint); background: #120D19; color: #F3E9FF; box-shadow: inset 0 0 0 2px #45375A, 4px 4px 0 #0E0A14; padding: 10px 12px; font-size: var(--fs-sm); line-height: 1.7; font-weight: 500; letter-spacing: 0; text-align: left; white-space: normal; border-radius: 6px; pointer-events: auto; }
-.hint-pop b { display: block; color: #F58DBA; margin-bottom: 2px; }
-.hint-pop p { margin: 0 0 6px; } .hint-pop p:last-child { margin: 0; }
+.hint-pop { position: fixed; z-index: var(--z-hint); background: #120D19; color: #F3E9FF; box-shadow: inset 0 0 0 2px #45375A, 4px 4px 0 #0E0A14; padding: var(--space-4) var(--space-4); font-size: var(--fs-sm); line-height: 1.7; font-weight: 500; letter-spacing: 0; text-align: left; white-space: normal; border-radius: 6px; pointer-events: auto; }
+.hint-pop b { display: block; color: #F58DBA; margin-bottom: var(--space-1); }
+.hint-pop p { margin: 0 0 var(--space-3); } .hint-pop p:last-child { margin: 0; }
 </style>

@@ -70,7 +70,7 @@ async function buy() {
           <small v-if="!u.revealed">{{ u.methods.map(methodName).join('・') }}可以揭開</small>
         </div>
       </div>
-      <p class="h" style="margin-top: 12px">踩點次數 <span data-scouts>{{ sv.done }}／{{ sv.max }}</span><Hint>最多踩階段數那麼多次。第 {{ sv.hard_from }} 次起難度 +1（橘框）。大失敗（含自然 1）會驚動目標（駭入：內海的追蹤度起始值加；其他：現實的警戒起始值加）。</Hint></p>
+      <p class="h" style="margin-top: var(--space-4)">踩點次數 <span data-scouts>{{ sv.done }}／{{ sv.max }}</span><Hint>最多踩階段數那麼多次。第 {{ sv.hard_from }} 次起難度 +1（橘框）。大失敗（含自然 1）會驚動目標（駭入：內海的追蹤度起始值加；其他：現實的警戒起始值加）。</Hint></p>
       <div class="pips"><i v-for="n in sv.max" :key="n" :class="{ used: n <= sv.done, hard: n >= sv.hard_from }" /></div>
       <p v-if="sv.trace_depart > 0" class="t-fine" data-trace-depart>現在出發的話，追蹤度從 {{ sv.trace_depart }} 開始（目標勢力對你的敵對值與踩點驚動，取高的）。</p>
       <p v-if="sv.alert_start > 0 || sv.trace_start > 0" class="t-fine warn-t" data-alarm>驚動了目標：進去的時候{{ sv.alert_start > 0 ? `警戒起始 +${sv.alert_start}` : '' }}{{ sv.trace_start > 0 ? `　追蹤度起始 +${sv.trace_start}` : '' }}。</p>
@@ -117,14 +117,14 @@ async function buy() {
 </template>
 
 <style scoped>
-.unk { background: var(--bg-2); padding: var(--space-3); display: grid; gap: 2px; background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 5%, transparent) 6px 8px); }
+.unk { background: var(--bg-2); padding: var(--space-3); display: grid; gap: var(--space-1); background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--ink) 5%, transparent) 6px 8px); }
 .unk.open { background-image: none; }
 .unk.net { box-shadow: inset 3px 0 0 var(--net); }
-.unk .fm { font-style: normal; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--net); color: var(--bg); }
+.unk .fm { font-style: normal; margin-left: var(--space-3); padding: 0 var(--space-2); border-radius: 4px; background: var(--net); color: var(--bg); }
 .unk.fresh { box-shadow: inset 0 0 0 2px var(--a); }
 .unk small { color: var(--ink-3); font-size: var(--fs-fine); }
 .kc { font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); }
-.pips { display: flex; gap: 4px; flex-wrap: wrap; }
+.pips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .pips i { width: 26px; height: 12px; background: var(--bg-2); }
 .pips i.used { background: var(--a); }
 .pips i.hard { box-shadow: inset 0 0 0 2px var(--warn); }
@@ -133,6 +133,6 @@ async function buy() {
 .node.key { box-shadow: inset 0 0 0 2px var(--ap); color: var(--ap); }
 .roll { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-xs); color: var(--ink-2); }
 .buy { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
-.buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: 5px; max-width: 100%; }
+.buy select { font: 800 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; padding: var(--space-2); max-width: 100%; }
 .lrow .grow { display: grid; }
 </style>

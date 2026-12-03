@@ -505,7 +505,7 @@ export function weekIncome(k: Kernel, state: GameState, base?: string, week = 0)
 export const incomeLineId = (b: Pick<Base, 'id'>): string => `${LINE_PREFIX}${b.id}:income`
 export const upkeepLineId = (b: Pick<Base, 'id'>): string => `${LINE_PREFIX}${b.id}:upkeep`
 
-type ShopLine = { id: string; owner: string; name: string; kind: 'income' | 'due'; amount: number; order: number; pay: 'cred' }
+type ShopLine = { id: string; owner: string; name: string; kind: 'income' | 'due'; amount: number; order: number; pay: 'cred'; detail?: string }
 
 /** 每週帳單：每家店一筆收入（先入帳）與一筆營運費（第 9 項，帳戶）；不營業的那一週什麼也沒有。 */
 export function shopLines(k: Kernel, state: GameState, week: number): ShopLine[] {
@@ -514,8 +514,11 @@ export function shopLines(k: Kernel, state: GameState, week: number): ShopLine[]
     const plan = weekPlan(k, state, b, week)
     if (!plan.operating) continue
     const name = shopKindOf(k, plan.kind)?.name ?? plan.kind
-    if (plan.gross > 0) out.push({ id: incomeLineId(b), owner: 'home', name: `${placeOf(k, b)}的${name}營收`, kind: 'income', amount: plan.gross, order: 1, pay: 'cred' })
-    if (plan.upkeep > 0) out.push({ id: upkeepLineId(b), owner: 'home', name: `${placeOf(k, b)}的${name}營運費`, kind: 'due', amount: plan.upkeep, order: UPKEEP_ORDER, pay: 'cred' })
+    // detail：帳單「?」旁邊的式子（DOWNTIME 5.1：營收＝基礎 × 區倍率 × 經營結果 ×（1 ＋ 班數加成）× 區域狀態［加盟 × （1 − 抽成）］；營運費＝基礎 × upkeep）
+    const cut = shopRules(k).franchise_cut
+    const income = `基礎 ${plan.basic} × 區倍率 ${plan.district_mult} × 經營結果 ${plan.result_mult} × （1 + 班數加成 ${plan.bonus}） × 區域狀態 ${plan.region}${plan.franchise ? ` × （1 − 加盟抽成 ${cut}）` : ''} = ${plan.gross}`
+    if (plan.gross > 0) out.push({ id: incomeLineId(b), owner: 'home', name: `${placeOf(k, b)}的${name}營收`, kind: 'income', amount: plan.gross, order: 1, pay: 'cred', detail: income })
+    if (plan.upkeep > 0) out.push({ id: upkeepLineId(b), owner: 'home', name: `${placeOf(k, b)}的${name}營運費`, kind: 'due', amount: plan.upkeep, order: UPKEEP_ORDER, pay: 'cred', detail: `基礎 ${plan.basic} × 營運費比例 ${shopRules(k).upkeep} = ${plan.upkeep}` })
   }
   return out
 }
@@ -637,7 +640,7 @@ export function troubleDraft(k: Kernel, state: GameState, changes: readonly Chan
   const rows = changes.filter((c) => c.op === TROUBLE_OP) as Array<Change & { base: string; kind: string; week: number; district: string }>
   if (rows.length === 0) return null
   const text = rows.map((r) => `${shopKindOf(k, r.kind)?.name ?? r.kind}這一週大失敗，出了狀況。`).join('')
-  const triggers: ReportTrigger[] = rows.map((r) => ({ point: TROUBLE_POINT, where: { base: r.base, kind: r.kind, district: r.district } }))
+  const triggers: ReportTrigger[] = rows.map((r) => ({ point: TROUBLE_POINT, where: { base: r.base, kind: r.kind, shop: r.kind, district: r.district } }))
   return draftOf(state, TROUBLE_ACTION, [], 'trouble', text, { triggers, data: { bases: rows.map((r) => r.base) } })
 }
 
@@ -806,6 +809,8 @@ export interface ShopView {
   weekly: Array<{ id: string; text?: string; chance: number; skipped: boolean }>
   rewards: Array<{ id: string; name: string; chance: number }>
   franchise: boolean
+  /** 加盟抽幾成營收（home_rule.shop.franchise_cut；畫面的「抽三成」讀它，不自己寫死） */
+  franchise_cut: number
   unlicensed: boolean
   last: ShopLast | null
   hours: number[]
@@ -841,7 +846,7 @@ export function shopView(k: Kernel, state: GameState, base?: string): ShopView |
     },
     weekly: (kind.weekly ?? []).map((w) => ({ id: w.id, ...(w.text ? { text: w.text } : {}), chance: w.chance ?? 1, skipped: !!w.unless && holds(k, state, w.unless) })),
     rewards: (kind.rewards ?? []).map((r) => ({ id: r.id, name: r.name, chance: Math.min(1, r.chance * stageMult) })),
-    franchise: plan.franchise, unlicensed: kind.id === 'clinic' && visitBonusOf(k, state, b, POLICE) > 0, last: row.last ?? null, hours: [...rules.hours],
+    franchise: plan.franchise, franchise_cut: rules.franchise_cut, unlicensed: kind.id === 'clinic' && visitBonusOf(k, state, b, POLICE) > 0, last: row.last ?? null, hours: [...rules.hours],
     can: { shift: shopShiftBlock(k, state, rules.hours[0] ?? 2, { base: b.id }), close: closeShopBlock(k, state, b.id) },
   }
 }

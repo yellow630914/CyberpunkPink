@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import ReasonButton from '../ReasonButton.vue'
 import Hint from '../Hint.vue'
 import LensPanel from './LensPanel.vue'
-import { MARK_NAME, SELF_TEXT, TYPE_COLOR, dayOf, shownMarks } from '../../lib/mediaView'
+import { MARK_NAME, SELF_TEXT, TYPE_COLOR, dayOf, shownMarks, sourceName } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
@@ -37,6 +37,7 @@ void props
         <small>
           <span class="tc" :style="{ '--c': TYPE_COLOR[r.type] }">{{ r.type_name }}</span>
           第 {{ dayOf(r.at) }} 天・<span data-pov>{{ r.pov_text }}</span>
+          <span class="tag" data-source :data-source-kind="r.source.kind">來源：{{ sourceName(r.source.kind) }}</span>
           <span v-if="r.by !== null">・{{ r.by_name }}拍的</span>
           <span v-if="r.marks.includes('self')" class="tag hot" data-self>{{ SELF_TEXT }}</span>
           <span v-for="m in shownMarks(r.marks)" :key="m" class="tag">{{ MARK_NAME[m] }}</span>
@@ -62,10 +63,10 @@ void props
 .rec { align-items: flex-start; }
 .rec.missed { opacity: .5; }
 .rec.focus { box-shadow: inset 0 0 0 2px var(--a); }
-.dot { color: var(--ink-3); flex: none; padding-top: 2px; }
+.dot { color: var(--ink-3); flex: none; padding-top: var(--space-1); }
 .dot.on { color: var(--hp); }
 .grow { display: grid; gap: var(--space-2); }
 .grow small { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
-.tc { font-weight: 800; padding: 1px 8px; background: var(--c); color: var(--bg); }
+.tc { font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); }
 .q { color: var(--ink-2); }
 </style>

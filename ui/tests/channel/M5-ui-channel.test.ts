@@ -16,7 +16,6 @@ import { allFeatures } from '@engine/src/features'
 import { channelView, episodePreview, showOptions, withdrawPreview } from '@engine/src/features/channel'
 import { mediaView } from '@engine/src/features/media'
 import { useEngine } from '../../src/stores/engine'
-import { useGame } from '../../src/stores/game'
 import { useEpisodeDraft } from '../../src/lib/useEpisodeDraft'
 import { useBudgetDraft } from '../../src/lib/useBudgetDraft'
 import { demoPack, DEMO_SPONSOR_EVENT, DEMO_SPONSOR } from '../../src/data/demo'
@@ -254,6 +253,29 @@ describe('4 預覽與開拍', () => {
     for (const gr of ['flop', 'ok', 'good', 'hit'] as const) expect(text(after(h, `data-chance="${gr}"`, 120).split('</span>')[0]!)).toContain(`${pv2.chance![gr]}%`)
   })
 
+  it('橘字看引擎的 warn 欄位，不看句子：標籤改了字照樣橘；有 warn 的那一項才橘', async () => {
+    const { e, pinia } = await setup({ open: true })
+    footage(e)
+    const d = useEpisodeDraft()
+    d.pickShow('talk')
+    expect(d.toggle(d.library.value![0]!)).toBeNull()
+    const real = e.channel.preview(d.input.value)
+    expect(real.roll!.dc_parts.some((p) => p.warn)).toBe(true)
+    const spy = vi.spyOn(e.channel, 'preview').mockReturnValue({
+      ...real,
+      roll: { ...real.roll!, dc_parts: real.roll!.dc_parts.map((p) => (p.warn ? { ...p, label: '改過字的提醒' } : { ...p })) },
+    })
+    try {
+      const h = await render(pinia, PreviewPanel, { view: openView(e), draft: d })
+      expect(tagOf(h, 'data-dc-part="改過字的提醒"')).toContain('warn-t')
+      expect(tagOf(h, 'data-dc-part="基礎難度"')).not.toContain('warn-t')
+      // 反過來：句子還叫「沒有媒體型技能」但引擎沒標 warn，就不橘
+      spy.mockReturnValue({ ...real, roll: { ...real.roll!, dc_parts: [{ label: '沒有媒體型技能', value: 3 }] } })
+      const h2 = await render(pinia, PreviewPanel, { view: openView(e), draft: d })
+      expect(tagOf(h2, 'data-dc-part="沒有媒體型技能"')).not.toContain('warn-t')
+    } finally { spy.mockRestore() }
+  })
+
   it('錢不夠：開拍是灰的、點了說引擎的原因，素材的次數沒變', async () => {
     const { e, pinia } = await setup({ open: true })
     // 預算花光（拿出來）
@@ -434,15 +456,13 @@ describe('6 編制、設備、最近的集數', () => {
     expect(text(after(h, 'data-ep-title', 80))).toContain('直播')
   })
 
-  it('事件：待處理裡屬於頻道的才顯示；沒有就不顯示這一塊', async () => {
+  it('事件塊：有事件才顯示；沒有就不顯示（新局沒有假事件的檢查在 fixui/M5-fix-ui.test.ts）', async () => {
     const { e, pinia } = await setup({ open: true })
     const none = await render(pinia, SidePanels, { view: openView(e), events: [] })
     expect(none).not.toContain('data-events')
     const some = await render(pinia, SidePanels, { view: openView(e), events: [{ id: 'p1', kind: '頻道', title: '對手搶播', body: '回應或不理。' }] })
     expect(some).toContain('data-events')
     expect(text(some)).toContain('對手搶播')
-    const g = useGame()
-    expect(Array.isArray(g.pending)).toBe(true)
   })
 
   it('左欄：沒開過節目沒有曲線；開過之後曲線的終點是現在的訂閱', async () => {

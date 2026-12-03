@@ -24,6 +24,6 @@ defineProps<{ circles: CircleRec[]; nameOf: (id: string) => string; ratingOf: (f
 
 <style scoped>
 .circles { display: grid; gap: var(--space-2); min-width: 0; }
-.ci { display: flex; gap: 4px var(--space-3); align-items: baseline; flex-wrap: wrap; padding: 6px 10px; background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
+.ci { display: flex; gap: var(--space-2) var(--space-3); align-items: baseline; flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); min-width: 0; }
 .ci .ln { flex-basis: 100%; color: var(--ink-2); font-size: var(--fs-fine); overflow-wrap: anywhere; }
 </style>

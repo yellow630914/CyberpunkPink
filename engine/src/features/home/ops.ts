@@ -432,7 +432,9 @@ export function payArrearsDraft(k: Kernel, state: GameState, base?: string, opts
   const wasLocked = b.locked
   b.arrears = 0
   b.locked = false
-  const changes: Change[] = [...(owed > 0 ? [{ op: pool, delta: -owed } as Change] : []), writeHome(h)]
+  // 帳單功能有銷帳入口時，把累積的欠款扣掉同一個數（不然下一週付清時帳單會把它又轉成債，重複收）
+  const writeoff: Change[] = owed > 0 && k.changes.ops().includes('bills.writeoff') ? [{ op: 'bills.writeoff', amount: owed } as Change] : []
+  const changes: Change[] = [...(owed > 0 ? [{ op: pool, delta: -owed } as Change] : []), ...writeoff, writeHome(h)]
   const text = `你補繳了${nameOf(k, b)}欠的 ${weeks} 週房租 ${formatAmount(owed)}（${POOL_NAME[pool]}）${wasLocked ? '，門鎖立刻換回來了' : ''}。`
   return draftOf(state, 'home.arrears', changes, 'paid', text, { data: { base: b.id, weeks, amount: owed, pool, unlocked: wasLocked } })
 }

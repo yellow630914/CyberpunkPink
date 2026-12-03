@@ -24,7 +24,6 @@ const rolled = computed(() => beat.value?.roll ?? null)
 const grade = computed(() => (data.value.grade as ChannelGrade | undefined) ?? null)
 const num = (k: string): number => (typeof data.value[k] === 'number' ? (data.value[k] as number) : 0)
 const effectLines = computed(() => (Array.isArray(data.value.effect_lines) ? (data.value.effect_lines as string[]) : []))
-const isWarn = (label: string): boolean => label.includes('沒有媒體型技能')
 const router = useRouter()
 /** 獨家播完：那一件料的編號在報告的 data.scoop；直接開戰連到輿論戰的準備（引擎的 scoopSetup 決定能不能：料用完、有戰役在打是原因） */
 const scoopRef = computed(() => (typeof data.value.scoop === 'string' ? data.value.scoop : null))
@@ -41,7 +40,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
         <span>1d20</span>
         <span v-for="p in pv.roll.parts" :key="p.label" class="term" :data-part="p.label">＋ {{ p.label }} {{ p.value }}</span>
         <span class="vs">對 DC {{ pv.roll.dc }}</span>
-        <span v-for="p in pv.roll.dc_parts" :key="p.label" class="term" :class="{ 'warn-t': isWarn(p.label) }" :data-dc-part="p.label">（{{ p.label }} {{ signed(p.value) }}）</span>
+        <span v-for="p in pv.roll.dc_parts" :key="p.label" class="term" :class="{ 'warn-t': p.warn }" :data-dc-part="p.label">（{{ p.label }} {{ signed(p.value) }}）</span>
       </div>
     </template>
     <div v-if="pv.chance && pv.results" class="odds" data-odds>
@@ -81,13 +80,13 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
 </template>
 
 <style scoped>
-.formula { font-size: var(--fs-sm); padding: 8px 10px; background: var(--bg-term); margin-bottom: 8px; overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 2px 8px; }
-.odds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-.odd { padding: 8px; background: var(--bg-2); box-shadow: inset 0 3px 0 var(--c); display: grid; gap: 2px; align-content: start; }
+.formula { font-size: var(--fs-sm); padding: var(--space-3) var(--space-4); background: var(--bg-term); margin-bottom: var(--space-3); overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.odds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-3); }
+.odd { padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 3px 0 var(--c); display: grid; gap: var(--space-1); align-content: start; }
 .odd span { font-size: var(--fs-section); font-weight: 900; }
 .odd small { font-size: var(--fs-tiny); color: var(--ink-3); }
-.odd .more { margin-top: 2px; }
-.result { margin-top: var(--space-5); padding: var(--space-4); background: var(--bg-2); box-shadow: inset 4px 0 0 var(--c); display: grid; gap: 2px; }
+.odd .more { margin-top: var(--space-1); }
+.result { margin-top: var(--space-5); padding: var(--space-4); background: var(--bg-2); box-shadow: inset 4px 0 0 var(--c); display: grid; gap: var(--space-1); }
 .result .gd { display: inline-block; width: 10px; height: 14px; background: var(--c); border-radius: 2px; }
 @media (max-width: 720px) { .odds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

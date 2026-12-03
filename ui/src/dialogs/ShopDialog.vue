@@ -7,7 +7,7 @@ import ItemSlot from '../components/ItemSlot.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { legalName } from '../lib/gearView'
@@ -67,7 +67,7 @@ async function checkout() {
   const r = await e.trade.checkout(props.shopId, toCart(rows.value, pay.value))
   const why = failText(r, '結不了帳。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '結帳完成。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '結帳完成。')
   rows.value = []
   focus.value = null
 }
@@ -78,7 +78,7 @@ async function bargain() {
   const r = await e.trade.bargain(props.shopId, method.value as never)
   const why = failText(r, '現在殺不了價。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '殺價做完了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '殺價做完了。')
 }
 const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) => o.method === m)?.name ?? m
 </script>
@@ -172,35 +172,35 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
 </template>
 
 <style scoped>
-.meta { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-.waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 5px 6px; font: 700 var(--fs-sm) var(--font); }
-.shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; align-items: start; }
-.goods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 6px))), 1fr)); gap: 6px; margin-top: 10px; }
-.gd { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; background: var(--bg-2); border-left: 3px solid var(--gc); }
+.meta { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.waysel { max-width: 100%; min-width: 0; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-2) var(--space-3); font: 700 var(--fs-sm) var(--font); }
+.shop { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); align-items: start; }
+.goods { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, calc(50% - 6px))), 1fr)); gap: var(--space-3); margin-top: var(--space-4); }
+.gd { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-left: 3px solid var(--gc); }
 .gd.sel { box-shadow: inset 0 0 0 1px var(--a); }
 .gi { min-width: 0; }
-.gi b { font-size: var(--fs-ui); color: var(--gc); margin-right: 6px; }
-.gi small { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; font-size: var(--fs-fine); color: var(--ink-3); margin-top: 2px; }
+.gi b { font-size: var(--fs-ui); color: var(--gc); margin-right: var(--space-3); }
+.gi small { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-1); }
 .pr { text-align: right; display: grid; justify-items: end; }
 .pr small { font-size: var(--fs-tiny); color: var(--ink-3); }
 .warn-t { color: var(--warn); }
-.ln { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; font-size: var(--fs-sm); padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.ln { display: grid; grid-template-columns: auto 1fr auto auto; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); }
 .lm { font-size: var(--fs-fine); font-weight: 900; color: var(--ink-3); }
 .lnm { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font-weight: 800; min-width: 0; }
 .plus { color: var(--ram); }
 .rm { background: none; border: 0; color: var(--ink-3); cursor: pointer; }
-.mt { margin-top: 12px; }
-.brk { padding: 10px; background: var(--bg-term); font: 700 var(--fs-fine) var(--mono); line-height: 1.9; color: var(--ink-2); overflow-wrap: anywhere; }
+.mt { margin-top: var(--space-4); }
+.brk { padding: var(--space-4); background: var(--bg-term); font: 700 var(--fs-fine) var(--mono); line-height: 1.9; color: var(--ink-2); overflow-wrap: anywhere; }
 .brk .u { color: var(--warn); } .brk .d { color: var(--ram); }
 .go.left { justify-content: flex-start; align-items: center; flex-wrap: wrap; }
-.payseg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 10px; }
-.payseg button { padding: 8px; text-align: center; background: var(--bg-2); font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); border: 0; cursor: pointer; display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.payseg { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-4); }
+.payseg button { padding: var(--space-3); text-align: center; background: var(--bg-2); font-size: var(--fs-sm); font-weight: 800; color: var(--ink-3); border: 0; cursor: pointer; display: grid; justify-items: center; gap: var(--space-1); min-width: 0; }
 .payseg button.on { background: var(--a); color: var(--on-a); }
 .payseg button.on :deep(.money) { color: var(--on-a); }
 .payseg .why { font-weight: 600; font-size: var(--fs-tiny); line-height: 1.3; white-space: normal; }
-.sum { margin-top: 8px; }
-.total { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: var(--bg-term); margin-top: 8px; font-weight: 900; }
-.note { display: flex; align-items: center; gap: 4px; margin-top: 6px; letter-spacing: 0; flex-wrap: wrap; }
+.sum { margin-top: var(--space-3); }
+.total { display: flex; justify-content: space-between; align-items: center; padding: var(--space-4); background: var(--bg-term); margin-top: var(--space-3); font-weight: 900; }
+.note { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); letter-spacing: 0; flex-wrap: wrap; }
 @media (max-width: 900px) { .shop { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .gd { grid-template-columns: 40px minmax(0, 1fr) auto; } .gd .btn { grid-column: 2 / -1; justify-self: end; } }
 </style>

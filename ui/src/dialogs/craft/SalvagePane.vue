@@ -59,7 +59,7 @@ const FATE: Record<string, string> = { bio: '生體的零件，拆了就死', lo
 
 <style scoped>
 .cr { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: 4px; }
+.problems { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
 .warn-t { color: var(--warn); }
 .ok-t { color: var(--ok); }
 @media (max-width: 720px) { .cr { grid-template-columns: minmax(0, 1fr); } }

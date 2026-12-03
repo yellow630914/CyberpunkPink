@@ -173,7 +173,7 @@ const stateName = { learned: '學會了', can: '可以學', blocked: '條件不�
 .card[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .rl { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .rl li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: var(--space-3); align-items: start; font-size: var(--fs-sm); color: var(--ink-3); }
-.rl li i { height: 10px; margin-top: 5px; background: var(--bg-3); border-radius: 2px; }
+.rl li i { height: 10px; margin-top: var(--space-2); background: var(--bg-3); border-radius: 2px; }
 .rl li.on { color: var(--ink); }
 .rl li.on i { background: var(--a); }
 .rl b { margin-right: var(--space-3); }

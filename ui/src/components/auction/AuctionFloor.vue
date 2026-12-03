@@ -144,7 +144,7 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
 <style scoped>
 .floor { display: grid; gap: var(--space-4); }
 .top { display: flex; gap: var(--space-5); flex-wrap: wrap; align-items: center; }
-.chip { display: grid; gap: 1px; }
+.chip { display: grid; gap: var(--space-1); }
 .chip small { color: var(--ink-3); font-size: var(--fs-xs); }
 .chip b { font-size: var(--fs-card); }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.8fr); gap: var(--space-4); align-items: start; }
@@ -163,11 +163,11 @@ const LINE_TONE: Record<string, string> = { 'auction.hammer': 'hammer', 'auction
 .bidder .hi { color: var(--ap); font-weight: 800; }
 .bidder.top { box-shadow: inset 3px 0 0 var(--ap); }
 .btns { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: stretch; }
-.rl { display: grid; gap: 1px; justify-items: start; text-align: left; }
+.rl { display: grid; gap: var(--space-1); justify-items: start; text-align: left; }
 .rl small { font-size: var(--fs-xs); font-weight: 600; opacity: .85; font-family: var(--mono); }
 .auto { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-3); }
 .af { display: inline-flex; gap: var(--space-2); align-items: center; font-weight: 800; font-size: var(--fs-sm); }
-.inp { width: 9em; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 6px 10px; font: 600 var(--fs-sm) var(--mono); }
+.inp { width: 9em; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--mono); }
 .warnbox { margin-top: var(--space-3); padding: var(--space-3); background: var(--bg-1); box-shadow: inset 3px 0 0 var(--warn); display: grid; gap: var(--space-2); }
 .warnbox p { margin: 0; font-size: var(--fs-sm); }
 .go { display: flex; gap: var(--space-3); flex-wrap: wrap; }

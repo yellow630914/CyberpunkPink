@@ -9,7 +9,7 @@ import { ITEMS, itemDef } from '../data/items'
 import { EQUIP_SLOTS } from '../data/character'
 import { MORE_NPCS } from '../data/roster'
 import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX, START_GUIDES } from '../data/profile'
-import { PENDING } from '../data/weekly'
+import type { PendingItem } from '../lib/pendingItem'
 import { START_MECH, type MechState } from '../data/garage'
 import { useEngine } from './engine'
 import { useUi } from './ui'
@@ -36,7 +36,7 @@ export interface SaveShape {
   contracts?: unknown
   /** 舊存檔的假帳單（帳單搬進引擎之後不再使用；讀到就略過） */
   bills?: unknown
-  pending: typeof PENDING; guides: typeof START_GUIDES; dungeonSeed: number; vehicles?: string[]
+  pending: PendingItem[]; guides: typeof START_GUIDES; dungeonSeed: number; vehicles?: string[]
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
   media?: unknown
   mech?: MechState
@@ -96,7 +96,7 @@ export const useGame = defineStore('game', () => {
   /** 自己的車（ITEMS 第 14 節）：有的話城市地圖可以直接開過去，不要錢。假存檔沒有車。 */
   // 第四版：假存檔有一台二手街車，上一場被打爛了（機甲整備的「載具」一列可以拖車與修）
   const vehicles = ref<string[]>(['veh_street:used'])
-  const pending = ref(structuredClone(PENDING))
+  const pending = ref<PendingItem[]>([])
   const guides = reactive(structuredClone(START_GUIDES))
   const dungeonSeed = ref(1)
   /** 機甲（ITEMS 14.2 節、CRAFTING 第 15 節）：假存檔有一具除役的野馬 II */
@@ -240,7 +240,7 @@ export const useGame = defineStore('game', () => {
     if (d.tendency) Object.assign(tendency, structuredClone(d.tendency))
     if (d.fame) Object.assign(fame, d.fame)
     if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
-    if (d.pending) pending.value = structuredClone(d.pending)
+    if (d.pending) pending.value = structuredClone(d.pending).filter((p) => p.id !== 'p_scoop')
     if (d.guides) Object.assign(guides, structuredClone(d.guides))
     if (typeof d.dungeonSeed === 'number') dungeonSeed.value = d.dungeonSeed
     if (Array.isArray(d.vehicles)) vehicles.value = [...d.vehicles]

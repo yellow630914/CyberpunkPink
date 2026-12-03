@@ -42,7 +42,7 @@ const lit = (id: Cell, can: boolean): boolean => props.live && (props.pick ? pro
 <style scoped>
 .board { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .rl { writing-mode: vertical-rl; font-size: var(--fs-fine); color: var(--ink-3); letter-spacing: 3px; display: flex; align-items: center; justify-content: center; }
-.cell { background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-height: 104px; padding: var(--space-3); display: flex; flex-direction: column; gap: 2px; position: relative; text-align: left; font: inherit; color: var(--ink); border: 0; cursor: default; min-width: 0; }
+.cell { background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-height: 104px; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-1); position: relative; text-align: left; font: inherit; color: var(--ink); border: 0; cursor: default; min-width: 0; }
 .top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .top b { font-size: var(--fs-card); overflow-wrap: anywhere; }
 .cell.me { box-shadow: inset 0 0 0 3px var(--a); background: color-mix(in srgb, var(--a) 14%, var(--bg-term)); }

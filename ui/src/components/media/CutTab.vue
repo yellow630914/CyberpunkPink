@@ -8,7 +8,7 @@ import CountField from './CountField.vue'
 import MaterialLine from './MaterialLine.vue'
 import ForgeForm from './ForgeForm.vue'
 import { GROUP_NAME, GROUP_ORDER, MULTI_ANGLE, cardName } from '../../lib/mediaView'
-import { BLAME_ANGLE, useCutDraft } from '../../lib/useCutDraft'
+import { useCutDraft } from '../../lib/useCutDraft'
 import type { CutDraft } from '../../lib/useCutDraft'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -74,7 +74,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
             </button>
           </div>
         </div>
-        <label v-if="d.angle === BLAME_ANGLE" class="fg">
+        <label v-if="d.needsTarget === 'faction'" class="fg">
           <span class="k">把責任導向哪一個勢力</span>
           <select v-model="d.blame" class="inp" data-blame><option value="">選一個</option><option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option></select>
         </label>
@@ -96,7 +96,7 @@ const typeName = (t: string): string => MEDIA_TYPE_NAME[t as MediaType] ?? t
         <div class="nums" data-preview>
           <div><span class="k">看點</span><b class="big" data-draw>{{ d.detail?.draw ?? '－' }}</b></div>
           <div><span class="k">可信</span><b class="big" data-trust>{{ d.detail?.trust ?? '－' }}</b></div>
-          <div><span class="k">風險</span><b class="big" :class="{ 'warn-t': (d.detail?.risk ?? 0) >= 5 }" data-risk>{{ d.detail?.risk ?? '－' }}</b><small v-if="d.detail">d20 擲出 {{ d.detail.risk }} 以下出事</small></div>
+          <div><span class="k">風險</span><b class="big" :class="{ 'warn-t': (d.detail?.risk ?? 0) >= d.riskWarn }" data-risk>{{ d.detail?.risk ?? '－' }}</b><small v-if="d.detail">d20 擲出 {{ d.detail.risk }} 以下出事</small></div>
           <div><span class="k">片的次數</span><b class="big" data-clip-uses>{{ d.detail?.uses ?? '－' }}</b><small v-if="d.detail">品質 {{ d.detail.quality }}</small></div>
         </div>
         <p v-if="d.multi" class="multi" data-multi><span class="tag hot">多機位</span> 同一件事的不同視角：看點 {{ d.multi.value > 0 ? '+' : '' }}{{ d.multi.value }}</p>

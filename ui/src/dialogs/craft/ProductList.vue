@@ -27,6 +27,6 @@ const rows = computed(() => eng.craft.products().flatMap((stack) => {
 </template>
 
 <style scoped>
-.prods { display: grid; gap: 5px; align-content: start; }
+.prods { display: grid; gap: var(--space-2); align-content: start; }
 .lrow :deep(.slot) { width: 40px; flex: none; }
 </style>

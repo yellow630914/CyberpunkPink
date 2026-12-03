@@ -5,7 +5,7 @@ import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import ShiftBox from '../components/home/ShiftBox.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { DEGREE_NAME, failText, moneyKind, needLack, needRows, pctText, timeText } from '../lib/lifeView'
@@ -31,7 +31,7 @@ async function shift(job: string, hours: number) {
   const r = await e.work.shift(job, hours)
   const why = failText(r, '現在做不了這份工。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '這一班做完了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '這一班做完了。')
 }
 </script>
 
@@ -85,23 +85,23 @@ async function shift(job: string, hours: number) {
 </template>
 
 <style scoped>
-.job { margin-bottom: 12px; }
-.jh { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.job { margin-bottom: var(--space-4); }
+.jh { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
 .jn { font-size: var(--fs-card); }
-.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 6px; }
-.stage { padding: 8px 10px; background: var(--bg-2); display: grid; gap: 3px; align-content: start; min-width: 0; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+.stage { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .stage.now { box-shadow: inset 0 0 0 2px var(--a); }
 .stage.off { opacity: .85; }
-.kvl { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.kvl { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
 .kvl span { color: var(--ink-3); }
 .pk { font-size: var(--fs-fine); color: var(--ink-2); }
 .need { font-size: var(--fs-fine); color: var(--ink-3); }
 .need.ok { color: var(--ram); }
 .lack { color: var(--warn); font-size: var(--fs-fine); }
-.mt { margin-top: 12px; }
-.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px; }
-.opt { padding: 8px 10px; background: var(--bg-2); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.mt { margin-top: var(--space-4); }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--space-3); }
+.opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); }
-.degs { display: grid; gap: 1px; font-size: var(--fs-fine); color: var(--ink-2); }
-.last { margin-top: 10px; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.degs { display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-2); }
+.last { margin-top: var(--space-4); font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 </style>

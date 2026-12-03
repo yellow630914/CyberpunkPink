@@ -57,6 +57,6 @@ text { font-family: var(--font); fill: var(--ink); }
 .node:not(.off) .sw { fill: var(--a); }
 .knob { fill: var(--ink); }
 .legend { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-2); font-size: var(--fs-fine); font-weight: 800; }
-.legend span:not(.t-fine) { padding: 1px 8px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--kc); }
+.legend span:not(.t-fine) { padding: var(--space-1) var(--space-3); border-radius: 4px; box-shadow: inset 0 0 0 2px var(--kc); }
 .legend .code { --kc: var(--ink-3); } .legend .ai { --kc: var(--a); } .legend .wait { --kc: var(--ap); } .legend .apply { --kc: var(--ok); }
 </style>

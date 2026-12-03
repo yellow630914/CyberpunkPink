@@ -16,5 +16,5 @@ defineProps<{ result: string; lines: readonly string[] }>()
 .rn { box-shadow: inset 3px 0 0 var(--line-2); }
 .rn.good { box-shadow: inset 3px 0 0 var(--ok); }
 .rn.bad { box-shadow: inset 3px 0 0 var(--danger); }
-.line { margin: 4px 0; font-size: var(--fs-sm); }
+.line { margin: var(--space-2) 0; font-size: var(--fs-sm); }
 </style>

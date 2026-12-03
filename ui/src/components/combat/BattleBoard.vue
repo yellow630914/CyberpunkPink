@@ -206,7 +206,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
 </template>
 
 <style scoped>
-.bt-blur { display: flex; gap: 3px; flex: 1; min-width: 0; }
+.bt-blur { display: flex; gap: var(--space-2); flex: 1; min-width: 0; }
 .bt-blur i { flex: 1; height: 8px; background: var(--bg-3); border-radius: 3px; filter: blur(1.5px); }
 .bt-blur i.on { background: var(--hp); }
 .bt-chip.gone { opacity: .45; text-decoration: line-through; }
@@ -238,7 +238,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-end .story { white-space: pre-line; line-height: var(--lh-prose); max-width: 70ch; }
 .bt-end .happen ul { margin: var(--space-2) 0 0; padding-left: 1.4em; display: grid; gap: var(--space-2); }
 @media (max-width: 720px) {
-  .bt-chip { font-size: var(--fs-fine); padding: 1px 6px; }
+  .bt-chip { font-size: var(--fs-fine); padding: var(--space-1) var(--space-3); }
   .bt-top { gap: var(--space-2) var(--space-3); }
   .bt-field.m .bt-row .num { display: inline; font-size: var(--fs-tiny); min-width: 0; }
   .bt-field.m .bt-nm b { font-size: var(--fs-xs); }

@@ -11,9 +11,6 @@ import { useUi } from '../stores/ui'
  * 選填的「你想怎麼講這個故事」（story）：AI 開著時判出角度、把那張角度卡標成選中（玩家可以改；判出來的角度一定在引擎給的清單裡）；AI 關著這一欄不出現。
  * 玩家寫的標題與簡介原樣送出（不 trim、不篩選、不用 maxlength 擋）；超過上限由引擎截斷，提醒是引擎回的句子。
  */
-/** 抹黑的角度 id（引擎的角度）：選了它才要指定把責任導向哪一個勢力 */
-export const BLAME_ANGLE = 'smear'
-
 export function useCutDraft() {
   const e = useEngine()
   const ui = useUi()
@@ -36,11 +33,15 @@ export function useCutDraft() {
   /** 地點不對（不在住處或可以剪片的設施）：整個分頁上方一句原因；原因是引擎的 */
   const gate = computed(() => (place.value ? null : e.media.preview({ parts: [], angle: '' }).block))
   const options = computed<AngleOption[]>(() => e.media.angles(parts.value))
+  /** 選的角度要不要指定對象（引擎的 AngleOption.needs_target：faction＝把責任導向哪一個勢力）；沒選或不用指定是 null */
+  const needsTarget = computed(() => options.value.find((o) => o.id === angle.value)?.needs_target ?? null)
   /** 這一欄現在會不會用到 AI（判讀開著）；關著時畫面不顯示這一欄 */
   const storyOn = computed(() => e.ai.intentOn(MEDIA_ANGLE_INTENT))
   const input = computed<CutInput>(() => ({ parts: parts.value, angle: angle.value, ...(pick.value ? { pick: pick.value } : {}), ...(blame.value ? { blame: blame.value } : {}), title: title.value, intro: intro.value }))
   const preview = computed(() => e.media.preview(input.value))
   const detail = computed<CutDetail | null>(() => preview.value.detail)
+  /** 風險到這個數字以上標成警告（規則表 risk.forged；引擎的 cutPreview.risk_warn） */
+  const riskWarn = computed(() => preview.value.risk_warn)
   /** 沒寫標題與簡介時的模板字（引擎給的）：空著就顯示它 */
   const template = computed(() => e.media.preview({ ...input.value, title: '', intro: '' }).detail)
   const multi = computed(() => (detail.value?.parts.draw ?? []).find((p) => p.label === MULTI_ANGLE) ?? null)
@@ -91,6 +92,6 @@ export function useCutDraft() {
     ui.toast('剪好了。')
     return true
   }
-  return reactive({ parts, angle, pick, blame, title, intro, story, storyOn, judged, judging, judge, last, footage, place, gate, options, input, preview, detail, template, multi, reason, sourceWhy, toggle, chooseAngle, cut })
+  return reactive({ parts, angle, pick, blame, title, intro, story, storyOn, judged, judging, judge, last, footage, place, gate, options, needsTarget, input, preview, detail, riskWarn, template, multi, reason, sourceWhy, toggle, chooseAngle, cut })
 }
 export type CutDraft = ReturnType<typeof useCutDraft>

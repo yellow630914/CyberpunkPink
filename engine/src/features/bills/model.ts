@@ -30,6 +30,8 @@ export interface BillLine {
   order: number
   /** cred 扣帳戶、cash 扣現金、either 預設帳戶（玩家可以設用現金） */
   pay: PayWith
+  /** 這一項的式子或說明（給畫面「?」旁邊的提示用，例：店面營收的基礎 × 區倍率 × 經營結果；M5 收尾修正批）；沒有就不寫 */
+  detail?: string
 }
 
 /** 掛點 bill.settled 收到的一項：金額是乘過倍率之後的；paid 付了多少、unpaid 欠多少、skipped 是玩家停掉的（或寬限中的）。 */
@@ -218,8 +220,12 @@ function checkLine(raw: unknown, owner: string, index: number): BillLine {
   if (!(isSafeInt(raw.amount) && raw.amount >= 0)) problems.push('amount 要是 0 以上的整數')
   if (!(isSafeInt(raw.order) && raw.order >= 1 && raw.order <= 10)) problems.push('order 要是 1～10 的整數')
   if (!(PAY_WITH as readonly unknown[]).includes(raw.pay)) problems.push('pay 只能是 cred、cash 或 either')
+  if (raw.detail !== undefined && !isText(raw.detail)) problems.push('detail 要是文字（這一項的式子或說明）')
   if (problems.length > 0) throw new Error(`${where}格式不對：${problems.join('；')}`)
-  return { id: raw.id as string, owner, name: raw.name as string, kind: raw.kind as BillLine['kind'], amount: raw.amount as number, order: raw.order as number, pay: raw.pay as PayWith }
+  return {
+    id: raw.id as string, owner, name: raw.name as string, kind: raw.kind as BillLine['kind'], amount: raw.amount as number, order: raw.order as number, pay: raw.pay as PayWith,
+    ...(isText(raw.detail) ? { detail: raw.detail } : {}),
+  }
 }
 
 /**

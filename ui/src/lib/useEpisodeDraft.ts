@@ -27,7 +27,7 @@ export function useEpisodeDraft() {
   const hosts = computed(() => e.channel.hosts())
   const hostId = computed(() => host.value || hosts.value.find((h) => h.me)?.id || hosts.value[0]?.id || '')
   /** 引擎給幾張就幾張；要路數而這個人沒有的（公演、獨家）不給看 */
-  const shows = computed<ShowOption[]>(() => e.channel.shows(hostId.value).filter((s) => !e.channel.pathLocked(s.id, hostId.value)))
+  const shows = computed<ShowOption[]>(() => e.channel.shows(hostId.value).filter((s) => !s.hidden))
   const current = computed<ShowOption | null>(() => shows.value.find((s) => s.id === showId.value) ?? null)
   watch(shows, (list) => {
     if (list.length && !list.some((s) => s.id === showId.value)) { showId.value = (list.find((s) => s.can) ?? list[0]!).id; materials.value = [] }

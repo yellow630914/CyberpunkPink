@@ -128,7 +128,7 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
 .cell[data-status="recovering"] :deep(.frame) { opacity: .6; }
 .lower { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); align-items: start; }
 .dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; margin-bottom: var(--space-3); }
-.dh h3 { margin: 2px 0 4px; font-size: var(--fs-section); }
+.dh h3 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-section); }
 .mt { margin-top: var(--space-4); }
 .tag.dim { opacity: .55; }
 .tag small { color: var(--ink-3); margin-right: var(--space-2); }

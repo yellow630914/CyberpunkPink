@@ -4,7 +4,7 @@ import type { FallView } from '@engine/src/features/curtain'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { BAND_NAME, fallStepName, sortPaths } from '../../lib/curtainView'
 
@@ -17,10 +17,10 @@ const e = useEngine()
 const ui = useUi()
 const paths = computed(() => sortPaths(props.fall.paths))
 
-async function run(f: () => Promise<{ status: string; reason?: string }>, fallback: string): Promise<void> {
+async function run(f: () => Promise<ActOutcome>, fallback: string): Promise<void> {
   const r = await f()
   if (r.status !== 'applied') ui.toast(r.reason ?? fallback, 'warn')
-  else { const s = e.state.reports.at(-1)?.outcome.summary; if (s) ui.toast(s) }
+  else { const s = lastReport(r)?.outcome.summary; if (s) ui.toast(s) }
 }
 const replay = () => run(() => e.curtain.replay(), '現在開演不了。')
 const callOff = () => run(() => e.curtain.callOff(), '現在喊不了停。')
@@ -76,7 +76,7 @@ h3 small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .why { margin: 0; color: var(--warn); font-size: var(--fs-fine); line-height: 1.5; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .path { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
-.path .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.path .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .path small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .path small.why { color: var(--warn); }
 </style>

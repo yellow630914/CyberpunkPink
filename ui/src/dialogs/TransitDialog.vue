@@ -78,10 +78,10 @@ async function board(andRide: boolean) {
 </template>
 
 <style scoped>
-.kind { margin-left: 8px; color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
+.kind { margin-left: var(--space-3); color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: 0 0 var(--space-3); }
 .route { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--space-3); }
-.stop { width: 100%; display: grid; gap: 2px; text-align: left; padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 3px 0 0 var(--line-2); }
+.stop { width: 100%; display: grid; gap: var(--space-1); text-align: left; padding: var(--space-3) var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; box-shadow: inset 3px 0 0 var(--line-2); }
 .stop:hover { background: var(--bg-3); }
 .stop small { color: var(--ink-3); font-size: var(--fs-fine); }
 .stop.to { box-shadow: inset 0 0 0 2px var(--ap); }

@@ -105,26 +105,26 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
 </template>
 
 <style scoped>
-.ad { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
-.param { margin-bottom: 10px; }
-.param small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: 3px; }
-.fame { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.fc { padding: 8px; background: var(--bg-2); display: grid; }
+.ad { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-4); align-items: start; }
+.param { margin-bottom: var(--space-4); }
+.param small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-2); }
+.fame { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.fc { padding: var(--space-3); background: var(--bg-2); display: grid; }
 .fc small { color: var(--ink-3); font-size: var(--fs-fine); }
 .fc b { font-size: var(--fs-section); }
 .fc.here { box-shadow: inset 0 0 0 2px var(--a); }
-.mt { margin-top: 12px; }
+.mt { margin-top: var(--space-4); }
 .ai { padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); }
 .aih { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-2); }
 .q { color: var(--ink-3); font-family: var(--mono); }
-.axis { padding: 8px 0; border-bottom: 1px dashed var(--line); }
-.ah { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
-.pips { display: flex; gap: 3px; flex: 1; }
+.axis { padding: var(--space-3) 0; border-bottom: 1px dashed var(--line); }
+.ah { display: flex; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+.pips { display: flex; gap: var(--space-2); flex: 1; }
 .pips i { width: 16px; height: 8px; border-radius: 3px; background: var(--bg-2); }
 .pips i.on { background: var(--a); }
 @media (max-width: 1100px) { .ad { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .fame { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pedit { display: grid; gap: var(--space-3); }
-.pedit .fld { display: grid; gap: 4px; max-width: 640px; }
-.pedit .inp { width: 100%; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 8px 10px; font: 600 var(--fs-md) var(--font); }
+.pedit .fld { display: grid; gap: var(--space-2); max-width: 640px; }
+.pedit .inp { width: 100%; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); }
 </style>

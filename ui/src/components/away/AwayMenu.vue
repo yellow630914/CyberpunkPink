@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { jobRowTexts, pctOf, termsText } from '../../lib/awayView'
@@ -36,7 +36,7 @@ async function send() {
   const r = await e.away.assign({ who: props.who, job: p.job, grade: p.grade })
   const why = failText(r, '現在派不出去。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '派出去了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '派出去了。')
   emit('close')
 }
 </script>
@@ -72,17 +72,17 @@ async function send() {
 </template>
 
 <style scoped>
-.menu { display: grid; gap: 8px; background: var(--bg-2); padding: 10px; }
-.h { margin: 0; display: flex; gap: 6px; align-items: center; font-weight: 800; }
-.note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.job { display: grid; gap: 4px; padding: 6px 8px; background: var(--bg-term); }
+.menu { display: grid; gap: var(--space-3); background: var(--bg-2); padding: var(--space-4); }
+.h { margin: 0; display: flex; gap: var(--space-3); align-items: center; font-weight: 800; }
+.note { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.job { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-3); background: var(--bg-term); }
 .job.off { opacity: .7; }
-.jh { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.grades { display: flex; gap: 6px; flex-wrap: wrap; }
-.g { border: 0; background: var(--bg-2); color: var(--ink-1); padding: 5px 9px; font-size: var(--fs-sm); cursor: pointer; display: inline-flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+.jh { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.grades { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.g { border: 0; background: var(--bg-2); color: var(--ink-1); padding: var(--space-2) var(--space-3); font-size: var(--fs-sm); cursor: pointer; display: inline-flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .g.on { box-shadow: inset 0 0 0 2px var(--a); }
 .why { font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
-.confirm { display: grid; gap: 6px; padding: 8px; box-shadow: inset 0 0 0 2px var(--a); font-size: var(--fs-sm); }
+.confirm { display: grid; gap: var(--space-3); padding: var(--space-3); box-shadow: inset 0 0 0 2px var(--a); font-size: var(--fs-sm); }
 .confirm p { margin: 0; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; align-items: center; }
 </style>

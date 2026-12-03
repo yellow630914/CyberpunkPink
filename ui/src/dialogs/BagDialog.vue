@@ -170,7 +170,7 @@ function doQuick() {
 .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: var(--space-3); }
 .legendg { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-3); }
 .legendg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: var(--space-2); vertical-align: -1px; border: 2px solid; }
-.det h3 { margin: var(--space-1) 0 6px; font-size: var(--fs-section); color: var(--gc); }
+.det h3 { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-section); color: var(--gc); }
 .head { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-4); align-items: center; }
 .mt { margin-top: var(--space-4); }
 .desc { margin: 0 0 var(--space-3); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }

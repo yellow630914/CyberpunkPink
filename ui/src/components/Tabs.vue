@@ -13,9 +13,9 @@ defineEmits<{ (e: 'update:modelValue', v: string): void; (e: 'blocked', id: stri
 </template>
 
 <style scoped>
-.tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; min-width: 0; }
-.tab { flex: none; font-weight: 800; font-size: var(--fs-sm); padding: 8px 16px; background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; position: relative; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
+.tabs { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: thin; min-width: 0; }
+.tab { flex: none; font-weight: 800; font-size: var(--fs-sm); padding: var(--space-3) var(--space-5); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; position: relative; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); }
 .tab.on { background: var(--a); color: var(--on-a); }
-.dot { display: inline-block; width: 8px; height: 8px; margin-left: 6px; vertical-align: 2px; border-radius: 50%; background: var(--danger); }
+.dot { display: inline-block; width: 8px; height: 8px; margin-left: var(--space-3); vertical-align: 2px; border-radius: 50%; background: var(--danger); }
 [data-skin="net"] .tab { box-shadow: inset 0 0 0 2px var(--o); }
 </style>

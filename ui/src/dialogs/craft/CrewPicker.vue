@@ -21,7 +21,7 @@ const current = computed(() => props.modelValue || crew.value.find((c) => c.me)?
 </template>
 
 <style scoped>
-.crew { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-bottom: var(--space-2); }
-.mkb { font-size: var(--fs-sm); font-weight: 800; padding: 6px 12px; background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; border-radius: 6px; }
+.crew { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-2); }
+.mkb { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; border-radius: 6px; }
 .mkb.on { background: var(--a); color: var(--on-a); }
 </style>

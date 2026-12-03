@@ -89,7 +89,7 @@ const quietLabel = (param: QuietOpts['param'], dir: 1 | -1): string => {
 .slot { display: flex; gap: var(--space-4); align-items: flex-start; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-top: var(--space-2); font-size: var(--fs-sm); }
 .slot.on { box-shadow: inset 3px 0 0 var(--a); }
 .slot.empty { opacity: .7; }
-.slot .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.slot .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .slot small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .slot small.warn-t { color: var(--warn); }
 .params { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3); }

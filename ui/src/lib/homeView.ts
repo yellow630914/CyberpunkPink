@@ -1,4 +1,5 @@
 import type { HereOption } from './here'
+import { pct } from './format'
 export { roomCells, roomCorner, pointKey, furnitureSet, walkableKind, spotIn, stepToward } from './home'
 
 /**
@@ -33,7 +34,6 @@ export function homeCellOf(kind: string | null, zone: string | null | undefined,
 }
 
 /** 引擎的機率（0～1）寫成百分比 */
-export const pct = (chance: number): string => `${Math.round(chance * 100)}%`
 
 /** 工期（分鐘）寫成「N 天」或「N 小時」 */
 export function leftText(minutes: number): string {
@@ -95,3 +95,5 @@ export function comfortRows(c: { furniture: number; sets: number; bedrooms: numb
     { key: 'total', label: '合計', value: String(c.total) },
   ]
 }
+
+export { pct }

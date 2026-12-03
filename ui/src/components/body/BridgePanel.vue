@@ -20,7 +20,6 @@ const params = computed(() => eng.body.bridgeParams())
 const slots = computed(() => eng.tuning.view()?.slots ?? null)
 const now = computed(() => toMinutes(eng.state.time))
 const cats = BRIDGE_CATS
-const grade = (n: number): 1 | 2 | 3 | 4 | 5 => Math.min(5, Math.max(1, n)) as 1 | 2 | 3 | 4 | 5
 </script>
 
 <template>
@@ -28,7 +27,7 @@ const grade = (n: number): 1 | 2 | 3 | 4 | 5 => Math.min(5, Math.max(1, n)) as 1
     <template v-if="bridge">
       <div class="hd" data-bridge-head>
         <b class="nm" data-bridge-name>{{ bridge.name }}</b>
-        <GradeBadge :grade="grade(bridge.grade)" />
+        <GradeBadge :grade="bridge.grade" />
         <span class="tag" data-bridge-status>{{ statusText(bridge) }}</span>
         <span v-if="bridge.status === 'recovering' && bridge.ready_at !== undefined" class="tag warn">機能要再等 {{ spanText(bridge.ready_at - now) }}</span>
         <span v-if="slots" class="tag" data-tuning-count>調校槽 {{ slots.filter((x) => x.id !== null).length }}／{{ slots.length }}</span>

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { CurtainView } from '@engine/src/features/curtain'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 
 /**
@@ -18,7 +18,7 @@ const book = computed(() => props.view.free.find((u) => u.id === 'book') ?? null
 async function doBook() {
   const r = await e.curtain.rest({ book: true })
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else { ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '包場了。'); emit('close') }
+  else { ui.toast(lastReport(r)?.outcome.summary ?? '包場了。'); emit('close') }
 }
 </script>
 
@@ -42,7 +42,7 @@ async function doBook() {
 .box h3 { margin: 0; }
 .ln { margin: 0; color: var(--ink-2); line-height: 1.7; font-size: var(--fs-sm); }
 .opt { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
-.opt .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.opt .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .opt small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .opt .why { color: var(--warn); }
 </style>

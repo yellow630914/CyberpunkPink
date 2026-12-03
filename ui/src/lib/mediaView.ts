@@ -1,5 +1,6 @@
 import { fromMinutes } from '@engine/src'
 import type { AngleGroup, CardKind, Fresh, MediaMark, MediaType } from '@engine/src/features/media'
+import { pct } from './format'
 
 /**
  * 素材與剪片的畫面用字與排序（M5-ui-media）：只有顯示的名字、顏色與排列，沒有規則——品質、三個數字、次數、價錢、風險、能不能剪都讀引擎（stores/engine.ts 的 media）。
@@ -46,8 +47,13 @@ export function spentLast<T extends { spent: boolean }>(list: readonly T[]): T[]
 /** 玩家打的字照「字」算（和引擎一樣用 Array.from，表情符號算一個字；不 trim） */
 export const textCount = (s: string): number => Array.from(s).length
 
+/** 紀錄的來源種類（引擎 RecordRow.source.kind）的顯示名字；沒有登記的種類原樣顯示 */
+export const SOURCE_NAME: Record<string, string> = { battle: '戰鬥', scene: '場景', event: '事件', stage: '階段', 'stage:net': '內海階段', live: '直播' }
+export const sourceName = (kind: string): string => SOURCE_NAME[kind] ?? kind
+
 /** 預覽裡的加成項：多機位是引擎給的那一項的名字 */
 export const MULTI_ANGLE = '多機位'
 
 /** 0～1 的機率顯示成百分比（引擎給的 chance；這裡只換寫法） */
-export const pct = (chance: number): string => `${Math.round(chance * 100)}%`
+
+export { pct }

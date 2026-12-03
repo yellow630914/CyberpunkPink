@@ -116,8 +116,11 @@ export {
   SHIFT_ACTION as SHOP_SHIFT_ACTION, SHOP_KIND, TROUBLE_ACTION as SHOP_TROUBLE_ACTION, TROUBLE_POINT as SHOP_TROUBLE_POINT, shopKindOf, shopKindTable, shopRules, skillsOf,
 } from './shopModel'
 export type { ShopKindEntry, ShopReward, ShopRules, ShopStage, ShopWeekly } from './shopModel'
+export { LIE_LOW_ACTION, LYING_LOW, isLyingLow, lieLowBlock, lieLowDraft } from './lowprofile'
+export { lieLowDraft as lieLow } from './lowprofile'
 export { homeView, listings } from './view'
 export type { BaseView, Listing } from './view'
+export type { SocialOdds } from './lodge'
 export {
   DEFAULT_HOME_RULES, DEFAULT_MODS, basesHere, buyPriceOf, concealOf, depositOf, homeOf, homeRules, layoutOf, legacyHome, mainBase, maxLevelOf, modTable, payKindOf, priceMultOf, readHome,
   residencePools, standingAt, weeklyCharge,

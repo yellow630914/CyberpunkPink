@@ -1,5 +1,6 @@
 import type { Cell, OpinionView, Outcome } from '@engine/src/features/opinion'
 import { OPINION_CELLS, OPINION_CELL_NAME } from '@engine/src/features/opinion'
+import { signed } from './format'
 
 /**
  * 輿論戰畫面的整理（M5-ui-opinion）：只放「怎麼畫」，不放規則。命中、防守、價格、機率、結果都是引擎給的（opinionView、bringOptions、outsourceChance）。
@@ -27,7 +28,6 @@ export function windPos(wind: number, windMax: number): number {
   const m = Math.max(1, windMax)
   return Math.max(0, Math.min(100, ((wind + m) / (2 * m)) * 100))
 }
-export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0')
 
 /** 一格一點的量條（聲量、編輯點）要畫幾格：至少畫到最大值 */
 export const pips = (n: number): number[] => Array.from({ length: Math.max(0, n) }, (_, i) => i)
@@ -56,3 +56,5 @@ export const returnTo = (from: string, inCommission: boolean): string => (from &
 export type ActiveView = Extract<OpinionView, { active: true }>
 /** 從引擎的 opinionView 取在局中的那一支（沒有戰役是 null） */
 export const activeOf = (v: OpinionView): ActiveView | null => (v.active ? v : null)
+
+export { signed }

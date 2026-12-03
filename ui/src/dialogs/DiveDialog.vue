@@ -4,7 +4,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { OVER_NAME, bracketKey, bracketRule, costParts, deckLine, DECK_NAME, keptLine, roman, sortSites } from '../lib/diveView'
 import { failText } from '../lib/lifeView'
@@ -32,17 +32,19 @@ const keptOf = (id: string) => {
   return s && site ? e.dive.kept(site) : null
 }
 
-function report(r: { status: string; reason?: string }, fallback: string): boolean {
+function report(r: ActOutcome, fallback: string): boolean {
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return false }
   return true
 }
 async function enter() {
-  if (report(await e.dive.enter(), '現在潛不進去。')) ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '潛入了。')
+  const r = await e.dive.enter()
+  if (report(r, '現在潛不進去。')) ui.toast(lastReport(r)?.outcome.summary ?? '潛入了。')
 }
 async function go(id: string) { report(await e.dive.go(id), '現在去不了。') }
 async function exit() {
-  if (report(await e.dive.exit(), '現在登不出。')) { ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '登出了。'); ui.close() }
+  const r = await e.dive.exit()
+  if (report(r, '現在登不出。')) { ui.toast(lastReport(r)?.outcome.summary ?? '登出了。'); ui.close() }
 }
 const confirmOut = ref(false)
 // 簾後館（M4-ui-curtain）：入口只在這裡（會員與面談、口味單、報名在簾後館的對話框）；能不能報名的原因是引擎的 doorBlock 與 enterBlocks
@@ -134,7 +136,7 @@ async function mazeEnter(b: { id: string; grade: number }) { report(await e.maze
 .mt { margin-top: var(--space-4); }
 .note { margin: 0 0 var(--space-3); color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .site { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); }
-.site .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.site .grow { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
 .site small { color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.5; }
 .site .kept { color: var(--ram); }
 .site .why { color: var(--warn); }

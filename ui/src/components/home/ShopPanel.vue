@@ -4,7 +4,7 @@ import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import ShiftBox from './ShiftBox.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import { fmt } from '../../lib/price'
@@ -25,11 +25,11 @@ const confirmKind = ref<string | null>(null)
 const confirmClose = ref(false)
 const picking = ref(false)
 
-async function run(p: Promise<{ status: string; reason?: string }>, fallback: string) {
+async function run(p: Promise<ActOutcome>, fallback: string) {
   const r = await p
   const why = failText(r, fallback)
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
   return why === null
 }
 async function open(kind: string) {
@@ -110,25 +110,25 @@ const managerText = computed(() => {
 </template>
 
 <style scoped>
-.shop { display: grid; gap: 8px; }
-.h { margin: 6px 0 0; display: flex; gap: 6px; align-items: center; font-weight: 800; }
-.kind { display: grid; gap: 4px; padding: 8px 10px; background: var(--bg-2); }
+.shop { display: grid; gap: var(--space-3); }
+.h { margin: var(--space-3) 0 0; display: flex; gap: var(--space-3); align-items: center; font-weight: 800; }
+.kind { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-2); }
 .kind.off { opacity: .75; }
-.kh { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.kv { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: var(--fs-sm); }
+.kh { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.kv { display: flex; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); }
 .kv span { color: var(--ink-3); }
 .why { font-size: var(--fs-xs); color: var(--warn); font-weight: 700; }
-.confirm { display: grid; gap: 6px; padding: 8px; box-shadow: inset 0 0 0 2px var(--warn); font-size: var(--fs-sm); }
+.confirm { display: grid; gap: var(--space-3); padding: var(--space-3); box-shadow: inset 0 0 0 2px var(--warn); font-size: var(--fs-sm); }
 .confirm p { margin: 0; }
 .go.left { justify-content: flex-start; flex-wrap: wrap; }
-.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 4px; }
-.st { padding: 6px 8px; background: var(--bg-2); display: grid; gap: 2px; font-size: var(--fs-sm); }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); }
+.st { padding: var(--space-3) var(--space-3); background: var(--bg-2); display: grid; gap: var(--space-1); font-size: var(--fs-sm); }
 .st.now { box-shadow: inset 0 0 0 2px var(--a); }
 .st.off { opacity: .8; }
 .st small { color: var(--ink-3); font-size: var(--fs-fine); }
-.pick { display: grid; gap: 4px; }
-.pr { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; background: var(--bg-2); font-size: var(--fs-sm); }
-.odds, .rw { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: var(--fs-sm); }
+.pick { display: grid; gap: var(--space-2); }
+.pr { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--bg-2); font-size: var(--fs-sm); }
+.odds, .rw { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; font-size: var(--fs-sm); }
 .tag.off { opacity: .5; text-decoration: line-through; }
 .last { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 </style>

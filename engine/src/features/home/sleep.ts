@@ -10,12 +10,13 @@
 //   沒給 spot（平常查、預覽）就照人所在的那一處算；給了而且不是 home（人在家卻選露宿或旅館）就不算睡在這一處（sleepBase 回 null）。
 // 不走被動效果（k.passives 的來源清單是封閉的，沒有 home）。
 
-import type { Change, GameState, Kernel, RollPart } from '../../core'
+import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, RollPart } from '../../core'
 import { toMinutes, weeklyRule } from '../../core'
 import type { ComfortTierView } from './comfort'
 import { bedsOf, comfortOf } from './comfort'
 import type { Base } from './model'
 import { OWNER, basesHere, homeRules } from './model'
+import { peopleWhere } from './people'
 
 export const RESTED = 'rested_'
 const SNUG_COUNTER = 'snug'
@@ -48,7 +49,23 @@ export function weekNumber(k: Kernel, state: Pick<GameState, 'time'>): number {
 
 export const snugKey = (week: number): string => `${SNUG_COUNTER}:${week}`
 
+/**
+ * 睡一覺那份報告（rest.sleep，睡在家）的 home 觸發點：where 帶位置與住戶、家務、訪客（居家事件的條件看它，和進門那一份同一個格式；DOWNTIME 7.10）。
+ * rest 不再自己帶 home（避免兩個重複的觸發點）；睡在別處（旅館、露宿）、報告不是睡一覺都不補。
+ */
+export function sleepHomeTrigger(k: Kernel, state: GameState, draft: ReportDraft): ReportTrigger[] | undefined {
+  if (draft.action !== 'rest.sleep' || draft.outcome.result !== 'home') return undefined
+  const b = basesHere(state)[0]
+  const { district, block, facility } = draft.location
+  const where = { ...(district ? { district } : {}), ...(block ? { block } : {}), ...(facility ? { facility } : {}), ...(b ? peopleWhere(k, state, b) : {}) }
+  return [{ point: 'home', where }]
+}
+
 export function installSleep(k: Kernel): void {
+  k.hooks.on('report.before', OWNER, ({ state, draft }) => {
+    const triggers = sleepHomeTrigger(k, state, draft)
+    return triggers ? { changes: [], triggers } : undefined
+  })
   // 這一次睡一覺的回復率加成：人現在所在那一處的舒適度那一段（睡完才給狀況，所以回復率要現在就算）；只有睡在家才答
   k.hooks.on('rest.sleep_bonus', OWNER, ({ state, spot }) => {
     const t = sleepTier(k, state, spot)

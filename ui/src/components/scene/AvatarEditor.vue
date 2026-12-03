@@ -65,10 +65,10 @@ const labelOf = (id: string): string => (hidden.value && INTIMATE_PARTS.includes
 <style scoped>
 .avatar { display: grid; gap: var(--space-3); min-width: 0; }
 .grp { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
-.seg { display: inline-flex; gap: 3px; flex-wrap: wrap; }
-.seg button { font-size: var(--fs-sm); font-weight: 800; padding: 6px 11px; background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; white-space: nowrap; }
+.seg { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
+.seg button { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-term); color: var(--ink-3); border: 0; cursor: pointer; white-space: nowrap; }
 .seg button.on { background: var(--a); color: #fff; }
 .txt .ta { flex: 1 1 260px; width: auto; resize: vertical; }
 .sv { display: inline-flex; gap: var(--space-2); align-items: center; }
-.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 6px 8px; font: 600 var(--fs-md) var(--font); width: 160px; max-width: 100%; }
+.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-3); font: 600 var(--fs-md) var(--font); width: 160px; max-width: 100%; }
 </style>

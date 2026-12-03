@@ -8,7 +8,7 @@ import MoneyTag from '../MoneyTag.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { useEpisodeDraft } from '../../lib/useEpisodeDraft'
-import { GEAR_CLASS_ORDER, GEAR_TEXT, ROLE_TEXT, TIER_ORDER, TIER_TEXT, money, signed } from '../../lib/channelView'
+import { GEAR_CLASS_ORDER, GEAR_TEXT, ROLE_TEXT, TIER_ORDER, TIER_TEXT, money, producerBonusText, signed } from '../../lib/channelView'
 import { TYPE_COLOR } from '../../lib/mediaView'
 
 /**
@@ -46,9 +46,14 @@ const gearRows = computed(() => GEAR_CLASS_ORDER.map((cls) => {
   const used = d.preview.value.gear.parts.find((p) => p.cls === cls) ?? null
   return { cls, have, used }
 }))
-const plugRows = computed(() => props.view.sponsors.filter((s) => s.plug).map((s) => ({
-  s, block: e.channel.preview({ ...d.input.value, plug: s.faction }).blocks.find((b) => b.includes('業配')) ?? null,
-})))
+/** 業配：每一家金主現在掛不掛得了與原因都是引擎的 sponsorOptions（跟著選的檔次變） */
+const plugRows = computed(() => {
+  const opts = e.channel.sponsorOptions(d.tier.value)
+  return props.view.sponsors.filter((s) => s.plug).map((s) => {
+    const o = opts.find((x) => x.faction === s.faction)
+    return { s, block: o ? o.why : null, due: o?.due === true }
+  })
+})
 const whereText = computed(() => {
   const w = d.preview.value.where
   if (w.stage) return `在舞台上（${w.stage.name}）`
@@ -107,7 +112,7 @@ const whereText = computed(() => {
       </div>
 
       <div class="setrow col" data-staff>
-        <span class="nm">帶哪些編制<Hint>製作帶著開一集，檢定 +2（他是主播或偶像的路數 +4）。沒有明說的話，有製作而且有空就預設帶著。</Hint></span>
+        <span class="nm">帶哪些編制<Hint>製作帶著開一集，{{ producerBonusText(rules.producer) }}。沒有明說的話，有製作而且有空就預設帶著。</Hint></span>
         <span class="segs" v-if="bringable.length"><button v-for="r in bringable" :key="r.role" type="button" :class="{ on: brought.has(r.role) }" :aria-pressed="brought.has(r.role)" :data-bring="r.role" :title="r.busy ?? undefined" @click="d.toggleStaff(r.role)">{{ ROLE_TEXT[r.role] }}・{{ r.name }}</button></span>
         <span v-else class="empty-note">編制裡還沒有人。</span>
       </div>
@@ -133,30 +138,30 @@ const whereText = computed(() => {
 </template>
 
 <style scoped>
-.shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-bottom: 10px; }
-.showc { display: grid; gap: 2px; text-align: left; padding: 10px; background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; align-content: start; }
+.shows { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.showc { display: grid; gap: var(--space-1); text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; color: var(--ink); cursor: pointer; align-content: start; }
 .showc small { color: var(--ink-3); font-size: var(--fs-fine); }
 .showc.on { box-shadow: inset 0 0 0 2px var(--a); }
 .showc.is-unavailable { opacity: .7; }
 .why { font-size: var(--fs-tiny); color: var(--warn); font-weight: 700; margin: 0; }
 .setrow.col { grid-template-columns: minmax(0, 1fr); }
-.opts { margin-bottom: 8px; }
-.slotrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.mslot { display: grid; gap: 2px; align-content: center; min-height: 64px; padding: 8px; background: var(--bg-term); border: 0; color: var(--ink); text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); }
+.opts { margin-bottom: var(--space-3); }
+.slotrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.mslot { display: grid; gap: var(--space-1); align-content: center; min-height: 64px; padding: var(--space-3); background: var(--bg-term); border: 0; color: var(--ink); text-align: left; cursor: pointer; box-shadow: inset 0 0 0 2px var(--line); }
 .mslot.filled { box-shadow: inset 0 0 0 2px var(--a); }
 .mslot.on { box-shadow: inset 0 0 0 2px var(--ep); }
 .mslot .empty { color: var(--ink-3); text-align: center; font-weight: 800; }
 .mslot small { color: var(--ink-3); font-size: var(--fs-fine); }
 .mslot .spend { color: var(--warn); font-weight: 800; }
-.lib { display: grid; gap: 4px; max-height: 260px; overflow: auto; }
-.mrow { display: flex; gap: 8px; align-items: center; text-align: left; background: var(--bg-term); border: 0; color: var(--ink); padding: 6px 8px; cursor: pointer; flex-wrap: wrap; }
+.lib { display: grid; gap: var(--space-2); max-height: 260px; overflow: auto; }
+.mrow { display: flex; gap: var(--space-3); align-items: center; text-align: left; background: var(--bg-term); border: 0; color: var(--ink); padding: var(--space-3) var(--space-3); cursor: pointer; flex-wrap: wrap; }
 .mrow.is-unavailable { opacity: .55; }
 .mrow.picked { box-shadow: inset 3px 0 0 var(--a); }
 .mrow .grow { flex: 1; min-width: 0; display: grid; }
 .mrow small { color: var(--ink-3); font-size: var(--fs-fine); }
 .mrow .why { flex-basis: 100%; }
-.kc { display: flex; gap: 2px; flex: none; }
-.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: 2px 8px; background: var(--c); color: var(--bg); white-space: nowrap; }
-.gears { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.kc { display: flex; gap: var(--space-1); flex: none; }
+.tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); white-space: nowrap; }
+.gears { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .gears .dim { opacity: .4; }
 </style>

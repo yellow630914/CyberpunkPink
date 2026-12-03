@@ -35,8 +35,8 @@ function onInput(ev: Event): void {
 </template>
 
 <style scoped>
-.dir { display: grid; gap: 4px; min-width: 0; }
-.inp { width: 100%; resize: vertical; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 8px 10px; font: 600 var(--fs-md) var(--font); min-height: 3.2em; }
+.dir { display: grid; gap: var(--space-2); min-width: 0; }
+.inp { width: 100%; resize: vertical; background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-md) var(--font); min-height: 3.2em; }
 .row { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; }
 .cnt { color: var(--ink-3); font-size: var(--fs-fine); }
 .cnt.over, .over { color: var(--danger); font-weight: 800; }

@@ -52,7 +52,7 @@ function click(r: (typeof rows.value)[number]) {
 </template>
 
 <style scoped>
-.plist { display: grid; gap: 5px; align-content: start; }
+.plist { display: grid; gap: var(--space-2); align-content: start; }
 .pr :deep(.slot) { width: 40px; flex: none; }
 .warn-t { color: var(--warn) !important; }
 </style>

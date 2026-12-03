@@ -22,7 +22,7 @@ import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel }
 import { isSafeInt } from '../../core'
 import { collectIncome, settledChanges, troubleDraft } from './settle'
 import type { LastRow, OutEntry } from './model'
-import { DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
+import { DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayRules, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
 
 export { awayChance, awayView, faceCounts } from './view'
 export type { AwayChance, AwayJobView, AwayRow, AwayView } from './view'
@@ -67,6 +67,12 @@ export const awayFeature: Feature = {
     k.content.defineKind({ kind: JOB_KIND, owner: OWNER, overridable: true, validate: jobProblems })
     // 內建的五筆派工登記進 k.content（契約的 hasEntry 認得內建的；資料裡同 id 整筆取代，載入的先後不影響）
     k.content.load(JOB_KIND, DEFAULT_AWAY_JOBS)
+
+    // ---- 衍生數值：可靠度（M5 收尾修正批；FIXER 第 7 節：可靠度低於 40 出事的機率變高） ----
+    // 基礎是規則表的 reliability_default（50）；名冊有每個人的可靠度，由名冊（或任何功能）加 provider 接上來：值是「他的可靠度 − 基礎」。
+    // 沒有人加時每個人都是基礎 50（和以前沒有這個數值時一樣）；加了之後可靠度低於 reliability_low（40）的人出事（自然 1～2 都算）真的會發生。
+    // 已經有人定義了（名冊裝在前面、或測試的替身）就不重複定義，用它的
+    if (!k.stats.hasStat('roster_reliability')) k.stats.defineStat({ id: 'roster_reliability', owner: OWNER, name: '可靠度', min: 0, max: 100, base: () => awayRules(k).reliability_default })
 
     // ---- 變更：只動 state.ext.away ----
     k.changes.register<Change & { who: string; entry: OutEntry }>({

@@ -16,7 +16,7 @@ const pct = computed(() => Math.max(0, Math.min(100, (props.value / props.max) *
 </template>
 
 <style scoped>
-.lab { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--ink-3); font-weight: 800; margin-bottom: 3px; }
+.lab { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--ink-3); font-weight: 800; margin-bottom: var(--space-2); }
 .tr { border-radius: 4px; background: #2E2339; position: relative; overflow: hidden; }
 [data-skin="net"] .tr { background: var(--bg-2); box-shadow: inset 0 0 0 2px var(--o); }
 .tr b { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width var(--dur); }

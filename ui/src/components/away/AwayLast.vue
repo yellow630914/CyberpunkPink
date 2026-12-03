@@ -34,10 +34,10 @@ const open = ref(true)
 </template>
 
 <style scoped>
-.strip { margin-bottom: 10px; display: grid; gap: 6px; }
-.head { display: flex; justify-content: space-between; gap: 8px; border: 0; background: transparent; color: var(--ink-1); cursor: pointer; padding: 0; text-align: left; }
-.rows { display: grid; gap: 4px; }
-.r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 5px 8px; background: var(--bg-2); font-size: var(--fs-sm); }
+.strip { margin-bottom: var(--space-4); display: grid; gap: var(--space-3); }
+.head { display: flex; justify-content: space-between; gap: var(--space-3); border: 0; background: transparent; color: var(--ink-1); cursor: pointer; padding: 0; text-align: left; }
+.rows { display: grid; gap: var(--space-2); }
+.r { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-3); background: var(--bg-2); font-size: var(--fs-sm); }
 .grow { flex: 1; min-width: 160px; }
 .res.great { color: var(--ok); }
 .res.success { color: var(--ram); }

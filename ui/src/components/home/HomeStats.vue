@@ -42,10 +42,10 @@ const people = computed(() => e.home.people(props.base))
 
 <style scoped>
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
-.stat { display: grid; justify-items: start; gap: 2px; background: var(--bg-2); padding: 8px 10px; position: relative; min-width: 0; }
+.stat { display: grid; justify-items: start; gap: var(--space-1); background: var(--bg-2); padding: var(--space-3) var(--space-4); position: relative; min-width: 0; }
 .stat b { font: 900 var(--fs-page) var(--mono); }
 .stat small { font-size: var(--fs-fine); color: var(--ink-3); }
 .stat :deep(.hint-wrap) { position: absolute; right: 6px; top: 6px; }
-.parts { margin: 0 0 6px; padding: 0 0 0 16px; }
-@media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr 1fr; gap: var(--space-2); } .stat { padding: 6px; } .stat b { font-size: var(--fs-lg); } }
+.parts { margin: 0 0 var(--space-3); padding: 0 0 0 var(--space-5); }
+@media (max-width: 560px) { .stats { grid-template-columns: 1fr 1fr 1fr; gap: var(--space-2); } .stat { padding: var(--space-3); } .stat b { font-size: var(--fs-lg); } }
 </style>

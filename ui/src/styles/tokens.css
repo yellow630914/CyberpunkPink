@@ -5,6 +5,8 @@
   --mono: ui-monospace, Menlo, Consolas, monospace;
   --cut-sm: 7px; --cut: 12px; --cut-lg: 14px;
   --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
+  /* 對話框與全螢幕蓋層的遮罩底色（UI.md 2.2 節要補一句） */
+  --scrim: #0b0810;
   --fs-scale: 1;
   /* 字級（UI.md 1.1 節的字級階層；第三版整體大 2px，細字不動）。元件只用這些變數，不寫 px 的字級。 */
   --fs-micro: calc(10px * var(--fs-scale)); --fs-tiny: calc(11px * var(--fs-scale)); --fs-fine: calc(12px * var(--fs-scale));

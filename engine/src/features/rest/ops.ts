@@ -281,6 +281,6 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
   const where = whereOf(state)
   const triggers: ReportTrigger[] = [{ point: 'rest', where }]
   if (spot.id === 'wild') triggers.push({ point: 'sleep_out', where })
-  if (spot.id === 'home') triggers.push({ point: 'home', where })
+  // 睡在家的 home 觸發點由 home 補（report.before：where 多帶住戶、家務、訪客；M5 收尾修正批），這裡不重複帶
   return draftOf(state, 'rest.sleep', changes, spot.id, lines.join(''), { beats, triggers })
 }

@@ -3,7 +3,7 @@ import type { BaseView } from '@engine/src/features/home'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { moneyKind, failText } from '../../lib/lifeView'
 import { leftText } from '../../lib/homeView'
@@ -19,7 +19,7 @@ const ui = useUi()
 async function upgrade() {
   const r = await e.home.upgrade(props.base.id)
   const why = failText(r, '現在升不了級。')
-  ui.toast(why ?? (e.state.reports.at(-1)?.outcome.summary ?? '升級開工了。'), why ? 'warn' : undefined)
+  ui.toast(why ?? (lastReport(r)?.outcome.summary ?? '升級開工了。'), why ? 'warn' : undefined)
 }
 </script>
 
@@ -45,9 +45,9 @@ async function upgrade() {
 </template>
 
 <style scoped>
-h2 { margin: 2px 0 8px; font-size: var(--fs-section); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
-.note { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--warn); }
-.days { margin-left: 2px; }
+h2 { margin: var(--space-1) 0 var(--space-3); font-size: var(--fs-section); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
+.note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); color: var(--warn); }
+.days { margin-left: var(--space-1); }
 </style>

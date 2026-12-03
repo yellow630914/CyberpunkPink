@@ -17,7 +17,6 @@ import { addRow, toCart } from '../../src/lib/lifeView'
 import { interactRows, knownRows } from '../../src/lib/peopleView'
 import { demoSceneChanges, DEMO_SCENES } from '../../src/data/demo'
 import { BLOCKS } from '../../src/data/districts'
-import { PENDING } from '../../src/data/weekly'
 import FixerDialog from '../../src/dialogs/FixerDialog.vue'
 import { useGame } from '../../src/stores/game'
 import TalkDialog from '../../src/dialogs/TalkDialog.vue'
@@ -436,8 +435,10 @@ describe('A1～A5', () => {
     expect(runSrc).not.toContain(':marks="[30, 60, 90]"')
   })
   it('A5 待處理裡沒有和引擎矛盾的假事件（喬被帶走、奈奈討人情）', () => {
-    expect(PENDING.map((p) => p.id)).not.toContain('p_joe')
-    expect(PENDING.map((p) => p.id)).not.toContain('p_favor')
+    setActivePinia(createPinia())
+    const ids = useGame().pending.map((p) => p.id)
+    expect(ids).not.toContain('p_joe')
+    expect(ids).not.toContain('p_favor')
   })
 })
 

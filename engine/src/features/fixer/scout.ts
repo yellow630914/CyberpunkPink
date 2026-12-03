@@ -8,7 +8,7 @@ import type { BriefView } from './board'
 import type { Cat, Job, ScoutEntry, ScoutMethod, UnknownItem } from './model'
 import { auxSetup } from './hire'
 import {
-  CAT_NAME, COMMISSION_ACTIVITY, HOSTILITY_TIER_PURSUIT, HOSTILITY_TIER_RECORDED, HOSTILITY_TIER_TROUBLE, HOSTILITY_TIER_WANTED, auxList, LOCKED_METHODS, SCOUT_METHODS, fixerNetRules, fixerRules, gradeOf, hiddenUnknowns, hostilityAtLeast, jobOf, methodOf, methodsFor, methodTargets, rollBest, scoutDc, scoutedOf, stageCount,
+  CAT_NAME, COMMISSION_ACTIVITY, HOSTILITY_TIER_PURSUIT, HOSTILITY_TIER_RECORDED, HOSTILITY_TIER_TROUBLE, HOSTILITY_TIER_WANTED, auxList, lockedMethods, SCOUT_METHODS, fixerNetRules, fixerRules, gradeOf, hiddenUnknowns, hostilityAtLeast, jobOf, methodOf, methodsFor, methodTargets, rollBest, scoutDc, scoutedOf, stageCount,
 } from './model'
 
 function needJob(state: GameState, id: string): Job {
@@ -38,7 +38,7 @@ export function scoutBlock(job: Job, m: ScoutMethod): string | null {
  */
 export function scout(k: Kernel, state: GameState, jobId: string, method: string): ReportDraft {
   const job = needJob(state, jobId)
-  const locked = LOCKED_METHODS.find((l) => l.id === method)
+  const locked = lockedMethods(k).find((l) => l.id === method)
   if (locked) throw new ActionBlocked(`${locked.name}：${locked.block}`)
   const m = methodOf(method)
   if (!m) throw new ActionBlocked(`沒有 ${method} 這種踩點的手段。`)
@@ -203,7 +203,7 @@ export function scoutView(k: Kernel, state: GameState, jobId: string): ScoutView
       id: m.id, name: m.name, skills: [...m.skills], cats: [...m.cats], layer: m.layer,
       block: active ? scoutBlock(job, m) : '這件委託已經結束了。', dc,
     })),
-    locked: LOCKED_METHODS.map((l) => ({ ...l })),
+    locked: lockedMethods(k),
     intel: active ? intelOptions(k, state, job) : [],
     last: job.log.at(-1) ? clone(job.log.at(-1)!) : null,
     brief: briefOf(k, job, revealedStages(job)),

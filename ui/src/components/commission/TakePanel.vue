@@ -4,7 +4,7 @@ import type { PayKind } from '@engine/src/features/fixer'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { FACE_CLASS, FACE_ICON, gradeRoman, repGainText, scaleName } from '../../lib/commissionView'
 import type { FaceId } from '../../lib/commissionView'
@@ -30,7 +30,7 @@ const working = ref(false)
 
 const placeName = (id: string | null | undefined): string => (id ? e.contentName('district', id) ?? id : '？')
 const jobsHere = computed(() => e.fixer.jobs().length)
-const lastResults = (): string[] => e.state.reports.at(-1)?.narration?.results ?? []
+const lastResults = (r: ActOutcome): string[] => lastReport(r)?.narration?.results ?? []
 
 async function haggle() {
   if (!row.value || working.value) return
@@ -38,7 +38,7 @@ async function haggle() {
   const r = await e.fixer.haggle({ id: row.value.id, fixer: props.fixerId })
   working.value = false
   if (r.status === 'refused') { ui.toast(r.reason ?? '現在談不了。', 'warn'); return }
-  note.value = lastResults()
+  note.value = lastResults(r)
 }
 async function accept() {
   if (!row.value || !payNow.value || working.value) return
@@ -139,6 +139,6 @@ const acceptReason = computed(() => row.value?.block ?? payNow.value?.block ?? n
 .track { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .node { padding: var(--space-2) var(--space-3); background: var(--bg-2); font-size: var(--fs-xs); font-weight: 800; color: var(--ink-2); }
 .node.key { box-shadow: inset 0 0 0 2px var(--ap); color: var(--ap); }
-.netnote { display: grid; gap: 2px; padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--net); font-size: var(--fs-xs); color: var(--ink-2); }
+.netnote { display: grid; gap: var(--space-1); padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--net); font-size: var(--fs-xs); color: var(--ink-2); }
 .roll { padding: var(--space-3); background: var(--bg-term); box-shadow: inset 3px 0 0 var(--a); font-size: var(--fs-xs); color: var(--ink-2); }
 </style>

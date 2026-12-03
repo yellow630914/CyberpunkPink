@@ -18,6 +18,8 @@ export interface ComfortTierView extends ComfortTier {
   index: number
   /** 狀況的 id */
   condition: string
+  /** 這一段的效果說明句（由規則表的數字組出來；畫面不自己拼） */
+  effect_text: string
 }
 
 export interface ComfortBreakdown {
@@ -42,7 +44,18 @@ export interface ComfortBreakdown {
   next: { tier: ComfortTierView; missing: number } | null
 }
 
-const viewOf = (t: ComfortTier, i: number): ComfortTierView => ({ ...t, index: i + 1, condition: `rested_${i + 1}` })
+const signed = (n: number): string => (n > 0 ? `+${n}` : `${n}`)
+
+/** 一段的效果說明：睡一覺的回復率、感載上限、定力、沉溺的自然下降、生體件的好生活（數字是 0 的不寫）。 */
+export function effectTextOf(t: ComfortTier): string {
+  const parts = [
+    t.recover_pct !== 0 ? `睡一覺回復率 ${signed(t.recover_pct)}%` : '', t.load_cap !== 0 ? `感載上限 ${signed(t.load_cap)}` : '', t.composure !== 0 ? `定力 ${signed(t.composure)}` : '',
+    t.sink_decay > 0 ? `沉溺每週自然下降再多 ${t.sink_decay}` : '', t.bio_life ? '生體件有「好的生活」' : '',
+  ].filter(Boolean)
+  return parts.length > 0 ? `${parts.join('；')}。` : '沒有額外的效果。'
+}
+
+const viewOf = (t: ComfortTier, i: number): ComfortTierView => ({ ...t, index: i + 1, condition: `rested_${i + 1}`, effect_text: effectTextOf(t) })
 
 /** 舒適度總分落在哪一段（最高的那一段；沒到是 null）。 */
 export function tierFor(tiers: readonly ComfortTier[], total: number): ComfortTierView | null {

@@ -5,7 +5,7 @@ import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine, type ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 import { POOL_NAME, failText, moneyKind, ratePct } from '../lib/lifeView'
@@ -27,10 +27,10 @@ const breaths = computed(() => e.rest.breaths())
 const residences = computed(() => e.rest.residences())
 const leaveWhy = computed(() => e.rest.leaveBlock())
 
-function done(r: { status: string; reason?: string }, fallback: string) {
+function done(r: ActOutcome, fallback: string) {
   const why = failText(r, fallback)
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '好了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '好了。')
 }
 const sleep = async (spot: 'home' | 'facility' | 'wild') => done(await e.rest.sleep(spot), '現在睡不了。')
 const breath = async () => done(await e.rest.breath(), '現在喘不了口氣。')
@@ -96,15 +96,15 @@ async function openHome() {
 </template>
 
 <style scoped>
-.mt { margin-top: 10px; }
+.mt { margin-top: var(--space-4); }
 .warn-t { color: var(--warn); }
-.go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: 8px; }
-.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px; }
-.opt { padding: 8px 10px; background: var(--bg-2); display: grid; gap: 4px; align-content: start; min-width: 0; }
+.go.left { justify-content: flex-start; flex-wrap: wrap; margin-top: var(--space-3); }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-3); }
+.opt { padding: var(--space-3) var(--space-4); background: var(--bg-2); display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .opt.cur { box-shadow: inset 0 0 0 2px var(--a); }
-.kvl { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.kvl { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: var(--fs-sm); }
 .kvl span { color: var(--ink-3); }
-.res { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 8px 10px; background: var(--bg-2); margin-bottom: 4px; font-size: var(--fs-sm); }
+.res { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-4); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-2); font-size: var(--fs-sm); }
 .res small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .grow { min-width: 0; }
 @media (max-width: 560px) { .res { grid-template-columns: minmax(0, 1fr) auto; } .res .mono { grid-column: 1 / -1; order: 3; } }

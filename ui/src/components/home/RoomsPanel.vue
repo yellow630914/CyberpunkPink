@@ -43,12 +43,12 @@ async function choose(zone: string, ev: Event) {
 </template>
 
 <style scoped>
-.rooms { display: grid; gap: 6px; margin-top: 10px; }
-.room { background: var(--bg-2); padding: 8px 10px; box-shadow: inset 3px 0 0 var(--rc, var(--line-2)); }
-.rh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.ru { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
-.sel { font: 800 var(--fs-sm) var(--font); padding: 4px 8px; background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
-.chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.fchip { font-size: var(--fs-fine); font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
+.rooms { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.room { background: var(--bg-2); padding: var(--space-3) var(--space-4); box-shadow: inset 3px 0 0 var(--rc, var(--line-2)); }
+.rh { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.ru { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) 0; flex-wrap: wrap; }
+.sel { font: 800 var(--fs-sm) var(--font); padding: var(--space-2) var(--space-3); background: var(--bg-term); border: 0; box-shadow: inset 0 0 0 2px var(--a); color: var(--ink); max-width: 100%; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.fchip { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 999px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
 .fchip.on { background: var(--a); color: var(--on-a); }
 </style>

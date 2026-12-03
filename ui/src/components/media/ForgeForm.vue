@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { MEDIA_TYPE_NAME } from '@engine/src/features/media'
+import { FORGE_TYPES, MEDIA_TYPE_NAME } from '@engine/src/features/media'
 import { pct } from '../../lib/mediaView'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
@@ -14,7 +14,7 @@ import { useUi } from '../../stores/ui'
 const props = defineProps<{ gate: string | null }>()
 const e = useEngine()
 const ui = useUi()
-const type = ref<'scandal' | 'crime'>('crime')
+const type = ref<(typeof FORGE_TYPES)[number]>(FORGE_TYPES[FORGE_TYPES.length - 1]!)
 const faction = ref('')
 const factions = computed(() => e.media.factions())
 const quote = computed(() => e.media.forgeQuote())
@@ -30,11 +30,11 @@ async function go(): Promise<void> {
   <section class="panel cut pad stack" data-forge>
     <p class="h">偽造<Hint title="偽造">偽造的素材品質低、可信少 3、風險多 5；只有你自己看得到它是假的。做得好的偽造品質高一點，但不會變真的。</Hint></p>
     <div class="fg">
-      <label>類型 <select v-model="type" class="inp" data-forge-type><option value="scandal">{{ MEDIA_TYPE_NAME.scandal }}</option><option value="crime">{{ MEDIA_TYPE_NAME.crime }}</option></select></label>
+      <label>類型 <select v-model="type" class="inp" data-forge-type><option v-for="t in FORGE_TYPES" :key="t" :value="t">{{ MEDIA_TYPE_NAME[t] }}</option></select></label>
       <label>栽在 <select v-model="faction" class="inp" data-forge-faction><option value="">選一個勢力</option><option v-for="f in factions" :key="f.id" :value="f.id">{{ f.name }}</option></select></label>
     </div>
     <p v-if="quote" class="q" data-forge-quote>
-      擲 1d20 ＋ {{ quote.bonus }}（介面）對 DC {{ quote.dc }}，成功率 {{ pct(quote.chance) }}・花 {{ quote.minutes }} 分鐘。
+      擲 1d20 ＋ {{ quote.bonus }}（{{ quote.attr_name }}・{{ quote.skill_name }}）對 DC {{ quote.dc }}，成功率 {{ pct(quote.chance) }}・花 {{ quote.minutes }} 分鐘。
       品質：大成功 {{ quote.quality.crit }}、成功 {{ quote.quality.ok }}、失敗 {{ quote.quality.fail }}。
     </p>
     <div class="go"><ReasonButton :reason="reason" data-forge-go @go="go">偽造一段</ReasonButton></div>

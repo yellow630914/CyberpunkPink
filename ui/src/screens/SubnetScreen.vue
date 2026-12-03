@@ -255,7 +255,7 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
 .trh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); flex-wrap: wrap; }
 .tv { font: 900 var(--fs-page) var(--mono); }
 .marks { display: flex; justify-content: space-between; font: 700 var(--fs-tiny) var(--mono); color: var(--ink-3); margin-top: var(--space-2); }
-.marks small { margin-left: 3px; font-family: var(--font); }
+.marks small { margin-left: var(--space-2); font-family: var(--font); }
 .note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .goal { margin: 0 0 var(--space-3); color: var(--ink-2); line-height: 1.6; font-size: var(--fs-sm); }
 .goalr, .loot { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }

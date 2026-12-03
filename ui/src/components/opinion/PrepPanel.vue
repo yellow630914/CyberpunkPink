@@ -19,28 +19,33 @@ const ui = useUi()
 
 const kindName = (k: string): string => KIND_NAME[k as keyof typeof KIND_NAME] ?? k
 const deskList = computed(() => e.opinion.desk())
-const maxBring = computed(() => e.opinion.bringMax())
+/** 一場最多帶幾件料：引擎的 bringOptions 每一列都帶（規則表 bring_max）；沒有素材時退回規則表的值 */
+const maxBring = computed(() => bringList.value[0]?.max ?? e.opinion.bringMax())
+/** 編輯台最多坐幾個人：引擎的 deskOptions 每一列都帶 */
+const maxDesk = computed(() => deskList.value[0]?.max ?? 1)
 const bringList = computed(() => (props.prep.topic ? e.opinion.bring(props.prep.topic, props.pick.desk.length > 0 ? props.pick.desk : undefined) : []))
 const outsourceList = computed(() => (props.face?.setup ? e.opinion.outsourceList(props.face.setup) : []))
 const REL: Record<string, string> = { full: '全額', half: '減半', none: '只能當燃料' }
 
+const emit = defineEmits<{ (e: 'update:pick', v: Pick): void }>()
+/** 不直接改傳進來的 pick：算出新的交給上一層 */
+const set = (patch: Partial<Pick>): void => emit('update:pick', { desk: [...props.pick.desk], bring: [...props.pick.bring], outsource: props.pick.outsource, ...patch })
 function toggleDesk(id: string): void {
-  const i = props.pick.desk.indexOf(id)
-  if (i >= 0) props.pick.desk.splice(i, 1)
-  else if (props.pick.desk.length < 2) props.pick.desk.push(id)
+  if (props.pick.desk.includes(id)) { set({ desk: props.pick.desk.filter((x) => x !== id) }); return }
+  if (props.pick.desk.length >= maxDesk.value) { ui.toast(`編輯台最多坐 ${maxDesk.value} 個人。`, 'warn'); return }
+  set({ desk: [...props.pick.desk, id] })
 }
 function toggleBring(ref: string, can: boolean, why: string | null): void {
-  const i = props.pick.bring.indexOf(ref)
-  if (i >= 0) { props.pick.bring.splice(i, 1); return }
+  if (props.pick.bring.includes(ref)) { set({ bring: props.pick.bring.filter((x) => x !== ref) }); return }
   if (!can) { ui.toast(why ?? '這件料進不了牌庫。', 'warn'); return }
   if (props.pick.bring.length >= maxBring.value) { ui.toast(`一場最多帶 ${maxBring.value} 件料進牌庫。`, 'warn'); return }
-  props.pick.bring.push(ref)
+  set({ bring: [...props.pick.bring, ref] })
 }
 const cellScore = (c: Cell): number => props.prep.topic?.scores[c] ?? 0
 const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
   const c = o.card
   if (!c) return ''
-  const n = c.kind === 'fuel' ? `聲量 +${c.voice}` : c.kind === 'line' ? `風向 +${c.wind}` : '轉移焦點：丟掉它，雙方聲量各 −2'
+  const n = c.kind === 'fuel' ? `聲量 +${c.voice}` : c.kind === 'line' ? `風向 +${c.wind}` : `轉移焦點：丟掉它，雙方聲量各 ${signed(-e.opinion.rules().shift)}`
   return `${kindName(c.kind)}・${c.name}（花 ${c.cost} 點）${n}${c.fake ? '・假料' : ''}`
 }
 </script>
@@ -103,7 +108,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
         <p class="h">外包<Hint title="外包">把這一場交給名冊上不在隊伍裡的人：不開棋盤，擲一次直接出結果。勝算讀他的基本功與路數的分量。</Hint></p>
         <div v-if="!outsourceList.length" class="empty-note">名冊上沒有可以請的人。</div>
         <div class="row-list">
-          <button v-for="o in outsourceList" :key="o.actor" type="button" class="lrow" :class="{ on: pick.outsource === o.actor, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-outsource="o.actor" @click="o.block ? undefined : (pick.outsource = pick.outsource === o.actor ? null : o.actor)">
+          <button v-for="o in outsourceList" :key="o.actor" type="button" class="lrow" :class="{ on: pick.outsource === o.actor, 'is-unavailable': !!o.block }" :aria-disabled="!!o.block || undefined" :data-outsource="o.actor" @click="o.block ? undefined : set({ outsource: pick.outsource === o.actor ? null : o.actor })">
             <span class="grow"><b>{{ o.name }}</b>
               <small v-if="o.block" class="warn-t" data-outsource-why>{{ o.block }}</small>
               <small v-else-if="o.odds" data-outsource-odds>DC {{ o.odds.dc }}・加值 {{ o.odds.bonus }}・大勝 {{ o.odds.chance.major }}%・小勝 {{ o.odds.chance.minor }}%・平手 {{ o.odds.chance.draw }}%・敗 {{ o.odds.chance.lost }}%</small></span>
@@ -120,15 +125,15 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
 .prep { display: grid; gap: var(--space-4); }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-4); }
 .warn-box { margin: 0; padding: var(--space-3) var(--space-4); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); }
-.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-width: 360px; margin-top: var(--space-2); }
-.mc { background: var(--bg-term); padding: 4px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); box-shadow: inset 0 0 0 1px var(--line-2); }
+.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); max-width: 360px; margin-top: var(--space-2); }
+.mc { background: var(--bg-term); padding: var(--space-2) var(--space-3); display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); box-shadow: inset 0 0 0 1px var(--line-2); }
 .mc small { color: var(--ink-3); font-size: var(--fs-tiny); }
 .mc b { font: 900 var(--fs-md) var(--mono); color: var(--ap); }
 .mc.target { box-shadow: inset 0 0 0 2px var(--warn); }
 .row-list { display: grid; gap: var(--space-2); }
 .lrow { display: flex; align-items: center; gap: var(--space-3); text-align: left; font: inherit; color: var(--ink); background: var(--bg-2); border: 0; padding: var(--space-3) var(--space-4); cursor: pointer; flex-wrap: wrap; }
 .lrow.on { box-shadow: inset 0 0 0 3px var(--a); }
-.lrow .grow { flex: 1; min-width: 160px; display: grid; gap: 2px; }
+.lrow .grow { flex: 1; min-width: 160px; display: grid; gap: var(--space-1); }
 .lrow small { color: var(--ink-2); font-size: var(--fs-fine); }
 .warn-t { color: var(--warn) !important; }
 .part { white-space: nowrap; }

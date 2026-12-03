@@ -51,8 +51,8 @@ const show = (f: FieldDef) => {
 .ff.wide { grid-column: 1 / -1; }
 .ff.bad { box-shadow: inset 3px 0 0 var(--danger); }
 .fl { display: flex; align-items: center; gap: var(--space-3); font-weight: 800; font-size: var(--fs-sm); }
-.req { color: var(--a); margin-left: 2px; }
-.inp { width: 100%; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 7px 9px; min-width: 0; }
+.req { color: var(--a); margin-left: var(--space-1); }
+.inp { width: 100%; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-3); min-width: 0; }
 textarea.inp { resize: vertical; }
 .msg { color: var(--danger); font-size: var(--fs-fine); font-weight: 800; }
 </style>

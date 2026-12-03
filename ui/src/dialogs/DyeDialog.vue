@@ -117,24 +117,24 @@ const dyeShown = computed<Dye | null>(() => dyeOfColors(current.value))
 <style scoped>
 .dye { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--space-4); align-items: start; }
 .tgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); }
-.tg { display: flex; gap: var(--space-3); align-items: center; padding: 6px 8px; background: var(--bg-2); border: 0; border-radius: 10px; cursor: pointer; text-align: left; color: var(--ink); max-width: 880px; }
+.tg { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-3); background: var(--bg-2); border: 0; border-radius: 10px; cursor: pointer; text-align: left; color: var(--ink); max-width: 880px; }
 .tg :deep(.slot) { width: 44px; flex: none; }
 .tg.on { box-shadow: inset 0 0 0 2px var(--a); }
 .tg small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
 .grow { flex: 1; min-width: 0; }
 .edit { display: grid; gap: var(--space-4); }
 .prev { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--space-4); align-items: center; }
-.prev h3 { margin: 2px 0 4px; }
-.who { display: flex; gap: 5px; }
-.wb { font-size: var(--fs-sm); font-weight: 800; padding: 6px 12px; background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; border-radius: 6px; }
+.prev h3 { margin: var(--space-1) 0 var(--space-2); }
+.who { display: flex; gap: var(--space-2); }
+.wb { font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; border-radius: 6px; }
 .wb.on { background: var(--a); color: var(--on-a); }
 .row .h { margin-bottom: var(--space-2); }
-.cur { display: inline-flex; align-items: center; gap: 6px; margin-left: var(--space-3); font-size: var(--fs-label); color: var(--ink-2); font-weight: 800; }
+.cur { display: inline-flex; align-items: center; gap: var(--space-3); margin-left: var(--space-3); font-size: var(--fs-label); color: var(--ink-2); font-weight: 800; }
 .cur i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; box-shadow: inset 0 0 0 1px #0006; vertical-align: -2px; }
-.sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sw { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .swatch { width: 30px; height: 30px; border-radius: 6px; border: 0; cursor: pointer; box-shadow: inset 0 0 0 1px #0006; }
 .swatch.on { box-shadow: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--a); }
-.custom { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-label); font-weight: 800; color: var(--ink-2); cursor: pointer; }
+.custom { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-label); font-weight: 800; color: var(--ink-2); cursor: pointer; }
 .custom input { width: 34px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; }
 @media (max-width: 960px) { .dye { grid-template-columns: 1fr; } }
 </style>

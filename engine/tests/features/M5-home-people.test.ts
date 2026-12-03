@@ -5,13 +5,13 @@
 // 時間：測試從第 3 天 10:00 開始；第 7 天 06:00 是第一個週一，第 14 天是下一個。
 
 import { describe, expect, it } from 'vitest'
-import type { Actor, ContentPack, Feature, GameState, ReportDraft } from '../../src'
+import type { Actor, ContentPack, Feature, GameState, Report, ReportDraft } from '../../src'
 import { ActionBlocked, computeDegree, deriveRng, effectCtx, toMinutes } from '../../src'
 import { billsFeature, setBill } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'
 import {
   DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, activeJobs, askLeave, bringBlock, bringChance, bringHome, burglePlan, comfortOf, enterDraft, fire, hire, hireBlock, hireChance, homeFeature, homeRules, invite, inviteBlock, inviteChance,
-  nextMorning, peopleView, peopleWhere, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, setMainDraft, sleepersOf, stayOver, visitChance,
+  nextMorning, peopleView, peopleWhere, payArrearsDraft, planPeople, readHome, rentDraft, residentsOf, roomOf, roomsInfo, seeOff, setMainDraft, sleepersOf, stayOver, visitChance,
 } from '../../src/features/home'
 import type { Placed } from '../../src/features/home'
 import { join, rosterFeature } from '../../src/features/roster'
@@ -963,14 +963,43 @@ describe('上門與曝光', () => {
     expect(a.rolled).toBe(true)
   })
 
-  it('欠繳到 2 週：那一週另帶討債（where.debt: true）；欠 1 週沒有', () => {
+  it('欠繳滿 2 週起每個週一一件討債（M5 收尾修正批：看帳單結完之後的欠繳週數）：欠 1→2 的那個週一就來；補齊就停', () => {
     const g = inHome()
-    setHome(g, (b) => { b.arrears = 1 })
+    const broke = (): void => { g.state.money.cred = 0; g.state.money.cash = 0 }
+    const debts = (): Report[] => actions(g, 'bill.settle').filter((r) => (r.triggers ?? []).some((t) => (t.where as { debt?: boolean } | undefined)?.debt === true))
+    // 第一個週一沒付成：欠 1 週（結完才 1）——還沒有討債
+    broke()
     advanceTo(g, 7)
-    expect(actions(g, 'home.weekly')).toEqual([])
-    setHome(g, (b) => { b.arrears = 2 })
+    expect(main(g).arrears).toBe(1)
+    expect(debts()).toHaveLength(0)
+    // 第二個週一又沒付成：結完是 2 週，這一個週一就有一件討債（不用等到下一個週一）
     advanceTo(g, 14)
-    expect(actions(g, 'home.weekly')[0]!.triggers).toEqual([{ point: 'weekly', where: { debt: true, base: 'r_two' } }])
+    expect(main(g).arrears).toBe(2)
+    expect(debts()).toHaveLength(1)
+    expect(debts()[0]!.triggers).toContainEqual({ point: 'weekly', where: { debt: true, base: 'r_two' } })
+    expect(debts()[0]!.outcome.summary).toContain('房租欠了 2 週，討債的人會上門')
+    // 之後每個週一照樣一件
+    advanceTo(g, 21)
+    expect(main(g).arrears).toBe(3)
+    expect(debts()).toHaveLength(2)
+    // 補齊：停
+    g.state.money.cred = 100000
+    g.commit(payArrearsDraft(g.k, g.state))
+    expect(main(g).arrears).toBe(0)
+    advanceTo(g, 28)
+    expect(debts()).toHaveLength(2)
+  })
+
+  it('欠繳 2 週但這個週一付成了：歸零、沒有討債；rolls: false 的重算不帶討債（它只在帳單那一份）', () => {
+    const g = inHome()
+    setHome(g, (b) => { b.arrears = 2 })
+    advanceTo(g, 7)
+    expect(main(g).arrears).toBe(0)
+    expect(actions(g, 'bill.settle').every((r) => !(r.triggers ?? []).some((t) => (t.where as { debt?: boolean } | undefined)?.debt))).toBe(true)
+    expect(actions(g, 'home.weekly').every((r) => !(r.triggers ?? []).some((t) => (t.where as { debt?: boolean } | undefined)?.debt))).toBe(true)
+    setHome(g, (b) => { b.arrears = 2 })
+    const plan = planPeople(g.k, g.state, { day: 13, hour: 5, minute: 0 }, { day: 14, hour: 7, minute: 0 }, true)
+    expect(plan.triggers.some((t) => (t.where as { debt?: boolean } | undefined)?.debt)).toBe(false)
   })
 
   it('曝光在敵對值降到 29 的那一週解除；30 還在；不是家了也不留', () => {

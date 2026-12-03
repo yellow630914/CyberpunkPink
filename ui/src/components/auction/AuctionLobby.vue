@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { PAY_CHOICES, lookBadge, stageOf } from '../../lib/auctionView'
 import { fmt } from '../../lib/price'
@@ -39,12 +39,12 @@ watch(lotKeys, fillCerts)
 async function look(lot: number) {
   const r = await e.auction.inspect({ house: props.house, lot, ...(inspector.value ? { by: inspector.value } : {}) })
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在看不了貨。', 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '看過了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '看過了。')
 }
 async function ask(npc: string, how: 'favor' | 'affinity') {
   const r = await e.auction.ref({ house: props.house, npc, pay: how })
   if (r.status !== 'applied') ui.toast(r.reason ?? '現在請不了推薦函。', 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '拿到推薦函了。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '拿到推薦函了。')
 }
 async function enter() {
   const r = await e.auction.enter(props.house, pay.value)
@@ -133,11 +133,11 @@ const pct = (n: number): string => `${Math.round(n * 100)}%`
 .rrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; padding: var(--space-2) var(--space-3); background: var(--bg-2); margin-bottom: var(--space-2); }
 .pays { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; margin-bottom: var(--space-3); }
-.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: 7px 9px; font: inherit; max-width: 260px; }
+.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; max-width: 260px; }
 .lots { display: grid; gap: var(--space-2); }
 .lot { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); background: var(--bg-2); min-width: 0; flex-wrap: wrap; }
 .no { flex: none; width: 1.6em; color: var(--ink-3); font-weight: 800; }
-.grow { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.grow { flex: 1; min-width: 200px; display: grid; gap: var(--space-1); }
 .grow small { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.5; }
 .k { margin-left: var(--space-2); }
 .nums { font-family: var(--mono); }

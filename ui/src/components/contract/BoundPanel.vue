@@ -120,18 +120,18 @@ const payoff = (talk: boolean) => done(eng.contract.payoff(talk ? { talk: true }
 .tag.off { opacity: .5; text-decoration: line-through; }
 .go.left { justify-content: flex-start; align-items: center; margin-top: var(--space-3); }
 .go .grow { flex: 1; min-width: 0; color: var(--ink-2); font-size: var(--fs-sm); }
-.order { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; align-items: start; padding: 8px 10px; background: var(--bg-2); margin-top: 5px; font-size: var(--fs-sm); }
+.order { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-3) var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--bg-2); margin-top: var(--space-2); font-size: var(--fs-sm); }
 .lk { background: none; border: 0; padding: 0; color: var(--a); font: 800 var(--fs-fine) var(--font); cursor: pointer; text-decoration: underline; }
 .order.over { box-shadow: inset 3px 0 0 var(--danger); }
 .order.closed { opacity: .6; }
 .order.over.closed { opacity: 1; }
 .order small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
-.order .kc { font-weight: 900; padding: 2px 8px; border-radius: 6px; background: var(--bg-3); color: var(--ep); }
+.order .kc { font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 6px; background: var(--bg-3); color: var(--ep); }
 .order.over .kc { color: var(--danger); }
 .lf { font-size: var(--fs-sm); white-space: nowrap; }
-.acts2 { grid-column: 2 / -1; display: flex; gap: 5px; justify-content: flex-end; flex-wrap: wrap; }
+.acts2 { grid-column: 2 / -1; display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
 .rs { display: block; font-weight: 600; font-size: var(--fs-fine); }
 .askrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-3); }
-.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: 6px 10px; font: 600 var(--fs-sm) var(--font); min-width: 0; }
+.inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3) var(--space-4); font: 600 var(--fs-sm) var(--font); min-width: 0; }
 @media (max-width: 720px) { .cols2 { grid-template-columns: minmax(0, 1fr); } .cols2 > [data-queue] { order: -1; } .order { grid-template-columns: auto minmax(0, 1fr); } .lf { grid-column: 2; } }
 </style>

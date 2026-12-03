@@ -32,7 +32,7 @@ const color = computed(() => (props.view.heat.ratio <= 0 ? 'var(--hp)' : props.v
 .heat { display: grid; gap: var(--space-3); }
 .hh { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .hv { font: 900 var(--fs-page) var(--mono); }
-.ticks { position: relative; height: 34px; margin: 0 6px; }
+.ticks { position: relative; height: 34px; margin: 0 var(--space-3); }
 .tk { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; font-size: var(--fs-tiny); color: var(--ink-3); font-weight: 700; white-space: nowrap; }
 .tk:first-child { transform: none; justify-items: start; }
 .tk:last-child { transform: translateX(-80%); }

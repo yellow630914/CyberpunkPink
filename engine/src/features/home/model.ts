@@ -15,7 +15,7 @@
 //   special_map.rooms（kind 為 home 的版面）{ <zones 的小寫字母>: { name, slots, fixed_use?, garage?, store? } }：沒有列在 rooms 的區塊是走廊
 //   home_rule 多：uses（用途九種的條件與順序）、tiers（舒適度三段）、set_size／set_bonus、crowd_each、bedroom_bonus、store_bonus、slots_default、hidden_slots
 // M5-home-people 多的：
-//   staff_job  { id, name, wage, effect: { key, value? }, alt?, needs?, spy_chance?, faction?, contract?, wage_range? }：家務六種（overridable；沒有資料時用內建的 DEFAULT_STAFF_JOBS，資料裡同 id 的整筆取代）
+//   staff_job  { id, name, wage, effect: { key, value? }, alt?, needs?, spy_chance?, faction?, contract?, wage_range? }：家務六種（overridable；內建的 DEFAULT_STAFF_JOBS 在 install 時登記進 k.content，資料裡同 id 的整筆取代）
 //   home_rule 多：people（住戶、同居、家務、訪客、上門、闖空門的數字；格式見 PeopleRules）
 //   Base 多：residents（留宿、同居）、staff（家務）、visitors（訪客）、asked（這一週問過的人）
 

@@ -1,4 +1,7 @@
 import type { FeedSource } from '@engine/src/features/social'
+import { signed } from './format'
+/** 帶正負號的一項分數（互動分的各項；格式統一在 lib/format.ts） */
+export const signedPart = signed
 
 /**
  * 社群的畫面用字與排列（M5-ui-social）：只有顯示的名字與「多久以前」的寫法，沒有規則——
@@ -24,7 +27,5 @@ export function agoText(now: number, at: number): string {
 
 /** 數字加千分位 */
 export const num = (n: number): string => n.toLocaleString('en-US')
-/** 帶正負號的一項分數（互動分的各項） */
-export const signedPart = (n: number): string => (n > 0 ? `+${n}` : String(n))
 /** 指數寫兩位小數（名聲指數、頻道指數；各項也是） */
 export const idx = (n: number): string => n.toFixed(2)

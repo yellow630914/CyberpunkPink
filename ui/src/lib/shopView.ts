@@ -1,6 +1,8 @@
 import type { Degree } from '@engine/src'
 import type { ShopView, ShopLast, KindOption, ShopKindEntry } from '@engine/src/features/home'
 import { DEGREE_NAME } from './lifeView'
+import { pct } from './format'
+export const pctText = pct
 
 /**
  * 店面的畫面要的整理（M5-ui-away-shop）：引擎的 shopView、shopKinds 給什麼就顯示什麼；這裡只有名字與排版。
@@ -12,7 +14,6 @@ export const RESULT_NAME: Record<ShopLast['result'], string> = { critical: DEGRE
 export const CLOSED_WHY: Record<NonNullable<ShopLast['closed']>, string> = { no_manager: '沒有店長，你也沒有待滿一班。', upkeep: '營運費沒付成。' }
 export const BY_NAME: Record<'pc' | 'manager' | 'hired', string> = { pc: '你', manager: '名冊上的店長', hired: '雇來的店長' }
 
-export const pctText = (p: number): string => `${Math.round(p * 100)}%`
 
 /** 這一週預估的式子，每一項一列（基礎、區倍率、地區、經營結果、主角待了幾班的加成、加盟、營收、營運費） */
 export interface EstimateRow { key: string; label: string; value: string }

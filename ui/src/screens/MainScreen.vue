@@ -12,7 +12,7 @@ import PartyRow from '../components/PartyRow.vue'
 import Hint from '../components/Hint.vue'
 import Icon from '../components/Icon.vue'
 import { useGame } from '../stores/game'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
@@ -95,7 +95,7 @@ async function runUse(id: string) {
 }
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
-  ui.toast(r.status === 'applied' ? (e.state.reports.at(-1)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
+  ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
 }
 /** 還沒搬進引擎的舊服務（診所、家園……；示意資料）：設施開著才列。搭車、商店、睡覺與休息已經是引擎的（右欄由格子上的項目列出），不重複。 */
 const ENGINE_SERVICES = ['transit', 'shop', 'rest', 'home']
@@ -181,7 +181,7 @@ const tools = computed(() => [
   { id: 'memo', name: '備忘錄', icon: 'ic-bs_investigate', dot: guides.unseen.value.length > 0 },
   { id: 'craft', name: '組裝', icon: 'ic-tool' },
   { id: 'cut', name: '素材', icon: 'ic-footage', badge: mediaBadge.value || undefined },
-  { id: 'channel', name: '頻道', icon: 'ic-fac_studio', badge: g.pending.filter(p => p.kind === '頻道').length },
+  { id: 'channel', name: '頻道', icon: 'ic-fac_studio' },
   { id: 'social', name: '社群', icon: 'ic-bs_perform' },
   { id: 'home', name: '家園', icon: 'ic-fac_home' },
   ...(hasContract.value ? [{ id: 'contract', name: '契約', icon: 'ic-bs_perform' }] : []),
@@ -312,8 +312,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
               <HereOptions :options="hereOpts" data-here />
               <div v-if="!hereOpts.length" class="empty-note">這個設施沒有可以用的服務。</div>
             </template>
-            <template v-if="dissectOpts.length"><p class="h" style="margin-top: 10px">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
-            <p class="h" style="margin-top: 10px">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
+            <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
+            <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>
             <div class="exits"><button v-for="x in exits" :key="x.marker" type="button" class="svc" :data-exit="x.to" @click="goExit(x)"><span>往{{ x.toName }}</span><span aria-hidden="true">→</span></button></div>
           </template>
         </section>
@@ -349,55 +349,55 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
 <style scoped>
 .screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
-.main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: 12px; padding: 12px; }
-.col { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; overflow: auto; }
+.main { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr) 330px; gap: var(--space-4); padding: var(--space-4); }
+.col { display: flex; flex-direction: column; gap: var(--space-4); min-height: 0; min-width: 0; overflow: auto; }
 .mtools { display: none; }
-.maphd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.maphd { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
 .maphd .h { margin: 0; }
 .maphd .grow { flex: 1; }
-.legend { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: var(--fs-fine); color: var(--ink-3); }
-.lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
 .lg.fac { background: var(--tile-fac); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--c); border-radius: 50%; }
-.stages { display: flex; gap: 6px; margin-top: 8px; }
-.stage { flex: 1; padding: 6px 6px 7px; background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
+.stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
+.stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
 .stage.done { background: #3A2B47; color: var(--ink-2); }
 .stage.now { background: var(--a); color: #fff; }
-.faces { display: flex; gap: 4px; margin-top: 4px; }
+.faces { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .faces i { width: 16px; height: 5px; border-radius: 2px; background: #ffffff22; }
 .faces i.m { background: var(--ink-2); } .faces i.n { background: var(--net); } .faces i.o { background: var(--ep); }
-.tools { display: flex; gap: 10px 8px; padding: 12px 20px 12px 12px; flex-wrap: wrap; flex: none; }
-.tool { display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-weight: 800; font-size: var(--fs-ui); color: var(--ink-2); position: relative; border: 0; cursor: pointer; }
+.tools { display: flex; gap: var(--space-4) var(--space-3); padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4); flex-wrap: wrap; flex: none; }
+.tool { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); font-weight: 800; font-size: var(--fs-ui); color: var(--ink-2); position: relative; border: 0; cursor: pointer; }
 .tool:hover { color: var(--ink); }
 .ongb { display: block; width: 100%; text-align: left; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-ui); cursor: pointer; }
 .ongb:hover { background: var(--bg-3); }
-.logp { flex: 1; min-height: 0; overflow: auto; padding: 4px 18px 10px; }
-.act { padding: 10px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; flex: none; }
-.input { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
+.logp { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--space-5) var(--space-4); }
+.act { padding: var(--space-4); display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); align-items: center; flex: none; }
+.input { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-term); box-shadow: inset 0 0 0 2px var(--line); min-width: 0; }
 .input input { flex: 1; min-width: 0; background: transparent; border: 0; color: var(--ink); font: 500 var(--fs-md) var(--font); outline: none; }
 .input input::placeholder { color: var(--ink-3); }
 .die { width: 24px; height: 24px; flex: none; background: var(--a); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.ctx { display: flex; gap: 6px; }
-.rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: 4px; }
+.ctx { display: flex; gap: var(--space-3); }
+.rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: var(--space-2); }
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
-.person { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 8px; background: var(--bg-2); border-radius: 12px; margin-bottom: 8px; }
+.person { display: grid; grid-template-columns: 44px 1fr; gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
 .person .ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
 .person .ava::before { content: ""; position: absolute; left: 12px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
 .person .ava::after { content: ""; position: absolute; left: 5px; top: 28px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
 .person .r { font-size: var(--fs-fine); color: var(--ink-3); }
 .heart { color: var(--a); font-size: var(--fs-fine); font-weight: 800; }
-.fac-tag { font-size: var(--fs-tiny); font-weight: 800; padding: 1px 6px; border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
-.acts { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; }
-.acts button { font-size: var(--fs-fine); font-weight: 800; padding: 4px 9px; border-radius: 7px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
+.fac-tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
+.acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+.acts button { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 7px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
 .acts button.hot { background: var(--a); color: #fff; }
-.svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 9px 10px; background: var(--bg-2); border-radius: 10px; margin-bottom: 6px; font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
+.svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
-.ong { padding: 8px 10px; background: var(--bg-2); border-radius: 10px; margin-bottom: 6px; font-size: var(--fs-ui); }
-.ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: 2px; }
-.k2 { font-size: var(--fs-tiny); font-weight: 900; padding: 1px 6px; border-radius: 5px; margin-right: 6px; color: #17111F; }
+.ong { padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-size: var(--fs-ui); }
+.ong small { display: block; color: var(--ink-3); font-size: var(--fs-fine); margin-top: var(--space-1); }
+.k2 { font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; margin-right: var(--space-3); color: #17111F; }
 .warn-t { color: var(--warn); }
 .mtabs { display: none; }
-.tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; padding-top: 6px; }
-.tgrid .tool { flex-direction: column; padding: 12px 6px; justify-content: center; }
+.tgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-4); padding-top: var(--space-3); }
+.tgrid .tool { flex-direction: column; padding: var(--space-4) var(--space-3); justify-content: center; }
 
 @media (max-width: 1380px) { .main { grid-template-columns: 320px minmax(0, 1fr) 300px; } }
 @media (max-width: 1180px) and (min-width: 721px) {
@@ -407,7 +407,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .right > section { flex: 1; overflow: auto; }
 }
 @media (max-width: 720px) {
-  .main { display: block; padding: 8px; overflow: auto; }
+  .main { display: block; padding: var(--space-3); overflow: auto; }
   .col { display: none; overflow: visible; }
   .main[data-mtab="map"] .left, .main[data-mtab="log"] .center, .main[data-mtab="here"] .right, .main[data-mtab="tools"] .mtools { display: flex; }
   .center .tools { display: none; }
@@ -415,7 +415,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
   .act { grid-template-columns: 1fr; }
   .ctx .btn { flex: 1; justify-content: center; }
   .mtabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-term); border-top: 2px solid var(--line); flex: none; }
-  .mtab { display: grid; place-items: center; padding: 12px 0 14px; font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
+  .mtab { display: grid; place-items: center; padding: var(--space-4) 0 var(--space-5); font-size: var(--fs-ui); font-weight: 800; color: var(--ink-3); position: relative; border: 0; background: none; cursor: pointer; }
   .mtab.on { color: var(--a); }
   .mtab.on::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; background: var(--a); border-radius: 0 0 3px 3px; }
 }

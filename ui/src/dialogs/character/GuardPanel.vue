@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import Hint from '../../components/Hint.vue'
 import ReasonButton from '../../components/ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { failText } from '../../lib/lifeView'
 import type { GuardWhat } from '@engine/src/features/idol'
@@ -21,13 +21,13 @@ async function use(what: GuardWhat) {
   const r = await e.idol.useGuard(what)
   const why = failText(r, '現在動用不了親衛隊。')
   if (why) { ui.toast(why, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '辦完了。')
+  ui.toast(lastReport(r)?.outcome.summary ?? '辦完了。')
 }
 </script>
 
 <template>
   <div v-if="shown && v" class="guard" data-guard>
-    <p class="h">親衛隊・{{ v.tier }} 級<Hint title="親衛隊">人氣越高，替你跑腿的人越多。每一週能動用的次數有限；叫他們做事有機會做過頭，場面會難看、惹出麻煩。人氣 60 以上而且這一週沒露面，做過頭的機會更多。</Hint></p>
+    <p class="h">親衛隊・{{ v.tier }} 級<Hint title="親衛隊">人氣越高，替你跑腿的人越多。每一週能動用的次數有限；叫他們做事有機會做過頭，場面會難看、惹出麻煩。人氣 {{ v.far.unseen_pop }} 以上而且這一週沒露面，做過頭的機會更多。</Hint></p>
     <p class="look" data-guard-look>{{ v.look }}</p>
     <div class="kv"><span>人氣</span><b class="mono" data-guard-pop>{{ v.popularity }}<template v-if="v.next_at !== null">／下一級 {{ v.next_at }}</template></b></div>
     <div class="kv"><span>這一週還能動用</span><b class="mono" data-guard-left>{{ v.uses.left }}／{{ v.uses.max }}</b></div>
@@ -38,11 +38,11 @@ async function use(what: GuardWhat) {
 </template>
 
 <style scoped>
-.guard { display: grid; gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 2px solid var(--line); }
-.h { margin: 0; display: flex; gap: 6px; align-items: center; font-weight: 800; }
+.guard { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 2px solid var(--line); }
+.h { margin: 0; display: flex; gap: var(--space-3); align-items: center; font-weight: 800; }
 .look { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.kv { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); }
+.kv { display: flex; gap: var(--space-3); font-size: var(--fs-sm); }
 .kv span { color: var(--ink-3); }
 .warn { margin: 0; font-size: var(--fs-xs); color: var(--warn); }
-.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 </style>

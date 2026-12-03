@@ -3,7 +3,7 @@
 //   每天 08:00：同居的人親密度 +1（每週最多 +3）；親密度低於 40 的搬走。
 //   每週一 06:00：留宿的人忠誠低於 20（或不在名冊上了）自己走，其餘忠誠 +1，住客房的人親密度再 +1；曝光的勢力敵對值降到 30 以下解除（不是家的住處不留曝光）；
 //                上門：機率 = 最高的那條敵對值 − 30 − 隱蔽 × 8 − 看門的 15（%，最低 0），曝光的 ×2，敵對值 80 以上再擲一次；中了報告帶觸發點 weekly（where 帶 visit: 勢力、base）；
-//                家欠繳到 2 週，再帶一個觸發點 weekly（where.debt: true）。
+//                討債（觸發點 weekly，where.debt: true）不在這裡：它看的是這個週一帳單結完「之後」的欠繳週數，由帳單那一份報告（bill.settle）的 report.before 補上（debtBefore）。
 //   訪客到時間離開（親密度 +1～+3）。
 //   在家待滿 3 小時（從進門起算，每 3 小時一次）：一份 home.stay，帶觸發點 home（where 帶住戶與家務）。
 //
@@ -13,11 +13,11 @@
 // 報告：home.weekly（downtime；有事才出）、home.resident（social；只有每天的變化、沒有跨過週一時）、home.guest（social：訪客離開）、home.stay（downtime）。
 
 import type { Change, ContentEntry, GameState, GameTime, Kernel, ReportDraft, ReportTrigger } from '../../core'
-import { dailyCrossings, deriveRng, meterOf, toMinutes, weeklyCrossings } from '../../core'
+import { dailyCrossings, deriveRng, isRecord, meterOf, toMinutes, weeklyCrossings } from '../../core'
 import { GUEST_ACTION, endChanges, endVisits } from './guests'
 import { askCondition, nameOf } from './lodge'
 import type { Base } from './model'
-import { concealOf, homeRules, readHome, writeHome } from './model'
+import { EXT, concealOf, homeRules, readHome, writeHome } from './model'
 import { draftOf } from './draft'
 import { jobValue, nightRoom, peopleWhere, weekOf } from './people'
 import { roomsInfo } from './rooms'
@@ -217,10 +217,6 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
           lines.push(`${factionName(k, odds.faction)}的人找上門來了（機率 ${odds.chance}%）。`)
         }
       }
-      if (b.arrears >= r.debt_arrears) {
-        triggers.push({ point: 'weekly', where: { debt: true, base: b.id, ...(atShop ? { at_shop: true } : {}) } })
-        lines.push(`房租欠了 ${b.arrears} 週，討債的人會上門。`)
-      }
     }
   }
   const changes: Change[] = []
@@ -228,6 +224,28 @@ export function planPeople(k: Kernel, state: GameState, from: GameTime, to: Game
   for (const [npc, d] of dAff) if (d !== 0 && hasAff) changes.push({ op: 'meter', kind: 'affinity', key: npc, delta: d })
   for (const [npc, d] of dLoy) if (d !== 0 && hasLoy) changes.push({ op: 'meter', kind: 'loyalty', key: npc, delta: d })
   return { changes, lines, triggers, rolled, emit: changes.length > 0 || lines.length > 0 || triggers.length > 0 }
+}
+
+// ---- 討債：欠繳滿 2 週起，每個週一一件（DOWNTIME 7.10 表「第 2 週」；使用者 2026-12-02、2026-12-03） ----
+
+/**
+ * report.before：帳單結算那一份（bill.settle）接上討債的觸發點。看的是這個週一結完「之後」的欠繳週數（帳單變更裡最後一份家園狀態，沒有就看現在的）：
+ * 家的欠繳週數 ≥ debt_arrears（預設 2）就帶 { point: 'weekly', where: { debt: true, base } }，報告補一句；補齊（欠繳歸零）就停。
+ * 欠 1 週再欠 1 週、結完剛好 2 週的那個週一就來，不用等到下一個週一。一次跨好幾個週一時每週的帳單各是一份報告，各自看自己那一週。
+ */
+export function debtBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; triggers: ReportTrigger[]; lines: string[] } | undefined {
+  if (draft.action !== 'bill.settle') return undefined
+  const h = readHome(state)
+  const home = h.main ? h.bases[h.main] : undefined
+  if (!home) return undefined
+  let arrears = home.arrears
+  for (const c of draft.changes) {
+    if (c.op !== 'ext' || c.key !== EXT || !isRecord(c.value)) continue
+    arrears = readHome({ ext: { [EXT]: c.value } }).bases[home.id]?.arrears ?? arrears
+  }
+  if (arrears < homeRules(k).people.debt_arrears) return undefined
+  const atShop = ownShopHere(k, state) !== null
+  return { changes: [], triggers: [{ point: 'weekly', where: { debt: true, base: home.id, ...(atShop ? { at_shop: true } : {}) } }], lines: [`房租欠了 ${arrears} 週，討債的人會上門。`] }
 }
 
 // ---- 在家待滿 3 小時 ----

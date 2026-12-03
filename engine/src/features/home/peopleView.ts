@@ -17,6 +17,10 @@ export interface PersonView {
   /** 家務的職位（契約人做家務也帶） */
   job?: string
   job_name?: string
+  /** 家務這一筆自己的編號（s1、s2……，帳單的項目是 staff:<編號>；只有家務列帶） */
+  job_id?: string
+  /** 家用機娘的模式（沒寫是預設的效果，'alt' 是看家；只有家務列有設才帶） */
+  mode?: string
   /** 這個時段在哪一間（區塊的字母）；不在家是 null */
   room: string | null
   room_name?: string
@@ -87,7 +91,7 @@ export function peopleView(k: Kernel, state: GameState, baseId?: string): People
   for (const s of b.staff) {
     const job = staffJob(k, s.job)
     people.push({
-      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null }), wage: s.wage, ...noteOf(s.job, b.staff.findIndex((x) => x.job === s.job) === b.staff.indexOf(s)),
+      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, job_id: s.id, ...(s.mode ? { mode: s.mode } : {}), ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null }), wage: s.wage, ...noteOf(s.job, b.staff.findIndex((x) => x.job === s.job) === b.staff.indexOf(s)),
     })
   }
   for (const v of b.visitors) {

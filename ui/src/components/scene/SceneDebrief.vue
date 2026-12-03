@@ -39,10 +39,10 @@ defineEmits<{ (e: 'leave'): void }>()
 .gate { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: var(--z-sheet); padding: var(--space-4); overflow-y: auto; }
 .box { width: min(520px, 100%); display: grid; gap: var(--space-2); background: var(--bg-1); max-height: 100%; overflow-y: auto; }
 h3 { margin: 0; }
-.res { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
-.chg { display: flex; gap: 6px; flex-wrap: wrap; }
-.rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-.rows li { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; padding: 6px 10px; background: var(--bg-2); font-size: var(--fs-sm); }
-.prose p { margin: 4px 0; color: var(--ink-2); line-height: var(--lh-prose, 1.8); }
+.res { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-2); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.chg { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.rows { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.rows li { display: flex; gap: var(--space-3); align-items: baseline; flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--bg-2); font-size: var(--fs-sm); }
+.prose p { margin: var(--space-2) 0; color: var(--ink-2); line-height: var(--lh-prose, 1.8); }
 .prose summary { cursor: pointer; font-weight: 800; }
 </style>

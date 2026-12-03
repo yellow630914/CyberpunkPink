@@ -6,11 +6,10 @@ import type { SlotInput } from '@engine/src/features/live'
 import GradeBadge from '../GradeBadge.vue'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { textCount } from '../../lib/mediaView'
 import { signed } from '../../lib/liveView'
-import type { Grade } from '../../data/types'
 
 /**
  * 時段直播的開播表單（MEDIA 1.3、UI 6.3）：四種的卡（不能開的灰掉並寫引擎的原因）、時長 1～3 小時、選填的描述、標籤與表演方向（兩個選填的下拉，第三波之前由玩家選）、
@@ -52,7 +51,6 @@ const pv = computed(() => e.live.slotPreview(input.value))
 const why = computed(() => (pv.value.ok ? null : pv.value.blocks.join('')))
 const chars = computed(() => textCount(text.value))
 const skillName = (id: string): string => e.contentName('skill', id) ?? id
-const grade = (n: number): Grade => Math.min(5, Math.max(1, n)) as Grade
 const fpLine = computed(() => {
   const r = e.live.rules().first_person
   return pv.value.kind?.id === 'adult' ? `成人時段直播的第一人稱：總熱度 +${r.adult_heat}（預覽已算進去）。` : `第一人稱直播：收播時換成的訂閱 ×${r.subs_mult}。`
@@ -67,8 +65,8 @@ async function start(): Promise<void> {
   if (busy.value || reading.value) return
   if (wantRead.value && !judged.value) {
     reading.value = true
-    const r = await e.ai.readIntent(LIVE_PLAN_INTENT, text.value)
-    reading.value = false
+    let r: Awaited<ReturnType<typeof e.ai.readIntent>>
+    try { r = await e.ai.readIntent(LIVE_PLAN_INTENT, text.value) } finally { reading.value = false }
     const plan = planOfPicks(r?.picks)
     tag1.value = plan.tags[0] ?? ''
     tag2.value = plan.tags[1] ?? ''
@@ -77,11 +75,11 @@ async function start(): Promise<void> {
     return
   }
   busy.value = true
-  const r = await e.live.slotStart(input.value)
-  busy.value = false
+  let r: Awaited<ReturnType<typeof e.live.slotStart>>
+  try { r = await e.live.slotStart(input.value) } finally { busy.value = false }
   for (const n of r.notices ?? []) ui.toast(n)
   if (r.status !== 'applied') { ui.toast(r.reason ?? '現在開不了時段直播。', 'warn'); return }
-  const clamp = e.state.reports.at(-1)?.clamps ?? []
+  const clamp = lastReport(r)?.clamps ?? []
   for (const c of clamp) ui.toast(c.notice)
   emit('started')
 }
@@ -128,7 +126,7 @@ async function start(): Promise<void> {
       <label v-for="l in lenses" :key="l.id" class="lens" :class="{ no: !l.live }" data-lens :data-lens-id="l.id">
         <input type="radio" name="slot-lens" :disabled="!l.live" :checked="camera === l.id || (camera === undefined && pv.camera?.id === l.id)" :aria-label="l.label" @change="camera = l.id">
         <span class="tx"><b>{{ l.label }}</b><small>{{ l.pov_text }}</small></span>
-        <GradeBadge :grade="grade(l.grade)" small />
+        <GradeBadge :grade="l.grade" small />
         <span v-if="l.first_person" class="tag">第一人稱</span>
         <span v-if="!l.live" class="tag" data-lens-no>不能開直播</span>
       </label>
@@ -185,7 +183,7 @@ select.inp { width: auto; }
 .fp small { color: var(--ink-2); }
 .pre { display: grid; gap: var(--space-2); }
 .parts { list-style: none; margin: 0; padding: 0 0 0 var(--space-4); display: grid; gap: var(--space-1); font-size: var(--fs-xs); color: var(--ink-2); }
-.parts li { display: flex; justify-content: space-between; gap: var(--space-3); }
+.parts li { display: flex; gap: var(--space-3); }
 .res { width: 100%; border-collapse: collapse; font-size: var(--fs-xs); }
 .res th, .res td { padding: var(--space-2) var(--space-3); text-align: left; border-bottom: 1px solid var(--line); }
 .res th { color: var(--ink-3); font-weight: 800; }

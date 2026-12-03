@@ -155,26 +155,26 @@ const legal = computed(() => (view.value?.equipped ?? []).map((e) => ({ name: e.
 </template>
 
 <style scoped>
-.net { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; align-items: start; }
-.netcol { display: grid; gap: 12px; min-width: 0; }
-.dh { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
-.dh h3 { margin: 2px 0 4px; font-size: var(--fs-section); }
-.nodeck { padding: 16px 12px; border: 1px dashed var(--line-2); color: var(--ink-3); font-size: var(--fs-sm); font-weight: 700; }
-.mt { margin-top: 14px; }
-.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
-.swap { margin-top: 10px; padding: 10px; background: var(--bg-2); }
-.list { display: grid; gap: 8px; }
-.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.net { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--space-4); align-items: start; }
+.netcol { display: grid; gap: var(--space-4); min-width: 0; }
+.dh { display: grid; grid-template-columns: 64px 1fr; gap: var(--space-4); align-items: center; }
+.dh h3 { margin: var(--space-1) 0 var(--space-2); font-size: var(--fs-section); }
+.nodeck { padding: var(--space-5) var(--space-4); border: 1px dashed var(--line-2); color: var(--ink-3); font-size: var(--fs-sm); font-weight: 700; }
+.mt { margin-top: var(--space-5); }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-4); }
+.swap { margin-top: var(--space-4); padding: var(--space-4); background: var(--bg-2); }
+.list { display: grid; gap: var(--space-3); }
+.row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; }
 .row .ic { width: 56px; }
-.row .nm { display: grid; gap: 2px; font-size: var(--fs-sm); font-weight: 800; min-width: 0; }
+.row .nm { display: grid; gap: var(--space-1); font-size: var(--fs-sm); font-weight: 800; min-width: 0; }
 .row .nm small { color: var(--ink-3); font-weight: 600; font-size: var(--fs-xs); }
 .row .nm small.why { color: var(--warn); }
 .row.two { grid-template-columns: minmax(0, 1fr) auto; }
-.step { display: inline-flex; gap: 6px; }
-.note { font-size: var(--fs-sm); margin: 6px 0; }
+.step { display: inline-flex; gap: var(--space-3); }
+.note { font-size: var(--fs-sm); margin: var(--space-3) 0; }
 .reserved { opacity: .6; }
 .cont { opacity: .7; }
-.blocking { margin: 0 0 10px; }
+.blocking { margin: 0 0 var(--space-4); }
 @media (max-width: 1100px) { .net { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .cgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>

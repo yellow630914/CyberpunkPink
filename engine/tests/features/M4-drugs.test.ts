@@ -991,6 +991,24 @@ describe('ITEMS 4.2 節的藥目錄（testkit 的示意資料）', () => {
     expect(stat(a, 'bridge_craving') - before.craving).toBe(10)
   })
 
+  it('睡覺回復率可以是負的（使用者 2026-12-03）：黑咖的副作用在藥效期間 sleep_recover_pct −10；鎮靜劑成癮的懲罰也是 −10；兩者疊起來夾在 −50', () => {
+    const g = real()
+    expect(stat(g, 'sleep_recover_pct')).toBe(0)
+    g.commit(useDraft(g.k, g.state, { actor: 'pc', item: 'drug_coffee' }))
+    expect(stat(g, 'sleep_recover_pct')).toBe(-10)
+    // 藥效結束（240 分鐘）之後回到 0
+    g.commit({ kind: 'action', action: 'test.wait', location: {}, party: [], timeline: [], changes: [{ op: 'time', minutes: 241 }], outcome: { result: 'ok', summary: '過了一陣子。' } } as never)
+    expect(stat(g, 'sleep_recover_pct')).toBe(0)
+    // 下限是 −50：provider 再多也不低於它
+    g.k.stats.addStatProvider('sleep_recover_pct', 'test_floor', () => [{ label: '測試', value: -200, source: 'test' }])
+    expect(stat(g, 'sleep_recover_pct')).toBe(-50)
+    // 目錄的鎮靜劑成癮懲罰寫得出來（不再列在 DRUG_GAPS）
+    const calm = ITEMS_42_DRUGS.find((d) => d.id === 'drug_calm') as Rec
+    expect(calm.drug.addiction.withdrawal.effects).toEqual([{ stat: 'sleep_recover_pct', amount: -10 }])
+    expect(DRUG_GAPS.some((x) => x.drug === 'drug_calm' && x.effect.includes('睡一覺的回復率'))).toBe(false)
+    expect(DRUG_GAPS.find((x) => x.drug === 'drug_coffee')!.effect).toContain('疲勞')
+  })
+
   it('感知類（甜水）是 perception 標籤的檢定加成：調查與街頭直覺都帶；專注劑（白板）介面 +2、機械與義體學 +2；沉溺 +3 走暫時的下限', () => {
     const g = real()
     const plain = real()

@@ -18,7 +18,7 @@ import ShopPanel from '../components/home/ShopPanel.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { failText, lifeDialogOf } from '../lib/lifeView'
 import { footOf, furnIcon, furnitureSet, homeCellOf, pointKey, roomCells, roomCorner, roomTint, spotIn, stepToward, useOptions, walkableKind } from '../lib/homeView'
-import { useEngine } from '../stores/engine'
+import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
 
@@ -149,7 +149,7 @@ async function putDown(at: Point) {
   const req = placeReq(p, at)
   const r = p.kind === 'move' ? await e.home.move(req as never) : await e.home.place(req)
   if (r.status !== 'applied') { lastReason.value = r.reason ?? '放不下。'; ui.toast(lastReason.value, 'warn'); return }
-  ui.toast(e.state.reports.at(-1)?.outcome.summary ?? `${p.name}擺好了。`)
+  ui.toast(lastReport(r)?.outcome.summary ?? `${p.name}擺好了。`)
   lastReason.value = null
   placing.value = null
 }
@@ -201,7 +201,7 @@ async function sleepInBed() {
   const r = await e.rest.sleep('home')
   const why = failText(r, '現在睡不了。')
   if (why) ui.toast(why, 'warn')
-  else ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '睡了一覺。')
+  else ui.toast(lastReport(r)?.outcome.summary ?? '睡了一覺。')
 }
 async function solo() {
   const why = await e.scene.soloAtHome()
@@ -366,10 +366,10 @@ const tokens = computed<MapToken[]>(() => {
 <style scoped>
 .screen { min-height: 100vh; display: flex; flex-direction: column; }
 .home { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
-.mh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.mh { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
 .mh .k { margin-left: auto; }
-.buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: 10px; min-height: 34px; }
-.outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: var(--fs-sm); color: var(--ink-3); }
+.buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); min-height: 34px; }
+.outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-sm); color: var(--ink-3); }
 .side { display: grid; gap: var(--space-4); min-width: 0; }
 @media (max-width: 1100px) { .home { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .home { padding: var(--space-3); } }

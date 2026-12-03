@@ -9,7 +9,10 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { toMinutes } from '@engine/src'
+import { FakeProvider, Game, toMinutes } from '@engine/src'
+import { playCurtainRun } from '@engine/src/testkit'
+import { CORE_PACK } from '@engine/data'
+import { allFeatures } from '@engine/src/features'
 import { useEngine } from '../../src/stores/engine'
 import LiveBar from '../../src/components/live/LiveBar.vue'
 import LiveGo from '../../src/components/live/LiveGo.vue'
@@ -21,10 +24,11 @@ import HeatBar from '../../src/components/curtain/HeatBar.vue'
 import PublishPane from '../../src/components/media/PublishPane.vue'
 import MaterialLine from '../../src/components/media/MaterialLine.vue'
 import { houseLines, houseName } from '../../src/lib/liveView'
-import { curtainResultOf } from '../../src/lib/curtainView'
 import { DRAFT as UI_DRAFT } from '../commission/fixtures'
 import { giveBridge } from '../helpers/giveBridge'
-import { joined, markersOf, reveal, standNear, plainFoe } from '../helpers/curtainWorld'
+import { joined, markersOf, reveal, standNear, plainFoe, HELPER, CAST, pack as curtainPack } from '../helpers/curtainWorld'
+import { BRIDGE_PACK } from '../helpers/giveBridge'
+import { LIVE_PACK } from '../helpers/giveLive'
 import { startMaze } from '../helpers/mazeWorld'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
@@ -183,20 +187,46 @@ describe('簾後館：內場直播', () => {
 })
 
 describe('簾後館結算卡：內場直播 ×N 與內場帶', () => {
-  it('引擎結算資料（live_mult、tape）：打賞那一格寫「內場直播 ×2」、多一行「拿到一段內場帶」連到素材庫；沒有的時候都不出現', async () => {
-    const { pinia } = await joined({ live: true })
-    const base = { outcome: 'done', heat: 80, act: 3, prize: 900, tips: 1080, tips_ratio: 0.6, refund: 300, forfeited: 0, stubs: 12, lines: ['你們走完了簾後館的一晚。'] }
-    const r = curtainResultOf({ ...base, live_mult: 2, tape: true })
-    expect(r).toMatchObject({ liveMult: 2, tape: true })
-    const h = await render(pinia, ResultCard, { data: { ...base, live_mult: 2, tape: true }, summary: '簾後館結算。', actions: false })
-    expect(text(after(h, 'data-cr-tips', 1500))).toContain('內場直播 ×2')
-    expect(text(after(h, 'data-cr-tips', 1500))).toContain('1,080')
-    expect(h).toContain('data-cr-tape')
-    expect(text(after(h, 'data-cr-tape', 1500))).toContain('拿到一段內場帶')
-    expect(h).toContain('data-cr-tape-link')
-    const plain = await render(pinia, ResultCard, { data: base, summary: '簾後館結算。', actions: false })
-    expect(plain).not.toContain('data-cr-tape')
-    expect(text(plain)).not.toContain('內場直播 ×')
+  /**
+   * 讓引擎真的走完一趟（開播與否）：把這一局的存檔交給另一個引擎實例（同一份內容與功能），用引擎的測試玩家（playCurtainRun）整趟打完，
+   * 取出 curtain.result 那一拍的 data 原樣餵給結算卡。
+   */
+  async function playTrip(live: boolean) {
+    const g = await joined({ live: true })
+    g.e.setAi({ useAi: false })
+    expect((await g.e.curtain.enter({ party: ['pc'], night: 'n_a', seed: 11 })).status).toBe('applied')
+    if (live) expect((await g.e.live.go({})).status).toBe('applied')
+    const eng = new Game({ features: [...allFeatures(), HELPER, CAST], content: [CORE_PACK, curtainPack(false), BRIDGE_PACK, LIVE_PACK], fakeProvider: new FakeProvider() })
+    expect(eng.load(g.e.save())).toBeNull()
+    const played = await playCurtainRun(eng)
+    const tick = played.reports.flatMap((r) => r.timeline).find((t) => t.tag === 'curtain.result')
+    expect(tick, '引擎要發 curtain.result 那一拍').toBeTruthy()
+    return { ...g, data: tick!.data as Record<string, unknown> }
+  }
+
+  it('內場直播的那一趟：卡上的打賞、live_mult、內場帶等於引擎 curtain.result 那一拍的 data', async () => {
+    const { pinia, data } = await playTrip(true)
+    expect(data.live_mult).toBeGreaterThan(1)
+    const h = await render(pinia, ResultCard, { data, summary: '簾後館結算。', actions: false })
+    const tips = after(h, 'data-cr-tips', 1500)
+    expect(text(tips)).toContain(`內場直播 ×${data.live_mult as number}`)
+    expect(text(tips)).toContain((data.tips as number).toLocaleString('en-US'))
+    if (data.tape) {
+      expect(h).toContain('data-cr-tape-link')
+      expect(text(after(h, 'data-cr-tape', 1500))).toContain('拿到一段內場帶')
+    } else {
+      expect(h).not.toContain('data-cr-tape')
+    }
+  })
+
+  it('沒開播的那一趟：沒有「內場直播 ×」，也沒有內場帶；打賞等於 data.tips', async () => {
+    const { pinia, data } = await playTrip(false)
+    expect(data.live_mult ?? 1).toBe(1)
+    expect(data.tape ?? false).toBe(false)
+    const h = await render(pinia, ResultCard, { data, summary: '簾後館結算。', actions: false })
+    expect(h).not.toContain('data-cr-tape')
+    expect(text(h)).not.toContain('內場直播 ×')
+    expect(text(after(h, 'data-cr-tips', 1500))).toContain(((data.tips as number) ?? 0).toLocaleString('en-US'))
   })
 })
 
@@ -257,13 +287,6 @@ describe('帶館標籤的素材：先選上架的地方', () => {
     const r = await e.media.upload({ ref, via: 'house' })
     expect(r.status).toBe('applied')
     expect(e.money.cash).toBeGreaterThanOrEqual(cash0)
-  })
-
-  it('PublishPane 的原始檔把 via 送給引擎（上架與預覽都帶）', async () => {
-    const src = (await import('../../src/components/media/PublishPane.vue?raw')).default
-    expect(src).toContain("via: 'house'")
-    expect(src).toContain("via: 'public'")
-    expect(src).toContain('...viaOpts.value')
   })
 })
 
@@ -344,26 +367,21 @@ describe('成人時段直播接單人場景：開播 → 開始表演 → 場景
     expect(e.live.settled()).not.toBeNull()
   })
 
-  it('場景開不起來時：開始表演被引擎擋下、原因逐字是 slotSceneBlock 的；玩家可以直接收播（熱度只有起始值）', async () => {
-    const { e } = adultGame()
+  // 擋下的分支（slotScene refused、原因逐字是 slotSceneBlock、可以直接收播）在引擎端已測（engine/tests/features/M5-live-houses.test.ts，用玩具場景活動造出擋下）。
+  // 這一側造不出來：單人場景的 start 只有內海層（要橋與甲板）、別的活動還開著（開播之後引擎擋住一切別的提交）兩種擋法，
+  // 現實層的單人場景不受內容篩選影響，而進內海又要橋。所以這裡只驗場景開得起來時按鈕沒灰、收播被擋。
+  it('場景開得起來時：slotSceneBlock 是 null、「開始表演」按鈕沒灰、直接收播被擋（擋下分支未驗）', async () => {
+    const { e, pinia } = adultGame()
     expect((await e.live.slotStart({ kind: 'adult', hours: 1 })).status).toBe('applied')
-    // 內容篩選關掉成人內容之類的原因：直接把場景佔住（開著一場別的活動），讓 slotSceneBlock 有原因
-    const why = e.live.slotSceneBlock()
-    if (why === null) {
-      // 這一局場景開得起來：確認按鈕沒有灰
-      expect(e.live.slotEndBlock()).toContain('表演還沒開始')
-      return
-    }
-    const r = await e.live.slotScene()
-    expect(r.status).toBe('refused')
-    expect(r.reason).toBe(why)
-    expect(e.live.slotEndBlock()).toBeNull()
+    expect(e.live.slotSceneBlock()).toBeNull()
+    expect(e.live.slotEndBlock()).toContain('表演還沒開始')
+    const h = await render(pinia, LiveDialog)
+    expect(tagOf(h, 'data-slot-perform')).not.toContain('aria-disabled')
+    expect((await e.live.slotEnd()).status).toBe('refused')
   })
 
-  it('LiveDialog 的原始檔：開始表演只呼叫 store 的 slotScene，沒有熱度、回合的運算', async () => {
+  it('LiveDialog 的原始檔：沒有亂數與熱度、回合的運算', async () => {
     const src = (await import('../../src/dialogs/LiveDialog.vue?raw')).default
-    expect(src).toContain('e.live.slotScene()')
-    expect(src).toContain('e.live.slotSceneBlock()')
     expect(src).not.toMatch(/Math\.random|\bheat\s*[-+*]|\brounds?\s*\*/)
   })
 })

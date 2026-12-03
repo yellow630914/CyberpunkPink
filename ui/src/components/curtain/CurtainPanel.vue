@@ -6,7 +6,7 @@ import CurtainRoom from './CurtainRoom.vue'
 import Hint from '../Hint.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
-import { useEngine } from '../../stores/engine'
+import { lastReport, useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { ORDER_STATE, actLine, turnsLine, turnsWidth } from '../../lib/curtainView'
 
@@ -29,7 +29,7 @@ async function decide(id: 'order:accept' | 'order:refuse') {
   if (!o) return
   const r = await e.curtain.use(id, o.offer.node, partner.value ? { with: partner.value } : {})
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
-  else if (e.state.reports.at(-1)?.outcome.summary) ui.toast(e.state.reports.at(-1)!.outcome.summary)
+  else if (lastReport(r)?.outcome.summary) ui.toast(lastReport(r)!.outcome.summary)
 }
 
 // 化妝室：剛進一幕、還沒走動時開著；關掉之後這一幕不再自己跳出來
@@ -90,7 +90,7 @@ const closeRoom = () => { roomClosed.value = props.view.act.number + (props.view
 .offer { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--ap); margin-bottom: var(--space-3); }
 .otext { margin: 0; line-height: 1.7; font-weight: 700; }
 .pick { display: grid; gap: var(--space-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; }
-.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: 6px 8px; font: inherit; }
+.pick select { background: var(--bg-1); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line-2); padding: var(--space-3) var(--space-3); font: inherit; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .olist { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-2); }
 </style>

@@ -102,8 +102,8 @@ void props
 </template>
 
 <style scoped>
-.diffs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
-.dcard { padding: 12px 6px; background: var(--bg-2); border: 0; color: var(--ink); font-weight: 800; cursor: pointer; }
+.diffs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); }
+.dcard { padding: var(--space-4) var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font-weight: 800; cursor: pointer; }
 .dcard.on { background: var(--bg-3); box-shadow: inset 0 0 0 2px var(--a); }
 @media (max-width: 720px) { .diffs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>
