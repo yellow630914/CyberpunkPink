@@ -42,7 +42,7 @@ export { STAND_DOWN_KEY } from './counter'
 export { mechView } from './view'
 export type { MechGearView, MechView } from './view'
 // 己方的機甲（M6-mech-own）
-export { MECH_STATES, STATE_NAME, WHERES, mechOf, mechsOf, pilotMech, readMech, stateFor, unitProblems, upkeepCut } from './own'
+export { MECH_STATES, STATE_NAME, WHERES, mechOf, mechsOf, pilotMech, readMech, stateFor, unitProblems, upkeepCut, upkeepCutBy } from './own'
 export type { MechMounts, MechState, MechStore, MechUnit, MechWhere } from './own'
 export { grantBlock, grantChanges } from './grant'
 export { hasFormation, loadable, mountedWeapons, pilotSync, pilotTier, readyFor } from './loadout'

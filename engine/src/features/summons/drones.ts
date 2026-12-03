@@ -6,7 +6,7 @@
 // 同時連得住的是 1 個（不看同步）加 overlay_cap；開火花不花 RAM 照型號的 ram（沒寫是 0）；被擊落的回灌同一個數字。構裝體（和機甲一起，M6）與群眾（M5）不在這裡。
 // 放出的一台帶 autonomous：操作者倒下之後自律（COMBAT_SYSTEM 9.1 節；dev/adr/0015 E6）——沒有操作者、每一輪自己動（auto.ts）、命中 −2。
 
-import type { AttackResult, BattleOverlay, BattleRun, BattleUnit, BattleView, BattleWeapon, DamageType } from '../../core'
+import type { AttackResult, BattleOverlay, ContentEntry, BattleRun, BattleUnit, BattleView, BattleWeapon, DamageType } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, attrMod, compareText, gradeDice, overlayAt, unitAt } from '../../core'
 
 export const OWNER = 'summons'
@@ -91,7 +91,23 @@ export const ramOfOverlay = (view: BattleView, o: BattleOverlay | undefined): nu
   return layerOf(view) === 'net' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 export const gradeOf = (d: DroneDef): number => Math.min(4, Math.max(1, Math.round(Number(d.grade) || 1)))
-export const syncOf = (u: BattleUnit): number => Math.min(6, Math.max(0, Math.floor(u.skills.sync ?? 0)))
+/** 機師路數的 id（規則表 mech_rule 的 pilot_path；內容裡沒有就是 pilot）。只讀內容，不 import 機甲的功能。 */
+const pilotPathId = (view: BattleView): string => {
+  const e = view.k.content.hasKind('mech_rule') ? view.k.content.get<ContentEntry & { pilot_path?: unknown }>('mech_rule', 'default') : undefined
+  return typeof e?.pilot_path === 'string' && e.pilot_path ? e.pilot_path : 'pilot'
+}
+/**
+ * 這個人的同步（連結量查表用）：主角與沒有角色的單位看基本功 sync；夥伴與名冊成員看機師路數的階（主或副取高；沒有這條路數是 0，同機甲的 pilotSync）。
+ */
+export const syncOf = (u: BattleUnit, view?: BattleView): number => {
+  const a = view && u.actor && u.actor !== view.state.pc ? view.state.actors[u.actor] : undefined
+  if (!view || !a) return Math.min(6, Math.max(0, Math.floor(u.skills.sync ?? 0)))
+  const raw = a.ext.paths
+  const path = pilotPathId(view)
+  let best = 0
+  if (Array.isArray(raw)) for (const r of raw) if (r && typeof r === 'object' && (r as { path?: unknown }).path === path && Number.isFinite(Number((r as { tier?: unknown }).tier))) best = Math.max(best, Math.floor(Number((r as { tier?: unknown }).tier)))
+  return Math.min(6, Math.max(0, best))
+}
 
 /** 放出的種類帶的標籤：[種類]，支援型再加 support。 */
 export const capTags = (kind: string): string[] => (SUPPORT_KINDS.includes(kind) ? [kind, 'support'] : [kind])
@@ -99,7 +115,7 @@ export const capTags = (kind: string): string[] => (SUPPORT_KINDS.includes(kind)
 export const linksOf = (u: BattleUnit): number => Math.max(0, u.hull?.links ?? 0)
 /** 同時連得住幾台：現實是同步的級數查表（內海固定 1，不看同步），加上 overlay_cap 的修正（問的是操作者；tags 是這一台的種類，沒指定哪一台時不帶），減掉機體佔的連結量，最少 0。 */
 export const capOf = (view: BattleView, u: BattleUnit, tags: string[] = []): number =>
-  Math.max(0, (layerOf(view) === 'net' ? NET_CAP_BASE : DRONE_CAP_BY_SYNC[syncOf(u)]!) + view.mods('overlay_cap', u, undefined, undefined, tags).reduce((n, p) => n + p.value, 0) - linksOf(u))
+  Math.max(0, (layerOf(view) === 'net' ? NET_CAP_BASE : DRONE_CAP_BY_SYNC[syncOf(u, view)]!) + view.mods('overlay_cap', u, undefined, undefined, tags).reduce((n, p) => n + p.value, 0) - linksOf(u))
 
 /** 索引 i 的那一台這一場的狀態：0 在手上、1 放出去了、2 被擊落了。 */
 export const stateOf = (u: BattleUnit, i: number): number => u.uses[`drone:${i}`] ?? 0
@@ -122,7 +138,7 @@ export function capBlock(view: BattleView, u: BattleUnit, kind: string): string 
   const n = fielded(view, u).filter(countsAgainstCap).length
   const cap = capOf(view, u, capTags(kind))
   if (n < cap) return null
-  const sync = syncOf(u)
+  const sync = syncOf(u, view)
   const net = layerOf(view) === 'net'
   // 多工連結多出來的那一台只給支援型：這一台不是支援型、而支援型還放得下
   const support = capOf(view, u, ['support'])
@@ -135,7 +151,7 @@ export function capBlock(view: BattleView, u: BattleUnit, kind: string): string 
 export const capSentence = (view: BattleView, u: BattleUnit, cap: number): string => {
   const links = linksOf(u)
   if (layerOf(view) === 'net') return `內海裡同時只連得住 ${cap} 個守衛程式。`
-  return links > 0 ? `同步 ${syncOf(u)} 級連得住 ${cap + links} 台，機體佔了 ${links} 台，只連得住 ${cap} 台。` : `同步 ${syncOf(u)} 級只連得住 ${cap} 台。`
+  return links > 0 ? `同步 ${syncOf(u, view)} 級連得住 ${cap + links} 台，機體佔了 ${links} 台，只連得住 ${cap} 台。` : `同步 ${syncOf(u, view)} 級只連得住 ${cap} 台。`
 }
 /** 放出的上限（所有種類裡最寬的那一個）：動作本身放不下任何一台時才擋，這時候的句子用它。 */
 export function widestCap(view: BattleView, u: BattleUnit): number {
