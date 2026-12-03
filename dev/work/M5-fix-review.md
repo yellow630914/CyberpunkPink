@@ -110,7 +110,7 @@
 
 **⑤ 寄放處與搬家（B049）也在丙組**，完整寫在 `M5-fix-bugs.md` 的 B049；做的時候先讀那一條再動 `home/ops.ts`、`place.ts`、`stash.ts`、`model.ts`，避免和上面第 2、5 項重複改同一個檔（建議順序：丙 2 → B049 → 丙 5 → 其餘）。
 
-**丙組做完了**（2026-12-03，cpp-feature 角色）：丙 1～10 全做（丙 3 的做法與工單不同：榜的變更改在 `report.before` 接，見 ADR；丙 4 確認現況不符、改成看帳單結完之後；丙 10 的「升級換實例保留 seen 與家具補丁」查過，已經有了）；B049（寄放處）全做；`LEGACY_SLOT` → `LEGACY_EXT`；總指揮追加的兩件：躲風頭（名冊成員的狀態，`home/lowprofile.ts` 加 security 的消退 ×2；「他身上的敵對值」先讀成主角對勢力的敵對值，見 ADR 的「要裁決的」）與睡覺回復率可以是負的（下限 −50）。不變式 810～821（共 12 條；甲 789、乙 803～809 沒用，`tests/smoke/invariants-doc.test.ts`「編號連續」因此紅，等總指揮合併編號）；ADR 0020「實作補記：M5 收尾修正批・丙組」；新測試 `M5-home-depot`、`M5-home-busy`、`M5-home-fix-review`、`M5-curtain-board-bills`。**設計書要跟著改的與留下的**都在那一段 ADR 補記裡。
+**丙組做完了**（2026-12-03，cpp-feature 角色）：丙 1～10 全做（丙 3 的做法與工單不同：榜的變更改在 `report.before` 接，見 ADR；丙 4 確認現況不符、改成看帳單結完之後；丙 10 的「升級換實例保留 seen 與家具補丁」查過，已經有了）；B049（寄放處）全做；`LEGACY_SLOT` → `LEGACY_EXT`；總指揮追加的兩件：躲風頭（名冊成員的狀態，`home/lowprofile.ts` 加 security 的消退 ×2；「他身上的敵對值」先讀成主角對勢力的敵對值，見 ADR 的「要裁決的」）與睡覺回復率可以是負的（下限 −50）。不變式 802～813（共 12 條；甲 789、乙 803～809 沒用，`tests/smoke/invariants-doc.test.ts`「編號連續」因此紅，等總指揮合併編號）；ADR 0020「實作補記：M5 收尾修正批・丙組」；新測試 `M5-home-depot`、`M5-home-busy`、`M5-home-fix-review`、`M5-curtain-board-bills`。**設計書要跟著改的與留下的**都在那一段 ADR 補記裡。
 
 ## 這一批不做（留單，各寫一句為什麼）
 
