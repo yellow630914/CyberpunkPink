@@ -359,8 +359,10 @@ export interface BattleHookMap {
    * （傀儡絲「義肢偶爾不聽使喚、最後階段可以被遠端操控一回合」）。處理函式設 out.puppet = true（可帶 out.why：一句給玩家看的話）：
    * 他這一回合由敵方 AI 替他做（control 變成 ai，目標挑他自己這一方的別人，不挑自己；做完回合結束時還原）。已經是 AI 在操縱的單位也問，
    * 但不改 control（只是目標改成自己人）。沒有人設就什麼都不做（M4-core-gaps 第 14 項）
+   * out.auto = true（M6-core-gaps；殘響接手 W106）：他這一回合由 AI 替他打，**敵我照舊**（目標還是對面；記在 u.autopilot，回合結束時還原）。
+   * 已經是 ai 的單位設 auto 不做事、不說話；puppet 與 auto 同時設只當傀儡。只管這一回合：下一回合要再接手，回答的人再設一次
    */
-  'turn.control': { run: BattleRun; unit: BattleUnit; out: { puppet?: boolean; why?: string } }
+  'turn.control': { run: BattleRun; unit: BattleUnit; out: { puppet?: boolean; auto?: boolean; why?: string } }
   /** 重創（自然 20，或瞄準過的射擊打出要害），目標不是雜兵：現實擲部位，內海是破損 */
   'wound': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; aimed: boolean; part?: string }
   /**

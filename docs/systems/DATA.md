@@ -1499,10 +1499,22 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|---|
 | `block` | `{ where: "block", block: "<街區 id>", facility?: "<設施 id>" }` | 主角站在那個街區（設施上）。`facility` 是**那個街區 `facilities` 的鍵**（版面上 F 標記的 id），不是設施種類（暫定，M6-core-seams） |
 | `bridge` | `{ where: "bridge", bridge: "<橋接區 id>" }` | 主角在那個橋接區 |
-| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 }` | 進了那個要地（那一層）。**暫定：引擎還沒有要地；使用者 2026-12-03 決議在 M6 補工單 M6-sites（要地做成多層地圖）** |
-| `area` | `{ where: "area", area: "<任務區域 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子。**暫定：引擎還沒有任務區域；使用者 2026-12-03 決議在 M6-sites 做成地下城地圖，舊的 UI 地下城搬進引擎** |
-| `net` | `{ where: "net", net: "<內海的固定區或固定子網 id>" }` | 主角（化身）在那裡。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。**暫定：引擎只認網內的固定街區；使用者 2026-12-03 決議新增內容種類「固定子網」（手做的網內地圖，有自己的 id，由事件或深海的隨機路線帶進去），併在 M6-sites** |
+| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個要地（那一層）。`floor` 兩種寫法都收（暫定，W93）：整數是這個要地的第幾層（從 1 起）、字串是那一層的 id（＝地圖那一張的 id，也是要地 `floors[].id`）；跨層寫陣列（任一層都算），範圍 `B1～B2` 寫成 `["B1", "B2"]`。`marker` 選填，指到那一層裡的一格，要和單一的 `floor` 一起寫。**暫定：M6-sites 做（要地做成多層地圖，使用者 2026-12-03 裁決）** |
+| `area` | `{ where: "area", area: "<任務區域 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子；`floor`、`marker` 的寫法同 `site`。**暫定：M6-sites 做（任務區域做成地下城地圖，舊的 UI 地下城搬進引擎）** |
+| `net` | `{ where: "net", net: "<網內街區、固定子網或群落的 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 主角（化身）在那裡。`net` 的 id 有三種（暫定，W97）：網內街區（`block`，照舊比主角的所在街區）、固定子網（內容種類 `net_map`，見下面）、群落（有 `colony` 的 `net_site`）；撞名是載入錯誤。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。固定子網與群落可以寫 `floor`（從 1 起，前面接的生成路線不算），網內街區不能寫 `floor`、`marker`。**暫定：M6-sites 做（新增內容種類「固定子網」，手做的網內地圖，有自己的 id）** |
 | `npc` | `{ where: "npc", npc: "<npc id>" }` | 跟著人走：那位 NPC 此刻所在的地方（照她的日子），或她在隊上時任何地方。路線與時段寫在條件的 `hours`／`weekday` 裡，不另寫 |
+
+**地點的內容種類**（暫定，M6-sites；依據 ADR 0021 W93～W113。任務點的 `at` 指到的那三種地方各有一種內容。三種都是「`map` 指一張 `special_map`，樓層就是那張地圖的 `sheets`」的慣例：載入時查 `at` 的 `floor`、`marker` 就查這張地圖）：
+
+| 內容種類 | 欄位概要 |
+|---|---|
+| `site`（要地） | `id`、`name`、`district`、`grade`（1～5）、`owner?`（勢力）；`map`（`special_map` 的 id，`kind: site`）；`floors`（`[{ id, name, access? }]`，和地圖的 `sheets` 一一對應、同順序；`access` 只存、M6 不讀）；`entries`（`[{ id, name, from, land, requires?, fight? }]`：`from` 是街上的 `{ block, facility }` 或另一處要地的 `{ site, floor, at }`（地下通道），`land` 是 `{ floor, at }`，`at` 是那一層的一個 `E`；`fight` 是先打一場才進得去）；`guards?`（每一層每個 `G` 標記的敵人）；`memory?`（記憶旗標的名字，旗標是 `site:<id>:<事>`，由事件寫、入口的 `requires` 讀）。入口「至少兩種、其中一種不用打」是載入警告，不擋 |
+| `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`kind: area`，2～4 張）；`entrance`（`{ block, facility }`）；`requires?`；`light`（`dark` \| `lit` \| `night`）；`refresh`（`{ mode: never \| leave \| days, days? }`）；`encounters`、`traps`、`caches`（鍵是版面上 `M`、`P`、`L` 標記的 `kind`：遭遇 `{ foes, faction?, cover? }`、陷阱 `{ name?, check?, fail, fight? }`、藏貨 `{ give }` 或 `{ table }`）。版面另有安全點 `R`、入口 `E`（只在第 1 層） |
+| `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設智識＋調查）、`light_if`（有光的條件，預設帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離入口、樓梯、安全點的距離下限） |
+| `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度）；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭 |
+
+- **地圖實例的 `place`**（暫定，W96）：要地、任務區域、固定子網、群落開出來的地圖實例帶 `place: { where: "site" | "area" | "net", id, sheets }`，`sheets` 是這個地點的樓層（照順序，是實例的圖的子集；固定子網前面接的生成路線不算）。「人在哪」只有兩個來源：`state.location`（街區、網內街區）與地圖實例的 `place`；`at` 的 `site`、`area`、固定子網只比後者。人在要地裡時 `state.location` 不變（還是門外的街區），所以 `block`、`bridge` 的任務點只在街區地圖上列出來。
+- **`site`、`area`、`net_map` 是 M6-sites 做的**（暫定）：載入時 `at` 查得到才收；拿掉那個功能時，`at` 寫了這幾種的任務點照載入慣例擋下（查不到要地／區域／固定子網）。不在這幾個種類裡的地方（店、會館、船、廳）一律寫 `block` 加 `facility`。
 
 **動作的欄位**（每一種 `kind` 一組；任務點最多一個動作，「A → B」的寫法拆成兩個任務點，第二點的 `requires` 讀第一點立的旗標）：
 
@@ -1791,7 +1803,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 - **載入檢查分兩段**（暫定，M6-quest；ADR 0021 W21）：`load` 階段（內容種類的 `validate`）**只查寫法與格式**，不碰別的內容；`ready` 階段（所有內容與功能都登記好之後）才查**引用**——npc、敵人、委託、區、街區、基本功、計數器、效果種類、`missable.closed_by` 的旗標有沒有人寫、可重複事件的 `counters`。`ready` 有任何一條錯就丟 `ContentError`，**整批擋下**；訊息點名「quest/<線 id>：」與欄位路徑。
 - **走不完與開不了**：同一條線的 `complete` 走不到（沒有任何任務點的結果走得到 `complete`，旗標只有這條線自己寫的要等前面的任務點寫出來）是**錯誤**；任務點永遠開不了（`requires` 讀的旗標只有後面的任務點才寫得出來，互相等待沒有入口）是**警告**。
 - **推超過一半的警告怎麼讀**：以任務點為單位，每個任務點對每個計數器取最大的正推量與最大的負推量（同一個任務點的不同分支取最大，不相加），一條線把這些沿路加總；某個方向合計超過 `(max − min) / 2` 就警告。例：`wall` 是 −6～12，範圍 18，一半是 9；一條線一路推到 +10 會警告。它只是提醒「一條線不該一個人決定結局」，不擋。
-- **`at` 的 `site`、`area`、固定子網**要等 M6-sites 才有（暫定）：現在 `at` 寫了這三種會被擋（`placeProblems` 查不到），內容先用 `block`、`bridge`、`npc`。
+- **`at` 的 `site`、`area`、固定子網**（暫定，M6-sites 做）：`placeProblems` 查內容種類 `site`、`area`、`net_map`（與有 `colony` 的 `net_site`），查得到才過；`floor` 要是那張地圖的第幾張或某一張的 id，`marker` 要在那一層的 `cells` 裡、而且要和單一的 `floor` 一起寫。不在這些種類裡的地方改寫 `block` 加 `facility`。
 - **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7**，到時表的寫法才照字面生效。警告兩邊都照舊，收但列出來。
 - 存檔載入時的檢查另見 14.10 節的 `orphans` 與 14.8 節的重新夾值。
 - 內建內容與世界包疊加後才檢查一次；世界包可以整條覆寫一條內建的線（同 `id`），覆寫後旗標的讀寫關係重新算。

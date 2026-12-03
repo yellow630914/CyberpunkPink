@@ -127,12 +127,17 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   }
   run.say(`輪到 ${unitTag(u)}。`, 'turn', { unit: u.id, round: b.round })
   // 遠端操控（掛點 turn.control；M4-core-gaps 第 14 項）：這一回合由敵方 AI 替他做，回合結束時還原（advance）
-  const ctl: { puppet?: boolean; why?: string } = {}
+  // AI 接手（out.auto；M6-core-gaps，殘響接手 W106）：這一回合由 AI 替他打、敵我照舊（u.autopilot）。傀儡優先；本來就是 ai 的不做事、不說話
+  const ctl: { puppet?: boolean; auto?: boolean; why?: string } = {}
   run.k.battle.emit('turn.control', { run, unit: u, out: ctl })
   if (ctl.puppet && !u.out) {
     u.puppet = { control: u.control, ...(ctl.why ? { why: ctl.why } : {}) }
     u.control = 'ai'
     run.say(`${unitTag(u)} ${ctl.why ?? '的身體不聽使喚，被遠端操控了這一回合'}。`, 'status', { unit: u.id, puppet: true }, u)
+  } else if (ctl.auto && !u.out && u.control !== 'ai') {
+    u.autopilot = { control: u.control, ...(ctl.why ? { why: ctl.why } : {}) }
+    u.control = 'ai'
+    run.say(`${unitTag(u)} ${ctl.why ?? '這一回合由 AI 接手'}。`, 'status', { unit: u.id, auto: true }, u)
   }
   // 回合進行中：從這裡到 advance 把計時數完為止，他給自己的 own_turn_end 不算這個回合的結束（run.skipsOwnTurnEnd）
   b.acting = u.id
@@ -149,10 +154,14 @@ export function advance(run: BattleRun): void {
       // 失去回合的那一個（beginTurn 記在 run.skippedTurn）：turn.end 帶 lost: true
       if (!cur.out) run.k.battle.emit('turn.end', { run, unit: cur, ...(run.skippedTurn === cur.id ? { lost: true } : {}) })
       tickStatuses(run, 'turn_end', cur.id)
-      // 被遠端操控的回合到這裡結束：操縱的人還原
+      // 被遠端操控、由 AI 接手的回合到這裡結束：操縱的人還原（只一回合）
       if (cur.puppet) {
         cur.control = cur.puppet.control
         delete cur.puppet
+      }
+      if (cur.autopilot) {
+        cur.control = cur.autopilot.control
+        delete cur.autopilot
       }
     }
     delete run.skippedTurn

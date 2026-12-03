@@ -627,6 +627,12 @@ export function battleProblems(b: unknown): string[] {
     if (!Array.isArray(raw.weapons) || !Array.isArray(raw.statuses) || !isRecord(raw.uses)) p.push(`units.${id}：要有 weapons、statuses、uses`)
     // 掛著的機體（M6-core-hull）：耐久、停機與開艙、被打掉的武器、saved 的形狀（hullStateProblems）
     if (raw.hull !== undefined) for (const x of hullStateProblems(raw.hull)) p.push(`units.${id}：機體（hull）${x}`)
+    // 這一回合被遠端操控（puppet）或由 AI 接手（autopilot；M6-core-gaps）：記著的原本操縱者是 player 或 ai，why 選填、非空字串
+    for (const key of ['puppet', 'autopilot'] as const) {
+      const v = raw[key]
+      if (v === undefined) continue
+      if (!isRecord(v) || (v.control !== 'player' && v.control !== 'ai') || (v.why !== undefined && !(typeof v.why === 'string' && v.why.length > 0))) p.push(`units.${id}：${key} 要是 { control: player 或 ai, why?: 非空字串 }`)
+    }
     // 義體的清單：每一件要有種類與名字（失效與超頻照種類找狀態）；contract 要是布林值
     if (raw.implants !== undefined) {
       if (!Array.isArray(raw.implants)) p.push(`units.${id}：implants 要是義體的陣列`)

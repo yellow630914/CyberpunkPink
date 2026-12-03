@@ -232,6 +232,11 @@ export interface BattleUnit {
    */
   puppet?: { control: 'player' | 'ai'; why?: string }
   /**
+   * 這個回合由 AI 接手（掛點 turn.control 的 out.auto；M6-core-gaps，殘響接手 W106）：記著本來是誰操縱（回合結束時還原）。
+   * 和 puppet 不一樣：敵我不變（hostileSide 只看 puppet），AI 照他自己這一方打。本來就是 ai 的單位不會有這個欄位；同一回合 puppet 優先
+   */
+  autopilot?: { control: 'player' | 'ai'; why?: string }
+  /**
    * 現在鎖定誰（M4 收尾修正批）：AI 這一步挑的目標的單位 id（先挑要打誰，再挑做什麼；真的送出的行動有指定單位時以那個為準）。玩家的單位不寫。
    * 敵人的雙形象看它：名牌與形象跟著鎖定的人換（features/enemies 的 unitFormView）。目標退出之後這個欄位還留著，讀的人自己看那個單位還在不在。
    */

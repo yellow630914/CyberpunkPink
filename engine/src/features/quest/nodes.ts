@@ -1,0 +1,194 @@
+// L6 功能 quest：任務點的讀法（M6-quest-run；DATA 14.4、14.5；dev/adr/0021 第四節、W22、W23、W29、W35）。
+// 把資料裡的一個任務點「編譯」成執行器要的樣子（條件、結果、選項、隊友、標籤），算「這一點現在開不開著」「站的地方對不對」「還缺哪些隊友」。
+// 都是純函式，不改狀態。轉換用 convert.ts 那一份（載入檢查與執行器同一套）；編譯的結果照核心與任務點物件快取（內容載入之後不會變）。
+
+import type { Condition, ContentEntry, GameState, Kernel } from '../../core'
+import { isRecord, isStreetMapKind, placeMatch, tagsAllowed } from '../../core'
+import type { ExtraOutcome, Outcome } from './convert'
+import { convertExtra, convertOutcome, convertRequires, outcomeFlags, requiresWhy } from './convert'
+import { blockedFlags, nodeBlocked } from './exclusive'
+import { deadlineGate, deadlineOf } from './deadline'
+import type { Deadline } from './deadline'
+import type { ActiveQuest, QuestEntry } from './model'
+
+export type Raw = Record<string, unknown>
+
+/** 任務點與選項可以接的動作（DATA 14.4）。 */
+export const ACTION_KINDS = ['check', 'combat', 'netfight', 'opinion', 'commission'] as const
+export type ActionKind = (typeof ACTION_KINDS)[number]
+
+/** 動作要的玩法沒有裝時給玩家看的原因。 */
+export const NO_PLAY = '這一步要的玩法沒有裝。'
+/** 內海戰鬥的任務點：netcombat 沒有「由活動單獨開一場」的入口（M6-quest-run 回報），先灰掉。 */
+export const NO_NETFIGHT = '這一步的內海戰鬥還沒有入口。'
+/** 傳奇終幕的 variants 由 M6-legend 做。 */
+export const NOT_YET = '這一步還沒有做好。'
+
+export interface CompiledOption {
+  raw: Raw
+  label: string
+  requires: Condition[]
+  allies: string[]
+  tags: string[]
+  success?: Outcome
+  fail?: Outcome
+  alt?: Outcome
+  extra: Array<ExtraOutcome & { tags: string[] }>
+  /** 接的動作（沒接是 null） */
+  action: ActionKind | null
+  /** 這個選項寫得出來的旗標（success、fail、alt、extra 的聯集） */
+  flags: string[]
+}
+
+export interface CompiledNode {
+  raw: Raw
+  id: string
+  title: string
+  kind: string
+  requires: Condition[]
+  allies: string[]
+  tags: string[]
+  success?: Outcome
+  fail?: Outcome
+  alt?: Outcome
+  extra: Array<ExtraOutcome & { tags: string[] }>
+  options: CompiledOption[]
+  /** 這一點寫得出來的旗標（node 的 success、fail、alt、extra 的聯集；choice 看各選項） */
+  flags: string[]
+  deadline: Deadline | null
+}
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const textList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) : [])
+
+export const nodeList = (entry: QuestEntry): Raw[] => (Array.isArray(entry.nodes) ? entry.nodes.filter(isRecord) : [])
+export const findNode = (entry: QuestEntry, id: string): Raw | undefined => nodeList(entry).find((n) => n.id === id)
+export const titleOfNode = (n: Raw): string => (isText(n.title) ? n.title : String(n.id ?? ''))
+export const titleOfEntry = (e: ContentEntry & { title?: unknown }): string => (isText(e.title) ? e.title : e.id)
+
+const cache = new WeakMap<Kernel, WeakMap<object, CompiledNode>>()
+
+function outcomeOf(k: Kernel, raw: unknown): Outcome | undefined {
+  return raw === undefined ? undefined : convertOutcome(k, raw, { refs: false }).outcome
+}
+
+function extrasOf(k: Kernel, raw: unknown): CompiledNode['extra'] {
+  if (!Array.isArray(raw)) return []
+  return raw.map((e) => ({ ...convertExtra(k, e, { refs: false }).extra, tags: isRecord(e) ? textList(e.tags) : [] }))
+}
+
+function unionFlags(parts: Array<Outcome | undefined>, extras: CompiledNode['extra']): string[] {
+  const out = new Set<string>()
+  for (const o of [...parts, ...extras.map((e) => e.outcome)]) if (o) for (const f of outcomeFlags(o)) out.add(f)
+  return [...out]
+}
+
+/** 一個任務點編譯好的樣子（轉換不會丟錯：壞的欄位當成沒有，載入檢查早就擋掉了）。 */
+export function compiledNode(k: Kernel, node: Raw): CompiledNode {
+  let per = cache.get(k)
+  if (!per) cache.set(k, (per = new WeakMap()))
+  const hit = per.get(node)
+  if (hit) return hit
+  const options: CompiledOption[] = (Array.isArray(node.options) ? node.options.filter(isRecord) : []).map((o) => {
+    const extra = extrasOf(k, o.extra)
+    const action = ACTION_KINDS.find((a) => o[a] !== undefined) ?? null
+    const success = outcomeOf(k, o.success), fail = outcomeOf(k, o.fail), alt = outcomeOf(k, o.alt)
+    return {
+      raw: o, label: String(o.label ?? ''), requires: convertRequires(k, o.requires, { refs: false }).conditions, allies: textList(o.allies), tags: textList(o.tags),
+      ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, action, flags: unionFlags([success, fail, alt], extra),
+    }
+  })
+  const extra = extrasOf(k, node.extra)
+  const success = outcomeOf(k, node.success), fail = outcomeOf(k, node.fail), alt = outcomeOf(k, node.alt)
+  const flags = node.kind === 'choice'
+    ? [...new Set(options.flatMap((o) => o.flags))]
+    : unionFlags([success, fail, alt], extra)
+  const c: CompiledNode = {
+    raw: node, id: String(node.id ?? ''), title: titleOfNode(node), kind: String(node.kind ?? ''), requires: convertRequires(k, node.requires, { refs: false }).conditions,
+    allies: textList(node.allies), tags: textList(node.tags), ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, options, flags,
+    deadline: node.deadline === undefined ? null : deadlineOf(k, node.deadline),
+  }
+  per.set(node, c)
+  return c
+}
+
+// ---- 這一點現在開不開著（W29、W30、W35） ----
+
+export type Availability =
+  | { open: true }
+  | { open: false; why: 'done' | 'closed' | 'excluded' | 'stalled' | 'requires' | 'deadline'; reason: string }
+
+/**
+ * 一個任務點現在開不開著：線在進行（呼叫的人給 active）、這一點沒有 done 或 closed、線的題材沒被關（W35）、沒被互斥或可錯過關掉（W29）、
+ * requires 成立、期限讓它開著（W30）。不開著回傳原因（一句完整的話；excluded 是永久的，由 sweep 寫成 closed）。
+ */
+export function availability(k: Kernel, state: GameState, entry: QuestEntry, a: ActiveQuest, node: Raw, blocked?: ReadonlySet<string>): Availability {
+  const c = compiledNode(k, node)
+  const st = a.nodes[c.id]
+  if (st === 'done') return { open: false, why: 'done', reason: '這一步已經做完了。' }
+  if (st === 'closed') return { open: false, why: 'closed', reason: '這一步已經錯過了。' }
+  if (!tagsAllowed(state.rules, entry.tags)) return { open: false, why: 'stalled', reason: '這條任務線的題材被你的內容篩選關掉了。' }
+  if (nodeBlocked(entry, c, state, blocked ?? blockedFlags(entry, state))) return { open: false, why: 'excluded', reason: '這一步已經錯過了。' }
+  const why = requiresWhy(k, state, c.requires, '現在還不到這一步的時候。')
+  if (why) return { open: false, why: 'requires', reason: why }
+  if (c.deadline) {
+    const gate = deadlineGate(k, state, a, c.id, c.deadline)
+    if (gate !== 'ok') return { open: false, why: 'deadline', reason: gate === 'expired' ? '這一步的期限過了。' : '這一步還沒有開始。' }
+  }
+  return { open: true }
+}
+
+// ---- 站的地方、隊友、玩法有沒有裝 ----
+
+/** 隊友還沒到齊：缺的 id（不在 state.party 的）。 */
+export function alliesMissing(state: GameState, allies: readonly string[]): string[] {
+  return allies.filter((id) => !state.party.includes(id))
+}
+
+export function alliesReason(k: Kernel, missing: readonly string[]): string {
+  const name = (id: string): string => {
+    const e = k.content.hasKind('npc') ? (k.content.get('npc', id) as (ContentEntry & { name?: unknown }) | undefined) : undefined
+    return isText(e?.name) ? e.name : id
+  }
+  return `要帶著${missing.map(name).join('、')}。`
+}
+
+const npcHere = (k: Kernel, state: GameState, npc: string): boolean =>
+  k.conditions.kinds().includes('npc_here') && k.conditions.test({ kind: 'npc_here', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+
+/**
+ * 人現在站的地方對得上這一點的 at 嗎（W22）。沒寫 at 是哪裡都行（只算街區地圖）。
+ * block、bridge 只在街區地圖上對（isStreetMapKind；W95：人在要地、委託、網內時 state.location 還是門外的街區，不擋的話每一層都會冒出街區的任務）；
+ * npc 用條件 npc_here 或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch（要地與任務區域由 M6-sites 補，這裡不寫死到不了）。
+ */
+export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: unknown): boolean {
+  if (at === undefined) return isStreetMapKind(mapKind)
+  if (!isRecord(at)) return false
+  if (at.where === 'npc') {
+    const npc = typeof at.npc === 'string' ? at.npc : ''
+    return npc !== '' && (state.party.includes(npc) || npcHere(k, state, npc))
+  }
+  if ((at.where === 'block' || at.where === 'bridge') && !isStreetMapKind(mapKind)) return false
+  return placeMatch(state, at as unknown as Parameters<typeof placeMatch>[1])
+}
+
+/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 沒有入口；commission 的 variants 還沒做；其餘一定有。沒問題是 null。 */
+export function playBlock(k: Kernel, kind: string | null, raw?: Raw): string | null {
+  if (kind === 'opinion' || kind === 'commission') {
+    if (!k.activity.get(kind)) return NO_PLAY
+    if (kind === 'commission' && raw && raw.variants !== undefined) return NOT_YET
+  }
+  if (kind === 'netfight') return NO_NETFIGHT
+  return null
+}
+
+/** 這個任務點的動作種類（choice 是 null，動作在選項上）。 */
+export const nodeAction = (c: CompiledNode): ActionKind | null => ((ACTION_KINDS as readonly string[]).includes(c.kind) ? (c.kind as ActionKind) : null)
+
+/** choice 的選項現在看得到嗎（requires、allies、自己的標籤都過、沒被互斥關掉）；看不到的不出現。 */
+export function optionVisible(k: Kernel, state: GameState, o: CompiledOption, blocked: ReadonlySet<string>): boolean {
+  if (requiresWhy(k, state, o.requires) !== null) return false
+  if (alliesMissing(state, o.allies).length > 0) return false
+  if (!tagsAllowed(state.rules, o.tags)) return false
+  return !o.flags.some((f) => blocked.has(f))
+}

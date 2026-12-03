@@ -234,6 +234,20 @@ export interface ActiveQuest {
   clocks: Record<string, number>
   /** 傳奇的版本（M6-legend）：任務點 id → 版本 id */
   picked: Record<string, string>
+  /** 期限已經處理過的任務點 id → 處理時的總分鐘（M6-quest-run；沒有就省略這個欄位） */
+  expired?: Record<string, number>
+  /** 進到這一點時已經套過 dress 的任務點 id（M6-quest-run；沒有就省略這個欄位） */
+  dressed?: string[]
+}
+/** 開著的任務點視窗（M6-quest-run）：一個任務點一個視窗；wait 是已經開了戰鬥、輿論戰或委託、等它交回結果。 */
+export interface QuestWindow {
+  quest: string
+  node: string
+  step: 'open' | 'wait'
+  /** choice 選了的選項 label（wait 時才有） */
+  option?: string
+  /** wait 時開出去的活動種類 */
+  launched?: string
 }
 export interface DoneQuest { ending: string; day: number; picks: Record<string, string> }
 export type ClosedWhy = 'missed' | 'expired' | 'failed'
@@ -256,6 +270,8 @@ export interface QuestStore {
   posted: Record<string, number>
   /** 日誌的流水號 */
   seq: number
+  /** 開著的任務點視窗；沒有視窗就沒有這個欄位 */
+  window?: QuestWindow
 }
 
 export const emptyStore = (): QuestStore => ({ active: {}, done: {}, closed: {}, log: [], counter_log: [], orphans: [], skipped: {}, posted: {}, seq: 0 })
@@ -270,11 +286,19 @@ const LOG_KINDS: readonly string[] = ['start', 'node', 'ending', 'closed', 'dead
 
 function readActive(v: unknown): ActiveQuest | null {
   if (!isRecord(v) || !isSafeInt(v.since)) return null
+  const expired = numMap(v.expired)
+  const dressed = Array.isArray(v.dressed) ? v.dressed.filter((x): x is string => typeof x === 'string') : []
   return {
     since: v.since, via: typeof v.via === 'string' ? v.via : 'auto',
     nodes: Object.fromEntries(Object.entries(recordOf(v.nodes)).filter(([, x]) => NODE_STATES.includes(x as string))) as ActiveQuest['nodes'],
     picks: textMap(v.picks), clocks: numMap(v.clocks), picked: textMap(v.picked),
+    ...(Object.keys(expired).length > 0 ? { expired } : {}), ...(dressed.length > 0 ? { dressed } : {}),
   }
+}
+
+function readWindow(v: unknown): QuestWindow | null {
+  if (!isRecord(v) || typeof v.quest !== 'string' || typeof v.node !== 'string' || (v.step !== 'open' && v.step !== 'wait')) return null
+  return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}) }
 }
 
 /** 存檔裡的任務線進度（乾淨的新物件，可以改了拿去寫；壞掉的單筆略過、不丟錯；沒有 ext.quest 是空的）。 */
@@ -312,6 +336,8 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
   s.skipped = numMap(raw.skipped)
   s.posted = numMap(raw.posted)
   s.seq = isSafeInt(raw.seq) ? raw.seq : s.log.reduce((m, x) => Math.max(m, x.seq), 0)
+  const w = readWindow(raw.window)
+  if (w) s.window = w
   return s
 }
 
