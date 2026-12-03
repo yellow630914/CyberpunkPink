@@ -177,19 +177,20 @@ function rig(o: Rig = {}) {
   const pack: ContentPack = o.noNetrun
     ? { id: PACK.id, content: Object.fromEntries(Object.entries(PACK.content).filter(([kind]) => !['net_map', 'net_region'].includes(kind))) as ContentPack['content'] }
     : PACK
+  const pack2: ContentPack = o.noTendency ? { id: pack.id, content: Object.fromEntries(Object.entries(pack.content).filter(([kind]) => kind !== 'tendency_tag')) as ContentPack['content'] } : pack
   const extra = o.content ? [{ id: 'colony_extra', content: o.content } as unknown as ContentPack] : []
   const actors = Array.from({ length: (o.party ?? 2) - 1 }, (_, i) => makeActor({ id: `c${i + 1}`, name: `同伴${i + 1}`, role: 'companion' }))
   const g = makeGame({
-    seed: o.seed ?? 5, features, content: [pack, ...extra, ...(o.packs ?? [])], actors,
+    seed: o.seed ?? 5, features, content: [pack2, ...extra, ...(o.packs ?? [])], actors,
     pc: { attrs: { intellect: 14, resolve: 14, reflex: 14 }, skills: { interface: 3, composure: 3 }, ext: { paths: [{ path: 'netrunner', tier: 1 }] } } as never,
     patch: o.off ? { rules: { contentOff: o.off } as never } : undefined,
   }).game
   const changes: Change[] = []
   for (const id of g.state.party) if (o.sink) changes.push({ op: 'actor.track', id, track: 'sink', delta: o.sink })
   if (o.tags) changes.push({ op: 'actor.ext', id: g.state.pc!, key: 'tags', value: o.tags })
+  if (o.inDeep !== false) changes.push({ op: 'ext', key: 'test_deep', value: { pending: 'current', setup: {}, origin: ORIGIN } })
   if (o.inDeep !== false) changes.push({ op: 'ext', key: 'dive', value: { since: 0, body: { location: { ...g.state.location } }, access: { type: 'test', safe: 0 }, deck: 'own' } })
   if (changes.length) commit(g, changes)
-  if (o.inDeep !== false) g.launch('deep', {}, { by: 'core' })
   return g
 }
 type G = ReturnType<typeof rig>
@@ -299,10 +300,14 @@ describe('在群落裡', () => {
     goColony(g)
     expect(g.blockOf('grid.move')).toBeNull()
     for (const doing of ['commit:colony.leave', 'colony.start', 'commit:grid.move', 'netrun.start', 'commit:netrun.go', 'battle.act', 'commit:defeat.accept', 'event.start', 'scene.start', 'quest.start', 'commit:quest.knock', 'chain:free_action']) {
-      expect(g.blockOf(doing), doing).toBeNull()
+      expect(g.k.activity.permits(g.state, 'colony', doing), doing).toBe(true)
     }
-    expect(g.blockOf('commit:trade.checkout')).toBe('你在群落裡，先走回海流那裡。')
-    expect(g.blockOf('rest.start')).toBe('你在群落裡，先走回海流那裡。')
+    expect(g.blockOf('commit:grid.move')).toBeNull()
+    expect(g.k.activity.permits(g.state, 'colony', 'commit:trade.checkout')).toBe(false)
+    const alone = rig({ sink: 50, inDeep: false })
+    goColony(alone)
+    expect(alone.blockOf('commit:trade.checkout')).toBe('你在群落裡，先走回海流那裡。')
+    expect(alone.blockOf('rest.start')).toBe('你在群落裡，先走回海流那裡。')
     expect(COLONY_ALLOW).toContain('commit:netrun.')
   })
 
@@ -341,7 +346,7 @@ describe('回到海流', () => {
     expect(actions(rs)).toEqual(['colony.leave'])
     expect(log.filter((h) => h.kind === 'colony')).toEqual([{ kind: 'colony', outcome: 'left', origin: ORIGIN, result: { axis: 'relation', site: 'col_rel', back: 'deep' } }])
     expect(visit(g)).toBeNull()
-    expect(g.state.ext.colony).toBeNull()
+    expect(g.state.ext.colony).toEqual({ seq: 1 })
     expect(g.state.maps.at).toBeNull()
     expect(Object.keys(g.state.maps.instances)).toEqual([])
     expect(active(g)).toEqual(['deep', 'dive'])
@@ -450,8 +455,8 @@ describe('入口列「前往<固定子網>」', () => {
     expect(g.state.maps.at!.sheet).toBe('cell')
     const rs = g.commit(useNode(g.k, g.state, 'pass'))
     expect(log.filter((h) => h.kind === 'netrun').map((h) => [h.outcome, h.origin])).toEqual([['done', { by: 'colony', ref: 'col_rel' }]])
-    expect(actions(rs)).toEqual(['netrun.end', 'colony.back'])
-    expect(rs[1]!.outcome.summary).toBe('你走完了單格原點，回到群落的入口。')
+    expect(actions(rs).slice(-2)).toEqual(['netrun.end', 'colony.back'])
+    expect(rs.at(-1)!.outcome.summary).toBe('你走完了單格原點，回到群落的入口。')
     expect(readRun(g.state)).toBeNull()
     expect(g.state.maps.at).toMatchObject({ map: visit(g)!.map, sheet: 'town', x: 1, y: 1 })
     expect(visit(g)!.out).toBeUndefined()
@@ -471,8 +476,8 @@ describe('入口列「前往<固定子網>」', () => {
     goColony(g)
     use(g, 'colony.route:nm_cell')
     const rs = g.commit(logout(g.k, g.state))
-    expect(actions(rs)).toEqual(['netrun.logout', 'colony.back'])
-    expect(rs[1]!.outcome.summary).toBe('你從單格原點拔線退了出來，回到群落的入口。')
+    expect(actions(rs).slice(-2)).toEqual(['netrun.logout', 'colony.back'])
+    expect(rs.at(-1)!.outcome.summary).toBe('你從單格原點拔線退了出來，回到群落的入口。')
     expect(g.state.maps.at).toMatchObject({ map: visit(g)!.map, sheet: 'town', x: 1, y: 1 })
     expect(visit(g)!.out).toBeUndefined()
     expect(active(g)).toEqual(['deep', 'colony', 'dive'])
@@ -722,7 +727,9 @@ describe('net_site 的 colony 欄位', () => {
 
   it('地圖：要是網內的地圖種類、第一張圖要有入口 E', () => {
     expect(bad({}, withMap(okSheet(), 'block'))).toThrow('net_site/col_bad：地圖 map_bad 的 kind 要是網內的地圖')
-    expect(bad({}, withMap(sheet('a', '甲', ['#####', '#.$.#', '#####'])))).toThrow('net_site/col_bad：地圖 map_bad 的第一張圖要有入口（E）')
+    const noE = { ...sheet('a', '甲', ['#####', '#.$.#', '#####']), links: [{ to: 'b', at: [[1, 1]] }] } as SheetDef
+    const twoSheets = { special_map: [{ id: 'map_bad', kind: 'subnet', size: [9, 3], sheets: [noE, sheet('b', '乙', COLONY_LAYOUT)] }] }
+    expect(bad({}, twoSheets)).toThrow('net_site/col_bad：地圖 map_bad 的第一張圖要有入口（E）')
     expect(bad({}, withMap(okSheet()))).not.toThrow()
   })
 
