@@ -278,3 +278,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M6-areas 留：SITES 15 節的 `hazard`、`alarm_minutes` 沒有工單接（M6-sites 說留給 areas／net-maps，areas 工單沒列）——M6-net-maps 接 `alarm_minutes`／`subnet`，`hazard` 收尾前定。舊介面垃圾滑道（ui/src/data/dungeon.ts）照測試 `chuteMap()` 的轉法搬成正式 area 內容——併進 M6-data-rules。長休、營地、週輪換、淹水、開關燈沒做（設計書已寫不做的照舊）。
 - M6-body 留：身材帶依勢力／職業加權（星旗豐腴 ×2 等）沒做——併進 M6-data-rules 或收尾定。
 - M6-dress 留：(a) trade、craft 賣／改造前要呼叫 `itemLockBlock`（收納與鎖住的衣物擋不到）——併進 M6-data-rules 前的小修或收尾；(b) `dress_lock` 暫存 `ext.gear.dress_lock`，和 npcLife 三鍵一起搬進核心 `SaveRules`（cpp-architect）；(c) quest 的 outcome `dress` 要帶 `quest`／`node` 才放得開 `until: node`；(d) 夥伴離隊時衣物鎖跟著角色走——M6-partner-work 處理。
+- 收尾要使用者定：契約規矩指定服裝要不要補抗拒流程（設計書原寫「抗拒成功就不鎖、強制才鎖」，實作一律鎖）。
