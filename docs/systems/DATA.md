@@ -1443,6 +1443,7 @@
 | `states` | 八列（下） | 海況 d8，每進一個海域擲一次。一到二十列，擲的是 1～列數；每列 `{ id, name?, effects }`，`id` 不能重複 |
 | `sediment` | 六列（下） | 沉積 d6，**恰好六列**：每列 `{ sea?: true, items?: [物品 id], name? }`，`sea: true`（取這個海域的 `deep_sea.sediment`）與 `items`（物品 id；查不到的略過）至少寫一個 |
 | `grade_by_depth` | `[4, 4, 5]` | 敵人的等級（1～5）照深度：第 1 項是深度 1，往後的深度用最後一項 |
+| `terrain` | 物件，八種地形的數字（M6-deep-seas），每個鍵都不必填，資料只蓋寫了的鍵，不認得的鍵是載入錯誤。鍵、預設、範圍：`tether_hit` 1（0～6，相鄰協助的命中加成）；`warm_load` 2（0～20，每輪雙方加的感載）、`warm_cooling_pct` 50（0～100，每回合感載消退減掉百分之幾）；`silent_sight` 1（1～9，視野半徑）、`silent_far` 3（2～4，距離到這個數字以上吃懲罰）、`silent_hit` 2（0～6，命中減幾點）、`silent_exit_load` 10（0～50，離開海域加的感載）；`shape_limit` 3（1～10，累到幾處）、`shape_sink` 2（0～20，到了之後的沉溺）、`shape_marks`（文字陣列，預設「一圈花紋」「一對鰭」「換一個顏色」）；`wardrobe_value` 4（0～10，風格值）、`wardrobe_check` 2（0～6，檢定加成）、`wardrobe_sink` 1（0～20，每場戰鬥結束的沉溺）、`wardrobe_styles`（文字陣列，預設「舞衣」「制服」「睡袍」「禮服」）、`wardrobe_skills`（預設 `['perform']`）、`wardrobe_tags`（預設 `['social']`）；`mirror_share` 0.5（0～1，鏡面的鏈路比例）、`mirror_roll` 2（0～6，d6 擲到這個數字以下多一場倒影）、`mirror_foe` `en_deep_reflection`（倒影的敵人 id，有鏡潮的海域而查不到是載入錯誤）。文字陣列都是 1～20 個文字 |
 
 海況的 `effects` 只收下面這些鍵（寫別的是格式錯誤；AI 與資料都寫不出別的）：
 
@@ -1465,14 +1466,14 @@
 |---|---|
 | `id`、`name` | `name` 必填（海域的名字，CYBERSPACE 8.6 節的表） |
 | `axis` | `relation`、`sense`、`body`、`look` 其中一個；碎片的 `costume` 也收，等於 `look`，`rel` 等於 `relation` |
-| `terrain?` | 一個物件（地形的鍵）。⚠ M6-deep-seas 實作中：M6-deep 只檢查它是不是物件，不解讀八種地形 |
+| `terrain?` | 一個物件，封閉的八個鍵：`tether`、`call`、`warm`、`silent`、`shape`、`pollen`、`wardrobe`、`mirror`；值只能是 `true`，其他寫法（`false`、不認得的鍵、不是物件）是載入錯誤。寫了哪幾個，這個海域就有哪幾種地形（CYBERSPACE 8.6 節「地形的實作」） |
 | `sediment?` | 這個海域特有的沉積：物品 id，或物品 id 的陣列（沉積 d6 的 1～2 列取這裡） |
 | `habit?` | 戰敗時帶回的習慣標籤（小寫英數與 `_ . : -`），狀況寫成 `habit:<標籤>` |
 | `creatures?` | 這個海域住著的深海的生物：敵人 id 的陣列（每場遭遇不是碎片時從這裡抽） |
 
 載入後的檢查（`ready`）：`sediment` 與海域的物品 id、`bosses` 與 `creatures` 的敵人 id 要在內容裡（那一種內容有人定義才查）；效果 `deep_sediment` 要已登記。效果 `deep_sediment`（`ai: false`，只有內建的來源收）不收別的欄位，站的那一格擲一份沉積（8.6 節「沉積怎麼擲」）。
 
-**一趟潛水的狀態 `state.ext.deep`**（只經由報告裡的 `ext` 變更寫）：`{ run?, seq, last? }`。`seq` 是開過幾趟（`run.id` 是 `d<seq>`）；`last` 是上一趟怎麼結束的 `{ how: 'surface' | 'logout' | 'defeat', depth, seas, since }`（`deep.end` 讀它）。`run`（有它活動 `deep` 就進行中，order 52）：`{ id, since, depth, seas, sea, state, layer, map?, net?, boss, float1, seed, pending?, leaving? }`——`depth` 現在的深度；`seas` 走過的海域（含現在的）；`sea`、`state` 現在的海域與海況；`layer` 第幾層（1 或 2）；`map`、`net` 這個海域的網內地圖實例與行程 id；`boss` 這個海域的首領（`whale`、`vortex`）；`float1` 第一層有沒有浮點；`seed` 這個海域用的固定亂數；`pending: 'current'` 海域走完、等著三選一；`leaving: 'surface'` 已要求網內行程收掉（站上浮點）。八種地形（M6-deep-seas）會把自己的記錄接在 `run` 後面。
+**一趟潛水的狀態 `state.ext.deep`**（只經由報告裡的 `ext` 變更寫）：`{ run?, seq, last? }`。`seq` 是開過幾趟（`run.id` 是 `d<seq>`）；`last` 是上一趟怎麼結束的 `{ how: 'surface' | 'logout' | 'defeat', depth, seas, since }`（`deep.end` 讀它）。`run`（有它活動 `deep` 就進行中，order 52）：`{ id, since, depth, seas, sea, state, layer, map?, net?, boss, float1, seed, pending?, leaving? }`——`depth` 現在的深度；`seas` 走過的海域（含現在的）；`sea`、`state` 現在的海域與海況；`layer` 第幾層（1 或 2）；`map`、`net` 這個海域的網內地圖實例與行程 id；`boss` 這個海域的首領（`whale`、`vortex`）；`float1` 第一層有沒有浮點；`seed` 這個海域用的固定亂數；`pending: 'current'` 海域走完、等著三選一；`leaving: 'surface'` 已要求網內行程收掉（站上浮點）。八種地形（M6-deep-seas）把自己的記錄接在 `run` 後面，離開海域時清掉：`tether`（`[甲, 乙]`，這一層繫在一起的兩個角色 id）、`call`（`{ ids }`，這一層被聲音帶走的人）、`costume`（`{ 角色 id: { style, value } }`，臨時外觀）、`mirror`（`{ 圖的 id: [[甲端節點, 乙端節點], …] }`，鏡面的鏈路）、`left`（離開海域的效果已做過，去群落之後再離開不做第二次）。另外 `state.ext.deep.marks`（`{ 角色 id: [每一處外觀的文字] }`，軟珊瑚原的塑形累計）與 `run` 平行，不隨一趟結束與離開海域清掉，只經 `deep.reset_shape` 重設。
 
 活動 `deep` 的 `start` 收 `{ from: 'wall' }`（沉船帶過牆之後發）；報告（kind `netrun`）：`deep.sea`（進一個海域）、`deep.choice`（三選一）、`deep.surface`（浮點上浮）、`deep.end`（這一趟結束）。每個海域開一次 netrun：`setup` 是 `{ region（整筆）, grade（照深度）, seed, layers: ['海域的外圍', '海域的中心'], layer_counts }`（第一層 `safe` 有浮點才 1、海況 `person` 時 `person` 1；第二層 `safe` 1），`origin` 是 `{ by: 'deep', ref: <run.id>, ext.deep }`。觸發點 `deep_sea`（範圍 `net`）的 `where`：`{ face: 'net', region, sea, state, depth, passing_ai? }`。
 
