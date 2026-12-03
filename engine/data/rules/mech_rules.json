@@ -1,0 +1,166 @@
+[
+  {
+    "id": "default",
+    "activate_ap": 3,
+    "release_ap": 1,
+    "hatch_ap": 2,
+    "charge_ap": 1,
+    "armor_cap": 8,
+    "break_load": 15,
+    "ally_max": 2,
+    "fist": {
+      "dice": 2,
+      "type": "physical"
+    },
+    "em_step": 1,
+    "backlash_min": 10,
+    "backlash_max": 75,
+    "full_ap": 1,
+    "full_backlash": 75,
+    "part": {
+      "leg": 1,
+      "sensor": 0,
+      "sensor_hit": -3
+    },
+    "heavy_turns": -1,
+    "hatch_dc": [
+      10,
+      13,
+      16,
+      19,
+      22
+    ],
+    "advanced": [
+      "mech.charge",
+      "mech.fire"
+    ],
+    "eject_chance": 50,
+    "pilot": {
+      "hp": 0.7,
+      "dmg": 0.8
+    },
+    "pilot_path": "pilot",
+    "formation": "sk_pilot_formation",
+    "formation_name": "編隊",
+    "copilot_skill": "sk_pilot_resonant_pilot",
+    "copilot_ap": 1,
+    "copilot_fire_ap": 2,
+    "twin_seat_ap": 1,
+    "repair_base": [
+      150,
+      500,
+      1600,
+      6000,
+      19000
+    ],
+    "repair_per": 0.08,
+    "upkeep_base": [
+      250,
+      700,
+      2400,
+      7800,
+      25000
+    ],
+    "upkeep_rate": 0.25,
+    "upkeep_order": 10,
+    "owed_cut": 5,
+    "owed_max": 15,
+    "rack_mult": 0.5,
+    "shop_mult": 1,
+    "factory_mult": 1.5,
+    "hours_per_20": {
+      "rack": 8,
+      "shop": 4,
+      "factory": 2
+    },
+    "fail_hours": 8,
+    "check_dc": {
+      "base": 10,
+      "per_grade": 2
+    },
+    "overhaul": {
+      "mult": 2,
+      "days_shop": 3,
+      "days_self": 7,
+      "parts": [
+        "actuator",
+        "power",
+        "neuron"
+      ],
+      "weapon_pct": 0.2
+    },
+    "upgrade": {
+      "mult": 3,
+      "days_shop": 3,
+      "days_self": 7,
+      "parts": [
+        "plate",
+        "actuator",
+        "power"
+      ]
+    },
+    "patch": {
+      "hp": 10,
+      "minutes": 60
+    },
+    "refit_minutes": {
+      "weapon": 120,
+      "plate": 60,
+      "aux": 60
+    },
+    "plate_hp": [
+      3,
+      4,
+      5,
+      6
+    ],
+    "cap_mult": 0.4,
+    "elite_hp": [
+      110,
+      130,
+      167,
+      207,
+      250
+    ],
+    "aux": {
+      "sensor_hit": 1,
+      "actuator_evade": 1,
+      "power_turns": 1,
+      "neuron_backlash": 5
+    },
+    "overspec_trait": "overspec",
+    "locked_brands": [
+      "hizakura"
+    ],
+    "reframe_sell": 0.5,
+    "reframe_minutes": 240,
+    "routes": {
+      "yard": {
+        "pool": [],
+        "count": 3,
+        "max_grade": 3,
+        "price_mult": 0.5,
+        "rep_min": 1
+      },
+      "retire": {
+        "pool": [],
+        "max_grade": 3,
+        "price_mult": 6,
+        "quarter_days": 91,
+        "rep_min": 2,
+        "affinity_min": 40,
+        "guarantors": []
+      },
+      "auction": {
+        "start_mult": 3,
+        "skill": "negotiate",
+        "dc": 14,
+        "max_discount": 0.2,
+        "hostility": 10,
+        "days": 7,
+        "max_open": 3
+      },
+      "exclude": []
+    }
+  }
+]

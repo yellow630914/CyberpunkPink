@@ -1,0 +1,70 @@
+[
+  {
+    "id": "cs_mop_1",
+    "kind": "construct",
+    "class": "hack",
+    "name": "程式「拖把」",
+    "series": "cs_mop",
+    "grade": 1,
+    "brand": "doujin",
+    "legal": "banned",
+    "price": 160,
+    "slots": 1,
+    "admin": {
+      "wipe": {
+        "amount": 8
+      }
+    }
+  },
+  {
+    "id": "cs_mop_2",
+    "kind": "construct",
+    "class": "hack",
+    "name": "程式「拖把」",
+    "series": "cs_mop",
+    "grade": 2,
+    "brand": "doujin",
+    "legal": "banned",
+    "price": 520,
+    "slots": 1,
+    "admin": {
+      "wipe": {
+        "amount": 10
+      }
+    }
+  },
+  {
+    "id": "cs_mop_3",
+    "kind": "construct",
+    "class": "hack",
+    "name": "程式「拖把」",
+    "series": "cs_mop",
+    "grade": 3,
+    "brand": "doujin",
+    "legal": "banned",
+    "price": 1680,
+    "slots": 1,
+    "admin": {
+      "wipe": {
+        "amount": 12
+      }
+    }
+  },
+  {
+    "id": "cs_mop_4",
+    "kind": "construct",
+    "class": "hack",
+    "name": "程式「拖把」",
+    "series": "cs_mop",
+    "grade": 4,
+    "brand": "doujin",
+    "legal": "banned",
+    "price": 6300,
+    "slots": 1,
+    "admin": {
+      "wipe": {
+        "amount": 15
+      }
+    }
+  }
+]

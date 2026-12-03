@@ -69,6 +69,16 @@
       "lace_prefix": "lace:",
       "lace_except": "wild",
       "watch_quiet": "lace:pink"
+    },
+    "body": {
+      "activate_ap": 3,
+      "hull_ap": 2,
+      "turns_base": 2,
+      "backlash_pct": 20,
+      "break_load": 15,
+      "gate_trace": 5,
+      "ability": "sk_pilot_formation",
+      "ability_name": "編隊"
     }
   }
 ]

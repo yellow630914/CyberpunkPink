@@ -336,5 +336,66 @@
     "until": "own_turn_end",
     "turns": 2,
     "kind": "debuff"
+  },
+  {
+    "id": "mech_link_jam",
+    "name": "鏈路干擾",
+    "desc": "同步鏈路被駭了：到他的下一輪結束不能換檔。",
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "mech_gun_lock",
+    "name": "鎖槍",
+    "desc": "機甲的一件武器被鎖住：到下一輪結束不能開火。",
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "mech_gear_push",
+    "name": "被推檔",
+    "desc": "機甲的檔位被往上推。（狀態一生效就被機甲拿去用掉）",
+    "until": "own_turn_end",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "link_down",
+    "name": "鏈路中斷",
+    "desc": "殘骸的同步鏈路被打斷，停了下來。",
+    "until": "battle_end",
+    "kind": "debuff"
+  },
+  {
+    "id": "mark_bind",
+    "name": "被縛",
+    "desc": "被綁住了：每回合回復的行動點 −1、不能換位，直到綁他的敵人退出戰鬥，或隊友花 1 點行動點替他解開。",
+    "mods": {
+      "ap_regen": -1
+    },
+    "no_move": true,
+    "until": "battle_end",
+    "kind": "debuff"
+  },
+  {
+    "id": "mark_tease",
+    "name": "被挑",
+    "desc": "被挑逗得恍神：他的下一次攻擊命中 −1，打完那一次就恢復。",
+    "mods": {
+      "hit": -1
+    },
+    "until": "next_attack",
+    "turns": 1,
+    "kind": "debuff"
+  },
+  {
+    "id": "body_heavy",
+    "name": "構裝體沉重",
+    "desc": "開著構裝體：這一場不能換位。",
+    "no_move": true,
+    "until": "battle_end",
+    "kind": "debuff"
   }
 ]

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "default",
+    "region": {
+      "id": "deep",
+      "name": "深海",
+      "map_kind": "deep",
+      "size": [
+        11,
+        9
+      ],
+      "carve": [
+        24,
+        34
+      ],
+      "sight": 2,
+      "loops": 2,
+      "pressure": "sink",
+      "cover": "medium",
+      "dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "handled": [
+        "b"
+      ],
+      "sink": {
+        "enter": 0,
+        "layer": 0,
+        "battle": 0,
+        "pleasure_mult": 1,
+        "hit_cap": 6,
+        "unplug": {
+          "base": 10,
+          "div": 10,
+          "cap": 25,
+          "fail": 1
+        }
+      },
+      "layer": {
+        "foe": [
+          2,
+          3
+        ],
+        "patrol": [
+          1,
+          1
+        ],
+        "archive": [
+          1,
+          2
+        ],
+        "trap": [
+          0,
+          0
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      },
+      "archive_table": [
+        {
+          "weight": 1,
+          "name": "沉積",
+          "give": [
+            {
+              "kind": "deep_sediment"
+            }
+          ]
+        }
+      ]
+    },
+    "fragment_share": 0.5,
+    "axis_share": 0.6,
+    "float_layer1": 0.1,
+    "calm_at": 60,
+    "down_sink": 2,
+    "habit_days": 7,
+    "colony_sink": 50,
+    "dream_foe": "en_deep_dream",
+    "bosses": {
+      "whale": [],
+      "vortex": []
+    },
+    "states": [
+      {
+        "id": "calm",
+        "name": "平靜",
+        "effects": {}
+      },
+      {
+        "id": "high_tide",
+        "name": "漲潮",
+        "effects": {
+          "sink_plus": 1,
+          "sediment_plus": 1
+        }
+      },
+      {
+        "id": "passing_ai",
+        "name": "有流竄 AI 路過",
+        "effects": {
+          "event": true
+        }
+      },
+      {
+        "id": "other_diver",
+        "name": "另一個潛水的人",
+        "effects": {
+          "person": true
+        }
+      },
+      {
+        "id": "whale_song",
+        "name": "鯨的歌",
+        "effects": {
+          "boss": "whale"
+        }
+      },
+      {
+        "id": "dream_rain",
+        "name": "夢雨",
+        "effects": {
+          "dream_rain": true
+        }
+      },
+      {
+        "id": "neap",
+        "name": "潮間",
+        "effects": {
+          "float_first": true
+        }
+      },
+      {
+        "id": "wall_quake",
+        "name": "牆在震",
+        "effects": {
+          "grade_plus": 1
+        }
+      }
+    ],
+    "sediment": [
+      {
+        "sea": true,
+        "name": "這個海域特有的"
+      },
+      {
+        "sea": true,
+        "name": "這個海域特有的"
+      },
+      {
+        "items": [],
+        "name": "牆外的構裝"
+      },
+      {
+        "items": [],
+        "name": "夢的樣本"
+      },
+      {
+        "items": [],
+        "name": "牆外的 SKIN"
+      },
+      {
+        "items": [],
+        "name": "一段印記，或一個名字"
+      }
+    ],
+    "grade_by_depth": [
+      4,
+      4,
+      5
+    ],
+    "terrain": {
+      "tether_hit": 1,
+      "warm_load": 2,
+      "warm_cooling_pct": 50,
+      "silent_sight": 1,
+      "silent_far": 3,
+      "silent_hit": 2,
+      "silent_exit_load": 10,
+      "shape_limit": 3,
+      "shape_sink": 2,
+      "shape_marks": [
+        "一圈花紋",
+        "一對鰭",
+        "換一個顏色"
+      ],
+      "wardrobe_value": 4,
+      "wardrobe_check": 2,
+      "wardrobe_sink": 1,
+      "wardrobe_styles": [
+        "舞衣",
+        "制服",
+        "睡袍",
+        "禮服"
+      ],
+      "wardrobe_skills": [
+        "perform"
+      ],
+      "wardrobe_tags": [
+        "social"
+      ],
+      "mirror_share": 0.5,
+      "mirror_roll": 2,
+      "mirror_foe": "en_deep_reflection"
+    }
+  }
+]

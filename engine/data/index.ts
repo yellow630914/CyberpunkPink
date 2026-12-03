@@ -80,6 +80,20 @@ import homeRules from './rules/home_rules.json'
 import homeMods from './rules/home_mods.json'
 import staffJobs from './rules/staff_jobs.json'
 import shopKinds from './rules/shop_kinds.json'
+import constructs from './rules/constructs.json'
+import mechRules from './rules/mech_rules.json'
+import storyRules from './rules/story_rules.json'
+import counters from './rules/counters.json'
+import laterRules from './rules/later_rules.json'
+import relTags from './rules/rel_tags.json'
+import reefRules from './rules/reef_rules.json'
+import wreckRules from './rules/wreck_rules.json'
+import deepRules from './rules/deep_rules.json'
+import colonyRules from './rules/colony_rules.json'
+import evergleamRules from './rules/evergleam_rules.json'
+import evergleamZones from './rules/evergleam_zones.json'
+import markRules from './rules/mark_rules.json'
+import areaRules from './rules/area_rules.json'
 import maps from './world/maps.json'
 import factions from './world/factions.json'
 import npcs from './world/npcs.json'
@@ -113,6 +127,9 @@ export const CORE_PACK: ContentPack = {
     media_rule: mediaRules, footage_angle: footageAngles, channel_rule: channelRules, show: shows, live_rule: liveRules, stream_template: streamTemplates, social_rule: socialRules,
     opinion_rule: opinionRules, topic_kind: topicKinds, pr_action: prActions, opinion_card: opinionCards, city_card: cityCards, idol_rule: idolRules,
     away_rule: awayRules, away_job: awayJobs, home_rule: homeRules, home_mod: homeMods, staff_job: staffJobs, shop_kind: shopKinds,
+    // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
+    mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, reef_rule: reefRules, wreck_rule: wreckRules,
+    deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
   },
 }
 

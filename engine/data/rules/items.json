@@ -341,5 +341,132 @@
         }
       ]
     }
+  },
+  {
+    "id": "it_noise_pack",
+    "name": "雜訊包",
+    "desc": "誰都能用，不限潛網者，也不要甲板：探索時是一個動作，戰鬥時花 1 點行動點，追蹤度 −10。沒有追蹤度的地方不能用。",
+    "category": "consumable",
+    "grade": 1,
+    "size": 0,
+    "legal": "free",
+    "price": 55,
+    "use": {
+      "ap": 1,
+      "target": "self",
+      "modes": [
+        "net"
+      ],
+      "effects": [
+        {
+          "op": "net.trace",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "it_script_eraser_1",
+    "name": "腳本「本子橡皮擦」I",
+    "desc": "擦痕跡：追蹤度 −10。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
+    "category": "consumable",
+    "grade": 1,
+    "size": 0,
+    "legal": "free",
+    "price": 65,
+    "tags": [
+      "script"
+    ],
+    "use": {
+      "ap": 1,
+      "target": "self",
+      "modes": [
+        "net"
+      ],
+      "effects": [
+        {
+          "op": "net.trace",
+          "amount": -10
+        }
+      ]
+    }
+  },
+  {
+    "id": "it_script_eraser_2",
+    "name": "腳本「本子橡皮擦」II",
+    "desc": "擦痕跡：追蹤度 −15。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
+    "category": "consumable",
+    "grade": 2,
+    "size": 0,
+    "legal": "free",
+    "price": 210,
+    "tags": [
+      "script"
+    ],
+    "use": {
+      "ap": 1,
+      "target": "self",
+      "modes": [
+        "net"
+      ],
+      "effects": [
+        {
+          "op": "net.trace",
+          "amount": -15
+        }
+      ]
+    }
+  },
+  {
+    "id": "it_script_eraser_3",
+    "name": "腳本「本子橡皮擦」III",
+    "desc": "擦痕跡：追蹤度 −20。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
+    "category": "consumable",
+    "grade": 3,
+    "size": 0,
+    "legal": "permit",
+    "price": 670,
+    "tags": [
+      "script"
+    ],
+    "use": {
+      "ap": 1,
+      "target": "self",
+      "modes": [
+        "net"
+      ],
+      "effects": [
+        {
+          "op": "net.trace",
+          "amount": -20
+        }
+      ]
+    }
+  },
+  {
+    "id": "it_script_eraser_4",
+    "name": "腳本「本子橡皮擦」IV",
+    "desc": "擦痕跡：追蹤度 −30。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
+    "category": "consumable",
+    "grade": 4,
+    "size": 0,
+    "legal": "banned",
+    "price": 2520,
+    "tags": [
+      "script"
+    ],
+    "use": {
+      "ap": 1,
+      "target": "self",
+      "modes": [
+        "net"
+      ],
+      "effects": [
+        {
+          "op": "net.trace",
+          "amount": -30
+        }
+      ]
+    }
   }
 ]

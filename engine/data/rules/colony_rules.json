@@ -1,0 +1,13 @@
+[
+  {
+    "id": "default",
+    "enter_sink": 50,
+    "door_sink": 65,
+    "open_zones": [
+      "welcome",
+      "bath"
+    ],
+    "wall_ais": 3,
+    "rest_minutes": 480
+  }
+]

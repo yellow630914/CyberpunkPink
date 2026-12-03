@@ -1,0 +1,189 @@
+[
+  {
+    "id": "default",
+    "region": {
+      "id": "evergleam",
+      "name": "永晝園",
+      "map_kind": "evergleam",
+      "size": [
+        11,
+        9
+      ],
+      "carve": [
+        28,
+        36
+      ],
+      "sight": 2,
+      "loops": 2,
+      "pressure": "sink",
+      "cover": "medium",
+      "dc": [
+        7,
+        10,
+        13,
+        16,
+        19
+      ],
+      "handled": [
+        "b"
+      ],
+      "sink": {
+        "enter": 2,
+        "layer": 3,
+        "layer_deep": 4,
+        "deep_from": 3,
+        "step": {
+          "every": 4,
+          "add": 1
+        },
+        "battle": 1,
+        "pleasure_mult": 1.5,
+        "hit_cap": 6,
+        "unplug": {
+          "base": 12,
+          "div": 8,
+          "cap": 25,
+          "fail": 2
+        },
+        "lock": {
+          "at": 80,
+          "basic": "composure",
+          "dc": "grade"
+        }
+      },
+      "layer": {
+        "foe": [
+          2,
+          3
+        ],
+        "patrol": [
+          1,
+          1
+        ],
+        "archive": [
+          1,
+          2
+        ],
+        "trap": [
+          0,
+          0
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      },
+      "archive_table": [
+        {
+          "weight": 1,
+          "name": "沉積",
+          "give": [
+            {
+              "kind": "evergleam_sediment"
+            }
+          ]
+        }
+      ]
+    },
+    "layers": [
+      {
+        "name": "前庭",
+        "grade": 4
+      },
+      {
+        "name": "園區 A",
+        "grade": 4
+      },
+      {
+        "name": "園區 B",
+        "grade": 5
+      },
+      {
+        "name": "原點",
+        "grade": 5
+      }
+    ],
+    "doors": {
+      "welcome": [
+        "welcome",
+        "bath"
+      ],
+      "bath": [
+        "bath",
+        "welcome"
+      ]
+    },
+    "bells": [
+      1,
+      2
+    ],
+    "stay": {
+      "sink": 2,
+      "tendency": 1,
+      "clear": [
+        "wound_",
+        "injured",
+        "net_burn",
+        "net_broken"
+      ]
+    },
+    "defeat": {
+      "event": "df_polluted_evergleam_plain",
+      "sink": [
+        1,
+        4,
+        4
+      ],
+      "down": 2,
+      "habit_days": 14,
+      "loss": [
+        1,
+        4
+      ]
+    },
+    "calm_at": 60,
+    "sediment": [
+      {
+        "name": "這個園區特有的零件",
+        "zone": {}
+      },
+      {
+        "name": "這個園區特有的零件",
+        "zone": {}
+      },
+      {
+        "name": "牆外的構裝",
+        "items": []
+      },
+      {
+        "name": "夢的樣本",
+        "items": []
+      },
+      {
+        "name": "舊平台的 SKIN",
+        "items": []
+      },
+      {
+        "name": "舊母帶",
+        "items": [],
+        "fallback": 4
+      }
+    ],
+    "foes": {
+      "yard": [],
+      "boss": []
+    }
+  }
+]

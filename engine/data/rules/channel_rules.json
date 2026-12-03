@@ -130,6 +130,11 @@
     "paths": {
       "anchor": "streamer",
       "idol": "idol"
+    },
+    "overdraw": {
+      "per": 500,
+      "favor": -1,
+      "hostility": 1
     }
   }
 ]

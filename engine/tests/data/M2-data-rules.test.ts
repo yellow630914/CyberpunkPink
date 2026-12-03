@@ -261,7 +261,7 @@ describe('M2-data-rules：商店與設施的種類', () => {
       for (const fn of f.functions) expect(FUNCTIONS, `${f.id}.${fn}`).toContain(fn)
     }
     // 41 種加 M4 補的無照診所與黑診所（clinic.grade：unlicensed、black；M4-data-rules）
-    expect(ids).toHaveLength(43)
+    expect(ids).toHaveLength(44) // 44：另加 M6-data-rules 的構裝店 construct_store
   })
 })
 

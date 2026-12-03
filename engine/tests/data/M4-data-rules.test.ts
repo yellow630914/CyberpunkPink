@@ -147,7 +147,7 @@ describe('M4-data-rules：兩邊各有一份的數字', () => {
 describe('M4-data-rules：event_scopes 與 battle_statuses', () => {
   const scope = (id: string) => (eventScopes as Array<Rec & { id: string }>).find((s) => s.id === id)!
   it('新的觸發點在各自範圍的表裡', () => {
-    expect(scope('rogue_ai').triggers).toEqual({ login: 0.15, enter_floor: 0.1, rest: 0.15, kiss_choose: 1 })
+    expect(scope('rogue_ai').triggers).toEqual({ login: 0.15, enter_floor: 0.1, rest: 0.15, kiss_choose: 1, colony: 0.5, evergleam_rest: 0.3, colony_ai: 1, colony_stall: 1 }) // 後四個是 M6-data-rules 加的
     expect(scope('rogue_ai')).toMatchObject({ cooldown_hours: 24, daily_cap: 1 })
     // 契約的範圍（M4-fix-2）：指令與持約人那一方的 order、holder_order，解約之後的 released，契約人主動找你的 home 與 daily（EVENTS 4.5 節）
     expect(scope('contract').triggers).toEqual({ order: 1, holder_order: 1, released: 1, home: 0.1, daily: 0.1 })

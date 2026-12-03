@@ -1,0 +1,19 @@
+[
+  {
+    "id": "default",
+    "trap_dc": 13,
+    "dark_dc": 3,
+    "trap_check": {
+      "attr": "intellect",
+      "skill": "investigate"
+    },
+    "light_if": {
+      "kind": "has_item",
+      "tag": "light"
+    },
+    "light_sight": 3,
+    "lit_sight": 5,
+    "rest_minutes": 30,
+    "keep_away": 1
+  }
+]

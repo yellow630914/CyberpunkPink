@@ -1,0 +1,102 @@
+[
+  {
+    "id": "default",
+    "prefixes": [
+      {
+        "prefix": "org_",
+        "line": "origin",
+        "name": "出身"
+      },
+      {
+        "prefix": "pth_",
+        "line": "path",
+        "name": "路數"
+      },
+      {
+        "prefix": "fx_",
+        "line": "fixer",
+        "name": "中間人"
+      },
+      {
+        "prefix": "fd_",
+        "line": "fixer",
+        "name": "中間人的日常"
+      },
+      {
+        "prefix": "cp_",
+        "line": "partner",
+        "name": "夥伴"
+      },
+      {
+        "prefix": "rg_",
+        "line": "rogue",
+        "name": "流竄 AI"
+      },
+      {
+        "prefix": "fc_",
+        "line": "faction",
+        "name": "勢力"
+      },
+      {
+        "prefix": "oth_",
+        "line": "other",
+        "name": "其他"
+      },
+      {
+        "prefix": "ntr_",
+        "line": "other",
+        "name": "奪"
+      },
+      {
+        "prefix": "bq_",
+        "line": "bond",
+        "name": "親密"
+      },
+      {
+        "prefix": "nb_",
+        "line": "bond",
+        "name": "鄰居"
+      },
+      {
+        "prefix": "os_",
+        "line": "bond",
+        "name": "一夜情"
+      },
+      {
+        "prefix": "ex_",
+        "line": "bond",
+        "name": "利益交換"
+      },
+      {
+        "prefix": "vl_",
+        "line": "bond",
+        "name": "反派"
+      },
+      {
+        "prefix": "lg_",
+        "line": "legend",
+        "name": "傳奇人物的伏筆",
+        "flags_only": true
+      },
+      {
+        "prefix": "end_",
+        "line": "legend",
+        "name": "傳奇與終章"
+      }
+    ],
+    "board_text_max": 40,
+    "retry_hours": 1,
+    "legend_hint": "這一趟會照你走到哪裡而不同。",
+    "log_max": 200,
+    "counter_log_max": 50,
+    "urgent_days": 3,
+    "rep_tiers": [
+      0,
+      15,
+      35,
+      55,
+      75,
+      90
+    ]
+  }
+]

@@ -44,7 +44,7 @@ describe('M3-data-rules：載入與引用', () => {
   it('id: default 的規則表只有那一筆；net_region 有四筆；設施類型六種', () => {
     const g = game()
     for (const kind of ['sync_rule', 'deck_rule', 'netcombat_rule', 'netrun_rule', 'net_enemy_rule', 'maze_rule']) expect(g.k.content.list(kind).map((e) => e.id), kind).toEqual(['default'])
-    expect(g.k.content.list('net_region').map((e) => e.id)).toEqual(['subnet', 'maze', 'wreck', 'deep'])
+    expect(g.k.content.list('net_region').map((e) => e.id)).toEqual(['subnet', 'maze', 'wreck', 'deep', 'evergleam']) // evergleam 是 M6-data-rules 加的
     expect(g.k.content.list('net_facility')).toHaveLength(6)
   })
 
@@ -89,13 +89,15 @@ describe('M3-data-rules：戰場與狀態（和核心的預設逐欄相同）', 
   it('舊的狀態沒動，新的九個以外沒有多的', () => {
     const ids = (statuses as Array<{ id: string }>).map((s) => s.id)
     // 後面 4 個是 M4-data-rules 加的（bind_ap、bind_move、distracted、pump_jam）
-    expect(ids.slice(-11, -4)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
-    expect(ids).toHaveLength(29 + 4)
+    // 最後 7 個是 M6-data-rules 加的（mech_link_jam、mech_gun_lock、mech_gear_push、link_down、mark_bind、mark_tease、body_heavy）
+    expect(ids.slice(-18, -11)).toEqual(['flash', 'jam_weapon', 'jam_defense', 'jam_tool', 'focused', 'pacified', 'drowsy'])
+    expect(ids).toHaveLength(29 + 4 + 7)
   })
 
   it('event_scope：net 加登入與登出各 0.1（EVENTS 3.3），原本的 enter_floor 0.2、open 0.1 不動', () => {
     const net = (eventScopes as unknown as Array<{ id: string; triggers: Record<string, number> }>).find((s) => s.id === 'net')!
-    expect(net.triggers).toEqual({ enter_floor: 0.2, open: 0.1, login: 0.1, logout: 0.1 })
+    // deep_sea、wall 是 M6-data-rules 加的（EVENTS 3.1；機率自訂，見 M6-data-rules 測試）
+    expect(net.triggers).toEqual({ enter_floor: 0.2, open: 0.1, login: 0.1, logout: 0.1, deep_sea: 1, wall: 1 })
     expect(g.k.content.get('event_scope', 'net')).toMatchObject({ cooldown_hours: 1, repeat_days: 3 })
   })
 })
@@ -124,7 +126,9 @@ describe('M3-data-rules：資料和功能的預設一致（逐格）', () => {
       ['maze_rule', DEFAULT_MAZE_RULES, mazeRules(g.k)],
     ]
     for (const [kind, def, resolved] of cases) {
-      expect(raw(g, kind), kind).toEqual(plain(def))
+      // body（netcombat_rule）與 body_repair（deck_rule）是 M6 補的欄位，不在 DEFAULT_… 裡（另有各自的預設），逐格對照在 M6-data-rules 測試
+      const { body: _b, body_repair: _r, ...own } = raw(g, kind) as Rec
+      expect(own, kind).toEqual(plain(def))
       expect(plain(resolved), kind).toEqual(plain(def))
     }
   })
@@ -141,7 +145,7 @@ describe('M3-data-rules：資料和功能的預設一致（逐格）', () => {
   it('net_region：wreck 與 deep 只照設計書的密度與壓力條寫（格式過得了檢查）', () => {
     for (const id of ['wreck', 'deep']) expect('region' in (regionOf(g.k, id) as object), id).toBe(true)
     expect(raw(g, 'net_region', 'wreck')).toMatchObject({ size: [11, 9], carve: [30, 40], pressure: 'trace', layer: { foe: [2, 4], patrol: [0, 1], archive: [2, 3], trap: [1, 2], rest: [1, 1] } })
-    expect(raw(g, 'net_region', 'deep')).toMatchObject({ size: [11, 9], carve: [24, 34], pressure: 'none', layer: { foe: [2, 3], patrol: [1, 1], archive: [1, 2] } })
+    expect(raw(g, 'net_region', 'deep')).toMatchObject({ size: [11, 9], carve: [24, 34], pressure: 'sink', layer: { foe: [2, 3], patrol: [1, 1], archive: [1, 2] } }) // 深海改 sink：M6-data-rules（DATA 第 10 節）
   })
 
   it('commission_rule：內海的八個欄位等於 DEFAULT_NET_RULES；讀出來的也一樣', () => {

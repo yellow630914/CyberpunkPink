@@ -172,7 +172,16 @@
       30,
       40
     ],
+    "sight": 2,
+    "oneway": 0.1,
+    "fragile": 0.1,
+    "loops": 2,
     "pressure": "trace",
+    "pursuit": false,
+    "handled": [
+      "p"
+    ],
+    "cover": "medium",
     "dc": [
       10,
       13,
@@ -213,7 +222,27 @@
         0,
         0
       ]
-    }
+    },
+    "unplug_trace": [
+      {
+        "max": 40
+      },
+      {
+        "max": 70,
+        "dc": 13,
+        "load": 10
+      },
+      {
+        "max": 99,
+        "dc": 16,
+        "load": 10,
+        "sink": 1
+      },
+      {
+        "max": 100,
+        "blocked": true
+      }
+    ]
   },
   {
     "id": "deep",
@@ -227,7 +256,10 @@
       24,
       34
     ],
-    "pressure": "none",
+    "sight": 2,
+    "loops": 2,
+    "pressure": "sink",
+    "cover": "medium",
     "dc": [
       10,
       13,
@@ -235,6 +267,22 @@
       19,
       22
     ],
+    "handled": [
+      "b"
+    ],
+    "sink": {
+      "enter": 0,
+      "layer": 0,
+      "battle": 0,
+      "pleasure_mult": 1,
+      "hit_cap": 6,
+      "unplug": {
+        "base": 10,
+        "div": 10,
+        "cap": 25,
+        "fail": 1
+      }
+    },
     "layer": {
       "foe": [
         2,
@@ -258,7 +306,7 @@
       ],
       "safe": [
         0,
-        1
+        0
       ],
       "control": [
         0,
@@ -268,6 +316,113 @@
         0,
         0
       ]
-    }
+    },
+    "archive_table": [
+      {
+        "weight": 1,
+        "name": "沉積",
+        "give": [
+          {
+            "kind": "deep_sediment"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "evergleam",
+    "name": "永晝園",
+    "map_kind": "evergleam",
+    "size": [
+      11,
+      9
+    ],
+    "carve": [
+      28,
+      36
+    ],
+    "sight": 2,
+    "loops": 2,
+    "pressure": "sink",
+    "cover": "medium",
+    "dc": [
+      7,
+      10,
+      13,
+      16,
+      19
+    ],
+    "handled": [
+      "b"
+    ],
+    "sink": {
+      "enter": 2,
+      "layer": 3,
+      "layer_deep": 4,
+      "deep_from": 3,
+      "step": {
+        "every": 4,
+        "add": 1
+      },
+      "battle": 1,
+      "pleasure_mult": 1.5,
+      "hit_cap": 6,
+      "unplug": {
+        "base": 12,
+        "div": 8,
+        "cap": 25,
+        "fail": 2
+      },
+      "lock": {
+        "at": 80,
+        "basic": "composure",
+        "dc": "grade"
+      }
+    },
+    "layer": {
+      "foe": [
+        2,
+        3
+      ],
+      "patrol": [
+        1,
+        1
+      ],
+      "archive": [
+        1,
+        2
+      ],
+      "trap": [
+        0,
+        0
+      ],
+      "rest": [
+        1,
+        1
+      ],
+      "safe": [
+        0,
+        0
+      ],
+      "control": [
+        0,
+        0
+      ],
+      "person": [
+        0,
+        0
+      ]
+    },
+    "archive_table": [
+      {
+        "weight": 1,
+        "name": "沉積",
+        "give": [
+          {
+            "kind": "evergleam_sediment"
+          }
+        ]
+      }
+    ]
   }
 ]

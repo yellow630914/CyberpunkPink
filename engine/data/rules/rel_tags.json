@@ -1,0 +1,22 @@
+[
+  {
+    "id": "lover",
+    "name": "戀人"
+  },
+  {
+    "id": "partner",
+    "name": "伴侶"
+  },
+  {
+    "id": "ex",
+    "name": "前任"
+  },
+  {
+    "id": "friend",
+    "name": "朋友"
+  },
+  {
+    "id": "rival",
+    "name": "宿敵"
+  }
+]

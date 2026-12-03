@@ -1,0 +1,33 @@
+[
+  {
+    "id": "welcome",
+    "name": "歡迎回來廳",
+    "axis": "relation",
+    "give": {
+      "battle_hp_pct": 10,
+      "battle_load": -5,
+      "sediment_plus": 1
+    },
+    "take": {
+      "battle_sink": 1,
+      "leave_toll": 2
+    }
+  },
+  {
+    "id": "bath",
+    "name": "湯屋",
+    "axis": "sense",
+    "give": {
+      "rest_full_hp": true,
+      "spotlight": 1
+    },
+    "take": {
+      "no_load_decay": true,
+      "step_sink": {
+        "every": 3,
+        "add": 1
+      },
+      "spotlight": 50
+    }
+  }
+]

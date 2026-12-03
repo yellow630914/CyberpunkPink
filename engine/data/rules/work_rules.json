@@ -13,6 +13,7 @@
       "fail": 0.5,
       "fumble": 0
     },
-    "fumble_affinity": 3
+    "fumble_affinity": 3,
+    "partner_affinity": 40
   }
 ]

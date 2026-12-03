@@ -26,6 +26,21 @@
     "script_extra": 1,
     "swap_minutes": 1,
     "ram_regen": 2,
-    "cap_construct_grade": true
+    "cap_construct_grade": true,
+    "body_repair": {
+      "per_point": {
+        "1": 12,
+        "2": 40,
+        "3": 130,
+        "4": 480,
+        "5": 480
+      },
+      "factor": 0.5,
+      "round": 10,
+      "self_pct": 50,
+      "minutes": 480,
+      "dc_base": 10,
+      "dc_per_grade": 2
+    }
   }
 ]

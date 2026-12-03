@@ -1,0 +1,24 @@
+[
+  {
+    "id": "default",
+    "bind": {
+      "unbind_ap": 1
+    },
+    "pour": {
+      "mult": 1.5
+    },
+    "tease": {
+      "load": 2,
+      "min": 1
+    },
+    "stack": {
+      "layers": 1
+    },
+    "area": {
+      "load": 3
+    },
+    "taint": {
+      "sink": 1
+    }
+  }
+]

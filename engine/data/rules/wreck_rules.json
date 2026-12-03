@@ -1,0 +1,177 @@
+[
+  {
+    "id": "default",
+    "ship": {
+      "name": "無名的船",
+      "layers": [
+        "甲板",
+        "船艙",
+        "底艙",
+        "船心"
+      ],
+      "minion": [
+        "en_ghost_oldhound",
+        "en_lace_wild_lamp",
+        "en_lace_wild_maid",
+        "en_whisper_salvager"
+      ],
+      "elite": [
+        "en_ghost_oldhound",
+        "en_lace_wild_lamp",
+        "en_lace_wild_maid",
+        "en_whisper_salvager",
+        "en_ghost_sysop",
+        "en_lace_wild_veil",
+        "en_whisper_navigator",
+        "en_ghost_imprint"
+      ],
+      "boss": [
+        "en_ghost_shipheart",
+        "en_lace_wild_nest"
+      ],
+      "debris": [
+        {
+          "name": "失落的資料",
+          "give": [
+            {
+              "kind": "cash",
+              "amount": [
+                100,
+                200,
+                400,
+                800,
+                1600
+              ]
+            }
+          ]
+        },
+        {
+          "name": "舊帳戶",
+          "give": [
+            {
+              "kind": "cred",
+              "amount": [
+                50,
+                100,
+                200,
+                400,
+                800
+              ]
+            }
+          ]
+        },
+        {
+          "name": "大潮崩之前的構裝",
+          "give": []
+        },
+        {
+          "name": "舊網的設計圖",
+          "give": []
+        },
+        {
+          "name": "印記",
+          "give": []
+        },
+        {
+          "name": "船上特有的",
+          "give": []
+        }
+      ],
+      "drop": [],
+      "big": []
+    },
+    "region": {
+      "id": "wreck",
+      "name": "沉船帶",
+      "map_kind": "wreck",
+      "size": [
+        11,
+        9
+      ],
+      "carve": [
+        30,
+        40
+      ],
+      "sight": 2,
+      "oneway": 0.1,
+      "fragile": 0.1,
+      "loops": 2,
+      "pressure": "trace",
+      "pursuit": false,
+      "handled": [
+        "p"
+      ],
+      "cover": "medium",
+      "dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "layer": {
+        "foe": [
+          2,
+          4
+        ],
+        "patrol": [
+          0,
+          1
+        ],
+        "archive": [
+          2,
+          3
+        ],
+        "trap": [
+          1,
+          2
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          1,
+          1
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      },
+      "unplug_trace": [
+        {
+          "max": 40
+        },
+        {
+          "max": 70,
+          "dc": 13,
+          "load": 10
+        },
+        {
+          "max": 99,
+          "dc": 16,
+          "load": 10,
+          "sink": 1
+        },
+        {
+          "max": 100,
+          "blocked": true
+        }
+      ]
+    },
+    "trace": {
+      "descend": 15,
+      "vortex_trace": 10
+    },
+    "wall": {
+      "sink_min": 50,
+      "floor": 10,
+      "faction": "netvigil"
+    }
+  }
+]

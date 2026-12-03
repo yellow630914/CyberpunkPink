@@ -142,6 +142,11 @@
       "by_faction": {}
     },
     "haunt_count": 2,
-    "name_tries": 30
+    "name_tries": 30,
+    "templates": {
+      "citizen": "street",
+      "staff": "street",
+      "runner": "runner"
+    }
   }
 ]

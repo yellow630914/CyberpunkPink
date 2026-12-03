@@ -414,5 +414,14 @@
     "functions": [
       "rest"
     ]
+  },
+  {
+    "id": "construct_store",
+    "name": "構裝店",
+    "functions": [
+      "buy",
+      "sell"
+    ],
+    "construct_shop": true
   }
 ]
