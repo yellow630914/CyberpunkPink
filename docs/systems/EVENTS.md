@@ -48,7 +48,7 @@
 | 角色 | 屬性、基本功等級、沉溺的範圍、餘韻層數、感載、生命值低於一半、橋參數、傾向等級、身上的義體與惡意韌體、調校、有沒有橋 |
 | 外表 | 曝露度、風格、**穿著**（`wearing`：穿著哪一件、哪一類、哪一格，或那一格空著；2.2.1 節，暫定，M6 實作）、獸化、光紋露不露出來 |
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
-| 人 | 某個 NPC 的親密度、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
+| 人 | 某個 NPC 的親密度、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、等著突破（`gate_waiting { npc }`：他的親密度停在好感度的門檻上、那道門檻要一件關係事件、還沒清；NPC_SYSTEM 7.4 節，暫定，M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
 | 地方 | 這一區的狀態（封鎖、祭典）、據點的等級、鄰里（蜂巢）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
@@ -121,6 +121,7 @@
 | `tendency` | 一個標籤一點 | |
 | `hostility`、`favor`（勢力） | ±10、±5 | 每個勢力各記各的 |
 | `affinity`、`loyalty`（個人） | ±8、±10 | [NPC_SYSTEM](NPC_SYSTEM.md) 第 7 節、10.4 節 |
+| `gate_clear { npc }` | 一人一道 | 清掉他現在卡住的那道「要一件關係事件」的門檻，親密度之後照常往上（[NPC_SYSTEM](NPC_SYSTEM.md) 7.4 節、[DATA](DATA.md) 第 8 節）。`ai: false`：只有內建的關係事件能用，AI 事件與「我要做別的」不能清門檻。暫定，M6 實作 |
 | `relation_tag { npc, tag \| null }` | 一人一個標籤（清除用 `null`） | 設關係標籤（[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節）。內建與 AI 都可用；**AI 只能提議、要玩家確認**，和「與主角的關係」那句一樣。M6 實作 |
 | `owed`（人情） | 一個小或中人情 | [FIXER](FIXER.md) 第 8 節 |
 | `fame`（豔名） | 這一區 ±5 | |

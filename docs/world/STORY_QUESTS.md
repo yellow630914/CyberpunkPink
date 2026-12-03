@@ -33,7 +33,7 @@
 | `cp_<夥伴>_` | 夥伴的線（第 5 節） | `rg_<流竄 AI>_` | 流竄 AI 的線（第 6 節） |
 | `fc_<勢力>_` | 勢力的線（第 7 節） | `end_` | 傳奇終章的線（使用者 2026-12-03 定案；內容之後再寫） |
 | `bq_<名>_`、`nb_<名>_` | 親密任務線與它前面的鄰居小任務線（[BOND_QUESTS](../content/BOND_QUESTS.md) 第 2～6 節）：旗標只給 `npc_desc`、日子與動態讀，不推計數器 | `os_<名>_`、`ex_<名>_`、`vl_<名>_` | 一夜情、利益交換、反派的非自願線（BOND_QUESTS 第 7～9 節）：旗標只用來避免重複與讀結果，不推計數器 |
-| `lg_<傳奇人物>_` | 傳奇人物的伏筆（[NPCS](NPCS.md) 第 10 節）：只記玩家見過、聽過、知道了什麼，不推計數器；保留給之後的傳奇讀 | | |
+| `lg_<傳奇人物>_` | 傳奇人物的伏筆（[NPCS](NPCS.md) 第 10 節）：只記玩家見過、聽過、知道了什麼，不推計數器；保留給之後的傳奇讀 | `fd_<中間人>_` | 中間人的日常（[QUESTS](../content/QUESTS.md)「中間人的日常」，六位各三件）：好感度門檻用的生活小事（[NPC_SYSTEM](../systems/NPC_SYSTEM.md) 7.4 節）；旗標 `fd_<名>_1`～`_3` 給門檻的 `need` 讀，不推計數器（暫定，使用者 2026-12-03） |
 
 `lg_` 的名字是 `arashi`（嵐）、`hale`（黑爾）、`yoi`（宵）、`akatobi`（赤鳶）、`nova`（諾瓦）、`carmen`（卡門）。每位有三個旗標：`_seen`、`_met` 與鉤子的那一個（`lg_arashi_tsubaki`、`lg_hale_keys`、`lg_yoi_firstlace`、`lg_akatobi_twelfth`、`lg_nova_heartbeat`、`lg_carmen_clause`）。和 `end_` 一樣，現在沒有任何內容讀它們。
 

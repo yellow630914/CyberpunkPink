@@ -1015,8 +1015,9 @@
 | 加 `positions` | 會的體位（基本的不用寫） |
 | 加 `tutor` | 選填。這個人教哪幾項工藝基本功、條件（一串條件，例如好感 20 以上）、每堂加多少沉溺（CRAFTING 11.2 節）；一位老師對一個人只教一項 |
 | 加 `auction_ref` | 選填。這個人寫得出白槌的推薦函（LEWD_SYSTEM 6.2 節） |
-| 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；NPC 生成時一起抽，主角在建角第 1 步選 |
+| 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節；**M6 暫定先存中文詞**，之後補英文 id，見 CHARACTER 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；NPC 生成時一起抽，主角在建角第 1 步選 |
 | 加 `look.private` | 私處的外觀：`{ "options": [詞條的 id], "text": "自由輸入的一段" }`。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁 |
+| 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
 
 ```json
 {
@@ -1040,6 +1041,17 @@
 樣本只列和舊格式不同的欄位，其餘照 NPC_SYSTEM 第 12 節。
 
 - **關係條目的 `rel`**（關係標籤，M6 實作）：字串或 `null`，預設 `戀人`、`伴侶`、`前任`、`朋友`、`宿敵`，世界編輯器可以新增。事件與任務用效果 `relation_tag { npc, tag \| null }` 設、條件 `relation_tag { npc, tag }` 與 `lover` 讀（EVENTS 2.2、2.4 節）。
+
+**好感度的門檻**（暫定，M6 實作；設計在 [NPC_SYSTEM](NPC_SYSTEM.md) 7.4 節，使用者 2026-12-03 裁決）：
+
+- **內容種類 `affinity_template`**（`overridable`，`data/rules/affinity.json`）：`{ id, gates: [{ at, need, note? }] }`。`gates` 照 `at` 由小到大。`at`：親密度停在這個數字（能升到 `at`，不能超過）；`need`：要成立才能超過它，兩種寫法：**條件物件**（寫法同任務線的 `requires`，DATA 14.5 節，例：`{ "flags": ["fd_lian_1"] }`，每次問都現算，所以旗標解鎖、條件消失就重新夾住）或字串 `"relation_event"`（要一件關係事件清掉這道門，見下）。`note` 是關係條目上顯示的一句話（例：「還差一件事」）。
+- **內建的模板**：`none`（沒有門檻，所有人沒寫就是它，行為不變）、`street`（`[{ at: 60, need: "relation_event" }]`，街坊與職員）、`runner`（`[{ at: 80, need: "relation_event" }]`，行者）、`companion`（夥伴式：10.3 的各段門檻，`[{ at: 20, … }, { at: 40, … }, { at: 60, … }, { at: 80, … }]`，`at` 40、60、80 三道的 `need` 寫成 `{ "flags": ["$line_1"] }`、`$line_2`、`$line_3`，`$line` 換成那個人的線前綴；`at` 20 那道要「一起完成過一件委託」，沒有現成的條件，由那個人自己的 `affinity_gates` 蓋掉，或由事件做完之後設旗標再讀）。
+- **掛在哪裡**，由上而下第一個有的算：①NPC 資料的 `affinity_gates`（整串直接寫；六位中間人用這個，每人三道，`need` 讀自己的 `fd_<名>_<n>` 旗標）；②`affinity_template: "<id>"`（固定 NPC 指定一個模板；**要切成夥伴式就寫 `companion`**）；③`affinity_template_if: [{ requires, template }]`（由上而下第一個成立的換掉②，用來讓旗標解鎖或切換：例如「走完某條線之後這個人改套 `companion`」）；④種類預設：`npc_rule.templates`（`npc_gen.json`，`{ street: "street", staff: "street", runner: "runner" }`，世界包可蓋）；⑤`none`。十二位夥伴、`final: true` 的關係條目都不套（夥伴的門檻在 10.3 節的關係線，不夾親密度）。
+- **關係條目的狀態**：`gate: { cleared: [<at>…], clipped?: 整數 }`。`cleared` 是已經被關係事件清掉的門檻（只給 `need: "relation_event"` 的用）；`clipped` 是最近一次被夾掉的量（只給提示用，不累積、不補回）。
+- **怎麼夾**：任何正的親密度變動（互動、事件、任務、`update_relationship`、成人場景的提議，AI 與內建一視同仁）結算前先算天花板 `ceil`＝第一道沒過的門檻的 `at`（全過、或沒有門檻就是 100）。新值夾到 `ceil`，夾掉的量記在 `clipped`、**不累積**。負的變動不夾；已經高過 `ceil`（資料改過、條件失效）的人不會被往下拉，只是不再往上。同一次結算裡，任務點的 `set_flags` 先於 `effects`，所以「做完任務、旗標立起來、那一筆 +3 馬上過得了門檻」。
+- **效果與條件**（`ai: false`，EVENTS 2.2、2.4 節）：效果 `gate_clear { npc }`＝清掉這個人現在卡住的那道 `relation_event` 門檻，記進 `cleared`；條件 `gate_waiting { npc }`＝這個人親密度已經停在門檻、而且那道門檻的 `need` 是 `relation_event`、還沒清（關係事件的 `requires` 用它）。
+- 世界編輯器與載入檢查：`at` 要升序且在 20～100；`need` 的旗標要有人寫；中間人的三道 `at` 必須是 40、60、80。
+
 
 ## 9. 委託副本
 
@@ -1395,7 +1407,7 @@
 |---|---|
 | `id` | 線的 id，也是系列 id。格式 `<前綴>_<名字>`（`org_hive`、`fx_lian`、`cp_mugi`、`bq_mugi`）。**前綴要登記在 `story_rule.prefixes`**，線的旗標也用同一個前綴（14.7 節） |
 | `title`、`summary` | 日誌的標題與一句話（QUESTS 每條的「一句話」）。`summary` 也是牆報與日誌的說明，不劇透結局 |
-| `line` | 日誌與編輯器的分組，由前綴決定：`origin` 出身（`org_`）、`path` 路數（`pth_`）、`fixer` 中間人（`fx_`）、`partner` 夥伴（`cp_`）、`rogue` 流竄 AI（`rg_`）、`faction` 勢力（`fc_`）、`other` 其他（`oth_`、`ntr_`）、`bond` 親密與鄰居、一夜情、利益交換、反派（`bq_`、`nb_`、`os_`、`ex_`、`vl_`）、`legend` 傳奇（`end_`，14.9 節） |
+| `line` | 日誌與編輯器的分組，由前綴決定：`origin` 出身（`org_`）、`path` 路數（`pth_`）、`fixer` 中間人（`fx_`、`fd_`）、`partner` 夥伴（`cp_`）、`rogue` 流竄 AI（`rg_`）、`faction` 勢力（`fc_`）、`other` 其他（`oth_`、`ntr_`）、`bond` 親密與鄰居、一夜情、利益交換、反派（`bq_`、`nb_`、`os_`、`ex_`、`vl_`）、`legend` 傳奇（`end_`，14.9 節） |
 | `tags` | 內容篩選的標籤（第 1 節）。任何一個被玩家關掉，整條線不開頭、不上牆報、不進日誌；已經走到一半的線在關掉的那一刻停住（不再擲、不再開新的任務點），旗標與進度留著，打開再接 |
 | `start` | 開頭（14.3 節） |
 | `nodes` | 任務點的陣列（14.4 節）；順序只用來展示 |
@@ -1523,7 +1535,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 ### 14.7 旗標的命名與存放
 
 - 旗標存在 `state.flags`，鍵是 `story:<名稱>`（布林）；資料裡不寫 `story:`，引擎加。名稱用小寫英文、數字、底線。
-- **前綴**：線的旗標用線的前綴（`story_rule.prefixes`）。內建的前綴：`org_`、`pth_`、`fx_`、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，沒有任務線）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
+- **前綴**：線的旗標用線的前綴（`story_rule.prefixes`）。內建的前綴：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，沒有任務線）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
 - **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
 - **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。
@@ -1689,6 +1701,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 同一個計數器被同一條線的不同分支推超過範圍的一半 | 警告 |
 | `summary` 為空、`title` 為空 | 警告 |
 
+- **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7**，到時表的寫法才照字面生效。警告兩邊都照舊，收但列出來。
 - 存檔載入時的檢查另見 14.10 節的 `orphans` 與 14.8 節的重新夾值。
 - 內建內容與世界包疊加後才檢查一次；世界包可以整條覆寫一條內建的線（同 `id`），覆寫後旗標的讀寫關係重新算。
 
