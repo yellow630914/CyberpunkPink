@@ -45,3 +45,6 @@ M6-mech。
 ## 完成時回報
 
 改了哪些檔、測試結果、ENEMIES 11.4 的表和 ITEMS 14.2 對不上的數字（例：野馬 IV 級 68 與 DATA 7.6 的範例）、殘件的物品 id 慣例。
+
+## 總指揮補充（M6-mech 完成後）
+- 看 dev/work/M6-mech.md 末尾「做完了」：主砲開火是 `mech.fire`（要給 aiScore）、`mech_ready` 的寫入由這張做、非主砲的 `blast` 武器（野馬的火箭莢艙）目前只打單一目標要補範圍、`mech_weapon` 格式與 `pierce` 欄位、電磁升檔與部位的讀法。

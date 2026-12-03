@@ -26,6 +26,19 @@ function attackScore(view: BattleView, u: BattleUnit, t: BattleUnit | null): num
 /** 掃射做不到的原因（輕機槍才有；COMBAT_SYSTEM 第 5 節）：宣告（picks）與行動本身（run）共用。 */
 const sweepBlocks = (w: BattleWeapon | undefined): string[] => (!w?.traits.includes('sweep') ? ['這把武器不能掃射。'] : w.mag && w.mag.now < 2 ? ['掃射要彈匣裡有 2 格。'] : [])
 
+/** 瞄準過的射擊打帶機體的目標時可以指定的部位（M6-mech，W2；ENEMIES 11.1 節的四個）：id 與名字。 */
+export const HULL_PART_IDS = [['arm', '武裝臂'], ['leg', '腿'], ['sensor', '感測頭'], ['link', '同步鏈路']] as const
+
+/** pick.hull_part 的宣告：場上有帶機體（現實的機甲）的敵人才出現；選項只對那幾個目標適用，目標沒有機體時不用選。核心不解讀，由 mech 在 hull.hit 回答。 */
+export function hullPartPick(view: BattleView, u: BattleUnit): BattlePick | null {
+  const targets: BattleTarget[] = hostiles(view.battle, u).filter((t) => t.hull && (t.hull.track ?? 'hp') === 'hp').map((t) => ({ unit: t.id }))
+  if (!targets.length) return null
+  return { key: 'hull_part', label: '瞄準機甲的哪個部位', kind: 'choice', required: false, options: HULL_PART_IDS.map(([value, label]) => ({ value, label, blocks: [], for: targets })) }
+}
+
+/** run 讀的 pick.hull_part：認得的部位才收。 */
+export const hullPartOf = (pick: Record<string, unknown> | undefined): string | undefined => HULL_PART_IDS.find(([id]) => id === pick?.hull_part)?.[0]
+
 const shoot: BattleActionDef = {
   id: 'shoot', owner: OWNER, name: '射擊', desc: '用手上的槍打一個敵人，每打一槍消耗彈匣一格；狙擊槍的一槍要花 3 點行動點。',
   group: 'attack', icon: 'shoot', tags: ['weapon_attack'], order: 1, target: 'foe', modes: MODES,
@@ -45,9 +58,14 @@ const shoot: BattleActionDef = {
   // 掃射（pick.sweep）：手上的武器能掃射才列出來；只能打人
   picks: (view, u): BattlePick[] => {
     const w = wielded(u)
-    if (!w?.traits.includes('sweep')) return []
-    const people: BattleTarget[] = hostiles(view.battle, u).map((t) => ({ unit: t.id }))
-    return [{ key: 'sweep', label: '掃射', kind: 'toggle', required: false, options: [{ value: true, label: '掃射：花彈匣 2 格；不管有沒有打中，目標要過定力豁免，沒過就被壓制', blocks: sweepBlocks(w), for: people }] }]
+    const out: BattlePick[] = []
+    if (w?.traits.includes('sweep')) {
+      const people: BattleTarget[] = hostiles(view.battle, u).map((t) => ({ unit: t.id }))
+      out.push({ key: 'sweep', label: '掃射', kind: 'toggle', required: false, options: [{ value: true, label: '掃射：花彈匣 2 格；不管有沒有打中，目標要過定力豁免，沒過就被壓制', blocks: sweepBlocks(w), for: people }] })
+    }
+    // 每一槍都算瞄準過的武器（狙擊槍）：打機甲時可以指定部位
+    const part = w?.traits.includes('aimed') ? hullPartPick(view, u) : null
+    return part ? [...out, part] : out
   },
   run: (run, u, target, input) => {
     if (!target) return
@@ -65,11 +83,12 @@ const shoot: BattleActionDef = {
     }
     if (!('unit' in target)) return
     const t = run.unit(target.unit)
+    const hullPart = hullPartOf(input.pick)
     if (!sweep) {
-      run.attack(u, t)
+      run.attack(u, t, hullPart ? { hullPart } : {})
       return
     }
-    const r = run.attack(u, t, { spend: 2, label: '掃射', tags: ['sweep'] })
+    const r = run.attack(u, t, { spend: 2, label: '掃射', tags: ['sweep'], ...(hullPart ? { hullPart } : {}) })
     // 卡彈或炸膛：這一擊沒有打出去，也就沒有壓制
     if (r.cancelled !== undefined) return
     // 不管有沒有打中，目標還在場上就要過定力豁免，沒過就被壓制

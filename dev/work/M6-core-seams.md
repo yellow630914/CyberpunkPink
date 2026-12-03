@@ -40,3 +40,4 @@
 
 ## 總指揮補充（M6-core-hull 完成後）
 - 存檔格式檢查 `battleProblems`（core/state/coreChanges.ts）補 `hull`（耐久、`saved` 的形狀），用 core 匯出的 `hullInitProblems`／`hullPatchProblems`。
+- （M6-mech 回報）核心 `BattleMode` 加 `narrow` 欄位（mech 目前讀 `origin.ext.narrow`）。

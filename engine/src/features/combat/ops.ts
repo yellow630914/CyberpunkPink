@@ -5,6 +5,7 @@
 
 import type { AttackOpts, BattleEffectCtx, BattleRun, BattleUnit, BattleWeapon, DamageType, Kernel, RollPart } from '../../core'
 import { BATTLE_SLOTS, BattleBlocked, RESIST_TAGS, STATUS_UNTILS, WOUND_PARTS, attrMod, damageTypeOf, isRecord, noteAttack, onField, poolName, statusRuleOf, unitTag, wielded } from '../../core'
+import { hullPartOf } from './attack'
 import { tagsOf } from './items'
 import { ATTR, B, F, S, STATUS_KINDS, TYPE, UNTIL, adjacentPick, list, num, oneOf, orWord, pair, qty, schema, shape } from './schema'
 import { LIGHT, PART_NAME, TORSO_HP_LOSS, isPart } from './wounds'
@@ -117,6 +118,8 @@ function attackOp(ctx: Ctx, e: Eff): void {
     ...(typeof e.label === 'string' ? { label: e.label } : {}),
     ...(Array.isArray(e.tags) ? { tags: e.tags.map(String) } : {}),
     ...(part ? { part } : {}),
+    // 打機甲的部位（M6-mech，W2）：瞄準過的技能宣告 pick.hull_part，這裡帶進攻擊；認得的部位才收
+    ...(hullPartOf(ctx.pick) ? { hullPart: hullPartOf(ctx.pick)! } : {}),
   }
   const r = run.attack(user, target, opts)
   writeLast(ctx, r)

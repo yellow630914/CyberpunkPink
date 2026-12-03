@@ -49,3 +49,11 @@ M6-core-hull。
 ## 完成時回報
 
 改了哪些檔、測試結果、combat 改了哪幾行、圖示鍵清單、COMBAT 9.4／ENEMIES 11 和實作不一致的地方。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 新功能 `engine/src/features/mech/`（`index.ts`、`model.ts`、`actions.ts`、`hooks.ts`、`view.ts`），`FEATURES` 加 `mechFeature`（排在 `summonsFeature` 之後、`abilitiesFeature` 之前）；測試 `engine/tests/features/M6-mech.test.ts`（47 條）；不變式 840～856。
+- 內容種類 `mech_frame`、`mech_weapon`、`mech_rule`（`overridable`）；衍生數值 `mech_hull_bonus`、`mech_turns_bonus`、`mech_backlash_pct`（這裡定義、基礎 0）；行動 `mech.activate`、`mech.shift`、`mech.release`、`mech.charge`、`mech.hatch`，**多一個 `mech.fire`（主砲齊射；工單沒寫，充能之後要有地方開火）**；`mechView(run, unitId)`。
+- combat 改的行：`features/combat/attack.ts`（`HULL_PART_IDS`、`hullPartPick`、`hullPartOf`；`shoot` 的 `picks` 對每一槍都瞄準的武器〔`aimed` 特性〕加 `hull_part`；`run` 把部位帶進 `hullPart`）、`features/combat/ops.ts`（效果 `attack` 讀 `pick.hull_part`，3 行＋1 個 import）。
+- 圖示鍵：`mech`、`mech_shift`、`mech_release`、`mech_charge`、`mech_fire`、`mech_hatch`（`M1-picks` 的清單已補）。
+- 沒做／留給後面：敵方 AI 與招牌（`tough`、`show`、`spirit`、`external_link`、`unstable`、開場深檔、`blast` 對非主砲的武器）在 M6-mech-enemy；`mech_link_jam`、`mech_gear_push`、鎖槍在 M6-mech-counter；技能的瞄準行動（abilities）要自己宣告 `pick.hull_part`（M6-mech-skills，combat 的效果 `attack` 已經會讀）；`mech_ready` 的寫入在 M6-mech-enemy／own。

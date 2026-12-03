@@ -1,0 +1,46 @@
+// L6 功能 mech：兩邊共用的機甲規則——骨架與機甲武器的內容、啟動、換檔、手動解除、主砲充能與齊射、開艙、部位、停機、損毀、電磁。
+// COMBAT_SYSTEM 9.3、9.4 節；ENEMIES 11.1、11.2 節；ITEMS 14.1、14.2、14.4 節；DATA 7.6 節；CORE_RULES 第 5 節；dev/adr/0021 第二節、W1～W6、W13、W83；工單 M6-mech。
+//
+// 機體的容器在核心（dev/adr/0021 第一節、M6-core-hull）：掛上 run.mountHull、拿下 run.dropHull、改 run.patchHull、整筆打在機體上、溢出丟掉、回灌、停機與開艙的護甲與行動點、
+// 回合的行動點與倒數、hull.hit／hull.end／hull.mount／hull.break 掛點。這個功能只管機甲自己的規則：
+//
+//   內容   mech_frame（骨架，一級一筆）、mech_weapon（機甲武器）、mech_rule（規則表，id default，可以被後載入的包取代）
+//   衍生數值 mech_hull_bonus（機體耐久加值）、mech_turns_bonus（持續回合加值）、mech_backlash_pct（回灌百分比加減）：這裡只定義（基礎 0），provider 由技能與零件加
+//   行動   mech.activate、mech.shift、mech.release、mech.charge、mech.fire（主砲齊射；工單沒寫，充能之後要有地方開火）、mech.hatch（modes: meat）
+//   修正   檔位的檢定加減與全檔同步的行動點、感測頭的命中減值
+//   掛點   overload（停機）、turn.start（恢復）、round.start（電磁升的一檔還原）、hull.hit（部位、電磁）、hull.end（記剩的耐久、損毀的後果）、attack.before／after
+//   單位   unit.ext.mech_ready（只讀；敵方由 enemies、己方由 mech 自己的存檔寫，M6-mech-enemy、M6-mech-own）；unit.ext.mech（這個功能自己的：used、gear、charge、left、broke、parts……）
+// 敵方的 AI 與招牌、己方的存檔與帶法、反制都不在這一張。給畫面的是 mechView。報告的拍子標籤一律是核心的 hull。不 import 別的功能。
+
+import type { Feature } from '../../core'
+import { MECH_ACTIONS } from './actions'
+import { installHooks } from './hooks'
+import { FRAME_KIND, OWNER, RULE_KIND, WEAPON_KIND, frameProblems, ruleProblems, weaponProblems } from './model'
+import type { MechFrame } from './model'
+
+export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
+export { HULL_PARTS } from './hooks'
+export {
+  DEFAULT_MECH_RULES, FRAME_KIND, MAIN_GUN_TAG, MECH_WEAPON_TRAITS, RULE_KIND, WEAPON_KIND, advancedBlock, backlashOf, durationOf, frameOf, gearBlocks, gearOf, isMech, mechExt, mechRules, readyOf, toBattleWeapon, weaponDefOf,
+} from './model'
+export type { MechExt, MechFrame, MechPartRule, MechReady, MechRules, MechWeaponDef } from './model'
+export { mechView } from './view'
+export type { MechGearView, MechView } from './view'
+
+export const mechFeature: Feature = {
+  id: OWNER,
+  install(k) {
+    k.content.defineKind<MechFrame>({
+      kind: FRAME_KIND, owner: OWNER, validate: frameProblems,
+      refs: (e) => (e.stock ?? []).map((id): [string, string] => [WEAPON_KIND, id]),
+    })
+    k.content.defineKind({ kind: WEAPON_KIND, owner: OWNER, validate: weaponProblems })
+    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    // 衍生數值：基礎 0，只定義；機師樹的技能與零件之後給 provider（ADR 0021 第十三節）
+    k.stats.defineStat({ id: 'mech_hull_bonus', owner: OWNER, name: '機體耐久加值', base: () => 0, min: -999 })
+    k.stats.defineStat({ id: 'mech_turns_bonus', owner: OWNER, name: '機甲持續回合加值', base: () => 0, min: -9 })
+    k.stats.defineStat({ id: 'mech_backlash_pct', owner: OWNER, name: '機甲回灌百分比加減', base: () => 0, min: -100, max: 100 })
+    for (const def of MECH_ACTIONS) k.battle.action(def)
+    installHooks(k)
+  },
+}
