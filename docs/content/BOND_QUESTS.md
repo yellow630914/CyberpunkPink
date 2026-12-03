@@ -229,6 +229,8 @@
 3. **長官**｜at `block` 東側（彈殼樓上）｜條件：`bq_jo_2`、深夜｜kind `choice`。喬把那件駁船駕駛的深藍色防水外套從櫃子裡拿出來穿上，領口的反光條已經褪色。她說被人用命令口氣叫「長官」的時候，她會愣一下，然後不反對，問主角敢不敢。
    - 用平穩的口氣下令（表演 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,jo]]、`start_position`=跪姿（主角站著或坐著，喬跪在面前，夜課「立正」在這一場用得到）。`bq_jo_order`，立起 `bq_jo_end_coat`。
    - 讓她反過來叫你長官（誘惑 13）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=騎乘（喬是 A）。`bq_jo_arm2`，立起 `bq_jo_end_coat`。
+   - 換我立正（表演 13；使用者 2026-12-03 加，玩家可以自己選主動用嘴）：主角說今晚換她當長官。喬扣上防水外套的領口，用十個字以內的命令叫主角跪下，主角跪著用嘴服侍她，最後可以選擇嚥下去；她一直沒有說「稍息」，直到主角抬頭。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=please、circles=[[$pc,jo]]、`start_position`=跪姿（主角跪在坐在床緣的喬面前，用嘴服侍她；她可以隨時抬手讓主角停下來）。`bq_jo_mouth`，立起 `bq_jo_end_coat`。檢定與立起照「讓她反過來叫你長官」的旗標；主角是主動的一方，這一邊主角受到的感載少一點、主動權多一點（數字待平衡）。
+   - **篩選與退化**：這個選項要 `tendency:畫報系`（關掉時退化成第 2 步）與 `tendency:口與吞嚥`；`口與吞嚥` 關掉時，喬只是穿著外套坐在床緣，要主角替她按摩肩頸與義肢的接縫，聽她一句一句下完今天的最後一次命令，不進場景，旗標照給（「換我立正」也照這一條退化）。
    - 不玩這個（定力 10）：喬把外套掛回去，坐到床邊，說今晚不用演。立起 `bq_jo_end_arm`。
    - 完成：`bq_jo_3`、`bq_jo_life_on`。
    - **退化**（`tendency:畫報系` 關掉）：外套換成她平常穿的軍綠背心，沒有「長官」那一段，場景改成第 2 步的樣子，不帶 `畫報系`。
