@@ -1,0 +1,98 @@
+[
+  {
+    "id": "sea_1",
+    "name": "繫泊林",
+    "axis": "relation",
+    "terrain": {
+      "tether": true
+    },
+    "creatures": [
+      "en_deep_tether",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_2",
+    "name": "回聲廳",
+    "axis": "relation",
+    "terrain": {
+      "call": true
+    },
+    "creatures": [
+      "en_deep_caller",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_3",
+    "name": "溫水灣",
+    "axis": "sense",
+    "terrain": {
+      "warm": true
+    },
+    "creatures": [
+      "en_deep_warmth",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_4",
+    "name": "無聲帶",
+    "axis": "sense",
+    "terrain": {
+      "silent": true
+    },
+    "creatures": [
+      "en_deep_hush",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_5",
+    "name": "軟珊瑚原",
+    "axis": "body",
+    "terrain": {
+      "shape": true
+    },
+    "creatures": [
+      "en_deep_coral",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_6",
+    "name": "溫室",
+    "axis": "body",
+    "terrain": {
+      "pollen": true
+    },
+    "creatures": [
+      "en_deep_bud",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_7",
+    "name": "千衣迴廊",
+    "axis": "look",
+    "terrain": {
+      "wardrobe": true
+    },
+    "creatures": [
+      "en_deep_garment",
+      "en_deep_drift"
+    ]
+  },
+  {
+    "id": "sea_8",
+    "name": "鏡潮",
+    "axis": "look",
+    "terrain": {
+      "mirror": true
+    },
+    "creatures": [
+      "en_deep_reflection",
+      "en_deep_drift"
+    ]
+  }
+]

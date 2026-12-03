@@ -93,10 +93,14 @@
     "down_sink": 2,
     "habit_days": 7,
     "colony_sink": 50,
-    "dream_foe": "en_deep_dream",
+    "dream_foe": "en_deep_drift",
     "bosses": {
-      "whale": [],
-      "vortex": []
+      "whale": [
+        "en_deep_whalefall"
+      ],
+      "vortex": [
+        "en_deep_vortex"
+      ]
     },
     "states": [
       {

@@ -7680,5 +7680,1848 @@
     ],
     "adult": null,
     "desc": "牠是一套比人高一個頭的棕色熊玩偶裝，脖子上繫著褪色的紅領結，一隻手永遠牽著氣球的線。牠的頭會慢慢歪到一個脖子做不到的角度，然後停在那裡。"
+  },
+  {
+    "id": "en_deep_drift",
+    "name": "浮游的殘夢",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {
+      "load": 0.9,
+      "guard": -1
+    },
+    "constructs": [
+      {
+        "id": "dream_corner",
+        "class": "pistol",
+        "name": "夢的一角",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      },
+      {
+        "id": "weave",
+        "class": "pistol",
+        "name": "織夢",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "area"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "成群",
+        "text": "場上每多一隻殘夢，每一隻的命中 +1，最多 +2。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一份夢的樣本"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一團發著淡粉色光的薄膜，大小和人的手掌差不多，成群地在水裡漂。靠近的人看得見薄膜裡有一小段別人的夢：一場雨、一個擁抱、一首聽到一半的歌。"
+  },
+  {
+    "id": "en_deep_stayer",
+    "name": "不登出的人",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {
+      "load": 0.85,
+      "attack": 1,
+      "sink": 100
+    },
+    "constructs": [
+      {
+        "id": "stay_here",
+        "class": "smg",
+        "name": "別走",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "stay_more",
+        "class": "smg",
+        "name": "再多待一下",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "pour"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "overloaded",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "分給你",
+        "text": "近身時，她把自己的一層餘韻分給一個入侵者（她少一層，對方多一層）。花 2 點行動點。份量 2 格。"
+      },
+      {
+        "name": "留下來",
+        "text": "一個入侵者過定力檢定，失敗的話他這一層不能拔線，浮點照樣可以用。花 2 點行動點、1 點 RAM。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "她的舊構裝（IV 級，要解剖）"
+      },
+      {
+        "text": "一個名字（任務線頭：去找她的身體）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "她的 SKIN 是很多年前的款式，已經磨到看得見底下的預設模型，頭頂的名字欄是一片空白。她在牆外待得太久了，身體躺在某間潛艙店的長租隔間裡，有人一直在替她付錢。她看見入侵者時很高興，因為終於有人來陪她。",
+    "forms": {
+      "a": {
+        "name": "穿睡衣、眼神溫柔的女人",
+        "look": "穿睡衣、眼神溫柔的女人",
+        "moves": {
+          "stay_here": {
+            "name": "別走"
+          },
+          "stay_more": {
+            "name": "再多待一下"
+          }
+        }
+      },
+      "b": {
+        "name": "穿舊會員服、笑得很累的男人",
+        "look": "穿舊會員服、笑得很累的男人",
+        "moves": {
+          "stay_here": {
+            "name": "別走"
+          },
+          "stay_more": {
+            "name": "再多待一下"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "en_deep_tether",
+    "name": "繫線水母",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {
+      "load": 0.9
+    },
+    "constructs": [
+      {
+        "id": "tie",
+        "class": "melee",
+        "name": "繫",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "cling",
+        "class": "melee",
+        "name": "纏綿",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "繫上",
+        "text": "牠的攻擊命中時，目標和他相鄰的一個隊友被繫在一起，到戰鬥結束只能一起換位，換位時兩個人各付行動點。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一束繫線（牆外的纖維零件，IV 級）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一頂透明的傘，傘緣垂著幾十條細細的粉色絲線。牠漂過人的身邊時，會把一條線輕輕繫在對方的手腕上，線的另一頭繫在另一個人身上。住在繫泊林。"
+  },
+  {
+    "id": "en_deep_caller",
+    "name": "呼名者",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        3,
+        4
+      ]
+    },
+    "mods": {
+      "evade": 1,
+      "load": 0.9
+    },
+    "constructs": [
+      {
+        "id": "call_name",
+        "class": "sniper",
+        "name": "叫名字",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "pour"
+        ]
+      },
+      {
+        "id": "look_back",
+        "class": "sniper",
+        "name": "回頭",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 1.0,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "呼名",
+        "text": "一個入侵者過定力檢定，失敗的話他這一回合往前換一格（最多到第 1 格），並且受一次「叫名字」的攻擊，不另花 RAM。花 2 點行動點、1 點 RAM。份量 3 格。"
+      },
+      {
+        "name": "換聲音",
+        "text": "牠換成另一個人的聲音，到牠下一回合開始前，入侵者要先過一次感知檢定（DC 照釘住的難度）才能把牠選成目標。花 1 點行動點。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一段回聲（牆外的軟體零件，IV 級）；有時是你認識的人說過的一句話"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠沒有固定的樣子，只是一個站在柱子後面的人影。牠用你最想聽見的那個人的聲音叫你的名字，叫得很溫柔，聽起來對方一直在等你。住在回聲廳。",
+    "forms": {
+      "a": {
+        "name": "只有輪廓的女聲",
+        "look": "只有輪廓的女聲",
+        "moves": {
+          "call_name": {
+            "name": "叫名字"
+          },
+          "look_back": {
+            "name": "回頭"
+          }
+        }
+      },
+      "b": {
+        "name": "只有輪廓的男聲",
+        "look": "只有輪廓的男聲",
+        "moves": {
+          "call_name": {
+            "name": "叫名字"
+          },
+          "look_back": {
+            "name": "回頭"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "en_deep_warmth",
+    "name": "暖流",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1,
+        2
+      ]
+    },
+    "mods": {
+      "evade": 1,
+      "load": 0.8
+    },
+    "constructs": [
+      {
+        "id": "warm",
+        "class": "melee",
+        "name": "暖",
+        "type": "pleasure",
+        "marks": [
+          "pour"
+        ]
+      },
+      {
+        "id": "loosen",
+        "class": "melee",
+        "name": "鬆開",
+        "type": "pleasure",
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "鬆開",
+        "text": "牠的攻擊命中時，目標的防護構裝到他下一回合結束 −2。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一份溫度（牆外的感測器零件，IV 級）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一段比周圍的水溫一點的水流，看得見的只有水面上一圈一圈的粉色漣漪。牠流過人的身邊時，會讓人想閉上眼睛。住在溫水灣。"
+  },
+  {
+    "id": "en_deep_hush",
+    "name": "靜默",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2
+      ]
+    },
+    "mods": {
+      "load": 1.05,
+      "guard": 1
+    },
+    "constructs": [
+      {
+        "id": "hush",
+        "class": "smg",
+        "name": "噓",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "silence",
+        "class": "smg",
+        "name": "無聲",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 1.0,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "收聲",
+        "text": "一格上的所有入侵者到下一回合結束前不能用聲音類的能力：偶像的曲目、主播的灌流、名媛的對話與交涉。花 2 點行動點、1 點 RAM。份量 3 格。"
+      },
+      {
+        "name": "只剩觸覺",
+        "text": "牠在距離 1 打收聲那一格的人時，傷害多 1 顆骰。被動。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一段無聲（牆外的軟體零件，IV 級，抵抗聲音類的效果）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一片比黑還深的影子，邊緣是軟的。牠靠近的時候聲音一個一個消失：先是背景的嗡聲，再是隊友的腳步，最後是自己的呼吸。牠碰到你的時候，你只剩下觸覺。住在無聲帶。"
+  },
+  {
+    "id": "en_deep_coral",
+    "name": "珊瑚的擁抱",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1
+      ]
+    },
+    "mods": {
+      "load": 1.2,
+      "evade": -2
+    },
+    "constructs": [
+      {
+        "id": "embrace",
+        "class": "melee",
+        "name": "擁抱",
+        "type": "pleasure",
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "shape",
+        "class": "melee",
+        "name": "塑形",
+        "type": "pleasure",
+        "marks": [
+          "stack"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.3,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "塑形",
+        "text": "牠的攻擊命中時，目標的化身多一處外觀的變化（CYBERSPACE 8.6 節的軟珊瑚原）。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一段活珊瑚（牆外的外皮零件，IV 級，生體）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一叢粉白色的軟珊瑚，枝條很柔軟。人站在牠旁邊太久，化身的輪廓會被牠慢慢改：多一圈花紋，長一對鰭，或者換一個顏色。住在軟珊瑚原。"
+  },
+  {
+    "id": "en_deep_bud",
+    "name": "花苞",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {},
+    "constructs": [
+      {
+        "id": "pollen",
+        "class": "shotgun",
+        "name": "花粉",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "area"
+        ]
+      },
+      {
+        "id": "bloom",
+        "class": "shotgun",
+        "name": "盛開",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "盛開",
+        "text": "牠倒下時灑出最後一陣花粉，入侵者那一側和牠同一格的人受 4 點感載。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一顆種子（牆外的生體零件，IV 級，會長大）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一朵比人還高的花苞，花瓣是半透明的粉色，裡面有光在慢慢地起伏。牠開花的時候灑出一陣金色的花粉，沾到的人覺得身上很暖。住在溫室。"
+  },
+  {
+    "id": "en_deep_garment",
+    "name": "空衣",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1,
+        2
+      ]
+    },
+    "mods": {
+      "evade": 1,
+      "load": 0.9
+    },
+    "constructs": [
+      {
+        "id": "measure",
+        "class": "melee",
+        "name": "量身",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "put_on",
+        "class": "melee",
+        "name": "換上",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 1.0,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "穿上",
+        "text": "一個近身的入侵者過定力檢定，失敗的話他的 SKIN 換成這一套，到這一層結束。穿著的時候他的風格換成這套衣服的風格，每回合開始時沉溺 +1，直到他花 2 點行動點把它脫掉。花 2 點行動點、1 點 RAM。份量 3 格。"
+      },
+      {
+        "name": "合身",
+        "text": "穿著空衣的人攻擊空衣時命中 −2。被動。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一套牆外的 SKIN（風格值 4，樣子可以不符合這個世界的設定，ITEMS 11.8 節）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一套沒有人穿的衣服，有時是一件舞會的禮服，有時是一副騎士的盔甲，有時是一身女僕裝。它在空中慢慢轉身，張開袖子，等一個人走進去。住在千衣迴廊。",
+    "forms": {
+      "a": {
+        "name": "女裝的空衣",
+        "look": "女裝的空衣",
+        "moves": {
+          "measure": {
+            "name": "量身"
+          },
+          "put_on": {
+            "name": "換上"
+          }
+        }
+      },
+      "b": {
+        "name": "男裝的空衣",
+        "look": "男裝的空衣",
+        "moves": {
+          "measure": {
+            "name": "量身"
+          },
+          "put_on": {
+            "name": "換上"
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "en_deep_reflection",
+    "name": "倒影",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {},
+    "constructs": [
+      {
+        "id": "copied",
+        "class": "pistol",
+        "name": "複製來的那一件",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "pour"
+        ]
+      },
+      {
+        "id": "mirror",
+        "class": "pistol",
+        "name": "映",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 1.2,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "鏡像",
+        "text": "牠打牠複製的那個人時命中 +2；那個人打牠時命中 −2。被動。份量 2 格。"
+      },
+      {
+        "name": "你也可以",
+        "text": "牠對複製的那個人說話，那個人過定力檢定，失敗的話他下一回合的同步檔位提高一級（到他的上限），他自己不能換回來。花 2 點行動點、1 點 RAM。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "一枚鏡片（牆外的感測器零件，IV 級）；有一點機會掉一套和那個人一樣、顏色反過來的 SKIN"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是隊伍裡某一個人的倒影，從鏡面的潮水裡站起來，樣子和那個人一模一樣，只是笑得比本人自在。牠說牠是那個人想成為的樣子。住在鏡潮。"
+  },
+  {
+    "id": "en_deep_vortex",
+    "name": "漩渦之心",
+    "faction": "none",
+    "rank": "boss",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        3,
+        4
+      ]
+    },
+    "mods": {
+      "load": 1.05,
+      "guard": 1,
+      "attack": -1
+    },
+    "constructs": [
+      {
+        "id": "pour",
+        "class": "heavy",
+        "name": "灌",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "pour"
+        ]
+      },
+      {
+        "id": "pour_all",
+        "class": "heavy",
+        "name": "全灌",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "area"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "leader",
+      "focus": 1.0,
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "signature": [
+      {
+        "name": "拉近",
+        "text": "每回合開始時，所有入侵者往第 1 格拉一格。被動。份量 3 格。"
+      },
+      {
+        "name": "漩渦",
+        "text": "站在第 1 格的入侵者每回合開始時受 4 點快感的感載。被動。份量 2 格。"
+      },
+      {
+        "name": "吐出",
+        "text": "它把一隻浮游的殘夢或一段暖流放到空格上（照遭遇的點數算）。花 2 點行動點、1 點 RAM。份量 3 格。"
+      },
+      {
+        "name": "滿潮",
+        "text": "低血大招。它的餘韻疊到承受層數 −1 時解開，每場一次。到戰鬥結束，它的「灌」打三格，每次命中沉溺多 +1。份量 6 格。"
+      },
+      {
+        "name": "控制保護",
+        "text": "照 ENEMIES 4.5 節。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "漩渦的核（牆外的晶片零件，IV 級；裝上的人 RAM 上限 +1，沉溺的下限 +5）"
+      },
+      {
+        "text": "快感漩渦的碎片 1～3 塊"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "它是快感漩渦長大之後的樣子：一個在深海中間慢慢轉的粉色漩渦，中心有一個很亮的點。它沒有臉，也不說話，靠近它的東西會被輕輕地拉進去。"
+  },
+  {
+    "id": "en_deep_whalefall",
+    "name": "鯨落",
+    "faction": "none",
+    "rank": "boss",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        4
+      ]
+    },
+    "mods": {
+      "load": 1.1,
+      "guard": 2,
+      "attack": -1,
+      "evade": -1
+    },
+    "constructs": [
+      {
+        "id": "whale_song",
+        "class": "rifle",
+        "name": "鯨歌",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "area"
+        ]
+      },
+      {
+        "id": "sink_down",
+        "class": "rifle",
+        "name": "沉下去",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "leader",
+      "focus": 0.8,
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "signature": [
+      {
+        "name": "海域醒來",
+        "text": "叫出這個海域的兩隻生物（照遭遇的點數算）。花 2 點行動點、2 點 RAM，每場兩次。份量 3 格。"
+      },
+      {
+        "name": "鯨骨",
+        "text": "它身邊的友軍防護 +1。被動。份量 2 格。"
+      },
+      {
+        "name": "長眠",
+        "text": "它排掉 10 點感載，下一回合不行動；那一回合入侵者打它 +2。花 2 點行動點。份量 2 格。"
+      },
+      {
+        "name": "最後一首歌",
+        "text": "低血大招。它的餘韻疊到承受層數 −1 時解開，每場一次。它唱完那一首歌：每個入侵者過定力檢定，失敗的人沉溺 +2；這一場打贏之後，隊伍可以選擇留下來聽完，多撈一次沉積，每個人沉溺再 +2。花 3 點行動點、手上全部的 RAM（至少 2）。份量 6 格。"
+      },
+      {
+        "name": "控制保護",
+        "text": "照 ENEMIES 4.5 節。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "牆外的構裝一件（保證，IV 級最高）"
+      },
+      {
+        "text": "一段鯨骨（牆外的板材零件，IV 級）"
+      },
+      {
+        "text": "一段大潮崩之前的完整紀錄"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "它是一頭沉在海底的巨鯨，身體是一整座大潮崩之前的伺服器農場，鯨骨之間長滿了發光的珊瑚與花。它還在作夢，夢見自己還在服務幾百萬個人。它被吵醒的時候，整個海域都跟著醒過來。"
+  },
+  {
+    "id": "en_ev_blanket",
+    "name": "暖毯",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_hearthside",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "溺愛",
+      "class": 1,
+      "lord": false
+    },
+    "form_a": {
+      "name": "抱毯子的女人",
+      "desc": "豐腴，毯子裹住人。",
+      "attacks": [
+        "裹住",
+        "拍背"
+      ]
+    },
+    "form_b": {
+      "name": "裹毯子的魁梧大叔",
+      "desc": "像一座暖爐，胸膛很寬。",
+      "attacks": [
+        "摟住",
+        "哄"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "wrap",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "pat",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        1,
+        2
+      ],
+      "size": 1,
+      "cover_use": 0.4
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "overloaded",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "en_ev_steward",
+    "name": "帳房",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "elite",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_oath",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "恩與債",
+      "class": 2,
+      "lord": true
+    },
+    "form_a": {
+      "name": "帳房小姐",
+      "desc": "算盤，細長的眼睛。",
+      "attacks": [
+        "利息",
+        "討債"
+      ]
+    },
+    "form_b": {
+      "name": "瘦老帳房",
+      "desc": "算盤很長，算珠一顆顆撥在你身上。",
+      "attacks": [
+        "滾利",
+        "撥珠"
+      ]
+    },
+    "mods": {
+      "load": 1.2,
+      "guard": 1
+    },
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "interest",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack",
+          "taint"
+        ]
+      },
+      {
+        "id": "collect",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "pour",
+          "taint"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1.2,
+      "prefer": "overloaded",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.5
+      }
+    ]
+  },
+  {
+    "id": "en_ev_spot",
+    "name": "聚光燈",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_spotlight",
+      "axis": "sense",
+      "zone": "bath",
+      "tag": "暴露",
+      "class": 2,
+      "lord": false
+    },
+    "form_a": {
+      "name": "聚光燈・女主持款",
+      "desc": "一束燈，燈裡站著女主持。",
+      "attacks": [
+        "照亮"
+      ]
+    },
+    "form_b": {
+      "name": "舞台升降台",
+      "desc": "站上去就被升到半空，燈全打在身上。",
+      "attacks": [
+        "升起"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "lit",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "weakest",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "bath",
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "en_ev_mic",
+    "name": "麥克風",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "elite",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_spotlight",
+      "axis": "sense",
+      "zone": "bath",
+      "tag": "暴露",
+      "class": 1,
+      "lord": false
+    },
+    "form_a": {
+      "name": "亮片的女主持",
+      "desc": "麥克風，笑得很大。",
+      "attacks": [
+        "廣播",
+        "特別來賓"
+      ]
+    },
+    "form_b": {
+      "name": "油腔滑調的深夜電台主持",
+      "desc": "金嗓子，一直叫你的名字。",
+      "attacks": [
+        "現場連線",
+        "點播"
+      ]
+    },
+    "mods": {
+      "load": 1.1,
+      "guard": 1
+    },
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "broadcast",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "area"
+        ]
+      },
+      {
+        "id": "guest",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "pour"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        3,
+        4
+      ],
+      "size": 1,
+      "cover_use": 0.6
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "leader",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "bath",
+        "chance": 0.4
+      }
+    ]
+  },
+  {
+    "id": "en_ev_concierge",
+    "name": "永遠的接待員",
+    "faction": "none",
+    "grades": [
+      5,
+      5
+    ],
+    "rank": "boss",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": null,
+      "axis": null,
+      "zone": "origin",
+      "tag": null,
+      "class": 1,
+      "lord": true
+    },
+    "form_a": {
+      "name": "穿制服的女接待員",
+      "desc": "笑容固定在同一個角度，每一句都從「歡迎回來」開始。",
+      "attacks": [
+        "歡迎回來",
+        "請往這邊"
+      ]
+    },
+    "form_b": {
+      "name": "迎賓櫃台",
+      "desc": "一座會說「歡迎回來」的自動櫃台，一條手臂把人帶進去。",
+      "attacks": [
+        "歡迎回來",
+        "帶你進去"
+      ]
+    },
+    "mods": {
+      "load": 1.3,
+      "guard": 2
+    },
+    "sync": "deep",
+    "constructs": [
+      {
+        "id": "welcome",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "area",
+          "taint"
+        ]
+      },
+      {
+        "id": "usher",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "bind",
+          "taint"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        3,
+        4
+      ],
+      "size": 1,
+      "cover_use": 0.3
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "overloaded",
+      "mode": "neural",
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "origin",
+        "chance": 1
+      }
+    ]
+  },
+  {
+    "id": "en_ev_shawl",
+    "name": "毛線披肩的人影",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "elite",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_hearthside",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "溺愛",
+      "class": 1,
+      "lord": true
+    },
+    "form_a": {
+      "name": "披肩的女人影",
+      "desc": "懷裡抱著燈。",
+      "attacks": [
+        "哄睡",
+        "溫暖的懷抱"
+      ]
+    },
+    "form_b": {
+      "name": "披肩的年長男聲",
+      "desc": "只有輪廓，搖籃曲低低的。",
+      "attacks": [
+        "搖",
+        "低聲哼唱"
+      ]
+    },
+    "mods": {
+      "load": 1.2,
+      "guard": 1
+    },
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "lull",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack",
+          "taint"
+        ]
+      },
+      {
+        "id": "embrace",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "pour",
+          "taint"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "overloaded",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.5
+      }
+    ]
+  },
+  {
+    "id": "en_ev_coach",
+    "name": "陪練",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "elite",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_mentor",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "御姐",
+      "class": 1,
+      "lord": false
+    },
+    "form_a": {
+      "name": "大衣的女教官",
+      "desc": "細框眼鏡，從容。",
+      "attacks": [
+        "指導",
+        "「過來」"
+      ]
+    },
+    "form_b": {
+      "name": "大衣的年長導師",
+      "desc": "灰鬢角，一隻手插在口袋裡。",
+      "attacks": [
+        "糾正",
+        "「再來一次」"
+      ]
+    },
+    "mods": {
+      "load": 1.2,
+      "guard": 1
+    },
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "guide",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      },
+      {
+        "id": "come_here",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "bind"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "overloaded",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.4
+      }
+    ]
+  },
+  {
+    "id": "en_ev_hem",
+    "name": "衣角",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_cling",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "妹系",
+      "class": 1,
+      "lord": false
+    },
+    "form_a": {
+      "name": "拉衣角的成年女人",
+      "desc": "袖子蓋住手。",
+      "attacks": [
+        "黏上來",
+        "撒嬌"
+      ]
+    },
+    "form_b": {
+      "name": "跟在後面的成年男人",
+      "desc": "連帽外套太大，一直拉你的袖子。",
+      "attacks": [
+        "拉袖子",
+        "蹭"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "stick",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      },
+      {
+        "id": "nuzzle",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        1,
+        2
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "nearest",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "en_ev_ious",
+    "name": "欠條機",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_oath",
+      "axis": "relation",
+      "zone": "welcome",
+      "tag": "恩與債",
+      "class": 2,
+      "lord": false
+    },
+    "form_a": {
+      "name": "欠條機・女會計款",
+      "desc": "吐欠條的機台，旁邊站著女會計。",
+      "attacks": [
+        "記一筆",
+        "催"
+      ]
+    },
+    "form_b": {
+      "name": "吐欠條的提款機",
+      "desc": "螢幕寫著你的名字與金額，退幣口是個夾子。",
+      "attacks": [
+        "記帳",
+        "夾住"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "note",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "stack"
+        ]
+      },
+      {
+        "id": "press",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "weakest",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "welcome",
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "en_ev_eyelet",
+    "name": "小眼睛",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_lens",
+      "axis": "sense",
+      "zone": "bath",
+      "tag": "窺視",
+      "class": 2,
+      "lord": false
+    },
+    "form_a": {
+      "name": "小眼睛・粉款",
+      "desc": "浮在空中的螢幕，眼睛是粉紅的。",
+      "attacks": [
+        "注視"
+      ]
+    },
+    "form_b": {
+      "name": "攝影無人機群",
+      "desc": "十幾架小無人機繞著你拍。",
+      "attacks": [
+        "繞拍"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "gaze",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "area"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "weakest",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "bath",
+        "chance": 0.25
+      }
+    ]
+  },
+  {
+    "id": "en_ev_cloak",
+    "name": "斗篷的影",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "elite",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_lens",
+      "axis": "sense",
+      "zone": "bath",
+      "tag": "窺視",
+      "class": 1,
+      "lord": true
+    },
+    "form_a": {
+      "name": "披斗篷的女人影",
+      "desc": "滿身是眼睛。",
+      "attacks": [
+        "看",
+        "窺伺"
+      ]
+    },
+    "form_b": {
+      "name": "蹲在屋頂的偷窺者",
+      "desc": "長鏡頭，只露出鏡片的反光。",
+      "attacks": [
+        "凝視",
+        "長焦"
+      ]
+    },
+    "mods": {
+      "load": 1.2,
+      "guard": 1
+    },
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "look",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "pour",
+          "taint"
+        ]
+      },
+      {
+        "id": "peep",
+        "class": "rifle",
+        "type": "pleasure",
+        "ram": 2,
+        "marks": [
+          "stack",
+          "taint"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        3,
+        4
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "leader",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "bath",
+        "chance": 0.5
+      }
+    ]
+  },
+  {
+    "id": "en_ev_breath",
+    "name": "氣音",
+    "faction": "none",
+    "grades": [
+      4,
+      5
+    ],
+    "rank": "minion",
+    "kind": "program",
+    "adult": true,
+    "fragment": {
+      "source": "npc_murmur",
+      "axis": "sense",
+      "zone": "bath",
+      "tag": "聲音",
+      "class": 1,
+      "lord": false
+    },
+    "form_a": {
+      "name": "睡衣的女人",
+      "desc": "手指豎在唇前。",
+      "attacks": [
+        "耳語",
+        "命令"
+      ]
+    },
+    "form_b": {
+      "name": "領口的對講機",
+      "desc": "男低音，只有你聽得見。",
+      "attacks": [
+        "低音",
+        "指令"
+      ]
+    },
+    "mods": {},
+    "sync": "standard",
+    "constructs": [
+      {
+        "id": "whisper",
+        "class": "smg",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "tease"
+        ]
+      },
+      {
+        "id": "order",
+        "class": "smg",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      }
+    ],
+    "position": {
+      "prefer": [
+        2,
+        3
+      ],
+      "size": 1,
+      "cover_use": 0.5
+    },
+    "signature": [],
+    "ai": {
+      "focus": 1,
+      "prefer": "weakest",
+      "mode": "neural",
+      "flee_below": 0
+    },
+    "defeat": "polluted",
+    "loot": [
+      {
+        "sediment": "bath",
+        "chance": 0.25
+      }
+    ]
   }
 ]
