@@ -1321,3 +1321,19 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1049 | **`npc_news { npc, text }`**：進那個人的近況，第 7 則擠掉最舊的；查不到的人整筆落空並提醒；`ai: false` | W41；NPC_SYSTEM 9.1 | `M6-npc-life`「效果 npc_news、npc_state」；`M2-fix-bugs` B022 |
 | 1050 | **`npc_state { npc, name, hours }`**：記 `state.ext.npcs.states[npc][name] = 到期的總分鐘`（同名換新期限、寫入時順手清掉到期的）；`name` 是「外出」時到期之前 `whereIs`／`npcsHere` 把他當成不在出沒地、到期恢復；`ai: false`；存讀之後還在 | W41 | `M6-npc-life`「效果 npc_news、npc_state」；`M2-fix-bugs` B022 |
 | 1051 | **`lifeDraft` 仍是純函式**：有列中了（近況、效果、旗標、冷卻）也不改狀態；`leave` 只對名冊上的人、要有 `roster.leave` 變更；誰會過日子多了「主角持約的契約人」（有 `contract` 條件時）；`npcs` 只 import `'../../core'` | NPC_SYSTEM 9.1 | `M6-npc-life`「lifeDraft 是純函式」「契約人」「leave」；`layers` |
+
+
+## M6-mech-skills（dev/work/M6-mech-skills.md；SKILL_TREES 機師；COMBAT_SYSTEM 9.4 節；ITEMS 14.2 節；測試 `engine/tests/features/M6-mech-skills.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 940 | **`mech_active { unit? }` 與三個衍生數值**：條件在戰鬥外、沒開機甲時不成立，開著機甲成立（可指定戰鬥單位 id 或角色）；`unit` 寫空字串載入擋下；`mech_hull_bonus`、`mech_turns_bonus`、`mech_backlash_pct` 基礎 0，由技能的 `stats`、共鳴階的 `effect.stats`、預備的 `prep.stats` 加上去；機甲啟動時機體耐久與持續回合、回灌比例都讀它們（回灌最低 `backlash_min`，預設 10%；與輔助槽機械神經元疊算） | COMBAT_SYSTEM 9.4；SKILL_TREES 機師 | `M6-mech-skills`「mech 給技能讀的」「共鳴階 3」「回灌緩衝」兩條 |
+| 941 | **技能格式新鍵是封閉清單、格式錯整批不收**：`attack.each_weapon`／`any_weapon`（true 或特性字串，兩個不能並存）／`cover_double`、`mods.armor_cap`（只有 `armor` 用）、`when.hull_idle`、`meat.hull_load_max`（被動、非零整數）、`prep.stats`、共鳴 `effect.stats`、`buff.hull`（只能 true）、效果 `hull.turns`／`hull.gear_max`／`hull.backlash_mult`／`strike_later` 的欄位；這些效果由 abilities 登錄（mech 拿掉技能照樣載得進來） | M6-plan；SKILL_TREES 機師 | `M6-mech-skills`「技能格式：新的鍵檢查」；`M1b-skill-format` |
+| 942 | **雙聯火控、撞過去！、突擊與堡壘姿態的機甲版**：`each_weapon` 機體每件還能用的武器各擲一次命中、各帶技能的命中修正（打掉的、空彈匣的不開火）；撞過去！機甲版第 1 格才能用、用機甲的近戰武器、命中推一格、對遮蔽的傷害是同一擊的兩倍；突擊在機甲狀態拿近戰武器時多一顆骰；堡壘護甲 +1 但機師護甲加機體護甲最高 8 | COMBAT_SYSTEM 9.4；SKILL_TREES 機師 2、3 階 | `M6-mech-skills`「雙聯火控」「撞過去！」「突擊姿態」「堡壘姿態」 |
+| 943 | **同步衝刺與神經硬化**：同步衝刺立刻 +2 行動點（可超過上限，下一回合開始時自然消失）、機甲持續 +1、回灌加倍到他下一個自己的回合開始前；神經硬化在機甲狀態下感載上限 +8，拿下機甲還原並把現在的感載壓回上限以內（不算過載） | SKILL_TREES 機師 3 階 | `M6-mech-skills`「同步衝刺」「神經硬化」兩條 |
+| 944 | **遠端火力**：只能在機甲還沒啟動時用（`when.hull_idle`）、每場一次；標出敵方相鄰兩格，到他下一個自己的回合開始各打一次 4d6（命中用機師自己的反應與操縱、遮蔽倍率照資料），只打一次、不算啟動，之後照樣能啟動機甲 | SKILL_TREES 機師 4 階 | `M6-mech-skills`「遠端火力」兩條 |
+| 945 | **副駕（`mech.copilot`、`mech.copilot_fire`）**：機師裝著共鳴駕駛、這具還沒有副駕、候選人沒開機甲且有橋、與機師相鄰才接得上，花 1 點；接上後每筆機體傷害的回灌一半（無條件捨去）算在副駕身上、機師吃其餘；副駕過載或退出就斷開、之後全回機師（斷開後下一筆傷害先還原回灌比例）；機甲結束放開；開著機甲的人不能當副駕、兩具同場副駕只能是沒開機甲的人、一人只當一具的副駕 | COMBAT_SYSTEM 9.4 副駕；SKILL_TREES 機師 4 階 | `M6-mech-skills`「副駕：共鳴駕駛」各條 |
+| 946 | **副駕射擊**：用機甲副武器（第二件）打一次，命中是副駕自己的反應與操縱；花 2 點，骨架有 `twin_seat`（雛的雙座）只花 1 點；副武器被打掉、機甲停機都灰掉；不是副駕的人沒有這個行動 | ITEMS 14.2；COMBAT_SYSTEM 9.4 | `M6-mech-skills`「副駕射擊」兩條 |
+| 947 | **女武神**：同步立刻換到能開的最高檔（走 `mech.shift_free`，玩家選不到、不算這個回合的換檔）、機甲剩餘回合最多 3、命中 +2、行動點每回合 +1、要害門檻改 3；機甲結束（時間到、損毀、手動解除）時機師過載一次、沉溺 +2，落在開機甲的人身上；機師退出與戰鬥結束時不做 | SKILL_TREES 機師 5 階 | `M6-mech-skills`「女武神」三條 |
+| 948 | **人機一體與整備**：人機一體機甲持續 +1、機甲狀態下命中 +1；整備預備好後下一場現實戰鬥的機體耐久 +10，要先裝上、花一個時段 | SKILL_TREES 機師 5 階與預備 | `M6-mech-skills`「人機一體」「整備」兩條 |
+| 949 | **拿掉 `mech`：機甲版灰掉、非機甲版照常；abilities 與 mech 互不 import**：沒有 mech 時 `when.hull` 不成立（原因「要在機甲狀態才能用。」）、技能與新的效果照樣載得進來、衍生數值沒人定義也不出事；兩個功能各自只 import `'../../core'` | M6-plan；dev/project.md 分層 | `M6-mech-skills`「拿掉 mech」兩條、「程式的界線」；`layers` |

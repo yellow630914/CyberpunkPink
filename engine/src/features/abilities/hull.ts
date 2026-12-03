@@ -9,7 +9,7 @@
 //   turn.start  遠端火力：待命時指定的兩格，到他的下一個回合開始時各受一次攻擊
 // 效果：
 //   hull.turns         機體的持續回合加減（amount）或最多剩幾回合（cap）：同步衝刺 +1、女武神最多三回合
-//   hull.gear_max      同步立刻換到能開的最高檔，不算這一回合的換檔（走 mech 的行動 mech.shift，帶 pick.free：行動表上查，沒裝 mech 就什麼都不做）
+//   hull.gear_max      同步立刻換到能開的最高檔，不算這一回合的換檔（走 mech 的行動 mech.shift_free（玩家選不到的那一個）：行動表上查，沒裝 mech 就什麼都不做）
 //   hull.backlash_mult 這一回合的回灌加倍（同步衝刺）
 //   strike_later       到他的下一個回合開始時，對敵方相鄰的兩格各打一次（遠端火力）
 
@@ -143,15 +143,16 @@ export function registerHull(k: Kernel): void {
 
   k.battle.effect('hull.gear_max', OWNER, (ctx: BattleEffectCtx) => {
     const unit = ctx.unit
-    const def = ctx.run.k.battle.getAction('mech.shift')
-    if (!unit || !unit.hull || !def) return
+    const def = ctx.run.k.battle.getAction('mech.shift_free')
+    const pickDef = ctx.run.k.battle.getAction('mech.shift')
+    if (!unit || !unit.hull || !def || !pickDef) return
     const gear = unit.hull.ext?.gear
-    const options = def.picks?.(ctx.run, unit).find((p) => p.key === 'gear')?.options ?? []
+    const options = pickDef.picks?.(ctx.run, unit).find((p) => p.key === 'gear')?.options ?? []
     // 最深的一檔往淺找：碰到現在這一檔就是已經最高；碰到開得了的就換過去（開不了的灰掉，原因由 mech 的 gearBlocks 給）
     for (const g of [...SYNC_GEARS].reverse()) {
       if (g === gear) return
       if (options.find((o) => o.value === g)?.blocks.length === 0) {
-        def.run(ctx.run, unit, null, { action: 'mech.shift', pick: { gear: g, free: true } })
+        def.run(ctx.run, unit, null, { action: 'mech.shift_free', pick: { gear: g } })
         return
       }
     }

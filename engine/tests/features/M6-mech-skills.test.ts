@@ -204,7 +204,7 @@ describe('mech 給技能讀的：條件 mech_active、衍生數值', () => {
     expect(a.k.conditions.validate({ kind: 'mech_active', unit: '' })).not.toEqual([])
     a.run().dropHull(u, 'manual')
     expect(a.k.conditions.test({ kind: 'mech_active' }, ctx)).toBe(false)
-    delete a.state.battle
+    ;(a.state as { battle?: unknown }).battle = undefined
     expect(a.k.conditions.test({ kind: 'mech_active' }, ctx)).toBe(false)
   })
 
@@ -490,9 +490,9 @@ describe('逐條：4～5 階', () => {
     act(a, u, ID('valkyrie'))
     expect(u.hull!.ext!.gear).toBe('full')
     expect(u.hull!.turns).toBe(3)
-    // 命中 +2、每回合行動點 +1、要害門檻改成 3（基本 5，所以 −2）
-    expect(sum(mods(a, 'hit', u)) - hit0).toBe(2)
-    expect(sum(mods(a, 'ap_regen', u)) - regen0).toBe(1)
+    // 命中 +2（加上全檔的檢定 +4）、每回合行動點 +1（加上全檔的 +1）、要害門檻改成 3（基本 5，所以 −2）
+    expect(sum(mods(a, 'hit', u)) - hit0).toBe(2 + 4)
+    expect(sum(mods(a, 'ap_regen', u)) - regen0).toBe(1 + 1)
     expect(sum(mods(a, 'crit_margin', u)) - crit0).toBe(-2)
     // 不算這一回合的換檔：還能再換一次
     expect(blocksOf(a, u, 'mech.shift')).toEqual([])
@@ -629,7 +629,7 @@ describe('副駕：共鳴駕駛', () => {
     expect(a.ally(2).ext.mech_copilot).toBeUndefined()
     const b = copilotWorld()
     connect(b)
-    b.run().leave(b.ally(2), 'down')
+    b.run().setOut(b.ally(2), 'down')
     expect(copilotOf(b.run(), b.ally(1))).toBeUndefined()
   })
 

@@ -986,12 +986,12 @@ describe('拿掉 mech：帶 mech_ready 的單位沒有啟動鈕，其餘戰鬥�
 })
 
 describe('每個行動都有圖示的鍵', () => {
-  it('八個行動各自寫了 icon：mech、mech_shift、mech_release、mech_charge、mech_fire、mech_hatch，加上副駕的 mech（接上）與 shoot（射擊；M6-mech-skills）', () => {
+  it('六個行動各自寫了 icon：mech、mech_shift、mech_release、mech_charge、mech_fire、mech_hatch，加上 M6-mech-skills 的三個：技能換檔 mech_shift、副駕接上 mech、副駕射擊 shoot', () => {
     const a = mechArena()
     const defs = a.k.battle.actionsFor('meat').filter((d) => d.owner === 'mech')
     expect(Object.fromEntries(defs.map((d) => [d.id, d.icon]))).toEqual({
       'mech.activate': 'mech', 'mech.shift': 'mech_shift', 'mech.release': 'mech_release', 'mech.charge': 'mech_charge', 'mech.fire': 'mech_fire', 'mech.hatch': 'mech_hatch',
-      'mech.copilot': 'mech', 'mech.copilot_fire': 'shoot',
+      'mech.shift_free': 'mech_shift', 'mech.copilot': 'mech', 'mech.copilot_fire': 'shoot',
     })
     for (const d of defs) expect(d.modes).toEqual(['meat'])
     expect(a.k.battle.actionsFor('net').some((d) => d.owner === 'mech')).toBe(false)

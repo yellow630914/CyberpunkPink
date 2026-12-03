@@ -131,11 +131,28 @@ const shift: BattleActionDef = {
   run: (run, u, _t, input) => {
     const want = input.pick?.gear
     if (typeof want !== 'string' || !(SYNC_GEARS as readonly string[]).includes(want)) throw new BattleBlocked(['要選換到哪一檔。'])
-    // pick.free：技能叫的換檔（女武神：同步立刻換到最高檔）不算這個回合的換檔次數（M6-mech-skills）
-    const free = input.pick?.free === true
-    const why = [...(!free && shiftedThisRound(run, u) ? ['這個回合已經換過檔了。'] : []), ...gearBlocks(run, u, want as SyncGear)]
+    const why = [...(shiftedThisRound(run, u) ? ['這個回合已經換過檔了。'] : []), ...gearBlocks(run, u, want as SyncGear)]
     if (why.length) throw new BattleBlocked(why)
-    if (!free) ensureExt(u).shifted_round = run.battle.round
+    ensureExt(u).shifted_round = run.battle.round
+    setGear(run, u, want as SyncGear)
+  },
+}
+
+/**
+ * 技能叫的換檔（M6-mech-skills，女武神：同步立刻換到最高檔）：不算這個回合的換檔次數、不花行動點；沒有人能自己選它（has 一律不成立），只有功能替單位做一步時從行動表上查來用。
+ * 能不能換到那一檔照樣看 gearBlocks（同步等級、敏感度、骨架的上限、淺檔與干擾）。
+ */
+const shiftFree: BattleActionDef = {
+  id: 'mech.shift_free', owner: OWNER, name: '機甲換檔（技能）', desc: '技能替機甲換檔：不算這個回合的換檔、不花行動點。玩家不能自己選它。',
+  group: 'system', icon: 'mech_shift', order: 7, target: 'none', modes: MODES,
+  has: () => false,
+  cost: () => ({ ap: 0 }),
+  blocks: (_view, u) => (isMech(u) ? [] : ['機甲還沒有啟動。']),
+  run: (run, u, _t, input) => {
+    const want = input.pick?.gear
+    if (typeof want !== 'string' || !(SYNC_GEARS as readonly string[]).includes(want)) throw new BattleBlocked(['要選換到哪一檔。'])
+    const why = gearBlocks(run, u, want as SyncGear)
+    if (why.length) throw new BattleBlocked(why)
     setGear(run, u, want as SyncGear)
   },
 }
@@ -266,4 +283,4 @@ const hatch: BattleActionDef = {
   },
 }
 
-export const MECH_ACTIONS: BattleActionDef[] = [activate, shift, release, charge, fire, hatch]
+export const MECH_ACTIONS: BattleActionDef[] = [activate, shift, shiftFree, release, charge, fire, hatch]
