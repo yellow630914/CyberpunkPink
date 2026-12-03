@@ -6,9 +6,9 @@
 
 import { describe, expect, it } from 'vitest'
 import type { BattleSetup, Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
-import { ActionBlocked, attachActivityEnd, endActivity, toMinutes } from '../../src'
+import { ActionBlocked, attachActivityEnd, countItem, endActivity, toMinutes } from '../../src'
 import {
-  MEDIA_ARM_ACTION, camBlock, camRows, dropCamera, lensesOf, materialOf, mediaFeature, mediaRules, mediaView, qualityParts, readMedia, setCamera, convertDraft,
+  MEDIA_ARM_ACTION, camBlock, camRows, dropCamera, retrieveCamera, lensesOf, materialOf, mediaFeature, mediaRules, mediaView, qualityParts, readMedia, setCamera, convertDraft,
 } from '../../src/features/media'
 import { characterFeature } from '../../src/features/character'
 import { equip, gearFeature, unequip } from '../../src/features/gear'
@@ -135,7 +135,7 @@ describe('驗收：戴著攝影臂的紀錄（MEDIA 2.2 節）', () => {
     expect(g.k.stats.stat(g.state, 'pc', 'arm_rec')).toBe(2)
     expect(lensesOf(g.k, g.state).map((l) => [l.id, l.pov.kind, l.grade])).toEqual([['arm:pc', 'worn', 2]])
     // 戴著的那一支不能再拆下來夾（背包裡沒有多的）
-    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_g2' }))).toContain('不是戴著，就是已經夾在別的地方')
+    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_g2' }))).toContain('都是戴著的')
     g.commit(unequip(g.k, g.state, 'pc', 'arm_g2'))
     expect(lensesOf(g.k, g.state)).toHaveLength(0)
     // 脫下來之後就能夾
@@ -150,7 +150,7 @@ describe('驗收：夾在定點的攝影臂（固定機位）', () => {
     const g = make({ pc: { ext: {} }, patch: { location: { district: 'd_a', block: 'blk_a', facility: 'fac_plain' } } })
     haveItem(g, 'arm_2')
     g.commit(setCamera(g.k, g.state, { item: 'arm_2' }))
-    expect(media(g).cams[0]).toMatchObject({ kind: 'clamp', item: 'arm_2', place: { district: 'd_a', block: 'blk_a', facility: 'fac_plain' } })
+    expect(media(g).placed[0]).toMatchObject({ kind: 'arm', item: 'arm_2', grade: 2, at: { district: 'd_a', block: 'blk_a', facility: 'fac_plain' } })
     expect(lensesOf(g.k, g.state)[0]).toMatchObject({ kind: 'clamp', pov: { kind: 'fixed' }, by: 'pc', grade: 2 })
     expect(camRows(g.k, g.state)[0]).toMatchObject({ kind: 'clamp', name: '攝影臂 II', recording: true, place: { district: 'd_a', block: 'blk_a', facility: 'fac_plain' } })
     endOf(g, 'event', { result: { event: 'ev_here' } })
@@ -173,22 +173,18 @@ describe('驗收：夾在定點的攝影臂（固定機位）', () => {
     expect(lensesOf(g.k, g.state)).toHaveLength(0)
   })
 
-  it('第一次夾上不花時間；換地方（帶 uid）花一個時段（cam.clamp_minutes）；還在同一個地方、換別的物品、不存在的 uid 都不行', () => {
+  it('夾上不花時間、物品離開背包；已經夾好的不能搬到別處（帶 uid 擋下）；不存在的 uid、背包裡沒有的都不行', () => {
     const g = make({ pc: { ext: {} }, patch: { location: { district: 'd_a' } } })
     haveItem(g, 'arm_2')
     const t0 = toMinutes(g.state.time)
     g.commit(setCamera(g.k, g.state, { item: 'arm_2' }))
     expect(toMinutes(g.state.time)).toBe(t0)
-    const uid = media(g).cams[0]!.uid
-    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_2', uid }))).toContain('已經在這裡了')
+    expect(countItem(g.state.inventory, 'arm_2')).toBe(0)
+    const id = media(g).placed[0]!.id
+    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_2', uid: id }))).toBe('夾好的要回到那個地點收回來，才能再放到別處。')
     expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_2', uid: 'cm99' }))).toBe('沒有這一台夾著或藏好的鏡頭。')
-    g.state.location = { district: 'd_b' }
-    const t1 = toMinutes(g.state.time)
-    g.commit(setCamera(g.k, g.state, { item: 'arm_2', uid }))
-    expect(toMinutes(g.state.time) - t1).toBe(mediaRules(g.k).cam.clamp_minutes)
-    expect(media(g).cams).toHaveLength(1)
-    expect(media(g).cams[0]).toMatchObject({ uid, place: { district: 'd_b' } })
-    expect(lensesOf(g.k, g.state)).toHaveLength(1)
+    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_2' }))).toBe('背包裡沒有多的攝影臂 II了。')
+    expect(media(g).placed).toHaveLength(1)
   })
 
   it('戰鬥中不能換地方、不能藏針孔：活動進行中提交 media.cam 被擋', () => {
@@ -196,31 +192,30 @@ describe('驗收：夾在定點的攝影臂（固定機位）', () => {
     haveItem(g, 'arm_2')
     haveItem(g, 'cam_pin')
     g.commit(setCamera(g.k, g.state, { item: 'arm_2' }))
-    const uid = media(g).cams[0]!.uid
+    const uid = media(g).placed[0]!.id
     g.startBattle(foeSetup(g))
     expect(camBlock(g.k, g.state, { item: 'arm_2', uid }).block).not.toBeNull()
     expect(camBlock(g.k, g.state, { item: 'cam_pin' }).block).not.toBeNull()
     expect(reasonOf(() => dropCamera(g.k, g.state, uid))).not.toBe('')
   })
 
-  it('背包裡沒有多的、不是攝影臂、戴著的那一件都不能再夾；放下就不錄；東西離開背包那一台不錄', () => {
+  it('背包裡沒有多的、不是攝影臂、戴著的那一件都不能再夾；夾上的那一支離開背包；收回之後回到背包、不再錄', () => {
     const g = make({ pc: { ext: { arm: 1 } }, patch: { location: { district: 'd_a' } } })
     expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_1' }))).toContain('背包裡沒有多的')
     expect(reasonOf(() => setCamera(g.k, g.state, { item: 'not_cam' }))).toBe('那不是攝影臂或針孔攝影機。')
     // 背包裡一支攝影臂，已經有人戴著（arm_rec 1）：不能夾
     haveItem(g, 'arm_1')
-    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_1' }))).toContain('不是戴著，就是已經夾在別的地方')
+    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_1' }))).toContain('都是戴著的')
     haveItem(g, 'arm_1')
     g.commit(setCamera(g.k, g.state, { item: 'arm_1' }))
     expect(lensesOf(g.k, g.state).map((l) => l.pov.kind).sort()).toEqual(['fixed', 'worn'])
-    // 第三支沒有了（兩支：一支戴著、一支夾著）
-    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_1' }))).toContain('不是戴著，就是已經夾在別的地方')
-    const uid = media(g).cams[0]!.uid
-    give(g, [{ op: 'item', id: 'arm_1', qty: -1 }])
-    expect(lensesOf(g.k, g.state).map((l) => l.pov.kind)).toEqual(['worn'])
-    haveItem(g, 'arm_1')
-    g.commit(dropCamera(g.k, g.state, uid))
-    expect(media(g).cams).toEqual([])
+    // 夾上的那一支離開了背包：背包只剩戴著的那一支，不能再夾
+    expect(countItem(g.state.inventory, 'arm_1')).toBe(1)
+    expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_1' }))).toContain('都是戴著的')
+    const id = media(g).placed[0]!.id
+    g.commit(retrieveCamera(g.k, g.state, id))
+    expect(media(g).placed).toEqual([])
+    expect(countItem(g.state.inventory, 'arm_1')).toBe(2)
     expect(lensesOf(g.k, g.state).map((l) => l.pov.kind)).toEqual(['worn'])
     expect(reasonOf(() => dropCamera(g.k, g.state, 'cm99'))).toBe('沒有這一台夾著或藏好的鏡頭。')
   })
@@ -244,7 +239,9 @@ describe('驗收：針孔（監視器視角）', () => {
     const t = toMinutes(g.state.time)
     g.commit(setCamera(g.k, g.state, { item: 'cam_pin' }))
     expect(toMinutes(g.state.time) - t).toBe(mediaRules(g.k).cam.pinhole_minutes)
-    expect(media(g).cams[0]).toMatchObject({ kind: 'pinhole', place: { district: 'd_a' } })
+    expect(media(g).placed[0]).toMatchObject({ kind: 'pinhole', at: { district: 'd_a' } })
+    expect(media(g).placed[0]!.item).toBeUndefined()
+    expect(countItem(g.state.inventory, 'cam_pin')).toBe(0)
     expect(lensesOf(g.k, g.state)[0]).toMatchObject({ kind: 'pinhole', pov: { kind: 'cctv' }, grade: 1, live: false })
     endOf(g, 'event', { result: { event: 'ev_x' }, origin: { ext: { record: { hq: true, celebrity: true } } } })
     const r = recs(g).find((x) => x.pov.kind === 'cctv')!
@@ -354,7 +351,7 @@ describe('驗收：戰鬥中的攝影臂（戴著不佔行動點；收合或拆�
     toPc(g)
     g.battleAct({ action: MEDIA_ARM_ACTION, pick: { arm: 'fold' } })
     await finish(g)
-    expect(media(g).cams).toEqual([])
+    expect(media(g).placed).toEqual([])
     await fight(g)
     expect(recs(g).filter((r) => r.pov.kind === 'worn')).toHaveLength(1)
   })
@@ -367,11 +364,13 @@ describe('驗收：戰鬥中的攝影臂（戴著不佔行動點；收合或拆�
     const r = g.battleAct({ action: MEDIA_ARM_ACTION, pick: { arm: 'clamp:arm_2' } })
     expect(r.status).toBe('applied')
     expect(mine(g).ap.now).toBe(ap0 - 1)
-    // 戰鬥中不碰角色的狀態
-    expect(media(g).cams).toEqual([])
+    // 戰鬥中不碰角色的狀態（背包也沒動）
+    expect(media(g).placed).toEqual([])
+    expect(countItem(g.state.inventory, 'arm_2')).toBe(2)
     await finish(g)
-    expect(media(g).cams).toHaveLength(1)
-    expect(media(g).cams[0]).toMatchObject({ kind: 'clamp', item: 'arm_2', place: { district: 'd_a' } })
+    expect(media(g).placed).toHaveLength(1)
+    expect(media(g).placed[0]).toMatchObject({ kind: 'arm', item: 'arm_2', grade: 2, at: { district: 'd_a' } })
+    expect(countItem(g.state.inventory, 'arm_2')).toBe(1)
     expect(recs(g).map((r) => r.pov.kind).sort()).toEqual(['fixed', 'worn'])
     expect(recs(g).find((r) => r.pov.kind === 'fixed')!.marks).toContain('self')
     // 之後在這個地點：兩個鏡頭（戴著的與夾著的）
@@ -403,14 +402,14 @@ describe('驗收：戰鬥中的攝影臂（戴著不佔行動點；收合或拆�
     const g = make({ pc: { ext: { rec: 0 } }, patch: { location: { district: 'd_a' } } })
     haveItem(g, 'arm_2', 2)
     g.commit(setCamera(g.k, g.state, { item: 'arm_2' }))
-    const here = media(g).cams[0]!.uid
+    const here = media(g).placed[0]!.id
     // 第二支夾在別處
     g.state.location = { district: 'd_b' }
     g.commit(setCamera(g.k, g.state, { item: 'arm_2' }))
     g.state.location = { district: 'd_a' }
     g.startBattle(foeSetup(g))
     toPc(g)
-    const other = media(g).cams.find((c) => c.uid !== here)!.uid
+    const other = media(g).placed.find((c) => c.id !== here)!.id
     const opts = ((g.battleOptions()!.actions.find((a) => a.id === MEDIA_ARM_ACTION) as Rec).picks.find((p: Rec) => p.key === 'arm').options as Rec[])
     expect(opts.find((o) => o.value === `unclamp:${other}`)!.blocks.join('')).toContain('戰鬥中不能換地方')
     expect(g.battleAct({ action: MEDIA_ARM_ACTION, pick: { arm: `unclamp:${other}` } }).status).toBe('refused')
@@ -418,7 +417,9 @@ describe('驗收：戰鬥中的攝影臂（戴著不佔行動點；收合或拆�
     expect(g.battleAct({ action: MEDIA_ARM_ACTION, pick: { arm: `unclamp:${here}` } }).status).toBe('applied')
     expect(mine(g).ap.now).toBe(ap0 - 1)
     await finish(g)
-    expect(media(g).cams.map((c) => c.uid)).toEqual([other])
+    expect(media(g).placed.map((c) => c.id)).toEqual([other])
+    // 收回的那一支回到背包（夾上時各離開一次，收回加回一次）
+    expect(countItem(g.state.inventory, 'arm_2')).toBe(1)
     // 這一場那一台已經收了，不錄；夾在別處的那台不在這裡
     expect(recs(g)).toHaveLength(1)
     expect(recs(g)[0]).toMatchObject({ by: null, miss: 'none' })
@@ -439,7 +440,7 @@ describe('驗收：戰鬥中的攝影臂（戴著不佔行動點；收合或拆�
     toPc(g)
     g.battleAct({ action: MEDIA_ARM_ACTION, pick: { arm: 'clamp:arm_2' } })
     expect(g.retryBattle()).toBeNull()
-    expect(media(g).cams).toEqual([])
+    expect(media(g).placed).toEqual([])
   })
 })
 
@@ -453,6 +454,7 @@ describe('舊存檔與資料', () => {
     Object.values<Rec>(raw.records)[0]!.pov = { kind: 'camera' }
     raw.footage = { ft1: { title: '舊素材', text: '', type: 'battle', quality: 2, authentic: 'real', exclusive: true, involves: {}, uses: 3, made_at: 0, origin: 'own', pov: { kind: 'camera' } } }
     raw.clips = {}
+    delete raw.placed
     raw.cams = [
       { uid: 'cm1', item: 'arm_2', kind: 'tripod', place: { district: 'd_a' } }, { uid: 'cm2', item: 'x', kind: 'hand', holder: 'bud' },
       { uid: 'cm3', item: 'x', kind: 'worn', holder: 'pc' }, { uid: 'cm4', item: 'cam_pin', kind: 'pinhole', place: { district: 'd_a' } },
@@ -460,7 +462,7 @@ describe('舊存檔與資料', () => {
     const old = readMedia({ ext: { media: raw } } as never)
     expect(Object.values(old.records)[0]!.pov).toEqual({ kind: 'fixed' })
     expect(old.footage.ft1!.pov).toEqual({ kind: 'fixed' })
-    expect(old.cams.map((c) => [c.uid, c.kind])).toEqual([['cm1', 'clamp'], ['cm4', 'pinhole']])
+    expect(old.placed.map((c) => [c.id, c.kind])).toEqual([['cm1', 'arm'], ['cm4', 'pinhole']])
   })
 
   it('舊的視角與資料的寫法（camera）在事件的 record.pov 與 footage 效果裡也讀成 fixed；不認得的視角整步不成立', () => {

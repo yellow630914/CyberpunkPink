@@ -3,6 +3,7 @@
 //                AI 的來源（ctx.level === 'cap'）一件事最多一段、品質不超過所在那一區的等級。素材放進素材庫，不進背包。
 //   條件 has_footage { faction?, type?, min_quality?, usable? }：素材庫裡有沒有符合的一段（usable: true 只看還有次數的）。被捕時素材是證據用它問。
 //   條件 rec_on：現在真的在錄（錄影開著、隊伍裡有人錄得到、這個地方准錄）。「被發現在錄」是事件的內容，引擎只給條件。
+//   效果 cam_lost { id }（ai: false；M6-fix-carry W91）：留在現場的攝影臂或針孔被人發現、拿走了——拿掉 placed 那一筆，攝影臂不回背包。事件的 cam_found_chance 觸發點帶 where.placed 就是這個 id。
 // 效果的格式與條件的說明句（describe）都寫完整的句子；沒有任何一個入口給街頭信譽（V54）。
 
 import type { Condition, ConditionCtx, Effect, EffectStepCtx, Kernel } from '../../core'
@@ -17,6 +18,7 @@ import { isRecording } from './record'
 const FOOTAGE = 'footage'
 const HAS_FOOTAGE = 'has_footage'
 const REC_ON = 'rec_on'
+const CAM_LOST = 'cam_lost'
 /** 效果沒寫品質時的預設 */
 const DEFAULT_QUALITY = 2
 const TITLE_MAX = 60
@@ -87,6 +89,17 @@ export function installEffects(k: Kernel): void {
     },
     toChanges: (e, ctx) => [{ op: 'media.make', footage: init(k, e, ctx) }],
     describe: (e) => `拿到一段素材：「${isText(e.title) ? e.title.trim() : `一段${TYPE_NAME[e.type]}的畫面`}」。`,
+  })
+
+  // 被人發現拿走：拿掉那一筆，物品不回背包（攝影臂就這樣丟了）；沒有那一筆就沒事（已經收回、已經被拿走），不丟錯
+  k.effects.register<Effect & { id: string }>({
+    kind: CAM_LOST, owner: OWNER, ai: false,
+    validate: (raw) => [...unknownFields(raw, ['id']), ...(isText(raw.id) ? [] : ['id 要是留在現場那一筆的 id（觸發點 cam_found_chance 的 where.placed）'])],
+    toChanges: (e, ctx) => (readMedia(ctx.state).placed.some((p) => p.id === e.id) ? [{ op: 'media.cam', drop: e.id }] : []),
+    describe: (e, ctx) => {
+      const p = readMedia(ctx.state).placed.find((x) => x.id === e.id)
+      return p ? (p.kind === 'arm' ? '夾在這裡的攝影臂被人拿走了。' : '藏在這裡的針孔被人拆走了。') : '那一台已經不在現場了。'
+    },
   })
 
   k.conditions.register<HasFootage>({

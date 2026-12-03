@@ -55,7 +55,7 @@ const ROUTES: Route[] = [
       sys(g, { op: 'media.rec', on: false } as Change)
       sys(g, { op: 'media.stage', add: { commission: 'cm_x', marks: [], people: ['a'], factions: ['f'], cut: ['drone:pc'] } } as Change)
       sys(g, { op: 'media.stage', clear: true } as Change)
-      sys(g, { op: 'media.cam', set: { item: 'it_x', kind: 'clamp', place: { block: 'tw_tower' } } } as Change)
+      sys(g, { op: 'media.cam', set: { item: 'it_x', kind: 'arm', grade: 1, at: { block: 'tw_tower' } } } as Change)
       sys(g, { op: 'idol.guard', who: IDOL_BUDDY, used: 1, far: 1, bonus: 1 } as Change)
       sys(g, { op: 'idol.shown', who: IDOL_BUDDY } as Change)
       sys(g, { op: 'idol.week', reset: true } as Change)

@@ -1,22 +1,21 @@
 // L6 功能 media 的鏡頭來源（MEDIA 2.2 節；ITEMS 第 6 節；dev/work/M5-media-cam.md，取代 M5-media-pov 的四種攝影機）：一件事結束時，在場的每一個鏡頭各記一則紀錄。
 //   錄影義體    隊上每個 rec_grade 大於 0 的人。拍的人是主角：主角的 POV（self_pov）；是隊友：跟拍（follow）
 //   攝影臂      戴著：隊上每個 arm_rec 大於 0 的人（飾品通用格的攝影臂，被動效果給 arm_rec）= 隨身鏡頭（worn，拍佩戴者）；
-//               拆下來夾在定點（state.ext.media.cams 的 clamp）：在同一個地點才錄 = 固定機位（fixed），背包裡要真的有那一件
+//               拆下來夾在定點（state.ext.media.placed 的 arm；夾上那一刻物品離開背包，M6-fix-carry W91）：在同一個地點才錄 = 固定機位（fixed）
 //   無人機      隊上每個 drone_rec 大於 0 的人帶著的錄影無人機（感測器的等級）：視角 drone（空拍）。戰鬥中被擊落的那一則標 cut_short
-//   監視器      自己藏的針孔（cams 的 pinhole）：在同一個地點才錄，視角 cctv，品質上限 media_rule.pov.cctv_grade（1）；既有的監控畫面由事件給（record.pov，見 record.ts）
+//   監視器      自己藏的針孔（placed 的 pinhole，沒有物品）：在同一個地點才錄，視角 cctv，品質上限 media_rule.pov.cctv_grade（1）；既有的監控畫面由事件給（record.pov，見 record.ts）
 //   別人的 POV  只定義種類；取得的入口由事件給
 // 戰鬥中收合、拆裝的攝影臂（battle.ts）以 LensAdjust 帶進來：收合的人沒有隨身鏡頭、這一場夾上的多一台固定機位、這一場收走的少一台。
 // 這裡只有純函式，不改狀態。
 
 import type { BattleState, GameState, ItemEntry, Kernel } from '../../core'
-import { countItem } from '../../core'
-import type { Cam, CamPlace, LensInfo } from './model'
+import type { CamPlace, LensInfo, Placed } from './model'
 import { ARM_REC_STAT, DRONE_REC_STAT, REC_STAT, isText, mediaRules, partyOf, readMedia } from './model'
 import type { Pov } from './pov'
 import { povText } from './pov'
 
 export interface Lens {
-  /** 鏡頭的鍵：implant:<角色>、drone:<角色>、arm:<角色>、clamp:<uid>、pinhole:<uid>（戰鬥中新夾的是 clamp:new:<n>） */
+  /** 鏡頭的鍵：implant:<角色>、drone:<角色>、arm:<角色>、clamp:<id>、pinhole:<id>（戰鬥中新夾的是 clamp:new:<n>） */
   id: string
   kind: 'implant' | 'drone' | 'arm' | 'clamp' | 'pinhole'
   label: string
@@ -34,7 +33,7 @@ export interface LensAdjust {
   folded?: string[]
   /** 這一場夾在這個地點的攝影臂（物品 id） */
   clamped?: string[]
-  /** 這一場收走的夾著的攝影臂（架設的 uid） */
+  /** 這一場收走的夾著的攝影臂（留在現場的那一筆的 id） */
   unclamped?: string[]
 }
 
@@ -77,21 +76,17 @@ export function armStock(k: Kernel, state: GameState): Array<{ item: string; qty
 export const wearers = (k: Kernel, state: GameState): string[] => partyOf(state).filter((id) => statOf(k, state, id, ARM_REC_STAT) > 0)
 
 /**
- * 一台架好的鏡頭（夾著的攝影臂、針孔）現在有沒有在錄：物品還在背包、在這個地點。回傳那個鏡頭，沒在錄是 null。
- * pinhole 與 clamp 一樣要背包裡真的有那一件（同一件東西架了幾台，背包裡就要有幾件）。
+ * 一台留在現場的鏡頭（夾著的攝影臂、針孔）現在有沒有在錄：在這個地點才錄。回傳那個鏡頭，沒在錄是 null。
+ * 物品已經離開背包（W91），所以不再看背包：換地方、或被事件拿掉（cam_lost）就不錄。
  */
-function camLens(k: Kernel, state: GameState, cam: Cam, seen: Map<string, number>, spare: { arms: number }): Lens | null {
-  const it = camItem(k, cam.item)
-  if (!it || (cam.kind === 'clamp') !== (it.kind === 'arm')) return null
-  const used = (seen.get(cam.item) ?? 0) + 1
-  seen.set(cam.item, used)
-  if (countItem(state.inventory, cam.item) < used) return null
-  // 戴著的攝影臂佔一件：背包裡的攝影臂扣掉戴著的，剩下的才夾得住
-  if (cam.kind === 'clamp') { if (spare.arms <= 0) return null; spare.arms -= 1 }
+function placedLens(k: Kernel, state: GameState, p: Placed): Lens | null {
   const pc = state.pc
-  if (!pc || !cam.place || !samePlace(cam.place, placeNow(state))) return null
-  if (cam.kind === 'clamp') return { id: `clamp:${cam.uid}`, kind: 'clamp', label: `夾在這裡的${it.name}`, pov: { kind: 'fixed' }, by: pc, grade: it.grade, live: true }
-  return { id: `pinhole:${cam.uid}`, kind: 'pinhole', label: it.name, pov: { kind: 'cctv' }, by: pc, grade: mediaRules(k).pov.cctv_grade, live: false }
+  if (!pc || !samePlace(p.at, placeNow(state))) return null
+  if (p.kind === 'arm') {
+    const name = p.item ? (camItem(k, p.item)?.name ?? '攝影臂') : '攝影臂'
+    return { id: `clamp:${p.id}`, kind: 'clamp', label: `夾在這裡的${name}`, pov: { kind: 'fixed' }, by: pc, grade: Math.min(ARM_MAX, Math.max(1, p.grade)), live: true }
+  }
+  return { id: `pinhole:${p.id}`, kind: 'pinhole', label: '針孔攝影機', pov: { kind: 'cctv' }, by: pc, grade: mediaRules(k).pov.cctv_grade, live: false }
 }
 
 /**
@@ -113,11 +108,9 @@ export function lensesOf(k: Kernel, state: GameState, adj: LensAdjust = {}): Len
     const g = statOf(k, state, id, DRONE_REC_STAT)
     if (g > 0) out.push({ id: `drone:${id}`, kind: 'drone', label: `${nameOf(state, id)}的錄影無人機`, pov: { kind: 'drone' }, by: id, grade: Math.min(5, g), live: true })
   }
-  const seen = new Map<string, number>()
-  const spare = { arms: Math.max(0, armStock(k, state).reduce((n, a) => n + a.qty, 0) - wearers(k, state).length) }
-  for (const cam of readMedia(state).cams) {
-    if ((adj.unclamped ?? []).includes(cam.uid)) continue
-    const l = camLens(k, state, cam, seen, spare)
+  for (const p of readMedia(state).placed) {
+    if ((adj.unclamped ?? []).includes(p.id)) continue
+    const l = placedLens(k, state, p)
     if (l) out.push(l)
   }
   const pc = state.pc

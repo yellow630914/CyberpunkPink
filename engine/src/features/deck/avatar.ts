@@ -1,11 +1,12 @@
 // L6 功能 deck：化身的身體（M4-scene-net；dev/adr/0019 第九節與 P42；CHARACTER 1.1 節、CYBERSPACE 4 節）。
 // 化身是內海裡的那一份外觀：性別、外觀的詞條、三個可以自由開關的部位（加裝 extra、尾 tail、觸手 tentacle），外觀不改任何數值（CYBERSPACE 4.1 節）。
 // 存在 actor.ext.deck.avatar：{ gender?, body?, parts, saved? }。沒有這一欄的人，化身照現實的那一份：性別照角色的、沒有多的部位。
-// 改化身要在接入點（進行中的活動有 dive、腳下的設施種類有 dive 欄位、或在住處），不花錢、不花時間；戰鬥中、成人場景進行中不能改。
+// 改化身的樣子（性別、外觀的詞條、加裝、尾、觸手，載入存著的一套）要站在設施種類帶 avatar: true 的地方（網內街區的 SKIN 店這一類；資料的欄位，M6-fix-carry W90），
+// 不花錢、不花時間；外觀描述（text）與只存檔（save）隨時可以改；戰鬥中、成人場景進行中都不能改。建角時的化身不走這個入口，不受影響。
 // 掛點 scene.body（features/scene 宣告，這裡只認名字與格式）：內海那一層回答化身的 parts；不給敏感度的修正（P42）；現實那一層不回答（現實的部位是義體的事）。
 // 報告 deck.avatar。對外：avatarOf、avatarBlock、avatarDraft、avatarBody。
 
-import type { Change, GameState, Kernel, ReportDraft } from '../../core'
+import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isRecord } from '../../core'
 import { EXT, extValue, isText } from './model'
 
@@ -117,6 +118,28 @@ export function atAccessPoint(k: Kernel, state: GameState): boolean {
   return kinds.includes('at_home') && k.conditions.test({ kind: 'at_home' }, ctx)
 }
 
+/** 設施種類（facility_type）的 avatar 欄位：站在這種設施上才能改化身的詞條（SKIN 店）。 */
+export const AVATAR_FACILITY_FIELD = 'avatar'
+/** 站在這種地方才換的那幾項（W90）：其餘（外觀描述、只存檔）隨時可以。 */
+const LOOK_KEYS = ['gender', 'body', 'parts', 'load'] as const
+
+/** 設施種類的 avatar 欄位格式（載入檢查）：有寫就要是 true 或 false。 */
+export function avatarFieldProblems(k: Pick<Kernel, 'content'>): string[] {
+  if (!k.content.hasKind('facility_type')) return []
+  return k.content.list<ContentEntry & Record<string, unknown>>('facility_type')
+    .filter((t) => t[AVATAR_FACILITY_FIELD] !== undefined && typeof t[AVATAR_FACILITY_FIELD] !== 'boolean')
+    .map((t) => `facility_type/${t.id}：avatar 要是 true 或 false`)
+}
+
+/** 現在站的設施種類帶 avatar: true（SKIN 店這一類）。條件 at_facility 沒有人登記就沒有這一條路。 */
+export function atAvatarFacility(k: Kernel, state: GameState): boolean {
+  if (!k.conditions.kinds().includes('at_facility') || !k.content.hasKind('facility_type')) return false
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  return k.content
+    .list<ContentEntry & Record<string, unknown>>('facility_type')
+    .some((t) => t[AVATAR_FACILITY_FIELD] === true && k.conditions.test({ kind: 'at_facility', types: [t.id] }, ctx))
+}
+
 /** 算出改完的樣子；選項有問題回傳原因（一條一句）。 */
 function plan(avatar: Avatar, o: AvatarOpts): { next: Avatar; problem?: string } | { problem: string } {
   const keys = (['gender', 'body', 'text', 'parts', 'save', 'load'] as const).filter((x) => o[x] !== undefined)
@@ -175,7 +198,7 @@ function plan(avatar: Avatar, o: AvatarOpts): { next: Avatar; problem?: string }
 
 const sameAvatar = (a: Avatar, b: Avatar): boolean => JSON.stringify(a) === JSON.stringify(b)
 
-/** 不能改化身的原因（一條一句；可以改是 null）。選項也一起檢查。 */
+/** 不能改化身的原因（一條一句；可以改是 null）。選項也一起檢查：改詞條、部位、載入存檔要站在 avatar 設施上，外觀描述與只存檔隨時可以。 */
 export function avatarBlock(k: Kernel, state: GameState, actor: string, o: AvatarOpts): string | null {
   if (!state.actors[actor]) return `沒有 ${actor} 這個角色。`
   for (const a of k.activity.active(state)) {
@@ -184,7 +207,7 @@ export function avatarBlock(k: Kernel, state: GameState, actor: string, o: Avata
   }
   const doing = k.activity.blockOf(state, `commit:${AVATAR_ACTION}`)
   if (doing) return doing
-  if (!atAccessPoint(k, state)) return '要在接入點（潛艙店、據點，或你的住處）才能改化身。'
+  if (LOOK_KEYS.some((x) => o[x] !== undefined) && !atAvatarFacility(k, state)) return '化身的樣子要到 SKIN 店改。'
   const p = plan(avatarOf(state, actor), o)
   if (!('next' in p)) return p.problem
   if (sameAvatar(avatarOf(state, actor), p.next)) return '化身已經是這個樣子了。'

@@ -2,16 +2,17 @@
 // 戴著攝影臂戰鬥不佔行動點、不扣回復；只有「收合或拆裝」花 cam.arm_ap（預設 1）點行動點：
 //   收合／展開  身上戴著的攝影臂收起來（這一場不錄）、再展開
 //   夾在這裡    背包裡沒戴著的攝影臂拆下來夾在這個地點（固定機位）；戰鬥中不能換地方，所以只有「夾在這裡」與「收回來」
-//   收回來      夾在這個地點的攝影臂拆下來收進背包（不再錄）
+//   收回來      夾在這個地點的攝影臂拆下來收進背包（不再錄）；夾在別處的收不了（照舊只收這裡的）
 // 戰鬥中只改單位身上的記錄（unit.ext.media，格式 lens.ts 的 ArmUnitExt）；戰鬥結束時：
 //   紀錄（record.ts 的 fromBattle）照 adjustOf 讀它：收合的人沒有隨身鏡頭、這一場夾上的多一台固定機位、收走的少一台；
-//   狀態（onEnd）把夾上、收走寫進 media.cam（戰鬥中提交別的報告是被擋的，所以不能當場寫）。
+//   狀態（onEnd）把夾上、收走寫進 media.cam，物品跟著進出背包（夾上 −1、收回 +1；W91；戰鬥中提交別的報告是被擋的，所以不能當場寫）。
 
 import type { BattleActionDef, BattlePick, BattleRun, BattleUnit, BattleView, Change, GameState, Kernel } from '../../core'
-import { BattleBlocked, unitTag } from '../../core'
+import { BattleBlocked, countItem, toMinutes, unitTag } from '../../core'
 import type { ArmUnitExt } from './lens'
 import { armExtOf, armStock, camItem, placeNow, samePlace, wearers } from './lens'
 import { CAM_NAME, OWNER, isText, mediaRules, readMedia } from './model'
+import type { Placed } from './model'
 
 export const ARM_ACTION = 'media_arm'
 
@@ -43,19 +44,20 @@ function optionsOf(view: Pick<BattleView, 'k' | 'state' | 'battle'>, u: BattleUn
   if (worn.includes(u.actor)) out.push(e.folded ? { value: 'unfold', label: '展開攝影臂', blocks: [] } : { value: 'fold', label: '收合攝影臂（這一場不錄）', blocks: [] })
   const pend = pending(view.battle)
   const m = readMedia(state)
-  const clamps = m.cams.filter((c) => c.kind === 'clamp')
+  // 夾著的已經離開背包（W91）：背包裡的攝影臂只扣戴著的與這一場已經記下要夾的
+  const arms: Placed[] = m.placed.filter((c) => c.kind === 'arm')
   const stock = armStock(k, state)
   const total = stock.reduce((n, a) => n + a.qty, 0)
-  const free = total - worn.length - clamps.filter((c) => !pend.unclamp.includes(c.uid)).length - pend.clamp.length
+  const free = total - worn.length - pend.clamp.length
   for (const a of stock) {
-    const claimed = clamps.filter((c) => c.item === a.item && !pend.unclamp.includes(c.uid)).length + pend.clamp.filter((i) => i === a.item).length
-    out.push({ value: `clamp:${a.item}`, label: `把${a.name}夾在這裡`, blocks: free <= 0 || a.qty <= claimed ? [`背包裡沒有多的${a.name}可以夾：戴著的與已經夾著的都佔一件。`] : [] })
+    const claimed = pend.clamp.filter((i) => i === a.item).length
+    out.push({ value: `clamp:${a.item}`, label: `把${a.name}夾在這裡`, blocks: free <= 0 || a.qty <= claimed ? [`背包裡沒有多的${a.name}可以夾：戴著的與這一場已經夾上的都佔一件。`] : [] })
   }
   const here = placeNow(state)
-  for (const c of clamps) {
-    if (pend.unclamp.includes(c.uid)) continue
-    const at = !!c.place && samePlace(c.place, here)
-    out.push({ value: `unclamp:${c.uid}`, label: `收回夾在${at ? '這裡' : '別處'}的${camItem(k, c.item)?.name ?? CAM_NAME.clamp}`, blocks: at ? [] : ['那一台夾在別的地方，戰鬥中不能換地方，只能收回夾在這裡的。'] })
+  for (const c of arms) {
+    if (pend.unclamp.includes(c.id)) continue
+    const at = samePlace(c.at, here)
+    out.push({ value: `unclamp:${c.id}`, label: `收回夾在${at ? '這裡' : '別處'}的${(c.item ? camItem(k, c.item)?.name : undefined) ?? CAM_NAME.clamp}`, blocks: at ? [] : ['那一台夾在別的地方，戰鬥中不能換地方，只能收回夾在這裡的。'] })
   }
   return out
 }
@@ -98,15 +100,27 @@ export const armAction: BattleActionDef = {
   },
 }
 
-/** 戰鬥結束時：這一場夾上的、收走的寫進 media.cam（沒有就回 undefined）。 */
-export function endChanges(state: GameState, battle: Pick<BattleView['battle'], 'units'>): { changes: Change[]; lines: string[] } | undefined {
+/** 戰鬥結束時：這一場夾上的（物品 −1、記進 placed）、收走的（拿掉那一筆、物品 +1）寫成變更（沒有就回 undefined）。 */
+export function endChanges(k: Kernel, state: GameState, battle: Pick<BattleView['battle'], 'units'>): { changes: Change[]; lines: string[] } | undefined {
   const pend = pending(battle)
   if (pend.clamp.length + pend.unclamp.length === 0) return undefined
-  const place = placeNow(state)
-  const have = new Set(readMedia(state).cams.map((c) => c.uid))
+  const at = placeNow(state)
+  const have = new Map(readMedia(state).placed.map((c) => [c.id, c]))
+  const since = toMinutes(state.time)
+  const taken = new Map<string, number>()
   const changes: Change[] = [
-    ...pend.unclamp.filter((uid) => have.has(uid)).map((uid): Change => ({ op: 'media.cam', drop: uid })),
-    ...pend.clamp.filter(isText).map((item): Change => ({ op: 'media.cam', set: { item, kind: 'clamp', place: { ...place } } })),
+    ...pend.unclamp.flatMap((id): Change[] => {
+      const c = have.get(id)
+      return c ? [{ op: 'media.cam', drop: id }, ...(c.item ? [{ op: 'item', id: c.item, qty: 1 } as Change] : [])] : []
+    }),
+    ...pend.clamp.filter(isText).flatMap((item): Change[] => {
+      // 打完這一場背包裡已經沒有那一件了（戰鬥中被用掉、被搶）：夾不上，略過
+      const want = (taken.get(item) ?? 0) + 1
+      if (countItem(state.inventory, item) < want) return []
+      taken.set(item, want)
+      const grade = camItem(k, item)?.grade ?? 1
+      return [{ op: 'item', id: item, qty: -1 }, { op: 'media.cam', set: { kind: 'arm', item, grade, at: { ...at }, since } }]
+    }),
   ]
   return changes.length > 0 ? { changes, lines: [] } : undefined
 }

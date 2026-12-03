@@ -240,7 +240,7 @@ describe('一件事的每個鏡頭各記一則（M5-media-pov 要做的 2；MEDI
     delete raw.cams
     const old = readMedia({ ext: { media: raw } } as never)
     expect(Object.values(old.records)[0]).toMatchObject({ pov: { kind: 'self_pov' }, event: 'battle:b9', legacy: true })
-    expect(old.cams).toEqual([])
+    expect(old.placed).toEqual([])
     // 舊的素材
     raw.footage = { ft1: { title: '舊素材', text: '', type: 'battle', quality: 2, authentic: 'real', exclusive: true, involves: {}, uses: 3, made_at: 0, origin: 'own' } }
     expect(readMedia({ ext: { media: raw } } as never).footage.ft1).toMatchObject({ pov: { kind: 'self_pov' } })
@@ -478,7 +478,7 @@ describe('掛點 media.cameras 與 media.record 的直接指定', () => {
     g.commit(setCamera(g.k, g.state, { item: 'arm_3' }))
     g.commit(setCamera(g.k, g.state, { item: 'cam_pin' }))
     const answer = g.k.hooks.run('media.cameras' as never, { state: g.state } as never).flatMap((r) => r.result as Rec[])
-    expect(answer.map((c) => c.id)).toEqual(['implant:pc', 'implant:bud', 'arm:pc', 'drone:bud', `clamp:${media(g).cams[0]!.uid}`])
+    expect(answer.map((c) => c.id)).toEqual(['implant:pc', 'implant:bud', 'arm:pc', 'drone:bud', `clamp:${media(g).placed[0]!.id}`])
     expect(answer[0]).toMatchObject({ pov: { kind: 'self_pov', who: 'pc' }, first_person: true, grade: 3, by: 'pc' })
     expect(answer[1]).toMatchObject({ pov: { kind: 'follow' }, first_person: false })
     expect(answer[2]).toMatchObject({ pov: { kind: 'worn', who: 'pc' }, grade: 2, first_person: false, pov_text: `${g.state.actors.pc!.name}的隨身鏡頭` })
@@ -539,7 +539,7 @@ describe('直播：開播條件與選鏡頭（M5-media-pov 要做的 6；MEDIA �
     // 戰鬥中夾不了（commit:live. 是放行的前綴，借它在戰鬥裡改狀態）：先確認原因，再用狀態直接放一台
     g.commit(sys([{ op: 'item', id: 'arm_2', qty: 1 }], 'live.test'))
     expect(reasonOf(() => setCamera(g.k, g.state, { item: 'arm_2' }))).not.toBe('')
-    g.commit(sys([{ op: 'media.cam', set: { item: 'arm_2', kind: 'clamp', place: { district: g.state.location.district, block: g.state.location.block } } }], 'live.test'))
+    g.commit(sys([{ op: 'media.cam', set: { item: 'arm_2', kind: 'arm', grade: 2, at: { district: g.state.location.district, block: g.state.location.block } } }], 'live.test'))
     const p = livePreview(g.k, g.state)
     expect(p.blocks).toEqual([])
     expect(p.cameras.map((c) => c.pov.kind)).toEqual(['fixed'])
@@ -552,7 +552,7 @@ describe('直播：開播條件與選鏡頭（M5-media-pov 要做的 6；MEDIA �
   it('監視器（藏好的針孔）與別人的義眼不能開直播：只有針孔的局開不了，原因是完整的一句', () => {
     const g = makeLive({ pc: { ext: {} } })
     g.commit(sys([{ op: 'item', id: 'cam_pin', qty: 1 }], 'live.test'))
-    g.commit(sys([{ op: 'media.cam', set: { item: 'cam_pin', kind: 'pinhole', place: { district: g.state.location.district, block: g.state.location.block } } }], 'live.test'))
+    g.commit(sys([{ op: 'media.cam', set: { kind: 'pinhole', grade: 1, at: { district: g.state.location.district, block: g.state.location.block } } }], 'live.test'))
     expect(lensesOf(g.k, g.state).map((l) => l.pov.kind)).toEqual(['cctv'])
     const p = livePreview(g.k, g.state)
     expect(p.cameras).toEqual([])

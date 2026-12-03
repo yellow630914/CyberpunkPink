@@ -1,8 +1,8 @@
 // L5 戰鬥：戰場的查詢（COMBAT_SYSTEM 第 2、3 節）。純函式，只讀戰鬥狀態：站位、距離、遮蔽、能不能換位。
 // 以第四版介面的 ui/src/lib/combat/field.ts 當底，照設計書改寫成不帶狀態的函式。
 
-import type { BattleCover, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, CoverLevel } from '../types'
-import { BATTLE_SLOTS } from '../types'
+import type { BattleCover, BattleHull, BattleOverlay, BattleSide, BattleState, BattleTarget, BattleUnit, BattleWeapon, CoverLevel } from '../types'
+import { BATTLE_SLOTS, HULL_DEFAULT_TAGS } from '../types'
 import type { BattleNumbers } from './rules'
 import { LOSE_TURN } from './rules'
 
@@ -31,9 +31,63 @@ export function unitsOf(b: BattleState, side: BattleSide): BattleUnit[] {
   return Object.values(b.units).filter((u) => u.side === side && onField(u)).sort((x, y) => x.slot - y.slot)
 }
 
-/** 單位這一場當下的軌道值（被動效果的 per 用）：生命、感載、餘韻；沉溺讀角色的（戰鬥裡的沉溺是結束時才寫回）。 */
-export function unitTracks(u: BattleUnit): { hp?: number; load?: number; afterglow: number } {
-  return { ...(u.hp ? { hp: u.hp.now } : {}), ...(u.load ? { load: u.load.now } : {}), afterglow: u.layers }
+/**
+ * 單位這一場當下的軌道值（被動效果的 per 用）：生命、感載、餘韻；沉溺讀角色的（戰鬥裡的沉溺是結束時才寫回）。
+ * 開著機體的人多一個 hull（機體現在的耐久；M6-core-hull）。
+ */
+export function unitTracks(u: BattleUnit): { hp?: number; load?: number; afterglow: number; hull?: number } {
+  return { ...(u.hp ? { hp: u.hp.now } : {}), ...(u.load ? { load: u.load.now } : {}), afterglow: u.layers, ...(u.hull ? { hull: u.hull.hp.now } : {}) }
+}
+
+// ---- 機體（機甲、構裝體；dev/adr/0021 第一節、M6-core-hull） ----
+
+/** 機體吃下一筆傷害時，傷害類型的 vs 倍率多看的標籤：機體自己的 tags，沒寫當作 HULL_DEFAULT_TAGS（machine、hull）。 */
+export const hullTags = (h: Pick<BattleHull, 'tags'>): readonly string[] => h.tags ?? HULL_DEFAULT_TAGS
+
+/** 機體吃哪一類傷害（沒寫是 hp：現實的機甲）。 */
+export const hullTrack = (h: Pick<BattleHull, 'track'>): 'hp' | 'load' => h.track ?? 'hp'
+
+/** 機體的護甲加值現在算不算進護甲：沒有機體、停機、開艙時是 0。 */
+export const hullArmor = (u: BattleUnit): number => (u.hull && !u.hull.stalled && !u.hull.open ? u.hull.armor : 0)
+
+/**
+ * 這一把武器現在能不能開火（機體的限制）：開著機體的人，機體停機時武器都不能用（「機甲停機了，武器不能用。」；構裝體寫構裝體），
+ * 這一把在 hull.off 裡（被打掉了）也不能用（「這一件被打掉了。」）。沒有限制回傳 null。
+ * 用武器攻擊一次的行動（weapon_attack）的條件問它（registry 的 hullBlock），run.attack 也問它（技能、監視直接叫 run.attack 時一樣擋）。
+ */
+export function hullWeaponBlock(u: BattleUnit, w?: Pick<BattleWeapon, 'id'>): string | null {
+  const h = u.hull
+  if (!h) return null
+  if (h.stalled) return hullTrack(h) === 'load' ? '構裝體停機了，武器不能用。' : '機甲停機了，武器不能用。'
+  if (w && h.off?.includes(w.id)) return '這一件被打掉了。'
+  return null
+}
+
+/** 給畫面的機體（BattleUnit.hull 算好的樣子）。 */
+export interface BattleHullView {
+  name: string
+  hp: { now: number; max: number }
+  /** 現在算進護甲的加值：停機、開艙時是 0 */
+  armor: number
+  /** 回灌的百分比（整數；20 是 20%） */
+  backlashPct: number
+  /** 還剩幾個自己的回合；不倒數的沒有這個鍵 */
+  turns?: number
+  stalled: boolean
+  open: boolean
+  /** 被打掉的武器的 id（單位的 weapons 裡的那幾把） */
+  off: string[]
+  track: 'hp' | 'load'
+}
+
+/** 這個單位的機體給畫面的樣子；沒有機體回傳 undefined。畫面的單位卡照這個畫機體條，不自己算。 */
+export function hullView(u: BattleUnit): BattleHullView | undefined {
+  const h = u.hull
+  if (!h) return undefined
+  return {
+    name: h.name, hp: { now: h.hp.now, max: h.hp.max }, armor: hullArmor(u), backlashPct: Math.round(h.backlash * 100),
+    ...(h.turns !== undefined ? { turns: h.turns } : {}), stalled: !!h.stalled, open: !!h.open, off: [...(h.off ?? [])], track: hullTrack(h),
+  }
 }
 
 /** 現在算作他的敵人的單位：對面的人；被遠端操控的回合是自己這一方除了他自己以外的人（hostileSide）。 */

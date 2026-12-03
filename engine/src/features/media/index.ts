@@ -35,11 +35,12 @@ import { onActivityEnd, onMilestone, onRecord, onRewind } from './record'
 import { materialsOf, spend } from './chain'
 import { lensInfos } from './lens'
 import { armAction, endChanges } from './battle'
+import { foundTriggers, migrateCams, usesOfPlace } from './cams'
 import { installAi } from './ai'
 
 export { ANGLE_INTENT as MEDIA_ANGLE_INTENT, CLIP_SLOT as MEDIA_CLIP_SLOT, FOOTAGE_BLURB_MAX, FOOTAGE_SLOT as MEDIA_FOOTAGE_SLOT, FOOTAGE_TITLE_MAX, clipRef } from './ai'
 export type { AngleCtx } from './ai'
-export { camBlock, camRows, dropCamera, setCamera } from './cams'
+export { FOUND_POINT as MEDIA_FOUND_POINT, REMOVE_USE as MEDIA_REMOVE_USE, RETRIEVE_USE as MEDIA_RETRIEVE_USE, camBlock, camRows, dropCamera, foundTriggers, migrateCams, placedHere, retrieveBlock, retrieveCamera, setCamera, usesOfPlace } from './cams'
 export { ARM_ACTION as MEDIA_ARM_ACTION } from './battle'
 export type { CamInput, CamPlan, CamRow } from './cams'
 export { ARM_MAX as MEDIA_ARM_MAX, adjustOf, armStock, camItem, defaultLens, downedDrones, lensInfos, lensesOf, wearers } from './lens'
@@ -47,7 +48,7 @@ export type { ArmUnitExt, Lens, LensAdjust } from './lens'
 export { POV_KINDS, isPovKind, legacyPov, multiAngle, povKey, povParts, povSelf, povText, readPov } from './pov'
 export type { Pov, PovKind } from './pov'
 export { CAM_ACTION as MEDIA_CAM_ACTION, CAM_KINDS as MEDIA_CAM_KINDS, CAM_NAME as MEDIA_CAM_NAME, DRONE_REC_STAT as MEDIA_DRONE_REC_STAT, ARM_REC_STAT as MEDIA_ARM_REC_STAT } from './model'
-export type { Cam, CamKind, LensInfo } from './model'
+export type { Cam, CamKind, CamPlace, LensInfo, Placed, PlacedKind } from './model'
 
 export { convertBlock, convertDraft, materialOf, materialsOf, recordingBlock, setRecording, spend } from './chain'
 export { mediaView } from './view'
@@ -96,7 +97,16 @@ export const mediaFeature: Feature = {
 
     k.hooks.on('game.new', OWNER, () => [{ op: 'ext', key: EXT, value: mediaValue(blankMedia()) }])
     k.hooks.on('activity.end', OWNER, (p) => onActivityEnd(k, p))
-    k.hooks.on('report.before', OWNER, ({ state, draft }) => onMilestone(k, state, draft))
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => {
+      const changes = onMilestone(k, state, draft)
+      // 走進放著攝影臂或針孔的地點：帶觸發點 cam_found_chance（範圍 street；不自己擲被發現，W91）
+      const triggers = foundTriggers(state, draft)
+      return triggers.length > 0 ? { changes: changes ?? [], triggers } : changes
+    })
+    // 舊存檔：夾著的資料在 cams 裡，讀檔時搬進 placed（物品若還在背包照舊扣一件，W91）
+    k.hooks.on('save.loaded', OWNER, ({ state }) => migrateCams(k, state))
+    // 回到放著攝影臂或針孔的地點：列「收回攝影臂」「拆掉針孔」（不在那個地點沒有）
+    k.grid.usesOf(OWNER, (ctx, marker) => usesOfPlace(ctx.k as Kernel, ctx.state, marker))
     k.hooks.on('rewind.keep', OWNER, ({ current, restored, reason }) => onRewind(current, restored, reason))
     k.hooks.on('media.materials', OWNER, ({ state, kinds }) => materialsOf(k, state, kinds))
     k.hooks.on('media.spend', OWNER, ({ state, ref, how, all }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}) }))
@@ -106,7 +116,7 @@ export const mediaFeature: Feature = {
     k.battle.action(armAction)
     k.battle.onEnd(OWNER, ({ state, battle }) => {
       if (modeOf(k.content, battle.mode)?.layer !== 'meat') return undefined
-      return endChanges(state, battle)
+      return endChanges(k, state, battle)
     })
     // 留著當保命符：被贏的那一方的勢力俘虜時，手上有對得上的罪證就多一個選項（V11）
     k.hooks.on('defeat.options', OWNER, ({ state, pending }) => keepOptions(k, state, pending.faction))

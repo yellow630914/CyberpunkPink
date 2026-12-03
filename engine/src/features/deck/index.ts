@@ -15,10 +15,12 @@
 // 報告（kind action）：deck.equip、deck.install、deck.remove、deck.skin、deck.scripts。
 // M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位）與 SKIN 的風格與曝露度（skin.ts；
 //   衍生數值 skin_exposure、skin_style_value，條件 skin_style、skin_exposure）。改化身要在接入點，潛入中放行（k.activity.allow('dive', 'commit:deck.avatar')）。
+// 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
 // 對外：deckOf、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock。
 
 import type { Feature } from '../../core'
-import { AVATAR_ACTION, avatarBody } from './avatar'
+import { ContentError } from '../../core'
+import { AVATAR_ACTION, avatarBody, avatarFieldProblems } from './avatar'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { installEffects } from './effects'
@@ -30,7 +32,7 @@ import { installStats } from './stats'
 export { IMPLANT_ONLY, equipBlock, equipDraft, installBlock, installDraft, removeBlock, removeDraft, scriptsBlock, scriptsDraft, skinBlock, skinDraft } from './ops'
 export { DEFAULT_DECK_RULES, deckRules, extOf as deckExtOf } from './model'
 export type { ConstructEntry, DeckEntry, DeckExt, DeckRules, DeckSource, ScriptEntry, SkinEntry } from './model'
-export { AVATAR_ACTION, AVATAR_GENDERS, AVATAR_PARTS, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, atAccessPoint, avatarBlock, avatarBody, avatarDraft, avatarOf, readAvatar } from './avatar'
+export { AVATAR_ACTION, AVATAR_FACILITY_FIELD, AVATAR_GENDERS, AVATAR_PARTS, AVATAR_SAVES_MAX, AVATAR_TEXT_MAX, atAccessPoint, atAvatarFacility, avatarBlock, avatarFieldProblems, avatarBody, avatarDraft, avatarOf, readAvatar } from './avatar'
 export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './avatar'
 export { skinExposureOf, skinStyleOf, skinStyleValue, wornSkin } from './skin'
 export { deckOf, pieceKind } from './state'
@@ -55,5 +57,11 @@ export const deckFeature: Feature = {
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('scene.body', OWNER, (({ state, actor, layer }: { state: Parameters<typeof avatarBody>[0]; actor: string; layer: string }) => avatarBody(state, actor, layer)) as never)
     // 建角的第 9 步（M4-creation-body）：構裝、SKIN、快駭程式（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)
+  },
+
+  // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
+  ready(k) {
+    const problems = avatarFieldProblems(k)
+    if (problems.length > 0) throw new ContentError(problems)
   },
 }

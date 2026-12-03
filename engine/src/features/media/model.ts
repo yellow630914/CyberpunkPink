@@ -392,23 +392,35 @@ export interface StagePending {
 }
 
 /**
- * 一台架在現場的鏡頭（ITEMS 第 6 節、MEDIA 2.2 節；M5-media-cam）：clamp 拆下來夾在定點的攝影臂（固定機位）、pinhole 自己藏的針孔（監視器）。
+ * 留在現場的鏡頭（ITEMS 第 6 節、MEDIA 2.2 節；M5-media-cam、M6-fix-carry W91）：arm 拆下來夾在定點的攝影臂（固定機位）、pinhole 自己藏的針孔（監視器）。
+ * 夾上或藏下的那一刻，那一件物品離開背包（攝影臂記在 item，收回時還給背包；針孔沒有 item，拆掉就沒了）；要回到同一個地點才收得回來。
  * 戴在身上的攝影臂不在這裡：它是飾品通用格裡的東西，由衍生數值 arm_rec 帶出來（lens.ts）。
  */
 export const CAM_KINDS = ['clamp', 'pinhole'] as const
 export type CamKind = (typeof CAM_KINDS)[number]
 export const CAM_NAME: Record<CamKind, string> = { clamp: '攝影臂（夾在定點）', pinhole: '針孔攝影機' }
 export const isCamKind = (v: unknown): v is CamKind => (CAM_KINDS as readonly unknown[]).includes(v)
+/** 留在現場的東西的種類（存檔裡寫 arm、pinhole；鏡頭來源與畫面的清單仍叫 clamp、pinhole） */
+export const PLACED_KINDS = ['arm', 'pinhole'] as const
+export type PlacedKind = (typeof PLACED_KINDS)[number]
+export const isPlacedKind = (v: unknown): v is PlacedKind => (PLACED_KINDS as readonly unknown[]).includes(v)
+export const camKindOf = (kind: PlacedKind): CamKind => (kind === 'arm' ? 'clamp' : 'pinhole')
 /** 架在哪裡（和 state.location 比：每一欄都一樣才算在這個地點） */
 export interface CamPlace { district?: string; block?: string; facility?: string }
-export interface Cam {
-  uid: string
-  /** 背包裡那一件攝影臂或針孔的物品 id */
-  item: string
-  kind: CamKind
+export interface Placed {
+  id: string
+  kind: PlacedKind
+  /** 攝影臂的物品 id（收回時還給背包）；針孔沒有 */
+  item?: string
+  /** 等級：攝影臂是那一件的等級（錄的品質上限）；針孔記 1（品質上限看 media_rule.pov.cctv_grade） */
+  grade: number
   /** 夾在、藏在哪裡 */
-  place?: CamPlace
+  at: CamPlace
+  /** 什麼時候放的（遊戲分鐘） */
+  since: number
 }
+/** 舊名：Cam 是 M6 之前夾在定點的那一筆（現在叫 Placed）。 */
+export type Cam = Placed
 
 export interface MediaState {
   rec: boolean
@@ -418,11 +430,11 @@ export interface MediaState {
   /** 片（M5-media-cut） */
   clips: Record<string, Clip>
   stage: StagePending | null
-  /** 夾在定點的攝影臂與藏好的針孔（M5-media-pov、M5-media-cam） */
-  cams: Cam[]
+  /** 留在現場的攝影臂與針孔（M5-media-pov、M5-media-cam；M6-fix-carry W91：夾上的那一件離開背包） */
+  placed: Placed[]
 }
 
-export const blankMedia = (): MediaState => ({ rec: true, seq: 0, records: {}, footage: {}, clips: {}, stage: null, cams: [] })
+export const blankMedia = (): MediaState => ({ rec: true, seq: 0, records: {}, footage: {}, clips: {}, stage: null, placed: [] })
 
 const own = (o: Record<string, unknown>, k: string): boolean => Object.prototype.hasOwnProperty.call(o, k)
 
@@ -491,16 +503,30 @@ function readStage(v: unknown): StagePending | null {
   return { commission: v.commission, marks: [...new Set((Array.isArray(v.marks) ? v.marks : []).filter(isMark))], people: texts(v.people), factions: texts(v.factions), ...(cut.length > 0 ? { cut } : {}) }
 }
 
-function readCams(v: unknown): Cam[] {
-  if (!Array.isArray(v)) return []
-  const out: Cam[] = []
-  for (const c of v) {
-    // 舊存檔（六種視角時代）：腳架讀成夾在定點的攝影臂；手持、運動沒有對應的東西，丟掉
-    if (!isRecord(c)) continue
-    const kind = c.kind === 'tripod' ? 'clamp' : c.kind
-    if (!isText(c.uid) || !isText(c.item) || !isCamKind(kind) || out.some((x) => x.uid === c.uid)) continue
-    const place = isRecord(c.place) ? { ...(isText(c.place.district) ? { district: c.place.district } : {}), ...(isText(c.place.block) ? { block: c.place.block } : {}), ...(isText(c.place.facility) ? { facility: c.place.facility } : {}) } : undefined
-    out.push({ uid: c.uid, item: c.item, kind, ...(place ? { place } : {}) })
+const placeOf = (v: unknown): CamPlace => (isRecord(v) ? { ...(isText(v.district) ? { district: v.district } : {}), ...(isText(v.block) ? { block: v.block } : {}), ...(isText(v.facility) ? { facility: v.facility } : {}) } : {})
+
+function readPlaced(v: unknown, legacy: unknown): Placed[] {
+  const out: Placed[] = []
+  const add = (p: Placed): void => { if (!out.some((x) => x.id === p.id)) out.push(p) }
+  if (Array.isArray(v)) {
+    for (const c of v) {
+      if (!isRecord(c) || !isText(c.id) || !isPlacedKind(c.kind)) continue
+      add({
+        id: c.id, kind: c.kind, ...(c.kind === 'arm' && isText(c.item) ? { item: c.item } : {}), grade: isSafeInt(c.grade) ? clamp(c.grade, 1, 5) : 1,
+        at: placeOf(c.at), since: isSafeInt(c.since) && c.since >= 0 ? c.since : 0,
+      })
+    }
+    return out
+  }
+  // 舊存檔（M6 之前）：夾著的資料在 cams 裡（uid、item、kind clamp｜pinhole、place）。腳架讀成夾在定點的攝影臂；手持、運動沒有對應的東西，丟掉。
+  // 這裡只改形狀；物品離開背包由 save.loaded 的掛鉤補（migrateCams）。
+  if (Array.isArray(legacy)) {
+    for (const c of legacy) {
+      if (!isRecord(c)) continue
+      const kind = c.kind === 'tripod' || c.kind === 'clamp' ? 'arm' : c.kind
+      if (!isText(c.uid) || !isPlacedKind(kind) || !isText(c.item)) continue
+      add({ id: c.uid, kind, ...(kind === 'arm' ? { item: c.item } : {}), grade: 1, at: placeOf(c.place), since: 0 })
+    }
   }
   return out
 }
@@ -516,7 +542,7 @@ export function readMedia(state: Pick<GameState, 'ext'>): MediaState {
   const clips: Record<string, Clip> = {}
   if (isRecord(r.clips)) for (const [id, v] of Object.entries(r.clips)) if (own(r.clips, id) && id !== '__proto__') { const e = readClip(id, v); if (e) clips[id] = e }
   return {
-    rec: r.rec !== false, seq: isSafeInt(r.seq) && r.seq > 0 ? r.seq : 0, records, footage, clips, stage: readStage(r.stage), cams: readCams(r.cams),
+    rec: r.rec !== false, seq: isSafeInt(r.seq) && r.seq > 0 ? r.seq : 0, records, footage, clips, stage: readStage(r.stage), placed: readPlaced(r.placed, r.cams),
   }
 }
 

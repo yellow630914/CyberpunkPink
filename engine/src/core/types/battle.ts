@@ -132,21 +132,60 @@ export interface BattleUnitAi {
 }
 
 /**
- * 掛在單位身上的機體（機甲、內海的構裝體）：機師本人的強化狀態，不是另一個單位（COMBAT_SYSTEM 9.3 節）。
- * 這一批只留接口（機甲在 M6）：傷害先扣機體，機體受到的傷害有一部分回灌成機師的感載。
+ * 掛在單位身上的機體（機甲、內海的構裝體）：機師本人的強化狀態，不是另一個單位（COMBAT_SYSTEM 9.3 節；dev/adr/0021 第一節）。
+ * 核心只管這個容器：怎麼掛上與拿下（run.mountHull、run.dropHull、run.patchHull）、怎麼吃傷害（run.damage）、回合的行動點與倒數（turn.ts）。
+ * 啟動的條件、數字、檔位、部位的後果是功能的事（現實的機甲 features/mech、內海的構裝體 features/netcombat）。
+ * 功能不要直接改這一筆的欄位：掛上用 mountHull、改用 patchHull（只收 stalled、open、backlash、off、turns、ap、ext）、拿下用 dropHull。
  */
 export interface BattleHull {
   id: string
   name: string
   hp: BattleMeter
-  /** 啟動期間加在護甲上的值 */
+  /** 啟動期間加在護甲上的值（停機、開艙時不算） */
   armor: number
-  /** 回灌：機體受到的傷害有多少比例變成機師的感載（0.2 是 20%；同步檔位的倍率由功能乘好） */
+  /** 回灌：機體受到的傷害有多少比例變成機師的感載（0.2 是 20%；同步檔位的倍率由功能乘好），0～1 */
   backlash: number
-  /** 還剩幾個自己的回合；沒寫就是不倒數 */
+  /** 還剩幾個自己的回合；沒寫就是不倒數。停機時不倒數，到 0 由核心 dropHull(u, 'time') */
   turns?: number
+  /** 吃哪一類傷害：hp 是現實的機甲（生命類的傷害先打它；預設），load 是內海的構裝體（感載類的傷害先打它） */
+  track?: 'hp' | 'load'
+  /** 每個自己的回合開始多回的行動點：不算進 TEMPO_SOURCES 的全身 +1（設計書明寫的例外），仍受 ap.max 管；停機時不給 */
+  ap?: number
+  /** 停機（機師過載）：護甲加值不算、行動點加值不給、turns 不倒數、用武器攻擊一次的行動不能用 */
+  stalled?: boolean
+  /** 開艙：傷害不經機體、直接打機師本人；護甲加值不算 */
+  open?: boolean
+  /** 被打掉的武器的 id（掛上之後單位的 weapons 裡的那一把）：那一把不能開火 */
+  off?: string[]
+  /**
+   * 機體自己的標籤（machine、hull）：機體在場、沒開艙、吃下這一筆傷害時，傷害類型的 vs 倍率看「單位的標籤 ＋ 這一組」
+   * （電磁 vs.machine 只加在機體上）。沒寫當作 ['machine', 'hull']（HULL_DEFAULT_TAGS；B009）
+   */
+  tags?: string[]
+  /** 連結量（無人機的上限要扣的台數；summons 讀，核心只存）：機甲 2、鵲橋 1 */
+  links?: number
+  /** 掛上它的功能 id（mech、netcombat）：功能的處理函式先看這個，不處理別人的機體 */
+  owner?: string
+  /**
+   * **核心專用**：掛上之前單位自己的武器與手上那一把（run.mountHull 記下、run.dropHull 換回）。功能不要讀寫。
+   * 直接寫在單位上（沒有經過 mountHull）的機體沒有這一筆，拿下時武器不動
+   */
+  saved?: { weapons: BattleWeapon[]; wield: number }
   ext?: Record<string, unknown>
 }
+
+/** 機體沒寫 tags 時當作的標籤（電磁對 machine 加倍；B009）。 */
+export const HULL_DEFAULT_TAGS: readonly string[] = ['machine', 'hull']
+
+/**
+ * run.mountHull 收的：一具機體的樣子。weapons 是機甲的武器（掛上時換掉單位的武器，手上拿第一把；沒寫或是空的：
+ * 有生命那一條的戰場〔現實〕換成一把拳頭 HULL_FIST，內海就是沒有武器）。停機、開艙、被打掉的武器一開始都沒有（之後用 run.patchHull）。
+ */
+export type BattleHullInit = Omit<BattleHull, 'stalled' | 'open' | 'off' | 'saved'> & { weapons?: BattleWeapon[] }
+
+/** 機體怎麼下來（dev/adr/0021 第一節）：時間到、機體歸零、自己解除、逃生艙、機師退出、戰鬥結束。 */
+export const HULL_END_REASONS = ['time', 'break', 'manual', 'eject', 'out', 'battle_end'] as const
+export type HullEndWhy = (typeof HULL_END_REASONS)[number]
 
 /**
  * 身上裝著的一件義體在這場戰鬥裡的樣子（開打時的快照；dev/adr/0015 第三節）。失效與超頻是單位身上的狀態
@@ -420,6 +459,8 @@ export const BATTLE_EVENTS = [
   'cover.hit', 'cover.break', 'cover.raise', 'compact', 'reinforce',
   'move', 'push', 'pull', 'reload', 'swap', 'item', 'watch', 'watch.fire',
   'status', 'status.end', 'skill', 'support', 'overlay', 'overlay.down', 'node', 'field', 'hull', 'hull.break',
+  // 機體的掛上與拿下（M6-core-hull）：紀錄的拍子一律記成 hull（data.mount 是掛上、data.end 是怎麼下來的），這兩個是同名的掛點
+  'hull.mount', 'hull.end',
   'revive',
   // 叫來增援（run.callIn：排進後方，下一輪開頭才進場；進場那一拍是 reinforce，data.called 是 true）
   'call_in',

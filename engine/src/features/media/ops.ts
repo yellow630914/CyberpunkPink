@@ -4,8 +4,8 @@
 
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
-import type { Cam, CardInfo, Clip, Footage, RecordEntry, StagePending } from './model'
-import { CAM_KINDS, EXT, MARKS, OWNER, eventOfSource, isText, isType, mediaValue, readMedia } from './model'
+import type { CardInfo, Clip, Footage, Placed, RecordEntry, StagePending } from './model'
+import { EXT, MARKS, OWNER, PLACED_KINDS, eventOfSource, isText, isType, mediaValue, minutesNow, readMedia } from './model'
 import type { Pov } from './pov'
 import { legacyPov, readPov } from './pov'
 
@@ -20,8 +20,8 @@ const write: Write = (state, fn) => {
 export type RecordInit = Omit<RecordEntry, 'id' | 'pov' | 'event'> & { pov?: Pov; event?: string }
 /** 多一段素材：視角可以不寫（事件給的素材、偽造的），當「主角的 POV」（不帶人） */
 export type FootageInit = Omit<Footage, 'id' | 'from_record' | 'pov'> & { pov?: Pov }
-/** 夾上一台攝影臂或藏一個針孔（uid 套用時發 cm<seq>；帶 uid 是換地方） */
-export type CamInit = Omit<Cam, 'uid'> & { uid?: string }
+/** 留下一台：id 套用時從 seq 發（cm<seq>）；since 不寫就是現在（M6-fix-carry W91） */
+export type CamInit = Omit<Placed, 'id' | 'since'> & { since?: number }
 export type ClipInit = Omit<Clip, 'id'>
 /** 重剪改的欄位：角度、三個數字、card、假料、抹黑的對象（null 是拿掉）。 */
 export interface RecutPatch { angle: string; draw: number; trust: number; risk: number; card: CardInfo | null; forged: boolean; blame: string | null }
@@ -192,27 +192,28 @@ export function installOps(k: Kernel): void {
     }),
   })
 
-  // 夾著的攝影臂與藏好的針孔：set 新夾（藏）或換地方（帶 uid）、drop 拿掉（放下就不錄）；uid 套用時從 seq 發（cm<seq>）
+  // 留在現場的攝影臂與針孔（W91）：set 留下一台（id 套用時從 seq 發，cm<seq>）、drop 拿掉（收回、拆掉、被事件的 cam_lost 拿掉）；背包裡的物品由同一份報告的 item 變更進出
   k.changes.register<Change & { set?: CamInit; drop?: string }>({
     op: 'media.cam', owner: OWNER,
     validate(s, c) {
       const m = readMedia(s)
-      if (c.drop !== undefined) return isText(c.drop) && m.cams.some((x) => x.uid === c.drop) ? [] : [`沒有 ${String(c.drop)} 這台鏡頭的架設`]
+      if (c.drop !== undefined) return isText(c.drop) && m.placed.some((x) => x.id === c.drop) ? [] : [`沒有 ${String(c.drop)} 這台留在現場的鏡頭`]
       const x = c.set
-      if (!isRecord(x)) return ['要寫 set（架設）或 drop（拿掉）']
+      if (!isRecord(x)) return ['要寫 set（留下一台）或 drop（拿掉）']
       const p: string[] = []
-      if (!isText(x.item)) p.push('set.item 要是攝影臂或針孔的物品 id')
-      if (!(CAM_KINDS as readonly unknown[]).includes(x.kind)) p.push(`set.kind 要是 ${CAM_KINDS.join('、')} 其中一個`)
-      if (x.uid !== undefined && !m.cams.some((y) => y.uid === x.uid)) p.push(`沒有 ${String(x.uid)} 這台鏡頭的架設`)
+      if (!(PLACED_KINDS as readonly unknown[]).includes(x.kind)) p.push(`set.kind 要是 ${PLACED_KINDS.join('、')} 其中一個`)
+      if (x.item !== undefined && !isText(x.item)) p.push('set.item 要是攝影臂的物品 id')
+      if (x.kind === 'arm' && !isText(x.item)) p.push('夾上的攝影臂要寫 set.item（收回時還給背包）')
+      if (!isSafeInt(x.grade) || x.grade < 1 || x.grade > 5) p.push('set.grade 要是 1～5 的整數')
+      if (!isRecord(x.at)) p.push('set.at 要是 { district?, block?, facility? }')
+      if (x.since !== undefined && !(isSafeInt(x.since) && x.since >= 0)) p.push('set.since 要是 0 以上的整數')
       return p
     },
     apply: (s, c) => write(s, (m) => {
-      if (c.drop !== undefined) { m.cams = m.cams.filter((x) => x.uid !== c.drop); return }
+      if (c.drop !== undefined) { m.placed = m.placed.filter((x) => x.id !== c.drop); return }
       const x = c.set!
-      const next = (uid: string): Cam => ({ uid, item: x.item, kind: x.kind, ...(x.place ? { place: { ...x.place } } : {}) })
-      if (x.uid !== undefined) { m.cams = m.cams.map((y) => (y.uid === x.uid ? next(y.uid) : y)); return }
       m.seq += 1
-      m.cams = [...m.cams, next(`cm${m.seq}`)]
+      m.placed = [...m.placed, { id: `cm${m.seq}`, kind: x.kind, ...(x.kind === 'arm' && x.item ? { item: x.item } : {}), grade: x.grade, at: { ...x.at }, since: x.since ?? minutesNow(s) }]
     }),
   })
 }
