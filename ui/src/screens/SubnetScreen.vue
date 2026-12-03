@@ -17,6 +17,7 @@ import LiveBar from '../components/live/LiveBar.vue'
 import LiveGo from '../components/live/LiveGo.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import OutsideHead from '../components/outside/OutsideHead.vue'
+import EvergleamHead from '../components/outside/EvergleamHead.vue'
 import SinkStrip from '../components/outside/SinkStrip.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -25,6 +26,7 @@ import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
 import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
 import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
+import { endLineOf, evergleamOptions, evergleamUses, withTollGate } from '../lib/evergleamView'
 import type { Point } from '../data/types'
 
 /**
@@ -46,7 +48,7 @@ const party = computed(() => (view.value ? e.net.party() : []))
 // 自己潛進去的一趟（自己去挖、迷宮館）離開時先停在結算：列帶走的東西、敵對值、迷宮館的評價與獎金，按鈕才離開（M3-ui-dive）
 const ended = computed(() => e.dive.lastEnd())
 const diving = computed(() => e.dive.view().diving)
-watchRunEnd(view, path => { if (!ended.value) void router.replace(e.outside.where() ? '/outside' : path) }, () => { if (!ended.value) ui.toast(e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
+watchRunEnd(view, path => { if (!ended.value) void router.replace(e.outside.where() ? '/outside' : path) }, () => { if (!ended.value) ui.toast(endLineOf(e.state.reports.slice(-3)) ?? e.state.reports.at(-1)?.outcome.summary ?? '這一趟結束了。') })
 /** 離開結算：還在潛入中就回到去處的清單，否則回主畫面 */
 function leaveEnd() {
   return leaveSettlement({ clear: () => e.dive.clearEnd(), go: p => router.replace(p), diving: diving.value, openDive: () => ui.openRoot('dive') })
@@ -59,6 +61,9 @@ const maze = computed(() => (view.value ? e.maze.view() : null))
 const wreck = computed(() => (view.value ? e.wreck.view() : null))
 const deep = computed(() => (view.value ? e.deep.view() : null))
 const deepOn = computed(() => (deep.value?.active ? deep.value : null))
+/** 永晝園的抬頭（引擎的 evergleamView；不是永晝園的一趟就沒有） */
+const evg = computed(() => (view.value ? e.evergleam.view() : null))
+const evgOn = computed(() => (evg.value?.active ? evg.value : null))
 const mazeLayerSub = computed(() => (maze.value?.layers ?? []).map(l => `${l.name} ${l.used}／${l.standard}`).join('　'))
 
 // ---- 地圖 ----
@@ -115,11 +120,17 @@ async function doOutside(id: string) {
   const r = id.startsWith('wreck.') ? await e.wreck.use(id) : await e.deep.use(id)
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
 }
+/** 永晝園格子上的事（留一會兒、結帳、敲出口鈴）：引擎的 gridView.here.uses 裡 evergleam. 開頭的，netrun 沒有列；做不到顯示引擎的原因 */
+async function doEvergleam(id: string) {
+  const r = await e.evergleam.use(id)
+  if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
+}
 const outsideOpts = computed(() => (view.value && (wreck.value || deepOn.value) ? outsideOptions(outsideUses(grid.value), doOutside) : []))
 const opts = computed(() => {
   if (!view.value) return []
   const m = maze.value
   const c = curtain.value
+  if (evgOn.value) return [...withTollGate(hereOptions(view.value, use), evgOn.value), ...evergleamOptions(evergleamUses(grid.value), e.evergleam.stayRule(), doEvergleam)]
   if (wreck.value || deepOn.value) return [...hereOptions(view.value, use), ...outsideOpts.value]
   if (c) return [...hereOptions(view.value, use), ...curtainOptions(c, doCurtain)]
   return m ? [...hereOptions(view.value, use).filter(o => o.id !== 'open' && !o.id.startsWith('solve')), ...mazeOptions(m, doMaze)] : hereOptions(view.value, use)
@@ -191,6 +202,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <span v-if="dig.backdoors.length" class="tag ok" data-dig-backdoors>後門：{{ dig.backdoors.join('、') }}</span>
         </div>
         <OutsideHead :wreck="wreck" :deep="deepOn" />
+        <EvergleamHead v-if="evgOn" :view="evgOn" />
         <SinkStrip v-if="isSink" :bars="sink" data-sink-panel />
         <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${grid.name}的子網圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
         <div class="legend">

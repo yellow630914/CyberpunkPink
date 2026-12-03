@@ -132,7 +132,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean; /** 示意：沉溺 50（過牆那一關才過得去；牆外的示意） */ sink?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean; /** 示意：沉溺 65（過牆與永晝園的園門才過得去；牆外的示意） */ sink?: boolean }
 export interface ActOutcome {
   status: ActStatus | 'busy'
   reason?: string

@@ -53,7 +53,7 @@ const onCell = (p: Point) => go([p.x, p.y])
 const onStep = (d: Point) => go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
 
 async function doUse(id: string) {
-  const r = await e.colony.use(id)
+  const r = id.startsWith('evergleam.') ? await e.evergleam.use(id) : await e.colony.use(id)
   if (r.status !== 'applied' && r.reason) ui.toast(r.reason, 'warn')
   else if (r.reports.at(-1)?.outcome.summary) ui.toast(r.reports.at(-1)!.outcome.summary)
 }

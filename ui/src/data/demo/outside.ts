@@ -8,7 +8,7 @@ import { BIG_TAG } from '@engine/src/features/wreck'
  *  - 沉船帶、暗礁與深海要的兵種、物品、海域八個，加一份只改要改的規則表（wreck_rule 的船、reef_rule 的六件事、deep_rule 的首領與沉積）；
  *  - 一個關係軸的群落（門町）與牆邊的渡口（三位流竄 AI 的居民、長休格、攤子）。
  * 整份是資料：沉溺、DC、門開不開、成功率都是引擎的；數字用引擎的預設。不放進 engine/data；正式內容匯入時整包換掉。測試自帶更小的一份，不用這裡。
- * 開新局的選項「示意：沉溺 50」（只有示意模式開著才出現）是 demoSinkChanges：把主角的沉溺補到 50，過牆那一關才過得去。
+ * 開新局的選項「示意：沉溺 65」（只有示意模式開著才出現）是 demoSinkChanges：把主角的沉溺補到 65，過牆（50）與永晝園的園門（65）都過得去。
  */
 type Rec = Record<string, unknown>
 
@@ -26,6 +26,8 @@ export const FERRY_SITE = 'site_ferry'
 export const COLONY_SITE = 'site_col_rel'
 /** 示意的沉溺：過牆要全隊沉溺到 50（wreck_rule 的 wall.sink_min） */
 export const DEMO_WALL_SINK = 50
+/** 示意的沉溺：永晝園的園門要沉溺 65（colony_rule.door_sink 的預設；沒有傾向標籤時） */
+export const DEMO_DOOR_SINK = 65
 /** 這兩個街區要接在「地下層」的街區清單後面（index.ts 組包時接） */
 export const OUTSIDE_BLOCKS: readonly string[] = [CLAM_BLOCK, REEF_BLOCK]
 export const OUTSIDE_DISTRICT = DISTRICT
@@ -136,10 +138,10 @@ export function outsideContent(): Record<string, ContentEntry[]> {
 }
 
 /**
- * 開新局的選項（示意模式）「示意：沉溺 50」：把主角的沉溺補到 50（已經不低於 50 就不動），過牆那一關才過得去。
+ * 開新局的選項（示意模式）「示意：沉溺 65」：把主角的沉溺補到 65（已經不低於就不動），過牆與永晝園的園門都過得去。
  * 補多少是看開局的狀態算的差（沉溺怎麼加、有沒有下限是引擎的 actor.track）；沒有主角是空的。
  */
-export function demoSinkChanges(state: GameState, to: number = DEMO_WALL_SINK): Change[] {
+export function demoSinkChanges(state: GameState, to: number = DEMO_DOOR_SINK): Change[] {
   const pc = state.pc
   if (!pc) return []
   const now = state.actors[pc]?.sink ?? 0
