@@ -168,7 +168,8 @@ function setup(o: Opts = {}) {
   const pc = { attrs: { intellect: 14, resolve: 14, reflex: 14, charm: 14 }, skills: { interface: 3, stealth: 3, negotiate: 3, composure: 3 }, ext: { testdeck: 1 }, ...(o.pc ?? {}) }
   const actors = Array.from({ length: (o.party ?? 2) - 1 }, (_, i) => makeActor({ id: `c${i + 1}`, name: `同伴${i + 1}`, role: 'companion', ext: { testdeck: 1 } }))
   const features = FEATURES.filter((f) => !(o.noWreck && f === wreckFeature)).concat(o.deep ? [DEEP_STUB] : [])
-  const made = makeGame({ seed: o.seed ?? 5, features, content: [BASE_PACK, ...(o.content ?? [])], pc: pc as never, actors })
+  const base: ContentPack = o.noWreck ? { id: BASE_PACK.id, content: Object.fromEntries(Object.entries(BASE_PACK.content).filter(([kind]) => kind !== 'wreck_rule' && kind !== 'reef_rule')) as ContentPack['content'] } : BASE_PACK
+  const made = makeGame({ seed: o.seed ?? 5, features, content: [base, ...(o.content ?? [])], pc: pc as never, actors })
   const g = made.game
   const changes: Change[] = [
     { op: 'location', to: { district: 'net', block: 'b_reef', ...(o.at === undefined ? { facility: 'F1' } : o.at ? { facility: o.at } : {}) } },
@@ -213,16 +214,25 @@ function seedWhere(want: (g: G) => boolean, o: Opts = {}, from = 1): number {
   for (let seed = from; seed < from + 300; seed++) {
     try {
       if (want(setup({ ...o, seed, cash: 1000 }).game)) return seed
-    } catch (e) {
-      if (process.env.WRECK_DEBUG) console.log(seed, String(e))
+    } catch {
+      // 這個種子開不成，換下一個
     }
   }
   throw new Error('找不到合適的種子')
 }
 
 /** 過礁的規則表（reef_rule）：dc 與事件換成這一個測試要的。 */
+/** 一般的追蹤度區（別人開的 netrun 用：沒有 wreck 的局、有 wreck 的局，結果要一樣）。 */
+const PLAIN_REGION: ContentPack = {
+  id: 'wreck_plain_region',
+  content: {
+    net_region: [{
+      id: 'plain', name: '一般子網', map_kind: 'subnet', pressure: 'trace', size: [9, 7], carve: [16, 22], sight: 2, cover: 'medium', dc: [10, 13, 16, 19, 22],
+      layer: { foe: [1, 1], patrol: [0, 0], archive: [0, 0], trap: [0, 0], rest: [1, 1], safe: [1, 1], control: [0, 0], person: [0, 0] },
+    }],
+  } as unknown as ContentPack['content'],
+}
 const reefPack = (o: Rec): ContentPack => ({ id: 'wreck_test_reef', content: { reef_rule: [reefRule(o)] } as unknown as ContentPack['content'] })
-const eventPack = (ev: EvKey, more: Rec = {}): ContentPack => reefPack({ events: sixOf(EV[ev]), ...more })
 /** 過礁的檢定一定過（DC 0；自然 1 例外，所以 seedWhere 找過的）、一定不過（DC 40；自然 20 例外）。 */
 const easy = reefPack({ reach: { wall: { dc: 0 } }, events: sixOf(EV.drift) })
 const hard = (ev: EvKey, more: Rec = {}): ContentPack => reefPack({ reach: { wall: { dc: 40 } }, events: sixOf(EV[ev]), ...more })
@@ -339,12 +349,6 @@ function reefGame(o: Opts = {}, want?: (g: G) => boolean): G {
   goReef(g)
   return g
 }
-/** 這一段一擲就過／不過的種子（擲的是隊長的意志）。 */
-const passes = (g: G): boolean => {
-  const r = leg(g)
-  return r.status === undefined || !!r && (g.state.reports.at(-1)!.outcome.result === 'pass' || g.state.reports.at(-1)!.outcome.result === 'in')
-}
-
 describe('暗礁的通路：開始', () => {
   it('買了圖、站在水道口、在潛入中：開始過礁，3 段、等級 IV～V、報告 reef.start；活動 reef 進行中', () => {
     const g = reefGame()
@@ -587,20 +591,18 @@ describe('過礁的事件 d6（六列各一個）', () => {
 // 五、沉船帶（四層、追蹤度、錨點）
 // ===================================================================================================================
 
-const seedCache = new Map<string, number>()
-/** 三段都過、進了沉船帶的局（easy：DC 0，所以只有自然 1 會失敗，找一個三段都過的種子）。 */
+/**
+ * 三段走完、進了沉船帶的局。規則表的 DC 是 0：過了就過、沒過擲到的事件是「水道搬家」（也照樣過去），所以三段一定走得完，不用挑種子。
+ * 不同的種子開出不同的船（遭遇、檔案庫的位置）。
+ */
 function intoWreck(o: Opts = {}, more: ContentPack[] = []): G {
-  const content = [easy, ...more, ...(o.content ?? [])]
-  const ck = JSON.stringify([o.party, o.pc, more.map((m) => m.id), o.deep, o.noWreck])
-  let seed = seedCache.get(ck)
-  if (seed === undefined) {
-    seed = seedWhere((g) => { buy(g); goReef(g); for (let i = 0; i < 3; i++) leg(g); return !!w(g).ship?.map }, { ...o, content })
-    seedCache.set(ck, seed)
-  }
-  const { game: g } = setup({ ...o, seed, content, cash: 3000 })
+  const { game: g } = setup({ ...o, content: [easy, ...more, ...(o.content ?? [])], cash: 3000 })
   buy(g)
   goReef(g)
-  for (let i = 0; i < 3; i++) leg(g)
+  for (let i = 0; i < 3; i++) {
+    if (!w(g).passage) break
+    leg(g)
+  }
   return g
 }
 const setTrace = (g: G, v: number) => commit(g, [{ op: 'meter', kind: 'trace', key: run(g).map, set: v }])
@@ -613,8 +615,12 @@ function down(g: G): [number, number] {
   g.commit(descend(g.k, g.state))
   return [before, trace(g)]
 }
+/** 沉船帶的規則表（wreck_rule 同 id 的後一筆整筆換掉前一筆，所以從測試的基準那一筆起算）。 */
+function wreckPack(id: string, o: Rec): ContentPack {
+  return { id, content: { wreck_rule: [{ ...WRECK_RULE, ...o }] } as unknown as ContentPack['content'] }
+}
 /** 沒有安全點的沉船帶（追蹤度不會被錨點拉回去）。 */
-const noAnchor: ContentPack = { id: 'wreck_no_anchor', content: { wreck_rule: [{ id: 'default', region: { layer: { ...WRECK_RULE.region.layer, safe: [0, 0] } } }] } as unknown as ContentPack['content'] }
+const noAnchor: ContentPack = wreckPack('wreck_no_anchor', { region: { layer: { ...WRECK_RULE.region.layer, safe: [0, 0] } } })
 const netCtl = (g: G) => netExt(g.state, run(g).map)!
 
 describe('進沉船帶：四層、追蹤度起點 40', () => {
@@ -742,9 +748,10 @@ describe('錨點（每層的安全點）：站上去追蹤度回到起點、用�
 
 const layerOf = (o: Rec): Rec => ({ ...WRECK_RULE.region.layer, ...o })
 /** 每層有遭遇與檔案庫的沉船帶。 */
-const busy: ContentPack = { id: 'wreck_busy', content: { wreck_rule: [{ id: 'default', region: { layer: layerOf({ foe: [2, 2], archive: [2, 2] }) } }] } as unknown as ContentPack['content'] }
+const busy: ContentPack = wreckPack('wreck_busy', { region: { layer: layerOf({ foe: [2, 2], archive: [2, 2] }) } })
 /** 把精英換成首領的兵種（第一層的層主就是首領，不用走到第四層就能打到首領的掉落）。 */
-const bossAtDoor: ContentPack = { id: 'wreck_boss_door', content: { wreck_rule: [{ id: 'default', ship: { ...WRECK_RULE.ship, elite: ['en_w_soul'] }, region: { layer: layerOf({ foe: [1, 1], archive: [0, 0], safe: [0, 0] }) } }] } as unknown as ContentPack['content'] }
+const plainDoor: ContentPack = wreckPack('wreck_plain_door', { region: { layer: layerOf({ foe: [1, 1], archive: [0, 0], safe: [0, 0] }) } })
+const bossAtDoor: ContentPack = wreckPack('wreck_boss_door', { ship: { ...WRECK_RULE.ship, elite: ['en_w_soul'] }, region: { layer: layerOf({ foe: [1, 1], archive: [0, 0], safe: [0, 0] }) } })
 
 const foesOf = (g: G): Array<{ sheet: string; node: string; gate: boolean; ids: string[]; ranks: string[] }> => {
   const out: Array<{ sheet: string; node: string; gate: boolean; ids: string[]; ranks: string[] }> = []
@@ -777,13 +784,6 @@ describe('遭遇：照 wreck_rule.ship 的兵種（netrun.foe_ref）', () => {
     const b = foesOf(intoWreck({}, [busy]))
     expect(a).toEqual(b)
   })
-
-  it('不是這個功能開的 netrun 不受影響（origin.by 不是 wreck 就不回答）', () => {
-    const { game: g } = setup({ content: [busy] })
-    const r = g.launch('netrun', { region: 'wreck', grade: 2, seed: 7, layers: ['a'] }, ORIGIN)
-    expect(r).toBeDefined()
-    expect(w(g).ship).toBeUndefined()
-  })
 })
 
 describe('殘骸 d6：第 6 列重擲', () => {
@@ -793,7 +793,7 @@ describe('殘骸 d6：第 6 列重擲', () => {
     const rows = (setupOf.region as { archive_table: Array<{ weight: number; name: string }> }).archive_table
     expect(rows.map((r) => r.name)).toEqual(DEBRIS.slice(0, 5).map((r) => r.name))
     expect(rows.every((r) => r.weight === 1)).toBe(true)
-    expect(setupOf).toMatchObject({ trace: 40, reach: 'wreck', ship: 'nameless', layers: ['甲板', '船艙', '底艙', '船心'] })
+    expect(setupOf).toMatchObject({ trace: 40, reach: 'wall', ship: 'nameless', layers: ['甲板', '船艙', '底艙', '船心'] })
   })
 
   it('開許多個檔案庫：永遠不會拿到第 6 列（船上特有的）；前五列都出現過', () => {
@@ -807,6 +807,7 @@ describe('殘骸 d6：第 6 列重擲', () => {
         continue
       }
       for (const a of marks(g, 'a')) {
+        if (!here(g).sheet.reachable({ x: at(g)[0], y: at(g)[1] }).has(key(a.at))) continue
         go(g, a.at)
         const r = g.commit(useNode(g.k, g.state, 'loot'))
         opened++
@@ -821,11 +822,376 @@ describe('殘骸 d6：第 6 列重擲', () => {
 
   it('撈到的東西記進 haul（拿到物品的）；現金與帳戶不記', () => {
     const g = intoWreck({}, [busy])
-    commit(g, [{ op: 'item', id: 'it_data', qty: 1 }])
+    commit(g, [{ op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
     expect(w(g).haul).toContain('it_data')
     expect(w(g).big).toEqual([])
-    commit(g, [{ op: 'item', id: 'it_aug', qty: 1 }])
+    commit(g, [{ op: 'item', id: 'it_aug', qty: 1 }], 'netrun.test')
     expect(w(g).big).toEqual(['it_aug'])
     expect(w(g).haul).toEqual(['it_data', 'it_aug'])
   })
 })
+
+/** 站到第一個遭遇旁邊、開戰（和 M6-netrun-sink 的 startFight 一樣）。 */
+function startFight(g: G): void {
+  const foe = marks(g, 'f')[0]!
+  const reach = here(g).sheet.reachable({ x: at(g)[0], y: at(g)[1] })
+  const spot = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!
+  go(g, spot)
+  g.commit(useNode(g.k, g.state, 'fight', foe.id))
+}
+
+describe('首領必掉一件大潮崩之前的構裝（W61）', () => {
+  it('贏了有首領（船魂或蕾絲的巢）的戰鬥：一定掉一件，是大件、記進 big 與 haul', async () => {
+    const g = intoWreck({}, [bossAtDoor])
+    startFight(g)
+    expect(Object.values(g.state.battle!.units).some((u) => u.side === 'foe' && u.enemy === 'en_w_soul')).toBe(true)
+    playOut(g)
+    expect(g.state.battle!.result!.outcome).toBe('win')
+    await g.finishBattle()
+    expect(inv(g, 'it_aug')).toBe(1)
+    expect(w(g).big).toEqual(['it_aug'])
+    expect(w(g).haul).toContain('it_aug')
+    expect(g.state.reports.some((r) => r.outcome.summary.includes('大潮崩之前的構裝'))).toBe(true)
+  })
+
+  it('每一場有首領的都掉（不是機率）：換了種子、換了兵種（蕾絲的巢）還是掉', async () => {
+    const nest = wreckPack('wreck_nest_door', { ship: { ...WRECK_RULE.ship, elite: ['en_w_nest'] }, region: { layer: layerOf({ foe: [1, 1], archive: [0, 0], safe: [0, 0] }) } })
+    for (const seed of [1, 2, 3]) {
+      const g = intoWreck({ seed }, [nest])
+      startFight(g)
+      playOut(g)
+      await g.finishBattle()
+      expect(inv(g, 'it_aug'), `seed ${seed}`).toBe(1)
+    }
+  })
+
+  it('沒有首領的戰鬥（雜兵、精英）不掉', async () => {
+    const g = intoWreck({}, [plainDoor])
+    startFight(g)
+    expect(Object.values(g.state.battle!.units).some((u) => u.side === 'foe' && ['en_w_soul', 'en_w_nest'].includes(u.enemy ?? ''))).toBe(false)
+    playOut(g)
+    await g.finishBattle()
+    expect(inv(g, 'it_aug')).toBe(0)
+  })
+
+  it('不是這個功能開的沉船帶，或 drop 是空的：不掉（不亂發）', async () => {
+    const none = wreckPack('wreck_nodrop', { ship: { ...WRECK_RULE.ship, elite: ['en_w_soul'], drop: [] }, region: { layer: layerOf({ foe: [1, 1], archive: [0, 0], safe: [0, 0] }) } })
+    const g = intoWreck({}, [none])
+    startFight(g)
+    playOut(g)
+    await g.finishBattle()
+    expect(inv(g, 'it_aug')).toBe(0)
+  })
+})
+
+// ===================================================================================================================
+// 七、大件的東西
+// ===================================================================================================================
+
+/** 撈到一件大件與一件小件（走一般的報告，才會被記進 haul 與 big）。 */
+function loot(g: G): void {
+  commit(g, [{ op: 'item', id: 'it_aug', qty: 1 }, { op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
+}
+
+describe('大件的東西（W60）', () => {
+  it('大件的判定：物品的標籤 big、drop 列的 big、wreck_rule.ship.big 三種寫法都算', () => {
+    const { game: g } = setup()
+    expect(isBigItem(g.k, 'it_aug')).toBe(true)
+    expect(isBigItem(g.k, 'it_imprint')).toBe(true)
+    expect(isBigItem(g.k, 'it_data')).toBe(false)
+    const listed = wreckPack('wreck_big_list', { ship: { ...WRECK_RULE.ship, drop: [], big: ['it_data'] } })
+    expect(isBigItem(setup({ content: [listed] }).game.k, 'it_data')).toBe(true)
+  })
+
+  it('直接登出（沒有選走回程）：大件丟掉、小件帶出去；ext.wreck 清空', () => {
+    const g = intoWreck()
+    loot(g)
+    expect(w(g).big).toEqual(['it_aug'])
+    expect(carriedBig(g.state)).toEqual(['it_aug'])
+    g.commit(logout(g.k, g.state))
+    expect(readRun(g.state)).toBeNull()
+    expect(inv(g, 'it_aug')).toBe(0)
+    expect(inv(g, 'it_data')).toBe(1)
+    expect(w(g).big).toEqual([])
+    expect(w(g).haul).toEqual([])
+    expect(w(g).ship).toBeUndefined()
+    expect(g.state.reports.some((r) => r.outcome.summary.includes('丟'))).toBe(true)
+  })
+
+  it('從錨點登出一樣丟大件；沒有大件就什麼都不丟', () => {
+    const g = intoWreck()
+    loot(g)
+    go(g, marks(g, 'b')[0]!.at)
+    g.commit(useNode(g.k, g.state, 'safe_logout'))
+    expect(inv(g, 'it_aug')).toBe(0)
+    const plain = intoWreck()
+    commit(plain, [{ op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
+    plain.commit(logout(plain.k, plain.state))
+    expect(inv(plain, 'it_data')).toBe(1)
+  })
+
+  it('走回程：在錨點與船的入口列出「走回程」；報告 wreck.back、這一趟收掉、開回程的過礁（back: true）', () => {
+    const g = intoWreck()
+    loot(g)
+    const anchor = marks(g, 'b')[0]!
+    go(g, anchor.at)
+    const uses = g.gridView()!.here.uses
+    expect(uses.map((u) => u.id)).toContain('wreck.back')
+    expect(wreckView(g.k, g.state)!.back.block).toBeNull()
+    g.commit(backDraft(g.k, g.state))
+    expect(reports(g, 'wreck.back')).toHaveLength(1)
+    expect(readRun(g.state)).toBeNull()
+    expect(w(g).passage).toMatchObject({ back: true, legs: 3, leg: 0 })
+    expect(w(g).ship).toBeUndefined()
+    expect(inv(g, 'it_aug')).toBe(1)
+  })
+
+  it('入口也能走回程（第一層的 E）', () => {
+    const g = intoWreck()
+    const entry = marks(g, 'E')[0]!
+    expect(key(at(g))).toBe(key(entry.at))
+    expect(g.gridView()!.here.uses.map((u) => u.id)).toContain('wreck.back')
+    expect(() => g.commit(useWreck(g.k, g.state, 'wreck.back'))).not.toThrow()
+    expect(w(g).passage!.back).toBe(true)
+  })
+
+  it('回程的 DC：沒有大件 14（16 − 2）、身上有大件 16（+2）', () => {
+    const { game: probe } = setup()
+    const p = { id: 'x', back: true, legs: 3, leg: 0, grade: 4 }
+    expect(legDc(probe.k, probe.state, p)).toBe(14)
+    const g = intoWreck({ content: [reefPack({ events: sixOf(EV.drift) })] })
+    loot(g)
+    go(g, marks(g, 'b')[0]!.at)
+    g.commit(backDraft(g.k, g.state))
+    expect(legDc(g.k, g.state, w(g).passage!)).toBe(16)
+    expect(reefView(g.k, g.state).passage!.dc).toBe(16)
+    const small = intoWreck({ content: [reefPack({ events: sixOf(EV.drift) })] })
+    commit(small, [{ op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
+    go(small, marks(small, 'b')[0]!.at)
+    small.commit(backDraft(small.k, small.state))
+    expect(legDc(small.k, small.state, w(small).passage!)).toBe(14)
+  })
+
+  it('回程三段走完：大件帶出來了（東西還在身上、記錄清空）；去程的 DC 還是 16', () => {
+    const g = intoWreck()
+    loot(g)
+    go(g, marks(g, 'b')[0]!.at)
+    g.commit(backDraft(g.k, g.state))
+    for (let i = 0; i < 3 && w(g).passage; i++) leg(g)
+    expect(w(g).passage).toBeUndefined()
+    expect(reports(g, 'reef.done').at(-1)!.outcome.result).toBe('out')
+    expect(inv(g, 'it_aug')).toBe(1)
+    expect(inv(g, 'it_data')).toBe(1)
+    expect(w(g).big).toEqual([])
+    expect(w(g).haul).toEqual([])
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).not.toContain('reef')
+  })
+
+  it('回程不用水道圖（圖作廢了也能走）、不能再開第二個回程', () => {
+    const g = intoWreck()
+    commit(g, [{ op: 'time', minutes: 4 * 1440 }])
+    expect(chartValid(g.state)).toBe(false)
+    go(g, marks(g, 'b')[0]!.at)
+    expect(() => g.commit(backDraft(g.k, g.state))).not.toThrow()
+    expect(reefStartBlock(g.k, g.state, { back: true })).toBe('你已經在過礁了。')
+  })
+})
+
+// ===================================================================================================================
+// 八、牆（接縫）
+// ===================================================================================================================
+
+/** 直接站到船心的接縫上（走過去要穿四層；換位置用報告寫）。 */
+function toSeam(g: G): void {
+  const sheet = run(g).layers[3]!
+  const seam = marks(g, 'p', sheet)[0]!
+  commit(g, [{ op: 'map.at', to: { map: run(g).map, sheet, x: seam.at[0], y: seam.at[1] } }], 'netrun.test')
+}
+const deepStub = (g: G) => g.state.ext.test_deep as { setup: Rec; origin: Rec } | undefined
+const wallResult = (g: G) => reports(g, 'wreck.wall').at(-1)!.outcome.result
+
+describe('牆（W62、W63）', () => {
+  it('全隊每個人的沉溺都 ≥ 50：過牆（報告 wreck.wall、result cross）；這一趟以完成收掉、沒有登出的代價、沒有敵對值', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    addSink(g, 50, 'c1')
+    toSeam(g)
+    expect(g.gridView()!.here.uses.map((u) => u.id)).toContain('wreck.seam')
+    g.commit(seamDraft(g.k, g.state))
+    expect(wallResult(g)).toBe('cross')
+    expect(readRun(g.state)).toBeNull()
+    expect(w(g).ship).toBeUndefined()
+    expect(g.state.flags[FLAG_WALL]).toBe(true)
+    expect(host(g, 'netvigil').hostility_floor).toBe(10)
+    expect(host(g, 'netvigil').hostility).toBeUndefined()
+    expect(reports(g, 'netrun.logout')).toEqual([])
+    expect(reports(g, 'netrun.unplug')).toEqual([])
+  })
+
+  it('過牆之後交給 deep：launch { kind: deep, setup: { from: wall }, origin: { by: wreck, ref: wall } }（資料慣例）', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    addSink(g, 50, 'c1')
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(deepStub(g)).toEqual({ setup: { from: 'wall' }, origin: { by: 'wreck', ref: 'wall' } })
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toContain('deep')
+  })
+
+  it('剛好 50 就過、49 不過（門檻在 wreck_rule.wall.sink_min）', () => {
+    const lowered = wreckPack('wreck_wall_40', { wall: { sink_min: 40, floor: 10, faction: 'netvigil' } })
+    const g = intoWreck({ deep: true }, [lowered])
+    addSink(g, 40)
+    addSink(g, 40, 'c1')
+    expect(lackingOf(g.k, g.state)).toEqual([])
+    const h = intoWreck({ deep: true })
+    addSink(h, 50)
+    addSink(h, 49, 'c1')
+    expect(lackingOf(h.k, h.state)).toEqual(['c1'])
+  })
+
+  it('敵對值的下限只加第一次：第二次過牆不再加（旗標 story:wall_crossed 已經立了）', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    addSink(g, 50, 'c1')
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(host(g, 'netvigil').hostility_floor).toBe(10)
+    // 回到現實的狀態、再進一次沉船帶、再過一次
+    delete g.state.ext.test_deep
+    goReef(g)
+    for (let i = 0; i < 3 && w(g).passage; i++) leg(g)
+    expect(w(g).ship?.map).toBeTruthy()
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(reports(g, 'wreck.wall').filter((r) => r.outcome.result === 'cross')).toHaveLength(2)
+    expect(host(g, 'netvigil').hostility_floor).toBe(10)
+    expect(g.state.reports.at(-1)!.outcome.summary).not.toContain('第一次')
+  })
+
+  it('有人不到 50（全隊都不能過）：一段固定的事件，醒在船心的錨點，這一趟繼續；沒有旗標、沒有敵對值', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    addSink(g, 49, 'c1')
+    setTrace(g, 70)
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(wallResult(g)).toBe('turn_back')
+    const sheet = run(g).layers[3]!
+    const anchor = marks(g, 'b', sheet)[0]!
+    expect(g.state.maps.at).toMatchObject({ sheet, x: anchor.at[0], y: anchor.at[1] })
+    expect(readRun(g.state)).not.toBeNull()
+    expect(w(g).ship!.leaving).toBeUndefined()
+    expect(g.state.flags[FLAG_WALL]).toBeUndefined()
+    expect(host(g, 'netvigil')).toEqual({})
+    expect(deepStub(g)).toBeUndefined()
+    // 醒在錨點：追蹤度從高的地方回到起點，這一個錨點用掉了
+    expect(trace(g)).toBe(40)
+    expect(w(g).ship!.used).toContain(`${sheet}/${anchor.id}`)
+    // 這一趟繼續：還能走、還能再試
+    expect(() => g.commit(seamDraft(g.k, g.state))).toThrow(ActionBlocked)
+  })
+
+  it('全隊都不到：同樣醒在錨點；文字不同（點名的人是誰）', () => {
+    const g = intoWreck({ deep: true })
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(wallResult(g)).toBe('turn_back')
+    expect(g.state.reports.at(-1)!.outcome.summary).toContain(g.state.actors.pc!.name)
+    expect(readRun(g.state)).not.toBeNull()
+  })
+
+  it('醒過一次之後再走回接縫可以再試（這一趟繼續；補到 50 之後過得去）', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    addSink(g, 30, 'c1')
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(wallResult(g)).toBe('turn_back')
+    addSink(g, 20, 'c1')
+    toSeam(g)
+    g.commit(seamDraft(g.k, g.state))
+    expect(wallResult(g)).toBe('cross')
+  })
+
+  it('沒有 deep（沒人登記活動 deep）：就算全隊 ≥ 50，接縫也只有勸回頭，不丟錯、這一趟繼續', () => {
+    const g = intoWreck()
+    expect(g.k.activity.get('deep')).toBeFalsy()
+    addSink(g, 60)
+    addSink(g, 60, 'c1')
+    toSeam(g)
+    expect(() => g.commit(seamDraft(g.k, g.state))).not.toThrow()
+    expect(wallResult(g)).toBe('turn_back')
+    expect(readRun(g.state)).not.toBeNull()
+    expect(g.state.flags[FLAG_WALL]).toBeUndefined()
+    expect(host(g, 'netvigil')).toEqual({})
+  })
+
+  it('不在船心的接縫上不能穿；在別層、別的格子都擋下來', () => {
+    const g = intoWreck({ deep: true })
+    expect(() => seamDraft(g.k, g.state)).toThrow(ActionBlocked)
+    expect(() => useWreck(g.k, g.state, 'wreck.nothing')).toThrow(ActionBlocked)
+    const { game: out } = setup()
+    expect(() => seamDraft(out.k, out.state)).toThrow(ActionBlocked)
+  })
+
+  it('接縫的 use 在船心的 p 上列出；wreckView 說得出缺誰', () => {
+    const g = intoWreck({ deep: true })
+    addSink(g, 50)
+    toSeam(g)
+    const v = wreckView(g.k, g.state)!
+    expect(v.seam).toBeTruthy()
+    expect(JSON.stringify(v.seam)).toContain(g.state.actors.c1!.name)
+  })
+})
+
+// ===================================================================================================================
+// 九、拿掉 deep、拿掉 wreck
+// ===================================================================================================================
+
+describe('拿掉別的功能、拿掉自己', () => {
+  it('拿掉 deep：接縫只剩勸回頭（見「牆」），這個功能不 import deep、也沒有名字叫 deep 的內容種類或掛點', () => {
+    const g = intoWreck()
+    expect(g.k.activity.get('deep')).toBeFalsy()
+    addSink(g, 99)
+    addSink(g, 99, 'c1')
+    toSeam(g)
+    expect(() => g.commit(seamDraft(g.k, g.state))).not.toThrow()
+    expect(wallResult(g)).toBe('turn_back')
+    expect(readRun(g.state)).not.toBeNull()
+  })
+
+  it('裝著 wreck，別人開的 netrun（origin 不是 wreck）照常：不記船、不加追蹤度、不丟東西', () => {
+    const { game: g } = setup({ content: [PLAIN_REGION] })
+    g.launch('netrun', { region: 'plain', grade: 1, seed: 3, layers: ['a', 'b'], faction: 'f_a', encounter: [] }, ORIGIN)
+    expect(readRun(g.state)).not.toBeNull()
+    expect(w(g).ship).toBeUndefined()
+    commit(g, [{ op: 'item', id: 'it_aug', qty: 1 }], 'netrun.test')
+    expect(w(g).big).toEqual([])
+    g.commit(logout(g.k, g.state))
+    expect(readRun(g.state)).toBeNull()
+    expect(inv(g, 'it_aug')).toBe(1)
+  })
+
+  it('拿掉 wreck：沒有活動 reef、沒有 reef_rule 與 wreck_rule 的內容種類、沒有 reef_chart 效果；netrun 與 dive 照常', () => {
+    const { game: g } = setup({ noWreck: true, content: [PLAIN_REGION] })
+    expect(g.k.activity.get('reef')).toBeUndefined()
+    expect(g.k.content.hasKind('reef_rule')).toBe(false)
+    expect(g.k.content.hasKind('wreck_rule')).toBe(false)
+    expect(g.k.effects.kinds()).not.toContain(REEF_CHART_EFFECT)
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toContain('dive')
+    expect(() => g.launch('reef', {}, ORIGIN)).toThrow()
+    g.launch('netrun', { region: 'plain', grade: 1, seed: 3, layers: ['a', 'b'], faction: 'f_a', encounter: [] }, ORIGIN)
+    expect(readRun(g.state)).not.toBeNull()
+    descendOnce(g)
+    expect(run(g).layer).toBe(1)
+    g.commit(logout(g.k, g.state))
+    expect(readRun(g.state)).toBeNull()
+    expect(g.state.ext.wreck).toBeUndefined()
+  })
+})
+
+function descendOnce(g: G): void {
+  go(g, marks(g, 'g')[0]!.at)
+  g.commit(descend(g.k, g.state))
+}

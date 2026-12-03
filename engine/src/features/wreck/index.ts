@@ -23,7 +23,7 @@ import { ContentError } from '../../core'
 import { chartDefProblems, registerChart } from './chart'
 import { REEF_ALLOW, onFightEnd, startReef } from './reef'
 import {
-  ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
+  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ACT_REEF, FACILITY_TYPE_KIND, OWNER, REEF_RULE_KIND, WRECK_RULE_KIND, readWreck, reefRuleProblems, reefRules, wreckRuleProblems, wreckRules,
 } from './model'
 import { afterReport, anchorMark, beforeReport, bossDrop, closeHook, finishRequest, foeRefOf, netrunEnd, usesOf } from './ship'
 
@@ -66,6 +66,8 @@ export const wreckFeature: Feature = {
     k.activity.allow(ACT_DIVE, 'commit:reef.', OWNER)
     k.activity.allow(ACT_DIVE, 'commit:wreck.', OWNER)
     k.activity.allow(ACT_DIVE, 'reef.start', OWNER)
+    // 過牆之後接著開深海（活動 deep；沒有人登記就沒有這一支）：潛入還在，這一個 launch 要放行
+    k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
     // 網內的一趟（netrun）進行中：接縫與回程在沉船帶裡做；wreck.enter 與收尾的報告也是這個前綴
     k.activity.allow(ACT_NETRUN, 'commit:wreck.', OWNER)
 
