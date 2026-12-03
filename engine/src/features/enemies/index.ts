@@ -3,6 +3,7 @@
 // 照勢力、等級、位階挑兵種（來源 enemy_pick）在 pick.ts；打贏之後的俘虜在 capture.ts（M2-enemy-encounter）。
 // 掉落的格式與打贏之後的結算在 loot.ts；現實的義體掉落（needs: 'dissect' 的 { blueprint }）要玩家戰後選一個解剖，在 dissect.ts（M4-craft-salvage）。敵方的無人機與砲塔（position.size: 'overlay'）、附屬單位（attached）、機甲的機體（hull，只收格式）
 // 與會指揮的敵人的行動 enemy.command（M1b-enemy-units）在 overlays.ts；一台怎麼動在 features/summons。
+// 敵方的機甲（M6-mech-enemy）在 mech.ts：機師寫 unit.ext.mech_ready（AI 與招牌在 features/mech）、墳場的殘骸（hull）開打就掛著機體；掉落多一種 { mech_scrap }（loot.ts）。
 // 敵人資料多收的欄位（M1b-enemy-moves）：signature（招牌行動：技能的 id 放進 unit.ext.abilities.equipped，技能那一邊本來就認；
 // 還沒轉的敘述 { name, text } 收下、不做效果）、traits 與內容種類 enemy_trait（traits.ts）、cyber（變成 implants）、deck（放到 ext.deck）、
 // mods.sink（記在 ext.enemies.sink）、angel（angel.ts）、defeat（字串或字串陣列）。蕾絲與網內的敵人還不在這裡。
@@ -26,6 +27,7 @@ import { enemyUnit } from './stats'
 import { OWNER, netEnemyWarnings, registerKinds } from './kinds'
 import { installDissect } from './dissect'
 import { installLoot } from './loot'
+import { installMechEnemy } from './mech'
 import { applyTraits, moraleDcBonus, registerTraitKind, runTraitStart } from './traits'
 
 export { DEEP_SYNC_PCT, DEFAULT_SYNC, ENEMY_CURVE, ENCOUNTER_BUDGET, NET_CURVE, WHITE_LEAVES_AT } from './curve'
@@ -33,13 +35,14 @@ export { encounterPoints, enemyStats, overlayInit, setupFromEncounter } from './
 export type { EnemyStats, NetStats } from './stats'
 export { NET_RULE_KIND, credentialItem } from './lace'
 export type { NetEnemyRule } from './lace'
-export { CASH_RANGE, LOOT_CAP } from './loot'
-export type { LootBlueprint, LootConstruct, LootCredential, LootDrop, LootEntry, LootText } from './loot'
+export { CASH_RANGE, LOOT_CAP, mechScrapItem } from './loot'
+export type { LootBlueprint, LootConstruct, LootCredential, LootDrop, LootEntry, LootScrap, LootText } from './loot'
+export { LINK_DOWN, isWreck, mechReadyOf, pilotMultipliers, traitIdsOf } from './mech'
 export { DISSECT_ACTION, DISSECT_EXT, DISSECT_HOSTILITY, DISSECT_MINUTES, DISSECT_SINK, DISSECT_WINDOW_MINUTES, dissectBlock, dissectDraft, dissectOf, dissectOptions } from './dissect'
 export type { DissectOpts, DissectOption, DissectState, DissectTarget } from './dissect'
 export { OVERLAY_KINDS } from './kinds'
 export { LACE_COLORS, NET_ONLY_KINDS, NET_SYNC_VALUES, enemyMode, netCapable, netEnemyWarnings } from './kinds'
-export type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyConstruct, EnemyCyber, EnemyDeck, EnemyEntry, EnemyHull, EnemyOverlay, EnemySignature } from './kinds'
+export type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyConstruct, EnemyCyber, EnemyDeck, EnemyEntry, EnemyHull, EnemyMech, EnemyOverlay, EnemySignature } from './kinds'
 export type { TraitEntry } from './traits'
 export { BIND_STATUS, UNBIND, UNBIND_AP, isBound } from './bind'
 export { DEFAULT_FORM_B_CHANCE, SINK_EDGE, SINK_LAYER_STEPS, SINK_LINE, sinkLayers } from './curve'
@@ -81,6 +84,8 @@ export const enemiesFeature: Feature = {
     registerLace(k)
     // 敵方的無人機與砲塔、附屬單位：開打時掛上去；會指揮的敵人多一個行動 enemy.command（一台怎麼動在 summons）
     registerOverlays(k)
+    // 敵方的機甲：墳場的殘骸開打就掛著機體、鏈路被打掉就停下（機師的機甲由 features/mech 的 AI 啟動；M6-mech-enemy）
+    installMechEnemy(k)
 
     // 士氣（ENEMIES 4.4 節）：輪到 AI 操縱的敵人，每一步之前。每場只檢定一次
     k.battle.on('ai.step', OWNER, ({ run, unit }) => {

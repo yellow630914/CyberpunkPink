@@ -74,7 +74,7 @@ export interface EnemyDeck {
   slots: string[]
   tree?: string
 }
-/** 機甲的機體（只收格式、不啟動；欄位照核心的 BattleHull；M6 才用）。 */
+/** 墳場殘骸的機體（欄位照核心的 BattleHull，開打時用 mountHull 掛上；M6-mech-enemy）。 */
 export interface EnemyHull {
   id: string
   name: string
@@ -83,6 +83,17 @@ export interface EnemyHull {
   backlash: number
   turns?: number
   ext?: Record<string, unknown>
+}
+/**
+ * 敵方的機甲（kind 是 mech 才寫；M6-mech-enemy，ENEMIES 11、dev/adr/0021 W6）：機師穿上一具機甲（features/mech 的 mech_ready 慣例），開打時沒有機體，
+ * AI 在精英第 2 輪、首領第 1 輪啟動。frame 是 mech_frame 的 id；grade 沒寫照骨架；weapons 是機甲武器（mech_weapon）的 id，沒寫照骨架的 stock；
+ * sync 沒寫就是機甲的級。和 hull（墳場的殘骸）只能寫一個。
+ */
+export interface EnemyMech {
+  frame: string
+  grade?: number
+  weapons?: string[]
+  sync?: number
 }
 /** 掛在格上的一台的身分（position.size 是 'overlay' 的兵種才寫）。 */
 export interface EnemyOverlay {
@@ -139,8 +150,10 @@ export interface EnemyEntry {
   overlay?: EnemyOverlay
   /** 跟著主人的附屬單位（會指揮的敵人：多一個行動 enemy.command） */
   attached?: EnemyAttached[]
-  /** kind 是 mech 才寫：機體的資料，現在只檢查格式 */
+  /** kind 是 mech 才寫：墳場的殘骸（W8）——開打就掛著不倒數的機體、沒有機師（和 mech 只能寫一個；只能是精英） */
   hull?: EnemyHull
+  /** kind 是 mech 才寫：機師與他的機甲（和 hull 只能寫一個） */
+  mech?: EnemyMech
   mode: (typeof ENEMY_MODES)[number]
   weapons: EnemyWeapon[]
   /** 內海：武器構裝（蕾絲與網內的敵人寫它，不寫 weapons） */
@@ -306,6 +319,8 @@ function overlayProblems(e: Record<string, unknown>, partial: boolean): string[]
   if (e.hull !== undefined) {
     const h = e.hull
     if (!partial && e.kind !== 'mech') p.push("hull（機體）只有 kind 是 'mech' 的兵種可以寫")
+    if (e.mech !== undefined) p.push('hull（墳場的殘骸）和 mech（機師的機甲）只能寫一個')
+    if (e.rank !== undefined && e.rank !== 'elite') p.push("寫了 hull（墳場的殘骸）的兵種 rank 只能是 'elite'")
     if (!isRec(h)) p.push('hull 要是 { id, name, hp, armor, backlash, turns?, ext? }')
     else {
       if (!isText(h.id)) p.push('hull.id 要是機體的 id')
@@ -319,6 +334,21 @@ function overlayProblems(e: Record<string, unknown>, partial: boolean): string[]
       for (const key of Object.keys(h)) if (!['id', 'name', 'hp', 'armor', 'backlash', 'turns', 'ext'].includes(key)) p.push(`hull.${key} 不是可以用的鍵（照核心的 BattleHull：id、name、hp、armor、backlash、turns、ext）`)
     }
   }
+  return p
+}
+
+/** 機師與他的機甲（mech）的格式。frame 查不查得到 mech_frame 由 refs 看（沒裝機甲功能時不查）。 */
+function mechProblems(e: Record<string, unknown>, partial: boolean): string[] {
+  const p: string[] = []
+  if (e.mech === undefined) return p
+  const m = e.mech
+  if (!partial && e.kind !== 'mech') p.push("mech（機甲）只有 kind 是 'mech' 的兵種可以寫")
+  if (!isRec(m)) return [...p, 'mech 要是 { frame, grade?, weapons?, sync? }']
+  if (!isText(m.frame)) p.push('mech.frame 要是機甲骨架（mech_frame）的 id')
+  if (m.grade !== undefined && !(isInt(m.grade) && m.grade >= 1 && m.grade <= 5)) p.push('mech.grade 要是 1～5 的整數（沒寫照骨架的級）')
+  if (m.weapons !== undefined && !isTextList(m.weapons)) p.push('mech.weapons 要是機甲武器（mech_weapon）id 的陣列（沒寫照骨架的 stock）')
+  if (m.sync !== undefined && !(isInt(m.sync) && m.sync >= 0 && m.sync <= 9)) p.push('mech.sync 要是 0～9 的整數（機師的同步；沒寫就是機甲的級）')
+  for (const key of Object.keys(m)) if (!['frame', 'grade', 'weapons', 'sync'].includes(key)) p.push(`mech.${key} 不是可以用的鍵（只有 frame、grade、weapons、sync）`)
   return p
 }
 
@@ -432,6 +462,7 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
     if (pos.size !== undefined && pos.size !== 1 && pos.size !== 'overlay') p.push("position.size 只能是 1（佔一格）或 'overlay'（掛在格上、和人重疊）")
   }
   p.push(...overlayProblems(e, partial))
+  p.push(...mechProblems(e, partial))
 
   if (e.weapons !== undefined || !net) need('weapons', (v) => Array.isArray(v), '要是武器的陣列（可以是空的：沒有武器的單位不攻擊，戰鬥裡手上沒有武器）')
   p.push(...netProblems(e))
@@ -535,6 +566,16 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   return p
 }
 
+/** 機師的機甲引用的骨架與武器：沒有人定義 mech_frame、mech_weapon（沒裝機甲功能）時不查，兵種照樣載得進來，只是沒有啟動鈕。 */
+function mechRefs(content: Pick<ContentRegistry, 'hasKind'>, e: { mech?: unknown }): Array<[string, string]> {
+  const m = e.mech
+  if (!isRec(m)) return []
+  const out: Array<[string, string]> = []
+  if (isText(m.frame) && content.hasKind('mech_frame')) out.push(['mech_frame', m.frame])
+  if (isTextList(m.weapons) && content.hasKind('mech_weapon')) for (const id of m.weapons) out.push(['mech_weapon', id])
+  return out
+}
+
 export function registerKinds(k: Pick<Kernel, 'content'>): void {
   k.content.defineKind<EnemyEntry>({
     kind: 'enemy', owner: OWNER,
@@ -557,6 +598,7 @@ export function registerKinds(k: Pick<Kernel, 'content'>): void {
       // 招牌行動寫技能的 id 的：要查得到（標了 enemy 由 ready 的檢查看）
       ...(Array.isArray(e.signature) ? e.signature.filter((s): s is string => typeof s === 'string').map((s) => ['ability', s] as [string, string]) : []),
       ...(Array.isArray(e.quick) ? e.quick.map((q) => ['item', q.item] as [string, string]) : []),
+      ...mechRefs(k.content, e),
       ...lootRefs(k.content, e),
     ],
   })

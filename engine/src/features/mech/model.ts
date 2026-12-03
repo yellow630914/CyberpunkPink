@@ -59,6 +59,10 @@ export interface MechRules {
   hatch_dc: [number, number, number, number, number]
   /** 淺檔不能用的機甲行動（「機甲的進階動作」：資料標在這裡） */
   advanced: string[]
+  /** 敵方機師逃生艙：第二次起每次過載之後彈出的機率（%；W7，ENEMIES 11.3；M6-mech-enemy） */
+  eject_chance: number
+  /** 敵方機師本人的生命與傷害倍率（ENEMIES 11.1：×0.7、×0.8；在敵人的單位來源乘；M6-mech-enemy） */
+  pilot: { hp: number; dmg: number }
 }
 
 export const DEFAULT_MECH_RULES: MechRules = {
@@ -70,9 +74,11 @@ export const DEFAULT_MECH_RULES: MechRules = {
   heavy_turns: -1,
   hatch_dc: [10, 13, 16, 19, 22],
   advanced: ['mech.charge', 'mech.fire'],
+  eject_chance: 50,
+  pilot: { hp: 0.7, dmg: 0.8 },
 }
 
-const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced']
+const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot']
 const PART_KEYS = ['leg', 'sensor', 'sensor_hit']
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -108,12 +114,22 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   }
   if (e.hatch_dc !== undefined && !(Array.isArray(e.hatch_dc) && e.hatch_dc.length === 5 && e.hatch_dc.every((x) => isInt(x) && x >= 1 && x <= 40))) p.push('hatch_dc 要是 5 個 1～40 的整數（I～V 級的標準 DC）')
   if (e.advanced !== undefined && !(Array.isArray(e.advanced) && e.advanced.every(isText))) p.push('advanced 要是行動 id 的陣列')
+  if (e.eject_chance !== undefined && !(isInt(e.eject_chance) && e.eject_chance >= 0 && e.eject_chance <= 100)) p.push('eject_chance 要是 0～100 的整數（敵方機師逃生艙彈出的機率 %）')
+  if (e.pilot !== undefined) {
+    if (!isRecord(e.pilot)) p.push('pilot 要是 { hp, dmg }')
+    else {
+      for (const [key, v] of Object.entries(e.pilot)) {
+        if (key !== 'hp' && key !== 'dmg') p.push(`pilot.${key}：沒有這個欄位（可以寫的：hp、dmg）`)
+        else if (!(isNum(v) && v >= 0.1 && v <= 2)) p.push(`pilot.${key} 要是 0.1～2 的數字（敵方機師本人的${key === 'hp' ? '生命' : '傷害'}倍率）`)
+      }
+    }
+  }
   return p
 }
 
 /** 現在生效的規則：資料（mech_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設。 */
 export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
-  const out: MechRules = { ...DEFAULT_MECH_RULES, fist: { ...DEFAULT_MECH_RULES.fist }, part: { ...DEFAULT_MECH_RULES.part }, hatch_dc: [...DEFAULT_MECH_RULES.hatch_dc], advanced: [...DEFAULT_MECH_RULES.advanced] }
+  const out: MechRules = { ...DEFAULT_MECH_RULES, fist: { ...DEFAULT_MECH_RULES.fist }, part: { ...DEFAULT_MECH_RULES.part }, hatch_dc: [...DEFAULT_MECH_RULES.hatch_dc], advanced: [...DEFAULT_MECH_RULES.advanced], pilot: { ...DEFAULT_MECH_RULES.pilot } }
   if (!k.content.hasKind(RULE_KIND)) return out
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
@@ -128,6 +144,11 @@ export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
   if (isRecord(e.part) && !bad.has('part')) for (const key of PART_KEYS) if (isInt(e.part[key])) out.part[key as keyof MechPartRule] = e.part[key] as number
   if (Array.isArray(e.hatch_dc) && !bad.has('hatch_dc')) out.hatch_dc = [...e.hatch_dc] as MechRules['hatch_dc']
   if (Array.isArray(e.advanced) && !bad.has('advanced')) out.advanced = e.advanced.filter(isText)
+  if (e.eject_chance !== undefined && !bad.has('eject_chance')) out.eject_chance = e.eject_chance as number
+  if (isRecord(e.pilot) && !bad.has('pilot')) {
+    if (isNum(e.pilot.hp)) out.pilot.hp = e.pilot.hp
+    if (isNum(e.pilot.dmg)) out.pilot.dmg = e.pilot.dmg
+  }
   return out
 }
 

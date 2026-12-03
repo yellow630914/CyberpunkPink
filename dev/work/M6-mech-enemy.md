@@ -48,3 +48,11 @@ M6-mech。
 
 ## 總指揮補充（M6-mech 完成後）
 - 看 dev/work/M6-mech.md 末尾「做完了」：主砲開火是 `mech.fire`（要給 aiScore）、`mech_ready` 的寫入由這張做、非主砲的 `blast` 武器（野馬的火箭莢艙）目前只打單一目標要補範圍、`mech_weapon` 格式與 `pierce` 欄位、電磁升檔與部位的讀法。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 新檔：`engine/src/features/enemies/mech.ts`（機師的 `mech_ready`、殘骸開打掛機體、`link_down` 停下、機體歸零倒下）、`engine/src/features/mech/ai.ts`（啟動、換檔、主砲、逃生艙）、`engine/src/features/mech/traits.ts`（招牌、blast 的非主砲武器）、`engine/tests/features/M6-mech-enemy.test.ts`（43 條）；不變式 860～874。
+- 改的檔：`enemies/kinds.ts`（`mech` 欄位與格式、引用、殘骸只能是精英）、`enemies/stats.ts`（單位來源：`mech_ready`、機師 ×0.7／×0.8、不撤退、外接鏈路沒有橋、殘骸沒有橋）、`enemies/loot.ts`（`{ mech_scrap }`、`disabled` 算掉落的退出方式）、`enemies/index.ts`、`mech/index.ts`（註冊 `installTraits`、`installAi`）、`mech/model.ts`（**超出工單列的路徑**：規則表 `mech_rule` 加 `eject_chance`、`pilot` 兩個欄位，原本的欄位是封閉的，不加寫不進去）、`tests/features/M1b-enemy-units.test.ts`（「機甲只收格式、不啟動」那一條改成殘骸開打就掛著機體，是 W8 的直接結果）。
+- 殘件的物品 id：`mech_scrap_<骨架 id>`（`mechScrapItem(frame)`）。
+- 沒有給 `mech.fire`、`mech.charge` 加 `aiScore`：充能要選格（一般的 AI 不送 pick），改由 `ai.step` 的處理函式直接用 `performAction` 做。
+- 暫定讀法：見回報（外接鏈路機師沒有橋、耐操以「本來會打中部位的要害」為準、主砲「分數最高」以武器攻擊的基準 2 為比較、blast 武器波及後面一格、殘骸機體歸零就倒下、全檔要同步 5 所以同步 4 的緋櫻機師開不了）。

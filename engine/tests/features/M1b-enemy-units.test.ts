@@ -703,12 +703,15 @@ describe('我方的無人機也自律（COMBAT_SYSTEM 9.1 節、dev/adr/0015 E6�
   })
 })
 
-describe('機甲只收格式：載得進來、開打時沒有機體', () => {
-  it('kind: mech 帶 hull 的敵人開打：單位身上沒有 hull（不啟動），其他照常', () => {
+describe('機甲：帶 hull 的是墳場的殘骸，開打就掛著機體（M6-mech-enemy 改；原本只收格式、不啟動）', () => {
+  it('kind: mech 帶 hull 的敵人開打：單位身上掛著那具機體（owner mech、不倒數、沒有機師：沒有感載、標籤 unbridged），其他照常', () => {
     const a = world('enc_mech')
     const mech = a.foe(1)
     expect(mech.enemy).toBe('en_mech')
-    expect(mech.hull).toBeUndefined()
+    expect(mech.hull).toMatchObject({ id: 'hull_valkyrie', name: '女武神', owner: 'mech', hp: { now: 49, max: 49 }, armor: 7, backlash: 0.2 })
+    expect(mech.hull!.turns).toBeUndefined()
+    expect(mech.load).toBeUndefined()
+    expect(mech.tags).toContain('unbridged')
     expect(mech.hp!.max).toBeGreaterThan(0)
     expect(overlays(a)).toEqual([])
     expect(battleProblems(a.battle)).toEqual([])

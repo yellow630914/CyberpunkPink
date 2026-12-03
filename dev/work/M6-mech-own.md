@@ -47,3 +47,7 @@ M6-mech（第一波）。
 ## 完成時回報
 
 改了哪些檔、測試結果、gear 與 summons 各改了哪幾行、summons 叫載具的記號是哪一個鍵、`defeat.gear` 的格式、被沒收時機甲怎麼了。
+
+## 總指揮補充（M6-mech-enemy 完成後）
+- 回收者殘響「接手第一回合」：mech-enemy 只記 `ext.mech_ai.takeover`；己方要讓 AI 接手需要這張讀這個記號。核心 `turn.control` 只有傀儡模式，沒有「AI 替他打一般敵我」——要做先找 cpp-architect 加操縱方式，或改設計。
+- 「不穩」每次啟動沉溺 +2 只給己方（source 不是 enemy），這張接上。

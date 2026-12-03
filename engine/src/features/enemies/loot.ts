@@ -41,11 +41,19 @@ export interface LootBlueprint {
   chance: number
   needs: 'dissect'
 }
+/**
+ * 機甲殘件（M6-mech-enemy；ENEMIES 11.4、CRAFTING 15.3）：機甲兵種打贏之後給的任務物品，級跟著那具機甲。mech_scrap 是骨架（mech_frame）的 id，
+ * 物品的 id 是 `mech_scrap_<骨架 id>`（物品的資料由整備那一邊定；查不到那件物品就略過）。chance 沒寫就是一定掉；不算在位階的件數上限與下限裡（「外加」）。
+ */
+export interface LootScrap {
+  mech_scrap: string
+  chance?: number
+}
 /** 還沒轉成資料的敘述：收下、不發。 */
 export interface LootText {
   text: string
 }
-export type LootEntry = LootDrop | LootConstruct | LootCredential | LootBlueprint | LootText
+export type LootEntry = LootDrop | LootConstruct | LootCredential | LootBlueprint | LootScrap | LootText
 type AnyDrop = LootDrop | LootConstruct | LootCredential
 
 /** 構裝掉落的類別（武器、防護、工具；不含駭入程式、構裝體、專屬構裝）。 */
@@ -61,8 +69,10 @@ export const LOOT_MIN = { minion: 0, elite: 1, boss: 2 } as const
 export const CASH_RANGE: Record<number, readonly [number, number]> = {
   1: [40, 120], 2: [130, 380], 3: [400, 1200], 4: [1300, 3900], 5: [4000, 12000],
 }
-/** 算掉落的退出方式：被打倒、昏過去、被制伏、投降。逃走與被帶走的不算。 */
-const COUNTED_OUT: readonly string[] = ['down', 'burnout', 'subdued', 'surrendered', 'sunk']
+/** 算掉落的退出方式：被打倒、昏過去、被制伏、投降、停機（墳場的殘骸被打掉鏈路）。逃走與被帶走的不算。 */
+const COUNTED_OUT: readonly string[] = ['down', 'burnout', 'subdued', 'surrendered', 'sunk', 'disabled']
+/** 機甲殘件的物品 id 慣例：mech_scrap_<骨架 id>。 */
+export const mechScrapItem = (frame: string): string => `mech_scrap_${frame}`
 
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
@@ -79,7 +89,7 @@ export function lootProblems(e: { loot?: unknown; cash?: unknown }): string[] {
   e.loot.forEach((l: unknown, i) => {
     const at = `loot[${i}]`
     if (!isRec(l)) return void p.push(`${at} 要是物件（{ item, chance, qty? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: 'dissect' } 或 { text }）`)
-    const kinds = ['item', 'construct', 'credential', 'blueprint'].filter((key) => l[key] !== undefined)
+    const kinds = ['item', 'construct', 'credential', 'blueprint', 'mech_scrap'].filter((key) => l[key] !== undefined)
     if (kinds.length > 1) return void p.push(`${at} 只能寫 ${kinds.join('、')} 其中一個`)
     if (!kinds.length) {
       if (!isText(l.text)) p.push(`${at} 要是 { item, chance, qty? } 或 { text }（構裝與憑證另有 { construct, chance, needs? }、{ credential: true, chance, needs? }）`)
@@ -90,6 +100,12 @@ export function lootProblems(e: { loot?: unknown; cash?: unknown }): string[] {
     if (kind === 'construct' && !isText(l.construct)) return void p.push(`${at}.construct 要是構裝的 id，或 'random'`)
     if (kind === 'credential' && l.credential !== true) return void p.push(`${at}.credential 只能寫 true`)
     if (kind === 'blueprint' && !isText(l.blueprint)) return void p.push(`${at}.blueprint 要是設計圖的 id`)
+    if (kind === 'mech_scrap') {
+      if (!isText(l.mech_scrap)) return void p.push(`${at}.mech_scrap 要是機甲骨架（mech_frame）的 id`)
+      if (l.chance !== undefined && !(typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1)) p.push(`${at}.chance 要是 0～1 的數字（沒寫就是一定掉）`)
+      for (const key of Object.keys(l)) if (key !== 'mech_scrap' && key !== 'chance') p.push(`${at}.${key}：機甲殘件只有 mech_scrap 與 chance 兩個鍵`)
+      return
+    }
     if (!(typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1)) p.push(`${at}.chance 要是 0～1 的數字`)
     if (l.needs !== undefined && l.needs !== 'dissect') p.push(`${at}.needs 只能是 'dissect'（隊上有人會解剖）`)
     if (kind === 'blueprint') {
@@ -119,6 +135,8 @@ export function lootRefs(content: Pick<ContentRegistry, 'has'> & { hasKind?: Con
   const out = e.loot.filter(isItemDrop).map((l): [string, string] => [LOOT_ITEM_KINDS.find((kind) => content.has(kind, l.item)) ?? 'item', l.item])
   // 指名的構裝要查得到（沒有人定義 construct 這個種類時不查：那時它們只是不會掉）
   if (content.hasKind?.('construct') !== false) for (const l of e.loot) if (isRec(l) && isText(l.construct) && l.construct !== 'random') out.push(['construct', l.construct])
+  // 機甲殘件：骨架要查得到（沒有人定義 mech_frame 時不查：那時只是不會掉）；殘件那件物品查不到不算錯（略過）
+  if (content.hasKind?.('mech_frame') === true) for (const l of e.loot) if (isRec(l) && isText(l.mech_scrap)) out.push(['mech_frame', l.mech_scrap])
   // 義體：設計圖與指名的零件要查得到
   for (const l of e.loot) {
     if (!isRec(l) || !isText(l.blueprint)) continue
@@ -137,6 +155,9 @@ const nameOf = (content: ContentRegistry, id: string): string => {
 }
 
 const dropsOf = (e: EnemyEntry): AnyDrop[] => (Array.isArray(e.loot) ? e.loot.filter(isDrop) : [])
+/** 這個敵人的機甲殘件掉落（格式合格的 { mech_scrap, chance? }）。 */
+const scrapsOf = (e: Pick<EnemyEntry, 'loot'>): LootScrap[] =>
+  (Array.isArray(e.loot) ? e.loot.filter((l): l is LootScrap => isRec(l) && isText(l.mech_scrap) && (l.chance === undefined || (typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1))) : [])
 /** 這個敵人身上要改造師拆的義體（現實的解剖；dissect.ts）：格式合格的 { blueprint, parts?, chance, needs: 'dissect' }。 */
 export const dissectLootOf = (e: Pick<EnemyEntry, 'loot'>): LootBlueprint[] =>
   (Array.isArray(e.loot) ? e.loot.filter((l): l is LootBlueprint => isRec(l) && isText(l.blueprint) && l.needs === 'dissect' && typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1 && (l.parts === undefined || isRec(l.parts))) : [])
@@ -224,6 +245,14 @@ export function installLoot(k: Pick<Kernel, 'battle' | 'content'>, owner: string
         // 隨機的構裝在整個單位擲完之後才挑；沒有可以掉的、內容裡沒有那件構裝或憑證物品就略過
         const id = dropId(k.content, rng, d, u.grade, credential)
         if (id !== undefined) items.set(id, (items.get(id) ?? 0) + qty)
+      }
+      // 機甲殘件（M6-mech-enemy）：現實才擲，不算在件數的上下限裡；骰子在這個人其餘的掉落擲完之後才擲。物品查不到就略過（物品由整備那一邊定）
+      if (!on.net) {
+        for (const sc of scrapsOf(e)) {
+          const hit = sc.chance === undefined || sc.chance >= 1 || rng.next() < sc.chance
+          const id = mechScrapItem(sc.mech_scrap)
+          if (hit && LOOT_ITEM_KINDS.some((kind) => k.content.has(kind, id))) items.set(id, (items.get(id) ?? 0) + 1)
+        }
       }
       if (!on.net && e.cash !== false) {
         const [lo, hi] = CASH_RANGE[u.grade] ?? CASH_RANGE[1]!

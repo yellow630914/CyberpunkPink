@@ -10,13 +10,15 @@
 //   修正   檔位的檢定加減與全檔同步的行動點、感測頭的命中減值
 //   掛點   overload（停機）、turn.start（恢復）、round.start（電磁升的一檔還原）、hull.hit（部位、電磁）、hull.end（記剩的耐久、損毀的後果）、attack.before／after
 //   單位   unit.ext.mech_ready（只讀；敵方由 enemies、己方由 mech 自己的存檔寫，M6-mech-enemy、M6-mech-own）；unit.ext.mech（這個功能自己的：used、gear、charge、left、broke、parts……）
-// 敵方的 AI 與招牌、己方的存檔與帶法、反制都不在這一張。給畫面的是 mechView。報告的拍子標籤一律是核心的 hull。不 import 別的功能。
+// 敵方的 AI（ai.ts）與招牌（traits.ts）在 M6-mech-enemy；己方的存檔與帶法、反制都不在這裡。給畫面的是 mechView。報告的拍子標籤一律是核心的 hull。不 import 別的功能。
 
 import type { Feature } from '../../core'
 import { MECH_ACTIONS } from './actions'
+import { installAi } from './ai'
 import { installHooks } from './hooks'
 import { FRAME_KIND, OWNER, RULE_KIND, WEAPON_KIND, frameProblems, ruleProblems, weaponProblems } from './model'
 import type { MechFrame } from './model'
+import { installTraits } from './traits'
 
 export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
 export { HULL_PARTS } from './hooks'
@@ -24,6 +26,9 @@ export {
   DEFAULT_MECH_RULES, FRAME_KIND, MAIN_GUN_TAG, MECH_WEAPON_TRAITS, RULE_KIND, WEAPON_KIND, advancedBlock, backlashOf, durationOf, frameOf, gearBlocks, gearOf, isMech, mechExt, mechRules, readyOf, toBattleWeapon, weaponDefOf,
 } from './model'
 export type { MechExt, MechFrame, MechPartRule, MechReady, MechRules, MechWeaponDef } from './model'
+export { ACTIVATE_ROUND, BASELINE_ATTACK_SCORE, MAIN_GUN_SCORE, mainGunScore } from './ai'
+export { MECH_TRAITS, TRAIT_DEFAULTS, hullTraits, traitIds, traitParams } from './traits'
+export type { MechAiExt, MechTraitId } from './traits'
 export { mechView } from './view'
 export type { MechGearView, MechView } from './view'
 
@@ -42,5 +47,8 @@ export const mechFeature: Feature = {
     k.stats.defineStat({ id: 'mech_backlash_pct', owner: OWNER, name: '機甲回灌百分比加減', base: () => 0, min: -100, max: 100 })
     for (const def of MECH_ACTIONS) k.battle.action(def)
     installHooks(k)
+    // 敵方機甲的 AI（啟動、換檔、主砲、逃生艙）與型號的招牌（M6-mech-enemy）
+    installTraits(k)
+    installAi(k)
   },
 }

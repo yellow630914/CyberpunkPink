@@ -6,6 +6,7 @@ import { ATTR_IDS, areaGrade, attrMod, battleAttr, enemyCoefFor, gradeDice, mode
 import type { Kernel } from '../../core'
 import { DEFAULT_SYNC, ENEMY_CURVE, NET_CURVE, OVERLAY_POINTS, SHIFT_GEAR, SINK_EDGE, sinkLayers } from './curve'
 import type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyEntry } from './kinds'
+import { isWreck, mechReadyOf, pilotMultipliers } from './mech'
 import { NET_ONLY_KINDS, UNBRIDGED_KINDS, attachedProblems, enemyMode, netCapable, resolveEnemy } from './kinds'
 
 type Cx = Pick<Kernel, 'content'>
@@ -138,7 +139,16 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
   if (net) return netUnit(k, state, ref, e, id, grade, ctx.allyCount, mode!)
   const st = statsOf(state, e, grade, ctx.allyCount, typeof ref.strength === 'number' ? ref.strength : undefined)
   const attrs = Object.fromEntries(ATTR_IDS.map((a) => [a, e.attrs?.[a] ?? 10])) as BattleUnitInit['attrs']
-  const bridged = st.load !== undefined
+  // 墳場的殘骸沒有機師：沒有橋（標籤 unbridged），沒有感載這一條
+  const wreck = isWreck(e)
+  // 機師（kind: mech 且寫了 mech）：本人的生命與傷害照規則表 mech_rule.pilot（ENEMIES 11.1：×0.7、×0.8），並且不撤退（11.3）；機甲的資料放進 mech_ready，AI 在 features/mech
+  const mechReady = e.kind === 'mech' && !wreck ? mechReadyOf(k.content, e, grade) : undefined
+  // 外接鏈路的機甲（聖騎士；ENEMIES 11.4）：機師用頭盔接同步、不經過橋——他沒有橋（沒有感載），神經類打不到他
+  const noBridge = Array.isArray(mechReady?.traits) && (mechReady!.traits as string[]).includes('external_link')
+  const bridged = st.load !== undefined && !wreck && !noBridge
+  const pilot = mechReady ? pilotMultipliers(k.content) : undefined
+  const hpMax = pilot ? Math.max(1, Math.round(st.hp * pilot.hp)) : st.hp
+  const dmgMult = pilot ? { hp: st.dmgMult.hp * pilot.dmg, load: st.dmgMult.load * pilot.dmg } : st.dmgMult
   const sink = e.mods?.sink
   const tags = [...new Set<string>([e.kind, ...(bridged ? [] : ['unbridged']), ...(e.traits ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : [])])]
   // 招牌行動：技能的 id 放進 unit.ext.abilities.equipped（技能那一邊本來就認）；還沒轉的敘述 { name, text } 收下、不做效果
@@ -157,12 +167,12 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
   return {
     name: typeof ref.name === 'string' ? ref.name : e.name, enemy: id, control: 'ai', grade, rank: e.rank,
     attrs, skills: e.skills ? { ...e.skills } : { composure: e.rank === 'minion' ? 0 : 2 },
-    hp: { now: st.hp, max: st.hp }, armor: st.armor,
+    hp: { now: hpMax, max: hpMax }, armor: st.armor,
     ...(bridged ? { load: { now: 0, max: st.load! } } : {}),
     layers: 0, layersMax: st.layers, sensitivity: st.sensitivity, sink: 0,
     ap: { now: st.ap, max: st.ap, regen: 3 }, pools: {},
     weapons: buildWeapons(k.content, e, grade, st.attack), wield: 0,
-    evade: st.evade, initBonus: attrMod(attrs.reflex), statuses: [], dmgMult: st.dmgMult, tags,
+    evade: st.evade, initBonus: attrMod(attrs.reflex), statuses: [], dmgMult, tags,
     // 要活的敵人白給兩條束帶：只在現實（內海是釘住，不用束帶）。資料明寫的 quick 照給
     quick: e.quick ? e.quick.map((q) => ({ ...q })) : e.mode === 'capture' && (ctx.mode === undefined || modeOf(k.content, ctx.mode)?.layer === 'meat') ? [{ item: 'it_zip_tie', qty: 2 }] : [],
     uses: {}, wounds: {},
@@ -170,11 +180,12 @@ export function enemyUnit(k: Cx, state: GameState, ref: Record<string, unknown>,
     ext: {
       ...(signature.length ? { abilities: { equipped: [...signature], tiers: {} } } : {}),
       ...(e.deck ? { deck: structuredClone(e.deck) } : {}),
+      ...(mechReady ? { mech_ready: mechReady } : {}),
       ...(Object.keys(mine).length ? { enemies: mine } : {}),
     },
     ai: {
       focus: e.ai.focus, floor: e.ai.floor ?? 1, ...(e.ai.prefer !== undefined ? { prefer: e.ai.prefer } : {}), mode: e.mode, fleeBelow: e.ai.flee_below,
-      ...(e.ai.never_flee !== undefined ? { neverFlee: e.ai.never_flee } : {}),
+      ...(mechReady ? { neverFlee: true } : e.ai.never_flee !== undefined ? { neverFlee: e.ai.never_flee } : {}),
       prefer_slots: [...e.position.prefer], coverUse: e.position.cover_use ?? 0.5,
     },
   }
