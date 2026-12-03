@@ -1398,6 +1398,40 @@
 - **網內地圖的種類**（`NET_MAP_KINDS`，暫定，M6-core-seams）：`subnet`、`maze`、`wreck`、`deep`、`evergleam`（永晝園，新增）。`reef` 沒有格子圖，不在內。
 - **`sink.before` 的倍率與上限**（暫定，M6-core-seams，W56）：沉溺增量發掛點 `sink.before` 之後，處理函式可以回 `mult`（倍率）與 `cap`（上限）。結算順序：先 `sink_resist`、`block` 最優先回 0、再 `ceil(v × mult)`（多個來源的 `mult` 相乘）、最後 `min(v, cap)`（多個來源的 `cap` 取最小）；沒有人設時照舊。規則見 [CYBERSPACE](CYBERSPACE.md) 8.1 節。
 
+**暗礁與沉船帶的規則表（`reef_rule`、`wreck_rule`）**（M6-reef-wreck；規則在 [CYBERSPACE](CYBERSPACE.md) 8.4～8.6 節；預設值以 `engine/src/features/wreck/model.ts` 的 `DEFAULT_REEF`、`DEFAULT_WRECK` 為準）
+
+兩種內容種類，各只有一筆 `id: default`；資料可以蓋掉預設值，同 id 的資料整筆換掉前一筆、不合併。沒寫的欄位用預設，壞的欄位（格式檢查沒過）退回預設。
+
+`reef_rule`（暗礁的通路）：
+
+| 欄位 | 預設 | 內容 |
+|---|---|---|
+| `reach` | `{ wall: { legs: 3, dc: 16, grade: [4, 5], trace: 40 } }` | 去哪一檔：段數（1～6）、每段 DC、船的等級（兩個數，含）、沉船帶追蹤度的起點。這一版只有 `wall`（貼牆） |
+| `chart_days` | 3 | 水道圖有效幾天（1～30） |
+| `assist` | 2 | 另一個人協助的加值 |
+| `back_dc` | −2 | 回程的 DC 加減 |
+| `big_dc` | 2 | 回程時身上有大件的 DC 加減 |
+| `events` | 六列（掃蕩、收費站、拾荒客、水道搬家、遺魂、漩渦碎片） | 過礁事件 d6，固定六列。每列 `{ id, name, text?, check?, fail?, pay?, fight?, effects?, choose?, void_chart? }`：`check` 是 `{ skill, attr?, dc: 'grade' \| 數字, who?: 'party' \| 'each' }`（`grade` 照船的等級查區的 `dc` 表）；`fail` 與沒有檢定時的直接結果是 `{ effects?, choose?, void_chart? }`；`choose` 是 `give_item`、`fight`、`pay` 的陣列；`pay` 是 `{ per_grade, free_sink? }`；`fight` 是 `{ foes: [UnitRef], grade? }`；`void_chart: true` 是水道圖作廢 |
+
+`wreck_rule`（沉船帶與牆）：
+
+| 欄位 | 預設 | 內容 |
+|---|---|---|
+| `ship` | 「無名的船」 | `{ name, layers, minion, elite, boss, debris, drop, big }`：層的名字（甲板、船艙、底艙、船心）；貼牆那一欄的雜兵、精英、首領的敵人 id（`minion`、`elite`、`boss`）；殘骸 d6 六列 `{ name, give }`（第 6 列重擲，實際只在前五列抽）；`drop` 是首領必掉的 `{ item, qty?, weight?, big? }`，依 `weight` 抽一列（預設空）；`big` 是另外算大件的物品 id |
+| `region` | 沉船帶的 `net_region`（`pressure: 'trace'`、`pursuit: false`、`handled: ['p']`、拔線表等） | 沒寫 `archive_table` 就由 `ship.debris` 前五列導出 |
+| `trace` | `{ descend: 15 }` | 往下一層追蹤度加多少。戰鬥回合、漩渦、白蕾絲的追蹤度不在這裡（⚠ 沉船帶專屬的數字未做，netcombat 的 `trace.round` 是全域的 3） |
+| `wall` | `{ sink_min: 50, floor: 10, faction: 'netvigil' }` | 牆：全隊每個人沉溺都要 ≥ `sink_min` 才過（⚠ 暫定讀法）；第一次過牆（旗標 `story:wall_crossed` 未立時）`faction` 的敵對值下限加 `floor` |
+
+**其他種類多讀的欄位**（M6-reef-wreck）
+
+| 種類 | 欄位 | 內容 |
+|---|---|---|
+| 設施種類（`facility_type`） | `reef_chart: { price, reach: 'wall' }` | 站在這種設施上列「買水道圖」，`price` 是現金，`reach` 這一版只有 `wall`。買下去的效果是 `reef_chart { reach, days }`，`days` 照 `reef_rule.chart_days` |
+| 街區（`block`） | `reef: true` | 這個網內街區是暗礁的水道口，過礁從這裡開始 |
+| 物品（`item`） | 標籤 `big`（或 `big: true`） | 大件的東西：直接登出就丟，要走回程才帶得出去。首領的掉落寫 `big: true` 也算（`wreck_rule.ship.drop`） |
+
+- 暗礁的通路與沉船帶這一趟的進度存在 `state.ext.wreck`（`chart`、`passage`、`ship`、`big`、`haul`），不寫進上表 `reef`、`wreck` 兩列說的地圖欄位（`reef` 沒有格子圖）。
+
 **區的規則表（`net_region`）的壓力欄位**（M6 擴充；數字暫定；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節「壓力條的種類」）
 
 | 欄位 | 內容 |
