@@ -2752,7 +2752,7 @@
 
 - **任務 id 與系列**：任務 id 是 `rg_<id>`，系列 id 也是 `rg_<id>`（種類「故事」），旗標都用 `rg_<id>_` 開頭。LURE_EVENTS 裡的 `start_quest rg_<id>` 指的就是這一條（`rg_<id>` 當別名，彙整時二選一）。`<id>` 沿用 LURE_EVENTS 的事件 id：mommy、bigsis、tail、excuse、everyone、treat、silk、thorn、majesty、yours、lock、signet、alleyes、onair、hush、haze、roam、newissue、onemore、hands。
 - **開頭的共同條件**：`start.kind: rogue`；`flags: [wall_crossed]`；`immersion` 至少 50（居民）或 100（中間人：陛下、@all_eyes）；那個標籤是「有」或「深」（`tendency`）。沒有標籤的玩家在群落裡自己去敲牠的門也開得了線（LURE 的 `wa_col_welcome` 等事件給 `start_quest`），這時第一個任務點把標籤設成「有」。信譽門檻：居民「有號」，中間人「搶手」。
-- **地點**：關係的群落「門町」（`colony: gate_town`）、感官的群落「湯屋街」（`colony: bath_street`）、中間人待的「無燈海」（`colony: lightless_sea`）。① 寫在「牠的區域」：從群落出發、走一段隨機的深海路之後到的一間手工地圖（`at.where: net`、`area: deep`、`zone: rg_<id>_origin`）。這一間地圖每條線一張，是補的。
+- **地點**：關係的群落「門町」（`colony: gate_town`）、感官的群落「湯屋街」（`colony: bath_street`）、中間人待的「無燈海」（`colony: lightless_sea`）。① 寫在「牠的原點」：一張固定子網（`at: { where: net, net: rg_<id>_origin }`，DATA 14.4 節），從群落出發、走一段隨機的深海路之後才到。這一張每條線一張，是補的（使用者 2026-12-03 決議統一成固定子網）。
 - **每完成一階段**：`sink +3`、`affinity <牠> +5`。三個階段都完成時，那個標籤變成「深」（`tendency <標籤> → 深`），寫在每條的結局裡就不再重寫。
 - **牠們不會被打**：牆外的居民不進戰鬥。線裡的戰鬥都是牆內的人或程式，主角在牆外只做檢定與選擇。
 - **🔞 篩選**：每條線標 `rogue:<自稱>` 與 `tendency:<標籤>`，任一個關掉整條不出現。另外用到的細項（`ntr`、`contract_dom`、`pc_unwilling` 等）寫在那一條，並寫關掉時走哪個分支。`adult_scene` 照 LURE 的簡寫：`when／gate／nature／role／goal／circles`。牠的樣子在 `male_partner` 或 `female_partner` 關掉時換成另一個性別（LURE 的規則）。

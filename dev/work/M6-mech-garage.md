@@ -47,3 +47,6 @@ M6-mech-own。
 ## 完成時回報
 
 改了哪些檔、測試結果、改 M6-mech 的幾行、CRAFTING 15 與 ITEMS 14.6 對不上的數字、LIFE 1.3 每週固定開銷照哪一張表。
+
+### 總指揮補充（使用者 2026-12-03）
+- 夥伴與名冊成員的無人機連結量上限改看機師路數的階（主副取高，同 M6-mech-own 的 `pilotSync`），不再看 `skills.sync`。改 `features/summons/drones.ts` 的 `capOf`；主角照舊。
