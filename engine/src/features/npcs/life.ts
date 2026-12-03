@@ -9,14 +9,24 @@
 // 同一個時間點每份已經建好的名單擲一次名單的變動（churn.ts）。
 //
 // 狀況 id 是核心共用的字彙，掛在那個人的 actor.conditions 上（還不是角色的先變成角色）。
+//
+// M6-npc-life：「擲什麼」改成資料（內容種類 npc_life；格式與內建的列在 lifeRows.ts；NPC_SYSTEM 9.1、9.2 節）。
+//   每個人每個三天：照列的順序，每一列各擲一次（亂數是「種子、人的 id、日子」，每一列的抽數由列的形狀決定，條件成不成立都先抽好，所以加一列不會讓別列的結果換掉）；
+//   不擲的：who 對不上、帶被關掉的標籤、intimate 而親密度到了專情的門檻（或這個人這一次已經有一列 intimate 生效）、cooldown_days 之內、requires 不成立。
+//   結果：news → 近況；feed → 效果 feed；state → 效果 npc_state；effects → k.effects（內建的來源）；spawn → 效果 event_seed；flag → flag 變更（nl:）；
+//   feed、event_seed 有人註冊才給。內建的封閉鍵 job、promote、condition、sink、near_sink、implant、leave 照 M2 的寫法。
+//   存檔規則三項（lifeSettings、setLifeSettings）：npcLifeEvery（0 是關：整個停住、不補擲）、npcLifeCatchup、npcLifeIntimate（null 是關）。
+//   效果 npc_news { npc, text }、npc_state { npc, name, hours }（ai: false；W41）；狀態 state.ext.npcs.cooldown、states、life。
 
-import type { Actor, AttrId, Change, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ATTR_IDS, DAILY_AT_MINUTE, MINUTES_PER_DAY, Rng, clone, countCrossings, crossings, fromMinutes, hash32, isRecord, isSafeInt, isValidTime, meterOf, toMinutes } from '../../core'
+import type { Actor, AttrId, Change, Condition, Effect, FlagValue, GameState, GameTime, Kernel, ReportDraft } from '../../core'
+import { ATTR_IDS, ActionBlocked, DAILY_AT_MINUTE, MINUTES_PER_DAY, Rng, clone, countCrossings, crossings, effectCtx, fromMinutes, hash32, isRecord, isSafeInt, isValidTime, meterOf, tagsAllowed, toMinutes } from '../../core'
 import type { LifeOut } from './churn'
 import { churnTick, newChurn } from './churn'
+import type { LifeRow, LifeResult, PFormula } from './lifeRows'
+import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, WHO_KINDS, conditionsOf, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf, usesSelf, withSelf } from './lifeRows'
 import { LIFE_RULE_KIND, lifeRuleProblems, lifeRules } from './lifeRules'
 import { registerMemory } from './memory'
-import type { NewsItem, Npc, PathRow } from './model'
+import type { LifeSettingsPatch, NewsItem, Npc, PathRow } from './model'
 import { AFFINITY, OWNER, ensureNpcs, knows, npcOf, readNpcs } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -60,6 +70,81 @@ export function lifeSubjects(k: Kernel, state: GameState): string[] {
   return [...ids].filter((id) => own(state.actors, id) || npcOf(k, state, id) !== undefined).sort()
 }
 
+// ---- 設定（存檔規則三項） ----
+
+export interface LifeSettings {
+  /** 幾天擲一次（1～14）；0 是關：整個 NPC 的日子停住、不補擲 */
+  npcLifeEvery: number
+  /** 一次最多補擲幾次（0～30） */
+  npcLifeCatchup: number
+  /** 專情的門檻：對主角的親密度到這個數字，標了 intimate 的列不擲（0～100）；null 是關 */
+  npcLifeIntimate: number | null
+}
+
+declare module '../../core' {
+  // 核心的存檔規則還沒有這三個鍵（sanitizeRules 會丟掉不認得的鍵）：先照 W50 讀 state.rules 的選填鍵，玩家在設定頁調的存在 state.ext.npcs.life（見 lifeSettings）
+  interface SaveRules {
+    npcLifeEvery?: number
+    npcLifeCatchup?: number
+    npcLifeIntimate?: number | null
+  }
+}
+
+const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(v)))
+const everyOk = (v: unknown): v is number => isSafeInt(v) && (v === 0 || (v >= LIFE_EVERY_RANGE[0] && v <= LIFE_EVERY_RANGE[1]))
+const catchupOk = (v: unknown): v is number => isSafeInt(v) && v >= LIFE_CATCHUP_RANGE[0] && v <= LIFE_CATCHUP_RANGE[1]
+const intimateOk = (v: unknown): v is number | null => v === null || (isSafeInt(v) && v >= LIFE_INTIMATE_RANGE[0] && v <= LIFE_INTIMATE_RANGE[1])
+
+/**
+ * 日子規則的現值：玩家調過的（state.ext.npcs.life）先，其次 state.rules 的選填鍵（壞掉的值不算），最後是預設：
+ * 3 天、補 10 次、專情 60（給了 k 時，幾天與補幾次的預設看規則表 npc_life_rule 的 every_days、max_catchup）。
+ */
+export function lifeSettings(state: Pick<GameState, 'ext' | 'rules'>, k?: Pick<Kernel, 'content'>): LifeSettings {
+  const L = k ? lifeRules(k).life : undefined
+  const mine = readNpcs(state).life ?? {}
+  const rules = (isRecord(state.rules) ? state.rules : {}) as Record<string, unknown>
+  const pick = <T>(key: keyof LifeSettingsPatch, ok: (v: unknown) => v is T, dflt: T): T => {
+    if (Object.hasOwn(mine, key) && ok(mine[key])) return mine[key] as T
+    if (Object.hasOwn(rules, key) && ok(rules[key])) return rules[key] as T
+    return dflt
+  }
+  return {
+    npcLifeEvery: pick('npcLifeEvery', everyOk, L?.every_days ?? 3),
+    npcLifeCatchup: pick('npcLifeCatchup', catchupOk, L?.max_catchup ?? 10),
+    npcLifeIntimate: pick('npcLifeIntimate', intimateOk, DEFAULT_INTIMATE_AT),
+  }
+}
+
+/**
+ * 改日子的規則（設定頁；夾在範圍內：幾天 0 或 1～14、補擲 0～30、專情 0～100 或 null）。報告 npc.life_rules（system）。
+ * 不是數字、不認得的鍵丟 ActionBlocked；沒有任何變動也回報告（照實寫沒有改）。
+ */
+export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, patch: Partial<LifeSettings>): ReportDraft {
+  const next: LifeSettingsPatch = {}
+  for (const [key, v] of Object.entries(patch)) {
+    if (v === undefined) continue
+    if (key === 'npcLifeEvery' || key === 'npcLifeCatchup') {
+      if (typeof v !== 'number' || !Number.isFinite(v)) throw new ActionBlocked(`${key === 'npcLifeEvery' ? '幾天擲一次' : '最多補擲幾次'}要是數字。`)
+      next[key] = key === 'npcLifeEvery' ? (Math.round(v) <= 0 ? 0 : clampInt(v, LIFE_EVERY_RANGE[0], LIFE_EVERY_RANGE[1])) : clampInt(v, LIFE_CATCHUP_RANGE[0], LIFE_CATCHUP_RANGE[1])
+    } else if (key === 'npcLifeIntimate') {
+      if (v !== null && (typeof v !== 'number' || !Number.isFinite(v))) throw new ActionBlocked('專情的門檻要是數字，或關掉（null）。')
+      next.npcLifeIntimate = v === null ? null : clampInt(v as number, LIFE_INTIMATE_RANGE[0], LIFE_INTIMATE_RANGE[1])
+    } else throw new ActionBlocked(`沒有「${key}」這項日子的規則（可以調：npcLifeEvery、npcLifeCatchup、npcLifeIntimate）。`)
+  }
+  const before = lifeSettings(state, k)
+  const after = { ...before, ...next }
+  const parts: string[] = []
+  const every = (n: number): string => (n === 0 ? '關掉（NPC 的日子停住）' : `每 ${n} 天擲一次`)
+  if (next.npcLifeEvery !== undefined && next.npcLifeEvery !== before.npcLifeEvery) parts.push(every(after.npcLifeEvery))
+  if (next.npcLifeCatchup !== undefined && next.npcLifeCatchup !== before.npcLifeCatchup) parts.push(`一次最多補擲 ${after.npcLifeCatchup} 次`)
+  if (next.npcLifeIntimate !== undefined && next.npcLifeIntimate !== before.npcLifeIntimate) parts.push(after.npcLifeIntimate === null ? '專情的門檻關掉' : `專情的門檻是親密度 ${after.npcLifeIntimate}`)
+  const text = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : 'NPC 日子的規則沒有改變。'
+  return {
+    kind: 'system', action: 'npc.life_rules', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
+    timeline: [{ layer: 'meat', text, tag: 'npc.life_rules' }], changes: Object.keys(next).length > 0 ? [{ op: 'npcs.life.settings', patch: next } as Change] : [], outcome: { result: 'life_rules', summary: text },
+  }
+}
+
 // ---- 一個人在這次推演裡的樣子（每個三天接著上一個） ----
 
 interface Sim {
@@ -83,7 +168,7 @@ function simOf(k: Kernel, state: GameState, id: string): Sim | null {
   const a: Actor | undefined = own(state.actors, id) ? state.actors[id] : undefined
   const n = npcOf(k, state, id)
   if (!a && !n) return null
-  const paths: PathRow[] = n ? n.paths : Array.isArray(a?.ext.paths) ? clone(a!.ext.paths as PathRow[]) : []
+  const paths: PathRow[] = clone(n ? n.paths : Array.isArray(a?.ext.paths) ? (a!.ext.paths as PathRow[]) : [])
   const has = (c: string): boolean => !!a && a.conditions.some((x) => x.id === c)
   const inj = a?.conditions.find((x) => x.id === 'injured')
   return {
@@ -103,10 +188,47 @@ function rivalHostility(k: Kernel, state: GameState, faction: string | undefined
 
 const mainTier = (paths: PathRow[]): number => paths.find((p) => p.slot === 'main')?.tier ?? 0
 
+/** 這一列對這個人的機率（式子：base ＋ of 的值每 step 點加 per）。 */
+function chanceOf(k: Kernel, state: GameState, row: LifeRow, s: Sim, affinity: number): number {
+  if (typeof row.p === 'number') return row.p
+  const f: PFormula = row.p
+  const v = f.of === 'rival_hostility' ? rivalHostility(k, state, s.faction) : f.of === 'sink' ? s.sink : affinity
+  return f.base + f.per * Math.floor(v / f.step)
+}
+
+/** 這一列的 who 對不對得上這個人（沒寫是所有人；寫了 id 或身分類，陣列是任一個）。 */
+function whoMatches(who: LifeRow['who'], s: Sim): boolean {
+  if (who === undefined) return true
+  return (Array.isArray(who) ? who : [who]).some((w) => w === s.id || ((WHO_KINDS as readonly string[]).includes(w) && (w === 'runner' ? s.runner : s.npc?.kind === w)))
+}
+
+/** 每一列要抽的數（順序固定：機率、錢、升階、受傷天數、沉溺量、義體的屬性）：條件成不成立都先抽好，不影響下一列。 */
+interface Draws {
+  roll: number
+  cash?: number
+  promote?: number
+  days?: number
+  gain?: number
+  attr?: number
+}
+function drawsOf(rng: Rng, r: LifeResult): Draws {
+  const d: Draws = { roll: rng.next() }
+  if (r.job) d.cash = rng.int(r.job.cash[0], r.job.cash[1])
+  if (r.promote) d.promote = rng.next()
+  if (r.condition?.days) d.days = rng.int(r.condition.days[0], r.condition.days[1])
+  if (r.sink) d.gain = rng.int(r.sink.gain[0], r.sink.gain[1])
+  if (r.implant) d.attr = rng.int(0, ATTR_IDS.length - 1)
+  return d
+}
+
+const CLOSED_KEYS = ['job', 'condition', 'sink', 'implant', 'leave'] as const
+const cdKey = (id: string, row: string): string => `${id}\u0000${row}`
+
 /** 這段時間裡 time.passed 要交的報告 npc.life（沒有變化是 null）。純函式，不改狀態。 */
 export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime, deps: LifeDeps): ReportDraft | null {
   const rules = lifeRules(k)
   const L = rules.life
+  const cfg = lifeSettings(state, k)
   const toM = toMinutes(to)
   const out: LifeOut = { changes: [], beats: [], triggers: [], lines: [] }
   const queued = new Set<string>()
@@ -126,112 +248,171 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     }
   }
 
-  const every = L.every_days * MINUTES_PER_DAY
+  // 幾天擲一次是 0（關）：整個停住、不補擲；補擲上限 0 也沒有點可擲
+  const every = cfg.npcLifeEvery * MINUTES_PER_DAY
   const rule = { every, offset: DAILY_AT_MINUTE }
-  // 一次最多補 max_catchup 次：只算最近的那幾個點（（to − 補的上限 × 週期, to］剛好有那麼多個）
-  const start = Math.max(toMinutes(from), toM - L.max_catchup * every)
-  const ticks = countCrossings(from, to, rule) > 0 ? crossings(fromMinutes(start), to, rule) : []
+  // 一次最多補 npcLifeCatchup 次：只算最近的那幾個點（（to − 補的上限 × 週期, to］剛好有那麼多個）
+  const start = Math.max(toMinutes(from), toM - cfg.npcLifeCatchup * every)
+  const ticks = every > 0 && cfg.npcLifeCatchup > 0 && countCrossings(from, to, rule) > 0 ? crossings(fromMinutes(start), to, rule) : []
 
   if (ticks.length > 0) {
+    const rows = lifeRowsOf(k)
     const sims = lifeSubjects(k, state).map((id) => simOf(k, state, id)).filter((s): s is Sim => s !== null)
     const isMember = memberTest(k, state)
     const arrested = new Set(Object.values(state.actors).filter((a) => a.conditions.some((c) => c.id === 'arrested')).map((a) => a.id))
     for (const s of sims) if (s.arrested) arrested.add(s.id)
     const cs = newChurn(k, state)
     const seed = state.rng.seed
+    const saved = readNpcs(state).cooldown ?? {}
+    const cooldown = new Map<string, number>()
+    const coolUntil = (id: string, row: string): number => cooldown.get(cdKey(id, row)) ?? saved[id]?.[row] ?? 0
+    // 這次推演裡新立的旗標：後面的列的 requires 要看得到（日子的列自己記「發生過」的 nl: 旗標）
+    const newFlags: Record<string, FlagValue> = {}
+    let seen: GameState = state
+    const flagsView = (): GameState => (Object.keys(newFlags).length === 0 ? state : (seen = { ...state, flags: { ...state.flags, ...newFlags } }))
+    const closedOnly = new Set(rows.filter((r) => CLOSED_KEYS.some((c) => r.result[c] !== undefined)).map((r) => r.id))
+    const intimateAt = cfg.npcLifeIntimate
+    const closeId = k.changes.ops().includes('roster.leave')
 
     for (const t of ticks) {
       const tm = toMinutes(t)
       const day = Math.floor(tm / MINUTES_PER_DAY) + 1
+      const at = { ...state, time: t } as GameState
       for (const s of sims) {
         const rng = new Rng(hash32(seed, 'npcs/life', s.id, day))
-        // 順序固定：每一項都先抽好，條件成不成立都不影響下一項
-        const r = {
-          job: rng.next(), cash: rng.int(L.job.cash[0], L.job.cash[1]), promote: rng.next(), injured: rng.next(), days: rng.int(L.injured.days[0], L.injured.days[1]),
-          arrest: rng.next(), debt: rng.next(), sink: rng.next(), gain: rng.int(L.sink.gain[0], L.sink.gain[1]), implant: rng.next(), attr: rng.int(0, ATTR_IDS.length - 1),
-        }
-        const note = (what: string, text: string): void => {
+        const affinity = meterOf(k, state, AFFINITY, s.id)
+        let intimateDone = false
+        const note = (what: string, text: string, line: string): void => {
           out.changes.push({ op: 'npcs.life.news', npc: s.id, at: t, what, text })
-          out.beats.push({ layer: 'meat', actor: s.id, text: `${s.name}${text}`, tag: 'npc.life', data: { npc: s.id, what } })
-          out.lines.push(`${s.name}${text}`)
+          out.beats.push({ layer: 'meat', actor: s.id, text: line, tag: 'npc.life', data: { npc: s.id, what } })
+          out.lines.push(line)
           if ((TRIGGER_WHATS as readonly string[]).includes(what)) out.triggers.push({ point: 'npc_life', where: { npc: s.id, what } })
         }
 
-        // 自己接了案：行者 40%；錢是階數越高越多；15% 升一階（主職最高到 max_tier）
-        if (s.runner && r.job < L.job.chance) {
-          const cash = r.cash * Math.max(1, mainTier(s.paths))
-          const main = s.paths.find((p) => p.slot === 'main')
-          if (main && main.tier < L.job.max_tier && r.promote < L.job.promote_chance) {
-            main.tier += 1
-            ensureActor(s.id)
-            const paths = clone(s.paths)
-            out.changes.push({ op: 'actor.ext', id: s.id, key: 'paths', value: paths })
-            if (s.npc) out.changes.push({ op: 'npcs.patch', npc: s.id, patch: { paths } })
-            note('job', `接了一件案，賺了 ${cash}，主職升到 ${main.tier} 階。`)
-          } else note('job', `接了一件案，賺了 ${cash}。`)
-        }
-        // 受傷：10%，3～7 天
-        if (r.injured < L.injured.chance && s.injured <= tm) {
-          const until = tm + r.days * MINUTES_PER_DAY
-          // 這段時間走完之前就好了的傷只留近況，不掛狀況（掛上去只會留著一個過期的）
-          if (until > toM) {
-            ensureActor(s.id)
-            out.changes.push({ op: 'actor.condition', id: s.id, condition: 'injured', until })
+        for (const row of rows) {
+          const d = drawsOf(rng, row.result)
+          if (!whoMatches(row.who, s)) continue
+          if (!tagsAllowed(state.rules, row.tags)) continue
+          if (row.intimate && (intimateDone || (intimateAt !== null && affinity >= intimateAt))) continue
+          if (row.cooldown_days !== undefined && tm < coolUntil(s.id, row.id)) continue
+          if (!(d.roll < chanceOf(k, state, row, s, affinity))) continue
+          const conds = conditionsOf(row.requires)
+          if (conds.length > 0) {
+            const view = flagsView()
+            const ctx = { state: view, actor: s.id, stats: k.stats, timeRules: k.timeRules }
+            if (!conds.every((c) => k.conditions.test((usesSelf(c) ? withSelf(c, s.id) : c) as Condition, ctx))) continue
           }
-          s.injured = until
-          note('injured', `受傷了，要養 ${r.days} 天。`)
-        }
-        // 被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2%
-        if (!s.arrested && !arrested.has(s.id)) {
-          const p = L.arrest.base + L.arrest.per * Math.floor(rivalHostility(k, state, s.faction) / L.arrest.step)
-          if (r.arrest < p) {
-            ensureActor(s.id)
-            out.changes.push({ op: 'actor.condition', id: s.id, condition: 'arrested' })
-            s.arrested = true
-            arrested.add(s.id)
-            note('arrested', '被抓走了。')
+
+          // 內建的封閉鍵（照 M2 的寫法）：每一個先看這個人現在適不適用；有寫封閉鍵的列，一個都沒生效就是沒中
+          const r = row.result
+          let hit: { what: string; text: string } | null = null
+          const take = (what: string, text: string): void => {
+            hit ??= { what, text }
           }
-        }
-        // 欠債：窮人 6%
-        if (!s.debt && s.wealth <= L.debt.poor_max && r.debt < L.debt.chance) {
-          ensureActor(s.id)
-          out.changes.push({ op: 'actor.condition', id: s.id, condition: 'debt' })
-          s.debt = true
-          note('debt', '手頭很緊，欠了一筆債，可能會來找你借錢。')
-        }
-        // 沉溺上升：沉溺 40 以上 15%；到 80 以上「溺感邊緣」
-        if (s.sink >= L.sink.min && r.sink < L.sink.chance) {
-          const gain = Math.min(r.gain, L.sink.max - s.sink)
-          if (gain > 0) {
-            ensureActor(s.id)
-            out.changes.push({ op: 'actor.track', id: s.id, track: 'sink', delta: gain })
-            s.sink += gain
-            if (s.sink >= L.sink.edge && !s.nearSink) {
-              out.changes.push({ op: 'actor.condition', id: s.id, condition: 'near_sink' })
-              s.nearSink = true
-              note('near_sink', '沉得很深，到了溺感的邊緣。')
-            } else note('sink', '沉溺又深了一點。')
+          // 自己接了案：錢是階數越高越多；升一階（主職最高到 max_tier）
+          if (r.job) {
+            const cash = d.cash! * Math.max(1, mainTier(s.paths))
+            const main = s.paths.find((p) => p.slot === 'main')
+            if (r.promote && main && main.tier < r.promote.max_tier && d.promote! < r.promote.p) {
+              main.tier += 1
+              ensureActor(s.id)
+              const paths = clone(s.paths)
+              out.changes.push({ op: 'actor.ext', id: s.id, key: 'paths', value: paths })
+              if (s.npc) out.changes.push({ op: 'npcs.patch', npc: s.id, patch: { paths } })
+              take('job', `接了一件案，賺了 ${cash}，主職升到 ${main.tier} 階。`)
+            } else take('job', `接了一件案，賺了 ${cash}。`)
           }
-        }
-        // 換了義體：一項屬性 +1，外貌也跟著變一點
-        if (r.implant < L.implant.chance && s.attrs) {
-          const attr = ATTR_IDS[r.attr]!
-          if (s.attrs[attr] < L.implant.attr_max) {
-            ensureActor(s.id)
-            s.attrs[attr] += 1
-            out.changes.push({ op: 'npcs.life.attr', npc: s.id, attr, delta: 1 })
-            if (s.npc) {
-              const implants = (typeof s.npc.look.implants === 'number' ? s.npc.look.implants : 0) + 1
-              s.npc = { ...s.npc, attrs: { ...s.attrs }, look: { ...s.npc.look, implants } }
-              out.changes.push({ op: 'npcs.patch', npc: s.id, patch: { attrs: { ...s.attrs }, look: { ...s.npc.look } } })
+          if (r.condition) {
+            const c = r.condition
+            if (c.id === 'injured' && s.injured <= tm) {
+              // 受傷：這段時間走完之前就好了的傷只留近況，不掛狀況（掛上去只會留著一個過期的）
+              const until = tm + d.days! * MINUTES_PER_DAY
+              if (until > toM) {
+                ensureActor(s.id)
+                out.changes.push({ op: 'actor.condition', id: s.id, condition: 'injured', until })
+              }
+              s.injured = until
+              take('injured', `受傷了，要養 ${d.days} 天。`)
+            } else if (c.id === 'arrested' && !s.arrested && !arrested.has(s.id)) {
+              ensureActor(s.id)
+              out.changes.push({ op: 'actor.condition', id: s.id, condition: 'arrested' })
+              s.arrested = true
+              arrested.add(s.id)
+              take('arrested', '被抓走了。')
+            } else if (c.id === 'debt' && !s.debt && s.wealth <= (c.wealth_max ?? 1)) {
+              ensureActor(s.id)
+              out.changes.push({ op: 'actor.condition', id: s.id, condition: 'debt' })
+              s.debt = true
+              take('debt', '手頭很緊，欠了一筆債，可能會來找你借錢。')
             }
-            note('implant', '換了義體，整個人看起來有點不一樣。')
           }
+          // 沉溺上升：沉溺 min 以上；到 near_sink.at 以上「溺感邊緣」
+          if (r.sink && s.sink >= r.sink.min) {
+            const gain = Math.min(d.gain!, r.sink.max - s.sink)
+            if (gain > 0) {
+              ensureActor(s.id)
+              out.changes.push({ op: 'actor.track', id: s.id, track: 'sink', delta: gain })
+              s.sink += gain
+              if (r.near_sink && s.sink >= r.near_sink.at && !s.nearSink) {
+                out.changes.push({ op: 'actor.condition', id: s.id, condition: 'near_sink' })
+                s.nearSink = true
+                take('near_sink', '沉得很深，到了溺感的邊緣。')
+              } else take('sink', '沉溺又深了一點。')
+            }
+          }
+          // 換了義體：一項屬性 +1，外貌也跟著變一點
+          if (r.implant && s.attrs) {
+            const attr = ATTR_IDS[d.attr!]!
+            if (s.attrs[attr] < r.implant.attr_max) {
+              ensureActor(s.id)
+              s.attrs[attr] += 1
+              out.changes.push({ op: 'npcs.life.attr', npc: s.id, attr, delta: 1 })
+              if (s.npc) {
+                const implants = (typeof s.npc.look.implants === 'number' ? s.npc.look.implants : 0) + 1
+                s.npc = { ...s.npc, attrs: { ...s.attrs }, look: { ...s.npc.look, implants } }
+                out.changes.push({ op: 'npcs.patch', npc: s.id, patch: { attrs: { ...s.attrs }, look: { ...s.npc.look } } })
+              }
+              take('implant', '換了義體，整個人看起來有點不一樣。')
+            }
+          }
+          // 離開名冊（被挖走）：要有名冊的條件與變更；不在名冊上的人沒有可離開的
+          if (r.leave && closeId && isMember(s.id)) {
+            out.changes.push({ op: 'roster.leave', who: s.id } as Change)
+            take('left', '被對家挖走了，離開了你的名冊。')
+          }
+          if (closedOnly.has(row.id) && hit === null) continue
+
+          // 生效：近況、再接結果的效果、旗標；冷卻與專情的記錄
+          const h = hit as { what: string; text: string } | null
+          const news = r.news ?? h?.text
+          if (news !== undefined) note(h?.what ?? row.id, news, r.news !== undefined ? r.news : `${s.name}${h!.text}`)
+          const fx: Effect[] = []
+          if (k.effects.has('feed')) for (const f of r.feed ?? []) fx.push({ kind: 'feed', ...(withSelf(f, s.id) as Record<string, unknown>) })
+          if (r.state) fx.push({ kind: 'npc_state', npc: s.id, name: r.state.name, hours: r.state.hours })
+          for (const e of r.effects ?? []) fx.push(withSelf(e, s.id) as Effect)
+          if (r.spawn && k.effects.has('event_seed')) fx.push({ kind: 'event_seed', id: r.spawn.event, ...(r.spawn.p !== undefined ? { p: r.spawn.p } : {}) })
+          if (fx.length > 0) {
+            // 結果的效果照內建的來源結算（封閉清單的格式照樣驗）；時間用這一次擲的那個時間點，貼文的 delay_hours 從那時算
+            const res = k.effects.resolve(fx, effectCtx(k, at, { source: 'builtin', actor: s.id }))
+            if (res.errors.length === 0) out.changes.push(...res.changes)
+          }
+          if (r.flag !== undefined) {
+            out.changes.push({ op: 'flag', key: r.flag, value: true })
+            newFlags[r.flag] = true
+          }
+          if (row.cooldown_days !== undefined) {
+            const until = tm + row.cooldown_days * MINUTES_PER_DAY
+            out.changes.push({ op: 'npcs.life.cooldown', npc: s.id, row: row.id, until })
+            cooldown.set(cdKey(s.id, row.id), until)
+          }
+          if (row.intimate) intimateDone = true
         }
       }
       churnTick({ k, state, rules, out, isMember, ensureActor, arrested }, cs, day, t)
     }
     if (out.lines.length === 0 && cs.quiet > 0) out.lines.push(`這幾天名單有 ${cs.quiet} 處變動。`)
+    void L
+    void seen
   }
 
   if (healed.length > 0) out.lines.push(...healed.map((n) => `${n}的傷養好了。`))
