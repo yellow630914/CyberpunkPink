@@ -289,7 +289,6 @@ describe('逐條：1～3 階', () => {
     act(a, u, 'mech.shift', { pick: { gear: 'shallow' } })
     // 淺檔 10 − 10 = 0：夾在最低 10%
     expect(u.hull!.backlash).toBe(0.1)
-    expect(u.hull!.backlash * 100).toBe(a.k.content.get('mech_rule', 'default') ? 10 : 10)
   })
 
   it('撞過去！機甲版：第 1 格才能用、用機甲的近戰武器、命中推一格、遮蔽的傷害加倍；不在第 1 格灰掉', () => {
@@ -298,7 +297,6 @@ describe('逐條：1～3 階', () => {
     mount(a, u)
     expect(u.weapons.map((w) => w.id)).toEqual(['mw_blade', 'mw_gun'])
     // 敵方第 1 格的遮蔽（半掩體 1 級）與推走之後第 2 格
-    const cover = a.battle.cover.foe[0]!
     expect(blocksOf(a, u, ID('ram_in'))).toEqual([])
     const before = { slot: a.foe(1).slot, cover: JSON.stringify(a.battle.cover.foe) }
     const run = act(a, u, ID('ram_in'), { target: FOE })
@@ -307,7 +305,6 @@ describe('逐條：1～3 階', () => {
     expect(run.beats.some((b) => JSON.stringify(b).includes('撞過去'))).toBe(true)
     const foe1 = a.foe(1)
     expect(foe1.slot).toBe(before.slot + 1)
-    expect(cover).toBeDefined()
     // 站在第 2 格就灰掉
     const b = world({ frame: 'mf_blade', unit: {} })
     mount(b, b.ally(1))
@@ -322,9 +319,8 @@ describe('逐條：1～3 階', () => {
       const u = a.ally(1)
       mount(a, u)
       const run = ram ? act(a, u, ID('ram_in'), { target: FOE }) : act(a, u, 'melee', { target: FOE })
-      console.log('DBGB', JSON.stringify(run.beats.map((b) => [(b as never as {kind?:string}).kind, (b as never as {text?:string}).text])))
-      const beat = run.beats.find((b) => (b as unknown as { kind?: string }).kind === 'cover.hit') as unknown as { data?: { amount: number } } | undefined
-      return beat?.data?.amount ?? 0
+      const text = run.beats.map((b) => (b as unknown as { text?: string }).text ?? '').find((t) => /遮蔽受到 \d+ 點傷害/.test(t)) ?? ''
+      return Number(/受到 (\d+) 點傷害/.exec(text)?.[1] ?? 0)
     }
     const normal = coverHit(false)
     expect(normal).toBeGreaterThan(0)
@@ -488,17 +484,22 @@ describe('逐條：4～5 階', () => {
     mount(a, u)
     expect(u.hull!.ext!.gear).toBe('standard')
     expect(u.hull!.turns).toBeGreaterThan(3)
+    const hit0 = sum(mods(a, 'hit', u))
+    const regen0 = sum(mods(a, 'ap_regen', u))
+    const crit0 = sum(mods(a, 'crit_margin', u))
     act(a, u, ID('valkyrie'))
     expect(u.hull!.ext!.gear).toBe('full')
     expect(u.hull!.turns).toBe(3)
+    // 命中 +2、每回合行動點 +1、要害門檻改成 3（基本 5，所以 −2）
+    expect(sum(mods(a, 'hit', u)) - hit0).toBe(2)
+    expect(sum(mods(a, 'ap_regen', u)) - regen0).toBe(1)
+    expect(sum(mods(a, 'crit_margin', u)) - crit0).toBe(-2)
     // 不算這一回合的換檔：還能再換一次
     expect(blocksOf(a, u, 'mech.shift')).toEqual([])
     act(a, u, 'mech.shift', { pick: { gear: 'deep' } })
     expect(u.hull!.ext!.gear).toBe('deep')
-    expect(sum(mods(a, 'hit', u))).toBeGreaterThanOrEqual(2)
-    expect(sum(mods(a, 'ap_regen', u))).toBeGreaterThanOrEqual(1)
-    // 要害門檻改成 3
-    expect(a.run().critMargin?.(u) ?? 3).toBeLessThanOrEqual(3)
+    // 之後這個回合不能再換第三次
+    expect(blocksOf(a, u, 'mech.shift')).toEqual(['這個回合已經換過檔了。'])
   })
 
   it('女武神：到機甲結束（時間到）機師過載一次、沉溺 +2；落在開機甲的人身上', () => {
@@ -644,11 +645,8 @@ describe('副駕：共鳴駕駛', () => {
     expect(co.ap.now).toBe(ap - 2)
     expect(rifle.mag!.now).toBe(5)
     const r = rolls(run)[0]!
-    console.log('DBGP', JSON.stringify(r))
-    // 命中是他自己的：mod(反應 20) ＋ 操縱 5（機師自己的是 mod(15) ＋ 3）
-    const mod20 = Math.floor((20 - 10) / 2)
-    expect(sum(r.parts.filter((p) => !/^[0-9]/.test(p.label) && p.label !== '擲骰'))).toBeGreaterThanOrEqual(0)
-    expect(r.parts.reduce((s, p) => s + p.value, 0) - 15).toBeGreaterThanOrEqual(mod20 + 5 - 1)
+    // 命中是他自己的：mod(反應 20) = 5 ＋ 操縱 5 = 10（機師自己的是 mod(15) = 2 ＋ 3 = 5）
+    expect(r.parts).toEqual([expect.objectContaining({ label: '副砲', value: 10 })])
     // 雙座
     const t = copilotWorld({ frame: 'mf_twin' })
     connect(t)
@@ -721,7 +719,8 @@ describe('拿掉 mech：機甲版灰掉、非機甲版照常', () => {
     const u = a.ally(1)
     u.stance = ID('assault')
     expect(sum(mods(a, 'dice', u))).toBe(0)
-    expect(sum(mods(a, 'hit', u))).toBe(1 + 1 - 1 + 1 - 1 + 0 || 1)
+    // 突擊姿態的命中 +1 照算（它不靠機甲）
+    expect(sum(mods(a, 'hit', u))).toBe(1)
     expect(blocksOf(a, u, ID('sync_dash'))).toEqual(['要在機甲狀態才能用。'])
   })
 })
