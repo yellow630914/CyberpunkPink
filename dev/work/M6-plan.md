@@ -92,12 +92,13 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 
 第三波
 9 core-seams ─ 27 netrun-sink ─┬─ 28 reef-wreck
-                               └─ 29 deep ─┬─ 30 deep-seas
-                                           └─ 31 colony
+                               ├─ 33 evergleam-foes（碎片的格式；深海與永晝園都用）
+                               └─ 29 deep（要 33）─┬─ 30 deep-seas
+                                                   └─ 31 colony
 32 ui-outside（要 27～31）
 
 第四波
-33 evergleam-foes（要 27；可以提早）─ 34 evergleam（要 31 的園門、27）─ 35 ui-evergleam
+33 evergleam-foes（排在第十四步）─ 34 evergleam（要 31 的園門、27、33）─ 35 ui-evergleam
 36 data-rules：引擎的功能都做完之後；37 smoke：最後
 ```
 
@@ -129,9 +130,9 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 | 十一 | 16 legend | 21 body |
 | 十二 | 23 partner-work | 24 ui-garage |
 | 十三 | 27 netrun-sink | 25 ui-quest |
-| 十四 | 28 reef-wreck | 29 deep |
-| 十五 | 30 deep-seas | 26 ui-people |
-| 十六 | 31 colony | 33 evergleam-foes |
+| 十四 | 28 reef-wreck | 33 evergleam-foes（第四波的，提早：深海也要碎片的格式） |
+| 十五 | 29 deep | 26 ui-people |
+| 十六 | 30 deep-seas | 31 colony |
 | 十七 | 34 evergleam | 32 ui-outside |
 | 十八 | 36 data-rules | 35 ui-evergleam |
 | 十九 | 37 smoke（cpp-architect） | — |
@@ -140,7 +141,7 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - 第四步做完是**第一波**：一場徒步小隊對一具敵方女武神（精英）與一具戰姬機「咲」（首領）的戰鬥走得完：它們照時機啟動、換檔、充能主砲；玩家用電磁、駭鏈路、瞄準部位、開艙、撐時間解掉；機體歸零與時間到兩種下來；畫面看得到。內海的構裝體也走得通。
 - 第五步做完時**核心的介面就定了**（M6 不再改核心，冒煙除外）。第 3、9 張回報「ADR 做不到」的地方，先回到 cpp-architect 改設計，再往下。
 - 第十二步做完（加上第十三、十五步的兩張介面）是**第二波**：主角用 `mech_grant` 拿到一具、帶進戰鬥啟動、和喬的老七同場（第三位灰掉）、戰後寫回、週一付整備費、送修；示意線從 NPC 的話題開頭、走完三個任務點、結局寫旗標與計數器、動態牆隔幾小時出貼文、`later` 隔天寫一則近況；穿著被任務點鎖住、任務點結束換回；畫面看得到日誌、牆報、地圖標記（壓在別的圖示上）。
-- 第十七步做完是**第三波**（加上第四波提早做的 33）：買水道圖、過三段暗礁、沉船帶走到船心、沉溺 50 過牆、深海兩個海域、去一次群落、浮點上浮；沉溺不會自己漲。
+- 第十七步的 32 做完是**第三波**（第四波的 33 提早在第十四步做，深海要碎片的格式）：買水道圖、過三段暗礁、沉船帶走到船心、沉溺 50 過牆、深海兩個海域、去一次群落、浮點上浮；沉溺不會自己漲。
 - 第十八步做完是**第四波**：從門町進永晝園走完四層或在出口鈴離開。
 - 每一步兩張都回來就開下一步，不等主套件全綠；每張只跑自己工單的測試與 `tsc`，紅燈記在提交訊息或 dev/status.md；全套集中在 M6 收尾。
 - 第三、四波使用者不要的話整段跳過（`netrun` 不改、沒有 `wreck`／`deep`／`colony`／`evergleam`）；36 不寫那幾張表、37 不寫那幾條冒煙。
