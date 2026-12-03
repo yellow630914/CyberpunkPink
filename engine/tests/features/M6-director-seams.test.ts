@@ -555,7 +555,9 @@ describe('director.pool：別的功能交給導演的合成候選', () => {
     expect(both).toHaveLength(1) // 一個範圍一次擲只挑一件
     expect(['quest:dark', 'quest:need']).toContain(both[0])
     // where：觸發點帶的
-    expect(noticesOf(step(g, [{ point: 'bond', where: { block: 'bar' } }]))).toContain('quest:place')
+    const h = make({ 'street/bond': [like('quest:place', { where: { block: 'bar' } })] })
+    expect(noticesOf(step(h))).toEqual([])
+    expect(noticesOf(step(h, [{ point: 'bond', where: { block: 'bar' } }]))).toEqual(['quest:place'])
   })
 
   it('權重照寫的：權重 0 不進；權重大的被挑中的次數多（固定種子）', () => {

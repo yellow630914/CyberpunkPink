@@ -25,7 +25,7 @@ import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, i
 import { answerCreation as answerLifepath } from './creation'
 import { generateNpc, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
-import { installLife } from './life'
+import { installLife, lifeProblems } from './life'
 import type { Npc, NpcKind, PathRow } from './model'
 import { installDesc } from './desc'
 import { installRel } from './rel'
@@ -53,18 +53,20 @@ export {
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'
 export type { DcMod, InteractExtra, InteractKind, InteractRules, InteractionView, NpcActionInput, ReadCategory } from './interact'
 export type { GenOpts } from './generate'
-export { NEWS_MAX, TRIGGER_WHATS, lifeDraft, lifeSubjects, newsOf } from './life'
-export type { LifeDeps } from './life'
+export { NEWS_MAX, TRIGGER_WHATS, lifeDraft, lifeProblems, lifeSettings, lifeSubjects, newsOf, setLifeSettings } from './life'
+export type { LifeDeps, LifeSettings } from './life'
+export { BANNED_EFFECTS, CONDITION_IDS, DEFAULT_INTIMATE_AT, DEFAULT_LIFE_ROWS, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_FLAG_PREFIX, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, P_SOURCES, WHO_KINDS, conditionsOf, defaultRows, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf } from './lifeRows'
+export type { LifeResult, LifeRow, PFormula, PSource } from './lifeRows'
 export { PROTECT_FLAG } from './churn'
 export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
 export type { LifeRules, MemoryRules } from './lifeRules'
 export { compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoryChanges, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
-  ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG,
-  affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, stageIndex, whereIs,
+  ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
+  affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, stageIndex, stateOn, whereIs,
 } from './model'
-export type { DescField, DescPart, GateState, Memory, MemoryWhere, NewsItem, RelPending } from './model'
+export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -542,7 +544,7 @@ export const npcsFeature: Feature = {
   },
 
   ready(k: Kernel) {
-    const problems = [...npcsProblems(k), ...templateProblems(k)]
+    const problems = [...npcsProblems(k), ...templateProblems(k), ...lifeProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
     // 資料裡 owner 是 npcs 的互動（聊天、送禮、誘惑、交涉、威嚇、偷竊、讀橋）：沒有的那一種就不存在
     registerInteractions(k, { meetChanges })

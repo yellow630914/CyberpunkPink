@@ -55,14 +55,19 @@ const memberTest = (k: Kernel, state: GameState): ((id: string) => boolean) =>
     : () => false
 
 /**
- * 會過自己日子的人（照 id 排）：名冊上的人、被關注的人、親密度 min_affinity 以上的人。主角不算；查不到資料也不是角色的人略過。
- * 「名冊上的人」靠核心的條件 in_roster 問（名冊那個功能沒裝就是空的）。
+ * 會過自己日子的人（照 id 排）：名冊上的人、被關注的人、親密度 min_affinity 以上的人、主角持約的契約人。主角不算；查不到資料也不是角色的人略過。
+ * 「名冊上的人」靠核心的條件 in_roster 問、契約人靠條件 contract（side: holder）問（那個功能沒裝就是空的）。
  */
 export function lifeSubjects(k: Kernel, state: GameState): string[] {
   const rules = lifeRules(k).life
   const ids = new Set<string>()
   const isMember = memberTest(k, state)
   for (const id of Object.keys(state.actors)) if (id !== state.pc && isMember(id)) ids.add(id)
+  // 主角持約的契約人（有人登記 contract 這種條件時用它問，沒有就略過這一類）
+  if (k.conditions.kinds().includes('contract')) {
+    const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+    for (const id of Object.keys(state.actors)) if (id !== state.pc && k.conditions.test({ kind: 'contract', side: 'holder', npc: id }, ctx)) ids.add(id)
+  }
   const s = readNpcs(state)
   for (const [id, r] of Object.entries(s.rel)) if (r.watch) ids.add(id)
   for (const id of new Set([...Object.keys(s.rel), ...Object.keys(state.meters?.[AFFINITY] ?? {})])) if (meterOf(k, state, AFFINITY, id) >= rules.min_affinity) ids.add(id)
@@ -227,7 +232,6 @@ const cdKey = (id: string, row: string): string => `${id}\u0000${row}`
 /** 這段時間裡 time.passed 要交的報告 npc.life（沒有變化是 null）。純函式，不改狀態。 */
 export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameTime, deps: LifeDeps): ReportDraft | null {
   const rules = lifeRules(k)
-  const L = rules.life
   const cfg = lifeSettings(state, k)
   const toM = toMinutes(to)
   const out: LifeOut = { changes: [], beats: [], triggers: [], lines: [] }
@@ -268,11 +272,10 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
     const coolUntil = (id: string, row: string): number => cooldown.get(cdKey(id, row)) ?? saved[id]?.[row] ?? 0
     // 這次推演裡新立的旗標：後面的列的 requires 要看得到（日子的列自己記「發生過」的 nl: 旗標）
     const newFlags: Record<string, FlagValue> = {}
-    let seen: GameState = state
-    const flagsView = (): GameState => (Object.keys(newFlags).length === 0 ? state : (seen = { ...state, flags: { ...state.flags, ...newFlags } }))
+    const flagsView = (): GameState => (Object.keys(newFlags).length === 0 ? state : { ...state, flags: { ...state.flags, ...newFlags } })
     const closedOnly = new Set(rows.filter((r) => CLOSED_KEYS.some((c) => r.result[c] !== undefined)).map((r) => r.id))
     const intimateAt = cfg.npcLifeIntimate
-    const closeId = k.changes.ops().includes('roster.leave')
+    const canLeave = k.changes.ops().includes('roster.leave')
 
     for (const t of ticks) {
       const tm = toMinutes(t)
@@ -376,7 +379,7 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
             }
           }
           // 離開名冊（被挖走）：要有名冊的條件與變更；不在名冊上的人沒有可離開的
-          if (r.leave && closeId && isMember(s.id)) {
+          if (r.leave && canLeave && isMember(s.id)) {
             out.changes.push({ op: 'roster.leave', who: s.id } as Change)
             take('left', '被對家挖走了，離開了你的名冊。')
           }
@@ -411,8 +414,6 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
       churnTick({ k, state, rules, out, isMember, ensureActor, arrested }, cs, day, t)
     }
     if (out.lines.length === 0 && cs.quiet > 0) out.lines.push(`這幾天名單有 ${cs.quiet} 處變動。`)
-    void L
-    void seen
   }
 
   if (healed.length > 0) out.lines.push(...healed.map((n) => `${n}的傷養好了。`))
@@ -508,6 +509,50 @@ function registerLifeChanges(k: Kernel): void {
     },
   })
 
+  // 日子的列的冷卻（M6-npc-life）：這個人這一列到哪一刻之前不擲（總分鐘）
+  k.changes.register<Change & { npc: string; row: string; until: number }>({
+    op: 'npcs.life.cooldown', owner: OWNER,
+    validate: (_s, c) => [...text(c.npc, 'npc'), ...text(c.row, 'row'), ...(isSafeInt(c.until) ? [] : ['until 要是整數（總分鐘）'])],
+    apply(state, c) {
+      const s = ensureNpcs(state)
+      const all = (s.cooldown ??= {})
+      ;(all[c.npc] ??= {})[c.row] = c.until
+    },
+  })
+
+  // 帶期限的標記（效果 npc_state）：同名的換成新的期限；這個人已經到期的順手清掉
+  k.changes.register<Change & { npc: string; name: string; until: number }>({
+    op: 'npcs.life.state', owner: OWNER,
+    validate: (_s, c) => [...text(c.npc, 'npc'), ...text(c.name, 'name'), ...(isSafeInt(c.until) ? [] : ['until 要是整數（總分鐘）'])],
+    apply(state, c) {
+      const s = ensureNpcs(state)
+      const mine = ((s.states ??= {})[c.npc] ??= {})
+      const now = toMinutes(state.time)
+      for (const [name, until] of Object.entries(mine)) if (until <= now) delete mine[name]
+      mine[c.name] = c.until
+    },
+  })
+
+  // 日子的規則（設定頁；只記調過的鍵）
+  k.changes.register<Change & { patch: LifeSettingsPatch }>({
+    op: 'npcs.life.settings', owner: OWNER,
+    validate: (_s, c) => {
+      if (!isRecord(c.patch)) return ['patch 要是物件']
+      const bad = Object.keys(c.patch).filter((key) => !['npcLifeEvery', 'npcLifeCatchup', 'npcLifeIntimate'].includes(key))
+      const v = c.patch as Record<string, unknown>
+      return [
+        ...bad.map((key) => `patch.${key}：沒有這項規則`),
+        ...(v.npcLifeEvery === undefined || everyOk(v.npcLifeEvery) ? [] : [`npcLifeEvery 要是 0（關）或 ${LIFE_EVERY_RANGE[0]}～${LIFE_EVERY_RANGE[1]} 的整數`]),
+        ...(v.npcLifeCatchup === undefined || catchupOk(v.npcLifeCatchup) ? [] : [`npcLifeCatchup 要是 ${LIFE_CATCHUP_RANGE[0]}～${LIFE_CATCHUP_RANGE[1]} 的整數`]),
+        ...(v.npcLifeIntimate === undefined || intimateOk(v.npcLifeIntimate) ? [] : [`npcLifeIntimate 要是 ${LIFE_INTIMATE_RANGE[0]}～${LIFE_INTIMATE_RANGE[1]} 的整數，或 null（關）`]),
+      ]
+    },
+    apply(state, c) {
+      const s = ensureNpcs(state)
+      s.life = { ...(s.life ?? {}), ...clone(c.patch) }
+    },
+  })
+
   // 換了義體：角色身上的一項屬性（資料上的屬性由 npcs.patch 另外改）
   k.changes.register<Change & { npc: string; attr: AttrId; delta: number }>({
     op: 'npcs.life.attr', owner: OWNER,
@@ -525,9 +570,42 @@ function registerLifeChanges(k: Kernel): void {
 
 // ---- 安裝 ----
 
+/** 載入完之後的檢查：npc_life 的條件與效果的引用（封閉清單、feed 的格式、事件查得到）。給 npcs 的 ready 用。 */
+export const lifeProblems = (k: Kernel): string[] => lifeRowCrossProblems(k, lifeRowsOf(k))
+
+const nameOf = (k: Kernel, state: GameState, id: string): string => state.actors[id]?.name ?? npcOf(k, state, id)?.name ?? id
+const known = (k: Kernel, state: GameState, id: string): boolean => own(state.actors, id) || npcOf(k, state, id) !== undefined
+
+// 效果 npc_news、npc_state（ai: false：AI 與玩家要的結果不能用；W41）
+function registerLifeEffects(k: Kernel): void {
+  interface NewsEffect extends Effect { npc: string; text: string }
+  k.effects.register<NewsEffect>({
+    kind: 'npc_news', owner: OWNER, ai: false,
+    validate: (raw) => [...(isText(raw.npc) ? [] : ['npc 要是人的 id']), ...(isText(raw.text) && raw.text.length <= 200 ? [] : ['text 要是 200 字以內的字串'])],
+    clamp: (e, ctx) => (known(k, ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_news', notice: `查不到 ${e.npc} 這個人，這則近況沒有記下來。` } }),
+    toChanges: (e, ctx): Change[] => [{ op: 'npcs.life.news', npc: e.npc, at: clone(ctx.state.time), what: 'news', text: e.text }],
+    describe: (e, ctx) => `近況：${nameOf(k, ctx.state, e.npc)}${e.text}`,
+  })
+  interface StateEffect extends Effect { npc: string; name: string; hours: number }
+  k.effects.register<StateEffect>({
+    kind: 'npc_state', owner: OWNER, ai: false,
+    validate: (raw) => [
+      ...(isText(raw.npc) ? [] : ['npc 要是人的 id']),
+      ...(isText(raw.name) && Array.from(raw.name).length <= 20 ? [] : ['name 要是 20 字以內的字串']),
+      ...(typeof raw.hours === 'number' && Number.isFinite(raw.hours) && raw.hours > 0 && raw.hours <= 24 * 365 ? [] : ['hours 要是大於 0、不超過一年的小時數']),
+    ],
+    clamp: (e, ctx) => (known(k, ctx.state, e.npc) ? { effect: e } : { effect: null, note: { from: e.npc, to: null, limit: 'npc_state', notice: `查不到 ${e.npc} 這個人，這個狀況沒有記下來。` } }),
+    toChanges: (e, ctx): Change[] => [{ op: 'npcs.life.state', npc: e.npc, name: e.name, until: toMinutes(ctx.state.time) + Math.round(e.hours * 60) }],
+    describe: (e, ctx) => `${nameOf(k, ctx.state, e.npc)}：${e.name}（${e.hours} 小時）`,
+  })
+}
+
 export function installLife(k: Kernel, deps: LifeDeps): void {
   k.content.defineKind({ kind: LIFE_RULE_KIND, owner: OWNER, overridable: true, validate: lifeRuleProblems })
+  // 日子的列（M6-npc-life）：一列一筆；同 id 的後載入的包蓋掉前面的，沒給時用內建的（lifeRows.ts）
+  k.content.defineKind({ kind: LIFE_ROW_KIND, owner: OWNER, overridable: true, validate: lifeRowProblems })
   registerLifeChanges(k)
+  registerLifeEffects(k)
   registerMemory(k)
   k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
     const draft = lifeDraft(k, state, from, to, deps)

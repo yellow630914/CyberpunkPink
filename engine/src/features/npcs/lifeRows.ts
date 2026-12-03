@@ -87,7 +87,7 @@ export const DEFAULT_LIFE_ROWS: readonly LifeRow[] = defaultRows(DEFAULT_LIFE_RU
 export function lifeRowsOf(k: Pick<Kernel, 'content'>): LifeRow[] {
   const rows = defaultRows(lifeRules(k).life)
   if (!k.content.hasKind(LIFE_ROW_KIND)) return rows
-  for (const e of k.content.list<LifeRow & { id: string }>(LIFE_ROW_KIND)) {
+  for (const e of k.content.list(LIFE_ROW_KIND) as unknown as LifeRow[]) {
     const i = rows.findIndex((r) => r.id === e.id)
     if (i >= 0) rows[i] = clone(e)
     else rows.push(clone(e))
