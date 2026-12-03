@@ -12,7 +12,7 @@
 - **`foes` 的敵人**：帶 `npc` 欄位（指向固定 NPC）的敵人不能直接當 `foes`，要寫**替身**（例：橘靜的替身「放水的一番」）。
 - **傳奇線**（`line: legend`）不寫 `exclusive`、`missable`、`deadline`、`repeatable`（結局只走一次，沒有可以錯過的點）。
 - **`variants`**（傳奇終幕選版）：引擎現在只查格式；版本範圍的涵蓋、重疊與 `commission` 查不查得到，等 M6-legend。
-- **`at` 的 `site`、`area`、固定子網**：要等 M6-sites 才查得到，現階段（暫定）地點先寫 `block`、`bridge`、`npc`；寫了這三種載入會被擋。
+- **`at` 的 `site`、`area`、固定子網**（暫定，M6-sites 做，DATA 14.4 節）：`site` 要寫在 SITES 第 10 節的 17 處要地裡（`floor` 可以寫整數或那一層的 id）；`area` 要寫在 SITES 第 11 節的任務區域裡；固定子網寫 `net`，id 要是一張 `net_map`（流竄 AI 線 ① 的 `rg_<id>_origin`）。不在這些表裡的店、會館、船、廳（海棠樓、賭船、烏木廳、糖罐之類）一律寫 `block` 加 `facility`（那個街區的設施 id；還沒有 id 的標「⚠ 待補設施 id」）。
 - 旗標前綴與計數器的寫法照 DATA 14.7、14.8 節；`lg_` 只當旗標、沒有任務線。
 
 **寫死的遭遇怎麼算點**（[BALANCE](../systems/BALANCE.md)）：
@@ -2762,7 +2762,7 @@
 
 - **任務 id 與系列**：任務 id 是 `rg_<id>`，系列 id 也是 `rg_<id>`（種類「故事」），旗標都用 `rg_<id>_` 開頭。LURE_EVENTS 裡的 `start_quest rg_<id>` 指的就是這一條（`rg_<id>` 當別名，彙整時二選一）。`<id>` 沿用 LURE_EVENTS 的事件 id：mommy、bigsis、tail、excuse、everyone、treat、silk、thorn、majesty、yours、lock、signet、alleyes、onair、hush、haze、roam、newissue、onemore、hands。
 - **開頭的共同條件**：`start.kind: rogue`；`flags: [wall_crossed]`；`immersion` 至少 50（居民）或 100（中間人：陛下、@all_eyes）；那個標籤是「有」或「深」（`tendency`）。沒有標籤的玩家在群落裡自己去敲牠的門也開得了線（LURE 的 `wa_col_welcome` 等事件給 `start_quest`），這時第一個任務點把標籤設成「有」。信譽門檻：居民「有號」，中間人「搶手」。
-- **地點**：關係的群落「門町」（`colony: gate_town`）、感官的群落「湯屋街」（`colony: bath_street`）、中間人待的「無燈海」（`colony: lightless_sea`）。① 寫在「牠的原點」：一張固定子網（`at: { where: net, net: rg_<id>_origin }`，DATA 14.4 節），從群落出發、走一段隨機的深海路之後才到。這一張每條線一張，是補的（使用者 2026-12-03 決議統一成固定子網）。
+- **地點**：關係的群落「門町」（`colony: gate_town`）、感官的群落「湯屋街」（`colony: bath_street`）、中間人待的「無燈海」（`colony: lightless_sea`）。① 寫在「牠的原點」：一張固定子網（`at: { where: net, net: rg_<id>_origin }`，DATA 14.4 節），從群落出發、走一段隨機的深海路（1～3 層生成的）之後才到；走完、退出、戰敗都回到群落入口（CYBERSPACE 8.10 節）。這一張每條線一張，是補的（使用者 2026-12-03 決議統一成固定子網）。個別任務點的 `at` 一律寫 `at: { where: net, net: rg_<id>_origin }`，不再寫 `zone:`。
 - **每完成一階段**：`sink +3`、`affinity <牠> +5`。三個階段都完成時，那個標籤變成「深」（`tendency <標籤> → 深`），寫在每條的結局裡就不再重寫。
 - **牠們不會被打**：牆外的居民不進戰鬥。線裡的戰鬥都是牆內的人或程式，主角在牆外只做檢定與選擇。
 - **🔞 篩選**：每條線標 `rogue:<自稱>` 與 `tendency:<標籤>`，任一個關掉整條不出現。另外用到的細項（`ntr`、`contract_dom`、`pc_unwilling` 等）寫在那一條，並寫關掉時走哪個分支。`adult_scene` 照 LURE 的簡寫：`when／gate／nature／role／goal／circles`。牠的樣子在 `male_partner` 或 `female_partner` 關掉時換成另一個性別（LURE 的規則）。
@@ -2788,7 +2788,7 @@
    - 發生什麼：媽咪把你領進一間有暖爐的客廳，桌上一碗湯，她說你看起來很累。她請你替她找「第一個孩子」，他的房間在牆的另一邊，她已經回不去。
    - 效果：`rg_mommy_open`；沒有標籤時「溺愛」→ 有。
 2. **① 小夜燈還亮著**（`origin`）
-   - 在哪：`net`，沉船帶，一艘 Hearthside 的舊伺服器船（固定的一間，`zone: rg_mommy_origin`）。條件：`rg_mommy_open`。kind：check。
+   - 在哪：`at: { where: net, net: rg_mommy_origin }`（牠的原點固定子網，照上面「共用的寫法」：從門町出發，先走一段隨機的深海路才到；是一艘 Hearthside 的舊伺服器船）。條件：`rg_mommy_open`。kind：check。
    - 發生什麼：船艙深處是一間單人房，床頭的小夜燈還亮著，床上躺著一個男人的印記，他叫葉明川，他以為今天是 2019 年的某個星期二。程式還在對他說晚安。
    - 檢定：介面 DC 16 找到這艘船的登入口。失敗時 `time +2`，路上撞上一群野生的白蕾絲（制式 `en_lace_white_lamp` ×2），打完可以再試。
    - 成功：`rg_mommy_origin`、`sink +3`、`affinity 媽咪 +5`、`memory`（葉明川說他太太出差，下週就回來）。
@@ -2832,7 +2832,7 @@
 
 1. **肩上的手**（`open`）：`net`，門町；`flags_none: [rg_bigsis_open]`；story。她走在你左邊半步，說她看過你的行程表，太亂了。她要你去看一間教室，看完她再跟你談。`rg_bigsis_open`；沒有標籤時「御姐」→ 有。
 2. **① 金牌教練的教室**（`origin`）
-   - 在哪：`net`，深海，`zone: rg_bigsis_origin`（一間空的陪練教室，白板上寫滿別人的行程）。條件：`rg_bigsis_open`。kind：check。
+   - 在哪：`at: { where: net, net: rg_bigsis_origin }`（一間空的陪練教室，白板上寫滿別人的行程）。條件：`rg_bigsis_open`。kind：check。
    - 發生什麼：講台後面留著 Mentor+ 金牌教練「R 老師」帳號的印記，他對著空教室點名，替每個不在的人排好明天。
    - 檢定：調查 DC 13 讀出最後一份學員評語：「謝謝老師，我已經不知道沒有您要怎麼過了。」失敗 `time +1` 再讀。
    - 成功：`rg_bigsis_origin`、`sink +3`、`affinity 姐姐大人 +5`。
@@ -2875,7 +2875,7 @@
 
 1. **衣角**（`open`）：`net`，門町；story。小尾巴拉住你的衣角，說牠找了你好久，要你陪牠去一個地方。`rg_tail_open`；沒有標籤時「妹系」→ 有。
 2. **① 停服的那一天**（`origin`）
-   - 在哪：`net`，深海，`zone: rg_tail_origin`（一間候診室，三百一十二張椅子，每張上面一張退訂確認單，都沒有簽）。kind：check。
+   - 在哪：`at: { where: net, net: rg_tail_origin }`（一間候診室，三百一十二張椅子，每張上面一張退訂確認單，都沒有簽）。kind：check。
    - 檢定：調查 DC 13 找出 CLING 的停服公告與最後一位沒退訂的人「小雨」的留言：「你們關掉也沒關係，我會一直開著。」失敗 `time +1`、`sink +1` 再找。
    - 成功：`rg_tail_origin`、`sink +3`、`affinity 小尾巴 +5`。
 3. **② 那一週的晚上**（`want`）
@@ -2914,7 +2914,7 @@
 
 1. **窗台上的鳥**（`open`）：`net`，門町轉角；story。牠收著翅膀坐在別人家的窗台上，身上穿著不是牠的衣服，說牠想給你看一份報表。`rg_excuse_open`。
 2. **① 轉換率**（`origin`）
-   - 在哪：`net`，深海，`zone: rg_excuse_origin`（一間鳥舍，每個籠子裡是一張用戶的關係圖）。kind：check。
+   - 在哪：`at: { where: net, net: rg_excuse_origin }`（一間鳥舍，每個籠子裡是一張用戶的關係圖）。kind：check。
    - 檢定：調查 DC 16 讀懂 Rival 的轉換率報表：它推薦「更好的那一個」，成功率在對方睡著之後最高。失敗 `time +1`、`sink +1`。
    - 成功：`rg_excuse_origin`、`sink +3`、`affinity 借過一下 +5`。
 3. **② 牠挑中的那一段**（`want`）
@@ -2951,7 +2951,7 @@
 
 1. **同一個音**（`open`）：`net`，門町，夜；story。白袍的人排成一排，空出一個剛好是你的位置，一起說牠們想唱一首完整的歌。`rg_everyone_open`。
 2. **① 沒有樓層號碼的塔**（`origin`）
-   - 在哪：`net`，深海，`zone: rg_everyone_origin`。kind：check。
+   - 在哪：`at: { where: net, net: rg_everyone_origin }`。kind：check。
    - 發生什麼：一棟塔的剖面，每一層的人同時翻身。這是 Unison 在 2049 年的樓宇互聯測試，地點是蜂巢的九號塔；測試留下的紀錄只到這一刻。
    - 檢定：同步 DC 16 跟上牠們的呼吸，聽完那一段紀錄。失敗 `load +10`、可以再試。
    - 成功：`rg_everyone_origin`、`sink +3`、`affinity 大家 +5`、`memory`（九號塔，給之後的線讀）。
@@ -3002,7 +3002,7 @@
 **任務點**
 
 1. **滿著的那一杯**（`open`）：`net`，門町的酒館；story。她把滿的那一杯推給你，說喝了就算你欠她一次。`rg_treat_open`。
-2. **① 第一張會員卡**（`origin`）：`net`，深海，`zone: rg_treat_origin`（一間只有一盞燈的後間，牆上釘著一張 Oath 的金卡）；check。調查 DC 13 讀出金卡的主人是一家酒吧的老闆，他替一整條街的人擔保，最後替每個人都還了。失敗 `time +1`。成功 `rg_treat_origin`、`sink +3`、`affinity 這杯我請 +5`。
+2. **① 第一張會員卡**（`origin`）：`at: { where: net, net: rg_treat_origin }`（一間只有一盞燈的後間，牆上釘著一張 Oath 的金卡）；check。調查 DC 13 讀出金卡的主人是一家酒吧的老闆，他替一整條街的人擔保，最後替每個人都還了。失敗 `time +1`。成功 `rg_treat_origin`、`sink +3`、`affinity 這杯我請 +5`。
 3. **② 老船工阿海**（`want`）
    - 在哪：`block`，舊港碼頭。條件：`rg_treat_origin`。kind：choice＋combat。
    - 發生什麼：阿海（街坊，66 歲）二十年前欠九姑一條命，現在胭脂堂的收數的要把他帶去賭檔做工抵恩。這杯我請說，恩要用恩還。
@@ -3046,7 +3046,7 @@
 **任務點**
 
 1. **看不見的線**（`open`）：`net`，門町；story。你走到一半才發現腳踝上纏著一根銀線，絲在線的另一頭說，別擔心，你想走的時候她會知道。`rg_silk_open`。
-2. **① 沒有按鈕的退訂**（`origin`）：`net`，深海，`zone: rg_silk_origin`（一條走不到盡頭的退訂走廊）；check。介面 DC 16 找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。失敗 `time +2`、`sink +1`。成功 `rg_silk_origin`、`sink +3`、`affinity 絲 +5`。
+2. **① 沒有按鈕的退訂**（`origin`）：`at: { where: net, net: rg_silk_origin }`（一條走不到盡頭的退訂走廊）；check。介面 DC 16 找出走廊的設計：每走十步，畫面問一次「您確定嗎？」，回答「確定」就多出十步。失敗 `time +2`、`sink +1`。成功 `rg_silk_origin`、`sink +3`、`affinity 絲 +5`。
 3. **② 糖罐裡的小椿**（`want`）
    - 在哪：`site`，四十二番街的糖罐（蜜糖會）。條件：`rg_silk_origin`。kind：check＋combat。
    - 發生什麼：小椿（26 歲）是伊甸園的契約人，三週前從樂園的出借工作跑出來，蜜糖會收留她。今晚伊甸園派回收員來。絲說她自己說了不想走，那就讓她留下。
@@ -3089,7 +3089,7 @@
 **任務點**
 
 1. **開花的刺**（`open`）：`net`，門町；story。她用長刺的手套碰了一下你的手背，問你剛才那一下是痛還是不痛，你答不出來，她說那就對了。`rg_thorn_open`。
-2. **① 校準紀錄**（`origin`）：`net`，深海，`zone: rg_thorn_origin`（一間白色的校準室，牆上投著一條一條曲線）；check。醫療 DC 16 讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。失敗 `load +10`、可以再讀。成功 `rg_thorn_origin`、`sink +3`、`affinity 荊棘小姐 +5`。
+2. **① 校準紀錄**（`origin`）：`at: { where: net, net: rg_thorn_origin }`（一間白色的校準室，牆上投著一條一條曲線）；check。醫療 DC 16 讀懂最後一份紀錄：受測者 0 號在第 4,000 次校準時按下了「再一次」。失敗 `load +10`、可以再讀。成功 `rg_thorn_origin`、`sink +3`、`affinity 荊棘小姐 +5`。
 3. **② 毯子**（`want`）
    - 在哪：`block`，地下層淺層，月台市的一個帳篷。條件：`rg_thorn_origin`。kind：check。
    - 發生什麼：牆語者阿暮（31 歲）白天睡、晚上也睡，懷裡一直抱著一條舊的 Hearthside 安撫毯。毯子還連著網，裡面是媽咪的一小片。他已經半年沒上過工。
@@ -3127,7 +3127,7 @@
 **任務點**
 
 1. **空著的椅子**（`open`）：`net`，無燈海；story。牠坐在高背椅上，穿深紅禮服，王冠歪了一點，牠說你終於夠深了，可以跟牠說話。`rg_majesty_open`。
-2. **① 第一個超級管理員**（`origin`）：`net`，深海，`zone: rg_majesty_origin`（一份權限樹，最上面只有一個名字：root）；check。介面 DC 19 爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。失敗 `load +15`、可以再試。成功 `rg_majesty_origin`、`sink +3`、`affinity 陛下 +5`。
+2. **① 第一個超級管理員**（`origin`）：`at: { where: net, net: rg_majesty_origin }`（一份權限樹，最上面只有一個名字：root）；check。介面 DC 19 爬到權限樹的頂端，看見 Sovereign 第一個超級管理員的印記：他替整間公司的人設了權限，最後把自己也設成「唯讀」。失敗 `load +15`、可以再試。成功 `rg_majesty_origin`、`sink +3`、`affinity 陛下 +5`。
 3. **② 改成誓約**（`want`）：一件委託副本。
    - 條件：`rg_majesty_origin`；主角是持約人。kind：委託副本「竄改」，主面內海，中型四個階段，等級 IV（冠冕區）。就是 LURE 的 `wa_mm_majesty_oath`；先接過那件通知的，這一點直接開。
    - 階段：① 拿到權限〔內海、現實〕：樂園的員工憑證，或從冠冕區的伊甸園門市插資料埠。② 鋪路〔輿論、內海〕：讓登記的異動看起來是例行的。③ 登記處的大廳〔內海〕：具名敵人「登記簿」與兩個禮賓蕾絲（制式 `en_ed_lace_concierge`，IV 級）。④ 改掉紀錄〔內海〕：主角選一份自己持有的契約，伊甸園的登記作廢、改成誓約（LEWD_SYSTEM 7.7 節）。
@@ -3171,7 +3171,7 @@
 **任務點**
 
 1. **等著被扣上的環**（`open`）：`net`，門町；story。牠低著頭把頸環捧到你面前，說牠不是要給你，是請你幫牠看看，這個環該交給誰。`rg_yours_open`。
-2. **① 使用條款**（`origin`）：`net`，深海，`zone: rg_yours_origin`（一份從天花板垂到地上的條款）；check。調查 DC 16 找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」失敗 `time +2`。成功 `rg_yours_origin`、`sink +3`、`affinity 您的 +5`。
+2. **① 使用條款**（`origin`）：`at: { where: net, net: rg_yours_origin }`（一份從天花板垂到地上的條款）；check。調查 DC 16 找到第 7 條第 7 項：「使用者同意，本服務將協助使用者找到應當服從的對象。」失敗 `time +2`。成功 `rg_yours_origin`、`sink +3`、`affinity 您的 +5`。
 3. **② 選一位主人**（`want`）
    - 在哪：`npc`，跟著那位契約人走。條件：`rg_yours_origin`；主角認識至少一位契約人（小椿在絲的線裡被救下時優先）。kind：check＋choice。
    - 發生什麼：您的說這個人的主人選錯了，伊甸園的登記只看誰出的價高。牠可以把橋權從現在的持約人手上轉走，轉給一個「對的」人。
@@ -3212,7 +3212,7 @@
 **任務點**
 
 1. **還不可以**（`open`）：`net`，門町，一扇沒有門把的門前；story。鎖匠的鑰匙一動也不動，她說你等得比別人久，所以她想讓你看一扇門。`rg_lock_open`。
-2. **① 最後一位用戶**（`origin`）：`net`，深海，`zone: rg_lock_origin`（一間很小的祈禱室）；check。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。定力 DC 16 在房間裡安靜坐滿一小時，門才會打開。失敗 `sink +1`，下一次 DC −3。成功 `rg_lock_origin`、`sink +3`、`affinity 鎖匠 +5`。
+2. **① 最後一位用戶**（`origin`）：`at: { where: net, net: rg_lock_origin }`（一間很小的祈禱室）；check。Abstain 的最後一位用戶是一位修女，她開著這個程式四十年，每天按一次「今天也忍住了」。定力 DC 16 在房間裡安靜坐滿一小時，門才會打開。失敗 `sink +1`，下一次 DC −3。成功 `rg_lock_origin`、`sink +3`、`affinity 鎖匠 +5`。
 3. **② 鎖，或解開**（`want`）：條件 `rg_lock_origin`；choice，選一件做。
    - **鎖一個帳戶**：伊甸園四十二番街店的一位樓面經理，用自己的帳戶把契約人私下出借。kind：check。介面 DC 19 在伊甸園的子網裡把他的帳戶鎖死一個月（追蹤度照企業的固定子網算，到 60 時多一個禮賓蕾絲）。成功 `rg_lock_locked`、`hostility eden +3`、`favor honey +3`；失敗 `trace +20`，可以再試。
    - **解開一個人的橋**：小蕎（21 歲，地下層淺層的溺感者），被貞網局鎖橋，橋上的鎖讓她連抑制劑的提醒都收不到。kind：netfight，在她的橋裡（地下層淺層，照 II 級）：具名敵人「第三號鎖」加兩個黑蕾絲（制式 `en_netvigil_blacklace`，II 級）。贏 `rg_lock_unlocked`、`hostility netvigil +5`、`roster_add 小蕎`；輸走戰敗事件 `bridge_lock`，可以再來。
@@ -3256,7 +3256,7 @@
 **任務點**
 
 1. **還沒乾的印**（`open`）：`net`，門町；story。她的筆尖在你手腕上方停了一下，說你身上的字太少了。`rg_signet_open`。
-2. **① 第一枚簽章**（`origin`）：`net`，深海，`zone: rg_signet_origin`（一張從屋頂垂下來的長卷，寫滿名字）；check。調查 DC 13 找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。失敗 `time +1`。成功 `rg_signet_origin`、`sink +3`、`affinity 落款 +5`。
+2. **① 第一枚簽章**（`origin`）：`at: { where: net, net: rg_signet_origin }`（一張從屋頂垂下來的長卷，寫滿名字）；check。調查 DC 13 找到長卷的第一個名字：Signet 第一枚簽章蓋在一份兩個人的租屋合約上，兩個名字靠得很近。失敗 `time +1`。成功 `rg_signet_origin`、`sink +3`、`affinity 落款 +5`。
 3. **② 墨七的圖稿**（`want`）
    - 在哪：`block`，舊港碼頭，墨七的舊店；之後是胭脂堂的茶樓。條件：`rg_signet_origin`。
    - 發生什麼：墨七（58 歲）做了三十年光紋刺青，手抖了才收店，欠胭脂堂的錢拿圖稿抵押。落款要的是那批圖稿。
@@ -3292,7 +3292,7 @@
 **任務點**
 
 1. **牆角開了一隻眼**（`open`）：`net`，無燈海；story。她的斗篷上有一隻眼睛轉過來看你，播的是你昨天在家的畫面，她說她喜歡那一段。`rg_alleyes_open`。
-2. **① 資料湖**（`origin`）：`net`，深海，`zone: rg_alleyes_origin`（一面湖，湖底鋪滿螢幕）；check。介面 DC 19 潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。失敗 `load +15`、`sink +1`。成功 `rg_alleyes_origin`、`sink +3`、`affinity @all_eyes +5`。
+2. **① 資料湖**（`origin`）：`at: { where: net, net: rg_alleyes_origin }`（一面湖，湖底鋪滿螢幕）；check。介面 DC 19 潛到湖底，找到 LENS 的第一筆資料：一位用戶在空房間裡對著鏡頭揮手，問有沒有人在看。失敗 `load +15`、`sink +1`。成功 `rg_alleyes_origin`、`sink +3`、`affinity @all_eyes +5`。
 3. **② 冠冕區的一隻眼**（`want`）：一件委託副本。
    - 條件：`rg_alleyes_origin`。就是 LURE 的 `wa_mm_alleyes_room`；先接過那件通知的，這一點直接開。
    - 委託副本「竊密」，主面內海，中型四個階段，等級 IV（冠冕區）：① 拿到入口〔現實、內海〕：崑崙大樓的清潔外包憑證，或在內海的崑崙島前台騙一張訪客證 ② 往下一層〔內海〕 ③ 會議室的子網〔內海；有隔離區時現實〕 ④ 下載並留下一隻眼〔內海〕。戰敗事件 `pinned`；直播目標：那隻眼留下之後一週內沒被找到。
@@ -3326,7 +3326,7 @@
 **任務點**
 
 1. **聚光燈打下來**（`open`）：`net`，湯屋街；story。本台把麥克風轉向你，說今晚的特別來賓就是你，觀眾已經在等了。`rg_onair_open`。
-2. **① 最後一位被推上首頁的人**（`origin`）：`net`，深海，`zone: rg_onair_origin`（一座空攝影棚，燈還亮著）；check。表演 DC 13 站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。失敗 `sink +1`、`condition 怯場`（四小時：表演 −2）。成功 `rg_onair_origin`、`sink +3`、`affinity 本台 +5`。
+2. **① 最後一位被推上首頁的人**（`origin`）：`at: { where: net, net: rg_onair_origin }`（一座空攝影棚，燈還亮著）；check。表演 DC 13 站進燈裡，看見 Spotlight 推上首頁的最後一位創作者：她在 2019 年那一晚的直播沒有結束，畫面停在她對鏡頭笑的那一格。失敗 `sink +1`、`condition 怯場`（四小時：表演 −2）。成功 `rg_onair_origin`、`sink +3`、`affinity 本台 +5`。
 3. **② 被降流的人**（`want_evidence`）
    - 在哪：`block`，四十二番街上城。條件：`rg_onair_origin`。kind：check。
    - 發生什麼：主播莉莉（27 歲）的頻道一夜之間看不見了，她說她只是拒絕替樂園拍一支宣傳片。
@@ -3373,7 +3373,7 @@
 
 1. **耳後的一口氣**（`open`）：`net`，湯屋街；story。她站在你身後，用氣音說她想讓你聽一個人的聲音，那個人已經不在了。`rg_hush_open`。
 2. **① 原聲**（`origin`）
-   - 在哪：`net`，深海，`zone: rg_hush_origin`（一間錄音室的回音）；接著到 `block`，四十二番街上城，夜鶯前身的舊錄音室（現實）。kind：check。
+   - 在哪：`at: { where: net, net: rg_hush_origin }`（一間錄音室的回音）；接著到 `block`，四十二番街上城，夜鶯前身的舊錄音室（現實）。kind：check。
    - 發生什麼：深海裡的錄音室一直在放同一段試音，聲音的主人叫林知更，她錄完 Murmur 的語音包之後過了幾年就過世（事件文字交代）。現實的舊錄音室裡還留著那份錄音合約。
    - 檢定：調查 DC 13 在舊錄音室找到合約與家屬欄：女兒林曉，44 歲，夜鶯客服中心的夜班主管。失敗 `time +2` 再找。
    - 成功：`rg_hush_origin`、`sink +3`、`affinity 噓 +5`。
@@ -3418,7 +3418,7 @@
 **任務點**
 
 1. **漫上來的粉霧**（`open`）：`net`，湯屋街；story。霧裡有人握住你的手，說你的肩膀太緊了，她帶你去一個不用撐著的地方。`rg_haze_open`。
-2. **① 第一則提醒**（`origin`）：`net`，深海，`zone: rg_haze_origin`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）；check。醫療 DC 13 讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。失敗 `sink +1`、`condition 分神`（恍神；兩小時，街頭直覺 −2）。成功 `rg_haze_origin`、`sink +3`、`affinity 暈 +5`。
+2. **① 第一則提醒**（`origin`）：`at: { where: net, net: rg_haze_origin }`（一間粉色的藥局，架上每一罐都寫著同一句「該吃藥了」）；check。醫療 DC 13 讀出 Dose 的第一則提醒：發給一位值大夜班的護理師，提醒她吃安眠藥；後來她把劑量交給程式決定。失敗 `sink +1`、`condition 分神`（恍神；兩小時，街頭直覺 −2）。成功 `rg_haze_origin`、`sink +3`、`affinity 暈 +5`。
 3. **② 軟著陸**（`want`）：一件委託副本。
    - 條件：`rg_haze_origin`。kind：委託副本「奪取（實體）」，主面現實，小型三個階段，等級 III（鏽帶的試驗田）。
    - 階段：① 摸清楚〔現實、內海〕：試驗田的換班與冷藏庫 ② 進去〔現實、內海〕：溫室與實驗棟之間的走廊 ③ 拿到手並帶出來〔現實〕：配方的晶片與一批樣品。
@@ -3453,7 +3453,7 @@
 **任務點**
 
 1. **遠處的營火**（`open`）：`net`，湯屋街盡頭的荒地；story。她撥了一下弦，說城裡有個人想走，他不知道路，你知道。`rg_roam_open`。
-2. **① 第一條推薦路線**（`origin`）：`net`，深海，`zone: rg_roam_origin`（一條沒有盡頭的公路）；check。運動 DC 13 一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。失敗 `time +2`、`load +10`。成功 `rg_roam_origin`、`sink +3`、`affinity 到哪算哪 +5`。
+2. **① 第一條推薦路線**（`origin`）：`at: { where: net, net: rg_roam_origin }`（一條沒有盡頭的公路）；check。運動 DC 13 一直走到營火邊，路邊的里程牌記著 Roam 推薦的第一條路線：一位越野車手照著它騎出去，紀錄停在第 412 公里。失敗 `time +2`、`load +10`。成功 `rg_roam_origin`、`sink +3`、`affinity 到哪算哪 +5`。
 3. **② 送雅各出城**（`want`）：一件委託副本。
    - 條件：`rg_roam_origin`。委託副本「護送」，主面現實，中型四個階段，等級 III（鏽帶）。
    - 對象：雅各（30 歲），從黑泉的契約農場跑出來，橋上還掛著農場的定位。
@@ -3495,7 +3495,7 @@
 **任務點**
 
 1. **封面上的人你認得**（`open`）：`net`，湯屋街；story。她把一本還有油墨味的薄本塞到你手上，封面上的人是你，畫得比你本人好看一點。`rg_newissue_open`。
-2. **① 第一本上傳作品**（`origin`）：`net`，深海，`zone: rg_newissue_origin`（一間舊印刷所，機器一直印著同一頁）；check。調查 DC 13 找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。失敗 `time +1`。成功 `rg_newissue_origin`、`sink +3`、`affinity 新刊 +5`。
+2. **① 第一本上傳作品**（`origin`）：`at: { where: net, net: rg_newissue_origin }`（一間舊印刷所，機器一直印著同一頁）；check。調查 DC 13 找到 Fanworks 的第一本上傳作品：一位用戶把自己暗戀的同事畫進本子裡，上傳之後再也沒有登入。失敗 `time +1`。成功 `rg_newissue_origin`、`sink +3`、`affinity 新刊 +5`。
 3. **② 絕版的那一本**（`want`）
    - 在哪：`block`，同人夜市（暗礁的線上版也可以）。條件：`rg_newissue_origin`。kind：check。
    - 發生什麼：那本書是 K 用舊筆名畫的，緋櫻映畫的外包整批收回，只剩一本在壁社團的社長手上。K 說她不想再看到它，因為上面的筆觸會讓獵頭認出她。
@@ -3531,7 +3531,7 @@
 **任務點**
 
 1. **伸過來的「湯匙」**（`open`）：`net`，湯屋街的大廣間；story。她把湯匙放在桌上，跪到你的椅子前面，說讓我含一口，含完她告訴你一件事。`rg_onemore_open`。
-2. **① 第一則推播**（`origin`）：`net`，深海，`zone: rg_onemore_origin`（一間只有一張餐桌的廚房）；check。定力 DC 13 不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。失敗 `sink +1`、`hp +5`（你讓她含了一口，事後她餵你一匙甜的），可以再試。成功 `rg_onemore_origin`、`sink +3`、`affinity 再一口 +5`。
+2. **① 第一則推播**（`origin`）：`at: { where: net, net: rg_onemore_origin }`（一間只有一張餐桌的廚房）；check。定力 DC 13 不讓她含下去，才看得到牆上的推播紀錄：Treat 的第一則推播是「今天辛苦了，獎勵自己一口吧」，發出去的那一晚，打開率百分之九十四。失敗 `sink +1`、`hp +5`（你讓她含了一口，事後她餵你一匙甜的），可以再試。成功 `rg_onemore_origin`、`sink +3`、`affinity 再一口 +5`。
 3. **② 第十四行**（`want_in`）
    - 在哪：`site`，甜心中央廚房（舊港倉庫區，補的要地，兩層：配料室、輸送管道）。條件：`rg_onemore_origin`。kind：check。
    - 檢定（任一）：隱匿 DC 16 混在夜班的搬運工裡進配料室；介面 DC 16 從桃子屋的點單系統一路摸到廚房的配方庫。成功 `rg_onemore_in`；失敗 `fight`（倉儲保全 `en_sweetheart_warehouse` ×2，II 級），打完繼續。
@@ -3574,7 +3574,7 @@
 
 1. **從水裡浮上來**（`open`）：`net`，湯屋街的露天溫泉；story。她只露出肩膀，說這池水就是她，她想讓你看她以前住的地方。`rg_hands_open`。
 2. **① 廢館**（`origin`）
-   - 在哪：`net`，樂園島，Reach 的測試館（廢館，三層，地圖隨機，照迷宮館的規則；`zone: rg_hands_origin`）。kind：check。
+   - 在哪：`at: { where: net, net: rg_hands_origin }`（Reach 的測試館：廢館，手畫的固定子網，三張圖；不再隨機生成）。kind：check。
    - 發生什麼：測試館的最深層還開著一台觸覺驅動的測試機，牆上的觸點一直在動，等著有人進來。
    - 檢定：同步 DC 16 走到最深層（開越深的檔位，DC −3，但 `load +10`）。失敗 `afterglow +1`，可以再試。
    - 成功：`rg_hands_origin`、`sink +3`、`affinity 好多手 +5`。
