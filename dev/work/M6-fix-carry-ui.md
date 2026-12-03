@@ -31,3 +31,12 @@ M6-fix-carry 的 `seatsBlock`（沒有也能先做其餘的）。
 ## 完成時回報
 
 改了哪些檔、測試結果、`stores/engine.ts` 規則判斷的盤點表、引擎還缺的欄位（給 cpp-architect）、UI 第 6、12 節要跟著改的地方。
+
+## 做完了（2026-12-03，cpp-ui）
+
+- 接上引擎欄位：家園房間外框與人的標記格讀 `roomsView` 的 `tiles`／`rects`（`GridMap` 的 `MapArea` 加選填 `w`、`h` 畫外框）；`lib/home.ts` 拿掉 `roomCells`／`roomCorner`／`floorOf`；家務列用 `job_id`（辭人、key）與 `mode`；租屋清單顯示 `Listing.facility`；`HomeOdds` 換成 `SocialOdds`；版面檢查改在測試裡呼叫 `layoutProblems`（原本自己 BFS 的拿掉）。輿論戰：回合圓點的時段名用 `OPINION_SLOTS`、招的連動選項（`MoveView.links`）顯示連動名、`bring` 用 `TopicLike`、編輯台坐滿的句子改讀 `seatsBlock`（store `opinion.seatsBlock`）。
+- M6-fix-carry 的介面那半：`LensPanel` 的「換到這裡」換成「收回」「拆掉」（`CamRow.retrieve` 當原因、store `media.retrieveCamera` 取代 `dropCamera`）；化身的說明字改 SKIN 店（原因句本來就是引擎的 `avatar.block`；示意包的潛艙店設施種類加 `avatar: true`）；結算框顯示 `PayoutRecord.opinion_reward`；頻道預算的超領說明讀 `channel_rule.overdraw`。
+- LiveGoals：新 `lib/liveWindow.ts` 的 `clampWindow`；放手（拖完、拉完大小）與視窗縮放時夾回畫面內與最小尺寸。
+- `episodePreview.events`：介面上本來就沒有那一格，不用拿。
+- 測試：`ui/tests/fix/M6-fix-carry-ui.test.ts`（新，13 條）；改了 `M5-ui-media`、`M5-ui-home`、`M4-ui-followups`、`M4-ui-scene` 的字面。ui 全部 73 檔 1135 條過；`vue-tsc --noEmit` 0 錯。紅 0。
+- 引擎缺的與盤點表見回報。

@@ -202,3 +202,8 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 9. **其餘的暫定**（W1、W6、W8～W15、W20、W22～W44、W46～W50、W52～W54、W56～W62、W64、W65、W67～W92）。
    建議：都先照表。
 10. **文件要補的幾處**（裁決之後交文件代理）：EVENTS 2.4 的新效果（`counters`、`later`、`feed`、`event_seed`、`npc_news`、`npc_state`、`body_step`、`mech_grant`、`mech_auction`、`reef_chart`）與 3.1 的新觸發點（`colony`、`deep_sea`、`evergleam_rest`、`wall`）；DATA 14.4 的選填 `text`（W36）、第 4 節 `later.repeat_days`（W43）、7.6 的 `where: 'vehicle'`（W16）、第 6.2 節的碎片轉成 `forms`（W78）、14.12 的錯誤收法（W21）；ITEMS 14.6 的擔保與黑市（W18、W19）；CRAFTING 15.3 的設施欄位 `mech_service`（W17）；NETRUNNING 第 7 節的數字（W63）；CYBERSPACE 8.6 的地形讀法（W66）與群落（W80）、8.7 的記號數字（W79）；NPC_SYSTEM 7.2 的待確認（W46）、7.3 的模板（第 1 題）、9.1 的存檔規則放哪（W50）；DOWNTIME 4.1 的帶夥伴打工（第 2 題）。
+
+## 總指揮記：介面盤點出的引擎缺口（M6-fix-carry-ui 回報，排進合適的工單或 M6 收尾）
+- opinionView 的 reserve／passives 帶 need／out 的描述句；對手步驟標籤欄位；opinion_rule 加編輯台座位數（目前常數 DESK_MAX）。
+- channel 編制候選人清單（ui 自己組 candidates）；dye 染色報價函式；hostilityView 有期限下限的剩餘天數；episodePreview.events。
+- prepOf 的 pr_generic 備用句改由引擎給。
