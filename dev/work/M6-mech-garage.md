@@ -50,3 +50,6 @@ M6-mech-own。
 
 ### 總指揮補充（使用者 2026-12-03）
 - 夥伴與名冊成員的無人機連結量上限改看機師路數的階（主副取高，同 M6-mech-own 的 `pilotSync`），不再看 `skills.sync`。改 `features/summons/drones.ts` 的 `capOf`；主角照舊。
+
+### 架構師註記（2026-12-03，這一張已在做）
+- 己方的殘響接手（要核心 `turn.control` 的新出口）與臨檢沒收機甲（要 security 的接縫）**不在這一張**：另開 dev/work/M6-mech-gaps.md，排在 M6-core-gaps 與這一張之後。這一張照原本的範圍做完就好。

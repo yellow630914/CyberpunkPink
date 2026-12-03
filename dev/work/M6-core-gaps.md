@@ -4,11 +4,11 @@
 - 目標：己方的殘響接手要的核心出口：`turn.control` 多一個「這一回合由 AI 替他打，敵我照舊」的回答 `auto`（傀儡 `puppet` 是「反過來打自己人」，兩個不一樣）。
 - 規格出處：ENEMIES 第 537 行「殘響接手：回收者啟動時擲 d6，1 的話第一回合由 AI 接手」；COMBAT_SYSTEM 第 542 行（己方殘響接手待補）；ITEMS 14.6 節通用備援路線一（`echo`）；dev/work/M6-plan.md「總指揮補充（M6-mech-own 回報後）」核心缺口一；dev/adr/0021 文末「M6-sites 的讀法」W106。
 - 可以用的介面：`BattleRun`、`run.k.battle.emit('turn.control', …)`、`hostileSide`（`core/battle/field.ts`，**不改**）、`unitTag`、`run.say`、核心的 AI（`ai.step`）。
-- 不可以做的事：不改 `puppet` 的行為（`features/malware/passive.ts` 的回答、`features/combat/attack.ts` 的 `!u.puppet` 判斷照舊）；不改 `hostileSide`；不寫機甲的回答（M6-mech-garage 補充第 9 項）；共同的規定見 dev/work/M6-plan.md。
+- 不可以做的事：不改 `puppet` 的行為（`features/malware/passive.ts` 的回答、`features/combat/attack.ts` 的 `!u.puppet` 判斷照舊）；不改 `hostileSide`；不寫機甲的回答（M6-mech-gaps 第 1 項）；共同的規定見 dev/work/M6-plan.md。
 
 ## 臨檢沒收機甲（缺口二）不在這一張
 
-總指揮補充的核心缺口二（臨檢沒收機甲要改寫 `mech.patch`）**不是核心的事**：沒收的變更是 `features/security/scan.ts` 第 205 行寫死的 `{ op: 'item', id: c.item, qty: -1 }`，核心只是照單套用。接縫開在 security 的掛點 `scan.carried`（每一筆回答多一個選填的 `seize: Change[]`，有寫就用它代替預設的那一筆），機甲回答 `mech.patch`。兩件都寫在 **M6-mech-garage 的補充第 10 項**（cpp-feature，可以改 security 那幾行）。這一張不碰 `features/`。
+總指揮補充的核心缺口二（臨檢沒收機甲要改寫 `mech.patch`）**不是核心的事**：沒收的變更是 `features/security/scan.ts` 第 205 行寫死的 `{ op: 'item', id: c.item, qty: -1 }`，核心只是照單套用。接縫開在 security 的掛點 `scan.carried`（每一筆回答多一個選填的 `seize: Change[]`，有寫就用它代替預設的那一筆），機甲回答 `mech.patch`。兩件都寫在 **M6-mech-gaps 第 2 項**（cpp-feature，可以改 security 那幾行；排在 M6-mech-garage 之後）。這一張不碰 `features/`。
 
 ## 要做的
 
@@ -38,4 +38,4 @@
 
 ## 完成時回報
 
-改了哪些檔、測試結果、`turn.control` 的新回答怎麼用（給 M6-mech-garage 補充第 9 項）、核心的 AI 在己方單位上有沒有什麼不對（例：預設不攻擊、只防守）；寫進 dev/adr/0021 文末「實作補記：M6-core-gaps」。
+改了哪些檔、測試結果、`turn.control` 的新回答怎麼用（給 M6-mech-gaps 第 1 項）、核心的 AI 在己方單位上有沒有什麼不對（例：預設不攻擊、只防守）；寫進 dev/adr/0021 文末「實作補記：M6-core-gaps」。

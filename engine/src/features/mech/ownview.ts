@@ -5,7 +5,8 @@
 import type { GameState, Kernel } from '../../core'
 import { frameOf, mechRules } from './model'
 import type { MechUnit, MechWhere } from './own'
-import { STATE_NAME, mechsOf, upkeepCut } from './own'
+import { STATE_NAME, mechsOf, pilotMech, upkeepCutBy } from './own'
+import { plateBonus } from './parts'
 import { hasFormation, mountedWeapons, pilotSync } from './loadout'
 
 /** 能不能啟動的五項（9.4 節）：機甲本身、編隊、同步、帶在身上、這一場（場次與名額與地圖，要進了戰鬥才知道，戰鬥之外一律算成立）。 */
@@ -48,7 +49,17 @@ export function hullMax(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, 
   const frame = frameOf(k, m.frame)
   if (!frame) return Math.max(1, m.durability_now)
   const bonus = state.actors[m.pilot] && k.stats.hasStat('mech_hull_bonus') ? k.stats.stat(state, m.pilot, 'mech_hull_bonus') : 0
-  return Math.max(1, frame.durability + upkeepCut(m.upkeep_owed, mechRules(k)) + bonus)
+  return Math.max(1, frame.durability + upkeepCutBy(m.upkeep_owed, mechRules(k)) + bonus)
+}
+
+/** 換了骨架、級或掛件之後這一具機體耐久的上限（升級、換骨架、換板材算差多少用）：技能加值與欠費照現在的，骨架與板材照 next。 */
+export function hullMaxWith(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, m: MechUnit, next: Pick<MechUnit, 'frame' | 'grade' | 'mounts'>): number {
+  const frame = frameOf(k, next.frame)
+  if (!frame) return hullMax(k, state, m)
+  const stat = state.actors[m.pilot] && k.stats.hasStat('mech_hull_bonus') ? k.stats.stat(state, m.pilot, 'mech_hull_bonus') : 0
+  // 衍生數值裡已經算了機師接著核心的那一具的板材：先扣掉，再加新的
+  const counted = pilotMech(state, m.pilot)?.id === m.id ? plateBonus(k, m) : 0
+  return Math.max(1, frame.durability + upkeepCutBy(m.upkeep_owed, mechRules(k)) + (stat - counted) + plateBonus(k, next))
 }
 
 export function ownView(k: Kernel, state: GameState): OwnMechView[] {

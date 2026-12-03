@@ -40,3 +40,12 @@ M6-deep。
 ## 完成時回報
 
 改了哪些檔、測試結果、dive 的 `net_site` 檢查認不認得多的欄位、NPCS 8.3 與 CYBERSPACE 8.9 要跟著改的地方。
+
+## 總指揮補充（使用者 2026-12-03 的裁決：M6-sites）
+
+- 依賴多 **M6-net-maps**（固定子網）與 M6-sites-core（地圖實例的 `place`）。可以用的介面多：`openMap` 的 `place`；netrun 的 `setup.fixed`、`setup.route`；內容種類 `net_map`（只讀格式：`name`、`requires`、`route.from`）。
+- **1. 群落是一個地點**（dev/adr/0021 文末 W97）：開群落的地圖時給 `place: { where: 'net', id: <那一筆 net_site 的 id> }`。任務點 `at: { where: 'net', net: <群落> }` 在群落裡成立（quest 的「任務：…」與標記由 M6-sites 補的那幾處接）。回報裡寫群落的地圖放在 `net_site` 的哪一個鍵（M6-sites-core 的 `placeProblems` 解 `floor` 要讀它）。
+- **2. 往固定子網的路**（W111）：入口那一格 `usesOf` 列每一個 `route.from` 是這個群落的 `net_map`：「前往<名字>」；`requires` 不成立灰掉（`k.conditions.explain`）；沒有人定義 `net_map` 就不列。點了 → `launch` 活動 `netrun`，`setup: { fixed: <id>, route: true }`（前面那一段隨機的深海路由 netrun 生成，QUESTS 第 2756 行）。
+- **3. 回來**：`activity.end kind netrun`、origin 是群落發的這一趟 → 人回到群落入口那一格（netrun 收掉地圖時把 `maps.at` 清成空的，這裡給 `map.at` 指回群落的實例）。戰敗、拔線、登出都一樣回到入口（深海的戰敗規則是 deep 的事；群落只負責把人放回來）。
+- **4. 放行**：活動 `colony` 的放行清單要涵蓋 netrun 那一趟裡的報告（`commit:netrun.`、`grid.`、`commit:grid.`、戰鬥、事件、戰敗、場景、自由行動；園門開永晝園本來也要）。
+- 驗收多：群落入口列「前往<固定子網>」、`requires` 不成立灰掉、沒有 `net_map` 時不列；走完（真的 netrun）回到群落入口、`colony` 還在、deep 還在三選一；`placeMatch({ where: 'net', net: <群落> })` 在群落裡成立、離開之後不成立。不變式照原本的範圍（1125～1132）。

@@ -34,3 +34,8 @@
 ## 總指揮補充
 - 資料檔缺：`channel_rule.overdraw`（M6-fix-carry；M5-data-rules 測試現在紅）、`netcombat_rule.body`、`deck_rule.body_repair`、構裝店設施 `construct_shop: true`、戰鬥狀態 `body_heavy`（M6-construct）、`mech_rule.eject_chance`／`pilot`（M6-mech-enemy）。
 - （M6-mech-counter）battle_statuses 規則表補四個狀態 mech_link_jam、mech_gun_lock、mech_gear_push、link_down（預設在 hack 的 DEFAULT_MECH_STATUSES）；三支機甲快駭的內容資料（匯入或示意）。
+
+## 總指揮補充（使用者 2026-12-03 的裁決：M6-sites）
+
+- 多一張新表 `engine/data/rules/area_rules.json`（`area_rule`，照 M6-areas 的 `DEFAULT_AREA_RULES`），可以改的路徑與「資料 = 預設」的測試跟著多這一張。`event_scopes.json` 不用為要地改（範圍 `site` 已經有 `enter_floor`、`open`、`rest`）。`site`、`area`、`net_map` 是內容，不寫。
+- 步驟換到第二十步（dev/work/M6-plan.md 的新步驟表）：M6-sites、M6-areas、M6-net-maps 都做完之後。

@@ -23,6 +23,10 @@ import { installLoadout } from './loadout'
 import { FRAME_KIND, OWNER, RULE_KIND, WEAPON_KIND, frameProblems, ruleProblems, weaponProblems } from './model'
 import type { MechFrame } from './model'
 import { installStore } from './own'
+import { installRefit } from './refit'
+import { installRepair } from './repair'
+import { installRoutes } from './routes'
+import { installUpkeep } from './upkeep'
 import { installTraits } from './traits'
 
 export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
@@ -45,6 +49,20 @@ export { hasFormation, loadable, mountedWeapons, pilotSync, pilotTier, readyFor 
 export { STOW_ACTION, TAKE_ACTION, UNSTOW_ACTION, hasVehicle, serviceHere, stowBlock, stowDraft, takeBlock, takeDraft, unstowBlock, unstowDraft } from './carry'
 export { START_CHECKS, hullMax, ownView } from './ownview'
 export type { OwnMechView, StartCheck } from './ownview'
+// 整備與備援路線（M6-mech-garage）
+export { CLEAR } from './own'
+export { DEFAULT_GARAGE_RULES, SERVICES, SERVICE_NAME } from './garage_rules'
+export type { GarageRules, Service } from './garage_rules'
+export { UPKEEP_PREFIX, upkeepDue, upkeepId, upkeepLines } from './upkeep'
+export { OVERHAUL_ACTION, PATCH_ACTION, REPAIR_ACTION, overhaulDraft, overhaulQuote, patchBlock, patchDraft, repairBlock, repairDraft, repairQuote } from './repair'
+export type { OverhaulQuote, RepairQuote } from './repair'
+export { REFIT_ACTION, REFRAME_ACTION, UPGRADE_ACTION, nextFrame, refitBlock, refitDraft, reframeBlock, reframeDraft, reframeQuote, seriesOf, upgradeBlock, upgradeDraft, upgradeQuote } from './refit'
+export type { ReframeQuote, RefitSlot, UpgradeQuote } from './refit'
+export { GARAGE_ACTION, garageBlock, garageDraft, garageView } from './garage'
+export type { GarageView } from './garage'
+export { AUCTION_EFFECT, BUY_ACTION, REBOOT_ACTION, ROUTES, buyBlock, buyDraft, rebootBlock, rebootDraft, retireDay, routeOffers, routePilots, yardWeek } from './routes'
+export type { RouteId, RouteOffer, RouteOffers } from './routes'
+export { auxTypes, plateBonus, plateCap } from './parts'
 
 export const mechFeature: Feature = {
   id: OWNER,
@@ -71,5 +89,10 @@ export const mechFeature: Feature = {
     installGrant(k)
     installLoadout(k)
     installCarry(k)
+    // 整備：每週整備費、修理與大修、緊急處理、換裝與升級的衍生數值、備援路線（M6-mech-garage）
+    installUpkeep(k)
+    installRepair(k)
+    installRefit(k)
+    installRoutes(k)
   },
 }

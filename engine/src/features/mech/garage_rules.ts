@@ -125,6 +125,8 @@ export interface GarageRules {
   locked_brands: string[]
   /** 換骨架：舊骨架賣回骨架價的幾成（0.5） */
   reframe_sell: number
+  /** 換骨架花的分鐘（4 小時；暫定，CRAFTING 沒寫） */
+  reframe_minutes: number
   routes: RoutesRule
 }
 
@@ -141,7 +143,7 @@ export const DEFAULT_GARAGE_RULES: GarageRules = {
   refit_minutes: { weapon: 120, plate: 60, aux: 60 },
   plate_hp: [3, 4, 5, 6], cap_mult: 0.4, elite_hp: [110, 130, 167, 207, 250],
   aux: { sensor_hit: 1, actuator_evade: 1, power_turns: 1, neuron_backlash: 5 },
-  overspec_trait: 'overspec', locked_brands: ['hizakura'], reframe_sell: 0.5,
+  overspec_trait: 'overspec', locked_brands: ['hizakura'], reframe_sell: 0.5, reframe_minutes: 240,
   routes: {
     yard: { pool: [], count: 3, max_grade: 3, price_mult: 0.5, rep_min: 1 },
     retire: { pool: [], max_grade: 3, price_mult: 6, quarter_days: 91, rep_min: 2, affinity_min: 40, guarantors: [] },
@@ -150,7 +152,7 @@ export const DEFAULT_GARAGE_RULES: GarageRules = {
   },
 }
 
-export const GARAGE_FIELDS = ['repair_base', 'repair_per', 'upkeep_base', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'hours_per_20', 'fail_hours', 'check_dc', 'overhaul', 'upgrade', 'patch', 'refit_minutes', 'plate_hp', 'cap_mult', 'elite_hp', 'aux', 'overspec_trait', 'locked_brands', 'reframe_sell', 'routes'] as const
+export const GARAGE_FIELDS = ['repair_base', 'repair_per', 'upkeep_base', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'hours_per_20', 'fail_hours', 'check_dc', 'overhaul', 'upgrade', 'patch', 'refit_minutes', 'plate_hp', 'cap_mult', 'elite_hp', 'aux', 'overspec_trait', 'locked_brands', 'reframe_sell', 'reframe_minutes', 'routes'] as const
 
 /** 一個物件的鍵都要在清單裡（回傳每個多餘的鍵一條）。 */
 function strict(at: string, o: Record<string, unknown>, keys: readonly string[]): string[] {
@@ -158,7 +160,7 @@ function strict(at: string, o: Record<string, unknown>, keys: readonly string[])
 }
 
 /** 一組由內建值長出來的巢狀物件：只取格式沒壞的欄位。 */
-function pick<T extends Record<string, unknown>>(base: T, raw: unknown, ok: (key: string, v: unknown) => boolean): T {
+function pick<T extends object>(base: T, raw: unknown, ok: (key: string, v: unknown) => boolean): T {
   const out = { ...base } as Record<string, unknown>
   if (isRecord(raw)) for (const key of Object.keys(base)) if (raw[key] !== undefined && ok(key, raw[key])) out[key] = Array.isArray(raw[key]) ? [...(raw[key] as unknown[])] : raw[key]
   return out as T
@@ -176,7 +178,7 @@ export function garageRuleProblems(e: Record<string, unknown>): string[] {
   if (e.elite_hp !== undefined && !fixedList(e.elite_hp, 5, (x) => isInt(x) && x >= 1)) p.push('elite_hp 要是 5 個 1 以上的整數（I～V 級的精英生命）')
   if (e.plate_hp !== undefined && !fixedList(e.plate_hp, 4, (x) => isInt(x) && x >= 0 && x <= 99)) p.push('plate_hp 要是 4 個 0～99 的整數（板材 I～IV 級加的耐久）')
   for (const f of ['repair_per', 'upkeep_rate', 'rack_mult', 'shop_mult', 'factory_mult', 'cap_mult', 'reframe_sell'] as const) if (e[f] !== undefined && !(isNum(e[f]) && (e[f] as number) >= 0 && (e[f] as number) <= 100)) p.push(`${f} 要是 0～100 的數字`)
-  for (const f of ['upkeep_order', 'owed_cut', 'owed_max', 'fail_hours'] as const) if (e[f] !== undefined && !posInt(e[f], 1000)) p.push(`${f} 要是 0～1000 的整數`)
+  for (const f of ['upkeep_order', 'owed_cut', 'owed_max', 'fail_hours', 'reframe_minutes'] as const) if (e[f] !== undefined && !posInt(e[f], 1000)) p.push(`${f} 要是 0～1000 的整數`)
   if (e.overspec_trait !== undefined && !isText(e.overspec_trait)) p.push('overspec_trait 要是文字（招牌 id）')
   if (e.locked_brands !== undefined && !isTextList(e.locked_brands)) p.push('locked_brands 要是牌子 id 的陣列')
   const group = (key: string, keys: readonly string[], check: (k: string, v: unknown) => string | null): void => {
@@ -235,7 +237,7 @@ export function readGarageRules(e: Record<string, unknown> | undefined): GarageR
   const bad = new Set(garageRuleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   const okTop = (key: string): boolean => e[key] !== undefined && !bad.has(key)
   for (const f of ['repair_base', 'upkeep_base', 'elite_hp', 'plate_hp'] as const) if (okTop(f)) (out[f] as number[]) = [...(e[f] as number[])]
-  for (const f of ['repair_per', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'fail_hours', 'cap_mult', 'reframe_sell'] as const) if (okTop(f)) out[f] = e[f] as number
+  for (const f of ['repair_per', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'fail_hours', 'cap_mult', 'reframe_sell', 'reframe_minutes'] as const) if (okTop(f)) out[f] = e[f] as number
   if (okTop('overspec_trait')) out.overspec_trait = e.overspec_trait as string
   if (okTop('locked_brands')) out.locked_brands = [...(e.locked_brands as string[])]
   if (okTop('hours_per_20')) out.hours_per_20 = pick(d.hours_per_20, e.hours_per_20, () => true)

@@ -48,7 +48,8 @@ const LIAN: Rec = {
   endings: [{ id: 'good', title: '連記得你', reward: { set_flags: ['end_lian_good'], counters: { truth: 1 } } }],
   exclusive: [['fx_lian_help', 'fx_lian_refuse']],
 }
-const quest = (o: Rec = {}): Rec => ({ ...clone(LIAN), ...o })
+/** 換了 nodes 又沒給 exclusive 的，exclusive 一併拿掉（樣本的互斥組指到樣本自己的旗標）。 */
+const quest = (o: Rec = {}): Rec => ({ ...clone(LIAN), ...(o.nodes && !('exclusive' in o) ? { exclusive: undefined } : {}), ...o })
 
 // ---- 替身：量表、條件 ----
 
@@ -444,7 +445,8 @@ describe('載入檢查：DATA 14.12 的每一條錯誤', () => {
     expect(problems(g, node({ where: 'npc', npc: 'npc_nobody' })).join()).toMatch(/查不到 NPC npc_nobody/)
     expect(problems(g, node({ where: 'site', site: 's_x' })).join()).toMatch(/要地還沒有實作/)
     expect(problems(g, node({ where: 'area', area: 'a_x' })).join()).toMatch(/任務區域還沒有實作/)
-    expect(problems(g, node({ where: 'moon' }), 'load').join()).toMatch(/nodes\[0\]\.at：要是 \{ where/)
+    expect(problems(g, node({ where: 'moon' })).join()).toMatch(/nodes\[0\]\.at：where 要是/)
+    expect(problems(g, node('here'), 'load').join()).toMatch(/nodes\[0\]\.at：要是 \{ where/)
   })
 
   it('動作：combat 的 foes 查得到、帶 npc 欄位的敵人不能當 foes（替身規則）；check、commission、opinion 的欄位', () => {
@@ -614,18 +616,20 @@ describe('載入警告（DATA 14.12；W30、W86）：收、但列在 warnings', 
     expect(has(mine(g), /寫了別條線前綴（cp_）的旗標 cp_other_x/)).toBe(true)
   })
 
-  it('任務點永遠開不了（互相等待、沒有入口）：警告', () => {
+  it('任務點永遠開不了（互相等待、沒有入口）：警告；線本身走得完所以不是錯誤', () => {
     const g = rig({
       quests: [quest({
         nodes: [
+          { id: 'x', title: 'x', kind: 'story', success: { complete: 'good' } },
           { id: 'a', title: 'a', kind: 'story', requires: { flags: ['fx_lian_b'] }, success: { set_flags: ['fx_lian_a'] } },
-          { id: 'b', title: 'b', kind: 'story', requires: { flags: ['fx_lian_a'] }, success: { set_flags: ['fx_lian_b'], complete: 'good' } },
+          { id: 'b', title: 'b', kind: 'story', requires: { flags: ['fx_lian_a'] }, success: { set_flags: ['fx_lian_b'] } },
         ],
         exclusive: undefined,
       })],
     })
     expect(has(mine(g), /任務點 a 永遠開不了/)).toBe(true)
     expect(has(mine(g), /任務點 b 永遠開不了/)).toBe(true)
+    expect(has(mine(g), /任務點 x 永遠開不了/)).toBe(false)
   })
 
   it('把某個標籤全關掉之後結局走不到：警告', () => {
@@ -719,14 +723,20 @@ describe('計數器（DATA 14.8）：夾值、applied、counter_log', () => {
     expect(() => commit(g, [{ op: 'counter', key: 'story:wall', delta: 1 }])).toThrow(/劇情計數器只能用效果 counters 改/)
   })
 
-  it('新遊戲：起始值不是 0 的計數器寫起始值；是 0 的不寫', () => {
-    const g = makeGame({
-      features: [STUBS, questFeature], content: [SUPPORT, { id: 'c', content: { counter: [{ id: 'tide', name: '潮', min: 0, max: 4, start: 2 }, { id: 'wall', name: '牆', min: -6, max: 12, start: -2 }] } } as unknown as ContentPack],
-    }).game
+  it('新遊戲（game.new 掛鉤）：起始值不是 0 的計數器寫起始值；是 0 的不寫', () => {
+    const g = rig({ quests: [], extra: [{ id: 'c', content: { counter: [{ id: 'tide', name: '潮', min: 0, max: 4, start: 2 }, { id: 'wall', name: '牆', min: -6, max: 12, start: -2 }] } } as unknown as ContentPack] })
+    const changes = g.k.hooks.run('game.new', { state: g.state }).flatMap((x) => x.result)
+    expect(changes).toEqual([
+      { op: 'story_counter', id: 'tide', delta: 2, applied: 2, min: 0, max: 4 },
+      { op: 'story_counter', id: 'wall', delta: -2, applied: -2, min: -6, max: 12 },
+    ])
+    commit(g, changes)
     expect(storyCounter(g.state, 'tide')).toBe(2)
     expect(storyCounter(g.state, 'wall')).toBe(-2)
     expect(storyCounter(g.state, 'truth')).toBe(0)
     expect(Object.keys(g.state.counters).filter((k) => k.startsWith('story:')).sort()).toEqual(['story:tide', 'story:wall'])
+    // 已經有存值的不再寫（讀檔、第二次呼叫）
+    expect(g.k.hooks.run('game.new', { state: g.state }).flatMap((x) => x.result)).toEqual([])
   })
 })
 
@@ -738,7 +748,7 @@ describe('旗標（DATA 14.7）', () => {
     run(g, [['flag', 'story:fx_lian_met']])
     expect(g.state.flags['story:fx_lian_met']).toBe(true)
     expect(holds(g, { flags: ['fx_lian_met'] })).toBe(true)
-    expect(resolve(g, [['flag', 'story:fx_lian_x'].length ? { kind: 'flag', key: 'story:fx_lian_x', value: true } : {}], 'ai').errors.length).toBeGreaterThan(0)
+    expect(resolve(g, [{ kind: 'flag', key: 'story:fx_lian_x', value: true }], 'ai').errors.join()).toMatch(/AI 寫的旗標要以 ai: 開頭/)
   })
 })
 
@@ -763,8 +773,8 @@ describe('效果 start_quest 與條件 quest（DATA 14.3、14.10）', () => {
     const r = resolve(g, [['start_quest', 'fx_lian']])
     expect(r.errors).toEqual([])
     expect(r.changes).toEqual([])
-    expect(r.clamps.map((c) => c.notice).join()).toMatch(/開頭的條件還沒有成立/)
-    expect(startBlock(g.k, g.state, 'fx_lian')).toMatch(/開頭的條件還沒有成立/)
+    expect(r.clamps.map((c) => c.notice).join()).toMatch(/還沒有發生過/)
+    expect(startBlock(g.k, g.state, 'fx_lian')).toMatch(/還沒有發生過/)
     flag(g, 'fx_lian_gate')
     expect(startBlock(g.k, g.state, 'fx_lian')).toBeNull()
     run(g, [['start_quest', 'fx_lian']])
@@ -889,21 +899,22 @@ describe('存檔與讀檔（DATA 14.10）', () => {
     expect(questOf(g.state, 'fx_lian')?.status).toBe('active')
     expect(g.load(snap)).toBeNull()
     expect(questOf(g.state, 'fx_lian')).toBeNull()
-    const h = rig({ quests: Array.from({ length: 3 }, (_, i) => quest({ id: `fx_r${i}`, repeatable: true, start: { kind: 'auto' }, exclusive: undefined })) })
-    for (let i = 0; i < 70; i++) {
+    const h = rig({
+      quests: Array.from({ length: 3 }, (_, i) => quest({ id: `fx_r${i}`, repeatable: true, start: { kind: 'auto' }, exclusive: undefined })),
+      extra: [{ id: 'small', content: { story_rule: [{ id: 'default', log_max: 5 }] } } as unknown as ContentPack],
+    })
+    for (let i = 0; i < 4; i++) {
       for (let j = 0; j < 3; j++) {
         const id = `fx_r${j}`
         run(h, [['start_quest', id]])
-        const s = h.state.ext.quest as { active: Rec; done: Rec }
+        const s = clone(h.state.ext.quest as { active: Rec; done: Rec })
         delete s.active[id]
         s.done[id] = { ending: 'good', day: 1, picks: {} }
-        h.state.ext.quest = clone(s)
+        h.state.ext.quest = s
       }
     }
     const log = (h.state.ext.quest as { log: Array<{ seq: number }> }).log
-    expect(log).toHaveLength(200)
-    expect(log[0]!.seq).toBe(11)
-    expect(log[199]!.seq).toBe(210)
+    expect(log.map((x) => x.seq)).toEqual([8, 9, 10, 11, 12])
   })
 })
 
@@ -982,7 +993,7 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
     const posts = boardPosts(g.k, g.state, here)
     expect(posts).toEqual([{ quest: 'oth_post', text: '找人幫忙搬貨', district: 'd_old', since: 1440 + 9 * 60 }])
     // 寫了 block 的貼文只出現在那一塊
-    expect(boardPosts(g.k, g.state, { district: 'd_old', block: 'blk_home' }).map((p) => p.quest)).toEqual(['oth_post', 'oth_b'])
+    expect(boardPosts(g.k, g.state, { district: 'd_old', block: 'blk_home' }).map((p) => p.quest)).toEqual(['oth_b', 'oth_post'])
     expect(boardPosts(g.k, g.state, { district: 'd_nowhere' })).toEqual([])
     // 開了頭就撤下
     g.state.ext.quest = { active: { oth_post: { since: 0, via: 'board', nodes: {}, picks: {}, clocks: {}, picked: {} } }, done: {}, closed: {}, log: [], counter_log: [], orphans: [] }

@@ -698,6 +698,8 @@ export function questWarnings(k: Kernel): string[] {
     // 寫了別條線的前綴的旗標（W86）
     for (const f of [...c.writes].sort()) {
       const fp = flagPrefix(rules, f)
+      // 傳奇的世界旗標（end_、lg_）誰的結局都可以寫（DATA 14.7「世界旗標」）
+      if (prefixOf(rules, f)?.line === 'legend') continue
       if (fp !== undefined && own !== undefined && fp !== own) out.push(`${at}寫了別條線前綴（${fp}）的旗標 ${f}（線的旗標應該用自己的前綴 ${own}；DATA 14.7）。`)
     }
     // 讀了沒有人寫的旗標

@@ -95,7 +95,7 @@ function platesFor(k: Kernel, m: MechUnit, points: number): Need[] {
 }
 
 /** 這個地方能不能做這件事：回傳原因；做得到是 null。 */
-function placeBlock(k: Kernel, state: GameState, m: MechUnit, service: Service, here: Service[]): string | null {
+function placeBlock(m: MechUnit, service: Service, here: Service[]): string | null {
   if (!here.includes(service)) {
     return service === 'rack' ? '自己修要在家裡的整備架（住處有一間房是車庫）。' : service === 'factory' ? '要在原廠的整備庫。' : '要到修車廠或整備坑。'
   }
@@ -128,7 +128,7 @@ function column(k: Kernel, state: GameState, m: MechUnit, how: 'self' | 'shop', 
   const filled = fillNeeds(k, state, needs)
   const check = how === 'self' && points > 0 ? planCheck(k, state, by, 'mechanics', checkDc(k, state, m.grade), ['repair']) : null
   const minutes = chunks * hours * MINUTES_PER_HOUR
-  const block = pre ?? placeBlock(k, state, m, service, here) ?? moneyBlock(state, money, pay, '修理費') ?? (filled.missing.length ? missingText(filled.missing) : null)
+  const block = pre ?? placeBlock(m, service, here) ?? moneyBlock(state, money, pay, '修理費') ?? (filled.missing.length ? missingText(filled.missing) : null)
   return { how, service, points, money, plates: needs.length, parts: filled.filled, minutes, check: check ? { ...check, rolls: chunks } : null, block }
 }
 
@@ -279,7 +279,7 @@ function overhaulColumn(k: Kernel, state: GameState, m: MechUnit, how: 'self' | 
   const filled = fillNeeds(k, state, overhaulNeeds(k, m, points))
   const days = how === 'self' ? rules.overhaul.days_self : rules.overhaul.days_shop
   const check = how === 'self' ? planCheck(k, state, by, 'mechanics', checkDc(k, state, m.grade), ['repair', 'overhaul']) : null
-  const block = pre ?? placeBlock(k, state, m, service, here) ?? moneyBlock(state, money, pay, '大修費') ?? (filled.missing.length ? missingText(filled.missing) : null)
+  const block = pre ?? placeBlock(m, service, here) ?? moneyBlock(state, money, pay, '大修費') ?? (filled.missing.length ? missingText(filled.missing) : null)
   return { how, service, points, repair, weapons, money, parts: filled.filled, scraps: filled.scraps, minutes: days * 1440, check, block }
 }
 

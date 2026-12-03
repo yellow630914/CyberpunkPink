@@ -2,7 +2,7 @@
 // CRAFTING 15.2、15.3；ITEMS 14.6；工單 M6-mech-garage。純函式（不改狀態）。
 
 import type { ActorId, AttrId, CheckRoll, GameState, Kernel } from '../../core'
-import { checkParts, checkPassChance, dcFor, formatAmount, rollCheck, toMinutes, weeklyRule } from '../../core'
+import { checkParts, checkPassChance, dcFor, formatAmount, rollCheck, syncRuleOf, toMinutes, weeklyRule } from '../../core'
 import type { Service } from './garage_rules'
 import { SERVICES } from './garage_rules'
 import { serviceHere } from './carry'
@@ -99,6 +99,22 @@ export function planCheck(k: Pick<Kernel, 'content' | 'stats'>, state: GameState
 /** 擲一次（骰面從存檔的亂數導出；purpose 不同骰面就不同；報告要多一筆 rng 變更）。 */
 export function rollOnce(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, by: ActorId, skill: string, dc: number, purpose: string, tags: string[], reroll = 0): CheckRoll {
   return rollCheck(k.stats, state, { actor: by, attr: attrOfSkill(k, skill), skill, dc, purpose, tags, reroll })
+}
+/** 同步檢定（W6、W15）：主角用基本功 sync；夥伴與名冊成員的同步是機師路數的階，把基本功的差補上。 */
+export function planSync(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, by: ActorId, dc: number, tags: string[], sync: number): CheckPlan | null {
+  const a = state.actors[by]
+  if (!a) return null
+  const skill = syncRuleOf(k.content).skill
+  const parts = checkParts(k.stats, state, by, { attr: attrOfSkill(k, skill), skill, tags }, [{ label: '機師路數', value: sync - (a.skills[skill] ?? 0), source: 'situation' }])
+  const bonus = parts.reduce((s, p) => s + p.value, 0)
+  return { by, skill, dc, bonus, chance: checkPassChance(bonus, dc) }
+}
+
+/** 擲同步（骰面照 purpose 導出）。 */
+export function rollSync(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, by: ActorId, dc: number, purpose: string, sync: number, tags: string[] = ['sync']): CheckRoll {
+  const a = state.actors[by]
+  const skill = syncRuleOf(k.content).skill
+  return rollCheck(k.stats, state, { actor: by, attr: attrOfSkill(k, skill), skill, dc, purpose, tags, situation: [{ label: '機師路數', value: sync - (a?.skills[skill] ?? 0), source: 'situation' }] })
 }
 export const passed = (r: CheckRoll): boolean => r.degree === 'critical' || r.degree === 'success'
 

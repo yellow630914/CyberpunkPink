@@ -47,3 +47,9 @@ M6-quest（M6-core-seams 已做完）。
 ## 完成時回報
 
 改了哪些檔、測試結果、`netfight` 用的入口（或為什麼沒做）、`placeMatch` 對不到的 `at` 種類、DATA 14.4 要補的（`text`、`grade` 欄位）。
+
+## 總指揮補充（使用者 2026-12-03 的裁決：M6-sites）
+
+- 這一張和 M6-sites-core 同一步：核心的 `placeMatch` 在這一步之後會認 `site`（含 `floor`）、`area`、`net` 的固定子網與群落。這一張照常呼叫 `placeMatch`，**不要**把 `site`、`area` 寫死成到不了，也不要自己判斷那幾種；`site`／`area` 的測試不用寫（M6-sites 補）。
+- 格子的「任務：…」：`block`、`bridge` 的任務點只在街區地圖上列（`isStreetMapKind(ctx.map.kind)`；dev/adr/0021 文末 W95：人在要地、委託、網內時 `state.location` 還是門外的街區，不擋的話每一層都會冒出街區的任務）。驗收多一條：開著委託的地圖時，那塊街區的任務點不列。
+- `at.marker`（W94）、`QuestPlace` 的 `site`／`area`／`net`／`floor` 與回報點的標法：M6-sites 補（改 quest 的幾行），這一張不做。

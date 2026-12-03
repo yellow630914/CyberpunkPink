@@ -46,3 +46,11 @@ M6-core-seams。
 ## 完成時回報
 
 改了哪些檔、測試結果、效果的位置參數表（附在回報，總指揮同步進 DATA 14.6）、`rep` 的階怎麼換成數字、DATA 14 與實作不一致的地方。
+
+## 做完了（2026-12-03，cpp-feature 角色）
+
+- 新功能 `quest`（`engine/src/features/quest/`：`model.ts`、`convert.ts`、`counters.ts`、`start.ts`、`check.ts`、`views.ts`、`index.ts`），掛進 `engine/src/features/index.ts`（排在 `awayFeature` 之後，也就是 director、npcs、commission、opinion 之後）。
+- 內容種類 `quest`、`story_rule`、`counter`（都 `overridable`）；效果 `counters`、`start_quest`（`ai: false`）；條件 `quest`、`hour_range`；`state.ext.quest`；`game.new`、`save.loaded`、`time.passed`（每天 08:00 記牆報貼文第一次成立的時間）三個掛鉤；`Feature.warnings`；三個視圖 `questLog`、`boardPosts`、`questMarkers`。
+- 改的檔：上面七個新檔、`engine/src/features/index.ts`、`engine/tests/features/M6-quest.test.ts`（新，73 個測試）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 補 `counters`、`start_quest`）、dev/invariants.md 第 950～969 條。
+- 沒動核心；沒有 import 別的 L6；沒有匯入任何任務線內容（測試自帶假資料，地點只用 block、bridge、npc）。
+- 設計上的暫定讀法與 DATA 14 不一致的地方、位置參數表、給 M6-quest-run／start／legend 的留項，見回報。

@@ -132,8 +132,9 @@ export function stateFor(now: number, max: number): MechState {
 export const STATE_NAME: Record<MechState, string> = { intact: '完好', damaged: '受損', heavy: '重損', wrecked: '損毀' }
 
 /** 欠整備費對機體耐久上限的削減（ITEMS 14.6、COMBAT_SYSTEM 9.4：欠一週 −5、最多 −15；數字在規則表 owed_cut、owed_max）。 */
-export const upkeepCut = (owed: number, rule: { owed_cut: number; owed_max: number } = { owed_cut: 5, owed_max: 15 }): number =>
-  0 - Math.min(rule.owed_max, rule.owed_cut * Math.max(0, owed))
+export const upkeepCutBy = (owed: number, rule: { owed_cut: number; owed_max: number }): number => 0 - Math.min(rule.owed_max, rule.owed_cut * Math.max(0, owed))
+/** 預設的數字（每週 −5、最多 −15）；規則表有改的用 upkeepCutBy。 */
+export const upkeepCut = (owed: number): number => upkeepCutBy(owed, { owed_cut: 5, owed_max: 15 })
 
 const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 
