@@ -957,7 +957,7 @@
 | `ap` | 開火的行動點（1～6 的整數）；沒寫照原型 |
 | `price`、`legal` | 價錢；合法一律違禁 |
 
-機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）。數字都暫定。
+機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。數字都暫定。
 
 存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
 
