@@ -1,0 +1,114 @@
+// L6 功能：深海（M6-deep；CYBERSPACE 8.6 節、8.1 節；NETRUNNING 第 7 節；DATA 第 10 節；dev/adr/0021 第十節、W64～W70；dev/work/M6-deep.md）。
+//
+// 一趟潛水：從牆進來 → 海域 d8 與海況 d8 → 每個海域兩層（第一層外圍、第二層中心；最後一場是首領）→ 海流與浮點 → 三選一（上浮、跟著海流往下、去群落）。
+// 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。不做：八種地形（M6-deep-seas）、更深的地方（沉溺 100 以上的中間人）。
+//
+// 接上核心的地方：
+//   內容  deep_rule（規則表，overridable，id: default：region、fragment_share、axis_share、float_layer1、calm_at、down_sink、habit_days、colony_sink、dream_foe、bosses、states、sediment、grade_by_depth）、
+//         deep_sea（海域，overridable，八個各一筆：name、axis、terrain、sediment、habit、creatures；terrain 這一張只收格式）
+//   效果  deep_sediment（ai: false，只有內建的來源收）：站的這一格擲一份沉積（deep 的 net_region 的檔案庫表只有這一列）
+//   活動  deep（order 52）：進行中 = state.ext.deep.run 在；start 收 { from: 'wall' }（wreck 過牆之後發）
+//   狀態  state.ext.deep：形狀見 model.ts
+//   放行  活動 deep 自己的清單見 trip.ts 的 DEEP_ALLOW；潛入（dive）進行中放行 commit:deep.、colony.start、commit:colony.；網內的一趟（netrun）進行中放行 commit:deep.
+//   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
+//         report.before（記地圖、第幾層；漲潮事件多給的沉溺）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
+//         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
+//   條件  不登記
+// 報告（kind netrun）：deep.sea（進一個海域）、deep.choice（三選一）、deep.surface（浮點上浮）、deep.end（這一趟結束）。
+// 對外：deepView、optionsOf／choiceDraft／floatDraft／useDeep、rollSediment、pickFoe／foeRefOf、seaOpen／seasLeft、readDeep、deepRules。
+
+import type { Feature, GameState, Kernel } from '../../core'
+import { ContentError } from '../../core'
+import { bossDrop, calmMod, onAttack, onBattleStart, onSinkBefore } from './battle'
+import { foeRefOf } from './foes'
+import {
+  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, readDeep, seasOf,
+} from './model'
+import { registerSediment } from './sediment'
+import { DEEP_ALLOW, afterReport, beforeReport, finishRequest, onActivityEnd, startTrip, usesOf } from './trip'
+import { SEDIMENT_EFFECT } from './model'
+
+export { deepView } from './view'
+export type { DeepView } from './view'
+export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, floatBlock, floatDraft, optionsOf, useDeep } from './trip'
+export type { ChoiceId, ChoiceOption } from './trip'
+export { axisWeights, fragmentPool, foeRefOf, pickBoss, pickFoe } from './foes'
+export { calmCount, rollSediment, sedimentCount } from './sediment'
+export { fragmentsAll, fragmentsOpen, netrunSetup, rollSea, seaOpen, seasLeft, sourceAllowed } from './seas'
+export {
+  ACTIONS as DEEP_ACTIONS, ACT_DEEP as DEEP_ACTIVITY, ATTACKED as DEEP_ATTACKED, DEFAULT_DEEP, DEFAULT_REGION as DEEP_DEFAULT_REGION, DEFEAT_EVENT as DEEP_DEFEAT_EVENT, EXT as DEEP_EXT,
+  ORIGIN_BY as DEEP_ORIGIN, RULE_KIND as DEEP_RULE_KIND, SEA_KIND as DEEP_SEA_KIND, SEDIMENT_EFFECT as DEEP_SEDIMENT_EFFECT, USES as DEEP_USES, axisOf as deepAxisOf, deepChange, deepRuleProblems,
+  deepRules, deepSeaProblems, gradeAt as deepGradeAt, readDeep, seaById as deepSeaById, seasOf as deepSeas,
+} from './model'
+export type { BossKind, DeepLast, DeepRules, DeepRun, DeepSea, DeepState, EndHow, StateEffects, StateRow } from './model'
+
+type AnyHook = (name: string, owner: string, fn: (payload: never) => unknown) => void
+
+export const deepFeature: Feature = {
+  id: OWNER,
+  install(kernel) {
+    const k = kernel as Kernel
+    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: deepRuleProblems })
+    k.content.defineKind({ kind: SEA_KIND, owner: OWNER, overridable: true, validate: deepSeaProblems })
+    registerSediment(k, OWNER)
+
+    // ---- 活動 deep：一趟潛水 ----
+    k.activity.define({
+      kind: ACT_DEEP, owner: OWNER, order: 52,
+      active: (state) => {
+        const r = readDeep(state).run
+        return r ? { id: r.id, label: `深海（第 ${r.depth} 個海域）` } : null
+      },
+      allow: [...DEEP_ALLOW],
+      reason: () => '你還在深海裡，要先上浮。',
+      start: (kk, state, setup, origin) => startTrip(kk as Kernel, state, setup, origin),
+    })
+    // 潛入（dive）進行中：深海的報告、去群落的入口要放行（過牆的 deep.start wreck 已經放行；這裡放行也無害）
+    k.activity.allow(ACT_DIVE, 'commit:deep.', OWNER)
+    k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
+    k.activity.allow(ACT_DIVE, 'colony.start', OWNER)
+    k.activity.allow(ACT_DIVE, 'commit:colony.', OWNER)
+    // 網內的一趟（netrun）進行中：站上浮點上浮的報告
+    k.activity.allow(ACT_NETRUN, 'commit:deep.', OWNER)
+
+    // ---- netrun 宣告的掛點（只認名字與格式，不 import） ----
+    const on = k.hooks.on.bind(k.hooks) as unknown as AnyHook
+    on('netrun.foe_ref', OWNER, ((p: Parameters<typeof foeRefOf>[1]) => foeRefOf(k, p)) as never)
+    on('netrun.finish_request', OWNER, (({ state, run }: { state: GameState; run: { map: string; origin: { by: string } } }) => finishRequest(state, run)) as never)
+    k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => onActivityEnd(k, state, kind, origin, outcome))
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(k, state, draft))
+    k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(state, report))
+
+    // ---- 戰鬥 ----
+    k.battle.on('battle.start', OWNER, ({ run }) => onBattleStart(k, run))
+    k.battle.on('attack.after', OWNER, ({ run, attacker }) => onAttack(run, attacker))
+    k.battle.on('sink.before', OWNER, ({ run, unit, amount, out }) => onSinkBefore(run, unit, amount, out))
+    k.battle.modifier(OWNER, (q) => calmMod(q as never))
+    k.battle.onEnd(OWNER, ({ state, battle, outcome }) => bossDrop(k, state, battle, outcome))
+
+    // ---- 浮點 ----
+    k.grid.usesOf(OWNER, (ctx, marker) => usesOf(k, ctx, marker))
+  },
+
+  ready(kernel) {
+    const k = kernel as Kernel
+    const problems: string[] = []
+    const rules = deepRules(k)
+    const items = k.content.hasKind(ITEM_KIND)
+    const enemies = k.content.hasKind(ENEMY_KIND)
+    rules.sediment.forEach((row, i) => {
+      if (items) for (const id of row.items ?? []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}：sediment[${i}] 的物品 ${id} 不在內容裡`)
+    })
+    if (enemies) {
+      for (const [kind, list] of Object.entries(rules.bosses)) for (const id of list) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}：bosses.${kind} 的敵人 ${id} 不在內容裡`)
+      for (const sea of seasOf(k)) for (const id of sea.creatures ?? []) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${SEA_KIND}/${sea.id}：creatures 的敵人 ${id} 不在內容裡`)
+    }
+    if (items) {
+      for (const sea of seasOf(k)) {
+        for (const id of Array.isArray(sea.sediment) ? sea.sediment : sea.sediment ? [sea.sediment] : []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${SEA_KIND}/${sea.id}：sediment 的物品 ${id} 不在內容裡`)
+      }
+    }
+    if (!k.effects.has(SEDIMENT_EFFECT)) problems.push(`效果 ${SEDIMENT_EFFECT} 沒有登記`)
+    if (problems.length) throw new ContentError(problems)
+  },
+}
