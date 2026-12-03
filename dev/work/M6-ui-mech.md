@@ -33,3 +33,6 @@ M6-mech、M6-mech-enemy、M6-construct（M6-mech-counter 的快駭由既有的�
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎缺的 view 欄位、UI 第 4、5 節要補的畫面說明。
+
+## 總指揮補充（M6-core-hull 完成後）
+- 機體的拍子一律記成 tag `hull`；`hull.mount`、`hull.end` 只是同名掛點。畫面讀 `tag: 'hull'`，用 `data.mount`／`data.end` 分辨（`end: 'break'` 是損毀）。

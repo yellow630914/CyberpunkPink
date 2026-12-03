@@ -37,3 +37,6 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、`placeMatch` 每一種地方查到的表示法（M6-quest-run 要照這個寫）、ADR 0021 做不到的地方（寫進 0021 文末「實作補記：M6-core-seams」）。
+
+## 總指揮補充（M6-core-hull 完成後）
+- 存檔格式檢查 `battleProblems`（core/state/coreChanges.ts）補 `hull`（耐久、`saved` 的形狀），用 core 匯出的 `hullInitProblems`／`hullPatchProblems`。
