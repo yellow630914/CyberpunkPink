@@ -14,7 +14,7 @@
 import type { Change, GameState, GridUse, Kernel, MapInstance, Origin, ReportDraft, UnitRef } from '../../core'
 import { ActionBlocked, Sheet, clone, closeMap, effectCtx, isRecord, seedRand, sightOf, toMinutes } from '../../core'
 import { bestTier } from './checks'
-import { draft, loginTriggers } from './common'
+import { draft, loginTriggers, tracedOf } from './common'
 import type { AffixFx, DigInfo, NetAffix, NetExt, NetFacility, NetRegion, NetRun, NetrunRules } from './model'
 import { ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MODE, OWNER, TRACE, netExt, netExtChange, nodeAt, readRun, runChange } from './model'
 import { moverChanges } from './patrol'
@@ -24,7 +24,7 @@ import { layerLabel, partyOf } from './start'
 import type { Parsed } from './start'
 
 /** 每一趟自己的設定：再進去時照這一趟新給的，不照生成時留下的。 */
-const PER_RUN_KEYS = ['stealth', 'from_backdoor', 'trace', 'seed', 'fx', 'where'] as const
+const PER_RUN_KEYS = ['stealth', 'from_backdoor', 'trace', 'seed', 'fx', 'where', 'traced'] as const
 
 /** 自己去挖的子網的地圖實例的 owner：同一個 site 同一時間只有一份。 */
 export const digOwner = (site: string): string => `${OWNER}:dig:${site}`
@@ -248,6 +248,8 @@ export function reviveDig(k: Kernel, state: GameState, parsed: Parsed, origin: O
   const found = regionOf(k, setup.region)
   if ('problem' in found) throw new ActionBlocked(found.problem)
   const region = found.region
+  // 這一趟有沒有追蹤度（M6-trace-scope）：自己去挖的一趟只有 setup.traced 明寫才有；沒有的話追蹤度的起點、從上次的一半起算、被定位之後的加強都不適用
+  const traced = tracedOf(ACT_NET, origin, setup)
   // 從後門進來：要是這座留著後門的那一層
   let layer = 0
   if (parsed.fromBackdoor) {
@@ -260,14 +262,14 @@ export function reviveDig(k: Kernel, state: GameState, parsed: Parsed, origin: O
 
   // 追蹤度：後門是 0；否則敵對值分段的起始值（加詞條）與上次離開時的一半取高的
   const fromParty = k.stats.hasStat('net_trace_start') ? partyOf(state).reduce((s, a) => s + k.stats.stat(state, a, 'net_trace_start'), 0) : 0
-  const half = Math.floor(Math.max(0, net.left.trace) * rules.revisit_trace)
+  const half = traced ? Math.floor(Math.max(0, net.left.trace) * rules.revisit_trace) : 0
   const first = traceStartOf([hostilityStart(k, state, typeof setup.faction === 'string' ? setup.faction : undefined), parsed.trace, dig.fx.trace_start ?? 0], (parsed.fx.trace_start ?? 0) + fromParty)
-  const traceStart = parsed.fromBackdoor ? 0 : Math.max(first, half)
+  const traceStart = !traced || parsed.fromBackdoor ? 0 : Math.max(first, half)
 
   // 留著的那一份：回到起點的巡邏、被定位過的多一個雜兵、這一趟的追蹤度門檻重新算
   const next = clone(net)
   const nextDig = next.dig!
-  const wasLocated = net.left.located === true
+  const wasLocated = traced && net.left.located === true
   delete next.left
   nextDig.visits += 1
   next.wiped = {}
@@ -309,7 +311,7 @@ export function reviveDig(k: Kernel, state: GameState, parsed: Parsed, origin: O
   const goal = { kind: 'clear' }
   const run: NetRun = {
     id, kind: ACT_NET, origin: clone(origin), region: region.id, grade: next.grade, ...(next.faction ? { faction: next.faction } : {}),
-    map: inst.id, layers, layer, round: 0, goal, setup, loot: [], peak: Math.max(0, traceStart), entered: [],
+    map: inst.id, layers, layer, round: 0, goal, setup, loot: [], ...(traced ? { traced: true as const } : {}), peak: Math.max(0, traceStart), entered: [],
   }
   // 站到那一層的入口，看得到周圍
   const def = inst.gen.map.sheets.find((s) => s.id === sheetId)!
@@ -323,7 +325,7 @@ export function reviveDig(k: Kernel, state: GameState, parsed: Parsed, origin: O
     { op: 'uid', advance: 1 },
     { op: 'map.sheet', map: inst.id, sheet: sheetId, seen: rows.map((r) => r.join('')) },
     { op: 'map.at', to: { map: inst.id, sheet: sheetId, x: entry[0], y: entry[1] } },
-    ...(region.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: inst.id, set: traceStart } as Change] : []),
+    ...(traced && region.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: inst.id, set: traceStart } as Change] : []),
     ...moverChanges({ map: inst.id }, next, next.patrols.filter((p) => !p.gone)),
     netExtChange(state, inst.id, next),
     runChange(run),

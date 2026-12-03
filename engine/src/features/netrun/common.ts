@@ -3,7 +3,7 @@
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { clone, modeOf } from '../../core'
 import type { NetRegion, NetRun } from './model'
-import { DEFAULT_REGIONS, NET_MODE, ROUTE_PREFIX } from './model'
+import { ACT_FACE, DEFAULT_REGIONS, NET_MODE, ROUTE_PREFIX, TRACED_ORIGINS } from './model'
 import { netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { layerLabel, partyOf, setupOf } from './start'
@@ -49,14 +49,35 @@ export const isRouteSheet = (sheet: string | undefined): boolean => typeof sheet
 export const onRoute = (run: Pick<NetRun, 'fixed' | 'layers' | 'layer'>): boolean => run.fixed !== undefined && isRouteSheet(run.layers[run.layer])
 
 /**
- * 這一趟現在這一層用的區：開始時整筆給的（run.setup.region 是物件）用它自己的，否則照 id 找資料與內建的（找不到退回內建的 subnet）。
- * 固定子網前面接的路線上，用路線的區（setup.route_region；壓力條照它：深海是沉溺）。
+ * 這一趟有沒有追蹤度（使用者 2026-12-03 裁決，M6-trace-scope）：委託的內海段（活動 face.net 或 origin.by 是 commission）、沉船帶（origin.by 是 wreck），
+ * 或設定明寫 traced: true。開始時決定一次，記在 run.traced。
  */
-export function runRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
+export function tracedOf(kind: string, origin: { by: string }, setup: Record<string, unknown>): boolean {
+  return kind === ACT_FACE || TRACED_ORIGINS.includes(origin.by) || setup.traced === true
+}
+
+/** 這一趟現在這一層用的區的原始規則（不看這一趟有沒有追蹤度）：整筆給的用它自己的，否則照 id 找；固定子網前面接的路線用路線的區。 */
+function rawRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
   const routeRegion = onRoute(run) && typeof run.setup.route_region === 'string' ? run.setup.route_region : undefined
   const found = regionOf(k, routeRegion ?? (run.setup.region !== undefined && typeof run.setup.region === 'object' ? run.setup.region : run.region))
   return 'region' in found ? found.region : clone(DEFAULT_REGIONS.subnet!)
 }
+
+/**
+ * 這一趟現在這一層用的區：開始時整筆給的（run.setup.region 是物件）用它自己的，否則照 id 找資料與內建的（找不到退回內建的 subnet）。
+ * 固定子網前面接的路線上，用路線的區（setup.route_region；壓力條照它：深海是沉溺）。
+ * 追蹤度只在有追蹤度的一趟有（run.traced）：沒有的一趟，pressure: 'trace' 的區一律當成 pressure: 'none'（不開量表、不發門檻、不加巡邏、不定位、
+ * 閘門 DC 不 +2、拔線表不看追蹤度）——所以追蹤度的判斷全部讀這一個函式的 pressure，不另外看 run.traced。
+ */
+export function runRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
+  const region = rawRegion(k, run)
+  if (region.pressure !== 'trace' || run.traced === true) return region
+  const { pursuit: _pursuit, unplug_trace: _unplug, ...rest } = region
+  return { ...rest, pressure: 'none' }
+}
+
+/** 這一趟的區本來有追蹤度的壓力條、但這一趟沒有追蹤度（自己去挖的子網、非委託的固定子網）。 */
+export const untracedRun = (k: Pick<Kernel, 'content'>, run: NetRun): boolean => run.traced !== true && rawRegion(k, run).pressure === 'trace'
 
 /** 現在這一層的名字。 */
 export function layerName(run: NetRun): string {

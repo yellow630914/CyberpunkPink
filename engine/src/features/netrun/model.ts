@@ -28,6 +28,14 @@ export const ROUTE_PREFIX = 'route_'
 /** 網內的戰場（核心的 battle_mode）。 */
 export const NET_MODE = 'net'
 
+/**
+ * 有追蹤度的一趟（使用者 2026-12-03 裁決，M6-trace-scope）：只有委託的內海段（活動 face.net，origin.by 是 commission）與沉船帶（origin.by 是 wreck），
+ * 或 setup 明寫 traced: true。其餘的 pressure: 'trace' 區（自己去挖的子網、非委託的固定子網）這一趟一律當成沒有追蹤度（等同 pressure: 'none'）。
+ */
+export const TRACED_ORIGINS: readonly string[] = ['commission', 'wreck']
+/** 訊號死角在版面上的名字（放成休息點那一種格子，netrun 靠 ext.net.blind 認它；CYBERSPACE 8.1 節） */
+export const BLIND_NAME = '訊號死角'
+
 export type Rank = 'minion' | 'elite' | 'boss'
 export const RANKS: readonly Rank[] = ['minion', 'elite', 'boss']
 export type Range2 = [number, number]
@@ -260,6 +268,13 @@ export interface NetrunRules {
   backdoor_clear: number
   /** 自己去挖的每一層檔案庫多幾個（沒有委託的目標：8.3 節「每一層的檔案庫多一個」） */
   dig_archive_plus: number
+  // ---- 訊號死角（M6-trace-scope；CYBERSPACE 8.1 節）：只有有追蹤度的一趟才生成 ----
+  /** 每一層生成一個訊號死角的機會（0～1；骰面由種子、層固定，不碰生成器的亂數） */
+  blind_spot_chance: number
+  /** 停在訊號死角上一個探索回合（動作「躲一下」）追蹤度減多少 */
+  blind_spot_trace: number
+  /** 被定位（倒數中）時用，倒數另外延後幾個探索回合 */
+  blind_spot_delay: number
 }
 
 export const DEFAULT_RULES: NetrunRules = {
@@ -269,6 +284,7 @@ export const DEFAULT_RULES: NetrunRules = {
   patrol_every: 3, patrol_route: [3, 5], patrol: [['elite'], ['minion', 'minion']], patrol_t1: 1,
   lose_max: 3, load_mult: [1, 1.22, 1.49, 1.82, 2.22], master_path: 'netrunner', talk_skills: ['negotiate'], admin_skills: ['interface'], hack_skills: ['interface'],
   round_minutes: 5, keep_days: 7, revisit_trace: 0.5, located_foe_plus: 1, leave_hostility: 20, leave_hostility_max: 5, located_hostility: 5, backdoor_clear: 0.5, dig_archive_plus: 1,
+  blind_spot_chance: 0.34, blind_spot_trace: 10, blind_spot_delay: 1,
 }
 
 // ---- 設定與狀態 ----
@@ -346,6 +362,8 @@ export interface NetRun {
   setup: Record<string, unknown>
   /** 這一趟拿到的東西（檔案庫與目標；帶出去才算數） */
   loot: LootEntry[]
+  /** 這一趟有追蹤度（開始時決定、存檔帶著；沒有是 undefined）：委託的內海段、沉船帶、或 setup.traced。沒有的話，pressure: 'trace' 的區也當成沒有追蹤度（common.ts 的 runRegion） */
+  traced?: true
   /** 追蹤度最高到過多少 */
   peak: number
   /** 被定位之後還剩幾個探索回合；沒有被定位是沒有這個欄位 */
@@ -443,6 +461,8 @@ export interface NetExt {
   used: Record<string, string[]>
   /** 閘門已經開了的圖（破解、憑證、後門鑰匙；守著它的遭遇還在） */
   opened: string[]
+  /** 訊號死角（M6-trace-scope）：圖的 id → 那一層的訊號死角的標記 id（版面上是休息點那一種格子）。用過的記在 used。沒有追蹤度的一趟沒有這一項 */
+  blind?: Record<string, string[]>
   /** 留下的後門：圖的 id（下次可以直接從那一層進來，追蹤度從 0 起算）。只有自己去挖的子網有 */
   backdoors: string[]
   /** 自己去挖的子網記的東西（沒有是委託或迷宮館那種一次用完的） */
@@ -673,12 +693,14 @@ export function unplugTraceProblems(v: unknown): string[] {
 
 type NumericRule = 'decay' | 't1' | 't2' | 't3' | 'locate_rounds' | 'gate_t1_dc' | 'unpinned_rounds' | 'download_turns' | 'plant_turns' | 'download_trace' | 'admin_trace' | 'fail_trace' | 'wipe'
   | 'patrol_every' | 'patrol_t1' | 'lose_max' | 'round_minutes' | 'keep_days' | 'located_foe_plus' | 'leave_hostility' | 'leave_hostility_max' | 'located_hostility' | 'dig_archive_plus'
-export const RATIO_RULES = ['revisit_trace', 'backdoor_clear'] as const
+  | 'blind_spot_trace' | 'blind_spot_delay'
+export const RATIO_RULES = ['revisit_trace', 'backdoor_clear', 'blind_spot_chance'] as const
 export const NUMERIC_RULES: Array<[NumericRule, number, number]> = [
   ['decay', 0, 20], ['t1', 1, 100], ['t2', 1, 100], ['t3', 1, 100], ['locate_rounds', 1, 20], ['gate_t1_dc', 0, 10], ['unpinned_rounds', 0, 5],
   ['download_turns', 1, 10], ['plant_turns', 1, 10], ['download_trace', 0, 20], ['admin_trace', 0, 20], ['fail_trace', 0, 30], ['wipe', 0, 30],
   ['patrol_every', 1, 20], ['patrol_t1', 0, 3], ['lose_max', 0, 6],
   ['round_minutes', 0, 120], ['keep_days', 1, 60], ['located_foe_plus', 0, 3], ['leave_hostility', 1, 100], ['leave_hostility_max', 0, 20], ['located_hostility', 0, 20], ['dig_archive_plus', 0, 3],
+  ['blind_spot_trace', 0, 50], ['blind_spot_delay', 0, 5],
 ]
 export const TEXT_LIST_RULES = ['sneak_skills', 'talk_skills', 'admin_skills', 'hack_skills'] as const
 

@@ -7,12 +7,12 @@ import {
 } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
-import { ACT_FACE, ACT_NET, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, ACT_NET, BLIND_NAME, NET_MODE, OBJECTIVE_KINDS, OWNER, RANKS, TRACE, countsProblems, encounterAfter, gradeOf, isInt, isText, nodeAt, readRun, runChange } from './model'
 import { makePatrol, moverChanges, nextPatrolId } from './patrol'
 import { countsOf, netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { applyHot, digCounts, digPlan, digTraceStart, extraWhite, markTraps, markedTrapChanges, reviveDig, tintColor } from './dig'
-import { loginTriggers } from './common'
+import { loginTriggers, tracedOf } from './common'
 import { entering, sinkRuleOf } from './sink'
 import { buildFixed, fixedBlock, fixedPlan, withFixed } from './fixed'
 
@@ -139,6 +139,7 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
   if (entry === 'dig' && !isText(s.site)) p.push('自己去挖的子網要寫 site（這座子網的鍵）。')
   if (s.fixed !== undefined && !isText(s.fixed)) p.push('fixed 要是固定子網（net_map）的 id。')
   if (s.route !== undefined && typeof s.route !== 'boolean') p.push('route 要是 true 或 false。')
+  if (s.traced !== undefined && typeof s.traced !== 'boolean') p.push('traced 要是 true 或 false（這一趟要不要有追蹤度；委託與沉船帶不用寫）。')
   if (s.route === true && s.fixed === undefined) p.push('route 只能和 fixed（固定子網）一起寫。')
   if (s.fixed !== undefined && entry === 'dig') p.push('固定子網不能自己去挖。')
   if (s.fixed !== undefined && objective && !['pass', 'clear'].includes(objective.kind as string)) p.push('固定子網的目標只能是 pass 或 clear（沒有生成的目標節點）。')
@@ -177,6 +178,8 @@ export const GOAL_NAME = '目標'
 export interface LayerExtra {
   objective?: ObjectiveKind
   controls?: string[]
+  /** 多放一個訊號死角（有追蹤度的一趟才有；M6-trace-scope）：放成休息點那一種格子，名字 BLIND_NAME，排在最後（不動前面放的位置） */
+  blind?: boolean
 }
 
 /** 一層的 spec：密度照區的規則表（委託的階段用 commission 那一組），位置的挑法見 core/grid/gen.ts。目標先放（先寫的先挑位置，放在離入口最遠的那一半）。 */
@@ -204,6 +207,8 @@ export function layerSpec(region: NetRegion, counts: LayerCounts, id: string, na
   const [lo, hi] = counts.trap
   add('net_alarm', [Math.ceil(lo / 2), Math.ceil(hi / 2)], 'link', '警報節點', { hidden: true, trap: true })
   add('net_loop', [Math.floor(lo / 2), Math.floor(hi / 2)], 'link', '迴圈碎片', { hidden: true, trap: true })
+  // 訊號死角（M6-trace-scope）：最後才放，前面的位置不受影響
+  if (extra.blind) add('net_rest', [1, 1], 'any', BLIND_NAME, { apart: 1 })
   return {
     id, name, size: [region.size[0], region.size[1]], carve: [region.carve[0], region.carve[1]], entry: { name: '入口' },
     exit: { kind: 'net_gate', name: last ? '出口' : '閘門' }, places, sight: region.sight,
@@ -266,6 +271,8 @@ export function newNet(region: NetRegion, grade: number, faction?: string): NetE
 export interface BuildOpts {
   sheetId?: (i: number) => string
   notLast?: boolean
+  /** 這一趟有追蹤度（M6-trace-scope）：每一層照 blind_spot_chance 放一個訊號死角 */
+  traced?: boolean
 }
 
 export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: NetrunRules, seed: number, mapId: string, dig?: DigPlan, refHook?: RefHook, opts: BuildOpts = {}): Built {
@@ -294,10 +301,17 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     const layerCounts: LayerCounts = own ? { ...baseCounts, ...clone(own) } : baseCounts
     const counts = dig ? digCounts(layerCounts, dig, rules, i) : layerCounts
     const here = parsed.controls.map((c, n) => ({ c, n })).filter(({ c }) => controlLayer(parsed, c.layer) === i)
-    const spec = layerSpec(region, counts, sheetId, label, last, noFoe, { ...(objective && goalAtLayer === i ? { objective } : {}), controls: here.map(({ n }) => controlNames[n]!) })
+    // 訊號死角：有追蹤度的一趟、每一層照機率放一個（骰面由種子與層固定，不碰生成器的亂數；放不下就不放，不讓整座網生不出來）
+    const blind = opts.traced === true && region.pressure === 'trace' && rules.blind_spot_chance > 0 && randOf(seed, mapId, `blind/${i}`)() < rules.blind_spot_chance
+    const layerExtra: LayerExtra = { ...(objective && goalAtLayer === i ? { objective } : {}), controls: here.map(({ n }) => controlNames[n]!) }
     let result: GenResult
     try {
-      result = generateSheet(spec, seedRand(seed, `${mapId}/layer/${i}`))
+      try {
+        result = generateSheet(layerSpec(region, counts, sheetId, label, last, noFoe, blind ? { ...layerExtra, blind: true } : layerExtra), seedRand(seed, `${mapId}/layer/${i}`))
+      } catch (e) {
+        if (!blind) throw e
+        result = generateSheet(layerSpec(region, counts, sheetId, label, last, noFoe, layerExtra), seedRand(seed, `${mapId}/layer/${i}`))
+      }
     } catch (e) {
       throw new ActionBlocked(`這座網生成不出來（${label}：${(e as Error).message}）。`)
     }
@@ -309,6 +323,9 @@ export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: N
     // 看不到的陷阱（N8）：照生成器的 hidden 記下來，察覺與踩過各自記
     net.traps[sheetId] = result.hidden.filter((h) => h.trap && (h.kind === 'net_alarm' || h.kind === 'net_loop')).map((h) => ({ kind: h.kind as 'net_alarm' | 'net_loop', at: [h.at[0], h.at[1]] }))
     const cells = result.sheet.cells ?? []
+    // 訊號死角：認名字記下標記 id（版面上和休息點是同一種格子）
+    const blinds = cells.filter((x) => x.mark === 'r' && x.name === BLIND_NAME).map((x) => x.id)
+    if (blinds.length) net.blind = { ...(net.blind ?? {}), [sheetId]: blinds }
     // 控制節點：要連到現實的對到那個節點，其餘的（密度表放的）沒有對應
     net.controls[sheetId] = {}
     for (const m of cells.filter((x) => x.mark === 'c')) {
@@ -455,7 +472,9 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
     }
     return merged
   }
-  const built = plan0 ? buildFixed(k, { plan: plan0, region, kind, parsed, rules, seed, mapId, refHook }) : build(region, kind, genParsed, rules, seed, mapId, plan, refHook)
+  // 這一趟有沒有追蹤度（M6-trace-scope）：委託的內海段、沉船帶、或 setup.traced；其餘的 trace 區這一趟當成沒有
+  const traced = tracedOf(kind, origin, isRecord(rawSetup) ? rawSetup : {})
+  const built = plan0 ? buildFixed(k, { plan: plan0, region, kind, parsed, rules, seed, mapId, refHook }) : build(region, kind, genParsed, rules, seed, mapId, plan, refHook, { traced })
   // 第一層用的區（固定子網前面接了路線時是路線的區；壓力條照它）
   const firstRegion = plan0?.route ? plan0.route.region : region
   if (plan) {
@@ -508,20 +527,22 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   if (goal.kind === 'download' && goal.turns === undefined) goal.turns = rules.download_turns
   if (goal.kind === 'plant' && goal.turns === undefined) goal.turns = rules.plant_turns
   const sinkRule = sinkRuleOf(firstRegion)
+  // 這一趟開不開追蹤度的量表：這一區是 trace、而且這一趟有追蹤度
+  const hasTrace = firstRegion.pressure === 'trace' && traced
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    peak: sinkRule ? 0 : Math.max(0, traceStart), entered: [],
+    ...(traced ? { traced: true as const } : {}), peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [],
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
   const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null
   if (sink) run.sink = sink.sink
   const changes: Change[] = [
-    { op: 'uid', advance: 1 }, ...(plan?.dropped ?? []), ...opened.changes, ...(plan ? markedTrapChanges(plan, built.net, opened.id) : []), ...(firstRegion.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: opened.id, set: traceStart } as Change] : []),
+    { op: 'uid', advance: 1 }, ...(plan?.dropped ?? []), ...opened.changes, ...(plan ? markedTrapChanges(plan, built.net, opened.id) : []), ...(hasTrace && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: opened.id, set: traceStart } as Change] : []),
     ...moverChanges({ map: opened.id }, built.net, built.net.patrols as Patrol[]), runChange(run), ...(sink?.changes ?? []),
   ]
   const notes: string[] = []
-  if (parsed.fx.trace_start) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
+  if (parsed.fx.trace_start && hasTrace) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
   if (parsed.fx.skip || parsed.fx.near_core) notes.push('不必從頭探索，直接到了閘門前面。')
   if (parsed.fx.lace_down) notes.push('蕾絲弱了一級。')
   if (parsed.fx.gate_open) notes.push('閘門不用破解。')

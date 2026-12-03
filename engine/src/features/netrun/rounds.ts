@@ -4,16 +4,16 @@
 // 規格：CYBERSPACE 8.1 節（探索回合、巡邏、陷阱的感載）；dev/adr/0018 N5、N6、N8、N24。
 
 import type { Change, GameState, GridPos, Kernel, Launch, ReportDraft, Sheet, TimelineBeat } from '../../core'
-import { attrMod, clone, pointKey, rollCheck, sightOf } from '../../core'
+import { attrMod, clone, pointKey, rollCheck, seedRand, sightOf } from '../../core'
 import { checkBeat, passed, pickOf, rollPicked, skillAttr } from './checks'
-import { decayChanges, draft, roundHook, runRegion, traceRise } from './common'
+import { decayChanges, draft, roundHook, runRegion, traceRise, untracedRun } from './common'
 import { battleLaunch } from './fight'
 import type { NetExt, NetRun, Patrol, TrapState } from './model'
-import { ACT_NET, DEFAULT_TRAP, TRACE, netExtChange, runChange } from './model'
-import { moverChanges, nearPatrols, stepPatrols } from './patrol'
-import { netrunRules } from './rules'
+import { ACT_NET, DEFAULT_TRAP, NET_MODE, TRACE, netExtChange, nodeAt, runChange } from './model'
+import { makePatrol, moverChanges, nearPatrols, nextPatrolId, stepPatrols } from './patrol'
+import { countsOf, netrunRules } from './rules'
 import { stepSink } from './sink'
-import { partyOf, setupOf } from './start'
+import { layerLabel, partyOf, setupOf } from './start'
 
 /** 這一段的工作用的一份：run 與 ext.net 的拷貝，一路改下去。 */
 export interface Work {
@@ -182,6 +182,39 @@ export function loadRoom(k: Kernel, state: GameState, id: string): number {
   return Math.max(0, Math.max(1, cap) - 1 - a.load)
 }
 
+/**
+ * 警報節點在沒有追蹤度的一趟裡叫出一隊巡邏的雜兵（CYBERSPACE 8.1 節警報節點那一列）：加在現在這一層、從離隊伍最遠的地方出發。
+ * 這一區沒有巡邏的（密度表寫 0、寂靜）、單位來源挑不到敵人、圖挑不出路線都不放。回傳有沒有放。
+ */
+function alarmPatrol(k: Kernel, state: GameState, w: Work, out: Out, at: GridPos): boolean {
+  const rules = netrunRules(k)
+  if (countsOf(runRegion(k, w.run), w.run.kind).patrol[1] <= 0 || w.net.dig?.fx.no_patrol) return false
+  const sheet = w.run.layers[w.run.layer]!
+  const graph = w.net.graph[sheet]
+  const source = k.battle.getUnitSource('enemy_pick')
+  if (!graph || !source) return false
+  const seed = state.maps.instances[w.run.map]?.gen?.seed ?? 0
+  const parsed = setupOf(w.run)
+  const name = parsed.layers[w.run.layer]
+  const id = nextPatrolId(w.net)
+  const here = nodeAt(w.net, sheet, at)?.id
+  const patrol = makePatrol({
+    id, sheet, graph, rand: seedRand(seed, `${w.run.map}/alarm/${sheet}/${at.x},${at.y}`), grade: w.run.grade, ...(w.run.faction ? { faction: w.run.faction } : {}), fx: parsed.fx,
+    ...(parsed.color ? { color: parsed.color } : {}), layerName: typeof name === 'string' && name ? name : layerLabel(name, w.run.layer), rules: { ...rules, patrol: [['minion', 'minion']] },
+    seed: `${seed}/${w.run.layer}/${id}/alarm`, ...(here ? { from: here } : {}),
+  })
+  if (!patrol) return false
+  try {
+    for (const ref of patrol.foes) source(ref, { k, state, side: 'foe', mode: NET_MODE, grade: w.run.grade as never, allyCount: partyOf(state).length })
+  } catch {
+    return false
+  }
+  w.net.patrols.push(patrol)
+  w.netDirty = true
+  out.changes.push(...moverChanges(w.run, w.net, [patrol]))
+  return true
+}
+
 /** 踩上一個陷阱（沒看到的、看到了還是踩上去的都一樣；踩過的失效）。 */
 export function springTrap(k: Kernel, state: GameState, w: Work, out: Out, at: GridPos): void {
   const sheetId = at.sheet
@@ -195,6 +228,11 @@ export function springTrap(k: Kernel, state: GameState, w: Work, out: Out, at: G
   out.changes.push({ op: 'map.sheet', map: w.run.map, sheet: sheetId, cells: { [pointKey(at.x, at.y)]: { kind: 'floor' } } })
   out.stop = true
   if (t.kind === 'net_alarm') {
+    // 沒有追蹤度的一趟（自己去挖的子網、非委託的固定子網；M6-trace-scope）：不加追蹤度，只叫出一隊巡邏的雜兵
+    if (untracedRun(k, w.run)) {
+      out.lines.push(alarmPatrol(k, state, w, out, at) ? '踩到了警報節點：巡邏的雜兵被引來了。' : '踩到了警報節點，什麼也沒有被驚動。')
+      return
+    }
     const up = traceRise(k, state, w.run, trap.alarm)
     out.changes.push({ op: 'meter', kind: TRACE, key: w.run.map, delta: up })
     out.lines.push(`踩到了警報節點：追蹤度 +${up}。`)

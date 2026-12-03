@@ -30,11 +30,14 @@ const BUSY = '正在戰鬥，先把這一場打完。'
 /** 這個標記是不是這一趟目標的那一個節點。 */
 export const isGoalNode = (run: NetRun, sheetId: string, marker: Pick<MarkerDef, 'id'>): boolean => run.goal.at?.sheet === sheetId && run.goal.at.id === marker.id
 
-/** 追蹤度加減（這一區沒有追蹤度就沒有）。 */
+/** 追蹤度加減（這一區、這一趟沒有追蹤度就沒有）。 */
 export function traceChanges(k: Kernel, state: GameState, run: NetRun, delta: number): Change[] {
   const d = traceRise(k, state, run, delta)
   return d !== 0 && runRegion(k, run).pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: run.map, delta: d }] : []
 }
+
+/** 追蹤度的一句話：這一趟沒有追蹤度（自己去挖的子網、非委託的固定子網）就是空字串（report 會把空的濾掉）。 */
+const traceLine = (k: Kernel, run: NetRun, text: string): string => (runRegion(k, run).pressure === 'trace' ? text : '')
 
 const usedHere = (net: NetExt, sheetId: string, id: string): boolean => (net.used[sheetId] ?? []).includes(id)
 
@@ -189,7 +192,7 @@ function seizeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '接管'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
-    out.lines.push(ok ? `追蹤度 +${rules.admin_trace}。` : `接管失敗：追蹤度 +${rules.admin_trace + rules.fail_trace}。`)
+    out.lines.push(traceLine(k, w.run, ok ? `追蹤度 +${rules.admin_trace}。` : `接管失敗：追蹤度 +${rules.admin_trace + rules.fail_trace}。`))
   }
   if (!ok) return report(state, w, out, 'seize_fail', `你們沒能接管「${marker.name}」。`, base)
   w.net.controls[sheetId] = { ...(w.net.controls[sheetId] ?? {}), [marker.id]: { ...(w.net.controls[sheetId]?.[marker.id] ?? {}), taken: true } }
@@ -224,7 +227,7 @@ function personDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, shee
   // 快駭不論成敗 +1；交涉失敗 +失敗的數字
   const trace = hack ? rules.admin_trace : ok ? 0 : rules.fail_trace
   const base: Change[] = [rngStep, ...traceChanges(k, state, w.run, trace)]
-  if (trace > 0) out.lines.push(`追蹤度 +${trace}。`)
+  if (trace > 0) out.lines.push(traceLine(k, w.run, `追蹤度 +${trace}。`))
   if (!ok) return report(state, w, out, hack ? 'hack_fail' : 'talk_fail', hack ? `快駭「${marker.name}」沒成功。` : `「${marker.name}」不理你們。`, base)
   w.net.keys = [...w.net.keys, `${sheetId}/${marker.id}`]
   w.netDirty = true
@@ -264,7 +267,7 @@ export function gateDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt,
     ok = passed(roll)
     out.beats.push(checkBeat(k, state, pick, roll, '破解閘門'))
     base.push(rngStep, ...traceChanges(k, state, w.run, rules.admin_trace + (ok ? 0 : rules.fail_trace)))
-    out.lines.push(ok ? `追蹤度 +${rules.admin_trace}。` : `追蹤度 +${rules.admin_trace + rules.fail_trace}。`)
+    out.lines.push(traceLine(k, w.run, ok ? `追蹤度 +${rules.admin_trace}。` : `追蹤度 +${rules.admin_trace + rules.fail_trace}。`))
     summary = ok ? '閘門破開了。守著它的遭遇還在，可以不打直接通過。' : '閘門沒破開。'
   } else if (how === 'cred') {
     if (!w.net.keys.length) throw new ActionBlocked('手上沒有憑證。')
