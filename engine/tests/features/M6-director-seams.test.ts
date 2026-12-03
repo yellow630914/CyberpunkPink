@@ -235,6 +235,43 @@ describe('feed／later：事件視窗結算的那一刻換成效果', () => {
     expect(h.state.flags.heard).toBe(true)
   })
 
+  it('feed、later 繼承事件的內容標籤：選項寫的、結果裡直接寫的、事件本身寫的都帶；自己寫的 tags 保留、聯集不重複；事件沒標籤的不多出 tags 欄位', () => {
+    const tagged = ev('ev_tag', {
+      text: '帶標籤的事。', ...withCast, feed: [{ ...FEED, tags: ['own_tag'] }], later: [LATER],
+      options: [opt('o1', '陪他。', {
+        outcomes: { any: [{ kind: 'feed', who: 'passerby', as: 'witness', text: '結果的貼文。', tags: ['ntr', 'extra'] }] },
+        feed: [FEED], later: [{ ...LATER, tags: ['ntr'] }],
+      })],
+    }, { tags: ['ntr', 'pc_unwilling'] })
+    const g = make([tagged])
+    open(g, 'ev_tag')
+    pick(g, 'o1')
+    expect(rowsOf(g.state).map((r) => [r.kind, r.text ?? r.life, r.tags])).toEqual([
+      ['feed', '結果的貼文。', ['ntr', 'extra', 'pc_unwilling']], // 結果的：自己的在前，事件的補在後，ntr 不重複
+      ['feed', '今晚的酒，比我想的好喝。', ['ntr', 'pc_unwilling']], // 選項的
+      ['later', '她隔天中午才出門。', ['ntr', 'pc_unwilling']], // 選項的 later（自己的 ntr 保留、不重複）
+      ['feed', '今晚的酒，比我想的好喝。', ['own_tag', 'ntr', 'pc_unwilling']], // 事件本身的
+      ['later', '她隔天中午才出門。', ['ntr', 'pc_unwilling']],
+    ])
+    // 事件沒有標籤：效果原樣，沒有 tags 這個鍵
+    const h = make([ev('ev_plain', { text: '沒標籤。', ...withCast, feed: [FEED], options: [opt('o1', '甲。', { feed: [FEED] })] })])
+    open(h, 'ev_plain')
+    pick(h, 'o1')
+    expect(rowsOf(h.state).every((r) => !('tags' in r))).toBe(true)
+    expect(rowsOf(h.state)).toHaveLength(2)
+  })
+
+  it('不擋的通知事件的 feed、later（內文與效果裡直接寫的）也繼承事件的標籤', () => {
+    const note = {
+      id: 'ev_note', scope: 'street', triggers: ['enter_block'], blocking: false, text: '街角的傳聞。', tags: ['ntr'],
+      effects: [{ kind: 'feed', who: 'passerby', as: 'witness', text: '效果裡的。', tags: ['own_tag'] }],
+      feed: [{ who: 'passerby', as: 'witness', text: '內文的。' }], later: [{ after_hours: 2, npc: 'x', life: '近況。' }],
+    }
+    const g = make([note], { content: { event_scope: [{ ...SCOPES[0], triggers: { enter_block: 1 } }] } })
+    g.commit(draftOf('test.step', [{ op: 'time', minutes: 5 }], { triggers: [{ point: 'enter_block' }] }))
+    expect(rowsOf(g.state).map((r) => [r.kind, r.tags])).toEqual([['feed', ['own_tag', 'ntr']], ['feed', ['ntr']], ['later', ['ntr']]])
+  })
+
   it('報告的紀錄不變式成立（結算 feed、later 的那一份）', async () => {
     const g = make([ev('ev_pair', { text: '雷在吧台等你。', ...withCast, feed: [FEED], options: [opt('o1', '陪他。', { later: [LATER] })] })])
     open(g, 'ev_pair')
@@ -291,6 +328,26 @@ describe('event_seed：事件長出來，下一次它的觸發點出現時直接
     closeWindow(g)
     step(g)
     expect(opened(g)).toBeNull()
+  })
+
+  it('seeded 只經由導演專用的變更改：導演整份寫回（director.save）時保留現況的 seeded，不蓋掉同一個 time.passed 裡別人剛記的', () => {
+    const g = make({ event_scope: [scope('rare'), scope('walky', { triggers: { walk: 0 } }), scope('cd', { triggers: { enter_block: 1 }, cooldown_hours: 24 })], event: [ev('ev_seeded'), note('n_cd', 'cd'), ev('ev_other', 'walky', { triggers: ['walk'] })] })
+    // 別的功能先記了一件長出來的；之後導演放行通知、整份寫回，那一件還在
+    apply(g, [seed('ev_other')])
+    expect(seededOf(g.state).map((x) => x.id)).toEqual(['ev_other'])
+    const rs = step(g) // 導演放行 n_cd，整份寫回
+    expect(noticesOf(rs)).toEqual(['n_cd'])
+    expect(seededOf(g.state).map((x) => x.id)).toEqual(['ev_other'])
+    // 變更本身：save 帶舊的 seeded 也不影響；unseed 只拿指定的那一件；seed 已經有的不重複
+    const ops = (changes: ReportDraft['changes']) => g.commit(draftOf('test.ops', changes), { turn: false })
+    ops([{ op: 'director.seed', id: 'ev_seeded', since: 5 }, { op: 'director.seed', id: 'ev_seeded', since: 9 }])
+    expect(seededOf(g.state)).toEqual([{ id: 'ev_other', since: expect.any(Number) }, { id: 'ev_seeded', since: 5 }])
+    ops([{ op: 'director.save', value: { ...directorOf(g.state), seeded: [{ id: 'stale', since: 1 }] } }])
+    expect(seededOf(g.state).map((x) => x.id)).toEqual(['ev_other', 'ev_seeded'])
+    ops([{ op: 'director.unseed', id: 'ev_other' }, { op: 'director.unseed', id: 'nope' }])
+    expect(seededOf(g.state).map((x) => x.id)).toEqual(['ev_seeded'])
+    ops([{ op: 'director.unseed', id: 'ev_seeded' }])
+    expect('seeded' in directorOf(g.state)).toBe(false)
   })
 
   it('沒人用 event_seed 的存檔：導演的 ext 沒有 seeded 欄位', () => {

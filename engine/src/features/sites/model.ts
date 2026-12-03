@@ -93,6 +93,10 @@ export interface SiteRun {
 export interface SitesState {
   run?: SiteRun
   seq: number
+  /** 任務區域：存著不關的那一份實例（區 id → 實例 id；M6-areas 的 never、days） */
+  kept?: Record<string, string>
+  /** 任務區域：每一區進去過幾次（區 id → 次數；重擺的亂數用途照它） */
+  visits?: Record<string, number>
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -107,7 +111,19 @@ export function readSites(state: Pick<GameState, 'ext'>): SitesState {
   const r = isRecord(raw) ? raw : {}
   const run = r.run
   const ok = isRecord(run) && (run.kind === 'site' || run.kind === 'area') && isText(run.id) && isText(run.map) && isText(run.entry) && isText(run.floor) && typeof run.since === 'number'
-  return { ...(ok ? { run: { kind: run.kind as 'site' | 'area', id: run.id as string, map: run.map as string, entry: run.entry as string, floor: run.floor as string, since: run.since as number } } : {}), seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0 }
+  const kept = isRecord(r.kept) ? Object.fromEntries(Object.entries(r.kept).filter((e): e is [string, string] => isText(e[1]))) : {}
+  const visits = isRecord(r.visits) ? Object.fromEntries(Object.entries(r.visits).filter((e): e is [string, number] => isSafeInt(e[1]) && e[1] >= 0)) : {}
+  return {
+    ...(ok ? { run: { kind: run.kind as 'site' | 'area', id: run.id as string, map: run.map as string, entry: run.entry as string, floor: run.floor as string, since: run.since as number } } : {}),
+    seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0,
+    ...(Object.keys(kept).length ? { kept } : {}), ...(Object.keys(visits).length ? { visits } : {}),
+  }
+}
+
+/** state.ext.sites 去掉 run 的樣子（離開、被丟出來之後寫回去；kept、visits、seq 留著）。 */
+export function sitesWithoutRun(state: Pick<GameState, 'ext'>): SitesState {
+  const { run: _run, ...rest } = readSites(state)
+  return rest
 }
 
 export const readRun = (state: Pick<GameState, 'ext'>): SiteRun | null => readSites(state).run ?? null
@@ -193,12 +209,12 @@ function fromProblems(raw: unknown, at: string): string[] {
   return [`${at}：要是 { block, facility }（街上的設施）或 { site, floor, at }（另一處要地的一層一格）`]
 }
 
-function foesProblems(raw: unknown, at: string): string[] {
+export function foesProblems(raw: unknown, at: string): string[] {
   if (!Array.isArray(raw) || raw.length === 0) return [`${at} 要是敵人的陣列（每一筆 { from, ... }）`]
   return raw.flatMap((f, i) => (isRecord(f) && isText(f.from) ? [] : [`${at}[${i}] 要是 { from, ... }`]))
 }
 
-function fightProblems(raw: unknown, at: string): string[] {
+export function fightProblems(raw: unknown, at: string): string[] {
   if (!isRecord(raw)) return [`${at}：要是 { foes, faction?, cover? }`]
   const p = foesProblems(raw.foes, `${at}.foes`)
   if (raw.faction !== undefined && !isText(raw.faction)) p.push(`${at}.faction 要是勢力的 id`)
@@ -206,7 +222,7 @@ function fightProblems(raw: unknown, at: string): string[] {
   return p
 }
 
-function requiresProblems(k: Pick<Kernel, 'conditions'>, raw: unknown, at: string): string[] {
+export function requiresProblems(k: Pick<Kernel, 'conditions'>, raw: unknown, at: string): string[] {
   if (raw === undefined) return []
   if (Array.isArray(raw)) return raw.flatMap((c, i) => k.conditions.validate(c, `${at}[${i}]`))
   return k.conditions.validate(raw, at)
@@ -267,6 +283,9 @@ export function siteProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
 
 const FOE_SOURCES = ['actor', 'unit']
 
+/** 這種單位的來源有沒有人提供（actor、unit 是核心的）。 */
+export const hasFoeSource = (k: Pick<Kernel, 'battle'>, from: string): boolean => FOE_SOURCES.includes(from) || !!k.battle.getUnitSource(from)
+
 /**
  * 載入之後的檢查：地圖存在、種類是 site、floors 對得上（和地圖的 sheets 一一對應、同順序）；每個 land.at 是那一層的 E；from 查得到；
  * guards 的層與標記查得到而且是 G；fight.foes 每一筆的 from 有人提供單位來源。回傳問題，每一條寫出是哪處要地。
@@ -288,7 +307,7 @@ export function siteReadyProblems(k: Kernel): string[] {
     }
     if (k.content.hasKind('district') && !k.content.has('district', site.district)) p.push(`${at}：district ${site.district} 查不到`)
     if (site.owner !== undefined && k.content.hasKind('faction') && !k.content.has('faction', site.owner)) p.push(`${at}：owner ${site.owner} 查不到（faction）`)
-    const foeSource = (from: string): boolean => FOE_SOURCES.includes(from) || !!k.battle.getUnitSource(from)
+    const foeSource = (from: string): boolean => hasFoeSource(k, from)
     site.entries.forEach((e, i) => {
       const where = `${at}：entries[${i}]（${e.id}）`
       const land = floorId(site, e.land.floor)

@@ -9,10 +9,10 @@ import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, effectCtx, en
 import type { SiteEntity, SiteEntryDef, SiteRun } from './model'
 import {
   ACT_ENTER, ACT_FLOOR, ACT_GATE, ACT_GO, ACT_LEAVE, ACT_THROWN, ACTIVITY, ENTER_FLOOR, OWNER, USE_CROSS, USE_ENTER, USE_LEAVE,
-  defaultEntry, floorId, floorName, isStreetFrom, landOf, mapOfSite, readSites, readRun, sheetOfMap, siteOf, sitesChange, sitesOf, spawnOn,
+  defaultEntry, floorId, floorName, isStreetFrom, landOf, mapOfSite, readSites, readRun, sheetOfMap, siteOf, sitesChange, sitesOf, sitesWithoutRun, spawnOn,
 } from './model'
 
-const NO_STREET = '回不到街上（城市的功能沒有裝）。'
+export const NO_STREET = '回不到街上（城市的功能沒有裝）。'
 
 /** 這個入口的 requires 現在擋住的原因（一句完整的話）；成立是 null。 */
 export function entryBlock(k: Kernel, state: GameState, e: SiteEntryDef): string | null {
@@ -22,15 +22,15 @@ export function entryBlock(k: Kernel, state: GameState, e: SiteEntryDef): string
   return k.conditions.test(cond, ctx) ? null : (k.conditions.explain(cond, ctx) ?? '條件還沒有成立。')
 }
 
-const placeName = (k: Kernel, run: SiteRun): string =>
+export const placeName = (k: Kernel, run: SiteRun): string =>
   (run.kind === 'site' ? siteOf(k, run.id)?.name : k.content.hasKind('area') ? (k.content.get('area', run.id)?.name as string | undefined) : undefined) ?? run.id
 
-const draftOf = (state: GameState, action: string, summary: string, result: string, changes: Change[], more: Partial<ReportDraft> = {}): ReportDraft => ({
+export const draftOf = (state: GameState, action: string, summary: string, result: string, changes: Change[], more: Partial<ReportDraft> = {}): ReportDraft => ({
   kind: 'action', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [], changes,
   outcome: { result, summary }, ...more,
 })
 
-const beat = (state: GameState, tag: string, text: string, data: Record<string, unknown>) =>
+export const beat = (state: GameState, tag: string, text: string, data: Record<string, unknown>) =>
   ({ layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), tag, text, data })
 
 /** 這一層的守衛（地圖實例 ext.guards 的值）。 */
@@ -40,7 +40,7 @@ const guardsOf = (site: SiteEntity, floor: string): Record<string, unknown> => c
 export const enterFloor = (site: SiteEntity, floor: string): ReportTrigger => ({ point: ENTER_FLOOR, where: { place: 'site', site: site.id, district: site.district, floor } })
 
 /** 站到這一格之後看得到的格子，併進原本看過的（照明也問）。 */
-function revealed(k: Kernel, state: GameState, instance: MapInstance, def: SheetDef, at: GridPos): string[] {
+export function revealed(k: Kernel, state: GameState, instance: MapInstance, def: SheetDef, at: GridPos): string[] {
   const map = instanceDef(k, instance)
   const sheet = new Sheet(def, instance.sheets[def.id]?.cells ?? {})
   const old = instance.sheets[def.id]?.seen ?? []
@@ -74,11 +74,11 @@ function openChanges(k: Kernel, state: GameState, site: SiteEntity, entry: SiteE
   })
   const prev = readSites(state)
   const run: SiteRun = { kind: 'site', id: site.id, map: opened.id, entry: entry.id, floor: land.floor, since: toMinutes(state.time) }
-  return { changes: [...opened.changes, sitesChange({ run, seq: prev.seq + 1 })], map: opened.id, floor: land.floor }
+  return { changes: [...opened.changes, sitesChange({ ...prev, run, seq: prev.seq + 1 })], map: opened.id, floor: land.floor }
 }
 
 /** 一場活動結束的交回（kind site）：併進這一份草稿。 */
-function endDraft(k: Kernel, state: GameState, run: SiteRun, outcome: string, result: Record<string, unknown>, draft: ReportDraft): ReportDraft {
+export function endDraft(k: Kernel, state: GameState, run: SiteRun, outcome: string, result: Record<string, unknown>, draft: ReportDraft): ReportDraft {
   const end = endActivity(k, { state, kind: ACTIVITY, id: run.id, origin: { by: OWNER, ref: run.id }, outcome, result })
   draft.changes.push(...end.changes)
   if (end.lines.length) draft.narration = { results: [...(draft.narration?.results ?? []), ...end.lines] }
@@ -261,7 +261,7 @@ function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: Site
     if (!k.effects.has('move')) throw new ActionBlocked(NO_STREET)
     const res = k.effects.resolve([{ kind: 'move', block: entry.from.block, at: entry.from.facility }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length) throw new ActionBlocked(`回不到街上（${res.errors.join('；')}）。`)
-    return { changes: [...gone, sitesChange({ seq: readSites(state).seq }), ...res.changes], triggers: [], to: entry.from.block }
+    return { changes: [...gone, sitesChange(sitesWithoutRun(state)), ...res.changes], triggers: [], to: entry.from.block }
   }
   const other = siteOf(k, entry.from.site)
   const floor = other ? floorId(other, entry.from.floor) : null
@@ -323,7 +323,7 @@ export function thrownDraft(k: Kernel, state: GameState, run: SiteRun): ReportDr
       }
     }
   }
-  changes.push(sitesChange({ seq: readSites(state).seq }))
+  changes.push(sitesChange(sitesWithoutRun(state)))
   const name = site?.name ?? run.id
   const summary = standing ? '你被丟了出來。' : `你已經不在${name}裡了。`
   const d = draftOf(state, ACT_THROWN, summary, standing ? 'thrown' : 'cleared', changes, {

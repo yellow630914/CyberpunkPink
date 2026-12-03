@@ -62,3 +62,11 @@ M6-director-seams（`event_seed`）；M6-npc-life（`npc_news`、`npc_state`）�
   - 重複的下一筆：`at` 是上一筆的 `at` ＋ `repeat_days` 天（時刻不變）、新的 `seq`；一次快轉很多週，每一週用各自的 `seq` 補一次。
 - **設計書要跟著改的**：DATA 第 4 節 `later` 補 `repeat_days`（W43）、`effects`（只有帶 `repeat_days` 的、只收 `affinity`）、`tags`、`feed` 的 `adult`，以及上面的範圍數字與「`at` 指到已開始的時段是排程時略過並提醒」；EVENTS 2.4 補效果 `later`、`feed` 兩列（`ai: false`）；MEDIA 13.2 補「路人的名字在排的那一刻固定」；NPC_SYSTEM 9.2 的「和日子的差別」不用改。ADR 0021 第五節的「文字槽 `feed_text`（later 宣告）」改成 social 宣告、later 沿用。
 - **沒做 / 留著**：貼文的 AI 改寫（social 的槽，已經在）；`passerby` 以外的路人生成（工單明說不做）；`later_rule` 的資料檔（M6-data-rules）。
+
+## director 接縫修好了（cpp-feature，2026-12-03）
+
+上面「要先回報的問題」第 1 點與「暫定讀法」裡 `tags` 那一條，都在 `engine/src/features/director/` 修掉，沒動核心、沒動 later。
+
+- **`seeded` 被導演蓋掉**：選「導演專用的變更 op」（核心的 `changes` 登錄表本來就讓功能註冊 op，不用改核心）。`seed.ts` 註冊三個 op，`state.ext.director.seeded` 只經由它們改：`director.seed { id, since }`（套用時讀現況，已有的不重複；`event_seed` 的 `toChanges` 改成這一個）、`director.unseed { id }`（放行了拿掉）、`director.save { value }`（導演自己的整份；value 不帶 `seeded`，套用時保留現況的 `seeded`）。`flow.ts` 的 `runPasses` 最後那一筆從 `ext` 整份寫改成 `director.save`，放行拿掉的另記在 `run.unseeded`、放在最後一份報告的 `director.unseed`（同一次走導演裡先長出來又放行的才是先記後拿）；`noticeDraft` 不再把通知裡的 `event_seed` 拆下來併進整份寫（`director.seed` 留在那則通知的 changes 裡，只在 sim 上套一次讓後面的通知看得到）。`run.ts` 的 `touchesDirector` 認這三個 op（事件視窗結算的收尾與換段仍以套用之後的導演狀態為底，整份 ext 照舊，因為那是在「現況」上算的、不是同一個 `time.passed` 的舊狀態）。沒人用 `event_seed` 的存檔 `ext.director` 仍然沒有 `seeded` 欄位。`engine/tests/features/M6-later.test.ts` 那條 `it.fails`「和導演同一個 time.passed」改成 `it` 並通過；M6-director-seams 補一條直接驗三個 op 的合併行為。
+- **feed／later 繼承事件的標籤**：`seams.ts` 新增 `inheritTags(effect, tags)`，`seamEffects` 多收一個 `tags`（事件的 `tags`）：事件的標籤併進換出來的 `feed`／`later` 的 `tags`（聯集，效果自己寫的在前並保留，不重複；事件沒標籤就不加 `tags` 欄位）。三個位置都帶：選項的 feed／later、結果某一組裡直接放的 feed／later（`run.ts`）、事件本身的 feed／later 與不擋的通知事件的 `effects` 裡直接放的（`flow.ts`）。選項本身沒有 `tags` 欄位（資料格式沒有），所以只繼承事件的；`later` 的 `tags` 由 later 傳給它生效時發的每一則貼文，不用另外處理。測試在 `M6-director-seams`「繼承事件的內容標籤」兩條。
+- **新增的變更 op 要記進設計書**：`director.seed`／`director.unseed`／`director.save`（僅導演使用，`describe` 都是 null）；不變式 1010、1015 的敘述已更新。

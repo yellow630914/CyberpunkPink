@@ -516,8 +516,8 @@ describe('和導演同一個 time.passed（已知的接縫問題，要 cpp-archi
   // later（順序 18）和導演（順序 20）在同一個 time.passed 裡各自從「同一份舊狀態」算出報告草稿：導演的草稿整份寫 state.ext.director，
   // 會把 later 剛用 event_seed 記進去的 seeded 蓋掉。只有在同一次時間往前走、導演剛好也有東西要寫（每天 08:00 放行了一件事）時才會發生。
   // 修法在導演（seeded 的新增與移除做成專用的變更，apply 時讀現況合併；或整份寫入保留現況的 seeded），later 這邊沒有辦法繞過。
-  // 修好之後這一條會變成「測試失敗」（it.fails 反過來）：把 it.fails 改成 it。
-  it.fails('later 長出來的事件，在同一個 time.passed 導演也寫了自己的 ext 時不會被蓋掉', () => {
+  // 已修好（M6-director-seams 接縫：seeded 只經由導演專用的變更 director.seed／unseed／save 改，見 dev/work/M6-later.md 末節）。
+  it('later 長出來的事件，在同一個 time.passed 導演也寫了自己的 ext 時不會被蓋掉', () => {
     const g = make({ patch: { time: { day: 3, hour: 6, minute: 0 } }, content: (c) => {
       c.event_scope = [scope('rare'), scope('dly', { triggers: { daily: 1 } })]
       c.event = [notice('ev_guilt'), notice('ev_daily', { scope: 'dly', triggers: ['daily'] })]
