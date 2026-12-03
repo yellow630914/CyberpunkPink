@@ -239,7 +239,7 @@
 | 戰場 | 可以用的鍵 |
 |---|---|
 | 現實、內海共用 | `hit`、`evade`、`dice`、`pierce`、`extra_attack`、`free_move`、`ap_refund`、`apply`（狀態）、`cleanse`、`cover`（補、拆、倍率）、`load`、`afterglow`、`initiative`、`counter` |
-| 只在現實 | `mag`、`heal`、`wound`、`subdue`、`drone`、`mech`、`give_ap`（掮客讓出行動點）、`call`（叫人） |
+| 只在現實 | `mag`、`heal`、`wound`、`subdue`、`drone`、`mech`、`give_ap`（掮客讓出行動點）、`call`（叫人）、`hull.turns { amount? \| cap? }`、`hull.gear_max {}`、`hull.backlash_mult { mult }`、`strike_later { cells, dice, type, cover_mult, label }`（機師樹的機甲效果與待命遠端火力，M6-mech-skills） |
 | 只在內海 | `ram`、`sync_cap`、`flash`（閃斷）、`admin`、`pin`、`trace`、`program` |
 | 輿論 | `voice` 聲量、`wind` 風向、`extra_capture` 多佔一格、`capture_any` 無視相鄰、`shield` 設防、`drain_pr` 扣公關點、`draw` 抽牌、`hand` 開場手牌、`ep` |
 | 預備 | `carry`：帶進下一場的效果，寫法和上面相同，另加 `lasts`（幾回合，或整場） |
@@ -289,6 +289,14 @@
 }
 ```
 
+- **機師樹的機甲鍵（M6-mech-skills，實作的封閉清單，abilities）**：
+  - `attack`：`each_weapon: true`（機體每件還能用的武器各打一次，各擲命中）、`any_weapon: true | '特性'`（手上拿什麼就用什麼；字串是指定特性，例如 `melee`；與 `each_weapon` 不能並存）、`cover_double: true`（這一擊對遮蔽的傷害加倍）。
+  - `mods[].armor_cap: n`（只有 `armor` 用：機師護甲加機體護甲最高 n）。
+  - `when.hull_idle: true`（有準備好的機甲、還沒啟動、這一場沒用過）；條件 `mech_active { unit? }`（由 mech 登錄）。
+  - `meat.hull_load_max: n`（被動：機甲狀態下感載上限 +n，拿下機甲還原）。
+  - `prep.stats: [{ stat, amount \| per_tier }]`；共鳴階的 `effect.stats: [...]`（寫法同技能的 `stats`）。
+  - `buff` 效果的 `hull: true`（綁在機體上：機甲結束就結束；結束時的 `on_end` 在機師退出與戰鬥結束時不做）。
+  - ⚠ 無人機的召喚與「同格的無人機」、「被擊落」、預備對無人機的加值還沒有對應的鍵，待召喚那一段補。
 - 載入時檢查：`cells` 要落在那一階、那個種類的預算裡；`domains` 是 `none` 的戰場，效果一定是 `null`；每個技能至少有一個效果不是 `null`。
 - 掮客在現實是「強的輔助」，寫成 `strong_support`：效果的對象只能是隊友或敵人身上的狀態，不能是他自己的傷害。
 
