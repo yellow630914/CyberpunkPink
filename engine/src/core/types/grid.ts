@@ -133,6 +133,22 @@ export interface MapGen {
   by: string
 }
 
+/** 地圖實例代表的地點的種類（DATA 14.4 節的 at.where 裡，看地圖實例的那三種；dev/adr/0021 W96）。 */
+export const MAP_PLACE_WHERES = ['site', 'area', 'net'] as const
+export type MapPlaceWhere = (typeof MAP_PLACE_WHERES)[number]
+
+/**
+ * 這份地圖實例是哪一個地點（要地、任務區域、固定子網或群落；dev/adr/0021 W96）。
+ * sheets 是這個地點的樓層，照順序（第 1 層、第 2 層……）；是實例的定義的圖的子集（固定子網前面接一段生成的路線時，路線那幾張不算）。
+ * 「人在哪一處、哪一層」只看它（core/state/place 的 placeOf、placeMatch）。
+ */
+export interface MapPlace {
+  where: MapPlaceWhere
+  /** 地點的 id（site、area、net_map 的 id，或群落那一筆 net_site 的 id） */
+  id: string
+  sheets: string[]
+}
+
 /** 一張地圖的實例：同一個定義可以開好幾份（每件委託各一份），結束時清掉（CODESCAN 2.2 節）。 */
 export interface MapInstance {
   /** m1、m2…… */
@@ -145,6 +161,8 @@ export interface MapInstance {
   gen?: MapGen
   /** 每一張圖的狀態，鍵是圖的 id；走進去才建立 */
   sheets: Record<string, SheetState>
+  /** 這份實例是哪一個地點（要地、任務區域、固定子網、群落；M6-sites-core）。沒有的實例（委託的副本、生成的子網、街區、家）不是任何地點 */
+  place?: MapPlace
   /** 發起的功能自己要記的東西（警戒、這一段用哪個遭遇點……） */
   ext?: Record<string, unknown>
 }

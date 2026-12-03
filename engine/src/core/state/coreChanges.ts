@@ -28,7 +28,7 @@
 // | narration | report, text?, uncovered?, results? | 替一份已經提交的報告補上正文（寫正文在結果之後才有） |
 // | uid | advance | 流水號往前（戰鬥、地圖實例這類要一個不重複的 id 的東西） |
 // | battle | state（null 是結束）, step?, fold? | 整份換掉進行中的戰鬥；step 把這份報告記成這場戰鬥的一步；fold 在結束時把每一步的報告收掉（dev/adr/0011） |
-// | map.open | instance | 開一份地圖的實例。實例可以自己帶定義（gen：生成的地圖，整份存在實例裡）：定義要過內容種類 special_map 的檢查、id 等於 def、seed 是安全整數、by 是字串，不合格整筆不收；記進紀錄時 gen 只留 seed 與 by，不留整份定義（它在 state.maps） |
+// | map.open | instance | 開一份地圖的實例。帶 place（要地、任務區域、固定子網、群落；M6-sites-core）時 place.sheets 要是定義的圖（mapPlaceProblems）。實例可以自己帶定義（gen：生成的地圖，整份存在實例裡）：定義要過內容種類 special_map 的檢查、id 等於 def、seed 是安全整數、by 是字串，不合格整筆不收；記進紀錄時 gen 只留 seed 與 by，不留整份定義（它在 state.maps） |
 // | map.close | id | 清掉一份實例（人還站在裡面就不行） |
 // | map.at | to（null 是離開格子地圖） | 換位置 |
 // | map.sheet | map, sheet, seen?, cells?, movers? | 改一張圖的狀態：看過的格子、改過的格子、會動的東西 |
@@ -40,7 +40,7 @@
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
 import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, SaveRules, SnapshotSlot } from '../types'
-import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, HULL_PATCH_KEYS } from '../types'
+import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
 import type { ContentRegistry } from '../content/registry'
 import { MIN_AGE } from '../util/age'
 import { clone, deepEqual } from '../util/clone'
@@ -65,6 +65,25 @@ export function genShapeProblems(gen: unknown, def: string): string[] {
   else if (gen.map.id !== def) p.push(`gen.map.id（${String(gen.map.id)}）要等於實例的 def（${def}）`)
   if (!isSafeInt(gen.seed)) p.push('gen.seed 要是安全整數')
   if (typeof gen.by !== 'string' || !gen.by.trim()) p.push('gen.by 要是非空的字串（誰生成的）')
+  return p
+}
+
+/**
+ * 地圖實例的地點（MapInstance.place；M6-sites-core、dev/adr/0021 W96）的形狀：where 是 site、area、net 之一，id 是非空字串，
+ * sheets 是不重複、非空的圖的 id 陣列。給了 defSheets（這份實例的定義的圖，照定義的順序）時，sheets 的每一張都要在裡面。
+ * 提交 map.open 時查得到定義（實例自己帶的 gen，或內容的 special_map）一定給；讀檔的檢查沒有內容，只有 gen 的實例給得出來。
+ */
+export function mapPlaceProblems(place: unknown, defSheets?: readonly string[]): string[] {
+  if (!isRecord(place)) return ['place 要是 { where, id, sheets }']
+  const p: string[] = []
+  if (!(MAP_PLACE_WHERES as readonly unknown[]).includes(place.where)) p.push(`place.where 要是 ${MAP_PLACE_WHERES.join('、')} 其中一種（拿到 ${String(place.where)}）`)
+  if (typeof place.id !== 'string' || !place.id) p.push('place.id 要是非空字串（地點的 id）')
+  const sheets = place.sheets
+  if (!Array.isArray(sheets) || !sheets.length || !sheets.every((s) => typeof s === 'string' && s.length > 0)) p.push('place.sheets 要是非空的陣列，每一個是圖的 id')
+  else {
+    if (new Set(sheets).size !== sheets.length) p.push('place.sheets 不能重複')
+    if (defSheets) for (const s of sheets as string[]) if (!defSheets.includes(s)) p.push(`place.sheets 的 ${s} 不是這份地圖的圖`)
+  }
   return p
 }
 
@@ -446,6 +465,14 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
           if (!content?.hasKind('special_map')) p.push('沒有地圖定義的檢查（special_map 這個內容種類），收不了生成的地圖')
           else p.push(...content.validate('special_map', [(m.gen as { map: unknown }).map]).map((x) => `生成的地圖不合格：${x}`))
         }
+      }
+      // 這份實例是哪一個地點（M6-sites-core）：place.sheets 要是這份定義的圖（有 gen 看 gen.map.sheets，沒有就查內容的 special_map）
+      if (m.place !== undefined) {
+        const content = meterEnv?.content
+        const def: unknown = isRecord(m.gen) && isRecord(m.gen.map) ? m.gen.map : content?.hasKind('special_map') ? content.get('special_map', m.def as string) : undefined
+        const sheets = isRecord(def) && Array.isArray(def.sheets) ? (def.sheets as unknown[]).map((x) => (isRecord(x) ? x.id : undefined)).filter((x): x is string => typeof x === 'string') : undefined
+        if (!sheets) p.push(`查不到地圖 ${String(m.def)} 的定義，認不出 place.sheets`)
+        p.push(...mapPlaceProblems(m.place, sheets))
       }
       return p
     },

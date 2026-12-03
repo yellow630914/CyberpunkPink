@@ -10,7 +10,7 @@ import type { GameState } from '../core/types'
 import { STATE_VERSION } from '../core/types'
 import { genMapProblems } from '../core/grid/model'
 import { blankState } from '../core/state/blank'
-import { battleProblems, underageAt, validateActor } from '../core/state/coreChanges'
+import { battleProblems, mapPlaceProblems, underageAt, validateActor } from '../core/state/coreChanges'
 import { sanitizeRules } from '../core/state/saveRules'
 import { clone } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
@@ -136,6 +136,11 @@ export function validateState(s: unknown): string[] {
   // 生成的地圖（第 4 版）：實例自己帶的定義要合格（形狀與版面；沒有 gen 的實例是第 3 版以前的寫法，合法）。壞掉的定義讀進來會讓走路與畫面當機
   else for (const [id, m] of Object.entries(s.maps.instances)) {
     if (isRecord(m) && m.gen !== undefined) for (const e of genMapProblems(m.gen, String(m.def))) p.push(`maps.instances.${id}：${e}`)
+    // 這份實例是哪一個地點（M6-sites-core）：形狀；有 gen 的另外查 sheets 是定義的圖（沒有 gen 的定義在內容裡，這裡沒有內容）
+    if (isRecord(m) && m.place !== undefined) {
+      const gen = isRecord(m.gen) && isRecord(m.gen.map) && Array.isArray(m.gen.map.sheets) ? (m.gen.map.sheets as unknown[]).map((x) => (isRecord(x) ? x.id : undefined)).filter((x): x is string => typeof x === 'string') : undefined
+      for (const e of mapPlaceProblems(m.place, gen)) p.push(`maps.instances.${id}：${e}`)
+    }
   }
   if (!Array.isArray(s.snapshots) || s.snapshots.some((x) => !isRecord(x) || typeof x.id !== 'string' || typeof x.kind !== 'string' || typeof x.raw !== 'string' || (x.owner !== undefined && typeof x.owner !== 'string'))) p.push('snapshots：每一份要有 id、kind 與 raw（owner 有的話要是字串）')
   // 量表（第 3 版）：種類 → 鍵 → 整數。種類有沒有人定義、值在不在範圍內這裡不看（沒有 kernel）：沒有人定義的種類照樣留著

@@ -1211,3 +1211,13 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 967 | **日誌視圖 `questLog`**：依 `line` 分組（照 `LINES` 的順序、沒有的組不給），組內進行中在前、新的在上；每條線 `status`、`since`、`new`、結局的 `title`、`why`；開著的任務點 `{ node, title, where, allies? }`（`where` 照 `at` 解出街區名、橋接區名、「跟著 <人名>」；`allies` 是還沒入隊的隊友）；做完的任務點從日誌條目來；**不給**還沒開著的任務點、`closed` 的內容、旗標、計數器；題材被關的線與內容裡不存在的線不出現；`deadline` 由 M6-quest-run 補 | DATA 14.11 | M6-quest「questLog」三條 |
 | 968 | **牆報與地圖標記**：`boardPosts` 給 `start.kind: board`、`requires` 成立、沒開頭、沒 `closed`、題材沒關、貼在這一區（有 `block` 的比街區）的貼文，新的在上，`since` 是 `ext.quest.posted` 記的第一次成立的時間（沒記就是現在）；每天 08:00 的 `time.passed` 更新 `posted`（成立了就記、不成立了就清掉；沒變化不出報告）；`questMarkers` 這一張只給開啟點（`role: start`、`status: available`、`priority: quest`），`npc`（`start.where` 指到這裡，或沒寫時靠 `npc_here` 條件）、`block`（含 `facility`）、`board`、`rogue`（`place.rogue_doors` 有那個 id）；條件沒成立、已開頭、`closed`、題材被關的一律不給 | DATA 14.11 | M6-quest「boardPosts」「每天 08:00」「questMarkers」 |
 | 969 | **三個視圖是純函式、拿掉照常、界線**：呼叫前後狀態逐位元組相同、輸出不含旗標與計數器；沒有 `ext.quest` 的狀態讀完還是沒有；拿掉 `quest`：`counters`、`start_quest`、條件 `quest` 都不存在，別的效果照常、存讀照常；`quest` 的檔只 import `'../../core'`，不 import 別的 L6（條件與效果的有沒有只問 `k.conditions.kinds()`、`k.effects.has`） | dev/work/M6-quest.md | M6-quest「三個視圖是純函式」「拿掉 quest」、`layers` |
+
+## M6-core-gaps（dev/work/M6-core-gaps.md；ENEMIES 第 537 行；ITEMS 14.6 節；dev/adr/0021 文末 W106 與「實作補記：M6-core-gaps」；測試 `engine/tests/core/core-gaps-m6.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1180 | **AI 接手不改陣營**：`turn.control` 回答 `auto` 的單位這一回合 `control` 是 `ai`、`autopilot` 記著原本的操縱者；`hostileSide` 只看 `puppet`，所以接手的己方單位打的是對面（AI 挑目標、`hostiles` 都是敵方） | dev/adr/0021 W106 | `core-gaps-m6`「己方單位被回答 auto」「整場戰鬥」 |
+| 1181 | **回合結束一定還原、只一回合**：`advance` 結束那個人的回合時（不論他有沒有倒下），`control` 回到 `autopilot.control`、`autopilot` 拿掉；下一回合沒有人回答就照舊（玩家的人等玩家下指令） | dev/work/M6-core-gaps.md 第 3 項 | `core-gaps-m6`「沒給 why」「整場戰鬥」 |
+| 1182 | **`puppet` 優先、本來是 AI 的與倒下的不接手**：同一回合 `puppet` 與 `auto` 都設時只當傀儡（打自己人，`autopilot` 不出現）；本來就是 `ai` 的單位設 `auto` 不做事、不說話；回合開始前就倒下、或回答的人在掛點裡把他打倒的，都不接手 | dev/work/M6-core-gaps.md 第 2 項 | `core-gaps-m6`「puppet 與 auto」「敵方」「倒下的單位」 |
+| 1183 | **沒有人回答 `auto` 時戰鬥逐位元組照舊**：只對本來就是 `ai` 的單位回答 `auto` 的一整場，和沒有回答的一場狀態雜湊相同；傀儡的既有測試原樣過 | dev/work/M6-core-gaps.md 第 6 項 | `core-gaps-m6`「逐位元組照舊」；`M4-core-gaps` 第 14 項；`M4-malware`「puppet」 |
+| 1184 | **存讀與格式**：`battleProblems` 查 `puppet`、`autopilot` 的形狀（`control` 是 `player` 或 `ai`、`why` 選填非空字串），訊息「units.<id>：<鍵> 要是 { control: player 或 ai, why?: 非空字串 }」；接手中的那一刻存檔再讀檔照樣接著打、回合結束照常還原；接手中的那一回合 `battleOptions` 是 `waiting: 'ai'`，玩家的指令被擋 | dev/work/M6-core-gaps.md 第 5 項 | `core-gaps-m6`「battleProblems」「整場戰鬥」 |

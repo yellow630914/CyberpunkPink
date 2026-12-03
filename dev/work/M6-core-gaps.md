@@ -39,3 +39,9 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、`turn.control` 的新回答怎麼用（給 M6-mech-gaps 第 1 項）、核心的 AI 在己方單位上有沒有什麼不對（例：預設不攻擊、只防守）；寫進 dev/adr/0021 文末「實作補記：M6-core-gaps」。
+
+## 做完了（2026-12-03，cpp-architect）
+
+- 改的檔：`engine/src/core/types/battle.ts`（`BattleUnit.autopilot`）、`engine/src/core/battle/registry.ts`（`turn.control` 的 `out.auto`）、`engine/src/core/battle/turn.ts`（接手與還原）、`engine/src/core/state/coreChanges.ts`（`battleProblems` 查 `puppet`、`autopilot`）；新測試 `engine/tests/core/core-gaps-m6.test.ts`（8 條）；dev/invariants.md 1180～1184；dev/adr/0021 文末「實作補記：M6-core-gaps」。`core/index.ts` 不用改（型別本來就整批匯出）。
+- 測試：新的 8 條全過；對照的 `M4-core-gaps`、`M4-core.whitebox`、`M4-malware`、`tests/core/battle*`、`save`、`hull-m6`、`battle-run.whitebox` 共 16 檔 620 條全過。`npx tsc --noEmit` 只有 `features/quest/nodes.ts` 找不到 `./deadline` 兩條（另一位正在做 M6-quest-run，不是這一張）。
+- 給 M6-mech-gaps 第 1 項：怎麼答 `auto`、核心的 AI 在己方機甲上不換檔不充能主砲，見 0021「實作補記：M6-core-gaps」。
