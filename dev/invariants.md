@@ -1337,3 +1337,24 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 947 | **女武神**：同步立刻換到能開的最高檔（走 `mech.shift_free`，玩家選不到、不算這個回合的換檔）、機甲剩餘回合最多 3、命中 +2、行動點每回合 +1、要害門檻改 3；機甲結束（時間到、損毀、手動解除）時機師過載一次、沉溺 +2，落在開機甲的人身上；機師退出與戰鬥結束時不做 | SKILL_TREES 機師 5 階 | `M6-mech-skills`「女武神」三條 |
 | 948 | **人機一體與整備**：人機一體機甲持續 +1、機甲狀態下命中 +1；整備預備好後下一場現實戰鬥的機體耐久 +10，要先裝上、花一個時段 | SKILL_TREES 機師 5 階與預備 | `M6-mech-skills`「人機一體」「整備」兩條 |
 | 949 | **拿掉 `mech`：機甲版灰掉、非機甲版照常；abilities 與 mech 互不 import**：沒有 mech 時 `when.hull` 不成立（原因「要在機甲狀態才能用。」）、技能與新的效果照樣載得進來、衍生數值沒人定義也不出事；兩個功能各自只 import `'../../core'` | M6-plan；dev/project.md 分層 | `M6-mech-skills`「拿掉 mech」兩條、「程式的界線」；`layers` |
+
+
+## M6-sites（dev/work/M6-sites.md；SITES 第 15 節；DATA 14.4 節；EVENTS 2.4 節；dev/adr/0021 W95、W98、W103；測試 `engine/tests/features/M6-sites.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1200 | **進要地時 `placeOf` 是要地、`state.location` 不動（W95）**：進去落在 `land` 的那一格（站在那一層的 E 標記）；報告 `sites.go`、`sites.enter`，帶 `enter_floor`（`where` 有 site、區、層）；活動 `site` 擋交易、放行走格子、戰鬥與這裡的事件；已經在別處要先離開 | SITES 第 15 節；dev/adr/0021 W95 | `M6-sites`「進去：落在 land 的那一格」三條 |
+| 1201 | **街上入口列在入口設施的標記上，灰掉的給原因句**：站在 F 標記上每個入口一列「進入<要地>：<入口>」，`requires` 不成立的灰掉、原因是條件的說明；灰掉的點了丟 `ActionBlocked`、句子一樣、狀態不變；別的標記沒有 | SITES 第 15 節 | `M6-sites`「街上的入口」兩條 |
+| 1202 | **每次進去都重開一份實例（W98）**：離開後再進，打倒的守衛回來了、看過的格子不留 | dev/adr/0021 W98 | `M6-sites`「每次進去都重開一份」 |
+| 1203 | **`enter_floor` 只在換層時發、一次換層恰好一次**：平地走動不發；同一步裡只有這一份觸發點；`ext.guards` 隨層換成那一層的，探索的守衛照那一層的敵人開打 | SITES 第 15 節；EXPLORE | `M6-sites`「換層：走樓梯」三條 |
+| 1204 | **入口要先打一場**：報告 `sites.gate` 開戰，贏了才進去、落在入口的 `land`；輸了接受戰敗後人在門外、沒開地圖、沒有 run | SITES 第 15 節 | `M6-sites`「入口要先打一場」 |
+| 1205 | **離開不留東西**：只在 `land.at` 那一格列、不在上面的句子寫出要走到哪；點了回到街上那一格，實例與 `run` 都關掉、`activity.end` 恰好一次（`left`）；沒有 world 的 `move` 效果時列出來但灰掉 | SITES 第 15 節 | `M6-sites`「離開：站在入口列離開」兩條 |
+| 1206 | **地下通道**：第一處某一層某一格列「前往<另一處>」，只有站在那一格、且是 `sites.cross` 才能過去；過去後 `placeOf` 是另一處、原來的實例關掉；從那一頭離開回到原來那一處的那一格 | SITES 第 15 節 | `M6-sites`「地下通道」三條 |
+| 1207 | **戰敗被丟回門外（W103）**：要地裡戰敗並接受（`defeat.accept`、`defeat.option` 之後的 `report.after`）回到這一次入口外面、報告 `sites.thrown`、`activity.end` 一次（`thrown`）；替身戰敗事件把人帶去別處（`maps.at` 換掉）就只清掉要地、不搬；通道裡戰敗回到那一處第一個在街上的入口外 | dev/adr/0021 W103 | `M6-sites`「戰敗（W103）」三條 |
+| 1208 | **事件 `move { site, floor?, at? }`**：在街上開進要地（沒寫 `floor` 是預設入口、`floor` 可寫整數或圖 id、`at` 是那一層的標記）；人已在同一處時只換層、不重開、已打倒的記錄還在；在別的要地裡整步不成立 | EVENTS 2.4；dev/adr/0021 W95 | `M6-sites`「事件的 move」前四條 |
+| 1209 | **`move` 的載入檢查**：要地不存在、`floor` 不是這處的層、`at` 不是那一層的標記、`block` 與 site／area／net 同寫都擋下（句子寫出哪一個）；指示一組最多一個；拿掉 sites 時 `move { site }` 的事件載入擋下、其餘事件照常 | EVENTS 2.4；DATA 第 4 節 | `M6-sites`「事件的 move」「載入擋下」「同一個選項的指示」「拿掉 sites 時」 |
+| 1210 | **掛點 `director.move`：誰接誰答，執行時沒人答就略過**：area、net 由別的功能回答，開出它要的活動（`origin` 是導演）；回字串就是載入錯誤的那一句；載入時有人接、執行時沒人了，事件照樣結算、不開活動 | dev/work/M6-director-seams.md；EVENTS 2.4 | `M6-sites`「替身回答 area、net」「執行時沒有人回答」 |
+| 1211 | **quest 的 `at` 認 site、floor、marker**：`{ where: 'site', site, floor }` 只在那一層的標記上列任務點，沒寫 `floor` 是整處每一層、`floor` 可寫陣列；寫了 `marker` 只在那一格；開任務點的視窗與結算在要地裡放行（`activity.allow`）；`block` 的任務點在要地裡不列（W95） | QUEST；dev/adr/0021 W95 | `M6-sites`「quest：任務點 at 寫 site」五條 |
+| 1212 | **`questMarkers` 與 `whereOf`**：標 site、area、固定子網與群落、不標網內的街區；`where.floor` 是層名（沒有 `floors[].name` 用圖的名字）、有 `marker` 才帶；`whereOf` 的 net 名字先查 `net_map`、`net_site`、最後 `block`，查不到是 id | QUEST；SITES 第 15 節 | `M6-sites`「quest：questMarkers 與 whereOf」四條 |
+| 1213 | **內容種類 `site` 的載入檢查**：欄位錯在哪一筆哪一欄都寫出來；地圖、樓層一對一、`land.at` 是那一層的 E、`from` 查得到、`guards` 是 G、敵人的單位來源都要對；不是 overridable（同 id 重複擋下）；警告不擋（入口少於兩個、每個入口都要先打一場） | DATA 14.4 | `M6-sites`「載入檢查」五條 |
+| 1214 | **拿掉 sites 其餘照跑；存檔讀檔與決定性**：沒有 sites 時世界、探索、導演、任務照常、活動 `site` 不存在；在要地裡存檔再讀，`run`、實例、`place` 原樣、狀態通過驗證、讀回後能離開；同種子同操作狀態一樣；`sites` 只 import `'../../core'` | M6-plan；dev/project.md 分層 | `M6-sites`「拿掉 sites 照樣跑，存檔讀檔」三條；`layers` |

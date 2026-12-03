@@ -95,3 +95,62 @@ M6-sites-core；M6-director-seams（都改 director）；M6-quest-start（都改
 ## 完成時回報
 
 改了哪些檔、測試結果、director 與 quest 各改了哪幾行、第 6 項核心讓不讓同一個活動再 `launch`、SITES 15 節的樣本對不上的欄位（`subnet`、`hazard`、`entries.kind`、`via`、`alarm_minutes`）、EVENTS 2.4 的 `move` 要補的寫法、DATA 要補的內容種類 `site`。
+
+
+## 做完了
+
+### 改了哪些檔
+
+新增（`engine/src/features/sites/`）：`model.ts`（常數、`SiteEntity`、`readRun`、`siteProblems`、`siteReadyProblems`、`siteWarnings`）、`enter.ts`（入口、換層、離開、被丟出來的草稿與 `useHere`）、`floors.ts`（`onSheet`：換層時換守衛、發 `enter_floor`）、`move.ts`（回答 `director.move`）、`views.ts`（`siteView`、`siteEntries`）、`index.ts`（`sitesFeature`）。
+
+修改：`engine/src/features/index.ts`（登錄 `sitesFeature`）、`engine/src/features/director/{body,run,index}.ts`、`engine/src/features/quest/{nodes,run,index,views}.ts`、`dev/invariants.md`（1200～1214）。
+
+測試：`engine/tests/features/M6-sites.test.ts`（44 條）。
+
+### 測試結果
+
+- `M6-sites`、`layers`、`sites-core-m6`、M6-quest、M6-quest-run、M6-quest-start、M6-director-seams、M2-director、M2-event-run、M2-explore、M1-explore、M1-explore-unit、M2-world：13 檔 534 條全過。
+- 戰敗相關（M1-defeat、M2-defeat、M3-defeat-net、M5-defeat-entry）：113 條全過。
+- `npx tsc --noEmit`：除了 `tests/features/M6-mech-skills.test.ts`（M6-mech-skills 同時在跑）的型別錯誤，0 錯。
+- 不是這張造成的紅：`tests/smoke/invariants-doc.test.ts` 的「編號連續」（表裡本來就有缺號，1200～1214 本身沒有重複）；`replay.test.ts` 的 m5-commission、m5-media、m5-opinion（拿掉 `sitesFeature` 一樣紅）。
+
+### director 與 quest 改了哪幾行
+
+- director：`body.ts` 加 `MOVE_TARGETS`、`MOVE_WHAT`、`isMoveDirective`、掛點 `director.move` 與 `askMove`，`directiveProblems` 加 `move` 一支，`outcomesProblems` 擋 `block` 與 site／area／net 同寫，「一組最多一個指示」的句子加上 move；`run.ts` 的 `launchesOf` 加 `move` 一支（呼叫 `askMove(..., 'run')`）；`index.ts` 補標頭說明與三個匯出。
+- quest：`nodes.ts` 的 `hereMatches` 在 `placeMatch` 之後多比 `at.marker`（沒傳 marker 就用 `gridHere` 現在站的那一格）；`run.ts` 的 `questUses` 多一個 `marker` 參數、`usesOf` 那一行改傳 `marker.id`；`index.ts` 加 `activity.allow('site', 'quest.start')` 與 `'commit:quest.'` 兩行；`views.ts` 的 `QuestPlace` 加 `site`、`area`、`net`、`floor`，`QuestWhere` 加 `floor`、`marker`，`whereOf` 認 net，`questMarkers` 標 site、area、固定子網與群落。
+
+### 第 6 項：核心讓不讓同一個活動再 `launch`
+
+讓。site 進行中再 `launch` 同一個活動（換層與通道用），靠 `activity.allow('site', 'site.start', OWNER)` 放行 `blockOf('site.start')`，核心不用改；測試「進去」「地下通道」「事件的 move 只換層」都走這條。
+
+### SITES 15 節樣本對不上的欄位
+
+`subnet`、`hazard`、`alarm_minutes` 沒讀（不在這張的範圍，留給 M6-net-maps／M6-areas）；`entries.kind` 不讀（入口一律在街上或通道，由 `from` 的有無分）；`via` 改寫成 `from { site, floor, at }`；另外 `phase`、字串形式的 `facilities` 與 `exit` 也沒讀。SITES 15 節 894 行已經有說明這些沒讀的欄位。
+
+### EVENTS 2.4 要補的 `move` 寫法
+
+`move` 那一列補：「`{ kind: 'move', site, floor?, at? }`（沒有 `block`）是指示，走 `director.move`：`site` 由 sites 回答，`area`、`net` 由各自的功能回答；`floor` 寫整數（第幾層）或圖 id，`at` 是那一層的標記 id；載入時要地、floor、at 查不到就擋下，`block` 與 site／area／net 同寫擋下；執行時沒人回答就略過。人已在同一處時只換層、不重開。」
+
+### DATA 要補的內容種類 `site`
+
+DATA 14.4 已經有 `site`；小補：戰敗丟出去走 `report.after`（`defeat.accept`、`defeat.option`）、點擊報告 `sites.go`、入口要先打一場的 `fight` 欄位與 `cover`、`memory`。
+
+### 四張清單
+
+暫定的讀法：
+1. 點擊的報告叫 `sites.go`，進去、換層、離開另有 `sites.enter`、`sites.floor`、`sites.thrown`。
+2. 戰敗丟出去掛 `report.after`，不掛 `activity.end`。
+3. 通道過去時對來源那一處發 `activity.end`（`left`）。
+4. 從通道那一頭離開回來時，`run.entry` 是來源那一處的預設入口。
+5. `move` 的 setup 把 `floor` 整理成圖 id。
+6. 人被帶去別處（`maps.at` 換掉）的「只清掉」情形也用報告 `sites.thrown`，`result` 是 `cleared`。
+
+多做的：
+1. 進入口時不呼叫 `map.arrive`（守衛在入口那一格看見玩家這件事不查）。
+2. 匯出 `siteView`、`siteEntries`。
+3. 多兩條警告（入口少於兩個、每個入口都要先打一場）。
+
+不一致：
+- 工單寫戰敗在 `activity.end` 的 hook 裡處理，但那一刻戰敗事件改的狀態（例如 `maps.at`）看不到，無法分辨「被丟出來」與「被帶去別處」，所以改掛 `report.after`。
+
+要改的文件：EVENTS 2.4（`move` 列）、DATA 14.4（上面的小補）。

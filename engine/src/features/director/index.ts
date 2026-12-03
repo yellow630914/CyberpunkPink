@@ -13,6 +13,8 @@
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
 //   效果  event_seed { id, p? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）
 //   掛點  director.pool（pool.ts）：別的功能交給導演的合成候選（不擋的通知事件的子集），和資料裡的事件過同一條流程（quest 的 bond 開頭用）
+//         director.move（body.ts；M6-sites）：效果清單裡 { kind: 'move', site | area | net, ... }（沒有 block）是指示：載入時（phase check）與執行時（phase run）問「誰接得了」，
+//         回答的功能回 { kind, setup }（要開的活動）、回一句字串（認得但寫錯）、不是它的不回；執行時變成 launch（run.ts 的 launchesOf），沒人回就略過
 //   接縫  事件的選項、結果、事件本身寫的 feed／later，結算時換成效果 feed／later（seams.ts；有人註冊才接，沒有就和以前逐位元組一樣）
 // 報告：event.notice（不擋的事件，效果當場結算）；director.queue（只有排隊的更新，沒有別的事發生時）。
 //
@@ -32,7 +34,7 @@ import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblem
 
 export { EVENT_ACTIVITY, EVENT_RUN_OWNER, FREE_OPTION, chooseOption, eventActivity, eventRunFeature, eventView, openEventOf } from './run'
 export type { EventView, OpenEvent, OptionView } from './run'
-export { DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, eventBodyProblems, normalCheck, outcomeList, resolveBody, substitute } from './body'
+export { DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
 export type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, StageDef } from './body'
 export { runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
