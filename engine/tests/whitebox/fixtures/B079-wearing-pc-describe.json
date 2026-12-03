@@ -1,0 +1,10 @@
+{
+  "id": "B079-wearing-pc-describe",
+  "note": "B079：主角穿著百褶裙；{ kind: wearing, item: bp_shirt, actor: '$pc' } 不成立，explain 給「這個條件現在還判斷不了」，應該和不寫 actor 的一樣是「要穿著白襯衫的衣物」。",
+  "setup": { "features": ["character", "gear"], "content": { "blueprint": [
+    { "id": "bp_shirt", "kind": "armor", "name": "白襯衫", "desc": "白襯衫。", "brand": "starbelle", "grade": 1, "legal": "free", "price": 100, "size": 1, "weight": 1, "require": [], "optional": [], "armor": 0, "covers": ["upper"], "weight_class": "light" },
+    { "id": "bp_skirt", "kind": "armor", "name": "百褶裙", "desc": "百褶裙。", "brand": "starbelle", "grade": 1, "legal": "free", "price": 100, "size": 1, "weight": 1, "require": [], "optional": [], "armor": 0, "covers": ["lower"], "weight_class": "light" }
+  ] }, "inventory": [{ "id": "bp_skirt", "qty": 1, "data": { "uid": "u_skirt", "parts": {} } }] },
+  "steps": [{ "equip": { "actor": "pc", "uid": "u_skirt" } }, "k.conditions.explain({ kind: 'wearing', item: 'bp_shirt', actor: '$pc' }, ctx)"],
+  "expect": { "explain": "要穿著白襯衫的衣物" }
+}

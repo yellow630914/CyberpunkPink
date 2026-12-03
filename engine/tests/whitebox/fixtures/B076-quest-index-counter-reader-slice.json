@@ -1,0 +1,10 @@
+{
+  "id": "B076-quest-index-counter-reader-slice",
+  "note": "B076：事件的條件 { kind: counter, key: story:wall } 讀計數器 wall，buildIndex 的 counterReaders 記成 all（slice(7)），questWarnings 誤報 wall 沒有人讀。",
+  "setup": { "features": ["quest", "（替身）event 內容種類"], "content": {
+    "quest": ["DATA 14.13 樣本 fx_lian（n1 的 success 推 counters.wall +1）"],
+    "event": [{ "id": "ev_wall", "requires": [{ "kind": "counter", "key": "story:wall", "min": 3 }] }]
+  } },
+  "steps": ["buildIndex(k).counterReaders", "questWarnings(k)"],
+  "expect": { "counterReaders_has": "wall", "warnings_not_contain": "計數器 wall（牆）有人推它，但沒有任何條件讀它" }
+}

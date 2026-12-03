@@ -1,0 +1,9 @@
+{
+  "id": "B090",
+  "note": "沉溺區（深海）裡內建的 trace 效果沒有整筆拿掉：deep_two 開進深海第一個海域，事件（kind event、action event.test）結算 { kind: 'trace', amount: 10 }（source builtin）→ 產出 meter trace +10 並寫進這一張子網的追蹤度。規格：CYBERSPACE 8.1「壓力條的種類」表（sink 區：這一區沒有追蹤度，AI 或事件給的追蹤度整筆拿掉）。不是 Repro 的格式（repro 的 commit 在網內會被擋），由 tests/boundary/B090-sink-builtin-trace.test.ts 讀。",
+  "seed": 6,
+  "setup": { "named": "m6_deep_two" },
+  "effect": { "source": "builtin", "fx": [{ "kind": "trace", "amount": 10 }] },
+  "commit": { "kind": "event", "action": "event.test" },
+  "expect": { "changes": [], "notice": "這裡沒有追蹤度", "trace": 0 }
+}

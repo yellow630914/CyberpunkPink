@@ -1,0 +1,13 @@
+{
+  "id": "B092",
+  "note": "深海裡事件給的沉溺沒有夾在 hit_cap（6）：deep_two（主角沉溺 61）事件結算 { kind: 'sink', amount: 10 }（source builtin）→ +10；海況改成漲潮（high_tide，sink_plus 1）時事件 +6 → +7（漲潮的 +1 另外一筆，沒有先加再夾）。規格：CYBERSPACE 8.1「每一項夾住」（任何單一來源、對同一個人、同一次結算，最多 +6）；DATA 深海的 sink_plus（先加再夾 hit_cap）與「深海的沉溺用事件增長」（單一一筆 ≤ 6，hit_cap）。不是 Repro 的格式，由 tests/boundary/B092-deep-event-sink-cap.test.ts 讀。",
+  "seed": 6,
+  "setup": { "named": "m6_deep_two" },
+  "cases": [
+    { "sea_state": null, "amount": 10, "expect_gain": 6 },
+    { "sea_state": null, "amount": 7, "expect_gain": 6 },
+    { "sea_state": "high_tide", "amount": 6, "expect_gain": 6 },
+    { "sea_state": "high_tide", "amount": 5, "expect_gain": 6 }
+  ],
+  "commit": { "kind": "event", "action": "event.test" }
+}

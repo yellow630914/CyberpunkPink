@@ -1,0 +1,18 @@
+{
+  "id": "B078-gear-shared-quick-double-take",
+  "note": "B078：背包只有 1 包雜訊包，主角與隊友一的快取格各放 1 包；戰鬥裡兩個人都用掉。gear 的 onEnd 出兩筆 item −1，第二筆背包不夠，endBattle 的 applyAll 丟 ChangeError。",
+  "setup": { "helper": "makeNetBattleGame({ noBattle: true, content: [ITEMS] })", "seed": 5, "content": { "item": [
+    { "id": "it_wb_noise", "name": "it_wb_noise", "desc": "it_wb_noise。", "category": "consumable", "grade": 1, "size": 0, "legal": "free",
+      "use": { "ap": 1, "target": "self", "modes": ["net"], "effects": [{ "op": "net.trace", "amount": -10 }] } }
+  ] } },
+  "steps": [
+    { "commit": [
+      { "op": "item", "id": "it_wb_noise", "qty": 1 },
+      { "op": "actor.ext", "id": "pc", "key": "gear", "value": { "quick": [{ "item": "it_wb_noise", "qty": 1 }] } },
+      { "op": "actor.ext", "id": "a_tw_n1", "key": "gear", "value": { "quick": [{ "item": "it_wb_noise", "qty": 1 }] } }
+    ] },
+    { "gear_onEnd": { "mode": "net", "units": { "u1": { "side": "ally", "actor": "pc", "quick": [] }, "u2": { "side": "ally", "actor": "a_tw_n1", "quick": [] } } } },
+    "k.changes.applyAll(clone(state), changes)"
+  ],
+  "expect": { "no_throw": true, "item_delta_total": -1 }
+}

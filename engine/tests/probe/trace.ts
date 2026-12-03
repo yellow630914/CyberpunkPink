@@ -75,7 +75,7 @@ export function tracer(g: Game, summaryOf?: () => string): Tracer {
       for (const e of hooks) {
         const d = e.data as { hook: string; owner: string; result: unknown }
         counts.set(d.hook, (counts.get(d.hook) ?? 0) + 1)
-        const empty = d.result === undefined || d.result === null || (Array.isArray(d.result) && d.result.length === 0)
+        const empty = d.result === undefined || d.result === null || d.result === false || (Array.isArray(d.result) && d.result.length === 0)
         if (!empty) got.push(`${d.hook}（${d.owner}）→ ${short(d.result, 300)}`)
       }
       lines.push(`- 掛鉤呼叫：${[...counts].map(([h, n]) => `${h}×${n}`).join('、') || '無'}`)

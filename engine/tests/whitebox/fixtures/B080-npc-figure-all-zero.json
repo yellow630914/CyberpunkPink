@@ -1,0 +1,12 @@
+{
+  "id": "B080-npc-figure-all-zero",
+  "note": "B080：npc_rule.figure.weights 三帶都是 0，npcRuleProblems 回 []、整局建得起來；generateNpc 丟 Error('weighted pick: no positive weight')。",
+  "setup": { "features": ["npcs"], "seed": 7, "content": {
+    "district": [{ "id": "d_a", "name": "甲區", "grade": 1 }],
+    "name_pool": [{ "id": "np", "family": ["陸"], "given": ["守仁"] }],
+    "npc_gen": [{ "id": "ng_a", "district": "d_a", "citizens": 2, "runners": 0, "occupations": [], "factions": [], "names": ["np"] }],
+    "npc_rule": [{ "id": "default", "figure": { "weights": { "纖細": 0, "勻稱": 0, "豐腴": 0 } } }]
+  } },
+  "steps": ["npcRuleProblems(npc_rule[0])", "generateNpc(k, state, 'd_a', 1)"],
+  "expect": { "problems_not_empty": true }
+}

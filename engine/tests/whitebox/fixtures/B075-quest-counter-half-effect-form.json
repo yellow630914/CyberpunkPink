@@ -1,0 +1,17 @@
+{
+  "id": "B075-quest-counter-half-effect-form",
+  "note": "B075：任務線五個任務點各用效果寫法推 wall +2（合計 +10，wall 的範圍 −6～12，一半 9），questWarnings 沒有「推超過一半」的警告；同樣的量寫在 counters 欄位就有。",
+  "setup": { "features": ["quest"], "content": { "quest": [{
+    "id": "fx_lian", "title": "連的委託", "summary": "中間人連想請你幫個忙。", "line": "fixer", "start": { "kind": "auto" },
+    "nodes": [
+      { "id": "p0", "title": "推0", "kind": "story", "success": { "effects": [["counters", { "wall": 2 }]] } },
+      { "id": "p1", "title": "推1", "kind": "story", "success": { "effects": [["counters", { "wall": 2 }]] } },
+      { "id": "p2", "title": "推2", "kind": "story", "success": { "effects": [["counters", { "wall": 2 }]] } },
+      { "id": "p3", "title": "推3", "kind": "story", "success": { "effects": [["counters", { "wall": 2 }]] } },
+      { "id": "p4", "title": "推4", "kind": "story", "success": { "effects": [["counters", { "wall": 2 }]], "complete": "good" } }
+    ],
+    "endings": [{ "id": "good", "title": "連記得你" }]
+  }] } },
+  "steps": ["questWarnings(k)"],
+  "expect": { "warnings_contain": "計數器 wall 被這條線一路推下去合計 +10" }
+}

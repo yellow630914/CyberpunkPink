@@ -1,0 +1,11 @@
+{
+  "id": "B077-quest-ending-not-object",
+  "note": "B077：endings 的一筆不是物件（\"good\"）＋任務點 complete: true：questProblems 沒有任何錯誤，結局被換成預設的 done。",
+  "setup": { "features": ["quest"], "content": { "quest": [{
+    "id": "fx_lian", "title": "連的委託", "summary": "中間人連想請你幫個忙。", "line": "fixer", "start": { "kind": "auto" },
+    "nodes": [{ "id": "n1", "title": "收尾", "kind": "story", "success": { "complete": true } }],
+    "endings": ["good"]
+  }] } },
+  "steps": ["questProblems(k, entry, 'load')"],
+  "expect": { "problems_contain": "endings[0]：要是 { id, title, summary?, reward? }" }
+}

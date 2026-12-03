@@ -1,0 +1,11 @@
+{
+  "id": "B093",
+  "note": "look.private 的舊格式 { options, text } 夾帶別的欄位時，privateBlock 只查 options 與 text 的型別就放行；夾帶的 penis（女性）、vulva 的壞值、不認得的鍵在 normalizePrivate 默默丟掉。純函式，不用遊戲狀態；seed 只為了和其他固定檔同格式。由 tests/boundary/M6-look.boundary.test.ts 的 B093 那一條讀。",
+  "seed": 0,
+  "cases": [
+    { "gender": "female", "private": { "options": [], "text": "", "penis": { "size": "巨" } }, "why": "女性沒有陰莖那一組" },
+    { "gender": "female", "private": { "options": [], "text": "", "vulva": { "size": "巨" } }, "why": "陰蒂的大小沒有「巨」" },
+    { "gender": "female", "private": { "options": ["光滑"], "text": "x", "smell": 1 }, "why": "私處沒有 smell 這個欄位" }
+  ],
+  "expect": "privateBlock(private, gender) 不是 null（擋下並給原因）"
+}

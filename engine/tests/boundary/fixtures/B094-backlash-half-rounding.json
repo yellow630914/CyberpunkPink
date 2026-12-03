@@ -1,0 +1,13 @@
+{
+  "id": "B094",
+  "note": "機體吃下傷害的回灌：back = Math.round(soaked × hull.backlash)，backlash 存成小數（% ÷ 100）。soaked × pct 剛好是 .5 的組合在浮點下算成 x.4999…，四捨五入少 1。回灌 10～75 的整數 %、吃下 1～120 只有這六組。用 tests/helpers/battle 的 arena（核心的一場戰鬥，不擲骰）；seed 不影響，只為了格式。由 tests/boundary/M6-hull.boundary.test.ts 的 H2b 讀。",
+  "seed": 0,
+  "cases": [
+    { "pct": 29, "soaked": 50, "want": 15 },
+    { "pct": 35, "soaked": 90, "want": 32 },
+    { "pct": 57, "soaked": 50, "want": 29 },
+    { "pct": 58, "soaked": 25, "want": 15 },
+    { "pct": 70, "soaked": 45, "want": 32 },
+    { "pct": 70, "soaked": 85, "want": 60 }
+  ]
+}
