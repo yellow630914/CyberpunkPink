@@ -428,5 +428,7 @@ export const BATTLE_EVENTS = [
   // 內海的事件（dev/adr/0018 第一節；行動表在 features/netcombat）：shift 換同步檔位、jam 干擾（構裝停用）、break 破損（構裝槽失效）、
   // pin 釘住、tether 扣線（倒下也不能斷線）、jack_out 拔線離開、admin 管理行動、trace 追蹤度上升、located 被定位（倒數開始）
   'shift', 'jam', 'break', 'pin', 'tether', 'jack_out', 'admin', 'trace', 'located',
+  // 媒體的事件：攝影臂收合、展開、夾上、收回（MEDIA 2.2；features/media/battle.ts，data.arm 是 fold／unfold／clamp／unclamp）
+  'media',
 ] as const
 export type BattleEvent = (typeof BATTLE_EVENTS)[number]

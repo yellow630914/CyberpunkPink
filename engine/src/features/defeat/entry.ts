@@ -10,7 +10,7 @@
 //
 // 沒有任何可用的事件：當場當成「接受了結果」交回（不留等待中的戰敗；戰鬥那一條是什麼都不發生，入口是發起的人已經認定被帶走，不能讓這件事消失）。
 
-import type { ActivityDef, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
+import type { ActivityDef, Change, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, attachActivityEnd, clone, deriveRng, endActivity, isRecord } from '../../core'
 import { pick } from './choose'
 import { extChange, openPending, settleSkipped } from './flow'
@@ -95,7 +95,8 @@ export function enterDefeat(k: Kernel, state: GameState, raw: unknown, origin: O
   if (defeatOf(state)) throw new ActionBlocked('已經有一場戰敗在等了，先把它處理完。')
   const s = raw as DefeatEntrySetup
   const who = s.who ?? state.pc!
-  const id = `entry:${s.reason}:${state.reports.length}`
+  // 編號用 uid（每次進來推進一格）：不能取決於 state.reports.length（AI 補寫的 text.fill 也會讓它變，骰面就會跟著變；不變式第 5 條）
+  const id = `entry:${s.reason}:${state.seq.uid + 1}`
   const foes = foeData(k, s.foes ?? [])
   const faction = s.faction ?? foes.faction
   const event = s.event ?? customOf(origin)
@@ -119,10 +120,12 @@ export function enterDefeat(k: Kernel, state: GameState, raw: unknown, origin: O
     view, skipped, battle: id, stage: skipped ? 'played' : 'ask', tier: r.tier, origin: clone(origin), entry: info,
   }
   const { out, next } = openPending(k, state, pending)
-  out.changes.push(extChange(next))
+  out.changes.push(extChange(next), UID_ADVANCE)
   out.timeline = [beat]
   return out
 }
+
+const UID_ADVANCE: Change = { op: 'uid', advance: 1 }
 
 /** 沒有任何可用的事件：當場當成接受了結果，發 activity.end（kind defeat、outcome accept），發起的人照常處理；不留等待中的戰敗。 */
 function acceptedAtOnce(k: Kernel, state: GameState, id: string, origin: Origin, info: DefeatEntryInfo, fails: boolean, beat: TimelineBeat): ReportDraft {
@@ -132,7 +135,7 @@ function acceptedAtOnce(k: Kernel, state: GameState, id: string, origin: Origin,
   })
   const out: ReportDraft = {
     kind: 'event', action: 'defeat.accept', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [beat],
-    changes: [...end.changes],
+    changes: [...end.changes, UID_ADVANCE],
     outcome: { result: 'accepted', summary: fails ? '沒有對得上的戰敗事件，直接當成接受了結果。這一趟的委託算失敗。' : '沒有對得上的戰敗事件，直接當成接受了結果。這一趟的委託還在。' },
     narration: { results: end.lines },
   }

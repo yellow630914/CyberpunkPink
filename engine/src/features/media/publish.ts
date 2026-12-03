@@ -189,10 +189,11 @@ function planUpload(k: Kernel, state: GameState, o: UploadOpts): UploadPlan {
   return { block: null, material: m, anon, risk, risk_parts, base, hit, skipped, house, via, tips: publicTips, house_cut: via === 'public' ? Math.round((1 - up.public_mult) * 100) / 100 : 0 }
 }
 
-const lineOf = (k: Kernel, state: GameState, effects: Effect[]): { lines: string[]; effects: Effect[]; clamps: ClampNote[]; changes: ReportDraft['changes'] } => {
-  if (effects.length === 0) return { lines: [], effects: [], clamps: [], changes: [] }
+/** `error` 有字＝效果結算有錯（預覽只當沒有效果；真的提交的人要拿它丟 ActionBlocked，不能花了料卻靜默丟掉效果）。 */
+const lineOf = (k: Kernel, state: GameState, effects: Effect[]): { lines: string[]; effects: Effect[]; clamps: ClampNote[]; changes: ReportDraft['changes']; error: string | null } => {
+  if (effects.length === 0) return { lines: [], effects: [], clamps: [], changes: [], error: null }
   const res = k.effects.resolve(effects, effectCtx(k, state, { source: 'builtin' }))
-  return res.errors.length > 0 ? { lines: [], effects: [], clamps: [], changes: [] } : { lines: res.lines, effects: res.effects, clamps: res.clamps, changes: res.changes }
+  return res.errors.length > 0 ? { lines: [], effects: [], clamps: [], changes: [], error: `效果結算不成立：${res.errors.join('；')}` } : { lines: res.lines, effects: res.effects, clamps: res.clamps, changes: res.changes, error: null }
 }
 
 /** 上架之前先看：定案的效果、風險（d20 擲出幾以下出事）、出事時另外發生的事。 */
@@ -220,6 +221,7 @@ export function upload(k: Kernel, state: GameState, o: UploadOpts): ReportDraft 
   const hit = roll <= p.risk
   // 上架的效果與出事的效果依序結算（後面的看得到前面的結果）
   const res = lineOf(k, state, hit ? [...p.base, ...p.hit] : p.base)
+  if (res.error) throw new ActionBlocked(res.error)
   const lines = [p.via === 'house' ? `你把「${m.title}」上了內場：只有打賞，沒有訂閱與公信力。` : `你把「${m.title}」${p.anon ? '匿名' : ''}${p.via === 'public' ? '過了限幅、上了萬華鏡' : '上架'}了。`]
   if (p.tips > 0) lines.push(p.via === 'public' ? '館方抽了四成，剩下的打賞進了帳。' : '內場的打賞進了帳。')
   if (hit) lines.push(m.forged ? '風聲走漏了，而且有人看穿了那是假的。' : p.anon ? '風聲走漏了，但沒有人知道是誰放的。' : '風聲走漏了，被拍到的勢力注意到了你。')
@@ -241,15 +243,21 @@ export function upload(k: Kernel, state: GameState, o: UploadOpts): ReportDraft 
 export function sellPrice(k: Kernel, state: GameState, ref: string): number | null {
   const u = usable(k, state, ref)
   if (!u.material || u.why) return null
+  if (u.material.forged) return null
   const rules = mediaRules(k)
   return priceOf(u.material, rules)
 }
 
 const priceOf = (m: Material, rules: MediaRules): number => Math.round(rules.sell.price * m.quality * m.quality * (m.exclusive ? rules.sell.exclusive : 1) * (m.uses / rules.uses) + 1e-9)
 
+export const FORGED_SELL_BLOCK = '這是假料，買家不收：只能拿去上架、發文、開節目或進輿論戰，風險自己扛。'
+export const FORGED_DEAL_BLOCK = '假料換不到現金：談判只能換人情。'
+
 export function sellBlock(k: Kernel, state: GameState, ref: string): string | null {
   const u = usable(k, state, ref)
-  return u.why ?? k.activity.blockOf(state, `commit:${SELL_ACTION}`)
+  if (u.why) return u.why
+  if (u.material?.forged) return FORGED_SELL_BLOCK
+  return k.activity.blockOf(state, `commit:${SELL_ACTION}`)
 }
 
 /** 賣斷：把剩下的次數全部用掉，拿一筆錢進帳戶，其他都沒有。 */
@@ -323,6 +331,7 @@ export function dealBlock(k: Kernel, state: GameState, o: DealOpts): string | nu
   if (o.skill !== undefined && !(o.skill in DEAL_SKILLS)) return '談判只能擲交涉或威嚇。'
   const take = o.take ?? 'cash'
   if (take !== 'cash' && take !== 'favor') return '成功之後只能拿現金或人情。'
+  if (take === 'cash' && u.material?.forged) return FORGED_DEAL_BLOCK
   if (take === 'favor') {
     const fx = { kind: 'owed_to_pc', who: t.id, size: 'mid' }
     if (!k.effects.has('owed_to_pc')) return '現在沒有地方記人情，只能拿現金。'
@@ -344,6 +353,7 @@ export function deal(k: Kernel, state: GameState, o: DealOpts): ReportDraft {
   const good = roll.degree === 'critical' || roll.degree === 'success'
   const take = o.take ?? 'cash'
   const price = Math.round(priceOf(m, rules) * rules.deal.cash_mult + 1e-9)
+  if (take === 'cash' && m.forged) throw new ActionBlocked(FORGED_DEAL_BLOCK)
   const sp = spend(k, state, { ref: o.ref, how: 'deal', all: true })
   if ('block' in sp) throw new ActionBlocked(sp.block)
   const changes: ReportDraft['changes'] = [...sp.changes, { op: 'rng', advance: 1 }]

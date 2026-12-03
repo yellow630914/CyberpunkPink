@@ -100,6 +100,7 @@ export function singOut(k: Kernel, state: GameState, input: SingInput = {}): Rep
   const effects = wanted.filter((e) => k.effects.has(e.kind) && k.effects.validate([e], ctx).length === 0)
   const skipped = wanted.filter((e) => !effects.includes(e)).map((e) => e.kind)
   const res = effects.length > 0 ? k.effects.resolve(effects, ctx) : null
+  if (res && res.errors.length > 0) throw new ActionBlocked(`效果結算不成立：${res.errors.join('；')}`)
   if (res) changes.push(...res.changes)
   const name = actorName(state, who)
   const lines = [`${name}把「${spend.material.title}」的內容寫成了歌，唱了出來。`, '歌傳了出去，聽的人多了起來。']

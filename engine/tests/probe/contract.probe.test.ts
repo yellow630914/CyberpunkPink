@@ -68,7 +68,7 @@ describe('探針：契約人的一週', () => {
     expect(k.hooks.owners('report.after')).toContain('contract')
     const acts = k.activity.list().map((a) => `${a.kind}：${a.allow.includes('commit:contract.choose') ? '放行 contract.choose' : '不放行 contract.choose'}`)
     for (const a of k.activity.list()) {
-      if (a.kind === 'battle' || a.kind === 'defeat') expect(a.allow, a.kind).not.toContain('commit:contract.choose')
+      if (a.kind === 'battle' || a.kind === 'defeat' || a.kind === 'defeat.entry') expect(a.allow, a.kind).not.toContain('commit:contract.choose')
       else expect(a.allow, a.kind).toContain('commit:contract.choose')
     }
 
