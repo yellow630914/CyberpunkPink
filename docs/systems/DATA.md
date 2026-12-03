@@ -677,7 +677,7 @@
 | `points_at`、`neutral` | 形象選填。`points_at` 是這個形象的描寫指向哪幾類對象（性別類別的陣列，`male`、`female`、`femboy`、`trans_f`、`futa`；內容篩選關掉其中一類，這個形象就不能用）；`neutral: true` 是本來就指向誰也不指，不受篩選影響。**沒寫時：A 指向女性對象（`["female"]`），B 指向男性對象（`["male"]`）**（⚠ 暫定，待使用者確認） |
 | `constructs[].marks` | 效果記號的陣列：`bind`〔縛〕、`pour`〔灌〕、`tease`〔挑〕、`stack`〔疊〕、`area`〔範〕、`taint`〔染〕（不能重複）。標「主」的碎片**每一件構裝都要帶 `taint`**，沒帶是載入時的警告，不擋載入。傷害類型（`constructs[].type`）只有 `pleasure`、`neural`，不打生命 |
 | `adult` | 一律寫 `true`，而且只有碎片能寫（現實的敵人的 `adult` 是成人場景標籤的陣列或 null）：碎片是成人題材，受內容篩選管 |
-| `loot` 的 `{ sediment, chance }` | 碎片多一種掉落：`sediment` 是園區 id（那個園區特有的沉積，8.9 節），`chance` 是 0～1 的數字，只有這兩個鍵。⚠ 目前只驗格式，**不擲也不發**：永晝園與深海的功能之後自己讀 |
+| `loot` 的 `{ sediment, chance }` | 碎片多一種掉落：`sediment` 是園區 id（那個園區特有的沉積，8.9 節），`chance` 是 0～1 的數字，只有這兩個鍵。永晝園的功能（`evergleam`）會讀：打贏之後倒下的碎片按 `chance` 擲，成功的給那個園區特有的一件，原點多擲一次（固定亂數：這一趟、哪一場、哪個單位、第幾次）。⚠ 深海還沒讀它，在深海只驗格式、不擲也不發 |
 
 - `rank` 只寫 `minion` 或 `elite`；`boss` 只有 `zone: origin` 的首領能寫。標「主」的在永晝園當層主時由遊程升成 `boss`（遭遇預算 6 點），在深海只當 `elite`。
 - `kind` 是 `program`。碎片的等級 `grades` 是 `[4, 5]`（永晝園層 1～2 是 IV、層 3 起 V；深海照深度）。`mods` 照 ENEMIES 1.5 節的內海表：雜兵空的，精英與「主」加 `load` 與 `guard`。
@@ -1395,6 +1395,8 @@
 | `curtain` | `seat`、`menu`、`stage_heat`、`encore` | 席次（`stand`、`box`、`vip`）；口味單；場熱 0～100；加演開了沒有（8.8 節）；檔期主題寫在 `theme`。會員證與欠款不在這一筆，在存檔的勢力欄 |
 | `evergleam` | `zones`、`depth`、`gate` | 這一趟擲到的園區 id，照順序；現在的層；從哪個群落的門進來（`rel`、`sense`、`body`、`look`，8.9 節）。`theme` 留空，園區就是主題 |
 
+- **地圖實例的 `ext`**（M6-evergleam）：永晝園那張地圖實例的 `ext` 寫 `no_live: true`（牆外沒有訊號，開播前 `live` 看人所在的地圖實例，有就擋，原因「牆外沒有訊號出去。」）與 `taint: true`（〔染〕只在這個記號下生效）。這是資料慣例：寫的是開那張地圖的功能，`live`、`netcombat` 只讀、不 import 它。
+
 - **網內地圖的種類**（`NET_MAP_KINDS`，暫定，M6-core-seams）：`subnet`、`maze`、`wreck`、`deep`、`evergleam`（永晝園，新增）。`reef` 沒有格子圖，不在內。
 - **`sink.before` 的倍率與上限**（暫定，M6-core-seams，W56）：沉溺增量發掛點 `sink.before` 之後，處理函式可以回 `mult`（倍率）與 `cap`（上限）。結算順序：先 `sink_resist`、`block` 最優先回 0、再 `ceil(v × mult)`（多個來源的 `mult` 相乘）、最後 `min(v, cap)`（多個來源的 `cap` 取最小）；沒有人設時照舊。規則見 [CYBERSPACE](CYBERSPACE.md) 8.1 節。
 
@@ -1527,6 +1529,28 @@
 | `blind_spot_chance` | 0.34 | 有追蹤度的一趟（委託的子網、沉船帶），每層生成一個訊號死角的機率（0～1）；沒有追蹤度的一趟不生成 |
 | `blind_spot_trace` | 10 | 停在訊號死角上一個探索回合（動作「躲一下」），追蹤度減多少（0～50） |
 | `blind_spot_delay` | 1 | 被定位（倒數中）時用，倒數另外延後幾個探索回合（0～5） |
+
+**永晝園的規則表與園區**（M6-evergleam；規則在 [CYBERSPACE](CYBERSPACE.md) 8.9 節。程式以 `engine/src/features/evergleam/model.ts` 為準；資料只寫要改的鍵，壞格式的鍵退回預設，物件欄位往下合併一層）
+
+兩個內容種類，都是 `overridable`：
+
+- `evergleam_rule`（規則表，id `default`）：
+
+| 欄位 | 預設 | 內容 |
+|---|---|---|
+| `region` | 永晝園這一區（`map_kind: evergleam`、11×9、`carve` 28～36、`pressure: sink`、`sink` 照上表永晝園那一欄） | `net_region` 的那一筆；只寫改了的欄位，`sink`、`layer` 往下合併一層；`map_kind` 只能是 `evergleam`、`pressure` 只能是 `sink` |
+| `layers` | 前庭 IV、園區 A IV、園區 B V、原點 V | 恰好四層，每層 `{ name, grade（1～5）}` |
+| `doors` | `welcome` → [`welcome`, `bath`]；`bath` → [`bath`, `welcome`] | 從哪一扇門進：`{ 門: [園區 A, 園區 B] }`，兩個園區不同 |
+| `bells` | `[1, 2]` | 有出口鈴的層（1～4） |
+| `stay` | `{ sink: 2, tendency: 1, clear: ['wound_', 'injured', 'net_burn', 'net_broken'] }` | 留一會兒：沉溺、傾向經驗（0 或 1）、可以清掉的負面狀況 id 前綴（不含 `habit:`） |
+| `defeat` | `{ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] }` | 戰敗事件 id；沉溺 `[骰數, 面數, 加值]`（1d4＋4）；倒下的沉溺；習慣天數；倒下丟東西的 d6 範圍 |
+| `calm_at` | 60 | 沉溺到這個數字以上的人，生物第一回合不攻擊（除非他先動手）、撈沉積多擲一次 |
+| `sediment` | d6 六列：1～2 園區特有、3 牆外的構裝、4 夢的樣本、5 舊平台的 SKIN、6 舊母帶（`fallback: 4`） | 每列 `{ name?, items?（物品 id）, zone?（園區 id → 物品 id 陣列）, fallback?（1～6）}`，至少寫 `items` 或 `zone`；物品 id 查不到的略過 |
+| `foes` | `{ yard: [], boss: [] }` | 前庭的敵人，與原點首領的備案（內容裡沒有 `zone: origin` 的碎片時用）；都是 `enemy` 的 id，資料自己給 |
+
+- `evergleam_zone`（園區的給與取，id 是 `welcome`、`bath` 等園區 id）：`{ id, name?, axis, give, take }`。`give` 的鍵只能是 `battle_hp_pct`（每場開場全隊生命 +N%，0～100）、`battle_load`（開場感載加減，負的是排掉）、`sediment_plus`（沉積多擲幾次，0～5）、`rest_full_hp`（`true`）、`spotlight`（被照亮的人命中 +N）；`take` 的鍵只能是 `battle_sink`（每場結束每人沉溺 +N，0～6）、`leave_toll`（離開這一層每筆帳的沉溺，0～10）、`no_load_decay`（`true`）、`step_sink`（`{ every, add }`）、`spotlight`（被照亮的人受到的感載 +N%）。預設：`welcome`（關係）給 `{ battle_hp_pct: 10, battle_load: -5, sediment_plus: 1 }`、取 `{ battle_sink: 1, leave_toll: 2 }`；`bath`（感官）給 `{ rest_full_hp: true, spotlight: 1 }`、取 `{ no_load_decay: true, step_sink: { every: 3, add: 1 }, spotlight: 50 }`。格式壞的整筆退回預設。
+- **效果 `evergleam_sediment`**（`ai: false`，只有內建來源，AI 不能寫）：不帶別的欄位；站的那一格擲一份沉積（次數與列照 `sediment`）；在有 `leave_toll` 的園區那一層，拿到的每一件記一筆帳。
+- **狀態**：`state.ext.evergleam = { run?, seq, last? }`，只經由報告裡的 `ext` 變更寫；`run` 是進行中的一趟（門、兩個園區、層、帳、層主的標籤等）。
 
 ## 11. 素材、片與直播模板
 
