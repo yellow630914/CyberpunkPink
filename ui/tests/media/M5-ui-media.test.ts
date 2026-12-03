@@ -30,7 +30,6 @@ import LensPanel from '../../src/components/media/LensPanel.vue'
 import LogView from '../../src/components/LogView.vue'
 import cutDialogSrc from '../../src/dialogs/CutDialog.vue?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
-import battleSrc from '../../src/lib/useBattle.ts?raw'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -595,8 +594,7 @@ describe('6 視角與鏡頭', () => {
     expect(arm).toBeDefined()
     expect(arm!.icon).toBe('camera')
     expect(COMBAT_ICONS.camera).toBeUndefined()
-    // 退路：沒有圖的鍵用 skill（useBattle 的 iconOf）
-    expect(battleSrc).toContain("COMBAT_ICONS[a.icon] ? a.icon : 'skill'")
+    // 退路：沒有圖的鍵用 skill 的圖（行為測試在 fixui/M5-fix-ui.test.ts：掛載 ActionRing 與 useBattle 的 iconOf）
     expect(COMBAT_ICONS.skill).toBeTruthy()
   })
 })

@@ -81,7 +81,7 @@ const tipStyle = computed(() => {
         :aria-label="`${a.key}. ${a.n}，${a.cost} 點行動點。${a.d}${a.reason ? `現在做不到：${sentence(a.reason)}` : ''}`" :aria-keyshortcuts="String(a.key)"
         @mousemove="move($event, a.k)" @focus="focusIn(a.k, $event)" @blur="leave" @click="click(a, $event)" @keydown="key($event, a)">
         <path :d="a.d0" />
-        <path class="ic" :transform="`translate(${a.ix} ${a.iy}) scale(.0586)`" :d="COMBAT_ICONS[a.icon]" />
+        <path class="ic" :transform="`translate(${a.ix} ${a.iy}) scale(.0586)`" :d="COMBAT_ICONS[a.icon] ?? COMBAT_ICONS.skill" />
         <text class="c" :x="a.tx" :y="a.ty">{{ a.cost }}</text>
         <text class="kn" :x="a.kx" :y="a.ky">{{ a.key }}</text>
       </g>

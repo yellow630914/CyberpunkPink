@@ -340,3 +340,19 @@ describe('丁 15 ①：偽造的料在上架面板', () => {
 })
 function text(h: string): string { return h.replace(/<[^>]+>/g, '') }
 function after(h: string, attr: string, n = 200): string { const i = h.indexOf(attr); return i < 0 ? '' : h.slice(i, i + n) }
+
+// ---- 丁 18：沒有圖的圖示鍵（camera）有退路 ----
+import ActionRing from '../../src/components/combat/ActionRing.vue'
+import { COMBAT_ICONS } from '../../src/data/combatIcons'
+
+describe('丁 18：行動圓環遇到沒有圖的鍵（camera）不丟錯、畫退路的圖、名字照寫', () => {
+  it('掛一格 icon: camera 的行動：路徑是技能的圖，名字在 aria-label 裡', async () => {
+    const { pinia } = freshGame()
+    expect(COMBAT_ICONS.camera).toBeUndefined()
+    const item = { k: 'media_arm', n: '攝影臂', c: 1, g: 'tac', icon: 'camera', d: '拍下這一幕。', w: '', cost: 1, reason: null, key: 1 }
+    const h = await render(pinia, ActionRing, { items: [item], selected: null })
+    expect(h).toContain('攝影臂')
+    expect(h).toContain(`d="${COMBAT_ICONS.skill}"`)
+    expect(h).not.toContain('d="undefined"')
+  })
+})
