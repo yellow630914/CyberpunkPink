@@ -184,8 +184,8 @@ describe('生成的地圖：定義存在實例裡，內容裡沒有它（N1）',
 describe('這張地圖是網內的（NET_MAP_KINDS）：不要求遭遇點（N6、0018 第五節）', () => {
   const noSpots = (kind: string): SpecialMapEntry => ({ id: 'x_map', kind, size: [3, 3], sheets: [{ id: 'a', name: 'A', size: [3, 3], layout: ['###', '#E#', '###'], cells: [{ id: 'E1', at: [1, 1], mark: 'E', name: '入口' }] }] })
 
-  it('kind 是 subnet（與 maze、wreck、deep）的地圖沒有遭遇點合格；office_small 沒有遭遇點照舊不合格；街區的照舊', () => {
-    expect([...NET_MAP_KINDS]).toEqual(['subnet', 'maze', 'wreck', 'deep'])
+  it('kind 是 subnet（與 maze、wreck、deep、evergleam）的地圖沒有遭遇點合格；office_small 沒有遭遇點照舊不合格；街區的照舊', () => {
+    expect([...NET_MAP_KINDS]).toEqual(['subnet', 'maze', 'wreck', 'deep', 'evergleam'])
     for (const kind of NET_MAP_KINDS) {
       expect(isNetMapKind(kind), kind).toBe(true)
       expect(specialMapProblems(noSpots(kind) as unknown as Record<string, unknown>), kind).toEqual([])

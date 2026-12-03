@@ -6,16 +6,17 @@
 // 以第四版介面的 ui/src/lib/combat/real.ts、field.ts 當底，逐條對照 COMBAT_SYSTEM 改寫；和設計書對不上的地方列在 dev/adr/0013。
 
 import type { AttrId, BattleCover, BattleHull, BattleHullInit, BattleImplant, BattleOverlay, BattleOverlayInit, BattleSide, BattleState, BattleStatus, BattleUnit, BattleUntil, BattleWeapon, CheckRoll, CoverLevel, DamageType, GameState, HullEndWhy, HullPatch, RollPart, SkillId, TimelineBeat } from '../types'
-import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS, HULL_PATCH_KEYS } from '../types'
+import { ATTR_IDS, BATTLE_SLOTS, HULL_END_REASONS } from '../types'
 import { attrMod, computeDegree, verdictOf } from '../rules/check'
 import { battleAttr } from '../rules/sync'
 import { deriveRng } from '../util/rng'
 import { clamp, isRecord } from '../util/sanitize'
 import { clone } from '../util/clone'
+import { hullInitProblems, hullPatchProblems } from '../state/coreChanges'
 import { BattleBlocked } from './act'
 import { runEffects } from './effects'
 import { SIDE_NAME, afterglowFull, coverAt, coverLevel, coverOf, currentUnit, cutKey, distance, hullArmor, hullTags, hullTrack, hullWeaponBlock, isCut, isWounded, onField, otherSide, overlayAt, poolName, rangeMod, standing, unitAt, unitTag, unitsOf, wielded } from './field'
-import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, UnitSourceCtx } from './registry'
+import type { BattleEffectInput, BattleEffectLast, BattleKernel, BattleView, BenchEntry, SinkBeforeOut, UnitSourceCtx } from './registry'
 import type { BattleMode, BattleNumbers, BattleStatusRule, ModKind, StatusUntil } from './rules'
 import { AFTERGLOW_DOUBLE, BREAKER_CRUDE, BREAKER_CRUDE_CHANCE, BREAKER_FIRST, FLASH, IGNORE_WOUND_PENALTY, IMPLANT_HARDENED, LOSE_TURN, PUMP_JAM, SINK_RESIST, coverHpFor, damageTypeOf, modeOf, sinkRise, statusMod, statusRuleOf } from './rules'
 import type { UnitRef } from './units'
@@ -720,15 +721,20 @@ export class BattleRun implements BattleView {
   }
 
   /**
-   * 加沉溺（傷害類型自己帶的快感 +1、快感的感載效果）：先發 sink.before，處理函式設 out.block 就不加（定力擋、免疫沉溺的人）。
+   * 加沉溺（傷害類型自己帶的快感 +1、快感的感載效果）：先發 sink.before（amount 是 sink_resist 算過的量），處理函式設 out.block 就不加（定力擋、免疫沉溺的人）；
+   * 沒擋的話照處理函式給的倍率與上限改量（W56；牆外的沉溺區）：v = ceil(v × out.mult)，再 min(v, out.cap)。多個處理函式的倍率相乘、上限取最小
+   * （out.mul、out.capAt）；沒有人給就和以前一樣。block 最優先。
    * 不記拍（沉溺是慢慢累積的，由呼叫的人決定要不要說）。回傳實際加了多少。對沒有 hp 與 load 的替身、已經退出的人沒有作用。
    */
   gainSink(unit: BattleUnit, amount: number, o: { type?: DamageType; by?: BattleUnit } = {}): number {
-    const v = sinkRise(Math.max(0, Math.round(amount)), unit.tags.includes(SINK_RESIST))
+    let v = sinkRise(Math.max(0, Math.round(amount)), unit.tags.includes(SINK_RESIST))
     if (!v || unit.out || this.isStandIn(unit)) return 0
-    const out: { block?: boolean } = {}
+    const out = sinkBeforeOut()
     this.k.battle.emit('sink.before', { run: this, unit, amount: v, ...(o.type ? { type: o.type } : {}), ...(o.by ? { by: o.by } : {}), out })
     if (out.block) return 0
+    if (out.mult !== undefined) v = ceilTimes(v, out.mult)
+    if (out.cap !== undefined) v = Math.min(v, out.cap)
+    if (v <= 0) return 0
     unit.sink += v
     return v
   }
@@ -1628,46 +1634,28 @@ export class BattleRun implements BattleView {
   }
 }
 
-const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
-const isRatio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
+// 機體的格式檢查（hullInitProblems、hullPatchProblems）在 core/state/coreChanges.ts：存檔的 battleProblems 也要用（L3 不能 import L5）。
 
 /**
- * 一具要掛上的機體（BattleHullInit）的格式問題，一條一句；空的就是合格。run.mountHull 用它（不合格丟錯）。
- * id、name 是字串；耐久 { now, max } 是整數、max 至少 1、now 在 1～max；armor 0 以上的整數；backlash 0～1；
- * turns 1 以上的整數、ap 0 以上的整數、links 0 以上的整數（都可以不寫）；track 是 hp 或 load；tags 是字串陣列；weapons 是陣列；owner 字串；ext 物件。
+ * sink.before 的 out（W56）：block 可以直接設；倍率與上限只能經由 mul（乘上去）與 capAt（取最小）改，mult、cap 是唯讀的合計（沒有人給是 undefined）。
+ * mul 收 0 以上的有限數字、capAt 收 0 以上的整數，別的丟錯（資料的數字由給的功能在載入時查過）。
  */
-export function hullInitProblems(init: unknown): string[] {
-  if (!isRecord(init)) return ['機體要是一個物件']
-  const p: string[] = []
-  if (typeof init.id !== 'string' || !init.id) p.push('要有 id')
-  if (typeof init.name !== 'string' || !init.name) p.push('要有名字')
-  const hp = init.hp
-  if (!(isRecord(hp) && isInt(hp.now) && isInt(hp.max) && hp.max >= 1 && hp.now >= 1 && hp.now <= hp.max)) p.push('耐久要是 { now, max } 的整數（max 至少 1，now 在 1 到 max 之間）')
-  if (!(isInt(init.armor) && init.armor >= 0)) p.push('armor（護甲加值）要是 0 以上的整數')
-  if (!isRatio(init.backlash)) p.push('backlash（回灌）要是 0～1 的數字')
-  if (init.turns !== undefined && !(isInt(init.turns) && init.turns >= 1)) p.push('turns 要是 1 以上的整數')
-  if (init.ap !== undefined && !(isInt(init.ap) && init.ap >= 0)) p.push('ap 要是 0 以上的整數')
-  if (init.links !== undefined && !(isInt(init.links) && init.links >= 0)) p.push('links 要是 0 以上的整數')
-  if (init.track !== undefined && init.track !== 'hp' && init.track !== 'load') p.push("track 只能是 'hp' 或 'load'")
-  if (init.tags !== undefined && !(Array.isArray(init.tags) && init.tags.every((t) => typeof t === 'string'))) p.push('tags 要是字串的陣列')
-  if (init.weapons !== undefined && !(Array.isArray(init.weapons) && init.weapons.every((w) => isRecord(w) && typeof w.id === 'string' && !!w.id))) p.push('weapons 要是武器（有 id）的陣列')
-  if (init.owner !== undefined && typeof init.owner !== 'string') p.push('owner 要是功能的 id')
-  if (init.ext !== undefined && !isRecord(init.ext)) p.push('ext 要是物件')
-  for (const key of ['stalled', 'open', 'off', 'saved']) if (init[key] !== undefined) p.push(`掛上的時候不能寫 ${key}（之後用 patchHull；saved 是核心專用）`)
-  return p
+function sinkBeforeOut(): SinkBeforeOut {
+  let mult: number | undefined
+  let cap: number | undefined
+  return {
+    get mult() { return mult },
+    get cap() { return cap },
+    mul(m: number) {
+      if (!(typeof m === 'number' && Number.isFinite(m) && m >= 0)) throw new Error(`sink.before 的 out.mul 要給 0 以上的數字，不是 ${String(m)}`)
+      mult = (mult ?? 1) * m
+    },
+    capAt(c: number) {
+      if (!(Number.isSafeInteger(c) && c >= 0)) throw new Error(`sink.before 的 out.capAt 要給 0 以上的整數，不是 ${String(c)}`)
+      cap = Math.min(cap ?? c, c)
+    },
+  }
 }
 
-/** run.patchHull 收的一筆改動的格式問題，一條一句；空的就是合格。不收的鍵、型別不對的值都列出來。 */
-export function hullPatchProblems(patch: unknown): string[] {
-  if (!isRecord(patch)) return ['要是一個物件']
-  const p: string[] = []
-  const has = (k: string) => Object.prototype.hasOwnProperty.call(patch, k)
-  for (const key of Object.keys(patch)) if (!(HULL_PATCH_KEYS as readonly string[]).includes(key)) p.push(`不收 ${key}（只收 ${HULL_PATCH_KEYS.join('、')}）`)
-  for (const flag of ['stalled', 'open']) if (patch[flag] !== undefined && typeof patch[flag] !== 'boolean') p.push(`${flag} 要是布林值`)
-  if (has('backlash') && !isRatio(patch.backlash)) p.push('backlash 要是 0～1 的數字（不能拿掉）')
-  if (patch.off !== undefined && !(Array.isArray(patch.off) && patch.off.every((x) => typeof x === 'string' && !!x))) p.push('off 要是武器 id 的陣列')
-  if (patch.turns !== undefined && !(isInt(patch.turns) && patch.turns >= 1)) p.push('turns 要是 1 以上的整數（拿掉就是不再倒數）')
-  if (patch.ap !== undefined && !(isInt(patch.ap) && patch.ap >= 0)) p.push('ap 要是 0 以上的整數')
-  if (patch.ext !== undefined && !isRecord(patch.ext)) p.push('ext 要是物件')
-  return p
-}
+/** ceil(v × m)：先四捨五入到小數六位再進位，避免 1.1 × 10 這種浮點誤差多進一位。 */
+const ceilTimes = (v: number, m: number): number => Math.ceil(Math.round(v * m * 1e6) / 1e6)

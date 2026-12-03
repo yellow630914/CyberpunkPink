@@ -279,6 +279,22 @@ export interface ModQuery {
 
 export type BattleModifier = (q: ModQuery) => RollPart[]
 
+/**
+ * sink.before 的 out（run.gainSink；W56）。block 直接設；倍率與上限只能「乘上去」與「取最小」：
+ * 多個處理函式各自呼叫 mul、capAt 時，倍率相乘、上限取最小；mult、cap 是到目前為止的合計（唯讀，沒有人給是 undefined）。
+ * gainSink 在發完掛點之後：block → 0；否則 v = ceil(v × mult)（先四捨五入到小數六位再進位），再 v = min(v, cap)。
+ * mul 收 0 以上的有限數字、capAt 收 0 以上的整數，別的丟錯。
+ */
+export interface SinkBeforeOut {
+  block?: boolean
+  readonly mult?: number
+  readonly cap?: number
+  /** 倍率乘上 m（相乘；1.5 是 ×1.5） */
+  mul(m: number): void
+  /** 上限取 min(目前的上限, c) */
+  capAt(c: number): void
+}
+
 /** 戰鬥裡的掛點。處理函式拿到正在算的這一步（BattleRun），可以用它的基本動作改戰鬥狀態；不可以碰 GameState。 */
 export interface BattleHookMap {
   /**
@@ -348,10 +364,12 @@ export interface BattleHookMap {
   /** 重創（自然 20，或瞄準過的射擊打出要害），目標不是雜兵：現實擲部位，內海是破損 */
   'wound': { run: BattleRun; attacker: BattleUnit; target: BattleUnit; aimed: boolean; part?: string }
   /**
-   * 有人即將加沉溺（run.gainSink：傷害類型自己帶的、快感的感載效果）。處理函式把 out.block 設成 true 就不加（定力擋、免疫沉溺的人）。
-   * type 是造成它的傷害類型；呼叫的人自己決定沉溺的（AttackOpts.noSink）不經過這裡
+   * 有人即將加沉溺（run.gainSink：傷害類型自己帶的、快感的感載效果）。處理函式把 out.block 設成 true 就不加（定力擋、免疫沉溺的人）；
+   * 要改量用 out.mul(倍率)、out.capAt(上限)（牆外的沉溺區：DATA 第 10 節的 pleasure_mult、hit_cap；W56）。
+   * amount 是改量之前的（sink_resist 已經算過）；type 是造成它的傷害類型；呼叫的人自己決定沉溺的（AttackOpts.noSink）不經過這裡。
+   * 回答的人自己看這一場的 origin（例：origin.ext.net）決定答不答
    */
-  'sink.before': { run: BattleRun; unit: BattleUnit; amount: number; type?: import('../types').DamageType; by?: BattleUnit; out: { block?: boolean } }
+  'sink.before': { run: BattleRun; unit: BattleUnit; amount: number; type?: import('../types').DamageType; by?: BattleUnit; out: SinkBeforeOut }
   /**
    * 過載了（感載已經歸零、餘韻加了一層、沒有倒下；失去回合或閃斷已經照戰場的規則做了）。
    * 餘韻已經疊滿再過載（昏過去）的那一次不發這個，先發 out.before（how: burnout），有人擋下就到此為止：

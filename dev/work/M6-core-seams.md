@@ -41,3 +41,9 @@
 ## 總指揮補充（M6-core-hull 完成後）
 - 存檔格式檢查 `battleProblems`（core/state/coreChanges.ts）補 `hull`（耐久、`saved` 的形狀），用 core 匯出的 `hullInitProblems`／`hullPatchProblems`。
 - （M6-mech 回報）核心 `BattleMode` 加 `narrow` 欄位（mech 目前讀 `origin.ext.narrow`）。
+
+## 做完了（2026-12-03，cpp-architect 角色）
+
+- 四項照做；總指揮補充的兩項也做了。細節、查到的表示法與做不到的寫在 dev/adr/0021「實作補記：M6-core-seams」。
+- 改的檔：`engine/src/core/state/coreChanges.ts`（`counter` 擋 `story:`、`story_counter`、`storyCounter` 等；三個機體的格式檢查從 `run.ts` 搬來、`hullStateProblems`、`battleProblems` 查 `hull`）、`engine/src/core/state/place.ts`（新）、`engine/src/core/state/index.ts`、`engine/src/core/battle/run.ts`（`gainSink`；機體格式檢查改從 L3 import）、`engine/src/core/battle/registry.ts`（`SinkBeforeOut`）、`engine/src/core/battle/rules.ts`（`BattleMode.narrow`；補充）、`engine/src/core/grid/model.ts`（`evergleam`）、`engine/tests/core/seams-m6.test.ts`（新）、`engine/tests/core/grid-m3.test.ts`（`NET_MAP_KINDS` 的斷言改成五種）、dev/invariants.md 第 895～906 條。
+- 做不到：`at.where` 的 `site`、`area` 一律 false（引擎沒有要地與任務區域），`net` 只認網內的固定街區（沒有固定子網）。要總指揮定：先做要地／任務區域／固定子網，或匯入前把那些任務點改寫（0021 補記「做不到的」1～3）。

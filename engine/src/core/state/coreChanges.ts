@@ -8,7 +8,8 @@
 // | cred、cash | delta | 帳戶、現金晶片加減；不會變成負數（不夠就不合法） |
 // | time | minutes | 時間往前推 |
 // | flag | key, value（null 是拿掉） | 劇情旗標，只有這一種寫法 |
-// | counter | key, delta | 計數器 |
+// | counter | key, delta | 計數器。鍵是 story: 開頭的（劇情計數器）整筆不收：那只能用 story_counter（DATA 14.8 節） |
+// | story_counter | id, delta, applied, min, max | 劇情計數器 counters['story:'+id]：加上 applied（效果 counters 算好的「夾值之後實際動的量」），再夾一次 min～max（DATA 14.8 節；M6-core-seams） |
 // | item | id, qty（負的是拿走）, data? | 背包 |
 // | location | to | 換地點 |
 // | rng | advance | 亂數游標往前（每條任務鏈套用時一次） |
@@ -39,12 +40,12 @@
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
 import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, SaveRules, SnapshotSlot } from '../types'
-import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS } from '../types'
+import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, HULL_PATCH_KEYS } from '../types'
 import type { ContentRegistry } from '../content/registry'
 import { MIN_AGE } from '../util/age'
 import { clone, deepEqual } from '../util/clone'
 import { formatAmount } from '../util/money'
-import { isId, isRecord, isSafeInt } from '../util/sanitize'
+import { clamp, isId, isRecord, isSafeInt } from '../util/sanitize'
 import { addMinutes, isValidTime, toMinutes } from '../util/time'
 import type { ChangeDef, ChangeRegistry } from './changes'
 import { addItem, countItem, findByUid, removeItem, removeItemByUid } from './inventory'
@@ -106,6 +107,45 @@ const money = (op: 'cred' | 'cash', name: string): ChangeDef<Change & { delta: n
   describe: (c) => (c.delta ? `${name} ${c.delta > 0 ? '+' : '−'}${formatAmount(Math.abs(c.delta))}` : null),
 })
 
+/** 劇情計數器在 state.counters 裡的鍵的前綴（DATA 14.8 節）：一般的 counter 變更碰不到這個前綴的鍵。 */
+export const STORY_COUNTER_PREFIX = 'story:'
+/** counter 變更碰到劇情計數器時的那一句。 */
+export const STORY_COUNTER_ONLY = '劇情計數器只能用效果 counters 改。'
+/** 劇情計數器的 id：小寫英文、數字、底線（DATA 14.7、14.8 節）。 */
+export const isStoryCounterId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_]+$/.test(v)
+/** 劇情計數器 id 在 state.counters 裡的鍵（'story:' + id）。 */
+export const storyCounterKey = (id: string): string => `${STORY_COUNTER_PREFIX}${id}`
+/** 讀一個劇情計數器的值；沒有記過是 0。只讀狀態。 */
+export function storyCounter(state: GameState, id: string): number {
+  return state.counters[storyCounterKey(id)] ?? 0
+}
+
+/** story_counter 變更的欄位（DATA 14.8 節；dev/adr/0021 第四節「核心補的」）。 */
+export interface StoryCounterChange {
+  /** 計數器的 id（不含 story:） */
+  id: string
+  /** 效果要的量（非 0 的整數） */
+  delta: number
+  /** 夾值之後實際動的量：整數，|applied| ≤ |delta|，和 delta 同號或 0 */
+  applied: number
+  /** 這個計數器的範圍（整數，min < max）：套用時再夾一次 */
+  min: number
+  max: number
+}
+
+/** 一筆 story_counter 的格式問題，一條一句；空的就是合格（只看變更本身，不看狀態）。 */
+export function storyCounterProblems(c: Record<string, unknown>): string[] {
+  const p: string[] = []
+  if (!isStoryCounterId(c.id)) p.push('id 要是小寫英文、數字、底線（不寫 story:）')
+  const delta = c.delta
+  const applied = c.applied
+  if (!(isInt(delta) && delta !== 0)) p.push('delta 要是不為 0 的整數')
+  if (!isInt(applied)) p.push('applied 要是整數')
+  else if (isInt(delta) && delta !== 0 && (Math.abs(applied) > Math.abs(delta) || applied * delta < 0)) p.push(`applied（${applied}）要和 delta（${delta}）同號或是 0，而且不能比 delta 大`)
+  if (!(isInt(c.min) && isInt(c.max) && c.min < c.max)) p.push('min、max 要是整數，而且 min 小於 max')
+  return p
+}
+
 /** meter 變更要問的：量表的登錄表（種類有沒有人定義、範圍）與內容（勢力、人、區的鍵查不查得到）。 */
 export interface MeterEnv {
   meters: MeterRegistry
@@ -142,8 +182,21 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
 
   reg.register<Change & { key: string; delta: number }>({
     op: 'counter', owner: 'core',
-    validate: (s, c) => (!(typeof c.key === 'string' && c.key && isInt(c.delta)) ? ['要有 key 與整數的 delta'] : !isInt((s.counters[c.key] ?? 0) + c.delta) ? [`計數器 ${c.key}：${TOO_BIG}`] : []),
+    validate: (s, c) => (!(typeof c.key === 'string' && c.key && isInt(c.delta)) ? ['要有 key 與整數的 delta']
+      : c.key.startsWith(STORY_COUNTER_PREFIX) ? [STORY_COUNTER_ONLY]
+      : !isInt((s.counters[c.key] ?? 0) + c.delta) ? [`計數器 ${c.key}：${TOO_BIG}`] : []),
     apply: (s, c) => { s.counters[c.key] = (s.counters[c.key] ?? 0) + c.delta },
+  })
+
+  // 劇情計數器（DATA 14.8 節）：只有效果 counters 落成這一筆。applied 是效果夾值之後實際動的量（已在邊界時是 0，照記）；
+  // 套用時用帶在變更上的 min、max 再夾一次（保險：正常的 applied 已經算好）。給玩家看的摘要沒有（遊戲裡不直接顯示數字）；紀錄原樣記（回退與讀檔補算用 applied）
+  reg.register<Change & StoryCounterChange>({
+    op: 'story_counter', owner: 'core',
+    validate: (_s, c) => storyCounterProblems(c),
+    apply: (s, c) => {
+      const key = storyCounterKey(c.id)
+      s.counters[key] = clamp((s.counters[key] ?? 0) + c.applied, c.min, c.max)
+    },
   })
 
   // 拿走（qty < 0）時寫 data: { uid } 就是拿走那一件指名的（背包裡 id 與 data.uid 都對得上的那一疊；找不到、不夠都不合法）；
@@ -572,6 +625,8 @@ export function battleProblems(b: unknown): string[] {
     }
     if (!isInt(raw.layers) || (raw.layers as number) < 0) p.push(`units.${id}：餘韻的層數要是 0 以上的整數`)
     if (!Array.isArray(raw.weapons) || !Array.isArray(raw.statuses) || !isRecord(raw.uses)) p.push(`units.${id}：要有 weapons、statuses、uses`)
+    // 掛著的機體（M6-core-hull）：耐久、停機與開艙、被打掉的武器、saved 的形狀（hullStateProblems）
+    if (raw.hull !== undefined) for (const x of hullStateProblems(raw.hull)) p.push(`units.${id}：機體（hull）${x}`)
     // 義體的清單：每一件要有種類與名字（失效與超頻照種類找狀態）；contract 要是布林值
     if (raw.implants !== undefined) {
       if (!Array.isArray(raw.implants)) p.push(`units.${id}：implants 要是義體的陣列`)
@@ -624,6 +679,78 @@ export function battleProblems(b: unknown): string[] {
     if (isRecord(cur) && (cur.out || !((cur.slot as number) >= 1))) p.push('輪到的那個人不在場上（已經退出，或還在後方）')
   }
   if (!b.result && b.order.length === 0) p.push('order 是空的：沒有人可以行動')
+  return p
+}
+
+// ---- 機體（BattleHull）的格式：run.mountHull、run.patchHull 與存檔（battleProblems）共用。放在 L3：battleProblems 要用，戰鬥引擎（L5）從這裡拿 ----
+
+const isRatio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
+
+/** 掛上的與存著的機體共同的欄位。minNow：耐久的 now 最少多少（掛上的要至少 1；存著的可以是 0）。 */
+function hullFieldProblems(h: Record<string, unknown>, minNow: number): string[] {
+  const p: string[] = []
+  if (typeof h.id !== 'string' || !h.id) p.push('要有 id')
+  if (typeof h.name !== 'string' || !h.name) p.push('要有名字')
+  const hp = h.hp
+  if (!(isRecord(hp) && isInt(hp.now) && isInt(hp.max) && hp.max >= 1 && hp.now >= minNow && hp.now <= hp.max)) p.push(`耐久要是 { now, max } 的整數（max 至少 1，now 在 ${minNow} 到 max 之間）`)
+  if (!(isInt(h.armor) && h.armor >= 0)) p.push('armor（護甲加值）要是 0 以上的整數')
+  if (!isRatio(h.backlash)) p.push('backlash（回灌）要是 0～1 的數字')
+  if (h.turns !== undefined && !(isInt(h.turns) && h.turns >= 1)) p.push('turns 要是 1 以上的整數')
+  if (h.ap !== undefined && !(isInt(h.ap) && h.ap >= 0)) p.push('ap 要是 0 以上的整數')
+  if (h.links !== undefined && !(isInt(h.links) && h.links >= 0)) p.push('links 要是 0 以上的整數')
+  if (h.track !== undefined && h.track !== 'hp' && h.track !== 'load') p.push("track 只能是 'hp' 或 'load'")
+  if (h.tags !== undefined && !(Array.isArray(h.tags) && h.tags.every((t) => typeof t === 'string'))) p.push('tags 要是字串的陣列')
+  if (h.weapons !== undefined && !(Array.isArray(h.weapons) && h.weapons.every((w) => isRecord(w) && typeof w.id === 'string' && !!w.id))) p.push('weapons 要是武器（有 id）的陣列')
+  if (h.owner !== undefined && typeof h.owner !== 'string') p.push('owner 要是功能的 id')
+  if (h.ext !== undefined && !isRecord(h.ext)) p.push('ext 要是物件')
+  return p
+}
+
+/**
+ * 一具要掛上的機體（BattleHullInit）的格式問題，一條一句；空的就是合格。run.mountHull 用它（不合格丟錯）。
+ * id、name 是字串；耐久 { now, max } 是整數、max 至少 1、now 在 1～max；armor 0 以上的整數；backlash 0～1；
+ * turns 1 以上的整數、ap 0 以上的整數、links 0 以上的整數（都可以不寫）；track 是 hp 或 load；tags 是字串陣列；weapons 是陣列；owner 字串；ext 物件。
+ * 掛上的時候不能寫 stalled、open、off、saved。
+ */
+export function hullInitProblems(init: unknown): string[] {
+  if (!isRecord(init)) return ['機體要是一個物件']
+  const p = hullFieldProblems(init, 1)
+  for (const key of ['stalled', 'open', 'off', 'saved']) if (init[key] !== undefined) p.push(`掛上的時候不能寫 ${key}（之後用 patchHull；saved 是核心專用）`)
+  return p
+}
+
+/** run.patchHull 收的一筆改動的格式問題，一條一句；空的就是合格。不收的鍵、型別不對的值都列出來。 */
+export function hullPatchProblems(patch: unknown): string[] {
+  if (!isRecord(patch)) return ['要是一個物件']
+  const p: string[] = []
+  const has = (k: string) => Object.prototype.hasOwnProperty.call(patch, k)
+  for (const key of Object.keys(patch)) if (!(HULL_PATCH_KEYS as readonly string[]).includes(key)) p.push(`不收 ${key}（只收 ${HULL_PATCH_KEYS.join('、')}）`)
+  for (const flag of ['stalled', 'open']) if (patch[flag] !== undefined && typeof patch[flag] !== 'boolean') p.push(`${flag} 要是布林值`)
+  if (has('backlash') && !isRatio(patch.backlash)) p.push('backlash 要是 0～1 的數字（不能拿掉）')
+  if (patch.off !== undefined && !(Array.isArray(patch.off) && patch.off.every((x) => typeof x === 'string' && !!x))) p.push('off 要是武器 id 的陣列')
+  if (patch.turns !== undefined && !(isInt(patch.turns) && patch.turns >= 1)) p.push('turns 要是 1 以上的整數（拿掉就是不再倒數）')
+  if (patch.ap !== undefined && !(isInt(patch.ap) && patch.ap >= 0)) p.push('ap 要是 0 以上的整數')
+  if (patch.ext !== undefined && !isRecord(patch.ext)) p.push('ext 要是物件')
+  return p
+}
+
+/**
+ * 存在戰鬥狀態裡、掛在單位上的機體（BattleHull）的格式問題，一條一句；battleProblems 用（提交 battle 變更與讀檔）。
+ * 欄位照 hullInitProblems，但耐久的 now 可以是 0；停機、開艙、被打掉的武器照 hullPatchProblems 的型別；
+ * saved（核心記下的原本的武器，沒經過 mountHull 的機體沒有）要是 { weapons: 有 id 的武器陣列, wield: 0 以上的整數 }。
+ */
+export function hullStateProblems(hull: unknown): string[] {
+  if (!isRecord(hull)) return ['要是一個物件']
+  const { stalled, open, off, saved, ...rest } = hull
+  const flags: Record<string, unknown> = {}
+  if (stalled !== undefined) flags.stalled = stalled
+  if (open !== undefined) flags.open = open
+  if (off !== undefined) flags.off = off
+  const p = [...hullFieldProblems(rest, 0), ...hullPatchProblems(flags)]
+  if (saved !== undefined) {
+    const ok = isRecord(saved) && Array.isArray(saved.weapons) && saved.weapons.every((w) => isRecord(w) && typeof w.id === 'string' && !!w.id) && isInt(saved.wield) && saved.wield >= 0
+    if (!ok) p.push('saved 要是 { weapons: 武器（有 id）的陣列, wield: 0 以上的整數 }')
+  }
   return p
 }
 

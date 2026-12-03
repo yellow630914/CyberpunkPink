@@ -112,6 +112,11 @@ export interface BattleMode {
    * （待遇照 fled：不是戰敗、不留等著選的戰敗）。有人是別的方式退出（倒下、被釘住、被制伏）就照舊是 lose。內海是 { out: 'jacked_out', outcome: 'jack_out' }
    */
   leave?: { out: string; outcome: string }
+  /**
+   * 這個戰場是窄的：機甲進不來（COMBAT_SYSTEM 9.4 節第 5 項「標成窄的格子與要地的部分地圖不讓機甲進」；features/mech 讀）。
+   * 核心不讀它。一場一場標的另外寫在開打的 origin.ext.narrow（mech 兩個都看）。沒寫是不窄
+   */
+  narrow?: boolean
 }
 
 /** 核心帶的兩個戰場（CORE_RULES 4.2 節的表；CYBERSPACE 6.1 節的對照表）。資料裡有 battle_mode 時以資料為準。 */
@@ -345,6 +350,8 @@ export interface BattleModeEntry extends ContentEntry {
   decay_stat?: string
   /** 個人的脫離：我方每一個人都以 out 退出時，結果是 outcome（不是戰敗）。沒寫照這個戰場的核心預設 */
   leave?: { out: string; outcome: string }
+  /** 這個戰場是窄的（機甲進不來）。沒寫照這個戰場的核心預設（核心的兩個都不窄） */
+  narrow?: boolean
 }
 
 export interface DamageTypeEntry extends ContentEntry {
@@ -401,6 +408,7 @@ export function registerBattleKinds(content: ContentRegistry): void {
       }
       if (e.guard_stat !== undefined && !isText(e.guard_stat)) p.push('guard_stat 要是衍生數值的 id（現實 armor、內海 net_guard）')
       if (e.decay_stat !== undefined && !isText(e.decay_stat)) p.push('decay_stat 要是衍生數值的 id（內海 net_load_decay；有寫的戰場感載的自然消退只來自這個數值與修正）')
+      if (e.narrow !== undefined && typeof e.narrow !== 'boolean') p.push('narrow 要是 true 或 false（窄的戰場機甲進不來）')
       if (e.leave !== undefined) {
         if (!isRecord(e.leave) || !isText(e.leave.out) || !isText(e.leave.outcome)) p.push('leave 要是 { out, outcome }（怎麼退出的、這一場的結果）')
         else {
@@ -465,11 +473,13 @@ export function modeOf(content: ContentRegistry, id: string): BattleMode | undef
   const guardStat = e.guard_stat ?? preset?.guardStat ?? (e.layer === 'net' ? 'net_guard' : 'armor')
   const decayStat = e.decay_stat ?? preset?.decayStat ?? (e.layer === 'net' ? 'net_load_decay' : undefined)
   const leave = e.leave ?? preset?.leave
+  const narrow = e.narrow ?? preset?.narrow
   return {
     id: e.id, name: e.name, layer: e.layer, tracks: [...e.tracks], overload: e.overload, ...(e.flash_pool ? { flashPool: e.flash_pool } : {}),
     afterglow: { roll: e.afterglow.roll, loadDealtPct: e.afterglow.load_dealt_pct }, armorOnLoad: e.armor_on_load ?? false,
     coverNames: [...e.cover_names] as [string, string, string], coverWord: e.cover_word, numbers: { ...base, ...(e.numbers ?? {}) },
     ...(attrAs && Object.keys(attrAs).length ? { attrAs: { ...attrAs } } : {}), ...(guardStat ? { guardStat } : {}), ...(decayStat ? { decayStat } : {}), ...(leave ? { leave: { ...leave } } : {}),
+    ...(narrow ? { narrow: true } : {}),
   }
 }
 

@@ -264,10 +264,11 @@ export const STREET_MAP_KINDS: readonly string[] = ['block', 'bridge']
 export const isStreetMapKind = (kind: unknown): boolean => typeof kind === 'string' && STREET_MAP_KINDS.includes(kind)
 
 /**
- * 網內的地圖（M3）：special_map 的 kind 是這幾種之一，就是網內的世界（子網、迷宮館、沉船帶、深海），不要求每張圖有 2 個遭遇點
+ * 網內的地圖（M3）：special_map 的 kind 是這幾種之一，就是網內的世界（子網、迷宮館、沉船帶、深海、永晝園），不要求每張圖有 2 個遭遇點
  * （遭遇是節點，不是遭遇點）。和街區地圖同一個做法：現實的探索（features/explore）看到網內的地圖一律不作用，netrun 只在網內的地圖上作用。
+ * evergleam（永晝園）是 M6 加的（dev/adr/0021 第十一節）；暗礁的通路（reef）沒有地圖，不在這裡。
  */
-export const NET_MAP_KINDS: readonly string[] = ['subnet', 'maze', 'wreck', 'deep']
+export const NET_MAP_KINDS: readonly string[] = ['subnet', 'maze', 'wreck', 'deep', 'evergleam']
 
 /** 這個種類的地圖是不是網內的地圖。 */
 export const isNetMapKind = (kind: unknown): boolean => typeof kind === 'string' && NET_MAP_KINDS.includes(kind)
