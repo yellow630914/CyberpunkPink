@@ -9,11 +9,11 @@
 //
 // 報告（kind netrun）：reef.start（開始）、reef.leg（一段）、reef.event（碰上事件、處理）、reef.done（走完）。
 
-import type { ActivityEndReturn, ActorId, Change, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
+import type { ActivityEndReturn, ActorId, Change, ContentEntry, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, deriveRng, formatAmount, countItem } from '../../core'
-import { ATTR_NAME, REEF_ATTRS, modOf, passed, rollEvent, rollReef, beatOf } from './check'
+import { ATTR_NAME, REEF_ATTRS, passed, rollEvent, rollReef, beatOf } from './check'
 import type { ReefAttr } from './check'
-import type { Passage, PendingEvent, ReefChoice, ReefEvent, ReefRules, Ship, WreckRules, WreckState } from './model'
+import type { Passage, ReefChoice, ReefEvent, ReefRules, Ship, WreckRules, WreckState } from './model'
 import { ACTIONS, ACT_DIVE, ACT_NETRUN, ACT_REEF, BLOCK_KIND, ORIGIN_BY, chartValid, isInt, nameOf, nowOf, partyIds, readWreck, reefRules, wreckChange, wreckRules } from './model'
 import { draftOf, resolveEffects, rngStep } from './util'
 
@@ -51,7 +51,7 @@ export function legDc(k: Kernel, state: GameState, p: Passage, rules: ReefRules 
 export function inReefBlock(k: Pick<Kernel, 'content'>, state: GameState): boolean {
   const block = state.location.block
   if (!block || !k.content.hasKind(BLOCK_KIND)) return false
-  return k.content.get<Record<string, unknown>>(BLOCK_KIND, block)?.reef === true
+  return k.content.get<ContentEntry & { reef?: unknown }>(BLOCK_KIND, block)?.reef === true
 }
 
 // ---- 開始 ----
@@ -92,7 +92,7 @@ export function startReef(k: Kernel, state: GameState, setup: unknown, origin: O
 // ---- 一段 ----
 
 /** 現在擲不擲得了一段；能是 null。 */
-export function legBlock(k: Kernel, state: GameState): string | null {
+export function legBlock(_k: Kernel, state: GameState): string | null {
   const p = readWreck(state).passage
   if (!p) return '現在沒有在過礁。'
   if (state.battle) return '正在戰鬥，先把這一場打完。'
@@ -110,7 +110,7 @@ export interface LegOpts {
 }
 
 /** 一段的結局（內部）：要加的變更、句子、拍、接著要開的活動，以及這一段有沒有把整條路走完。 */
-interface Step {
+export interface Step {
   changes: Change[]
   lines: string[]
   beats: TimelineBeat[]
@@ -343,7 +343,7 @@ export function onFightEnd(k: Kernel, state: GameState, kind: string, origin: Or
   const w = readWreck(state)
   const p = w.passage
   if (!p) return undefined
-  if (kind === 'defeat') return abortPassage(k, state, w, p)
+  if (kind === 'defeat') return abortPassage(state, w, p)
   if (kind !== 'battle' || outcome !== 'win' || !p.fin) return undefined
   const step = newStep()
   finish(k, state, w, p, step)
@@ -351,7 +351,7 @@ export function onFightEnd(k: Kernel, state: GameState, kind: string, origin: Or
 }
 
 /** 戰敗被接受：這一趟過礁作廢（大件帶不過去，丟掉）。 */
-function abortPassage(k: Kernel, state: GameState, w: WreckState, p: Passage): ActivityEndReturn {
+function abortPassage(state: GameState, w: WreckState, p: Passage): ActivityEndReturn {
   const changes: Change[] = []
   const gone = carriedBig(state, w)
   for (const id of new Set(gone)) changes.push({ op: 'item', id, qty: -gone.filter((g) => g === id).length })

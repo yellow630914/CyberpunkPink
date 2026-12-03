@@ -249,12 +249,12 @@ export function reefRuleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.reach !== undefined) {
     const w = isObj(e.reach) ? e.reach.wall : undefined
-    if (!isObj(w)) p.push('reach 要是 { wall: { legs, dc, grade, trace } }（這一版只有貼牆）')
+    if (!isObj(w)) p.push('reach 要是 { wall: { legs?, dc?, grade?, trace? } }（這一版只有貼牆）')
     else {
-      if (!(isInt(w.legs) && w.legs >= 1 && w.legs <= 6)) p.push('reach.wall.legs 要是 1～6 的整數')
-      if (!(isInt(w.dc) && w.dc >= 0 && w.dc <= 40)) p.push('reach.wall.dc 要是 0～40 的整數')
-      if (!(Array.isArray(w.grade) && w.grade.length === 2 && w.grade.every((n) => isInt(n) && n >= 1 && n <= 5) && (w.grade as number[])[0]! <= (w.grade as number[])[1]!)) p.push('reach.wall.grade 要是 [最低, 最高]（1～5）')
-      if (!(isInt(w.trace) && w.trace >= 0 && w.trace <= 100)) p.push('reach.wall.trace 要是 0～100 的整數')
+      if (w.legs !== undefined && !(isInt(w.legs) && w.legs >= 1 && w.legs <= 6)) p.push('reach.wall.legs 要是 1～6 的整數')
+      if (w.dc !== undefined && !(isInt(w.dc) && w.dc >= 0 && w.dc <= 40)) p.push('reach.wall.dc 要是 0～40 的整數')
+      if (w.grade !== undefined && !(Array.isArray(w.grade) && w.grade.length === 2 && w.grade.every((n) => isInt(n) && n >= 1 && n <= 5) && (w.grade as number[])[0]! <= (w.grade as number[])[1]!)) p.push('reach.wall.grade 要是 [最低, 最高]（1～5）')
+      if (w.trace !== undefined && !(isInt(w.trace) && w.trace >= 0 && w.trace <= 100)) p.push('reach.wall.trace 要是 0～100 的整數')
     }
   }
   if (e.chart_days !== undefined && !(isInt(e.chart_days) && e.chart_days >= 1 && e.chart_days <= 30)) p.push('chart_days 要是 1～30 的整數')
