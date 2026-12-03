@@ -100,7 +100,8 @@ describe('每個行動都有圖示的鍵；要多選的東西用 picks 宣告（
     let seen = 0
     for (const file of files) {
       const text = readFileSync(file, 'utf-8')
-      for (const m of text.matchAll(/pick\?\.([A-Za-z_]+)/g)) {
+      // 只認戰鬥行動的 input.pick；副本自己的 run.pick（commission 的 RunPick）不是它
+      for (const m of text.matchAll(/input\.pick\?\.([A-Za-z_]+)/g)) {
         seen += 1
         if (!new RegExp(`key: '${m[1]}'`).test(text)) missing.push(`${file.slice(root.length + 1)}：pick.${m[1]}`)
       }
