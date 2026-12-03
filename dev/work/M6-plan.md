@@ -303,3 +303,5 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M6-evergleam 審出：(j) **歡迎回來廳補血只在第一場**，規格（W72、工單、8.9 表）是每場 +10%——收尾修正（cpp-feature）；不變式 1148 也要照規格改；(k) 8.9 篩選表的 `_plain` 習慣七天 vs `habit_days` 14——使用者決定。
 - M6-ui-evergleam 留：(a) `evergleamView` 要補 `tollBlock`（往下一層灰掉的原因）與 `stayLine`（留一會兒的完整說明），現在 UI 照抄／自排——收尾小單（cpp-feature）；(b) 沒有散場結算頁；(c) 示意包只有門町的歡迎回來廳門；(d) 測試用 `map.at` 跳位、沒真打接待員。
 - M6-ui-look-merge 留：(a) **ui 示意包與 engine/data 撞號**：`ui/src/data/demo/outside.ts` 的 `en_deep_reflection` 與 `site_ferry`（`colony.wall` 只能一個）和 M6-data-rules 新加的資料衝突，ui 測試大多紅——data-rules 合併後修 outside.ts（拿掉示意的那兩筆或改 id）；(b) 成人場景／AI 正文改用 `adultLookText`——收尾；(c) 隔離跑的 12 條舊紅：打工夥伴與制服、穿著鎖、`npc_ray 不在名冊上`、示意包資料檢查——收尾確認。
+
+- 留（M6-data-rules 文件同步發現的資料缺口，收尾時一起處理）：雜訊包、本子橡皮擦 1～4 的 `size` 是 0（設計書份量 2／3／4／6）；`nt_wreck_vortex` 缺定力檢定的選擇、「隊上有潛網者」的需要、給物品；環礁事件缺員工憑證的物品與情報、素材、餘韻、先手等效果。
