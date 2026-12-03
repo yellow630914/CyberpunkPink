@@ -30,11 +30,11 @@ const PACK = {
 const piece = (uid: string, bpId: string, slot: string): Rec => ({ uid, bp: bpId, slot, parts: {}, sink: 1, at: 0 })
 
 /** 潛入、帶著這些義體進自己去的子網（faction 是 NET_FACTION）。 */
-function enter(pieces: Rec[]) {
+function enter(pieces: Rec[], traced = true) {
   const { game: g } = makeDiveGame({ content: [PACK] })
   g.state.actors.pc!.ext.cyber = { pieces: clone(pieces) }
   diveIn(g)
-  g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], traced: true }, { by: 'core' })
+  g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], ...(traced ? { traced: true } : {}) }, { by: 'core' })
   const run = readNetRun(g.state)!
   return { g, run, trace: () => meterOf(g.k, g.state, 'trace', run.map) }
 }
@@ -54,6 +54,20 @@ describe('第 4 項：netrun 的追蹤度問義體（掛點 netrun.trace_mod）'
     expect(traceChanges(back.g.k, back.g.state, back.run, -3)).toEqual([{ op: 'meter', kind: 'trace', key: back.run.map, delta: -3 }])
     const plug = enter([piece('g1', 'bp_plug', 'arm_l')])
     expect(traceChanges(plug.g.k, plug.g.state, plug.run, 4)).toEqual([])
+  })
+})
+
+describe('M6-trace-scope：沒有追蹤度的一趟，義體的追蹤度修正（netrun.trace_mod）不起作用', () => {
+  it('自己去挖的子網（不寫 traced）：帶回報後門也不起跳 +5、量表不開、每一次上升的變更是空的', () => {
+    const back = enter([piece('d1', 'bp_backdoor', 'brain')], false)
+    expect(back.g.state.meters.trace?.[back.run.map]).toBeUndefined()
+    expect(back.trace()).toBe(0)
+    expect(traceChanges(back.g.k, back.g.state, back.run, 2)).toEqual([])
+    expect(readNetRun(back.g.state)!.peak).toBe(0)
+  })
+
+  it('同一件義體在有追蹤度的一趟照舊起跳 +5（對照）', () => {
+    expect(enter([piece('d1', 'bp_backdoor', 'brain')], true).trace()).toBe(5)
   })
 })
 

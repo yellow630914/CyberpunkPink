@@ -49,7 +49,11 @@ const PACK: ContentPack = {
       cs('cs_drain', 'tool', { name: '抽乾', ap: 2, ram: 2, target: 'foe', do: [{ op: 'net.ram', amount: -2, who: 'target' }] }),
       cs('cs_pass', 'tool', { name: '回填器', ap: 0, ram: 0, passive: true, mods: { evade: 2 } }),
     ],
-    item: [ITEM('it_ramscript', { name: '回填包', tags: ['script'], use: { ap: 1, target: 'self', effects: [SELF_RAM(3)] } })],
+    item: [
+      ITEM('it_ramscript', { name: '回填包', tags: ['script'], use: { ap: 1, target: 'self', effects: [SELF_RAM(3)] } }),
+      // M6-trace-scope：降追蹤度的消耗品（雜訊包這一路；物品資料與價格是 M6-data-rules 的，這裡只是測試物品）
+      ITEM('it_noise', { name: '雜訊包', use: { ap: 1, target: 'self', effects: [{ op: 'net.trace', amount: -10 }] } }),
+    ],
   },
 } as unknown as ContentPack
 
@@ -279,6 +283,31 @@ describe('內海的行動表（CYBERSPACE 6.3 節）', () => {
     expect(act(a, { action: 'net_script', target: { unit: 'a1' } })).toEqual({ ok: true })
     expect(unitOf(a, 'a1').pools.ram!.now).toBe(4)
     expect(unitOf(a, 'a1').quick).toEqual([{ item: 'it_ramscript', qty: 1 }])
+  })
+
+  it('M6-trace-scope：降追蹤度的腳本（雜訊包，net.trace −10）：有追蹤度的戰鬥一個行動點、不花 RAM、追蹤度 −10、用掉一份；沒有追蹤度的戰鬥目標灰掉、原因「這裡沒有追蹤度。」、硬做會被擋；不限潛網者（沒有 netrunner 標籤也行）', () => {
+    const mk = (field?: Rec) => arena(setup([ally(1, { tags: [], quick: [{ item: 'it_noise', qty: 2 }] })], [lace()], field ? ({ field } as never) : {}))
+    const a = mk({ trace: 50 })
+    turnTo(a, 'a1')
+    const o = opt(a, 'net_script')
+    expect(o.ok).toBe(true)
+    expect(o.cost).toEqual({ ap: 1 })
+    expect(o.targets.map((t) => [t.target, t.blocks])).toEqual([[{ unit: 'a1' }, []]])
+    expect(act(a, { action: 'net_script', target: { unit: 'a1' } })).toEqual({ ok: true })
+    expect(unitOf(a, 'a1').quick).toEqual([{ item: 'it_noise', qty: 1 }])
+    expect(a.state.battle!.field.trace).toBe(40)
+    const none = mk()
+    turnTo(none, 'a1')
+    expect(none.battle.field.trace).toBeUndefined()
+    const n = opt(none, 'net_script')
+    expect(n.targets.map((t) => [t.target, t.blocks])).toEqual([[{ unit: 'a1' }, ['這裡沒有追蹤度。']]])
+    expect(act(none, { action: 'net_script', target: { unit: 'a1' } })).toEqual({ reasons: ['這裡沒有追蹤度。'] })
+    expect(unitOf(none, 'a1').quick).toEqual([{ item: 'it_noise', qty: 2 }])
+    // 別的腳本不受影響（回填包照用）
+    const ram = mk()
+    ram.battle.units.a1!.quick = [{ item: 'it_ramscript', qty: 1 }]
+    turnTo(ram, 'a1')
+    expect(opt(ram, 'net_script').targets.map((t) => t.blocks)).toEqual([[]])
   })
 
   it('工具構裝：每個裝著、不是被動的各一個行動，行動點與 RAM 照構裝寫的，效果是構裝的 do；對一個敵人用的列出目標', () => {

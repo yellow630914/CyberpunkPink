@@ -37,7 +37,7 @@ export { ATTR_NAME, REEF_ATTRS, chanceOf, modOf } from './check'
 export type { ReefAttr } from './check'
 export {
   ACTIONS as WRECK_ACTIONS, ACT_REEF as REEF_ACTIVITY, BIG_TAG, CHART_EFFECT as REEF_CHART_EFFECT, DEFAULT_REEF, DEFAULT_REGION as WRECK_DEFAULT_REGION, DEFAULT_WRECK, EXT as WRECK_EXT, FLAG_WALL,
-  ORIGIN_BY as WRECK_ORIGIN, REEF_RULE_KIND, WRECK_RULE_KIND, chartValid, isBigItem, readWreck, reefRuleProblems, reefRules, wreckChange, wreckRuleProblems, wreckRules,
+  ORIGIN_BY as WRECK_ORIGIN, REEF_RULE_KIND, VORTEX_EFFECT as WRECK_VORTEX_EFFECT, WRECK_RULE_KIND, chartValid, isBigItem, readWreck, reefRuleProblems, reefRules, wreckChange, wreckRuleProblems, wreckRules,
 } from './model'
 export type { Chart, DebrisRow, DropRow, Passage, PendingEvent, ReachRule, ReefChoice, ReefEvent, ReefRules, Resolution, Ship, ShipRule, WallRule, WreckRules, WreckState } from './model'
 

@@ -214,6 +214,17 @@ describe('內海：快駭程式照用，追蹤度加程式的 trace（不論成�
     expect(hostilityOf(a, 'corp').counter).toBe(0)
   })
 
+  it('M6-trace-scope：用真的 netcombat、這一場沒有追蹤度（沒有 field.trace，例如自己去挖的子網）：快駭照用、追蹤度不加、也沒有 trace 那一拍；義體的 hack.trace_mod 加了也一樣', () => {
+    const a = arena(netSetup(), [combatFeature, deckFeature, netcombatFeature, hackFeature, STUBS])
+    a.k.hooks.on('hack.trace_mod', 'test_trace_mod', () => ({ add: 5 }))
+    expect(a.battle.field.trace).toBeUndefined()
+    const ram = a.battle.units.a1!.pools.ram!.now
+    const run = use(a, 'a1', 'hack.p_stand', 'f1')
+    expect(a.battle.units.a1!.pools.ram!.now).toBe(ram - 2)
+    expect(a.battle.field.trace).toBeUndefined()
+    expect(run.beats.filter((b) => b.tag === 'trace')).toEqual([])
+  })
+
   it('用真的 netcombat：net.trace 加上去，紀錄有一拍 trace、帶新的值與做的人', () => {
     const a = arena(netSetup(), [combatFeature, deckFeature, netcombatFeature, hackFeature, STUBS])
     a.battle.field.trace = 20

@@ -568,6 +568,25 @@ describe('戰鬥裡的追蹤度（CYBERSPACE 6.8 節）', () => {
     expect(Object.values(a.battle.units).filter((u) => u.name === '白蕾絲')).toHaveLength(1)
   })
 
+  it('M6-trace-scope：這一場沒有追蹤度（沒有 field.trace）：每輪不加、net.trace 不動、不叫增援、不倒數定位、沒有 trace 那一拍；義體的 trace_round 修正也沒有作用', () => {
+    const a = arena(setup([calm(1, { tags: ['netrunner', 't.trace'] })], [calmLace()], { ...withNet({ reinforce: { t30: [WHITE()] } }) } as never))
+    expect(traceOf(a)).toBeUndefined()
+    const beats = rounds(a, 6)
+    expect(a.battle.round).toBe(7)
+    expect(traceOf(a)).toBeUndefined()
+    expect(tagged(beats, 'trace')).toEqual([])
+    expect(tagged(beats, 'call_in')).toEqual([])
+    expect(a.battle.field.t30).toBeUndefined()
+    expect(a.battle.field.located).toBeUndefined()
+    // net.trace 加減都不動、不丟錯；場上就算有白蕾絲也不加
+    const run = a.run()
+    run.effects([{ op: 'net.trace', amount: 41 }], { user: a.a(1), source: SRC })
+    run.effects([{ op: 'net.trace', amount: -20 }], { user: a.a(1), source: SRC })
+    expect(traceOf(a)).toBeUndefined()
+    expect(tagged(run.beats, 'trace')).toEqual([])
+    expect(a.battle.field.t30).toBeUndefined()
+  })
+
   it('reinforce 可以是單一一筆來源；沒寫的門檻也記成跨過、不丟錯', () => {
     const a = mk(28, { reinforce: { t30: WHITE() } })
     rounds(a, 1)

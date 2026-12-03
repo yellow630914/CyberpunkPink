@@ -595,3 +595,44 @@ describe('存檔與決定性', () => {
     expect(play()).toBe(play())
   })
 })
+
+// ===================================================================================================================
+// M6-trace-scope：固定子網（非委託）沒有追蹤度；委託開的有（net_map.trace 是起點）
+// ===================================================================================================================
+
+describe('M6-trace-scope：固定子網的追蹤度', () => {
+  it('非委託（origin core、colony、dive）：net_map.trace 不起作用、量表不開、view 的追蹤度是 null', () => {
+    for (const origin of [{ by: 'core' }, { by: 'colony_stub', ref: 'colony_a' }, { by: 'dive', ref: 'site_fixed' }] as Origin[]) {
+      const g = setup()
+      open(g, { fixed: 'nm_route', traced: undefined }, origin)
+      expect(g.state.meters.trace?.[run(g).map], origin.by).toBeUndefined()
+      expect(netrunView(g.k, g.state)!.trace, origin.by).toMatchObject({ value: null, stage: null })
+      expect(run(g).peak).toBe(0)
+    }
+  })
+
+  it('看得到的陷阱（w）：踩上去不加追蹤度、那一格照樣改回走道；沒有追蹤度', () => {
+    const g = setup()
+    open(g, { fixed: 'nm_two', traced: undefined })
+    go(g, [1, 2])
+    expect(g.state.meters.trace?.[run(g).map]).toBeUndefined()
+    expect(ext(g).traps.fa![0]).toMatchObject({ used: true })
+    expect(g.state.reports.at(-1)!.outcome.summary).not.toContain('追蹤度')
+  })
+
+  it('委託開的（origin commission）：net_map.trace 是起點、陷阱 +10，照舊', () => {
+    const g = setup()
+    open(g, { fixed: 'nm_route', traced: undefined }, { by: 'commission', ref: 'c1' })
+    expect(meterOf(g.k, g.state, 'trace', run(g).map)).toBe(5)
+    const h = setup()
+    open(h, { fixed: 'nm_two', traced: undefined }, { by: 'commission', ref: 'c1' })
+    go(h, [1, 2])
+    expect(meterOf(h.k, h.state, 'trace', run(h).map)).toBe(10)
+  })
+
+  it('setup.traced: true 明寫：非委託的固定子網也有（起點照 net_map.trace）', () => {
+    const g = setup()
+    open(g, { fixed: 'nm_route' })
+    expect(meterOf(g.k, g.state, 'trace', run(g).map)).toBe(5)
+  })
+})

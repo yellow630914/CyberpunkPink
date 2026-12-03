@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Origin } from '../../src'
-import { ActionBlocked, Sheet, clone, gridHere, meterOf, toMinutes } from '../../src'
+import { ActionBlocked, Sheet, clone, effectCtx, gridHere, meterOf, toMinutes } from '../../src'
 import { deckFeature, deckOf } from '../../src/features/deck'
 import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
@@ -957,5 +957,87 @@ describe('不是自己去挖的行為不變', () => {
     expect(g.state.maps.instances[map]).toBeUndefined()
     expect(hostility(g)).toBe(0)
     expect(keptOf(g.state, 'site_a')).toBeUndefined()
+  })
+})
+
+// ===================================================================================================================
+// 十一、M6-trace-scope：自己去挖的子網沒有追蹤度（使用者 2026-12-03 裁決；setup.traced: true 才有）
+// ===================================================================================================================
+
+describe('M6-trace-scope：自己去挖的子網沒有追蹤度', () => {
+  /** 不寫 traced 的挖法（和平常的玩家一樣）。 */
+  const plain = (g: G, more: Rec = {}): void => dig(g, { traced: undefined, ...more })
+
+  it('整趟：量表不開、view 的追蹤度是 null、起點不看敵對值（敵對值 100 也是）、peak 0；開始的報告沒有追蹤度的字', () => {
+    const { game: g } = setup()
+    commit(g, [{ op: 'meter', kind: 'hostility', key: 'f_a', set: 100 }])
+    plain(g)
+    expect(g.state.meters.trace?.[run(g).map]).toBeUndefined()
+    expect(netrunView(g.k, g.state)!.trace).toMatchObject({ value: null, stage: null })
+    expect(run(g).peak).toBe(0)
+    expect(g.state.reports.find((r) => r.action === 'netrun.enter')!.outcome.summary).not.toContain('追蹤度')
+  })
+
+  it('下載、擦痕跡、探索回合、定位都用不上：十個探索回合追蹤度一點不動、沒有門檻報告、沒有定位', () => {
+    const { game: g } = setup()
+    plain(g, { affixes: CLEAR, encounter: [] })
+    advance(g, 10)
+    expect(g.state.meters.trace?.[run(g).map]).toBeUndefined()
+    expect(run(g).located).toBeUndefined()
+    expect(g.state.reports.filter((r) => r.action === 'netrun.trace')).toEqual([])
+    expect(ext(g).t30).toBeFalsy()
+  })
+
+  it('離開不加敵對值（就算走得很深）、地圖照樣留著；left 記的追蹤度是 0、沒有 located', () => {
+    const { game: g } = setup()
+    ENDS.length = 0
+    plain(g, { affixes: CLEAR, encounter: [] })
+    const map = run(g).map
+    descendNow(g)
+    advance(g, 20)
+    g.commit(logout(g.k, g.state))
+    expect(hostility(g)).toBe(0)
+    expect(lastEnd().result.hostility).toBeUndefined()
+    expect(netExt(g.state, map)!.left).toMatchObject({ trace: 0 })
+    expect(netExt(g.state, map)!.left!.located).toBeUndefined()
+    expect(keptOf(g.state, 'site_a')!.id).toBe(map)
+  })
+
+  it('七天內再進同一座：還是沒有追蹤度（不從一半起算）；敵對值照舊不影響', () => {
+    const { game: g } = setup()
+    plain(g, { affixes: CLEAR, encounter: [], seed: 6 })
+    const map = run(g).map
+    g.commit(logout(g.k, g.state))
+    commit(g, [{ op: 'meter', kind: 'hostility', key: 'f_a', set: 100 }, { op: 'time', minutes: 3 * 1440 }])
+    plain(g, { affixes: CLEAR, encounter: [], seed: 999 })
+    expect(run(g).map).toBe(map)
+    expect(g.state.meters.trace?.[map]).toBeUndefined()
+    expect(netrunView(g.k, g.state)!.trace.value).toBeNull()
+  })
+
+  it('不能被定位，所以「被定位過」的加強（再進去多一個雜兵、敵對值 +5）也不會出現', () => {
+    const { game: g } = setup()
+    plain(g, { affixes: CLEAR, encounter: [] })
+    commit(g, g.k.effects.resolve([{ kind: 'trace', amount: 99 }], effectCtx(g.k, g.state, { source: 'ai' })).changes)
+    advance(g, 6)
+    expect(readRun(g.state)).not.toBeNull()
+    const map = run(g).map
+    g.commit(logout(g.k, g.state))
+    expect(netExt(g.state, map)!.left!.located).toBeUndefined()
+    expect(hostility(g)).toBe(0)
+  })
+
+  it('setup.traced: true 才有：和以前一樣（起點照敵對值、離開加敵對值）', () => {
+    const { game: g } = setup()
+    commit(g, [{ op: 'meter', kind: 'hostility', key: 'f_a', set: 50 }])
+    dig(g, { affixes: CLEAR, encounter: [] })
+    expect(trace(g)).toBe(15)
+    g.commit(logout(g.k, g.state))
+    expect(hostility(g)).toBe(51)
+  })
+
+  it('traced 要是布林：寫別的開不成', () => {
+    const { game: g } = setup()
+    expect(() => dig(g, { traced: 'yes' })).toThrow(/traced/)
   })
 })

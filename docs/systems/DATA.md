@@ -1419,7 +1419,7 @@
 |---|---|---|
 | `ship` | 「無名的船」 | `{ name, layers, minion, elite, boss, debris, drop, big }`：層的名字（甲板、船艙、底艙、船心）；貼牆那一欄的雜兵、精英、首領的敵人 id（`minion`、`elite`、`boss`）；殘骸 d6 六列 `{ name, give }`（第 6 列重擲，實際只在前五列抽）；`drop` 是首領必掉的 `{ item, qty?, weight?, big? }`，依 `weight` 抽一列（預設空）；`big` 是另外算大件的物品 id |
 | `region` | 沉船帶的 `net_region`（`pressure: 'trace'`、`pursuit: false`、`handled: ['p']`、拔線表等） | 沒寫 `archive_table` 就由 `ship.debris` 前五列導出 |
-| `trace` | `{ descend: 15, vortex_trace: 10 }` | 往下一層追蹤度加多少；碰到快感漩渦的碎片加多少（新增 `vortex_trace`，預設 10）。戰鬥回合（沿用全域的 3，原規劃的 +2 作廢）與白蕾絲（沿用 +5）的追蹤度不在這裡，見 CYBERSPACE 8.5 節。⚠ 待實作（M6-trace-scope） |
+| `trace` | `{ descend: 15, vortex_trace: 10 }` | 往下一層追蹤度加多少；碰到快感漩渦的碎片加多少（新增 `vortex_trace`，預設 10）。格式：兩個鍵各 0～100 的整數，可以只寫一個。戰鬥回合（沿用全域的 3，原規劃的 +2 作廢）與白蕾絲（沿用 +5）的追蹤度不在這裡，見 CYBERSPACE 8.5 節。碰到碎片靠效果 `wreck_vortex`（只有內建的來源收，AI 與玩家不能要；在沉船帶那一趟上追蹤度 +`vortex_trace`，夾在 100；不在沉船帶上什麼都不做），資料的事件、殘骸表寫這個效果。 |
 | `wall` | `{ sink_min: 50, floor: 10, faction: 'netvigil' }` | 牆：全隊每個人沉溺都要 ≥ `sink_min` 才過（⚠ 暫定讀法）；第一次過牆（旗標 `story:wall_crossed` 未立時）`faction` 的敵對值下限加 `floor` |
 
 **深海的規則表（`deep_rule`）與海域（`deep_sea`）**（M6-deep；規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節；預設值以 `engine/src/features/deep/model.ts` 的 `DEFAULT_DEEP`、`DEFAULT_REGION`、`DEFAULT_STATES`、`DEFAULT_SEDIMENT` 為準）
@@ -1517,15 +1517,15 @@
 - **深海的沉溺用事件增長**（使用者 2026-12-03 裁決）：深海的 `enter`、`layer` 是 0、不寫 `step`，沒有任何自動漲幅；漲沉溺的只有事件與選項的 `sink` 增量（單一一筆 ≤ 6，`hit_cap`）、快感傷害、倒下與拔線失敗。永晝園的 `enter`、`layer`、`step`、`battle` 是那座地城自己的規則，出園不延續。
 - 沒有上限與下降：`sink` 區不寫「到 100 就停」也不寫降的項。沉溺的上限與下限照 [CORE_RULES](CORE_RULES.md) 4.3 節（下限是義體成本合計）。
 - `sink` 區不開追蹤度量表；`netrun` 對「追蹤度」這一筆的處理照迷宮館（回「這裡沒有追蹤度。」）。
-- **哪一趟有追蹤度**（使用者 2026-12-03 裁決，工單 M6-trace-scope）：只有委託發起的內海段與沉船帶那一趟有追蹤度；其餘的 `pressure: 'trace'` 區（自己去挖的子網、非委託的固定子網）一律當成沒有追蹤度（等同 `none`）。建議做法是 run 上記一個 `traced` 布林（開始時決定、存檔帶著）。⚠ 待實作（M6-trace-scope）
+- **哪一趟有追蹤度**（使用者 2026-12-03 裁決，工單 M6-trace-scope）：只有委託發起的內海段與沉船帶那一趟有追蹤度；其餘的 `pressure: 'trace'` 區（自己去挖的子網、非委託的固定子網）一律當成沒有追蹤度（等同 `none`）。有沒有追蹤度由 run 自己的活動種類（`face.net`）、發起方（`origin.by`）與設定（`setup.traced: true`，要是布林）算出來，不另外存欄位；沒有追蹤度的一趟，`runRegion` 把 `trace` 區當成 `none`，量表、門檻、巡邏增援、定位、閘門 DC +2、拔線表的追蹤度列、離開的敵對值、再進去的一半、被定位的加強全部跟著沒有。
 
-**網內探索的規則表（`netrun_rule`）新增欄位**（訊號死角；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節的節點表；⚠ 待實作（M6-trace-scope））
+**網內探索的規則表（`netrun_rule`）新增欄位**（訊號死角；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節的節點表；內建預設與下表一致，資料檔 `netrun_rules.json` 也寫了）
 
 | 欄位 | 預設 | 內容 |
 |---|---|---|
-| `blind_spot_chance` | 0.34 | 有追蹤度的一趟（委託的子網、沉船帶），每層生成一個訊號死角的機率；沒有追蹤度的一趟不生成 |
-| `blind_spot_trace` | 10 | 停在訊號死角上一個探索回合（動作「躲一下」），追蹤度減多少 |
-| `blind_spot_delay` | 1 | 被定位（倒數中）時用，倒數另外延後幾個探索回合 |
+| `blind_spot_chance` | 0.34 | 有追蹤度的一趟（委託的子網、沉船帶），每層生成一個訊號死角的機率（0～1）；沒有追蹤度的一趟不生成 |
+| `blind_spot_trace` | 10 | 停在訊號死角上一個探索回合（動作「躲一下」），追蹤度減多少（0～50） |
+| `blind_spot_delay` | 1 | 被定位（倒數中）時用，倒數另外延後幾個探索回合（0～5） |
 
 ## 11. 素材、片與直播模板
 
@@ -1705,7 +1705,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `site`（要地） | `id`、`name`、`district`、`grade`（1～5）、`owner?`（勢力）；`map`（`special_map` 的 id，`kind: site`）；`floors`（`[{ id, name, access? }]`，和地圖的 `sheets` 一一對應、同順序；`access` 只存、M6 不讀）；`entries`（`[{ id, name, from, land, requires?, fight? }]`：`from` 是街上的 `{ block, facility }` 或另一處要地的 `{ site, floor, at }`（地下通道），`land` 是 `{ floor, at }`，`at` 是那一層的一個 `E`；`fight` 是先打一場才進得去）；`guards?`（每一層每個 `G` 標記的敵人）；`memory?`（記憶旗標的名字，旗標是 `site:<id>:<事>`，由事件寫、入口的 `requires` 讀）。入口「至少兩種、其中一種不用打」是載入警告，不擋 |
 | `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`special_map` 的 id，`kind: area`，1～4 張，使用者 2026-12-03；第 1 層恰一個 `E`、其餘層沒有 `E`、每層至少一個安全點 `R`）；`entrance`（`{ block, facility }`）；`light`（`dark` \| `lit` \| `night`；`dark` 要和圖上的 `light` 一致）；`refresh`（`{ mode: never \| leave \| days, days? }`，`days` 要有正整數 n）；`requires?`；`encounters?`、`traps?`、`caches?`（可以省略，暫定；鍵對版面上 `M`、`P`、`L` 標記的 `kind`）：`encounters.<k>`＝`{ foes, faction?, cover? }`、`traps.<k>`＝`{ name, check?, fail, fight? }`（`fail` 是資料的效果、`fight` 失敗後接一場）、`caches.<k>`＝`{ give }` 或 `{ table: [{ weight, give }] }`。**`area` 不可 override**。存檔的 `SitesState` 另有 `kept`、`visits`（見 [SITES](../world/SITES.md) 第 11 節） |
 | `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設 `{ attr: intellect, skill: investigate }`，智識＋調查）、`light_if`（有光的條件，預設 `has_item { tag: light }`，帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離 E、樓梯、H、R、連接格要大於這個距離；放不下是載入錯誤） |
-| `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度；只在委託發起、有追蹤度的一趟才起作用，非委託的固定子網沒有追蹤度，⚠ 待實作（M6-trace-scope））；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭。`floor`（任務點 `at`）從固定的第一張起算，前面接的路線那幾層不算，人還在路線上時不成立；事件掛鉤 `enter_floor` 的 `where`，在固定的那幾張上多帶 `net`（`net_map` 的 id）與 `floor`（那一張圖的 id），在路線上的層照原本的寫法。進去之後敵人的規則（寫了 `gate: true` 的守閘門、沒寫時誰守、看不到的陷阱、沒有閘門時的出口）見 [CYBERSPACE](CYBERSPACE.md) 8.10 節 |
+| `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度；只在委託發起、有追蹤度的一趟才起作用，非委託的固定子網沒有追蹤度）；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭。`floor`（任務點 `at`）從固定的第一張起算，前面接的路線那幾層不算，人還在路線上時不成立；事件掛鉤 `enter_floor` 的 `where`，在固定的那幾張上多帶 `net`（`net_map` 的 id）與 `floor`（那一張圖的 id），在路線上的層照原本的寫法。進去之後敵人的規則（寫了 `gate: true` 的守閘門、沒寫時誰守、看不到的陷阱、沒有閘門時的出口）見 [CYBERSPACE](CYBERSPACE.md) 8.10 節 |
 | `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**渡口**（牆邊的群落，CYBERSPACE 8.6 節）：⚠ 待實作（M6-wall-colony）：`colony: { wall: true, name, map }`，不寫 `axis`、`doors`、`residents`（寫了是載入錯誤）；整份內容最多一筆 `wall: true`；地圖要有至少 `colony_rule.wall_ais` 個 `rogue_spot` 標記與至少一個 `colony_rest` 標記，`colony_stall` 選填，不能畫 `colony_door`／`rogue_door`。**標記的慣例**：`rogue_spot`、`colony_rest`、`colony_stall`（渡口專用，⚠ 待實作（M6-wall-colony））、`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
 | `colony_rule`（規則表，`overridable`，id `default`） | `enter_sink` 50（走進群落：隊上每個人的沉溺要到這個數字；0～100）、`door_sink` 65（園門：沒有「有」或「深」標籤時，主角的沉溺到這個數字也開；0～100）、`open_zones`（M6 開的園區，預設 `['welcome', 'bath']`，從 `welcome` 歡迎回來廳〔關係〕、`bath` 湯屋〔感官〕、`specimen` 標本室〔身體〕、`parade` 遊行大道〔扮相〕裡選，不重複；沒列的園區的門一律推不開）。渡口用的兩欄（⚠ 待實作（M6-wall-colony））：`wall_ais` 3（每次走進渡口抽幾位流竄 AI；0～10）、`rest_minutes` 480（渡口的長休格睡一覺花幾分鐘；0～1440）。不能寫別的欄位；壞的欄位退回預設。規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節「群落的實作」與 8.9 節「怎麼進去」 |
 

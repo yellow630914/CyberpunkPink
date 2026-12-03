@@ -13,9 +13,10 @@ import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
 import { descend, logout, netExt, netrunFeature, readRun, unplugPlan, useNode } from '../../src/features/netrun'
 import {
-  BIG_TAG, DEFAULT_REEF, DEFAULT_WRECK, FLAG_WALL, REEF_ALLOW, REEF_CHART_EFFECT, backDraft, buyBlock, buyDraft, carriedBig, chartValid, chooseDraft, isBigItem, legBlock, legDc, legDraft, lackingOf, netrunSetup,
+  BIG_TAG, DEFAULT_REEF, DEFAULT_WRECK, FLAG_WALL, REEF_ALLOW, REEF_CHART_EFFECT, WRECK_VORTEX_EFFECT, backDraft, buyBlock, buyDraft, carriedBig, chartValid, chooseDraft, isBigItem, legBlock, legDc, legDraft, lackingOf, netrunSetup,
   readWreck, reefRuleProblems, reefRules, reefStartBlock, reefView, seamDraft, useWreck, wreckFeature, wreckRuleProblems, wreckRules, wreckView,
 } from '../../src/features/wreck'
+import { DEFAULT_NETCOMBAT_RULES } from '../../src/features/netcombat'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -1195,3 +1196,79 @@ function descendOnce(g: G): void {
   go(g, marks(g, 'g')[0]!.at)
   g.commit(descend(g.k, g.state))
 }
+
+// ===================================================================================================================
+// M6-trace-scope：沉船帶的追蹤度（起點 40、往下一層 +15、錨點拉回 40、戰鬥每輪 +3、白蕾絲 +5 照舊；快感漩渦的碎片 +10）
+// ===================================================================================================================
+
+describe('M6-trace-scope：沉船帶的追蹤度與快感漩渦的碎片', () => {
+  it('預設：往下一層 +15、漩渦的碎片 +10；格式檢查收部分的鍵、超出 0～100 與不認得的鍵擋下', () => {
+    expect(DEFAULT_WRECK.trace).toEqual({ descend: 15, vortex_trace: 10 })
+    expect(wreckRuleProblems({ trace: { vortex_trace: 5 } } as never)).toEqual([])
+    expect(wreckRuleProblems({ trace: { descend: 0, vortex_trace: 100 } } as never)).toEqual([])
+    expect(wreckRuleProblems({ trace: { vortex_trace: 101 } } as never).join()).toMatch(/vortex_trace/)
+    expect(wreckRuleProblems({ trace: { vortex_trace: -1 } } as never).join()).toMatch(/vortex_trace/)
+    expect(wreckRuleProblems({ trace: { bogus: 1 } } as never).join()).toMatch(/trace 要是/)
+  })
+
+  it('資料只寫 vortex_trace：descend 還是預設的 15', () => {
+    const { game: g } = setup({ content: [easy, wreckPack('wreck_vortex_5', { trace: { vortex_trace: 5 } })] })
+    expect(wreckRules(g.k).trace).toEqual({ descend: 15, vortex_trace: 5 })
+  })
+
+  it('效果 wreck_vortex：只有內建的來源收（AI 與玩家不能要）；在沉船帶上追蹤度 +10，往上夾在 100', () => {
+    const g = intoWreck()
+    expect(g.k.effects.kinds()).toContain(WRECK_VORTEX_EFFECT)
+    expect(g.k.effects.aiKinds()).not.toContain(WRECK_VORTEX_EFFECT)
+    const ai = g.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(g.k, g.state, { source: 'ai' }))
+    expect(ai.errors.join()).toContain('不是 AI 與玩家要的結果可以用的效果')
+    expect(trace(g)).toBe(40)
+    const res = g.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(g.k, g.state, { source: 'builtin' }))
+    expect(res.errors).toEqual([])
+    expect(res.lines.join()).toContain('追蹤度 +10')
+    commit(g, res.changes, 'netrun.test')
+    expect(trace(g)).toBe(50)
+    setTrace(g, 95)
+    commit(g, g.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(g.k, g.state, { source: 'builtin' })).changes, 'netrun.test')
+    expect(trace(g)).toBe(100)
+  })
+
+  it('wreck_rule.trace.vortex_trace 改成 25 就加 25；改成 0 不加', () => {
+    const g = intoWreck({}, [wreckPack('wreck_vortex_25', { trace: { vortex_trace: 25 } })])
+    commit(g, g.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(g.k, g.state, { source: 'builtin' })).changes, 'netrun.test')
+    expect(trace(g)).toBe(65)
+    const z = intoWreck({}, [wreckPack('wreck_vortex_0', { trace: { vortex_trace: 0 } })])
+    expect(z.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(z.k, z.state, { source: 'builtin' })).changes).toEqual([])
+    expect(trace(z)).toBe(40)
+  })
+
+  it('不在沉船帶上（沒有船）：什麼都不做，也不丟錯', () => {
+    const { game: g } = setup({ content: [easy] })
+    const res = g.k.effects.resolve([{ kind: WRECK_VORTEX_EFFECT }], effectCtx(g.k, g.state, { source: 'builtin' }))
+    expect(res.errors).toEqual([])
+    expect(res.changes).toEqual([])
+  })
+
+  it('沉船帶是有追蹤度的一趟：追蹤度量表開著、起點 40、戰鬥帶著追蹤度（field.trace = 目前的追蹤度）、不追人（pursuit: false）；戰鬥每輪 +3、白蕾絲在場 +5 沿用 netcombat 的預設', () => {
+    const g = intoWreck({}, [plainDoor])
+    expect(trace(g)).toBe(40)
+    expect(run(g).origin.by).toBe('wreck')
+    startFight(g)
+    expect(g.battle!.field.trace).toBe(40)
+    expect(g.battle!.origin.ext?.net).toMatchObject({ pursuit: false })
+    expect(DEFAULT_NETCOMBAT_RULES.trace).toMatchObject({ round: 3, white: 5 })
+  })
+
+  it('別人開的 netrun（不是沉船帶、也不是委託）沒有追蹤度：量表不開、戰鬥不帶追蹤度', () => {
+    const { game: g } = setup({ content: [easy, PLAIN_REGION] })
+    g.launch('netrun', { region: 'plain', grade: 1, seed: 3, layers: ['a', 'b'], faction: 'f_a', encounter: ['minion'] }, ORIGIN)
+    expect(g.state.meters.trace?.[run(g).map]).toBeUndefined()
+    const foe = marks(g, 'f')[0]!
+    const reach = here(g).sheet.reachable({ x: at(g)[0], y: at(g)[1] })
+    const spot = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!
+    go(g, spot)
+    g.commit(useNode(g.k, g.state, 'fight', foe.id))
+    expect(g.battle).toBeTruthy()
+    expect(g.battle!.field.trace).toBeUndefined()
+  })
+})
