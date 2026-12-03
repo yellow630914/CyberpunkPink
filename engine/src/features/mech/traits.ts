@@ -81,8 +81,10 @@ export interface MechAiExt {
   arm_turn?: number
   /** 記下的 hull.off 長度：變長了就是被打掉了一件 */
   off_seen?: number
-  /** 殘響接手第一回合（回收者；啟動時擲 1）：記啟動的輪數 */
+  /** 殘響接手（啟動時擲 1）：記啟動的輪數。己方是機師的下一個回合由 AI 打（turn.control 答 auto），敵方本來就是 AI */
   takeover?: number
+  /** 己方的接手已經用掉了（只一回合） */
+  takeover_used?: boolean
 }
 
 /** 取（沒有就建）這個單位的 ext.mech_ai。 */
@@ -165,12 +167,12 @@ export function installTraits(k: Kernel): void {
     if (ids.includes('open_deep') && ready?.source === 'enemy' && !gearBlocks(run, unit, 'deep').length) {
       setGear(run, unit, 'deep', { text: `${unitTag(unit)} 開場直接開到深檔（回灌 ${Math.round(unit.hull!.backlash * 100)}%）。` })
     }
-    // 回收者：殘響接手第一回合（1）、持續 +1 回合（6）
+    // 回收者：殘響接手一回合（1；己方是下一個屬於機師的回合，turn.control 在下面答）、持續 +1 回合（6）
     if (ids.includes('echo_takeover')) {
       const d = run.d6(1)
       if (d === 1) {
         aiExt(unit).takeover = run.battle.round
-        run.say(`${unitTag(unit)} 的殘響接手了第一回合：機甲自己打最近的敵人，不聽機師的。`, 'hull', { target: unit.id, echo: 'takeover', d6: d }, unit)
+        run.say(`${unitTag(unit)} 的殘響接手了這一回合：機甲自己打最近的敵人，不聽機師的。`, 'hull', { target: unit.id, echo: 'takeover', d6: d }, unit)
       } else if (d === 6 && unit.hull!.turns !== undefined) {
         run.patchHull(unit, { turns: unit.hull!.turns + 1 })
         run.say(`${unitTag(unit)} 的殘響撐住了核心：機甲持續 +1 回合。`, 'hull', { target: unit.id, echo: 'extend', d6: d }, unit)
@@ -245,5 +247,16 @@ export function installTraits(k: Kernel): void {
     if (ai.off_seen !== undefined && now > ai.off_seen) ai.arm_turn = unit.uses.turns ?? 0
     ai.off_seen = now
   }, 200)
+
+  // ---- 己方的殘響接手（W106）：啟動時擲到 1 之後，機師的下一個回合由 AI 替他打（核心的 turn.control 答 auto，敵我不變）；只一回合 ----
+  // 啟動那一刻已經是這個單位自己的回合（核心在回合開始時才問），所以接手的是之後第一個屬於他的回合。敵方本來就是 AI，不答；傀儡（puppet）優先，已經是傀儡就不用掉。
+  k.battle.on('turn.control', OWNER, ({ unit, out }) => {
+    const ai = peekAi(unit)
+    if (ai.takeover === undefined || ai.takeover_used || !isMech(unit) || unit.out || unit.control === 'ai' || out.puppet) return
+    if (readyOf(unit)?.source === 'enemy') return
+    aiExt(unit).takeover_used = true
+    out.auto = true
+    out.why = '的機甲由殘響接手了這一回合'
+  })
 }
 

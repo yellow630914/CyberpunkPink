@@ -372,12 +372,10 @@ describe('同時兩具、解除、不穩的沉溺、自動戰鬥不替我方啟�
     expect(f.ally(1).hull!.backlash).toBe(0.35) // 不穩：回灌固定 35%
   })
 
-  it('殘響（echo）：存檔記著，這一張不讓 AI 接手（核心還沒有「AI 替他打一般敵我」的操縱方式，回報）', () => {
+  it('殘響（echo）：存檔記著，帶進戰鬥時多 echo_takeover（接手的行為在 M6-mech-gaps 測）', () => {
     const g = rig({ mechs: [unit({ echo: true })] })
     const f = fight(g)
-    expect(readyOf(f.ally(1))!.traits).toBeUndefined()
-    activate(g, f, f.ally(1))
-    expect((f.ally(1).ext.mech_ai as Rec | undefined)?.takeover).toBeUndefined()
+    expect(readyOf(f.ally(1))!.traits).toEqual(['echo_takeover'])
     expect(mechOf(g.state, 'm1')!.echo).toBe(true)
   })
 
@@ -519,14 +517,14 @@ describe('背著的機甲佔主武器格（gear）、臨檢（security）、放�
 
   it('臨檢：背著的機甲掃得到、違禁（item 是 mech_<id>）；拆光武器的骨架是許可；車上、整備坑的掃不到；別人的不算我身上的', () => {
     const scan = (g: G, actor = 'pc') => g.k.hooks.run('scan.carried', { state: g.state, actor, strength: 2 }).flatMap((r) => r.result)
-    expect(scan(rifleRig([unit()]))).toEqual([{ item: 'mech_m1', name: '標準機', legal: 'banned' }])
-    expect(scan(rifleRig([unit({ mounts: { weapons: [null, null], plates: [null, null], aux: [null] } })]))).toEqual([{ item: 'mech_m1', name: '標準機', legal: 'permit' }])
+    // 回答另外帶 seize（沒收時改寫成扣押；M6-mech-gaps 測內容）
+    expect(scan(rifleRig([unit()]))).toMatchObject([{ item: 'mech_m1', name: '標準機', legal: 'banned' }])
+    expect(scan(rifleRig([unit({ mounts: { weapons: [null, null], plates: [null, null], aux: [null] } })]))).toMatchObject([{ item: 'mech_m1', name: '標準機', legal: 'permit' }])
     for (const where of ['vehicle', 'garage', 'yard'] as const) expect(scan(rifleRig([unit({ where })])), where).toEqual([])
     expect(scan(rig({ mechs: [unit({ pilot: 'joe' })], actors: [JOE], features: GEAR, content: [GEAR_PACK] }))).toEqual([])
   })
 
-  it('被沒收時：security 照既有流程開 { op: item, id: mech_<id>, qty: −1 }，機甲不在背包裡所以這一筆套不上去（回報：security 要有「沒收機甲」的接縫）', () => {
-    // 這裡只記現況，不是期望：security 的沒收只認背包裡的物品。
+  it('被沒收時：security 照既有流程開 { op: item, id: mech_<id>, qty: −1 }，機甲不在背包裡所以這一筆套不上去（已由 scan.carried 的 seize 補上，見 M6-mech-gaps；這一條只記預設那一筆套不上機甲）', () => {
     const g = rifleRig([unit()])
     const carried = g.k.hooks.run('scan.carried', { state: g.state, actor: 'pc', strength: 2 }).flatMap((r) => r.result)
     expect(carried[0]).toMatchObject({ item: 'mech_m1', legal: 'banned' })

@@ -2,6 +2,7 @@
 //
 //   bill.collect  每一具各一行（id mech_upkeep:<機甲 id>）：<機甲名>整備（機師是主角）或 <人名>的<機甲名>整備（夥伴；W85），金額 ＝ 那一級每週的固定開銷 × 0.25 × 修理係數；
 //                 取得（since）之後的第一個週一不收、第二個起收（W84）；機師是夥伴、而且不在名冊上時不收（離隊後不付、回隊不追溯補算）。
+//                 被扣押（where: seized）的那一具不收。
 //   bill.settled  付了的（沒欠）upkeep_owed 歸 0；沒付成的 +1，最多 owed_max ÷ owed_cut 週（預設 3）；玩家停掉的與寬限中的不算欠、不動。
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
@@ -42,6 +43,8 @@ export function upkeepLines(k: Kernel, state: GameState, week: number): UpkeepLi
   const out: UpkeepLine[] = []
   for (const m of mechsOf(state)) {
     if (!state.actors[m.pilot]) continue
+    // 被扣押的不收（機甲不在機師手上；M6-mech-gaps）
+    if (m.where === 'seized') continue
     // 取得之後的第一個週一不收（W84）
     if (monday <= firstMondayAfter(k, m.since)) continue
     // 夥伴離隊（不在名冊上）：不收（W85）

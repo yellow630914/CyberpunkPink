@@ -81,7 +81,9 @@ export function readyFor(k: Kx, state: GameState, actor: string): { ready: MechR
     unit: m,
     ready: {
       frame: m.frame, grade: m.grade, sync: pilotSync(k, state, actor), weapons: mountedWeapons(m),
-      durability_now: m.durability_now, max_cut: upkeepCutBy(m.upkeep_owed, mechRules(k)), source: 'own', ...(auxTypes(k, m).length ? { aux: auxTypes(k, m) } : {}), ref: m.id,
+      durability_now: m.durability_now, max_cut: upkeepCutBy(m.upkeep_owed, mechRules(k)), source: 'own', ...(auxTypes(k, m).length ? { aux: auxTypes(k, m) } : {}),
+      // 殘響還在（重啟沒成功）：啟動時擲 d6（traits.ts 的 echo_takeover）
+      ...(m.echo === true ? { traits: ['echo_takeover'] } : {}), ref: m.id,
     },
   }
 }

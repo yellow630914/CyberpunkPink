@@ -42,8 +42,10 @@ declare module '../../core' {
     /**
      * 掃橋時問：這個人身上有哪些東西會被這一級的掃描掃到。item 是物品（設計圖）的 id，name 給玩家看，legal 是合法性
      * （free、register、permit、banned）；有實例編號的（組好的武器）另外帶 uid。沒有人回答就當作什麼都沒有。
+     * faction 是這一次掃描的勢力（沒有勢力的點沒有）。seize 是被沒收時要寫的變更（不是從背包扣物品的東西，例如機甲被扣押）：有寫就代替預設的「扣一件 item」；
+     * 不是非空的陣列、或有一筆不是物件或沒有 op，就當沒寫。
      */
-    'scan.carried': [{ state: GameState; actor: string; strength: number }, Array<{ item: string; name: string; legal: string; uid?: string }> | void]
+    'scan.carried': [{ state: GameState; actor: string; strength: number; faction?: string }, Array<{ item: string; name: string; legal: string; uid?: string; seize?: Change[] }> | void]
   }
 }
 
@@ -58,19 +60,24 @@ export interface Carried {
   seized: boolean
   /** 一句話：為什麼放行或沒收 */
   note: string
+  /** 沒收時改寫的變更（回答帶的 seize，通過檢查才留）；沒有就是扣一件 item */
+  seize?: Change[]
 }
 
-function carriedOf(k: Kernel, state: GameState, actor: string, strength: number): Carried[] {
+/** 回答的 seize 有效嗎：非空的陣列，每一筆是有 op 的物件。 */
+const seizeOk = (v: unknown): v is Change[] => Array.isArray(v) && v.length > 0 && v.every((c) => isRecord(c) && typeof c.op === 'string' && c.op !== '')
+
+function carriedOf(k: Kernel, state: GameState, actor: string, strength: number, faction?: string): Carried[] {
   if (strength < 1) return []
   const out: Carried[] = []
-  for (const { result } of k.hooks.run('scan.carried', { state, actor, strength })) {
+  for (const { result } of k.hooks.run('scan.carried', { state, actor, strength, ...(faction !== undefined ? { faction } : {}) })) {
     for (const r of result) {
       if (!isRecord(r) || typeof r.item !== 'string' || !r.item) continue
       const legal = (LEGALS as readonly unknown[]).includes(r.legal) ? (r.legal as Legal) : 'free'
       const name = typeof r.name === 'string' && r.name ? r.name : r.item
       const seized = legal === 'banned' || (legal === 'permit' && !hasLicense(k, state, r.item))
       const note = legal === 'banned' ? '違禁，會被沒收。' : legal === 'permit' ? (seized ? '許可類，你沒有執照，會被沒收。' : '許可類，你有執照。') : legal === 'register' ? '登記類，放行。' : '自由，放行。'
-      out.push({ item: r.item, name, legal, seized, note })
+      out.push({ item: r.item, name, legal, seized, note, ...(seizeOk(r.seize) ? { seize: r.seize } : {}) })
     }
   }
   return out
@@ -144,7 +151,7 @@ export function planScan(k: Kernel, state: GameState, setup: ScanSetup, natural?
   const tier = setup.faction !== undefined ? hostilityTierOf(rules, hostility) : null
   const recorded = !!tier && tier.index >= 1
   const wanted = !!tier && tier.index >= rules.hostility_bands.length - 1
-  const found = actor ? carriedOf(k, state, actor, setup.strength) : []
+  const found = actor ? carriedOf(k, state, actor, setup.strength, setup.faction) : []
   return {
     setup, actor, cls, classOk: classReason === null, classReason, hostility, tier, recorded, wanted, found,
     fake: chooseFake(rules, fakeIdsOf(k, state), setup.strength, recorded), rules,
@@ -202,7 +209,7 @@ function itemsStep(k: Kernel, state: GameState, p: ScanPlan, via: 'proceed' | 'f
   }
   return {
     passed: false, how: seized.length > 0 ? 'confiscated' : 'cyber_banned',
-    changes: [...spent, ...seized.map((c): Change => ({ op: 'item', id: c.item, qty: -1 })), ...out.changes, ...up.changes],
+    changes: [...spent, ...seized.flatMap((c): Change[] => c.seize ?? [{ op: 'item', id: c.item, qty: -1 }]), ...out.changes, ...up.changes],
     lines: [...(seized.length > 0 ? [`${p.setup.name}的掃描器掃到了${seized.map((c) => c.name).join('、')}，被沒收了`] : []), ...out.lines, ...up.lines],
     ...extra,
   }

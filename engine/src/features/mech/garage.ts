@@ -86,6 +86,8 @@ export interface GarageView {
   grade: number
   pilot: { id: ActorId; name: string; sync: number }
   where: MechWhere
+  /** 被臨檢扣押時才有（where 是 seized）：text 是「被<勢力名>扣押」（沒有勢力是「被扣押」）；M6-mech-gaps */
+  seized?: { faction: string | null; day: number; text: string }
   state: MechState
   state_name: string
   overhauled: boolean
@@ -160,7 +162,7 @@ export function garageView(k: Kernel, state: GameState, id: string): GarageView 
   return {
     id: m.id,
     frame: { id: m.frame, name: frame?.name ?? m.frame, brand: frame?.brand ?? null, grade: frame?.grade ?? m.grade, series: frame ? (frame.series ?? frame.id.replace(/_\d+$/, '')) : null, traits: clone(frame?.traits ?? []), repair_coef: frame?.repair_coef ?? 1 },
-    grade: m.grade, pilot: { id: m.pilot, name: nameOf(state, m.pilot), sync }, where: m.where, state: m.state, state_name: STATE_NAME[m.state],
+    grade: m.grade, pilot: { id: m.pilot, name: nameOf(state, m.pilot), sync }, where: m.where, ...(m.seized ? { seized: { faction: m.seized.faction ?? null, day: m.seized.day, text: seizedText(k, m) } } : {}), state: m.state, state_name: STATE_NAME[m.state],
     overhauled: m.overhauled, unique: m.unique === true, echo: m.echo === true, registered: m.registered === true, upkeep_owed: m.upkeep_owed,
     hull: {
       now: m.durability_now, max, frame: frame?.durability ?? 0, plates, plate_cap: plateCap(k, m.grade), owed_cut: upkeepCutBy(m.upkeep_owed, rules),

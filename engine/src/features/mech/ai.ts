@@ -1,5 +1,5 @@
 // L6 功能 mech：敵方機甲的 AI（M6-mech-enemy；ENEMIES 11.3、4.3 節、dev/adr/0021 第二節與 W4、W7）。
-// 只管 unit.ext.mech_ready.source 是 'enemy' 的單位（敵方機師；己方的由玩家操縱）。核心的 ai.step 掛點每一步之前問：回傳 true 就是這一步做完了，
+// 只管 unit.ext.mech_ready.source 是 'enemy' 的單位（敵方機師），和己方被殘響接手的那一回合（u.autopilot，M6-mech-gaps；其餘時候己方由玩家操縱，啟動永遠是機師按的）。核心的 ai.step 掛點每一步之前問：回傳 true 就是這一步做完了，
 // 沒做事回傳 false，核心接著用一般的 AI（挑目標、武器攻擊、換彈……）。行動都用 performAction 替單位做（花費、action.done 與玩家自己下的一樣）。
 //
 //   啟動  精英第 2 輪、首領第 1 輪（單位的 rank）；付不起（行動點）或啟動的條件不成立就不做，下一步／下一輪再問；機體開打前就有傷（mech_ready.durability_now）照樣啟動
@@ -140,8 +140,10 @@ function gunStep(run: BattleRun, u: BattleUnit): boolean {
 function aiStep(run: BattleRun, u: BattleUnit): boolean {
   if (u.control !== 'ai' || u.out || run.over) return false
   const ready = readyOf(u)
-  if (!ready || ready.source !== 'enemy') return false
-  if (!u.hull) return mechExt(u)?.used ? false : tryActivate(run, u)
+  // 己方的機甲只在殘響接手的那一回合（u.autopilot；核心的 turn.control 的 auto）由 AI 打；而且只管已經啟動的（啟動永遠是機師按的）
+  const takenOver = ready?.source === 'own' && !!u.autopilot
+  if (!ready || (ready.source !== 'enemy' && !takenOver)) return false
+  if (!u.hull) return takenOver || mechExt(u)?.used ? false : tryActivate(run, u)
   if (!isMech(u)) return false
   return tryShift(run, u) || gunStep(run, u)
 }
