@@ -38,43 +38,41 @@ rouge = ('<rect x="22" y="6" width="76" height="108" rx="6" fill="#C2264B"/>'
          + blossom(78, 34) + blossom(50, 40, .8) + blossom(64, 70, .9) + blossom(40, 84, .7) +
          '<rect x="34" y="16" width="14" height="40" rx="2" fill="#F3E9FF"/><path d="M41 22v28" stroke="#C2264B" stroke-width="2.4"/>')
 
-# 鉻娘子（無主風格，2026-12-03 裁決，第二版）：不畫臉的輪廓，用意象構圖。
-# 一頂大黑漆斗笠壓在上半部（沿一道金色刻線，頂上綁結、飄帶往左後方飄），斗笠下只露一條橫向的金屬面罩帶，
-# 面罩是分件的黑漆描金甲板，只留一道縫，縫裡是兩點紅色的眼芒（帶放射與拖尾）。
-# 背後：長刀從右上伸出圓牌外、斜向左下；機械弓在右側（紅色的弦）。黑漆、金，一點紅。
+# 鉻娘子（無主風格，2026-12-03 裁決，第三版）：不畫臉的輪廓，用意象構圖。
+# 一頂扁而寬的黑漆斗笠（低矮圓錐，沿一道金色刻線，兩端伸出圓牌外，帽簷下有陰影帶），頂上綁結與紅飄帶往左後方飄；
+# 斗笠下只露一條橫向的分件面罩帶（黑漆描金、幾道接縫），縫裡兩點紅色的眼芒（帶光暈與拖尾）；面罩下是大塊黑漆的肩與披風剪影。
+# 背後：長刀的刀柄與護手從左上伸出圓牌外、刀身斜向右下藏在斗笠後；機械弓在右側（紅色的弦）。黑漆、金，一點紅。
 # 不用 clipPath 與漸層（外部 sprite 與 display:none 的 sprite 裡不穩），幾何自己收在 viewBox 裡。
 chrome = ('<circle cx="60" cy="60" r="52" fill="#2A2233"/><circle cx="60" cy="60" r="49" fill="none" stroke="#E2B13C" stroke-width="4"/>'
           # 機械弓：右側弓臂、紅弦、下端滑輪
-          '<path d="M86 34Q128 68 82 104" fill="none" stroke="#E2B13C" stroke-width="4.5" stroke-linecap="round"/>'
-          '<path d="M86 34L82 104" stroke="#C2264B" stroke-width="2"/>'
-          '<circle cx="82" cy="104" r="5" fill="#E2B13C"/><circle cx="82" cy="104" r="2" fill="#17111F"/>'
-          # 長刀：刀柄與護手伸出右上圓外，刀身斜向左下
-          '<path d="M100 20L22 98" stroke="#E2B13C" stroke-width="4.5" stroke-linecap="round"/>'
-          '<path d="M22 98L18 102" stroke="#E2B13C" stroke-width="2" stroke-linecap="round"/>'
-          '<path d="M96 24L110 10" stroke="#17111F" stroke-width="8" stroke-linecap="round"/>'
-          '<path d="M98 22L108 12" stroke="#E2B13C" stroke-width="2" stroke-dasharray="2.2 2.2"/>'
-          '<path d="M90 18L104 32" stroke="#E2B13C" stroke-width="4" stroke-linecap="round"/>'
-          '<circle cx="111" cy="9" r="3.4" fill="#E2B13C"/>'
-          # 高領（黑漆，金色接縫），貼著圓牌下緣
-          '<path d="M40 80H80L86 96Q60 104 34 96Z" fill="#17111F" stroke="#E2B13C" stroke-width="1.6" stroke-linejoin="round"/>'
-          '<path d="M60 84V99" stroke="#E2B13C" stroke-width="1.4"/>'
+          '<path d="M92 40Q130 72 84 104" fill="none" stroke="#E2B13C" stroke-width="4.5" stroke-linecap="round"/>'
+          '<path d="M92 40L84 104" stroke="#C2264B" stroke-width="2"/>'
+          '<circle cx="84" cy="104" r="5" fill="#E2B13C"/><circle cx="84" cy="104" r="2" fill="#17111F"/>'
+          # 長刀：刀柄與護手在左上伸出圓外，刀身斜向右下
+          '<path d="M24 24L92 92" stroke="#E2B13C" stroke-width="4.5" stroke-linecap="round"/>'
+          '<path d="M24 24L10 10" stroke="#17111F" stroke-width="8" stroke-linecap="round"/>'
+          '<path d="M22 22L12 12" stroke="#E2B13C" stroke-width="2" stroke-dasharray="2.2 2.2"/>'
+          '<path d="M16 32L32 16" stroke="#E2B13C" stroke-width="4" stroke-linecap="round"/>'
+          '<circle cx="8" cy="8" r="3.4" fill="#E2B13C"/>'
+          # 肩與披風：大塊黑漆，貼著圓牌下緣
+          '<path d="M26 92Q30 86 44 84H76Q90 86 94 92A47 47 0 0 1 26 92Z" fill="#17111F"/>'
           # 面罩帶：分件甲板，中間一道縫，縫裡兩點紅芒與拖尾
-          '<path d="M30 60H90L86 82H34Z" fill="#17111F" stroke="#E2B13C" stroke-width="2.2" stroke-linejoin="round"/>'
-          '<path d="M40 66H80V72H40Z" fill="#0B0710"/>'
-          '<path d="M24 69H40M96 69H80" stroke="#C2264B" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>'
-          '<path d="M42 69H78" stroke="#C2264B" stroke-width="1.2" opacity=".55"/>'
-          '<circle cx="49" cy="69" r="6" fill="#C2264B" opacity=".35"/><circle cx="71" cy="69" r="6" fill="#C2264B" opacity=".35"/>'
-          '<circle cx="49" cy="69" r="3.2" fill="#FF3B5C"/><circle cx="71" cy="69" r="3.2" fill="#FF3B5C"/>'
-          '<path d="M49 62.5V65.5M49 72.5V75.5M71 62.5V65.5M71 72.5V75.5" stroke="#FF3B5C" stroke-width="1.2" stroke-linecap="round"/>'
-          '<path d="M40 77H80M60 77V82" stroke="#E2B13C" stroke-width="1.4"/>'
-          # 斗笠：大黑漆，沿一道金色刻線，頂上綁結
-          '<path d="M60 18L110 58Q60 68 10 58Z" fill="#17111F" stroke="#17111F" stroke-width="2" stroke-linejoin="round"/>'
-          '<path d="M60 24V54M42 36L34 56M78 36L86 56" stroke="#E2B13C" stroke-width="1.4" opacity=".75"/>'
-          '<path d="M13 58Q60 67 107 58" fill="none" stroke="#E2B13C" stroke-width="3.2" stroke-linecap="round"/>'
-          # 頂結與兩條飄帶（紅、金）往左後方飄
-          '<path d="M60 16C52 10 42 16 32 10L35 14L30 18C42 21 52 22 60 20Z" fill="#C2264B"/>'
-          '<path d="M60 19C52 24 42 24 30 28" fill="none" stroke="#C2264B" stroke-width="2" stroke-linecap="round"/>'
-          '<circle cx="60" cy="18" r="4" fill="#E2B13C"/><circle cx="60" cy="18" r="1.5" fill="#17111F"/>')
+          '<path d="M30 54H90L86 84H34Z" fill="#17111F" stroke="#E2B13C" stroke-width="2.2" stroke-linejoin="round"/>'
+          '<path d="M39 66H81V76H39Z" fill="#0B0710"/>'
+          '<path d="M20 71H39M101 71H81" stroke="#C2264B" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>'
+          '<path d="M41 71H79" stroke="#C2264B" stroke-width="1.2" opacity=".55"/>'
+          '<circle cx="49" cy="71" r="6" fill="#C2264B" opacity=".35"/><circle cx="71" cy="71" r="6" fill="#C2264B" opacity=".35"/>'
+          '<circle cx="49" cy="71" r="3.2" fill="#FF3B5C"/><circle cx="71" cy="71" r="3.2" fill="#FF3B5C"/>'
+          '<path d="M38 66V84M82 66V84M60 76V84M37 80H83" stroke="#E2B13C" stroke-width="1.4"/>'
+          # 斗笠：扁而寬的低圓錐，兩端伸出圓牌外；帽簷下一條陰影帶，沿一道金色刻線
+          '<path d="M10 56Q60 68 110 56L106 61Q60 73 14 61Z" fill="#0B0710"/>'
+          '<path d="M60 30L118 52Q60 64 2 52Z" fill="#17111F" stroke="#17111F" stroke-width="2" stroke-linejoin="round"/>'
+          '<path d="M60 36V54M38 42L30 54M82 42L90 54" stroke="#E2B13C" stroke-width="1.4" opacity=".75"/>'
+          '<path d="M5 52Q60 63 115 52" fill="none" stroke="#E2B13C" stroke-width="3.2" stroke-linecap="round"/>'
+          # 頂結與兩條紅飄帶往左後方飄
+          '<path d="M60 28C50 18 38 26 24 16L29 23L22 27C38 32 52 32 60 32Z" fill="#C2264B"/>'
+          '<path d="M61 27C57 16 46 14 34 6" fill="none" stroke="#C2264B" stroke-width="2" stroke-linecap="round"/>'
+          '<circle cx="60" cy="30" r="4" fill="#E2B13C"/><circle cx="60" cy="30" r="1.5" fill="#17111F"/>')
 
 # 野良：噴漆的模板貓，橘色，有滴下來的漆與飛沫。
 nora = ('<g fill="#FF9D4D"><path d="M28 86V44L36 22L50 38H70L84 22L92 44V86Z"/>'
