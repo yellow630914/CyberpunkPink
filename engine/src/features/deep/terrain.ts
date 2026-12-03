@@ -2,7 +2,7 @@
 //
 // 地形是 deep_sea.terrain 的八個鍵（值是 true）；每一種只在那個海域的兩層生效，離開海域時清掉那個海域記的東西（塑形的累計除外）。
 // 數字在 deep_rule.terrain（TerrainRules，資料蓋在預設上）。這個檔不 import 別的功能：
-//   一層開始／結束、離開海域  掛點 report.before 看這一份報告（netrun.enter、netrun.descend 是這一趟自己的 netrun；run 變了海域、被清掉、去群落＝離開）
+//   一層開始／結束、離開海域  report.before（trip.ts 的 beforeReport 合在 deep 自己的後面一起回）看這一份報告（netrun.enter、netrun.descend 是這一趟自己的 netrun；run 變了海域、被清掉、去群落＝離開）
 //   戰鬥                      掛點 battle.start／round.start／moved、修正 hit／decay、k.battle.onEnd；只認這一趟開的戰鬥（origin.ext.net.map 是這一趟的地圖）
 //   檢定                      k.stats.addCheckModifier（換裝的表演與社交）
 //   走格子                    k.grid.onEnter（鏡面：走過鏡面的鏈路擲 d6，多一場倒影；用 GridEffect.launch 開一場戰鬥，origin.ext.net 照 netrun 開戰的格式）
@@ -542,7 +542,7 @@ export function changeBackDraft(state: GameState): ReportDraft {
 
 // ---- 安裝 ----
 
-/** 在 deep 的 install 最後呼叫：地形用到的戰鬥掛點、修正、檢定修正、走格子、報告之前（排在 deep 自己的 report.before 之後）。 */
+/** 在 deep 的 install 最後呼叫：地形用到的戰鬥掛點、修正、檢定修正、走格子。報告之前（terrainBefore）由 trip.ts 的 beforeReport 接在 deep 自己的後面一起回。 */
 export function installTerrain(k: Kernel, owner: string): void {
   k.battle.on('battle.start', owner, ({ run }) => onBattleStart(k, run))
   k.battle.on('round.start', owner, ({ run }) => onRoundStart(k, run))
@@ -558,5 +558,4 @@ export function installTerrain(k: Kernel, owner: string): void {
     return hit && t.wardrobe_check > 0 ? [{ label: '千衣迴廊的衣服', value: t.wardrobe_check, source: SOURCE }] : []
   })
   installMirror(k, owner)
-  k.hooks.on('report.before', owner, ({ state, draft }) => terrainBefore(k, state, draft))
 }

@@ -18,6 +18,7 @@ import {
 } from './model'
 import { netrunLaunch, rollSea, seasLeft } from './seas'
 import type { SeaRoll } from './seas'
+import { terrainBefore } from './terrain'
 import { draftOf, rngStep } from './util'
 
 /** 一趟潛水進行中放行的 doing 前綴：這個功能自己的報告、網內的一趟與走格子、群落（去群落的入口）、戰鬥與戰鬥結束的結算、事件、戰敗的選擇、成人場景、自由行動。 */
@@ -314,7 +315,7 @@ export function afterReport(state: GameState, report: Report): ReportDraft[] | u
  *   netrun.enter（這一趟開的）：記地圖與 netrun 的 id；netrun.descend：記第幾層。
  *   海況「漲潮」的 sink_plus：一趟進行中的事件（kind event）給的沉溺，每一筆多 +N（快感傷害的那一份在戰鬥裡，battle.ts）。
  */
-export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
+function ownBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
   const d = deepAfter(state, draft.changes)
   const run = d.run
   if (!run) return undefined
@@ -340,6 +341,18 @@ export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): {
     if (n > 0) lines.push(`漲潮：事件給的沉溺多 +${plus}。`)
   }
   return out.length ? { changes: out, lines } : undefined
+}
+
+/**
+ * 掛點 report.before：deep 自己的（記地圖與第幾層、漲潮）和八種地形的（terrain.ts）。
+ * 同一個掛點的處理函式彼此看不到對方回的變更（核心先全部跑完才接上），而兩邊都要寫 state.ext.deep，所以合成一個處理函式：
+ * 地形看的是接上 deep 自己的變更之後的草稿，它寫的那一筆 ext.deep 是最後一筆、帶著 deep 自己的改動。
+ */
+export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
+  const own = ownBefore(k, state, draft)
+  const terrain = terrainBefore(k, state, own ? { ...draft, changes: [...draft.changes, ...own.changes] } : draft)
+  if (!own && !terrain) return undefined
+  return { changes: [...(own?.changes ?? []), ...(terrain?.changes ?? [])], lines: [...(own?.lines ?? []), ...(terrain?.lines ?? [])] }
 }
 
 export { ACT_DIVE }

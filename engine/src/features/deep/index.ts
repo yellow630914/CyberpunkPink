@@ -13,7 +13,7 @@
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
 //         report.before（記地圖、第幾層；漲潮事件多給的沉溺）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
 //         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
-//   地形  terrain.ts：report.before（一層開始與結束、離開海域）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
+//   地形  terrain.ts：report.before（一層開始與結束、離開海域；和 deep 自己的合成一個處理函式，因為同一個掛點的回答彼此看不到）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
 //   條件  不登記
 // 報告（kind netrun）：deep.sea（進一個海域）、deep.choice（三選一）、deep.surface（浮點上浮）、deep.end（這一趟結束）。
 // 對外：deepView、optionsOf／choiceDraft／floatDraft／useDeep、rollSediment、pickFoe／foeRefOf、seaOpen／seasLeft、readDeep、deepRules。
@@ -95,7 +95,7 @@ export const deepFeature: Feature = {
     // ---- 浮點 ----
     k.grid.usesOf(OWNER, (ctx, marker) => usesOf(k, ctx, marker))
 
-    // ---- 八種地形（M6-deep-seas；排在最後：report.before 要接在上面 deep 自己的後面）----
+    // ---- 八種地形（M6-deep-seas；報告之前的那一份在 trip.ts 的 beforeReport 裡和 deep 自己的合成一個）----
     installTerrain(k, OWNER)
   },
 
