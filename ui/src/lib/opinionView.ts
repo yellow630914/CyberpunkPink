@@ -1,5 +1,5 @@
 import type { Cell, OpinionView, Outcome } from '@engine/src/features/opinion'
-import { OPINION_CELLS, OPINION_CELL_NAME } from '@engine/src/features/opinion'
+import { OPINION_CELLS, OPINION_CELL_NAME, OPINION_SLOTS } from '@engine/src/features/opinion'
 import { signed } from './format'
 
 /**
@@ -9,6 +9,9 @@ import { signed } from './format'
 
 export const CELLS: readonly Cell[] = OPINION_CELLS
 export const CELL_NAME: Record<Cell, string> = OPINION_CELL_NAME
+/** 一場的時段名（引擎的 OPINION_SLOTS；第 n 回合是第 n 個）：回合圓點的提示字 */
+export const slotName = (round: number): string => OPINION_SLOTS[round - 1] ?? ''
+
 /** 棋盤的三列（圈子、主流、街頭）；萬華鏡在正中央 */
 export const ROW_LABEL = ['圈子', '主流', '街頭'] as const
 

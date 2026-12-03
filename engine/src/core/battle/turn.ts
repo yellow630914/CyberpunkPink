@@ -68,9 +68,10 @@ export function beginTurn(run: BattleRun, u: BattleUnit): boolean {
   if (!first) {
     // 帶著 noRegen 的狀態（閃斷：RAM 不回復）的人，那幾池這個回合不回；其餘照常。沒用完的留到下回合，不超過上限
     // 行動點與 RAM 的修正：義體、藥、裝備、構裝給的正值合計全身最多 +1（regenTotal；CRAFTING 5.5 節、dev/adr/0019 P13），其他來源與負值照算。
-    // 機體的行動點加值（hull.ap；機甲每回合多回 2 點）不算在那 +1 裡（COMBAT_SYSTEM 9.3 節明寫的例外），停機時不給；一樣夾在 ap.max（dev/adr/0021 第一節）
+    // 機體的行動點加值（hull.ap；機甲每回合多回 2 點）不算在那 +1 裡（COMBAT_SYSTEM 9.3 節明寫的例外），停機時不給；一樣夾在 ap.max（dev/adr/0021 第一節）。
+    // 這個回合開始時就要時間到的（turns 剩 1，下面倒數到 0 拿下）也不給：這一回合已經沒有機甲
     const frozen = new Set(u.statuses.flatMap((s) => run.statusRule(s.id).noRegen ?? []))
-    const hullAp = u.hull && !u.hull.stalled ? (u.hull.ap ?? 0) : 0
+    const hullAp = u.hull && !u.hull.stalled && !(u.hull.turns !== undefined && u.hull.turns <= 1) ? (u.hull.ap ?? 0) : 0
     if (!frozen.has('ap')) u.ap.now = Math.min(u.ap.max, u.ap.now + Math.max(0, u.ap.regen + regenTotal(run.mods('ap_regen', u)) + hullAp))
     for (const [key, p] of Object.entries(u.pools)) if (!frozen.has(key)) p.now = Math.min(p.max, p.now + (key === 'ram' ? Math.max(0, p.regen + regenTotal(run.mods('ram_regen', u))) : p.regen))
   }

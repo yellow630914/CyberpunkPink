@@ -1,6 +1,6 @@
 import type { HereOption } from './here'
 import { pct } from './format'
-export { roomCells, roomCorner, pointKey, furnitureSet, walkableKind, spotIn, stepToward } from './home'
+export { pointKey, furnitureSet, walkableKind, spotIn, stepToward } from './home'
 
 /**
  * 家園畫面要的整理（M5-ui-home）：引擎給什麼就顯示什麼；這裡只有版面幾何（哪一格屬於哪間房、人的標記站哪一格）、

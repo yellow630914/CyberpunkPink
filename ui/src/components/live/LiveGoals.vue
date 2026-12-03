@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Hint from '../Hint.vue'
 import { useEngine } from '../../stores/engine'
 import { signed } from '../../lib/liveView'
+import { clampWindow, sameRect } from '../../lib/liveWindow'
 
 /**
  * 直播目標的浮動小窗（MEDIA 1.2、UI 1.1 節）：每條目標（開播時就定好）、達成的打勾、加了多少熱度；偷播時標題列上一個小標。
@@ -35,17 +36,24 @@ function move(ev: PointerEvent): void {
   const w = box.value.offsetWidth, h = box.value.offsetHeight
   pos.value = { x: Math.max(0, Math.min(window.innerWidth - w, ev.clientX - drag.dx)), y: Math.max(0, Math.min(window.innerHeight - h, ev.clientY - drag.dy)) }
 }
-function up(): void { drag = null }
-/** 視窗縮小之後，被拖到外面的小窗收回可見範圍 */
+/** 放手（拖完或拉完大小）與視窗縮小：夾回畫面內與最小尺寸（lib/liveWindow） */
+const size = ref<{ w: number; h: number } | null>(null)
 function clampIntoView(): void {
-  if (!pos.value || !box.value) return
-  const w = box.value.offsetWidth, h = box.value.offsetHeight
-  const x = Math.max(0, Math.min(window.innerWidth - w, pos.value.x)), y = Math.max(0, Math.min(window.innerHeight - h, pos.value.y))
-  if (x !== pos.value.x || y !== pos.value.y) pos.value = { x, y }
+  if (mobile || min.value || !box.value) return
+  const r = box.value.getBoundingClientRect()
+  const now = { x: r.left, y: r.top, w: r.width, h: r.height }
+  const next = clampWindow(now, { w: window.innerWidth, h: window.innerHeight })
+  if (sameRect(now, next)) return
+  pos.value = { x: next.x, y: next.y }
+  size.value = { w: next.w, h: next.h }
 }
-onMounted(() => window.addEventListener('resize', clampIntoView))
-onBeforeUnmount(() => window.removeEventListener('resize', clampIntoView))
-const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${pos.value.y}px`, right: 'auto', bottom: 'auto' } : {}))
+function up(): void { drag = null; clampIntoView() }
+onMounted(() => { window.addEventListener('resize', clampIntoView); window.addEventListener('pointerup', clampIntoView); window.addEventListener('mouseup', clampIntoView) })
+onBeforeUnmount(() => { window.removeEventListener('resize', clampIntoView); window.removeEventListener('pointerup', clampIntoView); window.removeEventListener('mouseup', clampIntoView) })
+const style = computed(() => ({
+  ...(pos.value ? { left: `${pos.value.x}px`, top: `${pos.value.y}px`, right: 'auto', bottom: 'auto' } : {}),
+  ...(size.value && !min.value ? { width: `${size.value.w}px`, height: `${size.value.h}px` } : {}),
+}))
 </script>
 
 <template>
@@ -72,9 +80,9 @@ const style = computed(() => (pos.value ? { left: `${pos.value.x}px`, top: `${po
 </template>
 
 <style scoped>
-.lw { position: fixed; right: 16px; bottom: 16px; z-index: var(--z-sheet); width: 300px; min-width: 220px; max-width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); resize: both; overflow: hidden;
+.lw { position: fixed; right: 16px; bottom: 16px; z-index: var(--z-sheet); width: 300px; min-width: 220px; min-height: 88px; max-width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); resize: both; overflow: hidden;
   background: color-mix(in srgb, var(--bg-1) 92%, transparent); box-shadow: 0 0 0 2px var(--hp), 0 8px 24px rgb(0 0 0 / .45); backdrop-filter: blur(4px); display: flex; flex-direction: column; }
-.lw.min { resize: none; height: auto !important; width: auto !important; min-width: 0; }
+.lw.min { resize: none; height: auto !important; width: auto !important; min-width: 0; min-height: 0; }
 .lw-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--bg-2); cursor: move; user-select: none; touch-action: none; flex-wrap: wrap; }
 .ttl { font-size: var(--fs-xs); }
 .n { font-size: var(--fs-fine); color: var(--ink-2); font-weight: 800; }

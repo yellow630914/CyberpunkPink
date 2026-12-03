@@ -346,12 +346,14 @@ describe('回合：行動點加值與倒數', () => {
     expect(me.ap.now).toBe(3 + 1)
   })
 
-  it('turns: 1 的機體：自己的下一個回合開始 hull.end { why: time }、武器換回；沒寫 turns 的不倒數', () => {
+  it('turns: 1 的機體：自己的下一個回合開始 hull.end { why: time }、武器換回、那一回合不給 ap 加值；沒寫 turns 的不倒數', () => {
     const { a, log, t } = pilotArena()
     const run = a.run()
-    run.mountHull(t, testHull(1, { turns: 1 }))
+    run.mountHull(t, testHull(1, { turns: 1, ap: 2 }))
     t.uses.turns = 1
+    t.ap = { now: 0, max: 20, regen: 3 }
     beginTurn(run, t)
+    expect(t.ap.now).toBe(3)
     expect(log.end.map((e) => e.why)).toEqual(['time'])
     expect(t.hull).toBeUndefined()
     expect(t.weapons[0]!.id).toBe('pistol')

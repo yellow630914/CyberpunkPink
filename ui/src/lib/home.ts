@@ -2,21 +2,9 @@ import type { Point } from '../data/types'
 import { CELL_TRAITS } from '@engine/src'
 
 /**
- * 家園地圖的幾何小函式（M5-ui-home）：只有「哪一格屬於哪間房」「人的標記站哪一格、怎麼走過去」。
+ * 家園地圖的動畫小函式（M5-ui-home）：只有「人的標記站哪一格、怎麼走過去」。房間佔哪些格、外框在哪裡是引擎 roomsView 的 tiles 與 rects（M6-fix-carry-ui）。
  * 家園的規則（放得下、用途、舒適度、儲物、價格、等級）全在引擎的 features/home，這裡一條都沒有。
  */
-
-/** 一間房（同一個字母）佔的格子 */
-export function roomCells(sheet: { w: number; h: number; zones: ReadonlyArray<ReadonlyArray<string | null>> }, zone: string): Point[] {
-  const out: Point[] = []
-  for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) if (sheet.zones[y]?.[x] === zone) out.push({ x, y })
-  return out
-}
-/** 一間房的左上角（房名寫在那裡） */
-export function roomCorner(cells: readonly Point[]): Point | null {
-  if (!cells.length) return null
-  return cells.reduce((a, c) => (c.y < a.y || (c.y === a.y && c.x < a.x) ? c : a))
-}
 
 export const pointKey = (p: Point): string => `${p.x},${p.y}`
 

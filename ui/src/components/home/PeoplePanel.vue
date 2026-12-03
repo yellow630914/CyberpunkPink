@@ -61,11 +61,11 @@ const VISIT_ROWS = computed(() => {
     <template v-else>
       <p class="sub k" data-people-count>住戶 {{ pv.residents.used }}／{{ pv.residents.cap }}・家務 {{ pv.chores.used }}／{{ pv.chores.cap }}・訪客 {{ pv.visitors.now }}／{{ pv.visitors.cap }}・床 {{ pv.beds.total }}</p>
       <div class="pp me"><span class="dot me" /><b>你</b><small>主角</small></div>
-      <div v-for="(p, i) in pv.people" :key="(p.npc ?? p.job ?? '') + p.kind + i" class="pp row" :class="{ 'is-unavailable': p.fits === false }" :data-person="p.npc ?? p.job" :data-kind="p.kind">
+      <div v-for="(p, i) in pv.people" :key="(p.npc ?? p.job_id ?? p.job ?? '') + p.kind + i" class="pp row" :class="{ 'is-unavailable': p.fits === false }" :data-person="p.npc ?? p.job"  :data-job-id="p.job_id" :data-kind="p.kind">
         <span class="dot" :class="p.kind" />
         <div class="who">
           <b>{{ p.name }}</b>
-          <small>{{ KIND[p.kind] }}<template v-if="p.job_name">・{{ p.job_name }}</template><template v-if="p.room_name">・在{{ p.room_name }}</template>
+          <small>{{ KIND[p.kind] }}<template v-if="p.job_name">・{{ p.job_name }}</template><template v-if="p.mode === 'alt'" data-mode>・看家</template><template v-if="p.room_name">・在{{ p.room_name }}</template>
             <template v-if="p.wage !== undefined">・<MoneyTag kind="acc" :amount="p.wage" :size="11" />／週</template>
             <template v-if="p.left_minutes !== undefined">・還剩 {{ leftText(p.left_minutes) }}</template><template v-if="p.overnight">・過夜</template></small>
           <small v-if="p.note" :class="{ warn: p.fits === false }" data-note>{{ p.note }}</small>
@@ -86,7 +86,7 @@ const VISIT_ROWS = computed(() => {
             <ReasonButton sm :reason="e.home.stayOverBlock(p.npc!, true)" data-stay-shared @go="run(e.home.stayOver(p.npc!, true), '現在留不住。')">同床</ReasonButton>
           </template>
           <template v-else-if="p.kind === 'staff'">
-            <ReasonButton sm :reason="e.home.fireBlock(p.job!)" data-fire @go="run(e.home.fire(p.job!), '現在辭不了。')">辭掉</ReasonButton>
+            <ReasonButton sm :reason="e.home.fireBlock(p.job_id ?? p.job!)" data-fire @go="run(e.home.fire(p.job_id ?? p.job!), '現在辭不了。')">辭掉</ReasonButton>
           </template>
         </div>
       </div>

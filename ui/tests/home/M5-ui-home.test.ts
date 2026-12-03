@@ -14,11 +14,11 @@ import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { comfortView, hereUses, peopleView, placeCheck, readHome, roomsView, stashPutBlock, stashView, upgradeBlock, upgradeCostOf, visitChance } from '@engine/src/features/home'
+import { comfortView, hereUses, layoutProblems, peopleView, placeCheck, readHome, roomsView, stashPutBlock, stashView, upgradeBlock, upgradeCostOf, visitChance } from '@engine/src/features/home'
 import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import HomeScreen from '../../src/screens/HomeScreen.vue'
-import { roomCells, spotIn, furnitureSet, pointKey } from '../../src/lib/home'
+import { spotIn, furnitureSet, pointKey } from '../../src/lib/home'
 import { comfortRows, homeCellOf, useOptions } from '../../src/lib/homeView'
 import DiveDialog from '../../src/dialogs/DiveDialog.vue'
 import PartList from '../../src/dialogs/craft/PartList.vue'
@@ -363,7 +363,7 @@ describe('人的分頁與標記', () => {
     expect(view.people.find((p) => p.npc === 'n_amy')!.room).toBe(amy.room)
     // 標記的位置：那一間的空地板
     const sheet = e.home.layout()!.sheets[0]!
-    const cells = roomCells(sheet, amy.room!).filter((c) => sheet.kinds[c.y]![c.x] === 'floor')
+    const cells = e.home.rooms().find((r) => r.zone === amy.room)!.tiles.filter((t) => t.sheet === sheet.id).map((t) => ({ x: t.x, y: t.y }))
     const spot = spotIn(cells, furnitureSet(e.home.furniture()), 'lodger:n_amy')!
     expect(cells.some((c) => c.x === spot.x && c.y === spot.y)).toBe(true)
     expect(furnitureSet(e.home.furniture()).has(pointKey(spot))).toBe(false)
@@ -455,24 +455,9 @@ describe('示意包：開好的家', () => {
     // 房間用途：第三間是工作間（工作台）；每間房從大門走得到（沒有被家具堵死）
     const rooms = e.home.rooms()
     expect(rooms.find((r) => r.zone === 'c')!.use?.id).toBe('workshop')
-    const furn = furnitureSet(e.home.furniture())
-    const walk = (x: number, y: number) => ['floor', 'ground', 'door', 'entry'].includes(sheet.kinds[y]?.[x] ?? '') && !furn.has(`${x},${y}`)
-    const seen = new Set<string>(['3,7'])
-    const queue: Array<[number, number]> = [[3, 7]]
-    while (queue.length) {
-      const [x, y] = queue.shift()!
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const n = [x + dx, y + dy] as const
-        if (seen.has(`${n[0]},${n[1]}`) || !walk(n[0], n[1])) continue
-        seen.add(`${n[0]},${n[1]}`)
-        queue.push([n[0], n[1]])
-      }
-    }
-    for (const r of rooms) {
-      const open = roomCells(sheet, r.zone).filter((c) => walk(c.x, c.y))
-      if (r.fixed_use) continue
-      expect(open.some((c) => seen.has(`${c.x},${c.y}`)), r.name).toBe(true)
-    }
+    // 每間房從大門走得到：引擎的 layoutProblems（載入時檢查）回空的；畫面不自己走一遍
+    const g1 = oracle(e)
+    for (const r of g1.k.content.list<never>('residence')) expect(layoutProblems(g1.k, r)).toEqual([])
     // 一級是二級的左上角（引擎的 layoutProblems 載入時就檢查，進得了局就是過了）
     expect(demoPack().content!.special_map!.filter((m) => (m as { kind?: string }).kind === 'home')).toHaveLength(3)
   })

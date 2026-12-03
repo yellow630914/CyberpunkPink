@@ -1493,7 +1493,7 @@ export const useEngine = defineStore('engine', () => {
   interface HomeFurnRow { uid: string; item: string; sheet: string; x: number; y: number; rot: homeFx.Rot; name: string; w: number; h: number; funcs: string[]; comfort: number; fixed: boolean; adult: boolean; beds: number; storage: number }
   /** 背包裡帶 furniture 欄位的一疊 */
   interface HomeBagRow { item: string; name: string; qty: number; w: number; h: number; comfort: number; funcs: string[]; fixed: boolean; stack?: string; icon?: string }
-  type HomeOdds = NonNullable<ReturnType<typeof homeFx.inviteChance>>
+  type HomeOdds = homeFx.SocialOdds
   const homeBase = (id?: string) => homeFx.pickBase(game.state, id)
   /** 提交一份擺設或存取的報告：不進敘事（擺設不是故事），被擋下回傳引擎的原因 */
   const commitQuiet = (make: () => ReportDraft): Promise<ActOutcome> => run(async () => {
@@ -2607,7 +2607,7 @@ export const useEngine = defineStore('engine', () => {
     /** 這份座位名單成不成立（引擎 seatsBlock：坐太多人的「編輯台最多坐 N 個人。」等原因；成立是 null）：畫面不自己拼句子 */
     seatsBlock: (desk: string[]): string | null => ask(() => opinionFx.seatsBlock(game.k, game.state, desk, opinionFx.askPassives(game.k, game.state, null, desk).items), null),
     /** 素材庫裡每一件進牌庫會是什麼牌、和議題的關係、不能進的原因（引擎的 bringOptions；沒有素材庫是空的） */
-    bring: (topic: { involves: { factions: string[]; people: string[]; types: string[] } }, desk?: string[]): opinionFx.BringOption[] => ask(() => opinionFx.bringOptions(game.k, game.state, topic, desk), []),
+    bring: (topic: opinionFx.TopicLike, desk?: string[]): opinionFx.BringOption[] => ask(() => opinionFx.bringOptions(game.k, game.state, topic, desk), []),
     /** 規則表的數字（聲量與風向的範圍、手牌上限、一次最多帶幾件料）：畫面畫量條用 */
     rules: (): opinionFx.OpinionRules => ask(() => opinionFx.opinionRules(game.k), opinionFx.DEFAULT_OPINION_RULES),
     /** 一次最多帶幾件（規則表 bring_max） */

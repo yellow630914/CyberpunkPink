@@ -14,7 +14,8 @@ export interface CellView { kind: string; icon?: string; label?: string; tint?: 
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
 export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor' | 'resident' | 'staff'; title?: string }
-export interface MapArea { id: string; x: number; y: number; label: string; sub?: string; color?: string }
+/** 房間或區域的標籤；帶 w、h 時畫出外框（家園：引擎 roomsView 的 rects） */
+export interface MapArea { id: string; x: number; y: number; w?: number; h?: number; label: string; sub?: string; color?: string }
 
 const props = withDefaults(defineProps<{
   w: number
@@ -84,6 +85,7 @@ function over(e: MouseEvent) {
         </template>
       </div>
       <div class="ov">
+        <div v-for="a in areas.filter((x) => x.w && x.h)" :key="'box-' + a.id" class="area-box" data-area-box :style="{ ...box(a.x, a.y, a.w, a.h), '--ac': a.color }" />
         <div v-for="a in areas" :key="a.id" class="area" :style="{ left: box(a.x, a.y).left, top: box(a.x, a.y).top, '--ac': a.color }">{{ a.label }}<small v-if="a.sub">{{ a.sub }}</small></div>
         <button v-for="o in visObjects" :key="o.id" type="button" class="obj" :class="[{ sel: o.selected }, o.ghost ? 'ghost-' + o.ghost : '', 'rot' + (o.rot ?? 0)]" :style="{ ...box(o.x, o.y, o.w, o.h), '--tone': o.tone }" :title="o.title ?? o.label" :aria-label="o.label" @click.stop="emit('object', o.id)">
           <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
@@ -143,6 +145,7 @@ function over(e: MouseEvent) {
 [data-skin="net"] .f-seen { filter: saturate(.4) opacity(.6); }
 .ov { position: absolute; inset: 0; pointer-events: none; }
 .area { position: absolute; margin: var(--space-1); padding: var(--space-1) var(--space-2); font-size: clamp(9px, 1.1vw, 11px); font-weight: 900; color: var(--ac, var(--ink-2)); white-space: nowrap; z-index: 6; display: flex; gap: var(--space-2); align-items: baseline; line-height: 1.3; background: color-mix(in srgb, var(--bg-term) 82%, transparent); border-radius: 3px; pointer-events: none; }
+.area-box { position: absolute; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ac, var(--ink-2)) 70%, transparent); pointer-events: none; z-index: 5; }
 .area small { font-weight: 800; color: var(--ink-2); }
 .obj { position: absolute; pointer-events: auto; border: 0; padding: var(--space-1); margin: 0; background: color-mix(in srgb, var(--tone, var(--b)) 55%, var(--bg-1)); box-shadow: inset 0 0 0 2px var(--tone, var(--b)); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); overflow: hidden; cursor: pointer; z-index: 2; color: var(--ink); --o: var(--bg-term); }
 .obj .ol { font-size: clamp(8px, .9vw, 10px); font-weight: 800; line-height: 1.1; text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

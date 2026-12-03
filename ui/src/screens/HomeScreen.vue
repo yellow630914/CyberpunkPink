@@ -17,7 +17,7 @@ import StashPanel from '../components/home/StashPanel.vue'
 import ShopPanel from '../components/home/ShopPanel.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { failText, lifeDialogOf } from '../lib/lifeView'
-import { footOf, furnIcon, furnitureSet, homeCellOf, pointKey, roomCells, roomCorner, roomTint, spotIn, stepToward, useOptions, walkableKind } from '../lib/homeView'
+import { footOf, furnIcon, furnitureSet, homeCellOf, pointKey, roomTint, spotIn, stepToward, useOptions, walkableKind } from '../lib/homeView'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
@@ -64,16 +64,16 @@ const kindAt = (x: number, y: number): string | null => (inside.value && grid.va
 function cellView(x: number, y: number): CellView {
   return homeCellOf(kindAt(x, y), sheet.value?.zones[y]?.[x], order.value)
 }
+/** 房間（引擎的 roomsView）：名字、用途、地板格（tiles）與外框（rects）都是引擎的答案，畫面只畫 */
+const roomRows = computed(() => e.home.rooms(baseId.value ?? undefined))
 const areas = computed<MapArea[]>(() => {
   const sh = sheet.value
   if (!sh) return []
-  const names = new Map(e.home.rooms(baseId.value ?? undefined).map((r) => [r.zone, r]))
-  return order.value.flatMap((z) => {
-    const c = roomCorner(roomCells(sh, z))
-    const r = names.get(z)
-    if (!c || !r) return []
-    const tint = roomTint(order.value, z)
-    return [{ id: z, x: c.x, y: c.y, label: r.name, sub: r.use?.name ?? '', ...(tint ? { color: tint } : {}) }]
+  return roomRows.value.flatMap((r) => {
+    const rect = r.rects.find((x) => x.sheet === sh.id)
+    if (!rect) return []
+    const tint = roomTint(order.value, r.zone)
+    return [{ id: r.zone, x: rect.x, y: rect.y, w: rect.w, h: rect.h, label: r.name, sub: r.use?.name ?? '', ...(tint ? { color: tint } : {}) }]
   })
 })
 
@@ -253,7 +253,6 @@ const hereName = computed(() => {
 // ---- 人的標記（動畫；引擎只說這個時段在哪一間，V47） ----
 const blocked = computed(() => furnitureSet(furn.value))
 const peopleRows = computed(() => (inside.value && baseId.value ? e.home.people(baseId.value)?.people ?? [] : []))
-const floorOf = (p: Point): boolean => { const k = sheet.value?.kinds[p.y]?.[p.x] ?? null; return k === 'floor' || k === 'ground' }
 const targets = computed(() => {
   const out: Record<string, { at: Point; label: string; kind: MapToken['kind']; title: string }> = {}
   const sh = sheet.value
@@ -261,7 +260,7 @@ const targets = computed(() => {
   const taken = new Set<string>(mePos.value ? [pointKey(mePos.value)] : [])
   for (const p of peopleRows.value) {
     if (!p.room) continue
-    const cells = roomCells(sh, p.room).filter(floorOf)
+    const cells = (roomRows.value.find((r) => r.zone === p.room)?.tiles ?? []).filter((t) => t.sheet === sh.id).map((t) => ({ x: t.x, y: t.y }))
     const id = `${p.kind}:${p.npc ?? p.job ?? p.name}`
     const at = spotIn(cells, blocked.value, id, taken)
     if (!at) continue

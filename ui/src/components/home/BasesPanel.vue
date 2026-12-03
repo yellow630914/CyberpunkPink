@@ -64,7 +64,7 @@ function goThere(b: { name: string; districtName: string; blockName: string; fac
 
     <p class="h" style="margin-top: var(--space-4)">租新的住處</p>
     <div v-for="l in listings" :key="l.id" class="res" :class="{ 'is-unavailable': !!l.reason }" :data-listing="l.id">
-      <div class="rh"><b>{{ l.name }}</b><span class="k">{{ l.districtName }}・{{ l.blockName }}・{{ l.level }}→{{ l.max_level }} 級・隱蔽 {{ l.conceal }}</span></div>
+      <div class="rh"><b>{{ l.name }}</b><span class="k">{{ l.districtName }}・{{ l.blockName }}<template v-if="l.facility" data-facility>・{{ e.placeName({ district: l.district, block: l.block, facility: l.facility }).split(' · ').pop() }}</template>・{{ l.level }}→{{ l.max_level }} 級・隱蔽 {{ l.conceal }}</span></div>
       <small class="t-fine">週租 {{ fmt(l.rent) }}（收{{ l.pools.map((p) => POOL_NAME[p]).join('、') }}）・押金 {{ fmt(l.deposit) }}<template v-if="l.buy !== null">・買斷 {{ fmt(l.buy) }}</template></small>
       <div class="go left"><ReasonButton sm :reason="l.reason" :data-rent-btn="l.id" @go="run(e.home.rent(l.id), '現在租不了。')">租</ReasonButton></div>
     </div>

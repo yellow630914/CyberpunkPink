@@ -18,7 +18,7 @@ import { useEngine } from '../stores/engine'
 import type { ActOutcome } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { combatKey, isTyping } from '../lib/keys'
-import { CELL_NAME, activeOf, returnTo } from '../lib/opinionView'
+import { CELL_NAME, activeOf, returnTo, slotName } from '../lib/opinionView'
 import type { Cell, MoveView } from '@engine/src/features/opinion'
 
 /**
@@ -212,6 +212,8 @@ const rounds = computed(() => Array.from({ length: v.value?.rounds ?? 0 }, (_, i
 const locked = computed(() => v.value?.pending === 'bribe' || v.value?.pending === 'visit' || v.value?.pending === 'lost')
 const stageText = computed(() => (cv.value && v.value?.face ? `階段 ${v.value.face.stage}／${cv.value.stages}・${cv.value.track[v.value.face.stage - 1]?.name ?? ''}` : ''))
 const linkNames = computed(() => (cv.value?.links ?? []).map((l) => ({ id: l.id, name: l.name })))
+/** 招要選的連動（MoveView.links 是連動的 id）：副本拿到的連動有名字就顯示名字 */
+const linkLabel = (id: string): string => linkNames.value.find((l) => l.id === id)?.name ?? id
 const noBoard = computed(() => !!v.value?.result?.outsourced)
 </script>
 
@@ -226,7 +228,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
         <section class="panel cut top" data-top>
           <span class="ttl" data-topic>{{ v.topic.name }}</span>
           <span class="tag">{{ v.topic.kind_name }}</span>
-          <div class="slots" aria-label="時段" data-rounds><i v-for="n in rounds" :key="n" :class="{ on: n === v.round && v.turn === 'you', done: n < v.round || v.turn === 'ended' }" :title="n === v.round ? v.slot : undefined" :data-round="n">{{ n }}</i></div>
+          <div class="slots" aria-label="時段" data-rounds><i v-for="n in rounds" :key="n" :class="{ on: n === v.round && v.turn === 'you', done: n < v.round || v.turn === 'ended' }" :title="slotName(n)" :data-round="n">{{ n }}</i></div>
           <span class="t-fine" data-slot>{{ v.slot }}</span>
           <span class="grow" />
           <span v-if="v.mode === 'face'" class="tag hot" data-face-tag>副本{{ v.face?.decisive ? '・決定性的一步' : '' }}</span>
@@ -245,7 +247,7 @@ const noBoard = computed(() => !!v.value?.result?.outsourced)
 
         <div v-if="mode?.kind === 'move' && mode.move.links && mode.link === null" class="panel cut pad linkbar" data-link-pick>
           <b>{{ mode.move.name }}：選一個連動</b>
-          <button v-for="l in mode.move.links" :key="l" type="button" class="btn sm" :data-link="l" @click="pickLink(l)">{{ l }}</button>
+          <button v-for="l in mode.move.links" :key="l" type="button" class="btn sm" :data-link="l" @click="pickLink(l)">{{ linkLabel(l) }}</button>
           <button type="button" class="btn sm ghost" @click="mode = null; hint = ''">取消</button>
         </div>
 
