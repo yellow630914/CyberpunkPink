@@ -24,7 +24,7 @@ import { cityClock, cityEventOn } from './deadline'
 import type { Deadline } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
-import { endingsOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
+import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
   NO_NETFIGHT, alliesMissing, alliesReason, availability, compiledNode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
@@ -257,12 +257,15 @@ function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlyS
   return playBlock(k, nodeAction(l.c), l.c.raw)
 }
 
+/** 街區開頭那一幕還等著回答（M6-quest-start）：先回答它，任務點不能開。 */
+const INTRO_BUSY = '先回答眼前這件事（接下來，或現在不管）。'
+
 /** 站在這個地方（格子地圖的種類 mapKind）時，這條線現在列得出來的任務點與灰掉的原因（k.grid.usesOf 的回答）。 */
 export function questUses(k: Kernel, state: GameState, mapKind: string | null): GridUse[] {
   if (!state.pc) return []
   const store = peekStore(state)
   const out: GridUse[] = []
-  const busy = k.activity.blockOf(state, `commit:${OPEN_ACTION}`)
+  const busy = k.activity.blockOf(state, `commit:${OPEN_ACTION}`) ?? (introOf(k, state) ? INTRO_BUSY : null)
   for (const qid of Object.keys(store.active)) {
     const entry = questEntry(k, qid)
     if (!entry || !tagsAllowed(state.rules, entry.tags)) continue
@@ -283,6 +286,7 @@ export function questUses(k: Kernel, state: GameState, mapKind: string | null): 
 /** 開一個任務點的視窗（報告 quest.open；story 開了就結算，報告是 quest.node）。不成立丟 ActionBlocked（原因是一句完整的話）。 */
 export function openNode(k: Kernel, state: GameState, quest: string, nodeId: string): ReportDraft {
   const l = load(k, state, quest, nodeId)
+  if (introOf(k, state)) throw new ActionBlocked(INTRO_BUSY)
   const w = windowOf(state)
   if (w) {
     if (w.quest === quest && w.node === nodeId) throw new ActionBlocked('這一步已經開著了。')
@@ -583,14 +587,17 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
 function installActivity(k: Kernel): void {
   const titleOf = (state: GameState): string => {
     const w = windowOf(state)
-    const e = w ? questEntry(k, w.quest) : undefined
+    const e = w ? questEntry(k, w.quest) : questEntry(k, introOf(k, state)?.quest ?? '')
     return e ? titleOfEntry(e) : '任務'
   }
   k.activity.define({
     kind: QUEST_ACTIVITY, owner: OWNER, order: 32,
     active: (state) => {
       const w = windowOf(state)
-      return w ? { id: `${w.quest}.${w.node}`, label: `任務進行中（${titleOf(state)}）` } : null
+      if (w) return { id: `${w.quest}.${w.node}`, label: `任務進行中（${titleOf(state)}）` }
+      // 街區開頭的開頭那一幕（M6-quest-start）也用這個活動：等玩家回答
+      const i = introOf(k, state)
+      return i ? { id: `${i.quest}.intro`, label: `任務（${titleOf(state)}）` } : null
     },
     allow: [
       'commit:quest.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry', 'opinion.start', 'commit:opinion.', 'commission.start', 'commit:commission.',

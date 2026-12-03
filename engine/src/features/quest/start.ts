@@ -9,7 +9,7 @@ import type { Change, Condition, Effect, GameState, Kernel } from '../../core'
 import { isRecord, tagsAllowed, toMinutes } from '../../core'
 import { convertRequires, requiresWhy } from './convert'
 import { OWNER, pushLog, questEntry, questOf, questRules, readStore, storeChange } from './model'
-import type { QuestEntry } from './model'
+import type { QuestEntry, QuestStore } from './model'
 
 export interface StartPlan {
   changes: Change[]
@@ -44,8 +44,9 @@ export function startBlock(k: Kernel, state: GameState, id: string): string | nu
 /**
  * 開頭要寫的變更：active[<線>] = { since, via, nodes: {}, picks: {}, clocks: {}, picked: {} }、日誌一筆 start；
  * 這條線的「現在不管」與牆報的第一次成立記錄清掉。via 沒給就是線自己的開頭種類。不成立回 null（原因用 startBlock 問）。
+ * edit（選填）：對寫進去的進度再改一次（開頭那一幕答完要把 intro 拿掉、排下一條，M6-quest-start）。
  */
-export function startPlan(k: Kernel, state: GameState, id: string, via?: string): StartPlan | null {
+export function startPlan(k: Kernel, state: GameState, id: string, via?: string, edit?: (store: QuestStore) => void): StartPlan | null {
   if (startBlock(k, state, id) !== null) return null
   const entry = questEntry(k, id)!
   const kind = via ?? (isRecord(entry.start) && typeof entry.start.kind === 'string' ? entry.start.kind : 'auto')
@@ -54,6 +55,7 @@ export function startPlan(k: Kernel, state: GameState, id: string, via?: string)
   delete store.skipped[id]
   delete store.posted[id]
   pushLog(store, questRules(k), { day: state.time.day, quest: id, node: null, kind: 'start', branch: null })
+  edit?.(store)
   return { changes: [storeChange(store)], title: titleOf(entry), via: kind }
 }
 

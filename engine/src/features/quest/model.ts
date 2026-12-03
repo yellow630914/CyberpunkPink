@@ -1,7 +1,7 @@
 // L6 功能 quest 的資料與純函式：內容種類的名字、規則表的預設、劇情計數器的定義、狀態 state.ext.quest 的形狀與讀法。不碰登錄表（登錄在 index.ts）。
 // 規格：DATA 第 14 節（14.1、14.2、14.7、14.8、14.10）；dev/adr/0021 第四節、W20、W21、W35、W38；dev/work/M6-quest.md。
 //
-// 狀態 state.ext.quest（DATA 14.10）：active、done、closed、log、counter_log、orphans，另加 skipped（M6-quest-start：街區開頭的「現在不管」）、
+// 狀態 state.ext.quest（DATA 14.10）：active、done、closed、log、counter_log、orphans，另加 skipped（M6-quest-start：街區開頭的「現在不管」）、intro（街區開頭那一幕還等著回答的）、
 // posted（牆報貼文第一次成立的時間，views.ts 的每日更新）、seq（日誌流水號）。讀的時候一律走 readStore／peekStore：缺欄位、壞掉的單筆都略過，不丟錯。
 // 旗標在 state.flags（鍵 story:<名稱>）、計數器在 state.counters（鍵 story:<id>），不在這裡。
 
@@ -249,6 +249,8 @@ export interface QuestWindow {
   /** wait 時開出去的活動種類 */
   launched?: string
 }
+/** 街區開頭的開頭那一幕（M6-quest-start）：等玩家回答「接下來」或「現在不管」；at 是走進來那一刻的總分鐘，queue 是同一次走進來還要問的其他線。 */
+export interface QuestIntro { quest: string; at: number; queue: string[] }
 export interface DoneQuest { ending: string; day: number; picks: Record<string, string> }
 export type ClosedWhy = 'missed' | 'expired' | 'failed'
 export interface ClosedQuest { why: ClosedWhy; day: number }
@@ -272,6 +274,8 @@ export interface QuestStore {
   seq: number
   /** 開著的任務點視窗；沒有視窗就沒有這個欄位 */
   'window'?: QuestWindow
+  /** 街區開頭那一幕還等著回答的；沒有就沒有這個欄位（M6-quest-start） */
+  intro?: QuestIntro
 }
 
 export const emptyStore = (): QuestStore => ({ active: {}, done: {}, closed: {}, log: [], counter_log: [], orphans: [], skipped: {}, posted: {}, seq: 0 })
@@ -299,6 +303,11 @@ function readActive(v: unknown): ActiveQuest | null {
 function readWindow(v: unknown): QuestWindow | null {
   if (!isRecord(v) || typeof v.quest !== 'string' || typeof v.node !== 'string' || (v.step !== 'open' && v.step !== 'wait')) return null
   return { quest: v.quest, node: v.node, step: v.step, ...(typeof v.option === 'string' ? { option: v.option } : {}), ...(typeof v.launched === 'string' ? { launched: v.launched } : {}) }
+}
+
+function readIntro(v: unknown): QuestIntro | null {
+  if (!isRecord(v) || typeof v.quest !== 'string' || !isSafeInt(v.at)) return null
+  return { quest: v.quest, at: v.at, queue: Array.isArray(v.queue) ? v.queue.filter((x): x is string => typeof x === 'string') : [] }
 }
 
 /** 存檔裡的任務線進度（乾淨的新物件，可以改了拿去寫；壞掉的單筆略過、不丟錯；沒有 ext.quest 是空的）。 */
@@ -338,6 +347,8 @@ export function readStore(state: Pick<GameState, 'ext'>): QuestStore {
   s.seq = isSafeInt(raw.seq) ? raw.seq : s.log.reduce((m, x) => Math.max(m, x.seq), 0)
   const w = readWindow(raw['window'])
   if (w) s.window = w
+  const i = readIntro(raw.intro)
+  if (i) s.intro = i
   return s
 }
 
@@ -362,6 +373,16 @@ export function questOf(state: Pick<GameState, 'ext'>, id: string): QuestRecord 
   if (own(s.done, id)) return { status: 'done', ...s.done[id]! }
   if (own(s.closed, id)) return { status: 'closed', ...s.closed[id]! }
   return null
+}
+
+/**
+ * 現在等著回答的開頭那一幕（M6-quest-start）：那條線還在、還沒開頭過（進行中、完成、錯過都算開過）才算；否則當作沒有。
+ * 活動 quest 的 active 讀它。開頭的條件不在這裡查（走進來那一刻查過了，答「接下來」時再查一次）。
+ */
+export function introOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext'>): QuestIntro | null {
+  const i = peekStore(state).intro
+  if (!i || !questEntry(k, i.quest) || questOf(state, i.quest) !== null) return null
+  return i
 }
 
 /** 日誌加一筆（只增不改；留最近 log_max 筆）。 */

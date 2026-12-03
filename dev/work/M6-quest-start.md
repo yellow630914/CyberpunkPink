@@ -42,3 +42,38 @@ M6-quest-run、M6-director-seams（`director.pool`）、M6-npc-rel（`npcs.topic
 ## 完成時回報
 
 改了哪些檔、測試結果、`director.pool` 與 `npcs.topics` 的格式有沒有不夠用的、QUESTS 開頭的寫法和 DATA 14.3 對不上的地方。
+
+## 做完了（2026-12-03，cpp-feature）
+
+**結論**：做完。`npx tsc --noEmit` 0 錯；`M6-quest-start`（38 條）、`M6-quest-run`（63 條）、`M6-quest`、`M2-director`、`M2-event-run`、`M6-director-seams`、`layers`、`M2-fix-bugs`（B022）全過，共 325＋29 條，紅 0。`invariants-doc` 的編號連續仍是已知紅燈（M6 各工單保留號段，M6-smoke 重編；我的號段是 990～1003）。
+
+**改了哪些檔**
+- 新：`engine/src/features/quest/triggers.ts`（七種開頭的觸發：auto、block 的 `report.after`，回答 `npcs.topics` 與 `director.pool`，`k.grid.usesOf` 的看牆報與敲門；入口 `talkQuest`、`acceptIntro`、`skipIntro`、`acceptPost`、`knockDoor`；視圖 `introView`、`topicRows`、`bondPool`）、`engine/tests/features/M6-quest-start.test.ts`（38 條）。
+- 改：`start.ts`（`startPlan` 多選填的 `edit`，開頭那一幕答完要拿掉 `intro`）、`index.ts`（接上 `installTriggers`、新匯出）、`dev/invariants.md`（990～1003，新一節）。
+- **超出工單列的路徑、但非改不可的小改**：`model.ts`（`QuestStore.intro`、`readIntro`、`introOf`）、`run.ts`（活動 `quest` 的 `active` 也認 `intro`、`openNode` 與 `questUses` 在等回答時擋「先回答眼前這件事」，共幾行）。理由：開頭那一幕要「用同一個活動 `quest`」，而視窗 `window` 的形狀是 `{ quest, node }`、而且 `windowOf` 要求線已經在進行中，開頭那一幕的線還沒開頭，放不進去，所以另開 `ext.quest.intro`。
+- 順手修的 bug：`check.ts` 約 171 行 `combat.defeat` 的載入檢查改查 `defeat_event`（總指揮已把這一筆連同 `M6-quest-run.test.ts` 一起提交在 b896e34）；測試拿掉為了繞過而放的 `event` 種類與 `df_any` 假事件，補一條「`combat.defeat` 的載入檢查查戰敗事件」：`event`（事件）種類同時裝著時，只在 `defeat_event` 裡有的 id 放行、只在 `event` 裡有的 id 與不存在的 id 擋下；不修會失敗（已用 stash 驗過）。
+
+**暫定讀法／工單沒寫但做了的**
+- `auto` 的每日檢查用 `report.after` 看 `report.time` 跨過 08:00（`dailyCrossings`），沒有用 `time.passed`：和 tick 同一個做法，而且能拿到 `report` 去先算 tick 的草稿（見下一條）。
+- 開頭的草稿與 tick 同一輪各出一份、`ext.quest` 整份換：開頭先在「套了 tick 草稿之後」的狀態上算（`afterTick`，有東西要出才算），才不會把 tick 記的第一次看到、互斥、期限蓋掉；測試有一條。
+- `block` 的「走進」＝報告帶 `location` 變更、報告自己的 `location`（動身前，現有的做法）不在那個街區（設施）、現在在（街區地圖上）；所以只過時間、同一塊裡走動不彈，離開再進來才再問，`skipped` 因此只是記錄（`＝ intro.at`，再問時清掉）。同一次走進來有好幾條 block 線時一條一條問（`intro.queue`）。已經開著任務點視窗或別的活動（`blockOf('commit:quest.intro')` 擋）時不彈，錯過就等下次走進來。
+- 開頭那一幕的字：`start.text`，沒有用線的 `summary`，再沒有用線名；選項「接下來」「現在不管」寫成 `introView` 的 `options`（`accept`／`skip`，「接下來」在條件變了時灰掉帶原因）。
+- 報告：`quest.start`（kind `event`；auto 是 `system`）、`quest.intro`（system）、`quest.skip`（event），拍的 tag 同名（`data: { quest, via }`）。
+- `npc` 話題的 `id` 是 `quest:<線>`、`act` 是 `quest.talk`；入口 `talkQuest(k, state, quest)`。灰掉的條件：`start.requires` 不成立；沒開頭過（`repeatable` 的完成可再談）、題材沒關、`start.where` 對得上才列。開頭之後第一個開著的任務點在這個人身上時，同一份草稿帶 `launch` 活動 `quest` 開那一點（先用 `openNode` 在開頭後的狀態上試過才帶）。
+- 牆報：「看牆報」項目 id `quest.board`，板上沒有貼文時灰掉（原因「牆報板上現在沒有新的貼文。」）；`acceptPost` 要站在牆報板上（`state.location.facility` 的設施種類 `board: true`，W32）。
+- 敲門：項目 id `quest.knock:<線>`、名稱「敲門」；只在條件成立時列；`knockDoor` 用 `gridHere` 驗站的那一格標記的 `rogue_door`（已用真的地圖驗過：`special_map` 的 `cells` 多寫 `rogue_door` 欄位不會被擋、`markerAt` 拿得到）。
+- `bond` 候選多給 `text`（`start.notice`，沒有就是「「線名」開始了。」）；每個被問到 `bond` 的範圍都會得到同一批候選（`scope` 照問的那個），不挑範圍。
+- 地圖標記：`npc`、`block`、`board`、`rogue` 四種標得出來（工單寫「五種」，但同一句列的不標的是 `event`、`auto`、`bond`，七減三是四），測試驗四種；`questMarkers` 本身沒改。
+
+**`director.pool`、`npcs.topics` 的格式有沒有不夠用**：夠用。一點小事：`npcs.topics` 的回答拿不到「是哪一種選單」，所以灰掉的話題每次都列（符合工單）。
+
+**QUESTS／DATA 14.3 對不上或要補的地方（設計書要跟著改的）**
+1. DATA 14.3 `block`：開頭那一幕的字沒有欄位，只有 `board` 有 `text`；實作讀 `start.text`（`check.ts` 的 `START_KEYS` 本來就收），設計書補一句。
+2. DATA 14.10 存檔的形狀要補 `intro`（`{ quest, at, queue }`，等著回答的開頭那一幕）、14.3 的 `block` 補「走進＝報告帶位置變更且之前不在；離開再進來才再問」。
+3. DATA 14.3 `auto` 寫 `time.passed`，實際是 `report.after` 跨過 08:00（和牆報的 `posted` 更新同一個做法，14.11 已這樣寫）。
+4. `bond` 的 `where` 是事件式的 `{ 鍵: 值 }`，`npc` 的 `where` 是 `at` 式，同一欄兩種寫法，容易寫錯；DATA 14.3 表格值得分開註明（現在 `bond` 那一格已寫「同事件」）。
+5. 開頭的 `requires` 不成立時，原因句是核心條件說明給的「還沒有發生過「story:fx_ok」那件事」，會露出內部的旗標鍵名（`story:` 前綴）；不是這一張的事，但畫面（灰掉的話題、牆報、開頭那一幕）都會顯示它，建議 M6-ui-quest 或核心的條件說明處理。
+6. 格子標記的 `rogue_door` 不在核心的 `MarkerDef` 型別裡（資料慣例，讀的時候當額外欄位）；M6-colony 寫地圖資料時照寫即可，不需要改核心。
+7. 工單「可以改的路徑」只列 `start.ts`、`index.ts`，實際還動了 `model.ts`、`run.ts` 與新增 `triggers.ts`（理由見上）；M6-ui-quest 要接：活動 `quest` 進行中而 `windowView` 是 null 時，看 `introView`（兩個選項走 `acceptIntro`／`skipIntro`）。
+
+**留下的事**：M6-plan「M6-quest-run 留下的事」第一條（`combat.defeat` 查 `event`）已修，可以劃掉。

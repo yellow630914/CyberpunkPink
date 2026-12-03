@@ -1,0 +1,417 @@
+// L6 功能 quest：七種開頭的觸發（M6-quest-start；DATA 14.3、14.11；dev/adr/0021 第四節「開頭」、W31～W35）。
+//
+// | start.kind | 做法 |
+// |---|---|
+// | auto  | report.after：建角完成那一份（action creation.commit）與報告的時間跨過 08:00（dailyCrossings；一次跨好幾天只檢查一次，看現在的狀態）各檢查一次，條件成立的線開頭（via: 'auto'；有 start.notice 報告帶一句） |
+// | npc   | 回答掛點 npcs.topics：這個人的線 → { id: 'quest:<線>', label: '談那件事', act: 'quest.talk' }（條件不成立灰掉帶原因）；入口 talkQuest：開頭，第一個開著的任務點在這個人身上時一併開那一點的視窗（launch 活動 quest） |
+// | block | report.after：這一份報告把人帶進那個街區（設施）、條件成立、沒開頭 → 接一份草稿開「開頭那一幕」（state.ext.quest.intro；活動 quest 進行中）；答 acceptIntro（接下來）開頭，答 skipIntro（現在不管）記 skipped[線] |
+// | event | 只有效果 start_quest（start.ts）開；這裡不寫觸發 |
+// | board | k.grid.usesOf：站在 board: true 的設施上列「看牆報」；視圖 boardPosts（views.ts）；入口 acceptPost（via: 'board'） |
+// | rogue | 效果 start_quest（LURE 的事件）；或 k.grid.usesOf：站在格子標記 rogue_door: <id> 的那一格、start.rogue 對得上、條件成立 → 列「敲門」；入口 knockDoor |
+// | bond  | 回答掛點 director.pool：point 是 bond 時每條 bond 開頭的線一筆合成候選（id qstart:<線>、權重 start.weight ?? 4、不寫冷卻） |
+//
+// 一條線只開頭一次（startBlock：進行中、完成、錯過都擋；repeatable 的完成可以再開）；開頭之後不再查開頭的條件。
+// 不 import 別的 L6：npcs.topics、director.pool 只認名字與格式；設施種類的 board 欄位、格子標記的 rogue_door 欄位照 0021 第十三節的資料慣例讀。
+// 同一份報告 tick（order −10）與這裡（order 0）各出一份草稿、ext.quest 都是整份換：這裡先在「套了 tick 的草稿之後」的狀態上算（afterTick），後面那份才不會蓋掉 tick 的。
+
+import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
+import { ActionBlocked, clone, dailyCrossings, gridHere, isRecord, tagsAllowed } from '../../core'
+import type { QuestEntry, QuestStore } from './model'
+import { introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
+import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
+import { blockedFlags } from './exclusive'
+import { convertRequires } from './convert'
+import { QUEST_ACTIVITY, currentMapKind, openNode, tick } from './run'
+import { startBlock, startPlan, startRequiresWhy } from './start'
+import type { StartPlan } from './start'
+import type { QuestPlace } from './views'
+import { boardPosts } from './views'
+
+const OWNER = 'quest'
+
+export const START_ACTION = 'quest.start'
+export const INTRO_ACTION = 'quest.intro'
+export const SKIP_ACTION = 'quest.skip'
+/** 報告的一拍的 tag（資料慣例）：quest.start data { quest, via }；quest.intro data { quest }；quest.skip data { quest } */
+export const START_TAG = 'quest.start'
+export const INTRO_TAG = 'quest.intro'
+export const SKIP_TAG = 'quest.skip'
+/** 對話選單的話題：topic.act 是 TALK_ACT，topic.id 是 `quest:<線>`（入口 talkQuest 收線的 id） */
+export const TALK_ACT = 'quest.talk'
+export const TALK_LABEL = '談那件事'
+export const TOPIC_PREFIX = 'quest:'
+/** 格子的「這裡」：看牆報（id）、敲門（id 是 `quest.knock:<線>`） */
+export const BOARD_USE = 'quest.board'
+export const KNOCK_USE = 'quest.knock'
+export const BOARD_NAME = '看牆報'
+export const KNOCK_NAME = '敲門'
+/** 合成候選的 id 前綴（掛點 director.pool；「功能:…」的格式要小寫英文開頭） */
+export const POOL_PREFIX = 'qstart:'
+export const DEFAULT_BOND_WEIGHT = 4
+/** 開頭那一幕的兩個選項 */
+export const INTRO_ACCEPT = '接下來'
+export const INTRO_SKIP = '現在不管'
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const startOf = (e: QuestEntry): Record<string, unknown> | null => (isRecord(e.start) ? e.start : null)
+const kindOf = (e: QuestEntry): string | null => { const s = startOf(e); return s && typeof s.kind === 'string' ? s.kind : null }
+
+// ---- 草稿 ----
+
+function draftOf(state: GameState, kind: 'event' | 'system', action: string, result: string, summary: string, changes: Change[], beats: TimelineBeat[], extra: Partial<ReportDraft> = {}): ReportDraft {
+  return {
+    kind, action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: beats, changes,
+    outcome: { result, summary }, ...extra,
+  }
+}
+
+const startBeat = (state: GameState, quest: string, via: string, title: string): TimelineBeat => ({
+  layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: `「${title}」開始了。`, tag: START_TAG, data: { quest, via },
+})
+
+/** 這一份報告之後，tick 會接的草稿套完的狀態（複製）；tick 沒有動作就是原狀態的複製。 */
+function afterTick(k: Kernel, state: GameState, report: Report): GameState {
+  const base = clone(state)
+  for (const d of tick(k, state, report)) k.changes.applyAll(base, d.changes)
+  return base
+}
+
+// ---- 一、auto ----
+
+/** 條件成立的 auto 線（照內容的順序）。 */
+export function autoCandidates(k: Kernel, state: GameState): string[] {
+  return questEntries(k).filter((e) => kindOf(e) === 'auto' && startBlock(k, state, e.id) === null).map((e) => e.id)
+}
+
+/**
+ * 一次檢查：照順序開頭每一條成立的 auto 線（一份草稿；後面的線在前面開頭之後的狀態上查條件）。沒有就是 null。
+ * 有 start.notice 的線，報告多一句通知。
+ */
+export function autoDraft(k: Kernel, state: GameState): ReportDraft | null {
+  const work = clone(state)
+  const changes: Change[] = []
+  const beats: TimelineBeat[] = []
+  const notices: string[] = []
+  for (const e of questEntries(k)) {
+    if (kindOf(e) !== 'auto') continue
+    const plan = startPlan(k, work, e.id, 'auto')
+    if (!plan) continue
+    k.changes.applyAll(work, plan.changes)
+    changes.push(...plan.changes)
+    beats.push(startBeat(state, e.id, 'auto', plan.title))
+    const notice = startOf(e)?.notice
+    if (isText(notice)) notices.push(notice)
+  }
+  if (changes.length === 0) return null
+  const lines = notices.map((n) => n.replace(/。+$/, ''))
+  return draftOf(state, 'system', START_ACTION, 'started', `${beats.map((b) => b.text).join('')}${lines.map((x) => `${x}。`).join('')}`, changes, beats, lines.length > 0 ? { narration: { results: lines } } : {})
+}
+
+// ---- 二、block：開頭那一幕 ----
+
+const sameSpot = (loc: { block?: string; facility?: string } | undefined, block: string, facility: unknown): boolean =>
+  loc?.block === block && (typeof facility !== 'string' || loc.facility === facility)
+
+const spotOf = (s: Record<string, unknown>): { where: 'block'; block: string; facility?: string } | null =>
+  isText(s.block) ? { where: 'block', block: s.block, ...(isText(s.facility) ? { facility: s.facility } : {}) } : null
+
+/** 這一份報告把人帶進了哪些 block 線的地方（報告帶 location 變更、報告之前不在、現在在；條件成立、沒開頭）。 */
+export function enteredLines(k: Kernel, state: GameState, report: Pick<Report, 'changes' | 'location'>): string[] {
+  if (!report.changes.some((c) => c.op === 'location')) return []
+  const mapKind = currentMapKind(k, state)
+  const out: string[] = []
+  for (const e of questEntries(k)) {
+    const s = startOf(e)
+    const spot = s && s.kind === 'block' ? spotOf(s) : null
+    if (!s || !spot) continue
+    if (sameSpot(report.location, spot.block, s.facility)) continue
+    if (!hereMatches(k, state, spot, mapKind)) continue
+    if (startBlock(k, state, e.id) !== null) continue
+    out.push(e.id)
+  }
+  return out
+}
+
+/** 開頭那一幕的字：start.text，沒有就是線的 summary，再沒有就是線名。 */
+export function introText(entry: QuestEntry): string {
+  const s = startOf(entry)
+  return isText(s?.text) ? s.text : isText(entry.summary) ? entry.summary : titleOfEntry(entry)
+}
+
+/** 跳出開頭那一幕的草稿（走進來那一刻，ids 是成立的線；第一條先問、其餘排隊）。 */
+function introDraft(k: Kernel, state: GameState, ids: string[]): ReportDraft {
+  const store = readStore(state)
+  for (const id of ids) delete store.skipped[id]
+  store.intro = { quest: ids[0]!, at: nowMinutes(state), queue: ids.slice(1) }
+  const entry = questEntry(k, ids[0]!)!
+  const text = introText(entry)
+  const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: INTRO_TAG, data: { quest: entry.id } }
+  return draftOf(state, 'system', INTRO_ACTION, 'intro', text, [storeChange(store)], [beat])
+}
+
+export interface IntroView {
+  quest: string
+  title: string
+  text: string
+  options: Array<{ id: 'accept' | 'skip'; label: string; locked: string | null }>
+  /** 這一次走進來還有幾條線排在後面 */
+  remaining: number
+}
+
+/** 開頭那一幕的畫面資料（純函式）；沒有在等回答的是 null。「接下來」現在開不了（條件變了）灰掉帶原因。 */
+export function introView(k: Kernel, state: GameState): IntroView | null {
+  const i = introOf(k, state)
+  if (!i) return null
+  const entry = questEntry(k, i.quest)!
+  return {
+    quest: i.quest, title: titleOfEntry(entry), text: introText(entry), remaining: i.queue.length,
+    options: [{ id: 'accept', label: INTRO_ACCEPT, locked: startBlock(k, state, i.quest) }, { id: 'skip', label: INTRO_SKIP, locked: null }],
+  }
+}
+
+/** 答完之後排下一條（queue 裡還能開頭的第一條）；沒有就把 intro 拿掉。 */
+function advanceIntro(k: Kernel, state: GameState, store: QuestStore, answered: string): void {
+  const i = store.intro
+  if (!i) return
+  const rest = i.queue.filter((q) => q !== answered && startBlock(k, state, q) === null)
+  if (rest.length > 0) store.intro = { quest: rest[0]!, at: i.at, queue: rest.slice(1) }
+  else delete store.intro
+}
+
+/** 開頭那一幕答「接下來」：線開頭（via: 'block'）、排下一條。開不了丟 ActionBlocked（可以改答「現在不管」）。 */
+export function acceptIntro(k: Kernel, state: GameState): ReportDraft {
+  const i = introOf(k, state)
+  if (!i) throw new ActionBlocked('現在沒有等著你回答的任務。')
+  const why = startBlock(k, state, i.quest)
+  if (why !== null) throw new ActionBlocked(why)
+  const plan = startPlan(k, state, i.quest, 'block', (s) => advanceIntro(k, state, s, i.quest))!
+  return draftOf(state, 'event', START_ACTION, 'started', `${INTRO_ACCEPT}。「${plan.title}」開始了。`, plan.changes, [startBeat(state, i.quest, 'block', plan.title)])
+}
+
+/** 開頭那一幕答「現在不管」：記 skipped[線] ＝ 那一次走進來的時間（離開再進來才再問）、排下一條。 */
+export function skipIntro(k: Kernel, state: GameState): ReportDraft {
+  const i = introOf(k, state)
+  if (!i) throw new ActionBlocked('現在沒有等著你回答的任務。')
+  const entry = questEntry(k, i.quest)!
+  const store = readStore(state)
+  store.skipped[i.quest] = i.at
+  advanceIntro(k, state, store, i.quest)
+  const text = `${INTRO_SKIP}。你先把「${titleOfEntry(entry)}」放著。`
+  const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: SKIP_TAG, data: { quest: i.quest } }
+  return draftOf(state, 'event', SKIP_ACTION, 'skipped', text, [storeChange(store)], [beat])
+}
+
+// ---- 三、npc：對話選單的話題 ----
+
+export interface TopicRow { id: string; label: string; block?: string; act: string }
+
+/** 開過了（進行中、完成、錯過）不再列；repeatable 的完成可以再開。 */
+const unstarted = (state: GameState, e: QuestEntry): boolean => {
+  const rec = questOf(state, e.id)
+  return rec === null || (rec.status === 'done' && e.repeatable === true)
+}
+
+/** 掛點 npcs.topics 的回答：這個人身上的 npc 線（沒開頭、題材沒關、where 對得上）；條件不成立的灰掉帶原因。 */
+export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] {
+  const out: TopicRow[] = []
+  const mapKind = currentMapKind(k, state)
+  for (const e of questEntries(k)) {
+    const s = startOf(e)
+    if (!s || s.kind !== 'npc' || s.npc !== npc || !unstarted(state, e) || !tagsAllowed(state.rules, e.tags)) continue
+    if (s.where !== undefined && !hereMatches(k, state, s.where, mapKind)) continue
+    const block = startRequiresWhy(k, state, e)
+    out.push({ id: `${TOPIC_PREFIX}${e.id}`, label: TALK_LABEL, act: TALK_ACT, ...(block !== null ? { block } : {}) })
+  }
+  return out
+}
+
+const presentNpc = (k: Kernel, state: GameState, npc: string): boolean =>
+  state.party.includes(npc) || !k.conditions.kinds().includes('npc_here') || k.conditions.test({ kind: 'npc_here', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+
+/** 開頭之後第一個開著的任務點在這個人身上、而且現在開得了：回它的 id（要 launch 開視窗），否則 null。 */
+function firstNodeWith(k: Kernel, after: GameState, entry: QuestEntry, npc: string): string | null {
+  const a = readStore(after).active[entry.id]
+  if (!a) return null
+  const blocked = blockedFlags(entry, after)
+  for (const raw of nodeList(entry)) {
+    if (!availability(k, after, entry, a, raw, blocked).open) continue
+    const c = compiledNode(k, raw)
+    const at = isRecord(c.raw.at) ? c.raw.at : null
+    if (at?.where !== 'npc' || at.npc !== npc) return null
+    try { openNode(k, after, entry.id, c.id) } catch (e) { if (e instanceof ActionBlocked) return null; throw e }
+    return c.id
+  }
+  return null
+}
+
+/**
+ * 談那件事（對話選單的話題 quest.talk）：線開頭（via: 'npc'）；開頭之後第一個開著的任務點在這個人身上時，同一份報告接著開那一點的視窗（launch 活動 quest）。
+ * 不成立丟 ActionBlocked（原因是一句完整的話）。
+ */
+export function talkQuest(k: Kernel, state: GameState, quest: string): ReportDraft {
+  const entry = questEntry(k, quest)
+  if (!entry) throw new ActionBlocked('找不到這條任務線。')
+  const s = startOf(entry)
+  if (!s || s.kind !== 'npc' || !isText(s.npc)) throw new ActionBlocked('這件事不是找人談就能開始的。')
+  const busy = k.activity.blockOf(state, `commit:${TALK_ACT}`)
+  if (busy) throw new ActionBlocked(busy)
+  if (!presentNpc(k, state, s.npc)) throw new ActionBlocked('那個人現在不在這裡。')
+  if (s.where !== undefined && !hereMatches(k, state, s.where, currentMapKind(k, state))) throw new ActionBlocked('這裡不是談這件事的地方。')
+  const why = startBlock(k, state, quest)
+  if (why !== null) throw new ActionBlocked(why)
+  const plan = startPlan(k, state, quest, 'npc')!
+  const after = clone(state)
+  k.changes.applyAll(after, plan.changes)
+  const node = firstNodeWith(k, after, entry, s.npc)
+  const launch: Launch[] = node ? [{ kind: QUEST_ACTIVITY, setup: { quest, node }, origin: { by: OWNER, ref: quest } }] : []
+  return draftOf(state, 'event', START_ACTION, 'started', `「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'npc', plan.title)], launch.length > 0 ? { launch } : {})
+}
+
+// ---- 四、board：牆報 ----
+
+/** 現在這個地方（牆報視圖與地圖標記的 place）：照主角的位置。 */
+export function placeOfState(state: GameState): QuestPlace {
+  const { district, block, facility } = state.location
+  return { ...(district ? { district } : {}), ...(block ? { block } : {}), ...(facility ? { facility } : {}) }
+}
+
+/** 站的設施是牆報板嗎：設施種類（facility_type）有 board: true（W32）。 */
+export function onBoard(k: Kernel, state: GameState): boolean {
+  const { block, facility } = state.location
+  if (!block || !facility || !k.content.hasKind('block')) return false
+  const b = k.content.get('block', block) as { facilities?: Record<string, { type?: unknown }> } | undefined
+  const type = b?.facilities?.[facility]?.type
+  if (typeof type !== 'string' || !k.content.hasKind('facility_type')) return false
+  return (k.content.get('facility_type', type) as { board?: unknown } | undefined)?.board === true
+}
+
+/** 站在牆報板上的「這裡」：看牆報（板上沒有貼文時灰掉）。 */
+export function boardUses(k: Kernel, state: GameState, marker: MarkerDef): GridUse[] {
+  if (state.location.facility !== marker.id || !onBoard(k, state)) return []
+  const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
+  const none = boardPosts(k, state, placeOfState(state)).length === 0
+  return [{ id: BOARD_USE, name: BOARD_NAME, block: busy ?? (none ? '牆報板上現在沒有新的貼文。' : null) }]
+}
+
+/** 在牆報板上接一則貼文（W32）：線開頭（via: 'board'），貼文撤下（不再成立）、日誌一筆。不成立丟 ActionBlocked。 */
+export function acceptPost(k: Kernel, state: GameState, quest: string): ReportDraft {
+  if (!onBoard(k, state)) throw new ActionBlocked('你不在牆報板前。')
+  const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
+  if (busy) throw new ActionBlocked(busy)
+  if (!boardPosts(k, state, placeOfState(state)).some((p) => p.quest === quest)) throw new ActionBlocked(startBlock(k, state, quest) ?? '這塊板上沒有這則貼文。')
+  const plan = startPlan(k, state, quest, 'board')
+  if (!plan) throw new ActionBlocked(startBlock(k, state, quest) ?? '現在接不了這則貼文。')
+  return draftOf(state, 'event', START_ACTION, 'started', `你接下了牆報上的一則：「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'board', plan.title)])
+}
+
+// ---- 五、rogue：敲門 ----
+
+/** 格子標記的 rogue_door 欄位（資料慣例：流竄 AI 的 id；沒寫是 null）。 */
+export const rogueDoorOf = (marker: MarkerDef | null | undefined): string | null => {
+  const v = marker ? (marker as MarkerDef & { rogue_door?: unknown }).rogue_door : undefined
+  return isText(v) ? v : null
+}
+
+/** 站在居民的門前的「這裡」：每一條 rogue 線（start.rogue 對得上、沒開頭、條件成立）列一項「敲門」。條件不成立的不列。 */
+export function knockUses(k: Kernel, state: GameState, marker: MarkerDef): GridUse[] {
+  const door = rogueDoorOf(marker)
+  if (!door) return []
+  const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
+  const out: GridUse[] = []
+  for (const e of questEntries(k)) {
+    const s = startOf(e)
+    if (!s || s.kind !== 'rogue' || s.rogue !== door || startBlock(k, state, e.id) !== null) continue
+    out.push({ id: `${KNOCK_USE}:${e.id}`, name: KNOCK_NAME, block: busy })
+  }
+  return out
+}
+
+/** 敲門項目 id 的線；不是敲門的 id 是 null。 */
+export const parseKnockId = (id: string): string | null => (id.startsWith(`${KNOCK_USE}:`) && id.length > KNOCK_USE.length + 1 ? id.slice(KNOCK_USE.length + 1) : null)
+
+/** 敲門（W33）：站在那一格、線的 start.rogue 對得上、條件成立 → 開頭（via: 'rogue'）。不成立丟 ActionBlocked。 */
+export function knockDoor(k: Kernel, state: GameState, quest: string): ReportDraft {
+  const entry = questEntry(k, quest)
+  if (!entry) throw new ActionBlocked('找不到這條任務線。')
+  const s = startOf(entry)
+  if (!s || s.kind !== 'rogue' || !isText(s.rogue)) throw new ActionBlocked('這扇門不是這件事的入口。')
+  const here = gridHere(k, state)
+  const marker = here ? here.sheet.markerAt(here.at.x, here.at.y) : null
+  if (rogueDoorOf(marker) !== s.rogue) throw new ActionBlocked('你不在那扇門前。')
+  const busy = k.activity.blockOf(state, `commit:${START_ACTION}`)
+  if (busy) throw new ActionBlocked(busy)
+  const why = startBlock(k, state, quest)
+  if (why !== null) throw new ActionBlocked(why)
+  const plan: StartPlan = startPlan(k, state, quest, 'rogue')!
+  return draftOf(state, 'event', START_ACTION, 'started', `你敲了門。「${plan.title}」開始了。`, plan.changes, [startBeat(state, quest, 'rogue', plan.title)])
+}
+
+// ---- 六、bond：導演的合成候選 ----
+
+/** 掛點 director.pool 的回答：point 是 bond 時，每條 bond 開頭的線（沒開頭、題材沒關）一筆合成候選；其他觸發點不回答。 */
+export function bondPool(k: Kernel, state: GameState, scope: string, point: string): Array<Record<string, unknown>> | undefined {
+  if (point !== 'bond') return undefined
+  const out: Array<Record<string, unknown>> = []
+  for (const e of questEntries(k)) {
+    const s = startOf(e)
+    if (!s || s.kind !== 'bond' || !unstarted(state, e) || !tagsAllowed(state.rules, e.tags)) continue
+    const c = convertRequires(k, s.requires, { path: 'start.requires' })
+    if (c.problems.length > 0) continue
+    out.push({
+      id: `${POOL_PREFIX}${e.id}`, scope, triggers: ['bond'], weight: typeof s.weight === 'number' ? s.weight : DEFAULT_BOND_WEIGHT,
+      ...(c.conditions.length > 0 ? { requires: c.conditions } : {}),
+      ...(isRecord(s.where) ? { where: clone(s.where) } : {}), ...(isRecord(s.when) ? { when: clone(s.when) } : {}),
+      ...(Array.isArray(e.tags) && e.tags.length > 0 ? { tags: [...e.tags] } : {}),
+      text: isText(s.notice) ? s.notice : `「${titleOfEntry(e)}」開始了。`,
+      notice: [{ kind: 'start_quest', quest: e.id }],
+    })
+  }
+  return out.length > 0 ? out : undefined
+}
+
+// ---- 掛上核心 ----
+
+/**
+ * 每一份報告之後（report.after，order 0，排在 tick 之後）：auto 的兩個時機、block 的走進。
+ * 回退與撤回的報告不看；沒有主角不看。有東西要出才算 tick（afterTick）。
+ */
+export function onReport(k: Kernel, state: GameState, report: Report): ReportDraft[] {
+  if (report.rewind || report.retracted) return []
+  if (!state.pc || !state.actors[state.pc] || questEntries(k).length === 0) return []
+  const wantAuto = report.action === 'creation.commit' || dailyCrossings(report.time.start, report.time.end).length > 0
+  const auto = wantAuto ? autoCandidates(k, state) : []
+  const entered = enteredLines(k, state, report)
+  if (auto.length === 0 && entered.length === 0) return []
+
+  // tick 的草稿在同一輪也會被提交：在它套完的狀態上算，才不會把它的變更整份蓋掉
+  let work = afterTick(k, state, report)
+  const out: ReportDraft[] = []
+  if (auto.length > 0) {
+    const d = autoDraft(k, work)
+    if (d) {
+      out.push(d)
+      work = clone(work)
+      k.changes.applyAll(work, d.changes)
+    }
+  }
+  if (entered.length > 0 && !readStore(work).window && !introOf(k, work) && k.activity.blockOf(work, `commit:${INTRO_ACTION}`) === null) {
+    const ids = entered.filter((id) => startBlock(k, work, id) === null)
+    if (ids.length > 0) out.push(introDraft(k, work, ids))
+  }
+  return out
+}
+
+export function installTriggers(k: Kernel): void {
+  k.hooks.on('report.after', OWNER, ({ state, report }) => {
+    const out = onReport(k, state, report)
+    return out.length > 0 ? out : undefined
+  })
+  // 別的功能宣告的掛點：只認名字與格式（不 import）
+  const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+  onHook('npcs.topics', OWNER, (({ state, npc }: { state: GameState; npc: string }) => {
+    const rows = topicRows(k, state, npc)
+    return rows.length > 0 ? rows : undefined
+  }) as never)
+  onHook('director.pool', OWNER, (({ state, scope, point }: { state: GameState; scope: string; point: string }) => bondPool(k, state, scope, point)) as never)
+  k.grid.usesOf(OWNER, (ctx, marker) => [...boardUses(ctx.k as Kernel, ctx.state, marker), ...knockUses(ctx.k as Kernel, ctx.state, marker)])
+}

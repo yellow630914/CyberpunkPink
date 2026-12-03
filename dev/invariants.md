@@ -1232,6 +1232,25 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 983 | **tick（`report.after`、order −10，一份報告一份草稿）**：期限計時、互斥關點、第一次被看到（`nodes[id] = 'open'`）、期限到、整條線停住、牆報第一次成立的時間合成一個 `ext.quest` 變更（`ext` 變更整份換掉，所以不能分開）；`rewind`、被收回的報告、沒有主角、沒有進行中的線與視窗都回傳空；沒有任何變化就沒有草稿；純函式；`start_quest` 之後第一個開著的點被記成 `open` | DATA 14.10；W20 | M6-quest-run「tick」 |
 | 984 | **報告點的地圖標記**：`questMarkers` 多 `role: 'report'`（`status` 是 `active` 或 `urgent`、`title` 是「<線>：<點>」）；只標開著、站在這個街區（橋、設施）的點，`npc` 的點在那個人身邊且不在隊上才標，`net`、`site`、`area` 不標；線不在進行、點做完、題材被關的不標；日誌多 `missed`（只標「已錯過」） | DATA 14.11 | M6-quest-run「地圖標記」「日誌」 |
 
+## M6-quest-start（dev/work/M6-quest-start.md；DATA 14.3、14.11；dev/adr/0021 第四節「開頭」、W31～W35；測試 `engine/tests/features/M6-quest-start.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 990 | **一條線只開頭一次、開頭之後不再查條件**：七種開頭的觸發都走 `startPlan`／`startBlock`：進行中、完成、錯過的線一律略過（`repeatable` 的完成可以再開）；開頭之後開頭的 `requires` 不再檢查；`start.kind: event` 沒有自己的觸發（只有效果 `start_quest`） | DATA 14.3 | `engine/tests/features/M6-quest-start.test.ts`「auto：開過的不再開」「一次跨好幾天只檢查一次」 |
+| 991 | **auto 的兩個時機**：只在建角完成那一份報告（`action: creation.commit`）與報告的時間跨過 08:00（`dailyCrossings`）檢查；一次跨好幾天只檢查一次（看現在的狀態、照內容的順序一份草稿開完）；立旗標那一刻沒有觸發；開頭的報告 `quest.start` 帶一拍 tag `quest.start`（`data: { quest, via: 'auto' }`），有 `start.notice` 的線多一句通知（進 `narration.results` 與摘要） | DATA 14.3；ADR 0021 第四節 | `engine/tests/features/M6-quest-start.test.ts`「auto」五條 |
+| 992 | **開頭的草稿不蓋掉 tick 的變更**：tick（`report.after`、order −10）與開頭（order 0）同一輪各出一份草稿、`ext.quest` 都整份換；開頭在「套了 tick 草稿之後」的狀態上算，兩份提交完 tick 記的（第一次看到、互斥、期限、牆報）都還在 | M6-quest-run 不變式 983 | `engine/tests/features/M6-quest-start.test.ts`「同一份報告 tick 的變更不會被開頭蓋掉」 |
+| 993 | **npc 開頭的話題（回答 `npcs.topics`）**：`start.kind: npc` 且 `start.npc` 是那個人、沒開頭、題材沒關、`start.where`（寫了才比，W95 的街區地圖規則）對得上 → `{ id: 'quest:<線>', label: '談那件事', act: 'quest.talk' }`；開頭的 `requires` 不成立灰掉帶原因（`block`）；沒有話題時不回答；入口 `talkQuest` 開頭（via: `npc`），不成立丟 `ActionBlocked`；開頭之後第一個開著的任務點的 `at` 是這個人時同一份報告 `launch` 活動 `quest` 開那一點的視窗 | DATA 14.3；ADR 0021 第六節 | `engine/tests/features/M6-quest-start.test.ts`「npc」五條與「真的 npcs」 |
+| 994 | **block 開頭的那一幕**：報告帶 `location` 變更、報告之前不在那個街區（設施）、現在在（街區地圖上）、條件成立、沒開頭 → 接一份 `quest.intro` 草稿，`ext.quest.intro = { quest, at, queue }`（`at` 是走進來的總分鐘；同一次走進來好幾條的後面排進 `queue`，一條一條問）；活動 `quest` 進行中（先答才能做別的，也不能開任務點）；已經開著任務點視窗或別的活動時不彈 | DATA 14.3；W31 | `engine/tests/features/M6-quest-start.test.ts`「block」九條 |
+| 995 | **開頭那一幕的兩個答案**：`acceptIntro`（「接下來」）開頭（via: `block`）、`intro` 排下一條或拿掉，開不了（條件變了）丟 `ActionBlocked`、`introView` 的選項灰掉帶原因；`skipIntro`（「現在不管」）記 `skipped[線] ＝ intro.at`、報告 `quest.skip`；同一次停留不再問（沒有位置變更不彈），離開再進來才再問（再問時 `skipped[線]` 清掉）；`introOf` 對已經開過的線回 null | DATA 14.3；W31 | `engine/tests/features/M6-quest-start.test.ts`「block」 |
+| 996 | **牆報板與接貼文**：設施種類 `facility_type` 的 `board: true` 是牆報板（W32）；站在牆報板上 `k.grid.usesOf` 列「看牆報」（`quest.board`；沒有貼文灰掉）；`acceptPost` 要站在牆報板上、貼文貼在這塊板（`district` 比區、`block` 只比那一塊）、條件成立才接，開頭（via: `board`）、貼文撤下、日誌一筆；不成立丟 `ActionBlocked` | DATA 14.11；W32 | `engine/tests/features/M6-quest-start.test.ts`「board」 |
+| 997 | **rogue 敲門**：格子標記的 `rogue_door` 欄位對得上 `start.rogue`、條件成立、沒開頭才列「敲門」（id `quest.knock:<線>`）；`knockDoor` 要真的站在那一格（`gridHere` 的標記），開頭（via: `rogue`）；LURE 的事件給的 `start_quest` 照舊（條件不成立整筆落空、報告記一行原因） | DATA 14.3；W33 | `engine/tests/features/M6-quest-start.test.ts`「rogue」 |
+| 998 | **bond 回答 `director.pool`**：只在 point 是 `bond` 時回答，每條 `start.kind: bond`（沒開頭、題材沒關）的線一筆 `{ id: 'qstart:<線>', scope, triggers: ['bond'], weight: start.weight ?? 4, requires（轉好的條件）, where, when, tags, text, notice: [{ kind: 'start_quest', quest }] }`，不寫 `repeat_days`；導演擲到 → 一份 `event.notice`、效果 `start_quest` 開頭；開過就不再回答（一個存檔只走一次） | DATA 14.3；BOND_QUESTS 1.1；W34 | `engine/tests/features/M6-quest-start.test.ts`「bond」四條 |
+| 999 | **線的標籤被關掉：六種開頭都不出現**（W35）：auto 不開、npc 不列話題且 `talkQuest` 丟原因、block 不彈、board 不貼、rogue 不列敲門、bond 不進候選、地圖不標；打開之後下一個觸發就出現 | DATA 14.2；W35 | `engine/tests/features/M6-quest-start.test.ts`「標籤被關掉」三條 |
+| 1000 | **地圖標記的開啟點**：`npc`（`start.where` 指到這裡，沒寫靠 `npc_here`）、`block`（含 `facility`）、`board`、`rogue`（`place.rogue_doors`）四種標得出來，`event`、`auto`、`bond` 不標；開頭之後不標 | DATA 14.11 | `engine/tests/features/M6-quest-start.test.ts`「地圖標記的開啟點」 |
+| 1001 | **拿掉別的功能照樣跑**：沒有 `npcs`、`director`（沒有人問 `npcs.topics`、`director.pool`）時載入照常、npc 與 bond 兩種不出現、其餘照常；掛點回答只認名字與格式（不 import）；沒裝 `quest` 時對話選單的清單與沒有話題時逐項相同 | dev/work/M6-plan.md 規定 4 | `engine/tests/features/M6-quest-start.test.ts`「沒有 npcs、director」「真的 npcs」 |
+| 1002 | **視圖都是純函式**：`introView`、`topicRows`、`bondPool`、`boardPosts`、`questUses` 呼叫前後狀態逐位元組相同 | dev/work/M6-plan.md | `engine/tests/features/M6-quest-start.test.ts`「開頭的視圖是純函式」 |
+| 1003 | **`combat.defeat` 的載入檢查查 `defeat_event`**（M6-quest-run 的欠帳）：戰敗事件的 id 要在內容種類 `defeat_event` 裡；`event`（事件）種類同時裝著時，只在 `event` 裡有的 id 擋下、只在 `defeat_event` 裡有的 id 放行 | DATA 14.4；DEFEAT_EVENTS | `engine/tests/features/M6-quest-run.test.ts`「combat.defeat 的載入檢查查戰敗事件」 |
+
 ## M6-core-gaps（dev/work/M6-core-gaps.md；ENEMIES 第 537 行；ITEMS 14.6 節；dev/adr/0021 文末 W106 與「實作補記：M6-core-gaps」；測試 `engine/tests/core/core-gaps-m6.test.ts`）
 
 | # | 不變式 | 出處 | 哪裡驗 |

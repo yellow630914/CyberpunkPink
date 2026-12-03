@@ -1,6 +1,6 @@
 // L6 功能 quest：任務線的底座（M6-quest；DATA 第 14 節；dev/adr/0021 第四節、W20、W21、W35、W38、W86）。
 // 這一張只做底座：內容種類、條件與效果的寫法轉換、劇情計數器、旗標、效果 start_quest、存檔的形狀、讀檔的孤兒與重新夾值、三個視圖、載入檢查與警告。
-// 任務點的執行（M6-quest-run；run.ts：活動 quest、視窗、七種動作、結算、期限、互斥）已接上；七種開頭的觸發（M6-quest-start）、傳奇（M6-legend）接在後面。
+// 任務點的執行（M6-quest-run；run.ts：活動 quest、視窗、七種動作、結算、期限、互斥）與七種開頭的觸發（M6-quest-start；triggers.ts）已接上；傳奇（M6-legend）接在後面。
 //
 // 接上核心的地方：
 //   內容  quest（任務線，overridable）、story_rule（規則表，id: default，overridable）、counter（劇情計數器，overridable；內建的 wall、hizakura、contract、truth 寫在 model.ts）
@@ -10,6 +10,8 @@
 //   活動  quest（order 32，M6-quest-run；一個任務點一個視窗）；k.grid.usesOf 回答「任務：<任務點>」；activity.end 結算戰鬥、輿論戰、委託交回的結果
 //   掛鉤  game.new（起始值不是 0 的計數器寫起始值）；save.loaded（孤兒搬到 orphans、計數器重新夾值並出探針警告）；
 //         report.after（run.ts 的 tick：期限、互斥、第一次看到、整條線停住，加上每天 08:00 更新牆報貼文第一次成立的時間；合成一份草稿，沒變就不出報告）
+//   開頭  triggers.ts：auto、block 的 report.after（排在 tick 之後；block 的開頭那一幕是 ext.quest.intro、活動 quest 進行中）、回答 npcs.topics 與 director.pool（只認名字與格式）、
+//         k.grid.usesOf（看牆報、敲門）；入口 talkQuest、acceptIntro、skipIntro、acceptPost、knockDoor
 //   警告  check.ts：可達性、讀沒人寫的旗標、寫別條線前綴的旗標、計數器沒人推或沒人讀……（沒有任何任務線時是空的）
 // 不碰別的功能：不用 npcs 的程式，只問條件有沒有人註冊（in_party、in_roster、npc_here、tendency_tag）。
 
@@ -21,15 +23,21 @@ import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry
 import type { Orphan } from './model'
 import { installRun } from './run'
 import { installStart } from './start'
+import { installTriggers } from './triggers'
 
-export { COUNTER_DELTA_MAX, DEFAULT_COUNTERS, DEFAULT_PREFIXES, DEFAULT_STORY_RULES, LINES, LINE_NAME, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questEntry, questOf, questRules, storyFlag } from './model'
-export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry, Orphan, QuestEntry, QuestRecord, QuestStore, StoryPrefix, StoryRules } from './model'
+export { COUNTER_DELTA_MAX, DEFAULT_COUNTERS, DEFAULT_PREFIXES, DEFAULT_STORY_RULES, LINES, LINE_NAME, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, introOf, isFlagName, prefixOf, questEntries, questEntry, questOf, questRules, storyFlag } from './model'
+export type { ActiveQuest, ClosedQuest, CounterDef, DoneQuest, LineId, LogEntry, Orphan, QuestEntry, QuestIntro, QuestRecord, QuestStore, StoryPrefix, StoryRules } from './model'
 export { allOf, convertEffect, convertEffects, convertFeed, convertOutcome, convertRequires, EFFECT_ARGS, EFFECT_DEFAULTS, emptyOutcome, requiresHold, requiresWhy } from './convert'
 export type { Outcome } from './convert'
 export { canComplete, compileQuest, questProblems, questWarnings } from './check'
 export { counterChanges, counterFixups } from './counters'
 export { startBlock, startPlan } from './start'
 export type { StartPlan } from './start'
+export {
+  BOARD_NAME, BOARD_USE, DEFAULT_BOND_WEIGHT, INTRO_ACCEPT, INTRO_ACTION, INTRO_SKIP, INTRO_TAG, KNOCK_NAME, KNOCK_USE, POOL_PREFIX, SKIP_ACTION, SKIP_TAG, START_ACTION, START_TAG, TALK_ACT, TALK_LABEL, TOPIC_PREFIX,
+  acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
+} from './triggers'
+export type { IntroView, TopicRow } from './triggers'
 export { applyPosted, boardPosts, postedChanges, questLog, questMarkers, whereOf } from './views'
 export type { BoardPost, DoneNodeView, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
@@ -104,6 +112,8 @@ export const questFeature: Feature = {
 
     // 期限、互斥、第一次看到、整條線停住、牆報第一次成立的時間：run.ts 的 report.after（installRun）
     installRun(k)
+    // 七種開頭的觸發（M6-quest-start）：auto、block 的 report.after（排在 tick 之後）、回答 npcs.topics、director.pool、格子的牆報與敲門
+    installTriggers(k)
   },
 
   // 載入之後：每一條線的錯誤（引用別的內容的都在這裡查）。照引擎慣例整批擋下（W21）
