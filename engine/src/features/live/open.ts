@@ -89,6 +89,12 @@ export function noRecHere(k: Pick<Kernel, 'content'>, state: GameState, people: 
   return people.some((p) => flagged(k, 'npc', p))
 }
 
+/** 牆外沒有訊號出去（永晝園；W77）：人站的那張地圖實例的 ext.no_live 是 true（資料慣例，開那張地圖的功能寫；live 不 import 它）。 */
+export const noSignalHere = (state: GameState): boolean => {
+  const at = state.maps?.at
+  return !!at && state.maps.instances[at.map]?.ext?.no_live === true
+}
+
 // ---- 能不能開 ----
 
 /** 宿主還沒做第一步嗎（V21）：不是的話回傳原因。 */
@@ -261,6 +267,7 @@ function plan(k: Kernel, state: GameState, camera?: string): Plan {
     if (!tpl) blocks.push(`沒有${HOST_NAME[host.kind]}直播的模板。`)
     consent = consentOf(k, state, rules, host)
     if (noRecHere(k, state, consent.map((c) => c.id))) blocks.push('這裡不准錄影，開不了直播。')
+    if (noSignalHere(state)) blocks.push('牆外沒有訊號出去。')
     grade = gradeOf(k, state, host)
     if (tpl) {
       drawn = drawGoals(k, state, host, tpl, rules, grade)
