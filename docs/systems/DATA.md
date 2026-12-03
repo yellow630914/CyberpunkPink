@@ -932,7 +932,7 @@
 | `repair_coef` | 修理係數（CRAFTING 15.2 節） |
 | `stock` | 出廠的武器 id |
 
-存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師，只有主角）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
+存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
 
 ```json
 {
