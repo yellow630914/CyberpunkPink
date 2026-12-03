@@ -72,7 +72,7 @@ export function mountMech(run: BattleRun, u: BattleUnit): void {
   run.mountHull(u, {
     id: frame.id, name: frame.name, hp: { now, max }, armor, backlash: backlashOf(run, u, frame, 'standard', false), ap: frame.ap_bonus, turns,
     tags: ['machine', 'hull'], links: 2, owner: OWNER, weapons: weapons.length ? weapons : [fistWeapon(rules, u)],
-    ext: { gear: 'standard', grade: ready.grade, frame: frame.id },
+    ext: { gear: 'standard', grade: ready.grade, frame: frame.id, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
   })
   ext.used = true
 }

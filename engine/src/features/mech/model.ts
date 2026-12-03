@@ -4,6 +4,8 @@
 
 import type { BattleKernel, BattleUnit, BattleView, BattleWeapon, ContentEntry, DamageType, SyncGear } from '../../core'
 import { DAMAGE_TYPES, HULL_FIST_ID, SYNC_GEARS, attrMod, isRecord, isSyncGear, syncBlocks, syncCapOf, syncGearIndex, syncRuleOf } from '../../core'
+import type { GarageRules } from './garage_rules'
+import { DEFAULT_GARAGE_RULES, GARAGE_FIELDS, garageRuleProblems, readGarageRules } from './garage_rules'
 
 export const OWNER = 'mech'
 export const FRAME_KIND = 'mech_frame'
@@ -37,7 +39,7 @@ export interface MechPartRule {
   sensor_hit: number
 }
 
-export interface MechRules {
+export interface MechRules extends GarageRules {
   /** 各行動的行動點（啟動 3、解除 1、開艙 2、主砲充能 1） */
   activate_ap: number
   release_ap: number
@@ -89,9 +91,10 @@ export const DEFAULT_MECH_RULES: MechRules = {
   eject_chance: 50,
   pilot: { hp: 0.7, dmg: 0.8 },
   pilot_path: 'pilot', formation: 'sk_pilot_formation', formation_name: '編隊',
+  ...DEFAULT_GARAGE_RULES,
 }
 
-const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name']
+const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name', ...GARAGE_FIELDS]
 const PART_KEYS = ['leg', 'sensor', 'sensor_hit']
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -138,15 +141,17 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     }
   }
   for (const f of ['pilot_path', 'formation', 'formation_name'] as const) if (e[f] !== undefined && !isText(e[f])) p.push(`${f} 要是文字（不是空字串）`)
+  p.push(...garageRuleProblems(e))
   return p
 }
 
 /** 現在生效的規則：資料（mech_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設。 */
 export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
-  const out: MechRules = { ...DEFAULT_MECH_RULES, fist: { ...DEFAULT_MECH_RULES.fist }, part: { ...DEFAULT_MECH_RULES.part }, hatch_dc: [...DEFAULT_MECH_RULES.hatch_dc], advanced: [...DEFAULT_MECH_RULES.advanced], pilot: { ...DEFAULT_MECH_RULES.pilot } }
+  const out: MechRules = { ...DEFAULT_MECH_RULES, ...readGarageRules(undefined), fist: { ...DEFAULT_MECH_RULES.fist }, part: { ...DEFAULT_MECH_RULES.part }, hatch_dc: [...DEFAULT_MECH_RULES.hatch_dc], advanced: [...DEFAULT_MECH_RULES.advanced], pilot: { ...DEFAULT_MECH_RULES.pilot } }
   if (!k.content.hasKind(RULE_KIND)) return out
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
+  Object.assign(out, readGarageRules(e))
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   for (const f of ['activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'heavy_turns'] as const) {
     if (e[f] !== undefined && !bad.has(f)) out[f] = e[f] as number
@@ -186,13 +191,18 @@ export interface MechFrame extends ContentEntry {
   /** 最高開到哪一檔：'pilot'（機師能開的）、'pilot-1'（比機師低一檔）或一個檔位 */
   sync_cap?: string
   repair_coef?: number
+  /** 同一個系列的 id（升級找下一級用）；沒寫就是 id 去掉尾巴的 _級數（M6-mech-garage，暫定） */
+  series?: string
+  /** 骨架價（玩家實際付的價：升級、換骨架、備援路線的算法都用它；沒寫但有目錄價 price 時 ＝ 目錄價 × 0.002） */
+  frame_price?: number
+  price?: number
   /** 出廠的武器 id（mech_weapon） */
   stock?: string[]
   /** 招牌：只收格式，解讀在 M6-mech-enemy */
   traits?: unknown[]
 }
 
-const FRAME_FIELDS = ['id', 'kind', 'name', 'brand', 'grade', 'legal', 'price', 'frame_price', 'durability', 'armor_bonus', 'ap_bonus', 'duration', 'hardpoints', 'backlash', 'sync_cap', 'repair_coef', 'stock', 'traits', 'desc']
+const FRAME_FIELDS = ['id', 'kind', 'name', 'brand', 'grade', 'legal', 'price', 'frame_price', 'durability', 'armor_bonus', 'ap_bonus', 'duration', 'hardpoints', 'backlash', 'sync_cap', 'repair_coef', 'series', 'stock', 'traits', 'desc']
 const DURATION = /^\d+(\+sync)?(\+\d+)?$/
 
 export function frameProblems(e: Record<string, unknown>): string[] {
@@ -209,6 +219,7 @@ export function frameProblems(e: Record<string, unknown>): string[] {
   else if (e.backlash.every((x) => x === null)) p.push('backlash 不能每一檔都是 null')
   if (e.sync_cap !== undefined && !(e.sync_cap === 'pilot' || e.sync_cap === 'pilot-1' || isSyncGear(e.sync_cap))) p.push(`sync_cap 要是 'pilot'、'pilot-1' 或檔位（${SYNC_GEARS.join('、')}）`)
   if (e.repair_coef !== undefined && !(isNum(e.repair_coef) && e.repair_coef >= 0)) p.push('repair_coef 要是 0 以上的數字')
+  if (e.series !== undefined && !isText(e.series)) p.push('series 要是系列的 id（文字）')
   if (e.stock !== undefined && !(Array.isArray(e.stock) && e.stock.every(isText))) p.push('stock 要是機甲武器 id 的陣列')
   if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every((x) => isText(x) || isRecord(x)))) p.push('traits 要是招牌的陣列（字串或物件）')
   return p
@@ -301,6 +312,8 @@ export interface MechReady {
   durability_now?: number
   /** 負的上限修正 */
   max_cut?: number
+  /** 輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage） */
+  aux?: string[]
   source: 'enemy' | 'own'
   ref?: string
 }
@@ -318,6 +331,7 @@ export function readyOf(u: Pick<BattleUnit, 'ext'>): MechReady | null {
     ...(Array.isArray(r.traits) ? { traits: r.traits.filter(isText) } : {}),
     ...(r.durability_now !== undefined ? { durability_now: r.durability_now } : {}),
     ...(r.max_cut !== undefined ? { max_cut: r.max_cut } : {}),
+    ...(Array.isArray(r.aux) ? { aux: r.aux.filter(isText) } : {}),
     source: r.source === 'own' ? 'own' : 'enemy',
     ...(isText(r.ref) ? { ref: r.ref } : {}),
   }

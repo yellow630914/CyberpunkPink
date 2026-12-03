@@ -15,6 +15,7 @@ import type { MechReady } from './model'
 import { OWNER, frameOf, mechExt, mechRules, readyOf } from './model'
 import type { MechUnit } from './own'
 import { STATE_NAME, mechOf, pilotMech, stateFor, upkeepCut } from './own'
+import { auxTypes } from './parts'
 
 /** 單位身上己方這一邊自己記的東西（unit.ext.mech_own）：存檔裡的哪一具、啟動時機體的耐久上限（寫回算狀態要用，機體拿下之後 hull 就沒了）。 */
 interface OwnExt {
@@ -80,7 +81,7 @@ export function readyFor(k: Kx, state: GameState, actor: string): { ready: MechR
     unit: m,
     ready: {
       frame: m.frame, grade: m.grade, sync: pilotSync(k, state, actor), weapons: mountedWeapons(m),
-      durability_now: m.durability_now, max_cut: upkeepCut(m.upkeep_owed), source: 'own', ref: m.id,
+      durability_now: m.durability_now, max_cut: upkeepCut(m.upkeep_owed, mechRules(k)), source: 'own', ...(auxTypes(k, m).length ? { aux: auxTypes(k, m) } : {}), ref: m.id,
     },
   }
 }

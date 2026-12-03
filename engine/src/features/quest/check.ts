@@ -509,6 +509,8 @@ export function compileQuest(k: Kernel, entry: Raw, refs: boolean): CompiledQues
 
   // 線走得完：至少有一個結果寫了 complete（或某個 variants 有 ending）
   if (c.nodes.length > 0 && !canComplete(c, new Set(), new Set()).done) x.p.push('nodes：沒有任何任務點的結果寫了 complete（線走不完）')
+  // extra 的結果轉了兩次（convertExtra 與 takeOutcome），同一句只留一條
+  c.problems.splice(0, c.problems.length, ...new Set(c.problems))
   return c
 }
 

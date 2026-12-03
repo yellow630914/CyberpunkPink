@@ -48,7 +48,7 @@ export function hullMax(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, 
   const frame = frameOf(k, m.frame)
   if (!frame) return Math.max(1, m.durability_now)
   const bonus = state.actors[m.pilot] && k.stats.hasStat('mech_hull_bonus') ? k.stats.stat(state, m.pilot, 'mech_hull_bonus') : 0
-  return Math.max(1, frame.durability + upkeepCut(m.upkeep_owed) + bonus)
+  return Math.max(1, frame.durability + upkeepCut(m.upkeep_owed, mechRules(k)) + bonus)
 }
 
 export function ownView(k: Kernel, state: GameState): OwnMechView[] {

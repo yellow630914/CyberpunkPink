@@ -47,12 +47,30 @@ export interface MechUnit {
   unique?: boolean
   /** 殘響還在（重啟沒成功）：啟動時擲 d6 */
   echo?: boolean
+  /** 登記在案（退役標售給的）：原廠的整備庫只修登記在案的（CRAFTING 15.3） */
+  registered?: boolean
+  /** 失敗的那一天（遊戲的第幾天）：換骨架 reframe、重啟核心 reboot 失敗之後，當天不能再試（M6-mech-garage） */
+  retry?: { reframe?: number; reboot?: number }
+  /** 這一次休息已經緊急處理過了（rest.done 清掉；M6-mech-garage） */
+  patched?: boolean
+}
+
+/** 備援路線在存檔裡記的東西（M6-mech-garage）：墳場這一週賣掉了哪幾具、黑市開了哪幾筆出價。路線自己的檢查在 routes.ts。 */
+export interface MechOffers {
+  /** 墳場：這一週（遊戲的第幾週）已經買走的位置（0～2） */
+  yard?: { week: number; sold: number[] }
+  /** 退役標售：已經買過的那一天（遊戲的第幾天；一次標售一台） */
+  retire?: { day: number }
+  /** 黑市拍賣：開著的出價，until 是截止的總分鐘 */
+  auctions?: Array<{ id: string; frame: string; grade: number; until: number }>
+  /** 黑市出價的流水號 */
+  seq?: number
 }
 
 export interface MechStore {
   units: Record<string, MechUnit>
   seq: number
-  offers?: unknown
+  offers?: MechOffers
 }
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
@@ -78,6 +96,9 @@ export function unitProblems(u: unknown): string[] {
   if (!(isInt(u.since) && u.since >= 0)) p.push('since 要是 0 以上的整數（總分鐘）')
   if (u.unique !== undefined && typeof u.unique !== 'boolean') p.push('unique 要是 true 或 false')
   if (u.echo !== undefined && typeof u.echo !== 'boolean') p.push('echo 要是 true 或 false')
+  if (u.patched !== undefined && typeof u.patched !== 'boolean') p.push('patched 要是 true 或 false')
+  if (u.registered !== undefined && typeof u.registered !== 'boolean') p.push('registered 要是 true 或 false')
+  if (u.retry !== undefined && !(isRecord(u.retry) && Object.entries(u.retry).every(([key, v]) => (key === 'reframe' || key === 'reboot') && isInt(v) && v >= 0))) p.push('retry 要是 { reframe?, reboot? }（遊戲的第幾天）')
   return p
 }
 
@@ -87,7 +108,7 @@ export function readMech(state: Pick<GameState, 'ext'>): MechStore {
   const r = isRecord(raw) ? raw : {}
   const units: Record<string, MechUnit> = {}
   if (isRecord(r.units)) for (const [id, u] of Object.entries(r.units)) if (isRecord(u) && u.id === id && unitProblems(u).length === 0) units[id] = clone(u) as unknown as MechUnit
-  return { units, seq: isInt(r.seq) && r.seq >= 0 ? r.seq : 0, ...(r.offers !== undefined ? { offers: clone(r.offers) } : {}) }
+  return { units, seq: isInt(r.seq) && r.seq >= 0 ? r.seq : 0, ...(isRecord(r.offers) ? { offers: clone(r.offers) as MechOffers } : {}) }
 }
 
 /** 變更用：把整理好的存檔放回 state.ext。 */
@@ -110,15 +131,19 @@ export function stateFor(now: number, max: number): MechState {
 
 export const STATE_NAME: Record<MechState, string> = { intact: '完好', damaged: '受損', heavy: '重損', wrecked: '損毀' }
 
-/** 欠整備費對機體耐久上限的削減（ITEMS 14.6、COMBAT_SYSTEM 9.4：欠一週 −5、最多 −15）。 */
-export const upkeepCut = (owed: number): number => 0 - 5 * Math.min(Math.max(0, owed), 3)
+/** 欠整備費對機體耐久上限的削減（ITEMS 14.6、COMBAT_SYSTEM 9.4：欠一週 −5、最多 −15；數字在規則表 owed_cut、owed_max）。 */
+export const upkeepCut = (owed: number, rule: { owed_cut: number; owed_max: number } = { owed_cut: 5, owed_max: 15 }): number =>
+  0 - Math.min(rule.owed_max, rule.owed_cut * Math.max(0, owed))
 
 const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 
 type PutChange = Change & { unit: MechUnit; seq?: number }
 type PatchChange = Change & { id: string; patch: Partial<MechUnit> }
 
-const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'unique', 'echo']
+const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'unique', 'echo', 'registered', 'retry', 'patched']
+
+/** patch 裡寫這個就是把那個欄位拿掉（存檔與變更是 JSON，undefined 會掉，所以寫成 null）。 */
+export const CLEAR = null as unknown as undefined
 
 /** 套上 patch：undefined 與 null 是拿掉那個欄位（core、unique、echo 這種可有可無的）。 */
 function patched(cur: MechUnit, patch: Partial<MechUnit>): MechUnit {
@@ -148,6 +173,18 @@ export function installStore(k: Kernel): void {
       writeMech(state, m)
     },
     describe: (c, state) => `機甲：${nameOf(state, c.unit.pilot)}得到一具（${c.unit.frame}）`,
+  })
+
+  // 備援路線的記錄（墳場賣掉了哪幾具、黑市的出價）：整筆換掉 offers
+  k.changes.register<Change & { offers: MechOffers }>({
+    op: 'mech.offers', owner: OWNER,
+    validate: (_s, c) => (isRecord(c.offers) ? [] : ['offers 要是物件']),
+    apply(state, c) {
+      const m = readMech(state)
+      m.offers = clone(c.offers)
+      writeMech(state, m)
+    },
+    describe: () => null,
   })
 
   k.changes.register<PatchChange>({

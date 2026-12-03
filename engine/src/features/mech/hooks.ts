@@ -17,6 +17,12 @@ import { MAIN_GUN_TAG, OWNER, backlashOf, ensureExt, frameOf, gearOf, isMech, me
 export const HULL_PARTS = [['arm', '武裝臂'], ['leg', '腿'], ['sensor', '感測頭'], ['link', '同步鏈路']] as const
 const PART_NAME: Record<string, string> = Object.fromEntries(HULL_PARTS)
 
+/** 啟動時記在機體上的輔助槽零件類型（hull.ext.aux；mech_ready.aux 帶進來的）。 */
+const hullAux = (u: BattleUnit): string[] => {
+  const a = u.hull?.ext?.aux
+  return Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []
+}
+
 /** 這一擊算不算瞄準過：attack.before 記下（打在機體上的傷害在同一個 BattleRun 裡馬上跟著來）。 */
 const AIMED = new WeakMap<BattleRun, { attacker: string; aimed: boolean }>()
 
@@ -93,10 +99,14 @@ export function installHooks(k: Kernel): void {
     switch (q.kind) {
       case 'hit':
         if (rule.check) out.push({ label: `${rule.name}檔`, value: rule.check, source: 'sync' })
+        if (hullAux(u).includes('sensor') && mechRules(q.view.k).aux.sensor_hit) out.push({ label: '感測器', value: mechRules(q.view.k).aux.sensor_hit, source: 'mech' })
         if (mechExt(u)?.parts.sensor) out.push({ label: '感測頭受損', value: mechRules(q.view.k).part.sensor_hit, source: 'mech' })
         break
       case 'save':
         if (rule.check) out.push({ label: `${rule.name}檔`, value: rule.check, source: 'sync' })
+        break
+      case 'evade':
+        if (hullAux(u).includes('actuator') && mechRules(q.view.k).aux.actuator_evade) out.push({ label: '致動器', value: mechRules(q.view.k).aux.actuator_evade, source: 'mech' })
         break
       case 'ap_regen': {
         // 全檔同步的 +1 行動點（和機甲的行動點加值疊著開時回灌 75%）；停機時行動點加值不給
