@@ -1239,3 +1239,16 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1195 | **`analyzeNetSheet` 是純函式、`safe_path` 不踩陷阱**：同一份版面永遠同一個結果、不改傳進來的定義；回傳的形狀和 `generateSheet` 一樣（`hidden` 是空的、沒有單向的鏈路、經過 `x` 的鏈路 `fragile`、`w`、`o` 的節點 `trap`）；`safe_path` 從 E 到出口（第一個 `g`，沒有 `g` 是最遠、不是陷阱的節點）、不經過 `w`、`o`；不合格的版面（`fixedNetProblems`：`v`、E 不是恰好一個、連不到的格子、到不了出口、`x` 在岔路口、網內以外的格子、圖例沒帶 `NET_LEGEND`）丟錯 | dev/adr/0021 W110 | `sites-core-m6`「手畫的網內圖」 |
 | 1196 | **生成器抽出 `toGraph` 之後輸出不變**：同一個種子的 `generateSheet` 結果逐位元組和抽之前一樣；生成的圖（沒有單向、會斷的鏈路）拿去 `analyzeNetSheet` 導出同樣的節點與鏈路 | dev/work/M6-sites-core.md 第 8 項 | `mapgen` 原樣過；`sites-core-m6`「生成的網內圖」 |
 
+
+## M6-mech-gaps（dev/work/M6-mech-gaps.md；ENEMIES 第 537 行；ITEMS 14.6 節；COMBAT_SYSTEM 9.4 節；dev/adr/0021 W106、W107；測試 `engine/tests/features/M6-mech-gaps.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1237 | **殘響接手只一回合、只對己方**：己方 `echo: true`（或骨架 `echo_takeover`）的機甲啟動擲到 1 之後，機師的下一個回合（啟動那一回合已經是他的，核心在回合開始時才問）`turn.control` 答 `auto`、`takeover_used` 記成用掉，回合結束換回玩家、再下一回合不接手；敵方（來源 `enemy`）本來就是 AI，不答、不記；2～5 沒事、6 持續 +1 回合；機體已解除就不接手；`mech.reboot` 拿掉 `echo` 之後不帶 `echo_takeover`、不擲 | ENEMIES 第 537 行；dev/adr/0021 W106 | `M6-mech-gaps`「己方的殘響接手」 |
+| 1238 | **接手的那一回合 mech 的 AI 照樣換檔、充能主砲**：`ai.ts` 認 `source: 'own'` 而且 `u.autopilot` 的己方機甲（不啟動，啟動永遠是機師按的）；沒有 `autopilot` 的己方機甲 `ai.step` 不碰 | ENEMIES 11.3；dev/adr/0021 實作補記：M6-core-gaps | `M6-mech-gaps`「核心的 AI 在接手的那一回合」 |
+| 1239 | **`scan.carried` 的 `seize`**：回答每一筆可以帶選填的 `seize: Change[]`，沒收時代替預設的 `{ op: 'item', id, qty: -1 }`；沒寫、不是陣列、空的、或有一筆不是物件或沒有 `op` 都當沒寫（照舊扣物品）；問題帶這一次掃描的 `faction`（沒有勢力的點沒有）；gear 的回答不帶 `seize`，行為不變 | dev/adr/0021 W107 | `M6-mech-gaps`「scan.carried 的 seize 接縫」；`M2-security`、`M4-security-m4` 原樣過 |
+| 1240 | **臨檢沒收的機甲改成扣押**：背著（carried）的那一具被沒收時 `where: 'seized'`、`seized: { faction?, day }`（沒有勢力的點沒有 `faction`）、`core` 拿掉、背包不少東西；放在車庫、載具上、整備坑的掃不到；拆光武器的許可類有執照放行、沒有執照照樣沒收 | ITEMS 14.6「最壞的情況」；dev/adr/0021 W107（暫定，等使用者定） | `M6-mech-gaps`「臨檢沒收機甲」 |
+| 1241 | **扣押的機甲沒有核心、格式擋得住**：`where` 是 `seized` 一定要有 `seized`（`day` 非負整數、`faction` 選填非空字串、沒有別的鍵）而且沒有 `core`；`mech.patch` 可以改 `seized`；`mech_grant` 的 `where` 不收 `seized` | dev/adr/0021 W107 | `M6-mech-gaps`「格式」 |
+| 1242 | **扣押的機甲帶不進戰鬥、不收整備費、不佔名額**：`readyFor` 沒有、單位沒有 `mech_ready`、`upkeepLines` 不出那一具 | COMBAT_SYSTEM 9.4；dev/adr/0021 W107 | `M6-mech-gaps`「扣押之後」 |
+| 1243 | **扣押的機甲不能修、換裝、領走、放上車、放車庫、重啟核心**：原因句是「這具機甲被<勢力名>扣押，拿不到。」（沒有勢力是「被扣押」）；`garageView` 多 `seized: { faction, day, text }` | dev/adr/0021 W107 | `M6-mech-gaps`「扣押之後」 |
+| 1244 | **扣押之後機師算沒有接著核心的機甲**：`pilotMech` 沒有、`routeOffers` 把他列為可以選的人、`mech_grant` 與備援路線可以再給他新的一具（被扣押的那一具不被取代） | ITEMS 14.6；dev/adr/0021 W107 | `M6-mech-gaps`「扣押之後機師算沒有接著核心的機甲」 |
