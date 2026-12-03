@@ -64,7 +64,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
       { id: 'clinic', name: '縫縫診所（地下室）', icon: 'ic-fac_clinic', kind: 'clinic', services: [{ name: '處理傷口', price: 120, action: 'none' }, { name: '裝義體與調校', action: 'clinic', props: { clinic: '縫縫診所', black: true } }] },
       { id: 'print', name: '午夜印刷（7 樓）', icon: 'ic-fac_doujin', kind: 'service', services: [{ name: '印海報', price: 40, action: 'none' }] },
       { id: 'bath', name: '公共浴室', icon: 'ic-fac_hotel', kind: 'service', services: [{ name: '洗澡', price: 5, action: 'rest' }] },
-      { id: 'chute', name: '垃圾滑道的投口', icon: 'ic-fac_under', kind: 'dungeon', services: [{ name: '下去探索', action: 'dungeon' }] },
+      { id: 'chute', name: '垃圾滑道的投口', icon: 'ic-fac_under', kind: 'service' },
       { id: 'elevator', name: '壞掉的電梯', icon: 'ic-fac_gate', kind: 'service' },
     ],
     exits: ['天井市場', '西棟', '屋頂村'],

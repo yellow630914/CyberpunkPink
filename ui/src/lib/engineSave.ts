@@ -41,6 +41,5 @@ export function legacyProblem(legacy: Record<string, unknown>): string | null {
   const m = legacy.money as { fav?: unknown } | undefined
   if (m && m.fav !== undefined && typeof m.fav !== 'number') return '存檔的「money」格式不對。'
   if (legacy.coatClosed !== undefined && typeof legacy.coatClosed !== 'boolean') return '存檔的「coatClosed」格式不對。'
-  if (legacy.dungeonSeed !== undefined && typeof legacy.dungeonSeed !== 'number') return '存檔的「dungeonSeed」格式不對。'
   return null
 }

@@ -57,6 +57,13 @@ watch(() => eng.net.view()?.id ?? null, (id) => {
   if (id && !NET_ELSEWHERE.has(route.path)) void netRouter.push('/subnet')
 }, { immediate: true })
 
+// ---- 引擎開了一趟要地或任務區域（站在街上入口「進入…」之後）：畫面換到地點畫面（M6-ui-sites）。照進行中的活動換，不照按鈕；離開、被丟出來時地點畫面自己回主畫面 ----
+const SITE_ELSEWHERE = new Set([...BATTLE_ELSEWHERE, '/site'])
+const siteRouter = useRouter()
+watch(() => eng.sites.site()?.site.id ?? eng.sites.area()?.area.id ?? null, (id) => {
+  if (id && !SITE_ELSEWHERE.has(route.path)) void siteRouter.push('/site')
+}, { immediate: true })
+
 // ---- 引擎開了一場輿論戰（自己發起、委託副本的輿論面、事件）：畫面換到輿論戰（M5-ui-opinion）。照進行中的活動換，不照按鈕；讀檔讀到一半在打的也一樣 ----
 const opinionRouter = useRouter()
 watch(() => eng.opinion.view().active, (on) => {
@@ -80,7 +87,7 @@ sceneRouter.beforeEach((to, from) => {
 
 // ---- 全域快捷鍵（UI.md 1.1 節、lib/keys.ts）：不必先點地圖；打字時與對話框開著時不走 ----
 const router = useRouter()
-const IN_GAME = new Set(['/', '/home', '/subnet', '/dungeon'])
+const IN_GAME = new Set(['/', '/home', '/subnet', '/site'])
 function onKey(e: KeyboardEvent) {
   if (e.defaultPrevented) return // 畫面自己處理掉的（例：家園擺設時的 R 與 Esc）
   const a = keyAction(e, {

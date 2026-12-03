@@ -32,6 +32,7 @@ import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
 import { cellInfo, exitList, facilityIcons, fogOf, hereItems } from '../lib/worldView'
+import { isSiteUse } from '../lib/siteView'
 import { factionOf, favorTotals, identityOf } from '../lib/peopleView'
 
 /**
@@ -122,6 +123,11 @@ async function runUse(id: string) {
     const why = e.repair.body(u.how, u.id)
     ui.toast(why ?? e.state.reports[e.state.reports.length - 1]?.outcome.summary ?? '做完了。', why ? 'warn' : undefined)
   }
+  else if (isSiteUse(id)) {
+    // 進入要地或任務區域（引擎的 sites.enter、sites.area：站在入口設施上列的「進入…」）：開成了 App 就換到地點畫面；被擋下顯示引擎的原因
+    const r = await e.sites.use(id)
+    if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
+  }
   else if (id === 'transit.board') ui.openRoot('transit')
   else if (id === 'home.enter') {
     // 回家（引擎的 home.enter：開家的地圖實例、站到大門）：進了門才換到家園頁；被擋下顯示引擎的原因
@@ -194,7 +200,6 @@ const people = computed(() => e.people.here().map(n => ({ npc: n, known: e.peopl
 const favorTotal = computed(() => favorTotals(e.people.favors()))
 function service(s: NonNullable<Facility['services']>[number]) {
   switch (s.action) {
-    case 'dungeon': router.push('/dungeon'); break
     case 'clinic': {
       const why = e.body.clinicGate()
       if (why) ui.toast(why, 'warn')
@@ -382,7 +387,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="tool cut-bg" @click="ui.openRoot('bills')"><Icon id="ic-fac_barter" :size="22" fit />帳單</button>
             <button type="button" class="tool cut-bg" @click="ui.openRoot('saves')"><Icon id="ic-footage" :size="22" fit />存檔</button>
             <button type="button" class="tool cut-bg" data-subnet-tool @click="toNet"><Icon id="ic-net_hack" :size="22" fit />子網</button>
-            <button type="button" class="tool cut-bg" @click="router.push('/dungeon')"><Icon id="ic-fac_under" :size="22" fit />地下城</button>
             <button type="button" class="tool cut-bg" @click="ui.openRoot('settings')"><Icon id="ic-tool" :size="22" fit />設定</button>
           </div>
         </section>

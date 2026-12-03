@@ -5,6 +5,7 @@ import { DISTRICTS, blockSpec } from '../districts'
 import type { ItemDef, Legality, TradeCategory } from '../types'
 import { blockIdOf, markerOfFacility } from './world'
 import { HOME_FURNITURE, HOME_RESIDENCE_FIELDS } from './home'
+import { DEMO_LIGHT_ITEMS } from './sites'
 
 /**
  * 示意世界包的「過日子」部分（M2-ui-life；dev/work/M2-plan.md 使用者定案第 5 項）：把 ui/src/data/shops.ts 的三間店與它們的貨、
@@ -31,7 +32,7 @@ function itemOf(d: ItemDef, shop: string): Rec {
   const statsText = (d.stats ?? []).map(([k, v]) => `${k}：${v}`).join('；')
   return {
     id: d.id, name: d.name, desc: d.note ?? (statsText || `${d.type}。`), category: CATEGORY[d.kind] ?? 'misc', grade: d.grade, size: 0, legal: LEGAL[d.legality], price: Math.round(d.price),
-    trade_category: TRADE[d.trade], ...(HOME_FURNITURE[d.id] ? { furniture: HOME_FURNITURE[d.id] } : {}), tags: [`stock_${shop}`, ...(d.kind === 'drug' ? ['medical'] : [])],
+    trade_category: TRADE[d.trade], ...(HOME_FURNITURE[d.id] ? { furniture: HOME_FURNITURE[d.id] } : {}), tags: [`stock_${shop}`, ...(d.kind === 'drug' ? ['medical'] : []), ...(DEMO_LIGHT_ITEMS.includes(d.id) ? ['light'] : [])],
   }
 }
 

@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed, onMounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import StatusBar from '../components/StatusBar.vue'
+import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
+import Hint from '../components/Hint.vue'
+import Tabs from '../components/Tabs.vue'
+import Icon from '../components/Icon.vue'
+import HereOptions from '../components/HereOptions.vue'
+import { useEngine } from '../stores/engine'
+import { useUi } from '../stores/ui'
+import { pressE, type HereOption } from '../lib/here'
+import { hereItems } from '../lib/worldView'
+import { SITE_KINDS, areaFacts, floorTabs, kindsOn, siteCellOf, siteFogOf, siteHeadOf, siteLog, siteMarkerLayout, withQuest } from '../lib/siteView'
+import type { Point } from '../data/types'
+import type { QuestMarker } from '@engine/src/features/quest'
+import type { DialogName } from '../stores/ui'
+
+/**
+ * 地點畫面（M6-ui-sites；SITES 1.3、11 節）：要地與任務區域共用的一張多層格子地圖。整頁讀引擎，畫面只編排：
+ * 地圖是引擎的 gridView（看過的格子、站的位置、視野），標頭是 siteView／areaView（地點名、層名、第幾層、任務區域的光線與刷新），
+ * 右欄「這裡」是格子上引擎列的項目（離開、前往、翻找、短休、任務），陷阱、藏貨、短休、遭遇的結果是引擎的報告。
+ * 看得到哪幾格、陷阱的 DC、藏貨的結果、重擺的位置、任務標記的位置都不是這裡算的；這裡沒有任何亂數。
+ * 到了就看得到選單、按 E 才做；換層是走上樓梯那一格，引擎換圖。
+ */
+const e = useEngine()
+const ui = useUi()
+const router = useRouter()
+
+const site = computed(() => e.sites.site())
+const area = computed(() => e.sites.area())
+const head = computed(() => siteHeadOf(site.value, area.value))
+const grid = computed(() => (head.value ? e.sites.grid() : null))
+const sheet = computed(() => (head.value ? e.sites.sheet() : null))
+
+// ---- 離開或被丟出來：回到街上（主畫面） ----
+watch(head, h => { if (!h) void router.replace('/') })
+onMounted(() => { if (!head.value) void router.replace('/') })
+
+// ---- 地圖 ----
+const quest = computed(() => (head.value && sheet.value ? siteMarkerLayout(e.sites.markers(), sheet.value.scan) : { cells: {}, unplaced: [] as QuestMarker[] }))
+function fog(x: number, y: number): FogState {
+  return grid.value && sheet.value ? siteFogOf(x, y, grid.value, sheet.value.visible) : 'hidden'
+}
+function cellView(x: number, y: number): CellView {
+  const base = grid.value && sheet.value ? siteCellOf(x, y, grid.value, sheet.value.markers) : { kind: 'void' }
+  return withQuest(base, quest.value.cells[`${x},${y}`], fog(x, y))
+}
+const tokens = computed<MapToken[]>(() => (grid.value ? [{ id: 'me', x: grid.value.at[0], y: grid.value.at[1], label: '你', kind: 'me', title: '你' }] : []))
+
+/** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列 */
+function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
+  const r = e.sites.walk(to)
+  if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
+}
+const onCell = (p: Point) => go([p.x, p.y])
+const onStep = (d: Point) => go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north')
+
+// ---- 這裡 ----
+/** 做一項：任務線的項目交給任務（開視窗、看牆報、敲門），其餘是 sites 的（離開、前往、翻找、短休）；擋下顯示引擎的原因 */
+async function runUse(id: string) {
+  const qu = e.quest.useOf(id)
+  if (qu) {
+    if (qu.kind === 'board') { ui.openRoot('board'); return }
+    const r = qu.kind === 'open' ? await e.quest.open(qu.quest, qu.node) : await e.quest.knock(qu.quest)
+    if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
+    return
+  }
+  const r = await e.sites.use(id)
+  if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
+}
+const opts = computed<HereOption[]>(() => hereItems(grid.value).map(i => ({
+  id: i.id, name: i.name, reason: i.reason, run: () => { void runUse(i.id) },
+  ...(i.id === 'sites.loot' || i.id === 'sites.rest' ? { auto: true } : {}),
+})))
+function onEnter() {
+  const msg = pressE(opts.value)
+  if (msg) ui.toast(msg, 'warn')
+}
+const hereName = computed(() => {
+  const id = head.value?.standing
+  return id ? sheet.value?.markers.find(m => m.id === id)?.name ?? null : null
+})
+
+// ---- 抬頭與側欄 ----
+const tabs = computed(() => floorTabs(head.value))
+const facts = computed(() => (area.value ? areaFacts(area.value) : []))
+const entries = computed(() => site.value?.entries ?? [])
+const legend = computed(() => kindsOn(grid.value))
+const log = computed(() => siteLog(e.state.reports))
+const questRows = computed<QuestMarker[]>(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
+const GRADE = ['', 'I', 'II', 'III', 'IV', 'V']
+const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背包' }, { id: 'character', name: '角色' }, { id: 'memo', name: '備忘錄' }, { id: 'skills', name: '技能樹' }]
+</script>
+
+<template>
+  <div class="screen">
+    <StatusBar :title="head ? `${head.kind === 'area' ? '任務區域' : '要地'}：${head.name}` : '地點'" />
+    <div v-if="!head" class="empty panel cut pad" data-empty>
+      <p>現在不在任何要地或任務區域裡。</p>
+      <button type="button" class="btn pri" @click="router.push('/')">回主畫面</button>
+    </div>
+    <div v-else class="sub" data-site :data-kind="head.kind">
+      <section class="panel cut pad mapp">
+        <div class="mh">
+          <div class="ttl" data-site-head>
+            <b data-site-name>{{ head.name }}</b>
+            <span class="tag" data-site-grade>{{ GRADE[head.grade] ?? head.grade }} 級</span>
+            <span class="tag hot" data-site-floor>第 {{ head.floor.index }} 層／共 {{ head.floor.count }} 層</span>
+            <span class="fn" data-floor-name>{{ head.floor.name }}</span>
+          </div>
+          <Hint title="地點地圖">點看得到或看過的格子，化身照最短的路走過去；沒看過的格子在迷霧裡。走上樓梯或電梯那一格換層。有記號的格子站上去，右欄「這裡」列出能做的事，不會自動做；黃框的那一個按 E。遭遇、陷阱是走上去才發生的，守衛走到旁邊才開打。</Hint>
+        </div>
+        <Tabs v-if="tabs.length > 1" :model-value="String(head.floor.index)" :tabs="tabs" @blocked="ui.toast('換層要走樓梯或電梯。', 'warn')" />
+        <div v-if="facts.length" class="facts" data-area-facts>
+          <span v-for="f in facts" :key="f.id" class="tag" :class="f.tone" :data-fact="f.id">{{ f.label }}：{{ f.text }}</span>
+        </div>
+        <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="64" :label="`${head.name}・${head.floor.name}的地圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
+        <div class="legend" data-legend>
+          <span v-for="k in legend" :key="k"><Icon v-if="SITE_KINDS[k]!.icon" :id="SITE_KINDS[k]!.icon!" :size="14" fit />{{ SITE_KINDS[k]!.name }}<Hint :text="SITE_KINDS[k]!.hint" /></span>
+          <span><b class="lk">✓</b>處理過了</span>
+          <span v-if="questRows.length"><b class="lk q">!</b>任務</span>
+        </div>
+      </section>
+      <aside class="side">
+        <section class="panel cut pad" data-here>
+          <p class="h">這裡<template v-if="hereName">：{{ hereName }}</template></p>
+          <HereOptions v-if="opts.length" :options="opts" />
+          <div v-else class="empty-note">沒有什麼可以做的。走到有記號的格子上：入口離開、藏貨翻找、安全點短休。</div>
+        </section>
+        <section v-if="questRows.length" class="panel cut pad" data-quests>
+          <p class="h">任務</p>
+          <p v-for="(m, i) in questRows" :key="i" class="ln" :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '回報' }}</span> {{ m.title }}</p>
+        </section>
+        <section v-if="entries.length" class="panel cut pad" data-entries>
+          <p class="h">這一層的入口</p>
+          <p v-for="en in entries" :key="en.id" class="ln" :data-entry="en.id">{{ en.name }}<small v-if="en.at">（{{ en.at[0] }}，{{ en.at[1] }}）</small></p>
+        </section>
+        <section class="panel cut pad" data-log>
+          <p class="h">紀錄</p>
+          <div v-for="l in log" :key="l.id" class="ln">
+            {{ l.summary }}
+            <small v-if="l.roll" class="roll mono" data-roll>{{ l.roll }}</small>
+          </div>
+          <p v-if="!log.length" class="note">還沒有紀錄。</p>
+        </section>
+        <section class="panel cut pad tools">
+          <button v-for="t in TOOLS" :key="t.id" type="button" class="btn sm" @click="ui.openRoot(t.id)">{{ t.name }}</button>
+        </section>
+      </aside>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.screen { min-height: 100vh; display: flex; flex-direction: column; }
+.empty { margin: var(--space-5); display: grid; gap: var(--space-4); justify-items: start; }
+.sub { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-4); padding: var(--space-4); align-items: start; }
+.mapp { min-width: 0; display: grid; gap: var(--space-3); }
+.mh { display: flex; align-items: center; gap: var(--space-3); min-width: 0; flex-wrap: wrap; }
+.ttl { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; min-width: 0; }
+.ttl b { font-size: var(--fs-section); }
+.fn { color: var(--ink-2); font-weight: 800; font-size: var(--fs-sm); }
+.facts { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.legend { display: flex; gap: var(--space-3); flex-wrap: wrap; font-size: var(--fs-fine); color: var(--ink-2); font-weight: 700; }
+.legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.lk { display: inline-grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); }
+.lk.q { background: var(--ap); color: var(--on-a); }
+.side { display: grid; gap: var(--space-4); min-width: 0; }
+.kv { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-sm); padding: var(--space-1) 0; }
+.kv span { color: var(--ink-3); }
+.ln { margin: 0 0 var(--space-3); font-size: var(--fs-fine); line-height: 1.6; color: var(--ink-2); }
+.roll { display: block; color: var(--ink-3); }
+.note, .empty-note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
+.tools { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+@media (max-width: 1100px) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
+</style>

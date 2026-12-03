@@ -129,7 +129,7 @@ export type DistrictId = 'hive' | 'ave42' | 'sakura' | 'crown' | 'oldport' | 'gl
 
 export interface District { id: DistrictId; name: string; price: number; security: string; style: string; x: number; y: number; blocks: string[] }
 
-export type FacilityKind = 'shop' | 'home' | 'clinic' | 'talk' | 'dungeon' | 'transit' | 'service'
+export type FacilityKind = 'shop' | 'home' | 'clinic' | 'talk' | 'transit' | 'service'
 
 export interface Facility {
   id: string
@@ -138,7 +138,7 @@ export interface Facility {
   kind: FacilityKind
   shopId?: string
   npcIds?: string[]
-  services?: Array<{ name: string; price?: number; action?: 'shop' | 'home' | 'dungeon' | 'talk' | 'rest' | 'transit' | 'garage' | 'mech' | 'clinic' | 'fixer' | 'cut' | 'dye' | 'none'; props?: Record<string, unknown> }>
+  services?: Array<{ name: string; price?: number; action?: 'shop' | 'home' | 'talk' | 'rest' | 'transit' | 'garage' | 'mech' | 'clinic' | 'fixer' | 'cut' | 'dye' | 'none'; props?: Record<string, unknown> }>
 }
 
 export interface Shop {

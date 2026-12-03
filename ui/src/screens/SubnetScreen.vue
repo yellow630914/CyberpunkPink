@@ -20,7 +20,8 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { curtainOptions } from '../lib/curtainView'
 import { pressE } from '../lib/here'
-import { LEGEND_ORDER, leaveSettlement, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
+import { siteMarkerLayout, withQuest } from '../lib/siteView'
+import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
 import type { Point } from '../data/types'
 
 /**
@@ -59,8 +60,11 @@ const goalId = computed(() => {
   const g = view.value?.goal
   return g?.at && grid.value && g.at.sheet === grid.value.sheet ? g.at.id : null
 })
+/** 這一層的任務標記（固定子網：引擎的 questMarkers；位置只照 marker 找，沒寫標在這一層掃描順序第一個 E） */
+const quest = computed(() => (view.value && sheet.value ? siteMarkerLayout(e.net.markers(), sheet.value.scan) : { cells: {}, unplaced: [] }))
 function cellView(x: number, y: number): CellView {
-  return grid.value && sheet.value ? cellOf(x, y, grid.value, sheet.value.markers, goalId.value) : { kind: 'void' }
+  const base: CellView = grid.value && sheet.value ? cellOf(x, y, grid.value, sheet.value.markers, goalId.value) : { kind: 'void' }
+  return withQuest(base, quest.value.cells[`${x},${y}`], fog(x, y))
 }
 function fog(x: number, y: number): FogState {
   return grid.value && sheet.value ? fogOf(x, y, grid.value, sheet.value.visible, patrolAts.value) : 'hidden'
@@ -127,6 +131,13 @@ const stages = computed(() => (view.value ? traceStages(view.value.trace.marks) 
 const traceColor = computed(() => (view.value?.trace.stage === 'located' || view.value?.trace.stage === 'alert' ? 'var(--hp)' : view.value?.trace.stage === 'suspect' ? 'var(--warn)' : 'var(--ram)'))
 const log = computed(() => e.state.reports.filter(r => (r.action ?? '').startsWith('netrun.') || ((r.action ?? '').startsWith('grid.') && !!r.outcome.summary)).slice(-8).reverse())
 const hereName = computed(() => view.value?.here.marker?.name ?? null)
+/** 固定子網的標頭（M6-net-maps）：名字、第幾張／共幾張，在路線上寫路上還剩幾層 */
+const fixed = computed(() => fixedHeadOf(view.value?.fixed ?? null))
+/** 沉溺區（M6-netrun-sink）：壓力條是每個人自己的沉溺，沒有追蹤度 */
+const sink = computed(() => (view.value ? sinkRows(view.value) : []))
+const isSink = computed(() => view.value?.pressure === 'sink')
+const unplug = computed(() => (view.value ? unplugLine(view.value.unplug) : null))
+const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
 </script>
 
 <template>
@@ -152,6 +163,11 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
           <LiveGo v-if="netHost" />
           <span class="rnd mono" data-round>探索回合 <b>{{ view.round }}</b></span>
         </div>
+        <div v-if="fixed" class="digh" data-fixed>
+          <b class="tag hot" data-fixed-name>{{ fixed.name }}</b>
+          <span class="tag" :class="{ warn: fixed.route }" data-fixed-where>{{ fixed.where }}</span>
+          <span v-if="fixed.text" class="note" data-fixed-text>{{ fixed.text }}</span>
+        </div>
         <div v-if="dig" class="digh" data-dig>
           <span class="tag" data-dig-facility>{{ e.contentName('net_facility', dig.facility) ?? dig.facility }}</span>
           <span class="tag" data-dig-visits>第 {{ dig.visits }} 次進來</span>
@@ -176,6 +192,13 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
           <div class="kv"><span>押金</span><b><MoneyTag kind="cash" :amount="maze.deposit" /></b></div>
           <div class="kv"><span>獎金</span><b data-maze-prize><MoneyTag kind="cash" :amount="maze.prize" />（照預估的評價）</b></div>
         </section>
+        <section v-else-if="isSink" class="panel cut pad" data-sink-panel>
+          <div class="trh"><b>沉溺</b><Hint title="沉溺">這一區沒有追蹤度，壓力是每個人自己的沉溺：進層、快感、倒下與拔線失敗都會往上。超過 100 還會再往上，拔線的 DC 跟著高。</Hint></div>
+          <div v-for="s in sink" :key="s.id" class="sk" :data-sink="s.id">
+            <div class="mn"><b>{{ s.name }}</b><span class="tag" :class="{ warn: s.over }" data-sink-value>{{ s.text }}</span><span class="tag" data-sink-dc>拔線 DC {{ s.dc }}</span></div>
+            <TrackBar :value="s.ratio" :max="100" color="var(--sink)" :height="10" />
+          </div>
+        </section>
         <section v-else class="panel cut pad" data-trace-panel>
           <div class="trh"><b>追蹤度</b><span class="tv mono" data-trace-value>{{ view.trace.value ?? '—' }}</span><span v-if="view.trace.stage" class="tag warn" data-trace-stage>{{ STAGE_NAME[view.trace.stage] }}</span>
             <Hint title="追蹤度">一座子網一條，往下一層不歸零。管理行動與下載會往上加，擦痕跡往下降。<template v-for="s in stages" :key="s.at"><br>{{ s.at }}　{{ s.text }}</template></Hint></div>
@@ -191,6 +214,7 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
           <p class="goal" data-goal>{{ view.goal.text }}</p>
           <div class="goalr"><span class="tag" :class="{ ok: view.goal.done }" data-goal-line>{{ goalLine(view) }}</span><span v-if="view.keys" class="tag">憑證 ×{{ view.keys }}</span></div>
           <div v-if="view.loot.length" class="loot" data-loot><span v-for="(l, i) in view.loot" :key="i" class="tag">{{ l.name }}<template v-if="l.qty > 1"> ×{{ l.qty }}</template></span></div>
+          <p v-for="(m, i) in questList" :key="i" class="note" data-quest-row :data-quest="m.quest"><span class="tag" :class="{ warn: m.status === 'urgent' }">{{ m.role === 'start' ? '開頭' : '回報' }}</span> {{ m.title }}</p>
           <p v-if="view.controls.length" class="note">接管了：{{ view.controls.map(c => c.name ?? c.id).join('、') }}</p>
         </section>
         <section class="panel cut pad" data-party>
@@ -214,6 +238,8 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
         <section class="panel cut pad">
           <p class="h">登出</p>
           <p v-if="view.logout.note" class="note" data-logout-note>{{ view.logout.note }}</p>
+          <p v-if="unplug" class="note" data-unplug-dc>{{ unplug }}</p>
+          <p v-if="view.unplug.block" class="blocking" data-unplug-block>{{ view.unplug.block }}</p>
           <div class="go left"><ReasonButton sm :reason="view.logout.block" data-logout @go="askLogout">登出</ReasonButton></div>
         </section>
         <section class="panel cut pad">
@@ -253,6 +279,7 @@ const hereName = computed(() => view.value?.here.marker?.name ?? null)
 .lk.tk { background: var(--hp); color: #fff; border-radius: 50%; }
 .side { display: grid; gap: var(--space-4); min-width: 0; }
 .trh { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); flex-wrap: wrap; }
+.sk { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
 .tv { font: 900 var(--fs-page) var(--mono); }
 .marks { display: flex; justify-content: space-between; font: 700 var(--fs-tiny) var(--mono); color: var(--ink-3); margin-top: var(--space-2); }
 .marks small { margin-left: var(--space-2); font-family: var(--font); }

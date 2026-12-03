@@ -175,3 +175,30 @@ export async function leaveSettlement(deps: { clear: () => void; go: (path: stri
   await deps.go('/')
   if (deps.diving) deps.openDive()
 }
+
+// ---- 固定子網、壓力條、拔線（M6-ui-sites；M6-net-maps、M6-netrun-sink 給畫面的欄位）----
+
+export interface FixedHead { name: string; where: string; text: string; route: boolean }
+
+/**
+ * 固定子網的標頭（netrunView.fixed）：名字、「第幾張／共幾張」，在路線上寫「路上（還剩幾層）」。
+ * 數字與名字全是引擎給的；不是固定子網是 null。
+ */
+export function fixedHeadOf(f: NetrunView['fixed']): FixedHead | null {
+  if (!f) return null
+  const where = f.route ? `路上（還剩 ${f.routeLeft} 層）` : f.floor !== null ? `第 ${f.floor} 張／共 ${f.floors} 張` : `共 ${f.floors} 張`
+  return { name: f.name, where, text: f.text, route: f.route }
+}
+
+/** 沉溺的字樣：超過 100 寫「100＋N」（引擎給 over100），否則照數字 */
+export const sinkText = (s: { value: number; over100: number }): string => (s.over100 > 0 ? `100＋${s.over100}` : String(s.value))
+
+export interface SinkRow { id: string; name: string; text: string; ratio: number; over: boolean; dc: number }
+
+/** 沉溺區每個人一條：長度只換算成 0～100%，數字、超出的部分與拔線 DC 都是引擎的 */
+export function sinkRows(view: Pick<NetrunView, 'sink'>): SinkRow[] {
+  return view.sink.map(s => ({ id: s.id, name: s.name, text: sinkText(s), ratio: Math.max(0, Math.min(100, s.value)), over: s.over100 > 0, dc: s.dc }))
+}
+
+/** 拔線的一句話：要過的 DC（引擎給；不用檢定是 null）；擋住的原因是另一行（unplug.block） */
+export const unplugLine = (u: NetrunView['unplug']): string | null => (u.dc !== null ? `拔線要過檢定，DC ${u.dc}（全隊最高的那一個）` : null)

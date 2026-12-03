@@ -49,7 +49,9 @@ const FAC_TYPES: Array<{ id: string; name: string; sleep?: { rate: number; cost:
 ]
 /** 有床位的舊設施（舊資料的 rest 服務裡睡一晚的那兩處）：種類換成有 sleep 的 */
 const SLEEP_TYPE: Record<string, string> = { noid: 'fac_inn', camp: 'fac_camp', divepod: 'fac_dive', qinghe: 'fac_clinic_reg', backalley: 'fac_black' }
-const typeOf = (f: Facility): string => SLEEP_TYPE[f.id] ?? MECH_FACILITY_TYPE[f.id] ?? BOARD_FACILITY_TYPE[f.id] ?? CRAFT_FACILITY_TYPE[f.id] ?? PARTS_FACILITY_TYPE[f.id] ?? AUCTION_FACILITY_TYPE[f.id] ?? `fac_${f.kind}`
+/** 通往要地與任務區域的設施（M6-ui-sites；入口寫在 data/demo/sites.ts）：種類是「地下入口」 */
+const ENTRANCE_FACILITY = new Set(['chute', 'elevator'])
+const typeOf = (f: Facility): string => (ENTRANCE_FACILITY.has(f.id) ? 'fac_dungeon' : null) ?? SLEEP_TYPE[f.id] ?? MECH_FACILITY_TYPE[f.id] ?? BOARD_FACILITY_TYPE[f.id] ?? CRAFT_FACILITY_TYPE[f.id] ?? PARTS_FACILITY_TYPE[f.id] ?? AUCTION_FACILITY_TYPE[f.id] ?? `fac_${f.kind}`
 
 /** 營業時間（示意）：酒吧與俱樂部夜裡開、商店與診所白天到晚上，其餘一直開。 */
 const DAY = ['morning', 'noon', 'afternoon', 'prime']

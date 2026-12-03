@@ -21,7 +21,7 @@ import { useUi } from '../stores/ui'
  * 狀態、能不能做、為什麼不能、命中率、花幾點、誰先動，都讀引擎（store 的 battle、battleOptions、netBattle）；這裡只管選行動與目標的流程、
  * 敵人的回合節奏、按鍵、紀錄、結算與換頁。不寫規則，不擲骰。
  * 內海與現實的差別來自引擎給的戰場資料（防火牆的字、卡片上有沒有生命）與 netBattle（檔位、追蹤度、管理行動）；這裡不看網址參數決定是哪一種。
- * 從子網、地下城、委託連過來：#/combat?enc=<遭遇的 id>&from=/dungeon。?fast=1 讓敵人的回合不等（測試用）。
+ * 從子網、地點、委託連過來：#/combat?enc=<遭遇的 id>&from=/site。?fast=1 讓敵人的回合不等（測試用）。
  */
 export interface BattleOpts {
   /** 打完回哪一頁 */

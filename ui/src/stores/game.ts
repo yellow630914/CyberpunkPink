@@ -35,7 +35,7 @@ export interface SaveShape {
   contracts?: unknown
   /** 舊存檔的假帳單（帳單搬進引擎之後不再使用；讀到就略過） */
   bills?: unknown
-  pending: PendingItem[]; guides: typeof START_GUIDES; dungeonSeed: number; vehicles?: string[]
+  pending: PendingItem[]; guides: typeof START_GUIDES; vehicles?: string[]
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
   media?: unknown
   /** 舊存檔的假機甲（機甲搬進引擎之後不再使用；讀到就略過）。wrecked 是被打爛的載具 id（載具還沒有搬進引擎） */
@@ -99,7 +99,6 @@ export const useGame = defineStore('game', () => {
   const vehicles = ref<string[]>(['veh_street:used'])
   const pending = ref<PendingItem[]>([])
   const guides = reactive(structuredClone(START_GUIDES))
-  const dungeonSeed = ref(1)
   /** 被打爛、開不走的載具 id（修車廠的「載具」一列可以拖車與修；機甲已經搬進引擎，不在這裡） */
   const wrecked = ref<string[]>(['veh_street'])
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
@@ -215,7 +214,7 @@ export const useGame = defineStore('game', () => {
       inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
       fame: { ...fame }, sexRecord: { ...sexRecord },
-      pending: pending.value, guides: { ...guides }, dungeonSeed: dungeonSeed.value, vehicles: vehicles.value, wrecked: wrecked.value,
+      pending: pending.value, guides: { ...guides }, vehicles: vehicles.value, wrecked: wrecked.value,
       dyes: { ...dyes },
     })) as SaveShape
   }
@@ -243,7 +242,6 @@ export const useGame = defineStore('game', () => {
     if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
     if (d.pending) pending.value = structuredClone(d.pending).filter((p) => p.id !== 'p_scoop')
     if (d.guides) Object.assign(guides, structuredClone(d.guides))
-    if (typeof d.dungeonSeed === 'number') dungeonSeed.value = d.dungeonSeed
     if (Array.isArray(d.vehicles)) vehicles.value = [...d.vehicles]
     // d.mech 是舊存檔的假機甲：機甲搬進引擎之後不再存在畫面的 store，讀到就略過
     if (Array.isArray(d.wrecked)) wrecked.value = [...d.wrecked]
@@ -283,7 +281,7 @@ export const useGame = defineStore('game', () => {
     day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
     timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
     advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, dungeonSeed, vehicles, wrecked, lastBattle, snapshots,
+    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, vehicles, wrecked, lastBattle, snapshots,
     dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { BattleRun, clone, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { BattleRun, clone, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -62,6 +62,8 @@ import type { RepairRow as NetRepairRow } from '@engine/src/features/netcombat'
 import { deckOf, deckView, equipDraft as deckEquipDraft, installDraft as deckInstallDraft, removeDraft as deckRemoveDraft, scriptsBlock as deckScriptsBlock, scriptsDraft as deckScriptsDraft, skinDraft as deckSkinDraft, deckExtOf } from '@engine/src/features/deck'
 import type { ConstructEntry, DeckView, ScriptEntry } from '@engine/src/features/deck'
 import type { NetBattleView } from '@engine/src/features/netcombat'
+import * as sitesFx from '@engine/src/features/sites'
+import type { AreaView, SiteView } from '@engine/src/features/sites'
 import { descend as netDescend, keptOf, logout as netLogout, netExt, netrunView, useNode as netUseNode } from '@engine/src/features/netrun'
 import { diveOptions, diveView, enter as diveEnter, exit as diveExit, go as diveGo } from '@engine/src/features/dive'
 import type { DiveOptions, DiveView } from '@engine/src/features/dive'
@@ -1230,7 +1232,8 @@ export const useEngine = defineStore('engine', () => {
   // ---- 子網（M3-ui-subnet）：全部轉接 features/netrun 與核心的格子；畫面不自己判斷（巡邏、陷阱、追蹤度、能不能做都是引擎的） ----
   /** 這一層看過的標記（名字、位置、種類、處理過了沒有）與視野半徑：畫面用它畫節點的圖示與打勾；沒看過的格子不給 */
   interface NetMarker { id: string; name: string; mark: string; kind: string; at: [number, number]; used: boolean }
-  interface NetSheet { sight: number; visible: Set<string>; markers: NetMarker[] }
+  /** scan：這一層所有標記（掃描順序，含沒看過的）；任務標記沒寫 marker 時標在第一個 E，位置只照這份找 */
+  interface NetSheet { sight: number; visible: Set<string>; markers: NetMarker[]; scan: Array<{ id: string; mark: string; at: [number, number] }> }
   const net = {
     /** 現在這一趟的畫面資料（引擎的 netrunView）；沒有在網內是 null */
     view: (): NetrunView | null => { void state.value; return netrunView(game.k, game.state) },
@@ -1248,7 +1251,13 @@ export const useEngine = defineStore('engine', () => {
       }))
       const visible = new Set<string>()
       for (const key of h.sheet.visibleFrom({ x: h.at.x, y: h.at.y }, sight)) visible.add(key)
-      return { sight, visible, markers }
+      return { sight, visible, markers, scan: sitesFx.markersScan(h.sheet.def).map((m) => ({ id: m.id, mark: m.mark, at: [m.at[0], m.at[1]] as [number, number] })) }
+    },
+    /** 這一層的任務標記（固定子網：引擎的 questMarkers，place 是 { net, floor }；不是固定子網的一趟沒有） */
+    markers: (): questFx.QuestMarker[] => {
+      void state.value
+      const p = placeOf(game.state)
+      return p && p.where === 'net' ? questFx.questMarkers(game.k, game.state, { net: p.id, floor: p.sheet }) : []
     },
     /** 隊員的化身：感載、餘韻與同步檔位上限（引擎的衍生數值與規則） */
     party: (): Array<{ id: string; name: string; load: [number, number]; afterglow: number; syncCap: string; me: boolean }> => {
@@ -1278,6 +1287,55 @@ export const useEngine = defineStore('engine', () => {
         if (w === null) throw e
         return w
       }
+    },
+  }
+
+  // ---- 要地與任務區域（M6-ui-sites）：全部轉接 features/sites 與核心的格子；看得到哪幾格、陷阱的 DC、藏貨、重擺、任務標記的位置都是引擎的，畫面只讀 ----
+  /** 這一層看過的標記（含處理過了沒有）與現在看得到的格子；視野半徑是引擎 gridView 的 sight（地圖預設與光線的回答） */
+  interface SiteMarkerRow { id: string; name: string; mark: string; kind: string | null; at: [number, number]; used: boolean }
+  interface SiteSheet { sight: number; visible: Set<string>; markers: SiteMarkerRow[]; scan: Array<{ id: string; mark: string; at: [number, number] }> }
+  /** 任務標記問引擎的 place：要地、任務區域、固定子網都只寫那一處與站的這一層（block 還是門外的街區，不給） */
+  const placeQuery = (): { site?: string; area?: string; net?: string; floor: string } | null => {
+    const p = placeOf(game.state)
+    if (!p) return null
+    return { [p.where]: p.id, floor: p.sheet } as { site?: string; area?: string; net?: string; floor: string }
+  }
+  const sites = {
+    /** 在要地裡：地點、第幾層、入口（引擎的 siteView）；不在是 null */
+    site: (): SiteView | null => { void state.value; return sitesFx.siteView(game.k, game.state) },
+    /** 在任務區域裡：區、第幾層、光線、視野、刷新、還沒處理的遭遇與藏貨（引擎的 areaView）；不在是 null */
+    area: (): AreaView | null => { void state.value; return sitesFx.areaView(game.k, game.state) },
+    /** 這一層的格子（看過的、站的位置、這一格能做的事）；不在要地或任務區域是 null */
+    grid: (): GridView | null => {
+      void state.value
+      return sitesFx.siteView(game.k, game.state) || sitesFx.areaView(game.k, game.state) ? game.gridView() : null
+    },
+    /** 這一層看過的標記與現在看得到的格子 */
+    sheet: (): SiteSheet | null => {
+      void state.value
+      const h = gridHere(game.k, game.state)
+      if (!h) return null
+      const sight = game.gridView()?.sight ?? sightOf(h.sheet.def)
+      const seen = (x: number, y: number): boolean => h.sheetState.seen[y]?.[x] === '1'
+      const defs = h.sheet.def.cells ?? []
+      const markers = defs.filter((m) => seen(m.at[0], m.at[1])).map((m): SiteMarkerRow => ({
+        id: m.id, name: m.name, mark: m.mark, kind: typeof m.kind === 'string' ? m.kind : null, at: [m.at[0], m.at[1]], used: h.sheetState.cells[`${m.at[0]},${m.at[1]}`]?.used === true,
+      }))
+      const visible = new Set<string>()
+      for (const key of h.sheet.visibleFrom({ x: h.at.x, y: h.at.y }, sight)) visible.add(key)
+      return { sight, visible, markers, scan: sitesFx.markersScan(h.sheet.def).map((m) => ({ id: m.id, mark: m.mark, at: [m.at[0], m.at[1]] as [number, number] })) }
+    },
+    /** 走（一個方向或一個目的地）；被擋下回傳引擎的原因 */
+    walk: (to: GridDir | [number, number]): { ok: boolean; reason?: string } => world.walk(to),
+    /** 做這一格列的事（sites.enter／leave／cross／area／exit／loot／rest）：引擎的 useHere；被擋下回傳引擎的原因 */
+    use: (id: string): Promise<ActOutcome> => commitDrafts(() => sitesFx.sitesFeature.useHere(game.k, game.state, id)),
+    /** 站在街上某個設施時，這裡的要地入口與灰掉的原因 */
+    entries: (): sitesFx.SiteEntryRow[] => { void state.value; return sitesFx.siteEntries(game.k, game.state) },
+    /** 這一層的任務標記（引擎的 questMarkers；位置只認 where.marker，沒寫就是這一層掃描順序第一個 E） */
+    markers: (): questFx.QuestMarker[] => {
+      void state.value
+      const q = placeQuery()
+      return q ? questFx.questMarkers(game.k, game.state, q) : []
     },
   }
 
@@ -2969,5 +3027,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
