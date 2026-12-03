@@ -98,7 +98,15 @@ describe('TEST_WORLD：帶著全部功能載入沒有錯', () => {
     // 例外：maze_rule——新手組要用假世界自己的比賽版構裝與甲板（資料的 kit 是空的），所以假世界帶一份小的（組別只有新手組、館方發甲板與構裝、一層一場遭遇）
     expect(Object.keys(TEST_WORLD.content).filter((kind) => kind.endsWith('_rule'))).toEqual(['maze_rule'])
     const k = createKernel(worldFeatures())
-    const rules = Object.fromEntries(Object.entries(CORE_PACK.content).filter(([kind]) => k.content.isOverridable(kind)))
+    const all = Object.fromEntries(Object.entries(CORE_PACK.content).filter(([kind]) => k.content.isOverridable(kind)))
+    // 資料的規則表裡引用「只有資料才有的敵人」的（M6-data-seams 把 M6_PACK 併回 CORE_PACK）：八個海域的 creatures、deep_rule 的首領 bosses。
+    // 假世界沒有 en_deep_*：海域整種拿掉、首領拿掉（其餘欄位照載）；makeWorldGame 走 worldFor，照問題句（deep_rule/default：、deep_sea/sea_1：）整筆濾掉
+    const { deep_sea: seas, ...rules } = all
+    expect(seas).toHaveLength(8)
+    rules.deep_rule = rules.deep_rule!.map((r) => {
+      const { bosses: _b, ...rest } = r as typeof r & { bosses?: unknown }
+      return rest as typeof r
+    })
     // 資料的設施種類帶勢力的好感門檻（素體教、蜜糖會、同人眾），假世界只有假勢力：引用不到的欄位拿掉（testkit 的 pruneUnknownFactions）
     const world = withoutSkills(testWorld())
     const known = new Set((world.content.faction ?? []).map((f) => f.id))

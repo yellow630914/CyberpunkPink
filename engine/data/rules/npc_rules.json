@@ -147,6 +147,48 @@
       "citizen": "street",
       "staff": "street",
       "runner": "runner"
+    },
+    "figure": {
+      "weights": {
+        "纖細": 30,
+        "勻稱": 45,
+        "豐腴": 25
+      },
+      "mods": [
+        {
+          "factions": [
+            "starbelle"
+          ],
+          "mult": {
+            "豐腴": 2
+          }
+        },
+        {
+          "factions": [
+            "tokko"
+          ],
+          "occupations": [
+            "舞者",
+            "人偶",
+            "偶像",
+            "特攻姬"
+          ],
+          "mult": {
+            "勻稱": 1.5
+          }
+        },
+        {
+          "occupations": [
+            "碼頭工",
+            "契約農工",
+            "車族",
+            "私兵"
+          ],
+          "exclude": [
+            "纖細"
+          ]
+        }
+      ]
     }
   }
 ]

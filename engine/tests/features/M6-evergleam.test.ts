@@ -14,7 +14,7 @@ import { diveFeature } from '../../src/features/dive'
 import { enemiesFeature } from '../../src/features/enemies'
 import {
   DEFAULT_EVERGLEAM, EVERGLEAM_ACTIONS, EVERGLEAM_CLOSED_TODAY, EVERGLEAM_DEFAULT_ZONES, EVERGLEAM_NOT_YET, EVERGLEAM_NO_ROAD, EVERGLEAM_SEDIMENT_EFFECT, EVERGLEAM_SPOT, doorOpen, enterBlock, evRules, evergleamFeature,
-  evergleamLinkOf as linkOf, closeLoss, evergleamRuleProblems, evergleamView, evergleamZoneProblems, foeRefOf, fragmentsAll, fragmentsOpen, lootDrops, pickLord, pickOriginFoe, pickReceptionist, readEvergleam, rollSediment, sourceAllowed, tagsOf, zoneOf,
+  EVERGLEAM_TOLL_BLOCK, evergleamLinkOf as linkOf, closeLoss, evergleamRuleProblems, evergleamView, stayLine, evergleamZoneProblems, foeRefOf, fragmentsAll, fragmentsOpen, lootDrops, pickLord, pickOriginFoe, pickReceptionist, readEvergleam, rollSediment, sourceAllowed, tagsOf, zoneOf,
 } from '../../src/features/evergleam'
 import { goLive, liveFeature, livePreview } from '../../src/features/live'
 import { descend, logout, netrunFeature, readRun, unplugPlan, useNode } from '../../src/features/netrun'
@@ -744,6 +744,25 @@ describe('歡迎回來廳：給（開場 +10% 生命、感載 −5、沉積多�
     y.commit(useNode(y.k, y.state, 'fight', yFoe.id))
     expect(y.state.actors.pc!.hp).toBe(20)
     expect([12, 12 - 2]).toContain(allies(y).find((u) => u.actor === 'pc')!.load!.now)
+  })
+
+  it('每一場都補（M6-data-seams 第 10 項；8.9 節「每場戰鬥開始」）：這一層第二場、第三場開戰時一樣全隊生命 +10%（上限內），每場的報告都有那一句', async () => {
+    const g = await atWelcome({ rule: DENSE })
+    const n = marks(g, 'f').length
+    expect(n).toBeGreaterThanOrEqual(2)
+    let fights = 0
+    for (let i = 0; i < n; i++) {
+      const m = marks(g, 'f')[i]!
+      if (netExt(g).foes[g.state.maps.at!.sheet]?.[m.id]?.done) continue
+      const foe = approach(g, i)
+      addTrack(g, 'hp', 20 - g.state.actors.pc!.hp)
+      const rs = g.commit(useNode(g.k, g.state, 'fight', foe.id))
+      expect(g.state.actors.pc!.hp, `第 ${fights + 1} 場`).toBe(24)
+      expect(rs.map((r) => r.outcome.summary).join('')).toContain('全隊生命 +10%')
+      expect(await finish(g)).toBe('win')
+      fights += 1
+    }
+    expect(fights).toBeGreaterThanOrEqual(2)
   })
 
   it('生命補到上限為止（只差 1 點就只補 1 點）', async () => {
@@ -1501,6 +1520,36 @@ describe('evergleamView', () => {
     await winLayer(g)
     expect(evergleamView(g.k, g.state).toll.length).toBeGreaterThanOrEqual(5)
     expect(evergleamView(g.k, g.state).toll[0]).toEqual({ item: run(g).toll![0]!.item, name: expect.any(String) })
+  })
+
+  it('tollBlock（M6-data-seams 第 9 項）：沒有帳是 null；這一層有帳時是往下一層那一刻被擋下的同一句；結清之後回到 null；不在園裡是 null', async () => {
+    expect(evergleamView(rig().k, rig().state).tollBlock).toBeNull()
+    const g = await (async () => {
+      const x = rigIn({ rule: NOSTEP })
+      await reach(x, 2)
+      return x
+    })()
+    expect(evergleamView(g.k, g.state).tollBlock).toBeNull()
+    await winLayer(g)
+    for (let i = 0; i < 4 && key(at(g)) !== key(gateCell(g)); i++) walk(g, gateCell(g))
+    const v = evergleamView(g.k, g.state)
+    expect(v.toll.length).toBeGreaterThan(0)
+    expect(v.tollBlock).toBe(EVERGLEAM_TOLL_BLOCK)
+    expect(reasonOf(() => g.commit(descend(g.k, g.state)))).toBe(v.tollBlock)
+    while (run(g).toll?.length) use(g, 'evergleam.toll:sink')
+    expect(evergleamView(g.k, g.state).tollBlock).toBeNull()
+  })
+
+  it('stayLine（M6-data-seams 第 9 項）：留一會兒的完整說明照規則表 stay；園區那一層多一句傾向，前庭沒有；沒有傾向的功能也沒有；不在園裡是 null', async () => {
+    expect(evergleamView(rig().k, rig().state).stayLine).toBeNull()
+    const g = rigIn()
+    expect(evergleamView(g.k, g.state).stayLine).toBe('在休息室多留一會兒：每個人生命全滿、散掉一個負面狀況、沉溺 +2。每一層只能留一次。')
+    await reach(g, 2)
+    expect(evergleamView(g.k, g.state).stayLine).toBe('在休息室多留一會兒：每個人生命全滿、散掉一個負面狀況、沉溺 +2；在園區裡，這個園區那一軸的傾向會長一點。每一層只能留一次。')
+    const n = rigIn({ noTendency: true, rule: { stay: { sink: 3 } } })
+    await reach(n, 2)
+    expect(evergleamView(n.k, n.state).stayLine).toBe('在休息室多留一會兒：每個人生命全滿、散掉一個負面狀況、沉溺 +3。每一層只能留一次。')
+    expect(stayLine(g.k, { stay: { sink: 0, tendency: 0, clear: [] } }, 'welcome')).toBe('在休息室多留一會兒：每個人生命全滿。每一層只能留一次。')
   })
 
   it('每換一層接一份 evergleam.layer 的報告說這一層的給與取', async () => {

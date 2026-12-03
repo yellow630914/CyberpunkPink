@@ -18,7 +18,7 @@ import { ActionBlocked, clone, countItem, deriveRng, effectCtx, gridHere, isReco
 import { doorUses, enterBlock as doorEnterBlock } from './doors'
 import type { EndHow, EvRun, EvState, Zone } from './model'
 import {
-  ACTIONS, ACT_NETRUN, BUSY, DAY_MINUTES, ORIGIN, OWNER, TAG_KIND, TENDENCY_EFFECT, USES, YARD, axisOf, conditionId, evAfter, evRules, evergleamChange, isZone, itemName,
+  ACTIONS, ACT_NETRUN, BUSY, DAY_MINUTES, ORIGIN, OWNER, TAG_KIND, TENDENCY_EFFECT, TOLL_BLOCK, USES, YARD, axisOf, conditionId, evAfter, evRules, evergleamChange, isZone, itemName,
   nameOf, partyIds, readEvergleam, zoneAtLayer, zoneAxis, zoneName, zoneOf,
 } from './model'
 import { guardsDone, layerIndexOf, netOf, placedLord } from './net'

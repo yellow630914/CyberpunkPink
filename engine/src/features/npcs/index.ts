@@ -36,7 +36,7 @@ import {
   affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
 } from './model'
 
-export { genEntryOf, genId, generateNpc, planRoster } from './generate'
+export { FIGURES, figureWeights, genEntryOf, genId, generateNpc, planRoster } from './generate'
 export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
 export type { DescView } from './desc'
 export { DEFAULT_REL_TAGS, REL_TAG_KIND, confirmRel, dismissRel, isLover, relPending, relTagOf, relTags, setRel, setRelBlock } from './rel'
@@ -65,10 +65,10 @@ export { compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, me
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
-  affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, stageIndex, stateOn, whereIs,
+  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryWhere, NewsItem, RelPending } from './model'
-export type { Axis, BridgeParam, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
+export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)

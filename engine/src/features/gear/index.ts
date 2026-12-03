@@ -33,6 +33,7 @@ import { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from '
 
 export { equip, equipBlock, unequip } from './equip'
 export { QUICK_CATEGORIES, quickBlock } from './quick'
+export { quickFor } from './battle'
 export type { BlueprintEntry, Gear, PartEntry } from './model'
 export { ACCESSORY_SLOTS, CARRY_SLOTS, QUICK_BASE, QUICK_MAX, WEAR_SLOTS, gearOf, quickCapacity } from './model'
 export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, weaponOf } from './numbers'

@@ -1,8 +1,8 @@
 // L6 功能 evergleam 給畫面的：現在第幾層、園區的名字、給與取的一句說明、這一層的帳、出口鈴、每個人的沉溺。唯讀。
 
 import type { GameState, Kernel } from '../../core'
-import type { Zone, ZoneGive, ZoneTake } from './model'
-import { ORIGIN, YARD, evRules, itemName, nameOf, partyIds, readEvergleam, zoneAtLayer, zoneName, zoneOf } from './model'
+import type { EvRules, Zone, ZoneGive, ZoneTake } from './model'
+import { ORIGIN, TENDENCY_EFFECT, TOLL_BLOCK, YARD, evRules, itemName, nameOf, partyIds, readEvergleam, zoneAtLayer, zoneName, zoneOf } from './model'
 import type { EvLast } from './model'
 import { layerIndexOf, netOf } from './net'
 
@@ -27,6 +27,17 @@ export function zoneLine(k: Pick<Kernel, 'content'>, zone: string | null): strin
   return `${zoneName(k, z.id)}：給——${give.length ? give.join('、') : '沒有'}；取——${take.length ? take.join('、') : '沒有'}。`
 }
 
+/**
+ * 休息室「留一會兒」的完整說明（給畫面照抄；M6-data-seams 第 9 項）：做的事照規則表 stay（trip.ts 的 stayDraft 照同一份數字做）。
+ * zone 是這一層的園區（前庭與原點是 null）：園區那一層、有人註冊傾向的效果、stay.tendency 大於 0 才多一句傾向。
+ */
+export function stayLine(k: Pick<Kernel, 'effects'>, rules: Pick<EvRules, 'stay'>, zone: Zone | null): string {
+  const s = rules.stay
+  const does = ['每個人生命全滿', ...(s.clear.length ? ['散掉一個負面狀況'] : []), ...(s.sink > 0 ? [`沉溺 +${s.sink}`] : [])]
+  const grow = zone && s.tendency > 0 && k.effects.has(TENDENCY_EFFECT) ? '；在園區裡，這個園區那一軸的傾向會長一點' : ''
+  return `在休息室多留一會兒：${does.join('、')}${grow}。每一層只能留一次。`
+}
+
 export interface EvergleamView {
   active: boolean
   /** 現在第幾層（1～4）；不在園裡是 null */
@@ -40,6 +51,10 @@ export interface EvergleamView {
   line: string | null
   /** 這一層還沒結清的帳 */
   toll: Array<{ item: string; name: string }>
+  /** 帳沒結清時「往下一層」被擋下的原因（和往下一層那一刻丟的同一句）；沒有帳、不在園裡是 null（M6-data-seams） */
+  tollBlock: string | null
+  /** 休息室「留一會兒」的完整說明（stayLine）；不在園裡是 null（M6-data-seams） */
+  stayLine: string | null
   /** 這一層有沒有出口鈴 */
   bell: boolean
   /** 有出口鈴的層 */
@@ -66,7 +81,7 @@ export function evergleamView(k: Kernel, state: GameState): EvergleamView {
   const run = s.run
   const rules = evRules(k)
   const sinks = partyIds(state).map((id) => ({ id, name: nameOf(state, id), sink: state.actors[id]!.sink }))
-  if (!run) return { active: false, layer: null, layerName: null, zone: null, zones: [], line: null, toll: [], bell: false, bells: [], boss_tag: null, sinks, last: s.last ?? null }
+  if (!run) return { active: false, layer: null, layerName: null, zone: null, zones: [], line: null, toll: [], tollBlock: null, stayLine: null, bell: false, bells: [], boss_tag: null, sinks, last: s.last ?? null }
   const layer = layerNow(state, run)
   const zone = zoneAtLayer(run, layer)
   const base = rules.layers[layer - 1]?.name ?? `第 ${layer} 層`
@@ -74,6 +89,8 @@ export function evergleamView(k: Kernel, state: GameState): EvergleamView {
     active: true, layer, layerName: zone ? zoneName(k, zone) : base, zone, zones: run.zones.map((id) => ({ id, name: zoneName(k, id) })),
     line: zone ? zoneLine(k, zone) : layer === YARD ? '前庭：規則最輕，沒有給也沒有取。' : layer === ORIGIN ? '原點：沒有給也沒有取，只有接待員在等。' : null,
     toll: (run.toll ?? []).map((t) => ({ item: t.item, name: itemName(k, t.item) })),
+    tollBlock: run.toll?.length ? TOLL_BLOCK : null,
+    stayLine: stayLine(k, rules, zone),
     bell: run.bells.includes(layer), bells: [...run.bells], boss_tag: run.boss_tag ?? null, sinks, last: null,
   }
 }

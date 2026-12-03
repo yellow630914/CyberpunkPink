@@ -29,7 +29,7 @@ import { registerSediment } from './sediment'
 import { afterReport, beforeReport, closeLoss, finishRequest, onActivityEnd, roundSink, usesOf, useHere } from './trip'
 import { layerNow } from './view'
 
-export { evergleamView, zoneLine } from './view'
+export { evergleamView, stayLine, zoneLine } from './view'
 export type { EvergleamView } from './view'
 export { doorOpen, doorUses, doorZoneOf, enterBlock, inColony, ownsTagOfAxis, rogueOfAxis, colonyDoorRules } from './doors'
 export type { DoorOpen } from './doors'
@@ -41,7 +41,7 @@ export type { BattleLink as EvergleamBattleLink } from './battle'
 export {
   ACTIONS as EVERGLEAM_ACTIONS, ATTACKED as EVERGLEAM_ATTACKED, AXES as EVERGLEAM_AXES, CLOSED_TODAY as EVERGLEAM_CLOSED_TODAY, DEFAULT_EVERGLEAM, DEFAULT_REGION as EVERGLEAM_DEFAULT_REGION,
   DEFAULT_ZONES as EVERGLEAM_DEFAULT_ZONES, EXT as EVERGLEAM_EXT, NOT_YET as EVERGLEAM_NOT_YET, NO_ROAD as EVERGLEAM_NO_ROAD, OWNER as EVERGLEAM_OWNER, RULE_KIND as EVERGLEAM_RULE_KIND,
-  SEDIMENT_EFFECT as EVERGLEAM_SEDIMENT_EFFECT, SPOT as EVERGLEAM_SPOT, USES as EVERGLEAM_USES, ZONES as EVERGLEAM_ZONES, ZONE_AXIS as EVERGLEAM_ZONE_AXIS, ZONE_KIND as EVERGLEAM_ZONE_KIND,
+  SEDIMENT_EFFECT as EVERGLEAM_SEDIMENT_EFFECT, SPOT as EVERGLEAM_SPOT, TOLL_BLOCK as EVERGLEAM_TOLL_BLOCK, USES as EVERGLEAM_USES, ZONES as EVERGLEAM_ZONES, ZONE_AXIS as EVERGLEAM_ZONE_AXIS, ZONE_KIND as EVERGLEAM_ZONE_KIND,
   ZONE_NAME as EVERGLEAM_ZONE_NAME, evAfter as evergleamAfter, evRules, evergleamChange, readEvergleam, ruleProblems as evergleamRuleProblems, zoneAtLayer, zoneAxis, zoneName, zoneOf, zoneProblems as evergleamZoneProblems,
 } from './model'
 export type { EndHow as EvergleamEndHow, EvLast, EvRules, EvRun, EvState, EvZone, SedimentRow, Zone as EvergleamZone, ZoneGive, ZoneTake } from './model'

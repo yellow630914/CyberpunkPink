@@ -112,7 +112,9 @@ describe('M6-data-rules：深海、永晝園碎片、渡口（內容）', () => 
     }
     const stall = g.k.content.get<Row>('event', 'nt_colony_stall')!
     expect(stall.triggers).toEqual(['colony_stall'])
-    expect(g.k.content.get<Row>('event', 'cm_net_trace60')!.where).toEqual({ trace: '60' })
+    // where 認數字與布林（M6-data-seams 第 3 項）：門檻寫數字、流竄 AI 路過寫 passing_ai: true
+    expect(g.k.content.get<Row>('event', 'cm_net_trace60')!.where).toEqual({ trace: 60 })
+    expect(g.k.content.get<Row>('event', 'nt_deep_passing_ai')!.where).toEqual({ passing_ai: true })
     expect(g.k.content.has('npc_life', 'nl_poached')).toBe(true)
     // 渡口的攤子要有人回答（colony 的 stallResponds 讀 triggers 含 colony_stall）
     expect(g.k.content.get<Row>('event', 'nt_atoll_white_lace')!.requires).toBeUndefined()

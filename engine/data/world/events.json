@@ -194,7 +194,11 @@
         "id": "bluff",
         "text": "冒充管理員騙她開門。",
         "outcomes": {
-          "success": [],
+          "success": [
+            {
+              "kind": "net_descend"
+            }
+          ],
           "fail": [
             {
               "kind": "fight",
@@ -325,7 +329,7 @@
       "trace"
     ],
     "where": {
-      "trace": "30"
+      "trace": 30
     },
     "requires": {
       "kind": "trace",
@@ -370,7 +374,11 @@
         "id": "rush",
         "text": "加快腳步，趕在牠到之前過閘門。",
         "outcomes": {
-          "success": [],
+          "success": [
+            {
+              "kind": "net_descend"
+            }
+          ],
           "fail": [
             {
               "kind": "trace",
@@ -393,6 +401,9 @@
               "kind": "hostility",
               "key": "$faction",
               "amount": 2
+            },
+            {
+              "kind": "net_logout"
             }
           ]
         }
@@ -406,7 +417,7 @@
       "trace"
     ],
     "where": {
-      "trace": "60"
+      "trace": 60
     },
     "requires": {
       "kind": "trace",
@@ -495,6 +506,9 @@
               "kind": "hostility",
               "key": "$faction",
               "amount": 3
+            },
+            {
+              "kind": "net_logout"
             }
           ]
         }
@@ -508,7 +522,7 @@
       "trace"
     ],
     "where": {
-      "trace": "90"
+      "trace": 90
     },
     "requires": {
       "kind": "trace",
@@ -534,6 +548,9 @@
               "kind": "hostility",
               "key": "$faction",
               "amount": 5
+            },
+            {
+              "kind": "net_logout"
             }
           ]
         },
@@ -565,6 +582,9 @@
               "kind": "hostility",
               "key": "$faction",
               "amount": 5
+            },
+            {
+              "kind": "net_logout"
             }
           ]
         }
@@ -629,7 +649,7 @@
       "deep_sea"
     ],
     "where": {
-      "state": "passing_ai"
+      "passing_ai": true
     },
     "category": "rumor",
     "weight": 3,
