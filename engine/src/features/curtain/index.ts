@@ -49,7 +49,7 @@ import { feeLine, feeSettled } from './member'
 import { afterReport } from './after'
 import { onBattleEnd, onBattleStart, onDefeatAccepted, onRound, onSceneEnd } from './battle'
 import { onLiveOpened } from './live'
-import { boardDrafts } from './board'
+import { boardBefore, boardDrafts } from './board'
 import { ctxOf } from './ctx'
 import { foeRefExtra } from './culture'
 import { gigTick, onReplayEnd, tabLine } from './fall'
@@ -218,7 +218,7 @@ export const curtainFeature: Feature = {
       const d = gigTick(k, state, to)
       return d ? [d] : undefined
     })
-    // 檔期榜（M5-curtain-board）：週一 06:00 結剛結束的那一週（順序 12：帳單 10、頻道 11 之後）；沒上場、沒有會員證、停權的不出報告
+    // 檔期榜（M5-curtain-board）：週一 06:00 結剛結束的那一週；沒上場、沒有會員證、停權的不出報告。會費沒付成就會停權的那一週，變更等帳單結完在 report.before 接（board.ts 檔頭）
     k.hooks.on('time.passed', OWNER, ({ state, from, to }) => {
       const last = state.reports[state.reports.length - 1]
       if (!last || last.rewind) return undefined
@@ -226,8 +226,10 @@ export const curtainFeature: Feature = {
       return drafts.length > 0 ? drafts : undefined
     }, 12)
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
+
     // 內場直播一開播就記上「這一趟開過內場直播」（之後馬上提早收播也還算）：看開播那一份報告的那一拍 live.go 帶的館是 curtain（M5-live-houses；不 import live）
     k.hooks.on('report.before', OWNER, ({ state, draft }) => onLiveOpened(state, draft))
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => boardBefore(k, state, draft))
     // 節點能做的事（遭遇、點單、賞箱、條文、近道、獎品室）
     k.grid.usesOf(OWNER, (g, marker) => {
       const c = ctxOf(k, g.state)

@@ -38,8 +38,8 @@ export const restFeature: Feature = {
 
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
-    // 睡一覺的回復率再加幾個百分點：基礎 0，home 的舒適度與 M4 的藥（被動效果）加 provider
-    k.stats.defineStat({ id: SLEEP_RECOVER_PCT, owner: OWNER, name: '睡眠回復加成（百分點）', base: () => 0, min: 0, max: 100 })
+    // 睡一覺的回復率再加幾個百分點（可以是負的，最低 −50；使用者 2026-12-03）：基礎 0，M4 的藥（被動效果、成癮的懲罰）加 provider；home 的舒適度走掛點 rest.sleep_bonus
+    k.stats.defineStat({ id: SLEEP_RECOVER_PCT, owner: OWNER, name: '睡眠回復加成（百分點）', base: () => 0, min: -50, max: 100 })
 
     // ---- 條件 ----
     k.conditions.register<Condition & { hours: number }>({

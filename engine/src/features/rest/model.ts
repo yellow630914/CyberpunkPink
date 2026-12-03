@@ -16,7 +16,7 @@ export const OWNER = 'rest'
 export const EXT = 'rest'
 export const RULE_KIND = 'rest_rule'
 export const BLOCK_KIND = 'block'
-/** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0；藥的被動效果加 provider；家的舒適度走掛點 rest.sleep_bonus，因為它要看這一覺睡在哪） */
+/** 衍生數值：睡一覺的回復率再加這麼多個百分點（基礎 0，−50～100；藥的被動效果加 provider；家的舒適度走掛點 rest.sleep_bonus，因為它要看這一覺睡在哪） */
 export const SLEEP_RECOVER_PCT = 'sleep_recover_pct'
 export const FACILITY_TYPE_KIND = 'facility_type'
 export type Pool = 'cred' | 'cash'

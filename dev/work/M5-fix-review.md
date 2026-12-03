@@ -88,6 +88,8 @@
     - live：宿主結束時收播要有 `live.end` 那一拍（`ActivityEndReturn.beats` 核心已經支援，`live` 的宿主結束處理函式回傳它）；`Settled`（`live/settle.ts`）加 `goals: Array<{ text: string; done: boolean }>`；`engine/data/event_scopes.json`（資料）加 `live` 範圍（M5-data-rules 沒補；EVENTS 3.1 補 `live` 觸發點的範圍）。
     - 每個欄位至少一條測試（有值、沒有值）。**做不到的（例如要大改核心才給得出來）列在回報，不硬做。**
 
+**乙組做完了**（cpp-feature，2026-12-03）：第 1～14 項與 M5-fix-bugs 的 B044、B047、B048、B070、B071 都做了；第 14 項 view 欄位有幾條沒做（事件機率、對手步驟標籤、`reserve`／`passives` 的 need／out 細節、commission 匯出 `FaceSetup`、`MoveView` 新欄位），原因與細節見乙組回報與 ADR 0020「實作補記：M5 收尾修正批・乙組」；使用者 2026-12-03 的補充裁決（最後一場輸了對手勢力也 +3、假料不能當保命符、自有串流伺服器＝串流類設備、欠薪不給加成）已照做。
+
 ### 丙組：家園、派工、簾後館
 
 1. **⑥ 頻道編制、店長、派工互斥**（使用者裁決⑥；MEDIA 4.5 節、DOWNTIME 4.3 與 7.11 節、FIXER 第 7 節：「一個人一週只做一件事」；原因「他已經在 ○○ 忙了。」，○○ 是那件事）。用甲組第 13 項的 `busy` 的 `by`／`note`：

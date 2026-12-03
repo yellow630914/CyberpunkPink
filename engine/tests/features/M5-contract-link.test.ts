@@ -256,11 +256,13 @@ describe('home.people：住在據點的契約人', () => {
     expect(ask(g, 'home.people', { state: g.state }).find((r) => r.owner === 'contract')!.result).toHaveLength(2)
   })
 
-  it('staff_job 沒有這一筆就不帶 job', () => {
+  it('staff_job 沒有這個 id 就不帶 job；內建的 maid 登記在 k.content，資料包沒寫 staff_job 也認得（M5 收尾修正批：丙 2）', () => {
     const g = inHome({ pack: PACK((c) => { delete c.staff_job }) })
     hold(g, 'n_bo')
+    hold(g, 'n_di')
     adjust(g, 'n_bo', { home: 'base', job: 'maid' })
-    expect(homePeopleAnswer(g.k, g.state)).toEqual([{ owner: 'contract', npc: 'n_bo', kind: 'contract' }])
+    adjust(g, 'n_di', { home: 'base', job: 'no_such_job' })
+    expect(homePeopleAnswer(g.k, g.state)).toEqual([{ owner: 'contract', npc: 'n_bo', kind: 'contract', job: 'maid' }, { owner: 'contract', npc: 'n_di', kind: 'contract' }])
   })
 
   it('住處設成據點：peopleView 多一個 contract 的住戶、佔住戶上限與一張床；改回 own 之後不在；home 的狀態裡從頭到尾沒有他', () => {

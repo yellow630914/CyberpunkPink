@@ -10,10 +10,10 @@
 // 讀別人的東西只經由條件、衍生數值、量表、效果、k.content；不 import 別的功能，不讀別人的 state.ext。
 
 import type { Change, CheckRoll, Condition, ContentEntry, ConditionCtx, Degree, Effect, GameState, Kernel, ReportDraft, ReportTrigger, RollPart, TimelineBeat } from '../../core'
-import { ActionBlocked, checkParts, computeDegree, dcFor, deriveRng, effectCtx, formatAmount, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
+import { ActionBlocked, busyBy, checkParts, computeDegree, dcFor, deriveRng, effectCtx, formatAmount, makeCheck, rollCheck, tagsAllowed, toMinutes } from '../../core'
 import { askCondition, nameOf } from './lodge'
 import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
-import { POOL_NAME, basesHere, isText, mainBase, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
+import { POOL_NAME, basesHere, isText, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
 import { hireBlock } from './staff'
 import { gateChanges, onShopSheet, shopSheetOf } from './shopGate'
@@ -29,6 +29,10 @@ type Cx = Pick<Kernel, 'content'>
 const ABSENT = ['busy', 'injured', 'lying_low', 'arrested', 'recovering'] as const
 const UNAVAILABLE = ['injured', 'lying_low', 'arrested', 'recovering'] as const
 const MANAGER_JOB = 'manager'
+/** 名冊上的人當店長時，身上 busy 的 by 與 note（給玩家看的「在忙什麼」；別的功能的原因句會引用：「鮑已經在店面的店長忙了。」）。 */
+export const SHOP_BUSY_BY = 'home'
+export const SHOP_BUSY_NOTE = '店面的店長'
+const busyChange = (id: string): Change => ({ op: 'actor.condition', id, condition: 'busy', by: SHOP_BUSY_BY, note: SHOP_BUSY_NOTE })
 const POLICE = 'police'
 
 const hasCond = (state: Pick<GameState, 'actors' | 'time'>, id: string, cond: string): boolean => {
@@ -141,8 +145,14 @@ function rosterBlock(k: Kernel, state: GameState, b: Base, kind: ShopKindEntry, 
   }
   if (!mine) {
     for (const c of ABSENT) {
+      if (c === 'busy') {
+        // 一個人一週只做一件事（MEDIA 4.5、DOWNTIME 7.11）：別的功能放的 busy 寫了 note 就說他在忙什麼；自己放的（by 是 home）不算擋自己
+        const info = busyBy(state, npc, nowOf(state))
+        if (!info || info.by === SHOP_BUSY_BY) continue
+        return info.note ? `${name}已經在${info.note}忙了。` : `${name}正在忙別的事，現在沒空。`
+      }
       if (!hasCond(state, npc, c)) continue
-      return c === 'busy' ? `${name}正在忙別的事，現在沒空。` : `${name}現在狀況不好（${c}），顧不了店。`
+      return `${name}現在狀況不好（${c}），顧不了店。`
     }
   }
   if (kind.manager) {
@@ -217,7 +227,7 @@ export function setManager(k: Kernel, state: GameState, o: ManagerOpts): ReportD
     if (prev !== o.npc) releasePrev()
     dropHired()
     row.manager = o.npc
-    changes.push({ op: 'actor.condition', id: o.npc, condition: 'busy' })
+    changes.push(busyChange(o.npc))
     result = 'roster'
     data.npc = o.npc
     lines.unshift(`${nameOf(state, o.npc)}當了${placeOf(k, hb)}的${kind.name}店長，這一週起他在店裡幫你（算派出去了，叫不出來）。`)
@@ -601,7 +611,7 @@ export function shopSettled(k: Kernel, state: GameState, week: number, lines: Se
       if (dropManager) delete row.manager
     })
     // 名冊上的店長每週一重新給 busy（away 沒裝、或別的功能拿掉了也補回去）
-    if (!dropManager && mgrNpc && state.actors[mgrNpc]) changes.push({ op: 'actor.condition', id: mgrNpc, condition: 'busy' })
+    if (!dropManager && mgrNpc && state.actors[mgrNpc]) changes.push(busyChange(mgrNpc))
     if (!plan.operating || unpaid || !kind) continue
     // 附帶
     const who = { pc: state.pc ?? undefined, manager: !dropManager ? mgrNpc : undefined, guest: guestOf(state, `shop.weekly/${b.id}/${week}`) }

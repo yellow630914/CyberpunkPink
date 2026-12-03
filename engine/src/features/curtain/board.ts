@@ -1,18 +1,17 @@
 // L6 功能 curtain 的檔期榜與月榜（CYBERSPACE 8.8 節「檔期榜」；dev/work/M5-curtain-board.md；V60 暫定；M4 對帳留下的 P57）。
 //
-// 每週一 06:00（time.passed，順序 12：帳單 10、頻道 11 之後）：剛結束的那一週，有會員證（沒停權）、`week.index` 對得上、`week.runs` 不是空的，才結。
-//   自己的數字是 `week.tips`（內場直播的加倍已經在裡面）；別隊由模擬補上：每一隊照固定亂數（存檔種子＋週次＋隊的編號，不推進游標）擲場數（board.runs）、
-//   每一場擲一個場熱（board.heat），那一場的打賞＝這個席次的破關獎金 × tipsRatio(場熱)，合計是那一隊這一週的打賞。同一個存檔、同一週問幾次都一樣。
-//   名次：自己和別隊由高到低排，同分玩家排前面；前 board.top 名各拿一份獎金（這個席次的破關獎金，進現金，和一趟的結算同一個口袋）。
-//   月榜：每 board.month_weeks 週一段（從第一次上榜那一週起算），這幾週自己的與每一隊的打賞各自加總；一段結束時玩家在前三名：席次升一級（不經面談、不看信譽，
-//   破關次數歸零）；已經是最高席次的不升，改給一份獎金。一段在它的最後一週結算時就結；那一週沒上場的話，等下一次結算到的那一週開頭才補結。
+// 每週一 06:00：剛結束的那一週，有會員證（沒停權）、`week.index` 對得上、`week.runs` 不是空的，才結。
+//   什麼時候結（M5 收尾修正批）：time.passed 的處理函式看到的是帳單結算之前的狀態，會費沒付成而停權（bill.settled 才寫 suspended）的那個週一會看不到。
+//   所以「這個週一會費沒付成就會停權」（會費逾期週數到了 fee_grace_weeks）的那一週，報告只帶文字、不帶變更，並在 report.before（帳單那一份已經提交之後的狀態）重算：
+//   還是會員、沒停權就把變更接上去（boardBefore）；停權了就不上榜、沒有獎金，報告補一句。其餘的週不受影響。同一週不會結兩次（board.weeks 已經有這一週就略過）。
 // 一次跨好幾個週一各算一次；但自己的紀錄（week）只有一週，所以只有對得上的那一週會出報告，其餘因為沒上場不出。
 //
 // 別隊沒有任何內容：只有代號與一個數字。狀態 state.ext.curtain.board 只由這裡經 curtain.patch 寫（會員的席次也是 curtain.patch 的 promote）。
 
 import type { Change, GameState, GameTime, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { Rng, clone, formatAmount, hash32, toMinutes, weeklyCrossings } from '../../core'
+import { Rng, clone, formatAmount, hash32, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import { tipsRatio } from './heat'
+import { feeLine } from './member'
 import type { BoardMonth, BoardState, BoardWeek, CurtainRules, TierId } from './model'
 import { TIER_IDS, curtainRules, nowOf, readCurtain, tierIndex, tierOf, weekIndexOf } from './model'
 import { patch } from './patch'
@@ -102,6 +101,8 @@ export function settleWeek(k: Kernel, state: GameState, endedWeek: number): Repo
   if (!tierDef) return null
   const mw = rules.board.month_weeks
   const board: BoardState = cur.board ?? { weeks: [] }
+  // 同一週不結兩次（榜在帳單之後結，兩條路都可能碰到同一週）
+  if (board.weeks.some((x) => x.index === endedWeek)) return null
 
   const rivals = rivalsOf(state, rules, endedWeek, m.tier)
   const rows = rankRows(week.tips, rivals)
@@ -170,6 +171,21 @@ export function settleWeek(k: Kernel, state: GameState, endedWeek: number): Repo
   }
 }
 
+/** 草稿的第一拍帶的記號：這份報告的變更要在 report.before 用帳單結完之後的狀態重算。 */
+const MARK = 'curtain.board'
+
+/**
+ * 這個週一會費沒付成就會停權嗎（帳單功能在、現在有會費這一項、人不在副本裡〔帳單先記著、不結〕，而且逾期週數到了 fee_grace_weeks）：
+ * 是的話榜要看帳單結完的樣子（停權的人不上榜）。
+ */
+function suspendRisk(k: Kernel, state: GameState, mark: number): boolean {
+  const m = readCurtain(state).member
+  if (!m || m.suspended || !k.content.hasKind('bill_rule') || feeLine(k, state) === null) return false
+  if (k.activity.active(state).some((a) => a.kind === 'commission')) return false
+  const every = weeklyRule(k.timeRules).every
+  return Math.floor((mark + every - m.paid_until) / every) >= curtainRules(k).fee_grace_weeks
+}
+
 /** time.passed：from 到 to 跨過的每一個週一各算一次（一週一份報告；沒上榜的週不出）。 */
 export function boardDrafts(k: Kernel, state: GameState, from: GameTime, to: GameTime): ReportDraft[] {
   const marks = weeklyCrossings(from, to, k.timeRules).map(toMinutes)
@@ -180,13 +196,29 @@ export function boardDrafts(k: Kernel, state: GameState, from: GameTime, to: Gam
     const ended = weekIndexOf(k, mark) - 1
     const draft = settleWeek(k, sim, ended)
     if (!draft) return
-    out.push(draft)
+    // 變更要留給模擬的下一週用，報告本身在「會費沒付成就停權」的那一週先不帶變更（等帳單結完再接，boardBefore）
+    const applied = draft.changes
+    if (suspendRisk(k, sim, mark)) out.push({ ...draft, changes: [], timeline: draft.timeline.map((b, j) => (j === 0 ? { ...b, data: { ...(b.data ?? {}), [MARK]: { ended } } } : b)) })
+    else out.push(draft)
     if (i < marks.length - 1) {
       sim = clone(sim)
-      k.changes.applyAll(sim, draft.changes)
+      k.changes.applyAll(sim, applied)
     }
   })
   return out
+}
+
+/**
+ * report.before：帶記號的檔期榜報告，用帳單結完之後的狀態重算變更。還是會員（沒停權）才接上變更；停權了不上榜、沒有獎金，補一句。
+ * 和草稿的文字是同一批事（別隊的打賞用固定亂數、這一週的打賞在自己的紀錄裡），只是不讀舊的狀態。
+ */
+export function boardBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines?: string[] } | undefined {
+  const mark = draft.timeline[0]?.data?.[MARK] as { ended?: number } | undefined
+  if (!mark || typeof mark.ended !== 'number') return undefined
+  const m = readCurtain(state).member
+  if (!m || m.suspended) return { changes: [], lines: ['可是會費這一週沒付成，已經逾期停權：這一週不算上榜，上面的名次與獎金都不算。'] }
+  const d = settleWeek(k, state, mark.ended)
+  return d ? { changes: d.changes } : undefined
 }
 
 // ---- 給畫面的 ----

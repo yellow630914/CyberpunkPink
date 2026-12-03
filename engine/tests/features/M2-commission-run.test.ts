@@ -820,7 +820,7 @@ describe('警戒整趟累計', () => {
     enter(game)
     await playFight(game)
     expect(runOf(game).alert).toBeGreaterThan(0)
-    expect(retreat(game.k, game.state).rewind).toEqual({ kind: 'entry', summary: expect.any(String), fresh: true }) // 撤退：回去之後骰子換一批（M2 修正批 3）
+    expect(retreat(game.k, game.state).rewind).toEqual({ kind: 'entry', summary: expect.any(String), fresh: true, reason: 'retreat' }) // 撤退：回去之後骰子換一批（M2 修正批 3）
   })
 })
 

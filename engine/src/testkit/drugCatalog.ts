@@ -44,7 +44,7 @@ export const ITEMS_42_DRUGS: Array<ContentEntry & Rec> = [
     brand: '蜜腺', grade: 1, size: 2, legal: 'free', price: 30,
     drug: {
       duration: { battle: true, minutes: 120 }, effects: [skill(['composure'], 2), mod('decay', 1, 'meat'), stat('net_load_decay', 1)], side: [mod('initiative', -3), skill(['perform', 'seduce'], -2)],
-      eases_withdrawal: true, addiction: withdrawal(3, 3, []),
+      eases_withdrawal: true, addiction: withdrawal(3, 3, [stat('sleep_recover_pct', -10)]),
     },
   }),
   // 專注劑（白板）：介面 +2、機械與義體學 +2；沉溺 +3（24 小時後退回：用暫時的下限）；藥效過後頭痛 4 小時，所有檢定 −1；成癮：智識的檢定 −2
@@ -55,10 +55,10 @@ export const ITEMS_42_DRUGS: Array<ContentEntry & Rec> = [
       after: { minutes: 240, effects: [everyCheck(-1)] }, addiction: withdrawal(8, 5, [{ check: { attrs: ['intellect'] }, amount: -2 }]),
     },
   }),
-  // 提神錠（黑咖）：先攻 +3；成癮：先攻 −3
+  // 提神錠（黑咖）：先攻 +3；藥效期間睡一覺的回復率 −10%（sleep_recover_pct，睡覺回復率可以是負的）；成癮：先攻 −3
   drug('drug_coffee', '提神錠（黑咖）', {
     brand: '織女', grade: 1, size: 2, legal: 'free', price: 25,
-    drug: { duration: { minutes: 240 }, effects: [mod('initiative', 3)], addiction: withdrawal(4, 3, [mod('initiative', -3)]) },
+    drug: { duration: { minutes: 240 }, effects: [mod('initiative', 3)], side: [stat('sleep_recover_pct', -10)], addiction: withdrawal(4, 3, [mod('initiative', -3)]) },
   }),
   // 耐受劑「犰狳」：耐受 +20（感載上限 +10 跟著來）；慾求 +10；成癮：耐受 −10
   drug('drug_armadillo', '耐受劑「犰狳」', {
@@ -172,9 +172,8 @@ export const ITEMS_42_DRUGS: Array<ContentEntry & Rec> = [
 export const DRUG_GAPS: Array<{ drug: string; effect: string; why: string }> = [
   { drug: 'drug_cotton', effect: '生命值只看得到四段（滿、過半、不到一半、危險）', why: '顯示規則：生命值的呈現在介面，引擎沒有「模糊顯示」的狀態（M4-ui-body）' },
   { drug: 'drug_cotton_xl', effect: '重創（輕、重）的檢定懲罰都不算；藥效結束時那 5 點上限收回、多出來的生命值跟著扣掉', why: '重創的懲罰是 medical 的傷勢被動效果，沒有「忽略重創」的標籤；上限收回要在藥效結束那一刻改生命值（藥格式沒有「結束時」的鉤子，只有 after.instant）' },
-  { drug: 'drug_calm', effect: '睡一覺的回復率 −10%（成癮的懲罰）', why: 'rest 的回復率沒有衍生數值或修正可以掛' },
   { drug: 'drug_focus', effect: '沉溺 +3「24 小時後退回」', why: '目錄用暫時的下限（sink_floor 效果，days: 1）近似；它不會把沉溺自己減回去（ITEMS：加在目前的沉溺上、時間到減回去）' },
-  { drug: 'drug_coffee', effect: '解除「疲勞」；下一次睡一覺的回復率 −10%', why: '沒有「疲勞」這個狀況；回復率同上' },
+  { drug: 'drug_coffee', effect: '解除「疲勞」；「下一次」睡一覺的回復率 −10%', why: '沒有「疲勞」這個狀況；回復率 −10% 目錄寫成藥效期間（240 分鐘）的副作用，「只管下一次睡覺」不是持續時間' },
   { drug: 'drug_armadillo', effect: '慾求過 60 時戰鬥一開始就帶著感載；自然消退變慢', why: '慾求的消退與開戰感載是 lewd 的橋參數規則，沒有掛點' },
   { drug: 'drug_m7', effect: '不受連射的壓制；每天一次衝動事件', why: '壓制免疫沒有標籤；衝動事件是導演的事（事件資料）' },
   { drug: 'drug_snap', effect: '第一回合的行動點從上限 +1 開始（不佔全身 +1 的額度）', why: '戰鬥開始時的行動點不是修正；ap_regen 受全身 +1 管（M4-drugs 回報）' },

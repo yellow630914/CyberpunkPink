@@ -237,7 +237,8 @@ export function sleepDraft(k: Kernel, state: GameState, opts: SleepOpts = {}): R
     const a = state.actors[who]!
     const max = maxHpOf(k, state, who)
     // 睡一覺的回復率再加 sleep_recover_pct 個百分點（藥的被動效果；基礎 0）與掛點 rest.sleep_bonus 的回答（住處的舒適度：只在睡在那一處時才答）
-    const rate = spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100
+    // 回復率可以是負的（藥的副作用）：加總之後夾在 −50%～100%（使用者 2026-12-03）；負的不會讓人睡一覺還掉血，只是這一覺一點都沒回
+    const rate = Math.min(1, Math.max(-0.5, spot.rate + (k.stats.stat(state, who, SLEEP_RECOVER_PCT) + sleepBonusOf(k, state, who, spot.id)) / 100))
     let target = Math.min(max, a.hp + Math.floor(Math.round(max * rate * 1e6) / 1e6))
     let capped = false
     // 重傷限制：低於一半、傷口沒處理過，最多回到一半（睡在醫療床上算處理過：診所的病床，DOWNTIME 2.3 節）

@@ -3,7 +3,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿；不成立丟 ActionBlocked，原因是給玩家看的完整句子、一條一個條件。
 
 import type { Change, ContentEntry, Effect, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, repGrade, toMinutes, weeklyRule } from '../../core'
+import { ActionBlocked, BUSY_NOTE_MAX, busyBy, clone, repGrade, toMinutes, weeklyRule } from '../../core'
 import type { AwayJobAnswer, AwayRules, AwayTermsAnswer, Face, OutEntry, PayKind } from './model'
 import {
   ASSIGN_ACTION, FACES, RECALL_ACTION, VENUE_BLOCK, actorName, awayJobs, awayRules, conditionHolds, conditionWhy, hasCondition, isText, readAway,
@@ -173,6 +173,10 @@ export function termsOf(k: Kernel, state: GameState, who: string): AwayTermsAnsw
 
 // ---- 能不能派 ----
 
+/** 派出去的人身上 busy 的 by 與 note（給玩家看的「在忙什麼」：派去收帳；別的功能的原因句會引用）。 */
+export const BUSY_BY = 'away'
+const busyNote = (job: string): string => Array.from(`派去${job}`).slice(0, BUSY_NOTE_MAX).join('')
+
 const BUSY_REASON: Array<[string, (n: string) => string]> = [
   ['busy', (n) => `${n}正在忙別的事，現在沒空。`],
   ['injured', (n) => `${n}受傷了，要等傷好才能派。`],
@@ -193,7 +197,13 @@ export function personBlocks(k: Kernel, state: GameState, who: string): string[]
   if (state.party.includes(who) || conditionHolds(k, state, { kind: 'in_party', who }, who)) out.push(`${name}在你的隊伍裡，要先讓他離隊才能派出去。`)
   if (isOutNow) out.push(`${name}已經派出去了，週一才回來。`)
   for (const [c, text] of BUSY_REASON) {
-    if (c === 'busy' && isOutNow) continue
+    if (c === 'busy') {
+      // 一個人一週只做一件事（MEDIA 4.5、DOWNTIME 7.11、FIXER 第 7 節）：別的功能放的 busy 寫了 note 就說他在忙什麼；舊的沒有 note 的照舊句
+      if (isOutNow) continue
+      const info = busyBy(state, who, toMinutes(state.time))
+      if (info) out.push(info.note ? `${name}已經在${info.note}忙了。` : text(name))
+      continue
+    }
     if (hasCondition(state, who, c)) out.push(text(name))
   }
   if (own(a.recalled, who) && a.recalled[who] === currentWeek(k, state)) out.push(`${name}這一週已經叫回來過了，要到下週一才能再派。`)
@@ -264,7 +274,7 @@ export function assign(k: Kernel, state: GameState, input: AssignInput): ReportD
     layer: 'meat', actor: who, text, tag: ASSIGN_ACTION,
     data: { who, job: opt.id, owner: opt.owner, grade, pay, free: opt.free, ...(opt.ref !== undefined ? { ref: opt.ref } : {}) },
   }
-  return draftOf(state, ASSIGN_ACTION, [{ op: 'away.assign', who, entry }, { op: 'actor.condition', id: who, condition: 'busy' }], 'assigned', text, { timeline: [beat], narration: { results: [text] } })
+  return draftOf(state, ASSIGN_ACTION, [{ op: 'away.assign', who, entry }, { op: 'actor.condition', id: who, condition: 'busy', by: BUSY_BY, note: busyNote(opt.name) }], 'assigned', text, { timeline: [beat], narration: { results: [text] } })
 }
 
 // ---- 叫回來 ----

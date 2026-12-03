@@ -5,7 +5,7 @@
 // 讀別的功能的東西只經由條件 in_roster、衍生數值 roster_fee、核心的 actor.conditions 與 actor.ext.paths。
 
 import type { Change, Condition, ConditionCtx, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, isRecord, isSafeInt, toMinutes } from '../../core'
+import { ActionBlocked, busyBy, clone, isRecord, isSafeInt, toMinutes, weeklyRule } from '../../core'
 import { channelSeats } from './open'
 import type { Role, Staff } from './model'
 import { ROLES, ROLE_NAME, channelRules, isText, readChannel } from './model'
@@ -27,12 +27,33 @@ const conditionOn = (k: Pick<Kernel, 'conditions'>, kind: string): boolean => k.
 
 export const actorName = (state: Pick<GameState, 'actors'>, id: string): string => (Object.hasOwn(state.actors, id) ? state.actors[id]!.name : id)
 
-/** 這個人現在沒空的原因（有空是 null；上鏡的人與編制裡的人照 actor.conditions 看；手術後休養的人不擋）。 */
+/** 頻道放的 busy 的 by（自己放的 busy 不算擋自己）。 */
+export const BUSY_BY = 'channel'
+/** 坐上位子時身上 busy 的 note（給玩家看的「在忙什麼」，別的功能的原因句會引用：「鮑已經在頻道的製作忙了。」）。 */
+export const SEAT_NOTE: Record<Role, string> = { producer: '頻道的製作', source: '頻道的線人', pr: '頻道的公關' }
+/** 換下來之後到下週一才能做別的事（MEDIA 4.5）的 busy note。 */
+export const HANDOVER_NOTE = '頻道的交接'
+
+/**
+ * 這個人現在沒空的原因（有空是 null；上鏡的人與編制裡的人照 actor.conditions 看；手術後休養的人不擋）。
+ * 身上有別的功能放的 busy 而且寫了 note：原因是完整的一句「（人名）已經在（note）忙了。」（M5 收尾修正批：一個人一週只做一件事，MEDIA 4.5、DOWNTIME 7.11、FIXER 第 7 節）；
+ * 沒寫 note 的舊 busy 照舊「正在忙別的事，現在沒空。」；頻道自己放的 busy（by 是 channel：坐著的位子、剛換下來的交接）不算擋自己。
+ */
 export function busyReason(state: Pick<GameState, 'actors' | 'time'>, id: string): string | null {
   const a = Object.hasOwn(state.actors, id) ? state.actors[id] : undefined
   if (!a) return null
   const now = toMinutes(state.time)
-  const c = BUSY.find((b) => a.conditions.some((x) => x.id === b && (x.until === undefined || x.until > now)))
+  const c = BUSY.find((b) => {
+    if (b === 'busy') {
+      const info = busyBy(state, id, now)
+      return !!info && info.by !== BUSY_BY
+    }
+    return a.conditions.some((x) => x.id === b && (x.until === undefined || x.until > now))
+  })
+  if (c === 'busy') {
+    const note = busyBy(state, id, now)?.note
+    return note ? `${a.name}已經在${note}忙了。` : BUSY_TEXT.busy(a.name)
+  }
   return c ? BUSY_TEXT[c](a.name) : null
 }
 
@@ -106,7 +127,9 @@ export function seatStaff(k: Kernel, state: GameState, input: HireInput): Report
   const { hired, wage } = wageOf(k, state, input.who)
   const name = actorName(state, input.who)
   const text = `你請${name}坐上了頻道「${ROLE_NAME[input.role]}」的位子${hired ? '（雇來的人）' : '（名冊上的人）'}，每週薪水 ${wage.toLocaleString('en-US')}。`
-  return reportOf(state, HIRE_ACTION, [{ op: 'channel.staff', role: input.role, staff: { who: input.who, hired, wage } }], 'hired', text, { role: input.role, who: input.who, hired, wage })
+  // 坐上去就算在忙（一個人一週只做一件事：派工、店長、別的位子都不能再找他）；換下來才拿掉（dismissStaff）
+  const busy: Change = { op: 'actor.condition', id: input.who, condition: 'busy', by: BUSY_BY, note: SEAT_NOTE[input.role] }
+  return reportOf(state, HIRE_ACTION, [busy, { op: 'channel.staff', role: input.role, staff: { who: input.who, hired, wage } }], 'hired', text, { role: input.role, who: input.who, hired, wage })
 }
 
 export function dismissBlock(k: Kernel, state: GameState, role: Role): string | null {
@@ -123,7 +146,11 @@ export function dismissStaff(k: Kernel, state: GameState, role: Role): ReportDra
   if (block) throw new ActionBlocked(block)
   const s = readChannel(state).staff[role]!
   const text = `你請${actorName(state, s.who)}離開了頻道「${ROLE_NAME[role]}」的位子。`
-  return reportOf(state, DISMISS_ACTION, [{ op: 'channel.staff', role, staff: null }], 'dismissed', text, { role, who: s.who, unpaid_weeks: s.unpaid_weeks })
+  // 換下來之後，要到下週一才能做別的事（MEDIA 4.5）：busy 換成帶期限的交接（下一個週一 06:00 到期）
+  const rule = weeklyRule(k.timeRules)
+  const until = (Math.floor((toMinutes(state.time) - rule.offset) / rule.every) + 1) * rule.every + rule.offset
+  const handover: Change = { op: 'actor.condition', id: s.who, condition: 'busy', until, by: BUSY_BY, note: HANDOVER_NOTE }
+  return reportOf(state, DISMISS_ACTION, [{ op: 'channel.staff', role, staff: null }, ...(Object.hasOwn(state.actors, s.who) ? [handover] : [])], 'dismissed', text, { role, who: s.who, unpaid_weeks: s.unpaid_weeks })
 }
 
 export interface StaffRow {
