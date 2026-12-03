@@ -136,24 +136,24 @@ describe('建角：性別的五個值與私處的外觀（DATA 第 1、8 節；L
     }
   })
 
-  it('look.private（私處）：{ options, text }；內容篩選開著（預設）時存進角色；格式不對擋在第 1 步', () => {
-    const look = { hair: '黑色短髮', eyes: '琥珀色', private: { options: ['shaved'], text: '左邊大腿內側有一顆小痣。' } }
+  it('look.private（私處，M6-private-fields）：{ vulva?, penis?, detail?, text? }；內容篩選開著（預設）時存進角色；格式不對擋在第 1 步（完整的在 M6-private-fields.test.ts）', () => {
+    const look = { hair: '黑色短髮', eyes: '琥珀色', private: { vulva: { size: '中', shape: '花瓣狀' }, detail: '自然', text: '左邊大腿內側有一顆小痣。' } }
     const game = setup()
     expect(creationBlocks(game.k, game.state, draft({ look }))).toEqual([])
     game.commit(buildCreationReport(game.k, game.state, draft({ look })))
     expect((game.state.actors.pc!.ext.profile as { look: unknown }).look).toEqual(look)
     expect(lookBlock(look)).toBeNull()
     expect(lookBlock(undefined)).toBeNull()
-    expect(lookBlock({ hair: '黑色短髮', private: { options: [], text: '' } })).toBeNull()
+    expect(lookBlock({ hair: '黑色短髮', private: {} })).toBeNull()
     for (const bad of [{ private: '剃得很乾淨' }, { private: { options: 'shaved', text: '' } }, { private: { options: [1], text: '' } }, { private: { options: [] } }]) {
-      expect(lookBlock(bad as never)).toBe('私處的外觀要有選的詞條與補充的一段字。')
-      expect(creationBlocks(setup().k, setup().state, draft({ look: bad as never }))[0]).toEqual({ step: 'basics', reason: '私處的外觀要有選的詞條與補充的一段字。' })
+      expect(lookBlock(bad as never)).toBe('私處的外觀格式不對。')
+      expect(creationBlocks(setup().k, setup().state, draft({ look: bad as never }))[0]).toEqual({ step: 'basics', reason: '私處的外觀格式不對。' })
     }
     expect(lookBlock({ hair: 3 } as never)).toBe('外觀的每一項都要是一段字。')
   })
 
   it('內容篩選關掉「身體的私密描寫」：不寫私處（草稿裡有也不存），其他的外觀照存；不算錯誤', () => {
-    const look = { hair: '黑色短髮', private: { options: ['shaved'], text: '左邊大腿內側有一顆小痣。' } }
+    const look = { hair: '黑色短髮', private: { vulva: { size: '中' }, text: '左邊大腿內側有一顆小痣。' } }
     const game = setup({ contentOff: [CONTENT_TAG_INTIMATE_BODY] })
     expect(game.state.rules.contentOff).toEqual(['intimate_body'])
     expect(creationBlocks(game.k, game.state, draft({ look }))).toEqual([])

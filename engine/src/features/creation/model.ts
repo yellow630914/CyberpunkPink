@@ -11,8 +11,25 @@ export const LIFEPATH_TABLES = ['family', 'incident', 'friend', 'enemy', 'ex', '
 export type LifepathTable = (typeof LIFEPATH_TABLES)[number]
 export interface CreationBlock { step: CreationStep; reason: string }
 
-/** 私處的外觀（DATA 第 8 節的 look.private）：選的詞條加上自由輸入的一段。成人內容，受內容篩選「身體的私密描寫」控制。 */
+/** 私處一組（陰莖或陰部）的大小與類型：值是中文詞（CHARACTER 1.2 節；清單在 lookPrivate.ts 的 PRIVATE_GROUPS）。vulva 的大小是陰蒂的大小、類型是陰唇。 */
+export interface LookPrivateGroup {
+  size?: string
+  shape?: string
+}
+
+/**
+ * 私處的外觀 look.private（DATA 第 8 節；M6-private-fields）：依性別有哪幾組（女性只有 vulva；男性、男娘、TS 只有 penis；扶他兩組）、
+ * 一張共用的細節、自由輸入。成人內容，受內容篩選「身體的私密描寫」控制。
+ */
 export interface LookPrivate {
+  vulva?: LookPrivateGroup
+  penis?: LookPrivateGroup
+  detail?: string
+  text?: string
+}
+
+/** 舊格式的私處（M0 的建角與舊存檔）：選的詞條加上自由輸入的一段。建角收進來與讀存檔時讀成 LookPrivate（舊詞條不在新清單時放進 text 前面）。 */
+export interface LookPrivateLegacy {
   options: string[]
   text: string
 }
@@ -27,9 +44,9 @@ export type LookBody = { [F in LookBodyField]?: string } & { [F in LookBodyField
 
 /** 外觀：鍵是部位，值是下拉選的詞條；private 是私處的外觀；body 是身體細節的分類。 */
 export interface CreationLook {
-  private?: LookPrivate
+  private?: LookPrivate | LookPrivateLegacy
   body?: LookBody
-  [part: string]: string | LookPrivate | LookBody | undefined
+  [part: string]: string | LookPrivate | LookPrivateLegacy | LookBody | undefined
 }
 
 export interface CreationDraft {

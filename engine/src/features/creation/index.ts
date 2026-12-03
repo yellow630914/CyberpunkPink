@@ -12,15 +12,21 @@ import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
+import { normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
-import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody, LookPrivate } from './model'
+import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody } from './model'
 
-export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookBody, LookBodyField, LookPrivate } from './model'
+export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookBody, LookBodyField, LookPrivate, LookPrivateGroup, LookPrivateLegacy } from './model'
 export {
   BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, BODY_STEP_TEXT_MAX, BODY_TEXT_MAX,
   bodyBlock, bodyDefaults, bodyIndex, bodyOf, bodyOptions, bodyText, isBodyField, isGradedField, normalizeBody,
 } from './lookBody'
 export type { BodyField, BodyOption } from './lookBody'
+export {
+  PRIVATE_DETAILS, PRIVATE_GROUPS, PRIVATE_GROUP_KEYS, PRIVATE_TEXT_MAX,
+  adultLookText, isLegacyPrivate, normalizePrivate, privateBlock, privateGroupsOf, privateOf, privateOptions, privateText, readPrivate,
+} from './lookPrivate'
+export type { PrivateGroupKey, PrivateGroupOption, PrivateGroupTable, PrivateOptions } from './lookPrivate'
 export { DEFAULT_GEAR_KINDS, LIFEPATH_TABLES, creationLimits } from './model'
 export { BRIDGE_TWEAK_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_ROLES, ROLE_NAME, TABLE_NAME, kinkChoices, lifepathBlock, lifepathProblems, lifepathRoll, lifepathTables, textOf } from './lifepath'
 export type { LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
@@ -155,15 +161,17 @@ export function genderBlock(gender: string): string | null {
   return (GENDER_IDS as readonly string[]).includes(gender) ? null : '沒有這個性別。'
 }
 
-const isLookPrivate = (v: unknown): v is LookPrivate => isRecord(v) && Array.isArray(v.options) && v.options.every((x) => typeof x === 'string') && typeof v.text === 'string'
-
-/** 外觀的格式：每個部位是一段字；private（私處）是 { options, text }；body（身體細節，M6-body）是十四個欄位與各自的補充（見 bodyBlock）。 */
-export function lookBlock(look: CreationLook | undefined): string | null {
+/**
+ * 外觀的格式：每個部位是一段字；private（私處）是 { vulva?, penis?, detail?, text? }（舊格式 { options, text } 也收；見 lookPrivate.ts），給了性別就連「這個性別有沒有那一組」一起查；
+ * body（身體細節，M6-body）是十四個欄位與各自的補充（見 bodyBlock）。intimate 是 false（內容篩選關掉「身體的私密描寫」，私處整份不寫）時不查私處。
+ */
+export function lookBlock(look: CreationLook | undefined, gender?: string, intimate = true): string | null {
   if (look === undefined) return null
   if (!isRecord(look)) return '外觀的格式不對。'
   for (const [part, v] of Object.entries(look)) {
     if (part === 'private') {
-      if (v !== undefined && !isLookPrivate(v)) return '私處的外觀要有選的詞條與補充的一段字。'
+      const why = intimate ? privateBlock(v, gender) : null
+      if (why) return why
     } else if (part === 'body') {
       const why = bodyBlock(v)
       if (why) return why
@@ -218,7 +226,7 @@ export function creationBlocks(k: Kernel, state: GameState, draft: CreationDraft
   add('basics',
     state.pc !== null ? '已經有主角了。'
       : draft.name.trim() === '' ? '要有名字。'
-        : genderBlock(draft.gender) ?? ageBlock(draft.age) ?? lookBlock(draft.look))
+        : genderBlock(draft.gender) ?? ageBlock(draft.age) ?? lookBlock(draft.look, draft.gender, contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)))
   const origin = k.content.get<OriginEntry>('origin', draft.origin)
   add('origin', origin === undefined ? '沒有這個出身。' : (favorOf(k, origin, draft) as { block?: string }).block)
   add('attrs', attrBlock(k, draft.attrPick, draft.attrBonus))
@@ -253,10 +261,11 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   const bodyIn = normalizeBody(draft.look?.body as LookBody | undefined, draft.gender)
   notes0.push(...bodyIn.notes)
   if (draft.look !== undefined || bodyIn.body !== undefined) {
-    // 內容篩選關掉「身體的私密描寫」時不寫私處（DATA 第 8 節：不問、不寫）
+    // 私處 look.private（M6-private-fields）：舊格式讀成 { detail, text }；內容篩選關掉「身體的私密描寫」時不寫（DATA 第 8 節：不問、不寫），也不提醒
     const { private: intimate, body: _body, ...parts } = clone(draft.look ?? {})
-    const withBody: CreationLook = { ...parts, ...(bodyIn.body !== undefined ? { body: bodyIn.body } : {}) }
-    profile.look = intimate !== undefined && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY) ? { ...withBody, private: intimate } : withBody
+    const privIn = contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY) ? normalizePrivate(intimate) : { value: undefined, notes: [] }
+    notes0.push(...privIn.notes)
+    profile.look = { ...parts, ...(bodyIn.body !== undefined ? { body: bodyIn.body } : {}), ...(privIn.value !== undefined ? { private: privIn.value } : {}) } as CreationLook
   }
   if (draft.lookNote !== undefined) profile.lookNote = draft.lookNote
   if (draft.background !== undefined) profile.background = draft.background

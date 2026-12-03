@@ -11,6 +11,8 @@ import { isRecord } from '../../core'
 import { cyberStepBlock, gearStepBlock } from './body'
 import { bodyOptions } from './lookBody'
 import type { BodyOption } from './lookBody'
+import { privateOptions } from './lookPrivate'
+import type { PrivateOptions } from './lookPrivate'
 import { creationLimits } from './model'
 import type { CreationDraft, CreationLimits } from './model'
 
@@ -183,6 +185,8 @@ export interface DerivedLook {
   style: { tags: Array<[string, number]>; main: string | null; line: string }
   /** 身體細節的下拉選項（M6-body）：十四個欄位，值與順序照 BODY_FIELDS；default 是這個性別的預設（男性的胸「平」） */
   body: BodyOption[]
+  /** 私處的選項（M6-private-fields）：groups 依草稿的性別（扶他兩組，陰莖在前；沒有性別時給女性），detail 各性別共用。畫面在內容篩選關掉「身體的私密描寫」時自己不顯示 */
+  private: PrivateOptions
 }
 
 /** 外觀裡推出來的三樣：問各功能、合起來。沒有人回答的是空的。 */
@@ -203,7 +207,7 @@ export function creationLook(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSt
     }
   }
   const sorted = [...tags.entries()].sort((x, y) => y[1] - x[1])
-  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') }, body: bodyOptions(draft.gender) }
+  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') }, body: bodyOptions(draft.gender), private: privateOptions(draft.gender) }
 }
 
 declare module '../../core' {

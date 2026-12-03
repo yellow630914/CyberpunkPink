@@ -1574,3 +1574,13 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1155 | **牆外沒有訊號**：園裡 `livePreview` 帶「牆外沒有訊號出去。」、`goLive` 整步不成立；園外與別的網內的趟沒有；出園之後就沒有 | CYBERSPACE 8.9 節 | `M6-evergleam`「不能直播」 |
 | 1156 | **內容篩選**：被關掉的流竄 AI（依 filter、tag 或來源 id）的碎片不進抽法，層主改擲同軸別的；整軸關掉兩扇門都不開；只關一位時門照開 | CYBERSPACE 8.9 節；dev/adr/0021 W81 | `M6-evergleam`「內容篩選」 |
 | 1157 | **報告與檢視**：所有 action 以 `evergleam.*` 開頭、新效果 `evergleam_sediment` 不呼叫 AI；`evergleamView` 不在園裡 `active` 為 false 並記上一趟怎麼結束，在園裡列層、園區、給與取、出口鈴、每人沉溺與帳；每換一層接一份 `evergleam.layer` | CYBERSPACE 8.9 節；dev/work/M6-plan.md | `M6-evergleam`「evergleamView」「整趟」；`M2-fix-bugs` B022 |
+
+## M6-private-fields（dev/work/M6-private-fields.md；CHARACTER 1.1 節「身體」最後一列、1.2 節「私處的欄位」；DATA 第 8 節；測試 `engine/tests/features/M6-private-fields.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1268 | **`look.private` 依性別有哪幾組，錯的整份擋下**：女性只有 `vulva`、男性／男娘／TS（`trans_f`）只有 `penis`、扶他兩組；寫了不屬於那個性別的組（空組也算，`undefined` 不算）、值不在那一組的清單裡（陰蒂的大小是小、中、大、很大；陰莖的大小是小、中、大、巨……）、細節不在共用清單裡、多了欄位、補充不是字串，建角第 1 步（basics）擋下並說原因（「女性沒有陰莖那一組。」「陰蒂的大小沒有「巨」這個選項。」）；沒給性別只查格式與值 | CHARACTER 1.2 | `M6-private-fields`「五種性別各一條收得下」「錯性別的組與不在清單裡的值擋下並說原因」 |
+| 1269 | **`look.private.text` 照 `look.body` 的 `_text` 規則**：原樣存（不 trim、不篩選）、最多 60 個字（碼位），超過只留前 60 個字並在報告 `clamps`（`path: look.private.text`）提醒；空組、空字串不存，什麼都沒選就不存 `private`；不改傳進來的草稿；存讀之後還在 | CHARACTER 1.2；DATA 第 8 節 | `M6-private-fields`「補充（text）」「五種性別各一條收得下」 |
+| 1270 | **內容篩選關掉「身體的私密描寫」時整份不寫、不查、不提醒**：草稿裡有私處（含寫錯性別、超過字數）也不存、不擋、不出 `clamps`；`look.body` 與其他外觀照存；關別的標籤不影響私處 | CHARACTER 1.2；DATA 第 8 節 | `M6-private-fields`「內容篩選關掉「身體的私密描寫」整份不寫」；`M0-creation-fix` |
+| 1271 | **舊格式 `{ options, text }` 讀成 `{ detail, text }`，不丟字**：在新清單裡的第一個詞條成為 `detail`，其餘詞條放進 `text` 前面（「、」連接，和原本的 text 之間用「。」）；舊格式不截斷；建角收舊格式的草稿存成新格式，讀舊存檔（`privateOf`／`readPrivate`）不改狀態、壞值略過不崩；性別換了時不屬於當下性別的組保留不刪，只是組字不寫 | CHARACTER 1.2；工單 M6-private-fields | `M6-private-fields`「舊格式讀得回來」「組字」 |
+| 1272 | **`creationLook(...).private` 與組字**：`groups` 依草稿的性別（扶他兩組、陰莖在前；沒有性別給女性），每組帶 `key`、`name`、`sizeName`、`shapeName`、`size`、`shape`，`detail` 各性別共用，每個選項都過得了 `privateBlock`；`privateText` 是一句「私處：大小、類型、細節。」，`adultLookText` 把它接在 `bodyText` 之後，一般外觀（`bodyText`）不含私處 | CHARACTER 1.2 | `M6-private-fields`「組字」「creationLook(...).private」 |
