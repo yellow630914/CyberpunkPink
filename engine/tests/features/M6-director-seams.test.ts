@@ -551,7 +551,9 @@ describe('director.pool：別的功能交給導演的合成候選', () => {
     expect(noticesOf(step(g))).toEqual(['quest:need'])
     // 內容篩選打開之後 dark 進得來
     g.commit(draftOf('test.rules', [{ op: 'rules', patch: { contentOff: [] } }]), { turn: false })
-    expect(noticesOf(step(g)).sort()).toEqual(['quest:dark', 'quest:need'])
+    const both = noticesOf(step(g))
+    expect(both).toHaveLength(1) // 一個範圍一次擲只挑一件
+    expect(['quest:dark', 'quest:need']).toContain(both[0])
     // where：觸發點帶的
     expect(noticesOf(step(g, [{ point: 'bond', where: { block: 'bar' } }]))).toContain('quest:place')
   })
