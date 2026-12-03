@@ -81,7 +81,7 @@ export function fireDraft(k: Kernel, state: GameState, to: GameTime): ReportDraf
     }
     if (landed) {
       fired += 1
-      beats.push({ layer: 'meat', actor: due.npc, text: due.life ?? '之前埋下的事，有了後續。', tag: FIRE_ACTION, data: { seq: due.seq, npc: due.npc, at: due.at } })
+      beats.push({ layer: 'meat', text: due.life ?? '之前埋下的事，有了後續。', tag: FIRE_ACTION, data: { seq: due.seq, npc: due.npc, at: due.at } })
     }
   }
   return {

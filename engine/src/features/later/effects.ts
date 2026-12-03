@@ -6,15 +6,14 @@
 // 白話都是空字串：這是看不見的機制（導演結算事件時把空白話濾掉）。
 // 地名代號（暫定，設計書沒有代號表）：text／life 裡的 $district、$block 在排的那一刻換成主角當下所在的區、街區的名字（查不到就原樣留著）。
 
-import type { Change, Effect, Kernel } from '../../core'
+import type { Change, Effect, Kernel, SegmentId } from '../../core'
 import { Rng, clone, hash32, tagsAllowed, toMinutes } from '../../core'
-import type { FeedPost, FeedSpec, LaterRow } from './model'
+import type { Audience, FeedPost, FeedSpec, LaterRow } from './model'
 import { EXT, MAX_QUEUE, OWNER, feedProblems, laterProblems, laterRules, laterValue, readLater, slotStartMinutes } from './model'
-import type { Audience } from './model'
 
 interface LaterEffect extends Effect {
   after_hours?: number
-  at?: { day_offset: number; slot: import('../../core').SegmentId }
+  at?: { day_offset: number; slot: SegmentId }
   npc: string
   life?: string
   feed?: Array<Record<string, unknown>>
