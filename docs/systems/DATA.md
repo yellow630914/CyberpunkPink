@@ -954,6 +954,8 @@
 | `hardpoints` | `[武器, 板, 輔助]` 三種槽的數目 |
 | `backlash` | 四個檔位的回灌百分比；`sync_cap` 最高開到哪一檔 |
 | `repair_coef` | 修理係數（CRAFTING 15.2 節） |
+| `frame_price` | 骨架價（暫定，M6-mech-garage）：玩家實際付的價，升級、換骨架、備援路線都用它；沒寫但有目錄價 `price` 時 ＝ 目錄價 × 0.002，兩個都沒有是 0。目錄價是「—」的型號一定要明寫 |
+| `series` | 系列的 id（暫定）：同型號的二到三級是一個系列，升級找下一級用；沒寫是骨架 id 去掉尾巴的 `_級數` |
 | `stock` | 出廠的武器 id |
 
 機甲武器（ITEMS 14.4 節）是內容種類 `mech_weapon`，一件一筆（暫定，M6-mech）：
@@ -980,13 +982,52 @@
 - **變更**：`mech.put`（整筆寫入）、`mech.patch`（改欄位；不能改 `id`、`since`、`pilot`）。
 - **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。
 
+**整備與備援路線（暫定，M6-mech-garage）**：以下全是同一筆 `mech_rule` 的欄位（和戰鬥的那一半同一筆，`overridable`）。資料有寫、格式沒壞的欄位蓋掉預設；格式壞的欄位整個忽略，多寫的鍵載入時擋下。數字照 [CRAFTING](../gear/CRAFTING.md) 15.2～15.4，LIFE 1.3 節的每週固定開銷照 `upkeep_base`，都暫定。
+
+| 欄位 | 預設 | 內容 |
+|---|---|---|
+| `repair_base`、`repair_per` | `[150, 500, 1600, 6000, 19000]`、0.08 | 每點耐久的修理費 ＝ `repair_base[級]` × `repair_per` × 修理係數 × 地方倍率 |
+| `upkeep_base`、`upkeep_rate`、`upkeep_order` | `[250, 700, 2400, 7800, 25000]`、0.25、10 | 每週的整備費 ＝ `upkeep_base[級]` × `upkeep_rate` × 修理係數；帳單的順序（DOWNTIME 5.1 的表沒有這一項，放在「其他」那一格） |
+| `owed_cut`、`owed_max` | 5、15 | 欠整備費：每欠一週耐久上限減 `owed_cut`，最多減 `owed_max` |
+| `rack_mult`、`shop_mult`、`factory_mult` | 0.5、1、1.5 | 自己的整備架、修車廠與整備坑、原廠整備庫的修理費倍率 |
+| `hours_per_20` | `{ rack: 8, shop: 4, factory: 2 }` | 每 20 點耐久（不滿也算）幾小時 |
+| `fail_hours` | 8 | 自己修失敗多花的小時 |
+| `check_dc` | `{ base: 10, per_grade: 2 }` | 機械與同步檢定的 DC ＝ `base` ＋ 級 × `per_grade`（修理、緊急處理、換骨架、重啟核心共用） |
+| `overhaul` | `{ mult: 2, days_shop: 3, days_self: 7, parts: ['actuator', 'power', 'neuron'], weapon_pct: 0.2 }` | 大修：修滿的修理費乘幾倍、天數、要的零件類型各一件、壞掉的武器價的幾成 |
+| `upgrade` | `{ mult: 3, days_shop: 3, days_self: 7, parts: ['plate', 'actuator', 'power'] }` | 升級：下一級骨架價乘幾倍、天數、要的零件類型各一件（下一級） |
+| `patch` | `{ hp: 10, minutes: 60 }` | 緊急處理回幾點、花幾分鐘；重啟核心也用這個分鐘數（CRAFTING 15.8 節） |
+| `refit_minutes` | `{ weapon: 120, plate: 60, aux: 60 }` | 換裝的分鐘 |
+| `plate_hp`、`cap_mult`、`elite_hp` | `[3, 4, 5, 6]`、0.4、`[110, 130, 167, 207, 250]` | 板材 I～IV 級加的耐久；板材連同骨架最多是同級精英生命 × `cap_mult`（無條件捨去） |
+| `aux` | `{ sensor_hit: 1, actuator_evade: 1, power_turns: 1, neuron_backlash: 5 }` | 輔助槽的效果：感測器命中、致動器迴避、電源持續各加幾，機械神經元回灌減幾個百分點 |
+| `overspec_trait`、`locked_brands` | `'overspec'`、`['hizakura']` | 帶這個招牌的骨架可以裝高一級的零件；有授權鎖的牌子（修理只吃同牌子的零件） |
+| `reframe_sell`、`reframe_minutes` | 0.5、240 | 換骨架：舊骨架賣回骨架價的幾成；花的分鐘（4 小時，CRAFTING 沒寫，暫定） |
+| `routes` | 見下 | 備援路線 |
+
+`routes`（ITEMS 14.6 節）：
+
+| 鍵 | 預設 | 內容 |
+|---|---|---|
+| `yard` | `{ pool: [], count: 3, max_grade: 3, price_mult: 0.5, rep_min: 1 }` | 墳場：`pool` 是骨架 id 的陣列（一級一筆），每週從裡面抽 `count` 具；殘骸價 ＝ 骨架價 × `price_mult`；街頭信譽至少幾階 |
+| `retire` | `{ pool: [], max_grade: 3, price_mult: 6, quarter_days: 91, rep_min: 2, affinity_min: 40, guarantors: [] }` | 退役標售：`pool` 是骨架 id；每季（`quarter_days` 天）第一個週五才列；`guarantors` 是中間人的 npc id，沒寫就只看信譽 |
+| `auction` | `{ start_mult: 3, skill: 'negotiate', dc: 14, max_discount: 0.2, hostility: 10, days: 7, max_open: 3 }` | 黑市拍賣：起標價 ＝ 骨架價 × `start_mult`；交涉的基本功與 DC；最多壓幾成；買下之後原主勢力敵對值加多少；一筆出價有效幾天；同時最多幾筆 |
+| `exclude` | `[]` | 不能綁通用機體的機師 id（固定夥伴喬、真白） |
+
+`pool`、`guarantors`、`exclude` 預設**全空**：內容還沒有骨架 id 與 npc id 可以填，墳場與標售在內容補上之前開不出貨（ITEMS 14.2 節的「⚠ 待補」）。
+
+- **零件**（內容種類 `part`，7.2 節）：整備用到五種 `type`：`plate`（板材）、`actuator`（致動器）、`power`（電源）、`neuron`（機械神經元）、`sensor`（感測器）；輔助槽只收後四種。零件一件一疊，背包裡的物品 id 就是零件的 id。
+- **機甲殘件**（物品，`kind: 'mech_scrap'`）：帶 `frame`（骨架 id）、`grade`（沒寫看骨架）；id 慣例 `mech_scrap_<骨架 id>`，敵人的 `loot` 掉的就是它（ENEMIES 11.4 節）。大修時一件抵兩件零件。
+- **設施種類**多一個欄位 `mech_service`：`rack`、`shop`、`yard`、`factory` 四選一（自己的整備架、修車廠、整備坑、原廠整備庫）。`shop`、`yard`、`factory` 寫在設施種類上；站在那種設施上才算在那一種地方。`rack` 不是設施：它要人在自己的住處，而且那一處有一間房現在的用途是車庫（條件 `at_home { use: 'garage' }`，擺了整備架的房間）。車庫入口（`mech.garage`）另外要有自己的車庫（`home_use { use: 'garage' }`）、人在主屋；沒有家園的功能，整備架與車庫入口就沒有，灰掉原因「要有自己的車庫。」，其餘照常。
+- **`overspec` 招牌**：骨架的 `traits` 裡有 `{ "id": "overspec" }`（id 是 `overspec_trait`）才能裝高一級的零件，不必檢定；拼裝機的「過頭」、試作零號的「超規」都用它。
+- **效果 `mech_auction { frame, grade }`**：開一筆黑市出價（有效 `routes.auction.days` 天、同時最多 `max_open` 筆），給事件用；`ai: false`（不給 AI 與玩家）。
+- **存檔**：`MechUnit` 多 `registered`（登記在案，退役標售給的，原廠整備庫只修它）、`retry { reframe?, reboot? }`（失敗那一天是遊戲的第幾天，當天不能再試）、`patched`（這一次休息已經緊急處理過，休息結束清掉）。`state.ext.mech.offers` 記路線的狀態：`yard { week, sold }`（這一週買走了墳場的哪幾個位置）、`retire { day }`（買過的那一天，一次標售一台）、`auctions [{ id, frame, grade, until }]`（開著的黑市出價，`until` 是截止的總分鐘）、`seq`（出價的流水號）；變更 `mech.offers` 整筆寫入。
+
 ```json
 {
   "id": "mf_mustang_4", "kind": "mech_frame", "name": "野馬",
   "brand": "starbelle", "grade": 4, "legal": "banned", "price": 4140000, "frame_price": 8280,
   "durability": 68, "armor_bonus": 4, "ap_bonus": 2, "duration": "2+sync",
   "hardpoints": [2, 3, 1], "backlash": [5, 15, 25, null], "sync_cap": "pilot-1",
-  "repair_coef": 0.7, "stock": ["mw_twin_lmg_3", "mw_rocket_pod_3"],
+  "repair_coef": 0.7, "series": "mf_mustang", "stock": ["mw_twin_lmg_3", "mw_rocket_pod_3"],
   "traits": [ { "id": "tough", "per_battle": 1, "effect": "crit_to_hit" }, { "unhackable_frame": true } ]
 }
 ```
