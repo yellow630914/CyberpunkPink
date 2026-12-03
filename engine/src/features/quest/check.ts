@@ -19,7 +19,6 @@ export type Phase = 'load' | 'ready'
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
 const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9_]+$/.test(v)
-const own = (o: object, key: string): boolean => Object.prototype.hasOwnProperty.call(o, key)
 
 /** 內容篩選的標籤：EVENTS 第 6 節的清單，加上流竄 AI 與傾向題材（ai:、rogue:、tendency: 開頭）。 */
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
