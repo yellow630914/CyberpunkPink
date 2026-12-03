@@ -305,3 +305,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M6-ui-look-merge 留：(a) **ui 示意包與 engine/data 撞號**：`ui/src/data/demo/outside.ts` 的 `en_deep_reflection` 與 `site_ferry`（`colony.wall` 只能一個）和 M6-data-rules 新加的資料衝突，ui 測試大多紅——data-rules 合併後修 outside.ts（拿掉示意的那兩筆或改 id）；(b) 成人場景／AI 正文改用 `adultLookText`——收尾；(c) 隔離跑的 12 條舊紅：打工夥伴與制服、穿著鎖、`npc_ray 不在名冊上`、示意包資料檢查——收尾確認。
 
 - 留（M6-data-rules 文件同步發現的資料缺口，收尾時一起處理）：雜訊包、本子橡皮擦 1～4 的 `size` 是 0（設計書份量 2／3／4／6）；`nt_wreck_vortex` 缺定力檢定的選擇、「隊上有潛網者」的需要、給物品；環礁事件缺員工憑證的物品與情報、素材、餘韻、先手等效果。
+- 留（M6-data-seams，收尾批決定）：netrun 不發 `open` 觸發點（nt_atoll_credential／archive 永不觸發）；director 的 fight 一律 `mode:'meat'`（網內事件開打變成現實戰）；永晝園事件開的戰鬥不帶 `origin.ext.net`（沒有區的給與取）；換不到的登場代號改成略過那筆效果。舊紅 7 條：m5-layers B043、battle-m1b-review-core、invariants-doc 空號、replay m5-commission／media／opinion、M2-scout.boundary 逾時。

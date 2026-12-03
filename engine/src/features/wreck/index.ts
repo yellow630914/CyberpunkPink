@@ -115,7 +115,8 @@ export const wreckFeature: Feature = {
     const wreckAt = `${WRECK_RULE_KIND}/default`
     if (reefRaw?.events !== undefined) {
       reef.events.forEach((ev, i) => {
-        for (const e of [...(ev.effects ?? []), ...(ev.fail?.effects ?? [])]) if (!effectOf(e.kind)) problems.push(`${reefAt}：events[${i}] 的效果 ${String(e.kind)} 沒有人登記`)
+        for (const e of ev.effects ?? []) if (!effectOf(e.kind)) problems.push(`${reefAt}：events[${i}].effects 的效果 ${String(e.kind)} 沒有人登記`)
+        for (const e of ev.fail?.effects ?? []) if (!effectOf(e.kind)) problems.push(`${reefAt}：events[${i}].fail.effects 的效果 ${String(e.kind)} 沒有人登記`)
       })
     }
     const ship = wreckRaw?.ship

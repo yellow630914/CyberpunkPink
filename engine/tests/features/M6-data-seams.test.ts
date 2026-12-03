@@ -14,11 +14,13 @@ import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
 import { quickFor } from '../../src/features/gear'
 import { ACT_FACE, NET_DESCEND_EFFECT, NET_LOGOUT_EFFECT, askBlock, netrunFeature, readRun } from '../../src/features/netrun'
-import { DEFAULT_NPC_RULES, FIGURES, figureWeights, npcRules, ruleProblems as npcRuleProblems } from '../../src/features/npcs'
+import { DEFAULT_NPC_RULES, FIGURES, figureWeights, npcRuleProblems, npcRules } from '../../src/features/npcs'
 import { DEFAULT_REEF, reefRules } from '../../src/features/wreck'
 import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, makeNetBattleGame, makeWorldGame, netWeapon, playOut, worldFeatures, worldFor } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
+/** 內容裡的一筆（有 id，其餘欄位隨便讀）。 */
+type Row = Rec & { id: string }
 
 // ===================================================================================================================
 // 第 1 項：M6_PACK 併回 CORE_PACK
@@ -120,8 +122,14 @@ const T30: Rec = {
     { id: 'mark', text: '記下那家企業。', outcomes: any({ kind: 'hostility', key: '$faction', amount: 2 }) },
     { id: 'unplug', text: '拔線。', outcomes: any({ kind: 'hostility', key: '$faction', amount: 2 }, { kind: 'net_logout' }) },
     { id: 'rush', text: '趕在牠到之前過閘門。', outcomes: any({ kind: 'net_descend' }) },
-    { id: 'both', text: '兩個都寫。', outcomes: any({ kind: 'net_descend' }, { kind: 'net_logout' }) },
     { id: 'fight', text: '開打。', outcomes: any({ kind: 'fight', faction: '$faction', foes: [{ from: 'enemy_pick', faction: '$faction', grade: 1, rank: 'minion', seed: 'm1' }] }) },
+  ],
+}
+/** trace 90 的事件：兩個效果寫在同一組、句子裡夾著 $ 的值。 */
+const T90: Rec = {
+  id: 'ev_t90', scope: 'commission', triggers: ['trace'], where: { trace: 90 }, text: '定位倒數。', weight: 1, repeat_days: 0,
+  options: [
+    { id: 'both', text: '兩個都寫。', outcomes: any({ kind: 'net_descend' }, { kind: 'net_logout' }) },
     { id: 'cash', text: '一句帶 $ 的話。', outcomes: any({ kind: 'hostility', key: '$500 那家', amount: 1 }) },
   ],
 }
@@ -137,7 +145,7 @@ const PACK: ContentPack = {
     net_region: [NX],
     enemy: [lace('en_a', 'f_a'), lace('en_none', 'none')],
     event_scope: [SCOPE],
-    event: [T30, NOTE],
+    event: [T30, T90, NOTE],
   } as unknown as ContentPack['content'],
 }
 const FEATURES = [enemiesFeature, exploreFeature, netrunFeature, directorFeature, eventRunFeature, TEST_NET_COMBAT, COMBAT, TEST_ACTIVITY, FAKE_COMMISSION, HOSTILITY]
@@ -165,6 +173,14 @@ function at30(more: Rec = {}): G {
   open(g, more)
   setTrace(g, 35)
   expect(openEventOf(g.state)?.event).toBe('ev_t30')
+  return g
+}
+/** 開一趟、追蹤度 85 → 95：ev_t90 的視窗開著（只跨過 90）。 */
+function at90(more: Rec = {}): G {
+  const g = setup()
+  open(g, { trace: 85, ...more })
+  setTrace(g, 95)
+  expect(openEventOf(g.state)?.event).toBe('ev_t90')
   return g
 }
 
@@ -200,7 +216,7 @@ describe('第 2 項：事件指「這個子網屬於哪家企業」（$faction�
   })
 
   it('句子裡夾著的 $（「$500 那家」）不是代號：照原樣結算，不略過', () => {
-    const g = at30({ faction: 'f_a' })
+    const g = at90({ faction: 'f_a' })
     pick(g, 'cash')
     expect(host(g)).toEqual([{ key: '$500 那家', amount: 1 }])
   })
@@ -236,7 +252,7 @@ describe('第 3 項：事件的 where 認布林與數字', () => {
   })
 
   it('載入：where 寫 true／false、數字照收；寫物件擋下（一句）', () => {
-    const ok = { id: 'ev_ok', scope: 'commission', triggers: ['deep_sea'], where: { passing_ai: true, depth: 2, sea: ['sea_1', 'sea_2'] }, text: '路過。', options: [{ id: 'o', text: '看。', outcomes: any() }] }
+    const ok = { id: 'ev_ok', scope: 'commission', triggers: ['trace'], where: { passing_ai: true, depth: 2, sea: ['sea_1', 'sea_2'] }, text: '路過。', options: [{ id: 'o', text: '看。', outcomes: any() }] }
     expect(() => makeGame({ features: FEATURES, content: [PACK, { id: 'x', content: { event: [ok] } as never }] })).not.toThrow()
     const bad = { ...ok, id: 'ev_bad', where: { passing_ai: { yes: 1 } } }
     expect(() => makeGame({ features: FEATURES, content: [PACK, { id: 'x', content: { event: [bad] } as never }] })).toThrow(/where\.passing_ai 要是字串、數字、true／false，或它們的陣列/)
@@ -244,11 +260,11 @@ describe('第 3 項：事件的 where 認布林與數字', () => {
 
   it('資料：深海「流竄 AI 路過」寫 where.passing_ai: true，比得到 deep 的 deep_sea 觸發點（同時帶 state: passing_ai）；委託的追蹤度三件寫數字門檻', () => {
     const g = new Game({ features: allFeatures(), content: [CORE_PACK] })
-    const ev = g.k.content.get<Rec & { where: Rec }>('event', 'nt_deep_passing_ai')!
+    const ev = g.k.content.get<Row & { where: Rec }>('event', 'nt_deep_passing_ai')!
     expect(ev.where).toEqual({ passing_ai: true })
     expect(matchesWhere(ev.where as never, { face: 'net', region: 'deep', sea: 'sea_3', state: 'passing_ai', depth: 2, passing_ai: true }, {})).toBe(true)
     expect(matchesWhere(ev.where as never, { face: 'net', region: 'deep', sea: 'sea_3', state: 'calm', depth: 2 }, {})).toBe(false)
-    for (const n of [30, 60, 90]) expect(g.k.content.get<Rec>('event', `cm_net_trace${n}`)!.where).toEqual({ trace: n })
+    for (const n of [30, 60, 90]) expect(g.k.content.get<Row>('event', `cm_net_trace${n}`)!.where).toEqual({ trace: n })
   })
 })
 
@@ -282,7 +298,7 @@ describe('第 4 項：事件效果 net_logout（拔線登出）與 net_descend�
   })
 
   it('同一組兩個都寫：登出優先（往下一層那一筆不做）', () => {
-    const g = at30({ layers: ['guest', 'staff'] })
+    const g = at90({ layers: ['guest', 'staff'] })
     const rs = pick(g, 'both')
     expect(rs.map((r) => r.action)).toEqual(['event.close', 'netrun.logout'])
     expect(readRun(g.state)).toBeNull()
@@ -304,7 +320,7 @@ describe('第 4 項：事件效果 net_logout（拔線登出）與 net_descend�
   it('資料：委託的追蹤度三件的「拔線」都有 net_logout（trace90 的「擦痕跡」失敗也照拔線）、trace30「趕在牠到之前過閘門」成功往下一層、粉蕾絲「冒充管理員」成功往下一層', () => {
     const g = new Game({ features: allFeatures(), content: [CORE_PACK] })
     type Opt = { id: string; outcomes: Record<string, Rec[]> }
-    const opt = (ev: string, id: string): Opt => (g.k.content.get<Rec & { options: Opt[] }>('event', ev)!.options).find((o) => o.id === id)!
+    const opt = (ev: string, id: string): Opt => (g.k.content.get<Row & { options: Opt[] }>('event', ev)!.options).find((o) => o.id === id)!
     const kinds = (list: Rec[] | undefined): unknown[] => (list ?? []).map((e) => e.kind)
     for (const n of [30, 60, 90]) expect(kinds(opt(`cm_net_trace${n}`, 'unplug').outcomes.any)).toEqual(['hostility', 'net_logout'])
     expect(kinds(opt('cm_net_trace90', 'clean').outcomes.fail)).toEqual(['hostility', 'net_logout'])
@@ -346,8 +362,9 @@ describe('第 5 項：快取格裡網內用得上的消耗品帶進內海的戰�
     ])
     g.startBattle({
       mode: 'net', grade: 1, cover: 'medium', field: { trace: 40 },
-      allies: [{ from: 'actor', id: 'pc' }, { from: 'actor', id: 'a_sm_plain' }],
-      foes: [{ from: 'enemy_pick', faction: 'f_gang', grade: 1, rank: 'minion', color: 'pink', seed: 'seams/0' }],
+      allies: [{ from: 'actor', id: 'a_sm_plain' }, { from: 'actor', id: 'pc' }],
+      // 三個敵人：先攻是擲骰，輪到他之前別人那幾手打不完這一場
+      foes: [0, 1, 2].map((i) => ({ from: 'enemy_pick', faction: 'f_gang', grade: 1, rank: 'minion', color: 'pink', seed: `seams/${i}` })),
       origin: { escapable: true, place: '測試用的子網' },
     } as never)
     const unit = Object.values(g.state.battle!.units).find((u) => u.actor === 'a_sm_plain')!
@@ -355,11 +372,12 @@ describe('第 5 項：快取格裡網內用得上的消耗品帶進內海的戰�
     const def = g.k.battle.getAction('net_script')!
     const view = { k: g.k, state: g.state, battle: g.state.battle! } as never
     expect(def.blocks!(view, unit)).toEqual([])
-    // 輪到他：用一包雜訊包（追蹤度 −10）
-    for (let i = 0; i < 40 && g.state.battle!.order[g.state.battle!.turn] !== unit.id; i++) g.battleNext({ anyone: true })
+    // 輪到他（先攻是擲骰；前面的人照自動打）：用一包雜訊包（追蹤度 −10）
+    for (let i = 0; i < 20 && g.state.battle!.result === undefined && g.state.battle!.order[g.state.battle!.turn] !== unit.id; i++) g.battleNext({ anyone: true })
     expect(g.state.battle!.order[g.state.battle!.turn]).toBe(unit.id)
+    const before = g.state.battle!.field.trace as number
     expect(g.battleAct({ action: 'net_script', pick: { item: 'it_sm_noise' }, target: { unit: unit.id } }).status).toBe('applied')
-    expect(g.state.battle!.field.trace).toBe(30)
+    expect(g.state.battle!.field.trace).toBe(before - 10)
     playOut(g)
     const left = Object.values(g.state.battle!.units).filter((u) => u.side === 'ally').reduce((n, u) => n + u.quick.filter((q) => q.item === 'it_sm_noise').reduce((m, q) => m + q.qty, 0), 0)
     await g.finishBattle()
@@ -412,14 +430,16 @@ describe('第 7 項：拿掉 security 或 character，wreck 照樣載得起來',
   it('預設的過礁事件用到 hostility、load、sink：拿掉註冊它們的功能，makeWorldGame 照載（那幾筆效果到時候略過）', () => {
     expect(DEFAULT_REEF.events.flatMap((e) => [...(e.effects ?? []), ...(e.fail?.effects ?? [])]).map((e) => e.kind)).toEqual(expect.arrayContaining(['hostility']))
     for (const without of [['security'], ['character']]) {
-      const t = makeWorldGame({ without })
+      // character 是基礎：資料的行動表（climb 的 hint 用 hp 效果）要它；拿掉它時不載資料的規則表（同 tests/smoke/m2-world）
+      const t = makeWorldGame({ without, ...(without[0] === 'character' ? { noRules: true } : {}) })
       expect(reefRules(t.game.k).events.length).toBe(DEFAULT_REEF.events.length)
     }
   })
 
   it('資料自己寫的 reef_rule.events 用到沒有人登記的效果：問題句是「reef_rule/default：」開頭（worldFor 整筆濾掉）', () => {
     const features = worldFeatures(['security'])
-    const pack: ContentPack = { id: 'reef', content: { reef_rule: [{ id: 'default', events: [{ ...DEFAULT_REEF.events[0]!, effects: [{ kind: 'hostility', key: 'f_a', amount: 1 }] }] }] } as never }
+    const events = DEFAULT_REEF.events.map((e, i) => (i === 0 ? { ...e, effects: [{ kind: 'hostility', key: 'f_a', amount: 1 }] } : e))
+    const pack: ContentPack = { id: 'reef', content: { reef_rule: [{ id: 'default', events }] } as never }
     expect(worldFor(features, pack).droppedEntries).toEqual(['reef_rule/default'])
     const k = createKernel(features)
     k.content.load('reef_rule', pack.content.reef_rule!)
@@ -429,7 +449,8 @@ describe('第 7 項：拿掉 security 或 character，wreck 照樣載得起來',
     } catch (e) {
       if (e instanceof ContentError) lines = e.problems
     }
-    expect(lines.filter((l) => l.startsWith('reef_rule/'))).toEqual(['reef_rule/default：events[0] 的效果 hostility 沒有人登記'])
+    // 第 0 列（掃蕩）的 fail 本來就寫了 hostility，這裡又在 effects 加一筆：兩句各指一欄
+    expect(lines.filter((l) => l.startsWith('reef_rule/'))).toEqual(['reef_rule/default：events[0].effects 的效果 hostility 沒有人登記', 'reef_rule/default：events[0].fail.effects 的效果 hostility 沒有人登記'])
   })
 })
 
@@ -441,7 +462,7 @@ describe('第 8 項：deep_rule.dream_foe 統一成 en_deep_drift', () => {
   it('程式預設與資料一樣是 en_deep_drift（ENEMY_ROSTER 的浮游的殘夢），資料裡查得到', () => {
     expect(DEFAULT_DEEP.dream_foe).toBe('en_deep_drift')
     const g = new Game({ features: allFeatures(), content: [CORE_PACK] })
-    expect((g.k.content.get<Rec>('deep_rule', 'default') as Rec).dream_foe).toBe('en_deep_drift')
+    expect((g.k.content.get<Row>('deep_rule', 'default') as Rec).dream_foe).toBe('en_deep_drift')
     expect(g.k.content.has('enemy', 'en_deep_drift')).toBe(true)
   })
 })

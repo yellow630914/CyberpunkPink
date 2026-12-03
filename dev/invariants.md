@@ -1564,7 +1564,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1145 | **沒有 colony 就沒有門、沒有 evergleam 就只有灰掉的推門**：兩個功能各自可以拿掉，另一個照常運作 | dev/work/M6-plan.md 規定 3、4 | `M6-evergleam`「園門與進園」（「沒有 colony」「沒有 evergleam」） |
 | 1146 | **一趟的網內設定由 evergleam 填**：`setup` 帶 region、grade、seed、layers 與 layer_counts；每層的等級、遭遇數、檔案庫與出口鈴照規則表；兩個園區各自進出 | CYBERSPACE 8.9 節 | `M6-evergleam`「園門與進園」（「每一層的密度」「從湯屋街的園門進」） |
 | 1147 | **沉溺的漲法照區的 sink 表**：進園 +2、各層 +3／+3／+4／+4、戰鬥結束 +1、探索回合每 4 個 +1；快感傷害 ×1.5 進位、單一來源夾 6；整趟約 +30（只有園區之外） | CYBERSPACE 8.9 節；dev/adr/0021 W70 | `M6-evergleam`「沉溺怎麼漲」 |
-| 1148 | **歡迎回來廳的給與取**：這一層第一場戰鬥開場全隊 +10% 生命（不超過上限）、感載 −5；每場戰鬥多 +1；這一層拿到的沉積記成帳，沒結清不能往下一層，結帳是交出一件或沉溺 +2 | CYBERSPACE 8.9 節；dev/adr/0021 W71 | `M6-evergleam`「歡迎回來廳」 |
+| 1148 | **歡迎回來廳的給與取**：這一層**每一場**戰鬥開場全隊 +10% 生命（不超過上限）、感載 −5（M6-data-seams 第 10 項改寫：原寫「第一場」）；每場戰鬥多 +1；這一層拿到的沉積記成帳，沒結清不能往下一層，結帳是交出一件或沉溺 +2 | CYBERSPACE 8.9 節；dev/adr/0021 W71、實作補記 M6-data-seams | `M6-evergleam`「歡迎回來廳」（「每一場都補」） |
 | 1149 | **湯屋的給與取**：短休全隊生命補滿、被照亮的人命中 +1 但感載 ×1.5；這一層探索回合感載不消退（戰鬥裡照常）、每 3 個探索回合沉溺 +1，離開這一層恢復 | CYBERSPACE 8.9 節；dev/adr/0021 W72 | `M6-evergleam`「湯屋」 |
 | 1150 | **留一會兒**：只能在休息室、戰鬥中不能；前庭每人生命全滿、清一個負面狀況、沉溺 +2；園區那一層這一軸的傾向經驗 +1；每一層一次；沒有傾向的功能照樣留得了 | CYBERSPACE 8.9 節；dev/adr/0021 W73 | `M6-evergleam`「休息室：留一會兒」 |
 | 1151 | **出口鈴只在層 1、2**：站在鈴上列「敲出口鈴」、免檢定、東西全帶、不加沉溺，取代 netrun 的安全點登出；層 3 與原點沒有；層由規則表的 `bells` 決定 | CYBERSPACE 8.9 節；dev/adr/0021 W74 | `M6-evergleam`「出口鈴」 |
@@ -1584,3 +1584,18 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1270 | **內容篩選關掉「身體的私密描寫」時整份不寫、不查、不提醒**：草稿裡有私處（含寫錯性別、超過字數）也不存、不擋、不出 `clamps`；`look.body` 與其他外觀照存；關別的標籤不影響私處 | CHARACTER 1.2；DATA 第 8 節 | `M6-private-fields`「內容篩選關掉「身體的私密描寫」整份不寫」；`M0-creation-fix` |
 | 1271 | **舊格式 `{ options, text }` 讀成 `{ detail, text }`，不丟字**：在新清單裡的第一個詞條成為 `detail`，其餘詞條放進 `text` 前面（「、」連接，和原本的 text 之間用「。」）；舊格式不截斷；建角收舊格式的草稿存成新格式，讀舊存檔（`privateOf`／`readPrivate`）不改狀態、壞值略過不崩；性別換了時不屬於當下性別的組保留不刪，只是組字不寫 | CHARACTER 1.2；工單 M6-private-fields | `M6-private-fields`「舊格式讀得回來」「組字」 |
 | 1272 | **`creationLook(...).private` 與組字**：`groups` 依草稿的性別（扶他兩組、陰莖在前；沒有性別給女性），每組帶 `key`、`name`、`sizeName`、`shapeName`、`size`、`shape`，`detail` 各性別共用，每個選項都過得了 `privateBlock`；`privateText` 是一句「私處：大小、類型、細節。」，`adultLookText` 把它接在 `bodyText` 之後，一般外觀（`bodyText`）不含私處 | CHARACTER 1.2 | `M6-private-fields`「組字」「creationLook(...).private」 |
+
+## M6-data-seams（dev/work/M6-data-seams.md；dev/adr/0021 實作補記 M6-data-seams；測試 `engine/tests/features/M6-data-seams.test.ts`，第 9、10 項在 `engine/tests/features/M6-evergleam.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1273 | **深海與日子在 CORE_PACK**：engine/data 不匯出 `M6_PACK`／`DEEP_PACK`；CORE_PACK 有八筆 deep_sea、帶 bosses 與 dream_foe 的 deep_rule、npc_life 的 nl_poached；全功能載得起來 | 工單第 1 項 | `M6-data-seams`「第 1 項」 |
+| 1274 | **testkit 的 worldFor 認「種類/id：」「種類/id.欄位…：」「種類/id[…]…：」**：測試世界沒有的引用（en_deep_*、拿掉 roster 之後的 loyalty 條件）只濾掉那一筆，`makeWorldGame` 照載；正式遊戲照樣丟錯 | 工單第 1 項；ADR 0021 補記一 | `M6-data-seams`「第 1 項」 |
+| 1275 | **事件代號 `$鍵`**：觸發點 where 的字串值當代號（登場角色同名優先），跟著排隊、事件視窗與 chain 走；網內的觸發點（trace、pressure、enter_floor）帶這一趟的 `faction`；換不到時效果整筆略過、不擋選項，戰鬥的敵人退成沒有勢力；句子裡夾著的 `$`（「$500」）不是代號 | 工單第 2 項；EVENTS_CITY cm_net_trace*、環礁 | `M6-data-seams`「第 2 項」 |
+| 1276 | **where 認數字與布林**：兩邊換成字串再比（2 對 '2'、true 對 'true'），陣列是任一個；載入收字串、有限數字、true／false 與它們的陣列，物件與 null 擋下（一句「where.<鍵> 要是字串、數字、true／false，或它們的陣列」）；資料 `nt_deep_passing_ai` 寫 `passing_ai: true`、`cm_net_trace*` 寫數字門檻 | 工單第 3 項 | `M6-data-seams`「第 3 項」；`M6-data-rules` |
+| 1277 | **`net_logout` 照拔線規則收掉這一趟、`net_descend` 不用站在閘門上往下一層**：選項的報告套用之後另起一份（`netrun.descend`／登出的那一份）；同一組兩個都寫登出優先；最後一層、不在網內的行程、戰鬥中都不做事並寫原因（`askBlock` 同一句），不擋選項；被 report.before 擋（永晝園的帳）也不丟錯；兩個效果 `ai: false`、不帶欄位 | 工單第 4 項 | `M6-data-seams`「第 4 項」；`M2-fix-bugs` B022 |
+| 1278 | **資料的「拔線」「過閘門」都在**：cm_net_trace30／60／90 的 unplug 選項以 net_logout 收尾（trace90 擦痕跡失敗也是），trace30 的 rush 與環礁的 bluff 成功是 net_descend | 工單第 4 項；EVENTS_CITY | `M6-data-seams`「第 4 項」（資料） |
+| 1279 | **內海的戰鬥帶快取格裡網內用得上的消耗品**：`quickFor(k, quick, 'net')` 只留 `use.modes` 含 net 且不是腳本（標籤 script）的；現實帶整份；沒有甲板的人 `net_script` 不灰掉，用掉的戰後從背包扣 | 工單第 5 項 | `M6-data-seams`「第 5 項」 |
+| 1280 | **身材帶照勢力與職業加權**：`npc_rule.figure` 的 weights 與 mods（倍率、排除）；沒對上任何一條和舊的 30／45／25 一樣；全部排除時退回基本權重；資料與預設一樣；格式錯的擋下 | 工單第 6 項；NPC_SYSTEM 13.9 | `M6-data-seams`「第 6 項」 |
+| 1281 | **wreck 不因預設用到的效果沒有人登記而丟錯**：拿掉 security 或 character 照載（那幾筆效果到時候略過）；資料自己寫的 `reef_rule.events`／`wreck_rule.ship.debris` 用到沒有人登記的效果才擋，問題句「reef_rule/default：events[i].effects／.fail.effects 的效果 … 沒有人登記」 | 工單第 7 項 | `M6-data-seams`「第 7 項」；`tests/smoke/m2-world` |
+| 1282 | **dream_foe 是 en_deep_drift；evergleamView 帶 `tollBlock` 與 `stayLine`**：程式預設與資料一致、資料查得到；不在園裡兩句都是 null，帳沒結清時 `tollBlock` 是往下一層被擋的那一句，`stayLine` 照規則表寫留一會兒做什麼、每層一次 | 工單第 8、9 項 | `M6-data-seams`「第 8 項」；`M6-evergleam`「evergleamView」 |

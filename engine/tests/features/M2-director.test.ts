@@ -660,7 +660,8 @@ describe('內容載入：格式與引用', () => {
 
   it('表頭的格式：欄位不對各自被擋下', () => {
     const cases: Array<[Record<string, unknown>, RegExp]> = [
-      [{ triggers: [] }, /triggers/], [{ where: { block: 3 } }, /where\.block/], [{ when: { time: ['teatime'] } }, /when/], [{ when: { moon: [1] } }, /when\.moon/],
+      // where 的值收數字與布林（M6-data-seams 第 3 項）：擋下的是物件與空陣列
+      [{ triggers: [] }, /triggers/], [{ where: { block: { a: 1 } } }, /where\.block/], [{ where: { block: [] } }, /where\.block/], [{ when: { time: ['teatime'] } }, /when/], [{ when: { moon: [1] } }, /when\.moon/],
       [{ weight: -1 }, /weight/], [{ weight_mods: [{ if: { kind: 'flag', key: 'a' } }] }, /mult/], [{ category: 'gossip' }, /category/], [{ blocking: 'yes' }, /blocking/],
       [{ repeat_days: 1.5 }, /repeat_days/], [{ tags: [1] }, /tags/], [{ adult: 1 }, /adult/],
     ]
