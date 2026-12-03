@@ -6,7 +6,7 @@
 import type { ContentEntry, GameState, ItemEntry, Kernel } from '../../core'
 import { countItem, findByUid, isRecord } from '../../core'
 import type { ConstructEntry, DeckEntry, DeckRules, DeckSource, ScriptEntry } from './model'
-import { CONSTRUCT_KIND, DECK_KIND, SCRIPT_TAG, QUICKHACK_KIND, SKIN_KIND, deckRules, extOf } from './model'
+import { BODY_SLOTS, CONSTRUCT_KIND, DECK_KIND, SCRIPT_TAG, QUICKHACK_KIND, SKIN_KIND, deckRules, extOf } from './model'
 
 export type PieceKind = 'construct' | 'quickhack'
 
@@ -119,7 +119,7 @@ export function describePiece(k: Pick<Kernel, 'content'>, id: string, deckGrade:
   const kind = pieceKind(k, id)
   if (kind === 'construct') {
     const e = k.content.require<ConstructEntry>(CONSTRUCT_KIND, id)
-    return { id, kind, name: e.name, class: e.class, grade: e.grade, runsAt: constructRunsAt(rules, e.grade, deckGrade), size: e.slots ?? 1 }
+    return { id, kind, name: e.name, class: e.class, grade: e.grade, runsAt: constructRunsAt(rules, e.grade, deckGrade), size: e.slots ?? (e.class === 'body' ? BODY_SLOTS : 1) }
   }
   if (kind === 'quickhack') {
     const e = k.content.require<ContentEntry & { name?: unknown; grades?: unknown }>(QUICKHACK_KIND, id)

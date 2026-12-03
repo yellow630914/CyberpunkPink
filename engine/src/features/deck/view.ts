@@ -31,7 +31,7 @@ export interface DeckView {
   /** 背包裡還沒裝、裝得上或裝不上的構裝與快駭程式（裝得上的在前） */
   candidates: DeckCandidate[]
   /** 槽上的每一件現在能不能卸下（原因是完整的一句；能卸是 null），以及等級高過甲板時的提示（「甲板無法發揮這項構裝的所有性能」） */
-  equipped: Array<{ piece: Piece; removeBlock: string | null; over: boolean; note: string | null }>
+  equipped: Array<{ piece: Piece; removeBlock: string | null; over: boolean; note: string | null; wrecked?: boolean }>
   /** 背包裡的甲板（可以裝上的 uid）與現在裝不裝得上 */
   decks: Array<{ uid: string; item: string; name: string; grade: number; slots: number; firewall: number; current: boolean; block: string | null }>
   skins: Array<{ item: string; name: string; worn: boolean; block: string | null }>
@@ -49,6 +49,7 @@ function overNote(piece: Piece, deckGrade: number): { over: boolean; note: strin
 export function deckView(k: Kernel, state: GameState, actor: string): DeckView {
   const deck = deckOf(k, state, actor)
   const rules = deckRules(k)
+  const wrecked = extOf(state, actor).wrecked ?? []
 
   const cells: DeckCell[] = []
   for (const p of deck.equipped) {
@@ -92,7 +93,7 @@ export function deckView(k: Kernel, state: GameState, actor: string): DeckView {
 
   return {
     deck, cells, candidates,
-    equipped: deck.equipped.map((piece) => ({ piece, removeBlock: removeBlock(k, state, actor, piece.id), ...overNote(piece, deck.grade) })),
+    equipped: deck.equipped.map((piece) => ({ piece, removeBlock: removeBlock(k, state, actor, piece.id), ...overNote(piece, deck.grade), ...(wrecked.includes(piece.id) ? { wrecked: true } : {}) })),
     decks, skins,
     scripts: { limit: deck.scriptLimit, carried, available, block: scriptsBlock(k, state, actor, deck.scripts) },
   }

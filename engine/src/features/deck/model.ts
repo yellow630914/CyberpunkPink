@@ -18,6 +18,14 @@ export const QUICKHACK_KIND = 'quickhack'
 /** 腳本：帶這個標籤的道具（ITEMS 5.2 節）。 */
 export const SCRIPT_TAG = 'script'
 
+/** 構裝體的特性（ITEMS 11.6 節四款；封閉的鍵）：gate_trace_5 啟動時追蹤度 +5、lasting_plus_1 持續時間 +1 回合、deep_only 深檔以上才能啟動、no_move 啟動期間不能換位。 */
+export const BODY_TRAITS = ['gate_trace_5', 'lasting_plus_1', 'deep_only', 'no_move'] as const
+export type BodyTrait = (typeof BODY_TRAITS)[number]
+/** 構裝體的 needs 寫法：unique:<專屬構裝>、sync>=N。 */
+export const BODY_NEEDS_PATTERN = /^(unique:[A-Za-z0-9_]+|sync>=[1-6])$/
+/** 構裝體佔幾個構裝槽。 */
+export const BODY_SLOTS = 2
+
 export const CONSTRUCT_CLASSES = ['weapon', 'defense', 'tool', 'hack', 'body', 'unique'] as const
 export type ConstructClass = (typeof CONSTRUCT_CLASSES)[number]
 /** 武器構裝的傷害類型寫法：干擾（jam）在戰鬥裡是神經加特性 jam（CYBERSPACE 6.5 節）。 */
@@ -109,10 +117,35 @@ export interface ConstructEntry extends ContentEntry {
   mods?: Partial<Record<string, number>>
   // 駭入程式（M3-netadmin 讀）
   admin?: unknown
+  // 構裝體（M6-construct；ITEMS 11.6 節）
+  /** 耐久：一個數，或「等級 → 耐久」的陣列（第 1 項是 I 級；比陣列長的取最後一項） */
+  durability?: number | number[]
+  /** 構裝體自己的防護（加在機體的護甲上） */
+  guard_bonus?: number
+  /** 構裝體的武器：一件武器構裝的 id，或內嵌的一筆 */
+  weapon?: string | BodyWeaponDef
+  /** 啟動要的條件：unique:<專屬構裝的 id 或系列>、sync>=N（沒寫是 ['unique:cockpit']） */
+  needs?: string[]
+  /** 送修的價（表上的修復費）；沒寫照規則表 body_repair 算 */
+  repair_fee?: number
+  /** 修理係數（CRAFTING 15.2 節的牌子係數；沒寫是 1） */
+  repair_coef?: number
   // 共通
   advanced?: ModEntry | null
   ultimate?: ModEntry | null
   quirk?: unknown
+}
+
+/** 內嵌的構裝體武器（DATA 7.3 節的 weapon 欄）。 */
+export interface BodyWeaponDef {
+  name: string
+  dice: number | string
+  type: ConstructWeaponType
+  ram: number
+  range?: [number, number]
+  archetype?: string
+  cover_mult?: number
+  traits?: string[]
 }
 
 export interface SkinEntry extends ContentEntry {
@@ -174,7 +207,58 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.grade_bonus !== undefined) p.push(...gradeBonusProblems(e.grade_bonus))
   for (const f of ['script_extra', 'swap_minutes', 'ram_regen'] as const) if (e[f] !== undefined && !(isInt(e[f]) && (e[f] as number) >= 0)) p.push(`${f} 要是 0 以上的整數`)
   if (e.cap_construct_grade !== undefined && typeof e.cap_construct_grade !== 'boolean') p.push('cap_construct_grade 要是布林值')
+  if (e.body_repair !== undefined) p.push(...bodyRepairProblems(e.body_repair))
   return p
+}
+
+// ---- 構裝體的修復（規則表 deck_rule 的 body_repair；ITEMS 11.6 節、CRAFTING 15.2 節；M6-construct） ----
+
+/**
+ * per_point 每點耐久的修理費（等級 → 數，I 12、II 40、III 130、IV 480）；factor 乘上去的係數（0.5：程式不吃板材與零件）；round 四捨五入到幾位（10）；
+ * self_pct 自己修付送修價的幾 %（50）；minutes 修一次要多久（一個晚上，480）；dc_base、dc_per_grade 自己修的介面檢定 DC ＝ dc_base ＋ 級 × dc_per_grade（10、2）。
+ * 暫定：不併進 DeckRules（資料檔 deck_rule 的逐格對照還沒有這一欄；M6-data-rules 補資料時再決定），讀它用 bodyRepairRules。
+ */
+export interface BodyRepairRules {
+  per_point: Record<number, number>
+  factor: number
+  round: number
+  self_pct: number
+  minutes: number
+  dc_base: number
+  dc_per_grade: number
+}
+
+export const DEFAULT_BODY_REPAIR: BodyRepairRules = {
+  per_point: { 1: 12, 2: 40, 3: 130, 4: 480, 5: 480 }, factor: 0.5, round: 10, self_pct: 50, minutes: 480, dc_base: 10, dc_per_grade: 2,
+}
+
+const BODY_REPAIR_KEYS = ['per_point', 'factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade']
+
+export function bodyRepairProblems(v: unknown): string[] {
+  if (!isRecord(v)) return [`body_repair 要是 { ${BODY_REPAIR_KEYS.join('、')} }`]
+  const p: string[] = []
+  for (const key of Object.keys(v)) if (!BODY_REPAIR_KEYS.includes(key)) p.push(`body_repair.${key}：沒有這個欄位（可以寫的：${BODY_REPAIR_KEYS.join('、')}）`)
+  if (v.per_point !== undefined) {
+    if (!isRecord(v.per_point)) p.push('body_repair.per_point 要是「等級 → 每點耐久的修理費」')
+    else for (const [g, n] of Object.entries(v.per_point)) if (!/^[1-5]$/.test(g) || !(isInt(n) && n >= 0)) p.push(`body_repair.per_point.${g}：等級要是 1～5，費用要是 0 以上的整數`)
+  }
+  if (v.factor !== undefined && !(isNum(v.factor) && v.factor >= 0 && v.factor <= 10)) p.push('body_repair.factor 要是 0～10 的數字')
+  if (v.round !== undefined && !(isInt(v.round) && v.round >= 1)) p.push('body_repair.round 要是 1 以上的整數')
+  if (v.self_pct !== undefined && !(isInt(v.self_pct) && v.self_pct >= 0 && v.self_pct <= 100)) p.push('body_repair.self_pct 要是 0～100 的整數')
+  if (v.minutes !== undefined && !(isInt(v.minutes) && v.minutes >= 0 && v.minutes <= 1440)) p.push('body_repair.minutes 要是 0～1440 的整數')
+  for (const f of ['dc_base', 'dc_per_grade'] as const) if (v[f] !== undefined && !(isInt(v[f]) && (v[f] as number) >= 0 && (v[f] as number) <= 40)) p.push(`body_repair.${f} 要是 0～40 的整數`)
+  return p
+}
+
+/** 現在生效的構裝體修復規則：資料（deck_rule/default 的 body_repair）有寫、格式沒壞的蓋掉預設。 */
+export function bodyRepairRules(k: Pick<Kernel, 'content'>): BodyRepairRules {
+  const out: BodyRepairRules = { ...DEFAULT_BODY_REPAIR, per_point: { ...DEFAULT_BODY_REPAIR.per_point } }
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  const v = e?.body_repair
+  if (!isRecord(v) || bodyRepairProblems(v).length > 0) return out
+  if (isRecord(v.per_point)) for (const [g, n] of Object.entries(v.per_point)) out.per_point[Number(g)] = n as number
+  for (const f of ['factor', 'round', 'self_pct', 'minutes', 'dc_base', 'dc_per_grade'] as const) if (v[f] !== undefined) out[f] = v[f] as number
+  return out
 }
 
 /** 規則的數字：資料（deck_rule/default）有寫、而且格式沒壞的欄位蓋掉內建的預設。 */
@@ -247,6 +331,51 @@ const parseDice = (v: unknown): boolean => (isInt(v) && v >= 1) || (typeof v ===
 /** 骰數：整數，或「Nd6」的寫法（DATA 7.3 節的範例）。 */
 export const diceOf = (v: unknown): number | undefined => (isInt(v) && v >= 1 ? v : typeof v === 'string' && /^[1-9]\d*d6$/.test(v) ? Number(v.slice(0, -2)) : undefined)
 
+/** 內嵌的構裝體武器的格式檢查（武器構裝的欄位的子集）。 */
+function bodyWeaponProblems(w: unknown): string[] {
+  if (typeof w === 'string') return isText(w) ? [] : ['weapon 要是武器構裝的 id（不是空字串）']
+  if (!isRecord(w)) return ['weapon 要是一件武器構裝的 id，或 { name, dice, type, ram, range?, archetype?, cover_mult?, traits? }']
+  const p: string[] = []
+  const keys = ['name', 'dice', 'type', 'ram', 'range', 'archetype', 'cover_mult', 'traits']
+  for (const key of Object.keys(w)) if (!keys.includes(key)) p.push(`weapon.${key}：沒有這個欄位（可以寫的：${keys.join('、')}）`)
+  if (!isText(w.name)) p.push('weapon.name 要有名字')
+  if (!parseDice(w.dice)) p.push('weapon.dice 要是 1 以上的整數，或「Nd6」')
+  if (!(WEAPON_TYPES as readonly unknown[]).includes(w.type)) p.push(`weapon.type 只能是 ${WEAPON_TYPES.join('、')}`)
+  if (!(isInt(w.ram) && w.ram >= 0)) p.push('weapon.ram 要是 0 以上的整數')
+  if (w.range !== undefined && !(Array.isArray(w.range) && w.range.length === 2 && w.range.every(isInt) && (w.range[0] as number) >= 1 && (w.range[0] as number) <= (w.range[1] as number) && (w.range[1] as number) <= 7)) p.push('weapon.range 要是 [近, 遠]，在 1～7 之間')
+  if (w.archetype !== undefined && !isText(w.archetype)) p.push('weapon.archetype 要是 weapon_class 的 id')
+  if (w.cover_mult !== undefined && !(isNum(w.cover_mult) && w.cover_mult >= 0)) p.push('weapon.cover_mult 要是 0 以上的數字')
+  if (w.traits !== undefined && !(Array.isArray(w.traits) && w.traits.every(isText))) p.push('weapon.traits 要是特性的字串陣列')
+  return p
+}
+
+/** 構裝體（class: body；ITEMS 11.6 節、DATA 7.3 節）的欄位：耐久、防護加值、武器、啟動條件、修復費、四款特性。 */
+function bodyProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  // 欄位都不是載入時必填（舊的資料與別的工單的測試只寫 class: body）：沒寫耐久或武器的構裝體，net_body 說「資料不完整」、啟動不了
+  const d = e.durability
+  if (Array.isArray(d)) {
+    if (!(d.length >= 1 && d.length <= 5 && d.every((n) => isInt(n) && n >= 1))) p.push('durability 的陣列要是 1～5 項、每一項 1 以上的整數（第 1 項是 I 級）')
+  } else if (d !== undefined && !(isInt(d) && d >= 1)) p.push('durability 要是 1 以上的整數，或「等級 → 耐久」的陣列')
+  if (e.guard_bonus !== undefined && !(isInt(e.guard_bonus) && e.guard_bonus >= 0 && e.guard_bonus <= 20)) p.push('guard_bonus 要是 0～20 的整數')
+  if (e.weapon !== undefined) p.push(...bodyWeaponProblems(e.weapon))
+  if (e.needs !== undefined) {
+    if (!Array.isArray(e.needs)) p.push('needs 要是字串的陣列（例：["unique:cockpit"]）')
+    else for (const n of e.needs) if (typeof n !== 'string' || !BODY_NEEDS_PATTERN.test(n)) p.push(`needs「${String(n)}」：只能寫 unique:<專屬構裝> 或 sync>=N`)
+  }
+  if (e.repair_fee !== undefined && !(isInt(e.repair_fee) && e.repair_fee >= 0)) p.push('repair_fee 要是 0 以上的整數')
+  if (e.repair_coef !== undefined && !(isNum(e.repair_coef) && e.repair_coef > 0)) p.push('repair_coef 要是大於 0 的數字')
+  if (e.slots !== undefined && e.slots !== BODY_SLOTS) p.push(`構裝體佔 ${BODY_SLOTS} 個構裝槽（slots 不寫或寫 ${BODY_SLOTS}）`)
+  if (e.traits !== undefined) {
+    if (!Array.isArray(e.traits)) p.push(`traits 要是特性的字串陣列（只有 ${BODY_TRAITS.join('、')}）`)
+    else {
+      for (const t of e.traits) if (!(BODY_TRAITS as readonly unknown[]).includes(t)) p.push(`traits「${String(t)}」：構裝體只有 ${BODY_TRAITS.join('、')} 這四款特性`)
+      if (new Set(e.traits).size !== e.traits.length) p.push('traits 不能重複')
+    }
+  }
+  return p
+}
+
 export function constructProblems(k: Pick<Kernel, 'battle'>, e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!(CONSTRUCT_CLASSES as readonly unknown[]).includes(e.class)) p.push(`class 只能是 ${CONSTRUCT_CLASSES.join('、')}`)
@@ -266,6 +395,7 @@ export function constructProblems(k: Pick<Kernel, 'battle'>, e: Record<string, u
     if (e.cover_mult !== undefined && !(isNum(e.cover_mult) && e.cover_mult >= 0)) p.push('cover_mult 要是 0 以上的數字')
     if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是特性的字串陣列')
   }
+  if (e.class === 'body') p.push(...bodyProblems(e))
   if (e.class === 'defense' && !(isInt(e.guard) && e.guard >= 0)) p.push('防護要寫 guard（0 以上的整數）')
   if (e.class === 'tool') {
     if (!(isInt(e.ap) && e.ap >= 0 && e.ap <= 4)) p.push('工具要寫 ap（0～4 的整數）')
@@ -316,6 +446,8 @@ export interface DeckExt {
   slots: string[]
   skin?: string
   scripts: ScriptEntry[]
+  /** 打爛了、還沒修好的構裝體的 id（M6-construct；啟動不了，要到構裝店修，deck.body_repair） */
+  wrecked?: string[]
 }
 
 /** 把存檔裡的東西整理成 DeckExt：壞掉的欄位直接丟掉（slots 不是陣列就是空的），同一件裝兩次只留第一次。 */
@@ -326,6 +458,11 @@ export function readExt(raw: unknown): DeckExt {
   if (isRecord(raw.rental) && isText(raw.rental.deck)) out.rental = { deck: raw.rental.deck }
   if (Array.isArray(raw.slots)) for (const s of raw.slots) if (isText(s) && !out.slots.includes(s)) out.slots.push(s)
   if (isText(raw.skin)) out.skin = raw.skin
+  if (Array.isArray(raw.wrecked)) {
+    const wrecked: string[] = []
+    for (const w of raw.wrecked) if (isText(w) && !wrecked.includes(w)) wrecked.push(w)
+    if (wrecked.length > 0) out.wrecked = wrecked
+  }
   if (Array.isArray(raw.scripts)) {
     for (const s of raw.scripts) if (isRecord(s) && isText(s.item) && Number.isSafeInteger(s.qty) && (s.qty as number) >= 1) out.scripts.push({ item: s.item, qty: s.qty as number })
   }
@@ -339,21 +476,23 @@ export const extOf = (state: GameState, actor: string): DeckExt => readExt(state
  * 要寫回 actor.ext.deck 的值：照角色現在的原始資料，蓋上 patch 寫了的欄位（值是 null 就是拿掉）。
  * 原始資料裡不認得的鍵原樣留著（之後的功能加的欄位，例如 skins；化身 avatar 只有 patch.avatar 寫了才動）。
  */
-export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; avatar?: Record<string, unknown> | null }): Record<string, unknown> {
+export function extValue(state: GameState, actor: string, patch: { uid?: string | null; rental?: { deck: string } | null; slots?: string[]; skin?: string | null; scripts?: ScriptEntry[]; wrecked?: string[]; avatar?: Record<string, unknown> | null }): Record<string, unknown> {
   const raw = state.actors[actor]?.ext[EXT]
   const cur = readExt(raw)
   const base: Record<string, unknown> = isRecord(raw) ? { ...raw } : {}
   const next: DeckExt = {
     ...(cur.uid !== undefined ? { uid: cur.uid } : {}), ...(cur.rental ? { rental: cur.rental } : {}), slots: cur.slots,
-    ...(cur.skin !== undefined ? { skin: cur.skin } : {}), scripts: cur.scripts,
+    ...(cur.skin !== undefined ? { skin: cur.skin } : {}), scripts: cur.scripts, ...(cur.wrecked ? { wrecked: cur.wrecked } : {}),
   }
   if (patch.uid !== undefined) patch.uid === null ? delete next.uid : (next.uid = patch.uid)
   if (patch.rental !== undefined) patch.rental === null ? delete next.rental : (next.rental = patch.rental)
   if (patch.slots !== undefined) next.slots = patch.slots
   if (patch.skin !== undefined) patch.skin === null ? delete next.skin : (next.skin = patch.skin)
   if (patch.scripts !== undefined) next.scripts = patch.scripts
-  for (const key of ['uid', 'rental', 'skin']) delete base[key]
+  if (patch.wrecked !== undefined) patch.wrecked.length > 0 ? (next.wrecked = patch.wrecked) : delete next.wrecked
+  for (const key of ['uid', 'rental', 'skin', 'wrecked']) delete base[key]
   // 化身（M4-scene-net）：只有 patch 寫了才動，其餘原樣留著
   if (patch.avatar !== undefined) patch.avatar === null ? delete base.avatar : (base.avatar = patch.avatar)
-  return { ...base, ...next, slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
+  // wrecked 空的不寫（存檔和以前一樣）
+  return { ...base, ...next, ...(next.wrecked ? { wrecked: [...next.wrecked] } : {}), slots: [...next.slots], scripts: next.scripts.map((s) => ({ ...s })) }
 }

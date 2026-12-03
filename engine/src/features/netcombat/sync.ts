@@ -8,6 +8,7 @@
 
 import type { BattleActionDef, BattlePick, BattleRun, BattleUnit, BattleView, Kernel, RollPart, SyncGear } from '../../core'
 import { BattleBlocked, SYNC_GEARS, clamp, isRecord, isSyncGear, syncBlocks, syncCapOf, syncRuleOf, unitTag } from '../../core'
+import { refreshBodyBacklash } from './body'
 import { MODES, OWNER, gearAt, gearIdx, gearOf, netOf, netcombatRules, setGearTag, sum } from './model'
 
 const SHIFTED = 'turn:shift'
@@ -55,6 +56,8 @@ export function setGear(run: BattleRun, u: BattleUnit, gear: SyncGear, o: { by?:
   n.sync = gear
   setGearTag(u, gear)
   run.say(o.text ?? `${unitTag(u)} 換到${gearName(run, gear)}。`, 'shift', { unit: u.id, from, to: gear, ...(o.by ? { by: o.by.id } : {}) }, u)
+  // 穿著構裝體的人：回灌跟著檔位變（M6-construct）
+  refreshBodyBacklash(run, u)
   return true
 }
 

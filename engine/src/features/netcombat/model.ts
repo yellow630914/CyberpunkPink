@@ -133,7 +133,7 @@ export const isText = (v: unknown): v is string => typeof v === 'string' && v.tr
 
 const AP_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.ap) as Array<keyof NetActionAp>
 const TRACE_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.trace) as Array<keyof TraceRules>
-const RULE_FIELDS = ['id', 'refill', 'ap', 'jam_wall_mult', 'sync_shifts', 'shift_split', 'admin_full', 'trace', 'burn_minutes', 'admin', 'repair', 'crowd']
+const RULE_FIELDS = ['id', 'refill', 'ap', 'jam_wall_mult', 'sync_shifts', 'shift_split', 'admin_full', 'trace', 'burn_minutes', 'admin', 'repair', 'crowd', 'body']
 /** 管理行動每一個數字可以寫的範圍（規則表與駭入程式共用的鍵）。 */
 const ADMIN_FIELD_RANGE: Record<keyof AdminNumbers, [number, number]> = { ram: [0, 6], levels: [1, 2], slots: [1, 4], turns: [1, 9], amount: [0, 100], targets: [1, 4] }
 const ADMIN_NUM_KEYS = Object.keys(ADMIN_FIELD_RANGE) as Array<keyof AdminNumbers>
@@ -185,7 +185,68 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.crowd !== undefined) p.push(...crowdProblems(e.crowd))
+  if (e.body !== undefined) p.push(...bodyRuleProblems(e.body))
   return p
+}
+
+// ---- 構裝體的數字（規則表 netcombat_rule 的 body；M6-construct；ITEMS 11.6 節、CYBERSPACE 第 5 節、SKILL_TREES 機師「編隊」） ----
+
+/**
+ * activate_ap 啟動花的行動點（3）；hull_ap 啟動期間每回合多回的行動點（2）；turns_base 持續回合數是這個數加同步（2）；
+ * backlash_pct 回灌的基本百分比（20），再乘同步檔位的倍率（loadPct ÷ 100：淺 10、標準 20、深 30、全 50）；break_load 構裝體打爛時機師的感載（15）；
+ * gate_trace 特性 gate_trace_5 啟動時加的追蹤度（5）；ability 要學會的技能 id（機師的招牌「編隊」）與 ability_name（給玩家看的名字）。
+ * 暫定：不併進 NetcombatRules（資料檔 netcombat_rule 的逐格對照還沒有這一欄；M6-data-rules 補資料時再決定），讀它用 bodyRules。
+ */
+export interface BodyRules {
+  activate_ap: number
+  hull_ap: number
+  turns_base: number
+  backlash_pct: number
+  break_load: number
+  gate_trace: number
+  ability: string
+  ability_name: string
+}
+
+export const DEFAULT_BODY_RULES: BodyRules = {
+  activate_ap: 3, hull_ap: 2, turns_base: 2, backlash_pct: 20, break_load: 15, gate_trace: 5, ability: 'sk_pilot_formation', ability_name: '編隊',
+}
+
+const BODY_KEYS = Object.keys(DEFAULT_BODY_RULES) as Array<keyof BodyRules>
+
+export function bodyRuleProblems(v: unknown): string[] {
+  if (!isRecord(v)) return [`body 要是 { ${BODY_KEYS.join('、')} } 各自的數字或字串`]
+  const p: string[] = []
+  for (const [key, x] of Object.entries(v)) {
+    if (!(BODY_KEYS as string[]).includes(key)) p.push(`body.${key}：沒有這個欄位（可以寫的：${BODY_KEYS.join('、')}）`)
+    else if (key === 'ability' || key === 'ability_name') {
+      if (!isText(x)) p.push(`body.${key} 要是文字（不是空字串）`)
+    } else if (key === 'activate_ap' || key === 'hull_ap') {
+      if (!(isInt(x) && x >= 0 && x <= 6)) p.push(`body.${key} 要是 0～6 的整數`)
+    } else if (key === 'turns_base') {
+      if (!(isInt(x) && x >= 0 && x <= 9)) p.push('body.turns_base 要是 0～9 的整數')
+    } else if (key === 'backlash_pct') {
+      if (!(isNum(x) && x >= 0 && x <= 100)) p.push('body.backlash_pct 要是 0～100 的數字')
+    } else if (key === 'break_load') {
+      if (!(isInt(x) && x >= 0 && x <= 100)) p.push('body.break_load 要是 0～100 的整數')
+    } else if (!(isInt(x) && x >= 0 && x <= 50)) p.push(`body.${key} 要是 0～50 的整數`)
+  }
+  return p
+}
+
+/** 現在生效的構裝體數字：資料（netcombat_rule/default 的 body）有寫、格式沒壞的蓋掉預設。 */
+export function bodyRules(k: Pick<Kernel, 'content'>): BodyRules {
+  const out: BodyRules = { ...DEFAULT_BODY_RULES }
+  if (!k.content.hasKind(RULE_KIND)) return out
+  const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
+  if (!e || !isRecord(e.body) || bodyRuleProblems(e.body).length > 0) return out
+  for (const key of BODY_KEYS) {
+    const v = e.body[key]
+    if (v === undefined) continue
+    if (key === 'ability' || key === 'ability_name') out[key] = v as string
+    else out[key] = v as number
+  }
+  return out
 }
 
 const CROWD_KEYS = Object.keys(DEFAULT_NETCOMBAT_RULES.crowd) as Array<keyof CrowdRules>

@@ -10,17 +10,20 @@
 //   戰鬥   loadout（內海：武器構裝變成武器、腳本當快取格）、unit.ready（兩個戰場：unit.ext.deck；沒有甲板的人沒有 RAM）、modifier（被動工具的 mods）、onEnd（用掉的腳本）
 //   掛點   creation.step（features/creation 宣告）：建角第 9 步的構裝、SKIN、快駭程式與出身白給的那幾類（creation.ts）
 //   效果   deck_rental（只有內建的來源能給）
-//   狀態   actor.ext.deck：{ uid?, rental?: { deck }, slots: string[], skin?, scripts: [{ item, qty }] }（只經由報告裡的 actor.ext 變更寫）
+//   狀態   actor.ext.deck：{ uid?, rental?: { deck }, slots: string[], skin?, scripts: [{ item, qty }], wrecked?: string[] }（只經由報告裡的 actor.ext 變更寫）
 // 讀的：k.stats、k.content、k.activity.active（戰鬥、face.net、netrun、dive 進行中不能換）、背包。不 import 別的功能：快駭程式只認內容種類 quickhack 的 id，沒有人定義那個種類時不收。
 // 報告（kind action）：deck.equip、deck.install、deck.remove、deck.skin、deck.scripts。
 // M4-scene-net：化身的身體（avatar.ts；actor.ext.deck.avatar、報告 deck.avatar、掛點 scene.body 在內海那一層回答化身開著的部位）與 SKIN 的風格與曝露度（skin.ts；
 //   衍生數值 skin_exposure、skin_style_value，條件 skin_style、skin_exposure）。改化身要在接入點，潛入中放行（k.activity.allow('dive', 'commit:deck.avatar')）。
 // 設施種類多讀一個欄位 avatar（布林；站在 avatar: true 的設施才能改化身的詞條，ready 檢查格式）。
-// 對外：deckOf、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock。
+// M6-construct：構裝體（class: body；格式 durability、guard_bonus、weapon、needs、repair_fee、repair_coef、traits 四款，佔 2 槽；model.ts）。打爛的記號 actor.ext.deck.wrecked（戰鬥結束時 onEnd 寫，
+//   開打時單位的 ext.deck.constructs 那一件多帶 wrecked: true；battle.ts）；修復 deck.body_repair（送修、自己修；站在設施種類帶 construct_shop: true 的地方；body.ts；規則 deck_rule 的 body_repair）。
+// 對外：deckOf、equipDraft／installDraft／removeDraft／skinDraft／scriptsDraft（以及各自的 …Block）、deckView、avatarOf／avatarDraft／avatarBlock、bodyRepairDraft／bodyRepairBlock。
 
 import type { Feature } from '../../core'
 import { ContentError } from '../../core'
 import { AVATAR_ACTION, avatarBody, avatarFieldProblems } from './avatar'
+import { constructShopFieldProblems, installBody } from './body'
 import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { installEffects } from './effects'
@@ -37,6 +40,10 @@ export type { Avatar, AvatarLook, AvatarOpts, AvatarPart, SavedAvatar } from './
 export { skinExposureOf, skinStyleOf, skinStyleValue, wornSkin } from './skin'
 export { deckOf, pieceKind } from './state'
 export type { DeckInfo, Piece, PieceKind } from './state'
+export { BODY_REPAIR_ACTION, CONSTRUCT_SHOP_FIELD, atConstructShop, bodyRepairBlock, bodyRepairDraft, bodyRepairPrice, bodyRepairRows, bodySelfDc, bodySelfPrice, constructShopFieldProblems, wreckedOf } from './body'
+export type { BodyRepairRow, RepairHow } from './body'
+export { BODY_NEEDS_PATTERN, BODY_SLOTS, BODY_TRAITS, DEFAULT_BODY_REPAIR, bodyRepairProblems, bodyRepairRules } from './model'
+export type { BodyRepairRules, BodyTrait, BodyWeaponDef } from './model'
 export { deckView } from './view'
 export type { DeckCandidate, DeckCell, DeckView } from './view'
 
@@ -51,6 +58,7 @@ export const deckFeature: Feature = {
     installBattle(k)
     installEffects(k)
     installSkinLook(k)
+    installBody(k)
     // 改化身：潛入中放行（接入點的限制在 avatarBlock；網內的行程與戰鬥由各自的活動擋）
     k.activity.allow('dive', `commit:${AVATAR_ACTION}`, OWNER)
     // 成人場景問身體（M4-scene-net）：內海那一層回答化身開著的部位（不給敏感度的修正，P42）；現實那一層不回答
@@ -61,7 +69,7 @@ export const deckFeature: Feature = {
 
   // 設施種類多讀一個欄位 avatar（布林）：站在 avatar: true 的設施（SKIN 店）才能改化身的詞條（M6-fix-carry W90）；格式不對載入時擋下
   ready(k) {
-    const problems = avatarFieldProblems(k)
+    const problems = [...avatarFieldProblems(k), ...constructShopFieldProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
   },
 }

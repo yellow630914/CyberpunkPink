@@ -9,7 +9,13 @@ export function installKinds(k: Kernel): void {
   k.content.defineKind<ConstructEntry>({
     kind: CONSTRUCT_KIND, owner: OWNER,
     validate: (e) => constructProblems(k, e),
-    refs: (e) => (e.class === 'weapon' && e.archetype ? [['weapon_class', e.archetype]] : []),
+    refs: (e) => {
+      if (e.class === 'weapon' && e.archetype) return [['weapon_class', e.archetype]]
+      // 構裝體的武器：寫 id 的指到一件武器構裝，內嵌的有原型就指到 weapon_class
+      if (e.class === 'body' && typeof e.weapon === 'string') return [[CONSTRUCT_KIND, e.weapon]]
+      if (e.class === 'body' && typeof e.weapon === 'object' && e.weapon && typeof e.weapon.archetype === 'string') return [['weapon_class', e.weapon.archetype]]
+      return []
+    },
   })
   k.content.defineKind<SkinEntry>({ kind: SKIN_KIND, owner: OWNER, validate: skinProblems })
   k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })

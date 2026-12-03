@@ -67,10 +67,11 @@ export function installBattle(k: Kernel): void {
     if (!unit.actor || !run.state.actors[unit.actor] || unit.ext.deck !== undefined) return
     const info = deckOf(k, run.state, unit.actor)
     if (!info.has) return
+    const wrecked = extOf(run.state, unit.actor).wrecked ?? []
     unit.ext.deck = {
       grade: info.grade, firewall: info.firewall,
       slots: info.equipped.filter((p) => p.kind === 'quickhack').map((p) => p.id),
-      constructs: info.equipped.filter((p) => p.kind === 'construct').map((p) => ({ id: p.id, class: p.class, grade: p.runsAt })),
+      constructs: info.equipped.filter((p) => p.kind === 'construct').map((p) => ({ id: p.id, class: p.class, grade: p.runsAt, ...(wrecked.includes(p.id) ? { wrecked: true } : {}) })),
     }
   }, -10)
   k.battle.on('unit.ready', OWNER, ({ run, unit }) => {
@@ -91,7 +92,7 @@ export function installBattle(k: Kernel): void {
     return out
   })
 
-  // 戰後：內海裡用掉的腳本從背包與 ext.deck.scripts 扣掉
+  // 戰後：內海裡用掉的腳本從背包與 ext.deck.scripts 扣掉；打爛的構裝體記進 ext.deck.wrecked（M6-construct）
   k.battle.onEnd(OWNER, ({ state, battle }) => {
     if (modesOf(k, battle.mode)?.layer !== 'net') return
     const changes: Change[] = []
@@ -100,37 +101,61 @@ export function installBattle(k: Kernel): void {
     for (const u of Object.values(battle.units) as BattleUnit[]) {
       if (u.side !== 'ally' || !u.actor || seen.has(u.actor) || !state.actors[u.actor]) continue
       seen.add(u.actor)
-      const start = new Map<string, number>()
-      for (const s of deckOf(k, state, u.actor).scripts) start.set(s.item, (start.get(s.item) ?? 0) + s.qty)
-      if (!start.size) continue
-      const now = new Map<string, number>()
-      for (const q of u.quick) now.set(q.item, (now.get(q.item) ?? 0) + q.qty)
-      const used = new Map<string, number>()
-      for (const [item, qty] of start) if ((now.get(item) ?? 0) < qty) used.set(item, qty - (now.get(item) ?? 0))
-      if (!used.size) continue
+      const patch: { scripts?: ScriptEntry[]; wrecked?: string[] } = {}
+      // 構裝體打爛了（netcombat 在單位的 ext.net.body 記 { id, wrecked: true }，這裡只認格式）
+      const body = wreckedBody(u)
+      if (body !== null) {
+        const have = extOf(state, u.actor).wrecked ?? []
+        if (!have.includes(body)) patch.wrecked = [...have, body]
+        lines.push(`構裝體「${nameOfConstruct(k, body)}」打爛了，要先修好才能再啟動。`)
+      }
       const info = deckOf(k, state, u.actor)
-      const gone = new Map<string, number>()
-      for (const [item, qty] of used) {
-        const take = Math.min(qty, countItem(state.inventory, item))
-        if (take > 0) changes.push({ op: 'item', id: item, qty: -take })
-        gone.set(item, take)
-        lines.push(`用掉：${k.content.get<ItemEntry>('item', item)?.name ?? item} ×${qty}`)
+      const used = usedScripts(u, info)
+      if (used.size) {
+        const gone = new Map<string, number>()
+        for (const [item, qty] of used) {
+          const take = Math.min(qty, countItem(state.inventory, item))
+          if (take > 0) changes.push({ op: 'item', id: item, qty: -take })
+          gone.set(item, take)
+          lines.push(`用掉：${k.content.get<ItemEntry>('item', item)?.name ?? item} ×${qty}`)
+        }
+        // 帶著的腳本改成剩下的（也要扣掉背包裡已經沒有的）
+        const left = new Map(used)
+        const rest: ScriptEntry[] = []
+        for (const s of extOf(state, u.actor).scripts) {
+          const cut = Math.min(left.get(s.item) ?? 0, s.qty)
+          left.set(s.item, (left.get(s.item) ?? 0) - cut)
+          if (s.qty - cut > 0) rest.push({ item: s.item, qty: s.qty - cut })
+        }
+        const have = (item: string): number => countItem(state.inventory, item) - (gone.get(item) ?? 0)
+        patch.scripts = fitCount(rest, info.scriptLimit, have)
       }
-      // 帶著的腳本改成剩下的（也要扣掉背包裡已經沒有的）
-      const left = new Map(used)
-      const rest: ScriptEntry[] = []
-      for (const s of extOf(state, u.actor).scripts) {
-        const cut = Math.min(left.get(s.item) ?? 0, s.qty)
-        left.set(s.item, (left.get(s.item) ?? 0) - cut)
-        if (s.qty - cut > 0) rest.push({ item: s.item, qty: s.qty - cut })
-      }
-      const have = (item: string): number => countItem(state.inventory, item) - (gone.get(item) ?? 0)
-      const kept = fitCount(rest, info.scriptLimit, have)
-      changes.push({ op: 'actor.ext', id: u.actor, key: 'deck', value: extValue(state, u.actor, { scripts: kept }) })
+      if (patch.scripts !== undefined || patch.wrecked !== undefined) changes.push({ op: 'actor.ext', id: u.actor, key: 'deck', value: extValue(state, u.actor, patch) })
     }
     return changes.length ? { changes, lines } : undefined
   })
 }
+
+/** 這個單位這一場用掉的腳本（開打時帶的和單位現在的比）；沒用掉是空的。 */
+function usedScripts(u: BattleUnit, info: DeckInfo): Map<string, number> {
+  const start = new Map<string, number>()
+  for (const s of info.scripts) start.set(s.item, (start.get(s.item) ?? 0) + s.qty)
+  const used = new Map<string, number>()
+  if (!start.size) return used
+  const now = new Map<string, number>()
+  for (const q of u.quick) now.set(q.item, (now.get(q.item) ?? 0) + q.qty)
+  for (const [item, qty] of start) if ((now.get(item) ?? 0) < qty) used.set(item, qty - (now.get(item) ?? 0))
+  return used
+}
+
+/** 這個單位這一場打爛的構裝體 id（單位的 ext.net.body.wrecked；沒有是 null）。 */
+function wreckedBody(u: BattleUnit): string | null {
+  const net = u.ext.net
+  const body = isRecord(net) && isRecord(net.body) ? net.body : undefined
+  return body && body.wrecked === true && typeof body.id === 'string' && body.id ? body.id : null
+}
+
+const nameOfConstruct = (k: Kernel, id: string): string => k.content.get<ConstructEntry>(CONSTRUCT_KIND, id)?.name ?? id
 
 /** 腳本照順序留下：放不下上限的、背包裡不夠的去掉（腳本的標籤在存進去時已經查過）。 */
 function fitCount(list: readonly ScriptEntry[], limit: number, have: (item: string) => number): ScriptEntry[] {

@@ -17,6 +17,7 @@ import type { Feature } from '../../core'
 import { statusRuleOf } from '../../core'
 import { installActions } from './actions'
 import { installAdmin } from './admin'
+import { BODY_STATUS, installBody } from './body'
 import { installCrowd } from './crowd'
 import { installEffects } from './effects'
 import { installJam } from './jam'
@@ -38,6 +39,9 @@ export type { RepairRow } from './repair'
 export { gearBlocks, capIndex, setGear } from './sync'
 export { addTrace, pinBlocks, pinDc, pinUnit, traceOf } from './out'
 export { ADMIN_NAMES } from './model'
+export { BODY_ACTION, BODY_STATUS, bodyBacklash, bodyBlocks, hasBody, isBody, mountBody, refreshBodyBacklash } from './body'
+export { DEFAULT_BODY_RULES, bodyRules } from './model'
+export type { BodyRules } from './model'
 export type { CrowdRules } from './model'
 export { crowdView, crowdOf, isCorporateLace, watchPinBlocks } from './crowdstate'
 export type { CrowdState, CrowdView, RallyState, WatchState } from './crowdstate'
@@ -59,6 +63,7 @@ export const netcombatFeature: Feature = {
     installCrowd(k)
     installAdmin(k)
     installRepair(k)
+    installBody(k)
   },
   ready(k) {
     registerToolActions(k)
@@ -67,6 +72,9 @@ export const netcombatFeature: Feature = {
       const jam = k.content.list<ConstructInfo>(CONSTRUCT_KIND).find((e) => e.class === 'weapon' && e.type === 'jam')
       const missing = jam ? JAM_SLOTS.map(jamStatus).filter((id) => !statusRuleOf(k.content, id)) : []
       if (jam && missing.length) throw new Error(`構裝「${jam.id}」是干擾的武器，規則表（battle_status）要有 ${missing.join('、')} 這幾個狀態`)
+      // 構裝體的 no_move 特性要有狀態 body_heavy（不能換位）
+      const heavy = k.content.list<ConstructInfo & { traits?: unknown }>(CONSTRUCT_KIND).find((e) => e.class === 'body' && Array.isArray(e.traits) && e.traits.includes('no_move'))
+      if (heavy && !statusRuleOf(k.content, BODY_STATUS)) throw new Error(`構裝體「${heavy.id}」有 no_move 特性，規則表（battle_status）要有 ${BODY_STATUS} 這個狀態（no_move: true、until: battle_end）`)
     }
   },
 }
