@@ -13,6 +13,7 @@ import { countsOf, netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { applyHot, digCounts, digPlan, digTraceStart, extraWhite, markTraps, markedTrapChanges, reviveDig, tintColor } from './dig'
 import { loginTriggers } from './common'
+import { entering, sinkRuleOf } from './sink'
 
 /** 層的名字（資料的 layer 欄位）→ 給玩家看的。 */
 export const LAYER_NAME: Record<string, string> = { guest: '訪客層', staff: '員工層', control: '管理層', core: '核心層' }
@@ -473,14 +474,18 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
   if (built.goalAt) goal.at = built.goalAt
   if (goal.kind === 'download' && goal.turns === undefined) goal.turns = rules.download_turns
   if (goal.kind === 'plant' && goal.turns === undefined) goal.turns = rules.plant_turns
+  const sinkRule = sinkRuleOf(region)
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    peak: Math.max(0, traceStart), entered: [],
+    peak: sinkRule ? 0 : Math.max(0, traceStart), entered: [],
   }
+  // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
+  const sink = sinkRule ? entering(k, state, run, region, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null
+  if (sink) run.sink = sink.sink
   const changes: Change[] = [
     { op: 'uid', advance: 1 }, ...(plan?.dropped ?? []), ...opened.changes, ...(plan ? markedTrapChanges(plan, built.net, opened.id) : []), ...(region.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: opened.id, set: traceStart } as Change] : []),
-    ...moverChanges({ map: opened.id }, built.net, built.net.patrols as Patrol[]), runChange(run),
+    ...moverChanges({ map: opened.id }, built.net, built.net.patrols as Patrol[]), runChange(run), ...(sink?.changes ?? []),
   ]
   const notes: string[] = []
   if (parsed.fx.trace_start) notes.push(`連動讓追蹤度從 ${traceStart} 起算。`)
@@ -488,11 +493,12 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
   if (parsed.fx.lace_down) notes.push('蕾絲弱了一級。')
   if (parsed.fx.gate_open) notes.push('閘門不用破解。')
   if (plan && plan.names.length !== parsed.layers.length) notes.push('這座網比一般的多一層。')
+  if (sink) notes.push(...sink.lines)
   const label = layerLabel(genParsed.layers[0], 0)
   const summary = `你潛進了「${region.name}」：${label}${genParsed.layers.length > 1 ? `（共 ${genParsed.layers.length} 層）` : ''}。${notes.join('')}`
   return [{
     kind: 'netrun', action: 'netrun.enter', location: { ...clone(state.location), subnet: { id: region.id, layer: 1 } }, ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [],
-    changes, outcome: { result: 'entered', summary }, ...(notes.length ? { narration: { results: notes } } : {}), triggers: loginTriggers(k, state),
+    changes, outcome: { result: 'entered', summary }, ...(notes.length ? { narration: { results: notes } } : {}), ...(sink?.beats.length ? { timeline: sink.beats } : {}), triggers: loginTriggers(k, state),
   }]
 }
 

@@ -6,11 +6,13 @@ import { meterOf, sightOf } from '../../core'
 import { layerName, runRegion } from './common'
 import { controlsTaken, logoutBlock, logoutNote } from './close'
 import { isDigRun } from './dig'
-import type { LootEntry, NetRun } from './model'
+import type { LootEntry, NetRun, Pressure } from './model'
 import { TRACE, netExt, readRun } from './model'
 import { nodePos } from './patrol'
 import { netrunRules } from './rules'
-import { setupOf } from './start'
+import { sinkRuleOf, unplugDc } from './sink'
+import { partyOf, setupOf } from './start'
+import { unplugBlock, unplugInfo } from './unplug'
 import { freeUses, gateOpen, hereOf, nearFoes, nodeUses } from './uses'
 
 export interface NodeRef {
@@ -26,6 +28,12 @@ export interface NetrunView {
   region: { id: string; name: string }
   grade: number
   layer: { index: number; total: number; name: string; names: string[] }
+  /** 這一區的壓力條：追蹤度、沉溺（每個人自己一條）、沒有 */
+  pressure: Pressure
+  /** 沉溺區每個人的沉溺（超過 100 的 over100 是超出的部分，畫面顯示「100＋N」）與現在拔線的 DC；不是沉溺區是空的 */
+  sink: Array<{ id: string; name: string; value: number; over100: number; dc: number }>
+  /** 拔線：現在要過的 DC（全隊裡最高的那一個；不用檢定是 null）與不能拔的原因（這一層失敗過、有人不想走、拔線表說不能拔） */
+  unplug: { dc: number | null; block: string | null }
   /** 追蹤度：這一區沒有追蹤度時 value 是 null */
   trace: { value: number | null; peak: number; marks: [number, number, number]; stage: 'quiet' | 'suspect' | 'alert' | 'located' | null; located: number | null }
   /** 探索回合數 */
@@ -93,8 +101,15 @@ export function netrunView(k: Kernel, state: GameState): NetrunView | null {
   const v = hasTrace ? meterOf(k, state, TRACE, run.map) : null
   const stage = v === null ? null : run.located !== undefined ? 'located' : v >= rules.t2 ? 'alert' : v >= rules.t1 ? 'suspect' : 'quiet'
   const names = setupOf(run).layers
+  const sinkRule = sinkRuleOf(region)
   return {
     id: run.id, kind: run.kind, region: { id: run.region, name: region.name }, grade: run.grade,
+    pressure: region.pressure,
+    sink: sinkRule ? partyOf(state).map((id) => {
+      const value = state.actors[id]!.sink
+      return { id, name: state.actors[id]!.name, value, over100: Math.max(0, value - 100), dc: unplugDc(sinkRule, value) }
+    }) : [],
+    unplug: unplugInfo(k, state, run),
     layer: { index: run.layer + 1, total: run.layers.length, name: layerName(run), names: names.map((_, i) => layerName({ ...run, layer: i })) },
     trace: { value: v, peak: Math.max(run.peak, v ?? 0), marks: [rules.t1, rules.t2, rules.t3], stage, located: run.located ?? null },
     round: run.round,
@@ -111,7 +126,7 @@ export function netrunView(k: Kernel, state: GameState): NetrunView | null {
     loot: run.loot.map((l) => ({ ...l })),
     keys: net.keys.length,
     controls: controlsTaken(net),
-    logout: { block: logoutBlock(state), note: logoutNote(run) },
+    logout: { block: logoutBlock(state) ?? unplugBlock(k, state), note: logoutNote(run) },
     dig: net.dig && isDigRun(run)
       ? {
           site: net.dig.site, facility: net.dig.facility, visits: net.dig.visits,

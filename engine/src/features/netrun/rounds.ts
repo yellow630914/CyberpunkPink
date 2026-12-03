@@ -12,6 +12,7 @@ import type { NetExt, NetRun, Patrol, TrapState } from './model'
 import { ACT_NET, DEFAULT_TRAP, TRACE, netExtChange, runChange } from './model'
 import { moverChanges, nearPatrols, stepPatrols } from './patrol'
 import { netrunRules } from './rules'
+import { stepSink } from './sink'
 import { partyOf, setupOf } from './start'
 
 /** 這一段的工作用的一份：run 與 ext.net 的拷貝，一路改下去。 */
@@ -47,13 +48,15 @@ export interface Out {
 export const newOut = (): Out => ({ changes: [], lines: [], beats: [], launch: [], followUps: [], stop: false })
 
 /**
- * 過一個探索回合：回合數加一、定位的倒數少一、感載消退、問 netrun.round、每過 patrol_every 個回合這一層的巡邏走一步。
+ * 過一個探索回合：回合數加一、沉溺區的累計加一（rest 是休息點的回合：不算）、定位的倒數少一、感載消退、問 netrun.round、每過 patrol_every 個回合這一層的巡邏走一步。
  * 回傳倒數到 0 了沒有（走路的人看它停下來；之後的收尾由 report.after）。
  */
-export function advanceRound(k: Kernel, state: GameState, w: Work, out: Out): boolean {
+export function advanceRound(k: Kernel, state: GameState, w: Work, out: Out, o: { rest?: boolean } = {}): boolean {
   const rules = netrunRules(k)
   w.run.round += 1
   w.runDirty = true
+  // 沉溺區：探索回合每累計幾個加沉溺（休息點的時間不算；sink.ts）
+  if (!o.rest) stepSink(k, state, w, out)
   let located = false
   if (w.run.located !== undefined && w.run.located > 0) {
     w.run.located -= 1
@@ -171,7 +174,7 @@ const rngStep: Change = { op: 'rng', advance: 1 }
 export const TRAP_NAME: Record<TrapState['kind'], string> = { net_alarm: '警報節點', net_loop: '迴圈碎片' }
 
 /** 感載上限（核心的算法：衍生數值 load_cap，沒有就 20 ＋ 耐受的一半 ＋ 意志調整值 × 3）；探索中最多加到上限少一（過載是戰鬥裡的事）。 */
-function loadRoom(k: Kernel, state: GameState, id: string): number {
+export function loadRoom(k: Kernel, state: GameState, id: string): number {
   const a = state.actors[id]!
   const bridge = a.ext.bridge as { tolerance?: unknown } | undefined
   const tolerance = typeof bridge?.tolerance === 'number' ? bridge.tolerance : 0

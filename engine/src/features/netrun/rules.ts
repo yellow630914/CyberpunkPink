@@ -2,7 +2,7 @@
 
 import type { Kernel } from '../../core'
 import { clone, isRecord } from '../../core'
-import type { AffixFx, LayerCounts, NetRegion, NetrunRules, Rank } from './model'
+import type { AffixFx, LayerCounts, NetRegion, NetrunRules, Rank, SinkRule, UnplugRow } from './model'
 import { COUNT_KEYS, DEFAULT_REGIONS, DEFAULT_RULES, DEFAULT_TRAP, NUMERIC_RULES, RATIO_RULES, REGION_KIND, RULE_KIND, TEXT_LIST_RULES, regionProblems, ruleProblems } from './model'
 
 type Cx = Pick<Kernel, 'content'>
@@ -36,7 +36,9 @@ function complete(e: Record<string, unknown>): NetRegion {
     id: String(e.id), name: String(e.name), map_kind: String(e.map_kind), size: [...(e.size as [number, number])], carve: [...(e.carve as [number, number])],
     sight: typeof e.sight === 'number' ? e.sight : base.sight,
     ...(typeof e.oneway === 'number' ? { oneway: e.oneway } : {}), ...(typeof e.fragile === 'number' ? { fragile: e.fragile } : {}), ...(typeof e.loops === 'number' ? { loops: e.loops } : {}),
-    pressure: e.pressure as 'trace' | 'none', ...(e.safe === true ? { safe: true } : {}),
+    pressure: e.pressure as NetRegion['pressure'], ...(e.safe === true ? { safe: true } : {}),
+    ...(typeof e.pursuit === 'boolean' ? { pursuit: e.pursuit } : {}), ...(isRecord(e.sink) ? { sink: clone(e.sink) as unknown as SinkRule } : {}),
+    ...(Array.isArray(e.unplug_trace) ? { unplug_trace: clone(e.unplug_trace) as UnplugRow[] } : {}),
     ...(Array.isArray(e.puzzle) ? { puzzle: [...(e.puzzle as [number, number])] as [number, number] } : {}), ...(Array.isArray(e.handled) ? { handled: [...(e.handled as string[])] } : {}),
     cover: e.cover === undefined ? base.cover : clone(e.cover as NetRegion['cover']), dc: [...(e.dc as number[])],
     layer: counts(e.layer, base.layer), ...(e.commission !== undefined ? { commission: counts(e.commission, base.layer) } : {}),

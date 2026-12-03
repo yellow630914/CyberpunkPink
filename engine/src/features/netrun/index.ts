@@ -18,13 +18,16 @@
 //   掛鉤  report.after（門檻、通過、被定位、全員拔線之後的收尾）、activity.end（戰敗被接受：只收掉這一趟，不另外發 activity.end）、time.passed（自己去挖的子網留著過期的清掉）
 //   掛點  netrun.round、netrun.close（這個功能宣告，之後的區回答）；M4-curtain-fall 加的：netrun.finish_request（別的功能要求以 done 收掉這一趟，簾後館場熱到 0）、
 //         netrun.foe_ref（生成時發起的功能蓋在每隻遭遇的敵人 UnitRef 上的欄位：單位來源、等級、文化）；設定多 layer_counts（每一層一份密度）
+// 第六批（M6-netrun-sink）：沉溺區（pressure: sink，sink.ts）、沒有人在追的追蹤度區（pursuit: false）、拔線的檢定與拔線表（unplug.ts）。
+//         sink 區不開追蹤度量表（追蹤度的效果與管理行動回「這裡沒有追蹤度。」）；進區、進層、探索回合、每場戰鬥結束、拔線失敗各寫每個人的沉溺；sink.before 回答 mult 與 cap。
 // 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門）、descend、logout、lossOf、tickRun。
 
 import type { Feature, Kernel } from '../../core'
-import { toMinutes } from '../../core'
+import { isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
 import { onBattleEnd } from './fight'
+import { runSinkRule } from './sink'
 import { expireDraft } from './dig'
 import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
 import { startRun, setupOf } from './start'
@@ -34,12 +37,15 @@ export {
   ACT_FACE, ACT_NET, AFFIX_KEYS, AFFIX_KIND, DEFAULT_REGIONS, DEFAULT_RULES, EXT, FACILITY_KIND, NET_MODE, REGION_KIND, RULE_KIND, TRACE, affixFxProblems, affixProblems, encounterAfter, facilityProblems, gradeOf,
   netExt, nodeAt, readRun, regionProblems, ruleProblems,
 } from './model'
+export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
 export type { AffixFx, ArchiveRow, CloseOutcome, CloseReturn, ControlState, DigInfo, Fx, FoeNode, Goal, LayerCounts, LootEntry, NetAffix, NetExt, NetFacility, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind, TrapState } from './model'
 export { backdoorClears, combineFx, digOwner, expireDraft, expired, hostilityStart, isDigRun, keptOf, rollAffixes } from './dig'
 export { DEFAULT_TRAP, OBJECTIVE_KINDS } from './model'
 export { countsOf, netrunRules, regionOf } from './rules'
 export { LAYER_NAME, layerLabel, layerSpec, parseSetup, startRun } from './start'
 export { closeDraft, controlsTaken, logout, logoutBlock } from './close'
+export { unplugBlock, unplugInfo, unplugPlan } from './unplug'
+export { entering as sinkEntering, gain as sinkGain, layerAmount, lockChecks, runSinkRule, sinkRuleOf, unplugDc } from './sink'
 export { descend, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
 export { lossOf } from './loss'
 export { adjacency, makePatrol, patrolAt, pickRoute, pingpong } from './patrol'
@@ -104,6 +110,18 @@ export const netrunFeature: Feature = {
 
     // 戰鬥打完：只認這一趟開的戰鬥
     k.battle.onEnd(OWNER, ({ k: kernel, state, battle, outcome }) => onBattleEnd(kernel as Kernel, state, battle, outcome))
+
+    // 沉溺區（pressure: sink）這一趟開的戰鬥：沉溺增量的倍率與單一來源的上限（W56；快感傷害 ×pleasure_mult 進位、一次最多 hit_cap）。
+    // 只認 origin.ext.net.run 是這一趟的；戰鬥外的沉溺（進區、進層、探索回合、戰鬥結束、拔線失敗）不經過這個掛點，夾值是 sink.ts 自己做的
+    k.battle.on('sink.before', OWNER, ({ run, out }) => {
+      const link = run.battle.origin.ext?.net
+      const cur = readRun(run.state)
+      if (!cur || !isRecord(link) || link.run !== cur.id || link.map !== cur.map) return
+      const rule = runSinkRule(k, cur)
+      if (!rule) return
+      if (rule.pleasure_mult !== 1) out.mul(rule.pleasure_mult)
+      out.capAt(rule.hit_cap)
+    })
 
     // 戰敗被接受：只把這一趟收掉（關地圖、清狀態），不另外發 activity.end（0018 第十節）
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome, result }) => (kind === 'defeat' && outcome === 'accept' ? onDefeatAccepted(k, state, origin, result) : undefined))

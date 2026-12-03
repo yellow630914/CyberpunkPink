@@ -10,6 +10,7 @@ import { ACT_FACE, NET_MODE, OWNER, TRACE, netExtChange, readRun, runChange, net
 import { moverChanges } from './patrol'
 import { roundTime, teamStealth } from './rounds'
 import { netrunRules } from './rules'
+import { battleEnd, runSinkRule } from './sink'
 import { layerLabel, partyOf, setupOf } from './start'
 
 /** 帶進戰鬥的、發起這一趟的人給的鍵：副本靠 commission 與 stage 認出「這一場是我的」，戰敗的流程讀 defeat_event 與 located_event。 */
@@ -79,9 +80,11 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
   }
   // 寂靜（詞條 first_ambush）：第一場遭遇我方先手（潛行沒過的先攻在對方，優先；巡邏不算）
   const ambush = edge === undefined && !target.patrol && net.dig?.fx.first_ambush === true && run.ambush_used !== true
+  // 沒有人在追的區（pursuit: false，沉船帶）：戰鬥裡追蹤度到門檻也不叫增援（不寫 reinforce）、記 pursuit: false 給戰鬥的功能讀
+  const noPursuit = region.pressure === 'trace' && region.pursuit === false
   ext.net = {
     run: run.id, map: run.map, sheet: sheetId, node: target.id, region: run.region, dc: net.dc,
-    reinforce: reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(target.patrol ? { patrol: true } : {}), ...(ambush ? { ambush: true } : {}),
+    reinforce: noPursuit ? {} : reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(noPursuit ? { pursuit: false } : {}), ...(target.patrol ? { patrol: true } : {}), ...(ambush ? { ambush: true } : {}),
     // 連動讓這一段的追蹤度上升減半：戰鬥裡的每一次上升也減半（M3 審查應修 2）
     ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
   }
@@ -192,6 +195,13 @@ export function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, ou
       changes.push(...decayChanges(k, state, true), ...roundHook(k, state, next), ...roundTime(k, next, 1))
     }
     lines.push('釘子拆掉花了一點時間。')
+  }
+  // 沉溺區：每場戰鬥結束，在場與倒下的每個人加沉溺（倒下的 +2 與戰鬥裡的快感傷害是核心的戰鬥結算，這裡不重複）
+  const sinkRule = runSinkRule(k, run)
+  if (sinkRule && sinkRule.battle > 0) {
+    const g = battleEnd(k, state, sinkRule, battle.units as never)
+    changes.push(...g.changes)
+    if (g.line) lines.push(g.line)
   }
   // 全員拔線：委託的階段是撤退（N13），自己去的那一趟是離開；這一份報告套用之後 report.after 接著收尾
   if (outcome === 'jack_out') next.over = run.kind === ACT_FACE ? 'retreat' : 'left'

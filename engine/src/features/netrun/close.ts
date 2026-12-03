@@ -5,7 +5,7 @@
 // 例外：熔斷的場地（battle.field.safe，迷宮館）打輸沒有戰敗事件：fight.ts 把這一趟標成 over: 'defeat'，這裡交回 defeat（迷宮館結算押金；人還在潛入中，醒在回復室）。
 
 import type { ActivityEndReturn, Change, GameState, Kernel, Origin, Report, ReportDraft } from '../../core'
-import { ActionBlocked, attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand } from '../../core'
+import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand } from '../../core'
 import { draft, layerName, runRegion } from './common'
 import { digLeave } from './dig'
 import type { CloseOutcome, HackedAnswer, LootEntry, NetExt, NetRun, Patrol } from './model'
@@ -85,19 +85,14 @@ export function closeDraft(k: Kernel, state: GameState, run: NetRun, outcome: En
   return attachActivityEnd(d, end)
 }
 
+/** 登出（拔線的檢定在 unplug.ts；這裡轉出去，舊的 import 路徑照舊能用）。 */
+export { logout } from './unplug'
+
 /** 登出現在行不行（戰鬥外隨時可以）。 */
 export function logoutBlock(state: GameState): string | null {
   if (!readRun(state)) return '現在沒有在網內的行程裡。'
   if (state.battle) return '正在戰鬥：戰鬥裡要用「拔線」離開。'
   return null
-}
-
-/** 登出：委託的階段交回 retreat（N13，畫面先確認「會回到進副本之前」），自己去的那一趟交回 left。 */
-export function logout(k: Kernel, state: GameState): ReportDraft {
-  const run = readRun(state)
-  const block = logoutBlock(state)
-  if (!run || block) throw new ActionBlocked(block ?? '現在沒有在網內的行程裡。')
-  return closeDraft(k, state, run, run.kind === ACT_FACE ? 'retreat' : 'left', 'netrun.logout')
 }
 
 /** 登出會怎樣（給畫面的一句；自己去的那一趟沒有要提醒的是 null）。 */
@@ -192,6 +187,8 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   const net = netExt(state, run.map)
   if (!net || runRegion(k, run).pressure !== 'trace' || !k.meters.has(TRACE)) return undefined
   const rules = netrunRules(k)
+  // 沒有人在追的區（pursuit: false，沉船帶）：門檻照記，但不發增援（多的巡邏）、不發 pressure、不定位
+  const pursuit = runRegion(k, run).pursuit !== false
   const v = meterOf(k, state, TRACE, run.map)
   const next = clone(run)
   const nextNet = clone(net)
@@ -202,20 +199,24 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   if (v >= rules.t1 && !nextNet.t30) {
     nextNet.t30 = true
     // 追蹤度到過 30 之後多出來的巡邏只放一次（七天內再進去又跨過 30 不再多放）
-    const added = nextNet.t30_patrols ? [] : morePatrols(k, state, next, nextNet)
-    nextNet.t30_patrols = true
+    const added = !pursuit || nextNet.t30_patrols ? [] : morePatrols(k, state, next, nextNet)
+    if (pursuit) nextNet.t30_patrols = true
     if (added.length) moved.push(...moverChanges(next, nextNet, added))
-    lines.push(`追蹤度到了 ${rules.t1}：系統起疑了，閘門的 DC +${rules.gate_t1_dc}${added.length ? `，剩下的每一層多了 ${rules.patrol_t1} 隊巡邏` : ''}。`)
+    lines.push(pursuit
+      ? `追蹤度到了 ${rules.t1}：系統起疑了，閘門的 DC +${rules.gate_t1_dc}${added.length ? `，剩下的每一層多了 ${rules.patrol_t1} 隊巡邏` : ''}。`
+      : `追蹤度到了 ${rules.t1}：外面越來越接不到了，閘門的 DC +${rules.gate_t1_dc}。`)
   }
   if (v >= rules.t2 && !nextNet.t60) {
     nextNet.t60 = true
-    pressure = true
-    lines.push(`追蹤度到了 ${rules.t2}：確認有人入侵，現實的保全進入警戒。`)
+    if (pursuit) {
+      pressure = true
+      lines.push(`追蹤度到了 ${rules.t2}：確認有人入侵，現實的保全進入警戒。`)
+    }
   }
-  if (v >= rules.t3 && next.located === undefined) {
+  if (pursuit && v >= rules.t3 && next.located === undefined) {
     next.located = rules.locate_rounds
     lines.push(`追蹤度到了 ${rules.t3}：被定位了。${rules.locate_rounds} 個探索回合之後全隊會被強制斷線，想辦法把追蹤度壓下去。`)
-  } else if (v < rules.t3 && next.located !== undefined) {
+  } else if (pursuit && v < rules.t3 && next.located !== undefined) {
     delete next.located
     lines.push('追蹤度降下來了：定位被甩開了，強制斷線取消。')
   }

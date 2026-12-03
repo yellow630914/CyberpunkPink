@@ -12,6 +12,7 @@ import { ACT_FACE, netExt, nodeAt, readRun, runChange } from './model'
 import { doNodeUse, gateDraft, gateExtras, nodeUsesOf, wipeDraft, wipeUse } from './nodes'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
 import { netrunRules } from './rules'
+import { entering, sinkRuleOf, sinkRunOf } from './sink'
 import { partyOf, setupOf } from './start'
 
 const BUSY = '正在戰鬥，先把這一場打完。'
@@ -164,7 +165,7 @@ function restDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetI
   const out = newOut()
   w.net.rested = [...w.net.rested, sheetId]
   w.netDirty = true
-  advanceRound(k, state, w, out)
+  advanceRound(k, state, w, out, { rest: true })
   const node = nodeAt(w.net, sheetId, marker.at)
   if (node) patrolFight(k, state, w, out, node.id)
   return draft(state, w.run, 'netrun.use', 'rest', ['在休息點歇了一口氣：感載歸零、餘韻全消。', ...out.lines].join(''), [...changes, ...out.changes, ...workChanges(state, w)], {
@@ -206,12 +207,20 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
     const [x, y] = key.split(',').map(Number) as [number, number]
     if (rows[y]?.[x] !== undefined) rows[y]![x] = '1'
   }
+  const nextRun: NetRun = { ...clone(run), layer: run.layer + 1 }
+  // 沉溺區：進一層每個人加沉溺（W56 的數字在區的規則表）、這一層開始的 lock 檢定
+  const region = runRegion(k, run)
+  const rule = sinkRuleOf(region)
+  const sink = rule ? entering(k, state, nextRun, region, rule, run.layer + 1, sinkRunOf(run), partyOf(state)) : null
+  if (sink) nextRun.sink = sink.sink
   const changes: Change[] = [
     { op: 'map.sheet', map: run.map, sheet: nextId, seen: rows.map((r) => r.join('')) },
     { op: 'map.at', to: { map: run.map, sheet: nextId, x: entry.at[0], y: entry.at[1] } },
-    runChange({ ...clone(run), layer: run.layer + 1 }),
+    runChange(nextRun),
+    ...(sink?.changes ?? []),
   ]
-  return draft(state, { ...run, layer: run.layer + 1 }, 'netrun.descend', 'descend', `穿過閘門，到了${def.name}。追蹤度沒有歸零。`, changes)
+  const summary = rule ? `穿過閘門，到了${def.name}。${sink!.lines.join('')}` : `穿過閘門，到了${def.name}。追蹤度沒有歸零。`
+  return draft(state, nextRun, 'netrun.descend', 'descend', summary, changes, sink?.beats.length ? { timeline: sink.beats } : {})
 }
 
 /** 這一趟要是被問「現在是委託的階段嗎」（畫面提醒登出會撤退）。 */

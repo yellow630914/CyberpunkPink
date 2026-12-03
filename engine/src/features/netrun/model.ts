@@ -44,6 +44,40 @@ export interface LayerCounts {
 }
 export const COUNT_KEYS: readonly (keyof LayerCounts)[] = ['foe', 'patrol', 'archive', 'trap', 'rest', 'safe', 'control', 'person']
 
+export type Pressure = 'trace' | 'sink' | 'none'
+export const PRESSURES: readonly Pressure[] = ['trace', 'sink', 'none']
+
+/** 沉溺區的數字（DATA 第 10 節「區的規則表」的 sink；數字暫定）。 */
+export interface SinkRule {
+  /** 進區時一次 */
+  enter: number
+  /** 每進一層加多少；從第 deep_from 層（從 1 數）起改加 layer_deep */
+  layer: number
+  layer_deep?: number
+  deep_from?: number
+  /** 探索回合每累計 every 個加 add（整趟累計；休息點的時間不算） */
+  step?: { every: number; add: number }
+  /** 每場戰鬥結束，在場與倒下的每個人加多少 */
+  battle: number
+  /** 這一區的戰鬥裡，沉溺增量的倍率（進位；回答 sink.before 的 mult） */
+  pleasure_mult: number
+  /** 單一來源對同一個人一次最多加多少（乘過倍率之後；回答 sink.before 的 cap，也夾這一區自己寫的每一項） */
+  hit_cap: number
+  /** 拔線：DC ＝ base ＋ 沉溺 ÷ div（捨去）、最高 cap；失敗沉溺 +fail、這一層不能再拔 */
+  unplug: { base: number; div: number; cap: number; fail: number }
+  /** 沉溺到 at 以上的人每層開始過 basic 的檢定（dc: 'grade' 照等級），失敗這一層他不能主動拔線 */
+  lock?: { at: number; basic: string; dc: 'grade' | number }
+}
+
+/** 拔線表的一列（trace 區；W58）：追蹤度 ≤ max 的第一列。沒寫 dc 是照常（不用檢定）；blocked 是不能拔線；load、sink 是失敗的代價（每個失敗的人）。 */
+export interface UnplugRow {
+  max: number
+  dc?: number
+  load?: number
+  sink?: number
+  blocked?: true
+}
+
 export interface NetRegion {
   id: string
   name: string
@@ -58,8 +92,14 @@ export interface NetRegion {
   oneway?: number
   fragile?: number
   loops?: number
-  /** 壓力條：trace 是追蹤度，none 沒有 */
-  pressure: 'trace' | 'none'
+  /** 壓力條：trace 是追蹤度，sink 是沉溺（每個人自己一條；M6-netrun-sink），none 沒有 */
+  pressure: Pressure
+  /** 只有 trace 區可以寫（預設 true）：false 時追蹤度照漲，但 30、60、90 的門檻不發增援、不發 pressure 觸發點、不定位（沉船帶） */
+  pursuit?: boolean
+  /** pressure 是 sink 才要有：沉溺的各項數字（DATA 第 10 節的表） */
+  sink?: SinkRule
+  /** trace 區的拔線表（沉船帶；W58）：照追蹤度找第一列 */
+  unplug_trace?: UnplugRow[]
   /** true：這一區開的戰鬥帶場地效果 safe（倒下不加沉溺；迷宮館的熔斷保護） */
   safe?: boolean
   /** 每一層放幾個機關（net_puzzle；迷宮館的謎題，走不上去、解開才變地板）。沒寫是沒有 */
@@ -311,8 +351,20 @@ export interface NetRun {
   stealth_used?: boolean
   /** 寂靜（first_ambush）：第一場遭遇的先手已經用掉了 */
   ambush_used?: true
+  /** 沉溺區（pressure: sink）的這一趟的帳：沒有是沒有這個欄位 */
+  sink?: SinkRun
   /** 戰鬥裡全員拔線：這一趟要結束了（戰鬥的結算套用之後由 report.after 接著收尾）。retreat 是委託副本（N13）、left 是自己去的那一趟 */
   over?: 'retreat' | 'left' | 'defeat'
+}
+
+/**
+ * 沉溺區這一趟的帳（NetRun.sink）：steps 是累計的探索回合（休息點的不算）；locked 是每一層開始時沒撐住（lock 檢定失敗）的人，這一層不能主動拔線；
+ * failed 是拔線失敗過的層（這一層不能再拔）。
+ */
+export interface SinkRun {
+  steps: number
+  locked: Record<string, string[]>
+  failed: string[]
 }
 
 export interface FoeNode {
@@ -491,7 +543,8 @@ export function regionProblems(e: Record<string, unknown>): string[] {
   if (e.sight !== undefined && !(isInt(e.sight) && e.sight >= 1 && e.sight <= 9)) p.push('sight 要是 1～9 的整數')
   for (const f of ['oneway', 'fragile'] as const) if (e[f] !== undefined && !(typeof e[f] === 'number' && e[f] >= 0 && e[f] <= 1)) p.push(`${f} 要是 0～1 的數字`)
   if (e.loops !== undefined && !(isInt(e.loops) && e.loops >= 0 && e.loops <= 6)) p.push('loops 要是 0～6 的整數')
-  if (e.pressure !== 'trace' && e.pressure !== 'none') p.push("pressure 只能是 'trace' 或 'none'")
+  if (!(PRESSURES as readonly unknown[]).includes(e.pressure)) p.push("pressure 只能是 'trace'、'sink' 或 'none'")
+  p.push(...pressureProblems(e))
   if (e.safe !== undefined && typeof e.safe !== 'boolean') p.push('safe 要是布林值')
   if (e.puzzle !== undefined && !isRange(e.puzzle, 0, 20)) p.push('puzzle 要是 [最少, 最多]，0～20 的整數')
   if (e.handled !== undefined && !(Array.isArray(e.handled) && e.handled.every((m) => typeof m === 'string' && m.length === 1))) p.push('handled 要是標記（一個字元）的陣列')
@@ -531,6 +584,85 @@ export function regionProblems(e: Record<string, unknown>): string[] {
       for (const key of ['alarm', 'loop_load'] as const) if (t[key] !== undefined && !(isInt(t[key]) && t[key] >= 0 && t[key] <= 100)) p.push(`trap.${key} 要是 0～100 的整數`)
     }
   }
+  return p
+}
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const intIn = (v: unknown, lo: number, hi: number): boolean => isInt(v) && v >= lo && v <= hi
+
+/** 壓力欄位（pursuit、sink、unplug_trace）的格式檢查：寫在哪一種區、每個數字的範圍。 */
+function pressureProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  if (e.pursuit !== undefined) {
+    if (typeof e.pursuit !== 'boolean') p.push('pursuit 要是布林值')
+    else if (e.pressure !== 'trace') p.push("pursuit 只有 pressure 是 'trace' 的區可以寫")
+  }
+  if (e.pressure === 'sink' && e.sink === undefined) p.push("pressure 是 'sink' 的區要寫 sink（沉溺的各項數字）")
+  if (e.sink !== undefined) {
+    if (e.pressure !== 'sink') p.push("sink 只有 pressure 是 'sink' 的區可以寫")
+    else p.push(...sinkRuleProblems(e.sink))
+  }
+  if (e.unplug_trace !== undefined) {
+    if (e.pressure !== 'trace') p.push("unplug_trace 只有 pressure 是 'trace' 的區可以寫")
+    else p.push(...unplugTraceProblems(e.unplug_trace))
+  }
+  return p
+}
+
+/** sink 的格式檢查（每一項 DATA 第 10 節）。 */
+export function sinkRuleProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['sink 要是 { enter, layer, battle, pleasure_mult, hit_cap, unplug, ... }']
+  const p: string[] = []
+  const known = ['enter', 'layer', 'layer_deep', 'deep_from', 'step', 'battle', 'pleasure_mult', 'hit_cap', 'unplug', 'lock']
+  for (const key of Object.keys(v)) if (!known.includes(key)) p.push(`sink.${key} 不認得（${known.join('、')}）`)
+  for (const key of ['enter', 'layer', 'battle'] as const) if (!intIn(v[key], 0, 50)) p.push(`sink.${key} 要是 0～50 的整數`)
+  if (v.layer_deep !== undefined && !intIn(v.layer_deep, 0, 50)) p.push('sink.layer_deep 要是 0～50 的整數')
+  if (v.deep_from !== undefined && !intIn(v.deep_from, 1, 9)) p.push('sink.deep_from 要是 1～9 的整數（從第幾層起）')
+  if ((v.layer_deep === undefined) !== (v.deep_from === undefined)) p.push('sink.layer_deep 與 deep_from 要一起寫')
+  if (v.step !== undefined) {
+    const s = v.step
+    if (!isRecord(s) || !intIn(s.every, 1, 50) || !intIn(s.add, 1, 50)) p.push('sink.step 要是 { every: 1～50, add: 1～50 }')
+  }
+  if (!(isNum(v.pleasure_mult) && v.pleasure_mult > 0 && v.pleasure_mult <= 10)) p.push('sink.pleasure_mult 要是大於 0、最多 10 的數字')
+  if (!intIn(v.hit_cap, 1, 100)) p.push('sink.hit_cap 要是 1～100 的整數')
+  const u = v.unplug
+  if (!isRecord(u)) p.push('sink.unplug 要是 { base, div, cap, fail }')
+  else {
+    if (!intIn(u.base, 0, 60)) p.push('sink.unplug.base 要是 0～60 的整數')
+    if (!intIn(u.div, 1, 100)) p.push('sink.unplug.div 要是 1～100 的整數')
+    if (!intIn(u.cap, 1, 60)) p.push('sink.unplug.cap 要是 1～60 的整數')
+    if (!intIn(u.fail, 0, 20)) p.push('sink.unplug.fail 要是 0～20 的整數')
+  }
+  if (v.lock !== undefined) {
+    const l = v.lock
+    if (!isRecord(l)) p.push('sink.lock 要是 { at, basic, dc }')
+    else {
+      if (!intIn(l.at, 1, 500)) p.push('sink.lock.at 要是 1～500 的整數')
+      if (!isText(l.basic)) p.push('sink.lock.basic 要是基本功的 id')
+      if (!(l.dc === 'grade' || intIn(l.dc, 0, 60))) p.push("sink.lock.dc 要是 'grade'（照等級）或 0～60 的整數")
+    }
+  }
+  return p
+}
+
+/** 拔線表的格式檢查：一串列、max 由小到大。 */
+export function unplugTraceProblems(v: unknown): string[] {
+  if (!(Array.isArray(v) && v.length >= 1 && v.length <= 12)) return ['unplug_trace 要是一到十二列：{ max, dc?, load?, sink?, blocked? }']
+  const p: string[] = []
+  let last = -Infinity
+  v.forEach((row, i) => {
+    const at = `unplug_trace[${i}]`
+    if (!isRecord(row)) return void p.push(`${at} 要是 { max, dc?, load?, sink?, blocked? }`)
+    for (const key of Object.keys(row)) if (!['max', 'dc', 'load', 'sink', 'blocked'].includes(key)) p.push(`${at}.${key} 不認得（max、dc、load、sink、blocked）`)
+    const max = row.max
+    if (!(isInt(max) && max >= -30 && max <= 100)) p.push(`${at}.max 要是 −30～100 的整數（追蹤度）`)
+    else if (max <= last) p.push(`${at}.max 要比上一列大（由小到大）`)
+    else last = max
+    if (row.dc !== undefined && !intIn(row.dc, 0, 60)) p.push(`${at}.dc 要是 0～60 的整數`)
+    if (row.load !== undefined && !intIn(row.load, 0, 100)) p.push(`${at}.load 要是 0～100 的整數`)
+    if (row.sink !== undefined && !intIn(row.sink, 0, 20)) p.push(`${at}.sink 要是 0～20 的整數`)
+    if (row.blocked !== undefined && row.blocked !== true) p.push(`${at}.blocked 要是 true`)
+  })
   return p
 }
 
