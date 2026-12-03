@@ -17,6 +17,9 @@ import {
 import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
+import type { Tokens } from './tokens'
+import { settleTokens, tokenNames, tokensOf } from './tokens'
+import { isDirective, substitute } from './body'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
 export interface Pass {
@@ -37,7 +40,12 @@ interface Candidate {
   trigger: string
   /** 「長出來」的事件（效果 event_seed）：略過範圍的機率與冷卻、通知的每回合上限（W42） */
   forced?: boolean
+  /** 觸發點帶來的代號（where 的字串值，例：$faction；見 tokens.ts）；沒有是沒有這個欄位 */
+  tokens?: Tokens
 }
+
+/** 候選的代號欄位（沒有就是空的，展開進物件用）。 */
+const tokenField = (tokens: Tokens | undefined): { tokens?: Tokens } => (tokens ? { tokens: clone(tokens) } : {})
 
 interface Run {
   k: Kernel
@@ -169,13 +177,14 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
     if (seen.has(key)) continue
     seen.add(key)
     const where = trigger.where ? { where: trigger.where } : {}
+    const tokens = tokenField(tokensOf(trigger.where))
     // 長出來的事件（event_seed）：它的觸發點出現了就直接放行，不擲範圍的機率、不看冷卻；requires、where、when、內容篩選照查（eligibleEvents）
     for (const row of d.seeded ?? []) {
       if (queued.has(row.id) || out.some((c) => c.event.id === row.id)) continue
       const event = k.content.get<EventEntry>(EVENT_KIND, row.id)
       const scope = event ? scopes.find((s) => s.id === event.scope) : undefined
       if (!event || !allowedHere(run, scope)) continue
-      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true })
+      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true, ...tokens })
     }
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]
@@ -195,7 +204,7 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       if (weighted.length === 0) continue
       const event = rng.weighted(weighted, (x) => x.w).e
       got.add(scope.id)
-      out.push({ scope, event, trigger: trigger.point })
+      out.push({ scope, event, trigger: trigger.point, ...tokens })
     }
   }
   return out
@@ -227,7 +236,7 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   run.changed = true
 }
 
-const queueOf = (c: Candidate, at: GameTime): Queued => ({ event: c.event.id, scope: c.scope.id, trigger: c.trigger, from: minutesOf(at), until: minutesOf(at) + Math.round(c.scope.defer_hours * 60) })
+const queueOf = (c: Candidate, at: GameTime): Queued => ({ event: c.event.id, scope: c.scope.id, trigger: c.trigger, from: minutesOf(at), until: minutesOf(at) + Math.round(c.scope.defer_hours * 60), ...tokenField(c.tokens) })
 
 function enqueue(list: Queued[], q: Queued): boolean {
   if (list.some((x) => x.event === q.event)) return false
@@ -241,9 +250,10 @@ function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   const { k, state, sim } = run
   const e = c.event
   // 不擋的事件：效果當場結算（內建的，照寫的算）。feed、later（DATA 第 4 節）接在後面，沒有人註冊那個效果就略過
-  const ids = { pc: state.pc ?? 'pc' }
-  const names = { pc: state.actors[ids.pc]?.name ?? ids.pc }
-  const written = dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? inheritTags(fillSeam(x, ids, names), e.tags) : x))
+  // 觸發點帶來的代號（$faction 等，見 tokens.ts）：換得到的換掉，換不到的效果整筆略過
+  const ids: Record<string, string> = { ...(c.tokens ?? {}), pc: state.pc ?? 'pc' }
+  const names: Record<string, string> = { ...tokenNames(k, c.tokens), pc: state.actors[ids.pc!]?.name ?? ids.pc! }
+  const written = settleTokens(dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? inheritTags(fillSeam(x, ids, names), e.tags) : substitute(x, ids))), isDirective, isSeam)
   const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names, e.tags)], effectCtx(k, sim, { source: 'builtin' }))
   if (res.errors.length > 0) return null
   // event_seed 是導演專用的變更（director.seed，套用時合併現況），留在這則通知的 changes 裡；這裡先套在 sim 上，後面的通知才看得到
@@ -274,7 +284,7 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
     const event = k.content.get<EventEntry>(EVENT_KIND, q.event) ?? (scope && q.event.includes(':') ? pooled(run, scope, q.trigger).find((x) => x.id === q.event) : undefined)
     if (!event || !scope || !tagsAllowed(run.state.rules, event.tags)) { run.changed = true; continue }
     if (!allowedHere(run, scope)) { kept.push(q); continue }
-    if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger }); run.changed = true } else kept.push(q)
+    if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger, ...tokenField(q.tokens) }); run.changed = true } else kept.push(q)
   }
   d.notices = kept
   for (const c of fresh) {
@@ -298,7 +308,7 @@ function startEvent(run: Run, c: Candidate, at: GameTime): boolean {
   if (!k.activity.get('event')) return false
   let drafts: ReportDraft[]
   try {
-    drafts = k.activity.start(k, state, 'event', { event: c.event.id }, { by: 'director', ext: { scope: c.scope.id, trigger: c.trigger } })
+    drafts = k.activity.start(k, state, 'event', { event: c.event.id, ...tokenField(c.tokens) }, { by: 'director', ext: { scope: c.scope.id, trigger: c.trigger } })
   } catch (e) {
     if (e instanceof ActionBlocked) return false
     throw e
@@ -342,7 +352,7 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
       continue
     }
     if (q.until <= now || !allowedHere(run, scope) || !cityOk(scope) || !scopeOk(scope)) continue
-    if (startEvent(run, { scope, event, trigger: q.trigger }, at)) {
+    if (startEvent(run, { scope, event, trigger: q.trigger, ...tokenField(q.tokens) }, at)) {
       released = true
       break
     }

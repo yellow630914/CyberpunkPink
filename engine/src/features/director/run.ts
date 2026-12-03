@@ -27,6 +27,7 @@ import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcome
 import type { ScopeEntry } from './model'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
+import { readTokens, settleTokens, tokenNames } from './tokens'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
 
 export const EVENT_RUN_OWNER = 'event_run'
@@ -74,12 +75,21 @@ export interface OpenEvent {
   origin: Origin
   /** 這件是 chain 帶出來的：不能再帶 */
   chained?: boolean
+  /**
+   * 觸發點帶來的代號（setup.tokens；導演放行時給的是觸發點 where 的字串值，例：{ faction: 'starbelle' }；M6-data-seams，見 tokens.ts）。
+   * 效果與指示裡的 $faction 這類代號在結算時換成它；登場角色同名時角色優先。沒有是沒有這個欄位。chain 帶出來的下一件照樣帶著。
+   */
+  tokens?: Record<string, string>
 }
 
 function readOpen(raw: unknown): OpenEvent | null {
   if (!isRecord(raw) || typeof raw.id !== 'string' || typeof raw.event !== 'string' || typeof raw.version !== 'string') return null
   if (typeof raw.stage !== 'number' || !isRecord(raw.cast) || !isRecord(raw.origin) || typeof raw.origin.by !== 'string') return null
-  return raw as unknown as OpenEvent
+  if (raw.tokens === undefined) return raw as unknown as OpenEvent
+  // 代號只留字串值（形狀不對當沒有）
+  const { tokens: _raw, ...rest } = raw
+  const tokens = readTokens(raw.tokens)
+  return { ...(rest as unknown as OpenEvent), ...(tokens ? { tokens } : {}) }
 }
 
 /** 現在開著的事件；沒有是 null。 */
@@ -359,7 +369,10 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   if (typeof body === 'string') return refuse(`事件 ${entry.id} 的內文解不開：${body}。`)
   const uid = state.seq.uid + 1
   const { cast, changes } = resolveCast(k, state, entry, uid)
-  const open: OpenEvent = { id: `ev${uid}`, event: entry.id, ...(inline ? { inline } : {}), version: body.version, stage: 0, cast, origin: clone(origin), ...(chained ? { chained: true } : {}) }
+  const tokens = readTokens(s.tokens)
+  const open: OpenEvent = {
+    id: `ev${uid}`, event: entry.id, ...(inline ? { inline } : {}), version: body.version, stage: 0, cast, origin: clone(origin), ...(chained ? { chained: true } : {}), ...(tokens ? { tokens } : {}),
+  }
   const text = [body.text, body.stages[0]!.text].filter((t): t is string => !!t).join('\n')
   return [{
     kind: 'event', action: 'event.open', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
@@ -408,7 +421,7 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
       // 開一種登記過、而且列在 event_rule.startable 的活動（載入時已經擋了；這裡再看一次，之後才被改掉的當沒有）
       const kind = String(d.activity)
       if (k.activity.get(kind) && startableActivities(k).includes(kind)) out.push({ kind, setup: clone(isRecord(d.setup) ? d.setup : {}), origin: from })
-    } else out.push({ kind: EVENT_ACTIVITY, setup: { event: d.event, chained: true }, origin: { ...from, ext: { ...from.ext, chain: true } } })
+    } else out.push({ kind: EVENT_ACTIVITY, setup: { event: d.event, chained: true, ...(l.open.tokens ? { tokens: clone(l.open.tokens) } : {}) }, origin: { ...from, ext: { ...from.ext, chain: true } } })
   }
   // 成人場景：成功程度對得上 when，而且有人登記了 scene 這種活動才開（沒有就當沒有，不丟錯）
   const scene = o.adult_scene as SceneSpec | undefined
@@ -487,11 +500,14 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const degree = roll ? roll.degree : null
 
   // 結果：登場角色的代號換成 id，指示拆出來，效果交給 k.effects 結算
-  const ids: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
-  const names = Object.fromEntries(Object.entries(ids).map(([role, id]) => [role, state.actors[id]?.name ?? id]))
+  // 觸發點帶來的代號（$faction 等，見 tokens.ts）一起換；登場角色同名時角色優先。換不到的效果整筆略過、戰鬥的敵人退成沒有勢力
+  const tokens = l.open.tokens ?? {}
+  const cast: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
+  const ids: Record<string, string> = { ...tokens, ...cast }
+  const names: Record<string, string> = { ...tokenNames(k, tokens), ...Object.fromEntries(Object.entries(cast).map(([role, id]) => [role, state.actors[id]?.name ?? id])) }
   // feed、later 繼承事件的內容標籤（結果裡直接寫的、選項寫的、事件本身寫的都一樣）
   const eventTags = Array.isArray(l.entry.tags) ? l.entry.tags : undefined
-  const list = outcomeList(o, degree).map((e) => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids)))
+  const list = settleTokens(outcomeList(o, degree).map((e) => (isSeam(e) ? inheritTags(fillSeam(e, ids, names), eventTags) : substitute(e, ids))), isDirective, isSeam)
   const launch = launchesOf(k, state, l, o, list, degree, ids)
   const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
   // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過

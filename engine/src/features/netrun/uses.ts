@@ -209,6 +209,15 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
   if (isLast(run)) throw new ActionBlocked('這已經是最後一層了，沒有下一層。')
   const block = gateBlock(state, run, net, h.at.sheet)
   if (block) throw new ActionBlocked(block)
+  return descendFrom(k, state, run)
+}
+
+/**
+ * 往下一層的本體：不看站在哪裡、閘門開了沒（descend 先查過）。事件的「往下一層」（效果 net_descend，asked.ts）也走這裡：lead 是開頭那一句。
+ * 報告一樣是 netrun.descend（別的功能看它記第幾層、加追蹤度、擋沒結清的帳）。最後一層丟 ActionBlocked。
+ */
+export function descendFrom(k: Kernel, state: GameState, run: NetRun, lead = '穿過閘門，'): ReportDraft {
+  if (isLast(run)) throw new ActionBlocked('這已經是最後一層了，沒有下一層。')
   const nextId = run.layers[run.layer + 1]!
   const instance = state.maps.instances[run.map]!
   const def = instanceDef(k, instance).sheets.find((s) => s.id === nextId)
@@ -240,7 +249,7 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
     ...startTrace,
     ...(sink?.changes ?? []),
   ]
-  const summary = rule ? `穿過閘門，到了${def.name}。${sink!.lines.join('')}` : `穿過閘門，到了${def.name}。${region.pressure === 'trace' ? '追蹤度沒有歸零。' : ''}`
+  const summary = rule ? `${lead}到了${def.name}。${sink!.lines.join('')}` : `${lead}到了${def.name}。${region.pressure === 'trace' ? '追蹤度沒有歸零。' : ''}`
   return draft(state, nextRun, 'netrun.descend', 'descend', summary, changes, sink?.beats.length ? { timeline: sink.beats } : {})
 }
 

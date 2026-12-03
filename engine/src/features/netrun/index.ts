@@ -12,7 +12,10 @@
 //   內容  net_region（區的規則表，overridable；內建 subnet）、netrun_rule（探索的數字，id: default）、net_facility（設施類型）、net_affix（詞條）
 //   活動  face.net、netrun（setup 見 start.ts 的 parseSetup；activity.end 的 outcome：done、left、retreat、located；result 帶 trace、peak、rounds、loot、located?、layer）
 //   量表  trace（keyed: map；-30～100；AI 與玩家要的效果只在有這個功能的行程進行中時收、夾在 ±20）
-//   報告  netrun.enter、.use（result 寫做了哪一件：fight、sneak、sneak_fail、rest、pass、download、plant、loot、seize、talk、hack、crack、cred、wipe、backdoor……）、.descend、.trap、.pressure、.trace、.located、.logout、.end、.expire
+//   報告  netrun.enter、.use（result 寫做了哪一件：fight、sneak、sneak_fail、rest、pass、download、plant、loot、seize、talk、hack、crack、cred、wipe、backdoor……）、.descend、.trap、.pressure、.trace、.located、.logout、.end、.expire、
+//         .asked（事件要的登出或下一層做不成，result blocked）
+//   效果  net_logout、net_descend（ai: false；M6-data-seams，asked.ts）：事件的「拔線」「往下一層」，在這一趟記 asked，報告套用之後由 report.after 接著做
+//   觸發點 enter_floor、trace、pressure 的 where 沒寫 faction 時補這一趟的企業（common.ts 的 withFaction；導演把它當代號 $faction）
 //   格子  站上節點的探索回合（k.grid.onEnter）、遭遇節點與單向鏈路的放行（passRule）、這一格能做的事（usesOf）
 //   戰鬥  k.battle.onEnd：只認 origin.ext.net.run 是這一趟的（贏了節點變地板、追蹤度寫回量表、全員拔線收尾）
 //   掛鉤  report.after（門檻、通過、被定位、全員拔線之後的收尾）、activity.end（戰敗被接受：只收掉這一趟，不另外發 activity.end）、time.passed（自己去挖的子網留著過期的清掉）
@@ -36,6 +39,7 @@ import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGI
 import { answerNetMove, netMapProblems, netMapReadyProblems, netMapWarnings } from './fixed'
 import { startRun, setupOf } from './start'
 import { installWalk } from './walk'
+import { registerAsked } from './asked'
 
 export {
   ACT_FACE, ACT_NET, AFFIX_KEYS, AFFIX_KIND, DEFAULT_REGIONS, DEFAULT_RULES, EXT, FACILITY_KIND, NET_MODE, REGION_KIND, RULE_KIND, TRACE, affixFxProblems, affixProblems, encounterAfter, facilityProblems, gradeOf,
@@ -55,7 +59,8 @@ export { LAYER_NAME, layerLabel, layerSpec, parseSetup, startRun } from './start
 export { closeDraft, controlsTaken, logout, logoutBlock } from './close'
 export { unplugBlock, unplugInfo, unplugPlan } from './unplug'
 export { entering as sinkEntering, gain as sinkGain, layerAmount, lockChecks, runSinkRule, sinkRuleOf, unplugDc } from './sink'
-export { descend, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
+export { descend, descendFrom, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
+export { DESCEND_EFFECT as NET_DESCEND_EFFECT, LOGOUT_EFFECT as NET_LOGOUT_EFFECT, askBlock, askedDraft } from './asked'
 export { lossOf } from './loss'
 export { adjacency, makePatrol, patrolAt, pickRoute, pingpong } from './patrol'
 export { GOAL_NAME } from './start'
@@ -118,6 +123,9 @@ export const netrunFeature: Feature = {
     k.activity.allow('commission', 'commit:netrun.', OWNER)
 
     installWalk(k, OWNER)
+
+    // 事件要這一趟做的事（M6-data-seams）：效果 net_logout（拔線登出）、net_descend（往下一層）；ai: false。真正的登出與下一層在 report.after 接著做（asked.ts）
+    registerAsked(k)
 
     // 戰鬥打完：只認這一趟開的戰鬥
     k.battle.onEnd(OWNER, ({ k: kernel, state, battle, outcome }) => onBattleEnd(kernel as Kernel, state, battle, outcome))

@@ -6,8 +6,9 @@
 
 import type { ActivityEndReturn, Change, GameState, Kernel, Origin, Report, ReportDraft } from '../../core'
 import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand } from '../../core'
-import { draft, isRouteSheet, layerName, runRegion } from './common'
+import { draft, isRouteSheet, layerName, runRegion, withFaction } from './common'
 import { digLeave } from './dig'
+import { askedDraft } from './asked'
 import type { CloseOutcome, HackedAnswer, LootEntry, NetExt, NetRun, Patrol } from './model'
 import { ACT_FACE, ACT_NET, EXT, NET_MODE, TRACE, netExt, netExtChange, nodeAt, readRun, runChange } from './model'
 import { lossOf } from './loss'
@@ -238,7 +239,8 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   const changes: Change[] = [...moved]
   if (runChanged) changes.push(runChange(next))
   if (netChanged) changes.push(netExtChange(state, run.map, nextNet))
-  const where = setupOf(run).where ?? { face: 'net', region: run.region, layer: layerName(run) }
+  // where 沒寫企業時補這一趟的企業（withFaction；事件的 $faction 換成它）
+  const where = withFaction(run, setupOf(run).where ?? { face: 'net', region: run.region, layer: layerName(run) })
   return draft(state, run, pressure ? 'netrun.pressure' : 'netrun.trace', pressure ? 'pressure' : 'trace', lines.join('') || `追蹤度 ${v}。`, changes, {
     ...(lines.length ? { narration: { results: lines } } : {}),
     ...(pressure || crossed.length > 0 ? { triggers: [...(pressure ? [{ point: 'pressure', where: clone(where) }] : []), ...crossed.map((trace) => ({ point: 'trace', where: { ...clone(where), trace } }))] } : {}),
@@ -254,6 +256,8 @@ export function afterReport(k: Kernel, state: GameState, report: Report): Report
   const run = readRun(state)
   if (!run || state.battle || k.activity.active(state).some((a) => a.kind === 'defeat')) return undefined
   if (run.over) return [closeDraft(k, state, run, run.over, 'netrun.logout')]
+  // 事件要這一趟拔線登出或往下一層（效果 net_logout／net_descend；asked.ts）：事件視窗還開著（多段的事件換段）先不做，等它收尾
+  if (run.asked) return k.activity.active(state).some((a) => a.kind === 'event') ? undefined : [askedDraft(k, state, run)]
   if (run.goal.done === true) return [closeDraft(k, state, run, 'done', 'netrun.end')]
   // 別的功能要求收掉這一趟（簾後館：場熱到 0）：和走完出口一樣以 done 收場
   if (k.hooks.run('netrun.finish_request', { state, run: clone(run) }).some((h) => h.result === true)) return [closeDraft(k, state, run, 'done', 'netrun.end')]

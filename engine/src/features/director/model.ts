@@ -288,6 +288,8 @@ export interface Queued {
   from: number
   /** 到這一刻還沒放行就作廢（總分鐘） */
   until: number
+  /** 觸發點帶來的代號（where 的字串值，例：faction；M6-data-seams，見 tokens.ts）；沒有是沒有這個欄位 */
+  tokens?: Record<string, string>
 }
 
 export interface ScopeState {
@@ -339,6 +341,16 @@ export const emptyDirector = (): DirectorState => ({ scopes: {}, seen: {}, recen
 
 const isQueued = (v: unknown): v is Queued => isRecord(v) && isText(v.event) && isText(v.scope) && typeof v.trigger === 'string' && isSafeInt(v.from) && isSafeInt(v.until)
 
+/** 排隊的一筆讀回來：代號只留字串值（形狀不對的代號拿掉，那一筆照留）。 */
+function readQueued(q: Queued): Queued {
+  const out: Queued = { event: q.event, scope: q.scope, trigger: q.trigger, from: q.from, until: q.until }
+  if (isRecord(q.tokens)) {
+    const tokens = Object.fromEntries(Object.entries(q.tokens).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].length > 0))
+    if (Object.keys(tokens).length > 0) out.tokens = tokens
+  }
+  return out
+}
+
 /** 讀 state.ext.director：沒有、或形狀不對的部分當成空的（回傳的是複製品，改它不會動到狀態）。 */
 export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
   const raw = state.ext[EXT]
@@ -349,8 +361,8 @@ export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
   }
   if (isRecord(r.seen)) for (const [id, day] of Object.entries(r.seen)) if (isSafeInt(day)) out.seen[id] = day
   if (Array.isArray(r.recent)) out.recent = r.recent.filter(isText)
-  if (Array.isArray(r.deferred)) out.deferred = r.deferred.filter(isQueued).map((q) => clone(q))
-  if (Array.isArray(r.notices)) out.notices = r.notices.filter(isQueued).map((q) => clone(q))
+  if (Array.isArray(r.deferred)) out.deferred = r.deferred.filter(isQueued).map(readQueued)
+  if (Array.isArray(r.notices)) out.notices = r.notices.filter(isQueued).map(readQueued)
   if (isRecord(r.city) && isSafeInt(r.city.day) && isSafeInt(r.city.blocking)) out.city = { day: r.city.day, blocking: r.city.blocking }
   if (isRecord(r.turn) && typeof r.turn.key === 'string' && isSafeInt(r.turn.blocking) && isSafeInt(r.turn.notices)) out.turn = { key: r.turn.key, blocking: r.turn.blocking, notices: r.turn.notices }
   if (isRecord(r.open)) out.open = clone(r.open)

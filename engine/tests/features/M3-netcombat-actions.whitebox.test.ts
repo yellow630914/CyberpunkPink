@@ -252,7 +252,7 @@ describe('白箱 netcombat：腳本（CYBERSPACE 6.3 節「腳本」：一次性
     const pc = allyOf(run, 'pc')
     quick(pc)
     const def = act(g, 'net_script')
-    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本。'])
+    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本，快取格裡也沒有網內用得上的東西。'])
     expect(def.picks!(run, pc)).toEqual([])
     quick(pc, ['it_wb_self', 1])
     pc.statuses.push({ id: 'jam_tool', turns: 1 } as never)
@@ -285,9 +285,9 @@ describe('白箱 netcombat：腳本（CYBERSPACE 6.3 節「腳本」：一次性
     def.run!(run, pc, { unit: pc.id }, {} as never)
     expect(pc.quick).toEqual([])
     quick(pc, ['it_wb_meat_only', 1])
-    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本。'])
+    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本，快取格裡也沒有網內用得上的東西。'])
     quick(pc, ['it_wb_self', 0], ['it_wb_nope', 1])
-    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本。'])
+    expect(def.blocks!(run, pc)).toEqual(['甲板裡沒有帶腳本，快取格裡也沒有網內用得上的東西。'])
   })
 
   it('對誰用：自己用的只對自己；隊友用的對相鄰的隊友（隔一格以上寫「要相鄰才用得到」）；敵人用的看距離（range）；格子用的對那一方的格子；對錯了丟「不是這樣用的」', () => {

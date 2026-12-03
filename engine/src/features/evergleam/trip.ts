@@ -283,7 +283,7 @@ export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): {
     return { changes: out, lines }
   }
   if (draft.action === 'netrun.descend' && mine && typeof nv!.layer === 'number') {
-    if (run.toll?.length) throw new ActionBlocked('這一層的帳還沒結清：每一筆都要交出那一件，或用沉溺抵，才能往下一層。')
+    if (run.toll?.length) throw new ActionBlocked(TOLL_BLOCK)
     const layer = (nv!.layer as number) + 1
     const net = run.map ? netOf(state, run.map) : null
     const lord = net ? placedLord(k, net, net.sheets[nv!.layer as number] ?? '') : null

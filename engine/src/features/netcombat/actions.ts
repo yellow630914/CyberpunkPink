@@ -180,7 +180,8 @@ const swap: BattleActionDef = {
   },
 }
 
-// 腳本：快取格裡帶進來的一次性程式（物品的 use）。做法同現實的使用道具：用掉一支、效果照 use.effects、對誰用看 use.target
+// 腳本：快取格裡帶進來的一次性程式（物品的 use）。做法同現實的使用道具：用掉一支、效果照 use.effects、對誰用看 use.target。
+// 單位的快取格有兩個來源：甲板帶的腳本（features/deck），與快取格裡這個戰場用得上的消耗品（features/gear，例：雜訊包，沒有甲板也帶得進來；M6-data-seams）
 type Script = { slot: { item: string; qty: number }; entry: ItemEntry & { use: NonNullable<ItemEntry['use']> } }
 
 function scriptsOf(view: Pick<BattleView, 'k' | 'battle'>, u: BattleUnit): Script[] {
@@ -234,11 +235,11 @@ function scriptAimOf(view: BattleView, u: BattleUnit, s: Script, t: BattleTarget
 }
 
 const script: BattleActionDef = {
-  id: 'net_script', owner: OWNER, name: '腳本', desc: '從甲板帶來的腳本裡跑一支：一次性的程式，用在自己、相鄰的隊友、一個敵人或一格上，跑完就沒了；不花 RAM。',
+  id: 'net_script', owner: OWNER, name: '腳本', desc: '從甲板帶來的腳本（或快取格裡網內用得上的消耗品，例如雜訊包）裡用一支：一次性的，用在自己、相鄰的隊友、一個敵人或一格上，用完就沒了；不花 RAM。',
   group: 'supply', icon: 'script', order: 3, target: 'unit', modes: MODES,
   cost: (view) => ({ ap: netcombatRules(view.k).ap.script }),
   blocks: (view, u) => [
-    ...(scriptsOf(view, u).length ? [] : ['甲板裡沒有帶腳本。']),
+    ...(scriptsOf(view, u).length ? [] : ['甲板裡沒有帶腳本，快取格裡也沒有網內用得上的東西。']),
     ...(isJammed(u, 'tool') ? ['工具被干擾停用了，腳本也跑不了。'] : []),
   ],
   // 跑哪一支（pick.item）：只有一種時可以不選

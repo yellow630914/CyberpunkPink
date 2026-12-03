@@ -296,6 +296,28 @@ export function ensureNpcs(state: Pick<GameState, 'ext'>): NpcsState {
 // ---- 規則（內容種類 npc_rule，id: default 蓋掉內建的數字） ----
 
 type Range = [number, number]
+
+/** 身材帶（NPC_SYSTEM 13.9 節；look.figure 存中文詞）。 */
+export const FIGURE_BANDS = ['纖細', '勻稱', '豐腴'] as const
+export type FigureBand = (typeof FIGURE_BANDS)[number]
+
+/**
+ * 身材帶的一條加權（npc_rule.figure.mods；M6-data-seams 第 6 項）：勢力是 factions 之一、或職業含 occupations 的任一段字（職業是自由文字，「碼頭工與漁工」含「碼頭工」）就算這個人。
+ * mult 是那一帶的權重乘幾倍（0 以上），exclude 是不抽的帶（權重歸零）。對上好幾條時照順序疊乘。
+ */
+export interface FigureMod {
+  factions?: string[]
+  occupations?: string[]
+  mult?: Partial<Record<FigureBand, number>>
+  exclude?: FigureBand[]
+}
+
+export interface FigureRules {
+  /** 三帶的基本權重（30／45／25） */
+  weights: Record<FigureBand, number>
+  mods: FigureMod[]
+}
+
 export interface NpcRules {
   age: { min: number; max: number; main: Range; main_chance: number; runner: Range }
   /** 性別的權重（NPC_SYSTEM 4.1 節：女四成、男四成、其餘合計兩成） */
@@ -321,6 +343,8 @@ export interface NpcRules {
   name_tries: number
   /** 生成的人照種類套哪一個好感度模板（NPC_SYSTEM 7.4 節；M6-npc-rel）：沒寫的種類是 none（沒有門檻） */
   templates: Partial<Record<NpcKind, string>>
+  /** 身材帶的權重與勢力、職業的加權（NPC_SYSTEM 13.9 節；M6-data-seams）。mods 整份換掉（陣列不合併） */
+  figure: FigureRules
 }
 
 export const DEFAULT_NPC_RULES: NpcRules = {
@@ -345,6 +369,16 @@ export const DEFAULT_NPC_RULES: NpcRules = {
   haunt_count: 2,
   name_tries: 30,
   templates: { citizen: 'street', staff: 'street', runner: 'runner' },
+  // NPC_SYSTEM 13.9 節：星旗（勢力的傾向是「豐滿」）豐腴 ×2；舞者、人偶、偶像、特攻姬勻稱 ×1.5；碼頭工、契約農工、車族、私兵不抽纖細。
+  // 勢力 id 寫在預設裡（和 data/rules/npc_rules.json 逐格一樣）；內容裡沒有那個勢力時這一條對不上任何人，不算錯
+  figure: {
+    weights: { 纖細: 30, 勻稱: 45, 豐腴: 25 },
+    mods: [
+      { factions: ['starbelle'], mult: { 豐腴: 2 } },
+      { factions: ['tokko'], occupations: ['舞者', '人偶', '偶像', '特攻姬'], mult: { 勻稱: 1.5 } },
+      { occupations: ['碼頭工', '契約農工', '車族', '私兵'], exclude: ['纖細'] },
+    ],
+  },
 }
 
 function merge(base: unknown, over: unknown): unknown {
@@ -436,6 +470,35 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.haunt_count !== undefined && !isNat(e.haunt_count)) p.push('haunt_count 要是 0 以上的整數')
   if (e.name_tries !== undefined && !(isSafeInt(e.name_tries) && e.name_tries >= 1)) p.push('name_tries 要是 1 以上的整數')
   if (e.templates !== undefined && !(isRecord(e.templates) && Object.entries(e.templates).every(([kind, id]) => (NPC_KINDS as readonly string[]).includes(kind) && isText(id)))) p.push('templates 要是 { 街坊／行者／職員的 kind: 好感度模板的 id }')
+  const figure = rec('figure')
+  if (figure) p.push(...figureProblems(figure))
+  return p
+}
+
+const isBand = (v: unknown): v is FigureBand => (FIGURE_BANDS as readonly unknown[]).includes(v)
+const BAND_LIST = FIGURE_BANDS.join('、')
+
+/** npc_rule.figure 的格式（M6-data-seams 第 6 項）。 */
+function figureProblems(f: Record<string, unknown>): string[] {
+  const p: string[] = []
+  for (const key of Object.keys(f)) if (key !== 'weights' && key !== 'mods') p.push(`figure.${key}：figure 只有 weights、mods`)
+  if (f.weights !== undefined) {
+    if (!isRecord(f.weights)) p.push(`figure.weights 要是 { ${BAND_LIST}: 權重 }`)
+    else for (const [band, w] of Object.entries(f.weights)) if (!isBand(band) || !(isNum(w) && w >= 0)) p.push(`figure.weights.${band}：身材帶只有 ${BAND_LIST}，權重要是 0 以上的數字`)
+  }
+  if (f.mods !== undefined) {
+    if (!Array.isArray(f.mods)) return [...p, 'figure.mods 要是加權的陣列']
+    f.mods.forEach((m, i) => {
+      const at = `figure.mods[${i}]`
+      if (!isRecord(m)) return void p.push(`${at}：要是 { factions?, occupations?, mult?, exclude? }`)
+      for (const key of Object.keys(m)) if (!['factions', 'occupations', 'mult', 'exclude'].includes(key)) p.push(`${at}.${key}：只有 factions、occupations、mult、exclude`)
+      for (const key of ['factions', 'occupations'] as const) if (m[key] !== undefined && !(Array.isArray(m[key]) && (m[key] as unknown[]).length > 0 && (m[key] as unknown[]).every(isText))) p.push(`${at}.${key} 要是字串的陣列（至少一個）`)
+      if (m.factions === undefined && m.occupations === undefined) p.push(`${at}：要寫 factions 或 occupations（對上誰）`)
+      if (m.mult !== undefined && !(isRecord(m.mult) && Object.entries(m.mult).every(([band, x]) => isBand(band) && isNum(x) && x >= 0))) p.push(`${at}.mult 要是 { ${BAND_LIST}: 倍率（0 以上） }`)
+      if (m.exclude !== undefined && !(Array.isArray(m.exclude) && m.exclude.every(isBand))) p.push(`${at}.exclude 要是身材帶的陣列（${BAND_LIST}）`)
+      if (m.mult === undefined && m.exclude === undefined) p.push(`${at}：要寫 mult 或 exclude（怎麼加權）`)
+    })
+  }
   return p
 }
 

@@ -61,9 +61,28 @@ export const NPC_BODY_GRADED: readonly string[] = ['bust_size', 'waist_size', 'h
 /** 值在那一欄的第幾級（不在清單裡是 -1）。 */
 export const npcBodyIndex = (field: string, value: unknown): number => (typeof value === 'string' && Object.hasOwn(NPC_BODY_FIELDS, field) ? NPC_BODY_FIELDS[field]!.indexOf(value) : -1)
 
-/** 身材帶與抽到的機率（NPC_SYSTEM 13.9 節；勢力與職業的加權之後補）。 */
+/** 身材帶與基本的機率（NPC_SYSTEM 13.9 節）。實際抽的權重讀 npc_rule.figure（勢力與職業的加權，figureWeights；M6-data-seams）。 */
 export const FIGURES = [['纖細', 30], ['勻稱', 45], ['豐腴', 25]] as const
 export type Figure = (typeof FIGURES)[number][0]
+
+/**
+ * 這個人的身材帶權重（照 FIGURES 的順序；權重 0 的帶拿掉）：基本權重 npc_rule.figure.weights，對上的加權（勢力是其中之一、或職業含其中一段字）照順序疊乘、排除的歸零。
+ * 全部被排除時退回基本權重（不讓人生不出來）。沒有任何一條對上時和基本權重一模一樣，抽數也一樣（舊的存檔重生同一個人不變）。
+ */
+export function figureWeights(rules: Pick<NpcRules, 'figure'>, faction: string | undefined, occupation: string | undefined): Array<[Figure, number]> {
+  const base = FIGURES.map(([band]): [Figure, number] => [band, rules.figure.weights[band] ?? 0])
+  const out = base.map(([band, w]): [Figure, number] => [band, w])
+  for (const m of rules.figure.mods) {
+    const hit = (faction !== undefined && (m.factions ?? []).includes(faction)) || (occupation !== undefined && (m.occupations ?? []).some((o) => occupation.includes(o)))
+    if (!hit) continue
+    for (const row of out) {
+      row[1] *= m.mult?.[row[0]] ?? 1
+      if (m.exclude?.includes(row[0])) row[1] = 0
+    }
+  }
+  const left = out.filter(([, w]) => w > 0)
+  return left.length > 0 ? left : base.filter(([, w]) => w > 0)
+}
 
 /** 照身材帶，大小類欄位的中心在級數範圍（0～1）的哪裡。 */
 const FIGURE_CENTER: Record<Figure, number> = { 纖細: 0.15, 勻稱: 0.5, 豐腴: 0.85 }
@@ -218,7 +237,8 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
   // 11 名字最後
   // 身材帶與身體細節：自己的一條亂數（不影響上面各項的抽數）
   const lookRng = new Rng(hash32(state.rng.seed, 'npcs/gen/body', district, key))
-  const figure = lookRng.weighted(FIGURES, (f) => f[1])[0]
+  // 身材帶：勢力與職業的加權讀 npc_rule.figure（M6-data-seams；NPC_SYSTEM 13.9 節）
+  const figure = lookRng.weighted(figureWeights(rules, faction, occupation), (f) => f[1])[0]
   const lookBody = drawLookBody(lookRng, gender, body, figure)
   const taken = opts.taken ?? new Set<string>()
   const name = opts.name ?? drawName(k, rules, rng, entry, taken) ?? `${kind === 'runner' ? '行者' : kind === 'staff' ? '職員' : '街坊'}${typeof key === 'number' ? key : ''}`

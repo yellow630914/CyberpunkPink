@@ -34,6 +34,8 @@ export const COLONY_OWNER = 'colony:'
 
 export const DAY_MINUTES = 1440
 export const BUSY = '正在戰鬥，先把這一場打完。'
+/** 這一層的帳沒結清時往下一層被擋下的原因（trip.ts 擋下時丟的、evergleamView.tollBlock 給畫面的是同一句；M6-data-seams） */
+export const TOLL_BLOCK = '這一層的帳還沒結清：每一筆都要交出那一件，或用沉溺抵，才能往下一層。'
 
 /** 和 colony 的 NOT_YET、CLOSED_TODAY、NO_ROAD 逐字相同（兩邊對同一組狀態答案一樣；M6-evergleam 工單第 1 項）。 */
 export const NOT_YET = '門推不開。居民笑著說還不到時候。'

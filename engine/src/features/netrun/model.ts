@@ -376,6 +376,11 @@ export interface NetRun {
   sink?: SinkRun
   /** 戰鬥裡全員拔線：這一趟要結束了（戰鬥的結算套用之後由 report.after 接著收尾）。retreat 是委託副本（N13）、left 是自己去的那一趟 */
   over?: 'retreat' | 'left' | 'defeat'
+  /**
+   * 事件要這一趟做的事（效果 net_logout／net_descend；M6-data-seams 第 4 項，asked.ts）：那一份報告套用之後由 report.after 接著做——
+   * logout 照拔線的規則登出（要檢定的照擲，被擋的不登出）、descend 往下一層（不用站在閘門上，其餘照往下一層）。做了（或做不成）就拿掉。
+   */
+  asked?: 'logout' | 'descend'
 }
 
 /**

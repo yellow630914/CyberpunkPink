@@ -34,6 +34,14 @@ export function loginTriggers(k: Pick<Kernel, 'activity'>, state: GameState): Re
   return [{ point: 'login', where: { ...(district ? { district } : {}), ...(block ? { block } : {}), ...(facility ? { facility } : {}) } }]
 }
 
+/**
+ * 網內的觸發點 where 補上這一趟的企業（M6-data-seams 第 2 項）：where 沒寫 faction、這一趟有企業（NetRun.faction）時加 faction。
+ * 導演把 where 的字串值當代號（事件寫 $faction 換成這家企業；環礁與委託子網的「那家企業的敵對值」「那家的雜兵」靠它）。已經寫了的照舊。
+ */
+export function withFaction(run: Pick<NetRun, 'faction'>, where: Record<string, unknown>): Record<string, unknown> {
+  return run.faction && where.faction === undefined ? { ...where, faction: run.faction } : where
+}
+
 /** 一份網內的報告草稿（kind netrun；location 帶子網的 id 與第幾層）。 */
 export function draft(state: GameState, run: NetRun | null, action: string, result: string, summary: string, changes: Change[], extra: Partial<ReportDraft> = {}): ReportDraft {
   return {

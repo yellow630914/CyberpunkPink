@@ -16,6 +16,9 @@
 //         director.move（body.ts；M6-sites）：效果清單裡 { kind: 'move', site | area | net, ... }（沒有 block）是指示：載入時（phase check）與執行時（phase run）問「誰接得了」，
 //         回答的功能回 { kind, setup }（要開的活動）、回一句字串（認得但寫錯）、不是它的不回；執行時變成 launch（run.ts 的 launchesOf），沒人回就略過
 //   接縫  事件的選項、結果、事件本身寫的 feed／later，結算時換成效果 feed／later（seams.ts；有人註冊才接，沒有就和以前逐位元組一樣）
+//   代號  觸發點 where 的字串值當代號（tokens.ts；M6-data-seams）：事件寫 $faction 之類的換成觸發這件事的觸發點帶的值（網內的觸發點帶這一趟的企業）；
+//         跟著排隊（Queued.tokens）與事件視窗（setup.tokens → OpenEvent.tokens）走。換不到的效果整筆略過、戰鬥的敵人退成沒有勢力。
+//   where 的值認字串、數字、布林（兩邊換成字串再比；M6-data-seams）
 // 報告：event.notice（不擋的事件，效果當場結算）；director.queue（只有排隊的更新，沒有別的事發生時）。
 //
 // 範圍的欄位 unique_in_commission（同一件委託不重複，記在 state.ext.director.in_commission）與 events_as（壓力條那一擲的觸發點 pressure，事件寫的還是 stage）：
@@ -46,6 +49,8 @@ export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCa
 export { EVENT_SEED } from './seed'
 export type { EventLike } from './pool'
 export { SEAM_KINDS } from './seams'
+export { readTokens, settleTokens, tokenNames, tokensOf } from './tokens'
+export type { Tokens } from './tokens'
 
 export const directorFeature: Feature = {
   id: OWNER,
