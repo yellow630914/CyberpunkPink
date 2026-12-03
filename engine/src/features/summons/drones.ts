@@ -95,9 +95,11 @@ export const syncOf = (u: BattleUnit): number => Math.min(6, Math.max(0, Math.fl
 
 /** 放出的種類帶的標籤：[種類]，支援型再加 support。 */
 export const capTags = (kind: string): string[] => (SUPPORT_KINDS.includes(kind) ? [kind, 'support'] : [kind])
-/** 同時連得住幾台：現實是同步的級數查表（內海固定 1，不看同步），加上 overlay_cap 的修正（問的是操作者；tags 是這一台的種類，沒指定哪一台時不帶），最少 0。 */
+/** 機體佔掉的連結量（開著機甲的機甲算 2 台；機體資料 hull.links 沒寫當 0；M6-mech-own）。 */
+export const linksOf = (u: BattleUnit): number => Math.max(0, u.hull?.links ?? 0)
+/** 同時連得住幾台：現實是同步的級數查表（內海固定 1，不看同步），加上 overlay_cap 的修正（問的是操作者；tags 是這一台的種類，沒指定哪一台時不帶），減掉機體佔的連結量，最少 0。 */
 export const capOf = (view: BattleView, u: BattleUnit, tags: string[] = []): number =>
-  Math.max(0, (layerOf(view) === 'net' ? NET_CAP_BASE : DRONE_CAP_BY_SYNC[syncOf(u)]!) + view.mods('overlay_cap', u, undefined, undefined, tags).reduce((n, p) => n + p.value, 0))
+  Math.max(0, (layerOf(view) === 'net' ? NET_CAP_BASE : DRONE_CAP_BY_SYNC[syncOf(u)]!) + view.mods('overlay_cap', u, undefined, undefined, tags).reduce((n, p) => n + p.value, 0) - linksOf(u))
 
 /** 索引 i 的那一台這一場的狀態：0 在手上、1 放出去了、2 被擊落了。 */
 export const stateOf = (u: BattleUnit, i: number): number => u.uses[`drone:${i}`] ?? 0
@@ -130,8 +132,11 @@ export function capBlock(view: BattleView, u: BattleUnit, kind: string): string 
   return capSentence(view, u, cap)
 }
 /** 放滿了的那一句：現實看同步，內海不看。 */
-export const capSentence = (view: BattleView, u: BattleUnit, cap: number): string =>
-  layerOf(view) === 'net' ? `內海裡同時只連得住 ${cap} 個守衛程式。` : `同步 ${syncOf(u)} 級只連得住 ${cap} 台。`
+export const capSentence = (view: BattleView, u: BattleUnit, cap: number): string => {
+  const links = linksOf(u)
+  if (layerOf(view) === 'net') return `內海裡同時只連得住 ${cap} 個守衛程式。`
+  return links > 0 ? `同步 ${syncOf(u)} 級連得住 ${cap + links} 台，機體佔了 ${links} 台，只連得住 ${cap} 台。` : `同步 ${syncOf(u)} 級只連得住 ${cap} 台。`
+}
 /** 放出的上限（所有種類裡最寬的那一個）：動作本身放不下任何一台時才擋，這時候的句子用它。 */
 export function widestCap(view: BattleView, u: BattleUnit): number {
   return Math.max(...(Object.keys(KIND_NAME) as DroneKind[]).map((kind) => capOf(view, u, capTags(kind))))

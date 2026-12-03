@@ -4,6 +4,7 @@ import type { Change, ItemEntry, Kernel, GameState, ReportDraft, TimelineBeat, W
 import { clone, countItem } from '../../core'
 import type { Gear, GearGroup } from './model'
 import { ACCESSORY_SLOTS, CARRY_NAMES, GENERIC_ACCESSORY_SLOTS, blueprintOf, fitQuick, gearOf, quickCapacity, setSlot, stackOf, sumQty, wornPieces } from './model'
+import { slotsTaken } from './numbers'
 
 interface Plan {
   block: string | null
@@ -47,6 +48,9 @@ function planEquip(k: Kernel, state: GameState, actor: string, what: string, slo
         const cls = k.content.get<WeaponClassEntry>('weapon_class', bp.class ?? '')
         return blocked(`${cls?.name ?? bp.name}要帶在${CARRY_NAMES[carry]}那一格。`)
       }
+      // 這一格被別的功能佔著（摺起來背著的機甲佔主武器格）
+      const taken = slotsTaken(k, state, actor).find((t) => t.slot === carry)
+      if (taken) return blocked(`${CARRY_NAMES[carry]}格背著${taken.name}。`)
       changes = [slotChange(actor, 'carry', carry, what)]
       summary = `帶上${bp.name}。`
     } else {

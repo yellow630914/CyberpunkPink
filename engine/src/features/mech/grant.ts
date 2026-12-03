@@ -1,0 +1,125 @@
+// L6 功能 mech：取得與被拆的效果（內建的來源才收，ai: false）。
+//   mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }：寫一具機甲進存檔（ITEMS 14.6「開發用的取得」；夥伴的機甲線、備援路線的報酬接同一個效果）。
+//     overhauled 預設 true、耐久滿、狀態完好、掛的武器照骨架的 stock（weapons 可以另外指定）、since 是現在；where 預設 yard（取得之後落腳在墳場的整備坑）。
+//     機師已經有一具接著核心的、或不是角色：整筆落空，記一行「（人名）已經有一具機甲了。」。
+//   mech_strip { who? }：戰敗被拆體客拆走一件掛點的武器（CRAFTING 15.1「stripped」；who 預設主角）。掛點 defeat.gear 回答這個效果（戰敗拿走裝備的規則關著時從事件裡拿掉）。
+// 狀態只經由變更 mech.put、mech.patch。
+
+import type { Change, ContentEntry, Effect, EffectCtx, GameState, Kernel } from '../../core'
+import { deriveRng, toMinutes } from '../../core'
+import type { MechFrame } from './model'
+import { FRAME_KIND, OWNER, WEAPON_KIND } from './model'
+import type { MechUnit, MechWhere } from './own'
+import { WHERES, pilotMech, readMech, stateFor } from './own'
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const GRANT_FIELDS = ['kind', 'asked', 'frame', 'grade', 'pilot', 'where', 'unique', 'overhauled', 'weapons']
+const STRIP_FIELDS = ['kind', 'asked', 'who']
+
+type Cx = { content: EffectCtx['content'] }
+const frameIn = (cx: Cx, id: string): MechFrame | undefined => (cx.content.hasKind(FRAME_KIND) ? cx.content.get<MechFrame>(FRAME_KIND, id) : undefined)
+const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
+
+interface GrantEffect extends Effect { frame: string; grade?: number; pilot: string; where?: MechWhere; unique?: boolean; overhauled?: boolean; weapons?: string[] }
+interface StripEffect extends Effect { who?: string }
+
+/** 一具新的機甲照 mech_grant 的欄位長出來（骨架查得到才行）。 */
+function newUnit(cx: Cx, state: GameState, e: GrantEffect, seq: number): MechUnit | null {
+  const frame = frameIn(cx, e.frame)
+  if (!frame) return null
+  const slots = (list: string[] | undefined, n: number): Array<string | null> => Array.from({ length: n }, (_, i) => list?.[i] ?? null)
+  const id = `m${seq}`
+  return {
+    id, frame: frame.id, grade: e.grade ?? frame.grade, core: `core_${seq}`, pilot: e.pilot, where: e.where ?? 'yard',
+    overhauled: e.overhauled ?? true, durability_now: frame.durability, state: stateFor(frame.durability, frame.durability),
+    mounts: { weapons: slots(e.weapons ?? frame.stock, frame.hardpoints[0]), plates: slots(undefined, frame.hardpoints[1]), aux: slots(undefined, frame.hardpoints[2]) },
+    broken: [], upkeep_owed: 0, since: toMinutes(state.time), ...(e.unique ? { unique: true } : {}),
+  }
+}
+
+/** 給不給得出去：回傳原因（完整的句子）；給得出去是 null。 */
+export function grantBlock(cx: Cx, state: GameState, e: Pick<GrantEffect, 'frame' | 'pilot'>): string | null {
+  if (!state.actors[e.pilot]) return `查不到 ${e.pilot} 這個人，機甲沒有機師可以綁。`
+  if (!frameIn(cx, e.frame)) return `查不到機甲骨架「${e.frame}」。`
+  if (pilotMech(state, e.pilot)) return `${nameOf(state, e.pilot)}已經有一具機甲了。`
+  return null
+}
+
+/** 取得的變更（效果與測試共用）；給不出去回傳空陣列。 */
+export function grantChanges(cx: Cx, state: GameState, e: GrantEffect): Change[] {
+  if (grantBlock(cx, state, e)) return []
+  const seq = readMech(state).seq + 1
+  const unit = newUnit(cx, state, e, seq)
+  return unit ? [{ op: 'mech.put', unit, seq }] : []
+}
+
+function grantProblems(raw: Record<string, unknown>, ctx: EffectCtx): string[] {
+  const p: string[] = []
+  for (const key of Object.keys(raw)) if (!GRANT_FIELDS.includes(key)) p.push(`${key}：沒有這個欄位（可以寫的：${GRANT_FIELDS.filter((x) => x !== 'kind' && x !== 'asked').join('、')}）`)
+  if (!isText(raw.frame)) p.push('frame 要是骨架的 id')
+  else if (ctx.content.hasKind(FRAME_KIND) && !ctx.content.has(FRAME_KIND, raw.frame)) p.push(`frame：查不到機甲骨架「${raw.frame}」`)
+  if (!isText(raw.pilot)) p.push('pilot 要是機師（角色）的 id')
+  if (raw.grade !== undefined && !(typeof raw.grade === 'number' && Number.isInteger(raw.grade) && raw.grade >= 1 && raw.grade <= 5)) p.push('grade 要是 1～5 的整數')
+  if (raw.where !== undefined && !(WHERES as readonly unknown[]).includes(raw.where)) p.push(`where 只能是 ${WHERES.join('、')}`)
+  for (const f of ['unique', 'overhauled'] as const) if (raw[f] !== undefined && typeof raw[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
+  if (raw.weapons !== undefined) {
+    if (!(Array.isArray(raw.weapons) && raw.weapons.every(isText))) p.push('weapons 要是機甲武器 id 的陣列')
+    else {
+      const frame = isText(raw.frame) ? frameIn(ctx, raw.frame) : undefined
+      if (frame && raw.weapons.length > frame.hardpoints[0]) p.push(`weapons：${frame.name}只有 ${frame.hardpoints[0]} 個武器掛點`)
+      if (ctx.content.hasKind(WEAPON_KIND)) for (const w of raw.weapons) if (!ctx.content.has(WEAPON_KIND, w)) p.push(`weapons：查不到機甲武器「${w}」`)
+    }
+  }
+  return p
+}
+
+/** 拆走哪一件：機師接著核心的那一具，掛著的武器裡固定亂數挑一件；沒有可拆的回傳 null。 */
+function stripPick(state: GameState, who: string): { unit: MechUnit; index: number } | null {
+  const unit = pilotMech(state, who)
+  if (!unit) return null
+  const slots = unit.mounts.weapons.map((w, i) => (w ? i : -1)).filter((i) => i >= 0)
+  if (!slots.length) return null
+  const rng = deriveRng(state.rng, `mech.strip/${unit.id}`)
+  return { unit, index: slots[rng.int(0, slots.length - 1)]! }
+}
+
+export function installGrant(k: Kernel): void {
+  k.effects.register<GrantEffect>({
+    kind: 'mech_grant', owner: OWNER, ai: false,
+    validate: (raw, ctx) => grantProblems(raw, ctx),
+    toChanges: (e, ctx) => grantChanges(ctx, ctx.state, e),
+    describe(e, ctx) {
+      const why = grantBlock(ctx, ctx.state, e)
+      return why ?? `${nameOf(ctx.state, e.pilot)}得到一具機甲：${frameIn(ctx, e.frame)?.name ?? e.frame}`
+    },
+  })
+
+  k.effects.register<StripEffect>({
+    kind: 'mech_strip', owner: OWNER, ai: false,
+    validate(raw) {
+      const p: string[] = []
+      for (const key of Object.keys(raw)) if (!STRIP_FIELDS.includes(key)) p.push(`${key}：沒有這個欄位（可以寫的：who）`)
+      if (raw.who !== undefined && !isText(raw.who)) p.push('who 要是角色的 id')
+      return p
+    },
+    toChanges(e, ctx) {
+      const who = e.who ?? ctx.state.pc
+      const pick = who ? stripPick(ctx.state, who) : null
+      if (!pick) return []
+      const weapons = [...pick.unit.mounts.weapons]
+      weapons[pick.index] = null
+      return [{ op: 'mech.patch', id: pick.unit.id, patch: { mounts: { ...pick.unit.mounts, weapons } } }]
+    },
+    describe(e, ctx) {
+      const who = e.who ?? ctx.state.pc
+      const pick = who ? stripPick(ctx.state, who) : null
+      if (!pick || !who) return '機甲上沒有可以拆的武器。'
+      const id = pick.unit.mounts.weapons[pick.index]!
+      const name = ctx.content.hasKind(WEAPON_KIND) ? (ctx.content.get<ContentEntry & { name?: string }>(WEAPON_KIND, id)?.name ?? id) : id
+      return `${nameOf(ctx.state, who)}的機甲被拆走了一件武器：${name}`
+    },
+  })
+
+  // 戰敗拿走裝備的規則關著時，事件裡拆機甲武器的效果拿掉（掛點由 features/defeat 宣告：這裡只認名字）
+  k.hooks.on('defeat.gear' as never, OWNER, (({ effect }: { effect: Effect }) => (effect.kind === 'mech_strip' ? true : undefined)) as never)
+}

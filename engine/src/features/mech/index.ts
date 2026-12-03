@@ -15,10 +15,14 @@
 import type { Feature } from '../../core'
 import { MECH_ACTIONS } from './actions'
 import { installAi } from './ai'
+import { installCarry } from './carry'
 import { installCounter } from './counter'
+import { installGrant } from './grant'
 import { installHooks } from './hooks'
+import { installLoadout } from './loadout'
 import { FRAME_KIND, OWNER, RULE_KIND, WEAPON_KIND, frameProblems, ruleProblems, weaponProblems } from './model'
 import type { MechFrame } from './model'
+import { installStore } from './own'
 import { installTraits } from './traits'
 
 export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
@@ -33,6 +37,14 @@ export type { MechAiExt, MechTraitId } from './traits'
 export { STAND_DOWN_KEY } from './counter'
 export { mechView } from './view'
 export type { MechGearView, MechView } from './view'
+// 己方的機甲（M6-mech-own）
+export { MECH_STATES, STATE_NAME, WHERES, mechOf, mechsOf, pilotMech, readMech, stateFor, unitProblems, upkeepCut } from './own'
+export type { MechMounts, MechState, MechStore, MechUnit, MechWhere } from './own'
+export { grantBlock, grantChanges } from './grant'
+export { hasFormation, loadable, mountedWeapons, pilotSync, pilotTier, readyFor } from './loadout'
+export { STOW_ACTION, TAKE_ACTION, UNSTOW_ACTION, hasVehicle, serviceHere, stowBlock, stowDraft, takeBlock, takeDraft, unstowBlock, unstowDraft } from './carry'
+export { START_CHECKS, hullMax, ownView } from './ownview'
+export type { OwnMechView, StartCheck } from './ownview'
 
 export const mechFeature: Feature = {
   id: OWNER,
@@ -54,5 +66,10 @@ export const mechFeature: Feature = {
     installAi(k)
     // 反制：讀 hack 放的狀態（鏈路干擾、鎖槍、推檔）與橋權（M6-mech-counter）
     installCounter(k)
+    // 己方：存檔與變更、取得與被拆的效果、帶進戰鬥與寫回、放在哪（領走、放上車、佔主武器格、臨檢）（M6-mech-own）
+    installStore(k)
+    installGrant(k)
+    installLoadout(k)
+    installCarry(k)
   },
 }

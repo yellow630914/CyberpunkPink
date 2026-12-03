@@ -71,6 +71,10 @@ export interface MechRules {
   eject_chance: number
   /** 敵方機師本人的生命與傷害倍率（ENEMIES 11.1：×0.7、×0.8；在敵人的單位來源乘；M6-mech-enemy） */
   pilot: { hp: number; dmg: number }
+  /** 己方（M6-mech-own，COMBAT_SYSTEM 9.4、W15）：機師路數的 id（夥伴與名冊成員的同步照這條路數的階，主或副取高；有這條路數就算會「編隊」）；主角要學會的技能 id 與給玩家看的名字 */
+  pilot_path: string
+  formation: string
+  formation_name: string
 }
 
 export const DEFAULT_MECH_RULES: MechRules = {
@@ -84,9 +88,10 @@ export const DEFAULT_MECH_RULES: MechRules = {
   advanced: ['mech.charge', 'mech.fire'],
   eject_chance: 50,
   pilot: { hp: 0.7, dmg: 0.8 },
+  pilot_path: 'pilot', formation: 'sk_pilot_formation', formation_name: '編隊',
 }
 
-const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot']
+const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name']
 const PART_KEYS = ['leg', 'sensor', 'sensor_hit']
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -132,6 +137,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
       }
     }
   }
+  for (const f of ['pilot_path', 'formation', 'formation_name'] as const) if (e[f] !== undefined && !isText(e[f])) p.push(`${f} 要是文字（不是空字串）`)
   return p
 }
 
@@ -157,6 +163,7 @@ export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
     if (isNum(e.pilot.hp)) out.pilot.hp = e.pilot.hp
     if (isNum(e.pilot.dmg)) out.pilot.dmg = e.pilot.dmg
   }
+  for (const f of ['pilot_path', 'formation', 'formation_name'] as const) if (isText(e[f]) && !bad.has(f)) out[f] = e[f] as string
   return out
 }
 

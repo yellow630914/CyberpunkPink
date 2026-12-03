@@ -51,3 +51,11 @@ M6-mech（第一波）。
 ## 總指揮補充（M6-mech-enemy 完成後）
 - 回收者殘響「接手第一回合」：mech-enemy 只記 `ext.mech_ai.takeover`；己方要讓 AI 接手需要這張讀這個記號。核心 `turn.control` 只有傀儡模式，沒有「AI 替他打一般敵我」——要做先找 cpp-architect 加操縱方式，或改設計。
 - 「不穩」每次啟動沉溺 +2 只給己方（source 不是 enemy），這張接上。
+
+## 做完了
+
+做完了（M6-mech-own）。新檔 `engine/src/features/mech/{own,grant,loadout,carry,ownview}.ts`；改 `model.ts`（`mech_rule` 多 `pilot_path`、`formation`、`formation_name`）、`actions.ts`（啟動多 `ownBlocks` 一行）、`index.ts`（接上並匯出）；gear 改 `numbers.ts`（宣告 `gear.slots_taken`、`slotsTaken()`、`carriedBattleWeapons` 略過被佔的格）、`equip.ts`（`planEquip` 一個擋）；summons 改 `drones.ts`（`linksOf`、`capOf` 減連結量、`capSentence`）；`M2-fix-bugs.test.ts` 的 B022 清單加 `mech_grant`、`mech_strip`。
+- summons 叫載具的記號：`u.uses['vehicle.call']`（目前沒有人寫入，載具功能做時寫這個鍵）。
+- `defeat.gear`：機甲這邊回答「效果 `mech_strip` → true」，格式 `({ effect }) => boolean | undefined`。
+- 被沒收：security 開 `{ op: 'item', id: 'mech_<id>', qty: -1 }`，機甲不在背包裡所以套不上去；需要接縫（見回報）。
+- 沒做：己方殘響接手（核心 `turn.control` 只有傀儡）；`echo` 只存在存檔裡。

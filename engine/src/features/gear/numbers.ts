@@ -5,6 +5,23 @@ import { attrMod, gradeDice, weaponFromClass } from '../../core'
 import type { BlueprintEntry, Gear } from './model'
 import { CARRY_SLOTS, blueprintOf, gearOf, num, partStat, partsOf, productOfStack, stackOf, wornPieces } from './model'
 
+// ---- 被別的功能佔掉的攜帶格（機甲摺起來背著佔主武器格；ITEMS 14.1） ----
+
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 問：這個人身上有哪幾個攜帶格被別的功能佔掉了（slot 是攜帶格 main、side、melee；by 是誰佔的，name 給玩家看，size 是佔的大小）。
+     * 被佔的格不能再帶武器（穿戴時擋下），帶進戰鬥時那一格的武器也不帶。沒有人回答就是都沒有被佔。mech 回答（摺起來背著的機甲）。
+     */
+    'gear.slots_taken': [{ state: GameState; actor: string }, Array<{ slot: string; by: string; name: string; size: number }> | void]
+  }
+}
+
+/** 被別的功能佔掉的攜帶格（合起來的回答；格式不對的略過）。 */
+export function slotsTaken(k: Kernel, state: GameState, actor: string): Array<{ slot: string; by: string; name: string; size: number }> {
+  return k.hooks.run('gear.slots_taken', { state, actor }).flatMap((r) => (Array.isArray(r.result) ? r.result : [])).filter((t) => typeof t.slot === 'string' && typeof t.name === 'string')
+}
+
 // ---- 護甲 ----
 
 /**
@@ -94,19 +111,21 @@ export function weaponOf(k: Kernel, state: GameState, actor: string, uid: string
 }
 
 /** 攜帶格裡的武器：主武器、副武器、近戰的順序（背包裡已經不在的略過）。 */
-export function carriedWeapons(k: Kernel, state: GameState, gear: Gear): Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry }> {
-  const out: Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry }> = []
+export function carriedWeapons(k: Kernel, state: GameState, gear: Gear): Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry; slot: string }> {
+  const out: Array<{ uid: string; stack: ItemStack; bp: BlueprintEntry; slot: string }> = []
   for (const slot of CARRY_SLOTS) {
     const uid = gear.carry[slot]
     const stack = uid ? stackOf(state, uid) : undefined
     const bp = blueprintOf(k, stack)
-    if (uid && stack && bp?.kind === 'weapon') out.push({ uid, stack, bp })
+    if (uid && stack && bp?.kind === 'weapon') out.push({ uid, stack, bp, slot })
   }
   return out
 }
 
 export function carriedBattleWeapons(k: Kernel, state: GameState, actor: string): BattleWeapon[] {
-  return carriedWeapons(k, state, gearOf(state, actor)).map((w) => buildWeapon(k, state, actor, w.stack, w.bp))
+  // 被別的功能佔掉的格（摺起來背著的機甲佔主武器格）：那一格的武器不帶進戰鬥
+  const taken = new Set(slotsTaken(k, state, actor).map((t) => t.slot))
+  return carriedWeapons(k, state, gearOf(state, actor)).filter((w) => !taken.has(w.slot)).map((w) => buildWeapon(k, state, actor, w.stack, w.bp))
 }
 
 // ---- 藏匿與掃描 ----

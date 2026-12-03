@@ -1134,3 +1134,23 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 904 | **`NET_MAP_KINDS`** 是 `subnet`、`maze`、`wreck`、`deep`、`evergleam`（`isNetMapKind` 跟著認；永晝園的地圖不要求遭遇點）；暗礁的通路 `reef` 沒有地圖、不是地圖種類 | CYBERSPACE 8.9 節；dev/adr/0021 第十一節 | `seams-m6`「evergleam」；`grid-m3`「NET_MAP_KINDS」 |
 | 905 | **`battleProblems` 查掛著的機體**（`hullStateProblems`）：欄位照 `hullInitProblems`，但存著的耐久 `now` 可以是 0；`stalled`、`open`、`off` 的型別照 `hullPatchProblems`；`saved` 是 `{ weapons: 有 id 的武器陣列, wield: 0 以上的整數 }`；訊息寫「units.<id>：機體（hull）…」。三個格式檢查都在 L3（`core/state/coreChanges.ts`），`mountHull`、`patchHull` 用同一份 | dev/adr/0021 第一節與「實作補記：M6-core-seams」 | `seams-m6`「battleProblems 查掛著的機體」兩條；`hull-m6`「格式」 |
 | 906 | **戰場的 `narrow`**：`battle_mode` 資料的 `narrow`（布林；不是布林整批不收）帶進 `modeOf`；沒寫照核心預設（現實、內海兩個預設都不窄）；核心不讀它（mech 讀：窄的戰場機甲進不來） | COMBAT_SYSTEM 9.4 節第 5 項 | `seams-m6`「戰場（BattleMode）多 narrow」 |
+
+## M6-mech-own（dev/work/M6-mech-own.md；COMBAT_SYSTEM 9.4 節；ITEMS 14.1、14.6 節；CRAFTING 15.1 節；dev/adr/0021 第三節、W6、W15、W16、W83）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 910 | **`mech_grant` 的欄位**：`{ frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`；落腳預設 `yard`、大修過、耐久滿、狀態完好、武器照骨架的 `stock`、`since` 是現在、`id` 是 `m<seq>`、核心是 `core_<seq>`；機師已有一具接著核心的、或不是角色：整筆落空、一行「（人名）已經有一具機甲了。」；欄位寫錯、武器放不下、骨架不存在整批驗證不過；`ai: false`（B022） | ITEMS 14.6 | M6-mech-own「mech_grant」 |
+| 911 | **機甲只經由變更 `mech.put`、`mech.patch`**：`patch` 不能改 `id`、`since`、`pilot`；欄位照 `unitProblems`；`null` 拿掉可有可無的欄位；`state.ext.mech` 壞掉（不是物件、單筆壞）讀的時候略過、不丟錯 | DATA 7.6 | M6-mech-own「存檔與變更」 |
+| 912 | **帶進戰鬥**：我方、有角色的單位，機師綁的那一具在 `carried` 或 `vehicle`、大修過、不是損毀 → `unit.ext.mech_ready = { frame, grade, sync, weapons（掛著而且沒壞的）, durability_now, max_cut, source: 'own', ref }`；`yard`、`garage`、損毀、沒大修的不帶；單位上已有 `mech_ready`（敵方寫的）不蓋 | COMBAT_SYSTEM 9.4 | M6-mech-own「帶進戰鬥」 |
+| 913 | **同步（W6、W15）與編隊**：主角的同步是基本功 `sync`，夥伴與名冊成員是機師路數（`mech_rule.pilot_path`）的階（主或副取高、沒有這條路數是 0）；編隊：主角看技能 `mech_rule.formation`（條件 `ability` 沒有人註冊就當作有），其他人有機師路數就有；啟動的原因句子「還沒學會「編隊」，不能啟動機甲。」「同步不夠：要 N，你是 M。」 | ADR 0021 W6、W15 | M6-mech-own「啟動的另外兩項」 |
+| 914 | **放在載具上的要先叫車（W16）**：`where: vehicle` 的那一具這一場 `u.uses['vehicle.call']` 沒有值時啟動灰掉「機甲在車上，要先叫車。」；我方的啟動一律由玩家按（AI 與自動戰鬥只管 `source: 'enemy'`） | ADR 0021 W16 | M6-mech-own「同時兩具」 |
+| 915 | **戰後寫回**：這一場啟動過的才寫（`mech.patch`：`durability_now`、`state`、`broken`；損毀 `overhauled: false`）；狀態照剩的耐久比機體當時的上限（W83：滿 intact、一半以上 damaged、不到一半 heavy、0 wrecked）；一行「<骨架名>剩 N 點，<狀態>。」；沒啟動的不動；損毀的下一場帶不進去 | W83 | M6-mech-own「戰後寫回」 |
+| 916 | **欠整備費**：每欠一週 −5、最多 −15（`upkeepCut`）；`max_cut` 與機體耐久上限同步減（欠兩週：23） | ITEMS 14.6 | M6-mech-own「帶進戰鬥」「ownView」 |
+| 917 | **背著的機甲佔主武器格**：`gear.slots_taken`（gear 宣告，回 `{ slot, by, name, size }`）；`carried` 且接著核心的那一具回答 slot `main`、大小 4；穿不上主武器「主武器格背著摺起來的<骨架名>。」；已穿著的主武器在戰鬥裡略過（副武器照帶）；`vehicle`、`garage`、`yard` 不佔格；沒有人回答時 gear 與以前逐一相同 | ITEMS 14.1 | M6-mech-own「背著的機甲佔主武器格」 |
+| 918 | **臨檢**：`scan.carried`（security 宣告）背著的那一具回 `{ item: 'mech_<id>', name, legal }`，掛著武器是 `banned`、拆光了是 `permit`；`vehicle`、`garage`、`yard` 掃不到。被沒收時 security 開的 `item` 變更套不到機甲上（機甲不在背包裡）：這是現況，要接縫另開 | ITEMS 14.1、ADR 0021 | M6-mech-own「臨檢」 |
+| 919 | **領走、放上車、卸下**：`mech.take`（站在設施種類 `mech_service: 'yard'` 上，yard → carried）、`mech.stow`（有載具：條件 `has_vehicle`，carried → vehicle）、`mech.unstow`（vehicle → carried，不看載具有沒有）；`xxxBlock` 回原因、`xxxDraft` 不成立丟 `ActionBlocked`；格子上的選項站在整備坑才列 | ITEMS 14.6、W17 | M6-mech-own「領走、放上車、卸下」 |
+| 920 | **同時兩具**：場上己方機甲最多 2 具；第三位灰掉「場上已有兩具己方機甲。」；解除的那一具這一場不能再啟動；不穩的骨架己方每次啟動機師沉溺 +2（敵方不加） | COMBAT_SYSTEM 9.4 | M6-mech-own「同時兩具」 |
+| 921 | **連結量**：summons 可帶無人機的上限減機體的 `hull.links`（機甲 2）；原因句子多說機體佔了幾台；`links` 沒寫當 0 | ITEMS 14.6 | M6-mech-own「連結量」 |
+| 922 | **`mech_strip { who? }`**：戰敗被拆一件掛點的武器（固定亂數 `mech.strip/<id>` 挑，同狀態同結果）；沒有可拆的不動並說一句；`ai: false`；掛點 `defeat.gear` 對 `mech_strip` 回 true、別的效果不回答 | CRAFTING 15.1 | M6-mech-own「戰敗被拆」 |
+| 923 | **`ownView(k, state)`**：每一具回骨架、級、機師、在哪、耐久與上限、狀態中文名、武器、同步，以及五項（`own`、`formation`、`sync`、`carried`、`battle`）各自的成立與灰掉的原因；五項都成立才是 `ready`；唯讀 | COMBAT_SYSTEM 9.4 | M6-mech-own「ownView」 |
+| 924 | **程式的界線、拿掉照樣跑**：`mech` 的新檔只 import `'../../core'`，gear、summons 不 import mech（用掛點 `gear.slots_taken`）；拿掉 `mech`：`mech_grant`、`mech.put` 不存在，gear 與 summons 與以前相同；己方殘響接手（`echo`）存檔記著、還沒有操縱方式（核心 `turn.control` 只有傀儡），不加特性 | ADR 0021 | M6-mech-own「不依賴別的功能」、layers |

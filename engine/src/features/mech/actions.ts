@@ -9,6 +9,7 @@ import {
   statOf, toBattleWeapon, weaponDefOf,
 } from './model'
 import type { MechExt, MechFrame, MechWeaponDef } from './model'
+import { ownBlocks } from './loadout'
 
 const NUM = ['零', '一', '兩', '三', '四']
 const numWord = (n: number): string => NUM[n] ?? String(n)
@@ -30,6 +31,8 @@ export function activateBlocks(view: BattleView, u: BattleUnit): string[] {
   const frame = frameOf(view.k, ready.frame)
   if (!frame) out.push(`查不到這具機甲的骨架（${ready.frame}）。`)
   if (ready.sync < ready.grade) out.push(`同步不夠：要 ${ready.grade}，你是 ${ready.sync}。`)
+  // 己方的另外兩項：編隊、放在載具上的要先叫車（M6-mech-own）
+  out.push(...ownBlocks(view, u, ready))
   if (ready.durability_now === 0) out.push('機甲損毀了，要大修。')
   if (u.side === 'ally' && alliedMechs(view) >= rules.ally_max) out.push(`場上已有${numWord(rules.ally_max)}具己方機甲。`)
   if (isNarrow(view)) out.push('這裡太窄，機甲進不來。')
