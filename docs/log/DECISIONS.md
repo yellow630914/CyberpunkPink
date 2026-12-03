@@ -367,6 +367,7 @@
 - 2026-12-03｜實作同步（M5 收尾修正批）：討債的觸發點掛在 `bill.settle`；`shop_trouble` 的 `where` 多 `shop`；`media` 戰鬥事件不是亮點。
 - 2026-12-03｜2.2 加條件 `gate_waiting { npc }`，2.4 加效果 `gate_clear { npc }`（`ai: false`），給關係事件用（NPC_SYSTEM 7.4 節；暫定，M6 實作）。
 - 2026-12-03｜實作同步（M6-director-seams，皆暫定）：2.4 效果加 `event_seed { id, p?, seq? }`（`ai: false`、無白話；`seq` 是實作加的選填欄位，給同一份報告擲好幾次的人錯開亂數）；3.2 補長出來的事件與合成候選；新增 3.8 掛點 `director.pool`（`EventLike`；設計書原本只在 ADR 0021 W34 提過，且 `EventLike` 的格式是子集 → 實作多收選填的 `text`、`repeat_days`、`category`、`adult`、`where`、`when`）。
+- 2026-12-03｜實作同步（M6-sites）：2.4 `move` 列去掉「暫定」，寫成 `{ kind:'move', site, floor?, at? }`（沒有 `block`）是指示、走掛點 `director.move`；`floor` 整數或圖 id、`at` 是標記 id；載入時查不到與 `block` 同寫擋下，執行時沒人回答略過，人已在同一處只換層，一組結果最多一個指示（含 move）。
 
 
 ### NPC_SYSTEM.md
@@ -511,6 +512,7 @@
 - 2026-12-03｜實作同步（M6-quest-start，皆暫定）：14.3 `auto` 的每日檢查改為每份報告後看 `report.time` 跨過 08:00（不是 `time.passed`）；`block` 補 `start.text` 與「走進」的定義（動身前不在、現在在；`skipped` 只是記錄；`intro.queue` 一條一條問；已開視窗或別的活動不彈）；`npc` 透過 `npcs.topics`、`bond` 透過 `director.pool` 交候選（`text`＝`start.notice`）；牆報「看牆報」、rogue「敲門」是格子動作；地圖標記四種（npc、block、board、rogue）、`rogue_door` 是額外欄位；14.10 補 `intro { quest, at, queue }`。
 - 2026-12-03｜**第 4 節 `feed`、`later` 加奪的三條線例外**（使用者裁決）：貼文 `text` 可接 `〔影像：…〕`／`〔影片 mm:ss：…〕`（不是新欄位）；`feed` 沒有標籤欄，繼承排它的事件、`later`、日子列的標籤；奪的三條線的 `later` 與 `feed` 不受「成人只留一句話與氛圍」限制。沒有新增效果種類，印記用既有的 `npc_desc`。
 - 2026-12-03｜實作同步（M6-mech-skills）：第 2 節技能格式補機師樹的封閉鍵：`attack.each_weapon`／`any_weapon`／`cover_double`、`mods[].armor_cap`、`when.hull_idle`、`meat.hull_load_max`、`prep.stats`、共鳴階 `effect.stats`、`buff.hull`；效果 `hull.turns`／`hull.gear_max`／`hull.backlash_mult`、`strike_later`；條件 `mech_active`；無人機相關鍵標 ⚠ 待補。
+- 2026-12-03｜實作同步（M6-sites）：14.4 補要地的進出與報告（`sites.go`、`sites.enter`、`sites.floor`、`sites.thrown`；戰敗丟出去在報告之後處理，分「被丟出來」與「被帶去別處」〔只清掉，result `cleared`〕；通道過去時來源那一處結束活動 `left`、回來入口是來源的預設入口；進入口不查守衛看見玩家；兩條載入警告）；`at.marker` 由 quest 比（沒傳就用現在站的格），任務標記標 site、area、固定子網與群落、不標網內街區；「M6-sites 做」「暫定」改定案。
 ### BALANCE.md
 
 - 2026-11-20｜第一階段夾值只改核心規則表（ENEMIES 1.5／13 節、COMBAT_SYSTEM 1.1／5 節、CYBERSPACE 6.2／8.1 節、CORE_RULES 第 3 節、COMMISSION_TEMPLATES 的共通約定），內容表第二階段再改
@@ -747,6 +749,7 @@
 - 2026-12-03｜補三個小場所給中間人的日常：中城段・北的街角的修理舖、劇場通的女僕公會宿舍、俱樂部街的文具店（使用者要求：日常用到的地名沒有對應場所就補一列）
 - 2026-12-03｜**鉻娘子改成浪人加流浪槍手的「無主」風格**（使用者裁決；原本 → 現在）：熔爐 1F 由「車廠：機車、改裝、噴漆」改成「馬廄與工坊：機械馬、改裝、上漆與刻線」。
 - 2026-12-03｜實作同步（M6-sites-core）：11 節光源只延長視野（取大不取小，亮的地方帶光源仍是 5、暗而有光源 3）；去掉「暫定，M6-sites」。
+- 2026-12-03｜實作同步（M6-sites）：15 節樣本 `via` 改寫成 `from {site, floor, at}`；入口 `kind` 不讀（由 `from` 的有無分街上或通道）；`subnet`、`hazard`、`alarm_minutes` 留給 M6-net-maps 與 M6-areas；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀；去掉「暫定」。
 
 ### WORLD_ITEMS.md
 
@@ -983,6 +986,7 @@
 - 2026-12-03｜實作同步（M6-quest-start，暫定）：共用寫法補開頭的字：`block` 寫 `start.text`、`bond` 與 `auto` 寫 `start.notice`。
 - 2026-12-03｜**奪的三條線：動態與近況寫得更露骨，分三個程度；烏木廳加黑桃Q印記**（使用者裁決；原本 → 現在）：原本 貼文只留一句話與氛圍 → 現在 奪的三條線主角不在場的分支，貼文與近況直接寫看到的東西（貼文正文後接 `〔影像：…〕` 或 `〔影片 mm:ss：…〕`，間接寫法每組最多一則）；新增共用小節〈動態與近況的程度〉（規則、程度對照表、怎麼決定、標籤繼承、代名詞）。**雷**（你情我願）：程度 1 濕濡的床鋪＋貼身衣物落在雷那裡、2 遮臉的性侍奉、3 配合度高的性愛影音；④ 的 `later` 改寫成程度 1，`nl_ray_nana_meet` 拆成三列（`nl_ray_nana_meet_2`、`_3`），用 `nl:ray_nana_lv1`、`nl:ray_nana_lv2` 接力；「雷的酒」的 `later` 依「雷：第 N 次」分三組，「深夜的敲門」恆為程度 3。**久我**（交換條件／脅迫）：程度 1 不太情願的性侍奉、2 失神的性愛影音、3 主動且高迎合度的自拍；每級分被迫版（`target_unwilling`）與交換版，`target_unwilling` 關掉時用交換版，程度 3 只有交換版；依「內疚：久我（第 N 次）」與 `ntr_kuga_accept_<夥伴>` 挑；④、「長椅上的條件」的 `later`、「匯報」的 `feed` 與日子列（`garage`、`accept_dinner`、`accept_quiet`、`accept_post`）改寫。**烏木廳**（你情我願）：露骨度同久我、偏陽具崇拜，程度依會員前／單人會員／多人；③ 的 `later`、日子列（`friday`、`host`、`piano`）、每週的 `later`、「烏木廳的週五」的 `later` 改寫。**黑桃Q印記**：夥伴被介紹成會員（詩織 ④、其他夥伴「第三次之後：她自己的卡」）時刺上，胸部較大者（喬、潘妮、琥珀、真白、詩織）在左胸上緣，其他在大腿、小腹或屁股，新增〈黑桃Q印記〉小節（位置表）；機制用既有的 `npc_desc`（`appearance`、`append`）加旗標 `ntr_club_mark_<夥伴>`，不新增效果種類。新旗標：`nl:ray_nana_lv1`、`nl:ray_nana_lv2`、`ntr_club_mark_<夥伴>`（十一個）。既有的機制、旗標名與數值沒動。
 - 2026-12-03｜**奪的動態與近況：補改與一處簡化**（使用者裁決）：①久我線低中程度用匿名轉貼監視錄影、程度 3 才由夥伴自己發，維持。②動態只寫「有黑桃Q印記」，不寫位置：拿掉貼文模板槽 `$mark` 與相關待實作註記，位置表與 `npc_desc` 照留（外觀描述），沒有需要引擎新增的東西。③原本沒動的也照三級程度改寫：主角在場的參與分支（雷 ④、「雷的酒」「深夜的敲門」、久我 ④、烏木廳 ③、「會員之夜」）當晚的 `feed`、久我 ③ 長椅的門口目擊貼文，以及日子列 `nl_ray_nana_told`、`nl_ray_bar_alone`、`nl_kuga_mashiro_card`、`nl_kuga_accept_rei`；程度照那一場所在的進度。
+- 2026-12-03｜實作同步（M6-sites）：共用寫法 `at` 的 `site`、`area`、固定子網去掉「暫定，M6-sites 做」，與 DATA 14.4 一致（`at.marker` 由 quest 比、標記不標網內街區）。
 ### COMMISSION_TEMPLATES.md
 
 - 2026-11-20｜遭遇預算固定、每級一樣，等級的差別在敵人的數字裡（BALANCE 2.7 節）。

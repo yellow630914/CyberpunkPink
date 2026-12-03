@@ -132,7 +132,7 @@
 | `malware` | 一個惡意韌體的潛伏期 | [CYBERWARE](../gear/CYBERWARE.md) 第 5 節 |
 | `lock` | 鎖一件義體若干小時 | |
 | `time` | 推進若干小時 | 不另外夾；整個行動花的時間受行動種類的時間上限管（[AI_TASKS](../plan/AI_TASKS.md) 3.1 節） |
-| `move` | 帶到一個固定的地點或場景地圖 | 現實不用隨機地圖。**暫定（M6-sites）**：寫 `block` 是搬人（世界的效果）；寫 `site`（要地，可帶 `floor`、`at`）、`area`（任務區域）、`net`（固定子網）是「開那一處」，導演把它變成進入那個地點的活動；人已經在同一處裡時只換層，不重開。固定子網一律從入口進（不收 `floor`、`at`） |
+| `move` | 帶到一個固定的地點或場景地圖 | 現實不用隨機地圖。寫 `block` 是搬人（世界的效果）。`{ kind: 'move', site, floor?, at? }`（沒有 `block`）是**指示**，走掛點 `director.move`：`site` 由 sites 回答，`area`、`net` 由各自的功能回答；`floor` 寫整數（第幾層）或圖 id，`at` 是那一層的標記 id。載入時要地、`floor`、`at` 查不到就擋下，`block` 與 `site`／`area`／`net` 同寫也擋下；執行時沒人回答就略過。人已經在同一處裡時只換層、不重開。一組結果最多一個指示（含 `move`）。固定子網一律從入口進（不收 `floor`、`at`） |
 | `fight` | 開一場戰鬥，敵人照當下的區與勢力 | |
 | `start` | 開一場獨立的活動（暫定：目前只有輿論戰 `opinion`），帶 `setup`，格式由那種活動自己驗 | 活動要在可開的清單（`startable`）裡，載入時查；開不成整步不成立，和 `fight` 一樣；戰敗事件也可以寫 |
 | `start_commission` | 生成一件委託，`commission_gen` 寫內容 | |
