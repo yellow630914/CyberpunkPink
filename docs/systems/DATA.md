@@ -918,6 +918,7 @@
 | `check` | 預設 `1d20 + mod(int) + interface` 對目標的防火牆；控制類對精英 +2、首領 +4 |
 | `effect`、`by_grade` | 效果；各級不同的地方寫在 `by_grade` |
 | `script_twin` | 有腳本版時寫腳本的 id（[ITEMS](../gear/ITEMS.md) 5.2 節） |
+| `mech_firewall` | 選填，**機甲快駭**用（暫定，M6-mech-counter）：機甲鏈路的防火牆基底，預設 15；檢定的 DC ＝ 這個值 ＋ 機體的級，不加對精英、首領的 +2／+4，也不吃甲板的防火牆 |
 
 ```json
 {
@@ -931,6 +932,15 @@
 ```
 
 快駭程式的價錢與合法性照等級寫成陣列，因為效果幾乎不變；構裝的每一級差得多，所以一級一筆。
+
+機甲快駭的效果名（暫定，M6-mech-counter）：`hack.mech_link`（駭鏈路，`modes` 神經 `neural` 或控制 `control`，施放時選）、`hack.mech_lock`（機甲鎖槍，`pick.weapon` 是那一件武器的位置）、`hack.mech_push`（推檔，`steps` 依等級：I～II 1、III 起 2）。三支只在現實戰鬥用，目標條件的原因句寫在 [ENEMIES](ENEMIES.md) 11.2 節。它們上的戰鬥狀態寫在 `battle_statuses`：
+
+| 狀態 | 意思 |
+|---|---|
+| `mech_link_jam` | 到他的下一輪結束不能換檔 |
+| `mech_gun_lock` | `data.weapon` 那一件到下一輪結束不能開火，到期拿回 |
+| `mech_gear_push` | `data.steps` 檔：機甲的檔位往深推，推一次就用掉 |
+| `link_down` | 殘骸的鏈路被斷，停機（`disabled`） |
 
 ### 7.6 機甲與載具
 
@@ -1095,6 +1105,7 @@
 ```
 
 - `from_links` 的每一列對應前面的階段或輔助面給出的一個連動。拿到了就套用，沒拿到就沒有。套用順序：`base` → 每一個拿到的 `from_links` → 分支的 `open` → 技能給的開場。**目前能寫的連動鍵**只有 `add_card`、`voice`、`wind`、`cells`、`opponent_pr_first_round`（第一回合對手少幾點公關）；`deny_first_null`、`opponent_pr_per_round`、`opponent_strength`、`opponent_fuel`、`reveal_opponent`、`base_whitewash` 是 COMMISSION_TEMPLATES 寫了、引擎還沒接的鍵。
+- **連動的資料**（暫定，M6-mech-counter）：委託裡定義的連動可以帶 `mech_stand_down: true`，**放在連動本身**（不放在階段或委託上）。意思是拿到這個連動，這件委託裡帶 `contract` 標籤的敵方機甲機師因橋權被改而投降（[ENEMIES](ENEMIES.md) 11.4 節）。**開戰時帶的連動是開地圖那一刻已經拿到的**（現實戰鬥的 `origin.ext.links`，一個 id 陣列，沒有就是空的），之後才拿到的不追溯。
 - `opponent` 可以是內容的 id（`pr_*`）或整筆；寫 `pr_generic` 而內容裡沒有這個 id 時，當作沒給對手、用通用公關，強度由 `opponent.strength` 帶。`topic` 沒寫 `rounds` 時決定性的一場是 6、其餘是 4；`topic.scores` 空著時從預設的四列（`preset_*`）隨機挑一列，`topic.types` 可以蓋掉類型的預設（議題涉及的素材類型）。生成的委託議題 id 是 `tp_<委託 id>`，名字是「類型名：勢力名」。
 - 短的輿論戰（非最後階段）把 `rounds` 寫成 4。
 - 手寫的委託另外可以用這幾個欄位：
