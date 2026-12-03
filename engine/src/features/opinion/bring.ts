@@ -95,6 +95,8 @@ export interface BringOption {
   can: boolean
   /** 不能進的原因（一句完整的話） */
   why: string | null
+  /** 一場最多帶幾件（規則表 bring_max；每一列都帶，畫面不再寫死） */
+  max: number
 }
 
 /**
@@ -112,7 +114,7 @@ export function bringOptions(k: Kernel, state: GameState, topic: TopicLike, desk
     const r = cardOfMaterial(rules, m, relation, forgedOk)
     const c = r.card
     return {
-      ref: m.ref, title: m.title, kind: m.kind, uses: m.uses, relation, can: c !== null, why: r.why,
+      ref: m.ref, title: m.title, kind: m.kind, uses: m.uses, relation, can: c !== null, why: r.why, max: rules.bring_max,
       card: c ? { kind: c.kind, name: c.name, cost: c.cost, ...(c.voice !== undefined ? { voice: c.voice } : {}), ...(c.wind !== undefined ? { wind: c.wind } : {}), fake: c.fake === true, decoy: c.kind === 'means' } : null,
     }
   })

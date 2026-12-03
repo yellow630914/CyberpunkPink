@@ -5,18 +5,23 @@
 // 存取不出報告（DOWNTIME 第 8 節）：做成 kind system 的報告 home.stash，摘要一句。純函式。
 
 import type { Change, GameState, ItemStack, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, formatAmount } from '../../core'
+import { ActionBlocked, clone, findByUid, formatAmount } from '../../core'
 import { insideOf } from './enter'
 import type { FurnDef } from './furn'
 import { defOfRow, isBox, layoutAt, roomAtCell, rowCells } from './furn'
 import type { Base, FurnitureRow } from './model'
 import { homeRules, modEntry, readHome, residenceEntry, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
-import { pickStack } from './place'
+import { activityBlock, draftOf } from './draft'
 import { pickBase, roomsInfo } from './rooms'
 
 export const STASH_ACTION = 'home.stash'
 export const HIDDEN = 'hidden'
+
+/** 背包裡要擺的那一疊：指名了就那一疊；沒指名先拿沒有實例資料的，再拿第一疊有的。 */
+export function pickStack(inv: readonly ItemStack[], item: string, stack?: string): ItemStack | undefined {
+  if (stack !== undefined) return findByUid(inv, item, stack)
+  return inv.find((s) => s.id === item && !s.data) ?? inv.find((s) => s.id === item)
+}
 
 const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
   const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined

@@ -10,7 +10,7 @@ import type { SocialOdds } from './lodge'
 import { defOfRow } from './furn'
 import { homeRules, mainBase, readHome, staffJob, writeHome } from './model'
 import type { Base, StaffRow } from './model'
-import { draftOf } from './ops'
+import { draftOf } from './draft'
 import { choreCap, weekOf } from './people'
 
 export const STAFF_ACTION = 'home.staff'

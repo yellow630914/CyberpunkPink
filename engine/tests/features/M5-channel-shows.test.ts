@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { ActionBlocked, computeDegree, deriveRng, effectCtx, meterOf, toMinutes } from '../../src'
 import {
-  CHANNEL_GRADES, DEFAULT_CHANNEL_RULES, DEFAULT_SHOWS, airEpisode, channelFeature, channelRules, channelView, dismissStaff, episodePreview, fund, gradeChances, gearBonus, mountGear, openChannel, readChannel, seatStaff, showOptions,
-  showsOf, staffSlots, studioSlots, unmountGear,
+  CHANNEL_GRADES, DEFAULT_CHANNEL_RULES, DEFAULT_SHOWS, airEpisode, channelFeature, channelRules, channelView, dismissStaff, episodePreview, fund, gradeChances, gearBonus, hireOptions, lastWeek, mountGear, openChannel, readChannel, seatStaff, showOptions,
+  showsOf, sponsorBlock, sponsorOptions, staffSlots, studioSlots, unmountGear,
 } from '../../src/features/channel'
 import type { EpisodeAnswer, EpisodeInput } from '../../src/features/channel'
 import { ruleProblems } from '../../src/features/channel/model'
@@ -475,7 +475,7 @@ describe('擲的算式（MEDIA 4.4 ③）', () => {
 
   it('沒有媒體型技能：難度 +3；有主播或偶像的路數就不加', () => {
     const none = make({ media: false })
-    expect(episodePreview(none.k, none.state, standard(none)).roll!.dc_parts).toEqual([{ label: '基礎難度', value: 12 }, { label: '沒有媒體型技能', value: 3 }])
+    expect(episodePreview(none.k, none.state, standard(none)).roll!.dc_parts).toEqual([{ label: '基礎難度', value: 12 }, { label: '沒有媒體型技能', value: 3, warn: true }])
     expect(episodePreview(none.k, none.state, standard(none)).roll!.dc).toBe(15)
     const idol = make({ media: false })
     expect(episodePreview(idol.k, idol.state, { ...standard(idol), host: 'bud' }).roll!.dc).toBe(12) // 夥伴是偶像路數
@@ -1300,5 +1300,106 @@ describe('開一集的掛點答案有上限（M5 收尾修正批乙 6；channel_
     expect(ruleProblems({ cap: { tips_mult: 'x' } })).not.toEqual([])
     expect(ruleProblems({ cap: { extra_slots: 3, tips_mult: 4 } })).toEqual([])
     expect(DEFAULT_CHANNEL_RULES.cap).toEqual({ extra_slots: 3, tips_mult: 4 })
+  })
+})
+
+// ===================================================================================================================
+describe('view 欄位（M5 收尾修正批乙 14；只加不改）：channel', () => {
+  const sponsor = (faction: string, o: Rec = {}): Change => ({ op: 'channel.sponsor', sponsor: { faction, every_weeks: 2, amount: 1000, since: 0, weeks_left_to_pay: 2, eps_since_plug: 0, plug_every: 3, plug_pay: 50, ...o } } as unknown as Change)
+
+  it('ShowOption.path_locked／hidden：公演要偶像路數，上鏡的人沒有就鎖住；沒鎖的節目沒有這個欄位', () => {
+    const g = make()
+    const shows = Object.fromEntries(showOptions(g.k, g.state).map((s) => [s.id, s]))
+    expect(shows.concert).toMatchObject({ path_locked: true, hidden: true })
+    expect(shows.live_news).not.toHaveProperty('path_locked')
+    expect(shows.live_news).not.toHaveProperty('hidden')
+    const withIdol = Object.fromEntries(showOptions(g.k, g.state, { host: 'bud' }).map((s) => [s.id, s]))
+    expect(withIdol.concert).not.toHaveProperty('path_locked')
+  })
+
+  it('預算：每列 free（額度以內）與 over（超過額度的）、budget.granted_total（公帳已撥進來的合計，不含自有資金）', () => {
+    const g = make()
+    give(g, [sponsor('f_alpha'), { op: 'channel.budget', pool: 'f_alpha', cred: 1500, quota: 400 } as unknown as Change])
+    const v = channelView(g.k, g.state)
+    if (!v.open) throw new Error('頻道沒開')
+    const own = v.budget.rows.find((r) => r.pool === 'own')!
+    const pool = v.budget.rows.find((r) => r.pool === 'f_alpha')!
+    expect([pool.free, pool.over]).toEqual([400, 1100])
+    expect([own.free, own.over]).toEqual([own.cred, 0])
+    expect(v.budget.granted_total).toBe(1500)
+  })
+
+  it('編制：每一列帶 loyalty（名冊上的人、有忠誠量表才有數字）；hireOptions 列名冊上的人、原因與薪水預覽', () => {
+    const loyal: Feature = { id: 'loyal_toy', install(k: Kernel) { k.meters.define({ kind: 'loyalty', owner: 'loyal_toy', name: '忠誠', min: 0, max: 100, start: 50, keyed: 'npc' } as never) } }
+    const g = make({ features: [loyal] })
+    give(g, [{ op: 'meter', kind: 'loyalty', key: 'bud', set: 73 } as Change])
+    const opts = hireOptions(g.k, g.state, 'producer')
+    expect(opts.map((o) => o.who)).toEqual(['bud'])
+    expect(opts[0]).toMatchObject({ name: '夥伴', hired: false, wage: 200, loyalty: 73, can: true, why: null })
+    g.commit(seatStaff(g.k, g.state, { role: 'producer', who: 'bud' }))
+    const v = channelView(g.k, g.state)
+    if (!v.open) throw new Error('頻道沒開')
+    expect(v.staff.rows.find((r) => r.role === 'producer')!.loyalty).toBe(73)
+    expect(v.staff.rows.find((r) => r.role === 'pr')!.loyalty).toBeNull()
+    expect(hireOptions(g.k, g.state, 'pr')[0]).toMatchObject({ can: false })
+    expect(typeof hireOptions(g.k, g.state, 'pr')[0]!.why).toBe('string')
+    // 沒有忠誠量表：null
+    const h = make()
+    expect(hireOptions(h.k, h.state, 'producer')[0]!.loyalty).toBeNull()
+  })
+
+  it('Episode 紀錄：report（那份報告的 id）與 subs_after（播完當下的訂閱）；舊存檔沒有也讀得進來', () => {
+    const g = make()
+    const ref = addFootage(g, { quality: 4 })
+    forceGrade(g, { show: 'live_news', materials: [ref] }, 'good')
+    const r = g.commit(airEpisode(g.k, g.state, { show: 'live_news', materials: [ref] }))[0]!
+    const last = readChannel(g.state).log.at(-1)!
+    expect(last.report).toBe(r.id)
+    expect(last.subs_after).toBe(meter(g, 'subs'))
+    const legacy = JSON.parse(JSON.stringify(g.state.ext.channel)) as Rec
+    delete legacy.log[0].report
+    delete legacy.log[0].subs_after
+    expect(readChannel({ ext: { channel: legacy } } as never).log[0]).not.toHaveProperty('report')
+  })
+
+  it('每週結算的結構化結果：lastWeek 讀最近一份 channel.weekly 的結果那一拍（訂閱前後、薪水、流失、推薦帶來的）', () => {
+    const g = make()
+    g.commit(seatStaff(g.k, g.state, { role: 'producer', who: 'maker' }))
+    expect(lastWeek(g.state)).toBeNull()
+    goTo(g, 10)
+    const w = weeklies(g)
+    expect(w.length).toBeGreaterThan(0)
+    const res = lastWeek(g.state)!
+    expect(res).toMatchObject({ episodes: 0, lives: 0 })
+    expect(res.subs_before).toBeGreaterThanOrEqual(res.subs_after)
+    expect(res.wages).toBeGreaterThanOrEqual(0)
+    expect(res.loss).toBeGreaterThan(0)
+  })
+
+  it('DC 的「沒有媒體型技能」那一項帶 warn；有媒體型的沒有；channelView.reco_range 取量表的定義', () => {
+    const none = make({ media: false })
+    const ref = addFootage(none)
+    const pv = episodePreview(none.k, none.state, { show: 'live_news', materials: [ref] })
+    expect(pv.roll!.dc_parts.find((p) => p.label === '沒有媒體型技能')).toMatchObject({ value: 3, warn: true })
+    expect(pv.roll!.dc_parts.filter((p) => p.warn)).toHaveLength(1)
+    const g = make()
+    const pv2 = episodePreview(g.k, g.state, { show: 'live_news', materials: [addFootage(g)] })
+    expect(pv2.roll!.dc_parts.some((p) => p.warn)).toBe(false)
+    const v = channelView(g.k, g.state)
+    if (!v.open) throw new Error('頻道沒開')
+    expect(v.reco_range).toEqual({ min: -3, max: 3, step: 1 })
+  })
+
+  it('sponsorOptions／sponsorBlock：這一家業配這一檔掛不掛得了；沒有這個金主、金主不接這一檔，原因是完整的一句', () => {
+    const g = make()
+    give(g, [sponsor('f_alpha', { tiers_off: ['adult'] }), sponsor('f_beta')])
+    expect(sponsorBlock(g.k, g.state, 'f_zzz')).toBe('你沒有這個金主的贊助，掛不了它的業配。')
+    expect(sponsorBlock(g.k, g.state, 'f_alpha', 'all')).toBeNull()
+    expect(sponsorBlock(g.k, g.state, 'f_alpha', 'adult')).toContain('不接成人檔')
+    const opts = sponsorOptions(g.k, g.state, 'adult')
+    expect(opts.map((o) => [o.faction, o.can, o.pay])).toEqual([['f_alpha', false, 50], ['f_beta', true, 50]])
+    expect(opts[0]!.why).toContain('不接成人檔')
+    give(g, [{ op: 'channel.sponsor_set', faction: 'f_beta', eps_since_plug: 3 } as unknown as Change])
+    expect(sponsorOptions(g.k, g.state)[1]!.due).toBe(true)
   })
 })

@@ -296,6 +296,7 @@ describe('動用與做過頭（V42）', () => {
     guardDie(h, 'pc', (n) => n === 3)
     expect(useGuard(h.k, h.state, { what: 'errand' }).outcome.result).toBe('ok')
     expect(idolView(g.k, g.state).restless).toBe(false)
+    expect(idolView(g.k, g.state).far).toEqual({ unseen_pop: 60 }) // M5 收尾修正批乙 14：取規則表 far.unseen_pop
   })
 
   it('那一區沒有勢力資料：照樣記做過頭、帶觸發點，只是沒有敵對值', () => {

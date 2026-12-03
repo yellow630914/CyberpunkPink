@@ -34,9 +34,10 @@ export const MAP_KIND = 'special_map'
 
 /**
  * 舊存檔裡住處放的地方（M2 的 rest）與它的「住處」欄位。只有 save.loaded 的搬家讀它一次、搬完清掉；
- * 名字刻意不帶 EXT：state.ext 的歸屬檢查（testkit 的 checkExtReads）認的是 `const EXT = '鍵'`，這裡讀的是存檔的格式，不是 rest 現在的狀態。
+ * 名字用 LEGACY_EXT 開頭、不叫 EXT：state.ext 的歸屬檢查（testkit 的 checkExtReads）認的是 `const EXT = '鍵'`，這裡讀的是存檔的格式，不是 rest 現在的狀態；
+ * 這一筆在 testkit 的 EXT_READ_EXCEPTIONS 明列了（功能 home、鍵 rest），不靠取名躲過掃描。
  */
-export const LEGACY_SLOT = 'rest'
+export const LEGACY_EXT = 'rest'
 export const LEGACY_FIELD = 'home'
 
 export type Pool = 'cred' | 'cash'
@@ -585,11 +586,9 @@ export function staffJobProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在的家務表：內建的六種，資料裡同 id 的整筆取代、新的 id 加進去。 */
+/** 現在的家務表：只讀 k.content（內建的六種在 install 時登記進去；資料裡同 id 整筆取代、新的 id 加在後面）。 */
 export function staffJobs(k: Cx): StaffJobEntry[] {
-  const out = new Map<string, StaffJobEntry>(DEFAULT_STAFF_JOBS.map((j) => [j.id, j]))
-  if (k.content.hasKind(STAFF_KIND)) for (const j of k.content.list<StaffJobEntry>(STAFF_KIND)) out.set(j.id, j)
-  return [...out.values()]
+  return k.content.hasKind(STAFF_KIND) ? k.content.list<StaffJobEntry>(STAFF_KIND) : []
 }
 
 export const staffJob = (k: Cx, id: string): StaffJobEntry | undefined => staffJobs(k).find((j) => j.id === id)
@@ -768,6 +767,18 @@ export interface HomeInside {
   since?: number
 }
 
+/** 寄放處（DOWNTIME 7.13；B049）：放不下又不能丟的東西暫時待的地方。不是家具、不佔地圖、不在任何一處住處裡；沒有上限；寄放處的東西不算身上的錢與東西。 */
+export interface Depot {
+  /** 家具（含固定設備），保留實例的 uid 與資料 */
+  furniture: PendingFurn[]
+  /** 東西：同一種（id 加實例資料一樣）併成一疊 */
+  stacks: ItemStack[]
+  /** 現金晶片（要存進保險箱才算你的錢；不能直接領出來花） */
+  cash: number
+}
+
+export const blankDepot = (): Depot => ({ furniture: [], stacks: [], cash: 0 })
+
 export interface HomeState {
   bases: Record<string, Base>
   /** 家（home: true 的那一處）；沒有任何住處是 null */
@@ -775,9 +786,11 @@ export interface HomeState {
   /** 之後給家具、住戶、店面編號用 */
   seq: number
   inside: HomeInside | null
+  /** 寄放處（舊存檔沒有，讀進來當空的） */
+  depot: Depot
 }
 
-export const blankHome = (): HomeState => ({ bases: {}, main: null, seq: 0, inside: null })
+export const blankHome = (): HomeState => ({ bases: {}, main: null, seq: 0, inside: null, depot: blankDepot() })
 
 const nat = (v: unknown): number => (isSafeInt(v) && v > 0 ? v : 0)
 
@@ -919,6 +932,13 @@ function readStash(v: unknown): Record<string, ItemStack[]> {
   return out
 }
 
+/** 寄放處：沒有、或形狀不對的部分當成空的（家具照 uid 去重，東西照種類併疊）。 */
+export function readDepot(v: unknown): Depot {
+  if (!isRecord(v)) return blankDepot()
+  const stacks = readStash({ depot: v.stacks }).depot ?? []
+  return { furniture: readPending(v.furniture), stacks, cash: nat(v.cash) }
+}
+
 /** 讀 state.ext.home：沒有、或形狀不對的部分當成空的（回傳的是複製品，改它不會動到狀態）。main 一定指到真的有的那一處；沒有就用第一處。 */
 export function readHome(state: Pick<GameState, 'ext'>): HomeState {
   const raw = state.ext[EXT]
@@ -931,7 +951,7 @@ export function readHome(state: Pick<GameState, 'ext'>): HomeState {
   const i = isRecord(r.inside) && isText(r.inside.base) && bases[r.inside.base] && isText(r.inside.map)
     ? { base: r.inside.base, map: r.inside.map, back: readGridPos(r.inside.back), ...(isSafeInt(r.inside.since) && r.inside.since >= 0 ? { since: r.inside.since } : {}) }
     : null
-  return { bases, main, seq: nat(r.seq), inside: i }
+  return { bases, main, seq: nat(r.seq), inside: i, depot: readDepot(r.depot) }
 }
 
 export const writeHome = (h: HomeState): Change => ({ op: 'ext', key: EXT, value: JSON.parse(JSON.stringify(h)) as Record<string, unknown> })

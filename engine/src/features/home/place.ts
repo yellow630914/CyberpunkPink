@@ -3,15 +3,17 @@
 // （進門時 enter 把全部家具一次補上）。擺設不出報告（DOWNTIME 第 8 節）：引擎沒有「不進紀錄的提交」，做成 kind system 的報告 home.place，摘要一句。
 // 純函式：讀狀態，回傳報告草稿；不成立丟 ActionBlocked。
 
-import type { Change, GameState, ItemStack, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, CELL_TRAITS, clone, findByUid, pointKey } from '../../core'
+import type { Change, GameState, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, CELL_TRAITS, clone, pointKey } from '../../core'
+import { overflowOf } from './depot'
 import { insideOf } from './enter'
 import type { FurnDef, Layout } from './furn'
 import { cellsOf, defOfRow, furnDef, layoutAt, occupancy, plainFloor, roomAtCell, rowCells, specialCell } from './furn'
 import type { Base, FurnitureRow, HomeState, Rot } from './model'
 import { ROTS, homeRules, layoutOf, readHome, residenceEntry, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
+import { activityBlock, draftOf } from './draft'
 import { pickBase, pruneChoices, roomsInfo, standingCell } from './rooms'
+import { pickStack } from './stash'
 import { shopSheetOf } from './shopGate'
 
 const nameOf = (k: Pick<Kernel, 'content'>, b: Pick<Base, 'residence'>): string => residenceEntry(k, b.residence)?.name ?? b.residence
@@ -41,12 +43,6 @@ export type PlaceResult =
   | { ok: false; reason: string }
 
 const no = (reason: string): PlaceResult => ({ ok: false, reason })
-
-/** 背包裡要擺的那一疊：指名了就那一疊；沒指名先拿沒有實例資料的，再拿第一疊有的。 */
-export function pickStack(inv: readonly ItemStack[], item: string, stack?: string): ItemStack | undefined {
-  if (stack !== undefined) return findByUid(inv, item, stack)
-  return inv.find((s) => s.id === item && !s.data) ?? inv.find((s) => s.id === item)
-}
 
 /** 這一份家具擺下去之後，從出入口走得到的地板會不會少。回傳 true 是堵死了。 */
 function blocksPath(layout: Layout, sheet: string, before: Map<string, string>, after: Map<string, string>): boolean {
@@ -209,8 +205,10 @@ export function placeDraft(k: Kernel, state: GameState, req: PlaceReq): ReportDr
   b.furniture.push(row)
   b.rooms = pruneChoices(k, state, b, b.furniture)
   const take: Change[] = pend ? [] : [typeof stack!.data?.uid === 'string' ? { op: 'item', id: def.item, qty: -1, data: { uid: stack!.data.uid } } : { op: 'item', id: def.item, qty: -1 }]
+  // 待擺放的箱子擺好時才查容量；擺放也可能讓房間的用途變了：超載的放進寄放處（B049）
+  const over = overflowOf(k, state, b, h.depot)
   const changes: Change[] = [...take, writeHome(h), ...patchChanges(state, b.id, { [r.sheet]: cellMap(r.cells, FURN_PATCH) })]
-  const text = `你把${def.name}擺在${nameOf(k, b)}的${layoutRoomName(k, b, r.room)}。`
+  const text = `你把${def.name}擺在${nameOf(k, b)}的${layoutRoomName(k, b, r.room)}。${over.join('')}`
   return draftOf(state, PLACE_ACTION, changes, 'placed', text, { kind: 'system', data: { base: b.id, uid: row.uid, item: def.item, sheet: r.sheet, x: row.x, y: row.y, rot: row.rot, room: r.room } })
 }
 
@@ -253,8 +251,10 @@ export function moveDraft(k: Kernel, state: GameState, req: MoveReq): ReportDraf
   const per: Record<string, Record<string, { kind: string } | null>> = {}
   per[oldSheet] = cellMap(old, null)
   per[r.sheet] = { ...per[r.sheet], ...cellMap(r.cells, FURN_PATCH) }
+  // 搬走可能讓倉庫用途消失、箱子搬到別間房容量也不同：超載的放進寄放處（B049）
+  const over = overflowOf(k, state, b, h.depot)
   const changes: Change[] = [writeHome(h), ...patchChanges(state, b.id, per)]
-  const text = `你把${def.name}搬到了${nameOf(k, b)}的${layoutRoomName(k, b, r.room)}。`
+  const text = `你把${def.name}搬到了${nameOf(k, b)}的${layoutRoomName(k, b, r.room)}。${over.join('')}`
   return draftOf(state, PLACE_ACTION, changes, 'moved', text, { kind: 'system', data: { base: b.id, uid: row.uid, item: def.item, sheet: r.sheet, x: row.x, y: row.y, rot: row.rot, room: r.room } })
 }
 
@@ -317,9 +317,51 @@ export function pickUpDraft(k: Kernel, state: GameState, uid: string, o: { base?
   b.furniture = b.furniture.filter((f) => f.uid !== uid)
   delete b.stash[uid]
   b.rooms = pruneChoices(k, state, b, b.furniture)
+  // 收走儲物家具或倉庫的 +25% 消失，剩下的箱子超載：不擋，多出來的放進寄放處（B049；DOWNTIME 7.7）
+  const over = overflowOf(k, state, b, h.depot)
   const back: Change = { op: 'item', id: row.item, qty: 1, ...(row.data ? { data: clone(row.data) } : {}) }
   const changes: Change[] = [back, writeHome(h), ...patchChanges(state, b.id, { [row.sheet]: cellMap(cells, null) })]
-  const text = `你把${def.name}從${nameOf(k, b)}收了起來。`
+  const text = `你把${def.name}從${nameOf(k, b)}收了起來。${over.join('')}`
   return draftOf(state, PLACE_ACTION, changes, 'picked', text, { kind: 'system', data: { base: b.id, uid, item: row.item } })
 }
 
+// ---- 改選用途 ----
+
+export interface UseOpts {
+  base?: string
+}
+
+/** 改選一間房的用途現在行不行；行是 null。use 是 null 是回到預設。 */
+export function setRoomUseBlock(k: Kernel, state: GameState, room: string, use: string | null, o: UseOpts = {}): string | null {
+  const b = pickBase(state, o.base)
+  if (!b) return '你沒有可以改用途的住處。'
+  const act = activityBlock(k, state, 'home.place')
+  if (act) return act
+  const info = roomsInfo(k, state, b).find((r) => r.zone === room)
+  if (!info) return `${residenceEntry(k, b.residence)?.name ?? b.id}沒有 ${room} 這一間房。`
+  if (info.fixed_use !== undefined) return `${info.name}的用途是固定的（${info.fixed_use}），不能改。`
+  if (use === null) return null
+  if (!info.qualified.some((u) => u.id === use)) {
+    return info.qualified.length > 0
+      ? `${info.name}現在滿足的用途只有：${info.qualified.map((u) => u.name).join('、')}。`
+      : `${info.name}裡的家具還撐不起任何用途。`
+  }
+  return null
+}
+
+/** 改選一間房的用途（use 是 null 是回到預設）；不進紀錄的設定，做成 kind system 的報告 home.place。 */
+export function setRoomUseDraft(k: Kernel, state: GameState, room: string, use: string | null, o: UseOpts = {}): ReportDraft {
+  const block = setRoomUseBlock(k, state, room, use, o)
+  if (block) throw new ActionBlocked(block)
+  const h = readHome(state)
+  const b = h.bases[pickBase(state, o.base)!.id]!
+  const info = roomsInfo(k, state, b).find((r) => r.zone === room)!
+  if (use === null) delete b.rooms[room]
+  else b.rooms[room] = { use }
+  b.rooms = pruneChoices(k, state, b, b.furniture)
+  const shown = use === null ? info.qualified[0] : info.qualified.find((u) => u.id === use)
+  // 倉庫用途的 +25% 沒了：超載的箱子把多出來的放進寄放處（B049）
+  const over = overflowOf(k, state, b, h.depot)
+  const text = `${info.name}的用途${use === null ? '回到預設' : '改成'}${shown ? `「${shown.name}」` : '：沒有'}。${over.join('')}`
+  return draftOf(state, 'home.place', [writeHome(h)], 'use', text, { kind: 'system', data: { base: b.id, room, use: shown?.id ?? null } })
+}

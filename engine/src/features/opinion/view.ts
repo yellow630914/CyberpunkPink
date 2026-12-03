@@ -2,10 +2,11 @@
 // 手牌每一張能不能出與原因、回合、對手與它上一步、城市事件、結果。純函式、唯讀。
 
 import type { GameState, Kernel } from '../../core'
+import { effectCtx } from '../../core'
 import { cellScore, defenseOf, lockedCells, planCapture, scoreOf } from './board'
 import { LOST_CHOICE_TEXT, cardBlock, cardOf, cardText, costOf, guardable, warBlock } from './cards'
 import { lostChoices } from './lost'
-import { visitBlock } from './visit'
+import { stayOf, visitBlock } from './visit'
 import { prPoints } from './foe'
 import type { Reservable } from './fx'
 import { reservables } from './fx'
@@ -46,6 +47,8 @@ export interface HandView {
   reason: string | null
   /** 要先選格子（設防）：可以選的格子 */
   pick: Cell[] | null
+  /** 假牌（假料、水軍）：打出去會擲 d20 看有沒有被拆穿；畫面給記號 */
+  fake: boolean
 }
 
 export type OpinionView =
@@ -102,6 +105,10 @@ export type OpinionView =
     /** 找上門的結算（擲過才有）與現在能不能結算（原因是 null 就是可以） */
     visit: { roll: number; total: number; dc: number; held: boolean; stay: string[] } | null
     visit_block: string | null
+    /** 留守的人（隊伍裡沒坐編輯台的；找上門時由他們去擋） */
+    stay: string[]
+    /** 花錢與人情的招在戰役結算才扣：出招時記下的「待扣」句子（一筆一句） */
+    pending_out: string[]
     /** 這一回合被找上門牽制住：編輯點 0、不能佔領 */
     stunned: boolean
     /** 決定性的一步沒贏、等三選一時：重來、回到階段開始、接受結果各自能不能選（原因是 null 就是可以）；其餘是 null */
@@ -131,7 +138,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     const why = phase ?? cardBlock(k, w, index, undefined, run.env)
     return {
       index, id, name: c?.name ?? id, kind: c?.kind ?? 'means', cost: c ? costOf(w, c, run.env) : 0, text: c ? cardText(k, state, w, c) : '（這張牌的資料找不到）',
-      can: why === null, reason: why, pick: c?.kind === 'means' && c.means === 'guard' ? guardable(w) : null,
+      can: why === null, reason: why, pick: c?.kind === 'means' && c.means === 'guard' ? guardable(w) : null, fake: c?.fake === true || (c?.kind === 'means' && c.means === 'army'),
     }
   })
   const kind = topicKinds(k).find((e) => e.id === w.topic.kind)
@@ -160,6 +167,18 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     brought: w.brought.map((b) => ({ ref: b.ref, name: run.cardName(b.card) })), extra_captures: w.xcap.length,
     face: w.face ? { commission: w.face.commission, stage: w.face.stage, decisive: w.face.decisive } : null,
     visit: w.visit ? { ...w.visit, stay: [...w.visit.stay] } : null, visit_block: w.pending === 'visit' ? visitBlock(k, state) : '現在沒有人找上門。',
+    stay: stayOf(state, w), pending_out: pendingOut(k, state, w.out),
     stunned: w.stun === true, choice: w.pending === 'lost' ? lostChoices(k, state) : null,
   }
+}
+
+/** 待扣的句子：戰役裡存著的戰役外的效果，用效果自己的說明（沒有人註冊的、格式不成立的寫「結算時略過」）。 */
+function pendingOut(k: Kernel, state: GameState, out: Array<Record<string, unknown>>): string[] {
+  const ctx = effectCtx(k, state, { source: 'builtin' })
+  return out.map((e) => {
+    const kind = typeof e.kind === 'string' ? e.kind : '?'
+    if (!k.effects.has(kind) || k.effects.validate([e as never], ctx).length > 0) return `待扣：${kind}（這個效果現在沒有人處理，結算時略過）。`
+    const res = k.effects.resolve([e as never], ctx)
+    return res.errors.length === 0 && res.lines[0] ? `待扣：${res.lines[0]}` : `待扣：${kind}。`
+  })
 }

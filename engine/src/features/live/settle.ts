@@ -5,7 +5,7 @@
 // 宿主結束時收播不出自己的報告：結算併在宿主結束的那一份裡（changes 與句子；結果在 live.close 那一筆的 entry 與 live.end 那一拍——提早收播的報告才有那一拍）。
 // 沒有頻道（量表 subs 沒人定義、或這一場不進頻道）就沒有訂閱，只有打賞；沒有 media 就沒有紀錄。
 
-import type { ActivityEndReturn, Change, GameState, Kernel, ReportDraft } from '../../core'
+import type { ActivityEndReturn, Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, endActivity, meterOf, toMinutes } from '../../core'
 import type { GoalRow, HostKind, Session, Settled, Viewers } from './model'
 import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom } from './model'
@@ -88,6 +88,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
 
   const entry: Settled = {
     id: s.id, at: toMinutes(num.time), mode: s.mode, template: s.template, heat, subs, tips, goals_done: done.length,
+    goals: goals.map((g) => ({ text: g.text, done: g.done })),
     ...(recorded ? { record: true as const } : {}), ...(o.lost ? { lost: true as const } : {}),
     viewers: viewers.viewers, tier: viewers.tier, ...(s.grade !== undefined ? { grade: s.grade } : {}), ...(toChannel ? {} : { off_channel: true as const }),
   }
@@ -139,13 +140,26 @@ function onSceneEnd(k: Kernel, p: EndPayload, s: Session): ActivityEndReturn | u
   return { changes, lines }
 }
 
+/** 收播那一拍（tag live.end）：這一場的數字。提早收播與宿主結束收播共用。 */
+function endBeat(state: GameState, st: Settlement, early: boolean): TimelineBeat {
+  const e = st.entry
+  const text = early
+    ? `你提早收了直播：熱度 ${e.heat}，觀看 ${st.viewers.viewers}，訂閱 ${e.subs >= 0 ? '+' : '−'}${Math.abs(e.subs)}，打賞 ${e.tips}。`
+    : `直播收播了：熱度 ${e.heat}，觀看 ${st.viewers.viewers}，訂閱 ${e.subs >= 0 ? '+' : '−'}${Math.abs(e.subs)}，打賞 ${e.tips}。`
+  return {
+    layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: 'live.end',
+    data: { id: e.id, mode: e.mode, heat: e.heat, goals: st.goals.filter((g) => g.done).map((g) => g.id), goals_done: e.goals_done, viewers: st.viewers.viewers, subs: e.subs, tips: e.tips, ...(early ? { early: true } : {}) },
+  }
+}
+
 /** 掛鉤 activity.end：宿主（種類與 id 對得上）結束，就把這一場收掉，結算併進宿主結束的那一份。成人時段直播的單人場景結束換成熱度。 */
 export function onActivityEnd(k: Kernel, p: EndPayload): ActivityEndReturn | undefined {
   const s = liveSession(p.state)
   if (s?.mode === 'slot') return onSceneEnd(k, p, s)
   if (!s || s.mode !== 'activity' || !s.host || s.host.kind !== p.kind || s.host.id !== p.id) return undefined
   const st = settleSession(k, p.state, s, { outcome: p.outcome, early: false, lost: LOST_OUTCOMES.includes(p.outcome) })
-  return { changes: [...st.changes, st.close], lines: st.lines }
+  // 收播那一拍（live.end）：宿主結束時收播併在宿主結束的那一份裡，畫面與事件靠這一拍認得這一場的數字（和提早收播同一個格式）
+  return { changes: [...st.changes, st.close], lines: st.lines, beats: [endBeat(p.state, st, false)] }
 }
 
 // ---- 提早收播 ----

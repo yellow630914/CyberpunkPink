@@ -341,6 +341,10 @@ export interface Episode {
   subs: number
   tips: number
   note: string
+  /** 這一集那份報告的 id（舊存檔沒有；M5 收尾修正批乙 14） */
+  report?: string
+  /** 播完當下的訂閱（開節目才有；舊存檔沒有） */
+  subs_after?: number
 }
 
 export interface ChannelWeek {
@@ -418,6 +422,7 @@ function readEpisode(v: unknown): Episode | null {
     at: v.at, kind: v.kind, ...(isText(v.show) ? { show: v.show } : {}),
     ...(typeof v.tier === 'string' || finite(v.tier) ? { tier: v.tier } : {}), ...(typeof v.grade === 'string' || finite(v.grade) ? { grade: v.grade } : {}),
     ...(finite(v.heat) ? { heat: v.heat } : {}), subs: finite(v.subs) ? v.subs : 0, tips: finite(v.tips) ? v.tips : 0, note: typeof v.note === 'string' ? v.note : '',
+    ...(isText(v.report) ? { report: v.report } : {}), ...(finite(v.subs_after) ? { subs_after: v.subs_after } : {}),
   }
 }
 

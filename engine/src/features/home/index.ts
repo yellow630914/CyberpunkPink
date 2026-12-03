@@ -53,10 +53,11 @@ import { shopRuleProblems } from './shopModel'
 import { installSleep } from './sleep'
 import { craftStock, stashCount, stockLeft, takeStock } from './stash'
 import {
-  BLOCK_KIND, EXT, LEGACY_FIELD, LEGACY_SLOT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
+  BLOCK_KIND, DEFAULT_STAFF_JOBS, EXT, LEGACY_FIELD, LEGACY_EXT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
   residenceEntry, residenceProblems, ruleProblems, staffJobProblems, writeHome, nowOf,
 } from './model'
-import { draftOf, finishedBases, newBase, rentLines, rentSettled } from './ops'
+import { draftOf } from './draft'
+import { finishedBases, newBase, rentLines, rentSettled } from './ops'
 
 export { addModBlock, addModDraft, arrearsOwed, buyBlock, buyDraft, leaveBlock, leaveDraft, payArrearsBlock, payArrearsDraft, rentBlock, rentDraft, sellBlock, sellDraft, setMainBlock, setMainDraft, upgradeBlock, upgradeCostOf, upgradeDraft } from './ops'
 export { rentDraft as rent, leaveDraft as leave, buyDraft as buy, sellDraft as sell, setMainDraft as setMain, upgradeDraft as upgrade, addModDraft as addMod, payArrearsDraft as payArrears } from './ops'
@@ -67,15 +68,20 @@ export type { ComfortTier, FurnitureRow, Rot, UseRule } from './model'
 export { defOfRow, footprint, furnDef, furnProblems, roomsProblems } from './furn'
 export type { FurnDef, Layout, RoomDef } from './furn'
 export { moveDraft as move, placeDraft as place, pickUpDraft as pickUp, rotateDraft as rotate } from './place'
-export { moveBlock, moveDraft, nextRot, pickStack, pickUpBlock, pickUpDraft, placeBlock, placeCheck, placeDraft, rotateBlock, rotateDraft } from './place'
+export { moveBlock, moveDraft, nextRot, pickUpBlock, pickUpDraft, placeBlock, placeCheck, placeDraft, rotateBlock, rotateDraft } from './place'
 export type { MoveReq, PlaceReq, PlaceResult } from './place'
-export { hasUse, pickBase, pruneChoices, residentRoomsOf, roomsInfo, roomsView, setRoomUseBlock, setRoomUseDraft, setRoomUseDraft as setRoomUse } from './rooms'
-export type { RoomInfo, RoomView, UseOpts } from './rooms'
+export { hasUse, pickBase, pruneChoices, residentRoomsOf, roomsInfo, roomsView } from './rooms'
+export { setRoomUseBlock, setRoomUseDraft, setRoomUseDraft as setRoomUse } from './place'
+export type { UseOpts } from './place'
+export type { RoomInfo, RoomView } from './rooms'
 export { bedsOf, comfortOf, comfortView, peopleComfortOf, sleepersOf, tierFor } from './comfort'
 export type { ComfortBreakdown, ComfortTierView } from './comfort'
-export { HIDDEN, boxesOf, capacityOf, hiddenCapacity, kindKey, stashCashBlock, stashCashDraft, stashCount, stashPutBlock, stashPutDraft, stashTakeBlock, stashTakeDraft, stashView } from './stash'
+export { HIDDEN, boxesOf, capacityOf, hiddenCapacity, kindKey, pickStack, stashCashBlock, stashCashDraft, stashCount, stashPutBlock, stashPutDraft, stashTakeBlock, stashTakeDraft, stashView } from './stash'
 export { stashCashDraft as stashCash, stashPutDraft as stashPut, stashTakeDraft as stashTake } from './stash'
 export type { Box, StashBoxView, StashCashReq, StashPutReq, StashStackView, StashTakeReq, StashView } from './stash'
+export { DEPOT_ACTION, depotCashBlock, depotCashDraft, depotTakeBlock, depotTakeDraft, depotView, overflowOf } from './depot'
+export { depotCashDraft as depotCash, depotTakeDraft as depotTake } from './depot'
+export type { DepotCashReq, DepotTakeReq, DepotView } from './depot'
 export { FUNC_USES, hereUses } from './uses'
 export type { HereUse } from './uses'
 export { restedIndex, sleepBase, sleepTier, snugKey, weekNumber } from './sleep'
@@ -117,7 +123,7 @@ export {
   residencePools, standingAt, weeklyCharge,
 } from './model'
 export type { ShopLast, ShopRow } from './model'
-export type { Base, Construction, HomeInside, HomeRules, HomeState, LegacyHome, Level, ModEntry, PayKind, Pool, ResidenceEntry } from './model'
+export type { Base, Construction, Depot, HomeInside, HomeRules, HomeState, LegacyHome, Level, ModEntry, PayKind, Pool, ResidenceEntry } from './model'
 
 const isLevel = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 3
 
@@ -125,7 +131,7 @@ const isLevel = (v: unknown): v is number => Number.isInteger(v) && (v as number
 function migrateLegacy(k: Kernel, state: { ext: Record<string, unknown> }): Change[] | undefined {
   const { ext } = state
   if (ext[EXT] !== undefined) return undefined
-  const slot = ext[LEGACY_SLOT]
+  const slot = ext[LEGACY_EXT]
   if (!isRecord(slot)) return undefined
   const old = slot[LEGACY_FIELD]
   if (!isRecord(old) || !isText(old.id)) return undefined
@@ -137,7 +143,7 @@ function migrateLegacy(k: Kernel, state: { ext: Record<string, unknown> }): Chan
     arrears: isSafeInt(old.arrears) && old.arrears > 0 ? old.arrears : 0, locked: old.locked === true,
   })
   h.main = r.id
-  return [writeHome(h), { op: 'ext', key: LEGACY_SLOT, value: { ...slot, [LEGACY_FIELD]: null } }]
+  return [writeHome(h), { op: 'ext', key: LEGACY_EXT, value: { ...slot, [LEGACY_FIELD]: null } }]
 }
 
 const useName = (k: Pick<Kernel, 'content'>, use: string): string => homeRules(k).uses.find((u) => u.id === use)?.name ?? use
@@ -170,6 +176,8 @@ export const homeFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: (e) => [...ruleProblems(e), ...shopRuleProblems(e.shop)] })
     k.content.defineKind({ kind: MOD_KIND, owner: OWNER, overridable: true, validate: modProblems })
     k.content.defineKind({ kind: STAFF_KIND, owner: OWNER, overridable: true, validate: staffJobProblems })
+    // 內建的六種家務登記進 k.content（契約的「工作的安排」用 hasEntry 認得 maid 等；資料裡同 id 整筆取代，載入的先後不影響）
+    k.content.load(STAFF_KIND, DEFAULT_STAFF_JOBS)
 
     // ---- 條件（都是唯讀的純函式） ----
     k.conditions.register<Condition>({

@@ -18,6 +18,39 @@ import { MEDIA_TYPE_NAME } from './shows'
 
 const money = (n: number): string => n.toLocaleString('en-US')
 
+/** 每週結算的結構化結果（放在 channel.weekly 那份報告最後一拍的 data） */
+export interface WeekResult {
+  /** 結算的那個週一（總分鐘） */
+  at: number
+  episodes: number
+  lives: number
+  subs_before: number
+  subs_after: number
+  credibility: number
+  /** 付出去的薪水合計、付不出的位子數、贊助撥來的合計 */
+  wages: number
+  unpaid: number
+  sponsored: number
+  /** 流失與推薦帶來的訂閱（都是正數；流失是少了多少、growth 可以是負的） */
+  loss: number
+  growth: number
+  /** 線人帶回的素材品質（有才有） */
+  source_quality?: number
+}
+
+export const WEEKLY_RESULT_TAG = 'channel.weekly.result'
+
+/** 最近一次每週結算的結果（沒有是 null）：讀 channel.weekly 那份報告的結果那一拍。 */
+export function lastWeek(state: Pick<GameState, 'reports'>): WeekResult | null {
+  for (let i = state.reports.length - 1; i >= 0; i--) {
+    const r = state.reports[i]!
+    if (r.action !== WEEKLY_ACTION) continue
+    const beat = r.timeline.find((b) => b.tag === WEEKLY_RESULT_TAG)
+    if (beat && beat.data && typeof beat.data === 'object') return { ...(beat.data as unknown as WeekResult) }
+  }
+  return null
+}
+
 export interface WeekCtx {
   k: Kernel
   rules: ChannelRules
@@ -156,6 +189,12 @@ export function settleWeek(k: Kernel, state: GameState, at: number): ReportDraft
   const episodes = start.week.episodes
   const lives = start.week.lives
   const summary = `「${start.name}」的每週結算：${episodes + lives > 0 ? `這一週開了 ${episodes} 集節目、${lives} 場直播，` : '這一週一集都沒開，'}訂閱 ${money(subsBefore)} → ${money(subsAfter)}。`
+  // 結構化的結果（給畫面的「上週」）：最後一拍帶數字，不必去解析句子（M5 收尾修正批乙 14）
+  const result: WeekResult = {
+    at, episodes, lives, subs_before: subsBefore, subs_after: subsAfter, credibility, wages: c.data.wages ?? 0, unpaid: c.data.unpaid ?? 0, sponsored: c.data.sponsored ?? 0,
+    loss: c.data.loss ?? 0, growth: c.data.growth ?? 0, ...(c.data.source_quality !== undefined ? { source_quality: c.data.source_quality } : {}),
+  }
+  c.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: WEEKLY_RESULT_TAG, data: { ...result } })
   return {
     kind: 'downtime', action: WEEKLY_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: c.beats, changes: c.changes,
     outcome: { result: 'weekly', summary }, narration: { results: c.lines },

@@ -137,17 +137,9 @@ export function jobProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 現在生效的工作清單：內建的，資料裡同一個 id 的蓋掉、新的 id 加在後面。 */
+/** 現在生效的工作清單：只讀 k.content（內建的五筆在 install 時登記進去；資料裡同 id 整筆取代、新的 id 加在後面）。 */
 export function awayJobs(k: Pick<Kernel, 'content'>): AwayJobEntry[] {
-  const out = DEFAULT_AWAY_JOBS.map((j) => ({ ...j, skills: [...j.skills], ...(j.brings ? { brings: j.brings.map((e) => ({ ...e })) } : {}) }))
-  if (!k.content.hasKind(JOB_KIND)) return out
-  for (const e of k.content.list<AwayJobEntry>(JOB_KIND)) {
-    if (jobProblems(e as unknown as Record<string, unknown>).length > 0) continue
-    const at = out.findIndex((j) => j.id === e.id)
-    if (at >= 0) out[at] = e
-    else out.push(e)
-  }
-  return out
+  return k.content.hasKind(JOB_KIND) ? k.content.list<AwayJobEntry>(JOB_KIND) : []
 }
 
 // ---- 規則 ----

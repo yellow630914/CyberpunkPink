@@ -36,18 +36,20 @@ export { endSponsor, endSponsorBlock, fund, fundBlock, payFromBudget, poolOrder,
 export type { FundInput, Paid, PayAnswer, Purse as ChannelPurse, WithdrawInput, WithdrawPreview } from './budget'
 export { channelLevel, channelSeats, openBlock, openChannel } from './open'
 export { channelView } from './view'
-export type { ChannelView, PoolRow, SponsorRow } from './view'
+export type { ChannelView, PoolRow, SponsorRow, StaffRowView } from './view'
 export { DEFAULT_SHOWS, acceptedTypes, showOf, showsOf } from './shows'
 export type { ShowEntry } from './shows'
-export { EPISODE_ACTION as CHANNEL_EPISODE_ACTION, EPISODE_TRIGGER as CHANNEL_EPISODE_TRIGGER, airBlock, airEpisode, costOf, episodePreview, fitReason, gradeChances, library, showOptions, stageHere } from './episode'
-export type { EpisodeAnswer, EpisodeAsk, EpisodeInput, EpisodeMaterial, EpisodeOption, EpisodePreview, EpisodeResult, RollInfo, ShowOption, StageInfo } from './episode'
+export { EPISODE_ACTION as CHANNEL_EPISODE_ACTION, EPISODE_TRIGGER as CHANNEL_EPISODE_TRIGGER, airBlock, airEpisode, costOf, episodePreview, fitReason, gradeChances, library, showOptions, sponsorBlock, sponsorOptions, stageHere } from './episode'
+export type { EpisodeAnswer, EpisodeAsk, EpisodeInput, EpisodeMaterial, EpisodeOption, EpisodePreview, EpisodeResult, RollInfo, ShowOption, SponsorOption, StageInfo } from './episode'
+export { hireOptions, loyaltyOf } from './staffview'
+export type { HireOption } from './staffview'
 export { dismissBlock, dismissStaff, hireBlock, mediaTier, pathTier, seatStaff, staffSlots, wageOf } from './staff'
 export type { HireInput, MediaPath, StaffRow } from './staff'
 export { DISMISS_ACTION as CHANNEL_DISMISS_ACTION, HIRE_ACTION as CHANNEL_HIRE_ACTION } from './staff'
 export { EPISODE_BONUS_STAT as CHANNEL_EPISODE_BONUS_STAT, GEAR_ACTION as CHANNEL_GEAR_ACTION, STREAM_GEAR_STAT as CHANNEL_STREAM_GEAR_STAT, STUDIO_SLOTS_STAT as CHANNEL_STUDIO_SLOTS_STAT, gearBonus, gearView, mountBlock, mountGear, studioOf, studioSlots, unmountBlock, unmountGear } from './gear'
 export type { GearPart, GearResult, GearRowView, Studio } from './gear'
-export { WEEK_STEPS, settleWeek, weeklyDrafts } from './weekly'
-export type { WeekCtx, WeekStep } from './weekly'
+export { WEEKLY_RESULT_TAG, WEEK_STEPS, lastWeek, settleWeek, weeklyDrafts } from './weekly'
+export type { WeekCtx, WeekResult, WeekStep } from './weekly'
 export {
   DEFAULT_CHANNEL_RULES, EXT as CHANNEL_EXT, FLOW_TIER_STAT as CHANNEL_FLOW_TIER_STAT, OPEN_ACTION as CHANNEL_OPEN_ACTION, OWNER as CHANNEL_OWNER, FUND_ACTION as CHANNEL_FUND_ACTION,
   RULE_KIND as CHANNEL_RULE_KIND, SPONSOR_END_ACTION as CHANNEL_SPONSOR_END_ACTION, WEEKLY_ACTION as CHANNEL_WEEKLY_ACTION, WEEK_TRIGGER as CHANNEL_WEEK_TRIGGER,
@@ -84,7 +86,7 @@ export const channelFeature: Feature = {
           {
             op: 'channel.log',
             entry: {
-              at: toMinutes(state.time), kind: 'live', subs: num(result.subs), tips: num(result.tips), note: `${mode}。`,
+              at: toMinutes(state.time), kind: 'live', subs: num(result.subs), tips: num(result.tips), note: `${mode}。`, report: `r${state.seq.report + 1}`,
               ...(typeof result.tier === 'string' || typeof result.tier === 'number' ? { tier: result.tier } : {}),
               ...(typeof result.grade === 'string' || typeof result.grade === 'number' ? { grade: result.grade } : {}),
               ...(typeof result.heat === 'number' && Number.isFinite(result.heat) ? { heat: result.heat } : {}),

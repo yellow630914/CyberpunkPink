@@ -9,7 +9,7 @@ import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
 import { furnitureCells } from './furn'
 import type { Base, HomeState } from './model'
 import { MAP_KIND, basesHere, layoutOf, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
+import { activityBlock, draftOf } from './draft'
 import { peopleWhere } from './people'
 import { gatePatches } from './shopGate'
 

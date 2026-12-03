@@ -3,13 +3,12 @@
 // （Base.rooms[區塊].use）；條件不再滿足、或和預設一樣時改選就失效（擺放、搬走、收起之後會被拿掉）；浴廁這類 fixed_use 的房間用途寫死、不推。
 // 每一種用途可以寫 tags，被玩家關掉的內容篩選（tagsAllowed）標籤在其中，這個用途不出現（遊戲間：契約支配）。純函式。
 
-import type { GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, tagsAllowed } from '../../core'
+import type { GameState, Kernel } from '../../core'
+import { tagsAllowed } from '../../core'
 import type { FurnDef, Layout, RoomDef } from './furn'
 import { defOfRow, furnDef, layoutAt, roomAtCell } from './furn'
 import type { Base, FurnitureRow, UseRule } from './model'
-import { basesHere, homeRules, readHome, residenceEntry, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
+import { basesHere, homeRules, readHome } from './model'
 import { residentRoomsOf } from './people'
 
 
@@ -145,45 +144,6 @@ export function pickBase(state: Pick<GameState, 'ext' | 'location' | 'maps'>, id
   if (id) return h.bases[id] ?? null
   if (h.inside && h.bases[h.inside.base] && state.maps.at?.map === h.inside.map) return h.bases[h.inside.base]!
   return basesHere(state)[0] ?? (h.main ? (h.bases[h.main] ?? null) : null)
-}
-
-// ---- 改選用途 ----
-
-export interface UseOpts {
-  base?: string
-}
-
-/** 改選一間房的用途現在行不行；行是 null。use 是 null 是回到預設。 */
-export function setRoomUseBlock(k: Kernel, state: GameState, room: string, use: string | null, o: UseOpts = {}): string | null {
-  const b = pickBase(state, o.base)
-  if (!b) return '你沒有可以改用途的住處。'
-  const act = activityBlock(k, state, 'home.place')
-  if (act) return act
-  const info = roomsInfo(k, state, b).find((r) => r.zone === room)
-  if (!info) return `${residenceEntry(k, b.residence)?.name ?? b.id}沒有 ${room} 這一間房。`
-  if (info.fixed_use !== undefined) return `${info.name}的用途是固定的（${info.fixed_use}），不能改。`
-  if (use === null) return null
-  if (!info.qualified.some((u) => u.id === use)) {
-    return info.qualified.length > 0
-      ? `${info.name}現在滿足的用途只有：${info.qualified.map((u) => u.name).join('、')}。`
-      : `${info.name}裡的家具還撐不起任何用途。`
-  }
-  return null
-}
-
-/** 改選一間房的用途（use 是 null 是回到預設）；不進紀錄的設定，做成 kind system 的報告 home.place。 */
-export function setRoomUseDraft(k: Kernel, state: GameState, room: string, use: string | null, o: UseOpts = {}): ReportDraft {
-  const block = setRoomUseBlock(k, state, room, use, o)
-  if (block) throw new ActionBlocked(block)
-  const h = readHome(state)
-  const b = h.bases[pickBase(state, o.base)!.id]!
-  const info = roomsInfo(k, state, b).find((r) => r.zone === room)!
-  if (use === null) delete b.rooms[room]
-  else b.rooms[room] = { use }
-  b.rooms = pruneChoices(k, state, b, b.furniture)
-  const shown = use === null ? info.qualified[0] : info.qualified.find((u) => u.id === use)
-  const text = `${info.name}的用途${use === null ? '回到預設' : '改成'}${shown ? `「${shown.name}」` : '：沒有'}。`
-  return draftOf(state, 'home.place', [writeHome(h)], 'use', text, { kind: 'system', data: { base: b.id, room, use: shown?.id ?? null } })
 }
 
 /** 站著的格子（給擺放檢查）：這一處的地圖裡主角站的位置；不在裡面是 null。 */

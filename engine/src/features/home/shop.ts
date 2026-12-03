@@ -14,7 +14,7 @@ import { ActionBlocked, checkParts, computeDegree, dcFor, deriveRng, effectCtx, 
 import { askCondition, nameOf } from './lodge'
 import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
 import { POOL_NAME, basesHere, isText, mainBase, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
+import { activityBlock, draftOf } from './draft'
 import { hireBlock } from './staff'
 import { gateChanges, onShopSheet, shopSheetOf } from './shopGate'
 import type { ShopKindEntry, ShopReward, ShopStage } from './shopModel'

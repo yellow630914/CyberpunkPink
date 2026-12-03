@@ -7,7 +7,7 @@ import type { Change, CheckRoll, GameState, Kernel, ReportDraft, TimelineBeat } 
 import { ActionBlocked, checkParts, checkPassChance, meterOf, rollCheck, toMinutes } from '../../core'
 import type { Base, Resident, ResidentKind } from './model'
 import { homeRules, mainBase, readHome, writeHome } from './model'
-import { activityBlock, draftOf } from './ops'
+import { activityBlock, draftOf } from './draft'
 import { limitsOf, residentsOf, roomForResident, weekOf } from './people'
 
 export const NO_DATA = '還沒有這個人的資料。'

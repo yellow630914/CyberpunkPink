@@ -415,6 +415,8 @@ export interface Settled {
   subs: number
   tips: number
   goals_done: number
+  /** 這一場每個目標的說法與有沒有達成（給畫面的「上一場」；舊存檔沒有） */
+  goals?: Array<{ text: string; done: boolean }>
   /** 留下了一則紀錄 */
   record?: true
   lost?: true
@@ -521,6 +523,7 @@ function readSettled(v: unknown): Settled | null {
     ...(v.record === true ? { record: true as const } : {}), ...(v.lost === true ? { lost: true as const } : {}),
     ...(isSafeInt(v.viewers) && v.viewers >= 0 ? { viewers: v.viewers } : {}), ...(isText(v.tier) ? { tier: v.tier } : {}), ...(isSafeInt(v.grade) && v.grade >= 1 ? { grade: v.grade } : {}),
     ...(v.off_channel === true ? { off_channel: true as const } : {}),
+    ...(Array.isArray(v.goals) ? { goals: v.goals.filter((g): g is { text: string; done: boolean } => isRecord(g) && typeof g.text === 'string' && typeof g.done === 'boolean').map((g) => ({ text: g.text, done: g.done })) } : {}),
   }
 }
 

@@ -22,7 +22,7 @@ import type { Change, Condition, Effect, EffectCtx, Feature, GameState, Kernel }
 import { isSafeInt } from '../../core'
 import { collectIncome, settledChanges, troubleDraft } from './settle'
 import type { LastRow, OutEntry } from './model'
-import { EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
+import { DEFAULT_AWAY_JOBS, EXT, JOB_KIND, OUTCOMES, OWNER, RULE_KIND, TROUBLES, awayValue, blankAway, isText, jobProblems, readAway, ruleProblems } from './model'
 
 export { awayChance, awayView, faceCounts } from './view'
 export type { AwayChance, AwayJobView, AwayRow, AwayView } from './view'
@@ -65,6 +65,8 @@ export const awayFeature: Feature = {
     const k = kernel as Kernel
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     k.content.defineKind({ kind: JOB_KIND, owner: OWNER, overridable: true, validate: jobProblems })
+    // 內建的五筆派工登記進 k.content（契約的 hasEntry 認得內建的；資料裡同 id 整筆取代，載入的先後不影響）
+    k.content.load(JOB_KIND, DEFAULT_AWAY_JOBS)
 
     // ---- 變更：只動 state.ext.away ----
     k.changes.register<Change & { who: string; entry: OutEntry }>({

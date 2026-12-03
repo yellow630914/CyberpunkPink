@@ -76,7 +76,11 @@ export interface DeskOption {
   /** 他坐上去每回合的編輯點 */
   ep: number
   parts: EpPart[]
+  /** 編輯台最多坐幾個人（每一列都帶，畫面不再寫死 2；M5 收尾修正批乙 14） */
+  max: number
 }
+
+export const DESK_MAX = 2
 
 /** 隊伍裡誰可以坐編輯台、各自的編輯點（沒寫 actor 的被動算在主角身上）。 */
 export function deskOptions(k: Kernel, state: GameState): DeskOption[] {
@@ -84,14 +88,14 @@ export function deskOptions(k: Kernel, state: GameState): DeskOption[] {
   const passives = askPassives(k, state, null, ids).items
   return ids.map((actor) => {
     const e = epOf(k, state, actor, passives, actor === state.pc)
-    return { actor, name: state.actors[actor]!.name, ep: e.ep, parts: e.parts }
+    return { actor, name: state.actors[actor]!.name, ep: e.ep, parts: e.parts, max: DESK_MAX }
   })
 }
 
 /** setup 給的座位（字串，或 { actor, ep }）變成座位：每個人的編輯點照上面的算式；setup 自己給的 ep 優先。要在隊伍裡、不重複、最多兩個。 */
 export function seatsOf(k: Kernel, state: GameState, raw: Array<string | { actor: string; ep?: number }> | undefined, passives: OpPassive[]): Seat[] {
   const list = raw && raw.length > 0 ? raw : [state.pc ?? 'you']
-  if (list.length > 2) throw new ActionBlocked('編輯台最多坐兩個人。')
+  if (list.length > DESK_MAX) throw new ActionBlocked('編輯台最多坐兩個人。')
   const seen = new Set<string>()
   return list.map((x, i) => {
     const d = typeof x === 'string' ? { actor: x } : x

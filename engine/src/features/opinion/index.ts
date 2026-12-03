@@ -32,6 +32,7 @@ import {
   ACTION_KIND, ACTIVITY, BUSY_REASON, CARD_KIND, FACE_ACTIVITY, CITY_KIND, EXT, OPPONENT_KIND, OWNER, RULE_KIND, TOPIC_KIND, TOPIC_KIND_KIND, WAR_OP, actionProblems, cardProblems, cityProblems,
   opponentProblems, readWar, ruleProblems, topicKindProblems, topicProblems, warProblems,
 } from './model'
+export { SLOTS as OPINION_SLOTS } from './model'
 import type { OpinionSetup } from './start'
 import { startDraft } from './start'
 
@@ -67,7 +68,7 @@ export type { Env } from './mods'
 export { EP_BONUS_STAT, OPEN_HAND_STAT, deskOptions, epBonusOf, epOf, openHandBonus, pathBonus } from './desk'
 export type { DeskOption, EpPart } from './desk'
 export { bringOptions, cardOfMaterial, isFake, planBring, relationOf } from './bring'
-export type { BringCard, BringOption, BringPlan, BroughtMaterial, Relation } from './bring'
+export type { BringCard, BringOption, BringPlan, BroughtMaterial, Relation, TopicLike } from './bring'
 export { consequences, standingFaction } from './after'
 export type { AfterResult } from './after'
 export { factionGrade, foeFor, isSelfTopic, scoopSetup, selfTopic } from './self'

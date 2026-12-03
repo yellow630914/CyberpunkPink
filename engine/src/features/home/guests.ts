@@ -12,7 +12,7 @@ import { NO_DATA, homeBlock, knownPerson, nameOf, passed, rollSocial, rolledDraf
 import type { SocialOdds } from './lodge'
 import { homeRules, readHome, writeHome } from './model'
 import type { Base, HomeState } from './model'
-import { draftOf } from './ops'
+import { draftOf } from './draft'
 import { bedsOf, residentsOf, seatsOf, sleepersOf, visitorCap } from './people'
 
 export const GUEST_ACTION = 'home.guest'

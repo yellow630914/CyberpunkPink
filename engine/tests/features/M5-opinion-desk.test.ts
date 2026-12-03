@@ -12,7 +12,7 @@ import { chooseOption, directorFeature, eventRunFeature } from '../../src/featur
 import { mediaFeature, readMedia } from '../../src/features/media'
 import type { FootageInit } from '../../src/features/media/ops'
 import {
-  DEFAULT_OPINION_RULES, OPINION_CELLS, OP_EFFECTS, OP_MODS, OP_TRIGGERS, bringOptions, capture, concede, deskOptions, endTurn, opinionFeature, opinionView, playCard, readWar, settle, startWar, useMove,
+  DEFAULT_OPINION_RULES, OPINION_CELLS, OPINION_SLOTS, OP_EFFECTS, OP_MODS, OP_TRIGGERS, bringOptions, capture, concede, deskOptions, endTurn, opinionFeature, opinionView, playCard, readWar, settle, startWar, useMove,
   defenseOf, movesView, opinionRules, moveBlock,
 } from '../../src/features/opinion'
 import type { Cell, OpMove, OpOpen, OpPassive, War } from '../../src/features/opinion'
@@ -1364,5 +1364,50 @@ describe('帶進輿論戰不加內容篩選（M5 收尾修正批乙 9；使用�
     begin(g, { bring: [ref] })
     expect(W(g).brought.map((b) => b.ref)).toEqual([ref])
     expect(usesOf(g, ref)).toBe(2)
+  })
+})
+
+// ===================================================================================================================
+describe('view 欄位（M5 收尾修正批乙 14；只加不改）：opinion', () => {
+  const view = (g: G) => opinionView(g.k, g.state) as Extract<ReturnType<typeof opinionView>, { active: true }>
+
+  it('HandView.fake：假牌（水軍、假料）有記號，一般牌沒有', () => {
+    const g = make()
+    begin(g)
+    W(g).hand = ['card_army', 'card_interview']
+    expect(view(g).hand.map((h) => h.fake)).toEqual([true, false])
+  })
+
+  it('stay：留守的人（隊伍裡沒坐編輯台的，主角坐著就不算）；沒有戰役的 view 是 active: false', () => {
+    const g = make()
+    begin(g)
+    expect(view(g).stay).not.toContain('pc')
+    expect(view(g).stay).toEqual(g.state.party.filter((id) => !W(g).desk.some((d) => d.actor === id)))
+    expect(view(g).stay).toContain('bud')
+    const h = make()
+    begin(h, { desk: ['pc', 'bud'] })
+    expect(view(h).stay).not.toContain('bud')
+    expect(opinionView(make().k, make().state)).toEqual({ active: false, note: '現在沒有輿論戰。' })
+  })
+
+  it('pending_out：花錢與人情的招在結算才扣，出招時記一句「待扣」；沒有人處理的效果也列（結算時略過）', () => {
+    const g = make()
+    begin(g)
+    expect(view(g).pending_out).toEqual([])
+    W(g).out.push({ kind: 'cred_unknown_zzz', amount: -3 }, { kind: 'hostility', key: 'f_alpha', amount: 2 })
+    const out = view(g).pending_out
+    expect(out).toHaveLength(2)
+    expect(out[0]).toContain('待扣')
+    expect(out[0]).toContain('cred_unknown_zzz')
+    expect(out[1]).toContain('待扣')
+  })
+
+  it('deskOptions 與 bringOptions 每一列帶 max（編輯台最多 2 人、一場最多帶 bring_max 件）；OPINION_SLOTS 匯出六個時段名', () => {
+    const g = make()
+    expect(deskOptions(g.k, g.state).every((o) => o.max === 2)).toBe(true)
+    const ref = addFootage(g)
+    const opt = bringOptions(g.k, g.state, { involves: INV }).find((o) => o.ref === ref)!
+    expect(opt.max).toBe(DEFAULT_OPINION_RULES.bring_max)
+    expect(OPINION_SLOTS).toEqual(['清晨', '上午', '中午', '下午', '黃金時段', '深夜'])
   })
 })

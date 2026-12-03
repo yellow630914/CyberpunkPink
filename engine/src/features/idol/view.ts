@@ -35,6 +35,8 @@ export interface IdolView {
   shown: boolean
   /** 人氣 60 以上而且這一週沒露面：做過頭的機會多一格 */
   restless: boolean
+  /** 做過頭的門檻（規則表 far.unseen_pop）：人氣到這一級以上而且這一週沒露面，機率更高；介面的說明不再寫死 60 */
+  far: { unseen_pop: number }
   jobs: GuardJob[]
   /** 唱出來現在行不行與原因 */
   sing: { can: boolean; why: string | null }
@@ -65,7 +67,7 @@ export function idolView(k: Kernel, state: GameState, who?: string): IdolView {
     who: id, name: actorName(state, id), idol: amIdol, popularity: pop, tier,
     next_at: tier >= rules.tiers.length ? null : rules.tiers[tier]!, look: rules.looks[tier] ?? '',
     uses: { max: usesMax(k, state, id), used: row.used, left: usesLeft(k, state, id) }, went_too_far: row.went_too_far, shown,
-    restless: pop >= rules.far.unseen_pop && !shown, jobs,
+    restless: pop >= rules.far.unseen_pop && !shown, far: { unseen_pop: rules.far.unseen_pop }, jobs,
     // 唱出來：沒有選片時多一條「要選一支片」是正常的，畫面只看技能與簽約那兩條時用 can
     sing: { can: singWhy.length === 0, why: singWhy[0] ?? null },
   }

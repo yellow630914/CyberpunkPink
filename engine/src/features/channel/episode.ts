@@ -210,7 +210,8 @@ export interface RollInfo {
   /** 這些加值的合計 */
   bonus: number
   dc: number
-  dc_parts: Array<{ label: string; value: number }>
+  /** DC 的每一項；warn 是要標橘字提醒的那一項（沒有媒體型技能的 +3；介面不再靠比對句子判斷） */
+  dc_parts: Array<{ label: string; value: number; warn?: boolean }>
   /** 用的是節目兩項基本功裡較高的那一項 */
   skill: string
   attr: AttrId
@@ -305,6 +306,33 @@ function checkedEffects(k: Kernel, state: GameState, list: Effect[] | undefined,
   return out
 }
 
+/** 這一家業配現在掛得了嗎（這一檔）：沒有這個金主的贊助、金主不接這一檔，回完整的一句原因；掛得了是 null。 */
+export function sponsorBlock(k: Kernel, state: GameState, faction: string, tier: TierId = 'all'): string | null {
+  const sp = readChannel(state).sponsors.find((s) => s.faction === faction)
+  if (!sp) return '你沒有這個金主的贊助，掛不了它的業配。'
+  if ((sp.tiers_off ?? []).includes(tier)) return `${poolName(k, sp.faction)}的贊助不接${TIER_NAME[tier]}檔，這一集不能掛它的業配。`
+  return null
+}
+
+export interface SponsorOption {
+  faction: string
+  name: string
+  /** 掛一則業配的酬勞（進金主的公帳） */
+  pay: number
+  /** 該掛了嗎（離上次掛的集數到了 plug_every）；沒寫 plug_every 的贊助是 false */
+  due: boolean
+  can: boolean
+  why: string | null
+}
+
+/** 每一家金主的業配現在掛不掛得了（給開一集的畫面；M5 收尾修正批乙 14）。 */
+export function sponsorOptions(k: Kernel, state: GameState, tier: TierId = 'all'): SponsorOption[] {
+  return readChannel(state).sponsors.map((s) => {
+    const why = sponsorBlock(k, state, s.faction, tier)
+    return { faction: s.faction, name: poolName(k, s.faction), pay: s.plug_pay ?? 0, due: s.plug_every !== undefined && s.eps_since_plug >= s.plug_every, can: why === null, why }
+  })
+}
+
 function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   const rules = channelRules(k)
   const ch = readChannel(state)
@@ -353,9 +381,9 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   // 業配
   if (input.plug !== undefined) {
     const sp = ch.sponsors.find((s) => s.faction === input.plug)
-    if (!sp) plan.blocks.push('你沒有這個金主的贊助，掛不了它的業配。')
-    else if ((sp.tiers_off ?? []).includes(tier)) plan.blocks.push(`${poolName(k, sp.faction)}的贊助不接${TIER_NAME[tier]}檔，這一集不能掛它的業配。`)
-    else plan.plug = { faction: sp.faction, pay: sp.plug_pay ?? 0 }
+    const why = sponsorBlock(k, state, input.plug, tier)
+    if (why) plan.blocks.push(why)
+    else if (sp) plan.plug = { faction: sp.faction, pay: sp.plug_pay ?? 0 }
   }
 
   // 編制
@@ -410,7 +438,7 @@ function planEpisode(k: Kernel, state: GameState, input: EpisodeInput): Plan {
   if (eb !== 0) situation.push({ label: '節目的加值', value: eb, source: 'situation' })
   for (const b of plan.bonus) situation.push({ label: b.label, value: b.value, source: 'situation' })
   const parts = checkParts(k.stats, state, hostId as ActorId, { attr: skill.attr, skill: skill.s, tags: ['episode', show.id] }, situation)
-  const dcParts = [{ label: '基礎難度', value: rules.dc.base }, { label: '推薦權重', value: -reco }, ...(plan.media_path ? [] : [{ label: '沒有媒體型技能', value: rules.dc.no_media }])]
+  const dcParts = [{ label: '基礎難度', value: rules.dc.base }, { label: '推薦權重', value: -reco }, ...(plan.media_path ? [] : [{ label: '沒有媒體型技能', value: rules.dc.no_media, warn: true }])]
   const raw = dcParts.reduce((s, p) => s + p.value, 0)
   const dc = dcFor(raw, state.rules)
   if (dc !== raw) dcParts.push({ label: '難度設定', value: dc - raw })
@@ -607,7 +635,7 @@ export function airEpisode(k: Kernel, state: GameState, input: EpisodeInput): Re
   for (const sp of ch.sponsors) changes.push({ op: 'channel.sponsor_set', faction: sp.faction, eps_since_plug: plan.plug?.faction === sp.faction ? 0 : sp.eps_since_plug + 1 })
   changes.push({
     op: 'channel.log',
-    entry: { at: now, kind: 'show', show: show.id, tier: plan.tier, grade, subs: res.subs, tips: res.tips, note: `${show.name}：${GRADE_NAME[grade]}。` },
+    entry: { at: now, kind: 'show', show: show.id, tier: plan.tier, grade, subs: res.subs, tips: res.tips, note: `${show.name}：${GRADE_NAME[grade]}。`, report: `r${state.seq.report + 1}`, subs_after: Math.max(0, meterOf(k, state, SUBS) + res.subs) },
   })
   if (effects) changes.push(...effects.changes)
 

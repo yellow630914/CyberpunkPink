@@ -635,6 +635,10 @@ describe('收播：宿主結束就收（V25、V26）', () => {
     expect(end).toHaveLength(1)
     expect(end[0]!.changes.some((c) => c.op === 'live.close')).toBe(true)
     expect(g.state.reports.some((r) => r.action === 'live.cut')).toBe(false)
+    // M5 收尾修正批乙 14：宿主結束時收播也有 live.end 那一拍（和提早收播同一個格式）；Settled 帶每個目標的說法與有沒有達成
+    const beat = end[0]!.timeline.find((b) => b.tag === 'live.end')!
+    expect(beat.data).toMatchObject({ id: 'lv1', mode: 'activity', heat, goals_done: 1, viewers, subs: entry.subs, tips: entry.tips })
+    expect(entry.goals).toEqual([{ text: GOALS[2]!.text, done: true }])
     expect(end[0]!.narration?.results?.join('')).toContain('直播收播了。')
     expect(end[0]!.narration?.results?.join('')).not.toMatch(/\d/)
   })
