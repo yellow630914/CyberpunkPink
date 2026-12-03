@@ -53,7 +53,7 @@
 | 部位 | 欄位 | 可選值 |
 |---|---|---|
 | **胸** | 大小（`bust_size`） | 平、小、中、大、巨、爆（對應罩杯約 A、B～C、D、E～F、G～H、I 以上；性別為男的角色預設「平」，可改） |
-| | 類型（`bust_shape`） | 圓、水滴、錐、外擴、扁、挺（上托）、微垂 |
+| | 類型（`bust_shape`） | 圓、水滴、錐、外擴、扁、挺、微垂（「挺」指上托；括號是說明，值存「挺」） |
 | **腰** | 粗細（`waist_size`） | 極細、細、勻稱、粗、厚實 |
 | | 類型（`waist_shape`） | 直筒、沙漏、有腹肌、柔軟、有人魚線 |
 | **臀** | 大小（`hip_size`） | 小、中、大、巨 |
@@ -68,7 +68,26 @@
 | | 臉型（`face_shape`） | 鵝蛋、圓、瓜子、方、心形、長 |
 
 - 欄位與可選值寫進 [DATA](DATA.md) 第 8 節的 `look`。成人描寫（[LEWD_SYSTEM](LEWD_SYSTEM.md)）與生圖提示詞都讀這幾個欄位，不再只讀單一的部位詞條；每個值對應 [NPC_SYSTEM](NPC_SYSTEM.md) 13.10 節的一句或一組句子，組字時先抽「大小」的句子，再接「類型」的句子。
-- **值先存中文詞，之後補英文 id**（暫定，使用者 2026-12-03）：M6 的 `look.body` 各欄位先存上表「可選值」的中文字面（例：`bust_shape: "水滴"`、`face_shape: "鵝蛋"`），不另編英文 id；之後補一張「中文詞 → 英文 id」的對照表時，由讀檔轉換一次，轉換之前兩種寫法都認。TS 系統不進 M6，只做這個前置。
+- **值先存中文詞，之後補英文 id**（暫定，使用者 2026-12-03）：M6 的 `look.body` 各欄位先存上表「可選值」的中文字面（例：`bust_shape: "水滴"`、`face_shape: "鵝蛋"`），不另編英文 id；下面有英文 id 對照表（暫定）；改存英文 id 時由讀檔轉換一次，轉換之前兩種寫法都認。TS 系統不進 M6，只做這個前置。
+- **值存表上的中文詞**（M6 實作，暫定）：表上「挺（上托）」「梨（下寬）」「（對應罩杯…）」這類括號是說明，不是值的一部分，值只存括號前的詞（「挺」「梨」）。建角時欄位不在表上、或值不在那一欄的清單裡，擋下並說原因（例：「胸的大小沒有「超大」這個選項。」）。
+- **英文 id 對照**（暫定，實作已定名，讀檔轉換時用；欄位內由小到大或照上表順序）：
+  - `bust_size`：平 flat、小 small、中 medium、大 large、巨 huge、爆 massive
+  - `bust_shape`：圓 round、水滴 teardrop、錐 conical、外擴 wide_set、扁 flat、挺 perky、微垂 sagging
+  - `waist_size`：極細 very_slim、細 slim、勻稱 average、粗 thick、厚實 heavy
+  - `waist_shape`：直筒 straight、沙漏 hourglass、有腹肌 abs、柔軟 soft、有人魚線 v_line
+  - `hip_size`：小 small、中 medium、大 large、巨 huge
+  - `hip_shape`：圓 round、心形 heart、方 square、梨 pear、扁 flat
+  - `thigh_size`：纖細 slender、勻稱 average、結實 sturdy、粗 thick、豐厚 plush
+  - `thigh_tone`：緊實 firm、勻稱 average、柔軟 soft、豐腴 plump
+  - `foot_size`、`hand_size`：小 small、中 medium、大 large
+  - `foot_arch`：扁平 flat、普通 normal、高 high
+  - `finger_length`：短 short、中 medium、長 long
+  - `face_gender`：陽剛 masculine、偏陽剛 leaning_masculine、中性 neutral、偏女性化 leaning_feminine、女性化 feminine
+  - `face_shape`：鵝蛋 oval、圓 round、瓜子 melon_seed、方 square、心形 heart、長 long
+- **有級數與形狀類**：有級數的欄位是 `bust_size`、`waist_size`、`hip_size`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`（上表由左到右、清單的順序就是級數，條件與效果的「一級」照這個順序）；其餘（各種類型、形狀、臉型）是形狀類，沒有高低。
+- **預設**（暫定）：沒選過的有級數欄位，描寫與 `body_step` 從預設起算：性別為男時胸的大小「平」（上表），其餘取清單中間、偶數個選項時取偏小的那一級：胸「中」、臀「中」、大腿肉感「勻稱」。形狀類沒有預設，沒選就是沒寫。條件 `look_body` 讀不到值就不成立（EVENTS 2.2 節）。
+- **自由輸入**：每個欄位的 `{欄位}_text` 最多 60 字、原樣存（不 trim、不篩選），超過就截斷到 60 字並提醒玩家。
+- **內容篩選**：`look.body` **不受**「身體的私密描寫」（`intimate_body`）篩選，那一格只管私處（第 1 步的 `look.private`）；這十四欄關掉那個篩選時照樣問、照樣存。
 - 義體與生技會改這些欄位：機械的做法換外殼時整組覆寫；蜜腺的轉換療程**逐級**改「大小」或「類型」（例如胸大小一次一級），慢、要長合（[CRAFTING](../gear/CRAFTING.md) 第 8 節）。生殖器拆裝另走 TS 系統，不在這裡。
 - 這一節是 TS 系統（[PLAN](../plan/PLAN.md) 3.1 節）的前置：療程要改什麼，就是改這裡的哪一格。
 - 全部都是成年人的身體：「小」「平」只指尺寸，不收任何幼態的描述。
