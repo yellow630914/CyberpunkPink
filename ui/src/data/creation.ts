@@ -109,17 +109,17 @@ export const LOOK_GROUPS: LookGroup[] = [
   ] },
 ]
 /**
- * 身體各部位的「細節」下拉（M6-ui-look-merge；CHARACTER 1.1 節「身體」）：只留特徵類（刺青、繭、舊疤、戒指、塗色、腹肌線條），
+ * 身體各部位的「細節」下拉（M6-ui-look-merge；CHARACTER 1.1 節「身體」）：只留特徵類（刺青、繭、舊疤、戒指、塗色），
  * 講大小與形狀的選項都拿掉了（那些是 look.body 的欄位）。第一項「（不寫）」不送進引擎；存回原本的 look 鍵（chest、waist、hips、legs、feet、hands）。
- * 臀沒有留下任何特徵類的選項，所以沒有細節那一格。
+ * 臀與腰沒有留下任何特徵類的選項，所以沒有細節那一格（使用者 2026-12-03：和類型重疊的刪掉、不另加胸臀細節）。
  */
 export const DETAIL_NONE = '（不寫）'
 export interface BodyDetail { k: string; part: string; opts: string[] }
 export const BODY_DETAILS: BodyDetail[] = [
   { k: 'chest', part: '胸', opts: [DETAIL_NONE, '做過的'] },
-  { k: 'waist', part: '腰', opts: [DETAIL_NONE, '薄而平、看得到腹肌'] },
+  { k: 'waist', part: '腰', opts: [DETAIL_NONE] },
   { k: 'hips', part: '臀', opts: [DETAIL_NONE] },
-  { k: 'legs', part: '大腿', opts: [DETAIL_NONE, '小腿線條明顯', '大腿內側柔軟白皙', '大腿外側有刺青'] },
+  { k: 'legs', part: '大腿', opts: [DETAIL_NONE, '小腿線條明顯', '大腿外側有刺青'] },
   { k: 'feet', part: '足', opts: [DETAIL_NONE, '腳趾長而整齊', '腳底有厚繭', '常光著腳、腳底粗糙', '趾甲塗了顏色'] },
   { k: 'hands', part: '手', opts: [DETAIL_NONE, '厚實、指腹有繭', '柔軟、手背有小窩', '指甲修長塗色', '手背有舊疤', '戴著好幾枚粗戒指', '手背有刺青', '手穩而有力、虎口有硬皮'] },
 ]
