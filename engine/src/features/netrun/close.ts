@@ -183,6 +183,7 @@ export function peakChange(k: Kernel, state: GameState, draft: ReportDraft): Cha
 
 /**
  * 追蹤度跨過門檻的事（NETRUNNING 第 5 節；CYBERSPACE 8.3 節）：到 30 記 t30（閘門的 DC +2）；到 60 接一份 netrun.pressure，帶 pressure 觸發點；
+ * 每一道門檻（30、60、90）往上跨過的那一刻另帶一個 trace 觸發點（where 多一個 trace：門檻的值；同一趟同一道只發一次，一步跨過兩道由低到高）；
  * 到 90 開始倒數（規則的探索回合數），降回 90 以下取消。peak 平常由 peakChange 併進升高的那一步（這裡只留一道保險：有人漏了才補）。沒有要記的回傳 undefined。
  */
 function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft | undefined {
@@ -196,10 +197,13 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   const nextNet = clone(net)
   const lines: string[] = []
   let pressure = false
+  // 追蹤度往上跨過 t1／t2／t3 的那一刻各一個觸發點 trace（EVENTS 3.1 節；M6-trace-trigger）：同一趟同一道門檻只發一次（t30／t60／t90 旗標），一步跨過兩道由低到高
+  const crossed: number[] = []
   if (v > next.peak) next.peak = v
   const moved: Change[] = []
   if (v >= rules.t1 && !nextNet.t30) {
     nextNet.t30 = true
+    crossed.push(rules.t1)
     // 追蹤度到過 30 之後多出來的巡邏只放一次（七天內再進去又跨過 30 不再多放）
     const added = !pursuit || nextNet.t30_patrols ? [] : morePatrols(k, state, next, nextNet)
     if (pursuit) nextNet.t30_patrols = true
@@ -210,10 +214,16 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   }
   if (v >= rules.t2 && !nextNet.t60) {
     nextNet.t60 = true
+    crossed.push(rules.t2)
     if (pursuit) {
       pressure = true
       lines.push(`追蹤度到了 ${rules.t2}：確認有人入侵，現實的保全進入警戒。`)
     }
+  }
+  // t3 另記一個旗標 t90（沒有人在追的區沒有 located，但追蹤度跨過 90 一樣要發）
+  if (v >= rules.t3 && !nextNet.t90) {
+    nextNet.t90 = true
+    crossed.push(rules.t3)
   }
   if (pursuit && v >= rules.t3 && next.located === undefined) {
     next.located = rules.locate_rounds
@@ -230,7 +240,8 @@ function thresholdDraft(k: Kernel, state: GameState, run: NetRun): ReportDraft |
   if (netChanged) changes.push(netExtChange(state, run.map, nextNet))
   const where = setupOf(run).where ?? { face: 'net', region: run.region, layer: layerName(run) }
   return draft(state, run, pressure ? 'netrun.pressure' : 'netrun.trace', pressure ? 'pressure' : 'trace', lines.join('') || `追蹤度 ${v}。`, changes, {
-    ...(lines.length ? { narration: { results: lines } } : {}), ...(pressure ? { triggers: [{ point: 'pressure', where: clone(where) }] } : {}),
+    ...(lines.length ? { narration: { results: lines } } : {}),
+    ...(pressure || crossed.length > 0 ? { triggers: [...(pressure ? [{ point: 'pressure', where: clone(where) }] : []), ...crossed.map((trace) => ({ point: 'trace', where: { ...clone(where), trace } }))] } : {}),
   })
 }
 

@@ -55,7 +55,8 @@
     "id": "commission",
     "triggers": {
       "stage": 0.3,
-      "pressure": 0.15
+      "pressure": 0.15,
+      "trace": 1
     },
     "events_as": {
       "pressure": "stage"

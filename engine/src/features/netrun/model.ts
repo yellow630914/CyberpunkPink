@@ -443,6 +443,8 @@ export interface NetExt {
   rested: string[]
   t30?: true
   t60?: true
+  /** 追蹤度到過 90（只為了 trace 觸發點只發一次；沉船帶沒有定位，不能用 located 判斷） */
+  t90?: true
   /** 追蹤度到 30 時多放的巡邏已經放過了（再進去又跨過 30 不再放） */
   t30_patrols?: true
   /** 看不到的陷阱：圖的 id → 每一個 */
