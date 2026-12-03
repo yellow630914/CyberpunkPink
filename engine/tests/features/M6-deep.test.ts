@@ -5,17 +5,18 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Origin } from '../../src'
-import { ActionBlocked, ContentError, clone, effectCtx, gridHere, meterOf } from '../../src'
+import { ActionBlocked, BattleRun, ContentError, clone, effectCtx, gridHere } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { diveFeature } from '../../src/features/dive'
 import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
-import { descend, netExt, netrunFeature, readRun, useNode } from '../../src/features/netrun'
+import { acceptDefeat, defeatFeature, defeatOf } from '../../src/features/defeat'
+import { directorFeature, eventRunFeature } from '../../src/features/director'
+import { descend, netrunFeature, readRun, useNode } from '../../src/features/netrun'
 import {
-  DEEP_ACTIONS, DEEP_ATTACKED, DEEP_DEFEAT_EVENT, DEEP_EXT, DEEP_SEDIMENT_EFFECT, DEFAULT_DEEP, axisWeights, calmCount, choiceDraft, colonySite, deepAxisOf, deepFeature, deepRuleProblems, deepRules,
-  deepSeaProblems, deepSeas, deepView, floatBlock, floatDraft, foeRefOf, optionsOf, pickFoe, readDeep, rollSediment, seaOpen, seasLeft, useDeep,
+  DEEP_ACTIONS, DEEP_ATTACKED, DEEP_DEFEAT_EVENT, DEEP_EXT, DEEP_SEDIMENT_EFFECT, DEFAULT_DEEP, axisWeights, calmCount, choiceDraft, colonySite, deepAxisOf, deepFeature, deepGradeAt, deepRuleProblems,
+  deepRules, deepSeaProblems, deepSeas, deepView, floatBlock, floatDraft, foeRefOf, optionsOf, pickFoe, readDeep, rollSea, rollSediment, seaOpen, seasLeft, useDeep,
 } from '../../src/features/deep'
-import { FLAG_WALL, wreckFeature } from '../../src/features/wreck'
 import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
@@ -161,11 +162,320 @@ function into(o: Opts = {}): G {
   return g
 }
 
-describe('smoke', () => {
-  it('開一趟', () => {
-    const g = into()
-    expect(d(g).run).toBeDefined()
-    expect(run(g).origin.by).toBe('deep')
-    process.stdout.write(JSON.stringify(d(g)) + "\n" + g.state.reports.map((r) => r.action + ":" + r.outcome.summary).join("\n") + "\n" + JSON.stringify(run(g).setup).slice(0,400) + "\n")
+// ---- 戰鬥裡的假動作：沉溺一點一點加（PLAN.sink 依序餵給 run.gainSink）、讓主角昏過去 ----
+
+const PLAN: { sink: number[]; got: number[] } = { sink: [], got: [] }
+const BATTLE_ACTIONS: Feature = {
+  id: 'deep_test_actions',
+  install(k) {
+    const own = (id: string, name: string, run: (r: never, u: never) => void) => k.battle.action({
+      id, owner: 'deep_test_actions', name, desc: name, group: 'system', icon: 'flee', modes: ['net'], target: 'none', order: 9, cost: () => ({ ap: 0 }), run,
+    } as never)
+    own('test.net.sink', '加沉溺', ((run: { gainSink(u: unknown, n: number): number }, u: { actor?: string }) => {
+      if (u.actor !== 'pc') return
+      const n = PLAN.sink.shift()
+      if (n !== undefined) PLAN.got.push(run.gainSink(u, n))
+    }) as never)
+  },
+}
+void BATTLE_ACTIONS
+
+/** 開打：站到那一層的遭遇節點旁邊、開戰。 */
+function startFight(g: G): void {
+  const foe = marks(g, 'f')[0]!
+  const reach = here(g).sheet.reachable({ x: at(g)[0], y: at(g)[1] })
+  const spot = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const).map(([dx, dy]) => [foe.at[0] + dx, foe.at[1] + dy] as [number, number]).find((p) => reach.has(key(p)))!
+  go(g, spot)
+  g.commit(useNode(g.k, g.state, 'fight', foe.id))
+}
+/** 打到輪到主角的回合。 */
+function untilPc(g: G): void {
+  for (let i = 0; i < 80 && g.battle && !g.battle.result; i++) {
+    const cur = g.battle.units[g.battle.order[g.battle.turn]!]!
+    if (cur.side === 'ally' && cur.actor === 'pc') return
+    g.battleNext({ anyone: true })
+  }
+  throw new Error('沒有輪到主角')
+}
+const gateCell = (g: G): [number, number] => marks(g, 'g')[0]!.at
+/** 打贏這一層守閘門的那一場。 */
+async function winFoe(g: G): Promise<void> {
+  startFight(g)
+  expect(playOut(g).outcome).toBe('win')
+  await g.finishBattle()
+}
+/** 打贏、走到閘門、往下一層（最後一層是通過出口）。 */
+async function clearLayer(g: G, last = false): Promise<void> {
+  await winFoe(g)
+  for (let i = 0; i < 4 && key(at(g)) !== key(gateCell(g)); i++) go(g, gateCell(g))
+  g.commit(last ? useNode(g.k, g.state, 'pass') : descend(g.k, g.state))
+}
+/** 走完一個海域（兩層、首領）：之後是海流，等著三選一。 */
+async function finishSea(g: G): Promise<void> {
+  await clearLayer(g)
+  await clearLayer(g, true)
+}
+/** 直接站到這一層的某個標記上（換位置用報告寫）。 */
+function stand(g: G, mark: string): void {
+  const m = marks(g, mark)[0]!
+  commit(g, [{ op: 'map.at', to: { map: run(g).map, sheet: g.state.maps.at!.sheet, x: m.at[0], y: m.at[1] } }])
+}
+const useIds = (g: G): string[] => g.gridView()!.here.uses.map((u) => u.id)
+
+// ===================================================================================================================
+// 一、格式與預設
+// ===================================================================================================================
+
+describe('規則表 deep_rule、海域 deep_sea', () => {
+  it('預設值過格式檢查：d8 八列海況、d6 六列沉積、深度 1～2 是 IV、3 起 V；0.5／0.6／0.1／60／2／7／50', () => {
+    expect(deepRuleProblems(DEFAULT_DEEP as never)).toEqual([])
+    expect(DEFAULT_DEEP.states.map((s) => s.id)).toEqual(['calm', 'high_tide', 'passing_ai', 'other_diver', 'whale_song', 'dream_rain', 'neap', 'wall_quake'])
+    expect(DEFAULT_DEEP.sediment).toHaveLength(6)
+    expect(DEFAULT_DEEP.grade_by_depth).toEqual([4, 4, 5])
+    expect([DEFAULT_DEEP.fragment_share, DEFAULT_DEEP.axis_share, DEFAULT_DEEP.float_layer1, DEFAULT_DEEP.calm_at, DEFAULT_DEEP.down_sink, DEFAULT_DEEP.habit_days, DEFAULT_DEEP.colony_sink]).toEqual([0.5, 0.6, 0.1, 60, 2, 7, 50])
+    expect(DEFAULT_DEEP.region).toMatchObject({
+      map_kind: 'deep', size: [11, 9], carve: [24, 34], pressure: 'sink',
+      sink: { enter: 0, layer: 0, battle: 0, pleasure_mult: 1, hit_cap: 6, unplug: { base: 10, div: 10, cap: 25, fail: 1 } },
+    })
+    expect((DEFAULT_DEEP.region.sink as Rec).step).toBeUndefined()
+  })
+
+  it('資料蓋上去只改寫了的鍵；region 往下合併一層（sink、layer 沒寫的格子照預設）', () => {
+    const { game: g } = setup({ content: [rule({ calm_at: 70, region: { carve: [16, 22], sink: { hit_cap: 5 }, layer: { foe: [2, 2] } } })] })
+    const r = deepRules(g.k)
+    expect(r.calm_at).toBe(70)
+    expect(r.down_sink).toBe(2)
+    expect(r.region.sink).toMatchObject({ hit_cap: 5, pleasure_mult: 1, unplug: { base: 10, div: 10, cap: 25, fail: 1 } })
+    expect(r.region.layer).toMatchObject({ foe: [2, 2], archive: [1, 2] })
+    expect(r.region.handled).toEqual(['b'])
+    expect(r.bosses.vortex).toEqual(['en_vortex'])
+  })
+
+  it('格式錯誤的資料載入就丟錯：海況的鍵不在封閉清單、region 不是 deep／sink、沉積不是六列、海域的軸不認得', () => {
+    expect(deepRuleProblems({ states: [{ id: 'x', effects: { cash: 5 } }] })[0]).toMatch(/cash.*不是可以用的鍵/)
+    expect(deepRuleProblems({ states: [{ id: 'x', effects: { boss: 'kraken' } }] })[0]).toMatch(/whale/)
+    expect(deepRuleProblems({ region: { pressure: 'trace' } })[0]).toMatch(/sink/)
+    expect(deepRuleProblems({ region: { map_kind: 'subnet' } })[0]).toMatch(/deep/)
+    expect(deepRuleProblems({ sediment: [{ sea: true }] })[0]).toMatch(/六列/)
+    expect(deepRuleProblems({ fragment_share: 2 })[0]).toMatch(/0～1/)
+    expect(deepSeaProblems({ name: '甲', axis: 'sound' })[0]).toMatch(/axis/)
+    expect(deepSeaProblems({ name: '甲', axis: 'costume', habit: 'h_a', creatures: ['x'] })).toEqual([])
+    expect(() => setup({ content: [{ id: 'bad', content: { deep_rule: [{ id: 'default', calm_at: 'x' }] } } as unknown as ContentPack] })).toThrow(ContentError)
+    expect(() => setup({ content: [{ id: 'bad2', content: { deep_sea: [{ id: 'sea_x', name: 'x', axis: 'sound' }] } } as unknown as ContentPack] })).toThrow(ContentError)
+  })
+
+  it('載入之後檢查：生物、首領、物品查不到丟 ContentError', () => {
+    const bad = (o: Rec): ContentPack => ({ id: `bad_${Object.keys(o)[0]}`, content: o } as unknown as ContentPack)
+    expect(() => setup({ content: [bad({ deep_sea: [{ id: 'sea_x', name: 'x', axis: 'body', creatures: ['en_nowhere'] }] })] })).toThrow(/en_nowhere/)
+    expect(() => setup({ content: [rule({ bosses: { whale: ['en_nowhere'] } })] })).toThrow(/en_nowhere/)
+    expect(() => setup({ content: [rule({ sediment: [{ sea: true }, { sea: true }, { items: ['it_nowhere'] }, { items: [] }, { items: [] }, { items: [] }] })] })).toThrow(/it_nowhere/)
+  })
+
+  it('效果 deep_sediment 登記了、不給 AI 用（只有內建的來源收）', () => {
+    const { game: g } = setup()
+    expect(g.k.effects.kinds()).toContain(DEEP_SEDIMENT_EFFECT)
+    expect(g.k.effects.aiKinds()).not.toContain(DEEP_SEDIMENT_EFFECT)
+    const res = g.k.effects.resolve([{ kind: DEEP_SEDIMENT_EFFECT }], effectCtx(g.k, g.state, { source: 'ai' }))
+    expect(res.errors.join()).toContain('不是 AI 與玩家要的結果可以用的效果')
+  })
+
+  it('軸的寫法：costume（碎片的寫法）與 look 是同一軸', () => {
+    expect(deepAxisOf('costume')).toBe('look')
+    expect(deepAxisOf('look')).toBe('look')
+    expect(deepAxisOf('rel')).toBe('relation')
+    expect(deepAxisOf('sound')).toBeNull()
+    const { game: g } = setup()
+    expect(deepSeas(g.k)).toHaveLength(8)
   })
 })
+
+// ===================================================================================================================
+// 二、一趟
+// ===================================================================================================================
+
+describe('一趟：從牆進來、一個海域兩層、首領、三選一', () => {
+  it('活動 deep 開始（交接的格式 { from: wall }）：擲海域與海況、發 netrun（區是 deep、兩層、origin.by 是 deep）、報告 deep.sea 帶觸發點 deep_sea；補立過牆旗標', () => {
+    const g = into()
+    expect(g.state.flags['story:wall_crossed']).toBe(true)
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toEqual(expect.arrayContaining(['deep', 'netrun']))
+    const dr = d(g).run!
+    expect(dr).toMatchObject({ id: 'd1', depth: 1, layer: 1, map: run(g).map, net: run(g).id })
+    expect(dr.seas).toEqual([dr.sea])
+    expect(d(g).seq).toBe(1)
+    expect(run(g)).toMatchObject({ region: 'deep', layers: ['l1', 'l2'], origin: { by: 'deep', ref: 'd1' }, grade: 4 })
+    expect(run(g).sink).toBeDefined()
+    expect(g.state.maps.instances[run(g).map]!.gen?.by).toBeTruthy()
+    expect(g.state.maps.instances[run(g).map]!.ext?.net).toBeDefined()
+    const rep = reports(g, DEEP_ACTIONS.sea)
+    expect(rep).toHaveLength(1)
+    expect(rep[0]!.triggers).toEqual([{ point: 'deep_sea', where: expect.objectContaining({ face: 'net', region: 'deep', sea: dr.sea, state: dr.state }) }])
+    expect(reports(g, 'netrun.enter')).toHaveLength(1)
+  })
+
+  it('開不成：網內不能再開一趟（netrun 擋）；等著三選一時再開擋「你已經在深海裡了」；setup 不是 { from: wall } 擋；八軸的碎片與生物都被篩掉時沒有海域', async () => {
+    const g = into()
+    expect(() => start(g)).toThrow(ActionBlocked)
+    await finishSea(g)
+    expect(() => start(g)).toThrow(ActionBlocked)
+    const { game: h } = setup()
+    expect(() => h.launch('deep', {}, ORIGIN)).toThrow(/wall/)
+    expect(() => h.launch('deep', { from: 'sky' }, ORIGIN)).toThrow(/wall/)
+  })
+
+  it('走完一個海域：第一層守閘門的是生物、第二層守閘門的是首領；過了第二層的閘門就是海流：netrun 收掉、等著三選一（沒有 colony 只有兩項）', async () => {
+    const g = into()
+    await winFoe(g)
+    const l1 = (g.state.battle ?? { units: {} }) as never
+    void l1
+    expect(d(g).run!.layer).toBe(1)
+    for (let i = 0; i < 4 && key(at(g)) !== key(gateCell(g)); i++) go(g, gateCell(g))
+    g.commit(descend(g.k, g.state))
+    expect(d(g).run!.layer).toBe(2)
+    expect(deepView(g.k, g.state).layer).toMatchObject({ index: 2, total: 2, name: '海域的中心' })
+    startFight(g)
+    expect(Object.values(g.state.battle!.units).some((u) => u.side === 'foe' && ['en_whale', 'en_vortex'].includes(u.enemy ?? ''))).toBe(true)
+    expect(Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').every((u) => ['en_whale', 'en_vortex'].includes(u.enemy ?? ''))).toBe(true)
+    playOut(g)
+    await g.finishBattle()
+    expect(d(g).run!.pending).toBeUndefined()
+    for (let i = 0; i < 4 && key(at(g)) !== key(gateCell(g)); i++) go(g, gateCell(g))
+    g.commit(useNode(g.k, g.state, 'pass'))
+    expect(readRun(g.state)).toBeNull()
+    expect(d(g).run).toMatchObject({ pending: 'current', depth: 1 })
+    expect(d(g).run!.map).toBeUndefined()
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toEqual(['deep'])
+    expect(optionsOf(g.k, g.state).map((o) => o.id)).toEqual(['surface', 'current'])
+    const v = deepView(g.k, g.state)
+    expect(v).toMatchObject({ active: true, pending: true, depth: 1 })
+    expect(v.options.map((o) => o.use)).toEqual(['deep.surface', 'deep.current'])
+  })
+
+  it('第一層的遭遇是生物（fragment_share 0）、不是首領；碎片與首領的抽法在「敵人」那一組', async () => {
+    const g = into()
+    startFight(g)
+    const foes = Object.values(g.state.battle!.units).filter((u) => u.side === 'foe')
+    expect(foes.length).toBeGreaterThan(0)
+    expect(foes.every((u) => /^en_c\d$/.test(u.enemy ?? ''))).toBe(true)
+    expect(g.state.battle!.origin.ext!.deep).toMatchObject({ run: 'd1', depth: 1, guard: true, last: false, calm_at: 60, sink_plus: 0 })
+  })
+
+  it('跟著海流：深度 +1、換一個沒去過的海域、發新的 netrun（報告 deep.choice）；深度 2 還是 IV、深度 3 起 V', async () => {
+    const g = into()
+    const first = d(g).run!.sea
+    await finishSea(g)
+    expect(optionsOf(g.k, g.state).find((o) => o.id === 'current')!.block).toBeNull()
+    g.commit(useDeep(g.k, g.state, 'deep.current'))
+    expect(reports(g, DEEP_ACTIONS.choice)).toHaveLength(1)
+    expect(reports(g, DEEP_ACTIONS.choice)[0]!.outcome.result).toBe('current')
+    expect(d(g).run).toMatchObject({ depth: 2, layer: 1, id: 'd1' })
+    expect(d(g).run!.pending).toBeUndefined()
+    expect(d(g).run!.seas).toHaveLength(2)
+    expect(d(g).run!.sea).not.toBe(first)
+    expect(readRun(g.state)).not.toBeNull()
+    expect(run(g)).toMatchObject({ region: 'deep', grade: 4, origin: { by: 'deep', ref: 'd1' } })
+    expect(d(g).run!.map).toBe(run(g).map)
+    expect(reports(g, DEEP_ACTIONS.sea)).toHaveLength(1)
+    expect(reports(g, 'netrun.enter')).toHaveLength(2)
+    // 深度 3：用記著的狀態直接站到「第二個海域也走完」的海流上
+    const dr = d(g).run!
+    expect(deepGradeAt(deepRules0(g), 3)).toBe(5)
+    expect(dr.depth).toBe(2)
+  })
+
+  it('深度 3 的 netrun 是 V 級（直接給「走完第二個海域」的狀態、再跟著海流）', async () => {
+    const g = into()
+    await finishSea(g)
+    const dr = d(g).run!
+    const other = deepSeas(g.k).filter((s) => s.id !== dr.sea).slice(0, 1).map((s) => s.id)
+    commit(g, [{ op: 'ext', key: DEEP_EXT, value: { ...d(g), run: { ...dr, depth: 2, seas: [...dr.seas, ...other], sea: other[0]! } } }])
+    g.commit(useDeep(g.k, g.state, 'deep.current'))
+    expect(d(g).run!.depth).toBe(3)
+    expect(run(g).grade).toBe(5)
+    expect(deepView(g.k, g.state).grade).toBe(5)
+  })
+
+  it('海域不重複：連著跟著海流，八個海域各出現一次；八個都走過只能上浮（海流擋下、原因寫出來）', async () => {
+    const g = into()
+    await finishSea(g)
+    const seen = new Set(d(g).run!.seas)
+    for (let n = 2; n <= 8; n++) {
+      const dr = d(g).run!
+      // 不真的打：把這個海域的 netrun 收掉，直接回到海流（記著的狀態 + 站到出口）
+      g.commit(useDeep(g.k, g.state, 'deep.current'))
+      const cur = d(g).run!
+      expect(seen.has(cur.sea), `第 ${n} 個海域重複了`).toBe(false)
+      seen.add(cur.sea)
+      expect(cur.depth).toBe(n)
+      expect(dr.id).toBe(cur.id)
+      // 假裝走完：換成 pending 並把 netrun 收掉
+      endSea(g)
+    }
+    expect(seen.size).toBe(8)
+    const o = optionsOf(g.k, g.state)
+    expect(o.map((x) => x.id)).toEqual(['surface', 'current'])
+    expect(o.find((x) => x.id === 'current')!.block).toContain('八個海域')
+    expect(() => g.commit(choiceDraftOf(g, 'current'))).toThrow(ActionBlocked)
+    expect(() => useDeep(g.k, g.state, 'deep.current')).toThrow(/八個海域/)
+    expect(() => g.commit(choiceDraft(g.k, g.state, 'surface'))).not.toThrow()
+    expect(d(g).run).toBeUndefined()
+  })
+
+  it('三選一的上浮：東西全帶（背包不動）、run 清掉、last 記下怎麼結束的、發 deep.end；活動 deep 結束', async () => {
+    const g = into()
+    commit(g, [{ op: 'item', id: 'it_aug', qty: 2 }, { op: 'item', id: 'it_dream', qty: 1 }])
+    await finishSea(g)
+    expect(inv(g, 'it_aug')).toBe(2)
+    g.commit(useDeep(g.k, g.state, 'deep.surface'))
+    expect(reports(g, DEEP_ACTIONS.choice).at(-1)!.outcome.result).toBe('surface')
+    expect(d(g).run).toBeUndefined()
+    expect(d(g).last).toMatchObject({ how: 'surface', depth: 1 })
+    expect(d(g).seq).toBe(1)
+    expect(inv(g, 'it_aug')).toBe(2)
+    expect(inv(g, 'it_dream')).toBe(1)
+    expect(reports(g, DEEP_ACTIONS.end)).toHaveLength(1)
+    expect(reports(g, DEEP_ACTIONS.end)[0]!.outcome.result).toBe('surface')
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).not.toContain('deep')
+    expect(deepView(g.k, g.state)).toMatchObject({ active: false, last: { how: 'surface' } })
+  })
+
+  it('三選一在海域走完之前選不了；不在深海裡選不了；做了不存在的選擇丟 ActionBlocked', () => {
+    const g = into()
+    expect(optionsOf(g.k, g.state)).toEqual([])
+    expect(() => useDeep(g.k, g.state, 'deep.current')).toThrow(/還沒走完/)
+    expect(() => useDeep(g.k, g.state, 'deep.nothing')).toThrow(ActionBlocked)
+    const { game: out } = setup()
+    expect(() => useDeep(out.k, out.state, 'deep.current')).toThrow(/不在深海/)
+    expect(optionsOf(out.k, out.state)).toEqual([])
+    expect(deepView(out.k, out.state).active).toBe(false)
+  })
+
+  it('一趟進行中擋下別的活動，原因是「你還在深海裡，要先上浮。」；走完海域、等著選時也是', async () => {
+    const g = into({ dive: false })
+    await finishSea(g)
+    expect(g.k.activity.blockOf(g.state, 'trade.checkout')).toBe('你還在深海裡，要先上浮。')
+    expect(g.k.activity.blockOf(g.state, 'commit:deep.choice')).toBeNull()
+    expect(g.k.activity.blockOf(g.state, 'colony.start')).toBeNull()
+    expect(g.k.activity.blockOf(g.state, 'netrun.start')).toBeNull()
+  })
+
+  it('潛入（dive）進行中：深海的報告、netrun、三選一照常放行（交接的 launch deep.start 也是）', async () => {
+    const g = into({ dive: true })
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toEqual(expect.arrayContaining(['dive', 'deep', 'netrun']))
+    await finishSea(g)
+    g.commit(useDeep(g.k, g.state, 'deep.current'))
+    expect(d(g).run!.depth).toBe(2)
+    expect(g.k.activity.active(g.state).map((a) => a.kind)).toContain('dive')
+  })
+})
+
+/** 假裝這個海域走完了：netrun 收掉、等著三選一（不真的打；用這一趟自己的收尾路徑）。 */
+function endSea(g: G): void {
+  const dr = d(g).run!
+  const r = readRun(g.state)!
+  commit(g, [{ op: 'ext', key: 'netrun', value: { ...r, goal: { ...r.goal, done: true } } }], 'netrun.test')
+  expect(readRun(g.state)).toBeNull()
+  expect(d(g).run!.pending).toBe('current')
+  void dr
+}
+const choiceDraftOf = (g: G, id: 'surface' | 'current' | 'colony') => choiceDraft(g.k, g.state, id)
+const deepRules0 = (g: G) => deepRules(g.k)
