@@ -360,7 +360,7 @@
 | `open` | 開鎖、開檔案庫、搜索 |
 | `cam_found_chance` | 走進一個夾著攝影臂或藏著針孔的地點（報告的 `location` 換到那裡）；`where` 帶 `district`、`block`、`facility` 與 `placed` 的 id。程式不自己擲被發現，交給範圍 `street` 的資料（[MEDIA](MEDIA.md) 2.2 節；暫定） |
 | `stage` | 委託副本的每個階段開始；壓力條跨過 60 |
-| `trace` | 內海有追蹤度的一趟（委託的內海段、沉船帶），追蹤度往上跨過 30、60、90 的那一刻各一次；`where` 照這一趟的 `where`，多帶 `trace`（30／60／90）。同一趟同一道門檻只發一次（⚠ 待實作（M6-trace-trigger）；使用者 2026-12-03） |
+| `trace` | 內海有追蹤度的一趟（委託的內海段、沉船帶），追蹤度往上跨過 30、60、90 的那一刻各一次；`where` 照這一趟的 `where`，多帶 `trace`（30／60／90）。同一趟同一道門檻只發一次（使用者 2026-12-03；M6-trace-trigger） |
 | `rest` | 短休、長休醒來 |
 | `deep_sea` | 深海：進一個海域（範圍 `net`；`where` 帶海域、海況，有流竄 AI 路過時多 `passing_ai: true`；CYBERSPACE 8.6 節） |
 | `colony` | 走進一個群落（範圍 `rogue_ai`；`where` 是 `{ axis, site }`，渡口是 `{ site, wall: true, ais }`；CYBERSPACE 8.6 節） |
@@ -400,7 +400,7 @@
 | 街頭 | `enter_block`、`walk`、`enter_bridge`、`enter_facility`、`transit_stop` | 12%、6%、25%、8%、6% | 2 小時 | 3 天 | 5 件 |
 | 要地 | `enter_floor`、`open`、`rest` | 25%、10%、20% | 1 小時 | 同一處 7 天 | — |
 | 子網與內海 | `enter_floor`、`open`、登入與登出 | 20%、10%、10% | 1 小時 | 3 天 | — |
-| 委託副本內 | `stage` | 每個階段 30%；壓力條 15% | 每個階段最多一件 | 同一件委託不重複 | — |
+| 委託副本內 | `stage`、`trace` | 每個階段 30%；壓力條 15%；追蹤度跨門檻 100%（條件由事件的 requires 把關；同一份報告同時有壓力條與 `trace` 時壓力條先擲，暫定） | 每個階段最多一件 | 同一件委託不重複 | — |
 | 契約指令 | `daily`、走到持約人那裡 | 4.5 節 | — | 2 天 | 佇列最多 3 條 |
 | 家園 | `home`、`rest`、`weekly` | 10%、20%、依帳單 | 6 小時 | 7 天 | 2 件 |
 | 成人事件 | 見 4.7 節 | 依觸發點 | 4 小時 | 5 天 | — |
