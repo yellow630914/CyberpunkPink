@@ -14,6 +14,7 @@ import { traceMod } from './tracemod'
 import { applyHot, digCounts, digPlan, digTraceStart, extraWhite, markTraps, markedTrapChanges, reviveDig, tintColor } from './dig'
 import { loginTriggers } from './common'
 import { entering, sinkRuleOf } from './sink'
+import { buildFixed, fixedBlock, fixedPlan, withFixed } from './fixed'
 
 /** 層的名字（資料的 layer 欄位）→ 給玩家看的。 */
 export const LAYER_NAME: Record<string, string> = { guest: '訪客層', staff: '員工層', control: '管理層', core: '核心層' }
@@ -52,6 +53,9 @@ export interface Parsed {
   affixes?: string[]
   /** 每一層各一份的密度（M4-curtain-fall：簾後館每一幕放的東西不一樣）：第 i 份只蓋掉那一層寫了的項目，沒寫的照區的規則表 */
   layerCounts?: Array<Partial<LayerCounts>>
+  /** 固定子網（M6-net-maps）：開的是哪一個 net_map；route 是前面接生成的路線（只有群落那個入口給；net_map 沒寫 route 就沒有路線） */
+  fixed?: string
+  route: boolean
 }
 
 /** 這一趟的設定：照格式讀；不合格的欄位寫成一條一句，讀得出來的照樣回傳（沒有問題時 problems 是空的）。 */
@@ -133,6 +137,11 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
     else p.push('affixes 要是詞條 id 的陣列（最多八個）。')
   }
   if (entry === 'dig' && !isText(s.site)) p.push('自己去挖的子網要寫 site（這座子網的鍵）。')
+  if (s.fixed !== undefined && !isText(s.fixed)) p.push('fixed 要是固定子網（net_map）的 id。')
+  if (s.route !== undefined && typeof s.route !== 'boolean') p.push('route 要是 true 或 false。')
+  if (s.route === true && s.fixed === undefined) p.push('route 只能和 fixed（固定子網）一起寫。')
+  if (s.fixed !== undefined && entry === 'dig') p.push('固定子網不能自己去挖。')
+  if (s.fixed !== undefined && objective && !['pass', 'clear'].includes(objective.kind as string)) p.push('固定子網的目標只能是 pass 或 clear（沒有生成的目標節點）。')
   let layerCounts: Array<Partial<LayerCounts>> | undefined
   if (s.layer_counts !== undefined) {
     if (!Array.isArray(s.layer_counts) || s.layer_counts.length > 8) p.push('layer_counts 要是每一層一份的陣列（最多八份）。')
@@ -151,6 +160,7 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
       ...(party ? { party } : {}), ...(encounter ? { encounter } : {}), ...(color ? { color } : {}), ...(isInt(s.seed) ? { seed: s.seed } : {}), trace: isInt(s.trace) ? s.trace : 0, fx,
       stealth: s.stealth === true, decisive: s.decisive === true, prepDone: s.prep_done === true,
       ...(isRecord(s.where) ? { where: clone(s.where) } : {}), ...(objective ? { objective } : {}), controls, ...(layerCounts ? { layerCounts } : {}),
+      ...(isText(s.fixed) ? { fixed: s.fixed } : {}), route: s.route === true,
     },
   }
 }
@@ -204,7 +214,7 @@ export function layerSpec(region: NetRegion, counts: LayerCounts, id: string, na
 /** 有幾個位階的點數（ENEMIES 第 13 節）；只有說明用。 */
 export const POINTS: Record<Rank, number> = { minion: 1, elite: 2.5, boss: 5 }
 
-interface Built {
+export interface Built {
   sheets: GenResult['sheet'][]
   net: NetExt
   /** 每一層的生成結果（找起點用） */
@@ -241,20 +251,31 @@ const randOf = (seed: number, mapId: string, what: string): (() => number) => se
 
 /** 生成每一層、決定每一個遭遇節點放誰（閘門前那一場最重；離入口越遠越重的取捨：只有守閘門的那一場用 encounter 的組合，其餘用一般的）、巡邏、看不到的陷阱。dig 是自己去挖的子網的計畫（詞條、設施類型）。 */
 /** 生成時問發起的功能：這一隻遭遇的敵人要不要蓋上別的欄位（掛點 netrun.foe_ref）。 */
-type RefHook = (info: { layer: number; sheet: string; node: string; guard: boolean; last: boolean; index: number; ranks: Rank[]; ref: UnitRef }) => Partial<UnitRef> | undefined
+export type RefHook = (info: { layer: number; sheet: string; node: string; guard: boolean; last: boolean; index: number; ranks: Rank[]; ref: UnitRef }) => Partial<UnitRef> | undefined
 
-function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: NetrunRules, seed: number, mapId: string, dig?: DigPlan, refHook?: RefHook): Built {
+/** 一張還沒有任何圖的網內資料（地圖實例的 ext.net）。 */
+export function newNet(region: NetRegion, grade: number, faction?: string): NetExt {
+  return {
+    region: region.id, grade, ...(faction ? { faction } : {}), dc: region.dc[grade - 1]!,
+    graph: {}, hidden: {}, safe_path: {}, foes: {}, rested: [],
+    traps: {}, patrols: [], controls: {}, keys: [], wiped: {}, used: {}, opened: [], backdoors: [],
+  }
+}
+
+/** 生成的層的 id 與最後一層的認法（固定子網前面接的路線：圖的 id 是 route_1……、每一層都有閘門接下一層）。 */
+export interface BuildOpts {
+  sheetId?: (i: number) => string
+  notLast?: boolean
+}
+
+export function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: NetrunRules, seed: number, mapId: string, dig?: DigPlan, refHook?: RefHook, opts: BuildOpts = {}): Built {
   const baseCounts = countsOf(region, kind)
   const noFoe = parsed.encounter !== undefined && parsed.encounter.length === 0
   const objective = objectiveOf(parsed)
   const goalAtLayer = objective ? goalLayer(parsed) : -1
   const sheets: GenResult['sheet'][] = []
   const results: GenResult[] = []
-  const net: NetExt = {
-    region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), dc: region.dc[parsed.grade - 1]!,
-    graph: {}, hidden: {}, safe_path: {}, foes: {}, rested: [],
-    traps: {}, patrols: [], controls: {}, keys: [], wiped: {}, used: {}, opened: [], backdoors: [],
-  }
+  const net = newNet(region, parsed.grade, parsed.faction)
   const refs: UnitRef[] = []
   let goalAt: Built['goalAt']
   // 要連到現實的控制節點：每一個一個名字不同的節點
@@ -266,8 +287,8 @@ function build(region: NetRegion, kind: RunKind, parsed: Parsed, rules: NetrunRu
     return name
   })
   parsed.layers.forEach((name, i) => {
-    const last = i === parsed.layers.length - 1
-    const sheetId = `l${i + 1}`
+    const last = !opts.notLast && i === parsed.layers.length - 1
+    const sheetId = opts.sheetId ? opts.sheetId(i) : `l${i + 1}`
     const label = layerLabel(name, i)
     const own = parsed.layerCounts?.[i]
     const layerCounts: LayerCounts = own ? { ...baseCounts, ...clone(own) } : baseCounts
@@ -394,16 +415,24 @@ export function startProblems(k: Kernel, state: GameState, parsedProblems: strin
 }
 
 /** 開始一趟：回傳要提交的報告（netrun.enter）。不成立丟 ActionBlocked，一條一句接起來。 */
-export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: unknown, origin: Origin): ReportDraft[] {
+export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unknown, origin: Origin): ReportDraft[] {
   const problems: string[] = []
   if (readRun(state)) problems.push('已經有一趟網內的行程在進行，先把它做完。')
+  // 固定子網（M6-net-maps）：setup.fixed 在就先補上 net_map 的區、等級、勢力、追蹤度與層的名字（setup 自己寫了的蓋過它）
+  const fixedIn = withFixed(k, rawIn)
+  const rawSetup = fixedIn.raw
+  problems.push(...fixedIn.problems)
   const { parsed, problems: bad } = parseSetup(rawSetup)
   problems.push(...startProblems(k, state, bad, parsed.party))
   const found = regionOf(k, parsed.region)
   if ('problem' in found) problems.push(found.problem)
   else if (!NET_MAP_KINDS.includes(found.region.map_kind)) problems.push(`這一區（${found.region.id}）的地圖種類 ${found.region.map_kind} 不是網內的地圖。`)
   if (parsed.entry === 'dig' && kind !== ACT_NET) problems.push('自己去挖的子網只能用 netrun 開，委託的階段不走這一條。')
+  const fixed = fixedIn.nm ? fixedPlan(k, fixedIn.nm, parsed) : null
+  if (fixed && 'problem' in fixed) problems.push(fixed.problem)
+  if (fixedIn.nm) problems.push(...fixedBlock(k, state, fixedIn.nm))
   if (problems.length || 'problem' in found) throw new ActionBlocked(problems.join(''))
+  const plan0 = fixed && !('problem' in fixed) ? fixed : null
   const rules = netrunRules(k)
 
   // 自己去挖、七天內再進去同一座：用留著的那一份（不重新生成）
@@ -426,7 +455,9 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
     }
     return merged
   }
-  const built = build(region, kind, genParsed, rules, seed, mapId, plan, refHook)
+  const built = plan0 ? buildFixed(k, { plan: plan0, region, kind, parsed, rules, seed, mapId, refHook }) : build(region, kind, genParsed, rules, seed, mapId, plan, refHook)
+  // 第一層用的區（固定子網前面接了路線時是路線的區；壓力條照它）
+  const firstRegion = plan0?.route ? plan0.route.region : region
   if (plan) {
     markTraps(plan, built.net)
     built.net.dig = plan.info
@@ -454,8 +485,10 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
   const near = parsed.fx.skip || parsed.fx.near_core ? nearGate(first, built.sheets[0]!) : undefined
   let opened: ReturnType<typeof openMap>
   try {
-    opened = openMap(k, state, { id: mapId, kind: region.map_kind, size: [region.size[0], region.size[1]], sheets: built.sheets }, {
+    opened = openMap(k, state, plan0 ? { id: mapId, kind: String(plan0.map.kind), size: plan0.size, sheets: built.sheets } : { id: mapId, kind: region.map_kind, size: [region.size[0], region.size[1]], sheets: built.sheets }, {
       owner: plan ? `${OWNER}:dig:${parsed.site}` : `${OWNER}:${id}`, sheet: built.sheets[0]!.id, ...(near ? { at: near } : {}), ext: { net: built.net }, seed, by: OWNER,
+      // 固定子網：這一份是哪一個地點、哪幾張是樓層（前面接的路線不算；W96）
+      ...(plan0 ? { place: { where: 'net' as const, id: plan0.nm.id, sheets: plan0.sheets.map((x) => x.id) } } : {}),
     })
   } catch (e) {
     throw new ActionBlocked(`這座網生成的地圖不合格（${(e as Error).message}）。`)
@@ -474,17 +507,17 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
   if (built.goalAt) goal.at = built.goalAt
   if (goal.kind === 'download' && goal.turns === undefined) goal.turns = rules.download_turns
   if (goal.kind === 'plant' && goal.turns === undefined) goal.turns = rules.plant_turns
-  const sinkRule = sinkRuleOf(region)
+  const sinkRule = sinkRuleOf(firstRegion)
   const run: NetRun = {
-    id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}),
+    id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
     peak: sinkRule ? 0 : Math.max(0, traceStart), entered: [],
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
-  const sink = sinkRule ? entering(k, state, run, region, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null
+  const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null
   if (sink) run.sink = sink.sink
   const changes: Change[] = [
-    { op: 'uid', advance: 1 }, ...(plan?.dropped ?? []), ...opened.changes, ...(plan ? markedTrapChanges(plan, built.net, opened.id) : []), ...(region.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: opened.id, set: traceStart } as Change] : []),
+    { op: 'uid', advance: 1 }, ...(plan?.dropped ?? []), ...opened.changes, ...(plan ? markedTrapChanges(plan, built.net, opened.id) : []), ...(firstRegion.pressure === 'trace' && k.meters.has(TRACE) ? [{ op: 'meter', kind: TRACE, key: opened.id, set: traceStart } as Change] : []),
     ...moverChanges({ map: opened.id }, built.net, built.net.patrols as Patrol[]), runChange(run), ...(sink?.changes ?? []),
   ]
   const notes: string[] = []
@@ -495,9 +528,9 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawSetup: u
   if (plan && plan.names.length !== parsed.layers.length) notes.push('這座網比一般的多一層。')
   if (sink) notes.push(...sink.lines)
   const label = layerLabel(genParsed.layers[0], 0)
-  const summary = `你潛進了「${region.name}」：${label}${genParsed.layers.length > 1 ? `（共 ${genParsed.layers.length} 層）` : ''}。${notes.join('')}`
+  const summary = `你潛進了「${plan0 ? plan0.nm.name : region.name}」：${label}${genParsed.layers.length > 1 ? `（共 ${genParsed.layers.length} 層）` : ''}。${notes.join('')}`
   return [{
-    kind: 'netrun', action: 'netrun.enter', location: { ...clone(state.location), subnet: { id: region.id, layer: 1 } }, ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [],
+    kind: 'netrun', action: 'netrun.enter', location: { ...clone(state.location), subnet: { id: plan0 ? plan0.nm.id : region.id, layer: 1 } }, ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [],
     changes, outcome: { result: 'entered', summary }, ...(notes.length ? { narration: { results: notes } } : {}), ...(sink?.beats.length ? { timeline: sink.beats } : {}), triggers: loginTriggers(k, state),
   }]
 }

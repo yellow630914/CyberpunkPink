@@ -3,7 +3,7 @@
 import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
 import { clone, modeOf } from '../../core'
 import type { NetRegion, NetRun } from './model'
-import { DEFAULT_REGIONS, NET_MODE } from './model'
+import { DEFAULT_REGIONS, NET_MODE, ROUTE_PREFIX } from './model'
 import { netrunRules, regionOf } from './rules'
 import { traceMod } from './tracemod'
 import { layerLabel, partyOf, setupOf } from './start'
@@ -37,14 +37,24 @@ export function loginTriggers(k: Pick<Kernel, 'activity'>, state: GameState): Re
 /** 一份網內的報告草稿（kind netrun；location 帶子網的 id 與第幾層）。 */
 export function draft(state: GameState, run: NetRun | null, action: string, result: string, summary: string, changes: Change[], extra: Partial<ReportDraft> = {}): ReportDraft {
   return {
-    kind: 'netrun', action, location: { ...clone(state.location), ...(run ? { subnet: { id: run.region, layer: run.layer + 1 } } : {}) }, ...(state.pc ? { actor: state.pc } : {}),
+    kind: 'netrun', action, location: { ...clone(state.location), ...(run ? { subnet: { id: run.fixed ?? run.region, layer: run.layer + 1 } } : {}) }, ...(state.pc ? { actor: state.pc } : {}),
     party: [], timeline: [], changes, outcome: { result, summary }, ...extra,
   }
 }
 
-/** 這一趟用的區：開始時整筆給的（run.setup.region 是物件）用它自己的，否則照 id 找資料與內建的（找不到退回內建的 subnet）。 */
+/** 固定子網前面接的生成路線上的一層（圖的 id 以 route_ 開頭）。 */
+export const isRouteSheet = (sheet: string | undefined): boolean => typeof sheet === 'string' && sheet.startsWith(ROUTE_PREFIX)
+
+/** 現在站在固定子網前面那段生成的路線上（W111；壓力條與遮蔽、檔案庫的表照路線的區，後面固定的那幾張照 net_map 的區）。 */
+export const onRoute = (run: Pick<NetRun, 'fixed' | 'layers' | 'layer'>): boolean => run.fixed !== undefined && isRouteSheet(run.layers[run.layer])
+
+/**
+ * 這一趟現在這一層用的區：開始時整筆給的（run.setup.region 是物件）用它自己的，否則照 id 找資料與內建的（找不到退回內建的 subnet）。
+ * 固定子網前面接的路線上，用路線的區（setup.route_region；壓力條照它：深海是沉溺）。
+ */
 export function runRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
-  const found = regionOf(k, run.setup.region !== undefined && typeof run.setup.region === 'object' ? run.setup.region : run.region)
+  const routeRegion = onRoute(run) && typeof run.setup.route_region === 'string' ? run.setup.route_region : undefined
+  const found = regionOf(k, routeRegion ?? (run.setup.region !== undefined && typeof run.setup.region === 'object' ? run.setup.region : run.region))
   return 'region' in found ? found.region : clone(DEFAULT_REGIONS.subnet!)
 }
 

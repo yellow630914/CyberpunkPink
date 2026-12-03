@@ -23,13 +23,14 @@
 // 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門）、descend、logout、lossOf、tickRun。
 
 import type { Feature, Kernel } from '../../core'
-import { isRecord, toMinutes } from '../../core'
+import { ContentError, isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
 import { onBattleEnd } from './fight'
 import { runSinkRule } from './sink'
 import { expireDraft } from './dig'
-import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
+import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
+import { answerNetMove, netMapProblems, netMapReadyProblems, netMapWarnings } from './fixed'
 import { startRun, setupOf } from './start'
 import { installWalk } from './walk'
 
@@ -37,7 +38,11 @@ export {
   ACT_FACE, ACT_NET, AFFIX_KEYS, AFFIX_KIND, DEFAULT_REGIONS, DEFAULT_RULES, EXT, FACILITY_KIND, NET_MODE, REGION_KIND, RULE_KIND, TRACE, affixFxProblems, affixProblems, encounterAfter, facilityProblems, gradeOf,
   netExt, nodeAt, readRun, regionProblems, ruleProblems,
 } from './model'
+export { NET_MAP_KIND, ROUTE_PREFIX } from './model'
 export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
+export { answerNetMove, buildFixed, fixedBlock, fixedPlan, fixedView, mapOfNet, netMapOf, netMapProblems, netMapReadyProblems, netMapWarnings, netMapsOf, routeLayerName, withFixed } from './fixed'
+export type { FixedPlan, FixedView, NetMapEntry, NetMapFoe, NetMapRoute } from './fixed'
+export { isRouteSheet, onRoute } from './common'
 export type { AffixFx, ArchiveRow, CloseOutcome, CloseReturn, ControlState, DigInfo, Fx, FoeNode, Goal, LayerCounts, LootEntry, NetAffix, NetExt, NetFacility, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind, TrapState } from './model'
 export { backdoorClears, combineFx, digOwner, expireDraft, expired, hostilityStart, isDigRun, keptOf, rollAffixes } from './dig'
 export { DEFAULT_TRAP, OBJECTIVE_KINDS } from './model'
@@ -72,6 +77,8 @@ export const netrunFeature: Feature = {
     // 自己去挖的子網（M3-netrun-dig）：設施類型（層數與名字）與詞條（封閉的鍵）
     k.content.defineKind({ kind: FACILITY_KIND, owner: OWNER, overridable: true, validate: facilityProblems })
     k.content.defineKind({ kind: AFFIX_KIND, owner: OWNER, overridable: true, validate: affixProblems })
+    // 固定子網（M6-net-maps）：手畫的網內地圖，不 overridable
+    k.content.defineKind({ kind: NET_MAP_KIND, owner: OWNER, validate: (e) => netMapProblems(k, e as unknown as Record<string, unknown>) })
 
     // 追蹤度：一座子網一條（鍵是這一趟的地圖實例），往下一層不歸零。AI 與玩家要的效果只在這個功能的行程進行中時收；連動讓這一段的上升減半（trace_half）只管效果進來的量
     k.meters.define({
@@ -132,6 +139,10 @@ export const netrunFeature: Feature = {
     // 一份報告套用之後：門檻、通過、被定位、全員拔線之後的收尾
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
 
+    // 導演宣告的掛點：事件的 move { net: <固定子網 id> }（只認名字與格式，不 import director；W101、W111）
+    const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
+    onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerNetMove(k, move)) as never)
+
     // 時間過了：自己去挖的子網留著超過 keep_days 天的清掉（下次再進去重新生成）
     k.hooks.on('time.passed', OWNER, ({ state, to }) => {
       const last = state.reports[state.reports.length - 1]
@@ -140,5 +151,14 @@ export const netrunFeature: Feature = {
       return d ? [d] : undefined
     })
   },
+
+  // 載入之後的檢查：固定子網（net_map）查別的內容（區、地圖、群落、敵人的單位來源）
+  ready(kernel) {
+    const problems = netMapReadyProblems(kernel as Kernel)
+    if (problems.length) throw new ContentError(problems)
+  },
+
+  // 內容警告：要地的 subnet 要對得上一個固定子網
+  warnings: (kernel) => netMapWarnings(kernel as Kernel),
 }
 

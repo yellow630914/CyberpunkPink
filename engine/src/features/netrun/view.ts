@@ -5,6 +5,8 @@ import type { GameState, GridUse, Kernel } from '../../core'
 import { meterOf, sightOf } from '../../core'
 import { layerName, runRegion } from './common'
 import { controlsTaken, logoutBlock, logoutNote } from './close'
+import type { FixedView } from './fixed'
+import { fixedView } from './fixed'
 import { isDigRun } from './dig'
 import type { LootEntry, NetRun, Pressure } from './model'
 import { TRACE, netExt, readRun } from './model'
@@ -58,6 +60,8 @@ export interface NetrunView {
   logout: { block: string | null; note: string | null }
   /** 自己去挖的子網：鍵、設施類型、擲到的詞條（名字）、留了後門的層（名字）、進去過幾次。不是自己去挖的是 null */
   dig: { site: string; facility: string; affixes: Array<{ id: string; name: string }>; backdoors: string[]; visits: number } | null
+  /** 固定子網（M6-net-maps）：net_map 的名字、在路線上還剩幾層（route、routeLeft）、在固定的第幾張／共幾張（floor、floors）、一句話（text）；不是固定子網是 null */
+  fixed: FixedView | null
 }
 
 const GOAL_TEXT = (run: NetRun): string => {
@@ -127,6 +131,7 @@ export function netrunView(k: Kernel, state: GameState): NetrunView | null {
     keys: net.keys.length,
     controls: controlsTaken(net),
     logout: { block: logoutBlock(state) ?? unplugBlock(k, state), note: logoutNote(run) },
+    fixed: fixedView(k, run),
     dig: net.dig && isDigRun(run)
       ? {
           site: net.dig.site, facility: net.dig.facility, visits: net.dig.visits,

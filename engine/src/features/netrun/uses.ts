@@ -3,12 +3,13 @@
 // 規格：CYBERSPACE 8.1 節（節點表：閘門、休息點；「探索不算脫離戰鬥」）；dev/adr/0018 N5、N6、N23；dev/work/M3-netrun.md 要做的第 7、8 項、dev/work/M3-netrun-nodes.md。
 
 import type { Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, ReportDraft } from '../../core'
-import { ActionBlocked, Sheet, clone, gridHere, instanceDef, sightOf } from '../../core'
-import { draft, runRegion } from './common'
+import { ActionBlocked, Sheet, clone, gridHere, instanceDef, isRecord, sightOf } from '../../core'
+import { draft, onRoute, runRegion } from './common'
 import { backdoorDraft, backdoorUse } from './dig'
 import { fightDraft, foeNeighbours, foeNodeOf, sneakDraft } from './fight'
 import type { NetExt, NetRun } from './model'
-import { ACT_FACE, netExt, nodeAt, readRun, runChange } from './model'
+import { ACT_FACE, TRACE, isInt, netExt, nodeAt, readRun, runChange } from './model'
+import { exitWithoutGate } from './fixed'
 import { doNodeUse, gateDraft, gateExtras, nodeUsesOf, wipeDraft, wipeUse } from './nodes'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
 import { netrunRules } from './rules'
@@ -62,6 +63,14 @@ export const gateDc = (k: Kernel, net: NetExt): number => net.dc + (net.t30 ? ne
 export function usesOfMarker(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
   // 區的主人自己處理的標記（region.handled；例：迷宮館的寶箱與機關）：這裡不列
   if (runRegion(k, run).handled?.includes(marker.mark)) return []
+  // 固定子網的最後一張沒有閘門（只有一個房間之類）：保證的路的盡頭那一個節點就是出口，走到那一點才能通過
+  if (marker.mark !== 'g' && exitWithoutGate(run, net.graph[sheetId], net.safe_path[sheetId], marker.at)) {
+    return [{ id: 'pass', name: '通過出口', block: gateBlock(state, run, net, sheetId) }, ...markerUses(k, state, run, net, sheetId, marker)]
+  }
+  return markerUses(k, state, run, net, sheetId, marker)
+}
+
+function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
   switch (marker.mark) {
     case 'g':
       return [
@@ -209,19 +218,28 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
   }
   const nextRun: NetRun = { ...clone(run), layer: run.layer + 1 }
   // 沉溺區：進一層每個人加沉溺（W56 的數字在區的規則表）、這一層開始的 lock 檢定
-  const region = runRegion(k, run)
+  // 固定子網前面接的路線：進下一層用下一層的區（路線的區是沉溺、固定的那幾張是追蹤度之類）
+  const region = runRegion(k, nextRun)
   const rule = sinkRuleOf(region)
   const sink = rule ? entering(k, state, nextRun, region, rule, run.layer + 1, sinkRunOf(run), partyOf(state)) : null
   if (sink) nextRun.sink = sink.sink
+  // 從路線走進固定的第一張、而且那一區有追蹤度：追蹤度從 net_map 的起始值起算（路線那一段是沉溺，沒有開量表）
+  const leavingRoute = run.fixed !== undefined && onRoute(run) && !onRoute(nextRun)
+  const startTrace = leavingRoute && region.pressure === 'trace' && k.meters.has(TRACE)
+    ? [{ op: 'meter', kind: TRACE, key: run.map, set: (isInt(run.setup.trace) ? run.setup.trace : 0) + fxTrace(run) } as Change]
+    : []
   const changes: Change[] = [
     { op: 'map.sheet', map: run.map, sheet: nextId, seen: rows.map((r) => r.join('')) },
     { op: 'map.at', to: { map: run.map, sheet: nextId, x: entry.at[0], y: entry.at[1] } },
     runChange(nextRun),
+    ...startTrace,
     ...(sink?.changes ?? []),
   ]
   const summary = rule ? `穿過閘門，到了${def.name}。${sink!.lines.join('')}` : `穿過閘門，到了${def.name}。追蹤度沒有歸零。`
   return draft(state, nextRun, 'netrun.descend', 'descend', summary, changes, sink?.beats.length ? { timeline: sink.beats } : {})
 }
+
+const fxTrace = (run: NetRun): number => (isRecord(run.setup.fx) && isInt(run.setup.fx.trace_start) ? run.setup.fx.trace_start : 0)
 
 /** 這一趟要是被問「現在是委託的階段嗎」（畫面提醒登出會撤退）。 */
 export const isFace = (run: NetRun): boolean => run.kind === ACT_FACE

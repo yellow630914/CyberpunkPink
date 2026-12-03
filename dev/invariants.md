@@ -1443,3 +1443,18 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1085 | **`pursuit: false`**：追蹤度照漲、`t30`／`t60` 照記、閘門 DC +2 照舊；不加巡邏、不發增援（戰鬥 `origin.ext.net.reinforce` 是空的、帶 `pursuit: false`）、不發 `netrun.pressure` 報告與觸發點、不定位；沒寫 `pursuit` 的區一切照舊 | CYBERSPACE 8.5；W56 | `M6-netrun-sink`「pursuit: false」各條 |
 | 1086 | **`unplug_trace`**：照現在的追蹤度找第一列（`max` 大於等於）；沒寫 `dc` 照常；`blocked` 不能拔（只能走到安全點）；有 `dc` 的每個人過介面或意志（取加值高的）；沒過的人感載 +`load`（不超過容量）、沉溺 +`sink`，算一個探索回合、不鎖這一層（下一回合再試） | CYBERSPACE 8.5；W58 | `M6-netrun-sink`「拔線表 unplug_trace」各條 |
 | 1087 | **給畫面的、`trace` 區不變**：`netrunView` 多 `pressure`、`sink`（每人 `{ id, name, value, over100, dc }`，超過 100 給 `over100`）、`unplug { dc, block }`（`dc` 最高 25）；`logout.block` 帶拔線的原因；追蹤度的區 `sink` 是空陣列、run 沒有 `sink` 這一份、沉溺不動、戰鬥不被 `sink.before` 影響；M3、B02x、迷宮、簾後館的舊測試全部原樣過 | W56 | `M6-netrun-sink`「別的區不受影響」；`M3-netrun*`、`M3-maze*`、`M4-curtain*` |
+
+## M6-net-maps（dev/work/M6-net-maps.md；DATA 14.4 節；CYBERSPACE 8.10 節；dev/adr/0021 W97、W110～W112；測試 `engine/tests/features/M6-net-maps.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1227 | **固定的那幾張的版面逐格等於資料**：`setup.fixed` 開出來的實例，固定的每一張的 `layout` 與 `net_map.map` 的那一張一樣（開的時候只補一個欄位：圖沒寫 `sight` 時補區的視野）；只有實例上的格子補丁會變；節點圖與保證的路由 `analyzeNetSheet` 從版面導出（同一份版面永遠同一個結果） | W110 | `M6-net-maps`「兩張照資料的版面」「節點圖從版面導出」 |
+| 1228 | **`place.sheets` 只列固定的那幾張、不含路線**：`{ where: 'net', id: <net_map id>, sheets }`；在路線上（`route_` 開頭的層）`placeOf` 是 null、任務點不成立；到固定的第一張才是第 1 層；路線的層不算在樓層裡 | W96、W111 | `M6-net-maps`「路線 2 層」「一路走到固定的第一張」 |
+| 1229 | **同一份資料、同一個種子開出來一樣**：固定的那幾張的敵人（寫死的原樣、沒寫的由種子抽）、路線的生成、整份狀態雜湊；`setup.seed` 寫了就跨世界種子一樣 | W112 | `M6-net-maps`「同一份資料、同一個種子」「存檔與決定性」 |
+| 1230 | **敵人**：`net_map.foes` 寫了的遭遇點原樣放（`gate: true` 才守閘門）；沒寫的照這一區這一級的一般遭遇抽；這一張有閘門而且資料沒指定守閘門的，沒寫的裡離入口最遠的那一場守閘門（`gate: true`；組合照守閘門的，最後一張照首領戰的）；`setup.encounter: []` 對固定的那幾張不起作用 | W112；CYBERSPACE 8.10 | `M6-net-maps`「寫了 foes 的 f 照資料」 |
+| 1231 | **固定的那幾張沒有的東西**：不放巡邏（含追蹤度到 30 的增援也只加在路線的層）、沒有藏起來的東西（`hidden` 空的）、每個控制節點都是空的（不連到現實）；版面上畫了的警報碎片與迴圈碎片（w、o）是看得到的陷阱，踩上去照一般的規則（不用先察覺）、踩過的失效 | W112 | `M6-net-maps`「節點圖從版面導出」「看得到的陷阱」 |
+| 1232 | **每次進去都重開**：離開（登出、通過、拔線、戰敗）關掉實例，再進去是全新的一份（踩過的陷阱、打過的敵人、檔案庫都回來）；劇情的進度只靠任務點的旗標 | W98、W112 | `M6-net-maps`「每次進去都重開」「固定子網只有一張」 |
+| 1233 | **前面接的路線**：`setup.route` 與 `net_map.route` 都有才接；路線的層用 `route.region` 生成（圖的 id `route_1`……、每層有閘門）；路線上的壓力條、遮蔽、檔案庫的表照路線的區（`runRegion` 認 `route_` 開頭的層；`setup.route_region`），走進固定的第一張換成 `net_map.region`、追蹤度區才從 `net_map.trace` 起算；整張網一個 DC（`net_map.region` 的） | W111；CYBERSPACE 8.10 | `M6-net-maps`「一路走到固定的第一張」 |
+| 1234 | **三個入口與開不成**：事件 `move { net }` 認固定子網（寫 `floor`、`at` 是一句原因、不是固定子網不回答）；潛網點 `{ fixed }` 由 dive 原樣交過來；群落發 `launch { fixed, route: true }`；`requires` 不成立丟 `ActionBlocked`、句子是條件的說明、狀態不變；`fixed` 查不到、`entry: 'dig'`、目標不是 `pass`／`clear` 都擋下 | W111；DATA 14.4 | `M6-net-maps`「入口」三組「requires」 |
+| 1235 | **載入檢查**：欄位錯在哪一筆哪一欄；`region`、`route.region`、`route.from`（有 `colony` 的 `net_site`）、`map` 查得到；地圖 `kind` 是網內的、每一張過 `fixedNetProblems`（句子前面帶 `net_map/<id>：`）、圖的 id 不以 `route_` 開頭、除了最後一張都有 `g`、路線加固定最多 8 層；`foes` 的圖與 `f` 在地圖上、單位來源有人提供、`gate` 只能在有閘門的圖；不是 overridable | W110、W111 | `M6-net-maps`「載入檢查」六條 |
+| 1236 | **只有一個房間、沒有閘門的最後一張**：保證的路的盡頭那個節點（沒有 `g` 時離入口最遠的非陷阱節點；只有入口時是入口）列「通過出口」，通過以 `done` 收掉；有閘門的圖不多列；沒寫 `fixed` 的 netrun 不受影響（`run.fixed`、`place`、`view.fixed` 都沒有，報告的子網 id 是區的 id） | W110 | `M6-net-maps`「固定子網只有一張」「沒有 fixed 的 netrun 照舊」 |

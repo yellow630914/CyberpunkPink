@@ -22,6 +22,9 @@ export const RULE_KIND = 'netrun_rule'
 export const FACILITY_KIND = 'net_facility'
 export const AFFIX_KIND = 'net_affix'
 export const TRACE = 'trace'
+/** 固定子網（M6-net-maps）：內容種類 net_map；前面接的生成路線那幾層的圖 id 用這個開頭（固定的圖不能用） */
+export const NET_MAP_KIND = 'net_map'
+export const ROUTE_PREFIX = 'route_'
 /** 網內的戰場（核心的 battle_mode）。 */
 export const NET_MODE = 'net'
 
@@ -328,6 +331,8 @@ export interface NetRun {
   region: string
   grade: number
   faction?: string
+  /** 固定子網（M6-net-maps）：這一趟開的是哪一個 net_map；沒寫是生成的 */
+  fixed?: string
   /** 這一趟的地圖實例（追蹤度的鍵） */
   map: string
   /** 每一層的圖的 id，由淺到深 */

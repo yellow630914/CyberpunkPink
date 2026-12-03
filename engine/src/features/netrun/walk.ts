@@ -5,7 +5,7 @@
 
 import type { GameState, GridCtx, GridEffect, Kernel, ReportTrigger } from '../../core'
 import { clone, isNetMapKind, pointKey, valveAllows } from '../../core'
-import { layerName } from './common'
+import { isRouteSheet, layerName } from './common'
 import type { NetRun } from './model'
 import { ACT_NET, netExt, nodeAt, readRun } from './model'
 import { advanceRound, newOut, onGoalCell, patrolFight, revealTraps, springTrap, workChanges, workOf } from './rounds'
@@ -41,7 +41,9 @@ export function installWalk(k: Kernel, owner: string): void {
     if (run.kind === ACT_NET && !w.run.entered.includes(ctx.at.sheet)) {
       w.run.entered.push(ctx.at.sheet)
       w.runDirty = true
-      triggers.push({ point: 'enter_floor', where: { ...(typeof run.setup.where === 'object' && run.setup.where ? (clone(run.setup.where) as Record<string, unknown>) : { face: 'net', region: run.region }), layer: layerName({ ...run, layer: run.layers.indexOf(ctx.at.sheet) }) } })
+      // 固定子網的那幾張多帶 net（net_map 的 id）與 floor（圖的 id）；前面接的路線照原本的寫法
+      const fixedHere = run.fixed !== undefined && !isRouteSheet(ctx.at.sheet) ? { net: run.fixed, floor: ctx.at.sheet } : {}
+      triggers.push({ point: 'enter_floor', where: { ...(typeof run.setup.where === 'object' && run.setup.where ? (clone(run.setup.where) as Record<string, unknown>) : { face: 'net', region: run.region }), ...fixedHere, layer: layerName({ ...run, layer: run.layers.indexOf(ctx.at.sheet) }) } })
     }
     // 走過一次就斷的鏈路：走過之後改成牆
     if (ctx.sheet.kindAt(ctx.at.x, ctx.at.y) === 'net_bridge') {

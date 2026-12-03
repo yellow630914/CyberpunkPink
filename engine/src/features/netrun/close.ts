@@ -6,7 +6,7 @@
 
 import type { ActivityEndReturn, Change, GameState, Kernel, Origin, Report, ReportDraft } from '../../core'
 import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand } from '../../core'
-import { draft, layerName, runRegion } from './common'
+import { draft, isRouteSheet, layerName, runRegion } from './common'
 import { digLeave } from './dig'
 import type { CloseOutcome, HackedAnswer, LootEntry, NetExt, NetRun, Patrol } from './model'
 import { ACT_FACE, ACT_NET, EXT, NET_MODE, TRACE, netExt, netExtChange, nodeAt, readRun, runChange } from './model'
@@ -133,6 +133,8 @@ function morePatrols(k: Kernel, state: GameState, run: NetRun, net: NetExt): Pat
     const sheet = run.layers[i]!
     const graph = net.graph[sheet]
     if (!graph) continue
+    // 固定子網的那幾張不放巡邏（W112）；前面接的路線照一般的
+    if (run.fixed !== undefined && !isRouteSheet(sheet)) continue
     const here = i === run.layer && at ? nodeAt(net, sheet, at)?.id : undefined
     const name = parsed.layers[i]
     for (let n = 0; n < rules.patrol_t1; n++) {
