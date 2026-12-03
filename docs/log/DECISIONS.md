@@ -423,6 +423,7 @@
 - 2026-12-02｜實作同步：6.3 補 `murmur` 是 `whisper` 的別名、滅火的議題類型 `douse`（原本 `firefight`）；9.1 補開場表的套用順序、目前能寫的連動鍵、`pr_generic`、預設回合數；新增 9.1a 紀錄的來源資料 `record` 欄位（暫定）
 - 2026-12-02｜第 11 節素材與片的樣本補欄位：素材加 `view`（七種視角）、`uses_left`、`made_day`（原本只有 `age_weeks`），片加 `views`、`uses_left`、`made_day`；寫明 `stream_template` 只管活動直播，時段直播由程式照 MEDIA 1.3 節算、不用模板（欄位名暫定）
 - 2026-12-03｜實作同步（M5 收尾修正批）：第 13 節 `Base.store` 改成引擎的形狀；`rest_rule` 三鍵搬到 `home_rule`（舊資料有警告）；`Actor.conditions` 的 `busy` 加 `by`、`note`；文字槽 `limits` 可以是函式、`lines` 最少 0；補 `HomeState.depot`、`BillLine.detail`、`bills.writeoff`、`roster_reliability`、`FallView.house` 與一批 view 欄位。
+- 2026-12-03｜新增第 14 節「任務線」（M6 開工前的設計書缺口）：`quest`／`story_rule`／`counter` 三種內容、七種開頭、任務點的欄位與 `at.where` 的解析、條件與期限、結果與報酬、旗標命名、劇情計數器與傳奇終幕選版、存檔形狀（`state.ext.quest`）、日誌與牆報的視圖、載入驗證與樣本；以 STORY_QUESTS 第 10 節為底、對照 QUESTS 與 BOND_QUESTS 實際用到的欄位補齊。
 
 ### BALANCE.md
 
@@ -598,6 +599,7 @@
 - 2026-11-24｜5.1 節加：好感滿且首領欠大人情時，可換一件該勢力牌子的未登錄零件（最高 IV，每個勢力一次）。
 
 ### STORY_QUESTS.md
+- 2026-12-03｜M6 任務線設計書（資料格式在 DATA 第 14 節）：1.1 節的 `intimacy` 統一成 `affinity`、`kind` 補 `commission`、`start.kind` 補 `bond`（BOND_QUESTS 的第 1 步）；任務線的旗標寫全名、不套系列的 `s:` 命名空間；傳奇終幕選版的機制（進入副本入口時讀計數器、`variants`、撤退重選）與計數器的夾值、AI 不能改，都寫進 DATA 14.8、14.9 節。起始值、單次上限、傳奇的 `end_` 前綴、進場前是否預告、日誌顯示地點、不設放棄與上限為暫定，待使用者確認。
 - 2026-11-21｜真白被帶走之後的三十天救援列為第 5 個期限（⏳）
 
 - 2026-11-16｜主線先不定：結構改成許多小線推動劇情計數器、後期由傳奇讀計數器收尾；原本的六條主線（畢業、牆、契約、那場爆炸、母帶、九號塔）降為附錄素材。
