@@ -366,7 +366,7 @@
 | `deep_sea` | 深海：進一個海域（範圍 `net`；`where` 帶海域、海況，有流竄 AI 路過時多 `passing_ai: true`；CYBERSPACE 8.6 節） |
 | `colony` | 走進一個群落（範圍 `rogue_ai`；`where` 是 `{ axis, site }`，渡口是 `{ site, wall: true, ais }`；CYBERSPACE 8.6 節） |
 | `colony_ai` | 在渡口和一位流竄 AI 搭話（範圍 `rogue_ai`；`where` 是 `{ site, rogue }`） |
-| `colony_stall` | 在渡口看攤子（範圍 `rogue_ai`；`where` 是 `{ site }`）。⚠ 範圍 `rogue_ai` 收這三個觸發點的資料待 M6-data-rules |
+| `colony_stall` | 在渡口看攤子（範圍 `rogue_ai`；`where` 是 `{ site }`）。範圍 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點 |
 | `work` | 打工每做完一班（在自己的店工作也帶，`where.own_shop` 是店的種類） |
 | `shop_trouble` | 店面營收大失敗的那一週，帳單結算之後（範圍是家園，4.6 節；M5-shop，暫定） |
 | `sleep_out` | 露宿醒來（算街頭範圍，機率 25%） |
