@@ -62,10 +62,16 @@ export interface Scope {
   events_as: Record<string, string>
 }
 
+/**
+ * where 的一個值（M6-data-seams 第 3 項）：字串、數字或 true／false。觸發點帶的值照同樣的規則比（數字 2 對得上 '2'、true 對得上 'true'）：
+ * 兩邊都換成字串再比，所以資料寫 `passing_ai: true` 或 `depth: 2` 都比得到觸發點的布林與數字。
+ */
+export type WhereValue = string | number | boolean
+
 export interface EventEntry extends ContentEntry {
   scope: string
   triggers: string[]
-  where?: Record<string, string | string[]>
+  where?: Record<string, WhereValue | WhereValue[]>
   when?: { time?: string[]; weekday?: number[] }
   requires?: Condition | Condition[]
   weight?: number
@@ -218,7 +224,7 @@ export function eventProblems(k: Cx, e: Record<string, unknown>): string[] {
   if (!(isTextList(e.triggers) && e.triggers.length > 0)) p.push('triggers 要是觸發點的陣列（至少一個）')
   if (e.where !== undefined) {
     if (!isRecord(e.where)) p.push('where 要是 { 鍵: 值或值的陣列 }')
-    else for (const [key, v] of Object.entries(e.where)) if (!(isText(v) || (isTextList(v) && v.length > 0))) p.push(`where.${key} 要是字串或字串的陣列`)
+    else for (const [key, v] of Object.entries(e.where)) if (!(isWhereValue(v) || (Array.isArray(v) && v.length > 0 && v.every(isWhereValue)))) p.push(`where.${key} 要是字串、數字、true／false，或它們的陣列`)
   }
   if (e.when !== undefined) {
     if (!isRecord(e.when)) p.push('when 要是 { time?, weekday? }')
@@ -368,16 +374,25 @@ export const cityBlockingToday = (d: DirectorState, day: number): number => (d.c
 
 const condCtx = (k: Pick<Kernel, 'stats' | 'timeRules'>, state: GameState): ConditionCtx => ({ state, stats: k.stats, timeRules: k.timeRules })
 
-/** where 的每一個鍵對觸發點的 where 與 state.location（陣列是任一個）；鍵寫複數（blocks）時也認單數（block）。 */
+/** where 的一個值合不合格：非空字串、有限的數字、true／false。 */
+export const isWhereValue = (v: unknown): v is WhereValue => isText(v) || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
+
+/** 比 where 用的寫法：字串原樣，數字與布林換成字串（2 → '2'、true → 'true'）；別的（物件、null）比不到。 */
+const whereKey = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' && Number.isFinite(v) ? String(v) : typeof v === 'boolean' ? String(v) : null)
+
+/**
+ * where 的每一個鍵對觸發點的 where 與 state.location（陣列是任一個）；鍵寫複數（blocks）時也認單數（block）。
+ * 值換成字串再比（whereKey）：資料寫 true 比得到觸發點的 true，也比得到 'true'；寫 2 比得到 2 與 '2'。
+ */
 export function matchesWhere(where: EventEntry['where'], trigger: Record<string, unknown> | undefined, location: Record<string, unknown>): boolean {
   if (!where) return true
   for (const [key, want] of Object.entries(where)) {
     const pick = (src: Record<string, unknown> | undefined): unknown => src?.[key] ?? (key.endsWith('s') ? src?.[key.slice(0, -1)] : undefined)
     const actual = pick(trigger) ?? pick(location)
     if (actual === undefined || actual === null) return false
-    const wants = Array.isArray(want) ? want : [want]
-    const actuals = Array.isArray(actual) ? actual : [actual]
-    if (!actuals.some((a) => wants.includes(a as string))) return false
+    const wants = (Array.isArray(want) ? want : [want]).map(whereKey)
+    const actuals = (Array.isArray(actual) ? actual : [actual]).map(whereKey).filter((a): a is string => a !== null)
+    if (!actuals.some((a) => wants.includes(a))) return false
   }
   return true
 }

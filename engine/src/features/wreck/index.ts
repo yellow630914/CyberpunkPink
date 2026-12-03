@@ -105,15 +105,28 @@ export const wreckFeature: Feature = {
     const reef = reefRules(k)
     const wreck = wreckRules(k)
     const effectOf = (kind: unknown): boolean => typeof kind === 'string' && k.effects.has(kind)
-    reef.events.forEach((ev, i) => {
-      for (const e of [...(ev.effects ?? []), ...(ev.fail?.effects ?? [])]) if (!effectOf(e.kind)) problems.push(`${REEF_RULE_KIND}：events[${i}] 的效果 ${String(e.kind)} 沒有人登記`)
-    })
-    wreck.ship.debris.forEach((row, i) => {
-      for (const e of row.give) if (!effectOf(e.kind)) problems.push(`${WRECK_RULE_KIND}：ship.debris[${i}] 的效果 ${String(e.kind)} 沒有人登記`)
-    })
+    // 效果沒有人登記（M6-data-seams 第 7 項）：執行時本來就略過（util.ts 的 resolveEffects、netrun 的檔案庫表）。
+    // 只有資料自己寫的那一欄才算錯（「reef_rule/default：」開頭，指得到是哪一筆；testkit 的 worldFor 據此整筆濾掉）；
+    // 預設寫的（例：拿掉 security 之後預設的過礁事件用到 hostility）照樣載得起來，那一筆效果到時候略過。
+    const raw = (kind: string): Record<string, unknown> | undefined => (k.content.hasKind(kind) ? k.content.get<ContentEntry & Record<string, unknown>>(kind, 'default') : undefined)
+    const reefRaw = raw(REEF_RULE_KIND)
+    const wreckRaw = raw(WRECK_RULE_KIND)
+    const reefAt = `${REEF_RULE_KIND}/default`
+    const wreckAt = `${WRECK_RULE_KIND}/default`
+    if (reefRaw?.events !== undefined) {
+      reef.events.forEach((ev, i) => {
+        for (const e of [...(ev.effects ?? []), ...(ev.fail?.effects ?? [])]) if (!effectOf(e.kind)) problems.push(`${reefAt}：events[${i}] 的效果 ${String(e.kind)} 沒有人登記`)
+      })
+    }
+    const ship = wreckRaw?.ship
+    if (ship !== null && typeof ship === 'object' && (ship as Record<string, unknown>).debris !== undefined) {
+      wreck.ship.debris.forEach((row, i) => {
+        for (const e of row.give) if (!effectOf(e.kind)) problems.push(`${wreckAt}：ship.debris[${i}] 的效果 ${String(e.kind)} 沒有人登記`)
+      })
+    }
     if (k.content.hasKind('item')) {
-      for (const d of wreck.ship.drop) if (!k.content.has('item', d.item)) problems.push(`${WRECK_RULE_KIND}：ship.drop 的物品 ${d.item} 不在內容裡`)
-      for (const id of wreck.ship.big) if (!k.content.has('item', id)) problems.push(`${WRECK_RULE_KIND}：ship.big 的物品 ${id} 不在內容裡`)
+      for (const d of wreck.ship.drop) if (!k.content.has('item', d.item)) problems.push(`${wreckAt}：ship.drop 的物品 ${d.item} 不在內容裡`)
+      for (const id of wreck.ship.big) if (!k.content.has('item', id)) problems.push(`${wreckAt}：ship.big 的物品 ${id} 不在內容裡`)
     }
     if (problems.length) throw new ContentError(problems)
   },

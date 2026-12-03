@@ -40,9 +40,9 @@ export { runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
 export {
   CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND,
-  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, emptyDirector, eligibleEvents, eventRules, eventWeight, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
+  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
 } from './model'
-export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded } from './model'
+export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded, WhereValue } from './model'
 export { EVENT_SEED } from './seed'
 export type { EventLike } from './pool'
 export { SEAM_KINDS } from './seams'

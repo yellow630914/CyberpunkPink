@@ -250,7 +250,7 @@ export const DEFAULT_DEEP: DeepRules = {
   down_sink: 2,
   habit_days: 7,
   colony_sink: 50,
-  dream_foe: 'en_deep_dream',
+  dream_foe: 'en_deep_drift',
   bosses: { whale: [], vortex: [] },
   states: DEFAULT_STATES,
   sediment: DEFAULT_SEDIMENT,

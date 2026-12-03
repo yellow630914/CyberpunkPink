@@ -312,6 +312,12 @@ export function testWorld(): ContentPack {
 export const TEST_WORLD: ContentPack = testWorld()
 
 /**
+ * 問題句指到的那一筆：開頭是「種類/id：」，或「種類/id.欄位…：」「種類/id[…]…：」（例：npc_life/nl_poached.requires[0]：…）。
+ * M6-data-seams：後兩種也認，資料的規則表與內容裡條件、效果的問題（功能沒裝、引用斷掉）才濾得掉。
+ */
+const ENTRY_LINE = /^([a-z0-9_]+)\/([A-Za-z0-9_]+)(?:[.[][^：]*)?：/
+
+/**
  * 拿掉某些功能之後的假世界：「沒有人定義的內容種類」整個濾掉；再把「引用的東西跟著不見」的那幾筆濾掉（例：拿掉 world，引用街區的路線與商店）。
  * 其餘照載。回傳濾完的包、被濾掉的種類與被濾掉的幾筆（`種類/id`；測試可以看拿掉一個功能濾掉了什麼）。
  */
@@ -331,7 +337,7 @@ export function worldFor(features: Feature[], pack: ContentPack = testWorld()): 
   // 格式不合的筆（例：它的效果由被拿掉的功能註冊）：整筆濾掉
   for (const kind of Object.keys(content)) {
     for (const p of known.validate(kind, content[kind])) {
-      const m = /^([a-z0-9_]+)\/([A-Za-z0-9_]+)：/.exec(p)
+      const m = ENTRY_LINE.exec(p)
       if (m) drop(m[1]!, m[2]!)
     }
   }
@@ -340,7 +346,7 @@ export function worldFor(features: Feature[], pack: ContentPack = testWorld()): 
     const k = createKernel(features)
     for (const [kind, entries] of Object.entries(content)) k.content.load(kind, entries)
     let gone = k.content.checkRefs().flatMap((p) => {
-      const m = /^([a-z0-9_]+)\/([A-Za-z0-9_]+)：/.exec(p)
+      const m = ENTRY_LINE.exec(p)
       return m ? [`${m[1]}/${m[2]}`] : []
     })
     if (gone.length === 0) {
@@ -349,7 +355,7 @@ export function worldFor(features: Feature[], pack: ContentPack = testWorld()): 
       } catch (e) {
         // ContentError 有一串問題（每一條開頭是「種類/id：」）：把每一條指到的筆都濾掉；有一條指不到筆就是真的錯，照丟
         const lines = e instanceof ContentError ? e.problems : [e instanceof Error ? e.message : '']
-        const hits = lines.map((l) => /^([a-z0-9_]+)\/([A-Za-z0-9_]+)：/.exec(l)).filter((m): m is RegExpExecArray => !!m)
+        const hits = lines.map((l) => ENTRY_LINE.exec(l)).filter((m): m is RegExpExecArray => !!m)
         if (hits.length === 0 || hits.length < lines.length) throw e
         gone = [...new Set(hits.map((m) => `${m[1]}/${m[2]}`))]
       }

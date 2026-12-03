@@ -114,8 +114,9 @@ export const CORE_PACK: ContentPack = {
     attribute: attributes, skill: skills, perk: perks, faction: factions, npc: npcs, origin: origins, creation_rule: creation, effect_cap: effectCaps, action_kind: actions,
     battle_mode: battleModes, damage_type: damageTypes, battle_status: battleStatuses, weapon_class: weaponClasses, item: items, special_map: maps,
     enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
-    // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點（深海八個海域在 DEEP_PACK，見下）
-    net_site: netSites, event: events,
+    // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點、事件、深海八個海域、NPC 自己的日子（nl_poached）。
+    // 深海與日子原本另放在 M6_PACK（測試世界載不起來）；M6-data-seams 讓 deep 的規則表問題指得到是哪一筆、testkit 的 worldFor 認「種類/id.欄位：」之後併回來
+    net_site: netSites, event: events, deep_sea: deepSeas, npc_life: npcLife,
     path: paths, ability: abilities,
     // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
     event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
@@ -138,26 +139,6 @@ export const CORE_PACK: ContentPack = {
     reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
   },
 }
-
-/**
- * M6 的第二包（dev/work/M6-data-rules.md 總指揮補充；出處見 SOURCES_M6_CONTENT）：八個海域（deep_sea）、deep_rule 的首領（bosses）與夢雨多出來的那一隻（dream_foe）、
- * npc_life 的 nl_poached（條件 loyalty）。
- * 為什麼不在 CORE_PACK：這幾樣都是規則表（overridable），testkit 的 dataRules 把 CORE_PACK 的規則表搬進測試世界；
- *   測試世界沒有 en_deep_*，深海功能的 ready 查不到敵人就丟錯（makeWorldGame 的一百多個測試跟著紅）；
- *   「拿掉某個功能」的測試（tests/smoke/m2-world 等）拿掉提供 loyalty 的功能（roster）之後，nl_poached 的 ready 丟錯。
- * 等 testkit 的 dataRules 跳過這幾種（或功能的 ready 對沒有人登記的條件寬容；需要改 engine/src），再把這包併回 CORE_PACK（把這三樣搬進去即可）。載入時放在 CORE_PACK 後面。
- */
-export const M6_PACK: ContentPack = {
-  id: 'core_m6',
-  content: {
-    deep_sea: deepSeas,
-    // 整筆取代 CORE_PACK 的 deep_rule（規則表的取代是整筆）：其餘欄位原樣，只多 bosses 與 dream_foe
-    deep_rule: deepRules.map((r) => ({ ...r, dream_foe: 'en_deep_drift', bosses: { whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] } })),
-    npc_life: npcLife,
-  },
-}
-/** 舊名（M6_PACK 的前身只有深海）。 */
-export const DEEP_PACK = M6_PACK
 
 /** 每一種資料的出處（文件與節） */
 export const SOURCES: Record<string, string> = {
@@ -472,4 +453,5 @@ export const SOURCES_M6_CONTENT: Record<string, string> = {
   'special_map/map_wall_ferry': 'CYBERSPACE 8.6 節「牆邊的群落：渡口」；版面是示意',
   'enemy/en_deep_*': 'ENEMY_ROSTER「深海的生物——IV～V」；攻擊的名稱與效果記號照 CYBERSPACE 8.6 節「深海的生物的攻擊」表；數字暫定',
   'enemy/en_ev_*': 'DATA 6.2 節示意五筆（原樣）；其餘七筆照 CYBERSPACE 8.9 節「敵人：流竄 AI 的碎片」對照表（雙形象的名稱、外觀、攻擊名、記號）；數字（類、RAM、mods、站位、掉落機率）照 DATA 6.2 節示意五筆的同位階筆，暫定',
+  npc_life: 'NPC_SYSTEM 9.1 節「擲什麼」被挖走那一列（忠誠 30 以下 10%，離開名冊）；M6-npc-life。原本放在 M6_PACK，M6-data-seams 併回 CORE_PACK',
 }

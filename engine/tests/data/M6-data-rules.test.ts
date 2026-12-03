@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { Game } from '../../src'
 import { allFeatures } from '../../src/features'
-import { CORE_PACK, M6_PACK, SOURCES_M6, SOURCES_M6_CONTENT } from '../../data'
+import { CORE_PACK, SOURCES_M6, SOURCES_M6_CONTENT } from '../../data'
 import { DEFAULT_DEEP } from '../../src/features/deep/model'
 import { DEFAULT_MECH_RULES } from '../../src/features/mech/model'
 import { DEFAULT_STORY_RULES, DEFAULT_COUNTERS } from '../../src/features/quest/model'
@@ -18,7 +18,6 @@ type Rec = Record<string, unknown>
 type Row = Rec & { id: string }
 const plain = <T>(v: T): unknown => JSON.parse(JSON.stringify(v))
 const game = () => new Game({ features: allFeatures(), content: [CORE_PACK] })
-const deepGame = () => new Game({ features: allFeatures(), content: [CORE_PACK, M6_PACK] })
 const rawOf = (g: Game, kind: string, id = 'default'): Rec => {
   const { id: _id, ...rest } = g.k.content.get(kind, id) as Rec
   return rest
@@ -58,10 +57,14 @@ describe('M6-data-rules：載入與引用', () => {
     }
   })
 
-  it('deep_rule（CORE_PACK）逐格等於預設（deep 的規則表自己帶；DEFAULT_DEEP 沒有 region 以外的差異）', () => {
-    const { region: _r, ...mine } = rawOf(game(), 'deep_rule')
-    const { region: _d, ...def } = plain(DEFAULT_DEEP) as Rec
+  it('deep_rule（CORE_PACK）逐格等於預設，只多首領（bosses 是內容的引用，預設是空的；M6-data-seams 併回 CORE_PACK）', () => {
+    const { region: _r, bosses, ...mine } = rawOf(game(), 'deep_rule')
+    const { region: _d, bosses: none, ...def } = plain(DEFAULT_DEEP) as Rec
     expect(mine).toEqual(def)
+    expect(none).toEqual({ whale: [], vortex: [] })
+    expect(bosses).toEqual({ whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] })
+    // 夢雨多出來的那一隻：程式預設與資料都是 en_deep_drift（M6-data-seams 第 8 項）
+    expect(mine.dream_foe).toBe('en_deep_drift')
   })
 })
 
@@ -83,7 +86,7 @@ describe('M6-data-rules：深海、永晝園碎片、渡口（內容）', () => 
   })
 
   it('深海八個海域、首領、倒影：載入沒有錯、引用都找得到', () => {
-    const g = deepGame()
+    const g = game()
     expect(g.k.content.list('deep_sea')).toHaveLength(8)
     expect(g.k.content.checkRefs()).toEqual([])
     const bosses = (g.k.content.get('deep_rule', 'default') as Rec).bosses as Rec
@@ -103,7 +106,7 @@ describe('M6-data-rules：深海、永晝園碎片、渡口（內容）', () => 
   })
 
   it('事件（world/events.json）：環礁四件、委託的追蹤度三件、渡口的攤子、深海路過的流竄 AI、漩渦的碎片；npc_life 的 nl_poached', () => {
-    const g = deepGame()
+    const g = game()
     for (const id of ['nt_atoll_credential', 'nt_atoll_white_lace', 'nt_atoll_pink_lace', 'nt_atoll_archive', 'cm_net_trace30', 'cm_net_trace60', 'cm_net_trace90', 'nt_colony_stall', 'nt_deep_passing_ai', 'nt_wreck_vortex']) {
       expect(g.k.content.has('event', id), id).toBe(true)
     }

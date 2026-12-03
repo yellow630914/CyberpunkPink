@@ -105,11 +105,14 @@ export const deepFeature: Feature = {
     const rules = deepRules(k)
     const items = k.content.hasKind(ITEM_KIND)
     const enemies = k.content.hasKind(ENEMY_KIND)
+    // 規則表的問題寫成「deep_rule/default：」開頭（M6-data-seams）：指得到是哪一筆，testkit 的 worldFor 才能整筆濾掉（測試世界沒有 en_deep_*）；
+    // 資料沒寫這一筆（用的是預設）時，預設的引用（預設的 bosses 是空的、倒影只在有鏡面的海域查）照查，開頭一樣
+    const at = `${RULE_KIND}/default`
     rules.sediment.forEach((row, i) => {
-      if (items) for (const id of row.items ?? []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}：sediment[${i}] 的物品 ${id} 不在內容裡`)
+      if (items) for (const id of row.items ?? []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${at}：sediment[${i}] 的物品 ${id} 不在內容裡`)
     })
     if (enemies) {
-      for (const [kind, list] of Object.entries(rules.bosses)) for (const id of list) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}：bosses.${kind} 的敵人 ${id} 不在內容裡`)
+      for (const [kind, list] of Object.entries(rules.bosses)) for (const id of list) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${at}：bosses.${kind} 的敵人 ${id} 不在內容裡`)
       for (const sea of seasOf(k)) for (const id of sea.creatures ?? []) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${SEA_KIND}/${sea.id}：creatures 的敵人 ${id} 不在內容裡`)
     }
     if (items) {
@@ -119,7 +122,7 @@ export const deepFeature: Feature = {
     }
     // 鏡潮：倒影要查得到（沒有鏡潮的海域不查）
     if (enemies && seasOf(k).some((sea) => terrainKeys(sea).includes('mirror')) && !k.content.has(ENEMY_KIND, rules.terrain.mirror_foe)) {
-      problems.push(`${RULE_KIND}：terrain.mirror_foe 的敵人 ${rules.terrain.mirror_foe} 不在內容裡（有海域的地形是鏡面）`)
+      problems.push(`${at}：terrain.mirror_foe 的敵人 ${rules.terrain.mirror_foe} 不在內容裡（有海域的地形是鏡面）`)
     }
     if (!k.effects.has(SEDIMENT_EFFECT)) problems.push(`效果 ${SEDIMENT_EFFECT} 沒有登記`)
     if (problems.length) throw new ContentError(problems)
