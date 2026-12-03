@@ -262,7 +262,7 @@ describe('休息室與出口鈴', () => {
     expect(optOf(h, 'evergleam.stay')).toContain(again.block!)
   })
 
-  it('出口鈴：前庭有，敲了就出來（報告 evergleam.close）；湯屋那層沒有：灰掉、原因是引擎的', async () => {
+  it('出口鈴：前庭有，敲了就出來（報告 evergleam.close）；湯屋那層沒有：地圖上沒有鈴、抬頭寫沒有', async () => {
     const { e, pinia } = await enterYard()
     standOn(e, 'b')
     let h = await render(pinia, SubnetScreen, '/subnet')
@@ -272,12 +272,10 @@ describe('休息室與出口鈴', () => {
     await down(e)
     await down(e)
     expect(e.evergleam.view()).toMatchObject({ layer: 3, bell: false })
-    standOn(e, 'b')
-    const use = e.net.grid()!.here.uses.find((u) => u.id === 'evergleam.bell')!
-    expect(use.block).toBeTruthy()
+    expect(cells(e, 'b')).toHaveLength(0)
     h = await render(pinia, SubnetScreen, '/subnet')
-    expect(disabled(h, 'evergleam.bell')).toBe(true)
-    expect(optOf(h, 'evergleam.bell')).toContain(use.block!)
+    expect(h).toContain('data-ev-bell-none')
+    expect(idsHere(e)).not.toContain('evergleam.bell')
     // 回到有鈴的地方敲：用另一趟
     const second = await enterYard()
     standOn(second.e, 'b')

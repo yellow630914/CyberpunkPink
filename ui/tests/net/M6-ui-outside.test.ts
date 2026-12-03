@@ -144,7 +144,7 @@ describe('沉船帶到深海', () => {
     expect(uses.find((u) => u.id === 'wreck.seam')).toMatchObject({ name: '穿過接縫', block: null })
     h = clean(await render(pinia, SubnetScreen, {}, '/subnet'))
     expect(h).toContain('data-opt="wreck.seam"')
-    // 穿過接縫（示意的沉溺 50）：先到牆邊的渡口
+    // 穿過接縫（示意的沉溺 65，過牆要 50）：先到牆邊的渡口
     const r = await e.wreck.use('wreck.seam')
     expect(r.status, r.reason).toBe('applied')
     expect(e.outside.where()).toBe('colony')
@@ -283,14 +283,14 @@ describe('海域最後的三選一與群落', () => {
 })
 
 describe('示意模式', () => {
-  it('「示意：沉溺 50」只在示意模式開著才出現；開了，主角開局的沉溺是 50', async () => {
+  it('「示意：沉溺 65」只在示意模式開著才出現；開了，主角開局的沉溺是 65（M6-ui-evergleam 從 50 改成 65）', async () => {
     const src = (await import('../../src/screens/NewGameScreen.vue?raw')).default as string
     expect(src.indexOf('data-demo-sink')).toBeGreaterThan(src.indexOf('<template v-if="demoOn">'))
     expect(src).toContain('sink: demoOn.value && demoSink.value')
     const off = await setup({ sink: false })
-    expect(off.e.state.actors[off.e.state.pc!]!.sink).toBeLessThan(50)
+    expect(off.e.state.actors[off.e.state.pc!]!.sink).toBeLessThan(65)
     const on = await setup({ sink: true })
-    expect(on.e.state.actors[on.e.state.pc!]!.sink).toBe(50)
+    expect(on.e.state.actors[on.e.state.pc!]!.sink).toBe(65)
   })
 
   it('示意包有蚌殼市與暗礁的水道口兩個去處（潛入之後選），渡口與群落不在清單裡直接去', async () => {

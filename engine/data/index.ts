@@ -418,3 +418,23 @@ export const PROVISIONAL_M5: Record<string, Record<string, string>> = {
     'home.weekly': 'M5-data-rules（機率先給 1：上門與討債的那一擲引擎已經擲過）', 'home.shop_trouble': 'M5-data-rules（機率先給 1：大失敗那一週引擎才發）',
   },
 }
+
+/**
+ * M6 新增的規則表的出處（dev/work/M6-data-rules.md 與「總指揮補充（2026-12-03）」）。每一張的數字等於那個功能匯出的 DEFAULT_…（以功能的預設為準）；只轉寫，不改數值。
+ */
+export const SOURCES_M6: Record<string, string> = {
+  mech_rule: 'DATA 第 10 節（機制規則）；M6-data-rules 補充清單',
+  story_rule: 'DATA 第 10 節（劇情規則）；M6-data-rules 補充清單',
+  counter: 'DATA 第 10 節（計數器）',
+  later_rule: 'DATA 第 10 節（稍後再做的規則）；M6-data-rules 補充清單',
+  rel_tag: 'DATA 第 10 節（關係標籤）；NPCS 第 8 節',
+  reef_rule: 'CYBERSPACE 8.4 節（礁區）；M6-reef-wreck',
+  wreck_rule: 'CYBERSPACE 8.5 節（沉船）；M6-reef-wreck',
+  deep_rule: 'CYBERSPACE 8.7 節（深海）；DATA 第 10 節 deep_rule；M6-deep',
+  construct: 'ITEMS（拖把 cs_mop_1..4；掛在 hack 類的 admin.wipe）；M6-data-rules 補充清單',
+  colony_rule: 'CYBERSPACE 8.6 節（群落與渡口）；DATA 第 10 節 colony_rule（wall_ais、rest_minutes）；M6-wall-colony',
+  evergleam_rule: 'CYBERSPACE 8.9 節（永晝園）；DATA 第 6.2、10 節；M6-evergleam',
+  evergleam_zone: 'CYBERSPACE 8.9 節（永晝園的區）；DATA 第 6.2 節；M6-evergleam',
+  mark_rule: 'NPCS 第 8 節（標記）；DATA 第 10 節 mark_rule；M6-data-rules 補充清單',
+  area_rule: 'DATA 第 10 節（地圖區域規則：溜滑梯等）；M6-data-rules 補充清單',
+}
