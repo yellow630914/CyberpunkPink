@@ -265,3 +265,8 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - 要修：`features/quest/check.ts` 約 171 行 `combat.defeat` 查的是 `event` 種類，戰敗那邊讀 `defeat_event`；兩種都裝時載入失敗。併進 M6-quest-start 修。
 - `combat.map` 沒有戰鬥開場的消費者；`alt` 結果與 `closed.why: 'failed'` 沒有語意；`netfight` 沒有內海戰入口（灰掉）——收尾前要定。
 - 設計書同步待做：DATA 14.4／14.10／14.11（欄位、委託 `def`、報告 action／tag、停住的原因、重試規則、tick 取代 `time.passed`）、內容書任務點 `text`／`combat.grade`。
+
+### M6-npc-life 留下的事（2026-12-03）
+- 核心（cpp-architect）：`SaveRules` 收 `npcLifeEvery`（3，0～14）、`npcLifeCatchup`（10，0～30）、`npcLifeIntimate`（60，null 或 0～100），同步 `DEFAULT_RULES`、`sanitizeRules`；之後 `setLifeSettings` 改回 `{ op: 'rules' }`，拿掉 `npcs.life.settings` 與 `ext.npcs.life`，舊存檔搬值。排在下一個核心空檔。
+- 內容（M6-data-rules）：補 `nl_poached`、`nl_relation` 兩列 `npc_life`；`roster.leave` 要不要帶旗標由 roster 定。
+- NPC_SYSTEM 9.2 例子的 `intimacy`（NPC 對 NPC）沒有條件可用：補條件或改例子——收尾前定。
