@@ -967,11 +967,16 @@
 | `ap` | 開火的行動點（1～6 的整數）；沒寫照原型 |
 | `price`、`legal` | 價錢；合法一律違禁 |
 
-機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。數字都暫定。
+機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。`mech_rule` 另有三個欄位（暫定，M6-mech-own）：`pilot_path`（算同步用的機師路數，預設 `pilot`）、`formation`（啟動要有的技能 id，預設 `sk_pilot_formation`）、`formation_name`（灰掉原因裡寫的技能名，預設「編隊」）。數字都暫定。
 
 戰場的內容種類 `battle_mode` 多一個選填布林欄位 `narrow`（暫定，M6-core-seams）：`true` 是窄的戰場，機甲進不來（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.4 節第 5 項）；核心不讀，由機甲那一層讀。沒寫是不窄。一場一場另外標的寫在開打的 `origin.ext.narrow`，兩邊任一為真都算窄。
 
 存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
+
+**存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方接手**待補**，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）。`where` 收 `carried`、`vehicle`、`garage`、`yard`。壞掉的存檔資料讀的時候略過，不丟錯。
+- **效果**：`mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }` 寫一具機甲進存檔（落腳預設 `yard`、大修過、耐久滿、武器照骨架的 `stock`）；`mech_strip { who? }` 戰敗拆走一件掛點武器。兩個都是內建用，`ai: false`（不給 AI 與玩家）。
+- **變更**：`mech.put`（整筆寫入）、`mech.patch`（改欄位；不能改 `id`、`since`、`pilot`）。
+- **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。
 
 ```json
 {
