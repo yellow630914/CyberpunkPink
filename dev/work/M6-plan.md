@@ -147,7 +147,7 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 | 十六 | 28 reef-wreck | 33 evergleam-foes（第四波的，提早：深海也要碎片的格式） |
 | 十七 | 29 deep | 26 ui-people |
 | 十八 | 30 deep-seas | 31 colony（含補充） |
-| 十九 | 34 evergleam | 43 ui-sites |
+| 十九 | 34 evergleam | 44 wall-colony（等 trace-scope 與 deep-seas 合併；使用者 2026-12-03 新增） |
 | 二十 | 36 data-rules | 32 ui-outside |
 | 二十一 | 35 ui-evergleam | — |
 | 二十二 | 37 smoke（cpp-architect） | — |
@@ -293,3 +293,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M6-colony 留：(a) 真 deep 與 colony 串接（深海三選一 launch colony、接 activity.end）待 M6-deep 完成後整合測試；(b) evergleam 的「走進去」與 colony 灰色「推門」互斥待 M6-evergleam 驗；colony 判斷永晝園看內容種類 `evergleam_zone`／`evergleam_rule`（名稱不同要改 colony/model.ts `EVERGLEAM_KINDS`）；(c) quest 的「敲門」是否用 `rogue_door` 的 usesOf 待真流程驗；(d) look 軸 M6 沒有群落。
 - M6-deep 留：(a) 溫和只驗 mods，沒跑「AI 真的不選他」統計——收尾 probe；(b)「更深的地方」與八種地形——M6-deep-seas；(c) deep↔colony 真串接整合測試——smoke；(d) 去群落門檻 `deep_rule.colony_sink` 與 colony `enter_sink` 重複（都 50）——收尾決定要不要合一。
 - deep／colony 設計書同步留：(a) 深海戰敗被接受每人沉溺 +`down_sink`(2)，與核心戰鬥結算對 burnout 的 +2 疊加（倒下的人 +4）——收尾審查確認是否本意；(b) 全隊沉溺 50 在過牆、去群落（`deep_rule.colony_sink`）、進群落（`colony_rule.enter_sink`）各查一次——收尾決定是否合一；(c)「流竄 AI 路過」觸發點 `deep_sea {passing_ai:true}` 沒有事件資料回應——M6-data-rules；(d) CYBERSPACE 8.9「沉溺 60 以上深海生物第一回合不攻擊」是永晝園溫和，待 M6-evergleam 同步。
+- **新工單 M6-wall-colony**（第 44 張，使用者 2026-12-03）：過牆後先到牆邊的群落「渡口」（隨機三位流竄 AI、長休格、攤子），從渡口潛入深海，深海三選一多「回渡口」。動 wreck、colony、deep；排在 trace-scope 與 deep-seas 之後，與 34 evergleam 並行（evergleam 不碰這三個功能）。攤子事件 `nt_colony_stall` 的內容併 M6-data-rules。工單 dev/work/M6-wall-colony.md。
