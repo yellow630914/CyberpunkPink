@@ -53,7 +53,7 @@
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
 | 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠 |
-| 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、某條特殊任務的階段、某件委託正在進行 |
+| 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、某條特殊任務的階段、某件委託正在進行。任務用條件 `quest { quest, status?, ending? }`：**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成且是那個結局（[DATA](DATA.md) 14.5 節；暫定，M6-quest） |
 
 #### 2.2.1 穿著條件 `wearing`（暫定，M6 實作）
 

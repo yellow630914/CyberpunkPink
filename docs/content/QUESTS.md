@@ -6,6 +6,15 @@
 
 > 依據：canon.md、STORY_QUESTS 第 1～3、9、10 節、CHARACTER 第 2 節、LIFE 第 9 節、NPCS、ENEMIES 1.4～2.1 節、COMMISSIONS 第 7 節、SKILLS 1.8～1.9 節、ITEMS 第 1 節。數字待平衡。
 
+**任務線的共用寫法（引擎載入時會檢查；暫定，M6-quest，依據 [DATA](../systems/DATA.md) 14.8、14.12 節）**：
+
+- **`counters`**：每個任務點（含選項、結局的 `reward`）對每個計數器單次 |delta| ≤ 2，而且不能是 0（要不動就不寫）；傳奇前兩個任務的「最後的調整」|delta| ≤ 1。**可以重複的事件**（有 `repeat_days`）不能帶 `counters`。
+- **`foes` 的敵人**：帶 `npc` 欄位（指向固定 NPC）的敵人不能直接當 `foes`，要寫**替身**（例：橘靜的替身「放水的一番」）。
+- **傳奇線**（`line: legend`）不寫 `exclusive`、`missable`、`deadline`、`repeatable`（結局只走一次，沒有可以錯過的點）。
+- **`variants`**（傳奇終幕選版）：引擎現在只查格式；版本範圍的涵蓋、重疊與 `commission` 查不查得到，等 M6-legend。
+- **`at` 的 `site`、`area`、固定子網**：要等 M6-sites 才查得到，現階段（暫定）地點先寫 `block`、`bridge`、`npc`；寫了這三種載入會被擋。
+- 旗標前綴與計數器的寫法照 DATA 14.7、14.8 節；`lg_` 只當旗標、沒有任務線。
+
 **寫死的遭遇怎麼算點**（[BALANCE](../systems/BALANCE.md)）：
 
 - 點數照 [ENEMIES](../systems/ENEMIES.md) 第 13 節：雜兵 1、精英 2.5、首領 5、機甲 2.5、載具與重型無人機 3；小型無人機與守衛程式（獵犬、鏡盾這類掛在別人身上的）0.5。

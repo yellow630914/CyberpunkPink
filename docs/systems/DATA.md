@@ -1529,17 +1529,25 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|
 | `flags`、`flags_none`、`flags_any` | 旗標：全部有、全都沒有、至少有一個（寫全名，不寫 `story:`）。格式同事件（第 4 節） |
 | `counters`、`counters_any` | `counters: { wall: { min: 5 }, hizakura: { min: -1, max: 1 } }` 全部成立；`counters_any: [{ wall: { min: 5 } }, { truth: { max: 1 } }]` 其中一組成立。每個計數器可寫 `min`、`max`、`eq`（STORY_QUESTS 第 2 節的等於、大於、小於、區間） |
-| `rep` | `{ min?, max? }`，街頭信譽的階 0～5（0 無名、1 熟面孔、2 有號、3 搶手、4 頂尖、5 傳說；[CORE_RULES](CORE_RULES.md) 第 8 節）。QUESTS 寫的「信譽熟面孔」＝`{ min: 1 }` |
+| `rep` | `{ min?, max? }`，街頭信譽的階 0～5（0 無名、1 熟面孔、2 有號、3 搶手、4 頂尖、5 傳說；[CORE_RULES](CORE_RULES.md) 第 8 節）。QUESTS 寫的「信譽熟面孔」＝`{ min: 1 }`。引擎換成信譽值比（見下面「階的換算」）（暫定，M6-quest） |
 | `immersion` | `{ min?, max? }`，沉溺 |
 | `affinity` | `{ "<npc id>": { min?, max? } }`，個人的親密度。（STORY_QUESTS 原本叫 `intimacy`，與事件的 `affinity` 同義，統一用 `affinity`；npc id 用 1.1 節的全名，BOND_QUESTS 的簡寫 `mugi`、`cheng` 在資料裡要寫成 `npc_xiaomai`、`npc_cheng`） |
 | `favor`、`hostility` | `{ "<勢力 id>": { min?, max? } }` |
-| `tendency` | `{ "<標籤>": "無" \| "有" \| "深" }`，傾向等級 |
-| `city_event` | 城市的大事正在發生：`"<大事 id>"` 或陣列（任一）；`city_event_none` 反過來 |
-| `weekday`、`hours` | 星期（0 週一～6 週日）、遊戲內的鐘點範圍（`[20, 2]` 可跨午夜）；QUESTS 的「`hours` 退潮（6～10）」寫成鐘點 |
+| `tendency` | `{ "<標籤>": "無" \| "有" \| "深" }`，傾向等級。三級對照：無＝沒有這個傾向（`not tendency_tag`）、有＝有或深（`tendency_tag`）、深＝只有深（`tendency_tag { state: deep }`）；標籤查不到、傾向的功能沒裝是錯誤（暫定，M6-quest） |
+| `city_event` | 城市的大事正在發生：`"<大事 id>"` 或陣列（任一）；`city_event_none` 反過來。轉成條件 `city_event`，欄位名是 `event`（`{ kind: 'city_event', event }`；多個 id 包成 `any`，`_none` 外面加 `not`）；沒有人註冊這個條件種類是錯誤（暫定，M6-quest） |
+| `weekday`、`hours` | 星期（0 週一～6 週日）、遊戲內的鐘點範圍（`[20, 2]` 可跨午夜）；QUESTS 的「`hours` 退潮（6～10）」寫成鐘點。`weekday` 轉核心的 `time { weekday }`；`hours` 核心的 `time` 條件沒有鐘點，轉成任務線功能註冊的條件 `hour_range { from, to }`（暫定，M6-quest；見下面） |
+| `quest` | 另一條任務線的狀態：`{ quest: "<線 id>", status?, ending? }`。`status` 是 `active`、`done`、`closed`；**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成而且是那個結局（只有 `status` 是 `done` 或沒寫時有意義）；查不到的線是不成立。事件與委託也可以寫（[EVENTS](EVENTS.md) 2.2 節）（暫定，M6-quest） |
 | `allies` | 隊友在場（同任務點的 `allies`） |
 | `roster` | `{ "<npc id>": true \| false }`，在不在名冊上 |
 | `wearing` | 穿著條件，格式見第 4 節（[EVENTS](EVENTS.md) 2.2.1 節；暫定，M6 實作） |
 | `gender`、`has_item`、`at_home`…… | 事件的其他條件（[EVENTS](EVENTS.md) 2.2 節）照用，鍵名一致 |
+
+**轉換的細節**（暫定，M6-quest；`requires` 在載入時轉成核心條件，轉出來的每一條再過它自己的格式檢查）：
+
+- **`hours` → `hour_range { from, to }`**：區間是 `[from, to)`，看遊戲內的鐘點。跨午夜（`[20, 2]`）拆成兩段 `any`（20～24 與 0～2）；起迄相同是錯誤（分不出是零小時還是整天）。
+- **階的換算（`rep`）**：階表是 `[0, 15, 35, 55, 75, 90]`（第 n 階要的最低信譽值）。`min` 階 → 該階的下限；`max` 階 → 下一階的下限 −1；`max: 5` 沒有上限。階不是 0～5 的整數、`min` 比 `max` 大是錯誤。`story_rule.rep_tiers` 可以改階表（世界包調了信譽曲線時用）。
+- **`quest`**：見上表；`ending` 與 `status: active`、`closed` 同寫沒有意義。
+- 認不得的鍵：物件寫法展開成 `{ kind: <鍵>, …值 }`，`true` 照寫、`false` 外面加 `not`；條件種類查不到是錯誤。
 
 **互斥與可錯過**（14.2 節的 `exclusive`、`missable`）：
 
@@ -1563,10 +1571,37 @@ QUESTS 的七種開頭，每一種怎麼開：
 |---|---|
 | `set_flags` | 旗標名的陣列，存成 `story:<名稱>`（14.7 節） |
 | `counters` | `{ "<計數器 id>": ±整數 }`，14.8 節 |
-| `effects` | 效果的陣列，寫法與事件的結果相同：`["cash", 72]`、`["affinity", "npc_lian", 5]`、`["favor", "nora", 2]`、`["hostility", "eden", 5]`、`["neighborhood", 3]`、`["item", "<id>"]`、`["time", 1]`、`["relation_tag", {…}]`、`["npc_desc", {…}]`、`["start_quest", "<id>"]`、`["start_commission", {…}]` 等（[EVENTS](EVENTS.md) 2.4 節的全表；任務是內建內容，不受 AI 的上限管） |
+| `effects` | 效果的陣列，寫法與事件的結果相同（位置參數表見下）：`["cash", 72]`、`["affinity", "npc_lian", 5]`、`["favor", "nora", 2]`、`["hostility", "eden", 5]`、`["neighborhood", 3]`、`["item", "<id>"]`、`["time", 1]`、`["relation_tag", {…}]`、`["npc_desc", {…}]`、`["start_quest", "<id>"]`、`["start_commission", {…}]` 等（[EVENTS](EVENTS.md) 2.4 節的全表；任務是內建內容，不受 AI 的上限管） |
 | `xp` | 歷練點（QUESTS 的「歷練點 20」）。BOND_QUESTS 每一步 20、最後一步 30 也寫在這裡 |
 | `feed`、`later` | 同任務點的欄位；寫在結果裡的，只在走了那一支時出現 |
 | `complete` | `true` 或結局 id：這一點走完，整條線結束，並給那個結局的 `reward`。沒寫 `complete` 的結果不結束線 |
+
+**效果的位置參數表**（暫定，M6-quest；`["種類", 參數…]` 的參數順序。物件寫法 `{ kind, … }` 任何種類都能用、原樣收）：
+
+| 種類 | 位置參數（依序） |
+|---|---|
+| `cred`、`cash`、`hp`、`load`、`sink`、`afterglow`、`xp` | `amount` |
+| `time` | `hours` |
+| `affinity`、`loyalty`、`favor`、`hostility`、`standing`、`popularity`、`fame` | `key`（人、勢力、區的 id）、`amount` |
+| `hostility_floor` | `key`、`amount`、`days` |
+| `rep`、`insight`、`neighborhood`、`credibility`、`satisfaction`、`heat`、`highlight` | `amount` |
+| `item`、`part` | `id`、`qty`（少寫為 1） |
+| `flag` | `key`、`value`（少寫為 true） |
+| `bridge` | `param`、`amount` |
+| `tendency` | `tag`、`to` |
+| `perk` | `id`、`remove` |
+| `meet`、`gate_clear` | `npc` |
+| `npc_known` | `npc`、`fact` |
+| `roster_add` | `who`、`source` |
+| `owed`、`owed_to_pc` | `who`、`size` |
+| `record_leak` | `faction` |
+| `start_quest` | `quest` |
+| `city_event` | `event` |
+| `counters` | `values`（`{ id: ±n }`）、`source` |
+| **只能寫物件的一組**：`relation_tag`、`npc_desc`、`dress`、`undress`、`start_commission`、`move`、`fight`、`start`、`memory`、`feed`、`later`、`district_state`、`condition`、`order`、`link` | `["<種類>", { … }]`，第二個元素是物件、整個展開（物件裡不再寫 `kind`）；多寫或不是物件是錯誤 |
+
+- **多寫參數是錯誤**（超過那一列的個數）；**少寫的用預設**（只有 `item`／`part` 的 `qty` 是 1、`flag` 的 `value` 是 true，其餘沒寫就是沒有那個欄位，由效果自己的檢查決定缺了算不算錯）；沒列在表上的種類只能寫物件。
+- 效果的種類沒有人註冊（對應的功能沒裝、打錯了）是錯誤，在 `ready` 階段查（14.12 節）；`item`、`perk` 這兩種的檢查要看狀態，載入時略過。
 
 **報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["part", "<id>"]`）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 
@@ -1576,10 +1611,10 @@ QUESTS 的七種開頭，每一種怎麼開：
 ### 14.7 旗標的命名與存放
 
 - 旗標存在 `state.flags`，鍵是 `story:<名稱>`（布林）；資料裡不寫 `story:`，引擎加。名稱用小寫英文、數字、底線。
-- **前綴**：線的旗標用線的前綴（`story_rule.prefixes`）。內建的前綴：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，沒有任務線）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
+- **前綴**：線的旗標用線的前綴（`story_rule.prefixes`；內建的 16 個加上資料裡的，**同一個前綴以資料為準**，所以世界包可以改名或加新前綴；暫定，M6-quest）。內建的前綴（16 個）：`org_`、`pth_`、`fx_`、`fd_`（中間人的日常，好感度門檻的任務，QUESTS「中間人的日常」；暫定）、`cp_`、`rg_`、`fc_`、`oth_`、`ntr_`、`bq_`、`nb_`、`os_`、`ex_`、`vl_`、`lg_`（傳奇人物的伏筆，只記玩家見過什麼，只當旗標用、**沒有任務線**：`flags_only`，拿來當線的 id 前綴是錯誤）、`end_`（傳奇與終章）。**任務線的旗標寫全名**（`org_hive_lian`），**不套系列的 `s:<系列 id>:` 命名空間**（[SERIES](SERIES.md) 4.1 節那一套留給委託系列、生活系列這類沒有前綴慣例的）。
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
 - **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
-- **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。
+- **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。**例外**：`end_`、`lg_` 開頭的世界旗標（傳奇與終章）誰的結局都可以寫，不算寫了別條線的前綴（暫定，M6-quest）。
 
 ### 14.8 劇情計數器
 
@@ -1591,8 +1626,9 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `min`、`max` | 範圍，整數，`min < max`。內建：`wall` −6～12、`hizakura` −3～3、`contract` −3～3、`truth` 0～6 |
 | `start` | 起始值，在範圍內。內建四個都是 0（使用者 2026-12-03 定案） |
 
-- **存放**：`state.counters["story:<id>"]`，和 `sleeps:<週>` 這類功能的計數器同一個袋子，`story:` 前綴不撞。一般的 `counter` 變更碰到 `story:` 開頭的鍵整筆拒絕；改它只能用效果 `counters`（落成 `story_counter` 變更：`{ id, delta, applied, min, max }`，`applied` 是夾值之後實際動的量，回退與讀檔補算用它；套用時 `clamp(舊值 + applied, min, max)`，`min`、`max` 是那一刻的範圍，`applied` 比 `delta` 大、與 `delta` 異號、`min >= max` 都整筆不收。**暫定**，M6-core-seams）。`story_counter` **不顯示在報告卡上**（玩家看不到數字，見下面「遊戲裡不直接顯示數字」）。
-- **夾值**：`新值 = clamp(舊值 + delta, min, max)`。超出的部分直接丟掉，停在邊界；報告記實際動的量，已在邊界時那一筆照記（`applied: 0`），不算錯誤。世界包改範圍之後，讀進來的舊存檔值重新夾一次，並出一條警告。
+- **存放**：`state.counters["story:<id>"]`，和 `sleeps:<週>` 這類功能的計數器同一個袋子，`story:` 前綴不撞。一般的 `counter` 變更碰到 `story:` 開頭的鍵整筆拒絕；改它只能用效果 `counters`（落成 `story_counter` 變更：`{ id, delta, applied, min, max }`，`applied` 是夾值之後實際動的量，回退與讀檔補算用它；套用時 `clamp(舊值 + applied, min, max)`，`min`、`max` 是那一刻的範圍，`applied` 比 `delta` 大、與 `delta` 異號、`min >= max` 都整筆不收。**暫定**，M6-core-seams）。`story_counter` **不顯示在報告卡上**，效果 `counters` 也**不產生白話**（報告上沒有那一行；玩家看不到數字，見下面「遊戲裡不直接顯示數字」）。
+- **起始值**（暫定，M6-quest）：`start` 不是 0 的計數器，開新遊戲時寫進去（`game.new`；存檔裡已經有值的不再寫）；是 0 的不寫。
+- **夾值**：`新值 = clamp(舊值 + delta, min, max)`。超出的部分直接丟掉，停在邊界；報告記實際動的量，已在邊界時那一筆照記（`applied: 0`），不算錯誤。世界包改範圍之後，讀進來的舊存檔值重新夾一次（`save.loaded`，一筆 `story_counter`），並往探針發一條警告（`quest／counter.reclamped`，不進玩家的報告）。範圍內的不動。
 - **誰能改**：任務點與結局的 `counters`、內建與世界包的事件、委託副本的結局、戰敗事件（STORY_QUESTS 第 2 節表）。**不能改**：AI（Agent 生成的事件、判定的結果、玩家在「我要做別的」說的結果、文字槽都沒有 `counters` 這個效果，EVENTS 2.4 節的封閉清單不含它，驗證時整筆拒絕，夾值關著也一樣）；`later`、NPC 自己的日子、玩家的介面也不能。
 - **單次的量**（使用者 2026-12-03 定案）：任務點與結局的 `counters` 每個計數器每次 |delta| ≤ 2；傳奇前兩個任務的「最後的調整」選擇 |delta| ≤ 1；**可以重複的事件**（有 `repeat_days` 的）不能帶 `counters`。載入時擋（14.12 節）。
 - **記錄**：存檔另記最近 50 筆 `{ id, applied, source, day }`（`counter_log`），給編輯器的「誰推過它」與除錯用，不給玩家看。
@@ -1657,7 +1693,10 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
   "closed": { "cp_zero": { "why": "missed", "day": 40 } },
   "log": [ { "seq": 1, "day": 1, "quest": "org_hive", "node": "1", "kind": "node", "branch": null, "seen": false } ],
   "counter_log": [ { "id": "wall", "applied": 1, "source": "fx_lian.buyback", "day": 12 } ],
-  "orphans": []
+  "orphans": [],
+  "skipped": {},
+  "posted": { "fx_notice": 25920 },
+  "seq": 1
 }
 ```
 
@@ -1668,7 +1707,10 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了）、`expired`（期限到了、結果是關掉）、`failed`（結局寫了失敗） |
 | `log` | 日誌條目，一個事件一筆：`kind` 是 `start`、`node`（做完一點）、`ending`、`closed`、`deadline`（期限的提醒與到期）；`branch` 是選了的選項 `label`；`seen` 是玩家看過沒有（日誌頁籤的紅點）。保留最近 200 筆；只增不改，回退照一般的存檔回退 |
 | `counter_log` | 14.8 節 |
-| `orphans` | 讀檔時發現引用的線或任務點在現在的資料裡不存在（世界包被拿掉、改過）：整筆搬到這裡，不進日誌、不擲、不崩；日誌頁最下面標「已失效」 |
+| `orphans` | 讀檔時發現引用的線或任務點在現在的資料裡不存在（世界包被拿掉、改過）：搬到這裡，不進日誌、不擲、不崩；日誌頁最下面標「已失效」。**兩種粒度**（暫定，M6-quest）：整條線不存在 → 整筆（`active`／`done`／`closed` 的那一筆）搬；線在、進行中的某個任務點不在 → **只搬那一點**的狀態與選擇（`nodes`、`picks` 的那一項），線的其餘照舊 |
+| `skipped` | 線 id → 街區開頭按了「現在不管」那一次的總分鐘（`start_quest` 開頭時清掉這條線的；暫定，M6-quest） |
+| `posted` | 牆報貼文：線 id → 第一次成立的總分鐘（14.11 節 `boardPosts` 的 `since`）；每天 08:00 更新，成立了就記、不成立了就清（暫定，M6-quest） |
+| `seq` | 日誌條目的流水號（`log[].seq` 由它發，只增不減） |
 
 - **旗標與 `nodes` 的關係**：任務點做完時引擎寫 `nodes[id] = "done"`，並照 `success`／`fail` 立旗標；條件只讀旗標與計數器，不讀 `nodes`（`nodes` 給日誌與期限用）。所以舊資料改了任務點的 id，存檔的旗標照樣有效。
 - **線不在 `active` 也不在 `done`、`closed`**：就是還沒開頭。
@@ -1709,6 +1751,10 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | 貼文 | `{ quest, text, district, block?, since }`：`start.kind: board` 的線，`requires` 成立、還沒開頭、也沒 `closed`、`tags` 沒被篩掉；`text` 是牆報上的一行，`since` 是它第一次成立的那一刻（排序用，新的在上） |
+
+- **`since` 讀 `state.ext.quest.posted`**（14.10 節）：由 `time.passed` **每天 08:00** 更新一次（成立了就記、不成立了就清；沒變化不出報告）；沒記的（還沒到 08:00）算現在。
+- **有 `start.block` 的牆報只比街區**（`place.block` 要一樣）；只寫 `district` 的比區。
+- `place` 參數的形狀：`{ block?, district?, facility?, rogue_doors? }`——`facility` 是設施，`rogue_doors` 是這一塊看得到入口的流竄 AI 的 id（由世界或網路那邊算好給進來）。`questMarkers` 也吃同一個 `place`（暫定，M6-quest）。
 | 動作 | `acceptPost(quest)`：開頭（14.3 節），貼文撤下，日誌多一條 |
 
 - 牆報板也貼一般委託與線索（[LIFE](../world/LIFE.md) 第 7 節、SERIES 第 5 節）；那兩種由各自的視圖給，介面把三種合在同一張板上。
@@ -1742,6 +1788,10 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 同一個計數器被同一條線的不同分支推超過範圍的一半 | 警告 |
 | `summary` 為空、`title` 為空 | 警告 |
 
+- **載入檢查分兩段**（暫定，M6-quest；ADR 0021 W21）：`load` 階段（內容種類的 `validate`）**只查寫法與格式**，不碰別的內容；`ready` 階段（所有內容與功能都登記好之後）才查**引用**——npc、敵人、委託、區、街區、基本功、計數器、效果種類、`missable.closed_by` 的旗標有沒有人寫、可重複事件的 `counters`。`ready` 有任何一條錯就丟 `ContentError`，**整批擋下**；訊息點名「quest/<線 id>：」與欄位路徑。
+- **走不完與開不了**：同一條線的 `complete` 走不到（沒有任何任務點的結果走得到 `complete`，旗標只有這條線自己寫的要等前面的任務點寫出來）是**錯誤**；任務點永遠開不了（`requires` 讀的旗標只有後面的任務點才寫得出來，互相等待沒有入口）是**警告**。
+- **推超過一半的警告怎麼讀**：以任務點為單位，每個任務點對每個計數器取最大的正推量與最大的負推量（同一個任務點的不同分支取最大，不相加），一條線把這些沿路加總；某個方向合計超過 `(max − min) / 2` 就警告。例：`wall` 是 −6～12，範圍 18，一半是 9；一條線一路推到 +10 會警告。它只是提醒「一條線不該一個人決定結局」，不擋。
+- **`at` 的 `site`、`area`、固定子網**要等 M6-sites 才有（暫定）：現在 `at` 寫了這三種會被擋（`placeProblems` 查不到），內容先用 `block`、`bridge`、`npc`。
 - **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7**，到時表的寫法才照字面生效。警告兩邊都照舊，收但列出來。
 - 存檔載入時的檢查另見 14.10 節的 `orphans` 與 14.8 節的重新夾值。
 - 內建內容與世界包疊加後才檢查一次；世界包可以整條覆寫一條內建的線（同 `id`），覆寫後旗標的讀寫關係重新算。
