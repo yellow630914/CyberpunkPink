@@ -32,6 +32,67 @@ function pickDistinct<T>(rng: Rng, items: readonly T[], count: number, weight: (
   return out
 }
 
+// ---- 身材帶與身體細節（M6-body；NPC_SYSTEM 4.3、13.9、13.10 節；CHARACTER 1.2 節）----
+// 生成時抽一個身材帶（纖細 30%、勻稱 45%、豐腴 25%，13.9 節），再照它抽 look.body：纖細偏小、勻稱偏中、豐腴偏大；臉的陽剛↔女性化照性別偏向（身體是 andro 偏中性）；
+// 形狀類各格平均抽。用自己的一條固定亂數（存檔種子＋區＋名單序號），不碰生成其他部分的抽數：同一個種子同一個人抽到一樣的，加這一段也不改變以前生成的其他欄位。
+// 欄位表和 creation 的 BODY_FIELDS 是同一份（兩個 L6 功能不能互相 import，各留一份，由測試對齊；順序就是級數）。
+
+/** 身體細節的欄位與可選值（順序就是級數）；和 creation 的 BODY_FIELDS 同一份。 */
+export const NPC_BODY_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  bust_size: ['平', '小', '中', '大', '巨', '爆'],
+  bust_shape: ['圓', '水滴', '錐', '外擴', '扁', '挺', '微垂'],
+  waist_size: ['極細', '細', '勻稱', '粗', '厚實'],
+  waist_shape: ['直筒', '沙漏', '有腹肌', '柔軟', '有人魚線'],
+  hip_size: ['小', '中', '大', '巨'],
+  hip_shape: ['圓', '心形', '方', '梨', '扁'],
+  thigh_size: ['纖細', '勻稱', '結實', '粗', '豐厚'],
+  thigh_tone: ['緊實', '勻稱', '柔軟', '豐腴'],
+  foot_size: ['小', '中', '大'],
+  foot_arch: ['扁平', '普通', '高'],
+  hand_size: ['小', '中', '大'],
+  finger_length: ['短', '中', '長'],
+  face_gender: ['陽剛', '偏陽剛', '中性', '偏女性化', '女性化'],
+  face_shape: ['鵝蛋', '圓', '瓜子', '方', '心形', '長'],
+}
+
+/** 身材帶與抽到的機率（NPC_SYSTEM 13.9 節；勢力與職業的加權之後補）。 */
+export const FIGURES = [['纖細', 30], ['勻稱', 45], ['豐腴', 25]] as const
+export type Figure = (typeof FIGURES)[number][0]
+
+/** 照身材帶，大小類欄位的中心在級數範圍（0～1）的哪裡。 */
+const FIGURE_CENTER: Record<Figure, number> = { 纖細: 0.15, 勻稱: 0.5, 豐腴: 0.85 }
+/** 跟著身材帶走的有級數欄位；其餘有級數的（足弓、手指、臉的氣質）不看身材帶。 */
+const FIGURE_FIELDS = ['bust_size', 'waist_size', 'hip_size', 'thigh_size', 'thigh_tone', 'foot_size', 'hand_size'] as const
+/** 臉的陽剛↔女性化的中心：照性別；身體是 andro 一律偏中性。 */
+const FACE_CENTER: Record<string, number> = { male: 0.1, female: 0.9, femboy: 0.75, trans_f: 0.8, futa: 0.8 }
+/** 男娘的胸有這個機率照身材抽（做過胸部的人，13.9 節寫 30%）；其餘是「平」。 */
+const FEMBOY_BUST_CHANCE = 0.3
+const SPREAD = 0.22
+
+/** 在 n 個級數裡抽一格：以 center（0～1）為中心的鐘形權重，所以大多落在中心附近、偶爾偏遠。 */
+function drawGrade(rng: Rng, n: number, center: number): number {
+  const idx = Array.from({ length: n }, (_, i) => i)
+  return rng.weighted(idx, (i) => Math.exp(-(((n === 1 ? 0 : i / (n - 1)) - center) ** 2) / (2 * SPREAD ** 2)) + 0.002)
+}
+
+/** 抽一組 look.body（十四個欄位，照 NPC_BODY_FIELDS 的順序，所以抽數固定）。 */
+export function drawLookBody(rng: Rng, gender: string, body: string, figure: Figure): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [field, list] of Object.entries(NPC_BODY_FIELDS)) {
+    const n = list.length
+    let at: number
+    if (field === 'bust_size') {
+      const flat = gender === 'male' || (gender === 'femboy' && !rng.chance(FEMBOY_BUST_CHANCE))
+      at = flat ? 0 : drawGrade(rng, n, FIGURE_CENTER[figure])
+    } else if ((FIGURE_FIELDS as readonly string[]).includes(field)) at = drawGrade(rng, n, FIGURE_CENTER[figure])
+    else if (field === 'face_gender') at = drawGrade(rng, n, body === 'andro' ? 0.5 : (FACE_CENTER[gender] ?? 0.5))
+    else if (field === 'foot_arch' || field === 'finger_length') at = drawGrade(rng, n, 0.5)
+    else at = rng.int(0, n - 1)
+    out[field] = list[at]!
+  }
+  return out
+}
+
 export interface GenOpts {
   /** 指定 id（臨時生成的人是 tmp_<n>_<角色>）；沒給是 gen_<區>_<序號> */
   id?: string
@@ -149,6 +210,10 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
   const picks = templates.length > 0 ? pickDistinct(rng, templates, Math.min(rules.haunt_count, templates.length), (h) => h.weight ?? 1) : []
   const haunts: Haunt[] = picks.length > 0 ? picks.map(({ kind: _kind, ...h }) => normalizeHaunt(h as Record<string, unknown>, district)) : [{ district }]
   // 11 名字最後
+  // 身材帶與身體細節：自己的一條亂數（不影響上面各項的抽數）
+  const lookRng = new Rng(hash32(state.rng.seed, 'npcs/gen/body', district, key))
+  const figure = lookRng.weighted(FIGURES, (f) => f[1])[0]
+  const lookBody = drawLookBody(lookRng, gender, body, figure)
   const taken = opts.taken ?? new Set<string>()
   const name = opts.name ?? drawName(k, rules, rng, entry, taken) ?? `${kind === 'runner' ? '行者' : kind === 'staff' ? '職員' : '街坊'}${typeof key === 'number' ? key : ''}`
   taken.add(name)
@@ -160,7 +225,7 @@ export function generateNpc(k: Cx, state: Pick<GameState, 'rng' | 'rules' | 'ext
     guard, wealth, home, haunts,
     persona: { attrs: personaAttrs, quadrants },
     tendencies: { axes, tags: tendTags },
-    bridge, sink, paths, flags: [], attrs, skills, look: {},
+    bridge, sink, paths, flags: [], attrs, skills, look: { figure, body: lookBody },
   }
 }
 

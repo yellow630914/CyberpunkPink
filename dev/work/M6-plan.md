@@ -276,3 +276,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - ~~`$mark` 模板槽~~：使用者裁決不需要（動態只寫有黑桃Q印記，不寫位置）。印記本身用 `npc_desc` + 旗標 `ntr_club_mark_<夥伴>`，不需新效果。
 - M6-legend 留：真的 commission 撤退／失敗路徑清 `picked` 只用玩具活動驗過，M6-smoke 走一次真的。
 - M6-areas 留：SITES 15 節的 `hazard`、`alarm_minutes` 沒有工單接（M6-sites 說留給 areas／net-maps，areas 工單沒列）——M6-net-maps 接 `alarm_minutes`／`subnet`，`hazard` 收尾前定。舊介面垃圾滑道（ui/src/data/dungeon.ts）照測試 `chuteMap()` 的轉法搬成正式 area 內容——併進 M6-data-rules。長休、營地、週輪換、淹水、開關燈沒做（設計書已寫不做的照舊）。
+- M6-body 留：身材帶依勢力／職業加權（星旗豐腴 ×2 等）沒做——併進 M6-data-rules 或收尾定。

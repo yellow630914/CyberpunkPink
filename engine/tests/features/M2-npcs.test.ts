@@ -275,7 +275,8 @@ describe('名單：第一次走進一區時建立', () => {
       expect(n.guard).toBeLessThanOrEqual(19)
       expect(n.wealth).toBeGreaterThanOrEqual(0)
       expect(n.wealth).toBeLessThanOrEqual(5)
-      expect(n.look).toEqual({})
+      // 外貌：生成的人有身材帶與身體細節（M6-body），其餘部位仍是空的
+      expect(Object.keys(n.look).sort()).toEqual(['body', 'figure'])
     }
     for (const n of all.filter((x) => x.home.district === 'd_hive')) expect([undefined, 'f_alpha', 'f_beta']).toContain(n.faction)
     for (const n of all.filter((x) => x.home.district === 'd_rust')) expect(n.faction).toBe('f_beta')

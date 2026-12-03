@@ -9,6 +9,8 @@
 import type { CreationRuleEntry, GameState, Kernel, OriginEntry } from '../../core'
 import { isRecord } from '../../core'
 import { cyberStepBlock, gearStepBlock } from './body'
+import { bodyOptions } from './lookBody'
+import type { BodyOption } from './lookBody'
 import { creationLimits } from './model'
 import type { CreationDraft, CreationLimits } from './model'
 
@@ -179,6 +181,8 @@ export interface DerivedLook {
   /** 獸化 */
   beast: string[]
   style: { tags: Array<[string, number]>; main: string | null; line: string }
+  /** 身體細節的下拉選項（M6-body）：十四個欄位，值與順序照 BODY_FIELDS；default 是這個性別的預設（男性的胸「平」） */
+  body: BodyOption[]
 }
 
 /** 外觀裡推出來的三樣：問各功能、合起來。沒有人回答的是空的。 */
@@ -199,7 +203,7 @@ export function creationLook(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSt
     }
   }
   const sorted = [...tags.entries()].sort((x, y) => y[1] - x[1])
-  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') } }
+  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') }, body: bodyOptions(draft.gender) }
 }
 
 declare module '../../core' {

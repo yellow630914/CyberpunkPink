@@ -5,16 +5,22 @@
 // 第 5 步生命軌跡（lifepath.ts；M4-creation-lifepath）：內容種類 lifepath_entry，結果是效果清單、個人目標、性經歷記錄（creation 自己處理）與 NPC、傾向、橋參數（經掛點 creation.step 的 lifepath 交給 npcs、lewd）。
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
 
-import type { Actor, AttrId, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
+import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
 import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, blankState, GENDER_IDS, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
+import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { creationLimits, rule } from './model'
-import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookPrivate } from './model'
+import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody, LookPrivate } from './model'
 
-export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookPrivate } from './model'
+export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookBody, LookBodyField, LookPrivate } from './model'
+export {
+  BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, BODY_STEP_TEXT_MAX, BODY_TEXT_MAX,
+  bodyBlock, bodyDefaults, bodyIndex, bodyOf, bodyOptions, bodyText, isBodyField, isGradedField, normalizeBody,
+} from './lookBody'
+export type { BodyField, BodyOption } from './lookBody'
 export { DEFAULT_GEAR_KINDS, LIFEPATH_TABLES, creationLimits } from './model'
 export { BRIDGE_TWEAK_MAX, LIFEPATH_KIND, MAX_KINKS, NPC_ROLES, ROLE_NAME, TABLE_NAME, kinkChoices, lifepathBlock, lifepathProblems, lifepathRoll, lifepathTables, textOf } from './lifepath'
 export type { LifepathEntry, LifepathNpc, LifepathOption, LifepathOutcome, LifepathResult, LifepathSummaryRow, LifepathTableView, LifepathTendency, NpcRole } from './lifepath'
@@ -151,13 +157,16 @@ export function genderBlock(gender: string): string | null {
 
 const isLookPrivate = (v: unknown): v is LookPrivate => isRecord(v) && Array.isArray(v.options) && v.options.every((x) => typeof x === 'string') && typeof v.text === 'string'
 
-/** 外觀的格式：每個部位是一段字；private（私處）是 { options, text }。 */
+/** 外觀的格式：每個部位是一段字；private（私處）是 { options, text }；body（身體細節，M6-body）是十四個欄位與各自的補充（見 bodyBlock）。 */
 export function lookBlock(look: CreationLook | undefined): string | null {
   if (look === undefined) return null
   if (!isRecord(look)) return '外觀的格式不對。'
   for (const [part, v] of Object.entries(look)) {
     if (part === 'private') {
       if (v !== undefined && !isLookPrivate(v)) return '私處的外觀要有選的詞條與補充的一段字。'
+    } else if (part === 'body') {
+      const why = bodyBlock(v)
+      if (why) return why
     } else if (typeof v !== 'string') return '外觀的每一項都要是一段字。'
   }
   return null
@@ -239,10 +248,15 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
 
   const profile: Record<string, unknown> = {}
   if (draft.pronoun !== undefined) profile.pronoun = draft.pronoun
-  if (draft.look !== undefined) {
+  const notes0: ClampNote[] = []
+  // 身體細節 look.body（M6-body）：原樣收，補自由輸入的字數上限與男性胸的預設；不是私處，不受「身體的私密描寫」的篩選
+  const bodyIn = normalizeBody(draft.look?.body as LookBody | undefined, draft.gender)
+  notes0.push(...bodyIn.notes)
+  if (draft.look !== undefined || bodyIn.body !== undefined) {
     // 內容篩選關掉「身體的私密描寫」時不寫私處（DATA 第 8 節：不問、不寫）
-    const { private: intimate, ...parts } = clone(draft.look)
-    profile.look = intimate !== undefined && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY) ? { ...parts, private: intimate } : parts
+    const { private: intimate, body: _body, ...parts } = clone(draft.look ?? {})
+    const withBody: CreationLook = { ...parts, ...(bodyIn.body !== undefined ? { body: bodyIn.body } : {}) }
+    profile.look = intimate !== undefined && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY) ? { ...withBody, private: intimate } : withBody
   }
   if (draft.lookNote !== undefined) profile.lookNote = draft.lookNote
   if (draft.background !== undefined) profile.background = draft.background
@@ -291,7 +305,7 @@ export function buildCreationReport(k: Kernel, state: GameState, draft: Creation
   // 生命軌跡的效果清單：用內建的來源落在主角身上，沒有功能認得的一筆整筆拿掉、寫進提醒
   const fx = lifepathEffects(k, state, draft, changes)
   changes.push(...fx.changes)
-  const notes = [...lp.notes, ...fx.notes]
+  const notes = [...notes0, ...lp.notes, ...fx.notes]
   return {
     kind: 'system', action: 'creation.commit', location: clone(state.location), actor: 'pc',
     party: [], timeline: [],
@@ -319,6 +333,8 @@ export const creationFeature: Feature = {
   id: 'creation',
   install(k) {
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
+    // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
+    installBody(k)
   },
   ready(k) {
     // creation_rule 的 cyber_point_price、cyber_install_mult、gear_point_price、gear_grade_max、gear_kinds 的格式在核心的內容檢查（M4-core-gaps 第 9 項）

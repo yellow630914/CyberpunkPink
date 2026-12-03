@@ -73,8 +73,15 @@ export interface Tendencies {
   tags: Record<string, TagState>
 }
 
-/** 外貌：這一批只留空的欄位（句子、綽號由之後的批次與內容補）。 */
-export type Look = Record<string, unknown>
+/**
+ * 外貌：句子、綽號由之後的批次與內容補。生成的人有 figure（身材帶：纖細、勻稱、豐腴；和建角外觀的 look.figure 同一個鍵）與 body（身體細節的分類 look.body，
+ * M6-body：十四個欄位的中文詞，CHARACTER 1.2 節）；固定 NPC 與舊存檔裡的人沒有 body，描寫照舊讀單一的部位詞條。
+ */
+export interface Look {
+  figure?: string
+  body?: Record<string, string>
+  [part: string]: unknown
+}
 
 /** npcOf 回傳的樣子：固定與生成的都是這個形狀。 */
 export interface Npc {

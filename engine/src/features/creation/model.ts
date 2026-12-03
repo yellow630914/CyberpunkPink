@@ -17,10 +17,19 @@ export interface LookPrivate {
   text: string
 }
 
-/** 外觀：鍵是部位，值是下拉選的詞條；private 是私處的外觀。 */
+/** 身體細節的欄位（CHARACTER 1.2 節；欄位表與可選值在 lookBody.ts 的 BODY_FIELDS）。 */
+export type LookBodyField =
+  | 'bust_size' | 'bust_shape' | 'waist_size' | 'waist_shape' | 'hip_size' | 'hip_shape' | 'thigh_size' | 'thigh_tone'
+  | 'foot_size' | 'foot_arch' | 'hand_size' | 'finger_length' | 'face_gender' | 'face_shape'
+
+/** 身體細節的分類 look.body（DATA 第 8 節；M6-body）：十四個欄位的值（先存 CHARACTER 1.2 表上的中文詞，W51）與每個欄位選填的自由輸入 <欄位>_text。 */
+export type LookBody = { [F in LookBodyField]?: string } & { [F in LookBodyField as `${F}_text`]?: string }
+
+/** 外觀：鍵是部位，值是下拉選的詞條；private 是私處的外觀；body 是身體細節的分類。 */
 export interface CreationLook {
   private?: LookPrivate
-  [part: string]: string | LookPrivate | undefined
+  body?: LookBody
+  [part: string]: string | LookPrivate | LookBody | undefined
 }
 
 export interface CreationDraft {
