@@ -1,7 +1,7 @@
 import type { Change, ContentPack, GameState, Kernel } from '@engine/src'
 import { meetChanges } from '@engine/src/features/npcs'
 import { joinChanges } from '@engine/src/features/roster'
-import { blockIdOf } from './world'
+import { blockIdOf, markerOfFacility } from './world'
 import { DISTRICTS } from '../districts'
 
 /**
@@ -48,7 +48,8 @@ const NPCS: Rec[] = [
   },
   {
     id: 'npc_hebo', name: '何伯', kind: 'citizen', age: 71, gender: 'male', occupation: '四號塔的樓長', guard: 12, wealth: 1,
-    haunts: [{ district: 'hive', block: blockIdOf('hive', '四號塔'), time: ALL }],
+    // 何伯待在自己的樓長室（M6-ui-quest：「談那件事」要他和主角在同一個設施）
+    haunts: [{ district: 'hive', block: blockIdOf('hive', '四號塔'), facility: markerOfFacility(blockIdOf('hive', '四號塔'), 'hebo') ?? undefined, time: ALL }],
     persona: { attrs: ['老派'], quadrants: ['按部就班'] },
     flags: ['no_steal'], attrs: { body: 8 },
   },

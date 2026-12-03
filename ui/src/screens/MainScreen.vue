@@ -24,7 +24,7 @@ import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
-import { markerLayout } from '../lib/questView'
+import { journalSignature, markerLayout } from '../lib/questView'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import UndoButton from '../components/live/UndoButton.vue'
@@ -212,6 +212,8 @@ const guides = useGuides()
 const hasContract = computed(() => e.contract.bound() !== null || e.contract.held().length > 0)
 /** 素材鈕的數字：現在轉得了素材的紀錄幾則（引擎的 can） */
 const mediaBadge = computed(() => e.media.view().records.filter(r => r.can).length)
+/** 備忘錄的紅點：任務日誌有沒看過的進度（引擎的 new；看過記在畫面端） */
+const questNew = computed(() => e.quest.log().some(gr => gr.quests.some(q => e.quest.isNew(q, journalSignature(q)))))
 const tools = computed(() => [
   { id: 'city', name: '城市', icon: 'ic-fac_metro' },
   { id: 'character', name: '角色', icon: 'ic-bs_resolve' },
@@ -219,7 +221,7 @@ const tools = computed(() => [
   { id: 'skills', name: '技能樹', icon: 'ic-sk_gun_passive' },
   { id: 'roster', name: '名冊', icon: 'ic-bs_negotiate' },
   { id: 'relations', name: '關係', icon: 'ic-bs_seduce', badge: favorTotal.value.youOwe || undefined },
-  { id: 'memo', name: '備忘錄', icon: 'ic-bs_investigate', dot: guides.unseen.value.length > 0 },
+  { id: 'memo', name: '備忘錄', icon: 'ic-bs_investigate', dot: guides.unseen.value.length > 0 || questNew.value },
   { id: 'craft', name: '組裝', icon: 'ic-tool' },
   { id: 'cut', name: '素材', icon: 'ic-footage', badge: mediaBadge.value || undefined },
   { id: 'channel', name: '頻道', icon: 'ic-fac_studio' },
@@ -301,7 +303,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <LiveBar />
         <nav class="panel cut tools" aria-label="工具列">
           <button v-for="t in tools" :key="t.id" type="button" class="tool cut-bg" :title="KEY_OF[t.id] ? `${t.name}（${KEY_OF[t.id]}）` : t.name" :aria-keyshortcuts="KEY_OF[t.id]" @click="tool(t.id)">
-            <Icon :id="t.icon" :size="18" fit />{{ t.name }}<kbd v-if="KEY_OF[t.id]">{{ KEY_OF[t.id] }}</kbd><span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南" />
+            <Icon :id="t.icon" :size="18" fit />{{ t.name }}<kbd v-if="KEY_OF[t.id]">{{ KEY_OF[t.id] }}</kbd><span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南或任務進度" />
           </button>
           <UndoButton />
         </nav>
@@ -376,7 +378,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
         <section class="panel cut pad">
           <p class="h">工具</p>
           <div class="tgrid">
-            <button v-for="t in tools" :key="t.id" type="button" class="tool cut-bg" @click="tool(t.id)"><Icon :id="t.icon" :size="22" fit />{{ t.name }}<span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南" /></button>
+            <button v-for="t in tools" :key="t.id" type="button" class="tool cut-bg" @click="tool(t.id)"><Icon :id="t.icon" :size="22" fit />{{ t.name }}<span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南或任務進度" /></button>
             <button type="button" class="tool cut-bg" @click="ui.openRoot('bills')"><Icon id="ic-fac_barter" :size="22" fit />帳單</button>
             <button type="button" class="tool cut-bg" @click="ui.openRoot('saves')"><Icon id="ic-footage" :size="22" fit />存檔</button>
             <button type="button" class="tool cut-bg" data-subnet-tool @click="toNet"><Icon id="ic-net_hack" :size="22" fit />子網</button>

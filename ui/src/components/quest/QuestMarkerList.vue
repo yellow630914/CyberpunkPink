@@ -28,9 +28,9 @@ const emit = defineEmits<{ (e: 'pick', m: QuestMarker): void }>()
 .qrow:hover { background: var(--bg-3); }
 .qrow.urgent { box-shadow: inset 0 0 0 2px var(--danger); }
 .qi { flex: none; width: 20px; height: 20px; display: grid; place-items: center; background: var(--ap); color: var(--on-a); font: 900 var(--fs-fine) var(--font); }
-.qi.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: 5px; }
+.qi.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: var(--space-3); }
 .qi.q-report { border-radius: 50%; background: var(--b); }
-.qi.urgent { background: var(--danger); color: #fff; }
+.qi.urgent { background: var(--danger); color: var(--ink); }
 .qt { display: grid; min-width: 0; }
 .qt small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 </style>

@@ -62,10 +62,17 @@ async function send(kind: string, extra: { item?: string; category?: ReadCategor
   if (why) ui.toast(why, 'warn')
 }
 function pick(r: InteractRow) {
+  // 話題「談那件事」（任務線）：交給引擎的 quest.talk；擋下的原因是引擎的
+  if (r.topic) { void talkAbout(r.topic); return }
   if (r.needs === 'item') { pane.value = 'gift'; return }
   if (r.needs === 'category') { pane.value = 'read'; return }
   if (r.handoff) { pane.value = 'consult'; return }
   void send(r.kind)
+}
+async function talkAbout(quest: string) {
+  const r = await e.quest.talk(quest)
+  const why = failText(r, '現在談不了這件事。')
+  if (why) ui.toast(why, 'warn')
 }
 async function sendGift() {
   if (!gift.value) return
@@ -128,11 +135,11 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
         <div class="conv" data-log><LogView :entries="log" /><div v-if="!log.length" class="empty-note pad">還沒有和他互動過。</div></div>
         <div class="dock">
           <div v-if="pane === 'talk'" class="menu" data-menu>
-            <div v-for="r in rows" :key="r.kind" class="irow" :data-kind="r.kind">
-              <span class="in"><b>{{ r.name }}</b><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-again>{{ r.note }}</small></span>
+            <div v-for="r in rows" :key="r.topic ?? r.kind" class="irow" :data-kind="r.kind" :data-topic="r.topic ?? undefined">
+              <span class="in"><b>{{ r.name }}</b><small v-if="r.topic && !r.reason" data-topic-title>{{ e.quest.titleOf(r.topic) }}</small><small v-if="r.reason" class="why" data-reason>{{ r.reason }}</small><small v-else-if="r.note" data-again>{{ r.note }}</small></span>
               <span v-if="r.dcText" class="dc mono" :title="r.dcTitle" data-dc>{{ r.dcText }}</span>
               <span v-if="r.chanceText" class="ch mono" data-chance>{{ r.chanceText }}</span>
-              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : '做' }}</ReasonButton>
+              <ReasonButton sm pri :reason="r.reason" :data-do="r.kind" @go="pick(r)">{{ r.topic ? '談' : r.needs === 'item' ? '選禮物' : r.needs === 'category' ? '選類別' : r.handoff ? '看課' : '做' }}</ReasonButton>
             </div>
             <div v-for="n in UNOPENED_ACTIONS" :key="n" class="irow off"><span class="in"><b>{{ n }}</b><small class="why">{{ UNOPENED }}</small></span><ReasonButton sm :reason="UNOPENED">做</ReasonButton></div>
           </div>

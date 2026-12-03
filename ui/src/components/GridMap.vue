@@ -10,7 +10,7 @@ import { useUi } from '../stores/ui'
  * 地圖本身不懂規則：每一格長什麼樣子由 cell() 決定，迷霧由 fog() 決定，
  * 佔好幾格的東西（家具、設施）是 objects，會走動的人是 tokens。點格子發出 cell 事件，由畫面決定要做什麼。
  */
-/** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的 questMarkers 整理好交進來，地圖只畫 */
+/** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的標記視圖整理好交進來，地圖只畫 */
 export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
 export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest }
 export type FogState = 'hidden' | 'seen' | 'visible'
@@ -159,7 +159,7 @@ function over(e: MouseEvent) {
 .qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }
 .qm.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: 24%; }
 .qm.q-report { border-radius: 50%; background: var(--b); }
-.qm.urgent { background: var(--danger); color: #fff; }
+.qm.urgent { background: var(--danger); color: var(--ink); }
 .qm i { font-style: normal; line-height: 1; }
 .qn { position: absolute; right: -2px; top: -2px; min-width: 13px; height: 13px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); }
 .qm.q-start .qn { right: 6%; top: 40%; }

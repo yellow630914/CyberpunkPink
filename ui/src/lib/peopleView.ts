@@ -1,3 +1,4 @@
+import { TOPIC_PREFIX } from '@engine/src/features/quest'
 /**
  * 和人有關的畫面（這裡的人、說話與互動、關係、名冊、人情；M2-ui-people）：把引擎給的整理成畫面要的列。純函式，只整理與排序。
  * DC 與每一條來源、成功率、能不能做的原因、親密度的階段、名冊容量、出場費、招募的 DC，一律是引擎的（stores/engine.ts 的 people）；
@@ -108,12 +109,15 @@ export interface InteractRow {
   handoff: string | null
   /** 請教的 handoff 帶 also: ['abilities.tutorOptions']：同時列向 NPC 學工藝的課 */
   alsoTutor: boolean
+  /** 話題（kind npc_topic）：任務線的「談那件事」，值是線的 id（話題 id 是 quest:<線>）；其餘的互動是 null */
+  topic: string | null
 }
 const pct = (c: number | null): string => (c === null ? '' : `${Math.round(c * 100)}%`)
 
 export function interactRows(list: InteractionView[]): InteractRow[] {
   return list.map((v) => ({
     kind: v.kind, name: v.name, ok: v.ok, reason: v.reason, needs: v.needs, note: v.note ?? null, handoff: v.handoff ? v.handoff.to : null, alsoTutor: !!v.handoff?.also?.includes('abilities.tutorOptions'),
+    topic: v.topic && v.topic.id.startsWith(TOPIC_PREFIX) ? v.topic.id.slice(TOPIC_PREFIX.length) : null,
     dcText: v.dc === null ? '' : `DC ${v.dc}`,
     dcTitle: v.mods.map((m) => `${m.label} ${signed(m.value)}`).join('；'),
     chanceText: pct(v.chance),

@@ -6,7 +6,7 @@ import { DEMO_OWN_FRAME } from './mech'
 /**
  * 示意世界包的任務線部分（M6-ui-quest；dev/work/M6-ui-quest.md 第 7 項）：三條線，整份是資料，沒有規則。
  *   oth_demo_hebo　何伯的鑰匙：npc 開頭（何伯的樓長室）→ story → check → choice（一個選項接 combat）→ 互斥的兩條路 → 結局（mech_grant）；
- *     另帶 counters、feed、later 與一個任務點的 dress（紅圍巾，鎖到這一點結束）。
+ *     另帶 counters、feed、later、一個任務點的 dress（紅圍巾，鎖到這一點結束）與一個 5 天的期限（剩 3 天起日誌標紅）。
  *   oth_demo_lian　阿蓮的訂貨：block 開頭（走進阿蓮雜貨，彈出開頭那一幕「接下來／現在不管」）。和「何伯的鑰匙」的檢定點在同一格，示範一格兩條線。
  *   oth_demo_board　牆報的零工：board 開頭（天井市場的牆報板）。
  * 示意模式的選項「示意任務線」才會把三條線的開頭打開（開頭的條件是旗標 oth_demo_on；內容本身一直在包裡，載入檢查照跑）。
@@ -47,6 +47,7 @@ const hebo: Rec = {
       id: 'lock', title: '把價錢談妥', kind: 'check', at: at(MARKET, 'alian'), requires: { flags: ['oth_demo_key'], counters: { truth: { min: 1 } } },
       text: '阿蓮雜貨的老闆娘不肯鬆口，得好好談。',
       check: { attr: 'charm', skill: 'negotiate', dc: 10 },
+      deadline: { kind: 'days', from: 'oth_demo_key', days: 5, on_expire: { close: true } },
       success: { text: '她嘆了口氣，把價錢往下壓了一半。', set_flags: ['oth_demo_deal'] },
     },
     {
@@ -98,8 +99,18 @@ const item: Rec[] = [
   { id: DEMO_SCARF, name: '樓裡的紅圍巾', desc: '住戶才有的紅圍巾，守門的人看得懂。', category: 'accessory', grade: 1, size: 0, legal: 'free', tags: ['acc:neck'], weight: 0.1, price: 0 },
 ]
 
+/**
+ * 開頭的旗標 oth_demo_on 由開局選項寫（changes），但引擎的載入檢查要求「被讀的旗標有地方寫得出來」：
+ * 這裡放一件永遠擲不中（機率 0）的開關事件，資料上寫得出那個旗標；它不會在遊戲裡出現。
+ */
+const event_scope: Rec[] = [{ id: 'demo_switch', triggers: { demo_switch: 0 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop', roller: 'pc' }]
+const event: Rec[] = [{
+  id: 'ev_demo_quest_on', scope: 'demo_switch', triggers: ['demo_switch'], category: 'favor', text: '示意任務線的開關。',
+  options: [{ id: 'ok', text: '好。', outcomes: { any: [{ kind: 'flag', key: storyFlag(DEMO_QUEST_ON), value: true }] } }],
+}]
+
 export function questContent(): Record<string, ContentEntry[]> {
-  return { quest: [hebo, lian, board], item } as unknown as Record<string, ContentEntry[]>
+  return { quest: [hebo, lian, board], item, event_scope, event } as unknown as Record<string, ContentEntry[]>
 }
 
 /** 開新局的選項「示意任務線」：立起開頭的旗標（story: 前綴由引擎的 storyFlag 加） */

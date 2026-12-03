@@ -168,3 +168,16 @@ npm run preview   # 在本機看建置結果
 - 載具（`GarageDialog` 與 `data/vehicles.ts`）還沒有搬進引擎：買車與被打爛的修理維持介面自己的舊算法（見工單 M6-ui-garage 的回報）；舊的 `data/garage.ts`（機甲假資料）與 `game.mech` 已拿掉。
 - 示意模式：開新局的選項「開局給一具機甲」（`DemoOpts.mechOwn`、`demoMechOwnChanges`）；示意包 `data/demo/mech.ts` 多野馬系列與零件，修車廠、真白的車廠與舊港的整備坑帶設施種類 `mech_service`。
 - 測試：`tests/garage/M6-ui-garage.test.ts`。
+
+## 任務線的畫面（M6-ui-quest，2026-12-03）
+
+任務線的畫面都只編排：`stores/engine.ts` 的 `quest` 轉接 `features/quest` 的 `questMarkers`、`questLog`、`boardPosts`、`windowView`、`introView`、`openNode`（經活動 `quest` 的 `game.launch`）、`actNode`、`leaveNode`、`acceptIntro`、`skipIntro`、`acceptPost`、`talkQuest`、`knockDoor`，加上 gear 的 `dressView`（穿著鎖）；標記的狀態與順序、能不能做與原因、檢定的難度與成功率、結算的字都是引擎的，畫面不判斷。
+
+- **地圖標記**：引擎的標記只有區塊層級的 `where`（街區、設施標記，沒有格子座標），所以 store 的 `quest.markerSet()` 問引擎的 `questMarkers`（不指定設施一次、這塊街區的每個設施標記各一次），`lib/questView.ts` 的 `markerLayout` 照 `where.facility` 對到設施的格子（牆報貼文對到設施種類帶 `board` 的那一格），`GridMap` 只畫 `CellView.quest`（圖示、數字角標、紅）。沒有格子的（人、整個街區、流竄 AI 的門）畫在地圖上方的一條。圖示：開啟點是朝上的三角（`!`）、回報點是圓（`?`），緊急換 `--danger`；任務圖示蓋過設施、出口的圖標。長按（450ms，`GridMap` 的 `press`）或同一格好幾條線時點一下，彈出 `components/quest/QuestCellPopover.vue`：任務清單（開頭在前、回報在後、新的在上，引擎給的順序）加被蓋住的設施與出口名；右欄多一區「任務」，同樣點得到。
+- **「這裡」的項目**：站在設施上，引擎的 `grid.here.uses` 會列「任務：…」（`quest.open:<線>:<點>`）、「看牆報」（`quest.board`）、「敲門」；`MainScreen.runUse` 經 `quest.useOf` 辨認，開視窗、開牆報或敲門。
+- **任務視窗**（`dialogs/QuestDialog.vue`，掛在 `DialogHost`，和事件視窗一樣引擎有開著的就自動打開）：任務點的視窗（標題、地名、正文、選項灰掉帶原因、檢定的基本功與難度與成功率、「先放著」）、街區開頭那一幕（接下來／現在不管）、開出去的玩法進行中的「等待中」（戰鬥或事件在最上面時只留角落一張小卡）、結算之後的結果卡、傳奇終幕的一句預告、任務點 `dress` 的穿著鎖（「這一點要你穿著……」）。結算與擲骰的字從報告的拍子（`quest.node`、`quest.end`、`quest.roll`）撈，記在 store 的 `questResult`、`questRoll`。
+- **日誌**（備忘錄的「任務」頁籤，`components/quest/QuestJournal.vue`）：依線分組、進行中／已完成／已停住三段；紅點是引擎的 `new` 加畫面端的「看過」（引擎沒有把日誌條目標成看過的入口，`seen` 只能在畫面端記：以進度簽名存在 store 裡，不隨存檔走）；失效的進度（`state.ext.quest.orphans`，引擎沒有視圖，用 `readStore` 讀）放最下面標「已失效」。
+- **牆報板**（`dialogs/BoardDialog.vue`，對話框名 `board`）：任務、委託、線索三欄合在一張。任務的「接」是 `acceptPost`；委託是這一區中間人的案子（引擎的 `board`），「接」打開中間人的店（接案要選付法）；線索還沒有引擎的視圖，這一欄只說沒有。
+- **對話選單**：`TalkDialog` 的互動清單裡 `npc_topic` 的列（話題 id `quest:<線>`）顯示引擎的名字「談那件事」，灰掉的帶引擎的原因，按「談」呼叫 `quest.talk`。
+- **示意線**：`data/demo/quest.ts` 三條線（何伯的鑰匙：npc 開頭、story、check、choice 接 combat、互斥、counters、feed、later、任務點 dress、5 天期限、結局 `mech_grant`；阿蓮的訂貨：block 開頭；牆報的零工：board 開頭）；開頭的條件是旗標 `oth_demo_on`，開新局的選項「示意任務線」（`DemoOpts.quest`、`demoQuestChanges`，只有示意模式開著才出現）寫它；內容載入檢查要求被讀的旗標有地方寫得出來，所以另放一件機率 0 的開關事件。何伯的出沒表改成在自己的樓長室（`people.ts`）。
+- 測試：`tests/quest/M6-ui-quest.test.ts`。

@@ -77,7 +77,7 @@ const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>)
 .qcard header { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .qcard header b { font-size: var(--fs-md); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
-.tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
+.tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
 .tag.warn { color: var(--warn); }
 .sum { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
 .nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }

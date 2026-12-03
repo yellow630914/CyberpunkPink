@@ -381,6 +381,7 @@ export const useEngine = defineStore('engine', () => {
   function newGame(opts: { seed: number; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts }): CreationBlock[] {
     const { draft, testContent, testFeatures, testProvider, people, start, demo, ...rest } = opts
     demoMode.value = demo?.on === true
+    questResult.value = null; questRoll.value = null; questSeen.value = {}
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
     if (testContent) {
       clearQueued()
@@ -577,7 +578,7 @@ export const useEngine = defineStore('engine', () => {
   }
   function load(raw: string): string | null {
     const err = game.load(raw)
-    if (err === null) clearQueued()
+    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null }
     refresh()
     return err
   }

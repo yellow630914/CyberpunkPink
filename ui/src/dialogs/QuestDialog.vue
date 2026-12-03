@@ -36,6 +36,8 @@ const mode = computed<'intro' | 'window' | 'wait' | 'result' | null>(() => {
   if (result.value && result.value.seq > closedResult.value) return 'result'
   return null
 })
+/** 別的玩法佔著畫面（戰鬥、事件）時，任務不蓋住它，只在角落留一張「等待中」的小卡 */
+const badge = computed(() => (elsewhere.value && win.value?.step === 'wait' ? win.value : null))
 const sub = computed(() => (mode.value === 'intro' ? undefined : win.value?.quest_title ?? (result.value ? eng.quest.titleOf(result.value.quest) : undefined)))
 
 const KIND_NAME: Record<string, string> = { check: '檢定', combat: '戰鬥', netfight: '網內戰鬥', opinion: '輿論戰', commission: '委託' }
@@ -53,6 +55,7 @@ const leave = () => go(() => eng.quest.leave())
 </script>
 
 <template>
+  <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ badge.title }}</span></aside>
   <Dialog v-if="mode" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title" :sub="sub" size="md"
     @close="mode === 'result' ? (closedResult = result!.seq) : (closedWait = waitKey)">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
@@ -131,12 +134,13 @@ const leave = () => go(() => eng.quest.leave())
 .opt { display: grid; gap: var(--space-2); text-align: left; padding: var(--space-4); background: var(--bg-2); border: 0; border-radius: 10px; color: var(--ink); font: 700 var(--fs-ui) var(--font); cursor: pointer; }
 .opt:hover:not(.is-unavailable) { background: var(--bg-3); }
 .opt b { font-size: var(--fs-md); }
-.opt .k { justify-self: start; font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
+.opt .k { justify-self: start; font-size: var(--fs-tiny); font-weight: 900; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); }
 .opt small { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; line-height: 1.5; }
 .opt .chk { color: var(--ink-3); font-family: var(--mono); }
 .opt .why { color: var(--warn); font-weight: 800; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
+.qbadge { position: fixed; left: var(--space-5); bottom: var(--space-5); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
 .spin { width: 14px; height: 14px; border: 3px solid var(--line-2); border-top-color: var(--ap); border-radius: 50%; animation: qspin 1s linear infinite; }
 @keyframes qspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
