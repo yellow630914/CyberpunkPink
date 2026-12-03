@@ -2,7 +2,7 @@
 // 規格：MEDIA 第 4 節開頭、4.1、4.2、4.5（位子數）、4.8；dev/adr/0020 第二節、第十三節、V12～V16、V18、V19；dev/work/M5-channel.md。
 //
 // 內容種類：
-//   channel_rule  { id: 'default', start_subs, name_max, churn: { active, idle }, reco_growth, over_step, quota_pct, level_at, seats, flow_cred, ai_subs: { pct, min }, max_catch_up, log_keep }
+//   channel_rule  { id: 'default', start_subs, name_max, churn: { active, idle }, reco_growth, over_step, overdraw: { per, favor, hostility }, quota_pct, level_at, seats, flow_cred, ai_subs: { pct, min }, max_catch_up, log_keep }
 //                 蓋掉下面 DEFAULT_CHANNEL_RULES 的數字（規則表，overridable）。觸發點的機率不在這裡（那是 event_scope 的事）。
 //
 // 狀態 state.ext.channel（形狀見 ChannelState）。**只經由下面這幾種變更改**（ops.ts 註冊；一份報告可以疊好幾筆，不會互相蓋掉）：
@@ -57,6 +57,11 @@ export interface ChannelRules {
   reco_growth: number
   /** 超領公帳：每超過這麼多，那個勢力好感 −1、敵對值 +1（MEDIA 4.2） */
   over_step: number
+  /**
+   * 超領公帳的代價（MEDIA 4.2；M6-fix-carry）：超過可支領額度的部分，每滿 per，那個勢力的好感加 favor（負的是扣）、敵對值加 hostility。預設 { per: 500, favor: -1, hostility: 1 }。
+   * per 和 over_step 是同一個數字（舊的欄位留著：資料寫 over_step 也照樣有效；兩個都寫以 overdraw.per 為準，讀出來兩個永遠一樣）。
+   */
+  overdraw: { per: number; favor: number; hostility: number }
   /** 每一次撥款進來，額度增加撥款的幾 % */
   quota_pct: number
   /** 頻道等級的門檻：訂閱到這個數升一級（MEDIA 4.5：1,000、10,000） */
@@ -104,7 +109,7 @@ export interface ChannelRules {
 }
 
 export const DEFAULT_CHANNEL_RULES: ChannelRules = {
-  start_subs: 100, name_max: 20, churn: { active: 2, idle: 5 }, reco_growth: 1, over_step: 500, quota_pct: 20, level_at: [1000, 10000], seats: 2, flow_cred: 60,
+  start_subs: 100, name_max: 20, churn: { active: 2, idle: 5 }, reco_growth: 1, over_step: 500, overdraw: { per: 500, favor: -1, hostility: 1 }, quota_pct: 20, level_at: [1000, 10000], seats: 2, flow_cred: 60,
   ai_subs: { pct: 2, min: 20 }, max_catch_up: 8, log_keep: 10,
   // MEDIA 4.3 的成人檔表：擦邊 ×1.3／×1.5、豔名 +1、公信力 −1（現場與專題 −2）；成人 ×1.6／×2.5、豔名 +2、公信力 −2（−4）、推薦權重 −1；廣告單價成人檔減半
   tiers: {
@@ -206,9 +211,10 @@ const NUM_SPECS: NumSpec[] = [
   ['wage.hired', 0, 1_000_000, true], ['wage.roster_div', 1, 100, true], ['plug_cred', -50, 50, true], ['expose', 0, 100, true],
   ['source.q_min', 1, 5, true], ['source.q_max', 1, 5, true], ['slot_minutes', 1, 1440, true],
   ['cap.extra_slots', 0, 20, true], ['cap.tips_mult', 0, 100],
+  ['overdraw.per', 1, 1_000_000, true], ['overdraw.favor', -100, 100, true], ['overdraw.hostility', -100, 100, true],
 ]
 
-const GROUP_KEYS = ['tiers', 'grades', 'ad', 'material', 'gear', 'dc', 'producer', 'wage', 'source', 'cap', 'paths'] as const
+const GROUP_KEYS = ['tiers', 'grades', 'ad', 'material', 'gear', 'dc', 'producer', 'wage', 'source', 'cap', 'paths', 'overdraw'] as const
 
 const getPath = (o: unknown, path: string): unknown => path.split('.').reduce<unknown>((cur, key) => (isRecord(cur) && Object.hasOwn(cur, key) ? cur[key] : undefined), o)
 function setPath(o: Record<string, unknown>, path: string, v: unknown): void {
@@ -277,7 +283,7 @@ export function channelRules(k: Pick<Kernel, 'content'>): ChannelRules {
     tiers: Object.fromEntries(TIER_IDS.map((t) => [t, { ...d.tiers[t], tags: [...d.tiers[t].tags] }])) as Record<TierId, TierRule>,
     grades: Object.fromEntries(GRADES.map((g) => [g, { ...d.grades[g] }])) as Record<Grade, GradeRule>,
     ad: { ...d.ad }, material: { ...d.material }, gear: { ...d.gear, bonus: [...d.gear.bonus] }, dc: { ...d.dc }, producer: { ...d.producer }, wage: { ...d.wage },
-    source: { ...d.source, types: [...d.source.types] }, cap: { ...d.cap }, paths: { ...d.paths },
+    source: { ...d.source, types: [...d.source.types] }, cap: { ...d.cap }, paths: { ...d.paths }, overdraw: { ...d.overdraw },
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
@@ -292,7 +298,10 @@ export function channelRules(k: Pick<Kernel, 'content'>): ChannelRules {
     if (pct(e.ai_subs.pct)) out.ai_subs.pct = e.ai_subs.pct
     if (smallInt(e.ai_subs.min, 0, 1_000_000)) out.ai_subs.min = e.ai_subs.min
   }
+  // 舊的 over_step 就是 overdraw.per：先照它，overdraw.per 有寫再蓋掉；讀出來兩個一樣
+  out.overdraw.per = out.over_step
   readEpisodeRules(e, out)
+  out.over_step = out.overdraw.per
   return out
 }
 

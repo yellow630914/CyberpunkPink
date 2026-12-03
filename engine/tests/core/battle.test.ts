@@ -608,7 +608,7 @@ describe('後方的增援、機體的接口、結果', () => {
     expect(b.battle.result).toBeUndefined()
   })
 
-  it('機體（機甲的接口；M6 才做機甲）：傷害先扣機體、一部分回灌成機師的感載、多的打到本人；歸零時通知功能；開著機體用不了遮蔽', () => {
+  it('機體：傷害先扣機體、一部分回灌成機師的感載；歸零時通知功能、溢出丟掉不打本人（dev/adr/0021 W1，M6-core-hull 改）；開著機體用不了遮蔽', () => {
     let broke = 0
     const a = arena(duel([one()], [foe('elite')], { ally: [0, 0, 0, 0], foe: [2, 0, 0, 0] }), undefined, (k) => k.battle.on('hull.break', 'test', ({ unit }) => { broke += 1; delete unit.hull }))
     const pilot = a.foe(1)
@@ -620,10 +620,10 @@ describe('後方的增援、機體的接口、結果', () => {
     expect(pilot.hull!.hp.now).toBe(18)
     expect(pilot.load!.now).toBe(3)
     expect(pilot.hp!.now).toBe(pilot.hp!.max)
-    // 打穿：機體吃掉 18，剩下的 7 打到機師
-    expect(run.damage(pilot, 30, 'physical').track).toBe('hp')
+    // 打穿：機體吃掉 18，剩下的 7 丟掉、不打機師（W1：機體歸零那一下的溢出不打機師，敵我同）
+    expect(run.damage(pilot, 30, 'physical')).toEqual({ dealt: 18, track: 'hull' })
     expect(broke).toBe(1)
-    expect(pilot.hp!.now).toBe(pilot.hp!.max - 7)
+    expect(pilot.hp!.now).toBe(pilot.hp!.max)
     expect(tags(run)).toContain('hull')
   })
 

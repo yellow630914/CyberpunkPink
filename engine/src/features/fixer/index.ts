@@ -56,7 +56,7 @@ import type { Change, Effect, EffectCtx, Feature, GameState, Kernel, ReportDraft
 import { ContentError, clone, gradeOfRepTier, isRecord, isSafeInt, meterOf, repTierOf } from '../../core'
 import type { AuxEntry, AuxFace, Cat, FixerEntry as FixerEntryDef, Job, PayoutRecord, PendingEnd, ScoutEntry, TableEntry } from './model'
 import {
-  AUX_FACES, CATS, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, readFixer, ruleProblems,
+  AUX_FACES, CATS, DEGREES, EXT, HIRE_WAYS, KIND, OWNER, REP_METER, RULE_KIND, SCOUT_METHODS, auxList, fixerProblems, hiddenUnknowns, jobByRef, jobOf, latestJob, opinionRewardOf, readFixer, ruleProblems,
 } from './model'
 import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
@@ -67,12 +67,12 @@ export {
   AUX_FACES, AUX_FACE_NAME, FAVOR_SIZE_NAME, HIRE_NAME, HIRE_WAYS, RATING_KEYS, auxList,
   CATS, CAT_NAME, DEFAULT_FIXER_RULES, EXT, KIND, LOCKED_METHODS, OWNER, PAY_KINDS, PAY_NAME, REP_METER, RULE_KIND, SCOUT_METHODS,
   DEFAULT_FIXER_NET_RULES, HOSTILITY_TIER_RECORDED, HOSTILITY_TIER_WANTED, NET_LAYER_IDS,
-  abandonRepOf, activeJobs, favorSizeOf, fixerNetRules, fixerProblems, fixerRules, gradeOf, hiddenUnknowns, jobByRef, jobOf, jobsOf, latestJob, methodOf, offerProblems, readFixer, repBlock, ruleProblems, scoutDc, scoutedOf, tableOf,
+  abandonRepOf, activeJobs, favorSizeOf, fixerNetRules, fixerProblems, fixerRules, gradeOf, hiddenUnknowns, jobByRef, jobOf, jobsOf, latestJob, methodOf, offerProblems, opinionRewardOf, readFixer, repBlock, ruleProblems, scoutDc, scoutedOf, tableOf,
 } from './model'
 export { cleanExtra, rewardExtraProblems } from './model'
 export type {
   RewardExtra,
-  Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, PayoutRecord, PendingEnd, Rating,
+  Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, OpinionReward, PayoutRecord, PendingEnd, Rating,
   Cat, CommissionDef, Degree, FixerEntry, FixerNetRules, FixerRules, FixerState, Job, JobStatus, Offer, PayKind, Reveal, ScoutEntry, ScoutMethod, Scouted, TableDay, TableEntry, Terms, UnknownItem,
 } from './model'
 export { accept, board, boardRow, briefOf, drop, haggle, haggledPurpose, netNoteOf, payOptions, rawOffers, revealedStages, unknownLine } from './board'
@@ -393,10 +393,12 @@ export const fixerFeature: Feature = {
       if (outcome === 'retreat') return { changes: [{ op: 'fixer.pend', entry: { job: job.id, outcome: 'retreat' } } as Change] }
       if (outcome !== 'done' && outcome !== 'failed') return
       const rating = result.rating === 'S' || result.rating === 'A' || result.rating === 'B' || result.rating === 'C' ? result.rating : undefined
+      // 輿論委託做完時給的訂閱與公信力：副本結果帶 opinion_reward（commission 給的實際數字），原樣記進結算（只做完才有；M6-fix-carry）
+      const reward = outcome === 'done' ? opinionRewardOf(result.opinion_reward) : undefined
       return {
         changes: [
           { op: 'fixer.status', id: job.id, status: outcome } as Change,
-          { op: 'fixer.pend', entry: { job: job.id, outcome, ...(rating ? { rating } : {}) } } as Change,
+          { op: 'fixer.pend', entry: { job: job.id, outcome, ...(rating ? { rating } : {}), ...(reward ? { opinion_reward: reward } : {}) } } as Change,
         ],
         lines: [outcome === 'done' ? `委託「${job.title}」做完了。` : `委託「${job.title}」失敗了。`],
       }

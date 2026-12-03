@@ -325,7 +325,7 @@ export function payoutDraft(k: Kernel, state: GameState, pend: PendingEnd): Repo
   if (s.went.length > 0) lines.push(`一起去的人親密度 +${rules.trip_affinity}。`)
   changes.push(...releaseChanges(state, entries))
   const repOut = repOutcomeOf(k, state, rep.changes)
-  const record: PayoutRecord = { outcome: 'done', rating: s.rating, reward: s.reward, wallet: s.wallet, gross: s.gross, cut: s.cut, pool: s.pool, pc_net: s.pc_net, debt: s.debt, ...(repOut ? { rep: repOut } : {}), ...(extra.lines.length > 0 ? { extra: [...extra.lines] } : {}) }
+  const record: PayoutRecord = { outcome: 'done', rating: s.rating, reward: s.reward, wallet: s.wallet, gross: s.gross, cut: s.cut, pool: s.pool, pc_net: s.pc_net, debt: s.debt, ...(repOut ? { rep: repOut } : {}), ...(extra.lines.length > 0 ? { extra: [...extra.lines] } : {}), ...(pend.opinion_reward ? { opinion_reward: { ...pend.opinion_reward } } : {}) }
   changes.push({ op: 'fixer.settle', job: job.id, payout: record })
   return draft(state, 'fixer.payout', 'paid', `「${job.title}」入帳：你實拿 ${formatAmount(s.pc_net)} ${WALLET_NAME[s.wallet]}。`, changes, {
     timeline: [{ layer: 'meat', tag: 'fixer.payout', text: s.lines.join(' '), data: { split: clone(s) as unknown as Record<string, unknown> } }],

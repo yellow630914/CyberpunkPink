@@ -10,7 +10,7 @@ import type { Condition, ContentPack, Feature, GameState, Origin, ReportDraft } 
 import { ActionBlocked, attachActivityEnd, attrMod, clone, endActivity } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { cyberwareFeature } from '../../src/features/cyberware'
-import { AVATAR_SAVES_MAX, atAccessPoint, avatarBlock, avatarDraft, avatarOf, deckFeature, equipDraft, skinBlock, skinDraft } from '../../src/features/deck'
+import { AVATAR_SAVES_MAX, avatarBlock, avatarDraft, avatarOf, deckFeature, equipDraft, skinBlock, skinDraft } from '../../src/features/deck'
 import { DIVE_ALLOW } from '../../src/features/dive'
 import { lewdFeature } from '../../src/features/lewd'
 import { NETRUN_ALLOW } from '../../src/features/netrun'
@@ -100,7 +100,7 @@ const HELPER: Feature = {
     })
   },
 }
-const FACILITY_PACK: ContentPack = { id: 'net_test_fac', content: { facility_type: [{ id: 'ft_pod', name: '潛艙店', dive: {} }, { id: 'ft_shop', name: '雜貨店' }] } } as unknown as ContentPack
+const FACILITY_PACK: ContentPack = { id: 'net_test_fac', content: { facility_type: [{ id: 'ft_pod', name: '潛艙店', dive: {} }, { id: 'ft_shop', name: '雜貨店' }, { id: 'ft_skin', name: 'SKIN 店', avatar: true }] } } as unknown as ContentPack
 
 type Game = ReturnType<typeof makeGame>['game']
 
@@ -184,12 +184,11 @@ const touch = (g: Game) => act(g, { kind: 'skill', id: 'nt_plain', pick: { my_pa
 const stop = (g: Game) => g.commit(sceneAct(g.k, g.state, { kind: 'stop' }))
 
 // ======================================================================
-describe('改化身：接入點、不花錢不花時間、只收三種部位、存與載', () => {
-  it('在住處可以改：parts: [tail] 存得進 actor.ext.deck.avatar，不花錢、不花時間；沒有這一欄的人是空的', () => {
+describe('改化身：SKIN 店（設施種類帶 avatar）、不花錢不花時間、只收三種部位、存與載', () => {
+  it('站在 SKIN 店（avatar: true）可以改：parts: [tail] 存得進 actor.ext.deck.avatar，不花錢、不花時間；沒有這一欄的人是空的', () => {
     const g = make()
     expect(avatarOf(g.state, 'pc')).toEqual({ parts: [], saved: [] })
-    flag(g, 't.home', true)
-    expect(atAccessPoint(g.k, g.state)).toBe(true)
+    flag(g, 't.fac', 'ft_skin')
     const cash = g.state.money.cash
     const t0 = JSON.stringify(g.state.time)
     const [r] = g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))
@@ -202,20 +201,33 @@ describe('改化身：接入點、不花錢不花時間、只收三種部位、�
     expect((g.state.actors.pc!.ext.deck as Rec).uid).toBe('D1')
   })
 
-  it('在街上被擋；腳下的設施種類有 dive 欄位就算接入點（沒有的雜貨店不算）；潛入中可以改', () => {
+  it('在街上、在住處、在潛艙店（有 dive 沒有 avatar）、在雜貨店都被擋：「化身的樣子要到 SKIN 店改。」；潛入中站在 SKIN 店可以改；自由描述與只存檔隨時可以', () => {
     const g = make()
-    expect(atAccessPoint(g.k, g.state)).toBe(false)
-    expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))).toBe('要在接入點（潛艙店、據點，或你的住處）才能改化身。')
+    const SKIN = '化身的樣子要到 SKIN 店改。'
+    expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))).toBe(SKIN)
+    flag(g, 't.home', true)
+    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['tail'] })).toBe(SKIN)
+    flag(g, 't.home', null)
     flag(g, 't.fac', 'ft_shop')
-    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['tail'] })).toBe('要在接入點（潛艙店、據點，或你的住處）才能改化身。')
+    expect(avatarBlock(g.k, g.state, 'pc', { gender: 'male' })).toBe(SKIN)
     flag(g, 't.fac', 'ft_pod')
+    expect(avatarBlock(g.k, g.state, 'pc', { body: { 髮: '黑' } })).toBe(SKIN)
+    // 自由描述與只存檔不看地點
+    expect(avatarBlock(g.k, g.state, 'pc', { text: '半透明的狐狸' })).toBeNull()
+    g.commit(avatarDraft(g.k, g.state, 'pc', { text: '半透明的狐狸' }))
+    expect(avatarBlock(g.k, g.state, 'pc', { save: '日常' })).toBeNull()
+    // 站上 SKIN 店：改得了；載入也算改樣子（要在 SKIN 店）
+    flag(g, 't.fac', 'ft_skin')
     expect(avatarBlock(g.k, g.state, 'pc', { parts: ['tail'] })).toBeNull()
-    flag(g, 't.fac', null)
-    flag(g, 't.dive', true)
-    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['tail'] })).toBeNull()
-    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))
+    g.commit(avatarDraft(g.k, g.state, 'pc', { parts: ['tail'], save: '尾巴' }))
     expect(avatarOf(g.state, 'pc').parts).toEqual(['tail'])
-    // 網內的行程裡不是接入點（活動自己擋）
+    flag(g, 't.fac', null)
+    expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { load: '尾巴' }))).toBe(SKIN)
+    // 潛入中站在 SKIN 店（網內街區）：放行清單放行，改得了
+    flag(g, 't.fac', 'ft_skin')
+    flag(g, 't.dive', true)
+    expect(avatarBlock(g.k, g.state, 'pc', { parts: ['extra'] })).toBeNull()
+    // 網內的行程裡（活動自己擋）
     flag(g, 't.dive', null)
     flag(g, 't.netrun', true)
     expect(avatarBlock(g.k, g.state, 'pc', { parts: ['extra'] })).toBe('netrun 進行中。')
@@ -223,7 +235,7 @@ describe('改化身：接入點、不花錢不花時間、只收三種部位、�
 
   it('亂寫的部位、性別、詞條被擋；重複的部位收成一個；三種部位都收', () => {
     const g = make()
-    flag(g, 't.home', true)
+    flag(g, 't.fac', 'ft_skin')
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['wing'] }))).toMatch(/「wing」不行/)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail', 'hand_l'] }))).toMatch(/「hand_l」不行/)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: 'tail' as never }))).toMatch(/要寫成一串/)
@@ -241,7 +253,7 @@ describe('改化身：接入點、不花錢不花時間、只收三種部位、�
 
   it('存一套、載回來一樣；同名蓋掉；最多五套；載入不能和別的選項一起；沒有那一套被擋', () => {
     const g = make()
-    flag(g, 't.home', true)
+    flag(g, 't.fac', 'ft_skin')
     g.commit(avatarDraft(g.k, g.state, 'pc', { gender: 'male', parts: ['tail'], body: { 髮: '黑' }, save: '狐狸' }))
     const before = avatarOf(g.state, 'pc')
     expect(before.saved).toEqual([{ name: '狐狸', gender: 'male', body: { 髮: '黑' }, parts: ['tail'] }])
@@ -265,14 +277,14 @@ describe('改化身：接入點、不花錢不花時間、只收三種部位、�
 
   it('戰鬥中不能改化身（就算站在住處）', () => {
     const g = make({ features: [TEST_COMBAT] })
-    flag(g, 't.home', true)
+    flag(g, 't.fac', 'ft_skin')
     g.startBattle({ ...BATTLE_SETUPS.encounter(), allies: [{ from: 'actor', id: 'pc' }] } as never)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))).toBe('戰鬥中不能改化身。')
   })
 
   it('成人場景中不能改；存的資料壞掉讀成空的、不丟錯', () => {
     const g = make()
-    flag(g, 't.home', true)
+    flag(g, 't.fac', 'ft_skin')
     begin(g)
     expect(blocked(() => avatarDraft(g.k, g.state, 'pc', { parts: ['tail'] }))).toBe('成人場景進行中不能改化身。')
     stop(g)

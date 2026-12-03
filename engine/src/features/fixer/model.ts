@@ -515,6 +515,25 @@ export interface PayoutRecord {
   rep?: { from: number; to: number }
   /** 報酬欄多的那一樣東西結算時的句子（談好的、或雇主多給的；沒有就沒這個欄位） */
   extra?: string[]
+  /**
+   * 輿論委託做完時給的訂閱與公信力（COMMISSIONS 第 8 節；B070）：實際給的數字（commission 的收穫，結算框顯示「輿論面收穫」用）。
+   * 只有走了輿論面、而且最後一場有收穫（grade 是 major 或 minor，沒有頻道的世界什麼都沒給就沒有這個欄位）的委託才有；平手、輸掉沒有收穫就不記。
+   */
+  opinion_reward?: OpinionReward
+}
+
+export interface OpinionReward {
+  subs: number
+  credibility: number
+  grade: 'major' | 'minor' | 'draw' | 'lost'
+}
+
+/** 副本結果帶的 opinion_reward（commission 的 { outcome, stage, subs, cred }）讀成結算記錄的收穫；不是那個形狀（沒有收穫、舊存檔）是 undefined。 */
+export function opinionRewardOf(raw: unknown): OpinionReward | undefined {
+  if (!isRecord(raw) || !(raw.outcome === 'major' || raw.outcome === 'minor' || raw.outcome === 'draw' || raw.outcome === 'lost')) return undefined
+  const subs = isSafeInt(raw.subs) && raw.subs >= 0 ? raw.subs : 0
+  const credibility = isSafeInt(raw.cred) && raw.cred >= 0 ? raw.cred : 0
+  return { subs, credibility, grade: raw.outcome }
 }
 
 /** 副本交回來之後等著結算的事（activity.end 記下，report.after 接著提交 fixer.payout；撤退的由 rewind.keep 退人）。 */
@@ -522,6 +541,8 @@ export interface PendingEnd {
   job: string
   outcome: 'done' | 'failed' | 'retreat'
   rating?: Rating
+  /** 副本交回的結果帶的輿論面收穫（原樣記進 PayoutRecord.opinion_reward） */
+  opinion_reward?: OpinionReward
 }
 
 /** 中間人某一天的桌面：每件委託交涉的結果、報酬、有沒有被收回去。 */

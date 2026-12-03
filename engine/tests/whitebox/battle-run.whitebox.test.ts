@@ -517,16 +517,18 @@ describe('白箱 機體（COMBAT_SYSTEM 9.3 節）', () => {
     expect(t.load!.now).toBeGreaterThan(0)
   })
 
-  it('機體耐久歸零發 hull.break；多的傷害打到本人；機體破時機師的護甲加成跟著機體一起算', () => {
+  it('機體耐久歸零發 hull.break、機體拿下；多的傷害丟掉、不打本人（dev/adr/0021 W1，M6-core-hull 改）', () => {
     const { a, t } = mech(6)
     let broke = 0
-    a.k.battle.on('hull.break', 'test', () => { broke += 1 })
+    let left = -1
+    a.k.battle.on('hull.break', 'test', ({ unit }) => { broke += 1; left = unit.hull!.hp.now })
     const hp = t.hp!.now
     const r = a.run().damage(t, 10, 'physical')
     expect(broke).toBe(1)
-    expect(t.hull!.hp.now).toBe(0)
-    expect(r).toEqual({ dealt: 10, track: 'hp' })
-    expect(t.hp!.now).toBe(hp - 4)
+    expect(left).toBe(0)
+    expect(t.hull).toBeUndefined()
+    expect(r).toEqual({ dealt: 6, track: 'hull' })
+    expect(t.hp!.now).toBe(hp)
   })
 
   it('機體的護甲算進護甲值（COMBAT_SYSTEM 9.3「護甲 +4」）', () => {

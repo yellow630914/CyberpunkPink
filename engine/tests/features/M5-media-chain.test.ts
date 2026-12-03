@@ -913,8 +913,8 @@ describe('用全部功能的局：錄影等級由義體的被動效果給，medi
       const text = readFileSync(join(dir, f), 'utf8')
       const code = text.split('\n').filter((l) => !l.trim().startsWith('//') && !l.trim().startsWith('*') && !l.trim().startsWith('/*')).join('\n')
       expect(code, f).not.toMatch(/addStatProvider|addAttrProvider/)
-      // 攝影機是背包裡的物品（ITEMS 第 6 節）：lens.ts 與 cams.ts 讀背包（核心的狀態，不是別的功能的 ext）；其餘的檔不讀
-      if (f !== 'lens.ts' && f !== 'cams.ts') expect(code, f).not.toMatch(/state\.inventory|\.inventory\b/)
+      // 攝影機是背包裡的物品（ITEMS 第 6 節）：lens.ts、cams.ts 與 battle.ts 讀背包（核心的狀態，不是別的功能的 ext；M6-fix-carry W91：夾上、收回時物品進出背包）；其餘的檔不讀
+      if (f !== 'lens.ts' && f !== 'cams.ts' && f !== 'battle.ts') expect(code, f).not.toMatch(/state\.inventory|\.inventory\b/)
       expect(code, f).not.toMatch(/from '\.\.\/(?!\.\.\/core)[a-z]/)
       expect(code, f).not.toMatch(/state\.ext\??\.(?!media)\w+|ext\[(?!EXT)/)
     }

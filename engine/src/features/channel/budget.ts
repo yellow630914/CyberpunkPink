@@ -119,7 +119,7 @@ export interface WithdrawPreview {
   free: number
   /** 超過額度的部分 */
   over: number
-  /** 這次的代價：公帳的勢力好感 −steps、敵對值 +steps（over 每滿 over_step 一次） */
+  /** 這次的代價：公帳的勢力好感加 steps × overdraw.favor（預設 −1）、敵對值加 steps × overdraw.hostility（預設 +1）（over 每滿 overdraw.per 一次） */
   steps: number
   faction: string | null
   favor: number
@@ -139,10 +139,10 @@ export function withdrawPreview(k: Pick<Kernel, 'content' | 'activity'>, state: 
   const quota = fromOwn ? 0 : pool?.quota ?? 0
   const free = fromOwn ? 0 : Math.min(input.amount, quota)
   const over = fromOwn ? 0 : Math.max(0, input.amount - free)
-  const steps = fromOwn ? 0 : Math.floor(over / rules.over_step)
+  const steps = fromOwn ? 0 : Math.floor(over / rules.overdraw.per)
   const out = (block: string | null): WithdrawPreview => ({
     ok: block === null, block, pool: input.pool, purse, amount: input.amount, free, over, steps, faction: fromOwn ? null : input.pool,
-    favor: -steps, hostility: steps, quota_before: quota, quota_after: quota - free,
+    favor: steps * rules.overdraw.favor, hostility: steps * rules.overdraw.hostility, quota_before: quota, quota_after: quota - free,
   })
   if (!ch.open) return out('還沒有頻道，沒有預算可以拿。')
   if (!isSafeInt(input.amount) || input.amount < 1) return out('要拿的錢要是 1 以上的整數。')
@@ -153,9 +153,16 @@ export function withdrawPreview(k: Pick<Kernel, 'content' | 'activity'>, state: 
   return out(k.activity.blockOf(state, `commit:${WITHDRAW_ACTION}`))
 }
 
+const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`)
+/** 超領的代價那一句（好感、敵對值各一項；數字是 0 的那一項不寫）：預設「好感 −2、敵對值 +2」。 */
+const overdrawText = (p: Pick<WithdrawPreview, 'favor' | 'hostility'>): string => {
+  const parts = [...(p.favor !== 0 ? [`好感 ${signed(p.favor)}`] : []), ...(p.hostility !== 0 ? [`敵對值 ${signed(p.hostility)}`] : [])]
+  return parts.length > 0 ? parts.join('、') : '好感與敵對值都沒有變'
+}
+
 /**
  * 把預算拿出來（進主角的帳戶或現金）：自有資金沒有代價；公帳在那個勢力的可支領額度以內沒有代價並扣額度；超過額度的部分，
- * 每滿 over_step（預設 500），那個勢力好感 −1、敵對值 +1（量表有人定義才動）。
+ * 每滿 overdraw.per（預設 500），那個勢力好感加 overdraw.favor（預設 −1）、敵對值加 overdraw.hostility（預設 +1）（量表有人定義才動；數字是 0 的那一項不動）。
  */
 export function withdraw(k: Pick<Kernel, 'content' | 'activity' | 'meters'>, state: GameState, input: WithdrawInput): ReportDraft {
   const p = withdrawPreview(k, state, input)
@@ -167,12 +174,12 @@ export function withdraw(k: Pick<Kernel, 'content' | 'activity' | 'meters'>, sta
     { op: p.purse, delta: p.amount },
   ]
   if (p.steps > 0) {
-    if (k.meters.has('favor')) changes.push({ op: 'meter', kind: 'favor', key: input.pool, delta: -p.steps })
-    if (k.meters.has('hostility')) changes.push({ op: 'meter', kind: 'hostility', key: input.pool, delta: p.steps })
+    if (p.favor !== 0 && k.meters.has('favor')) changes.push({ op: 'meter', kind: 'favor', key: input.pool, delta: p.favor })
+    if (p.hostility !== 0 && k.meters.has('hostility')) changes.push({ op: 'meter', kind: 'hostility', key: input.pool, delta: p.hostility })
   }
   const parts = [`你從${fromOwn ? `自有資金拿出 ${money(p.amount)} 的${PURSE_NAME[p.purse]}` : `${who}的公帳拿出 ${money(p.amount)}`}。`]
   if (!fromOwn) {
-    parts.push(p.over === 0 ? `都在可支領額度以內（額度剩 ${money(p.quota_after)}），沒有代價。` : `${money(p.free)} 在額度以內，其餘 ${money(p.over)} 超過了額度${p.steps > 0 ? `，${who}對你的好感 −${p.steps}、敵對值 +${p.steps}` : '，但還不到一個級距，沒有代價'}。`)
+    parts.push(p.over === 0 ? `都在可支領額度以內（額度剩 ${money(p.quota_after)}），沒有代價。` : `${money(p.free)} 在額度以內，其餘 ${money(p.over)} 超過了額度${p.steps > 0 ? `，${who}對你的${overdrawText(p)}` : '，但還不到一個級距，沒有代價'}。`)
   }
   const text = parts.join('')
   return draftOf(state, WITHDRAW_ACTION, changes, 'ok', text, beatOf(state, WITHDRAW_ACTION, text, { pool: input.pool, purse: p.purse, amount: p.amount, free: p.free, over: p.over, steps: p.steps }))

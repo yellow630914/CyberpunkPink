@@ -937,6 +937,8 @@ describe('化身的外觀描述 actor.ext.avatar.text', () => {
   const homePack = (): ContentPack => {
     const p = bedPack()
     ;(p.content as unknown as Rec).residence = [{ id: 'r_home', name: '住處', district: 'd_hive', block: 'b_street', facility: 'F2', level: 1, rent: 0, start: true }]
+    // 載入存著的一套是改化身的樣子，要站在 avatar: true 的設施（W90）；這間旅館在這組測試裡當 SKIN 店
+    ;((p.content as unknown as Rec).facility_type as Rec[]).find((t) => t.id === 'fac_hotel')!.avatar = true
     return p
   }
   const avatarGame = () => {

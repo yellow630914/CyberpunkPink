@@ -37,3 +37,9 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、寄放處與店長互斥測出來的問題、MEDIA 2.2 與 CYBERSPACE 4.1 要跟著改的句子（W90、W91 寫進設計書的位置）。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 六項都做完。新測試 `engine/tests/features/M6-fix-carry.test.ts`（31 條）；不變式 814～823 寫進 dev/invariants.md，並在 300、699、703、767、518 標明被取代或改寫的說法。
+- 測試：新檔 31 全過；相關既有（`M5-media*`、`M5-opinion*`、`M5-fixer-opinion`、`M5-channel*`、`M3-deck*`、`M4-scene-net`、`M4-followups`、`M2-fix-bugs`、`M5-home*`、`M5-commission-opinion`、`M2-fixer-pay`、`M5-changes.whitebox`、probe/media、`tests/smoke`）60 檔 1647 條全過；分層檢查 `tests/core/layers.test.ts` 29 條過；`npx tsc --noEmit` 0 錯；ui 的 `M5-ui-media`、`M5-ui-live` 50 條仍過（介面那半是 M6-fix-carry-ui）。紅 0。
+- 既有測試跟著改的字面：`M5-media-cam`／`M5-media-pov`（`cams`/`uid` 改 `placed`/`id`、夾上後背包少一件、換地方改成「帶 uid 一律擋」、原因句「背包裡的攝影臂都是戴著的：先把戴著的拆下來。」）、`M5-changes.whitebox`（`media.cam` 的形狀）、`M2-fix-bugs`（B022 清單加 `cam_lost`）、`M5-media-chain`（掃原始碼：`battle.ts` 也讀背包）、`M4-scene-net`／`M4-followups`（改詞條要站在 avatar 設施）。

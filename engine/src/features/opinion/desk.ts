@@ -92,6 +92,21 @@ export function deskOptions(k: Kernel, state: GameState): DeskOption[] {
   })
 }
 
+/**
+ * 這份座位名單現在不成立的原因（成立是 null；M6-fix-carry）：坐太多人是「編輯台最多坐 N 個人。」（N 是編輯台的座位數 DESK_MAX；規則表 opinion_rule 還沒有這個欄位）；
+ * 其餘不成立的（沒寫是誰、重複、不在隊伍裡、編輯點格式不對）回 seatsOf 丟的那一句。畫面用它灰掉按鈕，不必自己拼句子。seatsOf 本身的行為不變。
+ */
+export function seatsBlock(k: Kernel, state: GameState, raw: Array<string | { actor: string; ep?: number }> | undefined, passives: OpPassive[]): string | null {
+  if (raw && raw.length > DESK_MAX) return `編輯台最多坐 ${DESK_MAX} 個人。`
+  try {
+    seatsOf(k, state, raw, passives)
+    return null
+  } catch (e) {
+    if (e instanceof ActionBlocked) return e.message
+    throw e
+  }
+}
+
 /** setup 給的座位（字串，或 { actor, ep }）變成座位：每個人的編輯點照上面的算式；setup 自己給的 ep 優先。要在隊伍裡、不重複、最多兩個。 */
 export function seatsOf(k: Kernel, state: GameState, raw: Array<string | { actor: string; ep?: number }> | undefined, passives: OpPassive[]): Seat[] {
   const list = raw && raw.length > 0 ? raw : [state.pc ?? 'you']
