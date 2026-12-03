@@ -16,7 +16,7 @@ import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
 import { useSettings } from '../stores/settings'
 import { useGuides } from '../lib/useGuides'
-import { lifeDialogOf } from '../lib/lifeView'
+import { bodyRepairUse, lifeDialogOf } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import type { Point, Facility } from '../data/types'
 import { KEY_OF } from '../lib/keys'
@@ -81,6 +81,12 @@ const here = computed(() => (w.value.facility ? w.value.facilities.find(f => f.m
 async function runUse(id: string) {
   const life = lifeDialogOf(id)
   if (life) ui.openRoot(life.name, life.props)
+  else if (bodyRepairUse(id)) {
+    // 構裝店修構裝體（引擎的 deck.body_repair）：錢、時間、成不成功都是引擎的；被擋下顯示引擎的原因
+    const u = bodyRepairUse(id)!
+    const why = e.repair.body(u.how, u.id)
+    ui.toast(why ?? e.state.reports[e.state.reports.length - 1]?.outcome.summary ?? '做完了。', why ? 'warn' : undefined)
+  }
   else if (id === 'transit.board') ui.openRoot('transit')
   else if (id === 'home.enter') {
     // 回家（引擎的 home.enter：開家的地圖實例、站到大門）：進了門才換到家園頁；被擋下顯示引擎的原因

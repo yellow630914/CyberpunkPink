@@ -1,6 +1,7 @@
 import type { BattleActionOption, BattleOptions, BattleState, BattleUnit } from '@engine/src'
 import type { BattleMode } from '@engine/src'
 import { coverHpFor } from '@engine/src'
+import type { MechView } from '@engine/src/features/mech'
 
 /**
  * 把戰鬥狀態整理成畫面要的模型（純函式，不寫規則，COMBAT_SYSTEM 第 10 節）。
@@ -24,6 +25,23 @@ export function slotLayout(mode: 'desktop' | 'mobile'): SlotPos[] {
   ]
 }
 
+/** 單位身上的機體（機甲、內海的構裝體；引擎的 BattleUnit.hull）：條上的數字都是引擎的欄位，這裡只換成畫面的形狀。 */
+export interface CellHull {
+  name: string
+  hp: { now: number; max: number }
+  armor: number
+  /** 回灌（引擎存 0～1，這裡轉成百分數顯示） */
+  backlashPct: number
+  /** 還剩幾個自己的回合；不倒數的是 undefined */
+  turns?: number
+  /** hp 是現實的機甲、load 是內海的構裝體（吃感載：條的顏色照感載） */
+  track: 'hp' | 'load'
+  stalled: boolean
+  open: boolean
+  /** 機體的武器；被打掉的標 off（畫面劃掉） */
+  weapons: Array<{ id: string; name: string; off: boolean }>
+}
+
 export interface CellUnit {
   id: string
   name: string
@@ -44,13 +62,18 @@ export interface CellUnit {
   statusIds: string[]
   out?: string
   control: 'player' | 'ai'
+  hull?: CellHull
 }
+/** 主砲充能標出來的格：誰充的、是不是已經能開火（下一個他的回合） */
+export interface CellCharge { by: string; byName: string; bySide: 'ally' | 'foe'; ready: boolean }
 export interface BattleCell {
   side: 'ally' | 'foe'
   slot: number
   cover: { level: 0 | 1 | 2; name: string; hp: number; max: number; soft?: string }
   unit: CellUnit | null
   overlays: Array<{ id: string; name: string; kind: string; hp: { now: number; max: number } }>
+  /** 這一格被主砲標出來（引擎的 mechView.charge；開火之後引擎清掉，標記就消失） */
+  charges: CellCharge[]
 }
 export interface BattleViewModel {
   round: number
@@ -78,6 +101,16 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
   if (u.load) out.load = { now: u.load.now, max: u.load.max }
   if (w?.mag) out.mag = { now: w.mag.now, max: w.mag.max }
   if (u.out) out.out = u.out
+  const h = u.hull
+  if (h) {
+    const off = new Set(h.off ?? [])
+    out.hull = {
+      name: h.name, hp: { now: h.hp.now, max: h.hp.max }, armor: h.armor, backlashPct: Math.round(h.backlash * 100),
+      ...(h.turns !== undefined ? { turns: h.turns } : {}), track: h.track === 'load' ? 'load' : 'hp',
+      stalled: !!h.stalled, open: !!h.open,
+      weapons: u.weapons.map((x) => ({ id: x.id, name: x.name, off: off.has(x.id) })),
+    }
+  }
   return out
 }
 
@@ -85,7 +118,7 @@ function cellUnit(u: BattleUnit, nameOf?: NameOf): CellUnit {
  * mode 是這個戰場的規則（store 的 battleMode()：遮蔽的名字與上限的算式照這一局的內容，不用預設值）。
  * 距離讀射擊的每個目標帶的 hint.distance（引擎算），沒有射擊這個行動就不顯示。
  */
-export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf): BattleViewModel {
+export function battleView(battle: BattleState, options: BattleOptions, mode: BattleMode, nameOf?: NameOf, mechOf?: (unit: string) => MechView | null): BattleViewModel {
   const names = mode.coverNames
   const onField = (u: BattleUnit): boolean => !u.out && u.slot > 0
   const cells: BattleCell[] = slotLayout('desktop').map(({ side, slot }) => {
@@ -97,9 +130,19 @@ export function battleView(battle: BattleState, options: BattleOptions, mode: Ba
       side, slot,
       cover: { level, name: names[level], hp: c.hp, max, ...(c.soft ? { soft: c.soft.kind } : {}) },
       unit: unit ? cellUnit(unit, nameOf) : null,
+      charges: [],
       overlays: battle.overlays.filter((o) => !o.down && o.side === side && o.slot === slot).map((o) => ({ id: o.id, name: o.name, kind: o.kind, hp: { now: o.hp.now, max: o.hp.max } })),
     }
   })
+  // 主砲的充能（引擎的 mechView.charge）：標在它要打的那兩格上，到開火之後引擎清掉
+  if (mechOf) {
+    for (const u of Object.values(battle.units)) {
+      if (!u.hull || u.out) continue
+      const ch = mechOf(u.id)?.charge
+      if (!ch) continue
+      for (const slot of ch.cells) cells.find((c) => c.side === ch.side && c.slot === slot)?.charges.push({ by: u.id, byName: u.name, bySide: u.side, ready: ch.ready })
+    }
+  }
   const order = battle.order.map((id) => {
     const u = battle.units[id]!
     return { id, name: u.name, side: u.side, now: id === options.current, ...(u.out ? { out: u.out } : {}) }

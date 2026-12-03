@@ -10,6 +10,7 @@ import { combatKey, isTyping } from './keys'
 import { liveEventsOf } from './liveEvents'
 import { danmakuOf } from './liveView'
 import { netBattleLeaveTo } from './netrunView'
+import { MECH_PANEL_ACTIONS, hullBeat, mechPanel } from './mechPanel'
 import { NET_SHIFT, adminPanel, beatText, gearPanel, isAdminAction, netUnitOf, shiftInput, traceBar, traceDelta } from './netView'
 import { useAfterBattle } from './useAfterBattle'
 import { useEngine } from '../stores/engine'
@@ -46,7 +47,7 @@ export function useBattle(opts: BattleOpts) {
 
   const hint = ref('')
   const skillOpen = ref(false)
-  const lines = ref<Array<{ t: string; c: string }>>([])
+  const lines = ref<Array<{ t: string; c: string; i?: string }>>([])
   const settling = ref(false)
   /** 彈幕層（Board 掛上之後給）；沒有掛上時丟掉 */
   let danmaku: ((text: string, kind?: 'hot') => void) | null = null
@@ -67,7 +68,7 @@ export function useBattle(opts: BattleOpts) {
   /** 戰場在哪一層（引擎的戰場資料）：內海是 net */
   const isNet = computed(() => mode.value?.layer === 'net')
   const nameOf = (kind: string, id: string): string | undefined => (kind === 'battle_status' ? engine.statusName(id) : undefined) ?? engine.contentName(kind, id)
-  const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf) : null))
+  const view = computed(() => (battle.value && options.value && mode.value ? battleView(battle.value, options.value, mode.value, nameOf, (id) => engine.mechOf(id)) : null))
   const net = computed(() => (isNet.value ? engine.netBattle() : null))
   const netUnit = computed(() => netUnitOf(net.value, options.value))
   const myTurn = computed(() => options.value?.waiting === 'player')
@@ -91,7 +92,7 @@ export function useBattle(opts: BattleOpts) {
   })
   const actionOf = (id: string): BattleActionOption | undefined => options.value?.actions.find((a) => a.id === id)
   /** 圓環外那一列：結束回合、拔線、投降（換檔畫在同步檔位那一排，不在這裡） */
-  const systemActions = computed(() => (ring.value?.system ?? []).filter((a) => a.id !== NET_SHIFT))
+  const systemActions = computed(() => (ring.value?.system ?? []).filter((a) => a.id !== NET_SHIFT && !MECH_PANEL_ACTIONS.includes(a.id)))
   /** 技能清單：管理行動畫在自己的面板，不重複列；花管理行動的技能標出幾次 */
   const skillList = computed(() => (ring.value?.skill ?? []).filter((a) => !isAdminAction(a.id)).map((a) => ({ a, admin: isNet.value ? engine.skillAdminCost(a.id) : 0 })))
 
@@ -99,6 +100,8 @@ export function useBattle(opts: BattleOpts) {
   const gears = computed(() => gearPanel(netUnit.value, actionOf(NET_SHIFT), myTurn.value))
   const trace = computed(() => traceBar(net.value))
   const admin = computed(() => adminPanel(netUnit.value, options.value))
+  /** 機體的面板（啟動、換檔、解除；內海的啟動構裝體）：輪到的人有機甲或構裝可以啟動時才有 */
+  const mech = computed(() => (myTurn.value && cur.value && options.value ? mechPanel(options.value, engine.mechOf(cur.value.id), reasonOf) : null))
   const inCommission = computed(() => net.value?.commission === true)
 
   // ---- 開打 ----
@@ -127,8 +130,10 @@ export function useBattle(opts: BattleOpts) {
     const reports = r.reports ?? []
     for (const rep of reports) {
       for (const b of rep.timeline) {
-        const good = b.tag === 'crit' || b.tag === 'down' || b.tag === 'subdue' || b.tag === 'overload'
-        lines.value.push({ t: beatText(b), c: good ? 'h' : b.tag === 'wound' ? 'r' : '' })
+        const hull = hullBeat(b)
+        const good = b.tag === 'crit' || b.tag === 'down' || b.tag === 'subdue' || b.tag === 'overload' || hull === 'mount'
+        const bad = b.tag === 'wound' || hull === 'break'
+        lines.value.push({ t: beatText(b), c: good ? 'h' : bad ? 'r' : '', ...(hull ? { i: 'mech' } : {}) })
       }
     }
     if (!fresh) return
@@ -246,6 +251,25 @@ export function useBattle(opts: BattleOpts) {
     if (cell.reason) { hint.value = cell.reason; return }
     submit(shiftInput(a, gear))
   }
+  /** 點機體面板的一檔：輸入照引擎宣告的 picks 組（pickFlow）；換不到的原因是引擎的 */
+  function shiftMech(gear: string): void {
+    const m = mech.value
+    const a = m?.shift?.action
+    if (!m || !a || !myTurn.value) return
+    const g = m.gears.find((x) => x.id === gear)
+    if (!g || g.current) return
+    if (m.shift?.reason) { hint.value = m.shift.reason; return }
+    if (g.reason) { hint.value = g.reason; return }
+    submit(shiftInput(a, gear))
+  }
+  /** 機體面板與圓環外那一列的行動：要選東西的（主砲充能選兩格）走選目標與 picks 的流程，不用選的直接送 */
+  function runAction(a: BattleActionOption): void {
+    if (!myTurn.value) return
+    const why = reasonOf(a)
+    if (why) { hint.value = `${a.name}：${why}`; return }
+    if (a.picks.length > 0 || a.target !== 'none') chooseAction(a.id)
+    else submit({ action: a.id })
+  }
   /** 目標的提示：命中率（%）、制伏的檢定難度；引擎有給才顯示 */
   function chanceOf(h: Hit | undefined): string {
     const hh = h?.target?.hint
@@ -336,9 +360,9 @@ export function useBattle(opts: BattleOpts) {
 
   return {
     route, router, engine, afterBattle, hint, skillOpen, lines, settling, mobile, layout, traceBump, bindDanmaku,
-    battle, options, mode, isNet, view, net, netUnit, myTurn, over, cur, ring, keys, place, cellOf,
+    battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
-    selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, chanceOf,
+    selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,
     resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel,
   }
 }

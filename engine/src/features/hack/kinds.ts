@@ -5,6 +5,7 @@
 import type { ContentEntry, Kernel } from '../../core'
 import { OWNER, HACK_CLASSES } from './deck'
 import type { HackClass } from './deck'
+import { hasMechOp } from './mech'
 import { F, isInt, isRecord } from './schema'
 
 export const HACK_TARGETS = ['foe', 'ally', 'self', 'foe_overlay', 'node'] as const
@@ -35,9 +36,11 @@ export interface QuickhackEntry extends ContentEntry {
   bonus?: number | string
   /** 追蹤：每用一次，內海的追蹤度加這麼多；現實被發現時那個勢力的敵對值加這麼多（沒寫是 0） */
   trace?: number
+  /** 對機甲的防火牆（M6-mech-counter；ENEMIES 11.2）：目標有機體時，檢定的 DC ＝ 這個數字 ＋ 機體的級（取代甲板的防火牆與控制類對精英、首領的加成）。只對 target: foe 有意思 */
+  mech_firewall?: number
 }
 
-const KEYS = ['name', 'desc', 'class', 'grades', 'ram', 'ap', 'target', 'needs', 'do', 'by_grade', 'bonus', 'trace', 'legal', 'price', 'script_twin', 'brand']
+const KEYS = ['name', 'desc', 'class', 'grades', 'ram', 'ap', 'target', 'needs', 'do', 'by_grade', 'bonus', 'trace', 'mech_firewall', 'legal', 'price', 'script_twin', 'brand']
 const OVERRIDE_KEYS = ['ram', 'ap', 'do', 'bonus']
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -66,6 +69,8 @@ function problemsOf(e: Record<string, unknown>, k: Pick<Kernel, 'battle'>): stri
   else p.push(...k.battle.effectProblems(e.do).map((m) => `do：${m}`))
   if (e.bonus !== undefined && F(e.bonus)) p.push(`bonus：${F(e.bonus)}`)
   if (e.trace !== undefined && !(isInt(e.trace) && e.trace >= 0)) p.push('trace 要是 0 以上的整數（追蹤）')
+  if (e.mech_firewall !== undefined && !(isInt(e.mech_firewall) && e.mech_firewall >= 0 && e.mech_firewall <= 60)) p.push('mech_firewall 要是 0～60 的整數（對機甲的防火牆，再加機體的級）')
+  if (hasMechOp(e) && e.target !== 'foe') p.push('hack.mech_link、hack.mech_lock、hack.mech_push 只能用在 target 是 foe 的程式（打一個開著機甲的敵人）')
   if (e.by_grade !== undefined) {
     const g = e.by_grade
     if (!isRecord(g)) p.push('by_grade 要是 { "<級>": { ram?, ap?, do?, bonus? } }')

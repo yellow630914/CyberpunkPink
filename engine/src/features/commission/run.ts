@@ -336,6 +336,8 @@ function planMeat(k: Kernel, state: GameState, run: Run, b: BranchDef, extraAler
     ...(stealth ? { stealth: true } : {}),
     origin: {
       by: 'commission', commission: def.id, stage: n, face: 'meat',
+      // 這件委託到現在拿到的連動 id（橋權：mech 看資料裡 mech_stand_down 的連動有沒有拿到；M6-mech-counter，W12）
+      links: run.links.map((l) => l.id),
       ...(def.defeat_event !== undefined ? { defeat_event: def.defeat_event } : {}),
       ...(typeof def.employer === 'string' ? { employer: def.employer } : isText((run.setup.terms as { employer?: unknown } | undefined)?.employer) ? { employer: (run.setup.terms as { employer: string }).employer } : {}),
     },

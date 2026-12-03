@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { BattleRun, clone, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -38,6 +38,9 @@ import { CALL_MAX, GIFT_NOTE_MAX, callNamesBlock, callNamesDraft, callNamesOf, a
 import type { InteractExtra, InteractKind, InteractionView, Memory, MemoryPatch, NewsItem, Npc, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
+import { bodyRepairDraft } from '@engine/src/features/deck'
+import { mechView } from '@engine/src/features/mech'
+import type { MechView } from '@engine/src/features/mech'
 import { exploreFeature, unlock as exploreUnlock } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
 import { SKILL_KIND as NIGHT_SKILL_KIND, RESONANCE_KIND, resonanceOf, sexRecordOf, ratingOf, sceneCanSkip, sceneGateSummary, sceneOptions, sceneRawOf, sceneRules, sceneView, setSceneMode, sceneModeOf } from '@engine/src/features/scene'
@@ -816,6 +819,19 @@ export const useEngine = defineStore('engine', () => {
   function netBattle(): NetBattleView | null {
     void state.value
     return state.value.battle ? netBattleView(game.k, state.value) : null
+  }
+  /**
+   * 一個單位的機甲現在的樣子（features/mech 的 mechView：準備好了嗎、啟動的條件與原因、四個檔位與灰掉的原因、主砲充能標出的格、部位的狀態）。
+   * 沒有在打、單位不存在、或這個單位沒有機甲（沒有 mech_ready、也沒有機體）是 null；畫面照它畫，不自己算。
+   */
+  function mechOf(unitId: string): MechView | null {
+    void state.value
+    const b = state.value.battle
+    if (!b || !b.units[unitId]) return null
+    try {
+      const v = mechView(new BattleRun(game.k, game.state, clone(b)), unitId)
+      return v && (v.ready || v.active) ? v : null
+    } catch { return null }
   }
   /** 戰鬥狀態的名字（引擎的規則表，核心自帶的失去回合與閃斷也查得到）；查不到是 undefined */
   const statusName = (id: string): string | undefined => statusRuleOf(game.k.content, id)?.name
@@ -2171,6 +2187,8 @@ export const useEngine = defineStore('engine', () => {
     block: (id?: string): string | null => ask(() => (game.state.pc === null ? NO_BODY : netRepairBlock(game.k, game.state, game.state.pc, id)), NO_BODY),
     /** 付錢修；被擋下回傳引擎的原因，修好是 null */
     fix: (id?: string): string | null => commitMade(() => netRepairDraft(game.k, game.state, game.state.pc ?? '', id)),
+    /** 修內海的構裝體（M6-construct；格子上「送修」「自己修」的項目，deck.body_repair）：付錢、過一夜；被擋下回傳引擎的原因，做完（自己修失敗也算做完，錢照扣）是 null */
+    body: (how: 'shop' | 'self', id: string): string | null => commitMade(() => bodyRepairDraft(game.k, game.state, game.state.pc ?? '', how, id)),
   }
 
 
@@ -2695,5 +2713,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, ai, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

@@ -6,7 +6,7 @@ import { pickApplies, pickProblems } from '@engine/src'
  * 這裡只排版與接線：每個選項適不適用、還缺什麼，一律問引擎的 pickApplies、pickProblems，不自己判斷。
  */
 export interface PickChoice { target: BattleTarget | null; pick: Record<string, unknown> }
-export interface PickOptionView { value: string | number | boolean; label: string; reason: string | null; selected: boolean; at?: BattleTarget }
+export interface PickOptionView { value: string | number | boolean; label: string; reason: string | null; selected: boolean; at?: BattleTarget; /** 引擎給的提示（效果的一句話等）；有 desc 的畫面當說明 */ hint?: Record<string, unknown> }
 export interface PickView { key: string; label: string; kind: string; required: boolean; options: PickOptionView[] }
 export interface PickFlow {
   picks: PickView[]
@@ -21,7 +21,7 @@ export function pickFlow(action: BattleActionOption, choice: PickChoice): PickFl
   for (const p of action.picks) {
     const options = p.options.filter((o) => pickApplies(o, choice.target)).map((o): PickOptionView => ({
       value: o.value, label: o.label, reason: o.blocks.length ? o.blocks.join('\n') : null,
-      selected: choice.pick[p.key] === o.value, ...(o.at ? { at: o.at } : {}),
+      selected: choice.pick[p.key] === o.value, ...(o.at ? { at: o.at } : {}), ...(o.hint ? { hint: o.hint } : {}),
     }))
     if (options.length) picks.push({ key: p.key, label: p.label, kind: p.kind, required: p.required, options })
   }

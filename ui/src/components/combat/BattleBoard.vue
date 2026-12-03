@@ -15,6 +15,7 @@ import DirectionField from '../scene/DirectionField.vue'
 import NetSync from './NetSync.vue'
 import NetTrace from './NetTrace.vue'
 import NetAdmin from './NetAdmin.vue'
+import MechPanel from './MechPanel.vue'
 import { COMBAT_ICONS } from '../../data/combatIcons'
 import { disabledReason, type CellUnit } from '../../lib/battleView'
 import { outLabel, unitMarks, type UnitMark } from '../../lib/netView'
@@ -37,9 +38,9 @@ const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: ()
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
   engine, hint, skillOpen, lines, settling, mobile, layout, traceBump,
-  battle, options, isNet, view, net, myTurn, over, cur, ring, place, cellOf,
+  battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
-  selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, chanceOf,
+  selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
   resultName, retreat, lost, leave, settle, stage, retry, pct, fieldStyle, rankLabel, afterBattle,
 } = bt
 
@@ -123,12 +124,20 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   </template>
                   <span v-else class="t-fine">{{ cellOf(p)!.cover.name }}</span>
                 </div>
+ <div v-for="c in cellOf(p)!.charges" :key="c.by" class="bt-charge" :class="{ e: c.bySide === 'foe', ready: c.ready }" data-charge :data-by="c.by" :title="`${c.byName}的主砲瞄著這一格：${c.ready ? '下一個他的回合就會開火' : '充能中，下一個他的回合才能開火'}。人換走了就落空。`">
+                  <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.aim" /></svg>{{ c.byName }}的主砲<small>{{ c.ready ? '下回合開火' : '充能中' }}</small>
+                </div>
                 <div v-if="cellOf(p)!.unit" class="bt-u" :class="[{ e: p.side === 'foe', act: cellOf(p)!.unit!.id === options.current && !over }, stateOf(unitHit(cellOf(p)!)), { foc: isFocused(`u:${cellOf(p)!.unit!.id}`) }]"
                   :role="unitHit(cellOf(p)!) ? 'button' : undefined" :tabindex="unitHit(cellOf(p)!) ? 0 : undefined"
                   :data-unit="cellOf(p)!.unit!.id" :data-form="formOf(cellOf(p)!.unit!.id)?.current.form" :title="formOf(cellOf(p)!.unit!.id)?.current.look" :aria-label="`${nameOf(cellOf(p)!.unit!)}，${cellOf(p)!.unit!.hp ? (blurHp(cellOf(p)!.unit!.id) ? '生命（模糊），' : `生命 ${cellOf(p)!.unit!.hp!.now}，`) : ''}感載 ${cellOf(p)!.unit!.load?.now ?? '無'}`"
                   @click.stop="activate(unitHit(cellOf(p)!))"
                   @keydown.enter.stop.prevent="activate(unitHit(cellOf(p)!))">
                   <div class="bt-nm"><b data-nameplate>{{ nameOf(cellOf(p)!.unit!) }}</b><small><span v-if="chanceOf(unitHit(cellOf(p)!))" class="hc" data-chance>{{ chanceOf(unitHit(cellOf(p)!)) }}</span> {{ rankLabel(p.side, cellOf(p)!.unit!.rank) }}</small></div>
+                  <div v-if="cellOf(p)!.unit!.hull" class="bt-hull" :class="[cellOf(p)!.unit!.hull!.track, { stalled: cellOf(p)!.unit!.hull!.stalled, open: cellOf(p)!.unit!.hull!.open }]" data-row="hull" :data-track="cellOf(p)!.unit!.hull!.track">
+                    <div class="bt-row"><svg class="bt-i" viewBox="0 0 512 512" aria-label="機體"><path :d="COMBAT_ICONS[cellOf(p)!.unit!.hull!.track === 'load' ? 'body' : 'mech']" /></svg><b class="hn" data-hull-name>{{ cellOf(p)!.unit!.hull!.name }}</b><span class="bt-bar"><i data-hull-bar :style="{ width: pct(cellOf(p)!.unit!.hull!.hp.now, cellOf(p)!.unit!.hull!.hp.max), background: cellOf(p)!.unit!.hull!.track === 'load' ? 'var(--load)' : 'var(--ep)' }" /></span><span class="num" data-hull-hp>{{ cellOf(p)!.unit!.hull!.hp.now }}／{{ cellOf(p)!.unit!.hull!.hp.max }}</span></div>
+                    <div class="bt-st hs"><span data-hull-armor title="啟動期間加在護甲上的值（停機、開艙時不算）">護甲 +{{ cellOf(p)!.unit!.hull!.armor }}</span><span data-hull-backlash title="機體受到的傷害有多少比例變成機師的感載">回灌 {{ cellOf(p)!.unit!.hull!.backlashPct }}%</span><span v-if="cellOf(p)!.unit!.hull!.turns !== undefined" data-hull-turns title="還剩幾個自己的回合">剩 {{ cellOf(p)!.unit!.hull!.turns }} 回合</span><span v-if="cellOf(p)!.unit!.hull!.stalled" class="m-warn" data-hull-stalled title="機師過載：護甲加值不算、行動點加值不給、不能用武器攻擊">停機</span><span v-if="cellOf(p)!.unit!.hull!.open" class="m-bad" data-hull-open title="艙蓋被撬開：傷害直接打在機師身上">開艙</span></div>
+                    <div class="bt-st hs"><span v-for="w in cellOf(p)!.unit!.hull!.weapons" :key="w.id" :class="{ off: w.off }" :data-hull-weapon="w.id" :data-off="w.off ? 'true' : undefined" :title="w.off ? `${w.name}被打掉了，不能開火` : w.name">{{ w.name }}</span></div>
+                  </div>
                   <div v-if="cellOf(p)!.unit!.hp" class="bt-row" style="color: var(--hp)" data-row="hp"><svg class="bt-i" viewBox="0 0 512 512" aria-label="生命"><path :d="COMBAT_ICONS.hp" /></svg><template v-if="blurHp(cellOf(p)!.unit!.id)"><span class="bt-blur" data-hp-blur role="img" aria-label="生命值（模糊）" title="生命值：痛覺編輯器讓你只感覺得到大概"><i v-for="n in hpBlur(cellOf(p)!.unit!.hp!.now, cellOf(p)!.unit!.hp!.max).segments" :key="n" :class="{ on: n <= hpBlur(cellOf(p)!.unit!.hp!.now, cellOf(p)!.unit!.hp!.max).filled }" /></span></template><template v-else><span class="bt-bar"><i :style="{ width: pct(cellOf(p)!.unit!.hp!.now, cellOf(p)!.unit!.hp!.max), background: 'var(--hp)' }" /></span><span class="num">{{ cellOf(p)!.unit!.hp!.now }}</span></template></div>
                   <div v-if="cellOf(p)!.unit!.load" class="bt-row" style="color: var(--load)" data-row="load"><svg class="bt-i" viewBox="0 0 512 512" aria-label="感載"><path :d="COMBAT_ICONS.load" /></svg><span class="bt-bar"><i :style="{ width: pct(cellOf(p)!.unit!.load!.now, cellOf(p)!.unit!.load!.max), background: 'var(--load)' }" /></span><span class="num">{{ cellOf(p)!.unit!.load!.now }}</span></div>
                   <div class="bt-row" :title="isNet ? '餘韻層數（每層檢定加成；疊滿之後再過載就斷線）' : '餘韻層數（疊滿之後再過載就倒下）'"><span class="bt-pips l"><i v-for="n in cellOf(p)!.unit!.layersMax" :key="n" :class="{ f: n <= cellOf(p)!.unit!.layers }" /></span></div>
@@ -169,12 +178,13 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
             <div v-if="cur" class="bt-who"><span class="k">現在</span><b>{{ cur.side === 'foe' ? '敵・' : '' }}{{ nameOf(cur) }}</b><span class="t-fine">第 {{ cur.slot }} 格</span><span v-if="myTurn" class="t-fine" data-ap>行動點 {{ cur.ap.now }}／{{ cur.ap.max }}<template v-if="cur.pools.ram">・RAM {{ cur.pools.ram.now }}／{{ cur.pools.ram.max }}</template><small class="mono" data-ap-regen title="每個回合開始回的行動點（COMBAT_SYSTEM 1.2 節）；上限另外算。">每回合回 {{ cur.ap.regen }}</small></span></div>
             <div v-if="view.distances.length" class="t-fine" data-distances>距離：{{ view.distances.map((d) => `${d.name} ${d.distance}`).join('・') }}</div>
             <NetSync v-if="gears" :panel="gears" @shift="shiftTo" />
+            <MechPanel v-if="mech" :panel="mech" :icon="iconOf" @act="(id) => { const a = options?.actions.find((x) => x.id === id); if (a) runAction(a) }" @shift="shiftMech" />
             <NetAdmin v-if="admin" :panel="admin" :selected="selId" @pick="chooseAction" />
             <div v-if="ring" class="bt-btns">
               <template v-for="a in systemActions" :key="a.id">
                 <HoldButton v-if="a.hold" :reason="!myTurn ? '現在不是你的回合。' : reasonOf(a)" :data-action="a.id" @fire="fire(a)" @hint="(t) => (hint = t)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<small v-if="a.cost.ap">{{ a.cost.ap }}</small></HoldButton>
                 <button v-else type="button" class="btn" :class="{ pri: a.id === END_TURN, 'is-unavailable': !myTurn || !a.ok }" :aria-disabled="!myTurn || !a.ok || undefined" :data-action="a.id"
-                  @click="myTurn && (a.ok ? submit({ action: a.id }) : (hint = reasonOf(a) ?? ''))"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<kbd v-if="a.id === END_TURN">Space</kbd></button>
+                  @click="a.id === END_TURN ? (myTurn && (a.ok ? submit({ action: a.id }) : (hint = reasonOf(a) ?? ''))) : runAction(a)"><svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[iconOf(a)]" /></svg>{{ a.name }}<kbd v-if="a.id === END_TURN">Space</kbd></button>
               </template>
             </div>
             <p v-if="isNet && inCommission" class="t-fine why" data-commission-note>這一場在委託副本裡：全員拔線會回到進副本之前。</p>
@@ -183,7 +193,8 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
               <div v-for="p in flow.picks" :key="p.key" class="bt-pick" :data-pick="p.key" :data-kind="p.kind">
                 <b>{{ p.label }}<small v-if="!p.required" class="t-fine">（可不選）</small></b>
                 <button v-for="o in p.options" :key="String(o.value)" type="button" class="btn sm" :class="{ pri: o.selected, 'is-unavailable': !!o.reason }" :aria-disabled="o.reason ? 'true' : undefined" :aria-pressed="o.selected"
-                  :title="o.reason ?? undefined" :data-pick-option="String(o.value)" @click="pickOption(p, o)">{{ o.label }}</button>
+                  :title="o.reason ?? (typeof o.hint?.desc === 'string' ? o.hint.desc : undefined)" :data-pick-option="String(o.value)" @click="pickOption(p, o)">{{ o.label }}</button>
+                <small v-for="o in p.options.filter((x) => x.selected && typeof x.hint?.desc === 'string')" :key="`d${String(o.value)}`" class="t-fine" data-pick-desc>{{ o.hint!.desc }}</small>
               </div>
             </div>
             <div v-if="skillOpen" class="bt-skl" data-skills>
@@ -197,7 +208,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         </section>
         <section class="panel cut bt-logp">
           <p class="h">戰鬥紀錄</p>
-          <div class="bt-log" aria-live="polite" data-log><p v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i" :class="l.c">{{ l.t }}</p></div>
+          <div class="bt-log" aria-live="polite" data-log><p v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i" :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></div>
         </section>
       </div>
       <LiveLayer />
@@ -231,6 +242,23 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-sk .no { color: var(--hp); white-space: pre-line; }
 .bt-sk .adm { color: var(--ram); }
 .bt-hint { white-space: pre-line; }
+/* 機體條（M6-ui-mech）：機甲吃生命類的傷害，條用機甲的顏色；內海的構裝體吃感載，條照感載的顏色 */
+.bt-hull { display: grid; gap: 3px; padding: var(--space-2); background: var(--bg-term); border-radius: 6px; box-shadow: inset 2px 0 0 var(--ep); }
+.bt-hull.load { box-shadow: inset 2px 0 0 var(--load); }
+.bt-hull .hn { font-size: var(--fs-fine); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 7em; }
+.bt-hull .hs { min-height: 0; }
+.bt-hull.stalled { opacity: .85; }
+.bt-st span.off { text-decoration: line-through; color: var(--ink-3); }
+.bt-st span.m-warn { color: var(--warn); box-shadow: inset 0 0 0 1px var(--warn); }
+.bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }
+/* 主砲瞄的格：標在格子上，敵方充能是紅、我方是綠；到開火之前一直在 */
+.bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: 2px var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
+.bt-charge.e { color: var(--hp); box-shadow: inset 0 0 0 2px var(--hp); background: color-mix(in srgb, var(--hp) 12%, var(--bg-term)); }
+.bt-charge.ready { animation: bt-pulse 1.2s ease-in-out infinite; }
+.bt-charge small { margin-left: auto; font-weight: 700; }
+@keyframes bt-pulse { 50% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .bt-charge.ready { animation: none; } }
+.bt-li { display: inline-block; vertical-align: -2px; margin-right: var(--space-2); width: 13px; height: 13px; }
 .why { margin: 0; color: var(--warn); }
 .bt-st span.m-bad { color: var(--hp); box-shadow: inset 0 0 0 1px var(--hp); }
 .bt-st span.m-warn { color: var(--warn); }
