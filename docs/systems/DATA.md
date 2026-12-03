@@ -1630,7 +1630,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（M6-quest-start 正在修，原本查成 `event` 種類，兩種都裝時寫了 `combat.defeat` 的點會載入失敗）。`map` 目前只存在戰鬥的 `origin.ext.map`，戰鬥開場還沒有人讀它（暫定） |
 | `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**⚠ 暫定：目前灰掉、點不開。** netcombat 沒有「由活動單獨開一場內海戰鬥」的入口（沒有讓別的功能 `launch` 一場 `mode: net` 的 `battle`、再由打完的 `activity.end kind battle` 交回 `origin` 的做法），任務線不自己寫戰場；格子的原因句是「這一步的內海戰鬥還沒有入口。」。入口定了才開（M6 收尾前要定） |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
-| `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節）。開委託時 `launch` 活動 `commission` 的 setup 鍵是 `{ def: "<委託 id>" }`（以委託活動實際讀的 `def` 為準）；`done` → `success`、`failed` → `fail`；撤退回到入口什麼都不做，視窗回到「還沒做」。寫了 `variants` 的點目前灰掉（原因「這一步還沒有做好。」，等 M6-legend） |
+| `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節）。開委託時 `launch` 活動 `commission` 的 setup 鍵是 `{ def: "<委託 id>" }`（以委託活動實際讀的 `def` 為準）；`done` → `success`、`failed` → `fail`；撤退回到入口什麼都不做，視窗回到「還沒做」。寫了 `variants` 的點照 14.9 節選版；選不出版本（`when` 讀了計數器以外的東西，現在算不出來）時灰掉，原因「這一趟現在還不能開始。」 |
 
 - **替身敵人**：任務裡要打的固定 NPC 本人不能當 `foes`（他們在任務完成前不能被攻擊，STORY_QUESTS 1.1 節）；要打就另寫一筆具名的 `en_` 敵人當替身（第 6 節），`foes` 引用它。載入時 `foes` 查到這筆敵人帶 `npc` 欄位指向固定 NPC，整條線不收。
 - **`alt` 結果目前沒有語意、不執行**（暫定）：14.6 節列了 `alt`，但沒有定義它在什麼時候取代 `success`／`fail`，執行器不讀它；與它相連的 `closed.why: failed`（14.10 節）也還沒有觸發點。要用之前先定語意。
@@ -1784,14 +1784,15 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | 欄位 | 內容 |
 |---|---|
 | `variants[].id` | 版本 id，線內唯一；世界旗標用它命名（`end_wall_seal`） |
-| `variants[].when` | 條件（14.5 節，通常只看這條線的計數器）。**不寫 `when` 的那一個是預設版**，只能放最後一個，只能有一個 |
-| `variants[].commission` | 這個版本的委託副本 id |
-| `variants[].ending` | 這個版本走完給哪個結局（`endings` 的 id，結局的 `reward.set_flags` 立世界旗標） |
+| `variants[].when` | 條件（14.5 節，通常只看這條線的計數器）。**不寫 `when` 的那一個是預設版**，只能放最後一個，最多一個（`load` 就擋） |
+| `variants[].commission` | 這個版本的委託副本 id，只要查得到就行，不要求委託的 `series` 等於線 id（暫定） |
+| `variants[].ending` | **必填**。這個版本走完給哪個結局（`endings` 的 id，結局的 `reward.set_flags` 立世界旗標）；走完時以選中那一版的 `ending` 結算（節點自己的 `success` 先結算，`complete` 以版本為準）。存檔裡的版本 id 對不上（世界包改過）就照現在的計數器重選 |
 
 - **何時選**：玩家**進入副本的入口那一刻**讀計數器，由上而下第一個 `when` 成立的版本（沒有成立的走預設版）。結果記在存檔的 `picked[<線 id>][<任務點 id>]`（14.10 節），之後這一趟副本與結局都用它。
-- **入口的預告**（使用者 2026-12-03 定案）：進入前只用一句話預告「這一趟會照你走到哪裡而不同」之類的方向，**不給計數器的數字、不列版本**；玩家進去才看到是哪一版。
-- **撤退與戰敗後重來**：撤退把進度回到入口前的快照（SERIES 第 6 節），`picked` 一起回去，重新進入時**重新讀計數器重選**；沒有撤退、副本內戰敗後重來這個階段不重選。（使用者 2026-12-03 定案：撤退回入口重選。入口處照 STORY_QUESTS 只預告一句、不給數字，所以重選不會洩漏計數器。）
-- **載入時要保證選得出來**：該線讀的計數器，範圍內每一個整數恰好落在一個版本裡（沒有預設版時不可漏、不可重疊）；有預設版時只擋重疊。世界包改了範圍之後重新檢查。
+- **入口的預告**（使用者 2026-12-03 定案）：進入前只用一句話預告「這一趟會照你走到哪裡而不同」之類的方向，**不給計數器的數字、不列版本**；玩家進去才看到是哪一版。預告放在視窗的 `hint` 欄位（`windowView.hint`，其餘任務點沒有）。視窗、日誌、使用列表與報告文字都不露計數器值、版本 id、委託 id。
+- **撤退與戰敗後重來**：撤退把進度回到入口前的快照（SERIES 第 6 節），`picked` 一起回去，重新進入時**重新讀計數器重選**；沒有撤退、副本內戰敗後重來這個階段不重選。機制：入口快照是委託開始那一刻存的，裡面本來就有 `picked`，所以由 `rewind.keep` 在回去之後的狀態拿掉那一點的 `picked`；只認帶 `reason` 的回退（撤退 `retreat`、委託失敗 `fail`），回到階段開始與重來戰鬥沒有 `reason`，`picked` 留著。視窗不動，讓失敗的結算還找得到它。（使用者 2026-12-03 定案：撤退回入口重選。入口處照 STORY_QUESTS 只預告一句、不給數字，所以重選不會洩漏計數器。）
+- **載入時要保證選得出來**：該線讀的計數器，範圍內每一個整數恰好落在一個版本裡（沒有預設版時不可漏、不可重疊）；有預設版時只擋重疊。世界包改了範圍之後重新檢查。涵蓋檢查是枚舉：讀到的計數器在宣告範圍內逐一帶進 `when` 算，多個計數器就每種組合逐一算；讀了旗標之類算不出來的 `when` 整段略過、不亂擋（組合超過 20 萬也略過）。`ending` 必填、預設版放最後且最多一個，這兩項 `load` 就擋；涵蓋與 `commission` 查得到要等 `ready` 才查。傳奇線（寫了 `variants` 的線）不能寫 `deadline`、`exclusive`、`missable`、`repeatable`。
+- **`variants` 不限傳奇線**（暫定）：任何 `kind: commission` 的任務點都能寫。
 - 內建的四條對照 STORY_QUESTS 第 2 節的表：`wall` ≤ 4 封／≥ 5 開；`hizakura` ≤ 0 鬆動／≥ 1 鞏固；`contract` ≤ 0 鬆綁／≥ 1 擴張；`truth` 0～3 被淹沒／4～6 被看見。
 - **終幕的結局只走一次**；走完後遊戲繼續，沒有破關畫面。四條都走完的狀態不另外記，從 `done` 看得出來。
 - 傳奇線 id 前綴用 `end_`（STORY_QUESTS 1.2 節本來就保留給終章；使用者 2026-12-03 定案）。
@@ -1829,7 +1830,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 
 | 欄位 | 內容 |
 |---|---|
-| `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘，`city_event` 的期限用 `city:<點 id>` 當鍵、記大事開始那一刻（暫定，M6-quest-run）；`expired`：期限到而作廢的點 id → 到期的總分鐘（日誌標「已錯過」與停住的原因 `expired` 讀它）；`dressed`：點 id → `true`，任務點的 `dress` 已經套過（只套一次，id 是 `quest:<線>:<點>`、`until: node`）；`picked`：傳奇的版本（14.9 節） |
+| `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘，`city_event` 的期限用 `city:<點 id>` 當鍵、記大事開始那一刻（暫定，M6-quest-run）；`expired`：期限到而作廢的點 id → 到期的總分鐘（日誌標「已錯過」與停住的原因 `expired` 讀它）；`dressed`：點 id → `true`，任務點的 `dress` 已經套過（只套一次，id 是 `quest:<線>:<點>`、`until: node`）；`picked`：點 id → 版本 id（傳奇的版本，14.9 節）；進入時寫（與開委託同一份報告）、撤退或失敗時清、完成後保留 |
 | `window` | 在 `state.ext.quest` 底下（不在 `active` 裡），沒有進行中的視窗就沒有這一欄。一個任務點一個視窗：`{ quest, node, step: "open" \| "wait", option?, launched? }`。`open`：視窗開著、等玩家選；`wait`：已經 `launch` 了戰鬥、輿論戰或委託，等它們交回（`option` 是選了的選項 `label`）。視窗開著時活動 `quest`（order 32）進行中，只放行自己的報告、戰鬥、內海戰鬥、輿論戰、委託、場景、事件、戰敗與自由行動；`wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`；線不在進行的視窗當作沒有（暫定，M6-quest-run） |
 | `done[<線 id>]` | 完成：結局 id、完成那天、各點的 `picks`（日誌的「已完成」頁用，`active` 的整筆搬過來） |
 | `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了、或點全部做完或關掉而沒走到結局；**預設的原因**）、`expired`（**只有因期限關掉而停住的線**才是；其餘一律 `missed`）、`failed`（結局寫了失敗；目前沒有觸發點，見 14.4 節 `alt`） |
@@ -1912,7 +1913,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `complete` 指到不存在的結局；沒有任何任務點能走到 `complete`（線走不完）：**每條線至少要有一個任務點的結果寫 `complete`**，期限的 `on_expire` 結果裡的 `complete` 不算；結局的 `reward` 裡不能再寫 `complete` | 錯誤 |
 | `exclusive` 每組 ≥ 2 個旗標，且都是這條線自己寫得出來的；`missable` 的 `flag`／`node` 存在，`closed_by` 的旗標有人寫 | 錯誤 |
 | `deadline`：一條線超過一個；`city_event` 的大事 id 不存在；`days` 沒有 `from`、`days` ≤ 0；`on_expire` 不合法 | 錯誤 |
-| `variants`：範圍內有漏、有重疊（14.9 節）；預設版不是最後一個或不只一個；`commission` 或 `ending` 不存在 | 錯誤 |
+| `variants`：範圍內有漏、有重疊（14.9 節）；`ending` 沒寫；預設版不是最後一個或不只一個；`commission` 或 `ending` 不存在（`commission` 與涵蓋在 `ready` 才查）；傳奇線寫了 `deadline`／`exclusive`／`missable`／`repeatable` | 錯誤 |
 | `feed`、`later`、`npc_desc` 的格式照第 4 節 | 錯誤 |
 | `tags` 是第 1 節裡有的標籤 | 錯誤 |
 | 任務點或選項帶 `adult_scene` 卻沒有對應的標籤（線或點的 `tags`） | 錯誤 |

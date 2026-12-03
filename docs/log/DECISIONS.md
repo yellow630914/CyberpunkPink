@@ -516,6 +516,14 @@
 - 2026-12-03｜實作同步（M6-mech-skills）：第 2 節技能格式補機師樹的封閉鍵：`attack.each_weapon`／`any_weapon`／`cover_double`、`mods[].armor_cap`、`when.hull_idle`、`meat.hull_load_max`、`prep.stats`、共鳴階 `effect.stats`、`buff.hull`；效果 `hull.turns`／`hull.gear_max`／`hull.backlash_mult`、`strike_later`；條件 `mech_active`；無人機相關鍵標 ⚠ 待補。
 - 2026-12-03｜實作同步（M6-sites）：14.4 補要地的進出與報告（`sites.go`、`sites.enter`、`sites.floor`、`sites.thrown`；戰敗丟出去在報告之後處理，分「被丟出來」與「被帶去別處」〔只清掉，result `cleared`〕；通道過去時來源那一處結束活動 `left`、回來入口是來源的預設入口；進入口不查守衛看見玩家；兩條載入警告）；`at.marker` 由 quest 比（沒傳就用現在站的格），任務標記標 site、area、固定子網與群落、不標網內街區；「M6-sites 做」「暫定」改定案。
 - 2026-12-03｜實作同步（M6-later，暫定處已標）：第 4 節 `feed` 補 `adult`、標籤繼承排它的事件的標籤（定案）；`later` 補 `repeat_days`、`effects`（只有帶 `repeat_days` 的、只收 `affinity`）、`tags`，與範圍數字（`after_hours` >0 且 ≤ 一年、`day_offset` 0～365、`repeat_days` 1～365、`feed` 300 字、每個 `later` 最多 10 則、`life` 200 字、隊列 200 筆、一次 `time.passed` 最多生效 1000 筆）；暫定：`at` 指到已開始的時段時排程時整筆不排並提醒、`flags` 陣列或 `{鍵:值}` 且只擋 `story:`（其他前綴待定）、人存在排時與生效時各查一次、作廢也寫 `later.fire`（`void`）、地名代號只認 `$district`、`$block`（排的那一刻換）。
+- 2026-12-03｜實作同步（M6-legend，皆以實作為準）：14.4 `commission` 列刪「寫了 `variants` 的點灰掉、等 M6-legend」，改成照 14.9 選版、選不出版本時灰掉（原因「這一趟現在還不能開始。」）。
+- 2026-12-03｜14.9 補撤退與失敗（帶 `reason` 的回退）由 `rewind.keep` 拿掉 `picked`、下次進入重選，副本內戰敗重來不重選。
+- 2026-12-03｜14.9 載入保證補：`ending` 必填；預設版放最後、最多一個（`load` 就擋）；涵蓋以枚舉檢查（計數器在宣告範圍內逐一帶入 `when`、多個計數器逐一組合、算不出來的 `when` 略過）與 `commission` 查得到在 `ready` 才查；傳奇線不能寫 `deadline`／`exclusive`／`missable`／`repeatable`。
+- 2026-12-03｜14.9 入口預告放在視窗的 `hint` 欄位；視窗、日誌、使用列表與報告文字不露計數器值、版本 id、委託 id。
+- 2026-12-03｜14.9 版本的 `commission` 只要查得到、不要求 `series` 等於線 id；`variants` 不限傳奇線、任何 `kind: commission` 的點都能寫（皆暫定）。
+- 2026-12-03｜14.12 `variants` 列補 `ending` 必填、預設版位置與數量為 `load` 階段的錯誤。
+- 2026-12-03｜14.10 `picked`：進入時寫（與開委託同一份報告）、撤退或失敗時清、完成後保留。
+
 ### BALANCE.md
 
 - 2026-11-20｜第一階段夾值只改核心規則表（ENEMIES 1.5／13 節、COMBAT_SYSTEM 1.1／5 節、CYBERSPACE 6.2／8.1 節、CORE_RULES 第 3 節、COMMISSION_TEMPLATES 的共通約定），內容表第二階段再改
