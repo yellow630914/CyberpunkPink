@@ -667,20 +667,33 @@
 }
 ```
 
-**碎片**（永晝園與深海的敵人，[CYBERSPACE](CYBERSPACE.md) 8.9 節；流竄 AI 留在海裡的一小片）照上面內海敵人的寫法，`kind` 是 `program`，多三塊：
+**碎片**（永晝園與深海的敵人，[CYBERSPACE](CYBERSPACE.md) 8.9 節；流竄 AI 留在海裡的一小片）照上面內海敵人的寫法，`kind` 是 `program`，多幾塊：
 
 | 欄位 | 內容 |
 |---|---|
-| `fragment` | `{ source, axis, zone, tag, class, lord }`：`source` 是流竄 AI 的 id（1.1 節，`npc_` 開頭；內容篩選關掉那一位時這一筆不出現）；`axis` 是軸（`relation`、`sense`、`body`、`costume`）；`zone` 是園區 id（`welcome` 歡迎回來廳、`bath` 湯屋、`specimen` 標本室、`parade` 遊行大道；`origin` 原點）；`tag` 是牠對應的傾向標籤（層主的標籤決定戰敗的習慣）；`class` 是兩大類外表（1 可愛性感、2 針對版，8.7 節）；`lord: true` 是標「主」的條目，可以當層主 |
-| `form_a`、`form_b` | 雙形象（8.7 節）：`{ name, desc, attacks }`。`attacks` 與 `constructs` 同順序，一一對應。數值與效果記號只寫一份，不隨形象變 |
-| `constructs[].marks` | 效果記號：`bind`〔縛〕、`pour`〔灌〕、`tease`〔挑〕、`stack`〔疊〕、`area`〔範〕、`taint`〔染〕（標「主」的每一個攻擊都帶 `taint`）。傷害類型只有 `pleasure`、`neural`，不打生命 |
-| `adult` | 一律 `true`：碎片是成人題材，受內容篩選管 |
+| `fragment` | `{ source, axis, zone, tag, class, lord }`：`source` 是流竄 AI 的 id（1.1 節，`npc_` 開頭；內容篩選關掉那一位時這一筆不出現）；`axis` 是軸（`relation`、`sense`、`body`、`costume`）；`zone` 是園區 id（`welcome` 歡迎回來廳、`bath` 湯屋、`specimen` 標本室、`parade` 遊行大道；`origin` 原點）；`tag` 是牠對應的傾向標籤（層主的標籤決定戰敗的習慣）；`class` 是兩大類外表（1 可愛性感、2 針對版，8.7 節）；`lord: true` 是標「主」的條目，可以當層主。只有 `zone: origin`（原點的首領）可以讓 `source`、`axis`、`tag` 是 `null` |
+| `form_a`、`form_b` | 雙形象（8.7 節）：`{ name, desc, attacks }`，選填 `points_at`、`neutral`。**`form_a`／`form_b` 與 `forms`（現實與內海敵人通用的雙形象寫法）只能擇一寫，兩種都寫是載入錯誤**；`form_a`／`form_b` 要兩個都寫，而且只有碎片能寫。載入時轉成 `forms`（`desc` 變 `look`，`attacks` 變 `moves`）。數值與效果記號只寫一份，不隨形象變 |
+| `attacks` | 攻擊的名字的陣列，**數量等於 `constructs` 的件數**，與 `constructs` 同順序一一對應；轉成 `forms` 之後，形象的 `moves` 的鍵是**構裝的 id**（`{ <構裝 id>: { name } }`） |
+| `points_at`、`neutral` | 形象選填。`points_at` 是這個形象的描寫指向哪幾類對象（性別類別的陣列，`male`、`female`、`femboy`、`trans_f`、`futa`；內容篩選關掉其中一類，這個形象就不能用）；`neutral: true` 是本來就指向誰也不指，不受篩選影響。**沒寫時：A 指向女性對象（`["female"]`），B 指向男性對象（`["male"]`）**（⚠ 暫定，待使用者確認） |
+| `constructs[].marks` | 效果記號的陣列：`bind`〔縛〕、`pour`〔灌〕、`tease`〔挑〕、`stack`〔疊〕、`area`〔範〕、`taint`〔染〕（不能重複）。標「主」的碎片**每一件構裝都要帶 `taint`**，沒帶是載入時的警告，不擋載入。傷害類型（`constructs[].type`）只有 `pleasure`、`neural`，不打生命 |
+| `adult` | 一律寫 `true`，而且只有碎片能寫（現實的敵人的 `adult` 是成人場景標籤的陣列或 null）：碎片是成人題材，受內容篩選管 |
+| `loot` 的 `{ sediment, chance }` | 碎片多一種掉落：`sediment` 是園區 id（那個園區特有的沉積，8.9 節），`chance` 是 0～1 的數字，只有這兩個鍵。⚠ 目前只驗格式，**不擲也不發**：永晝園與深海的功能之後自己讀 |
 
-- `rank` 只寫 `minion` 或 `elite`。標「主」的在永晝園當層主時升成 `boss`（遭遇預算 6 點），在深海只當 `elite`；原點的首領本來就是 `boss`。
-- 碎片的等級 `grades` 是 `[4, 5]`（永晝園層 1～2 是 IV、層 3 起 V；深海照深度）。`mods` 照 ENEMIES 1.5 節的內海表：雜兵空的，精英與「主」加 `load` 與 `guard`。
-- `defeat` 寫 `polluted`；在永晝園裡戰敗走 `df_polluted_evergleam`（M6 先用 `_plain`），在深海走 `df_polluted_deep`。不寫 `pinned`，碎片不釘住、不扣線。
+- `rank` 只寫 `minion` 或 `elite`；`boss` 只有 `zone: origin` 的首領能寫。標「主」的在永晝園當層主時由遊程升成 `boss`（遭遇預算 6 點），在深海只當 `elite`。
+- `kind` 是 `program`。碎片的等級 `grades` 是 `[4, 5]`（永晝園層 1～2 是 IV、層 3 起 V；深海照深度）。`mods` 照 ENEMIES 1.5 節的內海表：雜兵空的，精英與「主」加 `load` 與 `guard`。
+- `defeat` 寫 `polluted`；在永晝園裡戰敗走 `df_polluted_evergleam`（M6 先用 `_plain`），在深海走 `df_polluted_deep`。**不寫 `pinned`**（寫了是載入錯誤）：碎片不釘住、不扣線。
 - 掉落的 `sediment` 是那個園區特有的沉積（8.9 節），不走零件的系統。
 - 數字都暫定；M6 只做下面這幾筆級別的假資料，五十種對照表留給 ENEMY_ROSTER「永晝園的住客」。
+
+**效果記號的數字與狀態**（[CYBERSPACE](CYBERSPACE.md) 8.7 節記號表；由資料提供，netcombat 只讀）
+
+| 內容種類 | 內容 |
+|---|---|
+| `mark_rule`（netcombat；可蓋掉；id `default`） | 記號的數字，沒寫的用預設：`bind.unbind_ap` 1（替隊友解縛花的行動點）、`pour.mult` 1.5、`tease.load` 2（傷害骰 −2）與 `tease.min` 1（感載最少補到 1）、`stack.layers` 1、`area.load` 3、`taint.sink` 1。格式壞的欄位不採用，用預設 |
+| 戰鬥狀態 `mark_bind`（`battle_status`） | 〔縛〕：`mods.ap_regen` −1、`no_move: true`、`until: battle_end` |
+| 戰鬥狀態 `mark_tease`（`battle_status`） | 〔挑〕：`mods.hit` −1、`until: next_attack`（到他下一次攻擊結束） |
+
+兩個狀態沒提供時，那一個記號（縛、挑）不做事，載入時有警告（列出哪個敵人的哪件構裝用了它）。
 
 ```json
 [

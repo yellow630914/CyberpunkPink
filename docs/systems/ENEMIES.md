@@ -440,7 +440,7 @@
 
 - 蕾絲用同一套 AI（第 4 節），預設：白 `prefer: netrunner`、不攻擊、追蹤度到 60 就撤；粉 `mode: capture`、`prefer: overloaded`，並且優先打**同步檔位開得深**的人（回灌 ×1.5～×2）；黑 `prefer: weakest`（看沉溺的反面：沉溺越低的人越先被蝕）。
 - **貞網局的黑蕾絲**與夜鶯的核心機房是黑蕾絲出現的地方（[NETRUNNING](NETRUNNING.md) 第 4 節）；**蕾諾拉**與**粉牆**是具名的首領，只在特殊任務出現。粉牆打贏你的下場是：醒來時不記得為什麼想過去。
-- **永晝園與深海的碎片**（流竄 AI 留下的一小片，`kind: program`）：打感載、不打生命、不釘住；雙形象、位階與效果記號照 [CYBERSPACE](CYBERSPACE.md) 8.7、8.9 節，資料格式與示意在 [DATA](DATA.md) 6.2 節。戰敗走 `polluted`（永晝園用 `df_polluted_evergleam`，深海用 `df_polluted_deep`）。
+- **永晝園與深海的碎片**（流竄 AI 留下的一小片，`kind: program`）：打感載、不打生命、不釘住；雙形象、位階與效果記號照 [CYBERSPACE](CYBERSPACE.md) 8.7、8.9 節，資料格式與示意在 [DATA](DATA.md) 6.2 節。戰敗走 `polluted`（永晝園用 `df_polluted_evergleam`，深海用 `df_polluted_deep`）。**`enemy_pick` 一律不挑碎片**（碎片不是勢力的制式兵種）：由永晝園與深海各自用 `fragmentsFor(k, state, { axis, zone, lord })` 取過內容篩選的名單，再指名要哪幾筆；原點首領升 `boss` 由發起方（永晝園的遊程）處理。
 - **深海的妖精不是敵人**：牠們不攻擊，只提出交易（[NETRUNNING](NETRUNNING.md) 7.1 節）。
 - **子網的閘門由誰守**：II 級子網的閘門由一隻精英的白蕾絲守（鎖閘門）；閘門守衛是首領，從 III 級起才有。
 - **戰敗**：黑蕾絲、遺魂、殘留的程式與野生的黑蕾絲打贏走 `polluted`；粉蕾絲走 `pinned`；野生的粉蕾絲打贏時放人斷線，不扣線，也沒有戰敗事件；白蕾絲不攻擊，不會讓人戰敗。深海的生物打贏也走 `polluted`，事件用 `df_polluted_deep`（[DEFEAT_EVENTS](../content/DEFEAT_EVENTS.md)）。
