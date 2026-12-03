@@ -63,7 +63,7 @@ const stateText = (r: BillRow): string => ({ paid: '付得起', short: `${POOL_N
         <div v-if="!rows.dues.length" class="empty-note">這一週沒有要付的項目。</div>
         <div v-for="r in rows.dues" :key="r.id" class="bill" :class="r.state" :data-bill="r.id" :data-state="r.state">
           <span class="ord mono">{{ r.order }}</span>
-          <span class="grow"><b>{{ r.name }}</b><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint></span>
+          <span class="grow"><b>{{ r.name }}</b><Hint v-if="r.detail" :title="r.name" data-bill-detail>{{ r.detail }}</Hint><span v-if="e.garage.owedOf(r.id)" class="tag warn" :data-owed="r.id">欠了 {{ e.garage.owedOf(r.id) }} 週</span></span>
           <span class="from">
             <button type="button" class="tagbtn" :class="{ 'is-unavailable': !r.cashOk }" :aria-pressed="r.pool === 'cash'" :title="r.cashOk ? '按一下換成另一種錢付' : '這一項不收現金'" :data-cash="r.id" @click="r.cashOk ? set(r, { cash: r.pool !== 'cash' }) : ui.toast('這一項不收現金，只能用原本的錢付。', 'warn')">
               <MoneyTag :kind="moneyKind(r.pool)" icon-only :size="14" />{{ POOL_NAME[r.pool] }}

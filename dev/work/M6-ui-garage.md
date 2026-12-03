@@ -36,3 +36,18 @@ M6-mech-own、M6-mech-garage。
 ## 完成時回報
 
 改了哪些檔、測試結果、引擎缺的 view 欄位（預覽、估價）、UI 9.1 與 CRAFTING 15.7 要跟著改的地方。
+
+## 做完了（2026-12-03，cpp-ui）
+
+- **新檔**：`ui/src/components/garage/{MechList,HullFigure,SlotsPanel,RepairPanel,ChangePanel,RoutesPanel,StartSummary}.vue`、`ui/src/lib/garageView.ts`（只排字與耐久條寬度）、`ui/src/data/vehicles.ts`（載具目錄，從舊 `data/garage.ts` 拆出）、`ui/tests/garage/M6-ui-garage.test.ts`（15 條）。
+- **改的檔**：`dialogs/MechDialog.vue`（整個重寫，三頁：機庫、備援路線、出發前）、`dialogs/GarageDialog.vue`（改讀 `data/vehicles`，被打爛的載具修理從 MechDialog 搬到這裡）、`dialogs/BillsDialog.vue`（整備費那一行多「欠了 N 週」）、`stores/engine.ts`（新的 `garage` 轉接、`DemoOpts.mechOwn`、`simulate` 預覽）、`stores/game.ts`（拿掉假機甲 `mech`，留 `wrecked` 載具清單）、`screens/NewGameScreen.vue`（示意選項「開局給一具機甲」）、`data/demo/mech.ts`（野馬 II～IV 系列、偵察機、獵犬、機甲武器、板材與四種輔助零件、殘件、`mech_rule` 只補備援路線清單、`demoMechOwnChanges`）、`data/demo/world.ts` 與 `facilityTypes.ts`（修車廠、真白的車廠 `mech_service: 'shop'`，新增舊港「機甲墳場・整備坑」`yard`）、`data/districts.ts`、`ui/README.md`。刪掉：`data/garage.ts`、`lib/garage.test.ts`（舊假資料與它的測試）。
+- **測試**：`ui/tests/garage/M6-ui-garage.test.ts` 15 條全過；UI 全套（74 檔、1159 條）過；`vue-tsc` 我這邊 0 錯（剩下的錯在 `engine/src/features/work/`，是同時在跑的 M6-partner-work）；`npm run build:preview` 過。
+- **引擎缺的 view 欄位 / 想要的東西**（沒有改引擎）：
+  1. 換裝沒有「預覽」入口：我用「複本上套 `refitDraft` 的變更再問 `garageView`」自己做（`stores/engine.ts` 的 `refitPreview`），結果是引擎的數字，但每次滑過一件就跑一次報告。想要引擎給 `refitPreview(k, state, opts)`。
+  2. 換裝的候選清單（背包裡放得進這一格的）沒有引擎入口：我讀背包與 `part` 內容的 `type`（板槽 = `plate`、輔助槽 = `AUX_TYPES`）過濾，再用 `refitBlock` 問能不能裝；「哪些零件算這個槽的」是一點規則，想要引擎給 `refitChoices`。
+  3. `garageView.frame.brand` 是勢力 id，名字我用 `content.get('faction')` 查；`RepairColumn`、`GarageSlot`、`RouteView`、`BuyOpts` 型別沒從 `features/mech` 匯出（我在 UI 用索引型別湊）。
+  4. 換骨架沒有候選清單：我列內容裡所有 `mech_frame` 各問一次 `reframeQuote`，想要引擎給「可換的骨架」。
+  5. 重啟核心、領走、放上車的 `mech.*` 報告的 `outcome.result` 我只讀 `rebooted`／`failed`（沒有別的欄位）；成功率顯示用 `check.chance`。
+- **UI 9.1、CRAFTING 15.7 要跟著改**：9.1 的整備畫面現在是三頁（機庫／備援路線／出發前），載具那一列已搬回修車廠對話框；15.7 的「換之前預覽」是耐久上限、現在耐久、持續回合、回灌四檔、輔助效果、出廠武器（`previewRows`）。「每週的帳」那一區改成只列欠幾週與開帳單的按鈕（金額在帳單裡）。
+- **介面裡仍有的規則（回報給 cpp-architect 搬進引擎）**：載具（`GarageDialog`、`data/vehicles.ts`）的買賣價、二手 ×0.65、被打爛的拖車費與修理費（目錄價 15%、自己修半價、DC 10＋級×2、`Math.random` 擲骰）全是介面自己算的，載具還沒有引擎功能；`stores/game.ts` 的 `vehicles`、`wrecked` 同。
+- **沒做**：出發前的摘要只放在 MechDialog 的第三頁與可重用的 `StartSummary` 元件，沒有塞進委託的召集畫面與戰鬥前的準備（現有畫面沒有放得下的位置，要動 commission 的畫面，留給 M6-ui-quest／ui-mech 順手放）；機庫的「家裡的整備架」與車庫路徑在測試裡只驗了「沒有家時灰掉」，home 的車庫實際走通沒測（需要完整家園內容）；帳單頁的整備費只加了欠週數的標籤，名字與式子本來就是引擎的 `BillLine`。

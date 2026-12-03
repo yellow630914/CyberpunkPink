@@ -159,3 +159,12 @@ npm run preview   # 在本機看建置結果
 - 成人時段直播：`LiveDialog` 的「開始表演」（`slotScene`）→ 單人場景 → 回主畫面（`MainScreen` 自動開直播對話框）→ 收播。
 - 簾後館對話框的「檔期榜」分頁（`components/curtain/BoardPanel.vue`，讀 `boardView`；有會員證且沒停權才有）。
 - 測試：`tests/live/M5-ui-live-houses.test.ts`、`tests/curtain/M5-ui-curtain-board.test.ts`；共用假資料 `tests/helpers/curtainWorld.ts`、`mazeWorld.ts`、`giveLive.ts`。
+
+## 機甲整備接引擎（M6-ui-garage，2026-12-03）
+
+機甲整備對話框（`dialogs/MechDialog.vue`，三頁：機庫、備援路線、出發前；元件在 `components/garage/`：`MechList`、`HullFigure`、`SlotsPanel`、`RepairPanel`、`ChangePanel`、`RoutesPanel`、`StartSummary`）只編排：`stores/engine.ts` 的 `garage` 轉接 `features/mech` 的 `ownView`、`garageView`、`repairQuote`、`overhaulQuote`、`upgradeQuote`、`reframeQuote`、`routeOffers` 與各動作（`repairDraft`、`overhaulDraft`、`refitDraft`、`upgradeDraft`、`reframeDraft`、`patchDraft`、`garageDraft`、`takeDraft`、`stowDraft`、`unstowDraft`、`buyDraft`、`rebootDraft`）；`lib/garageView.ts` 只排字與畫耐久條的寬度，沒有修理費、耐久上限、回合數、成功率的算式。
+- 換裝的預覽：`garage.refitPreview` 把引擎做好的換裝報告套在一份存檔複本上，再問 `garageView`，所以耐久上限、持續、回灌、輔助效果都是引擎算的；換不上去的零件灰掉，原因是引擎的 `refitBlock`。
+- 帳單：`BillsDialog` 的 `mech_upkeep:<id>` 那一行多「欠了 N 週」（`garage.owedOf`）；一行的名字（夥伴寫人名）與式子是引擎 `BillLine` 的。
+- 載具（`GarageDialog` 與 `data/vehicles.ts`）還沒有搬進引擎：買車與被打爛的修理維持介面自己的舊算法（見工單 M6-ui-garage 的回報）；舊的 `data/garage.ts`（機甲假資料）與 `game.mech` 已拿掉。
+- 示意模式：開新局的選項「開局給一具機甲」（`DemoOpts.mechOwn`、`demoMechOwnChanges`）；示意包 `data/demo/mech.ts` 多野馬系列與零件，修車廠、真白的車廠與舊港的整備坑帶設施種類 `mech_service`。
+- 測試：`tests/garage/M6-ui-garage.test.ts`。

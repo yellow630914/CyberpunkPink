@@ -10,7 +10,6 @@ import { EQUIP_SLOTS } from '../data/character'
 import { MORE_NPCS } from '../data/roster'
 import { START_BASICS, START_LEARNED, START_NIGHT, START_PARAMS, START_TENDENCY, START_FAME, START_SEX, START_GUIDES } from '../data/profile'
 import type { PendingItem } from '../lib/pendingItem'
-import { START_MECH, type MechState } from '../data/garage'
 import { useEngine } from './engine'
 import { useUi } from './ui'
 import { packSave, rollbackKeeping, type Snapshot } from '../lib/save'
@@ -39,7 +38,9 @@ export interface SaveShape {
   pending: PendingItem[]; guides: typeof START_GUIDES; dungeonSeed: number; vehicles?: string[]
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
   media?: unknown
-  mech?: MechState
+  /** 舊存檔的假機甲（機甲搬進引擎之後不再使用；讀到就略過）。wrecked 是被打爛的載具 id（載具還沒有搬進引擎） */
+  mech?: unknown
+  wrecked?: string[]
   /** 第 3 版：家園的 store（家園搬進引擎之後不再使用，讀到就略過）。subnet 是舊存檔留下的欄位（子網搬進引擎之後不再使用，讀到就略過） */
   home?: Record<string, unknown> | null
   subnet?: Record<string, unknown> | null
@@ -99,8 +100,8 @@ export const useGame = defineStore('game', () => {
   const pending = ref<PendingItem[]>([])
   const guides = reactive(structuredClone(START_GUIDES))
   const dungeonSeed = ref(1)
-  /** 機甲（ITEMS 14.2 節、CRAFTING 第 15 節）：假存檔有一具除役的野馬 II */
-  const mech = reactive<MechState>(structuredClone(START_MECH))
+  /** 被打爛、開不走的載具 id（修車廠的「載具」一列可以拖車與修；機甲已經搬進引擎，不在這裡） */
+  const wrecked = ref<string[]>(['veh_street'])
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
   /** 染色（EQUIPMENT 第 9 節）：背包裡的一疊或穿著的一格染成的主色調與副色調；沒有就是預設的顏色 */
@@ -214,7 +215,7 @@ export const useGame = defineStore('game', () => {
       inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
       fame: { ...fame }, sexRecord: { ...sexRecord },
-      pending: pending.value, guides: { ...guides }, dungeonSeed: dungeonSeed.value, vehicles: vehicles.value, mech: { ...mech },
+      pending: pending.value, guides: { ...guides }, dungeonSeed: dungeonSeed.value, vehicles: vehicles.value, wrecked: wrecked.value,
       dyes: { ...dyes },
     })) as SaveShape
   }
@@ -244,7 +245,8 @@ export const useGame = defineStore('game', () => {
     if (d.guides) Object.assign(guides, structuredClone(d.guides))
     if (typeof d.dungeonSeed === 'number') dungeonSeed.value = d.dungeonSeed
     if (Array.isArray(d.vehicles)) vehicles.value = [...d.vehicles]
-    if (d.mech) Object.assign(mech, structuredClone(d.mech))
+    // d.mech 是舊存檔的假機甲：機甲搬進引擎之後不再存在畫面的 store，讀到就略過
+    if (Array.isArray(d.wrecked)) wrecked.value = [...d.wrecked]
     // d.home 是舊存檔（第 3 版）的家園：家園搬進引擎之後不再存在畫面的 store，讀到就略過
     if (d.dyes) { for (const k of Object.keys(dyes)) delete dyes[k]; Object.assign(dyes, sanitizeDyes(d.dyes)) }
   }
@@ -281,7 +283,7 @@ export const useGame = defineStore('game', () => {
     day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
     timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
     advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, dungeonSeed, vehicles, mech, lastBattle, snapshots,
+    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, dungeonSeed, vehicles, wrecked, lastBattle, snapshots,
     dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

@@ -40,6 +40,8 @@ import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSp
 import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairDraft } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
+import * as mechFx from '@engine/src/features/mech'
+import { AUX_TYPES as MECH_AUX_TYPES, partInfo as mechPartInfo } from '@engine/src/features/mech/parts'
 import type { MechView } from '@engine/src/features/mech'
 import { exploreFeature, unlock as exploreUnlock } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
@@ -99,7 +101,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
@@ -116,7 +118,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean }
 export interface ActOutcome {
   status: ActStatus | 'busy'
   reason?: string
@@ -386,7 +388,7 @@ export const useEngine = defineStore('engine', () => {
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
     const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, roster)] }
-    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home) return base
+    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
     game.k.changes.applyAll(sim, base.changes)
@@ -396,6 +398,7 @@ export const useEngine = defineStore('engine', () => {
       ...(demo?.media ? demoMediaChanges(game.k, sim) : []),
       ...(demo?.channel ? demoChannelChanges(game.k, sim) : []),
       ...(demo?.home ? demoHomeChanges(game.k, sim) : []),
+      ...(demo?.mechOwn ? demoMechOwnChanges(game.k, sim) : []),
     ]
     return { ...base, changes: [...base.changes, ...extra] }
   }
@@ -2192,6 +2195,106 @@ export const useEngine = defineStore('engine', () => {
   }
 
 
+
+  // ---- 機甲整備（M6-ui-garage；features/mech 的 ownView、garageView、repairQuote、overhaulQuote、upgradeQuote、reframeQuote、routeOffers 與各動作）：
+  // 全部轉接引擎的匯出，畫面不算修理費、耐久上限、回合數、能不能做；換裝的預覽是「在一份複本上套引擎做好的報告，再問 garageView」 ----
+  type MechSlot = mechFx.RefitSlot
+  /** 買備援路線的一筆（引擎 buyDraft 的參數） */
+  interface MechBuy { route: mechFx.RouteId; key: string; pilot?: string; pay?: 'cred' | 'cash'; haggle?: boolean }
+  /** 換裝的候選：背包裡這一格放得下的東西，每一件帶引擎說現在放不放得進去的原因（放得進去是 null） */
+  interface RefitChoice { item: string; name: string; qty: number; grade: number | null; block: string | null }
+  /** 在一份複本上套這份報告的變更：看引擎說做完會變怎樣；做不成回傳 null */
+  function simulate(make: () => ReportDraft): GameState | null {
+    try {
+      const d = make()
+      const sim = structuredClone(game.state)
+      game.k.changes.applyAll(sim, d.changes)
+      return sim
+    } catch { return null }
+  }
+  const garage = {
+    /** 機庫：每一具一列（引擎的 ownView：骨架、級、機師、在哪、耐久、狀態、能不能啟動的五項） */
+    list: (): mechFx.OwnMechView[] => ask(() => mechFx.ownView(game.k, game.state), []),
+    /** 一具的整備視圖（全身圖、耐久條、三種槽、啟動摘要、修理與升級的估價、放哪的入口） */
+    view: (id: string): mechFx.GarageView | null => ask(() => mechFx.garageView(game.k, game.state, id), null),
+    /** 修 points 點（沒給是修到滿）的兩欄估價 */
+    repairQuote: (id: string, points?: number): mechFx.RepairQuote | null => ask(() => mechFx.repairQuote(game.k, game.state, id, points), null),
+    overhaulQuote: (id: string): mechFx.OverhaulQuote | null => ask(() => mechFx.overhaulQuote(game.k, game.state, id), null),
+    /** 修理：how 是自己修（整備架）或送修（站的那種修理的地方）；被擋下回傳引擎的原因 */
+    repair: (id: string, points: number, how: 'self' | 'shop'): Done => commitDone(() => mechFx.repairDraft(game.k, game.state, { id, points, service: how === 'self' ? 'rack' : mechFx.repairQuote(game.k, game.state, id, points)?.shop.service })),
+    overhaul: (id: string, how: 'self' | 'shop'): Done => commitDone(() => mechFx.overhaulDraft(game.k, game.state, { id, service: how === 'self' ? 'rack' : mechFx.overhaulQuote(game.k, game.state, id)?.shop.service })),
+    upgrade: (id: string, how: 'self' | 'shop'): Done => commitDone(() => mechFx.upgradeDraft(game.k, game.state, { id, service: how === 'self' ? 'rack' : mechFx.upgradeQuote(game.k, game.state, id)?.shop.service })),
+    patchBlock: (id: string): string | null => ask(() => mechFx.patchBlock(game.k, game.state, { id }), '現在不能緊急處理。'),
+    patch: (id: string): Done => commitDone(() => mechFx.patchDraft(game.k, game.state, { id })),
+    /** 換裝：背包裡放得進這一格的東西（武器格列機甲武器，板槽與輔助槽列零件；放不進去的灰掉並寫引擎的原因） */
+    refitChoices: (id: string, slot: MechSlot, index: number): RefitChoice[] => ask(() => {
+      const out: RefitChoice[] = []
+      for (const st of game.state.inventory) {
+        if (out.some((c) => c.item === st.id)) continue
+        const qty = game.state.inventory.filter((s) => s.id === st.id).reduce((n, s) => n + s.qty, 0)
+        let name: string | null = null
+        let grade: number | null = null
+        if (slot === 'weapons') {
+          if (!game.k.content.hasKind('mech_weapon') || !game.k.content.has('mech_weapon', st.id)) continue
+          const w = game.k.content.get<{ id: string; name?: string; grade?: number }>('mech_weapon', st.id)
+          name = w?.name ?? st.id; grade = typeof w?.grade === 'number' ? w.grade : null
+        } else {
+          const part = mechPartInfo(game.k, st.id)
+          if (!part) continue
+          if (slot === 'plates' ? part.type !== 'plate' : !(MECH_AUX_TYPES as readonly string[]).includes(part.type)) continue
+          name = part.name; grade = part.grade
+        }
+        out.push({ item: st.id, name, qty, grade, block: mechFx.refitBlock(game.k, game.state, { id, slot, index, item: st.id }) })
+      }
+      return out
+    }, []),
+    refitBlock: (id: string, slot: MechSlot, index: number, item: string | null): string | null => ask(() => mechFx.refitBlock(game.k, game.state, { id, slot, index, item }), '現在不能換裝。'),
+    /** 換了之後的整備視圖（引擎的 garageView 套在一份複本上）：耐久、命中、持續、回灌都是引擎算的；做不成是 null */
+    refitPreview: (id: string, slot: MechSlot, index: number, item: string | null): mechFx.GarageView | null => ask(() => {
+      const sim = simulate(() => mechFx.refitDraft(game.k, game.state, { id, slot, index, item }))
+      return sim ? mechFx.garageView(game.k, sim, id) : null
+    }, null),
+    refit: (id: string, slot: MechSlot, index: number, item: string | null): Done => commitDone(() => mechFx.refitDraft(game.k, game.state, { id, slot, index, item })),
+    /** 換骨架的候選：內容裡每一副骨架（目前這副除外）各一列，帶價、DC、成功率與現在不行的原因 */
+    reframeChoices: (id: string): mechFx.ReframeQuote[] => ask(() => {
+      const cur = mechFx.mechOf(game.state, id)?.frame
+      return game.k.content.hasKind('mech_frame') ? game.k.content.list<{ id: string }>('mech_frame').filter((f) => f.id !== cur).map((f) => mechFx.reframeQuote(game.k, game.state, { id, frame: f.id })).filter((q): q is mechFx.ReframeQuote => q !== null) : []
+    }, []),
+    reframe: (id: string, frame: string): Done => commitDone(() => mechFx.reframeDraft(game.k, game.state, { id, frame })),
+    /** 放哪：放進車庫、帶出來、在整備坑領走、放上車、從車上卸下 */
+    moveBlock: (id: string, to: 'garage' | 'carried'): string | null => ask(() => mechFx.garageBlock(game.k, game.state, { id, to }), '現在搬不了。'),
+    move: (id: string, to: 'garage' | 'carried'): Done => commitDone(() => mechFx.garageDraft(game.k, game.state, { id, to })),
+    takeBlock: (id: string): string | null => ask(() => mechFx.takeBlock(game.k, game.state, id), '現在領不了。'),
+    take: (id: string): Done => commitDone(() => mechFx.takeDraft(game.k, game.state, id)),
+    stowBlock: (id: string): string | null => ask(() => mechFx.stowBlock(game.k, game.state, id), '現在放不上車。'),
+    stow: (id: string): Done => commitDone(() => mechFx.stowDraft(game.k, game.state, id)),
+    unstowBlock: (id: string): string | null => ask(() => mechFx.unstowBlock(game.k, game.state, id), '現在卸不下來。'),
+    unstow: (id: string): Done => commitDone(() => mechFx.unstowDraft(game.k, game.state, id)),
+    /** 備援路線：這一週墳場的三具、標售的日子與擔保、黑市拍賣的出價、可以當機師的人（引擎的 routeOffers） */
+    routes: (): mechFx.RouteOffers | null => ask(() => mechFx.routeOffers(game.k, game.state), null),
+    buyBlock: (o: MechBuy): string | null => ask(() => mechFx.buyBlock(game.k, game.state, o), '現在買不了。'),
+    buy: (o: MechBuy): Done => commitDone(() => mechFx.buyDraft(game.k, game.state, o)),
+    rebootBlock: (id: string): string | null => ask(() => mechFx.rebootBlock(game.k, game.state, { id }), '現在不能重啟。'),
+    reboot: (id: string): Done => commitDone(() => mechFx.rebootDraft(game.k, game.state, { id })),
+    /** 帳單那一行（mech_upkeep:<id>）對應的機甲欠了幾週整備費；不是整備費的那一行是 null */
+    owedOf: (billId: string): number | null => ask(() => {
+      if (!billId.startsWith(mechFx.UPKEEP_PREFIX)) return null
+      return mechFx.mechOf(game.state, billId.slice(mechFx.UPKEEP_PREFIX.length))?.upkeep_owed ?? null
+    }, null),
+    /** 機甲武器、零件的名字（內容的 name） */
+    itemName: (id: string): string => ask(() => {
+      const w = game.k.content.hasKind('mech_weapon') ? game.k.content.get<{ id: string; name?: string }>('mech_weapon', id) : undefined
+      return w?.name ?? mechPartInfo(game.k, id)?.name ?? id
+    }, id),
+    /** 骨架的牌子（勢力的名字；沒有牌子是 null） */
+    brandOf: (frameId: string): string | null => ask(() => {
+      const b = mechFx.frameOf(game.k, frameId)?.brand
+      return b ? game.k.content.get<{ id: string; name?: string }>('faction', b)?.name ?? b : null
+    }, null),
+    /** 規則表上的數字（欠整備費每欠一週上限少多少）：只給說明文字用 */
+    rules: () => ask(() => ({ owedCut: mechFx.mechRules(game.k).owed_cut }), { owedCut: 0 }),
+  }
+
   // ---- 未登錄零件（M4-ui-parts；features/unreg、Game.unregDeliver）：全部轉接引擎的匯出，畫面不算價錢、等級上限、能不能訂、能不能換、怪癖的候選 ----
   /** 一筆等著交貨的零件給畫面看的樣子：引擎的 pendingView（框架、還要幾天、交不交得了與原因）加上停在半路與否（引擎的 Game.unregPaused） */
   type PendingRow = unregFx.PendingView & { /** 交貨停在半路（寫正文被拒），等玩家處理 */ paused: boolean }
@@ -2713,5 +2816,5 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, ai, demoMode, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

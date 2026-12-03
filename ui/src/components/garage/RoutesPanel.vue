@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import Hint from '../Hint.vue'
+import MoneyTag from '../MoneyTag.vue'
+import ReasonButton from '../ReasonButton.vue'
+import GradeBadge from '../GradeBadge.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import type { RouteId, RouteOffer, RouteOffers } from '@engine/src/features/mech'
+
+/**
+ * 通用備援路線（ITEMS 14.6）：墳場修殘骸（這一週的三具）、退役標售（每季第一個週五、要有人擔保）、黑市拍賣（一筆出價與交涉）。
+ * 買的時候指定機師（只列還沒有機甲的人）；沒有可以當機師的人時整頁灰掉，原因是引擎的句子。清單、日子、價錢、擔保夠不夠都是引擎的 routeOffers。
+ */
+const e = useEngine()
+const ui = useUi()
+const r = computed(() => e.garage.routes())
+const pilot = ref<string | undefined>(undefined)
+watch(() => r.value?.pilots.map((p) => p.id).join(','), () => { if (!r.value?.pilots.some((p) => p.id === pilot.value)) pilot.value = r.value?.pilots[0]?.id }, { immediate: true })
+const haggle = ref(true)
+const ROUTES: Array<{ id: RouteId; name: string; hint: string }> = [
+  { id: 'yard', name: '墳場修殘骸', hint: '站在機甲墳場的整備坑才看得到：這一週固定的三具殘骸，買的是沒大修、核心還有殘響的骨架。' },
+  { id: 'retire', name: '退役標售', hint: '每季第一個週五：去武裝但大修過、登記在案的骨架；要有人擔保（信譽與中間人的親密度）。' },
+  { id: 'auction', name: '黑市拍賣', hint: '事件給的一筆一週有效的出價：可以交涉壓價；買下會讓原主勢力對你更敵對。' },
+]
+const view = (id: RouteId): RouteOffers['yard'] | null => r.value?.[id] ?? null
+const blockOf = (o: RouteOffer): string | null => {
+  const base = { route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) }
+  return e.garage.buyBlock(base)
+}
+function buy(o: RouteOffer) {
+  const res = e.garage.buy({ route: o.route, key: o.key, pilot: pilot.value, ...(o.route === 'auction' ? { haggle: haggle.value } : {}) })
+  if (res.why) ui.toast(res.why, 'warn'); else ui.toast(res.lines[0] ?? '買下了。')
+}
+</script>
+
+<template>
+  <div class="routes stack" data-routes>
+    <section class="panel cut pad stack">
+      <p class="h">機師<Hint>買的時候指定誰來接這具機甲的核心：只列還沒有機甲的人。</Hint></p>
+      <p v-if="r && !r.pilots.length" class="blocking" data-no-pilot>沒有還沒有機甲的機師。</p>
+      <div v-else class="segs" role="radiogroup" aria-label="機師">
+        <button v-for="p in r?.pilots ?? []" :key="p.id" type="button" role="radio" :aria-checked="pilot === p.id" :class="{ on: pilot === p.id }" :data-pilot="p.id" @click="pilot = p.id">{{ p.name }}</button>
+      </div>
+    </section>
+    <section v-for="rt in ROUTES" :key="rt.id" class="panel cut pad stack" :data-route="rt.id">
+      <p class="h">{{ rt.name }}<Hint>{{ rt.hint }}</Hint></p>
+      <p v-if="view(rt.id)?.block" class="blocking" :data-route-why="rt.id">{{ view(rt.id)!.block }}</p>
+      <template v-if="rt.id === 'auction' && view('auction')?.offers.length"><label class="t-fine"><input v-model="haggle" type="checkbox" data-haggle /> 出價時交涉壓價（沒談成照起標價）</label></template>
+      <div v-for="o in view(rt.id)?.offers ?? []" :key="o.key" class="lrow offer" :data-offer="`${rt.id}:${o.key}`">
+        <GradeBadge :grade="o.grade" />
+        <span class="grow"><b>{{ o.name }}</b><small v-if="o.block">{{ o.block }}</small></span>
+        <MoneyTag kind="acc" :amount="o.price" :size="12" />
+        <ReasonButton sm :pri="!o.block" :reason="blockOf(o)" data-buy @go="buy(o)">買</ReasonButton>
+      </div>
+      <p v-if="!view(rt.id)?.offers.length && !view(rt.id)?.block" class="empty-note">現在沒有東西在賣。</p>
+    </section>
+  </div>
+</template>
+
+<style scoped>
+.offer small { display: block; color: var(--ink-3); font-size: var(--fs-fine); }
+.grow { flex: 1; min-width: 0; }
+</style>

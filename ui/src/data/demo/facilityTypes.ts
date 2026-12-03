@@ -4,3 +4,6 @@
  */
 export const PARTS_FACILITY_TYPE: Record<string, string> = { parts: 'fac_unreg_desk' }
 export const AUCTION_FACILITY_TYPE: Record<string, string> = { auction: 'fac_auction' }
+
+/** 機甲整備的設施（M6-ui-garage）：修車廠與真白的車廠是 shop（送修）、舊港的整備坑是 yard（領走殘骸）。設施種類的欄位 mech_service（W17） */
+export const MECH_FACILITY_TYPE: Record<string, string> = { repair: 'fac_mech_shop', mashiro: 'fac_mech_shop', mechyard: 'fac_mech_yard' }

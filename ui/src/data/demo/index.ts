@@ -101,6 +101,6 @@ export { demoMediaChanges, DEMO_REC_EYE, DEMO_REC_EYE_UID, DEMO_REC_ENCOUNTER, D
 export { demoAuctionChanges, demoAuctionRefEffect, AUCTION_HOUSE, AUCTION_REF_NPC } from './auction'
 export type { DemoScene } from './scene'
 export { demoStart, legacyFacilityAt, blockIdOf, stationMarkerOf }
-export { DEMO_MECH_ENCOUNTER, DEMO_MECH_FRAME } from './mech'
+export { DEMO_MECH_ENCOUNTER, DEMO_MECH_FRAME, DEMO_OWN_FRAME, demoMechOwnChanges } from './mech'
 export { demoHomeChanges, HOME_RESIDENCE } from './home'
 export { DEMO_OP_OFFER, DEMO_TOPIC, DEMO_FOES, DEMO_OP_COMMISSION } from './opinion'

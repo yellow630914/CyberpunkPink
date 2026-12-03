@@ -279,3 +279,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - M6-body 留：身材帶依勢力／職業加權（星旗豐腴 ×2 等）沒做——併進 M6-data-rules 或收尾定。
 - M6-dress 留：(a) trade、craft 賣／改造前要呼叫 `itemLockBlock`（收納與鎖住的衣物擋不到）——併進 M6-data-rules 前的小修或收尾；(b) `dress_lock` 暫存 `ext.gear.dress_lock`，和 npcLife 三鍵一起搬進核心 `SaveRules`（cpp-architect）；(c) quest 的 outcome `dress` 要帶 `quest`／`node` 才放得開 `until: node`；(d) 夥伴離隊時衣物鎖跟著角色走——M6-partner-work 處理。
 - 收尾要使用者定：契約規矩指定服裝要不要補抗拒流程（設計書原寫「抗拒成功就不鎖、強制才鎖」，實作一律鎖）。
+- M6-ui-garage 留：(a) mech 給 UI 的入口：`refitPreview`、`refitChoices`、換骨架候選、匯出 `RepairColumn`／`GarageSlot`／`RouteView`／`BuyOpts` 型別——小工單（cpp-feature，features/mech）；(b) 載具沒有引擎功能，買賣價、二手 ×0.65、拖車與修理費、`Math.random` 擲骰全在 ui（舊系統搬來）——收尾前由 cpp-architect 開載具工單或定為 M7；(c)「出發前」檢查沒接進委託召集／戰鬥前準備畫面。

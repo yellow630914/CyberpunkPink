@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import Hint from '../Hint.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import type { GarageView, RefitSlot } from '@engine/src/features/mech'
+import { SLOT_NAME, gradeName, previewRows } from '../../lib/garageView'
+
+/**
+ * 三種槽（武器掛點、板槽、輔助槽）：每格裝了什麼；點格子開選擇（背包裡放得進去的，放不進去的灰掉並寫引擎的原因），
+ * 滑過一件看預覽（引擎的 garageView 套在一份複本上：耐久、持續、回灌、輔助效果）；選了就換，拆下來的回背包。
+ */
+const props = defineProps<{ view: GarageView }>()
+const e = useEngine()
+const ui = useUi()
+const SLOTS: RefitSlot[] = ['weapons', 'plates', 'aux']
+const sel = ref<{ slot: RefitSlot; index: number } | null>(null)
+const hover = ref<string | null | undefined>(undefined)
+
+type GarageSlot = GarageView['slots']['weapons'][number]
+const slotList = (s: RefitSlot): GarageSlot[] => props.view.slots[s]
+const choices = computed(() => (sel.value ? e.garage.refitChoices(props.view.id, sel.value.slot, sel.value.index) : []))
+const current = computed(() => (sel.value ? slotList(sel.value.slot)[sel.value.index] : null))
+const preview = computed(() => (sel.value && hover.value !== undefined ? e.garage.refitPreview(props.view.id, sel.value.slot, sel.value.index, hover.value) : null))
+const rows = computed(() => (preview.value ? previewRows(props.view, preview.value) : []))
+function pick(slot: RefitSlot, index: number) { sel.value = sel.value?.slot === slot && sel.value.index === index ? null : { slot, index }; hover.value = undefined }
+function apply(item: string | null) {
+  if (!sel.value) return
+  const r = e.garage.refit(props.view.id, sel.value.slot, sel.value.index, item)
+  if (r.why) { ui.toast(r.why, 'warn'); return }
+  ui.toast(r.lines[0] ?? '換好了。')
+  sel.value = null; hover.value = undefined
+}
+const removeWhy = computed(() => (sel.value ? e.garage.refitBlock(props.view.id, sel.value.slot, sel.value.index, null) : null))
+</script>
+
+<template>
+  <section class="panel cut pad stack" data-slots>
+    <template v-for="s in SLOTS" :key="s">
+      <p class="h">{{ SLOT_NAME[s] }}<Hint v-if="s === 'plates'">板材加耐久，連同骨架不超過同級精英生命的一個比例；換之前的預覽照引擎算。</Hint><Hint v-else-if="s === 'aux'">輔助槽的零件效果：同一種只算一件。</Hint></p>
+      <div class="slots">
+        <button v-for="sl in slotList(s)" :key="sl.index" type="button" class="ms" :class="{ on: sel?.slot === s && sel.index === sl.index, empty: !sl.item, broken: sl.broken }" :data-slot="`${s}:${sl.index}`" @click="pick(s, sl.index)">
+          <small>{{ SLOT_NAME[s] }} {{ sl.index + 1 }}{{ sl.broken ? '・壞了' : '' }}</small>{{ sl.name ?? '空' }}<small v-if="sl.effect">{{ sl.effect }}</small>
+        </button>
+      </div>
+    </template>
+    <div v-if="sel" class="swap" data-swap>
+      <p class="h">換成<span class="t-fine">（{{ SLOT_NAME[sel.slot] }} {{ sel.index + 1 }}{{ current?.name ? `：現在是${current.name}` : '：空的' }}）</span></p>
+      <div class="row-list">
+        <button v-if="current?.item" type="button" class="lrow" :class="{ off: !!removeWhy }" data-swap-empty :title="removeWhy ?? undefined" @mouseenter="hover = null" @focus="hover = null" @click="removeWhy ? ui.toast(removeWhy, 'warn') : apply(null)">拆下（空著）</button>
+        <p v-if="!choices.length" class="empty-note">背包裡沒有放得進這一格的東西。</p>
+        <button v-for="c in choices" :key="c.item" type="button" class="lrow" :class="{ off: !!c.block }" :data-swap-item="c.item" :title="c.block ?? undefined" @mouseenter="hover = c.item" @focus="hover = c.item" @click="c.block ? ui.toast(c.block, 'warn') : apply(c.item)">
+          <span class="grow"><b>{{ c.name }}</b><small v-if="c.grade">{{ gradeName(c.grade) }} 級</small></span><span class="mono">×{{ c.qty }}</span><small v-if="c.block" class="warn-t why">{{ c.block }}</small>
+        </button>
+      </div>
+      <div class="pv" data-preview>
+        <p v-if="hover === undefined" class="t-fine">滑過一件看預覽。</p>
+        <p v-else-if="!preview" class="t-fine">這一件現在換不上去，沒有預覽。</p>
+        <template v-else>
+          <p v-if="!rows.length" class="t-fine">數字沒有變。</p>
+          <div v-for="r in rows" :key="r.label" class="kv"><span>{{ r.label }}</span><b>{{ r.from }} → {{ r.to }}</b></div>
+        </template>
+      </div>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.slots { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ms { display: grid; text-align: left; min-width: 130px; padding: var(--space-3); background: var(--bg-2); border: 0; color: var(--ink); font: 800 var(--fs-sm) var(--font); cursor: pointer; box-shadow: inset 0 0 0 2px var(--g3); }
+.ms.empty { box-shadow: none; outline: 2px dashed var(--line-2); outline-offset: -4px; color: var(--ink-3); }
+.ms.broken { box-shadow: inset 0 0 0 2px var(--danger); }
+.ms.on { box-shadow: inset 0 0 0 3px var(--a); }
+.ms small { color: var(--ink-3); font-size: var(--fs-tiny); font-weight: 600; }
+.lrow.off { opacity: 0.55; }
+.lrow small { color: var(--ink-3); font-size: var(--fs-fine); }
+.lrow .why { flex-basis: 100%; }
+.lrow { flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.row-list { display: grid; gap: var(--space-2); }
+.pv { margin-top: var(--space-3); }
+</style>

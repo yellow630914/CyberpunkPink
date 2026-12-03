@@ -7,7 +7,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import { useGame } from '../stores/game'
 import { useUi } from '../stores/ui'
-import { VEHICLES, vehicleById, type VehicleDef } from '../data/garage'
+import { VEHICLES, vehicleById, carRepairQuote, type VehicleDef } from '../data/vehicles'
 import { fmt } from '../lib/price'
 import type { Grade } from '../data/types'
 
@@ -33,6 +33,22 @@ function buy(v: VehicleDef, used: boolean) {
   g.vehicles.push(used ? `${v.id}:used` : v.id)
   g.addLog({ prose: [`你在${props.place ?? '修車廠'}買下一台${used ? '二手的' : ''}${v.name}。車牌登記在你的橋 ID 上。`], changes: [{ text: `帳戶 −${fmt(p)}`, kind: 'minus' }, { text: `每週養車費 ${v.upkeep}`, kind: 'minus' }] })
   ui.toast(`${v.name}是你的了。城市地圖可以自己開車過去。`)
+}
+
+// ---- 載具被打爛（CRAFTING 15.6 節）：載具還沒有搬進引擎，這一段是舊的介面算法（回報給架構師）；機甲的整備在 MechDialog，走引擎 ----
+const carWrecked = (id: string) => g.wrecked.includes(id)
+function carReason(c: { price: number; grade: number }, self: boolean) { const q = carRepairQuote(c, self); return g.money.acc < q.money + q.tow ? `帳戶不夠：要 ${fmt(q.money + q.tow)}。` : null }
+function repairCar(c: VehicleDef, self: boolean) {
+  const q = carRepairQuote(c, self)
+  if (self) {
+    const die = 1 + Math.floor(Math.random() * 20)
+    if (die + 4 < q.dc) { g.money.acc -= q.tow; g.advance(q.days * 24 * 60); ui.toast(`機械 1d20(${die}) + 4 對 ${q.dc}：失敗，多花一天。`, 'warn'); return }
+  }
+  g.money.acc -= q.money + q.tow
+  g.advance(q.days * 24 * 60)
+  g.wrecked = g.wrecked.filter(x => x !== c.id)
+  g.addLog({ prose: [`${c.name}拖回來修好了（${self ? '自己修' : '送修車廠'}，${q.days} 天）。`], changes: [{ text: `帳戶 −${fmt(q.money + q.tow)}`, kind: 'minus' }] })
+  ui.toast(`${c.name}修好了，城市地圖可以自己開車。`)
 }
 </script>
 
@@ -63,7 +79,14 @@ function buy(v: VehicleDef, used: boolean) {
     <p class="h" style="margin-top: var(--space-5)">你的車</p>
     <div v-if="!owned.length" class="empty-note">還沒有車。城市地圖的「自己開車」要有車才能用。</div>
     <div class="grid2">
-      <div v-for="v in owned" :key="v.id" class="lrow"><span class="grow"><b>{{ v.name }}</b><small>掩體 {{ v.cover }}・養車費 {{ v.upkeep }}／週・停在{{ g.district.name }}</small></span><span class="tag hot">可以開</span></div>
+      <div v-for="v in owned" :key="v.id" class="lrow" :data-car="v.id"><span class="grow"><b>{{ v.name }}</b><small>掩體 {{ v.cover }}・{{ carWrecked(v.id) ? '被打爛了，開不走' : '完好' }}・養車費 {{ v.upkeep }}／週</small></span>
+        <template v-if="carWrecked(v.id)">
+          <ReasonButton sm :reason="carReason(v, true)" @go="repairCar(v, true)">自己修 {{ fmt(carRepairQuote(v, true).money + carRepairQuote(v, true).tow) }}・2 天</ReasonButton>
+          <ReasonButton sm pri :reason="carReason(v, false)" data-car-repair @go="repairCar(v, false)">拖車＋送修 {{ fmt(carRepairQuote(v, false).money + carRepairQuote(v, false).tow) }}・1 天</ReasonButton>
+          <Hint>拖車 C$200；修理費是目錄價的 15%，修車廠一天；在自己的工作台或整備架修是半價、兩天，機械 DC 10 ＋ 級 × 2（CRAFTING 15.6 節）。</Hint>
+        </template>
+        <span v-else class="tag hot">可以開</span>
+      </div>
     </div>
   </Dialog>
 </template>

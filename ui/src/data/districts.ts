@@ -252,7 +252,8 @@ export const BLOCKS: Record<string, BlockSpec> = {
 const GENERIC_EXTRA: Record<string, Facility[]> = {
   '中城段・北': [svc('monroe', '夢露的店・後場', 'ic-fac_bar', [{ name: '中間人的店', action: 'fixer', props: { fixerId: 'fx_monroe' } }])],
   '下城段': [{ id: 'divepod', name: '潛艙店「浮標」', icon: 'ic-fac_electro', kind: 'shop', shopId: 'divepod', services: [{ name: '買賣', action: 'shop' }] }],
-  '碼頭': [svc('mashiro', '真白的車廠', 'ic-fac_garage', [{ name: '買車', action: 'garage', props: { place: '舊港・真白的車廠' } }, { name: '機甲整備', action: 'mech' }])],
+  '碼頭': [svc('mashiro', '真白的車廠', 'ic-fac_garage', [{ name: '買車', action: 'garage', props: { place: '舊港・真白的車廠' } }, { name: '機甲整備', action: 'mech' }]),
+    svc('mechyard', '機甲墳場・整備坑', 'ic-fac_garage', [{ name: '機甲整備與備援路線', action: 'mech' }])],
 }
 export function blockSpec(district: DistrictId, name: string): BlockSpec {
   if (BLOCKS[name]) return BLOCKS[name]
