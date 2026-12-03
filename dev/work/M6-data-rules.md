@@ -30,3 +30,6 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、資料與預設對不上的表、設計書要跟著改的數字。
+
+## 總指揮補充
+- 資料檔缺：`channel_rule.overdraw`（M6-fix-carry；M5-data-rules 測試現在紅）、`netcombat_rule.body`、`deck_rule.body_repair`、構裝店設施 `construct_shop: true`、戰鬥狀態 `body_heavy`（M6-construct）、`mech_rule.eject_chance`／`pilot`（M6-mech-enemy）。

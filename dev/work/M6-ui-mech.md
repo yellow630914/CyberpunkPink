@@ -36,3 +36,4 @@ M6-mech、M6-mech-enemy、M6-construct（M6-mech-counter 的快駭由既有的�
 
 ## 總指揮補充（M6-core-hull 完成後）
 - 機體的拍子一律記成 tag `hull`；`hull.mount`、`hull.end` 只是同名掛點。畫面讀 `tag: 'hull'`，用 `data.mount`／`data.end` 分辨（`end: 'break'` 是損毀）。
+- （M6-construct）內海構裝體啟動鈕圖示鍵 `body` 要補圖並加進 ADR 0014 對照表；修復入口（grid 的 `deck.body_repair:shop|self:<id>`）的畫面。

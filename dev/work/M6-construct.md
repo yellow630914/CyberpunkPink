@@ -31,3 +31,22 @@ M6-core-hull。
 ## 完成時回報
 
 改了哪些檔、測試結果、ITEMS 11.6 的「耐久就是構裝體自己的感載上限」怎麼讀（這一張讀成 `hp`）、和 SKILL_TREES 機師內海欄對不上的地方。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 新檔：`engine/src/features/netcombat/body.ts`（`net_body` 啟動、停機、打爛、四款特性、回灌；`index.ts` 註冊並匯出、`ready` 檢查 no_move 要有狀態 `body_heavy`）、`engine/src/features/deck/body.ts`（打爛的記號、修復 `deck.body_repair`、`construct_shop` 設施、格子上的「送修」「自己修」）、`engine/tests/features/M6-construct.test.ts`（44 條）；不變式 885～894。
+- 改的舊檔：`netcombat/model.ts`（規則表 `netcombat_rule.body`：`bodyRules`、`DEFAULT_BODY_RULES`）、`netcombat/sync.ts`（`setGear` 末尾呼叫 `refreshBodyBacklash`，2 行）、`deck/model.ts`（構裝體格式、`DeckExt.wrecked`、規則表 `deck_rule.body_repair`：`bodyRepairRules`、`DEFAULT_BODY_REPAIR`）、`deck/battle.ts`（單位的構裝多帶 `wrecked`、`onEnd` 把打爛的記進 `ext.deck.wrecked`，和用掉的腳本合在同一筆）、`deck/state.ts`（構裝體沒寫 `slots` 當 2）、`deck/kinds.ts`（`weapon` 的引用檢查）、`deck/view.ts`、`deck/index.ts`。
+- 行動 id 是 **`net_body`**，不是工單寫的 `net.body`：既有的 `M3-netcombat`、`M3-netcombat-out` 規定內海的行動 id 都是 `net_` 或 `adm_` 開頭。圖示鍵 `body`（`modes: ['net']`，不在 `actionsFor('meat')` 裡，`M1-picks` 的清單不用改）。
+- **和工單不一樣的地方**：
+  - 構裝體的防護 `guard_bonus` 放在 `hull.armor`（工單寫 `armor: 0`、另用 `guard` 修正加）：核心已經在 `damage` 算 `hullArmor`，而且停機、開艙時自動不算；多一條修正只會重複。
+  - 構裝體的欄位都**不是載入時必填**（`M3-deck*` 的既有測試只寫 `class: body`）；沒寫耐久或武器的，`net_body` 擋下並說「資料不完整」。
+  - 「耐久就是構裝體自己的感載上限」讀成 `hp`（核心 `mountHull` 的 `hp`，track `load`）：不是機師的感載上限。
+  - `durability` 的陣列：第 1 項是 I 級、照甲板夾過的等級取，比陣列長取最後一項。
+  - 專屬構裝「駕駛艙」：甲板上 `class: unique` 而且 id 或 `series` 叫 `cockpit` 的構裝，或單位帶標籤 `unique:cockpit`（SKILL_TREES 與 ITEMS 11.7 沒說招牌能力怎麼給這件，先留兩條路）。
+  - 「編隊」的技能 id 預設 `sk_pilot_formation`（`netcombat_rule.body.ability`，可蓋）。
+  - 自己修的價 ＝ 表價 × `self_pct`（50%）；規則算的修復費只在構裝體沒寫 `repair_fee` 時用；修理係數用構裝體的 `repair_coef`（沒寫 1），不讀牌子表。
+  - 「一個晚上」＝ 480 分鐘（`body_repair.minutes`）。
+  - 停機：內海過載是閃斷、不是失去回合，所以停機到「他下一個自己的回合開始」就恢復，那一回合不給 `hull.ap`、不倒數（和現實同一條程式）。
+  - 規則表的新欄位不併進 `NetcombatRules`、`DeckRules`（`M3-data-rules` 逐格對照資料檔），各自用 `bodyRules`、`bodyRepairRules` 讀；資料檔補欄位是 M6-data-rules 的事。
+- **不做／留下**：原廠修復（夜鶯的守門人 ×1.5、當場修好、會登記）；天使像的「沒有安全限制：回灌另外 +10%」（不在工單的四款封閉特性裡）；介面畫面（構裝體的啟動鈕、修復入口）。
+- 回報的紅燈：`tests/data/M5-data-rules.test.ts` 的 `channel_rule` 一條（資料檔缺 `overdraw`，和這一張無關）。
