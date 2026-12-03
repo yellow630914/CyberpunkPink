@@ -4,10 +4,10 @@
 //   1. 這個園區在 colony_rule.open_zones 裡（預設歡迎回來廳與湯屋；別的「門推不開。居民笑著說還不到時候。」）
 //   2. open_zones 的每個園區（一軸一個）都至少有一位流竄 AI 沒被內容篩選關掉（rogue_ai 的 axis；filter 與 tag 都沒被關）；有一個園區全被篩掉，兩扇門都「這扇門今天不開。」
 //   3. 這一軸任一個傾向標籤是「有」或「深」（條件 tendency_tag；沒有人註冊當作不成立），或主角的沉溺到 door_sink（預設 65）
-// 門在群落的地圖上（地圖實例的 owner 是 colony:<站>，活動 colony 進行中）才列；門的標記帶 colony_door: <園區>（colony 的資料慣例）。
+// 門在群落的地圖上（地圖實例的 owner 是 colony:<站>，活動 colony 進行中）才列，走進去也要站在那扇門的格子上（沒有群落就沒有門）；門的標記帶 colony_door: <園區>（colony 的資料慣例）。
 
 import type { ContentEntry, GameState, GridCtx, GridUse, Kernel, MarkerDef } from '../../core'
-import { tagsAllowed } from '../../core'
+import { gridHere, tagsAllowed } from '../../core'
 import type { Axis, Zone } from './model'
 import {
   ACT_COLONY, ACT_NETRUN, BUSY, CLOSED_TODAY, COLONY_OWNER, COLONY_RULE_KIND, NOT_YET, NO_ROAD, ROGUE_KIND, TAG_KIND, USES, ZONE_AXIS, axisOf, evRules, isInt, isText, isZone, readEvergleam,
@@ -78,6 +78,8 @@ export function inColony(k: Kernel, state: GameState, map: string): boolean {
 export function enterBlock(k: Kernel, state: GameState, zone: Zone): string | null {
   if (readEvergleam(state).run) return '你已經在永晝園裡了。'
   if (state.battle) return BUSY
+  const g = gridHere(k, state)
+  if (!g || !inColony(k, state, g.at.map) || doorZoneOf(g.sheet.markerAt(g.at.x, g.at.y)) !== zone) return '要站在群落的園門上才走得進去。'
   const door = doorOpen(k, state, zone)
   if (!door.open) return door.block
   if (!evRules(k).doors[zone]) return NO_ROAD
