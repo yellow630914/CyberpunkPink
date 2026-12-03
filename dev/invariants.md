@@ -1554,3 +1554,23 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1265 | **同一趟同一道門檻只發一次**：靠地圖實例 `ext.net` 的 `t30`／`t60`／`t90` 旗標；追蹤度掉回去再上來不再發；`t90` 是另一個旗標，不靠 `located`（沉船帶 `pursuit: false` 沒有 `located` 也發，且不發 `pressure`、不定位）；沉船帶起點 40 在開趟之後第一份門檻報告就發 30 | EVENTS 3.1 節 | `M6-trace-trigger`「委託的內海段」「沉船帶也發」 |
 | 1266 | **沒有追蹤度的趟不發**：自己挖的子網、非委託的固定子網、迷宮等 `traced` 為 false 的趟，怎麼改量表都沒有 `trace` 觸發點、也不記 `t30` 旗標 | EVENTS 3.1 節（2026-12-03 裁決） | `M6-trace-trigger`「沒有追蹤度的趟不發」 |
 | 1267 | **戰鬥裡跨門檻在戰後結算**：戰鬥中追蹤度只是場地上的數字，不發 `trace`；打完寫回量表之後的那一份門檻報告發，每道門檻只一次（場地上叫增援的 `t30`／`t60` 是另一套，不發這個觸發點）；導演的 `commission` 範圍認得 `trace`（機率 1），`requires` 追蹤度範圍的事件擲得到，同一範圍一回合最多放行一件 | EVENTS 3.1、3.3 節 | `M6-trace-trigger`「戰鬥裡跨過門檻」「導演」 |
+
+## M6-evergleam（dev/work/M6-evergleam.md；CYBERSPACE 8.9、8.7 節；dev/adr/0021 W70～W77、W81；測試 `engine/tests/features/M6-evergleam.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1143 | **規則表與園區過格式檢查**：`evergleam_rule` 預設四層 IV、IV、V、V，兩扇門各進各出，出口鈴在層 1、2；資料只改寫了的鍵，壞格式（區不是 sink、層數不是四層、兩個園區一樣）載入就丟錯，沉積物品與前庭、首領敵人查不到丟 `ContentError` | CYBERSPACE 8.9 節 | `M6-evergleam`「規則表 evergleam_rule 與園區 evergleam_zone」 |
+| 1144 | **園門只在站上去、門開時給「走進去」**：不在園門上、已經在園裡、戰鬥中、沒有這個項目都不成立且整步不動；門關著只有灰掉的「推門」；`doorOpen` 與 colony 的 `doorStatus` 在同樣狀態下答案一樣 | CYBERSPACE 8.9 節；dev/adr/0021 W81 | `M6-evergleam`「園門與進園」 |
+| 1145 | **沒有 colony 就沒有門、沒有 evergleam 就只有灰掉的推門**：兩個功能各自可以拿掉，另一個照常運作 | dev/work/M6-plan.md 規定 3、4 | `M6-evergleam`「園門與進園」（「沒有 colony」「沒有 evergleam」） |
+| 1146 | **一趟的網內設定由 evergleam 填**：`setup` 帶 region、grade、seed、layers 與 layer_counts；每層的等級、遭遇數、檔案庫與出口鈴照規則表；兩個園區各自進出 | CYBERSPACE 8.9 節 | `M6-evergleam`「園門與進園」（「每一層的密度」「從湯屋街的園門進」） |
+| 1147 | **沉溺的漲法照區的 sink 表**：進園 +2、各層 +3／+3／+4／+4、戰鬥結束 +1、探索回合每 4 個 +1；快感傷害 ×1.5 進位、單一來源夾 6；整趟約 +30（只有園區之外） | CYBERSPACE 8.9 節；dev/adr/0021 W70 | `M6-evergleam`「沉溺怎麼漲」 |
+| 1148 | **歡迎回來廳的給與取**：這一層第一場戰鬥開場全隊 +10% 生命（不超過上限）、感載 −5；每場戰鬥多 +1；這一層拿到的沉積記成帳，沒結清不能往下一層，結帳是交出一件或沉溺 +2 | CYBERSPACE 8.9 節；dev/adr/0021 W71 | `M6-evergleam`「歡迎回來廳」 |
+| 1149 | **湯屋的給與取**：短休全隊生命補滿、被照亮的人命中 +1 但感載 ×1.5；這一層探索回合感載不消退（戰鬥裡照常）、每 3 個探索回合沉溺 +1，離開這一層恢復 | CYBERSPACE 8.9 節；dev/adr/0021 W72 | `M6-evergleam`「湯屋」 |
+| 1150 | **留一會兒**：只能在休息室、戰鬥中不能；前庭每人生命全滿、清一個負面狀況、沉溺 +2；園區那一層這一軸的傾向經驗 +1；每一層一次；沒有傾向的功能照樣留得了 | CYBERSPACE 8.9 節；dev/adr/0021 W73 | `M6-evergleam`「休息室：留一會兒」 |
+| 1151 | **出口鈴只在層 1、2**：站在鈴上列「敲出口鈴」、免檢定、東西全帶、不加沉溺，取代 netrun 的安全點登出；層 3 與原點沒有；層由規則表的 `bells` 決定 | CYBERSPACE 8.9 節；dev/adr/0021 W74 | `M6-evergleam`「出口鈴」 |
+| 1152 | **拔線 DC 與 lock**：拔線 DC = 12 ＋ 沉溺÷8（最高 25）各人各算，成功收掉這一趟，失敗沉溺 +2；進一層時沉溺 ≥ 80 的人過一次定力，失敗的人被鎖住 | CYBERSPACE 8.9 節；dev/adr/0021 W75 | `M6-evergleam`「拔線與 lock」 |
+| 1153 | **原點的推薦與接待員**：一般位置的碎片照每人的傾向標籤推薦；首領永遠是接待員（`zone: origin`、`source: null`）；原點沒有出口鈴，沉積擲兩次，打贏接待員這一趟就收掉 | CYBERSPACE 8.9 節；dev/adr/0021 W76 | `M6-evergleam`「原點：推薦、接待員、沉積掉兩次、打贏散場」 |
+| 1154 | **戰敗**：戰鬥帶 `df_polluted_evergleam_plain`；全隊倒下被接受後再 +1d4＋4 沉溺並記 14 天習慣標籤；倒下丟東西 d6 擲到 1～4 丟（netrun 丟 1～3，這裡補 4）；沒接受之前這一趟還沒結束 | CYBERSPACE 8.9 節；dev/adr/0021 W77 | `M6-evergleam`「戰敗」 |
+| 1155 | **牆外沒有訊號**：園裡 `livePreview` 帶「牆外沒有訊號出去。」、`goLive` 整步不成立；園外與別的網內的趟沒有；出園之後就沒有 | CYBERSPACE 8.9 節 | `M6-evergleam`「不能直播」 |
+| 1156 | **內容篩選**：被關掉的流竄 AI（依 filter、tag 或來源 id）的碎片不進抽法，層主改擲同軸別的；整軸關掉兩扇門都不開；只關一位時門照開 | CYBERSPACE 8.9 節；dev/adr/0021 W81 | `M6-evergleam`「內容篩選」 |
+| 1157 | **報告與檢視**：所有 action 以 `evergleam.*` 開頭、新效果 `evergleam_sediment` 不呼叫 AI；`evergleamView` 不在園裡 `active` 為 false 並記上一趟怎麼結束，在園裡列層、園區、給與取、出口鈴、每人沉溺與帳；每換一層接一份 `evergleam.layer` | CYBERSPACE 8.9 節；dev/work/M6-plan.md | `M6-evergleam`「evergleamView」「整趟」；`M2-fix-bugs` B022 |
