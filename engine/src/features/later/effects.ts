@@ -36,11 +36,14 @@ interface FeedEffect extends Effect {
   tags?: string[]
 }
 
-/** 那個人在不在（W44）：存檔的角色，或內容的 npc。內容裡沒有 npc 這個種類（沒裝 npcs）時查不了，當作在。 */
-export function personKnown(k: Pick<Kernel, 'content'>, state: { actors: Record<string, unknown> }, id: string): boolean {
+/**
+ * 那個人在不在（W44）：存檔的角色，或內容的 npc。沒有裝 npcs（沒有人註冊 npc_news、npc_state）時沒有「人」可以查，當作在：
+ * 這時 life、state 本來就略過，其餘（feed、flags、event）照常。$ 開頭的代號沒被換成 id，一律當不在。
+ */
+export function personKnown(k: Pick<Kernel, 'content' | 'effects'>, state: { actors: Record<string, unknown> }, id: string): boolean {
   if (id.startsWith('$')) return false
-  if (Object.hasOwn(state.actors, id)) return true
-  return !k.content.hasKind('npc') || k.content.has('npc', id)
+  if (!k.effects.has('npc_news') && !k.effects.has('npc_state')) return true
+  return Object.hasOwn(state.actors, id) || k.content.has('npc', id)
 }
 
 /** text 裡的 $district、$block 換成主角現在所在的區、街區的名字（查不到原樣留著）。 */

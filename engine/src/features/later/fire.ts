@@ -33,7 +33,8 @@ function effectsOf(k: Kernel, state: GameState, row: LaterRow): Effect[] {
   // later 的旗標不用來推進任務：story: 開頭的在排的時候就擋下，這裡是舊存檔的保險
   if (row.flags && k.effects.has('flag')) for (const [key, value] of Object.entries(row.flags)) if (!key.startsWith('story:')) fx.push({ kind: 'flag', key, value })
   if (row.event && k.effects.has('event_seed')) fx.push({ kind: 'event_seed', id: row.event.id, ...(row.event.p !== undefined ? { p: row.event.p } : {}), seq: row.seq })
-  for (const e of row.effects ?? []) if (e.kind === 'affinity' && k.effects.has('affinity')) fx.push(clone(e))
+  // effects 只有帶 repeat_days 的收，而且只收 affinity（排的時候就擋下，這裡是舊存檔的保險）
+  if (row.repeat_days !== undefined) for (const e of row.effects ?? []) if (e.kind === 'affinity' && k.effects.has('affinity')) fx.push(clone(e))
   return fx
 }
 

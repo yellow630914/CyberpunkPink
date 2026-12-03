@@ -23,6 +23,8 @@ import { counterChanges } from './counters'
 import { cityClock, cityEventOn } from './deadline'
 import type { Deadline } from './deadline'
 import { blockedFlags, nodeBlocked } from './exclusive'
+import type { Variant } from './legend'
+import { NO_VARIANT, legendHint, pickVariant } from './legend'
 import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
@@ -181,14 +183,25 @@ function finishEnding(run: Run, entry: QuestEntry, endingId: string): void {
   })
 }
 
+/** 這一點做完的版本：進入時記的 picked；記的不在了（世界包改過）就照現在的計數器重選。 */
+function settledVariant(k: Kernel, state: GameState, l: Loaded): Variant | null {
+  const list = l.c.variants
+  if (!list) return null
+  const id = readStore(state).active[l.entry.id]?.picked[l.c.id]
+  return list.find((v) => v.id === id) ?? pickVariant(k, state, list)
+}
+
 const sceneWhen = (when: unknown, branch: 'success' | 'fail'): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch === 'success')
 
 /** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
 function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: 'success' | 'fail'): { ending: string | null } {
   const k = run.k
   const holder = opt ?? l.c
-  const out = holder[branch]
+  let out = holder[branch]
   const qid = l.entry.id
+  // 傳奇終幕（M6-legend）：做完的那一版（進入時記的 picked）的 ending 就是結局；節點自己寫的 success 照樣先結算
+  const variant = branch === 'success' && !opt && l.c.variants ? settledVariant(k, run.work, l) : null
+  if (variant?.ending) out = { ...(out ?? emptyOutcome()), complete: variant.ending }
   const source = `${qid}.${l.c.id}`
   const picked = opt?.label ?? null
   if (out) run.outcome(out, source)
@@ -251,10 +264,14 @@ function actionReason(k: Kernel, state: GameState, l: Loaded, blocked: ReadonlyS
   if (l.c.kind === 'choice') {
     const visible = l.c.options.filter((o) => optionVisible(k, state, o, blocked))
     if (visible.length === 0) return '現在沒有可以選的。'
-    const reasons = visible.map((o) => playBlock(k, o.action, o.raw))
+    const reasons = visible.map((o) => playBlock(k, o.action))
     return reasons.every((r) => r !== null) ? reasons[0]! : null
   }
-  return playBlock(k, nodeAction(l.c), l.c.raw)
+  const why = playBlock(k, nodeAction(l.c))
+  if (why) return why
+  // 傳奇終幕：現在選不出版本（when 讀了計數器以外的東西、剛好都不成立又沒有預設版）就灰掉
+  if (l.c.variants && pickVariant(k, state, l.c.variants) === null) return NO_VARIANT
+  return null
 }
 
 /** 街區開頭那一幕還等著回答（M6-quest-start）：先回答它，任務點不能開。 */
@@ -447,7 +464,7 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   }
   const raw: Raw = opt ? opt.raw : l.c.raw
   const kind: ActionKind | null = opt ? opt.action : nodeAction(l.c)
-  const why = playBlock(k, kind, raw)
+  const why = playBlock(k, kind)
   if (why) throw new ActionBlocked(why)
   const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
 
@@ -491,14 +508,22 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
 
 function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'opinion' | 'commission'): ReportDraft {
   let launch: Launch
+  let variant: Variant | null = null
   if (kind === 'combat') launch = fightLaunch(l, state, opt, raw)
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
     launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
+  } else if (l.c.variants) {
+    // 傳奇終幕（M6-legend）：進入這一刻讀計數器選版，picked 與 launch 在同一份報告（W37）
+    variant = pickVariant(k, state, l.c.variants)
+    if (!variant) throw new ActionBlocked(NO_VARIANT)
+    launch = { kind: 'commission', setup: { def: variant.commission }, origin: originOf(l, opt, { variant: variant.id }) }
   } else launch = { kind: 'commission', setup: { def: raw.commission }, origin: originOf(l, opt) }
   const run = new Run(k, state, true)
   run.store((s) => {
     s.window = { quest: l.entry.id, node: l.c.id, step: 'wait', ...(opt ? { option: opt.label } : {}), launched: ACTIVITY_OF[kind]! }
+    const a = s.active[l.entry.id]
+    if (variant && a) a.picked[l.c.id] = variant.id
   })
   const verb = kind === 'combat' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const text = `${opt ? `${opt.label}。` : ''}${l.c.title}：${verb}。`
@@ -554,6 +579,8 @@ export interface WindowView {
   action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string } | null
   /** 可以先離開 */
   can_leave: boolean
+  /** 傳奇終幕的入口預告（一句話，story_rule.legend_hint；不給數字、不列版本）。其餘的任務點沒有這個欄位 */
+  hint?: string
 }
 
 /** 畫面要的視窗資料（純函式）；沒有視窗是 null。 */
@@ -570,15 +597,15 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
-    return { label: o.label, ...(isText(o.raw.text) ? { text: o.raw.text as string } : {}), action: o.action, locked: base ?? playBlock(k, o.action, o.raw), ...(check ? { check } : {}) }
+    return { label: o.label, ...(isText(o.raw.text) ? { text: o.raw.text as string } : {}), action: o.action, locked: base ?? playBlock(k, o.action), ...(check ? { check } : {}) }
   })
   const kind = nodeAction(l.c)
   const check = kind === 'check' ? checkView(k, state, l, l.c.raw, team) : undefined
   const retry = kind === 'check' && !l.c.fail ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
-    allies_missing: miss, options, can_leave: !waiting,
-    action: kind === null ? null : { kind, locked: base ?? playBlock(k, kind, l.c.raw), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
+    allies_missing: miss, options, can_leave: !waiting, ...(l.c.variants ? { hint: legendHint(k) } : {}),
+    action: kind === null ? null : { kind, locked: base ?? playBlock(k, kind), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
   }
 }
 
@@ -630,7 +657,14 @@ function onEnd(k: Kernel, p: { state: GameState; kind: string; origin: { by: str
     const l = load(k, state, w.quest, w.node)
     const opt = w.option !== undefined ? l.c.options.find((o) => o.label === w.option) ?? null : null
     const run = new Run(k, state, false)
-    if (what === 'clear' || (what === 'fail' && !(opt ?? l.c).fail)) run.store((s) => { delete s.window })
+    if (what === 'clear' || (what === 'fail' && !(opt ?? l.c).fail)) {
+      run.store((s) => {
+        delete s.window
+        // 傳奇終幕沒做成：這一次選的版本不留（下次進入重新讀計數器）
+        const a = s.active[w.quest]
+        if (a && l.c.variants) delete a.picked[w.node]
+      })
+    }
     else settleNode(run, l, opt, what)
     return {
       changes: run.changes, lines: [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))], beats: run.beats, ...(run.launch.length > 0 ? { launch: run.launch } : {}),

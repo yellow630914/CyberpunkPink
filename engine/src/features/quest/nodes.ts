@@ -9,6 +9,8 @@ import { convertExtra, convertOutcome, convertRequires, outcomeFlags, requiresWh
 import { blockedFlags, nodeBlocked } from './exclusive'
 import { deadlineGate, deadlineOf } from './deadline'
 import type { Deadline } from './deadline'
+import { variantsOf } from './legend'
+import type { Variant } from './legend'
 import type { ActiveQuest, QuestEntry } from './model'
 
 export type Raw = Record<string, unknown>
@@ -21,8 +23,6 @@ export type ActionKind = (typeof ACTION_KINDS)[number]
 export const NO_PLAY = '這一步要的玩法沒有裝。'
 /** 內海戰鬥的任務點：netcombat 沒有「由活動單獨開一場」的入口（M6-quest-run 回報），先灰掉。 */
 export const NO_NETFIGHT = '這一步的內海戰鬥還沒有入口。'
-/** 傳奇終幕的 variants 由 M6-legend 做。 */
-export const NOT_YET = '這一步還沒有做好。'
 
 export interface CompiledOption {
   raw: Raw
@@ -56,6 +56,8 @@ export interface CompiledNode {
   /** 這一點寫得出來的旗標（node 的 success、fail、alt、extra 的聯集；choice 看各選項） */
   flags: string[]
   deadline: Deadline | null
+  /** 傳奇終幕的版本（M6-legend；kind commission 寫了 variants 才有，否則 null） */
+  variants: Variant[] | null
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -107,6 +109,7 @@ export function compiledNode(k: Kernel, node: Raw): CompiledNode {
     raw: node, id: String(node.id ?? ''), title: titleOfNode(node), kind: String(node.kind ?? ''), requires: convertRequires(k, node.requires, { refs: false }).conditions,
     allies: textList(node.allies), tags: textList(node.tags), ...(success ? { success } : {}), ...(fail ? { fail } : {}), ...(alt ? { alt } : {}), extra, options, flags,
     deadline: node.deadline === undefined ? null : deadlineOf(k, node.deadline),
+    variants: node.kind === 'commission' ? variantsOf(k, node.variants) : null,
   }
   per.set(node, c)
   return c
@@ -181,11 +184,10 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   return true
 }
 
-/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 沒有入口；commission 的 variants 還沒做；其餘一定有。沒問題是 null。 */
-export function playBlock(k: Kernel, kind: string | null, raw?: Raw): string | null {
+/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 沒有入口；其餘一定有。沒問題是 null。 */
+export function playBlock(k: Kernel, kind: string | null): string | null {
   if (kind === 'opinion' || kind === 'commission') {
     if (!k.activity.get(kind)) return NO_PLAY
-    if (kind === 'commission' && raw && raw.variants !== undefined) return NOT_YET
   }
   if (kind === 'netfight') return NO_NETFIGHT
   return null

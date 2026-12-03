@@ -9,6 +9,8 @@
 import type { Condition, Kernel } from '../../core'
 import { ATTR_IDS, CONTENT_TAGS, compareText, isRecord, isSafeInt, placeProblems } from '../../core'
 import type { Outcome } from './convert'
+import type { Variant } from './legend'
+import { variantCoverageProblems } from './legend'
 import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
 import { COUNTER_DELTA_MAX, LINES, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
@@ -203,21 +205,43 @@ function commissionProblems(x: Ctx, raw: unknown, path: string): void {
   else if (e.series !== x.id) x.p.push(`${path}：委託 ${raw} 的 series 要是這條線的 id（${x.id}），拿到 ${JSON.stringify(e.series)}`)
 }
 
+/**
+ * 傳奇終幕的 variants（DATA 14.9、14.12；M6-legend）。
+ * 格式、預設版（只能一個、只能放最後）、ending 查得到結局：load 與 ready 都查；
+ * commission 查得到、讀的計數器範圍內每個整數恰好落在一個版本（沒有預設版時不可漏、不可重疊，有預設版只擋重疊）：ready 才查（要看別的內容與計數器的範圍）。
+ * 回傳這一點走不走得到結局（某個版本有 ending）。
+ */
 function variantsProblems(x: Ctx, raw: unknown, path: string): boolean {
-  // 格式而已：版本的涵蓋、預設版、commission 與 ending 存不存在留給 M6-legend
   if (!Array.isArray(raw) || raw.length === 0) { x.p.push(`${path}：要是 [{ id, when?, commission, ending }]`); return false }
   const ids = new Set<string>()
   let ends = false
+  const parsed: Variant[] = []
+  let formatOk = true
   raw.forEach((v, i) => {
     const at = `${path}[${i}]`
-    if (!isRecord(v)) return void x.p.push(`${at}：要是 { id, when?, commission, ending }`)
-    if (!isNodeId(v.id)) x.p.push(`${at}.id：要是小寫英文、數字、底線`)
-    else if (ids.has(v.id)) x.p.push(`${at}.id：${v.id} 在這一點重複`)
+    if (!isRecord(v)) { formatOk = false; return void x.p.push(`${at}：要是 { id, when?, commission, ending }`) }
+    if (!isNodeId(v.id)) { formatOk = false; x.p.push(`${at}.id：要是小寫英文、數字、底線`) }
+    else if (ids.has(v.id)) { formatOk = false; x.p.push(`${at}.id：${v.id} 在這一點重複`) }
     else ids.add(v.id)
-    if (v.when !== undefined) takeRequires(x, v.when, `${at}.when`)
-    if (!isText(v.commission)) x.p.push(`${at}.commission：要是委託的 id`)
-    if (v.ending !== undefined) { if (!isText(v.ending)) x.p.push(`${at}.ending：要是結局的 id`); else ends = true }
+    const when = v.when === undefined ? null : takeRequires(x, v.when, `${at}.when`)
+    if (!isText(v.commission)) { formatOk = false; x.p.push(`${at}.commission：要是委託的 id`) }
+    else if (x.refs) {
+      if (!x.k.content.hasKind('commission')) x.p.push(`${at}.commission：還沒有委託副本的內容種類（commission），查不到 ${v.commission}`)
+      else if (!x.k.content.has('commission', v.commission)) x.p.push(`${at}.commission：查不到委託 ${v.commission}`)
+    }
+    if (!isText(v.ending)) { formatOk = false; x.p.push(`${at}.ending：要是結局的 id（這個版本走完給哪個結局）`) }
+    else {
+      ends = true
+      if (!x.endingIds.has(v.ending)) x.p.push(`${at}.ending：查不到結局 ${v.ending}（這條線的結局：${[...x.endingIds].join('、') || '沒有'}）`)
+    }
+    for (const key of Object.keys(v)) if (!['id', 'when', 'commission', 'ending'].includes(key)) x.p.push(`${at}.${key}：不認得（版本只有 id、when、commission、ending）`)
+    parsed.push({ id: isText(v.id) ? v.id : '', when, commission: isText(v.commission) ? v.commission : '', ending: isText(v.ending) ? v.ending : null })
   })
+  // 預設版：只能一個、只能放最後
+  const defaults = parsed.map((v, i) => (v.when === null ? i : -1)).filter((i) => i >= 0)
+  if (defaults.length > 1) x.p.push(`${path}：預設版（不寫 when 的那一個）只能有一個（拿到 ${defaults.length} 個）`)
+  else if (defaults.length === 1 && defaults[0] !== parsed.length - 1) x.p.push(`${path}：預設版（不寫 when 的那一個）只能放最後一個（現在在第 ${defaults[0]! + 1} 個）`)
+  if (x.refs && formatOk) for (const m of variantCoverageProblems(x.k, parsed)) x.p.push(`${path}：${m}`)
   return ends
 }
 

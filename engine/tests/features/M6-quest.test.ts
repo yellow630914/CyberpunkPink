@@ -550,19 +550,19 @@ describe('載入檢查：DATA 14.12 的每一條錯誤', () => {
     expect(problems(g, quest({ tags: ['ntr'], nodes: [{ id: 'a', title: 'a', kind: 'choice', options: opts, success: { complete: 'good' } }] }), 'load').join()).toMatch(/一個任務點最多一個成人場景/)
   })
 
-  it('傳奇線：不能有 exclusive、missable、deadline、repeatable；variants 只認格式', () => {
+  it('傳奇線：不能有 exclusive、missable、deadline、repeatable；variants 的格式', () => {
     const g = rig()
     const legend = (o: Rec = {}): Rec => ({ ...quest({ id: 'end_x', line: 'legend', exclusive: undefined }), ...o })
     expect(problems(g, legend({ exclusive: [['a', 'b']] }), 'load').join()).toMatch(/傳奇線不寫/)
     expect(problems(g, legend({ repeatable: true }), 'load').join()).toMatch(/repeatable：傳奇一律不能重複/)
     expect(problems(g, legend({ nodes: [{ id: 'a', title: 'a', kind: 'story', deadline: { kind: 'days', from: 'x', days: 3, on_expire: 'wait' }, success: { complete: 'good' } }] }), 'load').join()).toMatch(/傳奇線不寫 deadline/)
     const variants = (v: unknown) => legend({ nodes: [{ id: 'a', title: 'a', kind: 'commission', variants: v, success: { complete: 'good' } }] })
-    expect(problems(g, variants([{ id: 'v1', commission: 'cm_lian', ending: 'good' }, { id: 'v2', when: { flags: ['x'] }, commission: 'cm_lian' }]), 'load')).toEqual([])
+    expect(problems(g, variants([{ id: 'v2', when: { flags: ['x'] }, commission: 'cm_lian', ending: 'good' }, { id: 'v1', commission: 'cm_lian', ending: 'good' }]), 'load')).toEqual([])
     expect(problems(g, variants([{ id: 'v1' }]), 'load').join()).toMatch(/variants\[0\]\.commission：要是委託的 id/)
     expect(problems(g, variants([{ id: 'v1', commission: 'c' }, { id: 'v1', commission: 'c' }]), 'load').join()).toMatch(/variants\[1\]\.id：v1 在這一點重複/)
     expect(problems(g, variants([]), 'load').join()).toMatch(/variants/)
-    // 版本的涵蓋、commission 查不查得到，留給 M6-legend：這裡 ready 也不查
-    expect(problems(g, variants([{ id: 'v1', commission: 'cm_nobody', ending: 'good' }]))).toEqual([])
+    // 版本的涵蓋、預設版的位置、commission 與 ending 查不查得到：M6-legend 的測試（M6-legend.test.ts）
+    expect(problems(g, variants([{ id: 'v1', commission: 'cm_lian', ending: 'good' }]))).toEqual([])
   })
 
   it('可重複的事件（有 repeat_days）帶 counters 在 ready 擋；沒有 repeat_days 或沒有 counters 不擋；event 種類沒定義時略過', () => {

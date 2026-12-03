@@ -42,3 +42,23 @@ M6-director-seams（`event_seed`）；M6-npc-life（`npc_news`、`npc_state`）�
 ## 完成時回報
 
 改了哪些檔、測試結果、DATA 第 4 節要補的（`repeat_days`、`effects`、`tags`）、`flags` 的鍵有沒有前綴的規矩要定。
+
+## 做完了（cpp-feature，2026-12-03）
+
+- **改的檔**：新 `engine/src/features/later/`（`model.ts` 狀態與格式與規則表、`effects.ts` 兩個效果、`fire.ts` 生效、`feed.ts` 回答 `social.feed`、`index.ts`）；`engine/src/features/index.ts`（`FEATURES` 最後加 `laterFeature`，在 npcs、social、director 之後）；新 `engine/tests/features/M6-later.test.ts`（44 項 + 1 項 `it.fails` 已知問題）；`engine/tests/features/M2-fix-bugs.test.ts`（B022 清單補 `later`、`feed`）；`dev/invariants.md` 補 1018～1029。沒動核心、沒動 director、沒 import 別的功能。
+- **測試**：`M6-later` 44 過（+1 預期失敗，見下面第 1 點）；同時跑 `M2-fix-bugs`、`M6-director-seams`、`M6-npc-life`、`M2-npc-life`、`M2-director`、`M5-social`、`tests/core/layers.test.ts`、`tests/smoke/m5-whitelist`／`m4-whitelist`／`m5-replay`／`M1-smoke-features`／`m0-features` 全過；`invariants-doc` 只剩「編號連續」一項紅（M6 各工單保留號段，M6-smoke 重編，已知）。`npx tsc --noEmit`：later 與我的測試 0 錯，目前只有別張工單的測試檔有錯（M6-legend 一條、M6-quest-run 一條）。
+- **要先回報的問題**
+  1. **和導演同一個 `time.passed` 時，`event_seed` 的結果會被蓋掉**（必須在 director 改，我沒動）：later（順序 18）與導演（順序 20）在同一個 `time.passed` 裡從同一份舊狀態算草稿，導演的草稿整份寫 `state.ext.director`（`flow.ts` 的 `runPasses` 最後一筆），蓋掉 later 剛記進 `seeded` 的那一筆。只在「同一次時間往前走、導演剛好也有東西要寫」（例：跨過 08:00，daily 放行了一件通知事件）時發生。複現：`M6-later.test.ts` 的 `it.fails`「和導演同一個 time.passed」。later 這邊繞不過去（把 `event_seed` 放前放後，不是丟 seed 就是丟導演的冷卻）。建議修法：`seeded` 的新增與移除做成導演專用的變更 op（apply 時讀現況合併），或導演的整份寫入保留現況的 `seeded`。修好後把那一條 `it.fails` 改成 `it`。
+  2. **文字槽 `feed_text` 已經由 social 宣告**（M5-ai-media，且 `feedView` 會對每則貼文——含 later 的 `later:p<序號>`——問它），ADR 與工單寫「later 宣告」不能照做（重複註冊會丟錯）：later 不宣告，改寫、60 字上限、不能改人與數字都由 social 的槽處理，測試只驗它對 later 的貼文有輸入、成人的回 null。
+- **暫定讀法（請總指揮同步進設計書，標「暫定」）**
+  - `at` 指到「已經開始的時段」（含現在這一段，`day_offset: 0`）：寫成排程時的夾值（效果結算時整筆不排、報告多一行提醒，同一批其他效果照常），不是格式錯誤（載入時沒有「現在」可比，且格式錯誤會讓整件事件的結果驗證不過）。
+  - `after_hours` 要大於 0、不超過一年；`at.day_offset` 0～365；`repeat_days` 1～365；`feed` 一則最多 300 字、`later.feed` 最多 10 則；`life` 200 字（和 `npc_news` 一樣）；隊列最多 200 筆（多的整筆不排並提醒）；一次 `time.passed` 最多生效 1000 筆（重複的 later 一次快轉很久的保險）。
+  - `flags` 的寫法：旗標鍵的陣列（設 true）或 `{ 鍵: 值 }`（布林、數字、字串）。**前綴的規矩**：只擋 `story:` 開頭（DATA 14.4「`later` 不推進任務」）；其他前綴不限（`nl:` 是 NPC 日子的、`ai:` 是 AI 的，later 不特別處理）。要不要另外禁 `quest:` 之類請設計書定。
+  - 路人（`who: 'passerby'`）：名字在排的那一刻用「存檔種子＋貼文 seq」從 `later_rule.passerby` 抽好存進貼文，顯示時接在 `text` 前面（`FeedAnswer` 沒有名字欄、也沒有角色 id）。預設名字表是測試與預設用的示意（八個小名字），正式的等內容。
+  - 貼文可以帶選填 `adult: true`（成人貼文只留社群的固定一句氛圍）與 `tags`（`later` 的 `tags` 傳給它生效時發的每一則）。**DATA 說 `feed` 繼承排它的事件的標籤，但 director 結算時沒把事件的標籤放進 `feed`／`later` 效果**（`seams.ts` 只換代號），所以現在只有「資料自己寫 `tags`」的才有被標籤篩選；事件本身被篩掉時根本不會開，所以影響只在「排了之後玩家才關掉標籤」。要完整繼承要 director 在 `seamEffects` 補一個 `tags`。
+  - 「人存在」的檢查：沒有人註冊 `npc_news`、`npc_state`（沒裝 npcs）時當作在（life、state 本來就略過，其餘照常）；有的話看存檔的角色或內容的 `npc`。到生效那一刻再查一次。
+  - **地名代號**：設計書沒有代號表。我暫定只認 `$district`、`$block`，在排的那一刻（效果結算）換成主角所在的區、街區的名字（查不到原樣留著；`life` 與貼文的 `text` 都換），其餘的 `$` 字串不動。這是我加的，正式的代號表定了再改（換的地方只有 `effects.ts` 的 `fillPlace`）。
+  - 作廢（`requires` 不成立或人不見了）的也寫一份 `later.fire`（result 是 `void`、沒有 timeline），因為要把它從隊列拿掉；有東西生效的 result 是 `fired`，timeline 每一筆生效一拍（文字是 `life`，沒寫就是一句「之前埋下的事，有了後續。」）。
+  - 重複的下一筆：`at` 是上一筆的 `at` ＋ `repeat_days` 天（時刻不變）、新的 `seq`；一次快轉很多週，每一週用各自的 `seq` 補一次。
+- **設計書要跟著改的**：DATA 第 4 節 `later` 補 `repeat_days`（W43）、`effects`（只有帶 `repeat_days` 的、只收 `affinity`）、`tags`、`feed` 的 `adult`，以及上面的範圍數字與「`at` 指到已開始的時段是排程時略過並提醒」；EVENTS 2.4 補效果 `later`、`feed` 兩列（`ai: false`）；MEDIA 13.2 補「路人的名字在排的那一刻固定」；NPC_SYSTEM 9.2 的「和日子的差別」不用改。ADR 0021 第五節的「文字槽 `feed_text`（later 宣告）」改成 social 宣告、later 沿用。
+- **沒做 / 留著**：貼文的 AI 改寫（social 的槽，已經在）；`passerby` 以外的路人生成（工單明說不做）；`later_rule` 的資料檔（M6-data-rules）。

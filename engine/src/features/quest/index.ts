@@ -1,6 +1,6 @@
 // L6 功能 quest：任務線的底座（M6-quest；DATA 第 14 節；dev/adr/0021 第四節、W20、W21、W35、W38、W86）。
 // 這一張只做底座：內容種類、條件與效果的寫法轉換、劇情計數器、旗標、效果 start_quest、存檔的形狀、讀檔的孤兒與重新夾值、三個視圖、載入檢查與警告。
-// 任務點的執行（M6-quest-run；run.ts：活動 quest、視窗、七種動作、結算、期限、互斥）與七種開頭的觸發（M6-quest-start；triggers.ts）已接上；傳奇（M6-legend）接在後面。
+// 任務點的執行（M6-quest-run；run.ts：活動 quest、視窗、七種動作、結算、期限、互斥）、七種開頭的觸發（M6-quest-start；triggers.ts）與傳奇終幕的選版（M6-legend；legend.ts）都已接上。
 //
 // 接上核心的地方：
 //   內容  quest（任務線，overridable）、story_rule（規則表，id: default，overridable）、counter（劇情計數器，overridable；內建的 wall、hizakura、contract、truth 寫在 model.ts）
@@ -21,6 +21,7 @@ import { allQuestProblems, questProblems, questWarnings } from './check'
 import { counterFixups, installCounters } from './counters'
 import { COUNTER_KIND, OWNER, QUEST_KIND, RULE_KIND, counterProblems, questEntry, readStore, ruleProblems, storeChange } from './model'
 import type { Orphan } from './model'
+import { installLegend } from './legend'
 import { installRun } from './run'
 import { installStart } from './start'
 import { installTriggers } from './triggers'
@@ -47,7 +48,9 @@ export {
 export type { CheckView, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'
 export type { DeadlineView } from './deadline'
-export { availability, hereMatches, NO_NETFIGHT, NO_PLAY, NOT_YET } from './nodes'
+export { availability, hereMatches, NO_NETFIGHT, NO_PLAY } from './nodes'
+export { NO_VARIANT, legendHint, pickVariant, pickedOf, variantCoverageProblems, variantsOf } from './legend'
+export type { Variant } from './legend'
 
 /**
  * 讀檔修復的孤兒：進度引用的線在現在的資料裡沒有 → 整筆搬到 orphans；線還在、進行中的任務點不在 → 只搬那一點的狀態與選擇。
@@ -112,6 +115,8 @@ export const questFeature: Feature = {
 
     // 期限、互斥、第一次看到、整條線停住、牆報第一次成立的時間：run.ts 的 report.after（installRun）
     installRun(k)
+    // 傳奇終幕的選版（M6-legend）：撤退與失敗回到入口時把快照裡的 picked 拿掉
+    installLegend(k)
     // 七種開頭的觸發（M6-quest-start）：auto、block 的 report.after（排在 tick 之後）、回答 npcs.topics、director.pool、格子的牆報與敲門
     installTriggers(k)
     // 要地裡（活動 site；M6-sites）：任務點的視窗與結算也放行（活動還沒登記時 allow 先記著；沒裝 sites 就沒有這回事）

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Report } from '../../src'
 import { attachActivityEnd, clone, endActivity, storyCounter } from '../../src'
 import {
-  ACT_ACTION, NOT_YET, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
+  ACT_ACTION, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
   storyFlag, tick, useId, windowOf, windowView,
 } from '../../src/features/quest'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
@@ -831,7 +831,7 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     expect(g.state.ext.qr_commission).toBeTruthy()
   })
 
-  it('玩法沒有裝：點灰掉，原因「這一步要的玩法沒有裝。」；開得了視窗的 choice 也一樣；netfight 沒有入口（NO_NETFIGHT）；commission 的 variants 還沒做', () => {
+  it('玩法沒有裝：點灰掉，原因「這一步要的玩法沒有裝。」；開得了視窗的 choice 也一樣；netfight 沒有入口（NO_NETFIGHT）；commission 的 variants 由 M6-legend 做（這裡只看它列得出來）', () => {
     const g = rig({
       quests: [line([
         op({ id: 'o' }), cm({ id: 'm' }),
@@ -844,7 +844,7 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     expect(reasons['任務：內海']).toBe(NO_NETFIGHT)
     expect(reasons['任務：委託']).toBeNull()
     expect(reasons['任務：輿論戰']).toBeNull()
-    expect(reasons['任務：傳奇']).toBe(NOT_YET)
+    expect(reasons['任務：傳奇']).toBeNull()
   })
 
   it('opinion、commission 沒人登記：點灰掉，原因 NO_PLAY；開不了', () => {
