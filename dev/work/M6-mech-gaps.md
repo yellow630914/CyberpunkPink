@@ -35,3 +35,16 @@ M6-core-gaps（核心的 `auto`）；M6-mech-garage（都改 `features/mech`，�
 ## 完成時回報
 
 改了哪些檔、測試結果、security 改的幾行、核心 AI 在接手的那一回合打得對不對、ITEMS 14.6 與 COMBAT 9.4 的兩項「待補」要怎麼改寫。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 改的檔：`engine/src/features/mech/own.ts`（`WHERES` 多 `seized`、`MechUnit.seized?: { faction?, day }`、`PATCHABLE` 加 `seized`、格式檢查、`seizedText`）、`carry.ts`（`scan.carried` 帶 `seize`、`moveBlock` 的扣押原因）、`loadout.ts`（`echo: true` 帶 `traits: ['echo_takeover']`）、`traits.ts`（殘響那一句、`takeover_used`、`turn.control` 的回答）、`ai.ts`（放寬看 `u.autopilot`）、`garage.ts`（`garageView.seized`、`garageBlock`）、`repair.ts`（`commonBlock`，修理、大修、換裝、升級、換骨架、緊急處理共用）、`routes.ts`（重啟核心）、`upkeep.ts`（不收）、`ownview.ts`（`WHERE_BLOCK`）、`grant.ts`（`where` 不收 `seized`）、`index.ts`（匯出 `peekAi`、`seizedText`）；`engine/src/features/security/scan.ts`（接縫，見下）；新測試 `engine/tests/features/M6-mech-gaps.test.ts`（20 條）；`engine/tests/features/M6-mech-own.test.ts` 改三處（見下）；dev/invariants.md 1237～1244。
+- security 改的：`scan.carried` 的 `HookMap` 宣告（問題多 `faction?`、回答多 `seize?: Change[]`）、`Carried.seize`、`seizeOk`（非空陣列、每一筆是有 `op` 的物件）、`carriedOf` 多一個 `faction` 參數、`itemsStep` 一行 `flatMap(c => c.seize ?? [item −1])`，共約 12 行。
+- 殘響接手：`hull.mount` 擲 d6 照舊（1 記 `takeover`、6 +1 回合）；`turn.control` 的回答在 `traits.ts`：有 `takeover`、沒用掉、有機體、沒倒下、`control` 不是 `ai`、不是敵方、`out.puppet` 沒設 → `out.auto = true`、`out.why = '的機甲由殘響接手了這一回合'`、`takeover_used = true`。啟動那一回合已經問過了，所以接手的是之後第一個他的回合。啟動那一句改成「<名> 的殘響接手了這一回合：機甲自己打最近的敵人，不聽機師的。」兩邊共用。
+- 核心 AI 在接手那一回合打得對：目標只有敵方（`hostiles`）；`ai.ts` 認 `source: 'own'` 而且 `u.autopilot`，會換檔、充能主砲（測試用主砲骨架驗到 `charge`）；己方機甲沒有 `autopilot` 時 `ai.step` 回 false；己方不會被 AI 啟動。
+- 扣押：`scan.carried` 對背著的那一具回答 `seize: [{ op: 'mech.patch', id, patch: { where: 'seized', seized: { faction?, day }, core: null } }]`。`unitProblems`：`where: 'seized'` 一定要有 `seized`、不能有 `core`。不能修、換裝、領走、放上車、放車庫、重啟核心（原因「這具機甲被<勢力名>扣押，拿不到。」），不收整備費，帶不進戰鬥，`pilotMech` 沒有 → `routeOffers.pilots`、`mech_grant` 可以再給新的一具。
+- 測試：`M6-mech-gaps` 20 條全過；同時跑 `M6-mech*`（mech、own、garage、enemy、counter、construct 之外的 mech 系列）、`M2-security`、`M4-security-m4`、`M2-gear`、`core/layers`、`core-gaps-m6` 共 10 檔 396 條全過。`npx tsc --noEmit` 只剩 `tests/features/M6-quest-run.test.ts` 的 `GameState` 未使用（另一位在做 M6-quest-run，不是這一張）。
+- 改既有測試（`M6-mech-own.test.ts`）：(1) 殘響那條原本斷言「不帶 `echo_takeover`」，改成斷言帶；(2) 臨檢那條的 `toEqual` 改 `toMatchObject`（回答多了 `seize`）；(3)「被沒收時」那條只改標題（內容仍成立：預設那一筆套不上機甲）。
+- 設計書要跟著改：ITEMS 14.6 與 COMBAT_SYSTEM 9.4（第 542、549 行）兩項「待補」：(a) 殘響接手＝啟動時擲 d6、1 的話機師的下一個回合（不是啟動那一回合）由機甲 AI 打最近的敵人，只一回合，AI 會換檔與充能主砲；(b) 臨檢沒收＝機甲被扣押（`where: 'seized'`，記勢力與日子），核心拆回機師身上，不收整備費、不能出戰、不能修，機師可以再走備援路線拿新的；贖回是之後的內容。ENEMIES 第 537 行「第一回合由 AI 接手」對己方要寫成「下一個回合」。DATA 7.6 的 `where` 補 `seized` 與 `seized` 欄位。dev/work/M6-plan.md 第 12 項（W107）標已做（暫定）。
+- 暫定讀法：(1) 己方的接手是「啟動之後下一個他的回合」，不是啟動那一回合（核心在回合開始時才問，工單如此）；(2) 傀儡已答 `puppet`（在 mech 的回答之前跑）時不用掉接手，沒有保證兩邊的先後；(3) 啟動的訊息對己方是在啟動那一刻說「接手了這一回合」，實際是下一回合，工單指定的句子照用，之後潤飾可以對己方改成「下一個回合」；(4) 扣押記勢力用 id、畫面名取 `faction` 的 `short`，再 `name`，查不到用 id；(5) 沒有 `seize` 的 gear 武器行為不變。
+- 留給後續：贖回（之後的內容）；W107 若使用者改定成「整筆刪掉」：要一個刪除機甲的變更（現在沒有 `mech.delete`），`carry.ts` 的 `seizeOf` 換成它、`WHERES`／`seized` 欄位／`garageView.seized` 拿掉；扣押的機甲目前永遠留在存檔裡（不佔名額也不收費）。
