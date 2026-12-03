@@ -537,6 +537,18 @@
 ]
 ```
 
+**穿著：條件與效果的格式**（暫定，M6 實作；規則見 [EVENTS](EVENTS.md) 2.2.1、2.4.2 節）：
+
+| 位置 | 格式 |
+|---|---|
+| `requires`、選項的 `need`、任務的 `requires`、打工的 `uniform.require`、契約規矩 | `wearing`：子句物件、子句陣列（全部成立）、`{ "any": [...] }`（任一）。子句鍵：`item`、`style`（字串或 `{ tag, value_min }`）、`tag`、`slot`、`empty`、`min`、`max`、`layer`（`visible`｜`worn`）、`actor`。格位 id：`head`、`face`、`upper`、`lower`、`outer`、`armor`、`hands`、`shoes`、`underwear_top`、`underwear_bottom`、`neck`、`legs`、`misc` |
+| 效果 `["dress", {…}]` | `id?`、`items?: [{ item, slot? }]`、`pick?: 子句`、`fallback_items?`、`strip?: [格位]`、`by`、`reason?`、`until`（字串、`{ hours: N }`、`{ node: id }` 或它們的陣列）、`after?`（`return`｜`keep`）、`lock?`（預設 `true`） |
+| 效果 `["undress", {…}]` | `{ id }` 解除那一道；`{ all: true }` 全部解除 |
+| 物品的欄位 | `under_coat`：布林，通用飾品在外套扣上時被蓋住 |
+
+- **存檔的形狀**：`wardrobe_locks[]`（`{ id, by, reason, slots, items（借來的與留在身上的）, until, after, since }`，疊鎖時一格有多道）與 `wardrobe_stash{}`（`格位 → { item, dye, durability }`，原本穿的）。事件給的衣物沒有背包的堆疊 id，存成「借來的」旗標。
+- **載入時的驗證**：`items` 的物品 id 查不到、`slot` 不在格位表、`until` 的任務點 id 查不到，整筆拒絕；`until: manual` 或 `contract` 查不到對應的 `undress` 或解約路徑，警告。`dress` 的 `ai` 欄位是 `false`（`wearing` 是 `true`）。
+
 ## 5. 戰敗事件
 
 戰敗事件是事件的一種，前綴 `df_`。它多了這幾樣：
@@ -1420,6 +1432,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `at` | 在哪裡（下一張表） |
 | `requires` | 條件（14.5 節）。這一點「開著」＝線在進行中、這一點還沒做完也沒關閉、`requires` 成立 |
 | `allies` | 隊友在場：npc id 陣列，全部在隊上才出現（選項也可以各自帶，14.4 節末） |
+| `dress` | 選填（暫定，M6 實作）：進到這一點時（到了 `at`、`requires` 成立，第一次處理）替主角換上並鎖住的穿著，格式同效果 `dress`（第 4 節）；`until` 不用寫，固定是這一點結束（完成或關閉，或線結束）。其他期限（整條線、指定的任務點）寫在結果的 `dress` 效果裡 |
 | `key` | 布林：轉折或結局那一步，打的是制式的精英或首領時寫 `true`（QUESTS 開頭的算點規則） |
 | `tags` | 只有這一點帶的篩選標籤（例：BOND_QUESTS 第 2 步另帶 `tendency:野外`）。關掉時這一點**照樣開著、照樣給結果與旗標**，但不進 `adult_scene`，帶同一個標籤的選項與 `extra` 略過；正文改寫不含該題材的版本（BOND_QUESTS 1.4 節）。整條線的 `tags` 關掉才是整條不出現 |
 | `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，一點最多一個 |
@@ -1472,6 +1485,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `weekday`、`hours` | 星期（0 週一～6 週日）、遊戲內的鐘點範圍（`[20, 2]` 可跨午夜）；QUESTS 的「`hours` 退潮（6～10）」寫成鐘點 |
 | `allies` | 隊友在場（同任務點的 `allies`） |
 | `roster` | `{ "<npc id>": true \| false }`，在不在名冊上 |
+| `wearing` | 穿著條件，格式見第 4 節（[EVENTS](EVENTS.md) 2.2.1 節；暫定，M6 實作） |
 | `gender`、`has_item`、`at_home`…… | 事件的其他條件（[EVENTS](EVENTS.md) 2.2 節）照用，鍵名一致 |
 
 **互斥與可錯過**（14.2 節的 `exclusive`、`missable`）：
