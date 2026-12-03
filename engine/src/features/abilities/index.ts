@@ -22,6 +22,8 @@
 // M4-craft-teach（dev/work/M4-craft-teach.md；training.ts 的另一段）：向 NPC 學工藝基本功 0～2 級（npc 內容的 tutor、規則 ability_rule.tutor、actor.ext.abilities.tutored）；條件 can_tutor；報告 ability.tutor；匯出 tutorOptions、tutorBlock、tutorDraft。
 // M5-abilities-opinion（dev/work/M5-abilities-opinion.md；opinion.ts、dailystat.ts）：技能的輿論欄翻成輿論戰的掛點 opinion.moves／passives／open 的回答（主動、被動、共鳴 resonance[i].opinion、反應、
 //   開著的姿態、預備）、經 opinion.check 驗；use.opinion 多 edit、per_war；日常的 daily.stat／tier_min 變成衍生數值的 provider（十個，DAILY_STATS）；導流階的加值（老粉都在）只在本來的導流階大於 0 時才加。
+// M6-mech-skills（dev/work/M6-mech-skills.md；hull.ts）：機師樹機甲狀態下的技能：共鳴與預備的 stats（衍生數值 mech_hull_bonus 等）、when.hull_idle、attack.each_weapon／any_weapon／cover_double、
+//   被動 hull_load_max、修正 armor 的 armor_cap、buff 的 hull（綁機體）、效果 hull.turns／hull.gear_max／hull.backlash_mult／strike_later。
 // 不 import 別的功能（射擊、換彈在 features/combat；技能自己用 run.attack）。
 
 import type { Feature, GameState } from '../../core'
@@ -30,6 +32,7 @@ import { registerCreation } from './creation'
 import { registerCondition } from './daily'
 import { registerDailyStats } from './dailystat'
 import { checkAbilities, registerKinds } from './kinds'
+import { registerHull } from './hull'
 import { hideAnswer, registerLoadout } from './loadout'
 import { registerBuff, registerMods } from './mods'
 import { registerOps } from './ops'
@@ -85,6 +88,7 @@ export const abilitiesFeature: Feature = {
     registerBuff(k)
     registerReactions(k)
     registerOps(k)
+    registerHull(k)
     registerWard(k)
     registerSuppress(k)
     registerSocial(k)

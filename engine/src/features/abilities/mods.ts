@@ -74,6 +74,8 @@ function valueOf(view: BattleView, src: Source, e: ModEntry, base?: number): num
   else if (typeof v === 'string') n = Math.round(amount({ run: view as unknown as BattleRun, user: src.holder, n: { tier: src.tier } }, v))
   else if (isRec(v) && Array.isArray(v.by_tier)) n = Number(v.by_tier[Math.min(4, Math.max(0, src.tier - 1))] ?? 0)
   if (src.song && gearOf(src.holder) === 'shallow') n = Math.trunc(n / 2)
+  // 護甲的上限（機甲版的堡壘姿態：機師護甲加機體護甲最高 8）：加上去之後超過就只加到上限
+  if (e.kind === 'armor' && e.armor_cap !== undefined) n = Math.max(0, Math.min(n, e.armor_cap - src.holder.armor - (src.holder.hull?.armor ?? 0)))
   return e.min !== undefined ? Math.max(e.min, n) : n
 }
 
@@ -130,7 +132,7 @@ export const featureTotal = (view: BattleView, unit: BattleUnit, kind: FeatureMo
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
 /** 一個到期的 buff：記一拍，做 on_end（做的人是給 buff 的人，還在的話；落在 buff 的主人身上）。 */
-function endBuff(run: BattleRun, holder: BattleUnit, b: UnitBuff): void {
+export function endBuff(run: BattleRun, holder: BattleUnit, b: UnitBuff): void {
   run.say(`${unitTag(holder)} 的${b.name}結束了。`, 'status.end', { target: holder.id, buff: b.id })
   if (b.on_end.length) {
     run.effects(b.on_end, { user: run.battle.units[b.by] ?? holder, target: { unit: holder.id }, source: b.source as never, n: { tier: b.tier } })
@@ -167,7 +169,8 @@ function tickBuffs(run: BattleRun, at: 'turn_start' | 'turn_end', of: BattleUnit
 function buffProblems(k: Pick<Kernel, 'battle'>) {
   return (e: Record<string, unknown>): string[] => {
     const p: string[] = []
-    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask）`)
+    for (const key of Object.keys(e)) if (!['op', 'who', 'if', 'id', 'name', 'turns', 'until', 'mods', 'on_end', 'mask', 'hull'].includes(key)) p.push(`不認得的欄位 ${key}（可以寫：id、name、turns、until、mods、on_end、mask、hull）`)
+    if (e.hull !== undefined && e.hull !== true) p.push('hull：只能是 true（機體一拿下這段 buff 就結束；沒有機體時掛不上）')
     if (!isText(e.id)) p.push('id：一定要寫（buff 的名字，同一個 id 再掛一次是重算時間）')
     if (e.name !== undefined && !isText(e.name)) p.push('name：要是給玩家看的名字')
     if (e.turns !== undefined && !(Number.isInteger(e.turns) && (e.turns as number) >= 1)) p.push('turns：要是 1 以上的整數')
@@ -186,6 +189,8 @@ export function registerBuff(k: Kernel): void {
   k.battle.effect('buff', OWNER, (ctx, e) => {
     const unit = ctx.unit
     if (!unit || ctx.run.isStandIn(unit) || unit.out) return
+    // 機體綁定的 buff（hull: true）：身上沒有機體就掛不上（機甲狀態下才有意義）
+    if (e.hull === true && !unit.hull) return
     const until = (typeof e.until === 'string' ? e.until : 'own_turn_end') as UnitBuff['until']
     const id = String(e.id)
     const source = ctx.source
@@ -198,6 +203,7 @@ export function registerBuff(k: Kernel): void {
       // 到「他」的下一個回合結束：給自己、又在自己的回合裡給，這個回合的結束不算（同核心狀態的規則）
       ...(until === 'own_turn_end' && ctx.run.skipsOwnTurnEnd(unit, ctx.user) ? { skip: true as const } : {}),
       ...(e.mask === true ? { mask: {} } : isRec(e.mask) ? { mask: structuredClone(e.mask) as { rounds?: number } } : {}),
+      ...(e.hull === true ? { hull: true as const } : {}),
     }
     setBuffs(unit, [...unitBuffs(unit).filter((b) => b.id !== id), buff])
     ctx.run.say(`${unitTag(unit)}：${buff.name}。`, 'status', { target: unit.id, buff: id, by: ctx.user.id }, ctx.user)

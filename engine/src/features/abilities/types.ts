@@ -50,6 +50,8 @@ export interface ResonanceEffect {
   load_max?: number
   /** 生命上限的加減（開打時加一次，現在的生命跟著加，不超過新的上限） */
   hp_max?: number
+  /** 給衍生數值的加減（照這棵樹的階數；機師樹階 3 的「機體耐久 +5」寫成 { stat: 'mech_hull_bonus', amount: 5 }；M6-mech-skills） */
+  stats?: StatMod[]
   pending?: true
 }
 export interface Resonance {
@@ -117,6 +119,8 @@ export interface WhenDef {
   sync_max?: SyncGear
   /** 導流階（衍生數值 flow_tier）至少是這麼多才算（主播的導流技能；0 階時原因是「還沒有頻道。」；M3-skill-net-b） */
   flow_min?: number
+  /** true：機甲還沒啟動（單位有準備好的機甲 mech_ready、身上沒有機體、這一場也還沒啟動過）；遠端火力用（M6-mech-skills） */
+  hull_idle?: true
 }
 
 /** 目標的條件（每一項一句灰掉的原因）。 */
@@ -150,6 +154,8 @@ export interface ModEntry {
   tags_any?: string[]
   /** 算出來的數字不低於這個（義體學代替格鬥：差是負的就不加） */
   min?: number
+  /** 只有 armor：加上去之後（單位的護甲 ＋ 機體的護甲 ＋ 這一筆）最高到這個數字，超過的不加（堡壘姿態機甲版：上限 8 照算；M6-mech-skills） */
+  armor_cap?: number
   who?: 'self' | 'adjacent' | 'allies' | 'behind' | 'linked'
   when?: WhenDef
   per_fight?: number
@@ -289,6 +295,12 @@ export interface MeatDef {
     at?: 'attacker'
     /** true：這一次連射不花彈匣（花掉的格數照樣算在傷害與壓制上：火力牆） */
     free_mag?: true
+    /** true：手上拿的不一定是槍（機甲的近戰武器、拳頭也行；撞過去！）；不看彈匣（M6-mech-skills） */
+    any_weapon?: true
+    /** true：機體上每一件還能用的武器各打一次，各擲各的命中（雙聯火控的機甲版）；hit 對每一下都算（M6-mech-skills） */
+    each_weapon?: true
+    /** true：這一擊打在遮蔽上的傷害加倍（撞過去！；M6-mech-skills） */
+    cover_double?: true
   }
   apply?: Array<{ status: string; until?: StatusUntil }>
   free_move?: { swap_adjacent_pair?: boolean }
@@ -306,6 +318,8 @@ export interface MeatDef {
    * only 是只能分到哪幾項（命中、迴避）、fixed 是整場不能重分配（開戰時隨機分配之後，之後點數增加的部分也是照種子隨機放進還沒到上限的項）
    */
   instinct?: true | InstinctNet
+  /** 被動：在機甲狀態下，單位自己的感載上限加減幾點（機體掛上時加、拿下時還原；神經硬化 +8；M6-mech-skills） */
+  hull_load_max?: number
   pending?: true
   /** 給玩家看的說明（pending 的欄用它寫原文；不影響效果） */
   text?: string
@@ -448,6 +462,8 @@ export interface PrepDef {
   target?: 'person'
   /** 戰鬥外的檢定修正（只對選的那個人有效，要有 target: 'person'）：讀人的「對他的誘惑與交涉檢定 +2」。預備用掉之前一直有效 */
   out_mods?: OutMod[]
+  /** 預備好了、還沒用掉的時候，給衍生數值的加減（機師的整備：{ stat: 'mech_hull_bonus', amount: 10 }；M6-mech-skills） */
+  stats?: StatMod[]
 }
 
 /**
@@ -576,4 +592,6 @@ export interface UnitBuff {
   skip?: true
   /** 面具（換臉、千面）：有 rounds 的到那一回合為止（含），沒有的在這一段 buff 還在的時候都算；規則同被動的 meat.mask */
   mask?: { rounds?: number }
+  /** true：機體（機甲）一拿下這段 buff 就結束（女武神：到機甲結束為止；M6-mech-skills） */
+  hull?: true
 }

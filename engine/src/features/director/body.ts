@@ -9,11 +9,12 @@
 //   cast            [{ role, npc? | known? | gen? }]，最多 2 位；role 是 $a、$b 的 a、b
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
-//   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }
+//   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
+//                   { kind: 'move', site | area | net, floor?, at? }（M6-sites；沒有 block 的 move 是指示，問掛點 director.move 變成開活動；寫 block 的 move 照舊是 world 的效果）
 //                   start 開一種登記過、而且列在 event_rule 的 startable 的活動（預設只有輿論戰 opinion；M5-opinion-desk）
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
-import { ATTR_IDS, DC_TIERS, effectCtx, isRecord, isSafeInt } from '../../core'
+import { ATTR_IDS, DC_TIERS, blankState, effectCtx, isRecord, isSafeInt } from '../../core'
 import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
 
@@ -28,8 +29,11 @@ export const MAX_CAST = 2
 /** 數字 DC 的範圍。 */
 export const DC_MIN = 1
 export const DC_MAX = 40
-/** 指示：不是效果，由執行器變成 launch。 */
+/** 指示：不是效果，由執行器變成 launch。另外：沒有 block、寫了 site／area／net 的 move 也是指示（MOVE_TARGETS；isMoveDirective）。 */
 export const DIRECTIVES = ['fight', 'chain', 'start'] as const
+/** move 的三種去處（M6-sites；W101）：要地、任務區域、固定子網。寫了其中一個而沒有 block 的 move 是指示；回答的人是掛點 director.move。 */
+export const MOVE_TARGETS = ['site', 'area', 'net'] as const
+const MOVE_WHAT: Record<(typeof MOVE_TARGETS)[number], string> = { site: '要地', area: '任務區域', net: '固定子網' }
 /** inherit 一路追下去最多幾層（防止互相指）。 */
 const MAX_INHERIT = 8
 
@@ -202,7 +206,32 @@ export function outcomeList(o: Pick<OptionDef, 'outcomes'>, degree: Degree | nul
   return []
 }
 
-export const isDirective = (e: unknown): e is { kind: (typeof DIRECTIVES)[number]; [k: string]: unknown } => isRecord(e) && (DIRECTIVES as readonly unknown[]).includes(e.kind)
+declare module '../../core' {
+  interface HookMap {
+    /**
+     * 事件的 move 指示（寫 site、area 或 net 而沒有 block；M6-sites、dev/adr/0021 W101）：誰的地方誰回答（sites 答 site、M6-areas 答 area、M6-net-maps 答 net）。
+     * move 是那一筆原樣（物件）。phase 'check' 是載入之後的內容檢查（state 是一份空白的狀態，只該讀內容），'run' 是事件結算那一刻。
+     * 回答 { kind, setup }：要開的活動與它的 setup；認得但寫錯回一句原因（完整的句子，不帶路徑）；不是它的不回答。沒有人答的指示：載入時擋下、執行時略過。
+     */
+    'director.move': [{ state: GameState; move: Record<string, unknown>; phase: 'check' | 'run' }, { kind: string; setup: Record<string, unknown> } | string | void]
+  }
+}
+
+/** 沒有 block、寫了 site／area／net 其中一個的 move：指示（不是 world 的效果）。 */
+export const isMoveDirective = (e: unknown): boolean => isRecord(e) && e.kind === 'move' && e.block === undefined && MOVE_TARGETS.some((t) => e[t] !== undefined)
+
+export const isDirective = (e: unknown): e is { kind: (typeof DIRECTIVES)[number] | 'move'; [k: string]: unknown } =>
+  isRecord(e) && ((DIRECTIVES as readonly unknown[]).includes(e.kind) || isMoveDirective(e))
+
+/** 問掛點 director.move：{ kind, setup }（有人接得了）、字串（認得但寫錯）、null（沒有人回答）。 */
+export function askMove(k: Pick<Kernel, 'hooks'>, state: GameState, move: Record<string, unknown>, phase: 'check' | 'run'): { kind: string; setup: Record<string, unknown> } | string | null {
+  let problem: string | null = null
+  for (const { result } of k.hooks.run('director.move', { state, move, phase })) {
+    if (isRecord(result) && typeof result.kind === 'string' && isRecord(result.setup)) return { kind: result.kind, setup: result.setup }
+    if (typeof result === 'string' && result.length > 0) problem ??= result
+  }
+  return problem
+}
 
 /** 成人場景的 when 對上這一次的成功程度（沒有檢定的選項：always 與 success 都算，fail 不算）。 */
 export function sceneWhenMatches(when: unknown, degree: Degree | null): boolean {
@@ -226,7 +255,7 @@ export function substitute<T>(value: T, ids: Record<string, string>): T {
 
 export type BodyPhase = 'load' | 'ready' | 'inline'
 
-type Cx = Pick<Kernel, 'conditions' | 'effects' | 'content' | 'activity'>
+type Cx = Pick<Kernel, 'conditions' | 'effects' | 'content' | 'activity' | 'hooks'>
 
 function conditionProblems(k: Pick<Kernel, 'conditions'>, raw: unknown, path: string): string[] {
   if (Array.isArray(raw)) return raw.flatMap((c, i) => k.conditions.validate(c, `${path}[${i}]`))
@@ -246,7 +275,18 @@ function sceneProblems(raw: unknown, path: string): string[] {
   return p
 }
 
-function directiveProblems(k: Cx, e: Record<string, unknown>, path: string, phase: BodyPhase): string[] {
+function directiveProblems(k: Cx, e: Record<string, unknown>, path: string, phase: BodyPhase, state?: GameState): string[] {
+  if (e.kind === 'move') {
+    const keys = MOVE_TARGETS.filter((t) => e[t] !== undefined)
+    if (keys.length !== 1) return [`${path}：move 要去要地、任務區域或固定子網時，site、area、net 只能寫一個（拿到 ${keys.join('、')}）`]
+    const key = keys[0]!
+    if (!isText(e[key])) return [`${path}.${key} 要是${MOVE_WHAT[key]}的 id`]
+    // 有沒有人接得了、寫得對不對：內容全部載入之後才問（要地、任務區域、固定子網的功能各自回答）
+    if (phase === 'load') return []
+    const ans = askMove(k, state ?? blankState(0), e, 'check')
+    if (ans === null) return [`${path}：move 到${MOVE_WHAT[key]} ${e[key] as string}：沒有功能接得了（要地、任務區域或固定子網的功能沒有裝）。`]
+    return typeof ans === 'string' ? [`${path}：${ans}`] : []
+  }
   if (e.kind === 'start') {
     const p: string[] = []
     if (!isText(e.activity)) return [`${path}.activity 要是活動的種類（例：opinion）`]
@@ -297,11 +337,15 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
       continue
     }
     const ds = list.filter(isDirective)
-    if (ds.length > 1) p.push(`${at}：指示（fight、chain、start）一組最多一個（同一時間只開一段活動）`)
+    if (ds.length > 1) p.push(`${at}：指示（fight、chain、start、move 到要地等）一組最多一個（同一時間只開一段活動）`)
     directives += ds.length
     list.forEach((item, i) => {
       const here = `${at}[${i}]`
-      if (isDirective(item)) return void p.push(...directiveProblems(k, item, here, phase))
+      // move 同時寫 block 和 site／area／net：分不出是效果還是指示（W101）
+      if (item.kind === 'move' && item.block !== undefined && MOVE_TARGETS.some((t) => item[t] !== undefined)) {
+        return void p.push(`${here}：move 不能同時寫 block 和 ${MOVE_TARGETS.filter((t) => item[t] !== undefined).join('、')}（去街區寫 block；去${MOVE_TARGETS.map((t) => MOVE_WHAT[t]).join('、')}寫 site、area 或 net）`)
+      }
+      if (isDirective(item)) return void p.push(...directiveProblems(k, item, here, phase, state))
       if (typeof item.kind !== 'string') return void p.push(`${here}.kind：要寫效果的種類`)
       if (phase === 'load') return
       // feed、later 沒有人註冊時當沒有（結算時也略過）；有人註冊就照那個效果的格式驗
@@ -314,7 +358,7 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
       p.push(...k.effects.validate([item], ctx, here).map((m) => m.replace(`${here}[0]`, here)))
     })
   }
-  if (directives > 0 && o.adult_scene !== undefined) p.push(`${path}：指示（fight、chain、start）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）`)
+  if (directives > 0 && o.adult_scene !== undefined) p.push(`${path}：指示（fight、chain、start、move 到要地等）與 adult_scene 不能放在同一個選項（同一時間只開一段活動）`)
   return p
 }
 

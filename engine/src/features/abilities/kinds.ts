@@ -2,7 +2,7 @@
 // 規格：dev/work/M1-abilities.md 第二節；SKILLS 1.1、1.2 節；DATA 第 2 節。
 
 import type { Kernel } from '../../core'
-import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, poolProblems, prepProblems, useProblems } from './format'
+import { aiProblems, applySet, meatProblems, modsProblems, onlyKeys, poolProblems, prepProblems, statsListProblems, useProblems } from './format'
 import { isActionCol } from './column'
 import { allAbilities, NIGHT_KIND, outsideProblems } from './outside'
 import { dailyStatProblems } from './dailystat'
@@ -23,7 +23,7 @@ const TARGET_KINDS: Record<string, string> = {
   ally_or_self: 'unit', near: 'unit', downed_near: 'unit', own_overlay: 'overlay', foe_overlay: 'overlay',
 }
 
-const RESONANCE_KEYS = ['initiative', 'free_move', 'mods', 'pool', 'load_max', 'hp_max', 'pending'] as const
+const RESONANCE_KEYS = ['initiative', 'free_move', 'mods', 'pool', 'load_max', 'hp_max', 'stats', 'pending'] as const
 
 function pathProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -59,6 +59,7 @@ function pathProblems(e: Record<string, unknown>): string[] {
         if (f.pool !== undefined) p.push(...poolProblems(`${where}.pool`, f.pool))
         if (f.load_max !== undefined && !(isInt(f.load_max) && f.load_max !== 0)) p.push(`${where}.load_max 要是整數（感載上限加減幾點，不能是 0）`)
         if (f.hp_max !== undefined && !(isInt(f.hp_max) && f.hp_max !== 0)) p.push(`${where}.hp_max 要是整數（生命上限加減幾點，不能是 0）`)
+        if (f.stats !== undefined) p.push(...statsListProblems(`${where}.stats`, f.stats))
         if (f.pending !== undefined && f.pending !== true) p.push(`${where}.pending 只能是 true`)
       }
     })
@@ -140,18 +141,7 @@ function playerAbilityProblems(e: Record<string, unknown>, k: Pick<Kernel, 'batt
 
 /** stats：裝著時給衍生數值的加減，每一筆 { stat, amount?, per_tier?, min?, max? }。 */
 export function statsProblems(stats: unknown): string[] {
-  if (stats === undefined) return []
-  if (!Array.isArray(stats)) return ['stats 要是 [{ stat, amount?, per_tier?, min?, max? }]']
-  const p: string[] = []
-  stats.forEach((s, i) => {
-    const at = `stats[${i}]`
-    if (!isRec(s) || !isText(s.stat)) return void p.push(`${at} 要是 { stat, amount?, per_tier?, min?, max? }，stat 是衍生數值的 id`)
-    p.push(...onlyKeys(at, s, ['stat', 'amount', 'per_tier', 'min', 'max']))
-    for (const key of ['amount', 'per_tier', 'min', 'max'] as const) if (s[key] !== undefined && !isNum(s[key])) p.push(`${at}.${key} 要是數字`)
-    if (s.amount === undefined && s.per_tier === undefined) p.push(`${at} 要寫 amount 或 per_tier（至少一個）`)
-    if (isNum(s.min) && isNum(s.max) && s.min > s.max) p.push(`${at}.min 不能比 max 大`)
-  })
-  return p
+  return statsListProblems('stats', stats)
 }
 
 export function registerKinds(k: Pick<Kernel, 'content' | 'battle'>): void {

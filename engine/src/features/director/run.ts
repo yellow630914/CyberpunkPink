@@ -11,7 +11,7 @@
 //
 // 接上核心的地方：
 //   活動  event（order 30；放行 commit:event.、chain:free_action；別的功能要在事件開著時照常做的事用 k.activity.allow('event', 前綴, 自己的 id) 加進來）
-//   內容  事件的內文檢查（addEventBodyCheck；body.ts）：效果的種類要有人註冊、指示只能是 fight、chain、start、inherit 指得到、版本至少有 default、chain 只連一層
+//   內容  事件的內文檢查（addEventBodyCheck；body.ts）：效果的種類要有人註冊、指示只能是 fight、chain、start、move（site／area／net，沒有 block）、inherit 指得到、版本至少有 default、chain 只連一層
 //   掛點  director.cast（這個功能宣告）：開的時候對每個 cast 問一次，npcs 之類的功能回答是誰；沒有人答的用一個只有名字的臨時角色（ext.event_temp: true）
 //   狀態  state.ext.director.open（OpenEvent）：和導演的狀態在同一個 ext 鍵，導演改寫自己的部分時原樣帶著（flow.ts 的 takeOpen）
 // 報告：event.open、event.choose、event.close（kind 都是 event）；activity.end 的 result：{ event, option, degree?, flags, stage, version }。
@@ -23,7 +23,7 @@ import {
   ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, rollCheck, tagsAllowed, attachActivityEnd,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
-import { eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
+import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import type { ScopeEntry } from './model'
 import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
@@ -399,6 +399,10 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
         },
         origin: from,
       })
+    } else if (d.kind === 'move') {
+      // 沒有 block 的 move（W101）：問掛點 director.move 要開哪一種活動；沒有人答（之後才拿掉的功能）或答的是原因就略過，照 start 的做法
+      const ans = askMove(k, state, d, 'run')
+      if (ans !== null && typeof ans !== 'string' && k.activity.get(ans.kind)) out.push({ kind: ans.kind, setup: clone(ans.setup), origin: from })
     } else if (d.kind === 'start') {
       // 開一種登記過、而且列在 event_rule.startable 的活動（載入時已經擋了；這裡再看一次，之後才被改掉的當沒有）
       const kind = String(d.activity)

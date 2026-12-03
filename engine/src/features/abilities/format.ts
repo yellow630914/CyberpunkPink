@@ -26,6 +26,8 @@ export const MEAT_KEYS = [
   'target', 'attack', 'apply', 'free_move', 'cost', 'weapon_cost', 'trigger', 'evade', 'on_hit', 'give_ap', 'call', 'instinct', 'pending',
   'needs', 'when', 'range', 'picks', 'do', 'choose', 'mods', 'react', 'do_on', 'do_off', 'tags', 'action_tags', 'pool', 'alter', 'ransom', 'on_start', 'on_give_ap',
   'mask', 'tease', 'out', 'out_mods',
+  // 機甲（M6-mech-skills）：機甲狀態下感載上限加減
+  'hull_load_max',
   // 內海（M3-abilities-net）：兩欄都可以寫
   'slots', 'admin', 'sync_cap', 'unique', 'decay',
   // 內海（M3-skill-net-a）：被動的技能在這一欄多一個主動的行動（action）、技能做的快駭的追蹤度（trace）
@@ -42,7 +44,7 @@ export const SUPPRESS_AREAS = ['adjacent', 'row'] as const
 const LEGACY_TRIGGERS = ['ally_attacked', 'ally_attacked_adjacent'] as const
 export const USE_KEYS = ['ap', 'ram', 'admin', 'ram_all_min', 'cash', 'favor', 'per_turn', 'per_fight', 'per_commission', 'first_round', 'not_first_round', 'group', 'slot', 'note', 'weapon_ram', 'edit', 'per_war', 'either'] as const
 export const FAVORS = ['small', 'mid', 'big'] as const
-export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min'] as const
+export const WHEN_MEAT = ['wield', 'mag_min', 'hull', 'hull_idle', 'stance', 'slot', 'node_taken', 'wounded', 'sync_min', 'sync_max', 'flow_min'] as const
 export const WHEN_MODS = [...WHEN_MEAT, 'first_round', 'in_cover', 'other_exposed', 'other_cyber', 'other_status', 'other_contract', 'target_near', 'first_attack', 'not_spotted'] as const
 export const NEEDS_KEYS = ['bridged', 'cyber', 'status', 'no_rank', 'rank', 'wounded', 'afterglow', 'tag', 'no_tag', 'persona', 'cache_tag', 'implant_off', 'any'] as const
 export const MOD_WHO = ['self', 'adjacent', 'allies', 'behind', 'linked'] as const
@@ -151,6 +153,7 @@ export function whenProblems(at: string, w: unknown, allowed: readonly string[])
   if (w.wield !== undefined && !(isText(w.wield) || (Array.isArray(w.wield) && w.wield.length > 0 && w.wield.every(isText)))) p.push(`${at}.wield 要是武器類型（字串，或字串的陣列）`)
   if (w.mag_min !== undefined && !(isInt(w.mag_min) && w.mag_min >= 1)) p.push(`${at}.mag_min 要是 1 以上的整數`)
   if (w.hull !== undefined && typeof w.hull !== 'boolean') p.push(`${at}.hull 要是 true 或 false`)
+  if (w.hull_idle !== undefined && w.hull_idle !== true) p.push(`${at}.hull_idle 只能是 true（機甲還沒啟動）`)
   if (w.stance !== undefined && !isText(w.stance)) p.push(`${at}.stance 要是姿態技能的 id`)
   if (w.slot !== undefined && !((isInt(w.slot) && w.slot >= 1 && w.slot <= 4) || (Array.isArray(w.slot) && w.slot.length > 0 && w.slot.every((x) => isInt(x) && x >= 1 && x <= 4)))) p.push(`${at}.slot 要是 1～4 的整數（或整數的陣列）`)
   if (w.node_taken !== undefined && !(w.node_taken === true || isText(w.node_taken))) p.push(`${at}.node_taken 要是 true 或控制節點的種類`)
@@ -197,7 +200,7 @@ export function modsProblems(at: string, list: unknown): string[] {
   list.forEach((m, i) => {
     const here = `${at}[${i}]`
     if (!isRec(m)) return void p.push(`${here} 要是 { kind, value, ... }`)
-    p.push(...onlyKeys(here, m, ['kind', 'value', 'tags', 'tags_any', 'min', 'who', 'when', 'per_fight', 'per_turn', 'to', 'vs_source']))
+    p.push(...onlyKeys(here, m, ['kind', 'value', 'tags', 'tags_any', 'min', 'who', 'when', 'per_fight', 'per_turn', 'to', 'vs_source', 'armor_cap']))
     if (m.vs_source !== undefined && m.vs_source !== true) p.push(`${here}.vs_source 只能是 true（只對給這一段修正的人有效，buff 的 mods 用）`)
     if (!(MOD_KINDS as readonly unknown[]).includes(m.kind) && !(FEATURE_MOD_KINDS as readonly unknown[]).includes(m.kind)) p.push(`${here}.kind「${String(m.kind)}」不是修正的種類（可以寫：${[...MOD_KINDS, ...FEATURE_MOD_KINDS].join('、')}）`)
     if (m.to !== undefined) {
@@ -217,6 +220,10 @@ export function modsProblems(at: string, list: unknown): string[] {
     if (m.tags !== undefined && !(Array.isArray(m.tags) && m.tags.length > 0 && m.tags.every(isText))) p.push(`${here}.tags 要是標籤的陣列`)
     if (m.tags_any !== undefined && !(Array.isArray(m.tags_any) && m.tags_any.length > 0 && m.tags_any.every(isText))) p.push(`${here}.tags_any 要是標籤的陣列（有其中任何一個就算）`)
     if (m.min !== undefined && !isNum(m.min)) p.push(`${here}.min 要是數字（算出來的數字不低於它）`)
+    if (m.armor_cap !== undefined) {
+      if (m.kind !== 'armor') p.push(`${here}.armor_cap 只有 armor 用（單位的護甲加機體的護甲加這一筆，最高到幾）`)
+      else if (!(isInt(m.armor_cap) && m.armor_cap >= 0)) p.push(`${here}.armor_cap 要是 0 以上的整數`)
+    }
     if (m.who !== undefined && !(MOD_WHO as readonly unknown[]).includes(m.who)) p.push(`${here}.who「${String(m.who)}」不在清單裡（可以寫：${MOD_WHO.join('、')}）`)
     if (m.when !== undefined) p.push(...whenProblems(`${here}.when`, m.when, WHEN_MODS))
     for (const key of ['per_fight', 'per_turn'] as const) {
@@ -278,7 +285,8 @@ function suppressProblems(s: unknown): string[] {
 
 function attackProblems(a: unknown): string[] {
   if (!isRec(a)) return ['meat.attack 要是物件']
-  const p = onlyKeys('meat.attack', a, ['aimed', 'hit', 'spend', 'min_mag', 'dice', 'suppress', 'at', 'free_mag'])
+  const p = onlyKeys('meat.attack', a, ['aimed', 'hit', 'spend', 'min_mag', 'dice', 'suppress', 'at', 'free_mag', 'any_weapon', 'each_weapon', 'cover_double'])
+  for (const key of ['any_weapon', 'each_weapon', 'cover_double'] as const) if (a[key] !== undefined && a[key] !== true) p.push(`meat.attack.${key} 只能是 true`)
   if (a.aimed !== undefined && typeof a.aimed !== 'boolean') p.push('meat.attack.aimed 要是 true 或 false')
   if (a.hit !== undefined && !isNum(a.hit)) p.push('meat.attack.hit 要是數字')
   if (a.spend !== undefined && a.spend !== 'all' && !(isInt(a.spend) && a.spend >= 1)) p.push("meat.attack.spend 只能是 'all' 或 1 以上的整數（花彈匣幾格）")
@@ -694,6 +702,8 @@ function columnProblems(m: Record<string, unknown>, kind: unknown, k?: Pick<Kern
     }
   }
   // ---- 內海（M3-abilities-net）：兩欄都可以寫 ----
+  if (m.hull_load_max !== undefined && !(isInt(m.hull_load_max) && m.hull_load_max !== 0)) p.push('meat.hull_load_max 要是整數（機甲狀態下感載上限加減幾點，不能是 0）')
+  if (m.hull_load_max !== undefined && kind !== 'passive') p.push('meat.hull_load_max 只有被動技能用（機體掛上時加、拿下時還原）')
   for (const key of ['slots', 'sync_cap'] as const) {
     if (m[key] !== undefined && !(isInt(m[key]) && m[key] !== 0)) p.push(`meat.${key} 要是整數（${key === 'slots' ? '構裝槽' : '同步檔位的上限'}加減幾，不能是 0）`)
   }
@@ -787,12 +797,28 @@ export function meatProblems(m: Record<string, unknown>, kind: unknown, k?: Pick
   return [...p.map((x) => x.replaceAll('meat.', 'net.')), ...netBlockedProblems(m, use)]
 }
 
+/** 衍生數值的加減清單：每一筆 { stat, amount?, per_tier?, min?, max? }（技能的 stats、共鳴的 effect.stats、預備的 prep.stats 共用）。 */
+export function statsListProblems(at: string, stats: unknown): string[] {
+  if (stats === undefined) return []
+  if (!Array.isArray(stats)) return [`${at} 要是 [{ stat, amount?, per_tier?, min?, max? }]`]
+  const p: string[] = []
+  stats.forEach((s, i) => {
+    const here = `${at}[${i}]`
+    if (!isRec(s) || !isText(s.stat)) return void p.push(`${here} 要是 { stat, amount?, per_tier?, min?, max? }，stat 是衍生數值的 id`)
+    p.push(...onlyKeys(here, s, ['stat', 'amount', 'per_tier', 'min', 'max']))
+    for (const key of ['amount', 'per_tier', 'min', 'max'] as const) if (s[key] !== undefined && !isNum(s[key])) p.push(`${here}.${key} 要是數字`)
+    if (s.amount === undefined && s.per_tier === undefined) p.push(`${here} 要寫 amount 或 per_tier（至少一個）`)
+    if (isNum(s.min) && isNum(s.max) && s.min > s.max) p.push(`${here}.min 不能比 max 大`)
+  })
+  return p
+}
+
 // ---- prep ----
 
 export function prepProblems(prep: unknown, kind: unknown, k?: Pick<Kernel, 'battle'>): string[] {
   if (prep === undefined || prep === null) return []
   if (!isRec(prep)) return ['prep 要是物件或 null']
-  const p = onlyKeys('prep', prep, ['text', 'slot', 'scope', 'meat', 'net', 'effects', 'target', 'out_mods'])
+  const p = onlyKeys('prep', prep, ['text', 'slot', 'scope', 'meat', 'net', 'effects', 'target', 'out_mods', 'stats'])
   if (prep.text !== undefined && typeof prep.text !== 'string') p.push('prep.text 要是字串')
   if (prep.slot !== undefined && !(isInt(prep.slot) && prep.slot >= 0)) p.push('prep.slot 要是 0 以上的整數（幾個時段；0 是不花時段，戰前佈置、情報網）')
   if (prep.scope !== undefined && !(PREP_SCOPES as readonly unknown[]).includes(prep.scope)) p.push(`prep.scope「${String(prep.scope)}」不在清單裡（可以寫：${PREP_SCOPES.join('、')}）`)
@@ -832,7 +858,11 @@ export function prepProblems(prep: unknown, kind: unknown, k?: Pick<Kernel, 'bat
     if (!Array.isArray(prep.effects) || prep.effects.length === 0) p.push('prep.effects 要是效果的陣列（每一筆 { kind, ... }；字串裡可以寫 $target、$commission、$tendency）')
     else prep.effects.forEach((e, i) => { if (!isRec(e) || !isText(e.kind)) p.push(`prep.effects[${i}] 要是 { kind, ... }（kind 是效果的種類）`) })
   }
-  if (prep.meat === undefined && prep.net === undefined && (prep.effects !== undefined || prep.out_mods !== undefined)) {
+  if (prep.stats !== undefined) {
+    if (kind !== 'prep') p.push('prep.stats 只有預備技能（kind 是 prep）用')
+    p.push(...statsListProblems('prep.stats', prep.stats))
+  }
+  if (prep.meat === undefined && prep.net === undefined && (prep.effects !== undefined || prep.out_mods !== undefined || prep.stats !== undefined)) {
     if (prep.slot === undefined) p.push('prep.slot 一定要寫（預備花幾個時段）')
     if (prep.scope === undefined) p.push('prep.scope 一定要寫（next_battle 或 commission）')
   }

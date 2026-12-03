@@ -4,7 +4,8 @@
 // 不 import 別的功能：技能自己用 run.attack 與 run.effects，不呼叫 features/combat 的行動。
 
 import type { BattleActionDef, BattleInput, BenchEntry, BattlePick, BattlePickOption, BattleRun, BattleTarget, BattleTargetOption, BattleUnit, BattleView, BattleWeapon, Kernel, RollPart } from '../../core'
-import { BATTLE_SLOTS, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, onField, otherSide, unitAt, unitsOf, wielded } from '../../core'
+import type { AttackResult } from '../../core'
+import { BATTLE_SLOTS, BattleBlocked, WOUND_PARTS, coverAt, gradeDice, noteAttack, onField, otherSide, unitAt, unitsOf, wielded } from '../../core'
 import { aiDefsOf, registerAiStance } from './ai'
 import type { Layer } from './column'
 import { OVERCLOCK, colIn, colOf, gearBlocks, layerOf, liveCols } from './column'
@@ -78,6 +79,9 @@ function discountFor(view: Pick<BattleView, 'k' | 'mode'>, u: BattleUnit, tags: 
 function attackBlocks(u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer: Layer = 'meat'): string[] {
   // 內海：用裝著的攻擊構裝（沒有彈匣，近戰的構裝也行）；彈匣的條件是現實的（格式擋了 spend、min_mag）
   if (layer === 'net') return wielded(u) ? [] : ['手上沒有攻擊構裝。']
+  // 機甲的近戰武器、拳頭也行（any_weapon）；每一件各打一次（each_weapon）要有一件還能用的
+  if (atk.each_weapon) return liveWeapons(u).length ? [] : ['沒有還能用的武器。']
+  if (atk.any_weapon) return wielded(u) ? [] : ['手上沒有武器。']
   const w = heldGun(u)
   if (!w) return ['要拿著槍才能用。']
   if (atk.min_mag !== undefined) return (w.mag?.now ?? 0) < atk.min_mag ? [`彈匣裡要有 ${atk.min_mag} 格以上才能連射。`] : []
@@ -85,6 +89,9 @@ function attackBlocks(u: BattleUnit, atk: NonNullable<MeatDef['attack']>, layer:
   if (typeof atk.spend === 'number' && !atk.free_mag) return w.mag && w.mag.now < atk.spend ? [`彈匣裡要有 ${atk.spend} 格以上才能用。`] : []
   return w.mag && w.mag.now < 1 ? ['彈匣空了，要先換彈。'] : []
 }
+
+/** 機體上每一件還能用的武器（沒被打掉的、彈匣不空的）：each_weapon 各打一次。沒有機體時就是身上拿得出手的。 */
+const liveWeapons = (u: BattleUnit): BattleWeapon[] => u.weapons.filter((w) => !u.hull?.off?.includes(w.id) && !(w.mag && w.mag.now < 1))
 
 /**
  * 這一次實際用的 meat：別的裝著的技能的 alter 改在上面（路徑照那個技能 meat 裡的）。
@@ -182,19 +189,31 @@ function unitOfTarget(run: BattleRun, u: BattleUnit, m: MeatDef, target: BattleT
   return undefined
 }
 
-/** 主動技能的 attack：照鍵組出 run.attack 的選項，打完之後的壓制（suppress.ts）。 */
-function doAttack(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, target: BattleUnit, part: unknown, spentRam?: number): void {
+/**
+ * 主動技能的 attack：照鍵組出 run.attack 的選項，打完之後的壓制（suppress.ts）。回傳最後一擊的結果（沒有打的是 undefined；each_weapon 是最後一件的）。
+ * M6-mech-skills：each_weapon 機體每一件還能用的武器各打一次（各擲命中，hit 每一下都算）；any_weapon 手上拿什麼就用什麼（近戰也行）；cover_double 這一擊對遮蔽的傷害加倍（用一份遮蔽倍率乘二的武器複本打，彈匣還是同一份）。
+ */
+function doAttack(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, target: BattleUnit, part: unknown, spentRam?: number): AttackResult | undefined {
   const atk = m.attack!
   const w = wielded(u)
   // 花掉的格數：spend 'all' 是彈匣現在的全部（內海：行動做完才知道實際花掉的 RAM，spentRam），數字是那麼多格，沒寫是 1 格；free_mag 的格數照算（傷害、壓制），只是不扣彈匣
   const spent = atk.spend === 'all' ? (spentRam ?? w?.mag?.now ?? 1) : typeof atk.spend === 'number' ? atk.spend : 1
-  const result = run.attack(u, target, {
-    aimed: atk.aimed, hit: atk.hit, label: ab.name, tags: m.tags?.includes(OVERCLOCK) ? ['skill', OVERCLOCK] : ['skill'],
-    ...(atk.spend !== undefined ? { spend: atk.free_mag ? 0 : spent } : {}),
-    ...(atk.dice === 'spent_minus_1' ? { dice: spent - 1 } : {}),
-    ...(typeof part === 'string' ? { part } : {}),
-  })
-  if (atk.suppress && !atk.suppress.auto && !result.aborted) suppressAfter(run, u, target, atk.suppress, spent)
+  const weapons = atk.each_weapon ? liveWeapons(u) : [undefined]
+  let result: AttackResult | undefined
+  for (const each of weapons) {
+    if (result && (target.out || u.out)) break
+    const base = each ?? w
+    const weapon = atk.cover_double && base ? { ...base, coverMult: base.coverMult * 2 } : each
+    result = run.attack(u, target, {
+      aimed: atk.aimed, hit: atk.hit, label: ab.name, tags: m.tags?.includes(OVERCLOCK) ? ['skill', OVERCLOCK] : ['skill'],
+      ...(weapon ? { weapon } : {}),
+      ...(atk.spend !== undefined ? { spend: atk.free_mag ? 0 : spent } : {}),
+      ...(atk.dice === 'spent_minus_1' ? { dice: spent - 1 } : {}),
+      ...(typeof part === 'string' ? { part } : {}),
+    })
+  }
+  if (result && atk.suppress && !atk.suppress.auto && !result.aborted) suppressAfter(run, u, target, atk.suppress, spent)
+  return result
 }
 
 /** 換位子：選的隊友和另一名相鄰的隊友交換位置，不花他們的行動點。 */
@@ -428,22 +447,24 @@ function skillAction(ab: AbilityEntry, order: number, layers: Layer[]): BattleAc
       checkPicks(run, u, m, input, t)
       // 花掉全部 RAM 的技能：攻擊與效果要代「實際花了多少」（RAM 的減免之後），行動做完才知道（action.done 的 cost.ram），攻擊與效果留到那時再做
       const allRam = useOf(ab, layer).ram_all_min !== undefined
-      if (m.attack && !allRam) doAttack(run, u, ab, m, t!, input.pick?.part)
+      const attacked = m.attack && !allRam ? doAttack(run, u, ab, m, t!, input.pick?.part) : undefined
       for (const a of m.apply ?? []) run.applyStatus(t!, a.status, { by: u, ...(a.until ? { until: a.until } : {}) })
       if (m.free_move?.swap_adjacent_pair) doSwap(run, u, t!, input.pick?.with)
-      if (!allRam) skillEffects(run, u, ab, m, target, input)
+      if (!allRam) skillEffects(run, u, ab, m, target, input, undefined, attacked)
     },
   }
 }
 
 /** 效果清單：do，再加選的那一種用法的 do；同一個 last 傳下去（打倒了再…）。spent 是花掉全部 RAM 的技能實際花的點數。 */
-function skillEffects(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, target: BattleTarget | null, input: BattleInput, spent?: number): void {
+function skillEffects(run: BattleRun, u: BattleUnit, ab: AbilityEntry, m: MeatDef, target: BattleTarget | null, input: BattleInput, spent?: number, attacked?: AttackResult): void {
   // 導流技能（col.flow）：公式裡的 tier 是導流階（衍生數值 flow_tier），夾在 cap 以內
   const tier = m.flow ? Math.min(flowTierOf(run, u), m.flow.cap ?? Number.POSITIVE_INFINITY) : tierIn(u, ab.path)
   const base = {
     user: u, target: m.target === 'self' ? { unit: u.id } : target, source: { kind: 'ability' as const, id: ab.id, name: ab.name }, pick: input.pick ?? {},
     n: { tier, ...(spent !== undefined ? { spent } : {}) }, last: {},
   }
+  // 技能自己的 attack 先打過了：它的結果寫進 last（do 裡的 if: hit、miss 看得到；撞過去！命中才推一格）
+  if (attacked) noteAttack(base.last, attacked)
   if (m.do?.length) run.effects(m.do, base)
   const entry = m.choose?.find((c) => c.key === input.pick?.[choiceKey(m)])
   if (entry) run.effects(entry.do, base)

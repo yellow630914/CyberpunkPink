@@ -134,10 +134,16 @@ export function statValue(m: StatMod, tier: number): number {
 /**
  * 技能的 stats 鍵：裝著時替那個衍生數值加減（手術刀的 surgery_sink_pct）。內容載入完、功能都裝好之後掃一遍，每一個用到的衍生數值掛一個 provider
  * （衍生數值沒有人定義就沒有人問；ready 之後才疊上來的內容覆蓋用到新的衍生數值，要重新建 kernel 才掛得上）。
+ * 三個來源（M6-mech-skills 補了後兩個）：裝著的技能的 stats；共鳴的 effect.stats（裝著這棵樹的招牌、樹階到了才算）；預備好還沒用掉的預備技能的 prep.stats（整備：機體耐久 +10）。
  */
 export function registerStatKeys(k: Kernel): void {
   const ids = new Set<string>()
-  for (const ab of allAbilities(k)) for (const m of ab.stats ?? []) ids.add(m.stat)
+  for (const ab of allAbilities(k)) {
+    for (const m of ab.stats ?? []) ids.add(m.stat)
+    for (const m of ab.prep?.stats ?? []) ids.add(m.stat)
+  }
+  const paths = k.content.list<PathEntry>('path')
+  for (const p of paths) for (const r of p.resonance) for (const m of r.effect?.stats ?? []) ids.add(m.stat)
   for (const id of ids) {
     k.stats.addStatProvider(id, OWNER, (state, actor) => {
       const held = holdingOf(k, state, actor).equipped
@@ -145,6 +151,28 @@ export function registerStatKeys(k: Kernel): void {
       for (const abId of held) {
         const ab = abilityEntry(k, abId)
         for (const m of ab?.stats ?? []) {
+          if (m.stat !== id) continue
+          const value = statValue(m, treeTierFor(state, actor, ab!.path))
+          if (value !== 0) out.push({ label: ab!.name, value, source: 'skill' })
+        }
+      }
+      // 共鳴：裝著這棵樹的招牌，tier <= 樹階的每一格
+      for (const p of paths) {
+        if (!held.includes(p.signature)) continue
+        const tier = treeTierFor(state, actor, p.id)
+        for (const r of p.resonance) {
+          if (r.tier > tier) continue
+          for (const m of r.effect?.stats ?? []) {
+            if (m.stat !== id) continue
+            const value = statValue(m, tier)
+            if (value !== 0) out.push({ label: p.tree, value, source: 'skill' })
+          }
+        }
+      }
+      // 預備好還沒用掉的預備（戰鬥結束時才用掉）
+      for (const pr of abilitiesOf(state, actor).prepared ?? []) {
+        const ab = abilityEntry(k, pr.id)
+        for (const m of ab?.prep?.stats ?? []) {
           if (m.stat !== id) continue
           const value = statValue(m, treeTierFor(state, actor, ab!.path))
           if (value !== 0) out.push({ label: ab!.name, value, source: 'skill' })

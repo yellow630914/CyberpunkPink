@@ -6,7 +6,7 @@ import { distance, hasStatus, isWounded, onField, statusRuleOf, syncGearIndex, w
 import { gearName, gearOf } from './column'
 import { flowTierOf } from './stats'
 import type { NeedsDef, WhenDef } from './types'
-import { spotted } from './unitdata'
+import { isRec, spotted } from './unitdata'
 import { abilityEntry } from './outside'
 
 /** 單位這一場發動過幾次攻擊（social.ts 的 attack.after 記；偽裝的「第一次攻擊」看它）。 */
@@ -23,6 +23,17 @@ function statusName(view: Pick<BattleView, 'k'>, id: string): string {
 /** 這個單位有人格嗎：帶 persona 標籤的，或不是蕾絲也不是程式的（化身）。 */
 export const hasPersona = (t: Pick<BattleUnit, 'tags'>): boolean => t.tags.includes('persona') || !(t.tags.includes('lace') || t.tags.includes('program'))
 
+/**
+ * 機甲「待命」：單位有準備好的機甲（unit.ext.mech_ready）、身上沒有機體、這一場也還沒啟動過（unit.ext.mech.used 不是 true）。不 import mech：只讀它寫在單位上的資料（和 mech 讀別的功能寫的 ext 同一個做法）。
+ * 回傳不成立的原因（空的就是待命）。遠端火力的條件（when.hull_idle）。
+ */
+export function idleBlocks(u: Pick<BattleUnit, 'ext' | 'hull'>): string[] {
+  if (u.hull) return ['機甲已經啟動了，要在還沒啟動的時候才能用。']
+  if (!isRec(u.ext.mech_ready)) return ['沒有準備好的機甲。']
+  if (isRec(u.ext.mech) && u.ext.mech.used === true) return ['這一場的機甲已經啟動過了。']
+  return []
+}
+
 /** 自己的條件：每一項不成立各一句。other 是這一步的對手（只有 mods 的 other_* 用得到）。 */
 export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefined, other?: BattleUnit): string[] {
   if (!w) return []
@@ -35,6 +46,7 @@ export function whenBlocks(view: BattleView, u: BattleUnit, w: WhenDef | undefin
   if (w.mag_min !== undefined && (weapon?.mag?.now ?? 0) < w.mag_min) out.push(`彈匣裡要有 ${w.mag_min} 格以上才能用。`)
   if (w.hull === true && !u.hull) out.push('要在機甲狀態才能用。')
   if (w.hull === false && u.hull) out.push('機甲狀態下不能用。')
+  if (w.hull_idle === true) out.push(...idleBlocks(u))
   if (w.stance !== undefined && u.stance !== w.stance) {
     const name = abilityEntry(view.k, w.stance)?.name ?? w.stance
     out.push(`要先開著「${name}」姿態才能用。`)
