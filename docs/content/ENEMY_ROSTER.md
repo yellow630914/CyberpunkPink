@@ -4207,12 +4207,12 @@
 | 閘門守衛「門房」 | 伊萊莎 ④ | `en_lace_gatekeeper` | III 級、首領 | 內海 | `polluted` |
 | 玩偶熊「氣球熊」 | 小麥 ② | 自寫（`mascot`） | II 級、精英 | 現實 | `taken`（無成人場景） |
 | 回收官「哈洛威」 | 喬 ① | `en_sb_sergeant` | I 級、精英 | 現實 | `pow` |
-| 回聲的化身（替身） | 零 ② | `en_whisper_hearer` | III 級、首領 | 內海 | `communion` |
+| 回聲的化身（替身） | 零 ③ | `en_whisper_hearer` | III 級、首領 | 內海 | `communion` |
 | 拆件師傅「老溫」 | 澄 ① | `en_strp_cutter` | II 級、精英 | 現實 | `stripped` |
 | 家政課第七席 | 真白 ③ | `en_hz_hk_seat` | II 級、首領 | 現實 | `tuning` |
 | 採樣主任「沃斯」 | 雷 ② | `en_nc_physician` | III 級、精英 | 現實 | `lab` |
 | 樓面經理「蜜價」 | 柚 ② | `en_ed_floor_manager` | II 級、精英 | 現實 | `contract` |
-| 安全顧問「柏木」 | 詩織 ② | `en_hz_patrol`（升為精英） | II 級、精英 | 現實 | `arrest` |
+| 安全顧問「柏木」 | 詩織 ③ | `en_hz_patrol`（升為精英） | II 級、精英 | 現實 | `arrest` |
 
 ### 流竄 AI 的線（關係與感官）
 

@@ -54,3 +54,11 @@ M6-core-gaps（同一位，先做那張）；M6-core-seams 已做完。
 ## 完成時回報
 
 改了哪些檔、測試結果、匯出的名字與型別（M6-sites、M6-areas、M6-net-maps、M6-colony 的補充照這裡寫）、既有資料有沒有撞到四個新字元、`generateSheet` 抽共用那一段有沒有動到輸出、ADR 做不到的地方（寫進 0021 文末「實作補記：M6-sites-core」）。
+
+## 做完了（2026-12-03，cpp-architect）
+
+- 改的檔：`engine/src/core/types/grid.ts`（`MAP_PLACE_WHERES`、`MapPlace`、`MapInstance.place`）、`engine/src/core/state/place.ts`（`placeOf`、`placeMatch`／`placeProblems` 的 `site`、`area`、`net` 與 `floor`、`marker`）、`engine/src/core/state/coreChanges.ts`（`mapPlaceProblems`、`map.open` 查 `place`）、`engine/src/shell/save.ts`（讀檔查 `place` 的形狀；清單外，讀檔的檢查在這裡）、`engine/src/core/grid/model.ts`（`SITE_MAP_KINDS`、`isSiteMapKind`、四種格子、`site`／`area` 地圖的檢查）、`engine/src/core/grid/registry.ts`（`onSheet`、`lightOf`、`GridSheetCtx`）、`engine/src/core/grid/walk.ts`（`OpenMapOpts.place`、`sightHere`、`SIGHT_RANGE`、`GridView.sight`、換圖時叫 `onSheet`）、`engine/src/core/grid/gen.ts`（抽出 `toGraph`；`FIXED_NET_TRAPS`、`fixedNetProblems`、`analyzeNetSheet`）。匯出走既有的 `export *`，`core/index.ts` 不必改。
+- 測試：新的 `engine/tests/core/sites-core-m6.test.ts` 30 條全過；`seams-m6` 的 `site`、`area` 兩條與 `floor` 格式那一行、`grid` 的預設圖例清單（多 M、P、L、R）跟著改。核心與地圖相關的 14 個檔 386 條只紅分層檢查一條（`features/quest/model.ts` 的 `window?:` 欄位沒加引號，M6-quest-run 進行中的檔）；`npx tsc --noEmit` 乾淨。
+- `generateSheet` 的輸出沒變（2400 個規格與種子的組合，抽之前與之後逐位元組相同；`mapgen` 原樣過）。
+- 既有資料：`engine/data` 與 `ui/src/data/demo` 沒有用到 M、P、L、R；`ui/src/data/dungeon.ts` 的圖例 E、T 和引擎相反（見 ADR）。
+- 細節、每一句問題訊息、和 W93～W97、W104、W105、W110、W113 不一樣的地方：dev/adr/0021 文末「實作補記：M6-sites-core」。不變式：dev/invariants.md 第 1185～1196 條。
