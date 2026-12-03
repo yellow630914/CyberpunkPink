@@ -37,3 +37,11 @@ M6-mech、M6-mech-enemy。
 ## 完成時回報
 
 改了哪些檔、測試結果、commission 改的那一處、ENEMIES 11.2「防火牆 15 ＋ 階」的「階」讀成什麼。
+
+## 做完了（2026-12-03，cpp-feature）
+
+- 新檔：`engine/src/features/hack/mech.ts`（三個效果 `hack.mech_link`／`mech_lock`／`mech_push`、灰掉的原因、`mechPicks`、預設資料 `DEFAULT_MECH_QUICKHACKS`／`DEFAULT_MECH_STATUSES`）、`engine/src/features/mech/counter.ts`（讀狀態：鎖槍、推檔、橋權、對帳）、`engine/tests/features/M6-mech-counter.test.ts`（35 條）；不變式 875～884。
+- 改的檔：`hack/actions.ts`（機甲程式的 `picks`、目標條件、`modes: ['meat']`、`runProgram` 開頭的 preflight、`mech_dc`、載入時查狀態有沒有）、`hack/kinds.ts`（欄位 `mech_firewall`）、`hack/ops.ts`（註冊三個效果、`hack.check` 多 `mech_dc`）、`hack/index.ts`（匯出）、`mech/index.ts`（註冊 `installCounter`、匯出）、`mech/model.ts` 與 `mech/actions.ts`（**讀狀態的幾行**：`JAM_STATUS`、`LOCK_STATUS`、`PUSH_STATUS`、`isJammed`、`gearBlocks` 第一條、`mech.shift` 的 `blocks`）、`commission/run.ts`（**那一處**：開現實面地圖時的 `ext.origin` 多 `links: run.links.map((l) => l.id)`）、`tests/features/M2-commission-run.test.ts`（兩處 `toMatchObject` 多 `links`、一處斷言開戰的 `origin.ext.links`）、dev/invariants.md。
+- 測試：`M6-mech-counter` 35 條全過；commission 全部八支、`M1b-hack`、`M3-hack-net`、`B015`、`hack-m1b` 白箱、`M6-mech`、`M6-mech-enemy`、`M6-construct`、`M1-picks`、`M1b-enemy-units`、`tests/core`（含分層檢查）、B022 全過；`tests/smoke`、battle／combat 白箱、`M4-cyber-battle` 過，只有 `smoke/invariants-doc` 的「編號連續」紅（M6 各工單的號碼範圍有空號，M6-smoke 重編，本來就紅）；`npx tsc --noEmit` 0 錯。
+- 「階」讀成**機體的級**（W：階＝級）：DC ＝ 15 ＋ `hull.ext.grade`（殘骸沒記就用單位的等級），不加對精英、首領的 +2／+4。
+- 暫定讀法：見回報。

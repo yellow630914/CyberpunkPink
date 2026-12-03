@@ -33,3 +33,4 @@
 
 ## 總指揮補充
 - 資料檔缺：`channel_rule.overdraw`（M6-fix-carry；M5-data-rules 測試現在紅）、`netcombat_rule.body`、`deck_rule.body_repair`、構裝店設施 `construct_shop: true`、戰鬥狀態 `body_heavy`（M6-construct）、`mech_rule.eject_chance`／`pilot`（M6-mech-enemy）。
+- （M6-mech-counter）battle_statuses 規則表補四個狀態 mech_link_jam、mech_gun_lock、mech_gear_push、link_down（預設在 hack 的 DEFAULT_MECH_STATUSES）；三支機甲快駭的內容資料（匯入或示意）。

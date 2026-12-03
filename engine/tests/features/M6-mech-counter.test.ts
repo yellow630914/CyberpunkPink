@@ -2,6 +2,8 @@
 // 三支快駭（駭鏈路 mech_link、鎖槍 mech_lock_gun、推檔 mech_push）、mech 讀狀態（鏈路干擾、鎖槍、推檔）、橋權（origin.ext.links）、外接鏈路的免疫。
 // 內容用測試自帶的最小假資料（骨架、機甲武器、兵種、假的 commission 內容種類）；快駭與戰鬥狀態用 hack 匯出的預設（DEFAULT_MECH_QUICKHACKS、DEFAULT_MECH_STATUSES）。
 
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import type { BattleInput, BattleRun, BattleTarget, BattleUnit, ContentPack } from '../../src'
 import { BattleBlocked, battleAct, battleOptions, beginTurn, hullBlock, performAction, pickProblems, startRound } from '../../src'
@@ -737,3 +739,19 @@ describe('對帳的時機與狀態的存檔', () => {
   })
 })
 
+
+describe('程式的界線', () => {
+  const src = (rel: string): string => readFileSync(fileURLToPath(new URL(`../../src/features/${rel}`, import.meta.url)), 'utf8')
+  const bare = (code: string): string => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
+  const importsOf = (code: string): string[] => [...code.matchAll(/from '([^']+)'/g)].map((m) => m[1]!)
+  it('hack/mech.ts 與 mech/counter.ts 只 import 核心與自己功能的檔、不用 Math.random／Date；hack 不寫 unit.ext.mech，mech 不讀 hack 的資料', () => {
+    for (const rel of ['hack/mech.ts', 'mech/counter.ts']) {
+      const code = src(rel)
+      for (const from of importsOf(code)) expect(from === '../../core' || from.startsWith('./'), `${rel} import ${from}`).toBe(true)
+      expect(bare(code)).not.toMatch(/Math\.random|Date\.now|new Date/)
+    }
+    expect(bare(src('hack/mech.ts'))).not.toMatch(/ext\.mech\b|ext\.mech_/)
+    expect(importsOf(src('mech/counter.ts')).some((f) => /hack|commission/.test(f))).toBe(false)
+    expect(bare(src('mech/counter.ts'))).not.toMatch(/ext\.hack|state\.ext/)
+  })
+})
