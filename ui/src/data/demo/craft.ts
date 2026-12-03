@@ -2,7 +2,7 @@ import type { Change, ContentEntry } from '@engine/src'
 
 /**
  * 示意世界包的「組裝」部分（M4-ui-craft；dev/adr/0019 第四節）：三張設計圖（手槍、防彈衣、義臂；義臂用 body.ts 的 bp_arm）、
- * 各自幾個牌子的零件（星旗、織女、鉻娘子、同人）、每一類一個高一級的零件（超規用）、兩個生體零件、三筆瑕疵與怪癖、兩張授權書，
+ * 各自幾個牌子的零件（星旗、織女、無宿眾、同人）、每一類一個高一級的零件（超規用）、兩個生體零件、三筆瑕疵與怪癖、兩張授權書，
  * 槍店、同人攤、原廠各一間帶 craft 的設施種類（世界在 world.ts 把對應的舊設施指到這些種類），與開局的零件與設計圖（`demoCraftChanges`）。
  * 整份是資料：沒有任何規則（難度、工錢、成功率、拆解的機率都是引擎的 craft_rule 預設）。數字是示意的。正式內容匯入之後整包換掉。
  * 不放進 engine/data。測試不用它（測試自帶最小假資料）。
@@ -17,18 +17,18 @@ const parts: Rec[] = [
   // 手槍：槍管與機構
   part('pt_barrel_star', '槍管「定音」', 'barrel', { price: 300, stats: { damage: 1 }, weight: 0.5 }),
   part('pt_barrel_hz', '槍管「織針」', 'barrel', { brand: '織女', price: 340, stats: { range_far: 1 }, weight: 0.4 }),
-  part('pt_barrel_ember', '槍管「餘燼」', 'barrel', { brand: '鉻娘子', grade: 3, price: 620, stats: { damage: 2, range_far: 1 }, legal: 'register', weight: 0.6 }),
+  part('pt_barrel_ember', '槍管「餘燼」', 'barrel', { brand: '無宿眾', grade: 3, price: 620, stats: { damage: 2, range_far: 1 }, legal: 'register', weight: 0.6 }),
   part('pt_action_star', '機構「快門」', 'action', { price: 260, stats: { hit: 1 }, weight: 0.6 }),
   part('pt_action_doujin', '機構「社團改」', 'action', { brand: '同人', price: 180, state: 'doujin', stats: { hit: 1, damage: 1 }, drawback: { range_far: -1 }, weight: 0.6 }),
   // 防彈衣：纖維與板材
   part('pt_fiber_hz', '纖維「蛛絲」', 'fiber', { brand: '織女', price: 220, stats: { armor: 1 }, weight: 0.8 }),
   part('pt_fiber_star', '纖維「帆布」', 'fiber', { price: 160, stats: { armor: 1 }, weight: 1 }),
-  part('pt_fiber_chrome', '纖維「鉻絲」', 'fiber', { brand: '鉻娘子', grade: 3, price: 480, stats: { armor: 2 }, weight: 0.9 }),
+  part('pt_fiber_chrome', '纖維「漆絲」', 'fiber', { brand: '無宿眾', grade: 3, price: 480, stats: { armor: 2 }, weight: 0.9 }),
   part('pt_plate_star', '板材「老兵」', 'plate', { price: 330, stats: { armor: 2 }, weight: 1.2 }),
-  part('pt_plate_chrome', '板材「鏡面」', 'plate', { brand: '鉻娘子', grade: 3, price: 560, stats: { armor: 3 }, weight: 1.1 }),
+  part('pt_plate_chrome', '板材「漆面」', 'plate', { brand: '無宿眾', grade: 3, price: 560, stats: { armor: 3 }, weight: 1.1 }),
   // 義臂（bp_arm 要板材、致動器、神經元）：body.ts 已有 pt_plate_alloy、pt_actuator、pt_neuron，這裡補不同牌子、一個高一級的、兩個生體的
   part('pt_actuator_star', '致動器「老鐵」', 'actuator', { price: 380, stats: { body: 1 } }),
-  part('pt_actuator_hi', '致動器「重錘」', 'actuator', { brand: '鉻娘子', grade: 4, price: 900, stats: { body: 2 }, legal: 'register' }),
+  part('pt_actuator_hi', '致動器「重錘」', 'actuator', { brand: '無宿眾', grade: 4, price: 900, stats: { body: 2 }, legal: 'register' }),
   part('pt_actuator_bio', '培養肌「蜜腺」', 'actuator', { material: 'bio', brand: '生體屋', price: 700, stats: { body: 1 }, state: 'living' }),
   part('pt_neuron_bio', '活體神經「夜鶯」', 'neuron', { material: 'bio', brand: '生體屋', price: 650, state: 'living' }),
 ]

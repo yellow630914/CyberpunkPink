@@ -21,7 +21,7 @@ export const SHOPS: Record<string, Shop> = {
   },
   gunshop: {
     id: 'gunshop', name: '回火', type: '槍店・熔爐', district: 'oldport',
-    keeper: '老鐵', keeperAffinity: 24, backer: '鉻娘子', temper: '一般',
+    keeper: '老鐵', keeperAffinity: 24, backer: '無宿眾', temper: '一般',
     shopMult: 1, acceptsAccount: true, acceptsCash: true, scansRegistered: true,
     trend: { 武器: -0.2, 彈藥: -0.2, 機械義體與零件: -0.15, 食物: 0.2, 藥: 0.1 }, discount: 0.05,
     stock: [

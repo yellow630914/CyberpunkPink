@@ -1547,7 +1547,7 @@
 - **factions**：`chrome`（在熔爐、舊港倉庫區打輸時）
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:半機娘`、`tendency:群與融合`、`tendency:藥`
 - **fails_commission**：true
-- **fallback**：`df_chrome_forge_pit_plain`：被丟上黑拳場打三回合，被灌一口紅線，醒來身上多一件鉻娘子改的義體，沉溺照樣上升。
+- **fallback**：`df_chrome_forge_pit_plain`：被丟上黑拳場打三回合，被灌一口紅線，醒來身上多一件無宿改的義體，沉溺照樣上升。
 - **登場**：`$a` 熔爐的幹部（`en_chrome_officer`）；`$b` 熔爐的灌注手（`en_chrome_pourer`）；`$c` 熔爐的黑拳手（`en_chrome_brawler`）；`$d`（default）下注的客人，男性，兩到三位。
 
 ##### default
@@ -1563,13 +1563,13 @@
   - 「吐掉。」定力 DC 19。成功：`sink +1`，幹部看你的眼神變了，`favor chrome +1`，進第三段。失敗：灌注手捏住你的下巴灌了下去，效果同「喝」，進第三段。
   - 「把杯子砸向灌注手。」格鬥 DC 16。成功：`hostility chrome +2`，看台更興奮了，進第三段。失敗：同「喝」，另 `afterglow +1`。
 - **第三段：自己人**。熱從胃裡往上爬，看台上下注贏的客人被放進圈子裡，幹部從看台上走下來，甲片縫隙透出冷卻液的紅光，肩上的舊羽織垂著。她說贏的人可以分一口，熔爐的熱大家一起分。
-  - 「讓熱帶著走。」效果：醒來時身上多一件鉻娘子改的義體（`item 鉻娘子改的義體 1 件，已裝上，帶熱驅動`）、`sink +3`、`favor chrome +2`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $d]] }`
-  - 「咬著牙撐過去。」定力 DC 19。成功：只有幹部碰你，其他人被她趕回看台；`sink +2`。失敗：效果同「讓熱帶著走」。兩者都 `adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`（失敗時 circles 同上一個選項）；醒來同樣多一件鉻娘子改的義體。
+  - 「讓熱帶著走。」效果：醒來時身上多一件無宿改的義體（`item 無宿改的義體 1 件，已裝上，帶熱驅動`）、`sink +3`、`favor chrome +2`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a], [$pc, $d]] }`
+  - 「咬著牙撐過去。」定力 DC 19。成功：只有幹部碰你，其他人被她趕回看台；`sink +2`。失敗：效果同「讓熱帶著走」。兩者都 `adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`（失敗時 circles 同上一個選項）；醒來同樣多一件無宿改的義體。
   - 「叫出幹部的名字：葛蕾塔。」need：`flag greta_photo` 或熔爐任務線的階段。交涉 DC 16。成功：她停了很久，叫人把你送回舊港，不給你裝東西；`memory 葛蕾塔 你叫了她的名字`、`sink +1`。失敗：她笑著說那是很久以前的人，回到這一段的另外兩個選項。
 
 ##### masc
 
-**開場**：你在熔爐底層醒來，腳踝扣著一條接在鐵柱上的鏈子，看台上全是鉻娘子的女人，她們用靴跟的馬刺敲著鐵板。幹部說新來的男人要先打一場，打輸了就歸看台。
+**開場**：你在熔爐底層醒來，腳踝扣著一條接在鐵柱上的鏈子，看台上全是無宿眾的女人，她們用靴跟的馬刺敲著鐵板。幹部說新來的男人要先打一場，打輸了就歸看台。
 
 - **第一段**：`inherit default.stages.0`。
 - **第二段**：`inherit default.stages.1`。
@@ -1597,8 +1597,8 @@
 - **factions**：`chrome`（騎手、公路的獵手在南門與鏽帶的路上打贏時）
 - **tags**：`pc_unwilling`★、`female_partner`、`male_partner`、`tendency:野外`、`tendency:半機娘`
 - **fails_commission**：true
-- **fallback**：`df_chrome_road_plain`：被綁在機械馬的後座載到公路邊的營地，換上一件鉻娘子改的義體，天亮後丟在南門。
-- **登場**：`$a` 公路的獵手（`en_chrome_roadhunter`）；`$b` 騎手（`en_chrome_rider`）；`$c`（default）營地裡的改裝師，男性，鉻娘子的外圍。
+- **fallback**：`df_chrome_road_plain`：被綁在機械馬的後座載到公路邊的營地，換上一件無宿改的義體，天亮後丟在南門。
+- **登場**：`$a` 公路的獵手（`en_chrome_roadhunter`）；`$b` 騎手（`en_chrome_rider`）；`$c`（default）營地裡的改裝師，男性，無宿眾的外圍。
 
 ##### default
 
@@ -1609,8 +1609,8 @@
   - 「趁轉彎鬆開束帶跳下馬。」運動 DC 19。大成功：滾進路邊的排水溝，她們沒有回頭，`move 鏽帶`、`time +6`，事件結束。成功：跳下去了，`hp −8`，但騎手掉頭回來，進第二段。失敗：束帶沒鬆，獵手笑著加速，`load +6`。大失敗：`hp −10`，進第二段。
   - 「靠在她背上睡。」效果：`load −4`，獵手說你倒是很會挑位置。
 - **第二段：營地**。騎隊停在一座廢收費站旁邊，篝火邊擺著一張工作台，營地的改裝師正在把一副甲板的漆面上最後一道漆，型號是你的尺寸。
-  - 「讓他裝。」效果：`item 鉻娘子改的義體 1 件，已裝上，帶熱驅動`、`sink +2`、`time +4`，進第三段。
-  - 「說你身上的義體有授權鎖，裝不上。」交涉 DC 16。成功：改裝師信了，換成一枚接在橋上的熱驅動晶片，`item 鉻娘子改的晶片（熱驅動）`、`sink +1`。失敗：他說鎖他拆得掉，效果同「讓他裝」。
+  - 「讓他裝。」效果：`item 無宿改的義體 1 件，已裝上，帶熱驅動`、`sink +2`、`time +4`，進第三段。
+  - 「說你身上的義體有授權鎖，裝不上。」交涉 DC 16。成功：改裝師信了，換成一枚接在橋上的熱驅動晶片，`item 無宿改的晶片（熱驅動）`、`sink +1`。失敗：他說鎖他拆得掉，效果同「讓他裝」。
   - 「搶他的焊槍。」格鬥 DC 16。成功：`hostility chrome +2`，你拿著焊槍退到馬後面，獵手說有意思，進第三段，不裝義體。失敗：被騎手按住，效果同「讓他裝」，另 `afterglow +1`。
 - **第三段：火邊**。熱驅動的熱一點一點上來，獵手把你拉到火邊，騎手已經解下披風，說新裝的東西要試甲。
   - 「跟著熱走。」效果：`favor chrome +1`、天亮後 `move 南門`。`adult_scene`：`{ when: always, gate: fixed, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`

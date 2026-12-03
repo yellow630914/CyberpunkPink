@@ -1,0 +1,73 @@
+// L6 功能 director 的接縫：事件內文的 feed／later 在結算那一刻換成效果（M6-director-seams；DATA 第 4 節、dev/adr/0021 第五節、W44）。
+// 純函式，不碰登錄表的登記。feed、later 兩種效果由別的功能（later）註冊；沒有人註冊時這裡的每一個函式都當它們不存在，
+// 內文寫了也只是略過（格式只查是不是陣列），報告和沒寫時一模一樣。
+//
+// 寫在哪裡收得到：
+//   選項          option.feed／option.later：選了這個選項就排（不分成功程度）
+//   結果          outcomes 每一組的陣列裡，直接放效果 { kind: 'feed', ... }／{ kind: 'later', ... }：只在那一組成立時排
+//   事件本身      event.feed／event.later：事件收尾時排一次（選了選項才算；選「我要做別的」不排）；不擋的通知事件放行時也排
+
+import type { EffectCtx, Kernel } from '../../core'
+import { isRecord } from '../../core'
+
+export const SEAM_KINDS = ['feed', 'later'] as const
+export type SeamKind = (typeof SEAM_KINDS)[number]
+
+export const isSeam = (e: unknown): e is Record<string, unknown> & { kind: SeamKind } => isRecord(e) && (SEAM_KINDS as readonly unknown[]).includes(e.kind)
+
+/** 字串（整份結構往下找）裡有沒有 $ 開頭的代號。 */
+export const hasToken = (v: unknown): boolean => (typeof v === 'string' ? v.startsWith('$') : Array.isArray(v) ? v.some(hasToken) : isRecord(v) ? Object.values(v).some(hasToken) : false)
+
+/** 效果清單裡沒有人註冊的 feed／later 拿掉（其餘原樣）。 */
+export function dropIdleSeams<T>(k: Pick<Kernel, 'effects'>, list: readonly T[]): T[] {
+  return list.filter((e) => !(isSeam(e) && !k.effects.has(e.kind)))
+}
+
+/**
+ * 登場角色的代號換成實際的 id（W44）：整個字串剛好是 $a、$b、$pc 的換成那個人的 id；夾在句子裡的（模板的 text）換成那個人的名字。
+ * 對不上的 $ 字串原樣留著。回傳新的，不改傳進來的。
+ */
+export function fillSeam<T>(value: T, ids: Record<string, string>, names: Record<string, string>): T {
+  if (typeof value === 'string') {
+    if (value.startsWith('$') && ids[value.slice(1)] !== undefined) return ids[value.slice(1)] as T
+    return value.replace(/\$([a-z][a-z0-9_]*)/g, (m, role: string) => names[role] ?? m) as T
+  }
+  if (Array.isArray(value)) return value.map((v) => fillSeam(v, ids, names)) as unknown as T
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, fillSeam(v, ids, names)])) as T
+  return value
+}
+
+/**
+ * 一個選項或一件事件寫的 feed／later（兩個陣列）換成效果，feed 在前、later 在後；陣列裡每一筆各一個效果。
+ * 沒有人註冊那個效果、或沒寫的略過。ids 是代號 → id，names 是代號 → 名字。
+ */
+export function seamEffects(k: Pick<Kernel, 'effects'>, src: { feed?: unknown; later?: unknown }, ids: Record<string, string>, names: Record<string, string>): Array<Record<string, unknown>> {
+  const out: Array<Record<string, unknown>> = []
+  for (const kind of SEAM_KINDS) {
+    const list = src[kind]
+    if (!k.effects.has(kind) || !Array.isArray(list)) continue
+    for (const item of list) if (isRecord(item)) out.push(fillSeam({ ...item, kind }, ids, names))
+  }
+  return out
+}
+
+/** feed、later 兩個陣列的格式。ctx 是 null（內容載入那一刻，效果還沒全登記）時只查是不是物件的陣列；有 ctx 時有人註冊的就問它的 validate（含 $ 代號的等登場角色定了才驗得完整，這裡略過）。 */
+export function seamProblems(k: Pick<Kernel, 'effects'>, src: Record<string, unknown>, path: string, ctx: EffectCtx | null): string[] {
+  const at = (key: string): string => (path ? `${path}.${key}` : key)
+  const p: string[] = []
+  for (const key of SEAM_KINDS) {
+    const list = src[key]
+    if (list === undefined) continue
+    if (!Array.isArray(list) || !list.every(isRecord)) {
+      p.push(`${at(key)}：要是 { ... } 的陣列（每一筆一則${key === 'feed' ? '貼文' : '延遲的結果'}）`)
+      continue
+    }
+    if (!ctx || !k.effects.has(key)) continue
+    list.forEach((item, i) => {
+      if (hasToken(item)) return
+      const here = `${at(key)}[${i}]`
+      p.push(...k.effects.validate([{ ...item, kind: key }], ctx, here).map((m) => m.replace(`${here}[0]`, here)))
+    })
+  }
+  return p
+}

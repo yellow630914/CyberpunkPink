@@ -151,7 +151,7 @@
 <text x="1801" y="570" font-size="13" font-weight="500" fill="#efe9f7">拆體客的廂型</text>
 <text x="1801" y="586" font-size="13" font-weight="500" fill="#efe9f7">車停車場</text>
 <use href="#ic-fac_blackmarket" x="1766" y="620" width="30" height="30" style="--o:#17111F;--a:#F06AA0;--b:#8E7CC3;--c:#F3E9FF"/>
-<text x="1801" y="631" font-size="13" font-weight="500" fill="#efe9f7">鉻娘子的收費</text>
+<text x="1801" y="631" font-size="13" font-weight="500" fill="#efe9f7">無宿眾的收費</text>
 <text x="1801" y="647" font-size="13" font-weight="500" fill="#efe9f7">站</text>
 <use href="#ic-fac_arena" x="2054" y="587" width="34" height="34" style="--o:#17111F;--a:#F06AA0;--b:#8E7CC3;--c:#F3E9FF"/>
 <text x="2093" y="600" font-size="13" font-weight="500" fill="#efe9f7">黑拳的報名</text>
@@ -167,7 +167,7 @@
 <text x="1965" y="768" font-size="13" font-weight="800" fill="#8fa3bd">冷庫</text>
 </g>
 <text x="1758.0" y="510.0" font-size="22" font-weight="800" fill="#8fa3bd" letter-spacing="2">倉庫區</text>
-<text x="1758.0" y="530.0" font-size="12.5" fill="#b8adc9">鉻娘子的路</text>
+<text x="1758.0" y="530.0" font-size="12.5" fill="#b8adc9">無宿眾的路</text>
 <rect x="2344.0" y="652.0" width="210" height="64" rx="32.0" fill="#1b1430"/><rect x="2344.0" y="652.0" width="210" height="64" rx="32.0" fill="#ffe9a8" fill-opacity=".12" stroke="#ffe9a8" stroke-width="2"/>
 <use href="#ic-fac_gate" x="2358.0" y="668.0" width="32" height="32" style="--o:#17111F;--a:#F06AA0;--b:#c9a54a;--c:#ffe9a8"/>
 <text x="2398.0" y="680.0" font-size="15" font-weight="800" fill="#ffe9a8">南門</text>
@@ -210,7 +210,7 @@
 <text x="1192.0" y="1008.0" font-size="12.5" fill="#b8adc9">2046 年炸出來的圓形海灣</text>
 <path d="M1867.0 1102.0H2065.0L2081.0 1118.0V1222.0H1851.0V1118.0Z" fill="#1b1430"/><path d="M1867.0 1102.0H2065.0L2081.0 1118.0V1222.0H1851.0V1118.0Z" fill="#ff3355" fill-opacity=".12" stroke="#ff3355" stroke-width="2" stroke-dasharray="7 4"/>
 <text x="1966.0" y="1146.0" text-anchor="middle" font-size="19" font-weight="800" fill="#ffb3c0">熔爐</text>
-<text x="1966.0" y="1172.0" text-anchor="middle" font-size="12" fill="#b8adc9">鉻娘子的本部，4 層</text>
+<text x="1966.0" y="1172.0" text-anchor="middle" font-size="12" fill="#b8adc9">無宿眾的本部，4 層</text>
 <text x="1863.0" y="1212.0" font-size="10.5" fill="#ff3355" fill-opacity=".8" letter-spacing="1">要地</text>
 <circle cx="476" cy="684" r="9" fill="#0d0a14" stroke="#8fa3bd" stroke-width="3"/><circle cx="476" cy="684" r="3" fill="#8fa3bd"/>
 <circle cx="626" cy="684" r="9" fill="#0d0a14" stroke="#8fa3bd" stroke-width="3"/><circle cx="626" cy="684" r="3" fill="#8fa3bd"/>

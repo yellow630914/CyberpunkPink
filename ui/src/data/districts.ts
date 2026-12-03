@@ -99,7 +99,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     facilities: [
       { id: 'gunshop', name: '熔爐・槍店「回火」', icon: 'ic-fac_gunshop', kind: 'shop', shopId: 'gunshop', npcIds: ['npc_laotie'], services: [{ name: '買賣', action: 'shop' }, { name: '烤漆與染色', action: 'dye', props: { where: 'shop', place: '熔爐・槍店「回火」' } }] },
       svc('coldstore', '冷庫', 'ic-fac_coldstore'),
-      svc('toll', '鉻娘子的收費站', 'ic-fac_gate', [{ name: '過路費', price: 20, action: 'none' }]),
+      svc('toll', '無宿眾的收費站', 'ic-fac_gate', [{ name: '過路費', price: 20, action: 'none' }]),
       svc('usedparts', '二手零件倉', 'ic-fac_scrapyard'),
       svc('fight', '黑拳的報名處', 'ic-fac_arena'),
     ],

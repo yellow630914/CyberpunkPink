@@ -9,7 +9,7 @@ export interface VehicleDef {
 export const VEHICLES: VehicleDef[] = [
   { id: 'veh_street', name: '街車', brand: '無牌', kind: '機車', grade: 1, seats: '2', cargo: 2, cover: 30, call: 1, leg: '8 分鐘', chase: '+0', trait: '蜂巢與舊港滿街都是。好停，鑽得進巷子；被偷的機率也最高。', price: 3040, used: 1980, upkeep: 40 },
   { id: 'veh_yozakura', name: '夜櫻 II', brand: '緋櫻', kind: '機車', grade: 2, seats: '2', cargo: 2, cover: 35, call: 1, leg: '5 分鐘', chase: '+2', trait: '四缸的重機。授權鎖：沒解鎖的車只發得動登記的車主。騎著它進櫻町，表演與威嚇 +1。', price: 11250, upkeep: 40 },
-  { id: 'veh_roar', name: '咆哮 II', brand: '鉻娘子改', kind: '機車', grade: 2, seats: '2', cargo: 1, cover: 40, call: 1, leg: '5 分鐘', chase: '+3', trait: '叫進場的那一回合可以撞敵方第 1 格的人；沒有義臂的人追逐的加值只有 +1。', price: 7500, upkeep: 40 },
+  { id: 'veh_roar', name: '咆哮 II', brand: '無宿改', kind: '機車', grade: 2, seats: '2', cargo: 1, cover: 40, call: 1, leg: '5 分鐘', chase: '+3', trait: '叫進場的那一回合可以撞敵方第 1 格的人；沒有義臂的人追逐的加值只有 +1。', price: 7500, upkeep: 40 },
   { id: 'veh_sedan', name: '二手轎車', brand: '無牌', kind: '汽車', grade: 1, seats: '4', cargo: 8, cover: 45, call: 2, leg: '10 分鐘', chase: '+0', trait: '什麼都普通，就是編隊的那一台。後車廂關起來，臨檢要開箱才看得到。', price: 12000, used: 7800, upkeep: 100 },
   { id: 'veh_mule', name: '騾子 II', brand: '星旗', kind: '汽車', grade: 2, seats: '2＋車斗 4', cargo: 16, cover: 60, call: 2, leg: '10 分鐘', chase: '+0', trait: '軍用皮卡，車斗載得下一具摺起來的機甲；沒有電子零件，駭不了。', price: 27000, upkeep: 100 },
   { id: 'veh_rover', name: '改裝車 II', brand: '無牌（野薔薇改）', kind: '汽車', grade: 2, seats: '4', cargo: 10, cover: 55, call: 2, leg: '9 分鐘', chase: '+1（鏽帶與荒地 +3）', trait: '暗格：載貨裡有 4 是暗格，臨檢與掃描找不到。開得出城。通常沒有登記。', price: 24000, upkeep: 100 },
@@ -24,7 +24,7 @@ export const MECH_WEAPONS: MechWeapon[] = [
   { name: '火箭莢艙', brand: '星旗', grade: 'III', dmg: '7d6 物理', range: '3～7', mag: '1', price: 11520 },
   { name: '舊式機槍', brand: '星旗', grade: 'II', dmg: '4d6 物理', range: '3～6', mag: '3', price: 3600 },
   { name: '衝鋒機砲', brand: '織女', grade: 'II', dmg: '3d6 物理', range: '2～5', mag: '3', price: 3600 },
-  { name: '撞角', brand: '鉻娘子改', grade: 'II', dmg: '3d6 物理', range: '1', mag: '—', price: 4000 },
+  { name: '撞角', brand: '無宿改', grade: 'II', dmg: '3d6 物理', range: '1', mag: '—', price: 4000 },
 ]
 /** 板材：每塊 +3／+4／+5／+6（I～IV） */
 export const PLATE_HP = [0, 3, 4, 5, 6]

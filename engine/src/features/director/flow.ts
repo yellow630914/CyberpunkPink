@@ -14,6 +14,8 @@ import type { DirectorState, EventEntry, EventRules, Queued, Scope } from './mod
 import {
   EVENT_KIND, EXT, cityBlockingToday, directorOf, eligibleEvents, eventRules, eventWeight, scopeCountToday, scopeOf, scopesOf,
 } from './model'
+import { poolEvents } from './pool'
+import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
 export interface Pass {
@@ -32,6 +34,8 @@ interface Candidate {
   scope: Scope
   event: EventEntry
   trigger: string
+  /** 「長出來」的事件（效果 event_seed）：略過範圍的機率與冷卻、通知的每回合上限（W42） */
+  forced?: boolean
 }
 
 interface Run {
@@ -52,6 +56,8 @@ interface Run {
   changed: boolean
   notices: ReportDraft[]
   starts: ReportDraft[]
+  /** 掛點 director.pool 的回答（這一次走導演裡同一個範圍與觸發點只問一次） */
+  pool: Map<string, EventEntry[]>
 }
 
 const minutesOf = (t: GameTime): number => toMinutes(t)
@@ -80,7 +86,7 @@ export function runPasses(k: Kernel, state: GameState, passes: Pass[], o: RunOpt
     // 副本以外還有活動進行中：放行「導演開事件」的活動不算（車上：擋住型的 transit_stop、wait 事件要在車上跳出來）；
     // 戰敗等待中、事件視窗、成人場景、戰鬥都不放行，照舊算
     otherActive: active.some((a) => a.kind !== 'commission' && !k.activity.permits(state, a.kind, 'event.start', undefined, DIRECTOR_LAUNCH)),
-    launchPending: o.launchPending, changed: false, notices: [], starts: [],
+    launchPending: o.launchPending, changed: false, notices: [], starts: [], pool: new Map(),
   }
   if (run.d.turn.key !== o.turnKey) run.d.turn = { key: o.turnKey, blocking: 0, notices: 0 }
   const scopes = scopesOf(k)
@@ -131,6 +137,17 @@ function runPass(run: Run, scopes: Scope[], pass: Pass): void {
 
 // ---- 一：每個範圍擲一次，得到候選 ----
 
+/** 掛點 director.pool 對這個範圍、這個觸發點的回答（合成的候選）；同一次走導演只問一次。 */
+function pooled(run: Run, scope: Scope, point: string): EventEntry[] {
+  const key = `${scope.id}\u0000${point}`
+  let got = run.pool.get(key)
+  if (!got) {
+    got = poolEvents(run.k, run.state, scope, point)
+    run.pool.set(key, got)
+  }
+  return got
+}
+
 function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[] {
   const { k, state, d } = run
   const out: Candidate[] = []
@@ -141,6 +158,15 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
     const key = dedupeKey(trigger)
     if (seen.has(key)) continue
     seen.add(key)
+    const where = trigger.where ? { where: trigger.where } : {}
+    // 長出來的事件（event_seed）：它的觸發點出現了就直接放行，不擲範圍的機率、不看冷卻；requires、where、when、內容篩選照查（eligibleEvents）
+    for (const row of d.seeded ?? []) {
+      if (queued.has(row.id) || out.some((c) => c.event.id === row.id)) continue
+      const event = k.content.get<EventEntry>(EVENT_KIND, row.id)
+      const scope = event ? scopes.find((s) => s.id === event.scope) : undefined
+      if (!event || !allowedHere(run, scope)) continue
+      if (eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude: queued }).some((e) => e.id === row.id)) out.push({ scope, event, trigger: trigger.point, forced: true })
+    }
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]
       if (prob === undefined || got.has(scope.id)) continue
@@ -150,8 +176,11 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
       // 所有亂數用「存檔種子＋時間＋觸發點＋範圍」：回退之後重來會得到同樣的結果
       const rng = deriveRng(state.rng, `director/${now}/${trigger.point}/${scope.id}`)
       if (!rng.chance(prob)) continue
-      // 篩選後一件都沒有：當作沒發生，不吃冷卻
-      const pool = eligibleEvents(k, state, scope, trigger.point, { ...(trigger.where ? { where: trigger.where } : {}), at: pass.at, exclude: queued })
+      // 篩選後一件都沒有：當作沒發生，不吃冷卻。已經當成「長出來」放行的這一回合不再抽第二次
+      const taken = out.filter((c) => c.forced)
+      const exclude = taken.length > 0 ? new Set([...queued, ...taken.map((c) => c.event.id)]) : queued
+      const extra = pooled(run, scope, trigger.point)
+      const pool = eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude, ...(extra.length > 0 ? { extra } : {}) })
       const weighted = pool.map((e) => ({ e, w: eventWeight(k, state, e) })).filter((x) => x.w > 0)
       if (weighted.length === 0) continue
       const event = rng.weighted(weighted, (x) => x.w).e
@@ -170,6 +199,11 @@ function recordRelease(run: Run, c: Candidate, at: GameTime): void {
   const prev = d.scopes[c.scope.id]
   d.scopes[c.scope.id] = { until: now + Math.round(c.scope.cooldown_hours * 60), day: at.day, count: (prev?.day === at.day ? prev.count : 0) + 1 }
   d.seen[c.event.id] = at.day
+  // 長出來的事件放行一次就拿掉（排隊之後才放行的也算）
+  if (d.seeded?.some((x) => x.id === c.event.id)) {
+    d.seeded = d.seeded.filter((x) => x.id !== c.event.id)
+    if (d.seeded.length === 0) delete d.seeded
+  }
   // 同一件委託不重複：記在這件委託名下；換了一件委託就從頭記
   if (c.scope.unique_in_commission && run.commissionId !== null) {
     d.in_commission = d.in_commission?.id === run.commissionId ? { id: run.commissionId, events: [...d.in_commission.events, c.event.id] } : { id: run.commissionId, events: [c.event.id] }
@@ -195,17 +229,26 @@ function enqueue(list: Queued[], q: Queued): boolean {
 function noticeDraft(run: Run, c: Candidate): ReportDraft | null {
   const { k, state, sim } = run
   const e = c.event
-  // 不擋的事件：效果當場結算（內建的，照寫的算）
-  const res = k.effects.resolve(e.effects ?? [], effectCtx(k, sim, { source: 'builtin' }))
+  // 不擋的事件：效果當場結算（內建的，照寫的算）。feed、later（DATA 第 4 節）接在後面，沒有人註冊那個效果就略過
+  const ids = { pc: state.pc ?? 'pc' }
+  const names = { pc: state.actors[ids.pc]?.name ?? ids.pc }
+  const written = dropIdleSeams(k, e.effects ?? []).map((x) => (isSeam(x) ? fillSeam(x, ids, names) : x))
+  const res = k.effects.resolve([...written, ...seamEffects(k, e, ids, names)], effectCtx(k, sim, { source: 'builtin' }))
   if (res.errors.length > 0) return null
+  // event_seed 之類改導演自己的狀態的效果：整份 ext 由最後那一筆一起寫（每一則通知各寫一份會互相蓋掉）。新長出來的併進 run.d，這一筆拿掉
+  const mine = (ch: Change): boolean => ch.op === 'ext' && ch.key === EXT
+  const known = new Set((directorOf(sim).seeded ?? []).map((x) => x.id))
   k.changes.applyAll(sim, res.changes)
+  const added = (directorOf(sim).seeded ?? []).filter((x) => !known.has(x.id))
+  if (added.length > 0) run.d.seeded = [...(run.d.seeded ?? []), ...added]
+  if (res.changes.some(mine)) run.changed = true
   const text = e.text ?? e.id
   return {
     kind: 'event', action: 'event.notice', location: clone(state.location), party: [],
     timeline: [{ layer: 'meat', text, tag: 'event.notice', data: { event: e.id, scope: c.scope.id, trigger: c.trigger } }],
-    changes: res.changes,
+    changes: res.changes.filter((ch) => !mine(ch)),
     outcome: { result: 'notice', summary: text },
-    narration: { results: res.lines },
+    narration: { results: res.lines.filter((x) => x.length > 0) },
     ...(e.adult === true ? { adult: true } : {}),
   }
 }
@@ -218,15 +261,17 @@ function releaseNotices(run: Run, fresh: Candidate[], at: GameTime): void {
   // 排隊的：副本進行中只收 in_commission 的範圍；內容不見了、標籤現在關掉的就作廢
   const kept: Queued[] = []
   for (const q of d.notices) {
-    const event = k.content.get<EventEntry>(EVENT_KIND, q.event)
     const scope = scopeOf(k, q.scope)
+    // 合成的候選（掛點 director.pool）不在資料裡：再問一次，那個功能現在還要給才放（id 的格式是「功能:…」）
+    const event = k.content.get<EventEntry>(EVENT_KIND, q.event) ?? (scope && q.event.includes(':') ? pooled(run, scope, q.trigger).find((x) => x.id === q.event) : undefined)
     if (!event || !scope || !tagsAllowed(run.state.rules, event.tags)) { run.changed = true; continue }
     if (!allowedHere(run, scope)) { kept.push(q); continue }
     if (d.turn.notices + mine.length < limit) { mine.push({ scope, event, trigger: q.trigger }); run.changed = true } else kept.push(q)
   }
   d.notices = kept
   for (const c of fresh) {
-    if (d.turn.notices + mine.length < limit) mine.push(c)
+    // 長出來的事件不受每回合的通知上限管（W42）
+    if (c.forced || d.turn.notices + mine.length < limit) mine.push(c)
     else if (enqueue(d.notices, queueOf(c, at))) run.changed = true
   }
   for (const c of mine) {
@@ -275,6 +320,8 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   }
   const cityOk = (scope: Scope): boolean => scope.in_commission || cityBlockingToday(d, day) < rules.city_daily_blocking
   const scopeOk = (scope: Scope): boolean => scope.daily_cap === null || scopeCountToday(d, scope.id, day) < scope.daily_cap
+  // 長出來的擋住型事件不看範圍每天的上限（其餘照舊：一個事件視窗、城裡每天的上限）
+  const candOk = (c: Candidate): boolean => cityOk(c.scope) && (c.forced === true || scopeOk(c.scope))
 
   // 先放延後的
   let released = false
@@ -294,7 +341,9 @@ function releaseBlocking(run: Run, fresh: Candidate[], at: GameTime, now: number
   }
 
   // 新的候選：沒有放過延後的才挑一件；其餘照 lost 作廢或延後
-  const pool = fresh.filter((c) => cityOk(c.scope) && scopeOk(c.scope))
+  const ok = fresh.filter(candOk)
+  // 長出來的先（它是「一定會有」的後續）；其餘照原來的挑法
+  const pool = ok.some((c) => c.forced) ? ok.filter((c) => c.forced) : ok
   let winner: Candidate | null = null
   if (!released && pool.length > 0) {
     // 有優先序的贏（小的先）；同一級（都沒有優先序也算）隨機留一個

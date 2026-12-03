@@ -25,6 +25,7 @@ import {
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
 import type { ScopeEntry } from './model'
+import { dropIdleSeams, fillSeam, isSeam, seamEffects } from './seams'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
 
 export const EVENT_RUN_OWNER = 'event_run'
@@ -370,6 +371,15 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
 
 // ---- 選一個選項 ----
 
+const touchesDirector = (changes: Change[]): boolean => changes.some((c) => c.op === 'ext' && c.key === EXT)
+
+/** 這批變更套上去之後的狀態（只拿來讀導演的 ext；不改傳進來的）。 */
+function stateAfter(k: Kernel, state: GameState, changes: Change[]): GameState {
+  const sim = clone(state)
+  k.changes.applyAll(sim, changes)
+  return sim
+}
+
 /** 結果裡的指示 ＋ 場景，變成報告的 launch（一個選項最多開一段活動：格式檢查擋了同時寫）。 */
 function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: Array<Record<string, unknown>>, degree: Degree | null, ids: Record<string, string>): Launch[] {
   const from: Origin = { by: 'director', ref: l.open.event, ext: { event: l.open.event, caller: l.open.origin.by, ...(l.open.origin.ref !== undefined ? { caller_ref: l.open.origin.ref } : {}) } }
@@ -417,6 +427,8 @@ interface CloseBase {
   lines: string[]
   summary: string
   launch?: Launch[]
+  /** 這一份結果的效果套上去之後的導演狀態（event_seed 會改 state.ext.director；沒有改就不給，用 state）。收尾時清 open 以它為底，才不會把剛長出來的事件蓋掉 */
+  after?: Pick<GameState, 'ext'>
 }
 
 function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin: Finish): ReportDraft {
@@ -431,7 +443,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
   const draft: ReportDraft = {
     kind: 'event', action: 'event.close', location: clone(state.location), ...(base.actor ? { actor: base.actor } : {}), party: [],
     timeline: base.timeline,
-    changes: [...base.changes, openChange(state, null), ...end.changes],
+    changes: [...base.changes, openChange(base.after ?? state, null), ...end.changes],
     outcome: { result: fin.degree ?? fin.option, summary: [base.summary, ...end.lines.map((x) => `${x}。`)].join('') },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...(l.entry.adult === true || (base.launch ?? []).some((x) => x.kind === 'scene') ? { adult: true } : {}),
@@ -471,28 +483,33 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
 
   // 結果：登場角色的代號換成 id，指示拆出來，效果交給 k.effects 結算
   const ids: Record<string, string> = { ...l.open.cast, [PC_ROLE]: state.pc ?? 'pc' }
-  const list = substitute(outcomeList(o, degree), ids)
-  const res = k.effects.resolve(list.filter((e) => !isDirective(e)), effectCtx(k, state, { source: 'builtin' }))
-  if (res.errors.length > 0) throw new ActionBlocked(`這個選項現在做不成：${res.errors.join('；')}。`)
+  const names = Object.fromEntries(Object.entries(ids).map(([role, id]) => [role, state.actors[id]?.name ?? id]))
+  const list = outcomeList(o, degree).map((e) => (isSeam(e) ? fillSeam(e, ids, names) : substitute(e, ids)))
   const launch = launchesOf(k, state, l, o, list, degree, ids)
+  const closing = l.open.stage >= l.body.stages.length - 1 || o.ends === true || launch.length > 0
+  // feed、later（DATA 第 4 節）：玩家實際走過才排。選項寫的接在這一組結果後面；事件本身寫的在收尾時接在最後。沒有人註冊那個效果就略過
+  const seams = [...seamEffects(k, o, ids, names), ...(closing ? seamEffects(k, l.entry, ids, names) : [])]
+  const res = k.effects.resolve([...dropIdleSeams(k, list.filter((e) => !isDirective(e))), ...seams], effectCtx(k, state, { source: 'builtin' }))
+  if (res.errors.length > 0) throw new ActionBlocked(`這個選項現在做不成：${res.errors.join('；')}。`)
+  const lines = res.lines.filter((x) => x.length > 0)
+  const after = touchesDirector(res.changes) ? stateAfter(k, state, res.changes) : undefined
 
   const who = roller ?? state.pc
   const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: o.text, tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
   const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`
-  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines: res.lines, summary: `${summary}。${res.lines.map((x) => `${x}。`).join('')}`, ...(who ? { actor: who } : {}), launch }
+  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: `${summary}。${lines.map((x) => `${x}。`).join('')}`, ...(who ? { actor: who } : {}), launch, ...(after ? { after } : {}) }
 
-  const last = l.open.stage >= l.body.stages.length - 1
-  if (last || o.ends === true || launch.length > 0) {
+  if (closing) {
     return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })
   }
   // 換下一段
   const next: OpenEvent = { ...l.open, stage: l.open.stage + 1 }
   return {
     kind: 'event', action: 'event.choose', location: clone(state.location), ...(who ? { actor: who } : {}), party: [],
-    timeline, changes: [...base.changes, openChange(state, next)],
+    timeline, changes: [...base.changes, openChange(after ?? state, next)],
     outcome: { result: degree ?? 'chosen', summary: base.summary },
-    ...(res.lines.length > 0 ? { narration: { results: res.lines } } : {}),
+    ...(lines.length > 0 ? { narration: { results: lines } } : {}),
   }
 }
 

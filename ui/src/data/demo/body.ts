@@ -16,16 +16,16 @@ const part = (id: string, name: string, type: string, o: Rec = {}): Rec => ({
 })
 const parts: Rec[] = [
   part('pt_chip_hive', '晶片「蜂巢 52」', 'chip', { price: 900, bridge: { capacity: 52 } }),
-  part('pt_chip_ember', '晶片「餘燼 64」', 'chip', { grade: 3, price: 1600, brand: '鉻娘子', bridge: { capacity: 64 } }),
+  part('pt_chip_ember', '晶片「餘燼 64」', 'chip', { grade: 3, price: 1600, brand: '無宿眾', bridge: { capacity: 64 } }),
   part('pt_sw_even', '橋軟體「均衡」', 'software', { price: 300, bridge: { split: { meat: 1, net: 1, social: 1, media: 1 } } }),
-  part('pt_sw_net', '橋軟體「潛網者」', 'software', { price: 420, brand: '鉻娘子', bridge: { split: { meat: 1, net: 3, social: 1, media: 1 } } }),
+  part('pt_sw_net', '橋軟體「潛網者」', 'software', { price: 420, brand: '無宿眾', bridge: { split: { meat: 1, net: 3, social: 1, media: 1 } } }),
   part('pt_lens', '感測器「寒鴉」', 'sensor', { price: 500 }),
   part('pt_plate_alloy', '合金板材', 'plate', { price: 400, stats: { armor: 2 } }),
   part('pt_plate_skin', '皮下薄板', 'plate', { price: 350, stats: { armor: 2 } }),
   part('pt_actuator', '致動器「鐵匠」', 'actuator', { price: 450, grade: 3 }),
   part('pt_neuron', '機械神經元', 'neuron', { price: 300 }),
-  part('pt_neuron_fast', '機械神經元「快」', 'neuron', { price: 520, grade: 3, brand: '鉻娘子' }),
-  part('pt_chip_reflex', '反射晶片', 'chip', { price: 600, grade: 3, brand: '鉻娘子' }),
+  part('pt_neuron_fast', '機械神經元「快」', 'neuron', { price: 520, grade: 3, brand: '無宿眾' }),
+  part('pt_chip_reflex', '反射晶片', 'chip', { price: 600, grade: 3, brand: '無宿眾' }),
   part('pt_ear_skin', '獸耳外皮', 'skin', { price: 500, material: 'bio', brand: '生體屋', grade: 1 }),
   part('pt_ink', '光紋墨', 'skin', { price: 120, material: 'bio', brand: '生體屋', grade: 1 }),
 ]
@@ -40,7 +40,7 @@ const blueprints: Rec[] = [
     require: [{ type: 'chip' }, { type: 'software' }], stock: { chip: 'pt_chip_hive', software: 'pt_sw_even' },
   }),
   bp('bp_bridge_net', '潛網者之友 III', 'bridge', {
-    desc: '偏科的橋：內海的容量是別類的三倍，機能多一份回填。價錢貴、換橋的手術也貴。', grade: 3, brand: '鉻娘子', invasiveness: 'invasive', sink_cost: 5, bridge: { tuning_slots: 2 }, price: 2000,
+    desc: '偏科的橋：內海的容量是別類的三倍，機能多一份回填。價錢貴、換橋的手術也貴。', grade: 3, brand: '無宿眾', invasiveness: 'invasive', sink_cost: 5, bridge: { tuning_slots: 2 }, price: 2000,
     require: [{ type: 'chip' }, { type: 'software' }], stock: { chip: 'pt_chip_ember', software: 'pt_sw_net' }, effects: [{ mod: 'refill', amount: 1, label: '回填機能' }],
   }),
   bp('bp_eye', '義眼「寒鴉」II', 'eye', { sink_cost: 3, effects: [{ check: { skills: ['firearms'] }, amount: 1 }], require: [{ type: 'sensor' }], stock: { sensor: 'pt_lens' } }),
@@ -52,7 +52,7 @@ const blueprints: Rec[] = [
     sink_cost: 2, needs_bridge: false, effects: [{ stat: 'bridge_sensitivity', amount: -15, label: '敏感度下降' }], require: [{ type: 'plate' }], stock: { plate: 'pt_plate_skin' },
   }),
   bp('bp_accel', '反射加速器 III', 'brain', {
-    grade: 3, brand: '鉻娘子', invasiveness: 'invasive', sink_cost: 7, effects: [{ mod: 'initiative', amount: 2 }, { mod: 'ap_regen', amount: 1 }],
+    grade: 3, brand: '無宿眾', invasiveness: 'invasive', sink_cost: 7, effects: [{ mod: 'initiative', amount: 2 }, { mod: 'ap_regen', amount: 1 }],
     require: [{ type: 'neuron' }, { type: 'chip' }], stock: { neuron: 'pt_neuron_fast', chip: 'pt_chip_reflex' },
   }),
   bp('bp_pump', '藥泵 II', 'torso', { sink_cost: 3, effects: [{ stat: 'max_hp', amount: 2 }], require: [{ type: 'actuator' }], stock: { actuator: 'pt_actuator' } }),

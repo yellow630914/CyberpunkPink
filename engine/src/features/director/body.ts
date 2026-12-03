@@ -14,6 +14,7 @@
 
 import type { Condition, ContentEntry, Degree, GameState, Kernel } from '../../core'
 import { ATTR_IDS, DC_TIERS, effectCtx, isRecord, isSafeInt } from '../../core'
+import { hasToken, isSeam, seamProblems } from './seams'
 import { startableActivities } from './model'
 
 export const VERSION_IDS = ['default', 'masc', 'yuri'] as const
@@ -56,6 +57,9 @@ export interface OptionDef {
   adult_scene?: SceneSpec
   flags?: string[]
   ends?: boolean
+  /** 選了這個選項就排的動態牆貼文與延遲的世界結果（M6-director-seams；結算時換成效果 feed／later，有人註冊才排） */
+  feed?: Array<Record<string, unknown>>
+  later?: Array<Record<string, unknown>>
 }
 
 export interface StageDef {
@@ -89,6 +93,9 @@ export interface EventBodyFields extends ContentEntry {
   blocking?: boolean
   tags?: string[]
   scope?: string
+  /** 事件收尾時排的動態牆貼文與延遲的世界結果（M6-director-seams） */
+  feed?: Array<Record<string, unknown>>
+  later?: Array<Record<string, unknown>>
 }
 
 /** 解開版本與 inherit 之後的內文：一段一段、每一段是正文與選項。 */
@@ -215,8 +222,6 @@ export function substitute<T>(value: T, ids: Record<string, string>): T {
   return value
 }
 
-const hasToken = (v: unknown): boolean => (typeof v === 'string' ? v.startsWith('$') : Array.isArray(v) ? v.some(hasToken) : isRecord(v) ? Object.values(v).some(hasToken) : false)
-
 // ---- 格式檢查 ----
 
 export type BodyPhase = 'load' | 'ready' | 'inline'
@@ -268,6 +273,12 @@ function fakeCtx(k: Pick<Kernel, 'content'>): Parameters<Kernel['effects']['vali
   return { state: { time: { day: 1, hour: 0, minute: 0 } }, actor: 'pc', grade: 1, source: 'builtin', clampAsked: true, content: k.content } as unknown as Parameters<Kernel['effects']['validate']>[1]
 }
 
+/** feed／later 驗格式的情境：載入那一刻不驗內容（null）；其餘有真的狀態用真的。 */
+function seamCtx(k: Cx, phase: BodyPhase, state: GameState | undefined): Parameters<Kernel['effects']['validate']>[1] | null {
+  if (phase === 'load') return null
+  return state ? effectCtx(k as Kernel, state, { source: 'builtin' }) : fakeCtx(k)
+}
+
 function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, state: GameState | undefined): string[] {
   const p: string[] = []
   const table = o.outcomes
@@ -293,6 +304,8 @@ function outcomesProblems(k: Cx, o: OptionDef, path: string, phase: BodyPhase, s
       if (isDirective(item)) return void p.push(...directiveProblems(k, item, here, phase))
       if (typeof item.kind !== 'string') return void p.push(`${here}.kind：要寫效果的種類`)
       if (phase === 'load') return
+      // feed、later 沒有人註冊時當沒有（結算時也略過）；有人註冊就照那個效果的格式驗
+      if (isSeam(item) && !k.effects.has(item.kind)) return
       if (hasToken(item)) {
         // 含 $a、$b 的效果要等登場角色定了才驗得完整；先確認種類有人註冊
         if (!k.effects.has(item.kind)) p.push(`${here}.kind：${JSON.stringify(item.kind)} 不在封閉清單裡（可以用的：${k.effects.kinds().join('、')}）`)
@@ -322,6 +335,7 @@ function optionProblems(k: Cx, o: unknown, path: string, phase: BodyPhase, state
     }
   }
   p.push(...outcomesProblems(k, o as unknown as OptionDef, path, phase, state))
+  p.push(...seamProblems(k, o, path, seamCtx(k, phase, state)))
   if (o.adult_scene !== undefined) p.push(...sceneProblems(o.adult_scene, `${path}.adult_scene`))
   if (o.flags !== undefined && !isTextList(o.flags)) p.push(`${path}.flags 要是字串的陣列`)
   if (o.ends !== undefined && typeof o.ends !== 'boolean') p.push(`${path}.ends 要是 true 或 false`)
@@ -398,6 +412,7 @@ export function eventBodyProblems(k: Cx, e: EventBodyFields, phase: BodyPhase, s
   if (e.blocking === false) return []
   const p: string[] = []
   p.push(...castProblems(e.cast))
+  p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', seamCtx(k, phase, state)))
   if (e.fallback !== undefined && !isText(e.fallback)) p.push('fallback 要是事件的 id')
   const shapes = [e.options !== undefined, e.stages !== undefined, e.versions !== undefined].filter(Boolean).length
   if (shapes !== 1) return [...p, '內文要剛好寫 options、stages、versions 其中一種']

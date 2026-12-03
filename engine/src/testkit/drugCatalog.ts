@@ -77,17 +77,17 @@ export const ITEMS_42_DRUGS: Array<ContentEntry & Rec> = [
   }),
   // 速效興奮劑「搶拍」：先攻 +3；感載上限 −4；成癮：先攻 −3（「第一回合行動點從上限 +1 開始」寫不出來，見 DRUG_GAPS）
   drug('drug_snap', '速效興奮劑「搶拍」', {
-    brand: '鉻娘子改', grade: 3, size: 3, legal: 'banned', price: 320,
+    brand: '無宿改', grade: 3, size: 3, legal: 'banned', price: 320,
     drug: { duration: { battle: true }, effects: [mod('initiative', 3)], side: [stat('load_cap', -4)], addiction: withdrawal(12, 5, [mod('initiative', -3)]) },
   }),
   // 興奮劑（快板）：每回合回復的行動點 +1（算在全身 +1 裡）、先攻 +3；每回合感載 +3；成癮：每回合回復的行動點 −1、先攻 −3
   drug('drug_allegro', '興奮劑（快板）', {
-    brand: '鉻娘子改', grade: 4, size: 4, legal: 'banned', price: 1200,
+    brand: '無宿改', grade: 4, size: 4, legal: 'banned', price: 1200,
     drug: { duration: { battle: true }, effects: [mod('ap_regen', 1), mod('initiative', 3)], upkeep_load: 3, addiction: withdrawal(15, 5, [mod('ap_regen', -1), mod('initiative', -3)]) },
   }),
   // 「火花」：每回合感載 +2；成癮：慾求 +10、定力 −1（「多半顆骰」寫不出來）
   drug('drug_spark', '「火花」', {
-    brand: '鉻娘子改', grade: 2, size: 2, legal: 'banned', price: 100,
+    brand: '無宿改', grade: 2, size: 2, legal: 'banned', price: 100,
     drug: { duration: { battle: true }, upkeep_load: 2, addiction: withdrawal(10, 5, [stat('bridge_craving', 10), skill(['composure'], -1)]) },
   }),
   // 鏽水：威嚇 +2；交涉、誘惑、表演 −2；成癮：定力 −1（「面對恐懼與威嚇時定力 +2」「隔天宿醉」寫不出來）

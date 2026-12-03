@@ -25,7 +25,7 @@ const list: ItemDef[] = [
     cyber: { part: 'skin', invasive: '一般', sink: 6, material: '機', effect: '每回合一次花 1 點電量，隱匿 +4 到下一回合開始；被打中就現形' } },
   { id: 'it_7bda7b', name: 'M1 義臂', kind: 'cyberware', type: '臂的義體', grade: 1, brand: '星旗', l2: 'ic-cw_arm', price: 470, weight: 0, legality: '自由', trade: '機械義體與零件',
     cyber: { part: 'armR', invasive: '侵入', sink: 7, material: '機', effect: '義臂；內藏槽 1', warning: '二手：惡意韌體「搭便車」潛伏中，約 5 天後發作' } },
-  { id: 'it_f559cd', name: '貓之手 改', kind: 'cyberware', type: '臂的內藏武器', grade: 1, brand: '鉻娘子改', l2: 'ic-cw_arm', price: 250, weight: 0, legality: '登記', trade: '機械義體與零件',
+  { id: 'it_f559cd', name: '貓之手 改', kind: 'cyberware', type: '臂的內藏武器', grade: 1, brand: '無宿改', l2: 'ic-cw_arm', price: 250, weight: 0, legality: '登記', trade: '機械義體與零件',
     cyber: { part: 'armR', invasive: '一般', sink: 6, material: '機', effect: '每場一次，一次近戰多一顆傷害骰，自己感載 +4' } },
   { id: 'it_c66e94', name: '花道・三分咲', kind: 'cyberware', type: '腿的義體', grade: 2, brand: '緋櫻', l2: 'ic-cw_leg', price: 2610, weight: 0, legality: '自由', trade: '機械義體與零件',
     cyber: { part: 'legL', invasive: '侵入', sink: 6, material: '機', effect: '義腿：移動 +1，跳躍與攀爬的運動 +1' } },

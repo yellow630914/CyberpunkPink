@@ -28,7 +28,7 @@ BRAND = [('緋櫻', 'sleek red-and-white Japanese corporate design'), ('星旗',
          ('蜜腺', 'organic amber biotech design'), ('夜鶯', 'minimal teal network design'), ('萬華鏡', 'glossy prismatic media design'),
          ('伊甸園', 'luxury gold and black design'), ('黑泉', 'heavy industrial design'), ('織女', 'soft lavender consumer-electronics design'),
          ('甜心', 'cute pastel snack-brand design'), ('同人', 'hand-made DIY look with stickers and tape'), ('聖堂', 'occult hand-wired design'),
-         ('鉻娘子', 'chrome biker custom design'), ('胭脂堂', 'traditional red-lacquer design'), ('拆體客', 'salvaged scrap design'),
+         ('無宿眾', 'chrome biker custom design'), ('胭脂堂', 'traditional red-lacquer design'), ('拆體客', 'salvaged scrap design'),
          ('天使', 'clean white medical design'), ('貞網局', 'bureaucratic steel-blue design')]
 
 KW = [  # 中文關鍵字 → 英文主體（先比對的先用）

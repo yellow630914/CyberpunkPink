@@ -3,6 +3,7 @@
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
 import { clone, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
+import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Condition } from '../../core'
 
 export const OWNER = 'director'
@@ -78,6 +79,9 @@ export interface EventEntry extends ContentEntry {
   /** 通知的內文與效果（不擋的事件當場結算；擋住的事件內文由 M2-event-run 定） */
   text?: string
   effects?: Array<Record<string, unknown>>
+  /** 動態牆的貼文與延遲的世界結果（DATA 第 4 節；M6-director-seams：結算那一刻換成效果 feed／later，有人註冊才接）。通知事件也收 */
+  feed?: Array<Record<string, unknown>>
+  later?: Array<Record<string, unknown>>
 }
 
 export interface EventRules {
@@ -264,6 +268,7 @@ export function noticeBodyProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.text !== undefined && !isText(e.text)) p.push('text 要是一句話')
   if (e.effects !== undefined && !(Array.isArray(e.effects) && e.effects.every(isRecord))) p.push('effects 要是效果（物件）的陣列')
+  for (const key of SEAM_KINDS) if (e[key] !== undefined && !(Array.isArray(e[key]) && (e[key] as unknown[]).every(isRecord))) p.push(`${key} 要是 { ... } 的陣列`)
   return p
 }
 
@@ -310,6 +315,18 @@ export interface DirectorState {
    * 導演自己不讀它，只在改寫 state.ext.director 時原樣帶著走（整份是一個 ext 變更，不帶就等於把事件視窗關掉）。
    */
   open?: Record<string, unknown>
+  /**
+   * 「長出來」的事件（效果 event_seed；W42）：那件事件下一次它的觸發點出現時直接放行（略過範圍的機率與冷卻、通知的每回合上限），放行一次就拿掉。
+   * 不過期；沒有的時候沒有這個欄位（沒人用 event_seed 的存檔和以前逐位元組一樣）。
+   */
+  seeded?: Seeded[]
+}
+
+/** 一筆「長出來」的事件。 */
+export interface Seeded {
+  id: string
+  /** 什麼時候長出來的（總分鐘） */
+  since: number
 }
 
 export const emptyDirector = (): DirectorState => ({ scopes: {}, seen: {}, recent: [], deferred: [], notices: [], city: { day: 0, blocking: 0 }, turn: { key: '', blocking: 0, notices: 0 } })
@@ -331,9 +348,16 @@ export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
   if (isRecord(r.city) && isSafeInt(r.city.day) && isSafeInt(r.city.blocking)) out.city = { day: r.city.day, blocking: r.city.blocking }
   if (isRecord(r.turn) && typeof r.turn.key === 'string' && isSafeInt(r.turn.blocking) && isSafeInt(r.turn.notices)) out.turn = { key: r.turn.key, blocking: r.turn.blocking, notices: r.turn.notices }
   if (isRecord(r.open)) out.open = clone(r.open)
+  if (Array.isArray(r.seeded)) {
+    const rows = r.seeded.filter((x): x is Seeded => isRecord(x) && isText(x.id) && isSafeInt(x.since)).map((x) => ({ id: x.id, since: x.since }))
+    if (rows.length > 0) out.seeded = rows
+  }
   if (isRecord(r.in_commission) && isText(r.in_commission.id) && isTextList(r.in_commission.events)) out.in_commission = { id: r.in_commission.id, events: [...r.in_commission.events] }
   return out
 }
+
+/** 現在「長出來」等著的事件（效果 event_seed 記的）。 */
+export const seededOf = (state: Pick<GameState, 'ext'>): Seeded[] => (directorOf(state).seeded ?? []).map((x) => ({ ...x }))
 
 /** 這個範圍在這一天放行了幾件。 */
 export const scopeCountToday = (d: DirectorState, scope: string, day: number): number => (d.scopes[scope]?.day === day ? d.scopes[scope]!.count : 0)
@@ -378,6 +402,8 @@ export interface EligibleOpts {
   at?: GameTime
   /** 不抽的事件 id（已經排在延後或通知佇列裡的） */
   exclude?: ReadonlySet<string>
+  /** 資料以外的候選（掛點 director.pool 的回答換成的事件；M6-director-seams）：和資料裡的事件過同一條篩選 */
+  extra?: readonly EventEntry[]
 }
 
 /** 這一次觸發，這個範圍的候選事件：scope 與觸發點對得上，過了內容篩選、不重複天數、where、when、requires。 */
@@ -389,7 +415,8 @@ export function eligibleEvents(k: Kernel, state: GameState, scope: Scope, point:
   // 同一件委託不重複：現在進行中的委託（活動 commission 的 id）這一趟已經放行過的事件
   const commission = scope.unique_in_commission ? k.activity.active(state).find((a) => a.kind === 'commission')?.id : undefined
   const done = commission !== undefined && d.in_commission?.id === commission ? d.in_commission.events : []
-  return k.content.list<EventEntry>(EVENT_KIND).filter((e) => {
+  const all = o.extra && o.extra.length > 0 ? [...k.content.list<EventEntry>(EVENT_KIND), ...o.extra] : k.content.list<EventEntry>(EVENT_KIND)
+  return all.filter((e) => {
     if (e.scope !== scope.id || !(e.triggers.includes(point) || (as !== undefined && e.triggers.includes(as)))) return false
     if (done.includes(e.id)) return false
     if (o.exclude?.has(e.id)) return false
@@ -429,7 +456,8 @@ export function directorProblems(k: Kernel): string[] {
     const scope = k.content.get<ScopeEntry>(SCOPE_KIND, e.scope)
     if (!scope) p.push(`event/${e.id}：scope ${e.scope} 查不到（沒有這個範圍）`)
     else for (const t of e.triggers) if (scope.triggers[t] === undefined) p.push(`event/${e.id}：觸發點 ${t} 不在範圍 ${e.scope} 的表裡（那個範圍的觸發點：${Object.keys(scope.triggers).join('、') || '沒有'}）`)
-    if (e.blocking === false && e.effects !== undefined) p.push(...k.effects.validate(e.effects, ctx, 'effects').map((m) => `event/${e.id}：${m}`))
+    if (e.blocking === false && e.effects !== undefined) p.push(...k.effects.validate(dropIdleSeams(k, e.effects), ctx, 'effects').map((m) => `event/${e.id}：${m}`))
+    if (e.blocking === false) p.push(...seamProblems(k, e as unknown as Record<string, unknown>, '', ctx).map((m) => `event/${e.id}：${m}`))
     p.push(...runBodyChecks(k, e, 'ready').map((m) => `event/${e.id}：${m}`))
   }
   return p

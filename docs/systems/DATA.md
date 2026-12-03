@@ -79,7 +79,7 @@
 | `sweetheart` | 甜心食品 | 甜心食品 | 企業 |
 | `honey` | 蜜糖會 | 蜜糖會 | 街頭 |
 | `rouge` | 胭脂堂 | 胭脂堂 | 街頭 |
-| `chrome` | 鉻娘子 | 鉻娘子 | 街頭 |
+| `chrome` | 無宿眾 | 無宿眾 | 街頭 |
 | `tokko` | 特攻姬 | 特攻姬 | 街頭 |
 | `nora` | 野良 | 野良 | 街頭 |
 | `whisper` | 牆語者 | 牆語者 | 街頭 |
@@ -203,7 +203,7 @@
 | `npc_fluid` | 都可以 | Fluid |
 | `npc_contour` | Miss 七月 | Contour |
 | `npc_unit` | 零七 | Unit Companion |
-| `npc_servo` | 嘶—— | Servo |
+| `npc_servo` | 鏘！ | Servo |
 | `npc_persona` | Ａ子 | Persona Studio |
 | `npc_triage` | 下一位 | Triage Care |
 | `npc_zenith` | 小仙 | Zenith |

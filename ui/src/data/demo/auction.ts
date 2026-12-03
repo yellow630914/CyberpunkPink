@@ -25,7 +25,7 @@ const auction_house: Rec[] = [{
 
 const lot = (id: string, kind: string, o: Rec): Rec => ({ id, kind, ...o })
 const auction_lot: Rec[] = [
-  lot('al_barrel_ember', 'part', { part: 'pt_barrel_ember', desc: '鉻娘子的槍管，打磨得很乾淨。' }),
+  lot('al_barrel_ember', 'part', { part: 'pt_barrel_ember', desc: '無宿眾的槍管，打磨得很乾淨。' }),
   lot('al_actuator_hi', 'part', { part: 'pt_actuator_hi', desc: '重型的致動器，原廠的包裝還在。' }),
   lot('al_arm', 'cyberware', { blueprint: 'bp_arm', desc: '義臂「鐵匠」的原廠組合。' }),
   lot('al_accel', 'cyberware', { blueprint: 'bp_accel', desc: '反射加速器，附一張保養紀錄。' }),

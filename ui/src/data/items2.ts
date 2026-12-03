@@ -32,7 +32,7 @@ export const EXTRA_ITEMS: ItemDef[] = [
     cyber: { part: 'armL', invasive: '侵入', sink: 6, material: '皆', effect: '義臂：力量 +2、速度 +1；內藏槽 1' }, note: '自己組的；裝到身上要在診所。' },
 
   // ---- 調校（LEWD_SYSTEM 第 4 節）：裝在橋的調校槽裡的韌體設定檔，在調校診所裝卸 ----
-  { id: 'tu_pain', name: '調校「痛覺轉譯」', kind: 'cyberware', type: '調校', grade: 2, brand: '鉻娘子改', l2: 'ic-cw_bridge', price: 900, weight: 0, legality: '許可', trade: '電子',
+  { id: 'tu_pain', name: '調校「痛覺轉譯」', kind: 'cyberware', type: '調校', grade: 2, brand: '無宿改', l2: 'ic-cw_bridge', price: 900, weight: 0, legality: '許可', trade: '電子',
     cyber: { part: 'bridge', invasive: '表層', sink: 1, material: '機', effect: '受到的生命值傷害有 20% 改成感載；代價：重傷時更容易過載' } },
   { id: 'tu_spot', name: '調校「聚光」', kind: 'cyberware', type: '調校', grade: 2, brand: '萬華鏡', l2: 'ic-cw_bridge', price: 1200, weight: 0, legality: '自由', trade: '電子',
     cyber: { part: 'bridge', invasive: '表層', sink: 1, material: '機', effect: '被注視時檢定 +2；代價：沒人看的時候定力 −2，豔名成長加倍' } },

@@ -111,7 +111,7 @@
   },
   {
     "id": "enc_base_g4_normal",
-    "name": "基準遭遇：鉻娘子（IV 級）",
+    "name": "基準遭遇：無宿眾（IV 級）",
     "grade": 4,
     "kind": "normal",
     "cover": "medium",
@@ -155,7 +155,7 @@
   },
   {
     "id": "enc_base_g5_normal",
-    "name": "基準遭遇：鉻娘子（V 級）",
+    "name": "基準遭遇：無宿眾（V 級）",
     "grade": 5,
     "kind": "normal",
     "cover": "medium",
@@ -177,7 +177,7 @@
   },
   {
     "id": "enc_base_g5_boss",
-    "name": "基準首領戰：鉻娘子（V 級）",
+    "name": "基準首領戰：無宿眾（V 級）",
     "grade": 5,
     "kind": "boss",
     "cover": "medium",

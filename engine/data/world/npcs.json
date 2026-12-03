@@ -445,7 +445,7 @@
   },
   {
     "id": "npc_servo",
-    "name": "嘶——",
+    "name": "鏘！",
     "rogue_ai": true,
     "product": "Servo"
   },
