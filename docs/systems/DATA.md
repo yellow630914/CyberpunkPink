@@ -958,7 +958,6 @@
 | `series` | 系列的 id（暫定）：同型號的二到三級是一個系列，升級找下一級用；沒寫是骨架 id 去掉尾巴的 `_級數` |
 | `stock` | 出廠的武器 id |
 
-存檔裡的每一具機甲有一個 `where`（在哪裡：背著、載具、車庫、整備坑、`seized` 等）。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 可以改 `where`、`seized`、`core`（臨檢的 `seize` 變更就是用它）。
 
 機甲武器（ITEMS 14.4 節）是內容種類 `mech_weapon`，一件一筆（暫定，M6-mech）：
 
@@ -979,7 +978,7 @@
 
 存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
 
-**存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方接手**待補**，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）。`where` 收 `carried`、`vehicle`、`garage`、`yard`。壞掉的存檔資料讀的時候略過，不丟錯。
+**存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方啟動時擲 d6，1 的話機師的下一個回合由 AI 接手，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）。`where` 收 `carried`、`vehicle`、`garage`、`yard`、`seized`。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是這一次掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上，讀檔檢查擋「有 `seized` 位置卻沒有 `seized` 欄位、或還有 `core`」）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 的可改欄位多 `seized`（臨檢的 `seize` 變更就是用它改寫存檔）。壞掉的存檔資料讀的時候略過，不丟錯。
 - **效果**：`mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }` 寫一具機甲進存檔（落腳預設 `yard`、大修過、耐久滿、武器照骨架的 `stock`）；`mech_strip { who? }` 戰敗拆走一件掛點武器。兩個都是內建用，`ai: false`（不給 AI 與玩家）。
 - **變更**：`mech.put`（整筆寫入）、`mech.patch`（改欄位；不能改 `id`、`since`、`pilot`）。
 - **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。
