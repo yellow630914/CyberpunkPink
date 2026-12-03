@@ -482,6 +482,7 @@
 - 2026-12-03｜實作同步（M6-construct，暫定）：7.3 構裝體列補 `repair_coef`、`traits`、載入不必填、`wrecked` 存在甲板狀態、設施 `construct_shop`、規則表 `netcombat_rule.body`／`deck_rule.body_repair`
 - 2026-12-03｜實作同步（M6-mech-counter，暫定）：7.5 快駭欄位加 `mech_firewall`、機甲快駭效果名 `hack.mech_link`／`mech_lock`／`mech_push`、四個戰鬥狀態；9.1 連動加 `mech_stand_down: true`（放在連動本身）、開戰帶的連動是開地圖那刻拿到的。
 - 2026-12-03｜實作同步（M6-mech-own，暫定）：7.6 節 `mech_rule` 補 `pilot_path`、`formation`、`formation_name`；補存檔 `MechUnit`（`broken`、`unique`、`echo`、`since`、`core`、id `m<seq>`、核心 `core_<seq>`）、效果 `mech_grant`、`mech_strip`（`ai: false`）、變更 `mech.put`、`mech.patch`、報告 `mech.take`、`mech.stow`、`mech.unstow`。
+- 2026-12-03｜實作同步（M6-quest，暫定；EVENTS 2.2、content/QUESTS 開頭共用寫法跟著改）：14.5 補 `hours`→`hour_range { from, to }`（[from,to)、跨午夜拆兩段、起迄相同是錯誤）、條件 `quest`（沒寫 status＝開過就算、ending 要完成且是那個結局）、`rep` 階換算（階表 0／15／35／55／75／90，min→下限、max→下一階下限−1、max 5 無上限、`story_rule.rep_tiers` 可改）、`city_event` 條件欄位名 `event`、`tendency` 三級對照；14.6 補效果位置參數表（多寫是錯誤、少寫用預設、只能寫物件的一組）；14.7 前綴 16 個（`lg_` 只當旗標）、`story_rule.prefixes` 內建加資料同前綴取資料、`end_`／`lg_` 不算別條線前綴；14.8 `counters` 效果不顯示白話、起始值非 0 開新遊戲寫入、讀檔重新夾值並發探針警告；14.10 `ext.quest` 多 `skipped`、`posted`、`seq`、孤兒兩種粒度；14.11 `boardPosts` 的 since 讀 posted（每天 08:00 更新）、有 block 只比街區、`place` 的形狀；14.12 載入檢查分 load／ready 兩段、complete 走不到是錯誤、任務點開不了是警告、推超過一半的讀法、`at` 的 site／area／固定子網等 M6-sites；QUESTS 開頭補 counters 單次 ≤ 2 且非 0、可重複事件不帶 counters、帶 npc 的敵人要寫替身、傳奇線不寫 exclusive／missable／deadline／repeatable、variants 只查格式。
 
 ### BALANCE.md
 
