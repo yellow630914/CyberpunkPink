@@ -281,3 +281,4 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - 收尾要使用者定：契約規矩指定服裝要不要補抗拒流程（設計書原寫「抗拒成功就不鎖、強制才鎖」，實作一律鎖）。
 - M6-ui-garage 留：(a) mech 給 UI 的入口：`refitPreview`、`refitChoices`、換骨架候選、匯出 `RepairColumn`／`GarageSlot`／`RouteView`／`BuyOpts` 型別——小工單（cpp-feature，features/mech）；(b) 載具沒有引擎功能，買賣價、二手 ×0.65、拖車與修理費、`Math.random` 擲骰全在 ui（舊系統搬來）——收尾前由 cpp-architect 開載具工單或定為 M7；(c)「出發前」檢查沒接進委託召集／戰鬥前準備畫面。
 - M6-partner-work 留：(a) director 的 cast 讀觸發點 `where.with`（多一種 spec `{trigger:'with'}`）——建議做，收尾前 cpp-architect 小單；(b) job 層的「他的身分」條件（性別、need）現無欄位，未發明 `requires`——使用者裁決；(c) `style`／`tendency_tag` 沒有 `describe`；(d) home 的店內班帶夥伴（`workShift` 的 `with`）與「店長／派工不能同時陪班」——home 小單；(e) `engine/data/rules` 補 `partner_affinity: 40`——併 M6-data-rules；(f) 成人打工第三階段風格 id「畫報系」未定，測試暫用 `pictorial`。
+- ui-garage 設計書同步留 ⚠（使用者裁決）：(1) 大修／升級畫面原規格要列零件清單（背包有的打勾），實作只列錢、時間、DC、殘件數；(2) 器靈訂閱與下週一應付額，整備畫面不顯示，文件改成「帳單裡逐項列」，帳單對話框是否顯示待查。
