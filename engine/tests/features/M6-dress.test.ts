@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentPack, Feature, ItemStack, Report, ReportDraft } from '../../src'
-import { ActionBlocked, ContentError, effectCtx, toMinutes } from '../../src'
+import { ActionBlocked, ContentError, effectCtx } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { chooseOption, directorFeature, eventRunFeature, openEventOf } from '../../src/features/director'
 import { arrive, worldFeature } from '../../src/features/world'
@@ -128,7 +128,6 @@ const worn = (g: G, actor = 'pc') => gearOf(g.state, actor).worn as Rec
 const acc = (g: G, actor = 'pc') => gearOf(g.state, actor).acc as Rec
 const wear = (g: G, uid: string) => g.commit(equip(g.k, g.state, 'pc', uid))
 const start = (g: G, uids: string[] = ['u_shirt', 'u_skirt']) => uids.forEach((u) => wear(g, u))
-const lines = (reports: Report[]) => reports.map((r) => r.outcome.summary).join('')
 const reasonOf = (fn: () => unknown): string => {
   try {
     fn()
@@ -853,7 +852,7 @@ describe('打工的制服', () => {
     return game as unknown as G
   }
   const go = (g: G, job: string, hours = 4): Report[] => g.commit(shift(g.k, g.state, job, hours))
-  const actionsOf = (rs: Report[]): string[] => rs.map((r) => r.action)
+  const actionsOf = (rs: Report[]): string[] => rs.map((r) => r.action as string)
 
   it('own：條件不成立那一份灰掉，原因寫 text；穿上櫻町系的衣服就放行；沒寫 text 用條件自己的那一句', () => {
     const g = wrig()
@@ -941,7 +940,7 @@ describe('打工的制服', () => {
 
 describe('契約的規矩：要求（wearing）只是條件，指定（dress）鎖到契約結束', () => {
   const WHITE: Rec = { kind: 'person', name: '白衣', npc: 'npc_white', place: { district: 'd_hive', block: 'b_street', facility: 'F1' } }
-  const MAID_RULE: Rec = { kind: 'dress', value: 'maid', dress: { items: [{ item: 'bp_uni' }] } }
+  const MAID_RULE = { kind: 'dress' as const, value: 'maid', dress: { items: [{ item: 'bp_uni' }] } }
   const BRIDGE = { sensitivity: 30, tolerance: 30, craving: 30, docility: 40 }
   const npcA = (): Actor => makeActor({ id: 'npc_a', name: '阿晴', role: 'npc', age: 26, ext: { bridge: { ...BRIDGE }, gear: { worn: { upper: 'u_a' }, acc: {}, carry: {}, quick: [], coat: 'open' } } })
   const fakes: Feature[] = [

@@ -1400,3 +1400,20 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1224 | **藏貨 L**：`give` 或 `table`（照權重擲一次，同存檔同結果）；翻過的灰掉「已經翻過了。」、再點丟 `ActionBlocked`；觸發點 `open`、`enter_floor`、`rest` 的 `where` 都是 `{ place: 'area', area, district, floor }` | SITES 第 11 節；EVENTS 3.1 | `M6-areas`「藏貨 L」「進去、走樓梯」 |
 | 1225 | **安全點 R 只有短休**：列「短休」不列「睡一覺」；時間 `rest_minutes`（預設 30）加 `restDone('breath')` 的變更與觸發點 `rest` | W109 | `M6-areas`「安全點 R：短休」 |
 | 1226 | **沒有任何 `area` 內容時 sites 與要地照常**：`director.move` 的 area 沒人接（載入擋下的句子不變）、街上沒有「進入」、M6-sites 的測試照過；區的載入檢查分格式與內容兩段，`area` 不是 overridable；在區裡存檔再讀原樣、同種子同操作狀態一樣 | M6-plan；W108 | `M6-areas`「事件 move」「載入檢查」「areaView 與存檔」；`M6-sites` |
+
+## M6-dress（dev/work/M6-dress.md；EVENTS 2.2.1、2.4.2 節；EQUIPMENT 第 2、5、10 節；DOWNTIME 4.1c；LEWD_SYSTEM 7.4、7.8 節；dev/adr/0021 W53、W54、W87～W89、W92；測試 `engine/tests/features/M6-dress.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1060 | **條件 `wearing` 照看得到的規則**：子句、陣列（全部）、`{ any }`、巢狀；外套扣上時上身與護甲看不到（`empty` 不成立）、`layer: 'worn'` 照樣成立，長外套連下身蓋住、短的不蓋；內衣褲平常看不到；連身類兩格算一件；`max: 0` 是沒穿這一類；`actor` 是 `state.actors` 裡的角色就讀他自己的 gear，不認得的人不成立、說明句是「這個條件現在還判斷不了」；格式不對（不認得的格位、`empty` 沒寫 `slot`、`min` 大於 `max`）載入時擋下，AI 的事件 `requires` 可以寫 `wearing` | EVENTS 2.2.1；EQUIPMENT 第 5 節；W87 | `M6-dress`「wearing：」各條 |
+| 1061 | **`dress` 換上的是借來的，原本穿的只收一次**：原本的進 `ext.gear.stash`（東西還在背包、標成收納）、借來的不進背包（uid 是 `lent#…`）；`strip` 把那一格鎖成空的；`pick` 有符合的挑最高的（成品留在背包）、可指定哪一件；護甲格被換快取格上限跟著降、超出的回背包；重甲與外套互斥、連身類另一格一起收；飾品照樣換、同一個 id 再 `dress` 是換掉不是疊；沒有鎖時 `ext.gear` 上沒有 `locks`、`stash` 欄 | EVENTS 2.4.2；W87、W92 | `M6-dress`「dress：換上、收納、鎖住的格」各條 |
+| 1062 | **鎖住的格與收納的東西不能動**：`equip`、`unequip`、染色（`dyeBlock`）都擋下；賣掉、改造、用由 `itemLockBlock` 回答（trade、craft 還沒接上，見工單「做完了」），原因句就是鎖的 `reason` 或預設句「（要求者）要你穿著這一身，（期限）。」；外套敞開與扣上不鎖；`gear_take` 略過借來的並記一行、收納裡的拿不到；收納的重量照算 | EQUIPMENT 第 2 節；W53 | `M6-dress`「reason 寫了用 reason…」「gear_take：…」「重量：…」 |
+| 1063 | **疊鎖：同一格最新的管**：上面先到期換成下面還在的那道放的、中間先到期抽掉不動畫面、最底的先到期只把收納改記在下面那道；全部沒了才換回原本的；原本那件不見了留空並記一行；`after: keep` 到期借來的進背包、`return` 收回；`undress { all }` 全部一起解 | EVENTS 2.4.2；W88 | `M6-dress`「疊鎖：…」各條 |
+| 1064 | **期限只有一個地方判斷（`report.after`）**：`hours` 看時間（睡覺、快轉照算）、`scene` 等進行中的場景類活動全結束且沒有接著的 `launch` 才到期（套用當下沒有活動就當場到期）、`node`／`quest` 聽 `quest.node`、`quest.end` 拍子（`quest:<線>:<點>` 的 id 也行）、`manual`／`shift`／`contract` 只能 `undress`；`until` 寫陣列時先到的先算 | EVENTS 2.4.2；W88 | `M6-dress`「期限（W88）」各條 |
+| 1065 | **獨佔的活動裡不換衣服**：到期的鎖等獨佔類活動（副本、潛入、場景、內網）結束才換回；拍子先到時記 `done` 標記、活動結束才換；存讀之後標記還在 | W88 | `M6-dress`「在獨佔的活動裡到期…」「存讀之後鎖與收納都在…」 |
+| 1066 | **對象是夥伴（`state.actors`）同一套鎖與收納**：穿的是他自己的格、主角不受影響、`undress` 帶 `actor` 只動他、同一個 id 在不同人身上各自一份；對象只在名單裡（沒有穿著格位）`dress` 整筆落空記一行、不算錯誤 | EVENTS 2.4.2；W92 | `M6-dress`「對象是夥伴…」各條、「對象不在 state.actors 裡…」 |
+| 1067 | **`pc_unwilling` 與 `dress_lock` 只管鎖不管換**：事件帶 `pc_unwilling` 而那個標籤被關掉、或存檔規則 `dress_lock`（`state.ext.gear.dress_lock`，預設開）關掉：只換上、不鎖、不收納；已經鎖著的期限到了照樣換回；有鎖的格不因為關掉而被換 | LEWD_SYSTEM 7.8；W89 | `M6-dress`「pc_unwilling 與 dress_lock」各條 |
+| 1068 | **打工的制服**：`own` 的 `require` 不成立那一份灰掉、原因是 `uniform.text` 或條件自己的句子，成立就放行；`issue` 上班那一班導演開的事件進行中鎖著制服（`work:<打工>`、`until: shift`），事件走完（`work.uniform_off`）換回；這一班沒有事件同一個回合換上又換回不留鎖；沒有人登記事件活動時不穿；事件裡提早 `undress` 之後不再鎖回；`uniform` 的格式與 `items` 查不到載入時擋下 | DOWNTIME 4.1c；W54 | `M6-dress`「打工的制服」各條 |
+| 1069 | **契約的服裝**：規矩 `dress` 的「指定」簽下（或加規矩）就換上並鎖著、id 是 `ct_<規矩的 value>`，到契約結束（解約、期滿、撤掉規矩）才換回（報告 `contract.undress`）；規矩 `wearing` 的「要求」只是條件（`ruleWearingMet`）、不鎖；主角是持約人時對象是被持有的 NPC；`contract_dom` 被關掉不指定；`dress`／`wearing` 寫在別種規矩上擋下 | LEWD_SYSTEM 7.4；W89 | `M6-dress`「契約的規矩：…」各條 |
+| 1070 | **`dress`、`undress` 不給 AI**：`ai: false`，AI 與玩家要的來源整批驗證不過（B022 的對照清單有它們）；資料檢查（查不到的物品、不是格位的 `slot`、沒寫期限、`{ node }` 查不到）整筆拒絕；內容裡 `until: manual` 找不到對應的 `undress`、`until: contract` 不是 `ct_` 開頭的 id，載入時警告 | EVENTS 2.4.2；W46 | `M6-dress`「資料檢查：…」「載入檢查與警告」；`M2-fix-bugs` B022 |
+| 1071 | **存讀與回退**：存讀之後 `locks`、`stash`、`dress_seq` 照舊、期限照樣到；回退一步回到換上之前；`gear.wardrobe` 變更自己擋壞掉的鎖（沒有這個角色、不是格位、格式不對、`dress_seq` 為負） | W87 | `M6-dress`「存讀與回退」各條 |

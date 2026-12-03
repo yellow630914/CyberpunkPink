@@ -51,3 +51,43 @@ M6-quest-run（拍子 `quest.node`／`quest.end`；沒有也能用假報告先�
 ## 完成時回報
 
 改了哪些檔、測試結果、格位與風格 id 的對照表（給總指揮同步進 EQUIPMENT 第 10 節）、contract 的抗拒流程有沒有可以接的、work 與 contract 各改了哪幾行、設計書與實作不一致的地方。
+
+## 做完了（cpp-feature，2026-12-03）
+
+**改的檔**
+- `engine/src/features/gear/`：`model.ts`（`locks`、`stash`、`dress_seq`、借來的衣物 uid）、`wardrobe.ts`（新：格位對照、鎖與收納的算法、疊鎖、`dressView`、`itemLockBlock`）、`wearing.ts`（新：條件 `wearing`）、`dress.ts`（新：效果 `dress`／`undress`、變更 `gear.wardrobe`、`gear.dress_lock`、期限 `report.after`、載入警告）、`equip.ts`、`take.ts`、`dye.ts`、`weight.ts`（鎖與收納的擋與重量）、`index.ts`。
+- `engine/src/features/work/`：`uniform.ts`（新）、`model.ts`（`uniformProblems`，22 行）、`shift.ts`（`jobBlock` 結尾接 `uniformBlock`、`shift()` 開頭接 `issueDress`，約 6 行）、`index.ts`（`turn.end`、`report.after` 兩個掛點與載入檢查，8 行）。
+- `engine/src/features/contract/`：`dress.ts`（新）、`model.ts`（`ContractRule` 多 `dress`、`wearing`，`ruleExtras`，約 14 行）、`plans.ts`（簽約接指定，約 9 行）、`effects.ts`（sign 驗證多 2 行）、`holder.ts`（加規矩接指定、`ruleProblem`，約 16 行）、`index.ts`（`report.after` 多接 `dressOff`，6 行）。
+- 測試與文件：`engine/tests/features/M6-dress.test.ts`（57 條）、`engine/tests/features/M2-fix-bugs.test.ts`（B022 的清單加 `dress`、`undress`）、`dev/invariants.md`（1060～1071）。
+
+**測試**：M6-dress 57/57；gear、work、contract 既有（M1-gear*、M4-gear*、M2-work*、M4-contract*、M5-contract-link、M2-fix-bugs、M4-venues、M4-followups）加分層檢查共 15 檔 473 條全過；`tests/core` 全過（50 檔 1371 條）；`npx tsc --noEmit` 0 錯。
+
+**格位與風格 id 對照（給 EQUIPMENT 第 10 節）**
+| 設計書 id | 引擎的格 |
+|---|---|
+| `head` `face` `upper` `lower` `outer` `armor` `hands` `shoes` `underwear_top` `underwear_bottom` | 同名（`WEAR_SLOTS`） |
+| `neck` | 飾品 `neck` |
+| `legs` | 飾品 `leg`（也收 `leg`） |
+| `misc` | 通用三格 `any1`、`any2`、`any3`（條件是任一、效果是第一格沒鎖的空格） |
+| 風格 id（`sakuramachi` 等） | 沒有風格表；就是設計圖與飾品 `style.tag` 的字串，條件直接比字串（`{ tag, value_min }` 比 `style.value`） |
+
+**contract 的抗拒流程**：只有指令有（`contract.choose`），規矩沒有抗拒的入口，所以指定的服裝一律鎖（主角被約時帶 `pc_unwilling`，被關掉只換不鎖）。要讓規矩可以抗拒，要在 contract 加一條規矩的抗拒流程（需要新的設計，不在這張工單）。
+
+**規格與實作的差異、暫定的讀法**
+1. 外觀的覆寫（W92）：對象只在名單裡（沒有穿著格位）時，依設計書 EVENTS 2.4.2 `dress` 落空記一行；`wearing` 不成立並說判斷不了。工單驗收條件寫的「外觀的覆寫、`wearing { actor, style }` 讀得到」沒有做；兩邊衝突，照設計書。
+2. `dress_lock`：存在 `state.ext.gear.dress_lock`（預設開），用 `dressLockChange` 或變更 `gear.dress_lock` 改；核心的 `SaveRules` 沒動。要進存檔規則得由核心工單搬。
+3. 場景鎖在沒有活動時套用就當場到期；導演在 `turn.end` 才開的接續事件不會延長場景鎖，只有 `report.launch` 串起來的（事件、戰鬥、戰敗）算同一串。
+4. 制服的換回：導演在回合結束才開事件，所以 work 在 `turn.end` 接一份標記報告 `work.shift_end`，事件走完（或沒有事件）再接 `work.uniform_off` 換回。工單寫的「沒有事件在同一份報告換回」只在沒人登記事件活動時才相抵；其餘是同一個回合的第三份報告。順序依賴 work 排在 director 後面安裝。多的可選欄位 `uniform.text`（灰掉時的一句話，例「要穿櫻町系的衣服。」）。
+5. 契約的換回不是在 `endPlan` 一條一條接，而是每份報告之後對帳（`dressOff`）：身上有 `ct_` 的鎖而規矩已經不在了就發 `contract.undress`（涵蓋解約、期滿、還清、撤掉規矩）。
+6. 收納的東西實體還在 `state.inventory`，用 `ext.gear.stash` 標記；借來的衣物用合成 uid `lent#<seq>#<n>#<設計圖>`，借來的飾品寫在 `lock.lent` 的 `acc#<格>#<物品>`。
+
+**工單沒寫但做了**：`itemLockBlock`（收納或鎖住的東西不能染、賣、改，gear 匯出）、`dressView`/`dressPickOptions`/`dressDraft`/`dressPick`/`undressDraft`（給 UI 與玩家挑）、載入警告 `dressWarnings`、`uniform.text`、變更 `gear.wardrobe`、`gear.dress_lock`。
+
+**留給別人接的**
+- trade／craft 要在賣、改造前呼叫 `itemLockBlock`（gear index 已匯出）；核心的 `item` 負數效果（W53）擋不到收納。
+- quest-run 的 outcome 裡 `dress` 要帶 `quest`、`node`（或 id 寫 `quest:<線>:<點>`）；陣列的 `wearing` 要包成 `{ all: [...] }`。沒有拍子的已關閉任務點不會放開 `until: node`。
+- 導演開事件時要把事件的 tags 複製到效果（才有 `pc_unwilling`）。
+- 夥伴離隊時他的 gear 紀錄跟著角色走，鎖不會自動處理（M6-partner-work 要考慮）。
+- 拿走的自己衣物若同時在收納，uid 會懸空（換回時留空並記一行，已處理，但沒有主動清）。
+
+**設計書要跟著改**：EQUIPMENT 第 10 節（上面的對照表）；EVENTS 2.4.2（效果多 `tags`、`quest`、`node`、`asked`；`undress` 帶 `actor`）；DOWNTIME 4.1c（`uniform.text`、報告 `work.shift_end`、`work.uniform_off`）；LEWD_SYSTEM 7.4（規矩欄位 `dress`、`wearing`，鎖 id `ct_<value>`，規矩沒有抗拒流程）。
