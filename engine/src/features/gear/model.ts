@@ -27,6 +27,47 @@ export const GROUP_SLOTS: Record<GearGroup, readonly string[]> = { worn: WEAR_SL
 /** 攜帶格的名字（給玩家看）。 */
 export const CARRY_NAMES: Record<CarrySlot, string> = { main: '主武器', side: '副武器', melee: '近戰' }
 
+/**
+ * 一道鎖的期限（存起來的樣子；效果 dress 的 until 在套用時換成這個）：
+ *   time   { at }  到哪個總分鐘（{ hours: N } 換成 since + N 小時）
+ *   scene  一次觸發（事件、它開的戰鬥、成人場景、接上的戰敗事件）走完
+ *   node   任務點結束（quest 與 node 都沒寫就是「套用那一刻開著的那一點」，由呼叫的人在效果裡寫明）；done 是已經看到那一拍、只等獨佔的活動結束
+ *   quest  任務線結束
+ *   shift、contract、manual  只能由 undress 解除
+ */
+export type LockUntil =
+  | { k: 'time'; at: number }
+  | { k: 'scene' }
+  | { k: 'node'; quest?: string; node: string; done?: true }
+  | { k: 'quest'; quest: string; done?: true }
+  | { k: 'shift' }
+  | { k: 'contract' }
+  | { k: 'manual' }
+
+/**
+ * 一道穿著的鎖（M6-dress；EVENTS 2.4.2）。同一格的疊鎖照 seq，最新的管。
+ * put：這一道在每一格放的東西（成品的 uid、飾品的物品 id，null 是鎖成空的）；lent：其中借來的（不在背包的成品 uid，或 'acc#格#物品 id'）。
+ */
+export interface WardrobeLock {
+  id: string
+  slots: string[]
+  put: Record<string, string | null>
+  by: string
+  reason?: string
+  until: LockUntil[]
+  after: 'return' | 'keep'
+  lent: string[]
+  since: number
+  seq: number
+}
+
+/** 收納：原本穿的（記哪一格、哪一件；東西還在背包裡，只是不能穿、不能賣、不能用，重量照算）。lock 是最先收它的那一道鎖。 */
+export interface StashEntry {
+  slot: string
+  item: string
+  lock: string
+}
+
 export interface Gear {
   worn: Partial<Record<WearSlot, string>>
   acc: Partial<Record<AccessorySlot, string>>
@@ -35,6 +76,12 @@ export interface Gear {
   coat: 'open' | 'closed'
   /** 內海化身的 SKIN 染過的顏色（SKIN 的 id → 顏色；SKIN 是沒有實例資料的疊，顏色記在人身上；M4 收尾修正批）。沒染過的 SKIN 沒有這一筆 */
   skin_dye?: Record<string, { primary_color?: string; secondary_color?: string }>
+  /** 被要求穿的鎖（沒有就沒有這個欄位；M6-dress） */
+  locks?: WardrobeLock[]
+  /** 收納（沒有就沒有這個欄位） */
+  stash?: StashEntry[]
+  /** 鎖的流水號（只增不減；疊鎖的先後與借來的衣物的 uid 用） */
+  dress_seq?: number
 }
 
 export function emptyGear(): Gear {
@@ -65,7 +112,73 @@ export function gearFromRaw(raw: unknown): Gear {
     }
     if (Object.keys(out).length > 0) g.skin_dye = out
   }
+  const locks = readLocks(raw.locks)
+  if (locks.length > 0) g.locks = locks
+  const stash = readStash(raw.stash)
+  if (stash.length > 0) g.stash = stash
+  if (Number.isSafeInteger(raw.dress_seq) && (raw.dress_seq as number) > 0) g.dress_seq = raw.dress_seq as number
   return g
+}
+
+const isStr = (v: unknown): v is string => typeof v === 'string' && v.length > 0
+
+function readUntil(v: unknown): LockUntil | null {
+  if (!isRecord(v)) return null
+  switch (v.k) {
+    case 'time': return typeof v.at === 'number' && Number.isFinite(v.at) ? { k: 'time', at: v.at } : null
+    case 'scene': case 'shift': case 'contract': case 'manual': return { k: v.k }
+    case 'node': return isStr(v.node) ? { k: 'node', ...(isStr(v.quest) ? { quest: v.quest } : {}), node: v.node, ...(v.done === true ? { done: true as const } : {}) } : null
+    case 'quest': return isStr(v.quest) ? { k: 'quest', quest: v.quest, ...(v.done === true ? { done: true as const } : {}) } : null
+    default: return null
+  }
+}
+
+function readLocks(raw: unknown): WardrobeLock[] {
+  if (!Array.isArray(raw)) return []
+  const out: WardrobeLock[] = []
+  for (const l of raw) {
+    if (!isRecord(l) || !isStr(l.id) || !Array.isArray(l.slots) || !isRecord(l.put) || !isStr(l.by)) continue
+    const slots = l.slots.filter(isStr)
+    const put: Record<string, string | null> = {}
+    for (const s of slots) put[s] = isStr(l.put[s]) ? (l.put[s] as string) : null
+    const until = Array.isArray(l.until) ? l.until.map(readUntil).filter((u): u is LockUntil => u !== null) : []
+    out.push({
+      id: l.id, slots, put, by: l.by, ...(isStr(l.reason) ? { reason: l.reason } : {}), until: until.length > 0 ? until : [{ k: 'manual' }],
+      after: l.after === 'keep' ? 'keep' : 'return', lent: Array.isArray(l.lent) ? l.lent.filter(isStr) : [],
+      since: typeof l.since === 'number' && Number.isFinite(l.since) ? l.since : 0, seq: Number.isSafeInteger(l.seq) ? (l.seq as number) : 0,
+    })
+  }
+  return out.sort((a, b) => a.seq - b.seq)
+}
+
+function readStash(raw: unknown): StashEntry[] {
+  if (!Array.isArray(raw)) return []
+  return raw.filter((e): e is Record<string, unknown> => isRecord(e) && isStr(e.slot) && isStr(e.item) && isStr(e.lock)).map((e) => ({ slot: e.slot as string, item: e.item as string, lock: e.lock as string }))
+}
+
+// ---- 借來的衣物（M6-dress）：事件提供、不在背包的成品。uid 是 lent#流水號#序號#設計圖 id；讀的時候從 uid 還原成一疊（沒有零件、沒有染色） ----
+
+export const LENT_PREFIX = 'lent#'
+/** 借來的飾品在 lent 清單裡的寫法：acc#格#物品 id。 */
+export const LENT_ACC_PREFIX = 'acc#'
+
+export const lentUid = (seq: number, n: number, blueprint: string): string => `${LENT_PREFIX}${seq}#${n}#${blueprint}`
+export const isLentUid = (uid: string): boolean => uid.startsWith(LENT_PREFIX)
+
+/** 借來的那一件還原成一疊（不在背包）；不是借來的 uid 是 undefined。 */
+export function lentStack(uid: string): ItemStack | undefined {
+  if (!isLentUid(uid)) return undefined
+  const rest = uid.slice(LENT_PREFIX.length)
+  const a = rest.indexOf('#')
+  const b = a < 0 ? -1 : rest.indexOf('#', a + 1)
+  if (b < 0) return undefined
+  const id = rest.slice(b + 1)
+  return id ? { id, qty: 1, data: { uid } } : undefined
+}
+
+/** 背包裡的成品，找不到再看是不是借來的。身上穿著的東西都經這個找。 */
+export function wornStack(state: Pick<GameState, 'inventory'>, uid: string): ItemStack | undefined {
+  return stackOf(state, uid) ?? lentStack(uid)
 }
 
 /** 一個角色身上的四層。沒穿過東西的人是空的；回傳的是複本，改它不會改到狀態。 */
@@ -118,7 +231,7 @@ export function wornPieces(k: Kernel, state: GameState, gear: Gear): WornPiece[]
       have.slots.push(slot)
       continue
     }
-    const stack = stackOf(state, uid)
+    const stack = wornStack(state, uid)
     const bp = blueprintOf(k, stack)
     if (stack && bp?.kind === 'armor') out.set(uid, { uid, stack, bp, slots: [slot] })
   }
