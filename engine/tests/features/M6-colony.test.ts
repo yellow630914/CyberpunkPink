@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, GameState, GridUse, Origin, ReportDraft, SheetDef } from '../../src'
-import { ActionBlocked, ContentError, NET_LEGEND, gridView, markersInLayout, openMap, placeMatch, placeOf, placeProblems, validateState } from '../../src'
+import { ContentError, NET_LEGEND, gridView, markersInLayout, openMap, placeMatch, placeOf, placeProblems, validateState } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import {
   CLOSED_TODAY, COLONY_ALLOW, DEFAULT_COLONY_RULES, NOT_YET, NO_ROAD, colonyFeature, colonyRules, colonyView, doorStatus, enterBlock, leaveDraft, readColony, readVisit, routeDraft, routesOf,
