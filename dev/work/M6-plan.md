@@ -208,3 +208,9 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - channel 編制候選人清單（ui 自己組 candidates）；dye 染色報價函式；hostilityView 有期限下限的剩餘天數；episodePreview.events。
 - prepOf 的 pr_generic 備用句改由引擎給。
 - （M6-ui-mech 回報）hullPartPick 的選項加 `hint.desc` 效果說明；機甲行動專屬圖示（目前借圖）；Game 給唯讀 battleView 入口（ui 自建 BattleRun 呼叫 mechView）。
+
+### 總指揮補充（M6-mech-own 回報後，2026-12-03）
+- 核心缺口一：己方殘響接手要 `turn.control` 多一個「AI 替他打一般敵我」的出口；現在 `echo` 只存檔、不加 `echo_takeover`。排給架構師（可併進 M6-director-seams 或 M6-smoke 前的核心小單）。
+- 核心缺口二：臨檢沒收機甲要有接縫改寫 `mech.patch`（現在開 `item -1` 套不上，機甲維持 `carried`）。同上排給架構師。
+- 載具：summons 叫車記號 `u.uses['vehicle.call']`、條件 `has_vehicle` 目前沒有寫入者／註冊者，載具功能做時接上。
+- 待設計定奪：夥伴的無人機連結量上限是否改看機師路數的階（現在看 `skills.sync`）。

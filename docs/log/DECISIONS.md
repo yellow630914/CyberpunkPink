@@ -82,6 +82,7 @@
 
 ### COMBAT_SYSTEM.md
 
+- 2026-12-03｜實作同步（M6-core-seams）：9.4 節第 5 項補「窄」的標法（`battle_mode.narrow`、`origin.ext.narrow`）；暫定。
 - 2026-11-20｜1.1 節的節奏照 BALANCE 第 2 節夾值：一下 13（V 級 28）、雜兵 45、主角挨雜兵約 10 下、精英約 7 下、首領約 4 下；位階的傷害倍率
 - 2026-11-20｜新增槍管的等級骰（III +1、IV +2、V +3），不算份量
 - 2026-11-20｜瞄準與連射從基本行動拿掉，改成槍手的技能；狙擊槍的一槍包含瞄準（3 點），輕機槍有掃射；敵人保留自己的瞄準與連射
@@ -160,6 +161,7 @@
 
 ### CYBERSPACE.md
 
+- 2026-12-03｜實作同步（M6-core-seams，W56）：8.1 節補 `sink.before` 的倍率與上限寫法（`sink_resist` → `block` → `ceil(v × mult)` → `min(v, cap)`）；暫定。
 - 2026-12-03｜實作同步（M6-fix-carry，W90）：3.2、4.1 化身的詞條只在 `avatar: true` 的設施（SKIN 店）改，原因句「化身的樣子要到 SKIN 店改。」；自由描述隨時可改；建角不受限。暫定。
 - 2026-11-20｜迷宮館租比賽甲板給訪客；三層加選用的延長賽
 - 2026-11-20｜企業環礁：主要八家各一座島，前台九塊（含貞網局的派出所）；甜心食品只有生成的前台
@@ -441,6 +443,7 @@
 
 ### DATA.md
 
+- 2026-12-03｜實作同步（M6-core-seams）：14.8 `story_counter` 變更多 `min`、`max`、不顯示在報告卡；14.4 `block` 的 `facility` 是街區 facilities 的鍵；`site`、`area`、固定子網標「暫定：引擎還沒有，載入時會擋（待使用者裁決）」；第 10 節 `sink.before` 的倍率與上限、網內地圖種類多 `evergleam`；`battle_mode` 多 `narrow`；暫定。
 - 2026-12-03｜實作同步（M6-fix-carry）：設施種類 `avatar`、`channel_rule.overdraw`、媒體狀態 `placed[]`；暫定。
 - 2026-12-03｜第 4 節補穿著條件 `wearing` 與效果 `dress`、`undress` 的格式、存檔的 `wardrobe_locks` 與 `wardrobe_stash`；14.4 節任務點加選填 `dress`，14.5 節條件表加 `wearing`（暫定，M6）
 

@@ -969,6 +969,8 @@
 
 機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。數字都暫定。
 
+戰場的內容種類 `battle_mode` 多一個選填布林欄位 `narrow`（暫定，M6-core-seams）：`true` 是窄的戰場，機甲進不來（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.4 節第 5 項）；核心不讀，由機甲那一層讀。沒寫是不窄。一場一場另外標的寫在開打的 `origin.ext.narrow`，兩邊任一為真都算窄。
+
 存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
 
 ```json
@@ -1302,6 +1304,9 @@
 | `curtain` | `seat`、`menu`、`stage_heat`、`encore` | 席次（`stand`、`box`、`vip`）；口味單；場熱 0～100；加演開了沒有（8.8 節）；檔期主題寫在 `theme`。會員證與欠款不在這一筆，在存檔的勢力欄 |
 | `evergleam` | `zones`、`depth`、`gate` | 這一趟擲到的園區 id，照順序；現在的層；從哪個群落的門進來（`rel`、`sense`、`body`、`look`，8.9 節）。`theme` 留空，園區就是主題 |
 
+- **網內地圖的種類**（`NET_MAP_KINDS`，暫定，M6-core-seams）：`subnet`、`maze`、`wreck`、`deep`、`evergleam`（永晝園，新增）。`reef` 沒有格子圖，不在內。
+- **`sink.before` 的倍率與上限**（暫定，M6-core-seams，W56）：沉溺增量發掛點 `sink.before` 之後，處理函式可以回 `mult`（倍率）與 `cap`（上限）。結算順序：先 `sink_resist`、`block` 最優先回 0、再 `ceil(v × mult)`（多個來源的 `mult` 相乘）、最後 `min(v, cap)`（多個來源的 `cap` 取最小）；沒有人設時照舊。規則見 [CYBERSPACE](CYBERSPACE.md) 8.1 節。
+
 **區的規則表（`net_region`）的壓力欄位**（M6 擴充；數字暫定；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節「壓力條的種類」）
 
 | 欄位 | 內容 |
@@ -1484,11 +1489,11 @@ QUESTS 的七種開頭，每一種怎麼開：
 
 | `where` | 寫法 | 「到了」的意思 |
 |---|---|---|
-| `block` | `{ where: "block", block: "<街區 id>", facility?: "<設施 id>" }` | 主角站在那個街區（設施上） |
+| `block` | `{ where: "block", block: "<街區 id>", facility?: "<設施 id>" }` | 主角站在那個街區（設施上）。`facility` 是**那個街區 `facilities` 的鍵**（版面上 F 標記的 id），不是設施種類（暫定，M6-core-seams） |
 | `bridge` | `{ where: "bridge", bridge: "<橋接區 id>" }` | 主角在那個橋接區 |
-| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 }` | 進了那個要地（那一層） |
-| `area` | `{ where: "area", area: "<任務區域 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子 |
-| `net` | `{ where: "net", net: "<內海的固定區或固定子網 id>" }` | 主角（化身）在那裡。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去 |
+| `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 }` | 進了那個要地（那一層）。**暫定：引擎還沒有要地，載入時會擋（待使用者裁決）** |
+| `area` | `{ where: "area", area: "<任務區域 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子。**暫定：引擎還沒有任務區域，載入時會擋（待使用者裁決）** |
+| `net` | `{ where: "net", net: "<內海的固定區或固定子網 id>" }` | 主角（化身）在那裡。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。**暫定：引擎只認網內的固定街區，固定子網還沒有，載入時會擋（待使用者裁決）** |
 | `npc` | `{ where: "npc", npc: "<npc id>" }` | 跟著人走：那位 NPC 此刻所在的地方（照她的日子），或她在隊上時任何地方。路線與時段寫在條件的 `hours`／`weekday` 裡，不另寫 |
 
 **動作的欄位**（每一種 `kind` 一組；任務點最多一個動作，「A → B」的寫法拆成兩個任務點，第二點的 `requires` 讀第一點立的旗標）：
@@ -1578,7 +1583,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `min`、`max` | 範圍，整數，`min < max`。內建：`wall` −6～12、`hizakura` −3～3、`contract` −3～3、`truth` 0～6 |
 | `start` | 起始值，在範圍內。內建四個都是 0（使用者 2026-12-03 定案） |
 
-- **存放**：`state.counters["story:<id>"]`，和 `sleeps:<週>` 這類功能的計數器同一個袋子，`story:` 前綴不撞。一般的 `counter` 變更碰到 `story:` 開頭的鍵整筆拒絕；改它只能用效果 `counters`（落成 `story_counter` 變更：`{ id, delta, applied }`，`applied` 是夾值之後實際動的量，回退與讀檔補算用它）。
+- **存放**：`state.counters["story:<id>"]`，和 `sleeps:<週>` 這類功能的計數器同一個袋子，`story:` 前綴不撞。一般的 `counter` 變更碰到 `story:` 開頭的鍵整筆拒絕；改它只能用效果 `counters`（落成 `story_counter` 變更：`{ id, delta, applied, min, max }`，`applied` 是夾值之後實際動的量，回退與讀檔補算用它；套用時 `clamp(舊值 + applied, min, max)`，`min`、`max` 是那一刻的範圍，`applied` 比 `delta` 大、與 `delta` 異號、`min >= max` 都整筆不收。**暫定**，M6-core-seams）。`story_counter` **不顯示在報告卡上**（玩家看不到數字，見下面「遊戲裡不直接顯示數字」）。
 - **夾值**：`新值 = clamp(舊值 + delta, min, max)`。超出的部分直接丟掉，停在邊界；報告記實際動的量，已在邊界時那一筆照記（`applied: 0`），不算錯誤。世界包改範圍之後，讀進來的舊存檔值重新夾一次，並出一條警告。
 - **誰能改**：任務點與結局的 `counters`、內建與世界包的事件、委託副本的結局、戰敗事件（STORY_QUESTS 第 2 節表）。**不能改**：AI（Agent 生成的事件、判定的結果、玩家在「我要做別的」說的結果、文字槽都沒有 `counters` 這個效果，EVENTS 2.4 節的封閉清單不含它，驗證時整筆拒絕，夾值關著也一樣）；`later`、NPC 自己的日子、玩家的介面也不能。
 - **單次的量**（使用者 2026-12-03 定案）：任務點與結局的 `counters` 每個計數器每次 |delta| ≤ 2；傳奇前兩個任務的「最後的調整」選擇 |delta| ≤ 1；**可以重複的事件**（有 `repeat_days` 的）不能帶 `counters`。載入時擋（14.12 節）。
