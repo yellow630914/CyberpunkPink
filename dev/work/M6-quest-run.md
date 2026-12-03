@@ -53,3 +53,31 @@ M6-quest（M6-core-seams 已做完）。
 - 這一張和 M6-sites-core 同一步：核心的 `placeMatch` 在這一步之後會認 `site`（含 `floor`）、`area`、`net` 的固定子網與群落。這一張照常呼叫 `placeMatch`，**不要**把 `site`、`area` 寫死成到不了，也不要自己判斷那幾種；`site`／`area` 的測試不用寫（M6-sites 補）。
 - 格子的「任務：…」：`block`、`bridge` 的任務點只在街區地圖上列（`isStreetMapKind(ctx.map.kind)`；dev/adr/0021 文末 W95：人在要地、委託、網內時 `state.location` 還是門外的街區，不擋的話每一層都會冒出街區的任務）。驗收多一條：開著委託的地圖時，那塊街區的任務點不列。
 - `at.marker`（W94）、`QuestPlace` 的 `site`／`area`／`net`／`floor` 與回報點的標法：M6-sites 補（改 quest 的幾行），這一張不做。
+
+## 做完了（cpp-feature，2026-12-03）
+
+**改的檔**：`engine/src/features/quest/` 的 `run.ts`（新：視窗、活動 `quest`、開／做／離開、`questUses`、交回、tick）、`nodes.ts`（新：任務點編譯、`availability`、`hereMatches`、`playBlock`）、`exclusive.ts`（新）、`deadline.ts`（新）、`views.ts`（日誌的 `deadline`／`missed`、報告點標記、`applyPosted`）、`index.ts`（接上 `installRun`、新匯出、拿掉 M6-quest 的 `time.passed` 掛點）、`model.ts`（`window`、`expired`、`dressed`；`'window'?:` 寫成字串鍵以過分層檢查）；`engine/tests/features/M6-quest-run.test.ts`（新，62 條）；`engine/tests/features/M6-quest.test.ts` 一處期望（`start_quest` 之後 `nodes` 是 `{ n1: 'open' }`：tick 的「第一次被看到」本來就是規格）；dev/invariants.md 970～984。
+
+**測試**：M6-quest-run 62/62；M6-quest 73/73；分層檢查 29/29；M1-picks 過（沒有新圖示）；`npx tsc --noEmit` 0 錯。全套的紅燈都是 M6-plan「已知紅燈」裡的（invariants-doc 編號、repro m5-*、M2／M5-data-rules、scout 逾時），沒有新增。
+
+**設計**
+- 一份報告一份草稿：`ext.quest` 的變更整份換掉，所以 tick（`report.after`，order −10）把第一次看到、互斥關點、期限、整條線停住、牆報合成一個變更；同一份報告之後別人接的 `start_quest` 排在後面、以它為準。M6-quest 的 `time.passed` 掛點併進 tick（用 `report.time` 與 `dailyCrossings`）。
+- 一次結算在複製的狀態上依序套用（`Run`），後面的步驟看得到前面的結果。
+- 視窗 `wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`（惰性自癒，不需要掛 rewind）。
+- `netfight`：灰掉（`NO_NETFIGHT`）。`variants` 的委託灰掉（`NOT_YET`，M6-legend）。
+
+**回報（工單要的）**
+- `netfight` 沒有入口：netcombat 沒有「由活動單獨開一場內海戰」的 `launch` 入口。需要的介面：一個 `battle`（mode `net`）可以由別的功能 `launch` 的做法（起點、`setup` 的格式、打完交回 `activity.end kind battle` 的 origin），規格出處 dev/adr/0021 W25、DATA 14.4。
+- `placeMatch` 對不到的 `at`：`npc`（核心不認，由 quest 用 `npc_here`／在隊上比）；`marker`（由回答 `usesOf` 的人自己比，W94；本張未做，M6-sites）。`site`、`area`、`net` 照 `placeMatch`；載入檢查在沒有要地內容時查不到 id（正常）。
+- DATA 14.4 要補：任務點的 `text`（一句話，W36）、`grade`（`combat`／`netfight` 的等級，沒寫看任務點的 `grade`）、選項的 `text`；commission 的 `launch` setup 鍵是 `{ def }`（工單寫 `{ id }`，以委託活動實際讀的 `def` 為準）。
+
+**規格問題**
+1. `combat.defeat` 的載入檢查（`check.ts` 第 171 行，M6-quest）查的是內容種類 `event`，但戰敗那邊（`defeat/choose.ts` 的 `originEventOf`）讀 `origin.ext.defeat_event` 當戰敗事件（`defeat_event` 種類）。兩邊都裝時，寫了 `combat.defeat` 的點載入就會報「查不到戰敗事件」。要改檢查查哪一種，是 M6-quest 的檔，沒動。
+2. `combat.map` 沒有戰鬥開場的消費者，只存在 `origin.ext.map`。
+3. `alt` 結果沒有定義語意，不執行（`closed.why: 'failed'` 也沒有觸發點）。
+4. `extra` 在成功與失敗兩支都套（工單只寫「結算完之後」）。
+5. 效果 `counters` 的白話是空字串，結果列表略過。
+
+**設計書要跟著改**：DATA 14.4（上面三個欄位、`def`、`alt`）；14.10（`window`、`expired`、`dressed`、`clocks['city:<點>']`）；14.11（日誌 `open[].deadline`、`missed`；報告點標記）；格子的項目 id `quest.open:<線>:<點>`；報告的 action 與 tag（見不變式 974）；停住的原因規則（期限關的是 `expired`，其餘 `missed`）；重試規則；tick 取代 `time.passed`。內容書：任務點可寫 `text`、`combat.grade`；`combat.defeat` 要同時是 `event` 種類的 id（見規格問題 1）。M6-dress 的期限讀 `quest.node`／`quest.end` 的 `until: 'node'`。
+
+**留給後續工單**：M6-sites（`at.marker`、site／area／net 的標記與 `QuestPlace` 欄位）、M6-legend（`variants`）、M6-quest-start（七種開頭、`acceptPost`）、UI 的視窗畫面、`netfight` 入口。
