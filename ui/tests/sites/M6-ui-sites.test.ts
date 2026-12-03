@@ -305,7 +305,7 @@ describe('格子', () => {
 
 // ---- 任務標記 ----
 
-const mk = (o: Partial<QuestMarker> & { where?: Partial<QuestMarker['where']> }): QuestMarker => ({
+const mk = (o: Partial<Omit<QuestMarker, 'where'>> & { where?: Partial<QuestMarker['where']> }): QuestMarker => ({
   quest: 'q', node: 'n', role: 'report', status: 'active', priority: 'quest', title: '標題',
   ...o, where: { kind: 'site', id: 's', name: 'S', ...(o.where ?? {}) },
 }) as QuestMarker

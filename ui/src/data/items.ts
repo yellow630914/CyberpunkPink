@@ -97,7 +97,7 @@ const list: ItemDef[] = [
     gift: { value: 3, preview: '價值 +1，合喜好 +2' }, note: '送禮時親密度 +2；生體件算「好的生活」。' },
   { id: 'it_964af0', name: '糰糧（一天份）', kind: 'consumable', type: '食物', grade: 1, brand: '—', l2: 'ic-consumable', price: 8, weight: 0.3, legality: '自由', trade: '食物', gift: { value: 0, preview: '價值不到 10，不加親密度' } },
   { id: 'it_d6d1e2', name: '街邊的麵', kind: 'consumable', type: '食物', grade: 1, brand: '—', l2: 'ic-consumable', price: 5, weight: 0.3, legality: '自由', trade: '食物' },
-  { id: 'it_5e3de4', name: '頭燈', kind: 'consumable', type: '雜貨', grade: 1, brand: '—', l2: 'ic-consumable', price: 30, weight: 0.2, legality: '自由', trade: '日用', stats: [['效果', '地下層與地下城的光線']] },
+  { id: 'it_5e3de4', name: '頭燈', kind: 'consumable', type: '雜貨', grade: 1, brand: '—', l2: 'ic-consumable', price: 30, weight: 0.2, legality: '自由', trade: '日用', stats: [['效果', '地下層、地下通道與任務區域的光線']] },
 
   // ---- 工具與貨物 ----
   { id: 'it_2c5068', name: '開鎖工具', kind: 'tool', type: '工具', grade: 2, brand: '無牌', l2: 'ic-tool', price: 120, weight: 1, legality: '登記', trade: '日用', stats: [['效果', '機械鎖的機械 +2']] },

@@ -480,8 +480,8 @@ describe('不劇透、示意模式與規則不進元件（1、7）', () => {
     expect(mainSrc).not.toMatch(/^import \{[^}]*\} from '@engine\/src\/features\/quest'/m)
     expect(mainSrc).toContain('e.quest.markerSet()')
     expect(mainSrc).toContain('markerLayout(')
-    // 標記只在 store 問引擎（questMarkers 的呼叫）：每個設施一次、不指定設施一次
-    expect(storeSrc.match(/questFx\.questMarkers\(/g)!.length).toBe(2)
+    // 標記只在 store 問引擎（questMarkers 的呼叫）：街區上每個設施一次、不指定設施一次；要地與任務區域一次、固定子網一次（M6-ui-sites）
+    expect(storeSrc.match(/questFx\.questMarkers\(/g)!.length).toBe(4)
     // lib 只有型別匯入（沒有規則）
     expect(questViewSrc).not.toMatch(/^import (?!type)/m)
     expect(questViewSrc).not.toMatch(/status\s*===\s*'urgent'.*\?|remaining_days\s*[<>]/)

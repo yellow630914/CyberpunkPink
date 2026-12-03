@@ -184,7 +184,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
         </div>
         </div>
         <div class="go"><button type="button" class="btn sm" @click="st.reset()">全部恢復預設</button></div>
-        <p class="sgrp">快捷鍵<Hint>在主畫面、家園、子網、地下城有用；打字時與對話框開著時，移動與字母鍵不作用（Esc 照樣關對話框）。這一版不能改鍵。</Hint></p>
+        <p class="sgrp">快捷鍵<Hint>在主畫面、家園、子網、地點有用；打字時與對話框開著時，移動與字母鍵不作用（Esc 照樣關對話框）。這一版不能改鍵。</Hint></p>
         <div class="grid2 keys">
           <div v-for="k in SHORTCUTS" :key="k.name" class="krow"><span class="kk"><kbd v-for="x in k.keys" :key="x">{{ x }}</kbd></span><span>{{ k.name }}</span></div>
         </div>

@@ -20,9 +20,9 @@ export interface KeyContext {
   typing: boolean
   /** 有對話框開著 */
   dialogOpen: boolean
-  /** 這一頁有可以走的格子地圖（主畫面的街區、家園、子網、地下城） */
+  /** 這一頁有可以走的格子地圖（主畫面的街區、家園、子網、地點） */
   canMove: boolean
-  /** 在遊戲裡的畫面（主畫面、家園、子網、地下城）：字母快捷鍵只在這些畫面有用 */
+  /** 在遊戲裡的畫面（主畫面、家園、子網、地點）：字母快捷鍵只在這些畫面有用 */
   inGame: boolean
   /** 在主畫面（城市地圖只從主畫面開） */
   onMain: boolean

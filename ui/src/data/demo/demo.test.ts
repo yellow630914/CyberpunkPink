@@ -22,27 +22,29 @@ const make = () => new Game({ features: [...allFeatures(), demoStartFeature()], 
 describe('示意的要地、任務區域與固定子網（M6-ui-sites）', () => {
   it('三筆都過引擎的載入檢查（ready 沒有擋下）：垃圾滑道三層、設備層兩層兩個入口、舊機房兩張', () => {
     const g = make()
-    const area = g.k.content.get<{ map: string; light: string; refresh: { mode: string }; entrance: { block: string; facility: string }; encounters: object; traps: object; caches: object }>('area', 'ar_chute')!
+    const get = <T extends object>(kind: string, id: string) => g.k.content.get<T & { id: string }>(kind, id)
+    const area = get<{ map: string; light: string; refresh: { mode: string }; entrance: { block: string; facility: string }; encounters: object; traps: object; caches: object }>('area', 'ar_chute')!
     expect(area.light).toBe('dark')
     expect(area.refresh.mode).toBe('leave')
     expect(Object.keys(area.encounters)).toHaveLength(3)
     expect(Object.keys(area.traps)).toHaveLength(2)
     expect(Object.keys(area.caches)).toHaveLength(2)
-    expect(g.k.content.get<{ sheets: unknown[] }>('special_map', area.map)!.sheets).toHaveLength(3)
-    const site = g.k.content.get<{ floors: unknown[]; entries: Array<{ requires?: unknown }> }>('site', 'site_plant')!
+    expect(get<{ sheets: unknown[] }>('special_map', area.map)!.sheets).toHaveLength(3)
+    const site = get<{ floors: unknown[]; entries: Array<{ requires?: unknown }> }>('site', 'site_plant')!
     expect(site.floors).toHaveLength(2)
     expect(site.entries).toHaveLength(2)
     expect(site.entries.filter(e => e.requires !== undefined)).toHaveLength(1)
-    expect(g.k.content.get<{ map: string }>('net_map', 'nm_demo_vault')).toBeDefined()
-    expect(g.k.content.get<{ setup: { fixed: string } }>('net_site', 'site_demo_vault')!.setup.fixed).toBe('nm_demo_vault')
+    expect(get<{ map: string }>('net_map', 'nm_demo_vault')).toBeDefined()
+    expect(get<{ setup: { fixed: string } }>('net_site', 'site_demo_vault')!.setup.fixed).toBe('nm_demo_vault')
     expect(g.contentWarnings()).toEqual([])
   })
   it('入口在四號塔的設施上：投口與壞掉的電梯；頭燈帶 light 標籤（有光的條件讀它）', () => {
     const g = make()
-    const area = g.k.content.get<{ entrance: { block: string; facility: string } }>('area', 'ar_chute')!
-    const block = g.k.content.get<{ facilities: Record<string, { name: string; type: string }> }>('block', area.entrance.block)!
+    const get = <T extends object>(kind: string, id: string) => g.k.content.get<T & { id: string }>(kind, id)
+    const area = get<{ entrance: { block: string; facility: string } }>('area', 'ar_chute')!
+    const block = get<{ facilities: Record<string, { name: string; type: string }> }>('block', area.entrance.block)!
     expect(block.facilities[area.entrance.facility]).toMatchObject({ name: '垃圾滑道的投口', type: 'fac_dungeon' })
-    expect(g.k.content.get<{ tags: string[] }>('item', 'it_5e3de4')!.tags).toContain('light')
+    expect(get<{ tags: string[] }>('item', 'it_5e3de4')!.tags).toContain('light')
   })
 })
 
