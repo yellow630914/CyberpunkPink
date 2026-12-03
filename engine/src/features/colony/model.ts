@@ -1,0 +1,234 @@
+// L6 功能 colony 的資料：名字、狀態 state.ext.colony 的形狀、規則表 colony_rule 的預設與格式檢查、net_site 多讀的 colony 欄位的格式檢查、讀狀態的函式。
+// 規格：CYBERSPACE 8.6 節「生成的海域與群落」、8.9 節「怎麼進去」與「M6 的範圍」；NPCS 8.3 節；dev/adr/0021 第十節、W80～W82、W97、W111；dev/work/M6-colony.md。
+//
+// 這個功能不 import 別的功能：dive 的 net_site 只讀格式（多讀欄位 colony）；deep 只經由活動名字 colony 與 launch；netrun 只經由活動名字與 setup 的格式；
+// 傾向只問條件 tendency_tag 與內容種類 tendency_tag；流竄 AI 只讀內容種類 rogue_ai；永晝園只問有沒有人定義 evergleam 的內容種類。
+//
+// 狀態 state.ext.colony（只經由報告裡的 ext 變更寫）：
+//   seq    開過幾次（visit 的 id 用它編）
+//   visit  這一次在群落裡（活動 colony 進行中＝有它）：形狀見 Visit
+//   沒有 visit 也沒有 seq 的時候整個鍵是 null。
+
+import type { Change, ContentEntry, GameState, GridPos, Kernel, Origin } from '../../core'
+import { clone, isRecord, isSafeInt } from '../../core'
+
+export const OWNER = 'colony'
+export const EXT = 'colony'
+/** 群落的活動（order 53：深海 52 之後、暗礁的通路 55 之前）。 */
+export const ACTIVITY = 'colony'
+export const ACT_DEEP = 'deep'
+export const ACT_DIVE = 'dive'
+export const ACT_NETRUN = 'netrun'
+export const SITE_KIND = 'net_site'
+export const MAP_KIND = 'special_map'
+export const NET_MAP_KIND = 'net_map'
+export const RULE_KIND = 'colony_rule'
+export const ROGUE_KIND = 'rogue_ai'
+export const TAG_KIND = 'tendency_tag'
+/** 觸發點（範圍 rogue_ai）。 */
+export const TRIGGER = 'colony'
+/** 永晝園那邊定義的內容種類（有人定義＝有裝 evergleam；只問名字）。 */
+export const EVERGLEAM_KINDS: readonly string[] = ['evergleam_rule', 'evergleam_zone']
+
+export const ACTIONS = { enter: 'colony.enter', leave: 'colony.leave', go: 'colony.go', back: 'colony.back' } as const
+/** 站在格子上能做的事的 id。 */
+export const USES = { leave: 'colony.leave', route: 'colony.route', door: 'colony.door' } as const
+
+/** 活動 colony 進行中放行的 doing 前綴：自己的報告與開始、走格子、網內的一趟（固定子網、園門後的永晝園）、戰鬥、事件、戰敗、場景、自由行動；quest 敲居民的門也在這裡。 */
+export const COLONY_ALLOW: readonly string[] = [
+  'commit:colony.', 'colony.start', 'grid.', 'commit:grid.', 'netrun.start', 'commit:netrun.', 'battle.', 'commit:battle.', 'chain:battle_end', 'battle.retry',
+  'event.start', 'commit:event.', 'scene.start', 'commit:scene.', 'commit:defeat.', 'commit:gear.', 'commit:drug.', 'commit:medical.', 'chain:free_action',
+  'quest.start', 'commit:quest.',
+]
+
+export const NOT_YET = '門推不開。居民笑著說還不到時候。'
+export const CLOSED_TODAY = '這扇門今天不開。'
+export const NO_ROAD = '這扇門後面還沒有路。'
+export const BUSY = '正在戰鬥，先把這一場打完。'
+
+export const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && isSafeInt(v)
+
+// ---- 軸與園區 ----
+
+/** 四個軸。流竄 AI 與傾向標籤寫 costume、深海與群落寫 look：兩邊對得上的就是同一軸（deep 同一個做法）。 */
+export const AXES = ['relation', 'sense', 'body', 'look'] as const
+export type Axis = (typeof AXES)[number]
+const AXIS_ALIAS: Record<string, Axis> = { relation: 'relation', sense: 'sense', body: 'body', look: 'look', costume: 'look' }
+export const axisOf = (v: unknown): Axis | null => (typeof v === 'string' && Object.hasOwn(AXIS_ALIAS, v) ? AXIS_ALIAS[v]! : null)
+export const AXIS_NAME: Record<Axis, string> = { relation: '關係', sense: '感官', body: '身體', look: '扮相' }
+
+/** 園區（永晝園的四個）：一軸一個。M6 只開 open_zones 裡的。 */
+export const ZONES = ['welcome', 'bath', 'specimen', 'parade'] as const
+export type Zone = (typeof ZONES)[number]
+export const isZone = (v: unknown): v is Zone => (ZONES as readonly unknown[]).includes(v)
+export const ZONE_AXIS: Record<Zone, Axis> = { welcome: 'relation', bath: 'sense', specimen: 'body', parade: 'look' }
+export const ZONE_NAME: Record<Zone, string> = { welcome: '歡迎回來廳', bath: '湯屋', specimen: '標本室', parade: '遊行大道' }
+
+// ---- 規則表 ----
+
+export interface ColonyRules {
+  /** 走進群落：隊上每個人的沉溺要到這個數字（W80） */
+  enter_sink: number
+  /** 園門：沒有標籤的人，沉溺到這個數字也開（W81；EVENTS 4.8 的 65） */
+  door_sink: number
+  /** M6 開的園區（其餘的門一律推不開） */
+  open_zones: Zone[]
+}
+
+export const DEFAULT_COLONY_RULES: ColonyRules = { enter_sink: 50, door_sink: 65, open_zones: ['welcome', 'bath'] }
+
+const RULE_FIELDS = ['enter_sink', 'door_sink', 'open_zones'] as const
+
+export function ruleProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  for (const key of ['enter_sink', 'door_sink'] as const) if (e[key] !== undefined && !(isInt(e[key]) && (e[key] as number) >= 0 && (e[key] as number) <= 100)) p.push(`${key} 要是 0～100 的整數`)
+  if (e.open_zones !== undefined && !(Array.isArray(e.open_zones) && e.open_zones.every(isZone) && new Set(e.open_zones).size === e.open_zones.length)) p.push(`open_zones 要是園區的陣列、不重複（${ZONES.join('、')}）`)
+  for (const f of Object.keys(e)) if (f !== 'id' && f !== 'name' && f !== 'desc' && !(RULE_FIELDS as readonly string[]).includes(f)) p.push(`沒有 ${f} 這個欄位（${RULE_FIELDS.join('、')}）`)
+  return p
+}
+
+/** 現在生效的規則：資料 colony_rule/default 蓋在預設上（格式不對的欄位退回預設）。 */
+export function colonyRules(k: Pick<Kernel, 'content'>): ColonyRules {
+  const out = clone(DEFAULT_COLONY_RULES)
+  const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
+  if (!e) return out
+  const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
+  for (const key of ['enter_sink', 'door_sink'] as const) if (e[key] !== undefined && !bad.has(key)) out[key] = e[key] as number
+  if (e.open_zones !== undefined && !bad.has('open_zones')) out.open_zones = clone(e.open_zones) as Zone[]
+  return out
+}
+
+// ---- net_site 多讀的欄位 colony ----
+
+export interface ColonyDoor {
+  /** 標記的 id（群落地圖上；要在地圖的某一張圖上找得到、標記有 colony_door） */
+  cell: string
+  zone: Zone
+}
+export interface ColonyResident {
+  cell: string
+  /** 流竄 AI 的 id（標記的 rogue_door） */
+  rogue: string
+}
+export interface ColonyDef {
+  axis: Axis
+  name: string
+  /** 群落的地圖（special_map 的 id；M6-sites-core 的 placeProblems 讀 colony.map） */
+  map: string
+  doors?: ColonyDoor[]
+  residents?: ColonyResident[]
+}
+
+export interface ColonySite extends ContentEntry {
+  name: string
+  colony: ColonyDef
+}
+
+const COLONY_FIELDS = ['axis', 'name', 'map', 'doors', 'residents'] as const
+
+/** net_site 的 colony 欄位的格式（不查別的內容）。 */
+export function colonyDefProblems(v: unknown): string[] {
+  if (!isRecord(v)) return ['colony 要是 { axis, name, map, doors?, residents? }']
+  const p: string[] = []
+  if (!(AXES as readonly unknown[]).includes(v.axis)) p.push(`colony.axis 要是 ${AXES.join('、')} 其中一個`)
+  if (!isText(v.name)) p.push('colony.name 要是群落的名字')
+  if (!isText(v.map)) p.push('colony.map 要是地圖的 id（special_map）')
+  if (v.doors !== undefined) {
+    if (!Array.isArray(v.doors)) p.push('colony.doors 要是 { cell, zone } 的陣列')
+    else v.doors.forEach((d, i) => {
+      if (!isRecord(d) || !isText(d.cell) || !isZone(d.zone)) p.push(`colony.doors[${i}] 要是 { cell: 標記的 id, zone: ${ZONES.join(' 或 ')} }`)
+      else for (const key of Object.keys(d)) if (key !== 'cell' && key !== 'zone') p.push(`colony.doors[${i}].${key} 不是這個欄位（cell、zone）`)
+    })
+  }
+  if (v.residents !== undefined) {
+    if (!Array.isArray(v.residents)) p.push('colony.residents 要是 { cell, rogue } 的陣列')
+    else v.residents.forEach((d, i) => {
+      if (!isRecord(d) || !isText(d.cell) || !isText(d.rogue)) p.push(`colony.residents[${i}] 要是 { cell: 標記的 id, rogue: 流竄 AI 的 id }`)
+      else for (const key of Object.keys(d)) if (key !== 'cell' && key !== 'rogue') p.push(`colony.residents[${i}].${key} 不是這個欄位（cell、rogue）`)
+    })
+  }
+  for (const key of Object.keys(v)) if (!(COLONY_FIELDS as readonly string[]).includes(key)) p.push(`colony.${key} 不是這個欄位（${COLONY_FIELDS.join('、')}）`)
+  return p
+}
+
+/** 每一個有 colony 的 net_site（照 id 排）；沒有 net_site 這個內容種類是空的。格式不對的略過（ready 擋它）。 */
+export function colonySites(k: Pick<Kernel, 'content'>): ColonySite[] {
+  if (!k.content.hasKind(SITE_KIND)) return []
+  return k.content.list<ContentEntry & { name?: unknown; colony?: unknown }>(SITE_KIND)
+    .filter((s) => s.colony !== undefined && colonyDefProblems(s.colony).length === 0 && isText(s.name))
+    .map((s) => s as unknown as ColonySite)
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
+
+/** 這一軸的群落（同一軸有兩個時取 id 排前面的；ready 擋了重複）。 */
+export const colonyOfAxis = (k: Pick<Kernel, 'content'>, axis: Axis): ColonySite | null => colonySites(k).find((s) => s.colony.axis === axis) ?? null
+
+export const colonyById = (k: Pick<Kernel, 'content'>, id: string): ColonySite | null => colonySites(k).find((s) => s.id === id) ?? null
+
+// ---- 狀態 ----
+
+export interface Visit {
+  id: string
+  /** net_site 的 id（群落） */
+  site: string
+  axis: Axis
+  /** 地圖實例的 id */
+  map: string
+  /** 走進群落之前站的位置（回海流時放回去；那份實例還在才放） */
+  from?: GridPos
+  /** 回海流之後交回給誰：發起的人原樣的 origin（activity.end 原樣帶回） */
+  origin: Origin
+  since: number
+  /** 剛按了「前往」、固定子網還沒開起來：只在同一次提交裡存在（netrun.enter 的 report.before 看到它就轉成 out） */
+  go?: { fixed: string }
+  /** 人在網內的一趟裡：站在群落的哪一格走出去的（走完、退出、戰敗之後放回這一格）、是哪個固定子網 */
+  out?: { at: GridPos; fixed?: string }
+}
+
+export interface ColonyState {
+  seq: number
+  visit?: Visit
+}
+
+const isPos = (v: unknown): v is GridPos => isRecord(v) && isText(v.map) && isText(v.sheet) && isSafeInt(v.x) && isSafeInt(v.y) && v.x >= 0 && v.y >= 0
+
+/** 讀 state.ext.colony：壞的欄位當沒有。回傳的是複製品。 */
+export function readColony(state: Pick<GameState, 'ext'>): ColonyState {
+  const raw = state.ext[EXT]
+  const out: ColonyState = { seq: 0 }
+  if (!isRecord(raw)) return out
+  if (isInt(raw.seq) && raw.seq >= 0) out.seq = raw.seq
+  const v = raw.visit
+  if (isRecord(v) && isText(v.id) && isText(v.site) && isText(v.map) && axisOf(v.axis) && isRecord(v.origin) && isText(v.origin.by)) {
+    const o = v.origin
+    out.visit = {
+      id: v.id, site: v.site, axis: axisOf(v.axis)!, map: v.map, since: isSafeInt(v.since) && v.since >= 0 ? v.since : 0,
+      origin: { by: o.by as string, ...(typeof o.ref === 'string' ? { ref: o.ref } : {}), ...(isRecord(o.ext) ? { ext: clone(o.ext) } : {}) },
+      ...(isPos(v.from) ? { from: { map: v.from.map, sheet: v.from.sheet, x: v.from.x, y: v.from.y } } : {}),
+      ...(isRecord(v.go) && isText(v.go.fixed) ? { go: { fixed: v.go.fixed } } : {}),
+      ...(isRecord(v.out) && isPos(v.out.at) ? { out: { at: { map: v.out.at.map, sheet: v.out.at.sheet, x: v.out.at.x, y: v.out.at.y }, ...(isText(v.out.fixed) ? { fixed: v.out.fixed } : {}) } } : {}),
+    }
+  }
+  return out
+}
+
+export const readVisit = (state: Pick<GameState, 'ext'>): Visit | null => readColony(state).visit ?? null
+
+/** 寫狀態的變更；沒有 visit 而且沒開過是清掉（null）。 */
+export function colonyChange(c: ColonyState): Change {
+  const empty = !c.visit && c.seq === 0
+  return { op: 'ext', key: EXT, value: empty ? null : (clone(c) as unknown as Record<string, unknown>) }
+}
+
+/** 同一份草稿裡最後寫的 visit（沒有寫過就是現在的）。 */
+export function visitAfter(state: GameState, changes: readonly Change[]): ColonyState {
+  let last: ColonyState | null = null
+  for (const c of changes) if (c.op === 'ext' && c.key === EXT) last = readColony({ ext: { [EXT]: c.value } })
+  return last ?? readColony(state)
+}
+
+export const nameOfSite = (k: Pick<Kernel, 'content'>, id: string): string => colonyById(k, id)?.colony.name ?? id
+export const nameOf = (state: GameState, id: string): string => state.actors[id]?.name ?? id
+/** 隊伍（有角色資料的人，照隊伍的順序）。 */
+export const partyIds = (state: GameState): string[] => state.party.filter((id) => !!state.actors[id])

@@ -10,7 +10,7 @@
 //   last  上一趟怎麼結束的（deep.end 的報告讀它）
 
 import type { ActorId, Change, ContentEntry, GameState, Kernel } from '../../core'
-import { clone, isRecord, isSafeInt, isId } from '../../core'
+import { clone, isId, isRecord, isSafeInt, toMinutes } from '../../core'
 
 export const OWNER = 'deep'
 export const EXT = 'deep'
@@ -411,8 +411,4 @@ export const partyIds = (state: GameState): ActorId[] => state.party.filter((id)
 
 export const nameOf = (state: GameState, id: ActorId): string => state.actors[id]?.name ?? id
 
-export const nowOf = (state: Pick<GameState, 'time'>): number => {
-  const t = state.time as unknown as { day?: number; minutes?: number } | undefined
-  void t
-  return 0
-}
+export const nowOf = (state: Pick<GameState, 'time'>): number => toMinutes(state.time)
