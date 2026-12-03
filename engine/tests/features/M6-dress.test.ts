@@ -15,9 +15,8 @@ import { adjustDraft, contractFeature, releaseDraft, ruleWearingMet } from '../.
 import { extOf } from '../../src/features/contract/model'
 import { lewdFeature } from '../../src/features/lewd'
 import {
-  DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, dressDraft, dressLockChange, dressPick, dressPickOptions, dressView, dyeBlock, equip, equipBlock, gearFeature, gearOf, locksOf, stashOf, undressDraft, unequip, wearingCondition,
+  DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, dressDraft, dressLockChange, dressPick, dressPickOptions, dressView, dyeBlock, equip, equipBlock, gearFeature, gearOf, itemLockBlock, locksOf, stashOf, undressDraft, unequip, wearingCondition,
 } from '../../src/features/gear'
-import { itemLockBlock } from '../../src/features/gear/wardrobe'
 import { dressWarnings } from '../../src/features/gear/dress'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter, TEST_COMBAT } from '../../src/testkit'
 

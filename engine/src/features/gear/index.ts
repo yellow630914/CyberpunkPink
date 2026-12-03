@@ -48,7 +48,7 @@ export { TAKE_KIND } from './take'
 export { DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, UNDRESS_ACTION, dressDraft, dressLockChange, dressPick, dressPickOptions, dressRules, dressView, locksOf, stashOf, undressDraft } from './dress'
 export type { DressInput } from './dress'
 export type { DressSlotView, DressView } from './wardrobe'
-export { DESIGN_SLOTS, designOf, engineSlots } from './wardrobe'
+export { DESIGN_SLOTS, designOf, engineSlots, itemLockBlock } from './wardrobe'
 export { wearingCondition, wearingHolds, wearingProblems } from './wearing'
 export type { LockUntil, StashEntry, WardrobeLock } from './model'
 
