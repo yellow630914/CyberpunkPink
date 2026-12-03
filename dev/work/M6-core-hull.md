@@ -58,3 +58,11 @@
 ## 完成時回報
 
 改了哪些檔、測試結果、`hull` 內部記下武器的欄位叫什麼、ADR 0021 第一節做不到或改了的地方（寫進 0021 文末「實作補記：M6-core-hull」）。
+
+## 做完了（2026-12-03，cpp-architect）
+
+- 八項都做完；ADR 0021 文末「實作補記：M6-core-hull」寫了做的時候定的細節與和第一節、工單不一樣的地方；不變式 824～837；dev/test-harness.md 第 1 節補了一條。
+- 改的檔：`core/types/battle.ts`（`BattleHull` 的新欄位、`saved`、`BattleHullInit`、`HullPatch`、`HULL_PATCH_KEYS`、`HULL_END_REASONS`、`HULL_DEFAULT_TAGS`、`BATTLE_EVENTS` 加 `hull.mount`、`hull.end`）、`core/battle/run.ts`（`mountHull`、`dropHull`、`patchHull`、`damage` 與 `soakHull`、攻擊帶 `hullPart`／`crit`、武器不能開火、退出與結束拿下、`hullInitProblems`、`hullPatchProblems`）、`field.ts`（`hullView`、`hullWeaponBlock`、`hullArmor`、`hullTags`、`hullTrack`、`unitTracks` 多 `hull`）、`registry.ts`（`hullBlock`、三個新掛點、`hull.break` 多 `by`）、`turn.ts`、`step.ts`、`ai.ts`、`act.ts`、`units.ts`（`hullFist`）、`index.ts`；testkit `battle.ts`（`hull_duel`、`TEST_HULL`、`testHull`、`testMechWeapon`、`hullPilot`）；`vitest.pending.config.ts`（`passWithNoTests`）。
+- `hull` 內部記下武器的欄位叫 **`saved`**（`{ weapons, wield }`）。
+- 測試：`engine/tests/core/hull-m6.test.ts` 29 條全過；B009 從 pending 搬到 `tests/core/` 過了；`tests/core`、`tests/features/M1*`、`tests/whitebox/battle*`、`tests/smoke/M1*`、`tests/features/M3*`、`M4-cyber-battle`、`M2-defeat` 全過；`npx tsc --noEmit` 0 錯；分層檢查過。紅 0。
+- 既有測試改了兩處（W1 的直接結果）：`tests/core/battle.test.ts`「機體」、`tests/whitebox/battle-run.whitebox.test.ts`「機體耐久歸零」原本斷言溢出打到本人。
