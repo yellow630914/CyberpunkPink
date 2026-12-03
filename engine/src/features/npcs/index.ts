@@ -27,12 +27,25 @@ import { generateNpc, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
 import { installLife } from './life'
 import type { Npc, NpcKind, PathRow } from './model'
+import { installDesc } from './desc'
+import { installRel } from './rel'
+import { ceilOf, installTemplates, templateProblems } from './templates'
 import {
   AFFINITY, AXES, CALL_MAX, GEN_KIND, NPC_KIND, NPC_KINDS, OWNER, POOL_KIND, RULE_KIND, TEMP_FLAG,
   affinityStage, ensureNpcs, genProblems, isTemp, knowFactText, knows, npcOf, npcRules, npcsProblems, parseFact, poolProblems, readNpcs, relationOf, ruleProblems, stageIndex, STAGES,
 } from './model'
 
 export { genEntryOf, genId, generateNpc, planRoster } from './generate'
+export { DESC_TEXT_MAX, descState, isFixed, npcDescOf } from './desc'
+export type { DescView } from './desc'
+export { DEFAULT_REL_TAGS, REL_TAG_KIND, confirmRel, dismissRel, isLover, relPending, relTagOf, relTags, setRel, setRelBlock } from './rel'
+export type { RelTag } from './rel'
+export { AFFINITY_MAX, BUILTIN_TEMPLATES, RELATION_EVENT, TEMPLATE_KIND, ceilOf, gateView, gateWaiting, gatesOf, hintText, templateById, unmetGate } from './templates'
+export type { Gate, GateView, Need, Template } from './templates'
+export { TOPIC_KIND, topicsOf } from './topics'
+export type { Topic } from './topics'
+export { npcView } from './view'
+export type { NpcView } from './view'
 export {
   CATEGORY_NAME, CHAT_DONE_NOTE, DEFAULT_INTERACT_RULES, INTERACT_KINDS, INTERACT_RULE_KIND, READ_CATEGORIES, difficulty, factionOf, giftGain, giftLiked, giftTier, hasDeck, interactBlock, interactInput, interactRules, interactions,
   revealFacts, shieldOf, successChance, tableEffects,
@@ -51,7 +64,7 @@ export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG,
   affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, stageIndex, whereIs,
 } from './model'
-export type { Memory, MemoryWhere, NewsItem } from './model'
+export type { DescField, DescPart, GateState, Memory, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -416,10 +429,15 @@ export const npcsFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     // ---- 量表：個人的親密度（NPC_SYSTEM 第 7 節；效果與條件核心自動有，key 是人的 id） ----
-    k.meters.define({ kind: AFFINITY, owner: OWNER, name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc', cap: { down: 8, up: 8 } })
+    // ceilOf：好感度門檻（M6-npc-rel；NPC_SYSTEM 7.4 節）——第一道沒過的門檻的 at，沒有就是 100；內建與 AI 的往上加一起被夾，final: true 的不管（核心）
+    k.meters.define({ kind: AFFINITY, owner: OWNER, name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc', cap: { down: 8, up: 8 }, ceilOf: (state, key) => ceilOf(k, state, key) })
 
     registerChanges(k)
     installInteract(k)
+    // M6-npc-rel：固定 NPC 的描述、關係標籤、好感度的模板（desc.ts、rel.ts、templates.ts）；話題的掛點在 topics.ts
+    installDesc(k)
+    installRel(k)
+    installTemplates(k)
     // 共同記憶、NPC 自己的日子、每區名單的變動（M2-npc-life；life.ts、memory.ts、churn.ts）
     installLife(k, { actorOf: (state, id) => actorOf(k, state, id), buildActor: (n) => buildActor(k, n) })
 
@@ -524,7 +542,7 @@ export const npcsFeature: Feature = {
   },
 
   ready(k: Kernel) {
-    const problems = npcsProblems(k)
+    const problems = [...npcsProblems(k), ...templateProblems(k)]
     if (problems.length > 0) throw new ContentError(problems)
     // 資料裡 owner 是 npcs 的互動（聊天、送禮、誘惑、交涉、威嚇、偷竊、讀橋）：沒有的那一種就不存在
     registerInteractions(k, { meetChanges })

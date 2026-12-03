@@ -76,7 +76,7 @@ export function installDesc(k: Kernel): void {
       return p
     },
     // 不是固定 NPC：整筆落空（改人物描述只對設計書裡有名字的人）
-    clamp: (e, ctx) => (isFixed(ctx.content, e.npc)
+    clamp: (e, ctx) => (ctx.content.has(NPC_KIND, e.npc)
       ? { effect: e }
       : { effect: null, note: { from: e.npc, to: null, limit: 'npc_desc', notice: `${e.npc} 不是固定的人物，沒有改他的描述。` } }),
     toChanges: (e): Change[] => [{ op: 'npcs.desc', npc: e.npc, field: e.field, mode: e.op, text: e.text }],

@@ -30,7 +30,6 @@ export const RELATION_EVENT = 'relation_event'
 export const AFFINITY_MAX = 100
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
-const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
 
 // ---- 格式 ----
 
@@ -323,7 +322,7 @@ export function installTemplates(k: Kernel): void {
   k.hooks.on('report.before', 'npcs', ({ state, draft }) => {
     const kind = draft.action
     const args = draft.args as { target?: unknown } | undefined
-    if (!(INTERACT_KINDS as readonly string[]).includes(kind) || !args || typeof args.target !== 'string') return
+    if (typeof kind !== 'string' || !(INTERACT_KINDS as readonly string[]).includes(kind) || !args || typeof args.target !== 'string') return
     const n = npcOf(k, state, args.target)
     if (!n) return
     const g = unmetGate(k, state, n.id)

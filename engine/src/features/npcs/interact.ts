@@ -23,6 +23,7 @@ import type { Actor } from '../../core'
 import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
 import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf, npcsHere } from './model'
+import { TOPIC_KIND, topicsOf } from './topics'
 
 const OWNER = 'npcs'
 export const INTERACT_RULE_KIND = 'npc_interact_rule'
@@ -575,7 +576,7 @@ export const CONSULT_KIND = 'npc_consult'
 export const CONSULT_NAME = '請教'
 
 export interface InteractionView {
-  kind: InteractKind | typeof CONSULT_KIND
+  kind: InteractKind | typeof CONSULT_KIND | typeof TOPIC_KIND
   name: string
   ok: boolean
   /** 做不了的原因（給玩家看的完整句子）；做得了是 null */
@@ -602,6 +603,8 @@ export interface InteractionView {
    * 兩邊都有東西可教時 handoff 一樣只有一個，介面兩邊的選項都列。
    */
   handoff?: { to: 'abilities.teachOptions'; npc: string; also?: Array<'abilities.tutorOptions'> }
+  /** 話題（kind 是 npc_topic；M6-npc-rel）：id 是話題的識別，act 是回答的功能自己的入口識別，選了之後由那個功能處理（npcs 只交出去）；name 是選單上的字、reason 是灰掉的原因 */
+  topic?: { id: string; act: string }
 }
 
 /** 今天聊過了的說明（interactions 的 note）。 */
@@ -642,6 +645,15 @@ export function interactions(k: Kernel, state: GameState, npc: string): Interact
       dc: null, mods: [], chance: null, attr: '', skill: null, needs: null, note: null,
       handoff: { to: 'abilities.teachOptions', npc, ...(tutor ? { also: ['abilities.tutorOptions'] as Array<'abilities.tutorOptions'> } : {}) },
     })
+  }
+  // 話題（掛點 npcs.topics，任務線的功能回答）列在最後；灰掉的帶原因。沒有人回答時清單和以前一樣
+  if (n && npc !== state.pc) {
+    for (const t of topicsOf(k, state, npc)) {
+      out.push({
+        kind: TOPIC_KIND, name: t.label, ok: t.block === undefined, reason: t.block ?? null,
+        dc: null, mods: [], chance: null, attr: '', skill: null, needs: null, note: null, topic: { id: t.id, act: t.act },
+      })
+    }
   }
   return out
 }
