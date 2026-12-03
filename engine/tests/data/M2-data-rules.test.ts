@@ -119,7 +119,7 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
 
   it('commission_rule：副本的欄位和生成的三個欄位在同一筆，各自等於兩邊的預設', () => {
     const r = raw(g, 'commission_rule')
-    const { reward_range, scales_by_tier, encounters, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, op_lost_alert: _i, op_lost_hostility: _j, op_enemy_hostility: _k, op_bribe_favor: _l, ...own } = r // 內海的八個與 M5 輿論面的四個（M5-data-rules.test.ts 驗）欄位由 M3-data-rules.test.ts 驗
+    const { reward_range, scales_by_tier, encounters, net_alert: _a, net_alert_at: _b, net_hostility_step: _c, net_hostility_max: _d, net_located_hostility: _e, net_watchers: _f, net_watcher_hostility: _g, rating_trace_peak: _h, op_lost_alert: _i, op_lost_hostility: _j, op_enemy_hostility: _k, op_bribe_favor: _l, op_done_major_subs_pct: _m, op_done_major_cred: _n, op_done_minor_subs_pct: _o, op_done_minor_cred: _p, ...own } = r // 內海的八個與 M5 輿論面的八個（M5-data-rules.test.ts 驗）欄位由 M3-data-rules.test.ts 驗
     expect(own).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))
     expect({ reward_range, scales_by_tier, encounters }).toEqual(JSON.parse(JSON.stringify(DEFAULT_GEN_RULES)))
     expect(JSON.parse(JSON.stringify(commissionRules(g.k)))).toEqual(JSON.parse(JSON.stringify(DEFAULT_COMMISSION_RULES)))

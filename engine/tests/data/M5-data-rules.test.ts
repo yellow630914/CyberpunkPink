@@ -139,6 +139,8 @@ describe('M5-data-rules：資料和功能的預設一致（逐格）', () => {
     const g = game()
     const c = rawOf(g, 'commission_rule')
     for (const [key, v] of Object.entries(DEFAULT_FACE_RULES)) expect(c[key], key).toBe(v)
+    // 輿論面做完的收穫（B070）：四個數字在資料裡
+    expect([c.op_done_major_subs_pct, c.op_done_major_cred, c.op_done_minor_subs_pct, c.op_done_minor_cred]).toEqual([3, 2, 1, 1])
     const f = rawOf(g, 'fixer_rule')
     expect(f.opinion).toEqual(plain(DEFAULT_FIXER_OPINION_RULES))
     expect(opinionRuleProblems(f)).toEqual([])

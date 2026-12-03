@@ -655,6 +655,17 @@ export interface ShowOption {
   venue: 'stage' | null
   /** 三檔成人檔各自開不開得出來 */
   tiers: Array<{ id: TierId; name: string; can: boolean; why: string | null }>
+  /** 節目要路數（公演要偶像、獨家要主播：requires 是 channel_path 條件）而這個上鏡的人沒有；沒有鎖的不帶這個欄位（M5 收尾修正批乙 14） */
+  path_locked?: boolean
+  /** 路數鎖住的卡片不給看（UI 6.2、MEDIA 4.3a）：目前等於 path_locked；之後別的原因要藏的節目也走這個欄位 */
+  hidden?: boolean
+}
+
+/** 節目的 requires 是路數條件（channel_path）而上鏡的人過不了。 */
+function pathLocked(k: Kernel, state: GameState, show: ShowEntry, host: string | null): boolean {
+  const req = show.requires
+  if (!req || req.kind !== 'channel_path' || host === null || !k.conditions.kinds().includes('channel_path')) return false
+  return !k.conditions.test(req, { state, stats: k.stats, timeRules: k.timeRules, actor: host as ActorId })
 }
 
 /**
@@ -681,6 +692,7 @@ export function showOptions(k: Kernel, state: GameState, o: { host?: string } = 
     return {
       id: show.id, name: show.name, can: reasons.length === 0, why: reasons[0] ?? null, reasons, cost: costOf(show, stage), minutes: show.slots * rules.slot_minutes, materials: [...show.materials],
       accepts: `${typeText(acceptedTypes(show, false))}類、品質 ${show.min_quality} 以上`, fits, venue: show.venue ?? null, tiers,
+      ...(pathLocked(k, state, show, host) ? { path_locked: true, hidden: true } : {}),
     }
   })
 }
