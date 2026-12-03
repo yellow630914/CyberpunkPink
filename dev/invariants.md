@@ -1545,3 +1545,12 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1261 | **攤子與入口**：「看看攤子」發觸發點 `colony_stall`（`where: { site }`），沒有事件回應（`where.site` 對得上、內容篩選沒關、`requires` 成立）時灰掉「攤子上今天什麼也沒有。」；入口列「潛入深海」與「拔線」、沒有「回到海流」（`leaveDraft` 丟「渡口沒有回到海流的路」）、固定子網的「前往」照四軸群落；潛入深海 `launch deep { from: 'colony' }`、origin `{ by: 'colony', ref: <渡口> }`，渡口關掉；沒有深海灰掉「海還沒有開。」；拔線照渡口那一區的 `sink.unplug`（沒有這個數字就不用檢定），沒過的人沉溺加 `fail`、這一次渡口不能再拔 | CYBERSPACE 8.6 節 | `M6-wall-colony`「攤子」「入口 E」「拔線」「colonyView」 |
 | 1262 | **過牆之後（wreck）**：有渡口（內容有 `colony.wall` 的 `net_site` 且有人登記活動 `colony`）就 launch 渡口 `{ from: 'wall' }`、origin `{ by: 'wreck', ref: 'wall' }`；沒有渡口或沒有群落功能照舊直接 launch 深海 `{ from: 'wall' }`；沒有深海時接縫仍然只剩勸回頭 | CYBERSPACE 8.6 節「過牆的實作」 | `M6-wall-colony`「過牆之後（wreck）」 |
 | 1263 | **深海的「回渡口」（deep）**：`setup.from` 接受 `'colony'`（深度 1 的新一趟）；有渡口時每個海域的三選一都列「回渡口」（最後一個、不查沉溺）、沒有渡口不列；選了這一趟以收尾 `colony` 結束（人沒登出、東西在身上）、`deep.end` 報告照發、launch 渡口 `{ from: 'deep' }`；`state.ext.deep` 的改動在合成的 `beforeReport` 裡、不另掛掛點；渡口睡一覺後再潛入是深度 1 的新一趟（`d2`）；上浮、去群落照舊 | CYBERSPACE 8.6 節「一趟潛水」 | `M6-wall-colony`「深海（deep）」 |
+
+## M6-trace-trigger（dev/work/M6-trace-trigger.md；EVENTS 3.1 節 `trace` 一列；EVENTS_CITY `cm_net_trace30`／`60`／`90`；測試 `engine/tests/features/M6-trace-trigger.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1264 | **追蹤度跨門檻發 `trace`**：有追蹤度的一趟（委託的內海段、沉船帶）追蹤度往上跨過 `t1`／`t2`／`t3`（預設 30／60／90）的那一份門檻報告（`netrun.trace`，同時跨 60 是 `netrun.pressure`）各帶一個觸發點 `{ point: 'trace', where: { ...這一趟的 where, trace: <門檻值> } }`；一步跨過兩道以上由低到高各一個、排在 `pressure` 之後；沒跨門檻的報告不多帶任何東西 | EVENTS 3.1 節 | `M6-trace-trigger`「委託的內海段」 |
+| 1265 | **同一趟同一道門檻只發一次**：靠地圖實例 `ext.net` 的 `t30`／`t60`／`t90` 旗標；追蹤度掉回去再上來不再發；`t90` 是另一個旗標，不靠 `located`（沉船帶 `pursuit: false` 沒有 `located` 也發，且不發 `pressure`、不定位）；沉船帶起點 40 在開趟之後第一份門檻報告就發 30 | EVENTS 3.1 節 | `M6-trace-trigger`「委託的內海段」「沉船帶也發」 |
+| 1266 | **沒有追蹤度的趟不發**：自己挖的子網、非委託的固定子網、迷宮等 `traced` 為 false 的趟，怎麼改量表都沒有 `trace` 觸發點、也不記 `t30` 旗標 | EVENTS 3.1 節（2026-12-03 裁決） | `M6-trace-trigger`「沒有追蹤度的趟不發」 |
+| 1267 | **戰鬥裡跨門檻在戰後結算**：戰鬥中追蹤度只是場地上的數字，不發 `trace`；打完寫回量表之後的那一份門檻報告發，每道門檻只一次（場地上叫增援的 `t30`／`t60` 是另一套，不發這個觸發點）；導演的 `commission` 範圍認得 `trace`（機率 1），`requires` 追蹤度範圍的事件擲得到，同一範圍一回合最多放行一件 | EVENTS 3.1、3.3 節 | `M6-trace-trigger`「戰鬥裡跨過門檻」「導演」 |

@@ -820,7 +820,8 @@ describe('追蹤度的門檻（探索中；每個只觸發一次）', () => {
     expect(pressures(g)).toHaveLength(0)
     setTrace(g, 63)
     expect(pressures(g)).toHaveLength(1)
-    expect(pressures(g)[0]!.triggers).toEqual([{ point: 'pressure', where }])
+    // M6-trace-trigger：跨過 60 的那一份另帶一個 trace 觸發點（where 多一個 trace: 60），排在 pressure 後面
+    expect(pressures(g)[0]!.triggers).toEqual([{ point: 'pressure', where }, { point: 'trace', where: { ...where, trace: 60 } }])
     expect(ext(g).t60).toBe(true)
     setTrace(g, 70)
     setTrace(g, 20)
