@@ -177,9 +177,10 @@ describe('化身的外觀描述（deck.avatar 的 text）', () => {
     expect(e.deck.avatar.get()?.text).toBeUndefined()
   })
 
-  it('不在接入點：引擎擋下，原因是引擎的', async () => {
+  it('不在 SKIN 店：樣子的詞條被引擎擋下（原因是引擎的），自由描述隨時能改', async () => {
     const { e } = await setup({ at: 'F1' })
-    expect(e.deck.avatar.block({ text: '改一下' })).toBe('要在接入點（潛艙店、據點，或你的住處）才能改化身。')
+    expect(e.deck.avatar.block({ gender: 'male' })).toBe('化身的樣子要到 SKIN 店改。')
+    expect(e.deck.avatar.block({ text: '改一下' })).toBeNull()
   })
 })
 

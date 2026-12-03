@@ -266,7 +266,7 @@ describe('4 內海的場景', () => {
   it('化身編輯：部位、存幾套；不在接入點引擎擋下，原因直接顯示在按鈕上', async () => {
     const s = await setup({ begin: false })
     const why = s.e.deck.avatar.block({ parts: ['extra'] })
-    expect(why).toContain('接入點')
+    expect(why).toBe('化身的樣子要到 SKIN 店改。')
     const h = await html(s.pinia, AvatarEditor)
     expect(h).toContain('data-avatar')
     for (const p of ['extra', 'tail', 'tentacle']) expect(h).toContain(`data-avatar-part="${p}"`)
