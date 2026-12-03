@@ -220,7 +220,7 @@ describe('應修 2：連動 trace_half 減半的是所有追蹤度的上升（�
   it('探索：traceDelta 與 traceChanges（下載、警報節點、管理行動共用）正的量減半進位、減少的不動', () => {
     const { game: g } = makeDiveGame()
     diveIn(g)
-    g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], fx: { trace_half: true } }, { by: 'core' })
+    g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], traced: true, fx: { trace_half: true } }, { by: 'core' })
     const half = readNetRun(g.state)!
     expect(traceDelta(half, 2)).toBe(1)
     expect(traceDelta(half, 5)).toBe(3)
@@ -231,7 +231,7 @@ describe('應修 2：連動 trace_half 減半的是所有追蹤度的上升（�
     // 對照：沒有連動就照原量
     const { game: h } = makeDiveGame()
     diveIn(h)
-    h.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [] }, { by: 'core' })
+    h.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], traced: true }, { by: 'core' })
     expect(traceChanges(h.k, h.state, readNetRun(h.state)!, 2)).toEqual([{ op: 'meter', kind: 'trace', key: readNetRun(h.state)!.map, delta: 2 }])
   })
 

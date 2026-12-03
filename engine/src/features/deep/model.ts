@@ -100,6 +100,91 @@ export interface SedimentRow {
   name?: string
 }
 
+// ---- 八種地形（M6-deep-seas；CYBERSPACE 8.6 節「地形與危險」；dev/adr/0021 W66） ----
+
+/** 地形的八個鍵（deep_sea.terrain 的鍵；值都是 true）：繫線、呼名、溫水、無聲、塑形、花粉、換裝、鏡面。 */
+export const TERRAIN_KEYS = ['tether', 'call', 'warm', 'silent', 'shape', 'pollen', 'wardrobe', 'mirror'] as const
+export type TerrainKey = (typeof TERRAIN_KEYS)[number]
+/** 這個海域有哪幾種地形（只認 true；順序照八個鍵）。 */
+export const terrainKeys = (sea: { terrain?: unknown } | undefined | null): TerrainKey[] => {
+  const t = sea?.terrain
+  return isObj(t) ? TERRAIN_KEYS.filter((key) => t[key] === true) : []
+}
+
+/** 八種地形的數字（deep_rule.terrain；資料蓋在預設上）。 */
+export interface TerrainRules {
+  /** tether：相鄰時互相協助的命中加成 */
+  tether_hit: number
+  /** warm：戰鬥每輪開始雙方每個人加的感載 */
+  warm_load: number
+  /** warm：冷卻類（每回合的感載消退）減掉百分之幾（進位） */
+  warm_cooling_pct: number
+  /** silent：視野半徑 */
+  silent_sight: number
+  /** silent：距離到這個數字以上的攻擊吃懲罰 */
+  silent_far: number
+  /** silent：遠距離的命中減幾點（正數） */
+  silent_hit: number
+  /** silent：離開海域時每個人加的感載 */
+  silent_exit_load: number
+  /** shape：累積到幾處時沉溺上升、歸零 */
+  shape_limit: number
+  /** shape：到了之後的沉溺 */
+  shape_sink: number
+  /** shape：每一處外觀變化的文字（照固定亂數挑） */
+  shape_marks: string[]
+  /** wardrobe：臨時外觀的風格值 */
+  wardrobe_value: number
+  /** wardrobe：表演與社交檢定的加成 */
+  wardrobe_check: number
+  /** wardrobe：每場戰鬥結束的沉溺 */
+  wardrobe_sink: number
+  /** wardrobe：迴廊的幾套衣服（照固定亂數挑） */
+  wardrobe_styles: string[]
+  /** wardrobe：算「表演與社交」的基本功 */
+  wardrobe_skills: string[]
+  /** wardrobe：算「表演與社交」的檢定標籤 */
+  wardrobe_tags: string[]
+  /** mirror：鏈路是鏡面的比例（進位） */
+  mirror_share: number
+  /** mirror：走過鏡面的鏈路擲 d6，擲到這個數字以下多一場倒影 */
+  mirror_roll: number
+  /** mirror：倒影（敵人的 id） */
+  mirror_foe: string
+}
+
+export const DEFAULT_TERRAIN: TerrainRules = {
+  tether_hit: 1, warm_load: 2, warm_cooling_pct: 50, silent_sight: 1, silent_far: 3, silent_hit: 2, silent_exit_load: 10,
+  shape_limit: 3, shape_sink: 2, shape_marks: ['一圈花紋', '一對鰭', '換一個顏色'],
+  wardrobe_value: 4, wardrobe_check: 2, wardrobe_sink: 1, wardrobe_styles: ['舞衣', '制服', '睡袍', '禮服'], wardrobe_skills: ['perform'], wardrobe_tags: ['social'],
+  mirror_share: 0.5, mirror_roll: 2, mirror_foe: 'en_deep_reflection',
+}
+
+const TERRAIN_INTS: Record<string, [number, number]> = {
+  tether_hit: [0, 6], warm_load: [0, 20], warm_cooling_pct: [0, 100], silent_sight: [1, 9], silent_far: [2, 4], silent_hit: [0, 6], silent_exit_load: [0, 50],
+  shape_limit: [1, 10], shape_sink: [0, 20], wardrobe_value: [0, 10], wardrobe_check: [0, 6], wardrobe_sink: [0, 20], mirror_roll: [0, 6],
+}
+const TERRAIN_LISTS = ['shape_marks', 'wardrobe_styles', 'wardrobe_skills', 'wardrobe_tags'] as const
+
+/** deep_rule.terrain 的格式（每一個鍵都不必填；不認得的鍵也算問題）。 */
+export function terrainRuleProblems(v: unknown): string[] {
+  if (!isObj(v)) return ['terrain 要是一個物件（八種地形的數字）']
+  const p: string[] = []
+  for (const [key, x] of Object.entries(v)) {
+    const range = TERRAIN_INTS[key]
+    if (range) {
+      if (!(isInt(x) && x >= range[0] && x <= range[1])) p.push(`terrain.${key} 要是 ${range[0]}～${range[1]} 的整數`)
+    } else if ((TERRAIN_LISTS as readonly string[]).includes(key)) {
+      if (!(Array.isArray(x) && x.length >= 1 && x.length <= 20 && x.every(isText))) p.push(`terrain.${key} 要是一到二十個文字的陣列`)
+    } else if (key === 'mirror_share') {
+      if (!(typeof x === 'number' && x >= 0 && x <= 1)) p.push('terrain.mirror_share 要是 0～1 的數字')
+    } else if (key === 'mirror_foe') {
+      if (!isText(x)) p.push('terrain.mirror_foe 要是敵人的 id')
+    } else p.push(`terrain.${key} 不是可以用的鍵`)
+  }
+  return p
+}
+
 export interface DeepRules {
   /** net_region 的那一筆（深海）；資料只寫改了的欄位，sink、layer 往下合併一層 */
   region: Record<string, unknown>
@@ -127,6 +212,8 @@ export interface DeepRules {
   sediment: SedimentRow[]
   /** 敵人的等級：照深度（第 1 項是深度 1，之後的深度用最後一項） */
   grade_by_depth: number[]
+  /** 八種地形的數字（M6-deep-seas） */
+  terrain: TerrainRules
 }
 
 /** 深海這一區：11×9、carve 24～34、沉溺（DATA 第 10 節的深海數字）、浮點由這個功能處理（handled: b）、檔案庫給沉積（效果 deep_sediment）。密度照 CYBERSPACE 8.1 節深海那一列。 */
@@ -168,6 +255,7 @@ export const DEFAULT_DEEP: DeepRules = {
   states: DEFAULT_STATES,
   sediment: DEFAULT_SEDIMENT,
   grade_by_depth: [4, 4, 5],
+  terrain: DEFAULT_TERRAIN,
 }
 
 // ---- 格式檢查 ----
@@ -238,18 +326,27 @@ export function deepRuleProblems(e: Record<string, unknown>): string[] {
       })
     }
   }
+  if (e.terrain !== undefined) p.push(...terrainRuleProblems(e.terrain))
   if (e.grade_by_depth !== undefined && !(Array.isArray(e.grade_by_depth) && e.grade_by_depth.length >= 1 && e.grade_by_depth.length <= 20 && e.grade_by_depth.every((n) => isInt(n) && n >= 1 && n <= 5))) {
     p.push('grade_by_depth 要是等級（1～5）的陣列，第一項是深度 1')
   }
   return p
 }
 
-/** deep_sea（八個海域各一筆）的格式。terrain 的鍵 M6-deep-seas 才解讀：這裡只收「是一個物件」。 */
+/** deep_sea（八個海域各一筆）的格式。terrain 是封閉的八個鍵（值是 true；M6-deep-seas）。 */
 export function deepSeaProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.name)) p.push('name 要有海域的名字')
   if (axisOf(e.axis) === null) p.push(`axis 要是 ${AXES.join('、')} 其中一個（碎片的 costume 也收，等於 look）`)
-  if (e.terrain !== undefined && !isObj(e.terrain)) p.push('terrain 要是一個物件（地形的鍵；M6-deep-seas 解讀）')
+  if (e.terrain !== undefined) {
+    if (!isObj(e.terrain)) p.push(`terrain 要是一個物件（地形的鍵：${TERRAIN_KEYS.join('、')}；值是 true）`)
+    else {
+      for (const [key, v] of Object.entries(e.terrain)) {
+        if (!(TERRAIN_KEYS as readonly string[]).includes(key)) p.push(`terrain.${key} 不是可以用的地形（${TERRAIN_KEYS.join('、')}）`)
+        else if (v !== true) p.push(`terrain.${key} 要是 true`)
+      }
+    }
+  }
   if (e.sediment !== undefined && !(isText(e.sediment) || idList(e.sediment, 'sediment').length === 0)) p.push('sediment 要是物品 id，或物品 id 的陣列（這個海域特有的沉積）')
   if (e.habit !== undefined && !(isText(e.habit) && isId(e.habit))) p.push('habit 要是習慣標籤（小寫英數與 _ . : -；戰敗時狀況寫成 habit:<標籤>）')
   if (e.creatures !== undefined) p.push(...idList(e.creatures, 'creatures'))
@@ -315,7 +412,7 @@ export const seaSediment = (sea: Pick<DeepSea, 'sediment'> | undefined): string[
  * layer 現在在海域的第幾層（1 或 2）；map、net 是這個海域的 netrun 開的地圖實例與行程 id（沒有在走的時候沒有）；
  * boss 這個海域的首領是鯨落還是漩渦之心；float1 第一層有沒有浮點；seed 這個海域用的固定亂數；
  * pending 這個海域走完了、等著選（三選一）；leaving 已經要求 netrun 收掉這一趟（站上浮點上浮）。
- * 八個海域的地形（M6-deep-seas）把自己的記錄接在這份後面（tether、marks、costume、mirror……）：這個功能讀寫時原樣留著。
+ * 八個海域的地形（M6-deep-seas，terrain.ts）把自己的記錄接在這份後面（tether、call、costume、mirror、left；離開海域時清掉）。塑形的累計在 DeepState.marks，不在這裡。
  */
 export interface DeepRun {
   id: string
@@ -349,6 +446,11 @@ export interface DeepState {
   run?: DeepRun
   seq: number
   last?: DeepLast
+  /**
+   * 塑形（軟珊瑚原）累積的外觀變化：角色 id → 每一處的文字。**不隨一趟結束清掉**（上浮回港灣也在，要到 SKIN 店重設：deep.reset_shape）；
+   * 沒有任何人有就沒有這個欄位。
+   */
+  marks?: Record<string, string[]>
 }
 
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) : [])
@@ -362,6 +464,14 @@ export function readDeep(state: Pick<GameState, 'ext'>): DeepState {
   const l = raw.last
   if (isObj(l) && (l.how === 'surface' || l.how === 'logout' || l.how === 'defeat') && isInt(l.depth)) {
     out.last = { how: l.how, depth: l.depth, seas: strList(l.seas), since: isInt(l.since) ? l.since : 0 }
+  }
+  if (isObj(raw.marks)) {
+    const marks: Record<string, string[]> = {}
+    for (const [id, list] of Object.entries(raw.marks)) {
+      const texts = strList(list)
+      if (texts.length) marks[id] = texts
+    }
+    if (Object.keys(marks).length) out.marks = marks
   }
   const r = raw.run
   if (isObj(r) && isText(r.id) && isInt(r.since) && isInt(r.depth) && isText(r.sea) && isText(r.state) && isInt(r.layer) && isInt(r.seed)) {
@@ -380,7 +490,7 @@ export function readDeep(state: Pick<GameState, 'ext'>): DeepState {
 
 /** 寫狀態的變更；什麼都沒有是清掉（null）。 */
 export function deepChange(d: DeepState): Change {
-  const empty = !d.run && !d.last && d.seq === 0
+  const empty = !d.run && !d.last && !d.marks && d.seq === 0
   return { op: 'ext', key: EXT, value: empty ? null : (clone(d) as unknown as Record<string, unknown>) }
 }
 

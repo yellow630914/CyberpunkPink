@@ -90,7 +90,7 @@ function seaReport(k: Kernel, state: GameState, d: DeepState, run: DeepRun, roll
   const rules = deepRules(k)
   const lines = [...head, ...seaLines(k, run, roll)]
   return draftOf(state, action, result, lines.join(''), [...extra, deepChange({ ...d, run }), rngStep], {
-    lines, launch: [netrunLaunch(rules, run)],
+    lines, launch: [netrunLaunch(rules, run, roll.sea)],
     triggers: [{ point: TRIGGER_SEA, where: { face: 'net', region: String(rules.region.id ?? 'deep'), sea: run.sea, state: run.state, depth: run.depth, ...(roll.state.effects.event ? { passing_ai: true } : {}) } }],
   })
 }
@@ -234,7 +234,7 @@ export function useDeep(k: Kernel, state: GameState, id: string): ReportDraft {
 /** 一趟結束時要寫的變更：清掉 run、記 last。 */
 export function endChanges(state: GameState, d: DeepState, how: EndHow): Change[] {
   const run = d.run
-  const next: DeepState = { seq: d.seq }
+  const next: DeepState = { seq: d.seq, ...(d.marks ? { marks: d.marks } : {}) }
   if (run) next.last = { how, depth: run.depth, seas: [...run.seas], since: run.since }
   void state
   return [deepChange(next)]

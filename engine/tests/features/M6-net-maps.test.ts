@@ -96,7 +96,7 @@ function setup(o: { seed?: number; features?: Feature[]; packs?: ContentPack[]; 
 }
 
 const commit = (g: G, changes: Change[], action = 'netrun.test'): Report[] => g.commit({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試' } })
-const open = (g: G, setupIn: Rec, origin: Origin = ORIGIN): Report[] => g.launch(ACT_NET, setupIn, origin)
+const open = (g: G, setupIn: Rec, origin: Origin = ORIGIN): Report[] => g.launch(ACT_NET, { traced: true, ...setupIn }, origin)
 const run = (g: G) => readRun(g.state)!
 const ext = (g: G) => netExt(g.state, run(g).map)!
 const at = (g: G): [number, number] => [g.state.maps.at!.x, g.state.maps.at!.y]

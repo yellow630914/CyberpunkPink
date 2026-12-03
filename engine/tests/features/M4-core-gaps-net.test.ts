@@ -34,7 +34,7 @@ function enter(pieces: Rec[]) {
   const { game: g } = makeDiveGame({ content: [PACK] })
   g.state.actors.pc!.ext.cyber = { pieces: clone(pieces) }
   diveIn(g)
-  g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [] }, { by: 'core' })
+  g.launch('netrun', { region: NET_REGION, grade: 1, faction: NET_FACTION, encounter: [], traced: true }, { by: 'core' })
   const run = readNetRun(g.state)!
   return { g, run, trace: () => meterOf(g.k, g.state, 'trace', run.map) }
 }

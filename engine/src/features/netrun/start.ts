@@ -532,7 +532,7 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    ...(traced ? { traced: true as const } : {}), peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [],
+    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [],
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
   const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null

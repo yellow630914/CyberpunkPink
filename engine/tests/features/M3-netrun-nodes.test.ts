@@ -152,9 +152,9 @@ const marks = (g: G, mark: string) => (sheetOf(g).def.cells ?? []).filter((m) =>
 const nodes = (g: G) => ext(g).graph[g.state.maps.at!.sheet]!.nodes
 const reachable = (g: G): Set<string> => sheetOf(g).reachable({ x: at(g)[0], y: at(g)[1] })
 
-/** 開一趟（預設自己去的那一趟、一個有檔案庫的節點測試網）。 */
+/** 開一趟（預設自己去的那一趟、一個有檔案庫的節點測試網）。M6-trace-scope：自己去的那一趟預設沒有追蹤度；這份測試測追蹤度的機制，所以 setup 明寫 traced: true。 */
 function open(g: G, setupMore: Rec = {}, kind: string = ACT_NET, origin: Origin = { by: 'core' }): void {
-  g.launch(kind, { region: NX({ archive: [1, 1] }), seed: 11, ...BASE, ...setupMore }, origin)
+  g.launch(kind, { region: NX({ archive: [1, 1] }), seed: 11, ...BASE, traced: true, ...setupMore }, origin)
 }
 function go(g: G, p: [number, number]): void {
   const r = g.gridMove(p)

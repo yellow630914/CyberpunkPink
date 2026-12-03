@@ -1,7 +1,7 @@
 // L6 功能：深海（M6-deep；CYBERSPACE 8.6 節、8.1 節；NETRUNNING 第 7 節；DATA 第 10 節；dev/adr/0021 第十節、W64～W70；dev/work/M6-deep.md）。
 //
 // 一趟潛水：從牆進來 → 海域 d8 與海況 d8 → 每個海域兩層（第一層外圍、第二層中心；最後一場是首領）→ 海流與浮點 → 三選一（上浮、跟著海流往下、去群落）。
-// 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。不做：八種地形（M6-deep-seas）、更深的地方（沉溺 100 以上的中間人）。
+// 每個海域開一次 netrun（區是 deep_rule.region：沉溺區 pressure: sink）。八種地形在 terrain.ts（M6-deep-seas）。不做：更深的地方（沉溺 100 以上的中間人）。
 //
 // 接上核心的地方：
 //   內容  deep_rule（規則表，overridable，id: default：region、fragment_share、axis_share、float_layer1、calm_at、down_sink、habit_days、colony_sink、dream_foe、bosses、states、sediment、grade_by_depth）、
@@ -13,6 +13,7 @@
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
 //         report.before（記地圖、第幾層；漲潮事件多給的沉溺）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
 //         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
+//   地形  terrain.ts：report.before（一層開始與結束、離開海域）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
 //   條件  不登記
 // 報告（kind netrun）：deep.sea（進一個海域）、deep.choice（三選一）、deep.surface（浮點上浮）、deep.end（這一趟結束）。
 // 對外：deepView、optionsOf／choiceDraft／floatDraft／useDeep、rollSediment、pickFoe／foeRefOf、seaOpen／seasLeft、readDeep、deepRules。
@@ -22,9 +23,10 @@ import { ContentError } from '../../core'
 import { bossDrop, calmMod, onAttack, onBattleStart, onSinkBefore } from './battle'
 import { foeRefOf } from './foes'
 import {
-  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, readDeep, seasOf,
+  ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEA_KIND, deepRuleProblems, deepRules, deepSeaProblems, readDeep, seasOf, terrainKeys,
 } from './model'
 import { registerSediment } from './sediment'
+import { installTerrain } from './terrain'
 import { DEEP_ALLOW, afterReport, beforeReport, finishRequest, onActivityEnd, startTrip, usesOf } from './trip'
 import { SEDIMENT_EFFECT } from './model'
 
@@ -34,13 +36,17 @@ export { DEEP_ALLOW, bossAlive, choiceDraft, colonySite, floatBlock, floatDraft,
 export type { ChoiceId, ChoiceOption } from './trip'
 export { axisWeights, fragmentPool, foeRefOf, pickBoss, pickFoe } from './foes'
 export { calmCount, rollSediment, sedimentCount } from './sediment'
+export {
+  TERRAIN_ACTIONS as DEEP_TERRAIN_ACTIONS, TERRAIN_RUN_FIELDS as DEEP_TERRAIN_RUN_FIELDS, calledOf, changeBackBlock, changeBackDraft, costumeOf, mirrorOf, mirrorRoll, resetShapeBlock, resetShapeDraft, terrainBefore, terrainDc, terrainOf, tetherOf,
+} from './terrain'
+export type { Costume } from './terrain'
 export { fragmentsAll, fragmentsOpen, netrunSetup, rollSea, seaOpen, seasLeft, sourceAllowed } from './seas'
 export {
   ACTIONS as DEEP_ACTIONS, ACT_DEEP as DEEP_ACTIVITY, ATTACKED as DEEP_ATTACKED, DEFAULT_DEEP, DEFAULT_REGION as DEEP_DEFAULT_REGION, DEFEAT_EVENT as DEEP_DEFEAT_EVENT, EXT as DEEP_EXT,
-  ORIGIN_BY as DEEP_ORIGIN, RULE_KIND as DEEP_RULE_KIND, SEA_KIND as DEEP_SEA_KIND, SEDIMENT_EFFECT as DEEP_SEDIMENT_EFFECT, USES as DEEP_USES, axisOf as deepAxisOf, deepChange, deepRuleProblems,
-  deepRules, deepSeaProblems, gradeAt as deepGradeAt, readDeep, seaById as deepSeaById, seasOf as deepSeas,
+  DEFAULT_TERRAIN as DEEP_DEFAULT_TERRAIN, ORIGIN_BY as DEEP_ORIGIN, RULE_KIND as DEEP_RULE_KIND, TERRAIN_KEYS as DEEP_TERRAIN_KEYS, SEA_KIND as DEEP_SEA_KIND, SEDIMENT_EFFECT as DEEP_SEDIMENT_EFFECT, USES as DEEP_USES, axisOf as deepAxisOf, deepChange, deepRuleProblems,
+  deepRules, deepSeaProblems, gradeAt as deepGradeAt, readDeep, seaById as deepSeaById, seasOf as deepSeas, terrainKeys as deepTerrainKeys, terrainRuleProblems as deepTerrainRuleProblems,
 } from './model'
-export type { BossKind, DeepLast, DeepRules, DeepRun, DeepSea, DeepState, EndHow, StateEffects, StateRow } from './model'
+export type { BossKind, DeepLast, DeepRules, DeepRun, DeepSea, DeepState, EndHow, StateEffects, StateRow, TerrainKey, TerrainRules } from './model'
 
 type AnyHook = (name: string, owner: string, fn: (payload: never) => unknown) => void
 
@@ -88,6 +94,9 @@ export const deepFeature: Feature = {
 
     // ---- 浮點 ----
     k.grid.usesOf(OWNER, (ctx, marker) => usesOf(k, ctx, marker))
+
+    // ---- 八種地形（M6-deep-seas；排在最後：report.before 要接在上面 deep 自己的後面）----
+    installTerrain(k, OWNER)
   },
 
   ready(kernel) {
@@ -107,6 +116,10 @@ export const deepFeature: Feature = {
       for (const sea of seasOf(k)) {
         for (const id of Array.isArray(sea.sediment) ? sea.sediment : sea.sediment ? [sea.sediment] : []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${SEA_KIND}/${sea.id}：sediment 的物品 ${id} 不在內容裡`)
       }
+    }
+    // 鏡潮：倒影要查得到（沒有鏡潮的海域不查）
+    if (enemies && seasOf(k).some((sea) => terrainKeys(sea).includes('mirror')) && !k.content.has(ENEMY_KIND, rules.terrain.mirror_foe)) {
+      problems.push(`${RULE_KIND}：terrain.mirror_foe 的敵人 ${rules.terrain.mirror_foe} 不在內容裡（有海域的地形是鏡面）`)
     }
     if (!k.effects.has(SEDIMENT_EFFECT)) problems.push(`效果 ${SEDIMENT_EFFECT} 沒有登記`)
     if (problems.length) throw new ContentError(problems)

@@ -50,7 +50,8 @@ export const onRoute = (run: Pick<NetRun, 'fixed' | 'layers' | 'layer'>): boolea
 
 /**
  * 這一趟有沒有追蹤度（使用者 2026-12-03 裁決，M6-trace-scope）：委託的內海段（活動 face.net 或 origin.by 是 commission）、沉船帶（origin.by 是 wreck），
- * 或設定明寫 traced: true。開始時決定一次，記在 run.traced。
+ * 或設定明寫 traced: true。這一趟的設定整份留在 run.setup、活動種類與發起方也都在 run 上，所以從 run 就算得出來（tracedRun），不另外存一個欄位
+ * （委託的內海段的報告因此和改動前逐位元組相同）。
  */
 export function tracedOf(kind: string, origin: { by: string }, setup: Record<string, unknown>): boolean {
   return kind === ACT_FACE || TRACED_ORIGINS.includes(origin.by) || setup.traced === true
@@ -66,18 +67,21 @@ function rawRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
 /**
  * 這一趟現在這一層用的區：開始時整筆給的（run.setup.region 是物件）用它自己的，否則照 id 找資料與內建的（找不到退回內建的 subnet）。
  * 固定子網前面接的路線上，用路線的區（setup.route_region；壓力條照它：深海是沉溺）。
- * 追蹤度只在有追蹤度的一趟有（run.traced）：沒有的一趟，pressure: 'trace' 的區一律當成 pressure: 'none'（不開量表、不發門檻、不加巡邏、不定位、
- * 閘門 DC 不 +2、拔線表不看追蹤度）——所以追蹤度的判斷全部讀這一個函式的 pressure，不另外看 run.traced。
+ * 追蹤度只在有追蹤度的一趟有（tracedRun）：沒有的一趟，pressure: 'trace' 的區一律當成 pressure: 'none'（不開量表、不發門檻、不加巡邏、不定位、
+ * 閘門 DC 不 +2、拔線表不看追蹤度）——所以追蹤度的判斷全部讀這一個函式的 pressure，不另外看 tracedRun。
  */
 export function runRegion(k: Pick<Kernel, 'content'>, run: NetRun): NetRegion {
   const region = rawRegion(k, run)
-  if (region.pressure !== 'trace' || run.traced === true) return region
+  if (region.pressure !== 'trace' || tracedRun(run)) return region
   const { pursuit: _pursuit, unplug_trace: _unplug, ...rest } = region
   return { ...rest, pressure: 'none' }
 }
 
+/** 這一趟有沒有追蹤度（從 run 自己的活動種類、發起方與設定算）。 */
+export const tracedRun = (run: Pick<NetRun, 'kind' | 'origin' | 'setup'>): boolean => tracedOf(run.kind, run.origin, run.setup)
+
 /** 這一趟的區本來有追蹤度的壓力條、但這一趟沒有追蹤度（自己去挖的子網、非委託的固定子網）。 */
-export const untracedRun = (k: Pick<Kernel, 'content'>, run: NetRun): boolean => run.traced !== true && rawRegion(k, run).pressure === 'trace'
+export const untracedRun = (k: Pick<Kernel, 'content'>, run: NetRun): boolean => !tracedRun(run) && rawRegion(k, run).pressure === 'trace'
 
 /** 現在這一層的名字。 */
 export function layerName(run: NetRun): string {

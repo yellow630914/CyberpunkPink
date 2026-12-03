@@ -140,10 +140,15 @@ const DEFEAT_PINNED = {
 /** 塔下的 F3：一間潛艙店（帶 dive：費用 30、租 I 級甲板、押金 50、安全 1）。 */
 export const FACILITY_POD = { id: 'fac_tw_pod', name: '潛艙店', functions: ['dive'], dive: { fee: 30, rental: 'dk_tw_rent', deposit: 50, safe: 1 } }
 
-/** 兩筆去處：自己去挖的一座子網（要有自己的甲板或租的）、一座沒有甲板也進得去的（訪客）。 */
+/**
+ * 去處：自己去挖的一座子網（要有自己的甲板或租的）、一座沒有甲板也進得去的（訪客）。
+ * M6-trace-scope：自己去挖的子網預設沒有追蹤度。這兩筆都明寫 traced: true（setup 明寫要追蹤度），讓追蹤度本身的測試照舊；
+ * 沒有追蹤度的挖法用第三筆 ns_tw_plain（和 ns_tw_dig 一模一樣、只是不寫 traced）。
+ */
 export const NET_SITES = [
-  { id: 'ns_tw_dig', name: '蜂巢的辦公樓', kind: 'netrun', need: 'rental', desc: '一座等著被挖的子網。', setup: { entry: 'dig', site: 'tw_site_a', region: NET_REGION, grade: 1, faction: NET_FACTION, facility: 'nf_tw_office', encounter: ['minion'] } },
-  { id: 'ns_tw_guest', name: '訪客的小子網', kind: 'netrun', need: 'any', desc: '訪客也進得去的子網。', setup: { entry: 'dig', site: 'tw_site_b', region: NET_REGION, grade: 1, faction: NET_FACTION, facility: 'nf_tw_office', encounter: ['minion'] } },
+  { id: 'ns_tw_dig', name: '蜂巢的辦公樓', kind: 'netrun', need: 'rental', desc: '一座等著被挖的子網。', setup: { entry: 'dig', site: 'tw_site_a', region: NET_REGION, grade: 1, faction: NET_FACTION, facility: 'nf_tw_office', encounter: ['minion'], traced: true } },
+  { id: 'ns_tw_guest', name: '訪客的小子網', kind: 'netrun', need: 'any', desc: '訪客也進得去的子網。', setup: { entry: 'dig', site: 'tw_site_b', region: NET_REGION, grade: 1, faction: NET_FACTION, facility: 'nf_tw_office', encounter: ['minion'], traced: true } },
+  { id: 'ns_tw_plain', name: '蜂巢的舊倉庫', kind: 'netrun', need: 'rental', desc: '一座沒有人在追蹤的子網。', setup: { entry: 'dig', site: 'tw_site_c', region: NET_REGION, grade: 1, faction: NET_FACTION, facility: 'nf_tw_office', encounter: ['minion'] } },
 ]
 
 /**

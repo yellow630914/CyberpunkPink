@@ -311,7 +311,7 @@ export function reviveDig(k: Kernel, state: GameState, parsed: Parsed, origin: O
   const goal = { kind: 'clear' }
   const run: NetRun = {
     id, kind: ACT_NET, origin: clone(origin), region: region.id, grade: next.grade, ...(next.faction ? { faction: next.faction } : {}),
-    map: inst.id, layers, layer, round: 0, goal, setup, loot: [], ...(traced ? { traced: true as const } : {}), peak: Math.max(0, traceStart), entered: [],
+    map: inst.id, layers, layer, round: 0, goal, setup, loot: [], peak: Math.max(0, traceStart), entered: [],
   }
   // 站到那一層的入口，看得到周圍
   const def = inst.gen.map.sheets.find((s) => s.id === sheetId)!

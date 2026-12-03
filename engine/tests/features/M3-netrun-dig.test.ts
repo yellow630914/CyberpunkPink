@@ -140,9 +140,9 @@ const hostility = (g: G) => meterOf(g.k, g.state, 'hostility', 'f_a')
 const key = (p: [number, number]) => `${p[0]},${p[1]}`
 const minutes = (g: G) => toMinutes(g.state.time)
 
-/** 自己去挖一座：預設兩層的設施、一個 site、沒有詞條；setupMore 蓋掉。 */
+/** 自己去挖一座：預設兩層的設施、一個 site、沒有詞條；setupMore 蓋掉。M6-trace-scope：自己去挖的子網預設沒有追蹤度，這份測試測的是追蹤度的機制，所以 setup 明寫 traced: true。 */
 function dig(g: G, more: Rec = {}): void {
-  g.launch(ACT_NET, { region: 'digtest', entry: 'dig', site: 'site_a', facility: 'fac_two', grade: 1, faction: 'f_a', seed: 11, affixes: [], ...more }, ORIGIN)
+  g.launch(ACT_NET, { region: 'digtest', entry: 'dig', site: 'site_a', facility: 'fac_two', grade: 1, faction: 'f_a', seed: 11, affixes: [], traced: true, ...more }, ORIGIN)
 }
 /** 走路用的版：沒有遭遇、沒有巡邏、沒有陷阱。 */
 const digClear = (g: G, more: Rec = {}): void => dig(g, { affixes: CLEAR, encounter: [], ...more })
@@ -261,7 +261,10 @@ describe('生成：層數與名字照設施類型，每一層照密度表放東�
         expect(archives).toBeLessThanOrEqual(3)
         expect(net.traps[sheet]!.length, `${seed}/${sheet} 陷阱`).toBeGreaterThanOrEqual(1)
         expect(net.traps[sheet]!.length).toBeLessThanOrEqual(2)
-        expect(marks(g, sheet, 'r'), `${seed}/${sheet} 休息點`).toHaveLength(1)
+        // M6-trace-scope：有追蹤度的一趟每層可能多一個訊號死角（也是 r 記號的格子、登記在 net.blind），休息點只算沒登記的
+        const blind = net.blind?.[sheet] ?? []
+        expect(blind.length, `${seed}/${sheet} 訊號死角`).toBeLessThanOrEqual(1)
+        expect(marks(g, sheet, 'r').filter((m) => !blind.includes(m.id)), `${seed}/${sheet} 休息點`).toHaveLength(1)
         expect(marks(g, sheet, 'c'), `${seed}/${sheet} 控制節點`).toHaveLength(1)
         expect(net.patrols.filter((p) => p.sheet === sheet), `${seed}/${sheet} 巡邏`).toHaveLength(1)
         // 預算（ENEMIES 第 13 節）：一般 4 點、閘門前的層主 6 點、最後一層的最後一場 8 點

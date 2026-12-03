@@ -1044,7 +1044,7 @@ describe('master_tier：主角與夥伴的主控階數（abilities 提供，netr
 
   it('主角學了主控：探索中擦痕跡一層最多做「樹階」次（3 階 3 次，第 4 次灰掉）', () => {
     const g = game(record(120))
-    g.launch(ACT_NET, { region: REGION, seed: 11, grade: 1, faction: 'f_a', encounter: [] }, { by: 'core' })
+    g.launch(ACT_NET, { region: REGION, seed: 11, grade: 1, faction: 'f_a', encounter: [], traced: true }, { by: 'core' })
     expect(readRun(g.state)).toBeTruthy()
     for (let i = 0; i < 3; i++) g.commit(useNode(g.k, g.state, 'wipe'))
     expect(netExt(g.state, readRun(g.state)!.map)!.wiped).toEqual({ l1: 3 })

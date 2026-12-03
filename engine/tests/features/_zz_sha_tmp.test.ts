@@ -47,6 +47,7 @@ const PACK: ContentPack = {
     battle_status: (['weapon', 'defense', 'tool'] as const).map((s) => ({ id: `jam_${s}`, name: `${s}構裝停用`, desc: '被干擾。', until: 'own_turn_end', turns: 1, kind: 'debuff' })),
     faction: [{ id: 'f_a', name: '甲公司', short: '甲', class: 'corp' }, { id: 'f_empty', name: '空公司', short: '空', class: 'corp' }],
     net_region: [TINY, CALM, TWISTY],
+    ...(process.env.SHA_CHANCE0 ? { netrun_rule: [{ id: 'default', blind_spot_chance: 0 }] } : {}),
     enemy: [lace('en_pink_m', 'minion', 'pink'), lace('en_pink_e', 'elite', 'pink'), lace('en_white', 'minion', 'white', { position: { prefer: [4] } }), lace('en_boss', 'boss', 'black', { grades: [1, 5] })],
     special_map: [{
       id: 'map_real', kind: 'block', size: [5, 3],
@@ -236,7 +237,7 @@ function drive(seed: number, regionId: string, layers: string[], withFight: bool
       trail.push(`logoutfail:${(e as Error).message}`)
     }
   }
-  return createHash('sha256').update(JSON.stringify(g.state.reports)).update(trail.join('|')).digest('hex')
+  return createHash('sha256').update(JSON.stringify(g.state.reports, process.env.SHA_NOTRACED ? (k, v) => (k === 'traced' ? undefined : v) : undefined)).update(trail.join('|')).digest('hex')
 }
 
 describe('sha capture (temporary)', () => {

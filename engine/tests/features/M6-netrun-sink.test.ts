@@ -158,7 +158,7 @@ function seedWhere(want: (g: G) => boolean, o: Opts = {}, from = 1): number {
   throw new Error('找不到合適的種子')
 }
 
-const open = (g: G, region: string, more: Rec = {}) => g.launch(ACT_NET, { region, grade: 1, faction: 'f_a', seed: 3, encounter: [], ...more }, ORIGIN)
+const open = (g: G, region: string, more: Rec = {}) => g.launch(ACT_NET, { region, grade: 1, faction: 'f_a', seed: 3, encounter: [], traced: true, ...more }, ORIGIN)
 
 /** 打到輪到主角的回合（我方的程式代打跳過、敵方照打）。 */
 function untilPc(g: G): void {

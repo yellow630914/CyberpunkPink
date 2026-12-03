@@ -4,7 +4,7 @@
 import type { GameState, Kernel } from '../../core'
 import { clone, contentAllowed, deriveRng } from '../../core'
 import type { Axis, BossKind, DeepRules, DeepRun, DeepSea, StateRow } from './model'
-import { ENEMY_KIND, LAYER_NAMES, ORIGIN_BY, axisOf, gradeAt, seasOf, stateEffects } from './model'
+import { ENEMY_KIND, LAYER_NAMES, ORIGIN_BY, axisOf, gradeAt, seasOf, stateEffects, terrainKeys } from './model'
 
 type Cx = Pick<Kernel, 'content'>
 type RogueAiLite = { filter?: unknown; tag?: unknown }
@@ -92,10 +92,13 @@ export function rollSea(k: Cx, state: GameState, rules: DeepRules, runId: string
 }
 
 /** 這個海域交給 netrun 的設定：整筆區放在 setup.region、兩層、每層的密度（浮點、人節點）、等級照深度、固定亂數。 */
-export function netrunSetup(rules: DeepRules, run: Pick<DeepRun, 'depth' | 'seed' | 'float1' | 'state'>): Record<string, unknown> {
+export function netrunSetup(rules: DeepRules, run: Pick<DeepRun, 'depth' | 'seed' | 'float1' | 'state'>, sea?: Pick<DeepSea, 'terrain'>): Record<string, unknown> {
   const fx = stateEffects(rules, run.state)
+  // 無聲帶：視野半徑照 deep_rule.terrain.silent_sight（只看得見相鄰的節點）
+  const region = clone(rules.region)
+  if (terrainKeys(sea).includes('silent')) region.sight = rules.terrain.silent_sight
   return {
-    region: clone(rules.region), grade: gradeAt(rules, run.depth), seed: run.seed, layers: [...LAYER_NAMES],
+    region, grade: gradeAt(rules, run.depth), seed: run.seed, layers: [...LAYER_NAMES],
     layer_counts: [
       { safe: run.float1 ? [1, 1] : [0, 0], ...(fx.person ? { person: [1, 1] } : {}) },
       { safe: [1, 1] },
@@ -104,9 +107,9 @@ export function netrunSetup(rules: DeepRules, run: Pick<DeepRun, 'depth' | 'seed
 }
 
 /** 開這個海域的 netrun 要接著發的 launch。origin.ext.deep 是遭遇、戰鬥與收尾認這一趟的依據。 */
-export function netrunLaunch(rules: DeepRules, run: DeepRun): { kind: string; setup: Record<string, unknown>; origin: { by: string; ref: string; ext: Record<string, unknown> } } {
+export function netrunLaunch(rules: DeepRules, run: DeepRun, sea?: Pick<DeepSea, 'terrain'>): { kind: string; setup: Record<string, unknown>; origin: { by: string; ref: string; ext: Record<string, unknown> } } {
   return {
-    kind: 'netrun', setup: netrunSetup(rules, run),
+    kind: 'netrun', setup: netrunSetup(rules, run, sea),
     origin: { by: ORIGIN_BY, ref: run.id, ext: { deep: { run: run.id, sea: run.sea, state: run.state, depth: run.depth, boss: run.boss } } },
   }
 }

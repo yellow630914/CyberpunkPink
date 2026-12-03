@@ -362,8 +362,6 @@ export interface NetRun {
   setup: Record<string, unknown>
   /** 這一趟拿到的東西（檔案庫與目標；帶出去才算數） */
   loot: LootEntry[]
-  /** 這一趟有追蹤度（開始時決定、存檔帶著；沒有是 undefined）：委託的內海段、沉船帶、或 setup.traced。沒有的話，pressure: 'trace' 的區也當成沒有追蹤度（common.ts 的 runRegion） */
-  traced?: true
   /** 追蹤度最高到過多少 */
   peak: number
   /** 被定位之後還剩幾個探索回合；沒有被定位是沒有這個欄位 */

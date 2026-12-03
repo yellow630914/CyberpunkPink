@@ -6,6 +6,7 @@ import { gridHere } from '../../core'
 import type { ChoiceOption } from './trip'
 import { floatBlock, layerOf, optionsOf } from './trip'
 import type { DeepLast } from './model'
+import { costumeOf, mirrorOf, terrainOf, tetherOf, calledOf } from './terrain'
 import { LAYER_NAMES, axisOf, deepRules, effectsOf, gradeAt, nameOf, partyIds, readDeep, seaById } from './model'
 
 export interface DeepView {
@@ -29,9 +30,11 @@ export interface DeepView {
   /** 三選一（沒有在等就是空的）；去群落沒有人登記活動 colony、或這一軸沒有群落時不列 */
   options: ChoiceOption[]
   /** 每個人的沉溺（超過 100 的 over100 是超出的部分，畫面顯示「100＋N」）；calm 是現在深海對他溫和（沉溺 ≥ calm_at） */
-  party: Array<{ id: string; name: string; value: number; over100: number; calm: boolean }>
+  party: Array<{ id: string; name: string; value: number; over100: number; calm: boolean; marks: number; costume: string | null }>
   /** 上一趟怎麼結束的 */
   last: DeepLast | null
+  /** 這個海域的地形（M6-deep-seas）：哪幾種、這一層繫在一起的兩個人、第一場不在場的人、鏡面的鏈路有幾條 */
+  terrain: { keys: string[]; tether: string[]; called: string[]; mirror: number }
 }
 
 export function deepView(k: Kernel, state: GameState): DeepView {
@@ -40,12 +43,13 @@ export function deepView(k: Kernel, state: GameState): DeepView {
   const rules = deepRules(k)
   const party = partyIds(state).map((id) => {
     const value = state.actors[id]?.sink ?? 0
-    return { id, name: nameOf(state, id), value, over100: Math.max(0, value - 100), calm: value >= rules.calm_at }
+    return { id, name: nameOf(state, id), value, over100: Math.max(0, value - 100), calm: value >= rules.calm_at, marks: d.marks?.[id]?.length ?? 0, costume: costumeOf(run, id)?.style ?? null }
   })
   if (!run) {
     return {
       active: false, id: '', depth: 0, seas: [], sea: null, state: null, layer: { index: 0, total: LAYER_NAMES.length, name: '' }, grade: 0, boss: null,
       float: { placed: false, here: false, block: null }, pending: false, options: [], party, last: d.last ?? null,
+      terrain: { keys: [], tether: [], called: [], mirror: 0 },
     }
   }
   const sea = seaById(k, run.sea)
@@ -68,5 +72,6 @@ export function deepView(k: Kernel, state: GameState): DeepView {
       block: onMap && marker?.mark === 'b' ? floatBlock(state, g!.at.sheet) : null,
     },
     pending: run.pending === 'current', options: optionsOf(k, state), party, last: d.last ?? null,
+    terrain: { keys: terrainOf(k, run), tether: tetherOf(run) ?? [], called: calledOf(run), mirror: Object.values(mirrorOf(run)).reduce((n, l) => n + l.length, 0) },
   }
 }
