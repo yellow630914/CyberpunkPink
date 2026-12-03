@@ -362,6 +362,10 @@
 | `stage` | 委託副本的每個階段開始；壓力條跨過 60 |
 | `trace` | 內海有追蹤度的一趟（委託的內海段、沉船帶），追蹤度往上跨過 30、60、90 的那一刻各一次；`where` 照這一趟的 `where`，多帶 `trace`（30／60／90）。同一趟同一道門檻只發一次（⚠ 待實作（M6-trace-trigger）；使用者 2026-12-03） |
 | `rest` | 短休、長休醒來 |
+| `deep_sea` | 深海：進一個海域（範圍 `net`；`where` 帶海域、海況，有流竄 AI 路過時多 `passing_ai: true`；CYBERSPACE 8.6 節） |
+| `colony` | 走進一個群落（範圍 `rogue_ai`；`where` 是 `{ axis, site }`，渡口是 `{ site, wall: true, ais }`；CYBERSPACE 8.6 節） |
+| `colony_ai` | 在渡口和一位流竄 AI 搭話（範圍 `rogue_ai`；`where` 是 `{ site, rogue }`） |
+| `colony_stall` | 在渡口看攤子（範圍 `rogue_ai`；`where` 是 `{ site }`）。⚠ 範圍 `rogue_ai` 收這三個觸發點的資料待 M6-data-rules |
 | `work` | 打工每做完一班（在自己的店工作也帶，`where.own_shop` 是店的種類） |
 | `shop_trouble` | 店面營收大失敗的那一週，帳單結算之後（範圍是家園，4.6 節；M5-shop，暫定） |
 | `sleep_out` | 露宿醒來（算街頭範圍，機率 25%） |
