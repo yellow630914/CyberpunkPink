@@ -109,10 +109,20 @@ const STUBS: Feature = {
     k.stats.defineStat({ id: 'deck_grade', owner: STUB_ID, name: '甲板', base: (state, actor) => (state.actors[actor]?.ext.testdeck ? 1 : 0) })
   },
 }
+/** 戰鬥裡的假動作：沉溺一點一點加（PLAN.sink 依序餵給 run.gainSink，結果記在 PLAN.got）。 */
+const PLAN: { sink: number[]; got: number[] } = { sink: [], got: [] }
 const COMBAT: Feature = {
   id: 'deep_test_combat',
   install(k) {
     k.battle.loadout('deep_test_combat', (_s, _a, mode) => (mode === 'net' ? { weapons: [netWeapon(40, 14)] } : undefined))
+    k.battle.action({
+      id: 'test.net.sink', owner: 'deep_test_combat', name: '加沉溺', desc: '加沉溺', group: 'system', icon: 'flee', modes: ['net'], target: 'none', order: 9, cost: () => ({ ap: 0 }),
+      run: ((run: { gainSink(u: unknown, n: number): number }, u: { actor?: string }) => {
+        if (u.actor !== 'pc') return
+        const n = PLAN.sink.shift()
+        if (n !== undefined) PLAN.got.push(run.gainSink(u, n))
+      }) as never,
+    } as never)
   },
 }
 
@@ -161,24 +171,6 @@ function into(o: Opts = {}): G {
   start(g)
   return g
 }
-
-// ---- 戰鬥裡的假動作：沉溺一點一點加（PLAN.sink 依序餵給 run.gainSink）、讓主角昏過去 ----
-
-const PLAN: { sink: number[]; got: number[] } = { sink: [], got: [] }
-const BATTLE_ACTIONS: Feature = {
-  id: 'deep_test_actions',
-  install(k) {
-    const own = (id: string, name: string, run: (r: never, u: never) => void) => k.battle.action({
-      id, owner: 'deep_test_actions', name, desc: name, group: 'system', icon: 'flee', modes: ['net'], target: 'none', order: 9, cost: () => ({ ap: 0 }), run,
-    } as never)
-    own('test.net.sink', '加沉溺', ((run: { gainSink(u: unknown, n: number): number }, u: { actor?: string }) => {
-      if (u.actor !== 'pc') return
-      const n = PLAN.sink.shift()
-      if (n !== undefined) PLAN.got.push(run.gainSink(u, n))
-    }) as never)
-  },
-}
-void BATTLE_ACTIONS
 
 /** 開打：站到那一層的遭遇節點旁邊、開戰。 */
 function startFight(g: G): void {
@@ -479,3 +471,215 @@ function endSea(g: G): void {
 }
 const choiceDraftOf = (g: G, id: 'surface' | 'current' | 'colony') => choiceDraft(g.k, g.state, id)
 const deepRules0 = (g: G) => deepRules(g.k)
+
+// ===================================================================================================================
+// 三、沉溺
+// ===================================================================================================================
+
+describe('沉溺：一整趟不碰快感、不倒下、不選誘惑的選項，每個人的沉溺一點都不動', () => {
+  it('走完一個海域（兩層、首領、海流）再跟著海流再走一個：每個人的沉溺還是 0（進網、換層、戰鬥、首領都不加）', async () => {
+    const g = into()
+    await finishSea(g)
+    g.commit(useDeep(g.k, g.state, 'deep.current'))
+    await finishSea(g)
+    expect(sinkOf(g)).toBe(0)
+    expect(sinkOf(g, 'c1')).toBe(0)
+    expect(d(g).run!.depth).toBe(2)
+    g.commit(useDeep(g.k, g.state, 'deep.surface'))
+    expect(sinkOf(g)).toBe(0)
+    expect(sinkOf(g, 'c1')).toBe(0)
+  })
+
+  it('區的壓力條是沉溺：進網、進層、戰鬥都是 0，沒有每步的加法；解除的 DC 照 { 10, 10, 25, 1 }', () => {
+    const g = into()
+    const sink = run(g).sink as Rec
+    expect(sink).toMatchObject({ enter: 0, layer: 0, battle: 0, pleasure_mult: 1, hit_cap: 6 })
+    expect(sink.step).toBeUndefined()
+    expect(run(g).pressure).toBe('sink')
+  })
+
+  it('快感命中 +1、單一來源夾在 6：gainSink 1 → +1、10 → +6；同伴不動', async () => {
+    PLAN.sink = [1, 10]
+    PLAN.got = []
+    const g = into()
+    addSink(g, 10)
+    startFight(g)
+    untilPc(g)
+    expect(g.battleAct({ action: 'test.net.sink' }).status).toBe('applied')
+    expect(g.battleAct({ action: 'test.net.sink' }).status).toBe('applied')
+    expect(PLAN.got).toEqual([1, 6])
+    playOut(g)
+    await g.finishBattle()
+    expect(sinkOf(g)).toBe(10 + 7)
+    expect(sinkOf(g, 'c1')).toBe(0)
+  })
+})
+
+// ===================================================================================================================
+// 四、敵人
+// ===================================================================================================================
+
+/** 具名的敵人：生物是 en_c<n>、碎片是 fr_*。 */
+const isFrag = (id: string): boolean => id.startsWith('fr_')
+const FRAG_CONTENT: ContentPack = { id: 'frags', content: { enemy: FRAGS } as unknown as ContentPack['content'] }
+const FRAG_RULE = rule({ fragment_share: 0.5, axis_share: 0.6 })
+const rogue = (id: string, tag: string): Rec => ({ id, name: id, filter: tag })
+
+function pickMany(g: G, sea: string, n: number, rank = 'minion', state = g.state): Array<{ id: string; fragment: boolean; axis?: string } | null> {
+  return Array.from({ length: n }, (_, i) => pickFoe(g.k, state, deepRules(g.k), { sea, rank, seed: 400 + i, key: `t/${i}` }))
+}
+
+describe('敵人的抽法（W65）', () => {
+  it('固定種子跑 400 場：碎片約 50%、本軸約 60%（其餘三軸各約 13%）', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, FRAG_RULE] })
+    const got = pickMany(g, 'sea_1', 400)
+    const frags = got.filter((x) => x && x.fragment)
+    expect(got.every((x) => x !== null)).toBe(true)
+    expect(frags.length).toBeGreaterThan(400 * 0.42)
+    expect(frags.length).toBeLessThan(400 * 0.58)
+    const own = frags.filter((x) => x!.axis === 'relation').length
+    expect(own / frags.length).toBeGreaterThan(0.5)
+    expect(own / frags.length).toBeLessThan(0.7)
+    for (const axis of ['sense', 'body', 'look']) {
+      const n = frags.filter((x) => x!.axis === axis).length
+      expect(n / frags.length, axis).toBeGreaterThan(0.05)
+      expect(n / frags.length, axis).toBeLessThan(0.22)
+    }
+    // 生物只在這個海域的名單裡
+    expect(got.filter((x) => !x!.fragment).every((x) => x!.id === 'en_c1')).toBe(true)
+  })
+
+  it('固定種子、固定的鍵：同一場抽到同一個敵人（可重現）', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, FRAG_RULE] })
+    const a = pickMany(g, 'sea_5', 50)
+    const b = pickMany(g, 'sea_5', 50)
+    expect(a).toEqual(b)
+  })
+
+  it('標「主」的碎片在深海只當精英：普通位階抽不到、精英位階才抽得到', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, rule({ fragment_share: 1 })] })
+    const minion = pickMany(g, 'sea_1', 120, 'minion').map((x) => x!.id)
+    expect(minion.some((id) => /_b$/.test(id))).toBe(false)
+    expect(minion.some((id) => /_a$/.test(id))).toBe(true)
+    const elite = pickMany(g, 'sea_1', 120, 'elite').map((x) => x!.id)
+    expect(elite.some((id) => /_b$/.test(id))).toBe(true)
+    // 原點的首領（source: null、zone origin）不在深海抽
+    expect([...minion, ...elite].includes('fr_origin')).toBe(false)
+  })
+
+  it('被篩掉的流竄 AI 的碎片不出現：contentOff 關掉 ai_rel_a、ai_sen_a，它們的碎片一場都不抽', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, rule({ fragment_share: 1 })] })
+    const s = clone(g.state)
+    s.rules.contentOff = ['ai_rel_a', 'ai_sen_a']
+    const ids = new Set(pickMany(g, 'sea_1', 300, 'elite', s).map((x) => x!.id))
+    expect(ids.has('fr_rel_a')).toBe(false)
+    expect(ids.has('fr_sen_a')).toBe(false)
+    expect(ids.has('fr_rel_b')).toBe(true)
+    expect(ids.has('fr_bod_a')).toBe(true)
+  })
+
+  it('有 rogue_ai 內容時照它的 filter 標籤篩：標籤被關掉的流竄 AI 的碎片不出現', () => {
+    const RG: Feature = {
+      id: 'deep_test_rogue',
+      install: (k) => k.content.defineKind({ kind: 'rogue_ai', owner: 'deep_test_rogue', validate: () => [] }),
+    }
+    const pack: ContentPack = {
+      id: 'rogue', content: { rogue_ai: [rogue('ai_rel_a', 'tag_rel_a'), rogue('ai_rel_b', 'tag_rel_b')] } as unknown as ContentPack['content'],
+    }
+    const { game: g } = setup({ features: [...FEATURES, RG], content: [FRAG_CONTENT, rule({ fragment_share: 1 }), pack] })
+    const s = clone(g.state)
+    s.rules.contentOff = ['tag_rel_a']
+    const ids = new Set(pickMany(g, 'sea_1', 200, 'elite', s).map((x) => x!.id))
+    expect(ids.has('fr_rel_a')).toBe(false)
+    expect(ids.has('fr_rel_b')).toBe(true)
+  })
+
+  it('整軸被篩掉：那一軸的海域不出現（seaOpen 是 false、擲不到）；被篩掉的軸的碎片份額分給其餘', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, FRAG_RULE] })
+    const s = clone(g.state)
+    s.rules.contentOff = ['ai_bod_a', 'ai_bod_b']
+    expect(seaOpen(g.k, g.state, { axis: 'body' })).toBe(true)
+    expect(seaOpen(g.k, s, { axis: 'body' })).toBe(false)
+    expect(seaOpen(g.k, s, { axis: 'look' })).toBe(true)
+    expect(seasLeft(g.k, s, []).map((x) => x.id)).toEqual(['sea_1', 'sea_2', 'sea_3', 'sea_4', 'sea_7', 'sea_8'])
+    const rules = deepRules(g.k)
+    for (let n = 0; n < 200; n++) {
+      const r = rollSea(g.k, s, rules, `x${n}`, 1, [])!
+      expect(['sea_5', 'sea_6']).not.toContain(r.sea.id)
+    }
+    // 權重：軸沒有碎片時其餘的按比例（0.6 + 0.4/3 × 2 = 0.867 的總量，本軸 0.6/0.867）
+    const w = axisWeights(rules, 'relation', ['relation', 'sense', 'look'])
+    expect(w.map((x) => x.axis)).toEqual(['relation', 'sense', 'look'])
+    expect(w[0]!.weight).toBeCloseTo(0.6)
+    expect(w[1]!.weight).toBeCloseTo(0.4 / 3)
+  })
+
+  it('沒有碎片內容的軸（軸上沒有任何碎片）不篩：海域照出現；碎片抽不到時退回生物', () => {
+    const { game: g } = setup()
+    expect(seaOpen(g.k, g.state, { axis: 'sense' })).toBe(true)
+    const got = pickMany(g, 'sea_3', 30)
+    expect(got.every((x) => x && !x.fragment && x.id === 'en_c3')).toBe(true)
+  })
+
+  it('這一趟的遭遇走 netrun.foe_ref：生物（海域的 creatures）、等級照深度；首領用 bosses', () => {
+    const { game: g } = setup({ content: [rule({ fragment_share: 0 })] })
+    const base = {
+      state: g.state, origin: { by: 'deep', ref: 'd1', ext: { deep: { run: 'd1', sea: 'sea_2', state: 'calm', depth: 1, boss: 'whale' } } }, setup: { seed: 77 }, layer: 1, sheet: 'l1', node: 'n1',
+      guard: false, last: false, index: 0, ranks: ['minion'], ref: { from: 'enemy', rank: 'minion' },
+    } as never
+    expect(foeRefOf(g.k, base)).toEqual({ from: 'enemy', id: 'en_c2', grade: 4 })
+    const boss = foeRefOf(g.k, { ...(base as Rec), guard: true, last: true } as never)
+    expect(boss).toEqual({ from: 'enemy', id: 'en_whale', grade: 4 })
+    const vortex = foeRefOf(g.k, { ...(base as Rec), origin: { by: 'deep', ref: 'd1', ext: { deep: { run: 'd1', sea: 'sea_2', state: 'calm', depth: 3, boss: 'vortex' } } }, guard: true, last: true } as never)
+    expect(vortex).toEqual({ from: 'enemy', id: 'en_vortex', grade: 5 })
+    // 守第一層閘門的不是首領
+    expect(foeRefOf(g.k, { ...(base as Rec), guard: true, last: false } as never)).toMatchObject({ id: 'en_c2' })
+    // 別的功能開的 netrun 不管
+    expect(foeRefOf(g.k, { ...(base as Rec), origin: { by: 'wreck', ref: 'x' } } as never)).toBeUndefined()
+  })
+
+  it('等級照深度（1～2 是 IV、3 起 V）：deepGradeAt', () => {
+    const { game: g } = setup()
+    const r = deepRules(g.k)
+    expect([1, 2, 3, 4, 8].map((n) => deepGradeAt(r, n))).toEqual([4, 4, 5, 5, 5])
+  })
+
+  it('首領 d6：1～3 鯨落、4～6 漩渦之心（500 趟各佔一半上下）；鯨的歌固定鯨落', () => {
+    const { game: g } = setup({ content: [rule({ ...only('calm') })] })
+    const r = deepRules(g.k)
+    let whale = 0
+    for (let n = 0; n < 500; n++) if (rollSea(g.k, g.state, r, `b${n}`, 1, [])!.boss === 'whale') whale++
+    expect(whale).toBeGreaterThan(210)
+    expect(whale).toBeLessThan(290)
+    const { game: h } = setup({ content: [rule({ ...only('whale_song', { boss: 'whale' }) })] })
+    const rr = deepRules(h.k)
+    for (let n = 0; n < 60; n++) expect(rollSea(h.k, h.state, rr, `w${n}`, 1, [])!.boss).toBe('whale')
+  })
+
+  it('第一層的浮點：不是潮間時約一成（2000 次 150～250）；潮間一定有', () => {
+    const { game: g } = setup({ content: [rule({ ...only('calm') })] })
+    const r = deepRules(g.k)
+    let n = 0
+    for (let i = 0; i < 2000; i++) if (rollSea(g.k, g.state, r, `f${i}`, 1, [])!.float1) n++
+    expect(n).toBeGreaterThan(150)
+    expect(n).toBeLessThan(250)
+    const { game: h } = setup({ content: [rule({ ...only('neap', { float_first: true }) })] })
+    const rr = deepRules(h.k)
+    for (let i = 0; i < 40; i++) expect(rollSea(h.k, h.state, rr, `n${i}`, 1, [])!.float1).toBe(true)
+  })
+
+  it('海域 d8、海況 d8：各八種都擲得到（內容順序）', () => {
+    const { game: g } = setup()
+    const r = deepRules(g.k)
+    const seas = new Set<string>()
+    const states = new Set<string>()
+    for (let i = 0; i < 400; i++) {
+      const x = rollSea(g.k, g.state, r, `s${i}`, 1, [])!
+      seas.add(x.sea.id)
+      states.add(x.state.id)
+    }
+    expect(seas.size).toBe(8)
+    expect([...states].sort()).toEqual(DEFAULT_DEEP.states.map((s) => s.id).sort())
+    void isFrag
+  })
+})
