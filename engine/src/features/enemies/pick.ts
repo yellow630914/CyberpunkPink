@@ -11,11 +11,13 @@
 // 內海（M3-lace）：戰場是內海時候選換成網內的兵種：那個勢力、位階對、kind 是 lace、program 或寫了 constructs 的（不含具名、機甲、掛在格上的一台）；
 //   color 有寫只挑那個顏色；那個勢力一個網內的兵種都沒有就退到 faction: 'none' 的；都沒有丟錯。等級的規則和現實一樣（含這一級，沒有就最近的）。
 //   現實照舊不挑 lace、program。UnitRef 的 color、layer 原樣放到 ext.enemies（不影響數字）。
+// 碎片（M6-evergleam-foes）：有 fragment 的兵種不挑（見 fragments.ts）。
 // 規格：ENEMIES 1.6 節、第 9 節、第 13 節；dev/adr/0013 D5、0018 第四節。
 
 import type { BattleUnitInit, GameState, Kernel } from '../../core'
 import { UNIT_RANKS, deriveRng, modeOf } from '../../core'
 import type { EnemyEntry } from './kinds'
+import { isFragment } from './fragment'
 import { LACE_COLORS, netCapable, resolveEnemy } from './kinds'
 import { enemyUnit, isOverlay } from './stats'
 
@@ -69,7 +71,8 @@ export function pickCandidates(k: Cx, spec: PickSpec): string[] {
   const pool: Array<{ id: string; faction: string; gap: number }> = []
   for (const raw of k.content.list<EnemyEntry>('enemy')) {
     const e = resolveEnemy(k.content, raw.id)
-    if (e.rank !== spec.rank || e.named || isOverlay(e)) continue
+    // 碎片（永晝園與深海的住客）不是勢力的制式兵種：由園區與海域自己指名（fragmentsFor），enemy_pick 一律不挑
+    if (e.rank !== spec.rank || e.named || isOverlay(e) || isFragment(e)) continue
     if (spec.culture !== undefined && e.culture !== spec.culture) continue
     // 現實不挑蕾絲、程式、機甲；內海挑蕾絲、程式與寫了 constructs 的（不含機甲）
     if (net ? e.kind === 'mech' || !netCapable(e) || (spec.color !== undefined && e.color !== spec.color) : NOT_FIELD_KINDS.includes(e.kind)) continue

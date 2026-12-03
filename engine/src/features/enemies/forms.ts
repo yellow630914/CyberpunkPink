@@ -195,6 +195,17 @@ const cursors = new WeakMap<BattleRun, number>()
  */
 export const NEUTRAL_MOVE_NAMES = { tease: '挑逗', infuse: '灌注', bind: '綁縛' } as const
 
+/** 一件構裝帶的效果記號（武器的 ext.marks；M6-evergleam-foes）。 */
+const marksOf = (w: { ext?: Record<string, unknown> } | undefined): string[] => (Array.isArray(w?.ext?.marks) ? (w!.ext!.marks as unknown[]).filter((m): m is string => typeof m === 'string') : [])
+
+/**
+ * 構裝攻擊的中性招式名（碎片；M6-evergleam-foes）：照那一件的記號——有〔縛〕是綁縛、有〔挑〕是挑逗，其餘（〔灌〕〔疊〕〔範〕〔染〕或沒寫記號：都是在灌感載）是灌注。
+ * 順序和 neutralMoveName 一樣：綁縛、挑逗、灌注。
+ */
+export function neutralConstructName(marks: readonly string[]): string {
+  return marks.includes('bind') ? NEUTRAL_MOVE_NAMES.bind : marks.includes('tease') ? NEUTRAL_MOVE_NAMES.tease : NEUTRAL_MOVE_NAMES.infuse
+}
+
 export function neutralMoveName(k: Pick<Kernel, 'content'>, abilityId: string): string | undefined {
   const ab = k.content.get('ability', abilityId)
   if (!ab) return undefined
@@ -243,7 +254,7 @@ export function installForms(k: Kernel): void {
 
   // 敵人出手之後：這一步的紀錄換成目標對到的形象的名字與招牌行動的名字（範圍攻擊看主角）。
   // 別人打這個敵人（玩家或夥伴的行動、目標是一個有雙形象的敵人）：那幾拍裡敵人的名字，照這個動手的人看到的形象換（M4-followups-2 第 7 項）
-  k.battle.on('action.done', OWNER, ({ run, unit, action, target }) => {
+  k.battle.on('action.done', OWNER, ({ run, unit, action, target, weapon }) => {
     const from = cursors.get(run)
     const e = formEnemy(k, unit)
     if (!e) {
@@ -259,14 +270,19 @@ export function installForms(k: Kernel): void {
     }
     if (from === undefined) return
     cursors.set(run, run.beats.length)
-    const aimed = !isAreaAbility(k, action) ? unitOfTarget(run, target) : undefined
+    // 構裝攻擊（碎片）：範圍的（〔範〕）固定看主角；攻擊的名字照形象的 moves（鍵是構裝的 id），中性外觀照記號
+    const constructMarks = weapon && e.constructs?.some((c) => c.id === weapon.id) ? marksOf(weapon) : undefined
+    const aimed = !isAreaAbility(k, action) && !constructMarks?.includes('area') ? unitOfTarget(run, target) : undefined
     const view = formFor(k, run.state, unit, aimed, { layer: run.mode.layer })
     if (!view) return
     const base = formFor(k, run.state, unit, null, { layer: run.mode.layer })!
     const abName = k.content.get<{ id: string; name?: string }>('ability', action)?.name
     // 資料寫了的招式名照寫的；中性外觀沒寫的，照效果種類自動換成挑逗、灌注、綁縛
     const moveName = view.moves[action]?.name ?? (view.form === 'neutral' ? neutralMoveName(k, action) : undefined)
+    const strikeName = constructMarks && weapon ? (view.moves[weapon.id]?.name ?? (view.form === 'neutral' ? neutralConstructName(constructMarks) : undefined)) : undefined
     for (const beat of run.beats.slice(from)) {
+      // 構裝攻擊的那幾拍：「X 用<構裝名>射擊 Y：」換成這個形象的攻擊名
+      if (strikeName && weapon && beat.data?.attacker === unit.id) beat.text = beat.text.split(`用${weapon.name}`).join(`用${strikeName}`)
       // 招牌行動的那一拍：「名字：招式。」
       if (abName && moveName && beat.tag === 'skill' && beat.data?.ability === action) beat.text = beat.text.split(`：${abName}。`).join(`：${moveName}。`)
       // 呼叫端自己給了名字（UnitRef.name）的不換名字，只換招牌行動的名字

@@ -7,6 +7,7 @@ import type { Kernel } from '../../core'
 import { DEFAULT_SYNC, ENEMY_CURVE, NET_CURVE, OVERLAY_POINTS, SHIFT_GEAR, SINK_EDGE, sinkLayers } from './curve'
 import type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyEntry } from './kinds'
 import { isWreck, mechReadyOf, pilotMultipliers } from './mech'
+import { isRec } from './unitdata'
 import { NET_ONLY_KINDS, UNBRIDGED_KINDS, attachedProblems, enemyMode, netCapable, resolveEnemy } from './kinds'
 
 type Cx = Pick<Kernel, 'content'>
@@ -259,6 +260,8 @@ function buildConstructs(k: Cx, e: EnemyEntry, grade: Grade, attack: number, mod
     delete w.mag
     w.attr = battleAttr(mode, cls.attr)
     w.pool = { ram: c.ram ?? 1 }
+    // 效果記號（M6-evergleam-foes）：放在武器的 ext.marks，netcombat 的 marks.ts 命中時讀（兩個功能只約定這個鍵與值的格式）
+    if (Array.isArray(c.marks) && c.marks.length) w.ext = { ...(w.ext ?? {}), marks: [...c.marks] }
     return w
   })
 }
@@ -282,6 +285,8 @@ function netUnit(k: Cx, state: GameState, ref: Record<string, unknown>, e: Enemy
     e.kind, ...(lace && e.color ? ['lace', `lace:${e.color}`] : []), ...(lace && e.color === 'pink') || admin > 0 ? ['tether'] : [],
     ...(admin > 0 ? ['admin', 'netrunner'] : []), ...(e.persona ? ['persona'] : []), `sync:${sync}`,
     ...(e.traits ?? []), ...(sink !== undefined && sink >= SINK_EDGE ? ['sink_edge'] : []),
+    // 碎片（M6-evergleam-foes）：標籤 fragment；標「主」的另帶 fragment:lord
+    ...(isRec(e.fragment) ? ['fragment', ...(e.fragment.lord === true ? ['fragment:lord'] : [])] : []),
   ])]
   const signature = (e.signature ?? []).filter((x): x is string => typeof x === 'string')
   const attached = attachedOf(k, e, ref)

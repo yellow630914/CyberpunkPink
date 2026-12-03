@@ -189,6 +189,72 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
+// ---- 效果記號的數字（規則表 mark_rule；M6-evergleam-foes；CYBERSPACE 8.7 節記號表、dev/adr/0021 W79） ----
+
+export const MARK_RULE_KIND = 'mark_rule'
+
+/**
+ * 六個記號的數字（暫定，等 ENEMY_ROSTER 定）：
+ * bind.unbind_ap 隊友替他解開花的行動點（1）；〔縛〕本身的「行動點 −1、不能換位」是戰鬥狀態 mark_bind 的資料（mods.ap_regen、no_move），不寫在這裡；
+ * pour.mult 這一擊感載 ×1.5（加算在「自己造成的感載」百分比上：+50%，沒有餘韻與別的加成時就是 ×1.5）；
+ * tease.load 這一擊的傷害骰結果 −2、tease.min 這一擊的感載最少 1（扣完不到就補到）；目標下一次命中 −1 是狀態 mark_tease 的資料；
+ * stack.layers 這一擊灌到過載時多疊幾層餘韻（1）；area.load 對方每個人各加幾點感載（3）；taint.sink 命中的人沉溺加幾點（1；走 run.gainSink）。
+ */
+export interface MarkRules {
+  bind: { unbind_ap: number }
+  pour: { mult: number }
+  tease: { load: number; min: number }
+  stack: { layers: number }
+  area: { load: number }
+  taint: { sink: number }
+}
+
+export const DEFAULT_MARK_RULES: MarkRules = {
+  bind: { unbind_ap: 1 }, pour: { mult: 1.5 }, tease: { load: 2, min: 1 }, stack: { layers: 1 }, area: { load: 3 }, taint: { sink: 1 },
+}
+
+const MARK_RANGE: Record<keyof MarkRules, Record<string, [number, number, boolean?]>> = {
+  bind: { unbind_ap: [0, 6, true] },
+  pour: { mult: [0.5, 5] },
+  tease: { load: [0, 20, true], min: [0, 10, true] },
+  stack: { layers: [1, 3, true] },
+  area: { load: [0, 30, true] },
+  taint: { sink: [0, 10, true] },
+}
+
+export function markRuleProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  for (const [key, v] of Object.entries(e)) {
+    if (key === 'id') continue
+    const fields = (MARK_RANGE as Record<string, Record<string, [number, number, boolean?]> | undefined>)[key]
+    if (!fields) { p.push(`${key}：沒有這個記號（可以寫的：${Object.keys(MARK_RANGE).join('、')}）`); continue }
+    if (!isRecord(v)) { p.push(`${key} 要是 { ${Object.keys(fields).join('、')} } 各自的數字`); continue }
+    for (const [f, n] of Object.entries(v)) {
+      const r = fields[f]
+      if (!r) p.push(`${key}.${f}：沒有這個欄位（可以寫的：${Object.keys(fields).join('、')}）`)
+      else if (!(isNum(n) && n >= r[0] && n <= r[1] && (!r[2] || Number.isInteger(n)))) p.push(`${key}.${f} 要是 ${r[0]}～${r[1]} 的${r[2] ? '整數' : '數字'}`)
+    }
+  }
+  return p
+}
+
+/** 現在生效的記號數字：資料（mark_rule/default）有寫、格式沒壞的蓋掉預設。 */
+export function markRules(k: Pick<Kernel, 'content'>): MarkRules {
+  const out: MarkRules = JSON.parse(JSON.stringify(DEFAULT_MARK_RULES)) as MarkRules
+  if (!k.content.hasKind(MARK_RULE_KIND)) return out
+  const e = k.content.get<ContentEntry & Record<string, unknown>>(MARK_RULE_KIND, 'default')
+  if (!e) return out
+  for (const [key, fields] of Object.entries(MARK_RANGE)) {
+    const v = e[key]
+    if (!isRecord(v)) continue
+    for (const [f, r] of Object.entries(fields)) {
+      const n = v[f]
+      if (isNum(n) && n >= r[0] && n <= r[1] && (!r[2] || Number.isInteger(n))) (out as unknown as Record<string, Record<string, number>>)[key]![f] = n
+    }
+  }
+  return out
+}
+
 // ---- 構裝體的數字（規則表 netcombat_rule 的 body；M6-construct；ITEMS 11.6 節、CYBERSPACE 第 5 節、SKILL_TREES 機師「編隊」） ----
 
 /**

@@ -113,7 +113,7 @@ export function rollCaptures(rng: { int(min: number, max: number): number }, lis
     if (roll > pct) continue
     out.push({
       unit: u.id, enemy: u.enemy!, name: u.name, rank: u.rank, grade: u.grade, faction: e.faction,
-      adult: e.adult === null ? null : [...(e.adult ?? [])], pct, roll,
+      adult: e.adult === null ? null : Array.isArray(e.adult) ? [...e.adult] : [], pct, roll,
     })
   }
   return out

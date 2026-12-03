@@ -88,8 +88,8 @@ export function lootProblems(e: { loot?: unknown; cash?: unknown }): string[] {
   if (!Array.isArray(e.loot)) return [...p, 'loot 要是陣列']
   e.loot.forEach((l: unknown, i) => {
     const at = `loot[${i}]`
-    if (!isRec(l)) return void p.push(`${at} 要是物件（{ item, chance, qty? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: 'dissect' } 或 { text }）`)
-    const kinds = ['item', 'construct', 'credential', 'blueprint', 'mech_scrap'].filter((key) => l[key] !== undefined)
+    if (!isRec(l)) return void p.push(`${at} 要是物件（{ item, chance, qty? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: 'dissect' }、{ sediment, chance } 或 { text }）`)
+    const kinds = ['item', 'construct', 'credential', 'blueprint', 'mech_scrap', 'sediment'].filter((key) => l[key] !== undefined)
     if (kinds.length > 1) return void p.push(`${at} 只能寫 ${kinds.join('、')} 其中一個`)
     if (!kinds.length) {
       if (!isText(l.text)) p.push(`${at} 要是 { item, chance, qty? } 或 { text }（構裝與憑證另有 { construct, chance, needs? }、{ credential: true, chance, needs? }）`)
@@ -100,6 +100,13 @@ export function lootProblems(e: { loot?: unknown; cash?: unknown }): string[] {
     if (kind === 'construct' && !isText(l.construct)) return void p.push(`${at}.construct 要是構裝的 id，或 'random'`)
     if (kind === 'credential' && l.credential !== true) return void p.push(`${at}.credential 只能寫 true`)
     if (kind === 'blueprint' && !isText(l.blueprint)) return void p.push(`${at}.blueprint 要是設計圖的 id`)
+    // 沉積（碎片；M6-evergleam-foes，DATA 6.2 節）：那個園區特有的東西，不走零件的系統——這裡只收格式，不擲、不發（永晝園與深海的功能自己讀 loot 裡的 sediment）
+    if (kind === 'sediment') {
+      if (!isText(l.sediment)) return void p.push(`${at}.sediment 要是園區的 id（那個園區特有的沉積）`)
+      if (!(typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1)) p.push(`${at}.chance 要是 0～1 的數字`)
+      for (const key of Object.keys(l)) if (key !== 'sediment' && key !== 'chance') p.push(`${at}.${key}：沉積只有 sediment 與 chance 兩個鍵`)
+      return
+    }
     if (kind === 'mech_scrap') {
       if (!isText(l.mech_scrap)) return void p.push(`${at}.mech_scrap 要是機甲骨架（mech_frame）的 id`)
       if (l.chance !== undefined && !(typeof l.chance === 'number' && Number.isFinite(l.chance) && l.chance >= 0 && l.chance <= 1)) p.push(`${at}.chance 要是 0～1 的數字（沒寫就是一定掉）`)

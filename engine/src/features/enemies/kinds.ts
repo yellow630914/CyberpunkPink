@@ -2,6 +2,8 @@
 
 import type { ContentRegistry, Kernel } from '../../core'
 import { ATTR_IDS, DAMAGE_TYPES, UNIT_RANKS } from '../../core'
+import type { EnemyFragment, FragmentForm, Mark } from './fragment'
+import { fragmentProblems, marksProblems, normalizeFragment } from './fragment'
 import { lootProblems, lootRefs } from './loot'
 
 export const OWNER = 'enemies'
@@ -45,6 +47,8 @@ export interface EnemyConstruct {
   ram?: number
   range?: [number, number]
   traits?: string[]
+  /** 效果記號（M6-evergleam-foes；縛 bind、灌 pour、挑 tease、疊 stack、範 area、染 taint）：命中時 netcombat 的 marks.ts 照規則表 mark_rule 做事 */
+  marks?: Mark[]
 }
 export interface EnemyMods {
   /** 內海：防護與 RAM 上限的加減（ENEMIES 第 2 節） */
@@ -175,7 +179,12 @@ export interface EnemyEntry {
   base?: string
   strength?: number
   defeat?: string | string[]
-  adult?: string[] | null
+  adult?: string[] | null | true
+  /** 碎片（M6-evergleam-foes；DATA 6.2 節）：流竄 AI 留在永晝園與深海的一小片，kind 是 program；格式與正規化在 fragment.ts */
+  fragment?: EnemyFragment
+  /** 碎片的雙形象（資料的寫法）：載入時（resolveEnemy）轉成 forms；兩種寫法只能寫一種 */
+  form_a?: FragmentForm
+  form_b?: FragmentForm
   /** false：打贏之後不能俘虜（非人形的機器、吉祥物、溺感者；ENEMIES 6.1 節）。沒寫就照種類：human 可以，機器要 humanoid，其餘不行 */
   capture?: boolean
   /** 人形的機器（機娘、人偶）：沒有感載，被電磁打到停機時制伏也算俘虜的條件（ENEMIES 6.1 節） */
@@ -273,10 +282,10 @@ export function enemyMode(e: Pick<EnemyEntry, 'kind' | 'ai'> & { mode?: unknown;
 export function resolveEnemy(content: ContentRegistry, id: string, seen: string[] = []): EnemyEntry {
   const e = content.get<EnemyEntry>('enemy', id)
   if (!e) throw new Error(`沒有 ${id} 這個敵人`)
-  if (typeof e.base !== 'string') return e
+  if (typeof e.base !== 'string') return normalizeFragment(e)
   if (seen.includes(id) || seen.length > 8) throw new Error(`敵人 ${id} 的 base 繞圈了：${[...seen, id].join(' → ')}`)
   const base = resolveEnemy(content, e.base, [...seen, id])
-  return mergeBase(base as Record<string, unknown>, e as Record<string, unknown>) as EnemyEntry
+  return normalizeFragment(mergeBase(base as Record<string, unknown>, e as Record<string, unknown>) as EnemyEntry)
 }
 
 /**
@@ -402,12 +411,12 @@ function formProblems(e: Record<string, unknown>): string[] {
 function netProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (e.constructs !== undefined) {
-    if (!Array.isArray(e.constructs)) p.push('constructs 要是陣列（每一筆 { id, class, name?, type?, ram?, range?, traits? }）')
+    if (!Array.isArray(e.constructs)) p.push('constructs 要是陣列（每一筆 { id, class, name?, type?, ram?, range?, traits?, marks? }）')
     else {
       const seen = new Set<string>()
       e.constructs.forEach((c, i) => {
         const at = `constructs[${i}]`
-        if (!isRec(c)) return void p.push(`${at} 要是 { id, class, name?, type?, ram?, range?, traits? }`)
+        if (!isRec(c)) return void p.push(`${at} 要是 { id, class, name?, type?, ram?, range?, traits?, marks? }`)
         if (!isText(c.id)) p.push(`${at}.id 要是構裝的 id（戰鬥裡這把武器的 id）`)
         else if (seen.has(c.id)) p.push(`${at}.id：${c.id} 重複`)
         else seen.add(c.id)
@@ -417,7 +426,8 @@ function netProblems(e: Record<string, unknown>): string[] {
         if (c.ram !== undefined && !(isInt(c.ram) && c.ram >= 1 && c.ram <= 6)) p.push(`${at}.ram 要是 1～6 的整數（每次攻擊花的 RAM）`)
         if (c.range !== undefined && !(Array.isArray(c.range) && c.range.length === 2 && c.range.every(isInt) && c.range[0]! >= 1 && c.range[0]! <= c.range[1]! && c.range[1]! <= 7)) p.push(`${at}.range 要是 [近, 遠]，在 1～7 之間`)
         if (c.traits !== undefined && !isTextList(c.traits)) p.push(`${at}.traits 要是字串的陣列`)
-        for (const key of Object.keys(c)) if (!['id', 'class', 'name', 'type', 'ram', 'range', 'traits'].includes(key)) p.push(`${at}.${key} 不是可以用的鍵（只有 id、class、name、type、ram、range、traits）`)
+        if (c.marks !== undefined) p.push(...marksProblems(c.marks, at))
+        for (const key of Object.keys(c)) if (!['id', 'class', 'name', 'type', 'ram', 'range', 'traits', 'marks'].includes(key)) p.push(`${at}.${key} 不是可以用的鍵（只有 id、class、name、type、ram、range、traits、marks）`)
       })
     }
   }
@@ -523,7 +533,8 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
   opt('base', isText, '要是制式兵種的 id')
   opt('strength', (v) => isNum(v) && v > 0 && v <= 2, '（強度係數）要是 0 到 2 之間的數字')
   opt('defeat', (v) => typeof v === 'string' || isTextList(v), '要是字串或字串的陣列')
-  opt('adult', (v) => v === null || isTextList(v), '要是字串的陣列或 null')
+  // adult: true 只有碎片可以寫（fragmentProblems 檢查）；其餘照舊是成人場景標籤的陣列或 null
+  opt('adult', (v) => v === null || v === true || isTextList(v), '要是字串的陣列或 null（碎片寫 true）')
   opt('capture', (v) => typeof v === 'boolean', '要是 true 或 false（false：打贏之後不能俘虜）')
   opt('humanoid', (v) => typeof v === 'boolean', '要是 true 或 false（人形的機器：被電磁打到停機時制伏也算俘虜）')
   opt('signature', Array.isArray, '要是陣列')
@@ -535,6 +546,7 @@ function enemyProblems(e: Record<string, unknown>, partial: boolean): string[] {
     })
   }
   p.push(...formProblems(e))
+  p.push(...fragmentProblems(e, partial))
   p.push(...lootProblems(e))
   opt('traits', isTextList, '要是字串的陣列')
   if (e.cyber !== undefined) {

@@ -1458,3 +1458,18 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1234 | **三個入口與開不成**：事件 `move { net }` 認固定子網（寫 `floor`、`at` 是一句原因、不是固定子網不回答）；潛網點 `{ fixed }` 由 dive 原樣交過來；群落發 `launch { fixed, route: true }`；`requires` 不成立丟 `ActionBlocked`、句子是條件的說明、狀態不變；`fixed` 查不到、`entry: 'dig'`、目標不是 `pass`／`clear` 都擋下 | W111；DATA 14.4 | `M6-net-maps`「入口」三組「requires」 |
 | 1235 | **載入檢查**：欄位錯在哪一筆哪一欄；`region`、`route.region`、`route.from`（有 `colony` 的 `net_site`）、`map` 查得到；地圖 `kind` 是網內的、每一張過 `fixedNetProblems`（句子前面帶 `net_map/<id>：`）、圖的 id 不以 `route_` 開頭、除了最後一張都有 `g`、路線加固定最多 8 層；`foes` 的圖與 `f` 在地圖上、單位來源有人提供、`gate` 只能在有閘門的圖；不是 overridable | W110、W111 | `M6-net-maps`「載入檢查」六條 |
 | 1236 | **只有一個房間、沒有閘門的最後一張**：保證的路的盡頭那個節點（沒有 `g` 時離入口最遠的非陷阱節點；只有入口時是入口）列「通過出口」，通過以 `done` 收掉；有閘門的圖不多列；沒寫 `fixed` 的 netrun 不受影響（`run.fixed`、`place`、`view.fixed` 都沒有，報告的子網 id 是區的 id） | W110 | `M6-net-maps`「固定子網只有一張」「沒有 fixed 的 netrun 照舊」 |
+
+## M6-evergleam-foes（dev/work/M6-evergleam-foes.md；DATA 6.2 節；CYBERSPACE 8.7、8.9 節；ENEMIES 第 9 節；dev/adr/0021 第十一節、W78、W79；測試 `engine/tests/features/M6-evergleam-foes.test.ts`）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1133 | **碎片的格式與正規化**：`resolveEnemy` 把 `form_a`／`form_b` 轉成 `forms: { a, b }`（`look`＝`desc`；`moves` 的鍵是構裝的 id、順序照 `constructs`；沒寫 `points_at` 時 A 指向女性對象、B 指向男性對象，`neutral: true` 的形象不指向誰）；原本登錄的那一筆不動；`form_a`／`form_b` 與 `forms` 兩種寫法都寫、只寫一邊、`attacks` 數量對不上 `constructs`、`adult` 不是 `true`、傷害類型不是 `pleasure`／`neural`、`defeat: pinned`、`rank: boss` 不在原點，全部載入時擋下並指出欄位；沒有 `fragment` 的敵人不能寫 `form_a`／`adult: true` | DATA 6.2；W78 | `M6-evergleam-foes`「碎片的格式與正規化」 |
+| 1134 | **碎片的雙形象**：對 `male` 的目標永遠是 A；其他目標 B 六成、A 四成（固定種子 400 場落在 50%～70%）、一場內固定；篩選關掉某一類時排除指向那一類的形象，兩個都被排除是中性外觀（資料的 `name`／`desc`，攻擊名叫綁縛、挑逗、灌注）；數值（感載上限、防護、RAM、行動點、構裝的骰數與命中）不隨形象變 | CYBERSPACE 8.7；W78 | `M6-evergleam-foes`「碎片的雙形象」 |
+| 1135 | **碎片的來源篩選**：`source` 是 `null`（原點的首領）一律出現；有 `rogue_ai` 內容時照牠的 `filter` 與 `tag` 的篩選（牠的 id 本身不是標籤）；查不到時 `source` 的 id 本身是標籤；關掉 `npc_spotlight` 聚光燈與麥克風都不出現；`enemy_pick` 一律不挑碎片，永晝園與深海自己指名 `fragmentsFor` 的結果 | CYBERSPACE 8.9；ENEMIES 第 9 節 | `M6-evergleam-foes`「碎片的來源篩選與清單」 |
+| 1136 | **〔縛〕**：命中給目標 `mark_bind`（行動點回復 −1、不能換位、`by` 是綁的敵人）；沒命中不會；綁他的敵人退出（倒下、逃走）全部鬆開、別的敵人綁的不受影響；隊友花 `bind.unbind_ap` 點行動點用 `net.unbind`（只在內海、只有有人被綁才列、相鄰才行、不能解自己）；沒有 `mark_bind` 狀態資料時不做事、功能的警告列出來 | CYBERSPACE 8.7；W79 | `M6-evergleam-foes`「〔縛〕bind」 |
+| 1137 | **〔灌〕與〔挑〕**：灌讓這一擊的感載約 ×1.5（修正 `load_dealt_pct` 加 50，下一擊恢復）；挑讓這一擊傷害骰結果 −2、感載至少補到 `tease.min`、目標得到 `mark_tease`（命中 −1、到他下一次攻擊就結束）；沒命中都沒有作用；數字都在規則表 `mark_rule` | CYBERSPACE 8.7；W79 | `M6-evergleam-foes`「〔灌〕pour」「〔挑〕tease」 |
+| 1138 | **〔疊〕**：這一擊把目標灌到過載時多疊 `stack.layers` 層餘韻，不超過承受層數；沒過載、不是這一擊造成的過載不多疊 | CYBERSPACE 8.7；W79 | `M6-evergleam-foes`「〔疊〕stack」 |
+| 1139 | **〔範〕**：命中時對方每個還站著的人各加 `area.load` 點感載，各自結算（敏感度照各人的）；退出的人不加；沒命中沒有；過載算在那個人身上 | CYBERSPACE 8.7；W79 | `M6-evergleam-foes`「〔範〕area」 |
+| 1140 | **〔染〕**：只在 `origin.ext.net.map` 指的地圖實例的 `ext.taint` 是 `true` 時，命中的人沉溺 `taint.sink`；走 `run.gainSink`（`sink.before` 的倍率、夾值、擋下照算）；沒有地圖、沒有連結、`ext.taint` 不是 `true`、沒命中都不生效 | CYBERSPACE 8.7；W79 | `M6-evergleam-foes`「〔染〕taint」 |
+| 1141 | **記號只在敵人的構裝上**：沒有記號的構裝與一般的程式完全照舊；我方的武器寫了記號也不會傷到自己人；標「主」的碎片每一件構裝都要帶 `taint`（沒帶是資料檢查的警告，不擋載入）；`mark_rule` 資料可以蓋掉預設，壞的格式載不進來 | W79 | `M6-evergleam-foes`「記號的總合」「規則表 mark_rule」 |
+| 1142 | **掉落的沉積**：`loot` 收 `{ sediment, chance }`（`chance` 0～1、不能有別的鍵），只驗格式、不擲不發 | DATA 6.2 | `M6-evergleam-foes`「constructs[].marks：只能是六種」 |

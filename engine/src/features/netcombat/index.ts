@@ -21,6 +21,7 @@ import { BODY_STATUS, installBody } from './body'
 import { installCrowd } from './crowd'
 import { installEffects } from './effects'
 import { installJam } from './jam'
+import { installMarks, markWarnings } from './marks'
 import { installOut } from './out'
 import { installRepair } from './repair'
 import { CONSTRUCT_KIND, JAM_SLOTS, OWNER, RULE_KIND, jamStatus, ruleProblems } from './model'
@@ -41,6 +42,10 @@ export { addTrace, pinBlocks, pinDc, pinUnit, traceOf } from './out'
 export { ADMIN_NAMES } from './model'
 export { BODY_ACTION, BODY_STATUS, bodyBacklash, bodyBlocks, hasBody, isBody, mountBody, refreshBodyBacklash } from './body'
 export { DEFAULT_BODY_RULES, bodyRules } from './model'
+export { DEFAULT_MARK_RULES, MARK_RULE_KIND, markRules } from './model'
+export type { MarkRules } from './model'
+export { MARK_BIND, MARK_IDS, MARK_TEASE, NET_UNBIND, isMarkBound, marksOf, tainted } from './marks'
+export type { MarkId } from './marks'
 export type { BodyRules } from './model'
 export type { CrowdRules } from './model'
 export { crowdView, crowdOf, isCorporateLace, watchPinBlocks } from './crowdstate'
@@ -64,6 +69,8 @@ export const netcombatFeature: Feature = {
     installAdmin(k)
     installRepair(k)
     installBody(k)
+    // 碎片的六個效果記號（縛、灌、挑、疊、範、染）與解開束縛的行動 net.unbind、規則表 mark_rule（M6-evergleam-foes）
+    installMarks(k)
   },
   ready(k) {
     registerToolActions(k)
@@ -76,5 +83,9 @@ export const netcombatFeature: Feature = {
       const heavy = k.content.list<ConstructInfo & { traits?: unknown }>(CONSTRUCT_KIND).find((e) => e.class === 'body' && Array.isArray(e.traits) && e.traits.includes('no_move'))
       if (heavy && !statusRuleOf(k.content, BODY_STATUS)) throw new Error(`構裝體「${heavy.id}」有 no_move 特性，規則表（battle_status）要有 ${BODY_STATUS} 這個狀態（no_move: true、until: battle_end）`)
     }
+  },
+  // 資料檢查的警告（不擋載入）：敵人的構裝帶了記號、但沒有對應的戰鬥狀態
+  warnings(k) {
+    return markWarnings(k)
   },
 }

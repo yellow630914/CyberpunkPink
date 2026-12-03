@@ -13,18 +13,19 @@
 // M4-enemies-m4：雙形象（forms.ts：一場擲一次，名牌與紀錄照目標換字）、縛／疊的效果與解開束縛（bind.ts）、沉溺高的敵人（承受層數在 stats.ts，被推過線在 sunk.ts）。
 // 規格：ENEMIES 1.1、1.5、第 2 節、4.4 節、第 5 節、第 9 節、第 13 節；CYBERSPACE 8.7 節；ENEMY_ROSTER 開頭；BALANCE 2.4、7.2；dev/adr/0013（B2、D4～D6）、0015（E10、E11）、0018 第四節與 N18～N20。
 
-import type { BattleUnit, Feature } from '../../core'
+import type { BattleUnit, Feature, Kernel } from '../../core'
 import { installCapture } from './capture'
 import { enemyPickUnit } from './pick'
 import { checkSignatures } from './signature'
 import { registerAngel } from './angel'
 import { bindWarnings, registerBind } from './bind'
+import { fragmentLordWarnings } from './fragment'
 import { installForms } from './forms'
 import { installSunk } from './sunk'
 import { registerLace } from './lace'
 import { registerOverlays } from './overlays'
 import { enemyUnit } from './stats'
-import { OWNER, netEnemyWarnings, registerKinds } from './kinds'
+import { OWNER, netEnemyWarnings, registerKinds, resolveEnemy } from './kinds'
 import { installDissect } from './dissect'
 import { installLoot } from './loot'
 import { installMechEnemy } from './mech'
@@ -46,7 +47,11 @@ export type { EncounterEntry, EncounterFoe, EnemyAttached, EnemyConstruct, Enemy
 export type { TraitEntry } from './traits'
 export { BIND_STATUS, UNBIND, UNBIND_AP, isBound } from './bind'
 export { DEFAULT_FORM_B_CHANCE, SINK_EDGE, SINK_LAYER_STEPS, SINK_LINE, sinkLayers } from './curve'
-export { GENDER_FILTER_TAG, NEUTRAL_MOVE_NAMES, chooseForm, formBChance, formFor, formKeyFor, formUsable, formViewOf, genderOf, hasForms, neutralMoveName, pickForm, rollFormKey, unitFormView, usableForms } from './forms'
+export { DEFAULT_POINTS_AT, FRAGMENT_AXES, FRAGMENT_DAMAGE_TYPES, FRAGMENT_ZONES, MARKS, fragmentOf, isFragment, normalizeFragment } from './fragment'
+export type { EnemyFragment, FragmentAxis, FragmentForm, FragmentZone, Mark } from './fragment'
+export { fragmentAllowed, fragmentSourceAllowed, fragmentsFor } from './fragments'
+export type { FragmentQuery } from './fragments'
+export { GENDER_FILTER_TAG, NEUTRAL_MOVE_NAMES, chooseForm, formBChance, formFor, formKeyFor, formUsable, formViewOf, genderOf, hasForms, neutralConstructName, neutralMoveName, pickForm, rollFormKey, unitFormView, usableForms } from './forms'
 export type { FormKey, FormView, UnitFormView } from './forms'
 export { ENEMY_GENDERS } from './kinds'
 export type { EnemyForm, EnemyFormMove, EnemyGender, EnemyNeutral } from './kinds'
@@ -55,6 +60,16 @@ export { pickCandidates, pickEnemy, pickProblems } from './pick'
 export type { PickSpec } from './pick'
 export { ASK_DC, CAPTURE_BASE, CAPTURE_EXT, CAPTURE_MAX_OFFER, CAPTURE_PER_SEDUCE, CAPTIVE_TAG, askDc, canTake, captureCause, captureChance, captureKindOk, captureOf, pickEvent, rollCaptures, treatEvent } from './capture'
 export type { CaptureCandidate, CaptureState } from './capture'
+
+/** 碎片的警告：標「主」的碎片每一件構裝都要帶 taint（解不開的 base 不報，那是引用檢查的事）。 */
+function fragmentWarnings(k: Pick<Kernel, 'content'>): string[] {
+  if (!k.content.hasKind('enemy')) return []
+  const out: string[] = []
+  for (const raw of k.content.list<{ id: string }>('enemy')) {
+    try { out.push(...fragmentLordWarnings(resolveEnemy(k.content, raw.id))) } catch { /* base 的問題由引用檢查報 */ }
+  }
+  return out
+}
 
 const MORALE_DC = { minion: 13, elite: 10 } as const
 
@@ -127,6 +142,6 @@ export const enemiesFeature: Feature = {
   },
   // 資料檢查的警告（不擋載入）：網內的敵人沒有 constructs（白蕾絲除外）
   warnings(k) {
-    return [...netEnemyWarnings(k.content), ...bindWarnings(k)]
+    return [...netEnemyWarnings(k.content), ...bindWarnings(k), ...fragmentWarnings(k)]
   },
 }

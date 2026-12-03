@@ -2,6 +2,7 @@
 // 查不到那個 id 由引用檢查擋下（kinds.ts 的 refs）；寫成 { name, text } 的敘述不查。
 
 import type { Kernel } from '../../core'
+import { fragmentOf } from './fragment'
 import { resolveEnemy } from './kinds'
 import type { EnemyEntry } from './kinds'
 
@@ -18,6 +19,8 @@ export function checkSignatures(k: Pick<Kernel, 'content'>): void {
     }
     // 雙形象：每個形象寫的招牌行動（moves 的鍵）要是這個敵人招牌行動裡的技能 id
     const ids = (merged.signature ?? []).filter((x): x is string => typeof x === 'string')
+    // 碎片的 moves 鍵是構裝的 id（DATA 6.2 節：attacks 照 constructs 的順序）
+    if (fragmentOf(merged)) for (const c of merged.constructs ?? []) ids.push(c.id)
     const moveSets: Array<[string, Record<string, unknown> | undefined]> = [['forms.a', merged.forms?.a.moves], ['forms.b', merged.forms?.b.moves], ['neutral', merged.neutral?.moves]]
     for (const [at, moves] of moveSets) for (const id of Object.keys(moves ?? {})) if (!ids.includes(id)) problems.push(`enemy/${e.id}：${at}.moves 寫了 ${id}，但它不是這個敵人的招牌行動（signature 裡沒有這個技能）`)
     for (const s of merged.signature ?? []) {
