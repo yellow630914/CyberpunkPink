@@ -214,3 +214,8 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 - 核心缺口二：臨檢沒收機甲要有接縫改寫 `mech.patch`（現在開 `item -1` 套不上，機甲維持 `carried`）。同上排給架構師。
 - 載具：summons 叫車記號 `u.uses['vehicle.call']`、條件 `has_vehicle` 目前沒有寫入者／註冊者，載具功能做時接上。
 - 待設計定奪：夥伴的無人機連結量上限是否改看機師路數的階（現在看 `skills.sync`）。
+
+### 總指揮補充（M6-npc-rel 回報後，2026-12-03）
+- shell 組 AI 人物資料要改用 `npcDescOf`／`npcView`（現在只有 shell/ai/people.ts 的稱呼與頭像），排給架構師（併 M6-director-seams）。
+- M6-ui-quest：對話選單認 `npc_topic` 列；關係標籤的確認／丟掉入口；好感被門檻夾住的標記。
+- M6-data-rules／內容：中間人 `fd_` 旗標與 `affinity_gates`、門檻語意「能升到 at」（不是 at−1）、模板鍵是身分類（citizen／staff／runner）。
