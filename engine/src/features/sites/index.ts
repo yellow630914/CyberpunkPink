@@ -13,19 +13,31 @@
 //   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來）、director.move（回答 site）
 // 報告：sites.go（點了入口）、sites.gate（入口要先打一場）、sites.enter、sites.floor、sites.leave、sites.thrown；觸發點 enter_floor：where { place: 'site', site, district, floor }。
 // 不碰別的功能：回街上用效果 move（world 註冊；沒有人註冊時離開灰掉）；守衛的格式照探索的地圖實例 ext 慣例寫（guards、grade、dc_base、origin），不 import。
+//
+// 任務區域那一半（M6-areas；areas.ts 資料與光線、areaRun.ts 進出與格子上的事、refresh.ts 重擺）：
+//   內容   area（SITES 第 11 節；不 overridable）、area_rule（規則表，overridable，id default；DEFAULT_AREA_RULES）
+//   活動   同一個 site：start 的 setup 有 area 就走任務區域；run.kind 是 area
+//   格子   usesOf（街上的「進入<區>」、E 離開、L 翻找、R 短休）、onMark M 遭遇、P 陷阱、onSheet（換層發 enter_floor）、lightOf（光線）
+//   掛鉤   battle.onEnd（打贏了那一格 used）、report.after（戰敗丟出來）、director.move（回答 area）
+// 報告：sites.enter、sites.floor、sites.leave、sites.thrown（同要地）；sites.trap、sites.loot、sites.rest；觸發點 enter_floor、open、rest：where { place: 'area', area, district, floor }。
 
 import type { Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isRecord } from '../../core'
-import { insideUses, startSite, streetUses, thrownDraft, useHere } from './enter'
+import { AREA_KIND, RULE_KIND, areaLight, areaProblems, areaReadyProblems, areaRuleProblems } from './areas'
+import { answerAreaMove, areaInsideUses, areaOnSheet, areaStreetUses, areaUseHere, isAreaSetup, onBattleEnd, onEncounter, onTrap, startArea, thrownAreaDraft } from './areaRun'
+import { insideUses, placeName, startSite, streetUses, thrownDraft, useHere } from './enter'
 import { onSheet } from './floors'
 import type { SiteEntity } from './model'
-import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteOf, siteProblems, siteReadyProblems, siteWarnings } from './model'
+import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteProblems, siteReadyProblems, siteWarnings } from './model'
 import { answerMove } from './move'
 
 export { enterFloor, entryBlock, goDraft, leaveDraft, startSite, thrownDraft } from './enter'
 export * from './model'
 export { siteEntries, siteView } from './views'
 export type { SiteEntryRow, SiteView } from './views'
+export * from './areas'
+export { areaBlock, areaWhere, exitAreaDraft, goAreaDraft, lootDraft, restDraft, startArea, thrownAreaDraft } from './areaRun'
+export { refreshMap, refreshRoom, refreshSheet } from './refresh'
 
 export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: string): ReportDraft } = {
   id: OWNER,
@@ -33,20 +45,31 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
     const k = kernel as Kernel
 
     k.content.defineKind<SiteEntity>({ kind: KIND, owner: OWNER, validate: (e) => siteProblems(k, e as unknown as Record<string, unknown>) })
+    k.content.defineKind({ kind: AREA_KIND, owner: OWNER, validate: (e) => areaProblems(k, e as unknown as Record<string, unknown>) })
+    k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: (e) => areaRuleProblems(k, e as unknown as Record<string, unknown>) })
 
     k.activity.define({
       kind: ACTIVITY, owner: OWNER, order: 60,
       active: (state) => {
         const run = readRun(state)
-        return run && run.kind === 'site' ? { id: run.id, label: `在${siteOf(k, run.id)?.name ?? run.id}裡` } : null
+        return run ? { id: run.id, label: `在${placeName(k, run)}裡` } : null
       },
       allow: [...SITE_ALLOW],
-      reason: (state) => `你在${siteOf(k, readRun(state)?.id ?? '')?.name ?? '要地'}裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。`,
-      start: (kk, state, setup) => startSite(kk as Kernel, state, setup),
+      reason: (state) => {
+        const run = readRun(state)
+        return `你在${run ? placeName(k, run) : '要地'}裡：只能做這裡的事（走、打、這裡的事件）；要出去就走到入口。`
+      },
+      start: (kk, state, setup) => (isAreaSetup(setup) ? startArea(kk as Kernel, state, setup) : startSite(kk as Kernel, state, setup)),
     })
 
-    k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => [...streetUses(k, ctx, marker), ...insideUses(k, ctx, marker)])
+    k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => [...streetUses(k, ctx, marker), ...insideUses(k, ctx, marker), ...areaStreetUses(k, ctx, marker), ...areaInsideUses(k, ctx, marker)])
     k.grid.onSheet(OWNER, (ctx) => onSheet(k, ctx))
+    k.grid.onSheet(OWNER, (ctx) => areaOnSheet(k, ctx))
+    k.grid.lightOf(OWNER, (ctx) => areaLight(k, ctx))
+    // 任務區域的格子：遭遇 M 踩到開打、陷阱 P 踩到先擲察覺（藏貨 L、安全點 R 是站上去才列的項目）
+    k.grid.onMark('M', OWNER, (ctx, marker) => onEncounter(k, ctx, marker))
+    k.grid.onMark('P', OWNER, (ctx, marker) => onTrap(k, ctx, marker))
+    k.battle.onEnd(OWNER, ({ state, battle, outcome }) => onBattleEnd(state, battle, outcome))
 
     // 入口要先打一場：贏了再開一次活動 site（passed：不再打、不再查 requires）；輸了照戰敗走，人還在門外
     k.hooks.on('activity.end', OWNER, ({ kind, origin, outcome }) => {
@@ -61,24 +84,24 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
     k.hooks.on('report.after', OWNER, ({ state, report }) => {
       if ((report.action !== 'defeat.accept' && report.action !== 'defeat.option') || report.rewind) return
       const run = readRun(state)
-      if (!run || run.kind !== 'site') return
-      return [thrownDraft(k, state, run)]
+      if (!run) return
+      return [run.kind === 'area' ? thrownAreaDraft(k, state, run) : thrownDraft(k, state, run)]
     })
 
     // 導演宣告的掛點：只認名字與格式（不 import director）
     const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
-    onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerMove(k, move)) as never)
+    onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerMove(k, move) ?? answerAreaMove(k, move)) as never)
   },
 
   ready(kernel) {
-    const problems = siteReadyProblems(kernel as Kernel)
+    const problems = [...siteReadyProblems(kernel as Kernel), ...areaReadyProblems(kernel as Kernel)]
     if (problems.length) throw new ContentError(problems)
   },
 
   warnings: (kernel) => siteWarnings(kernel as Kernel),
 
   useHere(k, state, id) {
-    return useHere(k, state, id)
+    return areaUseHere(k, state, id) ?? useHere(k, state, id)
   },
 }
 

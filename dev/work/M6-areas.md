@@ -76,3 +76,51 @@ M6-sites。
 ## 完成時回報
 
 改了哪些檔、測試結果、combat 對 `field.dark` 的處理（命中 −2 有沒有）、舊介面的規則和這一張不一樣的地方（陷阱不重擺、沒有開關燈、陷阱失敗改成資料的效果）、SITES 第 11 節要跟著改的、DATA 要補的內容種類 `area` 與規則表 `area_rule`。
+
+## 做完了
+
+### 改了哪些檔
+
+新增（`engine/src/features/sites/`）：`refresh.ts`（`refreshSheet`、`refreshMap`、`refreshRoom`；純函式）、`areas.ts`（規則表 `area_rule` 與預設值、`areaProblems`／`areaReadyProblems`、照明 `lightingOf`／`areaLight`、`areaView`）、`areaRun.ts`（進入、換層、離開、被丟出來、M／P／L／R 的處理、`answerAreaMove`、`areaUseHere`）。
+
+修改：`engine/src/features/sites/{index,model,enter}.ts`（內容種類 `area`、`area_rule`；`site` 活動認 `isAreaSetup`；第二個 `onSheet`、`lightOf`、`onMark('M'|'P')`、`battle.onEnd`；`director.move` 先答 site 再答 area；`SitesState` 加 `kept`、`visits`；匯出幾個共用的小函式）、`dev/invariants.md`（1215～1226）。沒有動 core、`ui/`、`features/director`、別的 L6 功能。
+
+測試：`engine/tests/features/M6-areas.test.ts`（43 條；自帶街區、六個區：3 層黑暗 `leave`、同圖的 `never` 洞穴、2 層亮區 `never`、`days: 2`、`night`、舊介面垃圾滑道改寫成引擎格式的 3 層 `leave`）。
+
+### 測試結果
+
+- `M6-areas`（43）、`M6-sites`、M6-quest、M6-quest-run、M6-quest-start、M2-explore、M6-director-seams、M2-director、`layers`：9 檔 420 條全過；`sites-core-m6`、`seams-m6`、M3-dive、smoke m3：113 條全過。
+- `npx tsc --noEmit`：0 錯。
+
+### combat 對 `field.dark`
+
+有處理。`engine/src/core/battle/run.ts`（約 320、538 行）：戰場 `dark` 而攻擊者看不見黑暗（沒有夜視／see_dark）時，目標的迴避加 `darkEvade`（`rules.ts` 預設 2），也就是命中等效 −2；有夜視者不受影響。這一張只負責在「暗而沒有光」時把 `field.dark: true` 放進 `battle.field`，沒有改 combat。
+
+### 舊介面的規則和這一張不一樣的地方
+
+- 陷阱不重擺：舊介面 `refreshFloor` 連陷阱一起洗，這裡只搬 M 與 L（SITES 第 11 節）。
+- 沒有開關燈：舊介面可以開關燈；這裡有沒有光只看 `area_rule.light_if`（預設帶 `light` 標籤的物品），視野 3／5（W105）。
+- 陷阱失敗改成資料的效果（`traps.<kind>.fail`，內建來源），可再接 `fight`；舊介面是寫死的扣血。
+- 舊介面的短休／睡覺：這裡只有短休（30 分鐘＋`restDone('breath')`），沒有「睡一覺」（W109）。
+
+### SITES 第 11 節要跟著改的
+
+- 寫明 `refresh.mode`（`never`／`leave`／`days: n`）與 `kept`、`visits` 的存法；「每天整張重新生成」讀成 `days: 1`、「每四週重排」讀成 `days: 28`。
+- 寫明重擺只搬 M、L，離錨點（E、樓梯、H、R、連接格）要大於 `keep_away`，放不下就是載入錯誤。
+- 寫明照明規則：暗＝`dark` 或夜晚的 `night`；有光＝`light_if`；暗而沒光時視野 1、戰場 `dark`、陷阱 DC +`dark_dc`。
+- 寫明報告 `sites.trap`（一拍 `grid.roll`）、`sites.loot`、`sites.rest`，與觸發點 `enter_floor`／`open`／`rest` 的 `where`。
+
+### DATA 要補的
+
+- 內容種類 `area`：`id、name、district、grade(1–5)、map(special_map，kind: area，1–4 張)、entrance { block, facility }、light(dark|lit|night)、refresh { mode, days? }、requires?、encounters?、traps?、caches?`；`encounters.<k>` 是 `{ foes, faction?, cover? }`，`traps.<k>` 是 `{ name, check?, fail, fight? }`，`caches.<k>` 是 `{ give }` 或 `{ table: [{ weight, give }] }`。圖上 M／P／L 的 `kind` 對這三張表的鍵；第 1 層恰一個 E、其餘層沒有 E、每層至少一個 R；`dark` 與 `light` 要一致。`area` 不是 overridable。
+- 規則表 `area_rule`（overridable，id `default`）：`trap_dc` 13、`dark_dc` 3、`trap_check { attr: 'intellect', skill: 'investigate' }`、`light_if`（預設 `has_item { tag: 'light' }`）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1。
+- 舊介面 `ui/src/data/dungeon.ts` 的垃圾滑道要照測試裡 `chuteMap()` 的轉法（S→E、U→`<`、D→`>`、E→M、T→P）搬成正式內容。
+
+### 暫時的讀法與沒做的
+
+- `days` 第一次進去用作者寫的版面，到期才第一次重擺。
+- 戰鬥的 `grade` 用區的 `grade`。
+- `encounters`、`traps`、`caches` 可以省略（圖上沒有對應標記就不用寫）。
+- 短休本身不補 HP，只有時間、`restDone('breath')` 掛點與觸發點 `rest`。
+- `hazard`、`alarm_minutes`（SITES 第 15 節）這張工單的「要做的」沒有列，沒做（W100）。
+- 長休、營地（W109）、週輪換與淹水（W108）、開關燈（W105）、區的內容本身都沒做；測試自帶最小假資料。

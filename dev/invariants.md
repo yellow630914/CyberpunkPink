@@ -1380,3 +1380,15 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1212 | **`questMarkers` 與 `whereOf`**：標 site、area、固定子網與群落、不標網內的街區；`where.floor` 是層名（沒有 `floors[].name` 用圖的名字）、有 `marker` 才帶；`whereOf` 的 net 名字先查 `net_map`、`net_site`、最後 `block`，查不到是 id | QUEST；SITES 第 15 節 | `M6-sites`「quest：questMarkers 與 whereOf」四條 |
 | 1213 | **內容種類 `site` 的載入檢查**：欄位錯在哪一筆哪一欄都寫出來；地圖、樓層一對一、`land.at` 是那一層的 E、`from` 查得到、`guards` 是 G、敵人的單位來源都要對；不是 overridable（同 id 重複擋下）；警告不擋（入口少於兩個、每個入口都要先打一場） | DATA 14.4 | `M6-sites`「載入檢查」五條 |
 | 1214 | **拿掉 sites 其餘照跑；存檔讀檔與決定性**：沒有 sites 時世界、探索、導演、任務照常、活動 `site` 不存在；在要地裡存檔再讀，`run`、實例、`place` 原樣、狀態通過驗證、讀回後能離開；同種子同操作狀態一樣；`sites` 只 import `'../../core'` | M6-plan；dev/project.md 分層 | `M6-sites`「拿掉 sites 照樣跑，存檔讀檔」三條；`layers` |
+| 1215 | **`refreshSheet` 是純函式、只搬 M 與 L**：不改輸入、同一個 `rand` 擺出來一樣；P、E、樓梯、H、R 與其餘格子、`links`、`dark` 逐格不變；標記數量與 `name`、`kind` 的集合不變；結果過 `sheetProblems` | SITES 第 11 節；dev/adr/0021 W108 | `M6-areas`「refreshSheet 的性質」 |
+| 1216 | **重擺不貼近錨點，放不下就丟錯**：搬過的 M、L 離 E、`<`、`>`、H、R（與連接格）的曼哈頓距離大於 `keep_away`（預設 1）；放得下的格子不夠要搬的數量，丟錯並寫出格子數；載入檢查先擋 `leave` 與 `days` 的區 | W108 | `M6-areas`「refreshSheet 的性質」「載入檢查」 |
+| 1217 | **`refresh.mode` 三種**：`leave` 每次進去重擺並開一份新的（整筆定義、`by: 'sites'`），離開關掉；`never` 第一次開一份、離開不關，用過的格子（`used`）離開再進去還在；`days: n` 同 `never`，距離開的那一天 ≥ n 才關舊的、重擺、開新的 | W108 | `M6-areas`「刷新」 |
+| 1218 | **重擺的亂數可重現**：`rand` 來自 `deriveRng(state.rng, 'sites/area/<id>/<第幾次進去>')`，次數記在 `ext.sites.visits`，報告帶 `{ op: 'rng', advance: 1 }`；同一個存檔同一次進去擺出來一樣、不同存檔不同 | W108 | `M6-areas`「同一個存檔、同一次進去」 |
+| 1219 | **`kept` 只記存著的實例**：`never` 與 `days` 的區存在 `ext.sites.kept[<區 id>]`；讀檔時那份實例不在了就當沒有、開一份新的；`leave` 的區不留 | W108 | `M6-areas`「讀檔時存著的那份實例不在了」 |
+| 1220 | **照明只在 `run.map` 上回答**：暗而有光是 `light_sight`、亮或白天的 `night` 是 `lit_sight`、暗而沒有光不回答（圖的 `dark` 是 1）；離開之後存著的實例問照明沒有回答；沒有任何物品時一律沒有光；`light_if` 的條件沒人註冊就當沒有光；`night` 的夜晚是黃金時段與深夜 | W105 | `M6-areas`「光線」 |
+| 1221 | **暗而沒有光時戰場帶 `dark`、陷阱 DC 加 `dark_dc`**：有光、亮的區、白天的 `night` 區都沒有；命中 −2 是 combat 對 `field.dark` 的處理（`darkEvade`，有夜視者不受影響） | W105；COMBAT_SYSTEM 第 8 節 | `M6-areas`「暗而沒有光時開打」「陷阱 P」 |
+| 1222 | **遭遇 M**：踩到沒 `used` 的 M 開打（`mode: 'meat'`、`grade` 是區的等級、`origin.ext.sites` 帶區、層、標記、座標）；贏了那一格 `used`、再踩不開打；輸了照戰敗走，丟回入口外、`never` 的實例存著、`leave` 的關掉 | SITES 第 11 節 | `M6-areas`「遭遇 M」 |
+| 1223 | **陷阱 P**：DC ＝ `check.dc ?? trap_dc`（暗而沒有光再加 `dark_dc`），檢定預設 `trap_check`；成功繞過、失敗照 `fail`（內建來源）、有 `fight` 的失敗後開打；兩種都記 `used`；報告 `sites.trap` 有一拍 `grid.roll` | SITES 第 11 節；W103 | `M6-areas`「陷阱 P」 |
+| 1224 | **藏貨 L**：`give` 或 `table`（照權重擲一次，同存檔同結果）；翻過的灰掉「已經翻過了。」、再點丟 `ActionBlocked`；觸發點 `open`、`enter_floor`、`rest` 的 `where` 都是 `{ place: 'area', area, district, floor }` | SITES 第 11 節；EVENTS 3.1 | `M6-areas`「藏貨 L」「進去、走樓梯」 |
+| 1225 | **安全點 R 只有短休**：列「短休」不列「睡一覺」；時間 `rest_minutes`（預設 30）加 `restDone('breath')` 的變更與觸發點 `rest` | W109 | `M6-areas`「安全點 R：短休」 |
+| 1226 | **沒有任何 `area` 內容時 sites 與要地照常**：`director.move` 的 area 沒人接（載入擋下的句子不變）、街上沒有「進入」、M6-sites 的測試照過；區的載入檢查分格式與內容兩段，`area` 不是 overridable；在區裡存檔再讀原樣、同種子同操作狀態一樣 | M6-plan；W108 | `M6-areas`「事件 move」「載入檢查」「areaView 與存檔」；`M6-sites` |
