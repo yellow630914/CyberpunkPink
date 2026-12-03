@@ -494,6 +494,8 @@
 
   - 改的是這個存檔裡的那位 NPC 的描述，不改設計書、不影響別的存檔；AI 敘事與圖像提示詞之後讀新的描述。同一欄位多次 `append` 依序累加，`replace` 會蓋掉先前所有的 `append`。
   - 只改描述，不改傾向、數值或旗標；要改傾向用 `tendency` 效果。
+  - **存檔與讀法**（暫定，M6 實作）：改過的描述存在 `state.ext.npcs.desc`，`desc[<npc>][<field>] = { base?: 字串, add: [字串] }`；`replace` 寫 `base` 並清掉 `add`，`append` 接在 `add` 後面。讀出來的描述（`npcDescOf`）＝每一段「`base`，沒有就用 NPCS 設計書那一段」後面依序接 `add`；沒改過就是設計書的原文。AI 的人物資料與人物卡都讀這一份。只對固定 NPC 有效，生成的人與查不到的 id 整筆落空、一行提醒；`ai: false`（AI 事件不能用，B022）。
+- **話題 `Topic` 與掛點 `npcs.topics`**（暫定，M6 實作）：和 NPC 的互動選單（NPC_SYSTEM 6.1 節）最後可以多幾項由別的系統掛上來的話題。格式 `Topic { id, label, block?, act }`：`label` 是選單上的字，`block` 有寫就灰掉並顯示那句原因，`act` 是選了之後交給掛上來的那個系統自己處理的動作代號（NPC 系統只把 `act` 交出去，不處理）。掛點 `npcs.topics` 傳入 `{ state, npc }`，回一串 `Topic` 或沒有；沒人回答時選單不變，回答格式不對的略過。任務開頭的 `start.kind: npc`（14.1 節）的「談那件事」預定走這個掛點（對話選單認 `npc_topic`，M6-ui-quest 接）。
 - **`bond` 觸發點的條件**：除了 `affinity` 與關係線段數，`requires` 可以加 `flags_any`（一串旗標，任一個已立起來就算過）、`flags`（全部）與 `flags_none`（都沒有）。格式與任務的條件相同。例：`"requires": { "flags_any": ["cp_shiori_voice", "cp_shiori_end_live"] }`，和親密度與關係線段數的條件一起算（全部成立才進候選）。旗標沒立起來時，這一件不進候選。
 - `feed` 的例子（事件結束三小時後，當事人發一則；八小時後，路人也發一則，只有認識奈奈的人看得到）：
 
@@ -1049,6 +1051,7 @@
 | 加 `auction_ref` | 選填。這個人寫得出白槌的推薦函（LEWD_SYSTEM 6.2 節） |
 | 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節；**M6 暫定先存中文詞**，之後補英文 id，見 CHARACTER 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；NPC 生成時一起抽，主角在建角第 1 步選 |
 | 加 `look.private` | 私處的外觀：`{ "options": [詞條的 id], "text": "自由輸入的一段" }`。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁 |
+| 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
 
 ```json
@@ -1072,17 +1075,17 @@
 
 樣本只列和舊格式不同的欄位，其餘照 NPC_SYSTEM 第 12 節。
 
-- **關係條目的 `rel`**（關係標籤，M6 實作）：字串或 `null`，預設 `戀人`、`伴侶`、`前任`、`朋友`、`宿敵`，世界編輯器可以新增。事件與任務用效果 `relation_tag { npc, tag \| null }` 設、條件 `relation_tag { npc, tag }` 與 `lover` 讀（EVENTS 2.2、2.4 節）。
+- **關係條目的 `rel`**（關係標籤，M6 實作，暫定）：**選填**，字串或 `null`，沒寫當沒有標籤。標籤的內容種類是 `rel_tag`（`overridable`，`{ id, name }`），預設 `lover` 戀人、`partner` 伴侶、`ex` 前任、`friend` 朋友、`rival` 宿敵，世界編輯器可以新增。事件與任務用效果 `relation_tag { npc, tag \| null }` 設（內建來源直接寫；AI 與玩家來源只進 `state.ext.npcs.rel_pending`，`[{ npc, tag, from, at }]`，同一人只留最新一筆，下次睡覺丟掉沒確認的）、條件 `relation_tag { npc, tag }` 與 `lover` 讀（EVENTS 2.2、2.4 節；NPC_SYSTEM 7.2 節）。
 
 **好感度的門檻**（暫定，M6 實作；設計在 [NPC_SYSTEM](NPC_SYSTEM.md) 7.4 節，使用者 2026-12-03 裁決）：
 
 - **內容種類 `affinity_template`**（`overridable`，`data/rules/affinity.json`）：`{ id, gates: [{ at, need, note? }] }`。`gates` 照 `at` 由小到大。`at`：親密度停在這個數字（能升到 `at`，不能超過）；`need`：要成立才能超過它，兩種寫法：**條件物件**（寫法同任務線的 `requires`，DATA 14.5 節，例：`{ "flags": ["fd_lian_1"] }`，每次問都現算，所以旗標解鎖、條件消失就重新夾住）或字串 `"relation_event"`（要一件關係事件清掉這道門，見下）。`note` 是關係條目上顯示的一句話（例：「還差一件事」）。
-- **內建的模板**：`none`（沒有門檻，所有人沒寫就是它，行為不變）、`street`（`[{ at: 60, need: "relation_event" }]`，街坊與職員）、`runner`（`[{ at: 80, need: "relation_event" }]`，行者）、`companion`（夥伴式：10.3 的各段門檻，`[{ at: 20, … }, { at: 40, … }, { at: 60, … }, { at: 80, … }]`，`at` 40、60、80 三道的 `need` 寫成 `{ "flags": ["$line_1"] }`、`$line_2`、`$line_3`，`$line` 換成那個人的線前綴；`at` 20 那道要「一起完成過一件委託」，沒有現成的條件，由那個人自己的 `affinity_gates` 蓋掉，或由事件做完之後設旗標再讀）。
-- **掛在哪裡**，由上而下第一個有的算：①NPC 資料的 `affinity_gates`（整串直接寫；六位中間人用這個，每人三道，`need` 讀自己的 `fd_<名>_<n>` 旗標）；②`affinity_template: "<id>"`（固定 NPC 指定一個模板；**要切成夥伴式就寫 `companion`**）；③`affinity_template_if: [{ requires, template }]`（由上而下第一個成立的換掉②，用來讓旗標解鎖或切換：例如「走完某條線之後這個人改套 `companion`」）；④種類預設：`npc_rule.templates`（`npc_gen.json`，`{ street: "street", staff: "street", runner: "runner" }`，世界包可蓋）；⑤`none`。十二位夥伴、`final: true` 的關係條目都不套（夥伴的門檻在 10.3 節的關係線，不夾親密度）。
-- **關係條目的狀態**：`gate: { cleared: [<at>…], clipped?: 整數 }`。`cleared` 是已經被關係事件清掉的門檻（只給 `need: "relation_event"` 的用）；`clipped` 是最近一次被夾掉的量（只給提示用，不累積、不補回）。
-- **怎麼夾**：任何正的親密度變動（互動、事件、任務、`update_relationship`、成人場景的提議，AI 與內建一視同仁）結算前先算天花板 `ceil`＝第一道沒過的門檻的 `at`（全過、或沒有門檻就是 100）。新值夾到 `ceil`，夾掉的量記在 `clipped`、**不累積**。負的變動不夾；已經高過 `ceil`（資料改過、條件失效）的人不會被往下拉，只是不再往上。同一次結算裡，任務點的 `set_flags` 先於 `effects`，所以「做完任務、旗標立起來、那一筆 +3 馬上過得了門檻」。
-- **效果與條件**（`ai: false`，EVENTS 2.2、2.4 節）：效果 `gate_clear { npc }`＝清掉這個人現在卡住的那道 `relation_event` 門檻，記進 `cleared`；條件 `gate_waiting { npc }`＝這個人親密度已經停在門檻、而且那道門檻的 `need` 是 `relation_event`、還沒清（關係事件的 `requires` 用它）。
-- 世界編輯器與載入檢查：`at` 要升序且在 20～100；`need` 的旗標要有人寫；中間人的三道 `at` 必須是 40、60、80。
+- **內建的模板**四個**（內容可以用同一個 id 蓋掉）：`none`（沒有門檻，所有人沒寫就是它，行為不變）、`street`（`[{ at: 60, need: "relation_event" }]`，街坊與職員）、`runner`（`[{ at: 80, need: "relation_event" }]`，行者）、`companion`（夥伴式：10.3 的四段門檻，`[{ at: 20, … }, { at: 40, … }, { at: 60, … }, { at: 80, … }]`，四道的 `need` 依序是 `{ "flags": ["$line_0"] }`、`$line_1`、`$line_2`、`$line_3`，`$line` 換成那個人資料裡 `line` 欄位的值；`at` 20 那道的 `$line_0` 由事件「一起完成過一件委託」之後設旗標）。`gates` 的每一道可以另寫 `hint`（被夾住時的那一句口氣，沒寫用內建的兩句，見 NPC_SYSTEM 7.4 節）。
+- **掛在哪裡**，由上而下第一個有的算：①NPC 資料的 `affinity_gates`（整串直接寫；六位中間人用這個，每人三道，`need` 讀自己的 `fd_<名>_<n>` 旗標）；②`affinity_template: "<id>"`（固定 NPC 指定一個模板；**要切成夥伴式就寫 `companion`**）；③`affinity_template_if: [{ requires, template }]`（由上而下第一個成立的換掉②，用來讓旗標解鎖或切換：例如「走完某條線之後這個人改套 `companion`」）；④種類預設：規則表 `npc_rule.templates`（`npc_gen.json`；**鍵是身分類 `citizen`／`staff`／`runner`，值是模板 id**，預設 `{ citizen: "street", staff: "street", runner: "runner" }`，世界包可蓋）；⑤`none`。十二位夥伴、`final: true` 的關係條目都不套（夥伴的門檻在 10.3 節的關係線，不夾親密度）。
+- **關係條目的狀態**：`gate: { cleared: [<at>…], clipped?: 整數 }`。`cleared` 是已經被關係事件清掉的門檻（只給 `need: "relation_event"` 的用）；`clipped` 是最近一次被夾掉的量（只給提示用，不累積、不補回；同一人一天最多提示一次）。
+- **怎麼夾**（暫定）：任何正的親密度變動（互動、事件、任務、`update_relationship`、成人場景的提議，AI 與內建一視同仁）結算前先算天花板 `ceil`＝第一道沒過的門檻的 `at`（全過、或沒有門檻就是 100）。新值夾到 `ceil`，夾掉的量記在 `clipped`、**不累積**。負的變動不夾；已經高過 `ceil`（資料改過、條件失效）的人不會被往下拉，只是不再往上。同一次結算裡，任務點的 `set_flags` 先於 `effects`，所以「做完任務、旗標立起來、那一筆 +3 馬上過得了門檻」。
+- **效果與條件**（`ai: false`，EVENTS 2.2、2.4 節）：效果 `gate_clear { npc }`＝清掉這個人現在卡住的那道 `relation_event` 門檻，記進 `cleared`（只清得掉現在卡住的那一道要關係事件的門檻；卡在要旗標的門檻、沒有門檻、不認識的人整筆落空並提醒）；條件 `gate_waiting { npc? }`（沒寫 `npc` 是「有任何一位」）＝這個人親密度已經停在門檻、而且那道門檻的 `need` 是 `relation_event`、還沒清（關係事件的 `requires` 用它）。
+- 世界編輯器與載入檢查：`at` 要升序且在 1～100；`need` 看得懂、旗標要有人寫；中間人的三道 `at` 必須是 40、60、80。
 
 
 ## 9. 委託副本
