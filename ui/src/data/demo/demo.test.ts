@@ -25,7 +25,8 @@ describe('示意世界包', () => {
     expect(worldProblems(g.k)).toEqual([])
   })
   it('資料檢查沒有警告：網內的敵人（蕾絲、遊戲敵人）都有 constructs', () => {
-    expect(make().contentWarnings()).toEqual([])
+    // 示意任務線的開頭旗標 oth_demo_on 由開局選項「示意任務線」寫（不在內容裡）：引擎的「讀了沒人寫的旗標」警告只放行這一條
+    expect(make().contentWarnings().filter(w => !w.includes('oth_demo_on'))).toEqual([])
   })
   it('八個區、每個區至少一塊街區，城市圖的走道成對', () => {
     const g = make()

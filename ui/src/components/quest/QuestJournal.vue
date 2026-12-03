@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount } from 'vue'
+import type { QuestLogEntry } from '@engine/src/features/quest'
+import { useEngine } from '../../stores/engine'
+import { journalSections, journalSignature } from '../../lib/questView'
+
+/**
+ * 任務日誌（備忘錄的「任務」頁籤；UI 3.1、SERIES 第 8 節）：依線分組，每組分進行中、已完成、已停住三段。
+ * 開著的任務點寫名字、地名、還要帶的隊友與期限（引擎說緊了才標紅）；做完的寫選了哪一項；失效的進度放最下面。
+ * 只顯示引擎給的字：沒有旗標、計數器，也不列還沒開著的任務點。
+ */
+const eng = useEngine()
+const groups = computed(() => eng.quest.log())
+const orphans = computed(() => eng.quest.orphans())
+const isNew = (q: QuestLogEntry): boolean => eng.quest.isNew(q, journalSignature(q))
+const see = (q: QuestLogEntry): void => eng.quest.markSeen(q, journalSignature(q))
+/** 離開這一頁（切頁籤、關掉備忘錄）算看過了 */
+function seeAll() { for (const g of eng.quest.log()) for (const q of g.quests) see(q) }
+onBeforeUnmount(seeAll)
+defineExpose({ seeAll })
+const deadlineText = (d: NonNullable<QuestLogEntry['open'][number]['deadline']>): string =>
+  d.kind === 'days' ? (d.remaining_days !== undefined ? `剩 ${d.remaining_days} 天` : '有期限') : `${d.event_name ?? '大事'}期間`
+</script>
+
+<template>
+  <section class="journal" data-quest-journal>
+    <p v-if="!groups.length && !orphans.length" class="empty-note" data-journal-empty>還沒有任務。和人談談、走進街區、看看牆報板。</p>
+    <template v-for="g in groups" :key="g.line">
+      <p class="h gh" data-journal-line>{{ g.name }}</p>
+      <template v-for="sec in journalSections(g)" :key="sec.section">
+        <p class="sec" :data-journal-section="sec.section">{{ sec.name }}</p>
+        <article v-for="q in sec.quests" :key="q.id" class="qcard" :class="sec.section" data-journal-quest :data-quest="q.id" @click="see(q)">
+          <header>
+            <b>{{ q.title }}</b>
+            <i v-if="isNew(q)" class="dot" data-journal-new aria-label="有新的進度" />
+            <span v-if="q.ending" class="tag">{{ q.ending.title }}</span>
+            <span v-else-if="q.why" class="tag warn">{{ q.why }}</span>
+          </header>
+          <p v-if="q.summary" class="sum">{{ q.summary }}</p>
+          <ul v-if="q.open.length" class="nodes">
+            <li v-for="n in q.open" :key="n.node" data-journal-open>
+              <b>{{ n.title }}</b>
+              <small v-if="n.where">{{ n.where.name }}</small>
+              <small v-if="n.allies?.length">要帶：{{ n.allies.map(a => a.name).join('、') }}</small>
+              <small v-if="n.deadline" class="dl" :class="{ urgent: n.deadline.urgent }" data-journal-deadline :data-urgent="n.deadline.urgent">{{ deadlineText(n.deadline) }}</small>
+            </li>
+          </ul>
+          <ul v-if="q.done.length" class="nodes done">
+            <li v-for="n in q.done" :key="n.node" data-journal-done>
+              <span class="ck" aria-hidden="true">✓</span><span>{{ n.title }}</span>
+              <small v-if="n.branch" data-journal-branch>選了：{{ n.branch }}</small>
+            </li>
+          </ul>
+          <ul v-if="q.missed.length" class="nodes missed">
+            <li v-for="n in q.missed" :key="n.node" data-journal-missed><span>{{ n.title }}</span><small>{{ n.why }}</small></li>
+          </ul>
+        </article>
+      </template>
+    </template>
+    <template v-if="orphans.length">
+      <p class="h gh">已失效</p>
+      <article v-for="(o, i) in orphans" :key="i" class="qcard orphan" data-journal-orphan>
+        <header><b>{{ o.node ? `${o.quest}（${o.node}）` : o.quest }}</b><span class="tag warn">已失效</span></header>
+        <p class="sum">這份進度在現在的內容裡找不到對應的任務，保留著，不會再推進。</p>
+      </article>
+    </template>
+  </section>
+</template>
+
+<style scoped>
+.journal { display: grid; gap: var(--space-3); align-content: start; }
+.gh { margin: var(--space-4) 0 0; }
+.sec { margin: var(--space-3) 0 0; color: var(--ink-3); font: 900 var(--fs-fine) var(--mono); letter-spacing: 2px; }
+.qcard { padding: var(--space-4); background: var(--bg-2); border-radius: 10px; cursor: default; display: grid; gap: var(--space-3); }
+.qcard.done { opacity: .85; }
+.qcard.closed, .qcard.orphan { opacity: .7; }
+.qcard header { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.qcard header b { font-size: var(--fs-md); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; }
+.tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
+.tag.warn { color: var(--warn); }
+.sum { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; }
+.nodes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.nodes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); font-size: var(--fs-ui); }
+.nodes small { color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
+.nodes .dl.urgent { color: var(--danger); font-weight: 900; }
+.nodes.done li { color: var(--ink-2); }
+.ck { color: var(--ok); font-weight: 900; }
+.nodes.missed li { color: var(--ink-3); text-decoration: line-through; }
+.nodes.missed small { text-decoration: none; }
+</style>

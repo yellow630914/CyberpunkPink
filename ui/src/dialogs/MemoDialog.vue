@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
@@ -8,6 +8,8 @@ import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
+import QuestJournal from '../components/quest/QuestJournal.vue'
+import { journalSignature } from '../lib/questView'
 
 /**
  * 備忘錄（UI 3.6 節）：角色寫的筆記，加上「指南」分頁。指南只列收進來的（所以也是「你碰過哪些系統」的清單），
@@ -20,8 +22,12 @@ const eng = useEngine()
 // 人情是引擎的（features/favors）：欠你的與你欠的
 const favors = computed(() => [...favorRows(eng.people.favors(), 'owed_to_pc', eng.people.favorName), ...favorRows(eng.people.favors(), 'owed_by_pc', eng.people.favorName)])
 const unseen = computed(() => g.guides.collected.filter(id => !g.guides.seen.includes(id)))
-const tab = ref(props.tab ?? (unseen.value.length ? 'guides' : 'notes'))
-const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
+/** 任務日誌的紅點：有沒看過的進度（引擎的 new，加上畫面端記的看過） */
+const questDot = computed(() => eng.quest.log().some(gr => gr.quests.some(q => eng.quest.isNew(q, journalSignature(q)))))
+const tab = ref(props.tab ?? (questDot.value ? 'quests' : unseen.value.length ? 'guides' : 'notes'))
+const journal = ref<InstanceType<typeof QuestJournal> | null>(null)
+watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })
+const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
 const CATS = ['基礎', '角色', '委託', '戰鬥', '內海', '媒體', '日常', '成人', '系統']
 const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(x => x.category === c && g.guides.collected.includes(x.id)) })).filter(x => x.items.length))
 const NOTES = [
@@ -39,6 +45,7 @@ const NOTES = [
       <p class="h mt">人情</p>
       <div class="grid2"><div v-for="f in favors" :key="f.id" class="lrow"><span class="grow"><b>{{ f.whoName }}</b><small>{{ f.note || f.when }}</small></span><span :class="f.dir === 'owed_by_pc' ? 'warn-t' : 'ok-t'" class="mono">{{ f.dir === 'owed_by_pc' ? '你欠' : '欠你' }}・{{ f.size }}</span></div><div v-if="!favors.length" class="empty-note">沒有人情的往來。</div></div>
     </section>
+    <QuestJournal v-else-if="tab === 'quests'" ref="journal" />
     <section v-else class="guides">
       <p class="h">還沒碰過的系統不列出來<Hint>紅點是收進來但還沒看的。關掉「跳出指南」之後，新的指南直接收到這裡。</Hint></p>
       <template v-for="grp in groups" :key="grp.cat">

@@ -7,3 +7,6 @@ export const AUCTION_FACILITY_TYPE: Record<string, string> = { auction: 'fac_auc
 
 /** 機甲整備的設施（M6-ui-garage）：修車廠與真白的車廠是 shop（送修）、舊港的整備坑是 yard（領走殘骸）。設施種類的欄位 mech_service（W17） */
 export const MECH_FACILITY_TYPE: Record<string, string> = { repair: 'fac_mech_shop', mashiro: 'fac_mech_shop', mechyard: 'fac_mech_yard' }
+
+/** 牆報板（M6-ui-quest）：設施種類 fac_board 有 board: true（引擎 onBoard 讀它）；天井市場的「牆報板」指到這裡 */
+export const BOARD_FACILITY_TYPE: Record<string, string> = { board: 'fac_board' }

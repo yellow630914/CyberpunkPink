@@ -21,6 +21,10 @@ import { fmt } from '../lib/price'
 import type { Point, Facility } from '../data/types'
 import { KEY_OF } from '../lib/keys'
 import HereOptions from '../components/HereOptions.vue'
+import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
+import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
+import type { QuestMarker } from '@engine/src/features/quest'
+import { markerLayout } from '../lib/questView'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import UndoButton from '../components/live/UndoButton.vue'
@@ -58,8 +62,15 @@ const w = computed(() => e.world.view())
 const grid = computed(() => e.world.grid())
 const icons = computed(() => facilityIcons(e.world.entry('block', w.value.block?.id ?? '')))
 const ride = computed(() => e.transit.view().ride)
+/** 任務標記：問引擎（store 的 markerSet），對位在 lib/questView 的 markerLayout；地圖元件只畫 */
+const qLayout = computed(() => markerLayout(e.quest.markerSet(), w.value))
+const baseCell = (x: number, y: number): CellView => (grid.value ? cellInfo(x, y, grid.value, w.value, icons.value) : { kind: 'void' })
+/** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
 function cellView(x: number, y: number): CellView {
-  return grid.value ? cellInfo(x, y, grid.value, w.value, icons.value) : { kind: 'void' }
+  const base = baseCell(x, y)
+  const q = qLayout.value.cells[`${x},${y}`]
+  if (!q || fog(x, y) === 'hidden') return base
+  return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }
 }
 const fog = (x: number, y: number) => (grid.value ? fogOf(x, y, grid.value) : 'hidden')
 const tokens = computed<MapToken[]>(() => (grid.value ? [{ id: 'me', x: grid.value.at[0], y: grid.value.at[1], label: '你', kind: 'me' }] : []))
@@ -69,7 +80,24 @@ function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   if (!r.ok) { ui.toast(r.reason ?? '現在走不了。', 'warn'); return }
   if (w.value.facility && window.innerWidth <= 720) mobileTab.value = 'here'
 }
-function onCell(p: Point) { go([p.x, p.y]) }
+/** 一格的說明（長按，或同一格好幾條線時點一下）：任務標記的清單與被圖示蓋住的設施、出口 */
+const popCell = ref<Point | null>(null)
+const popGroup = computed(() => (popCell.value ? qLayout.value.cells[`${popCell.value.x},${popCell.value.y}`] ?? null : null))
+const popCovered = computed(() => (popCell.value ? (baseCell(popCell.value.x, popCell.value.y).title ?? '').split('\n').filter(Boolean) : []))
+function onCell(p: Point) {
+  if ((qLayout.value.cells[`${p.x},${p.y}`]?.count ?? 0) > 1) { popCell.value = p; return }
+  go([p.x, p.y])
+}
+function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
+function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p.x, p.y]) }
+/** 右欄「任務」或清單裡點一個標記：有格子的走過去，沒有格子的（人、整個街區）說在哪 */
+function pickMarker(m: QuestMarker) {
+  popCell.value = null
+  const cell = Object.values(qLayout.value.cells).find(g => g.items.includes(m))
+  if (cell) go([cell.x, cell.y])
+  else ui.toast(m.role === 'start' ? `在${m.where.name}可以開始。` : `到${m.where.name}去。`)
+}
+const questRows = computed<QuestMarker[]>(() => [...Object.values(qLayout.value.cells).flatMap(g => g.items), ...qLayout.value.unplaced])
 /** 鍵盤：方向鍵或 WASD 走一格（App.vue 的全域快捷鍵，不必先點地圖） */
 function onStep(d: Point) { go(d.x > 0 ? 'east' : d.x < 0 ? 'west' : d.y > 0 ? 'south' : 'north') }
 /**
@@ -80,7 +108,14 @@ const here = computed(() => (w.value.facility ? w.value.facilities.find(f => f.m
 /** 引擎列的項目要打開的畫面；還沒有畫面的給一句話 */
 async function runUse(id: string) {
   const life = lifeDialogOf(id)
-  if (life) ui.openRoot(life.name, life.props)
+  const qu = e.quest.useOf(id)
+  if (qu) {
+    // 任務線的項目（任務：…、看牆報、敲門）：開視窗或牆報、敲門都是引擎的入口；擋下顯示引擎的原因
+    if (qu.kind === 'board') { ui.openRoot('board'); return }
+    const r = qu.kind === 'open' ? await e.quest.open(qu.quest, qu.node) : await e.quest.knock(qu.quest)
+    if (r.status !== 'applied') ui.toast(r.reason ?? '現在做不了。', 'warn')
+  }
+  else if (life) ui.openRoot(life.name, life.props)
   else if (bodyRepairUse(id)) {
     // 構裝店修構裝體（引擎的 deck.body_repair）：錢、時間、成不成功都是引擎的；被擋下顯示引擎的原因
     const u = bodyRepairUse(id)!
@@ -241,9 +276,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
             <Hint title="地圖">街區是 13 × 9 的格子：點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" @cell="onCell" @step="onStep" @enter="onEnter" />
+          <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
+          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
-          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span></div>
+          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
         <section class="panel cut pad party">
           <p class="h">小隊</p>
@@ -306,6 +342,10 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             </div>
           </div>
         </section>
+        <section v-if="questRows.length" class="panel cut pad" data-quest-here>
+          <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照引擎的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
+          <QuestMarkerList :items="questRows" @pick="pickMarker" />
+        </section>
         <section class="panel cut pad">
           <template v-if="ride">
             <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟的路線條。車廂裡的人、車上能做的事（打聽、整理背包、看窗外）還沒有接上引擎。</Hint></p>
@@ -350,6 +390,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
   <LiveLayer />
+  <QuestCellPopover v-if="popCell" :title="`${w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker" />
   </div>
 </template>
 
@@ -363,6 +404,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .maphd .grow { flex: 1; }
 .legend { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: var(--space-3); font-size: var(--fs-fine); color: var(--ink-3); }
 .lg { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--space-2); vertical-align: -1px; }
+.lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }
+.qstrip { margin-bottom: var(--space-3); }
+.qstrip .h { margin: 0 0 var(--space-3); }
 .lg.fac { background: var(--tile-fac); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--c); border-radius: 50%; }
 .stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }

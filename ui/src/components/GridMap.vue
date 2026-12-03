@@ -10,7 +10,9 @@ import { useUi } from '../stores/ui'
  * 地圖本身不懂規則：每一格長什麼樣子由 cell() 決定，迷霧由 fog() 決定，
  * 佔好幾格的東西（家具、設施）是 objects，會走動的人是 tokens。點格子發出 cell 事件，由畫面決定要做什麼。
  */
-export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string }
+/** 任務標記（優先度高於設施、出口、人的圖示）：這一格畫哪個圖示、幾條線、緊不緊；位置與狀態由畫面照引擎的 questMarkers 整理好交進來，地圖只畫 */
+export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: boolean }
+export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest }
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
 export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor' | 'resident' | 'staff'; title?: string }
@@ -34,7 +36,7 @@ const props = withDefaults(defineProps<{
   padLabel?: string
 }>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: 'E' })
 
-const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'token', id: string): void; (e: 'hover', p: Point | null): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
+const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'token', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
 /**
  * 鍵盤：這張地圖掛上時登記成這一頁的「可以走的地圖」（stores/ui 的 mover），
  * 全域的方向鍵、WASD 走一格（step），E 和腳下的東西互動（enter），不必先點地圖（App.vue 分派，lib/keys.ts）。
@@ -69,6 +71,19 @@ function pick(e: MouseEvent) {
   if (!t) return
   emit('cell', { x: Number(t.dataset.x), y: Number(t.dataset.y) })
 }
+/** 長按（手機沒有滑鼠停留）：停在同一格 450ms 發出 press，由畫面決定顯示什麼（任務圖示蓋住的東西在這裡看得到） */
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+let pressed = false
+function down(e: PointerEvent) {
+  const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
+  if (!t) return
+  const p = { x: Number(t.dataset.x), y: Number(t.dataset.y) }
+  pressed = false
+  pressTimer = setTimeout(() => { pressed = true; emit('press', p) }, 450)
+}
+function up() { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null } }
+/** 長按之後放開不算點擊 */
+function pickOrSkip(e: MouseEvent) { if (pressed) { pressed = false; return } pick(e) }
 function over(e: MouseEvent) {
   const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
   emit('hover', t ? { x: Number(t.dataset.x), y: Number(t.dataset.y) } : null)
@@ -77,11 +92,12 @@ function over(e: MouseEvent) {
 
 <template>
   <div class="gm-wrap" :style="{ maxWidth: w * maxCell + 'px' }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
-    <div class="gm" role="grid" :aria-label="label" :style="{ aspectRatio: `${w} / ${h}`, gridTemplateColumns: `repeat(${w}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${h}, minmax(0, 1fr))` }" @click="pick" @mousemove="over" @mouseleave="emit('hover', null)">
-      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y) }]" :style="c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : undefined" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
+    <div class="gm" role="grid" :aria-label="label" :style="{ aspectRatio: `${w} / ${h}`, gridTemplateColumns: `repeat(${w}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${h}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
+      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest }]" :style="c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : undefined" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
-          <Icon v-if="c.v.icon" :id="c.v.icon" size="78%" fit class="ci" />
-          <span v-if="c.v.mark" class="mk">{{ c.v.mark }}</span>
+          <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
+          <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
+          <span v-if="c.v.quest" class="qm" :class="['q-' + c.v.quest.icon, { urgent: c.v.quest.urgent }]" data-quest-mark :data-quest-icon="c.v.quest.icon" :data-quest-count="c.v.quest.count"><i aria-hidden="true">{{ c.v.quest.icon === 'start' ? '!' : '?' }}</i><b v-if="c.v.quest.count > 1" class="qn">{{ c.v.quest.count }}</b></span>
         </template>
       </div>
       <div class="ov">
@@ -139,6 +155,14 @@ function over(e: MouseEvent) {
 .ci { position: relative; z-index: 1; --o: var(--bg-term); }
 [data-skin="net"] .ci { --o: #1E2346; }
 .mk { position: absolute; right: 2px; top: 0; font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); z-index: 1; }
+/* 任務圖示（ART_STYLE 第 5 節；兩個簡單的幾何形狀）：開啟點是朝上的三角、回報點是圓；緊急的換成紅色 */
+.qm { position: absolute; inset: 14%; z-index: 4; display: grid; place-items: center; color: var(--on-a); background: var(--ap); font: 900 clamp(9px, 1.3vw, 14px) var(--font); pointer-events: none; box-shadow: 0 0 0 2px var(--bg-term); }
+.qm.q-start { clip-path: polygon(50% 0, 100% 100%, 0 100%); padding-top: 24%; }
+.qm.q-report { border-radius: 50%; background: var(--b); }
+.qm.urgent { background: var(--danger); color: #fff; }
+.qm i { font-style: normal; line-height: 1; }
+.qn { position: absolute; right: -2px; top: -2px; min-width: 13px; height: 13px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); }
+.qm.q-start .qn { right: 6%; top: 40%; }
 .f-hidden { background: var(--fog) !important; box-shadow: none !important; cursor: default; }
 .f-hidden::before { display: none; }
 .f-seen { filter: saturate(.35) brightness(.62); }

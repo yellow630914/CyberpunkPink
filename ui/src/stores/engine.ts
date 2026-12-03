@@ -21,6 +21,10 @@ import * as awayFx from '@engine/src/features/away'
 import * as idolFx from '@engine/src/features/idol'
 import * as opinionFx from '@engine/src/features/opinion'
 import * as socialFx from '@engine/src/features/social'
+import * as questFx from '@engine/src/features/quest'
+import { readStore as readQuestStore } from '@engine/src/features/quest/model'
+import { dressView as gearDressView } from '@engine/src/features/gear'
+import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
@@ -101,7 +105,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
@@ -118,7 +122,7 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 /** 示意局的開局：一般、主角是契約人（欠伊甸園的債，佇列三條）、主角是持約人（買下阿音的債） */
 export type StartKind = 'normal' | 'bound' | 'holder'
 /** 開新局的「示意模式」：關著時沒有任何示意捷徑（契約開局、簾後館邀請函、拍賣行常客的交情）；開著才依選項給。 */
-export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean }
+export interface DemoOpts { on: boolean; /** 簾後館：開局給一張邀請函 */ invite?: boolean; /** 拍賣行：常客的交情夠寫推薦函 */ auction?: boolean; /** 媒體：開局就裝著內建錄影的義眼、素材庫裡一段現成的素材 */ media?: boolean; /** 頻道：開局就開好一個頻道（幾百訂閱）、設備裝著、一位坐著製作的夥伴、一份贊助 */ channel?: boolean; /** 家園：開局就租好四號塔的單位、升到二級、擺好床與工作台 */ home?: boolean; /** 機甲：開局之後直接進「徒步小隊對女武神」這一場示範戰鬥（遭遇在示意包；畫面接線，引擎沒有開局的變更） */ mech?: boolean; /** 開局給一具機甲（mech_grant；背在身上，背包裡帶板材與零件） */ mechOwn?: boolean; /** 示意任務線：打開三條示意線的開頭（旗標 oth_demo_on） */ quest?: boolean }
 export interface ActOutcome {
   status: ActStatus | 'busy'
   reason?: string
@@ -184,6 +188,26 @@ export const useEngine = defineStore('engine', () => {
   let game = build()
   /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
   const demoMode = ref(false)
+  /** 任務線：日誌的紅點「看過了」在畫面端記（引擎沒有把日誌條目標成看過的入口）；最近一次結算與擲骰的字（任務視窗顯示） */
+  const questSeen = ref<Record<string, string>>({})
+  const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean } | null>(null)
+  const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
+  let questSeq = 0
+  /** 每次提交之後看有沒有任務點結算、擲骰：記下它們的字（引擎的報告 tag quest.node、quest.end、quest.roll） */
+  function recordQuest(reports: Report[]): void {
+    for (const r of reports) {
+      const texts: string[] = []
+      let node: { quest: string; node: string } | null = null
+      let ended = false
+      for (const b of r.timeline) {
+        const d = (b.data ?? {}) as Record<string, unknown>
+        if (b.tag === questFx.NODE_TAG) { node = { quest: String(d.quest), node: String(d.node) }; if (b.text) texts.push(b.text) }
+        else if (b.tag === questFx.END_TAG) { ended = true; if (b.text) texts.push(b.text); node = node ?? { quest: String(d.quest), node: '' } }
+        else if (b.tag === 'quest.roll') questRoll.value = { quest: String(d.quest), node: String(d.node), text: b.text }
+      }
+      if (node) { questRoll.value = null; questResult.value = { seq: ++questSeq, quest: node.quest, node: node.node || null, texts, ended } }
+    }
+  }
   /** 這一局載的是示意世界包（測試自帶內容時不是）：開新局之後附上示意的名冊 */
   let demoOn = true
 
@@ -308,6 +332,7 @@ export const useEngine = defineStore('engine', () => {
     rememberNetStage()
     recordEnd(reports)
     recordOpinionEnd(reports)
+    recordQuest(reports)
     rememberRun()
     scheduleDeliver()
   }
@@ -388,7 +413,7 @@ export const useEngine = defineStore('engine', () => {
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
     const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, roster)] }
-    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn) return base
+    if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn && !demo?.quest) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
     game.k.changes.applyAll(sim, base.changes)
@@ -399,6 +424,7 @@ export const useEngine = defineStore('engine', () => {
       ...(demo?.channel ? demoChannelChanges(game.k, sim) : []),
       ...(demo?.home ? demoHomeChanges(game.k, sim) : []),
       ...(demo?.mechOwn ? demoMechOwnChanges(game.k, sim) : []),
+      ...(demo?.quest ? demoQuestChanges() : []),
     ]
     return { ...base, changes: [...base.changes, ...extra] }
   }
@@ -2816,5 +2842,93 @@ export const useEngine = defineStore('engine', () => {
     return commitDrafts(() => commissionReplay(game.k, game.state), '再來一次')
   }
 
-  return { state, feed, ai, demoMode, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+
+  // ---- 任務線（M6-ui-quest）：全部轉接 features/quest；標記的位置與狀態、日誌、牆報、視窗的選項與原因、能不能做都是引擎的 ----
+  const quest = {
+    /** 這一塊街區的任務標記：問引擎的 questMarkers（不指定設施的一次、每個設施標記各一次）；位置的對應在 lib/questView 的 markerLayout */
+    markerSet: (): QuestMarkerSet => {
+      void state.value
+      const w = worldView(game.k, game.state)
+      if (!w.block) return { block: [], byFacility: {}, boards: [] }
+      const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
+      const byFacility: QuestMarkerSet['byFacility'] = {}
+      for (const f of w.facilities) {
+        const list = questFx.questMarkers(game.k, game.state, { ...place, facility: f.marker }).filter((m) => m.where.facility === f.marker)
+        if (list.length > 0) byFacility[f.marker] = list
+      }
+      const boards = w.facilities.filter((f) => game.k.content.get<{ id: string; board?: boolean }>('facility_type', f.type)?.board === true).map((f) => f.marker)
+      return { block: questFx.questMarkers(game.k, game.state, place), byFacility, boards }
+    },
+    /** 日誌：依線分組（引擎的 questLog） */
+    log: (): questFx.QuestLogGroup[] => { void state.value; return questFx.questLog(game.k, game.state) },
+    /** 失效的進度（讀檔時內容裡已經沒有的線或任務點；引擎沒有給視圖，讀存檔的 orphans）：一筆一句 */
+    orphans: (): Array<{ quest: string; node: string | null; from: string }> => { void state.value; return readQuestStore(game.state).orphans.map((o) => ({ quest: o.quest, node: o.node ?? null, from: o.from })) },
+    /** 這一條有沒有沒看過的進度（引擎的 new，加上畫面端記的「看過」：進度有變才再亮） */
+    isNew: (q: questFx.QuestLogEntry, signature: string): boolean => q.new && questSeen.value[q.id] !== signature,
+    markSeen: (q: questFx.QuestLogEntry, signature: string): void => { if (questSeen.value[q.id] !== signature) questSeen.value = { ...questSeen.value, [q.id]: signature } },
+    /** 站在牆報板上：任務線的貼文（引擎的 boardPosts）；不在牆報板前是空的 */
+    posts: (): questFx.BoardPost[] => { void state.value; return questFx.onBoard(game.k, game.state) ? questFx.boardPosts(game.k, game.state, questFx.placeOfState(game.state)) : [] },
+    onBoard: (): boolean => { void state.value; return questFx.onBoard(game.k, game.state) },
+    /** 同一區中間人的委託（牆報上的委託貼文；接案要選付法，所以「接」打開中間人的店） */
+    commissionPosts: (): Array<{ fixer: string; fixerName: string; id: string; title: string; reward: number; block: string | null }> => {
+      void state.value
+      const district = game.state.location.district
+      const out: Array<{ fixer: string; fixerName: string; id: string; title: string; reward: number; block: string | null }> = []
+      for (const f of game.k.content.list<FixerEntry>('fixer')) {
+        if (f.district !== district) continue
+        const b = fixerBoard(game.k, game.state, f.id)
+        if (!b.open) continue
+        for (const o of b.offers) out.push({ fixer: f.id, fixerName: f.name ?? f.id, id: o.id, title: o.offer.title, reward: o.offer.reward, block: o.block })
+      }
+      return out
+    },
+    /** 接牆報上的貼文（引擎的 acceptPost） */
+    accept: (id: string): Promise<ActOutcome> => commitDrafts(() => questFx.acceptPost(game.k, game.state, id), '接任務'),
+    /** 任務視窗與開頭那一幕 */
+    window: (): questFx.WindowView | null => { void state.value; return questFx.windowView(game.k, game.state) },
+    intro: (): questFx.IntroView | null => { void state.value; return questFx.introView(game.k, game.state) },
+    result: () => questResult.value,
+    clearResult: (): void => { questResult.value = null },
+    roll: () => questRoll.value,
+    /** 這個任務點套了 dress：穿著被鎖的原因（引擎的 dressView 的 locks，鎖的 id 是 quest:<線>:<點>） */
+    dressLocks: (quest: string, node: string): Array<{ by: string; reason: string; until: string; slots: string[] }> => {
+      void state.value
+      const pcId = game.state.pc
+      if (!pcId) return []
+      return gearDressView(game.k, game.state, pcId).locks.filter((l) => l.id === `quest:${quest}:${node}`).map((l) => ({ by: l.by_name, reason: l.reason, until: l.until, slots: l.slots }))
+    },
+    /** 開任務點的視窗（格子上「任務：…」那一項；引擎擋下回傳原因） */
+    open: async (quest: string, node: string): Promise<ActOutcome> => {
+      try {
+        const reports = game.launch(questFx.QUEST_ACTIVITY, { quest, node })
+        refresh()
+        return { status: 'applied', reports }
+      } catch (e) {
+        const why = reasonOf(e)
+        if (why === null) throw e
+        return { status: 'refused', reason: why, reports: [] }
+      }
+    },
+    /** 視窗裡做這一步（選項的 label；story 與單一動作的點不用給） */
+    act: (option?: string): Promise<ActOutcome> => commitDrafts(() => questFx.actNode(game.k, game.state, option), '任務'),
+    leave: (): Promise<ActOutcome> => commitDrafts(() => questFx.leaveNode(game.k, game.state), '先放著'),
+    acceptIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.acceptIntro(game.k, game.state), '接下來'),
+    skipIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.skipIntro(game.k, game.state), '現在不管'),
+    /** 對話選單的話題「談那件事」 */
+    talk: (quest: string): Promise<ActOutcome> => commitDrafts(() => questFx.talkQuest(game.k, game.state, quest), '談那件事'),
+    /** 敲流竄 AI 的門 */
+    knock: (quest: string): Promise<ActOutcome> => commitDrafts(() => questFx.knockDoor(game.k, game.state, quest), '敲門'),
+    /** 格子上列的項目 id → 要做什麼（quest.open:<線>:<點>、quest.board、quest.knock:<線>；不是任務的項目是 null） */
+    useOf: (id: string): { kind: 'open'; quest: string; node: string } | { kind: 'board' } | { kind: 'knock'; quest: string } | null => {
+      if (id === questFx.BOARD_USE) return { kind: 'board' }
+      const o = questFx.parseUseId(id)
+      if (o) return { kind: 'open', quest: o.quest, node: o.node }
+      const kq = questFx.parseKnockId(id)
+      return kq ? { kind: 'knock', quest: kq } : null
+    },
+    /** 內容裡一條線的名字 */
+    titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
+  }
+
+  return { state, feed, ai, demoMode, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })
