@@ -1,0 +1,203 @@
+# M6：批次計畫
+
+- 寫的人：cpp-architect（2026-12-03）。設計在 dev/adr/0021；這一份是工單的清單、相依、順序、收尾與要使用者先定的事。
+- 範圍（MIGRATION 第 6 節 M6 那一列，dev/work/M6-M7-scope.md 第 1 節的草案，dev/status.md 2026-12-03 的各筆裁決，dev/work/M5-closeout-notes.md「## M6」與末節「M5 收尾之後留下的」，總指揮 2026-12-03 追加的穿著）：
+  - **第一波**：M5 第二輪的欠帳；機甲對徒步（核心的機體、兩邊共用的機甲規則、敵方的八款與 AI、反制、內海的構裝體、戰鬥畫面）。
+  - **第二波**：己方機甲（駕駛、存檔、夥伴、整備、備援路線、機師樹的機甲技能、車庫畫面）開頭；任務線的框架（核心的計數器保護、內容與狀態、執行器、七種開頭、傳奇選版）；延遲的世界結果與動態牆的貼文；NPC 的描述、關係標籤、好感度模板、日子資料化；`look.body` 與 `body_step`；穿著（`wearing`、`dress`）；帶夥伴打工；介面（日誌、牆報、地圖標記、示意線、人與建角）。
+  - **第三波**：牆外（沉溺的壓力條、貼牆最小版的暗礁與沉船帶、牆、深海與八個海域、群落）。
+  - **第四波**：永晝園（前庭＋歡迎回來廳＋湯屋＋原點、碎片的假資料與記號）、規則資料、冒煙。
+- 和 M2～M5 一樣：**只做機制，不匯入內容**；工單**沒有預先寫好的驗收測試**，每一張列的是驗收條件，做的人自己寫成測試（測試自帶最小假資料）。0021 的解讀編號是 **W**（W1～W91）。
+- 三份成人打工（露露餐館、啦啦隊、藍月汽車旅館）的三階段是內容：引擎的 `work` 已經支援三階段與 `need.extra`，**不另開工單**；M6-partner-work 的驗收多一條「三種第三階段的條件寫得出來」（用假資料）。
+
+## 每一張都適用的規定
+
+1. 不 commit、不 push（總指揮統一做）。做完跑自己工單的測試與 `engine/` 的 `npx tsc --noEmit`（介面的跑自己的測試與 `vue-tsc`）；全套留到收尾（dev/project.md「測試準則」）。紅燈照實回報，不擋進度。
+2. 內容資料一律用測試自帶的最小假資料，不讀也不改 `engine/data` 的內容類。測試放工單指定的路徑，直接進主套件。
+3. 新功能放 `engine/src/features/<功能>/`，只 import `'../../core'`；做完在 `engine/src/features/index.ts` 的 `FEATURES` 加一行（順序有要求的寫在工單裡）。
+4. 讀別的功能的東西只經由 `meterOf`、`k.stats`、`k.conditions`、`k.content`、核心的狀態，與 0021 第十三節的掛點和「共用的資料慣例」；寫只經由變更與效果；**不讀別的功能的 `state.ext`**。「有人註冊才…」的地方，那個功能沒裝時要照樣跑：效果先問 `k.effects.has`、衍生數值先問 `k.stats.hasStat`、條件先看 `k.conditions.kinds()`、掛點沒有人答就當沒有。
+5. 報告的 `action` 用自己的前綴（0021 第十三節）；改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立時丟 `ActionBlocked` 或回傳原因，原因寫成給玩家看的完整句子、一條一個條件。條件都寫 `describe`（`requires` 不成立用 `k.conditions.explain` 接成原因）。
+6. 規則的數字在功能裡寫一份照設計書的預設（`DEFAULT_…`），並開一種規則的內容種類（`overridable: true`）讓資料蓋掉；資料檔最後由 M6-data-rules 補。設計書沒寫或對不上的照 0021 第十四節（W1～W91），**做的時候看到設計書有相反的寫法就停下來回報**。
+7. 新的效果都是 `ai: false`（只有 `relation_tag` 例外，W46）；`tests/features/M2-fix-bugs.test.ts` 的 B022 對照清單跟著補。
+8. 註冊戰鬥行動照 dev/adr/0014：`icon`、`picks`（`run` 讀的每一個 `input.pick` 的鍵）、用武器攻擊一次的加 `tags: ['weapon_attack']`；`tests/features/M1-picks.test.ts` 的「還沒有圖的鍵」清單跟著補新的圖示鍵。
+9. 不變式照 0021 第十五節的號碼範圍往後加（先讀檔尾）；每一條都指到一個存在的測試。
+10. 核心的三張（M6-core-hull、M6-core-seams、M6-smoke）改的是 `coreDirs`：派 cpp-architect 角色（使用者 2026-12-03：至少 opus、xhigh），派工時明說可以改哪些核心路徑。它們回報「ADR 做不到」的地方，先回到 cpp-architect 改設計，再往下。其餘照 dev/project.md：改程式派 cpp-feature／cpp-ui（sonnet），資料派 cpp-data。
+11. **示意模式**（介面的工單）：開局就有的東西是開新局的選項，只有示意模式開著才出現；世界上的東西放 `ui/src/data/demo/`；示意包不整筆蓋掉 `engine/data` 的規則表。
+12. 設計書同步（dev/project.md「實作與設計書同步」）：每張工單的回報都要分開列「暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的」，總指揮當下同步進 docs/。
+
+## 工單
+
+| # | 工單 | 交給 | 做什麼 | 主要動到 |
+|---|---|---|---|---|
+| 1 | M6-fix-carry | cpp-feature | M5 第二輪的引擎欠帳：攝影臂與針孔留在現場、化身外觀只在特定設施換、opinion 的 `seatsOf` 原因、fixer 的 `opinion_reward`、預算的規則欄位、寄放處與店長互斥的測試 | `features/media`、`deck`、`opinion`、`fixer`、`channel`、`home`（只加測試） |
+| 2 | M6-fix-carry-ui | cpp-ui | M5 第二輪的介面欠帳：家園與輿論戰沒接的欄位、`ui/src/lib` 與 `stores/engine.ts` 的規則判斷盤點與換掉、LiveGoals 夾回 | `ui/` |
+| 3 | M6-core-hull | cpp-architect | 核心的機體：欄位、掛上與拿下、溢出、停機、開艙、機甲的武器、部位的 pick、回合的行動點與倒數、`hull.hit`／`hull.end`／`hull.mount`、畫面的欄位 | `core/types/battle.ts`、`core/battle/*` |
+| 4 | M6-mech | cpp-feature | 新功能 `mech`：骨架與武器的內容、啟動、換檔、手動解除、主砲、開艙、部位、停機、損毀、電磁；combat 的瞄準宣告部位 | `features/mech`（新）、`features/combat`（幾行） |
+| 5 | M6-mech-enemy | cpp-feature | 敵方的機甲：enemies 的 `kind: 'mech'` 寫 `mech_ready`、AI（啟動時機、換檔、主砲的分數、逃生艙）、八款的招牌、墳場的殘骸、掉落的殘件 | `features/enemies`、`features/mech` |
+| 6 | M6-mech-counter | cpp-feature | 反制：駭同步鏈路、鎖槍、推檔、橋權、外接鏈路；commission 把連動放進戰鬥的 origin | `features/hack`、`features/mech`（幾行）、`features/commission`（一處） |
+| 7 | M6-construct | cpp-feature | 內海的構裝體：啟動、吃感載的機體、駕駛艙、打爛與修復 | `features/netcombat`、`features/deck` |
+| 8 | M6-ui-mech | cpp-ui | 戰鬥畫面：機體條、啟動與換檔與解除、部位的選擇、主砲的預警格、停機與開艙、構裝體 | `ui/` |
+| 9 | M6-core-seams | cpp-architect | 劇情計數器的保護與 `story_counter`、`placeMatch`、`sink.before` 的 `mult`／`cap`、`NET_MAP_KINDS` 加 `evergleam` | `core/state`、`core/battle/run.ts`、`core/grid/model.ts` |
+| 10 | M6-mech-own | cpp-feature | 己方的機甲：存檔、`mech_grant`、帶進戰鬥、佔主武器格、臨檢、兩具的名額、夥伴由玩家下令、寫回、連結量 | `features/mech`、`features/gear`（幾行）、`features/summons`（一處） |
+| 11 | M6-mech-garage | cpp-feature | 整備費、修理、大修、換裝、升級、換骨架、緊急處理、領走與車庫、殘件；備援路線（墳場、標售、黑市一次出價） | `features/mech` |
+| 12 | M6-mech-skills | cpp-feature | 機師樹的機甲技能逐條寫成測試資料、回報寫不出來的；副駕 | `features/abilities`、`tests/` |
+| 13 | M6-quest | cpp-feature | 新功能 `quest`：內容種類、條件與效果的轉換、計數器、旗標、`start_quest`、存檔、讀檔的孤兒、三個視圖、載入檢查與警告 | `features/quest`（新） |
+| 14 | M6-quest-run | cpp-feature | 執行器：活動 `quest`、七種動作、`at`、隊友、`extra`、互斥與可錯過、期限、結局、`adult_scene`、任務點的 `dress` | `features/quest` |
+| 15 | M6-quest-start | cpp-feature | 七種開頭；牆報；回答 `npcs.topics`、`director.pool` | `features/quest` |
+| 16 | M6-legend | cpp-feature | 傳奇終幕的選版、入口的預告、撤退重選、載入檢查 | `features/quest` |
+| 17 | M6-director-seams | cpp-feature | 事件的 `feed`／`later` 換成效果、`event_seed`、`director.pool` | `features/director` |
+| 18 | M6-later | cpp-feature | 新功能 `later`：`later`、`feed` 兩個效果、排程與生效、重複、回答 `social.feed`、文字槽 `feed_text` | `features/later`（新） |
+| 19 | M6-npc-rel | cpp-feature | `npc_desc`、`rel` 與 `relation_tag`、`lover`、好感度的模板機制、`npcs.topics`；home 的同居與搬走、contract 回答 `npcs.lover` | `features/npcs`、`features/home`、`features/contract`（各幾行） |
+| 20 | M6-npc-life | cpp-feature | 日子改成資料、存檔規則三項、`nl:` 旗標、`feed`／`spawn`、`npc_news`、`npc_state` | `features/npcs` |
+| 21 | M6-body | cpp-feature | `look.body`：建角收、NPC 生成時抽、條件 `look_body`、效果 `body_step` | `features/creation`、`features/npcs`（生成） |
+| 22 | M6-dress | cpp-feature | 穿著：條件 `wearing`、效果 `dress`／`undress`、鎖與收納、疊鎖、期限；打工制服 `own`／`issue`；契約的「要求」與「指定」 | `features/gear`、`features/work`、`features/contract`（幾行） |
+| 23 | M6-partner-work | cpp-feature | 帶夥伴打工；三種第三階段的條件寫得出來 | `features/work` |
+| 24 | M6-ui-garage | cpp-ui | 車庫與整備換成引擎；備援路線；出發前的機甲 | `ui/` |
+| 25 | M6-ui-quest | cpp-ui | 日誌、牆報、任務視窗、對話選單的話題、地圖標記與優先度、示意線 | `ui/` |
+| 26 | M6-ui-people | cpp-ui | 關係標籤與描述、帶夥伴打工、建角的身體欄位、穿著的鎖與收納 | `ui/` |
+| 27 | M6-netrun-sink | cpp-feature | netrun 認 `pressure: 'sink'`、`pursuit`、沉溺的各項、拔線的 DC 與表、`lock` | `features/netrun` |
+| 28 | M6-reef-wreck | cpp-feature | 新功能 `wreck`：暗礁的通路（貼牆）、水道圖、過礁事件、沉船帶（無名的船）、大件與回程、牆 | `features/wreck`（新） |
+| 29 | M6-deep | cpp-feature | 新功能 `deep`：一趟潛水、海域與海況、敵人的抽法、沉積、浮點、海流、溫和、戰敗、過牆的標記 | `features/deep`（新） |
+| 30 | M6-deep-seas | cpp-feature | 八個海域的地形 | `features/deep` |
+| 31 | M6-colony | cpp-feature | 新功能 `colony`：群落、從深海走過去、園門、居民的門、觸發點 | `features/colony`（新） |
+| 32 | M6-ui-outside | cpp-ui | 暗礁的通路、沉船帶與深海的地圖、沉溺條、海流的選擇、群落 | `ui/` |
+| 33 | M6-evergleam-foes | cpp-feature | 碎片的格式與正規化、六個記號 | `features/enemies`、`features/netcombat` |
+| 34 | M6-evergleam | cpp-feature | 新功能 `evergleam`：四層、兩個園區的給與取、休息室與留一會兒、出口鈴、原點、戰敗、不能直播 | `features/evergleam`（新）、`features/live`（一處） |
+| 35 | M6-ui-evergleam | cpp-ui | 永晝園的畫面 | `ui/` |
+| 36 | M6-data-rules | cpp-data | M6 的規則表（不含內容） | `engine/data/rules/` |
+| 37 | M6-smoke | cpp-architect | 具名的情境、M6 的冒煙主幹、種子重播、test-harness 與不變式重編 | `testkit/`、`tests/smoke` |
+
+**每一波幾張**：第一波 8 張（1～8）、第二波 18 張（9～26）、第三波 6 張（27～32）、第四波 5 張（33～37）。合計 37 張（草案約 34 張，多的三張是穿著〔使用者追加〕、M5 第二輪的介面那一張、己方機甲拆成三張）。
+
+dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（19）；好感度模板（19 只做機制，數字等使用者，W45）；帶夥伴打工（23，W55）；`look.body`（21，畫面 26）；`rel` 與 `lover`、同居與搬走（19）；`later`（18，事件那一半 17）；`body_step`（21）；NPC 日子資料化與 `feed`（20、18）。末節「M5 收尾之後留下的」：介面沒接的與盤點（2）、引擎缺的三項（1）、測試沒驗到的（1 的寄放處與店長；2 的 LiveGoals）、攝影臂與針孔留在現場、化身外觀（1）、NPC 日子（20）。**放在第一步當 M6-fix-carry，不併進對應工單**：理由是它們分散在 media、deck、opinion、fixer、channel、home 六個功能，和 M6 的新工單沒有共用的檔，第一步讓 M6-core-hull 獨佔核心時正好有一個不衝突的位子。
+
+## 相依
+
+```
+第一波
+3 core-hull ─ 4 mech ─┬─ 5 mech-enemy ─ 6 mech-counter
+                      └─ 8 ui-mech（要 4、5、7）
+3 core-hull ─ 7 construct
+1 fix-carry、2 fix-carry-ui：不依賴 M6 的任何一張
+
+第二波
+4 mech ─ 10 mech-own ─┬─ 11 mech-garage ─ 24 ui-garage
+                      └─ 12 mech-skills
+9 core-seams ─ 13 quest ─ 14 quest-run ─┬─ 15 quest-start（要 17 的 director.pool、19 的 npcs.topics）
+                                        └─ 16 legend
+17 director-seams ─ 18 later（要 20 的 npc_news、npc_state 才完整；沒有也跑得起來）
+19 npc-rel ─ 20 npc-life ─ 21 body（都改 features/npcs，依序）
+22 dress（要 14 的拍子 quest.node／quest.end 才測得到 node 的期限；沒有也能先用假報告測）
+23 partner-work（排在 22 之後：都改 features/work）
+介面：25 ui-quest（要 13～16、22）；26 ui-people（要 19～23）
+
+第三波
+9 core-seams ─ 27 netrun-sink ─┬─ 28 reef-wreck
+                               └─ 29 deep ─┬─ 30 deep-seas
+                                           └─ 31 colony
+32 ui-outside（要 27～31）
+
+第四波
+33 evergleam-foes（要 27；可以提早）─ 34 evergleam（要 31 的園門、27）─ 35 ui-evergleam
+36 data-rules：引擎的功能都做完之後；37 smoke：最後
+```
+
+**不要同時做的**（改同一批檔）：
+- `features/mech`：4、5、6（只讀狀態的幾行）、10、11 依序，彼此不同時。
+- `features/quest`：13、14、15、16 依序。
+- `features/npcs`：19、20、21 依序（21 只動生成）；19 也改 `features/home`、`features/contract` 幾行，那時候不要有 22（也改 contract）在跑。
+- `features/work`：22、23 依序。`features/gear`：10（`gear.slots_taken`）與 22 不同時。
+- `features/director`：17 不和任何改 director 的一起。`features/enemies`：5 與 33 不同時（兩張隔得遠，自然不會）。`features/netcombat`：7 與 33 不同時。`features/hack`：只有 6。`features/commission`：6 改一處（origin 的連動），那時候不要有 14、16（只 `launch`，不改 commission，但會跑它的測試）以外的 commission 改動。`features/abilities`：只有 12。
+- **介面的七張彼此不同時**（都改 `ui/src/stores/engine.ts`）；21 會改建角的引擎格式，26 在 21 之後。
+- 核心的兩張（3、9）不和別的改核心的同時；3 在第一步、9 在第五步。
+
+`FEATURES` 的順序：`mechFeature` 排在 `enemiesFeature`、`summonsFeature` 之後、`abilitiesFeature` 之前（`mech_active` 讓技能讀）；`questFeature` 排在 `directorFeature`、`npcsFeature`、`commissionFeature`、`opinionFeature` 之後；`laterFeature` 排在 `npcsFeature`、`socialFeature`、`directorFeature` 之後；`wreckFeature`、`deepFeature`、`colonyFeature`、`evergleamFeature` 排在 `netrunFeature`、`diveFeature` 之後（照這個順序）。
+
+## 建議的順序（同時最多兩張）
+
+| 步 | 甲 | 乙 |
+|---|---|---|
+| 一 | 3 core-hull（cpp-architect） | 1 fix-carry |
+| 二 | 4 mech | 2 fix-carry-ui |
+| 三 | 5 mech-enemy | 7 construct |
+| 四 | 6 mech-counter | 8 ui-mech |
+| 五 | 9 core-seams（cpp-architect） | 10 mech-own |
+| 六 | 13 quest | 19 npc-rel |
+| 七 | 14 quest-run | 11 mech-garage |
+| 八 | 17 director-seams | 12 mech-skills |
+| 九 | 15 quest-start | 20 npc-life |
+| 十 | 18 later | 22 dress |
+| 十一 | 16 legend | 21 body |
+| 十二 | 23 partner-work | 24 ui-garage |
+| 十三 | 27 netrun-sink | 25 ui-quest |
+| 十四 | 28 reef-wreck | 29 deep |
+| 十五 | 30 deep-seas | 26 ui-people |
+| 十六 | 31 colony | 33 evergleam-foes |
+| 十七 | 34 evergleam | 32 ui-outside |
+| 十八 | 36 data-rules | 35 ui-evergleam |
+| 十九 | 37 smoke（cpp-architect） | — |
+
+- **第一步派**：M6-core-hull（cpp-architect 角色）與 M6-fix-carry（cpp-feature）。核心那張獨佔 `core/battle`；fix-carry 只碰 media、deck、opinion、fixer、channel 與 home 的測試，不碰核心。
+- 第四步做完是**第一波**：一場徒步小隊對一具敵方女武神（精英）與一具戰姬機「咲」（首領）的戰鬥走得完：它們照時機啟動、換檔、充能主砲；玩家用電磁、駭鏈路、瞄準部位、開艙、撐時間解掉；機體歸零與時間到兩種下來；畫面看得到。內海的構裝體也走得通。
+- 第五步做完時**核心的介面就定了**（M6 不再改核心，冒煙除外）。第 3、9 張回報「ADR 做不到」的地方，先回到 cpp-architect 改設計，再往下。
+- 第十二步做完（加上第十三、十五步的兩張介面）是**第二波**：主角用 `mech_grant` 拿到一具、帶進戰鬥啟動、和喬的老七同場（第三位灰掉）、戰後寫回、週一付整備費、送修；示意線從 NPC 的話題開頭、走完三個任務點、結局寫旗標與計數器、動態牆隔幾小時出貼文、`later` 隔天寫一則近況；穿著被任務點鎖住、任務點結束換回；畫面看得到日誌、牆報、地圖標記（壓在別的圖示上）。
+- 第十七步做完是**第三波**（加上第四波提早做的 33）：買水道圖、過三段暗礁、沉船帶走到船心、沉溺 50 過牆、深海兩個海域、去一次群落、浮點上浮；沉溺不會自己漲。
+- 第十八步做完是**第四波**：從門町進永晝園走完四層或在出口鈴離開。
+- 每一步兩張都回來就開下一步，不等主套件全綠；每張只跑自己工單的測試與 `tsc`，紅燈記在提交訊息或 dev/status.md；全套集中在 M6 收尾。
+- 第三、四波使用者不要的話整段跳過（`netrun` 不改、沒有 `wreck`／`deep`／`colony`／`evergleam`）；36 不寫那幾張表、37 不寫那幾條冒煙。
+
+## 收尾（照 M5 的做法）
+
+| 步 | 誰 | 做什麼 | 產出 |
+|---|---|---|---|
+| 甲 | M6-smoke（第 37 張） | 具名的情境、冒煙主幹、種子重播、分層檢查、test-harness 與不變式對一次（M6 的不變式重編成連續） | `engine/tests/smoke/m6*.test.ts`、斷掉的寫 bug 報告 |
+| 乙 | cpp-reviewer（引擎一份、介面一份，可以同時） | 審查這一批的引擎與介面 | dev/reviews/<日期>-M6.md、<日期>-M6-ui.md |
+| 丙 | cpp-tester-whitebox、cpp-tester-boundary（可以同時）；cpp-tester-probe 一支 | 白箱補分支、邊界找數值與對抗性的 AI 回應；探針追「一具機甲從啟動到損毀到大修」與「一條任務線從開頭到結局（含 later 與 feed）」的每一份報告與掛鉤 | 測試、dev/bugs/<日期>-<id>.md、dev/probes/mech-<日期>.md、quest-<日期>.md |
+| 丁 | 總指揮 → 使用者 | 審查與 bug 報告裡要定的事成批問，每題附建議 | 裁決記進 dev/status.md |
+| 戊 | cpp-architect 開修正的工單，sonnet 實作（核心派 cpp-architect 角色，其餘 cpp-feature／cpp-ui） | 三批：`M6-fix-review`（引擎審查的必修與應修）、`M6-fix-bugs`（白箱與邊界的 bug）、`M6-fix-ui`（介面審查與引擎改動帶來的跟改） | 修正、回歸測試、0021 的實作補記、不變式（1180 起） |
+| 己 | 總指揮 | 介面重建：重新建置並發布介面成品（下一版）；設計書跟著這一批的裁決改完之後跑 `python3 tools/docs/check.py`、重建並發布設計書成品（dev/project.md「設計書成品同步」），回報新的版本號；dev/status.md 記收尾、commit 與 push | 介面成品、設計書的新版 |
+
+審查與測試的重點（寫給乙、丙）：
+
+- **機體的生命週期**：`dropHull` 的六種原因（`time`、`break`、`manual`、`eject`、`out`、`battle_end`）每一種都發一次 `hull.end`、武器換回原本的、剩的耐久記對；溢出不打機師（W1）；停機的那一輪不倒數、恢復時還有原本的回合；開艙只在停機中；電磁只對機體加倍、神經與快感不打機體；回灌的 % 在 10～75 之間（W5）；護甲合計不超過 8；機甲的行動點加值不算進全身 +1 的上限，但仍受 `ap.max` 管。
+- **名額與每場一次**：己方同時最多兩具（第三位灰掉的原因句對）、一具解除之後名額釋放但它這一場不能再啟動；敵我各算各的；手動解除不算損毀。
+- **寫回與帳**：戰後的 `durability_now` 與狀態（W83）、損毀要大修才能再啟動、整備費從取得的下一個週一之後起算（W84）、欠一週上限 −5 最多 −15、補付回來、夥伴的機甲由主角付（W85）、夥伴離隊不付。性質測試：任意順序的修理、大修、換裝之後，耐久在 0～上限、板材件數只減不增。
+- **任務線**：DATA 14.12 的每一條錯誤與警告都有一個壞資料的測試；計數器只經效果改（一般的 `counter` 變更碰 `story:` 整筆不收）、夾值與 `applied`、`counter_log` 最多 50 筆；AI 的來源寫不出 `counters`、`start_quest`、`story:` 旗標；互斥與可錯過（W29）；期限到期兩種寫法；一條線只開頭一次；撤退回到入口重選傳奇的版本、副本內重來不重選；讀檔時引用不存在的線進 `orphans`、不崩；`questMarkers` 不給還沒成立的開啟點、沒開著的任務點、`closed` 的線。
+- **later 與 feed**：到時間生效一次（快轉、睡覺、讀檔補算都一次）；回退、重讀結果一樣；`requires` 到時不成立整筆作廢；重複的 `later` 只帶 `affinity`；動態牆仍是純函式（呼叫前後狀態逐位元組相同）。
+- **穿著**：鎖住的格位不能脫、換、染、改、賣；疊鎖三層的到期順序；原本那件被拿走時留空；期限在獨佔的活動裡延到活動結束；`pc_unwilling` 被關掉時不鎖；存檔規則 `dress_lock` 關掉；存讀之後鎖與收納都還在。
+- **牆外**：深海走一整趟不碰誘惑、不被快感打到的人沉溺一點不動（使用者裁決）；單一來源一次最多 +6；`sink` 區沒有追蹤度（效果與管理行動被拒、原因句對）；沉船帶追蹤度照漲但不發增援；拔線的 DC 最高 25；永晝園的四層加總和 CYBERSPACE 8.9「估一趟」對得上（不算快感與取約 +30）。
+- **拿掉一個功能照樣跑**：七個新功能各自拿掉一次，主套件的其餘測試全過。
+- **AI 的對抗**：AI 給的 `counters`、`start_quest`、`mech_grant`、`dress`、`npc_desc`、`later`、`feed` 整批驗證不過；AI 的 `relation_tag` 只進待確認；AI 給的追蹤度在 `sink` 區整筆拿掉。
+
+## 這一批刻意不做的
+
+- **機甲**：以機代酬（ITEMS 14.6「之後補」）；黑市拍賣的競價（W19 只做一次出價）；載具的叫來以外的駕駛；機甲在城裡與探索中；敵方主動指定部位；機師線「再開一次」的五步、喬與真白的機甲線的任務內容（內容；只有 `mech_grant` 這個效果與假的任務點）；器靈的訂閱帳單（CRAFTING 15.2 的崑崙另算）。
+- **任務線**：正式的主線內容與傳奇終幕的正文（使用者 2026-12-03：只做框架＋假資料＋一條示意線）；載入時逐筆剔除與載入報告（W21，留給 M7 的世界包）；系列頁（SERIES 第 8 節的委託與線索成員）只給任務線那一半；放棄任務的操作（設計書明寫沒有）。
+- **later 與 feed**：AI 改寫貼文以外的文字（`feed_text` 只改措辭）；`passerby` 以外的路人生成。
+- **NPC**：好感度模板的數字（W45，等使用者）；`rel` 給 AI 當寫法；NPC 的 `body_step`。
+- **身體**：TS 系統（PLAN 3.1：療程、生殖器拆裝）；`look.body` 的英文 id（W51）。
+- **穿著**：AI 用 `dress` 的確認卡（EVENTS 2.4.2 的替代方案，等 M6 之後看）；名冊上的人的格位（照風格）。
+- **牆外**：暗礁的近岸與中段、牆語者的前哨與嚮導、自己找水道；沉船帶的八種船、詞條、守礁人、具名的 V 級構裝；深海的「更深的地方」（沉溺 100 的中間人與他們的委託）；流竄 AI 的誓約、溺感者的傳播、群落的居民的任務線內容；群落的四張手工地圖（只用假資料）。
+- **永晝園**：標本室、遊行大道、標本館與後台的門、第五層、詞條表、休息室的流竄 AI 路過、前庭的舊客人任務線、舊母帶與具名構裝、成人場景版的戰敗事件 `df_polluted_evergleam`、約五十種碎片（只做 10～12 筆假資料）。
+- **TS 系統**、**世界包與編輯器**、**AI 工坊**、**SillyTavern 相容**：M7 或之後。
+
+## 要使用者先定的事（每一項附建議）
+
+1. **好感度的模板（W45）**：設計書沒有。使用者 2026-12-02 第 5 點只說了方向。
+   建議：機制照 0021 第六節（門檻＋上限），M6 只做機制、內建的模板都沒有門檻（行為不變）。數字的建議：中間人在 40、60、80 各要一件他的線的旗標（`fx_<名>_1`～`_3`）；生成的行者到 60 要「一起出過三件委託」、普通人到 40 要「幫過他一次」（兩個都寫成計數器條件）；其他固定 NPC 套通用的（沒有門檻）；「夥伴式」＝ NPC_SYSTEM 10.3 的關係線門檻（40、60、80 各要線任務一、二、三的旗標）。定了之後寫進 NPC_SYSTEM 7.3 與資料。
+2. **帶夥伴打工（W55）**：設計書沒有。
+   建議：同意＝親密度 40 以上、沒有在忙、那份工作那一階段的題材他的資料沒有拒絕；一起上一班他自己擲、自己拿錢（不分主角的）、每天第一班親密度 +1、那一班他算在忙；打工事件可以把他寫成 `$b`。定了寫進 DOWNTIME 4.1 一小節。
+3. **深海的八種地形要不要全做（W66）**：「繫線」「呼名」兩種原本的寫法會讓隊伍在探索中拆開，netrun 的隊伍是一個棋子。
+   建議：八種都做，這兩種用 W66 的簡化讀法（繫線只管戰鬥裡的協助與一起換位；呼名讓失敗的人缺席這一層的第一場戰鬥）。另一個選項是 M6 只做和兩個園區同軸的四個海域（繫泊林、回聲廳、溫水灣、無聲帶），其餘擲到重擲。
+4. **任務線的錯誤怎麼收（W21）**：DATA 14.12 寫「錯誤＝這一條線整筆不收、列在載入報告」，但引擎所有內容的慣例是整批擋下。
+   建議：M6 照引擎的慣例，另給 `questProblems` 與警告；逐筆剔除與載入報告做進 M7 的世界包載入，DATA 14.12 那一句改成「M7 起」。
+5. **貞網局的過牆標記（W63）**：NETRUNNING 第 7 節只說「敵對值永久有一個下限」。
+   建議：+10（和戰敗與契約事件的有期限版同一級）；第一次過牆立 `story:wall_crossed`。
+6. **機甲的幾處讀法（W2～W5、W7、W16～W19）**：部位要打出要害才算打中、開艙的時機與持續、主砲充能、現實的檔位、逃生艙 50%、機甲放在車上要先叫車、修理的地方看設施欄位、標售的擔保、黑市只做一次出價。
+   建議：都照表；交給平衡的 session 之後再看數字。
+7. **`look.body` 的值（W51）**：DATA 寫「詞條 id」，CHARACTER 1.2 只有中文。
+   建議：M6 先存中文詞、順序就是級數；設計書補一份英文 id（例：`bust_size: flat, small, medium, large, huge, massive`），補了之後一張小工單換掉（存檔遷移）。
+8. **群落與海流（W80）**：CYBERSPACE 8.6 寫「隨時可以走過去、不算進層數、回來接著原本那一層」。
+   建議：只在海域第二層的最後（海流的選擇那一步）多一個「去群落」，不在層的中途去：netrun 的一趟沒有「暫停去別的地圖再回來」的機制，加這個要改 netrun 的存檔。
+9. **其餘的暫定**（W1、W6、W8～W15、W20、W22～W44、W46～W50、W52～W54、W56～W62、W64、W65、W67～W91）。
+   建議：都先照表。
+10. **文件要補的幾處**（裁決之後交文件代理）：EVENTS 2.4 的新效果（`counters`、`later`、`feed`、`event_seed`、`npc_news`、`npc_state`、`body_step`、`mech_grant`、`mech_auction`、`reef_chart`）與 3.1 的新觸發點（`colony`、`deep_sea`、`evergleam_rest`、`wall`）；DATA 14.4 的選填 `text`（W36）、第 4 節 `later.repeat_days`（W43）、7.6 的 `where: 'vehicle'`（W16）、第 6.2 節的碎片轉成 `forms`（W78）、14.12 的錯誤收法（W21）；ITEMS 14.6 的擔保與黑市（W18、W19）；CRAFTING 15.3 的設施欄位 `mech_service`（W17）；NETRUNNING 第 7 節的數字（W63）；CYBERSPACE 8.6 的地形讀法（W66）與群落（W80）、8.7 的記號數字（W79）；NPC_SYSTEM 7.2 的待確認（W46）、7.3 的模板（第 1 題）、9.1 的存檔規則放哪（W50）；DOWNTIME 4.1 的帶夥伴打工（第 2 題）。
