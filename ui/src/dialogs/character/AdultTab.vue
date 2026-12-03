@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { LOOK_GROUPS } from '../../data/creation'
+import { privateOptions, privateText, readPrivate } from '@engine/src/features/creation'
+import type { LookPrivate } from '@engine/src/features/creation/model'
 import { useUi } from '../../stores/ui'
 import TrackBar from '../../components/TrackBar.vue'
 import Hint from '../../components/Hint.vue'
@@ -21,13 +22,30 @@ const lures = computed(() => eng.lure.view())
 const loreOf = (row: { lore: Array<{ slot: string; text: string }> }, slot: string): string | null => row.lore.find((l) => l.slot === slot)?.text ?? null
 const st = useSettings()
 const ui = useUi()
-/** 建角之後也能改私處的描述（第四版）：選項和建角第 1 步同一份，另有一格自己寫 */
-const PRIVATE_OPTS = LOOK_GROUPS.flatMap(x => x.fields).find(f => f.k === 'privates')!.opts
+/** 建角之後也能改私處的描述：選項與組字都是引擎的（privateOptions、privateText、readPrivate）；性別看主角現在的性別 */
+const gender = computed(() => eng.pc?.gender)
+const privOpts = computed(() => privateOptions(gender.value))
+const privLine = computed(() => privateText(g.character.privates, gender.value))
 const editing = ref(false)
-const draft = reactive({ look: '', note: '' })
-function startEdit() { draft.look = g.character.privates?.look ?? PRIVATE_OPTS[0]; draft.note = g.character.privates?.note ?? ''; editing.value = true }
+const draft = reactive<Record<string, string>>({})
+function startEdit() {
+  const cur = readPrivate(g.character.privates)
+  for (const grp of privOpts.value.groups) { draft[`${grp.key}_size`] = cur[grp.key]?.size ?? ''; draft[`${grp.key}_shape`] = cur[grp.key]?.shape ?? '' }
+  draft.detail = cur.detail ?? ''; draft.text = cur.text ?? ''
+  editing.value = true
+}
 function saveEdit() {
-  g.character.privates = { look: draft.look, note: draft.note.trim() }
+  const out: LookPrivate = {}
+  const keep = readPrivate(g.character.privates)
+  // 不屬於現在性別的那一組保留不刪（CHARACTER 1.2 節）
+  for (const key of ['penis', 'vulva'] as const) if (keep[key] && !privOpts.value.groups.some(x => x.key === key)) out[key] = keep[key]
+  for (const grp of privOpts.value.groups) {
+    const size = draft[`${grp.key}_size`], shape = draft[`${grp.key}_shape`]
+    if (size || shape) out[grp.key] = { ...(size ? { size } : {}), ...(shape ? { shape } : {}) }
+  }
+  if (draft.detail) out.detail = draft.detail
+  if (draft.text) out.text = draft.text
+  g.character.privates = Object.keys(out).length > 0 ? out : undefined
   editing.value = false
   ui.toast('私處的描述改好了。之後的場景與正文照新的寫。')
 }
@@ -56,13 +74,17 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
       <div v-if="st.s.filterIntimateBody" class="panel cut pad" data-privates>
         <p class="h">私處<Hint>建角第 1 步寫的樣子，之後也能在這裡改（例：做過手術、換了私密義體、剃了）；成人場景與 AI 寫正文時用。所有角色都是成年人。內容篩選關掉「身體的私密描寫」時這一格不顯示。</Hint></p>
         <template v-if="!editing">
-          <div class="chips"><span class="tag">{{ g.character.privates?.look ?? '（不寫）' }}</span></div>
-          <p v-if="g.character.privates?.note" class="t-fine">{{ g.character.privates.note }}</p>
+          <p v-if="privLine" class="t-fine" data-privates-line>{{ privLine }}</p>
+          <p v-else class="empty-note">（不寫）</p>
           <div class="go left"><button type="button" class="btn sm" data-edit-privates @click="startEdit">改描述</button></div>
         </template>
         <div v-else class="pedit">
-          <label class="fld"><span class="k">樣子</span><select v-model="draft.look" class="inp" aria-label="私處的樣子"><option v-for="o in PRIVATE_OPTS" :key="o">{{ o }}</option></select></label>
-          <label class="fld"><span class="k">補充（選用）</span><input v-model="draft.note" class="inp" placeholder="用自己的話寫，例：左邊大腿內側有一顆小痣" data-privates-input></label>
+          <template v-for="grp in privOpts.groups" :key="grp.key">
+            <label class="fld"><span class="k">{{ grp.name }}：{{ grp.sizeName }}</span><select v-model="draft[`${grp.key}_size`]" class="inp" :aria-label="grp.sizeName"><option value="">（不選）</option><option v-for="o in grp.size" :key="o">{{ o }}</option></select></label>
+            <label class="fld"><span class="k">{{ grp.name }}：{{ grp.shapeName }}</span><select v-model="draft[`${grp.key}_shape`]" class="inp" :aria-label="grp.shapeName"><option value="">（不選）</option><option v-for="o in grp.shape" :key="o">{{ o }}</option></select></label>
+          </template>
+          <label class="fld"><span class="k">細節</span><select v-model="draft.detail" class="inp" aria-label="私處的細節"><option value="">（不寫）</option><option v-for="o in privOpts.detail" :key="o">{{ o }}</option></select></label>
+          <label class="fld"><span class="k">補充（選用）</span><input v-model="draft.text" class="inp" placeholder="用自己的話寫，例：左邊大腿內側有一顆小痣" data-privates-input></label>
           <div class="go left"><button type="button" class="btn sm" @click="editing = false">取消</button><button type="button" class="btn sm pri" data-save-privates @click="saveEdit">存下來</button></div>
         </div>
       </div>

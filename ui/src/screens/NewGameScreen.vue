@@ -16,7 +16,7 @@ import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import type { AttrId } from '@engine/src'
 import {
-  ORIGINS, LOOKS, LOOK_GROUPS, BUILD_FIGURE, QUICK_STARTS,
+  ORIGINS, LOOKS, LOOK_GROUPS, BUILD_FIGURE, BODY_DETAILS, DETAIL_NONE, QUICK_STARTS,
 } from '../data/creation'
 import { fmtMod } from '../lib/creation'
 import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
@@ -24,6 +24,7 @@ import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import { demoDefault } from '../lib/demoDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
+import { readPrivate } from '@engine/src/features/creation'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
 
 /**
@@ -56,17 +57,25 @@ const packs = reactive([
 // ---- 1 基本資料 ----
 const basic = reactive<Record<string, string>>({
   name: '', gender: 'female', pronoun: '她', view: '第二人稱', age: '24',
-  height: '160～169 公分', build: '勻稱', figure: '勻稱', posture: '步子大、手臂擺得穩', voice: '溫潤低緩', skin: '小麥色',
-  face: '鵝蛋臉', eyeShape: '有神的雙眼皮', eyes: '褐', lips: '厚而飽滿', mark: '沒有',
+  height: '160～169 公分', build: '勻稱', posture: '步子大、手臂擺得穩', voice: '溫潤低緩', skin: '小麥色',
+  eyeShape: '有神的雙眼皮', eyes: '褐', lips: '厚而飽滿', mark: '沒有',
   hair: '耳下的短髮', hairColor: '黑', hairTexture: '一般',
-  chest: '大小適中', waist: '結實', hips: '圓而翹', legs: '修長', feet: '小巧勻稱', hands: '指節分明、手指細長', privates: '（不寫）',
-  looks: '', background: '', privatesNote: '',
+  chest: DETAIL_NONE, waist: DETAIL_NONE, hips: DETAIL_NONE, legs: DETAIL_NONE, feet: DETAIL_NONE, hands: DETAIL_NONE,
+  looks: '', background: '',
 })
 /** 外觀的一格現在用不到（例：沒有獸化時的「派別」）：灰掉、不能選（UI.md 1.1 節）。 */
 const lookOff = (f: { needs?: { k: string; not: string } }) => !!f.needs && basic[f.needs.k] === f.needs.not
-function randomLooks() { for (const grp of LOOK_GROUPS) for (const f of grp.fields) basic[f.k] = f.opts[Math.floor(Math.random() * f.opts.length)]; basic.figure = BUILD_FIGURE[basic.build] ?? basic.figure }
-/** 選體型時身材帶跟著換成那個體型的預設（之後仍可單獨改身材帶）。 */
-watch(() => basic.build, b => { const f = BUILD_FIGURE[b]; if (f) basic.figure = f })
+/** 隨機：身形、臉與眼、髮、細節抽自 LOOK_GROUPS；十四欄與私處抽自引擎給的選項（看目前的性別）。 */
+function randomLooks() {
+  const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]
+  for (const grp of LOOK_GROUPS) for (const f of grp.fields) basic[f.k] = pick(f.opts)
+  for (const d of BODY_DETAILS) basic[d.k] = pick(d.opts)
+  for (const o of derived.value.body) bodyPick[o.field] = pick(o.options)
+  for (const g of derived.value.private.groups) { privPick[`${g.key}_size`] = pick(g.size); privPick[`${g.key}_shape`] = pick(g.shape) }
+  privPick.detail = pick(['', ...derived.value.private.detail])
+}
+/** 身材帶不在畫面上選：照體型帶（CHARACTER 1.1 節） */
+const figureOf = (build: string) => BUILD_FIGURE[build] ?? '勻稱'
 const NAMES = ['凜', '小穗', '阿海', '影', '朔夜', '千秋', '小滿', '晴']
 function randomName() { basic.name = NAMES[Math.floor(Math.random() * NAMES.length)] }
 
@@ -166,15 +175,39 @@ const hasBeast = computed(() => derived.value.beast.length > 0)
 
 // ---- 身體（M6-ui-people；CHARACTER 1.2 節）：十四個欄位的下拉（值與順序、預設都是引擎的 creationLook.body）各一格自由輸入；自由輸入原樣送，不 trim、不擋字數（超過的由引擎收成上限並提醒） ----
 const bodyPick = reactive<Record<string, string>>({})
-/** 下拉照部位分組：胸、腰、臀、大腿、足、手、臉各兩格（引擎的順序） */
+/** 下拉照部位分組：胸、腰、臀、大腿、足、手各兩格（引擎的順序）；臉的兩格放在「臉與眼」 */
 const bodyGroups = computed(() => {
-  const groups: Array<{ part: string; fields: typeof derived.value.body }> = []
+  const groups: Array<{ part: string; fields: typeof derived.value.body; detail: (typeof BODY_DETAILS)[number] | undefined }> = []
   for (const o of derived.value.body) {
+    if (o.part === '臉') continue
     const g = groups.find(x => x.part === o.part)
     if (g) g.fields.push(o)
-    else groups.push({ part: o.part, fields: [o] })
+    else groups.push({ part: o.part, fields: [o], detail: BODY_DETAILS.find(d => d.part === o.part && d.opts.length > 1) })
   }
   return groups
+})
+const faceFields = computed(() => derived.value.body.filter(o => o.part === '臉'))
+/** 每列的「補充」按鈕：按了才展開那一列的自由輸入（鍵是部位名；臉是 face、私處是 private） */
+const moreOpen = reactive<Record<string, boolean>>({})
+const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
+// ---- 私處（成人；選項與性別對應都是引擎的 creationLook.private）----
+const privPick = reactive<Record<string, string>>({})
+const privGroups = computed(() => derived.value.private.groups)
+// 換性別時清掉不屬於新性別的那一組
+watch(() => privGroups.value.map(x => x.key).join(), () => {
+  const keep = new Set(privGroups.value.map(x => x.key))
+  for (const key of ['penis', 'vulva'] as const) if (!keep.has(key)) { delete privPick[`${key}_size`]; delete privPick[`${key}_shape`] }
+})
+/** look.private 新格式：{ penis?: {size?, shape?}, vulva?, detail?, text? }（只送目前性別有的組；補充原樣，不 trim） */
+const privDraft = computed(() => {
+  const out: Record<string, unknown> = {}
+  for (const g of privGroups.value) {
+    const size = privPick[`${g.key}_size`], shape = privPick[`${g.key}_shape`]
+    if (size || shape) out[g.key] = { ...(size ? { size } : {}), ...(shape ? { shape } : {}) }
+  }
+  if (privPick.detail && privPick.detail !== DETAIL_NONE) out.detail = privPick.detail
+  if (privPick.text) out.text = privPick.text
+  return out
 })
 /** 身體的欄位交給引擎的草稿（沒選的不送：男性的胸由引擎補預設；自由輸入有字就原樣送） */
 const bodyDraft = computed(() => {
@@ -184,13 +217,14 @@ const bodyDraft = computed(() => {
 })
 
 // ---- 外觀、私處與整份草稿（交給引擎的樣子） ----
-const LOOK_SKIP = new Set(['name', 'gender', 'pronoun', 'age', 'looks', 'background', 'privates', 'privatesNote'])
-/** 私處是 look.private（{ options, text }）；內容篩選關掉時引擎不寫（看存檔規則的 contentOff），這裡照交。 */
+const LOOK_SKIP = new Set(['name', 'gender', 'pronoun', 'age', 'looks', 'background'])
+/** 私處是 look.private（新格式）；內容篩選關掉時不送（引擎也不寫，看存檔規則的 contentOff）。 */
 const draft = computed<CreationDraft>(() => {
   const look: CreationLook = {}
-  for (const [k, v] of Object.entries(basic)) if (!LOOK_SKIP.has(k)) look[k] = v
+  for (const [k, v] of Object.entries(basic)) if (!LOOK_SKIP.has(k) && v !== DETAIL_NONE) look[k] = v
+  look.figure = figureOf(basic.build)
   if (Object.keys(bodyDraft.value).length > 0) look.body = { ...bodyDraft.value }
-  look.private = { options: basic.privates && basic.privates !== '（不寫）' ? [basic.privates] : [], text: String(basic.privatesNote ?? '').trim() }
+  if (st.s.filterIntimateBody && Object.keys(privDraft.value).length > 0) look.private = { ...privDraft.value } as never
   return {
     name: basic.name, gender: basic.gender, pronoun: basic.pronoun, age: basic.age, look, lookNote: basic.looks, background: basic.background,
     origin: originId.value, originChoice: { favor: favor.value }, beastLine: beastLine.value,
@@ -258,8 +292,8 @@ function start() {
   const blocked = e.newGame({ seed: Date.now() % 2147483647, rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value })
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
-  const pv = (e.pc?.ext.profile as { look?: { private?: { options: string[]; text: string } } } | undefined)?.look?.private
-  g.character.privates = pv ? { look: pv.options[0] ?? '（不寫）', note: pv.text } : undefined
+  const pv = readPrivate((e.pc?.ext.profile as { look?: { private?: unknown } } | undefined)?.look?.private)
+  g.character.privates = Object.keys(pv).length > 0 ? pv : undefined
   g.character.origin = `${origin.value.name}出身`
   g.character.attrs = eAttrs.map(a => ({ name: a.name, base: totals.value[a.id as AttrId], eff: totals.value[a.id as AttrId] }))
   const perkOf = (id: string) => ePerks.find(p => p.id === id)!
@@ -363,30 +397,69 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
             <section v-for="grp in LOOK_GROUPS" :key="grp.id" class="lgrp cut-sm">
               <h4>{{ grp.name }}<Hint v-if="grp.hint" :text="grp.hint" /></h4>
               <div class="form">
-                <label v-for="f in grp.fields.filter(x => !x.adult || st.s.filterIntimateBody)" :key="f.k" class="fld" :class="{ 'is-unavailable': lookOff(f) }" :title="lookOff(f) ? `先選「${grp.fields.find(x => x.k === f.needs!.k)!.name}」` : undefined">
+                <label v-for="f in grp.fields" :key="f.k" class="fld" :class="{ 'is-unavailable': lookOff(f) }" :title="lookOff(f) ? `先選「${grp.fields.find(x => x.k === f.needs!.k)!.name}」` : undefined">
                   <span>{{ f.name }}<Hint v-if="f.hint" :text="f.hint" /></span>
                   <select v-model="basic[f.k]" class="inp" :disabled="lookOff(f)">
                     <template v-if="f.groups"><optgroup v-for="g in f.groups" :key="g.group" :label="g.group"><option v-for="o in g.items" :key="o">{{ o }}</option></optgroup></template>
                     <template v-else><option v-for="o in f.opts" :key="o">{{ o }}</option></template>
                   </select>
                 </label>
-                <label v-if="grp.id === 'detail' && st.s.filterIntimateBody" class="fld wide"><span>私處的補充（選用・成人）<Hint>用自己的話寫，例：左邊大腿內側有一顆痣。所有角色都是成年人。</Hint></span><input v-model="basic.privatesNote" class="inp" placeholder="例：剃得很乾淨，左邊大腿內側有一顆小痣" data-privates-note></label>
-              </div>
-            </section>
-            <section class="lgrp cut-sm bodyd" data-body>
-              <h4>身體<Hint>胸、腰、臀、大腿、足、手、臉各兩格，下拉選一個詞；後面的空格可以用自己的話補一句（選填）。沒選的就是預設：性別是男性時胸的大小預設「平」。</Hint></h4>
-              <div v-for="grp in bodyGroups" :key="grp.part" class="bgrp" :data-body-part="grp.part">
-                <b class="bp">{{ grp.part }}</b>
-                <div v-for="f in grp.fields" :key="f.field" class="bfld">
-                  <label :for="`body-${f.field}`"><span>{{ f.name }}</span>
-                    <select :id="`body-${f.field}`" :value="bodyPick[f.field] ?? ''" class="inp" :data-body-field="f.field" @change="bodyPick[f.field] = ($event.target as HTMLSelectElement).value">
+                <template v-if="grp.id === 'face'">
+                  <label v-for="f in faceFields" :key="f.field" class="fld" :data-face-field="f.field">
+                    <span>{{ f.name === '氣質' ? '陽剛↔女性化' : f.name }}</span>
+                    <select :value="bodyPick[f.field] ?? ''" class="inp" :data-body-field="f.field" @change="bodyPick[f.field] = ($event.target as HTMLSelectElement).value">
                       <option value="">{{ f.default ? `（預設：${f.default}）` : '（不選）' }}</option>
                       <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
                     </select>
                   </label>
-                  <input v-model="bodyPick[f.field + '_text']" class="inp" :aria-label="`${f.label}的補充`" :placeholder="`${f.label}的補充（選填）`" :data-body-text="f.field">
+                  <div class="fld wide more">
+                    <button type="button" class="btn sm" :aria-expanded="!!moreOpen.face" data-body-more="face" @click="toggleMore('face')">補充</button>
+                    <template v-if="moreOpen.face">
+                      <input v-for="f in faceFields" :key="f.field" v-model="bodyPick[f.field + '_text']" class="inp" :aria-label="`${f.label}的補充`" :placeholder="`${f.label}的補充（選填）`" :data-body-text="f.field">
+                    </template>
+                  </div>
+                </template>
+              </div>
+            </section>
+            <section class="lgrp cut-sm bodyd" data-body>
+              <h4>身體<Hint>每個部位一列：大小或粗細、類型（look.body）、細節（刺青、繭、舊疤這類特徵，選填），「補充」按下去才展開自己寫的一句。沒選的就是預設：性別是男性時胸的大小預設「平」。</Hint></h4>
+              <div v-for="grp in bodyGroups" :key="grp.part" class="brow" :data-body-part="grp.part">
+                <b class="bp">{{ grp.part }}</b>
+                <label v-for="f in grp.fields" :key="f.field" class="bfld" :for="`body-${f.field}`"><span>{{ f.name }}</span>
+                  <select :id="`body-${f.field}`" :value="bodyPick[f.field] ?? ''" class="inp" :data-body-field="f.field" @change="bodyPick[f.field] = ($event.target as HTMLSelectElement).value">
+                    <option value="">{{ f.default ? `（預設：${f.default}）` : '（不選）' }}</option>
+                    <option v-for="o in f.options" :key="o" :value="o">{{ o }}</option>
+                  </select>
+                </label>
+                <label v-if="grp.detail" class="bfld bdet" :for="`detail-${grp.detail.k}`"><span>細節</span>
+                  <select :id="`detail-${grp.detail.k}`" v-model="basic[grp.detail.k]" class="inp" :data-body-detail="grp.detail.k"><option v-for="o in grp.detail.opts" :key="o">{{ o }}</option></select>
+                </label>
+                <button type="button" class="btn sm bmorebtn" :aria-expanded="!!moreOpen[grp.part]" :data-body-more="grp.part" @click="toggleMore(grp.part)">補充</button>
+                <div v-if="moreOpen[grp.part]" class="bmore">
+                  <input v-for="f in grp.fields" :key="f.field" v-model="bodyPick[f.field + '_text']" class="inp" :aria-label="`${f.label}的補充`" :placeholder="`${f.label}的補充（選填）`" :data-body-text="f.field">
                 </div>
               </div>
+              <template v-if="st.s.filterIntimateBody">
+                <div v-for="pg in privGroups" :key="pg.key" class="brow" :data-private-group="pg.key">
+                  <b class="bp">{{ pg.name }}</b>
+                  <label class="bfld"><span>{{ pg.sizeName }}</span>
+                    <select v-model="privPick[`${pg.key}_size`]" class="inp" :data-private-field="`${pg.key}_size`"><option value="">（不選）</option><option v-for="o in pg.size" :key="o" :value="o">{{ o }}</option></select>
+                  </label>
+                  <label class="bfld"><span>{{ pg.shapeName }}</span>
+                    <select v-model="privPick[`${pg.key}_shape`]" class="inp" :data-private-field="`${pg.key}_shape`"><option value="">（不選）</option><option v-for="o in pg.shape" :key="o" :value="o">{{ o }}</option></select>
+                  </label>
+                </div>
+                <div class="brow" data-private>
+                  <b class="bp">私處<Hint>成人內容。依性別顯示陰莖或陰部（扶他兩組）。所有角色都是成年人。</Hint></b>
+                  <label class="bfld"><span>細節</span>
+                    <select v-model="privPick.detail" class="inp" data-private-detail><option value="">{{ DETAIL_NONE }}</option><option v-for="o in derived.private.detail" :key="o" :value="o">{{ o }}</option></select>
+                  </label>
+                  <button type="button" class="btn sm bmorebtn" :aria-expanded="!!moreOpen.private" data-body-more="private" @click="toggleMore('private')">補充</button>
+                  <div v-if="moreOpen.private" class="bmore">
+                    <input v-model="privPick.text" class="inp" aria-label="私處的補充" placeholder="用自己的話寫，例：左邊大腿內側有一顆小痣（選填）" data-private-text>
+                  </div>
+                </div>
+              </template>
             </section>
             <section class="lgrp cut-sm derived" data-derived>
               <h4>改造與風格<Hint>這三樣不在這裡選，由你身上真的有的東西推出來（NPC_SYSTEM 13.11 節的模板）：外露的義體看第 6 步裝的義體與牌子，獸化看第 6 步裝的獸耳與尾巴（系也在那裡選），風格看第 9 步的穿著（加上出身白給的那一套日常服裝）。要改，回那兩步改。</Hint></h4>
@@ -584,11 +657,20 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
 .setrow .inp.wide { grid-column: auto; }
 .pick { margin-bottom: var(--space-2); }
 .looks { --col-min: 360px; }
-.bgrp { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); align-items: start; margin-bottom: var(--space-3); }
-.bp { font-size: var(--fs-sm); color: var(--ink-3); padding-top: var(--space-5); }
-.bfld { display: grid; gap: var(--space-2); min-width: 0; }
-.bfld label { display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-3); }
-@media (max-width: 720px) { .bgrp { grid-template-columns: 1fr; } .bp { padding-top: 0; } }
+.bodyd { grid-column: 1 / -1; }
+.brow { display: grid; grid-template-columns: 4.5em repeat(3, minmax(0, 1fr)) auto; gap: var(--space-3); align-items: end; padding-bottom: var(--space-3); border-bottom: 1px dashed var(--line); }
+.bp { font-size: var(--fs-sm); color: var(--ink-3); padding-bottom: var(--space-3); }
+.bfld { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--fs-fine); color: var(--ink-3); }
+.bmorebtn { justify-self: end; }
+.bmore { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--space-3); }
+.fld.more { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); align-items: start; }
+.fld.more .btn { justify-self: start; }
+@media (max-width: 720px) {
+  .brow { grid-template-columns: 3.5em minmax(0, 1fr) minmax(0, 1fr); align-items: end; }
+  .bdet { grid-column: 2; }
+  .bmorebtn { grid-column: 3; }
+  .bmore { grid-column: 1 / -1; }
+}
 .derived .dl { display: grid; gap: var(--space-2); }
 .derived .dl p { margin: 0; line-height: 1.6; }
 .derived .tag { margin-right: var(--space-2); }

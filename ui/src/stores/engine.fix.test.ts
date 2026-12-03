@@ -141,8 +141,8 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
     expect(useEngine().newGame({ seed: 7, draft: { ...DRAFT, gender: 'TS' } as never })).toEqual([{ step: 'basics', reason: '沒有這個性別。' }])
   })
 
-  it('私處的外觀是 look.private（{ options, text }）；內容篩選關掉「身體的私密描寫」時引擎不寫', () => {
-    const look = { hair: '黑色短髮', private: { options: ['剃得很乾淨'], text: '左邊大腿內側有一顆小痣。' } }
+  it('私處的外觀是 look.private（{ penis?, vulva?, detail?, text? }）；內容篩選關掉「身體的私密描寫」時引擎不寫', () => {
+    const look = { hair: '黑色短髮', private: { vulva: { size: '中', shape: '花瓣狀' }, detail: '剃得乾乾淨淨', text: '左邊大腿內側有一顆小痣。' } }
     const on = started({ look })
     expect((on.pc!.ext.profile as { look: unknown }).look).toEqual(look)
     setActivePinia(createPinia())

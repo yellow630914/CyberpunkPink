@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { LOOK_GROUPS, BUILD_FIGURE } from './creation'
+import { LOOK_GROUPS, BUILD_FIGURE, BODY_DETAILS, FIGURES, DETAIL_NONE } from './creation'
 
 const field = (k: string) => LOOK_GROUPS.flatMap(g => g.fields).find(f => f.k === k)!
 
@@ -10,11 +10,21 @@ describe('建角外觀選項', () => {
       expect(new Set(f.opts).size, f.k).toBe(f.opts.length)
     }
   })
-  it('新增的格子都在：唇、聲音、腳（腳在腿之後）', () => {
-    const detail = LOOK_GROUPS.find(g => g.id === 'detail')!.fields.map(f => f.k)
-    expect(detail.indexOf('feet')).toBe(detail.indexOf('legs') + 1)
-    for (const k of ['lips', 'voice', 'feet']) expect(field(k).opts.length).toBeGreaterThanOrEqual(6)
-    for (const k of ['hips', 'legs', 'hands']) expect(field(k).opts.length).toBe(8)
+  it('沒有「身體的細節」大類、沒有身材帶與舊的臉型那兩格', () => {
+    expect(LOOK_GROUPS.map(g => g.id)).toEqual(['body', 'face', 'hair'])
+    const keys = LOOK_GROUPS.flatMap(g => g.fields).map(f => f.k)
+    for (const k of ['figure', 'face', 'chest', 'waist', 'hips', 'legs', 'feet', 'hands', 'privates']) expect(keys, k).not.toContain(k)
+    for (const k of ['lips', 'voice', 'eyeShape', 'eyes', 'mark']) expect(field(k).opts.length).toBeGreaterThanOrEqual(6)
+  })
+  it('身體的細節：每部位一份、第一項「（不寫）」、只留特徵類（不講大小與形狀）', () => {
+    expect(BODY_DETAILS.map(d => d.k)).toEqual(['chest', 'waist', 'hips', 'legs', 'feet', 'hands'])
+    for (const d of BODY_DETAILS) {
+      expect(d.opts[0], d.k).toBe(DETAIL_NONE)
+      expect(new Set(d.opts).size, d.k).toBe(d.opts.length)
+    }
+    const all = BODY_DETAILS.flatMap(d => d.opts)
+    for (const w of ['手背有刺青', '腳底有厚繭', '趾甲塗了顏色', '手背有舊疤', '戴著好幾枚粗戒指']) expect(all, w).toContain(w)
+    for (const w of ['小而挺', '很大', '圓而翹', '細而直', '小巧勻稱', '指節分明、手指細長']) expect(all, w).not.toContain(w)
   })
   it('髮型分短、中長、長三組，各至少 8 個，opts 是攤平的結果', () => {
     const h = field('hair')
@@ -35,11 +45,10 @@ describe('建角外觀選項', () => {
   it('體型六種，每一種都對得到身材帶', () => {
     const b = field('build').opts
     expect(b).toHaveLength(6)
-    const bands = field('figure').opts
-    for (const o of b) expect(bands).toContain(BUILD_FIGURE[o])
+    for (const o of b) expect(FIGURES).toContain(BUILD_FIGURE[o])
   })
   it('詞庫不收幼態的字', () => {
     const bad = /幼|稚|蘿|童|少女|未成年|學生/
-    for (const f of LOOK_GROUPS.flatMap(g => g.fields)) for (const o of f.opts) expect(bad.test(o), o).toBe(false)
+    for (const o of [...LOOK_GROUPS.flatMap(g => g.fields).flatMap(f => f.opts), ...BODY_DETAILS.flatMap(d => d.opts)]) expect(bad.test(o), o).toBe(false)
   })
 })

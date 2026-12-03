@@ -1,6 +1,8 @@
 // 介面用的資料型別。欄位名照文件的資料格式（docs/gear/ITEMS.md 第 10 節、docs/systems/DOWNTIME.md 第 9 節），
 // 但只放介面需要的；引擎做好之後，這些型別改成從引擎的型別匯入。
 
+import type { LookPrivate } from '@engine/src/features/creation/model'
+
 /** 物品等級 I～V，存成 1～5。 */
 export type Grade = 1 | 2 | 3 | 4 | 5
 
@@ -92,8 +94,8 @@ export interface Character {
   afterglow: number
   sink: number
   traits: { good: string[]; bad: string[] }
-  /** 私處的樣子（建角第 1 步；成人內容） */
-  privates?: { look: string; note: string }
+  /** 私處的樣子（建角的 look.private 新格式：陰莖、陰部各一組大小與類型，加細節與補充；成人內容） */
+  privates?: LookPrivate
   attrs: Array<{ name: string; base: number; eff: number; src?: string }>
 }
 
