@@ -63,7 +63,7 @@ async function toColony(e: Eng): Promise<void> {
   const shop = e.world.entry<{ block: string; facility: string }>('shop', DIVE_SHOP)!
   expect((await e.world.arrive(shop.block, shop.facility)).status).toBe('applied')
   expect((await e.dive.enter()).status).toBe('applied')
-  const run = { id: 'd1', since: 0, depth: 1, seas: ['sea_tether'], sea: 'sea_tether', state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
+  const run = { id: 'd1', since: 0, depth: 1, seas: ['sea_1'], sea: 'sea_1', state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
   commit(e, [{ op: 'ext', key: 'deep', value: { seq: 1, run } }], 'deep.test')
   const r = await e.deep.use('deep.colony')
   expect(r.status, r.reason).toBe('applied')

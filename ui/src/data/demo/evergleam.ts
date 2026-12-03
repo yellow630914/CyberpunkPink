@@ -1,4 +1,5 @@
 import type { ContentEntry } from '@engine/src'
+import { CORE_PACK } from '@engine/data'
 
 /**
  * 示意包的永晝園（M6-ui-evergleam；CYBERSPACE 8.9 節、dev/adr/0021 第十一節）：
@@ -37,7 +38,9 @@ const items: Rec[] = [
   item('it_demo_ev_yarn', '暖毯的線頭'), item('it_demo_ev_fringe', '披肩的流蘇'), item('it_demo_ev_scale', '浴桶的水垢'), item('it_demo_ev_steam', '斗篷的蒸氣'),
   item('it_demo_ev_old', '舊平台的晶片'),
 ]
+// 以 engine/data 的 default 為底，只改前庭的敵人與沉積（不整筆蓋掉）
 const evergleam_rule: Rec[] = [{
+  ...JSON.parse(JSON.stringify((CORE_PACK.content?.evergleam_rule as unknown as Rec[] | undefined)?.find((x) => x.id === 'default') ?? { id: 'default' })) as Rec,
   id: 'default',
   foes: { yard: [YARD_FOE], boss: [] },
   sediment: [

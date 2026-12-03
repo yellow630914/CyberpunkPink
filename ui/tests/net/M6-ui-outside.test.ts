@@ -233,7 +233,7 @@ describe('深海的地形', () => {
 })
 
 /** 把一趟深海直接放在「海域走完、等著三選一」（引擎的 ext.deep；走完兩層要打首領，畫面測試不重打一次） */
-function pendingDeep(e: Eng, sea = 'sea_tether') {
+function pendingDeep(e: Eng, sea = 'sea_1') {
   const run = { id: 'd1', since: 0, depth: 1, seas: [sea], sea, state: 'calm', layer: 2, boss: null, float1: false, seed: 7, pending: 'current' }
   expect(e.commit({ summary: '海域走完', action: 'deep.test', changes: [{ op: 'ext', key: 'deep', value: { seq: 1, run } }] as never })).toBeNull()
 }
@@ -298,7 +298,7 @@ describe('示意模式', () => {
     await diveIn(e)
     const ids = e.dive.view().sites.map((s) => s.id)
     expect(ids).toEqual(expect.arrayContaining([CLAM_SITE, REEF_SITE]))
-    expect(ids).not.toContain('site_ferry')
+    expect(ids).not.toContain('site_col_rel_unused')
     expect(ids).not.toContain('site_col_rel')
   })
 })
