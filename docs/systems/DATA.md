@@ -1390,21 +1390,22 @@
 | 欄位 | 內容 |
 |---|---|
 | `pressure` | `trace`（追蹤度）、`sink`（沉溺）、`none`（沒有）。原本只收 `trace`、`none`；資料檢查改成三個值 |
-| `pursuit` | 只有 `trace` 區可以寫，預設 `true`。`false`：追蹤度照漲，但 30、60、90 的門檻不發增援、不發 `pressure` 觸發點、不定位（沉船帶） |
-| `sink` | `pressure` 是 `sink` 才要有，沒有就過不了檢查。一包數字，見下 |
+| `pursuit` | 選填布林，只有 `trace` 區可以寫，預設 `true`。`false`：追蹤度照漲、t30／t60 照記、閘門 DC +2 照舊；只是不加巡邏、不發增援、不發 `pressure` 報告與觸發點、不定位（沉船帶）。⚠ 已知未做：戰鬥裡 t3 的定位在這種區仍可能發生 |
+| `sink` | `pressure` 是 `sink` 才要有，沒有就過不了檢查；別的區寫了也過不了。一包數字，見下 |
+| `unplug_trace` | 選填，只有 `trace` 區可以寫，一到十二列 `[{ max, dc?, load?, sink?, blocked? }]`：追蹤度 ≤ `max` 的第一列。沒寫 `dc` 是照常；`blocked: true` 不能拔線；有 `dc` 的每人各過一次介面或意志（取加值高的）；`load`、`sink`（0～20）是沒過的人付的感載與沉溺。失敗算一個探索回合，下一回合可再試，不鎖這一層。全隊各擲各的、任一人沒過就全隊沒拔成（⚠ 暫定，待使用者裁決） |
 
-`sink` 的欄位（每一項的意思見 CYBERSPACE 8.1 節的表）：
+`sink` 的欄位（每一項的意思見 CYBERSPACE 8.1 節的表；`enter`、`layer`、`battle` 0～50，`deep_from` 1～9，`layer_deep` 與 `deep_from` 要一起寫，`pleasure_mult` 大於 0 且最多 10，`hit_cap` 1～100；程式以 `engine/src/features/netrun/model.ts` 的 `SinkRule`、`UnplugRow` 為準）：
 
 | 欄位 | 內容 | 深海 | 永晝園 |
 |---|---|---|---|
 | `enter` | 進區時一次的沉溺（深海 0，進深海不加；永晝園是進前庭） | 0 | 2 |
 | `layer`、`layer_deep`、`deep_from` | 每進一層加多少；從第幾層（永晝園）或第幾個深度（深海）起改加 `layer_deep` | 0、0、— | 3、4、3 |
-| `step` | `{ every, add }`：探索回合每累計 `every` 個加 `add`，整趟累計；戰鬥中、休息點與出口的時間不算 | 不寫（沒有） | `{ 4, 1 }` |
-| `battle` | 每場戰鬥結束對在場的每個人加多少 | 0 | 1 |
+| `step` | `{ every, add }`（各 1～50）：探索回合每累計 `every` 個加 `add`，整趟累計，只排除休息點（rest）的時間 | 不寫（沒有） | `{ 4, 1 }` |
+| `battle` | 每場戰鬥結束，對仍在場或倒下（down、burnout、subdued）的我方加多少；拔線離開、逃走的不算。倒下 +2 與快感傷害是核心的戰鬥結算，不在這裡 | 0 | 1 |
 | `pleasure_mult` | 快感傷害的沉溺增量的倍率（進位） | 1 | 1.5 |
 | `hit_cap` | 單一來源對同一個人一次最多加多少（乘過倍率之後） | 6 | 6 |
-| `unplug` | 拔線：`{ base, div, cap, fail }`，DC ＝ `base` ＋ 沉溺 ÷ `div`（無條件捨去）、最高 `cap`；失敗加 `fail` 點沉溺 | `{ 10, 10, 25, 1 }` | `{ 12, 8, 25, 2 }` |
-| `lock` | 選填。`{ at, basic, dc }`：沉溺到 `at` 以上的人每層開始過 `basic` 的檢定（`dc: "grade"` 照等級），失敗這一層不能主動拔線 | — | `{ 80, composure, grade }` |
+| `unplug` | 拔線：`{ base, div, cap, fail }`，DC ＝ `base` ＋ 沉溺 ÷ `div`（無條件捨去）、最高 `cap`；失敗的人加 `fail`（0～20）點沉溺、這一層不能再拔；全隊各擲各的，任一人沒過就沒拔成（⚠ 暫定） | `{ 10, 10, 25, 1 }` | `{ 12, 8, 25, 2 }` |
+| `lock` | 選填。`{ at, basic, dc }`：每一層開始時，沉溺（含剛加的）≥ `at` 的人過一次 `basic` 的檢定（`dc: "grade"` 照等級，或 0～60 的整數），失敗這一層不能主動拔線（只能走安全點，安全點登出不受影響；下一層重檢） | — | `{ 80, composure, grade }` |
 
 ```json
 { "id": "deep", "name": "深海", "map_kind": "deep", "pressure": "sink",
