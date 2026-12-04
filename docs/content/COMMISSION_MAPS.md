@@ -591,7 +591,7 @@ COMMISSION_TEMPLATES 寫了三十張現實面模板「要放什麼」；這份�
 
 ## 5. 小型實驗室（`map_lab`）
 
-模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「小型實驗室」。11×9，最多串 2 張：上層的辦公與分析區、下層的樣本區。每張三個區塊、2 個遭遇點。適合：奪取、救援、破壞、竊密、回收。
+模板見 [COMMISSION_TEMPLATES](COMMISSION_TEMPLATES.md) 的「小型實驗室」。11×9，最多串 2 張：上層的辦公與分析區、下層的樣本區。每張三個區塊、2 個遭遇點。適合：奪取、救援、破壞、竊密、流竄 AI「還沒好」發出的回收。
 
 ### 5.1 上層：辦公與分析區（`upper`）
 
