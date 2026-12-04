@@ -152,6 +152,9 @@ export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
       }
     },
     fallback: () => null,
+    // 暫定：upto 是一個時間（{ day, hour, minute }，數字）：寫回前後「數字不能變」的檢查會擋掉它，所以這張表宣告 numbers: true。
+    // AI 只交 text 一欄（核心照表驗過），數字只有程式自己寫的 upto；之後若核心給「只許動這個人的 actor.ext」的窄版再改（回報給架構師）
+    numbers: true,
     apply: (state, id, out: FormOut): Change[] => {
       const untold = state.actors[id] ? untoldNews(state, id) : []
       if (untold.length === 0) return []

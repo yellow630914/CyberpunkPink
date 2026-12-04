@@ -410,7 +410,7 @@ messages
 | 主資料 | `legal`、`goals`、`highlights`、`record`、`log`、`recent`、`commission`：各任務自己的必要資料，種類固定，只有筆數或字數可調的那幾類標在任務的配方裡 | 對應的 `get_*` |
 | `lore_hits` | 打聽與查詢類的答案池：程式先用 `search_lore` 與 `search_memories` 跑一次 | `search_lore` |
 
-**實作（M7-ai-wiring；dev/adr/0027 第六節）**：每一種資料由擁有它的地方登記（`k.prompts.data`），給一個照挑法排好、一行一筆的清單；外殼照任務的配方取前幾筆、照字數截掉後面的，放進 `<data>`，每一類一個子標籤。配方寫在預設資料 `tasks/<任務>.json` 的 `recipe`：`[{ "kind": 種類, "count": [預設, 下限, 上限], "chars": 字數上限 }]`；玩家在提示詞組的 `recipe` 調 `{ <種類>: { count?, off? } }`。現在登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；fixer 的 `commission`（後三者與 commission 在細單 M7-ai-wiring-b、-a）。其餘種類還沒有人登記，配方寫了也不送；成人的 `actor_adult`、`cast_adult` 只在成人路由送。Agent 開時的預取與查詢工具還沒接。
+**實作（M7-ai-wiring；dev/adr/0027 第六節）**：每一種資料由擁有它的地方登記（`k.prompts.data`），給一個照挑法排好、一行一筆的清單；外殼照任務的配方取前幾筆、照字數截掉後面的，放進 `<data>`，每一類一個子標籤。配方寫在預設資料 `tasks/<任務>.json` 的 `recipe`：`[{ "kind": 種類, "count": [預設, 下限, 上限], "chars": 字數上限 }]`；玩家在提示詞組的 `recipe` 調 `{ <種類>: { count?, off? } }`。現在登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類還沒有人登記，配方寫了也不送；成人的 `actor_adult`、`cast_adult` 只在成人路由送。Agent 開時的預取與查詢工具還沒接。
 
 ### 3.3 字數
 
@@ -464,7 +464,7 @@ messages
 
 **實作對照（以程式為準）**：每個任務的「變動後段」一列，寫的是程式現在實際送進請求的標籤（`engine/src/shell/ai/*.ts` 各任務的 `build`；標籤的出處在 `engine/data/prompts/tasks/*.json` 的 `source` 欄與 `index.ts` 的 `PROMPT_SOURCES`）。規格寫了、程式還沒送的標籤不刪，標「（還沒接）」，將來補程式時照它接；程式送了、規格原本沒寫的，已補在那一列。規則文字（上面的區塊）裡提到的標籤也照這一列讀，標了「還沒接」的在請求裡找不到。
 - 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
-- **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission` 在細單 M7-ai-wiring-b、-a。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
+- **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
 - **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen，已接）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop，已接），還沒做完的那幾個任務現在不存在。
@@ -794,7 +794,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 > 交涉一律只有一輪；多輪談判不做（使用者 2026-12-04）。npc_act 只在一次談判開頭給一次選項，沒有「下一輪」。
 
-> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：npcs 的**讀表**（「請他幫一個大忙」之前 `Game.readForm('npc_act', { npc, goal })`），表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。實際送：`<cast>`（對象的名字、身分與親密度）、`<goal>`（玩家寫的原樣；沒寫是一句說明）、`<outcomes>`（結果的清單）、`<dice>`（參考 DC 與可以的範圍、主角的基本功）、`<fields>`、`<input>`；有配方時加 `<data>`。`<history>` 還沒接。輸出是表的欄：`attitude`（≤60 字）、`options`（2～5 列：`text` ≤40、`skill` 從技能清單挑一個、`dc` 在參考值 ±3、`success` 從 `agree`／`agree_owe` 挑、`fail` 從 `refuse`／`refuse_cold` 挑；暫定）。退路是三個模板選項。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：npcs 的**讀表**（「請他幫一個大忙」之前 `Game.readForm('npc_act', { npc, goal })`），已接（dev/work/M7-ai-wiring-b.md）。實際送：`<cast>`（對象的名字、身分與親密度）、`<goal>`（玩家寫的原樣；沒寫是一句說明）、`<outcomes>`（結果的清單）、`<dice>`（參考 DC 與可以的範圍、主角的基本功）、`<fields>`、`<input>`；有配方時加 `<data>`。`<history>` 還沒接。輸出是表的欄：`attitude`（≤60 字）、`options`（2～5 列：`text` ≤40、`skill` 從技能清單挑一個、`dc` 在參考值 ±3、`success` 從 `agree`／`agree_owe` 挑、`fail` 從 `refuse`／`refuse_cold` 挑；暫定）。退路是三個模板選項。
 
 ```
 你扮演談判的另一方，給出這次的態度與主角可以選的做法。
@@ -816,7 +816,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### flavor_roster（新的人的細節）
 
-> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、五節）：npcs 的**填表**，背景跑，寫進 `actor.ext.flavor`；表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。宣告的時機：自由行動帶出新的人、第一次認識生成的人；固定 NPC 不問。實際送：`<skeleton>`（名字、外號、性別、年齡、身分、勢力、職業、身材、個性、外觀）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`appearance`、`personality`、`background`（各 ≤120 字）、`job`（≤30 字），選填 `quirk`（口癖，≤30 字）與 `hook`（鉤子，≤60 字）：NPC_SYSTEM 4.8 與這裡的欄位取聯集（暫定）。退路是沒有細節。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、五節）：npcs 的**填表**，背景跑，寫進 `actor.ext.flavor`；已接（dev/work/M7-ai-wiring-b.md）。宣告的時機：自由行動帶出新的人、第一次認識生成的人；固定 NPC 不問。實際送：`<skeleton>`（名字、外號、性別、年齡、身分、勢力、職業、身材、個性、外觀）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`appearance`、`personality`、`background`（各 ≤120 字）、`job`（≤30 字），選填 `quirk`（口癖，≤30 字）與 `hook`（鉤子，≤60 字）：NPC_SYSTEM 4.8 與這裡的欄位取聯集（暫定）。退路是沒有細節。
 
 ```
 你替一個程式剛產生的 NPC 補上細節。名字、路數、勢力、區、年齡、傾向是骨架，不改。
@@ -860,7 +860,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### npc_news（NPC 的近況）
 
-> 接縫已接（M7-ai-wiring；dev/adr/0027 第一節）：npcs 的**填表**，又見到認識的人、而且有還沒寫過的近況時宣告，寫進 `actor.ext.npc_news`；表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。**一次一個人**（不是一批）：實際送 `<person>`（名字、身分、親密度、關係描述）、`<events>`（還沒寫過的近況，程式擲的，原樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是一欄 `text`（≤200 字）。成人向的變體還沒接（暫定）。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一節）：npcs 的**填表**，又見到認識的人、而且有還沒寫過的近況時宣告，寫進 `actor.ext.npc_news`；已接（dev/work/M7-ai-wiring-b.md）。**一次一個人**（不是一批）：實際送 `<person>`（名字、身分、親密度、關係描述）、`<events>`（還沒寫過的近況，程式擲的，原樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是一欄 `text`（≤200 字）。寫回的 `actor.ext.npc_news` 是 `{ text, upto }`（`upto` 是已寫過的最後一則近況的時間）；`upto` 是數字，所以這張表宣告 `numbers: true`（暫定；AI 只交 `text` 一欄）。成人向的變體還沒接（暫定）。
 
 ```
 你替幾個 NPC 各寫一段近況：這段時間他們過得怎樣。
