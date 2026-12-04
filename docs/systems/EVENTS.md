@@ -49,13 +49,13 @@
 | 外表 | 曝露度、風格、**穿著**（`wearing`：穿著哪一件、哪一類、哪一格，或那一格空著；2.2.1 節，暫定，M6 實作）、獸化、光紋露不露出來 |
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
 | 人 | 某個 NPC 的親密度、站得離他多近（`npc_here { npc }`：同一個地方；`npc_near { npc }`：在附近，格子上相鄰，含斜角與同一格；[NPC_SYSTEM](NPC_SYSTEM.md) 5.3 節，M6 收尾）、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、等著突破（`gate_waiting { npc }`：他的親密度停在好感度的門檻上、那道門檻要一件關係事件、還沒清；NPC_SYSTEM 7.4 節，暫定，M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
-| 地方 | 這一區的狀態（封鎖、祭典）、據點的等級、鄰里（蜂巢）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
+| 地方 | 這一區的狀態（`district_state { state?, tag?, district?, text? }`：那一區（沒寫是主角所在的區）正在有那一種、或有那個標籤的狀態，兩個都沒寫是有任何一個；[DOWNTIME](DOWNTIME.md) 第 6 節）、據點的等級、鄰里（`neighborhood { min?, max? }`：住處的量表 −20～20，「鄰里不差」寫 `{ min: -4 }`；暫定，M7-event-effects）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
 | 載具（M7） | `vehicle_owned { class? }`（有一台資料還在的車，打爛的也算）、`has_vehicle`（現在開的那一台沒打爛、載得下機甲）；效果 `vehicle_grant { id }`（給一台車，`ai: false`）；見 [DATA](DATA.md) 7.6 節 |
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
 | 身體（暫定，M6-body） | `look_body { who?, field, eq?\|min?\|max? }`（見下）；`npcs` 的 `look` 條件認點號寫法 `body.<欄>`（`value` 一個或一串，有級數的另可 `min`／`max`；比 NPC 的身體用這個，`look_body` 只讀得到主角） |
 | 時間 | 時段、星期、正在發生的城市大事、離上次長休多久、帳單有沒有欠 |
-| 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、某條特殊任務的階段、某件委託正在進行。任務用條件 `quest { quest, status?, ending? }`：**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成且是那個結局（[DATA](DATA.md) 14.5 節；暫定，M6-quest） |
+| 劇情 | 旗標（包括 AI 的 `ai:` 旗標）、病歷外流（`record_leak { faction }`：那個勢力手上有你的病歷）、某條特殊任務的階段、某件委託正在進行。任務用條件 `quest { quest, status?, ending? }`：**沒寫 `status` 的意思是開過就算**（進行中、完成、錯過都算）；`ending` 要求完成且是那個結局（[DATA](DATA.md) 14.5 節；暫定，M6-quest） |
 
 #### 2.2.0 身體條件 `look_body`（暫定，M6-body 實作）
 
@@ -113,7 +113,7 @@
 事件只能產生下表的效果。**上限只管 AI 自己生成的事件**：Agent 模式提出的事件、AI 判定「我要做別的」的結果，超過的由程式夾住。玩家在「我要做別的」裡明說要的結果預設也照這張表夾；玩家把設定「玩家要求的結果也夾值」關掉時，附上玩家原話的那幾筆不夾（[AI_TASKS](../plan/AI_TASKS.md) 2.5 節）。內建的事件，以及之後用世界編輯器做的事件，不受這張表的上限限制，寫多少就是多少；唯一的例外是錢（`cred`、`cash` 那一列寫明內建的事件也照區的等級夾）。
 
 - **「每件」是一件事加起來**：同一件事件（或同一次行動的結算）裡同一種效果的所有筆數合計之後才比上限，拆成幾筆給也一樣。
-- **這張表以外的效果**：`perk`（給或拿掉一個特質）與 `scout_reveal`（替手上的一件委託揭開未知）**不給 AI**（家園的 `home_burgle`、`home_expose`、`home_visitor` 同樣只有內建的來源能用，`ai: false`）：AI 生成的事件、AI 判定的結果與玩家在「我要做別的」裡明說要的結果都不收（整批驗證不過，夾值關著也一樣），只有內建的事件資料與程式的結算能給。`meet`（帶出新的人）與 `npc_known`（讓主角記下對一個人知道的事）保留給 AI，沒有數字的上限，但對象要存在、已經認識才有用，不合的整筆拿掉並提醒（[NPC_SYSTEM](NPC_SYSTEM.md)）。
+- **這張表以外的效果**：`perk`（給或拿掉一個特質）與 `scout_reveal`（替手上的一件委託揭開未知）**不給 AI**（家園的 `home_burgle`、`home_expose`、`home_visitor`、`home_seize`，事件開出委託的 `start_commission`，同樣只有內建的來源能用，`ai: false`）：AI 生成的事件、AI 判定的結果與玩家在「我要做別的」裡明說要的結果都不收（整批驗證不過，夾值關著也一樣），只有內建的事件資料與程式的結算能給。`meet`（帶出新的人）與 `npc_known`（讓主角記下對一個人知道的事）保留給 AI，沒有數字的上限，但對象要存在、已經認識才有用，不合的整筆拿掉並提醒（[NPC_SYSTEM](NPC_SYSTEM.md)）。
 - **時間**：一次行動總共花的時間（判定的時間加上結算裡的 `time`）合計後受行動種類的時間上限管（[AI_TASKS](../plan/AI_TASKS.md) 3.1 節）。
 - **格式的底線，夾值關著也照擋**：數值要是正常範圍的整數（不能大到溢位、不能是無限或非數）；每一種物品一次最多 100 個（一件事拿到的物品總數不另外限制；這只是防呆的天花板，不是平衡用的上限：不擋玩家刻意作弊）；在戰鬥外 `hp` 最少剩 1，不會因為事件直接倒下。這三條只管 AI 交出的結果；內建與世界編輯器做的事件照寫的算。
 
@@ -141,20 +141,22 @@
 | `move` | 帶到一個固定的地點或場景地圖 | 現實不用隨機地圖。寫 `block` 是搬人（世界的效果）。`{ kind: 'move', site, floor?, at? }`（沒有 `block`）是**指示**，走掛點 `director.move`：`site` 由 sites 回答，`area`、`net` 由各自的功能回答；`floor` 寫整數（第幾層）或圖 id，`at` 是那一層的標記 id。載入時要地、`floor`、`at` 查不到就擋下，`block` 與 `site`／`area`／`net` 同寫也擋下；執行時沒人回答就略過。人已經在同一處裡時只換層、不重開。一組結果最多一個指示（含 `move`）。固定子網一律從入口進（不收 `floor`、`at`） |
 | `fight` | 開一場戰鬥，敵人照當下的區與勢力 | |
 | `start` | 開一場獨立的活動（暫定：目前只有輿論戰 `opinion`），帶 `setup`，格式由那種活動自己驗 | 活動要在可開的清單（`startable`）裡，載入時查；開不成整步不成立，和 `fight` 一樣；戰敗事件也可以寫 |
-| `start_commission` | 生成一件委託，`commission_gen` 寫內容 | |
+| `start_commission` | 生成一件委託，`{ fixer?, type?, why? }`（暫定） | 沒寫 `fixer` 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉並提醒；`type` 要是那位中間人做的委託類型，沒寫照他平常的抽法。生成的委託放進他的「指名的委託」，七天內排在板子第一、接了就拿掉。**內建專用、不給 AI**；AI 寫內容的 `commission_gen` 之後再接（3.7 節）。M7-event-effects |
 | `tuning` | 一個調校 | 強制裝上一個調校（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 4 節）。拆要手術：義體學 DC 19，或付錢給原廠卸載。只有戰敗事件與流竄 AI 的事件能用 |
 | `hostility_floor` | 一個勢力 +5，永久 | **一般事件**（AI 可用）版：那個勢力的敵對值**下限**加 N（[FACTIONS](../world/FACTIONS.md) 6.3 節），沒有期限。戰敗與契約事件另有 +10 的有期限版，見下面同名的一列；兩列是同一個效果、兩種上限，不是兩個效果 |
-| `record_leak` | 一個勢力 | 病歷或審訊紀錄流到那個勢力手上：之後它的事件與委託讀得到你的橋參數 |
+| `record_leak` | 一個勢力，`{ faction }` | 病歷或審訊紀錄流到那個勢力手上（旗標 `record_leak:<勢力>`，條件 `record_leak` 讀它）：之後它的事件與委託讀得到你的橋參數（讀的那一半還沒有人做）。AI 可用。M7-event-effects |
 | `condition` 的 `habit:<傾向>` | 一個，一週 | 暫時的習慣：一週內那個傾向標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1；一週後消退 |
 | `start_quest` | 開一條特殊任務 | |
 | `roster_add` | 一位登場角色進名冊候選 | [NPC_SYSTEM](NPC_SYSTEM.md) 10.7 節 |
 | `order` | 一條契約指令進佇列 | 4.5 節 |
-| `district_state` | 一區的狀態幾小時到幾天 | 封街、臨檢加強 |
+| `district_state` | AI：只能加在主角所在的這一區、那一種沒寫 `ai: false`、`districts` 對得上，最長 72 小時（規則表 `ai_max_hours`）且不超過那一種最多的天數；提早結束不給 AI | `{ state, district?, hours? \| days?, blocks?, vars?, why?, end?, source? }`：一區加一個狀態（[DOWNTIME](DOWNTIME.md) 第 6 節）。沒寫區是主角所在的區；`hours`、`days` 都沒寫照那一種的天數擲；`blocks` 只在那幾塊街區生效；`vars` 指定變數（斷貨的類別、抗議的企業）；`end: true` 提早結束那一區的那一種（內建專用）。同一區同一種接得上的延長，互斥組衝突的先結束舊的。封街、臨檢加強 |
 | `alert`、`trace` | 警戒只在委託副本裡；追蹤度只在委託的內海段與沉船帶（2026-12-03 裁決；自己去挖的子網與非委託的固定子網沒有）；±20 | 4.4 節 |
 | `link` | 只在委託副本裡：給一個連動（後面的階段多一條分支、少一些敵人） | [COMMISSIONS](COMMISSIONS.md) 第 3 節 |
 | `city_event` | 開始一件城市的大事（先預告三天） | [LIFE](../world/LIFE.md) 8.2 節 |
 | `insight` | 體悟，**AI 只能加不能扣**：一件 0～+5 點 | 夜課的經驗（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 10 節）。AI 生成的事件給負的，那一筆夾成 0；內建的事件與成人場景收尾的結算不受這個限制 |
-| `neighborhood` | 鄰里 ±3 | 蜂巢的鄰里（[DISTRICTS](../world/DISTRICTS.md) 第 3 節） |
+| `neighborhood` | 鄰里 ±3 | 蜂巢的鄰里（[DISTRICTS](../world/DISTRICTS.md) 第 3 節）：住處的量表，−20～20、起始 0；−5 以下算差、5 以上算好（暫定）。M7-event-effects |
+| `rumor` | 一則 | 一則傳聞，`{ text?, district? }`（**暫定佔位**）：報告一行「聽到一則傳聞：…」、計數器 `rumor:heard` +1；`text` 最多 80 字。[SERIES](SERIES.md) 的線索池做好之後改成從池子挑。AI 可用。M7-event-effects |
+| `home_seize` | 搜家沒收，`{ legal?, n? }`（暫定） | 從主角的住處裡不在保險箱與暗格的箱子，把合法性在 `legal`（預設只有違禁 `banned`）裡的東西整種拿走，`n` 是最多幾種；沒有家整筆拿掉並提醒。**內建專用、不給 AI**（DOWNTIME 7.10 節）。M7-event-effects |
 | `home_visitor` | 一位訪客上門，`{ npc, hours? }`（暫定） | 不擲檢定；沒有家或訪客已滿時整筆拿掉並提醒。**內建專用、不給 AI**（[DOWNTIME](DOWNTIME.md) 7.9 節） |
 | `home_expose` | 一個勢力，`{ faction }`（暫定） | 家被那個勢力找到了，上門機率 ×2，到搬家或敵對值降到 30 以下（7.10 節）。**內建專用、不給 AI** |
 | `home_burgle` | 闖空門，`{ n?: [最少, 最多] }`（暫定） | 從不在保險箱與暗格的箱子裡拿走整種的東西 1～3 種；有看家機娘或加固門先過一關（DOWNTIME 7.10 節）。**內建專用、不給 AI** |
@@ -469,7 +471,8 @@
 | 事件的經過 | `narrate` 照報告寫 | 只顯示模板的文字 |
 | 自由回應 | `judge` 依骰值給成功程度；效果只能是 2.4 節的清單 | 照選項的規則結算 |
 | 成人場景的進入點 | 結果帶 `adult_scene` 時送 `scene_gate` | 不進 |
-| `start_commission` | `commission_gen` 寫委託的內容 | 模板生成 |
+| `start_commission` | `commission_gen` 寫委託的內容（還沒接：目前只有內建的事件能用，委託照中間人的模板生成） | 模板生成 |
+| 區域狀態 | 讀：提示詞變數 `{{district_state}}`（[PROMPTS](PROMPTS.md) 2.9 節）；寫：效果 `district_state`，照 2.4 節的上限 | 不寫 |
 | 新登場的人 | 判定交出「會帶出新的人」，由程式產生骨架與名字，`flavor_roster` 補細節（[AI_TASKS](../plan/AI_TASKS.md) 7.2 節） | 模板 |
 | **鉤子** | 只在 Agent 模式：「寫完正文之後」的掛點用 `add_hook` 留下「誰、在哪、何時、一句話」（一區同時最多一則、有期限）。導演把它變成一件街頭範圍的事件，在那裡、那時候放行。它和街頭的事件一樣不排優先序，但**不吃冷卻、不擲機率** | 沒有鉤子 |
 | **AI 生成的事件** | **只在 Agent 模式開著時**（[AI_TASKS](../plan/AI_TASKS.md) 1.1 節、第 6 節），**以單發為主**；對系列只是調味或指引，不寫系列的旗標（[SERIES](SERIES.md) 第 7 節）。AI 用 `propose_event` 交出一件符合第 2 節格式的事件。導演驗證格式、效果清單與內容篩選後排進佇列。AI 提出的事件算街頭範圍，不擲機率、不吃範圍的冷卻；它照樣受每回合一件、城裡每天 8 件的上限限制，另外每天最多 3 件，玩家可以在設定裡調成 0～8 件（[AI_TASKS](../plan/AI_TASKS.md) 6.2 節）。Agent 模式關著時沒有這條路，事件只來自資料 | 沒有 |
@@ -628,7 +631,8 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 - **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；`shop_trouble` 的 `where` 多帶 `shop`（店的種類，`kind` 照留），和 `work` 的 `where.own_shop` 對稱；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
 - **登場角色**：事件 `cast` 的一項寫 `home: "cohabit"`（或 `resident`＝任何住戶、`lodger`、`contract`、`visitor`、`staff`），導演從家裡這一類人挑一位（照存檔種子，不隨機漂移）；沒有這一類的人就退回臨時角色。`staff` 只有請了人（認識的人）來做的才有。
 - **目前寫得出來的**：討債（欠繳條件、`bill`、`grace`、`hostility`）、有人來搜的條件與「開門應付」「從後面走」（`home_exposed`、敵對值、`check`）、半夜的談話（`home_resident` 同居、`affinity`、`scene_gate`）、帶傷來躲的人（`in_roster`、`loyalty`、`hostility`）。
-- **尚未實作，樣本事件還寫不出來**：鄰居送麵的「鄰里不差」條件、「一則傳聞」效果；有人來搜的「違禁品沒收」（從箱子沒收）、「藏匿量」（暗格容量當檢定的 DC）、「戰鬥在據點裡」（據點內的 `fight`）。這幾項要補了才能照表寫完。
+- **M7 補上的**（M7-event-effects；暫定）：「鄰里不差」是條件 `{ kind: neighborhood, min: -4 }`；「一則傳聞」是效果 `rumor`（佔位）；有人來搜的「違禁品沒收」是效果 `home_seize`（只拿不在保險箱與暗格的箱子裡的違禁品）。
+- **還沒有設計，樣本事件仍寫不完**：有人來搜的「藏匿量」（暗格容量怎麼變成檢定的 DC）與「戰鬥在據點裡」（據點內的 `fight` 用哪張圖、家具算不算掩護）。等使用者定了再補。
 
 - **住戶**：同居的人（親密度 80 以上的夥伴或戀人，[NPC_SYSTEM](NPC_SYSTEM.md) 10.3 節；據點 1 級以上、有空床）、住在據點的名冊成員（據點 2 級以上）、主角持約而安排住在這裡的契約人。
 - **訪客**：鄰居（蜂巢的鄰里，[DISTRICTS](../world/DISTRICTS.md) 第 3 節）、名冊上出了事的人（受傷、逃出來、借錢）、討債的人（帳單的下坡路，[FIXER](FIXER.md) 第 4 節）、找上門的勢力（敵對值 60 以上、據點被找到時街頭事件變成上門事件）、偶爾是中間人。

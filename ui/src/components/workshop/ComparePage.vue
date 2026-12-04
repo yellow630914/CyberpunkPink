@@ -4,7 +4,7 @@ import { rowsByGroup } from '@engine/src'
 import type { CompareRow, CompareStatus } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
 import { useUi } from '../../stores/ui'
-import { lineDiff } from '../../lib/lorebook'
+import { diffLines } from '@engine/src'
 import { secId, prePostId } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
@@ -26,7 +26,7 @@ const taskOptions = computed(() => [...new Set(c.value.rows.map((r) => r.task).f
 const shown = computed(() => groups.value.reduce((n, g) => n + g.rows.length, 0))
 const nothing = computed(() => !c.value.defaultsChanged && c.value.counts.default === 0 && c.value.counts.conflict === 0)
 const nothingWhy = computed(() => (nothing.value ? '預設沒有比你照的那一版新的改動，沒有東西可以套用。' : null))
-function diff(a: string | undefined, b: string | undefined) { return lineDiff(a ?? '', b ?? '') }
+function diff(a: string | undefined, b: string | undefined) { return diffLines(a ?? '', b ?? '').map((l) => ({ op: l.op === 'add' ? '+' : l.op === 'del' ? '-' : ' ', text: l.text })) }
 const picked = (r: CompareRow): 'mine' | 'theirs' | null => (r.conflict ? (ws.resolve[r.key] ?? null) : null)
 function apply(): void {
   const r = ws.applyMerge()

@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { useGame } from '../stores/game'
 import { useEngine } from '../stores/engine'
 import { favorTotals } from '../lib/peopleView'
+import { unfinished } from '../lib/imageQueueView'
 import { computed } from 'vue'
 import { useUi, type DialogName } from '../stores/ui'
 import MoneyTag from './MoneyTag.vue'
@@ -14,6 +15,7 @@ import { FULL_PAGES } from '../router'
 const props = defineProps<{ title?: string; back?: boolean }>()
 const g = useGame()
 const eng = useEngine()
+const imageActive = computed(() => unfinished(eng.images.jobs()))
 const favor = computed(() => favorTotals(eng.people.favors()))
 const ui = useUi()
 const router = useRouter()
@@ -44,6 +46,10 @@ void props
     <div class="st hide-m">帳單 <b>{{ g.billIn }} 天</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
     <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span></div>
     <div class="grow" />
+    <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
+      <span v-if="imageActive" class="badge-n" data-image-badge>{{ imageActive }}</span>
+    </button>
     <button type="button" class="ibtn cut-bg" :aria-label="`待處理 ${g.pending.length} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="g.pending.length" class="badge-n" data-badge>{{ g.pending.length }}</span>

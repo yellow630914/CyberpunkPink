@@ -132,8 +132,8 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
-import type { ImageSettings, ImageSource } from '@engine/src'
-import { sanitizeImageSources } from '@engine/src'
+import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot } from '@engine/src'
+import { sanitizeImageSources, sanitizeImagePrompts } from '@engine/src'
 
 /**
  * 包住引擎的 store：呼叫引擎的動作、拿回報告、把狀態交給畫面。不寫規則。
@@ -208,11 +208,18 @@ export const useEngine = defineStore('engine', () => {
   // 生圖來源與設定（設定的「生圖來源」頁；M7-image-providers）：同樣存在這台機器的 localStorage，金鑰不進存檔。圖放 IndexedDB，佇列快照放 localStorage。
   const imageSources = ref<ImageSource[]>(Object.values(loadImageSources()))
   const imageSettings = ref<ImageSettings>(loadImageSettings())
+  /** 生圖佇列的列（引擎每次變動送一份；換了 Game 就換成新的那一份） */
+  const imageJobs = shallowRef<ImageJobView[]>([])
+  /** 最近一次還原佇列時，這一局沒做完而被暫停的張數（面板的「上次有 N 張沒畫完」；按了繼續或全部丟掉就清掉） */
+  const imageRestored = ref(0)
   const imageSourceMap = (): Record<string, ImageSource> => sanitizeImageSources(imageSources.value)
   /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
   const watchImageQueue = (g: Game): Game => {
     let had = false
-    g.images.on((jobs) => { if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) } })
+    g.images.on((jobs) => {
+      if (g === game) imageJobs.value = jobs
+      if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) }
+    })
     return g
   }
   /** 玩家現在用的提示詞組（AI 工坊切換時記下來；重建 Game 時帶進去，不然開新局就掉回全部照預設） */
@@ -465,6 +472,8 @@ export const useEngine = defineStore('engine', () => {
     if (testContent) {
       clearQueued()
       game = build(testContent, false, testFeatures, testProvider)
+      imageJobs.value = []
+      imageRestored.value = 0
       packsKey = '[]'
       demoOn = false
       game.subscribe(onCommit)
@@ -701,7 +710,12 @@ export const useEngine = defineStore('engine', () => {
   /** 這個來源的能力表（設定頁灰掉不支援的路由）；接不上是 null。 */
   const imageCaps = (name: string) => { void aiTick.value; return game.images.caps(name) }
   /** 讀檔之後把上次存下來的佇列接回來：這一局沒做完的全部暫停、不自動續跑（引擎的 restore）。 */
-  const restoreImageQueue = (): { dropped: number; paused: number } => game.images.restore(loadImageQueue(imageStorage()))
+  const restoreImageQueue = (): { dropped: number; paused: number } => {
+    const r = game.images.restore(loadImageQueue(imageStorage()))
+    imageJobs.value = game.images.jobs()
+    imageRestored.value = game.images.jobs().filter((j) => j.status === 'paused').length
+    return r
+  }
   function save(): string {
     return game.save('manual', new Date().toISOString())
   }
@@ -3329,5 +3343,41 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  // ---- 生圖（M7-ui-image-a；PROMPTS 第 10 節）：全部只轉呼叫 game.images。預處理與組提示詞、路由、佇列的狀態轉移、能力表的夾值都是引擎的 ----
+  const images = {
+    /** 佇列的列（響應式；引擎的 ImageJobView） */
+    jobs: (): ImageJobView[] => imageJobs.value,
+    /** 一張工作的完整內容（等你確認時讀預處理的結果；複製的） */
+    job: (id: string): ImageJob | null => { void imageJobs.value; return game.images.job(id) },
+    /** 還原時被暫停的張數（0 就不顯示橫幅） */
+    restored: (): number => imageRestored.value,
+    /** 橫幅用完了（繼續或全部丟掉之後） */
+    dismissRestored: (): void => { imageRestored.value = 0 },
+    /** 這一組提示詞現在的生圖那一塊（缺的格子已經用預設補上） */
+    prompts: (): ImagePrompts => { void aiTick.value; return game.images.prompts },
+    /** 預設（資料的 IMAGE_DEFAULTS 經引擎清過） */
+    defaults: (): ImagePrompts => game.images.defaults,
+    /** 提示詞組草稿的生圖那一塊清成 ImagePrompts（缺的格子用預設）：給畫面顯示草稿的樣子用 */
+    cleaned: (raw: unknown): ImagePrompts => sanitizeImagePrompts(raw, game.images.defaults),
+    /** 路由唯讀：一般與成人各指到哪個來源、接不接得上、能力（引擎的 hub 照設定回答） */
+    route: (kind: 'general' | 'adult') => { void aiTick.value; return game.images.hub.resolve(game.images.settings, kind) },
+    /** 試跑：只預處理（或分鏡）、組好提示詞、不送生圖 */
+    preview: (spec: ImagePreviewSpec, signal?: AbortSignal): Promise<ImagePreview> => game.images.preview(spec, signal),
+    /** 排一張立繪（生成；介面的立繪框與測試用）、排紀錄的插圖：回工作的 id */
+    portrait: (subject: { kind: string; id: string }, o: Parameters<typeof game.images.portrait>[1] = {}): string => game.images.portrait(subject, o),
+    illustrate: (reportId: string, o: Parameters<typeof game.images.illustrate>[1] = {}): string => game.images.illustrate(reportId, o),
+    cancel: (id: string): boolean => game.images.cancel(id),
+    pause: (id: string): boolean => game.images.pause(id),
+    resume: (id: string): boolean => game.images.resume(id),
+    pauseAll: (): number => game.images.pauseAll(),
+    resumeAll: (): number => game.images.resumeAll(),
+    retry: (id: string, o: { fresh?: boolean } = {}): boolean => game.images.retry(id, o),
+    move: (id: string, index: number): boolean => game.images.move(id, index),
+    confirm: (id: string, edits: Parameters<typeof game.images.confirm>[1] = {}): boolean => game.images.confirm(id, edits),
+    clearFinished: (): number => game.images.clearFinished(),
+    /** 佇列的快照（測試與除錯用） */
+    snapshot: (): ImageQueueSnapshot => game.images.snapshot(),
+  }
+
+  return { images, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

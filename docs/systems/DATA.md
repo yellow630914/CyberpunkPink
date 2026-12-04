@@ -224,17 +224,17 @@
 
 ### 1.2 內容種類的總表（引擎實際登記的種類）
 
-> 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 151 種：**內容 62 種、可蓋 89 種**，由 58 個登記者（核心或功能）登記（2026-12-04 之後加上載具四種，已核對 `kindIds()`）。之後增減種類時，這一節要跟著改。
+> 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 154 種：**內容 63 種、可蓋 91 種**，由 59 個登記者（核心或功能）登記（2026-12-04 之後加上載具四種、世界書一種與區域狀態兩種，已核對 `kindIds()`）。之後增減種類時，這一節要跟著改。
 
 - **內容**：後載入的包只能加新的 id（同一個 id 重複是錯誤）。
 - **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見第 15 節「世界包」（M7-core-pack 已實作）。
 - 括號內是資料裡慣用的 id 前綴（現有資料看得到的才寫；沒寫的種類沒有固定前綴，規則表的 id 多半是 `default`）。第 1 節的前綴表是撰寫新內容時的約定，這裡是實際資料的樣子，兩者有出入時以引擎的 `validate` 為準。
 - **在編輯器的哪一類**（`x-cpp.category`）：見下面 1.2.1 節的對照（⚠ 暫定，M7-plan Q3 照建議）；每個種類實際標哪一類，以欄位表（1.3 節）為準。
-- M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作）已經算進下面的表與上面的種類數：前三種是內容、`vehicle_rule` 是可蓋。⚠ 另有世界書 `lore_entry`（登記者 `lore`，M7-lore，預定）：引擎現在還沒有這個種類，所以不在 151 種裡。
+- M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作）已經算進下面的表與上面的種類數：前三種是內容、`vehicle_rule` 是可蓋。區域狀態兩種（`district_state`、`district_state_rule`，登記者 `core`，都是可蓋；格式見 [DOWNTIME](DOWNTIME.md) 第 6 節與欄位表 `district_state.json`、`district_state_rule.json`；M7-district-state 已實作）也算進去了。世界書 `lore_entry`（登記者 `lore`，內容；M7-lore 已實作）也算進去了。
 
 | 登記者 | 內容 | 可蓋 |
 |---|---|---|
-| `core` | `attribute`、`skill`、`perk`、`origin`、`faction`、`item`（`it_`）、`blueprint`（`bp_`）、`part`（`pt_`）、`quirk`、`special_map` | `npc`（`npc_`）、`creation_rule`、`effect_cap`、`action_kind`、`sync_rule`、`battle_mode`、`damage_type`、`battle_status`、`weapon_class` |
+| `core` | `attribute`、`skill`、`perk`、`origin`、`faction`、`item`（`it_`）、`blueprint`（`bp_`）、`part`（`pt_`）、`quirk`、`special_map` | `npc`（`npc_`）、`creation_rule`、`effect_cap`、`action_kind`、`sync_rule`、`battle_mode`、`damage_type`、`battle_status`、`weapon_class`、`district_state`、`district_state_rule` |
 | `creation` | `lifepath_entry` | — |
 | `gear` | — | `gear_rule` |
 | `enemies` | `enemy`（`en_`）、`encounter`（`enc_`）、`enemy_trait` | `net_enemy_rule` |
@@ -292,6 +292,7 @@
 | `deep` | — | `deep_rule`、`deep_sea` |
 | `colony` | — | `colony_rule` |
 | `evergleam` | — | `evergleam_rule`、`evergleam_zone` |
+| `lore` | `lore_entry` | — |
 
 ### 1.2.1 種類在編輯器的哪一類
 
@@ -299,7 +300,7 @@
 
 | 類（`x-cpp.category`） | 種類 |
 |---|---|
-| 世界 `world` | `district`、`block`、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖）、`job`（打工） |
+| 世界 `world` | `district`、`block`、`district_state`（區域狀態，歸「區與街區」）、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖）、`job`（打工） |
 | 內海 `net` | `net_map`、`net_site`、`net_region`、`net_facility`、`net_affix`、`maze_table`、`deep_sea`、`evergleam_zone` |
 | 人物 `people` | `npc`、`npc_gen`、`name_pool`、`npc_life`、`night_skill`、`night_resonance`、`position`、`solo_pose`、`tendency_tag`、`rel_tag`、`affinity_template`、`lifepath_entry`、`origin`、`rogue_ai` |
 | 物品 `items` | `item`、`blueprint`、`part`、`quirk`、`deck`、`construct`、`skin`、`quickhack`、`malware`、`tuning`、`mech_frame`、`mech_weapon`、`unreg_preset`、`shop`、`vehicle`、`vehicle_mod`、`vehicle_shop` |
@@ -309,7 +310,7 @@
 | 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link` |
 | 媒體 `media` | `show`、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
 | 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
-| 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
+| 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
 **欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。

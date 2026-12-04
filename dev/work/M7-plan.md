@@ -728,3 +728,27 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 推遲補接第二張 M7-district-state 已派架構師。
 - 推遲補接第一張 M7-deferred-entry 完成（含 engine-followups 的介面那一半）。要引擎補的五項寫成 M7-engine-followups-2（等區域狀態那張回來再派，避免兩位架構師同時改 shell）。示意包補了擂台對手五人與示意技能「偽裝」（正式內容匯入時換掉）。
 - 26 完成（模型與路由、試跑、用量、請 AI 看一下、世界書頁；示意的七條世界書搬進示意包）。截圖沒拍：本機伺服器加無頭 Chrome 的指令被權限擋下，待使用者決定。要引擎補的四項追加進 engine-followups-2 第 8～11 項。
+
+## 8. 推遲功能補接：全部排進來（使用者 2026-12-04）
+
+使用者裁決：多輪談判不做；Agent 支線移到 roadmap 的 Agent 模式；以物易物取消（改人情＋現金晶片，文件代理改設計書）；**其他未接上的都要規劃補上**。清單見 dev/work/audit-deferred.md。
+
+已派或已完成：B1 M7-deferred-entry（預備、姿態、擂台入口，完成）；B2 M7-district-state（區域狀態＋沒人註冊的事件效果，架構師進行中）；M7-engine-followups-2（等 B2 回來派）。
+
+| 批 | 工單（暫名） | 交給 | 大小 | 內容（audit-deferred 的條目） | 前置 |
+|---|---|---|---|---|---|
+| B3 | M7-ai-wiring | 架構師寫細單 → cpp-feature | L | relate 一般鏈的 AI 半邊；登記 commission_gen、npc_act（單輪）、flavor_roster、flavor_shop（AI 當日優惠）、npc_news、pr_move；narrate 的 continue／rewrite／event_open／defeat_cliffhanger；注入配方 recipe；PROMPTS 第 5 節「還沒接」的標籤；事件開頭由 AI 改寫、AI 提出的事件 | B2（start_commission 用 commission_gen） |
+| B4 | M7-chains | 架構師 | M～L | 任務鏈 7 → 23 條（AI_TASKS 規劃的）；和 B3 同一位架構師接續 | B3 |
+| B5 | M7-net-gaps | cpp-feature（架構師先補核心的 setOut、扣探索回合入口） | M | 內海拔線走拔線檢定；net-gaps 其餘四項；器靈與輔助槽第一次換彈免行動點；戰鬥中的 `pop_min`；原廠修復、天使像回灌 +10%、構裝體啟動鈕與修復畫面 | — |
+| B6 | M7-drone-tree | cpp-feature | M | 機師樹與無人機相關的鍵（召喚、同格、被擊落、預備加值、突擊姿態 +1、神經硬化） | B5 |
+| B7 | M7-netrun-ext | 架構師寫細單 → cpp-feature | L | 帶潛、戰鬥外對裝置快駭、控制節點連到現實 | B5 |
+| B8 | M7-npc-gaps | cpp-feature | M | NPC 主動上門；家園人手的後果（帳房付錢、看門的勢力好感、耳目與機娘被駭）；無名路人、活動小字、NPC 在格子上走動 | B2 |
+| B9 | M7-media-gaps | cpp-feature | M | 頻道事件佇列；輿論戰重來時素材次數退回；簽公司偶像製作費公司出一半；內海開播 `trace_round`；發文的敵對值與親密度後果、傳聞（**要先補設計**，架構師或使用者） | B2（傳聞與線索池） |
+| B10 | M7-economy-gaps | cpp-feature | M | 店面下游（自己的診所折扣與名冊免費、自己的工坊接訂做）；帶夥伴上自己店的班；`shop_trouble` 事件內容；生體件不能進箱子；以機代酬；黑市拍賣多次出價；黑市的進出與收贓、洗錢、長期折扣；月台市改人情＋現金晶片的程式（trade） | B2 |
+| B11 | M7-world-gaps | cpp-feature | M | 要地 `hazard`、`alarm_minutes`；任務區域（長休與營地、每週輪替小圖、淹水漲潮、重新生成、垃圾滑道缺 id）；核對 quest/check.ts「逐筆剔除留給 M7」 | B2 |
+| B12 | M7-ui-gaps | cpp-ui | M | 角色卡改讀引擎（信譽、六屬性、特質、出身）；指南收集；「待處理」清單（引擎先給查詢）；主畫面「這裡」的舊服務；存檔外層的 `legacy`；車上能做的事與點一站改目的地；重設塑形入口；橋參數效果句；讀檔每一樓的重試／回退；偽造授權與藥泵裝藥畫面 | 各批引擎那一半 |
+| — | 系列、線索池、城市的大事、指南等四種內容種類 | 照 PLAN 3.1 | L | 已是「M7 之後第一批」高優先 | — |
+| — | 牆外最小版之後的內容 | 內容匯入 | L | 大半是內容，跟潤色與匯入走 | — |
+
+- 排程：每批同時最多兩張；B3、B5 可以並行（AI 與內海不重疊），B8～B11 兩兩並行（都等 B2），B12 收尾。M7 原本剩下的 28、29、37～48、30、32、31 照舊穿插，冒煙（31）放在全部之後。
+- 待使用者定的：手術與調校要不要乘區的物價倍率；發文後果與傳聞的設計；好感度模板的門檻數字（W45）。

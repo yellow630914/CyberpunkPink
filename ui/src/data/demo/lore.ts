@@ -1,5 +1,5 @@
 /**
- * 示意世界包的世界書（lore_entry；PROMPTS 第 9 節、DATA 第 15 節）：舊的假資料（原本放在 lib/lorebook.ts）搬進世界包，工坊的世界書頁讀世界裡的 lore_entry。
+ * 示意世界包的世界書（lore_entry；PROMPTS 第 9 節、DATA 第 15 節）：舊的假資料搬進世界包，工坊的世界書頁讀世界裡的 lore_entry。
  * 格式是酒館的世界書（uid、comment、key、content、order），本遊戲的欄位在 extensions.cpp。正式的條目由世界包帶，這份只是示意。
  */
 const cpp = (o: Record<string, unknown>): { cpp: Record<string, unknown> } => ({ cpp: { topics: [], tasks: [], ...o } })
