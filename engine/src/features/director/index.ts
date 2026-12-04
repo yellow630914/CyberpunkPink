@@ -35,7 +35,6 @@ import { runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
 import { installPreview } from './preview'
 import { registerEventSeed } from './seed'
-import { castTokens } from './tokens'
 import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
@@ -77,7 +76,7 @@ export const directorFeature: Feature = {
     // 登場角色 { trigger: 'with' }：這次放行的觸發點帶的人（打工帶的夥伴；觸發點 work 的 where.with）。他要在 state.actors 裡才算；查不到沒人答，照臨時角色
     k.hooks.on('director.cast', OWNER, ({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => {
       if (typeof spec.trigger !== 'string' || !(CAST_TRIGGERS as readonly string[]).includes(spec.trigger)) return
-      const who = (tokens ?? castTokens())?.[spec.trigger]
+      const who = tokens?.[spec.trigger]
       return who !== undefined && state.actors[who] ? { actor: who } : undefined
     })
 

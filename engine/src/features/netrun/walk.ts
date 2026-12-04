@@ -10,6 +10,7 @@ import type { NetRun } from './model'
 import { ACT_NET, netExt, nodeAt, readRun } from './model'
 import { advanceRound, newOut, onGoalCell, patrolFight, revealTraps, springTrap, workChanges, workOf } from './rounds'
 import type { Work } from './rounds'
+import { personPeople } from './nodes'
 import { usesOfMarker } from './uses'
 
 interface Walk {
@@ -88,5 +89,12 @@ export function installWalk(k: Kernel, owner: string): void {
     const run = inRun(ctx)
     const net = run ? netExt(ctx.state, run.map) : null
     return run && net ? usesOfMarker(ctx.k as Kernel, ctx.state, run, net, ctx.at.sheet, marker) : []
+  })
+
+  // 站在這一張圖上的人（dev/adr/0023 P13）：人節點 p 是一個站在格子上的人，相鄰才能做；只在這一趟自己的地圖上回答
+  k.grid.peopleOn(owner, (ctx) => {
+    const run = inRun(ctx)
+    const net = run ? netExt(ctx.state, run.map) : null
+    return run && net ? personPeople(ctx.k as Kernel, ctx.state, run, net, ctx.sheet, ctx.at.sheet) : []
   })
 }

@@ -8,6 +8,7 @@
 import type { GameState, Kernel } from '../../core'
 import { Rng, Sheet, hash32, isRecord, pickCell, segmentDayOf, segmentOf, standCells, toMinutes, weeklyRule } from '../../core'
 import { defOfRow, furnitureCells, layoutAt, roomAtCell, rowCells } from './furn'
+import type { RoomDef } from './furn'
 import type { Base, JobEffect, JobEffectKey, StaffJobEntry } from './model'
 import { homeRules, isText, staffJob } from './model'
 import { shopRules } from './shopModel'
@@ -234,8 +235,8 @@ function nightPlan(k: Cy, state: GameState, base: Base): Night {
   const out: Night = { pc, rooms: new Map(), beds: new Map(), guests: new Set() }
   if (!layout || !pc) return out
   const valid = (z: string | undefined): z is string => !!z && Object.hasOwn(layout.rooms, z)
-  /** 他睡的那一間與那張床（指定的房間優先，沒指定就分下一張床；床不在他那一間就沒有床的格子） */
   let i = 1
+  /** 他睡的那一間與那張床：指定的房間優先（那時沒有床的格子）；沒指定就分下一張床，床不夠退到第一間房 */
   const sleep = (npc: string, room: string | undefined): void => {
     const slot = valid(room) ? undefined : slots[i++]
     const z = valid(room) ? room : (slot?.zone ?? first!)
@@ -291,11 +292,7 @@ export function roomOf(k: Cy & Pick<Kernel, 'timeRules'>, state: GameState, base
   const rooms = Object.values(layout.rooms)
   if (rooms.length === 0) return null
   const night = isNight(k, state)
-  const day = (): string => {
-    const open = rooms.filter((r) => r.fixed_use === undefined)
-    const pool = open.length > 0 ? open : rooms
-    return new Rng(hash32(state.rng.seed, 'home.room', segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules), npc)).pick(pool).zone
-  }
+  const day = (): string => dayRoom(k, state, rooms, npc)
   const now = toMinutes(state.time)
   const res = residentsOf(k, state, base).find((p) => p.npc === npc)
   if (res) return res.fits ? (night ? (nightPlan(k, state, base).rooms.get(npc) ?? null) : day()) : null
@@ -304,6 +301,50 @@ export function roomOf(k: Cy & Pick<Kernel, 'timeRules'>, state: GameState, base
   if (base.staff.some((s) => s.npc === npc)) return night ? null : day()
   return null
 }
+
+/** 白天這個人在哪一間：照「存檔種子＋日子＋時段＋那個人」從不是浴廁的房間挑一間（都是寫死用途的房間就從全部挑）。 */
+function dayRoom(k: Pick<Kernel, 'timeRules'>, state: GameState, rooms: RoomDef[], who: string): string {
+  const open = rooms.filter((r) => r.fixed_use === undefined)
+  const pool = open.length > 0 ? open : rooms
+  return new Rng(hash32(state.rng.seed, 'home.room', segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules), who)).pick(pool).zone
+}
+
+// ---- 人站在哪一格（dev/adr/0023 P12；推導的，不存檔） ----
+
+/** 沒有 NPC 資料的家務（派遣的）在格子上用的 id：home:staff:<家務的編號>。 */
+export const staffPersonId = (jobId: string): string => `home:staff:${jobId}`
+
+/**
+ * 這個人現在站在哪一張圖的哪一格；不在家（roomOf 是 null）是 null。who 是 NPC 的 id，或 staffPersonId（派遣的家務：白天在家、晚上不在）：
+ *   晚上睡覺的人在他的床那一格（床是家具，格子走不上去沒關係：人不擋路，approachOf 會找床旁邊的格子；沒有床位的退到他那一間的地板）；
+ *   其餘用 pickCell(['home/cell', who, 日子, 時段]) 在他那一間的 standCells 裡挑（擺了家具的格子不是候選，所以擺一件家具只會讓站在那一格的人換位）。
+ * 那一間在好幾張圖上都有格子時用順序在前的那一張。沒有候選格（整間房被家具佔滿）是 null。
+ */
+export function personSpot(k: Cy & Pick<Kernel, 'timeRules'>, state: GameState, base: Base, who: string): { sheet: string; at: [number, number] } | null {
+  const layout = layoutAt(k, base, base.level, homeRules(k).slots_default)
+  if (!layout || !base.home) return null
+  const night = isNight(k, state)
+  const row = who.startsWith('home:staff:') ? base.staff.find((s) => s.npc === undefined && staffPersonId(s.id) === who) : undefined
+  let room: string | null
+  if (row) room = night ? null : dayRoom(k, state, Object.values(layout.rooms), who)
+  else room = roomOf(k, state, base, who)
+  if (room === null) return null
+  if (night) {
+    const bed = nightPlan(k, state, base).beds.get(who)
+    if (bed) return { sheet: bed.sheet, at: [...bed.at] }
+  }
+  const patches = furnitureCells(k, base.furniture)
+  const key = ['home/cell', who, segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules)]
+  for (const id of layout.order) {
+    const sheet = new Sheet(layout.sheets[id]!.def, patches[id])
+    const at = pickCell(state.rng.seed, key, standCells(sheet, { zone: room }))
+    if (at) return { sheet: id, at }
+  }
+  return null
+}
+
+/** personSpot 的格子（工單丑 8 的 personCell）：不在家或沒有地方站是 null。 */
+export const personCell = (k: Cy & Pick<Kernel, 'timeRules'>, state: GameState, base: Base, who: string): [number, number] | null => personSpot(k, state, base, who)?.at ?? null
 
 // ---- 居家的觸發點帶的東西 ----
 

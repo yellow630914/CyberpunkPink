@@ -15,7 +15,7 @@ import {
 } from '../../src/features/netrun'
 import { onBattleEnd, reinforceOf, sneakDraft } from '../../src/features/netrun/fight'
 import { generateSheet, seedRand } from '../../src'
-import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
+import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -719,6 +719,35 @@ describe('閘門與結束', () => {
     expect(netrunView(g.k, g.state)!.gate.open).toBe(true)
     commit(g, [{ op: 'map.at', to: { map: run(g).map, sheet: 'l1', x: gateCell(g)[0], y: gateCell(g)[1] } }])
     expect(uses(g)[0]!.block).toBeNull()
+  })
+
+  it('netrun.descend_block（M6-people 寅）：別的功能回答不能往下一層的原因 → 格子上的「往下一層」灰掉、descend 與 useNode 丟 ActionBlocked；沒有人回答照常；最後一層不問', () => {
+    let hold: string | null = 'wb 這一層的帳還沒結清。'
+    const asked: number[] = []
+    const answerer: Feature = {
+      id: 'wb_descend_hold',
+      install: (k) => k.hooks.on('netrun.descend_block', 'wb_descend_hold', ({ run: r }) => {
+        asked.push(r.layer)
+        return hold ?? undefined
+      }),
+    }
+    const { game: g } = setup({ more: [answerer] })
+    launch(g, ACT_NET, { region: 'tiny', grade: 1, faction: 'f_a', seed: 21, layers: ['guest', 'staff'], encounter: [] })
+    go(g, gateCell(g))
+    expect(uses(g)[0]).toMatchObject({ id: 'descend', block: hold })
+    const before = stateHash(g.state)
+    expect(() => useNode(g.k, g.state, 'descend')).toThrow(hold!)
+    expect(() => descend(g.k, g.state)).toThrow(hold!)
+    expect(stateHash(g.state)).toBe(before)
+    expect(run(g).layer).toBe(0)
+    hold = null
+    expect(uses(g)[0]).toMatchObject({ id: 'descend', block: null })
+    g.commit(useNode(g.k, g.state, 'descend'))
+    expect(run(g).layer).toBe(1)
+    // 最後一層沒有下一層：不問（asked 裡沒有第 1 層）
+    go(g, gateCell(g))
+    expect(uses(g)[0]).toMatchObject({ id: 'pass' })
+    expect(asked).not.toContain(1)
   })
 
   it('兩層的 netrun：descend 到第二層、追蹤度不歸零；第二層的閘門通過之後交回 done', () => {

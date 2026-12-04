@@ -82,7 +82,7 @@ describe('丑 3：上車開實例、換圖、下車關掉', () => {
     const h = aboard()
     h.commit(transit.wait(h.k, h.state))
     const cut = transit.interruptRide(h.k, h.state)!
-    h.commit({ kind: 'system', action: 'test.interrupt', location: {}, party: [], timeline: [], changes: cut.changes, outcome: { result: 'ok', summary: '被事件帶走。' } })
+    h.commit({ kind: 'system', action: 'event.test_interrupt', location: {}, party: [], timeline: [], changes: cut.changes, outcome: { result: 'ok', summary: '被事件帶走。' } })
     expect(rideInstances(h)).toEqual([])
   })
 })
@@ -190,6 +190,8 @@ describe('丑 8：家裡的人站在格子上', () => {
   it('丑 8：擺一件家具在某一位站的格子上，只有他換格（其他人的 at 不變），換到的格子還在他那一間', () => {
     const g = HOME_SETUPS.furnished().game
     g.commit(home.enterDraft(g.k, g.state))
+    // 主室六件家具已經把家具位（6）擺滿：先收掉霓虹招牌（f4）空出一格，擺植物才不被「家具位滿了」擋下（搬正時補的；不是格子的事）
+    g.commit(home.pickUpDraft(g.k, g.state, 'f4'))
     const before = peopleOf(g).filter((p) => p.by === 'home')
     expect(before.length, '家裡要有人站在格子上').toBeGreaterThan(0)
     const who = before[0]!

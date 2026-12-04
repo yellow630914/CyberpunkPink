@@ -97,8 +97,6 @@ export interface ReefRules {
   events: ReefEvent[]
   /** 回程的 DC 加減 */
   back_dc: number
-  /** 身上有大件時的 DC 加減 */
-  big_dc: number
 }
 
 export interface DropRow {
@@ -151,7 +149,6 @@ export const DEFAULT_REEF: ReefRules = {
   chart_days: 3,
   assist: 2,
   back_dc: -2,
-  big_dc: 2,
   events: [
     {
       id: 'sweep', name: '貞網局的掃蕩', text: '貞網局的人在水道口掃蕩。',
@@ -264,7 +261,7 @@ export function reefRuleProblems(e: Record<string, unknown>): string[] {
   }
   if (e.chart_days !== undefined && !(isInt(e.chart_days) && e.chart_days >= 1 && e.chart_days <= 30)) p.push('chart_days 要是 1～30 的整數')
   if (e.assist !== undefined && !(isInt(e.assist) && e.assist >= 0 && e.assist <= 10)) p.push('assist 要是 0～10 的整數')
-  for (const f of ['back_dc', 'big_dc'] as const) if (e[f] !== undefined && !(isInt(e[f]) && Math.abs(e[f] as number) <= 20)) p.push(`${f} 要是 −20～20 的整數`)
+  if (e.back_dc !== undefined && !(isInt(e.back_dc) && Math.abs(e.back_dc) <= 20)) p.push('back_dc 要是 −20～20 的整數')
   if (e.events !== undefined) {
     if (!Array.isArray(e.events) || e.events.length !== 6) p.push('events 要是六列（d6）')
     else e.events.forEach((row, i) => p.push(...eventProblems(row, `events[${i}]`)))

@@ -21,11 +21,16 @@
 //   掛鉤  report.after（門檻、通過、被定位、全員拔線之後的收尾）、activity.end（戰敗被接受：只收掉這一趟，不另外發 activity.end）、time.passed（自己去挖的子網留著過期的清掉）
 //   掛點  netrun.round、netrun.close（這個功能宣告，之後的區回答）；M4-curtain-fall 加的：netrun.finish_request（別的功能要求以 done 收掉這一趟，簾後館場熱到 0）、
 //         netrun.foe_ref（生成時發起的功能蓋在每隻遭遇的敵人 UnitRef 上的欄位：單位來源、等級、文化）；設定多 layer_counts（每一層一份密度）
+//         netrun.descend_block（問「現在不能往下一層的原因」，M6-people 寅；永晝園回答帳沒結清：格子上的「往下一層」灰掉、往下一層本身與事件的 net_descend 也擋，不再靠 report.before 丟錯）
 // 第六批（M6-netrun-sink）：沉溺區（pressure: sink，sink.ts）、沒有人在追的追蹤度區（pursuit: false）、拔線的檢定與拔線表（unplug.ts）。
 //         sink 區不開追蹤度量表（追蹤度的效果與管理行動回「這裡沒有追蹤度。」）；進區、進層、探索回合、每場戰鬥結束、拔線失敗各寫每個人的沉溺；sink.before 回答 mult 與 cap。
 // 第七批（M6-trace-scope）：追蹤度只在有追蹤度的一趟（委託的內海段、沉船帶、或 setup.traced；tracedRun，common.ts 的 runRegion 把其餘的 trace 區當成 none）；
 //         訊號死角（版面上是休息點那一種格子，ext.net.blind 認它；動作 hide「躲一下」）；用物品降追蹤度（動作 item:<物品 id>，nodes.ts 的 traceItemsOf）；
 //         沒有追蹤度的一趟踩警報節點只叫出一隊雜兵巡邏（rounds.ts 的 alarmPatrol）。
+// 網內的人（M6-people 寅；dev/adr/0023 P13、不變式 1350）：人節點 p 是一個站在格子上的人（k.grid.peopleOn，walk.ts；nodes.ts 的 personPeople）：
+//         id netrun:<層>/<標記>、role net、uses 是交涉與快駭；相鄰（切比雪夫 ≤ NEAR_RANGE）就能做（useNode(id, at) 帶標記 id）；站在標記上不再從格子動作（usesOf）列。
+//         區自己處理的 p（region.handled，沉船帶的接縫）不是人，不回答。匿名的人沒有 NPC 資料，不進 npcsHere。
+//         深海、永晝園、沉船帶現在沒有具名的人；之後網內有具名的人，回答 k.grid.peopleOn（dev/adr/0023 P13）。
 // 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門、用物品降追蹤度）、descend、logout、lossOf、tickRun。
 
 import type { Feature, GameState, Kernel } from '../../core'
@@ -51,7 +56,7 @@ export type { Pressure, SinkRule, SinkRun, UnplugRow } from './model'
 export { answerNetMove, buildFixed, fixedBlock, fixedPlan, fixedView, mapOfNet, netMapOf, netMapProblems, netMapReadyProblems, netMapWarnings, netMapsOf, routeLayerName, withFixed } from './fixed'
 export type { FixedPlan, FixedView, NetMapEntry, NetMapFoe, NetMapRoute } from './fixed'
 export { isRouteSheet, onRoute, tracedOf } from './common'
-export { blindUses, isBlind, traceItemsOf } from './nodes'
+export { blindUses, isBlind, personPeople, traceItemsOf } from './nodes'
 export type { AffixFx, ArchiveRow, CloseOutcome, CloseReturn, ControlState, DigInfo, Fx, FoeNode, Goal, LayerCounts, LootEntry, NetAffix, NetExt, NetFacility, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind, TrapState } from './model'
 export { backdoorClears, combineFx, digOwner, expireDraft, expired, hostilityStart, isDigRun, keptOf, rollAffixes } from './dig'
 export { BLIND_NAME, DEFAULT_TRAP, OBJECTIVE_KINDS, TRACED_ORIGINS } from './model'
@@ -60,7 +65,7 @@ export { LAYER_NAME, layerLabel, layerSpec, parseSetup, startRun } from './start
 export { closeDraft, controlsTaken, logout, logoutBlock } from './close'
 export { hasSafePoint, unplugBlock, unplugInfo, unplugPlan } from './unplug'
 export { entering as sinkEntering, gain as sinkGain, layerAmount, lockChecks, runSinkRule, sinkRuleOf, unplugDc } from './sink'
-export { descend, descendFrom, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
+export { descend, descendBlock, descendFrom, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
 export { DESCEND_EFFECT as NET_DESCEND_EFFECT, LOGOUT_EFFECT as NET_LOGOUT_EFFECT, askBlock, askedDraft } from './asked'
 export { lossOf } from './loss'
 export type { EventSinkAnswer } from './eventsink'

@@ -22,7 +22,7 @@ import { enemiesFeature } from '../../src/features/enemies'
 import { exploreFeature } from '../../src/features/explore'
 import { descend, netrunFeature, readRun, useNode } from '../../src/features/netrun'
 import { BIG_TAG, legDraft, readWreck, seamDraft, wreckFeature, buyDraft } from '../../src/features/wreck'
-import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut, stateHash } from '../../src/testkit'
+import { TEST_NET_COMBAT, makeActor, makeGame, netWeapon, peopleOf, personOf, playOut, stateHash } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -521,15 +521,15 @@ describe('三位流竄 AI（居民、不含中間人、篩選關掉的不抽、�
 // ===================================================================================================================
 
 describe('流竄 AI 站的格子（rogue_spot）：搭話', () => {
-  it('抽到的照標記順序放：第 i 位站第 i 個 rogue_spot；站上去列「搭話」；搭話發觸發點 colony_ai { site, rogue }', () => {
+  it('抽到的照標記順序放：第 i 位站第 i 個 rogue_spot；站上去不再從格子動作列「搭話」、改由那個人的 uses 列（M6-people 寅）；搭話發觸發點 colony_ai { site, rogue }', () => {
     const g = rig({ seed: 3 })
     goFerry(g)
     const list = ais(g)
     expect(spotsOf(g.k, wallColony(g.k)!).map((s) => s.marker.id)).toEqual(['$1', '$2', '$3'])
     list.forEach((rogue, i) => {
       walk(g, [SPOT_X[i]!, 1])
-      expect(useIds(g)).toEqual([`colony.talk:${rogue}`])
-      expect(usesHere(g)[0]).toMatchObject({ name: '搭話', block: null })
+      expect(useIds(g)).toEqual([])
+      expect(personOf(g, rogue)!.uses![0]).toMatchObject({ id: 'colony.talk', name: '搭話', block: null })
     })
     const r = use(g, `colony.talk:${list[2]}`)
     expect(r[0]!.action).toBe('colony.talk')
@@ -548,6 +548,7 @@ describe('流竄 AI 站的格子（rogue_spot）：搭話', () => {
     expect(() => use(g, `colony.talk:${ais(g)[1]}`)).toThrow('這裡沒有人可以搭話。')
     walk(g, [SPOT_X[2]!, 1])
     expect(useIds(g)).toEqual([])
+    expect(peopleOf(g).filter((p) => p.by === 'colony').map((p) => p.at)).toEqual([[SPOT_X[0], 1], [SPOT_X[1], 1]])
     expect(() => use(g, 'colony.talk:rg_h')).toThrow('這裡沒有人可以搭話。')
   })
 })

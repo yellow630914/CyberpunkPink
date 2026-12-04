@@ -827,6 +827,12 @@ declare module '../../core' {
      */
     'netrun.finish_request': [{ state: GameState; run: NetRun }, boolean | void]
     /**
+     * 問「這一趟現在能不能往下一層」：回答的功能回傳不能的原因（給玩家看的一句；永晝園：這一層的帳沒結清），可以就不回傳。第一個非空的原因算數。
+     * 格子上的「往下一層」灰掉用它，往下一層本身（站在閘門上、事件的 net_descend）也問它，擋下時丟 ActionBlocked。處理函式只讀，不改狀態；
+     * 最後一層沒有下一層，不問。
+     */
+    'netrun.descend_block': [{ state: GameState; run: NetRun }, string | void]
+    /**
      * 生成時每放一隻遭遇的敵人（遭遇節點的每個位階各一次；巡邏與稽核的白蕾絲不問）：發起這一趟的功能（看 origin.by）可以回傳要蓋在這一筆 UnitRef 上的欄位
      * （單位來源 from、grade、culture……）。多個回答照順序合併。state 是開始之前的狀態，setup 是這一趟原本的設定，唯讀。
      */

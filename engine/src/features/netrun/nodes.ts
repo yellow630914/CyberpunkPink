@@ -11,7 +11,7 @@
 //   安全點        登出（自己的那一趟：東西全部帶走；委託的階段仍是撤退，N13）；帶出來拿到之後從這裡離開算完成。
 // 管理行動不花 RAM（脫離戰鬥立刻回滿，N23）；探索回合只有下載、放東西、休息算（N5）。
 
-import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, ReportDraft } from '../../core'
+import type { Change, GameState, GridUse, Grade, ItemEntry, Kernel, MarkerDef, Presence, ReportDraft, Sheet } from '../../core'
 import { ActionBlocked, deriveRng, effectCtx, isRecord, pointKey } from '../../core'
 import { bestTier, checkBeat, keysIn, mastersOf, passed, pickAdmin, pickOf, rollPicked, spendKey } from './checks'
 import { closeDraft, logoutBlock } from './close'
@@ -206,12 +206,25 @@ function seizeDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
 
 // ---- 人 ----
 
-function personUses(k: Kernel, state: GameState, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
+/** 人節點現在能做的事（交涉、快駭）。這些不從格子動作（usesOf）列，由 presence 的 uses 給（dev/adr/0023 P13）：相鄰才能做（核心把不在旁邊的換成原因）。 */
+export function personUses(k: Kernel, state: GameState, net: NetExt, sheetId: string, marker: MarkerDef): GridUse[] {
   const busy = state.battle ? BUSY : null
   const gave = usedHere(net, sheetId, marker.id) ? '他已經給過憑證了。' : null
   const out: GridUse[] = [{ id: 'talk', name: '交涉', block: busy ?? gave }]
   if (mastersOf(k, state).length) out.push({ id: 'hack_person', name: '快駭', block: busy ?? gave })
   return out
+}
+
+/**
+ * 這一層的人節點，每個 p 標記是一個站在格子上的人（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1350）：
+ * id `netrun:<層>/<標記>`（匿名的人沒有 NPC 資料，npcs 認不得這個 id，不會進 npcsHere）、role net、ref 是標記 id、uses 是交涉與快駭。
+ * 區自己處理的 p（region.handled，例：沉船帶用 p 當接縫）不是人，跳過。人仍然站在標記那一格（標記不動）。
+ */
+export function personPeople(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet: Sheet, sheetId: string): Presence[] {
+  if (runRegion(k, run).handled?.includes('p')) return []
+  return (sheet.def.cells ?? [])
+    .filter((m) => m.mark === 'p')
+    .map((m) => ({ id: `netrun:${sheetId}/${m.id}`, name: m.name, at: [m.at[0], m.at[1]] as [number, number], role: 'net', ref: m.id, uses: personUses(k, state, net, sheetId, m) }))
 }
 
 /** 交涉與對人快駭：成功給一張憑證；是「找人」的目標就完成。 */
@@ -419,7 +432,7 @@ export function nodeUsesOf(k: Kernel, state: GameState, run: NetRun, net: NetExt
   switch (marker.mark) {
     case 'a': return archiveUses(state, run, net, sheetId, marker)
     case 'c': return controlUses(k, state, run, net, sheetId, marker)
-    case 'p': return personUses(k, state, net, sheetId, marker)
+    case 'p': return [] // 人節點是 presence（personPeople）：相鄰就能做，不再站上去才列（dev/adr/0023 P13）
     case 'b': return safeUses(state, run)
     default: return null
   }

@@ -12,7 +12,7 @@
 //   掛點  bill.collect（每一處一項：家叫 rent、安全屋叫 rent:<id>；買斷的是管理費）、bill.settled（沒付成就累計欠繳週數，欠到 lock_weeks 週門鎖被換掉，付清才開）：
 //         宣告在 features/bills，這裡只掛處理函式；
 //   掛鉤  game.new（內容裡有 start 的住處，主角一開始就租著它、不收押金）、save.loaded（舊存檔的 ext.rest.home 搬成一個家，搬完清掉）、time.passed（工期到了：發 home.built）
-//   格子  usesOf：人站在自己住處的設施上（而且那一級畫了版面）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」
+//   格子  usesOf：人站在自己住處的設施上（每個住處每一級都有版面：自己的或內建的）列「回家」（鎖著的灰掉）；在家的地圖上站在大門列「出門」；peopleOn：家的地圖上回答住戶、家務、訪客站的格子（presence.ts；位置由 people.ts 的 personSpot 推導，不存檔）
 //   狀態  state.ext.home：{ bases: Record<id, Base>, main, seq, inside }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
 //
 // M5-home-furnish 多的（DOWNTIME 7.4～7.7、第 8 節；UI 第 12 節；dev/adr/0020 第十節、V47～V49、V59）：
@@ -47,6 +47,7 @@ import type { Base, ResidenceEntry } from './model'
 import { installPeople, readyPeople } from './peopleInstall'
 import { dismissUnpaid, staffLines } from './staff'
 import { hasUse } from './rooms'
+import { installHomePresence } from './presence'
 import { installShop, readyShop } from './shopInstall'
 import { shopLines, shopSettled } from './shop'
 import { shopRuleProblems } from './shopModel'
@@ -105,6 +106,7 @@ export { DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, JOB_EFFECTS, staffJob, staffJobs } 
 export type { JobEffect, JobEffectKey, PeopleRules, Resident, ResidentKind, StaffJobEntry, StaffRow, Visitor } from './model'
 export { layoutProblems } from './layouts'
 export { DEFAULT_HOME_LAYOUTS } from './defaults'
+export { personCell, personSpot, staffPersonId } from './people'
 export {
   closeShop, closeShopBlock, extraResidents, incomeLineId, managerOf, openShop, openShopBlock, ownShopHere, setManager, setManagerBlock, shiftHours, shiftsOf, shopBases, shopKinds, shopLines,
   shopSettled, shopShiftBlock, shopView, stageOf, storeOf, troubleDraft, upkeepLineId, visitBonusOf, weekIncome, weekPlan, workShift,
@@ -300,6 +302,7 @@ export const homeFeature: Feature = {
     })
     installSleep(k)
     installPeople(k)
+    installHomePresence(k)
     installShop(k, OWNER)
     // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）。
     //   { item, qty }：所有格子合計（不夠的縮成有的）；{ uid, qty }：只拿 craft.stock 回答裡那一疊（不在保險箱與暗格的箱子；不夠的縮成有的）

@@ -795,6 +795,8 @@ describe('歡迎回來廳：給（開場 +10% 生命、感載 −5、沉積多�
     expect(useIds(g)).toEqual(expect.arrayContaining(['descend', 'evergleam.toll:item', 'evergleam.toll:sink']))
     expect(usesHere(g).find((u) => u.id === 'evergleam.toll:sink')!.name).toBe('沉溺 +2')
     expect(usesHere(g).find((u) => u.id === 'evergleam.toll:item')!.name).toMatch(/^交出/)
+    // 帳沒結清：格子上的「往下一層」直接灰掉（netrun.descend_block；M6-people 寅），不必按下去才知道
+    expect(usesHere(g).find((u) => u.id === 'descend')!.block).toBe(EVERGLEAM_TOLL_BLOCK)
     const before = stateHash(g.state)
     expect(reasonOf(() => g.commit(descend(g.k, g.state)))).toMatch(/帳還沒結清/)
     expect(stateHash(g.state)).toBe(before)
@@ -1538,6 +1540,7 @@ describe('evergleamView', () => {
     expect(reasonOf(() => g.commit(descend(g.k, g.state)))).toBe(v.tollBlock)
     while (run(g).toll?.length) use(g, 'evergleam.toll:sink')
     expect(evergleamView(g.k, g.state).tollBlock).toBeNull()
+    expect(usesHere(g).find((u) => u.id === 'descend')!.block).toBeNull()
   })
 
   it('stayLine（M6-data-seams 第 9 項）：留一會兒的完整說明照規則表 stay；園區那一層多一句傾向，前庭沒有；沒有傾向的功能也沒有；不在園裡是 null', async () => {

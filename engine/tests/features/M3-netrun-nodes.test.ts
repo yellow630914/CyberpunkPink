@@ -13,7 +13,7 @@ import {
   ACT_FACE, ACT_NET, DEFAULT_TRAP, descend, freeUses, gateDc, logout, lossOf, masterTier, netExt, netrunFeature, netrunRules, netrunView, nodeUses, pingpong, readRun, regionProblems, ruleProblems, tickRun, useNode, usesOfMarker,
 } from '../../src/features/netrun'
 import type { Patrol } from '../../src/features/netrun'
-import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, netWeapon, playOut } from '../../src/testkit'
+import { TEST_ACTIVITY, TEST_NET_COMBAT, makeActor, makeGame, netWeapon, peopleOf, playOut } from '../../src/testkit'
 
 type Rec = Record<string, unknown>
 
@@ -164,6 +164,9 @@ const teleport = (g: G, p: [number, number], sheet?: string) => commit(g, [{ op:
 const setTrace = (g: G, v: number) => commit(g, [{ op: 'meter', kind: 'trace', key: run(g).map, set: v }])
 const uses = (g: G): GridUse[] => nodeUses(g.k, g.state)
 const useIds = (g: G): string[] => uses(g).map((u) => u.id)
+/** 人節點的交涉與快駭（M6-people 寅：人節點是站在格子上的人，這些從 presence 的 uses 列，不再從站的那一格的格子動作列）。 */
+const personUsesOf = (g: G): GridUse[] => peopleOf(g).find((p) => p.by === 'netrun' && p.role === 'net')?.uses ?? []
+const personIds = (g: G): string[] => personUsesOf(g).map((u) => u.id)
 const make = (g: G, id: string, at?: string): ReturnType<typeof useNode> => useNode(g.k, g.state, id, at)
 const apply = (g: G, id: string, at?: string) => g.commit(make(g, id, at))
 const lastMove = (g: G) => [...g.state.reports].reverse().find((r) => r.action === 'grid.move')!
@@ -638,7 +641,8 @@ describe('人：交涉、快駭、憑證', () => {
     open(g, PEOPLE)
     const person = marks(g, 'p')[0]!
     go(g, person.at)
-    expect(useIds(g)).toEqual(['talk', 'hack_person'])
+    expect(personIds(g)).toEqual(['talk', 'hack_person'])
+    expect(useIds(g), '站在人節點上，格子動作不再列交涉與快駭（M6-people 寅）').toEqual([])
     const d = make(g, 'talk')
     const roll = d.timeline.find((t) => t.roll)!.roll!
     expect(roll.dc).toBe(10)
@@ -646,7 +650,7 @@ describe('人：交涉、快駭、憑證', () => {
     g.commit(d)
     expect(ext(g).keys).toEqual([`l1/${person.id}`])
     expect(trace(g)).toBe(0)
-    expect(uses(g).map((u) => u.block)).toEqual(['他已經給過憑證了。', '他已經給過憑證了。'])
+    expect(personUsesOf(g).map((u) => u.block)).toEqual(['他已經給過憑證了。', '他已經給過憑證了。'])
     // 閘門：遭遇還守著，用憑證過
     const gate = marks(g, 'g')[0]!
     teleport(g, gate.at)
@@ -680,7 +684,7 @@ describe('人：交涉、快駭、憑證', () => {
     apply(g, 'talk')
     expect(trace(g)).toBe(5)
     expect(ext(g).keys).toEqual([])
-    expect(uses(g)[0]!.block).toBeNull()
+    expect(personUsesOf(g)[0]!.block).toBeNull()
     teleport(g, marks(g, 'g')[0]!.at)
     expect(useIds(g)).toEqual(['pass', 'crack'])
   })
@@ -689,7 +693,7 @@ describe('人：交涉、快駭、憑證', () => {
     const none = setup({ master: false }).game
     open(none, PEOPLE)
     go(none, marks(none, 'p')[0]!.at)
-    expect(useIds(none)).toEqual(['talk'])
+    expect(personIds(none)).toEqual(['talk'])
     expect(() => make(none, 'hack_person')).toThrow(/沒有「hack_person」/)
 
     const win = seedWhere({}, (g) => {

@@ -610,15 +610,16 @@ describe('進門與出門', () => {
   }
   const streetInstances = (g: G) => Object.values(g.state.maps.instances).filter((i) => i.def === 'm_street')
 
-  it('站在自己住處的設施上，usesOf 多一項「回家」；別的設施沒有；沒畫版面的住處不列', () => {
+  it('站在自己住處的設施上，usesOf 多一項「回家」；別的設施沒有；沒畫版面的住處也列（M6-people 丑 7：用內建的版面）', () => {
     const g = inHome()
     expect(g.gridView()!.here.uses).toEqual([{ id: 'home.enter', name: '回家', block: null }, { id: 'rest.sleep', name: '睡一覺', block: null }, { id: 'rest.breath', name: '喘口氣', block: null }])
     stand(g, 'b_hive', 'F2')
     expect(g.gridView()!.here.uses).toEqual([])
     rent(g, 'r_shack')
     stand(g, 'b_hive', 'F3')
-    expect(g.gridView()!.here.uses.map((u) => u.id)).toEqual(['rest.sleep', 'rest.breath']) // 鐵皮屋沒有版面
-    expect(enterBlock(g.k, g.state)).toContain('還沒有畫好版面')
+    // 鐵皮屋沒有寫版面：M6-people 丑 7 起每個住處每一級都有版面（內建的），所以和一般住處一樣列「進」、進得去（原本是不列、「還沒有畫好版面」）
+    expect(g.gridView()!.here.uses.map((u) => u.id)).toEqual(['home.enter', 'rest.sleep', 'rest.breath'])
+    expect(enterBlock(g.k, g.state)).toBeNull()
   })
 
   it('進門：開那一級版面的實例（owner 是住處、ext.home）、站到大門、街區的實例還在；報告帶觸發點 home；location 不變', () => {

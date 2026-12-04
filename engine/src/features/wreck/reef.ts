@@ -40,7 +40,7 @@ export function carriedBig(state: GameState, w: WreckState = readWreck(state)): 
   return out
 }
 
-/** 現在這一段的 DC：基本的 DC，回程 −2（back_dc）。身上有大件不再 +2（大件不限制；使用者 2026-12-04 裁決，big_dc 這個規則欄位留著但不讀）。 */
+/** 現在這一段的 DC：基本的 DC，回程 −2（back_dc）。身上有大件不加 DC（大件不限制；使用者 2026-12-04 裁決，規則欄位 big_dc 已拿掉）。 */
 export function legDc(k: Kernel, state: GameState, p: Passage, rules: ReefRules = reefRules(k)): number {
   const base = rules.reach.wall.dc
   if (!p.back) return base

@@ -3,14 +3,14 @@
 // 規格：CYBERSPACE 8.1 節（節點表：閘門、休息點；「探索不算脫離戰鬥」）；dev/adr/0018 N5、N6、N23；dev/work/M3-netrun.md 要做的第 7、8 項、dev/work/M3-netrun-nodes.md。
 
 import type { Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, ReportDraft } from '../../core'
-import { ActionBlocked, Sheet, clone, gridHere, instanceDef, isRecord, sightOf } from '../../core'
+import { ActionBlocked, NEAR_RANGE, Sheet, chebyshev, clone, gridHere, instanceDef, isRecord, sightOf } from '../../core'
 import { draft, onRoute, runRegion } from './common'
 import { backdoorDraft, backdoorUse } from './dig'
 import { fightDraft, foeNeighbours, foeNodeOf, sneakDraft } from './fight'
 import type { NetExt, NetRun } from './model'
 import { ACT_FACE, TRACE, isInt, netExt, nodeAt, readRun, runChange } from './model'
 import { exitWithoutGate } from './fixed'
-import { blindDraft, blindUses, doNodeUse, gateDraft, gateExtras, isBlind, nodeUsesOf, traceItemDraft, traceItemUses, wipeDraft, wipeUse } from './nodes'
+import { blindDraft, blindUses, doNodeUse, gateDraft, gateExtras, isBlind, nodeUsesOf, personUses, traceItemDraft, traceItemUses, wipeDraft, wipeUse } from './nodes'
 import { advanceRound, newOut, patrolFight, workChanges, workOf } from './rounds'
 import { netrunRules } from './rules'
 import { entering, sinkRuleOf, sinkRunOf } from './sink'
@@ -76,7 +76,7 @@ function markerUses(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheet
       return [
         isLast(run)
           ? { id: 'pass', name: '通過出口', block: gateBlock(state, run, net, sheetId) }
-          : { id: 'descend', name: '往下一層', block: gateBlock(state, run, net, sheetId) },
+          : { id: 'descend', name: '往下一層', block: gateBlock(state, run, net, sheetId) ?? descendBlock(k, state, run) },
         ...gateExtras(k, state, run, net, gateOpen(run, net, sheetId)),
       ]
     case 'r':
@@ -128,12 +128,19 @@ export function useNode(k: Kernel, state: GameState, id: string, at?: string): R
   if (at !== undefined) {
     marker = h.sheet.marker(at)
     if (!marker) throw new ActionBlocked(`這一層沒有「${at}」這個節點。`)
-    const adjacent = Math.abs(marker.at[0] - h.at.x) + Math.abs(marker.at[1] - h.at.y) === 1
-    if (marker.id !== standing?.id && !adjacent) throw new ActionBlocked(`「${marker.name}」離這裡太遠了，要走到它旁邊（或站在上面）。`)
+    // 人節點是一個站在格子上的人（dev/adr/0023 P13）：相鄰（切比雪夫 ≤ NEAR_RANGE，含斜角與同一格）就能做
+    if (marker.mark === 'p') {
+      if (chebyshev(marker.at, [h.at.x, h.at.y]) > NEAR_RANGE) throw new ActionBlocked('要站到他旁邊才行。')
+    } else {
+      const adjacent = Math.abs(marker.at[0] - h.at.x) + Math.abs(marker.at[1] - h.at.y) === 1
+      if (marker.id !== standing?.id && !adjacent) throw new ActionBlocked(`「${marker.name}」離這裡太遠了，要走到它旁邊（或站在上面）。`)
+    }
   }
   if (!marker) throw new ActionBlocked('這一格什麼都沒有，沒有可以做的事。')
   if (marker.mark === 'f' && at === undefined) throw new ActionBlocked(`「${marker.name}」站不上去，要走到它旁邊再選。`)
-  const use = usesOfMarker(k, state, run, net, sheetId, marker).find((u) => u.id === id)
+  // 人節點的交涉與快駭不從格子動作列（usesOfMarker 回空），這裡直接問它自己的清單（區自己處理的 p 不算）
+  const person = marker.mark === 'p' && !runRegion(k, run).handled?.includes('p') ? personUses(k, state, net, sheetId, marker) : []
+  const use = [...usesOfMarker(k, state, run, net, sheetId, marker), ...person].find((u) => u.id === id)
   if (!use) throw new ActionBlocked(`這裡沒有「${id}」可以做。`)
   if (use.block) throw new ActionBlocked(use.block)
   switch (id) {
@@ -213,11 +220,24 @@ export function descend(k: Kernel, state: GameState): ReportDraft {
 }
 
 /**
+ * 問掛點 netrun.descend_block：別的功能現在不讓這一趟往下一層的原因（第一個非空的；永晝園：這一層的帳沒結清）。可以往下是 null。
+ * 格子上的「往下一層」灰掉用它、往下一層本身（descendFrom；站在閘門上與事件的 net_descend 都走那裡）也問它。處理函式只讀，不改狀態。
+ */
+export function descendBlock(k: Kernel, state: GameState, run: NetRun): string | null {
+  for (const { result } of k.hooks.run('netrun.descend_block', { state, run: clone(run) })) {
+    if (typeof result === 'string' && result.trim()) return result
+  }
+  return null
+}
+
+/**
  * 往下一層的本體：不看站在哪裡、閘門開了沒（descend 先查過）。事件的「往下一層」（效果 net_descend，asked.ts）也走這裡：lead 是開頭那一句。
  * 報告一樣是 netrun.descend（別的功能看它記第幾層、加追蹤度、擋沒結清的帳）。最後一層丟 ActionBlocked。
  */
 export function descendFrom(k: Kernel, state: GameState, run: NetRun, lead = '穿過閘門，'): ReportDraft {
   if (isLast(run)) throw new ActionBlocked('這已經是最後一層了，沒有下一層。')
+  const hold = descendBlock(k, state, run)
+  if (hold) throw new ActionBlocked(hold)
   const nextId = run.layers[run.layer + 1]!
   const instance = state.maps.instances[run.map]!
   const def = instanceDef(k, instance).sheets.find((s) => s.id === nextId)

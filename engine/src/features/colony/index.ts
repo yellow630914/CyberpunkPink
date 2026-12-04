@@ -9,22 +9,22 @@
 //   內容  colony_rule（規則表，overridable，id: default：enter_sink、door_sink、open_zones；DEFAULT_COLONY_RULES）；net_site 多讀 colony（ready 查格式、地圖、入口、標記）
 //   狀態  state.ext.colony = { seq, visit?: { id, site, axis, map, from?, origin, since, go?, out? } }（只經由報告裡的 ext 變更寫）
 //   活動  colony（order 53；active ＝ 有 visit；start 的 setup：{ axis, back: 'deep' }；放行見 model.ts 的 COLONY_ALLOW）；潛入（dive）與深海（deep）進行中放行 commit:colony.、colony.start
-//   格子  usesOf（入口：回到海流、前往<固定子網>；園門：灰掉的「推門」）
+//   格子  usesOf（入口：回到海流、前往<固定子網>；園門：灰掉的「推門」）；peopleOn（渡口的流竄 AI：站 rogue_spot，role rogue，uses 搭話；M6-people 寅）
 //   掛鉤  report.before（netrun.enter 時人還站在群落：記下站在哪一格）、report.after（網內的一趟收掉了：放回那一格）
 //   條件  只用別人登記的：tendency_tag（有才問）、net_map 的 requires（任何已登記的種類）
 // 渡口（牆邊的群落，M6-wall-colony）：colony.wall: true 的 net_site（最多一筆、不寫 axis／doors／residents）；過牆（wreck）與深海三選一的「回渡口」（deep）走進來，都不查 enter_sink
 //   （setup { from: 'wall' | 'deep' }）。進來抽 colony_rule.wall_ais 位流竄 AI（居民，排除中間人）站在 rogue_spot；colony_rest 睡一覺、colony_stall 看看攤子；入口 E 潛入深海（launch deep { from: 'colony' }）與拔線。
-//   規則表多 wall_ais、rest_minutes；ferry.ts。
+//   規則表多 wall_ais、rest_minutes；ferry.ts。流竄 AI 是站在格子上的人（k.grid.peopleOn；dev/adr/0023 P13）：搭話收 at（標記 id），相鄰就能搭話；站在 rogue_spot 上不再從格子動作列。
 // 報告（kind netrun）：colony.enter、colony.leave、colony.go、colony.back、colony.rest、colony.talk、colony.stall、colony.dive、colony.unplug；
 //   觸發點 colony（範圍 rogue_ai）：where { axis, site }（渡口是 { site, wall: true, ais }）、colony_ai { site, rogue }、colony_stall { site }。
 // 不碰別的功能：deep 只經由活動名字 colony 與 launch；netrun 經由活動名字、setup 的格式與掛點；永晝園只問有沒有人定義它的內容種類。
 // 對外：colonyView、startDraft／enterBlock、leaveDraft／leaveBlock、routeDraft／routesOf、doorStatus、readColony、colonyRules。
 
 import type { ContentEntry, Feature, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, ContentError, NET_MAP_KINDS } from '../../core'
+import { ActionBlocked, ContentError, NET_MAP_KINDS, isNetMapKind } from '../../core'
 import { markFlag } from './common'
 import { doorStatus, doorZoneOf, hasEvergleam, mapOfColony, markersOf, rogueDoorOf, doorUses } from './doors'
-import { diveDraft, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
+import { diveDraft, ferryPeople, restDraft, stallDraft, talkDraft, unplugDraft } from './ferry'
 import type { ColonyDef } from './model'
 import {
   ACTIVITY, ACT_DEEP, ACT_DIVE, COLONY_ALLOW, MARK_REST, MARK_SPOT, MARK_STALL, OWNER, RULE_KIND, ROGUE_KIND, SITE_KIND, USES, ZONE_AXIS, colonyDefProblems, colonyRules, isText, isZone, ruleProblems, readVisit,
@@ -36,7 +36,7 @@ export type { ColonyView, DoorView, ResidentView } from './view'
 export { enterBlock, entranceUses, isEntrance, leaveBlock, leaveDraft, lackingOf, routeDraft, routesOf, startDraft } from './visit'
 export type { ColonySetup, RouteRow } from './visit'
 export {
-  NO_LEAVE, NO_SEA, NO_STALL, NO_WALL, SLEPT, UNPLUG_SPENT, diveBlock, diveDraft, drawAis, ferryBlock, ferryStart, ferryUses, isMiddleman, residentPool, restBlock, restDraft, spotsOf,
+  NO_LEAVE, NO_SEA, NO_STALL, NO_WALL, SLEPT, UNPLUG_SPENT, diveBlock, diveDraft, drawAis, ferryBlock, ferryPeople, ferryStart, ferryUses, isMiddleman, residentPool, restBlock, restDraft, spotsOf,
   stallBlock, stallDraft, stallResponds, talkDraft, unplugBlock, unplugDraft,
 } from './ferry'
 export { doorStatus, doorUses, doorZoneOf, hasEvergleam, mapOfColony, ownsTagOfAxis, pcSink, rogueDoorOf, rogueOfAxis, zonesAvailable } from './doors'
@@ -48,8 +48,11 @@ export {
 } from './model'
 export type { Axis as ColonyAxis, ColonyDef, ColonyRules, ColonySite, ColonyState, Visit as ColonyVisit, Zone as ColonyZone } from './model'
 
-/** 做一個格子上的項目（id 是 usesOf 列出來的）。不認得的 id 丟錯；灰掉的項目照原因丟 ActionBlocked。 */
-function useHere(k: Kernel, state: GameState, id: string): ReportDraft {
+/**
+ * 做一個格子上的項目（id 是 usesOf 列出來的，或站在格子上的人的 uses 列的）。不認得的 id 丟錯；灰掉的項目照原因丟 ActionBlocked。
+ * at 只有搭話（colony.talk）收：流竄 AI 的標記 id（presence 的 ref），相鄰就能搭話（dev/adr/0023 P13）；沒寫是現在站的這一格。
+ */
+function useHere(k: Kernel, state: GameState, id: string, at?: string): ReportDraft {
   const cut = id.indexOf(':')
   const kind = cut < 0 ? id : id.slice(0, cut)
   const arg = cut < 0 ? '' : id.slice(cut + 1)
@@ -58,7 +61,8 @@ function useHere(k: Kernel, state: GameState, id: string): ReportDraft {
   if (id === USES.unplug) return unplugDraft(k, state)
   if (id === USES.rest) return restDraft(k, state)
   if (id === USES.stall) return stallDraft(k, state)
-  if (kind === USES.talk && arg) return talkDraft(k, state, arg)
+  if (id === USES.talk) return talkDraft(k, state, undefined, at)
+  if (kind === USES.talk && arg) return talkDraft(k, state, arg, at) // 舊寫法 colony.talk:<流竄 AI 的 id>：站在那一格上
   if (kind === USES.route && arg) return routeDraft(k, state, arg)
   if (kind === USES.door && arg) {
     if (!isZone(arg)) throw new Error(`這裡沒有「${id}」可以做。`)
@@ -142,7 +146,7 @@ function mapProblems(k: Kernel, id: string, at: string, def: ColonyDef): string[
   return p
 }
 
-export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id: string): ReportDraft } = {
+export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id: string, at?: string): ReportDraft } = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
@@ -169,7 +173,11 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
     // 渡口的「潛入深海」：渡口關掉之後潛入還在，這一個 launch（deep.start）要放行（wreck 也放行；誰先登記都一樣）
     k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
 
-    k.grid.usesOf(OWNER, (ctx, marker) => [...entranceUses(k, ctx, marker), ...(readVisit(ctx.state)?.map === ctx.at.map ? doorUses(k, ctx.state, marker) : [])])
+    k.grid.usesOf(OWNER, (ctx, marker) => (!isNetMapKind(ctx.map.kind) ? [] : [...entranceUses(k, ctx, marker), ...(readVisit(ctx.state)?.map === ctx.at.map ? doorUses(k, ctx.state, marker) : [])]))
+
+    // 渡口的流竄 AI 是站在格子上的人（dev/adr/0023 P13、不變式 1350）：相鄰就能搭話；站在 rogue_spot 上不再從格子動作列。
+    // 深海、永晝園、沉船帶現在沒有具名的人：之後網內有具名的人，回答 k.grid.peopleOn（dev/adr/0023 P13）。
+    k.grid.peopleOn(OWNER, (ctx) => (!isNetMapKind(ctx.map.kind) ? [] : ferryPeople(k, ctx)))
 
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
@@ -180,7 +188,7 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
     if (problems.length) throw new ContentError(problems)
   },
 
-  useHere(k, state, id) {
-    return useHere(k, state, id)
+  useHere(k, state, id, at) {
+    return useHere(k, state, id, at)
   },
 }

@@ -10,8 +10,8 @@
 //   效果  evergleam_sediment（ai: false，只有內建的來源收）：站的這一格擲一份沉積（區的檔案庫表只有這一列）
 //   狀態  state.ext.evergleam：形狀見 model.ts；地圖實例的 ext 多 no_live: true、taint: true（資料慣例：live 與 netcombat 讀）
 //   放行  netrun、colony、deep、dive 進行中放行 commit:evergleam.
-//   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人）、netrun.finish_request（出口鈴、打贏接待員收掉這一趟）、netrun.round（湯屋每 3 個探索回合）、netrun.close（戰敗丟東西 d6 1～4）；
-//         report.before（記地圖、帳擋下往下一層、湯屋短休回滿、歡迎回來廳開戰前補生命）、report.after（evergleam.layer、evergleam.end、evergleam.close）、activity.end（netrun 收掉、戰敗被接受）、
+//   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人）、netrun.finish_request（出口鈴、打贏接待員收掉這一趟）、netrun.round（湯屋每 3 個探索回合）、netrun.close（戰敗丟東西 d6 1～4）、netrun.descend_block（帳沒結清不能往下一層）；
+//         report.before（記地圖、湯屋短休回滿、歡迎回來廳開戰前補生命）、report.after（evergleam.layer、evergleam.end、evergleam.close）、activity.end（netrun 收掉、戰敗被接受）、
 //         k.battle.on('battle.start' | 'round.start' | 'attack.after')、k.battle.modifier（hit、load_taken_pct、ai_target_pct）、k.battle.onEnd、k.grid.usesOf（園門、出口鈴、休息室、閘門）
 //   衍生數值  net_load_decay：湯屋這一層（不在戰鬥裡）一律 0（探索回合不消退感載；戰鬥裡照常，battle.start 把單位的消退量抄回真正的值）
 //   條件  不登記
@@ -26,7 +26,7 @@ import {
   ACT_COLONY, ACT_DEEP, ACT_DIVE, ACT_NETRUN, ENEMY_KIND, ITEM_KIND, OWNER, RULE_KIND, SEDIMENT_EFFECT, ZONE_KIND, evRules, readEvergleam, ruleProblems, zoneAtLayer, zoneOf, zoneProblems,
 } from './model'
 import { registerSediment } from './sediment'
-import { afterReport, beforeReport, closeLoss, finishRequest, onActivityEnd, roundSink, usesOf, useHere } from './trip'
+import { afterReport, beforeReport, closeLoss, descendHold, finishRequest, onActivityEnd, roundSink, usesOf, useHere } from './trip'
 import { layerNow } from './view'
 
 export { evergleamView, stayLine, zoneLine } from './view'
@@ -66,6 +66,7 @@ export const evergleamFeature: Feature & { useHere(k: Kernel, state: GameState, 
     const on = k.hooks.on.bind(k.hooks) as unknown as AnyHook
     on('netrun.foe_ref', OWNER, ((p: Parameters<typeof foeRefOf>[1]) => foeRefOf(k, p)) as never)
     on('netrun.finish_request', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof finishRequest>[1] }) => finishRequest(state, run)) as never)
+    on('netrun.descend_block', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof descendHold>[1] }) => descendHold(state, run)) as never)
     on('netrun.round', OWNER, (({ state, run }: { state: GameState; run: Parameters<typeof roundSink>[2] }) => roundSink(k, state, run)) as never)
     on('netrun.close', OWNER, ((p: Parameters<typeof closeLoss>[1]) => closeLoss(k, p)) as never)
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => onActivityEnd(k, state, kind, origin, outcome))

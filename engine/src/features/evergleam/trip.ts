@@ -3,7 +3,7 @@
 // 一趟由 state.ext.evergleam.run 表示。進園開一次 netrun（活動 netrun，origin.by 是 evergleam，origin.ext.evergleam 帶這一趟的 id 與 [園區 A, 園區 B]：遭遇、戰鬥、收尾都認它）。
 // 四層就是 netrun 的四層（前庭、園區 A、園區 B、原點）；netrun 本身的東西（圖、遭遇、檔案庫、閘門、拔線與 lock、安全點的位置）都是它的；這個功能補：
 //   進園        報告 evergleam.enter：記 run、launch netrun；netrun.enter 那份報告（report.before）給地圖實例記 no_live 與 taint
-//   往下一層    netrun.descend（report.before）：帳沒結清擋下；記第幾層、層主的標籤、這一層探索回合的起點
+//   往下一層    netrun.descend（report.before）：記第幾層、層主的標籤、這一層探索回合的起點
 //   帳          歡迎回來廳這一層拿到的每一件沉積一筆帳（run.toll）：在閘門那一格逐筆結清（evergleam.toll:item 交出那一件、evergleam.toll:sink 沉溺 +N）
 //   湯屋        短休生命回滿（netrun.use rest 的那份報告 report.before 補）、每 3 個探索回合沉溺 +1（netrun.round）、探索回合不消退感載（衍生數值 net_load_decay，index.ts）
 //   開戰        歡迎回來廳：發起戰鬥的那份報告 report.before 補全隊生命 +10%（戰鬥裡內海的單位沒有生命值）；其餘在 battle.ts
@@ -263,9 +263,19 @@ function healChanges(k: Kernel, state: GameState, pct?: number): Change[] {
 }
 
 /**
+ * 掛點 netrun.descend_block（netrun 宣告；M6-people 寅）：這一層的帳沒結清不能往下一層（CYBERSPACE 8.9）。只管這個功能自己開的那一趟（origin 是永晝園、ref 是這一次的 id）。
+ * 取代原本在 report.before 丟 TOLL_BLOCK：格子上的「往下一層」現在直接灰掉並寫這句，不必按下去才知道。
+ */
+export function descendHold(state: GameState, netRun: { origin?: { by?: unknown; ref?: unknown } }): string | null {
+  const ev = readEvergleam(state).run
+  if (!ev || netRun.origin?.by !== OWNER || netRun.origin.ref !== ev.id) return null
+  return ev.toll?.length ? TOLL_BLOCK : null
+}
+
+/**
  * 掛點 report.before：
  *   netrun.enter（這一趟開的）：記地圖與 netrun 的 id；地圖實例的 ext 補 no_live、taint（資料慣例：live 與 netcombat 讀）。
- *   netrun.descend（這一趟開的）：帳沒結清擋下；記第幾層、層主的標籤、這一層探索回合的起點。
+ *   netrun.descend（這一趟開的）：記第幾層、層主的標籤、這一層探索回合的起點。
  *   netrun.use 的休息（湯屋）：生命回滿。
  *   發起戰鬥的那份報告（歡迎回來廳）：全隊生命 +10%（上限內）。
  */
@@ -285,7 +295,6 @@ export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): {
     return { changes: out, lines }
   }
   if (draft.action === 'netrun.descend' && mine && typeof nv!.layer === 'number') {
-    if (run.toll?.length) throw new ActionBlocked(TOLL_BLOCK)
     const layer = (nv!.layer as number) + 1
     const net = run.map ? netOf(state, run.map) : null
     const lord = net ? placedLord(k, net, net.sheets[nv!.layer as number] ?? '') : null

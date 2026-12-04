@@ -276,14 +276,15 @@ describe('擺放的檢查（DOWNTIME 7.4「擺得下才放得下」）', () => {
     expect(placeCheck(g.k, g.state, { item: 'plant', x: 2, y: 2 }).ok).toBe(true)
   })
 
-  it('沒有住處、住處沒有版面', () => {
+  it('沒有住處；住處沒有寫版面時用內建的版面（M6-people 丑 7）', () => {
     const h = make()
     give(h, 'plant')
     expect(placeCheck(h.k, h.state, { item: 'plant', x: 2, y: 2 })).toEqual({ ok: false, reason: '你沒有可以擺設的住處。' })
     const w = make({ pack: packOf((c) => { c.residence!.push({ id: 'r_bare', name: '沒畫版面的房間', district: 'd_hive', block: 'b_hive', level: 1, rent: 10 }) }) })
     w.commit(rentDraft(w.k, w.state, 'r_bare'))
     give(w, 'plant')
-    expect(placeCheck(w.k, w.state, { item: 'plant', x: 2, y: 2 })).toEqual({ ok: false, reason: '沒畫版面的房間這一級沒有畫好的版面，不能擺設。' })
+    // 原本是「這一級沒有畫好的版面，不能擺設」；每個住處每一級都有版面之後，用內建的一級版面（home_default_l1）擺得下
+    expect(placeCheck(w.k, w.state, { item: 'plant', x: 2, y: 2 })).toMatchObject({ ok: true, room: 'm', sheet: 'main' })
   })
 })
 
@@ -811,12 +812,13 @@ describe('儲物（DOWNTIME 7.7、V49）', () => {
     expect(hereUses(g.k, g.state)).toContainEqual({ id: 'stash', furniture: null, item: null, name: '暗格' })
   })
 
-  it('零級的地方沒有儲物（沒有版面、沒有家具）', () => {
+  it('零級的地方沒有儲物（沒有家具；版面是內建的 0 級單間，M6-people 丑 7）', () => {
     const w = make({ pack: packOf((c) => { c.residence!.push({ id: 'r_cap', name: '膠囊', district: 'd_hive', block: 'b_hive', level: 0, rent: 10 }) }) })
     w.commit(rentDraft(w.k, w.state, 'r_cap'))
     expect(stashView(w.k, w.state)).toMatchObject({ boxes: [], kinds: 0, safe: 0, has_safe: false })
     give(w, 'box')
-    expect(placeCheck(w.k, w.state, { item: 'box', x: 1, y: 1 })).toEqual({ ok: false, reason: '膠囊這一級沒有畫好的版面，不能擺設。' })
+    // 原本是「這一級沒有畫好的版面，不能擺設」；0 級用內建的 7×5 單間（home_default_l0），擺得下
+    expect(placeCheck(w.k, w.state, { item: 'box', x: 1, y: 1 })).toMatchObject({ ok: true, room: 'm' })
   })
 })
 

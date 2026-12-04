@@ -1,11 +1,11 @@
 // L6 功能 transit：車上的乘客（dev/adr/0023 P11；dev/work/M6-people.md 丑 4；DISTRICTS 1.2.1）。
 // 乘客不是 transit 的資料：transit 宣告掛點 transit.passengers（問「這一站、這個時段、這幾區，車上有誰」），誰回答由別的功能決定（npcs 回答出沒在這幾區街上的人）；
-// 沒有人回答就沒有乘客。人數的上限照時段（transit_rule.passengers 的 peak／day／night）。
+// 沒有人回答就沒有乘客；回答的比上限多時，transit 用雜湊挑 count 位（同一站同一批、換站換一批）。人數的上限照時段（transit_rule.passengers 的 peak／day／night）。
 // 站哪一格由 transit 用 pickCell 在車廂的 standCells 裡挑（['transit/cell', 這一趟, 這一站, 乘客 id]）：同一站同一批、同一格；每坐一站換一批；月台與車廂用同一批。
 // 位置是推導的，不存檔（P1）。
 
 import type { GameState, Kernel, Presence } from '../../core'
-import { isRecord, isRideMapKind, pickCell, standCells } from '../../core'
+import { hash32, isRecord, isRideMapKind, pickCell, standCells } from '../../core'
 import { OWNER, blockInfo, lineEntry, periodAt, transitOf, transitRules } from './model'
 import { rideOwner } from './trip'
 
@@ -42,19 +42,21 @@ export function passengersOf(k: Pick<Kernel, 'content' | 'hooks' | 'timeRules'>,
   add(line.stops[trip.at]?.block)
   add(line.stops.find((s) => s.id === trip.from)?.block)
   add(trip.dest !== null ? line.stops.find((s) => s.id === trip.dest)?.block : undefined)
-  const out: Passenger[] = []
+  const all: Passenger[] = []
   const seen = new Set<string>()
   for (const { result } of k.hooks.run('transit.passengers', { state, line: line.id, trip: trip.id, stop: trip.at, districts, count })) {
     const list = result as unknown
     if (!Array.isArray(list)) continue
     for (const p of list) {
-      if (out.length >= count) return out
       if (!isRecord(p) || typeof p.id !== 'string' || !p.id.trim() || seen.has(p.id)) continue
       seen.add(p.id)
-      out.push({ id: p.id, name: typeof p.name === 'string' && p.name.trim() ? p.name : p.id })
+      all.push({ id: p.id, name: typeof p.name === 'string' && p.name.trim() ? p.name : p.id })
     }
   }
-  return out
+  if (all.length <= count) return all
+  // 回答者給的比人數上限多：用「存檔種子＋這一趟＋這一站＋那個人」取雜湊最小的前 count 位（同一站同一批，下一站換一批；暫定）
+  const rank = (id: string): number => hash32(state.rng.seed, 'transit/pick', trip.id, trip.at, id)
+  return all.map((p) => ({ p, h: rank(p.id) })).sort((a, b) => a.h - b.h || (a.p.id < b.p.id ? -1 : 1)).slice(0, count).map((x) => x.p)
 }
 
 /** 註冊 k.grid.peopleOn：只回答這一趟自己開的車廂與月台（月台與車廂同一批）。 */

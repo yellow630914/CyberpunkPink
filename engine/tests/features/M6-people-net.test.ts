@@ -1,6 +1,6 @@
 // 給下游的驗收測試（寫好、現在會失敗）：dev/work/M6-people.md 寅組（cpp-feature）。網內的人節點與渡口的流竄 AI 是站在格子上的人：相鄰才能做、
 // 站在標記上不再從格子動作列；匿名的人與流竄 AI 不在 npcsHere 裡。規格：dev/adr/0023 P13；不變式 1350（寅組寫）。
-// 做完之後搬到 tests/features/M6-people-net.test.ts。
+// （寅組做完，已從 tests/pending 搬到 tests/features。）
 //
 // 測試世界：
 //   子網的人節點  測試自帶的最小一份（照 M3-netrun-nodes 的寫法）：11 × 9 的生成子網、一層一個人節點（區的 person: [1, 1]）；主角會交涉、有主控（快駭）。
@@ -104,6 +104,20 @@ describe('寅 1、2：子網的人節點是一個站在格子上的人', () => {
     g.commit(useNode(g.k, g.state, 'talk', person.id))
     expect(netExt(g.state, readRun(g.state)!.map)!.keys).toEqual([`${sheet}/${person.id}`])
     expect(personOf(g, pid(sheet, person))!.uses!.map((u) => u.block)).toEqual(['他已經給過憑證了。', '他已經給過憑證了。'])
+  })
+
+  it('寅 2：斜角相鄰也算相鄰（切比雪夫 1）：uses 沒有被核心換成原因；站在斜角上 useNode 帶標記 id 不被擋在距離上', () => {
+    const { g, person, sheet } = dive()
+    const sh = gridHere(g.k, g.state)!.sheet
+    let diag: [number, number] | null = null
+    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const c: [number, number] = [person.at[0] + dx, person.at[1] + dy]
+      if (sh.inBounds(c[0], c[1]) && sh.walkable(c[0], c[1])) diag = c
+    }
+    if (!diag) throw new Error("種子 5 的人節點斜角沒有走得上去的格子：換種子或改這條測試")
+    standOn(g, diag[0], diag[1])
+    expect(personOf(g, pid(sheet, person))).toMatchObject({ near: true, dist: 1 })
+    expect(() => useNode(g.k, g.state, 'talk', person.id)).not.toThrow(ActionBlocked)
   })
 
   it('寅 2：站在節點上：格子動作（nodeUses）不再列交涉與快駭；gridPeople 有他而且 near', () => {

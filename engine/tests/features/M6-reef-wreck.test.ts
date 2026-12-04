@@ -243,12 +243,13 @@ const hard = (ev: EvKey, more: Rec = {}): ContentPack => reefPack({ reach: { wal
 // ===================================================================================================================
 
 describe('規則表 reef_rule、wreck_rule', () => {
-  it('預設值過格式檢查：貼牆 3 段、DC 16、船 IV～V、追蹤度起點 40；d6 六列；回程 −2、大件 +2、協助 2、三天', () => {
+  it('預設值過格式檢查：貼牆 3 段、DC 16、船 IV～V、追蹤度起點 40；d6 六列；回程 −2、協助 2、三天（沒有大件的 DC 加減）', () => {
     expect(reefRuleProblems(DEFAULT_REEF as never)).toEqual([])
     expect(wreckRuleProblems(DEFAULT_WRECK as never)).toEqual([])
     expect(DEFAULT_REEF.reach.wall).toEqual({ legs: 3, dc: 16, grade: [4, 5], trace: 40 })
     expect(DEFAULT_REEF.events).toHaveLength(6)
-    expect([DEFAULT_REEF.back_dc, DEFAULT_REEF.big_dc, DEFAULT_REEF.assist, DEFAULT_REEF.chart_days]).toEqual([-2, 2, 2, 3])
+    expect([DEFAULT_REEF.back_dc, DEFAULT_REEF.assist, DEFAULT_REEF.chart_days]).toEqual([-2, 2, 3])
+    expect('big_dc' in DEFAULT_REEF).toBe(false)
     expect(DEFAULT_WRECK.wall).toEqual({ sink_min: 50, floor: 10, faction: 'netvigil' })
     expect(DEFAULT_WRECK.trace.descend).toBe(15)
     expect(DEFAULT_WRECK.region).toMatchObject({ map_kind: 'wreck', size: [11, 9], pressure: 'trace', pursuit: false })
@@ -956,7 +957,7 @@ describe('大件的東西（W60；M6 收尾修正批・丁：大件不限制，�
     expect(w(g).passage!.back).toBe(true)
   })
 
-  it('回程的 DC：一律 14（16 − 2），身上有沒有大件都一樣（big_dc 不再讀）', () => {
+  it('回程的 DC：一律 14（16 − 2），身上有沒有大件都一樣（big_dc 已拿掉）', () => {
     const { game: probe } = setup()
     const p = { id: 'x', back: true, legs: 3, leg: 0, grade: 4 }
     expect(legDc(probe.k, probe.state, p)).toBe(14)

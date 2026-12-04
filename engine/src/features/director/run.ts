@@ -20,7 +20,7 @@
 
 import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, rollCheck, tagsAllowed, attachActivityEnd,
+  ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, joinSentences, rollCheck, tagsAllowed, attachActivityEnd,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
@@ -50,8 +50,9 @@ declare module '../../core' {
     /**
      * 事件開的時候，對每個 cast 問一次：這個登場角色是誰。回傳角色的 id 與要先套的變更（例：新生成的人的 actor.add）；沒有人回答的用臨時角色。
      * spec 是那一筆 cast 去掉 role 的樣子（{ npc? } 指定的固定 NPC、{ known? } 主角認識的人、{ gen? } 依當下的區新生成的人）。
+     * tokens 是這件事的觸發點帶來的代號（setup.tokens；{ trigger: 'with' } 的登場角色讀它）；事件不是從帶代號的觸發點來的、或不是導演開的（簾後館）沒有這個欄位。
      */
-    'director.cast': [{ state: GameState; event: string; role: string; spec: Record<string, unknown> }, { actor: string; changes?: Change[] } | void]
+    'director.cast': [{ state: GameState; event: string; role: string; spec: Record<string, unknown>; tokens?: Record<string, string> }, { actor: string; changes?: Change[] } | void]
     /**
      * 事件的 fight 指示要開戰時，問一次：這一場在現在的地方怎麼開（dev/adr/0022 F5）。預設是現實戰（mode: 'meat'、我方是隊上的人、敵方是事件寫的、遮蔽照事件）。
      * 人在網內（潛入、固定子網、永晝園）時 netrun 回答 mode: 'net' 與 origin.ext.net；回傳的 setup 照回答的順序疊在預設上：頂層的鍵整個換掉，
@@ -303,13 +304,13 @@ function tempActor(k: Pick<Kernel, 'content'>, uid: number, role: string, spec: 
 }
 
 /** 對每個 cast 問 director.cast，沒有人答的（或答的人查不到）用臨時角色。 */
-function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, uid: number): { cast: Record<string, string>; changes: Change[] } {
+function resolveCast(k: Kernel, state: GameState, entry: EventBodyFields, uid: number, tokens: Record<string, string> | undefined): { cast: Record<string, string>; changes: Change[] } {
   const cast: Record<string, string> = {}
   const changes: Change[] = []
   for (const c of entry.cast ?? []) {
     const { role, ...spec } = c as unknown as Record<string, unknown> & { role: string }
     let found: { actor: string; changes: Change[] } | null = null
-    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(spec) })) {
+    for (const { result } of k.hooks.run('director.cast', { state, event: entry.id, role, spec: clone(spec), ...(tokens ? { tokens: clone(tokens) } : {}) })) {
       const r = result as { actor?: unknown; changes?: Change[] }
       const made = (r.changes ?? []).some((ch) => ch.op === 'actor.add' && isRecord(ch.actor) && ch.actor.id === r.actor)
       if (typeof r.actor === 'string' && (state.actors[r.actor] || made)) {
@@ -374,8 +375,8 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
   const body = resolveBody(entry, typeof s.version === 'string' ? s.version : 'default')
   if (typeof body === 'string') return refuse(`事件 ${entry.id} 的內文解不開：${body}。`)
   const uid = state.seq.uid + 1
-  const { cast, changes } = resolveCast(k, state, entry, uid)
   const tokens = readTokens(s.tokens)
+  const { cast, changes } = resolveCast(k, state, entry, uid, tokens)
   const open: OpenEvent = {
     id: `ev${uid}`, event: entry.id, ...(inline ? { inline } : {}), version: body.version, stage: 0, cast, origin: clone(origin), ...(chained ? { chained: true } : {}), ...(tokens ? { tokens } : {}),
   }
@@ -481,7 +482,7 @@ function closeDraft(k: Kernel, state: GameState, l: Loaded, base: CloseBase, fin
     kind: 'event', action: 'event.close', location: clone(state.location), ...(base.actor ? { actor: base.actor } : {}), party: [],
     timeline: base.timeline,
     changes: [...base.changes, openChange(base.after ?? state, null), ...end.changes],
-    outcome: { result: fin.degree ?? fin.option, summary: [base.summary, ...end.lines.map((x) => `${x}。`)].join('') },
+    outcome: { result: fin.degree ?? fin.option, summary: joinSentences([base.summary, ...end.lines]) },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...(l.entry.adult === true || (base.launch ?? []).some((x) => x.kind === 'scene') ? { adult: true } : {}),
   }
@@ -540,7 +541,7 @@ export function chooseOption(k: Kernel, state: GameState, id: string): ReportDra
   const timeline: TimelineBeat[] = [{ layer: 'meat', ...(who ? { actor: who } : {}), text: o.text, tag: 'event.choose', data: { event: l.open.event, option: o.id, stage: l.open.stage } }]
   if (roll) timeline.push({ layer: 'meat', ...(roller ? { actor: roller } : {}), text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'event.roll', data: { event: l.open.event, option: o.id, degree: roll.degree } })
   const summary = `${o.text}${roll ? `（${DEGREE_NAME[roll.degree]}）` : ''}`
-  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: `${summary}。${lines.map((x) => `${x}。`).join('')}`, ...(who ? { actor: who } : {}), launch, ...(after ? { after } : {}) }
+  const base = { timeline, changes: [...res.changes, ...(roll ? [{ op: 'rng', advance: 1 } as Change] : [])], lines, summary: joinSentences([summary, ...lines]), ...(who ? { actor: who } : {}), launch, ...(after ? { after } : {}) }
 
   if (closing) {
     return closeDraft(k, state, l, base, { option: o.id, degree, flags: [...(o.flags ?? [])] })

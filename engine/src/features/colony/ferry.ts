@@ -8,8 +8,8 @@
 //   離開    只有潛入深海與拔線；沒有「回到海流」
 // 全部是純函式：讀狀態、回傳報告草稿。不 import 別的功能：深海只用活動名字 deep 與 launch；事件只讀內容種類 event 的格式；拔線的數字讀區（net_region）的 sink.unplug。
 
-import type { ActorId, Change, ContentEntry, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, attachActivityEnd, clone, closeMap, deriveRng, endActivity, isRecord, openMap, rollCheck, sinkUpChanges, tagsAllowed, toMinutes } from '../../core'
+import type { ActorId, Change, ContentEntry, GameState, GridCtx, GridSheetCtx, GridUse, Kernel, MarkerDef, Origin, Presence, ReportDraft, TimelineBeat } from '../../core'
+import { ActionBlocked, DEGREE_NAME, NEAR_RANGE, attachActivityEnd, chebyshev, clone, closeMap, deriveRng, endActivity, farUseBlock, isRecord, openMap, rollCheck, sinkUpChanges, tagsAllowed, toMinutes } from '../../core'
 import { draftOf, isEntrance, markFlag, standing } from './common'
 import type { Standing } from './common'
 import { markersOf, mapOfColony } from './doors'
@@ -97,10 +97,10 @@ export function spotsOf(k: Pick<Kernel, 'content'>, site: ColonySite): Array<{ m
   return map ? markersOf(map).filter((m) => markFlag(m.marker, MARK_SPOT)) : []
 }
 
-/** 站的這一格上的流竄 AI（沒有 rogue_spot 或這個位子沒有人是 null）。 */
-function aiHere(k: Kernel, st: Standing): string | null {
-  if (!markFlag(st.marker, MARK_SPOT)) return null
-  const i = spotsOf(k, st.site).findIndex((s) => s.marker.id === st.marker!.id && s.sheet === st.ctx.at.sheet)
+/** 這一格 rogue_spot 上的流竄 AI（不是 rogue_spot 或這個位子沒有人是 null）。marker 在現在站的這一張圖上。 */
+function aiAt(k: Kernel, st: Standing, marker: MarkerDef | undefined): string | null {
+  if (!markFlag(marker, MARK_SPOT)) return null
+  const i = spotsOf(k, st.site).findIndex((s) => s.marker.id === marker!.id && s.sheet === st.ctx.at.sheet)
   return i >= 0 ? (st.visit.ais?.[i] ?? null) : null
 }
 
@@ -116,13 +116,19 @@ function ferryStanding(k: Kernel, state: GameState): Standing {
 
 // ---- 搭話 ----
 
-/** 搭話（報告 colony.talk）：發觸發點 colony_ai { site, rogue }，由那位的任務線與事件回答；渡口自己不寫對話。 */
-export function talkDraft(k: Kernel, state: GameState, rogue: string): ReportDraft {
+/**
+ * 搭話（報告 colony.talk）：發觸發點 colony_ai { site, rogue }，由那位的任務線與事件回答；渡口自己不寫對話。
+ * 流竄 AI 是站在格子上的人（k.grid.peopleOn；dev/adr/0023 P13、不變式 1350）：at 是 rogue_spot 的標記 id，相鄰（切比雪夫 ≤ NEAR_RANGE，含斜角與同一格）就能搭話，
+ * 兩格外丟核心給不在旁邊的人的那句原因；沒寫 at 是現在站的這一格。rogue 有寫（舊的 `colony.talk:<id>` 寫法）時要和那一格的人對得上。
+ */
+export function talkDraft(k: Kernel, state: GameState, rogue?: string, at?: string): ReportDraft {
   const st = ferryStanding(k, state)
-  const here = aiHere(k, st)
-  if (!here || here !== rogue) throw new ActionBlocked('這裡沒有人可以搭話。')
-  const summary = `你走向${rogueName(k, rogue)}，搭了話。`
-  return draftOf(state, ACTIONS.talk, 'talk', summary, [], { triggers: [{ point: TRIGGER_AI, where: { site: st.site.id, rogue } }] })
+  const spot = at === undefined ? st.marker : st.ctx.sheet.marker(at)
+  const here = aiAt(k, st, spot)
+  if (!here || (rogue !== undefined && here !== rogue)) throw new ActionBlocked('這裡沒有人可以搭話。')
+  if (chebyshev(spot!.at, [st.ctx.at.x, st.ctx.at.y]) > NEAR_RANGE) throw new ActionBlocked(farUseBlock(rogueName(k, here)))
+  const summary = `你走向${rogueName(k, rogue ?? here)}，搭了話。`
+  return draftOf(state, ACTIONS.talk, 'talk', summary, [], { triggers: [{ point: TRIGGER_AI, where: { site: st.site.id, rogue: here } }] })
 }
 
 // ---- 長休格 ----
@@ -291,7 +297,7 @@ export function unplugDraft(k: Kernel, state: GameState): ReportDraft {
 
 // ---- 格子上列的項目 ----
 
-/** 站在渡口的這一格列的項目（渡口以外的群落回空的）：入口的潛入深海與拔線、流竄 AI 的搭話、長休格的睡一覺、攤子的看看攤子。 */
+/** 站在渡口的這一格列的項目（渡口以外的群落回空的）：入口的潛入深海與拔線、長休格的睡一覺、攤子的看看攤子。流竄 AI 的搭話不從這裡列：他是站在格子上的人（ferryPeople）。 */
 export function ferryUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[] {
   const st = standing(k, ctx.state)
   if (!st || !st.visit.wall || st.ctx.at.map !== ctx.at.map) return []
@@ -300,9 +306,24 @@ export function ferryUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[]
     out.push({ id: USES.dive, name: '潛入深海', block: diveBlock(k, ctx.state) })
     out.push({ id: USES.unplug, name: '拔線', block: unplugBlock(ctx.state) })
   }
-  const rogue = aiHere(k, st)
-  if (rogue) out.push({ id: `${USES.talk}:${rogue}`, name: '搭話', block: ctx.state.battle ? BUSY : null })
   if (markFlag(marker, MARK_REST)) out.push({ id: USES.rest, name: '睡一覺', block: restBlock(ctx.state) })
   if (markFlag(marker, MARK_STALL)) out.push({ id: USES.stall, name: '看看攤子', block: stallBlock(k, ctx.state, st.site.id) })
+  return out
+}
+
+/**
+ * 渡口這一張圖上站著的流竄 AI（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1350）：第 i 位站第 i 個 rogue_spot，
+ * 回 { id 流竄 AI 的 id、name、at 那個標記的格子、role rogue、ref 標記 id、uses 搭話 }。名單比格子少時多的格子沒有人。
+ * 居民的門（rogue_door）不動（敲門由 quest 回答）；渡口以外的群落沒有站在格子上的流竄 AI。
+ */
+export function ferryPeople(k: Kernel, ctx: GridSheetCtx): Presence[] {
+  const st = standing(k, ctx.state)
+  if (!st || !st.visit.wall) return []
+  const out: Presence[] = []
+  spotsOf(k, st.site).forEach((s, i) => {
+    const rogue = st.visit.ais?.[i]
+    if (!rogue || s.sheet !== ctx.at.sheet) return
+    out.push({ id: rogue, name: rogueName(k, rogue), at: [s.marker.at[0], s.marker.at[1]], role: 'rogue', ref: s.marker.id, uses: [{ id: USES.talk, name: '搭話', block: ctx.state.battle ? BUSY : null }] })
+  })
   return out
 }

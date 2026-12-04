@@ -32,18 +32,6 @@ export function tokensOf(where: unknown): Tokens | undefined {
   return Object.keys(out).length > 0 ? out : undefined
 }
 
-/**
- * 登場角色 { trigger: 'with' } 要看這一次放行的觸發點帶的代號（打工帶的夥伴在 where.with）。事件視窗是同步開起來的，
- * 放行的那一刻把代號記在這裡、開完還原；director.cast 的回答（index.ts）讀它。掛點 director.cast 的 payload 之後若直接帶 tokens（run.ts），優先用那個。
- */
-let casting: Tokens | undefined
-export function withCastTokens<T>(tokens: Tokens | undefined, fn: () => T): T {
-  const before = casting
-  casting = tokens
-  try { return fn() } finally { casting = before }
-}
-export const castTokens = (): Tokens | undefined => casting
-
 /** 存檔裡的代號（排隊、開著的事件）讀回來：形狀不對當沒有。 */
 export const readTokens = (raw: unknown): Tokens | undefined => (isRecord(raw) ? tokensOf(raw) : undefined)
 

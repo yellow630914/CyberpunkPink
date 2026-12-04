@@ -461,7 +461,8 @@ describe('sleepOptions 與站在設施上能做的事', () => {
     const g = make()
     rentHome(g)
     stand(g, 'b_hive', 'F1')
-    expect(g.gridView()!.here.uses).toEqual([{ id: 'rest.sleep', name: '睡一覺', block: null }, { id: 'rest.breath', name: '喘口氣', block: null }])
+    // M6-people 丑 7：每個住處都有版面（這個測試世界沒寫的用內建的），站在自己住處的設施上多一項「回家」排在最前面
+    expect(g.gridView()!.here.uses).toEqual([{ id: 'home.enter', name: '回家', block: null }, { id: 'rest.sleep', name: '睡一覺', block: null }, { id: 'rest.breath', name: '喘口氣', block: null }])
     stand(g, 'b_hive', 'F3')
     expect(g.gridView()!.here.uses).toEqual([])
     stand(g, 'b_yard', 'F1')
@@ -485,7 +486,7 @@ describe('sleepOptions 與站在設施上能做的事', () => {
     rentHome(g)
     stand(g, 'b_hive', 'F1')
     g.commit(sleepDraft(g.k, g.state))
-    const uses = g.gridView()!.here.uses
+    const uses = g.gridView()!.here.uses.filter((u) => u.id !== 'home.enter') // M6-people 丑 7：多一項「回家」
     expect(uses[0]).toMatchObject({ id: 'rest.sleep', block: expect.stringContaining('16 小時') })
     expect(uses[1]).toEqual({ id: 'rest.breath', name: '喘口氣', block: null })
   })
@@ -641,7 +642,7 @@ describe('房租在每週帳單裡', () => {
     // 人就站在自己家門口：預設睡的地方被擋；指定住處也被擋；露宿可以
     expect(reasonOf(() => sleepDraft(g.k, g.state))).toContain('門鎖')
     expect(reasonOf(() => sleepDraft(g.k, g.state, { spot: 'home' }))).toContain('門鎖')
-    expect(g.gridView()!.here.uses[0]).toMatchObject({ id: 'rest.sleep', block: expect.stringContaining('門鎖') })
+    expect(g.gridView()!.here.uses.find((u) => u.id === 'rest.sleep')).toMatchObject({ id: 'rest.sleep', block: expect.stringContaining('門鎖') }) // M6-people 丑 7：第一項是「回家」（也灰著），改用 find
     expect(test(g, { kind: 'at_home' })).toBe(true)
     // 付清：下一個週一付得出房租，門鎖開、欠繳歸零
     g.state.money.cred = 500

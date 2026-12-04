@@ -706,3 +706,53 @@ describe('director.pool：別的功能交給導演的合成候選', () => {
     expect(violations).toEqual([])
   })
 })
+
+// ===================================================================================================================
+// director.cast 帶觸發點的代號（M6-people 寅；不變式 1354）、事件的收尾句串法（B115）
+// ===================================================================================================================
+
+describe('director.cast 的 payload 帶 tokens；事件的結果句用 joinSentences', () => {
+  const SCOPES = [{ id: 'street', triggers: { enter_block: 0 }, cooldown_hours: 0, repeat_days: 0, lost: 'drop' }]
+  const seen: Array<Record<string, string> | undefined> = []
+  const recorder: Feature = {
+    id: 'cast_recorder',
+    install(k) {
+      k.hooks.on('director.cast', 'cast_recorder', ({ tokens }) => {
+        seen.push(tokens)
+      })
+    },
+  }
+  const make = () =>
+    makeGame({
+      features: [directorFeature, eventRunFeature, recorder],
+      content: [{
+        id: 'cast_tokens', content: {
+          event_scope: SCOPES,
+          event: [{
+            id: 'ev_with', scope: 'street', triggers: ['enter_block'], text: '有人同行。', cast: [{ role: 'a', trigger: 'with' }],
+            options: [{ id: 'o1', text: '好！', outcomes: { any: [] } }],
+          }],
+        } as unknown as ContentPack['content'],
+      }],
+      seed: 7, pc: {}, patch: { time: START },
+    }).game
+
+  it('事件開起來時，每個 cast 問 director.cast 都帶這件事的 setup.tokens（不靠暫存）；沒有代號就沒有這個欄位', () => {
+    seen.length = 0
+    const g = make()
+    g.launch('event', { event: 'ev_with', tokens: { with: 'npc_x' } }, { by: 'test', ref: 'x1' })
+    expect(seen).toEqual([{ with: 'npc_x' }])
+    seen.length = 0
+    const h = make()
+    h.launch('event', { event: 'ev_with' }, { by: 'test', ref: 'x2' })
+    expect(seen).toEqual([undefined])
+  })
+
+  it('結算的白話：選項句與結果句用 joinSentences 相接，已經有句尾符號的不再加句號', () => {
+    const g = make()
+    g.launch('event', { event: 'ev_with' }, { by: 'test', ref: 'x3' })
+    const rs = g.commit(chooseOption(g.k, g.state, 'o1'))
+    const close = rs.find((r) => r.action === 'event.close')!
+    expect(close.outcome.summary).not.toMatch(/！。|。。/)
+  })
+})

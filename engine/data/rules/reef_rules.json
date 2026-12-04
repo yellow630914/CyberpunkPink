@@ -15,7 +15,6 @@
     "chart_days": 3,
     "assist": 2,
     "back_dc": -2,
-    "big_dc": 2,
     "events": [
       {
         "id": "sweep",

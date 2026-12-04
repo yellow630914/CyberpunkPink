@@ -4,7 +4,7 @@
 // 不做：近岸、中段、八種船、詞條、守礁人、具名 V 級、牆語者的前哨與嚮導、自己找水道（8.5 最小版的「不做」欄）。
 //
 // 接上核心的地方：
-//   內容  reef_rule（規則表，overridable，id: default：reach.wall、chart_days、assist、events d6 六列、back_dc、big_dc）、
+//   內容  reef_rule（規則表，overridable，id: default：reach.wall、chart_days、assist、events d6 六列、back_dc）、
 //         wreck_rule（規則表，overridable，id: default：ship、region、trace、wall）；設施種類（facility_type）多讀 reef_chart: { price, reach }
 //   效果  reef_chart { reach, days }（ai: false，只有內建的來源收）：拿到一張水道圖（state.ext.wreck.chart，到期失效）；wreck_vortex（ai: false）：碰到快感漩渦的碎片，沉船帶這一趟追蹤度 +wreck_rule.trace.vortex_trace（M6-trace-scope）
 //   活動  reef（order 55）：暗礁的通路；開始在潛入裡、站在帶 reef: true 的街區（資料）、有一張有效的水道圖；回程由沉船帶開（back: true）

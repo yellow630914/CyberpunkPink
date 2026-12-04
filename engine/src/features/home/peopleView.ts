@@ -6,7 +6,7 @@ import { toMinutes } from '../../core'
 import { layoutAt } from './furn'
 import { homeRules, staffJob } from './model'
 import type { Base } from './model'
-import { activeJobs, bedsOf, choreCap, limitsOf, residentsOf, roomOf, seatsOf, sleepersOf, visitorCap } from './people'
+import { activeJobs, bedsOf, choreCap, limitsOf, personCell, residentsOf, roomOf, seatsOf, sleepersOf, staffPersonId, visitorCap } from './people'
 import { pickBase } from './rooms'
 
 export interface PersonView {
@@ -24,6 +24,8 @@ export interface PersonView {
   /** 這個時段在哪一間（區塊的字母）；不在家是 null */
   room: string | null
   room_name?: string
+  /** 這個時段站在家的地圖上的哪一格（引擎推導的，畫面照它畫人；dev/adr/0023 P12）；不在家、沒有地方站沒有這一欄 */
+  at?: [number, number]
   /** 住戶：住得下嗎（住不下的不算住戶，照順序排在後面） */
   fits?: boolean
   /** 給玩家看的一句話：效果或住不下的原因 */
@@ -67,10 +69,16 @@ export function peopleView(k: Kernel, state: GameState, baseId?: string): People
   const now = toMinutes(state.time)
   const layout = layoutAt(k, b, b.level, homeRules(k).slots_default)
   const roomName = (z: string | null): string | undefined => (z && layout?.rooms[z]?.name) || undefined
-  const where = (npc: string): { room: string | null; room_name?: string } => {
+  const where = (npc: string): { room: string | null; room_name?: string; at?: [number, number] } => {
     const room = roomOf(k, state, b, npc)
     const name = roomName(room)
-    return { room, ...(name ? { room_name: name } : {}) }
+    const at = room !== null ? personCell(k, state, b, npc) : null
+    return { room, ...(name ? { room_name: name } : {}), ...(at ? { at } : {}) }
+  }
+  /** 沒有 NPC 資料的家務（派遣的）：白天在家，格子用 home:staff:<編號>；房間欄照舊是 null */
+  const unnamedAt = (jobId: string): { at?: [number, number] } => {
+    const at = personCell(k, state, b, staffPersonId(jobId))
+    return at ? { at } : {}
   }
   const active = activeJobs(k, state, b)
   const noteOf = (jobId: string, counted = true): { note?: string; active: boolean } => {
@@ -91,7 +99,7 @@ export function peopleView(k: Kernel, state: GameState, baseId?: string): People
   for (const s of b.staff) {
     const job = staffJob(k, s.job)
     people.push({
-      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, job_id: s.id, ...(s.mode ? { mode: s.mode } : {}), ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null }), wage: s.wage, ...noteOf(s.job, b.staff.findIndex((x) => x.job === s.job) === b.staff.indexOf(s)),
+      npc: s.npc ?? null, name: s.npc ? (state.actors[s.npc]?.name ?? s.npc) : (job?.name ?? s.job), kind: 'staff', job: s.job, job_id: s.id, ...(s.mode ? { mode: s.mode } : {}), ...(job ? { job_name: job.name } : {}), ...(s.npc ? where(s.npc) : { room: null, ...unnamedAt(s.id) }), wage: s.wage, ...noteOf(s.job, b.staff.findIndex((x) => x.job === s.job) === b.staff.indexOf(s)),
     })
   }
   for (const v of b.visitors) {
