@@ -240,11 +240,11 @@
             },
             "hours": {
               "type": "number",
-              "minimum": 0,
               "x-cpp": {
                 "label": "幾小時",
                 "help": "大於 0。"
-              }
+              },
+              "exclusiveMinimum": 0
             }
           },
           "required": [

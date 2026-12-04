@@ -174,7 +174,7 @@ AI 工坊是設定裡的一區，所有和 AI 有關的管理都放在這裡。�
 - **輸入**有兩種來源：
   - 最近的一則紀錄（最近五樓裡這個任務跑過的那一步）。用的是當時的輸入，加上現在的提示詞。
   - ⚠ M7 預定（M7-plan 第 6 節、ADR 0024 D4；現在的任務鏈只存渲染好的提示詞，沒有存輸入）：**任務鏈的每一步要存這個任務的輸入**（組裝提示詞用的那一份資料，不是組好的文字），試跑才能用現在的提示詞重組。**只存在記憶體，不進存檔**（暫定）：關掉頁面或讀檔之後，這些輸入就沒了，試跑只剩內建的樣本情境；最多存最近五樓，更早的丟掉。
-  - 內建的樣本情境：每個任務兩到三個，放在 `data/prompts/samples/`。成人的任務有成人的樣本，只在成人路由跑。
+  - 內建的樣本情境：每個任務兩到三個，放在 `engine/data/prompts/samples/`（13.4 節）。成人的任務有成人的樣本，只在成人路由跑。`prompt_review` 不要樣本。
 - **並排比較**：可以選兩個模型，或兩版提示詞（現在的與預設的、或兩個提示詞組），同一份輸入跑兩次，結果左右並排。
 - 試跑可以切換 Agent 關或開；開的時候列出 AI 用了哪些查詢。
 - 試跑的用量算進用量統計，另外標「試跑」。
@@ -1624,8 +1624,8 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | `tasks/<任務>.json` | **一個任務一個檔**：規則的各段（`sections`）、這個任務自己的硬規則文字（`hard`，生圖的 H16 寫在這裡）、前段自訂的預設（`pre`）、後段自訂的預設（`post`）。判讀與文字槽是兩個通用任務：`intent`、`text` 各一個檔；某一槽要不同的寫法時另加 `text__<槽>.json`。生圖的兩個任務（`image_prompt`、`storyboard`）也在這裡 |
 | `styles/<文風>.json` | **文風一種一個檔**（6.6 節的六種，id 固定）：`id`、`name`、`text`、`on`、`applies`、`adult`；檔的順序就是合成 `<style>` 的順序 |
 | `history/<版本>.json` | 舊版預設的整份；第一版沒有 |
-| `samples/<任務>.json` | 選寫：AI 工坊預覽與試跑用的樣本情境（2.8 節） |
-| `index.ts` | 組成 `PROMPT_DEFAULTS`、`PROMPT_HISTORY`；`engine/data/index.ts` 再匯出；介面建 Game 時傳進去 |
+| `samples/<任務>.json` | AI 工坊預覽與試跑用的樣本情境（2.8 節）：`{ "task", "samples": [{ "id", "name", "adult"?, "input" }] }`，檔名就是任務 id，每個任務 2～3 個；`id` 是小寫英文、數字、底線（1～64 字，同任務不重複，試跑的鍵是 `sample:<id>`），`name` 一句話（40 字以內，列在試跑的下拉選單），成人的任務每個樣本寫 `adult: true`，`input` 是那個任務 `build` 收的輸入（不是組好的文字）。**`prompt_review` 沒有樣本**（它的輸入是玩家的提示詞組本身；使用者 2026-12-04）。`index.ts` 另外匯出 `PROMPT_SAMPLES`（任務 id → 樣本），介面交給 `samplesFor`／`trialSources`。格式與檢查：`engine/src/studio/prompts/samples.ts`；資料已寫（M7-prompt-samples；情境與名字暫定） |
+| `index.ts` | 組成 `PROMPT_DEFAULTS`、`PROMPT_HISTORY`、`PROMPT_SAMPLES`；`engine/data/index.ts` 再匯出；介面建 Game 時傳進去（樣本傳給 AI 工坊） |
 
 **其他要點**：
 

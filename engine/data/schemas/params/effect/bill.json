@@ -10,7 +10,8 @@
       "type": "integer",
       "x-cpp": {
         "label": "金額",
-        "help": "整數；新的項目要大於 0。"
+        "help": "整數；新的項目要大於 0。",
+        "lenient": "amount 只有新增一項（沒寫 item）時要大於 0；加減一項（寫了 item）時可以是負數，要看 item 有沒有寫才知道，欄位表寫不出來，由 validate 擋。"
       }
     },
     "item": {

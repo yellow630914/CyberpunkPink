@@ -182,7 +182,8 @@
       "x-cpp": {
         "label": "權重",
         "help": "大於 0；抽到的機率。"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "once": {
       "type": "boolean",

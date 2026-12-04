@@ -18,7 +18,8 @@
           "at": "absent"
         },
         "help": "大於 0，最多一年（8760）；與 at 二選一。"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "at": {
       "type": "object",
@@ -196,7 +197,8 @@
           "x-cpp": {
             "label": "小時",
             "help": "大於 0，最多一年（8760）。"
-          }
+          },
+          "exclusiveMinimum": 0
         }
       },
       "required": [

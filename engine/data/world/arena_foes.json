@@ -1,0 +1,156 @@
+[
+  {
+    "id": "af_paparazzi",
+    "foe": "en_kd_paparazzi",
+    "name": "快門",
+    "text": "帶著三台相機上台的狗仔，被打的時候也在拍，觀眾席有人專門來看他的鏡頭。",
+    "grades": [
+      1,
+      2
+    ],
+    "tags": [
+      "male_partner"
+    ]
+  },
+  {
+    "id": "af_honey_bouncer",
+    "foe": "en_honey_bouncer",
+    "name": "平底靴",
+    "text": "蜜糖會的保鑣，下班後常來井裡打幾場，習慣先把電擊鞭捲在手上再接線。",
+    "grades": [
+      1,
+      2
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_fest_reveler",
+    "foe": "en_fest_reveler",
+    "name": "浴衣的酒客",
+    "text": "敞著浴衣、臉上歪戴著半邊面具，一手拿酒瓶接線，比到一半還要喝一口。",
+    "grades": [
+      1,
+      2
+    ],
+    "tags": [
+      "male_partner"
+    ]
+  },
+  {
+    "id": "af_sweetheart_clerk",
+    "foe": "en_sweetheart_clerk",
+    "name": "桃子店員",
+    "text": "桃子屋的店員，接線的時候臉上的笑容也不會變，觀眾猜不出她什麼時候會過載。",
+    "grades": [
+      1,
+      2
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_rouge_thug",
+    "foe": "en_rouge_thug",
+    "name": "花牌",
+    "text": "手臂刺滿花牌圖案的堂口打仔，打起來很直接，輸贏都當天結清。",
+    "grades": [
+      2,
+      3
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_maid_butler",
+    "foe": "en_maid_butler",
+    "name": "銅章執事",
+    "text": "穿燕尾服、戴白手套上台的公會執事，接線之前會先向對手鞠躬。",
+    "grades": [
+      2,
+      3
+    ],
+    "tags": [
+      "male_partner"
+    ]
+  },
+  {
+    "id": "af_honey_dancer",
+    "foe": "en_honey_dancer",
+    "name": "甜香",
+    "text": "穿著開衩亮片禮服的舞廳姐妹，身上的甜香會飄到前排，有人說光是聞到就先輸一半。",
+    "grades": [
+      2,
+      3
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_tokko_member",
+    "foe": "en_tokko_member",
+    "name": "特攻服",
+    "text": "穿著長到腳踝的白色特攻服上台，背上繡著口號，輸了也要把口號喊完。",
+    "grades": [
+      2,
+      3
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_hz_maid",
+    "foe": "en_hz_hk_maid",
+    "name": "家政課的女僕",
+    "text": "一絲不亂的黑白女僕服，戴著白手套，輸了也不會弄亂圍裙。",
+    "grades": [
+      3
+    ],
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_hz_butler",
+    "foe": "en_hz_hk_butler",
+    "name": "琴盒執事",
+    "text": "帶著琴盒上台的緋櫻家政課執事，接線前先把白手套一隻一隻脫下來。",
+    "grades": [
+      3
+    ],
+    "tags": [
+      "male_partner"
+    ]
+  },
+  {
+    "id": "af_kl_senior",
+    "foe": "en_kl_senior",
+    "name": "師姐",
+    "text": "一身白旗袍、表情冷淡，接線之後半天不出聲，常客說很少有人看過她先過載。",
+    "grades": [
+      3
+    ],
+    "weight": 0.5,
+    "tags": [
+      "female_partner"
+    ]
+  },
+  {
+    "id": "af_honey_head",
+    "foe": "en_honey_head",
+    "name": "糖罐的保鑣長",
+    "text": "蜜糖會的保鑣長，只在週末上井，上台前先看每個姐妹有沒有受傷。",
+    "grades": [
+      3
+    ],
+    "weight": 0.5,
+    "tags": [
+      "female_partner"
+    ]
+  }
+]

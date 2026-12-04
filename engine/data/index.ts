@@ -107,6 +107,7 @@ import events from './world/events.json'
 import netSites from './world/net_sites.json'
 import deepSeas from './world/deep_sea.json'
 import areas from './world/areas.json'
+import arenaFoes from './world/arena_foes.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -137,6 +138,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   // M4 的規則表（dev/work/M4-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M4
   cyber_rule: cyberRules, craft_rule: craftRules, medical_rule: medicalRules, drug_rule: drugRules, sink_rule: sinkRules, lure_rule: lureRules,
   malware_rule: malwareRules, tuning_rule: tuningRules, contract_rule: contractRules, night_rule: nightRules, arena_rule: arenaRules,
+  // M7：擂台的常客（dev/work/M7-arena-foes.md；名單暫定）
+  arena_foe: arenaFoes,
   curtain_rule: curtainRules, gear_rule: gearRules, unreg_rule: unregRules, auction_rule: auctionRules,
   // M5 的規則表（dev/work/M5-data-rules.md）：只有數字與種類表，不含內容（議題、公關對手、直播目標、住處、家具、具名的牌、店面的事件都不在）；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M5
   media_rule: mediaRules, footage_angle: footageAngles, channel_rule: channelRules, show: shows, live_rule: liveRules, stream_template: streamTemplates, social_rule: socialRules,
@@ -151,12 +154,12 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
 
 /**
  * 基本世界（role base）收的種類：不可蓋的種類（isOverridable 為否；含 maze_table、construct 兩張不可蓋的表），加上可蓋、但帶的是世界清單內容的三種
- * （npc、deep_sea、npc_life；DATA 1.2「可蓋不等於規則表」）。其餘（可蓋的規則表）在規則包。
+ * （npc、deep_sea、npc_life；DATA 1.2「可蓋不等於規則表」）。arena_foe（擂台的常客，不可蓋）屬於前者。其餘（可蓋的規則表）在規則包。
  * 出處：M7-data-packs 的檔頭（engine/tests/data/M7-data-packs.test.ts）；dev/adr/0024 D2；DATA 15.1（Q9 暫定）。一個種類只在一個包，每一種的筆與原 CORE_PACK 一模一樣。
  */
 const BASE_KINDS: ReadonlySet<string> = new Set([
   'attribute', 'skill', 'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
-  'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life',
+  'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life', 'arena_foe',
 ])
 const pick = (base: boolean): Record<string, ContentEntry[]> => Object.fromEntries(Object.entries(CORE_CONTENT).filter(([kind]) => BASE_KINDS.has(kind) === base))
 
@@ -222,6 +225,7 @@ export const SOURCES: Record<string, string> = {
   net_enemy_rule: 'ENEMIES 第 9 節（憑證）；憑證是哪一件物品是內容，這裡只放空的 default，等內容匯入再補 credential_item',
   maze_rule: 'CYBERSPACE 8.2 節（報名三組與押金獎金、三層與標準回合數 12／15／10、評價 S1.5／A1.2／B1／C0.7、機關失敗感載 +8、寶箱怪一成、籌碼 C$10、休息點感載 −10、最多四人）；評價的回合比例與倒下人數、解機關的辦法與守閘門的組合取功能預設（暫定）',
   maze_table: 'CYBERSPACE 8.2 節「寶箱」與「獎品表」d6：只寫得出籌碼與「再擲獎品表」的列（籌碼 3～8、10～15、30 枚）；要物品、構裝、SKIN 的列是內容，沒寫，所以權重只是示意（暫定）',
+  arena_foe: 'LEWD_SYSTEM 第 6 節（感官擂台）；M7-engine-followups-2 第 2 項（今天的對手）；M7-arena-foes 工單。名單與名字、介紹是暫定；每一筆的 tags 照對手的性別掛（對手沒有性別欄，照敵人 desc 的「他」「她」判斷；擂台本身不掛題材標籤，使用者 2026-12-04）',
 }
 
 /** 每一種資料裡「設計書沒有寫死、暫定」的欄位（dev/adr/0016 第八節與各功能的註解）。 */

@@ -57,13 +57,16 @@ describe('M7-arena-foes：擂台的常客', () => {
     }
   })
 
-  it('id 前綴 af_；name、text 有寫就不是空的；tags 先不寫（等使用者裁決擂台與常客要不要掛題材標籤）', () => {
+  it('id 前綴 af_；name、text 有寫就不是空的；擂台本身不掛題材標籤，每個常客照對手的性別掛 male_partner 或 female_partner（使用者 2026-12-04；對手的性別看敵人 desc 的「他」「她」）', () => {
     const g = game()
     for (const f of foes(g)) {
       expect(f.id).toMatch(/^af_[a-z0-9_]+$/)
       if (f.name !== undefined) expect(String(f.name).trim()).not.toBe('')
       if (f.text !== undefined) expect(String(f.text).trim()).not.toBe('')
-      expect(f.tags, `${f.id}`).toBeUndefined()
+      const desc = String(g.k.content.get<ContentEntry & { desc?: string }>('enemy', f.foe as string)?.desc ?? '')
+      const want = desc.includes('她') ? 'female_partner' : desc.includes('他') ? 'male_partner' : undefined
+      expect(want, `${f.id}：敵人的 desc 看不出性別`).toBeDefined()
+      expect(f.tags, `${f.id}`).toEqual([want])
     }
   })
 })

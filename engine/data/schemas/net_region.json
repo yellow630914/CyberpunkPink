@@ -227,13 +227,13 @@
         },
         "pleasure_mult": {
           "type": "number",
-          "minimum": 0,
           "maximum": 10,
           "x-cpp": {
             "label": "戰鬥裡的倍率",
             "help": "大於 0、最多 10；這一區的戰鬥裡沉溺增量乘它（進位）。",
             "readonly": true
-          }
+          },
+          "exclusiveMinimum": 0
         },
         "hit_cap": {
           "type": "integer",
@@ -856,7 +856,8 @@
               "label": "權重",
               "help": "大於 0。",
               "readonly": true
-            }
+            },
+            "exclusiveMinimum": 0
           },
           "name": {
             "$ref": "cpp:text",

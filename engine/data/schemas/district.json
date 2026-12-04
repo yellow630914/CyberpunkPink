@@ -41,7 +41,8 @@
       "x-cpp": {
         "label": "物價倍率",
         "help": "大於 0 的數字；沒寫是 1。"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "step_minutes": {
       "type": "integer",

@@ -182,11 +182,11 @@
       "properties": {
         "weight": {
           "type": "number",
-          "minimum": 0.01,
           "x-cpp": {
             "label": "抽的權重",
             "help": "大於 0 的數字。"
-          }
+          },
+          "exclusiveMinimum": 0
         },
         "kinds": {
           "type": "array",

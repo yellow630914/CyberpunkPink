@@ -283,7 +283,6 @@
       "properties": {
         "after_hours": {
           "type": "number",
-          "minimum": 0,
           "maximum": 8760,
           "x-cpp": {
             "label": "幾小時後",
@@ -294,7 +293,8 @@
             "onlyWhen": {
               "at": "absent"
             }
-          }
+          },
+          "exclusiveMinimum": 0
         },
         "at": {
           "type": "object",
@@ -390,12 +390,12 @@
             },
             "hours": {
               "type": "number",
-              "minimum": 0,
               "maximum": 8760,
               "x-cpp": {
                 "label": "持續幾小時",
                 "help": "大於 0、不超過 8760。"
-              }
+              },
+              "exclusiveMinimum": 0
             }
           },
           "required": [

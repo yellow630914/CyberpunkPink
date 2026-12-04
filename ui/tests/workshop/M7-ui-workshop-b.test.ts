@@ -182,13 +182,12 @@ describe('2 試跑', () => {
     expect(list.filter((s) => s.kind === 'sample').length).toBe(samplesOf('narrate').length)
     const before = JSON.stringify(e.state)
     const chainsBefore = (e.state as { chains: unknown[] }).chains.length
-    // 樣本讀 engine/data（M7-prompt-samples）；資料還沒有樣本時改用最近的輸入跑（樣本沒有「原本那次」，所以 diff 的斷言只在有樣本時）
-    const sample = list.find((s) => s.kind === 'sample') ?? list.find((s) => s.kind === 'recent')!
+    const sample = list.find((s) => s.kind === 'sample')!
     const r = await ws.runTrialNow(sample)
     expect(r?.status).toBe('done')
     expect(r!.request!.target).toBe('narrate')
     expect(r!.request!.chars.total).toBeGreaterThan(0)
-    if (sample.kind === 'sample') expect(r!.diff).toBeNull() // 樣本沒有原本那次
+    expect(r!.diff).toBeNull() // 樣本沒有原本那次
     expect(JSON.stringify(e.state)).toBe(before)
     expect((e.state as { chains: unknown[] }).chains.length).toBe(chainsBefore)
     expect(r!.records.length).toBeGreaterThan(0)
@@ -228,15 +227,13 @@ describe('2 試跑', () => {
     const { pinia } = await setup({ act: false })
     const h = await render(pinia, TaskPage, { tkey: 'narrate' })
     expect(h).toContain('data-trial-panel')
-    if (samplesOf('narrate').length > 0) {
-      expect(h).toContain('data-trial-source')
-      expect(h).toContain('樣本：')
-      expect(h).toContain('data-trial-run')
-    }
-    else expect(h).toContain('這個任務還沒有樣本情境')
-    const h2 = await render(pinia, TaskPage, { tkey: 'judge' })
+    expect(h).toContain('data-trial-source')
+    expect(h).toContain('樣本：')
+    expect(h).toContain('data-trial-run')
+    // 沒有最近紀錄、也沒有樣本的任務（prompt_review：它的輸入是提示詞組本身，不要樣本）
+    const h2 = await render(pinia, TaskPage, { tkey: 'prompt_review' })
     expect(h2).toContain('data-trial-empty')
-    expect(samplesOf('judge')).toEqual([])
+    expect(samplesOf('prompt_review')).toEqual([])
   })
   it('試跑結果的畫面：請求、回答、檢查、差別四塊', async () => {
     const { pinia, ws } = await setup()
@@ -384,8 +381,7 @@ describe('4 請 AI 看一下', () => {
 
 describe('5 世界書', () => {
   it('列出世界裡的條目（世界包帶的 lore_entry）；每條有方式、預覽時的狀態與字數；預算是引擎預覽的', async () => {
-    // 預覽要有一份輸入：最近五樓的（做過一次行動）；樣本改讀資料之後，資料還沒有樣本時不能靠樣本
-    const { pinia, ws } = await setup()
+    const { pinia, ws } = await setup({ act: false })
     expect(ws.loreList.map((r) => r.id)).toEqual(expect.arrayContaining(['lore_t_const', 'lore_t_key', 'lore_t_adult']))
     expect(ws.loreList.every((r) => r.origin === 'world' && !r.changed)).toBe(true)
     const pv = ws.lorePreview

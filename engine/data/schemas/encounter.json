@@ -111,12 +111,12 @@
           },
           "strength": {
             "type": "number",
-            "minimum": 0.01,
             "maximum": 2,
             "x-cpp": {
               "label": "強度係數",
               "help": "大於 0、最多 2 的數字。"
-            }
+            },
+            "exclusiveMinimum": 0
           }
         },
         "required": [

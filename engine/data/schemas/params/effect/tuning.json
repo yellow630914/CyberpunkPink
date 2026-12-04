@@ -31,7 +31,8 @@
           "locked_by": "present"
         },
         "help": "大於 0，最多 3650；要和 locked_by 一起寫。"
-      }
+      },
+      "exclusiveMinimum": 0
     }
   },
   "required": [

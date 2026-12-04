@@ -135,12 +135,12 @@
     },
     "price_mult": {
       "type": "number",
-      "minimum": 0.01,
       "x-cpp": {
         "label": "型係數",
         "help": "ITEMS 1.4 節：大於 0，沒寫是 1。",
         "order": 10
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "require": {
       "type": "array",

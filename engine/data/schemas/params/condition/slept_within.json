@@ -11,7 +11,8 @@
       "x-cpp": {
         "label": "小時",
         "help": "大於 0。"
-      }
+      },
+      "exclusiveMinimum": 0
     }
   },
   "required": [

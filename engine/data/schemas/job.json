@@ -301,7 +301,8 @@
             "x-cpp": {
               "label": "時薪倍率",
               "help": "大於 0、最多 20。"
-            }
+            },
+            "exclusiveMinimum": 0
           },
           "perks": {
             "$ref": "cpp:effects",
@@ -617,7 +618,8 @@
                 "x-cpp": {
                   "label": "除以",
                   "help": "大於 0。"
-                }
+                },
+                "exclusiveMinimum": 0
               }
             },
             "required": [

@@ -1163,7 +1163,8 @@
           "x-cpp": {
             "label": "基準分",
             "help": "大於 0（武器攻擊是 2）。"
-          }
+          },
+          "exclusiveMinimum": 0
         },
         "first_rounds": {
           "type": "number",

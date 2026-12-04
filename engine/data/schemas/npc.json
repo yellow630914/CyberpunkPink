@@ -226,11 +226,11 @@
           },
           "weight": {
             "type": "number",
-            "minimum": 0,
             "x-cpp": {
               "label": "權重",
               "help": "大於 0。"
-            }
+            },
+            "exclusiveMinimum": 0
           }
         },
         "required": [

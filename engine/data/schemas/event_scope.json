@@ -91,11 +91,11 @@
     },
     "defer_hours": {
       "type": "number",
-      "minimum": 0,
       "x-cpp": {
         "label": "延後最多幾小時",
         "help": "大於 0；沒寫是 6。"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "in_commission": {
       "type": "boolean",

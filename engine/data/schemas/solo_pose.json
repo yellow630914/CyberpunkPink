@@ -53,11 +53,11 @@
     },
     "mult": {
       "type": "number",
-      "minimum": 0,
       "x-cpp": {
         "label": "感載倍率",
         "help": "大於 0。"
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "link_pace": {
       "type": "object",

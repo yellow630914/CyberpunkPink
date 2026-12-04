@@ -551,12 +551,12 @@
     },
     "repair_coef": {
       "type": "number",
-      "minimum": 0.01,
       "x-cpp": {
         "label": "修理係數",
         "help": "構裝體用：大於 0 的數字。",
         "order": 29
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "admin": {
       "type": "object",

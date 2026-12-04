@@ -68,7 +68,8 @@
       "x-cpp": {
         "label": "期限小時",
         "help": "大於 0，最多 2160。"
-      }
+      },
+      "exclusiveMinimum": 0
     }
   },
   "required": [

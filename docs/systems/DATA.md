@@ -277,7 +277,7 @@
 | `malware` | `malware` | `malware_rule` |
 | `contract` | — | `contract_rule` |
 | `lure` | `rogue_ai` | `lure_rule` |
-| `arena` | — | `arena_rule` |
+| `arena` | `arena_foe`（`af_`） | `arena_rule` |
 | `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
 | `media` | — | `media_rule`、`footage_angle` |
 | `social` | — | `social_rule` |
