@@ -1162,3 +1162,24 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
   - 只有胸、臉、器官變了才查表。
   - 折扣只用在療程。
   - 每日事件的頻率、補的上限，以及活動中的天數不補。
+
+## 實作補記：M7-ts-bodywork
+
+工單 dev/work/M7-ts-bodywork.md（M7-plan 第 42 張；cpp-feature）。不變式 1588～1590。驗收測試：`engine/tests/features/M7-ts-bodywork.test.ts`。程式：`engine/src/features/bodywork/`（`index.ts`、`model.ts`、`course.ts`、`surgery.ts`、`time.ts`、`view.ts`）、`engine/src/features/index.ts`（加一行）。核心、creation、cyberware、npcs 都沒改：缺的介面沒有出現。
+
+**照工單做的。** 規則表 `bodywork_rule`（可蓋）、設施種類的 `bodywork` 欄位、療程（報價、開始、長、停）、受體檢驗、手術（報價、做）、`time.passed` 順序 18、給畫面的 `bodyworkView`。改身體一律走核心的 `bodyPatch`；手術的義體擋由 cyberware 的 `body.block` 回答，原因句原樣回傳。
+
+**實作時定的細節（暫定）。**
+- **規則表「每個欄位都要寫」**：載入時檢查（格式不對載入失敗），讀的時候整筆照資料；沒有載入（沒有 `default` 那一筆）才用 `DEFAULT_BODYWORK_RULE`。預設的勢力是 `nectar`，所以只在載入了規則表時才查勢力在不在內容裡（`ready`），否則沒有蜜腺的測試世界會整個載入失敗。
+- **查好感與敵對值看不到量表**：沒登記 `favor`、`hostility` 量表時當 0（好感不夠擋下），不丟錯。
+- **報價的檢查順序**：工單的第 6 項（格子）需要現在的身體才能判斷「已經是那個值」，所以格式、重複、欄位與值先驗（純的），再取身體（取不到是 `BODY_UNAVAILABLE`），最後才比「已經是那個值」。和工單的順序只在「身體取不到」與「已經是那個值」之間不同（身體取不到時，後者沒得比，所以先回 `BODY_UNAVAILABLE`）。
+- **模擬狀態**：長的每一份用前一份套完變更的複製往下算（同 bills 的 settle）；每一次重新問 `bodyOf`，所以性別在療程中途換了，後面的「現在的值」照新性別的預設。
+- **每日事件那一份的摘要**：「身體療程第 N 天。」，連續幾天寫「第 N～M 天。」；被 G3 擋的那一次整個不出（長與每日事件都不出）。
+- **長完的判定**：`grown + 1 >= max(steps)`（至少 1）；所有格子都已經被別的事改到目標時，也算一次 `grown`，沒有觸發點，摘要寫「這一次沒有要長的地方」。
+- **手術的 `from`／`to`／觸發點**：`organKey`（`penis`、`vulva`、`both`）；「換」是同時有拆有裝；`plan.private` 裡給了現有器官的值會被忽略（手術不改留著的器官）。
+- **狀況沒有登記**：`bodywork_growing`、`bodywork_recovery` 只寫在 `actor.conditions`（只給描寫用，沒有條件種類）。
+- **`bodywork.day` 沒有 changes**：`kind: 'system'`；觸發點之外只有一句摘要。
+
+**給後面的。**
+- 第 43 張（資料）：`bodywork.json` 要等於 `DEFAULT_BODYWORK_RULE` 再加性別流動的標籤；`faction` 是 `nectar`；療養院設施種類加 `bodywork: {}`；`event_scopes` 收 `body_change`、`bodywork_day`；事件的 `when` 聽 `bodywork_day` 時 `where.day` 是第幾天（數字）。
+- 第 44 張（介面）：只呼叫 `courseQuote`／`courseDraft`／`stopDraft`／`receptorDraft`／`surgeryQuote`／`surgeryDraft`／`bodyworkView`（從 `features/bodywork` 匯出，不從內部檔 import）；原因句、價錢、天數都用引擎給的；手術的「做完之後的性別」是 `SurgeryQuote.gender`；進度的下一次與結束時刻是遊戲總分鐘（`toMinutes` 的算法）。

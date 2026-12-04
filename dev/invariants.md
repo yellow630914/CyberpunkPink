@@ -2135,7 +2135,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-ts（TS 系統：身體的接縫、療程與手術；dev/work/M7-ts-core.md、M7-ts-body.md、M7-ts-bodywork.md；dev/adr/0024 D12 與「實作補記：M7-ts-core」；CHARACTER 1.2、1.3；DATA 第 1、8 節；DECISIONS「M7 第四批裁決」「性別照身體查表」）
 
-第 41、42 張的驗收測試先放在 `engine/tests/pending/`；工單做完搬到 `engine/tests/features/` 時，把這裡「哪裡驗」的路徑一起改掉。
+第 41、42 張的驗收測試都已搬到 `engine/tests/features/`（M7-ts-body.test.ts、M7-ts-bodywork.test.ts）。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -2151,6 +2151,6 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1585 | **creation 替主角回答身體的掛點**：只回答 `state.pc`（沒有 profile 也回答，改的時候建出 `profile.look`）；改身體只動寫到的欄位（`_text`、外觀的其他部位不動）；`look.private.organs` 只由 `body.patch` 寫（手術），建角與改私處不寫也不弄丟；「身體的私密描寫」關掉時只寫 `organs`；私處的組字、成人分頁、生圖的人物資料都照 `organsOf`；`body_step` 改完照表重算性別 | CHARACTER 1.2、1.3；DATA 第 8 節 | `tests/features/M7-ts-body.test.ts`「A：creation 替主角回答」「A：私處照器官」「A：body_step」 |
 | 1586 | **私密部位有義體不能改器官**：cyberware 回答 `body.block`：`intimate` 部位裝著任何一件（含休養中、不生效的）時，寫了 `organs` 或 `private` 的改動回傳「私密部位還裝著〈名字、名字〉，要先拆下來。」；只改 `body` 的不擋 | CHARACTER 1.3、1.4；Q34 | `tests/features/M7-ts-body.test.ts`「A：cyberware 回答 body.block」 |
 | 1587 | **建角與 NPC 生成落在表允許的格子裡**：建角對不上查表擋在第 1 步（原因是核心的句子），下拉只列 `genderBodyChoices`，沒寫的胸與臉存 `GENDER_BODY_DEFAULTS`；NPC 生成的身體查表一定回到它的性別（男 平胸、陽剛兩級；男娘 平或小，小約三成；TS 中胸以上） | CHARACTER 1.3；NPC_SYSTEM 13.9 | `tests/features/M7-ts-body.test.ts`「B：建角照性別查表」「B：NPC 生成」 |
-| 1588 | **療程**：只在設施種類有 `bodywork` 的地方、只替主角；蜜腺（規則表的 `faction`）好感到 `favor.course`、敵對值低於 `refuse_hostility`；一次 1～`max_cells` 格；價錢照格子算、好感打折、無條件捨去；**一次付清**；每 `days_per_step` 天每一格各長一級（形狀類第一次就換好），長完就結束；同時只有一個療程；**中途停不退錢**，長了的留著；改身體一律走 `bodyPatch`（性別照表跟著換） | CHARACTER 1.4；Q30～Q33；第四批裁決 | `tests/pending/M7-ts-bodywork.test.ts`「報價」「開始」「每 7 天長一級」「中途停」 |
-| 1589 | **療程與時間**：進行中的活動不放行 `commit:bodywork.grow` 時先不長、不出每日事件，之後第一次時間往前走補上而且只補一次（G3）；療程中每跨過一個 08:00 一個觸發點 `bodywork_day`（`where.day` 是第幾天，一次最多補 3 個），結束之後沒有；長的那一份每一格帶一個 `body_change`；沒有用到亂數，存讀之後結果一樣 | CHARACTER 1.4；EVENTS 3.1；第四批裁決 Q32「每日事件」；ADR 0016 G3 | `tests/pending/M7-ts-bodywork.test.ts`「每日事件」「人在活動裡」「存檔與讀檔」 |
-| 1590 | **手術與受體檢驗**：好感到 `favor.surgery`；裝、拆、換三種照規則表的價錢；新器官要選大小與類型；至少留一種；療程中、術後休養中不能做；「身體的私密描寫」或規則表列的其他標籤任一個關掉就不出現、直接呼叫也擋；報告只寫結果與休養（不寫過程）；男性主角第一次做療程前驗一次受體（結果固定有反應），其餘性別不必驗 | CHARACTER 1.3、1.4；Q34～Q36、Q38 | `tests/pending/M7-ts-bodywork.test.ts`「生殖器手術」「篩選」「受體檢驗」 |
+| 1588 | **療程**：只在設施種類有 `bodywork` 的地方、只替主角；蜜腺（規則表的 `faction`）好感到 `favor.course`、敵對值低於 `refuse_hostility`；一次 1～`max_cells` 格；價錢照格子算、好感打折、無條件捨去；**一次付清**；每 `days_per_step` 天每一格各長一級（形狀類第一次就換好），長完就結束；同時只有一個療程；**中途停不退錢**，長了的留著；改身體一律走 `bodyPatch`（性別照表跟著換） | CHARACTER 1.4；Q30～Q33；第四批裁決 | `tests/features/M7-ts-bodywork.test.ts`「報價」「開始」「每 7 天長一級」「中途停」 |
+| 1589 | **療程與時間**：進行中的活動不放行 `commit:bodywork.grow` 時先不長、不出每日事件，之後第一次時間往前走補上而且只補一次（G3）；療程中每跨過一個 08:00 一個觸發點 `bodywork_day`（`where.day` 是第幾天，一次最多補 3 個），結束之後沒有；長的那一份每一格帶一個 `body_change`；沒有用到亂數，存讀之後結果一樣 | CHARACTER 1.4；EVENTS 3.1；第四批裁決 Q32「每日事件」；ADR 0016 G3 | `tests/features/M7-ts-bodywork.test.ts`「每日事件」「人在活動裡」「存檔與讀檔」 |
+| 1590 | **手術與受體檢驗**：好感到 `favor.surgery`；裝、拆、換三種照規則表的價錢；新器官要選大小與類型；至少留一種；療程中、術後休養中不能做；「身體的私密描寫」或規則表列的其他標籤任一個關掉就不出現、直接呼叫也擋；報告只寫結果與休養（不寫過程）；男性主角第一次做療程前驗一次受體（結果固定有反應），其餘性別不必驗 | CHARACTER 1.3、1.4；Q34～Q36、Q38 | `tests/features/M7-ts-bodywork.test.ts`「生殖器手術」「篩選」「受體檢驗」 |

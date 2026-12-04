@@ -15,6 +15,8 @@ import auctionBidder from './auction_bidder.json'
 import auctionHouse from './auction_house.json'
 import auctionLot from './auction_lot.json'
 import auctionRule from './auction_rule.json'
+import audioAsset from './audio_asset.json'
+import audioRule from './audio_rule.json'
 import awayJob from './away_job.json'
 import awayRule from './away_rule.json'
 import battleMode from './battle_mode.json'
@@ -176,6 +178,8 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   auction_house: table(auctionHouse),
   auction_lot: table(auctionLot),
   auction_rule: table(auctionRule),
+  audio_asset: table(audioAsset),
+  audio_rule: table(audioRule),
   away_job: table(awayJob),
   away_rule: table(awayRule),
   battle_mode: table(battleMode),

@@ -1382,7 +1382,7 @@
 - **`npc_life_rule.life` 沒有 `every_days`、`max_catchup`**：NPC 日子的間隔與補擲次數**只在存檔規則**（`state.rules` 的 `npcLifeEvery`、`npcLifeCatchup`，與專情的門檻 `npcLifeIntimate`；NPC_SYSTEM 9.1 節），規則表不再當預設；寫了是「沒有這個欄位」的格式錯誤。`life` 的其餘欄位（`min_affinity`、`job`、`injured`……）照舊。條件 `roster_fixed { who }`（那個人是開場就在名冊上的固定夥伴）讓 `nl_poached` 不擲他們。
 - **`npc_life` 內容種類**：列 `nl_poached`（被挖走）、`nl_relation`（有了一段關係，⚠ 暫定：機率 0.05、標 `intimate`，所以親密度到專情的門檻就不擲）已有資料；內容的列同 id 蓋掉內建的，新 id 接在後面。
 
-**身體療程與生殖器手術**（⚠ M7 預定，第 42 張 `features/bodywork`、第 43 張資料；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：
+**身體療程與生殖器手術**（M7 已做：第 42 張 `features/bodywork`；第 43 張是資料檔；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：
 
 - **規則表 `bodywork_rule`**（可蓋，bodywork 登記；`data/rules/bodywork_rules.json`，一筆 `default`）：
 
@@ -1402,9 +1402,9 @@
   - `faction` 是看好感與敵對值的勢力；`favor` 是療程與手術各要的好感；`refuse_hostility` 是敵對值到這裡一律不接。
   - `course.price`：有級數的每級 `graded`、臉（`face_gender`）每級另計、形狀類每格 `shape`；`discounts` 照好感由低到高，取符合的最後一條，乘完捨去到整數（只用在療程）。價錢不乘區的物價倍率。
   - `surgery.requires_tags`：任一個在玩家關掉的內容篩選裡，手術就不提供。
-  - 載入檢查：門檻與價錢是非負整數、`mult` 在 0～1、`discounts` 照 `favor` 升序、`max_cells` 1～14。
+  - 載入檢查（M7 已做）：每個欄位都要寫；門檻（`favor`、`refuse_hostility`）是 0～100 的整數、價錢是非負整數、`days_per_step`、`minutes`、`recovery_days` 是正整數、`mult` 在 0（不含）～1、`discounts` 照 `favor` 升序、`max_cells` 1～14、`requires_tags` 是字串陣列、`receptor.genders` 是性別 id 的陣列。沒載入規則表時用程式內建的預設（數字同上面的樣本、`faction` 是 `nectar`、`requires_tags` 只有 `intimate_body`）；載入了就整筆照資料，所以資料檔要等於預設再加「性別流動」的標籤（第 43 張）。載入完查勢力在內容裡。
 - **設施種類的 `bodywork`**（第 12 節）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做療程與手術；內建的是療養院（`sanatorium`）。
-- **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to }], grown, price }, receptor?: true }`。`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
+- **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to, steps }], grown, price }, receptor?: true }`。`steps` 是開始時算好的級數（形狀類算 1）；`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
 - **狀況**：`bodywork_growing`（長合中，療程期間）、`bodywork_recovery`（術後休養，帶 `until`）。只給描寫用，沒有數值。
 - **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`）、`bodywork_day`（`day`：療程的第幾天）。
 
@@ -1859,7 +1859,7 @@
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
-| `bodywork` | ⚠ M7 預定（第 42 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`）；規則在第 8 節的 `bodywork_rule` |
+| `bodywork` | M7 已做（第 42 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`）；規則在第 8 節的 `bodywork_rule` |
 
 
 ### 12.1 交通的線與規則（`transit_line`、`transit_rule`）

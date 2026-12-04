@@ -69,6 +69,8 @@ import { UndoStack } from './undo'
 import type { LoadReport } from './packs'
 import { compareSavePacks, loadWorld, packWarnings } from './packs'
 import type { PackRef } from '../core/types'
+import type { AudioCue, AudioManifest, MusicContext, MusicPick } from './audio'
+import { audioManifest, cuesOf, musicContextOf, musicFor } from './audio'
 
 export interface GameOptions {
   features?: Feature[]
@@ -236,6 +238,18 @@ export interface IntentResult {
 }
 
 type Listener = (state: GameState, reports: Report[]) => void
+
+/** Game.audio：聲音的四個唯讀函式（shell/audio）。 */
+export interface GameAudio {
+  /** 一串新提交的報告 → 音效提示 */
+  cues(reports: readonly Report[]): AudioCue[]
+  /** 現在的音樂情境；o.title 是標題畫面 */
+  context(o?: { title?: boolean }): MusicContext
+  /** 候選的音樂與環境音槽；沒給情境就用現在的 */
+  music(ctx?: MusicContext): MusicPick
+  /** 每一槽、素材、預載群組、總設定、製作名單 */
+  manifest(): AudioManifest
+}
 
 /** 報告的 launch 最多連開幾層（開出來的活動的開始報告自己又帶 launch……）；超過丟錯，防止兩個功能互相觸發個沒完（dev/adr/0016 第二節）。 */
 export const MAX_LAUNCH_DEPTH = 4
@@ -1455,6 +1469,19 @@ export class Game {
     replaceInPlace(this.state, restored)
     this.notify([])
     return true
+  }
+
+  /**
+   * 聲音（dev/work/M7-audio-core.md；docs/art/AUDIO.md）：照核心的固定槽從報告與狀態推「該放哪一槽」，播放層（ui/src/audio）照著播。
+   * 每個函式都是唯讀的：不改狀態、不進存檔、不用遊戲的亂數。cues 只收新提交的報告（讀檔、回退不放音效）；music 沒給情境就用現在的（不是標題畫面）。
+   */
+  get audio(): GameAudio {
+    return {
+      cues: (reports) => cuesOf(this.k, this.state, reports),
+      context: (o) => musicContextOf(this.k, this.state, o),
+      music: (ctx) => musicFor(this.k, ctx ?? musicContextOf(this.k, this.state)),
+      manifest: () => audioManifest(this.k),
+    }
   }
 
   /**

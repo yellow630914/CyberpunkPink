@@ -1,0 +1,202 @@
+{
+  "kind": "audio_asset",
+  "description": "聲音的對照（core/content/audio.ts 的 audioAssetProblems；docs/art/AUDIO.md 與 DATA 第 17 節）：一筆是一槽放哪個聲音，id 就是槽的 id。槽是固定的清單（AUDIO_SLOTS）或四族（bgm_d_<區>、bgm_n_<區>、bgm_f_<設施種類>、amb_ds_<區域狀態>）；世界包只改對照、不帶音檔（第四批裁決 Q41）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "聲音的對照",
+    "edit": "form",
+    "order": 5.2
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(ui|sfx|bgm|amb)_[a-z0-9_.:-]+$",
+      "description": "槽的 id：固定的清單（ui_click、sfx_hit、bgm_battle、amb_city……）或四族之一",
+      "x-cpp": {
+        "label": "槽",
+        "help": "只能是已經有的槽（docs/art/AUDIO.md 第 2 節）或四族：bgm_d_<區的 id>、bgm_n_<區的 id>、bgm_f_<設施種類的 id>、amb_ds_<區域狀態的 id>。不能自己加槽。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "src": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "聲音",
+        "help": "synth:<合成音的名字>（例 synth:hit）、相對路徑（相對 ui/public/audio/）或 http(s) 網址；陣列是同一首的幾種格式（最多 4 個，播放層挑第一個播得了的）。不收 data: 網址（世界包不帶音檔）。",
+        "order": 1
+      }
+    },
+    "gain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2,
+      "x-cpp": {
+        "label": "音量倍數",
+        "help": "0～2，預設 1。",
+        "order": 2
+      }
+    },
+    "loop": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "number",
+              "minimum": 0
+            },
+            "end": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "start"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "x-cpp": {
+        "label": "循環",
+        "help": "true 整首循環、false 不循環，或 { start, end? }（循環點，秒；end 要比 start 大）。沒寫：音樂與環境音循環，其餘不循環。",
+        "order": 3
+      }
+    },
+    "cooldown_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60000,
+      "x-cpp": {
+        "label": "冷卻（毫秒）",
+        "help": "同一槽兩次之間至少隔多久；0 或沒寫是不限。",
+        "order": 4
+      }
+    },
+    "fade_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "x-cpp": {
+        "label": "淡入淡出（毫秒）",
+        "help": "換到這一槽時；沒寫照聲音規則的 fade_ms（預設 1500）。",
+        "order": 5
+      }
+    },
+    "license": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "授權",
+            "help": "例：CC0、CC BY 4.0、買斷。",
+            "order": 0
+          }
+        },
+        "author": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "作者",
+            "order": 1
+          }
+        },
+        "url": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "出處",
+            "order": 2
+          }
+        },
+        "note": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "備註",
+            "order": 3
+          }
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "授權",
+        "help": "選填；有寫才查格式。設定頁的製作名單從它產生（全是合成音的不列）。",
+        "order": 6
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "src"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "ui_click",
+      "name": "按鈕",
+      "src": "synth:click"
+    },
+    {
+      "id": "bgm_day",
+      "name": "城裡的白天",
+      "src": [
+        "bgm/city_day.ogg",
+        "bgm/city_day.mp3"
+      ],
+      "gain": 0.8,
+      "loop": {
+        "start": 4.2,
+        "end": 96
+      },
+      "fade_ms": 2000,
+      "license": {
+        "name": "CC BY 4.0",
+        "author": "範例作者",
+        "url": "https://example.org/city_day",
+        "note": "片頭四秒只放一次"
+      }
+    },
+    {
+      "id": "sfx_hit",
+      "name": "打中",
+      "src": "synth:hit",
+      "gain": 1.2,
+      "loop": false,
+      "cooldown_ms": 80
+    }
+  ]
+}

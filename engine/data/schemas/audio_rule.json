@@ -1,0 +1,209 @@
+{
+  "kind": "audio_rule",
+  "description": "規則表（core/content/audio.ts 的 audioRuleProblems；數字欄唯讀，UI 15.2.3 與 DATA 第 17 節）：淡入淡出、一次最多幾個音效、算夜晚的時段、第一次開遊戲的音量、播放層的上限。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "聲音規則",
+    "edit": "form",
+    "order": 5.4
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "default"
+      ],
+      "description": "規則表只有一筆：default",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "fade_ms": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "x-cpp": {
+        "label": "淡入淡出（毫秒）",
+        "help": "音樂與環境音換槽時；預設 1500。",
+        "readonly": true,
+        "order": 1
+      }
+    },
+    "max_beat_cues": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64,
+      "x-cpp": {
+        "label": "一個回報最多幾個拍子音效",
+        "help": "預設 8。",
+        "readonly": true,
+        "order": 2
+      }
+    },
+    "max_report_cues": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "x-cpp": {
+        "label": "一個回報最多幾個結果音效",
+        "help": "錢、升級、拿到東西；預設 2。",
+        "readonly": true,
+        "order": 3
+      }
+    },
+    "night_segments": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dawn",
+          "morning",
+          "noon",
+          "afternoon",
+          "prime",
+          "late"
+        ]
+      },
+      "x-cpp": {
+        "label": "算夜晚的時段",
+        "help": "不重複；預設 prime、late。夜晚放 bgm_n_<區>、bgm_night 與 amb_night。",
+        "readonly": true,
+        "order": 4
+      }
+    },
+    "defaults": {
+      "type": "object",
+      "properties": {
+        "master": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "總音量",
+            "order": 0
+          }
+        },
+        "bgm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "音樂",
+            "order": 1
+          }
+        },
+        "sfx": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "音效",
+            "order": 2
+          }
+        },
+        "ui": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "介面",
+            "order": 3
+          }
+        },
+        "amb": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "環境音",
+            "order": 4
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "第一次開遊戲的音量",
+        "help": "0～1；預設總 0.8、音樂 0.6、音效 0.8、介面 0.5、環境音 0.6（第四批裁決 Q43）。玩家改過就照玩家的（存在介面，不進存檔）。",
+        "readonly": true,
+        "order": 5
+      }
+    },
+    "max_voices": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32,
+      "x-cpp": {
+        "label": "同時最多幾個音效",
+        "help": "多的丟最舊的；預設 8。",
+        "readonly": true,
+        "order": 6
+      }
+    },
+    "decode_cache_mb": {
+      "type": "integer",
+      "minimum": 8,
+      "maximum": 1024,
+      "x-cpp": {
+        "label": "解碼快取（MB）",
+        "help": "超過丟最久沒用的，正在播的不丟；預設 64。",
+        "readonly": true,
+        "order": 7
+      }
+    },
+    "override_cap_mb": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "x-cpp": {
+        "label": "玩家換的檔合計上限（MB）",
+        "help": "設定的「聲音素材」頁；預設 200（第四批裁決 Q42）。",
+        "readonly": true,
+        "order": 8
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "default",
+      "name": "聲音規則"
+    },
+    {
+      "id": "default",
+      "name": "聲音規則",
+      "fade_ms": 1500,
+      "max_beat_cues": 8,
+      "max_report_cues": 2,
+      "night_segments": [
+        "prime",
+        "late"
+      ],
+      "defaults": {
+        "master": 0.8,
+        "bgm": 0.6,
+        "sfx": 0.8,
+        "ui": 0.5,
+        "amb": 0.6
+      },
+      "max_voices": 8,
+      "decode_cache_mb": 64,
+      "override_cap_mb": 200
+    }
+  ]
+}

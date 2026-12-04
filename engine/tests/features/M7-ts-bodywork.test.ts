@@ -1,13 +1,13 @@
-// pending：M7-ts-bodywork（dev/work/M7-ts-bodywork.md；M7-plan 第 42 張；cpp-feature）的驗收。現在是紅的：還沒有 features/bodywork。
+// M7-ts-bodywork（dev/work/M7-ts-bodywork.md；M7-plan 第 42 張；cpp-feature）的驗收：features/bodywork（身體療程、生殖器手術、受體檢驗）。
 // 前置：第 40 張（核心的表與掛點，已完成）、第 41 張（creation 替主角回答 body.of、body.patch；cyberware 回答 body.block）。
 // 規格：CHARACTER 1.4（身體療程與生殖器手術）、1.3（性別查表）；DATA 第 8 節（ext.bodywork、bodywork_rule、設施種類的 bodywork）；DECISIONS「M7 第四批裁決」（Q30～Q38：
 //   中途可停不退錢、一次付清、療程期間每日事件）與「性別照身體查表」；dev/adr/0024 D12；dev/adr/0016 G3（人在活動裡先記著）；
-//   不變式 1588～1590（搬到 tests/features 時改 dev/invariants.md 的「哪裡驗」）。
+//   不變式 1588～1590（dev/invariants.md）。
 // 內容一律用測試自帶的：規則表 bodywork_rule 由測試的內容包帶（不依賴第 43 張的資料）；設施用 bodyWorld 的療養院（大廳 F3）加 bodywork 欄位；
 // 勢力用測試世界的 f_tw_honey（蜜糖會）代替蜜腺；「性別流動」的篩選標籤用 'fluid' 代替（真的 id 由第 43 張定）。
 // 人在活動裡（G3）用一個替身活動 test_busy（旗標 busy_run 在的時候進行中，只放行 test. 開頭的提交），和 bills 的測試同一個做法。
 // 硬規則：全員成年（H5）；不寫血腥與手術過程（H16）：報告只寫結果與休養。
-// 跑法：npx vitest run --config vitest.pending.config.ts tests/pending/M7-ts-bodywork.test.ts
+// 跑法：npx vitest run tests/features/M7-ts-bodywork.test.ts
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Game, GenderId, Report } from '../../src'
@@ -16,7 +16,6 @@ import { allFeatures } from '../../src/features'
 import { BODY_BLOCKS, BODY_PC, HALL_MARKS, bodyWorld, makeBodyGame, passTime, setMeter, standAt } from '../../src/testkit'
 
 type Rec = Record<string, any>
-// 功能還沒有時整個模組是空的：每一條測試各自失敗，不會整個檔讀不進來
 const BW: Rec = await import('../../src/features/bodywork').catch(() => ({}))
 
 const FACTION = 'f_tw_honey'
@@ -450,5 +449,74 @@ describe('M7-ts-bodywork：存檔與讀檔', () => {
     expect(g.load(text)).toBeNull()
     const b = passTime(g, 18 * DAY)
     expect({ body: bodyOfPc(g), grow: reportsOf(b, 'bodywork.grow').map((r) => [r.time.end, r.outcome.summary]) }).toEqual(after)
+  })
+})
+
+// ===================================================================================================================
+// 補的：預設規則、規則表檢查的其餘欄位、報告的字（不寫過程）、每日事件那一份的摘要
+describe('M7-ts-bodywork：補充', () => {
+  it('沒有載入規則表時用內建的預設（勢力 nectar、數字同 CHARACTER 1.4）', () => {
+    const { game: g } = makeBodyGame({ world: world(), pc: { ...BODY_PC, gender: 'female', ext: { ...BODY_PC.ext, profile: { look: { body: { bust_size: '中' } } } } }, patch: { money: { cred: 50000, cash: 0 } } })
+    standAt(g, BODY_BLOCKS.hall, HALL_MARKS.therapy)
+    expect(BW.courseQuote(g.k, g.state, [{ field: 'bust_size', to: '大' }])).toBe('nectar還不願意替你安排療程（好感要 40）。')
+    expect(BW.DEFAULT_BODYWORK_RULE).toMatchObject({ faction: 'nectar', favor: { course: 40, surgery: 80 }, refuse_hostility: 40, receptor: { genders: ['male'], price: 300, minutes: 60 } })
+  })
+
+  it('規則表的格式：天數與時間要正整數、格數 1～14、折扣照好感升序、價錢非負整數、受體的性別要認得', () => {
+    for (const rule of [
+      { course: { ...RULE.course, days_per_step: 0 } },
+      { course: { ...RULE.course, max_cells: 15 } },
+      { course: { ...RULE.course, max_cells: 0 } },
+      { course: { ...RULE.course, discounts: [{ favor: 80, mult: 0.85 }, { favor: 60, mult: 0.9 }] } },
+      { course: { ...RULE.course, price: { graded: -1, face_gender: 2400, shape: 1800 } } },
+      { refuse_hostility: 101 },
+      { surgery: { ...RULE.surgery, recovery_days: 0 } },
+      { surgery: { ...RULE.surgery, requires_tags: 'intimate_body' } },
+      { receptor: { ...RULE.receptor, genders: ['robot'] } },
+      { faction: '' },
+    ]) expect(() => make({ rule }), JSON.stringify(rule)).toThrow()
+  })
+
+  it('療程與手術的每一份報告都不寫過程（刀、切開、血、縫合、麻醉、傷口）', () => {
+    const g = make({ gender: 'futa', body: { bust_size: '中' }, favor: 80 })
+    const rs: Report[] = [...start(g, [{ field: 'bust_size', to: '大' }]), ...passTime(g, 7 * DAY), ...g.commit(BW.surgeryDraft(g.k, g.state, { organs: ['vulva'] }))]
+    const more = make({ gender: 'female', body: { bust_size: '中' }, favor: 80 })
+    rs.push(...more.commit(BW.surgeryDraft(more.k, more.state, { organs: ['penis', 'vulva'], private: { penis: { size: '中', shape: '直' } } })))
+    const stop = make()
+    start(stop)
+    rs.push(...stop.commit(BW.stopDraft(stop.k, stop.state)))
+    const male = make({ gender: 'male', body: { bust_size: '平', face_gender: '偏陽剛' } })
+    rs.push(...male.commit(BW.receptorDraft(male.k, male.state)))
+    const day = make()
+    start(day)
+    rs.push(...passTime(day, 3 * DAY))
+    expect(rs.length).toBeGreaterThan(6)
+    for (const r of rs) for (const w of PROCESS_WORDS) expect(allText(r), `${r.action}：${w}`).not.toContain(w)
+  })
+
+  it('每日事件那一份：連續幾天寫範圍，只有一天寫那一天；沒有 changes', () => {
+    const g = make()
+    start(g)
+    const one = reportsOf(passTime(g, toMinutes({ day: 4, hour: 9, minute: 0 }) - now(g)), 'bodywork.day')[0]!
+    expect(one.outcome.summary).toBe('身體療程第 1 天。')
+    expect(one.changes).toEqual([])
+    const many = reportsOf(passTime(g, 10 * DAY), 'bodywork.day')[0]!
+    expect(many.outcome.summary).toBe('身體療程第 9～11 天。') // 前面已經過了 1 天
+  })
+
+  it('療程的報價受區的物價倍率影響嗎：不受（價錢只看規則表）', () => {
+    const g = make()
+    const before = quoteOk(g, BUST_HIP).price
+    standAt(g, BODY_BLOCKS.hall, HALL_MARKS.therapy)
+    expect(quoteOk(g, BUST_HIP).price).toBe(before)
+  })
+
+  it('手術被篩選或好感擋下時沒有任何副作用（不扣錢、不走時間、身體不變）', () => {
+    const g = make({ gender: 'trans_f', body: { bust_size: '大' }, favor: 79 })
+    const t0 = now(g)
+    expect(() => BW.surgeryDraft(g.k, g.state, { organs: ['vulva'], private: { vulva: { size: '小', shape: '花瓣狀' } } })).toThrow(ActionBlocked)
+    expect(g.state.money.cred).toBe(50000)
+    expect(now(g)).toBe(t0)
+    expect(g.state.actors.pc!.gender).toBe('trans_f')
   })
 })

@@ -12,6 +12,7 @@ import { unitTracks } from './battle/field'
 import { BattleRegistry } from './battle/registry'
 import { MOD_KINDS, PUMP_JAM, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
 import { registerProductKinds } from './content/product'
+import { registerAudioKinds } from './content/audio'
 import { ContentError } from './content/registry'
 import type { ContentProblem } from './content/problems'
 import { problemOf } from './content/problems'
@@ -74,6 +75,8 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   registerWeaponClassKind(base.content)
   // 設計圖、零件、怪癖（義體、組裝、交易、建角共用的格式；dev/adr/0019 第一節）
   registerProductKinds(base.content)
+  // 聲音：一槽放哪個檔、總設定（固定的槽與推的表在 content/audio.ts；dev/work/M7-audio-core.md）
+  registerAudioKinds(base.content)
   const battle = new BattleRegistry(base.probe)
   registerCoreBattleActions(battle)
   registerPassiveBattle(base, battle)
