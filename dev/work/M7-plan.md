@@ -688,3 +688,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 使用者裁決「不做詞表檢查」：拿掉 testkit `imageWords.ts` 與兩份測試裡的用詞檢查；`sanitizeImageDefaults` 不再清空年齡段與成年體型（和玩家的提示詞組同一套：年齡段只收 18 以上）。不變式 1418 改寫。
 - 12 M7-schema-people 回報：19 種，lenient 三張（npc、night_skill、path：載入不查、ready 才查）；欄位表 46 張。待裁決：npc 資料的 `rogue_ai`、`product`、`note` 三欄沒有程式讀；ability 的 use／meat 只畫成 JSON。UI 15.2.2 人物表要補分組（固定 NPC、NPC 自己的日子、夜課、稱呼與傾向、出身與生命軌跡、流竄 AI）。
 - 13 M7-schema-items 派出（cpp-data）。
+- 16 M7-studio-world 回報：`engine/src/studio/world/`（buildView、listEntries、tabCounts、newEntry／copyEntry、putEntry 等改包函式、checkEntryQuick／checkEntryInPack／checkWorld、buildUsage／usageOf、searchWorld、diffAgainstBase／revertField、parsePackJson／readPack／exportPack）；54 條綠；不變式 1428～1437（下一個 1438）。
+- 17 M7-ui-editor 派出（cpp-ui）。
