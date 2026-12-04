@@ -51,6 +51,8 @@
         "const": { "$ref": "#/$defs/primitive" },
         "minimum": { "type": "number" },
         "maximum": { "type": "number" },
+        "exclusiveMinimum": { "type": "number" },
+        "exclusiveMaximum": { "type": "number" },
         "minLength": { "$ref": "#/$defs/count" },
         "maxLength": { "$ref": "#/$defs/count" },
         "pattern": { "type": "string", "minLength": 1 },

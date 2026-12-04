@@ -12,6 +12,22 @@ import type { FieldNode, FieldTable } from './types'
 import type { FormField } from './form'
 
 /** 一格的空白值；undefined 表示這一格不寫。 */
+/**
+ * 數字的空白值：有下限用下限（嚴格的下限：整數加 1、小數加 1 再看上限），沒有下限時上限是負的用上限（嚴格的上限減 1），其餘是 0。
+ * 夾在上下限之內（湊得出值的話）；嚴格的寫法是 M7-engine-followups-2 第 7 項加的。
+ */
+function numberBlank(n: FieldNode, t: 'number' | 'integer'): number {
+  if (n.minimum !== undefined) return n.minimum
+  if (n.exclusiveMinimum !== undefined) {
+    const up = n.maximum ?? n.exclusiveMaximum
+    const v = t === 'integer' ? Math.floor(n.exclusiveMinimum) + 1 : n.exclusiveMinimum + 1
+    return up !== undefined && v >= up && t === 'number' ? (n.exclusiveMinimum + up) / 2 : v
+  }
+  if (n.maximum !== undefined && n.maximum < 0) return n.maximum
+  if (n.exclusiveMaximum !== undefined && n.exclusiveMaximum <= 0) return t === 'integer' ? Math.ceil(n.exclusiveMaximum) - 1 : n.exclusiveMaximum - 1
+  return 0
+}
+
 function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
   if (depth > 16) return undefined
   const { node: n, meta } = resolveNode(root, raw)
@@ -26,7 +42,7 @@ function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
   const t = typesOf(n)[0]
   switch (t) {
     case 'string': return ''
-    case 'number': case 'integer': return n.minimum ?? (n.maximum !== undefined && n.maximum < 0 ? n.maximum : 0)
+    case 'number': case 'integer': return numberBlank(n, t)
     case 'boolean': return false
     case 'array': return []
     case 'object': return blankObject(root, n, depth + 1)

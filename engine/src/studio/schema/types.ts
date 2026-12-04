@@ -4,7 +4,7 @@
 
 /** 欄位表只收的 JSON Schema 關鍵字（其餘一律當成錯誤）。$defs 只能放在最外層。 */
 export const SCHEMA_KEYWORDS = [
-  'type', 'enum', 'const', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items', 'minItems', 'maxItems',
+  'type', 'enum', 'const', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'pattern', 'items', 'minItems', 'maxItems',
   'properties', 'required', 'additionalProperties', 'oneOf', '$ref', '$defs', 'description', 'default', 'examples',
 ] as const
 
@@ -123,6 +123,10 @@ export interface FieldNode {
   const?: Primitive
   minimum?: number
   maximum?: number
+  /** 要嚴格大於這個數（JSON Schema 2020 的數字寫法；「大於 0」寫 0）。M7-engine-followups-2 第 7 項 */
+  exclusiveMinimum?: number
+  /** 要嚴格小於這個數 */
+  exclusiveMaximum?: number
   minLength?: number
   maxLength?: number
   pattern?: string

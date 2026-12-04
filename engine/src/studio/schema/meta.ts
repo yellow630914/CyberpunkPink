@@ -167,6 +167,14 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
     const a = n[lo], b = n[hi]
     if (typeof a === 'number' && typeof b === 'number' && a > b) out.push({ path: at(lo), msg: `${lo}（${a}）比 ${hi}（${b}）大。` })
   }
+  // 嚴格的上下限：和另一邊（含不嚴格的）湊不出任何一個值就是寫錯
+  const lower = [n.minimum, n.exclusiveMinimum].filter((x): x is number => typeof x === 'number')
+  const upper = [n.maximum, n.exclusiveMaximum].filter((x): x is number => typeof x === 'number')
+  if ((n.exclusiveMinimum !== undefined || n.exclusiveMaximum !== undefined) && lower.length > 0 && upper.length > 0 && Math.max(...lower) >= Math.min(...upper)) {
+    out.push({ path: at(n.exclusiveMinimum !== undefined ? 'exclusiveMinimum' : 'exclusiveMaximum'), msg: '上下限湊不出任何一個值（嚴格的那一邊不含等號）。' })
+  }
+  if (n.exclusiveMinimum !== undefined && n.minimum !== undefined) out.push({ path: at('exclusiveMinimum'), msg: 'minimum 與 exclusiveMinimum 只寫一個。' })
+  if (n.exclusiveMaximum !== undefined && n.maximum !== undefined) out.push({ path: at('exclusiveMaximum'), msg: 'maximum 與 exclusiveMaximum 只寫一個。' })
   if (n.pattern !== undefined && !regexOk(n.pattern)) out.push({ path: at('pattern'), msg: `pattern 寫壞了，編不過：${n.pattern}` })
   const types = typesOf(n)
   const fitsType = (v: unknown): boolean => types.length === 0 || types.some((t) => typeOk(t, v))

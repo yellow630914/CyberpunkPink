@@ -135,6 +135,8 @@ function check(c: Ctx, node: FieldNode, value: unknown, path: string): void {
       if ((lo !== undefined && value < lo) || (hi !== undefined && value > hi)) {
         push(c, path, lo !== undefined && hi !== undefined ? `要在 ${lo}～${hi} 之間（拿到 ${value}）。` : lo !== undefined ? `至少要是 ${lo}（拿到 ${value}）。` : `最多是 ${hi}（拿到 ${value}）。`)
       }
+      if (node.exclusiveMinimum !== undefined && !(value > node.exclusiveMinimum)) push(c, path, `要大於 ${node.exclusiveMinimum}（拿到 ${value}）。`)
+      if (node.exclusiveMaximum !== undefined && !(value < node.exclusiveMaximum)) push(c, path, `要小於 ${node.exclusiveMaximum}（拿到 ${value}）。`)
     }
     if (typeof value === 'string') {
       const len = [...value].length
