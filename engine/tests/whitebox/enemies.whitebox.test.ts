@@ -166,7 +166,7 @@ describe('白箱 base 的展開（ENEMIES 2.1 節）', () => {
   it('有 base 的一筆：base 載入了就合併後完整檢查（缺的必填要補在自己這一筆）；base 沒載入只檢查寫了的欄位', () => {
     const k = createKernel([enemiesFeature])
     k.content.load('enemy', [ENEMY])
-    expect(k.content.validate('enemy', [{ id: 'en_ok2', base: 'en_ok', name: '' }]).join()).toMatch(/name 要是名字/)
+    expect(k.content.validate('enemy', [{ id: 'en_ok2', base: 'en_ok', name: '' }]).join()).toMatch(/name 要是不空的文字/)
     expect(k.content.validate('enemy', [{ id: 'en_ok2', base: 'en_ok' }])).toEqual([])
     const lone = createKernel([enemiesFeature])
     expect(lone.content.validate('enemy', [{ id: 'en_o', base: 'en_nowhere' }])).toEqual([])

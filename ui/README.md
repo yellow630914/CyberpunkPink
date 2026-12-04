@@ -276,3 +276,13 @@ npm run preview   # 在本機看建置結果
 
 AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components/workshop/StPanel.vue`）。只編排：匯入在 module Worker 裡跑（`lib/stImport.ts` 的 `runStImport`、`lib/stImport.worker.ts` 呼叫引擎的 `importSt`；`vite.config.ts` 的 `worker.format: 'es'`），逾時 `ST_IMPORT_TIMEOUT_MS = 10_000`（暫定，等使用者）；`stores/workshop.ts` 的 `stImportFile／stApply／stEntry／stOn／stCancel／stDismiss` 轉接引擎的 `applyStImport`、`setStEntry`、`setStImported`（radio 不在介面判）；`lib/stView.ts` 只整理列與分組。`PreviewPane.vue` 讀 `composed.st` 標「照不收預填排」與送了哪些條目。匯入的東西原樣顯示、不做內容檢查；條目文字、替換字串一律文字插值（整個 `ui/src` 沒有 `v-html`）。測試：`tests/st/M7-ui-st.test.ts`。
 - 留下的事：條目文字不能編輯；沒有「拿掉整份匯入」的按鈕；前段快取提醒的條目標記是介面用引擎的 `scanStMacros`、`ST_VOLATILE_MACROS` 重算的（建議引擎給 `stVolatileEntries`）。
+
+## 身體療程與生殖器手術（M7-ts-ui，2026-12-04）
+
+診所對話框（`ClinicDialog`）在蜜腺療養院（設施種類帶 `bodywork` 欄位）多「身體療程」與「手術」兩個分頁；站在療養院時只有這兩個分頁（療養院不是診所）。只編排：`stores/engine.ts` 的 `bodywork` 轉接 `features/bodywork`（`view`、`running`、`sheet`、`current`、`rule`、`quote`／`surgeryQuote`、各動作與 `*Block`、`lastSummary`；`body.cyberGate` 是原本的義體手術閘門，`body.clinicGate` 多算療養院）；價錢、天數、折扣、好感門檻、性別、原因句全是引擎的。
+
+- 元件在 `components/body/`：`CoursePanel`（選格、付款、報價卡、先驗受體）、`CourseProgress`（進度）、`CourseStop`（停止與確認，角色卡共用）、`SurgeryPanel`、`BodyShape`（身體分頁的「體態」與「第 N／M 次」）、`BodyworkStatus`（角色卡的「長合中」「術後休養」）。`lib/bodyworkView.ts` 只有深連結參數與名字（`#/?dialog=clinic&tab=course&cells=bust_size:爆,hip_shape:心形`、`tab=surgery&organs=vulva&priv=vulva:小:花瓣狀`）。
+- 成人分頁的私處照器官（核心的 `organsOf`）；內容篩選多 `filterFluid`（`tendency:性別流動`）。
+- 示意世界：刀巷的「蜜腺療養院」（`fac_sanatorium`）。
+- 留下的事：`bodyworkView` 沒給「共幾次」（介面取 `readBodywork` 的各格 `steps` 最大值）；`privateOptions` 不吃器官（介面用 `privateOptions('futa')` 的兩組再照器官挑）；引擎的 `sanitizeRules` 會丟掉中文的篩選標籤 id（`tendency:性別流動`），所以關掉「性別流動」現在不會讓手術消失（`tests/body/M7-ts-ui.test.ts` 的 `it.fails` 記著，引擎改了就拿掉 `.fails`）。
+- 測試：`tests/body/M7-ts-ui.test.ts`。

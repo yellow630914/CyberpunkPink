@@ -63,18 +63,29 @@ function macroOf(body: string): StMacro | null {
   return known ? { name: known, known: true, args } : { name, known: false, args }
 }
 
+/** 一段文字裡有沒有每次請求都不同的（認得的）巨集。 */
+const hasVolatileMacro = (text: string): boolean => scanMacros(text).some((m) => m.known && ST_VOLATILE_MACROS.includes(m.name))
+
+/**
+ * 會讓快取失效的條目：開著、不是槽位、放在前段、文字有 ST_VOLATILE_MACROS 的巨集（照原順序）。
+ * 匯入報告（reportStMacros）與介面（stView 的「會讓快取失效」）共用這一個判斷。
+ * 參數只要有 entries 的形狀：StBlock、shell 的 StChatBlock、讀回的 imported 都可以。
+ */
+export function stVolatileEntries<E extends Pick<StEntry, 'on' | 'place' | 'text'> & { marker?: string }>(block: { entries: readonly E[] }): E[] {
+  return block.entries.filter((e) => e.on && !e.marker && e.place === 'front' && hasVolatileMacro(e.text))
+}
+
 /** 匯入時對開著的條目（與預填）做的三件事：計數、認不得的警告、快取提醒；另外提醒沒有 setvar 過就 getvar 的變數。 */
 export function reportStMacros(entries: readonly StEntry[], prefill: { text: string } | undefined, r: StReportBuilder): void {
-  const texts: Array<{ name: string; text: string; front: boolean }> = entries
+  const texts: Array<{ name: string; text: string }> = entries
     .filter((e) => e.on && !e.marker)
-    .map((e) => ({ name: e.name, text: e.text, front: e.place === 'front' }))
-  if (prefill) texts.push({ name: '預填', text: prefill.text, front: false })
+    .map((e) => ({ name: e.name, text: e.text }))
+  if (prefill) texts.push({ name: '預填', text: prefill.text })
   const unknown = new Map<string, number>()
   const set = new Set<string>(), got = new Map<string, number>()
-  const volatileAt: string[] = []
+  const volatileAt = stVolatileEntries({ entries }).map((e) => e.name)
   const seen = new Set<string>()
   for (const t of texts) {
-    let vol = false
     for (const m of scanMacros(t.text)) {
       if (!m.known) {
         r.count('unknownMacro')
@@ -83,12 +94,10 @@ export function reportStMacros(entries: readonly StEntry[], prefill: { text: str
       }
       r.count(`macro.${m.name}`)
       seen.add(m.name)
-      if (ST_VOLATILE_MACROS.includes(m.name)) vol = true
       const v = (m.args[0] ?? '').trim()
       if (v && (m.name === 'setvar' || m.name === 'addvar' || m.name === 'incvar')) set.add(v)
       if (v && m.name === 'getvar') got.set(v, (got.get(v) ?? 0) + 1)
     }
-    if (vol && t.front) volatileAt.push(t.name)
   }
   for (const [name, n] of unknown) r.warn('macro', `認不得的巨集，保留原文（${n} 處）`, name, n)
   if (volatileAt.length) {

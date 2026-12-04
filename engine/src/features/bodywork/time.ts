@@ -3,9 +3,18 @@
 // 沒有用到亂數：長的時刻只看療程的 start。處理函式只讀（嚴格模式）：用複製出來的模擬狀態一份一份往下算。
 
 import type { Change, GameState, GameTime, Kernel, ReportDraft, ReportTrigger } from '../../core'
-import { BODY_FIELD_LABELS, bodyOf, bodyPatch, bodyToward, bodyValue, clone, dailyCrossings, genderLabel, toMinutes } from '../../core'
+import { BODY_FIELD_LABELS, bodyIndex, bodyOf, bodyPatch, bodyToward, bodyValue, clone, dailyCrossings, genderLabel, isGradedField, toMinutes } from '../../core'
 import { draftOf } from './course'
 import { BODY_CHANGE_POINT, BODYWORK_DAY_POINT, DAY_ACTION, GROWING, GROW_ACTION, MAX_DAY_CATCH_UP, MINUTES_PER_DAY, bodyworkRule, readBodywork, totalOf, writeBodywork } from './model'
+
+/**
+ * body_change 的 where.dir：有級數的欄位往級數高的方向長是 up、往低的是 down（照 BODY_FIELDS 清單的順序）；
+ * 形狀類沒有高低，不帶 dir（事件不寫 dir 就對得上）。
+ */
+function dirOf(m: { field: Parameters<typeof isGradedField>[0]; from: string | null; to: string }): { dir?: 'up' | 'down' } {
+  if (!isGradedField(m.field) || m.from === null) return {}
+  return { dir: bodyIndex(m.field, m.to) > bodyIndex(m.field, m.from) ? 'up' : 'down' }
+}
 
 /** 長一次：每一格往目標走一級。回傳報告草稿；改不了（body.block 擋）回傳 null。 */
 function growDraft(k: Kernel, sim: GameState): ReportDraft | null {
@@ -42,7 +51,7 @@ function growDraft(k: Kernel, sim: GameState): ReportDraft | null {
   if (done) lines.push('療程做完了。')
   const text = lines.join('')
   const draft = draftOf(sim, GROW_ACTION, 'system', changes, done ? 'done' : 'grown', text, {
-    triggers: moved.map((m): ReportTrigger => ({ point: BODY_CHANGE_POINT, where: { field: m.field, from: m.from, to: m.to, kind: 'course' } })),
+    triggers: moved.map((m): ReportTrigger => ({ point: BODY_CHANGE_POINT, where: { field: m.field, from: m.from, to: m.to, kind: 'course', ...dirOf(m) } })),
   })
   draft.timeline = lines.map((t, i) => ({ layer: 'meat' as const, actor: pc, text: t, tag: i === 0 ? GROW_ACTION : 'bodywork.note' }))
   draft.narration = { results: lines }

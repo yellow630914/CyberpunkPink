@@ -1162,6 +1162,13 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 身體感覺的事件 78 筆（`data/world/bodywork_events.json`）：`where` 是精確比對，往上與往下沒辦法用陣列分開，所以有級數的欄位每一個相鄰的級別各一筆。要縮成每欄兩筆，需要 `body_change` 的 `where` 多帶 `dir`（`features/bodywork` 的 `grow`；建議併進下一張 engine followups，不在這一張）。
 - 第 44 張：設定的內容篩選要有「性別流動」一項，對到 `tendency:性別流動`（`ui/src/lib/engineView.ts` 的 `FILTER_TAGS` 現在沒有）。
 
+## 實作補記：M7-ts-ui
+
+工單 dev/work/M7-ts-ui.md（M7-plan 第 44 張；cpp-ui）。驗收測試：`ui/tests/body/M7-ts-ui.test.ts`。沒有改 `engine/`。
+
+- 診所對話框多「身體療程」「手術」；蜜腺療養院不是診所，所以 `body.clinicGate()` 多算「腳下是療養院」（原本的義體閘門留成 `body.cyberGate()`），站在療養院時對話框只有這兩個分頁。手術分頁照 `bodyworkView().surgeryOffered`，好感不夠由報價的原因句說。角色卡多「長合中」「術後休養」，身體分頁多「體態」，成人分頁的私處照器官。示意世界的刀巷多蜜腺療養院。
+- **引擎的兩個問題（沒有動，等架構師）**：(1) `sanitizeRules` 用 `isId`（只收小寫英數與 `_.:-`）過濾 `contentOff`，`tendency:性別流動` 這種中文標籤 id 會被整個丟掉，玩家關掉「性別流動」不會讓手術消失；選項：放寬 `contentOff` 的字元（建議，標籤 id 本來就是玩家看不到的鍵）／改用 ASCII 的標籤（例：`tendency:fluid`，要改第 43 張的資料與設計書各處）。(2) `bodyworkView` 沒給「共幾次」、`privateOptions` 不吃器官，介面各自用現有的匯出補了（`readBodywork` 取各格 `steps` 最大值；`privateOptions('futa')` 再照 `organsOf` 挑）。
+
 ## 實作補記：M7-audio-core
 
 工單 dev/work/M7-audio-core.md（M7-plan 第 45 張；架構師自己做；草稿照第四批裁決改成定稿）。不變式 1591～1600：1591～1598 是這一張的，1599 給第 46 張、1600 給第 47 張（pending）。驗收測試：`engine/tests/shell/M7-audio-core.test.ts`；給下游的 `engine/tests/pending/M7-audio-data.test.ts`、`ui/tests/pending/M7-audio-player.test.ts`。程式：`core/content/audio.ts`（新，L2）、`core/kernel.ts`（登記）、`shell/audio/index.ts`（新，L7）、`shell/game.ts`（`Game.audio`）；欄位表 `engine/data/schemas/audio_asset.json`、`audio_rule.json`。設計書：docs/art/AUDIO.md（新）、DATA 第 17 節。

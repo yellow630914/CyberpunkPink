@@ -16,7 +16,7 @@
       "description": "id：小寫英文、數字與底線",
       "x-cpp": {
         "label": "id",
-        "help": "例：vs_gas_garage。",
+        "help": "id 就是設施種類的 id（DATA 7.6），例：gas_garage、used_car_lot、vehicle_mod_shop。",
         "order": 0
       }
     },
@@ -70,14 +70,14 @@
   ],
   "examples": [
     {
-      "id": "vs_gas_garage",
+      "id": "gas_garage",
       "name": "修車廠的貨架（最小範例）",
       "sells": [
         "vh_scrap_1"
       ]
     },
     {
-      "id": "vs_hive_garage",
+      "id": "used_car_lot",
       "name": "修車廠的貨架（範例 2）",
       "sells": [
         "vh_yozakura_2"
@@ -87,7 +87,7 @@
       ]
     },
     {
-      "id": "vs_mods_only",
+      "id": "vehicle_mod_shop",
       "name": "修車廠的貨架（範例 3）",
       "mods": [
         "vm_trunk"

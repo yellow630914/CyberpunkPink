@@ -4,7 +4,7 @@
 //   中途可停不退錢、一次付清、療程期間每日事件）與「性別照身體查表」；dev/adr/0024 D12；dev/adr/0016 G3（人在活動裡先記著）；
 //   不變式 1588～1590（dev/invariants.md）。
 // 內容一律用測試自帶的：規則表 bodywork_rule 由測試的內容包帶（不依賴第 43 張的資料）；設施用 bodyWorld 的療養院（大廳 F3）加 bodywork 欄位；
-// 勢力用測試世界的 f_tw_honey（蜜糖會）代替蜜腺；「性別流動」的篩選標籤用 'fluid' 代替（真的 id 由第 43 張定）。
+// 勢力用測試世界的 f_tw_honey（蜜糖會）代替蜜腺；「性別流動」的篩選標籤用正式的 id（第 43 張定案）。
 // 人在活動裡（G3）用一個替身活動 test_busy（旗標 busy_run 在的時候進行中，只放行 test. 開頭的提交），和 bills 的測試同一個做法。
 // 硬規則：全員成年（H5）；不寫血腥與手術過程（H16）：報告只寫結果與休養。
 // 跑法：npx vitest run tests/features/M7-ts-bodywork.test.ts
@@ -21,7 +21,7 @@ const BW: Rec = await import('../../src/features/bodywork').catch(() => ({}))
 const FACTION = 'f_tw_honey'
 const FACTION_NAME = '蜜糖會'
 const DAY = 1440
-const FLUID = 'fluid'
+const FLUID = 'tendency:性別流動'
 
 const RULE: Rec = {
   id: 'default',
@@ -216,17 +216,24 @@ describe('M7-ts-bodywork：開始（一次付清）', () => {
 })
 
 describe('M7-ts-bodywork：每 7 天長一級（Q31）', () => {
-  it('第 7 天：胸長一級（大）、臀形換成心形；一份 bodywork.grow，每一格帶一個觸發點 body_change', () => {
+  it('第 7 天：胸長一級（大）、臀形換成心形；一份 bodywork.grow，每一格帶一個觸發點 body_change（有級數的帶 dir，形狀類不帶）', () => {
     const g = make()
     start(g)
     const rs = passTime(g, 7 * DAY)
     expect(bodyOfPc(g)).toEqual({ bust_size: '大', hip_shape: '心形' })
     expect(reportsOf(rs, 'bodywork.grow')).toHaveLength(1)
     expect(triggersOf(rs, 'body_change')).toEqual([
-      { point: 'body_change', where: { field: 'bust_size', from: '中', to: '大', kind: 'course' } },
+      { point: 'body_change', where: { field: 'bust_size', from: '中', to: '大', kind: 'course', dir: 'up' } },
       { point: 'body_change', where: { field: 'hip_shape', from: '圓', to: '心形', kind: 'course' } },
     ])
     expect(conds(g)).toContain('bodywork_growing')
+  })
+
+  it('往下長：有級數的欄位 where.dir 是 down', () => {
+    const g = make({ gender: 'female', body: { bust_size: '大' } })
+    start(g, [{ field: 'bust_size', to: '小' }])
+    const rs = passTime(g, 7 * DAY)
+    expect(triggersOf(rs, 'body_change')).toEqual([{ point: 'body_change', where: { field: 'bust_size', from: '大', to: '中', kind: 'course', dir: 'down' } }])
   })
 
   it('一次跨 21 天：三份 bodywork.grow，長完就結束：「長合中」拿掉、進行中的療程清掉；之後再過幾週不再變', () => {

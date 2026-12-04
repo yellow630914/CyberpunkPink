@@ -5,7 +5,7 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-  ST_COUNT_KEYS, ST_LIMITS, applyStImport, blankPromptset, importSt, pickStOrder, sanitizePromptset, scanStMacros, splitStRegex, stSlowReason, stripSpreset,
+  ST_COUNT_KEYS, ST_LIMITS, applyStImport, blankPromptset, importSt, pickStOrder, sanitizePromptset, scanStMacros, splitStRegex, stSlowReason, stVolatileEntries, stripSpreset,
 } from '../../../src'
 import type { StEntry, StImportResult, StItem } from '../../../src'
 import { applyOverrides, entryProblems } from '../../../src/features/lore/model'
@@ -242,6 +242,19 @@ describe('不變式 1485：巨集不展開，只計數與提醒', () => {
     expect(w).toHaveLength(1)
     expect(w[0]!.why).toContain('前段亂數')
     expect(w[0]!.why).not.toContain('後段骰子')
+  })
+
+  it('stVolatileEntries：開著、不是槽位、前段、有每次都不同的巨集才算；和匯入報告的快取提醒是同一份判斷（M7-engine-followups-3）', () => {
+    const r = mini()
+    const ids = stVolatileEntries(r.block!).map((e) => e.id)
+    expect(ids).toContain('front_rand')
+    expect(r.report.warnings.find((x) => x.why.includes('快取'))!.why).toContain(entry(r, 'front_rand').name)
+    for (const e of stVolatileEntries(r.block!)) expect([e.on, e.marker, e.place]).toEqual([true, undefined, 'front'])
+    // 關掉、換到後段／深度、變成槽位的，都不算
+    const base = { id: 'a', name: 'a', role: 'system' as const, text: '{{random:甲,乙}}', on: true, place: 'front' as const }
+    expect(stVolatileEntries({ entries: [base] })).toHaveLength(1)
+    expect(stVolatileEntries({ entries: [{ ...base, on: false }, { ...base, place: 'late' as const }, { ...base, place: { depth: 2 } }, { ...base, marker: 'chatHistory' }] })).toEqual([])
+    expect(stVolatileEntries({ entries: [{ ...base, text: '{{user}} 與 {{getglobalvar::x}}' }] })).toEqual([])
   })
 
   it('getvar 了沒有 setvar 過的變數：警告', () => {

@@ -581,7 +581,7 @@ export const SOURCES_M7_TS: Record<string, string> = {
   bodywork_rule: 'CHARACTER 1.4 節（數字）；DATA 第 8 節末「身體療程與生殖器手術」（樣本與載入檢查）；LEWD_SYSTEM 第 9 節（手術要「身體的私密描寫」與「性別流動」都開著）；等於 features/bodywork 的 DEFAULT_BODYWORK_RULE，只有 surgery.requires_tags 多「性別流動」的標籤 tendency:性別流動（照 BOND_QUESTS、LURE_EVENTS、QUESTS「篩選」的 tendency:<標籤> 寫法）',
   'facility_type/sanatorium': 'CHARACTER 1.4 節（蜜腺療養院）；DATA 第 12 節 bodywork 欄位（現在是空物件 {}）',
   'event_scope/bodywork': 'EVENTS 3.1 節（body_change、bodywork_day）；M7-plan 9.4 U（機率 30～50%）；其餘欄位（repeat_days、daily_cap、lost）規格沒寫，暫定',
-  event: 'EVENTS 3.1 節（body_change 與 bodywork_day 的 where）；CHARACTER 1.2 節（十四欄的可選值與級數順序）、1.4 節（每一級的身體感覺、手術、每日事件）。ev_bw_ 開頭的 78 筆是這個專案自己寫的短句，只寫身體的感覺與結果',
+  event: 'EVENTS 3.1 節（body_change 與 bodywork_day 的 where）；CHARACTER 1.2 節（十四欄的可選值與級數順序）、1.4 節（每一級的身體感覺、手術、每日事件）。ev_bw_ 開頭的 36 筆是這個專案自己寫的短句，只寫身體的感覺與結果',
 }
 
 /** M7 聲音（dev/work/M7-audio-data.md；docs/art/AUDIO.md 第 5 節）。 */

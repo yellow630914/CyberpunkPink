@@ -115,26 +115,26 @@ describe('M7-ts-data：身體感覺的事件', () => {
     }
   })
 
-  it('有級數的十欄：每一個相鄰的級別，往上與往下各剛好對到一筆，而且是這一欄的往上、往下那一句', () => {
+  it('有級數的十欄：每欄往上、往下各剛好一筆（where 帶 dir），句子不變（同一欄同一個方向一句、上下不同句）；每一個相鄰的級別、往上與往下都剛好對到那一筆', () => {
     expect([...BODY_GRADED].sort()).toEqual(['bust_size', 'face_gender', 'finger_length', 'foot_arch', 'foot_size', 'hand_size', 'hip_size', 'thigh_size', 'thigh_tone', 'waist_size'])
-    const texts = new Map<string, string>()
+    const course = bwEvents().filter((e) => e.triggers[0] === 'body_change' && e.where.kind === 'course' && BODY_GRADED.includes(e.where.field))
+    expect(course).toHaveLength(BODY_GRADED.length * 2)
     for (const f of BODY_GRADED) {
+      const own = course.filter((e) => e.where.field === f)
+      expect(own.map((e) => e.where.dir).sort(), f).toEqual(['down', 'up'])
+      expect(own.map((e) => e.id).sort(), f).toEqual([`ev_bw_${f}_down`, `ev_bw_${f}_up`])
+      for (const e of own) expect(Object.keys(e.where).sort(), e.id).toEqual(['dir', 'field', 'kind'])
       const levels = (BODY_FIELDS as unknown as Record<string, readonly string[]>)[f]!
       for (let i = 0; i + 1 < levels.length; i++) {
         const [a, b] = [levels[i]!, levels[i + 1]!]
-        const up = preview('body_change', { field: f, kind: 'course', from: a, to: b })
-        const down = preview('body_change', { field: f, kind: 'course', from: b, to: a })
-        expect(up, `${f} ${a}→${b}`).toHaveLength(1)
-        expect(down, `${f} ${b}→${a}`).toHaveLength(1)
-        for (const [dir, id] of [['up', up[0]!], ['down', down[0]!]] as const) {
-          const prev = texts.get(`${f}/${dir}`)
-          if (prev === undefined) texts.set(`${f}/${dir}`, textOf(id))
-          else expect(textOf(id), `${f} ${dir} 同一欄同一個方向共用一句`).toBe(prev)
-        }
+        // 觸發點帶 from、to 與 dir（features/bodywork/time.ts）；事件的 where 只看 field、kind、dir
+        expect(preview('body_change', { field: f, kind: 'course', from: a, to: b, dir: 'up' }), `${f} ${a}→${b}`).toEqual([`ev_bw_${f}_up`])
+        expect(preview('body_change', { field: f, kind: 'course', from: b, to: a, dir: 'down' }), `${f} ${b}→${a}`).toEqual([`ev_bw_${f}_down`])
       }
-      expect(texts.get(`${f}/up`), f).not.toBe(texts.get(`${f}/down`))
+      expect(textOf(`ev_bw_${f}_up`), f).not.toBe(textOf(`ev_bw_${f}_down`))
+      // 沒帶 dir（舊的觸發點）就不對到
+      expect(preview('body_change', { field: f, kind: 'course', from: levels[0], to: levels[1] }), `${f} 沒有 dir`).toEqual([])
     }
-    expect(texts.size).toBe(BODY_GRADED.length * 2)
   })
 
   it('形狀類四欄：換成任何值都剛好對到一筆', () => {
@@ -170,7 +170,7 @@ describe('M7-ts-data：身體感覺的事件', () => {
     h.state.rules.contentOff = ['intimate_body']
     const at = (point: string, where: Rec) => previewScope(h.k, h.state, 'bodywork', point, where).events.map((e) => e.id)
     expect(at('body_change', { field: 'organs', kind: 'surgery', from: 'penis', to: 'both' })).toEqual([])
-    expect(at('body_change', { field: 'bust_size', kind: 'course', from: '平', to: '小' })).toHaveLength(1)
+    expect(at('body_change', { field: 'bust_size', kind: 'course', from: '平', to: '小', dir: 'up' })).toHaveLength(1)
   })
 
   it('硬規則：不寫血腥與手術的過程、不寫懷孕、不寫幼態；每一句都是身體的感覺（有字、不太長）', () => {

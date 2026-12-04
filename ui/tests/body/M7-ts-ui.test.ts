@@ -9,7 +9,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import type { ContentPack } from '@engine/src'
+import type { ContentPack, OrganId } from '@engine/src'
 import { BODY_FIELDS, BODY_FIELD_LABELS, bodyValue, formatTime, fromMinutes, genderLabel, toMinutes } from '@engine/src'
 import * as bodywork from '@engine/src/features/bodywork'
 import { useEngine } from '../../src/stores/engine'
@@ -367,7 +367,7 @@ describe('先驗受體', () => {
 
 describe('手術分頁', () => {
   const trans = (o: Opts = {}) => start({ gender: 'trans_f', favor: 80, look: { body: { bust_size: '大' } }, ...o })
-  const VULVA = { organs: ['vulva'], private: { vulva: { size: '小', shape: '花瓣狀' } } }
+  const VULVA = { organs: ['vulva'] as OrganId[], private: { vulva: { size: '小', shape: '花瓣狀' } } }
 
   it('現在的器官、報價（種類、價錢、時間、休養、做完之後的性別）等於引擎；性別不給選', async () => {
     const { e, pinia, go } = trans()
@@ -390,7 +390,7 @@ describe('手術分頁', () => {
   it('新裝的器官才有大小與類型的下拉；沒選就是引擎的原因句', async () => {
     const { e, pinia, go } = trans()
     await go()
-    const why = e.bodywork.surgeryQuote({ organs: ['vulva'] })
+    const why = e.bodywork.surgeryQuote({ organs: ['vulva'] as OrganId[] })
     expect(typeof why).toBe('string')
     const h = clean(await render(pinia, ClinicDialog, { entryId: 1, tab: 'surgery', organs: 'vulva' }))
     expect(h).toContain('data-private="vulva"')
@@ -410,7 +410,7 @@ describe('手術分頁', () => {
     expect(e.bodywork.sheet()!.organs).toEqual(['vulva'])
     const until = e.bodywork.view()!.recoveryUntil
     expect(until).toBeGreaterThan(toMinutes(e.state.time))
-    const why = e.bodywork.surgeryQuote({ organs: ['penis'], private: { penis: { size: '中', shape: '直' } } })
+    const why = e.bodywork.surgeryQuote({ organs: ['penis'] as OrganId[], private: { penis: { size: '中', shape: '直' } } })
     expect(why).toBe('你還在術後休養，休養完再來。')
     const h = clean(await render(pinia, ClinicDialog, { entryId: 1, tab: 'surgery', organs: 'penis', priv: 'penis:中:直' }))
     expect(text(h)).toContain(formatTime(fromMinutes(until!)))
@@ -455,7 +455,7 @@ describe('角色頁：狀況、體態、成人分頁的私處', () => {
     expect(h).toContain('data-act="stop-course"')
     expect(e.bodywork.stop()).toBeNull()
     await stand(e, 'F1')
-    expect(e.bodywork.surgery({ organs: ['vulva'], private: { vulva: { size: '小', shape: '花瓣狀' } } })).toBeNull()
+    expect(e.bodywork.surgery({ organs: ['vulva'] as OrganId[], private: { vulva: { size: '小', shape: '花瓣狀' } } })).toBeNull()
     const h2 = clean(await render(pinia, BodyworkStatus))
     expect(h2).toContain('data-card-recovery')
     expect(text(h2)).toContain('術後休養')
@@ -482,7 +482,7 @@ describe('角色頁：狀況、體態、成人分頁的私處', () => {
     const h0 = clean(await render(pinia, AdultTab))
     expect(h0).toContain('data-organs="penis"')
     expect(h0).toMatch(/data-privates-line[^>]*>[^<]*陰莖/)
-    expect(e.bodywork.surgery({ organs: ['vulva'], private: { vulva: { size: '小', shape: '花瓣狀' } } })).toBeNull()
+    expect(e.bodywork.surgery({ organs: ['vulva'] as OrganId[], private: { vulva: { size: '小', shape: '花瓣狀' } } })).toBeNull()
     const h = clean(await render(pinia, AdultTab))
     expect(h).toContain('data-organs="vulva"')
     expect(h).toMatch(/data-privates-line[^>]*>[^<]*陰部/)

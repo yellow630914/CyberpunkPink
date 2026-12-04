@@ -1,5 +1,5 @@
 import type { PromptBlock, StImportResult, StItem, StReport } from '@engine/src'
-import { ST_VOLATILE_MACROS, readImported, scanStMacros } from '@engine/src'
+import { readImported, stVolatileEntries } from '@engine/src'
 
 /**
  * 酒館預設的畫面整理（M7-ui-st；只整理，不寫規則）：條目清單的列、分組的框、報告的四段、預覽「這一次送了哪些條目」。
@@ -43,9 +43,6 @@ export interface StInfo {
 
 const placeText = (p: 'front' | 'late' | { depth: number }): string => (p === 'front' ? '前段' : p === 'late' ? '聊天紀錄之後' : `深度 ${p.depth}`)
 
-/** 條目的文字有每次都不同的巨集（引擎的巨集掃描與 ST_VOLATILE_MACROS）。 */
-const isVolatile = (text: string): boolean => scanStMacros(text).some((m) => m.known && ST_VOLATILE_MACROS.includes(m.name))
-
 /** 取樣的一行行摘要（只列有值的欄位，數字原樣）。 */
 export function samplingLines(s: unknown): string[] {
   if (typeof s !== 'object' || s === null) return []
@@ -59,9 +56,10 @@ export function stInfo(imported: unknown): StInfo | null {
   const b = readImported(imported)
   if (!b) return null
   const raw = (typeof imported === 'object' && imported !== null ? imported : {}) as { sampling?: unknown }
+  const volatile = new Set(stVolatileEntries(b))
   const rows: StRow[] = b.entries.map((e) => ({
     id: e.id, name: e.name, role: e.role, where: placeText(e.place), chars: e.text.length, on: e.on, marker: e.marker !== undefined,
-    ...(e.group ? { group: e.group } : {}), volatile: e.place === 'front' && !e.marker && isVolatile(e.text), text: e.text,
+    ...(e.group ? { group: e.group } : {}), volatile: volatile.has(e), text: e.text,
   }))
   const sections: StSection[] = []
   for (const r of rows) {

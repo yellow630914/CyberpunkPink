@@ -196,12 +196,13 @@ describe('白箱 掉落的格式與結算的退路（loot.ts；dev/work/M1b-loot
     k.content.loadPack(BASE_PACK({ enemy: [foeData('en_l', 'minion', { loot: [{ item: 'it_noname_ok', chance: 1 }, { item: 'it_a', chance: 1 }] }), foeData('en_grunt', 'minion')] }))
     readyFeatures(k)
     const battle = {
+      // BattleUnit.uses 是必填：真的戰鬥單位一定有（別的功能的 onEnd 會讀它，例如 summons 的 vehicle.call）
       id: 'b1', mode: 'meat', origin: {},
       units: {
-        f1: { side: 'foe', enemy: 'en_l', out: 'down', rank: 'minion', grade: 9, ext: {} },
-        f2: { side: 'foe', enemy: 'en_gone', out: 'down', rank: 'minion', grade: 1, ext: {} },
-        f3: { side: 'foe', enemy: 'en_l', out: 'fled', rank: 'minion', grade: 1, ext: {} },
-        f4: { side: 'foe', enemy: 'en_l', out: 'down', rank: 'minion', grade: 1, ext: { enemies: { taken: true } } },
+        f1: { side: 'foe', enemy: 'en_l', out: 'down', uses: {}, rank: 'minion', grade: 9, ext: {} },
+        f2: { side: 'foe', enemy: 'en_gone', out: 'down', uses: {}, rank: 'minion', grade: 1, ext: {} },
+        f3: { side: 'foe', enemy: 'en_l', out: 'fled', uses: {}, rank: 'minion', grade: 1, ext: {} },
+        f4: { side: 'foe', enemy: 'en_l', out: 'down', uses: {}, rank: 'minion', grade: 1, ext: { enemies: { taken: true } } },
       },
     }
     const state = { rng: { seed: 1, n: 0 } } as never

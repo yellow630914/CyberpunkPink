@@ -1,7 +1,7 @@
 [
   {
-    "id": "ev_bw_bust_size_up_0",
-    "name": "胸的大小往上（平→小）",
+    "id": "ev_bw_bust_size_up",
+    "name": "胸的大小往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -9,15 +9,14 @@
     "where": {
       "field": "bust_size",
       "kind": "course",
-      "from": "平",
-      "to": "小"
+      "dir": "up"
     },
     "blocking": false,
     "text": "胸口比前幾天沉了一點，內衣的罩杯被填得更滿，走路時多出一種輕輕晃動的重量。"
   },
   {
-    "id": "ev_bw_bust_size_down_0",
-    "name": "胸的大小往下（小→平）",
+    "id": "ev_bw_bust_size_down",
+    "name": "胸的大小往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -25,143 +24,14 @@
     "where": {
       "field": "bust_size",
       "kind": "course",
-      "from": "小",
-      "to": "平"
+      "dir": "down"
     },
     "blocking": false,
     "text": "胸口輕了一點，原本繃著的衣料鬆下來，肩帶不再往肉裡壓。"
   },
   {
-    "id": "ev_bw_bust_size_up_1",
-    "name": "胸的大小往上（小→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "小",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "胸口比前幾天沉了一點，內衣的罩杯被填得更滿，走路時多出一種輕輕晃動的重量。"
-  },
-  {
-    "id": "ev_bw_bust_size_down_1",
-    "name": "胸的大小往下（中→小）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "中",
-      "to": "小"
-    },
-    "blocking": false,
-    "text": "胸口輕了一點，原本繃著的衣料鬆下來，肩帶不再往肉裡壓。"
-  },
-  {
-    "id": "ev_bw_bust_size_up_2",
-    "name": "胸的大小往上（中→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "中",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "胸口比前幾天沉了一點，內衣的罩杯被填得更滿，走路時多出一種輕輕晃動的重量。"
-  },
-  {
-    "id": "ev_bw_bust_size_down_2",
-    "name": "胸的大小往下（大→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "大",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "胸口輕了一點，原本繃著的衣料鬆下來，肩帶不再往肉裡壓。"
-  },
-  {
-    "id": "ev_bw_bust_size_up_3",
-    "name": "胸的大小往上（大→巨）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "大",
-      "to": "巨"
-    },
-    "blocking": false,
-    "text": "胸口比前幾天沉了一點，內衣的罩杯被填得更滿，走路時多出一種輕輕晃動的重量。"
-  },
-  {
-    "id": "ev_bw_bust_size_down_3",
-    "name": "胸的大小往下（巨→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "巨",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "胸口輕了一點，原本繃著的衣料鬆下來，肩帶不再往肉裡壓。"
-  },
-  {
-    "id": "ev_bw_bust_size_up_4",
-    "name": "胸的大小往上（巨→爆）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "巨",
-      "to": "爆"
-    },
-    "blocking": false,
-    "text": "胸口比前幾天沉了一點，內衣的罩杯被填得更滿，走路時多出一種輕輕晃動的重量。"
-  },
-  {
-    "id": "ev_bw_bust_size_down_4",
-    "name": "胸的大小往下（爆→巨）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "bust_size",
-      "kind": "course",
-      "from": "爆",
-      "to": "巨"
-    },
-    "blocking": false,
-    "text": "胸口輕了一點，原本繃著的衣料鬆下來，肩帶不再往肉裡壓。"
-  },
-  {
-    "id": "ev_bw_waist_size_up_0",
-    "name": "腰的粗細往上（極細→細）",
+    "id": "ev_bw_waist_size_up",
+    "name": "腰的粗細往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -169,15 +39,14 @@
     "where": {
       "field": "waist_size",
       "kind": "course",
-      "from": "極細",
-      "to": "細"
+      "dir": "up"
     },
     "blocking": false,
     "text": "腰身厚了一圈，皮帶要多扣一格，手掌貼上去是軟而實的一層。"
   },
   {
-    "id": "ev_bw_waist_size_down_0",
-    "name": "腰的粗細往下（細→極細）",
+    "id": "ev_bw_waist_size_down",
+    "name": "腰的粗細往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -185,111 +54,14 @@
     "where": {
       "field": "waist_size",
       "kind": "course",
-      "from": "細",
-      "to": "極細"
+      "dir": "down"
     },
     "blocking": false,
     "text": "腰收了一圈，皮帶要往裡扣一格，坐下時衣料不再被推起來。"
   },
   {
-    "id": "ev_bw_waist_size_up_1",
-    "name": "腰的粗細往上（細→勻稱）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "細",
-      "to": "勻稱"
-    },
-    "blocking": false,
-    "text": "腰身厚了一圈，皮帶要多扣一格，手掌貼上去是軟而實的一層。"
-  },
-  {
-    "id": "ev_bw_waist_size_down_1",
-    "name": "腰的粗細往下（勻稱→細）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "勻稱",
-      "to": "細"
-    },
-    "blocking": false,
-    "text": "腰收了一圈，皮帶要往裡扣一格，坐下時衣料不再被推起來。"
-  },
-  {
-    "id": "ev_bw_waist_size_up_2",
-    "name": "腰的粗細往上（勻稱→粗）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "勻稱",
-      "to": "粗"
-    },
-    "blocking": false,
-    "text": "腰身厚了一圈，皮帶要多扣一格，手掌貼上去是軟而實的一層。"
-  },
-  {
-    "id": "ev_bw_waist_size_down_2",
-    "name": "腰的粗細往下（粗→勻稱）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "粗",
-      "to": "勻稱"
-    },
-    "blocking": false,
-    "text": "腰收了一圈，皮帶要往裡扣一格，坐下時衣料不再被推起來。"
-  },
-  {
-    "id": "ev_bw_waist_size_up_3",
-    "name": "腰的粗細往上（粗→厚實）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "粗",
-      "to": "厚實"
-    },
-    "blocking": false,
-    "text": "腰身厚了一圈，皮帶要多扣一格，手掌貼上去是軟而實的一層。"
-  },
-  {
-    "id": "ev_bw_waist_size_down_3",
-    "name": "腰的粗細往下（厚實→粗）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "waist_size",
-      "kind": "course",
-      "from": "厚實",
-      "to": "粗"
-    },
-    "blocking": false,
-    "text": "腰收了一圈，皮帶要往裡扣一格，坐下時衣料不再被推起來。"
-  },
-  {
-    "id": "ev_bw_hip_size_up_0",
-    "name": "臀的大小往上（小→中）",
+    "id": "ev_bw_hip_size_up",
+    "name": "臀的大小往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -297,15 +69,14 @@
     "where": {
       "field": "hip_size",
       "kind": "course",
-      "from": "小",
-      "to": "中"
+      "dir": "up"
     },
     "blocking": false,
     "text": "臀部豐了一些，褲腰在後面繃得更緊，坐下時椅面承住的分量多了一點。"
   },
   {
-    "id": "ev_bw_hip_size_down_0",
-    "name": "臀的大小往下（中→小）",
+    "id": "ev_bw_hip_size_down",
+    "name": "臀的大小往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -313,79 +84,14 @@
     "where": {
       "field": "hip_size",
       "kind": "course",
-      "from": "中",
-      "to": "小"
+      "dir": "down"
     },
     "blocking": false,
     "text": "臀線收了一些，褲子在後面鬆出一指寬，走路時重心更靠前。"
   },
   {
-    "id": "ev_bw_hip_size_up_1",
-    "name": "臀的大小往上（中→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hip_size",
-      "kind": "course",
-      "from": "中",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "臀部豐了一些，褲腰在後面繃得更緊，坐下時椅面承住的分量多了一點。"
-  },
-  {
-    "id": "ev_bw_hip_size_down_1",
-    "name": "臀的大小往下（大→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hip_size",
-      "kind": "course",
-      "from": "大",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "臀線收了一些，褲子在後面鬆出一指寬，走路時重心更靠前。"
-  },
-  {
-    "id": "ev_bw_hip_size_up_2",
-    "name": "臀的大小往上（大→巨）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hip_size",
-      "kind": "course",
-      "from": "大",
-      "to": "巨"
-    },
-    "blocking": false,
-    "text": "臀部豐了一些，褲腰在後面繃得更緊，坐下時椅面承住的分量多了一點。"
-  },
-  {
-    "id": "ev_bw_hip_size_down_2",
-    "name": "臀的大小往下（巨→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hip_size",
-      "kind": "course",
-      "from": "巨",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "臀線收了一些，褲子在後面鬆出一指寬，走路時重心更靠前。"
-  },
-  {
-    "id": "ev_bw_thigh_size_up_0",
-    "name": "大腿的粗細往上（纖細→勻稱）",
+    "id": "ev_bw_thigh_size_up",
+    "name": "大腿的粗細往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -393,15 +99,14 @@
     "where": {
       "field": "thigh_size",
       "kind": "course",
-      "from": "纖細",
-      "to": "勻稱"
+      "dir": "up"
     },
     "blocking": false,
     "text": "大腿粗了一圈，走路時兩邊的腿根會輕輕擦過，褲管在腿上繃出一條線。"
   },
   {
-    "id": "ev_bw_thigh_size_down_0",
-    "name": "大腿的粗細往下（勻稱→纖細）",
+    "id": "ev_bw_thigh_size_down",
+    "name": "大腿的粗細往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -409,111 +114,14 @@
     "where": {
       "field": "thigh_size",
       "kind": "course",
-      "from": "勻稱",
-      "to": "纖細"
+      "dir": "down"
     },
     "blocking": false,
     "text": "大腿細了一圈，褲管晃著空，兩腿之間多出一點空隙。"
   },
   {
-    "id": "ev_bw_thigh_size_up_1",
-    "name": "大腿的粗細往上（勻稱→結實）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "勻稱",
-      "to": "結實"
-    },
-    "blocking": false,
-    "text": "大腿粗了一圈，走路時兩邊的腿根會輕輕擦過，褲管在腿上繃出一條線。"
-  },
-  {
-    "id": "ev_bw_thigh_size_down_1",
-    "name": "大腿的粗細往下（結實→勻稱）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "結實",
-      "to": "勻稱"
-    },
-    "blocking": false,
-    "text": "大腿細了一圈，褲管晃著空，兩腿之間多出一點空隙。"
-  },
-  {
-    "id": "ev_bw_thigh_size_up_2",
-    "name": "大腿的粗細往上（結實→粗）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "結實",
-      "to": "粗"
-    },
-    "blocking": false,
-    "text": "大腿粗了一圈，走路時兩邊的腿根會輕輕擦過，褲管在腿上繃出一條線。"
-  },
-  {
-    "id": "ev_bw_thigh_size_down_2",
-    "name": "大腿的粗細往下（粗→結實）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "粗",
-      "to": "結實"
-    },
-    "blocking": false,
-    "text": "大腿細了一圈，褲管晃著空，兩腿之間多出一點空隙。"
-  },
-  {
-    "id": "ev_bw_thigh_size_up_3",
-    "name": "大腿的粗細往上（粗→豐厚）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "粗",
-      "to": "豐厚"
-    },
-    "blocking": false,
-    "text": "大腿粗了一圈，走路時兩邊的腿根會輕輕擦過，褲管在腿上繃出一條線。"
-  },
-  {
-    "id": "ev_bw_thigh_size_down_3",
-    "name": "大腿的粗細往下（豐厚→粗）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_size",
-      "kind": "course",
-      "from": "豐厚",
-      "to": "粗"
-    },
-    "blocking": false,
-    "text": "大腿細了一圈，褲管晃著空，兩腿之間多出一點空隙。"
-  },
-  {
-    "id": "ev_bw_thigh_tone_up_0",
-    "name": "大腿的肉感往上（緊實→勻稱）",
+    "id": "ev_bw_thigh_tone_up",
+    "name": "大腿的肉感往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -521,15 +129,14 @@
     "where": {
       "field": "thigh_tone",
       "kind": "course",
-      "from": "緊實",
-      "to": "勻稱"
+      "dir": "up"
     },
     "blocking": false,
     "text": "大腿的肉變軟了，手一按就陷進去，鬆開又慢慢彈回來。"
   },
   {
-    "id": "ev_bw_thigh_tone_down_0",
-    "name": "大腿的肉感往下（勻稱→緊實）",
+    "id": "ev_bw_thigh_tone_down",
+    "name": "大腿的肉感往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -537,79 +144,14 @@
     "where": {
       "field": "thigh_tone",
       "kind": "course",
-      "from": "勻稱",
-      "to": "緊實"
+      "dir": "down"
     },
     "blocking": false,
     "text": "大腿的肉變緊了，手按下去會有彈性地頂回來，走路時腿側的線條更清楚。"
   },
   {
-    "id": "ev_bw_thigh_tone_up_1",
-    "name": "大腿的肉感往上（勻稱→柔軟）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_tone",
-      "kind": "course",
-      "from": "勻稱",
-      "to": "柔軟"
-    },
-    "blocking": false,
-    "text": "大腿的肉變軟了，手一按就陷進去，鬆開又慢慢彈回來。"
-  },
-  {
-    "id": "ev_bw_thigh_tone_down_1",
-    "name": "大腿的肉感往下（柔軟→勻稱）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_tone",
-      "kind": "course",
-      "from": "柔軟",
-      "to": "勻稱"
-    },
-    "blocking": false,
-    "text": "大腿的肉變緊了，手按下去會有彈性地頂回來，走路時腿側的線條更清楚。"
-  },
-  {
-    "id": "ev_bw_thigh_tone_up_2",
-    "name": "大腿的肉感往上（柔軟→豐腴）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_tone",
-      "kind": "course",
-      "from": "柔軟",
-      "to": "豐腴"
-    },
-    "blocking": false,
-    "text": "大腿的肉變軟了，手一按就陷進去，鬆開又慢慢彈回來。"
-  },
-  {
-    "id": "ev_bw_thigh_tone_down_2",
-    "name": "大腿的肉感往下（豐腴→柔軟）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "thigh_tone",
-      "kind": "course",
-      "from": "豐腴",
-      "to": "柔軟"
-    },
-    "blocking": false,
-    "text": "大腿的肉變緊了，手按下去會有彈性地頂回來，走路時腿側的線條更清楚。"
-  },
-  {
-    "id": "ev_bw_foot_size_up_0",
-    "name": "腳的大小往上（小→中）",
+    "id": "ev_bw_foot_size_up",
+    "name": "腳的大小往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -617,15 +159,14 @@
     "where": {
       "field": "foot_size",
       "kind": "course",
-      "from": "小",
-      "to": "中"
+      "dir": "up"
     },
     "blocking": false,
     "text": "腳長大了一點，鞋子的前端頂著腳趾，得換大半號才舒服。"
   },
   {
-    "id": "ev_bw_foot_size_down_0",
-    "name": "腳的大小往下（中→小）",
+    "id": "ev_bw_foot_size_down",
+    "name": "腳的大小往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -633,47 +174,14 @@
     "where": {
       "field": "foot_size",
       "kind": "course",
-      "from": "中",
-      "to": "小"
+      "dir": "down"
     },
     "blocking": false,
     "text": "腳小了一點，鞋裡多出一塊空位，走路時腳跟會輕輕滑動。"
   },
   {
-    "id": "ev_bw_foot_size_up_1",
-    "name": "腳的大小往上（中→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "foot_size",
-      "kind": "course",
-      "from": "中",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "腳長大了一點，鞋子的前端頂著腳趾，得換大半號才舒服。"
-  },
-  {
-    "id": "ev_bw_foot_size_down_1",
-    "name": "腳的大小往下（大→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "foot_size",
-      "kind": "course",
-      "from": "大",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "腳小了一點，鞋裡多出一塊空位，走路時腳跟會輕輕滑動。"
-  },
-  {
-    "id": "ev_bw_foot_arch_up_0",
-    "name": "足弓往上（扁平→普通）",
+    "id": "ev_bw_foot_arch_up",
+    "name": "足弓往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -681,15 +189,14 @@
     "where": {
       "field": "foot_arch",
       "kind": "course",
-      "from": "扁平",
-      "to": "普通"
+      "dir": "up"
     },
     "blocking": false,
     "text": "足弓抬高了，腳掌中間離地面多出一小段空隙，站久了小腿繃著的位置換了。"
   },
   {
-    "id": "ev_bw_foot_arch_down_0",
-    "name": "足弓往下（普通→扁平）",
+    "id": "ev_bw_foot_arch_down",
+    "name": "足弓往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -697,47 +204,14 @@
     "where": {
       "field": "foot_arch",
       "kind": "course",
-      "from": "普通",
-      "to": "扁平"
+      "dir": "down"
     },
     "blocking": false,
     "text": "足弓放平了，整個腳掌貼著地面，站著時腳底的承重更均勻。"
   },
   {
-    "id": "ev_bw_foot_arch_up_1",
-    "name": "足弓往上（普通→高）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "foot_arch",
-      "kind": "course",
-      "from": "普通",
-      "to": "高"
-    },
-    "blocking": false,
-    "text": "足弓抬高了，腳掌中間離地面多出一小段空隙，站久了小腿繃著的位置換了。"
-  },
-  {
-    "id": "ev_bw_foot_arch_down_1",
-    "name": "足弓往下（高→普通）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "foot_arch",
-      "kind": "course",
-      "from": "高",
-      "to": "普通"
-    },
-    "blocking": false,
-    "text": "足弓放平了，整個腳掌貼著地面，站著時腳底的承重更均勻。"
-  },
-  {
-    "id": "ev_bw_hand_size_up_0",
-    "name": "手的大小往上（小→中）",
+    "id": "ev_bw_hand_size_up",
+    "name": "手的大小往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -745,15 +219,14 @@
     "where": {
       "field": "hand_size",
       "kind": "course",
-      "from": "小",
-      "to": "中"
+      "dir": "up"
     },
     "blocking": false,
     "text": "手掌大了一點，握杯子時指尖多繞過半指，戴了很久的戒指轉不動了。"
   },
   {
-    "id": "ev_bw_hand_size_down_0",
-    "name": "手的大小往下（中→小）",
+    "id": "ev_bw_hand_size_down",
+    "name": "手的大小往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -761,47 +234,14 @@
     "where": {
       "field": "hand_size",
       "kind": "course",
-      "from": "中",
-      "to": "小"
+      "dir": "down"
     },
     "blocking": false,
     "text": "手掌小了一點，戒指在指根鬆鬆地晃，握杯子時要多用一點力氣。"
   },
   {
-    "id": "ev_bw_hand_size_up_1",
-    "name": "手的大小往上（中→大）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hand_size",
-      "kind": "course",
-      "from": "中",
-      "to": "大"
-    },
-    "blocking": false,
-    "text": "手掌大了一點，握杯子時指尖多繞過半指，戴了很久的戒指轉不動了。"
-  },
-  {
-    "id": "ev_bw_hand_size_down_1",
-    "name": "手的大小往下（大→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "hand_size",
-      "kind": "course",
-      "from": "大",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "手掌小了一點，戒指在指根鬆鬆地晃，握杯子時要多用一點力氣。"
-  },
-  {
-    "id": "ev_bw_finger_length_up_0",
-    "name": "手指往上（短→中）",
+    "id": "ev_bw_finger_length_up",
+    "name": "手指往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -809,15 +249,14 @@
     "where": {
       "field": "finger_length",
       "kind": "course",
-      "from": "短",
-      "to": "中"
+      "dir": "up"
     },
     "blocking": false,
     "text": "手指變長了，攤開手時指尖比平常多伸出一截，敲桌面的聲音也變了。"
   },
   {
-    "id": "ev_bw_finger_length_down_0",
-    "name": "手指往下（中→短）",
+    "id": "ev_bw_finger_length_down",
+    "name": "手指往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -825,47 +264,14 @@
     "where": {
       "field": "finger_length",
       "kind": "course",
-      "from": "中",
-      "to": "短"
+      "dir": "down"
     },
     "blocking": false,
     "text": "手指縮短了一點，攤開手時指尖比平常早停下來，習慣的捏法得重新找位置。"
   },
   {
-    "id": "ev_bw_finger_length_up_1",
-    "name": "手指往上（中→長）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "finger_length",
-      "kind": "course",
-      "from": "中",
-      "to": "長"
-    },
-    "blocking": false,
-    "text": "手指變長了，攤開手時指尖比平常多伸出一截，敲桌面的聲音也變了。"
-  },
-  {
-    "id": "ev_bw_finger_length_down_1",
-    "name": "手指往下（長→中）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "finger_length",
-      "kind": "course",
-      "from": "長",
-      "to": "中"
-    },
-    "blocking": false,
-    "text": "手指縮短了一點，攤開手時指尖比平常早停下來，習慣的捏法得重新找位置。"
-  },
-  {
-    "id": "ev_bw_face_gender_up_0",
-    "name": "臉的陽剛與女性化往上（陽剛→偏陽剛）",
+    "id": "ev_bw_face_gender_up",
+    "name": "臉的陽剛與女性化往上",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -873,15 +279,14 @@
     "where": {
       "field": "face_gender",
       "kind": "course",
-      "from": "陽剛",
-      "to": "偏陽剛"
+      "dir": "up"
     },
     "blocking": false,
     "text": "照鏡子時，下頜與頰骨的線條柔了一些，眼角與嘴角看起來比昨天溫和。"
   },
   {
-    "id": "ev_bw_face_gender_down_0",
-    "name": "臉的陽剛與女性化往下（偏陽剛→陽剛）",
+    "id": "ev_bw_face_gender_down",
+    "name": "臉的陽剛與女性化往下",
     "scope": "bodywork",
     "triggers": [
       "body_change"
@@ -889,104 +294,7 @@
     "where": {
       "field": "face_gender",
       "kind": "course",
-      "from": "偏陽剛",
-      "to": "陽剛"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與眉骨的線條更利落了，臉上的柔和感退了一點。"
-  },
-  {
-    "id": "ev_bw_face_gender_up_1",
-    "name": "臉的陽剛與女性化往上（偏陽剛→中性）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "偏陽剛",
-      "to": "中性"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與頰骨的線條柔了一些，眼角與嘴角看起來比昨天溫和。"
-  },
-  {
-    "id": "ev_bw_face_gender_down_1",
-    "name": "臉的陽剛與女性化往下（中性→偏陽剛）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "中性",
-      "to": "偏陽剛"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與眉骨的線條更利落了，臉上的柔和感退了一點。"
-  },
-  {
-    "id": "ev_bw_face_gender_up_2",
-    "name": "臉的陽剛與女性化往上（中性→偏女性化）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "中性",
-      "to": "偏女性化"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與頰骨的線條柔了一些，眼角與嘴角看起來比昨天溫和。"
-  },
-  {
-    "id": "ev_bw_face_gender_down_2",
-    "name": "臉的陽剛與女性化往下（偏女性化→中性）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "偏女性化",
-      "to": "中性"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與眉骨的線條更利落了，臉上的柔和感退了一點。"
-  },
-  {
-    "id": "ev_bw_face_gender_up_3",
-    "name": "臉的陽剛與女性化往上（偏女性化→女性化）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "偏女性化",
-      "to": "女性化"
-    },
-    "blocking": false,
-    "text": "照鏡子時，下頜與頰骨的線條柔了一些，眼角與嘴角看起來比昨天溫和。"
-  },
-  {
-    "id": "ev_bw_face_gender_down_3",
-    "name": "臉的陽剛與女性化往下（女性化→偏女性化）",
-    "scope": "bodywork",
-    "triggers": [
-      "body_change"
-    ],
-    "where": {
-      "field": "face_gender",
-      "kind": "course",
-      "from": "女性化",
-      "to": "偏女性化"
+      "dir": "down"
     },
     "blocking": false,
     "text": "照鏡子時，下頜與眉骨的線條更利落了，臉上的柔和感退了一點。"
