@@ -28,7 +28,7 @@ const defaults = {
   filterIntimateBody: true,
   /** 引擎認得的其餘題材（LEWD_SYSTEM 第 9 節）：一項一個開關，直接對到存檔規則的 contentOff */
   filterPcUnwilling: true, filterTargetUnwilling: true, filterContractDom: true, filterNtr: true, filterBlacktape: true,
-  filterMale: true, filterFemale: true, filterFemboy: true, filterTrans: true, filterFuta: true,
+  filterMale: true, filterFemale: true, filterFemboy: true, filterTrans: true, filterFuta: true, filterFluid: true,
   // 遊戲
   difficulty: '普通' as '故事' | '簡單' | '普通' | '困難' | '傳奇' | '自訂',
   /** 自訂難度的係數表（BALANCE 7.3 節）；選自訂時從一個預設複製 */

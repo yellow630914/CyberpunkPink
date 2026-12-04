@@ -18,6 +18,7 @@ import BridgeTab from './character/BridgeTab.vue'
 import AdultTab from './character/AdultTab.vue'
 import GearTab from './character/GearTab.vue'
 import GuardPanel from './character/GuardPanel.vue'
+import BodyworkStatus from '../components/body/BodyworkStatus.vue'
 import { BASIC_SKILLS, ATTRS } from '../data/creation'
 import { useGuides } from '../lib/useGuides'
 
@@ -79,6 +80,7 @@ const sinkNow = computed(() => eng.body.sink())
         <div class="layers" data-card-layers><span class="k">承受層數</span><i v-for="n in (me?.afterglowCap ?? 0)" :key="n" :class="{ on: n <= (me?.afterglow ?? 0) }" /><span class="k" data-card-afterglow>餘韻 {{ me?.afterglow ?? 0 }}</span></div>
         <TrackBar label="沉溺" :value="sinkNow?.value ?? 0" :max="100" color="var(--sink)" :marks="[sinkNow?.floor ?? 0]" class="mt" data-card-sink />
         <div class="k sinkk" data-card-floor>下限 {{ sinkNow?.floor ?? 0 }}<Hint title="沉溺的下限">裝上的義體每一件都墊高下限（沉溺成本），拆掉拿回來。抑制劑讓下限暫時降低。下限左邊那一段是鎖住的。</Hint></div>
+        <BodyworkStatus />
         <p class="h mt">特質</p>
         <div class="chips"><span v-for="t in g.character.traits.good" :key="t" class="tag" style="color: var(--ram)">{{ t }}</span><span v-for="t in g.character.traits.bad" :key="t" class="tag warn">{{ t }}</span></div>
       </aside>

@@ -11,6 +11,7 @@ import ReasonButton from '../../components/ReasonButton.vue'
 import SinkPanel from '../../components/body/SinkPanel.vue'
 import DrugPanel from '../../components/body/DrugPanel.vue'
 import MedicalPanel from '../../components/body/MedicalPanel.vue'
+import BodyShape from '../../components/body/BodyShape.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import { figureMarks, groupPassives, partRows, pieceEffectLines, slotItemOf, spanText, statusText } from '../../lib/bodyView'
@@ -91,6 +92,8 @@ const badge = (status: string): string | null => (status === 'recovering' ? '休
         </div>
         <SinkPanel therapy />
       </div>
+
+      <BodyShape />
 
       <section class="panel cut pad" data-passives>
         <p class="h">身上生效的效果<Hint>引擎的被動效果照來源分組：義體與它帶的怪癖。休養中與停用的不在這裡。</Hint></p>

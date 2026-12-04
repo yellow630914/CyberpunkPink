@@ -11,6 +11,8 @@ import QuoteCard from '../components/body/QuoteCard.vue'
 import MedicalPanel from '../components/body/MedicalPanel.vue'
 import SinkPanel from '../components/body/SinkPanel.vue'
 import TuningPanel from '../components/body/TuningPanel.vue'
+import CoursePanel from '../components/body/CoursePanel.vue'
+import SurgeryPanel from '../components/body/SurgeryPanel.vue'
 import MalwarePanel from '../components/body/MalwarePanel.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
@@ -24,19 +26,28 @@ import type { PartId } from '@engine/src/features/cyberware'
  * 每一項先顯示引擎的報價（費用、成本、休養、併發症的機率、自己動刀的 DC 與成功率），按確認才送；擋住的原因逐字用引擎的。
  * 元件只編排：誰能動刀、費率、成本、休養、機率都是 stores/engine.ts 的 body（features/cyberware、medical、drugs、sink），這裡不算。
  */
-const props = defineProps<{ entryId: number; stacked?: boolean; clinic?: string; black?: boolean; tab?: string; uid?: string; part?: string; pick?: string; via?: string }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; clinic?: string; black?: boolean; tab?: string; uid?: string; part?: string; pick?: string; via?: string; cells?: string; organs?: string; priv?: string }>()
 const eng = useEngine()
 const ui = useUi()
 const gate = computed(() => eng.body.clinicGate())
 // 開不了（不在診所、也不在能自己動刀的住處）：說原因、關掉
 onMounted(() => { if (gate.value) { ui.toast(gate.value, 'warn'); ui.close(props.entryId) } })
 
-const TABS = [
+const CLINIC_TABS = [
   { id: 'install', label: '安裝' }, { id: 'remove', label: '拆下' }, { id: 'modify', label: '換零件' }, { id: 'repair', label: '修理與解鎖' },
   { id: 'care', label: '治療' }, { id: 'detox', label: '戒斷' }, { id: 'respec', label: '洗點' }, { id: 'malware', label: '清除韌體' }, { id: 'tuning', label: '調校' },
 ]
-const tab = ref(TABS.some((t) => t.id === props.tab) ? props.tab! : 'install')
-const title = computed(() => props.clinic ?? eng.body.clinic()?.name ?? '住處的診療室')
+// 蜜腺療養院（腳下的設施種類有 bodywork 欄位）多「身體療程」；手術只看內容篩選（引擎的 surgeryOffered），關掉就整個不出現
+const bw = computed(() => eng.body.clinicGate() === null ? eng.bodywork.view() : null)
+const clinicMode = computed(() => eng.body.cyberGate() === null)
+const TABS = computed(() => [
+  ...(clinicMode.value ? CLINIC_TABS : []),
+  ...(bw.value?.here ? [{ id: 'course', label: '身體療程' }, ...(bw.value.surgeryOffered ? [{ id: 'surgery', label: '手術' }] : [])] : []),
+])
+const tab = ref(TABS.value.some((t) => t.id === props.tab) ? props.tab! : (TABS.value[0]?.id ?? 'install'))
+const bwTab = computed(() => tab.value === 'course' || tab.value === 'surgery')
+const title = computed(() => props.clinic ?? eng.body.clinic()?.name ?? bw.value?.here?.name ?? '住處的診療室')
+const sub = computed(() => (clinicMode.value ? '義體手術與治療' : '身體療程與手術'))
 
 // ---- 誰動刀 ----
 const surgeons = computed(() => eng.body.surgeons())
@@ -139,14 +150,14 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="診所" :sub="`${title}・義體手術與治療`" size="xl">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="診所" :sub="`${title}・${sub}`" size="xl">
     <template #header>
       <Tabs v-model="tab" :tabs="TABS" />
       <Hint title="診所">站在診所上請診所動刀，或在住處自己動刀（要學過手術）。每一項先看報價，確認才送；擋住的原因是引擎的。</Hint>
     </template>
     <div v-if="gate" class="panel pad blocking" data-gate>{{ gate }}</div>
     <template v-else>
-      <div class="surgeons" data-surgeons>
+      <div v-if="clinicMode && !bwTab" class="surgeons" data-surgeons>
         <span class="k">誰來做<Hint title="動刀的人">診所穩定（會登記）；無照與黑診所便宜但有併發症的機率；自己動刀不收錢，要過檢定。這裡有哪幾種、費率與機率都是引擎的。</Hint></span>
         <div class="segs">
           <button v-for="s in surgeonBar" :key="s.id" type="button" :class="{ on: current?.id === s.id, 'is-unavailable': !!s.block }" :data-surgeon="s.id" :title="s.block ?? undefined" @click="s.block ? ui.toast(s.block, 'warn') : (via = s.id)">{{ s.name }}</button>
@@ -155,8 +166,12 @@ function detox(id: string) { done(eng.body.detox(id), '療程做完了。') }
         <span v-else class="k">這裡沒有人可以動刀。</span>
       </div>
 
+      <!-- 身體療程與手術：蜜腺療養院（引擎的 features/bodywork；價錢、天數、原因句、性別都是引擎的） -->
+      <div v-if="tab === 'course'" class="cl one" data-tab="course"><CoursePanel :cells="cells" /></div>
+      <div v-else-if="tab === 'surgery'" class="cl one" data-tab="surgery"><SurgeryPanel :organs="organs" :priv="priv" /></div>
+
       <!-- 安裝 -->
-      <div v-if="tab === 'install'" class="cl" data-tab="install">
+      <div v-else-if="tab === 'install'" class="cl" data-tab="install">
         <section class="panel cut pad stack">
           <p class="h">背包裡的義體</p>
           <div v-if="!bag.length" class="empty-note">背包裡沒有可以裝的義體。</div>

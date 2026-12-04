@@ -111,6 +111,9 @@ import * as sink from '@engine/src/features/sink'
 import * as contractFx from '@engine/src/features/contract'
 import * as malwareFx from '@engine/src/features/malware'
 import * as tuningFx from '@engine/src/features/tuning'
+import * as bodyworkFx from '@engine/src/features/bodywork'
+import { bodyOf, bodyValue } from '@engine/src'
+import type { BodyField, BodySheet } from '@engine/src'
 import * as lureFx from '@engine/src/features/lure'
 import { lessonBlock as trainBlock, lessonDraft as trainDraft, teachOptions as trainOptions, tutorBlock as tutorBlockFx, tutorDraft as tutorDraftFx, tutorMax, tutorOptions as tutorOptionsFx, FACILITY_MAX } from '@engine/src/features/abilities'
 import type { LessonOpts as TrainOpts, TeachOption, TutorOpts, TutorOption } from '@engine/src/features/abilities'
@@ -2387,12 +2390,18 @@ export const useEngine = defineStore('engine', () => {
      * 診所對話框開不開得了：站在診所上，或在住處而且自己動得了刀（引擎的 surgeons 有一項能選）；開得了是 null，開不了是一句話。
      * 能不能自己動刀的原因是引擎的（surgeons 的 block）。
      */
-    clinicGate: (): string | null => {
+    cyberGate: (): string | null => {
       void state.value
       if (game.state.pc === null) return NO_BODY
       const list = cyberware.surgeons(game.k, game.state, game.state.pc)
       if (list.some((o) => o.block === null)) return null
       return list.find((o) => o.id === 'self')?.block ?? '這裡沒有診所。'
+    },
+    /** 診所對話框開得了嗎：義體手術（cyberGate）或蜜腺療養院的身體療程（腳下的設施種類有 bodywork 欄位）擇一 */
+    clinicGate: (): string | null => {
+      void state.value
+      const why = body.cyberGate()
+      return why === null || bodyworkFx.bodyworkHere(game.k, game.state) ? null : why
     },
     installQuote: (o: Omit<cyberware.InstallOpts, 'actor'>): cyberware.InstallQuote | null => onPc((pc) => cyberware.installQuote(game.k, game.state, { ...o, actor: pc }), null),
     installBlock: (o: Omit<cyberware.InstallOpts, 'actor'>): string | null => onPc((pc) => cyberware.installBlock(game.k, game.state, { ...o, actor: pc }), NO_BODY),
@@ -2471,6 +2480,44 @@ export const useEngine = defineStore('engine', () => {
     leave: (): string | null => commitMade(() => sink.retreatLeaveDraft(game.k, game.state)),
     /** 被動效果來源的名字（引擎的 PASSIVE_SOURCE_NAMES） */
     sourceName: (source: string): string => (PASSIVE_SOURCE_NAMES as Record<string, string>)[source] ?? source,
+  }
+
+  // ---- 身體療程與生殖器手術（M7-ts-ui；features/bodywork）：價錢、天數、原因句、性別都是引擎的，這裡只轉接 ----
+  /** 問引擎「現在做不做得了」：照做一份草稿看丟不丟 ActionBlocked，不提交；能做是 null */
+  const blockOfDraft = (make: () => ReportDraft): string | null => {
+    void state.value
+    if (game.state.pc === null || !game.state.actors[game.state.pc]) return NO_BODY
+    try { make(); return null } catch (e) {
+      const why = reasonOf(e)
+      if (why === null) throw e
+      return why
+    }
+  }
+  const payOpt = (pay?: 'cred' | 'cash') => (pay ? { pay } : undefined)
+  const bodywork = {
+    /** 給畫面的整理（腳下的療養院、進度、要不要先驗受體、手術有沒有出現、術後休養到什麼時候）；沒有主角是 null */
+    view: (): bodyworkFx.BodyworkView | null => onPc(() => bodyworkFx.bodyworkView(game.k, game.state), null),
+    /** 進行中的療程的原始紀錄（每格的級數 steps；「第 N／M 次」的 M 只取最大值，不算別的）；沒有是 null */
+    running: (): bodyworkFx.CourseRec | null => { void state.value; return game.state.pc === null ? null : bodyworkFx.readBodywork(game.state).course ?? null },
+    /** 主角現在的身體（器官、十四欄存的值、私處）；沒有主角是 null */
+    sheet: (): BodySheet | null => onPc((pc) => bodyOf(game.k, game.state, pc), null),
+    /** 一格現在的值（沒存的照預設；形狀類沒存是 null） */
+    current: (field: BodyField): string | null => onPc(() => { const s = bodyOf(game.k, game.state, game.state.pc!); return s ? bodyValue(s.body, field, s.gender) : null }, null),
+    /** 規則表（只用來顯示「驗受體多少錢」「休養幾天」） */
+    rule: (): bodyworkFx.BodyworkRule => { void state.value; return bodyworkFx.bodyworkRule(game.k) },
+    quote: (cells: bodyworkFx.CourseCellInput[]): bodyworkFx.CourseQuote | string => ask(() => bodyworkFx.courseQuote(game.k, game.state, cells), NO_BODY),
+    courseBlock: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay))),
+    course: (cells: bodyworkFx.CourseCellInput[], pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.courseDraft(game.k, game.state, cells, payOpt(pay))),
+    /** 停療程不必在療養院、不退錢 */
+    stopBlock: (): string | null => blockOfDraft(() => bodyworkFx.stopDraft(game.k, game.state)),
+    stop: (): string | null => doOnPc(() => bodyworkFx.stopDraft(game.k, game.state)),
+    receptorBlock: (pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay))),
+    receptor: (pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.receptorDraft(game.k, game.state, payOpt(pay))),
+    surgeryQuote: (plan: bodyworkFx.SurgeryPlan): bodyworkFx.SurgeryQuote | string => ask(() => bodyworkFx.surgeryQuote(game.k, game.state, plan), NO_BODY),
+    surgeryBlock: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash'): string | null => blockOfDraft(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay))),
+    surgery: (plan: bodyworkFx.SurgeryPlan, pay?: 'cred' | 'cash'): string | null => doOnPc(() => bodyworkFx.surgeryDraft(game.k, game.state, plan, payOpt(pay))),
+    /** 最近一份 bodywork.* 報告的摘要（做完之後的提示用） */
+    lastSummary: (): string | null => { void state.value; return game.state.reports.filter((r) => r.action?.startsWith('bodywork.')).at(-1)?.outcome.summary ?? null },
   }
 
   // ---- 契約、惡意韌體、調校、蠱惑、請教（M4-ui-contract）：全部轉接引擎的匯出，畫面不算 DC、成功率、價錢、能不能做 ----
@@ -3413,5 +3460,5 @@ export const useEngine = defineStore('engine', () => {
     snapshot: (): ImageQueueSnapshot => game.images.snapshot(),
   }
 
-  return { images, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, bodywork, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

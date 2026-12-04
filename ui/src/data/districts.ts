@@ -110,7 +110,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     rows: [
       '#####>#######',
       '###F#.#F#####',
-      '###.#.#.#####',
+      '###.#.#.#F###',
       '>...........#',
       '#F#.#.#.#F###',
       '#.#.#.#.#.###',
@@ -121,6 +121,7 @@ export const BLOCKS: Record<string, BlockSpec> = {
     facilities: [
       { id: 'cybershop', name: '義體零件行', icon: 'ic-fac_cybershop', kind: 'shop', shopId: 'cybershop', services: [{ name: '買賣', action: 'shop' }] },
       svc('qinghe', '正規診所「清和」', 'ic-fac_clinic', [{ name: '裝義體與調校', action: 'clinic', props: { clinic: '正規診所「清和」', black: false } }]),
+      svc('nectar', '蜜腺療養院', 'ic-fac_clinic', [{ name: '身體療程與手術', action: 'clinic', props: { clinic: '蜜腺療養院', tab: 'course' } }]),
       svc('backalley', '黑診所「後巷」', 'ic-fac_clinic', [{ name: '裝義體（黑的）', action: 'clinic', props: { clinic: '黑診所「後巷」', black: true } }]),
       svc('bio', '生體件專賣', 'ic-fac_pharmacy'),
       svc('unlock', '授權鎖解鎖攤', 'ic-fac_electro'),

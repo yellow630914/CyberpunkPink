@@ -203,6 +203,7 @@ export const FILTER_TAGS = {
   filterRestraint: ['restraint'], filterDollChip: ['puppet_amnesia'], filterPublic: ['public'], filterContract: ['contract'], filterIntimateBody: ['intimate_body'],
   filterPcUnwilling: ['pc_unwilling'], filterTargetUnwilling: ['target_unwilling'], filterContractDom: ['contract_dom'], filterNtr: ['ntr'], filterBlacktape: ['blacktape'],
   filterMale: ['male_partner'], filterFemale: ['female_partner'], filterFemboy: ['femboy_partner'], filterTrans: ['trans_partner'], filterFuta: ['futa_partner'],
+  filterFluid: ['tendency:性別流動'],
 } as const satisfies Record<string, readonly string[]>
 export type FilterKey = keyof typeof FILTER_TAGS
 /** 設定與建角的「內容篩選」列：每一項的名字與說明（開關關掉＝那個標籤進 contentOff）。 */
@@ -210,9 +211,10 @@ export type FilterKey = keyof typeof FILTER_TAGS
 const OWN_ROWS: Partial<Record<FilterKey, { name: string; hint: string }>> = {
   filterRestraint: { name: '拘束', hint: '關掉時，標了「拘束」的事件、生命軌跡與傾向的選項不出現（只看內容有沒有寫這個標籤）。' },
   filterPublic: { name: '公開場合', hint: '關掉時，標了「公開」的事件、生命軌跡與傾向的選項不出現。' },
+  filterFluid: { name: '性別流動', hint: '關掉時，蜜腺療養院的「手術」分頁不出現，標了「性別流動」題材的事件與傾向的選項也不出現（身體療程分頁不受影響）。' },
   filterContract: { name: '契約', hint: '關掉時，標了「契約」的事件、生命軌跡與傾向的選項不出現（契約本身的面板與經濟面不受影響；契約的支配面看下面的「契約支配」）。' },
 }
-const FILTER_ORDER: FilterKey[] = ['filterRestraint', 'filterDollChip', 'filterPublic', 'filterContract', 'filterIntimateBody', 'filterPcUnwilling', 'filterTargetUnwilling', 'filterContractDom', 'filterNtr', 'filterBlacktape', 'filterMale', 'filterFemale', 'filterFemboy', 'filterTrans', 'filterFuta']
+const FILTER_ORDER: FilterKey[] = ['filterRestraint', 'filterDollChip', 'filterPublic', 'filterContract', 'filterIntimateBody', 'filterPcUnwilling', 'filterTargetUnwilling', 'filterContractDom', 'filterNtr', 'filterBlacktape', 'filterMale', 'filterFemale', 'filterFemboy', 'filterTrans', 'filterFuta', 'filterFluid']
 /** 引擎認得的標籤：名字與說明讀引擎的 CONTENT_TAG_INFO（contentTagName 查名字），沒有的才用 OWN_ROWS。 */
 export const FILTER_ROWS: ReadonlyArray<{ k: FilterKey; name: string; hint: string }> = FILTER_ORDER.map((k) => {
   const tag = FILTER_TAGS[k][0]

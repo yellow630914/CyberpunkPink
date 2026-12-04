@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { organsOf } from '@engine/src'
 import { privateOptions, privateText } from '@engine/src/features/creation'
 import type { LookPrivate } from '@engine/src/features/creation'
 import { useUi } from '../../stores/ui'
@@ -22,8 +23,10 @@ const st = useSettings()
 const ui = useUi()
 /** 建角之後也能改私處的描述：現在的樣子、選項、組字、改的動作都是引擎的（creation.private：privateOf、privateOptions、privateText、privateDraft）；性別看主角現在的性別 */
 const gender = computed(() => eng.pc?.gender)
-const privOpts = computed(() => privateOptions(gender.value))
 const current = computed(() => eng.creation.privateNow())
+/** 私處的組：明寫了器官（手術之後）照器官，沒寫照性別（核心的 organsOf）；舊存檔不變 */
+const organs = computed(() => organsOf(gender.value, current.value))
+const privOpts = computed(() => { const o = privateOptions(gender.value); return { ...o, groups: privateOptions('futa').groups.filter((g) => organs.value.includes(g.key)) } })
 const privLine = computed(() => privateText(current.value, gender.value))
 const editing = ref(false)
 const draft = reactive<Record<string, string>>({})
@@ -71,7 +74,7 @@ const insight = computed(() => eng.night.list()?.insight ?? 0)
           <small class="k" data-param-effect>{{ p.effect }}</small>
         </div>
       </div>
-      <div v-if="st.s.filterIntimateBody" class="panel cut pad" data-privates>
+      <div v-if="st.s.filterIntimateBody" class="panel cut pad" data-privates :data-organs="organs.join('+')">
         <p class="h">私處<Hint>建角第 1 步寫的樣子，之後也能在這裡改（例：做過手術、換了私密義體、剃了）；成人場景與 AI 寫正文時用。所有角色都是成年人。內容篩選關掉「身體的私密描寫」時這一格不顯示。</Hint></p>
         <template v-if="!editing">
           <p v-if="privLine" class="t-fine" data-privates-line>{{ privLine }}</p>

@@ -36,12 +36,14 @@ const NAME_TO_BLOCK = new Map<string, { id: string; district: string }>()
 for (const d of DISTRICTS) for (const b of d.blocks) NAME_TO_BLOCK.set(b, { id: blockIdOf(d.id, b), district: d.id })
 
 /** sleep：站在這種設施上可以睡一覺（rate 是生命值上限的幾成、cost 是一晚的價錢；格式見 features/rest） */
-const FAC_TYPES: Array<{ id: string; name: string; sleep?: { rate: number; cost: number; treated?: boolean }; clinic?: { grade: 'clinic' | 'unlicensed' | 'black' }; detox?: { free: true }; therapy?: { kind: 'counsel' | 'retreat'; free?: boolean }; tuning?: { install?: boolean; quiet_room?: boolean }; mech_service?: 'shop' | 'yard'; board?: true; arena?: { grades: number[]; stake_max?: number } }> = [
+const FAC_TYPES: Array<{ id: string; name: string; sleep?: { rate: number; cost: number; treated?: boolean }; clinic?: { grade: 'clinic' | 'unlicensed' | 'black' }; detox?: { free: true }; therapy?: { kind: 'counsel' | 'retreat'; free?: boolean }; bodywork?: Record<string, never>; tuning?: { install?: boolean; quiet_room?: boolean }; mech_service?: 'shop' | 'yard'; board?: true; arena?: { grades: number[]; stake_max?: number } }> = [
   { id: 'fac_shop', name: '商店' }, { id: 'fac_home', name: '住處' },
   // 診所三種（M4-ui-body；cyberware 的 surgeons 與 medical、drugs、sink 讀 clinic、detox、therapy 這幾個欄位）：縫縫診所是無照的（種類 id 照舊，NPC 的出沒表用它）、清和是正規診所（登記、能做心理治療）、後巷是黑診所
   { id: 'fac_clinic', name: '無照診所', clinic: { grade: 'unlicensed' }, sleep: { rate: 0.5, cost: 30, treated: true }, tuning: { install: true } },
   { id: 'fac_clinic_reg', name: '正規診所', clinic: { grade: 'clinic' }, therapy: { kind: 'counsel' }, tuning: { install: true, quiet_room: true } },
   { id: 'fac_black', name: '黑診所', clinic: { grade: 'black' } },
+  // 蜜腺療養院（M7-ts-ui；features/bodywork）：設施種類帶 bodywork 欄位，身體療程與生殖器手術在這裡做（診所對話框多兩個分頁）
+  { id: 'fac_sanatorium', name: '蜜腺療養院', therapy: { kind: 'counsel' }, bodywork: {} },
   { id: 'fac_talk', name: '談話的地方' },
   { id: 'fac_dungeon', name: '地下入口' }, { id: 'fac_transit', name: '車站' }, { id: 'fac_service', name: '服務' },
   { id: 'fac_board', name: '牆報板', board: true }, { id: 'fac_mech_shop', name: '修車廠', mech_service: 'shop' }, { id: 'fac_mech_yard', name: '機甲墳場的整備坑', mech_service: 'yard' },
@@ -50,7 +52,7 @@ const FAC_TYPES: Array<{ id: string; name: string; sleep?: { rate: number; cost:
   { id: 'fac_inn', name: '旅店', sleep: { rate: 0.5, cost: 10 } }, { id: 'fac_camp', name: '營地', sleep: { rate: 0.3, cost: 0 } },
 ]
 /** 有床位的舊設施（舊資料的 rest 服務裡睡一晚的那兩處）：種類換成有 sleep 的 */
-const SLEEP_TYPE: Record<string, string> = { noid: 'fac_inn', camp: 'fac_camp', divepod: 'fac_dive', qinghe: 'fac_clinic_reg', backalley: 'fac_black' }
+const SLEEP_TYPE: Record<string, string> = { noid: 'fac_inn', camp: 'fac_camp', divepod: 'fac_dive', qinghe: 'fac_clinic_reg', backalley: 'fac_black', nectar: 'fac_sanatorium' }
 /** 通往要地與任務區域的設施（M6-ui-sites；入口寫在 data/demo/sites.ts）：種類是「地下入口」 */
 const ENTRANCE_FACILITY = new Set(['chute', 'elevator'])
 const typeOf = (f: Facility): string => (ENTRANCE_FACILITY.has(f.id) ? 'fac_dungeon' : null) ?? SLEEP_TYPE[f.id] ?? MECH_FACILITY_TYPE[f.id] ?? BOARD_FACILITY_TYPE[f.id] ?? CRAFT_FACILITY_TYPE[f.id] ?? PARTS_FACILITY_TYPE[f.id] ?? AUCTION_FACILITY_TYPE[f.id] ?? ARENA_FACILITY_TYPE[f.id] ?? `fac_${f.kind}`

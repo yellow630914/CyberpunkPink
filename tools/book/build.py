@@ -28,7 +28,7 @@ PARTS = [  # 依 docs/README 第 1 節的分層編排：(標題, 這一層的說
     ('L4 內容', '實際的條目：照框架寫成的技能、物品、敵人、事件、任務與地點。數字待平衡。',
      ['content/ENEMY_ROSTER.md', 'content/SKILL_TREES.md', 'content/NIGHT_LESSONS.md', 'content/EVENTS_CITY.md', 'content/ADULT_EVENTS.md', 'content/BOND_QUESTS.md', 'content/LURE_EVENTS.md', 'content/DEFEAT_EVENTS.md', 'content/QUESTS.md', 'content/COMMISSION_TEMPLATES.md', 'content/COMMISSION_MAPS.md', 'content/GUIDES.md', 'gear/ITEMS.md', 'world/SITES.md', 'world/STORY_QUESTS.md']),
     ('L5 呈現', '給玩家看的畫面與給 AI 讀的提示詞。',
-     ['art/ART_STYLE.md', 'art/UI.md', 'systems/PROMPTS.md', 'plan/AI_TASKS.md']),
+     ['art/ART_STYLE.md', 'art/UI.md', 'art/AUDIO.md', 'systems/PROMPTS.md', 'plan/AI_TASKS.md']),
     ('附錄：實作與紀錄', '實作的做法、ElondiaRPG 的掃描與遷移，以及已經定案的決定。',
      ['plan/IMPLEMENTATION.md', 'plan/MIGRATION.md', 'plan/CODESCAN.md', 'log/DECISIONS.md']),
 ]
