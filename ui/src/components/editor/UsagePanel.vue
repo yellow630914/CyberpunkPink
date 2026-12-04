@@ -2,6 +2,8 @@
 import type { WorldRef } from '@engine/src'
 import { flagName } from '@engine/src'
 import Hint from '../Hint.vue'
+import Tabs from '../Tabs.vue'
+import UsageGraph from './UsageGraph.vue'
 import { useEditor } from '../../stores/editor'
 
 /** 右欄的「用在哪」：讀什麼、寫什麼、誰引用我、它引用的、later、feed、讀了卻沒人寫的旗標。全是引擎 usageOf 的結果，這裡只排版。 */
@@ -12,6 +14,9 @@ const refName = (r: WorldRef): string => `${ed.tables[r.kind]?.['x-cpp'].label ?
 <template>
   <div v-if="!ed.usage" class="empty-note">選一筆內容。</div>
   <div v-else class="up">
+    <Tabs v-model="ed.usesView" :tabs="[{ id: 'list', label: '清單' }, { id: 'graph', label: '圖' }]" />
+    <UsageGraph v-if="ed.usesView === 'graph'" />
+    <template v-else>
     <template v-for="sec in ([['它讀的', ed.usage.reads], ['它寫的', ed.usage.writes]] as const)" :key="sec[0]">
       <p class="h">{{ sec[0] }}</p>
       <div v-if="!sec[1].flags.length && !sec[1].counters.length" class="empty-note">沒有旗標或計數器。</div>
@@ -53,6 +58,7 @@ const refName = (r: WorldRef): string => `${ed.tables[r.kind]?.['x-cpp'].label ?
         <span class="nm">{{ f.who ?? '（沒寫發文的人）' }}<template v-if="f.as">（{{ f.as }}）</template><template v-if="f.delayHours !== undefined">・{{ f.delayHours }} 小時後</template></span>
         <small>{{ f.text }}</small><small class="mono">{{ f.path }}</small>
       </div>
+    </template>
     </template>
   </div>
 </template>

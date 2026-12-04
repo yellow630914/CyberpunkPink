@@ -4,6 +4,8 @@ import type { FormField, PathKey } from '@engine/src'
 import { pathText, whenHolds } from '@engine/src'
 import Hint from '../Hint.vue'
 import JsonBox from './JsonBox.vue'
+import FeedList from './FeedList.vue'
+import LaterList from './LaterList.vue'
 import { blankFor } from './blank'
 import { useEditor } from '../../stores/editor'
 
@@ -33,11 +35,14 @@ function addItem(): void { if (f.value.item) set([...arr.value, blankFor(f.value
 function removeItem(i: number): void { set(arr.value.filter((_, j) => j !== i)) }
 const refListId = computed(() => `dl-${pathStr.value}`)
 const refIds = computed(() => (f.value.ref ? ed.idsOf(f.value.ref) : []))
+/** 動態（feed）與之後的結果（later）用專用的列表元件，不用 JSON 格（M7-ui-editor-graph）；任何一層的 feed／later 都一樣 */
+const isFeed = computed(() => f.value.key === 'feed' && (f.value.widget === 'list' || f.value.widget === 'json'))
+const isLater = computed(() => f.value.key === 'later' && (f.value.widget === 'list' || f.value.widget === 'json'))
 const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(props.value))
 </script>
 
 <template>
-  <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' }, `w-${f.widget}`]" :data-path="pathStr">
+  <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' || isFeed || isLater }, `w-${f.widget}`]" :data-path="pathStr">
     <label v-if="!bare" :for="id" class="fl">
       <span>{{ f.label }}<b v-if="required" class="req" :title="f.editorRequired ? '必填（編輯器要求；沒填只是提醒，遊戲照樣收）' : '必填'">＊</b></span>
       <span class="mono t-fine">{{ f.key }}</span>
@@ -71,6 +76,8 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
         <input :id="id" class="inp" type="text" :readonly="ro" :value="tagText" placeholder="用逗號或頓號分開" @change="setTags(($event.target as HTMLInputElement).value)">
         <span v-if="arr.length" class="chips"><span v-for="(t, i) in arr" :key="i" class="tag">{{ t }}</span></span>
       </template>
+      <FeedList v-else-if="isFeed" :at="at" :value="value" :readonly="ro" :self="ed.kind === 'npc_life'" @commit="set($event)" />
+      <LaterList v-else-if="isLater" :at="at" :value="value" :readonly="ro" @commit="set($event)" />
       <JsonBox v-else-if="f.widget === 'effects' || f.widget === 'requires' || f.widget === 'json'" :id="id" :value="value" :readonly="ro" :rows="f.widget === 'json' ? 4 : 6" @commit="set($event)" />
       <div v-else-if="f.widget === 'group'" class="group">
         <FieldRow v-for="c in f.fields ?? []" :key="c.key" :field="c" :at="child(c.key)" :value="obj[c.key]" :parent="obj" :readonly="ro" />

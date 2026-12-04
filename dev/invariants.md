@@ -1973,3 +1973,13 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1456 | **比對與變體**：比對前文字與關鍵字都折成同一種寫法（繁體換簡體、英文小寫；對照表只收常見字）；依區看 `state.location.district` 在不在 `districts`；依層看 `state.location.subnet`（有子網是 net、沒有是 meat）；變體照順序第一個 `flags` 全部符合的生效（`world:` 開頭是 `state.flags` 的鍵、`filter:no_<題材>` 是內容篩選關掉那個題材），`content` 換整段、`replace` 換幾句；字數用變體換過的字算 | PROMPTS 9.3～9.5 | `tests/features/M7-lore-more.test.ts`「不變式 1456」 |
 | 1457 | **字數預算**：常駐 3,500、依區＋依層 2,000、關鍵字 5,000，依序再受合計 `min(q.budget, taskLore.maxChars)` 限制；成人常駐另計 2,000、不算進合計；常駐與依區依層依 `order` 留前面的、關鍵字先依命中次數（多的先）再依 `order`；超出的是 over_budget，一組裡第一條放不下之後的都不再塞（不挑小的補） | PROMPTS 9.6 | `tests/features/M7-lore.test.ts`；`tests/features/M7-lore-more.test.ts`「不變式 1457」 |
 | 1458 | **提示詞組的世界書格式**：`Promptset.lore` 是 `{ overrides, added }`（`overrides` 用 `uid` 或 `id` 指到一筆、一欄一欄蓋掉，`extensions.cpp` 也是；`added` 新增、`id` 沒寫是 `user_<uid>`、id 相同整筆取代），格式不對的項目整項略過、那一筆照原樣，不丟錯、不改登錄表；任務頁的 `lore` 是 `{ modes, match, maxChars }`（`modes` 限制收哪幾種方式；`match` 只是任務頁的提示；`maxChars` 取和 `q.budget` 較小的）；整份請求經外殼送到掛點，嚴格模式下不改狀態 | PROMPTS 13.2、13.3；M7-core-prompts「給第 22 張」 | `tests/features/M7-lore-more.test.ts`「不變式 1458」 |
+
+## M7-studio-prompts（dev/work/M7-studio-prompts.md，cpp-feature；`engine/src/studio/prompts/`；PROMPTS 2.3～2.10、3.1～3.4、9.6）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1459 | **預覽整理**：`buildPreview`／`previewView` 的列順序、來源、字數、快取斷點編號、成人區塊與 `composed` 一致；世界書每一條有狀態與字數（沒送出的用原文長度估、標 `approx`）；各段總字數與城市、世界書的預算（9.6）都列出，`lore.maxChars` 取較小的 | PROMPTS 2.3、3.1～3.4、9.6 | `engine/tests/studio/M7-studio-prompts.test.ts` |
+| 1460 | **三方比較與合併**：每一列分沒改、玩家改了、預設改了、兩邊都改；兩邊改得不一樣才算衝突；`mergeNewDefaults` 不改原物件，衝突沒選的保留玩家的、`basedOn` 不動，全部選完才換新版；`basedOn` 找不到舊版時只列「玩家改了」 | PROMPTS 2.7 | `engine/tests/studio/M7-studio-prompts.test.ts` |
+| 1461 | **變數字典**：列等於 `game.prompts.vars(task?)`，值可換成預覽組出來的；字典外的變數列出位置；任務自己的變數只在那個任務算有 | PROMPTS 2.9 | `engine/tests/studio/M7-studio-prompts.test.ts` |
+| 1462 | **靜態檢查只提醒**：`checkPrompts` 不擋、不做詞表檢查（文字裡的任何詞都不被標出）；正則只看語法與長度、不執行 | PROMPTS 2.10；DECISIONS「不做詞表檢查」 | `engine/tests/studio/M7-studio-prompts.test.ts` |
+| 1463 | **工坊函式是純函式**：吃凍結的輸入不丟錯，遊戲狀態與提示詞組前後一樣，同輸入同輸出；預覽與整理不送請求 | ADR 0024 D4 | `engine/tests/studio/M7-studio-prompts.test.ts` |

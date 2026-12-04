@@ -178,7 +178,7 @@ export const useEditor = defineStore('editor', () => {
   const exported = computed<ExportResult | null>(() => exportPack(ctx.value, packId.value, check.value))
 
   // ---- 頁簽 ----
-  const top = ref<'content' | 'io'>('content')
+  const top = ref<'content' | 'counters' | 'io'>('content')
   const category = ref<TabCategory>('events')
   const kind = ref('event')
   const scope = ref<ScopeId>('all')
@@ -187,6 +187,8 @@ export const useEditor = defineStore('editor', () => {
   const loaded = ref(1)
   const mode = ref<'form' | 'json'>('form')
   const rightTab = ref<'check' | 'uses' | 'diff'>('check')
+  /** 「用在哪」看清單還是看圖 */
+  const usesView = ref<'list' | 'graph'>('list')
 
   const tabs = computed<CategoryTab[]>(() => tabCounts(view.value, tables, check.value))
   /** 沒有欄位表的種類（還沒有欄位表；只給 JSON 檢視） */
@@ -393,9 +395,9 @@ export const useEditor = defineStore('editor', () => {
   }
 
   return {
-    tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
+    tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, usesView, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
     page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
-    usage, searchOpen, query, hits,
+    usageIndex, usage, searchOpen, query, hits,
     load, flush, useStorage, storedPacks, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
     setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, titleOfItem, valueIn, pathOf, init,
   }

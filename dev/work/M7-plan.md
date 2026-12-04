@@ -710,3 +710,10 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 ### 第 11 步：M7-prompt-data、M7-lore 完成（2026-12-04）
 
 - 文件同步把 PROMPTS 第 5 節對照程式：各任務規格寫了但程式沒送的標籤標「（還沒接）」（清單見 PROMPTS 第 5 節開頭與各任務）；注入配方 `recipe` 存得住但 build 沒照它挑資料；relate 一般的鏈 AI 半邊沒接；pr_move、commission_gen、npc_act、flavor_*、npc_news、Agent 支線整個任務沒登記。**待開一張「任務輸入補接」工單**（架構師；接在第 24 張之後，和 28 錯開 compose.ts）。
+
+### 第 12 步（部分）：M7-image-providers、M7-studio-prompts 完成（2026-12-04）
+
+- 36：NovelAI、OpenAI 圖片（直接 fetch，不用 SDK）、IndexedDB 存圖、生圖來源設定頁；介面傳 PROMPT_DEFAULTS。
+- 23：`studio/prompts`（預覽、三方比較、變數字典、靜態檢查）；不變式 1459～1463（總指揮補進 invariants）。
+- 待架構師（第 28 張或任務輸入補接那張）：引擎 `VAR_RE` 會把小寫的 `{{user}}`、`{{char}}` 當變數換成空字串，和 PROMPTS 2.9「酒館巨集原樣留著」不合。
+- 下一步：25（ui-workshop-a，等 19 做完才派，兩張都動 ui/ 的不同區但 25 要動 stores/engine.ts）、24（studio-trial）。
