@@ -26,6 +26,21 @@ export function deepEqual(a: unknown, b: unknown): boolean {
   return ka.length === kb.length && ka.every((k) => deepEqual(ao[k], bo[k]))
 }
 
+/**
+ * 嚴格模式的「這一段只讀」守門（掛鉤、回答者、判讀的 fields）：先記下這份資料的 JSON，之後叫回傳的函式拿到改過的路徑（沒改是空陣列）。
+ * 比的是 JSON（存檔的語意：NaN、Infinity 寫成 null；鍵的順序不算）：用 clone 留底再 deepEqual 會把「本來就是 NaN 的壞值」
+ * 誤判成被改成 null（clone 走 JSON），讀檔、手改、白箱塞進來的壞值原封不動也會丟「直接改了狀態」（M6 收尾甲二；M2-ext-corrupt 白箱）。
+ */
+export function readGuard(v: unknown): () => string[] {
+  const before = JSON.stringify(v)
+  return () => {
+    const after = JSON.stringify(v)
+    if (after === before) return []
+    const parse = (s: string | undefined): unknown => (s === undefined ? undefined : JSON.parse(s))
+    return diffPaths(parse(before), parse(after))
+  }
+}
+
 /** 兩份狀態不一樣的路徑（測試與探針用）。最多列 max 條。 */
 export function diffPaths(a: unknown, b: unknown, path = '', out: string[] = [], max = 50): string[] {
   if (out.length >= max || deepEqual(a, b)) return out

@@ -4,7 +4,7 @@
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
 import type { ActionInput, ActorId, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
-import { clone, deepEqual, diffPaths } from '../util/clone'
+import { clone, readGuard } from '../util/clone'
 import type { Probe } from './probe'
 
 /** 休息的種類（掛點 rest.done）：breath 喘口氣、sleep 睡一覺、stage 副本裡階段之間的喘口氣。 */
@@ -138,9 +138,10 @@ export function actionTargetBlock(
   const target = input.target
   if (typeof target !== 'string' || !target || target === state.pc || state.party.includes(target)) return null
   const tags = [...(k.actions?.get(input.kind)?.tags ?? [])]
-  const guard = k.strict ? clone(state) : null
+  const changed = k.strict ? readGuard(state) : null
   const answers = k.hooks.run('action.target', { state, input: clone(input), kind: input.kind, tags })
-  if (guard && !deepEqual(guard, state)) throw new Error(`action.target 的掛鉤直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`action.target 的掛鉤直接改了狀態：${paths.join('、')}`)
   for (const { result } of answers) {
     if (typeof result === 'string' && result.trim()) return result
   }
@@ -169,9 +170,10 @@ export type ItemUse = (typeof ITEM_USES)[number]
  * 處理物品的功能（trade、craft……）在賣、改、染、給、丟、寄放之前呼叫；處理函式只讀（嚴格模式照樣檢查）。
  */
 export function itemBlock(k: { hooks: HookBus; strict?: boolean }, state: GameState, q: Omit<ItemBlockQuery, 'state'>): string | null {
-  const guard = k.strict ? clone(state) : null
+  const changed = k.strict ? readGuard(state) : null
   const answers = k.hooks.run('item.block', { ...q, state })
-  if (guard && !deepEqual(guard, state)) throw new Error(`item.block 的掛鉤直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`item.block 的掛鉤直接改了狀態：${paths.join('、')}`)
   for (const { result } of answers) {
     if (typeof result === 'string' && result.trim()) return result
   }

@@ -10,7 +10,7 @@
 // 測試用 expectedAfterCommit() 驗這一條。
 
 import type { Change, GameState, Report, ReportDraft } from '../types'
-import { clone, deepEqual, diffPaths, nonFiniteAt, replaceInPlace } from '../util/clone'
+import { clone, nonFiniteAt, readGuard, replaceInPlace } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
 import { ChangeError } from './changes'
@@ -72,9 +72,10 @@ export function commitAtomic<T>(k: StateKernel, state: GameState, fn: (tx: Commi
 
 /** 嚴格模式：跑一段掛鉤，前後的狀態要一模一樣（掛鉤是唯讀的觀察者）。 */
 export function guardHooks<T>(k: StateKernel, state: GameState, names: string, run: () => T): T {
-  const guard = k.strict ? clone(state) : null
+  const changed = k.strict ? readGuard(state) : null
   const out = run()
-  if (guard && !deepEqual(guard, state)) throw new Error(`${names} 的掛鉤直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`${names} 的掛鉤直接改了狀態：${paths.join('、')}`)
   return out
 }
 
