@@ -1983,3 +1983,13 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1461 | **變數字典**：列等於 `game.prompts.vars(task?)`，值可換成預覽組出來的；字典外的變數列出位置；任務自己的變數只在那個任務算有 | PROMPTS 2.9 | `engine/tests/studio/M7-studio-prompts.test.ts` |
 | 1462 | **靜態檢查只提醒**：`checkPrompts` 不擋、不做詞表檢查（文字裡的任何詞都不被標出）；正則只看語法與長度、不執行 | PROMPTS 2.10；DECISIONS「不做詞表檢查」 | `engine/tests/studio/M7-studio-prompts.test.ts` |
 | 1463 | **工坊函式是純函式**：吃凍結的輸入不丟錯，遊戲狀態與提示詞組前後一樣，同輸入同輸出；預覽與整理不送請求 | ADR 0024 D4 | `engine/tests/studio/M7-studio-prompts.test.ts` |
+
+## M7-studio-trial（dev/work/M7-studio-trial.md，cpp-feature；`engine/src/studio/prompts/{trial,usage,connection,review}.ts`、`engine/src/shell/ai/promptReview.ts`；PROMPTS 2.8、2.10、2.11、2.13、5.11）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1464 | **試跑**：`trialSources` 列最近五樓裡這個任務跑過的每一步（新的在前）加呼叫端給的樣本；`runTrial` 用給的提示詞組（沒給是遊戲現在用的、`null` 是全部照預設）重跑一次，請求的 `meta.chain` 是 `trial`；照樣驗證、夾值、自動重試；**不改遊戲狀態、報告、回退步數、提示詞組、不進任務鏈**；可取消（回 `cancelled`，一開始就取消不送）；輸入不合任務回 `invalid` 不送；回「請求（逐塊）、回答、檢查結果、和原本那次的差別」，原本那次取自任務鏈的步驟紀錄（樣本與已清理的沒有） | PROMPTS 2.8；dev/work/M7-core-prompts.md「第 23、24 張」 | `engine/tests/studio/M7-studio-trial.test.ts` |
+| 1465 | **用量統計**：一次嘗試一筆請求紀錄（來源、實際回答的模型、四種 token、毫秒、失敗分類、試跑標記）；`summarizeUsage` 依任務、來源與模型、每天彙整次數、重試、失敗（含分類）、token、快取命中率（cacheRead ÷ 全部輸入）、延遲、退路率與夾值率；**試跑另計**（次數與失敗不混進正式的）；範圍 這個存檔／最近七天／全部；保留 30 天（`pruneUsage`）；純函式，紀錄由外面傳入 | PROMPTS 2.8、2.11 | `engine/tests/studio/M7-studio-trial.test.ts` |
+| 1466 | **connection_test**：三項（文字、結構化輸出、工具調用），不經任務佇列、不算用量、不重試、不換備用；不支援的項目是「不支援」、不算失敗；每項最多 60 秒（逾時算 `timeout`）；畫面列有 ✓／✕、毫秒、錯誤句、實際回答的模型 | PROMPTS 2.13、5.11 | `engine/tests/studio/M7-studio-trial.test.ts`（流程另見 `engine/tests/shell/M7-ai-core.test.ts`） |
+| 1467 | **prompt_review**：只讀玩家改過或新增的文字塊與它們的預設、有效的硬規則，交出一列建議（哪一塊、哪一段、種類 矛盾／模糊／互相打架、問題、建議怎麼改）；指到的塊要存在、種類要認得，否則自動重試；引用的那一段在原文找不到就留空並記夾值；最多 12 條；**只建議，不擋、不改提示詞組與狀態、不在任何任務鏈上**；AI 關著或一直交不合格的回應是 `unavailable`（沒有建議）；請求用預設的提示詞，不受玩家的提示詞組影響 | PROMPTS 2.10、5.11 | `engine/tests/studio/M7-studio-trial.test.ts` |
+| 1468 | **工坊的試跑、用量、連線測試與請 AI 看一下不改遊戲、不做詞表檢查**：跑完一輪狀態與提示詞組前後一樣；吃凍結的輸入不丟錯、同輸入同輸出；玩家的字照原樣送、任何詞都不被標出或改寫（引擎只驗結構） | ADR 0024 D4；DECISIONS「不做詞表檢查」 | `engine/tests/studio/M7-studio-trial.test.ts` |
