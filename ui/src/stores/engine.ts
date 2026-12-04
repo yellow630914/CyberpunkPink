@@ -80,6 +80,8 @@ import { arrive as worldArrive, cityGraph, worldView } from '@engine/src/feature
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, transitView, wait as transitWait } from '@engine/src/features/transit'
 import type { BoardInput, TransitView } from '@engine/src/features/transit'
+import * as vehFx from '@engine/src/features/vehicles'
+import { settleOf, type EvergleamSettleData } from '../lib/outsideView'
 import { chooseOption, directorView, eventView } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
 import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
@@ -113,7 +115,7 @@ import { PASSIVE_SOURCE_NAMES, bridgeParamEffect, paramStatId, treeTierOf } from
 import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
-import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges } from '../data/demo'
+import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges, demoVehicleChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/creation'
@@ -281,8 +283,10 @@ export const useEngine = defineStore('engine', () => {
     if (!nv && runMemo.value) runMemo.value = null
     if (nv && nv.kind === 'netrun') runMemo.value = { id: nv.id, kind: nv.kind, region: nv.region.name, loot: nv.loot.map((l) => ({ name: l.name, qty: l.qty })), layers: nv.layer.total, rounds: nv.round, site: nv.dig?.site ?? null }
   }
+  /** 永晝園散場結算頁（evergleam.end／evergleam.close 的報告；按「好」關掉；讀檔、回退、開新局清掉，所以讀檔回到那份報告不會重開） */
+  const evSettled = shallowRef<EvergleamSettleData | null>(null)
   /** 讀檔、回退、開新局、重來：這一趟的帳都不算數了，清掉（之後只認引擎現在的行程） */
-  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; liveMemo.value = null; liveSettled.value = null; warMemo.value = null; opinionEnd.value = null; rememberRun(); rememberNetStage() }
+  function clearMemos(): void { runMemo.value = null; lastEnd.value = null; netStageMemo.value = null; liveMemo.value = null; liveSettled.value = null; evSettled.value = null; warMemo.value = null; opinionEnd.value = null; rememberRun(); rememberNetStage() }
   function recordEnd(reports: Report[]): void {
     const end = reports.find((r) => r.action === 'netrun.logout' || r.action === 'netrun.end' || r.action === 'netrun.located')
     const memo = runMemo.value
@@ -341,11 +345,19 @@ export const useEngine = defineStore('engine', () => {
     const last = v.log.at(-1)
     if (memo && last && last.id === memo.id) liveSettled.value = { seq: ++settleSeq, entry: structuredClone(last), memo }
   }
+  /** 這一步提交的報告裡有永晝園的收尾（evergleam.end 通關、evergleam.close 其餘）：記下來，畫面開結算頁 */
+  function recordEvergleamEnd(reports: Report[]): void {
+    for (const r of reports) {
+      const d = settleOf(r)
+      if (d) evSettled.value = d
+    }
+  }
   const onCommit = (_state: GameState, reports: Report[]): void => {
     if (reports.length > 0) feed.value = { seq: feed.value.seq + 1, reports: structuredClone(reports) }
     refresh()
     rememberNetStage()
     recordEnd(reports)
+    recordEvergleamEnd(reports)
     recordOpinionEnd(reports)
     recordQuest(reports)
     rememberRun()
@@ -429,7 +441,7 @@ export const useEngine = defineStore('engine', () => {
     if (!(on && demoOn)) return r
     const picked = draft.bridge !== undefined || draft.cyber !== undefined || draft.gear !== undefined
     const roster = { origin: (originView(game.k, draft.origin)?.roster ?? []).map((n) => n.id) }
-    const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...demoPeopleChanges(game.k, state, { ...roster, demo: demo?.on === true })] }
+    const base: ReportDraft = { ...r, changes: [...r.changes, ...(picked ? [] : [...demoNetChanges(), ...demoBodyChanges()]), ...demoCraftChanges(), ...demoPartsChanges(), ...(demo?.auction ? demoAuctionChanges() : []), ...(demo?.on ? demoVehicleChanges(game.k, state) : []), ...demoPeopleChanges(game.k, state, { ...roster, demo: demo?.on === true })] }
     if (start === 'normal' && !demo?.invite && !demo?.media && !demo?.channel && !demo?.home && !demo?.mechOwn && !demo?.quest && !demo?.sink) return base
     // 契約的開局與邀請函要看得到主角：先把前面的變更套在一份複本上，再問示意包（契約怎麼建、名冊怎麼進、效果怎麼算都是引擎自己的函式）
     const sim = structuredClone(state)
@@ -1366,7 +1378,6 @@ export const useEngine = defineStore('engine', () => {
       const h = gridHere(game.k, game.state)
       if (!h) return null
       const sight = game.gridView()?.sight ?? sightOf(h.sheet.def)
-      const seen = (x: number, y: number): boolean => h.sheetState.seen[y]?.[x] === '1'
       // 標記：引擎的 siteView／areaView 的 markers（name、kind、used 都是它的）；沒看過的（kind 是 unknown）不給
       const list = (sitesFx.siteView(game.k, game.state) ?? sitesFx.areaView(game.k, game.state))?.markers ?? sitesFx.markersOfSheet(h.sheet.def, h.sheetState.seen, h.sheetState.cells, h.sheet)
       const markers = list.filter((m) => m.kind !== 'unknown').map(markerRowOf)
@@ -1435,6 +1446,9 @@ export const useEngine = defineStore('engine', () => {
   const evergleam = {
     view: (): EvergleamView => { void state.value; return evergleamView(game.k, game.state) },
     use: (id: string): Promise<ActOutcome> => commitDrafts(() => evergleamFeature.useHere(game.k, game.state, id)),
+    /** 散場結算（最近一份 evergleam.end／evergleam.close 報告的 data）；沒有要看的是 null。按「好」就是 dismissSettled */
+    settled: (): EvergleamSettleData | null => evSettled.value,
+    dismissSettled: (): void => { evSettled.value = null },
     /** 留一會兒的規則數字（沉溺加幾、清不清負面狀況）：引擎的規則表，畫面只排字 */
     stayRule: (): { sink: number; tendency: number } => { void state.value; const r = evergleamRules(game.k).stay; return { sink: r.sink, tendency: r.tendency } },
   }
@@ -2424,6 +2438,41 @@ export const useEngine = defineStore('engine', () => {
 
 
 
+  // ---- 載具（M7-gaps-ui；features/vehicles）：買、賣、選一台、修、改裝、後車廂、開車過去。錢、分鐘、掩體耐久、賣回價、修理費、改裝價、灰掉的原因全是引擎的 vehiclesView 等；畫面不算、不擲 ----
+  const NO_VEHICLES: vehFx.VehiclesView = { shop: null, owned: [], active: null }
+  const vehicles = {
+    /** 車店（站在店裡才有）、自己的每一台、現在開哪一台 */
+    view: (): vehFx.VehiclesView => ask(() => vehFx.vehiclesView(game.k, game.state), NO_VEHICLES),
+    /** 後車廂裡有什麼（一種一列）；沒有這一台是 null */
+    stash: (uid: string): Array<{ key: string; name: string; qty: number }> | null => ask(() => vehFx.stashView(game.k, game.state, uid), null),
+    /** 每台最多幾個改裝（規則表 vehicle_rule 的 mod_slots，顯示「n／3」用；引擎的視圖還沒有給這個數，所以只讀規則表那一筆，沒寫就是引擎匯出的預設） */
+    modSlots: (): number => ask(() => {
+      const r = game.k.content.hasKind('vehicle_rule') && game.k.content.has('vehicle_rule', 'default') ? (game.k.content.get('vehicle_rule', 'default') as unknown as { mod_slots?: unknown }).mod_slots : undefined
+      return typeof r === 'number' && Number.isInteger(r) && r >= 1 && r <= 6 ? r : vehFx.DEFAULT_VEHICLE_RULE.mod_slots
+    }, vehFx.DEFAULT_VEHICLE_RULE.mod_slots),
+    /** 站的地方修不修得了車（設施種類的 id；不是是 null） */
+    repairHere: (): string | null => ask(() => vehFx.repairHere(game.k, game.state), null),
+    buyBlock: (id: string): string | null => ask(() => vehFx.buyBlock(game.k, game.state, { id }), '現在買不了。'),
+    buy: (id: string): Done => commitDone(() => vehFx.buyDraft(game.k, game.state, { id })),
+    sellBlock: (uid: string): string | null => ask(() => vehFx.sellBlock(game.k, game.state, { uid }), '現在賣不了。'),
+    sell: (uid: string): Done => commitDone(() => vehFx.sellDraft(game.k, game.state, { uid })),
+    pickBlock: (uid: string): string | null => ask(() => vehFx.pickBlock(game.k, game.state, { uid }), '現在選不了。'),
+    pick: (uid: string): Done => commitDone(() => vehFx.pickDraft(game.k, game.state, { uid })),
+    repairBlock: (uid: string): string | null => ask(() => vehFx.repairBlock(game.k, game.state, { uid }), '現在修不了。'),
+    repair: (uid: string): Done => commitDone(() => vehFx.repairDraft(game.k, game.state, { uid })),
+    modBlock: (o: vehFx.ModInput): string | null => ask(() => vehFx.modBlock(game.k, game.state, o), '現在改裝不了。'),
+    mod: (o: vehFx.ModInput): Done => commitDone(() => vehFx.modDraft(game.k, game.state, o)),
+    stashBlock: (o: vehFx.StashInput): string | null => ask(() => vehFx.stashBlock(game.k, game.state, o), '現在放不了。'),
+    stashDo: (o: vehFx.StashInput): Done => commitDone(() => vehFx.stashDraft(game.k, game.state, o)),
+    /** 開車過去：所有街區照區分組，每塊的分鐘數與灰掉的原因（城市地圖用） */
+    driveTargets: (): vehFx.DriveGroup[] => ask(() => vehFx.driveTargets(game.k, game.state), []),
+    /** 到這塊街區要幾分鐘（沒有可開的車是 null） */
+    driveQuote: (block: string): vehFx.DriveQuote | null => ask(() => vehFx.driveQuote(game.k, game.state, block), null),
+    driveBlock: (block: string): string | null => ask(() => vehFx.driveBlock(game.k, game.state, block), '現在開不了車。'),
+    /** 出發與抵達各一份報告，照順序提交（照計程車）；出發之後事件開了，抵達先等，放行時照當下的狀態重做 */
+    drive: (block: string) => commitDrafts(() => vehFx.drive(game.k, game.state, block), '開車', () => vehFx.driveArrival(game.k, game.state, block)),
+  }
+
   // ---- 機甲整備（M6-ui-garage；features/mech 的 ownView、garageView、repairQuote、overhaulQuote、upgradeQuote、reframeQuote、routeOffers 與各動作）：
   // 全部轉接引擎的匯出，畫面不算修理費、耐久上限、回合數、能不能做；換裝的預覽是「在一份複本上套引擎做好的報告，再問 garageView」 ----
   type MechSlot = mechFx.RefitSlot
@@ -3086,5 +3135,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, newGameSeq, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
 })

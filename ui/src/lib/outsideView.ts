@@ -155,3 +155,25 @@ export function sinkBarsOf(rows: Array<{ id: string; name: string; text: string;
     return { id: r.id, name: r.name, text: r.text, ratio: r.ratio, over: r.over, calm: p?.calm ?? false, marks: p?.marks ?? 0, costume: p?.costume ?? null, dc: r.dc }
   })
 }
+
+// ---- 永晝園的散場結算（CYBERSPACE 8.9；evergleam.end、evergleam.close 的報告） ----
+
+export interface SettleItem { item: string; name: string; qty: number }
+export interface SettleSink { id: string; name: string; from: number; to: number }
+/** 結算頁的資料：全是報告 data 的欄位（引擎收尾時寫的 EvLast），畫面不自己算 */
+export interface EvergleamSettleData { how: 'bell' | 'clear' | 'logout' | 'defeat'; layer: number; max_layer: number; sink: SettleSink[]; got: SettleItem[]; lost: SettleItem[]; lines: string[] }
+export const SETTLE_ACTIONS: readonly string[] = ['evergleam.end', 'evergleam.close']
+/** 怎麼結束的（how 的名字） */
+export const SETTLE_HOW: Readonly<Record<EvergleamSettleData['how'], string>> = { bell: '敲出口鈴出來', clear: '通關散場', logout: '拔線登出', defeat: '倒在園裡' }
+
+/** 讀 evergleam.end／evergleam.close 這份報告的結算（報告那一拍的 data）；不是這兩種報告或資料不全是 null */
+export function settleOf(r: { action?: string; timeline: ReadonlyArray<{ tag?: string; data?: Record<string, unknown> }>; narration?: { results?: string[] } }): EvergleamSettleData | null {
+  if (!r.action || !SETTLE_ACTIONS.includes(r.action)) return null
+  const d = r.timeline.find((b) => b.tag === r.action)?.data
+  if (!d || typeof d.layer !== 'number' || typeof d.how !== 'string') return null
+  const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+  return {
+    how: d.how as EvergleamSettleData['how'], layer: d.layer, max_layer: typeof d.max_layer === 'number' ? d.max_layer : d.layer,
+    sink: list<SettleSink>(d.sink), got: list<SettleItem>(d.got), lost: list<SettleItem>(d.lost), lines: [...(r.narration?.results ?? [])],
+  }
+}

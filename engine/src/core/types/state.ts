@@ -208,4 +208,15 @@ export interface GameState {
   seq: { report: number; chain: number; uid: number; floor: number }
   /** 功能自己的狀態，鍵是功能 id */
   ext: Record<string, unknown>
+  /**
+   * 這一局實際套上（ok 或 partial）的玩家的世界包與版本，照疊的順序（DATA 15.5；M7-core-pack）。內建的包不記；沒有玩家的包時沒有這個欄位。
+   * 選填，不升存檔版本。讀檔時和現在套上的比對，不見或版本不同只提醒（Game.loadReport.save），不擋。
+   */
+  packs?: PackRef[]
+}
+
+/** 存檔記的一個世界包：id 與版本。 */
+export interface PackRef {
+  id: string
+  version: number
 }

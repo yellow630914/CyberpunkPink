@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, reactive } from 'vue'
 import type { DistrictId, EquipSlotId, ItemStack, Point, Condition } from '../data/types'
 import { PROTAGONIST, PARTY, START_INVENTORY, START_EQUIP, START_QUICK } from '../data/character'
 import { NPCS } from '../data/npcs'
@@ -35,12 +35,14 @@ export interface SaveShape {
   contracts?: unknown
   /** 舊存檔的假帳單（帳單搬進引擎之後不再使用；讀到就略過） */
   bills?: unknown
-  pending: PendingItem[]; guides: typeof START_GUIDES; vehicles?: string[]
+  pending: PendingItem[]; guides: typeof START_GUIDES
+  /** 舊存檔的假載具（自己的車搬進引擎的 ext.vehicles 之後不再使用；讀到就略過，不搬進引擎） */
+  vehicles?: unknown
   /** 舊存檔的假紀錄、素材、片（媒體搬進引擎之後不再使用；讀到就略過） */
   media?: unknown
-  /** 舊存檔的假機甲（機甲搬進引擎之後不再使用；讀到就略過）。wrecked 是被打爛的載具 id（載具還沒有搬進引擎） */
+  /** 舊存檔的假機甲（機甲搬進引擎之後不再使用；讀到就略過）。wrecked 是舊存檔的假「被打爛的載具」（同上，略過） */
   mech?: unknown
-  wrecked?: string[]
+  wrecked?: unknown
   /** 第 3 版：家園的 store（家園搬進引擎之後不再使用，讀到就略過）。subnet 是舊存檔留下的欄位（子網搬進引擎之後不再使用，讀到就略過） */
   home?: Record<string, unknown> | null
   subnet?: Record<string, unknown> | null

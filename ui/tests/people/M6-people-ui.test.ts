@@ -236,11 +236,10 @@ describe('任務標記蓋在人身上（markerLayout）', () => {
     expect(markerLayout([f, a], here, people).cells['3,2']).toMatchObject({ count: 2, icon: 'start' })
   })
 
-  it('同一個任務在問街區與問設施時重複出現的，照 role、quest、node 去重', () => {
+  it('街區的任務標記只問引擎一次（設施上的點也在裡面），原樣攤成一串、不重複問', () => {
     const one = mk('q', where('block', 'b'), undefined, 'start', 'n1')
-    const dup = mk('q', where('block', 'b'), undefined, 'start', 'n1')
     const other = mk('q', where('block', 'b'), undefined, 'report', 'n1')
-    expect(markersOf({ block: [one], byFacility: { F1: [dup, other] }, boards: [] })).toEqual([one, other])
+    expect(markersOf({ block: [one, other], boards: [] })).toEqual([one, other])
   })
 })
 

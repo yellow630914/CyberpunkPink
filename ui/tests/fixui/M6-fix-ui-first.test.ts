@@ -12,7 +12,6 @@ import { FakeProvider, Game } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { dressDraft, dressView } from '@engine/src/features/gear'
 import { useEngine } from '../../src/stores/engine'
-import { useGame } from '../../src/stores/game'
 import { DEMO_DINER_APRON } from '../../src/data/demo/life'
 import { demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
 import RelationsDialog from '../../src/dialogs/RelationsDialog.vue'
@@ -147,39 +146,17 @@ describe('示意包的去重（己 3、9）', () => {
   })
 })
 
-// ---- 己 4：被打爛的街車只在示意模式 ----
+// ---- 己 4：載具搬進引擎（M7-gaps-ui）：被打爛的假載具與 g.wrecked 已經拿掉；Math.random 的掃描 ----
 
-describe('被打爛的街車只在示意模式（己 4、裁決 12）', () => {
-  it('非示意的新局沒有被打爛的車；示意局有；開第二局時重設；讀檔照存檔', () => {
-    const { e } = start(false)
-    const g = useGame()
-    expect(g.wrecked).toEqual([])
-    expect(e.newGame({ seed: 6, draft: DRAFT, demo: { on: true } })).toEqual([])
-    expect(g.wrecked).toEqual(['veh_street'])
-    g.wrecked = [] // 修好了
-    expect(e.newGame({ seed: 7, draft: DRAFT, demo: { on: true } })).toEqual([])
-    expect(g.wrecked).toEqual(['veh_street']) // 新局重設
-    expect(e.newGame({ seed: 8, draft: DRAFT })).toEqual([])
-    expect(g.wrecked).toEqual([])
-    // 讀檔：存檔裡寫什麼就是什麼，不看示意模式
-    g.hydrate({ wrecked: ['veh_street'] })
-    expect(g.wrecked).toEqual(['veh_street'])
-    expect(g.serialize().wrecked).toEqual(['veh_street'])
-    g.hydrate({ wrecked: [] })
-    expect(g.wrecked).toEqual([])
-  })
-
-  it('整個介面只有兩個已知暫留的檔用 Math.random 做規則（載具，M7 前）；其他的是版面與名字用的', () => {
+describe('載具搬進引擎之後（己 4 的後續；M7-gaps-ui 驗收在 M7-gaps-ui.test.ts）', () => {
+  it('整個介面沒有任何檔用 Math.random 做規則（M7 載具搬進引擎之後不留例外）；剩下的是版面與名字用的', () => {
     const files = import.meta.glob(['../../src/**/*.ts', '../../src/**/*.vue', '!../../src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
-    const KNOWN_TEMP = ['src/dialogs/GarageDialog.vue', 'src/data/vehicles.ts'] // 裁決 12：M7 載具工單前的暫留
     // 不影響規則的：動畫與元素 id、新局畫面隨機取名、直播彈幕的版面（rnd 參數預設值，測試可注入）
     const COSMETIC = ['src/components/combat/Danmaku.vue', 'src/components/Hint.vue', 'src/screens/NewGameScreen.vue', 'src/lib/liveView.ts']
     const hits = Object.entries(files).filter(([, src]) => /Math\.random/.test(src)).map(([f]) => f.replace('../../', ''))
-    expect(hits.filter((f) => !KNOWN_TEMP.includes(f) && !COSMETIC.includes(f))).toEqual([])
-    // 暫留的檔寫著「M7 載具工單前的暫留」
-    for (const f of KNOWN_TEMP) expect(files[`../../${f}`], f).toContain('M7 載具工單前的暫留')
+    expect(hits.filter((f) => !COSMETIC.includes(f))).toEqual([])
     // 列的每一個都真的還在用（不留過時的例外）
-    for (const f of [...KNOWN_TEMP.filter((x) => x.endsWith('.vue')), ...COSMETIC]) expect(hits, f).toContain(f)
+    for (const f of COSMETIC) expect(hits, f).toContain(f)
   })
 })
 

@@ -6,7 +6,7 @@
 // - 有低於 18 的年齡，整筆拒絕，不自動改成 18。
 // - 讀檔修復（ElondiaRPG 寫在狀態層的 load 裡）改成 save.loaded 掛鉤，由 Game.load 在讀完之後跑。
 
-import type { GameState } from '../core/types'
+import type { GameState, PackRef } from '../core/types'
 import { STATE_VERSION } from '../core/types'
 import { genMapProblems } from '../core/grid/model'
 import { blankState } from '../core/state/blank'
@@ -183,6 +183,20 @@ export function validateState(s: unknown): string[] {
   return p
 }
 
+/**
+ * 存檔的 packs 欄位（DATA 15.5）清乾淨：要是陣列，每一筆 { id: 非空字串, version: 正整數 }，同一個 id 只留第一筆。不合格的筆丟掉。
+ */
+export function sanitizePackRefs(raw: unknown): PackRef[] {
+  if (!Array.isArray(raw)) return []
+  const out: PackRef[] = []
+  for (const x of raw) {
+    if (!isRecord(x) || typeof x.id !== 'string' || !x.id || typeof x.version !== 'number' || !Number.isSafeInteger(x.version) || x.version <= 0) continue
+    if (out.some((p) => p.id === x.id)) continue
+    out.push({ id: x.id, version: x.version })
+  }
+  return out
+}
+
 export interface UnpackOpts {
   /** 遷移步驟表與現在的版本；測試用。正式的程式不用給 */
   migrations?: Migration[]
@@ -216,6 +230,12 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
   state.version = current
   state.rules = sanitizeRules(state.rules)
   state.seq = { ...(blank.seq as object), ...(isRecord(state.seq) ? state.seq : {}) }
+  // 這一局用了哪些世界包（選填，不升版；DATA 15.5）：只是提醒用，壞的筆丟掉、一筆都不剩就拿掉這個欄位，不擋讀檔
+  if (state.packs !== undefined) {
+    const packs = sanitizePackRefs(state.packs)
+    if (packs.length > 0) state.packs = packs
+    else delete state.packs
+  }
 
   const problems = validateState(state)
   if (problems.length) return { ok: false, error: `存檔壞了（${problems.slice(0, 3).join('；')}）。` }

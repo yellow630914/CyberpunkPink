@@ -30,8 +30,8 @@ export interface StateKernel {
   serialize?: (state: GameState) => string
 }
 
-export function createStateKernel(): StateKernel {
-  const probe = new Probe()
+/** probe：要共用的探針（外殼重建 kernel 時傳同一個，探針的紀錄接得起來；M7-core-pack）。沒給就新建一個。 */
+export function createStateKernel(probe: Probe = new Probe()): StateKernel {
   const content = new ContentRegistry()
   registerCoreKinds(content)
   content.onChange((e) => probe.emit('core/content/registry', e.type === 'kind' ? 'registry.register' : 'content.load', { registry: 'content', id: e.kind, owner: e.owner, count: e.count }))

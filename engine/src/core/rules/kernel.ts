@@ -2,6 +2,7 @@
 
 import type { StateKernel } from '../state/kernel'
 import { createStateKernel } from '../state/kernel'
+import type { Probe } from '../state/probe'
 import { ConditionRegistry, registerCoreConditions } from './conditions'
 import { registerCoreEffects } from './coreEffects'
 import { EffectRegistry } from './effects'
@@ -18,8 +19,9 @@ export interface RulesKernel extends StateKernel {
   passives: PassiveRegistry
 }
 
-export function createRulesKernel(): RulesKernel {
-  const base = createStateKernel()
+/** probe：要共用的探針（見 createStateKernel）。 */
+export function createRulesKernel(probe?: Probe): RulesKernel {
+  const base = createStateKernel(probe)
   // 同步原則的表（CORE_RULES 第 5 節；規則表，資料 sync_rule/default 蓋得掉預設）
   registerSyncRuleKind(base.content)
   const effects = new EffectRegistry(base.probe, base.changes)

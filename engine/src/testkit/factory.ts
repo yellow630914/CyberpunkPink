@@ -9,6 +9,7 @@ import { createKernel } from '../core/kernel'
 import type { StateKernel } from '../core/state/kernel'
 import { createStateKernel } from '../core/state/kernel'
 import type { ContentPack } from '../core/content/registry'
+import type { WorldPack } from '../core/content/pack'
 import { FakeProvider } from '../shell/ai/fakeProvider'
 import type { FakeProviderOpts } from '../shell/ai/fakeProvider'
 import type { Provider } from '../shell/ai/provider'
@@ -104,7 +105,9 @@ export type ScenarioId = keyof typeof SCENARIOS
 export interface GameSetup extends StateOverrides {
   scenario?: ScenarioId
   features?: Feature[]
-  content?: ContentPack[]
+  content?: Array<ContentPack | WorldPack>
+  /** 玩家的世界包（GameOptions.packs；M7-core-pack），照疊的順序 */
+  packs?: readonly unknown[]
   /** AI 的設定；沒給就是 AI 關閉（冒煙測試的基準） */
   ai?: Record<string, unknown>
   /** 假的服務商：給設定就建一個；給 true 用自動模式 */
@@ -127,7 +130,7 @@ export function makeGame(o: GameSetup = {}): TestGame {
   const fake = provider instanceof FakeProvider ? provider : null
   let tick = 0
   const game = new Game({
-    features: o.features, content: o.content, strict: true,
+    features: o.features, content: o.content, ...(o.packs ? { packs: o.packs } : {}), strict: true,
     ai: o.ai ?? { ai: provider ? 1 : 0 }, fakeProvider: provider,
     now: () => (tick += 10), idleTimeoutMs: o.idleTimeoutMs ?? 200,
   })

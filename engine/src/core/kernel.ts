@@ -12,9 +12,12 @@ import { BattleRegistry } from './battle/registry'
 import { MOD_KINDS, PUMP_JAM, registerBattleKinds, registerWeaponClassKind } from './battle/rules'
 import { registerProductKinds } from './content/product'
 import { ContentError } from './content/registry'
+import type { ContentProblem } from './content/problems'
+import { problemOf } from './content/problems'
 import { specialMapProblems } from './grid/model'
 import { GridRegistry } from './grid/registry'
 import { createRulesKernel } from './rules/kernel'
+import type { Probe } from './state/probe'
 import { passiveContentProblems } from './rules/passive'
 
 export interface Kernel extends ActionKernel {
@@ -50,8 +53,13 @@ export interface Feature {
   warnings?(kernel: Kernel): string[]
 }
 
-export function createKernel(features: Feature[] = []): Kernel {
-  const base = createRulesKernel()
+export interface KernelOptions {
+  /** 要共用的探針：外殼逐筆剔除世界包時每一輪重建 kernel、玩到一半換包時，都傳同一個（M7-core-pack）。沒給就新建一個 */
+  probe?: Probe
+}
+
+export function createKernel(features: Feature[] = [], opts: KernelOptions = {}): Kernel {
+  const base = createRulesKernel(opts.probe)
   const actions = new ActionRegistry(base.probe)
   actions.register(FREE_ACTION)
   registerBattleKinds(base.content)
@@ -107,14 +115,43 @@ export function installFeature(k: Kernel, f: Feature): void {
  * 內容載入之後呼叫：跑每個功能的第二段，再做核心自己的整體檢查。可以重複呼叫，每個功能只跑一次。
  * 核心的檢查排在所有功能的第二段之後：設計圖、零件、怪癖的 effects 是被動效果，條件種類要等功能都裝上才知道（dev/adr/0019 第二節）；
  * 不合格的丟 ContentError，每一條以「<種類>/<id>：」開頭。
+ *
+ * 收集模式（`{ collect: true }`；世界包的逐筆剔除用，dev/adr/0024 D10）：不丟出，回傳問題的清單（stage 是 ready；kind、id 照 parseProblem 從訊息讀）。
+ * 一個功能的 ready 丟錯時記下來、接著跑下一個（這個 kernel 有問題就不會被用，外殼用新的 kernel 重來）；丟的不是 ContentError 的，訊息寫成「<功能>：<訊息>」，歸屬不了。
+ * 被動效果的整體檢查也一樣收集。
  */
-export function readyFeatures(k: Kernel): void {
+export function readyFeatures(k: Kernel): void
+export function readyFeatures(k: Kernel, opts: { collect: true }): ContentProblem[]
+export function readyFeatures(k: Kernel, opts: { collect?: boolean } = {}): ContentProblem[] | void {
+  if (!opts.collect) {
+    for (const f of k.pendingReady.splice(0)) {
+      f.ready!(k)
+      k.probe.emit('core/kernel', 'feature.ready', { id: f.id })
+    }
+    const problems = passiveContentProblems(k)
+    if (problems.length > 0) throw new ContentError(problems)
+    return
+  }
+  const out: ContentProblem[] = []
+  const caught = (who: string, e: unknown): void => {
+    if (e instanceof ContentError) out.push(...e.problems.map((m) => problemOf('ready', m)))
+    else out.push({ stage: 'ready', msg: `${who}：${e instanceof Error ? e.message : String(e)}` })
+  }
   for (const f of k.pendingReady.splice(0)) {
-    f.ready!(k)
+    try {
+      f.ready!(k)
+    } catch (e) {
+      caught(f.id, e)
+      continue
+    }
     k.probe.emit('core/kernel', 'feature.ready', { id: f.id })
   }
-  const problems = passiveContentProblems(k)
-  if (problems.length > 0) throw new ContentError(problems)
+  try {
+    out.push(...passiveContentProblems(k).map((m) => problemOf('ready', m)))
+  } catch (e) {
+    caught('core', e)
+  }
+  return out
 }
 
 /** 內容載入之後問每個功能有沒有警告（資料檢查；Feature.warnings）：照功能安裝的順序、每個功能內部的順序接起來。沒有警告是空陣列。 */

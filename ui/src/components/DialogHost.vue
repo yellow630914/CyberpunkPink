@@ -31,6 +31,7 @@ import WorkDialog from '../dialogs/WorkDialog.vue'
 import RestDialog from '../dialogs/RestDialog.vue'
 import DiveDialog from '../dialogs/DiveDialog.vue'
 import ReefDialog from '../dialogs/ReefDialog.vue'
+import EvergleamSettle from './outside/EvergleamSettle.vue'
 import LessonDialog from '../dialogs/LessonDialog.vue'
 import CurtainDialog from '../dialogs/CurtainDialog.vue'
 import PartOrderDialog from '../dialogs/PartOrderDialog.vue'
@@ -62,6 +63,8 @@ const eng = useEngine()
   <QuestDialog />
   <!-- 直播收播的結算卡（宿主結束時收播，畫面可能已經換頁）：浮在右下；時段直播的對話框開著時由對話框自己畫 -->
   <LiveSettle v-if="eng.live.settled() && ui.top?.name !== 'live'" :card="eng.live.settled()!" floating @close="eng.live.dismissSettled()" />
+  <!-- 永晝園的散場結算頁（evergleam.end、evergleam.close）：散場時畫面會換頁，所以不放在對話框的堆疊裡；按「好」關掉 -->
+  <EvergleamSettle v-if="eng.evergleam.settled()" :data="eng.evergleam.settled()!" @close="eng.evergleam.dismissSettled()" />
   <div class="toasts" aria-live="polite">
     <div v-for="t in ui.toasts" :key="t.id" class="toast" :class="t.kind">{{ t.text }}</div>
   </div>

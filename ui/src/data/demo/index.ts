@@ -26,6 +26,7 @@ import { questContent } from './quest'
 import { sitesContent } from './sites'
 import { outsideContent, OUTSIDE_BLOCKS, OUTSIDE_DISTRICT } from './outside'
 import { evergleamContent } from './evergleam'
+import { vehiclesContent } from './vehicles'
 
 /**
  * 示意世界包（dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，畫面接上引擎之後城市是空的，
@@ -55,6 +56,7 @@ import { evergleamContent } from './evergleam'
  * sites.ts 垃圾滑道（任務區域，三層、黑、離開後重擺）、四號塔的設備層（要地，兩層、兩個入口：一個要旗標）、一張兩層的固定子網與它的潛網點（M6-ui-sites）。
  * outside.ts 牆外：網內的蚌殼市與暗礁的水道口（兩個網內街區）、沉船帶／深海要的物品與規則表點名但 engine/data 還沒有的敵人（海域、暗礁的事件、渡口 ns_wall_ferry 用 engine/data 的）、一個關係群落（門町）；wreck_rule、deep_rule 以 engine/data 的 default 為底只填物品；開局選項「示意：沉溺 65」（M6-ui-outside、M6-ui-evergleam）。
  * evergleam.ts 永晝園：前庭的看門人、兩筆示意碎片（歡迎回來廳與湯屋的層主，各帶雙形象）、原點的接待員、沉積用的物品、戰敗事件（純文字版）、一份只改前庭與沉積的規則表；門町的園門在 outside.ts；開局選項「示意：沉溺 65」讓園門開（M6-ui-evergleam）。
+ * vehicles.ts 載具：一台街車（示意模式開局給）、一台轎車、兩個改裝、薔薇驛修車廠的車店、只改「哪種設施修得了車」的規則表（M7-gaps-ui）。
  * 之後的介面工單往這裡加自己的檔。
  */
 export const DEMO_PACK_ID = 'demo_world'
@@ -64,7 +66,7 @@ export function demoPack(): ContentPack {
   // （內容種類的 overridable，dev/adr/0017）：示意包放在核心包後面，用自己的機率與公里數表
   // 同一種內容在好幾個檔裡有（物品：成人場景的道具與商店的貨）：把每個檔的接起來，不互相蓋掉
   const merged: Record<string, unknown[]> = {}
-  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent(), opinionContent(), homeContent(), mechContent(), questContent(), sitesContent(), outsideContent(), evergleamContent()] as Array<Record<string, unknown[]>>) {
+  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent(), opinionContent(), homeContent(), mechContent(), questContent(), sitesContent(), outsideContent(), evergleamContent(), vehiclesContent()] as Array<Record<string, unknown[]>>) {
     for (const [kind, list] of Object.entries(part)) merged[kind] = [...(merged[kind] ?? []), ...list]
   }
   // 外露的義體與風格寫在設計圖與物品自己的欄位上（引擎的建角外觀讀它們）
@@ -111,6 +113,7 @@ export type { DemoScene } from './scene'
 export { demoStart, legacyFacilityAt, blockIdOf, stationMarkerOf }
 export { DEMO_MECH_ENCOUNTER, DEMO_MECH_FRAME, DEMO_OWN_FRAME, demoMechOwnChanges } from './mech'
 export { demoHomeChanges, HOME_RESIDENCE } from './home'
+export { demoVehicleChanges, DEMO_STREET, DEMO_SEDAN, DEMO_VEHICLE_SHOP } from './vehicles'
 export { DEMO_OP_OFFER, DEMO_TOPIC, DEMO_FOES, DEMO_OP_COMMISSION } from './opinion'
 export { EVERGLEAM_DEMO_FOES } from './evergleam'
 export { demoSinkChanges, DEMO_WALL_SINK, DEMO_DOOR_SINK, CLAM_SITE, REEF_SITE, FERRY_SITE, COLONY_SITE, CLAM_BLOCK, REEF_BLOCK } from './outside'

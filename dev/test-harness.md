@@ -62,6 +62,7 @@
   - **舊測試因為「要相鄰」而紅**（子組做完之後：在格子圖上聊天、送禮、交涉、主動行動指定 NPC、任務的「談那件事」都要站在旁邊）：在互動之前加一行 `meet(game, id)`，**不要改互動的預期**。互動要過時間的（上課、打工），人會換格子：每一次互動之前都 `meet`（`tests/smoke/m4-market.test.ts` 的學工藝）。
   - 重播的步驟 `meet { npc }`（`M2_STEPS`，M3～M6 的步驟表都展開它；M6 收尾格甲二）：固定檔因為「要相鄰」而紅時，在那一步互動之前加 `{ "type": "m4", "do": "meet", "npc": "<id>" }`（`type` 照那份固定檔），其他輸入與 `expect` 不動；例：`m4-market.json` 每一堂課之前一個。
   - `HOME_FLAT`、`HOME_FLAT_CONTENT`（`worldHome.ts`）：住宅街 F2 沒有版面圖的小單位 `r_smoke_flat`（一級、最高二級），不在 `HOME_CONTENT` 裡，要的測試放進 `content`。
+- M7-core-pack 加的（`src/testkit/packs.ts`；dev/work/M7-core-pack.md 第 8 項；dev/adr/0024 D2）：**世界包**。`makePack(role, content?, opts?)` 回一個合格的 `WorldPack`（`format: 'cpp-worldpack'`、`version: 1`；`id` 沒給時玩家的包是 `test_pack`、內建的是角色名 `rules`／`base`；`name` 沒給是 `id`；`opts` 可以給 `id`、`name`、`version`、`author`、`adult`、`needs`、`remove`）。`content` 原樣放進去、不驗證，要測寫錯的筆直接寫錯的。玩家的包放 `makeGame({ packs: [...] })` 或 `new Game({ packs })`，內建的放 `content`（舊的 `ContentPack` 照收，當規則包）。看結果讀 `game.loadReport`（每包一列：`status`、`applied`、`excluded[]`、`problems[]`；`rounds`；`warnings[]` 帶 `pack`；讀檔或 `setPacks` 之後有 `save`）、來源索引 `game.k.content.sourcesOf／originOf／removedBy`、狀態的 `state.packs`。要看逐筆剔除每一輪的探針，先 `const probe = new Probe(); probe.start()` 再 `new Game({ probe, ... })`（`packs.round`、`packs.loaded`、`packs.limit`；kernel 每一輪重建，探針共用同一個，`game.k.probe === game.probe`）。範例在 `engine/tests/core/M7-core-pack.test.ts`（最小的假功能 `KINDS`：四個內容種類加一張規則表，`t_job` 在 ready 才查人物）。
 
 ## 2. 探針介面
 - 在 L3～L5 開唯讀的觀察點：提交報告前後、每一個掛鉤被呼叫時、登錄表註冊時、任務鏈每一步的狀態變化。

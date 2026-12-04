@@ -75,6 +75,8 @@ function start(o: { quest?: boolean; demo?: boolean; seed?: number } = {}) {
   return { e, pinia }
 }
 const stand = async (e: Eng, block: string, at: string): Promise<void> => { expect((await e.world.arrive(block, at)).status).toBe('applied') }
+/** 這一塊街區的標記裡、標在某個設施（標記 id）上的：引擎只問街區一次，設施上的點也在裡面（M7-gaps-ui） */
+const atFac = (e: Eng, facility: string) => e.quest.markerSet().block.filter(m => m.where.facility === facility)
 const cellOf = (e: Eng, marker: string): { x: number; y: number } => { const at = e.world.view().facilities.find(f => f.marker === marker)!.at!; return { x: at[0], y: at[1] } }
 const layout = (e: Eng) => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey())
 const cellKey = (e: Eng, marker: string) => { const c = cellOf(e, marker); return `${c.x},${c.y}` }
@@ -142,7 +144,7 @@ describe('開局與地圖標記（1）', () => {
 
     for (const [q, d] of [[false, true], [true, false], [false, false]] as const) {
       const s = start({ quest: q, demo: d })
-      expect(s.e.quest.markerSet()).toEqual({ block: [], byFacility: {}, boards: expect.any(Array) })
+      expect(s.e.quest.markerSet()).toEqual({ block: [], boards: expect.any(Array) })
       expect(layout(s.e).unplaced).toEqual([])
       expect(Object.keys(layout(s.e).cells)).toEqual([])
     }
@@ -227,7 +229,7 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     expect(talkSrc()).toContain('e.quest.talk')
 
     expect((await e.quest.talk(DEMO_QUEST_HEBO)).status).toBe('applied')
-    expect(e.quest.markerSet().byFacility[HEBO]!.map(m => [m.role, m.node])).toEqual([['report', 'key']])
+    expect(atFac(e, HEBO).map(m => [m.role, m.node])).toEqual([['report', 'key']])
     expect(layout(e).cells[cellKey(e, HEBO)]).toMatchObject({ icon: 'report', count: 1 })
     expect(entry(e)).toMatchObject({ status: 'active', open: [{ node: 'key', title: '領備用鑰匙' }] })
     // 站在那裡，「這裡」的清單有「任務：…」，走的是引擎列的項目
@@ -242,9 +244,9 @@ describe('談那件事、開頭、日誌、回報點與任務視窗（2、4、5�
     const dlg = await render(pinia, QuestDialog)
     expect(clean(dlg)).toContain('data-quest-result')
     expect(entry(e)!.done.map(n => n.title)).toEqual(['領備用鑰匙'])
-    expect(e.quest.markerSet().byFacility[HEBO]).toBeUndefined()
+    expect(atFac(e, HEBO)).toEqual([])
     await stand(e, MARKET, ALIAN)
-    expect(e.quest.markerSet().byFacility[ALIAN]!.map(m => m.node)).toContain('lock')
+    expect(atFac(e, ALIAN).map(m => m.node)).toContain('lock')
   })
 
   it('檢定：視窗有標題、地名、正文、基本功與難度、成功率；失敗再試（花時間、視窗還在）；成功之後結果卡', async () => {
@@ -364,12 +366,12 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     expect(e.quest.window()).toBeNull()
     // 兩條路都開著：回報點在屋頂，兩個
     await stand(e, TOWER, ROOF)
-    expect(e.quest.markerSet().byFacility[ROOF]!.map(m => m.node).sort()).toEqual(['loud', 'quiet'])
+    expect(atFac(e, ROOF).map(m => m.node).sort()).toEqual(['loud', 'quiet'])
     expect(layout(e).cells[cellKey(e, ROOF)]!.count).toBe(2)
     expect((await e.quest.open(DEMO_QUEST_HEBO, 'loud')).status).toBe('applied')
     expect(entry(e)!.open.map(n => n.node)).toEqual(['finale'])
     expect(entry(e)!.missed.map(n => n.title)).toEqual(['悄悄交代'])
-    expect(e.quest.markerSet().byFacility[ROOF]!.map(m => m.node)).toEqual(['finale'])
+    expect(atFac(e, ROOF).map(m => m.node)).toEqual(['finale'])
     const mid = text(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
     expect(mid).toContain('已錯過')
     // 結局
@@ -417,7 +419,7 @@ describe('日誌（2）', () => {
     expect(e.commit({ summary: '三天過去', changes: [{ op: 'time', minutes: 3 * 1440 }] as never })).toBeNull()
     const late = clean(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
     expect(late).toMatch(/data-journal-deadline data-urgent="true"/)
-    expect(e.quest.markerSet().byFacility[ALIAN]!.find(m => m.node === 'lock')!.status).toBe('urgent')
+    expect(atFac(e, ALIAN).find(m => m.node === 'lock')!.status).toBe('urgent')
     // 失效的進度（讀檔時內容裡沒有的線）：最下面標「已失效」
     const raw = structuredClone(e.state.ext.quest as Record<string, unknown>)
     ;(raw.orphans as unknown[]).push({ from: 'active', quest: 'oth_gone', data: {} })
@@ -523,7 +525,7 @@ describe('不劇透、示意模式與規則不進元件（1、7）', () => {
   it('沒有成立的線沒有開啟點；沒開示意任務線的選項時三條線都不開頭', async () => {
     const off = start({ quest: false })
     await stand(off.e, TOWER, HEBO)
-    expect(off.e.quest.markerSet().byFacility).toEqual({})
+    expect(off.e.quest.markerSet().block).toEqual([])
     // 條件不成立的話題照樣列、灰掉、原因是引擎的那一句（畫面不改寫）；沒有開啟點
     const grey = interactRows(off.e.people.interactions('npc_hebo')).filter(r => r.topic)
     expect(grey.map(r => [r.ok, r.reason !== null])).toEqual([[false, true]])
@@ -545,8 +547,8 @@ describe('不劇透、示意模式與規則不進元件（1、7）', () => {
     expect(mainSrc).not.toMatch(/^import \{[^}]*\} from '@engine\/src\/features\/quest'/m)
     expect(mainSrc).toContain('e.quest.markerSet()')
     expect(mainSrc).toContain('markerLayout(')
-    // 標記只在 store 問引擎（questMarkers 的呼叫）：街區上每個設施一次、不指定設施一次；要地與任務區域一次、固定子網一次（M6-ui-sites）
-    expect(storeSrc.match(/questFx\.questMarkers\(/g)!.length).toBe(4)
+    // 標記只在 store 問引擎（questMarkers 的呼叫）：街區只問一次（不帶設施，M7-gaps-ui）；要地與任務區域一次、固定子網一次（M6-ui-sites）
+    expect(storeSrc.match(/questFx\.questMarkers\(/g)!.length).toBe(3)
     // lib 只有型別匯入（沒有規則）
     expect(questViewSrc).not.toMatch(/^import (?!type)/m)
     expect(questViewSrc).not.toMatch(/status\s*===\s*'urgent'.*\?|remaining_days\s*[<>]/)

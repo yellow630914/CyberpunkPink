@@ -3,8 +3,10 @@
 
 import type { BattleInput, BattleState, Change, GameState, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, SegmentId, SnapshotSlot, Weekday } from '../core/types'
 import type { Feature, Kernel } from '../core/kernel'
-import { contentWarnings, createKernel, readyFeatures } from '../core/kernel'
+import { contentWarnings } from '../core/kernel'
 import type { ContentPack } from '../core/content/registry'
+import type { WorldPack } from '../core/content/pack'
+import { Probe } from '../core/state/probe'
 import { ActionBlocked } from '../core/action/action'
 import type { IntentCtx } from '../core/action/intents'
 import type { ActionInput } from '../core/action/kinds'
@@ -55,13 +57,23 @@ import { ProviderHub, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from '
 import type { TaskEnv } from './ai/tasks'
 import { IDLE_TIMEOUT_MS, TaskRegistry, runTask } from './ai/tasks'
 import type { SaveMeta } from './save'
-import { packSave, saveMeta, snapshotText, unpackSave } from './save'
+import { SAVE_VERSION, packSave, saveMeta, snapshotText, unpackSave } from './save'
 import { UndoStack } from './undo'
+import type { LoadReport } from './packs'
+import { compareSavePacks, loadWorld, packWarnings } from './packs'
+import type { PackRef } from '../core/types'
 
 export interface GameOptions {
   features?: Feature[]
-  /** 內容（規則數值、世界內容），照順序載入 */
-  content?: ContentPack[]
+  /** 內建的內容（規則包、基本世界；舊的 ContentPack 當規則包），照順序載入。有錯整批丟出 */
+  content?: Array<ContentPack | WorldPack>
+  /**
+   * 玩家的世界包（role 是 player），照玩家排的順序疊在內建的後面（DATA 第 15 節；M7-core-pack）。寫錯的筆逐筆剔除、不丟錯，結果在 Game.loadReport。
+   * 從瀏覽器讀進來的原樣傳進來就好：manifest 不合格的整包不套
+   */
+  packs?: readonly unknown[]
+  /** 共用的探針（逐筆剔除每一輪的 kernel、換包之後的 kernel 都用它；測試可以先 start 再建 Game）。沒給就新建一個 */
+  probe?: Probe
   /** AI 的設定物件（cpp-ai-v1 的形狀）；引擎不碰 localStorage */
   ai?: unknown
   /** 模型來源，鍵是來源的名字 */
@@ -198,8 +210,16 @@ export const MAX_LAUNCH_DEPTH = 4
 const noSnapshotOfKind = (kind: string): string => `沒有「${kind}」這種快照，回不去。`
 
 export class Game {
-  readonly k: Kernel
-  readonly tasks: TaskRegistry
+  /** 核心物件。換世界包（setPacks）時會換成新的：外面不要一直拿著舊的，每次從 game.k 讀 */
+  get k(): Kernel {
+    return this._k
+  }
+  /** AI 任務的登錄表（跟著 kernel 換） */
+  get tasks(): TaskRegistry {
+    return this._tasks
+  }
+  private _k!: Kernel
+  private _tasks!: TaskRegistry
   readonly chains = new ChainRegistry()
   readonly hub: ProviderHub
   readonly limiter = new Limiter()
@@ -207,6 +227,8 @@ export class Game {
   /** 遊戲狀態。這個物件本身不會換掉（讀檔與回退是把內容換掉），外面可以一直拿著 */
   readonly state: GameState
   settings: AiSettings
+  /** 探針：每一輪、每一次換包的 kernel 共用同一個 */
+  readonly probe: Probe
   /**
    * 最新一條鏈、它開始前的狀態、它套用完那一刻的報告流水號（還沒套用是 null）、它有沒有另留一步回退（pushed；attach 的鏈沒有）。
    * 最新一樓可以在套用之後重試；流水號對不上，表示之後又有別的提交，這條鏈就只能回退。
@@ -220,33 +242,44 @@ export class Game {
   private readonly textFiller: TextFiller
   /** 任務鏈的環境：套用時的提交走 commitWithLaunch（報告帶的 launch 在同一次提交裡開；開不成整條鏈的套用不成立） */
   private readonly chainEnv: ChainEnv
+  /** 建 kernel 要的：功能、內建的包、嚴格模式（換包時用同一組重建） */
+  private readonly features: Feature[]
+  private readonly builtin: Array<ContentPack | WorldPack>
+  private readonly strictMode: boolean
+  /** 實際套上的玩家的包（存檔記這個） */
+  private appliedPacks: PackRef[]
+  private report: LoadReport
+  private warned = false
 
   constructor(opts: GameOptions = {}) {
-    this.k = createKernel(opts.features ?? [])
-    this.k.strict = opts.strict ?? false
-    // 變更 snapshot.take 存快照用的序列化函式：外殼注入，內容就是戰鬥開打前存快照的那一份文字（dev/adr/0016 第二節）
-    this.k.serialize = snapshotText
-    for (const pack of opts.content ?? []) this.k.content.loadPack(pack)
-    const dangling = this.k.content.checkRefs()
-    if (dangling.length) throw new Error(`內容的引用斷了：${dangling.slice(0, 5).join('；')}`)
-    readyFeatures(this.k)
+    this.features = opts.features ?? []
+    this.builtin = opts.content ?? []
+    this.strictMode = opts.strict ?? false
+    this.probe = opts.probe ?? new Probe()
+    // 內建的包出錯照舊整批丟出；玩家的包逐筆剔除（shell/packs.ts）
+    const world = loadWorld({ features: this.features, builtin: this.builtin, packs: opts.packs ?? [], probe: this.probe })
+    this.appliedPacks = world.applied
+    this.report = world.report
     this.settings = sanitizeAiSettings(opts.ai)
     this.hub = new ProviderHub(opts.sources ?? {}, opts.fakeProvider ?? null)
     for (const [id, factory] of Object.entries(opts.providers ?? {})) if (typeof factory === 'function') this.hub.factories[id] = factory
-    this.tasks = new TaskRegistry(this.k.probe)
     this.taskEnv = {
-      hub: this.hub, limiter: this.limiter, probe: this.k.probe, now: opts.now ?? (() => Date.now()), idleTimeoutMs: opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS,
+      hub: this.hub, limiter: this.limiter, probe: this.probe, now: opts.now ?? (() => Date.now()), idleTimeoutMs: opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS,
       ...(opts.sleep ? { sleep: opts.sleep } : {}),
     }
-    this.chainEnv = { k: this.k, tasks: this.tasks, taskEnv: this.taskEnv, commit: (draft) => this.commitWithLaunch(draft, true) }
-    registerFreeActionTasks(this.k, this.tasks)
-    registerSceneTasks(this.k, this.tasks)
-    registerPartTask(this.k, this.tasks)
-    registerIntentTask(this.tasks)
-    registerTextTask(this.tasks)
+    this.useKernel(world.k)
     const game = this
+    // kernel 與任務的登錄表換包時會換：環境用 getter 讀現在的
+    this.chainEnv = {
+      get k() { return game.k },
+      get tasks() { return game.tasks },
+      taskEnv: this.taskEnv, commit: (draft) => this.commitWithLaunch(draft, true),
+    }
     this.textFiller = new TextFiller({
-      k: this.k, hub: this.hub, tasks: this.tasks, taskEnv: this.taskEnv,
+      get k() { return game.k },
+      hub: this.hub,
+      get tasks() { return game.tasks },
+      taskEnv: this.taskEnv,
       // state 在建構的最後才放進來（blankState）：用 getter 讀現在的
       get state() { return game.state },
       settings: () => this.settings, blockOf: (doing) => this.blockOf(doing), busy: () => this.last?.run.status === 'running',
@@ -264,6 +297,60 @@ export class Game {
     this.chains.register(narratedChain(true))
     this.chains.register(partChain())
     this.state = blankState(0)
+  }
+
+  /** 換上一個建好的 kernel：嚴格模式、存快照的序列化、AI 任務的登錄表（任務的登錄要讀 kernel，跟著重建）。 */
+  private useKernel(k: Kernel): void {
+    k.strict = this.strictMode
+    // 變更 snapshot.take 存快照用的序列化函式：外殼注入，內容就是戰鬥開打前存快照的那一份文字（dev/adr/0016 第二節）
+    k.serialize = snapshotText
+    const tasks = new TaskRegistry(this.probe)
+    registerFreeActionTasks(k, tasks)
+    registerSceneTasks(k, tasks)
+    registerPartTask(k, tasks)
+    registerIntentTask(tasks)
+    registerTextTask(tasks)
+    this._k = k
+    this._tasks = tasks
+  }
+
+  /**
+   * 載入報告（DATA 15.5；M7-core-pack 第 6 項）：每包一列（內建的在前）、內容的警告（每一條是哪個包造成的；第一次讀時才算）、
+   * 讀檔或換包之後的比對（save）。沒有玩家的包時只有內建的那幾列。
+   */
+  get loadReport(): LoadReport {
+    if (!this.warned) {
+      this.report.warnings = packWarnings(this.k)
+      this.warned = true
+    }
+    return this.report
+  }
+
+  /** 這一局實際套上（ok 或 partial）的玩家的包，照疊的順序（存檔記的就是這個）。 */
+  get packs(): PackRef[] {
+    return this.appliedPacks.map((p) => ({ ...p }))
+  }
+
+  /**
+   * 玩到一半換世界包（DATA 15.5；Q4 的 (a)，暫定）：用同一份狀態、新的一組玩家的包重建 kernel，照讀檔的流程跑一次（save.loaded 的修復、和換之前記的包比對），
+   * 狀態記下新套上的包。失敗（進行中的戰鬥對不上新的內容、修復丟錯）回傳原因，什麼都不換；成功回傳 null，之後不能回退到換包之前。
+   * 內建的包沒變，不會丟 ContentError。換之前提醒玩家「換包可能讓進行中的任務、事件失效」是介面的事。
+   */
+  setPacks(packs: readonly unknown[]): string | null {
+    const world = loadWorld({ features: this.features, builtin: this.builtin, packs, probe: this.probe })
+    const prev = { k: this._k, tasks: this._tasks }
+    this.useKernel(world.k)
+    const res = this.reloadState(clone(this.state), SAVE_VERSION, world.applied)
+    if (typeof res === 'string') {
+      this._k = prev.k
+      this._tasks = prev.tasks
+      return res
+    }
+    this.appliedPacks = world.applied
+    this.report = { ...world.report, save: res.compare }
+    this.warned = false
+    this.swapIn(res.next, res.reports)
+    return null
   }
 
   /** 資料檢查的警告（格式合格、但多半不是你要的；不擋載入）：載入的內容與裝上的功能決定。給世界編輯器與介面的資料頁看。 */
@@ -314,6 +401,8 @@ export class Game {
   newGame(opts: { seed: number; rules?: unknown; setup?: (state: GameState) => ReportDraft | ReportDraft[] }): Report {
     const fresh = blankState(opts.seed)
     fresh.rules = sanitizeRules(opts.rules)
+    // 這一局實際套上的玩家的包（DATA 15.5）：沒有就不寫這個欄位（沒有玩家的包時存檔和以前一模一樣）
+    if (this.appliedPacks.length > 0) fresh.packs = this.packs
     const changes = this.k.hooks.run('game.new', { state: fresh }).flatMap((r) => r.result)
     const reports = [commitReport(this.k, fresh, {
       kind: 'system', action: 'game.new', location: {}, party: [], timeline: [], changes, outcome: { result: 'created', summary: '開新遊戲。' },
@@ -1118,31 +1207,50 @@ export class Game {
   /**
    * 讀一份存檔的文字。失敗時回傳錯誤訊息，狀態、回退、進行中的鏈都不變；成功回傳 null。讀檔之後不能回退到讀檔之前。
    * 讀檔修復（save.loaded 掛鉤）先在讀進來的那一份上做完，成功才換進來；修復失敗也算讀檔失敗。
+   * 世界包（DATA 15.5）：存檔記的包和現在套上的比對，結果在 loadReport.save（不見或版本不同只提醒、不擋）；讀進來之後狀態記的是現在套上的包。
    */
   load(raw: string): string | null {
     const r = unpackSave(raw)
     if (!r.ok) return r.error
-    const next = r.file.state
+    const res = this.reloadState(r.file.state, r.fromVersion, this.appliedPacks)
+    if (typeof res === 'string') return res
+    this.report.save = res.compare
+    this.swapIn(res.next, res.reports)
+    return null
+  }
+
+  /**
+   * 讀檔與換包共用：在 next 上比對存檔記的包、改記現在套上的包、查進行中的戰鬥、跑讀檔修復（save.loaded）。不碰 this.state。
+   * 失敗回傳原因（給玩家看的句子）。
+   */
+  private reloadState(next: GameState, fromVersion: number, now: PackRef[]): { next: GameState; reports: Report[]; compare: ReturnType<typeof compareSavePacks> } | string {
+    const compare = compareSavePacks(next.packs, now)
+    if (now.length > 0) next.packs = now.map((p) => ({ ...p }))
+    else delete next.packs
     // 進行中的戰鬥要對得上這一局的內容：戰場與狀態都查得到（查不到的話，讀進來之後每一步都會丟錯，整局卡死）
     const broken = this.battleContentProblems(next)
     if (broken.length) return `存檔壞了（${broken.slice(0, 3).join('；')}）。`
     let reports: Report[] = []
     try {
       // 讀檔修復：功能回傳變更，有才提交一份報告
-      const changes = this.k.hooks.run('save.loaded', { state: next, fromVersion: r.fromVersion }).flatMap((x) => x.result)
+      const changes = this.k.hooks.run('save.loaded', { state: next, fromVersion }).flatMap((x) => x.result)
       if (changes.length) {
         reports = [commitReport(this.k, next, { kind: 'system', action: 'save.repair', location: clone(next.location), party: [], timeline: [], changes, outcome: { result: 'repaired', summary: '讀檔時修了幾樣東西。' } })]
       }
     } catch (e) {
       return `讀檔時的修復沒有成功，這份存檔沒有讀進來（${(e as Error).message}）。`
     }
+    return { next, reports, compare }
+  }
+
+  /** 換進一份新的狀態（讀檔、換包）：進行中的鏈取消、背景的字丟掉、回退清空、通知畫面。 */
+  private swapIn(next: GameState, reports: Report[]): void {
     this.last?.run.cancel()
     this.textFiller.drop()
     replaceInPlace(this.state, next)
     this.undo.clear()
     this.last = null
     this.notify(reports)
-    return null
   }
 
   /** 存檔裡進行中的戰鬥用到的戰場、狀態，在這一局的內容裡查不查得到。 */

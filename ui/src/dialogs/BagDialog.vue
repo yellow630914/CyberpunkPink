@@ -90,6 +90,7 @@ function doQuick() {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="背包" :sub="`共 ${total} 件`">
+    <template #header><button type="button" class="btn sm" data-my-cars @click="ui.open('garage', { tab: 'mine' })">我的車</button></template>
     <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
     <div class="bag">
       <section class="panel cut pad list">

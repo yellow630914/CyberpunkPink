@@ -112,28 +112,20 @@ describe('15 任務標記的位置照引擎給的 at', () => {
     const lay = markerLayout([mk('甲', { map: 'm', sheet: 's', x: 2, y: 3 }), mk('乙'), mk('丙', { map: 'm', sheet: 'other', x: 0, y: 0 })], { map: 'm', sheet: 's' })
     expect(Object.keys(lay.cells)).toEqual(['2,3'])
     expect(lay.unplaced.map((m) => m.title)).toEqual(['乙', '丙'])
-    expect(markersOf({ block: [mk('a')], byFacility: {}, boards: [] })).toHaveLength(1)
+    expect(markersOf({ block: [mk('a')], boards: [] })).toHaveLength(1)
   })
 })
 
 // ---- 16：機甲部位的 hint.desc ----
 
 describe('16 機甲部位的說明', () => {
-  it('部位選項沒有引擎的 desc 時問 mech 的 hullPartDesc；引擎給了 desc 的以它為準', () => {
+  it('部位選項的說明是引擎給的 hint.desc（介面不自己寫）；引擎沒給 hint 的選項就沒有', () => {
     const action = {
       id: 'shoot', target: 'foe', targets: [], picks: [{ key: 'hull_part', label: '瞄準機甲的哪個部位', kind: 'choice', required: false, options: [{ value: 'arm', label: '武裝臂', blocks: [] }, { value: 'leg', label: '腿', blocks: [], hint: { desc: '引擎自己給的' } }] }],
     } as never
-    const flow = pickFlow(action, { target: null, pick: {} }, (k, v) => (k === 'hull_part' ? `說明:${String(v)}` : null))
-    const opts = flow.picks[0]!.options
-    expect(opts.find((o) => o.value === 'arm')!.hint).toEqual({ desc: '說明:arm' })
+    const opts = pickFlow(action, { target: null, pick: {} }).picks[0]!.options
+    expect(opts.find((o) => o.value === 'arm')!.hint).toBeUndefined()
     expect(opts.find((o) => o.value === 'leg')!.hint).toEqual({ desc: '引擎自己給的' })
-    expect(pickFlow(action, { target: null, pick: {} }).picks[0]!.options[0]!.hint).toBeUndefined()
-  })
-  it('store 的 pickDesc 是引擎 hullPartDesc 的句子（四個部位都有、其他鍵沒有）', () => {
-    const { e } = start()
-    for (const part of ['arm', 'leg', 'sensor', 'link']) expect(e.pickDesc('hull_part', part), part).toBeTruthy()
-    expect(e.pickDesc('hull_part', 'nope')).toBeNull()
-    expect(e.pickDesc('other_key', 'arm')).toBeNull()
   })
 })
 
@@ -276,8 +268,6 @@ describe('20 B043 分層', () => {
 describe('24 Math.random 不進規則', () => {
   /** 已知例外：每一筆寫檔案與理由（出現的不是遊戲規則的隨機） */
   const KNOWN: Array<{ file: string; why: string }> = [
-    { file: 'dialogs/GarageDialog.vue', why: 'M7 載具工單前的暫留（裁決 12）：街車修理的擲骰還在介面' },
-    { file: 'data/vehicles.ts', why: 'M7 載具工單前的暫留（裁決 12）：載具目錄' },
     { file: 'components/combat/Danmaku.vue', why: '彈幕飛過的時間抖動（視覺，不影響任何結果）' },
     { file: 'components/Hint.vue', why: 'DOM 的 id（無障礙的關聯用）' },
     { file: 'lib/liveView.ts', why: '直播飛字的位置與留言的抽選（視覺氣氛；引擎的 liveView 才有亮點、熱度）' },
@@ -293,12 +283,6 @@ describe('24 Math.random 不進規則', () => {
       if (/Math\.random/.test(code)) bad.push(rel)
     }
     expect(bad, `這些檔案有 Math.random：規則的隨機要走引擎；視覺或玩家要求的隨機請加進例外並寫理由\n${bad.join('\n')}`).toEqual([])
-  })
-  it('暫留的兩個載具檔檔頭寫明「M7 載具工單前的暫留」', async () => {
-    const dialog = (await import('../../src/dialogs/GarageDialog.vue?raw')).default as string
-    const vehicles = (await import('../../src/data/vehicles.ts?raw')).default as string
-    expect(dialog).toContain('M7 載具工單前的暫留')
-    expect(vehicles).toContain('M7 載具工單前的暫留')
   })
 })
 

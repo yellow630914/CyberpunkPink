@@ -492,7 +492,7 @@ describe('城市地圖與計程車', () => {
     expect(strip(out)).toContain(`叫計程車到乙站站`)
     expect(out).toContain(`<p class="why"`)
     expect(strip(out)).toContain(why)
-    expect(out).toContain('title="自己的車還沒有接上引擎。"')
+    expect(out).toContain('title="存檔規則關掉了快速移動，不能開車過去。"') // 自己開車：原因是引擎的 driveBlock（M7-gaps-ui）
     // 開著的時候（沒去過）原因是「還沒去過」；去過之後沒有原因（按鈕不是灰的）
     const open = await setup()
     expect(taxiTargetsIn(open.e.transit.view(), 'b_b')[0]!.reason).toMatch(/還沒去過/)
