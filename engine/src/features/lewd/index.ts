@@ -181,6 +181,12 @@ export const lewdFeature: Feature = {
         const st = tagStateOf(tendencyOf(ctx.state, whose(ctx), lewdRules(k)), c.tag)
         return c.state === undefined ? st === 'has' || st === 'deep' : c.state === 'none' ? st === null : st === c.state
       },
+      // 名字從內容種類 tendency_tag 查，查不到用通用句，不露 id（M6 收尾修正批・乙 10）
+      describe: (c) => {
+        const name = k.content.hasKind(TAG_KIND) ? (k.content.get<TagEntry>(TAG_KIND, c.tag)?.name ?? null) : null
+        const subject = name ? `「${name}」` : '指定'
+        return c.state === 'none' ? `不能有${subject}的傾向` : c.state === 'latent' ? `要有${subject}的傾向在心底隱隱作動` : c.state === 'deep' ? `要有${subject}的傾向，而且很深` : `要有${subject}的傾向`
+      },
     })
     k.conditions.register<Condition & { axis: Axis; min?: number; max?: number }>({
       kind: 'tendency_axis', owner: OWNER,

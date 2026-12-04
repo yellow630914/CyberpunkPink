@@ -7,7 +7,7 @@
 // 放進成品的是 data.part 那一整筆，不是 id（M4-plan 規定 10）。
 
 import type { ActorId, AttrId, BlueprintEntry, GameState, ItemStack, Kernel, PartEntry, PartNeed, PartRef, PartState, ProductData, ProductInfo, RollPart } from '../../core'
-import { checkParts, clone, dcFor, formatAmount, isRecord, makeCheck, partOf, partTypeName, productOf, productPrice, setPartState, slotProblems, stackPart } from '../../core'
+import { checkParts, clone, dcFor, formatAmount, isRecord, itemBlock, makeCheck, partOf, partTypeName, productOf, productPrice, setPartState, slotProblems, stackPart } from '../../core'
 import type { CraftRules, MakerKind, MakerRule, Pool } from './model'
 import { ASSEMBLE_ACTION, MAKER_KINDS, MAKER_NAME, craftHere, craftRules, homeWorkroom, inParty, isKnown, isMakerKind, selfPlaceBlock } from './model'
 import type { StockStack } from './stock'
@@ -286,6 +286,9 @@ function resolvePicks(k: Kernel, state: GameState, bp: BlueprintEntry, parts: Re
         continue
       }
       const sp = slotProblems(k.content, bp, type, ref)
+      // 指名的那一件別的功能說動不得（例：被鎖住、收起來的；核心掛點 item.block）
+      const held = byUid ? itemBlock(k, state, { actor: state.pc, item: stack.id, uid: key, use: 'craft' }) : null
+      if (held) sp.problems.push(held)
       const own = typeof ref === 'string' ? partOf(k.content, ref) : undefined
       picks.push({ type, key, stack, plain, ref, part, ...(own && own.state !== part.state ? { state: part.state as PartState } : {}), problems: sp.problems, overspec: sp.overspec, ...(fromStock ? { stock: fromStock } : {}) })
     }

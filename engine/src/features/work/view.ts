@@ -8,6 +8,7 @@ import { chancesOf, jobBlock, needProgress, payBasis, wageOf } from './shift'
 import type { PartnerView } from './partner'
 import { partnersFor } from './partner'
 import type { JobEntry, LastShift, ModeDef, Pool } from './model'
+import { requireCondition, uniformOf } from './uniform'
 import { DEGREES, effectiveStage, facilityLabel, jobStateOf, jobsAt, openModes, stageHidden, workRules } from './model'
 
 export interface StageView {
@@ -84,6 +85,11 @@ export interface JobView {
   modes: ModeView[]
   /** 現在可以帶誰一起上班（M6-partner-work）：名冊上的人各一列，帶不了的寫第一個原因；沒有名冊是空的。shift 的 with 就是它的 id */
   partners: PartnerView[]
+  /**
+   * 這份工作的制服（DOWNTIME 4.1c；M6 收尾修正批・乙 13）：模式（issue 店裡發、own 自己穿來）、一句說明（資料寫的 text；own 沒寫就用條件自己的那一句）、
+   * issue 要換上的物品名；沒有制服是 null。只說制服是什麼，穿得對不對是 block 的事。
+   */
+  uniform: { mode: 'own' | 'issue'; text: string; items: string[] } | null
   /** 現在不能做的原因（給玩家看的完整句子）；能做是 null */
   block: string | null
   /** 上一班的結果 */
@@ -124,6 +130,18 @@ const optionsOf = (k: Kernel, state: GameState, job: JobEntry, mode: ModeDef | u
   }))
 }
 
+const itemName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<{ id: string; name?: string }>('item', id)?.name ?? k.content.get<{ id: string; name?: string }>('blueprint', id)?.name ?? id
+
+function uniformView(k: Kernel, state: GameState, job: JobEntry): JobView['uniform'] {
+  const u = uniformOf(job)
+  if (!u) return null
+  const items = (u.items ?? []).map((i) => itemName(k, i.item))
+  if (u.mode === 'issue') return { mode: 'issue', text: u.text ?? '', items }
+  const ctx = { state, actor: state.pc ?? undefined, stats: k.stats, timeRules: k.timeRules }
+  const why = u.text ?? (u.require !== undefined && k.conditions.kinds().includes('wearing') ? k.conditions.explain(requireCondition(u.require), ctx) : null) ?? ''
+  return { mode: 'own', text: why, items }
+}
+
 /** 一份工作現在的樣子（不管站在哪裡；block 照現在的位置與時間）。 */
 export function jobView(k: Kernel, state: GameState, job: JobEntry): JobView {
   const js = jobStateOf(state, job.id)
@@ -150,6 +168,7 @@ export function jobView(k: Kernel, state: GameState, job: JobEntry): JobView {
     shifts: js.shifts, hours: Math.floor(js.minutes / 60), stage: at + 1, stages, next: stages.find((s) => s.number === at + 2) ?? null, asked: js.asked,
     options: optionsOf(k, state, job, first, at), modes,
     partners: partnersFor(k, state, job, job.stages[at]!),
+    uniform: uniformView(k, state, job),
     block: jobBlock(k, state, job), last: js.last,
   }
 }

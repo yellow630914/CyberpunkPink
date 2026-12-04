@@ -2,7 +2,7 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, findByUid, formatAmount, isRecord } from '../../core'
+import { ActionBlocked, clone, findByUid, formatAmount, isRecord, itemBlock } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
@@ -112,6 +112,9 @@ export function sellBlock(k: Kernel, state: GameState, shop: string | ShopEntry,
   if (!priced(it)) return `${it.name}沒有定價，店不收。`
   if (it.no_sell === true) return it.trade_category === 'bio' ? `${it.name}是活的生體件，一般的店不收。` : `${it.name}不能賣。`
   if (!matches(it, type.buys)) return `這種店（${type.name}）不收${it.name}這一類的東西。`
+  // 別的功能說這一件動不得（例：穿著功能：鎖住的衣物、收起來的原本衣物；ADR 0022 F3 的核心掛點 item.block）
+  const held = itemBlock(k, state, { actor: state.pc, item, ...(uid !== undefined ? { uid } : {}), use: 'sell' })
+  if (held) return held
   // 指名是哪一件（帶實例資料的）：只看那一疊；核心的 item 變更用 data.uid 拿走它
   if (uid !== undefined) {
     const stack = findByUid(state.inventory, item, uid)

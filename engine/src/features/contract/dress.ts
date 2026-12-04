@@ -4,12 +4,14 @@
 //   wearing  要求：要穿某一類（條件 wearing 的寫法），只是條件、不鎖（ruleWearingMet 問成不成立）。
 // contract 不 import gear：只認效果 dress、undress 與條件 wearing 的名字；鎖的 id 是 ct_ 開頭的就是這裡發的。
 // 解約、期滿、還清、撤掉規矩的路徑很多，不一條一條接：每份報告提交之後（report.after）看一次，身上有 ct_ 的鎖而規矩已經不在了就發 undress（dressOff）。
-// 抗拒：契約現有的抗拒流程只管指令（contract.choose），規矩沒有抗拒的入口，所以指定的服裝一律鎖。
+// 抗拒（使用者 2026-12-04 第二批裁決 3；LEWD_SYSTEM 7.4、EVENTS 2.4.2「抗拒成功就不鎖」）：主角是被約人、簽約的那一刻，每一條指定的服裝先擲一次抗拒——
+//   和指令同一套（定力檢定 resolve＋composure，標籤 resist_contract，DC 照 resistPlan）；成功：這一條沒能逼你穿上（不換、不鎖，規矩還留在契約上，這一次不再擲）；失敗：照舊換上並鎖住。
+//   主角非自願（pc_unwilling）被關掉時不用擲（本來就只換不鎖）。持約人是主角（指定給契約人）不擲：被約的是別人。**暫定**：設計書沒寫數字，沿用指令的抗拒 DC；成功算「不穿」而不是「穿了不鎖」。
 
 import type { ActorId, Change, Condition, Effect, GameState, Kernel, ReportDraft } from '../../core'
-import { effectCtx, isRecord } from '../../core'
-import { draftOf } from './draft'
-import type { ContractRule } from './model'
+import { DEGREE_NAME, contentAllowed, effectCtx, isRecord, rollCheck } from '../../core'
+import { RESIST_ATTR, RESIST_SKILL, RESIST_TAGS, draftOf, resistPlan } from './draft'
+import type { Contract, ContractRule } from './model'
 import { extOf, pcOf } from './model'
 
 export const RULE_LOCK_PREFIX = 'ct_'
@@ -49,18 +51,37 @@ export function ruleWearingMet(k: Kernel, state: GameState, r: ContractRule, act
   return k.conditions.test(cond, { state, actor, stats: k.stats, timeRules: k.timeRules })
 }
 
-/** 一批規矩裡指定的服裝換上：回傳變更與句子。actor 是被約的人；pcBound 是主角自己是契約人（被強制）。 */
-export function dressRules(k: Kernel, state: GameState, actor: ActorId, rules: readonly ContractRule[]): { changes: Change[]; lines: string[] } {
+/**
+ * 一批規矩裡指定的服裝換上：回傳變更與句子。actor 是被約的人；主角自己是契約人（被強制）而且給了 contract（簽約）時，每一條先擲抗拒，成功的那一條不換不鎖（見檔頭）。
+ * 有擲的才推進亂數（一筆 rng 變更）。
+ */
+export function dressRules(k: Kernel, state: GameState, actor: ActorId, rules: readonly ContractRule[], contract?: Contract): { changes: Change[]; lines: string[] } {
   const out = { changes: [] as Change[], lines: [] as string[] }
   if (domOff(state)) return out
+  const resists = contract !== undefined && actor === pcOf(state) && contentAllowed(state.rules, 'pc_unwilling')
+  let rolled = false
   for (const r of rules) {
     if (r.kind !== 'dress' || !r.dress) continue
+    let resistLine: string | null = null
+    if (resists) {
+      const plan = resistPlan(k, state, actor, contract)
+      const roll = rollCheck(k.stats, state, { actor, attr: RESIST_ATTR, skill: RESIST_SKILL, dc: plan.dc, purpose: `${DRESS_ACTION}/${String(r.value)}`, tags: RESIST_TAGS })
+      rolled = true
+      const detail = `（定力檢定：骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}，${DEGREE_NAME[roll.degree]}）`
+      if (roll.degree === 'success' || roll.degree === 'critical') {
+        out.lines.push(`${contract.holder.name}要你穿指定的服裝，你頂住了橋的拉扯，沒有換上。${detail}`)
+        continue
+      }
+      resistLine = `${contract.holder.name}要你穿指定的服裝，你沒能頂住，只好照辦。${detail}`
+    }
+    if (resistLine) out.lines.push(resistLine)
     const e = { ...r.dress, kind: 'dress', id: dressLockId(r), actor, by: 'contract', until: 'contract', ...(actor === pcOf(state) ? { tags: ['pc_unwilling'] } : {}) }
     const fx = fxOf(k, state, actor, [e])
     if (!fx.ok) continue
     out.changes.push(...fx.changes)
     out.lines.push(...fx.lines)
   }
+  if (rolled) out.changes.push({ op: 'rng', advance: 1 })
   return out
 }
 

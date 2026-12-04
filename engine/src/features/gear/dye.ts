@@ -8,10 +8,9 @@
 // 顏色的值是 dye_ 開頭的色票 id 或 #RRGGBB；其餘擋下。dyeBlock 回傳第一條原因（能染是 null），dyeProblems 回傳全部；dyeDraft 不成立丟 ActionBlocked。
 
 import type { ActorId, Change, ContentEntry, GameState, ItemEntry, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, countItem, formatAmount, formatDuration, stackOf } from '../../core'
+import { ActionBlocked, clone, countItem, formatAmount, formatDuration, itemBlock, stackOf } from '../../core'
 import { blueprintOf, gearOf } from './model'
 import { gearRules } from './rules'
-import { itemLockBlock } from './wardrobe'
 
 export const DYE_ACTION = 'gear.dye'
 export const DYE_TAG = 'dye'
@@ -135,7 +134,7 @@ function plan(k: Kernel, state: GameState, o: DyeOpts): DyePlan {
   }
   out.name = skin ? skin.name : bp!.name
   // 被要求穿著的鎖住、或收進收納的，不能染（M6-dress）
-  const locked = !skin && typeof o.uid === 'string' ? itemLockBlock(k, state, o.uid) : null
+  const locked = !skin && typeof o.uid === 'string' && stack ? itemBlock(k, state, { actor, item: stack.id, uid: o.uid, use: 'dye' }) : null
   if (locked) {
     out.problems.push(locked)
     return out
@@ -196,6 +195,15 @@ export function dyeBlock(k: Kernel, state: GameState, o: DyeOpts): string | null
 /** 染不了的每一條原因。 */
 export function dyeProblems(k: Kernel, state: GameState, o: DyeOpts): string[] {
   return plan(k, state, o).problems
+}
+
+/**
+ * 染色報價（M6 收尾修正批・乙 13）：要付的現金（店家代染才有；自己染、換回預設、SKIN 是 0）與擋下的原因（能染是 null）。
+ * 和 dyeDraft 走同一套算法（同一個 plan）：畫面問價，確定之後 dyeDraft 照這個價提交。
+ */
+export function dyeQuote(k: Kernel, state: GameState, o: DyeOpts): { price: number; block: string | null } {
+  const p = plan(k, state, o)
+  return { price: p.cash, block: p.problems[0] ?? null }
 }
 
 /** 染色（報告 gear.dye）。不成立丟 ActionBlocked。 */

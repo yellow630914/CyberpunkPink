@@ -6,16 +6,16 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, Change, ContentPack, Feature, ItemStack, Report, ReportDraft } from '../../src'
-import { ActionBlocked, ContentError, effectCtx } from '../../src'
+import { ActionBlocked, ContentError, ITEM_USES, effectCtx, itemBlock } from '../../src'
 import { characterFeature } from '../../src/features/character'
 import { chooseOption, directorFeature, eventRunFeature, openEventOf } from '../../src/features/director'
 import { arrive, worldFeature } from '../../src/features/world'
-import { shift, shiftBlock, workFeature } from '../../src/features/work'
+import { jobsHere, shift, shiftBlock, workFeature } from '../../src/features/work'
 import { adjustDraft, contractFeature, releaseDraft, ruleWearingMet } from '../../src/features/contract'
 import { extOf } from '../../src/features/contract/model'
 import { lewdFeature } from '../../src/features/lewd'
 import {
-  DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, dressDraft, dressLockChange, dressPick, dressPickOptions, dressView, dyeBlock, equip, equipBlock, gearFeature, gearOf, itemLockBlock, locksOf, stashOf, undressDraft, unequip, wearingCondition,
+  DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, dressDraft, dressLockChange, dressPick, dressPickOptions, dressView, dyeBlock, dyeDraft, dyeQuote, equip, equipBlock, gearFeature, gearOf, gearRules, itemLockBlock, locksOf, stashOf, undressDraft, unequip, unequipBlock, wearingCondition,
 } from '../../src/features/gear'
 import { dressWarnings } from '../../src/features/gear/dress'
 import { METER_CONTENT, makeActor, makeGame, meterFeature, testMeter, TEST_COMBAT } from '../../src/testkit'
@@ -421,7 +421,7 @@ describe('dress：換上、收納、鎖住的格', () => {
     expect(bad({ items: [{ item: 'bp_uni' }], extra: 1 })).toContain('沒有 extra 這個欄位')
     expect(bad({ items: [{ item: 'bp_uni' }] }, 'ai')).toContain('不是 AI 與玩家要的結果可以用的效果')
     expect(fx(g, [{ kind: 'undress', all: true }], { source: 'ai' }).errors.join()).toContain('不是 AI 與玩家要的結果可以用的效果')
-    expect(fx(g, [{ kind: 'undress' }]).errors.join()).toContain('要寫 id 或 all: true')
+    expect(fx(g, [{ kind: 'undress' }]).errors.join()).toContain('要寫 id、all: true、prefix 其中一個')
   })
 
   it('gear_take：借來的那一筆略過並記一行，自己的照常；收納裡的拿不到', () => {
@@ -733,6 +733,162 @@ describe('pc_unwilling 與 dress_lock', () => {
   })
 })
 
+// ---- M6 收尾修正批・乙：穿著的條件、效果、物品的擋、給介面的入口 ----
+
+describe('M6 收尾修正批・乙：dress_locked 與 undress 的 prefix／except（work、contract 不再讀 ext.gear）', () => {
+  const lockedOf = (g: G, c: Rec, actor?: string): boolean => g.k.conditions.test({ kind: 'dress_locked', ...c } as never, ctxOf(g, actor))
+  const twoLocks = (): G => {
+    const g = rig()
+    start(g)
+    expect(dress(g, { id: 'work:a', items: [{ item: 'bp_top2' }] }).errors).toEqual([])
+    expect(dress(g, { id: 'ct_x', items: [{ item: 'bp_skates' }] }).errors).toEqual([])
+    return g
+  }
+
+  it('條件 dress_locked：id 或 prefix 擇一，except 是不算的鎖；沒鎖、對象不在名單都不成立；說明句不露鎖 id', () => {
+    const g = rig()
+    start(g)
+    expect(lockedOf(g, { prefix: 'work:' })).toBe(false)
+    dress(g, { id: 'work:a', items: [{ item: 'bp_top2' }] })
+    dress(g, { id: 'ct_x', items: [{ item: 'bp_skates' }] })
+    expect(lockedOf(g, { prefix: 'work:' })).toBe(true)
+    expect(lockedOf(g, { id: 'ct_x' })).toBe(true)
+    expect(lockedOf(g, { id: 'ct_y' })).toBe(false)
+    expect(lockedOf(g, { prefix: 'work:', except: ['work:a'] })).toBe(false)
+    expect(lockedOf(g, { prefix: 'ct_', except: ['work:a'] })).toBe(true)
+    expect(lockedOf(g, { prefix: 'nothing:' })).toBe(false)
+    expect(lockedOf(g, { prefix: 'work:', actor: 'nobody' })).toBe(false)
+    expect(g.k.conditions.explain({ kind: 'dress_locked', prefix: 'nothing:' } as never, ctxOf(g))).toBe('身上還有被要求穿著的衣物')
+    // 格式：id 與 prefix 恰好一個、多餘的欄位擋下
+    expect(g.k.conditions.validate({ kind: 'dress_locked', prefix: 'a', except: ['b'] })).toEqual([])
+    expect(g.k.conditions.validate({ kind: 'dress_locked' }).join()).toContain('id 與 prefix 要寫一個')
+    expect(g.k.conditions.validate({ kind: 'dress_locked', id: 'a', prefix: 'b' }).join()).toContain('id 與 prefix 要寫一個')
+    expect(g.k.conditions.validate({ kind: 'dress_locked', prefix: 'a', color: 1 }).join()).toContain('color：沒有這個欄位')
+  })
+
+  it('效果 undress { prefix }：拿掉 id 以它開頭的每一把鎖，別人的鎖留著；except 是不算的；prefix 與 id、all 只能寫一個', () => {
+    const g = twoLocks()
+    expect(undress(g, { prefix: 'work:', except: ['work:a'] }).lines.join('')).not.toContain('換回')
+    expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['work:a', 'ct_x']) // except 擋住了唯一符合的那把
+    const r = undress(g, { prefix: 'work:' })
+    expect(r.errors).toEqual([])
+    expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['ct_x'])
+    expect(worn(g)).toMatchObject({ upper: 'u_shirt' }) // work:a 鎖的上身換回
+    expect(undress(g, { all: true, except: ['ct_x'] }).errors).toEqual([])
+    expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['ct_x'])
+    expect(undress(g, { id: 'ct_x', prefix: 'ct_' }).errors.join()).toContain('只能寫一個')
+    expect(undress(g, { all: true, prefix: 'ct_' }).errors.join()).toContain('只能寫一個')
+    expect(undress(g, { prefix: '' }).errors.length).toBeGreaterThan(0)
+    expect(undress(g, { prefix: 'ct_' }).errors).toEqual([])
+    expect(locksOf(g.state, 'pc')).toEqual([])
+  })
+
+  it('gear.wardrobe 宣告 claims（ADR 0022 F1；B113）：同一個人的整份換掉歸同一個鍵，不同人不同鍵', () => {
+    const g = rig()
+    expect(g.k.changes.claimsOf({ op: 'gear.wardrobe', id: 'pc' } as never, g.state)).toEqual(['actor:pc:gear'])
+    expect(g.k.changes.claimsOf({ op: 'gear.wardrobe', id: 'mei' } as never, g.state)).toEqual(['actor:mei:gear'])
+  })
+})
+
+describe('M6 收尾修正批・乙：物品的擋（核心掛點 item.block）、脫下與染色給介面的入口', () => {
+  const stashed = (): G => {
+    const g = rig()
+    start(g)
+    dress(g, { id: 'd1', items: [{ item: 'bp_uni' }] })
+    return g
+  }
+  const block = (g: G, item: string, uid: string | undefined, use: (typeof ITEM_USES)[number]): string | null => itemBlock(g.k, g.state, { actor: 'pc', item, ...(uid !== undefined ? { uid } : {}), use })
+
+  it('收起來的原本衣物對賣、改造、染、給、丟、寄放都擋下（同一句）；沒收起來的、鎖解開之後都可以', () => {
+    const g = stashed()
+    for (const use of ITEM_USES) expect(block(g, 'bp_shirt', 'u_shirt', use), use).toBe(itemLockBlock(g.k, g.state, 'u_shirt'))
+    expect(block(g, 'bp_shirt', 'u_shirt', 'sell')).toContain('被收起來了')
+    expect(block(g, 'bp_boots', 'u_boots', 'sell')).toBeNull()
+    undress(g, { id: 'd1' })
+    for (const use of ITEM_USES) expect(block(g, 'bp_shirt', 'u_shirt', use), use).toBeNull()
+  })
+
+  it('飾品（沒有 uid、一種東西）：被綁住的幾件擋、有備用的放行', () => {
+    const g = rig()
+    g.commit(equip(g.k, g.state, 'pc', 'it_collar'))
+    dress(g, { id: 'd2', items: [{ item: 'it_bell', slot: 'neck' }] })
+    // 項圈只有一個而且被收起來：擋；戒指有三個、沒綁：放行
+    expect(block(g, 'it_collar', undefined, 'sell')).toContain('被收起來了')
+    expect(block(g, 'it_ring', undefined, 'sell')).toBeNull()
+  })
+
+  it('沒有 gear 這個功能時沒有人回答，物品照常可以動', () => {
+    const bare = makeGame({ features: [characterFeature, TEST_COMBAT] }).game
+    for (const use of ITEM_USES) expect(itemBlock(bare.k, bare.state, { actor: null, item: 'bp_shirt', uid: 'u_shirt', use }), use).toBeNull()
+  })
+
+  it('unequipBlock：鎖住的格回鎖的原因（和 unequip 丟的是同一句）、沒鎖的格是 null、戰鬥中不能換', () => {
+    const g = rig()
+    start(g)
+    expect(unequipBlock(g.k, g.state, 'pc', 'upper')).toBeNull()
+    dress(g, { id: 'd1', items: [{ item: 'bp_top2' }], reason: '老闆要你穿這件。' })
+    expect(unequipBlock(g.k, g.state, 'pc', 'upper')).toBe('老闆要你穿這件。')
+    expect(reasonOf(() => unequip(g.k, g.state, 'pc', worn(g).upper))).toBe('老闆要你穿這件。')
+    expect(unequipBlock(g.k, g.state, 'pc', 'lower')).toBeNull()
+    expect(unequipBlock(g.k, g.state, 'pc', 'shoes')).toBeNull() // 空著的格也不擋
+    expect(unequipBlock(g.k, g.state, 'nobody', 'lower')).toContain('沒有 nobody')
+    g.state.battle = {} as never
+    try {
+      expect(unequipBlock(g.k, g.state, 'pc', 'lower')).toBe('戰鬥中不能換裝備，只能用快取格裡的東西。')
+      expect(reasonOf(() => unequip(g.k, g.state, 'pc', worn(g).lower))).toBe('戰鬥中不能換裝備，只能用快取格裡的東西。')
+    } finally {
+      g.state.battle = null
+    }
+  })
+
+  it('dyeQuote：和 dyeBlock、dyeDraft 同一套算法——店家代染的價是 dyeDraft 扣的現金；擋下的原因一樣、價是 0', () => {
+    const DYE_STUB: Feature = {
+      id: 'dye_stub',
+      install(k) {
+        k.content.defineKind({ kind: 'facility_type', owner: 'dye_stub', validate: () => [] })
+        k.conditions.register({ kind: 'at_facility', owner: 'dye_stub', validate: () => [], test: (c, { state }) => state.ext.test_here !== undefined && (c.types as string[]).includes(String(state.ext.test_here)) })
+      },
+    }
+    const g = rig({ features: [DYE_STUB], extra: [{ id: 'dye_fac', content: { facility_type: [{ id: 'fac_dye', name: '染坊', dye: true }] } as unknown as ContentPack['content'] }], patch: { money: { cred: 0, cash: 500 }, ext: { test_here: 'fac_dye' } } })
+    start(g)
+    const o = { uid: 'u_shirt', primary_color: '#112233', secondary_color: '#445566', by: 'shop' as const }
+    const q = dyeQuote(g.k, g.state, o)
+    expect(q.block).toBeNull()
+    expect(q.price).toBe(2 * gearRules(g.k).dye_shop_price)
+    const cash = dyeDraft(g.k, g.state, o).changes.find((c) => c.op === 'cash') as unknown as { delta: number }
+    expect(-cash.delta).toBe(q.price)
+    // 只染一個顏色：一半的價
+    expect(dyeQuote(g.k, g.state, { ...o, secondary_color: undefined }).price).toBe(gearRules(g.k).dye_shop_price)
+    // 自己染：要在住處、不收現金
+    const self = dyeQuote(g.k, g.state, { ...o, by: 'self' })
+    expect(self).toEqual({ price: 0, block: dyeBlock(g.k, g.state, { ...o, by: 'self' }) })
+    expect(self.block).toBe('自己染要在住處的工作間。')
+    // 錢不夠、被鎖住：原因和 dyeBlock 一樣
+    const poor = rig({ features: [DYE_STUB], extra: [{ id: 'dye_fac', content: { facility_type: [{ id: 'fac_dye', name: '染坊', dye: true }] } as unknown as ContentPack['content'] }], patch: { money: { cred: 0, cash: 5 }, ext: { test_here: 'fac_dye' } } })
+    expect(dyeQuote(poor.k, poor.state, o).block).toBe(dyeBlock(poor.k, poor.state, o))
+    expect(dyeQuote(poor.k, poor.state, o).block).toContain('現金不夠')
+    dress(g, { id: 'd1', items: [{ item: 'bp_uni' }] })
+    expect(dyeQuote(g.k, g.state, o)).toEqual({ price: 0, block: itemLockBlock(g.k, g.state, 'u_shirt') })
+  })
+})
+
+describe('M6 收尾修正批・乙：條件 style 的說明句', () => {
+  it('查得到風格名用名字；沒有風格表（現在）用通用句；都不露標籤 id', () => {
+    const STYLE_KIND: Feature = { id: 'style_kind', install(k) { k.content.defineKind({ kind: 'style_tag', owner: 'style_kind', validate: () => [] }) } }
+    const plain = rig()
+    const text = plain.k.conditions.explain({ kind: 'style', tag: 'sakuramachi' } as never, ctxOf(plain))
+    expect(text).toBe('要有合適風格的打扮')
+    expect(text).not.toContain('sakuramachi')
+    const named = rig({ features: [STYLE_KIND], extra: [{ id: 'style_names', content: { style_tag: [{ id: 'sakuramachi', name: '櫻町' }] } as unknown as ContentPack['content'] }] })
+    expect(named.k.conditions.explain({ kind: 'style', tag: 'sakuramachi' } as never, ctxOf(named))).toBe('要有「櫻町」的打扮')
+    expect(named.k.conditions.explain({ kind: 'style', tag: 'unknown_tag' } as never, ctxOf(named))).toBe('要有合適風格的打扮')
+    // 成立時不說話
+    start(named)
+    wear(named, 'u_sak')
+    expect(named.k.conditions.explain({ kind: 'style', tag: 'sakuramachi' } as never, ctxOf(named))).toBeNull()
+  })
+})
+
 // ---- 存讀、回退、載入檢查 ----
 
 describe('存讀與回退', () => {
@@ -936,6 +1092,20 @@ describe('打工的制服', () => {
     expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
     expect(actionsOf(closed)).not.toContain('work.uniform_off')
   })
+
+  it('JobView.uniform（M6 收尾修正批・乙 13）：issue 是店裡發的、列出要換上的物品名；own 寫 text 或條件自己的那一句；沒有制服是 null；不判斷穿得對不對', () => {
+    const g = wrig()
+    const jobs = Object.fromEntries(jobsHere(g.k, g.state).map((j) => [j.id, j.uniform]))
+    expect(jobs.j_cafe).toEqual({ mode: 'issue', text: '', items: ['店員制服'] })
+    expect(jobs.j_own).toEqual({ mode: 'own', text: '要穿櫻町系的衣服。', items: [] })
+    expect(jobs.j_own2!.mode).toBe('own')
+    expect(jobs.j_own2!.text).not.toBe('')
+    expect(jobs.j_plain).toBeNull()
+    // 穿了對的衣服，制服的說明不變（那是 block 的事）
+    start(g)
+    wear(g, 'u_maid')
+    expect(jobsHere(g.k, g.state).find((j) => j.id === 'j_own')!.uniform).toEqual({ mode: 'own', text: '要穿櫻町系的衣服。', items: [] })
+  })
 })
 
 // ---- 契約的服裝規矩（LEWD_SYSTEM 7.4） ----
@@ -952,11 +1122,11 @@ describe('契約的規矩：要求（wearing）只是條件，指定（dress）�
     { id: 't_roster', install: (k) => k.effects.register<{ kind: string }>({ kind: 'roster_add', owner: 't_roster', validate: () => [], toChanges: () => [], describe: () => '名冊候選' }) },
     { id: 't_meters', install: (k) => { k.meters.define({ kind: 'affinity', owner: 't_meters', name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc' }); k.meters.define({ kind: 'loyalty', owner: 't_meters', name: '忠誠', min: 0, max: 100, start: 30, keyed: 'npc' }) } },
   ]
-  const crig = () => {
+  const crig = (seed = 7) => {
     const { game } = makeGame({
       features: [characterFeature, gearFeature, lewdFeature, contractFeature, TEST_COMBAT, STUBS, ...fakes],
       content: [PACK, { id: 'ct_pack', content: { faction: [{ id: 'eden', name: '伊甸園', short: '伊甸', class: 'corp' }] } as unknown as ContentPack['content'] }],
-      seed: 7, pc: { hp: 40, skills: {}, ext: { bridge: { ...BRIDGE } } },
+      seed, pc: { hp: 40, skills: {}, ext: { bridge: { ...BRIDGE } } },
       actors: [npcA()],
       patch: { inventory: [...INVENTORY(), made('u_a', 'bp_shirt')], time: { day: 3, hour: 10, minute: 0 }, money: { cred: 20000, cash: 1000 }, location: { district: 'test', block: 'empty_room' } } as never,
     })
@@ -981,6 +1151,47 @@ describe('契約的規矩：要求（wearing）只是條件，指定（dress）�
     expect(locksOf(g.state, 'pc')).toEqual([])
     expect(worn(g)).toEqual({ upper: 'u_shirt', lower: 'u_skirt' })
     expect(end.reports.map((x) => x.action)).toContain('contract.undress')
+  })
+
+  it('抗拒（使用者 2026-12-04 第二批裁決 3；暫定）：簽約時每條指定的服裝先擲一次抗拒，成功就不換不鎖（規矩還在契約上），失敗照舊換上並鎖；擲了才推進亂數', () => {
+    const seen = { pass: 0, fail: 0 }
+    for (let seed = 1; seed <= 80 && (seen.pass < 2 || seen.fail < 2); seed++) {
+      const g = crig(seed)
+      const before = { ...worn(g) }
+      const cursor = g.state.rng.cursor
+      const r = sign(g, [MAID_RULE])
+      expect(r.errors).toEqual([])
+      const text = r.reports.map((x) => x.outcome.summary).join('')
+      expect(text).toContain('定力檢定')
+      expect(g.state.rng.cursor).toBeGreaterThan(cursor)
+      expect(ct(g).mine!.rules).toHaveLength(1)
+      if (text.includes('頂住了橋的拉扯')) {
+        seen.pass++
+        expect(locksOf(g.state, 'pc')).toEqual([])
+        expect(worn(g)).toEqual(before)
+        expect(holds(g, { item: 'bp_uni' })).toBe(false)
+      } else {
+        seen.fail++
+        expect(text).toContain('沒能頂住')
+        expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['ct_maid'])
+        expect(holds(g, { item: 'bp_uni' })).toBe(true)
+      }
+    }
+    expect(seen.pass).toBeGreaterThanOrEqual(2)
+    expect(seen.fail).toBeGreaterThanOrEqual(2)
+  })
+
+  it('抗拒的 DC 和指令的一樣（resistPlan）；pc_unwilling 被關掉不擲（只換不鎖）；契約人是夥伴（主角是持約人）不擲', () => {
+    const g = crig()
+    g.state.rules.contentOff = ['pc_unwilling']
+    const r = sign(g, [MAID_RULE])
+    expect(r.reports.map((x) => x.outcome.summary).join('')).not.toContain('定力檢定')
+    expect(locksOf(g.state, 'pc')).toEqual([])
+    expect(holds(g, { item: 'bp_uni' })).toBe(true)
+    const h = crig()
+    expect(fx(h, [{ kind: 'contract_hold', npc: 'npc_a', type: 'private' }]).errors).toEqual([])
+    h.commit(adjustDraft(h.k, h.state, { npc: 'npc_a', patch: { rules_add: [MAID_RULE] } }))
+    expect(locksOf(h.state, 'npc_a').map((l) => l.id)).toEqual(['ct_maid'])
   })
 
   it('期滿（days）也換回', () => {

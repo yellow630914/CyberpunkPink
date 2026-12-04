@@ -154,6 +154,24 @@ export function itemLockBlock(k: Kernel, state: GameState, what: string): string
   return null
 }
 
+/**
+ * 掛點 item.block 的回答（ADR 0022 F3；賣、改造、染色、給、丟、寄放都問）：這一件現在能不能動。
+ * 指名 uid 的：收進收納的、穿在被鎖住的格上的回傳原因（itemLockBlock）。沒指名的（一種東西，例：飾品）：扣掉被收起來的與穿在被鎖住的格上的幾件，
+ * 沒有綁住的備用件才放行（背包裡這一種沒有實例資料的件數 ≤ 被綁住的件數就擋）。沒事是 null。
+ */
+export function itemUseBlock(k: Kernel, state: GameState, item: string, uid?: string): string | null {
+  const why = itemLockBlock(k, state, uid ?? item)
+  if (!why || uid !== undefined) return why
+  const plain = state.inventory.reduce((n, st) => (st.id === item && st.data?.uid === undefined ? n + st.qty : n), 0)
+  let tied = stashedCount(state, item)
+  for (const a of Object.values(state.actors)) {
+    const g = gearOf(state, a.id)
+    if (!g.locks?.length) continue
+    tied += ALL_SLOTS.filter((x) => refOf(g, x) === item && topLockOf(g, x) !== undefined).length
+  }
+  return plain > 0 && tied >= plain ? why : null
+}
+
 /** 全隊每個人的收納裡，這一件（uid 或物品 id）被收起來幾件。 */
 export function stashedCount(state: GameState, what: string): number {
   let n = 0

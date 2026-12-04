@@ -107,6 +107,21 @@ export function equip(k: Kernel, state: GameState, actor: string, what: string, 
   return draft(state, actor, 'gear.equip', plan)
 }
 
+/**
+ * 這一格現在能不能脫下（穿著、帶著、戴著的格；M6 收尾修正批・乙 13）：戰鬥中不能換裝備、這格被要求穿著鎖住的、這一件被收起來的，
+ * 回傳給玩家看的原因；可以脫（或這一格本來就空著）是 null。unequip 的脫下流程用的就是這個函式。
+ */
+export function unequipBlock(k: Kernel, state: GameState, actor: string, slot: string): string | null {
+  if (!state.actors[actor]) return `沒有 ${actor} 這個角色。`
+  if (state.battle) return '戰鬥中不能換裝備，只能用快取格裡的東西。'
+  const gear = gearOf(state, actor)
+  const locked = lockBlock(k, state, actor, gear, [slot])
+  if (locked) return locked
+  const uid = (gear.worn as Record<string, string | undefined>)[slot] ?? (gear.carry as Record<string, string | undefined>)[slot] ?? (gear.acc as Record<string, string | undefined>)[slot]
+  const stash = uid ? stashedBy(gear, uid) : undefined
+  return stash ? '這一件被收起來了，要先拿出來。' : null
+}
+
 /** 脫下。what 不在身上就丟錯。飾品同一種戴了好幾個時，先拿最後戴上的那一格。 */
 export function unequip(k: Kernel, state: GameState, actor: string, what: string): ReportDraft {
   if (!state.actors[actor]) throw new Error(`沒有 ${actor} 這個角色。`)
@@ -117,8 +132,10 @@ export function unequip(k: Kernel, state: GameState, actor: string, what: string
   const name = (stack ? blueprintOf(k, stack)?.name : undefined) ?? k.content.get<ItemEntry>('item', what)?.name ?? what
 
   const worn = Object.entries(gear.worn).filter(([, uid]) => uid === what)
-  const wornLocked = lockBlock(k, state, actor, gear, worn.map(([s]) => s))
-  if (wornLocked) throw new Error(wornLocked)
+  for (const [s] of worn) {
+    const why = unequipBlock(k, state, actor, s)
+    if (why) throw new Error(why)
+  }
   const carried = Object.entries(gear.carry).filter(([, uid]) => uid === what)
   if (worn.length) {
     for (const [s] of worn) changes.push(slotChange(actor, 'worn', s, null))
@@ -128,8 +145,8 @@ export function unequip(k: Kernel, state: GameState, actor: string, what: string
     summary = `收起${name}。`
   } else {
     const mine = [...ACCESSORY_SLOTS].reverse().filter((s) => gear.acc[s] === what)
-    const last = mine.find((s) => !topLockOf(gear, s))
-    if (mine.length > 0 && !last) throw new Error(lockBlock(k, state, actor, gear, mine) ?? '這一件被鎖住了。')
+    const last = mine.find((s) => unequipBlock(k, state, actor, s) === null)
+    if (mine.length > 0 && !last) throw new Error(unequipBlock(k, state, actor, mine[0]!) ?? '這一件被鎖住了。')
     if (last) {
       changes.push(slotChange(actor, 'acc', last, null))
       summary = `摘下${name}。`

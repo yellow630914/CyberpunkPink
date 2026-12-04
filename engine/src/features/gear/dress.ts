@@ -17,7 +17,7 @@ import { OWNER, gearFromRaw, gearOf } from './model'
 import { wearingProblems } from './wearing'
 import type { DressSpec, DressView } from './wardrobe'
 import type { UndressWhich } from './wardrobe'
-import { ALL_SLOTS, DESIGN_SLOTS, dressView as viewOf, dropLocks, isAccSlot, normalizeUntil, pickCandidates, planDress, planUndress, quickTrim, wardrobeChange } from './wardrobe'
+import { ALL_SLOTS, DESIGN_SLOTS, dressView as viewOf, dropLocks, isAccSlot, itemUseBlock, normalizeUntil, pickCandidates, planDress, planUndress, quickTrim, wardrobeChange } from './wardrobe'
 
 type Rec = Record<string, unknown>
 
@@ -401,6 +401,9 @@ export function installDress(k: Kernel): void {
   })
 
   k.hooks.on('report.after', OWNER, ({ state, report }) => expiry(k, state, report))
+
+  // 物品的擋（核心掛點 item.block；trade、craft 問 itemBlock）：鎖住的衣物與收起來的原本衣物不能賣、改、染、給、丟、寄放。處理函式只讀
+  k.hooks.on('item.block', OWNER, ({ state, item, uid }) => itemUseBlock(k, state, item, uid) ?? undefined)
 }
 
 const whichOf = (e: Rec): UndressWhich => ({

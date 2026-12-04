@@ -184,7 +184,9 @@ export function installWearing(k: Kernel): void {
       return !!who && wearingHolds(k, state, who, c as Rec)
     },
     describe(c, { state, actor }: ConditionCtx) {
-      const who = typeof (c as Rec).actor === 'string' ? ((c as Rec).actor as string) : (actor ?? state.pc)
+      // $pc 是判斷時的主角（和 testClause 同一個寫法；B079）
+      const raw = (c as Rec).actor
+      const who = typeof raw === 'string' && raw !== '$pc' ? raw : (actor ?? state.pc)
       if (who && !state.actors[who]) return UNKNOWN
       return describeClause(k, c as Rec)
     },

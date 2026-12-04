@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, GameState } from '../../src'
-import { ChangeError, clone } from '../../src'
-import { equip, quickBlock, quickFor, wearingCondition } from '../../src/features/gear'
+import { clone } from '../../src'
+import { equip, quickBlock, quickFor, quickTaken, wearingCondition } from '../../src/features/gear'
 import { wearingProblems } from '../../src/features/gear/wearing'
 import { makeActor, makeGame, makeNetBattleGame } from '../../src/testkit'
 import { characterFeature } from '../../src/features/character'
@@ -81,7 +81,7 @@ describe('quickFor 與戰後結算（M6-data-seams 第 5 項；EQUIPMENT 4.1 節
     expect(quick[0]!.qty).toBe(1)
   })
 
-  it('戰後：快取格裡的那一件背包已經沒有了（戰鬥前被拿走）——不扣背包、照樣把快取格改成剩下的；句子寫的是用掉的數', () => {
+  it('戰後：快取格裡的那一件背包已經沒有了（戰鬥前被拿走）——開打時就帶不到（B078：預留不是持有），沒有用掉的，什麼都不扣也不改快取格', () => {
     const { game: g } = makeNetBattleGame({ noBattle: true, content: [ITEMS] as never })
     g.commit({ kind: 'system', action: 'gear.test', location: {}, party: [], timeline: [], outcome: { result: 'ok', summary: '測試' }, changes: [
       { op: 'actor.ext', id: 'pc', key: 'gear', value: { quick: [{ item: 'it_wb_noise', qty: 2 }] } },
@@ -89,9 +89,9 @@ describe('quickFor 與戰後結算（M6-data-seams 第 5 項；EQUIPMENT 4.1 節
     const battle = { mode: 'net', units: { u1: { side: 'ally', actor: 'pc', quick: [] } } }
     const extras = gearEnd(g, battle)
     const changes = extras.flatMap((x) => x.changes ?? [])
-    expect(changes.filter((c) => c.op === 'item')).toEqual([])
-    expect(changes.find((c) => c.op === 'gear.quick')).toMatchObject({ id: 'pc', items: [] })
-    expect(extras.flatMap((x) => x.lines ?? [])).toContain('用掉：it_wb_noise ×2')
+    expect(quickTaken(g.k, g.state, 'pc', 'net')).toEqual([])
+    expect(changes).toEqual([])
+    expect(extras.flatMap((x) => x.lines ?? [])).toEqual([])
   })
 
   // B078：兩個人的快取格都放了背包裡同一件（背包只有 1 包），戰鬥裡兩個人各用掉一包 → 戰後兩筆各 −1，第二筆背包不夠，整份結束報告提交不了。
@@ -114,23 +114,25 @@ describe('quickFor 與戰後結算（M6-data-seams 第 5 項；EQUIPMENT 4.1 節
       expect(def.validate(st, { op: 'gear.quick', id, items: [{ item: 'it_wb_noise', qty: 1 }] } as never), id).toEqual([])
       def.apply(st, { op: 'gear.quick', id, items: [{ item: 'it_wb_noise', qty: 1 }] } as never)
     }
-    // 開打時兩個人各帶一包進去（同一包）：快取格裡這個戰場用得上的那幾格
+    // 放的時候都過（預留）；開打時照隊伍順序分配（B078）：主角先拿走那一包，後面的人這一場帶不到
     for (const id of ['pc', 'a_tw_n1']) expect(quickFor(g.k, (st.actors[id]!.ext.gear as Rec).quick, 'net')).toEqual([{ item: 'it_wb_noise', qty: 1 }])
+    expect(quickTaken(g.k, st, 'pc', 'net')).toEqual([{ item: 'it_wb_noise', qty: 1 }])
+    expect(quickTaken(g.k, st, 'a_tw_n1', 'net')).toEqual([])
   })
 
-  it.fails('B078：兩個人各用掉快取格裡的同一包（背包只有 1 包）：戰後結算的變更要套得上去（現在第二筆 −1 背包不夠，ChangeError）', () => {
+  it('B078：兩個人預留了同一包（背包只有 1 包）：戰後結算的變更要套得上去（只有帶進去的主角用，扣一次）', () => {
     const g = sharedSetup()
     const battle = { mode: 'net', units: { u1: { side: 'ally', actor: 'pc', quick: [] }, u2: { side: 'ally', actor: 'a_tw_n1', quick: [] } } }
     const changes = gearEnd(g, battle).flatMap((x) => x.changes ?? [])
     expect(() => g.k.changes.applyAll(clone(g.state), changes)).not.toThrow()
   })
 
-  it('B078 的現況：兩筆各 −1，套用時第二筆丟 ChangeError（背包裡的 it_wb_noise 不夠 1 個）', () => {
+  it('B078 修好之後：兩個人預留同一包，開打時只有主角帶著，戰後只扣一次；後面的人沒帶進去就沒有「用掉」', () => {
     const g = sharedSetup()
     const battle = { mode: 'net', units: { u1: { side: 'ally', actor: 'pc', quick: [] }, u2: { side: 'ally', actor: 'a_tw_n1', quick: [] } } }
     const changes = gearEnd(g, battle).flatMap((x) => x.changes ?? [])
-    expect(changes.filter((c) => c.op === 'item')).toEqual([{ op: 'item', id: 'it_wb_noise', qty: -1 }, { op: 'item', id: 'it_wb_noise', qty: -1 }])
-    expect(() => g.k.changes.applyAll(clone(g.state), changes)).toThrow(ChangeError)
+    expect(changes.filter((c) => c.op === 'item')).toEqual([{ op: 'item', id: 'it_wb_noise', qty: -1 }])
+    expect(() => g.k.changes.applyAll(clone(g.state), changes)).not.toThrow()
   })
 })
 
@@ -258,18 +260,19 @@ describe('條件 wearing 的說明句', () => {
     expect(says(g, { item: 'bp_shirt', actor: 'npc_nobody' })).toBe('這個條件現在還判斷不了')
   })
 
-  it.fails('B079：actor 寫 $pc（判斷時當主角）不成立時，原因要和不寫 actor 的一樣（「要穿著白襯衫的衣物」），不能是「這個條件現在還判斷不了」', () => {
+  it('B079：actor 寫 $pc（判斷時當主角）不成立時，原因要和不寫 actor 的一樣（「要穿著白襯衫的衣物」），不能是「這個條件現在還判斷不了」', () => {
     const g = dressed(['u_skirt'])
     expect(holds(g, { item: 'bp_shirt', actor: '$pc' })).toBe(false)
     expect(says(g, { item: 'bp_shirt', actor: '$pc' })).toBe(says(g, { item: 'bp_shirt' }))
   })
 
-  it('B079 的現況：$pc 判斷照主角（穿了成立、沒穿不成立），不成立時的原因卻是「這個條件現在還判斷不了」', () => {
+  it('B079 修好之後：$pc 判斷照主角（穿了成立、沒穿不成立），不成立時的原因和不寫 actor 的一樣；寫別人（不在名單）才是「判斷不了」', () => {
     const g = dressed(['u_skirt'])
     expect(holds(g, { item: 'bp_skirt', actor: '$pc' })).toBe(true)
     expect(holds(g, { item: 'bp_shirt', actor: '$pc' })).toBe(false)
     expect(says(g, { item: 'bp_shirt' })).toBe('要穿著白襯衫的衣物')
-    expect(says(g, { item: 'bp_shirt', actor: '$pc' })).toBe('這個條件現在還判斷不了')
+    expect(says(g, { item: 'bp_shirt', actor: '$pc' })).toBe('要穿著白襯衫的衣物')
+    expect(says(g, { item: 'bp_shirt', actor: 'npc_nobody' })).toBe('這個條件現在還判斷不了')
   })
 })
 

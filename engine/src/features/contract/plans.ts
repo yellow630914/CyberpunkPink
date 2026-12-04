@@ -74,7 +74,7 @@ export function signPlan(k: Kernel, state: GameState, actor: ActorId, e: SignInp
   const text = `你簽下了一份${TYPE_NAME[c.type]}，持約人是${c.holder.name}。後頸多了一段光紋，你的身分成了契約人。`
   ext.notes.push({ kind: 'sign', text })
   // 指定的服裝（M6-dress）：簽下的那一刻換上並鎖住（契約人是主角：帶 pc_unwilling）
-  const dressed = dressRules(k, state, actor, c.rules)
+  const dressed = dressRules(k, state, actor, c.rules, c)
   return {
     changes: [extChange(ext), identityChange(state, actor, BOUND), { op: 'meter', kind: SATISFACTION, key: METER_KEY, set: rules.satisfaction.start }, ...dressed.changes],
     text: `${text}${dressed.lines.join('')}`, contract: c,

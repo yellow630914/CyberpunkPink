@@ -31,9 +31,9 @@ import { installTake } from './take'
 import { installWearing } from './wearing'
 import { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from './weight'
 
-export { equip, equipBlock, unequip } from './equip'
+export { equip, equipBlock, unequip, unequipBlock } from './equip'
 export { QUICK_CATEGORIES, quickBlock } from './quick'
-export { quickFor } from './battle'
+export { quickFor, quickTaken } from './battle'
 export type { BlueprintEntry, Gear, PartEntry } from './model'
 export { ACCESSORY_SLOTS, CARRY_SLOTS, QUICK_BASE, QUICK_MAX, WEAR_SLOTS, gearOf, quickCapacity } from './model'
 export { armorOf, bodyArmorOf, concealment, pieceArmor, scanFinds, weaponOf } from './numbers'
@@ -43,13 +43,13 @@ export { coveredSlots, exposureSpec, pieceLook, styleOf, styleSpec, styleTagValu
 export type { SeenKind, SeenPiece, StyleInfo } from './look'
 export { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, overweight, weightPassives } from './weight'
 export { wornPassives } from './passive'
-export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeProblems, dyeShopHere, isColor } from './dye'
+export { DYE_ACTION, DYE_TAG, dyeBlock, dyeDraft, dyeOf, dyeQuote, dyeProblems, dyeShopHere, isColor } from './dye'
 export type { DyeBy, DyeColors, DyeOpts } from './dye'
 export { TAKE_KIND } from './take'
 export { DRESS_ACTION, EXCLUSIVE_KINDS, SCENE_KINDS, UNDRESS_ACTION, dressDraft, dressLockChange, dressPick, dressPickOptions, dressRules, dressView, locksOf, stashOf, undressDraft } from './dress'
 export type { DressInput } from './dress'
 export type { DressSlotView, DressView } from './wardrobe'
-export { DESIGN_SLOTS, designOf, engineSlots, itemLockBlock } from './wardrobe'
+export { DESIGN_SLOTS, designOf, engineSlots, itemLockBlock, itemUseBlock } from './wardrobe'
 export { wearingCondition, wearingHolds, wearingProblems } from './wearing'
 export type { LockUntil, StashEntry, WardrobeLock } from './model'
 
@@ -107,6 +107,11 @@ export const gearFeature: Feature = {
         const id = actor ?? state.pc
         if (!id || !state.actors[id]) return false
         return styleTagValue(k, state, id, c.tag) >= (c.min ?? 1)
+      },
+      // 風格標籤沒有自己的內容表（現在）：有人登記了 style_tag 這個種類就用它的名字，否則用通用句，不露標籤 id（M6 收尾修正批・乙 10）
+      describe(c) {
+        const name = k.content.hasKind('style_tag') ? (k.content.get<{ id: string; name?: string }>('style_tag', c.tag)?.name ?? null) : null
+        return name ? `要有「${name}」的打扮` : '要有合適風格的打扮'
       },
     })
     installBattle(k)

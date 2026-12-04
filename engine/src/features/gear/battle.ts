@@ -3,7 +3,7 @@
 // 內海（M6-data-seams 第 5 項）：槍械不帶；快取格只帶「這個戰場用得上」的消耗品（物品的 use.modes 含這個戰場，例：雜訊包），
 //   沒有甲板的人也用得到（netcombat 的「腳本」動作讀單位的快取格）。腳本（標籤 script）不從這裡帶：腳本歸甲板（features/deck），兩邊都帶會算兩次。
 
-import type { Change, ItemEntry, Kernel } from '../../core'
+import type { ActorId, Change, GameState, ItemEntry, Kernel } from '../../core'
 import { countItem, modeOf } from '../../core'
 import { carriedBattleWeapons } from './numbers'
 import { OWNER, fitQuick, gearOf, quickCapacity } from './model'
@@ -26,12 +26,34 @@ const totals = (list: ReadonlyArray<{ item: string; qty: number }>): Map<string,
   return m
 }
 
+/**
+ * 這一場每個人實際帶進去的快取格（B078，ADR 0022 F8）：快取格是指向背包的「預留」，兩個人可以預留同一件。
+ * 開打時照隊伍順序（主角在前，再來是 state.party；不在隊伍裡的排最後）分配：每個人每種東西最多帶「背包數量 − 前面的人帶走的」，
+ * 帶不到的那幾格這一場是空的（不改他存檔裡的快取格）。loadout 與 onEnd 都走這個函式，所以戰後比的就是開打時帶的。
+ */
+export function quickTaken(k: Pick<Kernel, 'content'>, state: GameState, actor: ActorId, modeId: string): Array<{ item: string; qty: number }> {
+  const order = [...new Set([...(state.pc ? [state.pc] : []), ...state.party])].filter((id) => !!state.actors[id])
+  const ahead = order.indexOf(actor) >= 0 ? order.slice(0, order.indexOf(actor)) : order
+  const taken = new Map<string, number>()
+  for (const id of ahead) for (const [item, qty] of totals(quickFor(k, gearOf(state, id).quick, modeId))) taken.set(item, (taken.get(item) ?? 0) + Math.min(qty, Math.max(0, countItem(state.inventory, item) - (taken.get(item) ?? 0))))
+  const out: Array<{ item: string; qty: number }> = []
+  const mine = new Map<string, number>()
+  for (const e of quickFor(k, gearOf(state, actor).quick, modeId)) {
+    const room = Math.max(0, countItem(state.inventory, e.item) - (taken.get(e.item) ?? 0) - (mine.get(e.item) ?? 0))
+    const q = Math.min(e.qty, room)
+    if (q <= 0) continue
+    mine.set(e.item, (mine.get(e.item) ?? 0) + q)
+    out.push({ item: e.item, qty: q })
+  }
+  return out
+}
+
 export function installBattle(k: Kernel): void {
   k.battle.loadout(OWNER, (state, actor, mode) => {
     if (!state.actors[actor]) return
     // 槍械只帶進現實的戰鬥：內海的武器是構裝、腳本由甲板的功能給（M3）；快取格帶這個戰場用得上的消耗品（雜訊包；M6-data-seams）
-    if (modeOf(k.content, mode)?.layer !== 'meat') return { weapons: [], quick: quickFor(k, gearOf(state, actor).quick, mode) }
-    return { weapons: carriedBattleWeapons(k, state, actor), quick: gearOf(state, actor).quick }
+    if (modeOf(k.content, mode)?.layer !== 'meat') return { weapons: [], quick: quickTaken(k, state, actor, mode) }
+    return { weapons: carriedBattleWeapons(k, state, actor), quick: quickTaken(k, state, actor, mode) }
   })
 
   k.battle.onEnd(OWNER, ({ state, battle }) => {
@@ -40,22 +62,23 @@ export function installBattle(k: Kernel): void {
     const changes: Change[] = []
     const lines: string[] = []
     const seen = new Set<string>()
+    // 全隊共用：戰後各人的扣除累計在這裡，後面的人只扣背包剩下的（B078）
+    const gone = new Map<string, number>()
     for (const u of Object.values(battle.units)) {
       if (u.side !== 'ally' || !u.actor || seen.has(u.actor) || !state.actors[u.actor]) continue
       seen.add(u.actor)
       const gear = gearOf(state, u.actor)
-      // 開打時帶進來的就是角色的快取格（這個戰場用得上的那幾格）；戰鬥中狀態不會變，所以拿現在的來比
-      const start = totals(quickFor(k, gear.quick, battle.mode))
+      // 開打時帶進來的（quickTaken：照隊伍順序分配過的）；戰鬥中狀態不會變，所以重算一次就是開打時的
+      const start = totals(quickTaken(k, state, u.actor, battle.mode))
       const now = totals(u.quick)
       const used = new Map<string, number>()
       for (const [item, qty] of start) if ((now.get(item) ?? 0) < qty) used.set(item, qty - (now.get(item) ?? 0))
       if (!used.size) continue
 
-      const gone = new Map<string, number>()
       for (const [item, qty] of used) {
-        const take = Math.min(qty, countItem(state.inventory, item))
+        const take = Math.min(qty, Math.max(0, countItem(state.inventory, item) - (gone.get(item) ?? 0)))
         if (take > 0) changes.push({ op: 'item', id: item, qty: -take })
-        gone.set(item, take)
+        gone.set(item, (gone.get(item) ?? 0) + take)
         lines.push(`用掉：${k.content.get<ItemEntry>('item', item)?.name ?? item} ×${qty}`)
       }
       // 快取格改成剩下的

@@ -8,7 +8,7 @@
 // 不做：「失敗的零件降一級」（零件是內容的一筆，沒有低一級的對應；M4-craft-salvage 回報）。
 
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ProductData, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, deriveRng } from '../../core'
+import { ActionBlocked, clone, deriveRng, itemBlock } from '../../core'
 import type { CraftRules } from './model'
 import { SALVAGE_ACTION, craftOf, craftRules, homeInstalled, isKnown, knownChange, nameOf, workbenchHere } from './model'
 import type { Fitted } from './parts'
@@ -89,6 +89,9 @@ function planSalvage(k: Kernel, state: GameState, o: SalvageOpts): SalvagePlan {
   if (!workbenchHere(k, state, rules)) problems.push(homeInstalled(k) ? '拆解要在有工作間的住處（擺了工作台）或有工作台的店面。' : '拆解要在有工作台的住處（二級以上）或有工作台的店面。')
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
+  // 別的功能說這一件動不得（例：被鎖在身上的、收起來的原本衣物；核心掛點 item.block）
+  const held = itemBlock(k, state, { actor: state.pc, item: stack.id, uid: o.uid, use: 'craft' })
+  if (held) problems.push(held)
 
   const skill = skillFor(rules, bp, false)
   const level = state.actors[by]?.skills[skill] ?? 0

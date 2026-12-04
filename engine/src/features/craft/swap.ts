@@ -9,7 +9,7 @@
 // 二手零件換上去時，「二手」的狀態寫進成品資料的 part_states（核心 ProductData；M4-core-part-ai）：價錢與預覽照零件實際的狀態算。
 
 import type { ActorId, BlueprintEntry, Change, CheckRoll, GameState, ItemStack, Kernel, PartEntry, PartRef, PartState, ProductData, ProductInfo, ReportDraft, RollPart, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart } from '../../core'
+import { ActionBlocked, DEGREE_NAME, checkParts, clone, deriveRng, formatAmount, itemBlock, partOf, partTypeName, productOf, productPrice, rollCheck, setPartState, slotProblems, stackPart } from '../../core'
 import type { CheckPreview, Difficulty } from './preview'
 import { difficultyOf, oddsOf, payPool, refOfStack, skillFor, slotOf, workshopOf } from './preview'
 import type { StockStack } from './stock'
@@ -160,6 +160,8 @@ function planSwap(k: Kernel, state: GameState, o: SwapOpts): SwapPlan {
   } else if (craftHere(k, state)?.by !== 'shop') problems.push(`這裡沒有${MAKER_NAME.shop}。`)
   if (data.lock !== undefined) problems.push('有授權鎖的東西要先解鎖。')
   if (wornUid(state, o.uid)) problems.push('穿戴中的東西要先脫下來。')
+  const held = itemBlock(k, state, { actor: state.pc, item: stack.id, uid: o.uid, use: 'craft' })
+  if (held) problems.push(held)
 
   // 槽與被換掉的零件
   const slot = slotOf(bp, o.type)
