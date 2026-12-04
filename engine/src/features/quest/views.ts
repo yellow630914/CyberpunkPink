@@ -411,7 +411,7 @@ function markerAt(k: Kernel, place: QuestPlace, where: QuestWhere, rawAt: unknow
 
 /**
  * 地圖標記視圖：place 這一塊街區（或設施）上的開啟點與回報點。
- * 開啟點：place 上現在開得了頭的線。npc：start.where 指到這裡（沒寫 start.where 的要有人註冊 npc_here 條件、而且那個人現在在這裡）；block：start.block 是這裡；board：貼文貼在這裡；rogue：place.rogue_doors 有那個流竄 AI。
+ * 開啟點：place 上現在開得了頭的線。npc：start.where 指到這裡；沒寫 start.where 的要有人註冊 npc_here 條件、而且那個人和主角在同一處，標在人身上（where 是 { kind: 'npc' }，只在問街區時給；畫面照 gridView().people 找那個人的格子）；block：start.block 是這裡；board：貼文貼在這裡；rogue：place.rogue_doors 有那個流竄 AI。
  * 回報點（M6-quest-run）：線在進行、這一點開著（nodes 是 open、requires 成立、沒被關）的任務點，照 at 解出來的位置；block、bridge 比街區（寫了 facility 也比設施）；
  * npc 標在那個人所在的格子（要有人註冊 npc_here、那個人現在在這裡；她在隊上是「跟著走」，不標）；
  * site、area、固定子網與群落（M6-sites）：place 是那一處（寫了 floor 的任務點要站在那一層；place.floor 是圖的 id）就給，where 帶層名 floor 與 marker；網內的街區照舊不標。
@@ -432,7 +432,8 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         if (s.where !== undefined) { const w = whereOf(k, s.where); if (placeIs(k, place, w, s.where)) where = w }
         else if (hasHere && npc && place.block !== undefined) {
           const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
-          if (k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'block', id: place.block, name: nameOf(k, 'block', place.block) }
+          // 開啟點蓋在人身上（P9）：同一處就標（npc_here），只在問街區那一次給（問設施時不重複）
+          if (place.facility === undefined && k.conditions.test({ kind: 'npc_here', npc }, ctx)) where = { kind: 'npc', id: npc, name: nameOf(k, 'npc', npc) }
         }
         break
       }

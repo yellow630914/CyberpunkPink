@@ -159,7 +159,8 @@ export function installTraits(k: Kernel): void {
     if (hull.owner !== OWNER || typeof hull.ext?.frame !== 'string') return
     const ready = readyOf(unit)
     const frame = frameOf(run.k, hull.ext.frame)
-    const ids = [...new Set([...traitIds(frame?.traits), ...(ready?.traits ?? [])])]
+    // 器靈訂閱沒付（己方 ready.mute 寫了 spirit）：器靈不說話，命中加值與鎖槍的對象都沒有
+    const ids = [...new Set([...traitIds(frame?.traits), ...(ready?.traits ?? [])])].filter((id) => !(ready?.mute ?? []).includes(id))
     run.patchHull(unit, { ext: { traits: ids } })
     aiExt(unit).off_seen = hull.off?.length ?? 0
     if (ids.includes('external_link') && !unit.tags.includes('external_link')) unit.tags.push('external_link')

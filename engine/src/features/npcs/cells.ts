@@ -1,0 +1,88 @@
+// L6 功能 npcs：街上的人站在格子上、相鄰與同一處（M6-people 子組；dev/adr/0023 P1～P3、P6、P7；dev/work/M6-people.md 子 1、3、4）。
+//
+// - 位置是推導的（P1）：peopleOn 回答「主角所在街區的那一張地圖上站著誰」，每個人照出沒表（whereIs 挑哪一筆、一天一次）加固定亂數得到一個格子：
+//   街區（只寫區的出沒挑一塊，model.ts 的 resolveHaunt）→ 格子（寫了設施站那一間的 F 格，沒寫站街上的 standCells；pickCell 取最小）。存檔沒有任何位置。
+// - 兩個判斷（P7）：npcSame（同一處：同一張格子圖，不論距離；不在格子圖上時照出沒表）、npcNear（相鄰：切比雪夫 ≤ 1；隊友永遠算）。
+//   條件 npc_here／npc_near 與互動（interactBlock）、行動指定對象（action.target）都用這裡。
+// - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「不在你看得到的地方」。
+
+import type { ContentEntry, GameState, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
+import { gridHere, gridPeople, isBlockMapHere, pickCell, standCells, segmentDayOf, segmentOf } from '../../core'
+import { hauntHere, npcOf, resolveHaunt, rosterIds, whereIs } from './model'
+import type { Npc } from './model'
+import { OWNER } from './model'
+
+type Cx = Pick<Kernel, 'content' | 'timeRules'> & GridKernel
+
+/** 這一塊街區的圖上，出沒表的一筆要站的格子（寫了設施：標記 id 等於它、或 facilities[標記].type 等於它的 F 格；沒寫：街上的候選格）。 */
+function candidateCells(ctx: GridSheetCtx, facility: string | undefined, street: () => Array<[number, number]>): Array<[number, number]> {
+  if (facility === undefined) return street()
+  const block = ctx.state.location.block
+  const entry = block !== undefined ? ctx.k.content.get<ContentEntry & { facilities?: unknown }>('block', block) : undefined
+  const fac = entry && typeof entry.facilities === 'object' && entry.facilities !== null ? (entry.facilities as Record<string, { type?: unknown } | undefined>) : {}
+  return (ctx.sheet.def.cells ?? [])
+    .filter((m) => m.mark === 'F' && (m.id === facility || fac[m.id]?.type === facility))
+    .map((m): [number, number] => [m.at[0], m.at[1]])
+}
+
+/**
+ * 街上與設施裡的人（k.grid.peopleOn 的回答；P1、P2）：名單上不在隊伍、沒有缺席的人，whereIs 挑好出沒的一筆之後解析街區與格子。
+ * 挑到的街區不是主角所在的這一塊、或這一塊的圖上對不到格子（沒有那個 F、沒有候選格）的人不出現。
+ */
+function streetPeople(ctx: GridSheetCtx): Presence[] {
+  const { k, state } = ctx
+  const day = segmentDayOf(state.time, k.timeRules)
+  const segment = segmentOf(state.time, k.timeRules)
+  let street: Array<[number, number]> | null = null
+  const streetCells = (): Array<[number, number]> => (street ??= standCells(ctx.sheet))
+  const out: Presence[] = []
+  for (const id of rosterIds(state)) {
+    if (state.party.includes(id)) continue
+    const h = whereIs(k, state, id)
+    if (!h) continue
+    const r = resolveHaunt(k, state, id, h)
+    if (r.block === undefined || r.block !== state.location.block) continue
+    const at = pickCell(state.rng.seed, ['npcs/cell', id, day, segment], candidateCells(ctx, r.facility, streetCells))
+    const n = npcOf(k, state, id)
+    if (at && n) out.push({ id, name: n.name, at, role: 'npc' })
+  }
+  return out
+}
+
+/** 註冊：街上的人站在格子上（回答 k.grid.peopleOn）。 */
+export function installCells(k: Kernel): void {
+  k.grid.peopleOn(OWNER, (ctx) => {
+    if (!isBlockMapHere(ctx.k, ctx.state, ctx.instance)) return []
+    return streetPeople(ctx)
+  })
+}
+
+// ---- 同一處與相鄰（P7）----
+
+/** 同一處：在隊伍裡；在格子圖上時 gridPeople 有他（不論距離）；不在格子圖上時照出沒表。 */
+export function npcSame(k: Cx, state: GameState, id: string): boolean {
+  if (state.party.includes(id)) return true
+  if (gridHere(k, state) !== null) return gridPeople(k, state).some((p) => p.id === id)
+  return hauntHere(k, state).some((n) => n.id === id)
+}
+
+/** 相鄰：在隊伍裡；在格子圖上時 gridPeople 的他 near（切比雪夫 ≤ 1）；不在格子圖上時照出沒表（對得上的都算在旁邊）。 */
+export function npcNear(k: Cx, state: GameState, id: string): boolean {
+  if (state.party.includes(id)) return true
+  if (gridHere(k, state) !== null) return gridPeople(k, state).some((p) => p.id === id && p.near)
+  return hauntHere(k, state).some((n) => n.id === id)
+}
+
+/**
+ * 現在不能當面對這個人做事的原因（給玩家看的完整句子）；可以是 null（互動、行動指定對象都問這一個）。
+ * 隊友永遠可以；不在格子圖上時照出沒表（沒有他是「不在這裡」）；在格子圖上：不在圖上「不在這裡」、看不到「不在你看得到的地方」、不相鄰「在 N 格外：要站到他旁邊才行」。
+ */
+export function nearBlock(k: Cx, state: GameState, n: Pick<Npc, 'id' | 'name'>): string | null {
+  if (state.party.includes(n.id)) return null
+  if (gridHere(k, state) === null) return hauntHere(k, state).some((x) => x.id === n.id) ? null : `${n.name}不在這裡。`
+  const p = gridPeople(k, state).find((x) => x.id === n.id)
+  if (!p) return `${n.name}不在這裡。`
+  if (!p.seen) return `${n.name}不在你看得到的地方。`
+  if (!p.near) return `${n.name}在 ${p.dist} 格外：要站到他旁邊才行。`
+  return null
+}

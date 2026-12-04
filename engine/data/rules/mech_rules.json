@@ -66,6 +66,11 @@
     "upkeep_order": 10,
     "owed_cut": 5,
     "owed_max": 15,
+    "spirit_brands": [
+      "kunlun"
+    ],
+    "spirit_rate": 0.03,
+    "spirit_order": 10,
     "rack_mult": 0.5,
     "shop_mult": 1,
     "factory_mult": 1.5,

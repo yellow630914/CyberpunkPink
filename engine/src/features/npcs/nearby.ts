@@ -1,0 +1,82 @@
+// L6 功能 npcs：「附近的人」視圖（M6-people 子組第 6 項；dev/adr/0023 P8；NPC_SYSTEM 5.3 節）。
+//
+// 畫面只有一個「附近的人」元件，涵蓋所有回答 k.grid.peopleOn 的功能（街上的 NPC、家裡的人、乘客、網內的人、流竄 AI）：能互動的展開（near），
+// 其他看得到的人折疊（folded）並寫原因；看不到的人不列（不劇透位置）。npcs 讀核心的 gridPeople，不 import 別的功能。
+// 不在格子圖上（委託收尾之後、少數過場）：照出沒表，對得上的全部在 near（at [-1,-1]、dist 0、approach null、by npcs）。
+// 純函式：不改狀態。
+
+import type { GridUse, Kernel, GameState } from '../../core'
+import { approachOf, gridHere, gridPeople, meterOf } from '../../core'
+import { interactions } from './interact'
+import { AFFINITY, OWNER, knows, npcOf, npcsHere } from './model'
+import { npcView } from './view'
+
+export interface NearbyPerson {
+  id: string
+  name: string
+  /** 在這一張圖的哪一格（不在格子圖上時是 [-1, -1]） */
+  at: [number, number]
+  /** 給畫面挑圖示與分組的字（npc、resident、visitor、staff、passenger、net、rogue；核心不解讀） */
+  role?: string
+  /** 回答的功能 */
+  by: string
+  /** 和主角的切比雪夫距離（不在格子圖上是 0） */
+  dist: number
+  near: boolean
+  /** 當面能做的事（回答的功能給的；不在旁邊的核心已經換成原因）。具名 NPC 的互動選單不在這裡，用 interactions */
+  uses: GridUse[]
+  /** 回答的功能自己認得的東西（畫面做 uses 時原樣傳回去） */
+  ref?: string
+  /** 有 NPC 資料（選單由 npcs 給：interactions） */
+  npc: boolean
+  /** 折疊的原因（給玩家看的一句）；展開的沒有 */
+  why?: string
+  /** 「走過去」：走到他旁邊的那一格與步數（已相鄰是 0 步；走不到、不在格子圖上是 null） */
+  approach: { to: [number, number]; steps: number } | null
+  /** 有 NPC 資料的才有：認不認識、親密度、關係標籤 */
+  known?: boolean
+  affinity?: number
+  rel?: { id: string; name: string } | null
+}
+
+export const NO_ACTION_WHY = '現在沒有可以和他做的事。'
+
+/** 有 NPC 資料的人帶的關係摘要。 */
+function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'npc' | 'known' | 'affinity' | 'rel'> {
+  if (!npcOf(k, state, id)) return { npc: false }
+  return { npc: true, known: knows(state, id), affinity: k.meters.has(AFFINITY) ? meterOf(k, state, AFFINITY, id) : 0, rel: npcView(k, state, id)?.rel ?? null }
+}
+
+/**
+ * 附近的人：near（相鄰而且現在至少有一件做得到的事）與 folded（其他看得到的人，why 寫原因）。
+ * 做得到的事：具名 NPC 看 interactions 有一項沒有擋；其他看 uses 有一件 block 是 null。
+ * 排序：照距離（小的在前），同距離照 gridPeople 的順序；folded 同。
+ */
+export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[]; folded: NearbyPerson[] } {
+  if (gridHere(k, state) === null) {
+    return {
+      near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...npcPart(k, state, n.id) })),
+      folded: [],
+    }
+  }
+  const people = gridPeople(k, state).filter((p) => p.seen).map((p, i) => ({ p, i })).sort((a, b) => a.p.dist - b.p.dist || a.i - b.i)
+  const near: NearbyPerson[] = []
+  const folded: NearbyPerson[] = []
+  for (const { p } of people) {
+    const base = npcPart(k, state, p.id)
+    const uses = p.uses ?? []
+    const view: NearbyPerson = {
+      id: p.id, name: p.name, at: p.at, ...(p.role !== undefined ? { role: p.role } : {}), by: p.by, dist: p.dist, near: p.near, uses, ...(p.ref !== undefined ? { ref: p.ref } : {}),
+      approach: approachOf(k, state, p.at), ...base,
+    }
+    let why: string | undefined
+    if (!p.near) why = `在 ${p.dist} 格外`
+    else if (base.npc) {
+      const list = interactions(k, state, p.id)
+      if (!list.some((x) => x.ok)) why = list[0]?.reason ?? NO_ACTION_WHY
+    } else if (!uses.some((u) => u.block === null)) why = NO_ACTION_WHY
+    if (why === undefined) near.push(view)
+    else folded.push({ ...view, why })
+  }
+  return { near, folded }
+}

@@ -19,6 +19,8 @@ import type { RepairQuote } from './repair'
 import { repairQuote } from './repair'
 import type { UpgradeQuote } from './refit'
 import { upgradeQuote } from './refit'
+import type { SpiritSubView } from './spirit'
+import { spiritSub } from './spirit'
 import { auxTypes, partInfo, plateBonus, plateCap } from './parts'
 import type { AuxType } from './parts'
 
@@ -95,6 +97,8 @@ export interface GarageView {
   echo: boolean
   registered: boolean
   upkeep_owed: number
+  /** 器靈訂閱（崑崙骨架才有；車庫要顯示，使用者 2026-12-04）：每週多少、欠幾週、下個週一付多少、器靈現在說不說話 */
+  spirit_sub?: SpiritSubView
   /** 耐久條：現在、上限（骨架＋板材＋技能加值−欠費）、各項的來源、分段（完好／受損／重損的起點） */
   hull: {
     now: number; max: number; frame: number; plates: number; plate_cap: number; owed_cut: number
@@ -164,7 +168,7 @@ export function garageView(k: Kernel, state: GameState, id: string): GarageView 
     id: m.id,
     frame: { id: m.frame, name: frame?.name ?? m.frame, brand: frame?.brand ?? null, grade: frame?.grade ?? m.grade, series: frame ? (frame.series ?? frame.id.replace(/_\d+$/, '')) : null, traits: clone(frame?.traits ?? []), repair_coef: frame?.repair_coef ?? 1 },
     grade: m.grade, pilot: { id: m.pilot, name: nameOf(state, m.pilot), sync }, where: m.where, ...(m.seized ? { seized: { faction: m.seized.faction ?? null, day: m.seized.day, text: seizedText(k, m) } } : {}), state: mstate, state_name: STATE_NAME[mstate],
-    overhauled: m.overhauled, unique: m.unique === true, echo: m.echo === true, registered: m.registered === true, upkeep_owed: m.upkeep_owed,
+    overhauled: m.overhauled, unique: m.unique === true, echo: m.echo === true, registered: m.registered === true, upkeep_owed: m.upkeep_owed, ...(spiritSub(k, state, m) ? { spirit_sub: spiritSub(k, state, m)! } : {}),
     hull: {
       now: m.durability_now, max, frame: frame?.durability ?? 0, plates, plate_cap: plateCap(k, m.grade), owed_cut: upkeepCutBy(m.upkeep_owed, rules),
       segments: [

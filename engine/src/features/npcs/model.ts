@@ -4,8 +4,8 @@
 // 三種 NPC：固定的（內容 npc，存檔只記變動）、生成的（存檔 state.ext.npcs.gen 整筆）、臨時的（戰鬥的敵人、事件的路人；有了關係條目就升格）。
 // npcOf 讀出來都是同一個形狀（Npc）。
 
-import type { Actor, AttrId, ContentEntry, GameState, GameTime, Kernel, SegmentId, Weekday } from '../../core'
-import { ATTR_IDS, Rng, SEGMENT_IDS, clone, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
+import type { Actor, AttrId, ContentEntry, GameState, GameTime, GridKernel, Kernel, SegmentId, Weekday } from '../../core'
+import { ATTR_IDS, Rng, SEGMENT_IDS, clone, gridHere, gridPeople, hash32, isRecord, isSafeInt, segmentDayOf, segmentOf, segmentWeekdayOf, toMinutes } from '../../core'
 
 export const OWNER = 'npcs'
 export const EXT = 'npcs'
@@ -866,12 +866,79 @@ export function hauntMatches(k: Cx, h: Haunt, loc: GameState['location']): boole
   return loc.facility === undefined
 }
 
-/** 現在這個位置（區、街區、設施）、時段與星期對得上出沒表的人。名單照順序（固定的在前）。 */
-export function npcsHere(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): Npc[] {
+// ---- 只寫區的出沒：挑一塊街區（dev/adr/0023 P2；NPC_SYSTEM 5.2 節）----
+
+/**
+ * 從一串街區 id 挑一塊：每一塊算 hash32(seed, ...key, id) 取最小，同值取 id 字典序小的（和核心的 pickCell 同一個算法，只是對象是街區）。
+ * 加減一塊街區只影響原本選在那一塊與新選上那一塊的人。沒有候選回 undefined。
+ */
+export function pickBlock(seed: number, key: ReadonlyArray<string | number>, ids: readonly string[]): string | undefined {
+  let best: string | undefined
+  let bestHash = 0
+  for (const id of ids) {
+    const h = hash32(seed, ...key, id)
+    if (best === undefined || h < bestHash || (h === bestHash && id < best)) {
+      best = id
+      bestHash = h
+    }
+  }
+  return best
+}
+
+/**
+ * 出沒表的一筆（只寫區、沒寫街區）可以落在哪幾塊街區：內容 block 裡 district 是那一區的（含 kind bridge）；
+ * 寫了設施的，只算 facilities 有那個標記或那個種類的街區。
+ */
+export function hauntBlocks(k: Cx, h: Haunt): string[] {
+  if (!k.content.hasKind('block')) return []
+  return k.content.list<ContentEntry & { district?: unknown; facilities?: unknown }>('block')
+    .filter((b) => b.district === h.district && (h.facility === undefined || (isRecord(b.facilities) && Object.entries(b.facilities).some(([mark, f]) => mark === h.facility || (isRecord(f) && f.type === h.facility)))))
+    .map((b) => b.id)
+}
+
+/**
+ * 把出沒表的一筆解析成一塊街區（寫了街區就是它；只寫區的用 ['npcs/block', id, 日子, 時段] 對那一區的每一塊街區挑一塊）。
+ * 同一個時段永遠是同一塊，所以同一刻只在一塊街區。那一區沒有街區的內容時 block 留空（呼叫的人當成「不知道在哪一塊」）。
+ * 回傳新的一筆（不改輸入）。
+ */
+export function resolveHaunt(k: Pick<Kernel, 'content' | 'timeRules'>, state: Pick<GameState, 'time' | 'rng'>, id: string, h: Haunt): Haunt {
+  if (h.block !== undefined) return h
+  const block = pickBlock(state.rng.seed, ['npcs/block', id, segmentDayOf(state.time, k.timeRules), segmentOf(state.time, k.timeRules)], hauntBlocks(k, h))
+  return block === undefined ? h : { ...h, block }
+}
+
+/** 他現在這個時段大概在哪：{ 區, 街區, 設施? }（只寫區的解析成一塊街區；不在任何地方、或解析不出街區是 null）。給關係頁的「今天大概在哪」。 */
+export function whereNow(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): { district: string; block: string; facility?: string } | null {
+  const h = whereIs(k, state, id)
+  if (!h) return null
+  const r = resolveHaunt(k, state, id, h)
+  return r.block === undefined ? null : { district: r.district, block: r.block, ...(r.facility !== undefined ? { facility: r.facility } : {}) }
+}
+
+/**
+ * 現在這個位置（區、街區、設施）、時段與星期對得上出沒表的人（不在格子圖上時的退路，dev/adr/0023 P7）：
+ * 只寫區的出沒照 resolveHaunt 解析成一塊街區（站在某一塊街區時才解析；沒有街區時照舊整區都算）。名單照順序（固定的在前）。
+ */
+export function hauntHere(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState): Npc[] {
   const out: Npc[] = []
   for (const id of rosterIds(state)) {
     const h = whereIs(k, state, id)
-    if (h && hauntMatches(k, h, state.location)) out.push(npcOf(k, state, id)!)
+    if (h && hauntMatches(k, state.location.block !== undefined ? resolveHaunt(k, state, id, h) : h, state.location)) out.push(npcOf(k, state, id)!)
+  }
+  return out
+}
+
+/**
+ * 現在在主角這一處的人（Npc[]）：
+ * - 在格子圖上（gridHere 不是 null）：核心 gridPeople 裡 npcOf 找得到的人，照 gridPeople 的順序（街上的人、家裡的訪客、車上的乘客都算；站得遠的也算：同一處）。
+ * - 不在格子圖上（委託收尾之後、少數過場）：照出沒表比 state.location（hauntHere）。
+ */
+export function npcsHere(k: Pick<Kernel, 'content' | 'timeRules'> & GridKernel, state: GameState): Npc[] {
+  if (gridHere(k, state) === null) return hauntHere(k, state)
+  const out: Npc[] = []
+  for (const p of gridPeople(k, state)) {
+    const n = npcOf(k, state, p.id)
+    if (n) out.push(n)
   }
   return out
 }

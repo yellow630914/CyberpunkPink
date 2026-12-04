@@ -225,8 +225,21 @@ export function topicRows(k: Kernel, state: GameState, npc: string): TopicRow[] 
   return out
 }
 
-const presentNpc = (k: Kernel, state: GameState, npc: string): boolean =>
-  state.party.includes(npc) || !k.conditions.kinds().includes('npc_here') || k.conditions.test({ kind: 'npc_here', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+/**
+ * 談那件事要當面：先問 npc_near（相鄰；M6-people），沒有人註冊才退回 npc_here（同一處），兩個都沒有照舊當作在。
+ * 不行時回原因：同一處但不相鄰「要站到他旁邊才能談這件事。」，不在同一處「那個人現在不在這裡。」；可以是 null。隊友永遠算在。
+ */
+function npcAbsent(k: Kernel, state: GameState, npc: string): string | null {
+  if (state.party.includes(npc)) return null
+  const kinds = k.conditions.kinds()
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' }
+  const test = (kind: string): boolean => k.conditions.test({ kind, npc }, ctx)
+  if (kinds.includes('npc_near')) {
+    if (test('npc_near')) return null
+    return kinds.includes('npc_here') && test('npc_here') ? '要站到他旁邊才能談這件事。' : '那個人現在不在這裡。'
+  }
+  return kinds.includes('npc_here') && !test('npc_here') ? '那個人現在不在這裡。' : null
+}
 
 /** 開頭之後第一個開著的任務點在這個人身上、而且現在開得了：回它的 id（要 launch 開視窗），否則 null。 */
 function firstNodeWith(k: Kernel, after: GameState, entry: QuestEntry, npc: string): string | null {
@@ -248,15 +261,21 @@ function firstNodeWith(k: Kernel, after: GameState, entry: QuestEntry, npc: stri
  * 談那件事（對話選單的話題 quest.talk）：線開頭（via: 'npc'）；開頭之後第一個開著的任務點在這個人身上時，同一份報告接著開那一點的視窗（launch 活動 quest）。
  * 不成立丟 ActionBlocked（原因是一句完整的話）。
  */
-export function talkQuest(k: Kernel, state: GameState, quest: string): ReportDraft {
+export function talkQuest(k: Kernel, state: GameState, quest: string, o: { remote?: boolean } = {}): ReportDraft {
   const entry = questEntry(k, quest)
   if (!entry) throw new ActionBlocked('找不到這條任務線。')
   const s = startOf(entry)
   if (!s || s.kind !== 'npc' || !isText(s.npc)) throw new ActionBlocked('這件事不是找人談就能開始的。')
   const busy = k.activity.blockOf(state, `commit:${TALK_ACT}`)
   if (busy) throw new ActionBlocked(busy)
-  if (!presentNpc(k, state, s.npc)) throw new ActionBlocked('那個人現在不在這裡。')
-  if (s.where !== undefined && !hereMatches(k, state, s.where, currentMapKind(k, state))) throw new ActionBlocked('這裡不是談這件事的地方。')
+  // 遠端傳訊（npcs.msg.*；使用者 2026-12-04）：任務話題可以傳訊聊，不必當面、不看開頭寫的地點；對象要認識（條件 knows 有人註冊才問）
+  if (o.remote) {
+    if (k.conditions.kinds().includes('knows') && !k.conditions.test({ kind: 'knows', npc: s.npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })) throw new ActionBlocked('你還不認識這個人，沒辦法傳訊。')
+  } else {
+    const absent = npcAbsent(k, state, s.npc)
+    if (absent !== null) throw new ActionBlocked(absent)
+    if (s.where !== undefined && !hereMatches(k, state, s.where, currentMapKind(k, state))) throw new ActionBlocked('這裡不是談這件事的地方。')
+  }
   const why = startBlock(k, state, quest)
   if (why !== null) throw new ActionBlocked(why)
   const plan = startPlan(k, state, quest, 'npc')!

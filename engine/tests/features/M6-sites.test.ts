@@ -786,7 +786,7 @@ describe('quest：questMarkers 與 whereOf', () => {
   it('questMarkers({ site, floor })：寫了 floor 的要站在那一層；where 帶層名（floors[].name）與 marker；kind 是 site、名字是要地的名字', () => {
     const g = questRig([story('n1', SITE_AT(2, 'E1'))], {}, { content })
     const m = questMarkers(g.k, g.state, { site: 's1', floor: 'mid' })
-    expect(m).toEqual([{ quest: 'fx_t', node: 'n1', role: 'report', where: { kind: 'site', id: 's1', name: '灰塔', floor: '二樓辦公室', marker: 'E1' }, status: 'active', priority: 'quest', title: '測試線：點n1' }])
+    expect(m).toEqual([{ quest: 'fx_t', node: 'n1', role: 'report', where: { kind: 'site', id: 's1', name: '灰塔', floor: '二樓辦公室', marker: 'E1' }, status: 'active', priority: 'quest', title: '測試線：點n1', at: { map: 'map_s1', sheet: 'mid', x: 2, y: 1 } }])
     expect(questMarkers(g.k, g.state, { site: 's1', floor: 'lobby' })).toEqual([])
     expect(questMarkers(g.k, g.state, { site: 's1' })).toEqual([])
     expect(questMarkers(g.k, g.state, { site: 's2', floor: 'mid' })).toEqual([])

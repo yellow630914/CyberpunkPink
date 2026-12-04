@@ -96,6 +96,10 @@ export interface GarageRules {
   /** 欠整備費：每週耐久上限減 owed_cut，最多 owed_max */
   owed_cut: number
   owed_max: number
+  /** 器靈訂閱（CRAFTING 15.2；暫定的實作讀法見 ADR 0022「實作補記：器靈訂閱」）：這些牌子的骨架每週另付 骨架價 × spirit_rate（義體訂閱同一個 3%）；帳單的順序 spirit_order（1～10） */
+  spirit_brands: string[]
+  spirit_rate: number
+  spirit_order: number
   /** 自己的整備架、修車廠與整備坑、原廠的修理費倍率 */
   rack_mult: number
   shop_mult: number
@@ -134,6 +138,7 @@ export const DEFAULT_GARAGE_RULES: GarageRules = {
   repair_base: [150, 500, 1600, 6000, 19000], repair_per: 0.08,
   upkeep_base: [250, 700, 2400, 7800, 25000], upkeep_rate: 0.25, upkeep_order: 10,
   owed_cut: 5, owed_max: 15,
+  spirit_brands: ['kunlun'], spirit_rate: 0.03, spirit_order: 10,
   rack_mult: 0.5, shop_mult: 1, factory_mult: 1.5,
   hours_per_20: { rack: 8, shop: 4, factory: 2 }, fail_hours: 8,
   check_dc: { base: 10, per_grade: 2 },
@@ -152,7 +157,7 @@ export const DEFAULT_GARAGE_RULES: GarageRules = {
   },
 }
 
-export const GARAGE_FIELDS = ['repair_base', 'repair_per', 'upkeep_base', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'hours_per_20', 'fail_hours', 'check_dc', 'overhaul', 'upgrade', 'patch', 'refit_minutes', 'plate_hp', 'cap_mult', 'elite_hp', 'aux', 'overspec_trait', 'locked_brands', 'reframe_sell', 'reframe_minutes', 'routes'] as const
+export const GARAGE_FIELDS = ['repair_base', 'repair_per', 'upkeep_base', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'spirit_brands', 'spirit_rate', 'spirit_order', 'rack_mult', 'shop_mult', 'factory_mult', 'hours_per_20', 'fail_hours', 'check_dc', 'overhaul', 'upgrade', 'patch', 'refit_minutes', 'plate_hp', 'cap_mult', 'elite_hp', 'aux', 'overspec_trait', 'locked_brands', 'reframe_sell', 'reframe_minutes', 'routes'] as const
 
 /** 一個物件的鍵都要在清單裡（回傳每個多餘的鍵一條）。 */
 function strict(at: string, o: Record<string, unknown>, keys: readonly string[]): string[] {
@@ -181,6 +186,9 @@ export function garageRuleProblems(e: Record<string, unknown>): string[] {
   for (const f of ['upkeep_order', 'owed_cut', 'owed_max', 'fail_hours', 'reframe_minutes'] as const) if (e[f] !== undefined && !posInt(e[f], 1000)) p.push(`${f} 要是 0～1000 的整數`)
   if (e.overspec_trait !== undefined && !isText(e.overspec_trait)) p.push('overspec_trait 要是文字（招牌 id）')
   if (e.locked_brands !== undefined && !isTextList(e.locked_brands)) p.push('locked_brands 要是牌子 id 的陣列')
+  if (e.spirit_brands !== undefined && !isTextList(e.spirit_brands)) p.push('spirit_brands 要是牌子 id 的陣列（有器靈訂閱的牌子）')
+  if (e.spirit_rate !== undefined && !(isNum(e.spirit_rate) && e.spirit_rate >= 0 && e.spirit_rate <= 1)) p.push('spirit_rate 要是 0～1 的數字（器靈訂閱每週付骨架價的幾成）')
+  if (e.spirit_order !== undefined && !(isInt(e.spirit_order) && e.spirit_order >= 1 && e.spirit_order <= 10)) p.push('spirit_order 要是 1～10 的整數（帳單的順序）')
   const group = (key: string, keys: readonly string[], check: (k: string, v: unknown) => string | null): void => {
     const v = e[key]
     if (v === undefined) return
@@ -228,7 +236,7 @@ export function garageRuleProblems(e: Record<string, unknown>): string[] {
 export function readGarageRules(e: Record<string, unknown> | undefined): GarageRules {
   const d = DEFAULT_GARAGE_RULES
   const out: GarageRules = {
-    ...d, repair_base: [...d.repair_base], upkeep_base: [...d.upkeep_base], elite_hp: [...d.elite_hp], plate_hp: [...d.plate_hp], locked_brands: [...d.locked_brands],
+    ...d, repair_base: [...d.repair_base], upkeep_base: [...d.upkeep_base], elite_hp: [...d.elite_hp], plate_hp: [...d.plate_hp], locked_brands: [...d.locked_brands], spirit_brands: [...d.spirit_brands],
     hours_per_20: { ...d.hours_per_20 }, check_dc: { ...d.check_dc }, overhaul: { ...d.overhaul, parts: [...d.overhaul.parts] }, upgrade: { ...d.upgrade, parts: [...d.upgrade.parts] },
     patch: { ...d.patch }, refit_minutes: { ...d.refit_minutes }, aux: { ...d.aux },
     routes: { yard: { ...d.routes.yard, pool: [] }, retire: { ...d.routes.retire, pool: [], guarantors: [] }, auction: { ...d.routes.auction }, exclude: [] },
@@ -237,9 +245,10 @@ export function readGarageRules(e: Record<string, unknown> | undefined): GarageR
   const bad = new Set(garageRuleProblems(e).map((m) => m.split(/[ .：]/)[0]))
   const okTop = (key: string): boolean => e[key] !== undefined && !bad.has(key)
   for (const f of ['repair_base', 'upkeep_base', 'elite_hp', 'plate_hp'] as const) if (okTop(f)) (out[f] as number[]) = [...(e[f] as number[])]
-  for (const f of ['repair_per', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'rack_mult', 'shop_mult', 'factory_mult', 'fail_hours', 'cap_mult', 'reframe_sell', 'reframe_minutes'] as const) if (okTop(f)) out[f] = e[f] as number
+  for (const f of ['repair_per', 'upkeep_rate', 'upkeep_order', 'owed_cut', 'owed_max', 'spirit_rate', 'spirit_order', 'rack_mult', 'shop_mult', 'factory_mult', 'fail_hours', 'cap_mult', 'reframe_sell', 'reframe_minutes'] as const) if (okTop(f)) out[f] = e[f] as number
   if (okTop('overspec_trait')) out.overspec_trait = e.overspec_trait as string
   if (okTop('locked_brands')) out.locked_brands = [...(e.locked_brands as string[])]
+  if (okTop('spirit_brands')) out.spirit_brands = [...(e.spirit_brands as string[])]
   if (okTop('hours_per_20')) out.hours_per_20 = pick(d.hours_per_20, e.hours_per_20, () => true)
   if (okTop('check_dc')) out.check_dc = pick(d.check_dc, e.check_dc, () => true)
   if (okTop('patch')) out.patch = pick(d.patch, e.patch, () => true)

@@ -14,15 +14,19 @@
 // 每天的次數記在 state.ext.npcs.today（變更 npcs.did），旗標也由 report.before 掛鉤加進這份報告。
 // 資料沒有某一筆時，那個互動就不存在（interactions 裡沒有它，也不丟錯）。
 // 請教（M4-training；NPC_SYSTEM 6.1 節）：不是行動。條件 can_teach 或 can_tutor（abilities 註冊）成立的人，interactions 多一項 kind 是 npc_consult 的選單，帶 handoff 記號，介面接著呼叫 abilities 的 teachOptions／lessonDraft；
-// 這裡不 import abilities，只問條件。另外註冊條件 npc_here { npc }（他現在在主角所在的地方；同行的隊員也算）給 abilities 問他在不在場。
+// 這裡不 import abilities，只問條件。另外註冊條件 npc_here { npc }（同一處：同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）與
+// npc_near { npc }（相鄰：切比雪夫距離 ≤ 1；隊員永遠算）給 abilities、quest 問他在不在場、在不在旁邊。
+// 相鄰（M6-people 子組；dev/adr/0023 P6、P7）：在格子圖上，所有當面的互動都要相鄰（cells.ts 的 nearBlock，原因句寫出距離）；主動行動指定他為對象（action.target 掛點）也一樣。
+// 遠端傳訊（msg.ts；使用者 2026-12-04）：認識的人不在身邊也能傳訊（npcs.msg.* 開頭的行動不受相鄰限制）。
 //
 // 讀別的功能的數字只經由 meterOf（hostility、favor、fame；沒有人定義就當 0、不加那條修正）、條件與內容；不 import 別的功能。
 
-import type { ActionHint, ActionInput, ActionKindDef, ActionKindEntry, Change, Condition, ContentEntry, Effect, FallbackCtx, GameState, Grade, HintCtx, Kernel } from '../../core'
+import type { ActionHint, ActionInput, ActionKindDef, ActionKindEntry, Change, Condition, ContentEntry, Effect, FallbackCtx, GameState, Grade, GridKernel, HintCtx, Kernel } from '../../core'
 import type { Actor } from '../../core'
 import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
-import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf, npcsHere } from './model'
+import { nearBlock, npcNear, npcSame } from './cells'
+import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
 import { TOPIC_KIND, topicsOf } from './topics'
 
 const OWNER = 'npcs'
@@ -113,6 +117,11 @@ export interface InteractRules {
   }
   /** 帶這些旗標的是中間人：不能威嚇（6.1 節） */
   fixer_flags: string[]
+  /**
+   * 指定 NPC 為對象也不必相鄰的行動種類（M6-people；dev/adr/0023 P6）：npcs 回答 action.target 時，kind 在這個清單裡就放行。
+   * 預設空；`npcs.msg.` 開頭的遠端傳訊不用寫（回答時直接略過）。
+   */
+  far_kinds: string[]
 }
 
 export const DEFAULT_INTERACT_RULES: InteractRules = {
@@ -139,6 +148,7 @@ export const DEFAULT_INTERACT_RULES: InteractRules = {
     fumble: { affinity: -10, hostility: 3, alert_faction: 'nightingale', alert_hostility: 2 },
   },
   fixer_flags: ['fixer', 'broker'],
+  far_kinds: [],
 }
 
 function merge(base: unknown, over: unknown): unknown {
@@ -156,6 +166,7 @@ function shapeProblems(def: unknown, over: unknown, path: string): string[] {
   if (Array.isArray(def)) {
     if (!Array.isArray(over)) return [`${path} 要是陣列`]
     if ((path.endsWith('wealth_mult') || path.endsWith('.cash')) && over.length !== def.length) return [`${path} 要有 ${def.length} 項（財富 0～5）`]
+    if (path.endsWith('far_kinds')) return over.flatMap((x, i) => (typeof x === 'string' && x.trim() ? [] : [`${path}[${i}] 要是行動種類的 id（字串）`]))
     const sample = def[0]
     return over.flatMap((x, i) => {
       const at = `${path}[${i}]`
@@ -188,6 +199,12 @@ export function interactRules(k: Pick<Kernel, 'content'>): InteractRules {
   return merge(clone(DEFAULT_INTERACT_RULES), rest) as InteractRules
 }
 
+/** 遠端傳訊的行動種類前綴（msg.ts；使用者 2026-12-04）：不受相鄰限制，不必寫進 far_kinds。 */
+export const MSG_PREFIX = 'npcs.msg.'
+
+/** 這種行動指定 NPC 為對象時不必相鄰：npcs.msg. 開頭的傳訊，或規則表 far_kinds 列的。 */
+export const isFarKind = (k: Pick<Kernel, 'content'>, kind: string): boolean => kind.startsWith(MSG_PREFIX) || interactRules(k).far_kinds.includes(kind)
+
 // ---- 讀對象 ----
 
 type Cx = Pick<Kernel, 'content' | 'meters' | 'timeRules' | 'stats' | 'actions' | 'effects'>
@@ -205,7 +222,6 @@ export function factionOf(k: Pick<Kernel, 'content'>, state: GameState, n: Npc):
   return f !== undefined && k.content.has('faction', f) ? f : undefined
 }
 
-const isHere = (k: Cx, state: GameState, id: string): boolean => npcsHere(k, state).some((n) => n.id === id)
 const isFixer = (rules: InteractRules, n: Npc): boolean => n.flags.some((f) => rules.fixer_flags.includes(f))
 
 /** 防護階（6.4 節）：旗標 shield:N 寫明的優先；否則身分類的預設與旗標（manager、guard 是 3）取高的。 */
@@ -304,20 +320,17 @@ export function difficulty(k: Cx, state: GameState, kind: InteractKind, n: Npc, 
 
 // ---- 能不能做 ----
 
-const NEED = {
-  here: '他不在這裡：要在同一個地方才做得到。',
-} as const
-
 /**
  * 現在能不能對這個人做這件事：回傳擋住的原因（給玩家看的完整句子），可以做就是 null。
+ * 在格子圖上一律要相鄰（nearBlock：不在這裡、看不到、N 格外；隊友永遠可以；不在格子圖上照出沒表）；不認識但相鄰可以互動（互動讓人認識他）。
  * input 是 null 時是列選單用的（還沒選禮物、類別），只看對象與今天的次數。
  */
-export function interactBlock(k: Cx, state: GameState, kind: InteractKind, npcId: string | undefined, input: NpcActionInput | null): string | null {
+export function interactBlock(k: Cx & GridKernel, state: GameState, kind: InteractKind, npcId: string | undefined, input: NpcActionInput | null): string | null {
   if (npcId === undefined || npcId === '') return '要先指定對象。'
   const n = npcOf(k, state, npcId)
   if (!n || npcId === state.pc) return '查不到這個人。'
-  const here = isHere(k, state, npcId)
-  if (!knows(state, npcId) && !here) return `你還不認識${n.name}，他也不在這裡。`
+  const far = nearBlock(k, state, n)
+  if (far !== null) return far
   const rules = interactRules(k)
   const done = doneToday(state, npcId)
   const size = ASK_SIZE[kind]
@@ -338,12 +351,10 @@ export function interactBlock(k: Cx, state: GameState, kind: InteractKind, npcId
     case 'npc_intimidate':
       return isFixer(rules, n) ? `${n.name}是中間人，不能威嚇。` : null
     case 'npc_steal':
-      if (n.flags.includes('no_steal')) return `${n.name}的東西偷不得。`
-      return here ? null : NEED.here
+      return n.flags.includes('no_steal') ? `${n.name}的東西偷不得。` : null
     case 'npc_read_bridge': {
       if (n.flags.includes('no_hack')) return `${n.name}的橋不能讀。`
       if (!n.bridge) return `${n.name}沒有橋，沒有東西可以讀。`
-      if (!here) return NEED.here
       if (!hasDeck(k, state)) return '隊上沒有人帶甲板，沒辦法讀橋。'
       if (input && input.category !== undefined && !(READ_CATEGORIES as readonly unknown[]).includes(input.category)) return `讀橋的類別只有${READ_CATEGORIES.map((c) => CATEGORY_NAME[c]).join('、')}。`
       return null
@@ -640,8 +651,9 @@ export function interactions(k: Kernel, state: GameState, npc: string): Interact
   const ask = (kind: string): boolean => k.conditions.kinds().includes(kind) && k.conditions.test({ kind, npc }, { state, stats: k.stats, timeRules: k.timeRules, ...(state.pc ? { actor: state.pc } : {}) })
   if (n && npc !== state.pc && (ask('can_teach') || ask('can_tutor'))) {
     const tutor = ask('can_tutor')
+    const consultBlock = nearBlock(k, state, n)
     out.push({
-      kind: CONSULT_KIND, name: CONSULT_NAME, ok: isHere(k, state, npc) || state.party.includes(npc), reason: isHere(k, state, npc) || state.party.includes(npc) ? null : NEED.here,
+      kind: CONSULT_KIND, name: CONSULT_NAME, ok: consultBlock === null, reason: consultBlock,
       dc: null, mods: [], chance: null, attr: '', skill: null, needs: null, note: null,
       handoff: { to: 'abilities.teachOptions', npc, ...(tutor ? { also: ['abilities.tutorOptions'] as Array<'abilities.tutorOptions'> } : {}) },
     })
@@ -694,11 +706,28 @@ export function interactInput(k: Kernel, state: GameState, kind: InteractKind, n
 export function installInteract(k: Kernel): void {
   k.content.defineKind({ kind: INTERACT_RULE_KIND, owner: OWNER, overridable: true, validate: interactRuleProblems })
 
-  // 條件 npc_here { npc }：他現在在主角所在的地方（照出沒表；同行的隊員也算）。abilities 的請教與上課問它（兩個功能不互相 import）
+  // 條件 npc_here { npc }：同一處（同一張格子圖，不論距離；不在格子圖上時照出沒表；同行的隊員也算）。帶夥伴打工與任務標記問它（功能之間不互相 import）
   k.conditions.register<Condition & { npc?: string }>({
     kind: 'npc_here', owner: OWNER,
     validate: (raw) => (typeof raw.npc === 'string' && raw.npc.trim() ? [] : ['npc 要是人的 id']),
-    test: (c, ctx) => !!c.npc && (ctx.state.party.includes(c.npc) || npcsHere(k, ctx.state).some((n) => n.id === c.npc)),
+    test: (c, ctx) => !!c.npc && npcSame(k, ctx.state, c.npc),
+  })
+  // 條件 npc_near { npc }：相鄰（切比雪夫距離 ≤ 1，含同一格與斜角；隊員永遠算；不在格子圖上時照出沒表，對得上的都算）。任務的「談那件事」與回報、請教與上課問它
+  k.conditions.register<Condition & { npc?: string }>({
+    kind: 'npc_near', owner: OWNER,
+    validate: (raw) => (typeof raw.npc === 'string' && raw.npc.trim() ? [] : ['npc 要是人的 id']),
+    test: (c, ctx) => !!c.npc && npcNear(k, ctx.state, c.npc),
+  })
+
+  // 主動行動指定 NPC 為對象也要相鄰（P6）：事件視窗與成人場景進行中不管（事件與場景自己決定誰在場）；far_kinds 與 npcs.msg.* 不管
+  k.hooks.on('action.target', OWNER, (q) => {
+    const id = q.input.target
+    if (typeof id !== 'string') return
+    const n = npcOf(k, q.state, id)
+    if (!n) return
+    if (isFarKind(k, q.kind)) return
+    if (k.activity.active(q.state).some((a) => a.kind === 'event' || a.kind === 'scene')) return
+    return nearBlock(k, q.state, n) ?? undefined
   })
 
   // 每個人今天做過哪些互動

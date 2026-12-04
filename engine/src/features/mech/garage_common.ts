@@ -8,7 +8,7 @@ import { SERVICES } from './garage_rules'
 import { serviceHere } from './carry'
 import { frameOf, mechRules } from './model'
 import type { MechUnit } from './own'
-import { repairCoef } from './parts'
+import { framePrice, repairCoef } from './parts'
 
 export const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 export const frameName = (k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): string => frameOf(k, m.frame)?.name ?? m.frame
@@ -63,6 +63,34 @@ export function upkeepAmount(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'fram
   const rules = mechRules(k)
   return round(rules.upkeep_base[gradeIndex(m.grade)]! * rules.upkeep_rate * repairCoef(frameOf(k, m.frame)))
 }
+
+/**
+ * 這一具這個週一要不要收帳（整備費與器靈訂閱共用；W84、W85）：機師不在存檔、被扣押、取得之後的第一個週一、夥伴離隊（不在名冊上）都不收。
+ */
+export function billableAt(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, m: Pick<MechUnit, 'pilot' | 'where' | 'since'>, monday: number): boolean {
+  if (!state.actors[m.pilot]) return false
+  if (m.where === 'seized') return false
+  if (monday <= firstMondayAfter(k, m.since)) return false
+  return inRoster(k, state, m.pilot)
+}
+
+// ---- 器靈訂閱 ----
+
+/** 這具的骨架是不是有器靈訂閱的牌子（規則表 spirit_brands；崑崙）。 */
+export function spiritBranded(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): boolean {
+  const brand = frameOf(k, m.frame)?.brand
+  return !!brand && mechRules(k).spirit_brands.includes(brand)
+}
+
+/** 一具機甲每週的器靈訂閱：骨架價 × spirit_rate，四捨五入到整數（義體訂閱同一個取法）；沒有這個牌子是 0。 */
+export function spiritAmount(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): number {
+  if (!spiritBranded(k, m)) return 0
+  return Math.max(0, round(framePrice(frameOf(k, m.frame)) * mechRules(k).spirit_rate))
+}
+
+/** 器靈現在不說話：有器靈訂閱的牌子、而且欠著或被玩家停掉。 */
+export const spiritLapsed = (k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame' | 'spirit_owed' | 'spirit_stopped'>): boolean =>
+  spiritBranded(k, m) && ((m.spirit_owed ?? 0) > 0 || m.spirit_stopped === true)
 
 // ---- 檢定 ----
 

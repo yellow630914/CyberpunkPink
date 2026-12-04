@@ -134,6 +134,7 @@
     "fixer_flags": [
       "fixer",
       "broker"
-    ]
+    ],
+    "far_kinds": []
   }
 ]

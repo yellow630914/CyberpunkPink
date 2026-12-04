@@ -155,13 +155,17 @@ export function alliesReason(k: Kernel, missing: readonly string[]): string {
   return `要帶著${missing.map(name).join('、')}。`
 }
 
-const npcHere = (k: Kernel, state: GameState, npc: string): boolean =>
-  k.conditions.kinds().includes('npc_here') && k.conditions.test({ kind: 'npc_here', npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+/** 回報要當面：先問 npc_near（相鄰；M6-people），沒有人註冊才退回 npc_here（同一處）；兩個都沒有是 false。 */
+const npcNear = (k: Kernel, state: GameState, npc: string): boolean => {
+  const kinds = k.conditions.kinds()
+  const kind = kinds.includes('npc_near') ? 'npc_near' : kinds.includes('npc_here') ? 'npc_here' : null
+  return kind !== null && k.conditions.test({ kind, npc }, { state, stats: k.stats, timeRules: k.timeRules, actor: state.pc ?? '' })
+}
 
 /**
  * 人現在站的地方對得上這一點的 at 嗎（W22）。沒寫 at 是哪裡都行（只算街區地圖）。
  * block、bridge 只在街區地圖上對（isStreetMapKind；W95：人在要地、委託、網內時 state.location 還是門外的街區，不擋的話每一層都會冒出街區的任務）；
- * npc 用條件 npc_here 或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch；
+ * npc 用條件 npc_near（相鄰；沒有人註冊退回 npc_here）或那個人在隊上；site、area、net 與 block 的比法都交給核心的 placeMatch；
  * site、area、net 寫了 marker 時再比站的那一格的標記 id（marker：usesOf 拿到的那一格；沒給就看現在站的；M6-sites）。
  */
 export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: string | null, marker?: string): boolean {
@@ -171,7 +175,7 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   if (!isRecord(at)) return false
   if (at.where === 'npc') {
     const npc = typeof at.npc === 'string' ? at.npc : ''
-    return npc !== '' && (state.party.includes(npc) || npcHere(k, state, npc))
+    return npc !== '' && (state.party.includes(npc) || npcNear(k, state, npc))
   }
   if ((at.where === 'block' || at.where === 'bridge') && !street) return false
   if (!placeMatch(state, at as unknown as Parameters<typeof placeMatch>[1])) return false

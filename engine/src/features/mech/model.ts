@@ -327,6 +327,8 @@ export interface MechReady {
   max_cut?: number
   /** 輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage） */
   aux?: string[]
+  /** 這一次啟動不算的招牌 id（己方：器靈訂閱沒付，spirit 不生效；M6 器靈訂閱，暫定） */
+  mute?: string[]
   source: 'enemy' | 'own'
   ref?: string
 }
@@ -345,6 +347,7 @@ export function readyOf(u: Pick<BattleUnit, 'ext'>): MechReady | null {
     ...(r.durability_now !== undefined ? { durability_now: r.durability_now } : {}),
     ...(r.max_cut !== undefined ? { max_cut: r.max_cut } : {}),
     ...(Array.isArray(r.aux) ? { aux: r.aux.filter(isText) } : {}),
+    ...(Array.isArray(r.mute) ? { mute: r.mute.filter(isText) } : {}),
     source: r.source === 'own' ? 'own' : 'enemy',
     ...(isText(r.ref) ? { ref: r.ref } : {}),
   }

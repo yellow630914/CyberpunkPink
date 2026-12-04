@@ -11,6 +11,7 @@
 
 import type { BattleKernel, BattleUnit, BattleView, Change, GameState, Kernel } from '../../core'
 import { isRecord, syncRuleOf } from '../../core'
+import { spiritLapsed } from './garage_common'
 import type { MechReady } from './model'
 import { OWNER, frameOf, mechExt, mechRules, readyOf } from './model'
 import type { MechUnit } from './own'
@@ -82,7 +83,9 @@ export function readyFor(k: Kx, state: GameState, actor: string): { ready: MechR
       frame: m.frame, grade: m.grade, sync: pilotSync(k, state, actor), weapons: mountedWeapons(m),
       durability_now: m.durability_now, max_cut: upkeepCutBy(m.upkeep_owed, mechRules(k)), source: 'own', ...(auxTypes(k, m).length ? { aux: auxTypes(k, m) } : {}),
       // 殘響還在（重啟沒成功）：啟動時擲 d6（traits.ts 的 echo_takeover）
-      ...(m.echo === true ? { traits: ['echo_takeover'] } : {}), ref: m.id,
+      ...(m.echo === true ? { traits: ['echo_takeover'] } : {}),
+      // 器靈訂閱沒付（欠著或停掉）：器靈不說話，啟動時 spirit 招牌不生效（spirit.ts）
+      ...(spiritLapsed(k, m) ? { mute: ['spirit'] } : {}), ref: m.id,
     },
   }
 }

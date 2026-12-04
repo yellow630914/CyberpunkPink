@@ -7,6 +7,8 @@ import { frameOf, mechRules } from './model'
 import type { MechUnit, MechWhere } from './own'
 import { STATE_NAME, mechsOf, pilotMech, stateFor, upkeepCutBy } from './own'
 import { plateBonus } from './parts'
+import type { SpiritSubView } from './spirit'
+import { spiritSub } from './spirit'
 import { hasFormation, mountedWeapons, pilotSync } from './loadout'
 
 /** 能不能啟動的五項（9.4 節）：機甲本身、編隊、同步、帶在身上、這一場（場次與名額與地圖，要進了戰鬥才知道，戰鬥之外一律算成立）。 */
@@ -25,6 +27,8 @@ export interface OwnMechView {
   state_name: string
   overhauled: boolean
   upkeep_owed: number
+  /** 器靈訂閱（崑崙骨架才有；車庫要顯示）：每週多少、欠幾週、下個週一付多少、器靈現在說不說話 */
+  spirit_sub?: SpiritSubView
   unique: boolean
   echo: boolean
   /** 掛著的武器 id（沒壞的） */
@@ -85,11 +89,12 @@ export function ownView(k: Kernel, state: GameState): OwnMechView[] {
     check('sync', sync >= m.grade ? null : `同步不夠：要 ${m.grade}，你是 ${sync}。`)
     check('carried', WHERE_BLOCK[m.where])
     check('battle', null)
+    const spirit = spiritSub(k, state, m)
     return {
       id: m.id, frame: { id: m.frame, name: frame?.name ?? m.frame, grade: frame?.grade ?? m.grade }, grade: m.grade,
       pilot: { id: m.pilot, name: state.actors[m.pilot]?.name ?? m.pilot }, where: m.where,
       durability: { now: Math.min(m.durability_now, hullMax(k, state, m)), max: hullMax(k, state, m) }, state: mstate, state_name: STATE_NAME[mstate],
-      overhauled: m.overhauled, upkeep_owed: m.upkeep_owed, unique: m.unique === true, echo: m.echo === true,
+      overhauled: m.overhauled, upkeep_owed: m.upkeep_owed, ...(spirit ? { spirit_sub: spirit } : {}), unique: m.unique === true, echo: m.echo === true,
       weapons: mountedWeapons(m), broken: [...m.broken], sync, checks, ready: checks.every((c) => c.ok),
     }
   })

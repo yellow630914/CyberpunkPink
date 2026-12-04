@@ -6,13 +6,13 @@
 //     affinity  親密度（量表 affinity，鍵是他的 id）到 teach.affinity（40）以上，不收錢
 //     tuition   付學費（teach.tuition：升到 5 級 1,500、6 級 5,000），第一個時段付清
 //     favor     旗標 taught:<npc>:<skill> 立著（替他做過一件事；事件是內容，這裡只認旗標）
-//     人要在那個人現在所在的地方：問條件 npc_here { npc }（features/npcs 註冊；沒有人註冊就不限）。
+//     人要站在那個人旁邊：問條件 npc_near { npc }（features/npcs 註冊；M6-people；沒有人註冊退回 npc_here，兩個都沒有就不限）。
 //   去機構上課（from: { facility }）：腳下的設施種類有這一項的 teach: [{ skill, price, slots, needs? }]；只教到 FACILITY_MAX（5）級；學費第一個時段付清；needs 的條件都成立才能上。
 // 每升一級要上 teach.slots_per_level（2；機構是資料寫的 slots）個時段，一次一個時段（teach.slot_minutes，240 分鐘）；上到一半換老師（或換級）進度不留，重來。
 // 名冊上的人（state.party 裡的角色）照同一條：opts.actor 指他；親密度、旗標都是主角的。
 // 條件 can_teach { npc, skill? }：那個人有沒有哪一項（或指定的那一項）基本功比 ctx.actor（沒有是主角）高、而且是 5 級以上（只看等級，不看別的）。
 // 報告 ability.lesson；不成立時回傳原因（給玩家看的完整句子，一次一條）；草稿函式丟 ActionBlocked。
-// 不 import features/npcs：他在不在場問條件 npc_here；親密度用核心的 meterOf 讀量表 affinity；旗標讀 state.flags。
+// 不 import features/npcs：他在不在旁邊問條件 npc_near（退路 npc_here）；親密度用核心的 meterOf 讀量表 affinity；旗標讀 state.flags。
 //
 // M4-craft-teach（dev/work/M4-craft-teach.md；CRAFTING 11.2 節；dev/adr/0019 第十九節、P85）：同一個檔的另一條路——向 NPC 學工藝基本功（機械、義體學、醫療）0～2 級。
 //   老師是 npc 內容的選填欄位 tutor { skills, needs?, sink?, where? }；規則 ability_rule.tutor 管哪幾項、最高幾級（不超過 skill_free_max）、每一級的學費與時段、學費乘不乘區倍率。
@@ -66,6 +66,17 @@ const flagOn = (state: GameState, key: string): boolean => {
   return v !== undefined && v !== false
 }
 const condCtx = (k: Pick<Kernel, 'stats' | 'timeRules'>, state: GameState, actor: ActorId) => ({ state, stats: k.stats, timeRules: k.timeRules, actor })
+
+/**
+ * 老師現在在不在旁邊（M6-people；dev/adr/0023 P6、P7）：先問 npc_near（相鄰）→ 'near'；不相鄰但 npc_here（同一處）成立 → 'same'（要站到他旁邊）；
+ * 都不成立 → 'away'（不在這裡）。沒有人註冊 npc_near 就退回 npc_here（成立算 'near'）；兩個都沒有註冊就不限（'near'）。
+ */
+function npcStanding(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, npc: string, actor: ActorId): 'near' | 'same' | 'away' {
+  const kinds = k.conditions.kinds()
+  const test = (kind: string): boolean => k.conditions.test({ kind, npc }, condCtx(k, state, actor))
+  if (kinds.includes('npc_near')) return test('npc_near') ? 'near' : kinds.includes('npc_here') && test('npc_here') ? 'same' : 'away'
+  return kinds.includes('npc_here') ? (test('npc_here') ? 'near' : 'away') : 'near'
+}
 
 /** 這個人最低要幾級才教得動（skill_free_max + 1：預設 5）。 */
 export const teachMin = (k: Pick<Kernel, 'content'>): number => abilityRules(k).skill_free_max + 1
@@ -274,8 +285,8 @@ function plan(k: TrainKernel, state: GameState, o: LessonOpts): Plan {
     else if (!paidAlready && price > 0) { base.price = price; base.pools = pool! }
   } else {
     const npcId = teacherId!
-    const here = k.conditions.kinds().includes('npc_here') ? k.conditions.test({ kind: 'npc_here', npc: npcId }, condCtx(k, state, actor)) : true
-    if (!here) base.problems.push(`${base.fromName}不在這裡：要在他現在所在的地方才能上課。`)
+    const here = npcStanding(k, state, npcId, actor)
+    if (here !== 'near') base.problems.push(here === 'same' ? `${base.fromName}不在旁邊：要站到他旁邊才能上課。` : `${base.fromName}不在這裡：要在他現在所在的地方才能上課。`)
     const viewOf = (pay: TeachPay): TeachPayView => {
       if (pay === 'affinity') {
         const have = k.meters.has(AFFINITY) ? meterOf(k, state, AFFINITY, npcId) : 0
@@ -520,8 +531,8 @@ function planTutor(k: TrainKernel, state: GameState, o: TutorOpts): TutorPlan {
   const unmet = (t.needs ?? []).find((c) => !k.conditions.test(c, condCtx(k, state, who)))
   if (unmet) base.problems.push(`${base.npcName}的課${k.conditions.explain(unmet, condCtx(k, state, who)) ? `：${k.conditions.explain(unmet, condCtx(k, state, who))}才能上。` : `要符合條件「${unmet.kind}」才能上，現在還不符合。`}`)
 
-  const here = k.conditions.kinds().includes('npc_here') ? k.conditions.test({ kind: 'npc_here', npc: o.npc }, condCtx(k, state, who)) : true
-  if (!here) base.problems.push(`${base.npcName}不在這裡：要在他現在所在的地方才能上課。`)
+  const here = npcStanding(k, state, o.npc, who)
+  if (here !== 'near') base.problems.push(here === 'same' ? `${base.npcName}不在旁邊：要站到他旁邊才能上課。` : `${base.npcName}不在這裡：要在他現在所在的地方才能上課。`)
 
   // 進度：同老師、同一級才接著上；上到一半那一項已經到了這一級（別的原因升了）就作廢
   const current = mine.lessons?.[o.skill]

@@ -23,6 +23,7 @@
 
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
+import { installCells } from './cells'
 import { answerCreation as answerLifepath } from './creation'
 import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
@@ -45,11 +46,14 @@ export { AFFINITY_MAX, BUILTIN_TEMPLATES, RELATION_EVENT, TEMPLATE_KIND, ceilOf,
 export type { Gate, GateView, Need, Template } from './templates'
 export { TOPIC_KIND, topicsOf } from './topics'
 export type { Topic } from './topics'
+export { nearBlock, npcNear, npcSame } from './cells'
+export { NO_ACTION_WHY, nearbyPeople } from './nearby'
+export type { NearbyPerson } from './nearby'
 export { npcView } from './view'
 export type { NpcView } from './view'
 export {
   CATEGORY_NAME, CHAT_DONE_NOTE, DEFAULT_INTERACT_RULES, INTERACT_KINDS, INTERACT_RULE_KIND, READ_CATEGORIES, difficulty, factionOf, giftGain, giftLiked, giftTier, hasDeck, interactBlock, interactInput, interactRules, interactions,
-  revealFacts, shieldOf, successChance, tableEffects,
+  revealFacts, shieldOf, successChance, tableEffects, MSG_PREFIX, isFarKind,
 } from './interact'
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'
 export type { DcMod, InteractExtra, InteractKind, InteractRules, InteractionView, NpcActionInput, ReadCategory } from './interact'
@@ -65,7 +69,7 @@ export { compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, me
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
 export {
   ABSENT_CONDITIONS, AFFINITY, AXES, BODIES, BRIDGE_PARAMS, CALL_MAX, DEFAULT_NPC_RULES, GENDERS, GENDER_TAG, KIND_NAME, NPC_KINDS, STAGES, TAG_STATES, TEMP_FLAG, STATE_AWAY,
-  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
+  FIGURE_BANDS, affinityStage, doneToday, hauntMatches, knowFactText, knownFacts, knows, normalizeHaunt, npcEntryProblems, npcOf, npcRules, npcsHere, hauntBlocks, hauntHere, pickBlock, resolveHaunt, whereNow, npcsProblems, parseFact, readNpcs, relationOf, rosterIds, ruleProblems as npcRuleProblems, stageIndex, stateOn, whereIs,
 } from './model'
 export type { DescField, DescPart, GateState, LifeSettingsPatch, Memory, MemoryWhere, NewsItem, RelPending } from './model'
 export type { Axis, BridgeParam, FigureBand, FigureMod, FigureRules, Gender, GenEntry, Haunt, KnownFact, Look, Npc, NpcEntry, NpcKind, NpcRules, NpcsState, PathRow, PoolEntry, Relation, RosterEntry, StageDef, StageView, TagState, Tendencies } from './model'
@@ -441,6 +445,8 @@ export const npcsFeature: Feature = {
 
     registerChanges(k)
     installInteract(k)
+    // M6-people：街上的人站在格子上（回答 k.grid.peopleOn；cells.ts）
+    installCells(k)
     // M6-npc-rel：固定 NPC 的描述、關係標籤、好感度的模板（desc.ts、rel.ts、templates.ts）；話題的掛點在 topics.ts
     installDesc(k)
     installRel(k)

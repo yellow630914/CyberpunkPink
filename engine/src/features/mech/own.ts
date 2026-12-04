@@ -42,6 +42,9 @@ export interface MechUnit {
   broken: string[]
   /** 欠了幾週整備費 */
   upkeep_owed: number
+  /** 器靈訂閱欠了幾週（崑崙的骨架；沒寫是 0；付清歸 0；M6 器靈訂閱，暫定）；spirit_stopped 是玩家把訂閱停掉了（不算欠）。有一個成立，器靈就不說話（招牌 spirit 不生效） */
+  spirit_owed?: number
+  spirit_stopped?: boolean
   /** 取得的總分鐘；整備費從下一個週一起算 */
   since: number
   unique?: boolean
@@ -95,6 +98,8 @@ export function unitProblems(u: unknown): string[] {
   if (!isRecord(u.mounts) || !slotList(u.mounts.weapons) || !slotList(u.mounts.plates) || !slotList(u.mounts.aux)) p.push('mounts 要是 { weapons, plates, aux }，每一格是 id 或 null')
   if (!(Array.isArray(u.broken) && u.broken.every(isText))) p.push('broken 要是武器 id 的陣列')
   if (!(isInt(u.upkeep_owed) && u.upkeep_owed >= 0)) p.push('upkeep_owed 要是 0 以上的整數')
+  if (u.spirit_owed !== undefined && !(isInt(u.spirit_owed) && u.spirit_owed >= 0)) p.push('spirit_owed 要是 0 以上的整數（器靈訂閱欠了幾週）')
+  if (u.spirit_stopped !== undefined && typeof u.spirit_stopped !== 'boolean') p.push('spirit_stopped 要是 true 或 false')
   if (!(isInt(u.since) && u.since >= 0)) p.push('since 要是 0 以上的整數（總分鐘）')
   if (u.unique !== undefined && typeof u.unique !== 'boolean') p.push('unique 要是 true 或 false')
   if (u.echo !== undefined && typeof u.echo !== 'boolean') p.push('echo 要是 true 或 false')
@@ -157,7 +162,7 @@ export function seizedText(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'seized
 type PutChange = Change & { unit: MechUnit; seq?: number }
 type PatchChange = Change & { id: string; patch: Partial<MechUnit> }
 
-const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'unique', 'echo', 'registered', 'retry', 'patched', 'seized']
+const PATCHABLE = ['frame', 'grade', 'core', 'pilot', 'where', 'overhauled', 'durability_now', 'state', 'mounts', 'broken', 'upkeep_owed', 'spirit_owed', 'spirit_stopped', 'unique', 'echo', 'registered', 'retry', 'patched', 'seized']
 
 /** patch 裡寫這個就是把那個欄位拿掉（存檔與變更是 JSON，undefined 會掉，所以寫成 null）。 */
 export const CLEAR = null as unknown as undefined
