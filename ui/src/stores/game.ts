@@ -94,18 +94,8 @@ export const useGame = defineStore('game', () => {
   const tendency = reactive(structuredClone(START_TENDENCY))
   const fame = reactive({ ...START_FAME })
   const sexRecord = reactive(structuredClone(START_SEX))
-  /** 自己的車（ITEMS 第 14 節）：有的話城市地圖可以直接開過去，不要錢。假存檔沒有車。 */
-  // 第四版：假存檔有一台二手街車，上一場被打爛了（機甲整備的「載具」一列可以拖車與修）
-  const vehicles = ref<string[]>(['veh_street:used'])
   const pending = ref<PendingItem[]>([])
   const guides = reactive(structuredClone(START_GUIDES))
-  /**
-   * 被打爛、開不走的載具 id（修車廠的「載具」一列可以拖車與修；機甲已經搬進引擎，不在這裡）。
-   * 載具排 M7（裁決 12）：被打爛的街車是示意的開局，只在示意模式有；非示意的新局是空的。每次開新局重設，讀檔照存檔。
-   */
-  const DEMO_WRECKED = ['veh_street']
-  const wrecked = ref<string[]>(eng.demoMode ? [...DEMO_WRECKED] : [])
-  watch(() => eng.newGameSeq, () => { wrecked.value = eng.demoMode ? [...DEMO_WRECKED] : [] }, { flush: 'sync' })
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
   /** 染色（EQUIPMENT 第 9 節）：背包裡的一疊或穿著的一格染成的主色調與副色調；沒有就是預設的顏色 */
@@ -219,7 +209,7 @@ export const useGame = defineStore('game', () => {
       inventory: inventory.value, equip: { ...equip }, quick: quick.value, coatClosed: coatClosed.value, npcs: { ...npcs }, loc: { ...loc },
       basics: { ...basics }, learned: learned.value, nightLearned: nightLearned.value, params: { ...params }, tendency: { ...tendency },
       fame: { ...fame }, sexRecord: { ...sexRecord },
-      pending: pending.value, guides: { ...guides }, vehicles: vehicles.value, wrecked: wrecked.value,
+      pending: pending.value, guides: { ...guides },
       dyes: { ...dyes },
     })) as SaveShape
   }
@@ -247,9 +237,8 @@ export const useGame = defineStore('game', () => {
     if (d.sexRecord) Object.assign(sexRecord, structuredClone(d.sexRecord))
     if (d.pending) pending.value = structuredClone(d.pending).filter((p) => p.id !== 'p_scoop')
     if (d.guides) Object.assign(guides, structuredClone(d.guides))
-    if (Array.isArray(d.vehicles)) vehicles.value = [...d.vehicles]
+    // d.vehicles 與 d.wrecked 是舊存檔的假載具（自己的車搬進引擎的 ext.vehicles 之後不再存在畫面的 store）：讀到就略過，不搬進引擎
     // d.mech 是舊存檔的假機甲：機甲搬進引擎之後不再存在畫面的 store，讀到就略過
-    if (Array.isArray(d.wrecked)) wrecked.value = [...d.wrecked]
     // d.home 是舊存檔（第 3 版）的家園：家園搬進引擎之後不再存在畫面的 store，讀到就略過
     if (d.dyes) { for (const k of Object.keys(dyes)) delete dyes[k]; Object.assign(dyes, sanitizeDyes(d.dyes)) }
   }
@@ -286,7 +275,7 @@ export const useGame = defineStore('game', () => {
     day, minutes, money, hostility, character, party, inventory, equip, quick, coatClosed, npcs, loc, log,
     timeLabel, weekday, billIn, district, facility, placeLabel, topHostility, carriedWeight, quickCap, coveredSlots,
     advance, addLog, addItem, removeItem, stackOf, equipItem, unequip, itemName,
-    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, vehicles, wrecked, lastBattle, snapshots,
+    basics, learned, nightLearned, params, tendency, fame, sexRecord, pending, guides, lastBattle, snapshots,
     dyes, setDye, setQuick, serialize, hydrate, saveMeta, packed, takeSnapshot, rollback,
   }
 })

@@ -8,6 +8,7 @@ import { GENDER_IDS } from '@engine/src'
 import type { Report } from '@engine/src'
 import { useEngine } from './engine'
 import { GENDER_OPTIONS, logEntryOf, rulesFromUi } from '../lib/engineView'
+import { copyPreset } from '../lib/difficulty'
 
 /** 出身的勢力用 id（DATA 1.1 節）：孤星連是 lonestar */
 const DRAFT = {
@@ -165,11 +166,12 @@ describe('M0-fix-ui：開新局與建角是一件事（審查 S11）；建角的
 
 describe('M0-fix-ui：存檔規則帶進引擎（審查 S4；內容篩選）', () => {
   it('自訂難度的 DC 偏移帶進引擎（−4～+4；超出的由引擎夾住）；預設難度不帶偏移', () => {
-    expect(rulesFromUi({ difficulty: '自訂', customDiff: { dc: 3 } })).toMatchObject({ difficulty: 'custom', dcOffset: 3 })
-    expect(rulesFromUi({ difficulty: '困難', customDiff: { dc: 3 } })).toEqual({ difficulty: 'hard' })
+    const tab = (dc: number) => ({ ...copyPreset('普通'), dc })
+    expect(rulesFromUi({ difficulty: '自訂', customDiff: tab(3) })).toMatchObject({ difficulty: 'custom', dcOffset: 3 })
+    expect(rulesFromUi({ difficulty: '困難', customDiff: tab(3) })).toEqual({ difficulty: 'hard' })
     setActivePinia(createPinia())
     const e = useEngine()
-    e.newGame({ seed: 7, rules: rulesFromUi({ difficulty: '自訂', customDiff: { dc: -9 } }) })
+    e.newGame({ seed: 7, rules: rulesFromUi({ difficulty: '自訂', customDiff: tab(-9) }) })
     expect(e.state.rules).toMatchObject({ difficulty: 'custom', dcOffset: -4 })
   })
 
