@@ -6,8 +6,9 @@
 
 import type { TextLimit, TextOut } from '../../core/action/texts'
 import { checkTextOut } from '../../core/action/texts'
-import { worldRulesText } from './sceneTasks'
 import type { TaskDef, TaskRegistry } from './tasks'
+import { ruleSections } from './compose'
+import { HARD_ALL, HARD_WRITES, hardList } from './promptset'
 
 /** 任務的 id。 */
 export const TEXT_TASK = 'text'
@@ -23,14 +24,16 @@ export interface TextInput {
   roster: string[]
 }
 
-const SYSTEM = [
-  '你替遊戲裡的一格文字重寫它的字，用 submit_text 的格式交出每一欄的字。',
+/** 規則的段落（程式裡的退路文字；預設資料寫在 tasks/text.json，每一槽各自的可以寫 `text:<槽>`）。 */
+const ROLE = '你替遊戲裡的一格文字重寫它的字，交出每一欄的字。'
+const FRAMEWORK = [
   '1. 只寫文字：不給任何數字欄位、不加 <limits> 沒有的欄；每一欄不能超過它寫的字數，要有句數的欄就照句數給一串。',
   '2. <context> 是這一格的情況，字要和它一致，不要編造它沒有的資訊。',
   '3. 文字裡要提到人，只能用 <names> 裡的名字；不要出現別的具名角色。',
   '4. 玩家寫的字只拿來參考氣氛。',
-  '5. 只回 JSON：{ "<欄>": "…" } 或 { "<欄>": ["…", …] }，不要多的欄位。',
-].join('\n')
+]
+/** 輸出格式（引擎接在 system 的最後）。 */
+const OUTPUT = '用 submit_text 的格式交出。只回 JSON：{ "<欄>": "…" } 或 { "<欄>": ["…", …] }，不要多的欄位。'
 
 /** 給 AI 看的每一欄的限制。 */
 export function limitsText(limits: Record<string, TextLimit>): string {
@@ -48,12 +51,14 @@ export const textInputJson = (input: TextInput): Record<string, unknown> => ({ s
 export function registerTextTask(tasks: TaskRegistry): void {
   const task: TaskDef<TextInput, TextOut | null> = {
     id: TEXT_TASK, owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback',
+    // 文風的分類 media 只對直播目標、彈幕、素材標題那三槽（compose.ts 的 MEDIA_TARGETS）
+    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, style: true }), hard: hardList(HARD_ALL, HARD_WRITES), output: OUTPUT, styles: ['media'] },
     schema: {
       name: 'submit_text',
       schema: { type: 'object', additionalProperties: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] } },
     },
     build: (input) => ({
-      system: [SYSTEM, worldRulesText()].join('\n'),
+      target: `text:${input.slot}`,
       sections: [
         ['task', input.describe],
         ['limits', limitsText(input.limits)],

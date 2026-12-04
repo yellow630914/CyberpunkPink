@@ -1,0 +1,206 @@
+// L7 外殼：一局遊戲的提示詞（Game.prompts；dev/work/M7-core-prompts.md）。
+//
+// 它是 runTask 的組裝環境（TaskEnv.prompts）：kernel 與狀態、預設資料、目前的提示詞組。另外給 AI 工坊（studio/prompts，第 23、24 張）用的：
+// - use：換提示詞組（照原樣用，清理只清結構；notes 是提醒）。提示詞組有 image 那一塊時一起交給生圖（GameImages.setPrompts）
+// - defaultsAt：某一版的預設（三方比較）
+// - vars：變數字典與現在的值
+// - preview：組一份請求但不送（逐塊的來源、快取斷點、世界書每一條的狀態）
+// - trial：真的跑一次這個任務，不套用、不寫存檔（結果照樣經過驗證與夾值）
+// - recent：最近五樓的鏈裡每個 AI 步驟的輸入（只在記憶體）
+
+import type { GameState } from '../../core/types'
+import type { Kernel } from '../../core/kernel'
+import type { AiRequest } from './provider'
+import type { AiSettings } from './settings'
+import { paramsFor } from './settings'
+import type { ChainRun } from './chain'
+import type { ComposeEnv, ComposedPrompt } from './compose'
+import { COMPOSE_VARS } from './vars'
+import { userText } from './compose'
+import type { HardId, PromptDefaults, Promptset, SwitchableHardId } from './promptset'
+import { PROMPT_VERSION_PATTERN, hardOff, sanitizePromptDefaults, sanitizePromptset } from './promptset'
+import type { TaskEnv, TaskOutcome, TaskRegistry } from './tasks'
+import { composeTask, runTask } from './tasks'
+import { isRecord } from '../../core/util/sanitize'
+
+/** 試跑能用的輸入留最近幾樓（PROMPTS 2.8 節）。 */
+export const RECENT_FLOORS = 5
+/** 最多留幾條鏈（同一樓可以有很多條沒有正文的鏈：移動、交易）。 */
+export const RECENT_RUNS_MAX = 100
+
+export interface GamePromptsEnv {
+  readonly k: Kernel
+  readonly state: GameState
+  readonly tasks: TaskRegistry
+  readonly taskEnv: TaskEnv
+  settings(): AiSettings
+  /** 最近的鏈（舊的在前） */
+  runs(): readonly ChainRun[]
+  /** 提示詞組有 image 那一塊時交給生圖 */
+  onImage?(raw: unknown): void
+}
+
+/** 最近一樓裡一個 AI 步驟的輸入。 */
+export interface RecentInput {
+  chain: string
+  /** 任務鏈的模板（free_action……） */
+  template: string
+  floor: number
+  step: string
+  task: string
+  input: unknown
+  adult: boolean
+}
+
+/** 變數字典的一列（PROMPTS 2.9 節）。 */
+export interface PromptVarRow {
+  id: string
+  name: string
+  /** core（登錄表的 owner）或 compose（組裝給的） */
+  owner: string
+  value: string
+  example?: string
+  volatile?: boolean
+}
+
+/** 預覽的結果（AI 工坊逐塊顯示）。 */
+export interface PromptPreview {
+  task: string
+  target: string
+  adult: boolean
+  /** 會送出去的請求（第 0 次；不送） */
+  request: AiRequest
+  composed: ComposedPrompt
+  /** 送了的硬規則與這一組關掉的 */
+  hard: { sent: HardId[]; off: SwitchableHardId[] }
+}
+
+export interface PromptRunOpts {
+  /** 走成人路由（任務自己寫了 adult 的一定走） */
+  adult?: boolean
+  /** 用這一組提示詞（還沒存的、或另一組）；null 是全部照預設；沒寫用目前的 */
+  promptset?: unknown
+  /** 預覽：這一次的 <previous_error> */
+  previousError?: string[]
+}
+
+export class GamePrompts implements ComposeEnv {
+  readonly defaults: PromptDefaults
+  /** 舊版的預設（三方比較用；不含目前這一版） */
+  readonly history: readonly PromptDefaults[]
+  private set: Promptset | null = null
+  /** 最近一次 use 清理時的提醒 */
+  notes: string[] = []
+
+  constructor(private env: GamePromptsEnv, o: { defaults?: unknown; history?: unknown; promptset?: unknown } = {}) {
+    this.defaults = sanitizePromptDefaults(o.defaults)
+    this.history = (Array.isArray(o.history) ? o.history : []).filter(isRecord).map(sanitizePromptDefaults).filter((d) => d.version !== this.defaults.version)
+    if (o.promptset !== undefined && o.promptset !== null) this.use(o.promptset)
+  }
+
+  get k(): Kernel {
+    return this.env.k
+  }
+
+  get state(): GameState {
+    return this.env.state
+  }
+
+  /** 目前用的提示詞組；null 是全部照預設。 */
+  get promptset(): Promptset | null {
+    return this.set
+  }
+
+  /**
+   * 換提示詞組（null 回到全部照預設）。**照原樣用**：只清結構，回傳清理時的提醒（例：hard.H5 不收），不擋、不換回預設。
+   * 有 image 那一塊時一起交給生圖。
+   */
+  use(raw: unknown): string[] {
+    if (raw === null || raw === undefined) {
+      this.set = null
+      this.notes = []
+      return []
+    }
+    const { set, notes } = sanitizePromptset(raw)
+    this.set = set
+    this.notes = notes
+    if (set.image !== undefined) this.env.onImage?.(set.image)
+    return [...notes]
+  }
+
+  /** 某一版的預設（`0.1.0` 或 `defaults@0.1.0`）；找不到是 null。 */
+  defaultsAt(version: string): PromptDefaults | null {
+    const v = version.startsWith('defaults@') ? version.slice('defaults@'.length) : version
+    if (!PROMPT_VERSION_PATTERN.test(v)) return null
+    if (v === this.defaults.version) return this.defaults
+    return this.history.find((d) => d.version === v) ?? null
+  }
+
+  /** 變數字典：登錄表的（現在的值照目前的狀態）與組裝給的（city、currency、language 照提示詞組與預設；hard_rules、limits、style 每一份請求不同，值是空的）。 */
+  vars(): PromptVarRow[] {
+    const values = this.k.prompts.vars.values(this.state)
+    const rows: PromptVarRow[] = this.k.prompts.vars.list().map((d) => ({
+      id: d.id, name: d.name, owner: d.owner, value: values[d.id] ?? '', ...(d.example ? { example: d.example } : {}), ...(d.volatile ? { volatile: true } : {}),
+    }))
+    const fixed: Record<string, string> = {
+      city: this.set?.vars.city ?? this.defaults.vars.city ?? '', currency: this.set?.vars.currency ?? this.defaults.vars.currency ?? '',
+      language: this.set?.vars.language ?? this.defaults.vars.language ?? '',
+    }
+    for (const v of COMPOSE_VARS) if (!rows.some((r) => r.id === v.id)) rows.push({ id: v.id, name: v.name, owner: 'compose', value: fixed[v.id] ?? '', ...(v.example ? { example: v.example } : {}) })
+    return rows
+  }
+
+  private envFor(promptset: unknown): ComposeEnv {
+    if (promptset === undefined) return this
+    const set = promptset === null ? null : sanitizePromptset(promptset).set
+    const self = this
+    return { get k() { return self.k }, get state() { return self.state }, defaults: this.defaults, promptset: set }
+  }
+
+  private task(id: string) {
+    const def = this.env.tasks.get(id)
+    if (!def) throw new Error(`沒有 ${id} 這個 AI 任務`)
+    return def
+  }
+
+  /** 組一份請求但不送（AI 工坊的預覽；世界書也列沒送的條目）。build 丟錯照樣丟出（輸入不合這個任務）。 */
+  preview(taskId: string, input: unknown, o: PromptRunOpts = {}): PromptPreview {
+    const def = this.task(taskId)
+    const settings = this.env.settings()
+    const adult = def.adult === true || o.adult === true
+    const env = this.envFor(o.promptset)
+    const composed = composeTask(env, def, input, { settings, ...(adult ? { adult: true } : {}) }, { explain: true })
+    const params = paramsFor(settings, def.id)
+    const request: AiRequest = {
+      task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts } : {}),
+      messages: [{ role: 'user', content: userText(composed, o.previousError ?? []) }],
+      ...(def.schema ? { schema: def.schema } : {}), ...(adult ? { adult: true } : {}), ...(params ? { params: { ...params } } : {}),
+      meta: { chain: 'preview', attempt: 0 },
+    }
+    return { task: def.id, target: composed.target, adult, request, composed, hard: { sent: composed.hard, off: hardOff(env.promptset) } }
+  }
+
+  /**
+   * 試跑（PROMPTS 2.8 節）：用現在（或給的）提示詞跑這個任務一次。照樣經過驗證、夾值、自動重試與退路；**不套用、不寫存檔**。
+   * 請求的 meta.chain 是 trial（用量統計另外標「試跑」）。
+   */
+  trial(taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal } = {}): Promise<TaskOutcome> {
+    const def = this.task(taskId)
+    const adult = def.adult === true || o.adult === true
+    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset) }, def, input, { settings: this.env.settings(), chain: 'trial', step: def.id, ...(adult ? { adult: true } : {}) }, {
+      ...(o.signal ? { signal: o.signal } : {}),
+    })
+  }
+
+  /** 最近五樓的鏈裡每個 AI 步驟的輸入（新的在前；只在記憶體，讀檔之後就沒了）。給 task 只列那個任務的。 */
+  recent(task?: string): RecentInput[] {
+    const out: RecentInput[] = []
+    for (const run of [...this.env.runs()].reverse()) {
+      for (const s of [...run.stepInputs()].reverse()) {
+        if (task && s.task !== task) continue
+        out.push({ chain: run.id, template: run.template.chain, floor: run.floor, step: s.step, task: s.task, input: s.input, adult: s.adult })
+      }
+    }
+    return out
+  }
+}

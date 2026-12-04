@@ -8,6 +8,10 @@ import type { AiErrorKind, AiRequest, Limiter, Provider, TokenUsage } from './pr
 import { AiError } from './provider'
 import type { AiSettings, ProviderHub } from './settings'
 import { paramsFor, retriesFor } from './settings'
+import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
+import { composePrompt, renderSections, userText } from './compose'
+import { DEFAULT_CLEAN_TAGS } from './promptset'
+import { effectiveRegex, processProse } from './regex'
 
 /** 逾時：閒置 3 分鐘（收到文字、思考或工具呼叫就重設）。所有任務一致（AI_TASKS 2.6 節）。 */
 export const IDLE_TIMEOUT_MS = 180_000
@@ -20,11 +24,27 @@ export interface TaskCtx {
   adult?: boolean
 }
 
+/**
+ * build 交出的這一次（dev/work/M7-core-prompts.md）。有宣告 TaskDef.prompt 的任務：規則由組裝照段落 id 取（提示詞組 → 預設資料 → 程式），
+ * build 只給變動後段與這一次的條件、變數；system 不寫（寫了也不用）。沒有宣告的任務（測試與暫時的任務）照舊給 system。
+ */
 export interface TaskPrompt {
-  /** 固定前段（規則）。提示詞的內容在 PROMPTS，之後從資料載入 */
-  system: string
+  /** 沒有宣告 prompt 的任務才用：固定前段（規則） */
+  system?: string
   /** 請求的每一段：[標籤, 內容]，照順序排成 <標籤>…</標籤> */
   sections: Array<[tag: string, body: string]>
+  /** 這一次成立的條件：段落寫了 when 的，在這裡有才送；寫了 unless 的，在這裡有就不送 */
+  on?: string[]
+  /** 這一次的變數（`{{名字}}`；蓋過登錄表與組裝給的） */
+  vars?: Record<string, string>
+  /** 提示詞組與預設資料裡的鍵：文字槽、判讀是 `text:<槽>`、`intent:<id>`；沒寫就是任務的 id */
+  target?: string
+  /** 世界書比對關鍵字用的文字；沒寫用 sections 的全文 */
+  scan?: string
+  /** 這一次的段落覆寫（段落 id → 文字；生圖的 ImagePrompts.rules）：排在提示詞組的差異之後、預設資料之前。hard 的槽位不收 */
+  rules?: Record<string, string>
+  /** 換掉這一次的輸出格式那一句（引擎的文字；例：relate 的場景收尾多寫一段格式） */
+  output?: string
 }
 
 export type TaskCheck<O> =
@@ -48,6 +68,11 @@ export interface TaskDef<I = unknown, O = unknown> {
   retries?: number
   /** 永遠走成人路由（PROMPTS 7.2 節：scene_gate、scene_turn、scene_talk、sex_record、sink、tendency）；不寫就看這一步所在的鏈（TaskCtx.adult） */
   adult?: boolean
+  /**
+   * 提示詞的宣告（M7-core-prompts）：規則的段落 id 與程式裡的退路文字、硬規則與文風的槽位、適用的硬規則、輸出格式。
+   * 組裝（compose.ts）照它把提示詞組、預設資料接起來；沒寫的任務照舊用 build 的 system（後面接 H5 那一句）
+   */
+  prompt?: TaskPromptSpec
   build(input: I, ctx: TaskCtx): TaskPrompt
   /** 驗證與夾值。raw 是解析過的 JSON（output 是 json）或整段文字。errors 引用欄位的路徑，重試時原樣帶回去 */
   check(raw: unknown, input: I, ctx: TaskCtx): TaskCheck<O>
@@ -119,6 +144,11 @@ export interface TaskEnv {
    * signal 取消時要丟 AiError('cancel')
    */
   sleep?(ms: number, signal?: AbortSignal): Promise<void>
+  /**
+   * 提示詞的組裝環境（M7-core-prompts）：kernel 與狀態（變數、世界書、內容界線）、預設資料、目前的提示詞組。Game 給它的 GamePrompts；
+   * 沒給（測試直接 runTask）就是只有程式裡的退路文字
+   */
+  prompts?: ComposeEnv
 }
 
 export interface RunTaskOpts {
@@ -134,11 +164,17 @@ export interface RunTaskOpts {
   softFail?: boolean
 }
 
-export function renderPrompt(prompt: TaskPrompt, previousError: string[] = []): string {
-  const parts = prompt.sections.map(([tag, body]) => `<${tag}>\n${body}\n</${tag}>`)
-  // 只帶錯誤，不帶上一次的整份輸出，避免 AI 照抄（AI_TASKS 5.3 節）
-  if (previousError.length) parts.push(`<previous_error>\n${previousError.join('\n')}\n</previous_error>`)
-  return parts.join('\n\n')
+/** user 那一則（不經組裝：只有 build 的各段）。只帶錯誤，不帶上一次的整份輸出，避免 AI 照抄（AI_TASKS 5.3 節）。 */
+export function renderPrompt(prompt: Pick<TaskPrompt, 'sections'>, previousError: string[] = []): string {
+  return renderSections(prompt.sections, previousError)
+}
+
+/**
+ * 組一個任務這一次的請求（不送出）：build 之後照 compose.ts 接上提示詞組與預設資料。runTask 與 AI 工坊的預覽、試跑共用。
+ */
+export function composeTask<I>(env: ComposeEnv | undefined, def: TaskDef<I, unknown>, input: I, ctx: TaskCtx, o: { explain?: boolean } = {}): ComposedPrompt {
+  const adult = def.adult === true || ctx.adult === true
+  return composePrompt(env, def, def.build(input, adult ? { ...ctx, adult: true } : ctx), { adult, ...(o.explain ? { explain: true } : {}) })
 }
 
 /** 從回應裡取出 JSON：去掉程式碼框，取第一個 { 到最後一個 }。 */
@@ -255,7 +291,8 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   const sleep = env.sleep ?? realSleep
 
   out.model = modelOf(primary)
-  const prompt = def.build(input, ctx)
+  const composed = composePrompt(env.prompts, def, def.build(input, ctx), { adult })
+  env.probe.emit('shell/ai/tasks', 'task.compose', () => ({ task: def.id, target: composed.target, hard: composed.hard, lore: composed.lore.map((h) => ({ id: h.id, status: h.status })), blocks: composed.blocks.map((b) => b.id) }))
   const maxAttempts = 1 + (def.retries ?? retriesFor(ctx.settings, def.id))
   const params = paramsFor(ctx.settings, def.id)
   let previousError = [...(opts.previousError ?? [])]
@@ -283,9 +320,10 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         return out
       }
     }
-    const user = renderPrompt(prompt, previousError)
+    const user = userText(composed, previousError)
     const req: AiRequest = {
-      task: def.id, system: prompt.system, messages: [{ role: 'user', content: user }],
+      task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts.map((p) => ({ ...p })) } : {}),
+      messages: [{ role: 'user', content: user }],
       ...(def.schema ? { schema: def.schema } : {}), ...(ctx.adult ? { adult: true } : {}),
       ...(params ? { params: { ...params } } : {}),
       meta: { chain: ctx.chain, step: ctx.step, attempt: n },
@@ -308,7 +346,11 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         log.refusal = res.refusal ?? {}
         throw new AiError('refusal', res.refusal?.category ? `服務商拒絕了這次請求（${res.refusal.category}）` : '服務商拒絕了這次請求')
       }
-      const raw = def.output === 'json' ? parseJsonLoose(res.text) : res.text
+      // 寫正文：存檔前的正文正則與輸出清理（regex.ts；<covered> 先取出、處理完接回去）
+      const text = composed.prose && def.output === 'text'
+        ? processProse(res.text, def.id, effectiveRegex(env.prompts?.promptset?.regex), env.prompts?.promptset?.clean ?? env.prompts?.defaults?.clean ?? DEFAULT_CLEAN_TAGS)
+        : res.text
+      const raw = def.output === 'json' ? parseJsonLoose(text) : text
       const checked = def.check(raw, input, ctx)
       if (!checked.ok) throw new AiError('validation', '驗證不過', checked.errors)
       out.attempts.push(log)

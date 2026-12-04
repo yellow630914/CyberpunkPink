@@ -101,10 +101,24 @@ export interface ChainDef {
   apply(ctx: ChainCtx): ReportDraft
 }
 
+/**
+ * 一個 AI 步驟這一次收到的輸入（PROMPTS 2.8 節「任務鏈的每一步要存這個任務的輸入」；M7-core-prompts）：組裝提示詞用的那一份資料，不是組好的文字，
+ * 試跑才能用現在的提示詞重組。**只存在記憶體，不進存檔**（StepRecord 不帶它）；輸入裡的狀態是這條鏈開始時的複本，之後套用也不會變。唯讀。
+ */
+export interface StepInput {
+  step: string
+  task: string
+  input: unknown
+  /** 這一步走成人路由 */
+  adult: boolean
+}
+
 export interface ChainEnv {
   k: Kernel
   tasks: TaskRegistry
   taskEnv: TaskEnv
+  /** 每建一條鏈就告訴外面（Game 留最近五樓的鏈，給 AI 工坊的試跑讀輸入；M7-core-prompts） */
+  track?(run: ChainRun): void
   /**
    * 套用時怎麼提交（回合流程加上報告帶的 launch，整件事是一次提交）。Game 給；沒給的話直接 commitTurn（沒有 launch 的處理）。
    * 提交不成立（含 launch 開不成丟 ActionBlocked）時狀態完全不動，這條鏈停下來。
@@ -196,12 +210,39 @@ export class ChainRun {
   private ctx: ChainCtx
   private abort = new AbortController()
   private retryNotes: Record<string, string[]> = {}
+  /** 這條鏈開始時的樓層（最近五樓用） */
+  readonly floor: number
+  /** 每一個 AI 步驟最近一次的輸入（只在記憶體；StepInput） */
+  private inputs = new Map<string, StepInput>()
+  /** 輸入裡的狀態的複本：一條鏈只複製一次（鏈開始時的狀態套用之前不會變） */
+  private stateCopy?: GameState
 
   constructor(private env: ChainEnv, readonly def: ChainDef, state: GameState, input: unknown, settings: AiSettings) {
     this.id = `c${state.seq.chain + 1}`
+    this.floor = state.seq.floor
     this.template = withPolish(def, settings, env.tasks)
     this.steps = this.template.steps.map((s) => ({ id: s.id, kind: s.kind, ...(s.task ? { task: s.task } : {}), status: 'waiting' as StepStatus, marks: [] }))
     this.ctx = { k: env.k, state, settings, input: clone(input), draft: {}, rerolls: {}, chainId: this.id, records: Object.fromEntries(this.steps.map((s) => [s.id, s])) }
+    env.track?.(this)
+  }
+
+  /** 每一個跑過 AI 的步驟最近一次的輸入（照步驟的順序；唯讀）。 */
+  stepInputs(): StepInput[] {
+    return this.steps.flatMap((s) => (this.inputs.has(s.id) ? [this.inputs.get(s.id)!] : []))
+  }
+
+  /** 存一步的輸入：最外層的值是這條鏈的狀態的，換成同一份複本；其他的深拷貝。 */
+  private remember(step: string, task: string, input: unknown, adult: boolean): void {
+    const snap = (v: unknown): unknown => (v === this.ctx.state ? (this.stateCopy ??= clone(this.ctx.state)) : clone(v))
+    try {
+      const copy = input !== null && typeof input === 'object' && !Array.isArray(input)
+        ? Object.fromEntries(Object.entries(input as Record<string, unknown>).map(([k, v]) => [k, snap(v)]))
+        : snap(input)
+      this.inputs.set(step, { step, task, input: copy, adult })
+    } catch {
+      // 複製不了的輸入（照理不會有）不存：試跑只剩樣本，鏈照跑
+      this.inputs.delete(step)
+    }
   }
 
   get draft(): Readonly<Record<string, unknown>> {
@@ -307,7 +348,9 @@ export class ChainRun {
       if (!def) throw new Error(`任務鏈 ${this.template.chain}：沒有 ${t.task} 這個 AI 任務`)
       const enabled = this.def.aiEnabled?.(t, this.ctx) ?? true
       const adult = this.def.adult?.(this.ctx, t) ?? false
-      const outcome = await runTask(this.env.taskEnv, def, this.def.aiInput(t, this.ctx), { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
+      const input = this.def.aiInput(t, this.ctx)
+      this.remember(s.id, def.id, input, adult || def.adult === true)
+      const outcome = await runTask(this.env.taskEnv, def, input, { settings: this.ctx.settings, chain: this.id, step: s.id, ...(adult ? { adult: true } : {}) }, {
         signal: this.abort.signal, forceFallback: !enabled || !!s.byRules, previousError: this.retryNotes[s.id], softFail: this.def.softFail?.(t, this.ctx) ?? false,
       })
       delete this.retryNotes[s.id]

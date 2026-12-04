@@ -60,6 +60,8 @@ import type { AiSettings } from './ai/settings'
 import { ProviderHub, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv } from './ai/tasks'
 import { IDLE_TIMEOUT_MS, TaskRegistry, runTask } from './ai/tasks'
+import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
+import { registerBuiltinVars } from './ai/vars'
 import type { SaveMeta } from './save'
 import { SAVE_VERSION, packSave, saveMeta, snapshotText, unpackSave } from './save'
 import { UndoStack } from './undo'
@@ -114,6 +116,15 @@ export interface GameOptions {
    * 沒給用程式裡的 DEFAULT_IMAGE_PROMPTS。和玩家的提示詞組走同一套清理（sanitizeImageDefaults；年齡段只收 18 以上的段）
    */
   imageDefaults?: unknown
+  /**
+   * 提示詞的預設（M7-core-prompts；dev/adr/0024 D4）：介面把 engine/data/prompts 的 PROMPT_DEFAULTS 傳進來（格式見那裡的 README；引擎不 import engine/data）。
+   * 沒給：每個任務照程式裡的退路文字送（M7-prompt-data 之前的樣子）
+   */
+  promptDefaults?: unknown
+  /** 舊版的預設（engine/data/prompts 的 PROMPT_HISTORY）：三方比較用（Game.prompts.defaultsAt） */
+  promptHistory?: unknown
+  /** 玩家目前用的提示詞組（cpp-promptset；存在瀏覽器）。照原樣用，只清結構；之後用 Game.prompts.use 換 */
+  promptset?: unknown
 }
 
 /**
@@ -248,6 +259,10 @@ export class Game {
   readonly undo = new UndoStack()
   /** 生圖（M7-image-core）：佇列、版本、自動觸發。佇列與版本不進 GameState、不進存檔、不改遊戲狀態 */
   readonly images: GameImages
+  /** 提示詞（M7-core-prompts）：預設、目前的提示詞組、預覽、試跑、最近的輸入。不進存檔 */
+  readonly prompts: GamePrompts
+  /** 最近五樓的任務鏈（舊的在前；試跑讀它們的輸入）。讀檔、開新局、回退時清掉 */
+  private runs: ChainRun[] = []
   /** 遊戲狀態。這個物件本身不會換掉（讀檔與回退是把內容換掉），外面可以一直拿著 */
   readonly state: GameState
   settings: AiSettings
@@ -298,6 +313,7 @@ export class Game {
       get k() { return game.k },
       get tasks() { return game.tasks },
       taskEnv: this.taskEnv, commit: (draft) => this.commitWithLaunch(draft, true),
+      track: (run) => this.trackRun(run),
     }
     this.textFiller = new TextFiller({
       get k() { return game.k },
@@ -324,6 +340,13 @@ export class Game {
       ...(opts.imageSources ? { sources: opts.imageSources } : {}), ...(opts.imageSettings !== undefined ? { settings: opts.imageSettings } : {}),
       ...(opts.imagePrompts !== undefined ? { prompts: opts.imagePrompts } : {}), ...(opts.imageDefaults !== undefined ? { defaults: opts.imageDefaults } : {}),
     })
+    this.prompts = new GamePrompts({
+      get k() { return game.k },
+      get state() { return game.state },
+      get tasks() { return game.tasks },
+      taskEnv: this.taskEnv, settings: () => this.settings, runs: () => this.runs, onImage: (raw) => this.images.setPrompts(raw),
+    }, { defaults: opts.promptDefaults, history: opts.promptHistory, promptset: opts.promptset })
+    this.taskEnv.prompts = this.prompts
     this.chains.register(freeActionChain())
     this.chains.register(adultActionChain())
     this.chains.register(sceneRoundChain())
@@ -339,6 +362,8 @@ export class Game {
     k.strict = this.strictMode
     // 變更 snapshot.take 存快照用的序列化函式：外殼注入，內容就是戰鬥開打前存快照的那一份文字（dev/adr/0016 第二節）
     k.serialize = snapshotText
+    // 提示詞的變數：外殼內建的幾個（主角、日期、時刻、時段、所在地；M7-core-prompts）
+    registerBuiltinVars(k)
     const tasks = new TaskRegistry(this.probe)
     registerFreeActionTasks(k, tasks)
     registerSceneTasks(k, tasks)
@@ -465,6 +490,7 @@ export class Game {
       }
     }
     this.last?.run.cancel()
+    this.runs = []
     this.textFiller.drop()
     replaceInPlace(this.state, fresh)
     this.undo.clear()
@@ -1290,8 +1316,15 @@ export class Game {
   }
 
   /** 換進一份新的狀態（讀檔、換包）：進行中的鏈取消、背景的字丟掉、回退清空、通知畫面。 */
+  /** 記下一條新的鏈；只留最近 RECENT_FLOORS 樓、最多 RECENT_RUNS_MAX 條。 */
+  private trackRun(run: ChainRun): void {
+    const floor = this.state?.seq.floor ?? 0
+    this.runs = [...this.runs.filter((r) => r !== run && r.floor > floor - RECENT_FLOORS), run].slice(-RECENT_RUNS_MAX)
+  }
+
   private swapIn(next: GameState, reports: Report[]): void {
     this.last?.run.cancel()
+    this.runs = []
     this.textFiller.drop()
     replaceInPlace(this.state, next)
     this.undo.clear()
@@ -1324,6 +1357,7 @@ export class Game {
     const res = this.restoreFrom(this.state, raw, opts.summary, keepSnapshots, opts.fresh === true, opts.reason)
     if (typeof res === 'string') return res
     this.last?.run.cancel()
+    this.runs = []
     this.textFiller.drop()
     replaceInPlace(this.state, res.next)
     this.undo.clear()

@@ -5,6 +5,7 @@ import type { ActionKernel } from './action/action'
 import { ActivityRegistry } from './action/activity'
 import { IntentRegistry } from './action/intents'
 import { TextRegistry } from './action/texts'
+import { PromptVarRegistry } from './action/promptVars'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
 import { unitTracks } from './battle/field'
@@ -31,6 +32,11 @@ export interface Kernel extends ActionKernel {
   intents: IntentRegistry
   /** 文字槽的登錄表：狀態裡程式寫的一段字，可以在背景被 AI 換成它寫的（報告的 texts 代辦；外殼執行；dev/adr/0020 第十一節） */
   texts: TextRegistry
+  /**
+   * 提示詞的登錄表（dev/adr/0024 D4；M7-core-prompts）：vars 是變數字典裡「從遊戲狀態算得出來」的那幾個（PROMPTS 2.9 節）。
+   * 外殼在 Game.useKernel 登記內建的（主角、日期、時刻、時段、所在地）；功能可以加自己的
+   */
+  prompts: { vars: PromptVarRegistry }
   /** 已經裝上的功能的 id */
   features: string[]
   /** 還沒跑第二段的功能 */
@@ -73,7 +79,7 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
   const activity = new ActivityRegistry(base.probe)
   registerCoreActivities(activity)
-  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
+  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe) }, features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
   for (const f of features) installFeature(k, f)
   return k
 }

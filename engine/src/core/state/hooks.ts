@@ -120,6 +120,53 @@ export interface HookMap {
    * facts 標了 adult 的（性別、私處、器官）只在成人路由而且「身體的私密描寫」開著時才用，其餘情況外殼合併時就拿掉。
    */
   'image.subject': [{ state: GameState; subject: ImageSubjectRef }, ImageSubjectPart | ImageSubjectPart[] | void]
+  /**
+   * 組一份 AI 請求時問「這一次要帶哪些世界書條目」（PROMPTS 第 9 節、3.1 節第 4、6、10 項；dev/work/M7-core-prompts.md）。
+   * 世界書的功能（features/lore，M7-lore）回答：每一筆是一個條目在這一份請求裡的狀態。外殼（shell/ai/compose.ts）只送狀態是
+   * constant（常駐：system 第 4 項；adult 的放第 6 項，只在成人路由）與 triggered（觸發：messages 的 <worldbook>）的，其餘只給 AI 工坊的預覽看。
+   * 預算、比對、內容篩選、gate、成人與否由回答的功能自己算（budget 是字數上限）；外殼不重算，只在一般路由把標了 adult 的拿掉。
+   * 處理函式只讀，不改狀態；同一份輸入要得到同一個答案（試跑與預覽才對得上）。沒有人回答就是沒有世界書。
+   */
+  'ai.lore': [LoreQuery, LoreHit[] | void]
+}
+
+/** 世界書條目在一份請求裡的狀態（PROMPTS 2.3 節「世界書：每一條的狀態」；M7-lore 照這張表回答）。 */
+export const LORE_STATUSES = ['constant', 'triggered', 'idle', 'off', 'adult', 'filtered', 'gated', 'over_budget'] as const
+export type LoreStatus = (typeof LORE_STATUSES)[number]
+/** 會送出去的兩種狀態：常駐、觸發。 */
+export const LORE_SENT: readonly LoreStatus[] = ['constant', 'triggered']
+
+/** 掛點 ai.lore 問的事。 */
+export interface LoreQuery {
+  state: GameState
+  /** 任務的 id（narrate、judge……） */
+  task: string
+  /** 提示詞組裡的鍵：通常等於 task；文字槽與判讀是 `text:<槽>`、`intent:<id>` */
+  target: string
+  /** 這一份請求走成人路由 */
+  adult: boolean
+  /** 比對關鍵字用的文字（這一份請求變動後段的全文，或任務自己給的） */
+  scan: string
+  /** 這個任務的字數預算（PROMPTS 9.6；預設 12,000） */
+  budget: number
+  /** 提示詞組的 lore 那一塊（玩家的覆寫與新增；格式由世界書的功能定，外殼原樣轉交） */
+  overrides?: unknown
+  /** 這個任務在提示詞組裡的世界書設定（13.2 的 lore：注入方式、比對的欄位；格式由世界書的功能定） */
+  taskLore?: unknown
+  /** AI 工坊的預覽：沒送出去的條目也列出來（狀態寫明為什麼沒送）。平常送請求時是 false，可以只回會送的 */
+  explain: boolean
+}
+
+/** 掛點 ai.lore 的一筆回答。 */
+export interface LoreHit {
+  id: string
+  /** 給玩家看的名字（預覽、任務鏈列） */
+  name: string
+  /** 條目的內容（散文；會送的那幾筆才需要有字） */
+  text: string
+  status: LoreStatus
+  /** 成人的條目：只在成人路由送（常駐的放 system 第 6 項） */
+  adult?: boolean
 }
 
 /** 掛點 action.target 問的事（dev/adr/0023 P6）。 */

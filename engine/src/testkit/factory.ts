@@ -113,6 +113,10 @@ export interface GameSetup extends StateOverrides {
   /** 假的服務商：給設定就建一個；給 true 用自動模式 */
   fake?: FakeProviderOpts | true | Provider
   idleTimeoutMs?: number
+  /** 提示詞的預設（GameOptions.promptDefaults；M7-core-prompts）。沒給就是程式裡的退路文字 */
+  promptDefaults?: unknown
+  /** 玩家的提示詞組（GameOptions.promptset） */
+  promptset?: unknown
 }
 
 export interface TestGame {
@@ -133,6 +137,7 @@ export function makeGame(o: GameSetup = {}): TestGame {
     features: o.features, content: o.content, ...(o.packs ? { packs: o.packs } : {}), strict: true,
     ai: o.ai ?? { ai: provider ? 1 : 0 }, fakeProvider: provider,
     now: () => (tick += 10), idleTimeoutMs: o.idleTimeoutMs ?? 200,
+    ...(o.promptDefaults !== undefined ? { promptDefaults: o.promptDefaults } : {}), ...(o.promptset !== undefined ? { promptset: o.promptset } : {}),
   })
   game.newGame({ seed: o.seed ?? TEST_SEED, rules: o.patch?.rules })
   // 工廠的狀態直接放進去（測試的起點不是一個「行動」）；之後的每一個變化都經過提交報告

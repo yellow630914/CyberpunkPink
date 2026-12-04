@@ -1,14 +1,19 @@
 // L7 外殼：生圖的兩個 AI 任務（PROMPTS 10.3 節、AI_TASKS 4.6 節；dev/work/M7-image-core.md 第 3 項）。
 // image_prompt（預處理）：人物資料 → 這個人物的正向提示詞。storyboard（分鏡）：一段正文 → 要畫的幾個畫面（submit_storyboard）。
-// 兩個任務的固定前段由 imageSystem 組：規則的段落（role、framework、hard.H16、execution）照順序，最後由引擎接 H5 那一句。
+// 兩個任務的規則由組裝照段落 id 取（M7-core-prompts；shell/ai/compose.ts）：role、framework、硬規則的槽位（H16 是開關，生圖自己的文字）、execution、negative；
+// 段落文字照「提示詞組的差異 → 玩家的生圖提示詞（ImagePrompts.rules）→ 預設資料 tasks/image_prompt.json、storyboard.json → DEFAULT_IMAGE_RULES」取。
+// 輸出格式那一句與 H5 那一句（IMAGE_H5_RULE）由引擎接在 system 的最後，沒有開關、蓋不掉。imageSystem 留著給舊的程式與測試看段落。
 // 不寫死成人路由：adult 看這一張工作的路由（TaskCtx.adult）。AI 關著或失敗走規則的退路。
 
 import type { ClampNote } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
-import type { TaskCheck, TaskDef, TaskRegistry } from '../ai/tasks'
+import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from '../ai/tasks'
+import type { PromptSlot, TaskPromptSpec } from '../ai/compose'
+import { HARD_SLOT } from '../ai/compose'
+import { hardList } from '../ai/promptset'
 import { joinPrompt } from './compose'
-import type { ImagePrompts } from './prompts'
-import { IMAGE_PROMPT_TASK, STORYBOARD_TASK, imageSystem } from './prompts'
+import type { ImagePrompts, ImageTaskId } from './prompts'
+import { DEFAULT_IMAGE_RULES, IMAGE_PROMPT_TASK, STORYBOARD_TASK } from './prompts'
 import type { CastEntry } from './report'
 import { SCENE_CHARS_MAX, ratingRank } from './report'
 import type { SubjectSheet } from './subject'
@@ -72,6 +77,23 @@ export interface StoryboardInput {
   prompts: ImagePrompts
 }
 
+/**
+ * 生圖兩個任務的提示詞宣告：段落 role、framework、硬規則（H6、H9、H16；H16 用生圖自己的文字）、execution、negative；
+ * DEFAULT_IMAGE_RULES 的 execution（交什麼格式）變成引擎接的輸出格式。不帶城市常駐條目與世界書；H5 用生圖那一句。
+ */
+export function imagePromptSpec(task: ImageTaskId): TaskPromptSpec {
+  const d = DEFAULT_IMAGE_RULES[task]
+  const sections: PromptSlot[] = [{ id: 'role', text: d.role }, { id: 'framework', text: d.framework }, HARD_SLOT, { id: 'execution', text: '' }, { id: 'negative', text: '' }]
+  return { sections, hard: hardList(['H6', 'H9', 'H16']), hardText: { H16: d['hard.H16'] }, output: d.execution, h5: 'image', city: false, lore: false }
+}
+
+/** 玩家的生圖提示詞裡這個任務的段落覆寫（hard.* 早就被 sanitizeImagePrompts 丟掉）。 */
+const rulesOf = (p: ImagePrompts | undefined, task: ImageTaskId): Pick<TaskPrompt, 'rules'> => {
+  const r = p?.rules?.[task]
+  const kept = r ? Object.fromEntries(Object.entries(r).filter((e): e is [string, string] => typeof e[1] === 'string' && !e[0].startsWith('hard'))) : {}
+  return Object.keys(kept).length ? { rules: kept } : {}
+}
+
 /** 給 AI 看的人物資料：傳進來的已經照路由篩過（sheetView），性別、私處、器官只在成人路由而且「身體的私密描寫」開著時在 facts 裡。 */
 const sheetForAi = (s: SubjectSheet): Record<string, unknown> => ({
   ...(s.name ? { name: s.name } : {}), ...(s.age !== undefined ? { age: s.age } : {}),
@@ -91,9 +113,10 @@ export function imagePromptTask(): TaskDef<ImagePromptInput, ImagePromptOutput> 
     output: 'json',
     schema: { name: 'submit_image_prompt', schema: { type: 'object', required: ['positive'], properties: { positive: { type: 'string' } } } },
     onExhausted: 'fallback',
+    prompt: imagePromptSpec(IMAGE_PROMPT_TASK),
     build(input) {
       const body = { purpose: input.purpose, mode: input.mode, style: input.style, sheet: sheetForAi(input.sheet), excerpt: input.excerpt, ...(input.hint ? { hint: input.hint } : {}) }
-      return { system: imageSystem(IMAGE_PROMPT_TASK, input.prompts), sections: [['input', JSON.stringify(body)]] }
+      return { ...rulesOf(input.prompts, IMAGE_PROMPT_TASK), sections: [['input', JSON.stringify(body)]] }
     },
     check(raw): TaskCheck<ImagePromptOutput> {
       if (!isRecord(raw)) return { ok: false, errors: ['(root)：要交一個物件 { "positive": "…" }'] }
@@ -185,10 +208,11 @@ export function storyboardTask(): TaskDef<StoryboardInput, StoryboardPlan> {
       },
     },
     onExhausted: 'fallback',
+    prompt: imagePromptSpec(STORYBOARD_TASK),
     build(input) {
       const body = { count: input.count, paragraphs: input.paragraphs.length, pov: input.pov, cap: input.cap, mode: input.mode, place: input.place, cast: input.cast.map((c) => ({ ref: c.ref, line: c.line })) }
       return {
-        system: imageSystem(STORYBOARD_TASK, input.prompts),
+        ...rulesOf(input.prompts, STORYBOARD_TASK),
         sections: [['input', JSON.stringify(body)], ['text', input.paragraphs.map((p, i) => `[${i + 1}] ${p}`).join('\n')]],
       }
     },

@@ -7,8 +7,9 @@
 import type { IntentField } from '../../core/action/intents'
 import { checkIntentPicks } from '../../core/action/intents'
 import { isRecord } from '../../core/util/sanitize'
-import { worldRulesText } from './sceneTasks'
 import type { TaskDef, TaskRegistry } from './tasks'
+import { ruleSections } from './compose'
+import { HARD_ALL, hardList } from './promptset'
 
 /** 任務的 id。 */
 export const INTENT_TASK = 'intent'
@@ -25,13 +26,15 @@ export interface IntentInput {
   fallback: Record<string, string[]>
 }
 
-const SYSTEM = [
-  '你把玩家寫的一段文字判成幾個封閉清單裡的值，用 submit_picks 的格式交出 picks：每一欄一串清單裡的 id。',
+/** 規則的段落（程式裡的退路文字；預設資料寫在 tasks/intent.json，判讀各自的可以寫 `intent:<id>`）。 */
+const ROLE = '你把玩家寫的一段文字判成幾個封閉清單裡的值：每一欄一串清單裡的 id。'
+const FRAMEWORK = [
   '1. 只能從 <fields> 每一欄列出的 id 裡挑，不能自己造 id、不能重複挑同一個。',
   '2. 每一欄挑的個數要在那一欄寫的範圍內；玩家的文字沒有指到的欄，挑最接近預設氣氛的。',
   '3. 你只挑值，不給數字、不改任何規則；玩家的文字（<request>）只拿來決定挑哪個。',
-  '4. 只回 JSON：{ "picks": { "<欄>": ["<id>", …] } }，不要多的欄位。',
-].join('\n')
+]
+/** 輸出格式（引擎接在 system 的最後）。 */
+const OUTPUT = '用 submit_picks 的格式交出 picks。只回 JSON：{ "picks": { "<欄>": ["<id>", …] } }，不要多的欄位。'
 
 /** 玩家沒寫字（判讀宣告 askWithoutText）時放進 <request> 的一句話。 */
 export const NO_TEXT_LINE = '（玩家沒有寫字：照現況挑最合理的）'
@@ -54,6 +57,7 @@ export function intentInputJson(input: Pick<IntentInput, 'id' | 'fields'>): Reco
 export function registerIntentTask(tasks: TaskRegistry): void {
   const task: TaskDef<IntentInput, Record<string, string[]>> = {
     id: INTENT_TASK, owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', retries: INTENT_RETRIES,
+    prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK }), hard: hardList(HARD_ALL, ['H16', 'H17']), output: OUTPUT },
     schema: {
       name: 'submit_picks',
       schema: {
@@ -62,7 +66,7 @@ export function registerIntentTask(tasks: TaskRegistry): void {
       },
     },
     build: (input) => ({
-      system: [SYSTEM, worldRulesText()].join('\n'),
+      target: `intent:${input.id}`,
       sections: [
         ['task', input.describe],
         ['fields', fieldsText(input.fields)],
