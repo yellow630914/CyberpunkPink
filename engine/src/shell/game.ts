@@ -49,6 +49,7 @@ import { PART_CHAIN, partChain } from './ai/partChain'
 import { PART_TASK, registerPartTask } from './ai/partTask'
 import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
+import { registerPromptReviewTask } from './ai/promptReview'
 import { TextFiller } from './texts'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
@@ -371,6 +372,8 @@ export class Game {
     registerIntentTask(tasks)
     registerTextTask(tasks)
     registerImageTasks(tasks)
+    // 工具類任務（PROMPTS 5.11）：AI 工坊的「請 AI 看一下」（不在任何任務鏈上；studio/prompts 的 runPromptReview 用 Game.prompts.run 跑）
+    registerPromptReviewTask(tasks)
     this._k = k
     this._tasks = tasks
   }

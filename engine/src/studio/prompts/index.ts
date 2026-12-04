@@ -23,4 +23,4 @@ export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, prune
 export type { ConnectionItemId, ConnectionRow, ConnectionView } from './connection'
 export { CONNECTION_ITEMS, connectionView, runConnectionTest } from './connection'
 export type { PromptReviewBlock, PromptReviewInput, PromptReviewResult, ReviewItem, ReviewKind, ReviewOpts, ReviewPlan, ReviewSuggestion } from './review'
-export { PROMPT_REVIEW_TASK, REVIEW_BLOCK_CHARS, REVIEW_KINDS, REVIEW_KIND_LABEL, REVIEW_MAX_BLOCKS, ensurePromptReviewTask, reviewInputOf, runPromptReview } from './review'
+export { PROMPT_REVIEW_TASK, REVIEW_BLOCK_CHARS, REVIEW_CHAIN, REVIEW_KINDS, REVIEW_KIND_LABEL, REVIEW_MAX_BLOCKS, ensurePromptReviewTask, reviewInputOf, runPromptReview } from './review'

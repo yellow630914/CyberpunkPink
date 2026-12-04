@@ -1,6 +1,6 @@
 // studio/prompts：請 AI 看一下（M7-studio-trial；PROMPTS 2.10 的選用檢查、5.11 的 prompt_review）。
 // reviewInputOf：從玩家的提示詞組（和預設比較）挑出玩家改過、新增的塊，連同現在有效的硬規則，組成 prompt_review 的輸入（純函式）。
-// runPromptReview：真的問 AI 一次，回一列建議（哪一塊、哪一段、問題、建議怎麼改）。**只建議**：不擋存檔、不改提示詞組、不改遊戲狀態、不進任務鏈。
+// runPromptReview：真的問 AI 一次（Game.prompts.run，請求的 meta.chain 是 review），回一列建議（哪一塊、哪一段、問題、建議怎麼改）。**只建議**：不擋存檔、不改提示詞組、不改遊戲狀態、不進任務鏈。
 // 建議只談矛盾、模糊、互相打架；不談用詞合不合適，引擎也不比對任何文字的內容（不做詞表檢查）。
 
 import type { ClampNote } from '../../core'
@@ -8,7 +8,7 @@ import { clone } from '../../core'
 import type { AiErrorKind, AttemptLog, Game, Promptset } from '../../shell'
 import { sanitizePromptset } from '../../shell'
 import type { PromptReviewBlock, PromptReviewInput, ReviewKind, ReviewSuggestion } from '../../shell/ai/promptReview'
-import { PROMPT_REVIEW_TASK, REVIEW_KINDS, registerPromptReviewTask } from '../../shell/ai/promptReview'
+import { PROMPT_REVIEW_TASK, REVIEW_CHAIN, REVIEW_KINDS } from '../../shell/ai/promptReview'
 import type { CompareKind } from './compare'
 import { comparePrompts } from './compare'
 import type { PromptsCtx } from './ctx'
@@ -17,7 +17,7 @@ import type { UsageRecord } from './usage'
 import { usageRecordsOf } from './usage'
 
 export type { PromptReviewBlock, PromptReviewInput, ReviewKind, ReviewSuggestion }
-export { PROMPT_REVIEW_TASK, REVIEW_KINDS }
+export { PROMPT_REVIEW_TASK, REVIEW_CHAIN, REVIEW_KINDS }
 
 /** 一次最多送幾塊、每一塊最多送幾字（多的不送；reviewInputOf 的 omitted 記下被略過的）。 */
 export const REVIEW_MAX_BLOCKS = 40
@@ -57,10 +57,11 @@ export function reviewInputOf(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>, 
   return { input: { blocks, hard, hardOff: off }, omitted: Math.max(0, rows.length - REVIEW_MAX_BLOCKS), truncated }
 }
 
-/** 補登 prompt_review（還沒有人在 Game 建構時登記之前；登了就不重登。kernel 重建之後登錄表是新的，所以每次用之前都呼叫）。 */
-export function ensurePromptReviewTask(game: Game): void {
-  if (!game.tasks.get(PROMPT_REVIEW_TASK)) registerPromptReviewTask(game.tasks)
-}
+/**
+ * @deprecated 空操作（M7-engine-followups 第 1 項）：prompt_review 現在由 Game 在每個 kernel 上登記（shell/game.ts 的 useKernel），不必再補登。
+ * 留著只是讓舊的呼叫照樣編得過；之後可以拿掉。
+ */
+export function ensurePromptReviewTask(_game: Game): void {}
 
 /** 一條建議，加上畫面要的：指到的那一塊的位置與那一段在原文的位置。 */
 export interface ReviewItem extends ReviewSuggestion {
@@ -101,14 +102,14 @@ export interface ReviewOpts {
  * 永遠不丟錯；不改遊戲狀態與傳進來的提示詞組。
  */
 export async function runPromptReview(game: Game, o: ReviewOpts = {}): Promise<PromptReviewResult> {
-  ensurePromptReviewTask(game)
   const raw = o.promptset === undefined ? game.prompts.promptset : o.promptset
   const set = raw === null || raw === undefined ? null : sanitizePromptset(clone(raw)).set
   const plan = set ? reviewInputOf(promptsCtx(game), set) : { input: { blocks: [], hard: [], hardOff: [] }, omitted: 0, truncated: [] }
   const base = { items: [] as ReviewItem[], plan, clamps: [] as ClampNote[], records: [] as UsageRecord[] }
   if (plan.input.blocks.length === 0) return { status: 'empty', ...base }
   if (o.signal?.aborted) return { status: 'cancelled', ...base, error: { kind: 'cancel', message: '取消', details: [] } }
-  const outcome = await game.prompts.trial(PROMPT_REVIEW_TASK, plan.input, { promptset: null, ...(o.signal ? { signal: o.signal } : {}) })
+  // 工具任務：Game.prompts.run（請求的 meta.chain 是 review，不是 trial）
+  const outcome = await game.prompts.run(PROMPT_REVIEW_TASK, plan.input, { chain: REVIEW_CHAIN, promptset: null, ...(o.signal ? { signal: o.signal } : {}) })
   const records = usageRecordsOf(PROMPT_REVIEW_TASK, outcome, { trial: false, ...(o.save !== undefined ? { save: o.save } : {}), ...(o.sourceName !== undefined ? { source: o.sourceName } : {}) })
   if (outcome.status === 'failed') {
     const cancelled = outcome.error?.kind === 'cancel'

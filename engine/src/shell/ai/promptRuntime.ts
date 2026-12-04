@@ -5,7 +5,8 @@
 // - defaultsAt：某一版的預設（三方比較）
 // - vars：變數字典與現在的值
 // - preview：組一份請求但不送（逐塊的來源、快取斷點、世界書每一條的狀態）
-// - trial：真的跑一次這個任務，不套用、不寫存檔（結果照樣經過驗證與夾值）
+// - trial：真的跑一次這個任務，不套用、不寫存檔（結果照樣經過驗證與夾值）；請求的 meta.chain 是 trial（用量另外標「試跑」）
+// - run：跑一次不在任務鏈上的工具任務（prompt_review……；PROMPTS 5.11），和 trial 同一套流程，但請求的 meta.chain 是呼叫端給的（預設 tool），用量照正式的算
 // - recent：最近五樓的鏈裡每個 AI 步驟的輸入（只在記憶體）
 
 import type { GameState } from '../../core/types'
@@ -75,6 +76,9 @@ export interface PromptPreview {
   /** 送了的硬規則與這一組關掉的 */
   hard: { sent: HardId[]; off: SwitchableHardId[] }
 }
+
+/** run 沒給 chain 時，請求的 meta.chain。 */
+export const TOOL_CHAIN = 'tool'
 
 export interface PromptRunOpts {
   /** 走成人路由（任務自己寫了 adult 的一定走） */
@@ -196,9 +200,22 @@ export class GamePrompts implements ComposeEnv {
    * 請求的 meta.chain 是 trial（用量統計另外標「試跑」）。
    */
   trial(taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal } = {}): Promise<TaskOutcome> {
+    return this.runAs('trial', taskId, input, o)
+  }
+
+  /**
+   * 跑一次工具類任務（PROMPTS 5.11：不在任務鏈上，例：prompt_review；M7-engine-followups 第 1 項）：和 trial 同一套（驗證、夾值、自動重試、退路），
+   * **不套用、不寫存檔、不進任務鏈、不留最近的輸入**；差別只在請求的 meta.chain 是 o.chain（沒給是 TOOL_CHAIN），用量統計不標試跑。
+   * 沒有這個任務丟錯（同 trial）。
+   */
+  run(taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal; chain?: string } = {}): Promise<TaskOutcome> {
+    return this.runAs(o.chain !== undefined && o.chain !== '' ? o.chain : TOOL_CHAIN, taskId, input, o)
+  }
+
+  private runAs(chain: string, taskId: string, input: unknown, o: PromptRunOpts & { signal?: AbortSignal }): Promise<TaskOutcome> {
     const def = this.task(taskId)
     const adult = def.adult === true || o.adult === true
-    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset) }, def, input, { settings: this.env.settings(), chain: 'trial', step: def.id, ...(adult ? { adult: true } : {}) }, {
+    return runTask({ ...this.env.taskEnv, prompts: this.envFor(o.promptset) }, def, input, { settings: this.env.settings(), chain, step: def.id, ...(adult ? { adult: true } : {}) }, {
       ...(o.signal ? { signal: o.signal } : {}),
     })
   }

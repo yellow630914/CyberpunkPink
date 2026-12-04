@@ -131,6 +131,11 @@ export function goodReply(req: AiRequest): FakeReply {
       const cast = ((input.cast ?? []) as Array<{ ref: string }>).filter((c) => !(input.pov === 'first' && c.ref === 'player')).slice(0, 2)
       return { json: { images: Array.from({ length: count }, (_, i) => ({ after: n - count + 1 + i, rating: 'general', scene: 'fake scene', characters: cast.map((c) => ({ ref: c.ref, prompt: 'fake pose' })) })) } }
     }
+    // 請 AI 看一下（M7-engine-followups 第 1 項；工具類任務）：<input> 的 blocks 是送去看的塊的 id；有塊就對第一塊交一條「模糊」的建議（整塊的問題，excerpt 留空），沒有就交空的清單
+    case 'prompt_review': {
+      const first = ((input.blocks ?? []) as unknown[]).find((b): b is string => typeof b === 'string')
+      return { json: { suggestions: first === undefined ? [] : [{ block: first, excerpt: '', kind: 'vague', problem: '（假的服務商）這一塊沒說清楚對象與程度。', fix: '（假的服務商）寫明對誰、做到什麼程度。' }] } }
+    }
     default:
       return { json: {} }
   }

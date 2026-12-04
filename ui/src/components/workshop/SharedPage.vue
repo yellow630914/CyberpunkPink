@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import { useWorkshop } from '../../stores/workshop'
+import { SHARED_SUBS } from '../../lib/workshopView'
+import Tabs from '../Tabs.vue'
+import Hint from '../Hint.vue'
+import HardSwitches from './HardSwitches.vue'
+import StylePanel from './StylePanel.vue'
+import BlocksPanel from './BlocksPanel.vue'
+import CustomPanel from './CustomPanel.vue'
+import RegexPanel from './RegexPanel.vue'
+
+/** 共用的提示詞（PROMPTS 2.1）：硬規則的開關、文風、共用區塊與內容界線、自訂條目、正文正則與輸出清理。 */
+const ws = useWorkshop()
+</script>
+
+<template>
+  <div data-shared-page>
+    <h3>共用的提示詞<Hint>每個任務都會收到的東西。硬規則與內容界線的文字由預設決定，你只能開關；全員成年（H5）固定。</Hint></h3>
+    <div class="mt"><Tabs :model-value="ws.sub" :tabs="SHARED_SUBS.map(([id, label]) => ({ id, label }))" @update:model-value="ws.sub = $event as never" /></div>
+    <div class="mt">
+      <HardSwitches v-if="ws.sub === 'hard'" />
+      <StylePanel v-else-if="ws.sub === 'style'" />
+      <BlocksPanel v-else-if="ws.sub === 'blocks'" />
+      <CustomPanel v-else-if="ws.sub === 'custom'" />
+      <RegexPanel v-else />
+    </div>
+  </div>
+</template>

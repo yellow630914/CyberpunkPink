@@ -168,6 +168,7 @@ export const PROMPT_HISTORY: unknown[] = []
 | `intent` | role、framework、（硬規則）、execution、negative | `engine/src/shell/ai/intentTask.ts` |
 | `text` | role、framework、（硬規則）、（文風：只對直播目標、彈幕、素材標題）、execution、negative | `engine/src/shell/ai/textTask.ts` |
 | `image_prompt`、`storyboard` | role、framework、（硬規則）、execution、negative | `engine/src/shell/image/prompts.ts` 的 `DEFAULT_IMAGE_RULES`（`execution` 那一段現在是引擎接的輸出格式，資料的 `execution` 寫「怎麼做」，不寫交出的格式） |
+| `prompt_review` | role、framework、（硬規則）、execution、negative | `engine/src/shell/ai/promptReview.ts` 的 `PROMPT_REVIEW_RULES`（工具類任務，不在任務鏈上；M7-engine-followups 起由 Game 登記、加進 `PROMPT_DEFAULTS.tasks`） |
 
 - 這張表以程式為準：`game.tasks.ids()` 是全部的任務，`game.tasks.get(id).prompt.sections` 是它的段落（驗收測試照這個查）。之後有新的任務（功能宣告的），照同樣的方式加檔。
 

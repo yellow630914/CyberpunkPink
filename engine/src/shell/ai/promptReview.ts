@@ -4,8 +4,8 @@
 // **只建議、不擋存檔、不改任何東西**。建議只談三種：和硬規則或別處的規則矛盾（conflict）、寫得模糊（vague）、互相打架（clash）；
 // 不談用詞合不合適，也不做詞表檢查（使用者 2026-12-04）。引擎只驗結構：指到的塊要存在、種類要認得、字數夾短，不看文字的內容。
 //
-// 這個檔只新增了任務的定義與 registerPromptReviewTask；註冊在 shell/game.ts 的 useKernel 還沒加（要 cpp-architect 加一行，見 M7-studio-trial 的回報）。
-// 在那之前 studio/prompts/review.ts 的 ensurePromptReviewTask(game) 用 game.tasks.register 補登，登了就不重登。
+// 登記在 shell/game.ts 的 useKernel（M7-engine-followups 第 1 項；每個新的 kernel 都登記）；預設資料是 engine/data/prompts/tasks/prompt_review.json。
+// 跑法：Game.prompts.run(PROMPT_REVIEW_TASK, input, { chain: REVIEW_CHAIN })，請求的 meta.chain 是 review（不是 trial：它不是試跑，用量照正式的算）。
 
 import type { ClampNote } from '../../core/types'
 import { isRecord } from '../../core/util/sanitize'
@@ -15,6 +15,8 @@ import { hardList } from './promptset'
 
 /** 任務的 id。 */
 export const PROMPT_REVIEW_TASK = 'prompt_review'
+/** 這個任務的請求的 meta.chain（不在任務鏈上；用量統計照正式的算，不標試跑）。 */
+export const REVIEW_CHAIN = 'review'
 /** 驗證不過時自動重試幾次（帶著錯誤）；不看設定的重試次數。 */
 export const PROMPT_REVIEW_RETRIES = 1
 /** 一次最多幾條建議（多的夾掉）。 */
