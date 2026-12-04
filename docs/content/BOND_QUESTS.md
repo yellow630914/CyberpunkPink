@@ -1844,7 +1844,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 
 ### 鈴蘭「下班之後」（`bq_suzuran_`）
 
-鈴蘭在談判桌上是大姐頭，下班之後是男娘；他被叫「鈴蘭姐」「鈴蘭先生」都會回應，只是從沒有讓同一個人兩個都叫過。這條線從他帶主角去送報廢額度的抑制劑開始，走到頂樓陽台的十二盆鈴蘭。他是三十一歲的成年人，這條線的每一步都由他自己決定。主題是他的御姐與性別流動。
+鈴蘭在談判桌上是大姐頭，下班之後是男娘；他被叫「鈴蘭姐」「小鈴蘭」都會回應，只是從沒有讓同一個人兩個都叫過。這條線從他帶主角去送報廢額度的抑制劑開始，走到頂樓陽台的十二盆鈴蘭。他是三十一歲的成年人，這條線的每一步都由他自己決定。主題是他的御姐與性別流動。
 
 - **一句話**：替一個把一百二十個人的飯碗扛在肩上的部長，讓他下班之後不必選一個名字。
 - **系列 id**：`bq_suzuran`（故事）
@@ -1868,7 +1868,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
    - 完成：`bq_suzuran_3`。沒有成人場景。
 4. **兩個名字**｜at `block` 玻璃岸別墅區（他的臥室）｜條件：`bq_suzuran_3`、夜｜kind `choice`。鈴蘭把外套掛起來，換下八公分的短靴，穿著白色絲質襯衫坐在床邊，語氣和平常一樣平，說他在這間屋子裡可以回答任何一個稱呼。他把兩個稱呼交給主角選，主角叫哪一個，今晚他就是哪一個。
    - 叫他「鈴蘭姐」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,suzuran]]、`start_position`=騎乘（鈴蘭是 A，用大姐頭的口氣收尾）。`bq_suzuran_sister`，立起 `bq_suzuran_end_sister`。
-   - 叫他「鈴蘭先生」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=面對面（主角是 A，他的語氣先軟下來，再用命令句求主角別停）。`bq_suzuran_sir`，立起 `bq_suzuran_end_both`。
+   - 叫他「小鈴蘭」（誘惑 10）：`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、`start_position`=面對面（主角是 A，他的語氣先軟下來，再用命令句求主角別停）。`bq_suzuran_sir`，立起 `bq_suzuran_end_both`。
    - 兩個都叫，隨著他的反應換（同步 13）：成功，`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、`start_position`=交纏。`bq_suzuran_both`，立起 `bq_suzuran_end_both`。
    - 只叫他的名字：不進場景，立起 `bq_suzuran_end_both`。
    - 完成：`bq_suzuran_4`、`bq_suzuran_life_on`。
@@ -1877,7 +1877,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 **結局**（互斥）
 
 - **鈴蘭姐**（`bq_suzuran_end_sister`）：他在主角面前保持大姐頭的口氣。`npc_desc`：`personality` append：「他和主角單獨相處時仍用短而完整的命令句，只有在說完之後，會多補一句『可以嗎』。」
-- **兩個名字**（`bq_suzuran_end_both`）：他讓主角兩個稱呼都叫。`npc_desc`：`personality` append：「他在主角面前會隨著稱呼換口氣，被叫『鈴蘭姐』時下命令，被叫『鈴蘭先生』時先放軟再下命令。」；`outfit` append：「他下班後會把外套的第一顆鈕扣留著不扣，領結換成主角送的深綠色絲帶。」
+- **兩個名字**（`bq_suzuran_end_both`）：他讓主角兩個稱呼都叫。`npc_desc`：`personality` append：「他在主角面前會隨著稱呼換口氣，被叫『鈴蘭姐』時下命令，被叫『小鈴蘭』時先放軟再下命令。」；`outfit` append：「他下班後會把外套的第一顆鈕扣留著不扣，領結換成主角送的深綠色絲帶。」
 
 **解鎖的日子**（`bq_suzuran_life_on`；列都不標 `intimate`）
 
@@ -1885,7 +1885,7 @@ K 畫圖的時候不讓任何人站在她背後，有人這樣做，她會立刻
 |---|---|---|---|---|
 | `nl_bq_suzuran_flower` 十二盆鈴蘭（`cooldown_days` 7） | 鈴蘭 | `bq_suzuran_life_on` | 25% | 近況：「鈴蘭這幾天在頂樓多放了第十三盆花，他說是新買的。」貼文：鈴蘭發「今天澆水澆到一半，下起雨了。」（3 小時後） |
 | `nl_bq_suzuran_lunch` 生日午餐（`cooldown_days` 10） | 鈴蘭 | `bq_suzuran_life_on` | 20% | 近況：「抑制劑事業部這個月有人過生日，鈴蘭請的午餐比平常多點了一份，說是替一個遲到的人留的。」不發貼文 |
-| `nl_bq_suzuran_name` 被叫的名字（`tendency:性別流動`、`cooldown_days` 10） | 鈴蘭 | `bq_suzuran_end_both` | 15% | 近況：「鈴蘭今天接電話時，對方問他是姐還是先生，他停了兩秒，說都可以。」不發貼文 |
+| `nl_bq_suzuran_name` 被叫的名字（`tendency:性別流動`、`cooldown_days` 10） | 鈴蘭 | `bq_suzuran_end_both` | 15% | 近況：「鈴蘭今天接電話時，對方問該叫他鈴蘭姐還是小鈴蘭，他停了兩秒，說都可以。」不發貼文 |
 
 **`feed`**：`{ who: suzuran, as: party, text: "陽台的花開了。重點：今晚有空的人，可以上來。", delay_hours: 4, audience: { knows: "suzuran" } }`。
 
