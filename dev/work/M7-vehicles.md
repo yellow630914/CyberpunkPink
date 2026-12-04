@@ -37,6 +37,7 @@
   - 背包：`state.inventory`，核心的 `addItem`、`removeItem`、`findByUid`（`core/state/inventory.ts`）。
   - 存檔規則 `state.rules.fastTravel`。
   - 戰鬥：`k.battle.on('unit.ready', …)`、`k.battle.onEnd(…)`、`run.raiseCover(side, slot, levels, max, tag)`（第五個參數 M7-gaps-core 加）。
+  - 室內：`indoorHere(k, state)`（M7-gaps-core 加；浮空車只有室外叫得進來，見文末「匯出與視圖的形狀」）。
   - 活動的白名單：活動進行中，`commit:vehicle.` 本來就被擋；本功能**不放行任何活動**。
   - 規則表的寫法照 M6-plan 第 6 條。
 - 不可以做的事：
@@ -294,3 +295,51 @@
 - 沒有編隊能力的人：車不會自己進戰鬥（不做「開打時停在第 4 格」），只有主動呼叫（`vehicle.call`）才進場。有沒有編隊只影響叫不叫得出來，照 SKILL_TREES「編隊」。
 - 浮空車只有室外的地圖叫得進來：**照做，不延後**（地圖要有室內／室外的判斷，若內容沒有欄位就在 special_map／地圖定義加選填 `indoor`，預設室外，寫進 DATA 缺口）。
 - 野薔薇改裝折扣 ×0.8、`mech_carry` 預設（機車不行，汽車與浮空車可以）照暫定。
+
+## 匯出與視圖的形狀（cpp-architect，2026-12-04，寫 pending 測試時補；測試照這些名字）
+- 室內的判斷（第三批第 4 條）：核心已經補了 `SheetDef.indoor`、`SpecialMapEntry.indoor`（選填布林，圖的蓋掉地圖的，都沒寫是室外）與 `indoorHere(k, state)`、`isIndoor(map, sheet)`（`core/grid/walk.ts`，從 `../../core` 匯入）。vehicles 回答 `summons.vehicle` 時，現在開的是 `hover` 而且 `indoorHere(k, state)` 是 `true` 就不回答。掛點的參數不變（`{ state, actor }`；開打時人站的地方就是戰鬥的地方）。不改核心、不讀 world 的 `ext`。
+- `features/vehicles/index.ts` 要匯出（名字以這裡為準）：
+  ```ts
+  export const vehiclesFeature: Feature
+  export const DEFAULT_VEHICLE_RULE: VehicleRule
+  export function readVehicles(state: GameState): VehicleStore            // 夾過值的（「新的格式與鍵」的存檔形狀）
+  export function specOf(k: Kernel, owned: OwnedVehicle): { trip: number; cargo: number; cover: number }
+  export function shopHere(k: Kernel, state: GameState): VehicleShopEntry | null   // vehicle_shop 那一筆
+  export function repairHere(k: Kernel, state: GameState): string | null          // 設施種類的 id
+  // 每個動作一對：xxxBlock 回原因句或 null；xxxDraft 回報告草稿，擋住時丟 ActionBlocked（原因同 xxxBlock）
+  export function buyBlock / buyDraft(k, state, input: { id: string })
+  export function sellBlock / sellDraft(k, state, input: { uid: string })
+  export function pickBlock / pickDraft(k, state, input: { uid: string })
+  export function repairBlock / repairDraft(k, state, input: { uid: string })
+  export function modBlock / modDraft(k, state, input: { uid: string; add?: string; remove?: string })
+  export function stashBlock / stashDraft(k, state, input: { uid: string; put?: { item: string; stack?: string; qty: number }; take?: { key: string; qty: number } })
+  export function drive(k, state, block: string): ReportDraft[]          // [出發, 抵達]；擋住丟 ActionBlocked
+  export function driveBlock(k, state, block: string): string | null
+  export function driveArrival(k, state, block: string): ReportDraft
+  export function driveQuote(k, state, block: string): { minutes: number; block: string; blockName: string; district: string; districtName: string } | null
+  export function driveTargets(k, state): Array<{ district: string; name: string; blocks: Array<{ block: string; name: string; minutes: number; why: string | null }> }>
+  export function vehiclesView(k, state): VehiclesView
+  export function stashView(k, state, uid: string): Array<{ key: string; name: string; qty: number }> | null   // 沒有這一台是 null
+  ```
+- `VehiclesView`：
+  ```ts
+  {
+    shop: null | {
+      id: string   // vehicle_shop 的 id
+      vehicles: Array<{ id; name; class; brand; grade; price; trip_min; cargo; cover_hp; mech_carry: boolean; seats?; traits?; why: string | null }>   // why：buyBlock 的原因
+      mods: Array<{ id; name; desc?; effect; classes?; price: number; discounted: boolean }>   // price 是折扣後的
+    }
+    owned: Array<{
+      uid; id; name: string   // 資料不見的 name 用 id
+      class?; grade?; missing: boolean; wrecked: boolean
+      trip: number | null; cargo: { used: number; max: number }; cover: number | null; mech_carry: boolean   // 資料不見：trip、cover 是 null，cargo.max 是 0，mech_carry 是 false
+      mods: Array<{ id: string; name: string; missing: boolean }>   // 資料找不到的改裝 name 用 id
+      sell: { price: number; why: string | null }     // price：賣回價（打爛的已扣修理費，最少 0）；why：sellBlock 的原因
+      repair: { price: number; why: string | null }   // price：修理費；why：repairBlock 的原因（沒壞時是「<車名>沒有壞。」）
+      canMod: boolean                                 // mods.length < mod_slots
+    }>
+    active: string | null
+  }
+  ```
+- 帳戶不夠的「C$N」照核心的 `formatMoney`（千分位）。
+- pending 測試的讀法與沒寫成測試的條件，見 `engine/tests/pending/M7-vehicles.test.ts` 檔頭。
