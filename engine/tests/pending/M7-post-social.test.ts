@@ -146,6 +146,7 @@ describe('AI 關著的固定表：照素材種類（1547）', () => {
 
   it('抹黑的片：勢力多一個被指向的那一個；不認識的人與主角不算；沒有勢力量表就沒有勢力那幾列', () => {
     const g = make()
+    set(g, 'popularity', 'pc', 10)
     const ref = addClip(g, { angle: 'smear', types: ['daily'], blame: 'f_b', involves: { factions: ['f_a'], people: ['npc_zed', 'pc', 'npc_bob'] } })
     expect(lineTexts(postPreview(g.k, g.state, ref))).toEqual(['波：親密度 −3', '甲幫：敵對值 +2', '甲幫：聲望 −1', '乙：敵對值 +2', '乙：聲望 −1', '你：人氣 −1'])
     const h = make({ noPop: true })
@@ -236,19 +237,24 @@ describe('打碼與擅自發布（1550、1551）', () => {
     expect(readSocial(g.state).posts.at(-1)).toMatchObject({ blur: true })
   })
 
-  it('擅自發布：那個人只算 −6（名冊上的再忠誠 −10），不再算語氣那一筆；原諒的人照常吃語氣', () => {
+  it('擅自發布：那個人只算 −6（名冊上的再忠誠 −10），不再算語氣那一筆；原諒的人照常吃語氣那一筆（親密度 60 以上的人本來就在夾值的範圍外，所以不動）', () => {
     const g = make({ roster: ['npc_ann'] })
     set(g, 'affinity', 'npc_ann', 20)
+    set(g, 'affinity', 'npc_ray', 20)
     set(g, 'affinity', 'npc_bob', 70)
-    const ref = addFootage(g, { type: 'scandal', involves: { factions: [], people: ['npc_ann', 'npc_bob'] }, unconsented: ['npc_ann', 'npc_bob'] })
+    set(g, 'popularity', 'pc', 10)
+    const ref = addFootage(g, { type: 'scandal', involves: { factions: [], people: ['npc_ann', 'npc_ray', 'npc_bob'] }, unconsented: ['npc_ann', 'npc_ray', 'npc_bob'] })
     const p = postPreview(g.k, g.state, ref)!
-    expect(lineTexts(p)).toEqual(['安：擅自發布，親密度 −6', '安：擅自發布，忠誠 −10', '你：人氣 −1'])
-    expect(p.take.consent).toMatchObject({ charged: [{ who: 'npc_ann' }], forgiven: [{ who: 'npc_bob', why: 'affinity' }] })
-    // 波原諒了，但親密度 70 在 −49～39 之外，語氣那一筆不動他
-    expect(p.take.lines.find((l: Rec) => l.id === 'npc_bob')).toBeUndefined()
-    doPost(g, ref)
-    expect([m(g, 'affinity', 'npc_ann'), m(g, 'loyalty', 'npc_ann'), m(g, 'affinity', 'npc_bob')]).toEqual([14, 20, 70])
-    expect(readSocial(g.state).today!.people).toContain('npc_ann')
+    expect(lineTexts(p)).toEqual(['安：擅自發布，親密度 −6', '安：擅自發布，忠誠 −10', '雷：親密度 −3', '波：親密度不動（已經到頭了）', '你：人氣 −1'])
+    expect(p.take.lines.filter((l: Rec) => l.id === 'npc_ann').map((l: Rec) => [l.meter, l.delta, l.note])).toEqual([['affinity', -6, 'unauthorized'], ['loyalty', -10, 'unauthorized']])
+    expect(p.take.consent).toMatchObject({ charged: [{ who: 'npc_ann', roster: true }], forgiven: [{ who: 'npc_ray', why: 'willing' }, { who: 'npc_bob', why: 'affinity' }], done: [] })
+    const r = doPost(g, ref)
+    expect([m(g, 'affinity', 'npc_ann'), m(g, 'loyalty', 'npc_ann'), m(g, 'affinity', 'npc_ray'), m(g, 'affinity', 'npc_bob')]).toEqual([14, 20, 17, 70])
+    expect(r.changes).toContainEqual({ op: 'media.charge', refs: [ref], who: 'npc_ann' })
+    expect(readSocial(g.state).today!.people).toEqual(['npc_ann', 'npc_ray', 'npc_bob'])
+    // 同一件料再發一次：安已經算過了（done），今天也算過了
+    const again = postPreview(g.k, g.state, ref)!
+    expect(again.take.consent).toMatchObject({ charged: [], done: [{ who: 'npc_ann' }] })
   })
 
   it('預覽列的每一筆就是發文套用的每一筆（實際動的量）', () => {
@@ -377,7 +383,7 @@ describe('放閒話與動態牆（1553、1554）', () => {
     doPost(g, addFootage(g, { type: 'crime', involves: { factions: [], people: ['npc_zed'] } }))
     expect(buzzList(g.state)).toHaveLength(2)
     doPost(g, addFootage(g, { type: 'intimate', self: true, adult: true, tags: ['x'], involves: { factions: [], people: [] } }))
-    const adult = buzzList(g.state, { pc: true })[0]!
+    const adult = buzzList(g.state, { pc: true }).find((b) => b.ref === 'sp4')!
     expect(adult).toMatchObject({ adult: true, tags: ['x'], text: socialRules(g.k).take.buzz_text.adult })
   })
 
