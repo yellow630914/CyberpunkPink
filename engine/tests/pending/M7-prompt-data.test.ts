@@ -7,7 +7,7 @@ import * as data from '../../data'
 import * as prompts from '../../data/prompts'
 import { PROMPT_DEFAULTS, PROMPT_HISTORY } from '../../data/prompts'
 import {
-  COMPOSE_VARS, HARD_H5_TEXT, HARD_SLOT, IMAGE_H5_RULE, PROMPT_ID_PATTERN, PROMPT_VERSION_PATTERN, STYLE_SLOT, SWITCHABLE_HARD,
+  COMPOSE_VARS, CONTENT_TAGS, CONTENT_TAG_INFO, HARD_H5_TEXT, HARD_SLOT, IMAGE_H5_RULE, PROMPT_ID_PATTERN, PROMPT_VERSION_PATTERN, STYLE_SLOT, SWITCHABLE_HARD,
   sanitizeImagePrompts, sanitizePromptDefaults, sanitizePromptset, unknownVars,
 } from '../../src'
 import { makeGame } from '../../src/testkit'
@@ -66,13 +66,14 @@ describe('M7-prompt-data：硬規則、內容界線、變數、共用區塊', ()
     for (const t of Object.values(RAW.tasks as Rec)) expect((t as Rec).hard ?? {}).not.toHaveProperty('H5')
   })
 
-  it('內容界線：每個鍵是題材 id，句子不寫那個 id；至少有幾條', () => {
-    const keys = Object.keys(D.limits)
-    expect(keys.length).toBeGreaterThanOrEqual(5)
-    for (const k of keys) {
+  it('內容界線：十二個 CONTENT_TAGS 都有一句；每個鍵是題材 id；句子不寫那個 id 與名字表的名字（不變式 334）', () => {
+    for (const tag of CONTENT_TAGS) expect(D.limits[tag]?.trim(), tag).toBeTruthy()
+    for (const [k, sentence] of Object.entries(D.limits)) {
       expect(k).toMatch(/^[a-z][a-z0-9_]*$/)
-      expect(D.limits[k]!.trim(), k).not.toBe('')
-      expect(D.limits[k], k).not.toContain(k)
+      expect(sentence.trim(), k).not.toBe('')
+      expect(sentence, k).not.toContain(k)
+      const name = (CONTENT_TAG_INFO as Record<string, { name: string }>)[k]?.name
+      if (name) expect(sentence, k).not.toContain(name)
     }
   })
 

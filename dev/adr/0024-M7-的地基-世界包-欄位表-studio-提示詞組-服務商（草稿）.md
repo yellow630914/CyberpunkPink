@@ -990,3 +990,31 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - B 段（cpp-data）：每一張欄位表加名稱欄位（validate 不擋的寫 `editorRequired: true`），資料補名稱；`x-cpp.title` 指 `text`、`id` 的三張（`lifepath_entry`、`stream_goal`、`name_pool`）加了 name 之後拿掉 title（pending 測試要求清單顯示名稱）。
 - 功能：不用改。要讀某一種的名稱就讀 `e.name`；不要靠 `JSON.stringify`、展開或 `Object.keys` 去拿。
 - 介面：`FormField.editorRequired`（＊的說明）；提醒照既有的 warning 畫。
+
+## 實作補記：M7-core-prompts
+
+工單 dev/work/M7-core-prompts.md（M7-plan 第 20 張）。不變式 1438～1450。驗收測試：`engine/tests/shell/M7-core-prompts.test.ts`；給下游的 `engine/tests/pending/M7-prompt-data.test.ts`（第 21 張）、`engine/tests/pending/M7-lore.test.ts`（第 22 張）。資料的格式：`engine/data/prompts/README.md`。
+
+**背景。** 每個任務的提示詞原本寫死在 `build` 裡（一段 system 字串加幾段 user），H5、H16、H17 是 `worldRulesText` 的常數；沒有提示詞組、沒有預設資料、沒有世界書的掛點，生圖的兩個任務自己拼 system（M7-image-core）。D4 定了方向，這一張定格式與組裝。
+
+**決定。**
+- **任務宣告、組裝來排**：`TaskDef.prompt`（`TaskPromptSpec`）宣告規則的段落（id 加程式裡的退路文字，`ruleSections` 照 role、framework、任務自己的段落、`$hard`、`$style`、execution、negative 排）、適用的硬規則、文風的分類、輸出格式那一句、成人路由帶的共用區塊、要不要城市與世界書、是不是正文（prose）、任務自己給的變數。`build` 只給這一次的 user 段落（`sections`）、條件（`on`）、變數（`vars`）、目標（`target`：`text:<槽>`、`intent:<id>`）、比對文字（`scan`）、生圖的覆寫（`rules`）。`composePrompt`（`shell/ai/compose.ts`）照 PROMPTS 3.1 排出 `system`、`systemParts`、user 段落與逐塊的來源。沒有宣告 `prompt` 的任務（只有測試的）照舊用 build 的 system，後面接 H5。
+- **段落的取法**：提示詞組的段落差異 → 這一次的覆寫（生圖的 `ImagePrompts.rules`）→ 預設資料 → 程式。選「預設資料一層、程式退路一層」而不是把程式的文字整批搬到資料：第 21 張之前與沒傳 `promptDefaults` 的測試照舊有完整的提示詞，資料只要寫了就蓋過。
+- **H5 是引擎的尾巴**：system 的最後一行一定是 `H5 …`（文字任務 `HARD_H5_TEXT`，生圖 `IMAGE_H5_RULE`），前一行是輸出格式那一句。PROMPTS 第 4 節說 H5 在「硬規則的最後」；放在整份 system 的最後更硬（世界書、自訂、成人區塊都在它前面，蓋不掉），而硬規則的行仍在規則塊裡。提示詞組的 `hard.H5`、`hard` 開頭的段落差異、預設資料的 H5 都在清理時丟掉（只提醒）。
+- **硬規則的開關**：`Promptset.hard: Partial<Record<H1～H4、H6～H17, boolean>>`，沒寫的當開。每個任務送哪幾條照 PROMPTS 第 4 節的「適用」欄讀成 `HARD_ALL`（H1、H6～H10）、`HARD_WRITES`（H4、H13、H16、H17）、`HARD_RESULTS`（H11、H14）加各任務自己的（H2、H3、H12、H15）；生圖只送 H6、H9、H16。文字照「預設資料的這個任務 → 任務的退路（生圖的 H16）→ 預設資料的共用 → 程式（只有 H16、H17 有）」；沒有文字的那一條不送（第 21 張之前其他十四條不會出現）。
+- **內容界線**：第一行是開著的硬規則摘要，之後只放預設資料 `limits` 裡有句子的題材；**引擎不寫題材的 id 或名字**。PROMPTS 第 8 節要「列出關掉的題材」，可是第 334 條要請求全文掃不到被關掉的東西；兩者合起來讀成「用描述不寫什麼的白話句子，不點名」，句子由資料寫。
+- **文風的位置**：規則塊裡的 `<style>`（`$style` 槽位，在硬規則之後，6.6 節）照一般路由選、不含成人向的；成人路由多的合成 `<adult_style>` 放在第 6 項。這樣一般與成人路由在斷點①之前一字不差（3.1 節），代價是只套用到 narrate、不套用到 adult 的文風（終端紀錄、輕小說）在成人路由照樣送。
+- **世界書**：核心的掛鉤 `ai.lore`（`core/state/hooks.ts`：`LoreQuery`、`LoreHit`、`LORE_STATUSES`）；組裝只看狀態：constant 進 system 的 `<lore>`、triggered 進 user 訊息最前面的 `<worldbook>`、成人的常駐只在成人路由（第 6 項）、其他狀態只在預覽列出。嚴格模式下回答的掛鉤改了狀態就丟錯。生圖的兩個任務不問。
+- **正文正則與輸出清理**（`shell/ai/regex.ts`）：只對 prose 的任務（narrate、polish），在驗證之前、`<covered>` 先取出。清理的標籤清單合成一份 `CleanTag { tag, mode: 'strip' | 'unwrap', on }`（2.6 節說兩份清單；兩份的寫法清理時也收）。`<net>` 的段落標記暫定「〔網〕」。
+- **變數**：核心的登錄表 `k.prompts.vars`（`PromptVarRegistry`，`core/action/promptVars.ts`），外殼登記 player、date、time、slot、district、block、facility；city、currency、language 來自預設資料與提示詞組；hard_rules、limits、style 是組出來的；任務自己的寫在 `TaskPromptSpec.vars`。只認 `{{小寫英數與底線}}`，酒館的巨集原樣留著（第 28 張處理）。
+- **每一步存輸入**：`ChainRun` 在每個 AI 步驟送出前記下輸入（狀態是鏈開始時的一份複本，同一條鏈共用），只在記憶體；Game 留最近五樓、最多 100 條；讀檔、開新局、回退清空。只有任務鏈的步驟記；文字槽、判讀、生圖的單發任務不記。
+- **Game.prompts（`GamePrompts`）**：`use`（換提示詞組，照原樣用，回傳提醒；有 image 那一塊交給 `GameImages.setPrompts`）、`defaultsAt`、`vars`、`preview`、`trial`、`recent`。`GameOptions.promptDefaults`、`promptHistory`、`promptset`。
+
+**後果。**
+- 第 21 張（cpp-data）照 `engine/data/prompts/README.md` 寫；`engine/data/index.ts` 再匯出 `PROMPT_DEFAULTS`、`PROMPT_HISTORY`；介面建 Game 時傳進來。PROMPTS 9.2 的 `shared/city.md` 改成 `shared/blocks.json` 的 `city`（引擎的資料只 import JSON）。
+- 第 22 張（cpp-feature）做 `features/lore`：登記 `lore_entry`、回答 `ai.lore`，預算、gate、topics、變體都在功能裡。
+- 第 23、24 張（studio）用 `game.prompts` 的 preview、trial、recent、vars、defaultsAt 與 `sanitizePromptset`、`exportPromptset`、`unknownVars`、`effectiveStyles`、`effectiveRegex`。
+- 提示詞組的 `recipe`、`retries`、`routing`、`lore`、`imported` 這一張只清結構、原樣帶著；路由與重試照舊以 `AiSettings` 為準（第 25、26 張接）。
+- 還沒有的變數：`{{pronoun}}`、`{{pov}}`、`{{sink_stage}}`、`{{length}}`（狀態裡還沒有稱呼與視角；由管那一塊的功能或之後的工單登記）。
+- `shared.defeat`（戰敗規則）還沒有任務帶：戰敗事件的寫正文接上時在它的 `TaskPromptSpec.adult` 加上。
+- 舊的 `WORLD_RULES_DEFAULT`、`worldRulesText` 不再送，留著給舊的程式讀；第 334 條裡那一句由硬規則的槽位與 H5 常數取代（第 1443 條）。
