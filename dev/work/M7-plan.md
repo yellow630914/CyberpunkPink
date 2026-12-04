@@ -753,3 +753,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 排程：每批同時最多兩張；B3、B5 可以並行（AI 與內海不重疊），B8～B11 兩兩並行（都等 B2），B12 收尾。M7 原本剩下的 28、29、37～48、30、32、31 照舊穿插，冒煙（31）放在全部之後。
 - 使用者已定（2026-12-04）：手術、調校、戒斷療程都不乘區倍率（戒斷改資料 `detox.district_price: false`；手術與調校本來就不乘）；發文後果與傳聞由架構師擬一版；W45 照夥伴線 20／40／60／80，現值定案。
 - 設計書待同步（M7-district-economy 回報）：TRADE 4.2 補報價步驟 `district_state` 與 `ShopView.districtStates`。
+- M7-district-move 完成（world.pay／world.force、exits[].closed 給 M7-district-ui 接）。
