@@ -23,6 +23,9 @@ export type {
   UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
 } from './usage'
 export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, pruneUsage, summarizeUsage, usageRecordsOf } from './usage'
+// 任務的樣本情境（M7-engine-followups-2 第 8 項；資料 engine/data/prompts/samples/，PROMPT_SAMPLES）
+export type { PromptSampleFile, PromptSamples, SampleProblem } from './samples'
+export { SAMPLES_PER_TASK, SAMPLE_ID, SAMPLE_NAME_MAX, promptSampleProblems, samplesFor } from './samples'
 // 任務頁的「世界書的範圍」（M7-engine-followups-2 第 10 項）
 export type { TaskLoreMode, TaskLoreView } from './lore'
 export { LORE_MODE_NAMES, TASK_LORE_MODES, taskLoreOf } from './lore'
