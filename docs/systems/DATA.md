@@ -3,6 +3,7 @@
 > 上層：[README](../README.md)（L3 框架的最後一塊，分層見第 1 節）。依賴：所有的框架文件。被依賴：L4 的每一份內容。
 > 這份文件回答一個問題：**一筆資料長什麼樣子**。規則寫在各自的文件裡，這裡只定欄位，每一種內容給一筆完整的樣本。生成 L4 的內容時照這裡的格式寫；各文件最後「資料的樣子」那一節和這份不一致的時候，以這份為準。
 > 樣本裡的數字只是示意，等平衡時再定。
+> ⚠ M7 預定：各種類的欄位以 `engine/data/schemas/` 的欄位表為準（格式見 1.3 節）；本文件的樣本是舉例，欄位表寫好的種類，兩者不一致時以欄位表為準。
 
 ## 1. 共通的約定
 
@@ -219,6 +220,93 @@
 | `npc_veteran` | 長官 | Veteran |
 | `npc_atelier` | 請入座 | Atelier |
 | `npc_endless` | 夜后 | Endless |
+
+### 1.2 內容種類的總表（引擎實際登記的種類）
+
+> 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 147 種：**內容 59 種、可蓋 88 種**，由 57 個登記者（核心或功能）登記。之後增減種類時，這一節要跟著改。
+
+- **內容**：後載入的包只能加新的 id（同一個 id 重複是錯誤）。
+- **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見 M7 的「世界包」一節（⚠ M7 預定，B 段補）。
+- 括號內是資料裡慣用的 id 前綴（現有資料看得到的才寫；沒寫的種類沒有固定前綴，規則表的 id 多半是 `default`）。第 1 節的前綴表是撰寫新內容時的約定，這裡是實際資料的樣子，兩者有出入時以引擎的 `validate` 為準。
+- **在編輯器的哪一類**（`x-cpp.category`）：⚠ M7 預定。由欄位表（1.3 節）逐種類標明，要等「規則表怎麼編」的裁決（M7-plan Q3）才定，B 段補成一欄。
+- ⚠ M7 預定新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節，M7-vehicles）與世界書 `lore_entry`（登記者 `lore`，M7-lore）。總表現在還沒有它們。
+
+| 登記者 | 內容 | 可蓋 |
+|---|---|---|
+| `core` | `attribute`、`skill`、`perk`、`origin`、`faction`、`item`（`it_`）、`blueprint`（`bp_`）、`part`（`pt_`）、`quirk`、`special_map` | `npc`（`npc_`）、`creation_rule`、`effect_cap`、`action_kind`、`sync_rule`、`battle_mode`、`damage_type`、`battle_status`、`weapon_class` |
+| `creation` | `lifepath_entry` | — |
+| `gear` | — | `gear_rule` |
+| `enemies` | `enemy`（`en_`）、`encounter`（`enc_`）、`enemy_trait` | `net_enemy_rule` |
+| `defeat` | `defeat_event`（`df_`） | — |
+| `netrun` | `net_map`（`nm_`） | `net_region`、`netrun_rule`、`net_facility`（`nf_`）、`net_affix` |
+| `mech` | `mech_frame`（`mf_`）、`mech_weapon`（`mw_`） | `mech_rule` |
+| `abilities` | `path`、`ability`（`sk_`） | `ability_rule` |
+| `cyberware` | — | `cyber_rule` |
+| `deck` | `deck`、`construct`（`cs_`）、`skin`（`skin_`） | `deck_rule` |
+| `netcombat` | — | `netcombat_rule`、`mark_rule` |
+| `hack` | `quickhack`（`qh_`） | — |
+| `favors` | — | `favor_rule` |
+| `world` | `district`、`block` | `facility_type` |
+| `transit` | `transit_line` | `transit_rule` |
+| `director` | `event`（`ev_`） | `event_scope`、`event_rule` |
+| `sites` | `site`、`area` | `area_rule` |
+| `work` | `job` | `work_rule` |
+| `lewd` | `tendency_tag` | `lewd_rule` |
+| `security` | — | `security_rule` |
+| `npcs` | `npc_gen`、`name_pool` | `npc_rule`、`npc_interact_rule`、`rel_tag`、`affinity_template`、`npc_life_rule`、`npc_life`（`nl_`） |
+| `sink` | — | `sink_rule` |
+| `roster` | — | `roster_rule` |
+| `bills` | — | `bill_rule` |
+| `home` | `residence` | `home_rule`、`home_mod`、`staff_job`、`shop_kind` |
+| `rest` | — | `rest_rule` |
+| `trade` | `shop` | `trade_rule`、`shop_type` |
+| `commission` | `commission` | `commission_rule` |
+| `fixer` | `fixer`、`commission_type`、`commission_modifier`、`commission_link` | `fixer_rule` |
+| `scene` | `position`、`night_skill`、`night_resonance`、`solo_pose` | `scene_rule` |
+| `nightclass` | — | `night_rule` |
+| `dive` | `net_site`（`ns_`） | — |
+| `maze` | `maze_table`（`mzt_`） | `maze_rule` |
+| `craft` | — | `craft_rule` |
+| `unreg` | `unreg_preset` | `unreg_rule` |
+| `auction` | `auction_house`、`auction_lot`、`auction_bidder` | `auction_rule` |
+| `medical` | — | `medical_rule` |
+| `drugs` | — | `drug_rule` |
+| `tuning` | `tuning` | `tuning_rule` |
+| `malware` | `malware` | `malware_rule` |
+| `contract` | — | `contract_rule` |
+| `lure` | `rogue_ai` | `lure_rule` |
+| `arena` | — | `arena_rule` |
+| `curtain` | `curtain_night`、`curtain_table` | `curtain_rule` |
+| `media` | — | `media_rule`、`footage_angle` |
+| `social` | — | `social_rule` |
+| `channel` | — | `channel_rule`、`show` |
+| `opinion` | `topic`、`pr_opponent`（`pr_`） | `opinion_rule`、`topic_kind`、`pr_action`、`opinion_card`（`card_`）、`city_card`（`city_`） |
+| `live` | `stream_goal` | `live_rule`、`stream_template`（`st_`） |
+| `idol` | — | `idol_rule` |
+| `away` | — | `away_rule`、`away_job` |
+| `quest` | — | `quest`、`story_rule`、`counter` |
+| `later` | — | `later_rule` |
+| `wreck` | — | `reef_rule`、`wreck_rule` |
+| `deep` | — | `deep_rule`、`deep_sea` |
+| `colony` | — | `colony_rule` |
+| `evergleam` | — | `evergleam_rule`、`evergleam_zone` |
+
+### 1.3 欄位表的格式
+
+> ⚠ M7 預定（dev/adr/0024 D3、dev/work/M7-core-schema）：下面是 M7 的設計，目前 `engine/schemas/` 與 `engine/data/schemas/` 還沒有，M7-core-schema 做完才存在。
+
+**欄位表是資料，不是程式**：每個內容種類一個檔，`engine/data/schemas/<種類>.json`；格式的定義（meta-schema）與說明放在 `engine/schemas/`。它只給世界編輯器產生表單與即時提醒；**`validate` 照舊是載入時唯一的真相**，遊戲載入不讀欄位表。一致性測試（`engine/tests/data/schemas.test.ts`）把兩者綁在一起：樣本要通過 `validate`；拿掉必填欄位或換成清單外的值，`validate` 都要擋下（沒擋的欄位標 `lenient` 並寫原因）；`engine/data` 的真資料要通過欄位表；還沒寫的種類列在 `PENDING` 清單，只能減不能加。
+
+| 項目 | 內容 |
+|---|---|
+| 關鍵字 | JSON Schema 的一個子集，**只收**：`type`（string、number、integer、boolean、object、array 或其組合）、`enum`、`const`、`minimum`、`maximum`、`minLength`、`maxLength`、`pattern`、`items`、`minItems`、`maxItems`、`properties`、`required`、`additionalProperties`、`oneOf`（只用來表示「這一格可以是 A 或 B」）、`$ref`、`$defs`、`description`、`default`、`examples`。其餘的關鍵字一律當成錯誤 |
+| 最外層 | `kind`（要和檔名一樣）、`x-cpp`、`examples` |
+| 種類的 `x-cpp` | `category`（`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`、`rules`、`system` 之一：前十個是 [UI](../art/UI.md) 15.2.2 節編輯器的十類，`rules` 是規則表，`system` 是不給玩家看的）、`group`（15.2.2 節那一列的名字）、`label`（種類的中文名）、`edit`（`form`、`json`、`readonly`、`hidden` 之一）、`prefix`（id 的前綴）、`title`（清單上顯示哪一欄，預設 `name`）、`order` |
+| 欄位的 `x-cpp` | `label`、`help`、`widget`（`text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags` 之一）、`ref`（引用哪一個或哪幾個內容種類）、`labels`（`enum` 每個值的中文名）、`readonly`（規則表裡的數字欄唯讀，暫定，M7-plan Q3）、`lenient`（`validate` 其實沒有擋、但編輯器要提醒的欄位，要寫原因） |
+| 三個共用的 `$ref` | `cpp:effects`（效果的陣列；能用的種類讀引擎登記的效果）、`cpp:requires`（條件；能用的種類讀引擎登記的條件）、`cpp:text`（給玩家看的文字） |
+| `examples` | 至少兩筆：第一筆是「最小的」（只有必填的欄位），第二筆是「完整的」（每個欄位都寫） |
+
+各節的樣本是舉例，欄位表寫好之後，哪一個欄位必填、範圍多少，以欄位表加 `validate` 為準；還沒有欄位表的種類（`PENDING`）才以各節的表格為準。
 
 ## 2. 技能（八棵樹）
 
