@@ -661,3 +661,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
 
 - 第 2 步 M7-vehicles 回報（2026-12-04）：41/41 綠，不變式 1363～1371（9 條；1372 空出，gaps-feature 回來後一起壓緊）。設計書要改：ITEMS 14.3（機車叫車一律 2 行動點、「停在第 4 格」標之後、`cover_hp`、`mech_carry` 預設）、DATA 7.6 四張表與舊欄位警告、DATA 觸發點／條件／效果清單補 `vehicle_drive`、`vehicle_owned`、`has_vehicle`、`vehicle_grant`；交給 M7-docs。野薔薇改裝折扣與 `trip_min` 交 M7-data-rules。
+- 第 3 步部分派出：6 M7-ai-providers（cpp-ui；不變式 1383～1392）；M7-docs B 段（general-purpose sonnet；先寫 DATA「世界包」一節，8 M7-core-pack 等它）。延後項目（net-gaps、hazard、身分條件、店內班、外殼、車庫生技、維持劑）不在這次 B 段。
