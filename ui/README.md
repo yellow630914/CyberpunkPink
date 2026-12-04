@@ -99,7 +99,7 @@ npm run preview   # 在本機看建置結果
 
 ## 世界編輯器接引擎（M7-ui-editor，2026-12-04）
 
-`screens/WorldEditorScreen.vue` 只編排，資料與草稿在 `stores/editor.ts`，元件在 `components/editor/`。引擎的 `studio`（`engine/src/studio/schema`、`world`）全是純函式，從 `@engine/src` 根匯入；欄位表是 `@engine/data/schemas` 的 `FIELD_TABLES`，世界是 `[RULES_PACK, BASE_PACK]` 加一個放在記憶體的玩家包（id `mine`）。存在瀏覽器、匯入匯出、開新局選包是 M7-ui-editor-io（第 18 張），「匯入與匯出」頁簽現在只放占位。
+`screens/WorldEditorScreen.vue` 只編排，資料與草稿在 `stores/editor.ts`，元件在 `components/editor/`。引擎的 `studio`（`engine/src/studio/schema`、`world`）全是純函式，從 `@engine/src` 根匯入；欄位表是 `@engine/data/schemas` 的 `FIELD_TABLES`，世界是 `[RULES_PACK, BASE_PACK]` 加正在編的那一個玩家包（預設 id `mine`；存在瀏覽器，見文末「世界包存在瀏覽器」）。
 
 - **頁簽**：一級內容／匯入與匯出；二級十類加規則表（`tabCounts`，紅點是有錯的筆數）；三級種類；右邊「全部／只看這個世界包／只看有錯的」。沒有欄位表的種類（D9「之後」）歸在最後一個大類「之後」，只給 JSON 檢視，不能存、不能新增。
 - **清單**：`listEntries`，一次 50 筆，「載入更多」再加一批；有分組欄位（`groupable`）才給「依區／勢力／等級」。
@@ -246,3 +246,14 @@ npm run preview   # 在本機看建置結果
 - **存檔設定（22）**：戰鬥用 `game.battleView()`；設定頁的「穿著鎖」讀寫 `state.rules.dressLock`；NPC 日子三項早就在存檔規則。
 - **示意包（23）**：渡口用引擎 `ns_wall_ferry`，示意只留自己的門町（`when` 永不成立，只能走路進）；規則表點名的敵人都查得到。
 - **留下的事**：`MarkerView` 沒有名字、`used`、種類，介面還讀 Sheet 定義；`GridUse` 沒有自動動作欄位；`questMarkers` 要 `place.facility`，街上仍 1+N 次查詢；引擎戰鬥的 `hullPartPick` 沒有 `hint.desc`；永晝園的結束報告只有一行（走到第幾層），沒有層、取得、沉溺內容，所以沒有結算頁；大修畫面列部位清單、靈魂訂閱顯示在車庫（乙的兩條裁決）還沒做；暫留的 `GarageDialog.vue`、`data/vehicles.ts` 等 M7；`lib/difficulty.ts`、`carRepairQuote` 仍是介面裡的規則。
+
+## 世界包存在瀏覽器、匯入匯出、開新局選包（M7-ui-editor-io，2026-12-04）
+
+元件只編排：包讀不讀得進來（`parsePackJson`）、有錯的筆（`exportPack`）、哪一筆被剔除與原因（`Game.loadReport`）、存檔對不對得上（`loadReport.save`）都是引擎的，畫面照 stage 與原句列出、不改寫。
+
+- **存放**：`lib/packStore.ts`。玩家的包存在 IndexedDB（資料庫 `cpp-world-packs`、一個 store、一包一筆，key 是包的 id），不進存檔；`PackStorage` 介面有 IndexedDB 版與記憶體版（沒有 IndexedDB 或測試時退回記憶體，畫面說「只放在記憶體」）。偏好（正在編哪個包、開新局勾了哪些包與順序）放 localStorage，讀寫都包 try/catch。
+- **編輯器**：`stores/editor.ts` 的 `pack` 是正在編的包，`packId` 取代寫死的 `mine`；`load()`（進畫面時讀）、`create`／`rename`／`remove`／`open`、`importText`／`commitImport`（同 id 覆蓋或另存換 id；撞到內建的 id 一律換）、`exported`（`exportPack`）。存下來與還原成內建都會寫回瀏覽器。「匯入與匯出」頁簽是 `components/editor/PackIoPanel.vue`：我的世界包、匯入（檔案或貼上文字；問題照 `parse`／`manifest`／`shape` 列出）、匯出（有錯的筆列出，照樣下載）。
+- **開新局選包**：「世界」頁（`NewGameScreen.vue`）第一列是內建世界（鎖住），底下是瀏覽器裡的包，每列有開關與上移／下移（手機桌機相同，沒做拖曳）、成人標記、「疊在 X 之後」；選完自動跑載入報告（`stores/engine.ts` 的 `previewPacks`：另外建一個引擎試載入，不動現在的這一局），`components/WorldReport.vue` 畫每包的狀態、套了幾筆、剔除的每一筆與原因、警告、輪數。離開「世界」頁與按開始時才用 `usePacks`（`Game.setPacks`）真的重建世界；開局帶 `run`（`lib/runId.ts`，`crypto.getRandomValues`）。
+- **失效的項目與讀檔提醒**：`dialogs/PackReportDialog.vue`（對話框 `packs`，讀檔與存檔的對話框裡有入口）顯示引擎現在的載入報告；讀檔之後存檔記的包不見或版本變了，`stores/saves.ts` 提醒一次並打開它。失效的任務線仍在備忘錄的任務日誌。
+- **其他**：建 Game 時帶 `imageDefaults: IMAGE_DEFAULTS`（`stores/engine.ts` 的 `imageDefaults()` 讀引擎的預設）。
+- 測試：`tests/editor/M7-ui-editor-io.test.ts`。
