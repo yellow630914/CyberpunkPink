@@ -38,9 +38,10 @@ export interface MemoryRules {
 }
 
 export interface LifeRoll {
-  /** 每幾天擲一次、一次最多補幾次、親密度幾以上的人也算（9） */
-  every_days: number
-  max_catchup: number
+  /**
+   * 親密度幾以上的人也算（9）。每幾天擲一次、一次最多補幾次是存檔規則（state.rules.npcLifeEvery、npcLifeCatchup；M6 收尾），
+   * 規則表原本的 every_days、max_catchup 拿掉了（M6 收尾甲二：已經沒有人讀；資料還寫著就是「沒有這個欄位」）
+   */
   min_affinity: number
   /** 自己接了案：行者 40%；錢是這個範圍乘（主職階數 + 1）；15% 升一階，最高 max_tier */
   job: { chance: number; cash: Range; promote_chance: number; max_tier: number }
@@ -91,7 +92,7 @@ export const DEFAULT_LIFE_RULES: LifeRules = {
     bill_bad: ['overdue', 'unpaid', 'short', 'default'],
   },
   life: {
-    every_days: 3, max_catchup: 10, min_affinity: 30,
+    min_affinity: 30,
     job: { chance: 0.4, cash: [150, 400], promote_chance: 0.15, max_tier: 5 },
     injured: { chance: 0.1, days: [3, 7] },
     arrest: { base: 0.02, per: 0.02, step: 20 },
@@ -136,7 +137,7 @@ const PROB = new Set([
   'roster.chance', 'roster.die_share',
 ])
 /** 一定要是正整數的欄位。 */
-const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.every_days', 'life.max_catchup', 'life.arrest.step', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
+const POSITIVE_INT = new Set(['memory.limit', 'memory.recent', 'memory.bucket_days', 'memory.recall', 'memory.text_max', 'life.arrest.step', 'life.job.max_tier', 'life.sink.max', 'life.implant.attr_max'])
 
 const sub = (path: string, key: string): string => (path ? `${path}.${key}` : key)
 

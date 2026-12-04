@@ -99,18 +99,23 @@ describe('TEST_WORLD：帶著全部功能載入沒有錯', () => {
     expect(Object.keys(TEST_WORLD.content).filter((kind) => kind.endsWith('_rule'))).toEqual(['maze_rule'])
     const k = createKernel(worldFeatures())
     const all = Object.fromEntries(Object.entries(CORE_PACK.content).filter(([kind]) => k.content.isOverridable(kind)))
-    // 資料的規則表裡引用「只有資料才有的敵人」的（M6-data-seams 把 M6_PACK 併回 CORE_PACK）：八個海域的 creatures、deep_rule 的首領 bosses。
-    // 假世界沒有 en_deep_*：海域整種拿掉、首領拿掉（其餘欄位照載）；makeWorldGame 走 worldFor，照問題句（deep_rule/default：、deep_sea/sea_1：）整筆濾掉
+    // 資料的規則表裡引用「只有資料才有的敵人」的（M6-data-seams 把 M6_PACK 併回 CORE_PACK）：八個海域的 creatures、deep_rule 的首領 bosses 與夢雨的 dream_foe。
+    // 假世界沒有 en_deep_*：海域整種拿掉、那兩個欄位拿掉（其餘欄位照載）；makeWorldGame 走 worldFor，照問題句（deep_rule/default：、deep_sea/sea_1：）整筆濾掉
     const { deep_sea: seas, ...rules } = all
     expect(seas).toHaveLength(8)
     rules.deep_rule = rules.deep_rule!.map((r) => {
-      const { bosses: _b, ...rest } = r as typeof r & { bosses?: unknown }
+      const { bosses: _b, dream_foe: _d, ...rest } = r as typeof r & { bosses?: unknown; dream_foe?: unknown }
       return rest as typeof r
     })
     // 資料的設施種類帶勢力的好感門檻（素體教、蜜糖會、同人眾），假世界只有假勢力：引用不到的欄位拿掉（testkit 的 pruneUnknownFactions）
     const world = withoutSkills(testWorld())
     const known = new Set((world.content.faction ?? []).map((f) => f.id))
-    const game = new Game({ features: worldFeatures(), content: [{ id: 'core_skill', content: { skill: CORE_PACK.content.skill! } }, pruneUnknownFactions({ id: 'core_rules', content: rules }, known), world], strict: true })
+    // 規則表點名的資料物品（沉積、沉船帶的掉落；M6-fix-data）假世界沒有：照資料疊那幾筆物品進來（只疊規則表點到、假世界又沒有的）
+    const have = new Set((world.content.item ?? []).map((i) => i.id))
+    const named = JSON.stringify(rules)
+    const items = (CORE_PACK.content.item ?? []).filter((i) => !have.has(i.id) && named.includes(`"${i.id}"`))
+    expect(items.map((i) => i.id)).toContain('it_script_eraser_4')
+    const game = new Game({ features: worldFeatures(), content: [{ id: 'core_skill', content: { skill: CORE_PACK.content.skill! } }, { id: 'core_rule_items', content: { item: items } }, pruneUnknownFactions({ id: 'core_rules', content: rules }, known), world], strict: true })
     expect(game.k.content.checkRefs()).toEqual([])
     // 假世界的 street 事件範圍蓋掉了資料的那一筆（多了 enter_bridge）
     expect(game.k.content.get('event_scope', 'street')!.triggers).toMatchObject({ enter_bridge: 1 })

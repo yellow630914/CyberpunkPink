@@ -1,47 +1,67 @@
-# M7-vehicles（載具；寫的人 cpp-architect，2026-12-04）
+# M7-vehicles（載具；寫的人 cpp-architect，2026-12-04；同日依使用者 Q11 的裁決改寫）
 
 - 交給：cpp-feature（sonnet）。
-- 目標：新功能 `vehicles`，把介面暫留的載具搬進引擎。範圍：
-  - 擁有、買、二手、賣、選哪一台出門。
-  - 養車費。
-  - 叫進戰鬥。
-  - 被打爛、拖車、修理（送修與自己修）。
-  - 條件 `has_vehicle`、效果 `vehicle_grant`。
-  - **自己開車不在這一張**（M7-plan 的可延後：M7-vehicles-drive）。
+- 目標：新功能 `vehicles`，把介面暫留的載具搬進引擎。**使用者 2026-12-04 裁決（DECISIONS「M7 開工前的裁決」Q11）：載具整體簡化，只提供兩件事**：
+  1. **快速旅行**：開自己的車到城裡的一個街區。每台車一個參數 `trip_min` 決定一趟幾分鐘。
+  2. **後車廂**：臨時的倉庫，可以放東西、拿東西。
+  - 預設**隨時叫得到自己的車**：沒有停車位置、沒有叫車、沒有拖車。
+  - **沒有「買二手」這個動作**：二手車店只是另一家車店，賣的是比較弱、比較便宜、或改裝過的同款（資料各寫一筆，各寫自己的價）。
 - 規格出處：
-  - ITEMS 14.3（欄位、七款、價格公式、二手 ×0.65、浮空車）。
-  - CRAFTING 15.6（養車費 40／100／300、沒付的那一週下一場掩體 −10、拖車 200、修理費目錄價 15%、修車廠一天、自己修半價兩天、機械 DC 10＋級 × 2）。
-  - COMBAT_SYSTEM 9.2（叫車當掩體）。
-  - DATA 7.6（`vh_yozakura_2` 的樣本）。
-  - FIXER 第 4 節（帳單）。
-  - DECISIONS 2026-12-04 第一批第 12 條。
-  - dev/adr/0024 D8（掛點）。
-  - 介面現在的暫留：`ui/src/data/vehicles.ts`、`ui/src/dialogs/GarageDialog.vue`。只能讀，用來對照行為。
-- 前置：**M6 甲二做完**；M7-gaps-core（它寫好本張的 pending 測試）；第 5 節 Q11 的裁決。
+  - DECISIONS 2026-12-04「M7 開工前的裁決」Q11（**以它為準**；設計書還沒改，由 M7-docs B 段改）。
+  - ITEMS 14.3（型號、牌子、價格的基準；欄位只取還用得到的）。
+  - DISTRICTS 1.2.1（「自己的車」那一列、城市地圖直接過去、存檔規則可以關掉快速移動）。
+  - DOWNTIME 7.7 與 `features/home/stash.ts`（儲物「以種算」的寫法；只讀，不 import）。
+  - `features/transit/trip.ts` 的 `taxi`、`taxiArrival`、`taxiBlock`、`taxiQuote`（出發與抵達兩份報告、觸發點、`move` 效果；只讀，不 import）。
+  - dev/adr/0024 D8（改寫過）。
+  - 介面現在的暫留：`ui/src/data/vehicles.ts`、`ui/src/dialogs/GarageDialog.vue`。只能讀，用來對照型號與文字。
+- 前置：**M6 甲二做完**；M7-gaps-core（它照本張的驗收條件寫好 pending 測試）。
 - 驗收測試：`engine/tests/pending/M7-vehicles.test.ts`，由 M7-gaps-core 寫好。開工時搬到 `engine/tests/features/M7-vehicles.test.ts`，必須全部通過。
 - 可以改的路徑：
   - `engine/src/features/vehicles/**`（新）
-  - `engine/src/features/summons/`（`index.ts`、`drones.ts`，加一個掛點的宣告與兩處讀寫）
-  - `engine/src/features/mech/carry.ts`：**只改一行**，`has_vehicle` 的查詢加 `{ mech: true }`。
-  - `engine/src/features/index.ts`：`FEATURES` 加一行，放在 `summons` 之後。
+  - `engine/src/features/index.ts`：`FEATURES` 加一行，放在 `world`、`home`、`transit` 之後。
   - `engine/tests/features/M7-vehicles.test.ts`、`tests/features/M2-fix-bugs.test.ts`（B022 對照清單）、`dev/invariants.md`。
 - 可以用的介面：
-  - 掛點 `bill.collect`、`bill.settled`（照 M6-mech-garage 的整備費）、`game.new`、`save.loaded`。
-  - 戰鬥的 `unit.ready`、`k.battle.onEnd`。
-  - `rollCheck`；固定亂數 `state.rng.seed`。
-  - 時間的變更、帳戶的錢：照 M6-mech-garage 的 `mech.buy` 與 `mech.repair` 怎麼扣錢、怎麼過時間。
-  - 條件 `at_home`、`home_use`：home 註冊，有人註冊才問。
+  - 內容的讀取：`block`、`district`（world 登記的種類；照 transit 的 `blockInfo`、`districtInfo` 那樣讀名字與所屬的區）。
+  - 效果 `move { block }`（world 註冊；用 `k.effects.resolve`）。
+  - 條件 `at_facility { type, open }`（world 註冊；用 `k.conditions.test` 問「站在哪一家車店」）。
+  - 帳戶的錢：變更 `{ op: 'cred', delta }`；時間：`{ op: 'time', minutes }`。
+  - 背包：`state.inventory`，核心的 `addItem`、`removeItem`、`findByUid`（`core/state/inventory.ts`）。
+  - 存檔規則 `state.rules.fastTravel`。
+  - 活動的白名單：活動進行中，`commit:vehicle.` 本來就被擋；本功能**不放行任何活動**。
   - 規則表的寫法照 M6-plan 第 6 條。
 - 不可以做的事：
-  - 不改核心、不改 mech 除了上面那一行。
-  - 不讀 summons、mech、home 的 `state.ext`。
-  - 不做自己開車、臨檢沒收、偷車、「沒有編隊的人開車進副本」。
+  - 不改 summons、mech、transit、world、home 的任何檔。
+  - **不註冊條件 `has_vehicle`**：mech 的「放上車」靠它，有人註冊就會冒出來，可是機甲已經不能跟車進戰鬥（見「拿掉的」）。本功能的條件改叫 `vehicle_owned`。
+  - 不讀 world、home、transit 的 `state.ext`。
+  - 不做：養車費、被打爛、修理、拖車、叫進戰鬥、載機甲、授權鎖、追逐、臨檢沒收、偷車、出城（見「拿掉的」）。
   - 不碰 `ui/`。
 - 不變式：待甲二重編後分配。
 
+## 留下的與拿掉的
+
+| 項目 | 留不留 | 理由 |
+|---|---|---|
+| 擁有、買、賣 | 留 | 要有車才能用那兩件事。賣是唯一把錢拿回來的路 |
+| 可以有好幾台、選一台開（`active`） | 留 | 不同的車速度與後車廂不同；限一台的話換車要先賣，後車廂的東西也要搬，反而麻煩 |
+| **快速旅行**（`vehicle.drive`） | 留 | 裁決 ① |
+| **後車廂**（`vehicle.stash`） | 留 | 裁決 ② |
+| 效果 `vehicle_grant` | 留 | 事件、任務、示意模式要能給一台車；很便宜 |
+| 條件 `vehicle_owned` | 留 | 事件與任務要能寫「有車才能去」；很便宜。名字刻意不用 `has_vehicle`（見上） |
+| `traits` | 只存 | 給畫面寫特性的說明；之後臨檢、暗格接得上。引擎不解讀 |
+| `seats` | 只存 | 畫面顯示用；沒有乘客的規則 |
+| 買二手 | 拿掉 | 裁決：二手車店是另一家店，賣另外幾筆資料 |
+| 叫車、拖車 | 拿掉 | 裁決：隨時叫得到 |
+| 叫進戰鬥當掩體（`summon_ap`、`cover_hp`） | 拿掉 | 裁決：只剩兩件事。summons 的 `vehicle.call` 照舊沒有人寫 `ext.summons.vehicle`，所以照舊不出現（現在的行為不變） |
+| 養車費 | 拿掉 | 沒付的後果原本是「下一場掩體 −10」，掩體拿掉之後只剩一筆稅；車的代價就是買價 |
+| 被打爛、送修、自己修 | 拿掉 | 車不進戰鬥，就不會被打爛 |
+| 載機甲（`mech_carry`） | 拿掉 | 機甲跟車到戰場要靠叫車；後車廂放的是物品，機甲有自己的機庫。不註冊 `has_vehicle`，mech 的「放上車」照舊沒有 |
+| 授權鎖 | 拿掉 | 只管「誰叫得動」與「修理回原廠」，兩件事都沒了 |
+| 一段路、追逐（`leg_time_min`、`chase`） | 拿掉 | 沒有逐段開車與追逐；換成一趟的 `trip_min` |
+| 臨檢沒收、偷車、出城（改裝車開得出城） | 拿掉 | 原本就不在 M7；設計書標「之後」 |
+
 ## 新的格式與鍵
 
-- **內容種類 `vehicle`**（DATA 7.6）。一個等級一筆，例：`vh_yozakura_2`、`vh_yozakura_3`。
+- **內容種類 `vehicle`**（DATA 7.6，M7-docs 改寫）。一個型號一筆；同一款的二手、改裝版是另一筆。
 
   | 欄位 | 必填 | 型別與意思 |
   |---|---|---|
@@ -50,145 +70,124 @@
   | `class` | 是 | `motorcycle`、`car`、`hover` 三選一 |
   | `brand` | 是 | 牌子的 id，文字 |
   | `grade` | 是 | 1～3 |
-  | `price` | 是 | 目錄價，正整數，資料直接寫（價格公式是寫資料的人用的） |
-  | `seats` | 是 | 正整數 |
-  | `cargo` | 是 | 0 以上的整數 |
-  | `cover_hp` | 是 | 正整數 |
-  | `summon_ap` | 是 | 1～3 |
-  | `leg_time_min` | 是 | 正整數 |
-  | `chase` | 是 | 整數 |
-  | `traits` | 否 | 陣列，每一個是物件 |
-  | `second_hand` | 否 | `true` 時修車廠也賣二手。**新欄位，暫定**：ITEMS 14.3 只有街車與二手轎車列了二手價 |
+  | `price` | 是 | 買價，正整數（資料直接寫，ITEMS 14.3 的公式是寫資料的人用的） |
+  | `trip_min` | 是 | 城裡一趟幾分鐘，1～240 的整數。**暫定**的值：ITEMS 14.3 的「一段路」× 2（M7-data-rules 寫） |
+  | `cargo` | 是 | 後車廂能放幾種，0～40 的整數（**以種算**，照家裡的儲物：物品 id 加實例資料不同就算不同種，數量不限） |
+  | `seats` | 否 | 正整數，只顯示 |
+  | `traits` | 否 | 陣列，每一個是物件；只存 |
 
-- **`traits` 認得的鍵**（其餘的照存、不解讀）：
-  - `license_lock: true`：只有主角叫得動。
-  - `mech_carry: true`：載得下一具摺起來的機甲。**新鍵，暫定**；騾子與雲梭用它。
-  - `district_bonus`、`hidden_cargo`、`unregistered`、`flying`：只存，給之後的「自己開車」與臨檢用。
+  - 舊的欄位（`cover_hp`、`summon_ap`、`leg_time_min`、`chase`）出現時不算錯；`contentWarnings` 提醒一次「載具不再進戰鬥，<欄位> 不用了」。
+
+- **內容種類 `vehicle_shop`**（車店；新，暫定）。一筆對到一種設施：
+
+  | 欄位 | 必填 | 意思 |
+  |---|---|---|
+  | `id` | 是 | 設施種類的 id（例：`gas_garage`、之後的二手車行）。站在這種設施上就是在這家店 |
+  | `sells` | 是 | 這家賣哪幾筆 `vehicle` 的 id，至少一筆。`checkRefs` 檢查都找得到 |
+
+  - 二手車店就是另一筆 `vehicle_shop`，`sells` 列它自己那幾筆比較便宜的型號。
 - **規則表 `vehicle_rule`**（`overridable`，id `default`）。程式裡寫一份 `DEFAULT_VEHICLE_RULE`：
 
   | 鍵 | 預設 | 出處 |
   |---|---|---|
-  | `used_mult` | 0.65 | ITEMS 14.3 |
-  | `used_round` | 10 | 二手價四捨五入到 10。3040 × 0.65 = 1976 → 1980，對上 ITEMS 的表 |
-  | `sell_mult` | 0.5 | 賣回價 ＝ 二手價 × 0.5。**暫定，Q11** |
-  | `upkeep` | `{ motorcycle: 40, car: 100, hover: 300 }` | CRAFTING 15.6 |
-  | `unpaid_cover_cut` | 10 | CRAFTING 15.6 |
-  | `tow` | 200 | CRAFTING 15.6 |
-  | `repair_pct` | 0.15 | CRAFTING 15.6 |
-  | `shop_days` | 1 | CRAFTING 15.6 |
-  | `self_mult` | 0.5 | CRAFTING 15.6 |
-  | `self_days` | 2 | CRAFTING 15.6 |
-  | `self_dc` | `{ base: 10, per_grade: 2 }` | CRAFTING 15.6 |
-  | `default_summon_ap` | 2 | COMBAT 9.2。資料沒寫 `summon_ap` 時用 |
+  | `sell_mult` | 0.325 | 賣回價 ＝ 買價 × 0.325（＝ 舊建議的 ×0.65×0.5），**暫定** |
+  | `sell_round` | 10 | 賣回價四捨五入到 10 |
+  | `district_mult` | `{}` | 目的地所在的區的倍率（例：鏽帶 `{ rustbelt: 2 }`）；沒寫的區是 1。**暫定**，預設空 |
+  | `no_drive` | `{ motorcycle: [], car: [], hover: [] }` | 每一類去不了的區的 id（例：浮空車不進舊港與鏽帶深處）。資料寫，預設空 |
 
-- **設施種類多一個欄位 `vehicle_service: true`**：修車廠。可以買、賣、送修。資料慣例，照 M6 的 `mech_service`。
 - **存檔 `state.ext.vehicles`**：
 
   ```ts
   {
     seq: number
-    active?: string   // 出門帶哪一台的 uid；沒有就是第一台沒被打爛的
+    active?: string   // 現在開哪一台的 uid；沒有就是第一台資料還在的
     owned: Array<{
-      uid: string               // 'v' + seq
-      id: string                // vehicle 的 id
-      used: boolean             // 二手的
-      since: number             // 取得的那一天
-      wrecked?: true
-      cut?: true                // 有一週沒付養車費：下一次叫來掩體耐久 −10，叫過就拿掉
-      retry?: number            // 自己修失敗的那一天：當天不能再試
+      uid: string       // 'v' + seq
+      id: string        // vehicle 的 id
+      since: number     // 取得的那一天
+      cargo: ItemStack[] // 後車廂
     }>
   }
   ```
 
-  讀的時候夾值、丟掉壞的值。`id` 在現在的內容裡找不到時，留著但不能用：視圖標「這台車的資料不見了」，不叫、不收養車費。
-- **報告**：`vehicle.buy`、`vehicle.sell`、`vehicle.pick`、`vehicle.repair`、`vehicle.wreck`。帳單一行 `vehicle_upkeep:<uid>`。
-- **條件 `has_vehicle`**：`{ kind: 'has_vehicle', mech?: true, class?: string }`。成立的條件是：至少有一台沒被打爛、資料還在的車；寫了 `mech` 時要有 `mech_carry`；寫了 `class` 時要是那一類。`describe` 照這三種情況寫。
-- **效果 `vehicle_grant`**：`{ op: 'vehicle_grant', id, used?: boolean, wrecked?: boolean }`，`ai: false`。給事件、任務、示意模式用。同一型號已經有一台時照樣給（多一台）。
-- **summons 宣告的兩個掛點**。照 `features/transit/riders.ts` 的 `declare module` 寫法；vehicles 回答，兩邊不互相 import。
-
-  ```ts
-  'summons.vehicle': [{ state: GameState; actor: string; mode: string }, { id: string; name: string; hp: number; ap?: number } | void]
-  'summons.vehicle_end': [{ state: GameState; actor: string; id: string; called: boolean; wrecked: boolean }, Change[] | void]
-  ```
+  讀的時候夾值、丟掉壞的值。`id` 在現在的內容裡找不到時，留著：視圖標「這台車的資料不見了」，不能開、不能賣，**後車廂照樣能拿東西出來**。
+- **報告**：
+  - `vehicle.buy`、`vehicle.sell`、`vehicle.pick`。
+  - `vehicle.drive`：出發與抵達各一份（照 transit 的 `taxi`）。
+  - `vehicle.stash`：`kind: 'system'`，摘要一句（照 home 的 `home.stash`）。
+- **觸發點 `vehicle_drive`**：`where` 有 `phase`（`depart` 或 `arrive`）、`class`、`district`、`block`。照 `transit_taxi` 的寫法與登記方式。現在沒有事件掛在上面，留給之後的臨檢與路上的事。
+- **條件 `vehicle_owned`**：`{ kind: 'vehicle_owned', class?: string }`。成立：至少有一台資料還在的車；寫了 `class` 時要有那一類的。`describe` 照兩種情況寫。
+- **效果 `vehicle_grant`**：`{ kind: 'vehicle_grant', id }`，`ai: false`。給事件、任務、示意模式用；同一型號已經有一台時照樣給（多一台）。
 
 ## 要做的
 
-1. **內容與規則**：註冊 `vehicle`（驗證照上面的表）、`vehicle_rule`。在設施種類的驗證裡收 `vehicle_service`。如果設施種類的驗證不在 vehicles，就在 `contentWarnings` 提醒「`vehicle_service` 要是 true」，不要去改別的功能。
-2. **買**：`vehicle.buy { id, used }`。
-   - 要站在 `vehicle_service` 的設施上。不在時，原因是「要在修車廠。」
-   - 錢：`used` 時是 `round(price × used_mult / used_round) × used_round`；`used` 要那一筆有 `second_hand`。
-   - 帳戶不夠時，原因是「帳戶不夠：要 C$N。」
-   - 同一型號已經有一台時，原因是「你已經有一台了。」（照介面現在的行為，暫定）。
-   - 寫進 `owned`；沒有 `active` 時設成這一台。
-3. **賣**：`vehicle.sell { uid }`。
-   - 要在修車廠。被打爛的不能賣，原因是「先修好才能賣。」（暫定）。
-   - 錢是二手價 × `sell_mult`。賣掉的若是 `active`，就清掉 `active`。
-4. **選哪一台出門**：`vehicle.pick { uid }`。不花時間。
-5. **養車費**：
-   - `bill.collect`：每一台沒被打爛、資料還在的車各一行，金額照 `upkeep[class]`，標題是「<車名>養車費」。取得那一週與下一個週一不收，之後才收（照 M6-mech-garage 整備費的寫法，暫定）。
-   - `bill.settled`：沒付的那一台設 `cut`。
-6. **叫進戰鬥**：
-   - summons 在 `unit.ready`（我方、有角色的單位）問 `summons.vehicle`，把回答寫進自己的 `unit.ext.summons.vehicle = { id, name, hp: [hp, hp], ap }`。
-   - summons 的 `vehicle.call`：`cost` 改成 `ap ?? 2`；叫進來的時候，把格子記在自己的單位資料上，第 8 點要用。
-   - vehicles 的回答規則：
-     - `mode` 不是現實的戰鬥 → 不回答。
-     - 出門的那一台被打爛了，或資料不見了 → 不回答。
-     - 只對「開車的人」回答。開車的人是主角（暫定）；`license_lock` 的車也只有主角。
-     - `hp` ＝ `cover_hp`，有 `cut` 時再扣 `unpaid_cover_cut`，最少 1。
-     - `ap` ＝ `summon_ap`。
-   - 這一張不決定誰能叫：summons 現在只看有沒有 `ext.summons.vehicle`。如果發現「編隊」的門檻沒有任何地方在擋，寫進回報，不要自己加。
-7. **mech 放上車**：`mech/carry.ts` 的 `has_vehicle` 查詢改成 `{ kind: 'has_vehicle', mech: true }`。只改這一行。
-8. **戰後**：
-   - summons 用 `k.battle.onEnd` 問 `summons.vehicle_end`：
-     - `called`：這一場叫了。
-     - `wrecked`：叫進來的那一格，結束時遮蔽是 0 級，或耐久是 0。
-   - summons 把回答的變更放進自己的 `BattleEndExtra`。
-   - vehicles 的回答：
-     - `called` 時拿掉 `cut`。
-     - `wrecked` 時設 `wrecked`，並補一份 `vehicle.wreck` 的報告：「<車名>被打爛了，開不走，要拖回修車廠。」
-     - 只被打掉一部分的，不必處理（戰後自己回滿）。
-9. **修理**：`vehicle.repair { uid, self }`，只修被打爛的車。
-   - 送修：要在修車廠。錢 ＝ 拖車 ＋ 目錄價 × `repair_pct`，四捨五入。花 `shop_days` 天。做完拿掉 `wrecked`。
-   - 自己修：要在自己的車庫（條件 `home_use { use: 'garage' }`；沒有人註冊這個條件時，原因是「要有自己的車庫。」）。
-     - 錢 ＝ 拖車 ＋ 目錄價 × `repair_pct` × `self_mult`。花 `self_days` 天。
-     - 機械檢定，DC ＝ `base + per_grade × grade`，用 `rollCheck` 與固定亂數。
-     - 失敗：只扣拖車費，時間照花，車還是壞的，記 `retry`，當天不能再試（暫定，照介面現在的行為）。
-   - 預覽：`vehicleRepairQuote(k, state, uid)` 回兩欄（送修、自己修），每一欄有錢、天數、DC 與成功率（只有自己修有），以及灰掉的原因。
-10. **視圖**：
-    - `vehiclesView(k, state)` 回三樣東西：
-      - `catalog`：站在修車廠時列，否則是空的。每一筆有 `id`、`name`、`class`、`brand`、`grade`、`price`、`usedPrice`、`seats`、`cargo`、`cover_hp`、`summon_ap`、`leg_time_min`、`chase`、`upkeep`、`traits`，以及「買」與「買二手」各自的灰掉原因。
-      - `owned`：每一台有 `uid`、名字、等級、二手、被打爛、`cut`、能不能載機甲、賣回價與灰掉原因、修理的估價。
-      - `active`。
-    - 畫面要的文字（特性的說明）不在引擎。介面照 `traits` 自己寫字，但不能自己算錢。
+1. **內容與規則**：註冊 `vehicle`、`vehicle_shop`、`vehicle_rule`，驗證照上面的表。
+2. **在哪一家店**：`shopHere(k, state)` 逐筆 `vehicle_shop` 問 `at_facility { type: <id>, open: true }`，回第一家成立的；沒有人註冊 `at_facility` 時一律不在店裡。
+3. **買**：`vehicle.buy { id }`。
+   - 不在店裡：「要在車店。」這家不賣：「這家店不賣<車名>。」
+   - 帳戶不夠：「帳戶不夠：要 C$N。」
+   - 扣 `price`，寫進 `owned`（`cargo` 是空的）；沒有 `active` 時設成這一台。
+4. **賣**：`vehicle.sell { uid }`。
+   - 要在任何一家車店：「要在車店。」
+   - 後車廂還有東西：「後車廂還有東西，先拿出來。」
+   - 資料不見的：「這台車的資料不見了，賣不掉。」
+   - 錢 ＝ `round(price × sell_mult / sell_round) × sell_round`。賣掉的若是 `active`，就清掉 `active`。
+5. **選一台開**：`vehicle.pick { uid }`。不花時間。資料不見的不能選。
+6. **快速旅行**：`vehicle.drive { block }`，回出發與抵達兩份報告草稿，照順序提交；另外匯出 `driveArrival(k, state, block)`（出發那一份提交之後，畫面照現在的狀態重做抵達那一份用）、`driveBlock`（只問不做）、`driveQuote`（幾分鐘、街區與區的名字）。
+   - 灰掉的原因，照順序檢查，第一個成立的就回：
+     1. `state.rules.fastTravel` 是 `false`：「存檔規則關掉了快速移動，不能開車過去。」
+     2. 沒有車：「你沒有車。」
+     3. 開的那一台資料不見了：「這台車的資料不見了。」
+     4. 沒有這個街區：「沒有 <block> 這塊街區。」
+     5. 已經在這個街區：「你已經在這裡了。」
+     6. 目的地的區在 `no_drive[class]`：「<車名>到不了<區名>。」
+     7. 沒有人註冊 `move`：「沒有地圖可以去。」
+   - 活動進行中（戰鬥、場景、搭車、副本……）照活動的白名單擋，不另寫。網內或內海叫不到車：如果 `state.location` 有分現實與網內的欄位，加一條原因「在網內叫不到車。」；沒有就只靠白名單，回報寫一句。
+   - 時間 ＝ `round(trip_min × (district_mult[目的地的區] ?? 1))`，最少 1。不付錢。
+   - 出發：`{ op: 'time', minutes }`，摘要「你開著<車名>往<街區名>。」，觸發點 `vehicle_drive`（`phase: 'depart'`）。
+   - 抵達：`move { block }` 的變更（`k.effects.resolve`），摘要「你到了<街區名>。」，觸發點 `vehicle_drive`（`phase: 'arrive'`）。
+   - `driveTargets(k, state)`：所有街區照區分組，每一筆有 `block`、名字、區、分鐘數、灰掉的原因。給 CityDialog 用。
+7. **後車廂**：`vehicle.stash { uid, put?: { item, stack?, qty }, take?: { key, qty } }`，一次只做一件。
+   - 什麼時候能開：和快速旅行的第 1～3 條以外相同（活動的白名單、網內）。資料不見的車只能拿、不能放。
+   - 放：從背包拿那一疊（指名了 `stack` 就那一疊；沒指名先拿沒有實例資料的），種數超過 `cargo`：「後車廂滿了（<n>／<cargo> 種）。」數量不夠照實際有的放。穿在身上、拿在手上的不在背包，放不進去（不另寫原因）。
+   - 拿：照種的鍵 `key`（物品 id 加實例資料，照 home 的 `kindKey`）拿回背包。
+   - 錢不能放。
+8. **視圖** `vehiclesView(k, state)`：
+   - `shop`：站在車店時列這家賣的，每一筆有 `id`、`name`、`class`、`brand`、`grade`、`price`、`trip_min`、`cargo`、`seats`、`traits`、買的灰掉原因；不在店裡時是 `null`。
+   - `owned`：每一台有 `uid`、名字、類、級、`trip_min`、`cargo` 的用量與上限、資料不見了沒有、賣回價與灰掉原因（不在店裡時原因是「要在車店。」）。
+   - `active`。
+   - `stashView(k, state, uid)`：後車廂裡每一種的 `key`、名字、數量。
+   - 畫面要的文字（特性的說明）不在引擎；介面照 `traits` 自己寫字，但不能自己算錢、算分鐘。
 
-## 驗收條件（`engine/tests/features/M7-vehicles.test.ts`，測試自帶七款的假資料與一個修車廠）
+## 驗收條件（`engine/tests/features/M7-vehicles.test.ts`，測試自帶三筆假的載具、兩家車店、兩個區三塊街區）
 
-- 價格：新車照 `price`；二手照 ×0.65、四捨五入到 10（街車 1,980、二手轎車 7,800）；沒有 `second_hand` 的不能買二手；賣回價。
-- 不在修車廠、錢不夠、同型號已經有一台：各自的原因句。
-- 養車費：取得那一週與下一個週一不收、之後收；機車、汽車、浮空車各 40、100、300；沒付 → 下一場叫來掩體耐久 −10，叫過一次就恢復。
-- 叫車：
-  - `summon_ap` 是 1 的機車花 1 點。
-  - 掩體耐久照 `cover_hp`。
-  - 被打爛的不能叫。
-  - `license_lock` 的車，夥伴叫不了。
-  - 沒有 vehicles 這個功能時，`vehicle.call` 照舊沒有（現在的行為）。
-- 戰後：掩體歸零 → 車被打爛，有一份 `vehicle.wreck`；只被打掉一部分 → 沒事。
-- 修理：
-  - 送修：錢（拖車＋15%）、一天、修好。
-  - 自己修成功：半價、兩天。
-  - 自己修失敗：只扣拖車費，當天不能再試。
-  - 同一個種子結果一樣。
-  - 沒有 home 這個功能時，自己修灰掉。
-- `has_vehicle`：有車、`{ mech: true }` 要 `mech_carry`、被打爛的不算。mech 的「放上車」在只有機車時灰掉，有騾子時可以。
-- `vehicle_grant`：事件給一台被打爛的街車（示意模式要用）。
-- 讀檔：`id` 不見的車不會崩，不收養車費，也不能叫。
-- 拿掉 vehicles 這個功能：mech 的「放上車」沒有這一項（現在的行為），其餘照常。
-- `npx tsc --noEmit` 0 錯；M1 summons、M6-mech-own、M6-mech-garage 的測試全部通過。
+- 買：
+  - 在賣這一筆的店裡，帳戶照 `price` 扣，`owned` 多一台，第一台自動成為 `active`。
+  - 不在店裡、這家不賣、錢不夠：各自的原因句。
+  - 同一型號可以買第二台。
+  - 二手車店：另一家店賣另一筆比較便宜的型號，照那一筆的價。
+- 賣：賣回價照 ×0.325、捨入到 10；後車廂有東西、不在店裡、資料不見：各自的原因句；賣掉 `active` 之後 `active` 清掉。
+- 快速旅行：
+  - 時間照 `trip_min`；目的地的區在 `district_mult` 時乘上去。
+  - 抵達之後人在目的地的街區（`state.location.block`），兩份報告各有一個 `vehicle_drive` 觸發點。
+  - 七個原因各一條（`fastTravel` 關掉、沒車、資料不見、沒有這塊、已經在這裡、`no_drive`、沒有 `move`）。
+  - 戰鬥中提交 `vehicle.drive` 被活動的白名單擋下。
+  - 不扣錢。
+- 後車廂：
+  - 放進去、拿出來，背包與後車廂的數量對得上；有實例資料的那一疊整疊原樣搬。
+  - 種數到上限時再放新的一種被擋；同一種加數量不受限。
+  - 資料不見的車：能拿、不能放。
+- `vehicle_owned`：沒車不成立；有車成立；`class` 不符不成立；資料不見的車不算。
+- **沒有 `has_vehicle`**：裝了 vehicles 而且有車，mech 的「放上車」照舊不出現（`k.conditions.kinds()` 沒有 `has_vehicle`）。
+- `vehicle_grant`：事件給一台車，`owned` 多一台。
+- 讀檔：`id` 不見的車不會崩，不能開、不能賣，後車廂能拿。壞掉的 `ext.vehicles`（不是物件、`owned` 不是陣列、`cargo` 有壞的疊）讀得進來並被夾值。
+- 舊欄位：資料寫了 `cover_hp` 照樣載入，`contentWarnings` 有一句提醒。
+- 拿掉 vehicles 這個功能：其餘照常。
+- `npx tsc --noEmit` 0 錯；M1 summons、M6-mech-own、M2 transit 的測試全部通過。
 
 ## 完成時回報
 
 - 改了哪些檔、測試的結果。
-- summons 改了哪幾行。
-- 「編隊」的門檻在哪裡擋（或沒有擋）。
-- 賣回價、同型號一台、自己修失敗這三條暫定的讀法。
-- 分開列出：暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的。DATA 7.6 要補 `second_hand`、`mech_carry`、`vehicle_rule`、`vehicle_service`。
+- 網內叫不到車用了哪個欄位判斷（或只靠白名單）。
+- 觸發點 `vehicle_drive` 怎麼登記的。
+- 分開列出：暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的（M7-docs B 段已經列了載具的部分，對照那張表補漏的）。

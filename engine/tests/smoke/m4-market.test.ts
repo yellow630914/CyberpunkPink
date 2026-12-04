@@ -17,7 +17,7 @@ import { auctionRunOf, auctionView, bidDraft, bidOptions, catalogView, enterDraf
 import { deliverBlock, orderDraft, pendingParts } from '../../src/features/unreg'
 import type { Game } from '../../src/shell/game'
 import {
-  AUCTION_HOUSE, BODY_BLOCKS, HOLDER_NPC, M4_ACTION_PREFIXES, STRONG_PC, TUTOR_NPC, VAULT_FIXER, flow, giveItem, giveMoney, makeBodyGame, observed, passTime, passUntil, playStage, prefixProblems, roundTrip, standAt, stateHash,
+  AUCTION_HOUSE, BODY_BLOCKS, HOLDER_NPC, M4_ACTION_PREFIXES, STRONG_PC, TUTOR_NPC, VAULT_FIXER, flow, giveItem, giveMoney, makeBodyGame, meet, observed, passTime, passUntil, playStage, prefixProblems, roundTrip, standAt, stateHash,
 } from '../../src/testkit'
 
 vi.setConfig({ testTimeout: 120_000 })
@@ -37,6 +37,8 @@ async function teachFlow(g: Game, f = flow('市集：學工藝')): Promise<void>
     g.commit({ kind: 'system', action: 'test.xp', location: {}, party: [], timeline: [], changes: [{ op: 'actor.ext', id: 'pc', key: 'abilities', value: { xp: 5, learned: [], equipped: [], spent: {} } }] as never, outcome: { result: 'ok', summary: '測試給的歷練點。' } })
     giveMoney(g, 0, 0)
     expect(pc(g).skills.cyberware ?? 0).toBe(0)
+    // 在格子圖上上課要站在他旁邊（dev/adr/0023 P6；M6 收尾「NPC 站在格子上」）：先走到阿鉚旁邊，預期不改
+    meet(g, TUTOR_NPC)
     const o = tutorOptions(k, g.state, { npc: TUTOR_NPC })
     expect(o).toMatchObject([{ skill: 'cyberware', max: 2, ok: true }])
   })
@@ -46,6 +48,7 @@ async function teachFlow(g: Game, f = flow('市集：學工藝')): Promise<void>
     let lessons = 0
     const levels: number[] = []
     for (; lessons < 12 && (pc(g).skills.cyberware ?? 0) < 2; lessons++) {
+      meet(g, TUTOR_NPC) // 每一堂要花時間，換了時段他可能換一格站：每一堂之前走到他旁邊
       const reports = g.commit(tutorDraft(k, g.state, { npc: TUTOR_NPC, skill: 'cyberware' }))
       expect(actions(reports)[0]).toBe('ability.tutor')
       levels.push(pc(g).skills.cyberware ?? 0)

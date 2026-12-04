@@ -197,6 +197,76 @@ export function checkExtReads(files: Record<string, string>, exceptions: Readonl
   return out
 }
 
+// ---- 功能不讀別的功能存在角色身上的東西（actor.ext.<鍵>；dev/work/M6-fix-core.md 甲二第 1 項、M6 審查應修 3） ----
+
+/**
+ * 角色身上（actor.ext）的鍵是誰的：和 state.ext 同一套「鍵認得出主人」——功能裡名字帶 EXT 的常數（`const EXT = '鍵'`；名字正好是 EXT 的優先，
+ * 例：abilities 為了認出別人的變更寫了 `CYBER_EXT = 'cyber'`，鍵仍是 cyberware 的 `EXT`），再加上「鍵就是功能的名字」（gear 存在 actor.ext.gear、
+ * deck 存在 actor.ext.deck……這幾個功能直接寫字面的鍵，沒有常數）。認不出主人的鍵（bridge、paths、tendency、identity、origin、profile、body……）
+ * 是角色的共用資料慣例（dev/adr/0016 第七節：只認格式），不在這一條裡。
+ */
+export function actorExtOwners(files: Record<string, string>): Record<string, string> {
+  const { consts } = scanFeatures(files)
+  const out = new Map<string, string>()
+  for (const [f, m] of consts) for (const [name, key] of m) if (name === 'EXT' && !out.has(key)) out.set(key, f)
+  for (const [f, m] of consts) for (const [name, key] of m) if (/EXT/.test(name) && !name.startsWith('LEGACY_') && !out.has(key)) out.set(key, f)
+  for (const f of consts.keys()) if (!out.has(f)) out.set(f, f)
+  for (const file of Object.keys(files)) {
+    const f = layerOf(file)?.layer === 6 ? layerOf(file)?.feature : undefined
+    if (f && !out.has(f)) out.set(f, f)
+  }
+  return Object.fromEntries(out)
+}
+
+/**
+ * 明確列出的例外：這個功能可以讀那個鍵在角色身上的資料（每一筆寫清楚是哪一個共用的慣例；M6 收尾甲二跑一次之後逐筆判斷，都是 M3～M5 定下來、
+ * 原始碼註解寫明「只認格式」的讀法）。乙組（M6 收尾）把 work、contract 讀 ext.gear 改成問 gear 的條件與效果之後，它們不在這裡。
+ */
+export const ACTOR_EXT_EXCEPTIONS: ReadonlyArray<{ feature: string; key: string; why: string }> = [
+  { feature: 'trade', key: 'gear', why: '身上穿著、戴著、帶著的不能賣：讀每個隊員 actor.ext.gear 的 worn／acc／carry（M4 定的共用慣例，只認格式；trade/model.ts）' },
+  { feature: 'craft', key: 'gear', why: '拆、改之前看這一件是不是正穿著：讀 actor.ext.gear 的 worn／acc／carry（和 trade 同一個慣例；craft/parts.ts）' },
+  { feature: 'scene', key: 'deck', why: '內海的性別看化身：actor.ext.deck.avatar.gender（M4 定的共用格式，只認格式；scene/model.ts）' },
+  { feature: 'enemies', key: 'deck', why: '內海的戰場讀化身的性別：actor.ext.deck.avatar.gender（和 scene 同一個慣例；enemies/forms.ts）' },
+  { feature: 'nightclass', key: 'deck', why: '條件 avatar 讀化身的部位：actor.ext.deck.avatar（deck 寫，只認格式；M4-night-resonance）' },
+  { feature: 'nightclass', key: 'scene', why: '夜課與成人場景的分工（M4 定）：nightclass 把學會的技能與體位記進 actor.ext.scene（skills、positions），scene 讀' },
+  { feature: 'abilities', key: 'scene', why: '夜課裡有 outside 的那幾筆是社交類的技能：讀 actor.ext.scene.skills 看學會了沒（和 nightclass 同一個慣例；abilities/outside.ts）' },
+  { feature: 'maze', key: 'deck', why: '迷宮館報名：隊員裝著的構裝與潛艙店附的租用甲板，讀 actor.ext.deck 的 slots、rental（共用格式；maze/ops.ts）' },
+  { feature: 'netrun', key: 'deck', why: '帶著的腳本：讀 actor.ext.deck.scripts 的共用格式，扣的時候走 deck 的效果 deck_script_use（M3 審查應修 8；netrun/checks.ts）' },
+  { feature: 'npcs', key: 'deck', why: '隊上有沒有人帶甲板（快駭讀橋的條件）：隊員的 actor.ext.deck 有等級（只認格式；npcs/interact.ts）' },
+]
+
+/** 看起來是「一個角色」的接收者：actor、a、pc、patient、who、member、partner、person，或 ….actors[…]、….actors.<id>（可以帶 ! 或 ?）。 */
+const ACTOR_RECEIVER = /(?:^|[^\w.$])(?:actor|a|pc|patient|who|member|partner|person)[!?]?$|\.actors(?:\[[^\]]*\]|\.\w+)[!?]?$/
+const ACTOR_EXT_ACCESS = /([\w.\]\[!?$]*?)\.ext(?:\??\.([A-Za-z_][\w]*)|\[\s*(?:'([^']+)'|"([^"]+)"|([A-Za-z_][\w]*))\s*\])/g
+
+/**
+ * 掃 engine/src 的功能，找出「讀別的功能存在角色身上的東西」（actor.ext.<鍵>、a.ext.<鍵>、state.actors[id]?.ext.<鍵>……）。純函式（同 checkExtReads）。
+ * 鍵是誰的照 actorExtOwners；認不出主人的鍵是共用的慣例、不算；exceptions（ACTOR_EXT_EXCEPTIONS）裡功能與鍵都對上的不算。
+ * 戰鬥單位的 u.ext、unit.ext 與地圖實例、origin 的 ext 不是角色，不在這一條（單位的資料由帶進戰鬥的功能寫、照格式讀）。
+ */
+export function checkActorExtReads(files: Record<string, string>, exceptions: ReadonlyArray<{ feature: string; key: string }> = ACTOR_EXT_EXCEPTIONS): ExtViolation[] {
+  const { consts, code } = scanFeatures(files)
+  const owners = actorExtOwners(files)
+  const out: ExtViolation[] = []
+  for (const [file, text] of code) {
+    const f = layerOf(file)!.feature!
+    const blank = blankStrings(text)
+    for (const m of blank.matchAll(ACTOR_EXT_ACCESS)) {
+      if (!ACTOR_RECEIVER.test(m[1] ?? '')) continue
+      // 方括號裡的字串鍵：位置照原文取（blankStrings 把字串內容換成空白）
+      const at = m.index! + m[0].length
+      const raw = text.slice(m.index!, at)
+      const lit = /\[\s*(?:'([^']+)'|"([^"]+)")\s*\]$/.exec(raw)
+      const key = m[2] ?? lit?.[1] ?? lit?.[2] ?? consts.get(f)?.get(m[5] ?? '')
+      if (!key) continue
+      const owner = owners[key]
+      if (!owner || owner === f || exceptions.some((e) => e.feature === f && e.key === key)) continue
+      out.push({ file, feature: f, key, owner, message: `${file}：功能 ${f} 讀了功能 ${owner} 存在角色身上的 actor.ext.${key}（問它的條件、衍生數值或畫面函式；確定是只認格式的共用慣例就列進 ACTOR_EXT_EXCEPTIONS 並寫理由）` })
+    }
+  }
+  return out
+}
+
 // ---- M3：新的功能只 import 核心；戰鬥行動都寫 modes；地圖的處理函式開頭先看是哪個世界的（dev/work/M3-plan.md 規定第 3、7 條；dev/work/M3-smoke.md 第 5 點） ----
 
 export interface M3Violation {

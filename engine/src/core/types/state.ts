@@ -126,12 +126,11 @@ export interface SaveRules {
   /**
    * NPC 的日子（NPC_SYSTEM 9.1 節；dev/adr/0021 W50；M6 收尾移進存檔規則，dev/work/M6-fix-core.md 甲一第 3 項）：幾天擲一次（0 是關：整個 NPC 的日子停住、不補擲；1～14）、
    * 一次最多補擲幾次（0～30）、專情的門檻（對主角的親密度到這個數字，標了 intimate 的列不擲；0～100，null 是關）。預設 3、10、60。
-   * sanitizeRules 一律補齊（讀檔、rules 變更、blankState 出來的都有這三個鍵）。
-   * 型別上暫時標選填：features/npcs/life.ts 還有同名的 declare module（同名屬性的修飾要一致）；那一段拿掉之後（丙組第 12 項）改成必填（甲二）。
+   * sanitizeRules 一律補齊（讀檔、rules 變更、blankState 出來的都有這三個鍵）。M6 收尾甲二改成必填（丙組拿掉了 npcs 的 declare module）。
    */
-  npcLifeEvery?: number
-  npcLifeCatchup?: number
-  npcLifeIntimate?: number | null
+  npcLifeEvery: number
+  npcLifeCatchup: number
+  npcLifeIntimate: number | null
   /** 穿著鎖（EVENTS 2.4.2；EQUIPMENT 第 10 節）：關掉時效果 dress 只換不鎖 */
   dressLock: boolean
 }

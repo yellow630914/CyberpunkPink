@@ -796,7 +796,8 @@ describe('自己的日子：擲的項目', () => {
     expect(lifeRules(g.k).life.job.chance).toBe(0.9)
     expect(lifeRules(g.k).memory.limit).toBe(20)
     expect(lifeRules(g.k).life.injured.days).toEqual([3, 7])
-    for (const bad of [{ life: { job: { chance: 2 } } }, { life: { every_days: 0 } }, { life: { injured: { days: [7, 3] } } }, { nope: 1 }, { roster: { risky: { d_a: -1 } } }, { memory: { gig_actions: [1] } }]) {
+    // life.every_days 是 M6 收尾拿掉的舊欄位（日子的間隔在存檔規則）：寫了就是「沒有這個欄位」
+    for (const bad of [{ life: { job: { chance: 2 } } }, { life: { every_days: 3 } }, { life: { injured: { days: [7, 3] } } }, { nope: 1 }, { roster: { risky: { d_a: -1 } } }, { memory: { gig_actions: [1] } }]) {
       expect(() => make({ rule: bad })).toThrow(ContentError)
     }
   })
@@ -1025,7 +1026,10 @@ describe('不變式與外殼', () => {
     const g = make({ rule: null })
     expect(lifeRules(g.k)).toEqual(DEFAULT_LIFE_RULES)
     expect(DEFAULT_LIFE_RULES.memory).toMatchObject({ limit: 200, recent: 50, bucket_days: 10, recall: 6, score: { pinned: 10, shared: 3, place: 2, within3: 1.5, within10: 0.75 } })
-    expect(DEFAULT_LIFE_RULES.life).toMatchObject({ every_days: 3, max_catchup: 10, min_affinity: 30 })
+    expect(DEFAULT_LIFE_RULES.life).toMatchObject({ min_affinity: 30 })
+    // 每幾天擲一次、補幾次在存檔規則（npcLifeEvery、npcLifeCatchup），規則表沒有這兩個欄位（M6 收尾甲二）
+    expect(DEFAULT_LIFE_RULES.life).not.toHaveProperty('every_days')
+    expect(DEFAULT_LIFE_RULES.life).not.toHaveProperty('max_catchup')
   })
 })
 

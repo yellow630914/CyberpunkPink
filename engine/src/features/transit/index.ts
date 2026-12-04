@@ -11,7 +11,8 @@
 //   車廂  上車開這一趟的 ride 地圖實例（owner transit:<這一趟>；線寫了 map 用它，沒寫用內建的 DEFAULT_RIDE_MAP），站在月台；車來了換到車廂；下車與中斷時關掉（rideMap.ts、trip.ts）
 //   乘客  宣告掛點 transit.passengers（riders.ts；誰回答由別的功能決定）、k.grid.peopleOn 回答 ride 地圖（人數照 transit_rule.passengers 的時段）
 //   掛點  activity.end（掃橋做完：過了才上車、車資這時才扣；沒過就沒有上車；車上的事件結果要開戰鬥或場景：這一趟先結束，人在下一站，interruptRide）
-// 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.taxi（出發與抵達各一份）。
+//         report.after（人已經不在這一趟的車廂上：事件的 move 把人帶走之類；這一趟結束、關掉車廂，報告 transit.left，leftRide）
+// 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.left（被帶離車廂）、transit.taxi（出發與抵達各一份）。
 // 觸發點：transit_wait、transit_stop（where: line、kind、stop、block、district、period 是 peak／night／day）、transit_taxi（where.phase 是 depart 或 arrive）。
 // 狀態 state.ext.transit：{ visited, trips, trip }。位置本身用核心的 location（block 與 facility 是站的街區與標記）。
 // 對外：DEFAULT_RIDE_MAP、passengersOf、board、wait、advance、alight、taxi（回傳報告草稿）、taxiArrival（只做抵達那一份）、boardBlock／waitBlock／advanceBlock／alightBlock／taxiBlock（只問不做）、transitView。
@@ -20,14 +21,14 @@ import type { Change, Feature, GameState, GridUse, Kernel } from '../../core'
 import { ContentError, isRecord, isRideMapKind, isSafeInt } from '../../core'
 import type { SpecialMapEntry } from '../../core'
 import { installRiders } from './riders'
-import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, planBoard } from './trip'
+import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, leftRide, planBoard } from './trip'
 import type { BoardInput } from './trip'
 import type { LineEntry, Trip } from './model'
 import {
   EXT, LINE_KIND, OWNER, PAY_KINDS, RIDE_ACTIVITY, RULE_KIND, lineClosed, lineEntry, linesOf, lineProblems, ruleProblems, stationAt, transitOf, tripProblems,
 } from './model'
 
-export { SCAN_KIND, BOARD_REF, advance, advanceBlock, alight, alightBlock, board, boardBlock, interruptRide, planBoard, taxi, taxiArrival, taxiBlock, taxiQuote, wait, waitBlock } from './trip'
+export { SCAN_KIND, BOARD_REF, advance, advanceBlock, alight, alightBlock, board, boardBlock, interruptRide, leftRide, planBoard, taxi, taxiArrival, taxiBlock, taxiQuote, wait, waitBlock } from './trip'
 export type { BoardInput, BoardPlan, TaxiQuote } from './trip'
 export { DEFAULT_RIDE_MAP, DEFAULT_RIDE_MAP_ID } from './rideMap'
 export { passengersOf } from './riders'
@@ -135,6 +136,12 @@ export const transitFeature: Feature = {
       if (typeof plan === 'string') return { lines: [`你沒有上車：${plan.replace(/。$/, '')}`] }
       const how = plan.pay === 'cred' ? '刷了帳戶' : '用現金買了單程票'
       return { changes: boardChanges(k, p.state, plan).changes, lines: [`你在${plan.stop.name}站${how}，進了月台`] }
+    })
+
+    // ---- 人被帶離車廂（事件結果的 move 這類不經過 interruptRide 的）：這一趟車到此為止，關掉車廂的實例（leftRide；dev/adr/0023 補記・格甲二） ----
+    k.hooks.on('report.after', OWNER, ({ state }) => {
+      const d = leftRide(k, state)
+      return d ? [d] : undefined
     })
   },
 

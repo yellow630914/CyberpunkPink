@@ -6,7 +6,7 @@
 // 錢的算法：起跳在上車時付，每一站的錢在坐那一站時付；沒掃過、沒坐過的不收。目的地只是記號，到了不會自動下車；到終點站（環線沒有）要下車。
 
 import type { ActivityEndMerged, Change, GameState, GridSheetCtx, Kernel, ReportDraft, ReportTrigger, SpecialMapEntry, TimelineBeat } from '../../core'
-import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, deriveRng, effectCtx, endActivity, formatAmount, instanceDef, openMap, sightHere } from '../../core'
+import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, deriveRng, effectCtx, endActivity, formatAmount, instanceDef, joinSentences, openMap, sightHere } from '../../core'
 import type { LineEntry, PayKind, Station, StopDef, Trip } from './model'
 import {
   OWNER, PAY_NAME, RIDE_ACTIVITY, blockInfo, districtInfo, kmBetween, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationKey, stationsOf,
@@ -347,6 +347,31 @@ export function interruptRide(k: Kernel, state: GameState): { changes: Change[];
     changes: [...closed, ...moved.changes, { op: 'transit.visit', station: stopKey(stop) }, { op: 'transit.trip', trip: null }, ...end.changes],
     lines: [`這一趟車到此為止，你在${stop.name}站下了車，沒坐完的車票作廢了`, ...moved.lines, ...end.lines],
   }
+}
+
+/**
+ * 人已經不在這一趟的車廂上（事件結果的 move 把人帶走、別的功能把人放到另一張圖；這些不經過 interruptRide）：這一趟車到此為止
+ * （dev/adr/0023 文末「實作補記：格甲二」；M6-people 丑組留下的）。關掉車廂的實例、這一趟結束、活動 ride 發 activity.end（outcome left）；
+ * 人留在他被帶到的地方（不再 move），沒有在哪一站下車，所以不記去過；沒坐完的票作廢（每一站的錢坐的時候才付，沒有要退的）。
+ * 還站在車廂的實例上、這一趟沒有實例（舊存檔）、或沒有在搭車，回傳 null。report.after 接在把人帶走的那一份報告後面（index.ts）。
+ */
+export function leftRide(k: Kernel, state: GameState): ReportDraft | null {
+  const t = tripOf(k, state)
+  if (typeof t === 'string') return null
+  const { trip, line } = t
+  if (trip.map === undefined || !state.maps.instances[trip.map] || state.maps.at?.map === trip.map) return null
+  const stop = line.stops[trip.at]!
+  const end: ActivityEndMerged = endActivity(k, {
+    state, kind: RIDE_ACTIVITY, id: trip.id, origin: { by: OWNER, ref: line.id }, outcome: 'left',
+    result: { line: line.id, stop: stop.id, rode: trip.rode, paid: trip.paid, pay: trip.pay },
+  })
+  const text = `你離開了${line.name}，這一趟車到此為止，沒坐完的車票作廢了。`
+  const d = draft(
+    state, 'transit.left', text, [...closeRide(state, trip), { op: 'transit.trip', trip: null }, ...end.changes],
+    'left', joinSentences([text, ...end.lines]),
+    { data: { line: line.id, stop: stop.id, rode: trip.rode, paid: trip.paid } },
+  )
+  return attachActivityEnd(d, end)
 }
 
 // ---- 浮空計程車 ----

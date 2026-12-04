@@ -151,8 +151,9 @@ describe('冒煙 M6：事件的 move { site } 與 move { net }', () => {
     expect(kinds(g)).toEqual([])
   })
 
-  // B074（dev/bugs/2026-12-03-B074.md）：從街上（沒有潛入）開進固定子網，走完之後人不在任何一張格子圖上（maps.at 是 null）；要地的離開、群落的路線都回到出發的那一格
-  it.fails('move { net } 走完：回到後巷 F1 那一格（B074）', () => {
+  // B074（dev/bugs/2026-12-03-B074.md）：從街上（沒有潛入）開進固定子網，走完之後人不在任何一張格子圖上（maps.at 是 null）；要地的離開、群落的路線都回到出發的那一格。
+  // M6 收尾丁組修好（netrun 的 run.from；ADR 0022 F7），甲二轉正
+  it('move { net } 走完：回到後巷 F1 那一格（B074）', () => {
     const { game: g } = M6_SETUPS.site_floors({ world: moveWorld() })
     standAt(g, M6_BLOCKS.alley, 'F1')
     const at = structuredClone(g.state.maps.at)

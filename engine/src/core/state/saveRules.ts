@@ -96,9 +96,9 @@ export function sanitizeRules(raw: unknown): SaveRules {
     startCyberPoints: Math.max(0, int(r.startCyberPoints, d.startCyberPoints)),
     startMoney: Math.max(0, int(r.startMoney, d.startMoney)),
     contentOff: Array.isArray(r.contentOff) ? [...new Set(r.contentOff.filter(isId))].sort() : [],
-    npcLifeEvery: intIn(r.npcLifeEvery, NPC_LIFE_EVERY_RANGE) ? r.npcLifeEvery : d.npcLifeEvery!,
-    npcLifeCatchup: intIn(r.npcLifeCatchup, NPC_LIFE_CATCHUP_RANGE) ? r.npcLifeCatchup : d.npcLifeCatchup!,
-    npcLifeIntimate: r.npcLifeIntimate === null || intIn(r.npcLifeIntimate, NPC_LIFE_INTIMATE_RANGE) ? r.npcLifeIntimate : d.npcLifeIntimate!,
+    npcLifeEvery: intIn(r.npcLifeEvery, NPC_LIFE_EVERY_RANGE) ? r.npcLifeEvery : d.npcLifeEvery,
+    npcLifeCatchup: intIn(r.npcLifeCatchup, NPC_LIFE_CATCHUP_RANGE) ? r.npcLifeCatchup : d.npcLifeCatchup,
+    npcLifeIntimate: r.npcLifeIntimate === null || intIn(r.npcLifeIntimate, NPC_LIFE_INTIMATE_RANGE) ? r.npcLifeIntimate : d.npcLifeIntimate,
     dressLock: bool(r.dressLock, d.dressLock),
   }
 }

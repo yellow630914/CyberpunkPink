@@ -56,11 +56,12 @@ describe('冒煙 M6：白名單的掃描', () => {
     expectBlocked(g, '你還在深海裡，要先上浮。')
   })
 
-  it('colony（門町）：放行 colony、走格子、網內、永晝園、戰鬥、戰敗、事件、場景加共同的 live；原因是「在群落裡」', () => {
+  // quest：群落替任務線的開頭與任務點向潛入登記放行（B073，M6 收尾丁組；ADR 0022 補記・丁）
+  it('colony（門町）：放行 colony、走格子、網內、永晝園、任務、戰鬥、戰敗、事件、場景加共同的 live；原因是「在群落裡」', () => {
     const { game: g } = M6_SETUPS.evergleam_door()
     expect(readVisit(g.state)).not.toBeNull()
     expect(kinds(g)).toEqual(['colony', 'dive'])
-    expect(allowed(g)).toEqual(['battle', 'colony', 'defeat', 'event', 'evergleam', 'grid', 'netrun', 'scene', ...EVERYWHERE].sort())
+    expect(allowed(g)).toEqual(['battle', 'colony', 'defeat', 'event', 'evergleam', 'grid', 'netrun', 'quest', 'scene', ...EVERYWHERE].sort())
     expectEverywhere(g)
     expectBlocked(g, '你在群落裡，先走回海流那裡。')
   })
@@ -75,15 +76,17 @@ describe('冒煙 M6：白名單的掃描', () => {
     expectBlocked(g, '你們正在水道裡：先把這一段走完。')
   })
 
-  // B073（dev/bugs/2026-12-03-B073.md）：群落的白名單放行 quest（COLONY_ALLOW 有 quest.start、commit:quest.），但群落一定疊在潛入上，潛入不放行，所以群落裡的敲門與任務點都被擋下
-  it.fails('colony：任務線的開頭與任務點（敲門、quest.start、commit:quest.）在群落裡放行（B073）', () => {
+  // B073（dev/bugs/2026-12-03-B073.md）：群落的白名單放行 quest（COLONY_ALLOW 有 quest.start、commit:quest.），但群落一定疊在潛入上，潛入不放行，所以群落裡的敲門與任務點都被擋下。
+  // M6 收尾丁組修好（colony 替 quest 向潛入登記放行），甲二轉正
+  it('colony：任務線的開頭與任務點（敲門、quest.start、commit:quest.）在群落裡放行（B073）', () => {
     const { game: g } = M6_SETUPS.evergleam_door()
     expect(g.blockOf('quest.start')).toBeNull()
     expect(g.blockOf('commit:quest.start')).toBeNull()
   })
 
-  // B072（dev/bugs/2026-12-03-B072.md）：start.rogue 照「人」（npc）查，DATA 說是流竄 AI（rogue_ai）的 id；群落居民的門（rogue_door）寫的是 rogue_ai 的 id，對得上的線載入就被濾掉
-  it.fails('rogue 開頭的線：start.rogue 寫群落居民（流竄 AI）的 id，載入得進來（B072）', () => {
+  // B072（dev/bugs/2026-12-03-B072.md）：start.rogue 照「人」（npc）查，DATA 說是流竄 AI（rogue_ai）的 id；群落居民的門（rogue_door）寫的是 rogue_ai 的 id，對得上的線載入就被濾掉。
+  // M6 收尾丙組修好（start.rogue 查 rogue_ai），甲二轉正
+  it('rogue 開頭的線：start.rogue 寫群落居民（流竄 AI）的 id，載入得進來（B072）', () => {
     const world = m6World()
     world.content.quest = [...(world.content.quest ?? []), {
       id: 'oth_tw6_knock', title: '披肩的人影', line: 'other', summary: '門町的一扇門。', start: { kind: 'rogue', rogue: 'rg_tw6_rel' },

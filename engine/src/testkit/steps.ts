@@ -28,6 +28,7 @@ import type { SceneInput } from '../features/scene'
 import type { Game } from '../shell/game'
 import { FIXER, RUNNER, fightOut, passTime, passUntil, untilIdle, walkAcross, walkTo } from './scenarios'
 import { diveIn, mazeSignUp, netUse, netWalkTo, playMaze, playNetStage, refitForRookie } from './scenariosNet'
+import { meet } from './people'
 import { applyEffects, giveItem, giveMoney, giveProduct, standAt } from './scenariosBody'
 import { giveInsight, openScene, sceneEndTurn, stopScene } from './scenePlay'
 
@@ -133,6 +134,7 @@ const commit = (game: Game, d: ReportDraft): void => void game.commit(d)
  *   rent { id }、ride { line, dest, pay? }、buy { shop, item, qty?, pay? }、work { job, hours }、sleep
  *   until_idle、offer { index? }（接中間人桌上的第 index 件，預設 0，付現金）、scout { method? }、muster（名冊的行者進隊）、go、stage { branch? }、retreat
  *   surrender、accept_defeat、rewind_stage
+ *   meet { npc }（走到他旁邊：testkit 的 meet；在格子圖上互動要相鄰，dev/adr/0023。M6 收尾格甲二給重播固定檔用）
  */
 export const M2_STEPS: Record<string, (game: Game, a: Args) => void | Promise<void>> = {
   walk: (g, a) => void (a.to === 'across' ? walkAcross(g) : walkTo(g, Array.isArray(a.to) ? (a.to as Cell) : str(a, 'to'))),
@@ -172,6 +174,7 @@ export const M2_STEPS: Record<string, (game: Game, a: Args) => void | Promise<vo
     const why = g.rewindToStage()
     if (why) throw new Error(`rewind_stage：${why}`)
   },
+  meet: (g, a) => void meet(g, str(a, 'npc')),
 }
 
 /** 做一個步驟。 */

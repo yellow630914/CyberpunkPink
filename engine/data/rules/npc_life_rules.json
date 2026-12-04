@@ -51,8 +51,6 @@
       ]
     },
     "life": {
-      "every_days": 3,
-      "max_catchup": 10,
       "min_affinity": 30,
       "job": {
         "chance": 0.4,

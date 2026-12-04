@@ -93,7 +93,7 @@ const intimateOk = (v: unknown): v is number | null => v === null || (isSafeInt(
 
 /**
  * 日子規則的現值：讀存檔規則 state.rules 的 npcLifeEvery、npcLifeCatchup、npcLifeIntimate（M6 收尾移進存檔規則；NPC_SYSTEM 9.1：預設 3 天、補 10 次、專情 60）。
- * 壞掉的值（手改的、舊狀態沒有那一鍵）退回預設。規則表 npc_life_rule 的 every_days、max_catchup 不再當預設（k 參數留著，呼叫端不必改）。
+ * 壞掉的值（手改的、舊狀態沒有那一鍵）退回預設。規則表 npc_life_rule 原本的 every_days、max_catchup 已經拿掉（k 參數留著，呼叫端不必改）。
  */
 export function lifeSettings(state: Pick<GameState, 'rules'>, _k?: Pick<Kernel, 'content'>): LifeSettings {
   const rules = (isRecord(state.rules) ? state.rules : {}) as Record<string, unknown>

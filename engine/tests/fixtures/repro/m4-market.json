@@ -1,7 +1,7 @@
 {
   "id": "m4-market",
   "seed": 6,
-  "note": "基準（不是 bug）：M4 第五波冒煙的訂做與學工藝（簡化）。委託台訂做一件槍管 → 存讀 → 過三天 → Game.unregDeliver 交貨 → 向 NPC 學義體學到 2 級。",
+  "note": "基準（不是 bug）：M4 第五波冒煙的訂做與學工藝（簡化）。委託台訂做一件槍管 → 存讀 → 過三天 → Game.unregDeliver 交貨 → 向 NPC 學義體學到 2 級。（M6 收尾格甲二重錄：在格子圖上上課要站在老師旁邊（dev/adr/0023 P6），每一堂之前多一步 meet；每一堂花時間、換時段他可能換一格站。）",
   "setup": {
     "named": "body_market"
   },
@@ -41,9 +41,8 @@
     },
     {
       "type": "m4",
-      "do": "tutor",
-      "npc": "npc_tw_tutor",
-      "skill": "cyberware"
+      "do": "meet",
+      "npc": "npc_tw_tutor"
     },
     {
       "type": "m4",
@@ -53,9 +52,30 @@
     },
     {
       "type": "m4",
+      "do": "meet",
+      "npc": "npc_tw_tutor"
+    },
+    {
+      "type": "m4",
       "do": "tutor",
       "npc": "npc_tw_tutor",
       "skill": "cyberware"
+    },
+    {
+      "type": "m4",
+      "do": "meet",
+      "npc": "npc_tw_tutor"
+    },
+    {
+      "type": "m4",
+      "do": "tutor",
+      "npc": "npc_tw_tutor",
+      "skill": "cyberware"
+    },
+    {
+      "type": "m4",
+      "do": "meet",
+      "npc": "npc_tw_tutor"
     },
     {
       "type": "m4",
