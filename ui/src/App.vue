@@ -7,6 +7,7 @@ import { useEngine } from './stores/engine'
 import { useSettings } from './stores/settings'
 import { useUi, DIALOG_TITLES, type DialogName } from './stores/ui'
 import { useSaves } from './stores/saves'
+import { useWorkshop } from './stores/workshop'
 import { keyAction, isTyping } from './lib/keys'
 import { freshEffects } from './lib/engineView'
 
@@ -118,7 +119,11 @@ function onKey(e: KeyboardEvent) {
     case 'quickload': { const err = useSaves().loadFrom('autos', 0); ui.toast(err ?? '快速讀檔：讀回最新的自動格。', err ? 'warn' : 'info'); break }
   }
 }
-onMounted(() => window.addEventListener('keydown', onKey))
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  // 玩家的提示詞組存在瀏覽器：一開始就讀回來交給引擎（不必先打開 AI 工坊）；讀不了就照預設
+  void useWorkshop().load().catch(() => undefined)
+})
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 // 內海皮：子網、內海戰鬥的頁面、內海的成人場景（引擎的場景資料 layer 是 net）；戰鬥頁看引擎開的是哪一層的戰場（現實戰鬥頁上打的若是內海的戰鬥，也是內海皮）
 const NET_PAGES = new Set(['/subnet', '/netcombat', '/outside'])

@@ -3,11 +3,14 @@
 // 型別寫成陣列的照第一個型別，第一個是 null 就填 null）；條件必填（requiredWhen）成立的也填，只在條件成立時寫（onlyWhen）而條件不成立的拿掉；
 // 空白的值過不了 checkEntry 的那幾格（例：name 不能是空的、id 要有前綴），換成「最小的例子」（examples[0]）同一格的值；id 另外取 <prefix>new。
 // 所以產生的那一筆一定通過 checkEntry（欄位表本身合格時）。純函式。
+// blankField（M7-engine-followups 第 4 項）：同一套規則的單格版（清單「加一筆」、物件補一格、可以是 null 的欄位「填值」）。
 
 import { clone, isRecord } from '../../core'
 import type { SchemaRoot } from './check'
 import { checkEntry, resolveNode, typesOf, whenHolds } from './check'
 import type { FieldNode, FieldTable } from './types'
+import type { FormField } from './form'
+import { checkNode } from './check'
 
 /** 一格的空白值；undefined 表示這一格不寫。 */
 function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
@@ -54,6 +57,40 @@ function blankObject(root: SchemaRoot, n: FieldNode, depth: number): Record<stri
     if (out[key] !== undefined && when !== undefined && !whenHolds(when, out)) delete out[key]
   }
   return out
+}
+
+export interface BlankFieldOptions {
+  /** 型別有 null 時不填 null（可以清成 null 的欄位按「填值」時用）：照拿掉 null 之後的第一個型別填 */
+  notNull?: boolean
+}
+
+const isFormField = (v: FieldNode | FormField): v is FormField => typeof (v as FormField).widget === 'string' && isRecord((v as FormField).node)
+
+/**
+ * 一格的空白值（M7-engine-followups 第 4 項；整筆的版本是 blankEntry）：和 blankEntry 同一套規則（default、const、enum 的第一個、下限、空字串、空陣列、
+ * 物件填必填的與有 default 的子欄位、條件必填成立的補上、只在條件成立時寫而條件不成立的拿掉；cpp:effects 是 []、cpp:requires 照 dialect）。
+ * field 可以是欄位表裡的一格（還沒走過 $defs 也行）或 formModel 的 FormField（用它的 default 與 dialect；陣列的一筆是 FormField.item）。
+ * root 是那張欄位表（$defs 從這裡找）。空白值過不了這一格的檢查（checkNode；例：字串有 minLength、pattern）時，改用這一格自己的 examples 裡第一個合格的；
+ * 都不合格照樣回空白值（介面照常顯示錯誤）。回傳複本，不會和欄位表共用物件。
+ */
+export function blankField(root: SchemaRoot, field: FieldNode | FormField, o: BlankFieldOptions = {}): unknown {
+  const raw = isFormField(field) ? field.node : field
+  const { node: n, meta } = resolveNode(root, raw)
+  let value: unknown
+  if (isFormField(field) && field.default !== undefined) value = clone(field.default)
+  else if (n.$ref === 'cpp:requires' && isFormField(field) && field.dialect !== undefined) value = field.dialect === 'condition' ? { kind: 'all', of: [] } : {}
+  else if (n.$ref === 'cpp:requires' && meta.dialect !== undefined) value = meta.dialect === 'condition' ? { kind: 'all', of: [] } : {}
+  else value = blankOf(root, raw, 0)
+  if (value === null && o.notNull) {
+    const t = typesOf(n).find((x) => x !== 'null')
+    value = t === undefined ? null : blankOf(root, { ...n, type: t, default: undefined } as FieldNode, 0)
+  }
+  if (value === undefined) return undefined
+  if (checkNode(root, n, value).length === 0) return value
+  for (const ex of [...(raw.examples ?? []), ...(n === raw ? [] : n.examples ?? [])]) {
+    if ((ex !== null || !o.notNull) && checkNode(root, n, ex).length === 0) return clone(ex)
+  }
+  return value
 }
 
 /** 問題的路徑（`traits[1].x`、`name`）最前面那一個鍵。 */

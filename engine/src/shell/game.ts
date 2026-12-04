@@ -360,6 +360,12 @@ export class Game {
 
   /** 換上一個建好的 kernel：嚴格模式、存快照的序列化、AI 任務的登錄表（任務的登錄要讀 kernel，跟著重建）。 */
   private useKernel(k: Kernel): void {
+    this._tasks = this.prepareKernel(k)
+    this._k = k
+  }
+
+  /** 把一個新建的 kernel 接上外殼（嚴格模式、序列化、內建的變數），回傳它的 AI 任務登錄表。還沒換上：呼叫端決定要不要用。 */
+  private prepareKernel(k: Kernel): TaskRegistry {
     k.strict = this.strictMode
     // 變更 snapshot.take 存快照用的序列化函式：外殼注入，內容就是戰鬥開打前存快照的那一份文字（dev/adr/0016 第二節）
     k.serialize = snapshotText
@@ -374,8 +380,7 @@ export class Game {
     registerImageTasks(tasks)
     // 工具類任務（PROMPTS 5.11）：AI 工坊的「請 AI 看一下」（不在任何任務鏈上；studio/prompts 的 runPromptReview 用 Game.prompts.run 跑）
     registerPromptReviewTask(tasks)
-    this._k = k
-    this._tasks = tasks
+    return tasks
   }
 
   /**
@@ -466,31 +471,54 @@ export class Game {
 
   /**
    * 開新遊戲：空白的狀態加上存檔規則，再讓每個功能放自己的初始狀態（game.new 掛鉤）。
-   * setup（可以沒有）：開局接著要提交的報告，例如建角（拿到新的狀態，回傳報告草稿）。整件事先在旁邊做完才換進來：
+   * setup（可以沒有）：開局接著要提交的報告，例如建角（拿到新的狀態與這一局用的 kernel，回傳報告草稿；要擋下就丟錯）。整件事先在旁邊做完才換進來：
    * 任何一步丟錯，現在這一局完全不動（開新局不會因為建角被擋下而把原本那一局弄丟）。開局不留回退。
    * run：這一局的 id（GameState.run；生圖的鍵用它）。介面開局時給一個自己產生的（英數、底線、連字號，1～64 字），
    * 沒給或寫法不合格就從種子推（不推進亂數；同一個種子、沒給 run 的兩局 id 相同）。
+   * packs（M7-engine-followups 第 7 項；DATA 15.5）：這一局要疊的玩家的世界包（照順序，同 setPacks 的疊法、逐筆剔除）。有給就先用它建新的 kernel，
+   * game.new、setup 與建角的檢查都在新的 kernel 上跑（setup 拿到的 k、這段期間的 game.k 都是新的）；**整件事成功才換上**新的 kernel、載入報告與套上的包。
+   * 任何一步丟錯（含內建的包出錯的 ContentError）時 kernel、載入報告、套上的包、狀態、回退都和開局之前一樣。沒給 packs 照現在套上的那一組。
    */
-  newGame(opts: { seed: number; rules?: unknown; run?: string; setup?: (state: GameState) => ReportDraft | ReportDraft[] }): Report {
-    const fresh = blankState(opts.seed)
-    fresh.run = newRunId(fresh.rng, opts.run)
-    fresh.rules = sanitizeRules(opts.rules)
-    // 這一局實際套上的玩家的包（DATA 15.5）：沒有就不寫這個欄位（沒有玩家的包時存檔和以前一模一樣）
-    if (this.appliedPacks.length > 0) fresh.packs = this.packs
-    const changes = this.k.hooks.run('game.new', { state: fresh }).flatMap((r) => r.result)
-    const reports = [commitReport(this.k, fresh, {
-      kind: 'system', action: 'game.new', location: {}, party: [], timeline: [], changes, outcome: { result: 'created', summary: '開新遊戲。' },
-    })]
-    if (opts.setup) {
-      const drafts = opts.setup(fresh)
-      // 開局的報告帶 launch 也照順序開（開不成整個開局不成立，原本那一局不動）
-      for (const d of Array.isArray(drafts) ? drafts : [drafts]) {
-        reports.push(...commitAtomic(this.k, fresh, (tx) => {
-          const made = this.settleIn(tx, d, true)
-          this.rewindIn(tx, made)
-          return made
-        }))
+  newGame(opts: { seed: number; rules?: unknown; run?: string; packs?: readonly unknown[]; setup?: (state: GameState, k: Kernel) => ReportDraft | ReportDraft[] }): Report {
+    // 帶 packs：先建好新的 kernel（內建的包出錯在這裡丟，什麼都還沒動）；暫時換上，失敗時換回
+    const world = opts.packs !== undefined ? loadWorld({ features: this.features, builtin: this.builtin, packs: opts.packs, probe: this.probe }) : null
+    const prev = { k: this._k, tasks: this._tasks }
+    if (world) this.useKernel(world.k)
+    let fresh: GameState
+    let reports: Report[]
+    try {
+      fresh = blankState(opts.seed)
+      fresh.run = newRunId(fresh.rng, opts.run)
+      fresh.rules = sanitizeRules(opts.rules)
+      // 這一局實際套上的玩家的包（DATA 15.5）：沒有就不寫這個欄位（沒有玩家的包時存檔和以前一模一樣）
+      const applied = world ? world.applied : this.appliedPacks
+      if (applied.length > 0) fresh.packs = applied.map((p) => ({ ...p }))
+      const changes = this.k.hooks.run('game.new', { state: fresh }).flatMap((r) => r.result)
+      reports = [commitReport(this.k, fresh, {
+        kind: 'system', action: 'game.new', location: {}, party: [], timeline: [], changes, outcome: { result: 'created', summary: '開新遊戲。' },
+      })]
+      if (opts.setup) {
+        const drafts = opts.setup(fresh, this.k)
+        // 開局的報告帶 launch 也照順序開（開不成整個開局不成立，原本那一局不動）
+        for (const d of Array.isArray(drafts) ? drafts : [drafts]) {
+          reports.push(...commitAtomic(this.k, fresh, (tx) => {
+            const made = this.settleIn(tx, d, true)
+            this.rewindIn(tx, made)
+            return made
+          }))
+        }
       }
+    } catch (e) {
+      if (world) {
+        this._k = prev.k
+        this._tasks = prev.tasks
+      }
+      throw e
+    }
+    if (world) {
+      this.appliedPacks = world.applied
+      this.report = world.report
+      this.warned = false
     }
     this.last?.run.cancel()
     this.runs = []

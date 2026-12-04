@@ -198,6 +198,34 @@ export function loadWorld(o: LoadWorldOptions): LoadedWorld {
   return { k: built.k, report: { packs: rows, warnings: [], rounds }, applied }
 }
 
+/** previewWorld 的結果。 */
+export interface WorldPreview {
+  /** 載入報告：每包一列（內建的在前）、內容的警告（已經算好）；給了 saved 才有 save 的比對 */
+  report: LoadReport
+  /** 會套上（ok 或 partial）的玩家的包，照疊的順序（開局後存檔記的就是這個） */
+  applied: PackRef[]
+}
+
+export interface PreviewWorldOptions {
+  /** 功能表：和建 Game 時的 GameOptions.features 同一組 */
+  features?: Feature[]
+  /** 內建的包：和 GameOptions.content 同一組（規則包、基本世界；舊的 ContentPack 當規則包） */
+  content?: ReadonlyArray<ContentPack | WorldPack>
+  /** 存檔記的包（讀檔前想先看對不對得上時給）：report.save 是比對的結果 */
+  saved?: readonly PackRef[]
+}
+
+/**
+ * 不建 Game 試載入一組玩家的世界包（M7-engine-followups 第 6 項；DATA 15.5）：照 Game 的疊法（內建的在前、玩家的照順序、逐筆剔除）
+ * 建一個用完就丟的 kernel，回傳載入報告與會套上的包。開新局的「世界」頁、世界包對話框用；不動進行中的局、不碰 AI、生圖與存檔。
+ * 內建的包出錯照舊丟 ContentError（和 new Game 一樣）；玩家的包怎麼錯都不丟（寫在報告裡）。
+ */
+export function previewWorld(packs: readonly unknown[], o: PreviewWorldOptions = {}): WorldPreview {
+  const w = loadWorld({ features: o.features ?? [], builtin: (o.content ?? []) as readonly ContentPack[], packs })
+  const report: LoadReport = { ...w.report, warnings: packWarnings(w.k), ...(o.saved !== undefined ? { save: compareSavePacks(o.saved, w.applied) } : {}) }
+  return { report, applied: w.applied }
+}
+
 /** 內容的警告，每一條照開頭的「<kind>/<id>：」查最後寫它的包。 */
 export function packWarnings(k: Kernel): PackWarning[] {
   return contentWarnings(k).map((msg) => {
