@@ -1,0 +1,18 @@
+{
+  "task": "text:stream_chat",
+  "source": "暫定：PROMPTS 5.9 節 stream_chat 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份",
+  "sections": {
+    "framework": [
+      "1. 你替直播面板寫一批彈幕，寫觀眾對剛才亮點的反應；每一句是一個觀眾，每一句不能超過它寫的字數。",
+      "2. 只能反應 <context> 裡列的亮點，不洩漏報告沒有的資訊，不劇透觀眾看不到的東西。",
+      "3. 提到人只能用 <names> 裡的名字或外號。"
+    ],
+    "execution": [
+      "用網路的口氣寫。熱度高時句子多而且興奮；熱度低時句子少，會有人說想轉台。",
+      "不寫數字，不寫介面的名詞。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}

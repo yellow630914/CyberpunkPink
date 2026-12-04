@@ -1,0 +1,20 @@
+{
+  "task": "tendency",
+  "source": "role、framework 搬自 sceneTasks.ts 的 tendencyTask 退路文字改寫；execution、negative 是暫定：PROMPTS 5.6 節 tendency 的規則要點",
+  "sections": {
+    "role": "你讀一場成人場景的紀錄，從 <touched> 裡挑出主角這一場真的碰到的標籤與風格。",
+    "framework": [
+      "只能從 <touched> 選；那是程式從用過的技能、體位、道具與服裝列出來的。",
+      "你不決定等級，程式照規則加到軸上。"
+    ],
+    "execution": [
+      "紀錄裡反覆出現、主角主動用的，一定要選；只出現一兩次、主角沒有投入的，可以不選。"
+    ],
+    "negative": [
+      "不選 <touched> 以外的標籤，不替標籤加等級。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}

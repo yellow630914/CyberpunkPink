@@ -1,0 +1,23 @@
+{
+  "task": "reward",
+  "source": "role、framework、scene 搬自 freeAction.ts 的 reward 退路文字與 sceneTasks.ts 的 SCENE_REWARD_RULE 改寫；execution、negative 是暫定：PROMPTS 5.3 節的規則要點",
+  "sections": {
+    "role": "你讀這一次的判定與玩家的要求，交出主角具體拿到的東西。正文還沒寫，之後會照你交的寫。",
+    "framework": [
+      "1. 只能從 kinds 列出的種類裡選；玩家沒有特別要求什麼時，照參考範圍給，等級不超過這一區。",
+      "2. 每一筆都要有依據（from）：照成功程度給的，source 寫 degree；來自判定的理由或轉折、或玩家原話的，source 寫 judgment 或 player，並照抄那裡的一段字。找不到依據的不給。"
+    ],
+    "scene": "你讀這一場的結果，交出主角具體拿到的東西。正文還沒寫，之後會照你交的寫。只能從 kinds 列出的種類裡選；每一筆附上依據（from：source 是 settle，或 log 並引用一段字）；沒有東西可以給就交空的。",
+    "execution": [
+      "玩家明說要的、超出參考範圍的那一筆，在 asked 照抄玩家的原話。",
+      "物品優先用資料裡的標準品；判定或玩家描述的東西和標準品對不上時，選最接近的那一件，名字可以照描述改。",
+      "旗標、傳聞、狀態與招募都是種類（旗標以 ai: 開頭），一樣受上限管。"
+    ],
+    "negative": [
+      "不給 kinds 沒列的種類，不超過上限，不給沒有依據的東西，不重複給同一類已經有的唯一品。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}

@@ -1,0 +1,57 @@
+// 預設的提示詞組（M7-prompt-data；格式見 README.md）。介面建 Game 時傳 promptDefaults: PROMPT_DEFAULTS、promptHistory: PROMPT_HISTORY。
+// 全部自己寫，不複製 ElondiaRPG 的原文；每一批資料的出處在 PROMPT_SOURCES（任務與文風的檔裡另有 source 欄，每一段是搬自程式的退路文字還是暫定）。
+import version from './version.json'
+import hard from './shared/hard.json'
+import limits from './shared/limits.json'
+import blocks from './shared/blocks.json'
+import vars from './shared/vars.json'
+import clean from './shared/clean.json'
+import judge from './tasks/judge.json'
+import reward from './tasks/reward.json'
+import narrate from './tasks/narrate.json'
+import polish from './tasks/polish.json'
+import relate from './tasks/relate.json'
+import sceneGate from './tasks/scene_gate.json'
+import sceneTurn from './tasks/scene_turn.json'
+import sceneTalk from './tasks/scene_talk.json'
+import sexRecord from './tasks/sex_record.json'
+import sink from './tasks/sink.json'
+import tendency from './tasks/tendency.json'
+import designPart from './tasks/design_part.json'
+import intent from './tasks/intent.json'
+import text from './tasks/text.json'
+import textStreamGoal from './tasks/text__stream_goal.json'
+import textStreamChat from './tasks/text__stream_chat.json'
+import textFootageCaption from './tasks/text__footage_caption.json'
+import imagePrompt from './tasks/image_prompt.json'
+import storyboard from './tasks/storyboard.json'
+import neonNoir from './styles/neon_noir.json'
+import terminalLog from './styles/terminal_log.json'
+import lightNovel from './styles/light_novel.json'
+import darkReal from './styles/dark_real.json'
+import adultSense from './styles/adult_sense.json'
+import dollHouse from './styles/doll_house.json'
+
+export const PROMPT_DEFAULTS = {
+  version: version.version, hard, limits, shared: blocks, vars, clean,
+  tasks: [
+    judge, reward, narrate, polish, relate, sceneGate, sceneTurn, sceneTalk, sexRecord, sink, tendency, designPart,
+    intent, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard,
+  ],
+  styles: [neonNoir, terminalLog, lightNovel, darkReal, adultSense, dollHouse],
+}
+export const PROMPT_HISTORY: unknown[] = []
+
+/** 每一批資料的出處（JSON 不能寫註解，所以寫在這裡；「暫定」是規格有要點、程式還沒有的，照 PROMPTS 13.4 節先寫一版）。 */
+export const PROMPT_SOURCES: Record<string, string> = {
+  version: 'PROMPTS 13.4 節：預設的版本號；第一版 0.1.0，PROMPT_HISTORY 是空的',
+  'shared/hard': 'PROMPTS 第 4 節的表（H1～H4、H6～H17；H5 是引擎常數，不寫）改寫成給模型看的一兩句；H16、H17 搬自 promptset.ts 的 HARD_CODE_TEXT 改寫',
+  'shared/limits': 'PROMPTS 第 8 節；鍵是 versions.ts 的十二個 CONTENT_TAGS 加內容自己的 restraint、public、contract（ui/src/lib/engineView.ts 的 FILTER_TAGS）；句子（暫定）是白話的「不寫什麼」，不點題材的 id 與名字（不變式 334）',
+  'shared/blocks.city': 'PROMPTS 6.1 節（城市總覽、用語對照、感覺的詞彙三條，1,500 字以內）；內容照 WORLD 第 1、5、7 節與 PROMPTS 6.5 節的表（暫定的字）',
+  'shared/blocks.adult_scene': 'PROMPTS 7.4 節的 16 條（暫定的字；第 16 條的 H5 不寫在資料裡，只留內容界線那一句）；露骨程度照 docs/plan/STYLE.md',
+  'shared/blocks.defeat': 'PROMPTS 7.6 節「戰敗規則」的五條（暫定的字）；現在還沒有任務帶它',
+  'shared/vars': 'PROMPTS 2.9 節的例子（城市與貨幣照 WORLD 第 7 節）',
+  'shared/clean': '搬自 promptset.ts 的 DEFAULT_CLEAN_TAGS（PROMPTS 2.6 節列的例子）',
+  tasks: '各任務檔的 source 欄逐一標明：搬自程式（freeAction.ts、sceneTasks.ts、partTask.ts、intentTask.ts、textTask.ts、image/prompts.ts）改寫，或暫定（PROMPTS 第 5 節、10.3 節的要點）',
+  styles: 'PROMPTS 6.6 節的六種內建文風；說明文字是暫定',
+}

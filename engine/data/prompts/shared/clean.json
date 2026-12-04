@@ -1,0 +1,14 @@
+[
+  { "tag": "options", "mode": "strip" },
+  { "tag": "choices", "mode": "strip" },
+  { "tag": "summary", "mode": "strip" },
+  { "tag": "comment", "mode": "strip" },
+  { "tag": "status", "mode": "strip" },
+  { "tag": "game", "mode": "unwrap" },
+  { "tag": "content", "mode": "unwrap" },
+  { "tag": "story", "mode": "unwrap" },
+  { "tag": "main", "mode": "unwrap" },
+  { "tag": "text", "mode": "unwrap" },
+  { "tag": "body", "mode": "unwrap" },
+  { "tag": "正文", "mode": "unwrap" }
+]

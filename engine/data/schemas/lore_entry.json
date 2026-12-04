@@ -1,0 +1,397 @@
+{
+  "kind": "lore_entry",
+  "description": "世界書的條目（PROMPTS 9.2、13.1；features/lore/model.ts entryProblems）：只放散文——氣氛、歷史、用語、人物與勢力的公開面貌。格式是酒館的世界書（uid、comment、key、keysecondary、content、order、constant、disable），本遊戲的欄位在 extensions.cpp。",
+  "x-cpp": {
+    "category": "world",
+    "group": "世界書",
+    "label": "世界書條目",
+    "edit": "form",
+    "order": 300
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：lore_4107。同一個 id 整筆取代。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "help": "給玩家看的名字（預覽、清單）；沒寫時顯示備註。",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "uid": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "編號",
+        "help": "酒館的條目編號（uid）；提示詞組的覆寫用它指到這一筆。",
+        "order": 1
+      }
+    },
+    "comment": {
+      "type": "string",
+      "x-cpp": {
+        "label": "備註",
+        "help": "酒館的 comment：條目的名稱。",
+        "order": 2
+      }
+    },
+    "key": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "關鍵字",
+        "help": "比對文字裡出現任何一個就算命中（繁簡都比）。",
+        "widget": "tags",
+        "order": 3
+      }
+    },
+    "keysecondary": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "次關鍵字",
+        "help": "有寫時，除了關鍵字，還要命中其中一個。",
+        "widget": "tags",
+        "order": 4
+      }
+    },
+    "content": {
+      "type": "string",
+      "x-cpp": {
+        "label": "內容",
+        "help": "散文。規則與數字不放世界書。",
+        "widget": "longtext",
+        "order": 5
+      }
+    },
+    "order": {
+      "type": "number",
+      "x-cpp": {
+        "label": "排序",
+        "help": "小的在前；超出字數預算時留前面的。沒寫是 100。",
+        "order": 6
+      }
+    },
+    "constant": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "常駐",
+        "help": "酒館的 constant。沒寫「注入方式」時，打開它就是常駐。",
+        "order": 7
+      }
+    },
+    "disable": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "停用",
+        "help": "酒館的 disable。打開就是停用，不論注入方式。",
+        "order": 8
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "properties": {
+        "cpp": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "constant",
+                "keyword",
+                "district",
+                "layer",
+                "off"
+              ],
+              "x-cpp": {
+                "label": "注入方式",
+                "help": "常駐每次都送；關鍵字比對命中才送；依區看主角所在的區；依層看現在在不在網內；停用不送。沒寫時看上面的「常駐」「停用」：停用 → 停用，常駐 → 常駐，其餘 → 關鍵字。",
+                "labels": {
+                  "constant": "常駐",
+                  "keyword": "關鍵字",
+                  "district": "依區",
+                  "layer": "依層",
+                  "off": "停用"
+                },
+                "order": 1
+              }
+            },
+            "adult": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "成人向",
+                "help": "打開後只在成人路由送（常駐的放在 system 的成人那一段）。成人旗標照這一欄，包的 manifest 的 adult 只是提醒。",
+                "order": 2
+              }
+            },
+            "topics": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "題材",
+                "help": "題材 id；任何一個被內容篩選關掉，這個條目就不送。",
+                "widget": "tags",
+                "order": 3
+              }
+            },
+            "tasks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "只給哪些任務",
+                "help": "任務 id（narrate、judge……），或「任務:槽」（例：narrate:pitch）。空的是全部任務。",
+                "widget": "tags",
+                "order": 4
+              }
+            },
+            "districts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "x-cpp": {
+                "label": "區",
+                "help": "依區模式用：主角所在的區（區的 id）在這裡就送。",
+                "widget": "tags",
+                "order": 5,
+                "requiredWhen": {
+                  "mode": [
+                    "district"
+                  ]
+                }
+              }
+            },
+            "layer": {
+              "type": "string",
+              "enum": [
+                "net",
+                "meat"
+              ],
+              "x-cpp": {
+                "label": "層",
+                "help": "依層模式用：net 是主角在網內（潛入、竄網）時送，meat 是不在網內時送。",
+                "labels": {
+                  "net": "網內",
+                  "meat": "現實"
+                },
+                "order": 6,
+                "requiredWhen": {
+                  "mode": [
+                    "layer"
+                  ]
+                }
+              }
+            },
+            "gate": {
+              "type": "object",
+              "properties": {
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "旗標",
+                    "help": "全部都要有（旗標的值不是 false、0、空字串）。",
+                    "widget": "tags",
+                    "order": 1
+                  }
+                },
+                "minSink": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-cpp": {
+                    "label": "沉溺下限",
+                    "help": "主角的沉溺要到這個數字。",
+                    "order": 2
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "揭露條件",
+                "help": "沒達到時這個條目對 AI 不存在（用來保護秘密）。",
+                "widget": "group",
+                "order": 7
+              }
+            },
+            "variants": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "flags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "x-cpp": {
+                      "label": "旗標",
+                      "help": "全部符合時這個變體生效；第一個符合的算。`world:` 開頭是世界狀態的旗標；`filter:no_題材` 是內容篩選關掉那個題材。",
+                      "widget": "tags",
+                      "order": 1
+                    }
+                  },
+                  "content": {
+                    "type": "string",
+                    "x-cpp": {
+                      "label": "換成的內容",
+                      "help": "換掉整段。",
+                      "widget": "longtext",
+                      "order": 2
+                    }
+                  },
+                  "replace": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 2,
+                      "maxItems": 2
+                    },
+                    "x-cpp": {
+                      "label": "換幾句",
+                      "help": "[原文, 換成] 的陣列。",
+                      "widget": "json",
+                      "order": 3
+                    }
+                  }
+                },
+                "x-cpp": {
+                  "label": "一個變體"
+                }
+              },
+              "x-cpp": {
+                "label": "變體",
+                "help": "依旗標換內容（PROMPTS 9.5）。",
+                "order": 8
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "本遊戲的欄位",
+            "help": "放在 extensions.cpp，酒館會忽略。",
+            "widget": "group"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "擴充",
+        "help": "酒館的 extensions。",
+        "widget": "group",
+        "order": 9
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "uid",
+    "content"
+  ],
+  "examples": [
+    {
+      "id": "lore_demo_min",
+      "name": "最小的世界書條目",
+      "uid": 9001,
+      "content": "港口的夜風帶著鹽與機油的味道。"
+    },
+    {
+      "id": "lore_demo_district",
+      "name": "舊港區的樣子",
+      "uid": 9002,
+      "comment": "舊港區（依區）",
+      "key": [
+        "舊港",
+        "碼頭"
+      ],
+      "keysecondary": [
+        "夜"
+      ],
+      "content": "舊港的吊臂在霧裡像一排沉默的骨頭，倉庫改成了地下夜市。",
+      "order": 210,
+      "constant": false,
+      "disable": false,
+      "extensions": {
+        "cpp": {
+          "mode": "district",
+          "adult": false,
+          "topics": [
+            "tg_demo"
+          ],
+          "tasks": [
+            "narrate",
+            "judge"
+          ],
+          "districts": [
+            "dist_old_harbor"
+          ],
+          "gate": {
+            "flags": [
+              "demo_flag"
+            ],
+            "minSink": 0
+          },
+          "variants": [
+            {
+              "flags": [
+                "world:old_harbor_lockdown"
+              ],
+              "content": "舊港戒嚴中，倉庫的門全落了鎖。"
+            },
+            {
+              "flags": [
+                "filter:no_tg_demo"
+              ],
+              "replace": [
+                [
+                  "地下夜市",
+                  "露天市集"
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "lore_demo_layer",
+      "name": "網內的光",
+      "uid": 9003,
+      "content": "網內沒有影子，只有資料流過去的亮痕。",
+      "extensions": {
+        "cpp": {
+          "mode": "layer",
+          "layer": "net"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "task": "image_prompt",
+  "source": "role、framework、hard.H16 搬自 engine/src/shell/image/prompts.ts 的 DEFAULT_IMAGE_RULES.image_prompt 改寫（H16 寫成不畫血、傷口與屍體）；execution、negative 是暫定：PROMPTS 10.3 節的描述",
+  "sections": {
+    "role": "你把一個人物的資料換成生圖用的提示詞。",
+    "framework": [
+      "照 <input> 的 mode 寫：tags 是英文標籤，用半形逗號分開；sentence 是一兩句英文的描述。",
+      "只寫這個人物本身：外表、身材、穿著、義體、表情與姿勢。畫風、鏡頭、場景與畫質由程式另外接，不要寫。",
+      "excerpt 是標籤對照的摘錄，照它寫；hint 是分鏡給這個人物的描述，照它的動作與表情寫。"
+    ],
+    "execution": [
+      "人物資料裡有的事實都要換成對應的標籤或描述，對不到的略過，不自己補沒有的特徵。"
+    ],
+    "negative": [
+      "不寫畫風、鏡頭、場景與畫質，不寫人名與劇情，不寫人物資料沒有的東西。"
+    ]
+  },
+  "hard": {
+    "H16": "不畫血、傷口與屍體：受傷與倒下用姿勢與神情帶過。"
+  },
+  "pre": "",
+  "post": ""
+}

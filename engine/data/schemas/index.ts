@@ -71,6 +71,7 @@ import laterRule from './later_rule.json'
 import lewdRule from './lewd_rule.json'
 import lifepathEntry from './lifepath_entry.json'
 import liveRule from './live_rule.json'
+import loreEntry from './lore_entry.json'
 import lureRule from './lure_rule.json'
 import malware from './malware.json'
 import malwareRule from './malware_rule.json'
@@ -228,6 +229,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   lewd_rule: table(lewdRule),
   lifepath_entry: table(lifepathEntry),
   live_rule: table(liveRule),
+  lore_entry: table(loreEntry),
   lure_rule: table(lureRule),
   malware: table(malware),
   malware_rule: table(malwareRule),

@@ -1,0 +1,23 @@
+{
+  "task": "storyboard",
+  "source": "role、framework、hard.H16 搬自 engine/src/shell/image/prompts.ts 的 DEFAULT_IMAGE_RULES.storyboard 改寫（H16 寫成不畫血、傷口與屍體）；execution、negative 是暫定：PROMPTS 10.3 節的描述",
+  "sections": {
+    "role": "你是分鏡：從一段正文挑出要畫的畫面。",
+    "framework": [
+      "挑最能代表這一段的畫面；一個畫面寫一句場景，每個入鏡的人寫一段描述，不寫數字。",
+      "after 是插在第幾段之後，從 1 算起，不超過段數；同一段之後只放一張。",
+      "每張最多 4 人，ref 只能用 cast 裡的；pov 是 first 時主角不入鏡；rating 不超過 cap。"
+    ],
+    "execution": [
+      "張數不超過 count。每個人物的描述照那一段正文裡他的動作與表情寫；場景用地點的標籤或一句短的描述。"
+    ],
+    "negative": [
+      "不選正文沒有寫到的畫面，不用 cast 以外的人，不把評級寫得比 cap 高。"
+    ]
+  },
+  "hard": {
+    "H16": "不畫血、傷口與屍體：受傷與倒下用姿勢與神情帶過。"
+  },
+  "pre": "",
+  "post": ""
+}

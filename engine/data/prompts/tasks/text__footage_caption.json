@@ -1,0 +1,17 @@
+{
+  "task": "text:footage_caption",
+  "source": "暫定：PROMPTS 5.9 節 footage_caption 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份",
+  "sections": {
+    "framework": [
+      "1. 你替一則做成素材的紀錄寫標題與一句說明，每一欄不能超過它寫的字數，說明寫成完整的句子。",
+      "2. 名字只能是這一則紀錄裡出現的，也就是 <names> 裡的名字。",
+      "3. 不要和 <context> 列出的最近標題重複。"
+    ],
+    "execution": [
+      "照素材的類型寫：醜聞的像爆料，罪證的像新聞，親密的像片名，日常的像生活記錄。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}

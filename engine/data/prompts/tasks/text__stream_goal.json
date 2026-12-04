@@ -1,0 +1,17 @@
+{
+  "task": "text:stream_goal",
+  "source": "暫定：PROMPTS 5.9 節 stream_goal 的規則要點，段落標籤照 textTask.ts 實際送的（context、names）改寫；只寫 framework 與 execution，其餘用 text 那一份",
+  "sections": {
+    "framework": [
+      "1. 你替幾個已經抽好的直播目標各換一個說法，讓它聽起來像觀眾或頻道會說的話。",
+      "2. 目標的種類與數字不改，說法裡的數字要和 <context> 裡目標的數字一樣；每一欄不能超過它寫的字數。",
+      "3. 文字裡要提到人，只能用 <names> 裡的名字。"
+    ],
+    "execution": [
+      "每個目標寫一句，照頻道的定位：成人台要撩，新聞台要硬，八卦台要酸，地下台要野。說法本身不寫露骨的內容。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": ""
+}
