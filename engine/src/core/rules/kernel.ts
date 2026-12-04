@@ -3,6 +3,7 @@
 import type { StateKernel } from '../state/kernel'
 import { createStateKernel } from '../state/kernel'
 import type { Probe } from '../state/probe'
+import { registerBuzzChanges, registerBuzzRules } from './buzz'
 import { ConditionRegistry, registerCoreConditions } from './conditions'
 import { registerCoreEffects } from './coreEffects'
 import { registerDistrictChanges, registerDistrictCheck, registerDistrictKinds, registerDistrictRules } from './district'
@@ -44,5 +45,8 @@ export function createRulesKernel(probe?: Probe): RulesKernel {
   registerDistrictChanges(base.changes, base.content)
   registerDistrictRules(base, effects, conditions)
   registerDistrictCheck(base, stats)
+  // 閒話（MEDIA 13.3 節；dev/adr/0026 第七節）：變更 buzz.add、效果與條件 buzz。讀的人一律經 buzzList（core/rules/buzz.ts）
+  registerBuzzChanges(base.changes)
+  registerBuzzRules(base, effects, conditions)
   return Object.assign(base, { stats, effects, conditions, passives })
 }

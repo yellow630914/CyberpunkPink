@@ -89,6 +89,8 @@ export interface FactionEntry extends ContentEntry {
 }
 export interface NpcEntry extends ContentEntry {
   name: string
+  /** 願意上鏡（DATA 第 8 節；dev/adr/0026 6.4 節，暫定）：直播與發文不必先問他。讀的人經 core/rules/consent.ts 的 willingOnCamera */
+  stream_ok?: boolean
 }
 export interface OriginEntry extends ContentEntry {
   name: string

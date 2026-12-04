@@ -24,7 +24,7 @@ const buzz = (g: G, text: string, extra: Rec = {}) => apply(g, [{ kind: 'buzz', 
 const heard = (g: G) => g.state.counters[RUMOR_HEARD] ?? 0
 const pickOf = (g: G, n: number, district = 'tw_hive') => {
   const c = buzzList(g.state, { district })
-  return c[hash32(g.state.seed, 'rumor', n) % c.length]!.text
+  return c[(hash32(g.state.rng.seed, 'rumor', n) >>> 0) % c.length]!.text
 }
 
 // ===================================================================================================================
@@ -94,7 +94,7 @@ describe('和 NPC 聊天聽到一則傳聞（1557）', () => {
     expect(hasRumor(chat(g, 'critical'))).toBe(false)
     buzz(g, '甲。')
     expect(chat(g, 'critical')).toContainEqual({ kind: 'rumor' })
-    const roll = hash32(g.state.seed, 'chat_rumor', 'npc_tw_friend', g.state.time.day) % 100
+    const roll = (hash32(g.state.rng.seed, 'chat_rumor', 'npc_tw_friend', g.state.time.day) >>> 0) % 100
     expect(hasRumor(chat(g, 'success'))).toBe(roll < interactRules(g.k).chat.rumor_pct)
     expect(hasRumor(chat(g, 'fail'))).toBe(false)
     expect(hasRumor(chat(g, 'fumble'))).toBe(false)

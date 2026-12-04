@@ -25,7 +25,7 @@
   - `district = e.district ?? ctx.state.location.district ?? null`。
   - 候選 = `buzzView(k, ctx.state, { district })`（已經略過內容篩選關掉的；排序照核心）。`district` 是 null 時只有全城的。
   - 候選是空的 → 原樣回傳（那一行照舊是「聽到一則傳聞。」）。
-  - 否則挑 `候選[hash32(ctx.state.seed, 'rumor', ctx.state.counters[RUMOR_HEARD] ?? 0) % 候選.length]`，回傳 `{ ...e, text: 那一則的 text }`。
+  - 否則挑 `候選[(hash32(ctx.state.rng.seed, 'rumor', ctx.state.counters[RUMOR_HEARD] ?? 0) >>> 0) % 候選.length]`（種子在 `state.rng.seed`；`hash32` 回傳有正負的 32 位元整數，先 `>>> 0` 再取餘，否則會挑到負的位置），回傳 `{ ...e, text: 那一則的 text }`。
 - `ctx.state` 是這一批的工作中狀態：同一批第二筆 `rumor` 看得到第一筆加過的計數器，所以兩筆會挑不同的位置。
 - 不提醒（`notes` 不加）；`toChanges`、`describe`、`validate` 不改。
 - 回傳的效果不加 `district` 這一欄（沒寫的就不寫）。
@@ -36,7 +36,7 @@
 - `interactRuleProblems`：形狀照舊檢查之外，`chat.rumor_pct` 寫了而不是 0～100 的整數時多一則問題（例：「npc_interact_rule.chat.rumor_pct 要是 0～100 的整數」）。
 - `tableEffects` 的 `case 'npc_chat'`：原本那一筆親密度照舊，之後再看：
   - 全部成立才可能有：`ok`（大成功或成功）；`!doneToday(state, n.id).includes('chat')`（今天第一次）；`k.effects.has('rumor')`；`buzzList(state, { here: true }).some((b) => tagsAllowed(state.rules, b.tags))`（有閒話傳到主角所在的這一區）。
-  - 大成功 → 一定有；成功 → `hash32(state.seed, 'chat_rumor', n.id, state.time.day) % 100 < rules.chat.rumor_pct`。
+  - 大成功 → 一定有；成功 → `(hash32(state.rng.seed, 'chat_rumor', n.id, state.time.day) >>> 0) % 100 < rules.chat.rumor_pct`。
   - 有的話多一筆 `{ kind: 'rumor' }`（不寫 text，字由第 1 項在套用時挑）。
 - 這一筆只有字，不動任何數字。AI 開著或關著都一樣（AI 判讀的聊天也走這張表）。
 

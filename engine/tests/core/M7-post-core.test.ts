@@ -1,4 +1,4 @@
-// 驗收測試：dev/work/M7-post-core.md（cpp-architect）。發文的後果與閒話的核心那一半：閒話清單（state.buzz）、變更 buzz.add、唯一的查詢入口 buzzList、
+// 驗收測試：dev/work/M7-post-core.md（cpp-architect；完成，從 tests/pending 搬來）。發文的後果與閒話的核心那一半：閒話清單（state.buzz）、變更 buzz.add、唯一的查詢入口 buzzList、
 // buzzView、效果與條件 buzz、提示詞變數 {{buzz}}、願意上鏡 willingOnCamera、往一個範圍裡推量表 meterPushWithin。
 // 規格：dev/adr/0026 第五、六、七節；MEDIA 13.2 節；NPC_SYSTEM 7.3 節；EVENTS 2.2、2.4 節；PROMPTS 2.9 節；不變式 1532～1539。
 // 內容用測試自帶的最小假資料：兩個區（玩具功能定義 district 種類）、兩個勢力、兩個人；量表用 testkit 的替身。
@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest'
 import type { BuzzEntry, Feature, GameState, Kernel } from '../../src'
 import {
-  BUZZ_MAX, BUZZ_SPREAD_MINUTES, BUZZ_TEXT_MAX, MINUTES_PER_DAY, buzzKeepDays, buzzList, buzzLogOf, buzzText, buzzView, effectCtx, meterOf, meterPushWithin, toMinutes,
-  willingOnCamera,
+  BUZZ_MAX, BUZZ_SPREAD_MINUTES, BUZZ_TEXT_MAX, MINUTES_PER_DAY, buzzKeepDays, buzzList, buzzLogOf, buzzText, buzzView, effectCtx, meterOf, meterPushWithin, packSave, saveMeta, toMinutes,
+  unpackSave, validateState, willingOnCamera,
 } from '../../src'
 import { makeActor, makeKernel, makeState, meterFeature, testMeter } from '../../src/testkit'
 
@@ -40,10 +40,10 @@ const condCtx = (k: Kernel, s: GameState) => ({ state: s, stats: k.stats, timeRu
 function add(k: Kernel, s: GameState, o: Partial<Omit<BuzzEntry, 'key'>> = {}): void {
   k.changes.applyAll(s, [{ op: 'buzz.add', entry: { at: now(s), district: 'test', heat: 1, about: { people: ['npc_ann'], factions: [] }, text: '聽說安昨晚在碼頭。', fact: true, source: 'event', ...o } } as never])
 }
-/** 往後走 minutes 分鐘（直接改時間；查詢照時間現算）。 */
+/** 往後走 minutes 分鐘（直接改時間；查詢照時間現算）。第 1 天 00:00 是 0 分鐘，所以天數要加 1。 */
 function wait(s: GameState, minutes: number): void {
   const t = now(s) + minutes
-  s.time = { day: Math.floor(t / DAY), hour: Math.floor((t % DAY) / 60), minute: t % 60 }
+  s.time = { day: Math.floor(t / DAY) + 1, hour: Math.floor((t % DAY) / 60), minute: t % 60 }
 }
 
 // ===================================================================================================================
@@ -85,6 +85,18 @@ describe('存放與變更 buzz.add（1532）', () => {
     expect(list.map((b) => b.text)).not.toContain('新的。')
     expect(list.map((b) => b.text)).not.toContain('第 0 則。')
     expect(list.at(-1)!.text).toBe(`第 ${BUZZ_MAX + 1} 則。`)
+  })
+
+  it('存讀檔：state.buzz 照存照讀（不升存檔版本、存檔的檢查不擋）', () => {
+    const k = kernel()
+    const s = stateAt(10)
+    add(k, s, { tags: ['x'], adult: true, ref: 'sp1' })
+    expect(validateState(s)).toEqual([])
+    const r = unpackSave(packSave(s, saveMeta(s, 'manual', '2026-12-04T00:00:00Z')))
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.file.state.buzz).toEqual(s.buzz)
+    expect(buzzList(r.file.state)).toEqual(buzzList(s))
   })
 
   it('壞掉的 state.buzz 當空的讀；壞的單筆略過', () => {
@@ -270,7 +282,13 @@ describe('條件 buzz 與提示詞變數 {{buzz}}（1536、1537）', () => {
     expect(k.conditions.test({ kind: 'buzz', here: true }, ctx)).toBe(false)
     expect(k.conditions.test({ kind: 'buzz', min_heat: 2 }, ctx)).toBe(false)
     expect(k.conditions.test({ kind: 'buzz', pc: true }, ctx)).toBe(false)
-    expect(k.conditions.explain({ kind: 'buzz', npc: 'npc_ann' }, ctx)).toBe('要有關於安的閒話在傳')
+    // 說明句只在不成立時才有（explain 成立時是 null）：在一份沒有閒話的狀態上問
+    const empty = condCtx(k, stateAt(10))
+    expect(k.conditions.explain({ kind: 'buzz', npc: 'npc_ann' }, ctx)).toBeNull()
+    expect(k.conditions.explain({ kind: 'buzz', npc: 'npc_ann' }, empty)).toBe('要有關於安的閒話在傳')
+    expect(k.conditions.explain({ kind: 'buzz', faction: 'f_a', here: true }, empty)).toBe('要有關於甲幫的閒話傳到這一區')
+    expect(k.conditions.explain({ kind: 'buzz', pc: true }, empty)).toBe('要有關於你的閒話在傳')
+    expect(k.conditions.explain({ kind: 'buzz' }, empty)).toBe('要有閒話在傳')
   })
 
   it('{{buzz}}：核心登記、volatile；傳到主角所在那一區的最多 3 則，一行一則「<字>」，熱度高的在前；沒有是空字串', () => {
@@ -330,5 +348,65 @@ describe('願意上鏡與往範圍裡推量表（1538、1539）', () => {
     const r = k.effects.resolve([e], builtin(k, s))
     k.changes.applyAll(s, r.changes)
     expect(meterOf(k, s, 'host', 'f_a')).toBe(59)
+  })
+})
+
+// ===================================================================================================================
+describe('ADR 0026 沒寫到而先定的細節（M7-post-core 實作補記）', () => {
+  it('buzzLogOf：key 重複的後一筆略過；seq 比清單裡最大的 key 小時補到那個數（下一則不撞號）；回傳的是複製', () => {
+    const k = kernel()
+    const s = stateAt(10)
+    const good = (key: string, text: string) => ({ key, at: now(s), heat: 1, about: { people: ['npc_ann'], factions: [] }, text, fact: true, source: 'event', district: 'test' })
+    ;(s as Rec).buzz = { seq: 1, list: [good('b5', '五。'), good('b5', '重複的五。'), good('b2', '二。')] }
+    expect(buzzLogOf(s)).toMatchObject({ seq: 5 })
+    expect(buzzLogOf(s).list.map((b) => b.text)).toEqual(['五。', '二。'])
+    buzzLogOf(s).list[0]!.about.people.push('npc_ray')
+    expect(buzzList(s, { npc: 'npc_ray' })).toEqual([])
+    add(k, s)
+    expect(buzzLogOf(s).list.map((b) => b.key)).toEqual(['b5', 'b2', 'b6'])
+  })
+
+  it('buzzView 與 {{buzz}}：limit 在略過內容篩選之後才算', () => {
+    const k = kernel()
+    const s = stateAt(10)
+    add(k, s, { heat: 3, text: '關掉的一。', tags: ['ntr'] })
+    add(k, s, { heat: 3, text: '關掉的二。', tags: ['ntr'] })
+    add(k, s, { heat: 3, text: '關掉的三。', tags: ['ntr'] })
+    add(k, s, { heat: 1, text: '看得到的。' })
+    s.rules = { ...s.rules, contentOff: ['ntr'] } as never
+    expect(buzzView(k, s, { limit: 1 }).map((r) => r.text)).toEqual(['看得到的。'])
+    expect(buzzText(k, s)).toBe('看得到的。')
+    expect(buzzList(s, { limit: 1 }).map((b) => b.text)).toEqual(['關掉的三。'])
+  })
+
+  it('效果 buzz：來源不是內建的（玩家明說要、夾值關著）照寫熱度與區，但 source 記 ai、ref 不寫', () => {
+    const k = kernel()
+    const s = stateAt(10)
+    const ctx = effectCtx(k, s, { source: 'player', clampAsked: false, playerInput: '讓大家都知道安的事' })
+    const r = k.effects.resolve([{ kind: 'buzz', text: '安的事。', npc: 'npc_ann', heat: 3, ref: 'sp9', from: 'post', asked: '讓大家都知道安的事' }], ctx)
+    expect(r.errors).toEqual([])
+    expect(r.clamps).toEqual([])
+    k.changes.applyAll(s, r.changes)
+    const b = buzzLogOf(s).list[0]!
+    expect(b).toMatchObject({ heat: 3, source: 'ai' })
+    expect(b.ref).toBeUndefined()
+  })
+
+  it('效果 buzz（AI）：熱度與區都有問題時只有「整筆拿掉」那一則提醒；不動任何量表', () => {
+    const k = kernel([meterFeature(testMeter({ kind: 'aff', name: '親密度', min: -100, max: 100, keyed: 'npc' }))])
+    const s = stateAt(10)
+    const r = k.effects.resolve([{ kind: 'buzz', text: '別區的。', npc: 'npc_ann', heat: 3, district: 'other' }], ai(k, s))
+    expect(r.changes).toEqual([])
+    expect(r.clamps).toHaveLength(1)
+    expect(r.clamps[0]!.notice).toBe('閒話只能從你現在所在的這一區傳出去，這一筆沒有算。')
+    const ok = k.effects.resolve([{ kind: 'buzz', text: '這一區的。', npc: 'npc_ann', heat: 2 }], ai(k, s))
+    expect(ok.clamps.map((c) => c.notice)).toEqual(['AI 放出的閒話熱度最多 1，這一筆照 1 算。'])
+    expect(ok.changes.map((c) => c.op)).toEqual(['buzz.add'])
+  })
+
+  it('meterPushWithin：量表的 adjust 把量修正成 0 時是 null', () => {
+    const k = kernel([meterFeature(testMeter({ kind: 'host', name: '敵對值', min: 0, max: 100, keyed: 'faction', adjust: () => 0.2 }))])
+    const s = stateAt(10)
+    expect(meterPushWithin(k, s, 'host', 'f_a', 1, { max: 59 })).toBeNull()
   })
 })

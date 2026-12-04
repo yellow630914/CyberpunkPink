@@ -15,6 +15,7 @@ import effectBlueprint from './effect/blueprint.json'
 import effectBodyStep from './effect/body_step.json'
 import effectBridge from './effect/bridge.json'
 import effectBridgeRight from './effect/bridge_right.json'
+import effectBuzz from './effect/buzz.json'
 import effectCamLost from './effect/cam_lost.json'
 import effectCash from './effect/cash.json'
 import effectChannelFund from './effect/channel_fund.json'
@@ -213,6 +214,7 @@ import conditionAwayOut from './condition/away_out.json'
 import conditionBeast from './condition/beast.json'
 import conditionBillOverdue from './condition/bill_overdue.json'
 import conditionBridge from './condition/bridge.json'
+import conditionBuzz from './condition/buzz.json'
 import conditionCanTeach from './condition/can_teach.json'
 import conditionCanTutor from './condition/can_tutor.json'
 import conditionChannelLevel from './condition/channel_level.json'
@@ -328,6 +330,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectBodyStep as ParamTable,
   effectBridge as ParamTable,
   effectBridgeRight as ParamTable,
+  effectBuzz as ParamTable,
   effectCamLost as ParamTable,
   effectCash as ParamTable,
   effectChannelFund as ParamTable,
@@ -526,6 +529,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionBeast as ParamTable,
   conditionBillOverdue as ParamTable,
   conditionBridge as ParamTable,
+  conditionBuzz as ParamTable,
   conditionCanTeach as ParamTable,
   conditionCanTutor as ParamTable,
   conditionChannelLevel as ParamTable,

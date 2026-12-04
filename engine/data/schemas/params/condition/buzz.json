@@ -1,0 +1,71 @@
+{
+  "of": "condition",
+  "kind": "buzz",
+  "label": "有閒話在傳",
+  "help": "有一則還在傳、每一個寫了的條件都對上的閒話（MEDIA 13.3 節）；什麼都沒寫是「有任何一則」。不看內容篩選。給內容寫後續用（被嗆的人找上門、粉絲傳私訊）。暫定（使用者 2026-12-04；dev/adr/0026）。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-post-core.md；欄位照 engine/src/core/rules/buzz.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "npc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "關於誰",
+        "ref": "npc",
+        "help": "閒話要關於這個人。"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "x-cpp": {
+        "label": "關於哪個勢力",
+        "ref": "faction",
+        "help": "閒話要關於這個勢力。"
+      }
+    },
+    "pc": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "關於主角",
+        "help": "只能寫 true：閒話要關於主角。"
+      }
+    },
+    "here": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "傳到這一區",
+        "help": "只能寫 true：要傳到主角所在的這一區（主角不在任何一區時只算已經全城的）。沒寫是不看地方。"
+      }
+    },
+    "min_heat": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "熱度至少",
+        "help": "1～3。"
+      }
+    },
+    "fact": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "真假",
+        "help": "true 只算真的、false 只算偽造的料放出來的；沒寫是不看。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "buzz",
+      "npc": "npc_lian",
+      "here": true
+    }
+  ]
+}

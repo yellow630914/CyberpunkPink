@@ -611,6 +611,13 @@
         "label": "產品名",
         "help": "流竄 AI 的產品名。"
       }
+    },
+    "stream_ok": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "願意上鏡",
+        "help": "直播與發文不必先問他：沒同意也不算擅自發布、成人直播也算同意（暫定，dev/adr/0026 6.4 節）。"
+      }
     }
   },
   "required": [
@@ -713,7 +720,8 @@
       ],
       "note": "示範",
       "rogue_ai": false,
-      "product": "Demo"
+      "product": "Demo",
+      "stream_ok": true
     },
     {
       "id": "gen_demo_citizen",

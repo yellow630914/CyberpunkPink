@@ -188,3 +188,33 @@ export function registerMeterRules(def: MeterDef, meters: MeterRegistry, effects
   } else effects.register(meterEffectDef(def, meters))
   conditions.register(conditionDef(def, content))
 }
+
+/**
+ * 往一個範圍裡推量表（dev/adr/0026 第五節；不變式 1539）：想推 amount，但只在 band 之內推（發文的語氣那一筆只在親密度 −49～39 之間推人、
+ * 敵對值往上推到 59 為止）。通用的工具，不是發文專用的。
+ *   1. 沒有這種量表、amount 是 0 → null
+ *   2. 先照量表自己的 adjust 修正（區的倍率先乘），四捨五入成整數
+ *   3. 範圍是 band 與量表的 min～max 取交集
+ *   4. 往上推：推到 min(現值 + 修正後的量, 上界) 為止，到不了現值以上就是 null；往下推照推（下界）。方向各管各的：
+ *      從範圍下面往上推照樣推得動，到不了的那一邊才擋（「已經在範圍外的整筆不動」由呼叫的人自己判斷）
+ * 回傳 { kind, key, amount, adjusted: true }（量已經修正過，丟進 k.effects.resolve 不會再修正一次；adjusted 只有內建的來源能寫），或 null。
+ * 純函式；不夾 ceilOf、floor：之後照常走 k.effects.resolve，量表的範圍與門檻再夾一次。
+ */
+export function meterPushWithin(k: { meters: MeterRegistry }, state: GameState, kind: string, key: string, amount: number, band: { min?: number; max?: number }): MeterEffect | null {
+  const def = k.meters.get(kind)
+  if (!def || amount === 0 || !Number.isFinite(amount)) return null
+  const adj = def.adjust ? roundMeterAmount(def, def.adjust(state, key, amount)) : amount
+  if (adj === 0) return null
+  const now = meterValue(def, state, key)
+  const lo = Math.max(band.min ?? -Infinity, def.min)
+  const hi = Math.min(band.max ?? Infinity, def.max)
+  let target: number
+  if (adj > 0) {
+    target = Math.min(now + adj, hi)
+    if (target <= now) return null
+  } else {
+    target = Math.max(now + adj, lo)
+    if (target >= now) return null
+  }
+  return { kind, key, amount: target - now, adjusted: true }
+}

@@ -19,6 +19,7 @@ import { specialMapProblems } from './grid/model'
 import { GridRegistry } from './grid/registry'
 import { createRulesKernel } from './rules/kernel'
 import { districtStateText } from './rules/district'
+import { buzzText } from './rules/buzz'
 import type { Probe } from './state/probe'
 import { passiveContentProblems } from './rules/passive'
 
@@ -83,6 +84,8 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe) }, features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
   // 區域狀態給 AI 讀（DOWNTIME 第 6 節「AI 只讀」；PROMPTS 2.9 節）：主角所在那一區進行中的狀態，一個一行。get_here 做好之後也從這裡讀
   k.prompts.vars.define({ id: 'district_state', owner: 'core', name: '主角所在那一區正在發生的事（區域狀態，一個一行）', example: '火拼（剩 2 天）：兩個幫派在街上開火，兩成的店拉下鐵門。', volatile: true, value: (s) => districtStateText(k, s) })
+  // 閒話給 AI 讀（MEDIA 13.3 節；PROMPTS 2.9 節；dev/adr/0026 7.3 節）：傳到主角所在那一區的最多 3 則，略過玩家關掉的內容標籤
+  k.prompts.vars.define({ id: 'buzz', owner: 'core', name: '傳到主角所在那一區的閒話（最多 3 則，一行一則）', example: '聽說有人在碼頭被拍到了。', volatile: true, value: (s) => buzzText(k, s) })
   for (const f of features) installFeature(k, f)
   return k
 }

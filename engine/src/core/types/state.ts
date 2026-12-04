@@ -1,6 +1,7 @@
 // L0 型別：遊戲狀態的骨架。功能自己的狀態放在 ext[功能 id]，形狀由功能定義；核心不認得裡面的東西。
 
 import type { BattleState } from './battle'
+import type { BuzzLog } from './buzz'
 import type { DistrictStateLog } from './district'
 import type { MapsState } from './grid'
 import type { ActorId, AttrId, SkillId } from './ids'
@@ -224,6 +225,11 @@ export interface GameState {
    * 選填、不升存檔版本：沒有等於空的；只經由變更 district.add、district.end 改（core/rules/district.ts）。
    */
   districts?: DistrictStateLog
+  /**
+   * 閒話（MEDIA 13.3 節；dev/adr/0026 第七節）：城裡在傳的話，最多 30 則。傳到哪裡、還在不在傳照時間現算。
+   * 選填、不升存檔版本：沒有等於空的；只經由變更 buzz.add 改，讀的人一律經 core/rules/buzz.ts 的 buzzList（壞掉的當空的）。
+   */
+  buzz?: BuzzLog
 }
 
 /** 存檔記的一個世界包：id 與版本。 */
