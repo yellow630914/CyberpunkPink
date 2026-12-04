@@ -13,8 +13,8 @@ import { isRecord } from '../../core'
 import META_JSON from '../../../schemas/field-table.schema.json'
 import type { SchemaRoot } from './check'
 import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf, whenHolds, whenList } from './check'
-import type { EntryProblem, FieldMeta, FieldNode, FieldTable, Primitive } from './types'
-import { DIALECTS, SCHEMA_KEYWORDS } from './types'
+import type { EntryProblem, FieldMeta, FieldNode, FieldTable, ParamTable, Primitive } from './types'
+import { DIALECTS, PARAM_DISCRIMINATOR, PARAM_OF, SCHEMA_KEYWORDS } from './types'
 import { pathText, walkEntry } from './walk'
 
 /** meta-schema（engine/schemas/field-table.schema.json）。 */
@@ -302,5 +302,59 @@ export function fieldTableProblems(table: unknown, name?: string): EntryProblem[
   const extra = Object.keys(minimal).filter((k) => minimal[k] !== undefined && !t.required.includes(k) && !condRequired(k))
   if (extra.length > 0) out.push({ path: 'examples[0]', msg: `第一筆是最小的例子，只寫必填的欄位（含條件成立的條件必填；多寫了 ${extra.join('、')}）。` })
   out.push(...coverageProblems(t))
+  return out
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 參數表（M7-engine-followups 第 5 項）：一種效果或條件的參數，格式是欄位表的「一格物件」加上 of、kind、label、help。
+
+/** 參數表的 meta-schema：最外層的鍵另外定，每一格（properties、$defs 底下）沿用欄位表的 meta-schema 的 node。 */
+export const PARAM_TABLE_META: FieldNode & SchemaRoot = {
+  type: 'object',
+  $defs: FIELD_TABLE_META.$defs,
+  properties: {
+    of: { enum: [...PARAM_OF], 'x-cpp': { label: '哪一種登錄表（effect 事件的效果、battle 戰鬥的效果、condition 條件）' } },
+    kind: { type: 'string', pattern: '^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$', 'x-cpp': { label: '種類（效果與條件的 kind、戰鬥效果的 op）' } },
+    label: { type: 'string', minLength: 1 },
+    help: { type: 'string' },
+    description: { type: 'string' },
+    type: { const: 'object' },
+    properties: { type: 'object', additionalProperties: { $ref: '#/$defs/node' } },
+    required: { $ref: '#/$defs/names' },
+    additionalProperties: { $ref: '#/$defs/additional' },
+    $defs: { type: 'object', additionalProperties: { $ref: '#/$defs/node' } },
+    examples: { type: 'array', items: { type: 'object' } },
+  },
+  required: ['of', 'kind', 'type', 'properties', 'required'],
+  additionalProperties: false,
+}
+
+/**
+ * 參數表本身的問題；空的就是合格。name 是檔名（不含 .json）：有給就要和 kind 一樣。
+ * 檢查：最外層的鍵（PARAM_TABLE_META）、每一格和欄位表同一套語意檢查（$ref、required、enum、widget、dialect、條件……）、$defs 都有人用、
+ * properties 不寫分辨的鍵（效果與條件的 kind、戰鬥效果的 op：那是種類本身，子編輯器自己加）、examples 每一筆（寫成完整的一筆，含 kind 或 op）照參數表合格而且 kind 或 op 是這一種。
+ * 例子通不通過 validate、種類有沒有人註冊，要看 kernel：在資料的一致性測試查。
+ */
+export function paramTableProblems(table: unknown, name?: string): EntryProblem[] {
+  if (!isRecord(table)) return [{ path: '', msg: '參數表要是一個物件。' }]
+  const out: EntryProblem[] = []
+  if (name !== undefined && table.kind !== name) out.push({ path: 'kind', msg: `kind 要和檔名一樣（檔名 ${name}，kind 寫 ${show(table.kind)}）。` })
+  out.push(...checkNode(PARAM_TABLE_META, PARAM_TABLE_META, table, '', { unknownKey }))
+  if (out.length > 0) return out
+  const t = table as unknown as ParamTable
+  const disc = PARAM_DISCRIMINATOR[t.of]
+  if (disc in t.properties) out.push({ path: `properties.${disc}`, msg: `不寫 ${disc}：那是種類本身（${t.kind}），子編輯器自己加。` })
+  const asTable = t as unknown as FieldTable
+  const used = new Set<string>()
+  const { examples: _ex, of: _of, kind: _kind, label: _label, help: _help, ...rootNode } = t
+  out.push(...nodeProblems(asTable, rootNode as FieldNode, '', used))
+  eachNode(asTable, (n, path) => out.push(...nodeProblems(asTable, n, path, used)))
+  for (const k of Object.keys(t.$defs ?? {})) if (!used.has(k)) out.push({ path: childPath('$defs', k), msg: `$defs 的 ${k} 沒有人用。` })
+  ;(t.examples ?? []).forEach((ex, i) => {
+    const at = `examples[${i}]`
+    if (ex[disc] !== t.kind) out.push({ path: `${at}.${disc}`, msg: `例子要寫成完整的一筆：${disc} 是 ${t.kind}（拿到 ${show(ex[disc])}）。` })
+    const { [disc]: _d, ...params } = ex
+    for (const p of checkEntry(asTable, params)) out.push({ path: p.path ? `${at}.${p.path}` : at, msg: p.msg })
+  })
   return out
 }

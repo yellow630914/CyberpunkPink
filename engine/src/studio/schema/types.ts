@@ -162,3 +162,31 @@ export interface EntryProblem {
   path: string
   msg: string
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// 參數表（M7-engine-followups 第 5 項；格式見 engine/schemas/README.md「參數表」）：一種效果或條件的參數欄位，給之後的子編輯器產生表單。
+
+/** 參數表屬於哪一張登錄表：effect 事件的效果（k.effects）、battle 戰鬥的效果（k.battle）、condition 條件（k.conditions）。 */
+export const PARAM_OF = ['effect', 'battle', 'condition'] as const
+export type ParamOf = (typeof PARAM_OF)[number]
+/** 分辨種類的鍵：效果與條件寫 kind，戰鬥的效果寫 op（參數表的 properties 不寫它）。 */
+export const PARAM_DISCRIMINATOR: Readonly<Record<ParamOf, 'kind' | 'op'>> = { effect: 'kind', battle: 'op', condition: 'kind' }
+
+/**
+ * 一種效果或條件的參數表：欄位表的「一格物件」（properties、required、additionalProperties、$defs，每一格的寫法和欄位表一樣），加上
+ * of（哪一張登錄表）、kind（種類）、label（中文名）、help（一句說明）、examples（完整的一筆，含 kind 或 op；選寫）。
+ * validate 照舊是唯一的真相；參數表只給子編輯器產生表單與即時提醒（和欄位表同一個原則，dev/adr/0024 D3）。
+ */
+export interface ParamTable {
+  of: ParamOf
+  kind: string
+  label?: string
+  help?: string
+  description?: string
+  type: 'object'
+  properties: Record<string, FieldNode>
+  required: string[]
+  additionalProperties?: boolean | FieldNode
+  $defs?: Record<string, FieldNode>
+  examples?: Array<Record<string, unknown>>
+}

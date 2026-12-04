@@ -152,6 +152,11 @@ function fieldsOf(root: SchemaRoot, n: FieldNode, path: string, depth: number): 
   return list.map((x) => x.f)
 }
 
+/** 一格物件底下的欄位（照 x-cpp.order 排；參數表的表單用：kindCatalog 的 fields）。 */
+export function fieldsOfNode(root: SchemaRoot, node: FieldNode): FormField[] {
+  return fieldsOf(root, node, '', 0)
+}
+
 /** 表單的模型；種類的 edit 不是 form 就回 null。 */
 export function formModel(table: FieldTable): FormModel | null {
   const m = table['x-cpp']
