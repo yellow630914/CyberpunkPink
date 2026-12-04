@@ -98,6 +98,18 @@ function addValue(key: string): void {
   newVal[key] = ''
 }
 function setAge(i: number, patch: { min?: number; tags?: string }): void { set('tags.age', cur.value.tags.age.map((b, k) => (k === i ? { ...b, ...patch } : b))) }
+// 年齡段要 18 以上（H5，引擎的既有限制）：低於 18 的段引擎照舊丟掉、那一列會消失；這裡只在輸入當下與草稿裡還留著低於 18 的段時說一句，不擋、不改、不刪
+const AGE_NOTE = '年齡段要 18 以上，低於 18 的不會存下來。'
+const MIN_AGE_BAND = 18 // 只用來決定要不要說那一句；收不收是引擎的（tags.age 的清理）
+const belowBand = (v: unknown): boolean => typeof v === 'number' && Number.isFinite(v) && v < MIN_AGE_BAND
+const ageTyping = ref(false)
+const ageNote = computed(() => {
+  if (ageTyping.value) return true
+  const age = (raw.value as { tags?: { age?: unknown } } | undefined)?.tags?.age
+  return Array.isArray(age) && age.some((b) => belowBand((b as { min?: unknown } | null)?.min))
+})
+const onAgeInput = (e: Event): void => { const t = (e.target as HTMLInputElement).value; ageTyping.value = t !== '' && belowBand(Number(t)) }
+const onAgeChange = (i: number, e: Event): void => { ageTyping.value = false; setAge(i, { min: num(e) }) }
 const addAge = (): void => set('tags.age', [...cur.value.tags.age, { min: 18, tags: '' }])
 const removeAge = (i: number): void => set('tags.age', cur.value.tags.age.filter((_, k) => k !== i))
 function setPlace(key: string, tag: string): void { set('tags.places', { ...cur.value.tags.places, [key]: tag }) }
@@ -186,10 +198,11 @@ const toTask = (key: string): void => ws.selectTask(key)
   <p class="setgrp">固定接上的標籤<Hint>照人物資料固定接在人物的提示詞後面，不靠預處理。年齡段是「年齡在 min 以上時接」；引擎只收它認得的段。</Hint></p>
   <label class="fld"><span>成年的體型<span v-if="mark('tags.body')" class="tag">改過</span></span><input :value="cur.tags.body" class="inp" data-body @change="set('tags.body', ($event.target as HTMLInputElement).value)"></label>
   <div v-for="(b, i) in cur.tags.age" :key="i" class="setrow" data-age-band>
-    <input :value="b.min" type="number" class="inp nm" :aria-label="`年齡段 ${i + 1} 的起點`" @change="setAge(i, { min: num($event) })">
+    <input :value="b.min" type="number" class="inp nm" :aria-label="`年齡段 ${i + 1} 的起點`" @input="onAgeInput" @change="onAgeChange(i, $event)">
     <input :value="b.tags" class="inp" :aria-label="`年齡段 ${i + 1} 的標籤`" @change="setAge(i, { tags: ($event.target as HTMLInputElement).value })">
     <button type="button" class="btn sm" @click="removeAge(i)">刪</button>
   </div>
+  <p v-if="ageNote" class="k warn-t" role="status" data-age-note>{{ AGE_NOTE }}</p>
   <div class="go"><button type="button" class="btn sm" data-add-age @click="addAge">新增年齡段</button></div>
   <label class="fld"><span>第一人稱鏡頭<span v-if="mark('tags.pov')" class="tag">改過</span></span><input :value="cur.tags.pov" class="inp" @change="set('tags.pov', ($event.target as HTMLInputElement).value)"></label>
   <label class="fld"><span>地點沒有對到時的場景<span v-if="mark('tags.place')" class="tag">改過</span></span><input :value="cur.tags.place" class="inp" @change="set('tags.place', ($event.target as HTMLInputElement).value)"></label>

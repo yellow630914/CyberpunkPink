@@ -71,7 +71,8 @@ export interface HereItem { id: string; name: string; reason: string | null; aut
 export function hereItems(grid: GridView | null): HereItem[] {
   return (grid?.here.uses ?? []).flatMap((u): HereItem[] => {
     const auto = u.auto === true ? { auto: true as const } : {}
-    // 封住的橋（DOWNTIME 6.2 節）：引擎一項的付錢過、硬闖，畫面拆成要選的兩項；名字、原因照引擎那一項
+    // 封住的橋（DOWNTIME 6.2 節）：引擎一項的付錢過、硬闖，畫面拆成要選的兩項；名字、原因照引擎那一項。
+    // 戒嚴（bridges.fee 是 null，使用者 2026-12-04）：引擎不列 world.pay，這裡就沒有付錢過的兩項，只剩硬闖的兩項（不自己判斷，引擎沒給就不畫）
     const split = BRIDGE_SPLIT[u.id]
     return split ? split.map(([suffix, label]) => ({ id: `${u.id}:${suffix}`, name: `${u.name}・${label}`, reason: u.block, ...auto })) : [{ id: u.id, name: u.name, reason: u.block, ...auto }]
   })
