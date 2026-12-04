@@ -3,7 +3,7 @@
 > 上層：[README](../README.md)（L3 框架的最後一塊，分層見第 1 節）。依賴：所有的框架文件。被依賴：L4 的每一份內容。
 > 這份文件回答一個問題：**一筆資料長什麼樣子**。規則寫在各自的文件裡，這裡只定欄位，每一種內容給一筆完整的樣本。生成 L4 的內容時照這裡的格式寫；各文件最後「資料的樣子」那一節和這份不一致的時候，以這份為準。
 > 樣本裡的數字只是示意，等平衡時再定。
-> 各種類的欄位，以 `engine/data/schemas/` 的欄位表為準（M7-core-schema 已實作，格式見 1.3 節）；本文件的樣本是舉例，欄位表寫好的種類，兩者不一致時以欄位表為準。目前寫好 27 張，其餘種類還在 `PENDING`，仍以各節的表格加引擎的 `validate` 為準。
+> 各種類的欄位，以 `engine/data/schemas/` 的欄位表為準（M7-core-schema 已實作，格式見 1.3 節）；本文件的樣本是舉例，欄位表寫好的種類，兩者不一致時以欄位表為準。目前寫好 46 張，其餘種類還在 `PENDING`，仍以各節的表格加引擎的 `validate` 為準。
 
 ## 1. 共通的約定
 
@@ -311,13 +311,13 @@
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
-**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。
+**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。
 
 **引擎沒有種類、編輯器標「之後」的七項**（UI 15.2.2）：系列、線索池與線索事件、城市的大事、動態牆的路人模板、稱呼範例、競技場的場地、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
-> 已實作（M7-core-schema；dev/adr/0024 D3 與文末「實作補記：M7-core-schema」）。格式的完整說明在 `engine/schemas/README.md`，meta-schema 在 `engine/schemas/field-table.schema.json`。目前寫好的欄位表有 27 張（`engine/data/schemas/*.json`），其餘種類還在 `PENDING`，之後由 cpp-data 一個種類一個種類補上。
+> 已實作（M7-core-schema；dev/adr/0024 D3 與文末「實作補記：M7-core-schema」）。格式的完整說明在 `engine/schemas/README.md`，meta-schema 在 `engine/schemas/field-table.schema.json`。目前寫好的欄位表有 46 張（`engine/data/schemas/*.json`），其餘種類還在 `PENDING`，之後由 cpp-data 一個種類一個種類補上。
 
 **欄位表是資料，不是程式**：每個內容種類一個檔，`engine/data/schemas/<種類>.json`，並加進 `engine/data/schemas/index.ts` 的 `FIELD_TABLES`；每一個種類的欄位，**以 `engine/data/schemas/` 的欄位表為準**。它只給世界編輯器產生表單與即時提醒；**`validate` 照舊是載入時唯一的真相，遊戲載入不讀欄位表**。欄位表與 `validate` 不一致時，一致性測試（`engine/tests/data/schemas.test.ts`）會紅。
 
@@ -2486,6 +2486,11 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | `rounds` | 逐筆剔除跑了幾輪（沒有玩家的包是 1） |
 
 - **`rejected`**：整包沒套（manifest 有錯、`needs` 沒滿足、id 重複、讓內建出錯，或**每一筆都沒套上**，原因句「這個包的每一筆都沒有套上。」）。`rejected` 的包不算疊上：之後的包的 `needs.packs` 不認它，也不記進存檔。
+
+- **世界編輯器怎麼用載入報告**（已實作，M7-studio-world；`engine/src/studio/world/check.ts`、`io.ts`，畫面見 [UI](../art/UI.md) 15.2.3）：`checkWorld` 先照欄位表與年齡檢查每個包（含內建的）的每一筆，再用 `loadWorld` 試載入整組包，把報告的問題照「包、種類、id」**歸到每一筆**顯示：`excluded[]` 的每一個動作記在**寫它的那一個包**底下（連鎖剔除歸到寫錯的那一筆，不歸到被牽連的），內容的 `warnings[]` 記成警告、掛在那一筆、不算那一筆有錯。試載入裡年齡的那一句，欄位表那一關已經報過就不重複。
+- **整包沒套上（`rejected`）時各筆怎麼處理**：原因（manifest、`needs`、讓內建出錯、每一筆都沒套上）寫在這一包的問題；包裡每一筆都不會出現在遊戲裡，**自己沒有別的原因的筆各補一句**「這個世界包整個沒有套上，所以這一筆不會出現在遊戲裡：（原因）」；已經因為欄位表、年齡或試載入而有自己原因的筆（每一筆各自被剔除而成「全都沒套上」的），保留它自己的原因、不補這一句。每一包的狀態列出 `ok`、`partial`、`rejected`；沒有試載入（只查欄位表與年齡）時是 `unknown`。
+- **`remove` 被剔除**（例：「沒有這一筆，拿不掉。」）記成 `op: remove` 的問題，掛在那一筆的 id 底下，**不算那一包有錯的筆**；匯出時照樣列出來（匯出的 `bad` 含 `remove` 被剔除的，每一條是一個錯）。內建的包自己出錯時不丟例外，只記 `loadError` 與一條世界層級的問題，欄位表那一關照跑。
+- **匯出**（`exportPack`）：整包寫成 JSON（欄位順序固定、種類照字母排），並列出這個包裡有錯的筆與整包的問題、整包有沒有被剔除；有錯的筆照樣匯出，只是載入時那幾筆會被逐筆剔除。
 
 - **存檔記下用了哪些包**：`GameState.packs?: Array<{ id, version }>`，開新局時寫入這一局**實際套上**（`ok` 或 `partial`）的玩家包；內建包不記。選填的欄位，不升存檔版本（`validateState` 不查不認得的欄位，不必遷移）。讀檔時 `sanitizePackRefs` 清乾淨：壞的筆丟掉，全壞就拿掉欄位。
 - **讀檔之後 `state.packs` 改記現在套上的包**（不是存檔原來記的）；比對的結果在 `loadReport.save`，提醒只出一次，之後再存，存的是現在這一組。
