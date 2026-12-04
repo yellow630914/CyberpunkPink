@@ -4,8 +4,8 @@
 // 這不是送出前的詞表檢查：引擎不做（第二批裁決第 5 條），玩家的提示詞組與預處理的結果都不經過這裡。
 // 清單只放一般的字典詞；寫在這裡是為了擋住它們出現在預設裡，不是給任何提示詞用的。
 
-/** 年齡類的詞（英文照整個字比，不分大小寫；中文照字串比）。帶年齡意味的人稱名詞（girl、boy）也算：預設的性別標籤用 female、male 這類不帶年齡的寫法。 */
-export const AGE_WORDS = /\b(?:ages?|aged|ageless|years?[- ]old|adults?|mature|young(?:er)?|youth(?:ful)?|old(?:er)?|elderly|child(?:ren|like)?|kids?|teen(?:s|age|ager)?|minors?|juvenile|underage|girls?|boys?|bab(?:y|ies)|infant|toddler|petite)\b|歲|年齡|年紀|年輕|年幼|年長|年老|老年|成年|成熟|幼|少女|少年|小孩|孩子|兒童|嬰/i
+/** 年齡類的詞（英文照整個字比，不分大小寫；中文照字串比）。單獨的 girl、boy 也算；人數標籤（1girl、2girls、1boy、multiple girls 這類）可以用（使用者 2026-12-04 放寬）。 */
+export const AGE_WORDS = /\b(?:ages?|aged|ageless|years?[- ]old|adults?|mature|young(?:er)?|youth(?:ful)?|old(?:er)?|elderly|child(?:ren|like)?|kids?|teen(?:s|age|ager)?|minors?|juvenile|underage|(?<!multiple )girls?|(?<!multiple )boys?|bab(?:y|ies)|infant|toddler|petite)\b|歲|年齡|年紀|年輕|年幼|年長|年老|老年|成年|成熟|幼|少女|少年|小孩|孩子|兒童|嬰/i
 
 /** 血腥類的詞（負面提示詞的預設不放：第二批裁決第 6 條；H16 也不寫血腥的標籤）。 */
 export const GORE_WORDS = /\b(?:blood(?:y)?|gore|gory|guro|wounds?|injur(?:y|ies|ed)|corpses?|dismember\w*|decapitat\w*)\b|血|傷口|屍/i

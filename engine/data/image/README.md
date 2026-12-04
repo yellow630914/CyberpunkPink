@@ -20,7 +20,7 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
 ## 硬性規則（使用者裁決，沒有例外）
 
 1. **不寫任何年齡類、未成年類的詞**：每一個檔的每一個字串值都不行，包括負面提示詞、畫風、標籤、微調的句子與中文名字。
-   - 驗收測試用 `engine/src/testkit/imageWords.ts` 的 `AGE_WORDS` 掃全部的值：年齡、歲數、成年、成熟、年輕這類詞，`adult`、`mature`、`young`、`old` 這類英文，帶年齡意味的人稱名詞 `girl`、`boy`（包括 `1girl` 這種人數標籤）都會被擋。
+   - 驗收測試用 `engine/src/testkit/imageWords.ts` 的 `AGE_WORDS` 掃全部的值：年齡、歲數、成年、成熟、年輕這類詞，`adult`、`mature`、`young`、`old` 這類英文，單獨的 `girl`、`boy` 會被擋；人數標籤 `1girl`、`2girls`、`1boy`、`multiple girls` 可以用（使用者 2026-12-04 放寬）。
    - 性別與體型用不帶年齡的寫法（例：`female`、`male`、`androgynous`、`curvy`、`slender`）。
 2. **年齡段（`tags.age`）與成年的體型（`tags.body`）不寫**：預設是空的，要填只能由玩家自己的提示詞組。引擎收到也一律清空（`sanitizeImageDefaults`）。
 3. **負面提示詞只寫畫質類**（低解析、崩壞的手、浮水印……）：不放年齡類，也不放血腥類（`GORE_WORDS`：blood、gore、wound……）。

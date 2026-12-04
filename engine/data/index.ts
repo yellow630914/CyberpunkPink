@@ -501,3 +501,4 @@ export const SOURCES_M6_FIX: Record<string, string> = {
   'enemy/en_ghost_*, en_lace_wild_*, en_whisper_salvager, en_whisper_navigator': 'ENEMY_ROSTER「遺魂」「野生蕾絲」與牆語者的打撈手、領航人（規則表 wreck_rule、reef_rule 點名、engine/data 原本沒有的 11 隻）；形狀照 en_deep_*；數值暫定。蕾絲的巢的顏色（白、粉、黑混在一起）不寫 color',
   'net_site/ns_wall_ferry.when': '暫定（M6 收尾）：渡口不出現在潛網點清單。dive 列清單看 when，過牆（wreck）、回渡口（deep）、colony 找渡口都只看 colony.wall、不看 when，所以給一個永遠不成立的旗標條件（寫法照示意包 NEVER）',
 }
+export { IMAGE_DEFAULTS } from './image'

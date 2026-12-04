@@ -935,3 +935,35 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 動到的地方比工單列的多三處：`core/types/state.ts`（`GameState` 的型別在這裡，不在 `core/state/`）、`shell/save.ts`（讀檔時清這個選填的欄位，和 `packs` 同一個地方），以及 `core/types/image.ts` 的 `ImageSubjectPart.sex` 註解（只改說明）。
 
 **不變式。** 1416～1419（1420 沒用）。
+
+## 實作補記：M7-schema-fix
+
+工單 dev/work/M7-schema-fix.md。M7-schema-world 回報欄位表寫不出兩種情況：互斥的欄位（一筆「完整的例子」寫不下）、`null`。不變式 1421～1425。驗收測試是 `engine/tests/core/M7-core-schema.test.ts` 文末一節「M7-schema-fix」、`engine/tests/data/schemas.test.ts`（(d) 的條件必填、(h)、「補回的五張」）。
+
+**背景與選項。** 互斥的欄位有三種寫法可選：
+1. 最外層用 `oneOf` 照 `kind`／`pressure` 拆成幾支：JSON Schema 的正統寫法，但 README 定的 `oneOf` 表單畫成 json，整筆都不能一格一格填；每一支還要重抄共用的欄位。
+2. JSON Schema 的 `if`／`then`、`dependentRequired`：子集要多收三個關鍵字，語意（`if` 不合格時 `then` 不看、`else`）對寫資料的人不直觀，表單也還是要自己解讀。
+3. **欄位的 `x-cpp` 加條件**（選這個）：`requiredWhen`（條件成立時必填）、`onlyWhen`（只在條件成立時寫），條件只看同一個物件裡的兄弟欄位。表單可以照目前填的值即時藏、顯示必填；`checkEntry`、一致性測試都照它查；JSON Schema 的關鍵字不動，meta-schema 只多 `x-cpp` 的兩個鍵。代價是這兩個鍵不是標準的 JSON Schema（外部的驗證器看不到條件；本來就只有 studio 讀欄位表）。
+
+**決定。**
+- 條件的寫法：`{ 兄弟欄位: 值的陣列 | "absent" | "present" }`，每一項都成立才算（且）；寫成條件的陣列時其中一個成立就算（或）。`auction_lot` 的 secret「item 或 effects」要「或」：`item` 的 `requiredWhen: [{ kind: [art] }, { kind: [secret], effects: absent }]`；`job.wage` 要「沒寫 modes 也沒寫 wage_formula」：`{ modes: absent, wage_formula: absent }`；`sink` 的 `layer_deep` 與 `deep_from` 要一起寫：互相 `present`。值的陣列可以放 null（寫了 null）；`absent` 是沒寫，和 null 分開（住處的 `buy` 沒寫是照週租算、null 是不賣）。
+- 只寫在物件的欄位上（`properties` 底下那一格）；不看上一層、不看自己；條件必填的不再列在 `required`；條件裡的值要過那一個兄弟欄位自己的檢查（打錯字會紅）。不做「看上一層」：五張用不到，要的話再加。
+- `checkEntry` 照條件查（訊息寫出條件與兄弟的中文名）；`blankEntry` 補條件成立的條件必填、拿掉條件不成立的 `onlyWhen` 欄位；`formModel` 帶原樣的條件（包成陣列）與一句 `whenText`，介面用匯出的 `whenHolds` 即時算。
+- `type` 多 `null`（`JSON_TYPES` 第七個），型別可以寫陣列；`enum`、`const` 可以放 null。`widgetOf` 先拿掉 null 再推（`["integer", "null"]` 是 number），表單另標 `nullable`；只有 null 的推成 json。`blankEntry` 照**第一個**型別填空白值，第一個是 null 就填 null。
+- 例子：`examples[0]` 照舊是最小的（最外層只寫 `required`，**加上條件成立的條件必填**——`auction_lot` 最小的一筆是 `kind: part`，不寫 `part` 就過不了 `validate`）；`examples[1..]` 每一筆都要合格、**合起來**覆蓋（覆蓋的讀法照舊，只是把「同一格出現好幾次合起來算」延伸到好幾筆；陣列與自己取名的鍵也改成同一格合起來至少一次有寫）。只有第一筆走到的格（例：完整的例子都挑了 `oneOf` 的另一支）不強迫。
+- 有條件的欄位另外要例子（含第一筆）：`requiredWhen` 至少一筆在條件成立時寫了它、`onlyWhen` 至少一筆條件不成立。理由：否則 (d)、(h) 沒有東西可以變形，等於沒驗。
+- 一致性：(d)、(e)、(g) 從「只拿 `examples[1]`」改成**拿每一筆例子**變形（含第一筆；現有的 27 張照跑都過），路徑寫 `examples[i].…`，同一格同一個欄位同一步只報第一次（否則一個錯在好幾筆各報一次）。(d) 加上條件必填：條件成立時拿掉要擋。新的一步 **(h)**：`onlyWhen` 的欄位在條件不成立的物件裡多寫它（值拿例子裡同一格第一次寫的，每一格每一個欄位試一次），`validate` 要擋——否則欄位表比 `validate` 嚴。字母接在 (g) 後面，不改原本的字母。
+- `outOfList` 順手修：null 不算；`[true, false]` 兩個都有時原本會回清單裡的 false，改成用字。
+
+**補回的五張。**
+- `net_region`：`sink`（沉溺的各項數字，`additionalProperties: false`；`layer_deep`、`deep_from` 互相條件必填；`lock.dc` 是 `oneOf` 的 `grade` 或 0～60）`requiredWhen`＋`onlyWhen` `pressure: [sink]`；`pursuit`、`unplug_trace` `onlyWhen` `pressure: [trace]`；`temper` 的值改成 `$defs.fx`（照 `net_affix` 的 fx，`additionalProperties: false`）。三筆例子：最小（none）、完整的追蹤度區（temper 寫齊十七個鍵）、沉溺區。`sink` 底下的 `step`、`unplug`、`lock` 不寫 `additionalProperties: false`（`validate` 對它們多的鍵不擋）。
+- `net_site`：`block`（條件必填＋只給 `kind: block`）、`marker`（只給 block）、`setup`（只給 netrun）。三筆例子。
+- `auction_lot`：`required` 只剩 `id`、`kind`；`part`、`blueprint`、`item`、`contract`、`effects`、`market` 都是條件必填；拿掉了 `part` 的 `lenient`。六筆例子（最小的零件、完整的機密、義體、藝術品、契約、只有效果的機密）。
+- `residence.buy`：`type: ["integer", "null"]`，第三筆例子寫 null。
+- `job.wage`：不在 `required`，`requiredWhen: { modes: absent, wage_formula: absent }`；拿掉 `lenient`。
+
+**後果。**
+- 後面的 schema 工單：互斥或看種類必填的欄位一律用 `requiredWhen`／`onlyWhen`，不再寫「請在 JSON 分頁寫」或為了最小的例子把條件必填寫成 `lenient` 的必填。
+- `coverageProblems(table, examples?)` 的第二個參數從一筆改成例子的陣列（預設是欄位表自己的），回的路徑帶 `examples[i]`；`schemaConsistency` 的路徑也帶 `examples[i]`。目前只有測試用到。
+- 介面（世界編輯器）要接：`FormField.nullable`、`requiredWhen`、`onlyWhen`、`whenText`，與 `whenHolds`。
+- DATA 1.3 要跟著改的地方見工單回報（總指揮同步）。
