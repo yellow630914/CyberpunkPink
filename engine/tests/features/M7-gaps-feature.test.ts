@@ -4,8 +4,6 @@
 //   7 器靈：每回合第一次換彈不花行動點  8 自訂難度的公關點偏移（rules.prOffset）
 // 規格：dev/work/M7-gaps-feature.md「要做的」與「驗收條件」；ITEMS 14.2；CRAFTING 15.5、15.7；CYBERSPACE 8.9；BALANCE 7.2、7.3；dev/adr/0023 P4；
 //       dev/adr/0024 文末「實作補記：M7-gaps-core」（核心給的 GridUse.auto、BattleHull.parts、SaveRules.prOffset）。
-// 寫的人：cpp-architect（M7-gaps-core 第 5 項）。開工時把這個檔搬到 engine/tests/features/M7-gaps-feature.test.ts，必須全部通過。
-// 跑法（搬之前）：npx vitest run --config vitest.pending.config.ts M7-gaps-feature
 //
 // 讀法（照這幾條寫的測試；工單的字面沒寫死的地方）：
 // - 「報告的 data」：Report 沒有 data 欄位。這裡讀的是報告裡 tag 等於報告 action 的那一拍 timeline 的 data（evergleam 的 draftOf 本來就放一拍 tag 是 action 的）。
