@@ -14,11 +14,11 @@ export function addImageSource(list: ImageSource[], src: ImageSource): ImageSour
 }
 
 /** 改一個來源（可以改名）。欄位值是空字串或 undefined 就拿掉那一欄。 */
-export function patchImageSource(list: ImageSource[], name: string, change: Partial<Pick<ImageSource, 'name' | 'provider' | 'baseUrl' | 'apiKey' | 'model'>>): ImageSourcesResult {
+export function patchImageSource(list: ImageSource[], name: string, change: Partial<Pick<ImageSource, 'name' | 'provider' | 'baseUrl' | 'apiKey' | 'model' | 'options'>>): ImageSourcesResult {
   const i = list.findIndex((s) => s.name === name)
   if (i < 0) return { list, error: `找不到「${name}」這個來源。` }
   const merged: Record<string, unknown> = { ...list[i], ...change }
-  for (const k of ['baseUrl', 'apiKey', 'model'] as const) if (merged[k] === '' || merged[k] === undefined) delete merged[k]
+  for (const k of ['baseUrl', 'apiKey', 'model', 'options'] as const) if (merged[k] === '' || merged[k] === undefined) delete merged[k]
   const next = ((merged.name as string) ?? '').trim()
   if (!next) return { list, error: '來源要有名字。' }
   if (list.some((s, j) => j !== i && s.name === next)) return { list, error: `已經有叫「${next}」的來源。` }

@@ -1371,7 +1371,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 
 ## 10. 生圖
 
-> 引擎那一半已經做完（M7-image-core；使用者 2026-12-04 追加，生圖整條排進 M7；dev/adr/0024 D11）；三種服務的介接與存圖在介面，還沒做（M7-image-providers）。**已裁決**：負面提示詞不放年齡類與血腥類的標籤；沒有送出前的詞表檢查；ComfyUI 照 ElondiaRPG 的整套流程；H5 是引擎固定的規則。**其餘暫定（M7-plan Q18、Q20～Q22、Q25～Q28，照建議）**。
+> 引擎那一半已經做完（M7-image-core；使用者 2026-12-04 追加，生圖整條排進 M7；dev/adr/0024 D11）；三種服務的介接與存圖在介面，已做完（NovelAI、OpenAI 圖片：M7-image-providers；ComfyUI：M7-image-comfy）。**已裁決**：負面提示詞不放年齡類與血腥類的標籤；沒有送出前的詞表檢查；ComfyUI 照 ElondiaRPG 的整套流程；H5 是引擎固定的規則。**其餘暫定（M7-plan Q18、Q20～Q22、Q25～Q28，照建議）**。
 
 照搬那邊的兩個任務（`image_prompt`、`storyboard`），在 AI 工坊的「生圖」分頁管理。**分層**：引擎的外殼管任務、組提示詞、路由、佇列與版本、自動觸發；介面管三家服務的介接與存圖。圖的位元組在引擎裡只是不透明的值；**佇列與版本不進存檔、不改遊戲狀態**（回退與重擲不因圖而不同）。
 
@@ -1456,6 +1456,13 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
   - 從伺服器（`/object_info`）讀下拉清單；從工作流程匯入成設定組（列出略過的節點）；**送出前檢查節點在不在**；上傳底圖與遮罩（圖生圖、局部重繪）；`/prompt` → `/history` → `/view`；400 的錯誤翻成看得懂的句子。
   - 能力表照設定組算：自訂流程有 `%image%` 才算支援圖生圖、有 `%mask%` 才算局部重繪。
   - 本機要開 CORS（`--enable-cors-header`）；從 https 的網頁連本機要瀏覽器允許私人網路；連線失敗時照網址給提示（同 2.13 節）。
+  - **實作補記（M7-image-comfy，`ui/src/ai/image/comfy*.ts`）**：
+    - 設定組存在 `ImageSource.options`（`{ profiles, active }`；最多 12 組、每組最多 16 條 LoRA、自訂流程最多 20 萬字；整個 options 引擎限 256 KB）。能力表由「目前」那一組算：內建兩種模式全開（負面、種子、步數 1～150、cfg 0～30、尺寸 64～4096 步進 8、圖生圖、局部重繪、成人可以、同時 1 張）；自訂流程照有沒有 `%negative%`、`%seed%`、`%steps%`、`%scale%`、`%sampler%`、`%scheduler%`、`%image%`、`%mask%`；沒有 `%width%`／`%height%` 時，找得到唯一一個 EmptyLatentImage 的寫死尺寸就是那一種固定尺寸。
+    - 內建模式的圖：載入模型 → LoRA 串（只串開著的）→ 兩個 CLIPTextEncode → 潛空間（文生圖 EmptyLatentImage；圖生圖 LoadImage→ImageScale→VAEEncode；局部重繪再加遮罩 LoadImage→ImageScale→ImageToMask→SetLatentNoiseMask，**遮罩白色是要重畫的地方**）→ KSampler（denoise：文生圖 1，圖生圖用強度）→ 高解析修復（只有文生圖：LatentUpscaleBy→第二個 KSampler）→ VAEDecode → PreviewImage（暫存，不寫進使用者的 output 資料夾）。UNet 模式用 UNETLoader＋CLIPLoader（兩個文字編碼器時 DualCLIPLoader）＋VAELoader；需要額外節點的模型（Flux 的引導等）用自訂流程。
+    - 自訂流程的佔位寫在 JSON 的字串值裡；整個值剛好是佔位時換成原本的型別（數字、字串），夾在字串中間時換成文字；沒加引號的也收。要底圖或遮罩（`%image%`、`%mask%`）但這一張沒有時，這一張失敗並說清楚缺什麼。
+    - 送出前讀 `/object_info`（30 秒快取；讀不到就跳過檢查），列出伺服器上沒有的節點與下拉欄位填了不在清單裡的檔名；LoadImage 的檔名不查。`/prompt` 的 400 把 `error.type` 與 `node_errors` 翻成白話（最多 5 條）；`/history` 的 `execution_error` 記憶體不夠有專門一句。取消時正在跑的 `/interrupt`、排隊中的從 `/queue` 刪掉，只動自己的 prompt。
+    - 匯入：讀 API 格式的工作流程，找到取樣器後沿連線讀出模型、LoRA、文字編碼器、VAE、取樣設定、高解析修復；沒用上的節點列在「沒帶進設定組」；提示詞文字不帶進來；也可以原樣存成自訂流程（寫死的值自動換成佔位）。編輯器格式（不是 API 格式）的檔案會被指出來。
+    - **不審核**：提示詞、負面、工作流程、模型名、LoRA 名原樣送；檢查只看伺服器上有沒有那個節點與檔案。
 - 服務的來源（網址、金鑰、各家選項）和文字的來源一樣只存在瀏覽器，不進存檔、匯出與佇列的快照。
 
 ### 10.5 佇列

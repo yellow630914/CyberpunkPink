@@ -2597,14 +2597,14 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ## 16. 生圖的資料
 
-> 引擎那一半已經做完（M7-image-core）；三種服務的介接與存圖在介面，還沒做（M7-image-providers）。玩法與畫面見 [PROMPTS](PROMPTS.md) 第 10 節與 [UI](../art/UI.md) 15.4 節。
+> 引擎那一半已經做完（M7-image-core）；三種服務的介接與存圖在介面，已做完（M7-image-providers、M7-image-comfy）。玩法與畫面見 [PROMPTS](PROMPTS.md) 第 10 節與 [UI](../art/UI.md) 15.4 節。
 
 | 東西 | 放哪 | 說明 |
 |---|---|---|
 | 三種服務的能力表 | 介面（`ui/src/ai/image`） | ComfyUI、NovelAI、OpenAI 圖片各一張能力表，由各家的服務自己回報；引擎照它夾參數，介面照它灰掉欄位 |
 | 提示詞的預設 | `engine/data/image/`，經 `GameOptions.imageDefaults` 傳進引擎 | 畫風（四種）、標籤對照、負面提示詞、微調與尺寸的預設（M7-image-data）；引擎不 import `engine/data`，介面建 `Game` 時傳 `imageDefaults`，經 `sanitizeImageDefaults` 清過，當提示詞組缺欄位時的預設。`engine/src/shell/image/prompts.ts` 的 `DEFAULT_IMAGE_PROMPTS` 是沒傳資料時的退路，也是資料缺欄位時補的值；預處理與分鏡的規則（`rules`）還在程式裡。玩家改的是設定裡的副本。格式見 `engine/data/image/README.md` |
 | 生圖設定（`ImageSettings`） | 設定（跟著瀏覽器） | 一般與成人的路由、自動的開關、進階的「預處理完先等我確認」、每張圖最多幾版（預設 8）、佇列同時幾張（預設 2）、圖的總量上限 `storageMB`（預設 500）；**不在存檔裡** |
-| 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI 的設定組、自訂流程等）；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
+| 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI：`options = { profiles, active }`，每組設定組有名字、模式〔checkpoint／unet／custom〕、模型檔、LoRA、高解析修復、預設取樣、自訂流程的 JSON 文字；格式與清理見 PROMPTS 10.4 的實作補記，`ui/src/ai/image/comfyProfile.ts`）；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
 | 提示詞組（生圖的那一塊） | 設定（跟著瀏覽器） | 畫風、標籤對照、**負面提示詞**、微調與尺寸的預設、任務規則的覆寫；格式是 `ImagePrompts`，缺的欄位用預設；**不在存檔裡** |
 | 圖與版本 | 瀏覽器的 IndexedDB | 總量預設 500 MB；每張圖最多 8 版；超過先刪最舊且不是目前的那一版；「目前是哪一版」記在每一版的 meta 裡 |
 | 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停 |

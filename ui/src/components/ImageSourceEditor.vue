@@ -6,7 +6,8 @@ import Hint from './Hint.vue'
 import ReasonButton from './ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { IMAGE_PROVIDERS, IMAGE_PROVIDER_CHOICES, NOVELAI_DEFAULT_MODEL, NOVELAI_DEFAULT_URL, OPENAI_IMAGE_DEFAULT_MODEL, OPENAI_IMAGE_DEFAULT_URL, addImageSource, patchImageSource, removeImageSource, uniqueImageName } from '../ai/image'
+import ComfyPanel from './image/ComfyPanel.vue'
+import { COMFY_DEFAULT_URL, IMAGE_PROVIDERS, IMAGE_PROVIDER_CHOICES, NOVELAI_DEFAULT_MODEL, NOVELAI_DEFAULT_URL, OPENAI_IMAGE_DEFAULT_MODEL, OPENAI_IMAGE_DEFAULT_URL, addImageSource, patchImageSource, removeImageSource, uniqueImageName } from '../ai/image'
 
 /**
  * 設定的「生圖來源」頁（PROMPTS 10.4、10.5；M7-image-providers）：最多 8 個來源、金鑰只存在這台機器、一般與成人路由各選一個來源、
@@ -67,7 +68,7 @@ function setRoute(kind: 'general' | 'adult', value: string): void {
 }
 
 const defaultModel = (p: ImageProviderId): string => (p === 'novelai' ? NOVELAI_DEFAULT_MODEL : p === 'openai_image' ? OPENAI_IMAGE_DEFAULT_MODEL : '')
-const defaultUrl = (p: ImageProviderId): string => (p === 'novelai' ? NOVELAI_DEFAULT_URL : p === 'openai_image' ? OPENAI_IMAGE_DEFAULT_URL : '')
+const defaultUrl = (p: ImageProviderId): string => (p === 'novelai' ? NOVELAI_DEFAULT_URL : p === 'openai_image' ? OPENAI_IMAGE_DEFAULT_URL : p === 'comfyui' ? COMFY_DEFAULT_URL : '')
 
 /** 這個來源能做什麼（能力表的白話；表本身是各家服務給的，引擎照它夾參數）。 */
 function capsLine(c: ImageCaps | null): string {
@@ -89,7 +90,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
 
 <template>
   <div class="ise" data-image-sources>
-    <p class="sgrp">生圖來源・{{ sources.length }}／{{ MAX_IMAGE_SOURCES }}<Hint>金鑰只存在這台機器的瀏覽器，不進存檔、不進匯出。提示詞照原樣送出，不另外加、不另外刪詞。ComfyUI 在下一張工單（第 39 張）接上。</Hint></p>
+    <p class="sgrp">生圖來源・{{ sources.length }}／{{ MAX_IMAGE_SOURCES }}<Hint>金鑰只存在這台機器的瀏覽器，不進存檔、不進匯出。提示詞照原樣送出，不另外加、不另外刪詞。ComfyUI 是你自己機器上的服務，不用金鑰（前面加了驗證的代理才填）。</Hint></p>
 
     <p v-if="sources.length === 0" class="empty-note" data-img-empty>還沒有生圖來源。沒有來源時，不會自動畫圖，手動排進佇列的工作會失敗並說明原因；遊戲照樣玩得下去。</p>
 
@@ -101,15 +102,15 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
       <div class="f">
         <label :for="`ip-${s.name}`">服務</label>
         <select :id="`ip-${s.name}`" class="inp" :value="s.provider" data-f="provider" @change="patch(s.name, { provider: val($event) as ImageProviderId })">
-          <option v-for="p in IMAGE_PROVIDER_CHOICES" :key="p.id" :value="p.id" :disabled="!ready(p.id)">{{ p.name }}{{ ready(p.id) ? '' : '（下一張工單）' }}</option>
+          <option v-for="p in IMAGE_PROVIDER_CHOICES" :key="p.id" :value="p.id" :disabled="!ready(p.id)">{{ p.name }}{{ ready(p.id) ? '' : '（還沒接上）' }}</option>
         </select>
       </div>
-      <div class="f">
+      <div v-if="s.provider !== 'comfyui'" class="f">
         <label :for="`im-${s.name}`">模型</label>
         <input :id="`im-${s.name}`" class="inp" type="text" :value="s.model ?? ''" :placeholder="defaultModel(s.provider)" autocomplete="off" spellcheck="false" data-f="model" @change="patch(s.name, { model: val($event).trim() })">
       </div>
       <div class="f">
-        <label :for="`ik-${s.name}`">金鑰<Hint>只存在這台機器。</Hint></label>
+        <label :for="`ik-${s.name}`">{{ s.provider === 'comfyui' ? '金鑰（沒加驗證就留空）' : '金鑰' }}<Hint>只存在這台機器。</Hint></label>
         <input :id="`ik-${s.name}`" class="inp" type="password" :value="s.apiKey ?? ''" autocomplete="off" spellcheck="false" data-f="key" @change="patch(s.name, { apiKey: val($event).trim() })">
       </div>
       <div class="f wide">
@@ -117,6 +118,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
         <input :id="`iu-${s.name}`" class="inp" type="text" :value="s.baseUrl ?? ''" :placeholder="defaultUrl(s.provider)" autocomplete="off" spellcheck="false" data-f="baseUrl" @change="patch(s.name, { baseUrl: val($event).trim() })">
       </div>
       <p class="caps wide" data-caps>{{ capsLine(capsOf(s.name)) }}</p>
+      <ComfyPanel v-if="s.provider === 'comfyui'" :source="s" @options="patch(s.name, { options: $event as unknown as Record<string, unknown> })" />
       <div class="acts wide">
         <button type="button" class="btn sm ghost" data-remove-image-source @click="remove(s.name)">刪除</button>
       </div>

@@ -656,6 +656,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：2 的 A 段（M7-docs A）完成：DATA 開頭聲明與 1.2 內容種類總表（實際 147 種：內容 59、可蓋 88）、1.3 欄位表格式；UI 15.2.2 計數器；PROMPTS 2.3／2.6／2.8／2.11／2.13；CYBERSPACE 8.9 結算欄位；CRAFTING 15.3／15.5／15.7 逐件價；BALANCE 7.3、UI 15.1 prOffset（−1、−1、0、+1、+2）。第 6 節標 A 的列都已補（「在編輯器的哪一類」那欄等 B 段）。留意：可蓋 ≠ 規則表（quest、npc 等也可蓋）；DATA 第 1 節 id 前綴表與實際資料有出入。
 - 2026-12-04：使用者第四批裁決（Q30～Q43，DECISIONS「M7 第四批裁決」）：不退錢、一次付清、療程每日事件、性別照胸×性器官、聲音槽固定清單、不做拍子 cue、音樂先不放。已補進 M7-ts-core、M7-audio-core 草稿末段；其餘 ts／audio 工單派工前照這批改。
 - 2026-12-04：性別查表裁決（DECISIONS「性別照身體查表」）：胸×性器官×臉，影響建角與 NPC 生成；已補進 M7-ts-core 草稿。設計書（CHARACTER、NPC_SYSTEM、DATA、UI 建角）交文件代理改，標 M7 預定。
+- 2026-12-04：第 39 張 M7-image-comfy 完成：ComfyUI 設定組（Checkpoint、UNet、自訂流程）、LoRA、高解析修復、`/object_info` 檢查、匯入、upload→prompt→history→view、400 翻譯；43 個測試（注入 fetch，未連真機）。三題暫定見 9.9 AH～AJ。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -850,3 +851,11 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - AE. 動畫特效怎麼接：原本寫「M7 只留 `cue_rule.fx` 欄位」，但裁決拿掉 `cue` 之後那個欄位也不在了。(a) 特效照聲音的槽 id 接，不另開資料（現在）／(b) 另開一種內容 `fx_rule`（槽 id 對到特效，約一張小工單，M7 不必做）。建議：(a)，到潤色再看。
 - AF. 切到背景時靜音要不要做成開關：第 47 張先做成固定靜音。(a) 固定／(b) 做成設定裡的勾選，預設開。建議：(b)（GAME_DESIGN 第 3 節：限制玩家的東西優先做成設定）；做播放層的代理則建議先 (a)，有人抱怨再加。兩邊都只差設定頁多一個勾（程式已預留 `muteInBackground` 選項）。第 48 張派工前要定。
 - AG.（M7-ts-ui 回報）蜜腺療養院要不要同時是診所（也能在那裡裝義體）：現在療養院開診所視窗，但只有「身體療程」「手術」兩個分頁。選項：(a) 維持／(b) 療養院也開義體手術。建議：(a)。
+
+### 9.9 等使用者：ComfyUI（M7-image-comfy 回報，2026-12-04；都已照建議先做、標暫定，不卡開工）
+
+前因：第 39 張照 ElondiaRPG 的思路做了 ComfyUI 設定組（Checkpoint、UNet、自訂流程三種模式）。沒有連真的 ComfyUI 驗證，只用注入的 fetch 測。碰到三題：
+
+- AH. 自訂流程裡有 `%image%`（要底圖）時，畫立繪這種沒有底圖的請求怎麼辦：ComfyUI 的 LoadImage 節點沒有圖會報錯。(a) 這一張失敗並說明原因，想兩種都畫就存兩個設定組（現在）／(b) 設定組多存一份「沒有底圖時用的流程」，設定頁會更複雜。建議：(a)，有人真的用到再做 (b)。
+- AI. 內建模式的輸出節點：(a) PreviewImage，不在你的 ComfyUI output 資料夾留檔，ComfyUI 重啟就清掉（現在；遊戲自己已經存了一份）／(b) SaveImage，兩邊都留，磁碟會一直長。建議：(a)。
+- AJ. 遮罩的黑白約定要不要寫進引擎規格：三家對遮罩的定義不同（NovelAI 白色是重畫，OpenAI 透明處是重畫），引擎的 `ImageRequest.mask` 沒有規定。(a) 規定「白色是重畫」，OpenAI 由它自己那一層轉換／(b) 請求裡同時帶約定。建議：(a)，在第 38 張（畫遮罩的介面）前請架構師寫進 PROMPTS 10。不決定的話不卡 ComfyUI，但畫遮罩做出來後三家的結果可能不一致。

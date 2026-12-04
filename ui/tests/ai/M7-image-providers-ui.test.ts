@@ -88,7 +88,7 @@ describe('設定的「生圖來源」分頁', () => {
     for (const k of ['data-route-general', 'data-route-adult', 'data-auto-portrait', 'data-auto-scenes', 'data-review', 'data-storage-mb']) expect(h).toContain(k)
   })
 
-  it('有來源：每個來源一張卡、顯示能力表；成人路由只列收成人的；ComfyUI 灰掉', async () => {
+  it('有來源：每個來源一張卡、顯示能力表；成人路由只列收成人的；ComfyUI 已接上', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const eng = useEngine()
     eng.setImageSources([nai('nai'), { name: 'oai', provider: 'openai_image', apiKey: 'k' }])
@@ -101,6 +101,6 @@ describe('設定的「生圖來源」分頁', () => {
     const adult = h.slice(h.indexOf('data-route-adult'), h.indexOf('自動畫圖'))
     expect(adult).toContain('>nai<')
     expect(adult).not.toContain('>oai<')
-    expect(h).toContain('ComfyUI（本機）（下一張工單）')
+    expect(h).toContain('ComfyUI（本機）</option>')
   })
 })

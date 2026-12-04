@@ -10,6 +10,12 @@ import { classifyError } from '../providers/errors'
 export interface ImageDeps {
   fetch?: typeof fetch
   pageProtocol?: string
+  /** ComfyUI 輪詢用（測試換成不等的）：等 ms 毫秒，signal 中斷就丟出中斷錯誤 */
+  sleep?: (ms: number, signal: AbortSignal) => Promise<void>
+  /** ComfyUI 每隔幾毫秒問一次 /history（預設 1000） */
+  pollMs?: number
+  /** ComfyUI 最多等幾毫秒（預設 10 分鐘） */
+  timeoutMs?: number
 }
 
 export interface CallCtx {
@@ -34,10 +40,10 @@ export async function send(url: string, init: RequestInit, c: CallCtx): Promise<
   throw classifyError(failure(res, text), ctxOf(c))
 }
 
-const ctxOf = (c: CallCtx) => ({ signal: c.signal, baseUrl: c.baseUrl, pageProtocol: c.deps.pageProtocol ?? pageProtocolNow(), secret: c.secret })
+export const ctxOf = (c: CallCtx) => ({ signal: c.signal, baseUrl: c.baseUrl, pageProtocol: c.deps.pageProtocol ?? pageProtocolNow(), secret: c.secret })
 
 /** 把失敗的回應變成 classifyError 讀得懂的樣子：status、headers、error（本文）。 */
-function failure(res: Response, text: string): Error {
+export function failure(res: Response, text: string): Error {
   let body: unknown
   try { body = JSON.parse(text) } catch { body = undefined }
   const rec = body && typeof body === 'object' ? (body as Record<string, unknown>) : undefined
