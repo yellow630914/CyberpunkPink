@@ -3051,7 +3051,7 @@ export const useEngine = defineStore('engine', () => {
   }
 
   // ---- 直播（M5-ui-live；features/live）：全部轉接引擎的匯出；熱度、觀看數的中心值、目標有沒有達成、訂閱與打賞、能不能開都是引擎的答案，畫面不算 ----
-  const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false, house: null }
+  const EMPTY_PREVIEW: liveFx.LivePreview = { ok: false, blocks: ['現在查不到直播的資料。'], host: null, template: null, goals: [], drop: 0, start_heat: 0, grade: 1, consent: [], secret: false, risk: [], cameras: [], camera: null, first_person: false, house: null, district_mult: 1 }
   const EMPTY_SLOT_PREVIEW: liveFx.SlotPreview = { ok: false, blocks: ['現在查不到時段直播的資料。'], kind: null, hours: null, tags: [], direction: undefined, roll: null, start: null, cap: liveFx.DEFAULT_SLOT.cap, chance: null, gain: { fumble: 0, fail: 0, success: 0, critical: 0 }, heat: null, minutes: null, text_max: 200, cameras: [], camera: null, first_person: false, scene: false, scene_rounds: null }
   // ---- AI 工坊（M7-ui-workshop-a）：只轉呼叫 game.prompts 與 studio/prompts 的純函式；寫提示詞組、比較、檢查的規則都是引擎的 ----
   const prompts = {

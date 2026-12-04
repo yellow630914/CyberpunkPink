@@ -172,7 +172,8 @@ describe('M7-district-ui：區域狀態給玩家看（1518）', () => {
 
 describe('M7-district-ui：封住的橋（1518；引擎 1509）', () => {
   it('出口的格子：通往封住的橋畫成「×」，title 是封住的原因（引擎的 exits[].closed.reason）；沒封照舊「往…」', async () => {
-    const { e } = await setup()
+    // 假資料調整：原本站在 F1，視野到不了 E2（13,2）那一格（沒看過是迷霧），改站在 E2 讓它看得到；判準不變
+    const { e } = await setup('E2')
     expect(cellInfo(13, 2, e.world.grid()!, e.world.view())).toEqual({ kind: 'exit', mark: '→', title: '往甲橋' })
     put(e, 'ds_block', 'd_a')
     const closed = e.world.view().exits.find((x) => x.marker === 'E2')!.closed!
