@@ -8,8 +8,8 @@ import { useUi } from '../stores/ui'
 import { fmt } from '../lib/price'
 
 /**
- * 牆報板（UI 3.1；DATA 14.11）：站在牆報板上，委託、線索、任務線三種貼文合在一張。
- * 任務線的「接」是引擎的 acceptPost（接了貼文就撤下）；委託要選付法，所以「接」打開那位中間人的店；線索目前引擎沒有視圖，這一欄只說沒有。
+ * 牆報板（UI 3.1；DATA 14.11）：站在牆報板上，委託、任務線兩種貼文合在一張（線索欄先拿掉，裁決 14；等引擎有線索的視圖再加）。
+ * 任務線的「接」是引擎的 acceptPost（接了貼文就撤下）；委託要選付法，所以「接」打開那位中間人的店。
  * 貼文的字、順序（新的在上）與能不能接都是引擎的。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
@@ -29,7 +29,7 @@ async function take(id: string) {
 
 <template>
   <Dialog :entry-id="entryId" :stacked="stacked" title="牆報板" :sub="`${total} 則貼文`" size="md">
-    <template #header><Hint title="牆報板">這裡貼著三種東西：委託（中間人放出來的案子）、線索、任務。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
+    <template #header><Hint title="牆報板">這裡貼著兩種東西：任務、委託（中間人放出來的案子）。任務線的貼文接了就撤下；委託要到中間人那裡選付法。</Hint></template>
     <p v-if="gone" class="empty-note" data-board-away>你不在牆報板前。</p>
     <div v-else class="board" data-board>
       <section>
@@ -49,10 +49,6 @@ async function take(id: string) {
           <div class="txt"><b>{{ c.title }}</b><small>{{ c.fixerName }}・報酬 {{ fmt(c.reward) }}</small></div>
           <ReasonButton sm :reason="c.block" @go="ui.openRoot('fixer', { fixerId: c.fixer })">接</ReasonButton>
         </article>
-      </section>
-      <section>
-        <p class="h">線索<span class="n">0</span></p>
-        <p class="empty-note" data-board-empty="clue">牆上沒有線索。</p>
       </section>
     </div>
   </Dialog>

@@ -39,7 +39,7 @@ const colony = computed(() => (where.value === 'colony' ? e.colony.view() : null
 const grid = computed(() => (colony.value ? e.net.grid() : null))
 const sheet = computed(() => (colony.value ? e.net.sheet() : null))
 function cellView(x: number, y: number): CellView {
-  return grid.value && sheet.value && colony.value ? colonyCell(x, y, grid.value, sheet.value.markers, colony.value) : { kind: 'void' }
+  return grid.value && sheet.value && colony.value ? colonyCell(x, y, grid.value, colony.value) : { kind: 'void' }
 }
 function fog(x: number, y: number): FogState {
   return grid.value && sheet.value ? fogOf(x, y, grid.value, sheet.value.visible) : 'hidden'
@@ -143,6 +143,6 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
 .ln { margin: 0 0 var(--space-2); font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 .why { display: block; color: var(--warn); font-size: var(--fs-fine); font-weight: 700; }
 .door { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
-@media (max-width: 1100px) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .sub, .one { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
 </style>

@@ -124,12 +124,12 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
                   </template>
                   <span v-else class="t-fine">{{ cellOf(p)!.cover.name }}</span>
                 </div>
- <div v-for="c in cellOf(p)!.charges" :key="c.by" class="bt-charge" :class="{ e: c.bySide === 'foe', ready: c.ready }" data-charge :data-by="c.by" :title="`${c.byName}的主砲瞄著這一格：${c.ready ? '下一個他的回合就會開火' : '充能中，下一個他的回合才能開火'}。人換走了就落空。`">
+                <div v-for="c in cellOf(p)!.charges" :key="c.by" class="bt-charge" :class="{ e: c.bySide === 'foe', ready: c.ready }" data-charge :data-by="c.by" :title="`${c.byName}的主砲瞄著這一格：${c.ready ? '下一個他的回合就會開火' : '充能中，下一個他的回合才能開火'}。人換走了就落空。`">
                   <svg class="bt-i" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS.aim" /></svg>{{ c.byName }}的主砲<small>{{ c.ready ? '下回合開火' : '充能中' }}</small>
                 </div>
                 <div v-if="cellOf(p)!.unit" class="bt-u" :class="[{ e: p.side === 'foe', act: cellOf(p)!.unit!.id === options.current && !over }, stateOf(unitHit(cellOf(p)!)), { foc: isFocused(`u:${cellOf(p)!.unit!.id}`) }]"
                   :role="unitHit(cellOf(p)!) ? 'button' : undefined" :tabindex="unitHit(cellOf(p)!) ? 0 : undefined"
-                  :data-unit="cellOf(p)!.unit!.id" :data-form="formOf(cellOf(p)!.unit!.id)?.current.form" :title="formOf(cellOf(p)!.unit!.id)?.current.look" :aria-label="`${nameOf(cellOf(p)!.unit!)}，${cellOf(p)!.unit!.hp ? (blurHp(cellOf(p)!.unit!.id) ? '生命（模糊），' : `生命 ${cellOf(p)!.unit!.hp!.now}，`) : ''}感載 ${cellOf(p)!.unit!.load?.now ?? '無'}`"
+                  :data-unit="cellOf(p)!.unit!.id" :data-form="formOf(cellOf(p)!.unit!.id)?.current.form" :title="formOf(cellOf(p)!.unit!.id)?.current.look" :aria-label="`${nameOf(cellOf(p)!.unit!)}，${cellOf(p)!.unit!.hull ? `機體${cellOf(p)!.unit!.hull!.name}耐久 ${cellOf(p)!.unit!.hull!.hp.now}／${cellOf(p)!.unit!.hull!.hp.max}，` : ''}${cellOf(p)!.unit!.hp ? (blurHp(cellOf(p)!.unit!.id) ? '生命（模糊），' : `生命 ${cellOf(p)!.unit!.hp!.now}，`) : ''}感載 ${cellOf(p)!.unit!.load?.now ?? '無'}`"
                   @click.stop="activate(unitHit(cellOf(p)!))"
                   @keydown.enter.stop.prevent="activate(unitHit(cellOf(p)!))">
                   <div class="bt-nm"><b data-nameplate>{{ nameOf(cellOf(p)!.unit!) }}</b><small><span v-if="chanceOf(unitHit(cellOf(p)!))" class="hc" data-chance>{{ chanceOf(unitHit(cellOf(p)!)) }}</span> {{ rankLabel(p.side, cellOf(p)!.unit!.rank) }}</small></div>
@@ -255,7 +255,7 @@ button.tag.tg { box-shadow: inset 0 0 0 3px var(--ok); }
 .bt-charge { display: flex; align-items: center; gap: var(--space-2); font: 800 var(--fs-fine) var(--mono); color: var(--ok); padding: var(--space-1) var(--space-2); box-shadow: inset 0 0 0 2px var(--ok); border-radius: 4px; background: color-mix(in srgb, var(--ok) 12%, var(--bg-term)); }
 .bt-charge.e { color: var(--hp); box-shadow: inset 0 0 0 2px var(--hp); background: color-mix(in srgb, var(--hp) 12%, var(--bg-term)); }
 .bt-charge.ready { animation: bt-pulse 1.2s ease-in-out infinite; }
-.bt-charge small { margin-left: auto; font-weight: 700; }
+.bt-charge small { font-weight: 700; }
 @keyframes bt-pulse { 50% { opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .bt-charge.ready { animation: none; } }
 .bt-li { display: inline-block; vertical-align: -2px; margin-right: var(--space-2); width: 13px; height: 13px; }

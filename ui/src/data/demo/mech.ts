@@ -1,5 +1,6 @@
 import type { Change, ContentEntry, GameState, Kernel } from '@engine/src'
 import { grantChanges } from '@engine/src/features/mech'
+import { coreRow, patchCore } from './core'
 
 /**
  * 示意世界包的機甲部分（M6-ui-mech；dev/work/M6-ui-mech.md 第 6 項）：一場「徒步小隊對女武神」的戰鬥情境——我方沒有機甲，對面是穿著機甲的精英機師，
@@ -58,8 +59,19 @@ const own_parts: Rec[] = [
 const own_items: Rec[] = [
   { id: 'mech_scrap_mf_demo_mustang_2', name: '野馬的機甲殘件', desc: '一件機甲殘件，一件抵兩件零件。', category: 'misc', grade: 2, size: 1, legal: 'free', kind: 'mech_scrap', frame: 'mf_demo_mustang_2' },
 ]
-/** 規則表只補備援路線的清單（其餘照引擎預設）：墳場抽哪幾副、標售有哪幾副 */
-const own_rule: Rec[] = [{ id: 'default', routes: { yard: { pool: ['mf_demo_scout_1', 'mf_demo_mustang_2', 'mf_demo_mustang_3', 'mf_demo_hound_2'] }, retire: { pool: ['mf_demo_mustang_3', 'mf_demo_hound_2'], guarantors: [] }, exclude: [] } }]
+/** 規則表只補備援路線的清單（其餘照 engine/data 的 default）：墳場抽哪幾副、標售有哪幾副 */
+const own_rule: Rec[] = (() => {
+  const base = coreRow('mech_rule') as { routes?: Record<string, Record<string, unknown>> }
+  const routes = base.routes ?? {}
+  return [patchCore('mech_rule', 'default', {
+    routes: {
+      ...routes,
+      yard: { ...(routes.yard ?? {}), pool: ['mf_demo_scout_1', 'mf_demo_mustang_2', 'mf_demo_mustang_3', 'mf_demo_hound_2'] },
+      retire: { ...(routes.retire ?? {}), pool: ['mf_demo_mustang_3', 'mf_demo_hound_2'], guarantors: [] },
+      exclude: [],
+    },
+  })]
+})()
 
 export function mechContent(): Record<string, ContentEntry[]> {
   return {

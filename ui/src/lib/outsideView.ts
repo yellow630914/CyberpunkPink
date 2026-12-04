@@ -2,7 +2,7 @@ import type { GridUse, GridView } from '@engine/src'
 import type { ChoiceView, ReefView, WreckView } from '@engine/src/features/wreck'
 import type { DeepView } from '@engine/src/features/deep'
 import type { ColonyView } from '@engine/src/features/colony'
-import type { CellOut, SheetMarker } from './netrunView'
+import type { CellOut } from './netrunView'
 import type { HereOption } from './here'
 import { sinkText } from './netrunView'
 
@@ -118,11 +118,10 @@ const sameAt = (a: [number, number], x: number, y: number): boolean => a[0] === 
  * 群落一格長什麼樣子：入口、園門（開或關）、居民的門、流竄 AI 站的格子、長休格、攤子；其餘照網內地圖（鏈路）。
  * 位置與開關都是引擎的 colonyView；沒看過的格子由 fogOf 蓋住，這裡不給（不劇透）。
  */
-export function colonyCell(x: number, y: number, grid: GridView, markers: SheetMarker[], view: ColonyView): CellOut {
+export function colonyCell(x: number, y: number, grid: GridView, view: ColonyView): CellOut {
   const kind = grid.cells[y]?.[x]
   if (!kind) return { kind: 'void' }
   if (kind === 'wall') return { kind: 'wall' }
-  const here = markers.find((m) => sameAt(m.at, x, y))
   if (view.entrance && view.entrance.sheet === grid.sheet && sameAt(view.entrance.at, x, y)) return { kind: 'node', icon: COLONY_ICON.entrance, tint: 'var(--net)', title: '入口（回到海流）' }
   const door = view.doors.find((d) => d.sheet === grid.sheet && sameAt(d.at, x, y))
   if (door) return { kind: 'node', icon: COLONY_ICON.door, tint: door.open ? 'var(--ok)' : 'var(--ink-3)', title: `${door.zoneName}的園門（${door.open ? '開著' : '關著'}）`, ...(door.open ? {} : { mark: '×' }) }
@@ -133,7 +132,6 @@ export function colonyCell(x: number, y: number, grid: GridView, markers: SheetM
   const f = view.ferry
   if (f?.rest && f.rest.sheet === grid.sheet && sameAt(f.rest.at, x, y)) return { kind: 'node', icon: COLONY_ICON.rest, tint: 'var(--ok)', title: '長休的地方', ...(f.rest.slept ? { mark: '✓' } : {}) }
   if (f?.stall && f.stall.sheet === grid.sheet && sameAt(f.stall.at, x, y)) return { kind: 'node', icon: COLONY_ICON.stall, tint: 'var(--ap)', title: '攤子' }
-  void here
   return { kind: 'link' }
 }
 

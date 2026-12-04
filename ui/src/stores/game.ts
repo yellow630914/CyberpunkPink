@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, watch } from 'vue'
 import type { DistrictId, EquipSlotId, ItemStack, Point, Condition } from '../data/types'
 import { PROTAGONIST, PARTY, START_INVENTORY, START_EQUIP, START_QUICK } from '../data/character'
 import { NPCS } from '../data/npcs'
@@ -99,8 +99,13 @@ export const useGame = defineStore('game', () => {
   const vehicles = ref<string[]>(['veh_street:used'])
   const pending = ref<PendingItem[]>([])
   const guides = reactive(structuredClone(START_GUIDES))
-  /** 被打爛、開不走的載具 id（修車廠的「載具」一列可以拖車與修；機甲已經搬進引擎，不在這裡） */
-  const wrecked = ref<string[]>(['veh_street'])
+  /**
+   * 被打爛、開不走的載具 id（修車廠的「載具」一列可以拖車與修；機甲已經搬進引擎，不在這裡）。
+   * 載具排 M7（裁決 12）：被打爛的街車是示意的開局，只在示意模式有；非示意的新局是空的。每次開新局重設，讀檔照存檔。
+   */
+  const DEMO_WRECKED = ['veh_street']
+  const wrecked = ref<string[]>(eng.demoMode ? [...DEMO_WRECKED] : [])
+  watch(() => eng.newGameSeq, () => { wrecked.value = eng.demoMode ? [...DEMO_WRECKED] : [] }, { flush: 'sync' })
   /** 最近一場戰鬥的結果：戰鬥畫面離開時寫，委託頁讀了推進階段（不進存檔） */
   const lastBattle = ref<{ kind: 'real' | 'net' | 'opinion' | 'subnet' | 'scene'; result: string; text: string; rounds?: number; crits?: number; downs?: number; lethal?: number } | null>(null)
   /** 染色（EQUIPMENT 第 9 節）：背包裡的一疊或穿著的一格染成的主色調與副色調；沒有就是預設的顏色 */

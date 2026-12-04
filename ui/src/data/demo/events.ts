@@ -1,4 +1,5 @@
 import type { ContentPack } from '@engine/src'
+import { coreRow } from './core'
 
 /**
  * 示意世界包的事件部分：兩個範圍（街頭、交通）與幾件示意的街頭事件。
@@ -8,9 +9,11 @@ const cash = (amount: number) => ({ kind: 'cash', amount })
 const flag = (key: string) => ({ kind: 'flag', key, value: true })
 
 export function eventContent(): NonNullable<ContentPack['content']> {
+  // 兩個範圍用 engine/data 的 street、transit 為底，只換示意要的機率、冷卻、擲骰的人（其餘的觸發點與上限照核心）
+  const coreTriggers = (id: string): Record<string, number> => (coreRow('event_scope', id).triggers ?? {}) as Record<string, number>
   const event_scope = [
-    { id: 'street', triggers: { walk: 0.22, enter_block: 0.08 }, cooldown_hours: 1, repeat_days: 0, lost: 'drop', roller: 'pc' },
-    { id: 'transit', triggers: { transit_stop: 0.3, transit_wait: 0.2 }, cooldown_hours: 2, repeat_days: 0, lost: 'drop', roller: 'pc' },
+    { ...coreRow('event_scope', 'street'), triggers: { ...coreTriggers('street'), walk: 0.22, enter_block: 0.08 }, cooldown_hours: 1, repeat_days: 0, roller: 'pc' },
+    { ...coreRow('event_scope', 'transit'), triggers: { ...coreTriggers('transit'), transit_stop: 0.3, transit_wait: 0.2 }, repeat_days: 0, roller: 'pc' },
   ]
   const event = [
     {

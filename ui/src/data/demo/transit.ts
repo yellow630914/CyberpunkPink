@@ -1,6 +1,7 @@
 import type { ContentPack } from '@engine/src'
 import { LINES, type LineId } from '../transit'
 import { blockIdOf, districtKm, stationMarkerOf } from './world'
+import { patchCore } from './core'
 
 /**
  * 示意世界包的交通部分：ui/src/data/transit.ts 的五條線整理成引擎的 transit_line，加一筆計程車的規則 transit_rule。
@@ -28,7 +29,7 @@ export function transitContent(): NonNullable<ContentPack['content']> {
       return { id: `s${i + 1}`, name: s.name, block, at }
     }),
   }))
-  const transit_rule = [{ id: 'default', taxi_base: 25, taxi_per_km: 4, taxi_minutes: 10, taxi_same_km: 1, taxi_default_km: 10, km: districtKm(), no_taxi: ['under'] }]
-  // transit_rule（default）在核心包（CORE_PACK）也有一筆：這一筆後載入、整筆取代（規則表可以被後載入的包取代，dev/adr/0017）
+  // transit_rule（default）在核心包（CORE_PACK）也有一筆：複製它、只換示意的區間公里數、不能搭計程車的區、同區的公里數（其餘照 engine/data）
+  const transit_rule = [patchCore('transit_rule', 'default', { taxi_same_km: 1, km: districtKm(), no_taxi: ['under'] })]
   return { transit_line, transit_rule } as unknown as NonNullable<ContentPack['content']>
 }

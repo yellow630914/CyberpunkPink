@@ -370,6 +370,6 @@ const tokens = computed<MapToken[]>(() => {
 .buildbar { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); min-height: 34px; }
 .outside { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; margin-top: var(--space-4); font-size: var(--fs-sm); color: var(--ink-3); }
 .side { display: grid; gap: var(--space-4); min-width: 0; }
-@media (max-width: 1100px) { .home { grid-template-columns: 1fr; } }
+@media (max-width: 1180px) { .home { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .home { padding: var(--space-3); } }
 </style>

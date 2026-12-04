@@ -29,9 +29,9 @@ const fragment = (id: string, name: string, zone: 'welcome' | 'bath' | 'origin',
 })
 const enemy: Rec[] = [
   program(YARD_FOE, '前庭的看門人', 'minion'),
-  fragment(FRAG.welcome, '毛線披肩的人影', 'welcome', { source: 'rg_demo_1', axis: 'relation', tag: 'pamper', rank: 'elite', a: ['披肩的人影', '披著毛線披肩的身影，說「歡迎回來」。', '遞來熱茶'], b: ['織披肩的人', '坐在毛線堆裡，朝你招手。', '遞來毛毯'] }),
-  fragment(FRAG.bath, '斗篷的影', 'bath', { source: 'rg_demo_2', axis: 'sense', tag: 'voice', rank: 'elite', a: ['斗篷的影', '蒸氣裡披著斗篷的身影。', '潑來熱水'], b: ['蒸氣裡的人', '湯池邊看不清臉的人。', '遞來毛巾'] }),
-  fragment(FRAG.origin, '永遠的接待員', 'origin', { source: null, axis: null, tag: null, rank: 'boss', a: ['永遠的接待員', '微笑著說歡迎回來，每個人都一樣。', '推薦一個節目'], b: ['接待員', '站在櫃台後面，叫得出你的名字。', '遞來房卡'] }),
+  fragment(FRAG.welcome, '示意・披肩的人影', 'welcome', { source: 'rg_demo_1', axis: 'relation', tag: 'pamper', rank: 'elite', a: ['披肩的人影', '披著毛線披肩的身影，說「歡迎回來」。', '遞來熱茶'], b: ['織披肩的人', '坐在毛線堆裡，朝你招手。', '遞來毛毯'] }),
+  fragment(FRAG.bath, '示意・斗篷的影', 'bath', { source: 'rg_demo_2', axis: 'sense', tag: 'voice', rank: 'elite', a: ['斗篷的影', '蒸氣裡披著斗篷的身影。', '潑來熱水'], b: ['蒸氣裡的人', '湯池邊看不清臉的人。', '遞來毛巾'] }),
+  fragment(FRAG.origin, '示意・接待員', 'origin', { source: null, axis: null, tag: null, rank: 'boss', a: ['永遠的接待員', '微笑著說歡迎回來，每個人都一樣。', '推薦一個節目'], b: ['接待員', '站在櫃台後面，叫得出你的名字。', '遞來房卡'] }),
 ]
 
 const item = (id: string, name: string): Rec => ({ id, name, desc: `${name}。永晝園裡拿到的東西。`, category: 'misc', size: 1, legal: 'free', grade: 3 })

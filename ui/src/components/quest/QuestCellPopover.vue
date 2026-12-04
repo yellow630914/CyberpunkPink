@@ -1,18 +1,36 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { QuestMarker } from '@engine/src/features/quest'
 import QuestMarkerList from './QuestMarkerList.vue'
 
 /**
  * 長按或點開一格的說明（UI.md 3.1 節）：任務圖示蓋住的設施、出口、人在這裡看得到，各條任務線照引擎的順序列出；仍然點得到（走過去）。
  * 這裡只排版：說明的字是 MainScreen 從引擎的設施、出口名字組好的。
+ * 無障礙（UI 第 12 節）：aria-modal；Esc 關閉；打開時焦點移進小視窗、關掉時還給打開之前的那個元素（原本的格子）。
  */
 defineProps<{ title: string; covered: string[]; items: QuestMarker[]; canWalk: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'walk'): void; (e: 'pick', m: QuestMarker): void }>()
+/** 打開之前拿著焦點的元素（沒有 DOM 的環境是 null） */
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
+const box = ref<HTMLElement | null>(null)
+function onKey(e: KeyboardEvent): void {
+  if (e.key !== 'Escape') return
+  e.preventDefault?.()
+  emit('close')
+}
+onMounted(() => {
+  window.addEventListener('keydown', onKey)
+  box.value?.focus?.()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  opener?.focus?.()
+})
 </script>
 
 <template>
   <div class="pop-wrap" @mousedown.self="emit('close')">
-    <section class="pop cut" role="dialog" aria-label="這一格" data-cell-popover>
+    <section ref="box" class="pop cut" role="dialog" aria-modal="true" aria-label="這一格" tabindex="-1" data-cell-popover>
       <header><b>{{ title }}</b><button type="button" class="x" aria-label="關閉" @click="emit('close')">✕</button></header>
       <QuestMarkerList v-if="items.length" :items="items" @pick="m => emit('pick', m)" />
       <div v-if="covered.length" class="covered" data-covered>

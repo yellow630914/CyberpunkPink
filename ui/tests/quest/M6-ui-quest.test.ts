@@ -421,7 +421,7 @@ describe('日誌（2）', () => {
 })
 
 describe('牆報板（3）', () => {
-  it('站在牆報板上：任務、委託、線索三種貼文合在一張；接任務線的貼文呼叫引擎的 acceptPost，接了就撤下', async () => {
+  it('站在牆報板上：任務、委託兩種貼文合在一張（沒有線索欄，裁決 14）；接任務線的貼文呼叫引擎的 acceptPost，接了就撤下', async () => {
     const { e, pinia } = start()
     // 不在牆報板前
     expect(clean(await render(pinia, BoardDialog, { entryId: 1 }))).toContain('data-board-away')
@@ -437,7 +437,8 @@ describe('牆報板（3）', () => {
     expect(h).toContain('data-board-post="quest"')
     expect(text(h)).toContain('牆報的零工')
     expect(text(h)).toContain('徵人：搬貨一晚')
-    expect(h).toContain('data-board-empty="clue"')
+    expect(h).not.toContain('data-board-empty="clue"')
+    expect(text(h)).not.toContain('線索')
     // 委託那一欄是這一區中間人的案子（引擎的 board）
     const offers = e.quest.commissionPosts()
     expect(offers.length).toBeGreaterThan(0)

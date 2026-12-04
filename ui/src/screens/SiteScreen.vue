@@ -134,7 +134,7 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
         </section>
         <section v-if="entries.length" class="panel cut pad" data-entries>
           <p class="h">這一層的入口</p>
-          <p v-for="en in entries" :key="en.id" class="ln" :data-entry="en.id">{{ en.name }}<small v-if="en.at">（{{ en.at[0] }}，{{ en.at[1] }}）</small></p>
+          <p v-for="en in entries" :key="en.id" class="ln" :data-entry="en.id">{{ en.name }}</p>
         </section>
         <section class="panel cut pad" data-log>
           <p class="h">紀錄</p>
@@ -167,12 +167,10 @@ const TOOLS: Array<{ id: DialogName; name: string }> = [{ id: 'bag', name: '背�
 .lk { display: inline-grid; place-items: center; min-width: 16px; height: 16px; border-radius: 4px; background: var(--bg-2); box-shadow: inset 0 0 0 1px var(--line-2); font: 900 var(--fs-micro) var(--mono); color: var(--ink-2); }
 .lk.q { background: var(--ap); color: var(--on-a); }
 .side { display: grid; gap: var(--space-4); min-width: 0; }
-.kv { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--fs-sm); padding: var(--space-1) 0; }
-.kv span { color: var(--ink-3); }
 .ln { margin: 0 0 var(--space-3); font-size: var(--fs-fine); line-height: 1.6; color: var(--ink-2); }
 .roll { display: block; color: var(--ink-3); }
 .note, .empty-note { margin: var(--space-2) 0 0; color: var(--ink-3); font-size: var(--fs-fine); line-height: 1.6; }
 .tools { display: flex; gap: var(--space-3); flex-wrap: wrap; }
-@media (max-width: 1100px) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
 </style>

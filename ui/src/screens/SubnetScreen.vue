@@ -164,6 +164,8 @@ const isSink = computed(() => view.value?.pressure === 'sink')
 /** 追蹤度條只在有追蹤度的一趟畫（委託的內海段與沉船帶）：引擎給的 trace.value 是 null 就整條不畫 */
 const hasTrace = computed(() => view.value?.pressure === 'trace' && view.value.trace.value !== null)
 const unplug = computed(() => (view.value ? unplugLine(view.value.unplug) : null))
+/** 拔線擋住的原因：和上面登出的說明同一句時只顯示一次 */
+const unplugBlock = computed(() => { const b = view.value?.unplug.block ?? null; return b && b !== view.value?.logout.note && b !== unplug.value ? b : null })
 const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g => g.items), ...quest.value.unplaced])
 </script>
 
@@ -261,7 +263,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <p class="h">登出</p>
           <p v-if="view.logout.note" class="note" data-logout-note>{{ view.logout.note }}</p>
           <p v-if="unplug" class="note" data-unplug-dc>{{ unplug }}</p>
-          <p v-if="view.unplug.block" class="blocking" data-unplug-block>{{ view.unplug.block }}</p>
+          <p v-if="unplugBlock" class="blocking" data-unplug-block>{{ unplugBlock }}</p>
           <div class="go left"><ReasonButton sm :reason="view.logout.block" data-logout @go="askLogout">登出</ReasonButton></div>
         </section>
         <section class="panel cut pad">
@@ -319,6 +321,6 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
 .box { width: min(420px, 100%); display: grid; gap: var(--space-3); background: var(--bg-1); }
 .box h3 { margin: 0; }
 .box p { margin: 0; color: var(--ink-2); line-height: 1.7; }
-@media (max-width: 1100px) { .sub { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px) { .sub { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { .sub { padding: var(--space-3); gap: var(--space-3); } .empty { margin: var(--space-3); } }
 </style>

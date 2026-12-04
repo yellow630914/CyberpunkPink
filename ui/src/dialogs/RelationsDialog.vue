@@ -50,13 +50,17 @@ const descRows = computed(() => (view.value?.desc ? DESC_PARTS.map(([k, label]) 
 const dressable = computed(() => (sel.value ? e.gear.dress(sel.value.id) !== null && (members.value.has(sel.value.id) || e.partyRows().some((m) => m.id === sel.value!.id)) : false))
 const editing = ref<string | null>(null)
 const draft = ref('')
+/** 標籤下拉的重繪鍵：引擎拒絕時加一，下拉整個重畫成引擎的值（DOM 的 select 自己停在玩家選的那一項，只改 :value 不會把它拉回來） */
+const selectKey = ref(0)
 
 function say(why: string | null) { if (why) ui.toast(why, 'warn') }
 async function run(p: Promise<{ status: string; reason?: string }>) { say(failText(await p, '現在做不了。')) }
 async function chooseTag(ev: Event) {
   if (!sel.value) return
   const v = (ev.target as HTMLSelectElement).value
-  say(failText(await e.people.setRel(sel.value.id, v === '' ? null : v), '現在改不了。'))
+  const why = failText(await e.people.setRel(sel.value.id, v === '' ? null : v), '現在改不了。')
+  if (why) selectKey.value++
+  say(why)
 }
 const confirmTag = async () => say(failText(await e.people.confirmRel(pendingIndex.value), '現在確認不了。'))
 const dismissTag = async () => say(failText(await e.people.dismissRel(pendingIndex.value), '現在做不了。'))
@@ -113,7 +117,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <div class="relline" data-rel-tag-row>
           <span v-if="view?.rel" class="tag hot" data-rel-tag>{{ view.rel.name }}</span>
           <label class="tagpick">關係標籤
-            <select class="inp" :value="view?.rel?.id ?? ''" aria-label="關係標籤" data-rel-select @change="chooseTag">
+            <select :key="`${sel.id}:${view?.rel?.id ?? ''}:${selectKey}`" class="inp" :value="view?.rel?.id ?? ''" aria-label="關係標籤" data-rel-select @change="chooseTag">
               <option value="">（沒有）</option>
               <option v-for="t in tagOptions" :key="t.id" :value="t.id">{{ t.name }}</option>
             </select>

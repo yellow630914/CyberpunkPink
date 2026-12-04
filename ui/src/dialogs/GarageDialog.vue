@@ -35,7 +35,9 @@ function buy(v: VehicleDef, used: boolean) {
   ui.toast(`${v.name}是你的了。城市地圖可以自己開車過去。`)
 }
 
-// ---- 載具被打爛（CRAFTING 15.6 節）：載具還沒有搬進引擎，這一段是舊的介面算法（回報給架構師）；機甲的整備在 MechDialog，走引擎 ----
+// ---- 載具被打爛（CRAFTING 15.6 節）----
+// M7 載具工單前的暫留（裁決 12）：載具還沒有搬進引擎，買賣、修理、擲骰都是舊的介面算法（回報給架構師，M7 開引擎工單）；
+// 測試的 Math.random 掃描把這個檔與 data/vehicles.ts 明列為已知例外。被打爛的街車只在示意模式（stores/game.ts 的 wrecked）。機甲的整備在 MechDialog，走引擎。
 const carWrecked = (id: string) => g.wrecked.includes(id)
 function carReason(c: { price: number; grade: number }, self: boolean) { const q = carRepairQuote(c, self); return g.money.acc < q.money + q.tow ? `帳戶不夠：要 ${fmt(q.money + q.tow)}。` : null }
 function repairCar(c: VehicleDef, self: boolean) {

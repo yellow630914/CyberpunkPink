@@ -3,6 +3,7 @@ import { meetChanges } from '@engine/src/features/npcs'
 import { joinChanges } from '@engine/src/features/roster'
 import { blockIdOf, markerOfFacility } from './world'
 import { DISTRICTS } from '../districts'
+import { patchCore } from './core'
 
 /**
  * 示意世界包的人（dev/work/M2-ui-people.md 第 7 項）：把 ui/src/data/npcs.ts、roster.ts 的示意人物整理成引擎的內容。
@@ -25,7 +26,8 @@ const ALL = ['dawn', 'morning', 'noon', 'afternoon', 'prime', 'late']
 
 const bridge = (sensitivity: number, tolerance: number, craving: number, docility: number) => ({ sensitivity, tolerance, craving, docility })
 
-const NPCS: Rec[] = [
+/** 示意要加的欄位（補丁）：id 對 engine/data 已有的固定 NPC，名字、備註等核心有的照核心（patchCore 複製核心那一筆再放這些） */
+const NPC_PATCHES: Rec[] = [
   {
     id: 'npc_xiaomai', name: '小麥', kind: 'runner', age: 22, gender: 'female', occupation: '蜂巢的信差', guard: 13, wealth: 1,
     haunts: [
@@ -97,6 +99,9 @@ const NPCS: Rec[] = [
   },
 ]
 
+/** 固定 NPC：複製 engine/data 的那一筆（名字、備註）再放示意的欄位（不整筆蓋掉）；示意名字與核心一樣，不重寫 */
+const NPCS: Rec[] = NPC_PATCHES.map((p) => { const { name: _name, ...rest } = p; return patchCore('npc', String(p.id), rest) })
+
 const POOLS: Rec[] = [
   { id: 'np_demo_zh', family: ['陸', '周', '王', '李', '張', '林', '黃', '吳', '蔡', '許', '鄭', '謝'], given: ['守仁', '曉雯', '志明', '小芬', '大偉', '佳怡', '建國', '淑惠', '俊傑', '雅婷', '子涵', '明哲', '欣怡', '冠宇'] },
   { id: 'np_demo_jp', family: ['佐藤', '鈴木', '高橋', '田中', '伊藤', '山本', '中村', '小林'], given: ['遙', '千尋', '美咲', '健太', '葵', '蓮', '紗良', '拓海'] },
@@ -140,7 +145,7 @@ const START_CANDIDATES = ['npc_nana', 'npc_jo']
  * 開局的名冊（成員先認識、變成角色、進名冊）與候選人。
  * 全部走引擎自己的函式（meetChanges、joinChanges、roster.candidate）；這裡只決定「誰」。
  */
-export function demoPeopleChanges(k: Kernel, state: GameState, opts: { origin?: readonly string[] } = {}): Change[] {
+export function demoPeopleChanges(k: Kernel, state: GameState, opts: { origin?: readonly string[]; demo?: boolean } = {}): Change[] {
   // origin 有給（建角的開新局）：成員是引擎照出身的名冊放的，這裡不重複；已經在出身名冊上的人也不當候選人
   const fromOrigin = opts.origin !== undefined
   const out: Change[] = []
@@ -159,8 +164,9 @@ export function demoPeopleChanges(k: Kernel, state: GameState, opts: { origin?: 
   if (!fromOrigin) {
     for (const m of START_MEMBERS) out.push(...joinChanges(k, state, m.id, { pay: m.pay, fixed: m.fixed }))
   }
-  // 關係標籤的示意（NPC_SYSTEM 7.2 節）：小麥是朋友；內建來源直接寫，AI 提的才要等確認
-  if (seen.has('npc_xiaomai')) out.push({ op: 'npcs.rel', npc: 'npc_xiaomai', tag: 'friend' } as unknown as Change)
+  // 關係標籤的示意（NPC_SYSTEM 7.2 節）：小麥是朋友；內建來源直接寫，AI 提的才要等確認。
+  // 只在示意模式（demo.on，裁決 13）：一般的局有小麥時不帶這個標籤
+  if (opts.demo === true && seen.has('npc_xiaomai')) out.push({ op: 'npcs.rel', npc: 'npc_xiaomai', tag: 'friend' } as unknown as Change)
   for (const id of START_CANDIDATES) {
     if (opts.origin?.includes(id)) continue
     meet(id)

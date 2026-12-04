@@ -1,6 +1,7 @@
 import type { Change, ContentEntry } from '@engine/src'
 import { DISTRICTS, blockSpec } from '../districts'
 import { blockIdOf, markerOfFacility } from './world'
+import { coreRow, patchCore } from './core'
 
 /**
  * 示意世界包的「內海」部分（M3-ui-deck；dev/adr/0018 第三節、dev/work/M3-deck.md 的格式）：
@@ -62,12 +63,8 @@ const enemy: Rec[] = NET_FACTIONS.flatMap((f) => [
   lace(f, 'boss', 'pink', '閘門守衛', '守在閘門前的大傢伙：不打倒它，閘門就不開。'),
 ])
 
-/** 子網的區：示意用的一般子網（蓋掉引擎內建的 subnet；委託的階段用 commission 那一組密度） */
-const net_region: Rec[] = [{
-  id: 'subnet', name: '一般子網（示意）', map_kind: 'subnet', size: [11, 9], carve: [30, 40], sight: 2, pressure: 'trace', cover: 'medium', dc: [10, 13, 16, 19, 22],
-  layer: { foe: [2, 3], patrol: [1, 1], archive: [1, 2], trap: [1, 2], rest: [1, 1], safe: [0, 0], control: [0, 0], person: [0, 0] },
-  commission: { foe: [1, 1], patrol: [1, 1], archive: [0, 0], trap: [1, 2], rest: [1, 1], safe: [0, 0], control: [0, 0], person: [0, 0] },
-}]
+/** 子網的區：用 engine/data 的 subnet 為底，只換名字（其餘照核心） */
+const net_region: Rec[] = [patchCore('net_region', 'subnet', { name: '一般子網（示意）' })]
 
 /**
  * 設施種類：潛艙店（CYBERSPACE 第 2 節：街上的付費隔間；示意包的潛艙店賣腳本，也是改化身樣子的 SKIN 店（avatar: true，W90），甲板與構裝的店是內容，等匯入）。
@@ -124,7 +121,15 @@ const maze_extra: Rec = {
     { id: 'mz_chest', kind: 'chest', rows: [{ weight: 3, name: '比賽籌碼', chips: [3, 8] }, { weight: 1, name: '神祕的寶箱', prize: true }] },
     { id: 'mz_prize', kind: 'prize', rows: [{ weight: 2, name: '紀念徽章', give: [{ kind: 'item', id: 'it_maze_pin', qty: 1 }] }, { weight: 1, name: '三十枚籌碼', chips: 30 }] },
   ],
-  maze_rule: [{ id: 'default', brackets: { rookie: { deck: 'dk_maze_rent', kit: ['cs_maze_kit'] }, open: { kit: ['cs_maze_kit'] } }, chest_table: 'mz_chest', prize_table: 'mz_prize' }],
+  // 用 engine/data 的 default 為底，只換兩組的比賽版（新手組的館方甲板與構裝、公開組的構裝）與兩張表
+  maze_rule: (() => {
+    const base = coreRow('maze_rule') as { brackets?: Record<string, Rec> }
+    const br = base.brackets ?? {}
+    return [patchCore('maze_rule', 'default', {
+      brackets: { ...br, rookie: { ...(br.rookie ?? {}), deck: 'dk_maze_rent', kit: ['cs_maze_kit'] }, open: { ...(br.open ?? {}), kit: ['cs_maze_kit'] } },
+      chest_table: 'mz_chest', prize_table: 'mz_prize',
+    })]
+  })(),
 }
 
 const item: Rec[] = [
