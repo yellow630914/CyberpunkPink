@@ -7,7 +7,9 @@ export default defineConfig({
   base: './',
   plugins: [vue()],
   resolve: { alias: { '@engine': fileURLToPath(new URL('../engine', import.meta.url)) } },
-  server: { fs: { allow: ['..'] } },
+  // 開發伺服器固定 5317（使用者 2026-12-04：預設的 5173 跟 Elondia 撞）；strictPort：被佔用就直接報錯，不默默換埠。
+  server: { port: 5317, strictPort: true, fs: { allow: ['..'] } },
+  preview: { port: 5318, strictPort: true },
   build: { outDir: 'dist', chunkSizeWarningLimit: 800 },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], exclude: ['**/node_modules/**', 'tests/pending/**'] },
 })
