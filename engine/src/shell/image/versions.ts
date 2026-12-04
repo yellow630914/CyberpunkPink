@@ -89,6 +89,62 @@ export function requestOf(meta: ImageVersionMeta): ImageRequest {
   }
 }
 
+/** 只改一版的 meta（換目前的那一版）：存放有 setMeta 就用它，沒有就 get 再 put。 */
+export async function updateMeta(store: ImageStore, meta: ImageVersionMeta): Promise<void> {
+  if (store.setMeta) return store.setMeta(meta.version, meta)
+  const got = await store.get(meta.version)
+  if (got) await store.put(meta.version, got.data, meta)
+}
+
+/**
+ * 存一版（佇列完成、上傳）：版本的鍵 `<key>~<毫秒>`（同一毫秒已經有就往後推）；這一張原本沒有目前的版本、或 current 是 true，就設成目前；
+ * 之後修剪這一張的版本（pruneVersions）與總量（planStorage）。回存好的 meta、刪掉的版本、刪完是否還超過總量。
+ */
+export async function addVersion(
+  store: ImageStore,
+  o: { key: string; data: unknown; meta: Omit<ImageVersionMeta, 'key' | 'version' | 'current' | 'time'>; time: number; current?: boolean; maxVersions: number; capBytes: number },
+): Promise<{ meta: ImageVersionMeta; removed: string[]; over: boolean }> {
+  const existing = await store.list(`${o.key}~`)
+  let t = o.time
+  let version = versionKey(o.key, t)
+  while (existing.some((m) => m.version === version)) version = versionKey(o.key, ++t)
+  const makeCurrent = !existing.some((m) => m.current) || o.current === true
+  const updated = existing.map((m) => (makeCurrent && m.current ? { ...m, current: false } : m))
+  for (const m of updated) if (makeCurrent && existing.find((x) => x.version === m.version)!.current) await updateMeta(store, m)
+  const meta: ImageVersionMeta = { ...o.meta, key: o.key, version, current: makeCurrent, time: t }
+  await store.put(version, o.data, meta)
+  const removed = pruneVersions([...updated, meta], o.maxVersions)
+  for (const v of removed) await store.remove(v)
+  const plan = planStorage(await store.list(''), o.capBytes)
+  for (const v of plan.remove) await store.remove(v)
+  return { meta, removed: [...removed, ...plan.remove], over: plan.over }
+}
+
+/** 換目前的那一版：回 false 是那一版不在。 */
+export async function setCurrentVersion(store: ImageStore, key: string, version: string): Promise<boolean> {
+  const list = await store.list(`${key}~`)
+  if (!list.some((m) => m.version === version)) return false
+  for (const m of list) {
+    const want = m.version === version
+    if (m.current !== want) await updateMeta(store, { ...m, current: want })
+  }
+  return true
+}
+
+/** 刪一版：刪的是目前的那一版時，剩下最新的那一版變成目前。回 false 是那一版不在。 */
+export async function removeVersion(store: ImageStore, key: string, version: string): Promise<boolean> {
+  const list = await store.list(`${key}~`)
+  const target = list.find((m) => m.version === version)
+  if (!target) return false
+  await store.remove(version)
+  if (target.current) {
+    const rest = list.filter((m) => m.version !== version).sort(byTime)
+    const next = rest[rest.length - 1]
+    if (next) await updateMeta(store, { ...next, current: true })
+  }
+  return true
+}
+
 /** 記憶體裡的存放（測試與沒有注入時用；關掉頁面就沒了）。 */
 export class MemoryImageStore implements ImageStore {
   private items = new Map<string, { data: unknown; meta: ImageVersionMeta }>()

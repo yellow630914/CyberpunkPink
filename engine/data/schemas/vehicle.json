@@ -8,7 +8,7 @@
       "type": "string", "pattern": "^vh_[a-z0-9_.:-]{0,77}$", "description": "id：前綴 vh_，後面是小寫英文、數字與底線",
       "x-cpp": { "label": "id", "help": "前綴 vh_，例：vh_yozakura_2。", "order": 0 }
     },
-    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "order": 1 } },
+    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "widget": "text", "order": 1 } },
     "class": {
       "type": "string", "enum": ["motorcycle", "car", "hover"],
       "x-cpp": { "label": "類", "labels": { "motorcycle": "機車", "car": "汽車", "hover": "浮空車" }, "help": "決定能不能載機甲的預設、哪些區開不進去、裝得上哪些改裝。", "order": 2 }

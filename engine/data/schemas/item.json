@@ -8,7 +8,7 @@
       "type": "string", "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$", "description": "id：小寫英文、數字與底線",
       "x-cpp": { "label": "id", "help": "慣例是前綴 it_，例：it_medgel_1。", "order": 0 }
     },
-    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "order": 1 } },
+    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "widget": "text", "order": 1 } },
     "desc": { "$ref": "cpp:text", "x-cpp": { "label": "說明", "help": "完整的句子。", "widget": "longtext", "order": 2 } },
     "category": {
       "type": "string",

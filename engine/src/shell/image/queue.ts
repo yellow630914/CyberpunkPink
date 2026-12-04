@@ -17,8 +17,8 @@ import { findReport, reportStamp } from './report'
 import type { ImageSettings } from './settings'
 import { subjectId } from './subject'
 import type { StoryboardImage } from './tasks'
-import type { ImageCaps, ImageFrom, ImageRating, ImageRequest, ImageResult, ImageStore, ImageVersionMeta } from './types'
-import { parseImageKey, planStorage, pruneVersions, runOf, versionKey } from './versions'
+import type { ImageCaps, ImageFrom, ImageRating, ImageRequest, ImageResult, ImageStore } from './types'
+import { addVersion, parseImageKey, runOf } from './versions'
 
 export const IMAGE_JOB_KINDS = ['portrait', 'scenes', 'scene', 'tweak', 'studio'] as const
 export type ImageJobKind = (typeof IMAGE_JOB_KINDS)[number]
@@ -685,27 +685,19 @@ export class ImageQueue {
 
   /** 存一版：這一張原本沒有目前的版本、或工作指定設成目前，就設成目前；修剪版本與總量。 */
   private async finish(job: ImageJob, result: ImageResult): Promise<void> {
-    const store = this.host.store, settings = this.host.settings(), key = job.key!, req = job.request!
-    const existing = await store.list(`${key}~`)
-    let t = this.host.now()
-    let version = versionKey(key, t)
-    while (existing.some((m) => m.version === version)) version = versionKey(key, ++t)
-    const makeCurrent = !existing.some((m) => m.current) || job.current === true
-    const updated = existing.map((m) => (makeCurrent && m.current ? { ...m, current: false } : m))
-    for (const m of updated) if (m.current !== existing.find((x) => x.version === m.version)!.current) await setMeta(store, m)
-    const meta: ImageVersionMeta = {
-      key, version, subject: subjectOfKey(job), current: makeCurrent, from: job.edited ? 'studio' : job.from,
-      source: job.source ?? '', ...(job.model ? { model: job.model } : {}), positive: req.positive, ...(req.negative !== undefined ? { negative: req.negative } : {}),
-      params: { ...req.params }, ...(result.seed !== undefined ? { seed: result.seed } : {}), adult: req.adult, rating: job.rating ?? (req.adult ? 'explicit' : 'general'),
-      ...(job.base ? { parent: job.base } : {}), ...(job.note ? { note: job.note } : {}),
-      time: t, bytes: result.bytes, w: result.w, h: result.h, mime: result.mime, ...(job.sheet ? { sheet: job.sheet } : {}),
-    }
-    await store.put(version, result.data, meta)
-    job.version = version
-    for (const v of pruneVersions([...updated, meta], settings.maxVersions)) await store.remove(v)
-    const plan = planStorage(await store.list(''), settings.storageMB * MB)
-    for (const v of plan.remove) await store.remove(v)
-    this.storageOver = plan.over
+    const settings = this.host.settings(), req = job.request!
+    const saved = await addVersion(this.host.store, {
+      key: job.key!, data: result.data, time: this.host.now(), current: job.current === true, maxVersions: settings.maxVersions, capBytes: settings.storageMB * MB,
+      meta: {
+        subject: subjectOfKey(job), from: job.edited ? 'studio' : job.from,
+        source: job.source ?? '', ...(job.model ? { model: job.model } : {}), positive: req.positive, ...(req.negative !== undefined ? { negative: req.negative } : {}),
+        params: { ...req.params }, ...(result.seed !== undefined ? { seed: result.seed } : {}), adult: req.adult, rating: job.rating ?? (req.adult ? 'explicit' : 'general'),
+        ...(job.base ? { parent: job.base } : {}), ...(job.note ? { note: job.note } : {}),
+        bytes: result.bytes, w: result.w, h: result.h, mime: result.mime, ...(job.sheet ? { sheet: job.sheet } : {}),
+      },
+    })
+    job.version = saved.meta.version
+    this.storageOver = saved.over
   }
 
   /** scenes 跑完分鏡：展開成幾張 scene，接在它後面；它自己完成。 */
@@ -718,12 +710,6 @@ export class ImageQueue {
     job.progress = 1
     this.set(job, 'done')
   }
-}
-
-async function setMeta(store: ImageStore, meta: ImageVersionMeta): Promise<void> {
-  if (store.setMeta) return store.setMeta(meta.version, meta)
-  const got = await store.get(meta.version)
-  if (got) await store.put(meta.version, got.data, meta)
 }
 
 /** 快照裡的一張工作：形狀不對的丟掉（介面存的東西可能被改過）。 */

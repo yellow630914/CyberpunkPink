@@ -62,7 +62,7 @@
         { "type": "string", "pattern": "^(ai|rogue|tendency):.+$", "description": "流竄 AI 與傾向題材：ai:<自稱>、rogue:<自稱>、tendency:<標籤>", "x-cpp": { "label": "流竄 AI 與傾向題材" } }
       ]
     },
-    "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "x-cpp": { "label": "標籤" } },
+    "tags": { "type": "array", "items": { "$ref": "#/$defs/tag" }, "x-cpp": { "label": "標籤", "widget": "tags" } },
     "requires": { "$ref": "cpp:requires", "x-cpp": { "label": "條件", "dialect": "story", "help": "鍵值物件（DATA 14.5）：flags、flags_none、flags_any、counters、counters_any、rep、affinity、favor、hostility、tendency、weekday、hours、allies、roster……，其餘的鍵是條件種類。" } },
     "effects": { "$ref": "cpp:effects", "x-cpp": { "label": "效果", "dialect": "event", "help": "[\"種類\", 參數…] 或 { kind, … }（DATA 14.6）。" } },
     "feed": {
@@ -260,7 +260,7 @@
     "option": {
       "type": "object",
       "properties": {
-        "label": { "$ref": "cpp:text", "x-cpp": { "label": "選項的文字", "help": "在這一點裡不能重複（日誌與存檔用它記選了哪一個）。", "order": 0 } },
+        "label": { "$ref": "cpp:text", "x-cpp": { "label": "選項的文字", "widget": "text", "help": "在這一點裡不能重複（日誌與存檔用它記選了哪一個）。", "order": 0 } },
         "text": { "$ref": "cpp:text", "x-cpp": { "label": "一句話", "order": 1 } },
         "requires": { "$ref": "#/$defs/requires", "x-cpp": { "order": 2 } },
         "allies": { "$ref": "#/$defs/allies", "x-cpp": { "order": 3 } },
@@ -334,7 +334,7 @@
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/nodeId", "x-cpp": { "label": "id", "help": "線內唯一。", "order": 0 } },
-        "title": { "$ref": "cpp:text", "x-cpp": { "label": "標題", "help": "日誌上的名字。", "order": 1 } },
+        "title": { "$ref": "cpp:text", "x-cpp": { "label": "標題", "help": "日誌上的名字。", "widget": "text", "order": 1 } },
         "kind": {
           "type": "string", "enum": ["story", "check", "choice", "combat", "netfight", "opinion", "commission"],
           "x-cpp": {

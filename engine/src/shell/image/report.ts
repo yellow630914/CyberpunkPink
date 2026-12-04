@@ -24,14 +24,17 @@ export interface CastEntry {
   role: 'player' | 'party' | 'target' | 'actor'
 }
 
-/** 正文分段：narration.text 照換行分（空行與只有空白的行略過）；沒有正文時是空的。 */
+const splitLines = (text: string): string[] => text.split(/\n+/).map((s) => s.trim()).filter((s) => s !== '')
+
+/** 正文分段：narration.text 照換行分（空行與只有空白的行略過）；沒有正文時用摘要當一段（手動插圖：AI 關著的戰報）。 */
 export function reportParagraphs(r: Report): string[] {
-  const text = r.narration?.text ?? ''
-  return text.split(/\n+/).map((s) => s.trim()).filter((s) => s !== '')
+  const text = splitLines(r.narration?.text ?? '')
+  if (text.length) return text
+  return splitLines(r.outcome.summary ?? '')
 }
 
 /** 這份報告有沒有正文（自動插圖只看有正文的報告）。 */
-export const hasProse = (r: Report): boolean => reportParagraphs(r).length > 0
+export const hasProse = (r: Report): boolean => splitLines(r.narration?.text ?? '').length > 0
 
 /** 候選人物：主角、報告的隊伍、行動的對象、做事的人（不重複；主角排第一）。 */
 export function reportCast(state: GameState, r: Report): CastEntry[] {
@@ -57,7 +60,7 @@ export const ratingRank = (r: ImageRating): number => IMAGE_RATINGS.indexOf(r)
 /** 自動插圖一次幾張：1～4，或照正文長度（每 600 字一張，最多 4）。 */
 export function autoCount(settings: ImageSettings, r: Report): number {
   if (settings.auto.count !== 'length') return Math.max(1, Math.min(AUTO_SCENES_MAX, settings.auto.count))
-  const len = reportParagraphs(r).join('').length
+  const len = splitLines(r.narration?.text ?? '').join('').length
   return Math.max(1, Math.min(AUTO_SCENES_MAX, Math.ceil(len / CHARS_PER_SCENE)))
 }
 
