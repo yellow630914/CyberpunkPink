@@ -12,7 +12,7 @@ export const CLIFFHANGER_SLOT = 'defeat_cliffhanger'
 
 export function registerDefeatAi(k: Kernel): void {
   k.texts.define(reportProse({
-    id: CLIFFHANGER_SLOT, owner: OWNER, mode: 'defeat_cliffhanger', max: 600,
+    id: CLIFFHANGER_SLOT, owner: OWNER, name: '戰敗的開頭', mode: 'defeat_cliffhanger', max: 600,
     describe: '戰敗的前半：照模板的開頭寫到對方動手之前，停在那裡。',
     context: (_state, report) => (report.action === 'defeat.pending' ? { 開頭: report.outcome.summary } : null),
   }))

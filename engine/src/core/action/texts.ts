@@ -244,6 +244,8 @@ export function proseLimitsOk(limits: Record<string, TextLimit>): boolean {
 
 /** 寫一份報告的正文的散文槽（reportProse）。 */
 export interface ReportProseSpec {
+  /** 畫面上的中文名字（不變式 1478） */
+  name?: string
   id: string
   owner: string
   /** 這一格寫什麼（AI 工坊的說明；散文槽的規則照寫正文） */
@@ -266,7 +268,7 @@ export interface ReportProseSpec {
 export function reportProse(spec: ReportProseSpec): TextSlotDef {
   const find = (s: GameState, ref: string): Report | undefined => s.reports.find((r) => r.id === ref && !r.retracted)
   return {
-    id: spec.id, owner: spec.owner, describe: spec.describe, narrate: { mode: spec.mode }, limits: { text: { max: spec.max } },
+    id: spec.id, owner: spec.owner, ...(spec.name ? { name: spec.name } : {}), describe: spec.describe, narrate: { mode: spec.mode }, limits: { text: { max: spec.max } },
     input: (s, ref) => {
       const r = find(s, ref)
       const context = r ? spec.context(s, r) : null

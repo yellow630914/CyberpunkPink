@@ -7,10 +7,10 @@ import type { BargainView } from './bargain'
 import { bargainView, temperOf } from './bargain'
 import { blackAccess, blackVisible } from './black'
 import type { BlackAccess } from './black'
-import { buyBlock, favorPayBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
+import { buyBlock, dealBlock, favorPayBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
 import { longBlock } from './bargain'
 import {
-  PAYS, categoryName, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
+  PAYS, categoryName, dealPrice, dealsToday, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
   tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
 
@@ -67,6 +67,22 @@ export interface SellRow {
   block: string | null
 }
 
+/** 今天的一筆優惠（M7-ai-wiring-c；只往上加，不在 shelf 裡）。 */
+export interface DealView {
+  item: string
+  name: string
+  /** 折扣（%，0～20）、標題與店主口吻的一句話 */
+  off: number
+  title: string
+  line: string
+  /** 優惠價（一般買價 ×（100 − off）÷ 100 四捨五入，至少 1；買的時候購物車的列寫 deal: true） */
+  price: number
+  /** 還剩幾個：沒賣是 1，賣掉了是 0 */
+  left: number
+  /** 買不了的原因（一句話）；能買是 null */
+  block: string | null
+}
+
 export interface ShopView {
   shop: { id: string; name: string; type: string; typeName: string; district: string; districtName: string }
   /** 店主與親密度；沒有指定店主是 null */
@@ -96,6 +112,8 @@ export interface ShopView {
   discount: { favor: number; keeper: number; total: number }
   markup: number
   shelf: ShelfRow[]
+  /** 今天的優惠（AI 填的；沒有是空陣列；M7-ai-wiring-c） */
+  deals: DealView[]
   sell: SellRow[]
 }
 
@@ -132,6 +150,14 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
       tradeCategory: tradeCategoryOf(k, it), tradeCategoryName: categoryName(k, tradeCategoryOf(k, it)), cargo: isCargo(it),
       ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
     })
+  }
+
+  const deals: DealView[] = []
+  for (const row of dealsToday(state, entry.id)) {
+    const it = itemOf(k, row.item)
+    const price = dealPrice(k, state, entry, row.item)
+    if (!priced(it) || price === null) continue
+    deals.push({ item: row.item, name: it.name, off: row.off, title: row.title, line: row.line, price, left: row.sold ? 0 : 1, block: dealBlock(k, state, entry, row.item, 1) })
   }
 
   const sell: SellRow[] = []
@@ -174,7 +200,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     closed,
     discount: { favor: discount.favor, keeper: discount.keeper, total: discount.total },
     markup: hostilityMarkup(rules, hostility),
-    shelf, sell,
+    shelf, deals, sell,
   }
 }
 

@@ -4,7 +4,7 @@
 // 骰面：本檔的擲骰都是「存檔種子＋用途」的雜湊，不動游標；要一定中就把規則調成 100%，要一定不中調成 0。
 
 import { describe, expect, it } from 'vitest'
-import type { Actor, ContentPack, Feature, GameState, ReportDraft } from '../../src'
+import type { Actor, ContentPack, Feature, ReportDraft } from '../../src'
 import { gridHere, standCells, toMinutes } from '../../src'
 import { billsFeature } from '../../src/features/bills'
 import { characterFeature } from '../../src/features/character'

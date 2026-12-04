@@ -53,7 +53,7 @@ const stageNames = (job: Pick<Job, 'commission'>): string => job.commission.stag
 export function registerFixerAi(k: Kernel): void {
   // ---- 中間人的開場 ----
   k.texts.define(reportProse({
-    id: PITCH_SLOT, owner: OWNER, mode: 'pitch', max: 400,
+    id: PITCH_SLOT, owner: OWNER, name: '委託的開場', mode: 'pitch', max: 400,
     describe: '中間人的開場：用中間人的口吻把這件委託交給主角。委託的內容照「委託」「簡報」寫，不加新的條件與數字。',
     context: (state, report) => {
       if (report.action !== 'fixer.accept') return null

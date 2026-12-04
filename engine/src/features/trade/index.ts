@@ -10,7 +10,8 @@
 // 貨架上可以固定放成品（shop.fixed_products：設計圖加它的原廠組合，標價是核心的 productPrice），買到的那一疊帶完整的 ProductData 與自己的 uid（pr<流水號>）。
 // M7-economy-gaps 接上：黑市（shop_type.black：進出要街頭信譽與後台勢力好感、請中間人帶路 escortDraft、看得到的貨看信譽、每天 ±30% 浮動 black_swing、收贓 fence；black.ts、model.ts）、
 // 洗錢（launderDraft；trade_rule.launder 的據點）、長期折扣（negotiateLong；discountOf 多 long）、月台市集（shop_type.platform：付人情 Cart.pay: 'favor' 與 Cart.favors、現金晶片 ×1.5 的 platform 一步、不收帳戶與東西）。
-// 這個功能不做：AI 的當日優惠（別人在接）、二手與同人與鑑定、服務（3.4）、以物易物（使用者取消）、黑市的後門與追蹤器、挑毛病（M2 沒有二手件）、殺價的出價、區域狀態之外的稽查事件。
+// M7-ai-wiring-c 接上：AI 的今天優惠（deals.ts：填表 flavor_shop，候選的挑貨、打折、一句話；ShopView.deals、dealPrice、購物車的 deal: true）。
+// 這個功能不做：二手與同人與鑑定、服務（3.4）、以物易物（使用者取消）、黑市的後門與追蹤器、挑毛病（M2 沒有二手件）、殺價的出價、區域狀態之外的稽查事件。
 //
 // 接上核心的地方：
 //   內容  shop_type、shop、trade_rule（id: default，蓋掉內建的數字；格式見 model.ts）；多讀的欄位：item.price、item.trade_category、item.cargo、item.no_sell、district.market；
@@ -27,6 +28,7 @@
 import type { ContentEntry, Feature, GridUse, Kernel } from '../../core'
 import { ContentError, isRecord } from '../../core'
 import { registerBargainEffect, registerBargainKind } from './bargain'
+import { registerDeals } from './deals'
 import { shopBlock } from './checkout'
 import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import { OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
@@ -39,15 +41,16 @@ export {
 } from './black'
 export type { BlackAccess, LaunderOpts, LaunderRow } from './black'
 export type { BargainInput, BargainMethod, BargainOption, BargainOutcome, BargainView, RouteRow, RoutesHint } from './bargain'
-export { buyBlock, checkout, favorPayBlock, payBlock, planCheckout, refuseReason, sellBlock, sellPrices, shopBlock } from './checkout'
+export { DEALS_FORM, DEALS_MAX, DEAL_CANDIDATES, DEAL_OFF_MAX, dealCandidates } from './deals'
+export { buyBlock, checkout, dealBlock, favorPayBlock, payBlock, planCheckout, refuseReason, sellBlock, sellPrices, shopBlock } from './checkout'
 export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
-  DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, decayMult, discountOf, favorDiscount,
+  DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, dealPrice, dealsToday, decayMult, discountOf, favorDiscount,
   fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
-export type { BargainRec, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
+export type { BargainRec, DealRow, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { sellHere, shopView } from './view'
-export type { SellHere, SellRow, ShelfRow, ShopView } from './view'
+export type { DealView, SellHere, SellRow, ShelfRow, ShopView } from './view'
 
 export { shopsAt } from './model'
 
@@ -74,6 +77,9 @@ export const tradeFeature: Feature = {
 
     // ---- 殺價的結果（效果 bargain；行動種類 bargain 在 ready 照資料註冊）----
     registerBargainEffect(k)
+
+    // ---- 今天的優惠（AI 的填表 flavor_shop；M7-ai-wiring-c）----
+    registerDeals(k)
   },
 
   ready(k: Kernel) {

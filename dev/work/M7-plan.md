@@ -663,6 +663,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：B10 M7-economy-gaps 完成：店面下游、帶夥伴顧店、shop_trouble 五件事件、生體件不進箱子、以機代酬、拍賣多次出價、黑市、洗錢（順修週數負值讓上限失效的 bug）、長期折扣、月台市；不變式 1660～1679；64 個測試。待決 9.13 AV～AY。
 - 2026-12-04：B3 M7-ai-wiring 核心完成（ADR 0027）：填表、散文槽、續寫與重寫、算關係一般鏈、新的人改成程式一步、注入配方；不變式 1603～1622（核心）＋1623～1636（細單驗收，在 pending）；細單 a、b、c、data。待決 9.14 BA～BL。
 - 2026-12-04：細單 M7-ai-wiring-a 完成：event_open、defeat_cliffhanger、commission_pitch／commission_gen、`Job.stage_lines`（不變式 1623～1627 搬出 pending）。總指揮另修 smoke/m2-world 紅燈：testkit 的 pruneUnknownFactions 補濾 bodywork_rule（假世界沒有蜜糖會）。
+- 2026-12-04：B8 M7-npc-gaps 完成：主動上門、帳房、看門的、耳目、機娘被駭與換韌體、路人、活動小字、NPC 走動；不變式 1680～1692；39 個測試。總指揮另修：散文槽的中文名字（reportProse 帶 name）、netrun 放行清單測試（核心給每種活動放行 form.fill）、不變式 1637～1639、1654～1659 補保留列。待決 9.15 BM～BP。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -926,3 +927,16 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - BL. NPC 近況（npc_news）的成人版先不接，之後跟成人內容一起做。建議：先不接。
 
 接下來：細單 a、c 現在可派；b 等 B8 提交；data 最後。畫面要接的六項（委託簡報、進店的填表、「請他幫一個大忙」、事件與戰敗正文、續寫與重寫按鈕、NPC 細節與近況）併進 B12。
+
+### 9.15 等使用者：NPC 與家園人手（B8 M7-npc-gaps 回報，2026-12-04；照建議先做，不卡開工）
+
+前因：B8 補了 NPC 主動上門、家園人手的後果（帳房從保險箱墊付、看門的帶勢力好感、耳目把行蹤漏給勢力、機娘被駭）、街上的無名路人與活動小字、NPC 在格子上走動。
+
+- BM. NPC 在時段內慢慢走動：NPC_SYSTEM 原本是「時段換了整批換位置，平常不動」（ADR 0023 刻意讓人不動，互動才穩定）。(a) 打開，每 30 分鐘走一步、範圍 2（現在資料這樣出貨；風險是互動到一半人走掉）／(b) 預設關，留給世界作者開／(c) 打開但放慢（60 分鐘、範圍 1）。代理建議：(c)，試玩再調。
+- BN. 街上預設就有無名路人（不能互動、只是背景，名字和小字是示意）：(a) 預設有（現在）／(b) 預設沒有，世界作者決定。建議：(a)，正式內容再換字。
+- BO. 耳目把你的行蹤漏出去要不要給玩家線索：現在完全不告訴（被盯上的勢力上門機率 ×2，事件內容可以寫出「對方知道你在哪」）。(a) 維持／(b) 週報加一句模糊提示。建議：(a)。
+- BP. 帳房墊付：(a) 只補帳戶不夠的缺口（現在；不會讓現金莫名消失）／(b) 每週固定從保險箱付全額。建議：(a)。
+
+其他暫定：主動上門 30%、親密度 50 以上；機娘被駭每週 5%；換同人韌體 800；看門的每週好感 +2。
+轉給 B12（介面）：附近的人的 `doing` 小字、路人折疊列；家務的換韌體入口；雇看門的要選勢力。耳目旗標不顯示。
+轉給細單 b／B3 後續：主動上門的拍子 `home.dropin` 可宣告散文槽；路人升格成有名字的人（flavor_roster）要另外設計。

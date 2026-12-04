@@ -12,7 +12,7 @@ export const EVENT_OPEN_SLOT = 'event_open'
 
 export function registerDirectorAi(k: Kernel): void {
   k.texts.define(reportProse({
-    id: EVENT_OPEN_SLOT, owner: OWNER, mode: 'event_open', max: 600,
+    id: EVENT_OPEN_SLOT, owner: OWNER, name: '事件的開頭', mode: 'event_open', max: 600,
     describe: '事件的開頭：把模板寫的開頭寫成一段，停在選項之前，不替主角選。',
     context: (state, report) => {
       if (report.action !== 'event.open') return null

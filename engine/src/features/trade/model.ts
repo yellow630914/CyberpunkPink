@@ -21,6 +21,7 @@
 //   passes   { [商店 id]: day }：黑市請中間人帶路進去一次，day 那天有效（M7-economy-gaps；TRADE 6.2）
 //   long     { [商店 id]: { pct, day } }：長期折扣（談成的幾成，取大的；永久）與最近一次談的那一天（每間店每天談一次；TRADE 第 5 節）
 //   laundered { [洗錢據點 id]: { week, amount } }：這一週洗了多少（換週歸零；TRADE 7）
+//   deals    { [商店 id]: { day, rows: [{ item, off, title, line, sold }] } }：今天的優惠（M7-ai-wiring-c；AI 的 flavor_shop 填，只往上加：每筆另外 1 個，不動架上的貨；跨日清掉）
 // M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
@@ -465,6 +466,14 @@ export interface LaunderRec {
   week: number
   amount: number
 }
+/** 今天的一筆優惠：哪一樣貨、折幾 %（0～20）、標題、一句話、賣掉了沒有（每筆 1 個）。 */
+export interface DealRow {
+  item: string
+  off: number
+  title: string
+  line: string
+  sold: boolean
+}
 export interface TradeState {
   shops: Record<string, ShopDay>
   intake: Record<string, Record<string, Intake>>
@@ -473,11 +482,12 @@ export interface TradeState {
   passes: Record<string, number>
   long: Record<string, LongRec>
   laundered: Record<string, LaunderRec>
+  deals: Record<string, { day: number; rows: DealRow[] }>
 }
 
 const DEGREES_ALL: readonly string[] = ['critical', 'success', 'fail', 'fumble']
 
-export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {}, passes: {}, long: {}, laundered: {} })
+export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {}, passes: {}, long: {}, laundered: {}, deals: {} })
 
 export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
   const raw = state.ext[EXT]
@@ -510,6 +520,19 @@ export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
   if (isRecord(raw.passes)) for (const [id, d] of Object.entries(raw.passes)) if (int(d, 0)) out.passes[id] = d
   if (isRecord(raw.long)) for (const [id, v] of Object.entries(raw.long)) if (isRecord(v) && num(v.pct, 0, 1) && int(v.day, 0)) out.long[id] = { pct: v.pct, day: v.day }
   if (isRecord(raw.laundered)) for (const [id, v] of Object.entries(raw.laundered)) if (isRecord(v) && Number.isSafeInteger(v.week) && int(v.amount, 0)) out.laundered[id] = { week: v.week as number, amount: v.amount as number }
+  if (isRecord(raw.deals)) {
+    for (const [id, v] of Object.entries(raw.deals)) {
+      if (!isRecord(v) || !int(v.day, 0) || !Array.isArray(v.rows)) continue
+      const rows: DealRow[] = []
+      for (const r of v.rows) {
+        // 格式不對的那一筆丟掉
+        if (isRecord(r) && typeof r.item === 'string' && r.item !== '' && int(r.off, 0) && (r.off as number) <= 20 && typeof r.title === 'string' && typeof r.line === 'string' && typeof r.sold === 'boolean') {
+          rows.push({ item: r.item, off: r.off as number, title: r.title, line: r.line, sold: r.sold })
+        }
+      }
+      if (rows.length > 0) out.deals[id] = { day: v.day as number, rows }
+    }
+  }
   return out
 }
 
@@ -529,7 +552,9 @@ export function tradeChange(state: Pick<GameState, 'time'>, trade: TradeState, r
   const bargains = Object.fromEntries(Object.entries(trade.bargains).filter(([, v]) => v.day >= today))
   const closed = Object.fromEntries(Object.entries(trade.closed).filter(([, d]) => d >= today))
   const passes = Object.fromEntries(Object.entries(trade.passes).filter(([, d]) => d >= today))
+  const deals = Object.fromEntries(Object.entries(trade.deals).filter(([, v]) => v.day === today && v.rows.length > 0))
   if (Object.keys(passes).length > 0) value.passes = passes
+  if (Object.keys(deals).length > 0) value.deals = deals
   if (Object.keys(trade.long).length > 0) value.long = trade.long
   if (Object.keys(trade.laundered).length > 0) value.laundered = trade.laundered
   if (Object.keys(shops).length > 0) value.shops = shops
@@ -543,6 +568,26 @@ export function tradeChange(state: Pick<GameState, 'time'>, trade: TradeState, r
 export function soldToday(state: GameState, shop: string): Record<string, number> {
   const d = tradeOf(state).shops[shop]
   return d && d.day === state.time.day ? d.sold : {}
+}
+
+/** 今天這間店的優惠（M7-ai-wiring-c）：不是今天的紀錄當作沒有。 */
+export function dealsToday(state: GameState, shop: string): DealRow[] {
+  const d = tradeOf(state).deals[shop]
+  return d && d.day === state.time.day ? d.rows : []
+}
+
+/**
+ * 今天這間店這一樣貨的優惠價：一般買價（好感、殺價、區、行情都已經在裡面）×（100 − 折扣）÷ 100 四捨五入，至少 1。
+ * 今天沒有這一筆、這樣東西沒有定價是 null；賣掉了也回價錢（賣沒賣掉另外看 dealsToday）。pay 沒給是不加現金晶片那一步的價（月台市的人情價）。
+ * 畫面（shopView）與結帳都用它，算法只寫在這裡。
+ */
+export function dealPrice(k: Kernel, state: GameState, shop: string | ShopEntry, item: string, pay?: Pay | 'favor'): number | null {
+  const entry = shopEntry(k, shop)
+  if (!entry) return null
+  const row = dealsToday(state, entry.id).find((r) => r.item === item)
+  if (!row || !priced(itemOf(k, item)) || !shopTypeOf(k, entry)) return null
+  const normal = quote(k, state, entry, item, 'buy', pay ? { pay } : {}).price
+  return Math.max(1, Math.round((normal * (100 - row.off)) / 100))
 }
 
 // ---- 今天的清單 ----

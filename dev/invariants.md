@@ -2194,6 +2194,12 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1651 | **淹水：區域狀態與純函式**：`flood.state`：那種區域狀態在這一區進行中就是淹水，過期就不是，別區的同一種狀態不算；`floodBlock`、`floodedFloors`、`floodActive` 是純函式；沒有 `flood` 資料的區 `areaView.flood` 是 `null`；事件的 `move { area, floor }` 不擋（漲潮時直接到淹水的那一層） | SITES 第 11 節；DOWNTIME 6.2；工單 M7-world-gaps | `tests/features/M7-world-gaps.test.ts`「淹水與漲潮 flood」後三條（`1651 …`） |
 | 1652 | **新欄位的格式與載入檢查**：`hazard`（至少寫感載或檢定其中一樣、`fail` 要和 `resist` 一起、不認得的鍵與範圍外的數字都擋）、`alarm_minutes`（1～1440）、`reinforce`；`area` 的 `rotate`（只和 week）、`gen`（只和 regen）、`refresh.state`（只和 state）、`refresh.days`（regen 選填）、`flood`（`tide` 或 `state` 至少一樣、tide 的數字合理）；載入之後查：`flood.floors` 是這張地圖的層且不含第 1 層、`rotate` 的圖查得到且合格、區域狀態查得到、regen 的樣板圖大小進得了生成器；內建的 `ar_chute` 過格式檢查 | DATA 14.4；SITES 第 11、15 節；工單 M7-world-gaps | `tests/features/M7-world-gaps.test.ts`「格式與載入檢查」（`1652 …`）；`tests/data/schemas.test.ts`、`tests/data/M6-data-rules.test.ts`（schema 與規則表同步） |
 | 1653 | **quest 的逐筆剔除**：quest 的 `ready` 錯誤每一條都帶「`quest/<線 id>：`」；玩家的包裡寫錯的一條線只剔除那一條、其他照收、載入報告列出原因（`excluded`，每句以 `quest/<id>：` 開頭）；內建的線被玩家的包整條覆寫而新版有錯時，排除之後回到內建的版本；內建的包有錯照舊整批擋下（`ContentError`） | DATA 14.12、15.3；ADR 0024 D10；工單 M7-world-gaps | `tests/features/M7-world-gaps.test.ts`「quest 的逐筆剔除核對」（`1653 …`）；`tests/core/M7-core-pack.test.ts`「逐筆剔除」 |
+| 1654 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
+| 1655 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
+| 1656 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
+| 1657 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
+| 1658 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
+| 1659 | （保留給 M7-world-gaps 的後續，還沒用） | — | — |
 
 ## M7-economy-gaps（推遲功能補接 第 B10 批：店面下游、帶夥伴顧店、shop_trouble 事件、生體件不進箱子、以機代酬、黑市拍賣多次出價、黑市進出與收贓、洗錢、長期折扣、月台市集；dev/work/M7-economy-gaps.md；DOWNTIME 4.1b、4.1c、7.7、7.11；CRAFTING 11、15.7；ITEMS 14.6；TRADE 4.4、5、6、7；EVENTS 4.6。細節多為暫定，見工單的「暫定」）
 
@@ -2273,12 +2279,15 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1625 | **委託的內容**（fixer 的讀表 `commission_gen`；分組 pr、大小 M；沒有 apply）：欄位 title ≤24、brief ≤300、stages 的列數＝階段數（name ≤16、line ≤60）；AI 關著回 `{ value: null, source: 'fallback' }`；請求帶 `<skeleton>`、`<fixer>`、`<template>`；接案帶 `gen` 只換標題、簡報、階段的名字與 `job.stage_lines`，其餘和不帶一樣；gen 過不了表照模板接、不丟錯 | AI_TASKS 3.17、4.3；PROMPTS 5.7；ADR 0027 第七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1625」 |
 | 1626 | **戰敗的前半段**（defeat 的散文槽 `defeat_cliffhanger`，最多 600 字）：`defeat.pending` 宣告；回來之後正文是 AI 寫的、結果那幾行不動；戰敗事件的 `event.open` 不宣告（setup 帶 `ai_open: false`）；AI 關著照樣宣告、不寫 | AI_TASKS 3.14；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1626」 |
 | 1627 | **資料種類 commission**（fixer）：手上進行中的委託一件一行、帶標題；沒有是空的 | PROMPTS 3.2；ADR 0027 第六節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1627」 |
-| 1628 | **新的人**（npcs 回答 `action.new_person`）：同一份報告多一個人（成年、npcs 查得到、已經認識）；結果多「認識了<名字>。」；宣告 `flavor_roster`；同一個存檔、同一句話生出同一個人；主角不在任何一區不回答；處理函式不改狀態 | AI_TASKS 3.1；ADR 0027 第五節 | `tests/pending/M7-ai-wiring-b.test.ts`（做完搬到 `tests/features/M7-ai-wiring-b.test.ts`）「不變式 1628」 |
+| 1628 | **新的人**（npcs 回答 `action.new_person`）：同一份報告多一個人（成年、npcs 查得到、已經認識）；結果多「認識了<名字>。」；宣告 `flavor_roster`；同一個存檔、同一句話生出同一個人；主角不在任何一區不回答；處理函式不改狀態 | AI_TASKS 3.1；ADR 0027 第五節 | `tests/pending/M7-ai-wiring-b.test.ts`（做完搬到 `features 資料夾的同名檔`）「不變式 1628」 |
 | 1629 | **生成的人的細節**（npcs 的填表 `flavor_roster`；on_demand、S；不動數字）：欄位外觀、性格、背景（≤120）、職業（≤30）、口癖（≤30，選填）、鉤子（≤60，選填）；寫進 `actor.ext.flavor`；第一次認識生成的人宣告；已經有細節、固定 NPC、查不到的人 input 是 null；AI 關著不寫、狀態和沒有這張表時一樣 | NPC_SYSTEM 4.8；PROMPTS 5.8；ADR 0027 第一節 | 同上「不變式 1629」 |
 | 1630 | **認識的人的近況**（npcs 的填表 `npc_news`；on_demand、S）：一欄 text ≤200；又見到而且有還沒寫過的近況才宣告；寫進 `actor.ext.npc_news = { text, upto }`；請求的 `<events>` 是程式擲的近況（原樣）；沒有新的近況 input 是 null | NPC_SYSTEM 第 9 節；PROMPTS 5.8 | 同上「不變式 1630」 |
 | 1631 | **談判的選項**（npcs 的讀表 `npc_act`，一輪；on_demand、M；沒有 apply）：態度 ≤60、2～5 個選項（做法 ≤40、基本功、DC 在參考值 ±3、成功從 agree／agree_owe、失敗從 refuse／refuse_cold 挑）；AI 關著回 3 個模板選項（自己過得了表）；請求帶 `<cast>`、`<goal>`（原樣）、`<outcomes>`、`<dice>`；`npc_ask_big` 帶合格的 deal 時 DC 用選項的、不合格照原本的；`dealInput` 帶 deal、選項的基本功與屬性；refuse_cold 親密度 −2、大失敗照原本的表；agree_owe 成功時 report.before 多旗標 `npc_owe:<人>`，不放進 tableEffects | AI_TASKS 3.16；NPC_SYSTEM 6.1；PROMPTS 5.8；ADR 0027 第七節 | 同上「不變式 1631」 |
 | 1632 | **npcs 的資料種類**：relations（照 who 的順序，認識的人一行、帶名字與親密度）、memories（和 who 有關、最近的在前、字原樣）、rel_tags（「id：名字」）；都是 npcs 登記的純函式 | PROMPTS 3.2；ADR 0027 第六節 | 同上「不變式 1632」 |
 | 1633 | **今天的優惠**（trade 的填表 `flavor_shop`；on_demand、S、`numbers: true`）：欄位 deals 1～3 列（item 從候選挑 1 個，候選 1～20 個；off 0～20；title ≤16；line ≤40）；AI 關著不發請求、沒有優惠；填完每一筆是候選裡的貨、價錢＝一般買價 ×（100 − off）÷ 100 四捨五入（至少 1）、還有 1 個；架上的貨不變；同一天不再問、隔天清掉；同一件貨兩筆 refine 不過；查不到的店 input 是 null | TRADE 第 10 節；PROMPTS 5.8；ADR 0027 第七節 | `tests/pending/M7-ai-wiring-c.test.ts`（做完搬到 `tests/features/M7-ai-wiring-c.test.ts`）「不變式 1633」 |
 | 1634 | **買優惠**（購物車那一列 `deal: true`）：照優惠的價錢扣錢、只能買 1 個；買過之後那一筆剩 0，再買擋下（原因一句話） | TRADE 第 10 節 | 同上「不變式 1634」 |
-| 1635 | **新任務與 pr_move 的預設資料**：commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 各有一個檔，role、framework 有字、只寫這個任務有的段落；全部功能的局裡每個註冊的任務都有檔；`intent:pr_move` 有檔；五個新任務各有樣本 | PROMPTS 5.7、5.8、13.4；ADR 0027 第一節 | `tests/pending/M7-ai-wiring-data.test.ts`（做完搬到 `tests/data/M7-ai-wiring-data.test.ts`）「不變式 1635」 |
+| 1635 | **新任務與 pr_move 的預設資料**：commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 各有一個檔，role、framework 有字、只寫這個任務有的段落；全部功能的局裡每個註冊的任務都有檔；`intent:pr_move` 有檔；五個新任務各有樣本 | PROMPTS 5.7、5.8、13.4；ADR 0027 第一節 | `tests/pending/M7-ai-wiring-data.test.ts`（做完搬到 `data 資料夾的同名檔`）「不變式 1635」 |
 | 1636 | **配方的預設與 relate 的 general**：relate 有 general 段落；judge、narrate、relate 與五個新任務的 recipe 經 `sanitizeRecipe` 一筆都沒少、必要的類別下限至少 1、選用的類別有列；全部功能的局裡，自由行動對著具名的 NPC，算關係的 `<data>` 有 `<rel_tags>`、判定的 `<data>` 有 `<actor>` | PROMPTS 3.2、5.4；ADR 0027 第六節 | 同上「不變式 1636」 |
+| 1637 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
+| 1638 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
+| 1639 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |

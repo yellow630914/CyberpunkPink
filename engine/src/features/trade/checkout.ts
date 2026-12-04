@@ -7,7 +7,7 @@ import type { BlueprintEntry, ProductData } from '../../core'
 import { blackBlock, blackVisible, hiddenReason } from './black'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, dealPrice, dealsToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -16,6 +16,8 @@ export interface CartLine {
   qty: number
   /** 賣帶實例資料的那一件（組裝的成品、零件）時指名是哪一件（背包裡 data.uid）；一般的東西不用寫，買的也不用 */
   uid?: string
+  /** 買今天的優惠（M7-ai-wiring-c）：true 就是買優惠那一筆（不查架上、只能 1 個、照優惠價）；只對買有意義 */
+  deal?: boolean
 }
 /** 付款方式：帳戶、現金晶片，或（只有月台市）人情。 */
 export type CartPay = Pay | 'favor'
@@ -119,6 +121,30 @@ export function buyBlock(k: Kernel, state: GameState, shop: string | ShopEntry, 
 }
 
 /**
+ * 買今天的優惠做不做得成（購物車那一列寫 deal: true；M7-ai-wiring-c）：不查架上的清單與件數，改查今天有沒有這一筆、賣掉了沒有、是不是 1 個；
+ * 其餘照一般的買（店開不開、看不看得到、登記類、付款方式）。null 是做得成，否則一句話的原因。
+ */
+export function dealBlock(k: Kernel, state: GameState, shop: string | ShopEntry, item: string, qty = 1, pay?: Pay): string | null {
+  const entry = shopEntry(k, shop)
+  if (!entry) return `沒有 ${String(shop)} 這間店。`
+  const type = shopTypeOf(k, entry)
+  if (!type) return `這間店的種類（${entry.type}）查不到。`
+  const shut = shopBlock(k, state, entry)
+  if (shut) return shut
+  const it = itemOf(k, item)
+  const name = it?.name ?? item
+  const row = dealsToday(state, entry.id).find((r) => r.item === item)
+  if (!it || !priced(it) || !row) return `今天這間店沒有「${name}」的優惠。`
+  if (row.sold) return `今天的優惠「${name}」已經賣掉了。`
+  if (qty !== 1) return `今天的優惠「${name}」只能買一個。`
+  if (!blackVisible(k, state, entry, it)) return hiddenReason(it.name)
+  const reg = registeredBlock(state, type, it, pay)
+  if (reg) return reg
+  if (pay) return payBlock(k, state, entry, pay)
+  return null
+}
+
+/**
  * 賣 qty 個這樣東西做不做得成（TRADE 3.3、第 2 節的「收」）。
  * 沒給 uid：賣沒有實例資料的那幾疊（扣掉身上穿著的）；給了 uid：賣背包裡 data.uid 是它的那一件（組裝的成品、零件），穿戴中的不能賣。
  */
@@ -170,8 +196,10 @@ export interface PricedLine {
   total: number
   /** 每一個的價錢（買的每個都一樣；賣的同一個貿易類別照順序遞減） */
   prices: number[]
-  /** 第一個的拆解 */
+  /** 第一個的拆解（買優惠的那一列是優惠前的一般買價的拆解，unit 才是優惠價） */
   quote: Quote
+  /** 買今天的優惠的那一列 */
+  deal?: true
 }
 
 export interface CheckoutPlan {
@@ -193,10 +221,13 @@ function merge(lines: CartLine[] | undefined, problems: string[], sell = false):
     if (!isRecord(l) || typeof l.item !== 'string' || !l.item) { problems.push('購物車裡有一列沒有寫是哪樣東西。'); continue }
     if (!Number.isSafeInteger(l.qty) || l.qty < 1) { problems.push(`${l.item} 的數量要是 1 以上的整數。`); continue }
     if (l.uid !== undefined && (typeof l.uid !== 'string' || !l.uid || !sell)) { problems.push(`${l.item} 的 uid 只有賣帶記號的那一件時才寫，要是非空的字串。`); continue }
-    const key = `${l.item}\u0000${l.uid ?? ''}`
+    if (l.deal !== undefined && (typeof l.deal !== 'boolean' || sell)) { problems.push(`${l.item} 的 deal 只有買的時候才寫，要是 true 或 false。`); continue }
+    const deal = l.deal === true
+    // 一般的買與買優惠是不同的兩列（同一樣貨可以一列一般、一列優惠）
+    const key = `${l.item}\u0000${l.uid ?? ''}\u0000${deal ? 'deal' : ''}`
     const old = by.get(key)
     if (old) old.qty += l.qty
-    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}) })
+    else by.set(key, { item: l.item, qty: l.qty, ...(l.uid !== undefined ? { uid: l.uid } : {}), ...(deal ? { deal: true } : {}) })
   }
   return [...by.values()]
 }
@@ -267,10 +298,17 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
   const priceable = pay !== undefined || (favorPay && sell.length === 0)
 
   for (const l of buy) {
-    const why = buyBlock(k, state, entry, l.item, l.qty, pay)
+    const why = l.deal === true ? dealBlock(k, state, entry, l.item, l.qty, pay) : buyBlock(k, state, entry, l.item, l.qty, pay)
     // 付款不收的那一句已經在上面講過一次
     if (why && !plan.problems.includes(why)) plan.problems.push(why)
     if (why || !priceable) continue
+    if (l.deal === true) {
+      // 買優惠：價錢用 dealPrice（一般買價已經含殺價等，不再乘），只能 1 個
+      const price = dealPrice(k, state, entry, l.item, pay ?? 'favor')
+      if (price === null) { plan.problems.push(`今天這間店沒有「${itemName(k, l.item)}」的優惠。`); continue }
+      plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: price, total: price * l.qty, prices: Array<number>(l.qty).fill(price), quote: quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' }), deal: true })
+      continue
+    }
     const q = quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' })
     plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q })
   }
@@ -330,10 +368,17 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   // 狀態：今天賣掉的數量、收購遞減的累計件數；過期的紀錄順手清掉（寫回的方式見 tradeChange，殺價與被趕出去的紀錄原樣帶著）
   const day = state.time.day
   const trade = tradeOf(state)
-  if (plan.buy.length > 0) {
+  // 一般的買才記進今天架上賣掉的件數；買優惠不動架上的貨，只把那一筆優惠記成賣掉了（M7-ai-wiring-c）
+  const shelfBought = plan.buy.filter((l) => l.deal !== true)
+  if (shelfBought.length > 0) {
     const sold = { ...soldToday(state, entry.id) }
-    for (const l of plan.buy) sold[l.item] = (sold[l.item] ?? 0) + l.qty
+    for (const l of shelfBought) sold[l.item] = (sold[l.item] ?? 0) + l.qty
     trade.shops[entry.id] = { day, sold }
+  }
+  const dealBought = plan.buy.filter((l) => l.deal === true)
+  if (dealBought.length > 0) {
+    const today = trade.deals[entry.id]
+    if (today && today.day === day) today.rows = today.rows.map((r) => (dealBought.some((l) => l.item === r.item) ? { ...r, sold: true } : r))
   }
   const byCategory: Record<string, number> = {}
   for (const l of plan.sell) {
@@ -348,8 +393,8 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   const text: string[] = []
   const lines: string[] = []
   if (plan.buy.length > 0) {
-    text.push(`買了${plan.buy.map((l) => `${l.name} ×${l.qty}`).join('、')}`)
-    for (const l of plan.buy) lines.push(`買 ${l.name} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
+    text.push(`買了${plan.buy.map((l) => `${l.name} ×${l.qty}${l.deal === true ? '（今天的優惠）' : ''}`).join('、')}`)
+    for (const l of plan.buy) lines.push(`買 ${l.name}${l.deal === true ? '（今天的優惠）' : ''} ×${l.qty}：${formatAmount(l.unit)} × ${l.qty} = ${formatAmount(l.total)}`)
   }
   if (plan.sell.length > 0) {
     text.push(`賣了${plan.sell.map((l) => `${l.name} ×${l.qty}`).join('、')}`)
@@ -372,7 +417,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: 'trade.checkout',
     data: {
       shop: entry.id, pay, net: plan.net, ...(plan.favor ? { favors: { small: plan.favor.small, mid: plan.favor.mid } } : {}),
-      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
+      buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.deal === true ? { deal: true } : {}) })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
     },
   })
   return {
