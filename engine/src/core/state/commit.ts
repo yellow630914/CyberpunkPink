@@ -9,7 +9,7 @@
 //   （記進 reports 的那一份，任務鏈的細節會拿掉：細節只放在 state.chains，五樓以外的才清得掉。）
 // 測試用 expectedAfterCommit() 驗這一條。
 
-import type { GameState, Report, ReportDraft } from '../types'
+import type { Change, GameState, Report, ReportDraft } from '../types'
 import { clone, deepEqual, diffPaths, nonFiniteAt, replaceInPlace } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
@@ -103,6 +103,35 @@ export function agendaProblems(texts: unknown, triggers: unknown): string[] {
 
 /** 在 work 上提交一份報告與掛鉤接著提交的。失敗時 work 可能套了一半：呼叫的人丟掉 work。 */
 function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: number, events: Array<() => void>): Report[] {
+  return commitTree(k, work, draft, depth, events).reports
+}
+
+/** 同一輪的一批接續草稿：哪一個掛點的第幾個處理函式（owner）回的；重算時用 runOne 只重跑它。 */
+interface FollowBatch {
+  hook: 'report.after' | 'time.passed'
+  index: number
+  owner: string
+  drafts: ReportDraft[]
+}
+
+/** 一串變更宣告整份換掉的鍵（ChangeDef.claims；去重、照出現的順序）。 */
+function claimsOfChanges(k: StateKernel, state: GameState, changes: readonly Change[]): string[] {
+  const out = new Set<string>()
+  for (const c of changes) for (const key of k.changes.claimsOf(c, state)) out.add(key)
+  return [...out]
+}
+
+/**
+ * commitInto 的本體：另外回傳這一份與它接著的報告（遞迴）宣告整份換掉的鍵，給上一層的同輪重算比。
+ * claims 是「鍵 → 經手的 owner」：這一份自己的鍵沒有 owner（由上一層補上回它的那一批的 owner）；接著的報告的鍵帶著回它們的那幾批的 owner（一路往下都算）。
+ *
+ * 同輪接續草稿的重算（dev/adr/0022 F1；B113、B114）：report.after 與 time.passed 的回答都從同一份 work 算、之後才依序提交。
+ * 每一批（一個處理函式回的那幾份草稿）提交之前，把它的草稿宣告的鍵合起來；若有鍵已經被這一輪、別的 owner 先提交的報告（含它們接著的報告）
+ * 換過，就用現在的 work 重跑那一個處理函式（payload 其餘不變），用重跑的結果取代這一批；一批最多重跑一次，同一個 owner 的批次之間不比。
+ * 「別的 owner」看經手的每一個：先提交的那一批的 owner，加上它接著的報告是誰回的（例：quest 的一批接著 director 回了一份也換 ext.quest，
+ * quest 下一批照樣重算）。沒有撞鍵時不重跑：提交的順序與內容和以前逐位元組相同。
+ */
+function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: number, events: Array<() => void>): { reports: Report[]; claims: Map<string, Set<string>> } {
   if (depth > MAX_FOLLOW_UP_DEPTH) throw new Error(`掛鉤接著提交的報告超過 ${MAX_FOLLOW_UP_DEPTH} 層，可能是兩個功能互相觸發`)
   // 報告裡不能有 NaN、Infinity：JSON 寫不出來，複製與存檔會把它們悄悄變成 null（先擋，再複製）
   const notFinite = (v: unknown) => {
@@ -152,6 +181,8 @@ function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   const trial = clone(work)
   k.changes.applyAll(trial, d.changes)
   const report: Report = { ...d, id, time: d.time ?? { start, end: clone(trial.time) } }
+  // 這份報告宣告整份換掉的鍵（在套用之前的狀態上問）
+  const claims = new Map<string, Set<string>>(claimsOfChanges(k, work, d.changes).map((key) => [key, new Set<string>()]))
   // 這份報告讓時間往前走的話，記下開始之前的狀態給 time.passed 的掛鉤看（唯讀的複製；不走時間的報告不複製）
   const before = toMinutes(report.time.end) > toMinutes(start) ? clone(work) : undefined
   applyReport(k, work, report)
@@ -161,13 +192,42 @@ function commitInto(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
   }
 
   const out: Report[] = [report]
-  const followUps: ReportDraft[] = []
+  const batches: FollowBatch[] = []
+  const afterPayload = { state: work, report }
+  const passed = toMinutes(report.time.end) > toMinutes(start)
+  const passedPayload = { state: work, from: start, to: report.time.end, ...(before ? { before } : {}) }
   guardHooks(k, work, 'report.after／time.passed', () => {
-    for (const { result } of k.hooks.run('report.after', { state: work, report })) followUps.push(...result)
-    if (toMinutes(report.time.end) > toMinutes(start)) {
-      for (const { result } of k.hooks.run('time.passed', { state: work, from: start, to: report.time.end, ...(before ? { before } : {}) })) followUps.push(...result)
+    for (const { owner, index, result } of k.hooks.run('report.after', afterPayload)) batches.push({ hook: 'report.after', index, owner, drafts: result })
+    if (passed) {
+      for (const { owner, index, result } of k.hooks.run('time.passed', passedPayload)) batches.push({ hook: 'time.passed', index, owner, drafts: result })
     }
   })
-  for (const f of followUps) out.push(...commitInto(k, work, f, depth + 1, events))
-  return out
+  // 這一輪先提交的批次換過的鍵 → 換過它的 owner
+  const taken = new Map<string, Set<string>>()
+  for (const b of batches) {
+    let drafts = b.drafts
+    if (taken.size > 0) {
+      const hit = claimsOfChanges(k, work, drafts.flatMap((f) => (Array.isArray(f?.changes) ? f.changes : []))).filter((key) => [...(taken.get(key) ?? [])].some((o) => o !== b.owner))
+      if (hit.length > 0) {
+        // 用現在的 work 重跑那一個處理函式（state 就是 work 本身：它已經套了這一輪先提交的報告）
+        const again = guardHooks(k, work, b.hook, () => (b.hook === 'report.after' ? k.hooks.runOne('report.after', b.index, afterPayload) : k.hooks.runOne('time.passed', b.index, passedPayload)))
+        drafts = again?.result ?? []
+        const rerun = { hook: b.hook, owner: b.owner, keys: hit, report: id, drafts: drafts.length }
+        events.push(() => k.probe.emit('core/state/commit', 'commit.rerun', rerun))
+      }
+    }
+    for (const f of drafts) {
+      const sub = commitTree(k, work, f, depth + 1, events)
+      out.push(...sub.reports)
+      for (const [key, by] of sub.claims) {
+        for (const map of [taken, claims]) {
+          const owners = map.get(key) ?? new Set<string>()
+          owners.add(b.owner)
+          for (const o of by) owners.add(o)
+          map.set(key, owners)
+        }
+      }
+    }
+  }
+  return { reports: out, claims }
 }

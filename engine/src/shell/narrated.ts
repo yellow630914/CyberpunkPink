@@ -6,12 +6,13 @@
 // 草稿原樣套用，只多一段正文（narration.text）；AI 關著、或設定關掉寫正文時沒有正文，其餘完全一樣。
 // 要 judge 的（NPC 互動、事件的「我要做別的」）不走這條，走自己的鏈（free_action）。
 
+import type { Kernel } from '../core/kernel'
 import type { GameState, ReportDraft } from '../core/types'
 import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { avatarTextFor, callsFor } from './ai/people'
+import { avatarTextFor, callsFor, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
@@ -51,12 +52,17 @@ export interface NarratedInput {
   direction?: string
 }
 
-/** 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。 */
-export function narrateInputOf(state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {
+/**
+ * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
+ * report.people（M6 收尾；shell/ai/people.ts 的 peopleFor）：主角、報告的 actor 與隊伍裡每個人的描述（NPC 的三段描述與關係標籤、主角與夥伴的外觀；
+ * 草稿帶 adult 而且篩選開著時外觀含私處）；沒有任何人有描述就沒有這個鍵。
+ */
+export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {
   const actor = draft.actor ? state.actors[draft.actor]?.name : undefined
   // 玩家寫的稱呼（出場的 NPC：你怎麼叫他、他怎麼叫你）與化身的外觀描述（這一份報告發生在內海才給）原樣進角色資料（M4-followups-2 第 2 項）
   const calls = draft.party.filter((p) => p.id !== state.pc).flatMap((p) => { const c = callsFor(state, p.id); return Object.keys(c).length > 0 ? [{ id: p.id, name: p.name, ...c }] : [] })
   const avatar = state.pc && draft.timeline.some((b) => b.layer === 'net') ? avatarTextFor(state, state.pc) : undefined
+  const people = peopleFor(k, state, [...(state.pc ? [state.pc] : []), ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id)], { adult: !!draft.adult })
   return {
     mode,
     report: {
@@ -64,6 +70,7 @@ export function narrateInputOf(state: GameState, draft: ReportDraft, mode: strin
       outcome: draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline: clipBeats(draft.timeline.map((b) => b.text)),
       ...(draft.adult ? { adult: true } : {}),
       ...(calls.length > 0 ? { calls } : {}), ...(avatar !== undefined ? { avatar } : {}),
+      ...(people.length > 0 ? { people } : {}),
     },
     // 定案的結果：功能自己寫在草稿上的（narration.results）；沒有就是沒有，正文只照報告的摘要與經過寫
     results: draft.narration?.results ?? [],
@@ -73,7 +80,7 @@ export function narrateInputOf(state: GameState, draft: ReportDraft, mode: strin
 
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const { draft, direction } = ctx.input as NarratedInput
-  return narrateInputOf(ctx.state, draft, mode, direction)
+  return narrateInputOf(ctx.k, ctx.state, draft, mode, direction)
 }
 
 export function narratedChain(withGate = false): ChainDef {

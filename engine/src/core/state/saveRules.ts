@@ -60,7 +60,17 @@ export function contentAllowed(rules: Pick<SaveRules, 'contentOff'>, tag: string
   return !rules.contentOff.includes(tag)
 }
 
-/** 把外面來的存檔規則清乾淨：缺的補預設值，超出範圍的夾住。選了預設難度時 DC 偏移與敵人的係數跟著難度走。 */
+/** NPC 的日子三鍵的範圍（NPC_SYSTEM 9.1 節）：幾天擲一次 0（關）或 1～14、一次最多補擲 0～30、專情的門檻 0～100（或 null：關）。 */
+export const NPC_LIFE_EVERY_RANGE = [0, 14] as const
+export const NPC_LIFE_CATCHUP_RANGE = [0, 30] as const
+export const NPC_LIFE_INTIMATE_RANGE = [0, 100] as const
+
+const intIn = (v: unknown, range: readonly [number, number]): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= range[0] && v <= range[1]
+
+/**
+ * 把外面來的存檔規則清乾淨：缺的補預設值，超出範圍的夾住。選了預設難度時 DC 偏移與敵人的係數跟著難度走。
+ * NPC 的日子三鍵不夾：不是範圍內的整數（專情的門檻另收 null）就回預設（3、10、60），和 npcs 原本的讀法一樣。
+ */
 export function sanitizeRules(raw: unknown): SaveRules {
   const r = isRecord(raw) ? raw : {}
   const d = DEFAULT_RULES
@@ -86,5 +96,9 @@ export function sanitizeRules(raw: unknown): SaveRules {
     startCyberPoints: Math.max(0, int(r.startCyberPoints, d.startCyberPoints)),
     startMoney: Math.max(0, int(r.startMoney, d.startMoney)),
     contentOff: Array.isArray(r.contentOff) ? [...new Set(r.contentOff.filter(isId))].sort() : [],
+    npcLifeEvery: intIn(r.npcLifeEvery, NPC_LIFE_EVERY_RANGE) ? r.npcLifeEvery : d.npcLifeEvery!,
+    npcLifeCatchup: intIn(r.npcLifeCatchup, NPC_LIFE_CATCHUP_RANGE) ? r.npcLifeCatchup : d.npcLifeCatchup!,
+    npcLifeIntimate: r.npcLifeIntimate === null || intIn(r.npcLifeIntimate, NPC_LIFE_INTIMATE_RANGE) ? r.npcLifeIntimate : d.npcLifeIntimate!,
+    dressLock: bool(r.dressLock, d.dressLock),
   }
 }

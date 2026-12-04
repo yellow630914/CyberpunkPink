@@ -270,8 +270,8 @@ describe('可以派去做什麼：內建的 away_job 與掛點 away.jobs', () =>
     expect(opts.map((o) => o.id)).toEqual(['small_gig', 'work:j_cafe', 'work:j_stage', 'stakeout', 'collect', 'venue'])
     const cafe = opts.find((o) => o.id === 'work:j_cafe')!
     expect(cafe).toMatchObject({ name: '打工：咖啡店', work: 'j_cafe', skills: ['negotiate', 'perform'], pays: [2000] })
-    expect(cafe.block).toBe('還沒有發生過「cafe_ok」那件事。')
-    expect(reasonOf(() => assign(g.k, g.state, { who: 'r_ann', job: 'work:j_cafe' }))).toBe('還沒有發生過「cafe_ok」那件事。')
+    expect(cafe.block).toBe('還沒有發生過需要的那件事。')
+    expect(reasonOf(() => assign(g.k, g.state, { who: 'r_ann', job: 'work:j_cafe' }))).toBe('還沒有發生過需要的那件事。')
     flag(g, 'cafe_ok', true)
     expect(awayOptions(g.k, g.state, 'r_ann').find((o) => o.id === 'work:j_cafe')!.block).toBeNull()
     dispatch(g, 'r_ann', 'work:j_cafe')

@@ -490,5 +490,7 @@ export const BATTLE_EVENTS = [
   'shift', 'jam', 'break', 'pin', 'tether', 'jack_out', 'admin', 'trace', 'located',
   // 媒體的事件：攝影臂收合、展開、夾上、收回（MEDIA 2.2；features/media/battle.ts，data.arm 是 fold／unfold／clamp／unclamp）
   'media',
+  // 深海的地形：呼名、花粉、繫線（CYBERSPACE 8.6；features/deep/battle.ts）
+  'deep.call', 'deep.pollen', 'deep.tether',
 ] as const
 export type BattleEvent = (typeof BATTLE_EVENTS)[number]

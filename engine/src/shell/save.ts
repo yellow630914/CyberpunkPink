@@ -71,7 +71,37 @@ export const MIGRATIONS: Migration[] = [
     note: 'M3：地圖實例可以自己帶定義（maps.instances[].gen：生成的地圖，整份存在實例裡；dev/adr/0018 第五節）。多的是一個選填的欄位，第 3 版讀進來不用補東西。',
     run: (state) => state,
   },
+  {
+    from: 4,
+    note: 'M6 收尾：NPC 的日子三鍵與穿著鎖搬進存檔規則（dev/work/M6-fix-core.md 甲一第 3 項）。ext.npcs.life 的 npcLifeEvery、npcLifeCatchup、npcLifeIntimate '
+      + '與 ext.gear.dress_lock 搬到 rules（npcLifeEvery…、dressLock），搬完刪掉那兩個鍵；ext.npcs、ext.gear 的其餘不動。壞的值由 sanitizeRules 回預設。',
+    run: migrateRulesFromExt,
+  },
 ]
+
+/**
+ * 第 4 版升第 5 版：**一次性的遷移，M6 收尾**。這是核心唯一讀寫功能 ext 的地方（npcs 的 life、gear 的 dress_lock；dev/adr/0022 甲一第 3 項）：
+ * 那兩個功能原本自己存這幾個設定（核心的存檔規則當時沒有這幾個鍵），之後改讀 state.rules。
+ * 玩家調過的才有值：ext.npcs.life 只有調過的鍵；ext.gear.dress_lock 只有關掉時是 false（沒寫是開）。
+ */
+function migrateRulesFromExt(state: Record<string, unknown>): Record<string, unknown> {
+  const rules: Record<string, unknown> = isRecord(state.rules) ? { ...state.rules } : {}
+  const ext: Record<string, unknown> = isRecord(state.ext) ? { ...state.ext } : {}
+  const npcs = isRecord(ext.npcs) ? { ...ext.npcs } : null
+  if (npcs && 'life' in npcs) {
+    const life = isRecord(npcs.life) ? npcs.life : {}
+    for (const key of ['npcLifeEvery', 'npcLifeCatchup', 'npcLifeIntimate'] as const) if (Object.hasOwn(life, key)) rules[key] = life[key]
+    delete npcs.life
+    ext.npcs = npcs
+  }
+  const gear = isRecord(ext.gear) ? { ...ext.gear } : null
+  if (gear && 'dress_lock' in gear) {
+    rules.dressLock = gear.dress_lock !== false
+    delete gear.dress_lock
+    ext.gear = gear
+  }
+  return { ...state, rules, ext }
+}
 
 /**
  * 角色的出身放在 actor.ext.origin：一個物件，至少有 id（出身的 id；建角寫的還有 favor、status、home、roster），

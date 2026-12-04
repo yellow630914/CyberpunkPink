@@ -1624,3 +1624,11 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 1246 | **NPC 的日子一次補推多個 tick，同一個人只推一次 `roster.leave`**：這次補推裡已經推過 leave 的人不再算名冊成員（日子的 leave 列與 churnTick 都一樣），報告整批套得上、不會因第二筆驗證失敗而被拒 | 審查 M1；NPC_SYSTEM 9.1 | `tests/features/M6-npc-life-leave-once.test.ts` |
+
+## M6 收尾修正批・資料（dev/work/M6-fix-data.md，戊組；全部暫定資料）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1310 | **規則表點名的敵人與給的物品都查得到**：`wreck_rule`、`reef_rule`、`deep_rule`、`evergleam_rule` 裡寫的每一個敵人 id 都在 `enemy` 裡；`deep_rule.sediment` 第 3～6 列、八個 `deep_sea.sediment`、`wreck_rule.ship.debris`／`drop` 填的物品都在 `item` 裡，殘骸的 `give` 驗得過、會給 `item` 變更 | CYBERSPACE 8.5、8.6；裁決 7 | `tests/data/M6-fix-data.test.ts` |
+| 1311 | **環礁四件事件只在網內固定子網**：`nt_atoll_credential`、`nt_atoll_white_lace`、`nt_atoll_pink_lace`、`nt_atoll_archive` 都帶 `where { face: net, fixed: true }`；街上、深海、永晝園、委託子網（沒有 `fixed`）的候選裡都沒有這四件 | 裁決 15；EVENTS_CITY | `tests/data/M6-fix-data.test.ts` |
+| 1312 | **戰敗帶回的習慣都是七天，`nl_relation` 受專情的門檻管**：`deep_rule.habit_days` 與 `evergleam_rule.defeat.habit_days` 都是 7；`nl_relation` 標 `intimate`，對主角親密度到專情門檻（預設 60）的人不擲、沒到的才擲；渡口帶永遠不成立的 `when`，不在潛網點清單，過牆（只看 `colony.wall`）照樣到 | 裁決 6、10；NPC_SYSTEM 9.1 | `tests/data/M6-fix-data.test.ts` |

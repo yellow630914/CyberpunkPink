@@ -53,6 +53,7 @@ import type { MeterRegistry } from './meters'
 import { meterKeyLabel, meterKeyProblems, nextMeterValue } from './meters'
 import { BUSY_NOTE_MAX } from './busy'
 import { sanitizeRules } from './saveRules'
+import { DEFAULT_RULES } from './blank'
 
 /**
  * 地圖實例自己帶的定義（MapInstance.gen）的形狀：是物件、map 是物件而且它的 id 等於實例的 def、seed 是安全整數、by 是非空的字串。
@@ -259,7 +260,8 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
     op: 'rules', owner: 'core',
     // 你要改的那幾個值，存進去的就要是那幾個值（清過之後不一樣＝超出範圍，不合法）；沒寫到的欄位可以跟著調整
     validate: (s, c) => {
-      if (!isRecord(c.patch) || !Object.keys(c.patch).every((k) => k in s.rules)) return ['patch 只能改存檔規則裡有的欄位']
+      // 認得的欄位：存檔規則的每一個鍵（DEFAULT_RULES；M6 收尾多了 npcLife* 與 dressLock），舊的狀態沒有那一鍵也收（套用時 sanitizeRules 補齊）
+      if (!isRecord(c.patch) || !Object.keys(c.patch).every((k) => Object.hasOwn(DEFAULT_RULES, k) || k in s.rules)) return ['patch 只能改存檔規則裡有的欄位']
       const next = sanitizeRules({ ...s.rules, ...c.patch }) as unknown as Record<string, unknown>
       const bad = Object.keys(c.patch).filter((k) => !deepEqual(next[k], (c.patch as Record<string, unknown>)[k]))
       return bad.length ? [`存檔規則的值超出範圍或格式不對：${bad.join('、')}`] : []
@@ -348,6 +350,8 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
   reg.register<Change & { id: string; key: string; value: unknown }>({
     op: 'actor.ext', owner: 'core',
     validate: (s, c) => [...needActor(s, c.id), ...(typeof c.key === 'string' && c.key ? [] : ['key 要是字串'])],
+    // 整份換掉角色的 ext 那一格（dev/adr/0022 F1：同輪接續草稿的重算看它）
+    claims: (c) => [`actor:${c.id}:${c.key}`],
     apply: (s, c) => {
       const a = s.actors[c.id]!
       if (c.value === null || c.value === undefined) delete a.ext[c.key]
@@ -379,6 +383,8 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
   reg.register<Change & { key: string; value: unknown }>({
     op: 'ext', owner: 'core',
     validate: (_s, c) => (typeof c.key === 'string' && c.key ? [] : ['key 要是字串']),
+    // 整份換掉 state.ext 的那一格（dev/adr/0022 F1）
+    claims: (c) => [`ext:${c.key}`],
     apply: (s, c) => {
       if (c.value === null || c.value === undefined) delete s.ext[c.key]
       else s.ext[c.key] = clone(c.value)
@@ -589,6 +595,8 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
   reg.register<Change & { map: string; value: Record<string, unknown> | null }>({
     op: 'map.ext', owner: 'core',
     validate: (s, c) => (!instanceOf(s, c.map) ? [`沒有 ${String(c.map)} 這份地圖`] : c.value === null || isRecord(c.value) ? [] : ['value 要是一個物件或 null']),
+    // 整份換掉地圖實例的 ext（dev/adr/0022 F1）
+    claims: (c) => [`map:${c.map}:ext`],
     apply: (s, c) => {
       const m = s.maps.instances[c.map]!
       if (c.value === null) delete m.ext

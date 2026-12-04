@@ -159,6 +159,15 @@ const OVERLAY_TAGS: readonly string[] = ['machine']
 /** 替身（和人重疊的東西自己開火時的攻擊者）的標籤。 */
 const OVERLAY_STAND_IN_TAGS: readonly string[] = ['machine', 'overlay']
 
+/**
+ * 回灌的量（CORE_RULES 第 5 節；B094）：機體吃下的量 × 回灌比例，比例先化成整數百分比（四捨五入），再用整數算、.5 進位：
+ * `pct = round(ratio × 100)`、`back = floor((soaked × pct + 50) / 100)`。
+ */
+export function hullBacklashOf(soaked: number, ratio: number): number {
+  const pct = Math.round(ratio * 100)
+  return Math.floor((soaked * pct + 50) / 100)
+}
+
 export class BattleRun implements BattleView {
   readonly mode: BattleMode
   readonly n: BattleNumbers
@@ -451,7 +460,9 @@ export class BattleRun implements BattleView {
         result = { ...result, negated: true }
       } else {
         const before = !!target.out
-        const d = this.damage(target, raw, opts.type ?? w.type, attacker, { pierce: w.pierce + (opts.pierce ?? 0) + sum(this.mods('pierce', attacker, target, w, tags)), ...(opts.armorMult !== undefined ? { armorMult: opts.armorMult } : {}), ...(opts.noSink ? { noSink: true } : {}), ...(opts.hullPart !== undefined ? { hullPart: opts.hullPart } : {}), crit })
+        // 打在機體上時 hull.hit 帶 aimed（AttackOpts.aimed、武器的 aimed 特性、tags 含 aimed 三者任一；審查可選 14）
+        const hullAimed = aimed || !!opts.tags?.includes('aimed')
+        const d = this.damage(target, raw, opts.type ?? w.type, attacker, { pierce: w.pierce + (opts.pierce ?? 0) + sum(this.mods('pierce', attacker, target, w, tags)), ...(opts.armorMult !== undefined ? { armorMult: opts.armorMult } : {}), ...(opts.noSink ? { noSink: true } : {}), ...(opts.hullPart !== undefined ? { hullPart: opts.hullPart } : {}), crit, ...(hullAimed ? { aimed: true } : {}) })
         result = { ...result, dealt: d.dealt, track: d.track, downed: !before && !!target.out }
         // 打在機體上的那一擊不擲重創：機師的身體沒有挨到（部位由 hull.hit 的 part 與 crit 交給功能；COMBAT_SYSTEM 9.4 節「部位」）
         if (wound && target.rank !== 'minion' && !target.out && d.dealt > 0 && d.track !== 'hull') this.k.battle.emit('wound', { run: this, attacker, target, aimed, ...(opts.part ? { part: opts.part } : {}) })
@@ -625,7 +636,7 @@ export class BattleRun implements BattleView {
    * （電磁對機體加倍）；護甲加值只在沒停機、沒開艙時算。吃下之後發 hull.hit（o.hullPart、o.crit 從攻擊帶過來），歸零發 hull.break 再 dropHull('break')。
    * 另一類傷害照舊打本人（神經與快感打不到現實的機甲）。
    */
-  damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: { pierce?: number; armorMult?: number; noSink?: boolean; hullPart?: string; crit?: boolean } = {}): { dealt: number; track: AttackResult['track'] } {
+  damage(target: BattleUnit, raw: number, typeId: DamageType, by?: BattleUnit, o: { pierce?: number; armorMult?: number; noSink?: boolean; hullPart?: string; crit?: boolean; aimed?: boolean } = {}): { dealt: number; track: AttackResult['track'] } {
     if (target.out) return { dealt: 0, track: 'none' }
     const type = damageTypeOf(this.k.content, typeId)
     const armorBase = target.armor + hullArmor(target) + sum(this.mods('armor', target, by))
@@ -682,7 +693,7 @@ export class BattleRun implements BattleView {
    * 回灌照 backlash（hull.hit 的處理函式改過的照改過的）四捨五入加在本人的感載上（exact、不帶沉溺）。
    * 傷害類型的 on_hit 狀態不上身（打在機體上，不是本人）。回傳實際扣掉的（track: hull）；扣不到（0）回傳 none。
    */
-  private soakHull(target: BattleUnit, hull: BattleHull, amount: number, typeId: DamageType, by: BattleUnit | undefined, o: { hullPart?: string; crit?: boolean }): { dealt: number; track: AttackResult['track'] } {
+  private soakHull(target: BattleUnit, hull: BattleHull, amount: number, typeId: DamageType, by: BattleUnit | undefined, o: { hullPart?: string; crit?: boolean; aimed?: boolean }): { dealt: number; track: AttackResult['track'] } {
     const type = damageTypeOf(this.k.content, typeId)
     const soaked = Math.max(0, Math.min(hull.hp.now, Math.round(amount)))
     if (soaked <= 0) {
@@ -692,14 +703,15 @@ export class BattleRun implements BattleView {
     hull.hp.now -= soaked
     if (by) by.uses.threat = (by.uses.threat ?? 0) + soaked
     this.say(`${unitTag(target)} 的${hull.name}受到 ${soaked} 點${type.name}傷害（剩 ${hull.hp.now}）。`, 'hull', { target: target.id, type: typeId, amount: soaked, left: hull.hp.now, ...(by ? { by: by.id } : {}) }, by)
-    this.k.battle.emit('hull.hit', { run: this, unit: target, ...(by ? { by } : {}), amount: soaked, type: typeId, ...(o.hullPart !== undefined ? { part: o.hullPart } : {}), crit: !!o.crit })
+    this.k.battle.emit('hull.hit', { run: this, unit: target, ...(by ? { by } : {}), amount: soaked, type: typeId, ...(o.hullPart !== undefined ? { part: o.hullPart } : {}), crit: !!o.crit, ...(o.aimed ? { aimed: true } : {}) })
     // 回灌的比例在 hull.hit 之後讀（電磁讓回灌升一檔的處理函式改的算進這一下）；拿下機體之後還是照這一具的比例
     const ratio = hull.backlash
     if (hull.hp.now <= 0 && target.hull === hull) {
       this.k.battle.emit('hull.break', { run: this, unit: target, ...(by ? { by } : {}) })
       this.dropHull(target, 'break')
     }
-    const back = Math.round(soaked * ratio)
+    // 回灌（CORE_RULES 第 5 節；B094）：吃下的量 × 整數百分比，.5 進位。用整數算，不讓 0.35 × 10 這種浮點誤差把 3.5 算成 3
+    const back = hullBacklashOf(soaked, ratio)
     if (back > 0) this.addLoad(target, back, undefined, { exact: true, label: '回灌' })
     return { dealt: soaked, track: 'hull' }
   }

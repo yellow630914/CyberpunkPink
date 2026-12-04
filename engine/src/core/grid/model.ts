@@ -331,6 +331,8 @@ function sheetShapeProblems(def: SheetDef, at: string): string[] {
     if (typeof m.id !== 'string' || !m.id) p.push(`${at}：cells[${i}] 要有 id`)
     if (typeof m.mark !== 'string' || !m.mark) p.push(`${at}：cells[${i}]（${String(m.id)}）要有 mark`)
     if (!isGridPoint(m.at)) p.push(`${at}：cells[${i}]（${String(m.id)}）的 at 要是 [x, y] 兩個整數`)
+    // 群落居民的門（MarkerDef.rogue_door）：寫了就要是流竄 AI 的 id（非空字串；查不查得到由 colony 的載入檢查管）
+    if (m.rogue_door !== undefined && (typeof m.rogue_door !== 'string' || !m.rogue_door.trim())) p.push(`${at}：cells[${i}]（${String(m.id)}）的 rogue_door 要是流竄 AI 的 id（非空字串）`)
   })
   rows('spots').forEach((s, i) => {
     if (!isRecord(s)) return void p.push(`${at}：spots[${i}] 要是物件`)

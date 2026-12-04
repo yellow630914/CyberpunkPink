@@ -3,10 +3,18 @@
 //   化身描述（CYBERSPACE 4 節）：化身 avatar.text，最多 200 字；內海的正文照它寫，現實不帶。
 // 玩家寫的文字原樣交給 AI：這一端不篩選、不改寫、不提示，不合規的由服務商擋（使用者 2026-11-25）。這裡只負責「讀出來、放進輸入」，不改任何東西。
 // 兩個功能沒裝（沒有 npcs 或 deck）時讀不到東西，照樣回空的。
+//
+// 人物的描述（M6 收尾；dev/work/M6-fix-core.md 甲一第 12 項；AI_TASKS 第 2 節的「在場的人」）：寫正文收到的 report.people，每人一筆、有內容才列：
+//   NPC：三段描述（features/npcs 的 npcDescOf；固定 NPC 才有）與關係標籤（npcView 的 rel 名字）；
+//   主角與夥伴：外觀（features/creation 的 adultLookText：身體加私處）。私處只在請求走成人路由、而且內容篩選沒有關掉「身體的私密描寫」時給，
+//   其餘用不含私處的 bodyText。外觀的來源：角色的 actor.ext.profile.look（建角寫的），沒有就看 npcs 的那一筆 look（名冊上的夥伴）。
+// 長度照下面的上限截（AI_TASKS 沒有寫這幾欄的上限：暫定，見 dev/adr/0022 甲一的實作補記）。
 
 import type { ActorId, GameState, Kernel } from '../../core'
+import { CONTENT_TAG_INTIMATE_BODY, contentAllowed, isRecord } from '../../core'
+import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
-import { callNamesOf } from '../../features/npcs'
+import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
 import { NET_ACTIVITIES } from '../../features/scene'
 
 /** 稱呼：寫了才有這一欄。call_them 是主角怎麼叫他，call_me 是他怎麼叫主角（只有 NPC 有）。 */
@@ -29,3 +37,76 @@ export const inNetNow = (k: Pick<Kernel, 'activity'>, state: GameState): boolean
 
 /** { id, name } 加上稱呼：給 AI 的「出場的人」。 */
 export const personFor = (state: GameState, id: ActorId): { id: ActorId; name: string } & CallNames => ({ id, name: state.actors[id]?.name ?? id, ...callsFor(state, id) })
+
+// ---- 人物的描述（M6 收尾）----
+
+/** 給 AI 的外觀一段最多幾個字（暫定）。 */
+export const PERSON_LOOK_MAX = 600
+/** NPC 的描述每一段最多幾個字（暫定；和 npcs 的 DESC_TEXT_MAX 同一個數）。 */
+export const PERSON_DESC_MAX = 600
+/** 關係標籤的名字最多幾個字（暫定）。 */
+export const PERSON_REL_MAX = 20
+
+/** 一個人給 AI 的描述：有內容的欄才出現。 */
+export interface PersonProfile {
+  /** 主角與夥伴的外觀（身體；成人路由而且篩選開著時加私處） */
+  look?: string
+  /** 固定 NPC 的三段描述（外觀、穿著、性格；空的那一段不出現） */
+  desc?: { appearance?: string; outfit?: string; personality?: string }
+  /** 主角和他的關係標籤（名字） */
+  rel?: string
+}
+
+const clip = (s: string, max: number): string => {
+  const chars = Array.from(s.trim())
+  return chars.length > max ? chars.slice(0, max).join('') : chars.join('')
+}
+
+/** 這個人的外觀詞條（建角寫的 profile.look；沒有就看 npcs 的那一筆）。 */
+function lookOf(k: Kernel, state: GameState, id: ActorId): unknown {
+  const a = state.actors[id]
+  const prof = a && isRecord(a.ext.profile) ? a.ext.profile : undefined
+  if (prof && isRecord(prof.look)) return prof.look
+  return k.features.includes('npcs') ? npcOf(k, state, id)?.look : undefined
+}
+
+/**
+ * 一個人給 AI 的描述（PersonProfile）。adult：這一份請求走成人路由（私處只在這時、而且篩選開著時給）。
+ * 純讀：不改狀態；功能沒裝（npcs）時那幾欄沒有。
+ */
+export function profileFor(k: Kernel, state: GameState, id: ActorId, o: { adult?: boolean } = {}): PersonProfile {
+  const a = state.actors[id]
+  if (!a) return {}
+  const out: PersonProfile = {}
+  if (a.role === 'pc' || a.role === 'companion') {
+    const look = lookOf(k, state, id)
+    const intimate = !!o.adult && contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)
+    const text = look === undefined ? '' : intimate ? adultLookText(look, a.gender) : bodyText(look)
+    if (text.trim()) out.look = clip(text, PERSON_LOOK_MAX)
+  }
+  if (a.role !== 'pc' && k.features.includes('npcs')) {
+    const d = npcDescOf(k, state, id)
+    if (d) {
+      const desc: NonNullable<PersonProfile['desc']> = {}
+      for (const f of ['appearance', 'outfit', 'personality'] as const) if (d[f]?.trim()) desc[f] = clip(d[f], PERSON_DESC_MAX)
+      if (Object.keys(desc).length > 0) out.desc = desc
+    }
+    const rel = npcView(k, state, id)?.rel?.name
+    if (rel?.trim()) out.rel = clip(rel, PERSON_REL_MAX)
+  }
+  return out
+}
+
+/**
+ * 寫正文的「在場的人」（report.people）：照順序的幾個人，每人 { id, name, ...描述 }；沒有任何描述的人不列，一個都沒有是空陣列。
+ * 重複的 id 只列一次；不在狀態裡的人略過。
+ */
+export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], o: { adult?: boolean } = {}): Array<{ id: ActorId; name: string } & PersonProfile> {
+  const out: Array<{ id: ActorId; name: string } & PersonProfile> = []
+  for (const id of [...new Set(ids)]) {
+    if (!state.actors[id]) continue
+    const p = profileFor(k, state, id, o)
+    if (Object.keys(p).length > 0) out.push({ id, name: state.actors[id]!.name, ...p })
+  }
+  return out
+}

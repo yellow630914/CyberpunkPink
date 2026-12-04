@@ -21,6 +21,13 @@ export interface ChangeDef<C extends Change = Change> {
   forLog?(change: C): Change
   /** 給玩家看的一行（報告卡的 changes 摘要）；回傳 null 就不顯示。 */
   describe?(change: C, state: GameState): string | null
+  /**
+   * 這筆變更「整份換掉」的狀態位置的鍵（dev/adr/0022 F1）。同一輪的接續草稿（report.after、time.passed 的回答）提交之前，
+   * 核心看它宣告的鍵有沒有已經被同一輪、別的 owner 先提交的報告換過；有就用現在的狀態重跑那個處理函式（commit.ts）。
+   * 鍵的寫法：核心的 ext 是 `ext:<key>`、actor.ext 是 `actor:<id>:<key>`、map.ext 是 `map:<id>:ext`；功能自己的變更照同一套
+   * （gear.wardrobe 換的是角色的 ext.gear，宣告 `actor:<id>:gear`）。只加不改的變更（加一筆、拿掉一筆、往上加）不必宣告。不可以改狀態。
+   */
+  claims?(change: C, state: GameState): string[]
 }
 
 export class ChangeError extends Error {
@@ -59,6 +66,12 @@ export class ChangeRegistry {
       if (problems.length) throw new ChangeError(problems.map((p) => `changes[${i}]（${c.op}）：${p}`))
       def.apply(state, c, at)
     })
+  }
+
+  /** 這筆變更整份換掉的位置的鍵（ChangeDef.claims；沒宣告、不認得的 op 都是空的）。 */
+  claimsOf(change: Change, state: GameState): string[] {
+    const def = this.defs.get(change.op)
+    return def?.claims ? def.claims(change, state) : []
   }
 
   /** 記進紀錄的那一份 changes。 */

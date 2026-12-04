@@ -11,8 +11,10 @@ import type { GameTime } from './time'
  * 存檔規則多了敵人的係數（enemyCoef）、戰敗扣錢的金額上限（defeatMoneyCap）、重創要不要留傷勢（heavyWounds）。
  * 第 3 版（M2）：多了 meters（量表：照對象分開記、有範圍的數字；dev/adr/0016 第三節）。
  * 第 4 版（M3）：地圖實例可以自己帶定義（maps.instances[].gen：生成的地圖，整份存在實例裡；dev/adr/0018 第五節）。形狀只是多一個選填的欄位，第 3 版讀進來不用補東西。
+ * 第 5 版（M6 收尾）：存檔規則多 NPC 的日子三鍵（npcLifeEvery、npcLifeCatchup、npcLifeIntimate）與穿著鎖（dressLock）；
+ * 原本放在功能的 ext.npcs.life 與 ext.gear.dress_lock，遷移時搬進 rules（shell/save.ts）。
  */
-export const STATE_VERSION = 4
+export const STATE_VERSION = 5
 
 /** 亂數狀態：種子與游標。每一次要擲骰，從（種子、游標、用途、重擲次數）導出一顆骰子的種子。 */
 export interface RngState {
@@ -121,6 +123,17 @@ export interface SaveRules {
    * 標籤的 id 照 DATA 第 1 節的 tags；「身體的私密描寫」是 CONTENT_TAG_INTIMATE_BODY。
    */
   contentOff: string[]
+  /**
+   * NPC 的日子（NPC_SYSTEM 9.1 節；dev/adr/0021 W50；M6 收尾移進存檔規則，dev/work/M6-fix-core.md 甲一第 3 項）：幾天擲一次（0 是關：整個 NPC 的日子停住、不補擲；1～14）、
+   * 一次最多補擲幾次（0～30）、專情的門檻（對主角的親密度到這個數字，標了 intimate 的列不擲；0～100，null 是關）。預設 3、10、60。
+   * sanitizeRules 一律補齊（讀檔、rules 變更、blankState 出來的都有這三個鍵）。
+   * 型別上暫時標選填：features/npcs/life.ts 還有同名的 declare module（同名屬性的修飾要一致）；那一段拿掉之後（丙組第 12 項）改成必填（甲二）。
+   */
+  npcLifeEvery?: number
+  npcLifeCatchup?: number
+  npcLifeIntimate?: number | null
+  /** 穿著鎖（EVENTS 2.4.2；EQUIPMENT 第 10 節）：關掉時效果 dress 只換不鎖 */
+  dressLock: boolean
 }
 
 /**

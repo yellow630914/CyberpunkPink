@@ -291,10 +291,11 @@ describe('探針：任務線', () => {
     g2.commit(talkQuest(g2.k, g2.state, M6_QUEST))
     g2.commit(openNode(g2.k, g2.state, M6_QUEST, 'key'))
     // 避開 auto 開頭的線干擾：只過 5 天又 1 小時（lock 的期限剛好到；沒有跨到第 6 個 08:00 以外的新線——oth_tw6_floor 的 08:00 跨點仍會發生，下面一起記）
-    let fired = 0
-    g2.k.hooks.on('time.passed', 'probe_third', (({ state }: { state: any }) => {
-      if (fired > 0) return undefined
-      fired++
+    // 只在第一次被叫的那一輪回草稿；同輪重算（dev/adr/0022 F1）用同一份 payload 再叫一次，照樣回（看 from 認那一輪，不用計數）
+    let first: number | null = null
+    g2.k.hooks.on('time.passed', 'probe_third', (({ state, from }: { state: any; from: any }) => {
+      first ??= toMinutes(from)
+      if (toMinutes(from) !== first) return undefined
       const r = g2.k.effects.resolve([{ kind: 'counters', values: { truth: 1 }, source: 'probe' }] as never, effectCtx(g2.k, state, { source: 'builtin' }))
       return [{ kind: 'system', action: 'probe.third', location: structuredClone(state.location), party: [], timeline: [], changes: r.changes, outcome: { result: 'ok', summary: r.lines.join('；') || '（無）' } }]
     }) as never)
@@ -317,7 +318,7 @@ describe('探針：任務線', () => {
   // ---- 已確認的 bug 的重現（修好之後把 it.fails 改成 it）----
 
   // B113：同一輪兩份接續草稿都整份換掉 gear.wardrobe（gear 的到期與 contract 的 dressOff），後提交的用舊狀態、把已到期的 node 鎖寫回去
-  it.fails('B113：任務點的結果解約（contract_end）：gate 的 node 鎖與契約的 ct_ 鎖都要換回，身上沒有鎖', () => {
+  it('B113：任務點的結果解約（contract_end）：gate 的 node 鎖與契約的 ct_ 鎖都要換回，身上沒有鎖', () => {
     const w = m6World()
     const gate = (w.content.quest as Rec[]).find((q) => q.id === M6_QUEST)!.nodes.find((n: Rec) => n.id === 'gate')
     gate.options[1].success.effects = [{ kind: 'contract_end', how: 'released' }]
@@ -337,20 +338,26 @@ describe('探針：任務線', () => {
   })
 
   // B114：第三方功能的接續草稿（用 effects.resolve 在掛鉤裡算）與 quest 自己的草稿同一輪都整份換 ext.quest，後提交的蓋掉先提交的
-  it.fails('B114：同一輪第三方 counters 的草稿不蓋掉 quest 的期限關閉與 auto 開頭', () => {
+  it('B114：同一輪第三方 counters 的草稿不蓋掉 quest 的期限關閉與 auto 開頭', () => {
     const { game: g } = M6_SETUPS.quest_demo({ seed: 6 })
     g.commit(talkQuest(g.k, g.state, M6_QUEST))
     g.commit(openNode(g.k, g.state, M6_QUEST, 'key'))
-    let fired = 0
-    g.k.hooks.on('time.passed', 'probe_third', (({ state }: { state: any }) => {
-      if (fired > 0) return undefined
-      fired++
+    // 只在第一次被叫的那一輪回草稿；同輪重算（dev/adr/0022 F1）用同一份 payload 再叫一次，照樣回（看 from 認那一輪，不用計數）
+    let first: number | null = null
+    g.k.hooks.on('time.passed', 'probe_third', (({ state, from }: { state: any; from: any }) => {
+      first ??= toMinutes(from)
+      if (toMinutes(from) !== first) return undefined
       const r = g.k.effects.resolve([{ kind: 'counters', values: { truth: 1 }, source: 'probe' }] as never, effectCtx(g.k, state, { source: 'builtin' }))
       return [{ kind: 'system', action: 'probe.third', location: structuredClone(state.location), party: [], timeline: [], changes: r.changes, outcome: { result: 'ok', summary: 'third' } }]
     }) as never)
+    g.k.probe.start()
     passTime(g, 6 * 24 * 60)
+    const reruns = g.k.probe.stop().filter((e) => e.type === 'commit.rerun').map((e) => e.data as Rec)
     const q = g.state.ext.quest as Rec
     expect(q.active[M6_QUEST].nodes.lock).toBe('closed')
     expect('oth_tw6_floor' in q.active, '報告 quest.start 已經說「二樓的檔案開始了」').toBe(true)
+    // 第三方的那一筆也保住（重算之後在現在的狀態上算）：key 給 1、第三方 +1
+    expect(g.state.counters['story:truth']).toBe(2)
+    expect(reruns).toContainEqual(expect.objectContaining({ hook: 'time.passed', owner: 'probe_third', keys: ['ext:quest'] }))
   })
 })

@@ -49,6 +49,12 @@ export interface MeterDef {
    */
   accepts?(state: GameState, key: string): string | null
   /**
+   * 不分來源（內建的事件與結算也算）這個鍵現在收不收這一筆（dev/adr/0022 F4；例：沉溺區裡沒有追蹤度）：不收時回傳一句完整的原因，
+   * 那一筆整筆拿掉並提醒「「<量表名>」這一筆沒有算：<原因>」（和 accepts 同格式）；可以回傳 null。效果的 clamp 與 budget 都先問它。
+   * 只管同名的效果：功能自己的 meter 變更（程式的結算直接寫的）不經過這裡。只能讀 state；要是純函式。
+   */
+  refuse?(state: GameState, key: string): string | null
+  /**
    * 同名的效果由定義它的功能自己註冊（它要多收欄位、換自己的驗證）：核心只替這種量表註冊同名的條件。
    * 功能要先 k.effects.register 同名的效果、再 k.meters.define；可以用 core/rules 的 meterEffectDef 拿到預設的那一份再包一層。
    */
@@ -61,6 +67,13 @@ export interface MeterDef {
    * 效果寫了 final: true（量是結算算好的，只有內建的來源能寫）、或玩家明說要而且設定關著（floor 那一級）的不受它管。
    */
   ceilOf?(state: GameState, key: string): number
+  /**
+   * ceilOf 在「玩家明說要而且設定關著」（floor 那一級）時照樣套（dev/adr/0022 F4；裁決 11：好感度模板的上限）。沒寫是 false（floor 不受 ceilOf 管）。
+   * 被夾住時（floor 那一級、ceilOf 讓這一筆變小）效果的夾值多一則提醒：句子是 ceilNotice 的，沒寫用「「<量表名>」停在 <at>，多的沒有算。」。
+   */
+  ceilAtFloor?: boolean
+  /** ceilAtFloor 夾住時給玩家看的那一句（完整的句子）；at 是這一筆之後停住的值。只能讀 state；要是純函式。 */
+  ceilNotice?(state: GameState, key: string, at: number): string
 }
 
 /** 安全整數的邊界：沒有上限的量表實際夾在這裡。 */
@@ -137,6 +150,9 @@ export function meterDefProblems(def: MeterDef): string[] {
   if (def.floorOf !== undefined && typeof def.floorOf !== 'function') p.push('floorOf 要是函式')
   if (def.ceilOf !== undefined && typeof def.ceilOf !== 'function') p.push('ceilOf 要是函式')
   if (def.accepts !== undefined && typeof def.accepts !== 'function') p.push('accepts 要是函式')
+  if (def.refuse !== undefined && typeof def.refuse !== 'function') p.push('refuse 要是函式')
+  if (def.ceilAtFloor !== undefined && typeof def.ceilAtFloor !== 'boolean') p.push('ceilAtFloor 要是布林值')
+  if (def.ceilNotice !== undefined && typeof def.ceilNotice !== 'function') p.push('ceilNotice 要是函式')
   if (def.ownEffect !== undefined && typeof def.ownEffect !== 'boolean') p.push('ownEffect 要是布林值')
   return p
 }

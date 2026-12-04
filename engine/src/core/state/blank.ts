@@ -31,6 +31,11 @@ export const DEFAULT_RULES: SaveRules = {
   startCyberPoints: 10,
   startMoney: 1500,
   contentOff: [],
+  // NPC 的日子（NPC_SYSTEM 9.1 節）與穿著鎖（EVENTS 2.4.2）：M6 收尾從功能的 ext 搬進存檔規則
+  npcLifeEvery: 3,
+  npcLifeCatchup: 10,
+  npcLifeIntimate: 60,
+  dressLock: true,
 }
 
 /** 一份空白的狀態：第 1 天 08:00、沒有主角、沒有錢。 */

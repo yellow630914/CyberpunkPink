@@ -66,7 +66,7 @@ type G = ReturnType<typeof rig>
 
 const HOME = { where: 'block', block: 'blk_home' }
 /** 開頭的 requires 不成立時的原因（核心的條件說明：旗標還沒立起來）。 */
-const NOT_YET = '還沒有發生過「story:fx_ok」那件事'
+const NOT_YET = '還沒有發生過需要的那件事'
 /** 一條測試線：一個 story 任務點、走到就完成。 */
 const mk = (id: string, start: Rec, o: Rec = {}): Rec => ({
   id, title: `線 ${id}`, summary: `${id} 的摘要。`, line: 'fixer', start,

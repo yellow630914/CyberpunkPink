@@ -3,7 +3,8 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
+import type { ActionInput, ActorId, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
+import { clone, deepEqual, diffPaths } from '../util/clone'
 import type { Probe } from './probe'
 
 /** 休息的種類（掛點 rest.done）：breath 喘口氣、sleep 睡一覺、stage 副本裡階段之間的喘口氣。 */
@@ -98,10 +99,54 @@ export interface HookMap {
    * 處理函式只讀，不改狀態；沒有人回答就什麼都不變。成人場景裡的同一種視窗是 features/scene 宣告的 scene.window。
    */
   'action.window': [{ state: GameState; input: ActionInput }, ActionWindowAnswer | void]
+  /**
+   * 一件物品現在能不能拿去做某件事（dev/adr/0022 F3）：賣、改造、染色、給人、丟掉、寄放之前，處理物品的功能問一次（用 itemBlock）。
+   * 不能時回傳給玩家看的完整一句（例：「這件衣服被鎖在身上，不能賣。」）；可以就不回。第一個非空的原因算數。
+   * actor 是東西在誰身上（背包的是 null）；uid 是指名的那一件（有實例資料的）；處理函式只讀，不改狀態。沒有人回答就是可以。
+   */
+  'item.block': [ItemBlockQuery, string | void]
+}
+
+/** 掛點 item.block 問的事（dev/adr/0022 F3）。 */
+export interface ItemBlockQuery {
+  state: GameState
+  /** 東西在誰身上（穿著、快取格）；背包裡的是 null */
+  actor: ActorId | null
+  /** 物品的 id */
+  item: string
+  /** 指名的那一件（實例資料的 uid）；沒有就是那一種 */
+  uid?: string
+  /** 要拿去做什麼：賣、改造、染色、給人、丟掉、寄放 */
+  use: ItemUse
+}
+
+/** 物品的用途（掛點 item.block 的 use）。 */
+export const ITEM_USES = ['sell', 'craft', 'dye', 'give', 'drop', 'store'] as const
+export type ItemUse = (typeof ITEM_USES)[number]
+
+/**
+ * 問掛點 item.block：這件東西能不能拿去做這件事。回傳第一個非空的原因（給玩家看的一句），可以時是 null。
+ * 處理物品的功能（trade、craft……）在賣、改、染、給、丟、寄放之前呼叫；處理函式只讀（嚴格模式照樣檢查）。
+ */
+export function itemBlock(k: { hooks: HookBus; strict?: boolean }, state: GameState, q: Omit<ItemBlockQuery, 'state'>): string | null {
+  const guard = k.strict ? clone(state) : null
+  const answers = k.hooks.run('item.block', { ...q, state })
+  if (guard && !deepEqual(guard, state)) throw new Error(`item.block 的掛鉤直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  for (const { result } of answers) {
+    if (typeof result === 'string' && result.trim()) return result
+  }
+  return null
 }
 
 export type HookName = keyof HookMap
 type Handler<N extends HookName> = (payload: HookMap[N][0]) => HookMap[N][1]
+
+/** 一個處理函式的回答（HookBus.run、runOne 回傳的）：誰回的、它在這個掛點的序號、回了什麼。 */
+export interface HookAnswer<N extends HookName> {
+  owner: string
+  index: number
+  result: Exclude<HookMap[N][1], void | null | undefined>
+}
 
 interface Entry {
   owner: string
@@ -123,15 +168,29 @@ export class HookBus {
     this.probe.emit('core/state/hooks', 'registry.register', { registry: 'hooks', id: name, owner })
   }
 
-  /** 呼叫一個掛點，收集每個處理函式回傳的東西（void 的略過）。 */
-  run<N extends HookName>(name: N, payload: HookMap[N][0]): Array<{ owner: string; result: Exclude<HookMap[N][1], void | null | undefined> }> {
-    const out: Array<{ owner: string; result: Exclude<HookMap[N][1], void | null | undefined> }> = []
-    for (const h of this.handlers.get(name) ?? []) {
-      const result = h.fn(payload) as HookMap[N][1]
-      this.probe.emit('core/state/hooks', 'hook.call', () => ({ hook: name, owner: h.owner, result }))
-      if (result !== undefined && result !== null) out.push({ owner: h.owner, result: result as Exclude<HookMap[N][1], void | null | undefined> })
+  /**
+   * 呼叫一個掛點，收集每個處理函式回傳的東西（void 的略過）。
+   * index 是那個處理函式在這個掛點的序號（照跑的順序，從 0 起）：要只重跑它一次用 runOne（同輪接續草稿的重算；dev/adr/0022 F1）。
+   */
+  run<N extends HookName>(name: N, payload: HookMap[N][0]): Array<HookAnswer<N>> {
+    const out: Array<HookAnswer<N>> = []
+    for (const [index, h] of (this.handlers.get(name) ?? []).entries()) {
+      const a = this.call(name, h, index, payload)
+      if (a) out.push(a)
     }
     return out
+  }
+
+  /** 只跑一個掛點的第 index 個處理函式（序號同 run 回傳的）；回傳同格式的一筆，處理函式回 void 或序號不存在時是 null。 */
+  runOne<N extends HookName>(name: N, index: number, payload: HookMap[N][0]): HookAnswer<N> | null {
+    const h = (this.handlers.get(name) ?? [])[index]
+    return h ? this.call(name, h, index, payload) : null
+  }
+
+  private call<N extends HookName>(name: N, h: Entry, index: number, payload: HookMap[N][0]): HookAnswer<N> | null {
+    const result = h.fn(payload) as HookMap[N][1]
+    this.probe.emit('core/state/hooks', 'hook.call', () => ({ hook: name, owner: h.owner, result }))
+    return result !== undefined && result !== null ? { owner: h.owner, index, result: result as Exclude<HookMap[N][1], void | null | undefined> } : null
   }
 
   owners(name: HookName): string[] {

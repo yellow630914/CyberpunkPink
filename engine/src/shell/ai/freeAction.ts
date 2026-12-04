@@ -17,7 +17,7 @@ import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { CallNames } from './people'
-import { avatarTextFor, inNetNow, personFor } from './people'
+import { avatarTextFor, inNetNow, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskDef, TaskRegistry } from './tasks'
@@ -267,6 +267,12 @@ function avatarPart(k: Kernel, state: GameState, id: string): { avatar?: string 
   return text !== undefined ? { avatar: text } : {}
 }
 
+/** 寫正文的 report.people（shell/ai/people.ts 的 peopleFor）：一個都沒有描述就不帶這個鍵。 */
+function peoplePart(k: Kernel, state: GameState, ids: string[]): { people?: ReturnType<typeof peopleFor> } {
+  const people = peopleFor(k, state, ids)
+  return people.length > 0 ? { people } : {}
+}
+
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
   const pending = ctx.draft.roll as ActionPending
   const { judgment } = ctx.draft.judge as JudgeOutput
@@ -279,6 +285,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       ...avatarPart(ctx.k, ctx.state, pending.actor),
       ...(pending.input.target && ctx.state.actors[pending.input.target] ? { target: personFor(ctx.state, pending.input.target) } : {}),
       degree: DEGREE_NAME[judgment.degree], verdict: VERDICT_NAME[judgment.roll.verdict], reason: judgment.reason, twist: judgment.twist, minutes: judgment.minutes,
+      // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
+      ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
     },
     results: reward.lines,
   }

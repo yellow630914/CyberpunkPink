@@ -478,7 +478,7 @@ export function sceneRoundChain(): ChainDef {
       const st = settledOfCtx(ctx)
       if (step.task === 'narrate' || step.task === 'polish') {
         const d = finalDraft(ctx)
-        const input = narrateInputOf(ctx.state, d, step.mode ?? 'new', inp.direction)
+        const input = narrateInputOf(ctx.k, ctx.state, d, step.mode ?? 'new', inp.direction)
         return step.task === 'polish' ? { ...input, mode: 'polish', text: (ctx.draft.text as NarrateOutput | undefined)?.text ?? '' } : input
       }
       if (!st) throw new Error(`場景的一步還沒有結束，不該問 ${String(step.task)}`)

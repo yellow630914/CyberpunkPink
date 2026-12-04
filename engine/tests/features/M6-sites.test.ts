@@ -194,11 +194,11 @@ describe('街上的入口：站在入口設施的標記上列「進入<要地>�
     go(g, 'b_street', 'F1')
     const rows = usesHere(g).filter((u) => u.id.startsWith('sites.'))
     expect(rows).toEqual([
-      { id: 'sites.enter:s1:vent', name: '進入灰塔：通風口', block: '還沒有發生過「site:s1:vent_open」那件事' },
+      { id: 'sites.enter:s1:vent', name: '進入灰塔：通風口', block: '還沒有發生過需要的那件事' },
       { id: 'sites.enter:s1:gate', name: '進入灰塔：正門', block: null },
     ])
     expect(siteEntries(g.k, g.state)).toEqual([
-      { site: 's1', siteName: '灰塔', entry: 'vent', name: '通風口', block: '還沒有發生過「site:s1:vent_open」那件事' },
+      { site: 's1', siteName: '灰塔', entry: 'vent', name: '通風口', block: '還沒有發生過需要的那件事' },
       { site: 's1', siteName: '灰塔', entry: 'gate', name: '正門', block: null },
     ])
     setFlag(g, 'site:s1:vent_open')
@@ -213,7 +213,7 @@ describe('街上的入口：站在入口設施的標記上列「進入<要地>�
     go(g, 'b_street', 'F1')
     const before = stateHash(g.state)
     expect(() => use(g, 'sites.enter:s1:vent')).toThrow(ActionBlocked)
-    expect(() => use(g, 'sites.enter:s1:vent')).toThrow('還沒有發生過「site:s1:vent_open」那件事')
+    expect(() => use(g, 'sites.enter:s1:vent')).toThrow('還沒有發生過需要的那件事')
     expect(stateHash(g.state)).toBe(before)
     expect(() => use(g, 'sites.enter:s1:nope')).toThrow(ActionBlocked)
     expect(() => use(g, 'sites.nothing')).toThrow(/沒有/)

@@ -13,7 +13,9 @@
 //      超過的從最後幾筆往回扣，被扣時給白話的提醒（用量表的 name，不出現欄位名）。內建的照寫；玩家明說要的（floor）只擋格式
 //   3. 範圍：夾在 min～max（有 floor 時不低於那張量表同一個鍵的值）。這一步不提醒：數字本來就到頭了，是遊戲的常態，
 //      但 effects 與結果的那一行寫的是實際動的量，已經到頭的那一筆整筆拿掉
-// 往上加的規則性上限 ceilOf 在範圍夾值之前，照前面幾筆套完的狀態算（所以拆成幾筆也一樣）；效果寫 final: true（結算算好的量，只有內建的來源能寫）與玩家明說要而且設定關著的不受它管。
+// 往上加的規則性上限 ceilOf 在範圍夾值之前，照前面幾筆套完的狀態算（所以拆成幾筆也一樣）；效果寫 final: true（結算算好的量，只有內建的來源能寫）與玩家明說要而且設定關著的不受它管
+// （量表寫 ceilAtFloor 的例外：玩家明說要的也夾，被夾住時提醒一句；dev/adr/0022 F4）。
+// 量表寫了 refuse 的：不管來源（內建也算），那個鍵現在不收時整筆拿掉並提醒（budget 與 clamp 都先問它；dev/adr/0022 F4）。
 // 效果裡 adjusted: true 的意思是「amount 已經是修正過的量」：被合計的上限扣過的、以及 resolve 輸出的效果都是；再丟進 resolve 不會再修正一次。
 
 import type { Change, GameState } from '../types'
@@ -74,8 +76,10 @@ export function meterEffectDef(def: MeterDef, meters: MeterRegistry): EffectDef<
     },
     // 一件事合計的上限：只管 AI 的（level 是 cap），而且量表有寫 cap。量是修正（adjust）之後的；分組是「種類加鍵」
     budget: (e, ctx) => {
-      if (ctx.level !== 'cap' || !def.cap) return null
       const key = e.key ?? defaultMeterKey(def, ctx.state)
+      // 不分來源都不收的（refuse）整筆拿掉（clamp 寫提醒），不佔合計的量
+      if (key !== undefined && def.refuse?.(ctx.state, key)) return null
+      if (ctx.level !== 'cap' || !def.cap) return null
       // 這個鍵現在不收的整筆拿掉（clamp 會寫提醒），不佔合計的量
       if (key !== undefined && ctx.level === 'cap' && def.accepts?.(ctx.state, key)) return null
       const amount = adjustedAmount(def, e, ctx.state, key)
@@ -93,16 +97,24 @@ export function meterEffectDef(def: MeterDef, meters: MeterRegistry): EffectDef<
         const where = def.keyed === 'map' ? '你現在不在任何一張地圖上' : '你現在不在任何一區'
         return { effect: null, note: { from: e.amount, to: 0, notice: `這一筆要算在你現在所在的${def.keyed === 'map' ? '地圖' : '區'}，但${where}，所以沒有記下來。` } }
       }
-      // 來源不是內建的（AI、玩家要的）：這個鍵現在不收就整筆拿掉並提醒（例：警戒只在委託副本裡有、忠誠只有名冊上的人有）
-      const refuse = ctx.level !== 'builtin' ? def.accepts?.(ctx.state, key) : null
+      // 不分來源（內建也算）：這個鍵現在不收就整筆拿掉並提醒（例：沉溺區裡沒有追蹤度；dev/adr/0022 F4）
+      // 來源不是內建的（AI、玩家要的）：另外問 accepts（例：警戒只在委託副本裡有、忠誠只有名冊上的人有）
+      const refuse = def.refuse?.(ctx.state, key) || (ctx.level !== 'builtin' ? def.accepts?.(ctx.state, key) : null)
       if (refuse) return { effect: null, note: { from: e.amount, to: 0, notice: `「${def.name}」這一筆沒有算：${refuse}` } }
       const amount = adjustedAmount(def, e, ctx.state, key)
       const now = meterValue(def, ctx.state, key)
       let target = clampMeter(meters, ctx.state, def, key, now + amount)
-      // 規則性的往上加的上限（例：事件不能讓信譽升階）：照前面幾筆套完的狀態算；結算算好的（final）與玩家明說要而且設定關著的（floor）不受它管
-      if (amount > 0 && def.ceilOf && !e.final && ctx.level !== 'floor') target = Math.min(target, Math.max(now, def.ceilOf(ctx.state, key)))
+      // 規則性的往上加的上限（例：事件不能讓信譽升階）：照前面幾筆套完的狀態算；結算算好的（final）與玩家明說要而且設定關著的（floor）不受它管，
+      // 量表寫了 ceilAtFloor 的 floor 照樣夾，被夾住時提醒一句（其餘來源被夾照舊不提醒：那是規則的常態）
+      let ceilNote: string | null = null
+      if (amount > 0 && def.ceilOf && !e.final && (ctx.level !== 'floor' || def.ceilAtFloor)) {
+        const ceiled = Math.min(target, Math.max(now, def.ceilOf(ctx.state, key)))
+        if (ctx.level === 'floor' && ceiled < target) ceilNote = def.ceilNotice?.(ctx.state, key, ceiled) ?? `「${def.name}」停在 ${ceiled}，多的沒有算。`
+        target = ceiled
+      }
       const actual = target - now
-      return { effect: actual === 0 ? null : { ...e, key, amount: actual, adjusted: true } }
+      const effect = actual === 0 ? null : { ...e, key, amount: actual, adjusted: true }
+      return ceilNote ? { effect, note: { from: amount, to: actual, notice: ceilNote } } : { effect }
     },
     toChanges: (e, ctx): Change[] => [{ op: 'meter', kind: def.kind, key: e.key ?? defaultMeterKey(def, ctx.state) ?? '', delta: e.amount }],
     describe: (e, ctx) => {

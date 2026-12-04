@@ -73,8 +73,8 @@ export function partChain(): ChainDef {
     aiInput: (step, ctx) => {
       if (step.task === PART_TASK) return { state: ctx.state, view: ctx.draft.frame as FrameView } satisfies PartInput
       const draft = ctx.draft.deliver as ReportDraft
-      if (step.task === 'narrate') return narrateInputOf(ctx.state, draft, step.mode ?? 'new')
-      if (step.task === 'polish') return { ...narrateInputOf(ctx.state, draft, 'polish'), text: (ctx.draft.text as NarrateOutput).text ?? '' }
+      if (step.task === 'narrate') return narrateInputOf(ctx.k, ctx.state, draft, step.mode ?? 'new')
+      if (step.task === 'polish') return { ...narrateInputOf(ctx.k, ctx.state, draft, 'polish'), text: (ctx.draft.text as NarrateOutput).text ?? '' }
       throw new Error(`part_unreg 這條鏈不認得 ${String(step.task)} 這個任務`)
     },
     apply: (ctx) => {

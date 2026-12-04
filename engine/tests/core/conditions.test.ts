@@ -63,8 +63,8 @@ describe('條件的說明句（ConditionDef.describe、ConditionRegistry.explain
   it('核心的條件：屬性、基本功、錢、旗標、計數器、物品', () => {
     expect(explain({ kind: 'money', wallet: 'cash', min: 5000 })).toBe('現金要在 5000 以上')
     expect(explain({ kind: 'money', wallet: 'total', min: 10 ** 9 })).toBe('帳戶加現金要在 1000000000 以上')
-    expect(explain({ kind: 'flag', key: 'met_ayin' })).toBe('還沒有發生過「met_ayin」那件事')
-    expect(explain({ kind: 'counter', key: 'sleeps', min: 4 })).toBe('「sleeps」的次數要在 4 以上')
+    expect(explain({ kind: 'flag', key: 'met_ayin' })).toBe('還沒有發生過需要的那件事')
+    expect(explain({ kind: 'counter', key: 'sleeps', min: 4 })).toBe('需要的進度要在 4 以上')
     expect(explain({ kind: 'has_item', id: 'it_nothing', min: 3 })).toBe('要有 3 件it_nothing')
     expect(explain({ kind: 'attr', attr: 'body', min: 99 })).toMatch(/要在 99 以上$/)
     expect(explain({ kind: 'skill', skill: 'negotiate', min: 5 })).toMatch(/要在 5 以上$/)
@@ -73,7 +73,7 @@ describe('條件的說明句（ConditionDef.describe、ConditionRegistry.explain
   it('all 取第一個不成立的那一條；any 都不成立時把每一條接起來（「，或」）；not 與沒有說明的種類是 null', () => {
     const ok: Condition = { kind: 'money', wallet: 'cash', max: 10 ** 9 }
     expect(explain({ kind: 'all', of: [ok, { kind: 'favor', key: 'f_echo', min: 20 }, { kind: 'money', wallet: 'cash', min: 10 ** 8 }] })).toBe('回音的好感要在 20 以上')
-    expect(explain({ kind: 'any', of: [{ kind: 'favor', key: 'f_echo', min: 20 }, { kind: 'flag', key: 'x' }] })).toBe('回音的好感要在 20 以上，或還沒有發生過「x」那件事')
+    expect(explain({ kind: 'any', of: [{ kind: 'favor', key: 'f_echo', min: 20 }, { kind: 'flag', key: 'x' }] })).toBe('回音的好感要在 20 以上，或還沒有發生過需要的那件事')
     // any 其中一條成立就整個成立
     expect(explain({ kind: 'any', of: [{ kind: 'favor', key: 'f_echo', min: 20 }, ok] })).toBeNull()
     expect(explain({ kind: 'not', of: ok })).toBeNull()

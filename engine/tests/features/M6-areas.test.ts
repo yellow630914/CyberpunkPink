@@ -327,9 +327,9 @@ describe('進去、走樓梯、從第 1 層的 E 出來', () => {
   it('requires 不成立：灰掉、原因句是條件的說明；點了丟 ActionBlocked；立了旗標就能進', () => {
     const g = rig({ content: { area: [{ ...A_LIT, requires: { kind: 'flag', key: 'key_found' } }] } })
     go(g, 'b_street', 'F3')
-    expect(usesHere(g).find((u) => u.id === 'sites.area:a_lit')).toEqual({ id: 'sites.area:a_lit', name: '進入防空洞', block: '還沒有發生過「key_found」那件事' })
+    expect(usesHere(g).find((u) => u.id === 'sites.area:a_lit')).toEqual({ id: 'sites.area:a_lit', name: '進入防空洞', block: '還沒有發生過需要的那件事' })
     const before = stateHash(g.state)
-    expect(() => use(g, 'sites.area:a_lit')).toThrow('還沒有發生過「key_found」那件事')
+    expect(() => use(g, 'sites.area:a_lit')).toThrow('還沒有發生過需要的那件事')
     expect(stateHash(g.state)).toBe(before)
     commit(g, [{ op: 'flag', key: 'key_found', value: true }])
     expect(usesHere(g).find((u) => u.id === 'sites.area:a_lit')!.block).toBeNull()

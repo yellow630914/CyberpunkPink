@@ -324,7 +324,7 @@ describe('requires 與載入檢查', () => {
   it('requires 不成立：擋下、原因句是條件的說明；成立之後開得了', () => {
     const g = setup()
     expect(() => open(g, { fixed: 'nm_locked' })).toThrow(ActionBlocked)
-    expect(() => open(g, { fixed: 'nm_locked' })).toThrow('還沒有發生過「k_need」那件事')
+    expect(() => open(g, { fixed: 'nm_locked' })).toThrow('還沒有發生過需要的那件事')
     expect(readRun(g.state)).toBeNull()
     commit(g, [{ op: 'flag', key: 'k_need', value: true }])
     open(g, { fixed: 'nm_locked' })

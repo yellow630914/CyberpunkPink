@@ -103,20 +103,29 @@ export const rangeText = (c: { min?: number; max?: number }): string =>
   c.min !== undefined && c.max !== undefined ? `要在 ${c.min} 到 ${c.max} 之間` : c.min !== undefined ? `要在 ${c.min} 以上` : c.max !== undefined ? `要在 ${c.max} 以下` : '要符合條件'
 const rangeOk = (raw: Record<string, unknown>) => (['min', 'max'] as const).every((k) => raw[k] === undefined || typeof raw[k] === 'number')
 
+/** 條件 flag、counter 選填的 text（給玩家看的說明句；dev/adr/0022 F10）最長幾個字。 */
+export const CONDITION_TEXT_MAX = 80
+/** text 寫了就要是非空字串、最多 CONDITION_TEXT_MAX 字。 */
+function conditionTextProblems(text: unknown): string[] {
+  if (text === undefined) return []
+  return typeof text === 'string' && text.trim() && Array.from(text).length <= CONDITION_TEXT_MAX ? [] : [`text 要是非空字串，最多 ${CONDITION_TEXT_MAX} 字（給玩家看的說明句）`]
+}
+
 export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<ContentRegistry, 'get'>): void {
-  reg.register<Condition & { key: string; eq?: FlagValue }>({
+  // flag、counter 的說明句不露內部的鍵（dev/adr/0022 F10）：寫了 text 就用它（給玩家看的那一句），沒寫用通用的句子
+  reg.register<Condition & { key: string; eq?: FlagValue; text?: string }>({
     kind: 'flag', owner: 'core',
-    validate: (raw) => (typeof raw.key === 'string' && raw.key ? [] : ['key 要是字串']),
+    validate: (raw) => [...(typeof raw.key === 'string' && raw.key ? [] : ['key 要是字串']), ...conditionTextProblems(raw.text)],
     // 沒寫 eq：旗標存在而且不是 false
     test: (c, { state }) => (c.eq === undefined ? state.flags[c.key] !== undefined && state.flags[c.key] !== false : state.flags[c.key] === c.eq),
-    describe: (c) => (c.eq === undefined || c.eq === true ? `還沒有發生過「${c.key}」那件事` : `「${c.key}」要是 ${String(c.eq)}`),
+    describe: (c) => c.text ?? (c.eq === undefined || c.eq === true ? '還沒有發生過需要的那件事' : c.eq === false ? '已經發生的事讓這裡走不通' : '還沒到需要的那一步'),
   })
 
-  reg.register<Condition & { key: string; min?: number; max?: number }>({
+  reg.register<Condition & { key: string; min?: number; max?: number; text?: string }>({
     kind: 'counter', owner: 'core',
-    validate: (raw) => (typeof raw.key === 'string' && rangeOk(raw) ? [] : ['要有 key；min、max 要是數字']),
+    validate: (raw) => [...(typeof raw.key === 'string' && rangeOk(raw) ? [] : ['要有 key；min、max 要是數字']), ...conditionTextProblems(raw.text)],
     test: (c, { state }) => inRange(state.counters[c.key] ?? 0, c),
-    describe: (c) => `「${c.key}」的次數${rangeText(c)}`,
+    describe: (c) => c.text ?? `需要的進度${rangeText(c)}`,
   })
 
   reg.register<Condition & { segment?: SegmentId[]; weekday?: Weekday[]; min_day?: number }>({

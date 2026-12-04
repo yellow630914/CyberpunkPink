@@ -13,6 +13,7 @@ import type { BattleInput, BattleState, BattleTarget, BattleUnit, Change, GameSt
 import { partySnapshot } from '../action/action'
 import { attachActivityEnd, endActivity } from '../action/activity'
 import { clone } from '../util/clone'
+import { joinSentences } from '../util/text'
 import { currentUnit, distancesFrom, poolShort, sameTarget, unitTag } from './field'
 import { BattleBlocked, performAction } from './act'
 import { aiStep } from './ai'
@@ -275,7 +276,7 @@ export function endBattle(k: BattleKernel, state: GameState): ReportDraft {
   k.changes.applyAll(after, changes)
   const mode = modeOf(k.content, b.mode)
   const foes = Object.values(b.units).filter((u) => u.side === 'foe').map((u) => u.name)
-  const summary = `${b.origin.place ? `${b.origin.place}：` : ''}和${[...new Set(foes)].join('、')}打了 ${b.round} 回合，${OUTCOME_NAME[outcome] ?? outcome}。${b.result.text}${lines.map((l) => `${l}。`).join('')}`
+  const summary = `${b.origin.place ? `${b.origin.place}：` : ''}和${[...new Set(foes)].join('、')}打了 ${b.round} 回合，${OUTCOME_NAME[outcome] ?? outcome}。${b.result.text}${joinSentences(lines)}`
   return attachActivityEnd({
     kind: mode?.layer === 'net' ? 'netrun' : 'combat', action: 'battle.end', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}),
     party: partySnapshot(k, state, after),

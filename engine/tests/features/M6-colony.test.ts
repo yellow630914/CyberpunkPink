@@ -404,10 +404,10 @@ describe('入口列「前往<固定子網>」', () => {
     expect(rows).toEqual([
       { id: 'colony.route:nm_cell', name: '前往單格原點', block: null },
       { id: 'colony.route:nm_fight', name: '前往競技場原點', block: null },
-      { id: 'colony.route:nm_locked', name: '前往上鎖的原點', block: '還沒有發生過「k_need」那件事' },
+      { id: 'colony.route:nm_locked', name: '前往上鎖的原點', block: '還沒有發生過需要的那件事' },
     ])
     expect(routesOf(g.k, g.state, { id: 'col_sense', name: '湯屋街', colony: COL_SENSE.colony } as never)).toEqual([{ id: 'nm_sense', name: '湯屋的原點', block: null }])
-    expect(() => use(g, 'colony.route:nm_locked')).toThrow('還沒有發生過「k_need」那件事')
+    expect(() => use(g, 'colony.route:nm_locked')).toThrow('還沒有發生過需要的那件事')
     commit(g, [{ op: 'flag', key: 'k_need', value: true }])
     expect(usesHere(g).find((u) => u.id === 'colony.route:nm_locked')!.block).toBeNull()
   })
@@ -682,7 +682,7 @@ describe('colonyView', () => {
       site: 'col_rel', name: '門町', axis: 'relation', axisName: '關係', entrance: { cell: 'E1', sheet: 'town', at: [1, 1] },
       doors: [{ cell: '$1', zone: 'welcome', zoneName: '歡迎回來廳', sheet: 'town', at: [3, 1], open: true, note: null }],
       residents: [{ cell: '$2', rogue: 'rg_rel', name: '毛線披肩的人影', sheet: 'town', at: [5, 1] }],
-      routes: [{ id: 'nm_cell', name: '單格原點', block: null }, { id: 'nm_fight', name: '競技場原點', block: null }, { id: 'nm_locked', name: '上鎖的原點', block: '還沒有發生過「k_need」那件事' }],
+      routes: [{ id: 'nm_cell', name: '單格原點', block: null }, { id: 'nm_fight', name: '競技場原點', block: null }, { id: 'nm_locked', name: '上鎖的原點', block: '還沒有發生過需要的那件事' }],
       out: false, leave: { block: null },
     })
     expect(stateHash(g.state)).toBe(before)

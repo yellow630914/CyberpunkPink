@@ -49,6 +49,8 @@ export interface MarkerDef {
   /** 入口的種類與條件（COMMISSION_TEMPLATES 的 entries[].need）；其他標記沒有 */
   kind?: string
   need?: Record<string, unknown>
+  /** 群落居民的門（CYBERSPACE 8.6；DATA 14.x 群落）：住在這扇門後面的流竄 AI 的 id。colony 列出、quest 回答「敲門」；其他標記沒有 */
+  rogue_door?: string
 }
 
 /** 遭遇點：在這裡開打時，戰場的八格遮蔽照它的配置。 */
