@@ -216,7 +216,7 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
   for (const r of set.regex.filter((x) => !x.builtin)) {
     push({
       key: `regex.${r.id}`, group: 'regex', kind: 'regex', label: `正則／${r.name ?? r.id}`, base: undefined, theirs: undefined, mine: r,
-      show: () => `/${r.find}/${r.flags ?? ''} → ${r.replace}${r.on ? '' : '（停用）'}`,
+      show: (v) => (v === undefined ? undefined : `/${r.find}/${r.flags ?? ''} → ${r.replace}${r.on ? '' : '（停用）'}`),
     })
   }
 
