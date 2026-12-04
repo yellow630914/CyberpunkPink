@@ -5,11 +5,20 @@ import { districtStateView, meterOf } from '../../core'
 import type { Pay, Quote, ShopEntry } from './model'
 import type { BargainView } from './bargain'
 import { bargainView, temperOf } from './bargain'
-import { buyBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
+import { blackAccess, blackVisible } from './black'
+import type { BlackAccess } from './black'
+import { buyBlock, favorPayBlock, payBlock, sellBlock, sellPrices, shopBlock } from './checkout'
+import { longBlock } from './bargain'
 import {
   PAYS, categoryName, decayMult, discountOf, goodsOf, hostilityMarkup, hostilityOf, intakeCount, isCargo, itemOf, marketMult, marketOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, shopsAt, stockOf,
-  tradeCategoryOf, tradeRules, wornCount,
+  tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
+
+/** 主角名下欠你的小、中人情各有幾個（衍生數值 favor_small、favor_mid；沒有人註冊是 0）。 */
+function favorHave(k: Kernel, state: GameState): { have_small: number; have_mid: number } {
+  const have = (stat: string): number => (state.pc && state.actors[state.pc] && k.stats.hasStat(stat) ? Math.max(0, Math.floor(k.stats.stat(state, state.pc, stat))) : 0)
+  return { have_small: have('favor_small'), have_mid: have('favor_mid') }
+}
 
 export interface ShelfRow {
   item: string
@@ -32,6 +41,8 @@ export interface ShelfRow {
   block: string | null
   /** 選了這一種錢做不做得成：每一種錢一句原因，行得通是 null */
   pay: Record<Pay, string | null>
+  /** 月台市：付現金晶片的價（價錢已乘 cash_mult；price 是付人情時的面額價）；別的店沒有這一格 */
+  price_cash?: number
 }
 
 export interface SellRow {
@@ -71,6 +82,12 @@ export interface ShopView {
   market: Array<{ category: string; name: string; mult: number }>
   /** 這間店所在那一區現在的區域狀態（名字、一句話、剩多久）；畫面列在行情旁邊（DOWNTIME 6.3 節） */
   districtStates: DistrictStateRow[]
+  /** 黑市：進得去嗎、街頭信譽的階、怎麼進的；不是黑市是 null（M7-economy-gaps） */
+  black: BlackAccess | null
+  /** 月台市：付人情的規矩（面額、現在欠你的各有幾個、不收的原因）；不是月台市是 null */
+  platform: { cash_mult: number; favor_small: number; favor_mid: number; have_small: number; have_mid: number; block: string | null } | null
+  /** 長期折扣：已談成的幾成、現在談不談得起（原因） */
+  long: { pct: number; block: string | null }
   /** 殺價：DC、今天殺到的倍率、每一種列得出來的殺法與原因 */
   bargain: BargainView
   /** 整間店不做你的生意的原因；做的話是 null */
@@ -105,13 +122,15 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
   for (const row of stockOf(k, state, entry)) {
     const it = itemOf(k, row.item)
     if (!priced(it)) continue
-    const q = quote(k, state, entry, row.item, 'buy')
+    if (!blackVisible(k, state, entry, it)) continue
+    const q = quote(k, state, entry, row.item, 'buy', type.platform === true ? { pay: 'favor' } : {})
     const block = buyBlock(k, state, entry, row.item, 1)
     const pay = Object.fromEntries(PAYS.map((p) => [p, block ?? buyBlock(k, state, entry, row.item, 1, p)])) as Record<Pay, string | null>
     shelf.push({
       item: row.item, name: it.name, grade: it.grade, category: it.category, legal: it.legal, tags: it.tags ?? [],
       price: q.price, quote: q, total: row.total, left: row.left, block, pay,
       tradeCategory: tradeCategoryOf(k, it), tradeCategoryName: categoryName(k, tradeCategoryOf(k, it)), cargo: isCargo(it),
+      ...(type.platform === true ? { price_cash: quote(k, state, entry, row.item, 'buy', { pay: 'cash' }).price } : {}),
     })
   }
 
@@ -148,6 +167,9 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     temper: temperOf(k, entry),
     market: Object.keys(marketOf(k, entry.district)).filter((c) => c in rules.categories).sort().map((c) => ({ category: c, name: categoryName(k, c), mult: marketMult(k, entry.district, c) })),
     districtStates: districtStateView(k, state, entry.district).rows,
+    black: blackAccess(k, state, entry),
+    platform: type.platform === true ? { cash_mult: rules.platform.cash_mult, favor_small: rules.platform.favor_small, favor_mid: rules.platform.favor_mid, ...favorHave(k, state), block: favorPayBlock(k, entry) } : null,
+    long: { pct: tradeOf(state).long[entry.id]?.pct ?? 0, block: longBlock(k, state, entry) },
     bargain: bargainView(k, state, entry),
     closed,
     discount: { favor: discount.favor, keeper: discount.keeper, total: discount.total },

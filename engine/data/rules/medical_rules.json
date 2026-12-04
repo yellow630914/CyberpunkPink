@@ -64,6 +64,7 @@
         "daily": "surgery"
       }
     ],
-    "district_price": true
+    "district_price": true,
+    "own_clinic_mult": 0.7
   }
 ]

@@ -6,6 +6,10 @@
 //        沒寫中間人只看信譽）；價 ＝ 骨架價 × price_mult；給的是 overhauled: true、去武裝、registered: true。一次標售只買得了一台。
 //        黑市拍賣：效果 mech_auction { frame, grade }（ai: false；事件給）開一筆有效 days 天的出價（W19）；起標價 ＝ 骨架價 × start_mult；交涉（主角，skill、dc）成功最多壓 max_discount；
 //        買下 → 骨架的牌子對到的勢力敵對值 +hostility；給的是 overhauled: false、echo: true。
+//        多次出價（M7-economy-gaps）：一筆出價可以先「加價」再買。起手價 ＝ 起標價 × (1 − max_discount)（一階 bid_step × 起標價）；主角每加一階，固定亂數（mech.bid/<id>/<第幾輪>）擲對手的回應：
+//        對手的預算 ＝ 起標價 × [rival_cap_min, rival_cap_max] 裡的一個固定值（存檔種子、出價 id；不給畫面）。主角的價再加一階就超過預算、這一輪擲不中 rival_chance、或已到 max_rounds → 對手退出，主角領先；否則對手追一階。
+//        出過價之後：對手領先時買不了（要先加價）；主角領先時照目前的價成交（不再交涉）。沒出過價照舊：一口價起標價、可以交涉。
+//   四、以機代酬（M7-economy-gaps；ITEMS 14.6 三）：回答 fixer 宣告的掛點 fixer.reward（phase offer；pay.ts）。
 //   共同：機師買的時候指定；已經有一具接著核心的、或在 routes.exclude 裡的不能選；全隊沒有可以選的人 → 路線不開（「沒有還沒有機甲的機師。」）。
 //   重啟核心 mech.reboot：echo 還在的那一具，同步檢定 DC 10 ＋ 級 × 2；成功拿掉 echo，失敗當天不能再試（retry.reboot）。
 // 報告（kind action）：mech.buy、mech.reboot。狀態只經由變更 mech.put、mech.patch、mech.offers。
@@ -20,9 +24,12 @@ import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
 import type { MechOffers, MechUnit } from './own'
 import { CLEAR, mechOf, pilotMech, readMech, seizedText, stateFor } from './own'
 import { framePrice } from './parts'
+import type { PayAsk } from './pay'
+import { answerPay } from './pay'
 
 export const BUY_ACTION = 'mech.buy'
 export const REBOOT_ACTION = 'mech.reboot'
+export const BID_ACTION = 'mech.bid'
 export const AUCTION_EFFECT = 'mech_auction'
 export const ROUTES = ['yard', 'retire', 'auction'] as const
 export type RouteId = (typeof ROUTES)[number]
@@ -64,6 +71,10 @@ export interface RouteOffer {
   until?: number
   /** 這一筆現在買不了的原因；買得了是 null */
   block: string | null
+  /** 拍賣：多次出價的現況（沒出過價沒有這一格；price 是目前的價）。對手的預算不給畫面 */
+  bid?: { price: number; top: 'pc' | 'rival'; rounds: number; rounds_left: number; out: boolean }
+  /** 拍賣：下一次加價是多少（已經領先或加不了是 null） */
+  next_bid?: number | null
 }
 
 export interface RouteView {
@@ -150,12 +161,32 @@ function retireView(k: Kernel, state: GameState, pilots: number): RouteView {
   return { block: pilots === 0 ? NO_PILOT : null, offers }
 }
 
+/** 一筆拍賣的起標價、一階與起手價（M7-economy-gaps）。 */
+export function auctionPrices(k: Kernel, frame: string): { start: number; step: number; floor: number } {
+  const a = mechRules(k).routes.auction
+  const start = round(framePrice(frameOf(k, frame)) * a.start_mult)
+  return { start, step: Math.max(1, round(start * a.bid_step)), floor: round(start * (1 - a.max_discount)) }
+}
+
+/** 對手的預算：起標價 × 區間內的一個固定值（存檔種子、出價 id；同一個存檔同一筆一樣；不存、不給畫面）。 */
+function rivalCap(k: Kernel, state: GameState, id: string, start: number): number {
+  const a = mechRules(k).routes.auction
+  const u = deriveRng({ seed: state.rng.seed, cursor: 0 }, `mech.bid/${id}/cap`).next()
+  return round(start * (a.rival_cap_min + u * (a.rival_cap_max - a.rival_cap_min)))
+}
+
 function auctionView(k: Kernel, state: GameState, pilots: number): RouteView {
   const r = mechRules(k).routes.auction
   const now = toMinutes(state.time)
   const offers = (offersOf(state).auctions ?? []).filter((a) => a.until >= now).map((a): RouteOffer => {
     const f = frameOf(k, a.frame)
-    return { route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, price: round(framePrice(f) * r.start_mult), until: a.until, block: f ? null : '這筆出價的骨架查不到。' }
+    const p = auctionPrices(k, a.frame)
+    const bid = a.bid
+    return {
+      route: 'auction', key: a.id, frame: a.frame, name: f?.name ?? a.frame, grade: a.grade, price: p.start, until: a.until, block: f ? null : '這筆出價的骨架查不到。',
+      ...(bid ? { bid: { price: bid.price, top: bid.top, rounds: bid.rounds, rounds_left: Math.max(0, r.max_rounds - bid.rounds), out: bid.out === true } } : {}),
+      next_bid: bid ? (bid.top === 'pc' ? null : bid.price + p.step) : p.floor,
+    }
   })
   return { block: pilots === 0 ? NO_PILOT : null, offers }
 }
@@ -200,9 +231,10 @@ function planBuy(k: Kernel, state: GameState, o: BuyOpts): BuyPlan | { why: stri
   if (o.route === 'auction' && !state.pc) return { why: '還沒有主角。' }
   const pay = o.route === 'auction' ? undefined : moneyBlock(state, offer.price, o.pay, '價款')
   if (pay) return { why: pay }
-  // 拍賣的價要交涉完才知道；先擋最便宜也付不起的
   if (o.route === 'auction') {
-    const floor = round(offer.price * (1 - mechRules(k).routes.auction.max_discount))
+    // 出過價：對手領先時買不了；主角領先照目前的價（不交涉）。沒出過價：價要交涉完才知道，先擋最便宜也付不起的
+    if (offer.bid?.top === 'rival') return { why: `對手領先中（C$${formatAmount(offer.bid.price)}），要先加價。` }
+    const floor = offer.bid ? offer.bid.price : auctionPrices(k, offer.frame).floor
     const w = moneyBlock(state, floor, o.pay, '價款')
     if (w) return { why: w }
   }
@@ -248,7 +280,10 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
   } else {
     const a = rules.routes.auction
     offers.auctions = (offers.auctions ?? []).filter((x) => x.id !== offer.key)
-    if (o.haggle !== false) {
+    if (offer.bid) {
+      price = offer.bid.price
+      lines.push(`照你喊到的價 C$${formatAmount(price)} 成交。`)
+    } else if (o.haggle !== false) {
       const roll = rollOnce(k, state, state.pc!, a.skill, a.dc, `mech.bid/${offer.key}`, ['negotiate'])
       changes.push({ op: 'rng', advance: 1 })
       beats.push({ layer: 'meat', actor: state.pc!, text: `交涉：${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'mech.roll', data: { degree: roll.degree } })
@@ -274,12 +309,73 @@ export function buyDraft(k: Kernel, state: GameState, o: BuyOpts): ReportDraft {
   return { kind: 'action', action: BUY_ACTION, location: clone(state.location), actor: state.pc ?? pilot, party: [], timeline: beats, changes, outcome: { result: 'bought', summary: lines.join('') }, narration: { results: lines } }
 }
 
+// ---- 黑市拍賣：加價（M7-economy-gaps） ----
+
+export interface BidOpts {
+  /** 出價的 id（routeOffers().auction.offers[].key） */
+  key: string
+  pay?: Pool
+}
+
+interface BidPlan { offer: RouteOffer; price: number; step: number; start: number }
+
+function planBid(k: Kernel, state: GameState, o: BidOpts): BidPlan | { why: string } {
+  if (state.battle) return { why: '戰鬥中不能出價。' }
+  const doing = k.activity.blockOf(state, `commit:${BID_ACTION}`)
+  if (doing) return { why: doing }
+  if (!state.pc) return { why: '還沒有主角。' }
+  if (!routePilots(k, state).length) return { why: NO_PILOT }
+  const offer = routeOffers(k, state).auction.offers.find((x) => x.key === o.key)
+  if (!offer) return { why: '沒有這一筆出價（也許已經過期了）。' }
+  if (offer.block) return { why: offer.block }
+  if (offer.bid?.top === 'pc') return { why: '現在最高價是你的，等對手回應或直接買下。' }
+  const p = auctionPrices(k, offer.frame)
+  const price = offer.next_bid ?? p.floor
+  const w = moneyBlock(state, price, o.pay, '價款')
+  if (w) return { why: w }
+  return { offer, price, step: p.step, start: p.start }
+}
+
+/** 加價得了嗎：回傳原因；加得了是 null。 */
+export function bidBlock(k: Kernel, state: GameState, o: BidOpts): string | null {
+  const p = planBid(k, state, o)
+  return 'why' in p ? p.why : null
+}
+
+/**
+ * 加價一階（第一次是起手價）。加完當場擲對手的回應（固定亂數 mech.bid/<id>/<第幾輪>；擲一次、亂數前進 1）：
+ * 主角的價再加一階超過對手的預算、這一輪擲不中、或已到 max_rounds → 對手退出（out），主角領先；否則對手追一階、對手領先。不付錢，買走 buyDraft。報告 mech.bid。
+ */
+export function bidDraft(k: Kernel, state: GameState, o: BidOpts): ReportDraft {
+  const p = planBid(k, state, o)
+  if ('why' in p) throw new ActionBlocked(p.why)
+  const a = mechRules(k).routes.auction
+  const rounds = (p.offer.bid?.rounds ?? 0) + 1
+  const counter = p.price + p.step
+  const u = deriveRng(state.rng, `mech.bid/${p.offer.key}/${rounds}`).next()
+  const out = counter > rivalCap(k, state, p.offer.key, p.start) || rounds >= a.max_rounds || u >= a.rival_chance
+  const offers: MechOffers = clone(readMech(state).offers ?? {})
+  offers.auctions = (offers.auctions ?? []).map((x) => (x.id === p.offer.key ? { ...x, bid: out ? { price: p.price, top: 'pc' as const, rounds, out: true } : { price: counter, top: 'rival' as const, rounds } } : x))
+  const name = p.offer.name
+  const mine = `你喊 C$${formatAmount(p.price)} 要${name}（${p.offer.grade} 級）。`
+  const reply = out ? `對手沒有再跟，現在最高價是你的 C$${formatAmount(p.price)}（可以買下了）。` : `對手追到 C$${formatAmount(counter)}，領先中（${rounds}/${a.max_rounds} 輪）。`
+  const text = mine + reply
+  const beats: TimelineBeat[] = [
+    { layer: 'meat', actor: state.pc!, text: mine, tag: BID_ACTION, data: { key: p.offer.key, price: p.price, rounds } },
+    { layer: 'meat', text: reply, tag: 'mech.rival', data: { key: p.offer.key, out, price: out ? p.price : counter } },
+  ]
+  const changes: Change[] = [{ op: 'rng', advance: 1 }, { op: 'mech.offers', offers }]
+  return { kind: 'action', action: BID_ACTION, location: clone(state.location), actor: state.pc!, party: [], timeline: beats, changes, outcome: { result: out ? 'leading' : 'outbid', summary: text }, narration: { results: [text] } }
+}
+
 // ---- 黑市拍賣：效果 ----
 
 interface AuctionEffect extends Effect { frame: string; grade: number }
 const AUCTION_FIELDS = ['kind', 'asked', 'frame', 'grade']
 
 export function installRoutes(k: Kernel): void {
+  // 掛點 fixer.reward（fixer 宣告；這裡只認名字與格式）：以機代酬（M7-economy-gaps）
+  ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (p: PayAsk) => unknown) => void)('fixer.reward', OWNER, (ask) => answerPay(k, ask))
   k.effects.register<AuctionEffect>({
     kind: AUCTION_EFFECT, owner: OWNER, ai: false,
     validate(raw, ctx: EffectCtx) {

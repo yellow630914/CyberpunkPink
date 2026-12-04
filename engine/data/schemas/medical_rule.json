@@ -318,6 +318,16 @@
         "label": "district_price",
         "help": "診所治療的價錢乘這一區的物價倍率（district.price_mult；M4 收尾修正批，TRADE 第 3 節）。預設乘"
       }
+    },
+    "own_clinic_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "自己的診所的價錢倍率",
+        "help": "自己的診所（有店面）：主角與名冊上的人在診所治療、動重創手術的價錢乘它（DOWNTIME 7.11：−30%；M7-economy-gaps）。預設 0.7",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -394,7 +404,8 @@
           "daily": "surgery"
         }
       ],
-      "district_price": true
+      "district_price": true,
+      "own_clinic_mult": 0.7
     }
   ]
 }

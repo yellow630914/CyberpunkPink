@@ -8,7 +8,9 @@
 // 組裝的成品（M4-craft）：背包裡 id 是設計圖、data 是核心 ProductData 的一疊，在這裡當成一個物品看（model.ts 的 productItem）：店買進時照零件的目錄價合計
 // （TRADE 8.3 節：收購成品時只算零件，不算組裝的那兩成與型係數；二手、品質照核心的係數）乘收購比例等一串倍率，賣的時候要指名 uid；全生體的成品不收；
 // 貨架上可以固定放成品（shop.fixed_products：設計圖加它的原廠組合，標價是核心的 productPrice），買到的那一疊帶完整的 ProductData 與自己的 uid（pr<流水號>）。
-// 這個功能不做：AI 的當日優惠、二手與同人與鑑定、服務（3.4）、以物易物、黑市的進出與收贓、洗錢、區域狀態與長期折扣（倍率留一步是 1）、挑毛病（M2 沒有二手件）、殺價的出價。
+// M7-economy-gaps 接上：黑市（shop_type.black：進出要街頭信譽與後台勢力好感、請中間人帶路 escortDraft、看得到的貨看信譽、每天 ±30% 浮動 black_swing、收贓 fence；black.ts、model.ts）、
+// 洗錢（launderDraft；trade_rule.launder 的據點）、長期折扣（negotiateLong；discountOf 多 long）、月台市集（shop_type.platform：付人情 Cart.pay: 'favor' 與 Cart.favors、現金晶片 ×1.5 的 platform 一步、不收帳戶與東西）。
+// 這個功能不做：AI 的當日優惠（別人在接）、二手與同人與鑑定、服務（3.4）、以物易物（使用者取消）、黑市的後門與追蹤器、挑毛病（M2 沒有二手件）、殺價的出價、區域狀態之外的稽查事件。
 //
 // 接上核心的地方：
 //   內容  shop_type、shop、trade_rule（id: default，蓋掉內建的數字；格式見 model.ts）；多讀的欄位：item.price、item.trade_category、item.cargo、item.no_sell、district.market；
@@ -30,16 +32,20 @@ import type { ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import { OWNER, RULE_KIND, SHOP_KIND, SHOP_TYPE_KIND, productItem, ruleProblems, shopProblems, shopTypeProblems, shopsAt, tradeRules } from './model'
 
 export {
-  BARGAIN_EFFECT, BARGAIN_KIND, BARGAIN_METHODS, METHOD_IDS, bargainBlock, bargainByFavor, bargainDc, bargainInput, bargainOutcome, bargainView, routesHint, temperOf,
+  BARGAIN_EFFECT, BARGAIN_KIND, BARGAIN_METHODS, LONG_ACTION, METHOD_IDS, bargainBlock, bargainByFavor, bargainDc, bargainInput, bargainOutcome, bargainView, longBlock, longDc, negotiateLong, routesHint, temperOf,
 } from './bargain'
+export {
+  ESCORT_ACTION, LAUNDER_ACTION, blackAccess, blackBlock, blackVisible, escortBlock, escortDraft, launderBlock, launderDraft, launderRows, launderedThisWeek,
+} from './black'
+export type { BlackAccess, LaunderOpts, LaunderRow } from './black'
 export type { BargainInput, BargainMethod, BargainOption, BargainOutcome, BargainView, RouteRow, RoutesHint } from './bargain'
-export { buyBlock, checkout, payBlock, planCheckout, refuseReason, sellBlock, sellPrices, shopBlock } from './checkout'
-export type { Cart, CartLine, CheckoutPlan, PricedLine } from './checkout'
+export { buyBlock, checkout, favorPayBlock, payBlock, planCheckout, refuseReason, sellBlock, sellPrices, shopBlock } from './checkout'
+export type { Cart, CartLine, CartPay, CheckoutPlan, PricedLine } from './checkout'
 export {
   DEFAULT_TRADE_CATEGORIES, DEFAULT_TRADE_RULES, PAY_NAME, bargainToday, candidatesOf, categoryMult, categoryName, clampMarket, closedToday, decayMult, discountOf, favorDiscount,
-  goodsOf, hostilityMarkup, intakeCount, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productSellBase, quote, round, soldToday, stockOf, tradeCategoryOf, tradeOf, tradeRules, wornCount,
+  fenceable, goodsOf, hostilityMarkup, intakeCount, isFenced, isCargo, isProductId, marketMult, marketOf, matches, plainCount, productItem, productSellBase, quote, round, soldToday, stockOf, swingMult, tradeCategoryOf, tradeOf, tradeRules, wornCount,
 } from './model'
-export type { BargainRec, Discount, Intake, Pay, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
+export type { BargainRec, BlackRules, Discount, Intake, LaunderRec, LaunderSite, LongRec, LongRules, Pay, PlatformRules, Quote, QuoteOpts, QuoteStep, ShopEntry, ShopTypeEntry, StockRow, TradeItem, TradeRules, TradeState } from './model'
 export { sellHere, shopView } from './view'
 export type { SellHere, SellRow, ShelfRow, ShopView } from './view'
 

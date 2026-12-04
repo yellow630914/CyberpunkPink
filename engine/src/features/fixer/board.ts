@@ -21,10 +21,10 @@ declare module '../../core' {
      * phase 'offer'：fixer 的生成每生成一件委託問一次（state 是亂數游標固定在 0 的那一份，seed 是那一件的種子，同一天問幾次都一樣）；
      *   回答 { by, label, cash_pct?, effects }：label 寫進簡報的報酬欄、報酬先乘 cash_pct（0～1）、effects 在結算時用內建的來源跑。經 fixer.offers 由別的功能給的委託不問。
      * phase 'payout'：做完（不含失敗與撤退）而且這件委託的報酬欄沒有多的東西時問一次，帶這一趟的評價；回答的 effects 照跑、不扣現金、不受付法與抽成影響（cash_pct 不看）。
-     * 第一個回答的算，其餘不看；格式不合的略過。commission 是委託的摘要：id、kind（委託類型）、grade（1～5）、employer（委託人的勢力，沒寫就沒有）。
+     * 第一個回答的算，其餘不看；格式不合的略過。commission 是委託的摘要：id、kind（委託類型）、grade（1～5）、employer（委託人的勢力，沒寫就沒有）、reward（現金報酬；phase offer 才帶，乘 cash_pct 之前的；M7-economy-gaps）。
      */
     'fixer.reward': [
-      { state: GameState; phase: 'offer' | 'payout'; fixer: string; commission: { id: string; kind?: string; grade: number; employer?: string }; seed: string; rating?: Rating },
+      { state: GameState; phase: 'offer' | 'payout'; fixer: string; commission: { id: string; kind?: string; grade: number; employer?: string; reward?: number }; seed: string; rating?: Rating },
       RewardExtra | void,
     ]
   }

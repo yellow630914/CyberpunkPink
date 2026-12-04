@@ -62,12 +62,14 @@ export interface ShopRules {
   franchise_cut: number
   /** 黑診所：市警的敵對值在算上門機率時視同加幾 */
   black_clinic: number
+  /** 帶夥伴一起顧店：他的親密度至少多少才肯（暫定 40，和打工的 partner_affinity 同一個數） */
+  partner_affinity: number
 }
 
 export const DEFAULT_SHOP_RULES: ShopRules = {
   upkeep: 0.4, dc: 13, mult: { critical: 1.5, success: 1, fail: 0.6, fumble: 0.3 }, shift_hours: 8, shift_bonus: 0.1, shift_bonus_max: 0.5,
   hours: [2, 4, 6, 8], resident_extra: 2, stage_mult: [1, 1.5, 2.5], degree_reward: { critical: 1.5, success: 1, fail: 0.5, fumble: 0 },
-  hired_bonus: 2, franchise_cut: 0.3, black_clinic: 20,
+  hired_bonus: 2, franchise_cut: 0.3, black_clinic: 20, partner_affinity: 40,
 }
 
 const ratio = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1
@@ -89,6 +91,7 @@ const SHOP_RULE_CHECK: Record<keyof ShopRules, (v: unknown) => string | null> = 
   hired_bonus: (v) => (typeof v === 'number' && Number.isFinite(v) && v >= -20 && v <= 20 ? null : '要是 −20～20 的數字'),
   franchise_cut: (v) => (ratio(v) ? null : '要是 0～1 的數字'),
   black_clinic: (v) => (isSafeInt(v) && v >= 0 && v <= 100 ? null : '要是 0～100 的整數'),
+  partner_affinity: (v) => (isSafeInt(v) && v >= 0 && v <= 100 ? null : '要是 0～100 的整數'),
 }
 
 /** home_rule.shop 的格式問題（空的是合格）。 */
@@ -201,8 +204,9 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
     rewards: [
       { id: 'part', name: '一件拆下來的零件', chance: 0.25, effects: [{ kind: 'item', id: 'spare_part', qty: 1 }] },
       { id: 'lesson', name: '一次請教的機會', chance: 0.25, effects: [{ kind: 'clue', from: 'shop_lesson' }] },
+      { id: 'free_treat', name: '替名冊上的人免費治療', chance: 0.2, effects: [{ kind: 'free_treat' }] },
     ],
-    stages: STAGES2, note: '自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { kind: clinic }）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成',
+    stages: STAGES2, note: '自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { shop: clinic }；名冊上的人免費治療是顧班的獎勵，效果 free_treat）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成',
   },
   {
     id: 'doll', name: '小型人偶館', districts: ['kabuki42'], fitting: 20000, base: 1500, check: { attr: 'charm', skill: ['negotiate', 'seduce'] }, tags: ['puppet_amnesia'],
@@ -237,7 +241,7 @@ export const DEFAULT_SHOP_KINDS: readonly ShopKindEntry[] = [
       { id: 'blueprint', name: '一張設計圖的線索', chance: 0.2, effects: [{ kind: 'clue', from: 'shop_blueprint' }] },
       { id: 'circle', name: '同人眾的好感', chance: 0.25, effects: [{ kind: 'favor', key: 'doujin', amount: 1 }] },
     ],
-    stages: STAGES2, note: '每週六同人夜市有攤位、接訂做（craft 讀條件 has_shop { kind: workshop }；這一批只給條件與旗標）',
+    stages: STAGES2, note: '每週六同人夜市有攤位；站在自己的工坊裡就是同人社團的委託台、每天都能訂做與取貨（unreg 讀條件 at_own_shop { shop: workshop }）',
   },
 ]
 

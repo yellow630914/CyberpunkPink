@@ -137,6 +137,66 @@
         "mult": 1.1,
         "affinity": -3
       }
+    },
+    "black": {
+      "fluctuate": 0.3,
+      "fence_ratio": 0.3,
+      "rep_min": 1,
+      "favor_min": 20,
+      "named_share": 0.5,
+      "escort": {
+        "size": "small"
+      }
+    },
+    "platform": {
+      "cash_mult": 1.5,
+      "favor_small": 300,
+      "favor_mid": 1500
+    },
+    "long": {
+      "affinity_min": 40,
+      "success": 0.05,
+      "critical": 0.1,
+      "minutes": 30
+    },
+    "launder": {
+      "fortune_ship": {
+        "name": "賭船「福星」",
+        "fee": 0.1,
+        "cap": 20000,
+        "favor": {
+          "faction": "rouge",
+          "min": 30
+        }
+      },
+      "street42": {
+        "name": "四十二番街的店",
+        "fee": 0.15,
+        "cap": 5000
+      },
+      "pier_stall": {
+        "name": "夜市碼頭的洗錢攤",
+        "fee": 0.15,
+        "cap": 5000,
+        "hours": [
+          20,
+          5
+        ]
+      },
+      "doujin_market": {
+        "name": "同人夜市",
+        "fee": 0.2,
+        "cap": 2000,
+        "weekdays": [
+          5
+        ]
+      },
+      "own_shop": {
+        "name": "自己的店面",
+        "fee": 0.1,
+        "cap": 10000,
+        "own_shop": true
+      }
     }
   }
 ]

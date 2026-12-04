@@ -165,7 +165,19 @@
         "max_discount": 0.2,
         "hostility": 10,
         "days": 7,
-        "max_open": 3
+        "max_open": 3,
+        "bid_step": 0.1,
+        "rival_cap_min": 0.8,
+        "rival_cap_max": 1.3,
+        "rival_chance": 0.7,
+        "max_rounds": 6
+      },
+      "pay": {
+        "grade_min": 3,
+        "chance": 0.5,
+        "ratio": 0.5,
+        "grade_cap": 3,
+        "by": {}
       },
       "exclude": []
     }

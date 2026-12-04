@@ -11,7 +11,7 @@
 
 import type { ActorId, BlueprintEntry, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, effectCtx, formatAmount, formatDuration, productPrice } from '../../core'
-import { clinicHere, moneyProblem, outOfBattleBlock, payPool, reportOf, selfConditionProblem, selfListed, selfPlaceBlock } from './common'
+import { clinicHere, moneyProblem, outOfBattleBlock, ownClinicApplies, payPool, reportOf, selfConditionProblem, selfListed, selfPlaceBlock } from './common'
 import type { Pool, WoundPart } from './model'
 import { CLINIC_NAME, WOUND_NAME, WOUND_RECOVERING, hasCond, isWoundPart, medicalRules, nameOf, nowOf, woundCondition } from './model'
 
@@ -50,6 +50,8 @@ export interface WoundSurgeryQuote {
   recovery_minutes: number
   /** 換義肢才有：義肢是哪一件、價錢（就是 fee） */
   replace?: { blueprint: string; name: string; price: number }
+  /** 診所的價錢套用了自己的診所的優惠（medical_rule.own_clinic_mult；只有 via 是 clinic 才可能是 true） */
+  own_clinic?: boolean
 }
 
 interface Plan {
@@ -73,6 +75,7 @@ function planSurgery(k: Kernel, state: GameState, o: WoundSurgeryOpts): Plan {
   if (!hasCond(state, o.target, woundCondition(o.part))) problems.push(`${t.name}的${WOUND_NAME[o.part]}沒有要動手術的重創。`)
 
   let fee = 0
+  const own = o.via === 'clinic' && ownClinicApplies(k, state, o.target)
   let minutes = rules.surgery_minutes
   let replace: WoundSurgeryQuote['replace']
   let install: Plan['install']
@@ -88,6 +91,7 @@ function planSurgery(k: Kernel, state: GameState, o: WoundSurgeryOpts): Plan {
       const price = productPrice(k.content, bp.id, { uid: '', parts: {} })
       replace = { blueprint: bp.id, name: bp.name, price }
       fee = price
+      if (o.via === 'clinic' && own) fee = Math.round(price * rules.own_clinic_mult + 1e-9)
       if (o.via === 'clinic') {
         const mp = moneyProblem(state, fee, o.pay, '義肢的費用')
         if (mp) problems.push(mp)
@@ -101,7 +105,7 @@ function planSurgery(k: Kernel, state: GameState, o: WoundSurgeryOpts): Plan {
     if (o.via === 'clinic' && !clinicHere(k, state)) problems.push('這裡沒有診所。')
   } else if (o.via === 'clinic') {
     if (!clinicHere(k, state)) problems.push('這裡沒有診所。')
-    fee = rules.wound_price
+    fee = own ? Math.round(rules.wound_price * rules.own_clinic_mult + 1e-9) : rules.wound_price
     const mp = moneyProblem(state, fee, o.pay, '手術費')
     if (mp) problems.push(mp)
   } else {
@@ -120,7 +124,7 @@ function planSurgery(k: Kernel, state: GameState, o: WoundSurgeryOpts): Plan {
   }
   const quote: WoundSurgeryQuote = {
     target: o.target, part: o.part, via: o.via, fee, pay: fee > 0 ? payPool(state.money, fee, o.pay) : null, minutes, recovery_minutes: replace ? 0 : rules.wound_recovery_minutes,
-    ...(replace ? { replace } : {}),
+    ...(replace ? { replace } : {}), ...(own ? { own_clinic: true } : {}),
   }
   return { problems, quote, ...(install ? { install } : {}) }
 }
@@ -154,7 +158,8 @@ export function woundSurgeryDraft(k: Kernel, state: GameState, o: WoundSurgeryOp
   const lines = q.replace
     ? [`${who}，${WOUND_NAME[o.part]}不接回了，直接換上${q.replace.name}，費用 ${formatAmount(q.fee)}，花了 ${formatDuration(q.minutes)}。`]
     : [`${who}，${WOUND_NAME[o.part]}的重創處理好了${q.fee > 0 ? `，手術費 ${formatAmount(q.fee)}` : ''}，花了 ${formatDuration(q.minutes)}。`]
+  if (q.own_clinic) lines.push(`自己的診所，價錢乘 ${medicalRules(k).own_clinic_mult}。`)
   if (q.recovery_minutes > 0) lines.push(`接下來要養 ${formatDuration(q.recovery_minutes)}，這段時間相關的檢定會差一點。`)
-  const data = { target: o.target, part: o.part, via: q.via, by, fee: q.fee, minutes: q.minutes, ready_at: q.recovery_minutes > 0 ? Math.max(ready, old) : null, ...(q.replace ? { replace: q.replace.blueprint } : {}) }
+  const data = { target: o.target, part: o.part, via: q.via, by, fee: q.fee, minutes: q.minutes, ready_at: q.recovery_minutes > 0 ? Math.max(ready, old) : null, ...(q.replace ? { replace: q.replace.blueprint } : {}), ...(q.own_clinic ? { own_clinic: true } : {}) }
   return reportOf(state, SURGERY_ACTION, by, o.target, changes, lines, 'done', data)
 }

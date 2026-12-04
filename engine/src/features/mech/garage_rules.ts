@@ -74,12 +74,33 @@ export interface AuctionRoute {
   days: number
   /** 同時最多幾筆出價在等（3） */
   max_open: number
+  /** 多次出價（M7-economy-gaps）：每加一階是起標價的幾成（0.1）；對手固定一位，預算是起標價 × (1 + 區間內的一個固定亂數)；每一輪對手追價的機率；最多幾輪 */
+  bid_step: number
+  rival_cap_min: number
+  rival_cap_max: number
+  rival_chance: number
+  max_rounds: number
+}
+
+/** 以機代酬（M7-economy-gaps；ITEMS 14.6 三、暫定）：委託人的勢力給哪個型號（內容補；預設空 → 不開）。 */
+export interface PayRoute {
+  /** 委託至少幾級（3） */
+  grade_min: number
+  /** 生成時擲中的機率（0.5） */
+  chance: number
+  /** 現金報酬要不少於那台標售價的幾成（0.5） */
+  ratio: number
+  /** 給的機體最高幾級（3；級 ＝ 委託等級 − 1，再夾到骨架的級） */
+  grade_cap: number
+  /** 委託人的勢力 id → 骨架 id */
+  by: Record<string, string>
 }
 
 export interface RoutesRule {
   yard: YardRoute
   retire: RetireRoute
   auction: AuctionRoute
+  pay: PayRoute
   /** 不能綁通用機體的機師（固定夥伴：他們只開自己的獨特機甲） */
   exclude: string[]
 }
@@ -152,7 +173,8 @@ export const DEFAULT_GARAGE_RULES: GarageRules = {
   routes: {
     yard: { pool: [], count: 3, max_grade: 3, price_mult: 0.5, rep_min: 1 },
     retire: { pool: [], max_grade: 3, price_mult: 6, quarter_days: 91, rep_min: 2, affinity_min: 40, guarantors: [] },
-    auction: { start_mult: 3, skill: 'negotiate', dc: 14, max_discount: 0.2, hostility: 10, days: 7, max_open: 3 },
+    auction: { start_mult: 3, skill: 'negotiate', dc: 14, max_discount: 0.2, hostility: 10, days: 7, max_open: 3, bid_step: 0.1, rival_cap_min: 0.8, rival_cap_max: 1.3, rival_chance: 0.7, max_rounds: 6 },
+    pay: { grade_min: 3, chance: 0.5, ratio: 0.5, grade_cap: 3, by: {} },
     exclude: [],
   },
 }
@@ -209,11 +231,11 @@ export function garageRuleProblems(e: Record<string, unknown>): string[] {
   group('upgrade', ['mult', 'days_shop', 'days_self', 'parts'], (k2, v) => (k2 === 'parts' ? (isTextList(v) ? null : '要是零件類型的陣列') : nonNeg(v) ? null : '要是 0 以上的數字'))
   const r = e.routes
   if (r !== undefined) {
-    if (!isRecord(r)) p.push('routes 要是 { yard、retire、auction、exclude }')
+    if (!isRecord(r)) p.push('routes 要是 { yard、retire、auction、pay、exclude }')
     else {
-      p.push(...strict('routes', r, ['yard', 'retire', 'auction', 'exclude']))
+      p.push(...strict('routes', r, ['yard', 'retire', 'auction', 'pay', 'exclude']))
       if (r.exclude !== undefined && !isTextList(r.exclude)) p.push('routes.exclude 要是角色 id 的陣列')
-      const sub = (key: 'yard' | 'retire' | 'auction', keys: readonly string[], check: (k: string, v: unknown) => string | null): void => {
+      const sub = (key: 'yard' | 'retire' | 'auction' | 'pay', keys: readonly string[], check: (k: string, v: unknown) => string | null): void => {
         const v = r[key]
         if (v === undefined) return
         if (!isRecord(v)) return void p.push(`routes.${key} 要是物件`)
@@ -226,7 +248,11 @@ export function garageRuleProblems(e: Record<string, unknown>): string[] {
       }
       sub('yard', ['pool', 'count', 'max_grade', 'price_mult', 'rep_min'], (k2, v) => (k2 === 'pool' ? (isTextList(v) ? null : '要是骨架 id 的陣列') : k2 === 'price_mult' ? (nonNeg(v) ? null : '要是 0 以上的數字') : posInt(v, 5) ? null : '要是 0～5 的整數'))
       sub('retire', ['pool', 'max_grade', 'price_mult', 'quarter_days', 'rep_min', 'affinity_min', 'guarantors'], (k2, v) => (k2 === 'pool' || k2 === 'guarantors' ? (isTextList(v) ? null : '要是 id 的陣列') : k2 === 'price_mult' ? (nonNeg(v) ? null : '要是 0 以上的數字') : k2 === 'quarter_days' ? (isInt(v) && v >= 7 && v <= 1000 ? null : '要是 7～1000 的整數') : k2 === 'affinity_min' ? (isInt(v) && v >= 0 && v <= 100 ? null : '要是 0～100 的整數') : posInt(v, 5) ? null : '要是 0～5 的整數'))
-      sub('auction', ['start_mult', 'skill', 'dc', 'max_discount', 'hostility', 'days', 'max_open'], (k2, v) => (k2 === 'skill' ? (isText(v) ? null : '要是基本功的 id') : k2 === 'start_mult' ? (nonNeg(v) ? null : '要是 0 以上的數字') : k2 === 'max_discount' ? (isNum(v) && v >= 0 && v <= 1 ? null : '要是 0～1 的數字') : posInt(v, 1000) ? null : '要是 0 以上的整數'))
+      const unit = (v: unknown): boolean => isNum(v) && v >= 0 && v <= 1
+      sub('auction', ['start_mult', 'skill', 'dc', 'max_discount', 'hostility', 'days', 'max_open', 'bid_step', 'rival_cap_min', 'rival_cap_max', 'rival_chance', 'max_rounds'], (k2, v) => (k2 === 'skill' ? (isText(v) ? null : '要是基本功的 id') : k2 === 'start_mult' ? (nonNeg(v) ? null : '要是 0 以上的數字') : k2 === 'max_discount' || k2 === 'rival_chance' ? (unit(v) ? null : '要是 0～1 的數字') : k2 === 'bid_step' ? (isNum(v) && v > 0 && v <= 1 ? null : '要是大於 0、最多 1 的數字') : k2 === 'max_rounds' ? (isInt(v) && v >= 1 && v <= 1000 ? null : '要是 1～1000 的整數') : k2 === 'rival_cap_min' || k2 === 'rival_cap_max' ? (isNum(v) && v >= 0 && v <= 10 ? null : '要是 0～10 的數字') : posInt(v, 1000) ? null : '要是 0 以上的整數'))
+      sub('pay', ['grade_min', 'chance', 'ratio', 'grade_cap', 'by'], (k2, v) => (k2 === 'by' ? (isRecord(v) && Object.values(v).every(isText) ? null : '要是 { 勢力 id: 骨架 id }') : k2 === 'chance' ? (unit(v) ? null : '要是 0～1 的數字') : k2 === 'ratio' ? (nonNeg(v) ? null : '要是 0 以上的數字') : posInt(v, 5) ? null : '要是 0～5 的整數'))
+      const au = isRecord(r.auction) ? r.auction : undefined
+      if (au && isNum(au.rival_cap_min) && isNum(au.rival_cap_max) && au.rival_cap_min > au.rival_cap_max) p.push('routes.auction.rival_cap_min 不能大於 rival_cap_max')
     }
   }
   return p
@@ -239,7 +265,7 @@ export function readGarageRules(e: Record<string, unknown> | undefined): GarageR
     ...d, repair_base: [...d.repair_base], upkeep_base: [...d.upkeep_base], elite_hp: [...d.elite_hp], plate_hp: [...d.plate_hp], locked_brands: [...d.locked_brands], spirit_brands: [...d.spirit_brands],
     hours_per_20: { ...d.hours_per_20 }, check_dc: { ...d.check_dc }, overhaul: { ...d.overhaul, parts: [...d.overhaul.parts] }, upgrade: { ...d.upgrade, parts: [...d.upgrade.parts] },
     patch: { ...d.patch }, refit_minutes: { ...d.refit_minutes }, aux: { ...d.aux },
-    routes: { yard: { ...d.routes.yard, pool: [] }, retire: { ...d.routes.retire, pool: [], guarantors: [] }, auction: { ...d.routes.auction }, exclude: [] },
+    routes: { yard: { ...d.routes.yard, pool: [] }, retire: { ...d.routes.retire, pool: [], guarantors: [] }, auction: { ...d.routes.auction }, pay: { ...d.routes.pay, by: {} }, exclude: [] },
   }
   if (!e) return out
   const bad = new Set(garageRuleProblems(e).map((m) => m.split(/[ .：]/)[0]))
@@ -260,6 +286,7 @@ export function readGarageRules(e: Record<string, unknown> | undefined): GarageR
     const r = e.routes
     out.routes = {
       yard: pick(d.routes.yard, r.yard, () => true), retire: pick(d.routes.retire, r.retire, () => true), auction: pick(d.routes.auction, r.auction, () => true),
+      pay: { ...pick(d.routes.pay, r.pay, () => true), by: isRecord(r.pay) && isRecord(r.pay.by) && Object.values(r.pay.by).every(isText) ? { ...(r.pay.by as Record<string, string>) } : {} },
       exclude: isTextList(r.exclude) ? [...r.exclude] : [],
     }
   }

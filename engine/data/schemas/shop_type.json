@@ -87,6 +87,20 @@
         "label": "temper",
         "readonly": true
       }
+    },
+    "black": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "黑市",
+        "help": "黑市：進出要街頭信譽與後台勢力好感、價格每天浮動、收贓（TRADE 第 6 節）；不能和 platform 同時是 true"
+      }
+    },
+    "platform": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "月台市集",
+        "help": "月台市集：付人情或現金晶片（×1.5），不收帳戶也不收東西（TRADE 4.4）"
+      }
     }
   },
   "required": [
@@ -132,6 +146,36 @@
       "scan_registered": false,
       "shop_mult": 0.9,
       "temper": -1
+    },
+    {
+      "id": "night_dock",
+      "name": "夜市碼頭",
+      "catalog": [
+        "weapon",
+        "part"
+      ],
+      "buys": [],
+      "grade_max": 1,
+      "cash": "only",
+      "shop_mult": 1.3,
+      "black": true,
+      "temper": 1
+    },
+    {
+      "id": "platform_market",
+      "name": "月台市集",
+      "catalog": [
+        "food",
+        "daily",
+        "furniture"
+      ],
+      "buys": [],
+      "grade_max": 1,
+      "cash": true,
+      "scan_registered": false,
+      "shop_mult": 1,
+      "temper": -1,
+      "platform": true
     }
   ]
 }

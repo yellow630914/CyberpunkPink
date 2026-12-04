@@ -6,7 +6,7 @@
 // 文字槽改不了任何數字：apply 只能回 TEXT_CHANGE_OPS 這三種變更，而且外殼套用之前後把狀態裡所有的數字與布林攤平比對（numericDiff），變了整份丟掉。
 // input、apply、adult 都是純函式（apply 回傳變更，不直接改狀態）。
 
-import type { Change, GameState } from '../types'
+import type { Change, GameState, Report } from '../types'
 import type { Probe } from '../state/probe'
 import { isRecord } from '../util/sanitize'
 
@@ -240,6 +240,44 @@ export function numericDiff(before: unknown, after: unknown, keptReports: number
 export function proseLimitsOk(limits: Record<string, TextLimit>): boolean {
   const keys = Object.keys(limits)
   return keys.length === 1 && keys[0] === 'text' && limits.text!.lines === undefined
+}
+
+/** 寫一份報告的正文的散文槽（reportProse）。 */
+export interface ReportProseSpec {
+  id: string
+  owner: string
+  /** 這一格寫什麼（AI 工坊的說明；散文槽的規則照寫正文） */
+  describe: string
+  /** 寫正文的模式（event_open、defeat_cliffhanger、pitch……；不能是 new、polish） */
+  mode: string
+  /** 這一段最多幾個字（超過算驗證不過） */
+  max: number
+  /** 給寫正文的 <report>：這一份報告與現在的狀態 → 上下文；回 null 是這一份現在不寫（不是這個功能的報告、對象不在了）。純函式。玩家寫的字原樣放 */
+  context(state: GameState, report: Report): Record<string, unknown> | null
+  /** 要不要走成人路由；沒寫照報告自己的 adult。純函式 */
+  adult?(state: GameState, report: Report): boolean
+}
+
+/**
+ * 一個寫「報告自己的正文」的散文槽（dev/adr/0027 第三節）：ref 是報告的 id——功能在草稿的 texts 寫 { slot, ref: REPORT_SELF }，提交時換成這一份的 id。
+ * 寫回去是 narration 變更（只換那一份的 narration.text；結果與數字都不動）。那一份不在了（回退）、被收回、context 回 null：這一格不寫。
+ * 畫面照舊：那一份有正文顯示正文，沒有（AI 關著、失敗、還沒回來）顯示模板寫的摘要。
+ */
+export function reportProse(spec: ReportProseSpec): TextSlotDef {
+  const find = (s: GameState, ref: string): Report | undefined => s.reports.find((r) => r.id === ref && !r.retracted)
+  return {
+    id: spec.id, owner: spec.owner, describe: spec.describe, narrate: { mode: spec.mode }, limits: { text: { max: spec.max } },
+    input: (s, ref) => {
+      const r = find(s, ref)
+      const context = r ? spec.context(s, r) : null
+      return context ? { context, names: [] } : null
+    },
+    adult: (s, ref) => {
+      const r = find(s, ref)
+      return !!r && (spec.adult ? spec.adult(s, r) === true : r.adult === true)
+    },
+    apply: (s, ref, out) => (find(s, ref) && typeof out.text === 'string' && out.text !== '' ? [{ op: 'narration', report: ref, text: out.text }] : []),
+  }
 }
 
 export class TextRegistry {

@@ -247,7 +247,8 @@
       },
       "hired_bonus": 2,
       "franchise_cut": 0.3,
-      "black_clinic": 20
+      "black_clinic": 20,
+      "partner_affinity": 40
     }
   }
 ]

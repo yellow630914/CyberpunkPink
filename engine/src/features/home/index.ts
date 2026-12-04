@@ -78,7 +78,7 @@ export type { UseOpts } from './place'
 export type { RoomInfo, RoomView } from './rooms'
 export { bedsOf, comfortOf, comfortView, peopleComfortOf, sleepersOf, tierFor } from './comfort'
 export type { ComfortBreakdown, ComfortTierView } from './comfort'
-export { HIDDEN, boxesOf, capacityOf, hiddenCapacity, kindKey, pickStack, stashCashBlock, stashCashDraft, stashCount, stashPutBlock, stashPutDraft, stashTakeBlock, stashTakeDraft, stashView } from './stash'
+export { HIDDEN, boxesOf, capacityOf, hiddenCapacity, isLiving, kindKey, livingReason, pickStack, stashCashBlock, stashCashDraft, stashCount, stashPutBlock, stashPutDraft, stashTakeBlock, stashTakeDraft, stashView } from './stash'
 export { stashCashDraft as stashCash, stashPutDraft as stashPut, stashTakeDraft as stashTake } from './stash'
 export type { Box, StashBoxView, StashCashReq, StashPutReq, StashStackView, StashTakeReq, StashView } from './stash'
 export { DEPOT_ACTION, depotCashBlock, depotCashDraft, depotTakeBlock, depotTakeDraft, depotView, overflowOf } from './depot'
@@ -116,6 +116,8 @@ export {
 export type { KindOption, ManagerInfo, ManagerOpts, OpenOpts, ShiftOpts, ShopSettle, ShopView, StageView, WeekPlan } from './shop'
 export { gateChanges, gatePatches, onShopSheet, shopSheetOf } from './shopGate'
 export { SHOP_MANAGER_JOB } from './shopInstall'
+export { PARTNER_NOTE as SHOP_PARTNER_NOTE, PARTNER_TAG as SHOP_PARTNER_TAG, readShopPartner, shopPartnerBlocks, shopPartnerViews } from './shopPartner'
+export type { ShopPartnerRecord, ShopPartnerView } from './shopPartner'
 export {
   CLOSE_ACTION as SHOP_CLOSE_ACTION, DEFAULT_SHOP_KINDS, DEFAULT_SHOP_RULES, FLAG_FRANCHISE, FLAG_LICENSE, MANAGER_ACTION as SHOP_MANAGER_ACTION, OPEN_ACTION as SHOP_OPEN_ACTION,
   SHIFT_ACTION as SHOP_SHIFT_ACTION, SHOP_KIND, TROUBLE_ACTION as SHOP_TROUBLE_ACTION, TROUBLE_POINT as SHOP_TROUBLE_POINT, shopKindOf, shopKindTable, shopRules, skillsOf,

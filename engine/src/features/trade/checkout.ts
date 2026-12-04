@@ -4,9 +4,10 @@
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
+import { blackBlock, blackVisible, hiddenReason } from './black'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, decayMult, facilityTypeOf, goodsOf, hostilityOf, identityClass, intakeCount, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, decayMult, facilityTypeOf, fenceable, goodsOf, hostilityOf, identityClass, intakeCount, isFenced, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -16,11 +17,15 @@ export interface CartLine {
   /** 賣帶實例資料的那一件（組裝的成品、零件）時指名是哪一件（背包裡 data.uid）；一般的東西不用寫，買的也不用 */
   uid?: string
 }
+/** 付款方式：帳戶、現金晶片，或（只有月台市）人情。 */
+export type CartPay = Pay | 'favor'
 export interface Cart {
   buy?: CartLine[]
   sell?: CartLine[]
-  /** 淨額照這一種錢結 */
-  pay: Pay
+  /** 淨額照這一種錢結（月台市可以付人情 favor） */
+  pay: CartPay
+  /** 付人情時用掉哪幾種、各幾個（面額加起來要不少於這一車的價，不找零；M7-economy-gaps） */
+  favors?: { small?: number; mid?: number }
 }
 
 const nameOfFaction = (k: Pick<Kernel, 'content'>, id: string): string => {
@@ -57,7 +62,8 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
   const rules = tradeRules(k)
   if (hostilityOf(k, state, entry) >= rules.hostility_refuse_at) return refuseReason(k, entry, rules.hostility_refuse_at)
   if (closedToday(state, entry.id)) return `你剛才在${entry.name}施壓失敗，被趕了出來，今天這間店不做你的生意。`
-  return null
+  // 黑市：進出要資格（M7-economy-gaps；TRADE 6.2）
+  return blackBlock(k, state, entry)
 }
 
 /** 這間店收不收這種錢（TRADE 7、第 2 節的表）。 */
@@ -65,9 +71,18 @@ export function payBlock(k: Kernel, _state: GameState, shop: string | ShopEntry,
   const entry = shopEntry(k, shop)
   const type = entry ? shopTypeOf(k, entry) : undefined
   if (!type) return '查不到這間店的種類。'
+  if (type.platform === true && pay === 'cred') return '月台市不收帳戶，要用人情或現金晶片。'
   if (pay === 'cash' && type.cash === false) return '這間店不收現金晶片，要用帳戶。'
   if (pay === 'cred' && type.cash === 'only') return '這間店只收現金晶片。'
   return null
+}
+
+/** 這間店收不收人情（只有月台市集；TRADE 4.4）。 */
+export function favorPayBlock(k: Kernel, shop: string | ShopEntry): string | null {
+  const entry = shopEntry(k, shop)
+  const type = entry ? shopTypeOf(k, entry) : undefined
+  if (!type) return '查不到這間店的種類。'
+  return type.platform === true ? null : '這間店不收人情，只有月台市集收。'
 }
 
 /** 登記類的東西：一定要用帳戶（那就是掃橋），而且無籍的人買不到（這間店不掃登記類就不管）。 */
@@ -94,6 +109,7 @@ export function buyBlock(k: Kernel, state: GameState, shop: string | ShopEntry, 
   if (!priced(it)) return `${it.name}沒有定價，店不賣。`
   const row = stockOf(k, state, entry).find((r) => r.item === item)
   if (!row) return `今天的清單上沒有${it.name}。`
+  if (!blackVisible(k, state, entry, it)) return hiddenReason(it.name)
   if (row.left <= 0) return `${it.name}今天賣完了，明天再來。`
   if (qty > row.left) return `${it.name}今天只剩 ${row.left} 個。`
   const reg = registeredBlock(state, type, it, pay)
@@ -117,7 +133,8 @@ export function sellBlock(k: Kernel, state: GameState, shop: string | ShopEntry,
   if (!it) return `沒有 ${item} 這樣東西。`
   if (!priced(it)) return `${it.name}沒有定價，店不收。`
   if (it.no_sell === true) return it.trade_category === 'bio' ? `${it.name}是活的生體件，一般的店不收。` : `${it.name}不能賣。`
-  if (!matches(it, type.buys)) return `這種店（${type.name}）不收${it.name}這一類的東西。`
+  if (type.platform === true) return '月台市不收東西作價（不以物易物）。'
+  if (!matches(it, type.buys) && !(type.black === true && fenceable(it, uid !== undefined ? findByUid(state.inventory, item, uid)?.data : undefined))) return `這種店（${type.name}）不收${it.name}這一類的東西。`
   // 別的功能說這一件動不得（例：穿著功能：鎖住的衣物、收起來的原本衣物；ADR 0022 F3 的核心掛點 item.block）
   const held = itemBlock(k, state, { actor: state.pc, item, ...(uid !== undefined ? { uid } : {}), use: 'sell' })
   if (held) return held
@@ -158,6 +175,8 @@ export interface PricedLine {
 }
 
 export interface CheckoutPlan {
+  /** 付人情時：用掉的各幾個與面額合計（月台市；M7-economy-gaps） */
+  favor?: { small: number; mid: number; value: number }
   /** 不成立的每一條原因（空的就是結得了）；結帳丟的錯是第一條 */
   problems: string[]
   buy: PricedLine[]
@@ -200,6 +219,27 @@ export function sellPrices(k: Kernel, state: GameState, shop: ShopEntry, item: s
   return { first, prices }
 }
 
+/** 人情：數量與面額的檢查（衍生數值 favor_small、favor_mid 是主角名下欠你的各有幾個）；通過就把 plan.favor 填好。 */
+function favorPlan(k: Kernel, state: GameState, cart: Cart, plan: CheckoutPlan): void {
+  const raw = cart.favors
+  const count = (v: unknown): number | null => (v === undefined ? 0 : typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : null)
+  const small = isRecord(raw) ? count(raw.small) : null
+  const mid = isRecord(raw) ? count(raw.mid) : null
+  if (small === null || mid === null) {
+    plan.problems.push('付人情要寫 favors：{ small, mid } 各用幾個（0 以上的整數）。')
+    return
+  }
+  const have = (stat: string): number => (state.pc && state.actors[state.pc] && k.stats.hasStat(stat) ? Math.max(0, Math.floor(k.stats.stat(state, state.pc, stat))) : 0)
+  if (small > have('favor_small')) plan.problems.push(`欠你的小人情只有 ${have('favor_small')} 個，不夠用 ${small} 個。`)
+  else if (mid > have('favor_mid')) plan.problems.push(`欠你的中人情只有 ${have('favor_mid')} 個，不夠用 ${mid} 個。`)
+  else {
+    const rules = tradeRules(k).platform
+    const value = small * rules.favor_small + mid * rules.favor_mid
+    if (value < plan.buyTotal) plan.problems.push(`人情的面額不夠：這一車值 ${formatAmount(plan.buyTotal)}，你給的人情只值 ${formatAmount(value)}（小 ${formatAmount(rules.favor_small)}、中 ${formatAmount(rules.favor_mid)}，不找零）。`)
+    else plan.favor = { small, mid, value }
+  }
+}
+
 /** 這一車結不結得了：算出每一列的價錢、淨額與所有不成立的原因。不改任何東西。 */
 export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEntry, cart: Cart): CheckoutPlan {
   const entry = shopEntry(k, shop)
@@ -207,23 +247,31 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
   if (!entry) return { ...plan, problems: [`沒有 ${String(shop)} 這間店。`] }
   const shut = shopBlock(k, state, entry)
   if (shut) return { ...plan, problems: [shut] }
-  if (!(PAYS as readonly unknown[]).includes(cart.pay)) plan.problems.push('要選一種錢來付：帳戶或現金晶片。')
+  const favorPay = cart.pay === 'favor'
+  if (!(PAYS as readonly unknown[]).includes(cart.pay) && !favorPay) plan.problems.push('要選一種錢來付：帳戶或現金晶片。')
   const buy = merge(cart.buy, plan.problems)
   const sell = merge(cart.sell, plan.problems, true)
   if (buy.length + sell.length === 0 && plan.problems.length === 0) plan.problems.push('購物車是空的。')
   for (const b of buy) if (sell.some((s) => s.item === b.item)) plan.problems.push(`${itemName(k, b.item)}不能在同一車裡又買又賣。`)
-  const pay = PAYS.includes(cart.pay) ? cart.pay : undefined
+  const pay = (PAYS as readonly unknown[]).includes(cart.pay) ? (cart.pay as Pay) : undefined
   if (pay) {
     const why = payBlock(k, state, entry, pay)
     if (why && !(buy.length === 0 && sell.length === 0)) plan.problems.push(why)
   }
+  if (favorPay) {
+    const why = favorPayBlock(k, entry)
+    if (why) plan.problems.push(why)
+    else if (sell.length > 0) plan.problems.push('付人情的這一車不能賣東西（月台市不收東西作價）。')
+  }
+  // 能算價錢的付款：帳戶、現金晶片，或人情（月台市的價錢不乘現金晶片的倍率）
+  const priceable = pay !== undefined || (favorPay && sell.length === 0)
 
   for (const l of buy) {
     const why = buyBlock(k, state, entry, l.item, l.qty, pay)
     // 付款不收的那一句已經在上面講過一次
     if (why && !plan.problems.includes(why)) plan.problems.push(why)
-    if (why || !pay) continue
-    const q = quote(k, state, entry, l.item, 'buy')
+    if (why || !priceable) continue
+    const q = quote(k, state, entry, l.item, 'buy', pay ? { pay } : { pay: 'favor' })
     plan.buy.push({ item: l.item, name: itemName(k, l.item), qty: l.qty, unit: q.price, total: q.price * l.qty, prices: Array<number>(l.qty).fill(q.price), quote: q })
   }
   // 賣：同一個貿易類別照購物車的順序一件一件遞減（TRADE 3.2），先前累計收的件數（含每天回復）也算進去
@@ -232,8 +280,9 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
     const why = sellBlock(k, state, entry, l.item, l.qty, l.uid)
     if (why) { plan.problems.push(why); continue }
     const cat = tradeCategoryOf(k, goodsOf(k, state, l.item, 'sell', l.uid)!)
+    const fenced = isFenced(k, state, entry, l.item, l.uid)
     const { first, prices } = sellPrices(k, state, entry, l.item, l.qty, taken[cat] ?? 0, l.uid)
-    taken[cat] = (taken[cat] ?? 0) + l.qty
+    if (!fenced) taken[cat] = (taken[cat] ?? 0) + l.qty
     plan.sell.push({ item: l.item, ...(l.uid !== undefined ? { uid: l.uid } : {}), name: itemName(k, l.item), qty: l.qty, unit: first.price, total: prices.reduce((n, x) => n + x, 0), prices, quote: first })
   }
   plan.buyTotal = plan.buy.reduce((n, l) => n + l.total, 0)
@@ -242,6 +291,7 @@ export function planCheckout(k: Kernel, state: GameState, shop: string | ShopEnt
   if (plan.problems.length === 0 && pay && plan.net > 0 && state.money[pay] < plan.net) {
     plan.problems.push(`${PAY_NAME[pay]}不夠：這一車要付 ${formatAmount(plan.net)}，你的${PAY_NAME[pay]}只有 ${formatAmount(state.money[pay])}。`)
   }
+  if (plan.problems.length === 0 && favorPay) favorPlan(k, state, cart, plan)
   return plan
 }
 
@@ -272,7 +322,10 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     }
   }
   if (minted > 0) changes.push({ op: 'uid', advance: minted })
-  if (plan.net !== 0) changes.push({ op: pay, delta: -plan.net })
+  if (pay === 'favor') {
+    for (let i = 0; i < (plan.favor?.small ?? 0); i++) changes.push({ op: 'favor.spend', dir: 'owed_to_pc', size: 'small' })
+    for (let i = 0; i < (plan.favor?.mid ?? 0); i++) changes.push({ op: 'favor.spend', dir: 'owed_to_pc', size: 'mid' })
+  } else if (plan.net !== 0) changes.push({ op: pay, delta: -plan.net })
 
   // 狀態：今天賣掉的數量、收購遞減的累計件數；過期的紀錄順手清掉（寫回的方式見 tradeChange，殺價與被趕出去的紀錄原樣帶著）
   const day = state.time.day
@@ -284,6 +337,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   }
   const byCategory: Record<string, number> = {}
   for (const l of plan.sell) {
+    if (isFenced(k, state, entry, l.item, l.uid)) continue
     const cat = tradeCategoryOf(k, goodsOf(k, state, l.item, 'sell', l.uid)!)
     byCategory[cat] = (byCategory[cat] ?? 0) + l.qty
   }
@@ -301,7 +355,8 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
     text.push(`賣了${plan.sell.map((l) => `${l.name} ×${l.qty}`).join('、')}`)
     for (const l of plan.sell) lines.push(`賣 ${l.name} ×${l.qty}：${priceLine(l)}`)
   }
-  const money = plan.net > 0 ? `付了 ${formatAmount(plan.net)}（${PAY_NAME[pay]}）` : plan.net < 0 ? `收進 ${formatAmount(-plan.net)}（${PAY_NAME[pay]}）` : '帳面剛好打平'
+  const favorText = plan.favor ? `${[plan.favor.small > 0 ? `${plan.favor.small} 個小人情` : '', plan.favor.mid > 0 ? `${plan.favor.mid} 個中人情` : ''].filter(Boolean).join('、')}（面額 ${formatAmount(plan.favor.value)}，不找零）` : ''
+  const money = pay === 'favor' ? `用掉${favorText}` : plan.net > 0 ? `付了 ${formatAmount(plan.net)}（${PAY_NAME[pay]}）` : plan.net < 0 ? `收進 ${formatAmount(-plan.net)}（${PAY_NAME[pay]}）` : '帳面剛好打平'
   lines.push(`淨額：${money}`)
 
   // 用帳戶買違禁品：後台勢力當場加敵對值（每一種加 dirty_hostility 點）
@@ -316,7 +371,7 @@ export function checkout(k: Kernel, state: GameState, shop: string | ShopEntry, 
   timeline.push({
     layer: 'meat' as const, ...(state.pc ? { actor: state.pc } : {}), text: summary, tag: 'trade.checkout',
     data: {
-      shop: entry.id, pay, net: plan.net,
+      shop: entry.id, pay, net: plan.net, ...(plan.favor ? { favors: { small: plan.favor.small, mid: plan.favor.mid } } : {}),
       buy: plan.buy.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit })), sell: plan.sell.map((l) => ({ item: l.item, qty: l.qty, unit: l.unit, ...(l.uid !== undefined ? { uid: l.uid } : {}) })),
     },
   })

@@ -1147,6 +1147,16 @@
             "help": "黑診所：市警的敵對值在算上門機率時視同加幾",
             "readonly": true
           }
+        },
+        "partner_affinity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "夥伴顧店的親密度",
+            "help": "帶夥伴一起顧店：他的親密度至少多少才肯（暫定 40）",
+            "readonly": true
+          }
         }
       },
       "x-cpp": {
@@ -1412,7 +1422,8 @@
         },
         "hired_bonus": 2,
         "franchise_cut": 0.3,
-        "black_clinic": 20
+        "black_clinic": 20,
+        "partner_affinity": 40
       }
     }
   ]

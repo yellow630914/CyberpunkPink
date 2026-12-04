@@ -819,5 +819,343 @@
         "show_locked": "隊上沒有潛網者。"
       }
     ]
+  },
+  {
+    "id": "ev_shop_bar_tab",
+    "name": "賴帳的熟客",
+    "scope": "home",
+    "triggers": [
+      "shop_trouble"
+    ],
+    "where": {
+      "shop": "bar"
+    },
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "結帳時間過了，吧台前最吵的那一桌還坐著。領頭的熟客把空杯子轉來轉去，說今晚的帳要記，下次一起算。他們的聲音越來越大，其他客人開始往門口看。",
+    "options": [
+      {
+        "id": "talk",
+        "text": "笑著把帳單推回去，講道理。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "cash",
+              "amount": 120
+            }
+          ],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -60
+            }
+          ]
+        },
+        "check": [
+          "negotiate",
+          "charm",
+          13
+        ]
+      },
+      {
+        "id": "firm",
+        "text": "叫保全來，結清再走。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "cash",
+              "amount": 200
+            }
+          ],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -100
+            }
+          ]
+        },
+        "check": [
+          "intimidate",
+          "resolve",
+          13
+        ]
+      },
+      {
+        "id": "let",
+        "text": "算了，記帳。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -120
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ev_shop_clinic_inspect",
+    "name": "臨檢的人",
+    "scope": "home",
+    "triggers": [
+      "shop_trouble"
+    ],
+    "where": {
+      "shop": "clinic"
+    },
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "兩個穿著制服的人站在診間門口，說是例行抽查。他們看的不是病歷，是牆上那張執照有沒有寫對、藥櫃的鎖有沒有上。候診的人悄悄壓低了聲音。",
+    "options": [
+      {
+        "id": "papers",
+        "text": "把文件一份份遞過去。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -150
+            }
+          ]
+        },
+        "check": [
+          "negotiate",
+          "intellect",
+          13
+        ]
+      },
+      {
+        "id": "tip",
+        "text": "塞一個信封，說辛苦了。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -100
+            },
+            {
+              "kind": "hostility",
+              "key": "police",
+              "amount": -1
+            }
+          ]
+        }
+      },
+      {
+        "id": "wait",
+        "text": "照實說，等他們查完。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "time",
+              "hours": 2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ev_shop_doll_return",
+    "name": "退貨的客人",
+    "scope": "home",
+    "triggers": [
+      "shop_trouble"
+    ],
+    "where": {
+      "shop": "doll"
+    },
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "客人把盒子放在櫃台上，說偶的接縫有一條線不對。你記得出貨前量過兩次，但客人眼睛沒有離開那條線，語氣客氣，態度很硬。",
+    "options": [
+      {
+        "id": "check",
+        "text": "當面把盒子打開，一起看。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "cash",
+              "amount": 80
+            }
+          ],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -80
+            }
+          ]
+        },
+        "check": [
+          "mechanics",
+          "tech",
+          13
+        ]
+      },
+      {
+        "id": "swap",
+        "text": "二話不說換一個新的。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -200
+            }
+          ]
+        }
+      },
+      {
+        "id": "refuse",
+        "text": "請客人收好，說明保固條款。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "cred",
+              "amount": -1
+            }
+          ]
+        },
+        "check": [
+          "negotiate",
+          "charm",
+          13
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ev_shop_relay_drop",
+    "name": "直播斷訊",
+    "scope": "home",
+    "triggers": [
+      "shop_trouble"
+    ],
+    "where": {
+      "shop": "relay"
+    },
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "轉播站的燈一排排變成紅色，連線指示一路往下掉。觀眾留言在最後一秒還在跑，然後整個畫面定住，只剩一個轉圈圈的圖示。",
+    "options": [
+      {
+        "id": "patch",
+        "text": "自己爬進機櫃重接。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -120
+            }
+          ]
+        },
+        "check": [
+          "interface",
+          "tech",
+          13
+        ]
+      },
+      {
+        "id": "reboot",
+        "text": "整座重開機，等它回來。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "time",
+              "hours": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "apology",
+        "text": "先發一則道歉，等晚點補播。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -40
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "ev_shop_workshop_order",
+    "name": "退單與缺料",
+    "scope": "home",
+    "triggers": [
+      "shop_trouble"
+    ],
+    "where": {
+      "shop": "workshop"
+    },
+    "category": "trouble",
+    "weight": 3,
+    "repeat_days": 3,
+    "text": "桌上的訂單堆到一半，供貨的人傳來訊息：缺的那一批料今天到不了，要等三天。另一頭，有個客人已經在門口等，說他的東西明天要用。",
+    "options": [
+      {
+        "id": "hunt",
+        "text": "自己跑一趟，從別處把料湊齊。",
+        "outcomes": {
+          "success": [
+            {
+              "kind": "cash",
+              "amount": 100
+            }
+          ],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -100
+            }
+          ]
+        },
+        "check": [
+          "streetwise",
+          "tech",
+          13
+        ]
+      },
+      {
+        "id": "redo",
+        "text": "改設計，用手邊有的料頂上。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "cash",
+              "amount": -60
+            }
+          ]
+        },
+        "check": [
+          "mechanics",
+          "tech",
+          13
+        ]
+      },
+      {
+        "id": "refund",
+        "text": "老實說，退訂金。",
+        "outcomes": {
+          "any": [
+            {
+              "kind": "cash",
+              "amount": -80
+            }
+          ]
+        }
+      }
+    ]
   }
 ]

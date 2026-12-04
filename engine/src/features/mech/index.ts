@@ -68,8 +68,9 @@ export { REFIT_ACTION, REFRAME_ACTION, UPGRADE_ACTION, nextFrame, refitBlock, re
 export type { ReframeQuote, RefitOption, RefitSlot, UpgradeQuote } from './refit'
 export { GARAGE_ACTION, garageBlock, garageDraft, garageView } from './garage'
 export type { GarageSlot, GarageView } from './garage'
-export { AUCTION_EFFECT, BUY_ACTION, REBOOT_ACTION, ROUTES, buyBlock, buyDraft, rebootBlock, rebootDraft, retireDay, routeOffers, routePilots, yardWeek } from './routes'
-export type { BuyOpts, RouteId, RouteOffer, RouteOffers, RouteView } from './routes'
+export { AUCTION_EFFECT, BID_ACTION, BUY_ACTION, REBOOT_ACTION, ROUTES, auctionPrices, bidBlock, bidDraft, buyBlock, buyDraft, rebootBlock, rebootDraft, retireDay, routeOffers, routePilots, yardWeek } from './routes'
+export { answerPay } from './pay'
+export type { BidOpts, BuyOpts, RouteId, RouteOffer, RouteOffers, RouteView } from './routes'
 export { AUX_TYPES, auxTypes, partInfo, plateBonus, plateCap } from './parts'
 export type { AuxType, PartInfo } from './parts'
 

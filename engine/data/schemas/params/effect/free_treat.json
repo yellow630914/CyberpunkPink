@@ -1,0 +1,15 @@
+{
+  "of": "effect",
+  "kind": "free_treat",
+  "label": "免費治療名冊上的人",
+  "help": "自己的診所顧班的獎勵：隊上名冊上的人（不含主角）生命值補滿；沒有人需要治療就落空。AI 與玩家要的不能用。",
+  "description": "出處：DATA 1.3、DOWNTIME 4.1b、dev/work/M7-economy-gaps.md；欄位照 engine/src/features/medical/index.ts（沒有參數）。",
+  "type": "object",
+  "properties": {},
+  "required": [],
+  "examples": [
+    {
+      "kind": "free_treat"
+    }
+  ]
+}

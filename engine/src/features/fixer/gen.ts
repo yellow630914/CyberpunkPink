@@ -1033,8 +1033,8 @@ export function pushedOffer(k: Kernel, state: GameState, fixer: FixerEntry, seed
  */
 function withReward(k: Kernel, pinned: GameState, fixer: FixerEntry, o: Offer, seed: string): Offer {
   const c = o.commission
-  const commission: { id: string; kind?: string; grade: number; employer?: string } = {
-    id: c.id, ...(typeof c.kind === 'string' ? { kind: c.kind } : {}), grade: gradeOf(c), ...(typeof c.employer === 'string' && c.employer.trim() && c.employer !== 'none' ? { employer: c.employer } : {}),
+  const commission: { id: string; kind?: string; grade: number; employer?: string; reward: number } = {
+    reward: o.reward, id: c.id, ...(typeof c.kind === 'string' ? { kind: c.kind } : {}), grade: gradeOf(c), ...(typeof c.employer === 'string' && c.employer.trim() && c.employer !== 'none' ? { employer: c.employer } : {}),
   }
   for (const h of k.hooks.run('fixer.reward', { state: pinned, phase: 'offer', fixer: fixer.id, commission, seed })) {
     if (rewardExtraProblems(h.result).length > 0) continue

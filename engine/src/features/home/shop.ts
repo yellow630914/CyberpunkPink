@@ -16,6 +16,8 @@ import type { Base, HomeState, Pool, ShopLast, ShopRow } from './model'
 import { POOL_NAME, basesHere, isText, mainBase, nowOf, orderedBases, payFor, priceMultOf, readHome, residenceEntry, staffJob, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
 import { hireBlock } from './staff'
+import type { ShopPartnerView } from './shopPartner'
+import { shopPartnerBlocks, shopPartnerShift, shopPartnerViews } from './shopPartner'
 import { gateChanges, onShopSheet, shopSheetOf } from './shopGate'
 import type { ShopKindEntry, ShopReward, ShopStage } from './shopModel'
 import {
@@ -698,6 +700,8 @@ function stageViews(k: Kernel, state: GameState, kind: ShopKindEntry, row: ShopR
 
 export interface ShiftOpts {
   base?: string
+  /** 帶一個名冊上的人一起顧店（NPC 的 id；M7-economy-gaps） */
+  with?: string
 }
 
 /** 這一班現在能不能做（和做什麼無關）；能是 null。 */
@@ -711,6 +715,10 @@ export function shopShiftBlock(k: Kernel, state: GameState, hours: number, o: Sh
   if (!b) return '你不在自己的店裡（要站在店面的一樓，或那個住處的門口）。'
   if (b.locked) return '門鎖被換掉了，付清欠的房租才進得了店。'
   if (!shopKindOf(k, b.store!.kind)) return `${b.store!.kind}這種店面的資料找不到。`
+  if (o.with !== undefined) {
+    const why = shopPartnerBlocks(k, state, o.with)
+    if (why.length > 0) return why[0]!
+  }
   return null
 }
 
@@ -759,6 +767,9 @@ export function workShift(k: Kernel, state: GameState, hours: number, o: ShiftOp
   const changes: Change[] = [{ op: 'time', minutes }]
   const lines: string[] = []
 
+  const partner = o.with !== undefined ? shopPartnerShift(k, state, o.with, hours, row.kind) : null
+  if (partner) changes.push(...partner.changes)
+
   const drawn = drawReward(k, state, b, kind, row.stage, hours, roll.degree, purpose, changes)
   if (drawn) {
     changes.push(...drawn.changes)
@@ -780,13 +791,15 @@ export function workShift(k: Kernel, state: GameState, hours: number, o: ShiftOp
   }
   const week = shiftsOf(k, row)
   const head = `你在${placeOf(k, b)}的${kind.name}顧了 ${hours} 小時的店（${DEGREE_TEXT[roll.degree]}）`
+  if (partner) lines.push(...partner.lines)
   const text = `${head}。${lines.join('')}${week > 0 ? `這一週你在店裡待滿了 ${week} 班，營收 +${Math.round(Math.min(rules.shift_bonus_max, week * rules.shift_bonus) * 100)}%。` : ''}`
   const beats: TimelineBeat[] = [
     { layer: 'meat', actor: pc, text: `${head}。`, tag: SHIFT_ACTION, data: { base: b.id, kind: row.kind, hours, degree: roll.degree, stage: after + 1, ...(drawn ? { reward: drawn.reward.id } : {}) } },
     { layer: 'meat', actor: pc, text: `${DEGREE_TEXT[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'shop.roll', data: { kind: row.kind, degree: roll.degree } },
-    ...lines.map((l): TimelineBeat => ({ layer: 'meat', actor: pc, text: l, tag: 'shop.reward' })),
+    ...lines.filter((l) => !partner?.lines.includes(l)).map((l): TimelineBeat => ({ layer: 'meat', actor: pc, text: l, tag: 'shop.reward' })),
+    ...(partner ? partner.beats : []),
   ]
-  const draft = draftOf(state, SHIFT_ACTION, changes, roll.degree, text, { beats, triggers: [{ point: WORK_POINT, where }], data: { base: b.id, kind: row.kind, hours } })
+  const draft = draftOf(state, SHIFT_ACTION, changes, roll.degree, text, { beats, triggers: [{ point: WORK_POINT, where }], data: { base: b.id, kind: row.kind, hours, ...(partner ? { with: partner.data } : {}) } })
   return { ...draft, narration: { results: [`${head}。`, ...lines] } }
 }
 
@@ -814,6 +827,8 @@ export interface ShopView {
   unlicensed: boolean
   last: ShopLast | null
   hours: number[]
+  /** 名冊上的人，現在帶不帶得了去顧店（M7-economy-gaps） */
+  partners: ShopPartnerView[]
   can: { shift: string | null; close: string | null }
 }
 
@@ -846,7 +861,7 @@ export function shopView(k: Kernel, state: GameState, base?: string): ShopView |
     },
     weekly: (kind.weekly ?? []).map((w) => ({ id: w.id, ...(w.text ? { text: w.text } : {}), chance: w.chance ?? 1, skipped: !!w.unless && holds(k, state, w.unless) })),
     rewards: (kind.rewards ?? []).map((r) => ({ id: r.id, name: r.name, chance: Math.min(1, r.chance * stageMult) })),
-    franchise: plan.franchise, franchise_cut: rules.franchise_cut, unlicensed: kind.id === 'clinic' && visitBonusOf(k, state, b, POLICE) > 0, last: row.last ?? null, hours: [...rules.hours],
+    franchise: plan.franchise, franchise_cut: rules.franchise_cut, unlicensed: kind.id === 'clinic' && visitBonusOf(k, state, b, POLICE) > 0, last: row.last ?? null, hours: [...rules.hours], partners: shopPartnerViews(k, state),
     can: { shift: shopShiftBlock(k, state, rules.hours[0] ?? 2, { base: b.id }), close: closeShopBlock(k, state, b.id) },
   }
 }

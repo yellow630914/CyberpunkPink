@@ -17,7 +17,7 @@ import type { Base, Depot, HomeState, PendingFurn } from './model'
 import { readHome, writeHome } from './model'
 import { roomsInfo } from './rooms'
 import type { Box } from './stash'
-import { HIDDEN, boxesOf, capacityOf, kindKey } from './stash'
+import { HIDDEN, boxesOf, capacityOf, isLiving, kindKey, livingReason } from './stash'
 
 /** 寄放處取用的報告（kind system，不花時間；DOWNTIME 第 8 節報告表要補）。 */
 export const DEPOT_ACTION = 'home.depot'
@@ -307,6 +307,7 @@ export function depotTakeBlock(k: Kernel, state: GameState, req: DepotTakeReq): 
   if (!s) return req.item !== undefined ? `寄放處裡沒有${itemName(k, req.item)}。` : '要說是寄放處的哪一種東西。'
   if (s.qty < qty) return `寄放處裡的${itemName(k, s.id)}只有 ${s.qty} 個。`
   if (req.to === 'bag') return null
+  if (isLiving(k, s)) return livingReason(k, s.id)
   const home = h.bases[h.main!]!
   const t = boxTarget(k, state, home, req.to)
   if ('reason' in t) return t.reason

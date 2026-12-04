@@ -13,7 +13,7 @@
 // 對外：bargainDc、bargainBlock、bargainOptions、bargainView、bargainInput、bargainByFavor、bargainOutcome、routesHint。
 
 import type { ActionKindEntry, ActionInput, ActorId, Change, ContentEntry, Degree, Effect, EffectCtx, GameState, Kernel, ReportDraft, RollPart } from '../../core'
-import { ActionBlocked, DEGREE_NAME, actionKindToDef, addMinutes, checkParts, clone, computeDegree, dcFor, meterOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, actionKindToDef, addMinutes, checkParts, clone, computeDegree, dcFor, meterOf, rollCheck } from '../../core'
 import { shopBlock } from './checkout'
 import type { BargainRec, ShopEntry } from './model'
 import {
@@ -22,6 +22,7 @@ import {
 
 export const BARGAIN_KIND = 'bargain'
 export const BARGAIN_EFFECT = 'bargain'
+export const LONG_ACTION = 'trade.long'
 
 export type BargainMethod = 'haggle' | 'coax' | 'pressure' | 'favor'
 export const BARGAIN_METHODS: Record<BargainMethod, { name: string; attr?: 'charm' | 'resolve'; skill?: string }> = {
@@ -339,6 +340,66 @@ export function bargainByFavor(k: Kernel, state: GameState, shop: string | ShopE
     kind: 'action', action: BARGAIN_KIND, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: [{ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: `用人情殺價：${entry.name}。`, tag: 'bargain' }],
     changes, outcome: { result: 'critical', summary }, narration: { results: lines },
+  }
+}
+
+// ---- 長期折扣（TRADE 第 5 節；M7-economy-gaps） ----
+
+/** 這間店現在談不談得起長期折扣：一句原因；談得起是 null。原廠直營的店（不能殺價）只談這個。 */
+export function longBlock(k: Kernel, state: GameState, shop: string | ShopEntry): string | null {
+  const entry = shopEntry(k, shop)
+  if (!entry) return `沒有 ${String(shop)} 這間店。`
+  if (state.battle) return '戰鬥中不能談。'
+  if (!state.pc || !state.actors[state.pc]) return '還沒有主角。'
+  const shut = shopBlock(k, state, entry)
+  if (shut) return shut
+  if (!entry.owner) return `${entry.name}沒有店主，沒有人可以談長期折扣。`
+  const rules = tradeRules(k).long
+  const affinity = affinityOf(k, state, entry)
+  if (affinity < rules.affinity_min) return `店主對你的親密度只有 ${affinity}，要 ${rules.affinity_min} 以上才談得起長期折扣。`
+  if (tradeOf(state).long[entry.id]?.day === state.time.day) return `今天已經在${entry.name}談過長期折扣了，明天再來。`
+  return null
+}
+
+/** 談長期折扣的 DC：照殺價的式子（原廠直營脾氣當 0）。 */
+export function longDc(k: Kernel, state: GameState, shop: ShopEntry): number {
+  const rules = tradeRules(k)
+  return rules.bargain_dc - Math.floor(affinityOf(k, state, shop) / rules.bargain_affinity_step) + (temperOf(k, shop) ?? 0)
+}
+
+/**
+ * 談長期折扣（魅力＋交涉，DC 照殺價；花 long.minutes 分鐘；每間店每天一次）：大成功 −10%、成功 −5%（記在這間店上，取比較大的；永久）、失敗什麼都沒有、
+ * 大失敗店主的親密度 −3（bargain_results.fumble.affinity）。折扣合計仍夾在 discount_cap。報告 trade.long（kind action）。
+ */
+export function negotiateLong(k: Kernel, state: GameState, shop: string | ShopEntry): ReportDraft {
+  const why = longBlock(k, state, shop)
+  if (why) throw new ActionBlocked(why)
+  const entry = shopEntry(k, shop)!
+  const rules = tradeRules(k)
+  const pc = state.pc!
+  const roll = rollCheck(k.stats, state, { actor: pc, attr: 'charm', skill: 'negotiate', dc: dcFor(longDc(k, state, entry), state.rules), tags: [], purpose: `trade.long/${entry.id}/${state.time.day}` })
+  const gain = roll.degree === 'critical' ? rules.long.critical : roll.degree === 'success' ? rules.long.success : 0
+  const trade = tradeOf(state)
+  const old = trade.long[entry.id]?.pct ?? 0
+  const pct = Math.max(old, gain)
+  trade.long[entry.id] = { pct, day: state.time.day }
+  const changes: Change[] = [{ op: 'rng', advance: 1 }, ...(rules.long.minutes > 0 ? [{ op: 'time', minutes: rules.long.minutes } as Change] : []), tradeChange(state, trade, rules.decay_recover)]
+  const lines: string[] = []
+  if (gain > 0 && gain > old) lines.push(`談成了：${entry.name}之後每樣東西長期再折 ${Math.round(gain * 100)}%（合計折扣仍最多 ${Math.round(rules.discount_cap * 100)}%）。`)
+  else if (gain > 0) lines.push(`談成了，但你在${entry.name}已經有更大的長期折扣（${Math.round(old * 100)}%），沒有變。`)
+  else lines.push(`${DEGREE_NAME[roll.degree]}：長期折扣沒有談成。`)
+  if (roll.degree === 'fumble' && entry.owner && k.meters.has('affinity') && rules.bargain_results.fumble.affinity !== 0) {
+    changes.push({ op: 'meter', kind: 'affinity', key: entry.owner, delta: rules.bargain_results.fumble.affinity })
+    lines.push(`${nameOf(k, 'npc', entry.owner)}對你的親密度 ${rules.bargain_results.fumble.affinity}。`)
+  }
+  const summary = `在${entry.name}談長期折扣：${lines.join('')}`
+  return {
+    kind: 'action', action: LONG_ACTION, location: clone(state.location), actor: pc, party: [],
+    timeline: [
+      { layer: 'meat', actor: pc, text: `談長期折扣：${entry.name}。`, tag: LONG_ACTION, data: { shop: entry.id, degree: roll.degree, pct } },
+      { layer: 'meat', actor: pc, text: `${DEGREE_NAME[roll.degree]}（骰 ${roll.natural}，合計 ${roll.total}，對 DC ${roll.dc}）`, roll, tag: 'trade.roll', data: { degree: roll.degree } },
+    ],
+    changes, outcome: { result: roll.degree, summary }, narration: { results: lines },
   }
 }
 

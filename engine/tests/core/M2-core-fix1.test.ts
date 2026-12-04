@@ -52,7 +52,7 @@ describe('1 自由行動：場上有具名的 NPC 時算關係那一步不丟錯
     expect(result.reports[0]!.changes.map((c) => c.op)).toEqual(['time', 'rng', 'chain'])
   })
 
-  it('AI 開著：relate 照樣走退路，不向服務商發請求（AI 那一半還沒接上）；判定、寫正文照常問', async () => {
+  it('不變式 1622 AI 開著：NPC 只是在場（不是行動的對象、不在隊伍；M7-ai-wiring 的 relateCast）時 relate 不問 AI、走退路；判定、寫正文照常問', async () => {
     const { game, fake } = withNpc(makeGame({ features: [NPCS], fake: {} }))
     const r = await game.act({ kind: 'free', text: '看看四周' })
     expect(r.status).toBe('applied')

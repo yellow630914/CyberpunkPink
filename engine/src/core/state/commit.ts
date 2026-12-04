@@ -10,6 +10,7 @@
 // 測試用 expectedAfterCommit() 驗這一條。
 
 import type { Change, GameState, Report, ReportDraft } from '../types'
+import { REPORT_SELF } from '../types/report'
 import { clone, nonFiniteAt, readGuard, replaceInPlace } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { toMinutes } from '../util/time'
@@ -181,6 +182,9 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
 
   const start = clone(work.time)
   const id = `r${work.seq.report + 1}`
+  // 代辦的 ref 寫 REPORT_SELF 的換成這一份自己的 id（散文槽寫這一份的正文；dev/adr/0027 第三節）
+  if (Array.isArray(d.texts) && d.texts.some((t) => t?.ref === REPORT_SELF)) d.texts = d.texts.map((t) => (t?.ref === REPORT_SELF ? { ...t, ref: id } : t))
+  if (Array.isArray(d.forms) && d.forms.some((t) => t?.ref === REPORT_SELF)) d.forms = d.forms.map((t) => (t?.ref === REPORT_SELF ? { ...t, ref: id } : t))
   if (k.probe.active) {
     const before = clone(work)
     events.push(() => k.probe.emit('core/state/commit', 'report.before', { id, draft: d, state: before }))

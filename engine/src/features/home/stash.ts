@@ -5,7 +5,7 @@
 // 存取不出報告（DOWNTIME 第 8 節）：做成 kind system 的報告 home.stash，摘要一句。純函式。
 
 import type { Change, GameState, ItemStack, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, findByUid, formatAmount } from '../../core'
+import { ActionBlocked, clone, findByUid, formatAmount, productOf, stackPart } from '../../core'
 import { insideOf } from './enter'
 import type { FurnDef } from './furn'
 import { defOfRow, isBox, layoutAt, roomAtCell, rowCells } from './furn'
@@ -27,6 +27,24 @@ const itemName = (k: Pick<Kernel, 'content'>, id: string): string => {
   const n = k.content.hasKind('item') && k.content.has('item', id) ? (k.content.get('item', id) as { name?: unknown }).name : undefined
   return typeof n === 'string' && n ? n : id
 }
+
+/**
+ * 這一疊是活的嗎（DOWNTIME 7.7：生體件不能放進箱子，它是活的）：零件（內容的或內嵌的未登錄零件）材質是 bio、物品的貿易類別或標籤是 bio、
+ * 組裝成品（背包裡 id 是設計圖）的零件全是生體件。
+ */
+export function isLiving(k: Pick<Kernel, 'content'>, s: Pick<ItemStack, 'id' | 'data'>): boolean {
+  const part = stackPart(k.content, { id: s.id, qty: 1, ...(s.data ? { data: s.data } : {}) })
+  if (part) return part.material === 'bio'
+  if (k.content.hasKind('item') && k.content.has('item', s.id)) {
+    const it = k.content.get('item', s.id) as { trade_category?: unknown; tags?: unknown }
+    return it.trade_category === 'bio' || (Array.isArray(it.tags) && it.tags.includes('bio'))
+  }
+  if (k.content.hasKind('blueprint') && k.content.has('blueprint', s.id)) return productOf(k.content, s.id, s.data)?.allBio === true
+  return false
+}
+
+/** 生體件放不進箱子（暗格、保險箱也一樣）的那一句。 */
+export const livingReason = (k: Pick<Kernel, 'content'>, item: string): string => `${itemName(k, item)}是活的生體件，不能放進箱子。`
 
 const canon = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(canon).join(',')}]`
@@ -254,6 +272,7 @@ export function stashPutBlock(k: Kernel, state: GameState, req: StashPutReq): st
   const stack = pickStack(state.inventory, req.item, req.stack)
   if (!stack) return `背包裡沒有${itemName(k, req.item)}。`
   if (stack.qty < qty) return `背包裡的${itemName(k, req.item)}只有 ${stack.qty} 個。`
+  if (isLiving(k, stack)) return livingReason(k, stack.id)
   const have = stacksOf(b, box.id)
   const key = kindKey(stack)
   if (!have.some((s) => kindKey(s) === key)) {

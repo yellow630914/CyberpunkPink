@@ -117,6 +117,14 @@
         "ref": "blueprint",
         "order": 9
       }
+    },
+    "launder": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "洗錢據點",
+        "help": "這間店是洗錢據點：trade_rule 的 launder 裡的鍵（TRADE 第 7 節）"
+      }
     }
   },
   "required": [
@@ -146,7 +154,8 @@
       ],
       "fixed_products": [
         "bp_pistol_1"
-      ]
+      ],
+      "launder": "street42"
     }
   ]
 }

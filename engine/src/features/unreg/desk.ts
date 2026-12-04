@@ -37,8 +37,25 @@ export function deskProblems(d: unknown): string[] {
   return p
 }
 
-/** 現在站的設施是委託台嗎（用條件 at_facility 問；沒有人註冊、或沒有設施種類就沒有）。不在、或那種設施沒寫 unreg_desk 是 null。 */
+/** 自己的同人工坊（M7-economy-gaps；DOWNTIME 7.11、CRAFTING 11）：站在自己的店裡（條件 at_own_shop { shop: 'workshop' }）就是一個每天開的委託台。 */
+export const OWN_WORKSHOP = 'own_workshop'
+const OWN_WORKSHOP_FACTION = 'doujin'
+
+/**
+ * 現在站的設施是委託台嗎（用條件 at_facility 問；沒有人註冊、或沒有設施種類就沒有）。不在、或那種設施沒寫 unreg_desk 是 null。
+ * 設施不是委託台時，再問一次自己的同人工坊（條件 at_own_shop 有人註冊才問）。
+ */
 export function deskHere(k: Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
+  return facilityDesk(k, state) ?? ownWorkshopDesk(k, state)
+}
+
+function ownWorkshopDesk(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
+  if (!k.conditions.kinds().includes('at_own_shop')) return null
+  if (!k.conditions.test({ kind: 'at_own_shop', shop: 'workshop' }, { state, stats: k.stats, timeRules: k.timeRules })) return null
+  return { type: OWN_WORKSHOP, name: '自己的同人工坊', brand: DEFAULT_BRAND, faction: OWN_WORKSHOP_FACTION, open: true }
+}
+
+function facilityDesk(k: Pick<Kernel, 'content' | 'conditions' | 'stats' | 'timeRules'>, state: GameState): DeskHere | null {
   if (!k.conditions.kinds().includes('at_facility') || !k.content.hasKind(FACILITY_TYPE_KIND) || !state.location.facility) return null
   const ctx = { state, stats: k.stats, timeRules: k.timeRules }
   for (const t of k.content.list(FACILITY_TYPE_KIND)) {

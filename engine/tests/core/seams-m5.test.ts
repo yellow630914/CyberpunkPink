@@ -70,7 +70,8 @@ describe('活動的 deny：進行中時擋下外殼自己的動作（dev/adr/002
       k.activity.allow('dd', 'late.', 'early')
       expect(() => k.activity.define(def(['nope']))).toThrow()
       k.activity.define(def(['undo']))
-      expect(k.activity.get('dd')!.allow).toEqual(['late.'])
+      // 核心對每一種活動放行 commit:form.fill（dev/adr/0027 第一節；allowEverywhere）：接在待辦的 allow 後面
+      expect(k.activity.get('dd')!.allow).toEqual(['late.', 'commit:form.fill'])
     })
 
     it('不寫、寫空陣列、寫 ["undo"]、重複寫都合格；存進去的是一份複製（外面改原本的陣列不影響）', () => {

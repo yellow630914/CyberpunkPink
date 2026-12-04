@@ -14,7 +14,9 @@
 //     6. （只在成人路由）<adult_style>（套用到成人、規則裡沒有的文風）、共用的成人區塊、成人的常駐世界書、成人的前段自訂 → 快取斷點②
 //     7. 引擎接的尾巴：輸出格式那一句、H5 那一句（**一定在 system 的最後**；提示詞組、預設資料、匯入都蓋不掉）
 //   messages（一則 user）
-//     <worldbook>（觸發的世界書）、任務自己的各段、<notes>（後段自訂）、<previous_error>（自動重試時；**一定在最後**）
+//     <worldbook>（觸發的世界書）、任務開頭的 <protagonist>／<actor>／<cast>、<data>（注入配方；recipe.ts）、任務其餘的各段、<notes>（後段自訂）、
+//     <previous_error>（自動重試時；**一定在最後**）
+//   注入配方（PROMPTS 3.2 節；dev/adr/0027 第六節）：預設資料或任務宣告了 recipe 才有 <data>；沒有配方、資料都是空的時請求和以前逐位元組相同。
 //
 // 寫正文（prose）而且提示詞組的匯入開著（stchat.ts 的 stActive）時，照酒館的排法轉接（M7-st-chat；PROMPTS 2.6）：
 //   system 的最前面多開頭那一段 system 條目與橋接句；messages 變成多則（前段其餘 → 對話紀錄與深度注入 → late → 本次要求 → 預填）。
@@ -39,6 +41,8 @@ import { DEFAULT_LANGUAGE, fillVars } from './vars'
 import type { StComposed } from './stchat'
 import { ST_PREFILL_LEAD, composeSt, stActive } from './stchat'
 import { IMAGE_H5_RULE } from '../image/prompts'
+import type { RecipeItem } from './recipe'
+import { dataBody, recipeData, sanitizeRecipeTune } from './recipe'
 
 /** 規則裡硬規則的槽位。 */
 export const HARD_SLOT = '$hard'
@@ -90,7 +94,12 @@ export interface TaskPromptSpec {
   adult?: readonly string[]
   /** 寫正文：輸出在驗證前經過正文正則與輸出清理（regex.ts 的 processProse） */
   prose?: boolean
+  /** 注入配方的程式退路（預設資料 tasks/<鍵>.json 的 recipe 優先；dev/adr/0027 第六節）。沒寫就是不附資料 */
+  recipe?: readonly RecipeItem[]
 }
+
+/** <data> 排在這幾個任務開頭的段落之後（PROMPTS 3.1 節第 9、10 項在第 11 項之前）。 */
+export const DATA_AFTER_TAGS: readonly string[] = ['protagonist', 'actor', 'cast']
 
 type SectionText = PromptSectionSpec['text'] | Omit<PromptSectionSpec, 'id'>
 
@@ -330,10 +339,11 @@ export function composePrompt(
   }
 
   // ---- 世界書
+  const scan = prompt.scan ?? prompt.sections.map(([, b]) => b).join('\n')
   let lore: LoreHit[] = []
   if (spec.lore !== false && env?.k && state) {
     const q: LoreQuery = {
-      state, task: def.id, target, adult: o.adult, scan: prompt.scan ?? prompt.sections.map(([, b]) => b).join('\n'), budget: LORE_BUDGET,
+      state, task: def.id, target, adult: o.adult, scan, budget: LORE_BUDGET,
       ...(set?.lore !== undefined ? { overrides: set.lore } : {}),
       ...(keys.map((k) => set?.tasks[k]?.lore).find((x) => x !== undefined) !== undefined ? { taskLore: keys.map((k) => set?.tasks[k]?.lore).find((x) => x !== undefined) } : {}),
       explain: o.explain === true,
@@ -355,6 +365,14 @@ export function composePrompt(
     for (const key of keys) { const v = f(key); if (v !== undefined) return v }
     return undefined
   }
+  // ---- 注入配方（預設資料的 recipe → 任務宣告的；玩家在提示詞組調筆數、關掉選用的類別）
+  let dataText = ''
+  const recipe = pick((k) => defaults.tasks[k]?.recipe) ?? spec.recipe
+  if (recipe?.length && env?.k && state) {
+    const tune = sanitizeRecipeTune(pick((k) => set?.tasks[k]?.recipe))
+    dataText = dataBody(recipeData(env.k, state, recipe, tune, { task: def.id, target, who: prompt.who ?? [], adult: o.adult, scan }))
+  }
+
   const pre = pick((k) => set?.tasks[k]?.pre) ?? pick((k) => defaults.tasks[k]?.pre) ?? ''
   const post = pick((k) => set?.tasks[k]?.post) ?? pick((k) => defaults.tasks[k]?.post) ?? ''
   const customs = (position: 'system' | 'end', adultOnly: boolean): string[] => (set?.custom ?? [])
@@ -398,16 +416,21 @@ export function composePrompt(
   const { system, systemParts } = joinSystem([...stPart, ...groups.map((g) => ({ text: g.map((b) => b.text).join('\n'), ...(g[g.length - 1]!.cache ? { cache: true } : {}) }))])
 
   // ---- messages
+  let lead = prompt.sections.findIndex(([tag]) => !DATA_AFTER_TAGS.includes(tag))
+  if (lead < 0) lead = prompt.sections.length
   const sections: Array<[string, string]> = [
     ...(loreTrig ? [['worldbook', loreTrig] as [string, string]] : []),
-    ...prompt.sections,
+    ...prompt.sections.slice(0, lead),
+    ...(dataText ? [['data', dataText] as [string, string]] : []),
+    ...prompt.sections.slice(lead),
     ...(notes ? [['notes', notes] as [string, string]] : []),
   ]
+  const own = (tag: string): boolean => tag === 'worldbook' || tag === 'notes' || (tag === 'data' && dataText !== '')
   const blocks: PromptBlock[] = [
     ...(st?.system ?? []),
     ...groups.flat(),
     ...(st?.before ?? []),
-    ...sections.map(([tag, body]): PromptBlock => ({ id: tag === 'worldbook' || tag === 'notes' ? tag : `section.${tag}`, where: 'messages', source: tag === 'worldbook' ? 'lore' : tag === 'notes' ? 'promptset' : 'task', text: body })),
+    ...sections.map(([tag, body]): PromptBlock => ({ id: own(tag) ? tag : `section.${tag}`, where: 'messages', source: tag === 'worldbook' ? 'lore' : tag === 'notes' ? 'promptset' : own(tag) ? 'engine' : 'task', text: body })),
     ...(st?.prefill !== undefined ? [{ id: 'st.prefill', where: 'messages' as const, source: 'imported' as const, role: 'user' as const, text: stPrefillLine(st.prefill) }] : []),
   ]
   return { target, system, systemParts, sections, blocks, lore, vars, hard: sentHard, prose: spec.prose === true, ...(st ? { st } : {}) }

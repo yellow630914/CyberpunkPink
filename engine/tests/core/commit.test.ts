@@ -326,7 +326,7 @@ describe('L3 提交：整串是一件事；格式的底線', () => {
 
   it('rules 變更照 sanitizeRules 驗值（W004）：超出範圍的不合法；沒寫到的欄位跟著調整；套用之後再清一次不會變', () => {
     const k = kernel()
-    const bad: Array<Record<string, unknown>> = [{ dcOffset: 99 }, { difficulty: 'custom', dcOffset: -9 }, { billMult: 50 }, { difficulty: 'nightmare' }, { startSkillMax: 7 }, { xpMult: 0.1 }, { fastTravel: 'yes' }, { contentOff: ['Bad Tag'] }, { contentOff: 'ntr' }, { no_such_rule: 1 }, { dcOffset: 1 }]
+    const bad: Array<Record<string, unknown>> = [{ dcOffset: 99 }, { difficulty: 'custom', dcOffset: -9 }, { billMult: 50 }, { difficulty: 'nightmare' }, { startSkillMax: 7 }, { xpMult: 0.1 }, { fastTravel: 'yes' }, { contentOff: [' padded'] }, { contentOff: 'ntr' }, { no_such_rule: 1 }, { dcOffset: 1 }]
     for (const patch of bad) {
       const state = makeState()
       const before = clone(state)

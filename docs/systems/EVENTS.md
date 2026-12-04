@@ -634,7 +634,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 
 實作對照（M5-home-people；暫定）：
 - **觸發點**：`home`（進門；在家待滿 3 小時；睡一覺醒來帶 `rest` 與 `home`）、`weekly`（上門，`where.visit: 勢力`；討債 `where.debt: true` 掛在 `bill.settle` 那份報告上）、`home_overnight`（訪客過夜，`where.npc`）。居家的 `where` 另帶 `residents`、`cohabit`、`staff`、`visitors`。
-- **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；`shop_trouble` 的 `where` 多帶 `shop`（店的種類，`kind` 照留），和 `work` 的 `where.own_shop` 對稱；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
+- **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；`shop_trouble` 的 `where` 多帶 `shop`（店的種類，`kind` 照留），和 `work` 的 `where.own_shop` 對稱；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。M7-economy-gaps 補了五件 `shop_trouble` 事件（`engine/data/world/events.json` 的 `ev_shop_bar_tab`、`ev_shop_clinic_inspect`、`ev_shop_doll_return`、`ev_shop_relay_drop`、`ev_shop_workshop_order`；範圍 `home`、`where.shop` 是店的種類、各三個選項且至少一個不擲骰）；店面的客人與任務線**尚未實作**（內容還沒寫）。
 - **登場角色**：事件 `cast` 的一項寫 `home: "cohabit"`（或 `resident`＝任何住戶、`lodger`、`contract`、`visitor`、`staff`），導演從家裡這一類人挑一位（照存檔種子，不隨機漂移）；沒有這一類的人就退回臨時角色。`staff` 只有請了人（認識的人）來做的才有。
 - **目前寫得出來的**：討債（欠繳條件、`bill`、`grace`、`hostility`）、有人來搜的條件與「開門應付」「從後面走」（`home_exposed`、敵對值、`check`）、半夜的談話（`home_resident` 同居、`affinity`、`scene_gate`）、帶傷來躲的人（`in_roster`、`loyalty`、`hostility`）。
 - **M7 補上的**（M7-event-effects；暫定）：「鄰里不差」是條件 `{ kind: neighborhood, min: -4 }`；「一則傳聞」是效果 `rumor`（沒寫字時從閒話挑，M7-post-readers）；有人來搜的「違禁品沒收」是效果 `home_seize`（只拿不在保險箱與暗格的箱子裡的違禁品）。

@@ -4,7 +4,7 @@
 
 import type { ActorId, Change, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, areaPriceMult, formatAmount, formatDuration } from '../../core'
-import { clinicHere, outOfBattleBlock, payPool, reportOf } from './common'
+import { clinicHere, outOfBattleBlock, ownClinicApplies, payPool, reportOf } from './common'
 import type { ClinicGrade, Pool } from './model'
 import { CLINIC_NAME, POOL_NAME, TREATED, maxHpOf, medicalRules, nowOf } from './model'
 
@@ -33,6 +33,8 @@ export interface ClinicQuote {
   full: boolean
   cost: number
   minutes: number
+  /** 有套用自己的診所的優惠（medical_rule.own_clinic_mult） */
+  own_clinic: boolean
   /** 錢從哪裡付；沒有要付的（0 點）是 null */
   pay: Pool | null
 }
@@ -58,7 +60,8 @@ function planClinic(k: Kernel, state: GameState, o: ClinicOpts): ClinicPlan {
   const missing = Math.max(0, maxHpOf(k, state, o.target) - t.hp)
   if (missing === 0) problems.push(`${t.name}的生命值已經是滿的。`)
   // 乘這一區的物價倍率（規則 district_price，預設乘；四捨五入到整數，不低於 0）
-  const price = Math.max(0, Math.round(rules.heal_price[here.grade] * (rules.district_price ? areaPriceMult(k, state) : 1)))
+  const own = ownClinicApplies(k, state, o.target)
+  const price = Math.max(0, Math.round(rules.heal_price[here.grade] * (rules.district_price ? areaPriceMult(k, state) : 1) * (own ? rules.own_clinic_mult : 1)))
   // 付哪一種錢：指定的就用指定的；沒指定先找付得起全部的（帳戶優先），都付不起就挑治得起比較多的（一樣多取帳戶）
   const pools: Pool[] = o.pay ? [o.pay] : ['cred', 'cash']
   const whole = pools.find((p) => affordable(state.money, p, price, missing) >= missing)
@@ -67,7 +70,7 @@ function planClinic(k: Kernel, state: GameState, o: ClinicOpts): ClinicPlan {
   if (missing > 0 && points < 1) problems.push(`錢不夠：${here.name}治一點生命值要 ${formatAmount(price)}，${o.pay ? POOL_NAME[o.pay] : '帳戶與現金'}付不起。`)
   const cost = points * price
   const quote: ClinicQuote = {
-    target: o.target, grade: here.grade, name: here.name, price, missing, points, full: points >= missing, cost,
+    target: o.target, grade: here.grade, name: here.name, price, missing, points, full: points >= missing, cost, own_clinic: own,
     minutes: Math.ceil(points / 10) * rules.heal_minutes_per_10, pay: cost > 0 ? payPool(state.money, cost, pool) : null,
   }
   return { problems, quote }
@@ -98,9 +101,10 @@ export function clinicHealDraft(k: Kernel, state: GameState, o: ClinicOpts): Rep
     { op: 'actor.condition', id: o.target, condition: TREATED, until: nowOf(state) + q.minutes + rules.treated_minutes },
   )
   const lines = [`${patient.name}在${CLINIC_NAME[q.grade]}（${q.name}）治療，生命值回了 ${q.points} 點${q.full ? '，回到滿了' : ''}，花了 ${formatAmount(q.cost)} 與 ${formatDuration(q.minutes)}。`]
+  if (q.own_clinic) lines.push(`自己的診所，價錢乘 ${rules.own_clinic_mult}。`)
   if (!q.full) lines.push(`錢只夠治 ${q.points} 點，還缺 ${q.missing - q.points} 點。`)
   lines.push('傷口算處理過了。')
-  const data = { target: o.target, grade: q.grade, points: q.points, missing: q.missing, cost: q.cost, minutes: q.minutes, pay: q.pay }
+  const data = { target: o.target, grade: q.grade, points: q.points, missing: q.missing, cost: q.cost, minutes: q.minutes, pay: q.pay, own_clinic: q.own_clinic }
   return reportOf(state, HEAL_ACTION, o.target, o.target, changes, lines, q.full ? 'full' : 'partial', data)
 }
 

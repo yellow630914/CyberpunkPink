@@ -66,8 +66,8 @@ export interface MechOffers {
   yard?: { week: number; sold: number[] }
   /** 退役標售：已經買過的那一天（遊戲的第幾天；一次標售一台） */
   retire?: { day: number }
-  /** 黑市拍賣：開著的出價，until 是截止的總分鐘 */
-  auctions?: Array<{ id: string; frame: string; grade: number; until: number }>
+  /** 黑市拍賣：開著的出價，until 是截止的總分鐘；bid 是多次出價的現況（M7-economy-gaps）：目前的價、誰領先、主角出了幾輪、對手退出了沒有 */
+  auctions?: Array<{ id: string; frame: string; grade: number; until: number; bid?: { price: number; top: 'pc' | 'rival'; rounds: number; out?: boolean } }>
   /** 黑市出價的流水號 */
   seq?: number
 }

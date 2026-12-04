@@ -660,6 +660,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：第 32 張 M7-ai-providers-g 完成：Gemini（@google/genai，延後載入）、Vertex（快速模式金鑰＋服務帳戶 JWT／WebCrypto、token 快取）；27 個測試。待決 9.10 AK。
 - 2026-12-04：第 38 張 M7-ui-image-b 完成：立繪框、正文插圖（插在分鏡段落後、版本切換）、進階模式（審稿、圖生圖、塗遮罩局部重繪）；35 個測試。總指揮另修四個舊的紅燈（px 間距兩處、Math.random 掃描被註解誤觸、內容篩選表多了性別流動、示意包的 vehicle_rule 改用 patchCore）。待決 9.11 AL～AO。
 - 2026-12-04：B11 M7-world-gaps 完成：hazard、警報增援、營地、每週輪替、區域狀態重擺、整張重新生成、淹水與漲潮、quest 逐筆剔除核對；不變式 1640～1653；48 個測試。待決 9.12 AP～AU。
+- 2026-12-04：B10 M7-economy-gaps 完成：店面下游、帶夥伴顧店、shop_trouble 五件事件、生體件不進箱子、以機代酬、拍賣多次出價、黑市、洗錢（順修週數負值讓上限失效的 bug）、長期折扣、月台市；不變式 1660～1679；64 個測試。待決 9.13 AV～AY。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -892,3 +893,15 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 轉給架構師（後續單）：共用的睡覺入口（AS）；`core/grid/gen.ts` 的出口檢查找不到樓梯，與 `genSpecProblems` 說法不一致（B11 在 regen 繞過了）。
 轉給 B12（介面）：`areaView.flood`、`areaView.refresh.state`、`alarmLeft(state)` 要顯示；新報告 `sites.camp`、`sites.hazard`，新拍子 `site.alarm`、`site.hazard`、`area.camp`。
+
+### 9.13 等使用者：經濟缺口（M7-economy-gaps 回報，2026-12-04；照建議先做，不卡開工）
+
+前因：B10 補了自己店面的下游（診所折扣、名冊免費、工坊接訂做）、帶夥伴顧店、`shop_trouble` 事件、生體件不進箱子、以機代酬、機甲拍賣多次出價、黑市進出與收贓、洗錢、長期折扣、月台市付人情加現金晶片。
+
+- AV. 拍賣對手的強度：設計書只寫「競價往上喊、交涉可以壓價」。(a) 對手預算是起標價的 0.8～1.3 倍、每階追的機率 0.7（現在；運氣好比交涉便宜，運氣差比一口價貴）／(b) 對手永遠出得比一口價高（喊價只會更貴，等於陷阱）／(c) 做成難度設定。建議：(a)。
+- AW. 以機代酬（委託的報酬換成一台機甲）：(a) 機率決定，簡報看得到（現在）／(b) 讓玩家在現金與機體之間二選一（要改委託的報酬結構與簡報畫面）。建議：(a)。
+- AX.（影響玩得到什麼）黑市、月台市、洗錢店的內容：規則都做好了，但資料裡一家這種店都沒有，所以遊戲裡碰不到這些系統。(a) 下一批就派內容（夜市碼頭、熔爐、福星賭船等店與貨單，順便填以機代酬的對照：星旗→野馬、孤星連→M-40、車隊→回收者、熔爐→拼裝機）／(b) 等區域資料定案一次補。建議：(a)。
+- AY. 洗錢在自己店面的上限：設計書是「每週營收 ×2，每次 10% 機率被稽查」，現在先用固定 10,000、沒有稽查。(a) 維持／(b) 後續批次讓店面提供營收查詢並補稽查事件。建議：(b)，但放後續批次。
+
+其他暫定：自己的診所折扣只套治療與重創手術；帶夥伴顧店夥伴不領薪；黑市後門與追蹤器、鑑定、出門搜身、冷庫收贓沒做。
+轉給 B12（介面）：店面頁 `partners`／`workShift.with`；黑市 `shopView().black`、`escortDraft`、`launderRows`、`launderDraft`、`negotiateLong`；月台市 `platform`、`price_cash`、`Cart.pay:'favor'`；整備頁 `bid`、`next_bid`、`bidDraft`；新報告 `mech.bid`、`trade.escort`、`trade.launder`、`trade.long`、`shop.partner`。

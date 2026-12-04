@@ -18,6 +18,10 @@
 //   intake   { [商店 id]: { [貿易類別]: { n, day } } }：收購遞減（TRADE 3.2）；記的是 day 那天的累計，之後每天回復 decay_recover 件
 //   bargains { [商店 id]: { day, mult, method, degree } }：今天整車殺過價（每間店每天一次）與殺到的倍率（TRADE 第 5 節）
 //   closed   { [商店 id]: day }：施壓大失敗被趕出去，day 那天不做你的生意
+//   passes   { [商店 id]: day }：黑市請中間人帶路進去一次，day 那天有效（M7-economy-gaps；TRADE 6.2）
+//   long     { [商店 id]: { pct, day } }：長期折扣（談成的幾成，取大的；永久）與最近一次談的那一天（每間店每天談一次；TRADE 第 5 節）
+//   laundered { [洗錢據點 id]: { week, amount } }：這一週洗了多少（換週歸零；TRADE 7）
+// M7-economy-gaps 多讀：shop_type.black（黑市：進出要資格、價格每天浮動、收贓）、shop_type.platform（月台市集：人情與現金晶片）、shop.launder（洗錢據點 id）；規則 black、platform、long、launder。
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
 import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, districtPriceMults, findByUid, fittedPrice, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
@@ -85,6 +89,47 @@ export interface TradeRules {
   bargain_pressure_hostility: number
   /** 結果的表：價格倍率與店主親密度的變化 */
   bargain_results: Record<'critical' | 'success' | 'fail' | 'fumble', { mult: number; affinity: number }>
+  /** 黑市（M7-economy-gaps；TRADE 第 6 節）：每天浮動的幅度、收贓的收購比例、進去要的街頭信譽階與後台勢力好感、帶路用掉的人情大小、信譽「有號」看得到的 IV 級的比例 */
+  black: BlackRules
+  /** 月台市集（TRADE 4.4）：付現金晶片的倍率、人情的面額（小、中） */
+  platform: PlatformRules
+  /** 長期折扣（TRADE 第 5 節） */
+  long: LongRules
+  /** 洗錢據點（TRADE 7）：id → 規則 */
+  launder: Record<string, LaunderSite>
+}
+
+export interface BlackRules {
+  fluctuate: number
+  fence_ratio: number
+  rep_min: number
+  favor_min: number
+  named_share: number
+  escort: { size: 'small' | 'mid' }
+}
+export interface PlatformRules {
+  cash_mult: number
+  favor_small: number
+  favor_mid: number
+}
+export interface LongRules {
+  affinity_min: number
+  success: number
+  critical: number
+  minutes: number
+}
+export interface LaunderSite {
+  name: string
+  /** 抽成（0～1）與每週上限 */
+  fee: number
+  cap: number
+  /** 營業時間 [起, 訖]（小時，起 > 訖是跨午夜）與星期（0＝週一）；沒寫是不限 */
+  hours?: [number, number]
+  weekdays?: number[]
+  /** 勢力好感至少多少 */
+  favor?: { faction: string; min: number }
+  /** 站在自己的店面裡就能洗（不用有店在腳下） */
+  own_shop?: boolean
 }
 
 /** 貿易類別（TRADE 4.1）的預設清單。 */
@@ -115,6 +160,16 @@ export const DEFAULT_TRADE_RULES: TradeRules = {
   bargain_dc: 13, bargain_affinity_step: 25, bargain_fame_min: 30, bargain_tendency_bonus: 2, bargain_pressure_hostility: 5,
   bargain_results: {
     critical: { mult: 0.8, affinity: 2 }, success: { mult: 0.9, affinity: 0 }, fail: { mult: 1, affinity: 0 }, fumble: { mult: 1.1, affinity: -3 },
+  },
+  black: { fluctuate: 0.3, fence_ratio: 0.3, rep_min: 1, favor_min: 20, named_share: 0.5, escort: { size: 'small' } },
+  platform: { cash_mult: 1.5, favor_small: 300, favor_mid: 1500 },
+  long: { affinity_min: 40, success: 0.05, critical: 0.1, minutes: 30 },
+  launder: {
+    fortune_ship: { name: '賭船「福星」', fee: 0.1, cap: 20000, favor: { faction: 'rouge', min: 30 } },
+    street42: { name: '四十二番街的店', fee: 0.15, cap: 5000 },
+    pier_stall: { name: '夜市碼頭的洗錢攤', fee: 0.15, cap: 5000, hours: [20, 5] },
+    doujin_market: { name: '同人夜市', fee: 0.2, cap: 2000, weekdays: [5] },
+    own_shop: { name: '自己的店面', fee: 0.1, cap: 10000, own_shop: true },
   },
 }
 
@@ -171,16 +226,68 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
       p.push('bargain_results 要有 critical、success、fail、fumble 四項，每項是 { mult: 大於 0 的倍率, affinity: 整數 }')
     }
   }
+  p.push(...tradeExtraProblems(e))
   return p
 }
 type Rec = Record<string, unknown>
+
+/** 黑市、月台市、長期折扣、洗錢據點（M7-economy-gaps）的格式問題。 */
+function tradeExtraProblems(e: Record<string, unknown>): string[] {
+  const p: string[] = []
+  const keysOf = (name: string, v: unknown, allowed: readonly string[]): v is Rec => {
+    if (!isRecord(v)) { p.push(`${name} 要是 { ${allowed.join('、')} }`); return false }
+    for (const key of Object.keys(v)) if (!allowed.includes(key)) p.push(`${name}.${key}：沒有這個欄位（可以寫的：${allowed.join('、')}）`)
+    return true
+  }
+  const unit = (v: unknown): boolean => num(v, 0, 1)
+  if (e.black !== undefined && keysOf('black', e.black, ['fluctuate', 'fence_ratio', 'rep_min', 'favor_min', 'named_share', 'escort'])) {
+    const b = e.black
+    for (const f of ['fluctuate', 'fence_ratio', 'named_share']) if (b[f] !== undefined && !unit(b[f])) p.push(`black.${f} 要是 0～1 的數字`)
+    if (b.rep_min !== undefined && !(int(b.rep_min, 0) && (b.rep_min as number) <= 5)) p.push('black.rep_min 要是 0～5 的整數（街頭信譽的階）')
+    if (b.favor_min !== undefined && !(int(b.favor_min, 0) && (b.favor_min as number) <= 100)) p.push('black.favor_min 要是 0～100 的整數')
+    if (b.escort !== undefined && !(isRecord(b.escort) && (b.escort.size === 'small' || b.escort.size === 'mid') && Object.keys(b.escort).every((x) => x === 'size'))) p.push("black.escort 要是 { size: 'small' 或 'mid' }")
+  }
+  if (e.platform !== undefined && keysOf('platform', e.platform, ['cash_mult', 'favor_small', 'favor_mid'])) {
+    const b = e.platform
+    if (b.cash_mult !== undefined && !(num(b.cash_mult, 0) && (b.cash_mult as number) > 0)) p.push('platform.cash_mult 要是大於 0 的倍率')
+    for (const f of ['favor_small', 'favor_mid']) if (b[f] !== undefined && !int(b[f], 1)) p.push(`platform.${f} 要是 1 以上的整數（人情的面額）`)
+  }
+  if (e.long !== undefined && keysOf('long', e.long, ['affinity_min', 'success', 'critical', 'minutes'])) {
+    const b = e.long
+    if (b.affinity_min !== undefined && !(int(b.affinity_min, 0) && (b.affinity_min as number) <= 100)) p.push('long.affinity_min 要是 0～100 的整數')
+    for (const f of ['success', 'critical']) if (b[f] !== undefined && !unit(b[f])) p.push(`long.${f} 要是 0～1 的數字`)
+    if (b.minutes !== undefined && !(int(b.minutes, 0) && (b.minutes as number) <= 1440)) p.push('long.minutes 要是 0～1440 的整數（分鐘）')
+  }
+  if (e.launder !== undefined) {
+    if (!isRecord(e.launder)) p.push('launder 要是 { 洗錢據點 id: { name, fee, cap, … } }')
+    else {
+      for (const [id, v] of Object.entries(e.launder)) {
+        const at = `launder.${id}`
+        if (!keysOf(at, v, ['name', 'fee', 'cap', 'hours', 'weekdays', 'favor', 'own_shop'])) continue
+        if (!isText(v.name)) p.push(`${at}.name 要有名字`)
+        if (!unit(v.fee)) p.push(`${at}.fee 要是 0～1 的數字（抽成）`)
+        if (!int(v.cap, 1)) p.push(`${at}.cap 要是 1 以上的整數（每週上限）`)
+        if (v.hours !== undefined && !(Array.isArray(v.hours) && v.hours.length === 2 && v.hours.every((h) => int(h, 0) && (h as number) <= 23))) p.push(`${at}.hours 要是 [起, 訖]：兩個 0～23 的整數`)
+        if (v.weekdays !== undefined && !(Array.isArray(v.weekdays) && v.weekdays.length > 0 && v.weekdays.every((d) => int(d, 0) && (d as number) <= 6))) p.push(`${at}.weekdays 要是 0～6 的整數陣列（0 是週一）`)
+        if (v.favor !== undefined && !(isRecord(v.favor) && isText(v.favor.faction) && int(v.favor.min, 0) && Object.keys(v.favor).every((x) => x === 'faction' || x === 'min'))) p.push(`${at}.favor 要是 { faction, min }`)
+        if (v.own_shop !== undefined && typeof v.own_shop !== 'boolean') p.push(`${at}.own_shop 要是 true 或 false`)
+      }
+    }
+  }
+  return p
+}
 
 /** 規則：內容 trade_rule/default 蓋掉預設（沒寫的欄位用預設）。 */
 export function tradeRules(k: Pick<Kernel, 'content'>): TradeRules {
   const e = k.content.get<ContentEntry & Partial<TradeRules>>(RULE_KIND, 'default')
   if (!e) return DEFAULT_TRADE_RULES
   const { id: _id, ...rest } = e
-  return { ...DEFAULT_TRADE_RULES, ...(rest as Partial<TradeRules>) }
+  const r = rest as Partial<TradeRules>
+  return {
+    ...DEFAULT_TRADE_RULES, ...r,
+    black: { ...DEFAULT_TRADE_RULES.black, ...(r.black ?? {}) }, platform: { ...DEFAULT_TRADE_RULES.platform, ...(r.platform ?? {}) },
+    long: { ...DEFAULT_TRADE_RULES.long, ...(r.long ?? {}) }, launder: r.launder ?? DEFAULT_TRADE_RULES.launder,
+  }
 }
 
 // ---- 內容 ----
@@ -194,6 +301,10 @@ export interface ShopTypeEntry extends ContentEntry {
   scan_registered?: boolean
   shop_mult: number
   temper?: number | null
+  /** 黑市（進出要資格、價格每天浮動、收贓；M7-economy-gaps） */
+  black?: boolean
+  /** 月台市集（人情與現金晶片；M7-economy-gaps） */
+  platform?: boolean
 }
 
 export interface ShopEntry extends ContentEntry {
@@ -207,6 +318,8 @@ export interface ShopEntry extends ContentEntry {
   fixed?: string[]
   /** 貨架上固定放的成品：設計圖的 id（要有 stock）；M4-craft */
   fixed_products?: string[]
+  /** 這間店是洗錢據點：規則 launder 的 id（M7-economy-gaps） */
+  launder?: string
 }
 
 const idList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
@@ -221,6 +334,8 @@ export function shopTypeProblems(e: Record<string, unknown>): string[] {
   if (e.scan_registered !== undefined && typeof e.scan_registered !== 'boolean') p.push('scan_registered 要是 true 或 false')
   if (!(typeof e.shop_mult === 'number' && Number.isFinite(e.shop_mult) && e.shop_mult > 0)) p.push('shop_mult 要是大於 0 的倍率')
   if (e.temper !== undefined && e.temper !== null && !(typeof e.temper === 'number' && Number.isFinite(e.temper))) p.push('temper 要是數字或 null')
+  for (const f of ['black', 'platform'] as const) if (e[f] !== undefined && typeof e[f] !== 'boolean') p.push(`${f} 要是 true 或 false`)
+  if (e.black === true && e.platform === true) p.push('black 與 platform 不能同時是 true（黑市只收現金晶片，月台市另有人情）')
   return p
 }
 
@@ -236,6 +351,7 @@ export function shopProblems(e: Record<string, unknown>): string[] {
   if (e.backer !== undefined && !isText(e.backer)) p.push('backer 要是勢力的 id')
   if (e.fixed !== undefined && !idList(e.fixed)) p.push('fixed 要是物品 id 的陣列')
   if (e.fixed_products !== undefined && !idList(e.fixed_products)) p.push('fixed_products 要是設計圖 id 的陣列（組好的成品放在貨架上）')
+  if (e.launder !== undefined && !isText(e.launder)) p.push('launder 要是洗錢據點的 id（規則 trade_rule 的 launder 裡的鍵）')
   return p
 }
 
@@ -339,16 +455,29 @@ export interface BargainRec {
   method: string
   degree: Degree
 }
+/** 長期折扣：談成的幾成（取大的）與最近一次談的那一天。 */
+export interface LongRec {
+  pct: number
+  day: number
+}
+/** 洗錢：第幾週、這一週洗了多少（兩種方向合計的來源金額）。 */
+export interface LaunderRec {
+  week: number
+  amount: number
+}
 export interface TradeState {
   shops: Record<string, ShopDay>
   intake: Record<string, Record<string, Intake>>
   bargains: Record<string, BargainRec>
   closed: Record<string, number>
+  passes: Record<string, number>
+  long: Record<string, LongRec>
+  laundered: Record<string, LaunderRec>
 }
 
 const DEGREES_ALL: readonly string[] = ['critical', 'success', 'fail', 'fumble']
 
-export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {} })
+export const emptyTrade = (): TradeState => ({ shops: {}, intake: {}, bargains: {}, closed: {}, passes: {}, long: {}, laundered: {} })
 
 export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
   const raw = state.ext[EXT]
@@ -378,6 +507,9 @@ export function tradeOf(state: Pick<GameState, 'ext'>): TradeState {
     }
   }
   if (isRecord(raw.closed)) for (const [id, d] of Object.entries(raw.closed)) if (int(d, 0)) out.closed[id] = d
+  if (isRecord(raw.passes)) for (const [id, d] of Object.entries(raw.passes)) if (int(d, 0)) out.passes[id] = d
+  if (isRecord(raw.long)) for (const [id, v] of Object.entries(raw.long)) if (isRecord(v) && num(v.pct, 0, 1) && int(v.day, 0)) out.long[id] = { pct: v.pct, day: v.day }
+  if (isRecord(raw.laundered)) for (const [id, v] of Object.entries(raw.laundered)) if (isRecord(v) && Number.isSafeInteger(v.week) && int(v.amount, 0)) out.laundered[id] = { week: v.week as number, amount: v.amount as number }
   return out
 }
 
@@ -396,6 +528,10 @@ export function tradeChange(state: Pick<GameState, 'time'>, trade: TradeState, r
   }
   const bargains = Object.fromEntries(Object.entries(trade.bargains).filter(([, v]) => v.day >= today))
   const closed = Object.fromEntries(Object.entries(trade.closed).filter(([, d]) => d >= today))
+  const passes = Object.fromEntries(Object.entries(trade.passes).filter(([, d]) => d >= today))
+  if (Object.keys(passes).length > 0) value.passes = passes
+  if (Object.keys(trade.long).length > 0) value.long = trade.long
+  if (Object.keys(trade.laundered).length > 0) value.laundered = trade.laundered
   if (Object.keys(shops).length > 0) value.shops = shops
   if (Object.keys(intake).length > 0) value.intake = intake
   if (Object.keys(bargains).length > 0) value.bargains = bargains
@@ -478,7 +614,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
 // ---- 價格與拆解（TRADE 3.2、9） ----
 
 export interface QuoteStep {
-  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain'
+  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain' | 'black_swing' | 'fence' | 'platform'
   name: string
   /** 這一步乘多少（目錄價那一步是 1） */
   mult: number
@@ -495,6 +631,8 @@ export interface Discount {
   total: number
   /** 沒夾之前的合計 */
   raw: number
+  /** 長期折扣談成的幾成（M7-economy-gaps；沒談過就沒有這一格） */
+  long?: number
 }
 
 export interface Quote {
@@ -521,8 +659,9 @@ export function discountOf(k: Pick<Kernel, 'content' | 'meters'>, state: GameSta
   const rules = tradeRules(k)
   const favor = shop.backer ? favorDiscount(rules, meterOf(k, state, 'favor', shop.backer)) : 0
   const keeper = shop.owner ? Math.min(rules.keeper_cap, Math.max(0, meterOf(k, state, 'affinity', shop.owner)) * rules.keeper_per_point) : 0
-  const raw = favor + keeper
-  return { favor, keeper, raw, total: Math.min(rules.discount_cap, raw) }
+  const long = tradeOf(state).long[shop.id]?.pct ?? 0
+  const raw = favor + keeper + long
+  return { favor, keeper, raw, total: Math.min(rules.discount_cap, raw), ...(long > 0 ? { long } : {}) }
 }
 
 /** 後台勢力對你的敵對值（沒有後台勢力是 0）。 */
@@ -619,7 +758,33 @@ export function bargainToday(state: GameState, shop: string): BargainRec | null 
 /** 今天因為施壓大失敗被這間店趕出來了嗎。 */
 export const closedToday = (state: GameState, shop: string): boolean => tradeOf(state).closed[shop] === state.time.day
 
+// ---- 黑市（M7-economy-gaps；TRADE 第 6 節） ----
+
+/** 這一天這間黑市這樣東西的浮動倍率：1 ± fluctuate，亂數只看（存檔種子、店、第幾天、物品）。 */
+export function swingMult(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'rng' | 'time'>, shop: ShopEntry, item: string): number {
+  const f = tradeRules(k).black.fluctuate
+  if (f <= 0) return 1
+  const u = deriveRng({ seed: state.rng.seed, cursor: 0 }, `trade/swing/${shop.id}/${item}`, state.time.day).next()
+  return Number((1 + (u * 2 - 1) * f).toFixed(6))
+}
+
+/** 黑市收贓收的東西：違禁品、有授權鎖的戰利品（data.locked）、別人登記過的東西（data.registered_to）、剛拆下來的義體（data.fresh_cut）。data 是賣的那一疊的資料。 */
+export function fenceable(it: Pick<TradeItem, 'legal'>, data?: unknown): boolean {
+  if (it.legal === 'banned') return true
+  if (!isRecord(data)) return false
+  return data.locked === true || isText(data.registered_to) || data.fresh_cut === true
+}
+
+/** 這一件賣給這間店是不是收贓（黑市才有；收購比例 fence_ratio，不看一般的 buys 與收購遞減）。 */
+export function isFenced(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'inventory'>, shop: ShopEntry, item: string, uid?: string): boolean {
+  if (shopTypeOf(k, shop)?.black !== true) return false
+  const it = goodsOf(k, state, item, 'sell', uid)
+  return !!it && fenceable(it, uid !== undefined ? findByUid(state.inventory, item, uid)?.data : undefined)
+}
+
 export interface QuoteOpts {
+  /** 買：用什麼付（月台市的現金晶片多一步 platform；沒給或付人情不加） */
+  pay?: 'cash' | 'cred' | 'favor'
   /** 收購：這一車裡同一個貿易類別已經先賣掉幾件（照順序遞減；沒給是 0） */
   taken?: number
   /** 收購：賣的是背包裡帶記號的那一件（成品；data.uid）時指名，價錢才看得到它的零件 */
@@ -668,19 +833,30 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     if (rows.length === 0 || ds === 1) return
     push('district_state', `區域狀態：${rows.map((r) => r.state.name).join('、')}`, Number((clampTotal(rules, cat * ds) / cat).toFixed(6)))
   }
+  const black = type.black === true
+  const swing = black ? swingMult(k, state, entry, item) : 1
+  const pushSwing = (): void => { if (swing !== 1) push('black_swing', '黑市浮動', swing) }
+  const fenced = side === 'sell' && black && fenceable(it, stackData)
   if (side === 'buy') {
     push('shop', '店家倍率', type.shop_mult)
     push('district', '區倍率', area)
     push('category', '類別的行情', cat)
     pushDistrictState()
+    pushSwing()
+    if (type.platform === true && opts.pay === 'cash') push('platform', '現金晶片加價', rules.platform.cash_mult)
     push('discount', '折扣', 1 - discount.total)
     push('hostility', '敵對值的加價', hostilityMarkup(rules, hostilityOf(k, state, entry)))
     if (bargain) push('bargain', '殺價', bargain.mult)
+  } else if (fenced) {
+    push('fence', '收贓', rules.black.fence_ratio)
+    pushSwing()
+    if (bargain) push('bargain', '殺價', Number((1 / bargain.mult).toFixed(6)))
   } else {
     push('ratio', '收購比例', isCargo(it) ? rules.cargo_ratio : rules.buy_ratio)
     push('sell_district', '收購的區倍率', 1 + (area - 1) * rules.sell_area_slope)
     push('category', '類別的行情', cat)
     pushDistrictState()
+    pushSwing()
     const decay = decayMult(rules, intakeCount(k, state, entry.id, tradeCategoryOf(k, it)) + Math.max(0, opts.taken ?? 0))
     if (decay < 1) push('decay', '收購遞減', decay)
     push('sell_bonus', '折扣加成', 1 + discount.total / 2)

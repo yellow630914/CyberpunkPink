@@ -90,3 +90,16 @@ export function reportOf(state: GameState, action: string, actor: ActorId, targe
     outcome: { result, summary: lines.join('') }, narration: { results: lines },
   }
 }
+
+/**
+ * 這個人在這裡看診，算不算自己的診所的優惠對象（DOWNTIME 7.11：自己與名冊的治療、手術 −30%；M7-economy-gaps）：
+ * 主角有自己的診所（條件 has_shop { shop: 'clinic' }，home 註冊；沒有人註冊就沒有），而且病人是主角或名冊上的人（條件 in_roster；沒有人註冊名冊時只有主角）。
+ */
+export function ownClinicApplies(k: Kernel, state: GameState, patient: ActorId): boolean {
+  const kinds = k.conditions.kinds()
+  if (!kinds.includes('has_shop')) return false
+  const ctx = { state, stats: k.stats, timeRules: k.timeRules }
+  if (!k.conditions.test({ kind: 'has_shop', shop: 'clinic' }, ctx)) return false
+  if (patient === state.pc) return true
+  return kinds.includes('in_roster') && k.conditions.test({ kind: 'in_roster', who: patient }, ctx)
+}

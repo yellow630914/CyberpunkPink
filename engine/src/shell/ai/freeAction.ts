@@ -95,6 +95,15 @@ export const RELATE_MEMORY_MAX = 120
 const RELATE_FIELDS = ['id', 'amount', 'tag', 'memory'] as const
 
 /**
+ * 一般的鏈交什麼（規則的 general 段落的程式退路；成人場景收尾不用它）：每一筆的欄位。關係標籤的清單由注入配方給（npcs 登記的資料種類 rel_tags；
+ * 沒給就不寫 tag）。預設資料、提示詞組可以蓋。
+ */
+export const RELATE_GENERAL_RULE = [
+  'items 是一串，每一筆一個人：id（<cast> 裡的 id）；amount（好感的變化，整數，沒變就不寫）；tag（提議的關係標籤，只能用 <data> 的 rel_tags 列出的 id，沒有列就不寫）；memory（一句共同記憶，這一次真的發生的事，沒有就不寫）。',
+  '這一次沒有變化的人不寫；誰都沒有變化就交 { "items": [] }。',
+]
+
+/**
  * 這一次真的在場、有互動的具名 NPC（dev/adr/0027 第四節；暫定）：ids 的順序（行動的對象、隊伍……），去重、只留 role 是 npc 的角色，最多 RELATE_CAST_MAX 位。
  * 沒參與的旁人（視野內的 bystanders）不算。
  */
@@ -182,14 +191,15 @@ export interface NarrateInput {
 
 /**
  * 寫正文的模式（PROMPTS 5.2 節的表；dev/adr/0027 第三節）：<mode> 那一段送「id：寫法」；表裡沒有的（new、combat、polish……）只送 id（和以前逐位元組相同）。
- * 寫法是程式的退路文字；預設資料、提示詞組改的是規則的段落，這一句跟著模式走。
+ * 寫法是程式的退路文字；預設資料、提示詞組改的是規則的段落，這一句跟著模式走。寫法裡提到別的段落只寫標籤的名字、不加角括號（<mode> 在 user 訊息裡，
+ * 不讓一段的內容裡出現另一段的標籤）。
  */
 export const NARRATE_MODES: Readonly<Record<string, string>> = {
-  continue: '接著 <written> 已經寫好的正文往下寫，不重複它、不改任何結果。',
-  rewrite: '照 <direction> 的意思把這一段重寫；<results> 的每一行照樣要在，內容必須和它們一致。',
-  event_open: '把 <report> 裡事件的開頭寫成一段，停在選項之前；不替主角選、不寫之後的事。',
+  continue: '接著已經寫好的正文（written 那一段）往下寫，不重複它、不改任何結果。',
+  rewrite: '照玩家的意思（direction 那一段）把這一段重寫；results 的每一行照樣要在，內容必須和它們一致。',
+  event_open: '把 report 裡事件的開頭寫成一段，停在選項之前；不替主角選、不寫之後的事。',
   defeat_cliffhanger: '寫戰敗之後的前半：停在對方動手之前，不寫結果。',
-  pitch: '用中間人的口吻開口，介紹 <report> 裡的委託；內容照它寫，不加條件、不改報酬。',
+  pitch: '用中間人的口吻開口，介紹 report 裡的委託；內容照它寫，不加條件、不改報酬。',
   deal: '寫話裡的角力；選項與結果照程式結算的寫。',
 }
 
@@ -371,7 +381,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     prompt: {
       sections: ruleSections({
         role: { text: '你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。', unless: 'scene' },
-        extra: [{ id: 'scene', text: SCENE_RELATE_RULE, when: 'scene' }],
+        extra: [{ id: 'scene', text: SCENE_RELATE_RULE, when: 'scene' }, { id: 'general', text: RELATE_GENERAL_RULE, unless: 'scene' }],
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS), output: '用 submit_relationship 的格式交出。',
     },

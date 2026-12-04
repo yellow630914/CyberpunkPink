@@ -118,6 +118,16 @@
             "from": "shop_lesson"
           }
         ]
+      },
+      {
+        "id": "free_treat",
+        "name": "替名冊上的人免費治療",
+        "chance": 0.2,
+        "effects": [
+          {
+            "kind": "free_treat"
+          }
+        ]
       }
     ],
     "stages": [
@@ -131,7 +141,7 @@
         }
       }
     ],
-    "note": "自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { kind: clinic }）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成"
+    "note": "自己與名冊的治療、手術 −30%（medical 讀條件 has_shop { shop: clinic }；名冊上的人免費治療是顧班的獎勵，效果 free_treat）；沒有執照（旗標 clinic_license）就是黑診所：市警的上門機率加成"
   },
   {
     "id": "doll",
@@ -355,6 +365,6 @@
         }
       }
     ],
-    "note": "每週六同人夜市有攤位、接訂做（craft 讀條件 has_shop { kind: workshop }；這一批只給條件與旗標）"
+    "note": "每週六同人夜市有攤位；站在自己的工坊裡就是同人社團的委託台、每天都能訂做與取貨（unreg 讀條件 at_own_shop { shop: workshop }）"
   }
 ]

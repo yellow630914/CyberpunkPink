@@ -10,6 +10,8 @@
 // 輸出格式、工具定義、<previous_error>、退路是引擎接的結構，提示詞組沒有欄位可以改它們。
 
 import { isRecord } from '../../core/util/sanitize'
+import type { RecipeItem } from './recipe'
+import { sanitizeRecipe } from './recipe'
 
 export const PROMPTSET_FORMAT = 'cpp-promptset'
 export const PROMPTSET_VERSION = 1
@@ -142,6 +144,8 @@ export interface TaskDefaults {
   pre: string
   /** 後段自訂的預設（<notes>） */
   post: string
+  /** 注入配方（PROMPTS 3.2 節；dev/adr/0027 第六節；recipe.ts 的 RecipeItem）：沒寫就是這個任務不附資料 */
+  recipe?: RecipeItem[]
 }
 
 export interface PromptDefaults {
@@ -208,9 +212,11 @@ function cleanTags(v: unknown): CleanTag[] | undefined {
 
 function taskDefaults(v: unknown): TaskDefaults | undefined {
   if (!isRecord(v)) return undefined
+  const recipe = sanitizeRecipe(v.recipe)
   return {
     sections: textMap(v.sections, (k) => PROMPT_ID_PATTERN.test(k) && !k.startsWith('hard')),
     hard: hardMap(v.hard), pre: text(v.pre) ?? '', post: text(v.post) ?? '',
+    ...(recipe ? { recipe } : {}),
   }
 }
 
@@ -255,7 +261,7 @@ export interface PromptsetTask {
   pre?: string
   /** 後段自訂（這個任務的 <notes>）；沒寫用預設的 */
   post?: string
-  /** 注入配方的調整（筆數、字數、選用類別的開關）：格式由注入配方的工單定，這裡原樣保留 */
+  /** 注入配方的調整：{ <種類>: { count?: 筆數, off?: true } }（recipe.ts 的 sanitizeRecipeTune；dev/adr/0027 第六節）。原樣保留，組裝時才清 */
   recipe?: unknown
   /** 自動重試次數（0～5）：原樣保留，設定頁把它寫進 AiSettings（**暫定**；M7-ai-routing） */
   retries?: number

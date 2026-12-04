@@ -584,6 +584,293 @@
         "label": "結果的表",
         "help": "結果的表：價格倍率與店主親密度的變化"
       }
+    },
+    "black": {
+      "type": "object",
+      "properties": {
+        "fluctuate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "每天浮動",
+            "help": "每樣東西每天浮動 ±這麼多（0.3；亂數看存檔種子、店、第幾天）",
+            "readonly": true
+          }
+        },
+        "fence_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "收贓的收購比例",
+            "help": "黑市收違禁品、鎖著的戰利品、別人登記過的東西、剛拆下來的義體的收購比例（0.3）",
+            "readonly": true
+          }
+        },
+        "rep_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "信譽階",
+            "help": "進去要街頭信譽幾階以上（1＝熟面孔）",
+            "readonly": true
+          }
+        },
+        "favor_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "後台勢力好感",
+            "help": "後台勢力的好感至少多少（沒有後台勢力不看）",
+            "readonly": true
+          }
+        },
+        "named_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "IV 級的比例",
+            "help": "信譽「有號」看得到的 IV 級貨的比例（依存檔種子、店、第幾天、物品固定亂數）",
+            "readonly": true
+          }
+        },
+        "escort": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "string",
+              "enum": [
+                "small",
+                "mid"
+              ],
+              "x-cpp": {
+                "label": "人情大小",
+                "labels": {
+                  "small": "小",
+                  "mid": "中"
+                },
+                "help": "請中間人帶路用掉的人情大小"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "帶路"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "黑市",
+        "help": "黑市的進出、浮動與收贓（TRADE 第 6 節；M7-economy-gaps）"
+      }
+    },
+    "platform": {
+      "type": "object",
+      "properties": {
+        "cash_mult": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "現金晶片倍率",
+            "help": "月台市付現金晶片，所有東西乘這個倍率（1.5）",
+            "readonly": true
+          }
+        },
+        "favor_small": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "小人情的面額",
+            "help": "小人情抵多少（300）",
+            "readonly": true
+          }
+        },
+        "favor_mid": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "中人情的面額",
+            "help": "中人情抵多少（1,500）",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "月台市集",
+        "help": "人情與現金晶片（TRADE 4.4；M7-economy-gaps）"
+      }
+    },
+    "long": {
+      "type": "object",
+      "properties": {
+        "affinity_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "店主親密度",
+            "help": "店主親密度至少多少才談得起長期折扣（40）",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "成功",
+            "help": "成功時折幾成（0.05）",
+            "readonly": true
+          }
+        },
+        "critical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "大成功",
+            "help": "大成功時折幾成（0.1）",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "分鐘",
+            "help": "談一次花幾分鐘",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "長期折扣",
+        "help": "店主親密度夠高才談得起來（TRADE 第 5 節；M7-economy-gaps）"
+      }
+    },
+    "launder": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名稱"
+            }
+          },
+          "fee": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "x-cpp": {
+              "label": "抽成",
+              "help": "抽幾成（0～1）",
+              "readonly": true
+            }
+          },
+          "cap": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000000,
+            "x-cpp": {
+              "label": "每週上限",
+              "help": "每週最多洗多少",
+              "readonly": true
+            }
+          },
+          "hours": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 23,
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "label": "營業時間",
+              "help": "[起, 訖]（小時）；起比訖大是跨午夜"
+            }
+          },
+          "weekdays": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "label": "星期",
+              "help": "0 是週一、5 是週六"
+            }
+          },
+          "favor": {
+            "type": "object",
+            "properties": {
+              "faction": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "勢力",
+                  "ref": "faction"
+                }
+              },
+              "min": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "好感",
+                  "help": "好感至少多少",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "faction",
+              "min"
+            ],
+            "x-cpp": {
+              "label": "好感條件"
+            }
+          },
+          "own_shop": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "自己的店面",
+              "help": "站在自己的店面裡就能洗（不用有店在腳下）"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "fee",
+          "cap"
+        ],
+        "x-cpp": {
+          "label": "洗錢據點"
+        }
+      },
+      "x-cpp": {
+        "label": "洗錢據點",
+        "help": "洗錢據點的表（TRADE 第 7 節；M7-economy-gaps）：鍵是據點的 id（shop.launder 指它）"
+      }
     }
   },
   "required": [
@@ -732,6 +1019,66 @@
         "fumble": {
           "mult": 1.1,
           "affinity": -3
+        }
+      },
+      "black": {
+        "fluctuate": 0.3,
+        "fence_ratio": 0.3,
+        "rep_min": 1,
+        "favor_min": 20,
+        "named_share": 0.5,
+        "escort": {
+          "size": "small"
+        }
+      },
+      "platform": {
+        "cash_mult": 1.5,
+        "favor_small": 300,
+        "favor_mid": 1500
+      },
+      "long": {
+        "affinity_min": 40,
+        "success": 0.05,
+        "critical": 0.1,
+        "minutes": 30
+      },
+      "launder": {
+        "fortune_ship": {
+          "name": "賭船「福星」",
+          "fee": 0.1,
+          "cap": 20000,
+          "favor": {
+            "faction": "rouge",
+            "min": 30
+          }
+        },
+        "street42": {
+          "name": "四十二番街的店",
+          "fee": 0.15,
+          "cap": 5000
+        },
+        "pier_stall": {
+          "name": "夜市碼頭的洗錢攤",
+          "fee": 0.15,
+          "cap": 5000,
+          "hours": [
+            20,
+            5
+          ]
+        },
+        "doujin_market": {
+          "name": "同人夜市",
+          "fee": 0.2,
+          "cap": 2000,
+          "weekdays": [
+            5
+          ]
+        },
+        "own_shop": {
+          "name": "自己的店面",
+          "fee": 0.1,
+          "cap": 10000,
+          "own_shop": true
         }
       }
     }

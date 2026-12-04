@@ -56,6 +56,7 @@ import { registerPromptReviewTask } from './ai/promptReview'
 import { TextFiller } from './texts'
 import { FormFiller } from './forms'
 import { registerFormTasks, formTaskInput } from './ai/formTask'
+import { registerBuiltinData } from './ai/promptData'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
@@ -421,6 +422,8 @@ export class Game {
     k.serialize = snapshotText
     // 提示詞的變數：外殼內建的幾個（主角、日期、時刻、時段、所在地；M7-core-prompts）
     registerBuiltinVars(k)
+    // 注入配方的資料種類：外殼內建的幾類（主角、出場的人、所在地、上一段的結尾；功能登記過同名的就用功能的；dev/adr/0027 第六節）
+    registerBuiltinData(k)
     const tasks = new TaskRegistry(this.probe)
     registerFreeActionTasks(k, tasks)
     registerSceneTasks(k, tasks)

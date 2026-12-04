@@ -66,6 +66,12 @@ export interface ReportText {
 }
 
 /**
+ * 報告上的代辦（texts、forms）的 ref 寫這個字，提交時換成這一份報告自己的 id（dev/adr/0027 第三節）：功能在草稿上還不知道報告的 id，
+ * 散文槽（寫這一份報告的正文，例：事件的開頭、中間人的開場、戰敗的前半）用它指到自己。
+ */
+export const REPORT_SELF = '@report'
+
+/**
  * 報告上的填表代辦（dev/adr/0027 第一節；和 texts 一樣由外殼在提交之後處理，功能只寫資料）：form 是 k.forms 裡登記、有 apply 的表，
  * ref 是這一次的對象（一家店今天的貨、一個新認識的人、一個重逢的 NPC……）。AI 開著而且這一張沒被關掉時，外殼背景請 AI 照表填，
  * 用一份 system 的 form.fill 報告寫回去；AI 關著就是功能原本的（程式退路的）樣子。
