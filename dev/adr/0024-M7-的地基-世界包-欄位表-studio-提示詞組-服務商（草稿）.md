@@ -776,3 +776,54 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - `features/colony` 的 `readyProblems`：「net_site：`<軸>` 這一軸有 N 個群落」「net_site：渡口…有 N 個」。這是跨筆的衝突，`net_site` 又不可蓋，所以整包剔除。要逐筆，得點名後到的那一筆。
 - `features/deep`、`features/evergleam`：「效果 `<id>` 沒有登記」。這是功能沒裝齊，不是內容的錯，歸屬不了是對的。
 - 功能在 `ready` 丟的不是 `ContentError` 的錯，一律歸屬不了。
+
+## 實作補記：M7-core-schema
+
+不變式 1392～1401。驗收測試是 `engine/tests/core/M7-core-schema.test.ts`（格式與四個函式）、`engine/tests/data/schemas.test.ts`（一致性與 PENDING）、`engine/tests/core/layers.test.ts`「studio」。格式的說明是 `engine/schemas/README.md`。
+
+**程式放哪。**
+- `engine/schemas/field-table.schema.json`：meta-schema。它自己也只用欄位表的子集，由同一個 `checkNode` 驗（不另外裝 JSON Schema 的套件；分層規定 engine/src 不 import 套件）。
+- `engine/src/studio/schema/`：`types.ts`（封閉清單與型別）、`check.ts`（`checkNode`、`checkEntry`、`resolveNode`）、`meta.ts`（`fieldTableProblems`、`eachNode`、`coverageProblems`）、`blank.ts`、`form.ts`（`formModel`、`widgetOf`）、`walk.ts`（`walkEntry`、`valueAt`、`withValue`、`pathText`、`pickBranch`）。`engine/src/index.ts` 用 `export * from './studio'` 匯出給介面。
+- `engine/src/testkit/schemas.ts`：`schemaConsistency`、`pendingProblems`、`PENDING_BASELINE`、`consistencyText`。
+- `engine/data/schemas/index.ts`：`FIELD_TABLES`（三張示範：`vehicle`、`item`、`quest`）。
+
+**分層的表示法（D1）。** `layerOf('studio/x.ts')` 回 `{ layer: 8, studio: true }`；testkit 從 8 改成 9、`index.ts` 從 9 改成 10（層的編號只在 testkit 裡用）。規則 `studio`：第 0～7 層（core、features 與總表、shell）import studio 擋下；**studio import `features/` 也擋下**（工單只寫「可以 import core 與 shell」，這裡寫死：功能的東西經由 kernel 的登錄表讀）。套件、瀏覽器 API、testkit 照原本的規則。
+
+**格式：工單沒寫、這裡定的。**
+- `widget` 多兩種：`toggle`（布林）、`group`（有 `properties` 的物件，底下一格一格畫）。沒寫 `widget` 時照格式推（`widgetOf`，README 有表）。
+- 欄位的 `x-cpp` 多兩個鍵：`dialect` 與 `order`。
+  - 引擎有兩種效果的寫法（事件的 `["種類", …]`、戰鬥的 `{ op }`）與兩種條件（任務線的鍵值物件、核心的 `{ kind }`）。編輯器要知道是哪一種才查得了寫法、列得出種類，所以用 `cpp:effects`、`cpp:requires` 的欄位**一定要寫** `dialect`。
+  - `order` 給表單排序；沒寫的照宣告的順序排在後面。
+- 種類的 `x-cpp` 必填 `category`、`group`、`label`、`edit`、`order`；`prefix`、`title` 選填（任務的 id 前綴可以由 `story_rule` 擴充，所以 `quest` 不寫 `prefix`）。
+- `additionalProperties` 沒寫＝多的鍵照收（JSON Schema 的原意）。很多 `validate` 對多的鍵只警告（舊欄位），最外層就不寫 `false`。
+- `$ref` 可以和 `x-cpp`、`description`、`default` 寫在一起：先照 `$ref` 指的那一格，`x-cpp` 以寫在 `$ref` 旁邊的為準。
+- `pattern` 照 JavaScript 的 `RegExp.test`，不自動加 `^…$`。
+- `fieldTableProblems(table, name?)`：工單寫一個參數；多一個選填的檔名，`kind` 和檔名不同時回報。回 `EntryProblem[]`（`{ path, msg }`），和 `checkEntry` 同一個形狀。
+
+**兩筆例子（工單只寫「最小的」「完整的」，這裡定成可以檢查的規則）。**
+- 最小的：最外層只寫 `required` 的鍵（巢狀的不管，必填的物件本來就要寫它自己的必填欄位）。
+- 完整的：每一格的每一個欄位都至少寫到一次。同一格出現好幾次時合起來算（任務的九個節點合起來寫到節點的每一個欄位就算）；陣列至少一筆；`additionalProperties` 是一格時至少一個鍵；`oneOf` 只看選到的那一支（其他支不強迫，否則一筆寫不完）；`cpp:*` 不往下看。
+- 理由：(d)、(e)、(g) 都只拿完整的那一筆變形。沒寫到的欄位就沒被測到。
+
+**一致性測試的讀法。**
+- (b) 有問題就不往下跑（欄位表本身壞了，後面的比對沒有意義）。工單 (c) 的「也通過 `checkEntry`」併在 (b)：`fieldTableProblems` 本來就照欄位表驗兩筆例子。
+- (g) 是多做的：`additionalProperties: false` 的物件多一個鍵 `zz_unknown_key`，`validate` 也要擋。否則欄位表會比 `validate` 嚴，編輯器擋玩家、遊戲卻收。
+- `x-cpp.lenient` 讓 (d)、(e)、(g) 略過**那一格與它底下的每一格**。理由：`lenient` 多半寫在「載入只查外形、`ready` 才查內容」的欄位上（任務的地點、物品的被動效果），底下每一格都一樣沒擋。
+- 清單外的值（`outOfList`）：字串的清單用 `zz_not_listed`，數字用最大的加一，布林用另一個。
+- (f) 讀 `CORE_PACK` 加 `AREA_PACK` 的那一種。M7-data-packs 拆包之後要改成拆出來的包。
+
+**PENDING 只能減。** PENDING 放在測試檔頭，cpp-data 改得到；原始清單 `PENDING_BASELINE`（148 種：151 種減三張示範）放在 testkit，cpp-data 改不到。`pendingProblems` 查 PENDING 是它的子集。新的種類要和欄位表一起來；真的要先列待辦，找 cpp-architect 加進 `PENDING_BASELINE`，寫理由。
+
+**三張示範的取捨。**
+- `vehicle`：M7-vehicles 已經做完，用它，不必改用 `faction`。最外層不寫 `additionalProperties: false`（`validate` 對舊欄位 `summon_ap`、`leg_time_min`、`chase` 只警告）。`traits` 是物件的陣列、引擎只存不讀，用 json 元件。
+- `item`：
+  - `available`、`use` 是有 `properties` 的物件（group）。
+  - `effects` 是被動效果，用 `oneOf` 五支（`passive_attr`、`passive_stat`、`passive_check`、`passive_mod`、`passive_tag`，每一支用 `const` 的 `op` 分）。
+  - `effects` 寫 `lenient`：`validate` 只查是陣列、只有飾品能寫；每一筆的格式由 gear 在 `ready` 查。
+  - `use.effects` 是 `cpp:effects` 的 battle。
+- `quest`：
+  - 節點、地點、選項都用**平的**模型：一格列出全部的鍵，不照 `kind` 拆 `oneOf`。理由：表單畫得出來；`validate` 也是平的，照 `kind` 查不同的必填欄位。
+  - 只有開頭（`start`，七種）與期限（`deadline`）用 `oneOf`。
+  - `place` 與 `extra.tags` 寫 `lenient`：載入只查外形，地點的種類與 id 在 `ready` 查；`extra.tags` 只查是字串的陣列。
+
+**量測。** 151 種裡有欄位表的 3 種、PENDING 148 種。兩個測試檔合計約 0.3 秒（不含載入 kernel）。

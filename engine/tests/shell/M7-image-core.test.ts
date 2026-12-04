@@ -1,0 +1,716 @@
+// M7-image-core（dev/work/M7-image-core.md）的驗收：生圖的注入、人物資料（image.subject）、兩個任務、組提示詞、路由、佇列、版本、自動觸發。
+// 規格：PROMPTS 第 10 節；DATA 第 16 節；dev/adr/0024 D11 與文末「實作補記：M7-image-core」。
+// 用假的生圖服務（fakeImageFactory）、記憶體的存放（MemoryImageStore）、注入的計時（now、sleep 不真的睡）。
+// 跑法：npx vitest run tests/shell/M7-image-core.test.ts
+import { describe, expect, it } from 'vitest'
+import type { Feature, FakeReply, FakeImageScript, ImageCaps, ImageJobView, ImageSource, ImageSubjectPart, ImageVersionMeta, Report, ReportDraft } from '../../src'
+import {
+  AiError, DEFAULT_IMAGE_PROMPTS, DEFAULT_IMAGE_SETTINGS, DEFAULT_NEGATIVE, FakeProvider, Game, IMAGE_H16_SECTION, IMAGE_H5_RULE, MemoryImageStore,
+  NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory, imageRuleSections,
+  imageSystem, inputOf, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, sanitizeImagePrompts, subjectPrint,
+} from '../../src'
+import { clone } from '../../src/core/util/clone'
+import { TEST_SEED, makeActor, makeState } from '../../src/testkit'
+
+type Answer = Omit<ImageSubjectPart, 'from'>
+type Answers = Record<string, Record<string, Answer>>
+
+/** 一個回答 image.subject 的假功能：照表回答（鍵是 `<kind>:<id>`）；表可以在測試中途改。 */
+function subjectFeature(id: string, table: Record<string, Answer>): Feature {
+  return {
+    id,
+    install(k) {
+      k.hooks.on('image.subject', id, ({ subject }) => {
+        const a = table[`${subject.kind}:${subject.id}`]
+        return a ? { from: id, ...clone(a) } : undefined
+      })
+    },
+  }
+}
+
+const baseAnswers = (): Answers => ({
+  feat_look: {
+    'player:pc': { name: '主角', age: 25, facts: [{ key: 'look.hair', value: 'pink' }, { key: 'look.body.bust_size', value: '中' }, { key: 'look.private.mark', value: 'P', adult: true }] },
+    'npc:npc_b': { name: '阿B', age: 30, facts: [{ key: 'look.hair', value: 'blue' }] },
+    'npc:npc_c': { name: '阿C', facts: [{ key: 'look.hair', value: 'green' }] },
+  },
+})
+
+/** 測試用的提示詞：頭髮與私處各一條對照、兩個年齡段、一串體型（都是中性的佔位字）。 */
+const PROMPTS = {
+  ...DEFAULT_IMAGE_PROMPTS,
+  tags: {
+    ...DEFAULT_IMAGE_PROMPTS.tags,
+    facts: { 'look.hair': { any: 'hair_{v}' }, 'look.private': { any: 'private_{v}' } },
+    age: [{ min: 18, tags: 'BAND_A' }, { min: 40, tags: 'BAND_B' }],
+    body: 'BODY_FIXED',
+  },
+}
+const STYLE = DEFAULT_IMAGE_PROMPTS.styles[0]!.text
+
+const MAIN: ImageSource = { name: 'main', provider: 'fake', apiKey: 'SECRET-KEY', model: 'fake-main' }
+const NSFW: ImageSource = { name: 'nsfw', provider: 'fake', model: 'fake-nsfw' }
+
+interface Setup {
+  answers?: Answers
+  caps?: Partial<ImageCaps>
+  script?: FakeImageScript[]
+  settings?: Record<string, unknown>
+  prompts?: unknown
+  sources?: Record<string, ImageSource>
+  /** false：不注入生圖服務 */
+  inject?: boolean
+  /** AI 開著，接這個假的文字服務 */
+  ai?: FakeProvider
+  store?: MemoryImageStore
+}
+
+function setup(o: Setup = {}) {
+  const clock = { t: 1_000 }
+  const sleeps: number[] = []
+  const now = (): number => clock.t
+  const sleep = async (ms: number, signal?: AbortSignal): Promise<void> => {
+    if (signal?.aborted) throw new AiError('cancel', '取消')
+    sleeps.push(ms)
+    clock.t += ms
+  }
+  const answers = o.answers ?? baseAnswers()
+  const factory = fakeImageFactory({ ...(o.caps ? { caps: o.caps } : {}), ...(o.script ? { script: o.script } : {}), now })
+  const store = o.store ?? new MemoryImageStore()
+  const game = new Game({
+    features: Object.entries(answers).map(([id, table]) => subjectFeature(id, table)), strict: true,
+    ai: o.ai ? { ai: 1 } : { ai: 0 }, fakeProvider: o.ai ?? null, now, sleep, idleTimeoutMs: 200,
+    ...(o.inject === false ? {} : { imageProviders: { fake: factory }, imageSources: o.sources ?? { main: MAIN, nsfw: NSFW } }),
+    imageStore: store, imageSettings: { route: { general: 'main', adult: 'nsfw' }, ...o.settings }, imagePrompts: o.prompts ?? PROMPTS,
+  })
+  game.newGame({ seed: TEST_SEED })
+  const s = makeState({ actors: [makeActor({ id: 'npc_b', name: '阿B', role: 'companion' }), makeActor({ id: 'npc_c', name: '阿C', role: 'npc' })] })
+  Object.assign(game.state, { ...s, reports: game.state.reports, seq: game.state.seq, rules: game.state.rules })
+  game.undo.clear()
+  const provider = (name: string) => factory.made.find((p) => p.source.name === name)
+  return { game, img: game.images, store, clock, sleeps, factory, provider, answers }
+}
+
+/** 提交一則有正文的紀錄（三段）。 */
+function commit(game: Game, o: Partial<ReportDraft> = {}): Report {
+  return game.commit({
+    kind: 'action', action: 'test.scene', location: { district: 'test', block: 'empty_room' },
+    party: [{ id: 'pc', name: '主角' }, { id: 'npc_b', name: '阿B' }], timeline: [], changes: [],
+    outcome: { result: 'ok', summary: '測試的一幕。' }, narration: { text: '第一段。\n第二段。\n第三段。' }, ...o,
+  })[0]!
+}
+
+const PC = { kind: 'player', id: 'pc' }
+const NPC_B = { kind: 'npc', id: 'npc_b' }
+const NPC_C = { kind: 'npc', id: 'npc_c' }
+
+const job = (img: Game['images'], id: string): ImageJobView => img.jobs().find((j) => j.id === id)!
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0))
+async function until(cond: () => boolean): Promise<void> {
+  for (let i = 0; i < 500 && !cond(); i++) await tick()
+  if (!cond()) throw new Error('等不到')
+}
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve!: () => void
+  const promise = new Promise<void>((r) => { resolve = r })
+  return { promise, resolve }
+}
+const many = (n: number, e: FakeReply | ((req: Parameters<typeof inputOf>[0]) => FakeReply)) => Array.from({ length: n }, () => e)
+/** 預處理回分鏡給的描述（沒有就回固定的一句） */
+const echoHint = (req: Parameters<typeof inputOf>[0]): FakeReply => ({ json: { positive: String(inputOf(req).hint ?? 'AI_PORTRAIT') } })
+
+describe('注入', () => {
+  it('注入的假服務會被用到：立繪畫完、存進存放', async () => {
+    const g = setup()
+    const id = g.img.portrait(PC)
+    await g.img.idle()
+    expect(job(g.img, id).status).toBe('done')
+    expect(g.provider('main')!.requests).toHaveLength(1)
+    const vs = await g.img.versions(portraitKey(String(TEST_SEED), PC))
+    expect(vs).toHaveLength(1)
+    expect(vs[0]).toMatchObject({ current: true, from: 'generate', source: 'main', subject: 'player:pc', adult: false, rating: 'general', mime: 'image/png' })
+    expect(g.store.size).toBe(1)
+  })
+
+  it('沒有注入：加工作直接失敗，原因句對', async () => {
+    const g = setup({ inject: false })
+    const a = g.img.portrait(PC)
+    const r = commit(g.game)
+    const b = g.img.illustrate(r.id)
+    expect(job(g.img, a)).toMatchObject({ status: 'failed', error: NO_IMAGE_SERVICE })
+    expect(job(g.img, b)).toMatchObject({ status: 'failed', error: NO_IMAGE_SERVICE })
+    expect(NO_IMAGE_SERVICE).toBe('還沒有設定生圖服務。')
+  })
+})
+
+describe('人物（image.subject）', () => {
+  it('兩個功能回答：照 from 排序合併，同一個 key 先到的算數', () => {
+    const answers: Answers = {
+      // 先註冊 feat_z，再註冊 feat_a：合併照 from 排序，feat_a 在前
+      feat_z: { 'player:pc': { name: 'Z 的名字', facts: [{ key: 'look.hair', value: 'Z' }, { key: 'gear.outfit', value: '外套' }], text: 'Z 說' } },
+      feat_a: { 'player:pc': { facts: [{ key: 'look.hair', value: 'A' }, { key: 'cyberware', value: '左臂・軍規' }], text: 'A 說' } },
+    }
+    const g = setup({ answers })
+    const ask = askSubject(g.game.k, g.game.state, PC)
+    expect(ask.ok).toBe(true)
+    if (!ask.ok) return
+    expect(ask.sheet.from).toEqual(['feat_a', 'feat_z'])
+    expect(ask.sheet.facts).toEqual([{ key: 'look.hair', value: 'A' }, { key: 'cyberware', value: '左臂・軍規' }, { key: 'gear.outfit', value: '外套' }])
+    expect(ask.sheet.name).toBe('Z 的名字')
+    expect(ask.sheet.text).toBe('A 說\nZ 說')
+  })
+
+  it('沒有人回答：不能畫', async () => {
+    const g = setup()
+    const id = g.img.portrait({ kind: 'npc', id: 'npc_nobody' })
+    expect(job(g.img, id)).toMatchObject({ status: 'failed', error: SUBJECT_NONE })
+    expect(SUBJECT_NONE).toBe('這個人物沒有可以畫的資料。')
+    expect(g.provider('main')?.requests ?? []).toHaveLength(0)
+  })
+
+  it('age 17 不畫；好幾個回答取最小的年齡', async () => {
+    const answers: Answers = { feat_a: { 'npc:x': { age: 30, facts: [{ key: 'look.hair', value: 'x' }] } }, feat_b: { 'npc:x': { age: 17, facts: [] } } }
+    const g = setup({ answers })
+    const id = g.img.portrait({ kind: 'npc', id: 'x' })
+    expect(job(g.img, id)).toMatchObject({ status: 'failed', error: SUBJECT_UNDERAGE })
+    expect(SUBJECT_UNDERAGE).toBe('這個人物的年齡資料不到 18 歲，不畫。')
+    // 預處理時再問一次：中途變成 17 的也不畫
+    const g2 = setup()
+    g2.img.pauseAll()
+    const later = g2.img.portrait(NPC_B)
+    g2.img.pause(later)
+    g2.answers.feat_look!['npc:npc_b']!.age = 17
+    g2.img.resume(later)
+    await g2.img.idle()
+    expect(job(g2.img, later)).toMatchObject({ status: 'failed', error: SUBJECT_UNDERAGE })
+  })
+})
+
+describe('成人的事實與指紋', () => {
+  const privateIn = (fake: FakeProvider): boolean[] =>
+    fake.requestsFor('image_prompt').map((r) => (inputOf(r).sheet as { facts: Array<{ key: string }> }).facts.some((f) => f.key === 'look.private.mark'))
+
+  it('adult 的事實只在成人路由而且 intimate_body 開著時進預處理的輸入', async () => {
+    const fake = new FakeProvider()
+    const g = setup({ ai: fake })
+    g.img.portrait(PC)
+    await g.img.idle()
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    g.game.state.rules.contentOff = ['intimate_body']
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    expect(privateIn(fake)).toEqual([false, true, false])
+    // 標籤對照的摘錄也一樣
+    const excerpts = fake.requestsFor('image_prompt').map((r) => JSON.stringify(inputOf(r).excerpt))
+    expect(excerpts.map((e) => e.includes('private_P'))).toEqual([false, true, false])
+  })
+
+  it('AI 關著的退路：一般路由的正向裡沒有成人的標籤', async () => {
+    const g = setup()
+    g.img.portrait(PC)
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req.positive).not.toContain('private_P')
+    expect(g.provider('nsfw')!.requests[0]!.req.positive).toContain('private_P')
+  })
+
+  it('畫完立繪 stale 是 false；改一條事實變 true；改回來又是 false', async () => {
+    const g = setup()
+    g.img.portrait(PC)
+    await g.img.idle()
+    const key = g.img.portraitKey(PC)
+    expect(await g.img.stale(key)).toBe(false)
+    const fact = g.answers.feat_look!['player:pc']!.facts[0]!
+    fact.value = 'black'
+    expect(await g.img.stale(key)).toBe(true)
+    fact.value = 'pink'
+    expect(await g.img.stale(key)).toBe(false)
+    // 成人的事實也算進指紋
+    g.answers.feat_look!['player:pc']!.facts[2]!.value = 'Q'
+    expect(await g.img.stale(key)).toBe(true)
+    // 插圖、沒有畫過、沒有人回答的都是 false
+    expect(await g.img.stale(g.img.portraitKey(NPC_B))).toBe(false)
+    expect(await g.img.stale(`${TEST_SEED}:r:r1@abc#1`)).toBe(false)
+    expect(subjectPrint({ facts: [{ key: 'b', value: '1' }, { key: 'a', value: '2' }] })).toBe(subjectPrint({ facts: [{ key: 'a', value: '2' }, { key: 'b', value: '1' }] }))
+  })
+})
+
+describe('兩個任務', () => {
+  const input = (o: Record<string, unknown> = {}) => ({
+    paragraphs: ['一', '二', '三'], cast: [{ ref: 'player', role: 'player', line: 'p' }, { ref: 'npc_b', role: 'party', line: 'b' }], count: 2, cap: 'general', pov: 'third', place: 'PLACE', mode: 'tags', prompts: PROMPTS, ...o,
+  })
+  const img = (o: Record<string, unknown> = {}) => ({ after: 1, rating: 'general', scene: 'S', characters: [{ ref: 'player', prompt: 'P' }], ...o })
+
+  it('storyboard 的檢查：after 超出範圍、ref 不在名單、張數過多都不過；評級超過上限夾下來並記一筆', () => {
+    const g = setup()
+    const def = g.game.tasks.get('storyboard')!
+    const ctx = { settings: g.game.settings }
+    const check = (raw: unknown, o?: Record<string, unknown>) => def.check(raw, input(o) as never, ctx)
+    expect(check({ images: [img({ after: 4 })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('images[0].after')] })
+    expect(check({ images: [img({ after: 0 })] }).ok).toBe(false)
+    expect(check({ images: [img({ characters: [{ ref: 'npc_x', prompt: 'P' }] })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('不在候選名單')] })
+    expect(check({ images: [img({ after: 1 }), img({ after: 2 }), img({ after: 3 })] })).toMatchObject({ ok: false, errors: [expect.stringContaining('最多 2 張')] })
+    expect(check({ images: [img({ characters: Array.from({ length: 5 }, (_, i) => ({ ref: 'player', prompt: String(i) })) })] }).ok).toBe(false)
+    const clamped = check({ images: [img({ rating: 'explicit' })] })
+    expect(clamped).toMatchObject({ ok: true, value: { images: [{ rating: 'general' }] }, clamps: [{ path: 'images[0].rating', from: 'explicit', to: 'general' }] })
+    expect(check({ images: [img({ rating: 'explicit' })] }, { cap: 'explicit' })).toMatchObject({ ok: true, value: { images: [{ rating: 'explicit' }] }, clamps: [] })
+  })
+
+  it('image_prompt 的檢查：positive 要是不空的文字；內容照原樣（不做詞表檢查）', () => {
+    const g = setup()
+    const def = g.game.tasks.get('image_prompt')!
+    const ctx = { settings: g.game.settings }
+    expect(def.check({}, {} as never, ctx).ok).toBe(false)
+    expect(def.check({ positive: '  ' }, {} as never, ctx).ok).toBe(false)
+    expect(def.check({ positive: 'anything, (at:1.2)' }, {} as never, ctx)).toEqual({ ok: true, value: { positive: 'anything, (at:1.2)' } })
+  })
+
+  it('AI 關著：兩個退路的結果固定', async () => {
+    const g = setup()
+    const r = commit(g.game, { args: { kind: 'talk', target: 'npc_c' } })
+    const scenes = await g.img.preview({ kind: 'scenes', report: r.id })
+    expect(scenes.ok).toBe(true)
+    if (!scenes.ok) return
+    expect(scenes.items).toHaveLength(1)
+    expect(scenes.items[0]!.plan).toEqual({ after: 3, rating: 'general', scene: DEFAULT_IMAGE_PROMPTS.tags.place, characters: [{ ref: 'player', prompt: '' }, { ref: 'npc_b', prompt: '' }] })
+    expect(scenes.items[0]!.request.positive).toBe(`${STYLE}, ${DEFAULT_IMAGE_PROMPTS.tags.place}, hair_pink, BAND_A, BODY_FIXED, hair_blue, BAND_A, BODY_FIXED`)
+    const portrait = await g.img.preview({ kind: 'portrait', subject: PC })
+    expect(portrait.ok && portrait.items[0]!.request.positive).toBe(`${STYLE}, hair_pink, BAND_A, BODY_FIXED`)
+    // 第一人稱：退路裡沒有主角
+    const first = await g.img.preview({ kind: 'scenes', report: r.id, pov: 'first' })
+    expect(first.ok && first.items[0]!.plan!.characters.map((c) => c.ref)).toEqual(['npc_b'])
+  })
+})
+
+describe('組提示詞', () => {
+  it('人物資料的固定標籤（年齡段、體型）一定在正向裡，預處理的結果裡沒有也一樣；年齡段照年齡選', async () => {
+    const fake = new FakeProvider({ byTask: { image_prompt: many(4, { json: { positive: 'ONLY_THIS' } }) } })
+    const answers = baseAnswers()
+    answers.feat_look!['npc:npc_b']!.age = 45
+    const g = setup({ ai: fake, answers })
+    g.img.portrait(PC)
+    g.img.portrait(NPC_B)
+    g.img.portrait(NPC_C)
+    await g.img.idle()
+    const pos = g.provider('main')!.requests.map((r) => r.req.positive)
+    expect(pos[0]).toBe(`${STYLE}, ONLY_THIS, BAND_A, BODY_FIXED`)
+    expect(pos[1]).toBe(`${STYLE}, ONLY_THIS, BAND_B, BODY_FIXED`)
+    // 沒有年齡資料：照最低的成年段
+    expect(pos[2]).toBe(`${STYLE}, ONLY_THIS, BAND_A, BODY_FIXED`)
+  })
+
+  it('負面提示詞：只有提示詞組的那一段加上這一張自己加的；預設只有畫質類', async () => {
+    const g = setup({ prompts: { ...PROMPTS, negative: { general: '', adult: '' } } })
+    g.img.portrait(PC)
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req.negative).toBeUndefined()
+    g.img.studio(g.img.portraitKey(PC), { positive: 'x', negative: 'MY_NEG', params: { w: 832, h: 1216 }, adult: false })
+    await g.img.idle()
+    expect(g.provider('main')!.requests[1]!.req.negative).toBe('MY_NEG')
+    const d = setup()
+    d.img.portrait(PC)
+    await d.img.idle()
+    expect(d.provider('main')!.requests[0]!.req.negative).toBe(DEFAULT_NEGATIVE)
+    expect(DEFAULT_IMAGE_PROMPTS.negative).toEqual({ general: DEFAULT_NEGATIVE, adult: DEFAULT_NEGATIVE })
+    // 預設的年齡段與體型是空的（預設不寫年齡類的詞；由資料或玩家給）
+    expect(DEFAULT_IMAGE_PROMPTS.tags.age).toEqual([])
+    expect(DEFAULT_IMAGE_PROMPTS.tags.body).toBe('')
+  })
+
+  it('H5 那一句：兩個任務的請求都有、在規則的最後、不在任何段落 id 底下；覆寫段落也蓋不掉', async () => {
+    const fake = new FakeProvider()
+    const g = setup({ ai: fake })
+    const r = commit(g.game)
+    g.img.illustrate(r.id)
+    g.img.portrait(PC)
+    await g.img.idle()
+    for (const task of ['image_prompt', 'storyboard'] as const) {
+      const reqs = fake.requestsFor(task)
+      expect(reqs.length).toBeGreaterThan(0)
+      for (const req of reqs) expect(req.system.endsWith(IMAGE_H5_RULE)).toBe(true)
+      expect(imageRuleSections(task, sanitizeImagePrompts(PROMPTS)).some((s) => s.text.includes(IMAGE_H5_RULE))).toBe(false)
+      const over = sanitizeImagePrompts({ ...PROMPTS, rules: { [task]: { role: 'R', framework: 'F', execution: 'E', 'hard.H16': 'NOPE', other: 'X' } } })
+      const sys = imageSystem(task, over)
+      expect(sys.endsWith(IMAGE_H5_RULE)).toBe(true)
+      expect(sys).not.toContain('NOPE')
+      expect(sys.startsWith('R\n\nF\n\n')).toBe(true)
+    }
+    expect(IMAGE_H5_RULE).toBe('所有人物都是成年人，寫成年的體型。')
+    // 年齡段只收 18 以上的段
+    expect(sanitizeImagePrompts({ tags: { age: [{ min: 16, tags: 'LOW' }, { min: 21, tags: 'OK' }] } }).tags.age).toEqual([{ min: 21, tags: 'OK' }])
+  })
+
+  it('H16 那一段的段落 id 是 hard.H16，一律帶著', () => {
+    expect(IMAGE_H16_SECTION).toBe('hard.H16')
+    for (const task of ['image_prompt', 'storyboard'] as const) {
+      const sections = imageRuleSections(task, sanitizeImagePrompts(PROMPTS))
+      expect(sections.map((s) => s.id)).toEqual(['role', 'framework', 'hard.H16', 'execution'])
+      expect(imageSystem(task, sanitizeImagePrompts(PROMPTS))).toContain(sections.find((s) => s.id === 'hard.H16')!.text)
+    }
+  })
+
+  it('正向提示詞不被引擎改寫或擋下：任意的預處理結果照原樣在裡面', async () => {
+    const odd = 'whatever_token (weight:1.3), odd/words; 中文也行 [[x]]'
+    const fake = new FakeProvider({ byTask: { image_prompt: [{ json: { positive: odd } }] } })
+    const g = setup({ ai: fake })
+    g.img.portrait(PC)
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req.positive).toContain(odd)
+  })
+
+  it('caps 的夾值：固定尺寸取最接近的、步數夾範圍、不支援的參數拿掉並記一筆', async () => {
+    const caps = normalizeCaps({ negative: false, seed: false, steps: { min: 1, max: 28 }, sizes: { fixed: [{ w: 1024, h: 1024 }, { w: 832, h: 1216 }, { w: 1216, h: 832 }] }, promptMode: 'tags' })
+    const c = clampRequest({ positive: 'p', negative: 'n', params: { w: 800, h: 1200, seed: 5, steps: 40, cfg: 7, sampler: 'euler' }, adult: false, init: { key: 'k~1' } }, caps)
+    expect(c.request.params).toEqual({ w: 832, h: 1216, steps: 28 })
+    expect(c.request.negative).toBeUndefined()
+    expect(c.request.init).toBeUndefined()
+    expect(c.notes).toEqual(expect.arrayContaining(['這個服務不支援種子', '這個服務不支援 cfg', '這個服務不支援取樣器', '這個服務不支援負面提示詞', '這個服務不支援圖生圖']))
+    // 經過佇列：夾過的提醒記在工作上
+    const g = setup({ caps: { seed: false, sizes: { fixed: [{ w: 1024, h: 1024 }] } } })
+    const id = g.img.studio(g.img.portraitKey(PC), { positive: 'x', params: { w: 900, h: 1100, seed: 9 }, adult: false })
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req.params).toEqual({ w: 1024, h: 1024 })
+    expect(job(g.img, id).notes).toContain('這個服務不支援種子')
+  })
+
+  it('第一人稱的 POV：主角不在人物裡、有第一人稱鏡頭的標籤', async () => {
+    const plan = { images: [{ after: 2, rating: 'general', scene: 'SCENE_X', characters: [{ ref: 'player', prompt: 'PLAYER_POSE' }, { ref: 'npc_b', prompt: 'NPCB_POSE' }] }] }
+    const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan }], image_prompt: many(4, echoHint) } })
+    const g = setup({ ai: fake })
+    const r = commit(g.game)
+    g.img.illustrate(r.id, { pov: 'first' })
+    await g.img.idle()
+    const pos = g.provider('main')!.requests[0]!.req.positive
+    expect(pos).toBe(`${STYLE}, ${DEFAULT_IMAGE_PROMPTS.tags.pov}, SCENE_X, NPCB_POSE, BAND_A, BODY_FIXED`)
+    expect(pos).not.toContain('PLAYER_POSE')
+    expect(fake.requestsFor('image_prompt')).toHaveLength(1)
+  })
+})
+
+describe('路由', () => {
+  const plan = (ratings: string[]) => ({ images: ratings.map((rating, i) => ({ after: i + 1, rating, scene: `S${i + 1}`, characters: [{ ref: 'npc_b', prompt: `B${i + 1}` }] })) })
+
+  it('非成人的紀錄：評級夾到 general、全部走一般', async () => {
+    const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(['explicit', 'suggestive']) }], image_prompt: many(4, echoHint) } })
+    const g = setup({ ai: fake })
+    const r = commit(g.game)
+    const id = g.img.illustrate(r.id, { count: 2 })
+    await g.img.idle()
+    expect(g.provider('main')!.requests.map((x) => x.req.adult)).toEqual([false, false])
+    expect(g.provider('nsfw')?.requests ?? []).toHaveLength(0)
+    expect(job(g.img, id).notes).toContain('這一段的插圖評級超過上限，降到上限。')
+    const metas = await g.store.list('')
+    expect(metas.map((m) => m.rating).sort()).toEqual(['general', 'general'])
+  })
+
+  it('成人的紀錄：explicit 那幾張走成人，其餘走一般', async () => {
+    const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(['explicit', 'general']) }], image_prompt: many(4, echoHint) } })
+    const g = setup({ ai: fake })
+    const r = commit(g.game, { adult: true })
+    g.img.illustrate(r.id, { count: 2 })
+    await g.img.idle()
+    expect(g.provider('nsfw')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S1')])).toEqual([[true, true]])
+    expect(g.provider('main')!.requests.map((x) => [x.req.adult, x.req.positive.includes('S2')])).toEqual([[false, true]])
+    // 分鏡走成人的文字路由
+    expect(fake.requestsFor('storyboard')[0]!.adult).toBe(true)
+    expect(fake.requestsFor('image_prompt').map((x) => x.adult === true)).toEqual([true, false])
+  })
+
+  it('成人路由沒設、或設的服務不收成人：那幾張失敗，其餘照常', async () => {
+    for (const o of [{ settings: { route: { general: 'main' } } }, { sources: { main: MAIN, nsfw: { ...NSFW, options: { caps: { adult: false } } } } }]) {
+      const fake = new FakeProvider({ byTask: { storyboard: [{ json: plan(['explicit', 'general']) }], image_prompt: many(4, echoHint) } })
+      const g = setup({ ai: fake, ...o })
+      const r = commit(g.game, { adult: true })
+      g.img.illustrate(r.id, { count: 2 })
+      await g.img.idle()
+      const scenes = g.img.jobs().filter((j) => j.kind === 'scene')
+      expect(scenes.map((j) => [j.status, j.error ?? null])).toEqual([['failed', NO_ADULT_SERVICE], ['done', null]])
+    }
+    expect(NO_ADULT_SERVICE).toBe('成人場景沒有設定生圖服務。')
+  })
+})
+
+describe('佇列', () => {
+  it('三張依序：maxConcurrent 1 時一次一張；minIntervalMs 生效（注入的計時）', async () => {
+    const g = setup({ caps: { maxConcurrent: 1, minIntervalMs: 1000 } })
+    g.img.portrait(PC)
+    g.img.portrait(NPC_B)
+    g.img.portrait(NPC_C)
+    await g.img.idle()
+    const p = g.provider('main')!
+    expect(p.requests).toHaveLength(3)
+    expect(p.peak).toBe(1)
+    const at = p.requests.map((r) => r.at)
+    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(1000)
+    expect(g.img.jobs().every((j) => j.status === 'done')).toBe(true)
+  })
+
+  it('取消排隊中的、取消生成中的（假服務收到中斷）', async () => {
+    const g = setup({ script: [{ hang: true }], settings: { concurrency: 1 } })
+    const a = g.img.portrait(PC)
+    const b = g.img.portrait(NPC_B)
+    await until(() => job(g.img, a).status === 'render')
+    expect(job(g.img, b).status).toBe('queued')
+    expect(g.img.cancel(b)).toBe(true)
+    expect(job(g.img, b).status).toBe('canceled')
+    expect(g.img.cancel(a)).toBe(true)
+    await g.img.idle()
+    expect(job(g.img, a).status).toBe('canceled')
+    expect(g.provider('main')!.aborted).toBe(1)
+    expect(g.provider('main')!.requests).toHaveLength(1)
+    expect(await g.store.list('')).toEqual([])
+  })
+
+  it('重試失敗的；調順序之後照新順序送；暫停與繼續', async () => {
+    const g = setup({ script: [{ error: { kind: 'auth', message: '金鑰不對' } }] })
+    const a = g.img.portrait(PC)
+    await g.img.idle()
+    expect(job(g.img, a)).toMatchObject({ status: 'failed', error: '金鑰不對' })
+    expect(g.img.retry(a)).toBe(true)
+    await g.img.idle()
+    expect(job(g.img, a).status).toBe('done')
+
+    const gate = deferred()
+    const m = setup({ script: [{ wait: gate.promise }], settings: { concurrency: 1 } })
+    const j1 = m.img.portrait(PC), j2 = m.img.portrait(NPC_B), j3 = m.img.portrait(NPC_C)
+    await until(() => job(m.img, j1).status === 'render')
+    expect(m.img.move(j1, 2)).toBe(false) // 生成中的不能動
+    expect(m.img.move(j3, 1)).toBe(true)
+    expect(m.img.jobs().map((j) => j.id)).toEqual([j1, j3, j2])
+    expect(m.img.pause(j2)).toBe(true)
+    gate.resolve()
+    await m.img.idle()
+    expect(m.provider('main')!.requests.map((r) => r.req.positive.includes('hair_green'))).toEqual([false, true])
+    expect(job(m.img, j2).status).toBe('paused')
+    expect(m.img.resume(j2)).toBe(true)
+    await m.img.idle()
+    expect(m.provider('main')!.requests.map((r) => /hair_(\w+)/.exec(r.req.positive)![1])).toEqual(['pink', 'green', 'blue'])
+    expect(m.img.jobs().every((j) => j.status === 'done')).toBe(true)
+  })
+
+  it('rate_limit 照 retryAfterMs 等、最多 3 次；沒有就 5、10、20 秒；auth 不重試', async () => {
+    const rl = (ms?: number): FakeImageScript => ({ error: { kind: 'rate_limit', ...(ms !== undefined ? { retryAfterMs: ms } : {}) } })
+    const g = setup({ script: [rl(3000), rl(3000), rl(3000)] })
+    const a = g.img.portrait(PC)
+    await g.img.idle()
+    expect(job(g.img, a)).toMatchObject({ status: 'done', tries: 3 })
+    expect(g.sleeps).toEqual([3000, 3000, 3000])
+    expect(g.provider('main')!.requests).toHaveLength(4)
+
+    const h = setup({ script: [rl(), rl(), rl(), rl()] })
+    const b = h.img.portrait(PC)
+    await h.img.idle()
+    expect(job(h.img, b).status).toBe('failed')
+    expect(h.sleeps).toEqual([5000, 10000, 20000])
+    expect(h.provider('main')!.requests).toHaveLength(4)
+
+    const n = setup({ script: [{ error: { kind: 'network' } }, { error: { kind: 'overloaded' } }, { error: { kind: 'timeout' } }] })
+    const c = n.img.portrait(PC)
+    await n.img.idle()
+    expect(job(n.img, c).status).toBe('failed')
+    expect(n.sleeps).toEqual([2000, 8000])
+
+    const x = setup({ script: [{ error: { kind: 'auth' } }] })
+    const d = x.img.portrait(PC)
+    await x.img.idle()
+    expect(job(x.img, d).status).toBe('failed')
+    expect(x.provider('main')!.requests).toHaveLength(1)
+    expect(x.sleeps).toEqual([])
+  })
+
+  it('review：停在等你確認，confirm 帶著改過的正向送出，結果的 meta.from 是 studio', async () => {
+    const g = setup({ settings: { review: true } })
+    const a = g.img.portrait(PC)
+    await g.img.idle()
+    expect(job(g.img, a)).toMatchObject({ status: 'review', text: '等你確認' })
+    expect(g.provider('main')?.requests ?? []).toHaveLength(0)
+    expect(g.img.job(a)!.request!.positive).toContain('hair_pink')
+    expect(g.img.confirm(a, { positive: 'EDITED', params: { seed: 42 } })).toBe(true)
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req).toMatchObject({ positive: 'EDITED', params: { seed: 42 } })
+    const [meta] = await g.img.versions(g.img.portraitKey(PC))
+    expect(meta).toMatchObject({ from: 'studio', positive: 'EDITED', seed: 42 })
+    // 沒改就照 generate
+    const b = g.img.portrait(NPC_B)
+    await g.img.idle()
+    g.img.confirm(b)
+    await g.img.idle()
+    expect((await g.img.versions(g.img.portraitKey(NPC_B)))[0]!.from).toBe('generate')
+  })
+
+  it('快照與還原：還原之後全部暫停、生成中的退回；別的局的丟掉並回報張數；JSON 裡沒有金鑰、沒有圖', async () => {
+    const g = setup({ script: [{}, { hang: true }], settings: { concurrency: 1 } })
+    const done = g.img.portrait(PC)
+    await g.img.idle()
+    const rendering = g.img.portrait(NPC_B)
+    const queued = g.img.portrait(NPC_C)
+    await until(() => job(g.img, rendering).status === 'render')
+    const json = JSON.stringify(g.img.snapshot())
+    expect(json).not.toContain('SECRET-KEY')
+    expect(json).not.toContain('"fake":true')
+    expect(json).not.toContain('apiKey')
+
+    const h = setup()
+    expect(h.img.restore(JSON.parse(json))).toEqual({ dropped: 0, paused: 2 })
+    expect(h.img.jobs().map((j) => [j.id, j.status])).toEqual([[done, 'done'], [rendering, 'paused'], [queued, 'paused']])
+    expect(h.provider('main')?.requests ?? []).toHaveLength(0)
+    // 繼續：生成中退回的那一張不再預處理，直接送
+    h.img.resumeAll()
+    await h.img.idle()
+    expect(h.img.jobs().every((j) => j.status === 'done')).toBe(true)
+    expect(h.provider('main')!.requests).toHaveLength(2)
+
+    const other = setup()
+    expect(other.img.restore(JSON.parse(json), { run: 'another-run' })).toEqual({ dropped: 3, paused: 0 })
+    expect(other.img.jobs()).toEqual([])
+    // 新的工作 id 不和還原的撞
+    expect(h.img.portrait(PC)).not.toBe(done)
+    g.img.cancel(rendering)
+  })
+
+  it('回退：回退到那份報告之前，它的插圖工作被取消（原因句對）；重用同一個 id 的新報告 stamp 不同', async () => {
+    const g = setup({ script: [{ hang: true }] })
+    const r = commit(g.game)
+    const stamp = reportStamp(r)
+    g.img.illustrate(r.id)
+    await until(() => g.img.jobs().some((j) => j.kind === 'scene' && j.status === 'render'))
+    expect(g.game.undoSteps(1)).toBe(true)
+    const scene = g.img.jobs().find((j) => j.kind === 'scene')!
+    expect(scene).toMatchObject({ status: 'canceled', error: REWOUND_REASON })
+    expect(REWOUND_REASON).toBe('這段紀錄被回退了。')
+    expect(g.provider('main')!.aborted).toBe(1)
+    const r2 = commit(g.game, { action: 'test.other' })
+    expect(r2.id).toBe(r.id)
+    expect(reportStamp(r2)).not.toBe(stamp)
+    // 還在排隊的插圖工作也一樣
+    const h = setup({ settings: { concurrency: 1 }, script: [{ hang: true }] })
+    h.img.portrait(PC)
+    const r3 = commit(h.game)
+    const s = h.img.illustrate(r3.id)
+    h.game.undoSteps(1)
+    expect(job(h.img, s)).toMatchObject({ status: 'canceled', error: REWOUND_REASON })
+    h.img.cancel(h.img.jobs()[0]!.id)
+  })
+})
+
+describe('版本', () => {
+  it('第一版自動成為目前；第 9 版進來時刪最舊的不是目前的；setCurrent 換目前', async () => {
+    const g = setup()
+    const key = g.img.portraitKey(PC)
+    for (let i = 0; i < 9; i++) {
+      g.img.portrait(PC)
+      await g.img.idle()
+      g.clock.t += 5
+    }
+    const vs = await g.img.versions(key)
+    expect(vs).toHaveLength(8)
+    expect(vs[0]!.current).toBe(true)
+    expect(vs.filter((m) => m.current)).toHaveLength(1)
+    expect(vs.map((m) => m.time)).toEqual([1000, 1010, 1015, 1020, 1025, 1030, 1035, 1040])
+    expect(await g.img.setCurrent(key, vs[3]!.version)).toBe(true)
+    const after = await g.img.versions(key)
+    expect(after.filter((m) => m.current).map((m) => m.version)).toEqual([vs[3]!.version])
+    expect(await g.img.removeVersion(key, vs[3]!.version)).toBe(true)
+    expect((await g.img.current(key))!.version).toBe(vs[7]!.version)
+    // 指定設成目前
+    g.img.portrait(PC, { current: true })
+    await g.img.idle()
+    expect((await g.img.current(key))!.time).toBe(g.clock.t)
+  })
+
+  it('pruneVersions 與 planStorage：不刪任何一張目前的那一版', () => {
+    const m = (key: string, t: number, current = false, bytes = 100): ImageVersionMeta => ({
+      key, version: `${key}~${t}`, subject: 's', current, from: 'generate', source: 'main', positive: '', params: { w: 1, h: 1 }, adult: false, rating: 'general', time: t, bytes, w: 1, h: 1,
+    })
+    expect(pruneVersions([m('a', 1, true), m('a', 2), m('a', 3), m('b', 1)], 2)).toEqual(['a~2'])
+    expect(pruneVersions([m('a', 1, true), m('a', 2, true)], 1)).toEqual([])
+    const metas = [m('a', 1, true), m('a', 2), m('b', 3, true), m('b', 4)]
+    expect(planStorage(metas, 250)).toEqual({ remove: ['a~2', 'b~4'], bytes: 200, over: false })
+    expect(planStorage(metas, 150)).toEqual({ remove: ['a~2', 'b~4'], bytes: 200, over: true })
+    expect(planStorage(metas, 400)).toEqual({ remove: [], bytes: 400, over: false })
+  })
+
+  it('微調：用那一版做圖生圖，記 parent 與 tweak', async () => {
+    const g = setup()
+    g.img.portrait(PC)
+    await g.img.idle()
+    const key = g.img.portraitKey(PC)
+    const [first] = await g.img.versions(key)
+    g.img.tweak(key, first!.version, { preset: 'expression' })
+    await g.img.idle()
+    const req = g.provider('main')!.requests[1]!.req
+    expect(req.init).toEqual({ key: first!.version })
+    expect(req.params.strength).toBe(0.5)
+    expect(req.positive.endsWith('different facial expression')).toBe(true)
+    const vs = await g.img.versions(key)
+    expect(vs[1]).toMatchObject({ from: 'tweak', parent: first!.version, current: false })
+  })
+})
+
+describe('自動觸發', () => {
+  it('auto.scenes：off 不排、all 每則有正文的都排、adult 只有成人的紀錄', async () => {
+    const count = (g: ReturnType<typeof setup>) => g.img.jobs().filter((j) => j.kind === 'scenes').length
+    const off = setup()
+    commit(off.game)
+    expect(count(off)).toBe(0)
+    const all = setup({ settings: { auto: { scenes: 'all', count: 2 } } })
+    commit(all.game)
+    commit(all.game, { narration: {} })
+    await all.img.idle()
+    expect(count(all)).toBe(1)
+    expect(all.img.jobs().filter((j) => j.kind === 'scene')).toHaveLength(1) // AI 關著：分鏡退成一張
+    const adult = setup({ settings: { auto: { scenes: 'adult' } } })
+    commit(adult.game)
+    expect(count(adult)).toBe(0)
+    commit(adult.game, { adult: true })
+    expect(count(adult)).toBe(1)
+    // 沒有設定生圖服務：不排
+    const none = setup({ inject: false, settings: { auto: { scenes: 'all', portrait: true } } })
+    commit(none.game)
+    await none.img.idle()
+    expect(none.img.jobs()).toEqual([])
+  })
+
+  it('auto.portrait：還沒有立繪的人各排一張，同一個人不重複排；不能畫的人不排', async () => {
+    const answers = baseAnswers()
+    answers.feat_look!['npc:npc_c']!.age = 17
+    const g = setup({ answers, settings: { auto: { portrait: true } } })
+    commit(g.game, { args: { kind: 'talk', target: 'npc_c' } })
+    await g.img.idle()
+    commit(g.game)
+    await g.img.idle()
+    const portraits = g.img.jobs().filter((j) => j.kind === 'portrait')
+    expect(portraits.map((j) => j.subject)).toEqual([PC, NPC_B])
+    expect(portraits.every((j) => j.status === 'done')).toBe(true)
+    // 已經有立繪的人不排
+    const h = setup({ settings: { auto: { portrait: true } } })
+    h.img.portrait(PC)
+    await h.img.idle()
+    commit(h.game)
+    await h.img.idle()
+    expect(h.img.jobs().filter((j) => j.kind === 'portrait').map((j) => j.subject)).toEqual([PC, NPC_B])
+  })
+})
+
+describe('不改遊戲狀態', () => {
+  it('整串生圖前後 GameState 深度相等（嚴格模式照開）', async () => {
+    const fake = new FakeProvider()
+    const g = setup({ ai: fake, settings: { auto: { scenes: 'all', portrait: true } } })
+    const r = commit(g.game, { adult: true, args: { kind: 'talk', target: 'npc_c' } })
+    await g.img.idle()
+    const before = clone(g.game.state)
+    g.img.illustrate(r.id, { count: 3 })
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    const key = g.img.portraitKey(PC)
+    const [v] = await g.img.versions(key)
+    g.img.tweak(key, v!.version, { preset: 'subtle' })
+    await g.img.preview({ kind: 'scenes', report: r.id, count: 2 })
+    await g.img.stale(key)
+    await g.img.idle()
+    expect(g.game.state).toEqual(before)
+    expect(g.img.jobs().filter((j) => j.status === 'failed')).toEqual([])
+    expect(DEFAULT_IMAGE_SETTINGS).toMatchObject({ auto: { portrait: false, scenes: 'off', count: 1 }, review: false, maxVersions: 8, concurrency: 2 })
+  })
+})

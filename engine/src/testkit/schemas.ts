@@ -1,4 +1,4 @@
-// 測試基礎建設：欄位表的一致性（dev/work/M7-core-schema.md 第 5 項；dev/test-harness.md 第 11 節；dev/adr/0024 文末「實作補記：M7-core-schema」）。
+// 測試基礎建設：欄位表的一致性（dev/work/M7-core-schema.md 第 5 項；dev/test-harness.md 第 7 節；dev/adr/0024 文末「實作補記：M7-core-schema」）。
 // 欄位表只給世界編輯器用，validate 照舊是唯一的真相；這裡把兩邊綁在一起。每一張欄位表跑：
 //   (b) 欄位表本身合格（fieldTableProblems：meta-schema 與語意檢查，含 examples 照欄位表合格、第一筆最小、第二筆寫到每一個欄位）；
 //       kind 和檔名一樣、這個種類存在、x-cpp.ref 指的種類都存在。

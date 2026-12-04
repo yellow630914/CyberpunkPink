@@ -178,6 +178,11 @@ describe('欄位表的格式（meta-schema）', () => {
     expect(block, 'README 找不到「完整的例子」的 json 區塊').toBeDefined()
     expect(JSON.parse(block!)).toEqual(FIELD_TABLES.vehicle)
   })
+
+  it('遊戲載入不讀欄位表：engine/data 的包（index.ts）不 import schemas（引擎裡不 import studio 由 layers.test.ts 的規則 studio 守）', () => {
+    const src = readFileSync(fileURLToPath(new URL('../../data/index.ts', import.meta.url)), 'utf8')
+    expect(src).not.toMatch(/from\s+['"]\.\/schemas/)
+  })
 })
 
 describe('checkEntry：照欄位表驗一筆', () => {

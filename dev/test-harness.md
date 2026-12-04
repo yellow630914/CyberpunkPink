@@ -107,6 +107,8 @@
 - M6 收尾甲二加的（`tests/smoke/m6-layers.test.ts`「甲二」；審查應修 3）：`checkActorExtReads(files)` 掃 `features/` 底下「讀別的功能存在角色身上的東西」：`actor.ext.<鍵>`、`a.ext.<鍵>`、`pc`／`patient`／`who`／`member`／`partner`／`person` 的 `.ext`、`state.actors[id]?.ext['<鍵>']`（`u.ext`、`unit.ext` 是戰鬥單位，不算）。鍵是誰的看 `actorExtOwners`：功能裡名字正好是 `EXT` 的常數優先，其次其他寫明 ext 的常數，最後是鍵等於功能的名字（gear、deck 直接寫字面的鍵）；認不出主人的鍵（`bridge`、`paths`、`origin`、`identity`、`body`……）是共用的角色資料慣例，不查。只認格式的共用慣例列在 `ACTOR_EXT_EXCEPTIONS`（功能、鍵、理由；每一筆都要真的用到，測試會查）。對照組：假的功能讀 `gear`、`deck`、`scene` 會被抓到，讀 `bridge` 不會。
 - M6 收尾「NPC 站在格子上」加的（`tests/core/layers.test.ts`「第 7 條」、`tests/core/M6-people-core.test.ts`「格甲一 9」；dev/adr/0023 P13）：第 7 條（地圖）的掛點多 `peopleOn`，守門函式多認 `isStreetMapKind`、`isHomeMapKind`、`isRideMapKind`、`isBlockMapHere`（`GRID_GUARD_FUNCTIONS`）；受檢的功能由 `gridGuardFeatures(files)` 算：`GRID_GUARDED_FEATURES`（netrun、maze、explore）加上程式碼裡有 `k.grid.peopleOn(` 的功能（註解與字串裡的不算），它的 `onEnter`、`usesOf`、`onMark` 也一起查。`checkGridWorldGuards(files)` 不給清單時就用它。格甲二（`tests/smoke/m6-layers.test.ts`「格甲二」）確認 npcs、home、transit、netrun、colony 都在這份清單裡、沒有違規。
 
+- M7 加的（M7-core-schema；dev/adr/0024 D1 與文末「實作補記：M7-core-schema」；`tests/core/layers.test.ts`「studio」）：`engine/src/studio/` 是第 8 層（`layerOf` 回 `{ layer: 8, studio: true }`；`testkit` 改成第 9 層、`index.ts` 第 10 層）。規則 `studio`：`core`、`features`（含總表）、`shell` import studio 擋下；studio import `features/` 也擋下（只能用 core 與 shell）；studio import 套件、瀏覽器 API、testkit 照原本的規則（`package`、`browser`、`testkit`）擋下；`index.ts` 與 testkit 可以 import studio。
+
 ## 6. 四種測試
 
 ### 冒煙（engine/tests/smoke/）
@@ -177,3 +179,9 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 - 已知的斷點（`it.fails`）：B072（`start.rogue` 照 npc 查）、B073（群落裡的任務被潛入擋下）、B074（事件 `move { net }` 從街上進固定子網，走完 `maps.at` 是 null）；見 dev/bugs/2026-12-03-B07x.md。M6 收尾丙、丁組修好，甲二轉成 `it`：`tests/` 底下已經沒有 `it.fails`。
 - 時間：M6 的幾個檔合計約 3 分鐘（最慢的是 `m6-outside` 與 `m6-mech`，各三四十秒：深海首領與機甲對決的戰鬥很長；`observed` 包住的戰鬥大約慢一倍）。
 - 時限（M6 收尾；dev/adr/0022 F13）：主套件單條測試與 `beforeAll` 之類 30 秒（`vitest.config.ts` 的 `testTimeout`、`hookTimeout`）；單條要更久的在檔頭寫原因。從頭走到尾、一條要好幾分鐘的整趟長冒煙放 `engine/tests/long/`（主套件不跑），由 `vitest.long.config.ts` 跑（300 秒、一個檔一個檔跑、空的時候照樣算過）；`npm run test:smoke` 先跑 `tests/smoke` 再跑它。牆外的整趟（`m6-outside`）由甲二拆段、搬進 `tests/long/m6-outside-full.test.ts`（單獨跑約 30 秒）。
+
+## 7. 欄位表的一致性（M7-core-schema；dev/adr/0024 D3 與文末「實作補記：M7-core-schema」；格式見 engine/schemas/README.md）
+- 欄位表（`engine/data/schemas/<kind>.json`）只給世界編輯器用，`validate` 照舊是唯一的真相；一致性測試把兩邊綁在一起。程式在 `src/testkit/schemas.ts`：`schemaConsistency(k, 檔名, 欄位表, engine/data 的那一種的每一筆)` 回 `{ kind, step, path, msg }` 的陣列，`consistencyText` 寫成「種類（步驟）欄位：原因」；`pendingProblems(全部的種類, 有欄位表的, PENDING)`。
+- 步驟：(b) 欄位表合格（`fieldTableProblems`：meta-schema、語意、兩筆例子）、`kind` 和檔名一樣、種類存在、`x-cpp.ref` 的種類存在（(b) 有問題就不往下跑）；(c) `examples` 每一筆都通過 `validate`；(d) 完整的那一筆（`examples[1]`）每次拿掉一個 `required`，`validate` 要擋；(e) 每一個 `enum` 換成清單外的值（`outOfList`），`validate` 要擋；(g) `additionalProperties: false` 的物件多一個鍵 `zz_unknown_key`，`validate` 要擋（工單沒寫、多做的）；(f) `engine/data`（`CORE_PACK` 加 `AREA_PACK`）的每一筆都通過 `checkEntry`。(d)、(e)、(g) 略過寫了 `x-cpp.lenient` 的欄位與它底下的每一格。
+- (a) PENDING：測試檔 `tests/data/schemas.test.ts` 的檔頭（cpp-data 改得到），寫好一張就刪一項。**只能減**：原始清單是 `src/testkit/schemas.ts` 的 `PENDING_BASELINE`（coreDirs，cpp-data 改不到），PENDING 不是它的子集就紅；新的種類要和它的欄位表一起來。
+- 測試檔另外驗：`engine/data/schemas/*.json` 的檔名就是 `FIELD_TABLES` 的鍵；故意弄壞的假欄位表讓 (a)～(g) 各自變紅（每一步都抓得到）。格式本身與四個函式的驗收在 `tests/core/M7-core-schema.test.ts`（也驗 README 附的完整例子就是 `vehicle.json`）。
