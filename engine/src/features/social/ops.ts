@@ -1,10 +1,10 @@
-// L6 功能 social 的變更種類（model.ts 檔頭列了兩種）。只動 state.ext.social，疊在同一份報告裡也不會互相蓋掉（一份報告可以先發文、再清計數）。
+// L6 功能 social 的變更種類（model.ts 檔頭列了兩種；social.post 多帶 today：這一天已經算過的人、勢力、人氣、閒話）。只動 state.ext.social，疊在同一份報告裡也不會互相蓋掉（一份報告可以先發文、再清計數）。
 // 編號（sp…）在套用時從 seq 發：同一個狀態、同一串變更一定得到同一個結果。
 
 import type { Change, GameState, Kernel } from '../../core'
 import { isRecord, isSafeInt } from '../../core'
-import type { Post, SocialState } from './model'
-import { EXT, OWNER, isText, readSocial, socialRules, socialValue } from './model'
+import type { Post, SocialState, Today } from './model'
+import { EXT, OWNER, isText, isTone, readSocial, socialRules, socialValue } from './model'
 
 const write = (state: GameState, fn: (s: SocialState) => void): void => {
   const s = readSocial(state)
@@ -25,14 +25,28 @@ const postProblems = (p: unknown): string[] => {
   if (typeof p.title !== 'string' || typeof p.text !== 'string') out.push('post.title 與 post.text 要是字串')
   for (const f of ['reach', 'likes', 'comments', 'gained'] as const) if (!natural(p[f])) out.push(`post.${f} 要是 0 以上的整數`)
   if (p.fame !== undefined && !isText(p.fame)) out.push('post.fame 要是區的 id')
+  if (p.tone !== undefined && !isTone(p.tone)) out.push('post.tone 要是 praise、share、slam 其中一個')
+  if (p.blur !== undefined && p.blur !== true) out.push('post.blur 只能寫 true')
+  return out
+}
+
+const todayProblems = (t: unknown): string[] => {
+  if (t === undefined) return []
+  if (!isRecord(t)) return ['today 要是 { day, people, factions, pop, buzz }']
+  const out: string[] = []
+  if (!natural(t.day)) out.push('today.day 要是 0 以上的整數')
+  for (const f of ['people', 'factions'] as const) if (!Array.isArray(t[f]) || !(t[f] as unknown[]).every(isText)) out.push(`today.${f} 要是 id 的陣列`)
+  if (typeof t.pop !== 'boolean') out.push('today.pop 要是布林')
+  if (!natural(t.buzz)) out.push('today.buzz 要是 0 以上的整數')
   return out
 }
 
 export function installOps(k: Kernel): void {
-  k.changes.register<Change & { post: PostInit }>({
+  k.changes.register<Change & { post: PostInit; today?: Today }>({
     op: 'social.post', owner: OWNER,
-    validate: (_s, c) => postProblems(c.post),
+    validate: (_s, c) => [...postProblems(c.post), ...todayProblems(c.today)],
     apply: (s, c) => write(s, (st) => {
+      if (c.today !== undefined) st.today = { day: c.today.day, people: [...new Set(c.today.people)], factions: [...new Set(c.today.factions)], pop: c.today.pop, buzz: c.today.buzz }
       st.seq += 1
       st.posts.push({ ...c.post, id: `sp${st.seq}` })
       const keep = socialRules(k).posts_keep

@@ -88,6 +88,72 @@
       "footage": "{title}",
       "clip": "「{title}」{intro}",
       "clip_plain": "「{title}」"
+    },
+    "take": {
+      "table": {
+        "praise": {
+          "affinity": 1,
+          "hostility": -1,
+          "standing": 1,
+          "e": 0,
+          "pop": 0
+        },
+        "share": {
+          "affinity": 0,
+          "hostility": 0,
+          "standing": 0,
+          "e": 0,
+          "pop": 0,
+          "heavy": {
+            "hostility": 1,
+            "standing": -1
+          }
+        },
+        "slam": {
+          "affinity": -3,
+          "hostility": 2,
+          "standing": -1,
+          "e": 2,
+          "pop": -1,
+          "heavy": {
+            "hostility": 3,
+            "standing": -2
+          }
+        }
+      },
+      "heavy": [
+        "crime",
+        "scandal"
+      ],
+      "angles": {
+        "hero": "praise",
+        "expose": "slam",
+        "smear": "slam"
+      },
+      "band": {
+        "affinity": [
+          -49,
+          39
+        ],
+        "hostility": 59
+      },
+      "blur_e": -1,
+      "daily_buzz": 2,
+      "buzz_types": [
+        "scandal",
+        "crime",
+        "intimate"
+      ],
+      "buzz_e": [
+        6,
+        10
+      ],
+      "buzz_text": {
+        "praise": "有人在網上誇{who}：「{title}」。",
+        "share": "「{title}」在網上傳開了，說的是{who}。",
+        "slam": "有人在網上爆{who}的料：「{title}」。",
+        "adult": "有人在網上傳一段不方便細說的影片。"
+      }
     }
   }
 ]

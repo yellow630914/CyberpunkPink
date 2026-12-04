@@ -587,6 +587,448 @@
         "label": "貼文的字",
         "help": "貼文的字（模板；{title}、{intro} 原樣引用素材或片的標題與簡介，不改寫、不篩選）"
       }
+    },
+    "take": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "object",
+          "properties": {
+            "praise": {
+              "type": "object",
+              "properties": {
+                "affinity": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "親密度",
+                    "readonly": true,
+                    "help": "被提到的認識的人：親密度加減幾"
+                  }
+                },
+                "hostility": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "敵對值",
+                    "readonly": true,
+                    "help": "被提到的勢力：敵對值加減幾"
+                  }
+                },
+                "standing": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "聲望",
+                    "readonly": true,
+                    "help": "被提到的勢力：聲望加減幾"
+                  }
+                },
+                "e": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "互動分",
+                    "readonly": true,
+                    "help": "這一種語氣替互動分加幾分"
+                  }
+                },
+                "pop": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "人氣",
+                    "readonly": true,
+                    "help": "偶像的人氣加減幾（一天最多動一次）"
+                  }
+                },
+                "heavy": {
+                  "type": "object",
+                  "properties": {
+                    "hostility": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "敵對值",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，敵對值改用這個數"
+                      }
+                    },
+                    "standing": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "聲望",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，聲望改用這個數"
+                      }
+                    }
+                  },
+                  "x-cpp": {
+                    "label": "罪證、醜聞類",
+                    "help": "素材的類型有 take.heavy 裡的，敵對值與聲望用這一列（沒寫的格用上面的）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "捧"
+              }
+            },
+            "share": {
+              "type": "object",
+              "properties": {
+                "affinity": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "親密度",
+                    "readonly": true,
+                    "help": "被提到的認識的人：親密度加減幾"
+                  }
+                },
+                "hostility": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "敵對值",
+                    "readonly": true,
+                    "help": "被提到的勢力：敵對值加減幾"
+                  }
+                },
+                "standing": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "聲望",
+                    "readonly": true,
+                    "help": "被提到的勢力：聲望加減幾"
+                  }
+                },
+                "e": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "互動分",
+                    "readonly": true,
+                    "help": "這一種語氣替互動分加幾分"
+                  }
+                },
+                "pop": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "人氣",
+                    "readonly": true,
+                    "help": "偶像的人氣加減幾（一天最多動一次）"
+                  }
+                },
+                "heavy": {
+                  "type": "object",
+                  "properties": {
+                    "hostility": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "敵對值",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，敵對值改用這個數"
+                      }
+                    },
+                    "standing": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "聲望",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，聲望改用這個數"
+                      }
+                    }
+                  },
+                  "x-cpp": {
+                    "label": "罪證、醜聞類",
+                    "help": "素材的類型有 take.heavy 裡的，敵對值與聲望用這一列（沒寫的格用上面的）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "分享"
+              }
+            },
+            "slam": {
+              "type": "object",
+              "properties": {
+                "affinity": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "親密度",
+                    "readonly": true,
+                    "help": "被提到的認識的人：親密度加減幾"
+                  }
+                },
+                "hostility": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "敵對值",
+                    "readonly": true,
+                    "help": "被提到的勢力：敵對值加減幾"
+                  }
+                },
+                "standing": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "聲望",
+                    "readonly": true,
+                    "help": "被提到的勢力：聲望加減幾"
+                  }
+                },
+                "e": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "互動分",
+                    "readonly": true,
+                    "help": "這一種語氣替互動分加幾分"
+                  }
+                },
+                "pop": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "人氣",
+                    "readonly": true,
+                    "help": "偶像的人氣加減幾（一天最多動一次）"
+                  }
+                },
+                "heavy": {
+                  "type": "object",
+                  "properties": {
+                    "hostility": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "敵對值",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，敵對值改用這個數"
+                      }
+                    },
+                    "standing": {
+                      "type": "integer",
+                      "minimum": -100,
+                      "maximum": 100,
+                      "x-cpp": {
+                        "label": "聲望",
+                        "readonly": true,
+                        "help": "素材是罪證、醜聞類時，聲望改用這個數"
+                      }
+                    }
+                  },
+                  "x-cpp": {
+                    "label": "罪證、醜聞類",
+                    "help": "素材的類型有 take.heavy 裡的，敵對值與聲望用這一列（沒寫的格用上面的）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "嗆"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "每一種語氣的量",
+            "help": "AI 關著時照這張表；AI 開著時每一欄的清單是三種語氣在那一格的最小到最大（ADR 0026 第三、四節）"
+          }
+        },
+        "heavy": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "類型"
+            }
+          },
+          "x-cpp": {
+            "label": "算重的素材類型",
+            "readonly": true,
+            "help": "素材的類型有其中一個，敵對值與聲望用 heavy 那一列"
+          }
+        },
+        "angles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "praise",
+              "share",
+              "slam"
+            ],
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "角度 → 語氣",
+            "widget": "json",
+            "readonly": true,
+            "help": "片的角度先決定語氣：praise 捧、share 分享、slam 嗆（沒寫的角度看類型）"
+          }
+        },
+        "band": {
+          "type": "object",
+          "properties": {
+            "affinity": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "親密度的範圍",
+                "readonly": true,
+                "help": "[低, 高]：語氣那一筆只在這個範圍內推人；已經在範圍外的人不動（擅自發布不受限）"
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "敵對值的上限",
+                "readonly": true,
+                "help": "敵對值往上推到這個數為止（停在「找麻煩」）"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "夾值"
+          }
+        },
+        "blur_e": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "打碼的互動分",
+            "readonly": true,
+            "help": "打碼時互動分加幾分"
+          }
+        },
+        "daily_buzz": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "每天最多放幾則閒話",
+            "readonly": true,
+            "help": "發文放出的閒話，一天最多幾則"
+          }
+        },
+        "buzz_types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "類型"
+            }
+          },
+          "x-cpp": {
+            "label": "放閒話的類型",
+            "readonly": true,
+            "help": "語氣是嗆的一律放；這些類型的素材發出去也放"
+          }
+        },
+        "buzz_e": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "閒話熱度的互動分",
+            "readonly": true,
+            "help": "[a, b]：互動分到 a 以上熱度 +1，到 b 以上再 +1（兩個遞增的整數）"
+          }
+        },
+        "buzz_text": {
+          "type": "object",
+          "properties": {
+            "praise": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "捧",
+                "readonly": true,
+                "help": "{who} 換成對象的名字、{title} 換成素材的標題"
+              }
+            },
+            "share": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "分享",
+                "readonly": true,
+                "help": "{who} 換成對象的名字、{title} 換成素材的標題"
+              }
+            },
+            "slam": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "嗆",
+                "readonly": true,
+                "help": "{who} 換成對象的名字、{title} 換成素材的標題"
+              }
+            },
+            "adult": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "成人素材",
+                "readonly": true,
+                "help": "素材帶成人標記時用的固定一句"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "閒話的字",
+            "help": "閒話的字（模板）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "發文的後果",
+        "help": "發文的後果（M7-post-social；ADR 0026 第四、五、七節；暫定）"
+      }
     }
   },
   "required": [
@@ -687,6 +1129,86 @@
         "footage": "{title}",
         "clip": "「{title}」{intro}",
         "clip_plain": "「{title}」"
+      },
+      "take": {
+        "table": {
+          "praise": {
+            "affinity": 1,
+            "hostility": -1,
+            "standing": 1,
+            "e": 0,
+            "pop": 0
+          },
+          "share": {
+            "affinity": 0,
+            "hostility": 0,
+            "standing": 0,
+            "e": 0,
+            "pop": 0,
+            "heavy": {
+              "hostility": 1,
+              "standing": -1
+            }
+          },
+          "slam": {
+            "affinity": -3,
+            "hostility": 2,
+            "standing": -1,
+            "e": 2,
+            "pop": -1,
+            "heavy": {
+              "hostility": 3,
+              "standing": -2
+            }
+          }
+        },
+        "heavy": [
+          "crime",
+          "scandal"
+        ],
+        "angles": {
+          "hero": "praise",
+          "expose": "slam",
+          "smear": "slam"
+        },
+        "band": {
+          "affinity": [
+            -49,
+            39
+          ],
+          "hostility": 59
+        },
+        "blur_e": -1,
+        "daily_buzz": 2,
+        "buzz_types": [
+          "scandal",
+          "crime",
+          "intimate"
+        ],
+        "buzz_e": [
+          6,
+          10
+        ],
+        "buzz_text": {
+          "praise": "有人在網上誇{who}：「{title}」。",
+          "share": "「{title}」在網上傳開了，說的是{who}。",
+          "slam": "有人在網上爆{who}的料：「{title}」。",
+          "adult": "有人在網上傳一段不方便細說的影片。"
+        }
+      }
+    },
+    {
+      "id": "praise_heavy",
+      "name": "捧的重的那一列",
+      "take": {
+        "table": {
+          "praise": {
+            "heavy": {
+              "hostility": -2,
+              "standing": 2
+            }
+          }
+        }
       }
     }
   ]

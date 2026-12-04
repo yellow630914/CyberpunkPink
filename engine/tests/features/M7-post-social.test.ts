@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, GameState, Kernel, ReportDraft } from '../../src'
 import { buzzList, effectCtx, meterOf, toMinutes } from '../../src'
 import { mediaFeature, readMedia } from '../../src/features/media'
-import { DEFAULT_SOCIAL_RULES, POST_TAKE_INTENT, feedView, post, postPreview, postTake, postTakeText, readSocial, socialFeature, socialRules } from '../../src/features/social'
+import { DEFAULT_SOCIAL_RULES, POST_TAKE_INTENT, feedFillRefs, feedView, post, postPreview, postTake, postTakeText, readSocial, socialFeature, socialRules } from '../../src/features/social'
 import { ruleProblems } from '../../src/features/social/model'
 import { makeGame } from '../../src/testkit'
 import type { FakeProviderOpts } from '../../src/shell/ai/fakeProvider'
@@ -102,6 +102,29 @@ describe('規則表 social_rule.take（1546）', () => {
     expect(ruleProblems({ id: 'default', take: { angles: { hero: 'love' } } } as never)).not.toEqual([])
     expect(ruleProblems({ id: 'default', take: { band: { affinity: [10, -10] } } } as never)).not.toEqual([])
     expect(ruleProblems({ id: 'default', take: { daily_buzz: 3 } } as never)).toEqual([])
+  })
+
+  it('資料只寫一部分時其他照預設；social.post 的 today 格式不對擋下', () => {
+    const g = makeGame({
+      features: [mediaFeature, toy({}), socialFeature], seed: 7,
+      content: [PACK, { id: 'take_rule', content: { social_rule: [{ id: 'default', name: '社群規則', take: { daily_buzz: 5, table: { slam: { affinity: -9, heavy: { hostility: 4 } } } } }] } } as ContentPack],
+    }).game
+    const t = socialRules(g.k).take
+    expect(t.daily_buzz).toBe(5)
+    expect(t.table.slam).toMatchObject({ affinity: -9, hostility: 2, standing: -1, heavy: { hostility: 4, standing: -2 } })
+    expect(t.table.praise).toEqual(DEFAULT_SOCIAL_RULES.take.table.praise)
+    expect(t.band).toEqual(DEFAULT_SOCIAL_RULES.take.band)
+    const rejects = (today: unknown): boolean => {
+      try {
+        g.k.changes.applyAll(structuredClone(g.state), [{ op: 'social.post', post: { at: 0, ref: 'ft1', kind: 'footage', title: 't', text: 't', reach: 0, likes: 0, comments: 0, gained: 0 }, today } as never])
+        return false
+      } catch {
+        return true
+      }
+    }
+    expect(rejects({ day: 3, people: [], factions: [], pop: false, buzz: 0 })).toBe(false)
+    expect(rejects({ day: -1, people: [], factions: [], pop: false, buzz: 0 })).toBe(true)
+    expect(rejects({ day: 3, people: 'x', factions: [], pop: false, buzz: 0 })).toBe(true)
   })
 })
 
@@ -326,6 +349,7 @@ describe('判讀 post_take（1552）', () => {
   it('套用 picks：每一欄在清單裡就用 picks，其他欄用固定表；全部用 picks 才是 source ai；結果固定', () => {
     const g = make()
     set(g, 'affinity', 'npc_ann', 20)
+    set(g, 'hostility', 'f_a', 10) // 敵對值 0 時往下推不動（量表的下限），預覽會寫「到頭了」；要看到 −1 得先有一點敵對值
     const ref = addFootage(g, { ...ANN_A, type: 'scandal' })
     const picks = { tone: ['praise'], e: ['1'], pop: ['0'], 'npc:npc_ann': ['1'], 'hostility:f_a': ['-1'], 'standing:f_a': ['1'] }
     const t = postTake(g.k, g.state, ref, { take: picks })!
@@ -395,6 +419,19 @@ describe('放閒話與動態牆（1553、1554）', () => {
     expect(wall.map((f) => f.id).sort()).toEqual(['bz:b1', 'bz:b3'])
     expect(wall.find((f) => f.id === 'bz:b1')!.text).toBe('這一區的事。')
     expect(wall.find((f) => f.id === 'bz:b3')).toMatchObject({ adult: true, text: socialRules(g.k).feed.adult_text })
+  })
+
+  it('城市傳聞進文字槽 feed_text：feedFillRefs 列到 bz:<key>（成人的不列）；槽的 input 與 apply 收這種 id，字寫進快取、動態牆用它', () => {
+    const g = make()
+    const ctx = effectCtx(g.k, g.state, { source: 'builtin' })
+    give(g, g.k.effects.resolve([{ kind: 'buzz', text: '這一區的事。', npc: 'npc_ann' }, { kind: 'buzz', text: '不方便的事。', pc: true, adult: true }], ctx).changes)
+    expect(feedFillRefs(g.k, g.state).sort()).toEqual(['bz:b1'])
+    const slot = g.k.texts.get('feed_text')!
+    expect(slot.input(g.state, 'bz:b1')).not.toBeNull()
+    expect(slot.input(g.state, 'bz:b2')).toBeNull()
+    give(g, slot.apply(g.state, 'bz:b1', { text: '聽說碼頭那邊出事了。' } as never))
+    expect(feedView(g.k, g.state).find((f) => f.id === 'bz:b1')!.text).toBe('聽說碼頭那邊出事了。')
+    expect(feedFillRefs(g.k, g.state)).toEqual([])
   })
 
   it('不給街頭信譽、不動公信力（照舊）', () => {

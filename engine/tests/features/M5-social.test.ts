@@ -463,8 +463,8 @@ describe('豔名（LEWD_SYSTEM 第 5 節；MEDIA 13.1）', () => {
 })
 
 // ===================================================================================================================
-describe('發文不給街頭信譽、不動公信力、不加敵對值、不動親密度（V54；MEDIA 13.1）', () => {
-  it('發文前後 rep、credibility、每一個勢力的 hostility、每一個人的 affinity 都沒變（逐一比），報告的變更只有那幾種', () => {
+describe('發文不給街頭信譽、不動公信力（V54；MEDIA 13.1；M7-post-social 起發文會動親密度、敵對值等，見 M7-post-social.test.ts）', () => {
+  it('發文前後 rep、credibility 都沒變，報告的變更只有那幾種（時間、用料、擅自發布的記號、量表、閒話、記一篇）', () => {
     const g = standardGame()
     give(g, [
       { op: 'meter', kind: 'rep', key: '_', set: 40 }, { op: 'meter', kind: 'credibility', key: '_', set: 66 },
@@ -475,18 +475,18 @@ describe('發文不給街頭信譽、不動公信力、不加敵對值、不動�
       addFootage(g, { type: 'intimate', self: true, adult: true, involves: { factions: ['f_alpha', 'f_beta'], people: ['npc_ann', 'npc_bob'] }, celebrity: true, exclusive: true }),
       addClip(g, { involves: { factions: ['f_alpha'], people: ['npc_carol'] }, forged: true, celebrity: true }),
     ]
-    const keys = [['rep', '_'], ['credibility', '_'], ['hostility', 'f_alpha'], ['hostility', 'f_beta'], ['affinity', 'npc_ann'], ['affinity', 'npc_bob'], ['affinity', 'npc_carol']] as const
+    const keys = [['rep', '_'], ['credibility', '_']] as const
     const read = () => keys.map(([kind, key]) => meter(g, kind, key))
     const before = read()
     for (const id of ids) {
       const r = doPost(g, id)
       expect(read()).toEqual(before)
       for (const c of r.changes) {
-        expect(['time', 'media.use', 'meter', 'social.post']).toContain(c.op)
-        if (c.op === 'meter') expect(['followers', 'fame']).toContain(c.kind)
+        expect(['time', 'media.use', 'media.charge', 'meter', 'buzz.add', 'social.post']).toContain(c.op)
+        if (c.op === 'meter') expect(['followers', 'fame', 'affinity', 'loyalty', 'hostility', 'standing', 'popularity']).toContain(c.kind)
       }
     }
-    expect(JSON.stringify(g.state.reports.filter((r) => r.action === 'social.post').map((r) => r.changes))).not.toMatch(/"op":"rep"|"kind":"rep"|"kind":"hostility"|"kind":"affinity"|"kind":"credibility"/)
+    expect(JSON.stringify(g.state.reports.filter((r) => r.action === 'social.post').map((r) => r.changes))).not.toMatch(/"op":"rep"|"kind":"rep"|"kind":"credibility"/)
   })
 })
 

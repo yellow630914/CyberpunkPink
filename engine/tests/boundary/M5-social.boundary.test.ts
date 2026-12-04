@@ -8,7 +8,7 @@
 // | 1 | 互動分 E | 看點＋（品質−3）＋新鮮度（2/1/0）＋獨家 2＋名人或勢力 1，夾在 0～12 | MEDIA 13.1 | 原始分 −3、−1、0、11、12、13、50 → 0、0、0、11、12、12、12；品質 1、5；三種新鮮度 |
 // | 2 | 觸及、愛心、留言、新追蹤 | 觸及 = max(追蹤×20%, 30) ×（1＋0.15×E）× 名聲指數 × 頻道指數；愛心 10%、留言 15%、新追蹤 20%；逐項四捨五入 | MEDIA 13.1 | 追蹤 0、149、150、151、1,000、1e9；性質：任意的追蹤、人氣 0～100、豔名、推薦權重 −3～+3、公信力 0～100、訂閱：都是 ≥ 0 的整數、留言 ≤ 愛心、新追蹤 ≤ 愛心、觸及對 E 單調 |
 // | 3 | 頻道指數 | 1 ＋ 推薦×0.1 ＋（公信力−50）÷250 ＋ 訂閱每千人×0.02（最多 +0.2）；範圍內不會是負的 | MEDIA 13.1 | 推薦 −3、公信力 0、訂閱 0 時最低 0.5；訂閱 9,999、10,000、1e9 都封頂 +0.2 |
-// | 4 | 發文的後果 | 追蹤 + 新追蹤、豔名（親密類且畫面有你，每週最多 +3）；不給 rep、不動公信力與敵對值 | MEDIA 13.1 | 性質：任意的素材與量表，發文的變更裡只有時間、素材次數、追蹤、豔名；沒有 rep、credibility、hostility |
+// | 4 | 發文的後果 | 追蹤 + 新追蹤、豔名（親密類且畫面有你，每週最多 +3）；不給 rep、不動公信力（M7-post-social 起也會動親密度、敵對值等） | MEDIA 13.1 | 性質：任意的素材與量表，發文的變更沒有 rep、credibility、reco、subs |
 // | 5 | 豔名每週上限 | 3 | MEDIA 13.1 | 親密自拍連發 4 篇，第 4 篇不再加 |
 // | 6 | 每週的追蹤 | 追蹤的 3% 轉成訂閱（追蹤不減）；一篇都沒發流失 3%；往下取整；追蹤不為負 | MEDIA 13.1、10 | 追蹤 0、1、33、34、99、100、1e6；發過文與沒發過 |
 // | 7 | 動態牆 | 純函式；愛心 = 基數 ×（0.5～1.5）、留言 = 愛心 × 10%；最多 30 則；帶 adult 的只留固定的一句 | MEDIA 13.2 | 呼叫前後狀態逐位元組相同、呼叫兩次相同；性質：愛心與留言在範圍內；成人的貼文沒有細節 |
@@ -115,10 +115,10 @@ describe('邊界 MEDIA 13.1：觸及、愛心、留言、新追蹤與頻道指�
   })
 })
 
-describe('邊界 MEDIA 13.1：真的發文（不給 rep、不動公信力與敵對值；追蹤與豔名）', () => {
-  const FORBIDDEN_METERS = new Set(['credibility', 'hostility', 'rep', 'reco', 'subs', 'popularity', 'standing'])
+describe('邊界 MEDIA 13.1：真的發文（不給 rep、不動公信力；追蹤與豔名；M7-post-social 起會動親密度、忠誠、敵對值、聲望、人氣，見 M7-post-social.test.ts）', () => {
+  const FORBIDDEN_METERS = new Set(['credibility', 'rep', 'reco', 'subs'])
 
-  it('性質：任意的量表狀態、任意一件料——發文成立時，變更只有時間、素材次數、追蹤與豔名；沒有 rep 變更、沒有動公信力與敵對值；追蹤增加的就是預覽的新追蹤；擋下時狀態不動', () => {
+  it('性質：任意的量表狀態、任意一件料——發文成立時，變更沒有 rep、沒有動公信力、推薦權重與訂閱；追蹤增加的就是預覽的新追蹤；擋下時狀態不動', () => {
     let posted = 0
     fc.assert(fc.property(fc.integer({ min: 0, max: 100000 }), fc.integer({ min: 0, max: 100 }), fc.integer({ min: -3, max: 3 }), fc.integer({ min: 0, max: 100 }), fc.nat(1000), (followers, pop, reco, cred, pick) => {
       const t = MEDIA_SETUPS.library({ seed: 1 + (pick % 7) })
@@ -140,12 +140,11 @@ describe('邊界 MEDIA 13.1：真的發文（不給 rep、不動公信力與敵�
         if (c.op === 'meter') expect(FORBIDDEN_METERS.has(c.kind!), `發文動了量表 ${c.kind}`).toBe(false)
       }
       const before = {
-        cred: meterOf(g.k, g.state, 'credibility'), host: meterOf(g.k, g.state, 'hostility', 'f_gang'), followers: meterOf(g.k, g.state, 'followers'),
+        cred: meterOf(g.k, g.state, 'credibility'), followers: meterOf(g.k, g.state, 'followers'),
       }
       g.commit(d)
       posted++
       expect(meterOf(g.k, g.state, 'credibility')).toBe(before.cred)
-      expect(meterOf(g.k, g.state, 'hostility', 'f_gang')).toBe(before.host)
       expect(meterOf(g.k, g.state, 'followers') - before.followers).toBe(preview.gained)
     }), { numRuns: 25 })
     expect(posted, '至少有幾次真的發出去').toBeGreaterThan(5)

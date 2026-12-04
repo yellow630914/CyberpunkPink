@@ -2,13 +2,14 @@
 // 純函式：不存狀態、不改任何數字、不給素材、不算得知一條線索、不寫備忘錄（呼叫前後狀態逐位元組相同）。
 // 來源：往回看 feed.days 天的報告（沒有被收回的），照規則表 feed.sources 的對照變成貼文；再加掛點 social.feed 的回答。
 //   預設認三種（V30）：npc.life 的每一拍（那個人主角認識：親密度到 known_affinity 以上、或在名冊上）、commission.finish（路人目擊）、event.close（當事人分享）。
-//   報告帶 adult 的、或回答帶 adult 的，只留 feed.adult_text 那一句，不顯示細節。
+//   再加核心的閒話（buzzView 的 here：傳到主角所在那一區的；M7-post-social）：往回看的天數之內的每一則是一則「城市傳聞」（id bz:<key>）。
+//   報告帶 adult 的、或回答帶 adult 的、或閒話帶 adult 的，只留 feed.adult_text 那一句，不顯示細節。
 //   內容篩選只認標籤：報告的任何一拍的 data.tags 裡有被關掉的標籤，那一則不出現（沒有標籤的照常）。
 // 氛圍數字：愛心 = 基數 ×（low～high 的固定亂數，照「存檔種子＋日子＋貼文 id」算），留言 = 愛心 × 10%；同一個存檔同一天呼叫兩次結果一樣。
 // 貼文的字用模板（來源的摘要一句）；片的標題與簡介原樣引用。
 
 import type { GameState, Kernel, Report } from '../../core'
-import { Rng, hash32, isRecord, isSafeInt, meterOf, tagsAllowed, toMinutes } from '../../core'
+import { Rng, buzzView, hash32, isRecord, isSafeInt, meterOf, tagsAllowed, toMinutes } from '../../core'
 import type { FeedAnswer, FeedRow, FeedSource, SocialRules } from './model'
 import { fill, firstSentence, isFeedSource, isText, readSocial, socialRules } from './model'
 
@@ -102,6 +103,10 @@ function fromHook(k: Kernel, state: GameState, since: number): Raw[] {
   return out
 }
 
+/** 傳到主角所在那一區的閒話（核心的 buzzView；略過內容篩選關掉的標籤）：往回看的天數之內的每一則是一則城市傳聞（id bz:<key>；成人的照現有規則只留固定的一句）。 */
+const fromBuzz = (k: Kernel, state: GameState, since: number): Raw[] =>
+  buzzView(k, state, { here: true }).filter((b) => b.at >= since).map((b) => ({ id: `bz:${b.key}`, at: b.at, source: 'rumor' as const, text: b.text, adult: b.adult }))
+
 /** 動態牆（純函式）：新的在前，最多 feed.max 則。 */
 export function feedView(k: Kernel, state: GameState): FeedPost[] {
   const rules = socialRules(k)
@@ -113,6 +118,7 @@ export function feedView(k: Kernel, state: GameState): FeedPost[] {
   const raws: Raw[] = []
   for (const r of state.reports) raws.push(...fromReport(k, state, rules, r, since))
   raws.push(...fromHook(k, state, since))
+  raws.push(...fromBuzz(k, state, since))
   const posts = raws.map((r, i) => {
     const rng = new Rng(hash32(state.rng.seed, 'social/feed', day, r.id))
     const likes = Math.round(rules.feed.base[BASE_OF[r.source]] * (rules.feed.spread.low + rng.next() * (rules.feed.spread.high - rules.feed.spread.low)))

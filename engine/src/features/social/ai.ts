@@ -1,12 +1,14 @@
-// L6 功能 social 的 AI 接縫（M5-ai-media；dev/adr/0020 第十一節；MEDIA 13.1、13.2 節；AI_TASKS 3.22、4.5 節）。兩個文字槽，只換字，不改任何數字：
+// L6 功能 social 的 AI 接縫（M5-ai-media；dev/adr/0020 第十一節；MEDIA 13.1、13.2 節；AI_TASKS 3.22、4.5 節）。兩個文字槽（只換字，不改任何數字）與一個判讀：
 //   post_text  social.post 的報告帶代辦（ref 是這一篇的 id）：正文 80 字以內、留言 1～5 句（每句 30 字以內）。留言實際收幾句由引擎照愛心的多寡定
 //              （每 50 個愛心一句，最多 5 句；不到 50 個就一句都不收），AI 多給的句子丟掉。來源是成人的內容走成人路由。
 //   feed_text  動態牆是純函式、不存狀態，所以這一槽寫進一個小的快取 state.ext.social.feed_text（貼文 id → 字，最多 100 筆）；feedView 有快取就用、沒有用模板。
 //              沒有報告可以帶代辦：由介面在打開動態牆時對 feedFillRefs(…) 呼叫 Game.fillTexts('feed_text', refs)。報告帶 adult 的貼文只留固定的一句，不重寫。
+//   判讀  post_take 發文的後果（M7-post-social；take.ts）：AI 對每個被提到的人與勢力挑一個數字（清單由規則表算）；AI 關著照素材種類查表。判讀只在介面發文前問，不改任何東西。
 // 寫回去用一次 ext 變更整份換 state.ext.social（apply 是純函式：先讀出新的複本再改）。
 
 import type { Change, GameState, Kernel } from '../../core'
 import { feedView } from './feed'
+import { installTake } from './take'
 import { FEED_TEXT_KEEP, EXT, OWNER, REMARK_MAX, readSocial, remarkCount, socialValue } from './model'
 import type { FeedSource } from './model'
 
@@ -31,6 +33,8 @@ export function feedFillRefs(k: Kernel, state: GameState): string[] {
 }
 
 export function installAi(k: Kernel): void {
+  installTake(k)
+
   k.texts.define({
     id: POST_SLOT, owner: OWNER, name: '貼文', describe: '替玩家剛發的一篇社群貼文寫正文，和幾句網友的留言（留言只是氣氛：不要引用貼文沒有的資訊）。',
     limits: { text: { max: POST_TEXT_MAX }, comments: { max: REMARK_LINE_MAX, lines: [1, REMARK_MAX] } },
