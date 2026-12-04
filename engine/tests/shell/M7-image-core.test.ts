@@ -631,6 +631,23 @@ describe('版本', () => {
     expect(planStorage(metas, 400)).toEqual({ remove: [], bytes: 400, over: false })
   })
 
+  it('上傳也照總量上限修剪；刪完還超過就 storageOver', async () => {
+    const MB = 1024 * 1024
+    const g = setup({ settings: { storageMB: 50 } })
+    const up = (key: string, bytes: number) => g.img.upload(key, {}, { w: 1, h: 1, mime: 'image/png', bytes })
+    const key = g.img.portraitKey(PC)
+    await up(key, 30 * MB)
+    await up(key, 10 * MB)
+    await up(key, 15 * MB)
+    expect((await g.store.list('')).map((m) => m.bytes)).toEqual([30 * MB, 15 * MB])
+    expect(g.img.storageOver).toBe(false)
+    await up(g.img.portraitKey({ kind: 'npc', id: 'npc_b' }), 30 * MB)
+    const left = await g.store.list('')
+    expect(left.map((m) => m.bytes)).toEqual([30 * MB, 30 * MB])
+    expect(left.every((m) => m.current && m.from === 'upload')).toBe(true)
+    expect(g.img.storageOver).toBe(true)
+  })
+
   it('微調：用那一版做圖生圖，記 parent 與 tweak', async () => {
     const g = setup()
     g.img.portrait(PC)
@@ -709,6 +726,9 @@ describe('不改遊戲狀態', () => {
     await g.img.preview({ kind: 'scenes', report: r.id, count: 2 })
     await g.img.stale(key)
     await g.img.idle()
+    const up = await g.img.upload(key, {}, { w: 1, h: 1, mime: 'image/png', bytes: 1 })
+    expect(await g.img.setCurrent(key, up)).toBe(true)
+    expect(await g.img.removeVersion(key, up)).toBe(true)
     expect(g.game.state).toEqual(before)
     expect(g.img.jobs().filter((j) => j.status === 'failed')).toEqual([])
     expect(DEFAULT_IMAGE_SETTINGS).toMatchObject({ auto: { portrait: false, scenes: 'off', count: 1 }, review: false, maxVersions: 8, concurrency: 2 })

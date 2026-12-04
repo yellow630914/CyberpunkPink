@@ -827,3 +827,71 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
   - `place` 與 `extra.tags` 寫 `lenient`：載入只查外形，地點的種類與 id 在 `ready` 查；`extra.tags` 只查是字串的陣列。
 
 **量測。** 151 種裡有欄位表的 3 種、PENDING 148 種。兩個測試檔合計約 0.3 秒（不含載入 kernel）。
+
+## 實作補記：M7-image-core
+
+**做了什麼。**
+- 核心：掛點 `image.subject`（`core/state/hooks.ts`，只加這一個）與型別 `ImageSubjectRef`、`ImageSubjectFact`、`ImageSubjectPart`（`core/types/image.ts`）。
+- 外殼 `shell/image/`：
+  - `types.ts`：服務、能力表、請求、結果、存放、版本的 meta。
+  - `settings.ts`：生圖設定與來源的整理。
+  - `prompts.ts`：提示詞組、H5 與 H16、規則的組裝。
+  - `subject.ts`：問人物、合併、年齡、指紋。
+  - `report.ts`：段落、名單、戳記、評級上限。
+  - `compose.ts`：組請求與夾值。
+  - `tasks.ts`：`image_prompt` 與 `storyboard`，含檢查與退路。
+  - `hub.ts`：路由。
+  - `versions.ts`：鍵、版本、修剪、記憶體的存放。
+  - `queue.ts`：佇列。
+  - `fake.ts`：假的生圖服務。
+  - `images.ts`：`Game.images`。
+- `Game` 接上：
+  - `GameOptions` 多 `imageProviders`、`imageStore`、`imageSources`、`imageSettings`、`imagePrompts` 五個選項。
+  - 每個 kernel 登錄兩個任務。
+  - `notify` 之後跑 `images.observe`，做對帳與自動觸發。
+  - 多一個 `setImageSources`。
+
+**H5 放在哪。**
+- `imageSystem(task, prompts)` 依序接 `role`、`framework`、`hard.H16`、`execution` 四段。最後一段一定是引擎常數 `IMAGE_H5_RULE`「所有人物都是成年人，寫成年的體型。」，它不在任何段落 id 底下。
+- 提示詞組的 `rules` 只能蓋 `role`、`framework`、`execution` 三段。`hard.*` 與不認得的 id 由 `sanitizeImagePrompts` 丟掉。
+- 第 20 張（硬規則）做的時候：
+  - 把 `hard.H16` 與 H5 接進引擎的硬規則組裝。
+  - H16 變成玩家可關的開關。
+  - H5 照舊沒有開關，而且照舊接在最後。
+
+**年齡與標籤。**
+- 裁決說「照人物資料固定接上年齡段與成年體型的標籤」。可是使用者的硬性要求是預設不寫年齡類的詞。
+- 做法：
+  - 機制做好了：提示詞組的 `tags.age` 是 `[{ min, tags }]`（`min` 小於 18 的丟掉），`tags.body` 是成年體型的標籤，組請求時一定接在每個人物的正向裡，不靠預處理。
+  - `DEFAULT_IMAGE_PROMPTS` 的這兩格是空的。
+  - 要填由 M7-image-data（或玩家的提示詞組）決定。
+  - 預設的負面提示詞只有畫質類。
+- 沒有送出前的詞表檢查。預處理回的正向照原樣進請求，引擎只修頭尾空白、用 `, ` 或換行接。
+
+**暫定的讀法（之後可以改）。**
+- 局的鍵（run）是 `String(state.rng.seed)`。`GameState` 沒有局的 id，同一個種子開的兩局會共用圖。建議之後在 `GameState` 加一個開局時產生的 id，`runOf` 改讀它。
+- 第一人稱（POV）是 `illustrate` 的選項。`Report` 沒有記鏡頭。
+- 一般路由沒設時，用第一個能用的來源（照 `sources` 的順序）。
+- 分鏡的張數不超過段落數。`after` 重複的不收，因為鍵 `#<n>` 用 `after`。
+- 退路的正向不含畫風，畫風在組請求時接在最前面。工單寫「接上畫風」，結果相同，只是接的地方不同。
+
+**比工單多的。**
+- 介面：
+  - `ImageStore.setMeta?`，可以不實作，沒有時用 get 再 put。
+  - 版本的 `mime`。
+  - render 的 `load(ref)`：讀底圖、遮罩、參考圖。
+  - render 的 `progress`。
+- `Game.images` 的方法：
+  - `upload`：上傳一張當一版。
+  - `attach`：遮罩與參考圖的附件，鍵 `<run>:x:<毫秒>`。
+  - `redraw`：用新種子重畫。
+- 設定與佇列：
+  - 生圖設定多 `storageMB`（預設 500）。
+  - 佇列的 `kick`。
+  - 沒有注入存放時用 `MemoryImageStore`。
+- 動到 `shell/ai/` 兩處：
+  - `ADULT_SOURCE_KEY` 加 `image_prompt`、`storyboard`，兩個都對到 `image_adult`。
+  - 假的文字服務 `goodReply` 加兩個任務的回答。
+- 假的生圖服務可以用來源的 `options.caps` 逐個來源蓋能力表。
+
+**量測。** `tests/shell/M7-image-core.test.ts` 35 條，約 2.7 秒，大多是載入時間。

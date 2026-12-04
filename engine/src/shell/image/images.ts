@@ -282,6 +282,7 @@ export class GameImages {
         bytes: info.bytes, w: info.w, h: info.h, mime: info.mime, ...(info.note ? { note: info.note } : {}),
       },
     })
+    this.queue.storageOver = saved.over
     return saved.meta.version
   }
 

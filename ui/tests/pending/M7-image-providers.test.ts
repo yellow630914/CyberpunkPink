@@ -18,6 +18,8 @@
 // - NovelAI 的回應是 ZIP（裡面一張 PNG；不壓縮或 deflate 都要讀得懂）；也可能直接回 PNG。這裡給不壓縮的 ZIP。
 // - render 的 load(ref) 讀底圖與遮罩：回 { data: Blob }。送 NovelAI 的 image、mask 是 base64（不含 data: 前綴）。
 // - OpenAI 圖片用 /images/generations（JSON）與 /images/edits（multipart）；不送負面提示詞與種子（能力表說不支援，引擎已經拿掉）。
+//   照 ADR 0024 D11 用已經有的 `openai` SDK 也可以：把注入的 fetch 傳給 SDK 的 `fetch` 選項；SDK 的 maxRetries 要設 0（重試由引擎的佇列做，
+//   這裡每一種錯誤都只准打一次）。
 // - 錯誤照 ui/src/ai/providers/errors.ts 的同一張表分類（401/402/403 auth、429 rate_limit 帶 retryAfterMs、408 timeout、其他 4xx bad_request、5xx overloaded、連不到 network、中斷 cancel）。
 // 沒寫成測試的（做的人用掛載元件的測試自己補）：設定頁的「生圖來源」與一般／成人路由的選單、stores/engine.ts 的注入、IndexedDB 後端本身（node 沒有 indexedDB；
 // 要測就加 fake-indexeddb 當 devDependency）。
@@ -212,6 +214,7 @@ describe('錯誤的分類（和文字的服務商同一張表）', () => {
         const err = await provider(f.fetch, s).render(req({ params: { w: 1024, h: 1024 } }), { signal: signal(), load }).catch((e) => e)
         expect(err).toBeInstanceOf(AiError)
         expect(err.kind).toBe(kind)
+        expect(f.calls).toHaveLength(1) // 服務自己不重試（重試由引擎的佇列做）
         if (retry !== undefined) expect(err.retryAfterMs).toBe(retry)
         // 金鑰不出現在錯誤裡
         expect(`${err.message} ${err.details.join(' ')}`).not.toContain(s.apiKey!)
@@ -253,21 +256,21 @@ describe('存圖（ImageStore 的實作；上限與修剪由引擎算）', () =>
   it('接在 Game 上：總量超過上限時從最舊、不是目前的開始刪；刪完還超過就 storageOver', async () => {
     const MB = 1024 * 1024
     const store = createImageStore(memoryImageBackend())
-    const factory = fakeImageFactory({ script: [{ bytes: 30 * MB }, { bytes: 10 * MB }, { bytes: 15 * MB }, { bytes: 30 * MB }] })
-    const game = new Game({ imageProviders: { fake: factory }, imageSources: { main: { name: 'main', provider: 'fake' } }, imageStore: store, imageSettings: { storageMB: 50 } })
+    const game = new Game({ imageProviders: { fake: fakeImageFactory() }, imageSources: { main: { name: 'main', provider: 'fake' } }, imageStore: store, imageSettings: { storageMB: 50 } })
     game.newGame({ seed: 7 })
-    const key = 'player:pc'
-    const up = (bytesN: number, t: number) => game.images.upload(`7:p:${key}`, new Blob([PNG]), { w: 1, h: 1, mime: 'image/png', bytes: bytesN, ...(t ? {} : {}) })
-    await up(30 * MB, 1)
-    await up(10 * MB, 2)
-    await up(15 * MB, 3) // 55 MB：刪最舊的不是目前的那一版（10 MB）
-    const left = await store.list('')
+    const up = (key: string, bytesN: number) => game.images.upload(key, new Blob([PNG]), { w: 1, h: 1, mime: 'image/png', bytes: bytesN })
+    await up('7:p:player:pc', 30 * MB)
+    await up('7:p:player:pc', 10 * MB)
+    await up('7:p:player:pc', 15 * MB) // 55 MB：刪最舊的、不是目前的那一版（10 MB）
+    let left = await store.list('')
     expect(left.map((m) => m.bytes)).toEqual([30 * MB, 15 * MB])
     expect(left[0]!.current).toBe(true)
-    await game.images.upload('7:p:npc:npc_b', new Blob([PNG]), { w: 1, h: 1, mime: 'image/png', bytes: 30 * MB })
-    // 75 MB：能刪的只有 15 MB 的那一版，刪完 60 MB 還超過
-    expect((await store.list('')).map((m) => m.bytes)).toEqual([30 * MB, 30 * MB])
-    void factory
+    expect(game.images.storageOver).toBe(false)
+    await up('7:p:npc:npc_b', 30 * MB) // 75 MB：能刪的只有 15 MB 的那一版，刪完 60 MB 還超過
+    left = await store.list('')
+    expect(left.map((m) => m.bytes)).toEqual([30 * MB, 30 * MB])
+    expect(left.every((m) => m.current)).toBe(true)
+    expect(game.images.storageOver).toBe(true)
   })
 })
 
@@ -277,23 +280,24 @@ describe('佇列快照與生圖設定的存取（瀏覽器的 storage；不含�
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k), m }
   }
 
-  it('佇列快照：存進 IMAGE_QUEUE_KEY、讀回來交給 Game.images.restore：沒做完的全部暫停', async () => {
+  it('佇列快照：存進 IMAGE_QUEUE_KEY（不含金鑰）；讀回來交給 Game.images.restore：沒做完的全部暫停、不自動續跑', async () => {
     const s = storage()
     const factory = fakeImageFactory({ script: [{ hang: true }] })
     const opts = { imageProviders: { fake: factory }, imageSources: { main: { name: 'main', provider: 'fake' as const, apiKey: 'image-secret' } } }
     const game = new Game(opts)
     game.newGame({ seed: 7 })
-    game.images.portrait({ kind: 'player', id: 'pc' }) // 沒有人回答：直接失敗
+    game.images.studio('7:p:player:pc', { positive: 'x', params: { w: 832, h: 1216 }, adult: false }) // 服務不回：一直在生成中
     saveImageQueue(s, game.images.snapshot())
     const raw = s.m.get(IMAGE_QUEUE_KEY)!
     expect(raw).toBeTruthy()
     expect(raw).not.toContain('image-secret')
-    const again = new Game(opts)
+    const again = new Game({ ...opts, imageProviders: { fake: fakeImageFactory() } })
     again.newGame({ seed: 7 })
-    expect(again.images.restore(loadImageQueue(s))).toEqual({ dropped: 0, paused: 0 })
-    expect(again.images.jobs()).toHaveLength(1)
+    expect(again.images.restore(loadImageQueue(s))).toEqual({ dropped: 0, paused: 1 })
+    expect(again.images.jobs().map((j) => j.status)).toEqual(['paused'])
     s.m.set(IMAGE_QUEUE_KEY, '{壞掉的')
     expect(loadImageQueue(s)).toBeNull()
+    expect(loadImageQueue(storage())).toBeNull()
   })
 
   it('生圖來源：和文字的來源分開存；讀回來照 sanitizeImageSources', () => {
