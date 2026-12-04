@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import type { CityDistrictView } from '../lib/worldView'
 import Hint from './Hint.vue'
+import DistrictStateTags from './DistrictStateTags.vue'
 
 /**
  * 城市地圖（UI.md 3.13 節）：底圖是 docs/art/city-map.svg，每個區一個熱點；點區看街區，點街區選它（go 事件）。
@@ -28,6 +29,8 @@ const base = import.meta.env.BASE_URL
       <div class="dh">
         <b>{{ pickedDistrict.name }}</b>
         <span v-if="pickedDistrict.price !== null" class="tag">物價 ×{{ pickedDistrict.price }}</span>
+        <!-- 這一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 cityStateView） -->
+        <DistrictStateTags :rows="pickedDistrict.states" />
         <Hint v-if="pickedDistrict.security || pickedDistrict.style" title="治安與風格">{{ pickedDistrict.security }}<template v-if="pickedDistrict.style">。主場風格：{{ pickedDistrict.style }}</template>。</Hint>
       </div>
       <div class="chips">

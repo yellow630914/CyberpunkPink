@@ -22,7 +22,7 @@ const props = defineProps<{ entryId: number; stacked?: boolean; block?: string }
 const e = useEngine()
 const ui = useUi()
 const w = computed(() => e.world.view())
-const districts = computed(() => cityMapView(e.world.graph(), (kind, id) => e.world.entry<Record<string, unknown>>(kind, id)))
+const districts = computed(() => cityMapView(e.world.graph(), (kind, id) => e.world.entry<Record<string, unknown>>(kind, id), e.world.cityStates()))
 const target = ref<{ district: string; block: string } | null>(null)
 function pick(d: string, block: string) { target.value = { district: d, block } }
 const preset = districts.value.find(d => d.blocks.some(b => b.id === props.block))

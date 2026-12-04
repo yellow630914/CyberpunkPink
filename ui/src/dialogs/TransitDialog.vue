@@ -17,6 +17,8 @@ const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 const view = computed(() => e.transit.view())
+/** 這一站現在的區域狀態加給掃橋的強度（引擎的 districtMods；總強度夾 0～3 是上車時引擎算的） */
+const extra = computed(() => e.transit.stationScan())
 const station = computed(() => view.value.station)
 const lineId = ref<string | null>(null)
 const dir = ref<1 | -1 | null>(null)
@@ -58,6 +60,10 @@ async function board(andRide: boolean) {
       <section v-if="line" class="panel cut pad">
         <p class="h">{{ line.name }}<small class="kind">{{ KIND_NAME[line.kind] }}</small><Hint>每站 {{ line.minutes_per_stop }} 分鐘，等車 {{ line.wait[0] }}～{{ line.wait[1] }} 分鐘。起跳 C${{ line.fare.base }}，每站 C${{ line.fare.per_stop }}。收：{{ line.pay.map(p => PAY_NAME[p]).join('、') }}。<template v-if="line.scan > 0">進站要過掃描（強度 {{ line.scan }}）。</template></Hint></p>
         <p v-if="line.reason" class="why">{{ line.reason }}</p>
+        <!-- 區域狀態加掃（DOWNTIME 6.2 節：臨檢 +1、戒嚴 +2、鬆懈 −1）；數字是引擎的，線本身的 scan 另外在上面的提示裡 -->
+        <p v-if="extra.scan !== 0 || extra.sinkCheck !== null" class="tag warn scanx" data-station-scan>
+          <template v-if="extra.scan !== 0">這站{{ extra.scan > 0 ? '加掃' : '減掃' }} {{ extra.scan > 0 ? '+' : '' }}{{ extra.scan }}（區域狀態）</template><template v-if="extra.sinkCheck !== null">{{ extra.scan !== 0 ? '・' : '' }}鎮溺隊清查</template>
+        </p>
         <div v-if="line.directions.length > 1" class="filters" role="group" aria-label="方向"><button v-for="d in line.directions" :key="d.dir" type="button" :class="{ on: d.dir === direction?.dir }" @click="dir = d.dir">往{{ d.toward ?? '下一站' }}</button></div>
         <p v-else-if="direction?.reason" class="why">{{ direction.reason }}</p>
         <ol v-if="direction" class="route">
@@ -78,6 +84,7 @@ async function board(andRide: boolean) {
 </template>
 
 <style scoped>
+.scanx { display: inline-block; margin: 0 0 var(--space-3); }
 .kind { margin-left: var(--space-3); color: var(--ink-3); font-size: var(--fs-fine); font-weight: 700; }
 .why { color: var(--warn); font-size: var(--fs-sm); font-weight: 700; margin: 0 0 var(--space-3); }
 .route { list-style: none; padding: 0; margin: 0 0 var(--space-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--space-3); }

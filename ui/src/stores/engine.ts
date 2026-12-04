@@ -79,7 +79,9 @@ import type { DiveOptions, DiveView } from '@engine/src/features/dive'
 import { brackets as mazeBrackets, enter as mazeEnter, mazeView, useMaze } from '@engine/src/features/maze'
 import type { BracketRow, MazeView } from '@engine/src/features/maze'
 import type { NetrunView } from '@engine/src/features/netrun'
-import { arrive as worldArrive, cityGraph, worldView } from '@engine/src/features/world'
+import { arrive as worldArrive, cityGraph, forceBridge, payBridge, worldView } from '@engine/src/features/world'
+import { cityStateView, districtMods, districtStateView } from '@engine/src'
+import type { DistrictStateViewData } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import { advance as transitAdvance, advanceBlock as transitAdvanceBlock, alight as transitAlight, board as transitBoard, boardBlock as transitBoardBlock, taxi as transitTaxi, taxiArrival as transitTaxiArrival, transitView, wait as transitWait } from '@engine/src/features/transit'
 import type { BoardInput, TransitView } from '@engine/src/features/transit'
@@ -1385,6 +1387,28 @@ export const useEngine = defineStore('engine', () => {
       if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
       return commitDrafts(() => worldArrive(game.k, game.state, exit.to, exit.arrive))
     },
+    /** 一區現在的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView）；沒寫區是現在這一區。剩多久的字是引擎寫好的 */
+    districtStates: (district?: string): DistrictStateViewData => { void state.value; return districtStateView(game.k, game.state, district) },
+    /** 每一區現在的區域狀態（城市地圖用；引擎的 cityStateView） */
+    cityStates: (): DistrictStateViewData[] => { void state.value; return cityStateView(game.k, game.state) },
+    /** 腳下的出口（worldView 的 exits 裡位置等於站的這一格的那一個）；不在出口上是 undefined */
+    exitUnderfoot() {
+      const view = worldView(game.k, game.state)
+      const at = game.gridView()?.at
+      return at ? view.exits.find(x => x.at !== null && x.at[0] === at[0] && x.at[1] === at[1]) : undefined
+    },
+    /** 封住的橋：站在出口上付錢過（引擎的 payBridge；價與帳戶或現金、擋下的原因都是引擎的，DOWNTIME 6.2 節） */
+    pay(how: 'cash' | 'cred'): Promise<ActOutcome> {
+      const exit = world.exitUnderfoot()
+      if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
+      return commitDrafts(() => payBridge(game.k, game.state, exit.marker, how))
+    },
+    /** 封住的橋：硬闖（引擎的 forceBridge；威嚇或交涉，DC 與結果是引擎的） */
+    force(skill: 'intimidate' | 'negotiate'): Promise<ActOutcome> {
+      const exit = world.exitUnderfoot()
+      if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
+      return commitDrafts(() => forceBridge(game.k, game.state, exit.marker, skill))
+    },
     /** 「走過去」：走到那一格旁邊要走到哪一格、幾步（引擎的 approachOf；已經相鄰是 0 步，走不到或不在格子圖上是 null）。附近的人自己帶 approach，這裡給別的畫面問一格用 */
     approach: (at: [number, number]): { to: [number, number]; steps: number } | null => { void state.value; return approachOf(game.k, game.state, at) },
     /** 走：一個方向（一格）或一個目的地（照最短路走，遇到事情就停）。被擋下回傳引擎的原因。 */
@@ -1605,6 +1629,13 @@ export const useEngine = defineStore('engine', () => {
 
   const transit = {
     view: (): TransitView => { void state.value; return transitView(game.k, game.state) },
+    /** 這一站（現在這塊街區）的區域狀態加給掃橋的強度（臨檢 +1、戒嚴 +2、鬆懈 −1；引擎的 districtMods）與鎮溺隊清查的門檻；線本身的 scan 另外在線上。總強度夾 0～3 是引擎上車時算的 */
+    stationScan: (): { scan: number; sinkCheck: number | null } => {
+      void state.value
+      const v = worldView(game.k, game.state)
+      const m = districtMods(game.k, game.state, { ...(v.district ? { district: v.district.id } : {}), ...(v.block ? { block: v.block.id } : {}) })
+      return { scan: m.scan, sinkCheck: m.sink_check }
+    },
     /** 上車的原因（可以上車回傳 null） */
     boardBlock: (input: BoardInput): string | null => { void state.value; return game.blockOf('commit:transit.board') ?? transitBoardBlock(game.k, game.state, input) },
     board: (input: BoardInput) => commitDrafts(() => transitBoard(game.k, game.state, input)),

@@ -1,4 +1,4 @@
-import type { GridView } from '@engine/src'
+import type { DistrictStateRow, DistrictStateViewData, GridView } from '@engine/src'
 import type { CityGraph, WorldView } from '@engine/src/features/world'
 import type { RideView, TransitView } from '@engine/src/features/transit'
 
@@ -40,6 +40,8 @@ export function cellInfo(x: number, y: number, grid: GridView, world: WorldView,
   }
   if (kind === 'entry') {
     const e = world.exits.find(at)
+    // 封住的橋（DOWNTIME 6.2 節）：畫成「×」，原因是引擎的 closed.reason
+    if (e?.closed) return { kind: 'exit', mark: '×', title: e.closed.reason }
     if (e) return { kind: 'exit', mark: '→', title: `往${e.toName}` }
   }
   return { kind: KIND_STYLE[kind] ?? 'street' }
@@ -67,15 +69,26 @@ export interface HereItem { id: string; name: string; reason: string | null; aut
 
 /** 站著的這一格能做的事：引擎一項一項給的（設施的、各功能的），灰掉的帶引擎的原因。 */
 export function hereItems(grid: GridView | null): HereItem[] {
-  return (grid?.here.uses ?? []).map(u => ({ id: u.id, name: u.name, reason: u.block, ...(u.auto === true ? { auto: true as const } : {}) }))
+  return (grid?.here.uses ?? []).flatMap((u): HereItem[] => {
+    const auto = u.auto === true ? { auto: true as const } : {}
+    // 封住的橋（DOWNTIME 6.2 節）：引擎一項的付錢過、硬闖，畫面拆成要選的兩項；名字、原因照引擎那一項
+    const split = BRIDGE_SPLIT[u.id]
+    return split ? split.map(([suffix, label]) => ({ id: `${u.id}:${suffix}`, name: `${u.name}・${label}`, reason: u.block, ...auto })) : [{ id: u.id, name: u.name, reason: u.block, ...auto }]
+  })
+}
+
+/** 封橋的兩個入口各拆成兩項（world.pay → 現金／帳戶；world.force → 威嚇／交涉）；後綴是 e.world.pay／force 的參數 */
+const BRIDGE_SPLIT: Record<string, Array<[string, string]>> = {
+  'world.pay': [['cash', '現金'], ['cred', '帳戶']],
+  'world.force': [['intimidate', '威嚇'], ['negotiate', '交涉']],
 }
 
 // ---- 城市地圖 ----
 
-export interface CityDistrictView { id: string; name: string; grade: number; x: number; y: number; price: number | null; security: string; style: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }> }
+export interface CityDistrictView { id: string; name: string; grade: number; x: number; y: number; price: number | null; security: string; style: string; blocks: Array<{ id: string; name: string; kind: 'block' | 'bridge' }>; states: DistrictStateRow[] }
 
 /** 區與街區怎麼連（cityGraph）加上區的資料（地圖位置 map_x／map_y、物價、治安 security 與風格 style：district 內容的欄位，沒寫就空著）。 */
-export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) => Record<string, unknown> | undefined): CityDistrictView[] {
+export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) => Record<string, unknown> | undefined, states: DistrictStateViewData[] = []): CityDistrictView[] {
   return graph.districts.map(d => {
     const e = entry('district', d.id) ?? {}
     const num = (v: unknown, dflt: number) => (typeof v === 'number' && Number.isFinite(v) ? v : dflt)
@@ -83,6 +96,8 @@ export function cityMapView(graph: CityGraph, entry: (kind: string, id: string) 
       id: d.id, name: d.name, grade: d.grade, x: num(e.map_x, 800), y: num(e.map_y, 500), price: typeof e.price_mult === 'number' ? e.price_mult : null,
       security: typeof e.security === 'string' ? e.security : '', style: typeof e.style === 'string' ? e.style : '',
       blocks: d.blocks.flatMap(id => graph.blocks.filter(b => b.id === id).map(b => ({ id: b.id, name: b.name, kind: b.kind }))),
+      // 這一區現在的區域狀態（DOWNTIME 6.3 節）：引擎的 cityStateView 同一區那一份的列
+      states: states.find(s => s.district === d.id)?.rows ?? [],
     }
   })
 }

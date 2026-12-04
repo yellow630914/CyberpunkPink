@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
+import DistrictStateTags from '../components/DistrictStateTags.vue'
 import ItemSlot from '../components/ItemSlot.vue'
 import GradeBadge from '../components/GradeBadge.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -98,10 +99,12 @@ const METHOD_TEXT = (m: string): string => view.value?.bargain.options.find((o) 
       <section class="panel cut pad">
         <div v-if="lock" class="blocking" data-lock>{{ lock }}</div>
         <div v-else-if="view.closed" class="blocking" data-closed>{{ view.closed }}</div>
-        <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length" class="meta">
+        <div v-if="discountPct > 0 || view.markup !== 1 || view.market.length || view.districtStates.length" class="meta">
           <span v-if="discountPct > 0" class="tag">折扣 {{ discountPct }}%<Hint>後台勢力的好感與店主的親密度折的（上限在引擎）。</Hint></span>
           <span v-if="view.markup !== 1" class="tag warn">敵對值加價 ×{{ view.markup }}</span>
           <span v-for="m in view.market" :key="m.category" class="tag" :class="{ warn: m.mult > 1 }">{{ m.name }}行情 ×{{ m.mult.toFixed(2) }}</span>
+          <!-- 店所在那一區的區域狀態（DOWNTIME 6.3 節；引擎的 shopView.districtStates） -->
+          <DistrictStateTags :rows="view.districtStates" />
         </div>
         <Tabs v-model="tab" :tabs="[{ id: 'buy', label: '買' }, { id: 'sell', label: '賣' }]" />
         <div v-if="tab === 'buy'" class="goods" data-shelf>

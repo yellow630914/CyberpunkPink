@@ -10,6 +10,7 @@ import LogView from '../components/LogView.vue'
 import ChainBar from '../components/ChainBar.vue'
 import PartyRow from '../components/PartyRow.vue'
 import Hint from '../components/Hint.vue'
+import DistrictStateTags from '../components/DistrictStateTags.vue'
 import Icon from '../components/Icon.vue'
 import ToolRow from '../components/ToolRow.vue'
 import { useGame } from '../stores/game'
@@ -160,8 +161,15 @@ async function runUse(id: string) {
     // 站在出口上「前往」：引擎的 arrive(出口的 to, 出口的 arrive)；被擋下顯示引擎的原因
     const r = await e.world.go()
     if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
+  } else if (id.startsWith('world.pay:') || id.startsWith('world.force:')) {
+    // 封住的橋（DOWNTIME 6.2 節）：付錢過、硬闖；價錢、DC、過不過都是引擎的。硬闖沒過也是 applied，摘要寫關卡不讓過
+    const [kind, how] = id.split(':') as ['world.pay' | 'world.force', string]
+    const r = kind === 'world.pay' ? await e.world.pay(how as 'cash' | 'cred') : await e.world.force(how as 'intimidate' | 'negotiate')
+    if (r.status === 'refused') ui.toast(r.reason ?? '現在過不去。', 'warn')
+    else ui.toast(lastReport(r)?.outcome.summary ?? '做完了。')
   } else ui.toast('這一項的畫面還沒有接上引擎。')
 }
+const districtRows = computed(() => e.world.districtStates().rows)
 async function rentHere(id: string) {
   const r = await e.home.rent(id)
   ui.toast(r.status === 'applied' ? (lastReport(r)?.outcome.summary ?? '租下了。') : (r.reason ?? '現在租不了。'), r.status === 'applied' ? undefined : 'warn')
@@ -302,6 +310,8 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           <span class="tick" />
           <div class="maphd">
             <p class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
+            <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
+            <DistrictStateTags :rows="districtRows" />
             <span class="grow" />
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
             <Hint title="地圖">街區是 13 × 9 的格子；地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
