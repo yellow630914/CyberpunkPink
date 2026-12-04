@@ -17,10 +17,10 @@ import type { MechUnit } from './own'
 import { STATE_NAME, mechOf, pilotMech, stateFor, upkeepCutBy } from './own'
 import { auxTypes } from './parts'
 
-/** 單位身上己方這一邊自己記的東西（unit.ext.mech_own）：存檔裡的哪一具、啟動時機體的耐久上限（寫回算狀態要用，機體拿下之後 hull 就沒了）。 */
+/** 單位身上己方這一邊自己記的東西（unit.ext.mech_own）：存檔裡的哪一具、啟動時機體的「基礎」耐久上限（不含這一場才有的加值；寫回算狀態要用，機體拿下之後 hull 就沒了；ADR 0022 F2）。 */
 interface OwnExt {
   ref: string
-  max?: number
+  base?: number
 }
 const ownExt = (u: Pick<BattleUnit, 'ext'>): OwnExt | undefined => {
   const o = u.ext.mech_own
@@ -115,10 +115,11 @@ export function installLoadout(k: Kernel): void {
     unit.ext.mech_own = { ref: got.unit.id }
   })
 
-  // 啟動：記下這一具的耐久上限（寫回時算狀態用）
+  // 啟動：記下這一具的基礎耐久上限（寫回時算狀態用；mountMech 把 base 放在 hull.ext）
   k.battle.on('hull.mount', OWNER, ({ unit, hull }) => {
     const o = ownExt(unit)
-    if (o && hull.owner === OWNER) o.max = hull.hp.max
+    const base = hull.ext?.base
+    if (o && hull.owner === OWNER) o.base = typeof base === 'number' ? base : hull.hp.max
   })
 
   // 戰後：啟動過的那幾具寫回耐久、狀態、壞掉的武器；損毀的要重新大修
@@ -131,9 +132,10 @@ export function installLoadout(k: Kernel): void {
       if (!o || !ext?.used || ext.left === undefined) continue
       const m = mechOf(state, o.ref)
       if (!m) continue
-      const left = Math.max(0, ext.left)
-      const max = Math.max(1, o.max ?? left)
-      const st = stateFor(left, max)
+      // 這一場才有的加值先被打掉：寫回的耐久不超過基礎上限，狀態照基礎上限算（ADR 0022 F2）
+      const base = Math.max(1, o.base ?? ext.left)
+      const left = Math.max(0, Math.min(base, ext.left))
+      const st = stateFor(left, base)
       const broken = ext.broke ? [...m.broken, baseId(ext.broke)] : m.broken
       changes.push({ op: 'mech.patch', id: m.id, patch: { durability_now: left, state: st, broken, ...(st === 'wrecked' ? { overhauled: false } : {}) } })
       lines.push(`${frameOf(bk, m.frame)?.name ?? m.frame}剩 ${left} 點，${STATE_NAME[st]}。`)

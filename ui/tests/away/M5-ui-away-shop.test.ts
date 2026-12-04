@@ -99,6 +99,8 @@ async function setup(o: Opts = {}) {
   e.newGame({ seed: 7, testContent: [PACK] })
   e.setAi({ useAi: false })
   expect(e.createCharacter(DRAFT)).toEqual([])
+  // NPC 的日子（nl_poached）會在跨週時把忠誠低的 r_ann 挖走（引擎行為正確，不是這個測試要看的）：把「幾天擲一次」關掉（0）
+  expect((await e.people.setLifeSettings({ npcLifeEvery: 0 })).status).toBe('applied')
   e.ledger([{ op: 'cred', delta: 200000 - e.money.cred }, { op: 'cash', delta: 5000 - e.money.cash }])
   expect((await e.home.rent('r_up')).status).toBe('applied')
   if (o.level3) {

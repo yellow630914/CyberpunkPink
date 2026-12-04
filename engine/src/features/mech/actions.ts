@@ -51,9 +51,12 @@ export function mountMech(run: BattleRun, u: BattleUnit): void {
   const frame = ready ? frameOf(run.k, ready.frame) : undefined
   if (!ready || !frame) throw new Error(`${u.name} 沒有可以啟動的機甲`)
   const rules = mechRules(run.k)
-  // 機體耐久（W83）：骨架耐久 ＋ 負的上限修正 ＋ 衍生數值 mech_hull_bonus；沒寫 durability_now 就是滿
-  const max = Math.max(1, frame.durability + (ready.max_cut ?? 0) + statOf(run, u, 'mech_hull_bonus'))
-  const now = Math.max(1, Math.min(max, ready.durability_now ?? max))
+  // 機體耐久（W83、ADR 0022 F2）：base ＝ 骨架耐久 ＋ 負的上限修正 ＋ 永久的加值 mech_hull_bonus（＝車庫的 hullMax）；
+  // battle ＝ 只在這一場有效的加值 mech_hull_battle（機師「整備」的預備）。上限 ＝ base ＋ battle，現在 ＝ min(base, 存檔的耐久) ＋ battle（多出來的點數同時加在現在與上限上）
+  const base = Math.max(1, frame.durability + (ready.max_cut ?? 0) + statOf(run, u, 'mech_hull_bonus'))
+  const battle = statOf(run, u, 'mech_hull_battle')
+  const max = Math.max(1, base + battle)
+  const now = Math.max(1, Math.min(max, Math.min(base, ready.durability_now ?? base) + battle))
   const heavy = now * 2 < max
   const turns = Math.max(1, durationOf(frame.duration, ready.sync) + statOf(run, u, 'mech_turns_bonus') + (heavy ? rules.heavy_turns : 0))
   const armor = Math.max(0, Math.min(frame.armor_bonus, rules.armor_cap - u.armor))
@@ -72,7 +75,7 @@ export function mountMech(run: BattleRun, u: BattleUnit): void {
   run.mountHull(u, {
     id: frame.id, name: frame.name, hp: { now, max }, armor, backlash: backlashOf(run, u, frame, 'standard', false), ap: frame.ap_bonus, turns,
     tags: ['machine', 'hull'], links: 2, owner: OWNER, weapons: weapons.length ? weapons : [fistWeapon(rules, u)],
-    ext: { gear: 'standard', grade: ready.grade, frame: frame.id, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
+    ext: { gear: 'standard', grade: ready.grade, frame: frame.id, base, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
   })
   ext.used = true
 }
