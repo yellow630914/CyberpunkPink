@@ -9,7 +9,7 @@ import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
-import { DEMO_PACK_ID } from '../data/demo'
+import { DEMO_PACK_ID, demoPack } from '../data/demo'
 import type { PackStorage, StoredPack } from '../lib/packStore'
 import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
 
@@ -33,6 +33,9 @@ export interface PackRowInfo { id: string; name: string; version: number; entrie
 const countOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) + Object.values(p.remove ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
 const rowOf = (s: StoredPack): PackRowInfo => ({ id: s.id, name: s.pack.name, version: s.pack.version, entries: countOf(s.pack), savedAt: s.savedAt })
 
+/** 編輯器的內建世界：規則包、基本世界，再加遊戲實際疊在核心包後面的介面示意包（同一份，ui/src/data/demo）；清單上示意包的筆是「內建」，玩家的包只能覆寫 */
+const BUILTIN: WorldPack[] = [RULES_PACK, BASE_PACK, demoPack() as unknown as WorldPack]
+
 export const useEditor = defineStore('editor', () => {
   let storage: PackStorage = defaultStorage()
   const tables: Readonly<Record<string, FieldTable>> = FIELD_TABLES
@@ -46,7 +49,7 @@ export const useEditor = defineStore('editor', () => {
   const storageKind = ref<PackStorage['kind']>(storage.kind)
   const loadedOnce = ref(false)
   let writing: Promise<void> = Promise.resolve()
-  const ctx = computed<WorldContext>(() => ({ tables, features, builtin: [RULES_PACK, BASE_PACK], packs: [pack.value] }))
+  const ctx = computed<WorldContext>(() => ({ tables, features, builtin: BUILTIN, packs: [pack.value] }))
   const view = computed<WorldView>(() => buildView(ctx.value))
   /** 整組世界檢查（試載入）。內建的包假設沒錯；欄位表與年齡只查玩家的包 */
   const check = computed<WorldCheck>(() => checkWorld(ctx.value, { schema: [packId.value] }))

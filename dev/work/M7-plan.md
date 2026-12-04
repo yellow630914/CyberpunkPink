@@ -698,3 +698,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 15 M7-schema-rules 派出（cpp-data，剩下 70 種）。
 - 18 M7-ui-editor-io 回報：packStore（IndexedDB）、PackIoPanel、開新局世界頁＋WorldReport、PackReportDialog、imageDefaults 與 run 接上；183 條綠。問題：離開世界頁就對進行中的局 setPacks；編輯器內建是 rules＋base、遊戲是 core＋demo_world（engine/data 沒有街區，基本世界要等內容匯入才完整）→ M7-ui-editor-io-fix。待引擎：不建 Game 的 `previewWorld`、`blankOf` 匯出、效果與條件種類清單（之後一張架構師小工單）。
 - UI 預覽發布 v27。
+- M7-ui-editor-io-fix 回報：只有按開始才 applyPacks；編輯器內建加示意包。限制：start 被建角擋下時 packs 已套用（要引擎 newGame 自己接 packs）→ 併進架構師小工單。紅 1：M7-ui-editor「可以清成空」，疑為 schema-rules 改 engine/data/schemas 中，等它回來重跑。

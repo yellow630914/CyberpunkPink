@@ -2,7 +2,8 @@
 // 開新局選包之後的載入報告、局 id（run）帶進引擎、imageDefaults 有接。規則（包讀不讀得進來、哪一筆被剔除、為什麼）全是引擎的；
 // 這裡確認介面照引擎的結果排版、呼叫對的函式。IndexedDB 本身在瀏覽器裡由 Playwright 走過一遍（測試環境沒有 IndexedDB，用記憶體版）。
 
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { createPinia, setActivePinia } from 'pinia'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
@@ -15,7 +16,13 @@ import { moveId, saveNotes, excludedTotal } from '../../src/lib/packView'
 import { makeRunId } from '../../src/lib/runId'
 import { useSaves } from '../../src/stores/saves'
 import { useUi } from '../../src/stores/ui'
+import NewGameScreen from '../../src/screens/NewGameScreen.vue'
+import { mountHeadless } from '../helpers/headlessMount'
+import { DEMO_PACK_ID, demoPack } from '../../src/data/demo'
 import WorldReport from '../../src/components/WorldReport.vue'
+
+vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
+const mkRouter = () => createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: { render: () => null } }] })
 
 const mem = new Map<string, string>()
 const fakeStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => { mem.set(k, v) }, removeItem: (k: string) => { mem.delete(k) } }
@@ -331,5 +338,65 @@ describe('局 id 與 imageDefaults', () => {
     const d = e.imageDefaults()
     expect(d.style).toBeTruthy()
     expect(d.sizes).toEqual((IMAGE_DEFAULTS as { sizes: unknown }).sizes)
+  })
+})
+
+describe('M7-ui-editor-io-fix', () => {
+  it('開新局的「世界」頁：進出與選包只更新預覽，進行中的那一局不重建', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    e.newGame({ seed: 5 })
+    const before = e.report
+    const stateBefore = JSON.stringify(e.state)
+    const m = mountHeadless(NewGameScreen, {}, [pinia, mkRouter()])
+    const s = m.setup()
+    // 選包、離開世界頁（往下一步再回來）：以前這裡會對進行中的局 setPacks
+    expect(s.step).toBe('world')
+    s.bag = new Map([['p1', pack('p1')]])
+    s.toggle('p1')
+    expect(s.preview.report.packs.some((r: { id: string }) => r.id === 'p1')).toBe(true)
+    s.next(); s.go(0)
+    expect(m.errors).toEqual([])
+    expect(e.report).toBe(before)
+    expect(JSON.stringify(e.state)).toBe(stateBefore)
+    // previewPacks 另外建引擎，也不動這一局
+    expect(e.previewPacks([pack('p1')]).report!.packs.some(r => r.id === 'p1')).toBe(true)
+    expect(e.report).toBe(before)
+    expect(e.report.packs.some(r => r.id === 'p1')).toBe(false)
+    m.unmount()
+  })
+  it('只有按開始（applyPacks）才套用選的包', async () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const e = useEngine()
+    const ed2 = useEditor()
+    ed2.useStorage(memoryStorage())
+    await ed2.storedPacks()
+    const m = mountHeadless(NewGameScreen, {}, [pinia, mkRouter()])
+    const s = m.setup()
+    const before = e.report
+    s.bag = new Map([['p1', pack('p1')]])
+    s.toggle('p1')
+    s.next(); s.go(0)
+    expect(e.report).toBe(before)
+    expect(s.applyPacks()).toBe(true)
+    expect(e.report.packs.some(r => r.id === 'p1')).toBe(true)
+    m.unmount()
+  })
+  it('編輯器的內建世界含示意包：清單看得到示意包的街區、標成內建，並且是保留的 id', () => {
+    const demo = demoPack()
+    const blockId = (demo.content!.block as Array<{ id: string }>)[0]!.id
+    expect(ed.ctx.builtin.map(p => p.id)).toContain(DEMO_PACK_ID)
+    const t = ed.allTabs.find(x => x.kinds.some(k => k.kind === 'block'))!
+    ed.setCategory(t.id)
+    ed.setKind('block')
+    const row = ed.page.items.find(i => i.id === blockId)
+    expect(row).toBeTruthy()
+    expect(row!.status).toBe('builtin')
+    // 保留的 id：匯入撞到就換 id
+    const r = ed.importText('x', JSON.stringify(pack(DEMO_PACK_ID)))
+    expect(r.pack?.id).toBe(DEMO_PACK_ID)
+    expect(ed.importClash).toBe('builtin')
   })
 })

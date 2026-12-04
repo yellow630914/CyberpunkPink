@@ -253,7 +253,8 @@ npm run preview   # 在本機看建置結果
 
 - **存放**：`lib/packStore.ts`。玩家的包存在 IndexedDB（資料庫 `cpp-world-packs`、一個 store、一包一筆，key 是包的 id），不進存檔；`PackStorage` 介面有 IndexedDB 版與記憶體版（沒有 IndexedDB 或測試時退回記憶體，畫面說「只放在記憶體」）。偏好（正在編哪個包、開新局勾了哪些包與順序）放 localStorage，讀寫都包 try/catch。
 - **編輯器**：`stores/editor.ts` 的 `pack` 是正在編的包，`packId` 取代寫死的 `mine`；`load()`（進畫面時讀）、`create`／`rename`／`remove`／`open`、`importText`／`commitImport`（同 id 覆蓋或另存換 id；撞到內建的 id 一律換）、`exported`（`exportPack`）。存下來與還原成內建都會寫回瀏覽器。「匯入與匯出」頁簽是 `components/editor/PackIoPanel.vue`：我的世界包、匯入（檔案或貼上文字；問題照 `parse`／`manifest`／`shape` 列出）、匯出（有錯的筆列出，照樣下載）。
-- **開新局選包**：「世界」頁（`NewGameScreen.vue`）第一列是內建世界（鎖住），底下是瀏覽器裡的包，每列有開關與上移／下移（手機桌機相同，沒做拖曳）、成人標記、「疊在 X 之後」；選完自動跑載入報告（`stores/engine.ts` 的 `previewPacks`：另外建一個引擎試載入，不動現在的這一局），`components/WorldReport.vue` 畫每包的狀態、套了幾筆、剔除的每一筆與原因、警告、輪數。離開「世界」頁與按開始時才用 `usePacks`（`Game.setPacks`）真的重建世界；開局帶 `run`（`lib/runId.ts`，`crypto.getRandomValues`）。
+- **開新局選包**：「世界」頁（`NewGameScreen.vue`）第一列是內建世界（鎖住），底下是瀏覽器裡的包，每列有開關與上移／下移（手機桌機相同，沒做拖曳）、成人標記、「疊在 X 之後」；選完自動跑載入報告（`stores/engine.ts` 的 `previewPacks`：另外建一個引擎試載入，不動現在的這一局），`components/WorldReport.vue` 畫每包的狀態、套了幾筆、剔除的每一筆與原因、警告、輪數。只有按「開始」建新局時才用 `usePacks`（`Game.setPacks`）真的重建世界；進出「世界」頁只更新預覽，進行中的那一局不動（M7-ui-editor-io-fix）；開局帶 `run`（`lib/runId.ts`，`crypto.getRandomValues`）。
 - **失效的項目與讀檔提醒**：`dialogs/PackReportDialog.vue`（對話框 `packs`，讀檔與存檔的對話框裡有入口）顯示引擎現在的載入報告；讀檔之後存檔記的包不見或版本變了，`stores/saves.ts` 提醒一次並打開它。失效的任務線仍在備忘錄的任務日誌。
 - **其他**：建 Game 時帶 `imageDefaults: IMAGE_DEFAULTS`（`stores/engine.ts` 的 `imageDefaults()` 讀引擎的預設）。
 - 測試：`tests/editor/M7-ui-editor-io.test.ts`。
+- **編輯器的內建世界（M7-ui-editor-io-fix）**：`stores/editor.ts` 的 `WorldContext.builtin` 是 `[RULES_PACK, BASE_PACK, demoPack()]`，示意包用 `ui/src/data/demo` 的同一份，和遊戲實際疊的一致：清單、檢查、「用在哪」看得到示意包的筆，清單標成「內建」，玩家的包只能覆寫。`demo_world` 與 `core`、規則包、基本世界一樣是保留的 id（存檔換 id、匯入撞到換 id）。開新局的「內建世界」仍是一列。

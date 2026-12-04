@@ -102,7 +102,7 @@ async function importPack(ev: Event): Promise<void> {
   if (!chosen.value.includes(id)) toggle(id)
   ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')
 }
-/** 真的用這一組包重建世界（離開「世界」頁與開始時）；失敗回傳 false 並說原因 */
+/** 真的用這一組包重建世界：只在按「開始」建新局時才叫（離開「世界」頁只更新預覽，進行中的那一局不動）；失敗回傳 false 並說原因 */
 function applyPacks(): boolean {
   const err = e.usePacks(chosenPacks.value)
   if (err !== null) { ui.toast(`世界包沒有套上：${err}`, 'warn'); return false }
@@ -315,7 +315,6 @@ const firstBlocked = computed(() => {
   list.sort((x, y) => x[0] - y[0])
   return list[0] ?? null
 })
-watch(stepIdx, (i, prev) => { if (prev === 0 && i > 0) applyPacks() }, { flush: 'sync' })
 function next() { if (stepIdx.value < STEPS.length - 1) stepIdx.value++ }
 function go(i: number) {
   // 往後跳要先過前面每一步的檢查
@@ -389,7 +388,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
           <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；玩家的包照順序疊在上面，後面的蓋前面的。不選包就是原本的流程，什麼都不會變。要做新的包，到世界編輯器。</Hint></p>
           <div class="packs" data-packs>
             <div class="prow locked" data-pack-row="builtin">
-              <span class="pinfo"><b>內建世界</b><small>緋夜城 2069・規則與基本世界・一定要開</small></span>
+              <span class="pinfo"><b>內建世界</b><small>緋夜城 2069・規則、基本世界與介面示意包・一定要開</small></span>
               <span class="df">一定要開</span>
             </div>
             <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
