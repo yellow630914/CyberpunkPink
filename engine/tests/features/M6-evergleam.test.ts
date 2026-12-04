@@ -418,7 +418,7 @@ describe('規則表 evergleam_rule 與園區 evergleam_zone', () => {
     expect(DEFAULT_EVERGLEAM.bells).toEqual([1, 2])
     expect(DEFAULT_EVERGLEAM.calm_at).toBe(60)
     expect(DEFAULT_EVERGLEAM.stay).toMatchObject({ sink: 2, tendency: 1 })
-    expect(DEFAULT_EVERGLEAM.defeat).toEqual({ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] })
+    expect(DEFAULT_EVERGLEAM.defeat).toEqual({ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 7, loss: [1, 4] })
     expect(DEFAULT_EVERGLEAM.sediment).toHaveLength(6)
     expect(DEFAULT_EVERGLEAM.sediment[5]!.fallback).toBe(4)
     expect(DEFAULT_EVERGLEAM.region).toMatchObject({
@@ -1304,7 +1304,7 @@ describe('戰敗（df_polluted_evergleam_plain）：沉溺、習慣、倒下丟�
     expect(linkOf(plain.state.battle!)).toMatchObject({ run: 'e1' })
   })
 
-  it('全隊倒下被接受：倒下 +2（核心的結算）與這場 +1，之後再 +1d4＋4（5～8，每人各擲）、不重複算倒下；主角帶回 habit:<層主的標籤> 十四天；這一趟收掉、回到群落的園門', async () => {
+  it('全隊倒下被接受：倒下 +2（核心的結算）與這場 +1，之後再 +1d4＋4（5～8，每人各擲）、不重複算倒下；主角帶回 habit:<層主的標籤> 七天（使用者裁決 7 天）；這一趟收掉、回到群落的園門', async () => {
     const g = rigIn({ rule: NOSTEP })
     const s0 = { pc: sinkOf(g), c1: sinkOf(g, 'c1') }
     await lose(g)
@@ -1325,8 +1325,8 @@ describe('戰敗（df_polluted_evergleam_plain）：沉溺、習慣、倒下丟�
     }
     const habit = g.state.actors.pc!.conditions.find((c) => c.id.startsWith('habit:'))!
     expect(['habit:tg_rel', 'habit:tg_rel2']).toContain(habit.id)
-    expect(habit.until! - toMinutes(g.state.time)).toBeGreaterThan(14 * 1440 - 120)
-    expect(habit.until! - toMinutes(g.state.time)).toBeLessThanOrEqual(14 * 1440)
+    expect(habit.until! - toMinutes(g.state.time)).toBeGreaterThan(7 * 1440 - 120)
+    expect(habit.until! - toMinutes(g.state.time)).toBeLessThanOrEqual(7 * 1440)
     expect(condIds(g, 'c1').filter((c) => c.startsWith('habit:'))).toEqual([])
     expect(ev(g)).toMatchObject({ last: { how: 'defeat', layer: 1 } })
     expect(ev(g).run).toBeUndefined()

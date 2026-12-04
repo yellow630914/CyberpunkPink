@@ -1568,7 +1568,7 @@
 | `doors` | `welcome` → [`welcome`, `bath`]；`bath` → [`bath`, `welcome`] | 從哪一扇門進：`{ 門: [園區 A, 園區 B] }`，兩個園區不同 |
 | `bells` | `[1, 2]` | 有出口鈴的層（1～4） |
 | `stay` | `{ sink: 2, tendency: 1, clear: ['wound_', 'injured', 'net_burn', 'net_broken'] }` | 留一會兒：沉溺、傾向經驗（0 或 1）、可以清掉的負面狀況 id 前綴（不含 `habit:`） |
-| `defeat` | `{ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] }` | 戰敗事件 id；沉溺 `[骰數, 面數, 加值]`（1d4＋4）；倒下的沉溺；習慣天數（**使用者 2026-12-04 裁決改 7 天**，`evergleam_rules.json` 已寫 7；⚠ 程式內建的預設值還是 14，資料沒蓋時才用得到）；倒下丟東西的 d6 範圍 |
+| `defeat` | `{ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 7, loss: [1, 4] }` | 戰敗事件 id；沉溺 `[骰數, 面數, 加值]`（1d4＋4）；倒下的沉溺；習慣天數（使用者 2026-12-04 裁決 7 天）；倒下丟東西的 d6 範圍 |
 | `calm_at` | 60 | 沉溺到這個數字以上的人，生物第一回合不攻擊（除非他先動手）、撈沉積多擲一次 |
 | `sediment` | d6 六列：1～2 園區特有、3 牆外的構裝、4 夢的樣本、5 舊平台的 SKIN、6 舊母帶（`fallback: 4`） | 每列 `{ name?, items?（物品 id）, zone?（園區 id → 物品 id 陣列）, fallback?（1～6）}`，至少寫 `items` 或 `zone`；物品 id 查不到的略過 |
 | `foes` | `{ yard: [], boss: [] }` | 前庭的敵人，與原點首領的備案（內容裡沒有 `zone: origin` 的碎片時用）；都是 `enemy` 的 id，資料自己給 |

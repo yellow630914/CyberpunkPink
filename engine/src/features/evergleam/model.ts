@@ -226,7 +226,7 @@ export const DEFAULT_EVERGLEAM: EvRules = {
   doors: { welcome: ['welcome', 'bath'], bath: ['bath', 'welcome'] },
   bells: [1, 2],
   stay: { sink: 2, tendency: 1, clear: ['wound_', 'injured', 'net_burn', 'net_broken'] },
-  defeat: { event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] },
+  defeat: { event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 7, loss: [1, 4] },
   calm_at: 60,
   sediment: DEFAULT_SEDIMENT,
   foes: { yard: [], boss: [] },
