@@ -173,3 +173,25 @@ interface ProviderConfig {
 - 相容 OpenAI 的服務裡，有哪些常見的服務擋瀏覽器直接連線。
 - 能力表列了哪些模型、哪幾款有伺服器端的備援。
 - 分開列出：暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的。
+
+## pending 測試用到的匯出（cpp-architect，2026-12-04，寫 `ui/tests/pending/M7-ai-providers.test.ts` 時補；名字以這裡為準）
+- `ui/src/ai/providers/index.ts` 匯出（`sources.ts`、`claudeModels.ts`、`presets.ts` 的也從這裡轉出）：
+  ```ts
+  export function makeProviders(deps?: { fetch?: typeof fetch; pageProtocol?: string }): Partial<Record<ProviderId, ProviderFactory>>
+  //   測試注入假的 fetch 與網頁的協定（connectionHint 用）；沒給用全域的 fetch 與 location.protocol。同一個 makeProviders 的工廠共用「這個來源不支援結構化輸出」的旗標
+  export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>>   // = makeProviders()；這一張只有 anthropic、openai、openai_compatible
+  export function connectionHint(baseUrl: string | undefined, pageProtocol: string): string   // 「要做的」第 3 項的四種句子（可以前後多寫）
+  export function claudeModelInfo(model: string): { thinking: 'adaptive' | 'budget'; defaultEffort?: string; temperature: boolean; prefill: boolean; serverFallback: boolean }
+  export const COMPAT_PRESETS: Array<{ id: string; name: string; baseUrl: string }>
+  export const SOURCES_KEY = 'cpp.ai.sources'
+  export type StoredSource, ProviderConfig                                // 「來源的設定」那一段的形狀
+  export function loadSources(storage?: Pick<Storage, 'getItem'> | null): StoredSource[]          // 讀不到、壞掉、丟錯都回 []
+  export function saveSources(list: StoredSource[], storage?: Pick<Storage, 'setItem'> | null): boolean   // 丟錯回 false
+  export function addSource(list, src): { list: StoredSource[]; error: string | null }           // 第 9 個、名字重複：error 是原因句，list 不變
+  export function updateSource(list, name, src): { list: StoredSource[]; error: string | null }  // 改名撞到別的來源：error
+  export function removeSource(list, name): StoredSource[]
+  export function switchProvider(src, provider: ProviderId): StoredSource                         // 只換 provider，configs 每一家各自留著
+  export function toProviderSources(list: StoredSource[]): ProviderSource[]                       // 攤平（options 帶 reasoning、showThinking、reasoningFormat、extraBody、cacheMark、region）
+  ```
+- AiError 的提示句放在 `message` 或 `details` 都可以（測試兩處一起找）。
+- pending 測試的讀法與沒寫成測試的條件（AI 來源頁的畫面由做的人用掛載元件的測試自己補），見該檔檔頭。

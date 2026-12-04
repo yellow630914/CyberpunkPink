@@ -1789,3 +1789,26 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1347 | **畫面不挑格子、不判相鄰**：人站哪一格、誰在旁邊、能不能互動、為什麼不能、怎麼走過去都讀引擎（`gridView().people`、`nearbyPeople`、`approachOf`）；`ui/src` 的元件與 `lib/peopleView.ts` 沒有隨機、沒有自己算相鄰或換位置（家的 `spotIn`、`stepToward`、ticker 已拿掉） | ADR 0023 P4、P5、P8；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
 | 1348 | **附近的人照引擎的分組畫**：`NearbyPeople` 的 `near` 與 `folded` 順序與內容就是 `nearbyPeople` 回的，不重排、不過濾；`folded` 預設收起，展開寫引擎的 `why`，有 `approach` 才出「走過去」；同一格多人在地圖上合成一個棋子加人數角標 | ADR 0023 P9、P11；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
 | 1349 | **人的格子動作只有一張路由表**：`PERSON_USE_ROUTES`（`netrun`、`colony`）決定 `uses[].by` 走哪個 store 動作；沒有路由的 `by` 說「這件事還沒有畫面。」，不在元件裡另寫分支 | ADR 0023 P12、P13；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
+
+## M7-gaps-core（dev/work/M7-gaps-core.md，cpp-architect；dev/adr/0024 文末「實作補記：M7-gaps-core」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1350 | **`GridUse.auto` 核心只存、只傳**：`usesOf` 回的 `auto` 由 `listUses`、`gridView().here.uses` 原樣傳出；站在格子上的人的 `uses`：`auto: true` 留著（不在旁邊時換成核心的 `block`、`auto` 照留），`auto: false` 不寫出來；核心不替任何用途自動執行（代按由介面決定） | work/M7-gaps-core 第 1 項 | `tests/core/M7-gaps-core.test.ts`「第 1 項」 |
+| 1351 | **`BattleHull.parts` 由掛上的功能寫、核心只存**：`run.mountHull` 原樣存下、`dropHull` 跟著機體拿掉；`hullInitProblems`／`hullStateProblems` 查格式（陣列；每一筆 `id`、`name` 非空字串、`desc` 字串、`id` 不重複）；舊的快照沒有這一欄照讀 | work/M7-gaps-core 第 2 項 | `tests/core/M7-gaps-core.test.ts`「第 2 項」 |
+| 1352 | **`SaveRules.prOffset` 一律有值**：`sanitizeRules` 照難度給——預設五個照 `DIFFICULTY_PR_OFFSET`（story −1、easy −1、normal 0、hard +1、legend +2，玩家寫的值不算數），`custom` 夾在 `CUSTOM_PR_OFFSET_RANGE`（−3～+3 的整數，壞值當 0）；舊存檔沒有這一欄時讀進來照補（不加 migration、存檔版本不變）；核心不讀它（讀的是 opinion） | work/M7-gaps-core 第 3 項；BALANCE 7.2、7.3 | `tests/core/M7-gaps-core.test.ts`「第 3 項」 |
+| 1353 | **`BattleCover.tag` 只在 `level > 0` 的格子上**：`raiseCover` 的第五個參數寫上，沒帶時保留原本的，升完還是暴露時拿掉；`hurtCover`、`lowerCover` 打成或拆成暴露時清掉；`compact` 補位整格搬，`tag` 跟著走；快照的 `tag` 要是非空字串 | work/M7-gaps-core 第 4 項；work/M7-vehicles 第 9 項 | `tests/core/M7-gaps-core.test.ts`「第 4 項」；`tests/features/M7-vehicles.test.ts`（下游） |
+| 1354 | **室內的判斷只有一處**：`isIndoor(map, sheet)`——圖寫了布林的 `indoor` 用圖的，否則看地圖定義的 `indoor === true`，都沒寫或寫壞是室外；`indoorHere(k, state)` 問人站的那一張圖，不在任何圖上是室外；`special_map` 與每一張圖的 `indoor` 不是布林時格式檢查各給一句；生成的地圖沒有這一欄（一律室外） | DECISIONS M7 第三批第 4 條；work/M7-vehicles 文末 | `tests/core/M7-gaps-core.test.ts`「第 5 項」 |
+
+## M7-ai-core（dev/work/M7-ai-core.md，cpp-architect；dev/adr/0024 D6 與文末「實作補記：M7-ai-core」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1360 | **錯誤的分類決定重試**：會重試的只有 `RETRYABLE_KINDS`（timeout、network、format、validation、rate_limit、overloaded）；`auth`、`bad_request`、`cancel` 不重試、不換備用，這一步標失敗；`auth` 給玩家看的是 `AUTH_ERROR_MESSAGE`（服務商的原話放在 `details` 最前面），`bad_request` 是 `BAD_REQUEST_PREFIX` 接服務商的訊息（空的寫「（沒有訊息）」） | work/M7-ai-core 第 1 項；AI_TASKS 第 8 節 | `tests/shell/M7-ai-core.test.ts`「第 1 項」 |
+| 1361 | **`rate_limit` 的 `retryAfterMs`**：下一次還是同一個來源時，先用注入的 `sleep` 等至少那麼久（等的時候不佔同時跑的名額，取消就是 `cancel` 失敗）；超過 `RETRY_AFTER_MAX_MS`（60 秒）不等，這個來源不再重試（照 `onExhausted`）；下一次換到備用時不等 | work/M7-ai-core 第 1 項 | `tests/shell/M7-ai-core.test.ts`「rate_limit」那四條 |
+| 1362 | **備用模型的三條規則**：`resolveFallback` 在 AI 關著、成人路由、`fb` 沒設、和主要的同名、來源用不上（沒有工廠或沒有金鑰）時是 `null`；有備用時：(1) 重試 ≥ 1 次的任務最後一次用備用；(2) 連線類的錯誤（`CONNECTION_KINDS`：timeout、network、rate_limit、overloaded）之後剩下的每一次都用備用；(3) 重試 0 次的任務遇到連線類的錯誤多一次（只多一次）用備用；被拒絕不換。第一次換時發 `task.fallback_model`；`AttemptLog.model` 記實際用的來源、`fallback: true` | work/M7-ai-core 第 2 項；PROMPTS 2.13（暫定） | `tests/shell/M7-ai-core.test.ts`「第 2 項」 |
+| 1363 | **`served` 與 `refusal`**：`done.model` 有值就記進 `AttemptLog.served`；被拒絕記 `refusal: { category? }`，訊息帶類別；`TokenUsage` 的 `cacheRead`、`cacheWrite` 照舊和 `input` 分開 | work/M7-ai-core 第 2、7 項 | `tests/shell/M7-ai-core.test.ts`「被拒絕」「served」 |
+| 1364 | **任務的參數逐欄合併**：`paramsFor` 照「任務自己的 → `*`」一欄一欄蓋；一欄都沒有就不給 `params`；`sanitizeTaskParams` 丟掉不合法的值（effort 不在清單、溫度不在 0～2、`maxTokens` 不是 1～128000 的整數），全丟光的那一列不留；`AiSettings.params` 選填，預設設定沒有它 | work/M7-ai-core 第 3 項 | `tests/shell/M7-ai-core.test.ts`「第 3 項」 |
+| 1365 | **`joinSystem`**：照順序接、段落之間接 `SYSTEM_PART_SEPARATOR`、空的段落拿掉；標 `cache` 的最多留前 `MAX_CACHE_BREAKPOINTS`（3）個 | work/M7-ai-core 第 4 項；PROMPTS 3.1 | `tests/shell/M7-ai-core.test.ts`「第 4 項」 |
+| 1366 | **真的服務商由外面注入，引擎不 import SDK**：`GameOptions.providers` 寫進 hub 的工廠；來源用得上（有工廠，而且有金鑰或是有 `baseUrl` 的 `openai_compatible`）才建真的，否則用假的服務商；`setSources` 換來源並清快取；工廠拿到的 `options` 是 `sanitizeSources` 留下的原樣（普通物件、JSON 不超過 8 KB，超過整個丟掉、其餘欄位留著）；`sanitizeSources` 收陣列或物件，名字空的、重複的、`provider` 不在 `PROVIDER_IDS`（五家，沒有 fake）、沒有模型的整筆丟掉，最多 `MAX_SOURCES`（8）個 | work/M7-ai-core 第 5 項；ADR 0024 D6 | `tests/shell/M7-ai-core.test.ts`「第 5 項」 |
+| 1367 | **連線測試不經過任務鏈、永遠不丟錯**：`connectionTest` 依序測 text、structured、tools，每一項 `params.maxTokens` 是 256、最多等 `timeoutMs`（預設 60 秒）；不支援的那一項 `skipped`、不送；被拒絕算失敗；一項失敗不影響下一項；取消之後剩下的各記 `cancel`；報告的 `model` 是第 1 項的 `done.model` | work/M7-ai-core 第 6 項；PROMPTS 2.13 | `tests/shell/M7-ai-core.test.ts`「第 6 項」 |
