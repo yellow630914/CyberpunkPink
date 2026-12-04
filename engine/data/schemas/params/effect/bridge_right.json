@@ -1,0 +1,57 @@
+{
+  "of": "effect",
+  "kind": "bridge_right",
+  "label": "橋的權限",
+  "help": "把橋的權限（讀、限制）給某個持有人（管理級要用 contract_sign）。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/contract/effects.ts、engine/src/features/contract/model.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "holder": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "持約人",
+        "help": "勢力或人物的 id，或 { kind: eden／gang／corp／person, name, faction?, npc?, place?, freq? }。"
+      }
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "read",
+        "limit"
+      ],
+      "x-cpp": {
+        "label": "等級",
+        "labels": {
+          "read": "讀取",
+          "limit": "限制"
+        }
+      }
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "x-cpp": {
+        "label": "來源",
+        "help": "一句短的代號（例：loan、insurance、subscription），最多 40 字。"
+      }
+    }
+  },
+  "required": [
+    "holder",
+    "level",
+    "source"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "bridge_right",
+      "holder": "hizakura",
+      "level": "read",
+      "source": "loan"
+    }
+  ]
+}

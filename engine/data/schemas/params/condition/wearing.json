@@ -1,0 +1,154 @@
+{
+  "of": "condition",
+  "kind": "wearing",
+  "label": "身上穿著",
+  "help": "這個人身上穿著符合的衣物（一個子句，或 all／any 的子句陣列）；子句的鍵：item、style、tag、slot、empty、min、max、layer、actor。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/gear/wearing.ts、engine/src/features/gear/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "item": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "物品",
+          "ref": "item"
+        }
+      },
+      "x-cpp": {
+        "label": "物品",
+        "help": "物品 id，或陣列。"
+      }
+    },
+    "style": {
+      "type": [
+        "string",
+        "array",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "風格",
+        "help": "風格標籤（字串、陣列）或 { tag, value_min }。"
+      }
+    },
+    "tag": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "標籤"
+        }
+      },
+      "x-cpp": {
+        "label": "物品標籤",
+        "help": "標籤，或陣列。"
+      }
+    },
+    "slot": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "格位"
+        }
+      },
+      "x-cpp": {
+        "label": "格位",
+        "help": "格位 id（head、face、upper、lower、outer、armor、hands、shoes、underwear_top、underwear_bottom、neck、legs、misc），或陣列。"
+      }
+    },
+    "empty": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "空著",
+        "help": "只能寫 true：那幾格要空著；要寫 slot，不能和 item、style、tag 一起寫。"
+      }
+    },
+    "min": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "至少幾件",
+        "help": "0 以上。"
+      }
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "至多幾件",
+        "help": "0 以上，不小於 min。"
+      }
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "visible",
+        "worn"
+      ],
+      "x-cpp": {
+        "label": "哪一層",
+        "labels": {
+          "visible": "看得見的",
+          "worn": "穿著的"
+        }
+      }
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "誰",
+        "help": "角色的 id（或 $pc、$a、$b）。"
+      }
+    },
+    "all": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "子句"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "全部成立",
+        "help": "子句的陣列（至少一個）；不能和別的鍵寫在同一層。"
+      }
+    },
+    "any": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "子句"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "其中一個成立",
+        "help": "子句的陣列（至少一個）；不能和別的鍵寫在同一層。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "wearing",
+      "slot": "upper",
+      "tag": "casual"
+    }
+  ]
+}

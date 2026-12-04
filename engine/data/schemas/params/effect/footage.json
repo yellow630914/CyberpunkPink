@@ -1,0 +1,206 @@
+{
+  "of": "effect",
+  "kind": "footage",
+  "label": "得到影像",
+  "help": "拿到一段影像。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/media/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "battle",
+        "scandal",
+        "crime",
+        "intimate",
+        "celebrity",
+        "daily"
+      ],
+      "x-cpp": {
+        "label": "類型",
+        "labels": {
+          "battle": "戰鬥",
+          "scandal": "醜聞",
+          "crime": "犯罪",
+          "intimate": "私密",
+          "celebrity": "名人",
+          "daily": "日常"
+        }
+      }
+    },
+    "quality": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "品質",
+        "help": "1～5。"
+      }
+    },
+    "title": {
+      "$ref": "cpp:text",
+      "maxLength": 60,
+      "x-cpp": {
+        "label": "標題",
+        "help": "60 字以內。"
+      }
+    },
+    "involves": {
+      "type": "object",
+      "properties": {
+        "factions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "x-cpp": {
+              "label": "勢力",
+              "ref": "faction"
+            }
+          },
+          "x-cpp": {
+            "label": "勢力"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "x-cpp": {
+              "label": "人",
+              "ref": "npc"
+            }
+          },
+          "x-cpp": {
+            "label": "人"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "牽涉到",
+        "help": "牽涉的勢力與人。"
+      }
+    },
+    "forged": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "偽造"
+      }
+    },
+    "exclusive": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "獨家"
+      }
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "own",
+        "bought",
+        "stolen",
+        "given",
+        "staff",
+        "event"
+      ],
+      "x-cpp": {
+        "label": "來源",
+        "labels": {
+          "own": "自己拍的",
+          "bought": "買的",
+          "stolen": "偷的",
+          "given": "別人給的",
+          "staff": "員工拍的",
+          "event": "事件"
+        }
+      }
+    },
+    "pov": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "self_pov",
+            "follow",
+            "worn",
+            "fixed",
+            "drone",
+            "cctv",
+            "other_pov"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "labels": {
+              "self_pov": "主角視角",
+              "follow": "跟拍",
+              "worn": "穿戴",
+              "fixed": "固定",
+              "drone": "無人機",
+              "cctv": "監視器",
+              "other_pov": "別人視角"
+            }
+          }
+        },
+        "who": {
+          "type": "string",
+          "x-cpp": {
+            "label": "誰",
+            "help": "角色的 id。"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "視角",
+        "help": "{ kind, who? }。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "標籤"
+        }
+      },
+      "maxItems": 8,
+      "x-cpp": {
+        "label": "標籤",
+        "help": "最多八個。"
+      }
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "footage",
+      "type": "battle",
+      "quality": 3,
+      "title": "巷口的槍戰",
+      "involves": {
+        "factions": [
+          "hizakura"
+        ],
+        "people": [
+          "npc_lian"
+        ]
+      },
+      "forged": false,
+      "exclusive": true,
+      "origin": "own",
+      "pov": {
+        "kind": "self_pov",
+        "who": "pc"
+      },
+      "tags": [
+        "street"
+      ]
+    }
+  ]
+}

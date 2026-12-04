@@ -1,0 +1,164 @@
+{
+  "of": "effect",
+  "kind": "part_unreg",
+  "label": "未登錄零件",
+  "help": "給一個未登錄的零件（抽獎的框架：類型、材質、等級、牌子、想要的屬性……）。口頭要到（source: ask）一定要寫 who。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/unreg/index.ts、engine/src/features/unreg/frame.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "source": {
+      "type": "string",
+      "enum": [
+        "reward",
+        "order",
+        "window",
+        "ask",
+        "gift"
+      ],
+      "x-cpp": {
+        "label": "來源",
+        "labels": {
+          "reward": "報酬",
+          "order": "訂單",
+          "window": "櫥窗",
+          "ask": "口頭要到",
+          "gift": "贈送"
+        }
+      }
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "零件類型",
+        "help": "規則表裡有的零件類型 id；沒寫是照種子抽。"
+      }
+    },
+    "material": {
+      "type": "string",
+      "enum": [
+        "mech",
+        "bio"
+      ],
+      "x-cpp": {
+        "label": "材質",
+        "labels": {
+          "mech": "機械",
+          "bio": "生體"
+        },
+        "help": "生體只有部分類型有。"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～4（未登錄零件沒有 V 級）。"
+      }
+    },
+    "brand": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id。"
+      }
+    },
+    "want": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "屬性"
+        }
+      },
+      "maxItems": 12,
+      "x-cpp": {
+        "label": "想要的屬性",
+        "help": "選項的 id 或 tags，最多 12 個。"
+      }
+    },
+    "quirk": {
+      "type": "string",
+      "x-cpp": {
+        "label": "怪癖",
+        "ref": "quirk",
+        "help": "查得到的怪癖 id。"
+      }
+    },
+    "from": {
+      "type": "string",
+      "x-cpp": {
+        "label": "來自",
+        "help": "文字。"
+      }
+    },
+    "request": {
+      "type": "string",
+      "maxLength": 80,
+      "x-cpp": {
+        "label": "請求",
+        "help": "最多 80 字。"
+      }
+    },
+    "hold": {
+      "type": "string",
+      "enum": [
+        "order"
+      ],
+      "x-cpp": {
+        "label": "保留",
+        "labels": {
+          "order": "訂單"
+        },
+        "help": "只能是 order。"
+      }
+    },
+    "once": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "只一次",
+        "help": "非空字串：同一個 once 只給一次。"
+      }
+    },
+    "once_note": {
+      "type": "string",
+      "x-cpp": {
+        "label": "只一次的提示",
+        "help": "文字。"
+      }
+    },
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "誰",
+        "requiredWhen": {
+          "source": [
+            "ask"
+          ]
+        },
+        "help": "在場的角色的 id；口頭要到時必填。"
+      }
+    },
+    "ready_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "等幾分鐘",
+        "help": "0 以上。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "part_unreg",
+      "source": "reward",
+      "grade": 2
+    }
+  ]
+}

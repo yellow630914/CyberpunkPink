@@ -1,0 +1,117 @@
+{
+  "of": "battle",
+  "kind": "check",
+  "label": "檢定",
+  "help": "一次檢定。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/combat/ops.ts、engine/src/features/combat/schema.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "attr": {
+      "type": "string",
+      "enum": [
+        "body",
+        "reflex",
+        "tech",
+        "intellect",
+        "resolve",
+        "charm"
+      ],
+      "x-cpp": {
+        "label": "屬性"
+      }
+    },
+    "skill": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "技能"
+      }
+    },
+    "vs": {
+      "type": [
+        "number",
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "對抗",
+        "help": "數字（難度）、防禦名（firewall、evade、will），或 { firewall|evade|will: true, elite?, boss? }，或 { base, per_grade?, elite?, boss? }。"
+      }
+    },
+    "bonus": {
+      "type": [
+        "number",
+        "string",
+        "array"
+      ],
+      "x-cpp": {
+        "label": "加值",
+        "help": "數字、公式，或 [{ label, value }]。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "標籤"
+        }
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "標籤的陣列。"
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "名稱"
+      }
+    },
+    "stop": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "失敗就停"
+      }
+    }
+  },
+  "required": [
+    "attr",
+    "vs"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "check",
+      "attr": "tech",
+      "vs": 12
+    }
+  ]
+}

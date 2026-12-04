@@ -1,0 +1,57 @@
+{
+  "of": "effect",
+  "kind": "scout_reveal",
+  "label": "揭開探子的情報",
+  "help": "揭開手上委託（沒寫就是最新的一件進行中的）的幾項隱藏條件。手上要有進行中的委託。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/fixer/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "job": {
+      "type": "string",
+      "x-cpp": {
+        "label": "委託",
+        "help": "手上委託的 id。"
+      }
+    },
+    "cat": {
+      "type": "string",
+      "enum": [
+        "stage",
+        "path",
+        "guard",
+        "lace",
+        "target",
+        "employer",
+        "modifier"
+      ],
+      "x-cpp": {
+        "label": "哪一類",
+        "labels": {
+          "stage": "階段",
+          "path": "路線",
+          "guard": "警衛",
+          "lace": "蕾絲",
+          "target": "目標",
+          "employer": "雇主",
+          "modifier": "修正"
+        }
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "個數",
+        "help": "1～20。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "scout_reveal",
+      "count": 1
+    }
+  ]
+}

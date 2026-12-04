@@ -1,0 +1,36 @@
+{
+  "of": "condition",
+  "kind": "home_use",
+  "label": "家裡有某種房間",
+  "help": "家（或指定的住處）有某種用途的房間。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/channel/gear.ts、engine/src/features/home 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "use": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "房間用途",
+        "help": "房間用途的 id。"
+      }
+    },
+    "base": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "住處",
+        "help": "住處的 id、main（家，預設）或 here（人所在的那一處）。"
+      }
+    }
+  },
+  "required": [
+    "use"
+  ],
+  "examples": [
+    {
+      "kind": "home_use",
+      "use": "sleep",
+      "base": "main"
+    }
+  ]
+}

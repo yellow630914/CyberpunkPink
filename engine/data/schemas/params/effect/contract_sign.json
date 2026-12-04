@@ -1,0 +1,179 @@
+{
+  "of": "effect",
+  "kind": "contract_sign",
+  "label": "簽約",
+  "help": "簽一份契約，主角成為被約束的一方。債務契約要寫 debt（大於 0），其他種類不能寫 debt。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/contract/effects.ts、engine/src/features/contract/model.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "holder": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "持約人",
+        "help": "勢力或人物的 id，或 { kind: eden／gang／corp／person, name, faction?, npc?, place?, freq? }。"
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "debt",
+        "work",
+        "private"
+      ],
+      "x-cpp": {
+        "label": "契約種類",
+        "labels": {
+          "debt": "債務",
+          "work": "工作",
+          "private": "私人"
+        }
+      }
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "errand",
+          "modify",
+          "serve",
+          "work",
+          "report",
+          "lend"
+        ],
+        "x-cpp": {
+          "label": "指令",
+          "labels": {
+            "errand": "跑腿",
+            "modify": "改造",
+            "serve": "服侍",
+            "work": "工作",
+            "report": "回報",
+            "lend": "出借"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "指令種類",
+        "help": "契約會下的指令種類。"
+      }
+    },
+    "debt": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "債務",
+        "requiredWhen": {
+          "type": [
+            "debt"
+          ]
+        },
+        "onlyWhen": {
+          "type": [
+            "debt"
+          ]
+        },
+        "help": "債務契約要寫，大於 0；其他種類不能寫。"
+      }
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 36500,
+      "x-cpp": {
+        "label": "天數",
+        "help": "1～36500。"
+      }
+    },
+    "relation": {
+      "type": "string",
+      "enum": [
+        "formal",
+        "partner",
+        "play",
+        "intense",
+        "lover"
+      ],
+      "x-cpp": {
+        "label": "關係",
+        "labels": {
+          "formal": "正式",
+          "partner": "搭檔",
+          "play": "玩樂",
+          "intense": "強烈",
+          "lover": "戀人"
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "zone",
+              "curfew",
+              "dress"
+            ],
+            "x-cpp": {
+              "label": "種類",
+              "labels": {
+                "zone": "區域",
+                "curfew": "宵禁",
+                "dress": "服裝"
+              }
+            }
+          },
+          "value": {
+            "type": [
+              "string",
+              "number"
+            ],
+            "x-cpp": {
+              "label": "值",
+              "help": "字串或數字（照種類）。"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "value"
+        ],
+        "x-cpp": {
+          "label": "一條規矩"
+        }
+      },
+      "x-cpp": {
+        "label": "規矩",
+        "help": "{ kind, value } 的陣列。"
+      }
+    },
+    "report_weekday": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "回報星期",
+        "help": "0～6（0 是週一）。"
+      }
+    }
+  },
+  "required": [
+    "holder",
+    "type"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "contract_sign",
+      "holder": "hizakura",
+      "type": "work",
+      "days": 30
+    }
+  ]
+}

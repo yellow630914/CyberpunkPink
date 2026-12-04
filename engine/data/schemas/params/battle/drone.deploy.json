@@ -1,0 +1,111 @@
+{
+  "of": "battle",
+  "kind": "drone.deploy",
+  "label": "放無人機",
+  "help": "放出無人機。drone、kind 寫一個、只能寫一個；grade 只有 kind 用。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/summons/ops.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "drone": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+      "x-cpp": {
+        "label": "無人機",
+        "help": "pick 的鍵（英文字母、數字、底線）。"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "attack",
+        "shield",
+        "scout",
+        "medic",
+        "jammer"
+      ],
+      "x-cpp": {
+        "label": "臨時機種類",
+        "labels": {
+          "attack": "攻擊",
+          "shield": "護盾",
+          "scout": "偵察",
+          "medic": "醫療",
+          "jammer": "干擾"
+        }
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "等級",
+        "onlyWhen": {
+          "kind": [
+            "attack",
+            "shield",
+            "scout",
+            "medic",
+            "jammer"
+          ]
+        },
+        "help": "1～4；只有 kind 用。"
+      }
+    },
+    "turns": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "回合數",
+        "help": "1 以上。"
+      }
+    },
+    "over_cap": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "可超過上限"
+      }
+    },
+    "no_backlash": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不回灌"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "drone.deploy",
+      "kind": "attack",
+      "grade": 1
+    }
+  ]
+}

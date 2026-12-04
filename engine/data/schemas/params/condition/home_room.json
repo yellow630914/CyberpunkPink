@@ -1,0 +1,39 @@
+{
+  "of": "condition",
+  "kind": "home_room",
+  "label": "家裡還住得下",
+  "help": "家裡還住得下一個人。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/home/lowprofile.ts、engine/src/features/home/peopleInstall.ts、engine/src/features/home/shopInstall.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "for": {
+      "type": "string",
+      "enum": [
+        "resident"
+      ],
+      "x-cpp": {
+        "label": "給誰",
+        "labels": {
+          "resident": "住客"
+        },
+        "help": "只能是 resident。"
+      }
+    },
+    "npc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "人",
+        "ref": "npc"
+      }
+    }
+  },
+  "required": [
+    "for"
+  ],
+  "examples": [
+    {
+      "kind": "home_room",
+      "for": "resident"
+    }
+  ]
+}

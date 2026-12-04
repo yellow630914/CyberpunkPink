@@ -1,0 +1,54 @@
+{
+  "of": "effect",
+  "kind": "cyber_unlock",
+  "label": "解開義體的鎖",
+  "help": "解開符合的義體上的訂閱或契約鎖。slot、bp、uid 至少寫一個。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/cyberware/lock.ts、engine/src/features/cyberware/index.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "slot": {
+      "type": "string",
+      "enum": [
+        "bridge",
+        "brain",
+        "eye",
+        "ear_throat",
+        "torso",
+        "skin",
+        "arm_l",
+        "arm_r",
+        "leg_l",
+        "leg_r",
+        "intimate",
+        "arm",
+        "leg"
+      ],
+      "x-cpp": {
+        "label": "部位",
+        "help": "部位的 id（arm、leg 是左右都算）。"
+      }
+    },
+    "bp": {
+      "type": "string",
+      "x-cpp": {
+        "label": "設計圖",
+        "ref": "blueprint",
+        "help": "義體的設計圖 id。"
+      }
+    },
+    "uid": {
+      "type": "string",
+      "x-cpp": {
+        "label": "那一件的編號",
+        "help": "那一件義體的編號。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "cyber_unlock",
+      "slot": "eye"
+    }
+  ]
+}

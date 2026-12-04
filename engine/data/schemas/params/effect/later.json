@@ -1,0 +1,304 @@
+{
+  "of": "effect",
+  "kind": "later",
+  "label": "之後會發生",
+  "help": "排一件之後才發生的事：過幾小時（after_hours）或在某一天的某個時段（at）之後，讓某人的近況、貼文、狀態、旗標、事件或每週重複的好感變化生效。life、feed、state、flags、event、effects 至少寫一個。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/later/effects.ts、engine/src/features/later/model.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "after_hours": {
+      "type": "number",
+      "maximum": 8760,
+      "x-cpp": {
+        "label": "幾小時後",
+        "requiredWhen": {
+          "at": "absent"
+        },
+        "onlyWhen": {
+          "at": "absent"
+        },
+        "help": "大於 0，最多一年（8760）；與 at 二選一。"
+      }
+    },
+    "at": {
+      "type": "object",
+      "properties": {
+        "day_offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 365,
+          "x-cpp": {
+            "label": "幾天後",
+            "help": "0～365。"
+          }
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "dawn",
+            "morning",
+            "noon",
+            "afternoon",
+            "prime",
+            "late"
+          ],
+          "x-cpp": {
+            "label": "時段",
+            "labels": {
+              "dawn": "清晨",
+              "morning": "上午",
+              "noon": "中午",
+              "afternoon": "下午",
+              "prime": "晚間",
+              "late": "深夜"
+            }
+          }
+        }
+      },
+      "required": [
+        "day_offset",
+        "slot"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "指定時段",
+        "requiredWhen": {
+          "after_hours": "absent"
+        },
+        "onlyWhen": {
+          "after_hours": "absent"
+        },
+        "help": "{ day_offset, slot }；與 after_hours 二選一。"
+      }
+    },
+    "npc": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "人物",
+        "ref": "npc",
+        "help": "固定 NPC 的 id。"
+      }
+    },
+    "life": {
+      "$ref": "cpp:text",
+      "maxLength": 200,
+      "x-cpp": {
+        "label": "近況",
+        "help": "200 字以內。"
+      }
+    },
+    "feed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "who": {
+            "type": "string",
+            "minLength": 1,
+            "x-cpp": {
+              "label": "發文的人",
+              "help": "角色 id，或 passerby。"
+            }
+          },
+          "as": {
+            "type": "string",
+            "enum": [
+              "party",
+              "witness"
+            ],
+            "x-cpp": {
+              "label": "身分",
+              "labels": {
+                "party": "當事人",
+                "witness": "目擊者"
+              }
+            }
+          },
+          "text": {
+            "$ref": "cpp:text",
+            "maxLength": 300,
+            "x-cpp": {
+              "label": "內容",
+              "help": "300 字以內。"
+            }
+          },
+          "delay_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8760,
+            "x-cpp": {
+              "label": "延遲小時",
+              "help": "0 以上，最多一年（8760）。"
+            }
+          },
+          "audience": {
+            "type": "object",
+            "properties": {
+              "knows": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "認識的人"
+                }
+              },
+              "district": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "區",
+                  "ref": "district"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "讀者",
+              "help": "{ knows?, district? }，至少寫一個。"
+            }
+          },
+          "adult": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "成人內容"
+            }
+          }
+        },
+        "required": [
+          "who",
+          "as",
+          "text"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一則貼文"
+        }
+      },
+      "maxItems": 10,
+      "x-cpp": {
+        "label": "貼文",
+        "help": "最多 10 則。"
+      }
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "x-cpp": {
+            "label": "狀態名",
+            "help": "20 字以內。"
+          }
+        },
+        "hours": {
+          "type": "number",
+          "maximum": 8760,
+          "x-cpp": {
+            "label": "小時",
+            "help": "大於 0，最多一年（8760）。"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "hours"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "狀態",
+        "help": "{ name, hours }。"
+      }
+    },
+    "flags": {
+      "type": [
+        "array",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "旗標",
+        "help": "旗標鍵的陣列，或 { 鍵: 值 }；story: 開頭的不能寫。"
+      }
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-cpp": {
+            "label": "事件",
+            "ref": "event"
+          }
+        },
+        "p": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "機率",
+            "help": "0～1。"
+          }
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "事件",
+        "help": "{ id, p? }。"
+      }
+    },
+    "requires": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "條件",
+        "dialect": "condition",
+        "help": "之後要成立的條件。"
+      }
+    },
+    "repeat_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 365,
+      "x-cpp": {
+        "label": "每幾天重複",
+        "help": "1～365。"
+      }
+    },
+    "effects": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "重複的效果",
+        "dialect": "event",
+        "onlyWhen": {
+          "repeat_days": "present"
+        },
+        "help": "只有帶 repeat_days 的才能寫，而且只收 affinity。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "標籤"
+        }
+      },
+      "x-cpp": {
+        "label": "標籤"
+      }
+    }
+  },
+  "required": [
+    "npc"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "later",
+      "after_hours": 24,
+      "npc": "npc_lian",
+      "life": "她後來搬去了別區。"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "of": "condition",
+  "kind": "time",
+  "label": "時間",
+  "help": "時段、星期與天數都要符合；沒寫的不看。深夜跨過午夜的那一段算前一天。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/core/rules/conditions.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "segment": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dawn",
+          "morning",
+          "noon",
+          "afternoon",
+          "prime",
+          "late"
+        ],
+        "x-cpp": {
+          "label": "時段",
+          "labels": {
+            "dawn": "清晨",
+            "morning": "上午",
+            "noon": "中午",
+            "afternoon": "下午",
+            "prime": "晚間",
+            "late": "深夜"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "時段",
+        "help": "是其中一個就算。"
+      }
+    },
+    "weekday": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 6,
+        "x-cpp": {
+          "label": "星期",
+          "help": "0 是週一。"
+        }
+      },
+      "x-cpp": {
+        "label": "星期",
+        "help": "是其中一天就算。"
+      }
+    },
+    "min_day": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "第幾天以後",
+        "help": "遊戲天數至少這麼大（含）。"
+      }
+    }
+  },
+  "required": [],
+  "examples": [
+    {
+      "kind": "time",
+      "segment": [
+        "prime",
+        "late"
+      ],
+      "weekday": [
+        4,
+        5
+      ],
+      "min_day": 3
+    }
+  ]
+}

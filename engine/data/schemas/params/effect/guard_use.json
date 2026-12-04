@@ -1,0 +1,42 @@
+{
+  "of": "effect",
+  "kind": "guard_use",
+  "label": "動用守護",
+  "help": "動用守護的力量：開口要（ask）或差事（errand）。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/idol/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "誰",
+        "help": "角色的 id。"
+      }
+    },
+    "what": {
+      "type": "string",
+      "enum": [
+        "ask",
+        "errand"
+      ],
+      "x-cpp": {
+        "label": "做什麼",
+        "labels": {
+          "ask": "開口要",
+          "errand": "差事"
+        }
+      }
+    }
+  },
+  "required": [
+    "what"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "guard_use",
+      "what": "ask"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "of": "condition",
+  "kind": "guard_tier",
+  "label": "親衛隊的級",
+  "help": "某人（沒寫是主角）的親衛隊級數（0～4）要在範圍內。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/idol/effects.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "誰",
+        "ref": "npc",
+        "help": "角色的 id。"
+      }
+    },
+    "min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "下限",
+        "help": "0～4。"
+      }
+    },
+    "max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "上限",
+        "help": "0～4。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "kind": "guard_tier",
+      "min": 1
+    }
+  ]
+}

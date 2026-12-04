@@ -1,0 +1,217 @@
+{
+  "of": "battle",
+  "kind": "attack",
+  "label": "攻擊",
+  "help": "一次攻擊（命中檢定與傷害）。欄位都可以不寫。",
+  "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-data-params.md；欄位照 engine/src/features/combat/ops.ts、engine/src/features/combat/schema.ts 的檢查函式。",
+  "type": "object",
+  "properties": {
+    "who": {
+      "type": "string",
+      "pattern": "^(target|self|allies|others|adjacent|near|foes|foes_bridged|foe_overlays|foe_overlay|slot|area|attacker|victim|pick:.+)$",
+      "x-cpp": {
+        "label": "落在誰身上",
+        "help": "沒寫是 target。pick:<鍵> 是玩家選的那一個。"
+      }
+    },
+    "if": {
+      "type": "string",
+      "enum": [
+        "hit",
+        "miss",
+        "crit",
+        "downed",
+        "overloaded",
+        "ok",
+        "fail",
+        "first_round",
+        "not_first_round"
+      ],
+      "x-cpp": {
+        "label": "什麼時候做",
+        "help": "沒寫是一定做；看前一筆的結果與回合數。"
+      }
+    },
+    "hit": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "命中加值",
+        "help": "數字或公式。"
+      }
+    },
+    "dice": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "傷害骰",
+        "help": "數字或公式。"
+      }
+    },
+    "damage": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "固定傷害",
+        "help": "數字或公式。"
+      }
+    },
+    "pierce": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "穿甲",
+        "help": "數字或公式。"
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "thermal",
+        "em",
+        "neural",
+        "pleasure"
+      ],
+      "x-cpp": {
+        "label": "傷害類型"
+      }
+    },
+    "aimed": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "瞄準",
+        "help": "true 或 false。"
+      }
+    },
+    "spend": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "花掉的點數",
+        "help": "數字、公式，或 \"all\"。"
+      }
+    },
+    "cover_shift": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "遮蔽位移",
+        "help": "數字或公式。"
+      }
+    },
+    "cover_mult_min": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "遮蔽倍率下限",
+        "help": "0 以上。"
+      }
+    },
+    "no_cover": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "無視遮蔽"
+      }
+    },
+    "no_wound": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "不造成傷口"
+      }
+    },
+    "auto_crit": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "必定要害"
+      }
+    },
+    "armor_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "護甲倍率",
+        "help": "0 以上。"
+      }
+    },
+    "as": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "enum": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ],
+          "x-cpp": {
+            "label": "屬性"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "minLength": 1,
+          "x-cpp": {
+            "label": "技能",
+            "help": "技能 id。"
+          }
+        }
+      },
+      "required": [
+        "attr",
+        "skill"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "當作",
+        "help": "{ attr, skill }：用某個屬性與技能來打。"
+      }
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "x-cpp": {
+        "label": "名稱",
+        "help": "給玩家看的字。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "x-cpp": {
+          "label": "標籤"
+        }
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "標籤的陣列。"
+      }
+    }
+  },
+  "required": [],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "op": "attack",
+      "hit": 1,
+      "dice": 2,
+      "type": "physical"
+    }
+  ]
+}
