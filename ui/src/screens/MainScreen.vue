@@ -11,6 +11,7 @@ import ChainBar from '../components/ChainBar.vue'
 import PartyRow from '../components/PartyRow.vue'
 import Hint from '../components/Hint.vue'
 import Icon from '../components/Icon.vue'
+import ToolRow from '../components/ToolRow.vue'
 import { useGame } from '../stores/game'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi, PENDING_DIALOGS, type DialogName } from '../stores/ui'
@@ -19,7 +20,6 @@ import { useGuides } from '../lib/useGuides'
 import { bodyRepairUse, lifeDialogOf } from '../lib/lifeView'
 import { fmt } from '../lib/price'
 import type { Point, Facility } from '../data/types'
-import { KEY_OF } from '../lib/keys'
 import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
@@ -326,12 +326,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <!-- 中欄 -->
       <div class="col center">
         <LiveBar />
-        <nav class="panel cut tools" aria-label="工具列">
-          <button v-for="t in tools" :key="t.id" type="button" class="tool cut-bg" :title="KEY_OF[t.id] ? `${t.name}（${KEY_OF[t.id]}）` : t.name" :aria-keyshortcuts="KEY_OF[t.id]" @click="tool(t.id)">
-            <Icon :id="t.icon" :size="18" fit />{{ t.name }}<kbd v-if="KEY_OF[t.id]">{{ KEY_OF[t.id] }}</kbd><span v-if="t.badge" class="badge-n" data-badge>{{ t.badge }}</span><i v-if="t.dot" class="badge-dot" data-badge aria-label="有沒看過的指南或任務進度" />
-          </button>
-          <UndoButton />
-        </nav>
+        <ToolRow :tools="tools" @pick="tool"><UndoButton /></ToolRow>
         <RetreatPanel />
         <section class="panel cut logp"><ChainBar v-if="showChain" :steps="e.chainSteps" :busy="e.busy" :actions="e.stepActions" @retry="e.retryStep" @rules="e.useRules" @reroll="e.reroll()" /><LogView :entries="g.log" :records="e.media.byReport()" @record="id => ui.openRoot('cut', { tab: 'records', record: id })" /></section>
         <section class="panel cut act">
@@ -429,7 +424,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .faces { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
 .faces i { width: 16px; height: 5px; border-radius: 2px; background: #ffffff22; }
 .faces i.m { background: var(--ink-2); } .faces i.n { background: var(--net); } .faces i.o { background: var(--ep); }
-.tools { display: flex; gap: var(--space-4) var(--space-3); padding: var(--space-4) var(--space-6) var(--space-4) var(--space-4); flex-wrap: wrap; flex: none; }
 .tool { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); font-weight: 800; font-size: var(--fs-ui); color: var(--ink-2); position: relative; border: 0; cursor: pointer; }
 .tool:hover { color: var(--ink); }
 .ongb { display: block; width: 100%; text-align: left; border: 0; color: var(--ink); font: inherit; font-size: var(--fs-ui); cursor: pointer; }

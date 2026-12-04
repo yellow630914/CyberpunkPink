@@ -16,7 +16,8 @@
 - **`at` 的 `site`、`area`、固定子網**（DATA 14.4 節）：`site` 要寫在 SITES 第 10 節的 17 處要地裡（`floor` 可以寫整數或那一層的 id）；`area` 要寫在 SITES 第 11 節的任務區域裡；固定子網寫 `net`，id 要是一張 `net_map`（流竄 AI 線 ① 的 `rg_<id>_origin`）。不在這些表裡的店、會館、船、廳（海棠樓、賭船、烏木廳、糖罐之類）一律寫 `block` 加 `facility`（那個街區的設施 id；還沒有 id 的標「⚠ 待補設施 id」）。
 - **任務點的 `text` 與 `grade`**（暫定，M6-quest-run，DATA 14.4 節）：任務點與選項可以各寫一個選填的 `text`（一句話，給畫面與寫正文用；沒寫引擎組一句）；`combat`、`netfight` 可以寫 `grade`（敵人的等級），沒寫就看任務點的 `grade`，再沒寫照所在區的等級。
 - **`combat.defeat`**（暫定，M6-quest-run）：id 要是 `defeat_event` 種類的戰敗事件 id（DEFEAT_EVENTS 的 `df_`），不是一般事件；載入檢查原本查成 `event`，由 M6-quest-start 修。QUESTS 寫「戰敗：robbed（不算失敗）」＝只寫 `defeat`、不寫 `fail`。
-- **`netfight` 與 `alt`**（⚠ 暫定）：`netfight` 的任務點目前灰掉（還沒有內海戰鬥的入口）；`alt` 結果目前沒有語意、不執行，內容別依賴它。
+- **`netfight`、`alt`、結局的失敗與開戰的地點**（暫定，M6 收尾，DATA 14.4、14.6、14.10 節）：`netfight` 的任務點直接開一場內海戰鬥（不經子網的探索），打完回到任務點；`alt` 是第三種結果，只有選項寫 `goes: alt`、或檢定寫 `check.alt_on` 明確導向而且這一點寫了 `alt` 才走；結局寫 `failed: true` 時，那條線記成「任務失敗」（和「錯過」分開）。`combat`、`netfight` 在人現在站的地方開打，不傳送：要在某個要地、區域、子網打，先寫一個移動的步驟再開戰；`combat.map` 只當選填的覆寫。（STORY_QUESTS 1.1 節）
+- **開頭是 `npc` 的線**：「談那件事」要那位 NPC 站在相鄰一格才能談，但認識的人不在身邊時可以用傳訊談（任務話題可以遠端；交件與回報要當面，灰掉並寫「這要當面說。」）；地圖上的開啟點蓋在那個人站的那一格，不必為了標記寫設施。（STORY_QUESTS 1.1 節、NPC_SYSTEM 6.6 節）
 - **每條線至少一個任務點的結果寫 `complete`**（載入檢查，DATA 14.12 節）；期限 `on_expire` 結果裡的 `complete` 不算。`extra` 在 `success`、`fail` 兩支都套。
 - 旗標前綴與計數器的寫法照 DATA 14.7、14.8 節；`lg_` 只當旗標、沒有任務線。
 

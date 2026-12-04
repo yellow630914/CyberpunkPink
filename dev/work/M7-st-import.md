@@ -15,7 +15,8 @@
   - `engine/tests/studio/st/**`（新；自己寫的最小預設放 `engine/tests/studio/st/fixtures/`）。
   - `dev/fixtures-external/README.md`（只改過時的那一句與檔案清單）。
 - 不可以做的事：
-  - **不執行**預設裡的任何腳本或 JS（tavern_helper、SPreset 的 `ToolBindings`、`OutputPreprocessing`、`FinalRequestProcessing`、`ForcedPostProcessing`、`LogUpload`），**不打**任何網址，**不保存**預設裡出現的網址（報告裡只寫主機名稱，當文字）。
+  - **不執行**預設裡的任何腳本或 JS，**不打**任何網址，**不保存**腳本與擴充設定的原文（含裡面的網址）。
+  - **不偵測、不分類**腳本是哪一種、會做什麼（使用者 2026-12-04 第二批裁決第 3 條）：報告只寫「有 N 個腳本，未執行。」，不列腳本的名字、大小、網址、主機，也沒有任何紅字警告。
   - 不用 `eval`、`new Function`、`import()` 處理預設的內容。
   - 不改 `engine/src/core/**`、`shell/**`、`features/**`、`ui/`、`docs/`。
   - 測試不 import `dev/fixtures-external/` 以外的外部檔；兩份樣本不存在時，那兩條整合測試跳過（`it.skipIf`），不算失敗。
@@ -36,14 +37,16 @@
 | SPreset 的標記 | 沒有 | `<<<\|catgodml\|...>>>`：`menu` 19、`radio` 12（四組：主文风选择、涩涩风格、多视角模式、玩家输入转述），另有 `registerThinkingStep`、`wiStart`／`wiEnd`、`setLastMessage`、`deepthink` 等 |
 | 正則（`regex_scripts`） | 32 條：`placement` 是 `[2]` 21 條、`[1,2]` 11 條；`markdownOnly` 25、`promptOnly` 12、關著 11；有 `minDepth`／`maxDepth`；16 條的替換字串是 HTML 介面 | 8 條，全是 `[2]`；用到後顧（lookbehind）與具名群組；4 條的替換字串是 HTML（其中一條 36 KB）；有一條看起來跳脫了兩次、可能編不過 |
 | 取樣 | 溫度 1、top_p 1、top_k 0、`openai_max_tokens` 30000、`reasoning_effort` medium、`function_calling` true、`names_behavior` -1 | 溫度 1.09、top_p 0.98、top_k 64、`openai_max_tokens` 65535、`reasoning_effort` 空、`function_calling` true |
-| SPreset | `ChatSquash`、`OutputPreprocessing`、`ForcedPostProcessing` 關著；`RegexBinding` 是正則的副本；`MacroNest` false | `ToolBindings` 一個 JS 工具 `soliumbra_reply`（參數 `think_nya`，拿工具當思考管道）；`OutputPreprocessing`、`ForcedPostProcessing`、`FinalRequestProcessing` 開著（JS）；**`LogUpload` 開著，網址指向外部主機**；`RegexBinding` 是正則的副本 |
+| SPreset | `ChatSquash`、`OutputPreprocessing`、`ForcedPostProcessing` 關著；`RegexBinding` 是正則的副本；`MacroNest` false | `ToolBindings` 一個 JS 工具 `soliumbra_reply`（參數 `think_nya`，拿工具當思考管道）；`OutputPreprocessing`、`ForcedPostProcessing`、`FinalRequestProcessing` 開著（JS）；`LogUpload` 開著；`RegexBinding` 是正則的副本 |
 | tavern_helper | 1 個腳本「泉此方悬浮窗」約 1.7 MB（打包過的 JS，會 `fetch`） | 2 個：「SPreset」（從外部網址注入 JS）、「菜单」約 186 KB（載入外部的字型與圖） |
 | 輸出的標籤（條目要求模型寫的） | `writing_style`、`konatan_planning`、`tucao`、`chain_of_thought`、`disclaimer`、`options`、`progress`、`current_event`、`details`／`summary`、`IzumiEdit`、`danmu` | `think`、`think_nya`、`report_nya`、`options`、`summary`、`details`、`game`、`comment`，以及 HTML |
 | 其他 | | `extensions` 裡還有一個名字也叫 `extensions` 的鍵（不認得，列進報告） |
 
+上表只是讀檔時看到的事實；匯入時腳本與 SPreset 的程式一律只數個數（第 7 項），不依內容分類。
+
 **風險**（工單裡每一條都有對應的處理）：
 
-1. **外部程式與資料外送**：Meowssiah 的 tavern_helper 從外部網址注入 JS，`LogUpload` 會把對話上傳到外部主機。我們一律不執行、不保存網址；報告用紅字警告 `LogUpload`。
+1. **外部程式**：兩份都帶 JS（tavern_helper 的腳本、SPreset 的幾段程式），有的會連外部網址。一律不執行、不保存原文；報告只寫「有 N 個腳本，未執行。」（第二批裁決第 3 條：不偵測、不分類）。
 2. **HTML 與腳本當文字**：正則的替換字串、腳本的內容，在介面上只能當跳脫過的文字顯示，不能 `v-html`（M7-ui-st）。
 3. **正則很慢或編不過**：用後顧、具名群組的在 JS 編得過；跳脫兩次的編不過要略過；可能很慢的（巢狀的量詞）要停用。
 4. **巨集讓快取失效**：前段的條目如果有每次都不同的巨集（`random`、`roll`、`time`、`date`、`lastUserMessage`），快取斷點①之前的內容每次都變。報告提醒。
@@ -81,10 +84,10 @@ interface StEntry {
 }
 interface StReport {
   kept: StItem[]; adapted: StItem[]; skipped: StItem[]   // 照原樣、改用遊戲的做法、略過（PROMPTS 2.6）
-  warnings: StItem[]                                     // 含紅字的 `danger: true`
+  warnings: StItem[]
   counts: Record<string, number>                         // 驗收用的計數（鍵見下面）
 }
-interface StItem { what: string; name?: string; why: string; size?: number; host?: string; danger?: true }
+interface StItem { what: string; name?: string; why: string; size?: number }
 ```
 
 - `counts` 的鍵：`prompts`、`order`、`enabled`、`markers`、`notInOrder`、`late`、`depth`、`tooBig`、`regex`、`regexOff`、`regexHtml`、`regexBad`、`regexSlow`、`scripts`、`spresetMarks`、`radioGroups`、`macro.<名字>`、`unknownMacro`。
@@ -101,7 +104,7 @@ interface StItem { what: string; name?: string; why: string; size?: number; host
      - `injection_position: 1` → `{ depth: injection_depth }`。
      - 在 `chatHistory` 之後 → `'late'`；之前 → `'front'`。順序裡沒有 `chatHistory` 時全部 `'front'`。
    - **不在順序裡的條目**：接在最後、一律 `on: false`，報告「不在順序裡，匯入成停用」。
-   - **單條上限 32,000 字**：超過的不匯入，報告「太大，略過」附字數（Meowssiah 的「SPreset配置」）。內容裡的網址不進報告的文字，只寫主機名稱。
+   - **單條上限 32,000 字**：超過的不匯入，報告「太大，略過」，只寫條目的名字與字數，不引用內容（Meowssiah 的「SPreset配置」）。
    - 開著的條目全文超過 40,000 字：警告「前段很長，會吃掉請求的預算」。
    - **預填**：最後一條開著的條目是 `assistant` 時，從 `entries` 拿出來放進 `prefill`，報告「預填：Anthropic 與部分服務不收，送出時改成指示」（怎麼改是 M7-st-chat 的事）。`assistant_prefill` 有字時也放進 `prefill`；兩者都有時以最後一條條目為準，另一個列進略過。`continue_prefill`、`assistant_impersonation`：我們沒有「繼續」與「代寫」，列進略過。
    - 中間的 `assistant` 條目照原樣保留（不是預填）。
@@ -131,14 +134,13 @@ interface StItem { what: string; name?: string; why: string; size?: number; host
    - 報告「Anthropic 的現在的模型不收溫度、top_p、top_k，用這個預設接 Anthropic 時這三個不送」。
    - `squash_system_messages` 與 SPreset 的 `ChatSquash.enabled` → `squashSystem`。
    - `names_behavior`、`show_thoughts`、`function_calling`、`MacroNest`、`FixedPresetName` 與其他認不得的鍵：列進略過或「改用遊戲的做法」（`function_calling` → 遊戲自己的工具）。
-7. **擴充與腳本**（`extensions.ts`）。**全部只報告**：
-   - `tavern_helper.scripts`：每一個列名字、大小、「本遊戲不執行」；內容裡有 `fetch(`、`import(`、`<script src`、`XMLHttpRequest`、`$.getScript`、`http://`、`https://` 的，加註「會從外部網址載入或送出資料」並列出主機名稱。`tavern_helper.variables` 丟掉並報告。
-   - SPreset 的 `ToolBindings`：報告「用工具當思考管道：改用遊戲的思考欄」（PROMPTS 2.6），工具的程式不保留。
-   - SPreset 的 `OutputPreprocessing`、`FinalRequestProcessing`、`ForcedPostProcessing`：列名稱、開關、大小、「本遊戲不執行」。
-   - SPreset 的 `LogUpload`：開著時加一條 `danger: true` 的警告「這份預設設定把對話上傳到 <主機>。本遊戲不執行、不保存這個網址」。
+7. **擴充與腳本**（`extensions.ts`）。
+   - **腳本一律不執行，只數個數**。N ＝ `tavern_helper.scripts` 的個數，加上 SPreset 裡放程式碼的幾個位置中有字的：`ToolBindings` 的每一個工具、`OutputPreprocessing.script`、`FinalRequestProcessing.script`、`ChatSquash.squashed_post_script`。照位置數，**不看內容、不分種類、不管開關**。
+   - 報告只有一條（N 是 0 時不寫）：`skipped` 裡 `{ what: 'script', why: '有 N 個腳本，未執行。' }`；`counts.scripts` 是 N。
+   - `tavern_helper` 的其他鍵（`variables`……）與 SPreset 裡我們沒有對應的鍵（例：`LogUpload`、`ForcedPostProcessing`、`FixedPresetName`）：一起列進略過，只寫鍵名與「本遊戲沒有這個功能」，不讀它們的值。
    - SPreset 的 `MessageInjections` 有內容時：照意思變成 `{ depth }` 的條目（PROMPTS 2.6）；兩份樣本都是空的。
    - 其他不認得的擴充鍵：列名字。
-   - **這些東西的原文不進 `StImportResult`**（只有名字、大小、主機名稱）。
+   - **這些東西的原文不進 `StImportResult`**（只有鍵名與個數）。
 8. **輸出清理的標籤**（`tags.ts`）。
    - 掃描開著的條目，找出要求模型輸出的 XML 樣子的標籤名（`<名字>` 與 `</名字>` 都出現的）。
    - 外殼（`game`、`content`、`story`、`main`、`text`、`body`、`正文`）→ `{ tag, mode: 'unwrap' }`（剝殼留內文）。
@@ -160,13 +162,13 @@ interface StItem { what: string; name?: string; why: string; size?: number; host
   - 巨集：計數、認不得的警告、快取提醒（`front` 有 `random` 會警告，`late` 有不警告）、`getvar` 沒有 `setvar` 的警告。
   - 正則：`placement` 的對法；`/pattern/flags` 拆對；編不過的略過；巢狀量詞停用；HTML 替換停用；重複的只匯一次。
   - 取樣：`openai_max_tokens` 夾值、`reasoning_effort` 的對法。
-  - 腳本：tavern_helper 有網址時報告列出主機；`LogUpload` 開著時有 `danger` 警告；**`StImportResult` 序列化之後找不到腳本的原文與完整網址**（只有主機名稱）。
+  - 腳本：自己寫的最小預設放 2 個 tavern_helper 腳本、1 個 `ToolBindings` 工具、1 段 `FinalRequestProcessing`（其中一段寫了 `fetch('https://example.invalid/x')`）→ 報告只有一條「有 4 個腳本，未執行。」；**`StImportResult` 序列化之後找不到腳本的原文、網址、主機名稱**；報告裡沒有任何一條提到網址或主機。
   - 輸出標籤：外殼剝殼、其餘整段剝。
   - 不是 chat completion 預設的 JSON → `ok: false`。
   - 用 `vi.spyOn(globalThis, 'fetch')` 確認整個匯入沒有呼叫 `fetch`。
 - **兩份樣本**（`it.skipIf` 檔案不在）：
-  - Izumi：`counts.prompts` 236、`order` 201、`enabled` 63、`markers` 8、`notInOrder` 35、`late` 19（開著的）、`depth` 3（全部 `on: false`）、`tooBig` 0、`regex` 32、`regexOff`（檔案裡關著的）11、`regexHtml` 照第 5 項那條規則算（架構師數的是 16）、`scripts` 1；沒有 `prefill`；`sampling.effort` 是 medium；`sampling.max_tokens` 30000。
-  - Meowssiah：`prompts` 56、用 `100001`、`order` 54、`enabled` 38、`notInOrder` 2、`tooBig` 1（「SPreset配置」）、`late` 22、`depth` 0、`regex` 8、`regexHtml` 4、`scripts` 2、`radioGroups` 4；一條 `danger` 警告（`LogUpload`）；沒有 `prefill`；`sampling.top_k` 64。
+  - Izumi：`counts.prompts` 236、`order` 201、`enabled` 63、`markers` 8、`notInOrder` 35、`late` 19（開著的）、`depth` 3（全部 `on: false`）、`tooBig` 0、`regex` 32、`regexOff`（檔案裡關著的）11、`regexHtml` 照第 5 項那條規則算（架構師數的是 16）、`scripts` 1（只有 tavern_helper 的一個；SPreset 的程式位置都是空的）；沒有 `prefill`；`sampling.effort` 是 medium；`sampling.max_tokens` 30000。
+  - Meowssiah：`prompts` 56、用 `100001`、`order` 54、`enabled` 38、`notInOrder` 2、`tooBig` 1（「SPreset配置」）、`late` 22、`depth` 0、`regex` 8、`regexHtml` 4、`scripts` 5（tavern_helper 2、`ToolBindings` 1、`OutputPreprocessing` 1、`FinalRequestProcessing` 1）、`radioGroups` 4；沒有 `prefill`；`sampling.top_k` 64。
   - 兩份都沒有拋例外；每一條略過與警告都有 `why`。
   - 數字和上面不一樣時，先用 Python 或 node 直接數一次原檔，確定是程式錯還是這張表錯，回報裡寫清楚。
 - `npx tsc --noEmit` 0 錯；分層檢查（studio 只 import core、shell 的對外匯出）通過。

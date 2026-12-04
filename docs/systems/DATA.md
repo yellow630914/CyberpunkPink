@@ -993,6 +993,7 @@
 | `durability`、`armor_bonus`、`ap_bonus`、`duration` | 機體耐久、護甲加值、每回合多回的行動點、持續（`2+sync` 這種寫法是公式） |
 | `hardpoints` | `[武器, 板, 輔助]` 三種槽的數目 |
 | `backlash` | 四個檔位的回灌百分比；`sync_cap` 最高開到哪一檔 |
+| `links` | 選填，1～4 的整數，沒寫是 2（M6 收尾，F12）：連結量（叫來的東西佔多少，一般的機甲算 2，鵲橋「輕連結」算 1；[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.3 節），啟動時 `hull.links` 讀它；載入問題句「links 要是 1～4 的整數」 |
 | `repair_coef` | 修理係數（CRAFTING 15.2 節） |
 | `frame_price` | 骨架價（暫定，M6-mech-garage）：玩家實際付的價，升級、換骨架、備援路線都用它；沒寫但有目錄價 `price` 時 ＝ 目錄價 × 0.002，兩個都沒有是 0。目錄價是「—」的型號一定要明寫 |
 | `series` | 系列的 id（暫定）：同型號的二到三級是一個系列，升級找下一級用；沒寫是骨架 id 去掉尾巴的 `_級數` |
@@ -1012,14 +1013,14 @@
 | `ap` | 開火的行動點（1～6 的整數）；沒寫照原型 |
 | `price`、`legal` | 價錢；合法一律違禁 |
 
-機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。`mech_rule` 另有三個欄位（暫定，M6-mech-own）：`pilot_path`（算同步用的機師路數，預設 `pilot`）、`formation`（啟動要有的技能 id，預設 `sk_pilot_formation`）、`formation_name`（灰掉原因裡寫的技能名，預設「編隊」）。數字都暫定。
+機甲的規則表是內容種類 `mech_rule`（`overridable`，id `default`）：`activate_ap` 3、`release_ap` 1、`hatch_ap` 2、`charge_ap` 1、`armor_cap` 8、`break_load` 15、`ally_max` 2、`fist`（2d6 物理）、`em_step` 1、`backlash_min` 10、`backlash_max` 75、`em_cap` 50（0～100 的整數，M6 收尾：**只管電磁升的那一檔**——升後的回灌百分比 ＝ `max(本來的, min(高一檔的百分比, em_cap))`，之後照舊加 `mech_backlash_pct`、夾 `backlash_min`～`backlash_max`；不是整體上限，全檔疊行動點的 75% 不受它管）、`full_ap` 1、`full_backlash` 75、`part`（各部位的持續）、`heavy_turns` −1、`hatch_dc`（I～V 級 10、13、16、19、22）、`advanced`（淺檔不能用的行動 id，預設主砲充能與主砲齊射）、`eject_chance`（敵方機師逃生艙的機率，百分比，預設 50）、`pilot`（敵方機師的倍率 `{ hp: 0.7, dmg: 0.8 }`）。敵人資料 `kind: 'mech'` 的 `mech: { frame, grade?, weapons?, sync? }` 與殘骸的 `hull` 二選一（寫兩個是錯誤，殘骸只能是精英）；`loot` 的殘件 `{ mech_scrap: frame, chance? }` 與物品 id 見 [ENEMIES](ENEMIES.md) 11.4 節（暫定，M6-mech-enemy）。`mech_rule` 另有三個欄位（暫定，M6-mech-own）：`pilot_path`（算同步用的機師路數，預設 `pilot`）、`formation`（啟動要有的技能 id，預設 `sk_pilot_formation`）、`formation_name`（灰掉原因裡寫的技能名，預設「編隊」）。數字都暫定。`mech_rule` 另有器靈訂閱的三個欄位（M6 收尾，CRAFTING 15.2；數字暫定）：`spirit_brands`（有器靈訂閱的牌子 id 陣列，預設 `['kunlun']`）、`spirit_rate`（0～1，每週付骨架價的幾成，預設 0.03，四捨五入）、`spirit_order`（1～10，帳單的順序，預設 10，和整備費同一格）。**訂閱只收「牌子在 `spirit_brands`、而且骨架帶 `spirit` 招牌」的型號**（使用者 2026-12-04 裁決：沒有器靈的崑崙骨架不收）。
 
 戰場的內容種類 `battle_mode` 多一個選填布林欄位 `narrow`（暫定，M6-core-seams）：`true` 是窄的戰場，機甲進不來（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.4 節第 5 項）；核心不讀，由機甲那一層讀。沒寫是不窄。一場一場另外標的寫在開打的 `origin.ext.narrow`，兩邊任一為真都算窄。
 
 存檔裡的一具機甲另外有：`frame`（骨架 id）、`durability_now`、`state`（`intact`、`damaged`、`heavy`、`wrecked`）、`mounts`（每一格裝了什麼）、`upkeep_owed`（欠了幾週）。M6 己方駕駛再加（暫定，COMBAT_SYSTEM 9.4 節與 ITEMS 14.6 節）：`core`（同步核心的 id；核心一顆，換骨架時跟著走，不會壞）、`pilot`（綁定的機師：主角、固定夥伴或名冊成員的 id，一顆核心一位機師）、`where`（`carried` 摺起來背著或放在載具上、`garage` 家的車庫、`yard` 機甲墳場的整備坑，取得時的落腳處）、`overhauled`（大修過沒有；剛買的骨架是 `false`，要大修才能啟動）。戰鬥裡的「啟動中」不寫進存檔，那是 `BattleHull` 的狀態；戰鬥結束時只把 `durability_now` 與 `state` 寫回。
 
-**存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方啟動時擲 d6，1 的話機師的下一個回合由 AI 接手，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）。`where` 收 `carried`、`vehicle`、`garage`、`yard`、`seized`。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是這一次掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上，讀檔檢查擋「有 `seized` 位置卻沒有 `seized` 欄位、或還有 `core`」）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 的可改欄位多 `seized`（臨檢的 `seize` 變更就是用它改寫存檔）。壞掉的存檔資料讀的時候略過，不丟錯。
-- **效果**：`mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }` 寫一具機甲進存檔（落腳預設 `yard`、大修過、耐久滿、武器照骨架的 `stock`）；`mech_strip { who? }` 戰敗拆走一件掛點武器。兩個都是內建用，`ai: false`（不給 AI 與玩家）。
+**存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方啟動時擲 d6，1 的話機師的下一個回合由 AI 接手，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）、`spirit_owed`（器靈訂閱欠了幾週；付得出來就歸 0）、`spirit_stopped`（玩家停掉了器靈訂閱；不算欠）。欠著或停掉時器靈不說話：啟動時 `spirit` 招牌不生效（命中 +1 沒了、也不是鎖槍的對象），不鎖機甲、不扣耐久上限、不另收錢，補付之後下一次啟動就回來。帳單行 id `mech_spirit:<機甲 id>`；車庫與整備的視圖多選填 `spirit_sub { name, weekly, owed, next_due, next_at, stopped, lapsed }`（不是有訂閱的牌子就沒有這個鍵）。`where` 收 `carried`、`vehicle`、`garage`、`yard`、`seized`。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是這一次掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上，讀檔檢查擋「有 `seized` 位置卻沒有 `seized` 欄位、或還有 `core`」）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 的可改欄位多 `seized`（臨檢的 `seize` 變更就是用它改寫存檔）。壞掉的存檔資料讀的時候略過，不丟錯。
+- **效果**：`mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`（`pilot` 可以寫 `$pc`，換成主角）寫一具機甲進存檔（落腳預設 `yard`、大修過、耐久滿、武器照骨架的 `stock`）；`mech_strip { who? }` 戰敗拆走一件掛點武器（只拆背在身上〔`where: carried`〕而且接著核心的那一具；放在載具上的不拆，使用者 2026-12-04 裁決；沒有可拆的整個效果略過，說明句「機甲上沒有可以拆的武器。」）。兩個都是內建用，`ai: false`（不給 AI 與玩家）。
 - **變更**：`mech.put`（整筆寫入）、`mech.patch`（改欄位；不能改 `id`、`since`、`pilot`）。
 - **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。
 
@@ -1172,6 +1173,13 @@
 - **效果與條件**（`ai: false`，EVENTS 2.2、2.4 節）：效果 `gate_clear { npc }`＝清掉這個人現在卡住的那道 `relation_event` 門檻，記進 `cleared`（只清得掉現在卡住的那一道要關係事件的門檻；卡在要旗標的門檻、沒有門檻、不認識的人整筆落空並提醒）；條件 `gate_waiting { npc? }`（沒寫 `npc` 是「有任何一位」）＝這個人親密度已經停在門檻、而且那道門檻的 `need` 是 `relation_event`、還沒清（關係事件的 `requires` 用它）。
 - 世界編輯器與載入檢查：`at` 要升序且在 1～100；`need` 看得懂、旗標要有人寫；中間人的三道 `at` 必須是 40、60、80。
 
+
+**NPC 互動與日子的規則表**（M6 收尾；規則在 [NPC_SYSTEM](NPC_SYSTEM.md) 第 6 節與 9.1 節；程式以 `engine/src/features/npcs/` 的規則為準）：
+
+- **`npc_interact_rule` 多兩個欄位**：`far_kinds`（行動種類 id 的陣列，預設空）：列在這裡的行動種類**不受「要相鄰」限制**（資料點名，不必改程式；之後要開放別的遠端行動，例如寄信，就列在這裡）。`msg`（遠端傳訊，預設 `{ chat_pct: 50, meet_hours: 6, minutes: 10, max_minutes: 30, topic_acts: ['quest.talk'] }`）：`chat_pct` 傳訊聊天的親密度是聊天的幾成（0～100）、`meet_hours`（約見面維持幾小時）、`minutes`（傳訊花幾分鐘）、`max_minutes`（上限）、`topic_acts`（可以遠端談的話題行動種類；預設只有任務的「談那件事」，其餘灰掉「這要當面說。」）。傳訊的三個行動（`npcs.msg.chat`、`npcs.msg.news`、`npcs.msg.meet`）由資料的 `npc_chat` 衍生，沒有 `npc_chat` 就不存在，不是資料裡的一筆；它們靠前綴 `npcs.msg.` 在核心的 `action.target` 掛點上放行。數字都暫定。
+- **條件 `npc_here`、`npc_near`**（[EVENTS](EVENTS.md) 2.2 節）：`npc_here` 是「同一處」（同一塊街區或設施；沒有格子圖時對得上的人都算在旁邊）；`npc_near` 是「相鄰」（切比雪夫距離 1，含同一格與斜角；沒有格子圖時退回 `npc_here`）。
+- **`npc_life_rule.life` 沒有 `every_days`、`max_catchup`**：NPC 日子的間隔與補擲次數**只在存檔規則**（`state.rules` 的 `npcLifeEvery`、`npcLifeCatchup`，與專情的門檻 `npcLifeIntimate`；NPC_SYSTEM 9.1 節），規則表不再當預設；寫了是「沒有這個欄位」的格式錯誤。`life` 的其餘欄位（`min_affinity`、`job`、`injured`……）照舊。條件 `roster_fixed { who }`（那個人是開場就在名冊上的固定夥伴）讓 `nl_poached` 不擲他們。
+- **`npc_life` 內容種類**：列 `nl_poached`（被挖走）、`nl_relation`（有了一段關係，⚠ 暫定：機率 0.05、標 `intimate`，所以親密度到專情的門檻就不擲）已有資料；內容的列同 id 蓋掉內建的，新 id 接在後面。
 
 ## 9. 委託副本
 
@@ -1349,6 +1357,21 @@
 }
 ```
 
+### 9.4 特殊地圖的種類（`special_map.kind`）
+
+`special_map` 是一張或幾張固定版面的地圖（版面的寫法同 9.3 節的 `sheets`）。`kind` 決定誰能在上面作用、要不要遭遇點；現實的探索看到下面這幾種都一律不作用，由各自的功能處理。
+
+| `kind` | 是什麼 | 遭遇點 |
+|---|---|---|
+| 副本的模板種類（`office_small` 等） | 委託副本的現實面（9.3 節） | 每張至少 2 個 |
+| `block`、`bridge` | 城市的街區與橋接區的地圖 | 不要求 |
+| `subnet`、`maze`、`wreck`、`deep`、`evergleam` | 網內的地圖（第 10 節；`reef` 沒有格子圖） | 不要求（遭遇是節點） |
+| `home` | 住處的版面（第 13 節） | 不要求 |
+| `ride` | **搭車用的車廂與月台**（M6 收尾，DISTRICTS 1.2.1；`transit_line.map` 指它，見 12.1）：不要求遭遇點。約定兩張圖：`id: platform`（月台）與 `id: car`（車廂），各有一個入口 `E1`；上車站在月台的 `E1`，車來了換到車廂的 `E1`（車門）。座位用半掩體 `o`（走不上去、看得穿）。載入時查：special_map 有這一筆、`kind` 是 `ride`、有 `platform` 與 `car` 兩張圖。沒寫 `map` 的線用程式內建的一張（`transit_ride_default`：月台 9×4、車廂 9×5，兩排座位夾走道；不在內容裡，上車時整筆存進實例） | 不要求 |
+| `site`、`area` | 要地與任務區域（第 14 節；版面上不能畫設施 `F` 與撤離點 `X`） | 不要求 |
+
+- **`battle`（選填，暫定）**：任務點的 `combat.map`（14.4 節）指到這張地圖時，戰鬥的 `origin.place` 用這張地圖的 `name`；地圖本身可以選填 `battle: { cover?, field? }`，當這個場地開打的遮蔽與場地效果。⚠ 這個欄位是實作時讀出來的，原設計沒有；要不要保留待使用者定（M6 收尾第三批只定了「`combat.map` 程式保留、只當選填的覆寫」）。
+
 ## 10. 網內的生成地圖
 
 規則在 [CYBERSPACE](CYBERSPACE.md) 8.1～8.9 節，這裡只定存檔裡的一筆長什麼樣。生成的結果存在存檔裡，同一座子網、同一艘船離開再回來還是同一張圖：版面由 `seed` 重新生成，`state` 記玩家改變過的東西。迷宮館、簾後館、深海與永晝園每一趟重新生成，這一筆只在那一趟裡有效。
@@ -1413,18 +1436,17 @@
 | `reach` | `{ wall: { legs: 3, dc: 16, grade: [4, 5], trace: 40 } }` | 去哪一檔：段數（1～6）、每段 DC、船的等級（兩個數，含）、沉船帶追蹤度的起點。這一版只有 `wall`（貼牆） |
 | `chart_days` | 3 | 水道圖有效幾天（1～30） |
 | `assist` | 2 | 另一個人協助的加值 |
-| `back_dc` | −2 | 回程的 DC 加減 |
-| `big_dc` | 2 | 回程時身上有大件的 DC 加減 |
+| `back_dc` | −2 | 回程的 DC 加減。**沒有 `big_dc`**：回程身上有大件也不加 DC（大件不限制，使用者 2026-12-04 裁決；原本的 `big_dc` 欄位拿掉，資料裡還寫著不報錯、也不讀） |
 | `events` | 六列（掃蕩、收費站、拾荒客、水道搬家、遺魂、漩渦碎片） | 過礁事件 d6，固定六列。每列 `{ id, name, text?, check?, fail?, pay?, fight?, effects?, choose?, void_chart? }`：`check` 是 `{ skill, attr?, dc: 'grade' \| 數字, who?: 'party' \| 'each' }`（`grade` 照船的等級查區的 `dc` 表）；`fail` 與沒有檢定時的直接結果是 `{ effects?, choose?, void_chart? }`；`choose` 是 `give_item`、`fight`、`pay` 的陣列；`pay` 是 `{ per_grade, free_sink? }`；`fight` 是 `{ foes: [UnitRef], grade? }`；`void_chart: true` 是水道圖作廢 |
 
 `wreck_rule`（沉船帶與牆）：
 
 | 欄位 | 預設 | 內容 |
 |---|---|---|
-| `ship` | 「無名的船」 | `{ name, layers, minion, elite, boss, debris, drop, big }`：層的名字（甲板、船艙、底艙、船心）；貼牆那一欄的雜兵、精英、首領的敵人 id（`minion`、`elite`、`boss`）；殘骸 d6 六列 `{ name, give }`（第 6 列重擲，實際只在前五列抽）；`drop` 是首領必掉的 `{ item, qty?, weight?, big? }`，依 `weight` 抽一列（預設空）；`big` 是另外算大件的物品 id |
+| `ship` | 「無名的船」 | `{ name, layers, minion, elite, boss, debris, drop, big }`：層的名字（甲板、船艙、底艙、船心）；貼牆那一欄的雜兵、精英、首領的敵人 id（`minion`、`elite`、`boss`）；殘骸 d6 六列 `{ name, give }`（第 6 列重擲，實際只在前五列抽）；`drop` 是首領必掉的 `{ item, qty?, weight?, big? }`，依 `weight` 抽一列（預設空）；`big` 是另外算大件的物品 id（只給畫面列清單，不限制登出，CYBERSPACE 8.4 節） |
 | `region` | 沉船帶的 `net_region`（`pressure: 'trace'`、`pursuit: false`、`handled: ['p']`、拔線表等） | 沒寫 `archive_table` 就由 `ship.debris` 前五列導出 |
 | `trace` | `{ descend: 15, vortex_trace: 10 }` | 往下一層追蹤度加多少；碰到快感漩渦的碎片加多少（新增 `vortex_trace`，預設 10）。格式：兩個鍵各 0～100 的整數，可以只寫一個。戰鬥回合（沿用全域的 3，原規劃的 +2 作廢）與白蕾絲（沿用 +5）的追蹤度不在這裡，見 CYBERSPACE 8.5 節。碰到碎片靠效果 `wreck_vortex`（只有內建的來源收，AI 與玩家不能要；在沉船帶那一趟上追蹤度 +`vortex_trace`，夾在 100；不在沉船帶上什麼都不做），資料的事件、殘骸表寫這個效果。 |
-| `wall` | `{ sink_min: 50, floor: 10, faction: 'netvigil' }` | 牆：全隊每個人沉溺都要 ≥ `sink_min` 才過（⚠ 暫定讀法）；第一次過牆（旗標 `story:wall_crossed` 未立時）`faction` 的敵對值下限加 `floor` |
+| `wall` | `{ sink_min: 50, floor: 10, faction: 'netvigil' }` | 牆：全隊每個人沉溺都要 ≥ `sink_min` 才過（使用者 2026-12-04 裁決維持全隊）；第一次過牆（旗標 `story:wall_crossed` 未立時）`faction` 的敵對值下限**設為** `floor`（加 `max(0, floor − 現值)`，已經更高的不動）；過牆的那份報告發觸發點 `wall` |
 
 **深海的規則表（`deep_rule`）與海域（`deep_sea`）**（M6-deep；規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節；預設值以 `engine/src/features/deep/model.ts` 的 `DEFAULT_DEEP`、`DEFAULT_REGION`、`DEFAULT_STATES`、`DEFAULT_SEDIMENT` 為準）
 
@@ -1439,7 +1461,7 @@
 | `axis_share` | 0.6 | 碎片是這個海域的軸的比例（0～1），其餘三軸平分剩下的 |
 | `float_layer1` | 0.1 | 第一層有浮點的機率（0～1；第二層一定有） |
 | `calm_at` | 60 | 溫和的門檻（0～100）：沉溺到這個數字、這一場還沒攻擊過的我方單位，敵方挑目標權重 −100；撈沉積時每個到這個數字的人多擲一次 |
-| `down_sink` | 2 | 戰敗被接受：每個人沉溺加多少（0～20） |
+| `down_sink` | 2 | 戰敗被接受：每個人沉溺加多少（0～20）；這一趟因過載倒下、已經加過 +2 的人不再加 |
 | `habit_days` | 7 | 戰敗帶回的習慣（狀況 `habit:<標籤>`）幾天（0～365） |
 | `colony_sink` | 50 | 三選一的「去群落」要全隊每個人的沉溺到這個數字（0～100） |
 | `dream_foe` | `en_deep_drift`（ENEMY_ROSTER 的浮游的殘夢；資料與程式預設一致，M6-data-seams） | 海況夢雨每場遭遇多出來的那一隻（敵人 id，浮游的殘夢） |
@@ -1498,7 +1520,7 @@
 | `pressure` | `trace`（追蹤度）、`sink`（沉溺）、`none`（沒有）。原本只收 `trace`、`none`；資料檢查改成三個值 |
 | `pursuit` | 選填布林，只有 `trace` 區可以寫，預設 `true`。`false`：追蹤度照漲、t30／t60 照記、閘門 DC +2 照舊；只是不加巡邏、不發增援、不發 `pressure` 報告與觸發點、不定位（沉船帶）。⚠ 已知未做：戰鬥裡 t3 的定位在這種區仍可能發生 |
 | `sink` | `pressure` 是 `sink` 才要有，沒有就過不了檢查；別的區寫了也過不了。一包數字，見下 |
-| `unplug_trace` | 選填，只有 `trace` 區可以寫，一到十二列 `[{ max, dc?, load?, sink?, blocked? }]`：追蹤度 ≤ `max` 的第一列。沒寫 `dc` 是照常；`blocked: true` 不能拔線；有 `dc` 的每人各過一次介面或意志（取加值高的）；`load`、`sink`（0～20）是沒過的人付的感載與沉溺。失敗算一個探索回合，下一回合可再試，不鎖這一層。全隊各擲各的、任一人沒過就全隊沒拔成（⚠ 暫定，待使用者裁決） |
+| `unplug_trace` | 選填，只有 `trace` 區可以寫，一到十二列 `[{ max, dc?, load?, sink?, blocked? }]`：追蹤度 ≤ `max` 的第一列。沒寫 `dc` 是照常；`blocked: true` 不能拔線；有 `dc` 的每人各過一次介面或意志（取加值高的）；`load`、`sink`（0～20）是沒過的人付的感載與沉溺。失敗算一個探索回合，下一回合可再試，不鎖這一層。全隊各擲各的、**有一人過就全隊拔成**（使用者 2026-12-04 裁決），每個人都沒過才沒拔成、每個人付 `load`、`sink` |
 
 `sink` 的欄位（每一項的意思見 CYBERSPACE 8.1 節的表；`enter`、`layer`、`battle` 0～50，`deep_from` 1～9，`layer_deep` 與 `deep_from` 要一起寫，`pleasure_mult` 大於 0 且最多 10，`hit_cap` 1～100；程式以 `engine/src/features/netrun/model.ts` 的 `SinkRule`、`UnplugRow` 為準）：
 
@@ -1510,8 +1532,8 @@
 | `battle` | 每場戰鬥結束，對仍在場或倒下（down、burnout、subdued）的我方加多少；拔線離開、逃走的不算。倒下 +2 與快感傷害是核心的戰鬥結算，不在這裡 | 0 | 1 |
 | `pleasure_mult` | 快感傷害的沉溺增量的倍率（進位） | 1 | 1.5 |
 | `hit_cap` | 單一來源對同一個人一次最多加多少（乘過倍率之後） | 6 | 6 |
-| `unplug` | 拔線：`{ base, div, cap, fail }`，DC ＝ `base` ＋ 沉溺 ÷ `div`（無條件捨去）、最高 `cap`；失敗的人加 `fail`（0～20）點沉溺、這一層不能再拔；全隊各擲各的，任一人沒過就沒拔成（⚠ 暫定） | `{ 10, 10, 25, 1 }` | `{ 12, 8, 25, 2 }` |
-| `lock` | 選填。`{ at, basic, dc }`：每一層開始時，沉溺（含剛加的）≥ `at` 的人過一次 `basic` 的檢定（`dc: "grade"` 照等級，或 0～60 的整數），失敗這一層不能主動拔線（只能走安全點，安全點登出不受影響；下一層重檢） | — | `{ 80, composure, grade }` |
+| `unplug` | 拔線：`{ base, div, cap, fail }`，DC ＝ `base` ＋ 沉溺 ÷ `div`（無條件捨去）、最高 `cap`；失敗的人加 `fail`（0～20）點沉溺、這一層不能再拔；全隊各擲各的，**有一人過就全隊拔成**，每個人都沒過才沒拔成、每個人付 `fail` | `{ 10, 10, 25, 1 }` | `{ 12, 8, 25, 2 }` |
+| `lock` | 選填。`{ at, basic, dc }`：每一層開始時，沉溺（含剛加的）≥ `at` 的人過一次 `basic` 的檢定（`dc: "grade"` 照等級，或 0～60 的整數），失敗這一層不能主動拔線（只能走安全點，安全點登出不受影響；下一層重檢；安全點是版面上不是訊號死角的 `b` 標記，永晝園的休息室不是 `b`，所以不是安全點，沒有安全點的層原因句是「這一層不能再拔線。」） | — | `{ 80, composure, grade }` |
 
 ```json
 { "id": "deep", "name": "深海", "map_kind": "deep", "pressure": "sink",
@@ -1522,6 +1544,7 @@
 - **深海的沉溺用事件增長**（使用者 2026-12-03 裁決）：深海的 `enter`、`layer` 是 0、不寫 `step`，沒有任何自動漲幅；漲沉溺的只有事件與選項的 `sink` 增量（單一一筆 ≤ 6，`hit_cap`）、快感傷害、倒下與拔線失敗。永晝園的 `enter`、`layer`、`step`、`battle` 是那座地城自己的規則，出園不延續。
 - 沒有上限與下降：`sink` 區不寫「到 100 就停」也不寫降的項。沉溺的上限與下限照 [CORE_RULES](CORE_RULES.md) 4.3 節（下限是義體成本合計）。
 - `sink` 區不開追蹤度量表；`netrun` 對「追蹤度」這一筆的處理照迷宮館（回「這裡沒有追蹤度。」）。
+- **netrun 的 `setup` 多一個鍵 `layer_grades`**（M6 收尾，丁組）：長度 ≤ 8 的 1～5 整數陣列，每一層各自的等級；拔線前的 `lock` 檢定 DC 照「現在這一層」的等級查，沒寫的層用這一趟的 `grade`（永晝園四層是 `[4, 4, 5, 5]`）。核心不動、不新增掛點。
 - **哪一趟有追蹤度**（使用者 2026-12-03 裁決，工單 M6-trace-scope）：只有委託發起的內海段與沉船帶那一趟有追蹤度；其餘的 `pressure: 'trace'` 區（自己去挖的子網、非委託的固定子網）一律當成沒有追蹤度（等同 `none`）。有沒有追蹤度由 run 自己的活動種類（`face.net`）、發起方（`origin.by`）與設定（`setup.traced: true`，要是布林）算出來，不另外存欄位；沒有追蹤度的一趟，`runRegion` 把 `trace` 區當成 `none`，量表、門檻、巡邏增援、定位、閘門 DC +2、拔線表的追蹤度列、離開的敵對值、再進去的一半、被定位的加強全部跟著沒有。
 
 **網內探索的規則表（`netrun_rule`）新增欄位**（訊號死角；規則在 [CYBERSPACE](CYBERSPACE.md) 8.1 節的節點表；內建預設與下表一致，資料檔 `netrun_rules.json` 也寫了）
@@ -1545,7 +1568,7 @@
 | `doors` | `welcome` → [`welcome`, `bath`]；`bath` → [`bath`, `welcome`] | 從哪一扇門進：`{ 門: [園區 A, 園區 B] }`，兩個園區不同 |
 | `bells` | `[1, 2]` | 有出口鈴的層（1～4） |
 | `stay` | `{ sink: 2, tendency: 1, clear: ['wound_', 'injured', 'net_burn', 'net_broken'] }` | 留一會兒：沉溺、傾向經驗（0 或 1）、可以清掉的負面狀況 id 前綴（不含 `habit:`） |
-| `defeat` | `{ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] }` | 戰敗事件 id；沉溺 `[骰數, 面數, 加值]`（1d4＋4）；倒下的沉溺；習慣天數；倒下丟東西的 d6 範圍 |
+| `defeat` | `{ event: 'df_polluted_evergleam_plain', sink: [1, 4, 4], down: 2, habit_days: 14, loss: [1, 4] }` | 戰敗事件 id；沉溺 `[骰數, 面數, 加值]`（1d4＋4）；倒下的沉溺；習慣天數（**使用者 2026-12-04 裁決改 7 天**，`evergleam_rules.json` 已寫 7；⚠ 程式內建的預設值還是 14，資料沒蓋時才用得到）；倒下丟東西的 d6 範圍 |
 | `calm_at` | 60 | 沉溺到這個數字以上的人，生物第一回合不攻擊（除非他先動手）、撈沉積多擲一次 |
 | `sediment` | d6 六列：1～2 園區特有、3 牆外的構裝、4 夢的樣本、5 舊平台的 SKIN、6 舊母帶（`fallback: 4`） | 每列 `{ name?, items?（物品 id）, zone?（園區 id → 物品 id 陣列）, fallback?（1～6）}`，至少寫 `items` 或 `zone`；物品 id 查不到的略過 |
 | `foes` | `{ yard: [], boss: [] }` | 前庭的敵人，與原點首領的備案（內容裡沒有 `zone: origin` 的碎片時用）；都是 `enemy` 的 id，資料自己給 |
@@ -1607,13 +1630,25 @@
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
 
 
+### 12.1 交通的線與規則（`transit_line`、`transit_rule`）
+
+規則在 [DISTRICTS](../world/DISTRICTS.md) 1.2.1 節。程式以 `engine/src/features/transit/model.ts` 為準。
+
+| 種類 | 內容 |
+|---|---|
+| `transit_line`（內容） | 一條線：`name`、`kind`（`metro`、`light_rail`、`bus`、`ferry`）、`stops`（`[{ id, name, block, at }]`：一站是某一塊街區上的某一個標記，同一塊街區同一個標記是同一個站，可以轉乘）、`minutes_per_stop`、`wait`（`[最少, 最多]` 分鐘）、`fare`（`{ base, per_stop }`）、`pay`（`cred`、`cash`）、`scan`（0～3，掃橋）、`faction`、`night`（`false` 深夜停駛）、`loop`（環線）。**`map`（選填，M6 收尾）**：這條線的車廂，`special_map` 的 id；`kind` 要是 `ride`、要有 `platform` 與 `car` 兩張圖（9.4 節），查不到或不合格是載入錯誤；沒寫用內建的車廂 |
+| `transit_rule`（規則表，id `default`） | 計程車（`taxi_base` 25、`taxi_per_km` 4、`taxi_minutes` 10、`taxi_same_km` 2、`taxi_default_km` 10、`km`、`no_taxi`、`anywhere`）與時段（`peak`：morning、afternoon；`night`：late）。**`passengers`（M6 收尾，暫定）**：`{ peak: 4, day: 2, night: 1 }`，各時段車上最多幾位乘客（0～8 的整數；時段照尖峰／深夜／其餘分）。乘客只放具名的人，由 npcs 回答掛點 `transit.passengers`（payload `{ state, line, trip, stop, districts, count }`），回答者多於上限時 transit 用雜湊挑（種子、這一趟、這一站、id），同一站同一批、下一站換一批 |
+| 狀態（`state.ext.transit`） | `{ visited, trips, trip }`；`trip` 多選填 `map`（這一趟車廂地圖實例的 id：上車時開、下車與被中斷時關） |
+
+
 ## 13. 住處與家園
 
 規則在 [DOWNTIME](DOWNTIME.md) 第 7 節；這裡只寫資料的樣子。
 
 | 種類 | 內容 |
 |---|---|
-| `residence`（內容） | 一筆是一處可以租的住處：`district`、`block`、`facility`（站在哪個設施上才「回家」）、`level`（起始）、`max_level`（上限，沒寫是不能升）、`rent`（週租）、`pay`（`cred`／`cash`／`either`／`favor`；舊寫法 `cash_ok` 照收）、`buy`（買斷價；沒寫是週租 × `buy_weeks`，`null` 不賣）、`conceal`（0～6）、`comfort`（−20～20）、`requires`（條件，不成立租不到）、`shop_ok`（三級一樓能開的店面種類）、`garage`、`layouts`（`{ "1": special_map 的 id, … }`，要涵蓋起始到上限的每一級；每張 `kind` 是 `home`、有一個大門 `E`，高一級的包含低一級的）。`favor` 目前租不到（暫定） |
+| `residence`（內容） | 一筆是一處可以租的住處：`district`、`block`、`facility`（站在哪個設施上才「回家」）、`level`（起始）、`max_level`（上限，沒寫是不能升）、`rent`（週租）、`pay`（`cred`／`cash`／`either`／`favor`；舊寫法 `cash_ok` 照收）、`buy`（買斷價；沒寫是週租 × `buy_weeks`，`null` 不賣）、`conceal`（0～6）、`comfort`（−20～20）、`requires`（條件，不成立租不到）、`shop_ok`（三級一樓能開的店面種類）、`garage`、`layouts`（`{ "1": special_map 的 id, … }`，要涵蓋起始到上限的每一級；每張 `kind` 是 `home`、有一個大門 `E`，高一級的包含低一級的；**沒寫的級用內建版面**，見下一列）。`favor` 目前租不到（暫定） |
+| 內建版面（`home_default_l0`～`home_default_l3`，M6 收尾，DOWNTIME 7.1 節） | **每個住處每一級都有版面**：住處的 `layouts[等級]` 寫了就用它，沒寫的用程式內建的（不在內容裡，開家時整筆存進地圖實例）：0 級 7×5 的單間（一間房 `m`，4 個家具位，大門在下牆 (3,4)）；1 級 11×8（主室 `m` 6 位、浴廁 `b` 2 位）；2 級 15×10（多第三間 `c`、第四間 `d`、後間 `e`）；3 級（店面）樓上同 2 級、多一張一樓店面圖（前場 `f`、後場 `k`）。1～3 級彼此包含（左上角對齊）；**0 級不要求被 1 級包含**（單間不是 1 級主室的一部分），升到 1 級時照舊先試站原位、站不上去放到大門。載入檢查：每一級的版面要存在、種類 `home`、有大門、每間房走得到；住處的 `layouts` 之間高一級包含低一級（0 級除外） |
 | `home_rule`（規則表，id `default`） | `buy_weeks` 60、`fee_ratio` 0.1、`sell_ratio` 0.7、`deposit_weeks` 2、`lock_weeks` 2、`rent_order` 1、`move_self_hours` 8、`move_hired_hours` 4、`move_hired_each` 50、`safe_max` 2、`conceal_max` 6、`fake_id_conceal` 2、`upgrades`（`{ "2": { cost 3000, days 5 }, "3": { cost 10000, days 10 } }`）、`limits`（各級的住戶與家務上限，`{ residents, chores }`）。數字都暫定；`deposit_weeks`、`lock_weeks`、`rent_order` 三個鍵**已經從 `rest_rule` 搬到 `home_rule`**（`rest_rule` 的格式表與預設值不再有它們）；舊資料包的 `rest_rule` 還寫著時不整份拒收，`home_rule` 沒寫時退回讀舊鍵，並由功能的 `warnings` 出一條警告（暫定） |
 | `home_rule` 多的欄位（M5-home-furnish；數字都暫定） | `uses`（用途規則表，陣列，**順序即預設的優先**：車庫、診療室、接入室、工作間、攝影間、遊戲間、倉庫、客房、臥室九種；每筆 `{ id, name, any?: 功能[], min?, room?: 'garage', guest?, tags?, need?, effect? }`：房間裡有帶 `any` 其中一種功能的家具 `min` 件以上〔預設 1〕、`room` 要房間標了 `garage`、`guest` 要有人睡在這間、`tags` 其中任何一個被內容篩選關掉就不出現；工作間 `any` 是 `workbench`、`surgery`、`mechrack`，遊戲間帶 `contract_dom`）、`tiers`（舒適度的段，由低到高：`{ at, name, recover_pct, load_cap, composure, sink_decay, bio_life? }`，預設 6、12、20）、`set_size` 4、`set_bonus` 2、`crowd_each` 2、`bedroom_bonus` 1、`store_bonus` 0.25、`slots_default` 6（版面沒寫 `slots` 的房間）、`hidden_slots` 4（暗格容量） |
 | `item.furniture`（物品的欄位） | `{ function: 功能 \| 功能[], comfort, size: [寬, 高], beds?, style?, rooms?: ['garage' \| 'store'], storage?: 種數, safe?, seats?, fixed?, adult? }`；功能的字彙：`bed`、`workbench`、`surgery`、`netpod`、`stream`、`storage`、`safe`、`restraint`、`mechrack`、`kitchen`、`seat`、`decor`、`charger`、`tank`。儲物或保險箱一定要寫 `storage`（容量，種）；`fixed` 是固定設備（不占家具位）；`adult` 是成人向 |
@@ -1660,7 +1695,7 @@
 | `tags` | 內容篩選的標籤（第 1 節）。任何一個被玩家關掉，整條線不開頭、不上牆報、不進日誌；已經走到一半的線在關掉的那一刻停住（不再擲、不再開新的任務點），旗標與進度留著，打開再接 |
 | `start` | 開頭（14.3 節） |
 | `nodes` | 任務點的陣列（14.4 節）；順序只用來展示 |
-| `endings` | 結局的陣列：`{ id, title, summary?, reward? }`；`reward` 見 14.6 節。只有一個結局的線可以不寫，視為 `{ id: "done" }` |
+| `endings` | 結局的陣列：`{ id, title, summary?, reward?, failed? }`；`reward` 見 14.6 節；`failed: true`（M6 收尾）是**失敗的結局**：走到它，線記成 `closed`、原因 `failed`，日誌顯示「任務失敗」（和「錯過」分開），報酬照給（14.10 節）。只有一個結局的線可以不寫，視為 `{ id: "done" }` |
 | `exclusive` | 互斥組：`[[旗標, 旗標, …], …]`。同一組裡立起一個之後，其他的永遠立不起來：會立起其他旗標的選項不出現、會立起它們的任務點關閉（14.5 節） |
 | `missable` | 可以錯過：`[{ flag, closed_by: [旗標…] }]`。`closed_by` 任一個立起來之後，會立起 `flag` 的選項與任務點永久關閉。也可以寫 `{ node, closed_by }` 直接關掉一個任務點 |
 | `repeatable` | 布林，預設 `false`。`true` 時完成之後可以再開頭一次（目前沒有內容用；保留給世界包）。傳奇一律 `false` |
@@ -1672,15 +1707,15 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `start.kind` | 必填 | 什麼時候開 |
 |---|---|---|
 | `auto` | — | 條件成立就開始。檢查的時機：建角完成那一刻（開場線）、之後每天 08:00 一次（傳奇的「每天 08:00 檢查」就是這個）。每天的檢查不掛 `time.passed`，而是**每份報告之後**（`report.after`）看 `report.time` 有沒有跨過 08:00（和 tick、牆報的 `posted` 更新同一個做法，14.11 節）。開始時放一則通知（`start.notice`，選填，一句話） |
-| `npc` | `npc`（固定 NPC 的 id）；`where` 選填：地點，寫法同 `at`（14.4 節） | 主角和那位 NPC 在同一處、條件成立時，對話選單多一個「談那件事」；選了才開始（透過 `npcs.topics` 交話題，id `quest:<線>`、act `quest.talk`）。鐘點與星期（QUESTS 的「`hours: 3–5`」「`weekday` 日」）寫在 `requires` |
+| `npc` | `npc`（固定 NPC 的 id）；`where` 選填：地點，寫法同 `at`（14.4 節） | 主角和那位 NPC 在一起（在格子圖上要相鄰，M6 收尾；人不在身邊時，認識的人可以用傳訊談任務話題，但交件與回報要當面）、條件成立時，對話選單多一個「談那件事」；選了才開始（透過 `npcs.topics` 交話題，id `quest:<線>`、act `quest.talk`）。鐘點與星期（QUESTS 的「`hours: 3–5`」「`weekday` 日」）寫在 `requires` |
 | `block` | `block`（街區 id）；`facility` 選填 | 主角走進那個街區（設施）、條件成立時，彈出開頭那一幕；選項「接下來」「現在不管」，「現在不管」把這一次略過。開頭那一幕的字寫在 `start.text`（選填；沒寫用線的 `summary`，再沒有用線名）。**「走進」的定義**（暫定，M6-quest-start）：報告帶 `location` 變更，而動身前（報告自己的 `location`）不在那個街區（設施）、現在在；只過了時間、或在同一個街區裡走動都不彈，離開再進來才再問。`skipped[線]` 只是記錄，值是走進來的時間（再問時清掉）。同一次走進來有好幾條 block 線時用 `intro.queue` 一條一條問（14.10 節）。已經開著任務點視窗或別的活動時不彈，錯過就等下次走進來 |
 | `event` | — | 只能由事件、戰敗事件、委託結局的效果 `start_quest { quest: <id> }` 開（[EVENTS](EVENTS.md) 2.4 節）。開的那一刻 `requires` 要成立，不成立整筆效果落空，在報告記一行 |
 | `board` | `text`（牆報上的一行，不超過 `board_text_max`）；`district` 或 `block`（貼在哪一區、哪一塊牆報板） | 條件成立時貼上牆報（14.11 節）；玩家在牆報板上選「接」才開始（格子動作「看牆報」，項目 id `quest.board`，板上沒有貼文時灰掉；要站在牆報板上）。貼文不過期，接了就撤下 |
-| `rogue` | `rogue`（流竄 AI 的 id） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門（格子動作「敲門」，項目 id `quest.knock:<線>`，只在條件成立時列；引擎驗站的那一格標記的 `rogue_door`）；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向） |
+| `rogue` | `rogue`（流竄 AI 的 id，**要在 `rogue_ai` 內容裡查得到**；敲門、灰掉的原因句、名字都讀那一筆） | 流竄 AI 開口（[LURE_EVENTS](../content/LURE_EVENTS.md) 的事件給 `start_quest`），或玩家敲牠的門（格子動作「敲門」，項目 id `quest.knock:<線>`，只在條件成立時列；引擎驗站的那一格標記的 `rogue_door`）；條件照 QUESTS 的「開頭的共同條件」寫在 `requires`（`wall_crossed`、`immersion`、傾向） |
 | `bond` | `weight`（預設 4）；`where`、`when`（同事件） | 親密任務線與一夜情的第 1 步：由 `bond` 觸發點（[ADULT_EVENTS](../content/ADULT_EVENTS.md) 補充規則 1）擲到時開始，一個存檔只走一次。開頭透過導演的 `director.pool` 交合成候選，候選多給 `text`（`start.notice`，沒有就是「「線名」開始了。」）；每個被問到 `bond` 的範圍都得到同一批候選。BOND_QUESTS 1.1 節的 `trigger: "bond"` 就是這一種（STORY_QUESTS 1.1 節原本寫六種，BOND_QUESTS 用的是第七種） |
 
 - 所有種類都可以有 `start.requires`（14.5 節），成立才有機會開。**開始之後不再檢查開頭的條件**；每個任務點各自檢查自己的 `requires`。
-- **地圖標記**（暫定，M6-quest-start）：開頭能標在街區圖上的有四種，`npc`、`block`、`board`、`rogue`；`event`、`auto`、`bond` 沒有地點，不標。`rogue_door` 是地圖標記（格子標記）的**額外欄位**，不在核心的標記型別裡，資料照寫、引擎讀的時候當額外欄位。
+- **地圖標記**（暫定，M6-quest-start）：開頭能標在街區圖上的有四種，`npc`、`block`、`board`、`rogue`；`event`、`auto`、`bond` 沒有地點，不標。**`npc` 開頭的標記蓋在人身上**（M6 收尾，`questMarkers` 的 `where` 是 `{ kind: 'npc', id, name }`，人站哪就是哪；不必為了標記替那位 NPC 寫設施）；`start.where` 或那位 NPC 有設施的，仍是設施標記。`rogue_door` 是地圖標記（格子標記）的**額外欄位**，值是流竄 AI 的 id（查得到 `rogue_ai`），不在核心的標記型別裡，資料照寫、引擎讀的時候當額外欄位。
 - 一條線**只開頭一次**（`repeatable` 為 `false`）；已經在進行中或已完成的線，開頭的觸發一律略過。
 - 開頭的那一刻，存檔裡立起 `active[<id>]`（14.10 節）；沒有條件的第一個任務點馬上算「開著」。
 
@@ -1696,7 +1731,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `at` | 在哪裡（下一張表） |
 | `requires` | 條件（14.5 節）。這一點「開著」＝線在進行中、這一點還沒做完也沒關閉、`requires` 成立 |
 | `allies` | 隊友在場：npc id 陣列，全部在隊上才出現（選項也可以各自帶，14.4 節末） |
-| `dress` | 選填（暫定，M6 實作）：進到這一點時（到了 `at`、`requires` 成立，第一次處理）替主角（或寫了 `actor` 的夥伴、契約人）換上並鎖住的穿著，格式同效果 `dress`（第 4 節）；`until` 不用寫，固定是這一點結束（完成或關閉，或線結束）。其他期限（整條線、指定的任務點）寫在結果的 `dress` 效果裡 |
+| `dress` | 選填（暫定，M6 實作）：進到這一點時（到了 `at`、`requires` 成立，第一次處理）替主角（或寫了 `actor` 的夥伴、契約人）換上並鎖住的穿著，格式同效果 `dress`（第 4 節）；`until` 不用寫，固定是這一點結束（完成或關閉，或線結束）。其他期限（整條線、指定的任務點）寫在結果的 `dress` 效果裡。**結果與 `extra` 的 `dress` 效果沒寫 `until` 時預設 `node`**（到那個任務點結束就脫下；M6 收尾），引擎替這些效果帶上 `at: { quest, node }`，期限才放得開 |
 | `key` | 布林：轉折或結局那一步，打的是制式的精英或首領時寫 `true`（QUESTS 開頭的算點規則） |
 | `tags` | 只有這一點帶的篩選標籤（例：BOND_QUESTS 第 2 步另帶 `tendency:野外`）。關掉時這一點**照樣開著、照樣給結果與旗標**，但不進 `adult_scene`，帶同一個標籤的選項與 `extra` 略過；正文改寫不含該題材的版本（BOND_QUESTS 1.4 節）。整條線的 `tags` 關掉才是整條不出現 |
 | `adult_scene` | 選填：成人場景，格式照第 4 節（`when`、`gate`、`nature`、`role`、`goal`、`circles`、`start_position`）。選項也可以帶，一點最多一個 |
@@ -1713,7 +1748,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `site` | `{ where: "site", site: "<要地 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個要地（那一層）。`floor` 整數、字串、陣列三種都收：整數是這個要地的第幾層（從 1 起，照 `place.sheets` 的順序）、字串是那一層的 id（＝地圖那一張的 id，也是要地 `floors[].id`）；跨層寫陣列（任一層都算，空陣列不成立），範圍 `B1～B2` 寫成 `["B1", "B2"]`。`marker` 選填，指到那一層裡的一格（`3F（帳房）` 這種寫成 `floor` 加 `marker`），要和單一的 `floor`（一個整數或一個樓層 id，不是陣列）一起寫。引擎的 `placeMatch` 只比要地與樓層，**`marker` 不比**：它沒有地圖內容，認不出標記在哪，由回答格子的功能（`k.grid.usesOf` 拿得到站的那個標記）自己比 |
 | `area` | `{ where: "area", area: "<任務區域 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 進了那個地下城式的任務區域（[SITES](../world/SITES.md) 第 11 節），任務點開在區域的入口或指定的格子；`floor`、`marker` 的寫法同 `site`（`marker` 同樣由回答格子的功能自己比） |
 | `net` | `{ where: "net", net: "<網內街區、固定子網或群落的 id>", floor?: 整數 \| 字串 \| 陣列, marker?: "<標記 id>" }` | 主角（化身）在那裡。`net` 的 id 兩種寫法：**固定子網 id**（內容種類 `net_map`，見下面）與**群落**（有 `colony` 的 `net_site`，id 就是那一筆的 id）；網內街區（`block`，照舊比主角的所在街區）也寫在 `net`，三者之間 id 不能撞名，撞名是載入錯誤。隨機生成的網內地圖不能當 `at`；要用，寫成 `commission` 或由事件的 `move` 帶進去。固定子網與群落可以寫 `floor`、`marker`（`floor` 從固定的第一張起算，前面接的生成路線不列在樓層裡，人還在路上時不成立）；網內街區只有一層，寫 `floor`、`marker` 是載入錯誤 |
-| `npc` | `{ where: "npc", npc: "<npc id>" }` | 跟著人走：那位 NPC 此刻所在的地方（照她的日子），或她在隊上時任何地方。路線與時段寫在條件的 `hours`／`weekday` 裡，不另寫 |
+| `npc` | `{ where: "npc", npc: "<npc id>" }` | 跟著人走：那位 NPC 此刻所在的地方（照她的日子），或她在隊上時任何地方。**在格子圖上要走到她旁邊才算到**（條件 `npc_near`，EVENTS 2.2 節；沒有格子圖時退回 `npc_here`，同一處就算）。路線與時段寫在條件的 `hours`／`weekday` 裡，不另寫 |
 
 **地圖實例的地點 `MapInstance.place`**：地點（要地、任務區域、固定子網與群落）是多層地圖，開地圖時（`openMap` 的 `place` 選項，`map.open` 的實例）要帶這一份，引擎才認得「人在哪一處的哪一層」：
 
@@ -1766,15 +1801,15 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `kind` | 欄位 |
 |---|---|
 | `story` | `success`（結果，14.6 節）。沒有檢定，到了就結算 |
-| `check` | `check: { attr, skill, dc, dc_if? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）。大成功與大失敗不分，檢定照成功與失敗兩級算 |
-| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, check?, combat?, netfight?, opinion?, success?, fail? }`。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
-| `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（M6-quest-start 正在修，原本查成 `event` 種類，兩種都裝時寫了 `combat.defeat` 的點會載入失敗）。`map` 目前只存在戰鬥的 `origin.ext.map`，戰鬥開場還沒有人讀它（暫定） |
-| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**⚠ 暫定：目前灰掉、點不開。** netcombat 沒有「由活動單獨開一場內海戰鬥」的入口（沒有讓別的功能 `launch` 一場 `mode: net` 的 `battle`、再由打完的 `activity.end kind battle` 交回 `origin` 的做法），任務線不自己寫戰場；格子的原因句是「這一步的內海戰鬥還沒有入口。」。入口定了才開（M6 收尾前要定） |
+| `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
+| `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt? }`（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
+| `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（已修，原本查成 `event` 種類）。**`map`（選填的覆寫，使用者 2026-12-04 第三批裁決程式保留）**：指一張 `special_map`；開戰時那張地圖的 `name` 進戰鬥的 `origin.place`，地圖若寫了選填的 `battle { cover, field }`（9.4 節，⚠ 暫定）就當這一場的遮蔽與場地。**把人傳送到某個區域與觸發戰鬥是分開的兩件事**：任務點要先到要地、區域或子網，就先走既有的 `move` 效果（上一個任務點的結果裡寫 `move`），`combat` 在人現在站的地方開，不傳送 |
+| `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉 |
 | `opinion` | `opinion: { setup: {…} }`，`setup` 的格式由輿論戰自己驗（EVENTS 2.4 節的 `start`；OPINION 第 3 節的腳本化棋盤）；`success`（守住）、`fail` |
 | `commission` | `commission: "<cm_ 或手寫委託的 id>"`；`success`（結局是完成）、`fail`（結局是失敗，沒寫就是回到任務點、委託還在手上）；傳奇的終幕改用 `variants`（14.9 節）。開委託時 `launch` 活動 `commission` 的 setup 鍵是 `{ def: "<委託 id>" }`（以委託活動實際讀的 `def` 為準）；`done` → `success`、`failed` → `fail`；撤退回到入口什麼都不做，視窗回到「還沒做」。寫了 `variants` 的點照 14.9 節選版；選不出版本（`when` 讀了計數器以外的東西，現在算不出來）時灰掉，原因「這一趟現在還不能開始。」 |
 
 - **替身敵人**：任務裡要打的固定 NPC 本人不能當 `foes`（他們在任務完成前不能被攻擊，STORY_QUESTS 1.1 節）；要打就另寫一筆具名的 `en_` 敵人當替身（第 6 節），`foes` 引用它。載入時 `foes` 查到這筆敵人帶 `npc` 欄位指向固定 NPC，整條線不收。
-- **`alt` 結果目前沒有語意、不執行**（暫定）：14.6 節列了 `alt`，但沒有定義它在什麼時候取代 `success`／`fail`，執行器不讀它；與它相連的 `closed.why: failed`（14.10 節）也還沒有觸發點。要用之前先定語意。
+- **`alt` 結果**（使用者 2026-12-04 第三批裁決：第三種結局）：只有**明確導向**時才走——選項寫 `goes: alt`，或檢定寫 `check.alt_on`（`critical` 或 `fumble`）擲到那一級——而且那個點、選項寫了 `alt` 才走；**沒寫 `alt` 的結果當成功**。載入檢查擋：`goes` 的值不是 `alt`、`alt_on` 不是 `critical`／`fumble`、導向了卻沒寫 `alt`。結局寫 `failed: true` 的線（14.2 節）走到它記成 `closed`、原因 `failed`（14.10 節）。
 - **戰敗**：`combat`／`netfight` 打輸時先照 `defeat` 走戰敗事件。QUESTS 寫「戰敗：robbed（不算失敗）」＝只寫 `defeat`、不寫 `fail`：戰敗事件演完之後回到這個任務點，可以再打。寫了 `fail` 才走失敗的分支。
 - **選項的 `label` 要在線內不重複**：日誌與存檔用它記「選了哪一個」（`picks`，14.10 節）。
 - **檢定失敗沒寫 `fail`**：任務點還開著、視窗還在，花 `retry_hours`（`story_rule`，預設 1）小時，原因句是「再試一次要花 1 小時。」（數字照 `retry_hours`）；寫了 `fail` 的照分支結算。擲骰報一拍 tag `quest.roll`。
@@ -1807,6 +1842,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 - **階的換算（`rep`）**：階表是 `[0, 15, 35, 55, 75, 90]`（第 n 階要的最低信譽值）。`min` 階 → 該階的下限；`max` 階 → 下一階的下限 −1；`max: 5` 沒有上限。階不是 0～5 的整數、`min` 比 `max` 大是錯誤。`story_rule.rep_tiers` 可以改階表（世界包調了信譽曲線時用）。
 - **`quest`**：見上表；`ending` 與 `status: active`、`closed` 同寫沒有意義。
 - 認不得的鍵：物件寫法展開成 `{ kind: <鍵>, …值 }`，`true` 照寫、`false` 外面加 `not`；條件種類查不到是錯誤。
+- **旗標與計數器條件的說明句**（M6 收尾）：核心的條件 `flag`、`counter` 多一個選填的 `text`（最多 80 字），寫的是給玩家看的白話（灰掉、失敗的原因句用它）；沒寫時用程式組的說明句，**不露內部的旗標鍵名**（不出現 `story:`、`oth_` 這類前綴與名稱），例：「還沒發生過那件事」。
 
 **互斥與可錯過**（14.2 節的 `exclusive`、`missable`）：
 
@@ -1827,7 +1863,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 - **整條線因期限停住**：`closed.why` 是 `expired`；其他原因（可錯過的點全關了、互斥關光）一律 `missed`（14.10 節）。
 ### 14.6 結果、效果與報酬
 
-**結果 `outcome`**（`success`、`fail`、`alt`、`extra` 的內容）：
+**結果 `outcome`**（`success`、`fail`、`alt`、`extra` 的內容；`alt` 是第三種結局，只有明確導向才走，見 14.4 節「`alt` 結果」）：
 
 | 鍵 | 內容 |
 |---|---|
@@ -1868,8 +1904,9 @@ QUESTS 的七種開頭，每一種怎麼開：
 **報酬 `reward`**（結局的欄位；QUESTS 每一條的「完成」）：`{ xp?, effects? }`。錢、親密度、獨特零件（`["part", "<id>"]`）、世界旗標與計數器的變動寫在 `effects`／`set_flags`／`counters`（`reward` 也是一個結果，可以帶 `set_flags`、`counters`）。報酬的等級照任務點所在區的等級（QUESTS 開頭的規則）；V 級只有四件。
 
 - **結局的世界旗標**（傳奇終幕之後城裡的事件、NPC 的處境改變）寫在結局的 `reward.set_flags`，命名見 14.7 節。
+- **失敗的結局**（M6 收尾）：結局寫 `failed: true`，走到它時 `complete` 的那一拍帶 `failed: true`（報告的 `quest.end` 資料多這個鍵），線記成 `closed`（`why: 'failed'`），日誌的條目 `kind: closed`、原因 `failed`（畫面「任務失敗」），結局的 `reward` 照給。
 - **一個點結算的順序**（暫定，M6-quest-run；在複製的狀態上依序套用，後面的步驟看得到前面的結果）：`set_flags` → `counters`（`source: '<線>.<點>'`）→ `effects` → `xp`（有人註冊才給）→ `feed` → `later`，接著 `extra`（`success`、`fail` 兩支都套）、任務點自己的 `feed`／`later`、進度（`nodes[id] = "done"`、日誌一筆 `node`）。`xp`、`feed`、`later`、`dress`、`scene` 都先問有沒有人註冊，沒有就略過、不丟錯。效果 `counters` 的白話是空字串，結果列表略過。
-- **報告**：action 與 tag 見 14.11 節（慣例：一份結算一拍 tag `quest.node`，`data` 是 `{ quest, node, branch, outcome }`；走完整條線多一拍 tag `quest.end`，`data` 是 `{ quest, ending }`；M6-dress 的期限讀這兩個 tag）。
+- **報告**：action 與 tag 見 14.11 節（慣例：一份結算一拍 tag `quest.node`，`data` 是 `{ quest, node, branch, outcome }`；走完整條線多一拍 tag `quest.end`，`data` 是 `{ quest, ending }`，失敗的結局多 `failed: true`；M6-dress 的期限讀這兩個 tag）。
 - **走完任務線的順序**：最後一點的結果結算 → 該結局的 `reward` 結算 → 線轉成 `done`（存檔 `done[<id>] = { ending, day }`）→ 日誌留一筆結局。
 
 ### 14.7 旗標的命名與存放
@@ -1879,6 +1916,8 @@ QUESTS 的七種開頭，每一種怎麼開：
 - **世界旗標**：跨線共用或引擎讀的旗標（`org_done`、`org_rules_done`、`wall_crossed`、`end_<線>_<版>`）也存 `story:`。傳奇終幕的世界旗標命名 `end_<計數器>_<版本 id>`（例：`end_wall_open`）。
 - **誰能寫**：只有內建內容與世界包（任務點、事件、委託結局、戰敗事件、`later`）。AI 寫的旗標只能放 `ai:` 底下（`flag` 效果的檢查已是如此），**碰不到 `story:`**；AI 讀得到旗標，不能寫。
 - **前綴對得上**：一條線的 `set_flags` 與條件讀的旗標，前綴應該是自己的；寫了別條線的旗標（例：`org_rules_done` 同時設 `fx_lian_rules`）載入時列警告，不擋（14.12 節）。**例外**：`end_`、`lg_` 開頭的世界旗標（傳奇與終章）誰的結局都可以寫，不算寫了別條線的前綴（暫定，M6-quest）。
+
+- **介面或存檔寫入的世界旗標（正式清單；使用者 2026-12-04 第二批裁決第 14 題）**：載入檢查要求「被讀的旗標有地方寫得出來」，所以不是任務點、事件、委託結局、戰敗事件、`later` 寫的旗標都要列在這裡，不另外做宣告機制。目前只有一個：`oth_demo_on`（示意模式的「示意任務線」，由開新局的選項直接寫進存檔；示意包的三條線以它為開頭條件；包裡放一件機率 0 的開關事件，只為了讓載入檢查看得到寫入處）。以後介面新增這類旗標，要先加進這份清單。
 
 ### 14.8 劇情計數器
 
@@ -1974,7 +2013,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `active[<線 id>]` | 進行中的線。`since`：開始的總分鐘；`via`：從哪種開頭開的；`nodes`：只記有狀態的任務點（沒記＝還沒開著，`open` 是條件成立之後第一次被看到時寫進去）：`open`、`done`、`closed`；`picks`：任務點 id → 選了的選項 `label`（`check`、`combat` 這類沒有選項的不記）；`clocks`：期限用的旗標 → 立起時的總分鐘，`city_event` 的期限用 `city:<點 id>` 當鍵、記大事開始那一刻（暫定，M6-quest-run）；`expired`：期限到而作廢的點 id → 到期的總分鐘（日誌標「已錯過」與停住的原因 `expired` 讀它）；`dressed`：點 id → `true`，任務點的 `dress` 已經套過（只套一次，id 是 `quest:<線>:<點>`、`until: node`）；`picked`：點 id → 版本 id（傳奇的版本，14.9 節）；進入時寫（與開委託同一份報告）、撤退或失敗時清、完成後保留 |
 | `window` | 在 `state.ext.quest` 底下（不在 `active` 裡），沒有進行中的視窗就沒有這一欄。一個任務點一個視窗：`{ quest, node, step: "open" \| "wait", option?, launched? }`。`open`：視窗開著、等玩家選；`wait`：已經 `launch` 了戰鬥、輿論戰或委託，等它們交回（`option` 是選了的選項 `label`）。視窗開著時活動 `quest`（order 32）進行中，只放行自己的報告、戰鬥、內海戰鬥、輿論戰、委託、場景、事件、戰敗與自由行動；`wait` 而沒有別的活動在進行（回到快照、撤退之後）當作 `open`；線不在進行的視窗當作沒有（暫定，M6-quest-run） |
 | `done[<線 id>]` | 完成：結局 id、完成那天、各點的 `picks`（日誌的「已完成」頁用，`active` 的整筆搬過來） |
-| `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了、或點全部做完或關掉而沒走到結局；**預設的原因**）、`expired`（**只有因期限關掉而停住的線**才是；其餘一律 `missed`）、`failed`（結局寫了失敗；目前沒有觸發點，見 14.4 節 `alt`） |
+| `closed[<線 id>]` | 整條線停住、不會再走：`why` 是 `missed`（可錯過的點全關了、或點全部做完或關掉而沒走到結局；**預設的原因**）、`expired`（**只有因期限關掉而停住的線**才是；其餘一律 `missed`）、`failed`（結局寫了 `failed: true`；日誌顯示「任務失敗」，和「錯過」分開，14.4 節 `alt`、14.6 節） |
 | `log` | 日誌條目，一個事件一筆：`kind` 是 `start`、`node`（做完一點）、`ending`、`closed`（任務點被互斥、可錯過或期限關掉，日誌標「已錯過」）、`deadline`（期限的提醒與到期）；`branch` 是選了的選項 `label`；`seen` 是玩家看過沒有（日誌頁籤的紅點）。保留最近 200 筆；只增不改，回退照一般的存檔回退 |
 | `counter_log` | 14.8 節 |
 | `orphans` | 讀檔時發現引用的線或任務點在現在的資料裡不存在（世界包被拿掉、改過）：搬到這裡，不進日誌、不擲、不崩；日誌頁最下面標「已失效」。**兩種粒度**（暫定，M6-quest）：整條線不存在 → 整筆（`active`／`done`／`closed` 的那一筆）搬；線在、進行中的某個任務點不在 → **只搬那一點**的狀態與選擇（`nodes`、`picks` 的那一項），線的其餘照舊 |
@@ -1984,7 +2023,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 | `seq` | 日誌條目的流水號（`log[].seq` 由它發，只增不減） |
 
 - **tick 取代 `time.passed`**（暫定，M6-quest-run）：任務線的推進改由**每份報告之後**的 tick（`report.after`，order −10）做。一份報告一份草稿：`state.ext.quest` 的變更整份換掉，所以第一次被看到（`nodes[id] = "open"`）、互斥關點、期限計時與到期、整條線停住、牆報第一次成立的時間，合成**一個**變更；同一份報告之後別人接的 `start_quest` 排在後面、以它為準。回退、被收回的報告、沒有主角、沒有進行中的線與視窗都沒有草稿；沒有變化就不出報告。
-- **報告的 action 與 tag**（暫定，M6-quest-run）：action 是 `quest.open`（開視窗）、`quest.act`（在視窗裡做一個動作）、`quest.node`（一點結算）、`quest.leave`（關視窗、點還開著）、`quest.seen`（日誌看過）、`quest.closed`（點或線停住）、`quest.deadline`（期限提醒與到期）、`quest.posted`（牆報更新）。tag：`quest.node`（`data`：`{ quest, node, branch, outcome }`，`branch` 是選了的選項 `label`、沒有是 `null`，`outcome` 是 `success` 或 `fail`）、`quest.end`（`data`：`{ quest, ending }`）、`quest.roll`（擲骰）、`quest.deadline`（期限到）。**`quest.node` 與 `quest.end` 是資料慣例**，M6-dress 的 `until: { node }` 讀它們。
+- **報告的 action 與 tag**（暫定，M6-quest-run）：action 是 `quest.open`（開視窗）、`quest.act`（在視窗裡做一個動作）、`quest.node`（一點結算）、`quest.leave`（關視窗、點還開著）、`quest.seen`（日誌看過：`seeQuest`，把這條線的日誌條目全標成看過、存進 `log[].seen`；日誌都看過了時被擋，畫面先看 `questLog` 的 `new`）、`quest.closed`（點或線停住）、`quest.deadline`（期限提醒與到期）、`quest.posted`（牆報更新）。tag：`quest.node`（`data`：`{ quest, node, branch, outcome }`，`branch` 是選了的選項 `label`、沒有是 `null`，`outcome` 是 `success` 或 `fail`）、`quest.end`（`data`：`{ quest, ending }`）、`quest.roll`（擲骰）、`quest.deadline`（期限到）。**`quest.node` 與 `quest.end` 是資料慣例**，M6-dress 的 `until: { node }` 讀它們。
 - **旗標與 `nodes` 的關係**：任務點做完時引擎寫 `nodes[id] = "done"`，並照 `success`／`fail` 立旗標；條件只讀旗標與計數器，不讀 `nodes`（`nodes` 給日誌與期限用）。所以舊資料改了任務點的 id，存檔的旗標照樣有效。
 - **線不在 `active` 也不在 `done`、`closed`**：就是還沒開頭。
 - 存檔版本：舊存檔沒有 `state.ext.quest` 視為整份都是空的；之前存下的 `story:` 旗標照舊讀，不另外轉。
@@ -2006,13 +2045,16 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 
 日誌顯示的位置：開著的任務點顯示 `title` 與地名（使用者 2026-12-03 定案）。系列頁（SERIES 8）把同一個系列的委託、線索跟著顯示，成員的狀態由各自的存檔欄位算。
 
+**牆報視圖** `boardPosts(state, place)` 的每一則多 `block`（M6 收尾）：這一則現在接不了的原因，一句完整的話，接得了是 `null`（開頭的條件沒成立，或視窗、活動擋著；畫面照它灰掉「接」）；原本記「貼在哪一塊街區」的欄位同名，**改叫 `pinned`**（整區的貼文沒有）。**失效視圖** `questOrphans(state)`：`[{ quest, node, from }]`（`node` 是整條線不見時的 `null`，`from` 是 `active`／`done`／`closed`），給日誌最下面的「已失效」。**視窗**（`windowView`）多 `leaveBlock`：開出去的活動還在進行時，視窗不能先放著的原因（`can_leave` 為假時給）。
+
 **地圖標記視圖** `questMarkers(state, place)`（使用者 2026-12-03 裁決）：任務線的**開啟點**與**回報點**在地圖上有特定的圖示，給街區圖用（UI 3.1 節）。`place` 是現在這一塊街區（或設施）。
 
 | 欄位 | 內容 |
 |---|---|
 | 標記 | `{ quest, node?, role, where, status, title }` |
 | `role` | `start`（開啟點：這條線開頭的地方，`start` 指到的人、設施、牆報板或地點）、`report`（回報點：開著的任務點要去的地方，照 `at` 解出來的位置；回報對象是某個人時標在那個人所在的格子） |
-| `where` | 解出來的位置：區、街區、設施或人所在的格子；`net` 與「跟著 <名字>」不在街區圖上標（日誌的地名照顯示） |
+| `where` | 解出來的位置：區、街區、設施或人所在的格子；`net` 與「跟著 <名字>」不在街區圖上標（日誌的地名照顯示）。人的標記是 `{ kind: 'npc', id, name }`，蓋在人身上（M6 收尾） |
+| `at` | 選填（M6 收尾）：格子座標 `{ map, sheet, x, y }`，`map` 是 `special_map` 的 id、`sheet` 是那一張圖（層）。街區與橋接區：設施的格子（`start.facility`／`at.facility`、牆報板、流竄 AI 的門）；要地、區域、固定子網與群落：`where.marker` 那一格，沒寫是這一層掃描順序第一個 `E`。查不到格子（沒有設施、人跟著走、圖不在）就沒有這個欄位。⚠ 設施標記要 `place.facility` 才給（沒有設施資料的街區標不出設施）；視圖還缺標記的名字、用過沒有、種類（`MarkerView`），給介面的入口以後補 |
 | `status` | `available`（開啟點：`requires` 成立、還沒開頭、沒 `closed`、`tags` 沒被篩掉）、`active`（回報點：任務點開著）、`urgent`（有 `deadline` 而且剩三天內，和日誌一樣標紅） |
 | `title` | 線的 `title`（回報點加任務點的 `title`）；長按格子時顯示 |
 | 不給 | 還沒成立的開啟點、還沒開著的任務點、`closed` 的線（不劇透，也不留殘影）；不給旗標與計數器 |

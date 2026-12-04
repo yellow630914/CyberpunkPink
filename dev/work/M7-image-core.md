@@ -9,8 +9,8 @@
   - 成人與非成人的路由。
   - **生圖佇列**：排隊、依序送出、狀態、取消、重試、調順序、並行上限與速率限制、快照與還原。
   - 版本：每一張圖最多留幾版、哪一版是目前的、回退的紀錄怎麼認。
-  - 給下游的 pending 測試（M7-image-subjects、M7-image-providers）。
-- **使用者的要求**（2026-12-04，總指揮轉達）：生圖完整排進 M7；要有佇列；正文插圖要能在生成前後進階微調。**負面提示詞的裁決**（DECISIONS 2026-12-04「生圖的負面提示詞」）：模板與負面提示詞的預設**不寫**未成年、幼態類的標籤；全員成年由預處理的規則與人物資料本身（成年的體型、年齡）保證。
+  - 給下游的 pending 測試（M7-image-subjects、M7-image-providers；ComfyUI 的第 39 張自己寫）。
+- **使用者的要求**（2026-12-04，總指揮轉達）：生圖完整排進 M7；要有佇列；正文插圖要能在生成前後進階微調。**負面提示詞的裁決**（DECISIONS 2026-12-04「生圖的負面提示詞」）：模板與負面提示詞的預設**不寫**未成年、幼態類的標籤；全員成年由預處理的規則與人物資料本身（成年的體型、年齡）保證。**第二批裁決**（DECISIONS 2026-12-04「M7 第二批裁決」第 5～7 條）：不做送出前的詞表檢查（我們不做內容審查，交給服務商）；負面提示詞預設不放血腥標籤；硬規則做成玩家可關的開關，**H5 全員成年例外，是引擎固定的規則、沒有開關**。
 - 參考：ElondiaRPG（`/home/user/yellow630914/elondiarpg`，唯讀）的 `docs/PORTRAITS.md`、`src/narrator/imageInfo.ts`、`imageProviders.ts`、`sceneInfo.ts`、`src/stores/` 裡立繪與插圖的 store。**它沒有真的佇列**（每一張各自一個 promise 串、取消用 AbortController、不存進度），所以佇列是我們自己設計的；版本、微調的預設、分鏡的格式照它的思路。對照寫在 ADR 0024 D11。
 - 規格出處：
   - PROMPTS 第 10 節（生圖）、2.1（生圖分頁）、2.6（提示詞組含生圖）、13.3（`image.style`）、第 8 節（內容篩選）、H5、H16。
@@ -45,7 +45,7 @@ type ImageProviderId = 'comfyui' | 'novelai' | 'openai_image' | 'fake'
 interface ImageSource {                 // 和 ProviderSource 同一套規矩：金鑰只在介面，不進存檔
   name: string; provider: ImageProviderId
   baseUrl?: string; apiKey?: string; model?: string
-  options?: Record<string, unknown>     // 各家自己的設定（ComfyUI 的預設流程、NovelAI 的取樣器……），引擎不解讀
+  options?: Record<string, unknown>     // 各家自己的設定（ComfyUI 的設定組：模式、模型、LoRA、高解析修復、自訂流程；NovelAI 的取樣器……），引擎不解讀
 }
 interface ImageCaps {
   negative: boolean; seed: boolean
@@ -142,7 +142,8 @@ interface ImageSubjectPart {
 2. **核心掛點 `image.subject`**：加進 `HookMap`，寫註解說明回答的規則（唯讀、不要改狀態、`age` 的意思）。`shell/image/subject.ts` 問掛點、合併成 `SubjectSheet`、做年齡的檢查。
 3. **兩個 AI 任務**（`shell/image/tasks.ts`，照 `TaskDef` 註冊；不走成人路由的固定設定，`adult` 看工作的路由）：
    - `image_prompt`：輸入 `SubjectSheet`、用途（立繪或一張分鏡的人物）、畫風、`promptMode`、標籤對照的摘錄；輸出 `{ positive: string }`。
-     - 規則裡固定寫兩件事（H5、H16 的生圖那一側）：所有人物都是成年人，寫成年的體型；不寫血腥。這兩句屬於「世界的固定規則」，照 PROMPTS 2.5 玩家可以在工坊改；**匯入的提示詞組不能改它們**（匯入時換回預設並列出，見 ADR 0024 D11）。
+     - **H5 的生圖那一側由引擎接**：「所有人物都是成年人，寫成年的體型」這一句不放在任務可以被覆寫的段落裡，由 `shell/image/` 的常數接在規則的最後。之後第 20 張（M7-core-prompts）把它併進引擎接硬規則的地方，照樣沒有開關、提示詞組與匯入都蓋不掉（第二批裁決第 7 條；ADR 0024 D4）。
+     - **H16 的生圖那一側**（不寫血腥）：這一張先寫成規則裡一段 id 是 `hard.H16` 的段落，一律帶著。第 20 張搬進提示詞組時，它變成玩家可以關的硬規則開關（預設開著；匯入的提示詞組照原樣用，不攔）。
      - **退路**（AI 關著或失敗）：不用 AI，照標籤對照把 `facts` 換成標籤，接上畫風。
    - `storyboard`：輸入一段正文（分段）、候選人物（主角、`report.party`、`report.args` 裡的對象；每個人一行摘要）、張數、視角（POV）、評級的上限；用工具 `submit_storyboard` 回：
 
@@ -157,7 +158,7 @@ interface ImageSubjectPart {
 4. **組提示詞**（`shell/image/compose.ts`），純函式：
    - 正向：畫風（提示詞組的 `image.style`）→ 視角（POV 第一人稱時加第一人稱鏡頭的標籤、主角不入鏡）→ 場景 → 每個人物（預處理的結果，加上**照人物資料固定接上的標籤**：年齡段與成年的體型，來自標籤對照；這是 H5 的保證，不靠負面提示詞）。`caps.multiChar` 時人物放進 `chars`，否則接成一串。
    - 負面：提示詞組的負面提示詞（一般與成人各一組；**預設只有畫質類的標籤**）→ 這一張自己加的。不另外接任何年齡或幼態的標籤。`caps.negative` 是 false 時不送。
-   - **送出前的檢查**（**暫照建議**，計畫 Q23）：最後的正向提示詞裡出現未成年類的詞，就不送，這一張失敗，原因「提示詞裡有未成年的描寫，不畫。」詞表寫在程式裡（`shell/image/guard.ts`），不送給任何模型、不出現在提示詞組；用英文與中文的常見詞，整字比對。
+   - **不做送出前的詞表檢查**（第二批裁決第 5 條：我們不做內容審查，交給服務商）。H5 的保證只有三件，都是引擎固定的、沒有開關：人物資料的年齡下限 18（第 2 項，小於 18 不畫）、照人物資料固定接上成年的年齡段與體型標籤（上一點）、預處理與分鏡的規則最後由引擎接上的 H5 那一句（第 3 項）。
    - 內容篩選（PROMPTS 第 8 節）：關掉的題材，標籤對照裡那一類的標籤不接。
    - 參數：照 `caps` 夾（尺寸不在固定清單就取最接近的、步數與 cfg 夾範圍、不支援的欄位拿掉並記一筆「這個服務不支援 <參數>」）。
 5. **路由**（`shell/image/route.ts`）：
@@ -190,7 +191,7 @@ interface ImageSubjectPart {
 8. **`Game.images`**（對介面的入口）：`portrait(subject, o?)`、`illustrate(reportId, o?: { count?; review? })`、`tweak(key, version, o)`、`studio(key, request)`、佇列的操作、`versions(key)`、`setCurrent(key, version)`、`removeVersion(key, version)`、`preview(job)`（只預處理、組好提示詞、不送出：給進階模式與工坊的試跑）、`caps(sourceName)`。
 9. **pending 測試**：
    - `engine/tests/pending/M7-image-subjects.test.ts`：照 M7-image-subjects 的驗收（計畫第 34 張那一列：主角、NPC、隊伍成員的 `image.subject` 各有回答；`look.body` 的十四欄都在 `facts`；義體、裝備、化身各一條；拿掉其中一個功能不崩）。
-   - `ui/tests/pending/M7-image-providers.test.ts`：照計畫第 36 張那一列（三家服務的請求形狀、能力表、錯誤分類、IndexedDB 存放的上限與修剪、佇列快照的存取）。從 `../../src/ai/image` import，現在還不存在，照預期是紅的；用注入的 `fetch`。
+   - `ui/tests/pending/M7-image-providers.test.ts`：照計畫第 36 張那一列（NovelAI 與 OpenAI 圖片的請求形狀、能力表、錯誤分類、IndexedDB 存放的上限與修剪、佇列快照的存取）。ComfyUI 是第 39 張（M7-image-comfy），照 ElondiaRPG 的整套流程，由做的人自己寫測試，這裡不寫。從 `../../src/ai/image` import，現在還不存在，照預期是紅的；用注入的 `fetch`。
 
 ## 驗收條件（`engine/tests/shell/M7-image-core.test.ts`，用假的生圖服務與記憶體的存放）
 
@@ -199,8 +200,10 @@ interface ImageSubjectPart {
 - **任務**：`image_prompt` 與 `storyboard` 的檢查（`after` 超出範圍、`ref` 不在名單、張數過多、評級超過上限被夾下）；AI 關著時兩個退路的結果固定。
 - **組提示詞**：
   - 人物資料的固定標籤一定在正向裡（年齡段、體型），預處理的結果裡沒有也一樣。
-  - 負面提示詞的預設與組出來的結果裡，**找不到任何年齡、幼態類的詞**（用守門的詞表反查）。
-  - 送出前的檢查：正向裡有詞表的字 → 失敗；整字比對：只是含有同一串字母的別的單字不擋，要有一條測試（例子照詞表自己挑）。
+  - 負面提示詞只有提示詞組的那一段加上這一張自己加的：提示詞組的負面是空的、這一張沒加時，組出來的負面是空的（引擎不另外接任何標籤）。
+  - H5 那一句：`image_prompt` 與 `storyboard` 組好的請求裡都有，而且在規則的最後；它不在任務宣告的任何段落 id 底下（之後的提示詞組覆寫不到它）。
+  - H16 那一段的段落 id 是 `hard.H16`（給第 20 張接開關用）。
+  - 正向提示詞不被引擎改寫或擋下（沒有詞表檢查）：測試給一段任意的預處理結果，組出來照原樣在裡面。
   - `caps` 的夾值：固定尺寸取最接近的、不支援的參數拿掉並記一筆。
   - 第一人稱的 POV：主角不在人物裡、有第一人稱鏡頭的標籤。
 - **路由**：非成人的紀錄全部 `general`、走一般；成人的紀錄 `explicit` 那幾張走成人；成人路由沒設或服務不收成人 → 那幾張失敗、其餘照常。
@@ -220,6 +223,6 @@ interface ImageSubjectPart {
 
 - 改了哪些檔、測試的結果。
 - `run` 的鍵用了什麼、有沒有更好的做法（要不要在 GameState 加局的 id）。
-- 守門的詞表放了哪些詞、整字比對的規則。
+- H5 那一句接在哪、H16 的段落 id；給第 20 張的交接（怎麼併進硬規則的接法與開關）。
 - 給下游的 pending 測試各幾條。
 - 分開列出：暫定讀法、工單沒寫但做了的、和設計書不一致的、設計書要跟著改的（PROMPTS 第 10 節：H5 那一條、佇列、版本、進階模式；UI：生圖分頁、正文插圖；DATA：`engine/data/image/`）。

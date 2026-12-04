@@ -81,6 +81,7 @@ interface ProviderConfig {
      - 收不收 `temperature`、`top_p`、`top_k`（現在的模型一律不收）。
      - 有沒有伺服器端的拒絕備援（第 9 點）。
      - 認不得的模型名稱，照「現在的模型」處理：`adaptive`、不送溫度、不送預填。
+     - 兩款預設的模型一定要在表上：`claude-sonnet-5-5`（`adaptive`；不送 `effort` 時是 `high`；有伺服器端的拒絕備援，用 `fallbacks: 'default'`）、`claude-haiku-5-5`（`adaptive`；不送 `effort` 時是 `medium`；**沒有**伺服器端的拒絕備援）。兩款都不收溫度、不收預填、不收 `budget_tokens`。
      - 這張表會過時：寫一句註解指向 Anthropic 的 Models API（`models.list` 回的 `capabilities`），之後可以改成執行時查。
    - **思考**：
      - `adaptive` 的模型送 `thinking: { type: 'adaptive', display: showThinking ? 'summarized' : 'omitted' }`。現在的模型預設 `omitted`（串流裡思考是空的）；要在思考欄顯示就要明確要 `summarized`。
@@ -128,7 +129,7 @@ interface ProviderConfig {
    - 列出來源。每一個可以新增、改、刪，最多 8 個；名字不能重複。
    - 欄位：名字、服務商（五選一；Gemini 與 Vertex 在第 32 張做完前灰掉）、模型（可以打字，也可以按「列出模型」挑）、金鑰、網址（只有相容 OpenAI 的才顯示，旁邊是預設網址的下拉）、`maxTokens`、思考的深度、顯示思考、伺服器端備援（只有 Anthropic 才顯示，Q15）。
    - 「進階」摺起來：思考參數的格式、自訂請求參數（`extraBody`）、快取標記。只有相容 OpenAI 的才顯示。
-   - 新建 Anthropic 來源時，預設的模型是「主力」`claude-opus-5-5`、「便宜的小模型」`claude-haiku-5-5`。
+   - 新建 Anthropic 來源時，模型欄預設 `claude-sonnet-5-5`（**已裁決**：DECISIONS「M7 第二批裁決」第 8 條）。便宜的任務用 `claude-haiku-5-5`：模型的建議清單把這兩款放最前面，Haiku 那一項註明「便宜的任務用（AI_TASKS 第 4 節標「小」的）」；「新增來源」旁邊多一顆「一次建好 Sonnet 5.5 與 Haiku 5.5 兩個來源」（同一把金鑰）。小任務改指到 Haiku 那個來源的一鍵設定在第 26 張（工坊的路由頁），這一張不做。
    - 存之前過 `sanitizeSources`；改完呼叫 `game.setSources`。
    - **連線測試**：每個來源一顆按鈕，加一顆「全部測一次」。照 `connectionTest` 的三項顯示 ✓、✕ 或「不支援」，附上毫秒數、錯誤句、實際回答的模型。
    - 主要五個任務（判定、寫正文、算回報、算關係、今天的貨）用哪一個來源、備用用哪一個：寫進 `AiSettings.src` 與 `fb`。
