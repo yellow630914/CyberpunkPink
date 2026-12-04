@@ -538,6 +538,8 @@ messages
 
 **報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
 
+**`{{buzz}}`（暫定；使用者 2026-12-04；dev/adr/0026）**：預設資料把「城裡最近在傳的事」寫在 execution 最後一條（不寫在前段；`direction`、`bystanders` 有沒有才送，放在那兩段會常常沒有），沒有閒話時整句只剩說明、讀得通；成人任務不加。
+
 **polish（潤色）**：規格這一節原本沒寫，程式有（`freeAction.ts`）。規則只有「只改文字，不改任何結果」，並帶 `<results>` 每一行照樣要在；輸出照寫正文一樣收 `<covered>`。**實際送的**：`<text>`（要潤的正文）、`<results>`、`<input>`；不帶 `<bystanders>`、`<direction>`。走一般路由，成人場景收尾時用成人的文風；退路是原文照樣留著。
 
 ### 5.3 reward（算回報）
@@ -1028,7 +1030,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 |---|---|---|
 | `image_prompt` | 生成立繪、紀錄插圖 | 照搬；第 10 節 |
 | `storyboard` | 紀錄插圖的分鏡 | 照搬，改用 `submit_storyboard`；第 10 節 |
-| `intent` | 判讀：玩家的一句話挑成清單裡的值（2.3 節；一個判讀 id 一個槽，提示詞組的鍵是 `intent:<id>`） | **實際送的**（`intentTask.ts`）：`<task>`（這個判讀要挑什麼）、`<fields>`（每一欄的名字、挑幾個、可選的 id 與名字與提示）、`<request>`（玩家的字原樣，沒寫字時用一句說明代替）、`<input>`。輸出 `submit_picks`：`{ picks: { 每一欄一個陣列 } }`，只挑值、不給數字 |
+| `intent` | 判讀：玩家的一句話挑成清單裡的值（2.3 節；一個判讀 id 一個槽，提示詞組的鍵是 `intent:<id>`） | **實際送的**（`intentTask.ts`）：`<task>`（這個判讀要挑什麼）、`<fields>`（每一欄的名字、挑幾個、可選的 id 與名字與提示）、`<request>`（玩家的字原樣，沒寫字時用一句說明代替）、`<input>`。輸出 `submit_picks`：`{ picks: { 每一欄一個陣列 } }`，只挑值、不給數字。**例外 `intent:post_take`**（發文的後果；預設資料 `tasks/intent__post_take.json`，只寫 role、framework、execution）：`<request>` 不是玩家的字，是引擎寫的這一篇的情況；每一欄的值就是數字（親密度、敵對值、聲望、人氣的增減，`e` 互動分，`tone` 語氣），所以它的 framework 蓋掉通用那一份的「不給數字」。暫定（使用者 2026-12-04；dev/adr/0026 第三節） |
 | `text` | 文字槽：重寫一格文字（2.3 節；鍵是 `text:<槽>`；上面 5.9 的三個也是它） | **實際送的**（`textTask.ts`）：`<task>`、`<limits>`、`<names>`、`<context>`、`<input>`。輸出 `submit_text` |
 | `quest_designer` | 世界編輯器的特殊任務生成 | **之後**（M7 不做；使用者 2026-12-04：任務設計師進 roadmap，PLAN 3.1。AI 分階段生成系列同，SERIES 第 9 節）。日後照搬，改用 `search_catalog` 查目錄、`validate_quest` 取代「把錯誤交回去再送一次」 |
 | `connection_test` | 模型與路由 | 加兩項：結構化輸出、工具調用 |

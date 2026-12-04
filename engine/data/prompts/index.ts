@@ -23,6 +23,7 @@ import text from './tasks/text.json'
 import textStreamGoal from './tasks/text__stream_goal.json'
 import textStreamChat from './tasks/text__stream_chat.json'
 import textFootageCaption from './tasks/text__footage_caption.json'
+import intentPostTake from './tasks/intent__post_take.json'
 import imagePrompt from './tasks/image_prompt.json'
 import storyboard from './tasks/storyboard.json'
 import promptReview from './tasks/prompt_review.json'
@@ -54,7 +55,7 @@ export const PROMPT_DEFAULTS = {
   version: version.version, hard, limits, shared: blocks, vars, clean,
   tasks: [
     judge, reward, narrate, polish, relate, sceneGate, sceneTurn, sceneTalk, sexRecord, sink, tendency, designPart,
-    intent, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview,
+    intent, intentPostTake, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview,
   ],
   styles: [neonNoir, terminalLog, lightNovel, darkReal, adultSense, dollHouse],
 }

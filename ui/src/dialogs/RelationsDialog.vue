@@ -40,6 +40,9 @@ const news = computed(() => (sel.value ? newsRows(e.people.news(sel.value.id)) :
 const owedToYou = computed(() => favorRows(favors.value, 'owed_to_pc', e.people.favorName))
 const youOwe = computed(() => favorRows(favors.value, 'owed_by_pc', e.people.favorName))
 const hostility = computed(() => e.hostilityRows())
+/** 最近在傳（引擎的閒話：傳到這裡的，最多一則） */
+const buzzOfNpc = computed(() => (sel.value ? e.buzz.view({ npc: sel.value.id, here: true, limit: 1 })[0]?.text ?? null : null))
+const buzzOfFaction = (f: string): string | null => e.buzz.view({ faction: f, here: true, limit: 1 })[0]?.text ?? null
 /** 這個人的人物卡（M6-ui-people）：三段描述、關係標籤、等確認的提議、下一道好感度門檻都是引擎的 npcView */
 const view = computed(() => (sel.value ? e.people.view(sel.value.id) : null))
 const tagOptions = computed(() => e.people.relTags())
@@ -128,6 +131,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           </label>
           <Hint>只有你自己改或確認才算數；AI 與事件提議的會先放在上面等你點頭。</Hint>
         </div>
+        <p v-if="buzzOfNpc" class="t-fine" data-buzz>最近在傳：{{ buzzOfNpc }}</p>
         <div v-if="view?.gate" class="gate" data-gate>{{ view.gate.note }}</div>
         <div v-if="descRows.length" class="desc" data-desc>
           <div v-for="r in descRows" :key="r.k" :data-desc-part="r.k"><b>{{ r.label }}</b><p>{{ r.text }}</p></div>
@@ -188,7 +192,8 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         <p class="h">敵對值<Hint title="敵對值">下限是永久的與有期限的取較高的那個；有期限的下限到期就掉，寫剩幾天。數字都是引擎的。</Hint></p>
         <div v-for="h in hostility" :key="h.faction" class="frow" :data-hostility-row="h.faction">
           <span class="grow"><b>{{ h.name }}</b><small>{{ h.tier.name }}<template v-if="h.floor > 0">・下限 {{ h.floor }}</template></small>
-            <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small></span>
+            <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small>
+            <small v-if="buzzOfFaction(h.faction)" data-buzz>最近在傳：{{ buzzOfFaction(h.faction) }}</small></span>
           <b class="mono">{{ h.value }}</b>
         </div>
       </section>

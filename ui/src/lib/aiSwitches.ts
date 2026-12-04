@@ -20,6 +20,7 @@ export const AI_SWITCH_ROWS: readonly AiSwitchRow[] = [
   { kind: 'intent', id: 'live_plan', name: '時段直播：判讀你寫的描述', hint: '按「開播」時，把你寫的描述判成標籤與方向（給你確認）；關掉時照你自己選的。' },
   { kind: 'intent', id: 'cut_angle', name: '剪片：判讀「你想怎麼講這個故事」', hint: '把你寫的一句話判成這一組素材選得了的角度；關掉時這一欄不出現，自己選角度。' },
   { kind: 'intent', id: 'pr_move', name: '輿論戰：對手這一回合怎麼走', hint: '結束回合之前請 AI 替對手排這一回合的行動與想佔的格子（每一步仍由程式驗花費與規則）；關掉時照對手的性格表。' },
+  { kind: 'intent', id: 'post_take', name: '發文：判讀這一篇的後果', hint: '發文前請 AI 判斷這一篇對被提到的人與勢力的影響（數字仍照規則夾住）；關掉時照素材種類的固定表。' },
   { kind: 'text', id: 'footage_caption', name: '素材的標題與說明', hint: '做成素材之後，標題與一句說明交給 AI 寫；回來之前顯示原本的字。', bg: 'footageTitle' },
   { kind: 'text', id: 'clip_caption', name: '片的標題與簡介', hint: '剪片時兩格都空著，才交給 AI 補；你自己寫過的不動。' },
   { kind: 'text', id: 'stream_goal', name: '直播目標的說法', hint: '開播時每個目標的一句說法；目標的種類與數字永遠是程式的。', bg: 'streamGoal' },

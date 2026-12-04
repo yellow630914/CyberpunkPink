@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn, buzzView } from '@engine/src'
+import type { BuzzQuery, BuzzRow } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
 import { buildPreview, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord } from '@engine/src'
@@ -3158,11 +3159,20 @@ export const useEngine = defineStore('engine', () => {
     /** 動態牆現在顯示的貼文裡還沒有 AI 的字的那幾則（引擎的 feedFillRefs）：打開動態牆時交給 ai.fill('feed_text', …) */
     feedRefs: (): string[] => ask(() => socialFx.feedFillRefs(game.k, game.state), []),
     /** 發這一件的預估（引擎的 postPreview；沒有素材庫、這件用完是 null） */
-    preview: (ref: string): socialFx.PostPreview | null => ask(() => socialFx.postPreview(game.k, game.state, ref), null),
+    preview: (ref: string, o: socialFx.TakeOpts = {}): socialFx.PostPreview | null => ask(() => socialFx.postPreview(game.k, game.state, ref, o), null),
     /** 現在不能發這一件的完整原因（引擎的 postBlock；發得了是 null） */
     block: (ref: string): string | null => ask(() => socialFx.postBlock(game.k, game.state, ref), '現在發不了文。'),
     /** 發一篇（引擎的 post） */
-    post: (ref: string): Promise<ActOutcome> => commitDrafts(() => socialFx.post(game.k, game.state, ref), '發文'),
+    post: (ref: string, o: socialFx.TakeOpts = {}): Promise<ActOutcome> => commitDrafts(() => socialFx.post(game.k, game.state, ref, o), '發文'),
+    /** 發文前先問：AI 怎麼判這一篇對被提到的人與勢力的影響（判讀 post_take）。打碼、AI 關著、判讀關著、沒有被提到的人與勢力、AI 沒成都是 null（預覽與發文照素材種類的固定表）；不發任何別的請求 */
+    take: async (ref: string, blur: boolean): Promise<Record<string, string[]> | null> => {
+      if (blur) return null
+      if (!ai.intentOn(socialFx.POST_TAKE_INTENT)) return null
+      const text = ask(() => socialFx.postTakeText(game.k, game.state, ref, { blur }), '')
+      if (text === '') return null
+      const r = await ai.readIntent(socialFx.POST_TAKE_INTENT, text, { ref, blur: false })
+      return r && r.source === 'ai' ? r.picks : null
+    },
     /** 每週的規則數字（規則表的轉換與流失，說明用） */
     rules: (): { subs_pct: number; churn_pct: number; minutes: number } => ask(() => { const r = socialFx.socialRules(game.k); return { subs_pct: r.weekly.subs_pct, churn_pct: r.weekly.churn_pct, minutes: r.minutes } }, { subs_pct: 0, churn_pct: 0, minutes: 0 }),
     /** 一個人、勢力的名字（沒有就原樣） */
@@ -3170,6 +3180,10 @@ export const useEngine = defineStore('engine', () => {
     districtName: (id: string): string => ask(() => game.k.content.get<{ id: string; name?: string }>('district', id)?.name ?? id, id),
     /** 現在的總分鐘（「多久以前」用） */
     now: (): number => { void state.value; return toMinutes(game.state.time) },
+  }
+  /** 城裡的閒話（核心的 buzzView；略過玩家關掉的內容標籤）：動態牆的城市傳聞、人物卡與敵對值的「最近在傳」、社群的「城裡在傳你的事」 */
+  const buzz = {
+    view: (q: BuzzQuery = {}): BuzzRow[] => { void state.value; return ask(() => buzzView(game.k, game.state, q), []) },
   }
   const opinion = {
     /** 現在這一場的樣子（引擎的 opinionView）：沒有輿論戰是 { active: false, note } */
@@ -3399,5 +3413,5 @@ export const useEngine = defineStore('engine', () => {
     snapshot: (): ImageQueueSnapshot => game.images.snapshot(),
   }
 
-  return { images, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { images, state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, buzz, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

@@ -34,21 +34,42 @@ const sources = computed(() => {
 const picked = ref<string | null>(props.source ?? null)
 // 帶進來的那一件若不在清單裡（用完了）就不選
 watch(sources, (list) => { if (picked.value && !list.some((s) => s.item.ref === picked.value)) picked.value = null }, { immediate: true })
-const preview = computed(() => (picked.value ? e.social.preview(picked.value) : null))
-const reason = computed(() => (picked.value ? e.social.block(picked.value) : '先從素材庫挑一件來源。'))
+/** 打碼：玩家只選這一個（不選語氣、不寫字）；數字、閒話、擅自發布與原諒全是引擎的答案 */
+const blur = ref(false)
+/** AI 判讀的結果（{ 欄: [id] }）；null 是照素材種類的固定表 */
+const take = ref<Record<string, string[]> | null>(null)
+const reading = ref(false)
+let askSeq = 0
+/** 換來源或打碼時重問：舊的回答不會蓋掉新的 */
+async function askTake(): Promise<void> {
+  take.value = null
+  const ref0 = picked.value
+  if (!ref0) { reading.value = false; return }
+  const mine = ++askSeq
+  reading.value = true
+  const r = await e.social.take(ref0, blur.value)
+  if (mine !== askSeq) return
+  take.value = r
+  reading.value = false
+}
+watch([picked, blur], askTake, { immediate: true })
+const preview = computed(() => (picked.value ? e.social.preview(picked.value, { blur: blur.value, take: take.value }) : null))
+const reason = computed(() => (picked.value ? (reading.value ? 'AI 正在判讀這一篇的後果。' : e.social.block(picked.value)) : '先從素材庫挑一件來源。'))
+const pcBuzz = computed(() => e.buzz.view({ pc: true, here: true }))
 const hasSource = computed(() => sources.value.length > 0)
 const fameLeft = computed(() => Math.max(0, view.value.week.fame_cap - view.value.week.fame))
 
 async function doPost(): Promise<void> {
   if (!picked.value) return
-  const r = await e.social.post(picked.value)
-  if (r.status === 'applied') { ui.toast('發出去了。'); picked.value = null } else ui.toast(r.reason ?? '現在發不了文。', 'warn')
+  const r = await e.social.post(picked.value, { blur: blur.value, take: take.value })
+  if (r.status === 'applied') { ui.toast('發出去了。'); picked.value = null; blur.value = false; take.value = null } else ui.toast(r.reason ?? '現在發不了文。', 'warn')
 }
 // 動態牆的字：打開、換到動態牆、牆上的貼文換了的時候，請引擎替還沒有字的幾則補一次（背景；沒回來之前顯示原本的字，不擋操作；補不成就算了）
 const wallIds = computed(() => feed.value.map((f) => f.id).join(','))
 function fillFeed(): void { void e.ai.fill(SOCIAL_FEED_SLOT, e.social.feedRefs()) }
 onMounted(fillFeed)
 watch([wallIds, mtab], fillFeed)
+defineExpose({ blur, take, reading, askTake, preview, doPost })
 const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動態牆' }]
 </script>
 
@@ -59,6 +80,10 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
       <span><small class="k">追蹤</small> <b class="mono" data-followers>{{ num(view.followers) }}</b> <small class="t-fine" data-followers-note>和頻道的訂閱分開記</small></span>
       <span><small class="k">這一週發了</small> <b class="mono" data-week-posts>{{ view.week.posts }}</b> <small class="k">篇</small></span>
       <Hint title="每週的規則">每週一早上結算：追蹤的 {{ rules.subs_pct }}% 轉成頻道的訂閱（追蹤不減）；這一週一篇都沒發，追蹤流失 {{ rules.churn_pct }}%。發一篇花 {{ rules.minutes }} 分鐘、用掉那件來源 1 次。</Hint>
+    </section>
+    <section v-if="pcBuzz.length" class="panel pad stack buzzpc" data-buzz-pc-block>
+      <h3 class="h">城裡在傳你的事</h3>
+      <ul class="parts"><li v-for="b in pcBuzz" :key="b.key" :data-adult="b.adult || undefined" data-buzz-pc>{{ b.text }}</li></ul>
     </section>
     <div class="soc grid2" :data-m="mtab">
       <section class="stack col mine" data-pane="mine">
@@ -88,6 +113,22 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
             <p>頻道指數 {{ idx(preview.channel_index.value) }}</p>
             <ul class="parts" data-channel-parts><li v-for="p in preview.channel_index.parts" :key="p.label">{{ p.label }} {{ idx(p.value) }}</li></ul>
           </Hint>
+          <div class="take stack" data-take>
+            <h4 class="h2">後果</h4>
+            <div class="blurrow">
+              <button type="button" class="btn sm" :aria-pressed="blur" data-blur @click="blur = !blur">打碼</button>
+              <small class="t-fine">打碼：不會動任何人的數字，也不會放閒話；互動分 −1。</small>
+            </div>
+            <p class="t-fine" data-take-source-row>數字的來源：<b data-take-source>{{ preview.take.source === 'ai' ? 'AI 判讀' : '照素材種類' }}</b></p>
+            <p v-if="reading" class="t-fine why" data-take-wait>判讀中……先顯示照素材種類的數字</p>
+            <ul v-if="preview.take.lines.length" class="parts"><li v-for="(l, i) in preview.take.lines" :key="i" data-take-line>{{ l.text }}</li></ul>
+            <p v-else class="t-fine" data-take-none>這一篇不會動任何人的數字。</p>
+            <ul v-if="preview.take.consent.forgiven.length || preview.take.consent.done.length" class="parts">
+              <li v-for="c in preview.take.consent.forgiven" :key="'f' + c.who" data-consent-forgiven>{{ c.why === 'affinity' ? `${c.name}：沒有同意入鏡，但你們夠熟，不算擅自發布` : `${c.name}：願意上鏡，不算擅自發布` }}</li>
+              <li v-for="c in preview.take.consent.done" :key="'d' + c.who" data-consent-done>{{ c.name }}：這件料已經對他算過擅自發布了</li>
+            </ul>
+            <p v-if="preview.take.buzz" class="t-fine" data-buzz-preview>{{ preview.take.buzz.line }}</p>
+          </div>
           <p v-if="preview.fame" class="t-fine" data-fame>這一區（{{ e.social.districtName(preview.fame) }}）的豔名 +1（這週還能加 {{ fameLeft }} 次）</p>
           <p class="t-fine" data-cost>會扣 1 次、花 {{ preview.minutes }} 分鐘</p>
         </div>
@@ -149,6 +190,12 @@ const tabs = [{ id: 'mine', label: '我的貼文' }, { id: 'feed', label: '動�
 .fpost header { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .fpost footer { display: flex; gap: var(--space-4); }
 .tc { font-style: normal; font-size: var(--fs-xs); font-weight: 800; padding: var(--space-1) var(--space-3); background: var(--c); color: var(--bg); white-space: nowrap; }
+.h2 { margin: 0; font-size: var(--fs-sm); color: var(--ink-3); font-weight: 800; }
+.take { padding-top: var(--space-3); border-top: 1px solid var(--line); min-width: 0; }
+.take p, .take li { overflow-wrap: anywhere; }
+.blurrow { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.blurrow .btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--a); }
+.buzzpc { margin-bottom: var(--space-4); }
 .soc { --col-min: 360px; }
 @media (max-width: 720px) {
   .mtabs { display: flex; }
