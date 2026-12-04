@@ -696,3 +696,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 18 M7-ui-editor-io 派出（cpp-ui），順手接 imageDefaults 與 run。
 - 14 M7-schema-story 回報：17 種、欄位表 81 張；跨層限制只寫進 description。待文件：event_scope 的 daily_roll、satisfaction_mult、queue_max；commission_type 的 murmur 別名。
 - 15 M7-schema-rules 派出（cpp-data，剩下 70 種）。
+- 18 M7-ui-editor-io 回報：packStore（IndexedDB）、PackIoPanel、開新局世界頁＋WorldReport、PackReportDialog、imageDefaults 與 run 接上；183 條綠。問題：離開世界頁就對進行中的局 setPacks；編輯器內建是 rules＋base、遊戲是 core＋demo_world（engine/data 沒有街區，基本世界要等內容匯入才完整）→ M7-ui-editor-io-fix。待引擎：不建 Game 的 `previewWorld`、`blankOf` 匯出、效果與條件種類清單（之後一張架構師小工單）。
+- UI 預覽發布 v27。

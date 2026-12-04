@@ -328,445 +328,19 @@
           }
         },
         "meat": {
-          "type": "object",
-          "properties": {
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "行動點"
-              }
-            },
-            "ram": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "RAM"
-              }
-            },
-            "admin": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "管理行動",
-                "help": "只有內海用。"
-              }
-            },
-            "ram_all_min": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "花掉全部 RAM（至少）",
-                "help": "和 ram 只能寫一個。"
-              }
-            },
-            "cash": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "現金",
-                "help": "數字或公式（不能擲骰）。"
-              }
-            },
-            "favor": {
-              "type": "string",
-              "enum": [
-                "small",
-                "mid",
-                "big"
-              ],
-              "x-cpp": {
-                "label": "人情",
-                "labels": {
-                  "small": "小",
-                  "mid": "中",
-                  "big": "大"
-                }
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            },
-            "per_fight": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場"
-              }
-            },
-            "per_commission": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每件委託"
-              }
-            },
-            "first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "只在第一回合"
-              }
-            },
-            "not_first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "第一回合不能"
-              }
-            },
-            "group": {
-              "type": "string",
-              "x-cpp": {
-                "label": "組",
-                "help": "要和 per_turn 一起寫。"
-              }
-            },
-            "slot": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "時段",
-                "help": "只有預備與日常用。"
-              }
-            },
-            "note": {
-              "type": "string",
-              "x-cpp": {
-                "label": "備註"
-              }
-            },
-            "weapon_ram": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "加武器 RAM",
-                "help": "只能是 true。"
-              }
-            },
-            "edit": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 6,
-              "x-cpp": {
-                "label": "編輯點",
-                "help": "輿論用。"
-              }
-            },
-            "per_war": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場輿論戰"
-              }
-            },
-            "either": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "二選一",
-                "help": "只能是 true；輿論的反應用。"
-              }
-            }
-          },
+          "$ref": "#/$defs/useSet",
           "x-cpp": {
             "label": "現實那一組"
           }
         },
         "net": {
-          "type": "object",
-          "properties": {
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "行動點"
-              }
-            },
-            "ram": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "RAM"
-              }
-            },
-            "admin": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "管理行動",
-                "help": "只有內海用。"
-              }
-            },
-            "ram_all_min": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "花掉全部 RAM（至少）",
-                "help": "和 ram 只能寫一個。"
-              }
-            },
-            "cash": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "現金",
-                "help": "數字或公式（不能擲骰）。"
-              }
-            },
-            "favor": {
-              "type": "string",
-              "enum": [
-                "small",
-                "mid",
-                "big"
-              ],
-              "x-cpp": {
-                "label": "人情",
-                "labels": {
-                  "small": "小",
-                  "mid": "中",
-                  "big": "大"
-                }
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            },
-            "per_fight": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場"
-              }
-            },
-            "per_commission": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每件委託"
-              }
-            },
-            "first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "只在第一回合"
-              }
-            },
-            "not_first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "第一回合不能"
-              }
-            },
-            "group": {
-              "type": "string",
-              "x-cpp": {
-                "label": "組",
-                "help": "要和 per_turn 一起寫。"
-              }
-            },
-            "slot": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "時段",
-                "help": "只有預備與日常用。"
-              }
-            },
-            "note": {
-              "type": "string",
-              "x-cpp": {
-                "label": "備註"
-              }
-            },
-            "weapon_ram": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "加武器 RAM",
-                "help": "只能是 true。"
-              }
-            },
-            "edit": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 6,
-              "x-cpp": {
-                "label": "編輯點",
-                "help": "輿論用。"
-              }
-            },
-            "per_war": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場輿論戰"
-              }
-            },
-            "either": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "二選一",
-                "help": "只能是 true；輿論的反應用。"
-              }
-            }
-          },
+          "$ref": "#/$defs/useSet",
           "x-cpp": {
             "label": "內海那一組"
           }
         },
         "opinion": {
-          "type": "object",
-          "properties": {
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "行動點"
-              }
-            },
-            "ram": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "RAM"
-              }
-            },
-            "admin": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "管理行動",
-                "help": "只有內海用。"
-              }
-            },
-            "ram_all_min": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "花掉全部 RAM（至少）",
-                "help": "和 ram 只能寫一個。"
-              }
-            },
-            "cash": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "現金",
-                "help": "數字或公式（不能擲骰）。"
-              }
-            },
-            "favor": {
-              "type": "string",
-              "enum": [
-                "small",
-                "mid",
-                "big"
-              ],
-              "x-cpp": {
-                "label": "人情",
-                "labels": {
-                  "small": "小",
-                  "mid": "中",
-                  "big": "大"
-                }
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            },
-            "per_fight": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場"
-              }
-            },
-            "per_commission": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每件委託"
-              }
-            },
-            "first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "只在第一回合"
-              }
-            },
-            "not_first_round": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "第一回合不能"
-              }
-            },
-            "group": {
-              "type": "string",
-              "x-cpp": {
-                "label": "組",
-                "help": "要和 per_turn 一起寫。"
-              }
-            },
-            "slot": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "時段",
-                "help": "只有預備與日常用。"
-              }
-            },
-            "note": {
-              "type": "string",
-              "x-cpp": {
-                "label": "備註"
-              }
-            },
-            "weapon_ram": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "加武器 RAM",
-                "help": "只能是 true。"
-              }
-            },
-            "edit": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 6,
-              "x-cpp": {
-                "label": "編輯點",
-                "help": "輿論用。"
-              }
-            },
-            "per_war": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場輿論戰"
-              }
-            },
-            "either": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "二選一",
-                "help": "只能是 true；輿論的反應用。"
-              }
-            }
-          },
+          "$ref": "#/$defs/useSet",
           "x-cpp": {
             "label": "輿論那一組"
           }
@@ -779,1577 +353,11 @@
       }
     },
     "meat": {
+      "$ref": "#/$defs/column",
       "type": [
         "object",
         "null"
       ],
-      "properties": {
-        "target": {
-          "type": "string",
-          "enum": [
-            "enemy",
-            "ally",
-            "self",
-            "ally_slot",
-            "enemy_slot",
-            "none",
-            "ally_or_self",
-            "near",
-            "downed_near",
-            "foe_slot",
-            "own_overlay",
-            "foe_overlay"
-          ],
-          "x-cpp": {
-            "label": "目標",
-            "labels": {}
-          }
-        },
-        "attack": {
-          "type": "object",
-          "properties": {
-            "aimed": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "瞄準"
-              }
-            },
-            "hit": {
-              "type": "number",
-              "x-cpp": {
-                "label": "命中加值"
-              }
-            },
-            "spend": {
-              "type": [
-                "string",
-                "integer"
-              ],
-              "x-cpp": {
-                "label": "花彈匣",
-                "help": "'all' 或 1 以上的整數。"
-              }
-            },
-            "min_mag": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "彈匣至少"
-              }
-            },
-            "dice": {
-              "type": "string",
-              "enum": [
-                "spent_minus_1"
-              ],
-              "x-cpp": {
-                "label": "骰數",
-                "labels": {}
-              }
-            },
-            "suppress": {
-              "type": "object",
-              "properties": {
-                "dc": {
-                  "type": [
-                    "string",
-                    "number"
-                  ],
-                  "x-cpp": {
-                    "label": "DC",
-                    "help": "'spent' 或正數。"
-                  }
-                },
-                "skill": {
-                  "type": "string",
-                  "x-cpp": {
-                    "label": "基本功",
-                    "help": "基本功的 id。"
-                  }
-                },
-                "area": {
-                  "type": "string",
-                  "enum": [
-                    "adjacent",
-                    "row"
-                  ],
-                  "x-cpp": {
-                    "label": "範圍",
-                    "labels": {}
-                  }
-                },
-                "dc_bonus": {
-                  "type": "number",
-                  "x-cpp": {
-                    "label": "DC 加值"
-                  }
-                },
-                "auto": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "自動",
-                    "help": "只能是 true：命中就壓制、不必檢定。"
-                  }
-                },
-                "per_turn": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "x-cpp": {
-                    "label": "每回合"
-                  }
-                },
-                "first_round": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "只在第一回合",
-                    "help": "只能是 true。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "壓制",
-                "help": "壓制：{ dc, skill, area?, dc_bonus? }，或姿態的 { auto: true, per_turn? }。"
-              }
-            },
-            "at": {
-              "type": "string",
-              "enum": [
-                "attacker"
-              ],
-              "x-cpp": {
-                "label": "在誰那邊",
-                "labels": {}
-              }
-            },
-            "free_mag": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "不扣彈匣",
-                "help": "要和 spend 一起寫。"
-              }
-            },
-            "any_weapon": {
-              "type": [
-                "boolean",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "任何武器",
-                "help": "true，或武器的類型、特性。"
-              }
-            },
-            "each_weapon": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "每把武器"
-              }
-            },
-            "cover_double": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "掩體加倍"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "攻擊",
-            "help": "用手上武器打的方式。"
-          }
-        },
-        "apply": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "狀態",
-                  "help": "狀態的 id。"
-                }
-              },
-              "until": {
-                "type": "string",
-                "enum": [
-                  "own_turn_end",
-                  "own_turn_start",
-                  "source_turn_start",
-                  "source_turn_end",
-                  "battle_end",
-                  "next_overload",
-                  "next_attack"
-                ],
-                "x-cpp": {
-                  "label": "持續到",
-                  "labels": {}
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆"
-            },
-            "required": [
-              "status"
-            ]
-          },
-          "x-cpp": {
-            "label": "施加狀態",
-            "help": "[{ status, until? }]。"
-          }
-        },
-        "free_move": {
-          "type": "object",
-          "properties": {
-            "swap_adjacent_pair": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "換相鄰兩人"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "免費換位"
-          }
-        },
-        "cost": {
-          "type": "object",
-          "properties": {
-            "ability": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "技能",
-                "help": "技能的 id。",
-                "ref": "ability"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "行動點減免（用別的技能）"
-          },
-          "required": [
-            "ability",
-            "ap"
-          ]
-        },
-        "weapon_cost": {
-          "type": "object",
-          "properties": {
-            "trait": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "武器特性"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "行動點減免（用武器特性）"
-          },
-          "required": [
-            "trait",
-            "ap"
-          ]
-        },
-        "trigger": {
-          "type": [
-            "string",
-            "object"
-          ],
-          "properties": {
-            "on": {
-              "type": "string",
-              "enum": [
-                "attacked",
-                "hit",
-                "after",
-                "hp_half",
-                "overload",
-                "checked",
-                "out_before"
-              ],
-              "x-cpp": {
-                "label": "什麼事",
-                "labels": {}
-              }
-            },
-            "who": {
-              "type": "string",
-              "x-cpp": {
-                "label": "誰",
-                "help": "照 on 分（self、adjacent、ally……）。"
-              }
-            },
-            "if": {
-              "type": "string",
-              "x-cpp": {
-                "label": "條件",
-                "help": "照 on 分；checked 是檢定的標籤。"
-              }
-            },
-            "by": {
-              "type": "object",
-              "properties": {
-                "needs": {
-                  "$ref": "#/$defs/needs",
-                  "x-cpp": {
-                    "label": "做這件事的人要符合的條件"
-                  }
-                },
-                "range": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "minItems": 2,
-                  "maxItems": 2,
-                  "x-cpp": {
-                    "label": "射程",
-                    "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "做的人"
-              }
-            },
-            "tag": {
-              "type": "string",
-              "x-cpp": {
-                "label": "標籤",
-                "help": "這一擊帶著這個標籤才算。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "觸發",
-            "help": "舊的字串寫法 ally_attacked、ally_attacked_adjacent，或 { on, who, if?, by?, tag? }。"
-          }
-        },
-        "react": {
-          "type": "object",
-          "properties": {
-            "evade": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "迴避"
-              }
-            },
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中"
-              }
-            },
-            "redirect": {
-              "type": "string",
-              "enum": [
-                "overlay"
-              ],
-              "x-cpp": {
-                "label": "轉向",
-                "labels": {}
-              }
-            },
-            "reach": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 3,
-              "x-cpp": {
-                "label": "距離"
-              }
-            },
-            "no_wound": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "不重創"
-              }
-            },
-            "negate": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "無效"
-              }
-            },
-            "keep_turn": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "保住回合"
-              }
-            },
-            "dc": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "DC"
-              }
-            },
-            "prevent": {
-              "type": "object",
-              "properties": {
-                "how": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "\\S"
-                  },
-                  "x-cpp": {
-                    "label": "方式",
-                    "help": "down、burnout、subdued……"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "阻止"
-              },
-              "required": [
-                "how"
-              ]
-            },
-            "pierce": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "穿透"
-              }
-            },
-            "then_move": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "然後換位"
-              }
-            },
-            "damage": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "傷害"
-              }
-            },
-            "flash": {
-              "type": "object",
-              "properties": {
-                "ram": {
-                  "type": "string",
-                  "enum": [
-                    "half",
-                    "before",
-                    "full"
-                  ],
-                  "x-cpp": {
-                    "label": "RAM",
-                    "labels": {}
-                  }
-                },
-                "end": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "結束"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "閃現"
-              }
-            },
-            "keep_link": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "保住連結"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "反應",
-            "help": "反應能做的（照 trigger.on 分）。"
-          }
-        },
-        "evade": {
-          "type": "number",
-          "x-cpp": {
-            "label": "迴避加值",
-            "help": "舊的 ally_attacked 寫法的附屬。"
-          }
-        },
-        "on_hit": {
-          "type": "object",
-          "properties": {
-            "hit_against_ally": {
-              "type": "number",
-              "x-cpp": {
-                "label": "對隊友的命中加減"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "被打時",
-            "help": "舊的 ally_attacked 寫法的附屬。"
-          }
-        },
-        "give_ap": {
-          "type": "object",
-          "properties": {
-            "max": {
-              "type": "string",
-              "enum": [
-                "one_plus_half_tier"
-              ],
-              "x-cpp": {
-                "label": "最多",
-                "labels": {
-                  "one_plus_half_tier": "1 加半階"
-                }
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "給行動點"
-          }
-        },
-        "call": {
-          "type": "object",
-          "properties": {
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "shot",
-                  "cover_up",
-                  "cover_down",
-                  "heal",
-                  "vent"
-                ],
-                "x-cpp": {
-                  "label": "選項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "選項"
-              }
-            },
-            "per_fight": {
-              "type": "string",
-              "enum": [
-                "half_tier_up"
-              ],
-              "x-cpp": {
-                "label": "每場",
-                "labels": {}
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "heal": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "回復",
-                "help": "options 有 heal 時要寫。"
-              }
-            },
-            "vent": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "排熱",
-                "help": "options 有 vent 時要寫。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "叫人",
-            "help": "{ options, per_fight, ap }。"
-          }
-        },
-        "instinct": {
-          "type": [
-            "boolean",
-            "object"
-          ],
-          "properties": {
-            "div": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "除數"
-              }
-            },
-            "only": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "initiative",
-                  "hit",
-                  "evade"
-                ],
-                "x-cpp": {
-                  "label": "項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "只能分到"
-              }
-            },
-            "fixed": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "整場不重分配"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "戰鬥直覺",
-            "help": "現實欄寫 true；內海欄寫 { div, only, fixed: true }。"
-          }
-        },
-        "action": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "多一個行動",
-            "help": "只有被動用：被動的技能在這一欄多一個主動的行動。"
-          }
-        },
-        "trace": {
-          "type": "integer",
-          "minimum": 1,
-          "x-cpp": {
-            "label": "追蹤度",
-            "help": "快駭的追蹤度。"
-          }
-        },
-        "pending": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "先記著",
-            "help": "只能是 true：還沒做成機制，原文寫在 text。"
-          }
-        },
-        "text": {
-          "type": "string",
-          "x-cpp": {
-            "label": "說明",
-            "help": "給玩家看的說明。"
-          }
-        },
-        "needs": {
-          "$ref": "#/$defs/needs",
-          "x-cpp": {
-            "label": "目標條件",
-            "help": "只對目標是人的技能有意思。"
-          }
-        },
-        "when": {
-          "$ref": "#/$defs/when",
-          "x-cpp": {
-            "label": "什麼時候"
-          }
-        },
-        "range": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "minItems": 2,
-          "maxItems": 2,
-          "x-cpp": {
-            "label": "射程",
-            "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-          }
-        },
-        "picks": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "鍵"
-                }
-              },
-              "label": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "名字"
-                }
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "foe",
-                  "ally",
-                  "ally_slot",
-                  "foe_slot",
-                  "choice",
-                  "drone",
-                  "foe_overlay",
-                  "bench"
-                ],
-                "x-cpp": {
-                  "label": "種類",
-                  "labels": {}
-                }
-              },
-              "required": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "必選"
-                }
-              },
-              "adjacent": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "相鄰"
-                }
-              },
-              "apart": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "不相鄰"
-                }
-              },
-              "needs": {
-                "$ref": "#/$defs/needs",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "range": {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "minItems": 2,
-                "maxItems": 2,
-                "x-cpp": {
-                  "label": "射程",
-                  "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-                }
-              },
-              "path": {
-                "type": "string",
-                "x-cpp": {
-                  "label": "路數"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一個選擇"
-            },
-            "required": [
-              "key",
-              "label",
-              "kind"
-            ]
-          },
-          "x-cpp": {
-            "label": "選擇",
-            "help": "[{ key, label, kind, required }]。"
-          }
-        },
-        "do": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "做什麼",
-            "dialect": "battle"
-          }
-        },
-        "choose": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "鍵"
-                }
-              },
-              "label": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "名字"
-                }
-              },
-              "do": {
-                "$ref": "cpp:effects",
-                "x-cpp": {
-                  "label": "做什麼",
-                  "dialect": "battle"
-                }
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "needs": {
-                "$ref": "#/$defs/needs",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一個選項"
-            },
-            "required": [
-              "key",
-              "label",
-              "do"
-            ]
-          },
-          "x-cpp": {
-            "label": "二選一",
-            "help": "[{ key, label, do, when?, needs? }]。"
-          }
-        },
-        "mods": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "種類",
-                  "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
-                }
-              },
-              "value": {
-                "type": [
-                  "number",
-                  "string",
-                  "object"
-                ],
-                "properties": {
-                  "by_tier": {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 5,
-                    "maxItems": 5,
-                    "x-cpp": {
-                      "label": "照樹階",
-                      "help": "五個數字（樹階 1～5）。"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "值",
-                  "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
-                }
-              },
-              "to": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "改成",
-                  "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
-                }
-              },
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "tags_any": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤（任一）",
-                  "help": "有其中任何一個就算。"
-                }
-              },
-              "min": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "下限",
-                  "help": "算出來的數字不低於它。"
-                }
-              },
-              "who": {
-                "type": "string",
-                "enum": [
-                  "self",
-                  "adjacent",
-                  "allies",
-                  "behind",
-                  "linked"
-                ],
-                "x-cpp": {
-                  "label": "誰",
-                  "labels": {
-                    "self": "自己",
-                    "adjacent": "相鄰",
-                    "allies": "隊友",
-                    "behind": "身後",
-                    "linked": "接上的人"
-                  }
-                }
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "per_fight": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每場"
-                }
-              },
-              "per_turn": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每回合"
-                }
-              },
-              "vs_source": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "只對來源有效",
-                  "help": "只能是 true。"
-                }
-              },
-              "armor_cap": {
-                "type": "integer",
-                "minimum": 0,
-                "x-cpp": {
-                  "label": "護甲上限",
-                  "help": "只有 armor 用。"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆修正",
-              "help": "修正的一筆。"
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "x-cpp": {
-            "label": "修正",
-            "help": "每一筆 { kind, value 或 to, … }。"
-          }
-        },
-        "do_on": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "開啟時",
-            "dialect": "battle"
-          }
-        },
-        "do_off": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "關閉時",
-            "dialect": "battle"
-          }
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "x-cpp": {
-            "label": "標籤"
-          }
-        },
-        "action_tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "x-cpp": {
-            "label": "行動標籤",
-            "help": "這個技能的行動多帶的標籤。"
-          }
-        },
-        "pool": {
-          "type": "object",
-          "x-cpp": {
-            "label": "資源池",
-            "help": "{ 池的 id: { max?, regen? } }。",
-            "widget": "json"
-          }
-        },
-        "alter": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "ability": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "技能",
-                  "help": "被改的技能的 id。",
-                  "ref": "ability"
-                }
-              },
-              "set": {
-                "type": "object",
-                "x-cpp": {
-                  "label": "改什麼",
-                  "help": "{ '路徑': 值 }：路徑是那個技能 meat 裡的。",
-                  "widget": "json"
-                }
-              },
-              "as_pick": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "鍵"
-                    }
-                  },
-                  "label": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "名字"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "當成選擇"
-                },
-                "required": [
-                  "key",
-                  "label"
-                ]
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆"
-            },
-            "required": [
-              "ability",
-              "set"
-            ]
-          },
-          "x-cpp": {
-            "label": "改別的技能",
-            "help": "[{ ability, set, as_pick? }]。"
-          }
-        },
-        "ransom": {
-          "type": "object",
-          "properties": {
-            "cash": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "贖金",
-                "help": "公式，例 grade*1000。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "贖金"
-          },
-          "required": [
-            "cash"
-          ]
-        },
-        "on_start": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "戰鬥開始時",
-            "dialect": "battle"
-          }
-        },
-        "on_give_ap": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "給行動點時",
-            "dialect": "battle"
-          }
-        },
-        "mask": {
-          "type": "object",
-          "properties": {
-            "rounds": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "到第幾回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "面具"
-          },
-          "required": [
-            "rounds"
-          ]
-        },
-        "tease": {
-          "type": "object",
-          "properties": {
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中",
-                "help": "數字或公式。"
-              }
-            },
-            "bonus": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "加值",
-                "help": "數字或公式（可擲骰）。"
-              }
-            },
-            "on_ok": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "成功時",
-                "dialect": "battle"
-              }
-            },
-            "on_overload": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "過載時",
-                "dialect": "battle"
-              }
-            },
-            "targets": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2,
-              "x-cpp": {
-                "label": "目標數",
-                "help": "只能是 1 或 2。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "誘惑攻擊",
-            "help": "基本的誘惑攻擊寫 {}。"
-          }
-        },
-        "out": {
-          "type": "object",
-          "properties": {
-            "check": {
-              "type": "object",
-              "properties": {
-                "tags": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "\\S"
-                  },
-                  "x-cpp": {
-                    "label": "標籤"
-                  }
-                },
-                "skill": {
-                  "type": "string",
-                  "x-cpp": {
-                    "label": "基本功",
-                    "help": "基本功的 id；tags 與 skill 至少寫一個。"
-                  }
-                },
-                "value": {
-                  "type": "number",
-                  "x-cpp": {
-                    "label": "加多少",
-                    "help": "不能是 0。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "一筆戰鬥外修正",
-                "help": "戰鬥外的檢定修正。"
-              },
-              "required": [
-                "value"
-              ]
-            },
-            "on_start": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "開啟時",
-                "dialect": "battle"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "戰鬥外"
-          },
-          "required": [
-            "check"
-          ]
-        },
-        "out_mods": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "skill": {
-                "type": "string",
-                "x-cpp": {
-                  "label": "基本功",
-                  "help": "基本功的 id；tags 與 skill 至少寫一個。"
-                }
-              },
-              "value": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "加多少",
-                  "help": "不能是 0。"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆戰鬥外修正",
-              "help": "戰鬥外的檢定修正。"
-            },
-            "required": [
-              "value"
-            ]
-          },
-          "x-cpp": {
-            "label": "戰鬥外的修正"
-          }
-        },
-        "hull_load_max": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "機甲感載上限"
-          }
-        },
-        "slots": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "構裝槽"
-          }
-        },
-        "sync_cap": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "同步檔位上限"
-          }
-        },
-        "decay": {
-          "type": "integer",
-          "minimum": 1,
-          "x-cpp": {
-            "label": "消退"
-          }
-        },
-        "admin": {
-          "type": [
-            "string",
-            "integer"
-          ],
-          "x-cpp": {
-            "label": "管理行動",
-            "help": "'tier' 或 1 以上的整數。"
-          }
-        },
-        "unique": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "專屬構裝"
-          }
-        },
-        "lure": {
-          "type": "object",
-          "properties": {
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中",
-                "help": "數字或公式。"
-              }
-            },
-            "bonus": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "加值",
-                "help": "數字或公式（可擲骰）。"
-              }
-            },
-            "on_ok": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "成功時",
-                "dialect": "battle"
-              }
-            },
-            "on_overload": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "過載時",
-                "dialect": "battle"
-              }
-            },
-            "targets": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2,
-              "x-cpp": {
-                "label": "目標數",
-                "help": "只能是 1 或 2。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "引誘",
-            "help": "只有內海欄。"
-          }
-        },
-        "masked": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "戴面具",
-            "help": "只有內海欄。"
-          }
-        },
-        "command": {
-          "type": "object",
-          "properties": {
-            "max": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合最多"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "指揮"
-          },
-          "required": [
-            "max"
-          ]
-        },
-        "remote_call": {
-          "type": "object",
-          "properties": {
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "hack",
-                  "wall",
-                  "vent"
-                ],
-                "x-cpp": {
-                  "label": "選項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "選項"
-              }
-            },
-            "per_fight": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "path": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "路數",
-                "help": "路數的 id。",
-                "ref": "path"
-              }
-            },
-            "vent": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "排熱"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "遠端叫人",
-            "help": "只有內海欄。"
-          }
-        },
-        "flow": {
-          "type": "object",
-          "properties": {
-            "cap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "最高階"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "導流"
-          }
-        },
-        "flow_bonus": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "導流加減"
-          }
-        },
-        "link": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "接上隊友"
-          }
-        },
-        "song": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "曲目"
-          }
-        },
-        "on_link_overload": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "連結過載時",
-            "dialect": "battle"
-          }
-        },
-        "link_full": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "連結全開"
-          }
-        },
-        "link_gear": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "連結檔位"
-          }
-        }
-      },
       "x-cpp": {
         "label": "現實",
         "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
@@ -2375,1577 +383,11 @@
       }
     },
     "net": {
+      "$ref": "#/$defs/column",
       "type": [
         "object",
         "null"
       ],
-      "properties": {
-        "target": {
-          "type": "string",
-          "enum": [
-            "enemy",
-            "ally",
-            "self",
-            "ally_slot",
-            "enemy_slot",
-            "none",
-            "ally_or_self",
-            "near",
-            "downed_near",
-            "foe_slot",
-            "own_overlay",
-            "foe_overlay"
-          ],
-          "x-cpp": {
-            "label": "目標",
-            "labels": {}
-          }
-        },
-        "attack": {
-          "type": "object",
-          "properties": {
-            "aimed": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "瞄準"
-              }
-            },
-            "hit": {
-              "type": "number",
-              "x-cpp": {
-                "label": "命中加值"
-              }
-            },
-            "spend": {
-              "type": [
-                "string",
-                "integer"
-              ],
-              "x-cpp": {
-                "label": "花彈匣",
-                "help": "'all' 或 1 以上的整數。"
-              }
-            },
-            "min_mag": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "彈匣至少"
-              }
-            },
-            "dice": {
-              "type": "string",
-              "enum": [
-                "spent_minus_1"
-              ],
-              "x-cpp": {
-                "label": "骰數",
-                "labels": {}
-              }
-            },
-            "suppress": {
-              "type": "object",
-              "properties": {
-                "dc": {
-                  "type": [
-                    "string",
-                    "number"
-                  ],
-                  "x-cpp": {
-                    "label": "DC",
-                    "help": "'spent' 或正數。"
-                  }
-                },
-                "skill": {
-                  "type": "string",
-                  "x-cpp": {
-                    "label": "基本功",
-                    "help": "基本功的 id。"
-                  }
-                },
-                "area": {
-                  "type": "string",
-                  "enum": [
-                    "adjacent",
-                    "row"
-                  ],
-                  "x-cpp": {
-                    "label": "範圍",
-                    "labels": {}
-                  }
-                },
-                "dc_bonus": {
-                  "type": "number",
-                  "x-cpp": {
-                    "label": "DC 加值"
-                  }
-                },
-                "auto": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "自動",
-                    "help": "只能是 true：命中就壓制、不必檢定。"
-                  }
-                },
-                "per_turn": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "x-cpp": {
-                    "label": "每回合"
-                  }
-                },
-                "first_round": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "只在第一回合",
-                    "help": "只能是 true。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "壓制",
-                "help": "壓制：{ dc, skill, area?, dc_bonus? }，或姿態的 { auto: true, per_turn? }。"
-              }
-            },
-            "at": {
-              "type": "string",
-              "enum": [
-                "attacker"
-              ],
-              "x-cpp": {
-                "label": "在誰那邊",
-                "labels": {}
-              }
-            },
-            "free_mag": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "不扣彈匣",
-                "help": "要和 spend 一起寫。"
-              }
-            },
-            "any_weapon": {
-              "type": [
-                "boolean",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "任何武器",
-                "help": "true，或武器的類型、特性。"
-              }
-            },
-            "each_weapon": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "每把武器"
-              }
-            },
-            "cover_double": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "掩體加倍"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "攻擊",
-            "help": "用手上武器打的方式。"
-          }
-        },
-        "apply": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "狀態",
-                  "help": "狀態的 id。"
-                }
-              },
-              "until": {
-                "type": "string",
-                "enum": [
-                  "own_turn_end",
-                  "own_turn_start",
-                  "source_turn_start",
-                  "source_turn_end",
-                  "battle_end",
-                  "next_overload",
-                  "next_attack"
-                ],
-                "x-cpp": {
-                  "label": "持續到",
-                  "labels": {}
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆"
-            },
-            "required": [
-              "status"
-            ]
-          },
-          "x-cpp": {
-            "label": "施加狀態",
-            "help": "[{ status, until? }]。"
-          }
-        },
-        "free_move": {
-          "type": "object",
-          "properties": {
-            "swap_adjacent_pair": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "換相鄰兩人"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "免費換位"
-          }
-        },
-        "cost": {
-          "type": "object",
-          "properties": {
-            "ability": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "技能",
-                "help": "技能的 id。",
-                "ref": "ability"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "行動點減免（用別的技能）"
-          },
-          "required": [
-            "ability",
-            "ap"
-          ]
-        },
-        "weapon_cost": {
-          "type": "object",
-          "properties": {
-            "trait": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "武器特性"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "per_turn": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "行動點減免（用武器特性）"
-          },
-          "required": [
-            "trait",
-            "ap"
-          ]
-        },
-        "trigger": {
-          "type": [
-            "string",
-            "object"
-          ],
-          "properties": {
-            "on": {
-              "type": "string",
-              "enum": [
-                "attacked",
-                "hit",
-                "after",
-                "hp_half",
-                "overload",
-                "checked",
-                "out_before"
-              ],
-              "x-cpp": {
-                "label": "什麼事",
-                "labels": {}
-              }
-            },
-            "who": {
-              "type": "string",
-              "x-cpp": {
-                "label": "誰",
-                "help": "照 on 分（self、adjacent、ally……）。"
-              }
-            },
-            "if": {
-              "type": "string",
-              "x-cpp": {
-                "label": "條件",
-                "help": "照 on 分；checked 是檢定的標籤。"
-              }
-            },
-            "by": {
-              "type": "object",
-              "properties": {
-                "needs": {
-                  "$ref": "#/$defs/needs",
-                  "x-cpp": {
-                    "label": "做這件事的人要符合的條件"
-                  }
-                },
-                "range": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "minItems": 2,
-                  "maxItems": 2,
-                  "x-cpp": {
-                    "label": "射程",
-                    "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "做的人"
-              }
-            },
-            "tag": {
-              "type": "string",
-              "x-cpp": {
-                "label": "標籤",
-                "help": "這一擊帶著這個標籤才算。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "觸發",
-            "help": "舊的字串寫法 ally_attacked、ally_attacked_adjacent，或 { on, who, if?, by?, tag? }。"
-          }
-        },
-        "react": {
-          "type": "object",
-          "properties": {
-            "evade": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "迴避"
-              }
-            },
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中"
-              }
-            },
-            "redirect": {
-              "type": "string",
-              "enum": [
-                "overlay"
-              ],
-              "x-cpp": {
-                "label": "轉向",
-                "labels": {}
-              }
-            },
-            "reach": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 3,
-              "x-cpp": {
-                "label": "距離"
-              }
-            },
-            "no_wound": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "不重創"
-              }
-            },
-            "negate": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "無效"
-              }
-            },
-            "keep_turn": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "保住回合"
-              }
-            },
-            "dc": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "DC"
-              }
-            },
-            "prevent": {
-              "type": "object",
-              "properties": {
-                "how": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "\\S"
-                  },
-                  "x-cpp": {
-                    "label": "方式",
-                    "help": "down、burnout、subdued……"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "阻止"
-              },
-              "required": [
-                "how"
-              ]
-            },
-            "pierce": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "穿透"
-              }
-            },
-            "then_move": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "然後換位"
-              }
-            },
-            "damage": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "傷害"
-              }
-            },
-            "flash": {
-              "type": "object",
-              "properties": {
-                "ram": {
-                  "type": "string",
-                  "enum": [
-                    "half",
-                    "before",
-                    "full"
-                  ],
-                  "x-cpp": {
-                    "label": "RAM",
-                    "labels": {}
-                  }
-                },
-                "end": {
-                  "type": "boolean",
-                  "x-cpp": {
-                    "label": "結束"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "閃現"
-              }
-            },
-            "keep_link": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "保住連結"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "反應",
-            "help": "反應能做的（照 trigger.on 分）。"
-          }
-        },
-        "evade": {
-          "type": "number",
-          "x-cpp": {
-            "label": "迴避加值",
-            "help": "舊的 ally_attacked 寫法的附屬。"
-          }
-        },
-        "on_hit": {
-          "type": "object",
-          "properties": {
-            "hit_against_ally": {
-              "type": "number",
-              "x-cpp": {
-                "label": "對隊友的命中加減"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "被打時",
-            "help": "舊的 ally_attacked 寫法的附屬。"
-          }
-        },
-        "give_ap": {
-          "type": "object",
-          "properties": {
-            "max": {
-              "type": "string",
-              "enum": [
-                "one_plus_half_tier"
-              ],
-              "x-cpp": {
-                "label": "最多",
-                "labels": {
-                  "one_plus_half_tier": "1 加半階"
-                }
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "給行動點"
-          }
-        },
-        "call": {
-          "type": "object",
-          "properties": {
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "shot",
-                  "cover_up",
-                  "cover_down",
-                  "heal",
-                  "vent"
-                ],
-                "x-cpp": {
-                  "label": "選項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "選項"
-              }
-            },
-            "per_fight": {
-              "type": "string",
-              "enum": [
-                "half_tier_up"
-              ],
-              "x-cpp": {
-                "label": "每場",
-                "labels": {}
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "heal": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "回復",
-                "help": "options 有 heal 時要寫。"
-              }
-            },
-            "vent": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "排熱",
-                "help": "options 有 vent 時要寫。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "叫人",
-            "help": "{ options, per_fight, ap }。"
-          }
-        },
-        "instinct": {
-          "type": [
-            "boolean",
-            "object"
-          ],
-          "properties": {
-            "div": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "除數"
-              }
-            },
-            "only": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "initiative",
-                  "hit",
-                  "evade"
-                ],
-                "x-cpp": {
-                  "label": "項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "只能分到"
-              }
-            },
-            "fixed": {
-              "type": "boolean",
-              "x-cpp": {
-                "label": "整場不重分配"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "戰鬥直覺",
-            "help": "現實欄寫 true；內海欄寫 { div, only, fixed: true }。"
-          }
-        },
-        "action": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "多一個行動",
-            "help": "只有被動用：被動的技能在這一欄多一個主動的行動。"
-          }
-        },
-        "trace": {
-          "type": "integer",
-          "minimum": 1,
-          "x-cpp": {
-            "label": "追蹤度",
-            "help": "快駭的追蹤度。"
-          }
-        },
-        "pending": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "先記著",
-            "help": "只能是 true：還沒做成機制，原文寫在 text。"
-          }
-        },
-        "text": {
-          "type": "string",
-          "x-cpp": {
-            "label": "說明",
-            "help": "給玩家看的說明。"
-          }
-        },
-        "needs": {
-          "$ref": "#/$defs/needs",
-          "x-cpp": {
-            "label": "目標條件",
-            "help": "只對目標是人的技能有意思。"
-          }
-        },
-        "when": {
-          "$ref": "#/$defs/when",
-          "x-cpp": {
-            "label": "什麼時候"
-          }
-        },
-        "range": {
-          "type": "array",
-          "items": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "minItems": 2,
-          "maxItems": 2,
-          "x-cpp": {
-            "label": "射程",
-            "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-          }
-        },
-        "picks": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "鍵"
-                }
-              },
-              "label": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "名字"
-                }
-              },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "foe",
-                  "ally",
-                  "ally_slot",
-                  "foe_slot",
-                  "choice",
-                  "drone",
-                  "foe_overlay",
-                  "bench"
-                ],
-                "x-cpp": {
-                  "label": "種類",
-                  "labels": {}
-                }
-              },
-              "required": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "必選"
-                }
-              },
-              "adjacent": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "相鄰"
-                }
-              },
-              "apart": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "不相鄰"
-                }
-              },
-              "needs": {
-                "$ref": "#/$defs/needs",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "range": {
-                "type": "array",
-                "items": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "minItems": 2,
-                "maxItems": 2,
-                "x-cpp": {
-                  "label": "射程",
-                  "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
-                }
-              },
-              "path": {
-                "type": "string",
-                "x-cpp": {
-                  "label": "路數"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一個選擇"
-            },
-            "required": [
-              "key",
-              "label",
-              "kind"
-            ]
-          },
-          "x-cpp": {
-            "label": "選擇",
-            "help": "[{ key, label, kind, required }]。"
-          }
-        },
-        "do": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "做什麼",
-            "dialect": "battle"
-          }
-        },
-        "choose": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "鍵"
-                }
-              },
-              "label": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "名字"
-                }
-              },
-              "do": {
-                "$ref": "cpp:effects",
-                "x-cpp": {
-                  "label": "做什麼",
-                  "dialect": "battle"
-                }
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "needs": {
-                "$ref": "#/$defs/needs",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一個選項"
-            },
-            "required": [
-              "key",
-              "label",
-              "do"
-            ]
-          },
-          "x-cpp": {
-            "label": "二選一",
-            "help": "[{ key, label, do, when?, needs? }]。"
-          }
-        },
-        "mods": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "種類",
-                  "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
-                }
-              },
-              "value": {
-                "type": [
-                  "number",
-                  "string",
-                  "object"
-                ],
-                "properties": {
-                  "by_tier": {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 5,
-                    "maxItems": 5,
-                    "x-cpp": {
-                      "label": "照樹階",
-                      "help": "五個數字（樹階 1～5）。"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "值",
-                  "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
-                }
-              },
-              "to": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "改成",
-                  "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
-                }
-              },
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "tags_any": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤（任一）",
-                  "help": "有其中任何一個就算。"
-                }
-              },
-              "min": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "下限",
-                  "help": "算出來的數字不低於它。"
-                }
-              },
-              "who": {
-                "type": "string",
-                "enum": [
-                  "self",
-                  "adjacent",
-                  "allies",
-                  "behind",
-                  "linked"
-                ],
-                "x-cpp": {
-                  "label": "誰",
-                  "labels": {
-                    "self": "自己",
-                    "adjacent": "相鄰",
-                    "allies": "隊友",
-                    "behind": "身後",
-                    "linked": "接上的人"
-                  }
-                }
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "per_fight": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每場"
-                }
-              },
-              "per_turn": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每回合"
-                }
-              },
-              "vs_source": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "只對來源有效",
-                  "help": "只能是 true。"
-                }
-              },
-              "armor_cap": {
-                "type": "integer",
-                "minimum": 0,
-                "x-cpp": {
-                  "label": "護甲上限",
-                  "help": "只有 armor 用。"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆修正",
-              "help": "修正的一筆。"
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "x-cpp": {
-            "label": "修正",
-            "help": "每一筆 { kind, value 或 to, … }。"
-          }
-        },
-        "do_on": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "開啟時",
-            "dialect": "battle"
-          }
-        },
-        "do_off": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "關閉時",
-            "dialect": "battle"
-          }
-        },
-        "tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "x-cpp": {
-            "label": "標籤"
-          }
-        },
-        "action_tags": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "\\S"
-          },
-          "x-cpp": {
-            "label": "行動標籤",
-            "help": "這個技能的行動多帶的標籤。"
-          }
-        },
-        "pool": {
-          "type": "object",
-          "x-cpp": {
-            "label": "資源池",
-            "help": "{ 池的 id: { max?, regen? } }。",
-            "widget": "json"
-          }
-        },
-        "alter": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "ability": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "技能",
-                  "help": "被改的技能的 id。",
-                  "ref": "ability"
-                }
-              },
-              "set": {
-                "type": "object",
-                "x-cpp": {
-                  "label": "改什麼",
-                  "help": "{ '路徑': 值 }：路徑是那個技能 meat 裡的。",
-                  "widget": "json"
-                }
-              },
-              "as_pick": {
-                "type": "object",
-                "properties": {
-                  "key": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "鍵"
-                    }
-                  },
-                  "label": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "名字"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "當成選擇"
-                },
-                "required": [
-                  "key",
-                  "label"
-                ]
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆"
-            },
-            "required": [
-              "ability",
-              "set"
-            ]
-          },
-          "x-cpp": {
-            "label": "改別的技能",
-            "help": "[{ ability, set, as_pick? }]。"
-          }
-        },
-        "ransom": {
-          "type": "object",
-          "properties": {
-            "cash": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "贖金",
-                "help": "公式，例 grade*1000。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "贖金"
-          },
-          "required": [
-            "cash"
-          ]
-        },
-        "on_start": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "戰鬥開始時",
-            "dialect": "battle"
-          }
-        },
-        "on_give_ap": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "給行動點時",
-            "dialect": "battle"
-          }
-        },
-        "mask": {
-          "type": "object",
-          "properties": {
-            "rounds": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "到第幾回合"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "面具"
-          },
-          "required": [
-            "rounds"
-          ]
-        },
-        "tease": {
-          "type": "object",
-          "properties": {
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中",
-                "help": "數字或公式。"
-              }
-            },
-            "bonus": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "加值",
-                "help": "數字或公式（可擲骰）。"
-              }
-            },
-            "on_ok": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "成功時",
-                "dialect": "battle"
-              }
-            },
-            "on_overload": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "過載時",
-                "dialect": "battle"
-              }
-            },
-            "targets": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2,
-              "x-cpp": {
-                "label": "目標數",
-                "help": "只能是 1 或 2。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "誘惑攻擊",
-            "help": "基本的誘惑攻擊寫 {}。"
-          }
-        },
-        "out": {
-          "type": "object",
-          "properties": {
-            "check": {
-              "type": "object",
-              "properties": {
-                "tags": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "\\S"
-                  },
-                  "x-cpp": {
-                    "label": "標籤"
-                  }
-                },
-                "skill": {
-                  "type": "string",
-                  "x-cpp": {
-                    "label": "基本功",
-                    "help": "基本功的 id；tags 與 skill 至少寫一個。"
-                  }
-                },
-                "value": {
-                  "type": "number",
-                  "x-cpp": {
-                    "label": "加多少",
-                    "help": "不能是 0。"
-                  }
-                }
-              },
-              "x-cpp": {
-                "label": "一筆戰鬥外修正",
-                "help": "戰鬥外的檢定修正。"
-              },
-              "required": [
-                "value"
-              ]
-            },
-            "on_start": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "開啟時",
-                "dialect": "battle"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "戰鬥外"
-          },
-          "required": [
-            "check"
-          ]
-        },
-        "out_mods": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "skill": {
-                "type": "string",
-                "x-cpp": {
-                  "label": "基本功",
-                  "help": "基本功的 id；tags 與 skill 至少寫一個。"
-                }
-              },
-              "value": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "加多少",
-                  "help": "不能是 0。"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆戰鬥外修正",
-              "help": "戰鬥外的檢定修正。"
-            },
-            "required": [
-              "value"
-            ]
-          },
-          "x-cpp": {
-            "label": "戰鬥外的修正"
-          }
-        },
-        "hull_load_max": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "機甲感載上限"
-          }
-        },
-        "slots": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "構裝槽"
-          }
-        },
-        "sync_cap": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "同步檔位上限"
-          }
-        },
-        "decay": {
-          "type": "integer",
-          "minimum": 1,
-          "x-cpp": {
-            "label": "消退"
-          }
-        },
-        "admin": {
-          "type": [
-            "string",
-            "integer"
-          ],
-          "x-cpp": {
-            "label": "管理行動",
-            "help": "'tier' 或 1 以上的整數。"
-          }
-        },
-        "unique": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "專屬構裝"
-          }
-        },
-        "lure": {
-          "type": "object",
-          "properties": {
-            "hit": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "命中",
-                "help": "數字或公式。"
-              }
-            },
-            "bonus": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "加值",
-                "help": "數字或公式（可擲骰）。"
-              }
-            },
-            "on_ok": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "成功時",
-                "dialect": "battle"
-              }
-            },
-            "on_overload": {
-              "$ref": "cpp:effects",
-              "x-cpp": {
-                "label": "過載時",
-                "dialect": "battle"
-              }
-            },
-            "targets": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 2,
-              "x-cpp": {
-                "label": "目標數",
-                "help": "只能是 1 或 2。"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "引誘",
-            "help": "只有內海欄。"
-          }
-        },
-        "masked": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "戴面具",
-            "help": "只有內海欄。"
-          }
-        },
-        "command": {
-          "type": "object",
-          "properties": {
-            "max": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每回合最多"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "指揮"
-          },
-          "required": [
-            "max"
-          ]
-        },
-        "remote_call": {
-          "type": "object",
-          "properties": {
-            "options": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "enum": [
-                  "hack",
-                  "wall",
-                  "vent"
-                ],
-                "x-cpp": {
-                  "label": "選項",
-                  "labels": {}
-                }
-              },
-              "x-cpp": {
-                "label": "選項"
-              }
-            },
-            "per_fight": {
-              "type": "integer",
-              "minimum": 1,
-              "x-cpp": {
-                "label": "每場"
-              }
-            },
-            "ap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "花幾點"
-              }
-            },
-            "path": {
-              "type": "string",
-              "pattern": "\\S",
-              "x-cpp": {
-                "label": "路數",
-                "help": "路數的 id。",
-                "ref": "path"
-              }
-            },
-            "vent": {
-              "type": [
-                "number",
-                "string"
-              ],
-              "x-cpp": {
-                "label": "排熱"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "遠端叫人",
-            "help": "只有內海欄。"
-          }
-        },
-        "flow": {
-          "type": "object",
-          "properties": {
-            "cap": {
-              "type": "integer",
-              "minimum": 0,
-              "x-cpp": {
-                "label": "最高階"
-              }
-            }
-          },
-          "x-cpp": {
-            "label": "導流"
-          }
-        },
-        "flow_bonus": {
-          "type": "integer",
-          "x-cpp": {
-            "label": "導流加減"
-          }
-        },
-        "link": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "接上隊友"
-          }
-        },
-        "song": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "曲目"
-          }
-        },
-        "on_link_overload": {
-          "$ref": "cpp:effects",
-          "x-cpp": {
-            "label": "連結過載時",
-            "dialect": "battle"
-          }
-        },
-        "link_full": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "連結全開"
-          }
-        },
-        "link_gear": {
-          "type": "boolean",
-          "x-cpp": {
-            "label": "連結檔位"
-          }
-        }
-      },
       "x-cpp": {
         "label": "內海",
         "help": "一欄戰場的效果（format.ts 的 meatProblems）；沒有效果寫 null；{ pending: true, text } 是先記著。能寫的鍵照 kind 與欄限制（validate 才查）。",
@@ -3977,11 +419,17 @@
       ],
       "properties": {
         "effects": {
-          "$ref": "cpp:effects",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "x-cpp": {
+              "label": "一筆效果",
+              "widget": "json"
+            }
+          },
           "x-cpp": {
             "label": "效果",
-            "help": "主動、反應用。",
-            "dialect": "battle"
+            "help": "輿論戰的效果，每一筆 { kind, amount, … }。"
           }
         },
         "need": {
@@ -3995,33 +443,14 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": {
-              "on": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "觸發點"
-                }
-              },
-              "effects": {
-                "$ref": "cpp:effects",
-                "x-cpp": {
-                  "label": "效果",
-                  "dialect": "battle"
-                }
-              }
-            },
             "x-cpp": {
-              "label": "一筆"
-            },
-            "required": [
-              "on",
-              "effects"
-            ]
+              "label": "一筆反應",
+              "widget": "json"
+            }
           },
           "x-cpp": {
             "label": "反應",
-            "help": "[{ on, effects, … }]。"
+            "help": "[{ on, effects, limit?, if_mark? }]。"
           }
         },
         "when": {
@@ -4047,142 +476,14 @@
           "type": "array",
           "items": {
             "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "pattern": "\\S",
-                "x-cpp": {
-                  "label": "種類",
-                  "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
-                }
-              },
-              "value": {
-                "type": [
-                  "number",
-                  "string",
-                  "object"
-                ],
-                "properties": {
-                  "by_tier": {
-                    "type": "array",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 5,
-                    "maxItems": 5,
-                    "x-cpp": {
-                      "label": "照樹階",
-                      "help": "五個數字（樹階 1～5）。"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "值",
-                  "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
-                }
-              },
-              "to": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "改成",
-                  "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
-                }
-              },
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "tags_any": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤（任一）",
-                  "help": "有其中任何一個就算。"
-                }
-              },
-              "min": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "下限",
-                  "help": "算出來的數字不低於它。"
-                }
-              },
-              "who": {
-                "type": "string",
-                "enum": [
-                  "self",
-                  "adjacent",
-                  "allies",
-                  "behind",
-                  "linked"
-                ],
-                "x-cpp": {
-                  "label": "誰",
-                  "labels": {
-                    "self": "自己",
-                    "adjacent": "相鄰",
-                    "allies": "隊友",
-                    "behind": "身後",
-                    "linked": "接上的人"
-                  }
-                }
-              },
-              "when": {
-                "$ref": "#/$defs/when",
-                "x-cpp": {
-                  "label": "條件"
-                }
-              },
-              "per_fight": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每場"
-                }
-              },
-              "per_turn": {
-                "type": "integer",
-                "minimum": 1,
-                "x-cpp": {
-                  "label": "每回合"
-                }
-              },
-              "vs_source": {
-                "type": "boolean",
-                "x-cpp": {
-                  "label": "只對來源有效",
-                  "help": "只能是 true。"
-                }
-              },
-              "armor_cap": {
-                "type": "integer",
-                "minimum": 0,
-                "x-cpp": {
-                  "label": "護甲上限",
-                  "help": "只有 armor 用。"
-                }
-              }
-            },
             "x-cpp": {
               "label": "一筆修正",
-              "help": "修正的一筆。"
-            },
-            "required": [
-              "kind"
-            ]
+              "widget": "json"
+            }
           },
           "x-cpp": {
             "label": "修正",
-            "help": "每一筆 { kind, value 或 to, … }。"
+            "help": "輿論戰的修正，每一筆 { kind, amount, … }。"
           }
         },
         "stance": {
@@ -4325,146 +626,7 @@
           "type": "object",
           "properties": {
             "mods": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "種類",
-                      "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
-                    }
-                  },
-                  "value": {
-                    "type": [
-                      "number",
-                      "string",
-                      "object"
-                    ],
-                    "properties": {
-                      "by_tier": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 5,
-                        "maxItems": 5,
-                        "x-cpp": {
-                          "label": "照樹階",
-                          "help": "五個數字（樹階 1～5）。"
-                        }
-                      }
-                    },
-                    "x-cpp": {
-                      "label": "值",
-                      "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
-                    }
-                  },
-                  "to": {
-                    "type": "number",
-                    "x-cpp": {
-                      "label": "改成",
-                      "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
-                    }
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "\\S"
-                    },
-                    "x-cpp": {
-                      "label": "標籤"
-                    }
-                  },
-                  "tags_any": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "\\S"
-                    },
-                    "x-cpp": {
-                      "label": "標籤（任一）",
-                      "help": "有其中任何一個就算。"
-                    }
-                  },
-                  "min": {
-                    "type": "number",
-                    "x-cpp": {
-                      "label": "下限",
-                      "help": "算出來的數字不低於它。"
-                    }
-                  },
-                  "who": {
-                    "type": "string",
-                    "enum": [
-                      "self",
-                      "adjacent",
-                      "allies",
-                      "behind",
-                      "linked"
-                    ],
-                    "x-cpp": {
-                      "label": "誰",
-                      "labels": {
-                        "self": "自己",
-                        "adjacent": "相鄰",
-                        "allies": "隊友",
-                        "behind": "身後",
-                        "linked": "接上的人"
-                      }
-                    }
-                  },
-                  "when": {
-                    "$ref": "#/$defs/when",
-                    "x-cpp": {
-                      "label": "條件"
-                    }
-                  },
-                  "per_fight": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "x-cpp": {
-                      "label": "每場"
-                    }
-                  },
-                  "per_turn": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "x-cpp": {
-                      "label": "每回合"
-                    }
-                  },
-                  "vs_source": {
-                    "type": "boolean",
-                    "x-cpp": {
-                      "label": "只對來源有效",
-                      "help": "只能是 true。"
-                    }
-                  },
-                  "armor_cap": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "x-cpp": {
-                      "label": "護甲上限",
-                      "help": "只有 armor 用。"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "一筆修正",
-                  "help": "修正的一筆。"
-                },
-                "required": [
-                  "kind"
-                ]
-              },
-              "x-cpp": {
-                "label": "修正",
-                "help": "每一筆 { kind, value 或 to, … }。"
-              }
+              "$ref": "#/$defs/mods"
             },
             "do": {
               "$ref": "cpp:effects",
@@ -4483,146 +645,7 @@
           "type": "object",
           "properties": {
             "mods": {
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "kind": {
-                    "type": "string",
-                    "pattern": "\\S",
-                    "x-cpp": {
-                      "label": "種類",
-                      "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
-                    }
-                  },
-                  "value": {
-                    "type": [
-                      "number",
-                      "string",
-                      "object"
-                    ],
-                    "properties": {
-                      "by_tier": {
-                        "type": "array",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 5,
-                        "maxItems": 5,
-                        "x-cpp": {
-                          "label": "照樹階",
-                          "help": "五個數字（樹階 1～5）。"
-                        }
-                      }
-                    },
-                    "x-cpp": {
-                      "label": "值",
-                      "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
-                    }
-                  },
-                  "to": {
-                    "type": "number",
-                    "x-cpp": {
-                      "label": "改成",
-                      "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
-                    }
-                  },
-                  "tags": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "\\S"
-                    },
-                    "x-cpp": {
-                      "label": "標籤"
-                    }
-                  },
-                  "tags_any": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "\\S"
-                    },
-                    "x-cpp": {
-                      "label": "標籤（任一）",
-                      "help": "有其中任何一個就算。"
-                    }
-                  },
-                  "min": {
-                    "type": "number",
-                    "x-cpp": {
-                      "label": "下限",
-                      "help": "算出來的數字不低於它。"
-                    }
-                  },
-                  "who": {
-                    "type": "string",
-                    "enum": [
-                      "self",
-                      "adjacent",
-                      "allies",
-                      "behind",
-                      "linked"
-                    ],
-                    "x-cpp": {
-                      "label": "誰",
-                      "labels": {
-                        "self": "自己",
-                        "adjacent": "相鄰",
-                        "allies": "隊友",
-                        "behind": "身後",
-                        "linked": "接上的人"
-                      }
-                    }
-                  },
-                  "when": {
-                    "$ref": "#/$defs/when",
-                    "x-cpp": {
-                      "label": "條件"
-                    }
-                  },
-                  "per_fight": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "x-cpp": {
-                      "label": "每場"
-                    }
-                  },
-                  "per_turn": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "x-cpp": {
-                      "label": "每回合"
-                    }
-                  },
-                  "vs_source": {
-                    "type": "boolean",
-                    "x-cpp": {
-                      "label": "只對來源有效",
-                      "help": "只能是 true。"
-                    }
-                  },
-                  "armor_cap": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "x-cpp": {
-                      "label": "護甲上限",
-                      "help": "只有 armor 用。"
-                    }
-                  }
-                },
-                "x-cpp": {
-                  "label": "一筆修正",
-                  "help": "修正的一筆。"
-                },
-                "required": [
-                  "kind"
-                ]
-              },
-              "x-cpp": {
-                "label": "修正",
-                "help": "每一筆 { kind, value 或 to, … }。"
-              }
+              "$ref": "#/$defs/mods"
             },
             "do": {
               "$ref": "cpp:effects",
@@ -4675,40 +698,7 @@
         "out_mods": {
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "tags": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "pattern": "\\S"
-                },
-                "x-cpp": {
-                  "label": "標籤"
-                }
-              },
-              "skill": {
-                "type": "string",
-                "x-cpp": {
-                  "label": "基本功",
-                  "help": "基本功的 id；tags 與 skill 至少寫一個。"
-                }
-              },
-              "value": {
-                "type": "number",
-                "x-cpp": {
-                  "label": "加多少",
-                  "help": "不能是 0。"
-                }
-              }
-            },
-            "x-cpp": {
-              "label": "一筆戰鬥外修正",
-              "help": "戰鬥外的檢定修正。"
-            },
-            "required": [
-              "value"
-            ]
+            "$ref": "#/$defs/outmod"
           },
           "x-cpp": {
             "label": "戰鬥外的修正",
@@ -5195,11 +1185,10 @@
           }
         },
         "when": {
-          "type": "object",
+          "$ref": "#/$defs/when",
           "x-cpp": {
             "label": "條件",
-            "help": "{ wield?, mag_min?, first_round?, in_cover?, target_hp_below?, ... }。",
-            "widget": "json"
+            "help": "在什麼情況下才列入。"
           }
         }
       },
@@ -5325,7 +1314,8 @@
         "first_rounds": 1,
         "unlock": "low",
         "when": {
-          "first_round": true
+          "first_round": true,
+          "target_hp_below": 0.5
         }
       },
       "stats": [
@@ -5406,6 +1396,1015 @@
       "after": "sk_gunner_instinct",
       "use": {
         "ap": 2
+      }
+    },
+    {
+      "id": "sk_demo_act",
+      "name": "示範act",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "target": "enemy",
+        "attack": {
+          "aimed": true,
+          "hit": 1,
+          "spend": 2,
+          "min_mag": 1,
+          "dice": "spent_minus_1",
+          "suppress": {
+            "dc": 15,
+            "skill": "sk_gun",
+            "area": "row",
+            "dc_bonus": 1
+          },
+          "at": "attacker",
+          "free_mag": true,
+          "any_weapon": "melee",
+          "cover_double": true
+        },
+        "apply": [
+          {
+            "status": "suppressed",
+            "until": "own_turn_end"
+          }
+        ],
+        "free_move": {
+          "swap_adjacent_pair": true
+        },
+        "cost": {
+          "ability": "sk_gunner_burst",
+          "ap": 1,
+          "per_turn": 1
+        },
+        "weapon_cost": {
+          "trait": "melee",
+          "ap": 1,
+          "per_turn": 1
+        },
+        "range": [
+          1,
+          3
+        ],
+        "needs": {
+          "bridged": true,
+          "cyber": true,
+          "status": [
+            "bleeding"
+          ],
+          "no_rank": [
+            "boss"
+          ],
+          "rank": [
+            "minion",
+            "elite"
+          ],
+          "wounded": true,
+          "afterglow": 1,
+          "tag": "melee",
+          "no_tag": [
+            "heavy"
+          ],
+          "persona": true,
+          "cache_tag": "medkit",
+          "implant_off": true,
+          "any": [
+            {
+              "bridged": true
+            },
+            {
+              "cyber": true
+            }
+          ]
+        },
+        "when": {
+          "wield": [
+            "pistol"
+          ],
+          "mag_min": 1,
+          "hull": false,
+          "hull_idle": true,
+          "stance": "sk_gunner_barrage",
+          "slot": [
+            1,
+            2
+          ],
+          "node_taken": true,
+          "wounded": true,
+          "sync_min": "shallow",
+          "sync_max": "deep",
+          "flow_min": 1
+        },
+        "picks": [
+          {
+            "key": "a",
+            "label": "目標一",
+            "kind": "foe",
+            "required": false,
+            "apart": true,
+            "needs": {
+              "bridged": true
+            },
+            "range": [
+              1,
+              2
+            ]
+          },
+          {
+            "key": "m",
+            "label": "隊友",
+            "kind": "ally",
+            "adjacent": true
+          },
+          {
+            "key": "b",
+            "label": "叫誰",
+            "kind": "bench",
+            "path": "gunner"
+          },
+          {
+            "key": "c",
+            "label": "選哪個",
+            "kind": "choice"
+          }
+        ],
+        "do": [
+          {
+            "op": "attack"
+          }
+        ],
+        "choose": [
+          {
+            "key": "x",
+            "label": "選項一",
+            "do": [
+              {
+                "op": "ap",
+                "who": "self",
+                "amount": 1
+              }
+            ],
+            "when": {
+              "wield": [
+                "pistol"
+              ]
+            },
+            "needs": {
+              "bridged": true
+            }
+          }
+        ],
+        "tags": [
+          "melee"
+        ],
+        "action_tags": [
+          "heal"
+        ],
+        "pool": {
+          "focus": {
+            "max": 1,
+            "regen": 1
+          }
+        },
+        "ransom": {
+          "cash": "grade*1000"
+        },
+        "on_start": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ],
+        "on_give_ap": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ],
+        "evade": 3,
+        "on_hit": {
+          "hit_against_ally": -2
+        },
+        "give_ap": {
+          "max": "one_plus_half_tier"
+        },
+        "call": {
+          "options": [
+            "shot",
+            "cover_up",
+            "heal",
+            "vent"
+          ],
+          "per_fight": "half_tier_up",
+          "ap": 1,
+          "heal": "2d6",
+          "vent": 8
+        },
+        "instinct": true,
+        "trace": 2,
+        "slots": 1,
+        "sync_cap": 1,
+        "decay": 1,
+        "admin": "tier",
+        "unique": true
+      },
+      "net": null,
+      "opinion": null,
+      "use": {
+        "ap": 2,
+        "ram": 1,
+        "cash": 100,
+        "favor": "small",
+        "per_turn": 1,
+        "per_fight": 2,
+        "per_commission": 1,
+        "first_round": true,
+        "group": "g1",
+        "weapon_ram": true,
+        "note": "備註",
+        "edit": 1,
+        "per_war": 1,
+        "either": true,
+        "not_first_round": false
+      }
+    },
+    {
+      "id": "sk_demo_act2",
+      "name": "示範act2",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "target": "enemy",
+        "attack": {
+          "each_weapon": true,
+          "suppress": {
+            "auto": true,
+            "per_turn": 1,
+            "first_round": true
+          },
+          "spend": "all"
+        }
+      },
+      "net": {
+        "target": "enemy",
+        "attack": {
+          "spend": "all",
+          "dice": "spent_minus_1"
+        },
+        "do": [
+          {
+            "op": "attack"
+          }
+        ],
+        "instinct": {
+          "div": 2,
+          "only": [
+            "initiative",
+            "hit"
+          ],
+          "fixed": true
+        }
+      },
+      "opinion": null,
+      "use": {
+        "meat": {
+          "ap": 1,
+          "ram": 1,
+          "favor": "mid",
+          "per_turn": 1,
+          "per_fight": 1,
+          "per_commission": 1,
+          "first_round": true,
+          "group": "g2",
+          "note": "備註"
+        },
+        "net": {
+          "ap": 1,
+          "ram_all_min": 1,
+          "admin": 1,
+          "weapon_ram": true,
+          "not_first_round": true
+        },
+        "opinion": {
+          "edit": 2,
+          "cash": "grade*100",
+          "per_war": 1
+        }
+      }
+    },
+    {
+      "id": "sk_demo_act3",
+      "name": "示範act3",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "target": "enemy",
+        "do": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ]
+      },
+      "net": null,
+      "opinion": null,
+      "use": {
+        "ap": 1,
+        "admin": 1,
+        "ram_all_min": 1,
+        "not_first_round": true
+      }
+    },
+    {
+      "id": "sk_demo_pas",
+      "name": "示範pas",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "passive",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "mods": [
+          {
+            "kind": "action_ap",
+            "value": -1,
+            "tags": [
+              "swap"
+            ],
+            "tags_any": [
+              "move"
+            ],
+            "min": 0,
+            "who": "adjacent",
+            "when": {
+              "wield": [
+                "pistol"
+              ],
+              "mag_min": 1,
+              "hull": false,
+              "hull_idle": true,
+              "stance": "sk_gunner_barrage",
+              "slot": [
+                1,
+                2
+              ],
+              "node_taken": true,
+              "wounded": true,
+              "sync_min": "shallow",
+              "sync_max": "deep",
+              "flow_min": 1,
+              "first_round": true,
+              "in_cover": true,
+              "other_exposed": true,
+              "other_cyber": true,
+              "other_status": "suppressed",
+              "other_contract": true,
+              "target_near": true,
+              "first_attack": true,
+              "not_spotted": true
+            },
+            "per_fight": 2,
+            "per_turn": 1,
+            "vs_source": true
+          },
+          {
+            "kind": "armor",
+            "value": 1,
+            "armor_cap": 3
+          },
+          {
+            "kind": "crit_margin",
+            "to": 3
+          },
+          {
+            "kind": "hit",
+            "value": {
+              "by_tier": [
+                1,
+                1,
+                2,
+                2,
+                3
+              ]
+            }
+          }
+        ],
+        "mask": {
+          "rounds": 2
+        },
+        "out_mods": [
+          {
+            "tags": [
+              "social"
+            ],
+            "skill": "negotiate",
+            "value": 1
+          }
+        ],
+        "hull_load_max": 2,
+        "action": true,
+        "target": "enemy",
+        "do": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ],
+        "alter": [
+          {
+            "ability": "sk_gunner_burst",
+            "set": {
+              "attack.spend": 2
+            },
+            "as_pick": {
+              "key": "tap",
+              "label": "點放"
+            },
+            "when": {
+              "stance": "sk_gunner_barrage"
+            }
+          }
+        ]
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_tease",
+      "name": "示範tease",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "passive",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "tease": {
+          "hit": 2,
+          "bonus": "1d6",
+          "targets": 2,
+          "on_ok": [
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 1
+            }
+          ],
+          "on_overload": [
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      "net": {
+        "lure": {},
+        "masked": true,
+        "command": {
+          "max": 1
+        },
+        "remote_call": {
+          "options": [
+            "hack",
+            "vent"
+          ],
+          "per_fight": 1,
+          "ap": 1,
+          "path": "gunner",
+          "vent": 4
+        },
+        "flow": {
+          "cap": 3
+        },
+        "flow_bonus": 1,
+        "link": true
+      },
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_stance",
+      "name": "示範stance",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "stance",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "do_on": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ],
+        "do_off": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ],
+        "out": {
+          "check": {
+            "tags": [
+              "social"
+            ],
+            "skill": "negotiate",
+            "value": 1
+          },
+          "on_start": [
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 1
+            }
+          ]
+        }
+      },
+      "net": {
+        "song": true,
+        "link_full": true,
+        "link_gear": true,
+        "on_link_overload": [
+          {
+            "op": "ap",
+            "who": "self",
+            "amount": 1
+          }
+        ]
+      },
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_re1",
+      "name": "示範re1",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "attacked",
+          "who": "self",
+          "by": {
+            "needs": {
+              "bridged": true
+            },
+            "range": [
+              1,
+              2
+            ]
+          }
+        },
+        "react": {
+          "evade": 2,
+          "hit": 1,
+          "redirect": "overlay",
+          "reach": 1,
+          "no_wound": true,
+          "damage": 1
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_re2",
+      "name": "示範re2",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "hit",
+          "who": "ally",
+          "if": "wound",
+          "tag": "melee"
+        },
+        "react": {
+          "negate": true,
+          "then_move": true,
+          "pierce": 1
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_re3",
+      "name": "示範re3",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "overload",
+          "who": "self"
+        },
+        "react": {
+          "keep_turn": true,
+          "flash": {
+            "ram": "half",
+            "end": true
+          },
+          "keep_link": true
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_re4",
+      "name": "示範re4",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "checked",
+          "who": "self",
+          "if": "hack"
+        },
+        "react": {
+          "dc": 2
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_re5",
+      "name": "示範re5",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": {
+        "trigger": {
+          "on": "out_before",
+          "who": "ally"
+        },
+        "react": {
+          "prevent": {
+            "how": [
+              "down"
+            ]
+          }
+        }
+      },
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_op_act",
+      "name": "示範op_act",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": {
+        "effects": [
+          {
+            "kind": "voice",
+            "amount": 1
+          }
+        ],
+        "need": {
+          "kind": "money",
+          "wallet": "cash",
+          "min": 1000
+        },
+        "reacts": [
+          {
+            "on": "cell.lost",
+            "effects": [
+              {
+                "kind": "voice",
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "when": "round <= 1",
+        "text": "輿論的說明。"
+      },
+      "use": {
+        "opinion": {
+          "edit": 1
+        }
+      }
+    },
+    {
+      "id": "sk_demo_op_pas",
+      "name": "示範op_pas",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "passive",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": {
+        "mods": [
+          {
+            "kind": "open_hand",
+            "amount": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "sk_demo_op_st",
+      "name": "示範op_st",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "stance",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": {
+        "mods": [
+          {
+            "kind": "open_hand",
+            "amount": 1
+          }
+        ],
+        "stance": true
+      }
+    },
+    {
+      "id": "sk_demo_op_re",
+      "name": "示範op_re",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "reaction",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": {
+        "on": "foe.counter",
+        "effects": [
+          {
+            "kind": "voice",
+            "amount": 1
+          }
+        ],
+        "if_mark": "tone"
+      },
+      "use": {
+        "opinion": {
+          "edit": 1,
+          "cash": "grade*100",
+          "either": true
+        }
+      }
+    },
+    {
+      "id": "sk_demo_op_prep",
+      "name": "示範op_prep",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "prep",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": {
+        "open": {
+          "voice": 1,
+          "wind": 1,
+          "cells": 1,
+          "hand": 1,
+          "foe_pr_first": true,
+          "cards": []
+        }
+      },
+      "use": {
+        "note": "1 時段",
+        "slot": 1
+      },
+      "prep": {
+        "slot": 1,
+        "scope": "next_battle"
+      }
+    },
+    {
+      "id": "sk_demo_prep2",
+      "name": "示範prep2",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "prep",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": null,
+      "prep": {
+        "text": "預備。",
+        "slot": 0,
+        "scope": "commission",
+        "net": {
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1
+            }
+          ],
+          "do": [
+            {
+              "op": "ap",
+              "who": "self",
+              "amount": 1
+            }
+          ],
+          "trace_start": -5
+        },
+        "meat": {
+          "mods": [
+            {
+              "kind": "hit",
+              "value": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "kind": "cash",
+            "amount": 1
+          }
+        ],
+        "target": "person",
+        "out_mods": [
+          {
+            "tags": [
+              "social"
+            ],
+            "value": 1
+          }
+        ],
+        "stats": [
+          {
+            "stat": "max_hp",
+            "amount": 1,
+            "per_tier": 1,
+            "min": 0,
+            "max": 10
+          }
+        ]
+      },
+      "use": {
+        "meat": {
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": "sk_demo_daily2",
+      "name": "示範daily2",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "daily",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "meat": null,
+      "net": null,
+      "opinion": null,
+      "daily": {
+        "kind": "workshop",
+        "tier_min": 1,
+        "stat": {
+          "forge_bonus": 1,
+          "footage_cap": {
+            "amount": 1,
+            "per_tier": 1,
+            "min": 0,
+            "max": 5
+          },
+          "footage_quality": 1,
+          "cut_pick": 1,
+          "forge_quality": 1,
+          "forge_risk": -1,
+          "live_goal_extra": 1,
+          "live_record_quality": 1,
+          "episode_bonus": 1,
+          "flow_tier": 1
+        }
       }
     }
   ],
@@ -5750,6 +2749,1662 @@
         "label": "時機條件",
         "help": "什麼時候才成立；能寫的鍵看用在哪裡（meat.when 只有前十一個；mods.when 與 ai.when 多幾個）。"
       }
+    },
+    "mods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類",
+              "help": "修正的種類（引擎的修正種類或功能的修正種類；validate 才查）。"
+            }
+          },
+          "value": {
+            "type": [
+              "number",
+              "string",
+              "object"
+            ],
+            "properties": {
+              "by_tier": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 5,
+                "maxItems": 5,
+                "x-cpp": {
+                  "label": "照樹階",
+                  "help": "五個數字（樹階 1～5）。"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "值",
+              "help": "數字、公式（不能擲骰）或 { by_tier: [五個數字] }。"
+            }
+          },
+          "to": {
+            "type": "number",
+            "x-cpp": {
+              "label": "改成",
+              "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "標籤"
+            }
+          },
+          "tags_any": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "標籤（任一）",
+              "help": "有其中任何一個就算。"
+            }
+          },
+          "min": {
+            "type": "number",
+            "x-cpp": {
+              "label": "下限",
+              "help": "算出來的數字不低於它。"
+            }
+          },
+          "who": {
+            "type": "string",
+            "enum": [
+              "self",
+              "adjacent",
+              "allies",
+              "behind",
+              "linked"
+            ],
+            "x-cpp": {
+              "label": "誰",
+              "labels": {
+                "self": "自己",
+                "adjacent": "相鄰",
+                "allies": "隊友",
+                "behind": "身後",
+                "linked": "接上的人"
+              }
+            }
+          },
+          "when": {
+            "$ref": "#/$defs/when",
+            "x-cpp": {
+              "label": "條件"
+            }
+          },
+          "per_fight": {
+            "type": "integer",
+            "minimum": 1,
+            "x-cpp": {
+              "label": "每場"
+            }
+          },
+          "per_turn": {
+            "type": "integer",
+            "minimum": 1,
+            "x-cpp": {
+              "label": "每回合"
+            }
+          },
+          "vs_source": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "只對來源有效",
+              "help": "只能是 true。"
+            }
+          },
+          "armor_cap": {
+            "type": "integer",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "護甲上限",
+              "help": "只有 armor 用。"
+            }
+          }
+        },
+        "x-cpp": {
+          "label": "一筆修正",
+          "help": "修正的一筆。"
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "x-cpp": {
+        "label": "修正",
+        "help": "每一筆 { kind, value 或 to, … }。"
+      }
+    },
+    "outmod": {
+      "type": "object",
+      "properties": {
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "標籤"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功的 id；tags 與 skill 至少寫一個。"
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-cpp": {
+            "label": "加多少",
+            "help": "不能是 0。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "一筆戰鬥外修正",
+        "help": "戰鬥外的檢定修正。"
+      },
+      "required": [
+        "value"
+      ]
+    },
+    "tease": {
+      "type": "object",
+      "properties": {
+        "hit": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "命中",
+            "help": "數字或公式。"
+          }
+        },
+        "bonus": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "加值",
+            "help": "數字或公式（可擲骰）。"
+          }
+        },
+        "on_ok": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "成功時",
+            "dialect": "battle"
+          }
+        },
+        "on_overload": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "過載時",
+            "dialect": "battle"
+          }
+        },
+        "targets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "x-cpp": {
+            "label": "目標數",
+            "help": "只能是 1 或 2。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "誘惑攻擊"
+      }
+    },
+    "useSet": {
+      "type": "object",
+      "properties": {
+        "ap": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "行動點"
+          }
+        },
+        "ram": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "RAM"
+          }
+        },
+        "admin": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "管理行動",
+            "help": "只有內海用。"
+          }
+        },
+        "ram_all_min": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "花掉全部 RAM（至少）",
+            "help": "和 ram 只能寫一個。"
+          }
+        },
+        "cash": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "x-cpp": {
+            "label": "現金",
+            "help": "數字或公式（不能擲骰）。"
+          }
+        },
+        "favor": {
+          "type": "string",
+          "enum": [
+            "small",
+            "mid",
+            "big"
+          ],
+          "x-cpp": {
+            "label": "人情",
+            "labels": {
+              "small": "小",
+              "mid": "中",
+              "big": "大"
+            }
+          }
+        },
+        "per_turn": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "每回合"
+          }
+        },
+        "per_fight": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "每場"
+          }
+        },
+        "per_commission": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "每件委託"
+          }
+        },
+        "first_round": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "只在第一回合"
+          }
+        },
+        "not_first_round": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "第一回合不能"
+          }
+        },
+        "group": {
+          "type": "string",
+          "x-cpp": {
+            "label": "組",
+            "help": "要和 per_turn 一起寫。"
+          }
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "時段",
+            "help": "只有預備與日常用。"
+          }
+        },
+        "note": {
+          "type": "string",
+          "x-cpp": {
+            "label": "備註"
+          }
+        },
+        "weapon_ram": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "加武器 RAM",
+            "help": "只能是 true。"
+          }
+        },
+        "edit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "編輯點",
+            "help": "輿論用。"
+          }
+        },
+        "per_war": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "每場輿論戰"
+          }
+        },
+        "either": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "二選一",
+            "help": "只能是 true；輿論的反應用。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "一組花費"
+      }
+    },
+    "column": {
+      "properties": {
+        "target": {
+          "type": "string",
+          "enum": [
+            "enemy",
+            "ally",
+            "self",
+            "ally_slot",
+            "enemy_slot",
+            "none",
+            "ally_or_self",
+            "near",
+            "downed_near",
+            "foe_slot",
+            "own_overlay",
+            "foe_overlay"
+          ],
+          "x-cpp": {
+            "label": "目標",
+            "labels": {}
+          }
+        },
+        "attack": {
+          "type": "object",
+          "properties": {
+            "aimed": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "瞄準"
+              }
+            },
+            "hit": {
+              "type": "number",
+              "x-cpp": {
+                "label": "命中加值"
+              }
+            },
+            "spend": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "x-cpp": {
+                "label": "花彈匣",
+                "help": "'all' 或 1 以上的整數。"
+              }
+            },
+            "min_mag": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "彈匣至少"
+              }
+            },
+            "dice": {
+              "type": "string",
+              "enum": [
+                "spent_minus_1"
+              ],
+              "x-cpp": {
+                "label": "骰數",
+                "labels": {}
+              }
+            },
+            "suppress": {
+              "type": "object",
+              "properties": {
+                "dc": {
+                  "type": [
+                    "string",
+                    "number"
+                  ],
+                  "x-cpp": {
+                    "label": "DC",
+                    "help": "'spent' 或正數。"
+                  }
+                },
+                "skill": {
+                  "type": "string",
+                  "x-cpp": {
+                    "label": "基本功",
+                    "help": "基本功的 id。"
+                  }
+                },
+                "area": {
+                  "type": "string",
+                  "enum": [
+                    "adjacent",
+                    "row"
+                  ],
+                  "x-cpp": {
+                    "label": "範圍",
+                    "labels": {}
+                  }
+                },
+                "dc_bonus": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "DC 加值"
+                  }
+                },
+                "auto": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "自動",
+                    "help": "只能是 true：命中就壓制、不必檢定。"
+                  }
+                },
+                "per_turn": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-cpp": {
+                    "label": "每回合"
+                  }
+                },
+                "first_round": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "只在第一回合",
+                    "help": "只能是 true。"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "壓制",
+                "help": "壓制：{ dc, skill, area?, dc_bonus? }，或姿態的 { auto: true, per_turn? }。"
+              }
+            },
+            "at": {
+              "type": "string",
+              "enum": [
+                "attacker"
+              ],
+              "x-cpp": {
+                "label": "在誰那邊",
+                "labels": {}
+              }
+            },
+            "free_mag": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "不扣彈匣",
+                "help": "要和 spend 一起寫。"
+              }
+            },
+            "any_weapon": {
+              "type": [
+                "boolean",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "任何武器",
+                "help": "true，或武器的類型、特性。"
+              }
+            },
+            "each_weapon": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "每把武器"
+              }
+            },
+            "cover_double": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "掩體加倍"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "攻擊",
+            "help": "用手上武器打的方式。"
+          }
+        },
+        "apply": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "狀態",
+                  "help": "狀態的 id。"
+                }
+              },
+              "until": {
+                "type": "string",
+                "enum": [
+                  "own_turn_end",
+                  "own_turn_start",
+                  "source_turn_start",
+                  "source_turn_end",
+                  "battle_end",
+                  "next_overload",
+                  "next_attack"
+                ],
+                "x-cpp": {
+                  "label": "持續到",
+                  "labels": {}
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "一筆"
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "x-cpp": {
+            "label": "施加狀態",
+            "help": "[{ status, until? }]。"
+          }
+        },
+        "free_move": {
+          "type": "object",
+          "properties": {
+            "swap_adjacent_pair": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "換相鄰兩人"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "免費換位"
+          }
+        },
+        "cost": {
+          "type": "object",
+          "properties": {
+            "ability": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "技能",
+                "help": "技能的 id。",
+                "ref": "ability"
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "花幾點"
+              }
+            },
+            "per_turn": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每回合"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "行動點減免（用別的技能）"
+          },
+          "required": [
+            "ability",
+            "ap"
+          ]
+        },
+        "weapon_cost": {
+          "type": "object",
+          "properties": {
+            "trait": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "武器特性"
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "花幾點"
+              }
+            },
+            "per_turn": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每回合"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "行動點減免（用武器特性）"
+          },
+          "required": [
+            "trait",
+            "ap"
+          ]
+        },
+        "trigger": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "properties": {
+            "on": {
+              "type": "string",
+              "enum": [
+                "attacked",
+                "hit",
+                "after",
+                "hp_half",
+                "overload",
+                "checked",
+                "out_before"
+              ],
+              "x-cpp": {
+                "label": "什麼事",
+                "labels": {}
+              }
+            },
+            "who": {
+              "type": "string",
+              "x-cpp": {
+                "label": "誰",
+                "help": "照 on 分（self、adjacent、ally……）。"
+              }
+            },
+            "if": {
+              "type": "string",
+              "x-cpp": {
+                "label": "條件",
+                "help": "照 on 分；checked 是檢定的標籤。"
+              }
+            },
+            "by": {
+              "type": "object",
+              "properties": {
+                "needs": {
+                  "$ref": "#/$defs/needs",
+                  "x-cpp": {
+                    "label": "做這件事的人要符合的條件"
+                  }
+                },
+                "range": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-cpp": {
+                    "label": "射程",
+                    "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "做的人"
+              }
+            },
+            "tag": {
+              "type": "string",
+              "x-cpp": {
+                "label": "標籤",
+                "help": "這一擊帶著這個標籤才算。"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "觸發",
+            "help": "舊的字串寫法 ally_attacked、ally_attacked_adjacent，或 { on, who, if?, by?, tag? }。"
+          }
+        },
+        "react": {
+          "type": "object",
+          "properties": {
+            "evade": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "迴避"
+              }
+            },
+            "hit": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "命中"
+              }
+            },
+            "redirect": {
+              "type": "string",
+              "enum": [
+                "overlay"
+              ],
+              "x-cpp": {
+                "label": "轉向",
+                "labels": {}
+              }
+            },
+            "reach": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "距離"
+              }
+            },
+            "no_wound": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "不重創"
+              }
+            },
+            "negate": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "無效"
+              }
+            },
+            "keep_turn": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "保住回合"
+              }
+            },
+            "dc": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "DC"
+              }
+            },
+            "prevent": {
+              "type": "object",
+              "properties": {
+                "how": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "方式",
+                    "help": "down、burnout、subdued……"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "阻止"
+              },
+              "required": [
+                "how"
+              ]
+            },
+            "pierce": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "穿透"
+              }
+            },
+            "then_move": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "然後換位"
+              }
+            },
+            "damage": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "傷害"
+              }
+            },
+            "flash": {
+              "type": "object",
+              "properties": {
+                "ram": {
+                  "type": "string",
+                  "enum": [
+                    "half",
+                    "before",
+                    "full"
+                  ],
+                  "x-cpp": {
+                    "label": "RAM",
+                    "labels": {}
+                  }
+                },
+                "end": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "結束"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "閃現"
+              }
+            },
+            "keep_link": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "保住連結"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "反應",
+            "help": "反應能做的（照 trigger.on 分）。"
+          }
+        },
+        "evade": {
+          "type": "number",
+          "x-cpp": {
+            "label": "迴避加值",
+            "help": "舊的 ally_attacked 寫法的附屬。"
+          }
+        },
+        "on_hit": {
+          "type": "object",
+          "properties": {
+            "hit_against_ally": {
+              "type": "number",
+              "x-cpp": {
+                "label": "對隊友的命中加減"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "被打時",
+            "help": "舊的 ally_attacked 寫法的附屬。"
+          }
+        },
+        "give_ap": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "string",
+              "enum": [
+                "one_plus_half_tier"
+              ],
+              "x-cpp": {
+                "label": "最多",
+                "labels": {
+                  "one_plus_half_tier": "1 加半階"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "給行動點"
+          }
+        },
+        "call": {
+          "type": "object",
+          "properties": {
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "shot",
+                  "cover_up",
+                  "cover_down",
+                  "heal",
+                  "vent"
+                ],
+                "x-cpp": {
+                  "label": "選項",
+                  "labels": {}
+                }
+              },
+              "x-cpp": {
+                "label": "選項"
+              }
+            },
+            "per_fight": {
+              "type": "string",
+              "enum": [
+                "half_tier_up"
+              ],
+              "x-cpp": {
+                "label": "每場",
+                "labels": {}
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "花幾點"
+              }
+            },
+            "heal": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "回復",
+                "help": "options 有 heal 時要寫。"
+              }
+            },
+            "vent": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "排熱",
+                "help": "options 有 vent 時要寫。"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "叫人",
+            "help": "{ options, per_fight, ap }。"
+          }
+        },
+        "instinct": {
+          "type": [
+            "boolean",
+            "object"
+          ],
+          "properties": {
+            "div": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "除數"
+              }
+            },
+            "only": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "initiative",
+                  "hit",
+                  "evade"
+                ],
+                "x-cpp": {
+                  "label": "項",
+                  "labels": {}
+                }
+              },
+              "x-cpp": {
+                "label": "只能分到"
+              }
+            },
+            "fixed": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "整場不重分配"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "戰鬥直覺",
+            "help": "現實欄寫 true；內海欄寫 { div, only, fixed: true }。"
+          }
+        },
+        "action": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "多一個行動",
+            "help": "只有被動用：被動的技能在這一欄多一個主動的行動。"
+          }
+        },
+        "trace": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "追蹤度",
+            "help": "快駭的追蹤度。"
+          }
+        },
+        "pending": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "先記著",
+            "help": "只能是 true：還沒做成機制，原文寫在 text。"
+          }
+        },
+        "text": {
+          "type": "string",
+          "x-cpp": {
+            "label": "說明",
+            "help": "給玩家看的說明。"
+          }
+        },
+        "needs": {
+          "$ref": "#/$defs/needs",
+          "x-cpp": {
+            "label": "目標條件",
+            "help": "只對目標是人的技能有意思。"
+          }
+        },
+        "when": {
+          "$ref": "#/$defs/when",
+          "x-cpp": {
+            "label": "什麼時候"
+          }
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "射程",
+            "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
+          }
+        },
+        "picks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "鍵"
+                }
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "名字"
+                }
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "foe",
+                  "ally",
+                  "ally_slot",
+                  "foe_slot",
+                  "choice",
+                  "drone",
+                  "foe_overlay",
+                  "bench"
+                ],
+                "x-cpp": {
+                  "label": "種類",
+                  "labels": {}
+                }
+              },
+              "required": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "必選"
+                }
+              },
+              "adjacent": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "相鄰"
+                }
+              },
+              "apart": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "不相鄰"
+                }
+              },
+              "needs": {
+                "$ref": "#/$defs/needs",
+                "x-cpp": {
+                  "label": "條件"
+                }
+              },
+              "range": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "minItems": 2,
+                "maxItems": 2,
+                "x-cpp": {
+                  "label": "射程",
+                  "help": "[近, 遠]：兩個整數，近是 1 以上、遠不小於近。"
+                }
+              },
+              "path": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "路數"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "一個選擇"
+            },
+            "required": [
+              "key",
+              "label",
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "選擇",
+            "help": "[{ key, label, kind, required }]。"
+          }
+        },
+        "do": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "做什麼",
+            "dialect": "battle"
+          }
+        },
+        "choose": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "鍵"
+                }
+              },
+              "label": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "名字"
+                }
+              },
+              "do": {
+                "$ref": "cpp:effects",
+                "x-cpp": {
+                  "label": "做什麼",
+                  "dialect": "battle"
+                }
+              },
+              "when": {
+                "$ref": "#/$defs/when",
+                "x-cpp": {
+                  "label": "條件"
+                }
+              },
+              "needs": {
+                "$ref": "#/$defs/needs",
+                "x-cpp": {
+                  "label": "條件"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "一個選項"
+            },
+            "required": [
+              "key",
+              "label",
+              "do"
+            ]
+          },
+          "x-cpp": {
+            "label": "二選一",
+            "help": "[{ key, label, do, when?, needs? }]。"
+          }
+        },
+        "mods": {
+          "$ref": "#/$defs/mods",
+          "x-cpp": {
+            "label": "修正",
+            "help": "被動與姿態用；每一筆 { kind, value 或 to, … }。"
+          }
+        },
+        "do_on": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "開啟時",
+            "dialect": "battle"
+          }
+        },
+        "do_off": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "關閉時",
+            "dialect": "battle"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "標籤"
+          }
+        },
+        "action_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "行動標籤",
+            "help": "這個技能的行動多帶的標籤。"
+          }
+        },
+        "pool": {
+          "type": "object",
+          "x-cpp": {
+            "label": "資源池",
+            "help": "{ 池的 id: { max?, regen? } }。",
+            "widget": "json"
+          }
+        },
+        "alter": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ability": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "技能",
+                  "help": "被改的技能的 id。",
+                  "ref": "ability"
+                }
+              },
+              "set": {
+                "type": "object",
+                "x-cpp": {
+                  "label": "改什麼",
+                  "help": "{ '路徑': 值 }：路徑是那個技能 meat 裡的。",
+                  "widget": "json"
+                }
+              },
+              "as_pick": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "鍵"
+                    }
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "名字"
+                    }
+                  }
+                },
+                "x-cpp": {
+                  "label": "當成選擇"
+                },
+                "required": [
+                  "key",
+                  "label"
+                ]
+              },
+              "when": {
+                "$ref": "#/$defs/when",
+                "x-cpp": {
+                  "label": "條件"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "一筆"
+            },
+            "required": [
+              "ability",
+              "set"
+            ]
+          },
+          "x-cpp": {
+            "label": "改別的技能",
+            "help": "[{ ability, set, as_pick? }]。"
+          }
+        },
+        "ransom": {
+          "type": "object",
+          "properties": {
+            "cash": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "贖金",
+                "help": "公式，例 grade*1000。"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "贖金"
+          },
+          "required": [
+            "cash"
+          ]
+        },
+        "on_start": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "戰鬥開始時",
+            "dialect": "battle"
+          }
+        },
+        "on_give_ap": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "給行動點時",
+            "dialect": "battle"
+          }
+        },
+        "mask": {
+          "type": "object",
+          "properties": {
+            "rounds": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "到第幾回合"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "面具"
+          },
+          "required": [
+            "rounds"
+          ]
+        },
+        "tease": {
+          "$ref": "#/$defs/tease",
+          "x-cpp": {
+            "label": "誘惑攻擊",
+            "help": "基本的誘惑攻擊寫 {}。"
+          }
+        },
+        "out": {
+          "type": "object",
+          "properties": {
+            "check": {
+              "$ref": "#/$defs/outmod"
+            },
+            "on_start": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "開啟時",
+                "dialect": "battle"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "戰鬥外"
+          },
+          "required": [
+            "check"
+          ]
+        },
+        "out_mods": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outmod"
+          },
+          "x-cpp": {
+            "label": "戰鬥外的修正"
+          }
+        },
+        "hull_load_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "機甲感載上限"
+          }
+        },
+        "slots": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "構裝槽"
+          }
+        },
+        "sync_cap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "同步檔位上限"
+          }
+        },
+        "decay": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "消退"
+          }
+        },
+        "admin": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "x-cpp": {
+            "label": "管理行動",
+            "help": "'tier' 或 1 以上的整數。"
+          }
+        },
+        "unique": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "專屬構裝"
+          }
+        },
+        "lure": {
+          "$ref": "#/$defs/tease",
+          "x-cpp": {
+            "label": "引誘",
+            "help": "只有內海欄；格式同誘惑攻擊。"
+          }
+        },
+        "masked": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "戴面具",
+            "help": "只有內海欄。"
+          }
+        },
+        "command": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每回合最多"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "指揮"
+          },
+          "required": [
+            "max"
+          ]
+        },
+        "remote_call": {
+          "type": "object",
+          "properties": {
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "hack",
+                  "wall",
+                  "vent"
+                ],
+                "x-cpp": {
+                  "label": "選項",
+                  "labels": {}
+                }
+              },
+              "x-cpp": {
+                "label": "選項"
+              }
+            },
+            "per_fight": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每場"
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "花幾點"
+              }
+            },
+            "path": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "路數",
+                "help": "路數的 id。",
+                "ref": "path"
+              }
+            },
+            "vent": {
+              "type": [
+                "number",
+                "string"
+              ],
+              "x-cpp": {
+                "label": "排熱"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "遠端叫人",
+            "help": "只有內海欄。"
+          }
+        },
+        "flow": {
+          "type": "object",
+          "properties": {
+            "cap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "最高階"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "導流"
+          }
+        },
+        "flow_bonus": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "導流加減"
+          }
+        },
+        "link": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "接上隊友"
+          }
+        },
+        "song": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "曲目"
+          }
+        },
+        "on_link_overload": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "連結過載時",
+            "dialect": "battle"
+          }
+        },
+        "link_full": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "連結全開"
+          }
+        },
+        "link_gear": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "連結檔位"
+          }
+        }
+      },
+      "description": "一欄戰場的效果（meat 與 net 同一套）"
     }
   }
 }
