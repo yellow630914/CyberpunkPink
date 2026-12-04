@@ -1,6 +1,8 @@
 // M7-core-schema 的驗收（dev/work/M7-core-schema.md；dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」；DATA 1.3；engine/schemas/README.md）。
 // 欄位表的格式（meta-schema）、四個函式（fieldTableProblems、checkEntry、blankEntry、formModel）。一致性測試在 tests/data/schemas.test.ts。
 
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import META from '../../schemas/field-table.schema.json'
 import { FIELD_TABLES } from '../../data/schemas'
@@ -168,6 +170,13 @@ describe('欄位表的格式（meta-schema）', () => {
     const extra: string[] = []
     eachNode(META as unknown as FieldTable, (n, path) => { for (const key of Object.keys(n)) if (!allowed.has(key)) extra.push(`${path}.${key}`) })
     expect(extra).toEqual([])
+  })
+
+  it('README 附的完整例子就是 engine/data/schemas/vehicle.json', () => {
+    const readme = readFileSync(fileURLToPath(new URL('../../schemas/README.md', import.meta.url)), 'utf8')
+    const block = /## 完整的例子[^\n]*\n+```json\n([\s\S]*?)\n```/.exec(readme)?.[1]
+    expect(block, 'README 找不到「完整的例子」的 json 區塊').toBeDefined()
+    expect(JSON.parse(block!)).toEqual(FIELD_TABLES.vehicle)
   })
 })
 

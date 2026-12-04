@@ -1,0 +1,141 @@
+# 欄位表的格式
+
+欄位表告訴**世界編輯器**一種內容長什麼樣：表單上有哪些欄、叫什麼、用什麼元件、哪些必填、引用哪個種類。
+
+- 一個種類一個檔：`engine/data/schemas/<kind>.json`（cpp-data 寫），再加進 `engine/data/schemas/index.ts` 的 `FIELD_TABLES`。
+- 格式本身（這一頁與 `field-table.schema.json`）歸 cpp-architect。
+- **`validate` 照舊是唯一的真相。** 遊戲載入時不讀欄位表。欄位表和 `validate` 不一致時，一致性測試（`engine/tests/data/schemas.test.ts`）會紅。
+- 檢查與表單的程式在 `engine/src/studio/schema/`：`fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`。
+- 設計依據：dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」；DATA 1.3；UI 15.2。
+
+## 關鍵字（JSON Schema 2020-12 的子集，其餘一律是錯誤）
+
+| 關鍵字 | 怎麼用 |
+|---|---|
+| `type` | `string`、`number`、`integer`、`boolean`、`object`、`array`，或這些組成的陣列 |
+| `enum`、`const` | 值的清單；只能放字串、數字、布林 |
+| `minimum`、`maximum`、`minLength`、`maxLength`、`pattern` | 範圍與格式；`pattern` 是 JavaScript 的正規式，比對字串的任一處（要整串比就寫 `^…$`） |
+| `items`、`minItems`、`maxItems` | 陣列的一筆、筆數 |
+| `properties`、`required`、`additionalProperties` | 物件。`additionalProperties` 沒寫＝**多的鍵照收**；`false`＝不收；一個欄位表＝自己取名的鍵（地圖、計數器） |
+| `oneOf` | 只用來分「這一格可以是 A 或 B」；有好幾個種類時，每一支用 `const` 的 `kind`（或 `op`）分開 |
+| `$ref` | 只能指 `#/$defs/<名>`，或三個共用的 `cpp:effects`、`cpp:requires`、`cpp:text`；可以和 `x-cpp`、`description`、`default` 寫在一起 |
+| `$defs` | 只能放在最外層 |
+| `description`、`default`、`examples` | 說明、預設值（`blankEntry` 用）、例子（照欄位表要合格） |
+
+## 最外層
+
+```json
+{
+  "kind": "vehicle",
+  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "type": "object",
+  "properties": { "id": { "type": "string", "pattern": "^vh_[a-z0-9_.:-]{0,77}$" }, "…": {} },
+  "required": ["id", "…"],
+  "examples": [ { "最小的": "只寫必填的" }, { "完整的": "每一個欄位都寫到" } ]
+}
+```
+
+- `kind`：和檔名一樣，也要是引擎真的有的種類。
+- `x-cpp`（種類）：
+  - `category`：`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`（UI 15.2.2 的十類）、`rules`（規則表）、`system`（不給玩家看的）。
+  - `group`：UI 15.2.2 那一列的名字。`label`：種類的中文名。`order`：同一類裡的順序。
+  - `edit`：`form`（表單，也能切 JSON）、`json`、`readonly`、`hidden`。只有 `form` 產生表單模型。
+  - `prefix`：id 的前綴（例子的 id 要照它）；沒有固定前綴的不寫。`title`：清單上顯示哪一欄，預設 `name`（沒有 `name` 就是 `id`）。
+- `properties` 一定有 `id`（字串、必填）。
+
+## 欄位的 `x-cpp`
+
+| 鍵 | 意思 |
+|---|---|
+| `label`、`help` | 表單上的名字與一句說明 |
+| `widget` | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件）。沒寫照格式推：`cpp:effects`→effects、`cpp:requires`→requires、`cpp:text`→longtext、有 `ref` 的陣列→list、字串的陣列→tags、有 `ref`→ref、`enum`→enum、`oneOf` 或多種型別→json、布林→toggle、數字→number、字串→text、有 `properties` 的物件→group |
+| `ref` | 值是哪一個（或哪幾個）種類的 id；一致性測試會查這些種類存在 |
+| `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡） |
+| `readonly` | 唯讀（Q3 的 (a)：規則表裡的數字欄）。底下的欄位跟著唯讀 |
+| `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g) 略過它與它底下的每一格 |
+| `dialect` | 用 `cpp:effects` 一定要寫 `event` 或 `battle`；用 `cpp:requires` 一定要寫 `story` 或 `condition` |
+| `order` | 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） |
+
+## 三個共用的 `$ref`（只查寫法；種類查不查得到是 `validate` 的事）
+
+- `cpp:text`：給玩家看的一段文字，不能是空白。
+- `cpp:effects`：效果的陣列。`event`（事件、任務、委託：`["種類", 參數…]` 或 `{ "kind": … }`；種類讀 `k.effects.kinds()`）；`battle`（戰鬥：`{ "op": … }`；種類讀 `k.battle.effectIds()`）。
+- `cpp:requires`：條件。`story`（事件與任務線的鍵值物件：`flags`、`counters`、`rep`……）；`condition`（`{ "kind": … }`，`all`、`any`、`not` 帶 `of`；種類讀 `k.conditions.kinds()`）。
+
+## 兩筆例子
+
+- `examples[0]` 是**最小的**：只寫 `required` 的鍵。
+- `examples[1]` 是**完整的**：每一格的每一個欄位都至少寫到一次（同一格出現好幾次時合起來算）；陣列至少一筆；`additionalProperties` 是欄位表的至少一個鍵；`oneOf` 只看選到的那一支；`cpp:*` 不往下看。
+- 兩筆都要照欄位表合格、都要通過 `validate`；id 照 `prefix`。
+
+## 欄位表本身的檢查（`fieldTableProblems`）
+
+meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位。
+
+## 一致性測試（`engine/tests/data/schemas.test.ts`；失敗寫「種類（步驟）欄位：原因」）
+
+- (a) 每一個種類都有欄位表，或還在檔頭的 `PENDING`。寫好一張就從 `PENDING` 刪掉；**只能減**（原始清單在 `engine/src/testkit/schemas.ts` 的 `PENDING_BASELINE`）。
+- (b) 欄位表合格、`kind` 和檔名一樣、`x-cpp.ref` 的種類存在。
+- (c) `examples` 每一筆都通過 `validate`。
+- (d) 完整的那一筆每次拿掉一個 `required`，`validate` 要擋。
+- (e) 完整的那一筆每一個 `enum` 換成清單外的值，`validate` 要擋。
+- (g) `additionalProperties: false` 的物件多一個鍵，`validate` 要擋。
+- (f) `engine/data` 裡那個種類的每一筆都通過 `checkEntry`（欄位表不能比真的資料還嚴）。
+- (d)、(e)、(g) 沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制，或寫 `x-cpp.lenient` 說明原因。
+
+## 寫法的建議
+
+- `validate` 多鍵照收（只警告舊欄位）的，最外層不要寫 `additionalProperties: false`。
+- 有好幾種寫法的（任務的開頭、被動效果），用 `oneOf`，每一支 `const` 一個 `kind`；表單畫成 json，即時檢查照選到的那一支。
+- 載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），寫 `lenient`。
+
+## 完整的例子：`engine/data/schemas/vehicle.json`
+
+```json
+{
+  "kind": "vehicle",
+  "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
+  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string", "pattern": "^vh_[a-z0-9_.:-]{0,77}$", "description": "id：前綴 vh_，後面是小寫英文、數字與底線",
+      "x-cpp": { "label": "id", "help": "前綴 vh_，例：vh_yozakura_2。", "order": 0 }
+    },
+    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "widget": "text", "order": 1 } },
+    "class": {
+      "type": "string", "enum": ["motorcycle", "car", "hover"],
+      "x-cpp": { "label": "類", "labels": { "motorcycle": "機車", "car": "汽車", "hover": "浮空車" }, "help": "決定能不能載機甲的預設、哪些區開不進去、裝得上哪些改裝。", "order": 2 }
+    },
+    "brand": {
+      "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
+      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+    },
+    "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
+    "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },
+    "trip_min": { "type": "integer", "minimum": 1, "maximum": 240, "x-cpp": { "label": "一趟幾分鐘", "help": "城裡開一趟要幾分鐘；改裝的 trip_mult 乘在它上面。", "order": 6 } },
+    "cargo": { "type": "integer", "minimum": 0, "maximum": 40, "x-cpp": { "label": "後車廂", "help": "能放幾種東西（數量不限；物品 id 加實例資料不同算不同種）。", "order": 7 } },
+    "cover_hp": { "type": "integer", "minimum": 1, "maximum": 200, "x-cpp": { "label": "掩體耐久", "help": "叫進戰鬥時那一格掩體的耐久。", "order": 8 } },
+    "mech_carry": { "type": "boolean", "x-cpp": { "label": "載得下機甲", "help": "沒寫時機車不行，汽車與浮空車可以。", "order": 9 } },
+    "seats": { "type": "integer", "minimum": 1, "x-cpp": { "label": "座位", "help": "只顯示。", "order": 10 } },
+    "traits": {
+      "type": "array", "items": { "type": "object", "x-cpp": { "label": "一個招牌" } },
+      "x-cpp": { "label": "招牌", "help": "物件的陣列；引擎只存、不讀。", "widget": "json", "order": 11 }
+    }
+  },
+  "required": ["id", "name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"],
+  "examples": [
+    {
+      "id": "vh_scrap_1", "name": "拼裝機車", "class": "motorcycle", "brand": "junk", "grade": 1, "price": 1800,
+      "trip_min": 14, "cargo": 1, "cover_hp": 20
+    },
+    {
+      "id": "vh_yozakura_2", "name": "夜櫻", "class": "motorcycle", "brand": "hizakura", "grade": 2, "price": 11250,
+      "trip_min": 10, "cargo": 2, "cover_hp": 35, "mech_carry": false, "seats": 2,
+      "traits": [{ "note": "四缸的重機；騎著它進櫻町，表演與威嚇 +1" }]
+    }
+  ]
+}
+```
+
+另外兩張示範：`item.json`（`oneOf` 的被動效果、`cpp:effects` 的 battle、`lenient`）、`quest.json`（巢狀的節點、`oneOf` 的開頭、`cpp:effects` 的 event 與 `cpp:requires` 的 story、`additionalProperties` 的計數器）。

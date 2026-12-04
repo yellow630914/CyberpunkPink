@@ -18,7 +18,8 @@
     "L4": "engine/src/core/rules",
     "L5": "engine/src/core/action、engine/src/core/battle（戰鬥引擎，現實與內海共用）、engine/src/core/grid（格子地圖）（與 engine/src/core/kernel.ts）",
     "L6": "engine/src/features/<功能>（總表 engine/src/features/index.ts 算在外殼）",
-    "L7": "engine/src/shell"
+    "L7": "engine/src/shell",
+    "studio": "engine/src/studio（世界編輯器與 AI 工坊的純函式；只 import core 與 shell，引擎的其他地方不 import 它；cpp-feature 可寫）"
   },
   "commands": {
     "engineTest": "cd engine && npm test",

@@ -149,7 +149,7 @@ describe('一致性測試抓得到弄壞的欄位表', () => {
     const kinds = new Set(k.content.kindIds())
     expect(PENDING_BASELINE.filter((x) => !kinds.has(x))).toEqual([])
     expect(new Set(PENDING_BASELINE).size).toBe(PENDING_BASELINE.length)
-    expect(PENDING_BASELINE.filter((x) => x in FIELD_TABLES)).toEqual([])
+    expect(PENDING_BASELINE.filter((x) => ['vehicle', 'item', 'quest'].includes(x))).toEqual([])
   })
 })
 

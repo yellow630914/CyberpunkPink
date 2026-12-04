@@ -51,7 +51,9 @@ export class FakeImageProvider implements ImageProvider {
 
   constructor(opts: FakeImageOpts = {}) {
     this.source = { ...FAKE_IMAGE_SOURCE, ...(opts.source ?? {}) }
-    this.caps = { ...FAKE_IMAGE_CAPS, ...(opts.caps ?? {}) }
+    // 來源的 options.caps 可以再蓋一次（同一個工廠建好幾個來源、能力各不相同：測試路由用）
+    const own = this.source.options?.caps
+    this.caps = { ...FAKE_IMAGE_CAPS, ...(opts.caps ?? {}), ...(own && typeof own === 'object' ? (own as Partial<ImageCaps>) : {}) }
     this.script = [...(opts.script ?? [])]
     this.now = opts.now ?? (() => 0)
   }
