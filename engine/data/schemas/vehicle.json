@@ -1,0 +1,44 @@
+{
+  "kind": "vehicle",
+  "description": "載具的型號（DATA 7.6、ITEMS 14.3）：在城裡是快速移動與後車廂，在戰鬥裡是叫來的掩體。一個型號一筆；二手車行與改裝版是另一筆。",
+  "x-cpp": { "category": "items", "group": "構裝與快駭", "label": "載具", "edit": "form", "prefix": "vh_", "order": 90 },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string", "pattern": "^vh_[a-z0-9_.:-]{0,77}$", "description": "id：前綴 vh_，後面是小寫英文、數字與底線",
+      "x-cpp": { "label": "id", "help": "前綴 vh_，例：vh_yozakura_2。", "order": 0 }
+    },
+    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "order": 1 } },
+    "class": {
+      "type": "string", "enum": ["motorcycle", "car", "hover"],
+      "x-cpp": { "label": "類", "labels": { "motorcycle": "機車", "car": "汽車", "hover": "浮空車" }, "help": "決定能不能載機甲的預設、哪些區開不進去、裝得上哪些改裝。", "order": 2 }
+    },
+    "brand": {
+      "type": "string", "pattern": "\\S", "description": "牌子的 id（不能是空的）",
+      "x-cpp": { "label": "牌子", "help": "牌子的 id，例：hizakura。", "order": 3 }
+    },
+    "grade": { "type": "integer", "minimum": 1, "maximum": 3, "x-cpp": { "label": "等級", "order": 4 } },
+    "price": { "type": "integer", "minimum": 1, "x-cpp": { "label": "買價", "help": "正整數；賣回價、修理費都從它算。", "order": 5 } },
+    "trip_min": { "type": "integer", "minimum": 1, "maximum": 240, "x-cpp": { "label": "一趟幾分鐘", "help": "城裡開一趟要幾分鐘；改裝的 trip_mult 乘在它上面。", "order": 6 } },
+    "cargo": { "type": "integer", "minimum": 0, "maximum": 40, "x-cpp": { "label": "後車廂", "help": "能放幾種東西（數量不限；物品 id 加實例資料不同算不同種）。", "order": 7 } },
+    "cover_hp": { "type": "integer", "minimum": 1, "maximum": 200, "x-cpp": { "label": "掩體耐久", "help": "叫進戰鬥時那一格掩體的耐久。", "order": 8 } },
+    "mech_carry": { "type": "boolean", "x-cpp": { "label": "載得下機甲", "help": "沒寫時機車不行，汽車與浮空車可以。", "order": 9 } },
+    "seats": { "type": "integer", "minimum": 1, "x-cpp": { "label": "座位", "help": "只顯示。", "order": 10 } },
+    "traits": {
+      "type": "array", "items": { "type": "object", "x-cpp": { "label": "一個招牌" } },
+      "x-cpp": { "label": "招牌", "help": "物件的陣列；引擎只存、不讀。", "widget": "json", "order": 11 }
+    }
+  },
+  "required": ["id", "name", "class", "brand", "grade", "price", "trip_min", "cargo", "cover_hp"],
+  "examples": [
+    {
+      "id": "vh_scrap_1", "name": "拼裝機車", "class": "motorcycle", "brand": "junk", "grade": 1, "price": 1800,
+      "trip_min": 14, "cargo": 1, "cover_hp": 20
+    },
+    {
+      "id": "vh_yozakura_2", "name": "夜櫻", "class": "motorcycle", "brand": "hizakura", "grade": 2, "price": 11250,
+      "trip_min": 10, "cargo": 2, "cover_hp": 35, "mech_carry": false, "seats": 2,
+      "traits": [{ "note": "四缸的重機；騎著它進櫻町，表演與威嚇 +1" }]
+    }
+  ]
+}

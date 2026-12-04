@@ -1,0 +1,132 @@
+// studio：欄位表的型別與封閉清單（dev/adr/0024 D3 與文末「實作補記：M7-core-schema」；DATA 1.3；格式的說明在 engine/schemas/README.md）。
+// 欄位表是資料（engine/data/schemas/<種類>.json），只給世界編輯器產生表單與即時提醒；遊戲載入不讀它，validate 照舊是唯一的真相。
+// 這裡的清單和 engine/schemas/field-table.schema.json 的 enum 是同一份；tests/core/M7-core-schema.test.ts 比對兩邊。
+
+/** 欄位表只收的 JSON Schema 關鍵字（其餘一律當成錯誤）。$defs 只能放在最外層。 */
+export const SCHEMA_KEYWORDS = [
+  'type', 'enum', 'const', 'minimum', 'maximum', 'minLength', 'maxLength', 'pattern', 'items', 'minItems', 'maxItems',
+  'properties', 'required', 'additionalProperties', 'oneOf', '$ref', '$defs', 'description', 'default', 'examples',
+] as const
+
+export const JSON_TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as const
+export type JsonType = (typeof JSON_TYPES)[number]
+
+/** 編輯器的大類：前十個是 UI 15.2.2 的十類；rules 是規則表；system 是不給玩家看的。 */
+export const CATEGORIES = ['world', 'net', 'people', 'items', 'skills', 'enemies', 'events', 'quests', 'media', 'guides', 'rules', 'system'] as const
+export type Category = (typeof CATEGORIES)[number]
+export const CATEGORY_LABELS: Readonly<Record<Category, string>> = {
+  world: '世界', net: '內海', people: '人物', items: '物品', skills: '技能', enemies: '敵人', events: '事件', quests: '任務', media: '媒體', guides: '指南',
+  rules: '規則表', system: '不進編輯器',
+}
+
+/** 這一種在編輯器裡怎麼編：表單（也能切 JSON）、只有 JSON、唯讀、不列出來。 */
+export const EDIT_MODES = ['form', 'json', 'readonly', 'hidden'] as const
+export type EditMode = (typeof EDIT_MODES)[number]
+
+/**
+ * 表單的元件。工單的十一種之外多兩種（實作補記）：toggle 是布林的勾選、group 是有 properties 的物件（底下一格一格畫）。
+ * 沒寫 widget 時由 formModel 從欄位的格式推（widgetOf）。
+ */
+export const WIDGETS = ['text', 'longtext', 'number', 'enum', 'ref', 'list', 'effects', 'requires', 'json', 'color', 'tags', 'toggle', 'group'] as const
+export type Widget = (typeof WIDGETS)[number]
+
+/** 三個共用的 $ref。 */
+export const SHARED_REFS = ['cpp:effects', 'cpp:requires', 'cpp:text'] as const
+export type SharedRef = (typeof SHARED_REFS)[number]
+
+/**
+ * 效果與條件的兩種寫法（x-cpp.dialect；用 cpp:effects、cpp:requires 的欄位一定要寫）：
+ * - cpp:effects：event 是事件、任務、委託的效果（`["種類", 參數…]` 或 `{ kind, … }`；種類讀 k.effects.kinds()）；
+ *   battle 是戰鬥的效果（`{ op, … }`；種類讀 k.battle.effectIds()）。
+ * - cpp:requires：story 是事件與任務線的鍵值物件（DATA 4、14.5：flags、counters、rep……，其餘的鍵是條件種類）；
+ *   condition 是核心的條件（`{ kind, … }`，all／any／not 帶 of；種類讀 k.conditions.kinds()）。
+ */
+export const DIALECTS: Readonly<Record<'cpp:effects' | 'cpp:requires', readonly string[]>> = {
+  'cpp:effects': ['event', 'battle'],
+  'cpp:requires': ['story', 'condition'],
+}
+export const ALL_DIALECTS = ['event', 'battle', 'story', 'condition'] as const
+export type Dialect = (typeof ALL_DIALECTS)[number]
+
+/** 欄位的 x-cpp。 */
+export interface FieldMeta {
+  /** 表單上的名字 */
+  label?: string
+  /** 一句說明（給寫內容的人看） */
+  help?: string
+  widget?: Widget
+  /** 引用哪一個或哪幾個內容種類（值是那一種的 id） */
+  ref?: string | string[]
+  /** enum 每個值的中文名（鍵是值的字串） */
+  labels?: Record<string, string>
+  /** 唯讀（Q3 的 (a)：規則表裡的數字欄） */
+  readonly?: boolean
+  /** validate 其實沒有擋、但編輯器要提醒的欄位：寫原因。一致性測試的 (d)、(e) 略過它與它底下的每一格 */
+  lenient?: string
+  /** cpp:effects、cpp:requires 的寫法 */
+  dialect?: Dialect
+  /** 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） */
+  order?: number
+}
+
+/** 種類的 x-cpp（最外層）。 */
+export interface KindMeta {
+  category: Category
+  /** UI 15.2.2 那一列的名字（例：構裝與快駭） */
+  group: string
+  /** 種類的中文名 */
+  label: string
+  edit: EditMode
+  /** id 的前綴（例：vh_）；沒有固定前綴的不寫 */
+  prefix?: string
+  /** 清單上顯示哪一欄；沒寫是 name（沒有 name 就是 id） */
+  title?: string
+  /** 同一類裡的順序 */
+  order: number
+}
+
+export type Primitive = string | number | boolean
+
+/** 欄位表的一格（JSON Schema 的子集）。 */
+export interface FieldNode {
+  type?: JsonType | JsonType[]
+  enum?: Primitive[]
+  const?: Primitive
+  minimum?: number
+  maximum?: number
+  minLength?: number
+  maxLength?: number
+  pattern?: string
+  items?: FieldNode
+  minItems?: number
+  maxItems?: number
+  properties?: Record<string, FieldNode>
+  required?: string[]
+  additionalProperties?: boolean | FieldNode
+  oneOf?: FieldNode[]
+  $ref?: string
+  description?: string
+  default?: unknown
+  examples?: unknown[]
+  'x-cpp'?: FieldMeta
+}
+
+/** 一個種類的欄位表（engine/data/schemas/<kind>.json）。 */
+export interface FieldTable {
+  kind: string
+  'x-cpp': KindMeta
+  /** 至少兩筆：第一筆是最小的（只寫必填的），第二筆是完整的（每一個欄位都至少寫一次） */
+  examples: Array<Record<string, unknown>>
+  type: 'object'
+  description?: string
+  properties: Record<string, FieldNode>
+  required: string[]
+  additionalProperties?: boolean | FieldNode
+  $defs?: Record<string, FieldNode>
+}
+
+/** 一個問題：path 是欄位的位置（`traits[1].license_lock`；整筆是空字串），msg 是給玩家看的中文句子。 */
+export interface EntryProblem {
+  path: string
+  msg: string
+}

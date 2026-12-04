@@ -6,15 +6,22 @@
 //  2. L6 的功能之間不直接 import。
 //  3. 引擎不 import vue、pinia 或任何套件，也不 import node: 的模組；不碰瀏覽器的全域物件。
 //  4. 正式的程式不 import 測試基礎建設（testkit）與測試檔。
+//  5. studio（世界編輯器與 AI 工坊的純函式；dev/adr/0024 D1、Q7）只 import core 與 shell；core、features、shell 不 import studio（規則名 studio）。
+//     studio 照樣不 import 套件、不碰瀏覽器 API（規則 3）。層的編號：studio 是 8（在外殼之上），testkit 9，公開介面（index.ts）10。
 
 export interface LayerViolation {
   file: string
-  rule: 'upward' | 'feature-to-feature' | 'package' | 'browser' | 'testkit' | 'unknown-layer'
+  rule: 'upward' | 'feature-to-feature' | 'package' | 'browser' | 'testkit' | 'studio' | 'unknown-layer'
   message: string
 }
 
-/** 一個檔案（相對於 engine/src 的路徑，用 / 分隔）在第幾層；功能另外回傳它的名字。 */
-export function layerOf(path: string): { layer: number; feature?: string } | null {
+/** studio 的層（在外殼之上）、測試基礎建設、公開介面的層。 */
+export const STUDIO_LAYER = 8
+export const TESTKIT_LAYER = 9
+export const INDEX_LAYER = 10
+
+/** 一個檔案（相對於 engine/src 的路徑，用 / 分隔）在第幾層；功能另外回傳它的名字，studio 的檔案帶 studio: true。 */
+export function layerOf(path: string): { layer: number; feature?: string; studio?: true } | null {
   const p = path.replace(/\\/g, '/').replace(/^\.\//, '')
   if (p.startsWith('core/types/')) return { layer: 0 }
   if (p.startsWith('core/util/')) return { layer: 1 }
@@ -27,12 +34,13 @@ export function layerOf(path: string): { layer: number; feature?: string } | nul
   const f = /^features\/([^/]+)(\/|\.ts$)/.exec(p)
   if (f) return { layer: 6, feature: f[1]!.replace(/\.ts$/, '') }
   if (p.startsWith('shell/')) return { layer: 7 }
-  if (p.startsWith('testkit/')) return { layer: 8 }
-  if (p === 'index.ts') return { layer: 9 }
+  if (p.startsWith('studio/')) return { layer: STUDIO_LAYER, studio: true }
+  if (p.startsWith('testkit/')) return { layer: TESTKIT_LAYER }
+  if (p === 'index.ts') return { layer: INDEX_LAYER }
   return null
 }
 
-const LAYER_NAME = ['L0 型別', 'L1 純工具', 'L2 內容', 'L3 狀態核心', 'L4 規則核心', 'L5 行動核心', 'L6 功能', 'L7 外殼', '測試基礎建設', '公開介面']
+const LAYER_NAME = ['L0 型別', 'L1 純工具', 'L2 內容', 'L3 狀態核心', 'L4 規則核心', 'L5 行動核心', 'L6 功能', 'L7 外殼', 'studio', '測試基礎建設', '公開介面']
 
 /** 引擎裡不能出現的瀏覽器全域物件（引擎是純 TypeScript）。 */
 const BROWSER_GLOBALS = ['localStorage', 'sessionStorage', 'indexedDB', 'window', 'document', 'navigator', 'location.href', 'XMLHttpRequest', 'HTMLElement']
@@ -71,7 +79,7 @@ export function checkLayers(files: Record<string, string>): LayerViolation[] {
     if (!file.endsWith('.ts') || isTest(file)) continue
     const me = layerOf(file)
     if (!me) {
-      out.push({ file, rule: 'unknown-layer', message: `${file} 不在任何一層的資料夾裡（core/types、core/util、core/content、core/state、core/rules、core/action、core/battle、core/grid、features/<功能>、shell、testkit）` })
+      out.push({ file, rule: 'unknown-layer', message: `${file} 不在任何一層的資料夾裡（core/types、core/util、core/content、core/state、core/rules、core/action、core/battle、core/grid、features/<功能>、shell、studio、testkit）` })
       continue
     }
     for (const spec of importsOf(src)) {
@@ -88,8 +96,16 @@ export function checkLayers(files: Record<string, string>): LayerViolation[] {
       const hit = candidates.find((c) => c in files) ?? `${target}.ts`
       const other = layerOf(hit)
       if (!other) continue
-      if (other.layer === 8 && me.layer !== 8) {
+      if (other.layer === TESTKIT_LAYER && me.layer !== TESTKIT_LAYER) {
         out.push({ file, rule: 'testkit', message: `${file} import 了測試基礎建設 ${spec}：testkit 只給測試用` })
+        continue
+      }
+      if (other.studio && me.layer <= 7) {
+        out.push({ file, rule: 'studio', message: `${file}（${LAYER_NAME[me.layer]}）import 了 studio 的 ${hit}：studio 是世界編輯器與 AI 工坊的純函式，引擎的其他地方不 import 它` })
+        continue
+      }
+      if (me.studio && hit.startsWith('features/')) {
+        out.push({ file, rule: 'studio', message: `${file}（studio）import 了功能的 ${hit}：studio 只 import core 與 shell（功能的東西經由 kernel 的登錄表讀）` })
         continue
       }
       if (other.layer > me.layer) {
@@ -98,7 +114,7 @@ export function checkLayers(files: Record<string, string>): LayerViolation[] {
         out.push({ file, rule: 'feature-to-feature', message: `功能 ${me.feature} 直接 import 了功能 ${other.feature}（${spec}）：L6 之間只能透過登錄表與掛鉤` })
       }
     }
-    if (me.layer <= 7) {
+    if (me.layer <= STUDIO_LAYER) {
       const code = stripComments(src).replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g, '""')
       for (const g of BROWSER_GLOBALS) {
         if (new RegExp(`(^|[^.\\w$])${g.replace('.', '\\.')}\\b`).test(code)) out.push({ file, rule: 'browser', message: `${file} 用了瀏覽器的 ${g}：引擎不碰瀏覽器 API，由 ui 的 store 把資料傳進來` })

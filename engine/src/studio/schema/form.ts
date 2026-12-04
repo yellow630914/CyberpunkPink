@@ -1,0 +1,130 @@
+// studio：給世界編輯器的表單模型（formModel）。只有 x-cpp.edit 是 form 的種類才產生；json、readonly、hidden 回 null（UI 15.2.3）。
+// 每一個欄位：鍵、路徑、中文名、說明、元件（widget；沒寫照格式推）、必填、唯讀（Q3 的 (a)）、順序；有 properties 的物件帶底下的欄位，陣列帶「一筆」的模型。
+// 欄位照 x-cpp.order 排（小的在前；沒寫的照宣告的順序排在寫了的後面）。純函式。
+
+import type { SchemaRoot } from './check'
+import { childPath, resolveNode, typesOf, valueWords } from './check'
+import type { Category, Dialect, EditMode, FieldMeta, FieldNode, FieldTable, Primitive, Widget } from './types'
+
+export interface FormOption {
+  value: Primitive
+  /** x-cpp.labels 的中文名（沒寫就是值本身） */
+  label: string
+}
+
+export interface FormField {
+  /** 鍵（陣列的一筆是 '[]'） */
+  key: string
+  /** 從整筆算起的路徑（`use.effects`；陣列的一筆寫成 `traits[]`） */
+  path: string
+  label: string
+  help?: string
+  widget: Widget
+  required: boolean
+  readonly: boolean
+  /** 排序用：x-cpp.order；沒寫是 Infinity（照宣告的順序排在後面） */
+  order: number
+  /** widget 是 ref（或一串 ref）時引用的種類 */
+  ref?: string[]
+  /** enum 的選項 */
+  options?: FormOption[]
+  dialect?: Dialect
+  /** validate 沒有擋的原因（編輯器只提醒） */
+  lenient?: string
+  default?: unknown
+  /** 走過 #/$defs 之後的那一格（子編輯器、即時檢查用） */
+  node: FieldNode
+  /** widget 是 group：底下的欄位 */
+  fields?: FormField[]
+  /** 陣列：一筆的模型 */
+  item?: FormField
+}
+
+export interface FormModel {
+  kind: string
+  label: string
+  category: Category
+  group: string
+  edit: EditMode
+  prefix?: string
+  /** 清單上顯示哪一欄 */
+  title: string
+  fields: FormField[]
+}
+
+/** 沒寫 widget 時照格式推。 */
+export function widgetOf(root: SchemaRoot, raw: FieldNode): Widget {
+  const { node: n, meta } = resolveNode(root, raw)
+  if (meta.widget) return meta.widget
+  if (n.$ref === 'cpp:effects') return 'effects'
+  if (n.$ref === 'cpp:requires') return 'requires'
+  if (n.$ref === 'cpp:text') return 'longtext'
+  const types = typesOf(n)
+  if (types.includes('array')) {
+    if (meta.ref !== undefined) return 'list'
+    const item = n.items ? resolveNode(root, n.items) : undefined
+    if (item && typesOf(item.node).length === 1 && typesOf(item.node)[0] === 'string' && item.node.enum === undefined && item.meta.ref === undefined) return 'tags'
+    return 'list'
+  }
+  if (meta.ref !== undefined) return 'ref'
+  if (n.enum !== undefined || n.const !== undefined) return 'enum'
+  if (n.oneOf !== undefined || types.length > 1) return 'json'
+  switch (types[0]) {
+    case 'boolean': return 'toggle'
+    case 'number': case 'integer': return 'number'
+    case 'string': return 'text'
+    case 'object': return n.properties ? 'group' : 'json'
+    default: return n.properties ? 'group' : 'json'
+  }
+}
+
+const refList = (meta: FieldMeta): string[] | undefined => (meta.ref === undefined ? undefined : Array.isArray(meta.ref) ? [...meta.ref] : [meta.ref])
+
+function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, required: boolean, depth: number): FormField {
+  const { node: n, meta } = resolveNode(root, raw)
+  const widget = widgetOf(root, raw)
+  const f: FormField = {
+    key, path, label: meta.label ?? key, widget, required, readonly: meta.readonly === true,
+    order: typeof meta.order === 'number' ? meta.order : Number.POSITIVE_INFINITY, node: n,
+  }
+  if (meta.help !== undefined) f.help = meta.help
+  else if (n.description !== undefined) f.help = n.description
+  const ref = refList(meta)
+  if (ref) f.ref = ref
+  const values = n.enum ?? (n.const !== undefined ? [n.const] : undefined)
+  if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? valueWords(v) }))
+  if (meta.dialect !== undefined) f.dialect = meta.dialect
+  if (meta.lenient !== undefined) f.lenient = meta.lenient
+  const def = raw.default ?? n.default
+  if (def !== undefined) f.default = def
+  if (depth < 8) {
+    if (widget === 'group' && n.properties) f.fields = fieldsOf(root, n, path, depth + 1)
+    if (n.items && (widget === 'list' || widget === 'tags')) {
+      const item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
+      if (f.readonly) item.readonly = true
+      f.item = item
+    }
+  }
+  if (f.readonly && f.fields) for (const c of f.fields) c.readonly = true
+  return f
+}
+
+function fieldsOf(root: SchemaRoot, n: FieldNode, path: string, depth: number): FormField[] {
+  const req = new Set(n.required ?? [])
+  const list = Object.entries(n.properties ?? {}).map(([key, p], i) => ({ f: fieldOf(root, key, path ? childPath(path, key) : key, p, req.has(key), depth), i }))
+  list.sort((a, b) => (a.f.order === b.f.order ? a.i - b.i : a.f.order - b.f.order))
+  return list.map((x) => x.f)
+}
+
+/** 表單的模型；種類的 edit 不是 form 就回 null。 */
+export function formModel(table: FieldTable): FormModel | null {
+  const m = table['x-cpp']
+  if (!m || m.edit !== 'form') return null
+  const model: FormModel = {
+    kind: table.kind, label: m.label, category: m.category, group: m.group, edit: m.edit,
+    title: m.title ?? (table.properties?.name ? 'name' : 'id'),
+    fields: fieldsOf(table, table as unknown as FieldNode, '', 0),
+  }
+  if (m.prefix !== undefined) model.prefix = m.prefix
+  return model
+}

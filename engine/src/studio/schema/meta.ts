@@ -1,0 +1,223 @@
+// studio：欄位表本身合不合格式（fieldTableProblems）。
+// 先拿 engine/schemas/field-table.schema.json（meta-schema）照 checkNode 驗一遍：不收的關鍵字、x-cpp 不收的鍵、category 不在清單裡、examples 少於兩筆……
+// 再做 meta-schema 寫不出來的語意檢查（engine/schemas/README.md「另外查的」）：
+//   kind 和檔名一樣；有必填的 id；$ref 指得到、$defs 都有人用、不繞圈；required 都在 properties 裡；下限不大於上限；pattern 編得過；
+//   enum 不重複、和 type 對得上；labels 的鍵都在 enum 裡；widget 和格式對得上；效果與條件寫了 dialect；default 與每一格的 examples 自己合格；
+//   最外層的 examples：每一筆照欄位表合格、id 有 prefix、第一筆只寫必填的、第二筆每一個欄位都寫到（coverageProblems）；title 是有的欄位。
+// x-cpp.ref 指的種類存不存在要看 kernel，在一致性測試（testkit/schemas.ts）查。純函式。
+
+import { isRecord } from '../../core'
+import META_JSON from '../../../schemas/field-table.schema.json'
+import type { SchemaRoot } from './check'
+import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf } from './check'
+import type { EntryProblem, FieldMeta, FieldNode, FieldTable, Primitive } from './types'
+import { DIALECTS, SCHEMA_KEYWORDS } from './types'
+import { pathText, walkEntry } from './walk'
+
+/** meta-schema（engine/schemas/field-table.schema.json）。 */
+export const FIELD_TABLE_META = META_JSON as unknown as FieldNode & SchemaRoot
+
+const KEYWORD_LIST = SCHEMA_KEYWORDS.filter((k) => k !== '$defs').join('、')
+
+/** meta-schema 驗出「多了沒列的鍵」時的說法：分成 x-cpp 的鍵、最外層的鍵、欄位的關鍵字。 */
+function unknownKey(at: string, key: string, allowed: string[]): string {
+  if (/(^|\.)x-cpp\.[^.[\]]+$/.test(at)) return `x-cpp 不收 ${key}（只收 ${allowed.join('、')}）。`
+  if (key === '$defs') return '$defs 只能放在最外層。'
+  if (!at.includes('.') && !at.includes('[')) return `最外層不收 ${key}（只收 ${allowed.join('、')}）。`
+  return `不收關鍵字 ${key}（欄位表只用 JSON Schema 的一個子集：${KEYWORD_LIST}，加上 x-cpp）。`
+}
+
+/** 走過欄位表的每一格（properties、items、additionalProperties、oneOf 的分支、$defs）；path 是那一格在欄位表裡的位置。 */
+export function eachNode(table: FieldTable, visit: (node: FieldNode, path: string) => void): void {
+  const go = (n: FieldNode, path: string, depth: number): void => {
+    if (typeof n !== 'object' || n === null || depth > 64) return
+    visit(n, path)
+    for (const [k, p] of Object.entries(n.properties ?? {})) go(p, childPath(childPath(path, 'properties'), k), depth + 1)
+    if (n.items) go(n.items, childPath(path, 'items'), depth + 1)
+    if (typeof n.additionalProperties === 'object') go(n.additionalProperties, childPath(path, 'additionalProperties'), depth + 1)
+    for (const [i, b] of (n.oneOf ?? []).entries()) go(b, childPath(childPath(path, 'oneOf'), i), depth + 1)
+  }
+  for (const [k, p] of Object.entries(table.properties ?? {})) go(p, childPath('properties', k), 0)
+  if (isRecord(table.additionalProperties)) go(table.additionalProperties, 'additionalProperties', 0)
+  for (const [k, d] of Object.entries(table.$defs ?? {})) go(d, childPath('$defs', k), 0)
+}
+
+const regexOk = (p: string): boolean => {
+  try {
+    new RegExp(p, 'u')
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** 一格的 widget 和它的格式對不對得上；對得上回 undefined，否則回原因。 */
+function widgetProblem(root: SchemaRoot, raw: FieldNode, meta: FieldMeta): string | undefined {
+  const w = meta.widget
+  if (w === undefined) return undefined
+  const { node: n } = resolveNode(root, raw)
+  const types = typesOf(n)
+  const has = (t: string): boolean => types.includes(t as never)
+  switch (w) {
+    case 'text': case 'longtext': case 'color':
+      return has('string') || n.$ref === 'cpp:text' ? undefined : `widget ${w} 要配文字（type: string 或 $ref: cpp:text）。`
+    case 'number':
+      return has('number') || has('integer') ? undefined : 'widget number 要配 type: number 或 integer。'
+    case 'enum':
+      return n.enum !== undefined || n.const !== undefined ? undefined : 'widget enum 要配 enum。'
+    case 'ref':
+      return meta.ref !== undefined ? undefined : 'widget ref 要寫 x-cpp.ref（引用哪一個種類）。'
+    case 'list': case 'tags':
+      return has('array') ? undefined : `widget ${w} 要配 type: array。`
+    case 'effects':
+      return n.$ref === 'cpp:effects' ? undefined : 'widget effects 要配 $ref: cpp:effects。'
+    case 'requires':
+      return n.$ref === 'cpp:requires' ? undefined : 'widget requires 要配 $ref: cpp:requires。'
+    case 'toggle':
+      return has('boolean') ? undefined : 'widget toggle 要配 type: boolean。'
+    case 'group':
+      return n.properties !== undefined ? undefined : 'widget group 要配 properties。'
+    case 'json':
+      return undefined
+  }
+}
+
+/** 一個 $ref 的鏈繞不繞圈（A → B → A，中間沒有任何結構）。 */
+function refLoops(root: SchemaRoot, start: FieldNode): boolean {
+  const seen = new Set<FieldNode>()
+  let cur: FieldNode | undefined = start
+  while (cur && cur.$ref !== undefined && !cur.$ref.startsWith('cpp:')) {
+    if (seen.has(cur)) return true
+    seen.add(cur)
+    cur = defOf(root, cur.$ref)
+  }
+  return false
+}
+
+/** 一格自己的語意問題（不含它底下的格；eachNode 會再走到）。 */
+function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<string>): EntryProblem[] {
+  const out: EntryProblem[] = []
+  const at = (k?: string): string => (k === undefined ? path : childPath(path, k))
+  const meta = n['x-cpp'] ?? {}
+  if (n.$ref !== undefined) {
+    if (!n.$ref.startsWith('cpp:')) {
+      const name = /^#\/\$defs\/(.+)$/.exec(n.$ref)?.[1]
+      if (name !== undefined) used.add(name)
+      if (!defOf(table, n.$ref)) out.push({ path: at('$ref'), msg: `${n.$ref} 找不到（$defs 裡沒有這一格）。` })
+      else if (refLoops(table, n)) out.push({ path: at('$ref'), msg: `${n.$ref} 繞了一圈又指回自己。` })
+    }
+    const dialects = (DIALECTS as Record<string, readonly string[]>)[n.$ref]
+    if (dialects && !(meta.dialect !== undefined && dialects.includes(meta.dialect))) {
+      out.push({ path: at('x-cpp'), msg: `用 ${n.$ref} 要寫 x-cpp.dialect（${dialects.join('、')} 其中一個）。` })
+    }
+  }
+  if (meta.dialect !== undefined && !(n.$ref === 'cpp:effects' || n.$ref === 'cpp:requires')) {
+    out.push({ path: at('x-cpp'), msg: 'x-cpp.dialect 只給 $ref: cpp:effects 或 cpp:requires 的欄位寫。' })
+  }
+  if (n.required !== undefined) {
+    const seen = new Set<string>()
+    for (const r of n.required) {
+      if (seen.has(r)) out.push({ path: at('required'), msg: `required 的 ${r} 寫了兩次。` })
+      seen.add(r)
+      if (!(n.properties && r in n.properties)) out.push({ path: at('required'), msg: `required 的 ${r} 不在 properties 裡。` })
+    }
+  }
+  const pairs: Array<[keyof FieldNode, keyof FieldNode]> = [['minimum', 'maximum'], ['minLength', 'maxLength'], ['minItems', 'maxItems']]
+  for (const [lo, hi] of pairs) {
+    const a = n[lo], b = n[hi]
+    if (typeof a === 'number' && typeof b === 'number' && a > b) out.push({ path: at(lo), msg: `${lo}（${a}）比 ${hi}（${b}）大。` })
+  }
+  if (n.pattern !== undefined && !regexOk(n.pattern)) out.push({ path: at('pattern'), msg: `pattern 寫壞了，編不過：${n.pattern}` })
+  const types = typesOf(n)
+  const fitsType = (v: unknown): boolean => types.length === 0 || types.some((t) => typeOk(t, v))
+  if (n.enum !== undefined) {
+    const seen = new Set<string>()
+    for (const v of n.enum) {
+      const key = `${typeof v}:${String(v)}`
+      if (seen.has(key)) out.push({ path: at('enum'), msg: `enum 的 ${show(v)} 寫了兩次。` })
+      seen.add(key)
+      if (!fitsType(v)) out.push({ path: at('enum'), msg: `enum 的 ${show(v)} 和 type 對不上。` })
+    }
+  }
+  if (n.const !== undefined && !fitsType(n.const)) out.push({ path: at('const'), msg: `const 的 ${show(n.const)} 和 type 對不上。` })
+  if (meta.labels !== undefined) {
+    const values = resolveNode(table, n).node
+    const list: Primitive[] = values.enum ?? (values.const !== undefined ? [values.const] : [])
+    if (list.length === 0) out.push({ path: at('x-cpp'), msg: 'x-cpp.labels 要配 enum（替每一個值取中文名）。' })
+    else for (const key of Object.keys(meta.labels)) if (!list.some((v) => String(v) === key)) out.push({ path: at('x-cpp'), msg: `x-cpp.labels 的 ${key} 不在 enum 裡。` })
+  }
+  const wp = widgetProblem(table, n, meta)
+  if (wp) out.push({ path: at('x-cpp'), msg: wp })
+  if (n.default !== undefined) for (const p of checkNode(table, n, n.default)) out.push({ path: at('default'), msg: `default 不合格：${p.path ? `${p.path}：` : ''}${p.msg}` })
+  ;(n.examples ?? []).forEach((ex, i) => {
+    for (const p of checkNode(table, n, ex)) out.push({ path: at(`examples[${i}]`), msg: `例子不合格：${p.path ? `${p.path}：` : ''}${p.msg}` })
+  })
+  return out
+}
+
+/**
+ * 「完整的」那一筆有沒有寫到每一個欄位：走過的每一個物件，它那一格的每一個 properties 都要至少出現一次（同一格出現在好幾個地方的合起來算）；
+ * 陣列至少一筆、additionalProperties 是一格的物件至少一個鍵（不然那一格走不到）。oneOf 只算挑中的那一個分支；共用的 cpp:* 不往下看。
+ */
+export function coverageProblems(table: FieldTable, entry: unknown): EntryProblem[] {
+  const seen = new Map<FieldNode, { at: string; keys: Set<string> }>()
+  const out: EntryProblem[] = []
+  walkEntry(table, table, entry, (s) => {
+    const n = s.node
+    if (n.properties && isRecord(s.value)) {
+      const rec = seen.get(n) ?? { at: pathText(s.at), keys: new Set<string>() }
+      for (const k of Object.keys(s.value)) if (s.value[k] !== undefined) rec.keys.add(k)
+      seen.set(n, rec)
+    }
+    if (Array.isArray(s.value) && n.items && s.value.length === 0) out.push({ path: pathText(s.at), msg: '完整的例子要至少寫一筆（不然看不到每一筆長什麼樣）。' })
+    if (isRecord(s.value) && isRecord(n.additionalProperties) && !Object.keys(s.value).some((k) => !(n.properties && k in n.properties))) {
+      out.push({ path: pathText(s.at), msg: '完整的例子要至少寫一個自己取名的鍵（additionalProperties 的那一格）。' })
+    }
+  })
+  for (const [n, rec] of seen) {
+    const missing = Object.keys(n.properties!).filter((k) => !rec.keys.has(k))
+    if (missing.length > 0) out.push({ path: rec.at, msg: `完整的例子沒有寫到：${missing.join('、')}。` })
+  }
+  return out
+}
+
+/**
+ * 欄位表本身的問題；空的就是合格。name 是檔名（不含 .json）：有給就要和 kind 一樣。
+ * 路徑是欄位表裡的位置（例：`properties.traits.items.properties.kind.enum`、`examples[1].cargo`）。
+ */
+export function fieldTableProblems(table: unknown, name?: string): EntryProblem[] {
+  if (!isRecord(table)) return [{ path: '', msg: '欄位表要是一個物件。' }]
+  const out: EntryProblem[] = []
+  if (name !== undefined && table.kind !== name) out.push({ path: 'kind', msg: `kind 要和檔名一樣（檔名 ${name}，kind 寫 ${show(table.kind)}）。` })
+  out.push(...checkNode(FIELD_TABLE_META, FIELD_TABLE_META, table, '', { unknownKey }))
+  if (out.length > 0) return out
+  const t = table as unknown as FieldTable
+
+  // 最外層
+  const id = t.properties.id
+  if (!id) out.push({ path: 'properties', msg: '要有 id 欄位（每一筆內容都有 id）。' })
+  else if (!typesOf(resolveNode(t, id).node).includes('string')) out.push({ path: 'properties.id', msg: 'id 要是 type: string。' })
+  if (!t.required.includes('id')) out.push({ path: 'required', msg: 'required 要有 id。' })
+  const title = t['x-cpp'].title
+  if (title !== undefined && !(title in t.properties)) out.push({ path: 'x-cpp.title', msg: `title 寫的 ${title} 不是這一種的欄位。` })
+
+  // 每一格
+  const used = new Set<string>()
+  const { examples: _examples, 'x-cpp': _kindMeta, ...rootNode } = t
+  out.push(...nodeProblems(t, rootNode as FieldNode, '', used))
+  eachNode(t, (n, path) => out.push(...nodeProblems(t, n, path, used)))
+  for (const k of Object.keys(t.$defs ?? {})) if (!used.has(k)) out.push({ path: childPath('$defs', k), msg: `$defs 的 ${k} 沒有人用。` })
+
+  // 最外層的 examples
+  const prefix = t['x-cpp'].prefix
+  t.examples.forEach((ex, i) => {
+    const at = `examples[${i}]`
+    for (const p of checkEntry(t, ex)) out.push({ path: p.path ? `${at}.${p.path}` : at, msg: p.msg })
+    if (prefix !== undefined && typeof ex.id === 'string' && !ex.id.startsWith(prefix)) out.push({ path: `${at}.id`, msg: `id 要以 ${prefix} 開頭（拿到 ${ex.id}）。` })
+  })
+  const minimal = t.examples[0]!
+  const extra = Object.keys(minimal).filter((k) => minimal[k] !== undefined && !t.required.includes(k))
+  if (extra.length > 0) out.push({ path: 'examples[0]', msg: `第一筆是最小的例子，只寫必填的欄位（多寫了 ${extra.join('、')}）。` })
+  for (const p of coverageProblems(t, t.examples[1])) out.push({ path: p.path ? `examples[1].${p.path}` : 'examples[1]', msg: p.msg })
+  return out
+}

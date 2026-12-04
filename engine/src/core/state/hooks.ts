@@ -3,7 +3,7 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, ActorId, Change, GameState, GameTime, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
+import type { ActionInput, ActorId, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
 import { clone, readGuard } from '../util/clone'
 import type { Probe } from './probe'
 
@@ -112,6 +112,14 @@ export interface HookMap {
    * 「這種行動不必當面」（遠端傳訊之類）由回答的功能自己看 kind、tags 放行（npcs 的 far_kinds）。
    */
   'action.target': [ActionTargetQuery, string | void]
+  /**
+   * 生圖問「這個人物長什麼樣」（PROMPTS 10.8 節；dev/work/M7-image-core.md 第 2 項）：主角與 NPC 的身體（look.body）、年齡、義體、裝備、化身，
+   * 由管那一塊的功能各自回答一份（或好幾份）ImageSubjectPart；外殼（shell/image/subject.ts）照 from 排序合併，同一個 key 先到的算數。
+   * 處理函式只讀，不改狀態（嚴格模式照樣檢查，同 itemBlock）；不知道這個人物就不回。回答要從狀態導出，同一個狀態要得到同一個答案。
+   * age 是年齡（歲）：好幾個功能都給時用最小的那個，小於 18 的人物不畫（H5，沒有開關）；沒有人給就照成年人處理。
+   * facts 標了 adult 的（性別、私處、器官）只在成人路由而且「身體的私密描寫」開著時才用，其餘情況外殼合併時就拿掉。
+   */
+  'image.subject': [{ state: GameState; subject: ImageSubjectRef }, ImageSubjectPart | ImageSubjectPart[] | void]
 }
 
 /** 掛點 action.target 問的事（dev/adr/0023 P6）。 */

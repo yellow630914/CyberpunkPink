@@ -38,6 +38,11 @@ describe('分層檢查', () => {
     expect(layerOf('shell/game.ts')?.layer).toBe(7)
     expect(layerOf('features/index.ts')?.layer).toBe(7)
     expect(layerOf('somewhere/else.ts')).toBeNull()
+    // studio（M7-core-schema；dev/adr/0024 D1、Q7）：在外殼之上；testkit、公開介面跟著往上移一層
+    expect(layerOf('studio/index.ts')).toEqual({ layer: 8, studio: true })
+    expect(layerOf('studio/schema/check.ts')).toEqual({ layer: 8, studio: true })
+    expect(layerOf('testkit/index.ts')?.layer).toBe(9)
+    expect(layerOf('index.ts')?.layer).toBe(10)
   })
 
   it('抓得到各種 import 的寫法；註解裡的不算', () => {
@@ -84,6 +89,27 @@ describe('分層檢查', () => {
     expect(rules({ 'core/util/x.ts': `import { t } from './x.test'` })).toEqual(['testkit'])
     expect(rules({ 'core/util/x.test.ts': `import { describe } from 'vitest'\nimport { Game } from '../../shell/game'` })).toEqual([])
     expect(rules({ 'testkit/y.ts': `import { Game } from '../shell/game'`, 'shell/game.ts': '' })).toEqual([])
+  })
+
+  // 規格：dev/work/M7-core-schema.md 第 2 項；dev/adr/0024 D1 與文末「實作補記：M7-core-schema」
+  it('studio：可以 import core 與 shell；core、features、shell import studio 擋下（規則 studio）；studio import 功能、套件、瀏覽器 API 也擋', () => {
+    // 可以
+    expect(rules({ 'studio/x.ts': `import { Game } from '../shell/game'`, 'shell/game.ts': '' })).toEqual([])
+    expect(rules({ 'studio/schema/x.ts': `import { isRecord } from '../../core'\nimport { y } from './y'`, 'core/index.ts': '', 'studio/schema/y.ts': '' })).toEqual([])
+    expect(rules({ 'testkit/x.ts': `import { checkEntry } from '../studio'`, 'studio/index.ts': '' })).toEqual([])
+    expect(rules({ 'index.ts': `export * from './studio'`, 'studio/index.ts': '' })).toEqual([])
+    // 引擎的其他地方 import studio：擋
+    expect(rules({ 'features/a/index.ts': `import { checkEntry } from '../../studio'`, 'studio/index.ts': '' })).toEqual(['studio'])
+    expect(rules({ 'features/index.ts': `import { checkEntry } from '../studio'`, 'studio/index.ts': '' })).toEqual(['studio'])
+    expect(rules({ 'core/content/x.ts': `import { checkEntry } from '../../studio/schema/check'`, 'studio/schema/check.ts': '' })).toEqual(['studio'])
+    expect(rules({ 'shell/x.ts': `import { formModel } from '../studio'`, 'studio/index.ts': '' })).toEqual(['studio'])
+    // studio import 功能（功能的東西經由 kernel 讀）、套件、瀏覽器 API：擋
+    expect(rules({ 'studio/x.ts': `import { x } from '../features/quest'`, 'features/quest/index.ts': '' })).toEqual(['studio'])
+    expect(rules({ 'studio/x.ts': `import { allFeatures } from '../features'`, 'features/index.ts': '' })).toEqual(['studio'])
+    expect(rules({ 'studio/x.ts': `import { ref } from 'vue'` })).toEqual(['package'])
+    expect(rules({ 'studio/x.ts': `const v = localStorage.getItem('x')` })).toEqual(['browser'])
+    // studio import 測試基礎建設：擋（照舊）
+    expect(rules({ 'studio/x.ts': `import { makeState } from '../testkit/factory'`, 'testkit/factory.ts': '' })).toEqual(['testkit'])
   })
 
   it('不在任何一層的檔案：擋', () => {

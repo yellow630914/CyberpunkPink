@@ -1,0 +1,192 @@
+{
+  "kind": "item",
+  "description": "物品（ITEMS 第 5～7 節；EQUIPMENT 第 4、6 節；DATA 第 7 節）：消耗品、彈藥、工具、服裝、飾品、貨物……一種一筆。武器、護甲與義體是設計圖（blueprint）做出來的，不寫在這裡。",
+  "x-cpp": { "category": "items", "group": "彈藥、消耗品與工具", "label": "物品", "edit": "form", "prefix": "it_", "order": 40 },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string", "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$", "description": "id：小寫英文、數字與底線",
+      "x-cpp": { "label": "id", "help": "慣例是前綴 it_，例：it_medgel_1。", "order": 0 }
+    },
+    "name": { "$ref": "cpp:text", "x-cpp": { "label": "名字", "order": 1 } },
+    "desc": { "$ref": "cpp:text", "x-cpp": { "label": "說明", "help": "完整的句子。", "widget": "longtext", "order": 2 } },
+    "category": {
+      "type": "string",
+      "enum": ["weapon", "armor", "clothing", "accessory", "consumable", "drug", "ammo", "tool", "part", "blueprint", "cargo", "misc"],
+      "x-cpp": {
+        "label": "類別",
+        "labels": {
+          "weapon": "武器", "armor": "護甲", "clothing": "服裝", "accessory": "飾品", "consumable": "消耗品", "drug": "藥",
+          "ammo": "彈藥", "tool": "工具", "part": "零件", "blueprint": "設計圖", "cargo": "貨物", "misc": "雜物"
+        },
+        "order": 3
+      }
+    },
+    "grade": { "type": "integer", "minimum": 1, "maximum": 5, "x-cpp": { "label": "等級", "help": "I～V 級寫成 1～5。", "order": 4 } },
+    "size": { "type": "integer", "minimum": 0, "maximum": 4, "x-cpp": { "label": "大小", "help": "藏匿用（EQUIPMENT 6.1 節）：0 是藏得進口袋。", "order": 5 } },
+    "legal": {
+      "type": "string", "enum": ["free", "register", "permit", "banned"],
+      "x-cpp": { "label": "合法性", "labels": { "free": "自由", "register": "登記", "permit": "許可", "banned": "違禁" }, "order": 6 }
+    },
+    "price": { "type": "integer", "minimum": 0, "x-cpp": { "label": "價錢", "order": 7 } },
+    "weight": { "type": "number", "minimum": 0, "x-cpp": { "label": "重量", "order": 8 } },
+    "tags": {
+      "type": "array", "items": { "type": "string", "pattern": "\\S", "description": "標籤（不能是空的）" },
+      "x-cpp": { "label": "標籤", "help": "restraint（束帶、鎖橋器）、medical、throwable、script……", "order": 9 }
+    },
+    "consumable": { "type": "boolean", "default": true, "x-cpp": { "label": "用掉就沒了", "help": "鎖橋器這類用了還在的工具寫 false。", "order": 10 } },
+    "available": {
+      "type": "object",
+      "properties": {
+        "origins": {
+          "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "\\S", "description": "出身的 id" },
+          "x-cpp": { "label": "出身", "ref": "origin", "help": "只有這幾個出身建角時買得到。" }
+        },
+        "faction": { "type": "string", "pattern": "\\S", "description": "勢力的 id", "x-cpp": { "label": "勢力", "ref": "faction" } }
+      },
+      "additionalProperties": false,
+      "x-cpp": { "label": "建角買得到的限制", "help": "沒寫不限。", "order": 11 }
+    },
+    "use": {
+      "type": "object",
+      "properties": {
+        "ap": { "type": "integer", "minimum": 0, "maximum": 3, "x-cpp": { "label": "行動點", "order": 0 } },
+        "ap_other": { "type": "integer", "minimum": 0, "maximum": 3, "x-cpp": { "label": "替隊友用的行動點", "help": "替相鄰的人用時花的行動點；沒寫和 ap 一樣。", "order": 1 } },
+        "target": {
+          "type": "string", "enum": ["self", "ally", "foe", "ally_slot", "foe_slot", "slot"],
+          "x-cpp": {
+            "label": "對誰用",
+            "labels": { "self": "自己", "ally": "一個隊友", "foe": "一個敵人", "ally_slot": "隊友那一格", "foe_slot": "敵人那一格", "slot": "任一格" },
+            "order": 2
+          }
+        },
+        "range": {
+          "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer", "minimum": 1 },
+          "x-cpp": { "label": "距離", "help": "[近, 遠]，近不超過遠；只有對一個敵人用（target: foe）的才能寫。", "order": 3 }
+        },
+        "modes": {
+          "type": "array", "items": { "type": "string", "pattern": "\\S", "description": "戰場的 id" },
+          "x-cpp": { "label": "哪些戰場能用", "ref": "battle_mode", "help": "meat 現實、net 內海。", "order": 4 }
+        },
+        "effects": {
+          "$ref": "cpp:effects", "minItems": 1,
+          "x-cpp": { "label": "效果", "dialect": "battle", "help": "{ op, … } 的陣列，至少一筆（heal、vent、afterglow、cleanse、status、soft_cover……）。", "order": 5 }
+        }
+      },
+      "required": ["ap", "target", "effects"],
+      "x-cpp": { "label": "戰鬥中使用", "help": "從快取格拿出來用（EQUIPMENT 4.1 節）。", "order": 12 }
+    },
+    "effects": {
+      "type": "array", "items": { "$ref": "#/$defs/passive" },
+      "x-cpp": {
+        "label": "戴著時的效果",
+        "help": "只有飾品（category: accessory）能寫；一筆剛好是五種的其中一種（rules/passive.ts）。",
+        "lenient": "validate 只查是陣列與只有飾品能寫；每一筆的格式由 gear 功能在 ready 階段照 passiveProblems 檢查（DATA 7 節）。",
+        "order": 13
+      }
+    }
+  },
+  "required": ["id", "name", "desc", "category", "grade", "size", "legal"],
+  "$defs": {
+    "passive": {
+      "oneOf": [
+        { "$ref": "#/$defs/passive_attr" },
+        { "$ref": "#/$defs/passive_stat" },
+        { "$ref": "#/$defs/passive_check" },
+        { "$ref": "#/$defs/passive_mod" },
+        { "$ref": "#/$defs/passive_tag" }
+      ],
+      "x-cpp": { "label": "一筆被動效果" }
+    },
+    "passive_attr": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string", "enum": ["body", "reflex", "tech", "intellect", "resolve", "charm"],
+          "x-cpp": { "label": "屬性", "labels": { "body": "體格", "reflex": "反應", "tech": "技術", "intellect": "智識", "resolve": "意志", "charm": "魅力" } }
+        },
+        "amount": { "$ref": "#/$defs/amount" }, "per": { "$ref": "#/$defs/per" }, "if": { "$ref": "#/$defs/if" }, "label": { "$ref": "#/$defs/label" }
+      },
+      "required": ["attr"], "additionalProperties": false,
+      "x-cpp": { "label": "屬性加減 { attr, amount }" }
+    },
+    "passive_stat": {
+      "type": "object",
+      "properties": {
+        "stat": { "type": "string", "pattern": "\\S", "description": "衍生數值的 id", "x-cpp": { "label": "衍生數值" } },
+        "amount": { "$ref": "#/$defs/amount" }, "per": { "$ref": "#/$defs/per" }, "if": { "$ref": "#/$defs/if" }, "label": { "$ref": "#/$defs/label" }
+      },
+      "required": ["stat"], "additionalProperties": false,
+      "x-cpp": { "label": "衍生數值加減 { stat, amount }" }
+    },
+    "passive_check": {
+      "type": "object",
+      "properties": {
+        "check": {
+          "type": "object",
+          "properties": {
+            "skills": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "基本功", "ref": "skill" } },
+            "tags": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "情境標籤" } },
+            "attrs": { "type": "array", "items": { "type": "string", "enum": ["body", "reflex", "tech", "intellect", "resolve", "charm"] }, "x-cpp": { "label": "屬性" } }
+          },
+          "additionalProperties": false,
+          "x-cpp": { "label": "哪些檢定", "help": "skills、tags、attrs 至少寫一個、不能是空的；有一邊對上就算。" }
+        },
+        "amount": { "$ref": "#/$defs/amount" }, "per": { "$ref": "#/$defs/per" }, "if": { "$ref": "#/$defs/if" }, "label": { "$ref": "#/$defs/label" }
+      },
+      "required": ["check"], "additionalProperties": false,
+      "x-cpp": { "label": "檢定修正 { check, amount }" }
+    },
+    "passive_mod": {
+      "type": "object",
+      "properties": {
+        "mod": { "type": "string", "pattern": "\\S", "description": "戰鬥修正的種類（hit、evade、armor……）", "x-cpp": { "label": "戰鬥修正" } },
+        "amount": { "$ref": "#/$defs/amount" }, "per": { "$ref": "#/$defs/per" },
+        "tags": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "情境標籤", "help": "要全部在問的情境標籤裡才算。" } },
+        "layer": { "type": "string", "enum": ["meat", "net"], "x-cpp": { "label": "只在哪一層", "labels": { "meat": "現實", "net": "內海" }, "help": "mod decay 一定要寫 meat。" } },
+        "if": { "$ref": "#/$defs/if" }, "label": { "$ref": "#/$defs/label" }
+      },
+      "required": ["mod"], "additionalProperties": false,
+      "x-cpp": { "label": "戰鬥的修正 { mod, amount }" }
+    },
+    "passive_tag": {
+      "type": "object",
+      "properties": {
+        "unit_tag": { "type": "string", "pattern": "\\S", "description": "戰鬥單位的標籤", "x-cpp": { "label": "單位的標籤" } },
+        "if": { "$ref": "#/$defs/if" }, "label": { "$ref": "#/$defs/label" }
+      },
+      "required": ["unit_tag"], "additionalProperties": false,
+      "x-cpp": { "label": "戰鬥單位多一個標籤 { unit_tag }" }
+    },
+    "amount": { "type": "number", "x-cpp": { "label": "加減", "help": "不為 0；和 per 剛好寫一個。" } },
+    "per": {
+      "type": "object",
+      "properties": {
+        "track": { "type": "string", "enum": ["hp", "load", "sink", "afterglow"], "x-cpp": { "label": "軌道", "labels": { "hp": "生命", "load": "感載", "sink": "沉溺", "afterglow": "餘韻" } } },
+        "every": { "type": "integer", "minimum": 1, "x-cpp": { "label": "每幾點" } },
+        "amount": { "type": "number", "x-cpp": { "label": "加減" } }
+      },
+      "required": ["track", "every", "amount"], "additionalProperties": false,
+      "x-cpp": { "label": "依軌道值縮放", "help": "每 every 點 track 加 amount；和 amount 剛好寫一個。" }
+    },
+    "if": {
+      "type": "array", "items": { "$ref": "cpp:requires", "x-cpp": { "dialect": "condition", "label": "一個條件" } },
+      "x-cpp": { "label": "條件", "help": "全部成立才算（看的是身上有這筆的那個人）。" }
+    },
+    "label": { "type": "string", "pattern": "\\S", "description": "給玩家看的來源名字", "x-cpp": { "label": "來源名字" } }
+  },
+  "examples": [
+    { "id": "it_zip_tie", "name": "束帶", "desc": "一捆塑膠束帶，綁人用。", "category": "tool", "grade": 1, "size": 0, "legal": "free" },
+    {
+      "id": "it_ring_focus", "name": "凝神指環", "desc": "指環裡藏了一顆微型穩定器，戴著手比較穩。", "category": "accessory", "grade": 2, "size": 0,
+      "legal": "register", "price": 900, "weight": 0.05, "tags": ["jewelry"], "consumable": false,
+      "available": { "origins": ["corp"], "faction": "hizakura" },
+      "use": { "ap": 1, "ap_other": 2, "target": "foe", "range": [1, 3], "modes": ["meat"], "effects": [{ "op": "status", "id": "marked" }] },
+      "effects": [
+        { "mod": "evade", "amount": 1, "tags": ["ranged"], "layer": "meat", "if": [{ "kind": "all", "of": [] }], "label": "凝神指環" },
+        { "mod": "hit", "per": { "track": "load", "every": 20, "amount": 1 } },
+        { "unit_tag": "steady", "if": [{ "kind": "not", "of": { "kind": "all", "of": [] } }], "label": "穩定器" }
+      ]
+    }
+  ]
+}

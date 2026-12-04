@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cpp:schemas/field-table",
+  "description": "欄位表的格式（meta-schema）。一個內容種類一個欄位表，放 engine/data/schemas/<kind>.json。欄位表用 JSON Schema 的一個子集，加上 x-cpp 的說明；這一份本身也只用同一個子集寫，studio 的 fieldTableProblems 拿它驗每一張欄位表，再加上檔頭 README 列的語意檢查。說明見 engine/schemas/README.md。",
+  "type": "object",
+  "properties": {
+    "kind": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "內容種類的 id，要和檔名一樣", "x-cpp": { "label": "種類" } },
+    "x-cpp": { "$ref": "#/$defs/kindMeta" },
+    "examples": {
+      "type": "array", "minItems": 2, "items": { "type": "object" },
+      "description": "至少兩筆。第一筆是最小的（只寫必填的欄位），第二筆是完整的（每一個欄位都至少寫一次）",
+      "x-cpp": { "label": "範例" }
+    },
+    "type": { "const": "object", "description": "一筆內容一定是物件" },
+    "description": { "type": "string" },
+    "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
+    "required": { "$ref": "#/$defs/names" },
+    "additionalProperties": { "$ref": "#/$defs/additional" },
+    "$defs": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } }
+  },
+  "required": ["kind", "x-cpp", "examples", "type", "properties", "required"],
+  "additionalProperties": false,
+  "$defs": {
+    "typeName": {
+      "enum": ["string", "number", "integer", "boolean", "object", "array"],
+      "x-cpp": { "label": "一個型別" }
+    },
+    "names": {
+      "type": "array", "items": { "type": "string", "minLength": 1 },
+      "x-cpp": { "label": "欄位名的陣列" }
+    },
+    "additional": {
+      "oneOf": [
+        { "type": "boolean", "x-cpp": { "label": "true 或 false" } },
+        { "$ref": "#/$defs/node", "x-cpp": { "label": "一格欄位" } }
+      ]
+    },
+    "primitive": { "type": ["string", "number", "boolean"] },
+    "count": { "type": "integer", "minimum": 0 },
+    "node": {
+      "type": "object",
+      "description": "一格欄位",
+      "properties": {
+        "type": {
+          "oneOf": [
+            { "$ref": "#/$defs/typeName" },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/typeName" }, "x-cpp": { "label": "型別的陣列" } }
+          ]
+        },
+        "enum": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/primitive" } },
+        "const": { "$ref": "#/$defs/primitive" },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "minLength": { "$ref": "#/$defs/count" },
+        "maxLength": { "$ref": "#/$defs/count" },
+        "pattern": { "type": "string", "minLength": 1 },
+        "items": { "$ref": "#/$defs/node" },
+        "minItems": { "$ref": "#/$defs/count" },
+        "maxItems": { "$ref": "#/$defs/count" },
+        "properties": { "type": "object", "additionalProperties": { "$ref": "#/$defs/node" } },
+        "required": { "$ref": "#/$defs/names" },
+        "additionalProperties": { "$ref": "#/$defs/additional" },
+        "oneOf": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/node" }, "description": "只用來分「這一格可以是 A 或 B」" },
+        "$ref": {
+          "type": "string",
+          "pattern": "^(#/\\$defs/[A-Za-z][A-Za-z0-9_]*|cpp:(effects|requires|text))$",
+          "description": "只能指 #/$defs/<名>，或共用的 cpp:effects、cpp:requires、cpp:text"
+        },
+        "description": { "type": "string" },
+        "default": {},
+        "examples": { "type": "array" },
+        "x-cpp": { "$ref": "#/$defs/fieldMeta" }
+      },
+      "additionalProperties": false
+    },
+    "kindMeta": {
+      "type": "object",
+      "description": "種類的 x-cpp",
+      "properties": {
+        "category": {
+          "enum": ["world", "net", "people", "items", "skills", "enemies", "events", "quests", "media", "guides", "rules", "system"],
+          "description": "編輯器的大類：前十個是 UI 15.2.2 的十類，rules 是規則表，system 是不給玩家看的"
+        },
+        "group": { "type": "string", "minLength": 1, "description": "UI 15.2.2 那一列的名字" },
+        "label": { "type": "string", "minLength": 1, "description": "種類的中文名" },
+        "edit": { "enum": ["form", "json", "readonly", "hidden"] },
+        "prefix": { "type": "string", "pattern": "^[a-z][a-z0-9]*_$", "description": "id 的前綴，例 vh_" },
+        "title": { "type": "string", "minLength": 1, "description": "清單上顯示哪一欄；沒寫是 name" },
+        "order": { "type": "number" }
+      },
+      "required": ["category", "group", "label", "edit", "order"],
+      "additionalProperties": false
+    },
+    "kindId": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+    "fieldMeta": {
+      "type": "object",
+      "description": "欄位的 x-cpp",
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "help": { "type": "string", "minLength": 1 },
+        "widget": { "enum": ["text", "longtext", "number", "enum", "ref", "list", "effects", "requires", "json", "color", "tags", "toggle", "group"] },
+        "ref": {
+          "oneOf": [
+            { "$ref": "#/$defs/kindId", "x-cpp": { "label": "一個內容種類" } },
+            { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/kindId" }, "x-cpp": { "label": "內容種類的陣列" } }
+          ]
+        },
+        "labels": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "readonly": { "type": "boolean" },
+        "lenient": { "type": "string", "minLength": 1, "description": "validate 沒有擋的原因" },
+        "dialect": { "enum": ["event", "battle", "story", "condition"] },
+        "order": { "type": "number" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
