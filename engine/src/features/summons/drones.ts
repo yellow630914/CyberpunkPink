@@ -25,7 +25,7 @@ export type DroneKind = 'attack' | 'shield' | 'scout' | 'medic' | 'jammer'
  * 一個型號。net: true 是內海的守衛程式（只在內海列、現實不列；沒帶的相反）；ram 是指揮它開火時操作者花的 RAM（只有內海用，沒寫是 0）。
  */
 export interface DroneDef { kind: DroneKind; grade: 1 | 2 | 3 | 4; name?: string; item?: string; net?: true; ram?: number }
-export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number] } }
+export interface SummonsExt { drones?: DroneDef[]; vehicle?: { name: string; hp: [number, number]; ref?: string } }
 
 export const KIND_NAME: Record<DroneKind, string> = { attack: '攻擊無人機', shield: '護盾無人機', scout: '偵察無人機', medic: '醫療無人機', jammer: '干擾無人機' }
 export const NET_KIND_NAME: Record<DroneKind, string> = { attack: '攻擊守衛程式', shield: '護盾守衛程式', scout: '偵察守衛程式', medic: '醫療守衛程式', jammer: '干擾守衛程式' }

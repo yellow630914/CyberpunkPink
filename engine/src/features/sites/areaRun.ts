@@ -419,9 +419,9 @@ export function areaInsideUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): Grid
       return [{ id: `${USE_EXIT}:${area.id}`, name: `離開${area.name}`, block: k.effects.has('move') ? null : NO_STREET }]
     }
     case 'L':
-      return [{ id: USE_LOOT, name: '翻找', block: used(ctx.state, ctx.at, marker.at[0], marker.at[1]) ? '已經翻過了。' : null }]
+      return [{ id: USE_LOOT, name: '翻找', block: used(ctx.state, ctx.at, marker.at[0], marker.at[1]) ? '已經翻過了。' : null, auto: true }]
     case 'R':
-      return [{ id: USE_REST, name: '短休', block: null }]
+      return [{ id: USE_REST, name: '短休', block: null, auto: true }]
     default:
       return []
   }

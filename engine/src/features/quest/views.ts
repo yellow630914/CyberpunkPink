@@ -344,7 +344,7 @@ export interface MarkerAt { map: string; sheet: string; x: number; y: number }
 const isNetPlace = (k: Kernel, id: string): boolean => netEntry(k, id) !== null
 
 /**
- * 這個地方是不是 at：block、bridge、net（網內的街區）比街區（寫了 facility 也要比設施）；
+ * 這個地方是不是 at：block、bridge、net（網內的街區）比街區（寫了 facility 也要比設施；place 只給街區、沒給 facility 時，街區上各設施的點都算）；
  * site、area、net（固定子網、群落）比 place 的那一處，寫了 floor 的要站在那一層（at 是原本的寫法，floor 在裡面；M6-sites）。
  */
 function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unknown): boolean {
@@ -357,7 +357,8 @@ function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unk
   if (place.block === undefined) return false
   if (where.kind !== 'block' && where.kind !== 'bridge' && where.kind !== 'net') return false
   if (place.block !== where.id) return false
-  return where.facility === undefined || place.facility === where.facility
+  // 只問街區（place.facility 沒給）：這塊街區各設施上的任務點也一起回（M7-gaps-feature 第 3 項；at 是設施在街區圖上的 F 格，markerAt 照 where.facility 找）
+  return where.facility === undefined || place.facility === undefined || place.facility === where.facility
 }
 
 /** 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）。 */

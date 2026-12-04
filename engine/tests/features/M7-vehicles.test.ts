@@ -1,9 +1,9 @@
-// 驗收測試（pending）：dev/work/M7-vehicles.md（cpp-feature）。新功能 vehicles：買賣、選車、快速旅行、後車廂、叫進戰鬥當掩體、打爛與付錢修理（暫定，Q29）、改裝、
+// 驗收測試：dev/work/M7-vehicles.md（cpp-feature）。新功能 vehicles：買賣、選車、快速旅行、後車廂、叫進戰鬥當掩體、打爛與付錢修理（暫定，Q29）、改裝、
 // 條件 vehicle_owned／has_vehicle、效果 vehicle_grant；summons 的叫車改成問兩個掛點（summons.vehicle、summons.vehicle_end）。
 // 規格：dev/work/M7-vehicles.md「新的格式與鍵」「要做的」「驗收條件」與文末「使用者第三批裁決」；DECISIONS 2026-12-04 Q11、M7 第二批第 1、2 條、M7 第三批；
 //       ITEMS 14.3、SKILL_TREES 機師「編隊」、COMBAT_SYSTEM 9.2、9.3；dev/adr/0024 D8 與文末「實作補記：M7-gaps-core」（BattleCover.tag、indoorHere）。
-// 寫的人：cpp-architect（M7-gaps-core 第 5 項）。開工時把這個檔搬到 engine/tests/features/M7-vehicles.test.ts，必須全部通過。
-// 跑法（搬之前）：npx vitest run --config vitest.pending.config.ts M7-vehicles
+// 寫的人：cpp-architect（M7-gaps-core 第 5 項）；M7-vehicles 完成時由 pending 搬到這裡（預期沒改）。
+// 跑法：npx vitest run tests/features/M7-vehicles.test.ts
 //
 // 匯出的名字照 dev/work/M7-vehicles.md 文末「匯出與視圖的形狀」（下面的 VehiclesApi 是同一份）。功能還沒做時整個檔在 beforeAll 就紅（找不到 features/vehicles）。
 // 搬進 tests/features 時可以把動態 import 換成一般的 import（路徑相同），型別照 VehiclesApi 對。

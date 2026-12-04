@@ -59,6 +59,8 @@ export function endRally(run: BattleRun, why = '親衛隊的化身散去了。')
       c.level = was as 0 | 1 | 2
       c.hp = was > 0 ? num(hp, c.hp) : 0
       if (was === 0) {
+        // 設回 0 沒有經過 hurtCover：遮蔽的 tag 要自己清（核心只在 hurtCover、lowerCover、raiseCover 清；ADR 0024「實作補記：M7-gaps-core」第 4 項）
+        delete c.tag
         const u = unitAt(b, r.side, slot)
         if (u) exposed.push(u)
       }

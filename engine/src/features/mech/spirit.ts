@@ -4,14 +4,17 @@
 //                 收不收的條件和整備費一樣（billableAt：取得之後的第二個週一起收、扣押與離隊的不收）。
 //   bill.settled  付了的歸 0；沒付成的 spirit_owed +1；玩家停掉的記 spirit_stopped；寬限中的不動。
 //   後果（暫定）  欠著或停掉＝器靈不說話：啟動時招牌 spirit 不生效（命中 +1 沒了、也不是鎖槍的對象）；補付之後下一次啟動就回來。不鎖機甲、不扣耐久上限、不另收錢。
+//   換彈（ITEMS 14.2；M7-gaps-feature 第 7 項） 器靈：每個自己的回合第一次換彈不花行動點（修正 action_ap 回 -base；用過沒記在單位的 mech 資料 reloaded，turn.start 歸零、action.done 記）。
+//                 暫定：器靈沒付（欠著或停掉）時這一項跟著失效，和命中 +1 同一個開關（DECISIONS「崑崙器靈訂閱」第 2 條）；敵方的器靈骨架沒有訂閱，當作有付。
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
-import type { Change, GameState, Kernel } from '../../core'
-import { billableAt, frameName, mondayOf, nameOf, spiritAmount, spiritLapsed, weekOf } from './garage_common'
+import type { BattleUnit, Change, GameState, Kernel, RollPart } from '../../core'
+import { billableAt, frameName, mondayOf, nameOf, spiritAmount, spiritBranded, spiritLapsed, weekOf } from './garage_common'
 import { framePrice } from './parts'
-import { frameOf, mechRules, OWNER } from './model'
-import { mechsOf } from './own'
+import { ensureExt, frameOf, isMech, mechExt, mechRules, OWNER, readyOf } from './model'
+import { mechOf, mechsOf } from './own'
 import type { MechUnit } from './own'
+import { hullTraits } from './traits'
 
 export const SPIRIT_PREFIX = 'mech_spirit:'
 export const spiritId = (unit: string): string => `${SPIRIT_PREFIX}${unit}`
@@ -112,4 +115,39 @@ export function spiritSub(k: Kernel, state: GameState, m: MechUnit): SpiritSubVi
     next_due: spiritLines(k, state, week).find((l) => l.id === spiritId(m.id))?.amount ?? 0, next_at: mondayOf(k, week),
     stopped: m.spirit_stopped === true, lapsed: spiritLapsed(k, m),
   }
+}
+
+// ---- 換彈：每回合第一次不花行動點 ----
+
+/** 這一具現在的器靈在說話：機體還在（沒停機、沒開艙）、骨架是有器靈的牌子、啟動時記了 spirit 招牌（沒付的己方啟動時就被 mute 拿掉）、己方的訂閱現在也沒斷。 */
+function spiritSpeaks(k: Pick<Kernel, 'content'>, state: GameState, u: BattleUnit): boolean {
+  const hull = u.hull
+  if (!hull || !isMech(u) || hull.stalled || hull.open) return false
+  const frame = typeof hull.ext?.frame === 'string' ? hull.ext.frame : undefined
+  if (!frame || !spiritBranded(k, { frame }) || !hullTraits(u).includes(SPIRIT_TRAIT)) return false
+  const ready = readyOf(u)
+  if (ready?.source === 'own' && ready.ref) {
+    const m = mechOf(state, ready.ref)
+    if (m && spiritLapsed(k, m)) return false
+  }
+  return true
+}
+
+export function installSpirit(k: Kernel): void {
+  // 花費：換彈（標籤 reload）第一次回 -base（這一次不花行動點）；用過沒由 action.done 記
+  k.battle.modifier(`${OWNER}.spirit`, (q): RollPart[] => {
+    if (q.kind !== 'action_ap' || !q.tags.includes('reload') || !q.base || q.base <= 0) return []
+    const u = q.unit
+    if (q.view.battle.units[u.id] !== u || !spiritSpeaks(q.view.k, q.view.state, u)) return []
+    if (mechExt(u)?.reloaded === true) return []
+    return [{ label: '器靈', value: -q.base, source: 'mech' }]
+  })
+  k.battle.on('turn.start', `${OWNER}.spirit`, ({ unit }) => {
+    const ext = mechExt(unit)
+    if (ext?.reloaded) delete ext.reloaded
+  })
+  k.battle.on('action.done', `${OWNER}.spirit`, ({ unit, tags, cost, base }) => {
+    if (!isMech(unit) || !tags.includes('reload') || base.ap <= cost.ap) return
+    ensureExt(unit).reloaded = true
+  })
 }

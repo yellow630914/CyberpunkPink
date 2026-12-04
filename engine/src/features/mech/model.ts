@@ -374,6 +374,8 @@ export interface MechExt {
   em?: number
   /** 停機時他已經開始過幾個自己的回合（u.uses.turns）：之後第一個自己的回合開始才恢復（發作當下那一回合不算） */
   stall?: number
+  /** 器靈：這個回合已經用過「第一次換彈不花行動點」（turn.start 歸零；spirit.ts） */
+  reloaded?: boolean
 }
 
 export function mechExt(u: Pick<BattleUnit, 'ext'>): MechExt | undefined {

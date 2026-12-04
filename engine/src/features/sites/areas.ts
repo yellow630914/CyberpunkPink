@@ -358,7 +358,7 @@ export function areaView(k: Kernel, state: GameState): AreaView | null {
     refresh: { mode: area.refresh.mode, ...(area.refresh.days !== undefined ? { days: area.refresh.days } : {}), nextDay },
     pending: pendingOn(here.sheet.def, here.instance),
     standing: marker?.id ?? null,
-    markers: markersOfSheet(here.sheet.def, here.sheetState.seen),
+    markers: markersOfSheet(here.sheet.def, here.sheetState.seen, here.sheetState.cells, here.sheet),
   }
 }
 

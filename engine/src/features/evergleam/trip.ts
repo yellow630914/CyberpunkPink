@@ -16,7 +16,7 @@
 import type { ActivityEndReturn, Change, GameState, GridCtx, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft } from '../../core'
 import { ActionBlocked, clone, countItem, deriveRng, effectCtx, gridHere, isRecord, sinkUpChanges, toMinutes } from '../../core'
 import { doorUses, enterBlock as doorEnterBlock } from './doors'
-import type { EndHow, EvRun, EvState, Zone } from './model'
+import type { EndHow, EvItemRow, EvLast, EvRun, EvState, Zone } from './model'
 import {
   ACTIONS, ACT_NETRUN, BUSY, DAY_MINUTES, ORIGIN, OWNER, TAG_KIND, TENDENCY_EFFECT, TOLL_BLOCK, USES, YARD, axisOf, conditionId, evAfter, evRules, evergleamChange, isZone, itemName,
   nameOf, partyIds, readEvergleam, zoneAtLayer, zoneAxis, zoneName, zoneOf,
@@ -67,7 +67,9 @@ export function enterDraft(k: Kernel, state: GameState, zone: Zone): ReportDraft
   const s = readEvergleam(state)
   const id = `e${s.seq + 1}`
   const seed = deriveRng(state.rng, `evergleam/${id}/seed`).int(1, 2_000_000_000)
-  const run: EvRun = { id, door: zone, zones: [pair[0], pair[1]], layer: 1, bells: [...rules.bells], seed }
+  // 散場結算要的：進場那一刻（推開園門之前，netrun.enter 的沉溺還沒加）全隊每個人的沉溺
+  const sink0 = Object.fromEntries(partyIds(state).map((pid) => [pid, state.actors[pid]!.sink]))
+  const run: EvRun = { id, door: zone, zones: [pair[0], pair[1]], layer: 1, bells: [...rules.bells], seed, sink0, max_layer: 1 }
   const lines = [`你推開${zoneName(k, zone)}的門，走進永晝園。園區 A 是${zoneName(k, pair[0])}，園區 B 是${zoneName(k, pair[1])}。`]
   return draftOf(state, ACTIONS.enter, 'enter', lines.join(''), [evergleamChange({ seq: s.seq + 1, run }), rngStep], {
     lines,
@@ -299,7 +301,7 @@ export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): {
     const net = run.map ? netOf(state, run.map) : null
     const lord = net ? placedLord(k, net, net.sheets[nv!.layer as number] ?? '') : null
     const sink = isRecord(nv!.sink) && typeof nv!.sink.steps === 'number' ? (nv!.sink.steps as number) : (run.steps0 ?? 0)
-    const next: EvRun = { ...run, layer, steps0: sink }
+    const next: EvRun = { ...run, layer, steps0: sink, max_layer: Math.max(run.max_layer ?? run.layer, layer) }
     if (lord?.tag) next.boss_tag = lord.tag
     out.push(evergleamChange({ ...s, run: next }))
     return { changes: out, lines }
@@ -365,9 +367,22 @@ export function finishRequest(state: GameState, run: { map: string; layer: numbe
   return run.layer === last && last >= 0 && guardsDone(net, net.sheets[last]!) ? true : undefined
 }
 
-/** 一趟結束時要寫的變更：清掉 run、記 last。 */
-function endChanges(s: EvState, how: EndHow): Change[] {
-  return [evergleamChange({ seq: s.seq, ...(s.run ? { last: { how, layer: s.run.layer } } : {}) })]
+/**
+ * 一趟結束時要寫的變更：清掉 run、記 last（M7-gaps-feature 第 5 項）。這時候 sink 的 to 先記現在的沉溺、got 與 lost 先空著：
+ * 收尾的那一份報告套用之後（report.after，afterReport）才知道最後的沉溺與這一趟帶走、丟掉的，由 evergleam.end／evergleam.close 補完。
+ */
+function endChanges(state: GameState, s: EvState, how: EndHow): Change[] {
+  const run = s.run
+  if (!run) return [evergleamChange({ seq: s.seq })]
+  const sink = sinkRows(state, run)
+  return [evergleamChange({ seq: s.seq, last: { how, layer: run.layer, max_layer: Math.max(run.max_layer ?? run.layer, run.layer), sink, got: [], lost: [] } })]
+}
+
+/** 每個人的沉溺從進場到現在（照現在的隊伍；進場時沒記的人與舊存檔沒有 sink0 的不列）。 */
+function sinkRows(state: GameState, run: Pick<EvRun, 'sink0'>): EvLast['sink'] {
+  const from = run.sink0
+  if (!from) return []
+  return partyIds(state).filter((id) => from[id] !== undefined).map((id) => ({ id, name: nameOf(state, id), from: from[id]!, to: state.actors[id]!.sink }))
 }
 
 const END_LINE: Record<EndHow, string> = {
@@ -415,7 +430,7 @@ export function onActivityEnd(k: Kernel, state: GameState, kind: string, origin:
   if (kind === ACT_NETRUN) {
     if (origin.by !== OWNER || origin.ref !== run.id) return undefined
     const how: EndHow = outcome === 'done' ? (run.leaving === 'bell' ? 'bell' : 'clear') : 'logout'
-    return { changes: endChanges(s, how), lines: [END_LINE[how]] }
+    return { changes: endChanges(state, s, how), lines: [END_LINE[how]] }
   }
   if (kind === 'defeat') {
     if (outcome !== 'accept') return undefined
@@ -439,7 +454,7 @@ export function onActivityEnd(k: Kernel, state: GameState, kind: string, origin:
       changes.push({ op: 'actor.condition', id: state.pc, condition: habit, until: toMinutes(state.time) + rules.defeat.habit_days * DAY_MINUTES })
       lines.push(`帶回了一段不是自己的習慣（${habit.slice('habit:'.length)}），${rules.defeat.habit_days} 天。`)
     }
-    return { changes: [...changes, ...endChanges(s, 'defeat')], lines }
+    return { changes: [...changes, ...endChanges(state, s, 'defeat')], lines }
   }
   return undefined
 }
@@ -460,8 +475,54 @@ export function afterReport(k: Kernel, state: GameState, report: Report): Report
   if (!ch || !isRecord(ch.value) || ch.value.run !== undefined) return undefined
   const last = readEvergleam({ ext: { evergleam: ch.value } }).last
   if (!last) return undefined
-  const lines = [`${END_LINE[last.how]}走到第 ${last.layer} 層。`]
-  return [draftOf(state, last.how === 'clear' ? ACTIONS.end : ACTIONS.close, last.how, lines.join(''), [], { lines })]
+  // 結算（M7-gaps-feature 第 5 項）：最後的沉溺、帶走的、丟掉的；補完之後寫回 last，報告的 data 與 lines 讀同一份
+  const done: EvLast = {
+    ...last, sink: last.sink.map((x) => ({ ...x, to: state.actors[x.id]?.sink ?? x.to })),
+    got: tripGot(k, state, report), lost: reportLost(k, report),
+  }
+  const lines = [`${END_LINE[last.how]}走到第 ${last.layer} 層。`, ...settleLines(done)]
+  const action = last.how === 'clear' ? ACTIONS.end : ACTIONS.close
+  const d = draftOf(state, action, last.how, lines.join(''), [evergleamChange({ ...now, last: done })], {
+    lines, data: { how: done.how, layer: done.layer, max_layer: done.max_layer, sink: done.sink, got: done.got, lost: done.lost },
+  })
+  return [d]
+}
+
+/** 結算的三句：沒有的那一句不寫。 */
+function settleLines(l: Pick<EvLast, 'sink' | 'got' | 'lost'>): string[] {
+  const rows = (list: EvItemRow[]): string => list.map((r) => `${r.name}${r.qty > 1 ? ` ×${r.qty}` : ''}`).join('、')
+  return [
+    ...(l.sink.length ? [`沉溺：${l.sink.map((x) => `${x.name} ${x.from} → ${x.to}`).join('、')}。`] : []),
+    ...(l.got.length ? [`帶走：${rows(l.got)}。`] : []),
+    ...(l.lost.length ? [`丟掉：${rows(l.lost)}。`] : []),
+  ]
+}
+
+const rowsOf = (k: Kernel, m: Map<string, number>): EvItemRow[] => [...m.entries()].filter(([, qty]) => qty > 0).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([item, qty]) => ({ item, name: itemName(k, item), qty }))
+
+/**
+ * 這一趟帶走的：從進園（最近一份 evergleam.enter）到收尾這份報告之間的每一份報告（evergleam.*、netrun.*，以及這一趟裡打的戰鬥的 battle.end：遭遇的戰利品在那裡加進背包）
+ * 裡 item 變更的合計（加進背包的減掉交出去、用掉、丟掉的），而且散場時背包裡還有那麼多的。進園之後網內的行程是活動，這一段裡不會有這一趟以外的報告，所以不另外認報告的種類（暫定讀法）。
+ */
+function tripGot(k: Kernel, state: GameState, ending: Report): EvItemRow[] {
+  const reports = state.reports
+  let from = -1
+  reports.forEach((r, i) => { if (r.action === ACTIONS.enter && !r.retracted) from = i })
+  const mine = (from < 0 ? [] : reports.slice(from)).filter((r) => !r.retracted && !r.rewind)
+  if (!mine.some((r) => r.id === ending.id)) mine.push(ending)
+  const net = new Map<string, number>()
+  for (const r of mine) {
+    for (const c of r.changes) if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number') net.set(c.id, (net.get(c.id) ?? 0) + c.qty)
+  }
+  for (const [id, qty] of net) net.set(id, Math.min(qty, countItem(state.inventory, id)))
+  return rowsOf(k, net)
+}
+
+/** 收尾這份報告丟掉的：報告裡 item 變更的負數（netrun 戰敗丟的、closeLoss 補丟的都在同一份報告裡）。 */
+function reportLost(k: Kernel, report: Report): EvItemRow[] {
+  const gone = new Map<string, number>()
+  for (const c of report.changes) if (c.op === 'item' && typeof c.id === 'string' && typeof c.qty === 'number' && c.qty < 0) gone.set(c.id, (gone.get(c.id) ?? 0) - c.qty)
+  return rowsOf(k, gone)
 }
 
 // ---- 戰敗丟東西 ----

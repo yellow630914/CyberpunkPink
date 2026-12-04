@@ -31,9 +31,18 @@ export const HULL_PART_IDS = [['arm', '武裝臂'], ['leg', '腿'], ['sensor', '
 
 /** pick.hull_part 的宣告：場上有帶機體（現實的機甲）的敵人才出現；選項只對那幾個目標適用，目標沒有機體時不用選。核心不解讀，由 mech 在 hull.hit 回答。 */
 export function hullPartPick(view: BattleView, u: BattleUnit): BattlePick | null {
-  const targets: BattleTarget[] = hostiles(view.battle, u).filter((t) => t.hull && (t.hull.track ?? 'hp') === 'hp').map((t) => ({ unit: t.id }))
+  const hulls = hostiles(view.battle, u).filter((t) => t.hull && (t.hull.track ?? 'hp') === 'hp')
+  const targets: BattleTarget[] = hulls.map((t) => ({ unit: t.id }))
   if (!targets.length) return null
-  return { key: 'hull_part', label: '瞄準機甲的哪個部位', kind: 'choice', required: false, options: HULL_PART_IDS.map(([value, label]) => ({ value, label, blocks: [], for: targets })) }
+  // 部位的說明：讀第一個目標的機體寫的 parts（掛機體的功能寫；沒寫或找不到就沒有 hint）
+  const parts = hulls[0]!.hull!.parts
+  return {
+    key: 'hull_part', label: '瞄準機甲的哪個部位', kind: 'choice', required: false,
+    options: HULL_PART_IDS.map(([value, label]) => {
+      const desc = parts?.find((p) => p.id === value)?.desc
+      return { value, label, blocks: [], for: targets, ...(desc !== undefined ? { hint: { desc } } : {}) }
+    }),
+  }
 }
 
 /** run 讀的 pick.hull_part：認得的部位才收。 */
@@ -143,6 +152,8 @@ const reload: BattleActionDef = {
   id: 'reload', owner: OWNER, name: '換彈', desc: '把手上這把武器的彈匣補滿；可以選快取格裡的一匣特殊彈，沒選就裝普通彈。',
   group: 'supply', icon: 'reload', order: 1, target: 'none', modes: MODES,
   cost: () => ({ ap: 1 }),
+  // 換彈的標籤：讓「每回合第一次換彈不花行動點」這類減免（器靈）認得出來，不必認得行動的 id
+  costTags: () => ['reload'],
   blocks: (view, u) => {
     const w = wielded(u)
     if (!w?.mag) return ['這把武器不用換彈。']

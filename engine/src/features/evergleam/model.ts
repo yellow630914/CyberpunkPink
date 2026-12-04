@@ -336,7 +336,8 @@ export function evRules(k: Pick<Kernel, 'content'>): EvRules {
  * map、net 是這一趟的 netrun 開的地圖實例與行程 id（沒有在走的時候沒有）；toll 這一層還沒結清的帳（每一筆是一件這一層拿到的沉積）；
  * spot 這一輪被照亮的人（戰鬥裡的記號，這一版只活在戰鬥單位上，不寫進存檔）；boss_tag 層主那一位的傾向標籤（進園區那一層時記）；
  * leaving 已經要求 netrun 收掉這一趟（站上出口鈴）；stayed 留過一會兒的層；steps0 進這一層時 netrun 累計的探索回合數（每 N 個探索回合的起點）；
- * downed 打輸那一場倒下的人（核心已經替他們加過倒下的沉溺）。
+ * downed 打輸那一場倒下的人（核心已經替他們加過倒下的沉溺）；
+ * sink0 進場時全隊每個人的沉溺（散場結算頁的「從」；舊的存檔沒有，散場的 sink 是空陣列）；max_layer 這一趟到過最深的一層（舊的存檔沒有，用 layer）。
  */
 export interface EvRun {
   id: string
@@ -354,14 +355,31 @@ export interface EvRun {
   stayed?: number[]
   steps0?: number
   downed?: string[]
+  sink0?: Record<string, number>
+  max_layer?: number
 }
 
 /** 一趟怎麼收的：bell 出口鈴、clear 通關（散場）、logout 拔線登出、defeat 戰敗被接受。 */
 export type EndHow = 'bell' | 'clear' | 'logout' | 'defeat'
 
+/** 散場結算頁的一筆物品：item 是物品 id、name 是名字、qty 是件數。 */
+export interface EvItemRow {
+  item: string
+  name: string
+  qty: number
+}
+
+/**
+ * 上一趟的結算（evergleam.end、evergleam.close 的報告讀它；M7-gaps-feature 第 5 項）：how 怎麼收的、layer 收的時候在第幾層、max_layer 到過最深的一層、
+ * sink 每個人的沉溺從進場到散場、got 帶走的（這一趟 evergleam 與 netrun 的報告加進背包、散場時還在的）、lost 丟掉的（戰敗時 netrun 丟的加上這個功能補丟的）。
+ */
 export interface EvLast {
   how: EndHow
   layer: number
+  max_layer: number
+  sink: Array<{ id: string; name: string; from: number; to: number }>
+  got: EvItemRow[]
+  lost: EvItemRow[]
 }
 
 export interface EvState {
@@ -369,6 +387,11 @@ export interface EvState {
   seq: number
   last?: EvLast
 }
+
+/** 物品的一筆筆（壞的丟掉：id 要有字、件數要是正整數；名字沒有用 id）。 */
+const itemRows = (v: unknown): EvItemRow[] => (Array.isArray(v)
+  ? v.filter(isObj).filter((x) => isText(x.item) && isInt(x.qty) && x.qty > 0).map((x) => ({ item: x.item as string, name: isText(x.name) ? x.name : (x.item as string), qty: x.qty as number }))
+  : [])
 
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.filter(isText) : [])
 
@@ -379,7 +402,13 @@ export function readEvergleam(state: Pick<GameState, 'ext'>): EvState {
   if (!isObj(raw)) return out
   if (isInt(raw.seq) && raw.seq >= 0) out.seq = raw.seq
   const l = raw.last
-  if (isObj(l) && (l.how === 'bell' || l.how === 'clear' || l.how === 'logout' || l.how === 'defeat') && isInt(l.layer)) out.last = { how: l.how, layer: l.layer }
+  if (isObj(l) && (l.how === 'bell' || l.how === 'clear' || l.how === 'logout' || l.how === 'defeat') && isInt(l.layer)) {
+    out.last = {
+      how: l.how, layer: l.layer, max_layer: isInt(l.max_layer) && l.max_layer >= l.layer && l.max_layer <= LAYER_COUNT ? l.max_layer : l.layer,
+      sink: Array.isArray(l.sink) ? l.sink.filter(isObj).filter((x) => isText(x.id) && isInt(x.from) && isInt(x.to)).map((x) => ({ id: x.id as string, name: isText(x.name) ? x.name : (x.id as string), from: x.from as number, to: x.to as number })) : [],
+      got: itemRows(l.got), lost: itemRows(l.lost),
+    }
+  }
   const r = raw.run
   if (isObj(r) && isText(r.id) && isZone(r.door) && Array.isArray(r.zones) && r.zones.length === 2 && r.zones.every(isZone) && isInt(r.layer) && isInt(r.seed)) {
     const run = clone(r) as unknown as EvRun
@@ -398,6 +427,11 @@ export function readEvergleam(state: Pick<GameState, 'ext'>): EvState {
     if (!isInt(r.steps0)) delete run.steps0
     if (Array.isArray(r.downed)) run.downed = strList(r.downed)
     else delete run.downed
+    // 散場結算用的：進場的沉溺（只收有字的鍵與非負整數）、到過最深的一層（1～4，壞的丟掉；用的時候沒有就是 layer）
+    if (isObj(r.sink0)) {
+      run.sink0 = Object.fromEntries(Object.entries(r.sink0).filter(([id, n]) => isText(id) && id !== '__proto__' && isInt(n) && n >= 0)) as Record<string, number>
+    } else delete run.sink0
+    if (!(isInt(r.max_layer) && r.max_layer >= 1 && r.max_layer <= LAYER_COUNT)) delete run.max_layer
     out.run = run
   }
   return out

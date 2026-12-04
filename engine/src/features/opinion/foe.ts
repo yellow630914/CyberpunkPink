@@ -16,8 +16,9 @@ import { whenHolds } from './when'
 
 /** 對手每回合的公關點：強度 × 2，加難度的加減（BALANCE 7.2；最少 1），再加效果 foe_pr 與開場表留下的加減（最少 0）。 */
 export function prPoints(run: Run): number {
+  // 自訂難度讀存檔規則的 prOffset（M7-gaps-core；玩家自己調）；其餘的難度照規則表（預設表的 custom: 0 不再用到）
   const dif = run.state.rules.difficulty
-  const mod = run.rules.pr_by_difficulty[dif] ?? 0
+  const mod = dif === 'custom' ? run.state.rules.prOffset : (run.rules.pr_by_difficulty[dif] ?? 0)
   return Math.max(0, Math.max(1, run.w.foe.strength * 2 + mod) + (run.w.foe_state.pr_mod ?? 0))
 }
 

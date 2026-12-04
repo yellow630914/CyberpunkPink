@@ -17,6 +17,7 @@ import type { Layer } from './drones'
 import { DRONE_CAP_BY_SYNC, DRONE_STATS, NEEDS_FOE, NET_CAP_BASE, OWNER, STUN_BLOCK, capBlock, capSentence, driveOnce, fielded, hang, isDrone, isKind, isStunned, kindName, layerOf, modelsFor, moveSlots, moveTo, noneSentence, ramOfOverlay, stateOf, usedSentence, vehicleOf, widestCap } from './drones'
 import { registerHooks } from './hooks'
 import { registerOps } from './ops'
+import { coverTag, installVehicle } from './vehicle'
 import type { DroneDef, DroneKind, SummonsExt } from './drones'
 
 export { DRONE_CAP_BY_SYNC, DRONE_STATS, NET_CAP_BASE }
@@ -192,8 +193,9 @@ const vehicleCall: BattleActionDef = {
     const slot = slotOf(u, target)
     const v = vehicleOf(u)
     if (!v) throw new BattleBlocked(['沒有載具可以叫。'])
-    const hp = Array.isArray(v.hp) && v.hp.length === 2 && v.hp.every((n) => Number.isFinite(n) && n > 0) ? ([v.hp[0], v.hp[1]] as [number, number]) : undefined
-    run.raiseCover(u.side, slot, 2, hp)
+    // hp 的第一個數可以是 0（打穿掩體直接變成暴露）；tag 讓戰後判斷這一格還在不在（vehicle.ts）
+    const hp = Array.isArray(v.hp) && v.hp.length === 2 && Number.isFinite(v.hp[0]) && v.hp[0] >= 0 && Number.isFinite(v.hp[1]) && v.hp[1] > 0 ? ([v.hp[0], v.hp[1]] as [number, number]) : undefined
+    run.raiseCover(u.side, slot, 2, hp, coverTag(u.id))
     u.uses['vehicle.call'] = 1
     run.say(`${u.name} 把${v.name}叫進來，停在第 ${slot} 格。`, 'overlay', { vehicle: v.name, slot }, u)
   },
@@ -247,5 +249,7 @@ export const summonsFeature: Feature = {
     registerOps(k)
     // 被動的修正與掛點：護盾型的迴避、偵察型的 see_dark、護航編隊、守著、臨時機到期、被擊落的回灌
     registerHooks(k)
+    // 把玩家的載具叫進來：問 summons.vehicle、戰後告訴 summons.vehicle_end（vehicle.ts）
+    installVehicle(k)
   },
 }

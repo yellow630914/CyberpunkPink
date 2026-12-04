@@ -2,7 +2,7 @@
 // 規格：UI 第 5 節（子網的右欄：追蹤度、層、這一格能做的事）；dev/adr/0018 N6（站在遭遇節點旁邊列出開戰與潛行繞過）、N13（登出算撤退）。
 
 import type { GameState, GridUse, Kernel } from '../../core'
-import { instanceDef, meterOf, sightOf } from '../../core'
+import { NET_LEGEND, instanceDef, meterOf, sightOf } from '../../core'
 import { layerName, runRegion } from './common'
 import { controlsTaken, logoutBlock, logoutNote } from './close'
 import type { FixedView } from './fixed'
@@ -24,11 +24,20 @@ export interface NodeRef {
   mark: string
 }
 
-/** 地圖上的一個標記（和 sites 的 MarkerView 同一個形狀）：id、標記種類、座標。沒看過的 mark 是 'unknown'（不洩漏是什麼）。 */
+/**
+ * 地圖上的一個標記（和 sites 的 MarkerView 同一個形狀；M7-gaps-feature 第 1 項）：id、標記種類、座標，加上名稱、用過沒、圖例的種類。
+ * 沒看過的 mark 是 'unknown'、kind 是 'unknown'、used 是 false，沒有 name（不洩漏是什麼）。
+ */
 export interface MarkerView {
   id: string
   mark: string
   at: { x: number; y: number }
+  /** 格子定義裡寫的名字（沒看過的不給） */
+  name?: string
+  /** 這一層的格子狀態 cells["x,y"].used */
+  used: boolean
+  /** 圖例的種類：NET_LEGEND[mark] ?? 'floor'；沒看過的是 'unknown' */
+  kind: string
 }
 
 export interface NetrunView {
@@ -105,9 +114,14 @@ function markersOf(k: Kernel, state: GameState, run: NetRun, sheetId: string): M
   const inst = state.maps.instances[run.map]
   const def = inst ? instanceDef(k, inst).sheets.find((x) => x.id === sheetId) : undefined
   const seen = inst?.sheets[sheetId]?.seen
+  const cells = inst?.sheets[sheetId]?.cells
   return [...(def?.cells ?? [])]
     .sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0])
-    .map((m) => ({ id: m.id, mark: seen?.[m.at[1]]?.[m.at[0]] === '1' ? m.mark : 'unknown', at: { x: m.at[0], y: m.at[1] } }))
+    .map((m): MarkerView => {
+      const at = { x: m.at[0], y: m.at[1] }
+      if (seen?.[m.at[1]]?.[m.at[0]] !== '1') return { id: m.id, mark: 'unknown', at, used: false, kind: 'unknown' }
+      return { id: m.id, mark: m.mark, at, name: m.name, used: cells?.[`${m.at[0]},${m.at[1]}`]?.used === true, kind: NET_LEGEND[m.mark] ?? 'floor' }
+    })
 }
 
 /** 現在這一趟的畫面資料；沒有在網內的行程是 null。 */

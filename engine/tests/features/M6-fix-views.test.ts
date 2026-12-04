@@ -317,7 +317,13 @@ describe('庚 7：siteView、areaView 的 markers', () => {
 
   it('markersOfSheet：seen 沒給（還沒進來）全部是 unknown；seen 對上的才給種類', () => {
     const def = { id: 's', name: 's', size: [3, 1], layout: ['E.T'], cells: [{ id: 'E1', at: [0, 0], mark: 'E', name: '入口' }, { id: 'T1', at: [2, 0], mark: 'T', name: '寶箱' }] } as never
-    expect(markersOfSheet(def, undefined)).toEqual([{ id: 'E1', mark: 'unknown', at: { x: 0, y: 0 } }, { id: 'T1', mark: 'unknown', at: { x: 2, y: 0 } }])
-    expect(markersOfSheet(def, ['100'])).toEqual([{ id: 'E1', mark: 'E', at: { x: 0, y: 0 } }, { id: 'T1', mark: 'unknown', at: { x: 2, y: 0 } }])
+    expect(markersOfSheet(def, undefined)).toEqual([
+      { id: 'E1', mark: 'unknown', at: { x: 0, y: 0 }, used: false, kind: 'unknown' }, { id: 'T1', mark: 'unknown', at: { x: 2, y: 0 }, used: false, kind: 'unknown' },
+    ])
+    // 看過的多 name、used（格子狀態沒給就是 false）、kind（圖例的種類；E 是入口）；沒看過的沒有 name
+    expect(markersOfSheet(def, ['100'])).toEqual([
+      { id: 'E1', mark: 'E', at: { x: 0, y: 0 }, name: '入口', used: false, kind: 'entry' }, { id: 'T1', mark: 'unknown', at: { x: 2, y: 0 }, used: false, kind: 'unknown' },
+    ])
+    expect(markersOfSheet(def, ['100'], { '0,0': { used: true } })[0]).toMatchObject({ used: true })
   })
 })

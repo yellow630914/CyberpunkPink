@@ -28,6 +28,7 @@ import { installStore } from './own'
 import { installRefit } from './refit'
 import { installRepair } from './repair'
 import { installRoutes } from './routes'
+import { installSpirit } from './spirit'
 import { installUpkeep } from './upkeep'
 import { installTraits } from './traits'
 
@@ -89,6 +90,7 @@ export const mechFeature: Feature = {
     k.stats.defineStat({ id: 'mech_backlash_pct', owner: OWNER, name: '機甲回灌百分比加減', base: () => 0, min: -100, max: 100 })
     for (const def of [...MECH_ACTIONS, ...COPILOT_ACTIONS]) k.battle.action(def)
     installHooks(k)
+    installSpirit(k)
     // 條件 mech_active 與副駕（M6-mech-skills）
     installActive(k)
     installCopilot(k)

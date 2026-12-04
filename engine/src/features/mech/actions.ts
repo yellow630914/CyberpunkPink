@@ -10,6 +10,7 @@ import {
 } from './model'
 import type { MechExt, MechFrame, MechWeaponDef } from './model'
 import { ownBlocks } from './loadout'
+import { HULL_PARTS, hullPartDesc } from './hooks'
 
 const NUM = ['零', '一', '兩', '三', '四']
 const numWord = (n: number): string => NUM[n] ?? String(n)
@@ -77,6 +78,8 @@ export function mountMech(run: BattleRun, u: BattleUnit): void {
     id: frame.id, name: frame.name, hp: { now, max }, armor, backlash: backlashOf(run, u, frame, 'standard', false), ap: frame.ap_bonus, turns,
     tags: ['machine', 'hull'], links: frame.links ?? 2, owner: OWNER, weapons: weapons.length ? weapons : [fistWeapon(rules, u)],
     ext: { gear: 'standard', grade: ready.grade, frame: frame.id, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
+    // 四個部位的說明（畫面挑部位時看；combat 的 hullPartPick 讀第一個目標的 parts）
+    parts: HULL_PARTS.map(([id, name]) => ({ id, name, desc: hullPartDesc(run.k, id) ?? '' })),
   })
   ext.used = true
 }
