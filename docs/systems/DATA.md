@@ -1923,7 +1923,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `feed`、`later` | 格式照第 4 節；`feed` 在玩家走完這一點之後出現，`later` 在這一點結算時排（沒有人註冊對應的效果時略過，不丟錯） |
 | 動作的欄位 | 照 `kind`（下面） |
 
-**`at.where` 的解析**（主角站在那個地方、這一點開著，才會出現在「進行中」與地點的選單裡；地點 id 載入時都要查得到）：
+**`at.where` 的解析**（主角站在那個地方、這一點開著，才會出現在「進行中」與地點的選單裡；地點 id 都要查得到）：**載入（`validate`）時，地點（`at`、`start.where`）只查是 `{ where: 字串, … }`**；`where` 的種類、id 查不查得到、多寫的鍵，是 `ready` 階段才由功能查（`placeProblems`，14.12 節）。`extra.tags` 也一樣：載入時只查是字串的陣列，認不認得那些標籤，只在 `ready` 檢查（任務點、選項、線的 `tags` 才在載入時查）。
 
 | `where` | 寫法 | 「到了」的意思 |
 |---|---|---|
@@ -1990,7 +1990,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `kind` | 欄位 |
 |---|---|
 | `story` | `success`（結果，14.6 節）。沒有檢定，到了就結算 |
-| `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
+| `check` | `check: { attr, skill, dc, dc_if?, alt_on? }`（`attr` 是屬性 id、`skill` 是基本功 id，DATA 1.1 節；`dc_if`：`[{ requires?, dc }]`，由上而下第一個成立的取代 `dc`，QUESTS 的「有 X 時 DC 13」；載入時每一項只有 `dc` 必填，`requires` 是選填（欄位表也是這樣寫）；`alt_on`：`critical` 或 `fumble`，擲到大成功／大失敗時走 `alt`，見下面「`alt` 結果」）；`success`、`fail`（可省，省略時失敗可再試，每次花 `retry_hours`）；`alt`（選填）。沒寫 `alt_on` 時大成功與大失敗不分，檢定照成功與失敗兩級算 |
 | `choice` | `options`：2～4 個，每個 `{ label, text?, requires?, allies?, goes?, check?, combat?, netfight?, opinion?, success?, fail?, alt? }`（`goes: alt` 明確導向 `alt` 結果）。**選項可以接一個動作**（QUESTS 的「選項：和她們講道理：交涉 DC 10」「自己動手：combat」）：接動作時 `success`／`fail` 是動作的結果；沒接動作時 `success` 就是選了的結果。`requires` 不成立的選項不出現（要野良好感 25、要有甲板），`allies` 同理 |
 | `combat` | `combat: { foes: [{ en: "<en_ id>", n?: 數量 }], grade?, defeat?: "<戰敗事件 id>", map?: <場地 id> }`；`success`、`fail`。`grade`（選填）是敵人的等級，沒寫就看任務點的 `grade`，再沒寫照所在區（W24）。`defeat` 的 id 是 **`defeat_event` 這個內容種類**的 id（第 5 節的戰敗事件）；載入檢查查它（已修，原本查成 `event` 種類）。**`map`（選填的覆寫，使用者 2026-12-04 第三批裁決程式保留）**：指一張 `special_map`；開戰時那張地圖的 `name` 進戰鬥的 `origin.place`，地圖若寫了選填的 `battle { cover, field }`（9.4 節，⚠ 暫定）就當這一場的遮蔽與場地。**把人傳送到某個區域與觸發戰鬥是分開的兩件事**：任務點要先到要地、區域或子網，就先走既有的 `move` 效果（上一個任務點的結果裡寫 `move`），`combat` 在人現在站的地方開，不傳送 |
 | `netfight` | 同 `combat`，`foes` 是網內版的敵人，另可寫 `region`（固定區／固定子網 id）。**直接開一場內海戰**（M6 收尾，使用者 2026-12-04 第三批裁決）：戰場是 `net`、不經 netrun，`origin.by` 是 quest、`ext` 對回任務點；在人現在站的地方開，不傳送（同 `combat`）。打完回到任務點：贏了走 `success`；逃跑與拔線（`jack_out`）視窗關掉、任務點還開著；輸了走戰敗流程。不再灰掉 |
@@ -2313,6 +2313,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 - **載入檢查分兩段**（暫定，M6-quest；ADR 0021 W21）：`load` 階段（內容種類的 `validate`）**只查寫法與格式**，不碰別的內容；`ready` 階段（所有內容與功能都登記好之後）才查**引用**——npc、敵人、委託、區、街區、基本功、計數器、效果種類、`missable.closed_by` 的旗標有沒有人寫、可重複事件的 `counters`。`ready` 有任何一條錯就丟 `ContentError`，**整批擋下**；訊息點名「quest/<線 id>：」與欄位路徑。
 - **走不完與開不了**：同一條線的 `complete` 走不到（沒有任何任務點的結果走得到 `complete`，旗標只有這條線自己寫的要等前面的任務點寫出來）是**錯誤**；任務點永遠開不了（`requires` 讀的旗標只有後面的任務點才寫得出來，互相等待沒有入口）是**警告**。
 - **推超過一半的警告怎麼讀**：以任務點為單位，每個任務點對每個計數器取最大的正推量與最大的負推量（同一個任務點的不同分支取最大，不相加），一條線把這些沿路加總；某個方向合計超過 `(max − min) / 2` 就警告。例：`wall` 是 −6～12，範圍 18，一半是 9；一條線一路推到 +10 會警告。它只是提醒「一條線不該一個人決定結局」，不擋。
+- **載入時選填、只在 `ready` 檢查的**（以 `engine/data/schemas/quest.json` 為準）：`title`、`summary` 載入時是選填的（空的才是警告）；`dc_if[].requires` 載入時是選填；地點（`at`、`start.where`）載入時只查是 `{ where: 字串, … }`，`where` 的種類與 id 查不查得到，以及 `extra.tags` 認不認得，都只在 `ready` 檢查。
 - **`at` 的 `site`、`area`、固定子網**：`placeProblems` 查內容種類 `site`、`area`、`net_map`（與有 `colony` 的 `net_site`），查得到才過；`floor` 要是那張地圖的第幾張或某一張的 id，`marker` 要在那一層的 `cells` 裡、而且要和單一的 `floor` 一起寫。不在這些種類裡的地方改寫 `block` 加 `facility`。
 - **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7 的世界包**（第 15 節）。M7-core-pack 已實作：玩家的包寫錯的那一條線只丟那一筆，表的寫法照字面生效；內建的包照舊整批擋。警告兩邊都照舊，收但列出來。
 - 存檔載入時的檢查另見 14.10 節的 `orphans` 與 14.8 節的重新夾值。
