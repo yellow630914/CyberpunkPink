@@ -5,7 +5,7 @@
 
 import type { Condition, Kernel } from '../../core'
 import { isSafeInt, meterOf } from '../../core'
-import { GOAL_EXTRA_STAT, MODES, OWNER, RECORD_QUALITY_STAT, liveRules, liveSession, viewersFrom } from './model'
+import { GOAL_EXTRA_STAT, MODES, OWNER, RECORD_QUALITY_STAT, liveRules, liveSession, viewersFrom, viewsMultOf } from './model'
 
 /** 觀看數的級距（MEDIA 1.2 的三段：冷清、熱、爆）：條件用 hot 與 boom 兩個字，boom 對到狀態裡的 blast。 */
 const TIER_MIN = ['hot', 'boom'] as const
@@ -28,7 +28,7 @@ export function installConditions(k: Kernel): void {
       if (!s) return false
       if (c.mode !== undefined && s.mode !== c.mode) return false
       if (c.viewers_min === undefined && c.tier_min === undefined) return true
-      const v = viewersFrom(liveRules(k), meterOf(k, ctx.state, 'subs'), s.heat, s.house?.viewers_mult ?? 1)
+      const v = viewersFrom(liveRules(k), meterOf(k, ctx.state, 'subs'), s.heat, viewsMultOf(s))
       if (c.viewers_min !== undefined && v.viewers < c.viewers_min) return false
       if (c.tier_min === 'hot' && v.tier === 'cold') return false
       if (c.tier_min === 'boom' && v.tier !== 'blast') return false

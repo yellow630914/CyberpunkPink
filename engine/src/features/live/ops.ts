@@ -39,6 +39,7 @@ export function sessionProblems(s: unknown): string[] {
     if (!isRecord(s.plan) || !Array.isArray(s.plan.tags)) p.push('時段直播的 plan 要是 { tags, direction? }')
     if (s.scene !== undefined && !(SCENE_STATES as readonly unknown[]).includes(s.scene)) p.push(`時段直播的 scene 要是 ${SCENE_STATES.join('、')} 其中一個`)
   }
+  if (s.district_mult !== undefined && !(typeof s.district_mult === 'number' && Number.isFinite(s.district_mult) && s.district_mult > 0)) p.push('session.district_mult 要是大於 0 的數字')
   if (s.house !== undefined && !(isRecord(s.house) && isText(s.house.id))) p.push('session.house 要是 { id, viewers_mult, tips_mult, to_channel, cut }')
   return p
 }

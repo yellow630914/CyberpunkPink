@@ -8,7 +8,7 @@
 import type { ActivityEndReturn, Change, GameState, Kernel, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, endActivity, meterOf, toMinutes } from '../../core'
 import type { GoalRow, HostKind, Session, Settled, Viewers } from './model'
-import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom } from './model'
+import { CUT_ACTION, HOST_NAME, LOST_OUTCOMES, OWNER, RECORD_QUALITY_STAT, capOnly, goalMet, liveRules, liveSession, partyMax, subsOfHeat, templateById, viewersFrom, viewsMultOf } from './model'
 import { SLOT_KIND_NAME } from './slotrules'
 import { isAdultSession } from './camera'
 
@@ -51,7 +51,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
   const done = goals.filter((g) => g.done)
   const heat = s.heat + done.reduce((n, g) => n + g.heat, 0)
   const goalTips = done.reduce((n, g) => n + g.tip, 0)
-  const viewers = viewersFrom(rules, meterOf(k, num, 'subs'), heat, s.house?.viewers_mult ?? 1)
+  const viewers = viewersFrom(rules, meterOf(k, num, 'subs'), heat, viewsMultOf(s))
   const toChannel = s.house?.to_channel !== false
   // 冷門題材（時段直播的方向 niche）：訂閱換算 ×subs_mult
   const nicheMult = s.mode === 'slot' && s.plan?.direction === 'niche' ? rules.slot.niche.subs_mult : 1

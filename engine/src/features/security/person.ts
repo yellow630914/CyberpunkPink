@@ -158,7 +158,9 @@ function judge(k: Kernel, state: GameState, c: Merged['cyber'][number], rules: P
 export function planPerson(k: Kernel, state: GameState, actor: string | null, setup: ScanSetup, natural: number): PersonPlan | null {
   if (setup.strength < 1 || !actor || !state.actors[actor]) return null
   const rules = personRulesOf(k)
-  const reads = readsOf(rules, setup)
+  const base = readsOf(rules, setup)
+  // 鎮溺隊清查（setup.sink_stop）：一定讀沉溺，不管這個點原本讀什麼
+  const reads = setup.sink_stop !== undefined && !base.includes('sink') ? [...base, 'sink' as PersonRead] : base
   if (reads.length === 0) return null
   const m = ask(k, state, actor, setup.strength)
   const detailed = setup.strength >= 2
@@ -196,7 +198,7 @@ export function planPerson(k: Kernel, state: GameState, actor: string | null, se
       sink.roll = { natural, bonus, total, dc, seen }
       if (seen) sink.read = real
     }
-    sink.stop = sink.read >= rules.sink_stop
+    sink.stop = sink.read >= (setup.sink_stop !== undefined ? Math.min(rules.sink_stop, setup.sink_stop) : rules.sink_stop)
     sink.notice = sink.read >= rules.sink_notice && !sink.stop
     if (sink.notice) plan.hostility += rules.sink_hostility
     if (sink.stop) plan.stop = '你的沉溺已經過了線，這裡的掃描器一律攔你，只有掉頭走得通。'

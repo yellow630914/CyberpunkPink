@@ -18,7 +18,7 @@
 // 對外：hostilityTier、favorTier、bribe／bribeBlock／bribePrice、scanView、hostilityView、favorView。
 
 import type { Condition, ContentEntry, Feature, Kernel } from '../../core'
-import { ContentError, isRecord } from '../../core'
+import { ContentError, districtMods, isRecord } from '../../core'
 import { installScan } from './scan'
 import { FAVOR_TIERS, HOSTILITY_TIERS, OWNER, RULE_KIND, favorTier, hostilityTier, ruleProblems, tierIndex } from './model'
 import { FLOOR_DEF, FLOOR_METER, registerFloor, timedFloorAt } from './floor'
@@ -75,12 +75,13 @@ export const securityFeature: Feature = {
     k.meters.define({
       kind: 'hostility', owner: OWNER, name: '敵對值', min: 0, max: 100, start: 0, keyed: 'faction', cap: { down: 10, up: 10 }, floor: FLOOR_METER,
       floorOf: (state, key) => timedFloorAt(state, key),
-      // 區的倍率（FACTIONS 6.2 節；DISTRICTS 第 2 節）：只算往上加的；照勢力寫，或用 * 寫全部。沒寫就是 1
+      // 區的倍率（FACTIONS 6.2 節；DISTRICTS 第 2 節）：只算往上加的；照勢力寫，或用 * 寫全部。沒寫就是 1。
+      // 再乘主角所在的地方的區域狀態的 hostility_mult（臨檢、戒嚴等；DOWNTIME 6.2 節；dev/adr/0025）。
       adjust(state, key, delta) {
-        if (delta <= 0 || !state.location.district) return delta
-        const mult = k.content.get<ContentEntry & { hostility_mult?: unknown }>('district', state.location.district)?.hostility_mult
-        if (!isRecord(mult)) return delta
-        return delta * (num(mult[key]) ?? num(mult['*']) ?? 1)
+        if (delta <= 0) return delta
+        const mult = state.location.district ? k.content.get<ContentEntry & { hostility_mult?: unknown }>('district', state.location.district)?.hostility_mult : undefined
+        const byDistrict = isRecord(mult) ? (num(mult[key]) ?? num(mult['*']) ?? 1) : 1
+        return delta * byDistrict * districtMods(k, state).hostility_mult
       },
     })
     k.meters.define({ kind: 'favor', owner: OWNER, name: '好感', min: 0, max: 100, start: 10, keyed: 'faction', cap: { down: 5, up: 5 } })

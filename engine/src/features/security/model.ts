@@ -208,6 +208,8 @@ export interface ScanSetup {
   need_class?: IdentityClass
   /** 這個點讀這個人的哪幾樣（義體、沉溺、契約）；沒寫就照規則表 readers 查那個點的勢力，再沒有就只讀義體（M4-security-m4） */
   reads?: PersonRead[]
+  /** 這個點的沉溺門檻（鎮溺隊清查；DOWNTIME 6.2 節）：讀到的沉溺到它就攔；比規則表的 sink_stop 低時用它 */
+  sink_stop?: number
 }
 
 /** 讀 setup：格式不對回傳一句話（給玩家看的完整句子）。faction 要在內容裡查得到。 */
@@ -219,8 +221,10 @@ export function readScanSetup(k: Pick<Kernel, 'content'>, raw: unknown): ScanSet
   if (raw.faction !== undefined && (typeof raw.faction !== 'string' || !k.content.has('faction', raw.faction))) return `掃橋的點寫的勢力 ${String(raw.faction)} 查不到。`
   if (raw.need_class !== undefined && !isIdentityClass(raw.need_class)) return `need_class 只能是 ${IDENTITY_CLASSES.join('、')}。`
   if (raw.reads !== undefined && !(Array.isArray(raw.reads) && raw.reads.every(isPersonRead))) return `reads 只能寫 ${PERSON_READS.join('、')} 的陣列。`
+  if (raw.sink_stop !== undefined && (typeof raw.sink_stop !== 'number' || !Number.isInteger(raw.sink_stop) || raw.sink_stop < 0 || raw.sink_stop > 100)) return 'sink_stop 要是 0～100 的整數。'
   return {
     point: raw.point, name: raw.name, strength: raw.strength,
+    ...(raw.sink_stop !== undefined ? { sink_stop: raw.sink_stop as number } : {}),
     ...(raw.reads !== undefined ? { reads: [...new Set(raw.reads as PersonRead[])] } : {}),
     ...(raw.faction !== undefined ? { faction: raw.faction as string } : {}),
     ...(raw.need_class !== undefined ? { need_class: raw.need_class as IdentityClass } : {}),

@@ -5,7 +5,7 @@
 // 目標用固定亂數抽：（存檔種子、宿主的種類與 id）導出的一顆，不看游標，所以預覽與開播抽到的一樣、同一場永遠同一組。
 
 import type { ContentEntry, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, areaGrade, clone, deriveRng, isRecord, meterOf } from '../../core'
+import { ActionBlocked, areaGrade, clone, deriveRng, districtMods, isRecord, meterOf } from '../../core'
 import type { CameraChoice } from './camera'
 import { cameraPlan } from './camera'
 import type { GoalRow, HostKind, House, LiveRules, Session, TemplateEntry } from './model'
@@ -220,6 +220,8 @@ export interface LivePreview {
   risk: string[]
   /** 館的參數（迷宮館、簾後館的一趟；一般的直播是 null）：觀看數的倍率、直播自己那一筆打賞的倍率、進不進頻道、館方抽打賞的比例 */
   house: { id: string; viewers_mult: number; tips_mult: number; to_channel: boolean; cut: number } | null
+  /** 主角所在的地方的區域狀態的觀眾倍率（live_audience 合起來；沒有是 1）：開播時定在這一場、之後不改 */
+  district_mult: number
   /** 隊上現在有的鏡頭（義體、攝影臂、無人機；沒裝 media 是空的）與選用的那一個（開播時選；沒選用預設）：視角就是這場直播的視角 */
   cameras: CameraChoice[]
   camera: CameraChoice | null
@@ -286,7 +288,7 @@ function plan(k: Kernel, state: GameState, camera?: string): Plan {
     ok: blocks.length === 0, blocks, host, template: tpl ? { id: tpl.id, name: tpl.name, scope: tpl.scope } : null,
     goals: drawn.goals.map((g) => ({ id: g.id, text: g.text, heat: g.heat, tip: g.tip })), drop: drawn.drop, start_heat: heat, grade, consent, secret,
     risk: tpl ? riskLines(tpl, secret) : [],
-    house: house ? { id: house.id, viewers_mult: house.viewers_mult, tips_mult: house.tips_mult, to_channel: house.to_channel, cut: house.cut } : null, cameras: cam.list, camera: cam.chosen, first_person: cam.first_person,
+    house: house ? { id: house.id, viewers_mult: house.viewers_mult, tips_mult: house.tips_mult, to_channel: house.to_channel, cut: house.cut } : null, district_mult: Number(districtMods(k, state).live_audience.toFixed(6)), cameras: cam.list, camera: cam.chosen, first_person: cam.first_person,
   }
   return { preview, tpl, rows: drawn.goals, rules, house }
 }
@@ -312,7 +314,7 @@ export function goLive(k: Kernel, state: GameState, input: GoInput = {}): Report
   const session: Session = {
     id: `lv${readLive(state).seq + 1}`, mode: 'activity', template: tpl.id, host: { kind: host.kind, id: host.id }, by: state.pc, where: clone(state.location),
     heat: preview.start_heat, goals, highlights: [], counts: {}, from: {}, tips: preview.start_heat * rules.heat_tips,
-    ...(preview.secret ? { secret: true as const } : {}), ...(house ? { house } : {}), ...(faction ? { faction } : {}), grade: preview.grade, ...(preview.camera ? { camera: { ...preview.camera } } : {}),
+    ...(preview.secret ? { secret: true as const } : {}), ...(house ? { house } : {}), ...(preview.district_mult !== 1 ? { district_mult: preview.district_mult } : {}), ...(faction ? { faction } : {}), grade: preview.grade, ...(preview.camera ? { camera: { ...preview.camera } } : {}),
   }
   const net = host.kind === 'netrun' || (host.kind === 'scene' && sceneStart(state).net)
   const text = `你開了${tpl.name}${host.kind === 'scene' || host.kind === 'netrun' ? '' : `（${HOST_NAME[host.kind]}）`}：${goals.length > 0 ? `這一場有 ${goals.length} 個直播目標。` : '這一場沒有直播目標。'}${preview.secret ? '對象不知道你在播。' : ''}`

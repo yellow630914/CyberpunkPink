@@ -372,6 +372,8 @@ export interface Session {
   secret?: true
   /** 館的參數；沒有就是一般的直播 */
   house?: House
+  /** 開播那一刻定下來的區域狀態的觀眾倍率（DOWNTIME 6.2 節；dev/adr/0025）；沒寫是 1。之後換區、狀態結束都不改這一場（和館的倍率一樣） */
+  district_mult?: number
   faction?: string
   grade?: number
   /** 選用的鏡頭（沒裝 media 就沒有） */
@@ -471,6 +473,7 @@ function readSession(v: unknown): Session | null {
     highlights: (Array.isArray(v.highlights) ? v.highlights : []).flatMap((h): Highlight[] => (isRecord(h) && isText(h.event) && isSafeInt(h.heat) ? [{ event: h.event, heat: h.heat, report: typeof h.report === 'string' ? h.report : '' }] : [])),
     counts: numRecord(v.counts), from: numRecord(v.from), tips: nat(v.tips),
     ...(v.secret === true ? { secret: true as const } : {}), ...(house ? { house } : {}),
+    ...(finite(v.district_mult) && v.district_mult > 0 ? { district_mult: v.district_mult } : {}),
     ...(isText(v.faction) ? { faction: v.faction } : {}), ...(isSafeInt(v.grade) && v.grade >= 1 ? { grade: v.grade } : {}),
     ...readCamera(v.camera),
     ...readSlotFields(v),
@@ -568,10 +571,13 @@ export function viewersFrom(rules: LiveRules, subs: number, heat: number, viewsM
   return { base, mult, viewers: Math.floor(base * mult * viewsMult + 1e-9), tier }
 }
 
+/** 這一場觀看數的倍率：館的 viewers_mult 乘開播時定下來的區域狀態的 district_mult（都沒有是 1）。 */
+export const viewsMultOf = (s: Pick<Session, 'house' | 'district_mult'> | null | undefined): number => (s?.house?.viewers_mult ?? 1) * (s?.district_mult ?? 1)
+
 /** 現在的觀看數：訂閱讀量表 subs（沒有人定義是 0）；heat 沒給用這一場的熱度（沒在直播是 0）。 */
 export function viewersOf(k: Pick<Kernel, 'content' | 'meters'>, state: GameState, heat?: number): Viewers {
   const s = liveSession(state)
-  return viewersFrom(liveRules(k), meterOf(k, state, 'subs'), heat ?? s?.heat ?? 0, s?.house?.viewers_mult ?? 1)
+  return viewersFrom(liveRules(k), meterOf(k, state, 'subs'), heat ?? s?.heat ?? 0, viewsMultOf(s))
 }
 
 /** 熱度換成訂閱：熱度 × heat_subs ＋ 觀看數 ÷ views_div（捨去）。 */

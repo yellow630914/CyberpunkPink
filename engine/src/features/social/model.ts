@@ -10,7 +10,7 @@
 //   social.week { reset }     清掉這一週的計數
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { clamp, isRecord, isSafeInt, meterOf } from '../../core'
+import { clamp, districtMods, isRecord, isSafeInt, meterOf } from '../../core'
 
 export const OWNER = 'social'
 export const EXT = 'social'
@@ -394,13 +394,13 @@ export interface Numbers {
   gained: number
 }
 
-/** 觸及 = max(追蹤 × 20%, 30) ×（1 ＋ 0.15 × E）× 名聲指數 × 頻道指數；愛心、留言、新追蹤照比例；都四捨五入成整數（後一項照前一項已經四捨五入的數字算）。 */
+/** 觸及 = max(追蹤 × 20%, 30) ×（1 ＋ 0.15 × E）× 名聲指數 × 頻道指數 × 主角所在的地方的區域狀態的 reach_mult（降流 ×0.5 等；DOWNTIME 6.2 節；沒有是 1）；愛心、留言、新追蹤照比例；都四捨五入成整數（後一項照前一項已經四捨五入的數字算）。 */
 export function numbersOf(k: Kernel, state: GameState, rules: SocialRules, m: Source): Numbers {
   const e = engagement(rules, m)
   const fame = fameIndex(k, state, rules)
   const channel = channelIndex(k, state, rules)
   const followers = meterOf(k, state, FOLLOWERS)
-  const reach = Math.round(Math.max((followers * rules.reach.pct) / 100, rules.reach.min) * (1 + rules.reach.e_mult * e.value) * fame.value * channel.value)
+  const reach = Math.round(Math.max((followers * rules.reach.pct) / 100, rules.reach.min) * (1 + rules.reach.e_mult * e.value) * fame.value * channel.value * districtMods(k, state).reach_mult)
   const likes = Math.round((reach * rules.likes_pct) / 100)
   const comments = Math.round((likes * rules.comments_pct) / 100)
   const gained = Math.round((likes * rules.gain_pct) / 100)

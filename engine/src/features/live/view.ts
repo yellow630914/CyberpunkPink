@@ -3,7 +3,7 @@
 
 import type { Kernel } from '../../core'
 import type { GoalCheck, Highlight, HostKind, Mode, Settled, ViewerTier } from './model'
-import { EVENT_NAME, HOST_NAME, VIEWER_TIER_NAME, capOnly, goalMet, liveRules, readLive, subsOfHeat, templateById, viewersFrom } from './model'
+import { EVENT_NAME, HOST_NAME, VIEWER_TIER_NAME, capOnly, goalMet, liveRules, readLive, subsOfHeat, templateById, viewersFrom, viewsMultOf } from './model'
 import { riskLines } from './open'
 import { isAdultSession } from './camera'
 import type { SessionCamera } from './model'
@@ -79,14 +79,14 @@ export function liveView(k: Kernel, state: GameState): LiveView {
   const rules = liveRules(k)
   const tpl = templateById(k, s.template)
   const subsNow = meterOf(k, state, 'subs')
-  const v = viewersFrom(rules, subsNow, s.heat, s.house?.viewers_mult ?? 1)
+  const v = viewersFrom(rules, subsNow, s.heat, viewsMultOf(s))
   const goals = s.goals.map((g): LiveGoalView => {
     const met = goalMet(g.check, s.counts)
     return { id: g.id, text: g.text, heat: g.heat, tip: g.tip, met, settled: capOnly(g.check) ? false : met, check: { ...g.check } }
   })
   const done = goals.filter((g) => g.met && !capOnly(g.check))
   const heat = s.heat + done.reduce((n, g) => n + g.heat, 0)
-  const pv = viewersFrom(rules, subsNow, heat, s.house?.viewers_mult ?? 1)
+  const pv = viewersFrom(rules, subsNow, heat, viewsMultOf(s))
   const toChannel = s.house?.to_channel !== false
   return {
     on: true,

@@ -2,7 +2,7 @@
 // 規格：EVENTS 第 1 節、2.1、2.2 節（欄位與條件）、第 3 節（導演）、第 6 節（內容篩選）、第 7 節（設定的樣子）；dev/adr/0016 第四、六節。
 
 import type { ConditionCtx, ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { clone, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
+import { clone, districtEventMult, isRecord, isSafeInt, tagsAllowed, toMinutes } from '../../core'
 import { SEAM_KINDS, dropIdleSeams, seamProblems } from './seams'
 import type { Condition } from '../../core'
 
@@ -463,11 +463,15 @@ export function categoryFactor(k: Pick<Kernel, 'content'>, state: GameState, cat
   return rules.category_penalty ** recent.filter((c) => c === category).length
 }
 
-/** 一件候選事件現在的權重 ＝ weight ×（成立的 weight_mods 的倍率）× 類型平衡。敵對值、豔名這類共通的修正寫在資料的 weight_mods 裡。 */
+/**
+ * 一件候選事件現在的權重 ＝ weight ×（成立的 weight_mods 的倍率）× 類型平衡 × 區域狀態的事件倍率。敵對值、豔名這類共通的修正寫在資料的 weight_mods 裡。
+ * 區域狀態（火拼、扒手、祭典……的 events；EVENTS 3.7 節；dev/adr/0025）照主角所在的區與街區算：事件發生在主角身邊；沒有狀態是 1。
+ */
 export function eventWeight(k: Kernel, state: GameState, e: EventEntry): number {
   let w = e.weight ?? 1
   for (const m of e.weight_mods ?? []) if (k.conditions.test(m.if, condCtx(k, state))) w *= m.mult
-  return w * categoryFactor(k, state, e.category)
+  const mult = districtEventMult(k, state, { id: e.id, scope: e.scope, ...(e.category ? { category: e.category } : {}), ...(e.tags ? { tags: e.tags } : {}) })
+  return w * categoryFactor(k, state, e.category) * mult
 }
 
 // ---- 載入之後的整體檢查 ----

@@ -19,7 +19,7 @@
 //   掛鉤  report.before：報告裡新增主角而沒有 bridge 這一欄，補預設值；save.loaded：讀進來的主角沒有 bridge 這一欄也補（有欄位而是 null 的是沒有橋，不動）
 
 import type { Change, Condition, Effect, Feature, Kernel } from '../../core'
-import { ContentError, clone, contentAllowed, isRecord, isSafeInt, meterOf } from '../../core'
+import { ContentError, clone, contentAllowed, districtMods, isRecord, isSafeInt, meterOf } from '../../core'
 import { answerCreation, originProblems } from './creation'
 import type { Axis, BridgeParam, TagEntry, TagState } from './model'
 import {
@@ -48,7 +48,10 @@ export const lewdFeature: Feature = {
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
 
     // ---- 豔名（LEWD_SYSTEM 第 5 節）：照區、0～100、AI 一件事最多 ±5 ----
-    k.meters.define({ kind: 'fame', owner: OWNER, name: '豔名', min: 0, max: 100, start: 0, keyed: 'district', cap: { down: 5, up: 5 } })
+    k.meters.define({ kind: 'fame', owner: OWNER, name: '豔名', min: 0, max: 100, start: 0, keyed: 'district', cap: { down: 5, up: 5 },
+      // 區域狀態的 fame_mult（祭典等；DOWNTIME 6.2 節）：只算往上加的；量表的鍵就是區，所以看那一區的狀態（不是主角所在的區）
+      adjust: (state, key, delta) => (delta > 0 ? delta * districtMods(k, state, { district: key }).fame_mult : delta),
+    })
 
     // ---- 衍生數值 ----
     for (const p of BRIDGE_PARAMS) {
