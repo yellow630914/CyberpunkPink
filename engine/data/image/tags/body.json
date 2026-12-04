@@ -1,4 +1,5 @@
 {
+  "look.gender": { "values": { "female": "1girl, female", "male": "1boy, male", "neutral": "androgynous" } },
   "look.body.bust_size": { "values": { "平": "flat chest", "小": "small breasts", "中": "medium breasts", "大": "large breasts", "巨": "huge breasts", "爆": "gigantic breasts" } },
   "look.body.bust_shape": { "values": { "圓": "round breasts", "水滴": "teardrop breasts", "錐": "conical breasts", "外擴": "wide-set breasts", "扁": "flat-shaped breasts", "挺": "perky breasts", "微垂": "slightly sagging breasts" } },
   "look.body.waist_size": { "values": { "極細": "very slim waist", "細": "slim waist", "勻稱": "average waist", "粗": "thick waist", "厚實": "sturdy waist" } },

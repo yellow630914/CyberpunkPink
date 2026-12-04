@@ -139,10 +139,33 @@ describe('M7-image-data：標籤對照', () => {
     expect(tagsOf(facts, { adult: false })).toEqual([])
   })
 
-  it('義體：每個部位都有一條規則；腦、橋、私密義體不出標籤', () => {
+  it('義體：每個部位都有一條規則；腦、橋不出標籤', () => {
     for (const part of PART_IDS) expect(tagRuleFor(CLEAN, `cyberware.${part}.1`), part).toBeDefined()
-    for (const part of ['bridge', 'brain', 'intimate']) expect(tagsOf([{ key: `cyberware.${part}.1`, value: '部位・某件' }])).toEqual([])
+    for (const part of ['bridge', 'brain']) expect(tagsOf([{ key: `cyberware.${part}.1`, value: '部位・某件' }])).toEqual([])
     expect(tagsOf([{ key: 'cyberware.arm_l.1', value: '左臂・某件' }])).toHaveLength(1)
+  })
+
+  it('look.gender 三個值都有標籤，一般路由也送；獸化的 key 照 README 的格式（cyberware.beast.<部位>.<第幾件>）', () => {
+    for (const v of ['female', 'male', 'neutral']) {
+      expect(tagRuleFor(CLEAN, 'look.gender')?.values?.[v], v).toBeTruthy()
+      expect(tagsOf([{ key: 'look.gender', value: v }], { adult: false }), v).toHaveLength(1)
+    }
+    // 人數標籤只由 look.gender 帶：女性、男性的 sex 標籤不再帶 1girl、1boy（同一張圖不重複）
+    for (const v of ['女性', '男性']) expect(tagRuleFor(CLEAN, SEX_FACT_KEY)?.values?.[v]).not.toMatch(/1girl|1boy/)
+    for (const part of PART_IDS) {
+      expect(tagRuleFor(CLEAN, `cyberware.beast.${part}.1`), part).toBeDefined()
+      expect(tagRuleFor(CLEAN, `cyberware.beast.${part}.2`)).toBe(tagRuleFor(CLEAN, `cyberware.beast.${part}.1`))
+    }
+    for (const part of ['bridge', 'brain']) expect(tagsOf([{ key: `cyberware.beast.${part}.1`, value: '部位・某件' }])).toEqual([])
+    expect(tagsOf([{ key: 'cyberware.beast.ear_throat.1', value: '耳與喉・獸耳' }])).toHaveLength(1)
+  })
+
+  it('私密義體（一般與獸化）：成人路由才出標籤', () => {
+    const f = (key: string): ImageSubjectFact => ({ key, value: '私密・某件', adult: true })
+    for (const key of ['cyberware.intimate.1', 'cyberware.beast.intimate.1']) {
+      expect(tagsOf([f(key)], { adult: true }), key).toHaveLength(1)
+      expect(tagsOf([f(key)], { adult: false }), key).toEqual([])
+    }
   })
 
   it('穿著、飾品、化身各有一條規則，出得了標籤', () => {
