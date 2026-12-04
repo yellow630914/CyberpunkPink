@@ -198,7 +198,10 @@
           "type": "integer",
           "minimum": 0,
           "x-cpp": {
-            "label": "RAM"
+            "label": "RAM",
+            "onlyWhen": {
+              "ram_all_min": "absent"
+            }
           }
         },
         "admin": {
@@ -214,7 +217,10 @@
           "minimum": 1,
           "x-cpp": {
             "label": "花掉全部 RAM（至少）",
-            "help": "和 ram 只能寫一個。"
+            "help": "和 ram 只能寫一個。",
+            "onlyWhen": {
+              "ram": "absent"
+            }
           }
         },
         "cash": {
@@ -720,13 +726,19 @@
               "amount": {
                 "type": "number",
                 "x-cpp": {
-                  "label": "加減"
+                  "label": "加減",
+                  "requiredWhen": {
+                    "per_tier": "absent"
+                  }
                 }
               },
               "per_tier": {
                 "type": "number",
                 "x-cpp": {
-                  "label": "每階加減"
+                  "label": "每階加減",
+                  "requiredWhen": {
+                    "amount": "absent"
+                  }
                 }
               },
               "min": {
@@ -743,15 +755,15 @@
               }
             },
             "x-cpp": {
-              "label": "一項"
+              "label": "一項",
+              "help": "amount 或 per_tier 至少寫一個。"
             },
             "required": [
               "stat"
             ]
           },
           "x-cpp": {
-            "label": "衍生數值",
-            "help": "amount 或 per_tier 至少寫一個。"
+            "label": "衍生數值"
           }
         }
       },
@@ -1217,13 +1229,19 @@
           "amount": {
             "type": "number",
             "x-cpp": {
-              "label": "加減"
+              "label": "加減",
+              "requiredWhen": {
+                "per_tier": "absent"
+              }
             }
           },
           "per_tier": {
             "type": "number",
             "x-cpp": {
-              "label": "每階加減"
+              "label": "每階加減",
+              "requiredWhen": {
+                "amount": "absent"
+              }
             }
           },
           "min": {
@@ -1243,12 +1261,12 @@
           "stat"
         ],
         "x-cpp": {
-          "label": "一項"
+          "label": "一項",
+          "help": "每筆 amount 或 per_tier 至少寫一個。"
         }
       },
       "x-cpp": {
         "label": "裝著時的衍生數值",
-        "help": "每筆 amount 或 per_tier 至少寫一個。",
         "widget": "json"
       }
     }
@@ -1326,6 +1344,14 @@
           "per_tier": 1,
           "min": 0,
           "max": 10
+        },
+        {
+          "stat": "max_hp",
+          "amount": 1
+        },
+        {
+          "stat": "max_hp",
+          "per_tier": 1
         }
       ]
     },
@@ -1829,6 +1855,10 @@
             "tags": [
               "social"
             ],
+            "skill": "negotiate",
+            "value": 1
+          },
+          {
             "skill": "negotiate",
             "value": 1
           }
@@ -2361,6 +2391,14 @@
             "per_tier": 1,
             "min": 0,
             "max": 10
+          },
+          {
+            "stat": "max_hp",
+            "amount": 1
+          },
+          {
+            "stat": "max_hp",
+            "per_tier": 1
           }
         ]
       },
@@ -2793,7 +2831,14 @@
             "type": "number",
             "x-cpp": {
               "label": "改成",
-              "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。"
+              "help": "只有 crit_margin、action_ap 用，和 value 只能寫一個。",
+              "onlyWhen": {
+                "kind": [
+                  "crit_margin",
+                  "action_ap"
+                ],
+                "value": "absent"
+              }
             }
           },
           "tags": {
@@ -2903,14 +2948,20 @@
             "pattern": "\\S"
           },
           "x-cpp": {
-            "label": "標籤"
+            "label": "標籤",
+            "requiredWhen": {
+              "skill": "absent"
+            }
           }
         },
         "skill": {
           "type": "string",
           "x-cpp": {
             "label": "基本功",
-            "help": "基本功的 id；tags 與 skill 至少寫一個。"
+            "help": "基本功的 id；tags 與 skill 至少寫一個。",
+            "requiredWhen": {
+              "tags": "absent"
+            }
           }
         },
         "value": {
@@ -2994,7 +3045,10 @@
           "type": "integer",
           "minimum": 0,
           "x-cpp": {
-            "label": "RAM"
+            "label": "RAM",
+            "onlyWhen": {
+              "ram_all_min": "absent"
+            }
           }
         },
         "admin": {
@@ -3010,7 +3064,10 @@
           "minimum": 1,
           "x-cpp": {
             "label": "花掉全部 RAM（至少）",
-            "help": "和 ram 只能寫一個。"
+            "help": "和 ram 只能寫一個。",
+            "onlyWhen": {
+              "ram": "absent"
+            }
           }
         },
         "cash": {

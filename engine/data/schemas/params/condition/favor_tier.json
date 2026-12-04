@@ -20,7 +20,10 @@
       ],
       "x-cpp": {
         "label": "最低段",
-        "help": "段的 id（stranger、known、friendly、trusted、kin）或第幾段（0～4）。"
+        "help": "段的 id（stranger、known、friendly、trusted、kin）或第幾段（0～4）。",
+        "requiredWhen": {
+          "max": "absent"
+        }
       }
     },
     "max": {
@@ -30,7 +33,10 @@
       ],
       "x-cpp": {
         "label": "最高段",
-        "help": "段的 id 或第幾段（0～4）。"
+        "help": "段的 id 或第幾段（0～4）。",
+        "requiredWhen": {
+          "min": "absent"
+        }
       }
     }
   },

@@ -37,7 +37,10 @@
       "minLength": 1,
       "x-cpp": {
         "label": "狀態",
-        "help": "狀態 id。"
+        "help": "狀態 id。",
+        "requiredWhen": {
+          "kinds": "absent"
+        }
       }
     },
     "kinds": {
@@ -54,7 +57,10 @@
       },
       "x-cpp": {
         "label": "種類",
-        "help": "要移除的狀態種類。"
+        "help": "要移除的狀態種類。",
+        "requiredWhen": {
+          "status": "absent"
+        }
       }
     },
     "count": {

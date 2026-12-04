@@ -60,19 +60,31 @@
         "default": {
           "$ref": "#/$defs/version",
           "x-cpp": {
-            "label": "預設版本"
+            "label": "預設版本",
+            "requiredWhen": {
+              "masc": "absent",
+              "yuri": "absent"
+            }
           }
         },
         "masc": {
           "$ref": "#/$defs/version",
           "x-cpp": {
-            "label": "masc 版本"
+            "label": "masc 版本",
+            "requiredWhen": {
+              "default": "absent",
+              "yuri": "absent"
+            }
           }
         },
         "yuri": {
           "$ref": "#/$defs/version",
           "x-cpp": {
-            "label": "yuri 版本"
+            "label": "yuri 版本",
+            "requiredWhen": {
+              "default": "absent",
+              "masc": "absent"
+            }
           }
         }
       },
@@ -230,7 +242,10 @@
               "pattern": "\\S",
               "x-cpp": {
                 "label": "認識的人",
-                "help": "主角對這位 NPC 的親密度 20 以上，或在名冊上，才看得到。"
+                "help": "主角對這位 NPC 的親密度 20 以上，或在名冊上，才看得到。",
+                "requiredWhen": {
+                  "district": "absent"
+                }
               }
             },
             "district": {
@@ -239,7 +254,10 @@
               "x-cpp": {
                 "label": "所在的區",
                 "help": "限定這一區的人看得到。",
-                "ref": "district"
+                "ref": "district",
+                "requiredWhen": {
+                  "knows": "absent"
+                }
               }
             }
           },
@@ -338,7 +356,7 @@
           "additionalProperties": false,
           "x-cpp": {
             "label": "到哪一個時段",
-            "help": "二選一：結算那一天往後數幾天的哪個時段。深夜跨午夜，算前一天的最後一段。",
+            "help": "指定時段（寫了 after_hours 就不寫這個）：結算那一天往後數幾天的哪個時段。深夜跨午夜，算前一天的最後一段。",
             "requiredWhen": {
               "after_hours": "absent"
             },
@@ -1116,6 +1134,32 @@
                       "tags": [
                         "intimate_body"
                       ]
+                    },
+                    {
+                      "who": "$a",
+                      "as": "party",
+                      "text": "今晚的酒，比我想的好喝。",
+                      "delay_hours": 3,
+                      "audience": {
+                        "knows": "npc_lian"
+                      },
+                      "adult": false,
+                      "tags": [
+                        "intimate_body"
+                      ]
+                    },
+                    {
+                      "who": "$a",
+                      "as": "party",
+                      "text": "今晚的酒，比我想的好喝。",
+                      "delay_hours": 3,
+                      "audience": {
+                        "district": "hive"
+                      },
+                      "adult": false,
+                      "tags": [
+                        "intimate_body"
+                      ]
                     }
                   ],
                   "later": [
@@ -1329,6 +1373,32 @@
           "trigger": "with"
         }
       ]
+    },
+    {
+      "id": "df_demo_masc",
+      "name": "最小的戰敗（只有 masc 版本）",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "masc": {
+          "text": "你們全倒下了。",
+          "effects": []
+        }
+      }
+    },
+    {
+      "id": "df_demo_yuri",
+      "name": "最小的戰敗（只有 yuri 版本）",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "yuri": {
+          "text": "你們全倒下了。",
+          "effects": []
+        }
+      }
     }
   ]
 }

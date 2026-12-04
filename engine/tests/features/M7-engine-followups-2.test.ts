@@ -167,7 +167,7 @@ const arenaPack = (patch: (c: Record<string, Rec[]>) => void = () => {}): Conten
       id: 'b_ring', district: 'd_well', name: '井', kind: 'block', map: 'm_street', exits: {},
       facilities: { F1: { type: 'fac_ring', name: '井' }, F2: { type: 'fac_shop', name: '攤子' }, F3: { type: 'fac_small', name: '小擂台' } },
     }],
-    arena_foe: FOES.map((foe, i) => ({ id: `af_${foe}`, foe, ...(i === 0 ? { name: '井底的老將', text: '沒有人看過她先過載。', grades: [3] } : {}), ...(i === 6 ? { venues: ['fac_small'] } : {}) })),
+    arena_foe: FOES.map((foe, i) => ({ id: `af_${foe}`, foe, name: `常客${i}`, ...(i === 0 ? { name: '井底的老將', text: '沒有人看過她先過載。', grades: [3] } : {}), ...(i === 6 ? { venues: ['fac_small'] } : {}) })),
   }
   patch(c)
   return { id: 'fu2_arena', content: c as unknown as ContentPack['content'] }
@@ -235,10 +235,10 @@ describe('第 2 項 擂台今天的對手（arena_foe、arena_rule.daily、arena
     expect(given.rows[0]!.today).toBeNull()
   })
   it('格式：foe 必填、grades 1～5、weight 大於 0、venues 要是有 arena 欄位的設施種類；daily 1～20', () => {
-    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: '' }] } })).toThrow(/foe/)
-    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', grades: [6] }] } })).toThrow(/grades/)
-    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', weight: 0 }] } })).toThrow(/weight/)
-    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', venues: ['fac_shop'] }] } })).toThrow(/venues/)
+    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: '', name: '壞例子' }] } })).toThrow(/foe/)
+    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', name: '壞例子', grades: [6] }] } })).toThrow(/grades/)
+    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', name: '壞例子', weight: 0 }] } })).toThrow(/weight/)
+    expect(() => makeArena({ patch: (c) => { c.arena_foe = [{ id: 'af_bad', foe: 'r1', name: '壞例子', venues: ['fac_shop'] }] } })).toThrow(/venues/)
     expect(() => makeArena({ patch: (c) => { c.arena_rule = [{ id: 'default', daily: 0 }] } })).toThrow(/daily/)
   })
 })

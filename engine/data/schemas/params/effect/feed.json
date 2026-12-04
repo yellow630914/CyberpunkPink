@@ -51,14 +51,20 @@
         "knows": {
           "type": "string",
           "x-cpp": {
-            "label": "認識的人"
+            "label": "認識的人",
+            "requiredWhen": {
+              "district": "absent"
+            }
           }
         },
         "district": {
           "type": "string",
           "x-cpp": {
             "label": "區",
-            "ref": "district"
+            "ref": "district",
+            "requiredWhen": {
+              "knows": "absent"
+            }
           }
         }
       },

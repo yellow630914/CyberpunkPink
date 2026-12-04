@@ -19,7 +19,10 @@
       "maximum": 3,
       "x-cpp": {
         "label": "最低階段",
-        "help": "1～3。"
+        "help": "1～3。",
+        "requiredWhen": {
+          "max": "absent"
+        }
       }
     },
     "max": {
@@ -28,7 +31,10 @@
       "maximum": 3,
       "x-cpp": {
         "label": "最高階段",
-        "help": "1～3。"
+        "help": "1～3。",
+        "requiredWhen": {
+          "min": "absent"
+        }
       }
     }
   },

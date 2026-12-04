@@ -57,21 +57,33 @@
       },
       "x-cpp": {
         "label": "等於",
-        "help": "選項的名字，或名字的陣列（其中一個就算）；選項見各欄的選項表。"
+        "help": "選項的名字，或名字的陣列（其中一個就算）；選項見各欄的選項表。",
+        "requiredWhen": {
+          "min": "absent",
+          "max": "absent"
+        }
       }
     },
     "min": {
       "type": "string",
       "x-cpp": {
         "label": "至少",
-        "help": "有級數的欄位的選項名字。"
+        "help": "有級數的欄位的選項名字。",
+        "requiredWhen": {
+          "eq": "absent",
+          "max": "absent"
+        }
       }
     },
     "max": {
       "type": "string",
       "x-cpp": {
         "label": "至多",
-        "help": "有級數的欄位的選項名字。"
+        "help": "有級數的欄位的選項名字。",
+        "requiredWhen": {
+          "eq": "absent",
+          "min": "absent"
+        }
       }
     },
     "who": {

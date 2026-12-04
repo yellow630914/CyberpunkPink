@@ -5,7 +5,7 @@
 - 規格出處：dev/adr/0026 第五節（夾值的做法）、6.4 節最後一條（願意上鏡）、第七節（閒話）；MEDIA 13.2 節；NPC_SYSTEM 7.3 節；EVENTS 2.2、2.4 節；PROMPTS 2.9 節；DATA 第 8 節（npc 的 `stream_ok`）；不變式 1532～1539。
 - 相依：
   - 程式那一半（`engine/src/core/**`）沒有相依，可以馬上做。
-  - 資料那三個檔（參數表 `params/effect/buzz.json`、`params/condition/buzz.json` 與 `params/index.ts`）等 M7-data-params-2 提交之後再改：那張工單正在改 `params/index.ts`。
+  - 資料那四個檔（`npc.json` 的 `stream_ok`，參數表 `params/effect/buzz.json`、`params/condition/buzz.json` 與 `params/index.ts`）等 M7-data-params-2 提交之後再改：那張工單正在改 `engine/data/schemas/` 底下的每一張表與 `params/index.ts`。
   - 可以和 M7-post-media 平行：media 只用到 `willingOnCamera`，那張工單寫了核心還沒好時怎麼辦。
 - 可以改的路徑：
   - `engine/src/core/types/buzz.ts`（新檔，L0）、`engine/src/core/types/state.ts`（加 `buzz?: BuzzLog`）、`engine/src/core/types/index.ts`（匯出）

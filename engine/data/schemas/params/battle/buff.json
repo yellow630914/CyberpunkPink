@@ -214,7 +214,13 @@
             "type": "number",
             "x-cpp": {
               "label": "改成",
-              "help": "只有 crit_margin、action_ap 用；和 value 只能寫一個。"
+              "help": "只有 crit_margin、action_ap 用；和 value 只能寫一個。",
+              "onlyWhen": {
+                "kind": [
+                  "crit_margin"
+                ],
+                "value": "absent"
+              }
             }
           },
           "vs_source": {
@@ -239,7 +245,11 @@
       },
       "x-cpp": {
         "label": "修正",
-        "help": "每一筆 { kind, value, ... }。"
+        "help": "每一筆 { kind, value, ... }。",
+        "requiredWhen": {
+          "on_end": "absent",
+          "mask": "absent"
+        }
       }
     },
     "on_end": {
@@ -247,7 +257,11 @@
       "x-cpp": {
         "label": "結束時",
         "dialect": "battle",
-        "help": "效果的陣列。"
+        "help": "效果的陣列。",
+        "requiredWhen": {
+          "mods": "absent",
+          "mask": "absent"
+        }
       }
     },
     "mask": {
@@ -257,7 +271,11 @@
       ],
       "x-cpp": {
         "label": "面具",
-        "help": "true，或 { rounds }。"
+        "help": "true，或 { rounds }。",
+        "requiredWhen": {
+          "mods": "absent",
+          "on_end": "absent"
+        }
       }
     },
     "hull": {

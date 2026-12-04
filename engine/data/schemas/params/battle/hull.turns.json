@@ -36,7 +36,10 @@
       "type": "integer",
       "x-cpp": {
         "label": "加減",
-        "help": "整數。"
+        "help": "整數。",
+        "requiredWhen": {
+          "cap": "absent"
+        }
       }
     },
     "cap": {
@@ -44,7 +47,10 @@
       "minimum": 1,
       "x-cpp": {
         "label": "最多剩幾個",
-        "help": "1 以上。"
+        "help": "1 以上。",
+        "requiredWhen": {
+          "amount": "absent"
+        }
       }
     }
   },

@@ -313,13 +313,19 @@
               "amount": {
                 "type": "number",
                 "x-cpp": {
-                  "label": "加減"
+                  "label": "加減",
+                  "requiredWhen": {
+                    "per_tier": "absent"
+                  }
                 }
               },
               "per_tier": {
                 "type": "number",
                 "x-cpp": {
-                  "label": "每階"
+                  "label": "每階",
+                  "requiredWhen": {
+                    "amount": "absent"
+                  }
                 }
               },
               "min": {
@@ -339,12 +345,12 @@
               "stat"
             ],
             "x-cpp": {
-              "label": "一項"
+              "label": "一項",
+              "help": "每筆 amount 或 per_tier 至少寫一個。"
             }
           },
           "x-cpp": {
             "label": "衍生數值",
-            "help": "每筆 amount 或 per_tier 至少寫一個。",
             "widget": "json"
           }
         },
@@ -449,6 +455,14 @@
                 "per_tier": 1,
                 "min": 0,
                 "max": 10
+              },
+              {
+                "stat": "mech_hull_bonus",
+                "amount": 1
+              },
+              {
+                "stat": "mech_hull_bonus",
+                "per_tier": 1
               }
             ]
           },

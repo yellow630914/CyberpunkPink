@@ -19,6 +19,10 @@
           "worn": "穿著",
           "acc": "飾品",
           "carry": "攜帶"
+        },
+        "requiredWhen": {
+          "slot": "absent",
+          "uid": "absent"
         }
       }
     },
@@ -26,7 +30,11 @@
       "type": "string",
       "x-cpp": {
         "label": "格位",
-        "help": "那一組的格位 id；要是該組有的格位。"
+        "help": "那一組的格位 id；要是該組有的格位。",
+        "requiredWhen": {
+          "group": "absent",
+          "uid": "absent"
+        }
       }
     },
     "uid": {
@@ -34,7 +42,11 @@
       "minLength": 1,
       "x-cpp": {
         "label": "成品",
-        "help": "成品的 uid（飾品是物品的 id）。"
+        "help": "成品的 uid（飾品是物品的 id）。",
+        "requiredWhen": {
+          "group": "absent",
+          "slot": "absent"
+        }
       }
     }
   },

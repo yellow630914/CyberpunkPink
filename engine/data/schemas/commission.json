@@ -547,6 +547,11 @@
               "link": "absent",
               "scouted": "absent",
               "cash": "absent"
+            },
+            "requiredWhen": {
+              "link": "absent",
+              "scouted": "absent",
+              "cash": "absent"
             }
           }
         },
@@ -576,6 +581,11 @@
               "level": "absent",
               "scouted": "absent",
               "cash": "absent"
+            },
+            "requiredWhen": {
+              "basic": "absent",
+              "scouted": "absent",
+              "cash": "absent"
             }
           }
         },
@@ -590,6 +600,11 @@
               "level": "absent",
               "link": "absent",
               "cash": "absent"
+            },
+            "requiredWhen": {
+              "basic": "absent",
+              "link": "absent",
+              "cash": "absent"
             }
           }
         },
@@ -602,6 +617,11 @@
             "onlyWhen": {
               "basic": "absent",
               "level": "absent",
+              "link": "absent",
+              "scouted": "absent"
+            },
+            "requiredWhen": {
+              "basic": "absent",
               "link": "absent",
               "scouted": "absent"
             }

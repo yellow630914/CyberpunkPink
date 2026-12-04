@@ -38,7 +38,13 @@
         "string"
       ],
       "x-cpp": {
-        "label": "傷害骰"
+        "label": "傷害骰",
+        "requiredWhen": {
+          "save": "absent"
+        },
+        "onlyWhen": {
+          "save": "absent"
+        }
       }
     },
     "type": {
@@ -51,7 +57,10 @@
         "pleasure"
       ],
       "x-cpp": {
-        "label": "傷害類型"
+        "label": "傷害類型",
+        "onlyWhen": {
+          "save": "absent"
+        }
       }
     },
     "hit": {
@@ -60,7 +69,10 @@
         "string"
       ],
       "x-cpp": {
-        "label": "命中"
+        "label": "命中",
+        "onlyWhen": {
+          "save": "absent"
+        }
       }
     },
     "cover_mult": {
@@ -132,7 +144,15 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "豁免",
-        "help": "{ attr, skill?, dc, tags? }。"
+        "help": "{ attr, skill?, dc, tags? }。",
+        "requiredWhen": {
+          "dice": "absent"
+        },
+        "onlyWhen": {
+          "dice": "absent",
+          "type": "absent",
+          "hit": "absent"
+        }
       }
     },
     "cover": {

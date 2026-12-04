@@ -37,7 +37,7 @@
       "$ref": "cpp:text",
       "x-cpp": {
         "label": "名字",
-        "help": "選填：場上叫他的名字；沒寫用敵人或人物的名字。",
+        "help": "場上叫這位常客的名字（今天的對手名單與擂台對話框顯示它）。",
         "widget": "text",
         "order": 2
       }
@@ -106,12 +106,14 @@
   },
   "required": [
     "id",
-    "foe"
+    "foe",
+    "name"
   ],
   "examples": [
     {
       "id": "af_well_ringer",
-      "foe": "en_ring_regular"
+      "foe": "en_ring_regular",
+      "name": "敲鐘的常客"
     },
     {
       "id": "af_well_champion",

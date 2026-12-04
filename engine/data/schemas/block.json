@@ -95,7 +95,8 @@
       "x-cpp": {
         "label": "出口",
         "help": "{ 標記 id: { to, arrive } }：標記是版面上的 E；不能同時是設施。",
-        "widget": "json"
+        "widget": "json",
+        "lenient": "「不能同時是設施」是跨表的規則：出口標記不能同時是這一張地圖的設施，要看版面與設施表才知道，欄位表寫不出來，由 validate 擋。"
       }
     },
     "facilities": {

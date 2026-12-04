@@ -125,9 +125,9 @@
         "check": {
           "type": "object",
           "properties": {
-            "skills": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "基本功", "ref": "skill" } },
-            "tags": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "情境標籤" } },
-            "attrs": { "type": "array", "items": { "type": "string", "enum": ["body", "reflex", "tech", "intellect", "resolve", "charm"] }, "x-cpp": { "label": "屬性" } }
+            "skills": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "基本功", "ref": "skill", "requiredWhen": { "tags": "absent", "attrs": "absent" } } },
+            "tags": { "type": "array", "items": { "type": "string" }, "x-cpp": { "label": "情境標籤", "requiredWhen": { "skills": "absent", "attrs": "absent" } } },
+            "attrs": { "type": "array", "items": { "type": "string", "enum": ["body", "reflex", "tech", "intellect", "resolve", "charm"] }, "x-cpp": { "label": "屬性", "requiredWhen": { "skills": "absent", "tags": "absent" } } }
           },
           "additionalProperties": false,
           "x-cpp": { "label": "哪些檢定", "help": "skills、tags、attrs 至少寫一個、不能是空的；有一邊對上就算。" }

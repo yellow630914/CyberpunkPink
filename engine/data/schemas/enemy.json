@@ -1433,11 +1433,12 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "機體（墳場的殘骸）",
-        "help": "只有 kind 是 mech 的精英可以寫；和 mech 只能寫一個。開打就掛著不倒數的機體、沒有機師。",
+        "help": "只有 kind 是 mech 的精英可以寫；有 mech 就不寫 hull。開打就掛著不倒數的機體、沒有機師。",
         "onlyWhen": {
           "kind": [
             "mech"
-          ]
+          ],
+          "mech": "absent"
         },
         "order": 37
       }
@@ -1492,11 +1493,12 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "機師的機甲",
-        "help": "只有 kind 是 mech 才寫；和 hull 只能寫一個。機師穿上一具機甲，AI 在精英第 2 輪、首領第 1 輪啟動。",
+        "help": "只有 kind 是 mech 才寫；有 hull 就不寫 mech。機師穿上一具機甲，AI 在精英第 2 輪、首領第 1 輪啟動。",
         "onlyWhen": {
           "kind": [
             "mech"
-          ]
+          ],
+          "hull": "absent"
         },
         "order": 38
       }
@@ -1687,7 +1689,8 @@
         "label": "形象 A",
         "help": "碎片的雙形象之一（寫了就不能寫 forms）；form_a 與 form_b 要兩個都寫。",
         "onlyWhen": {
-          "fragment": "present"
+          "fragment": "present",
+          "forms": "absent"
         },
         "requiredWhen": {
           "form_b": "present"
@@ -1770,7 +1773,8 @@
         "label": "形象 B",
         "help": "碎片的雙形象之二（寫了就不能寫 forms）。",
         "onlyWhen": {
-          "fragment": "present"
+          "fragment": "present",
+          "forms": "absent"
         },
         "requiredWhen": {
           "form_a": "present"
@@ -1981,8 +1985,12 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "雙形象",
-        "help": "一場戰鬥開始時擲一次是 a 還是 b，整場固定；數字兩個形象完全相同，只換名稱、外觀與招牌行動的名字。碎片可以改寫 form_a 與 form_b（兩種寫法只能寫一種）。",
-        "order": 42
+        "help": "一場戰鬥開始時擲一次是 a 還是 b，整場固定；數字兩個形象完全相同，只換名稱、外觀與招牌行動的名字。碎片可以改寫 form_a 與 form_b（寫了 form_a、form_b 就不寫 forms）。",
+        "order": 42,
+        "onlyWhen": {
+          "form_a": "absent",
+          "form_b": "absent"
+        }
       }
     },
     "neutral": {

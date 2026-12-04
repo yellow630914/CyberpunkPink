@@ -187,7 +187,7 @@ export interface ArenaFoeEntry extends ContentEntry {
 export function foeProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (!isText(e.foe)) p.push('foe 要是敵人或角色的 id')
-  if (e.name !== undefined && !isText(e.name)) p.push('name 要是一段文字')
+  if (!isText(e.name)) p.push('name 要是一段文字（場上叫這位常客的名字）')
   if (e.text !== undefined && !isText(e.text)) p.push('text 要是一段文字')
   if (e.grades !== undefined && !(Array.isArray(e.grades) && e.grades.length > 0 && e.grades.every(isGrade))) p.push('grades 要是 1～5 的整數陣列（至少一個）')
   if (e.venues !== undefined && !(isTextList(e.venues) && e.venues.length > 0)) p.push('venues 要是設施種類 id 的陣列（至少一個）')

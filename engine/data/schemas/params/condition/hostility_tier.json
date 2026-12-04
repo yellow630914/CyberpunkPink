@@ -20,7 +20,10 @@
       ],
       "x-cpp": {
         "label": "最低段",
-        "help": "段的 id（unnoticed、recorded、trouble、pursuit、bounty、wanted）或第幾段（0～5）。"
+        "help": "段的 id（unnoticed、recorded、trouble、pursuit、bounty、wanted）或第幾段（0～5）。",
+        "requiredWhen": {
+          "max": "absent"
+        }
       }
     },
     "max": {
@@ -30,7 +33,10 @@
       ],
       "x-cpp": {
         "label": "最高段",
-        "help": "段的 id 或第幾段（0～5）。"
+        "help": "段的 id 或第幾段（0～5）。",
+        "requiredWhen": {
+          "min": "absent"
+        }
       }
     }
   },

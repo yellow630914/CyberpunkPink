@@ -64,14 +64,22 @@
       "minItems": 1,
       "x-cpp": {
         "label": "指定的衣物",
-        "help": "{ item, slot? } 的陣列（至少一個）。"
+        "help": "{ item, slot? } 的陣列（至少一個）。",
+        "requiredWhen": {
+          "pick": "absent",
+          "strip": "absent"
+        }
       }
     },
     "pick": {
       "type": "object",
       "x-cpp": {
         "label": "從背包挑",
-        "help": "要從背包挑哪一格的：像 wearing 的子句，一定要寫 slot；可寫 uid 指定玩家挑的那一件。與 fallback_items 一起用。"
+        "help": "要從背包挑哪一格的：像 wearing 的子句，一定要寫 slot；可寫 uid 指定玩家挑的那一件。與 fallback_items 一起用。",
+        "requiredWhen": {
+          "items": "absent",
+          "strip": "absent"
+        }
       }
     },
     "fallback_items": {
@@ -113,7 +121,11 @@
       ],
       "x-cpp": {
         "label": "脫掉的格位",
-        "help": "格位 id 或陣列。"
+        "help": "格位 id 或陣列。",
+        "requiredWhen": {
+          "items": "absent",
+          "pick": "absent"
+        }
       }
     },
     "until": {

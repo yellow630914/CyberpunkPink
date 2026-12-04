@@ -4,6 +4,7 @@
 - 目標：素材取得時記下誰沒有同意（`unconsented`），發布時 media 判定「擅自發布」並扣分，經 `media.spend` 交給發文與上架。
 - 規格出處：dev/adr/0026 第六節（全節）、第九節的表；MEDIA 2.2、5.1、13.1 節；NPC_SYSTEM 7.3、10.4 節；不變式 1540～1545。
 - 相依：M7-post-core 的程式那一半（要用 `willingOnCamera`）。可以和 M7-post-readers 平行（改的檔不重疊）。
+  - `engine/data/schemas/` 底下的檔等 M7-data-params-2 提交之後再改：那張工單正在改那裡的每一張表。程式與規則表的 JSON 可以先做。
 - 可以改的路徑：
   - `engine/src/features/media/`：`model.ts`（型別、規則表、讀法、`Material`、掛點的型別）、`record.ts`（分類）、`chain.ts`（`convertDraft`、`spend`、`materialOf`）、`cut.ts`（剪片取聯集）、`effects.ts`（效果 `footage` 的 `consent`）、`publish.ts`（`upload`、`uploadPreview`）、`ops.ts`（`media.add`、`media.make`、`media.clip`、`media.recut` 收新欄位；新的變更 `media.charge`）、新檔 `consent.ts`、`index.ts`（匯出、掛點）
   - `engine/src/features/live/settle.ts`（收播請 media 記時帶 `consent`）、`engine/src/features/live/open.ts`（`consentOf` 改用 `willingOnCamera`）

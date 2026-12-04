@@ -36,14 +36,20 @@
       "type": "string",
       "minLength": 1,
       "x-cpp": {
-        "label": "來源"
+        "label": "來源",
+        "requiredWhen": {
+          "status": "absent"
+        }
       }
     },
     "status": {
       "type": "string",
       "minLength": 1,
       "x-cpp": {
-        "label": "狀態"
+        "label": "狀態",
+        "requiredWhen": {
+          "by": "absent"
+        }
       }
     }
   },

@@ -22,7 +22,10 @@
       "minLength": 1,
       "x-cpp": {
         "label": "那一疊",
-        "help": "指名那一疊的 uid。"
+        "help": "指名那一疊的 uid。",
+        "requiredWhen": {
+          "item": "absent"
+        }
       }
     },
     "qty": {

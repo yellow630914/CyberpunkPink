@@ -1335,6 +1335,7 @@
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
+| 加 `stream_ok` | 選填布林。**願意上鏡**（暫定（使用者 2026-12-04；dev/adr/0026 6.4 節））：`true` 的人不在意你把有他的帶子發出去，發文與上架不算擅自發布（[NPC_SYSTEM](NPC_SYSTEM.md) 7.3 節）；直播的同意也讀這一欄。存檔裡的角色寫在 `ext.stream_ok`。核心的 `willingOnCamera` 讀這兩處 |
 
 ```json
 {
@@ -1799,6 +1800,8 @@
 ```
 
 - 素材與片的新欄位（欄位名暫定，引擎端定案時再改）：`view` 是視角（七種，[MEDIA](MEDIA.md) 2.2 節：`pov` 主角的 POV、`follow` 跟拍、`body` 隨身鏡頭、`fixed` 固定機位、`aerial` 空拍、`cctv` 監視器、`other_pov` 別人的 POV），轉成時從紀錄帶過來，之後不變。`uses_left` 是剩下的使用次數：素材轉成時是 3，片取來源素材剪完扣過之後最少的那一個，之後兩邊各自獨立計算（MEDIA 2.1 節）。`made_day` 是轉成素材或剪成片那天，新鮮度（3 天內新、一週內尚可、之後舊貨）由程式從它算，不存。片的 `views` 是來源素材的視角清單，程式用它判斷多機位（同一件事、視角不同，MEDIA 第 3 節）。
+- **同意入鏡與擅自發布的欄位**（暫定（使用者 2026-12-04；dev/adr/0026 第六節））：紀錄、素材與片多 `unconsented?: string[]`（取得的那一刻沒有同意入鏡的人，`involves.people` 的子集，不含主角；沒有這一欄當空的）；素材與片多 `charged?: string[]`（已經因為這件料扣過擅自發布的人）。資料裡事件、遭遇、委託階段的 `record` 可以寫 `consent: 'aware' | 'covert'`（大家知道在錄／偷拍、偷錄、被派去拍）；效果 `footage` 多 `consent?: boolean`（`true` 是全部算同意，只有內建的能寫）。規則表 `media_rule.consent`＝`{ min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload'] }`。怎麼記見 [MEDIA](MEDIA.md) 2.3 節。
+- **發文的後果與閒話的欄位**（暫定（使用者 2026-12-04；dev/adr/0026））：規則表 `social_rule.take`（固定表 `table`、重的類型 `heavy`、角度對語氣 `angles`、夾值 `band`、打碼 `blur_e`、閒話的 `daily_buzz`、`buzz_types`、`buzz_e`、`buzz_text`；[MEDIA](MEDIA.md) 13.1 節）；`npc_interact_rule.chat.rumor_pct`（聊天聽到傳聞的機會，預設 50）。閒話放在核心的 `state.buzz`（`{ seq, list }`，一則 `{ key, at, district?, heat, about, text, fact, source, ref?, adult?, tags? }`；[MEDIA](MEDIA.md) 13.3 節）。
 - **直播模板與館的新欄位**（M5-live-houses；暫定）：`stream_template` 在既有的模板（`st_combat`、`st_adult` 等）之外多 `st_maze`（迷宮館）與 `st_curtain`（簾後館），`scope` 寫 `combat`（目標從戰鬥直播的池子抽）；模板可寫 `trace_round`（蓋掉規則的追蹤度每回合量）。`House`（館的參數）是 `{ id, viewers_mult, tips_mult, to_channel, cut, tags? }`（原本的 `views_mult` 改名 `viewers_mult`）；`cut` 是館方抽成（迷宮館 0.2）。宿主多一種 `netrun`（一趟內海或館的探索）。直播事件多 `layer_done`（`netrun.descend`，下一層）。
 - **規則表新欄位**（M5-live-houses；數字都暫定，資料補在 `engine/data/rules/`，M5-data-rules）：`maze_rule.live`＝`{ hot: 0, blast: 1 }`（評價往上修幾級，S 為止）；`curtain_rule.heat.live`（內場直播每場戰鬥結束場熱，預設 2）與 `curtain_rule.live_tips_mult`（館方照場熱的打賞倍數，預設 2）；`media_rule.upload.house_tip`（內場上架的打賞倍率，看點 × 15）與 `media_rule.upload.public_mult`（過限幅上萬華鏡的倍率，0.6）；`live_rule.trace_round`（在內海開播每回合追蹤度，預設 1）、`adult_scene`（成人時段直播接單人場景，預設開）、`adult_rounds_per_hour`（每小時場景回合，預設 4）、`scene_heat`（場景結束依節奏換熱度，預設 ≥85 加 2、<30 減 1）。素材的效果 `footage` 多 `tags`（AI 來源給的館標籤拿掉）。
 - **M6-fix-carry 的欄位**（暫定）：`channel_rule.overdraw`＝`{ per: 500, favor: -1, hostility: 1 }`（公帳超領的後果，[MEDIA](MEDIA.md) 4.2 節，預設照舊）；媒體狀態 `placed[]`＝`{ id, kind: 'arm' \| 'pinhole', item?, grade, at: { district, block, facility }, since }`（夾著的攝影臂與藏著的針孔，取代舊的夾著欄位，舊存檔讀檔時搬進來，[MEDIA](MEDIA.md) 2.2 節）；設施種類的 `avatar`（第 12 節）。

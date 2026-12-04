@@ -69,7 +69,7 @@
         "onlyWhen": {
           "after_hours": "absent"
         },
-        "help": "{ day_offset, slot }；與 after_hours 二選一。"
+        "help": "{ day_offset, slot }；寫了 after_hours 就不寫這個。"
       }
     },
     "npc": {
@@ -86,7 +86,14 @@
       "maxLength": 200,
       "x-cpp": {
         "label": "近況",
-        "help": "200 字以內。"
+        "help": "200 字以內。",
+        "requiredWhen": {
+          "feed": "absent",
+          "state": "absent",
+          "flags": "absent",
+          "event": "absent",
+          "effects": "absent"
+        }
       }
     },
     "feed": {
@@ -139,14 +146,20 @@
               "knows": {
                 "type": "string",
                 "x-cpp": {
-                  "label": "認識的人"
+                  "label": "認識的人",
+                  "requiredWhen": {
+                    "district": "absent"
+                  }
                 }
               },
               "district": {
                 "type": "string",
                 "x-cpp": {
                   "label": "區",
-                  "ref": "district"
+                  "ref": "district",
+                  "requiredWhen": {
+                    "knows": "absent"
+                  }
                 }
               }
             },
@@ -176,7 +189,14 @@
       "maxItems": 10,
       "x-cpp": {
         "label": "貼文",
-        "help": "最多 10 則。"
+        "help": "最多 10 則。",
+        "requiredWhen": {
+          "life": "absent",
+          "state": "absent",
+          "flags": "absent",
+          "event": "absent",
+          "effects": "absent"
+        }
       }
     },
     "state": {
@@ -208,7 +228,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "狀態",
-        "help": "{ name, hours }。"
+        "help": "{ name, hours }。",
+        "requiredWhen": {
+          "life": "absent",
+          "feed": "absent",
+          "flags": "absent",
+          "event": "absent",
+          "effects": "absent"
+        }
       }
     },
     "flags": {
@@ -218,7 +245,14 @@
       ],
       "x-cpp": {
         "label": "旗標",
-        "help": "旗標鍵的陣列，或 { 鍵: 值 }；story: 開頭的不能寫。"
+        "help": "旗標鍵的陣列，或 { 鍵: 值 }；story: 開頭的不能寫。",
+        "requiredWhen": {
+          "life": "absent",
+          "feed": "absent",
+          "state": "absent",
+          "event": "absent",
+          "effects": "absent"
+        }
       }
     },
     "event": {
@@ -247,7 +281,14 @@
       "additionalProperties": false,
       "x-cpp": {
         "label": "事件",
-        "help": "{ id, p? }。"
+        "help": "{ id, p? }。",
+        "requiredWhen": {
+          "life": "absent",
+          "feed": "absent",
+          "state": "absent",
+          "flags": "absent",
+          "effects": "absent"
+        }
       }
     },
     "requires": {
@@ -275,7 +316,14 @@
         "onlyWhen": {
           "repeat_days": "present"
         },
-        "help": "只有帶 repeat_days 的才能寫，而且只收 affinity。"
+        "help": "只有帶 repeat_days 的才能寫，而且只收 affinity。",
+        "requiredWhen": {
+          "life": "absent",
+          "feed": "absent",
+          "state": "absent",
+          "flags": "absent",
+          "event": "absent"
+        }
       }
     },
     "tags": {

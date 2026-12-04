@@ -38,7 +38,10 @@
         "string"
       ],
       "x-cpp": {
-        "label": "數量"
+        "label": "數量",
+        "requiredWhen": {
+          "layers": "absent"
+        }
       }
     },
     "layers": {
@@ -47,7 +50,10 @@
         "string"
       ],
       "x-cpp": {
-        "label": "層數"
+        "label": "層數",
+        "requiredWhen": {
+          "amount": "absent"
+        }
       }
     }
   },

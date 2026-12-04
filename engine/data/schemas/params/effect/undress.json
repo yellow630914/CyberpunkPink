@@ -10,7 +10,15 @@
       "type": "string",
       "x-cpp": {
         "label": "鎖的 id",
-        "help": "解除這一條。"
+        "help": "解除這一條。",
+        "requiredWhen": {
+          "all": "absent",
+          "prefix": "absent"
+        },
+        "onlyWhen": {
+          "all": "absent",
+          "prefix": "absent"
+        }
       }
     },
     "all": {
@@ -20,14 +28,30 @@
       ],
       "x-cpp": {
         "label": "全部",
-        "help": "只能寫 true：全部解除。"
+        "help": "只能寫 true：全部解除。",
+        "requiredWhen": {
+          "id": "absent",
+          "prefix": "absent"
+        },
+        "onlyWhen": {
+          "id": "absent",
+          "prefix": "absent"
+        }
       }
     },
     "prefix": {
       "type": "string",
       "x-cpp": {
         "label": "鎖 id 的開頭",
-        "help": "id 以它開頭的鎖都解除。"
+        "help": "id 以它開頭的鎖都解除。",
+        "requiredWhen": {
+          "id": "absent",
+          "all": "absent"
+        },
+        "onlyWhen": {
+          "id": "absent",
+          "all": "absent"
+        }
       }
     },
     "except": {

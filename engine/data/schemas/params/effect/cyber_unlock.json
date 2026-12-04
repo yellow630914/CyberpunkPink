@@ -25,7 +25,11 @@
       ],
       "x-cpp": {
         "label": "部位",
-        "help": "部位的 id（arm、leg 是左右都算）。"
+        "help": "部位的 id（arm、leg 是左右都算）。",
+        "requiredWhen": {
+          "bp": "absent",
+          "uid": "absent"
+        }
       }
     },
     "bp": {
@@ -33,14 +37,22 @@
       "x-cpp": {
         "label": "設計圖",
         "ref": "blueprint",
-        "help": "義體的設計圖 id。"
+        "help": "義體的設計圖 id。",
+        "requiredWhen": {
+          "slot": "absent",
+          "uid": "absent"
+        }
       }
     },
     "uid": {
       "type": "string",
       "x-cpp": {
         "label": "那一件的編號",
-        "help": "那一件義體的編號。"
+        "help": "那一件義體的編號。",
+        "requiredWhen": {
+          "slot": "absent",
+          "bp": "absent"
+        }
       }
     }
   },

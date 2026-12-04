@@ -37,7 +37,13 @@
       "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
       "x-cpp": {
         "label": "無人機",
-        "help": "pick 的鍵（英文字母、數字、底線）。"
+        "help": "pick 的鍵（英文字母、數字、底線）。",
+        "requiredWhen": {
+          "kind": "absent"
+        },
+        "onlyWhen": {
+          "kind": "absent"
+        }
       }
     },
     "kind": {
@@ -57,6 +63,12 @@
           "scout": "偵察",
           "medic": "醫療",
           "jammer": "干擾"
+        },
+        "requiredWhen": {
+          "drone": "absent"
+        },
+        "onlyWhen": {
+          "drone": "absent"
         }
       }
     },

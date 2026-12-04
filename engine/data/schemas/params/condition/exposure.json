@@ -12,7 +12,10 @@
       "maximum": 3,
       "x-cpp": {
         "label": "下限",
-        "help": "0～3。"
+        "help": "0～3。",
+        "requiredWhen": {
+          "max": "absent"
+        }
       }
     },
     "max": {
@@ -21,7 +24,10 @@
       "maximum": 3,
       "x-cpp": {
         "label": "上限",
-        "help": "0～3。"
+        "help": "0～3。",
+        "requiredWhen": {
+          "min": "absent"
+        }
       }
     }
   },

@@ -36,14 +36,20 @@
       "type": "object",
       "x-cpp": {
         "label": "條件（目標）",
-        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、tag、no_tag、persona、implant_off、cache_tag、any。"
+        "help": "bridged、cyber、status、no_rank、rank、wounded、afterglow、tag、no_tag、persona、implant_off、cache_tag、any。",
+        "requiredWhen": {
+          "when": "absent"
+        }
       }
     },
     "when": {
       "type": "object",
       "x-cpp": {
         "label": "條件（行動者）",
-        "help": "wield、mag_min、hull、hull_idle、stance、slot、node_taken、wounded、sync_min、sync_max、flow_min。"
+        "help": "wield、mag_min、hull、hull_idle、stance、slot、node_taken、wounded、sync_min、sync_max、flow_min。",
+        "requiredWhen": {
+          "needs": "absent"
+        }
       }
     },
     "do": {

@@ -50,6 +50,7 @@
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
 | 人 | 某個 NPC 的親密度、站得離他多近（`npc_here { npc }`：同一個地方；`npc_near { npc }`：在附近，格子上相鄰，含斜角與同一格；[NPC_SYSTEM](NPC_SYSTEM.md) 5.3 節，M6 收尾）、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、等著突破（`gate_waiting { npc }`：他的親密度停在好感度的門檻上、那道門檻要一件關係事件、還沒清；NPC_SYSTEM 7.4 節，暫定，M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
 | 地方 | 這一區的狀態（`district_state { state?, tag?, district?, text? }`：那一區（沒寫是主角所在的區）正在有那一種、或有那個標籤的狀態，兩個都沒寫是有任何一個；[DOWNTIME](DOWNTIME.md) 第 6 節）、據點的等級、鄰里（`neighborhood { min?, max? }`：住處的量表 −20～20，「鄰里不差」寫 `{ min: -4 }`；暫定，M7-event-effects）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
+| 閒話（暫定（使用者 2026-12-04；dev/adr/0026 7.5 節）） | `buzz { npc?, faction?, pc?: true, here?: true, min_heat?, fact? }`：有一則還在傳、每一個寫了的條件都對上的閒話（[MEDIA](MEDIA.md) 13.3 節）；什麼都沒寫是「有任何一則」。`here` 是傳到主角所在的這一區，`fact` 比真假（偽造的料放的是假的）。給內容寫後續（被嗆的人找上門、粉絲傳私訊），後續的數字由事件寫，閒話本身不動數字。不看內容篩選 |
 | 載具（M7） | `vehicle_owned { class? }`（有一台資料還在的車，打爛的也算）、`has_vehicle`（現在開的那一台沒打爛、載得下機甲）；效果 `vehicle_grant { id }`（給一台車，`ai: false`）；見 [DATA](DATA.md) 7.6 節 |
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
@@ -155,7 +156,8 @@
 | `city_event` | 開始一件城市的大事（先預告三天） | [LIFE](../world/LIFE.md) 8.2 節 |
 | `insight` | 體悟，**AI 只能加不能扣**：一件 0～+5 點 | 夜課的經驗（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 10 節）。AI 生成的事件給負的，那一筆夾成 0；內建的事件與成人場景收尾的結算不受這個限制 |
 | `neighborhood` | 鄰里 ±3 | 蜂巢的鄰里（[DISTRICTS](../world/DISTRICTS.md) 第 3 節）：住處的量表，−20～20、起始 0；−5 以下算差、5 以上算好（暫定）。M7-event-effects |
-| `rumor` | 一則 | 一則傳聞，`{ text?, district? }`（**暫定佔位**）：報告一行「聽到一則傳聞：…」、計數器 `rumor:heard` +1；`text` 最多 80 字。[SERIES](SERIES.md) 的線索池做好之後改成從池子挑。AI 可用。M7-event-effects |
+| `rumor` | 一則 | 一則傳聞，`{ text?, district? }`：報告一行「聽到一則傳聞：…」、計數器 `rumor:heard` +1；`text` 最多 80 字。**沒寫 `text` 時從閒話挑**（暫定（使用者 2026-12-04；dev/adr/0026 第八節））：傳到 `district`（沒寫是主角所在的區）的閒話裡，照「存檔種子＋計數器的值」固定挑一則當那一行的字；沒有閒話時照舊是「聽到一則傳聞。」。[SERIES](SERIES.md) 的線索池做好之後改成先揭開一則線索（5.3 節）。AI 可用。M7-event-effects、M7-post-readers |
+| `buzz` | 一則；AI 熱度最多 1、只能放在主角所在的區 | 放出一則閒話（暫定（使用者 2026-12-04；dev/adr/0026 7.4 節）），`{ text, npc?, faction?, pc?: true, heat?, district?, fake?, adult?, tags?, ref?, from? }`：`text` 必填、最多 80 字；`npc`、`faction`、`pc` 至少一個；熱度 1～3（預設 1），怎麼傳、存多久見 [MEDIA](MEDIA.md) 13.3 節；`district` 沒寫是主角所在的區，主角不在任何一區時是全城；`fake` 是假的。**AI**：`ref`、`from` 拿掉；熱度夾成 1；`district` 不是主角所在的區、或主角不在任何一區時整筆拿掉並提醒；一件事最多一則。只有字，不動任何數字。報告一行「<區名>開始有人在傳：…」（熱度 3「全城都在傳：…」） |
 | `home_seize` | 搜家沒收，`{ legal?, n? }`（暫定） | 從主角的住處裡不在保險箱與暗格的箱子，把合法性在 `legal`（預設只有違禁 `banned`）裡的東西整種拿走，`n` 是最多幾種；沒有家整筆拿掉並提醒。**內建專用、不給 AI**（DOWNTIME 7.10 節）。M7-event-effects |
 | `home_visitor` | 一位訪客上門，`{ npc, hours? }`（暫定） | 不擲檢定；沒有家或訪客已滿時整筆拿掉並提醒。**內建專用、不給 AI**（[DOWNTIME](DOWNTIME.md) 7.9 節） |
 | `home_expose` | 一個勢力，`{ faction }`（暫定） | 家被那個勢力找到了，上門機率 ×2，到搬家或敵對值降到 30 以下（7.10 節）。**內建專用、不給 AI** |
@@ -473,6 +475,7 @@
 | 成人場景的進入點 | 結果帶 `adult_scene` 時送 `scene_gate` | 不進 |
 | `start_commission` | `commission_gen` 寫委託的內容（還沒接：目前只有內建的事件能用，委託照中間人的模板生成） | 模板生成 |
 | 區域狀態 | 讀：提示詞變數 `{{district_state}}`（[PROMPTS](PROMPTS.md) 2.9 節）；寫：效果 `district_state`，照 2.4 節的上限 | 不寫 |
+| 閒話（暫定（使用者 2026-12-04；dev/adr/0026）） | 讀：提示詞變數 `{{buzz}}`（[PROMPTS](PROMPTS.md) 2.9 節），敘事讀得到傳到這一區的最多 3 則；寫：效果 `buzz`，照 2.4 節的上限。發文的後果由判讀 `post_take` 挑數字（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節） | 不寫；發文照素材種類的固定表 |
 | 新登場的人 | 判定交出「會帶出新的人」，由程式產生骨架與名字，`flavor_roster` 補細節（[AI_TASKS](../plan/AI_TASKS.md) 7.2 節） | 模板 |
 | **鉤子** | 只在 Agent 模式：「寫完正文之後」的掛點用 `add_hook` 留下「誰、在哪、何時、一句話」（一區同時最多一則、有期限）。導演把它變成一件街頭範圍的事件，在那裡、那時候放行。它和街頭的事件一樣不排優先序，但**不吃冷卻、不擲機率** | 沒有鉤子 |
 | **AI 生成的事件** | **只在 Agent 模式開著時**（[AI_TASKS](../plan/AI_TASKS.md) 1.1 節、第 6 節），**以單發為主**；對系列只是調味或指引，不寫系列的旗標（[SERIES](SERIES.md) 第 7 節）。AI 用 `propose_event` 交出一件符合第 2 節格式的事件。導演驗證格式、效果清單與內容篩選後排進佇列。AI 提出的事件算街頭範圍，不擲機率、不吃範圍的冷卻；它照樣受每回合一件、城裡每天 8 件的上限限制，另外每天最多 3 件，玩家可以在設定裡調成 0～8 件（[AI_TASKS](../plan/AI_TASKS.md) 6.2 節）。Agent 模式關著時沒有這條路，事件只來自資料 | 沒有 |

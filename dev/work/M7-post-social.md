@@ -4,6 +4,7 @@
 - 目標：發文第一次有後果：判讀 `post_take`（AI 從清單挑數字）、AI 關著時照素材種類的固定表、夾值、每日上限、打碼、併進 media 給的擅自發布、預覽與發文一致、放閒話、動態牆的城市傳聞。
 - 規格出處：dev/adr/0026 第一～五節、6.4 節最後兩條、7.6 節、第八節的「動態牆」、第九節的表；MEDIA 13.1、13.2 節；NPC_SYSTEM 7.3 節；AI_TASKS 4.8 節；不變式 1546～1555。
 - 相依：M7-post-core（`buzz` 效果、`buzzView`、`meterPushWithin`）與 M7-post-media（`media.spend` 收 `blur`、回 `consent`；`Material` 帶 `unconsented`、`blame`）都提交之後。
+  - `engine/data/schemas/` 底下的檔等 M7-data-params-2 提交之後再改：那張工單正在改那裡的每一張表。程式與規則表的 JSON 可以先做。
 - 可以改的路徑：
   - `engine/src/features/social/`：新檔 `take.ts`（判讀、固定表、夾值、每日上限、閒話）；`post.ts`（`sourceOf`、`spendOf`、`postPreview`、`post`）；`model.ts`（規則表 `take`、`Source`、`Post`、`SocialState.today`、`engagement`／`numbersOf` 收額外的項目）；`feed.ts`（城市傳聞）；`ops.ts`（`social.post` 收 `today`）；`ai.ts`（登記判讀）；`index.ts`（匯出、檔頭的說明）；`view.ts`（如有需要）
   - `engine/data/rules/social_rules.json`（加 `take`，資料要等於預設：`tests/data/M5-data-rules.test.ts` 驗）、`engine/data/schemas/social_rule.json`（欄位表加 `take`）
