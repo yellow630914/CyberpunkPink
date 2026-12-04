@@ -754,3 +754,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 使用者已定（2026-12-04）：手術、調校、戒斷療程都不乘區倍率（戒斷改資料 `detox.district_price: false`；手術與調校本來就不乘）；發文後果與傳聞由架構師擬一版；W45 照夥伴線 20／40／60／80，現值定案。
 - 設計書待同步（M7-district-economy 回報）：TRADE 4.2 補報價步驟 `district_state` 與 `ShopView.districtStates`。
 - M7-district-move 完成（world.pay／world.force、exits[].closed 給 M7-district-ui 接）。
+- 設計書待同步（M7-district-aftermath 回報）：COMMISSIONS 第 8 節或 DOWNTIME 6.1 補 `commission_rule.aftermath` 欄位與暫定預設（街頭勢力＋現實 → 火拼）。
