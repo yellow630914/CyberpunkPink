@@ -66,7 +66,7 @@ const grid = computed(() => e.world.grid())
 const icons = computed(() => facilityIcons(e.world.entry('block', w.value.block?.id ?? '')))
 const ride = computed(() => e.transit.view().ride)
 /** 任務標記：問引擎（store 的 markerSet），位置是引擎給的 at，對位在 lib/questView 的 markerLayout；地圖元件只畫 */
-const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), grid.value ? { map: grid.value.map, sheet: grid.value.sheet } : null))
+const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey()))
 const baseCell = (x: number, y: number): CellView => (grid.value ? cellInfo(x, y, grid.value, w.value, icons.value) : { kind: 'void' })
 /** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
 function cellView(x: number, y: number): CellView {

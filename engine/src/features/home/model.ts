@@ -19,8 +19,9 @@
 //   home_rule 多：people（住戶、同居、家務、訪客、上門、闖空門的數字；格式見 PeopleRules）
 //   Base 多：residents（留宿、同居）、staff（家務）、visitors（訪客）、asked（這一週問過的人）
 
-import type { Change, Condition, ContentEntry, GameState, GridPos, ItemStack, Kernel } from '../../core'
+import type { Change, Condition, ContentEntry, GameState, GridPos, ItemStack, Kernel, SpecialMapEntry } from '../../core'
 import { isRecord, isSafeInt, toMinutes } from '../../core'
+import { DEFAULT_HOME_LAYOUTS } from './defaults'
 
 export const OWNER = 'home'
 /** state.ext 的鍵 */
@@ -1018,11 +1019,31 @@ export function concealOf(k: Cx, base: Pick<Base, 'conceal' | 'mods' | 'fake_id'
   return Math.min(rules.conceal_max, base.conceal + mods + (base.fake_id ? rules.fake_id_conceal : 0))
 }
 
-/** 這一處某一級的版面（special_map 的 id）；沒畫是 null。 */
+/** 這一處某一級的版面，住處的資料自己寫的（special_map 的 id）；沒寫是 null。要讀版面的人用 homeLayout（沒寫的有內建的）。 */
 export function layoutOf(k: Cx, base: Pick<Base, 'residence'>, level: number): string | null {
   const r = residenceEntry(k, base.residence)
   const id = r?.layouts?.[String(level) as '1']
   return isText(id) ? id : null
+}
+
+/**
+ * 這一處某一級的版面（dev/adr/0023 P12）：住處自己寫的 layouts[等級]（內容的 special_map，要是 kind home）→ 內建的 DEFAULT_HOME_LAYOUTS[等級]（0～3 級）。
+ * 每個住處每一級都有版面，所以只有住處寫了版面而內容裡找不到（載入檢查會擋）或 kind 不是 home 才是 null。
+ * 內建的不在內容裡：開家的實例用 openMap 整筆存進 gen（開的人用 layoutDef 決定傳 id 還是整筆）。
+ */
+export function homeLayout(k: Cx, base: Pick<Base, 'residence'>, level: number): SpecialMapEntry | null {
+  const id = layoutOf(k, base, level)
+  if (id !== null) {
+    const map = k.content.get<SpecialMapEntry>(MAP_KIND, id)
+    return map && map.kind === 'home' ? map : null
+  }
+  return DEFAULT_HOME_LAYOUTS[level as 0 | 1 | 2 | 3] ?? null
+}
+
+/** 開這一級版面的實例時給 openMap 的定義：住處自己寫的用 id（內容裡的 special_map）；內建的給整筆（存進實例的 gen）。 */
+export function layoutDef(k: Cx, base: Pick<Base, 'residence'>, level: number): string | SpecialMapEntry | null {
+  const map = homeLayout(k, base, level)
+  return map ? (layoutOf(k, base, level) !== null ? map.id : map) : null
 }
 
 /** 付一筆錢用哪一種：指定的就用指定的（不夠回 null）；沒指定先帳戶、不夠再現金。 */

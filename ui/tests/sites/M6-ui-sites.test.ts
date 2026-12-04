@@ -346,7 +346,7 @@ describe('任務標記', () => {
     await e.sites.use(`sites.enter:${PLANT_SITE}:hatch`)
     const scan = e.sites.sheet()!.scan
     const e2 = scan.find((m) => m.id === 'E2')!
-    const g0 = e.sites.grid()!
+    const g0 = e.world.mapKey()!
     const e1 = scan.find((m) => m.id === 'E1')!
     const onMap = (x: number, y: number) => ({ at: { map: g0.map, sheet: g0.sheet, x, y } })
     const fake = [mk({ title: '站在維修口', where: { marker: 'E2' }, ...onMap(e2.at[0], e2.at[1]) }), mk({ title: '沒寫格子的', quest: 'q2', ...onMap(e1.at[0], e1.at[1]) })]

@@ -162,7 +162,7 @@ describe('上車', () => {
     expect(r.action).toBe('transit.board')
     expect(g.state.money).toEqual({ cred: 998, cash: 500 })
     expect(min(g)).toBe(t0)
-    expect(trip(g)).toEqual({ id: 'r1', n: 1, line: 'l_metro', dir: 1, at: 0, from: 's_a', dest: 's_c', pay: 'cred', phase: 'platform', rode: 0, paid: 2 })
+    expect(trip(g)).toEqual({ id: 'r1', n: 1, line: 'l_metro', dir: 1, at: 0, from: 's_a', dest: 's_c', pay: 'cred', phase: 'platform', rode: 0, paid: 2, map: expect.any(String) })
     expect(g.k.activity.active(g.state).map((a) => a.kind)).toEqual(['ride'])
     expect(transitOf(g.state).visited).toEqual([stationKey('b_a', 'F1')])
     // 已經在車上不能再上一次
@@ -297,16 +297,15 @@ describe('下車與終點站', () => {
     expect(seen).toEqual([{ id: 'r1', outcome: 'alight', origin: { by: 'transit', ref: 'l_metro' }, result: { line: 'l_metro', stop: 's_b', rode: 1, paid: 3, pay: 'cred' } }])
   })
 
-  it('車上時走地圖被擋下；別的功能的報告也被擋（白名單）；transit、event、free_action、npc 放行', () => {
+  it('車上可以在車廂的格子圖上走（丑 3：grid. 放行）；別的功能的報告被擋（白名單）；transit、event、free_action、npc 放行', () => {
     const g = mk()
     stand(g, 'b_a', 'E1')
     g.gridMove('east')
     stand(g, 'b_a')
     one(g, board(g.k, g.state, METRO_AB))
     one(g, wait(g.k, g.state))
-    const r = g.gridMove('east')
-    expect(r.status).toBe('refused')
-    expect(r.reason).toBe('你在車上，要先下車才能做這件事。')
+    // M6-people 丑 3：車廂是一張格子圖，車上走得動（原本寫「走地圖被擋下」；預期改變）
+    expect(g.gridMove('east').status).toBe('applied')
     expect(() => g.commit(arrive(g.k, g.state, 'b_b'))).toThrow(ActionBlocked)
     expect(g.blockOf('commit:rest.sleep')).toBe('你在車上，要先下車才能做這件事。')
     for (const ok of ['commit:transit.stop', 'commit:event.choose', 'event.start', 'chain:free_action', 'commit:npc.talk']) expect(g.blockOf(ok), ok).toBeNull()
@@ -620,7 +619,7 @@ describe('亂數與存檔', () => {
     expect(g2.load(raw)).toBeNull()
     expect(transitOf(g2.state)).toEqual(transitOf(g.state))
     expect(g2.k.activity.active(g2.state).map((a) => a.kind)).toEqual(['ride'])
-    expect(g2.gridMove('east').status).toBe('refused')
+    expect(g2.gridMove('east').status).toBe('applied') // M6-people 丑 3：車上可以走（原本是 refused）
     one(g2, advance(g2.k, g2.state))
     expect(trip(g2)).toMatchObject({ at: 2, rode: 2 })
     one(g2, alight(g2.k, g2.state))

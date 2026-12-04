@@ -76,7 +76,7 @@ function start(o: { quest?: boolean; demo?: boolean; seed?: number } = {}) {
 }
 const stand = async (e: Eng, block: string, at: string): Promise<void> => { expect((await e.world.arrive(block, at)).status).toBe('applied') }
 const cellOf = (e: Eng, marker: string): { x: number; y: number } => { const at = e.world.view().facilities.find(f => f.marker === marker)!.at!; return { x: at[0], y: at[1] } }
-const layout = (e: Eng) => { const g = e.world.grid(); return markerLayout(markersOf(e.quest.markerSet()), g ? { map: g.map, sheet: g.sheet } : null) }
+const layout = (e: Eng) => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey())
 const cellKey = (e: Eng, marker: string) => { const c = cellOf(e, marker); return `${c.x},${c.y}` }
 /** 渲染出來的 HTML 裡某一格（data-x、data-y）的那一段 */
 function cellHtml(h: string, x: number, y: number): string {

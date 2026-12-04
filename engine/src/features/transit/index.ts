@@ -6,16 +6,20 @@
 // 接上核心的地方：
 //   內容  transit_line（格式見 model.ts；載入之後 ready 查每一站的街區與勢力找得到）、transit_rule（id: default，蓋掉計程車的預設與尖峰、深夜的時段）
 //   變更  transit.trip（記這一趟，或結束）、transit.visit（記一站去過）
-//   活動  ride（order 80；放行 commit:transit.、commit:event.、event.start、chain:free_action、commit:npc.）；在車上走地圖、做別的事都被擋下
-//   格子  usesOf：站在車站的標記上列「搭車」（現在每條線都不開時灰掉並寫原因）
+//   活動  ride（order 80；放行 commit:transit.、commit:event.、event.start、chain:free_action、commit:npc.、grid.、commit:grid.）；做別的事都被擋下，在車廂的格子圖上可以走
+//   格子  usesOf：站在車站的標記上列「搭車」（現在每條線都不開時灰掉並寫原因）；車廂（kind ride）上不列
+//   車廂  上車開這一趟的 ride 地圖實例（owner transit:<這一趟>；線寫了 map 用它，沒寫用內建的 DEFAULT_RIDE_MAP），站在月台；車來了換到車廂；下車與中斷時關掉（rideMap.ts、trip.ts）
+//   乘客  宣告掛點 transit.passengers（riders.ts；誰回答由別的功能決定）、k.grid.peopleOn 回答 ride 地圖（人數照 transit_rule.passengers 的時段）
 //   掛點  activity.end（掃橋做完：過了才上車、車資這時才扣；沒過就沒有上車；車上的事件結果要開戰鬥或場景：這一趟先結束，人在下一站，interruptRide）
 // 報告：transit.board、transit.wait、transit.stop、transit.alight、transit.taxi（出發與抵達各一份）。
 // 觸發點：transit_wait、transit_stop（where: line、kind、stop、block、district、period 是 peak／night／day）、transit_taxi（where.phase 是 depart 或 arrive）。
 // 狀態 state.ext.transit：{ visited, trips, trip }。位置本身用核心的 location（block 與 facility 是站的街區與標記）。
-// 對外：board、wait、advance、alight、taxi（回傳報告草稿）、taxiArrival（只做抵達那一份）、boardBlock／waitBlock／advanceBlock／alightBlock／taxiBlock（只問不做）、transitView。
+// 對外：DEFAULT_RIDE_MAP、passengersOf、board、wait、advance、alight、taxi（回傳報告草稿）、taxiArrival（只做抵達那一份）、boardBlock／waitBlock／advanceBlock／alightBlock／taxiBlock（只問不做）、transitView。
 
 import type { Change, Feature, GameState, GridUse, Kernel } from '../../core'
-import { ContentError, isRecord, isSafeInt } from '../../core'
+import { ContentError, isRecord, isRideMapKind, isSafeInt } from '../../core'
+import type { SpecialMapEntry } from '../../core'
+import { installRiders } from './riders'
 import { BOARD_REF, SCAN_KIND, boardChanges, interruptRide, planBoard } from './trip'
 import type { BoardInput } from './trip'
 import type { LineEntry, Trip } from './model'
@@ -25,6 +29,9 @@ import {
 
 export { SCAN_KIND, BOARD_REF, advance, advanceBlock, alight, alightBlock, board, boardBlock, interruptRide, planBoard, taxi, taxiArrival, taxiBlock, taxiQuote, wait, waitBlock } from './trip'
 export type { BoardInput, BoardPlan, TaxiQuote } from './trip'
+export { DEFAULT_RIDE_MAP, DEFAULT_RIDE_MAP_ID } from './rideMap'
+export { passengersOf } from './riders'
+export type { Passenger } from './riders'
 export { transitView } from './view'
 export type { DirectionView, RideStopView, RideView, StationLineView, TaxiDestinationView, TransitView } from './view'
 export {
@@ -33,6 +40,17 @@ export {
 export type { LineEntry, LineKind, PayKind, Period, Station, StopDef, TransitRules, TransitState, Trip } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 線寫了 map 時的載入檢查：special_map 有這一筆、kind 是 ride、有 platform 與 car 兩張圖。 */
+function rideMapProblems(k: Kernel, line: LineEntry): string[] {
+  const at = `transit_line/${line.id}`
+  if (!k.content.hasKind('special_map')) return [`${at}：map 是 ${String(line.map)}，可是沒有 special_map 這個內容種類`]
+  const map = k.content.get<SpecialMapEntry>('special_map', String(line.map))
+  if (!map) return [`${at}：map ${String(line.map)} 找不到這張地圖（special_map）`]
+  if (!isRideMapKind(map.kind)) return [`${at}：map ${String(line.map)} 的 kind 是 ${String(map.kind)}，車廂的地圖要是 ride`]
+  const ids = map.sheets.map((x) => x.id)
+  return ['platform', 'car'].filter((id) => !ids.includes(id)).map((id) => `${at}：map ${String(line.map)} 沒有 ${id} 這一張圖（車廂的地圖要有 platform 與 car）`)
+}
 
 function rideLabel(k: Kernel, state: GameState): { id: string; label: string } | null {
   const trip = transitOf(state).trip
@@ -79,12 +97,13 @@ export const transitFeature: Feature = {
     k.activity.define({
       kind: RIDE_ACTIVITY, owner: OWNER, order: 80,
       active: (state) => rideLabel(k, state),
-      allow: ['commit:transit.', 'commit:event.', 'event.start', 'chain:free_action', 'commit:npc.'],
+      allow: ['commit:transit.', 'commit:event.', 'event.start', 'chain:free_action', 'commit:npc.', 'grid.', 'commit:grid.'],
       reason: (state) => `你${transitOf(state).trip?.phase === 'platform' ? '在月台上' : '在車上'}，要先下車才能做這件事。`,
     })
 
     // ---- 站在車站的標記上：列「搭車」 ----
     k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
+      if (isRideMapKind(ctx.map.kind)) return []
       const st = stationAt(k, ctx.state.location.block, marker.id)
       if (!st || transitOf(ctx.state).trip) return []
       const lines = st.lines.flatMap((l) => lineEntry(k, l.line) ?? [])
@@ -92,6 +111,9 @@ export const transitFeature: Feature = {
       const reasons = lines.map((l) => lineClosed(k, ctx.state, l))
       return [{ id: 'transit.board', name: '搭車', block: reasons.every((r) => r !== null) ? reasons[0]! : null }]
     })
+
+    // ---- 車廂的乘客：回答 k.grid.peopleOn ----
+    installRiders(k)
 
     // ---- 掃橋做完：過了才上車 ----
     k.hooks.on('activity.end', OWNER, (p) => {
@@ -112,7 +134,7 @@ export const transitFeature: Feature = {
       const plan = planBoard(k, p.state, input)
       if (typeof plan === 'string') return { lines: [`你沒有上車：${plan.replace(/。$/, '')}`] }
       const how = plan.pay === 'cred' ? '刷了帳戶' : '用現金買了單程票'
-      return { changes: boardChanges(p.state, plan).changes, lines: [`你在${plan.stop.name}站${how}，進了月台`] }
+      return { changes: boardChanges(k, p.state, plan).changes, lines: [`你在${plan.stop.name}站${how}，進了月台`] }
     })
   },
 
@@ -131,6 +153,8 @@ export const transitFeature: Feature = {
         const facilities = k.content.get<{ id: string; facilities?: unknown }>('block', s.block)?.facilities
         if (isRecord(facilities) && !(s.at in facilities)) problems.push(`transit_line/${line.id}：站 ${s.id} 在 ${s.block} 的 ${s.at}，但那一塊街區沒有這個設施（車站要是街區的設施）`)
       }
+      // 線自己的車廂：那張地圖存在、kind 是 ride、有 platform 與 car 兩張圖（沒寫 map 用內建的）
+      if (line.map !== undefined) problems.push(...rideMapProblems(k, line))
     }
     if (problems.length > 0) throw new ContentError(problems)
   },

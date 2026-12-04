@@ -1237,6 +1237,12 @@ export const useEngine = defineStore('engine', () => {
     entry: <T extends object>(kind: string, id: string): T | undefined => game.k.content.get<T & { id: string }>(kind, id),
     /** 現在這一塊的格子：看過的格子、站的位置、這一格能做的事、四個方向走不走得過去 */
     grid: (): GridView | null => { void state.value; return game.gridView() },
+    /** 現在站的這一張圖的地圖定義 id 與層（任務標記的 at 用的是地圖定義的 id，gridView.map 是這一局的實例 id，不能直接比）；不在格子上是 null */
+    mapKey: (): { map: string; sheet: string } | null => {
+      void state.value
+      const h = gridHere(game.k, game.state)
+      return h ? { map: h.map.id, sheet: h.at.sheet } : null
+    },
     /** 把人帶到一塊街區（報告 world.arrive）。測試與還沒有出口的畫面用；平常是走到出口那一格。 */
     arrive: (block: string, at?: string) => commitDrafts(() => worldArrive(game.k, game.state, block, at)),
     /**

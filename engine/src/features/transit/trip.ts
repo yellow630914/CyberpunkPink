@@ -5,13 +5,14 @@
 // 一趟的流程：board（站上車站、付起跳；有掃橋的線先掃）→ wait（月台等車，擲幾分鐘）→ advance（坐一站，付這一站的錢）……→ alight（下車，放到那一站）。
 // 錢的算法：起跳在上車時付，每一站的錢在坐那一站時付；沒掃過、沒坐過的不收。目的地只是記號，到了不會自動下車；到終點站（環線沒有）要下車。
 
-import type { ActivityEndMerged, Change, GameState, Kernel, ReportDraft, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, formatAmount } from '../../core'
+import type { ActivityEndMerged, Change, GameState, GridSheetCtx, Kernel, ReportDraft, ReportTrigger, SpecialMapEntry, TimelineBeat } from '../../core'
+import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, deriveRng, effectCtx, endActivity, formatAmount, instanceDef, openMap, sightHere } from '../../core'
 import type { LineEntry, PayKind, Station, StopDef, Trip } from './model'
 import {
   OWNER, PAY_NAME, RIDE_ACTIVITY, blockInfo, districtInfo, kmBetween, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationKey, stationsOf,
   stopIndex, stopKey, stopsBetween, taxiFare, terminalOf, transitOf, transitRules,
 } from './model'
+import { DEFAULT_RIDE_MAP } from './rideMap'
 
 export const SCAN_KIND = 'scan'
 /** 掃橋發起的人記在 origin 的 by 與 ref。 */
@@ -96,14 +97,67 @@ export function boardBlock(k: Kernel, state: GameState, input: BoardInput): stri
   return typeof p === 'string' ? p : null
 }
 
-/** 上了車要記的變更：付起跳、這一站記成去過、這一趟開始（在月台上，等著車來）。 */
-export function boardChanges(state: GameState, plan: BoardPlan): { changes: Change[]; trip: Trip } {
+// ---- 車廂的地圖（dev/adr/0023 P11；M6-people 丑 3） ----
+
+/** 這一趟車廂的實例由誰開（owner）：上車開、下車與中斷時 closeMap。 */
+export const rideOwner = (trip: Pick<Trip, 'id'>): string => `transit:${trip.id}`
+
+/** 這一趟的地圖定義：線自己寫的 map（內容裡的 special_map，用 id 開）；沒寫用內建的（整筆存進實例的 gen）。 */
+const rideDef = (line: LineEntry): string | SpecialMapEntry => line.map ?? DEFAULT_RIDE_MAP
+
+/** 開這一趟的車廂實例，站在 sheet（platform 或 car）的 E1。回傳變更與新實例的 id。 */
+function openRide(k: Kernel, state: GameState, line: LineEntry, trip: Pick<Trip, 'id'>, sheet: 'platform' | 'car'): { id: string; changes: Change[] } {
+  try {
+    return openMap(k, state, rideDef(line), { owner: rideOwner(trip), sheet, at: 'E1' })
+  } catch (e) {
+    throw new ActionBlocked(`${line.name}的車廂地圖打不開：${(e as Error).message}`)
+  }
+}
+
+/** 在這一趟的實例裡換到另一張圖（月台 → 車廂），站在那一張的 E1，並把站的位置看得到的格子記成看過。實例、圖或 E1 不存在回傳空的。 */
+function switchSheet(k: Kernel, state: GameState, mapId: string, sheetId: string): Change[] {
+  const instance = state.maps.instances[mapId]
+  if (!instance) return []
+  const map = instanceDef(k, instance)
+  const def = map.sheets.find((x) => x.id === sheetId)
+  const marker = def?.cells?.find((m) => m.mark === 'E')
+  if (!def || !marker) return []
+  const sheet = new Sheet(def, instance.sheets[sheetId]?.cells ?? {})
+  const [x, y] = marker.at
+  const at = { map: mapId, sheet: sheetId, x, y }
+  const ctx: GridSheetCtx = { k, state, map, sheet, at, step: 0, last: true, instance }
+  const old = instance.sheets[sheetId]?.seen
+  const rows = (old && old.length === sheet.h ? old : def.layout.map((row) => '0'.repeat([...row].length))).map((r) => [...r])
+  for (const key of sheet.visibleFrom({ x, y }, sightHere(k, ctx))) {
+    const [vx, vy] = key.split(',').map(Number) as [number, number]
+    if (rows[vy]?.[vx] !== undefined) rows[vy]![vx] = '1'
+  }
+  return [{ op: 'map.sheet', map: mapId, sheet: sheetId, seen: rows.map((r) => r.join('')) } as Change, { op: 'map.at', to: at } as Change]
+}
+
+/**
+ * 車來了（wait）或坐一站（advance）時，這一趟要在車廂：
+ * 有實例就換到車廂那一張（還在月台那張時）；沒有實例（舊存檔在車上，上車時還沒有車廂）就補開一份，直接站在車廂。
+ * 回傳要併進那一份報告的變更與補開的實例 id（沒補開是 undefined）。
+ */
+function ensureCar(k: Kernel, state: GameState, line: LineEntry, trip: Trip): { changes: Change[]; map?: string } {
+  if (trip.map !== undefined && state.maps.instances[trip.map]) {
+    return state.maps.at?.map === trip.map && state.maps.at.sheet !== 'car' ? { changes: switchSheet(k, state, trip.map, 'car') } : { changes: [] }
+  }
+  const opened = openRide(k, state, line, trip, 'car')
+  return { changes: opened.changes, map: opened.id }
+}
+
+/** 上了車要記的變更：付起跳、這一站記成去過、開這一趟的車廂（站在月台的 E1）、這一趟開始（在月台上，等著車來）。 */
+export function boardChanges(k: Kernel, state: GameState, plan: BoardPlan): { changes: Change[]; trip: Trip } {
   const n = transitOf(state).trips + 1
+  const id = `r${n}`
+  const ride = openRide(k, state, plan.line, { id }, 'platform')
   const trip: Trip = {
-    id: `r${n}`, n, line: plan.line.id, dir: plan.dir, at: plan.index, from: plan.stop.id, dest: plan.dest?.id ?? null, pay: plan.pay, phase: 'platform', rode: 0, paid: plan.line.fare.base,
+    id, n, line: plan.line.id, dir: plan.dir, at: plan.index, from: plan.stop.id, dest: plan.dest?.id ?? null, pay: plan.pay, phase: 'platform', rode: 0, paid: plan.line.fare.base, map: ride.id,
   }
   return {
-    changes: [...(plan.line.fare.base > 0 ? [{ op: plan.pay, delta: -plan.line.fare.base } as Change] : []), { op: 'transit.visit', station: plan.station.key }, { op: 'transit.trip', trip }],
+    changes: [...(plan.line.fare.base > 0 ? [{ op: plan.pay, delta: -plan.line.fare.base } as Change] : []), { op: 'transit.visit', station: plan.station.key }, ...ride.changes, { op: 'transit.trip', trip }],
     trip,
   }
 }
@@ -130,11 +184,11 @@ export function board(k: Kernel, state: GameState, input: BoardInput): ReportDra
       },
     })
   }
-  return boardedDraft(state, plan)
+  return boardedDraft(k, state, plan)
 }
 
-function boardedDraft(state: GameState, plan: BoardPlan): ReportDraft {
-  const { changes } = boardChanges(state, plan)
+function boardedDraft(k: Kernel, state: GameState, plan: BoardPlan): ReportDraft {
+  const { changes } = boardChanges(k, state, plan)
   const how = plan.pay === 'cred' ? '刷了帳戶' : '用現金買了單程票'
   const text = `你在${plan.stop.name}站${how}，進了月台。`
   return draft(state, 'transit.board', text, changes, 'boarded', `${text}${plan.line.name}往${dirName(plan.line, plan.dir)}。`, { data: { line: plan.line.id, stop: plan.stop.id, dir: plan.dir, pay: plan.pay } })
@@ -168,9 +222,11 @@ export function wait(k: Kernel, state: GameState): ReportDraft {
   const minutes = deriveRng(state.rng, `transit/wait/${trip.id}`).int(lo, hi)
   const stop = line.stops[trip.at]!
   const text = `你在${stop.name}站的月台等了 ${minutes} 分鐘，${line.name}進站了，你上了車。`
+  // 車來了：換到車廂那一張（舊存檔沒有車廂就補開）
+  const car = ensureCar(k, state, line, trip)
   return draft(
     state, 'transit.wait', text,
-    [{ op: 'time', minutes }, { op: 'rng', advance: 1 }, { op: 'transit.trip', trip: { ...trip, phase: 'aboard' } }],
+    [{ op: 'time', minutes }, { op: 'rng', advance: 1 }, ...car.changes, { op: 'transit.trip', trip: { ...trip, phase: 'aboard', ...(car.map ? { map: car.map } : {}) } }],
     'waited', text,
     { triggers: [{ point: 'transit_wait', where: whereOf(k, line, stop, timeAfter(state, minutes)) }], data: { line: line.id, minutes } },
   )
@@ -203,9 +259,11 @@ export function advance(k: Kernel, state: GameState): ReportDraft {
   const atDest = trip.dest === stop.id
   const text = `${line.name}開到了${stop.name}站。${atDest ? '這是你要去的那一站。' : ''}`
   const last = nextIndex(line, to, trip.dir) === null
+  // 舊存檔在車上而沒有車廂：這時補開
+  const car = ensureCar(k, state, line, trip)
   return draft(
     state, 'transit.stop', text,
-    [...(per > 0 ? [{ op: trip.pay, delta: -per } as Change] : []), { op: 'time', minutes: line.minutes_per_stop }, { op: 'transit.trip', trip: { ...trip, at: to, rode: trip.rode + 1, paid: trip.paid + per } }],
+    [...(per > 0 ? [{ op: trip.pay, delta: -per } as Change] : []), { op: 'time', minutes: line.minutes_per_stop }, ...car.changes, { op: 'transit.trip', trip: { ...trip, at: to, rode: trip.rode + 1, paid: trip.paid + per, ...(car.map ? { map: car.map } : {}) } }],
     'stopped', `${text}${last ? '終點站，要下車了。' : ''}`,
     { triggers: [{ point: 'transit_stop', where: whereOf(k, line, stop, arrives) }], data: { line: line.id, stop: stop.id, index: to, rode: trip.rode + 1, dest: atDest } },
   )
@@ -224,6 +282,20 @@ function moveChanges(k: Kernel, state: GameState, stop: StopDef): { changes: Cha
   return { changes: res.changes, lines: res.lines }
 }
 
+/** 關掉這一趟的車廂實例（人還站在裡面的話先離開格子地圖）；沒有實例（舊存檔、已經關了）是空的。 */
+function closeRide(state: GameState, trip: Pick<Trip, 'map'>): Change[] {
+  return trip.map !== undefined && state.maps.instances[trip.map] ? closeMap(state, trip.map) : []
+}
+
+/** 一站都沒坐就下車：把人從車廂的圖放回這一站的街區圖，不帶「前往」的句子；放不回去（那一站的街區沒有地圖）就讓他不在格子圖上。 */
+function backChanges(k: Kernel, state: GameState, stop: StopDef): { changes: Change[]; lines: string[] } {
+  try {
+    return { changes: moveChanges(k, state, stop).changes, lines: [] }
+  } catch {
+    return { changes: [], lines: [] }
+  }
+}
+
 /**
  * 下車（報告 transit.alight）：用效果 move 把人放到這一站所在的街區與標記，這一站記成去過，這一趟結束（活動 ride 做完，發 activity.end）。
  * 還在月台上、或上車之後一站都沒坐：人還在上車的那一站，只結束這一趟（起跳不退）。
@@ -233,7 +305,9 @@ export function alight(k: Kernel, state: GameState): ReportDraft {
   if (typeof t === 'string') throw new ActionBlocked(t)
   const { trip, line } = t
   const stop = line.stops[trip.at]!
-  const moved = trip.rode > 0 ? moveChanges(k, state, stop) : { changes: [], lines: [] }
+  // 先關掉車廂的實例，再把人放到那一站（closeMap 的變更在 move 之前）；一站都沒坐時人還在上車的那一站，只是從車廂的圖放回街區的圖（不寫「前往」那一句）
+  const closed = closeRide(state, trip)
+  const moved = trip.rode > 0 ? moveChanges(k, state, stop) : backChanges(k, state, stop)
   const end: ActivityEndMerged = endActivity(k, {
     state, kind: RIDE_ACTIVITY, id: trip.id, origin: { by: OWNER, ref: line.id }, outcome: 'alight',
     result: { line: line.id, stop: stop.id, rode: trip.rode, paid: trip.paid, pay: trip.pay },
@@ -242,7 +316,7 @@ export function alight(k: Kernel, state: GameState): ReportDraft {
   const lines = [...moved.lines, ...end.lines]
   const d = draft(
     state, 'transit.alight', text,
-    [...moved.changes, { op: 'transit.visit', station: stopKey(stop) }, { op: 'transit.trip', trip: null }, ...end.changes],
+    [...closed, ...moved.changes, { op: 'transit.visit', station: stopKey(stop) }, { op: 'transit.trip', trip: null }, ...end.changes],
     'alighted', `${text}坐了 ${trip.rode} 站，花了 ${formatAmount(trip.paid)}（${PAY_NAME[trip.pay]}）。${lines.map((x) => `${x}。`).join('')}`,
     { data: { line: line.id, stop: stop.id, rode: trip.rode, paid: trip.paid } },
   )
@@ -263,13 +337,14 @@ export function interruptRide(k: Kernel, state: GameState): { changes: Change[];
   const { trip, line } = t
   const to = trip.phase === 'aboard' ? (nextIndex(line, trip.at, trip.dir) ?? trip.at) : trip.at
   const stop = line.stops[to]!
+  const closed = closeRide(state, trip)
   const moved = moveChanges(k, state, stop)
   const end: ActivityEndMerged = endActivity(k, {
     state, kind: RIDE_ACTIVITY, id: trip.id, origin: { by: OWNER, ref: line.id }, outcome: 'interrupted',
     result: { line: line.id, stop: stop.id, rode: trip.rode, paid: trip.paid, pay: trip.pay },
   })
   return {
-    changes: [...moved.changes, { op: 'transit.visit', station: stopKey(stop) }, { op: 'transit.trip', trip: null }, ...end.changes],
+    changes: [...closed, ...moved.changes, { op: 'transit.visit', station: stopKey(stop) }, { op: 'transit.trip', trip: null }, ...end.changes],
     lines: [`這一趟車到此為止，你在${stop.name}站下了車，沒坐完的車票作廢了`, ...moved.lines, ...end.lines],
   }
 }

@@ -3,8 +3,10 @@
 //
 // 內容種類：
 //   transit_line  { id, name, kind: 'metro' | 'light_rail' | 'bus' | 'ferry', stops: [{ id, name, block, at }], minutes_per_stop, wait: [最少, 最多],
-//                   fare: { base, per_stop }, pay: ['cred' | 'cash'], scan?: 0～3, faction?: 勢力 id（掃橋時看誰的敵對值）, night?: false（深夜停駛）, loop?: true（環線，只往前開） }
-//   transit_rule  { id: default, ...DEFAULT_TRANSIT_RULES 的鍵 }（計程車的起跳、每公里、兩區之間的公里數表、哪些區不去、尖峰與深夜是哪些時段）
+//                   fare: { base, per_stop }, pay: ['cred' | 'cash'], scan?: 0～3, faction?: 勢力 id（掃橋時看誰的敵對值）, night?: false（深夜停駛）, loop?: true（環線，只往前開）,
+//                   map?: special_map 的 id（這條線的車廂；kind 要是 ride，要有 platform 與 car 兩張圖；沒寫用內建的 DEFAULT_RIDE_MAP，見 rideMap.ts） }
+//   transit_rule  { id: default, ...DEFAULT_TRANSIT_RULES 的鍵 }（計程車的起跳、每公里、兩區之間的公里數表、哪些區不去、尖峰與深夜是哪些時段、
+//                   passengers: { peak, day, night } 各時段車上最多幾位乘客）
 // 站：一條線上的一個 stop 是「某一塊街區上的某一個標記」；同一塊街區同一個標記是同一個站（可以轉乘）。
 //
 // 狀態 state.ext.transit：{ visited: [站的 key], trips: 搭過幾趟, trip: 現在這一趟 | null }。
@@ -47,6 +49,8 @@ export interface LineEntry extends ContentEntry {
   faction?: string
   night?: boolean
   loop?: boolean
+  /** 這條線的車廂地圖（special_map 的 id，kind ride；M6-people 丑 2）；沒寫用內建的 */
+  map?: string
 }
 
 export type Period = 'peak' | 'night' | 'day'
@@ -69,11 +73,15 @@ export interface TransitRules {
   night: SegmentId[]
   /** 沒去過的站也能叫計程車（存檔規則放寬的那一條；核心的存檔規則沒有這一項，先放在規則的資料裡） */
   anywhere: boolean
+  /** 各時段車上最多幾位乘客（0～8 的整數；時段照 periodAt；dev/adr/0023 P11，暫定） */
+  passengers: { peak: number; day: number; night: number }
 }
+
+export const PASSENGER_MAX = 8
 
 export const DEFAULT_TRANSIT_RULES: TransitRules = {
   taxi_base: 25, taxi_per_km: 4, taxi_minutes: 10, taxi_same_km: 2, taxi_default_km: 10,
-  km: [], no_taxi: [], peak: ['morning', 'afternoon'], night: ['late'], anywhere: false,
+  km: [], no_taxi: [], peak: ['morning', 'afternoon'], night: ['late'], anywhere: false, passengers: { peak: 4, day: 2, night: 1 },
 }
 
 /** 現在這一趟。 */
@@ -93,6 +101,8 @@ export interface Trip {
   pay: PayKind
   /** platform 在月台上等車、aboard 在車上 */
   phase: 'platform' | 'aboard'
+  /** 這一趟的車廂地圖實例 id（上車時開、下車與中斷時關；舊存檔在車上沒有，下一次 wait 或 advance 補開） */
+  map?: string
   /** 坐了幾站 */
   rode: number
   /** 這一趟付了多少 */
@@ -121,6 +131,7 @@ export function tripProblems(t: unknown): string[] {
   if (t.dest !== null && !isText(t.dest)) p.push('trip.dest 要是站的 id 或 null')
   if (!(PAY_KINDS as readonly unknown[]).includes(t.pay)) p.push('trip.pay 要是 cred 或 cash')
   if (t.phase !== 'platform' && t.phase !== 'aboard') p.push('trip.phase 要是 platform 或 aboard')
+  if (t.map !== undefined && !isText(t.map)) p.push('trip.map 要是地圖實例的 id')
   if (!isNat(t.rode)) p.push('trip.rode 要是 0 以上的整數')
   if (!isNat(t.paid)) p.push('trip.paid 要是 0 以上的整數')
   return p
@@ -167,6 +178,7 @@ export function lineProblems(e: Record<string, unknown>): string[] {
   if (e.faction !== undefined && !isText(e.faction)) p.push('faction 要是勢力的 id')
   if (e.night !== undefined && typeof e.night !== 'boolean') p.push('night 要是 true 或 false（false 是深夜停駛）')
   if (e.loop !== undefined && typeof e.loop !== 'boolean') p.push('loop 要是 true 或 false')
+  if (e.map !== undefined && !isText(e.map)) p.push('map 要是 special_map 的 id（這條線的車廂地圖）')
   return p
 }
 
@@ -183,12 +195,16 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   if (e.no_taxi !== undefined && !(Array.isArray(e.no_taxi) && e.no_taxi.every(isText))) p.push('no_taxi 要是區的 id 的陣列')
   for (const key of ['peak', 'night'] as const) if (e[key] !== undefined && !segList(e[key])) p.push(`${key} 要是時段 id 的陣列（${SEGMENT_IDS.join('、')}）`)
   if (e.anywhere !== undefined && typeof e.anywhere !== 'boolean') p.push('anywhere 要是 true 或 false')
+  if (e.passengers !== undefined) {
+    if (!isRecord(e.passengers)) p.push('passengers 要是 { peak, day, night }（各時段的乘客人數）')
+    else for (const key of ['peak', 'day', 'night'] as const) if (e.passengers[key] !== undefined && !(isSafeInt(e.passengers[key]) && e.passengers[key] >= 0 && e.passengers[key] <= PASSENGER_MAX)) p.push(`passengers.${key} 要是 0～${PASSENGER_MAX} 的整數`)
+  }
   return p
 }
 
 /** 規則：預設的數字，資料的 transit_rule（id: default）有寫而且格式對的欄位蓋掉。 */
 export function transitRules(k: Pick<Kernel, 'content'>): TransitRules {
-  const out: TransitRules = { ...DEFAULT_TRANSIT_RULES, km: [...DEFAULT_TRANSIT_RULES.km], no_taxi: [], peak: [...DEFAULT_TRANSIT_RULES.peak], night: [...DEFAULT_TRANSIT_RULES.night] }
+  const out: TransitRules = { ...DEFAULT_TRANSIT_RULES, km: [...DEFAULT_TRANSIT_RULES.km], no_taxi: [], peak: [...DEFAULT_TRANSIT_RULES.peak], night: [...DEFAULT_TRANSIT_RULES.night], passengers: { ...DEFAULT_TRANSIT_RULES.passengers } }
   const e = k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default')
   if (!e) return out
   for (const key of ['taxi_base', 'taxi_per_km', 'taxi_same_km', 'taxi_default_km'] as const) if (isNat(e[key])) out[key] = e[key]
@@ -198,6 +214,12 @@ export function transitRules(k: Pick<Kernel, 'content'>): TransitRules {
   if (segList(e.peak)) out.peak = [...e.peak]
   if (segList(e.night)) out.night = [...e.night]
   if (typeof e.anywhere === 'boolean') out.anywhere = e.anywhere
+  if (isRecord(e.passengers)) {
+    for (const key of ['peak', 'day', 'night'] as const) {
+      const v = e.passengers[key]
+      if (isSafeInt(v) && v >= 0 && v <= PASSENGER_MAX) out.passengers[key] = v
+    }
+  }
   return out
 }
 

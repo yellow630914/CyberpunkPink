@@ -15,6 +15,11 @@
     "night": [
       "late"
     ],
-    "anywhere": false
+    "anywhere": false,
+    "passengers": {
+      "peak": 4,
+      "day": 2,
+      "night": 1
+    }
   }
 ]

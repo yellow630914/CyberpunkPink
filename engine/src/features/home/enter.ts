@@ -8,7 +8,7 @@ import type { Change, GameState, Kernel, ReportDraft, ReportTrigger, SpecialMapE
 import { ActionBlocked, closeMap, gridHere, openMap } from '../../core'
 import { furnitureCells } from './furn'
 import type { Base, HomeState } from './model'
-import { MAP_KIND, basesHere, layoutOf, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
+import { basesHere, homeLayout, layoutDef, nowOf, readHome, residenceEntry, standingAt, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
 import { peopleWhere } from './people'
 import { gatePatches } from './shopGate'
@@ -40,7 +40,8 @@ export function enterBlock(k: Kernel, state: GameState, base?: string): string |
   const act = activityBlock(k, state, 'home.enter')
   if (act) return act
   if (b.locked) return '門鎖被換掉了，付清欠的房租才開。'
-  if (!layoutOf(k, b, b.level)) return `${name}還沒有畫好版面，進不去。`
+  // 每個住處每一級都有版面（住處自己的或內建的）；只有住處寫了版面而內容壞掉（載入檢查會擋）才會走到這裡
+  if (!homeLayout(k, b, b.level)) return `${name}的版面讀不到，進不去。`
   return null
 }
 
@@ -50,7 +51,7 @@ export function enterDraft(k: Kernel, state: GameState, base?: string): ReportDr
   if (block) throw new ActionBlocked(block)
   const h = readHome(state)
   const b = base ? h.bases[base]! : basesHere(state)[0]!
-  const layout = layoutOf(k, b, b.level)!
+  const layout = layoutDef(k, b, b.level)!
   let opened: ReturnType<typeof openMap>
   try {
     opened = openMap(k, state, layout, { owner: b.id, ext: { home: { base: b.id, level: b.level } } })
@@ -70,10 +71,9 @@ export function furniturePatches(k: Kernel, map: string, base: Pick<Base, 'furni
 }
 
 /** 換實例時看過的格子帶過去：舊的看過的格子照原位置併進新的版面（新的版面比較大，多出來的格子沒看過）。 */
-function seenChanges(k: Kernel, state: GameState, oldId: string, opened: { id: string; changes: Change[] }, layout: string): Change[] {
+function seenChanges(state: GameState, oldId: string, opened: { id: string; changes: Change[] }, map: SpecialMapEntry): Change[] {
   const old = state.maps.instances[oldId]
-  const map = k.content.get<SpecialMapEntry>(MAP_KIND, layout)
-  if (!old || !map) return []
+  if (!old) return []
   const out: Change[] = []
   for (const def of map.sheets) {
     const oldSeen = old.sheets[def.id]?.seen
@@ -124,8 +124,9 @@ export function exitDraft(k: Kernel, state: GameState): ReportDraft {
 export function swapChanges(k: Kernel, state: GameState, h: HomeState, base: Base, level: number): Change[] {
   const inside = h.inside
   if (!inside || inside.base !== base.id) return []
-  const layout = layoutOf(k, base, level)
-  if (!layout) return []
+  const layout = layoutDef(k, base, level)
+  const entry = homeLayout(k, base, level)
+  if (!layout || !entry) return []
   const old = state.maps.instances[inside.map]
   const standing = state.maps.at?.map === inside.map ? state.maps.at : null
   const ext = { home: { base: base.id, level } }
@@ -143,7 +144,7 @@ export function swapChanges(k: Kernel, state: GameState, h: HomeState, base: Bas
   h.inside = { ...inside, map: opened.id }
   // 人不在裡面（站在別處）時不把他拉進新的實例
   return [
-    ...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...furniturePatches(k, opened.id, base), ...seenChanges(k, state, inside.map, opened, layout),
+    ...opened.changes.filter((c) => standing || c.op !== 'map.at'), ...furniturePatches(k, opened.id, base), ...seenChanges(state, inside.map, opened, entry),
     ...(old ? [{ op: 'map.close', id: inside.map } as Change] : []),
   ]
 }

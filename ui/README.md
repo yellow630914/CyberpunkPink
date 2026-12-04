@@ -207,3 +207,19 @@ npm run preview   # 在本機看建置結果
 - **其他**：關係標籤下拉被引擎拒絕時整個重畫成引擎的值（`selectKey`）；「等待中」的任務不再是蓋住畫面的視窗，只留角落一張不吃點擊的小卡；委託召集頁掛出發前的機甲檢查（`StartSummary`）；關係詳情的穿著區多夥伴的換上、脫下、染色（`PartnerDress`，`gear.equip／unequip` 多 `actor`、`DyeDialog` 多 `actor`）；斷點 1100px 在 Outside／Site／Subnet／Home 改 1180（UI.md 2.3）。
 - **測試修正**：`M5-ui-away-shop` 的前置把 NPC 日子「幾天擲一次」關掉（nl_poached 在跨週時把忠誠低的 r_ann 挖走，引擎行為正確）；`NewGameScreen` 私處的組只看性別（原本 `derived → draft → privDraft → derived` 繞成一圈，第一次算時草稿是 undefined），`creation.look` 沒有草稿時回空的外觀。
 - **留下的事**：委託貼文的「接」仍打開中間人的店（`fixerAccept` 要選付法，牆報板沒有付法可選）；戰鬥前沒有「準備」畫面（戰鬥從事件、委託階段直接開），出發前檢查只在召集與機甲整備；暫留的 `lib/difficulty.ts`（`scaleEnemy`、`prPoints`、`dcWith`、`applyDifficulty`、`tableFor` 沒人呼叫，只有預設表與夾值被自訂難度對話框用）、`data/vehicles.ts` 的 `carRepairQuote` 是介面裡的規則；`ReefDialog` 的攤位地名要引擎視圖多一個欄位（目前只寫「賣水道圖的攤位」）；其餘 10 個檔仍用 1100px 斷點。
+
+## M6 收尾修正批・己【後】（2026-12-04）
+
+只動 `ui/`。測試：`tests/fixui/M6-fix-ui-after.test.ts`（17 條加 23 項 2 條）；其餘跟著各自元件測試。
+- **永晝園（13）**：標頭用引擎 `EvergleamView` 的 `boss_name`、`layers`、`origin`；過路費的原因句用 `tollBlock`；「留一晚」的字用 `stayLine`。介面不再有層數、費用常數。
+- **暗礁成功率（14）**：顯示含協助者之後的 `chance_with`（`rollChance`），旁邊寫「每一次的加值」。
+- **標記（15）**：位置照引擎 `QuestMarker.at`（`markerLayout`），比對用 `world.mapKey()`（`gridView.map` 是實例 id，`at.map` 是內容 id）。`sheet.scan` 只留給測試與除錯。
+- **機甲（16）**：改裝、改機架、預覽用引擎的 `refitOptions`、`refitPreview`、`reframeOptions`、`partInfo`；戰鬥選部位的說明（`hint.desc`）由 `pickDesc` 呼叫 `hullPartDesc` 補上。不再深引 `mech/parts`。
+- **穿著與打工（17）**：脫下原因 `unequipBlock`，染色報價 `dyeQuote`，制服 `JobView.uniform`。
+- **任務（18）**：新紅點 `q.new`、`quest.see`、孤兒 `questOrphans`、接不了的原因 `BoardPost.block`、離開原因 `leaveBlock`。
+- **私處（19）**：`AdultTab` 與開新局都走引擎的 `privateOf`／`privateDraft`／`privateBlock`；`creation.setPrivate`。
+- **分層（20，B043）**：`LookPrivate` 從 creation 索引引入，ui 與 tests 沒有深引。
+- **意見與敵意（21）**：`need`／`out`、`foe.steps`、`foeDesc`、`staffCandidates`、`floor_days`、預覽 `events`。
+- **存檔設定（22）**：戰鬥用 `game.battleView()`；設定頁的「穿著鎖」讀寫 `state.rules.dressLock`；NPC 日子三項早就在存檔規則。
+- **示意包（23）**：渡口用引擎 `ns_wall_ferry`，示意只留自己的門町（`when` 永不成立，只能走路進）；規則表點名的敵人都查得到。
+- **留下的事**：`MarkerView` 沒有名字、`used`、種類，介面還讀 Sheet 定義；`GridUse` 沒有自動動作欄位；`questMarkers` 要 `place.facility`，街上仍 1+N 次查詢；引擎戰鬥的 `hullPartPick` 沒有 `hint.desc`；永晝園的結束報告只有一行（走到第幾層），沒有層、取得、沉溺內容，所以沒有結算頁；大修畫面列部位清單、靈魂訂閱顯示在車庫（乙的兩條裁決）還沒做；暫留的 `GarageDialog.vue`、`data/vehicles.ts` 等 M7；`lib/difficulty.ts`、`carRepairQuote` 仍是介面裡的規則。

@@ -5,7 +5,7 @@
 import type { ContentEntry, Kernel, SheetDef, SpecialMapEntry } from '../../core'
 import { Sheet, isRecord, isSafeInt, pointKey } from '../../core'
 import type { Base, FurnitureRow, Rot } from './model'
-import { FURN_FUNCS, MAP_KIND, isText, layoutOf } from './model'
+import { FURN_FUNCS, homeLayout, isText } from './model'
 
 type Cx = Pick<Kernel, 'content'>
 
@@ -169,12 +169,10 @@ export function roomsOf(map: { rooms?: unknown } | SpecialMapEntry, slotsDefault
   return out
 }
 
-/** 這一處某一級的版面（沒畫、不是家的版面是 null）。 */
+/** 這一處某一級的版面（住處自己的或內建的；不是家的版面是 null）。 */
 export function layoutAt(k: Cx, base: Pick<Base, 'residence'>, level: number, slotsDefault: number): Layout | null {
-  const id = layoutOf(k, base, level)
-  if (!id) return null
-  const map = k.content.get<SpecialMapEntry>(MAP_KIND, id)
-  if (!map || map.kind !== 'home') return null
+  const map = homeLayout(k, base, level)
+  if (!map) return null
   const sheets: Record<string, Sheet> = {}
   const order: string[] = []
   for (const def of map.sheets as SheetDef[]) {

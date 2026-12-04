@@ -53,7 +53,7 @@ import { shopRuleProblems } from './shopModel'
 import { installSleep } from './sleep'
 import { craftStock, stashCount, stockLeft, takeStock } from './stash'
 import {
-  BLOCK_KIND, DEFAULT_STAFF_JOBS, EXT, LEGACY_FIELD, LEGACY_EXT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, isText, layoutOf, modEntry, modProblems, orderedBases, readHome,
+  BLOCK_KIND, DEFAULT_STAFF_JOBS, EXT, LEGACY_FIELD, LEGACY_EXT, MOD_KIND, OWNER, RESIDENCE_KIND, RULE_KIND, STAFF_KIND, basesHere, blankHome, homeRules, homeLayout, isText, modEntry, modProblems, orderedBases, readHome,
   residenceEntry, residenceProblems, ruleProblems, staffJobProblems, writeHome, nowOf,
 } from './model'
 import { draftOf } from './draft'
@@ -104,6 +104,7 @@ export type { PeopleView, PersonView } from './peopleView'
 export { DEFAULT_PEOPLE, DEFAULT_STAFF_JOBS, JOB_EFFECTS, staffJob, staffJobs } from './model'
 export type { JobEffect, JobEffectKey, PeopleRules, Resident, ResidentKind, StaffJobEntry, StaffRow, Visitor } from './model'
 export { layoutProblems } from './layouts'
+export { DEFAULT_HOME_LAYOUTS } from './defaults'
 export {
   closeShop, closeShopBlock, extraResidents, incomeLineId, managerOf, openShop, openShopBlock, ownShopHere, setManager, setManagerBlock, shiftHours, shiftsOf, shopBases, shopKinds, shopLines,
   shopSettled, shopShiftBlock, shopView, stageOf, storeOf, troubleDraft, upkeepLineId, visitBonusOf, weekIncome, weekPlan, workShift,
@@ -122,7 +123,7 @@ export { homeView, listings } from './view'
 export type { BaseView, Listing } from './view'
 export type { SocialOdds } from './lodge'
 export {
-  DEFAULT_HOME_RULES, DEFAULT_MODS, basesHere, buyPriceOf, concealOf, depositOf, homeOf, homeRules, layoutOf, legacyHome, mainBase, maxLevelOf, modTable, payKindOf, priceMultOf, readHome,
+  DEFAULT_HOME_RULES, DEFAULT_MODS, basesHere, buyPriceOf, concealOf, depositOf, homeLayout, homeOf, homeRules, layoutDef, layoutOf, legacyHome, mainBase, maxLevelOf, modTable, payKindOf, priceMultOf, readHome,
   residencePools, standingAt, weeklyCharge,
 } from './model'
 export type { ShopLast, ShopRow } from './model'
@@ -384,7 +385,7 @@ export const homeFeature: Feature = {
       const out: GridUse[] = []
       for (const b of orderedBases(h)) {
         if (b.facility === undefined || b.facility !== marker.id || st.location.block !== b.block || st.location.facility !== marker.id) continue
-        if (!layoutOf(kk, b, b.level)) continue
+        if (!homeLayout(kk, b, b.level)) continue
         const name = residenceEntry(kk, b.residence)?.name ?? b.residence
         out.push({ id: 'home.enter', name: b.id === h.main ? '回家' : `進${name}`, block: enterBlock(kk, st, b.id) })
       }

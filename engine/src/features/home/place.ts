@@ -10,7 +10,7 @@ import { insideOf } from './enter'
 import type { FurnDef, Layout } from './furn'
 import { cellsOf, defOfRow, furnDef, layoutAt, occupancy, plainFloor, roomAtCell, rowCells, specialCell } from './furn'
 import type { Base, FurnitureRow, HomeState, Rot } from './model'
-import { ROTS, homeRules, layoutOf, readHome, residenceEntry, writeHome } from './model'
+import { ROTS, homeLayout, homeRules, readHome, residenceEntry, writeHome } from './model'
 import { activityBlock, draftOf } from './draft'
 import { pickBase, pruneChoices, roomsInfo, standingCell } from './rooms'
 import { pickStack } from './stash'
@@ -109,7 +109,7 @@ export function placeCheck(k: Kernel, state: GameState, req: PlaceReq): PlaceRes
 
   // 超出地圖（施工中的新區域也算：升級完工之前新的房間不能用）
   if (cells.some((c) => c.x < 0 || c.y < 0 || !s.inBounds(c.x, c.y))) {
-    if (typeof b.construction?.to === 'number' && layoutOf(k, b, b.construction.to)) {
+    if (typeof b.construction?.to === 'number' && homeLayout(k, b, b.construction.to)) {
       const next = layoutAt(k, b, b.construction.to, rules.slots_default)?.sheets[sheet]
       if (next && cells.every((c) => c.x >= 0 && c.y >= 0 && next.inBounds(c.x, c.y))) return no('施工中，新的區域還不能擺。')
     }

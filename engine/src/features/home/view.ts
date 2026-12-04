@@ -4,7 +4,7 @@ import type { ContentEntry, GameState, Kernel } from '../../core'
 import { toMinutes } from '../../core'
 import type { Level, PayKind, Pool } from './model'
 import {
-  BLOCK_KIND, DISTRICT_KIND, buyPriceOf, concealOf, depositOf, homeRules, layoutOf, modEntry, orderedBases, payKindOf, readHome, residenceEntry, residencePools, weeklyCharge,
+  BLOCK_KIND, DISTRICT_KIND, buyPriceOf, concealOf, depositOf, homeLayout, homeRules, modEntry, orderedBases, payKindOf, readHome, residenceEntry, residencePools, weeklyCharge,
 } from './model'
 import { insideOf } from './enter'
 import { defOfRow } from './furn'
@@ -79,7 +79,7 @@ export function homeView(k: Kernel, state: GameState): BaseView[] {
             done_at: b.construction.done_at, left_minutes: Math.max(0, b.construction.done_at - nowMin),
           }
         : null,
-      arrears: b.arrears, locked: b.locked, lock_weeks: rules.lock_weeks, inside: inside?.base === b.id, has_layout: layoutOf(k, b, b.level) !== null,
+      arrears: b.arrears, locked: b.locked, lock_weeks: rules.lock_weeks, inside: inside?.base === b.id, has_layout: homeLayout(k, b, b.level) !== null,
       buy_price: r ? buyPriceOf(k, r) : null, ...(b.shop ? { shop: b.shop } : {}),
       upgrade: up && b.level + 1 <= 3 ? { to: b.level + 1, cost: up.cost, days: up.days } : null,
       pending: b.pending.map((p) => { const d = defOfRow(k, p); return { uid: p.uid, item: p.item, name: d.name, w: d.w, h: d.h } }),
