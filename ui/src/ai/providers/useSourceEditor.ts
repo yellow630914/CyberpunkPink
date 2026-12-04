@@ -17,7 +17,12 @@ export const PROVIDER_CHOICES: ReadonlyArray<{ id: ProviderId; name: string }> =
 ]
 
 /** 新建來源時模型欄的預設（DECISIONS「M7 第二批裁決」第 8 條）。 */
-export const DEFAULT_MODEL: Partial<Record<ProviderId, string>> = { anthropic: 'claude-sonnet-5-5' }
+export const DEFAULT_MODEL: Partial<Record<ProviderId, string>> = { anthropic: 'claude-sonnet-5-5', gemini: 'gemini-flash-latest', vertex: 'gemini-2.5-flash' }
+/** 模型欄的建議清單（Gemini、Vertex）；Anthropic 的在 claudeModels.ts */
+export const GOOGLE_MODEL_HINTS: Partial<Record<ProviderId, Array<{ id: string; note?: string }>>> = {
+  gemini: [{ id: 'gemini-flash-latest' }, { id: 'gemini-pro-latest' }],
+  vertex: [{ id: 'gemini-2.5-flash' }, { id: 'gemini-2.5-pro' }],
+}
 export const MAIN_SOURCE_NAME = '主力'
 export const CHEAP_SOURCE_NAME = '便宜的小模型'
 export const NEXT_TICKET = '下一張工單'

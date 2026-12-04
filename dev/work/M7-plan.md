@@ -657,6 +657,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：使用者第四批裁決（Q30～Q43，DECISIONS「M7 第四批裁決」）：不退錢、一次付清、療程每日事件、性別照胸×性器官、聲音槽固定清單、不做拍子 cue、音樂先不放。已補進 M7-ts-core、M7-audio-core 草稿末段；其餘 ts／audio 工單派工前照這批改。
 - 2026-12-04：性別查表裁決（DECISIONS「性別照身體查表」）：胸×性器官×臉，影響建角與 NPC 生成；已補進 M7-ts-core 草稿。設計書（CHARACTER、NPC_SYSTEM、DATA、UI 建角）交文件代理改，標 M7 預定。
 - 2026-12-04：第 39 張 M7-image-comfy 完成：ComfyUI 設定組（Checkpoint、UNet、自訂流程）、LoRA、高解析修復、`/object_info` 檢查、匯入、upload→prompt→history→view、400 翻譯；43 個測試（注入 fetch，未連真機）。三題暫定見 9.9 AH～AJ。
+- 2026-12-04：第 32 張 M7-ai-providers-g 完成：Gemini（@google/genai，延後載入）、Vertex（快速模式金鑰＋服務帳戶 JWT／WebCrypto、token 快取）；27 個測試。待決 9.10 AK。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -859,3 +860,8 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - AH. 自訂流程裡有 `%image%`（要底圖）時，畫立繪這種沒有底圖的請求怎麼辦：ComfyUI 的 LoadImage 節點沒有圖會報錯。(a) 這一張失敗並說明原因，想兩種都畫就存兩個設定組（現在）／(b) 設定組多存一份「沒有底圖時用的流程」，設定頁會更複雜。建議：(a)，有人真的用到再做 (b)。
 - AI. 內建模式的輸出節點：(a) PreviewImage，不在你的 ComfyUI output 資料夾留檔，ComfyUI 重啟就清掉（現在；遊戲自己已經存了一份）／(b) SaveImage，兩邊都留，磁碟會一直長。建議：(a)。
 - AJ. 遮罩的黑白約定要不要寫進引擎規格：三家對遮罩的定義不同（NovelAI 白色是重畫，OpenAI 透明處是重畫），引擎的 `ImageRequest.mask` 沒有規定。(a) 規定「白色是重畫」，OpenAI 由它自己那一層轉換／(b) 請求裡同時帶約定。建議：(a)，在第 38 張（畫遮罩的介面）前請架構師寫進 PROMPTS 10。不決定的話不卡 ComfyUI，但畫遮罩做出來後三家的結果可能不一致。
+
+### 9.10 等使用者：Gemini／Vertex（M7-ai-providers-g 回報，2026-12-04；照建議先做，不卡開工）
+
+- AK. Gemini 的安全設定送哪一級：照最高準則我們自己送最寬（ElondiaRPG 其實沒送任何安全設定，所以沒有現成做法可照）。(a) `BLOCK_NONE`，所有模型都收（現在）／(b) `OFF`，連過濾都關，但 1.5 之類的舊模型會回 400／(c) 看模型名，2.0 以後送 `OFF`，其餘 `BLOCK_NONE`。Google 平台本身的硬性封鎖不管選哪個都關不掉，會回報成「被拒絕」，那不是我們加的。建議：(a)；想再寬就 (c)。
+- （已處理，不用決定）`ui/` 一直用 npm 的 package-lock。代理用 pnpm 加了 `@google/genai`，總指揮已用 `npm install --package-lock-only` 補回 lock，乾淨安裝不會缺套件。

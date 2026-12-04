@@ -516,8 +516,8 @@ describe('來源的存取：最多 8 個、名字不重複、每一家各留一�
 // =====================================================================================================================
 
 describe('交給 Game 與存檔', () => {
-  it('PROVIDERS 有 anthropic、openai、openai_compatible（Gemini、Vertex 在第 32 張）；Game 用得到注入的服務商', () => {
-    expect(Object.keys(PROVIDERS).sort()).toEqual(['anthropic', 'openai', 'openai_compatible'])
+  it('PROVIDERS 有五家（Gemini、Vertex 在第 32 張接上）；Game 用得到注入的服務商', () => {
+    expect(Object.keys(PROVIDERS).sort()).toEqual(['anthropic', 'gemini', 'openai', 'openai_compatible', 'vertex'])
     const P = makeProviders({ fetch: fakeFetch(stream(claude())).fetch, pageProtocol: 'https:' })
     const g = new Game({ features: allFeatures(), content: [CORE_PACK], providers: P, sources: { main: SONNET } })
     expect(g).toBeDefined()

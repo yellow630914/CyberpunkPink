@@ -8,7 +8,7 @@ import { useEngine } from '../stores/engine'
 import { useSettings } from '../stores/settings'
 import { useUi } from '../stores/ui'
 import {
-  CACHE_MARKS, CLAUDE_MODEL_HINTS, COMPAT_PRESETS, NEXT_TICKET, PROVIDERS, PROVIDER_CHOICES, REASONING_FORMATS, blankConfig, claudeModelInfo, configOf, useSourceEditor,
+  CACHE_MARKS, CLAUDE_MODEL_HINTS, COMPAT_PRESETS, GOOGLE_MODEL_HINTS, NEXT_TICKET, PROVIDERS, PROVIDER_CHOICES, REASONING_FORMATS, blankConfig, claudeModelInfo, configOf, useSourceEditor,
 } from '../ai/providers'
 import type { ProviderConfig, ReasoningChoice, SourceChange, StoredSource } from '../ai/providers'
 
@@ -91,7 +91,7 @@ const FORMAT_NAME: Record<(typeof REASONING_FORMATS)[number], string> = {
 }
 const CACHE_NAME: Record<(typeof CACHE_MARKS)[number], string> = { auto: '自動（照模型名稱）', on: '標記（約 5 分鐘）', on_1h: '標記，保留 1 小時（只有 Claude）', off: '不標記' }
 function modelHints(s: StoredSource): Array<{ id: string; note?: string }> {
-  const base = s.provider === 'anthropic' ? CLAUDE_MODEL_HINTS : []
+  const base = s.provider === 'anthropic' ? CLAUDE_MODEL_HINTS : (GOOGLE_MODEL_HINTS[s.provider] ?? [])
   const listed = (ed.models[s.name] ?? []).filter((id) => !base.some((b) => b.id === id)).map((id) => ({ id }))
   return [...base, ...listed]
 }
@@ -136,8 +136,12 @@ function makePair(): void {
         <small v-else-if="ed.models[s.name]" class="dim" data-model-count>列出了 {{ ed.models[s.name]!.length }} 個模型，可以在上面的欄位挑。</small>
       </div>
       <div class="f">
-        <label :for="`k-${s.name}`">金鑰<Hint>只存在這台機器。{{ s.provider === 'openai_compatible' ? '本機的服務（Ollama、LM Studio）可以不填。' : '' }}</Hint></label>
+        <label :for="`k-${s.name}`">金鑰<Hint>只存在這台機器。{{ s.provider === 'openai_compatible' ? '本機的服務（Ollama、LM Studio）可以不填。' : '' }}{{ s.provider === 'vertex' ? '填 API 金鑰（快速模式），或貼上整份服務帳戶的 JSON（在這個瀏覽器裡簽名換 token，不會送到別處）。' : '' }}</Hint></label>
         <input :id="`k-${s.name}`" class="inp" type="password" :value="c.apiKey" autocomplete="off" spellcheck="false" data-f="key" @change="editCfg(s.name, { apiKey: val($event).trim() })">
+      </div>
+      <div v-if="s.provider === 'vertex'" class="f">
+        <label :for="`rg-${s.name}`">區域<Hint>只對服務帳戶 JSON 有用。留空用 us-central1；global 用全球端點。</Hint></label>
+        <input :id="`rg-${s.name}`" class="inp" type="text" :value="c.region ?? ''" placeholder="us-central1" autocomplete="off" spellcheck="false" data-f="region" @change="editCfg(s.name, { region: val($event).trim() || undefined })">
       </div>
       <div v-if="s.provider === 'openai_compatible'" class="f wide">
         <label :for="`u-${s.name}`">網址<Hint>通常以 /v1 結尾。瀏覽器直接連的服務要允許跨來源請求（CORS）；本機的服務還要允許從公開網頁連到私人網路。</Hint></label>

@@ -107,8 +107,8 @@ describe('AI 來源頁的編排（useSourceEditor）', () => {
     expect(row.text).toContain('金鑰或權限')
   })
 
-  it('連線測試：那一家還沒接上（Gemini）、缺模型名稱，說原因而不是跑下去', async () => {
-    const g = await testSource({ name: 'g', provider: 'gemini', configs: { gemini: { apiKey: 'k', model: 'gemini-x' } } }, PROVIDERS)
+  it('連線測試：那一家還沒接上（沒有登記的工廠）、缺模型名稱，說原因而不是跑下去', async () => {
+    const g = await testSource({ name: 'g', provider: 'gemini', configs: { gemini: { apiKey: 'k', model: 'gemini-x' } } }, {})
     expect(g.error).toContain('下一張工單')
     const m = await testSource({ name: 'm', provider: 'anthropic', configs: { anthropic: { apiKey: 'k', model: '' } } }, PROVIDERS)
     expect(m.error).toContain('模型')
@@ -179,15 +179,16 @@ describe('AI 來源頁的畫面', () => {
     expect(h).toContain('更細的在 AI 工坊')
   })
 
-  it('有來源：每個來源一張卡；Gemini 與 Vertex 的選項灰掉並寫「下一張工單」；相容服務才有網址與進階；只有 Anthropic 有伺服器端備援', async () => {
+  it('有來源：每個來源一張卡；Gemini 與 Vertex 選得到（第 32 張接上了）；相容服務才有網址與進階；只有 Anthropic 有伺服器端備援', async () => {
     const pinia = createPinia(); setActivePinia(pinia)
     const e = useEngine()
     e.setAiSources([src('主力'), { name: '本機', provider: 'openai_compatible', configs: { openai_compatible: { apiKey: '', model: 'qwen', baseUrl: 'http://localhost:11434/v1' } } }])
     const h = await render(pinia, ModelSourceEditor)
     expect(h.match(/data-source="/g)).toHaveLength(2)
     expect(h).toContain('模型來源・2／8')
-    expect(h.match(/<option value="gemini" disabled[^>]*>[^<]*下一張工單/g)).toHaveLength(2)
-    expect(h.match(/<option value="vertex" disabled[^>]*>[^<]*下一張工單/g)).toHaveLength(2)
+    expect(h.match(/<option value="gemini"[^>]*>/g)!.every((o) => !o.includes('disabled'))).toBe(true)
+    expect(h.match(/<option value="vertex"[^>]*>/g)!.every((o) => !o.includes('disabled'))).toBe(true)
+    expect(h).not.toContain('下一張工單')
     expect(h.match(/data-f="baseUrl"/g)).toHaveLength(1)
     expect(h.match(/data-advanced/g)).toHaveLength(1)
     expect(h.match(/data-f="serverFallback"/g)).toHaveLength(1)

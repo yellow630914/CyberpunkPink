@@ -229,11 +229,11 @@ npm run preview   # 在本機看建置結果
 ## AI 來源（M7-ai-providers，2026-12-04）
 
 只動 `ui/`。設定的「AI 來源」頁與服務商介接。規則見 [PROMPTS](../docs/systems/PROMPTS.md) 2.13 節、[UI](../docs/art/UI.md) 15.1。
-- **`src/ai/providers/`**：`anthropic.ts`、`openai.ts`（含相容 OpenAI 的服務）兩個服務商，各自把引擎的請求送出去、讀串流；`sources.ts`（來源的存取與攤平）、`claudeModels.ts`（Claude 模型能力表）、`errors.ts`（錯誤分類，照狀態碼不比對文字）、`connectionHint.ts`（連線失敗照網址給的提示）、`common.ts`、`presets.ts`（相容服務的預設網址）、`useSourceEditor.ts`（編輯器的邏輯：新增、改、刪、一次建兩個、連線測試）、`index.ts`。Gemini、Vertex 還沒做（M7-ai-providers-g）。
+- **`src/ai/providers/`**：`anthropic.ts`、`openai.ts`（含相容 OpenAI 的服務）、`gemini.ts`（Gemini，也放 Vertex 共用的請求組法與串流解讀）、`vertex.ts`（快速模式走 SDK；服務帳戶 JSON 走 `fetch` 加 WebCrypto 簽 JWT、換 token、快取）五個服務商，各自把引擎的請求送出去、讀串流；`sources.ts`（來源的存取與攤平）、`claudeModels.ts`（Claude 模型能力表）、`errors.ts`（錯誤分類，照狀態碼不比對文字）、`connectionHint.ts`（連線失敗照網址給的提示）、`common.ts`、`presets.ts`（相容服務的預設網址）、`useSourceEditor.ts`（編輯器的邏輯：新增、改、刪、一次建兩個、連線測試）、`index.ts`。Gemini、Vertex 還沒做（M7-ai-providers-g）。
 - **儲存**：來源存在這台機器的 localStorage，鍵 `cpp.ai.sources`（`SOURCES_KEY`）。**來源不進存檔**；金鑰也不進匯出：`redactSources` 把金鑰蓋掉，給匯出用。規則的數字（最多 8 個、名字不重複）是引擎的 `sanitizeSources`。
 - **`components/ModelSourceEditor.vue`**：來源的清單與每個來源的各家設定、列出模型、連線測試（三項，每項 ✓／✕／不支援與毫秒數）、「全部測一次」、「一次建好 Sonnet 5.5 與 Haiku 5.5」（一把金鑰兩個來源），以及每個任務的來源、備用、成人路由的下拉。
 - **設定新欄位**（`stores/settings.ts`）：`taskFallback`（任務 → 備用來源的名字）、`adultSource`（成人任務的鍵 → 來源的名字）；和既有的 `taskSource` 一起經 `lib/engineView.ts` 轉給引擎。
-- **留下的事**：Gemini、Vertex；`claudeModels.ts` 的能力表會過時，檔頭寫明之後可改成執行時查 `models.list`。
+- **留下的事**：`claudeModels.ts` 的能力表會過時，檔頭寫明之後可改成執行時查 `models.list`。
 
 ## M6 收尾修正批・己【後】（2026-12-04）
 

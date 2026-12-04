@@ -7,6 +7,8 @@ import { TASK_EFFORTS } from '@engine/src'
 export interface ProviderDeps {
   fetch?: typeof fetch
   pageProtocol?: string
+  /** 現在的時間（毫秒）；Vertex 服務帳戶的 token 快取與 JWT 用。測試注入；沒給用 Date.now */
+  now?: () => number
 }
 
 /** 「這個來源不支援結構化輸出」的旗標：同一個 makeProviders 的工廠共用。 */

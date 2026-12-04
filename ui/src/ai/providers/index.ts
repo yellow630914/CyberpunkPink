@@ -1,9 +1,11 @@
-// 真的服務商（M7-ai-providers）：Anthropic、OpenAI、相容 OpenAI 的服務。Gemini 與 Vertex 在 M7-ai-providers-g（第 32 張）。
+// 真的服務商（M7-ai-providers、M7-ai-providers-g）：Anthropic、OpenAI、相容 OpenAI 的服務、Gemini、Vertex。
 // stores/engine.ts 建 Game 時把 PROVIDERS 傳進 GameOptions.providers；引擎自己不 import 任何 SDK。
 
 import type { ProviderFactory, ProviderId } from '@engine/src'
 import { makeAnthropic } from './anthropic'
 import { makeOpenAi } from './openai'
+import { makeGemini } from './gemini'
+import { makeVertex } from './vertex'
 import type { ProviderDeps, UnstructuredSet } from './common'
 
 export * from './sources'
@@ -19,10 +21,12 @@ export type { ProviderDeps } from './common'
 export function makeProviders(deps: ProviderDeps = {}): Partial<Record<ProviderId, ProviderFactory>> {
   const unstructured: UnstructuredSet = new Set()
   const openai = makeOpenAi(deps, unstructured)
-  return { anthropic: makeAnthropic(deps, unstructured), openai, openai_compatible: openai }
+  return { anthropic: makeAnthropic(deps, unstructured), openai, openai_compatible: openai, gemini: makeGemini(deps, unstructured), vertex: makeVertex(deps, unstructured) }
 }
 
 export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>> = makeProviders()
 export * from './useSourceEditor'
 export { buildAnthropicBody } from './anthropic'
 export { buildOpenAiBody } from './openai'
+export { buildGeminiBody, safetySettings } from './gemini'
+export { parseServiceAccount, signServiceJwt, VERTEX_DEFAULT_REGION } from './vertex'
