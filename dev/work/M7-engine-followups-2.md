@@ -8,3 +8,7 @@
 - 不改既有規則；不變式接在區域狀態那張之後（等它回報再分配）。
 6. **M7-data-params 的驗收測試**（`engine/tests/pending/M7-data-params.test.ts`）：「例子過得了 kernel 的檢查」那條，19 張效果表的例子要查內容（藥、拍賣行、店、設計圖、街區、機甲骨架……），測試只用 `[CORE_PACK]` 而且 EffectCtx 沒帶 `content`，部分檢查函式直接丟例外。改測試：用有內容的世界（CORE_PACK 加測試自己的最小內容，或示意包等價的固定內容）並在 ctx 加 `content: g.k.content`；過了就把測試搬到 `engine/tests/data/`。
 7. **參數表表達不出的規則**（data-params 回報第 3、4 節）：「至少寫一個」「只能寫一個」「嚴格大於」、聯合型別、自由物件、`pick:<鍵>`。評估要不要在參數表格式加 `x-cpp.oneOf`／`anyRequired`／`exclusiveMinimum` 這類，或保持只在檢查函式擋、表單落成文字框加說明；決定寫進 engine/schemas/README.md「參數表」。
+8. **任務的樣本情境 `PROMPT_SAMPLES`**（PROMPTS 2.8：每個任務 2～3 個）：格式由架構師定、資料交 cpp-data；介面暫放 `ui/src/data/prompts/samples.ts`（narrate 兩個）。
+9. **`PromptTaskInfo` 帶任務大小**（`TaskDef.size`），給「小任務一鍵指到便宜的來源」（PROMPTS 2.13）。
+10. **任務的世界書範圍**（`Promptset.tasks[鍵].lore.modes`、`maxChars`）的讀取介面，給工坊做編輯入口。
+11. 介面 `ui/src/lib/lorebook.ts` 的 `lineDiff` 改用引擎的 `diffLines`（ComparePage）。

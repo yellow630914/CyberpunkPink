@@ -124,9 +124,9 @@ export interface DistrictBridgeMod {
   close: number | 'all'
   /** close 是 all 時仍開著的橋（街區的 id） */
   open?: string[]
-  /** 硬闖的檢定 DC；沒寫是不能硬闖 */
+  /** 硬闖的檢定 DC；沒寫用預設 16（world 的 DEFAULT_BRIDGE_DC） */
   dc?: number
-  /** 付錢過的價錢範圍（照狀態擲一次）；沒寫是不能付錢過 */
+  /** 付錢過的價錢範圍（照狀態擲一次）；沒寫用預設 [50, 200]（world 的 DEFAULT_BRIDGE_FEE） */
   fee?: [number, number]
 }
 
