@@ -10,6 +10,7 @@
 engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_DEFAULTS、PROMPT_HISTORY（、PROMPT_SAMPLES）
                                →  engine/data/index.ts 再匯出（export { PROMPT_DEFAULTS, PROMPT_HISTORY } from './prompts'）
                                →  介面建 Game 時傳 new Game({ ..., promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY })
+                               →  PROMPT_SAMPLES（samples/<任務>.json）給介面的 AI 工坊：介面傳給 studio 的 samplesFor／trialSources
                                →  引擎 sanitizePromptDefaults 清過（engine/src/shell/ai/promptset.ts），組裝時當「預設」那一層
 ```
 
@@ -54,7 +55,7 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 | `tasks/<任務>.json` | `tasks` 的一筆 | 一個任務一個檔（下面列全部的任務） |
 | `styles/<文風>.json` | `styles` 的一筆 | 一種文風一個檔（6.6 節的六種） |
 | `history/<版本>.json` | `PROMPT_HISTORY` 的一筆 | 舊版的整份（形狀和 `PROMPT_DEFAULTS` 一樣）。第一版沒有，`PROMPT_HISTORY` 是 `[]` |
-| `samples/<任務>.json` | `PROMPT_SAMPLES`（選寫） | AI 工坊預覽與試跑用的樣本情境 |
+| `samples/<任務>.json` | `PROMPT_SAMPLES` | AI 工坊預覽與試跑用的樣本情境（見最後一節；除了 `prompt_review` 每個任務都有） |
 | `index.ts` | 全部 | 照下面抄 |
 
 ### index.ts
@@ -77,10 +78,10 @@ export const PROMPT_DEFAULTS = {
   styles: [neonNoir /* , terminalLog, … */],
 }
 export const PROMPT_HISTORY: unknown[] = []
-// 選寫：export const PROMPT_SAMPLES = { narrate: narrateSamples }
+// 樣本情境：import narrateSamples from './samples/narrate.json'；PROMPT_SAMPLES 是任務 id → 那個檔的 samples（寫法見最後一節）
 ```
 
-`engine/data/index.ts` 加一行：`export { PROMPT_DEFAULTS, PROMPT_HISTORY } from './prompts'`。
+`engine/data/index.ts` 加一行：`export { PROMPT_DEFAULTS, PROMPT_HISTORY, PROMPT_SAMPLES } from './prompts'`。
 
 ### shared/hard.json
 
@@ -193,11 +194,26 @@ export const PROMPT_HISTORY: unknown[] = []
 - `adult: true` 的只在成人路由送。檔的順序就是合成 `<style>` 的順序。
 - 一般路由的 `<style>` 在硬規則的最後；成人路由多出來的（套用到 `adult` 而一般路由沒有的）合成 `<adult_style>`，放在成人區塊（引擎處理，資料不用管）。
 
-### samples/<任務>.json（選寫）
+### samples/<任務>.json：樣本情境
+
+出處：PROMPTS 2.8 節（試跑的輸入：內建的樣本情境，每個任務兩到三個；成人的任務有成人的樣本）、13.4 節；格式與檢查在 `engine/src/studio/prompts/samples.ts`（`samplesFor`、`promptSampleProblems`）。驗收：`engine/tests/data/M7-prompt-samples.test.ts`。這一批的情境與名字都是暫定的示意（dev/work/M7-prompt-samples.md）。
 
 ```json
-[ { "id": "street_look", "name": "在街上張望", "input": { "…": "…" } } ]
+{
+  "task": "narrate",
+  "samples": [
+    { "id": "rumor_fail", "name": "向攤販打聽零件行情，被叫去收攤後再來", "input": { "mode": "new", "report": { "…": "…" }, "results": ["…"] } },
+    { "id": "bar_flirt", "name": "酒吧後場的搭訕大成功", "adult": true, "input": { "…": "…" } }
+  ]
+}
 ```
 
-- `input` 是那個任務 `build` 收的輸入（例：`narrate` 收 `{ mode, report, results, … }`）。最簡單的取法：用假的服務商跑一次行動，`game.prompts.recent(任務)[0].input` 就是一份（裡面的 `state` 很大，不要整份貼；只有任務要它的才放）。
-- 每一份都要 `game.prompts.preview(任務, input)` 不丟錯（驗收測試會查）。寫不出來的任務就先不寫。
+- 檔名就是任務 id，`task` 和檔名一樣；只有 `task`、`samples` 兩個鍵。`PROMPT_SAMPLES` 是任務 id → 那個檔的 `samples`。
+- `id`：小寫英文、數字、底線，1～64 字，同一個任務裡不重複（試跑的鍵是 `sample:<id>`）。`name`：40 字以內，一句話說情境與結果（列在試跑的下拉選單）。
+- `adult`：選填。成人的任務（`scene_gate`、`scene_turn`、`scene_talk`、`sex_record`、`sink`、`tendency`）的每一個樣本都寫 `true`（只在成人路由跑）。
+- `input`：那個任務的 `build` 收的那一份輸入（組裝提示詞用的資料，不是組好的文字）；缺欄位或型別錯時組好的 user 那一則會出現 `undefined`、`[object Object]`、`NaN`，檢查會抓。各任務收的型別見 dev/work/M7-prompt-samples.md「可以用的介面」。
+- 同一個任務的樣本是不同的情境；`text` 至少用兩個不同的槽（`input.slot`），`intent` 至少用兩個不同的判讀（`input.id`）。每個任務 2～3 個。
+- 十六個任務各有一份：`design_part`、`image_prompt`、`intent`、`judge`、`narrate`、`polish`、`relate`、`reward`、`scene_gate`、`scene_talk`、`scene_turn`、`sex_record`、`sink`、`storyboard`、`tendency`、`text`。**`prompt_review` 沒有樣本**（使用者 2026-12-04：它的輸入是玩家的提示詞組本身，不要樣本情境）。
+- `judge`、`reward`、`design_part` 的輸入帶一份完整的遊戲狀態（`state`，組提示詞時只讀一部分，驗證那一步要讀其餘）：照真實的新遊戲狀態改了名字、地點與屬性，不要手寫縮減版。
+- 成人樣本照 docs/plan/STYLE.md「成人場景的用詞」：寫具體的部位與動作（撫摸、舔、口交、插入）與誰主導，不用隱喻；人物一律成年人。
+- `relate` 的第三個樣本是場景收尾的形式（`scene`＋`cast`）；前兩個是一般自由行動的形式（`cast`＋`report`），目前引擎對這一種固定走退路（`relateEnabled` 是 `false`），試跑看到的是退路的結果。
