@@ -3,7 +3,7 @@
 > 上層：[README](../README.md)（L3 框架的最後一塊，分層見第 1 節）。依賴：所有的框架文件。被依賴：L4 的每一份內容。
 > 這份文件回答一個問題：**一筆資料長什麼樣子**。規則寫在各自的文件裡，這裡只定欄位，每一種內容給一筆完整的樣本。生成 L4 的內容時照這裡的格式寫；各文件最後「資料的樣子」那一節和這份不一致的時候，以這份為準。
 > 樣本裡的數字只是示意，等平衡時再定。
-> 各種類的欄位，以 `engine/data/schemas/` 的欄位表為準（M7-core-schema 已實作，格式見 1.3 節）；本文件的樣本是舉例，欄位表寫好的種類，兩者不一致時以欄位表為準。目前寫好的有 `item`、`quest`、`vehicle` 三張，其餘種類還在 `PENDING`，仍以各節的表格加引擎的 `validate` 為準。
+> 各種類的欄位，以 `engine/data/schemas/` 的欄位表為準（M7-core-schema 已實作，格式見 1.3 節）；本文件的樣本是舉例，欄位表寫好的種類，兩者不一致時以欄位表為準。目前寫好 27 張，其餘種類還在 `PENDING`，仍以各節的表格加引擎的 `validate` 為準。
 
 ## 1. 共通的約定
 
@@ -311,27 +311,37 @@
 | 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
+**欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。
+
 **引擎沒有種類、編輯器標「之後」的七項**（UI 15.2.2）：系列、線索池與線索事件、城市的大事、動態牆的路人模板、稱呼範例、競技場的場地、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
-> 已實作（M7-core-schema；dev/adr/0024 D3 與文末「實作補記：M7-core-schema」）。格式的完整說明在 `engine/schemas/README.md`，meta-schema 在 `engine/schemas/field-table.schema.json`。目前寫好的欄位表有 `item`、`quest`、`vehicle` 三張，其餘種類還在 `PENDING`，之後由 cpp-data 一個種類一個種類補上。
+> 已實作（M7-core-schema；dev/adr/0024 D3 與文末「實作補記：M7-core-schema」）。格式的完整說明在 `engine/schemas/README.md`，meta-schema 在 `engine/schemas/field-table.schema.json`。目前寫好的欄位表有 27 張（`engine/data/schemas/*.json`），其餘種類還在 `PENDING`，之後由 cpp-data 一個種類一個種類補上。
 
 **欄位表是資料，不是程式**：每個內容種類一個檔，`engine/data/schemas/<種類>.json`，並加進 `engine/data/schemas/index.ts` 的 `FIELD_TABLES`；每一個種類的欄位，**以 `engine/data/schemas/` 的欄位表為準**。它只給世界編輯器產生表單與即時提醒；**`validate` 照舊是載入時唯一的真相，遊戲載入不讀欄位表**。欄位表與 `validate` 不一致時，一致性測試（`engine/tests/data/schemas.test.ts`）會紅。
 
 | 項目 | 內容 |
 |---|---|
-| 關鍵字 | JSON Schema 2020-12 的一個子集，**只收**：`type`（string、number、integer、boolean、object、array 或其組合）、`enum`、`const`、`minimum`、`maximum`、`minLength`、`maxLength`、`pattern`（JavaScript 的正規式，比對字串的任一處，要整串比就寫 `^…$`）、`items`、`minItems`、`maxItems`、`properties`、`required`、`additionalProperties`、`oneOf`、`$ref`、`$defs`、`description`、`default`、`examples`。其餘的關鍵字一律當成錯誤。`$defs` 只能放在最外層；`$ref` 只能指 `#/$defs/<名>` 或三個共用的 `cpp:*`，旁邊還可以寫別的關鍵字（兩邊都要過，`x-cpp` 合起來，寫在旁邊的優先） |
+| 關鍵字 | JSON Schema 2020-12 的一個子集，**只收**：`type`（string、number、integer、boolean、null、object、array；可以寫成型別的陣列，例：`["integer", "null"]`）、`enum`、`const`（`enum`、`const` 都可以放 `null`）、`minimum`、`maximum`、`minLength`、`maxLength`、`pattern`（JavaScript 的正規式，比對字串的任一處，要整串比就寫 `^…$`）、`items`、`minItems`、`maxItems`、`properties`、`required`、`additionalProperties`、`oneOf`、`$ref`、`$defs`、`description`、`default`、`examples`。其餘的關鍵字一律當成錯誤。`$defs` 只能放在最外層；`$ref` 只能指 `#/$defs/<名>` 或三個共用的 `cpp:*`，旁邊還可以寫別的關鍵字（兩邊都要過，`x-cpp` 合起來，寫在旁邊的優先） |
 | `additionalProperties` | **沒寫就是多的鍵照收**（和 `validate` 對多餘的欄位只警告的慣例一致）；寫 `false` 是不收；寫成一個欄位表，是自己取名的鍵（例：地圖、計數器） |
 | `oneOf` | 只用來表示「這一格可以是 A 或 B」，剛好一支合格才算。有好幾個種類時，每一支用 `const` 的 `kind`、或各自必填的鍵分開，並寫 `additionalProperties: false` |
 | 最外層 | `kind`（要和檔名一樣，也要是引擎真的有的種類）、`x-cpp`、`type`、`properties`（一定有字串而且必填的 `id`）、`required`、`examples` |
 | 種類的 `x-cpp` | **必填**：`category`（`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`、`rules`、`system` 之一：前十個是 [UI](../art/UI.md) 15.2.2 節編輯器的十類，`rules` 是規則表，`system` 是不給玩家看的）、`group`（15.2.2 節那一列的名字）、`label`（種類的中文名）、`edit`（`form` 表單，也能切 JSON；`json`；`readonly`；`hidden`）、`order`（同一類裡的順序）。**選填**：`prefix`（id 的前綴，例子的 id 要照它；沒有固定前綴的不寫）、`title`（清單上顯示哪一欄，預設 `name`，沒有 `name` 就是 `id`；寫了要是一個真有的欄位） |
-| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`lenient`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面） |
-| `widget`（共 13 種） | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件，底下的欄位一格一格畫）。**沒寫 `widget` 時照格式推**：`cpp:effects` 是 `effects`，`cpp:requires` 是 `requires`，`cpp:text` 是 `longtext`；有 `ref` 的陣列是 `list`；字串的陣列是 `tags`；有 `ref` 是 `ref`；有 `enum` 是 `enum`；有 `oneOf` 或有好幾種型別是 `json`；布林是 `toggle`；數字是 `number`；字串是 `text`；有 `properties` 的物件是 `group` |
-| `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位，**要寫原因**。一致性測試的 (d)、(e)、(g) 會略過那一格與它底下的每一格。載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），也寫 `lenient` |
+| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`requiredWhen`（條件必填）、`onlyWhen`（只在條件成立時寫；兩個的語意見下面「條件」一段）、`lenient`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面） |
+| `widget`（共 13 種） | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件，底下的欄位一格一格畫）。**沒寫 `widget` 時照格式推**（先把型別裡的 `null` 拿掉再推：`["integer", "null"]` 是 `number`；只有 `null` 的推成 `json`；表單另外標這一格可以清成 `null`）：`cpp:effects` 是 `effects`，`cpp:requires` 是 `requires`，`cpp:text` 是 `longtext`；有 `ref` 的陣列是 `list`；字串的陣列是 `tags`；有 `ref` 是 `ref`；有 `enum` 是 `enum`；有 `oneOf` 或有好幾種型別是 `json`；布林是 `toggle`；數字是 `number`；字串是 `text`；有 `properties` 的物件是 `group` |
+| `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位，**要寫原因**。一致性測試的 (d)、(e)、(g)、(h) 會略過那一格與它底下的每一格。載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），也寫 `lenient` |
 | `dialect` | 用 `cpp:effects` 一定要寫 `event` 或 `battle`；用 `cpp:requires` 一定要寫 `story` 或 `condition`；沒寫是欄位表不合格 |
 | 三個共用的 `$ref` | 只查寫法；種類查不查得到是 `validate` 的事。`cpp:text`：給玩家看的文字，不能是空白。`cpp:effects`：效果的陣列；`event`（事件、任務、委託：`["種類", 參數…]` 或 `{ "kind": … }`，種類讀 `k.effects.kinds()`）、`battle`（戰鬥：`{ "op": … }`，種類讀 `k.battle.effectIds()`）。`cpp:requires`：條件；`story`（事件與任務線的鍵值物件：`flags`、`counters`、`rep`……）、`condition`（`{ "kind": … }`，`all`、`any`、`not` 帶 `of`，種類讀 `k.conditions.kinds()`） |
-| `examples` | 至少兩筆。**`examples[0]` 是最小的**：只寫 `required` 的最外層鍵。**`examples[1]` 是完整的**：每一格的每一個欄位至少寫到一次（同一格出現好幾次時合起來算）；陣列至少一筆；`additionalProperties` 是欄位表的，至少寫一個鍵；`oneOf` 只看選到的那一支；`cpp:*` 不往下看。兩筆都要照欄位表合格、都要通過 `validate`，id 照 `prefix` |
+| 條件 | `requiredWhen` 與 `onlyWhen`：互斥、或看種類才必填的欄位用這兩個鍵，不用 `oneOf` 拆整筆（拆了表單只能畫成 json）。語意見下面「條件」一段 |
+| `examples` | 至少兩筆。**`examples[0]` 是最小的**：只寫 `required` 的最外層鍵，**再加上條件成立的條件必填**（例：`auction_lot` 最小的一筆是 `kind: part`，就要寫 `part`）。**`examples[1]` 起是完整的**，可以有好幾筆，**合起來**覆蓋：每一格的每一個欄位至少有一筆寫到（同一格出現好幾次時合起來算）；陣列至少一筆；`additionalProperties` 是欄位表的，至少寫一個鍵；`oneOf` 只看選到的那一支（只有第一筆走到的格不強迫）；`cpp:*` 不往下看。有 `requiredWhen` 的欄位，至少一筆在條件成立時寫了它；有 `onlyWhen` 的欄位，至少一筆在條件不成立時（那筆沒寫它）。每一筆都要照欄位表合格、都要通過 `validate`，id 照 `prefix` |
+
+**條件**（`requiredWhen`、`onlyWhen`）：
+
+- 一個條件是物件：鍵是**同一個物件裡的別的欄位**（同一格 `properties` 底下的兄弟；不能看自己、不能看上一層），值是 `值的陣列`（那一欄有寫、而且是其中一個；可以放 `null`，表示寫了 null）、`"absent"`（那一欄沒寫）或 `"present"`（那一欄有寫，任何值，含 null）。一個條件裡的每一項都要成立（且）。寫成條件的**陣列**時，是其中一個成立就算（或）。
+- `requiredWhen`：條件成立時這一欄要寫，不成立時照選填。**條件必填的欄位不列在 `required`**。`onlyWhen`：只在條件成立時寫，不成立卻寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」兩個都寫同一個條件。
+- 只寫在物件的欄位上（`properties` 底下那一格），不寫在 `$defs`、`items`、`oneOf` 的分支；條件裡的值要過那個兄弟欄位自己的檢查。
+- 範例：`"requiredWhen": { "pressure": ["sink"] }`；`"requiredWhen": [{ "kind": ["art"] }, { "kind": ["secret"], "effects": "absent" }]`；`"requiredWhen": { "modes": "absent", "wage_formula": "absent" }`。
 
 **欄位表本身的檢查**（`fieldTableProblems`，在 meta-schema 之外）：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 自己合格；`dialect` 該寫的有寫；`title` 是一個欄位。
 
@@ -340,11 +350,12 @@
 - (a) 每一個種類都有欄位表，或還在檔頭的 `PENDING`。寫好一張就從 `PENDING` 刪掉；**`PENDING` 只能減**：原始的清單在 `engine/src/testkit/schemas.ts` 的 `PENDING_BASELINE`（cpp-data 改不到），多加的會紅。
 - (b) 欄位表本身合格，`kind` 和檔名一樣，`x-cpp.ref` 指的種類都存在。
 - (c) `examples` 的每一筆都通過 `validate`。
-- (d) 完整的那一筆每次拿掉一個 `required`，`validate` 要擋下。
-- (e) 完整的那一筆每一個 `enum` 換成清單外的值，`validate` 要擋下。
+- (d) 每一筆例子每次拿掉一個 `required`，`validate` 要擋下；**條件成立時拿掉條件必填的欄位**，也要擋下。
+- (e) 每一筆例子每一個 `enum` 換成清單外的值，`validate` 要擋下。
 - (f) `engine/data` 裡那個種類的每一筆都通過 `checkEntry`（欄位表不能比真的資料還嚴）。
-- (g) `additionalProperties: false` 的物件多一個鍵，`validate` 也要擋下。
-- (d)、(e)、(g) 沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制，或寫 `x-cpp.lenient` 說明原因。
+- (g) 每一筆例子裡 `additionalProperties: false` 的物件多一個鍵，`validate` 也要擋下。
+- (h) `onlyWhen` 的欄位在條件不成立的物件裡多寫它（值拿例子裡同一格第一次寫的），`validate` 要擋下，否則欄位表比 `validate` 嚴。
+- (d)、(e)、(g)、(h) 都拿**每一筆**例子變形（含第一筆），同一格同一個欄位同一步只報第一次；沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制，或寫 `x-cpp.lenient` 說明原因。
 
 **studio 層**：檢查與表單的程式在 `engine/src/studio/schema/`，匯出 `fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`。studio 在外殼（shell）之上、測試基礎建設（testkit）與公開介面之下：可以 import `core` 與 `shell`；core、features、shell 都不能 import studio，studio 也不能 import 功能（功能的東西經由 kernel 讀）、套件（例：Vue）、瀏覽器 API，或測試基礎建設（`engine/tests/core/layers.test.ts` 把關）。表單怎麼畫見 [UI](../art/UI.md) 15.2.3 節。
 
@@ -2517,7 +2528,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | 東西 | 放哪 | 說明 |
 |---|---|---|
 | 三種服務的能力表 | 介面（`ui/src/ai/image`） | ComfyUI、NovelAI、OpenAI 圖片各一張能力表，由各家的服務自己回報；引擎照它夾參數，介面照它灰掉欄位 |
-| 提示詞的預設 | 引擎程式（`engine/src/shell/image/prompts.ts`） | 預處理與分鏡的規則、畫風預設、標籤對照、負面提示詞、微調與尺寸的預設；現在寫在程式裡，之後由 M7-image-data 與提示詞組接手，玩家改的是設定裡的副本 |
+| 提示詞的預設 | `engine/data/image/`，經 `GameOptions.imageDefaults` 傳進引擎 | 畫風（四種）、標籤對照、負面提示詞、微調與尺寸的預設（M7-image-data）；引擎不 import `engine/data`，介面建 `Game` 時傳 `imageDefaults`，經 `sanitizeImageDefaults` 清過，當提示詞組缺欄位時的預設。`engine/src/shell/image/prompts.ts` 的 `DEFAULT_IMAGE_PROMPTS` 是沒傳資料時的退路，也是資料缺欄位時補的值；預處理與分鏡的規則（`rules`）還在程式裡。玩家改的是設定裡的副本。格式見 `engine/data/image/README.md` |
 | 生圖設定（`ImageSettings`） | 設定（跟著瀏覽器） | 一般與成人的路由、自動的開關、進階的「預處理完先等我確認」、每張圖最多幾版（預設 8）、佇列同時幾張（預設 2）、圖的總量上限 `storageMB`（預設 500）；**不在存檔裡** |
 | 生圖來源（`ImageSource`） | 設定（跟著瀏覽器） | 每個來源的名字、服務種類、網址、**金鑰**、模型與各家自己的選項（ComfyUI 的設定組、自訂流程等）；**只存在本機，不在存檔裡，也不在匯出與佇列的快照裡** |
 | 提示詞組（生圖的那一塊） | 設定（跟著瀏覽器） | 畫風、標籤對照、**負面提示詞**、微調與尺寸的預設、任務規則的覆寫；格式是 `ImagePrompts`，缺的欄位用預設；**不在存檔裡** |
@@ -2526,9 +2537,9 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 | 隨遊戲附的圖 | repo | 背景與預設立繪；不在遊戲裡生成 |
 
 - **存檔不記圖**：存檔裡沒有圖，也沒有「這張圖指向哪個鍵」的欄位。圖的鍵是 `<run>:<subject>`，從遊戲狀態就推得出來：立繪是 `<run>:p:<種類>:<人物 id>`，紀錄的插圖是 `<run>:r:<報告 id>@<戳記>#<第幾張>`（戳記是報告的時間、動作、輸入與連鎖的雜湊，回退之後報告的 id 會重用，靠戳記分辨），背景是 `<run>:bg:<行政區>:<街區>:<位置>`（留著位置，M7 先不做）。每一版的鍵是 `<鍵>~<毫秒>`。
-- **`run` 是暫定的**：遊戲狀態裡沒有「這一局」的 id，所以 `run` 暫時用 `String(state.rng.seed)`。**同一個種子開的兩局會共用圖**。之後要在遊戲狀態加一個開局時產生的 id，改讀它。
+- **`run` 是 `GameState.run`**（M7-image-fix；選填，不升存檔版本，照 `packs` 的先例）：開局時產生，存進存檔。介面可以傳 run（英數、底線、連字號，1～64 字）；沒給或不合格，從種子推出 `g` 開頭的 id（衍生的亂數，不推進 `state.rng`，**不用時鐘**，所以同一組開局參數一定得到同一個 id）。舊存檔沒有 `run`，讀的人（`runOf`）退回 `String(state.rng.seed)`，舊圖照舊找得到。**同一個種子、都沒給 run 的兩局 id 相同，會共用圖**；要分開，由介面開局時自己產生 run 傳進來（介面還沒接：`ui/src/stores/engine.ts` 的 `newGame`）。存檔因此多一個選填的 `GameState.run`；讀檔時寫法不合格的拿掉，不擋讀檔。
 - **設定拆成三份**：生圖設定、生圖來源、提示詞組各自存、各自清理（不合格的欄位用預設，不認得的欄位丟掉）。金鑰只在生圖來源裡。
-- **年齡段與體型的固定標籤**：標籤對照有「年齡段」（人物的年齡在哪一段就接哪一段，只收 18 歲以上的段）與「成年的體型」兩格，組提示詞時一定接在每個人物的正向提示詞後面。**這兩格的預設是空的**（使用者裁決：預設的提示詞組不寫任何年齡類的詞），要填由 M7-image-data 或玩家的提示詞組決定。
+- **年齡段與體型的固定標籤**：標籤對照有「年齡段」（人物的年齡在哪一段就接哪一段，只收 18 歲以上的段）與「成年的體型」兩格，組提示詞時一定接在每個人物的正向提示詞後面。**我們寫的預設裡這兩格是空的**（使用者裁決：預設的提示詞組不寫年齡類的詞，這是寫資料的規則）；資料與玩家的提示詞組走同一套清理，年齡段只收 18 以上的段。引擎與測試都不做詞表檢查（使用者 2026-12-04）。人數標籤（`1girl`、`2girls`、`1boy`、`multiple girls`）可以用，單獨的 `girl`、`boy` 不寫在預設裡。
 - **H5 寫在系統提示的最後**：「所有人物都是成年人，寫成年的體型。」是引擎常數，接在預處理與分鏡兩個任務的系統提示最後，不在任何段落底下，提示詞組蓋不到，也沒有開關。提示詞組能覆寫的段落只有 `role`、`framework`、`execution`；`hard.H16` 與不認得的段落 id 會被丟掉。
 - 預設的負面提示詞只有畫質類的詞，不放年齡類，也不放血腥類（H5 由引擎固定處理）。
 - 匯出存檔時連圖一起匯出，**引擎還沒做**（排在生圖之後）；現在匯出的存檔不帶圖。

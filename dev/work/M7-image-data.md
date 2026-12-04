@@ -10,7 +10,7 @@
 - 可以用的介面（只讀）：
   - 格式：`engine/src/shell/image/prompts.ts` 的 `ImagePrompts`、`sanitizeImageDefaults`；標籤怎麼找：`engine/src/shell/image/compose.ts` 的 `tagRuleFor`、`tagExcerpt`。
   - 值的清單：`engine/src/features/creation/lookBody.ts`（`BODY_FIELDS`）、`engine/src/features/npcs/generate.ts`（`NPC_BODY_FIELDS`）、`engine/src/features/creation/subject.ts`（`SUBJECT_SEX`）、`engine/src/features/creation/lookPrivate.ts`（`PRIVATE_GROUPS`、`PRIVATE_DETAILS`）、`engine/src/features/cyberware/model.ts`（`PART_IDS`）。
-  - 用詞檢查：`engine/src/testkit/imageWords.ts`（`AGE_WORDS`、`GORE_WORDS`）。
+  - 用詞檢查：已拿掉（使用者 2026-12-04：不做任何審查）。
 - 不可以做的事：
   - **不寫任何年齡類、未成年類的詞**（每一個字串值都不行，含負面提示詞與中文名字）；`girl`、`boy` 這類帶年齡意味的人稱名詞也不寫。
   - **不寫年齡段（`tags.age`）與成年的體型（`tags.body`）**、不寫任務的規則（`rules`）。

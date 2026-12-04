@@ -11,7 +11,7 @@ import {
   sanitizeImageDefaults, sanitizeImagePrompts, subjectPrint,
 } from '../../src'
 import { clone } from '../../src/core/util/clone'
-import { AGE_WORDS, GORE_WORDS, TEST_SEED, makeActor, makeState, wordHits } from '../../src/testkit'
+import { TEST_SEED, makeActor, makeState } from '../../src/testkit'
 
 type Answer = Omit<ImageSubjectPart, 'from'>
 type Answers = Record<string, Record<string, Answer>>
@@ -867,12 +867,11 @@ describe('M7-image-fix：預設從資料讀（GameOptions.imageDefaults）', () 
     expect(g.img.defaults.styles).toHaveLength(2)
   })
 
-  it('資料的預設不收年齡段與成年體型（一律清空）；玩家的提示詞組照收（只收 18 以上的段）', () => {
-    const raw = { ...DATA, tags: { ...DATA.tags, age: [{ min: 18, tags: 'DATA_BAND' }], body: 'DATA_BODY' } }
-    expect(sanitizeImageDefaults(raw).tags).toMatchObject({ age: [], body: '' })
+  it('資料的預設和玩家的提示詞組走同一套清理：年齡段只收 18 以上的段', () => {
+    const raw = { ...DATA, tags: { ...DATA.tags, age: [{ min: 17, tags: 'NO' }, { min: 18, tags: 'DATA_BAND' }], body: 'DATA_BODY' } }
+    expect(sanitizeImageDefaults(raw).tags).toMatchObject({ age: [{ min: 18, tags: 'DATA_BAND' }], body: 'DATA_BODY' })
     const g = setup({ defaults: raw, prompts: null })
-    expect(g.img.defaults.tags).toMatchObject({ age: [], body: '' })
-    expect(g.img.prompts.tags).toMatchObject({ age: [], body: '' })
+    expect(g.img.defaults.tags).toMatchObject({ age: [{ min: 18, tags: 'DATA_BAND' }], body: 'DATA_BODY' })
     g.img.setPrompts({ tags: { age: [{ min: 17, tags: 'NO' }, { min: 21, tags: 'MINE_BAND' }], body: 'MINE_BODY' } })
     expect(g.img.prompts.tags).toMatchObject({ age: [{ min: 21, tags: 'MINE_BAND' }], body: 'MINE_BODY' })
   })
@@ -887,13 +886,6 @@ describe('M7-image-fix：預設從資料讀（GameOptions.imageDefaults）', () 
     }
   })
 
-  it('程式裡的預設（沒有資料時的退路）沒有年齡類的詞，也沒有血腥類的詞', () => {
-    expect(wordHits(DEFAULT_IMAGE_PROMPTS, AGE_WORDS)).toEqual([])
-    expect(wordHits(DEFAULT_IMAGE_PROMPTS, GORE_WORDS)).toEqual([])
-    // 檢查本身抓得到（大小寫、整個字）
-    expect(wordHits({ a: ['x', 'Young face'] }, AGE_WORDS)).toEqual(['a[1]：Young'])
-    expect(wordHits({ a: 'bold, golden' }, AGE_WORDS)).toEqual([])
-  })
 })
 
 describe('M7-image-fix：局的 id（GameState.run）', () => {

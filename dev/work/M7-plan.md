@@ -684,3 +684,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 35 M7-image-data 回報：`engine/data/image/` 十個檔、`IMAGE_DEFAULTS`；15 條綠。使用者裁決放寬 `1girl` 類人數標籤、加外觀性別（DECISIONS）。
 - M7-schema-fix 回報：`x-cpp.requiredWhen`／`onlyWhen`、`type` 支援 null、多筆完整例子合起來覆蓋、一致性步驟 (h)；補回 net_region、net_site、auction_lot、residence、job。不變式壓緊成 1420～1424；M7-image-subjects-2 的改成 1425～1427（下一個 1428）。
 - M7-image-subjects-2 派出（cpp-feature）。下一張：12 M7-schema-people（cpp-data）。
+- M7-image-subjects-2 回報：`look.gender`（不算成人）、`intimate` 義體標成人、獸化 key `cyberware.beast.*`、m6-mech-duel 固定檔補 `parts`（轉綠）；不變式 1425～1427（下一個 1428）。待 cpp-data 補標籤（look.gender、cyberware.intimate、cyberware.beast.*）。
+- 使用者裁決「不做詞表檢查」：拿掉 testkit `imageWords.ts` 與兩份測試裡的用詞檢查；`sanitizeImageDefaults` 不再清空年齡段與成年體型（和玩家的提示詞組同一套：年齡段只收 18 以上）。不變式 1418 改寫。

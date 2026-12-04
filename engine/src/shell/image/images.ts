@@ -55,7 +55,7 @@ export interface GameImagesOptions {
   prompts?: unknown
   /**
    * 生圖提示詞的預設（engine/data/image/ 的 IMAGE_DEFAULTS；M7-image-fix 第 2 項）：sanitizeImageDefaults 清過當 prompts 的底。
-   * 沒給用程式裡的 DEFAULT_IMAGE_PROMPTS。年齡段與成年體型一律清空（預設不寫年齡類的詞）
+   * 沒給用程式裡的 DEFAULT_IMAGE_PROMPTS。和玩家的提示詞組走同一套清理（年齡段只收 18 以上的段）
    */
   defaults?: unknown
 }

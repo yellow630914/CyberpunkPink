@@ -5,7 +5,7 @@
 //
 // 全員成年（H5）在生圖這一側是引擎固定的規則、沒有開關（DECISIONS 2026-12-04 第二批裁決第 7 條）：
 // - IMAGE_H5_RULE 由 imageSystem 接在規則的最後，不在任何段落 id 底下：rules 的覆寫、之後的提示詞組與匯入都蓋不掉。
-// - 年齡段的標籤（tags.age）只收 18 以上的段；預設是空的：資料給的預設也一律清空年齡段與成年體型（sanitizeImageDefaults），要填只能由玩家的提示詞組。
+// - 年齡段的標籤（tags.age）只收 18 以上的段（資料的預設與玩家的提示詞組一樣）。預設資料照舊不寫年齡類的詞，這是寫資料的規則，引擎與測試都不做詞表檢查（使用者 2026-12-04）。
 // - **預設的文字、標籤對照與負面提示詞都不寫年齡、未成年、幼態類的詞**（DECISIONS 2026-12-04「生圖的負面提示詞」）；負面的預設只有畫質類。
 // H16（不寫血腥）是規則裡一段 id 為 hard.H16 的段落，一律帶著（第 20 張搬進提示詞組時變成玩家可關的硬規則開關）；不寫血腥的標籤或例子。
 
@@ -207,15 +207,11 @@ export function sanitizeImagePrompts(raw: unknown, base: ImagePrompts = DEFAULT_
 }
 
 /**
- * 資料給的預設（engine/data/image/ 的 IMAGE_DEFAULTS；GameOptions.imageDefaults）清成可以當 base 的樣子：缺的欄位用 DEFAULT_IMAGE_PROMPTS（程式裡的現值），
- * 再把年齡段（tags.age）與成年的體型（tags.body）清空：**預設的提示詞組不寫任何年齡類的詞**（使用者裁決；M7-image-fix 硬性），資料寫了也不收，
- * 要填只能由玩家的提示詞組（setPrompts、GameOptions.imagePrompts）。沒給（undefined）就是程式裡的預設。
+ * 資料給的預設（engine/data/image/ 的 IMAGE_DEFAULTS；GameOptions.imageDefaults）清成可以當 base 的樣子：缺的欄位用 DEFAULT_IMAGE_PROMPTS（程式裡的現值）。
+ * 和玩家的提示詞組走同一套清理（年齡段只收 18 以上、hard.* 蓋不掉）；不另外清空年齡段與成年體型（使用者 2026-12-04）。沒給（undefined）就是程式裡的預設。
  */
 export function sanitizeImageDefaults(raw: unknown): ImagePrompts {
-  const p = sanitizeImagePrompts(raw)
-  p.tags.age = []
-  p.tags.body = ''
-  return p
+  return sanitizeImagePrompts(raw)
 }
 
 /** 目前的畫風文字。 */
