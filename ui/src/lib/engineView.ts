@@ -35,6 +35,10 @@ export interface UiAiFields {
   retries: number
   chainRow: string
   taskSource: Record<string, string>
+  /** 備用模型：任務 → 來源的名字（引擎 fb；M7-ai-providers） */
+  taskFallback: Record<string, string>
+  /** 成人路由：成人任務的鍵（narrate_adult、scene、aftercare、npc_news_adult、image_adult）→ 來源的名字（引擎 adult） */
+  adultSource: Record<string, string>
 }
 
 const bit = (b: boolean): 0 | 1 => (b ? 1 : 0)
@@ -76,6 +80,8 @@ export function aiSettingsFromUi(s: Partial<UiAiFields>): Record<string, unknown
   if (s.retries !== undefined) out.retry = { '*': s.retries }
   if (s.chainRow !== undefined && CHAIN_ROW[s.chainRow] !== undefined) out.chainbar = CHAIN_ROW[s.chainRow]
   if (s.taskSource !== undefined) out.src = s.taskSource
+  if (s.taskFallback !== undefined) out.fb = s.taskFallback
+  if (s.adultSource !== undefined) out.adult = s.adultSource
   return out
 }
 
@@ -166,6 +172,8 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
   if (retry && typeof retry['*'] === 'number') out.retries = retry['*']
   if (typeof r.chainbar === 'number') out.chainRow = (['出錯時展開', '一直展開', '隱藏'] as const)[r.chainbar] ?? '出錯時展開'
   if (r.src && typeof r.src === 'object') out.taskSource = r.src as Record<string, string>
+  if (r.fb && typeof r.fb === 'object') out.taskFallback = r.fb as Record<string, string>
+  if (r.adult && typeof r.adult === 'object') out.adultSource = r.adult as Record<string, string>
   if (r.sceneAi === 'off' || r.sceneAi === 'closing' || r.sceneAi === 'full') out.sceneAi = r.sceneAi
   if (typeof r.partAi === 'number' || typeof r.partAi === 'boolean') out.partAi = Boolean(r.partAi)
   const flags = (v: unknown): Record<string, boolean> | undefined => {

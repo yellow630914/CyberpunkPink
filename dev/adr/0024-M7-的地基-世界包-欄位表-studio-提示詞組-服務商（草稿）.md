@@ -671,7 +671,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 
 ## 實作補記：M7-gaps-feature
 
-不變式 1373～1382。驗收測試是 `engine/tests/features/M7-gaps-feature.test.ts`（22 條，由 pending 搬進主套件，預期沒改）。另外 `M5-crowd.test.ts` 補一條 `endRally` 清 tag。
+不變式 1372～1381（原派 1373～1382，總指揮壓緊）。驗收測試是 `engine/tests/features/M7-gaps-feature.test.ts`（22 條，由 pending 搬進主套件，預期沒改）。另外 `M5-crowd.test.ts` 補一條 `endRally` 清 tag。
 
 **第 1 項：標記的 name／used／kind。**
 - sites 的 `markersOfSheet(def, seen, cells?, sheet?)` 多了兩個選填參數，`areaView`、`siteView` 把這一層的 `sheetState.cells` 與 Sheet 傳進去；`kind` 用 `sheet.kindAt(x, y)`（格子在圖例裡的種類，不是 `mark` 字母）。沒給 `sheet` 時自己用 `def` 建一個，建不起來當 `'floor'`。

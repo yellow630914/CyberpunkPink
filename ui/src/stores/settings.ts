@@ -65,6 +65,10 @@ const defaults = {
   chainRow: '出錯時展開' as '出錯時展開' | '一直展開' | '隱藏',
   /** 每個任務用哪個來源（AI_TASKS 第 4 節的 30 個任務） */
   taskSource: {} as Record<string, string>,
+  /** 備用模型：任務 → 來源的名字（設定的「AI 來源」頁；沒有就是沒有備用） */
+  taskFallback: {} as Record<string, string>,
+  /** 成人路由：成人任務的鍵 → 來源的名字（沒有就和一般的來源相同） */
+  adultSource: {} as Record<string, string>,
   promptSet: '預設組',
 }
 export type Settings = typeof defaults
