@@ -37,6 +37,7 @@ import { deckSourceOf, pieceBlueprint } from './deck'
 import { BRIDGE_CATS, bridgeCapacityOf, capStatId } from './bridge'
 import { recallDrafts, recallProblems } from './recall'
 import { cyberPassives, quirkPassives, sceneBody } from './passive'
+import { bodyBlockAnswer } from './bodyBlock'
 import { SUBJECT_FROM, answerSubject } from './subject'
 import { SURGERY_STAT } from './surgery'
 import { installBattle, readyBattle } from './battle'
@@ -190,6 +191,9 @@ export const cyberwareFeature: Feature = {
 
     // 生圖的人物資料（M7-image-subjects）：裝著的每一件義體一條
     k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(k, state, subject))
+
+    // 改身體（M7-ts-body；核心掛點 body.block）：私密部位還裝著義體時，擋改性器官與私處的大小、類型
+    k.hooks.on('body.block', OWNER, (q) => bodyBlockAnswer(k, q))
 
     // 戰鬥（M4-cyber-battle）：loadout 的 implants、開關與修正、藥泵、戰地手術的效果 op、戰鬥結束時寫回
     installBattle(k)

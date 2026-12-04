@@ -6,14 +6,15 @@
 // 檢查回傳 string | null：null 是沒問題，字串是擋住的原因（給玩家看的完整句子）。
 
 import type { Actor, AttrId, ClampNote, FactionEntry, Feature, GameState, Kernel, NpcEntry, OriginEntry, PerkEntry, ReportDraft, SkillId } from '../../core'
-import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, blankState, GENDER_IDS, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord } from '../../core'
+import { ATTR_IDS, CONTENT_TAG_INTIMATE_BODY, ContentError, DEFAULT_ORGANS, blankState, GENDER_IDS, genderBodyProblem, isGender, MIN_AGE, SKILL_MAX, attrMod, clone, contentAllowed, contentTagName, isRecord } from '../../core'
 import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, leftoverCash, pointsSpent } from './body'
 import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
-import { bodyBlock, installBody, normalizeBody } from './lookBody'
+import { bodyBlock, bodyDefaults, installBody, normalizeBody } from './lookBody'
 import { normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
+import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'
 import { SUBJECT_FROM, answerSubject } from './subject'
 import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody } from './model'
 
@@ -181,6 +182,16 @@ export function lookBlock(look: CreationLook | undefined, gender?: string, intim
   return null
 }
 
+/**
+ * 性別與身體對不對得上（CHARACTER 1.3「建角的順序」；M7-ts-body）：胸、臉照「胸 × 性器官 × 臉」的表查，原因是核心的那一句。
+ * 建角時玩家不能選器官（照性別），所以 organs 是這個性別的預設。外觀格式與性別已經過了才查；沒寫的胸與臉照性別的預設（一定對得上）。
+ */
+function bodyGenderBlock(draft: CreationDraft): string | null {
+  if (!isGender(draft.gender)) return null
+  const body = isRecord(draft.look) && isRecord(draft.look.body) ? draft.look.body : undefined
+  return genderBodyProblem(draft.gender, body, DEFAULT_ORGANS[draft.gender])
+}
+
 // ---- 第 2 步：出身 ----
 
 export interface NamedId { id: string; name: string }
@@ -227,7 +238,7 @@ export function creationBlocks(k: Kernel, state: GameState, draft: CreationDraft
   add('basics',
     state.pc !== null ? '已經有主角了。'
       : draft.name.trim() === '' ? '要有名字。'
-        : genderBlock(draft.gender) ?? ageBlock(draft.age) ?? lookBlock(draft.look, draft.gender, contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)))
+        : genderBlock(draft.gender) ?? ageBlock(draft.age) ?? lookBlock(draft.look, draft.gender, contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)) ?? bodyGenderBlock(draft))
   const origin = k.content.get<OriginEntry>('origin', draft.origin)
   add('origin', origin === undefined ? '沒有這個出身。' : (favorOf(k, origin, draft) as { block?: string }).block)
   add('attrs', attrBlock(k, draft.attrPick, draft.attrBonus))
@@ -345,6 +356,9 @@ export const creationFeature: Feature = {
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
     // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
     installBody(k)
+    // 主角的身體（M7-ts-body；核心掛點 body.of、body.patch）：只替主角回答，NPC 的不歸 creation；性別照表換由核心接 actor.gender
+    k.hooks.on('body.of', SHEET_OWNER, ({ state, who }) => creationSheet(state, who))
+    k.hooks.on('body.patch', SHEET_OWNER, (q) => creationPatch(q))
     // 生圖的人物資料（M7-image-subjects）：主角的名字、性別、年齡、look.body 與私處
     k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(state, subject))
   },

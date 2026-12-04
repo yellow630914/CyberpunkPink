@@ -235,7 +235,7 @@ describe('M7-data-rules：世界書的示範條目', () => {
     expect(sent(none), 'district 不在那一區').not.toContain(dist.id)
     const net = entries().find((e) => cpp(e).mode === 'layer')!
     const inNet = game()
-    inNet.state.location.subnet = 'any_subnet'
+    inNet.state.location.subnet = { id: 'any_subnet', layer: 1 }
     const wantNet = cpp(net).layer === 'net'
     expect(sent(answerLore(inNet.k, query(inNet, {}))).includes(net.id as string)).toBe(wantNet)
     expect(sent(none).includes(net.id as string)).toBe(!wantNet)

@@ -1,7 +1,7 @@
 // L6 功能 creation 的型別與數字：建角的草稿、每一步、規則（資料 creation_rule/default 蓋掉內建的預設）、給畫面的數字。
 // 規格：CHARACTER 第 1、2.1、5.1、5.3、5.4、5.6 節；dev/adr/0019 第十一節與 P52～P55；dev/work/M4-creation-body.md。
 
-import type { AttrId, CreationRuleEntry, GameState, Kernel, SkillId } from '../../core'
+import type { AttrId, CreationRuleEntry, GameState, Kernel, OrganId, SkillId } from '../../core'
 
 /** 建角的步驟（CHARACTER 第 1 節）：basics 第 1 步、origin 第 2 步、attrs 第 3 步、skills 第 4 步、lifepath 第 5 步、cyber 第 6 步、perks 第 7 步、abilities 第 8 步、gear 第 9 步。 */
 export type CreationStep = 'basics' | 'origin' | 'attrs' | 'skills' | 'lifepath' | 'cyber' | 'perks' | 'abilities' | 'gear'
@@ -22,6 +22,8 @@ export interface LookPrivateGroup {
  * 一張共用的細節、自由輸入。成人內容，受內容篩選「身體的私密描寫」控制。
  */
 export interface LookPrivate {
+  /** 性器官（M7-ts-body）：有明寫才有；手術與療程改（只有核心的 body.patch 寫），建角不寫、玩家不能自己填。沒有就照性別（DEFAULT_ORGANS） */
+  organs?: OrganId[]
   vulva?: LookPrivateGroup
   penis?: LookPrivateGroup
   detail?: string

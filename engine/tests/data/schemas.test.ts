@@ -85,7 +85,7 @@ describe('一致性測試抓得到弄壞的欄位表', () => {
 
   it('(e) 欄位表寫 enum、validate 其實收清單外的值：紅；巢狀的也抓得到', () => {
     const t = vehicle()
-    t.properties.brand.enum = ['hizakura', 'junk']
+    t.properties.brand.enum = ['hizakura', 'junk', 'generic', 'chrome', 'starbelle', 'orihime']
     expect(run('vehicle', t)).toEqual([expect.stringMatching(/^vehicle（e） examples\[0\]\.brand：換成清單外的值（zz_not_listed），validate 沒有擋/)])
     const u = item()
     u.properties.use.properties.modes.items.enum = ['meat', 'net']

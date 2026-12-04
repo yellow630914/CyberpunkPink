@@ -9,54 +9,35 @@
 //   - 組字：privateText 是私處一句「大小、類型、細節。」，adultLookText 把它接在 look.body 的描寫（bodyText）之後；只進成人分頁與成人場景的資料，一般的外觀不用。
 // 不做：NPC 生成時抽私處、body_step 改私處、條件讀私處（之後）。
 
-import type { ClampNote, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, CONTENT_TAG_INTIMATE_BODY, clone, contentAllowed, isRecord } from '../../core'
-import { bodyText } from './lookBody'
+import type { ClampNote, GameState, Kernel, OrganId, OrganTable, ReportDraft } from '../../core'
+import { ActionBlocked, CONTENT_TAG_INTIMATE_BODY, DEFAULT_ORGANS, GENDER_IDS, GENDER_LABELS, ORGANS, ORGAN_IDS, PRIVATE_DETAILS as CORE_PRIVATE_DETAILS, clone, contentAllowed, isGender, isRecord, organsOf, organsSetIn } from '../../core'
+import { bodyText } from './bodyText'
 import type { LookPrivate, LookPrivateGroup } from './model'
 
-export type PrivateGroupKey = 'penis' | 'vulva'
+// 器官與兩組的選項、細節的清單在核心（core/types/body.ts；M7-ts-body）：這裡照舊匯出同樣的名字（同一個物件）。
+export type PrivateGroupKey = OrganId
+export type PrivateGroupTable = OrganTable
 
-export interface PrivateGroupTable {
-  /** 這一組叫什麼（給玩家看；原因句用） */
-  name: string
-  /** 大小那一格叫什麼（vulva 的大小是陰蒂的大小） */
-  sizeName: string
-  /** 類型那一格叫什麼（vulva 的類型是陰唇） */
-  shapeName: string
-  /** 大小：由小到大 */
-  size: readonly string[]
-  shape: readonly string[]
-}
+/** 兩組的選項（CHARACTER 1.2 節）；就是核心的 ORGANS。 */
+export const PRIVATE_GROUPS: Readonly<Record<PrivateGroupKey, PrivateGroupTable>> = ORGANS
 
-/** 兩組的選項（CHARACTER 1.2 節）。 */
-export const PRIVATE_GROUPS: Readonly<Record<PrivateGroupKey, PrivateGroupTable>> = {
-  penis: { name: '陰莖', sizeName: '陰莖的大小', shapeName: '陰莖的類型', size: ['小', '中', '大', '巨'], shape: ['直', '上翹', '粗短', '細長', '包皮蓋著'] },
-  vulva: { name: '陰部', sizeName: '陰蒂的大小', shapeName: '陰唇的類型', size: ['小', '中', '大', '很大'], shape: ['小而緊閉', '微微露出', '花瓣狀', '豐厚'] },
-}
+/** 組的順序（畫面與組字：陰莖在前）；就是核心的 ORGAN_IDS。 */
+export const PRIVATE_GROUP_KEYS: readonly PrivateGroupKey[] = ORGAN_IDS
 
-/** 組的順序（畫面與組字：陰莖在前）。 */
-export const PRIVATE_GROUP_KEYS: readonly PrivateGroupKey[] = ['penis', 'vulva']
-
-/** 細節（各性別共用一張）。 */
-export const PRIVATE_DETAILS: readonly string[] = [
-  '剃得乾乾淨淨', '修成一小撮', '自然', '毛很多', '雷射除過毛', '光滑', '私處有光紋刺青', '私密義體（感官強化）', '做過的（換了的）',
-]
+/** 細節（各性別共用一張）；就是核心的 PRIVATE_DETAILS。 */
+export const PRIVATE_DETAILS: readonly string[] = CORE_PRIVATE_DETAILS
 
 /** 補充（text）最多幾個字。 */
 export const PRIVATE_TEXT_MAX = 60
 
-/** 性別有哪幾組：女性 vulva；男性、男娘、TS 只有 penis；扶他兩組（陰莖在前）。不認得的性別（還沒選）回傳女性的。 */
+/** 性別有哪幾組（沒寫 organs 時；DEFAULT_ORGANS）：女性 vulva；男性、男娘、TS 只有 penis；扶他兩組（陰莖在前）。不認得的性別（還沒選）回傳女性的。 */
 export function privateGroupsOf(gender: string | undefined): PrivateGroupKey[] {
-  switch (gender) {
-    case 'male': case 'femboy': case 'trans_f': return ['penis']
-    case 'futa': return ['penis', 'vulva']
-    default: return ['vulva']
-  }
+  return [...DEFAULT_ORGANS[isGender(gender) ? gender : 'female']]
 }
 
 /** 給玩家看的性別名（原因句用）。 */
-const GENDER_NAME: Readonly<Record<string, string>> = { female: '女性', male: '男性', femboy: '男娘', trans_f: 'TS', futa: '扶他' }
-const KNOWN_GENDERS = Object.keys(GENDER_NAME)
+const GENDER_NAME: Readonly<Record<string, string>> = GENDER_LABELS
+const KNOWN_GENDERS: readonly string[] = GENDER_IDS
 
 const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
 const chars = (s: string): string[] => Array.from(s)
@@ -73,8 +54,10 @@ const BAD_FORMAT = '私處的外觀格式不對。'
 /**
  * look.private 的格式：沒問題回傳 null，否則是擋住的原因（給玩家看的完整句子）。
  * 給了 gender（五個性別之一）就連「這個性別有沒有那一組」一起查；沒給或不認得就只查格式與值。舊格式 { options, text } 只查型別、只收這兩個鍵。
+ * organs（選填，M7-ts-body）：有幾組以它為準（建角之後改私處時給 organsOf 的結果；手術換過器官的人）；沒給照性別。
+ * 玩家自己不能寫 organs 這個欄位（器官只由手術改），寫了照舊回傳「私處沒有「organs」這個欄位。」。
  */
-export function privateBlock(raw: unknown, gender?: string): string | null {
+export function privateBlock(raw: unknown, gender?: string, organs?: readonly OrganId[]): string | null {
   if (raw === undefined) return null
   if (!isRecord(raw)) return BAD_FORMAT
   if (isLegacyPrivate(raw)) {
@@ -82,7 +65,7 @@ export function privateBlock(raw: unknown, gender?: string): string | null {
     for (const key of Object.keys(raw)) if (key !== 'options' && key !== 'text') return `私處沒有「${key}」這個欄位。`
     return Array.isArray(raw.options) && raw.options.every((x) => typeof x === 'string') && typeof raw.text === 'string' ? null : BAD_FORMAT
   }
-  const allowed = gender !== undefined && KNOWN_GENDERS.includes(gender) ? privateGroupsOf(gender) : null
+  const allowed = organs ?? (gender !== undefined && KNOWN_GENDERS.includes(gender) ? privateGroupsOf(gender) : null)
   for (const [key, v] of Object.entries(raw)) {
     if (key === 'text') {
       if (v !== undefined && typeof v !== 'string') return '私處的補充要是一段字。'
@@ -91,7 +74,7 @@ export function privateBlock(raw: unknown, gender?: string): string | null {
     } else if (key === 'penis' || key === 'vulva') {
       if (v === undefined) continue
       const t = PRIVATE_GROUPS[key]
-      if (allowed !== null && !allowed.includes(key)) return `${GENDER_NAME[gender!]}沒有${t.name}那一組。`
+      if (allowed !== null && !allowed.includes(key)) return `${GENDER_NAME[gender ?? ''] ?? '這個人'}沒有${t.name}那一組。`
       if (!isRecord(v)) return `${t.name}那一組的格式不對。`
       for (const [f, x] of Object.entries(v)) {
         if (f !== 'size' && f !== 'shape') return `${t.name}那一組沒有「${f}」這個欄位。`
@@ -138,6 +121,8 @@ export function readPrivate(raw: unknown): LookPrivate {
   }
   if (inList(PRIVATE_DETAILS, raw.detail)) out.detail = raw.detail
   if (typeof raw.text === 'string' && raw.text !== '') out.text = raw.text
+  // 器官（M7-ts-body）：非空、不重複、都認得才留著，排成 ORGAN_IDS 的順序；否則略過
+  if (organsSetIn(raw)) out.organs = organsOf(undefined, raw)
   return out
 }
 
@@ -199,12 +184,12 @@ export function privateOptions(gender?: string): PrivateOptions {
 
 /**
  * 私處的一句「大小、類型、細節。」（CHARACTER 1.2 節）：`私處：陰莖大小大、類型直；陰部陰蒂中、陰唇花瓣狀；細節自然（補充）。`
- * 只寫當下性別有的那幾組（陰莖在前）；沒寫的格略過，什麼都沒有回傳空字串。可以給 look.private 本身（任何格式）。
+ * 只寫當下有的那幾組（look.private.organs 明寫了照它，沒寫照性別；陰莖在前）；沒寫的格略過，什麼都沒有回傳空字串。可以給 look.private 本身（任何格式）。
  */
 export function privateText(priv: unknown, gender?: string): string {
   const p = readPrivate(priv)
   const segs: string[] = []
-  for (const key of privateGroupsOf(gender)) {
+  for (const key of organsOf(gender, priv)) {
     const g = p[key]
     if (!g) continue
     const t = PRIVATE_GROUPS[key]
@@ -243,13 +228,16 @@ export function privateDraft(_k: Pick<Kernel, 'content'>, state: GameState, acto
   if (!isRecord(a.ext.profile)) throw new ActionBlocked('這個角色沒有外觀的資料，不能改私處。')
   if (!contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)) throw new ActionBlocked('你把「身體的私密描寫」關掉了，這一項不問、不寫。')
   const empty = priv === null || (isRecord(priv) && Object.keys(priv).length === 0)
-  const why = empty ? null : privateBlock(priv, a.gender)
+  const organs = organsOf(a.gender, a.ext.profile.look && isRecord(a.ext.profile.look) ? a.ext.profile.look.private : undefined)
+  const why = empty ? null : privateBlock(priv, a.gender, organs)
   if (why !== null) throw new ActionBlocked(why)
   const norm = empty ? { value: undefined, notes: [] as ClampNote[] } : normalizePrivate(priv)
   const profile = clone(a.ext.profile) as Record<string, unknown>
-  const { private: _old, ...restLook } = isRecord(profile.look) ? profile.look : ({} as Record<string, unknown>)
-  void _old
-  profile.look = { ...restLook, ...(norm.value !== undefined ? { private: norm.value } : {}) }
+  const { private: old, ...restLook } = isRecord(profile.look) ? profile.look : ({} as Record<string, unknown>)
+  // 手術留下的 organs 要留著（玩家改的是大小與類型，不是器官）；原本沒有就照舊
+  const kept = organsSetIn(old) ? { organs: organsOf(a.gender, old) } : null
+  const next = kept || norm.value !== undefined ? { ...kept, ...norm.value } : undefined
+  profile.look = { ...restLook, ...(next !== undefined ? { private: next } : {}) }
   const text = norm.value !== undefined ? '私處的外觀改好了。' : '私處的外觀清掉了。'
   return {
     kind: 'system', action: PRIVATE_ACTION, location: clone(state.location), actor, party: [],

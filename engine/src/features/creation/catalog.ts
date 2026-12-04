@@ -183,10 +183,19 @@ export interface DerivedLook {
   /** 獸化 */
   beast: string[]
   style: { tags: Array<[string, number]>; main: string | null; line: string }
-  /** 身體細節的下拉選項（M6-body）：十四個欄位，值與順序照 BODY_FIELDS；default 是這個性別的預設（男性的胸「平」） */
+  /** 身體細節的下拉選項（M6-body）：十四個欄位，值與順序照 BODY_FIELDS；default 是這個性別的預設（GENDER_BODY_DEFAULTS）；胸與臉只列這個性別允許的（M7-ts-body） */
   body: BodyOption[]
   /** 私處的選項（M6-private-fields）：groups 依草稿的性別（扶他兩組，陰莖在前；沒有性別時給女性），detail 各性別共用。畫面在內容篩選關掉「身體的私密描寫」時自己不顯示 */
   private: PrivateOptions
+}
+
+/** 草稿已經選的胸與臉（只取字串；下拉照它列另一格允許的）。 */
+const pickedBody = (draft: CreationDraft): { bust_size?: string; face_gender?: string } => {
+  const body = isRecord(draft.look) && isRecord(draft.look.body) ? draft.look.body : {}
+  return {
+    ...(typeof body.bust_size === 'string' ? { bust_size: body.bust_size } : {}),
+    ...(typeof body.face_gender === 'string' ? { face_gender: body.face_gender } : {}),
+  }
 }
 
 /** 外觀裡推出來的三樣：問各功能、合起來。沒有人回答的是空的。 */
@@ -207,7 +216,7 @@ export function creationLook(k: Pick<Kernel, 'hooks' | 'content'>, state: GameSt
     }
   }
   const sorted = [...tags.entries()].sort((x, y) => y[1] - x[1])
-  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') }, body: bodyOptions(draft.gender), private: privateOptions(draft.gender) }
+  return { cyber, beast, style: { tags: sorted, main: sorted[0]?.[0] ?? null, line: lines.join('') }, body: bodyOptions(draft.gender, pickedBody(draft)), private: privateOptions(draft.gender) }
 }
 
 declare module '../../core' {

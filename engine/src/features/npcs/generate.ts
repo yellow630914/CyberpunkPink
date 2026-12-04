@@ -5,7 +5,7 @@
 // 外貌（4.3）、綽號、AI 寫的部分（4.8）、義體只留空的欄位；名字與素材都是內容（npc_gen、name_pool、npc_rule）。
 
 import type { AttrId, Change, GameState, Kernel } from '../../core'
-import { ATTR_IDS, Rng, contentAllowed, hash32 } from '../../core'
+import { ATTR_IDS, BODY_FIELDS, BODY_GRADED, Rng, bodyIndex, contentAllowed, hash32, isBodyField } from '../../core'
 import type { Axis, BridgeParam, GenEntry, Haunt, Npc, NpcKind, NpcRules, PathRow, PoolEntry, TagState } from './model'
 import { AXES, BRIDGE_PARAMS, GENDERS, GENDER_TAG, GEN_KIND, NPC_KIND, POOL_KIND, TAG_STATES, normalizeHaunt, npcRules, readNpcs } from './model'
 
@@ -35,31 +35,18 @@ function pickDistinct<T>(rng: Rng, items: readonly T[], count: number, weight: (
 // ---- 身材帶與身體細節（M6-body；NPC_SYSTEM 4.3、13.9、13.10 節；CHARACTER 1.2 節）----
 // 生成時抽一個身材帶（纖細 30%、勻稱 45%、豐腴 25%，13.9 節），再照它抽 look.body：纖細偏小、勻稱偏中、豐腴偏大；臉的陽剛↔女性化照性別偏向（身體是 andro 偏中性）；
 // 形狀類各格平均抽。用自己的一條固定亂數（存檔種子＋區＋名單序號），不碰生成其他部分的抽數：同一個種子同一個人抽到一樣的，加這一段也不改變以前生成的其他欄位。
-// 欄位表和 creation 的 BODY_FIELDS 是同一份（兩個 L6 功能不能互相 import，各留一份，由測試對齊；順序就是級數）。
+// 欄位表在核心（core/types/body.ts；M7-ts-body）：NPC_BODY_FIELDS、NPC_BODY_GRADED 就是核心的 BODY_FIELDS、BODY_GRADED（同一個物件；順序就是級數）。
+// 性別照「胸 × 性器官 × 臉」查表（CHARACTER 1.3；M7-ts-body B3）：抽出來的胸與臉要落在這個性別允許的格子裡（男：平胸、臉陽剛兩級；男娘：胸平或小；TS：胸中以上），
+// 所以同一個種子生出來的人，身體和以前不同（生成過的人存在狀態裡，讀檔不重抽，舊存檔不受影響）。
 
-/** 身體細節的欄位與可選值（順序就是級數）；和 creation 的 BODY_FIELDS 同一份。 */
-export const NPC_BODY_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  bust_size: ['平', '小', '中', '大', '巨', '爆'],
-  bust_shape: ['圓', '水滴', '錐', '外擴', '扁', '挺', '微垂'],
-  waist_size: ['極細', '細', '勻稱', '粗', '厚實'],
-  waist_shape: ['直筒', '沙漏', '有腹肌', '柔軟', '有人魚線'],
-  hip_size: ['小', '中', '大', '巨'],
-  hip_shape: ['圓', '心形', '方', '梨', '扁'],
-  thigh_size: ['纖細', '勻稱', '結實', '粗', '豐厚'],
-  thigh_tone: ['緊實', '勻稱', '柔軟', '豐腴'],
-  foot_size: ['小', '中', '大'],
-  foot_arch: ['扁平', '普通', '高'],
-  hand_size: ['小', '中', '大'],
-  finger_length: ['短', '中', '長'],
-  face_gender: ['陽剛', '偏陽剛', '中性', '偏女性化', '女性化'],
-  face_shape: ['鵝蛋', '圓', '瓜子', '方', '心形', '長'],
-}
+/** 身體細節的欄位與可選值（順序就是級數）；就是核心的 BODY_FIELDS。 */
+export const NPC_BODY_FIELDS: Readonly<Record<string, readonly string[]>> = BODY_FIELDS
 
-/** 有級數的欄位（和 creation 的 BODY_GRADED 同一份）：條件 look 的 min／max 只收這些。 */
-export const NPC_BODY_GRADED: readonly string[] = ['bust_size', 'waist_size', 'hip_size', 'thigh_size', 'thigh_tone', 'foot_size', 'foot_arch', 'hand_size', 'finger_length', 'face_gender']
+/** 有級數的欄位：條件 look 的 min／max 只收這些；就是核心的 BODY_GRADED。 */
+export const NPC_BODY_GRADED: readonly string[] = BODY_GRADED
 
 /** 值在那一欄的第幾級（不在清單裡是 -1）。 */
-export const npcBodyIndex = (field: string, value: unknown): number => (typeof value === 'string' && Object.hasOwn(NPC_BODY_FIELDS, field) ? NPC_BODY_FIELDS[field]!.indexOf(value) : -1)
+export const npcBodyIndex = (field: string, value: unknown): number => (isBodyField(field) ? bodyIndex(field, value) : -1)
 
 /** 身材帶與基本的機率（NPC_SYSTEM 13.9 節）。實際抽的權重讀 npc_rule.figure（勢力與職業的加權，figureWeights；M6-data-seams）。 */
 export const FIGURES = [['纖細', 30], ['勻稱', 45], ['豐腴', 25]] as const
@@ -100,18 +87,35 @@ function drawGrade(rng: Rng, n: number, center: number): number {
   return rng.weighted(idx, (i) => Math.exp(-(((n === 1 ? 0 : i / (n - 1)) - center) ** 2) / (2 * SPREAD ** 2)) + 0.002)
 }
 
-/** 抽一組 look.body（十四個欄位，照 NPC_BODY_FIELDS 的順序，所以抽數固定）。 */
+/** 在清單裡從 start 起的 len 個級數裡抽一格（鐘形權重，中心 center 是 0～1 在這一段裡的位置）。 */
+const drawIn = (rng: Rng, start: number, len: number, center: number): number => start + drawGrade(rng, len, center)
+
+/** 把原本的中心（0～1，對整張清單 n 級）換算到從 start 起 len 級的那一段裡，夾在 0～1。 */
+const segmentCenter = (center: number, n: number, start: number, len: number): number => Math.min(1, Math.max(0, len === 1 ? 0 : (center * (n - 1) - start) / (len - 1)))
+
+/**
+ * 抽一組 look.body（十四個欄位，照 NPC_BODY_FIELDS 的順序，所以抽數固定）。
+ * 胸與臉落在性別查表允許的格子裡（M7-ts-body B3；GENDER_BUST_TS_FROM、GENDER_FACE_MALE_UPTO）：
+ *   胸：男「平」（不抽）；男娘 30%「小」、其餘「平」；TS 只在「中」以上抽（照身材帶）；女、扶他不限。
+ *   臉：男只在「陽剛」「偏陽剛」；男娘平胸時只在「中性」以上；其餘不限（andro 偏中性）。
+ */
 export function drawLookBody(rng: Rng, gender: string, body: string, figure: Figure): Record<string, string> {
   const out: Record<string, string> = {}
   for (const [field, list] of Object.entries(NPC_BODY_FIELDS)) {
     const n = list.length
     let at: number
     if (field === 'bust_size') {
-      const flat = gender === 'male' || (gender === 'femboy' && !rng.chance(FEMBOY_BUST_CHANCE))
-      at = flat ? 0 : drawGrade(rng, n, FIGURE_CENTER[figure])
+      if (gender === 'male') at = 0
+      else if (gender === 'femboy') at = rng.chance(FEMBOY_BUST_CHANCE) ? 1 : 0
+      else if (gender === 'trans_f') at = drawIn(rng, 2, n - 2, FIGURE_CENTER[figure])
+      else at = drawGrade(rng, n, FIGURE_CENTER[figure])
     } else if ((FIGURE_FIELDS as readonly string[]).includes(field)) at = drawGrade(rng, n, FIGURE_CENTER[figure])
-    else if (field === 'face_gender') at = drawGrade(rng, n, body === 'andro' ? 0.5 : (FACE_CENTER[gender] ?? 0.5))
-    else if (field === 'foot_arch' || field === 'finger_length') at = drawGrade(rng, n, 0.5)
+    else if (field === 'face_gender') {
+      const center = body === 'andro' ? 0.5 : (FACE_CENTER[gender] ?? 0.5)
+      if (gender === 'male') at = drawIn(rng, 0, 2, segmentCenter(center, n, 0, 2))
+      else if (gender === 'femboy' && out.bust_size === '平') at = drawIn(rng, 2, n - 2, segmentCenter(center, n, 2, n - 2))
+      else at = drawGrade(rng, n, center)
+    } else if (field === 'foot_arch' || field === 'finger_length') at = drawGrade(rng, n, 0.5)
     else at = rng.int(0, n - 1)
     out[field] = list[at]!
   }

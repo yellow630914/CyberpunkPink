@@ -7,58 +7,18 @@
 //   - 效果 body_step { field, dir?, to?, text? }（ai: false；W52）：有級數的欄位用 dir（1 往上、-1 往下，一次一級）、形狀類用 to；到頭的那一筆跳過並記一行「（欄位）已經是（值）了。」；只改主角。
 // 不做：TS 系統（療程、生殖器拆裝、改性別）、NPC 的 body_step（NPC 的 look.body 由 npcs 生成時抽，npcs 自己有一份同樣的欄位表；兩邊的表由測試對齊）。
 
-import type { Change, ClampNote, Condition, Effect, GameState, Kernel } from '../../core'
-import { clone, deriveRng, isRecord, isSafeInt } from '../../core'
+import type { BodyField, BodySheet, Change, ClampNote, Condition, Effect, GameState, Kernel } from '../../core'
+import {
+  BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, GENDER_BODY_DEFAULTS,
+  bodyIndex, bodyValue, clone, deriveRng, genderBodyChoices, isBodyField, isGender, isGradedField, isRecord, isSafeInt, planBody,
+} from '../../core'
+import { bodyText } from './bodyText'
+import { creationSheet } from './sheet'
 import type { LookBody } from './model'
 
-// ---- 欄位表（CHARACTER 1.2 節）----
-
-/** 十四個欄位與可選值：陣列的順序就是級數（有級數的欄位：小的在前）。 */
-export const BODY_FIELDS = {
-  bust_size: ['平', '小', '中', '大', '巨', '爆'],
-  bust_shape: ['圓', '水滴', '錐', '外擴', '扁', '挺', '微垂'],
-  waist_size: ['極細', '細', '勻稱', '粗', '厚實'],
-  waist_shape: ['直筒', '沙漏', '有腹肌', '柔軟', '有人魚線'],
-  hip_size: ['小', '中', '大', '巨'],
-  hip_shape: ['圓', '心形', '方', '梨', '扁'],
-  thigh_size: ['纖細', '勻稱', '結實', '粗', '豐厚'],
-  thigh_tone: ['緊實', '勻稱', '柔軟', '豐腴'],
-  foot_size: ['小', '中', '大'],
-  foot_arch: ['扁平', '普通', '高'],
-  hand_size: ['小', '中', '大'],
-  finger_length: ['短', '中', '長'],
-  face_gender: ['陽剛', '偏陽剛', '中性', '偏女性化', '女性化'],
-  face_shape: ['鵝蛋', '圓', '瓜子', '方', '心形', '長'],
-} as const satisfies Record<string, readonly string[]>
-
-export type BodyField = keyof typeof BODY_FIELDS
-
-/** 欄位的順序（照 CHARACTER 1.2 的表）。 */
-export const BODY_FIELD_IDS = Object.keys(BODY_FIELDS) as BodyField[]
-
-/** 有級數的欄位（大小、粗細、肉感、足弓、手指、臉的陽剛↔女性化）：可以用 body_step 的 dir 與條件的 min／max。其餘是形狀類。 */
-export const BODY_GRADED: readonly BodyField[] = ['bust_size', 'waist_size', 'hip_size', 'thigh_size', 'thigh_tone', 'foot_size', 'foot_arch', 'hand_size', 'finger_length', 'face_gender']
-
-/** 形狀類的欄位。 */
-export const BODY_SHAPES: readonly BodyField[] = BODY_FIELD_IDS.filter((f) => !BODY_GRADED.includes(f))
-
-/** 給玩家看的欄位名（報告、原因句、畫面）。 */
-export const BODY_FIELD_LABELS: Readonly<Record<BodyField, string>> = {
-  bust_size: '胸的大小', bust_shape: '胸的類型', waist_size: '腰的粗細', waist_shape: '腰的類型', hip_size: '臀的大小', hip_shape: '臀的形狀',
-  thigh_size: '大腿的粗細', thigh_tone: '大腿的肉感', foot_size: '足的大小', foot_arch: '足弓', hand_size: '手的大小', finger_length: '手指',
-  face_gender: '臉的陽剛↔女性化', face_shape: '臉型',
-}
-
-/** 每個部位的兩個欄位（組字與畫面分組用）：先量（大小、粗細）再形（類型）。 */
-export const BODY_PARTS: ReadonlyArray<{ part: string; fields: readonly [BodyField, BodyField]; names: readonly [string, string] }> = [
-  { part: '胸', fields: ['bust_size', 'bust_shape'], names: ['大小', '類型'] },
-  { part: '腰', fields: ['waist_size', 'waist_shape'], names: ['粗細', '類型'] },
-  { part: '臀', fields: ['hip_size', 'hip_shape'], names: ['大小', '形狀'] },
-  { part: '大腿', fields: ['thigh_size', 'thigh_tone'], names: ['粗細', '肉感'] },
-  { part: '足', fields: ['foot_size', 'foot_arch'], names: ['大小', '足弓'] },
-  { part: '手', fields: ['hand_size', 'finger_length'], names: ['大小', '手指'] },
-  { part: '臉', fields: ['face_gender', 'face_shape'], names: ['氣質', '臉型'] },
-]
+// 欄位表在核心（core/types/body.ts；M7-ts-body）：這裡照舊匯出同樣的名字（同一個物件），畫面與其他檔不必改。
+export { BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, bodyIndex, bodyText, isBodyField, isGradedField }
+export type { BodyField }
 
 /** 每個欄位的自由輸入（<欄位>_text）最多幾個字。 */
 export const BODY_TEXT_MAX = 60
@@ -69,14 +29,8 @@ const own = (o: object, key: string): boolean => Object.hasOwn(o, key)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const chars = (s: string): string[] => Array.from(s)
 
-export const isBodyField = (v: unknown): v is BodyField => typeof v === 'string' && own(BODY_FIELDS, v)
-export const isGradedField = (f: BodyField): boolean => BODY_GRADED.includes(f)
-const textKeyOf = (f: BodyField): `${BodyField}_text` => `${f}_text`
 /** `<欄位>_text` 的欄位；不是這個格式（或欄位不在表上）回傳 null。 */
 const textFieldOf = (key: string): BodyField | null => (key.endsWith('_text') && isBodyField(key.slice(0, -5)) ? (key.slice(0, -5) as BodyField) : null)
-
-/** 值在那一欄的第幾級（不在清單裡是 -1）。 */
-export const bodyIndex = (field: BodyField, value: unknown): number => (typeof value === 'string' ? (BODY_FIELDS[field] as readonly string[]).indexOf(value) : -1)
 
 // ---- 格式與收下來的樣子（建角第 1 步）----
 
@@ -96,14 +50,14 @@ export function bodyBlock(body: unknown): string | null {
   return null
 }
 
-/** 性別帶來的預設（CHARACTER 1.2 節：性別為男的角色胸的大小預設「平」，可以改）。 */
+/** 性別帶來的預設（CHARACTER 1.2、1.3：GENDER_BODY_DEFAULTS；男性的胸「平」、臉「偏陽剛」，男娘的胸「平」；暫定）。不認得的性別回傳空的。 */
 export function bodyDefaults(gender: string | undefined): LookBody {
-  return gender === 'male' ? { bust_size: '平' } : {}
+  return isGender(gender) ? { ...GENDER_BODY_DEFAULTS[gender] } : {}
 }
 
 /**
  * 建角時把 look.body 收成要存的樣子：欄位的值原樣、<欄位>_text 原樣（不 trim、不篩選）但超過 BODY_TEXT_MAX 個字就只留前面那幾個字並提醒；
- * 性別是男而且沒選胸的大小，補「平」。不改傳進來的東西；格式要先過 bodyBlock。
+ * 沒寫的胸與臉存這個性別的預設（bodyDefaults）。不改傳進來的東西；格式要先過 bodyBlock。
  */
 export function normalizeBody(body: LookBody | undefined, gender: string | undefined): { body: LookBody | undefined; notes: ClampNote[] } {
   const out: LookBody = { ...bodyDefaults(gender), ...(body ? clone(body) : {}) }
@@ -134,15 +88,24 @@ export interface BodyOption {
   /** 有級數：選項的順序就是級數（body_step 與條件的 min／max 只認這種） */
   graded: boolean
   options: string[]
-  /** 這個性別的預設值（目前只有男性的胸「平」）；沒有預設是 null */
+  /** 這個性別的預設（GENDER_BODY_DEFAULTS）；沒有預設是 null */
   default: string | null
 }
 
-/** 建角下拉用的選項清單：照 CHARACTER 1.2 的表，值與順序照 BODY_FIELDS。 */
-export function bodyOptions(gender?: string): BodyOption[] {
+/**
+ * 建角下拉用的選項清單：照 CHARACTER 1.2 的表，值與順序照 BODY_FIELDS。
+ * 性別是五種之一時，胸與臉兩列只列這個性別允許的（genderBodyChoices，照另一格已經選的 picked；CHARACTER 1.3「先選性別，再只列允許的」），其餘欄位全列；
+ * 每一列的 default 是這個性別的預設。還沒選性別（沒給、空字串、不認得）：全列、default 都是 null。
+ */
+export function bodyOptions(gender?: string, picked: { bust_size?: unknown; face_gender?: unknown } = {}): BodyOption[] {
+  const known = isGender(gender)
+  const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined)
+  const choices = known ? genderBodyChoices(gender, { bust_size: str(picked.bust_size), face_gender: str(picked.face_gender) }) : null
   const defaults = bodyDefaults(gender) as Record<string, string>
   return BODY_PARTS.flatMap((p) => p.fields.map((field, i): BodyOption => ({
-    field, part: p.part, name: p.names[i]!, label: BODY_FIELD_LABELS[field], graded: isGradedField(field), options: [...BODY_FIELDS[field]], default: defaults[field] ?? null,
+    field, part: p.part, name: p.names[i]!, label: BODY_FIELD_LABELS[field], graded: isGradedField(field),
+    options: choices && (field === 'bust_size' || field === 'face_gender') ? [...choices[field]] : [...BODY_FIELDS[field]],
+    default: defaults[field] ?? null,
   })))
 }
 
@@ -156,48 +119,13 @@ export function bodyOf(state: Pick<GameState, 'actors'>, actor: string): LookBod
   return look && isRecord(look.body) ? (clone(look.body) as LookBody) : {}
 }
 
-/**
- * 把 look.body 組成一段字（CHARACTER 1.2：先量再形；每個欄位的值本身組一句，NPC_SYSTEM 13.10 的句子表之後補，W51）。
- * 可以給 look.body 本身，也可以給整份 look（取裡面的 body）。每個部位一句：「胸：大小中、類型水滴。」，有自由輸入的接在那一格後面的括號裡；沒寫的格與整個部位略過。
- */
-export function bodyText(look: unknown): string {
-  const body = isRecord(look) && isRecord(look.body) ? look.body : isRecord(look) ? look : {}
-  const sentences: string[] = []
-  for (const p of BODY_PARTS) {
-    const bits: string[] = []
-    p.fields.forEach((f, i) => {
-      const v = body[f]
-      if (bodyIndex(f, v) < 0) return
-      const note = body[textKeyOf(f)]
-      bits.push(`${p.names[i]!}${v as string}${typeof note === 'string' && note !== '' ? `（${note}）` : ''}`)
-    })
-    if (bits.length > 0) sentences.push(`${p.part}：${bits.join('、')}。`)
-  }
-  return sentences.join('')
-}
-
 // ---- 一格現在是什麼、一級之後是什麼 ----
-
-/** 沒寫值的有級數欄位當成哪一級：男性的胸是「平」，其餘取中間那一級（偶數個選項取偏小的那一個：胸「中」、臀「中」）。形狀類沒有預設。 */
-function defaultValue(field: BodyField, gender: string | undefined): string | null {
-  if (!isGradedField(field)) return null
-  const given = (bodyDefaults(gender) as Record<string, string>)[field]
-  if (given !== undefined) return given
-  const list = BODY_FIELDS[field] as readonly string[]
-  return list[Math.floor((list.length - 1) / 2)]!
-}
-
-/** 這個欄位現在的值：存的，沒有就是預設（形狀類沒有就是 null）。 */
-function currentValue(body: LookBody, field: BodyField, gender: string | undefined): string | null {
-  const v = (body as Record<string, unknown>)[field]
-  return bodyIndex(field, v) >= 0 ? (v as string) : defaultValue(field, gender)
-}
 
 interface Plan { from: string | null; to: string }
 
 /** 一筆 body_step 在現在這個身體上的結果：到頭或沒有變化回傳 null。 */
 function planStep(body: LookBody, gender: string | undefined, field: BodyField, dir: 1 | -1 | undefined, to: string | undefined): Plan | null {
-  const from = currentValue(body, field, gender)
+  const from = bodyValue(body, field, gender)
   const list = BODY_FIELDS[field] as readonly string[]
   if (dir !== undefined) {
     const at = from === null ? -1 : list.indexOf(from)
@@ -339,7 +267,7 @@ export function installBody(k: Kernel): void {
       }
       const t = targetsOf(e)[0]!
       if (planStep(body, pc.gender, t.field, t.dir, t.to)) return { effect: e }
-      const now = currentValue(body, t.field, pc.gender) ?? ''
+      const now = bodyValue(body, t.field, pc.gender) ?? ''
       return { effect: null, note: { from: now, to: now, limit: 'body_step', notice: `${BODY_FIELD_LABELS[t.field]}已經是${now}了。` } }
     },
     toChanges(e, ctx): Change[] {
@@ -347,13 +275,20 @@ export function installBody(k: Kernel): void {
       const profile = isRecord(pc.ext.profile) ? clone(pc.ext.profile) : {}
       const look = isRecord(profile.look) ? profile.look : {}
       const body = isRecord(look.body) ? look.body : {}
+      const stepped: Partial<Record<BodyField, string>> = {}
       for (const t of targetsOf(e)) {
         const plan = planStep(bodyOf(ctx.state, pc.id), pc.gender, t.field, t.dir, t.to)
-        if (plan) body[t.field] = plan.to
+        if (plan) stepped[t.field] = plan.to
       }
-      look.body = body
+      // 照表重算性別（M7-ts-body A5）：用 creation 自己組的身體（和回答 body.of 的同一個函式），不經過掛點；不問 body.block（暫定：它只改 look.body，擋的是器官）
+      const sheet = creationSheet(ctx.state, pc.id)
+      const next = sheet ? planBody(sheet, { body: stepped }) : null
+      const done = next !== null && typeof next !== 'string' ? next : null
+      look.body = { ...body, ...(done ? done.body : stepped) }
       profile.look = look
-      return [{ op: 'actor.ext', id: pc.id, key: 'profile', value: profile }]
+      const changes: Change[] = [{ op: 'actor.ext', id: pc.id, key: 'profile', value: profile }]
+      if (done?.genderChanged && done.gender !== undefined) changes.push({ op: 'actor.gender', id: pc.id, gender: done.gender })
+      return changes
     },
     describe(e, ctx) {
       const pc = pcOf(ctx.state)!
