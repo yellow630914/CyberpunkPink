@@ -146,10 +146,12 @@ describe('邊界 B1～B3：look.body 的值域', () => {
     expect(bodyBlock({ hip_shape_text: 3 })).toBe('臀的形狀的補充要是一段字。')
     expect(bodyBlock({ hip_shape_text: '' })).toBeNull()
   })
-  it('男性沒選胸的大小補「平」、選了照選的；女性與其他性別不補', () => {
-    expect(normalizeBody(undefined, 'male').body).toEqual({ bust_size: '平' })
-    expect(normalizeBody({ bust_size: '巨' }, 'male').body).toEqual({ bust_size: '巨' })
-    for (const g of GENDER_IDS.filter((x) => x !== 'male')) expect(normalizeBody(undefined, g).body).toBeUndefined()
+  // M7-ts-body：預設照 GENDER_BODY_DEFAULTS（男性補胸「平」與臉「偏陽剛」、男娘補胸「平」）；normalizeBody 只補預設，不查表（查表在建角第 1 步）
+  it('男性沒選胸與臉補「平」與「偏陽剛」、選了照選的；男娘補胸「平」；女性、TS、扶他不補', () => {
+    expect(normalizeBody(undefined, 'male').body).toEqual({ bust_size: '平', face_gender: '偏陽剛' })
+    expect(normalizeBody({ bust_size: '巨' }, 'male').body).toEqual({ bust_size: '巨', face_gender: '偏陽剛' })
+    expect(normalizeBody(undefined, 'femboy').body).toEqual({ bust_size: '平' })
+    for (const g of GENDER_IDS.filter((x) => x !== 'male' && x !== 'femboy')) expect(normalizeBody(undefined, g).body).toBeUndefined()
   })
 })
 

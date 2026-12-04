@@ -62,15 +62,17 @@ describe('M6-body：欄位表（CHARACTER 1.2 節）', () => {
     expect(NPC_BODY_FIELDS).toEqual(BODY_FIELDS)
   })
 
-  it('給畫面的下拉：十四列，值與順序照表，男性的胸預設「平」，其他性別沒有預設', () => {
+  // M7-ts-body：性別照「胸 × 性器官 × 臉」查表，下拉先選性別、只列這個性別允許的胸與臉；預設照 GENDER_BODY_DEFAULTS（男性多了臉「偏陽剛」、男娘多了胸「平」）
+  it('給畫面的下拉：十四列，值與順序照表（男性的胸與臉只列允許的），男性的預設是胸「平」、臉「偏陽剛」，女性沒有預設', () => {
     const rows = bodyOptions('male')
     expect(rows.map((r) => r.field)).toEqual(BODY_FIELD_IDS)
     for (const r of rows) {
-      expect(r.options).toEqual([...BODY_FIELDS[r.field]])
+      expect(r.options).toEqual(r.field === 'bust_size' ? ['平'] : r.field === 'face_gender' ? ['陽剛', '偏陽剛'] : [...BODY_FIELDS[r.field]])
       expect(r.graded).toBe(BODY_GRADED.includes(r.field))
     }
-    expect(rows.filter((r) => r.default !== null).map((r) => [r.field, r.default])).toEqual([['bust_size', '平']])
+    expect(rows.filter((r) => r.default !== null).map((r) => [r.field, r.default])).toEqual([['bust_size', '平'], ['face_gender', '偏陽剛']])
     expect(bodyOptions('female').every((r) => r.default === null)).toBe(true)
+    expect(bodyOptions('female').map((r) => r.options)).toEqual(BODY_FIELD_IDS.map((f) => [...BODY_FIELDS[f]]))
     // creationLook 帶著它（照草稿的性別）
     const g = setup()
     expect(creationLook(g.k, g.state, draft({ gender: 'male' })).body).toEqual(bodyOptions('male'))
@@ -124,20 +126,26 @@ describe('M6-body：建角第 1 步收 look.body（CHARACTER 1.2 節；DATA 第 
     expect(bodyBlock(undefined)).toBeNull()
   })
 
-  it('男性沒選胸的大小，預設「平」；可以改；其他性別沒有預設（沒給 body 就不寫 body）', () => {
+  // M7-ts-body：男性沒寫的臉存「偏陽剛」、男娘沒寫的胸存「平」（GENDER_BODY_DEFAULTS）；男性的胸不能選「大」了（只能平胸），改成可以把臉改成「陽剛」
+  it('男性沒選胸與臉，預設「平」與「偏陽剛」；臉可以改（胸只能平）；男娘預設胸「平」；其他性別沒有預設（沒給 body 就不寫 body）', () => {
     const male = create({ gender: 'male' })
-    expect(bodyIn(male.g)).toEqual({ bust_size: '平' })
+    expect(bodyIn(male.g)).toEqual({ bust_size: '平', face_gender: '偏陽剛' })
     expect(male.report.clamps ?? []).toEqual([])
-    // 給了別的欄位，胸的大小仍補「平」
-    expect(bodyIn(create({ gender: 'male', look: { body: { waist_size: '細' } } }).g)).toEqual({ bust_size: '平', waist_size: '細' })
-    // 可以改
-    expect(bodyIn(create({ gender: 'male', look: { body: { bust_size: '大' } } }).g).bust_size).toBe('大')
+    // 給了別的欄位，胸與臉仍補預設
+    expect(bodyIn(create({ gender: 'male', look: { body: { waist_size: '細' } } }).g)).toEqual({ bust_size: '平', face_gender: '偏陽剛', waist_size: '細' })
+    // 可以改（只能改到表允許的）
+    expect(bodyIn(create({ gender: 'male', look: { body: { face_gender: '陽剛' } } }).g)).toEqual({ bust_size: '平', face_gender: '陽剛' })
+    expect(() => create({ gender: 'male', look: { body: { bust_size: '大' } } })).toThrow('男性只能是平胸。')
+    // 男娘沒寫的胸存「平」
+    expect(bodyIn(create({ gender: 'femboy' }).g)).toEqual({ bust_size: '平' })
     // 其他性別沒有預設
-    for (const gender of ['female', 'femboy', 'trans_f', 'futa']) {
+    for (const gender of ['female', 'trans_f', 'futa']) {
       const { g } = create({ gender, look: { hair: '黑色短髮' } })
       expect(bodyIn(g)).toEqual({})
       expect(bodyDefaults(gender)).toEqual({})
     }
+    expect(bodyDefaults('male')).toEqual({ bust_size: '平', face_gender: '偏陽剛' })
+    expect(bodyDefaults('femboy')).toEqual({ bust_size: '平' })
     const none = create({ gender: 'female' })
     expect((none.g.state.actors.pc!.ext.profile as { look?: unknown }).look).toBeUndefined()
   })
@@ -182,12 +190,12 @@ describe('M6-body：建角第 1 步收 look.body（CHARACTER 1.2 節；DATA 第 
     g.commit(buildCreationReport(g.k, g.state, d))
     expect(JSON.stringify(d)).toBe(before)
     expect(g.load(g.save())).toBeNull()
-    expect(bodyOf(g.state, 'pc')).toEqual({ bust_size: '平', bust_size_text: '字'.repeat(60) })
+    expect(bodyOf(g.state, 'pc')).toEqual({ bust_size: '平', face_gender: '偏陽剛', bust_size_text: '字'.repeat(60) })
   })
 
   it('normalizeBody 是純函式：沒有 body 也沒有預設就是 undefined', () => {
     expect(normalizeBody(undefined, 'female')).toEqual({ body: undefined, notes: [] })
-    expect(normalizeBody(undefined, 'male').body).toEqual({ bust_size: '平' })
+    expect(normalizeBody(undefined, 'male').body).toEqual({ bust_size: '平', face_gender: '偏陽剛' })
     const input = { bust_size: '中' }
     normalizeBody(input, 'male')
     expect(input).toEqual({ bust_size: '中' })
