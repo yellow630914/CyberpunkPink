@@ -1,0 +1,21 @@
+# M7-image-data（生圖提示詞的預設資料；寫的人 cpp-architect，2026-12-04；計畫第 35 張）
+
+- 交給：cpp-data
+- 目標：把生圖的標籤對照、畫風、負面提示詞、微調預設、尺寸預設寫成 `engine/data/image/` 的 JSON，組成 `IMAGE_DEFAULTS` 從 `engine/data` 匯出。
+- 規格出處：**`engine/data/image/README.md`（格式、每個檔要寫的 key、硬性規則，照它寫）**；PROMPTS 10.1、10.3、10.8；DATA 第 16 節；dev/adr/0024「實作補記：M7-image-fix」第二節。
+- 可以改的路徑：
+  - `engine/data/image/**`（新：`styles.json`、`tags/body.json`、`tags/sex.json`、`tags/private.json`、`tags/cyber.json`、`tags/wear.json`、`tags/scene.json`、`negative.json`、`tweaks.json`、`sizes.json`、`index.ts`）。README 不用改。
+  - `engine/data/index.ts`：只加一行 `export { IMAGE_DEFAULTS } from './image'`。
+  - 測試做完時的搬家：`engine/tests/pending/M7-image-data.test.ts` → `engine/tests/data/M7-image-data.test.ts`；`dev/invariants.md` 第 1418 條「哪裡驗」的路徑跟著改。
+- 可以用的介面（只讀）：
+  - 格式：`engine/src/shell/image/prompts.ts` 的 `ImagePrompts`、`sanitizeImageDefaults`；標籤怎麼找：`engine/src/shell/image/compose.ts` 的 `tagRuleFor`、`tagExcerpt`。
+  - 值的清單：`engine/src/features/creation/lookBody.ts`（`BODY_FIELDS`）、`engine/src/features/npcs/generate.ts`（`NPC_BODY_FIELDS`）、`engine/src/features/creation/subject.ts`（`SUBJECT_SEX`）、`engine/src/features/creation/lookPrivate.ts`（`PRIVATE_GROUPS`、`PRIVATE_DETAILS`）、`engine/src/features/cyberware/model.ts`（`PART_IDS`）。
+  - 用詞檢查：`engine/src/testkit/imageWords.ts`（`AGE_WORDS`、`GORE_WORDS`）。
+- 不可以做的事：
+  - **不寫任何年齡類、未成年類的詞**（每一個字串值都不行，含負面提示詞與中文名字）；`girl`、`boy` 這類帶年齡意味的人稱名詞也不寫。
+  - **不寫年齡段（`tags.age`）與成年的體型（`tags.body`）**、不寫任務的規則（`rules`）。
+  - 負面提示詞只放畫質類，不放年齡類、血腥類；任何地方都不寫血腥的標籤。
+  - 不寫獸化與器官的標籤（key 還沒定，README 有說明）。
+  - 不改 `engine/src/**`、`engine/data/schemas/**`、`engine/data` 的其他資料、`ui/`、`docs/`。不 commit。
+- 驗收測試：`engine/tests/pending/M7-image-data.test.ts`（15 條；跑法 `cd engine && npx vitest run --config vitest.pending.config.ts tests/pending/M7-image-data.test.ts`），全部通過；`npx tsc --noEmit` 0 錯。搬到 `tests/data/` 之後再跑一次 `npx vitest run tests/data/M7-image-data.test.ts tests/smoke/invariants-doc.test.ts`。
+- 完成時回報：改了哪些檔、測試結果；每個檔幾條；拿不準的標籤（例：五種性別各寫了什麼）；介面還要做的注入（`ui/src/stores/engine.ts` 建 Game 時加 `imageDefaults: IMAGE_DEFAULTS`，不在這一張）。

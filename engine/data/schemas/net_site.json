@@ -1,6 +1,6 @@
 {
   "kind": "net_site",
-  "description": "網內的入口（DATA 14.4；features/dive/model.ts）：潛入時能去的接入點。validate 另有：kind 是 block 的要寫 block（街區的 id）與選填的 marker、不能寫 setup；kind 是 netrun 的不能寫 block、marker。兩邊的欄位不能同時出現在一筆裡，所以欄位表只列 netrun 這一邊；block 與 marker 請在 JSON 分頁寫。",
+  "description": "網內的入口（DATA 14.4；features/dive/model.ts）：潛入時能去的接入點。kind 決定哪幾欄能寫：netrun 開一趟網內的行程（setup 只給它）；block 把人放到網內街區（block 必填、marker 選填，只給它）。",
   "x-cpp": {
     "category": "net",
     "group": "固定子網",
@@ -68,8 +68,45 @@
       "type": "object",
       "x-cpp": {
         "label": "開一趟的設定",
-        "help": "kind 是 netrun 時的 setup（region、grade、by……）。by 要寫在 setup 裡。",
-        "widget": "json"
+        "help": "開一趟的設定（region、grade、by……），原樣交給 netrun；by 要寫在這裡面。",
+        "widget": "json",
+        "onlyWhen": {
+          "kind": [
+            "netrun"
+          ]
+        }
+      }
+    },
+    "block": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "街區",
+        "help": "網內街區的 id。",
+        "ref": "block",
+        "requiredWhen": {
+          "kind": [
+            "block"
+          ]
+        },
+        "onlyWhen": {
+          "kind": [
+            "block"
+          ]
+        }
+      }
+    },
+    "marker": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "標記",
+        "help": "街區版面上的標記 id：人放在那一格。",
+        "onlyWhen": {
+          "kind": [
+            "block"
+          ]
+        }
       }
     },
     "colony": {
@@ -121,6 +158,14 @@
         "kind": "flag",
         "key": "ferry_by_wall_only"
       }
+    },
+    {
+      "id": "ns_block",
+      "name": "網內街區",
+      "kind": "block",
+      "need": "rental",
+      "block": "b_net_1",
+      "marker": "F1"
     }
   ]
 }

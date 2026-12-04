@@ -1,13 +1,17 @@
 // L7 外殼：圖的鍵與版本（PROMPTS 10.6、10.9 節；dev/work/M7-image-core.md「版本與鍵」）。
-// 鍵：`<run>:<subject>`。run 是 String(state.rng.seed)（**暫定**：GameState 沒有局的 id；同一個種子開的兩局會共用圖）。
+// 鍵：`<run>:<subject>`。run 是這一局的 id（GameState.run，開局時產生；M7-image-fix）；舊存檔沒有時退回 String(state.rng.seed)。
 //   立繪 `<run>:p:<kind>:<id>`；紀錄插圖 `<run>:r:<reportId>@<stamp>#<n>`（n 是插在第幾段之後）；背景 `<run>:bg:<district>:<block>:<slot>`（留位置）。
 // 每一版：`<鍵>~<毫秒>`。版本與圖不進存檔、不改遊戲狀態。
 
 import type { GameState, ImageSubjectRef } from '../../core/types'
+import { isRunId } from '../../core/state/run'
 import type { ImageRequest, ImageStore, ImageVersionMeta } from './types'
 
-/** 這一局的鍵（暫定：亂數的種子）。 */
-export const runOf = (state: Pick<GameState, 'rng'>): string => String(state.rng.seed)
+/**
+ * 這一局的鍵：GameState.run（開局時產生）；舊存檔沒有（或寫法不合格）時退回 String(state.rng.seed)，舊的圖照舊找得到。
+ * 同一個種子、沒給 run 開的兩局 run 相同（newRunId 從種子推）：要分開由介面開局時給 run。
+ */
+export const runOf = (state: Pick<GameState, 'rng' | 'run'>): string => (isRunId(state.run) ? state.run : String(state.rng.seed))
 
 export const portraitKey = (run: string, s: ImageSubjectRef): string => `${run}:p:${s.kind}:${s.id}`
 export const sceneKey = (run: string, reportId: string, stamp: string, n: number): string => `${run}:r:${reportId}@${stamp}#${n}`

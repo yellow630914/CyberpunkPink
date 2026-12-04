@@ -1,4 +1,5 @@
 // M7-core-schema 的驗收（dev/work/M7-core-schema.md；dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」；DATA 1.3；engine/schemas/README.md）。
+// 文末的「M7-schema-fix」一節：多筆完整的例子、null 型別、requiredWhen 與 onlyWhen（dev/work/M7-schema-fix.md；ADR 0024 文末「實作補記：M7-schema-fix」）。
 // 欄位表的格式（meta-schema）、四個函式（fieldTableProblems、checkEntry、blankEntry、formModel）。一致性測試在 tests/data/schemas.test.ts。
 
 import { readFileSync } from 'node:fs'
@@ -9,8 +10,9 @@ import { FIELD_TABLES } from '../../data/schemas'
 import type { FieldNode, FieldTable } from '../../src'
 import {
   ALL_DIALECTS, CATEGORIES, EDIT_MODES, JSON_TYPES, SCHEMA_KEYWORDS, WIDGETS,
-  blankEntry, checkEntry, eachNode, fieldTableProblems, formModel, pathText, valueAt, walkEntry, withValue,
+  blankEntry, checkEntry, checkNode, eachNode, fieldTableProblems, formModel, pathText, valueAt, walkEntry, whenHolds, widgetOf, withValue,
 } from '../../src'
+import { outOfList } from '../../src/testkit'
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T
 
@@ -143,11 +145,11 @@ describe('欄位表的格式（meta-schema）', () => {
     expect(msgs(u)).toContain('examples[0].id：id 要以 gd_ 開頭（拿到 xx_min）。')
     const v = gadget()
     v.examples[0]!.color = 'red'
-    expect(msgs(v)).toEqual(['examples[0]：第一筆是最小的例子，只寫必填的欄位（多寫了 color）。'])
+    expect(msgs(v)).toEqual(['examples[0]：第一筆是最小的例子，只寫必填的欄位（含條件成立的條件必填；多寫了 color）。'])
     const w = gadget()
     delete w.examples[1]!.owner
     delete (w.examples[1]!.traits as Array<Record<string, unknown>>)[0]!.license_lock
-    expect(msgs(w)).toEqual(['examples[1]：完整的例子沒有寫到：owner。', 'examples[1].traits[0]：完整的例子沒有寫到：license_lock。'])
+    expect(msgs(w)).toEqual(['examples[1]：完整的例子（第二筆起合起來）沒有寫到：owner。', 'examples[1].traits[0]：完整的例子（第二筆起合起來）沒有寫到：license_lock。'])
     const x = gadget()
     x.examples[1]!.traits = []
     x.examples[1]!.flags = {}
@@ -329,5 +331,165 @@ describe('walkEntry 與路徑的小工具', () => {
     expect(valueAt(cut, ['traits', 0, 'id'])).toBeUndefined()
     expect(valueAt(e, ['traits', 0, 'id'])).toBe('t1')
     expect(withValue(e, ['box', 'w'], 1)).toMatchObject({ box: { w: 1 } })
+  })
+})
+
+// M7-schema-fix（dev/work/M7-schema-fix.md）：多筆完整的例子合起來覆蓋、type 支援 null 與型別陣列、x-cpp 的 requiredWhen 與 onlyWhen。
+describe('M7-schema-fix：多筆例子、null、條件必填', () => {
+  /** 一張小的假欄位表：寄法決定地址（郵寄才寫、那時必填）與送件人（親送才寫）；沒寫免運時要寫運費；售價與箱子可以是 null。 */
+  function parcel(): FieldTable {
+    return clone({
+      kind: 'parcel',
+      'x-cpp': { category: 'items', group: '測試', label: '包裹', edit: 'form', prefix: 'pc_', order: 2 },
+      type: 'object',
+      properties: {
+        id: { type: 'string', pattern: '^pc_[a-z0-9_]+$', 'x-cpp': { label: 'id' } },
+        mode: { type: 'string', enum: ['post', 'hand'], 'x-cpp': { label: '寄法', labels: { post: '郵寄', hand: '親送' } } },
+        address: { type: 'string', minLength: 1, 'x-cpp': { label: '地址', requiredWhen: { mode: ['post'] }, onlyWhen: { mode: ['post'] } } },
+        courier: { type: 'string', minLength: 1, 'x-cpp': { label: '送件人', onlyWhen: { mode: ['hand'] } } },
+        fee: { type: 'integer', minimum: 0, 'x-cpp': { label: '運費', requiredWhen: { free: 'absent' } } },
+        free: { type: 'boolean', const: true, 'x-cpp': { label: '免運' } },
+        price: { type: ['integer', 'null'], minimum: 0, 'x-cpp': { label: '售價' } },
+        box: { type: ['object', 'null'], properties: { w: { type: 'integer', 'x-cpp': { label: '寬' } } }, 'x-cpp': { label: '箱子' } },
+      },
+      required: ['id', 'mode'],
+      examples: [
+        { id: 'pc_min', mode: 'post', address: '櫻町一號', fee: 10 },
+        { id: 'pc_post', mode: 'post', address: '櫻町二號', fee: 0, price: null, box: { w: 2 } },
+        { id: 'pc_hand', mode: 'hand', courier: '阿蓮', free: true, price: 300, box: null },
+      ],
+    }) as FieldTable
+  }
+  const pmsgs = (edit: (t: Record<string, any>) => void): string[] => {
+    const t = parcel() as unknown as Record<string, any>
+    edit(t)
+    return msgs(t)
+  }
+
+  it('合格：互斥的欄位分在第二、三筆，合起來寫到每一個欄位；第一筆可以多寫條件成立的條件必填', () => {
+    expect(msgs(parcel(), 'parcel')).toEqual([])
+  })
+
+  it('第二筆起合起來還是沒寫到的欄位：紅（路徑是第一次出現的地方）；第三筆不合格也紅', () => {
+    expect(pmsgs((t) => { delete t.examples[2].courier })).toEqual(['examples[1]：完整的例子（第二筆起合起來）沒有寫到：courier。'])
+    expect(pmsgs((t) => { delete t.examples[1].box.w })).toEqual(['examples[1].box：完整的例子（第二筆起合起來）沒有寫到：w。'])
+    expect(pmsgs((t) => { t.examples[2].price = -1 })).toEqual(['examples[2].price：至少要是 0（拿到 -1）。'])
+    expect(pmsgs((t) => { t.examples[0].courier = '阿蓮' })).toContain('examples[0]：第一筆是最小的例子，只寫必填的欄位（含條件成立的條件必填；多寫了 courier）。')
+  })
+
+  it('條件必填要有一筆在條件成立時寫了它、只在條件成立時寫的要有一筆條件不成立：沒有就紅', () => {
+    expect(pmsgs((t) => {
+      t.properties.note = { type: 'string', 'x-cpp': { label: '備註', requiredWhen: { mode: ['hand'], free: 'absent' } } }
+      t.examples[1].note = '易碎'
+    })).toEqual(['examples[1]：note 是條件必填（requiredWhen）：例子裡要有一筆在條件成立時寫了它（一致性測試才驗得到拿掉它 validate 有沒有擋）。'])
+    expect(pmsgs((t) => { t.properties.courier['x-cpp'].onlyWhen = { mode: ['post', 'hand'] } })).toEqual([
+      'examples[1]：courier 只在條件成立時寫（onlyWhen）：例子裡要有一筆條件不成立（一致性測試才驗得到多寫它 validate 有沒有擋）。',
+    ])
+  })
+
+  it('requiredWhen、onlyWhen 的語意檢查：看的欄位要是兄弟、不能看自己、值那一欄收得下、不是空的、不和 required 重複、只寫在欄位上', () => {
+    expect(pmsgs((t) => { t.properties.fee['x-cpp'].requiredWhen = { kind: ['x'] } })).toContain('properties.fee.x-cpp：requiredWhen 看的 kind 不是同一個物件裡的欄位（只能看同一格 properties 裡的別的欄位）。')
+    expect(pmsgs((t) => { t.properties.courier['x-cpp'].onlyWhen = { courier: 'present' } })).toContain('properties.courier.x-cpp：onlyWhen 不能拿這一欄自己當條件。')
+    expect(pmsgs((t) => { t.properties.address['x-cpp'].requiredWhen = { mode: ['mail'] } })).toContain(
+      'properties.address.x-cpp：requiredWhen 寫 mode 是 mail，可是那一欄不收這個值：要是 郵寄（post）、親送（hand） 其中一個（拿到 mail）。',
+    )
+    expect(pmsgs((t) => { t.properties.fee['x-cpp'].requiredWhen = [{ free: 'absent' }, {}] })).toContain('properties.fee.x-cpp：requiredWhen 的條件是空的（至少寫一個欄位）。')
+    expect(pmsgs((t) => { t.required.push('fee'); t.examples[2].fee = 0 })).toEqual(['properties.fee.x-cpp：fee 已經列在 required（一律必填），不用再寫 requiredWhen。'])
+    expect(pmsgs((t) => { t.properties.box.properties.w['x-cpp'].onlyWhen = { mode: ['post'] } })).toContain('properties.box.properties.w.x-cpp：onlyWhen 看的 mode 不是同一個物件裡的欄位（只能看同一格 properties 裡的別的欄位）。')
+    const misplaced = pmsgs((t) => {
+      t.properties.tags = { type: 'array', items: { type: 'string', 'x-cpp': { onlyWhen: { mode: ['post'] } } }, 'x-cpp': { label: '標籤' } }
+      t.examples[1].tags = ['a']
+    })
+    expect(misplaced).toEqual(['properties.tags.items.x-cpp：requiredWhen、onlyWhen 只寫在物件的欄位上（properties 底下那一格；不寫在 $defs、items、oneOf 的分支）。'])
+    // meta-schema：條件的寫法
+    expect(pmsgs((t) => { t.properties.fee['x-cpp'].requiredWhen = { free: 'missing' } })[0]).toMatch(/^properties\.fee\.x-cpp\.requiredWhen/)
+    expect(pmsgs((t) => { t.properties.fee['x-cpp'].requiredWhen = { free: [] } })[0]).toMatch(/^properties\.fee\.x-cpp\.requiredWhen/)
+    expect(pmsgs((t) => { t.properties.fee['x-cpp'].when = { free: 'absent' } })).toEqual([expect.stringMatching(/^properties\.fee\.x-cpp\.when：x-cpp 不收 when/)])
+  })
+
+  it('type：null 與型別陣列；enum 可以列 null；不認得的型別紅', () => {
+    const t = parcel()
+    const e = (patch: Record<string, unknown>): Array<{ path: string; msg: string }> => checkEntry(t, { ...t.examples[1], ...patch })
+    expect(e({ price: null })).toEqual([])
+    expect(e({ price: 5 })).toEqual([])
+    expect(e({ price: 'free' })).toEqual([{ path: 'price', msg: '要是整數或 null（拿到 free）。' }])
+    expect(e({ box: null })).toEqual([])
+    expect(e({ box: { w: 'wide' } })).toEqual([{ path: 'box.w', msg: '要是整數（拿到 wide）。' }])
+    expect(e({ box: 3 })).toEqual([{ path: 'box', msg: '要是一個物件或 null（拿到 3）。' }])
+    expect(pmsgs((x) => { x.properties.price.type = ['integer', 'nil'] })[0]).toMatch(/^properties\.price\.type/)
+    const n = pmsgs((x) => { x.properties.size = { type: 'string', enum: ['s', 'm', null], 'x-cpp': { label: '尺寸', labels: { s: '小', null: '不分' } } }; x.examples[1].size = null })
+    expect(n).toEqual(['properties.size.enum：enum 的 null 和 type 對不上。', 'examples[1].size：要是文字（拿到 null）。'])
+    const ok = pmsgs((x) => { x.properties.size = { type: ['string', 'null'], enum: ['s', 'm', null], 'x-cpp': { label: '尺寸' } }; x.examples[1].size = null })
+    expect(ok).toEqual([])
+    expect(checkNode(t, { type: 'null' }, null)).toEqual([])
+    expect(checkNode(t, { type: 'null' }, 0)).toEqual([{ path: '', msg: '要是 null（拿到 0）。' }])
+  })
+
+  it('checkEntry：條件必填與只在條件成立時寫，訊息寫出條件', () => {
+    const t = parcel()
+    expect(checkEntry(t, { id: 'pc_x', mode: 'post' })).toEqual([
+      { path: 'address', msg: '「寄法」是 郵寄（post）時，要填「地址」。' },
+      { path: 'fee', msg: '沒寫「免運」時，要填「運費」。' },
+    ])
+    expect(checkEntry(t, { id: 'pc_x', mode: 'hand', address: '櫻町', courier: '阿蓮', free: true })).toEqual([
+      { path: 'address', msg: '只有「寄法」是 郵寄（post）時才寫這一格（現在不是，拿掉它）。' },
+    ])
+    expect(checkEntry(t, { id: 'pc_x', mode: 'hand', free: true })).toEqual([])
+  })
+
+  it('whenHolds：值的陣列、absent、present；條件的陣列是或、一個條件裡是且', () => {
+    expect(whenHolds({ mode: ['post'] }, { mode: 'post' })).toBe(true)
+    expect(whenHolds({ mode: ['post'] }, {})).toBe(false)
+    expect(whenHolds({ mode: ['post'], free: 'absent' }, { mode: 'post', free: true })).toBe(false)
+    expect(whenHolds([{ mode: ['hand'] }, { free: 'present' }], { mode: 'post', free: true })).toBe(true)
+    expect(whenHolds({ price: [null] }, { price: null })).toBe(true)
+    expect(whenHolds({ price: 'present' }, { price: null })).toBe(true)
+    expect(whenHolds({ price: 'absent' }, { price: null })).toBe(false)
+  })
+
+  it('blankEntry：條件成立的條件必填也填、只在條件成立時寫而條件不成立的不填；型別陣列照第一個型別（null 就是 null）', () => {
+    const t = parcel()
+    const b = blankEntry(t)
+    expect(b).toEqual({ id: 'pc_new', mode: 'post', address: '櫻町一號', fee: 0 })
+    expect(checkEntry(t, b)).toEqual([])
+    const u = parcel() as unknown as Record<string, any>
+    u.properties.mode.enum = ['hand', 'post']
+    expect(blankEntry(u as unknown as FieldTable)).toEqual({ id: 'pc_new', mode: 'hand', fee: 0 })
+    const v = parcel() as unknown as Record<string, any>
+    v.properties.price.type = ['null', 'integer']
+    v.properties.box.default = null
+    v.required.push('price')
+    v.examples[0].price = null
+    expect(fieldTableProblems(v)).toEqual([])
+    expect(blankEntry(v as unknown as FieldTable)).toMatchObject({ price: null, box: null })
+    v.properties.price.type = ['integer', 'null']
+    expect(blankEntry(v as unknown as FieldTable).price).toBe(0)
+  })
+
+  it('formModel：型別有 null 的標 nullable、元件照拿掉 null 的型別推；條件與一句說明帶著', () => {
+    const f = formModel(parcel())!
+    const byKey = Object.fromEntries(f.fields.map((x) => [x.key, x]))
+    expect(byKey.price).toMatchObject({ widget: 'number', nullable: true })
+    expect(byKey.box).toMatchObject({ widget: 'group', nullable: true })
+    expect(byKey.box!.fields!.map((x) => x.key)).toEqual(['w'])
+    expect(byKey.mode!.nullable).toBeUndefined()
+    expect(byKey.address).toMatchObject({ required: false, requiredWhen: [{ mode: ['post'] }], onlyWhen: [{ mode: ['post'] }], whenText: '只在「寄法」是 郵寄（post）時寫，那時必填。' })
+    expect(byKey.courier).toMatchObject({ onlyWhen: [{ mode: ['hand'] }], whenText: '只在「寄法」是 親送（hand）時寫。' })
+    expect(byKey.courier!.requiredWhen).toBeUndefined()
+    expect(byKey.fee).toMatchObject({ requiredWhen: [{ free: 'absent' }], whenText: '沒寫「免運」時必填。' })
+    expect(byKey.id!.whenText).toBeUndefined()
+    const t = parcel() as unknown as Record<string, any>
+    t.properties.courier['x-cpp'].requiredWhen = { free: 'present' }
+    expect(formModel(t as unknown as FieldTable)!.fields.find((x) => x.key === 'courier')!.whenText).toBe('只在「寄法」是 親送（hand）時寫；寫了「免運」時必填。')
+    t.properties.only = { type: 'null', 'x-cpp': { label: '空' } }
+    expect(widgetOf(t as unknown as FieldTable, t.properties.only)).toBe('json')
+    expect(widgetOf(t as unknown as FieldTable, { type: ['string', 'integer', 'null'] })).toBe('json')
+  })
+
+  it('outOfList：null 不算；true、false 都有時換成字', () => {
+    expect(outOfList([1, 2, null])).toBe(3)
+    expect(outOfList([true, false])).toBe('zz_not_listed')
+    expect(outOfList([true])).toBe(false)
+    expect(outOfList(['a', null])).toBe('zz_not_listed')
   })
 })

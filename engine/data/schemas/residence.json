@@ -108,11 +108,14 @@
       }
     },
     "buy": {
-      "type": "integer",
+      "type": [
+        "integer",
+        "null"
+      ],
       "minimum": 0,
       "x-cpp": {
         "label": "買斷價",
-        "help": "0 以上；沒寫是週租 × buy_weeks。null（不賣）要在 JSON 分頁寫。"
+        "help": "0 以上；沒寫是週租 × buy_weeks；null 是不賣。"
       }
     },
     "conceal": {
@@ -260,6 +263,15 @@
         "2": "map_home_2",
         "3": "map_home_3"
       }
+    },
+    {
+      "id": "rs_nosale",
+      "name": "不賣的住處",
+      "district": "hive",
+      "block": "b_hive_1",
+      "level": 0,
+      "rent": 250,
+      "buy": null
     }
   ]
 }

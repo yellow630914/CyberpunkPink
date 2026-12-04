@@ -1,10 +1,11 @@
 // studio：給世界編輯器的表單模型（formModel）。只有 x-cpp.edit 是 form 的種類才產生；json、readonly、hidden 回 null（UI 15.2.3）。
 // 每一個欄位：鍵、路徑、中文名、說明、元件（widget；沒寫照格式推）、必填、唯讀（Q3 的 (a)）、順序；有 properties 的物件帶底下的欄位，陣列帶「一筆」的模型。
-// 欄位照 x-cpp.order 排（小的在前；沒寫的照宣告的順序排在寫了的後面）。純函式。
+// 欄位照 x-cpp.order 排（小的在前；沒寫的照宣告的順序排在寫了的後面）。
+// M7-schema-fix：型別有 null 的標 nullable（元件照拿掉 null 之後的型別推）；requiredWhen、onlyWhen 原樣帶著（介面用 whenHolds 照兄弟欄位的值算），另附一句 whenText。純函式。
 
 import type { SchemaRoot } from './check'
-import { childPath, resolveNode, typesOf, valueWords } from './check'
-import type { Category, Dialect, EditMode, FieldMeta, FieldNode, FieldTable, Primitive, Widget } from './types'
+import { childPath, resolveNode, typesOf, valueTypesOf, valueWords, whenList, whenText } from './check'
+import type { Category, Dialect, EditMode, FieldCond, FieldMeta, FieldNode, FieldTable, Primitive, Widget } from './types'
 
 export interface FormOption {
   value: Primitive
@@ -31,6 +32,14 @@ export interface FormField {
   dialect?: Dialect
   /** validate 沒有擋的原因（編輯器只提醒） */
   lenient?: string
+  /** 型別有 null（例 `["integer", "null"]`）：可以清成 null（和不寫不同；例：住處的 buy 寫 null 是不賣） */
+  nullable?: true
+  /** 條件必填：同一個物件裡的欄位符合其中一個條件時要寫（whenHolds 算；條件包成陣列） */
+  requiredWhen?: FieldCond[]
+  /** 只在條件成立時寫：都不成立時藏起來（寫了算錯） */
+  onlyWhen?: FieldCond[]
+  /** 條件寫成一句給人看的（例：「只在「壓力條」是 沉溺（sink）時寫，那時必填。」） */
+  whenText?: string
   default?: unknown
   /** 走過 #/$defs 之後的那一格（子編輯器、即時檢查用） */
   node: FieldNode
@@ -59,7 +68,7 @@ export function widgetOf(root: SchemaRoot, raw: FieldNode): Widget {
   if (n.$ref === 'cpp:effects') return 'effects'
   if (n.$ref === 'cpp:requires') return 'requires'
   if (n.$ref === 'cpp:text') return 'longtext'
-  const types = typesOf(n)
+  const types = valueTypesOf(n)
   if (types.includes('array')) {
     if (meta.ref !== undefined) return 'list'
     const item = n.items ? resolveNode(root, n.items) : undefined
@@ -80,7 +89,19 @@ export function widgetOf(root: SchemaRoot, raw: FieldNode): Widget {
 
 const refList = (meta: FieldMeta): string[] | undefined => (meta.ref === undefined ? undefined : Array.isArray(meta.ref) ? [...meta.ref] : [meta.ref])
 
-function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, required: boolean, depth: number): FormField {
+/** requiredWhen、onlyWhen 寫成一句。 */
+function whenSentence(root: SchemaRoot, parent: FieldNode, meta: FieldMeta): string | undefined {
+  const { requiredWhen: req, onlyWhen: only } = meta
+  if (only !== undefined && req !== undefined) {
+    const a = whenText(root, parent, only), b = whenText(root, parent, req)
+    return a === b ? `只在${a}時寫，那時必填。` : `只在${a}時寫；${b}時必填。`
+  }
+  if (only !== undefined) return `只在${whenText(root, parent, only)}時寫。`
+  if (req !== undefined) return `${whenText(root, parent, req)}時必填。`
+  return undefined
+}
+
+function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, required: boolean, depth: number, parent?: FieldNode): FormField {
   const { node: n, meta } = resolveNode(root, raw)
   const widget = widgetOf(root, raw)
   const f: FormField = {
@@ -95,6 +116,13 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? valueWords(v) }))
   if (meta.dialect !== undefined) f.dialect = meta.dialect
   if (meta.lenient !== undefined) f.lenient = meta.lenient
+  if (typesOf(n).includes('null')) f.nullable = true
+  if (parent) {
+    if (meta.requiredWhen !== undefined) f.requiredWhen = whenList(meta.requiredWhen).map((c) => ({ ...c }))
+    if (meta.onlyWhen !== undefined) f.onlyWhen = whenList(meta.onlyWhen).map((c) => ({ ...c }))
+    const text = whenSentence(root, parent, meta)
+    if (text !== undefined) f.whenText = text
+  }
   const def = raw.default ?? n.default
   if (def !== undefined) f.default = def
   if (depth < 8) {
@@ -114,7 +142,7 @@ function markReadonly(f: FormField): void {
 
 function fieldsOf(root: SchemaRoot, n: FieldNode, path: string, depth: number): FormField[] {
   const req = new Set(n.required ?? [])
-  const list = Object.entries(n.properties ?? {}).map(([key, p], i) => ({ f: fieldOf(root, key, path ? childPath(path, key) : key, p, req.has(key), depth), i }))
+  const list = Object.entries(n.properties ?? {}).map(([key, p], i) => ({ f: fieldOf(root, key, path ? childPath(path, key) : key, p, req.has(key), depth, n), i }))
   list.sort((a, b) => (a.f.order === b.f.order ? a.i - b.i : a.f.order - b.f.order))
   return list.map((x) => x.f)
 }

@@ -40,7 +40,7 @@ export function tagExcerpt(sheet: SubjectSheet, prompts: ImagePrompts, rules: Ga
 
 /**
  * 照人物資料固定接上的標籤（H5 的保證之一，沒有開關）：年齡段（人物的年齡在哪一段；沒有年齡照最低的成年段）與成年的體型。
- * 來自標籤對照；預設是空的（預設不寫年齡類的詞），由 engine/data/image/ 或玩家的提示詞組給。
+ * 來自標籤對照；預設是空的（預設不寫年齡類的詞：資料的預設也一律清空，sanitizeImageDefaults），只由玩家的提示詞組給。
  */
 export function fixedTags(sheet: Pick<SubjectSheet, 'age'>, prompts: ImagePrompts, mode: ImageCaps['promptMode'] = 'tags'): string {
   const bands = prompts.tags.age.filter((b) => b.min >= ADULT_AGE).sort((a, b) => a.min - b.min)

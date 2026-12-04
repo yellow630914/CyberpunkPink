@@ -21,6 +21,7 @@ export interface ImageSubjectPart {
   /** 回答的功能（合併時照它排序） */
   from: string
   name?: string
+  /** 性別（給人看的詞）。是成人的事實：外殼合併時換成一條 `{ key: 'sex', value, adult: true }`（M7-image-fix），只在成人路由而且「身體的私密描寫」開著時才用 */
   sex?: string
   /** 年齡（歲）。好幾個功能都給時用最小的那個；小於 18 的人物不畫（H5）。沒有人給就照成年人處理 */
   age?: number

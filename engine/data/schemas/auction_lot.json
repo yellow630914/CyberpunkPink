@@ -1,6 +1,6 @@
 {
   "kind": "auction_lot",
-  "description": "拍品（DATA 7.8；features/auction/model.ts）：一件能上拍的東西。零件與義體照等級與市價自動上；藝術品、機密、契約要寫市價。validate 另外要求：part 要寫 part、cyberware 要寫 blueprint、art 要寫 item、secret 要寫 item 或 effects、contract 要寫 contract；art、secret、contract 要寫 market（欄位表只能列成選填，由即時檢查提醒）。",
+  "description": "拍品（DATA 7.8；features/auction/model.ts）：一件能上拍的東西。零件與義體照等級與市價自動上；藝術品、機密、契約要寫市價。kind 決定哪幾欄必填：part 要寫 part、cyberware 要寫 blueprint、art 要寫 item、secret 要寫 item 或 effects、contract 要寫 contract；art、secret、contract 要寫 market。",
   "x-cpp": {
     "category": "world",
     "group": "拍賣行",
@@ -31,7 +31,7 @@
       ],
       "x-cpp": {
         "label": "種類",
-        "help": "決定要寫哪個欄位（見上面的說明）。",
+        "help": "決定哪幾欄必填（見各欄位）。",
         "labels": {
           "part": "零件",
           "cyberware": "義體",
@@ -67,9 +67,13 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "零件",
-        "help": "kind 是 part 時要寫（其他種類可以不寫）。",
+        "help": "kind 是 part 時要寫。",
         "ref": "part",
-        "lenient": "validate 只在 kind 是 part 時要求 part；欄位表沒有「看 kind 才必填」的寫法，而最小的例子需要一個合格的拍品，所以列為必填。其他種類請忽略這個提醒。"
+        "requiredWhen": {
+          "kind": [
+            "part"
+          ]
+        }
       }
     },
     "blueprint": {
@@ -78,7 +82,12 @@
       "x-cpp": {
         "label": "義體設計圖",
         "help": "kind 是 cyberware 時要寫：拍的是它的原廠組合。",
-        "ref": "blueprint"
+        "ref": "blueprint",
+        "requiredWhen": {
+          "kind": [
+            "cyberware"
+          ]
+        }
       }
     },
     "item": {
@@ -86,8 +95,21 @@
       "pattern": "\\S",
       "x-cpp": {
         "label": "物品",
-        "help": "kind 是 art 時要寫；secret 可以寫它或 effects。",
-        "ref": "item"
+        "help": "kind 是 art 時要寫；secret 寫它或 effects 其中一個。",
+        "ref": "item",
+        "requiredWhen": [
+          {
+            "kind": [
+              "art"
+            ]
+          },
+          {
+            "kind": [
+              "secret"
+            ],
+            "effects": "absent"
+          }
+        ]
       }
     },
     "npc": {
@@ -104,15 +126,26 @@
       "x-cpp": {
         "label": "契約",
         "help": "contract_hold 的參數（一個物件）；kind 是 contract 時要寫。",
-        "widget": "json"
+        "widget": "json",
+        "requiredWhen": {
+          "kind": [
+            "contract"
+          ]
+        }
       }
     },
     "effects": {
       "$ref": "cpp:effects",
       "x-cpp": {
         "label": "得標時的效果",
-        "help": "得標時跑的效果；secret 可以寫它或 item。validate 只收 { kind, … } 的寫法。",
-        "dialect": "event"
+        "help": "得標時跑的效果；secret 寫它或 item 其中一個。validate 只收 { kind, … } 的寫法。",
+        "dialect": "event",
+        "requiredWhen": {
+          "kind": [
+            "secret"
+          ],
+          "item": "absent"
+        }
       }
     },
     "market": {
@@ -120,7 +153,14 @@
       "minimum": 1,
       "x-cpp": {
         "label": "市價",
-        "help": "大於 0 的整數；art、secret、contract 要寫。"
+        "help": "大於 0 的整數；art、secret、contract 要寫。",
+        "requiredWhen": {
+          "kind": [
+            "art",
+            "secret",
+            "contract"
+          ]
+        }
       }
     },
     "houses": {
@@ -175,8 +215,7 @@
   },
   "required": [
     "id",
-    "kind",
-    "part"
+    "kind"
   ],
   "examples": [
     {
@@ -218,6 +257,37 @@
       "tags": [
         "dirty"
       ]
+    },
+    {
+      "id": "lot_cyber",
+      "kind": "cyberware",
+      "blueprint": "bp_demo"
+    },
+    {
+      "id": "lot_vase",
+      "kind": "art",
+      "name": "青瓷瓶",
+      "item": "it_vase",
+      "market": 12000
+    },
+    {
+      "id": "lot_debt",
+      "kind": "contract",
+      "contract": {
+        "npc": "npc_lian"
+      },
+      "market": 20000
+    },
+    {
+      "id": "lot_list",
+      "kind": "secret",
+      "effects": [
+        {
+          "kind": "cash",
+          "amount": 100
+        }
+      ],
+      "market": 8000
     }
   ]
 }

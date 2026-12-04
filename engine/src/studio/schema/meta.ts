@@ -1,15 +1,17 @@
 // studio：欄位表本身合不合格式（fieldTableProblems）。
 // 先拿 engine/schemas/field-table.schema.json（meta-schema）照 checkNode 驗一遍：不收的關鍵字、x-cpp 不收的鍵、category 不在清單裡、examples 少於兩筆……
-// 再做 meta-schema 寫不出來的語意檢查（engine/schemas/README.md「另外查的」）：
+// 再做 meta-schema 寫不出來的語意檢查（engine/schemas/README.md「欄位表本身的檢查」）：
 //   kind 和檔名一樣；有必填的 id；$ref 指得到、$defs 都有人用、不繞圈；required 都在 properties 裡；下限不大於上限；pattern 編得過；
 //   enum 不重複、和 type 對得上；labels 的鍵都在 enum 裡；widget 和格式對得上；效果與條件寫了 dialect；default 與每一格的 examples 自己合格；
-//   最外層的 examples：每一筆照欄位表合格、id 有 prefix、第一筆只寫必填的、第二筆每一個欄位都寫到（coverageProblems）；title 是有的欄位。
+//   requiredWhen、onlyWhen 只寫在物件的欄位上、看的是同一個物件裡別的欄位、值那一格收得下、條件必填的不再列在 required（M7-schema-fix）；
+//   最外層的 examples：每一筆照欄位表合格、id 有 prefix、第一筆只寫必填的（含條件成立的條件必填）、
+//   第二筆起合起來每一個欄位都寫到、條件必填的有一筆在條件成立時寫了、只在條件成立時寫的有一筆條件不成立（coverageProblems）；title 是有的欄位。
 // x-cpp.ref 指的種類存不存在要看 kernel，在一致性測試（testkit/schemas.ts）查。純函式。
 
 import { isRecord } from '../../core'
 import META_JSON from '../../../schemas/field-table.schema.json'
 import type { SchemaRoot } from './check'
-import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf } from './check'
+import { checkEntry, checkNode, childPath, defOf, resolveNode, show, typeOk, typesOf, whenHolds, whenList } from './check'
 import type { EntryProblem, FieldMeta, FieldNode, FieldTable, Primitive } from './types'
 import { DIALECTS, SCHEMA_KEYWORDS } from './types'
 import { pathText, walkEntry } from './walk'
@@ -94,6 +96,35 @@ function refLoops(root: SchemaRoot, start: FieldNode): boolean {
   return false
 }
 
+/** 物件的一個欄位在欄位表裡的位置：`properties.<鍵>` 結尾。 */
+const PROPERTY_PATH = /(^|\.)properties\.[^.[\]]+$/
+
+/** 一個物件那一格的每一個欄位的 requiredWhen、onlyWhen：條件不是空的、看的是同一個物件裡別的欄位、寫的值那一格收得下；條件必填的不再列在 required。 */
+function whenProblems(table: FieldTable, n: FieldNode, path: string): EntryProblem[] {
+  const out: EntryProblem[] = []
+  const props = n.properties ?? {}
+  for (const [key, p] of Object.entries(props)) {
+    const meta = resolveNode(table, p).meta
+    const at = childPath(childPath(childPath(path, 'properties'), key), 'x-cpp')
+    for (const which of ['requiredWhen', 'onlyWhen'] as const) {
+      const when = meta[which]
+      if (when === undefined) continue
+      if (which === 'requiredWhen' && n.required?.includes(key)) out.push({ path: at, msg: `${key} 已經列在 required（一律必填），不用再寫 requiredWhen。` })
+      for (const cond of whenList(when)) {
+        if (Object.keys(cond).length === 0) out.push({ path: at, msg: `${which} 的條件是空的（至少寫一個欄位）。` })
+        for (const [k, test] of Object.entries(cond)) {
+          if (k === key) out.push({ path: at, msg: `${which} 不能拿這一欄自己當條件。` })
+          else if (!(k in props)) out.push({ path: at, msg: `${which} 看的 ${k} 不是同一個物件裡的欄位（只能看同一格 properties 裡的別的欄位）。` })
+          else if (Array.isArray(test)) {
+            for (const v of test) for (const pr of checkNode(table, props[k]!, v)) out.push({ path: at, msg: `${which} 寫 ${k} 是 ${show(v)}，可是那一欄不收這個值：${pr.msg}` })
+          }
+        }
+      }
+    }
+  }
+  return out
+}
+
 /** 一格自己的語意問題（不含它底下的格；eachNode 會再走到）。 */
 function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<string>): EntryProblem[] {
   const out: EntryProblem[] = []
@@ -122,6 +153,10 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
       if (!(n.properties && r in n.properties)) out.push({ path: at('required'), msg: `required 的 ${r} 不在 properties 裡。` })
     }
   }
+  if ((meta.requiredWhen !== undefined || meta.onlyWhen !== undefined) && !PROPERTY_PATH.test(path)) {
+    out.push({ path: at('x-cpp'), msg: 'requiredWhen、onlyWhen 只寫在物件的欄位上（properties 底下那一格；不寫在 $defs、items、oneOf 的分支）。' })
+  }
+  out.push(...whenProblems(table, n, path))
   const pairs: Array<[keyof FieldNode, keyof FieldNode]> = [['minimum', 'maximum'], ['minLength', 'maxLength'], ['minItems', 'maxItems']]
   for (const [lo, hi] of pairs) {
     const a = n[lo], b = n[hi]
@@ -155,28 +190,66 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
   return out
 }
 
+/** 例子裡的位置：`examples[2].layer.foe`。 */
+const exampleAt = (i: number, at: string): string => (at ? `examples[${i}].${at}` : `examples[${i}]`)
+
 /**
- * 「完整的」那一筆有沒有寫到每一個欄位：走過的每一個物件，它那一格的每一個 properties 都要至少出現一次（同一格出現在好幾個地方的合起來算）；
- * 陣列至少一筆、additionalProperties 是一格的物件至少一個鍵（不然那一格走不到）。oneOf 只算挑中的那一個分支；共用的 cpp:* 不往下看。
+ * 例子有沒有寫到每一個欄位（M7-schema-fix：第二筆起的「完整的例子」合起來算；examples 預設是欄位表自己的）：
+ * - 走過的每一個物件，它那一格的每一個 properties 都要在第二筆起至少出現一次（同一格出現在好幾個地方、好幾筆裡的合起來算）；
+ * - 陣列那一格至少有一次寫了一筆、additionalProperties 是一格的物件至少有一次寫了自己取名的鍵（不然那一格走不到）；
+ * - 條件必填（requiredWhen）的欄位：至少有一筆（含第一筆）在條件成立時寫了它；只在條件成立時寫（onlyWhen）的欄位：至少有一筆條件不成立
+ *   （一致性測試的 (d)、(h) 才驗得到 validate 有沒有擋）。
+ * oneOf 只算挑中的那一個分支；共用的 cpp:* 不往下看。問題的路徑是第一次出現的地方（`examples[1].traits[0]`）。
  */
-export function coverageProblems(table: FieldTable, entry: unknown): EntryProblem[] {
-  const seen = new Map<FieldNode, { at: string; keys: Set<string> }>()
-  const out: EntryProblem[] = []
-  walkEntry(table, table, entry, (s) => {
-    const n = s.node
-    if (n.properties && isRecord(s.value)) {
-      const rec = seen.get(n) ?? { at: pathText(s.at), keys: new Set<string>() }
-      for (const k of Object.keys(s.value)) if (s.value[k] !== undefined) rec.keys.add(k)
-      seen.set(n, rec)
-    }
-    if (Array.isArray(s.value) && n.items && s.value.length === 0) out.push({ path: pathText(s.at), msg: '完整的例子要至少寫一筆（不然看不到每一筆長什麼樣）。' })
-    if (isRecord(s.value) && isRecord(n.additionalProperties) && !Object.keys(s.value).some((k) => !(n.properties && k in n.properties))) {
-      out.push({ path: pathText(s.at), msg: '完整的例子要至少寫一個自己取名的鍵（additionalProperties 的那一格）。' })
-    }
+export function coverageProblems(table: FieldTable, examples: readonly unknown[] = table.examples): EntryProblem[] {
+  const objects = new Map<FieldNode, { at?: string; keys: Set<string>; hit: Set<string>; miss: Set<string> }>()
+  const fills: Array<{ node: FieldNode; what: 'items' | 'keys'; at: string; filled: boolean }> = []
+  const fill = (node: FieldNode, what: 'items' | 'keys', at: string, filled: boolean): void => {
+    const rec = fills.find((f) => f.node === node && f.what === what)
+    if (rec) rec.filled ||= filled
+    else fills.push({ node, what, at, filled })
+  }
+  examples.forEach((ex, i) => {
+    const full = i >= 1
+    walkEntry(table, table, ex, (s) => {
+      const n = s.node
+      const at = exampleAt(i, pathText(s.at))
+      if (n.properties && isRecord(s.value)) {
+        const value = s.value
+        let rec = objects.get(n)
+        if (!rec) objects.set(n, (rec = { keys: new Set(), hit: new Set(), miss: new Set() }))
+        if (full) rec.at ??= at
+        for (const [k, p] of Object.entries(n.properties)) {
+          const meta = resolveNode(table, p).meta
+          if (full && value[k] !== undefined) rec.keys.add(k)
+          if (meta.requiredWhen !== undefined && value[k] !== undefined && whenHolds(meta.requiredWhen, value)) rec.hit.add(k)
+          if (meta.onlyWhen !== undefined && !whenHolds(meta.onlyWhen, value)) rec.miss.add(k)
+        }
+      }
+      if (!full) return
+      if (Array.isArray(s.value) && n.items) fill(n, 'items', at, s.value.length > 0)
+      if (isRecord(s.value) && isRecord(n.additionalProperties)) fill(n, 'keys', at, Object.keys(s.value).some((k) => !(n.properties && k in n.properties)))
+    })
   })
-  for (const [n, rec] of seen) {
+  const out: EntryProblem[] = []
+  for (const f of fills) {
+    if (f.filled) continue
+    out.push({ path: f.at, msg: f.what === 'items' ? '完整的例子要至少寫一筆（不然看不到每一筆長什麼樣）。' : '完整的例子要至少寫一個自己取名的鍵（additionalProperties 的那一格）。' })
+  }
+  for (const [n, rec] of objects) {
+    // 只在第一筆（最小的）走到的格（例：完整的例子挑了 oneOf 的另一支）不強迫寫到
+    if (rec.at === undefined) continue
     const missing = Object.keys(n.properties!).filter((k) => !rec.keys.has(k))
-    if (missing.length > 0) out.push({ path: rec.at, msg: `完整的例子沒有寫到：${missing.join('、')}。` })
+    if (missing.length > 0) out.push({ path: rec.at, msg: `完整的例子（第二筆起合起來）沒有寫到：${missing.join('、')}。` })
+    for (const [k, p] of Object.entries(n.properties!)) {
+      const meta = resolveNode(table, p).meta
+      if (meta.requiredWhen !== undefined && !missing.includes(k) && !rec.hit.has(k)) {
+        out.push({ path: rec.at, msg: `${k} 是條件必填（requiredWhen）：例子裡要有一筆在條件成立時寫了它（一致性測試才驗得到拿掉它 validate 有沒有擋）。` })
+      }
+      if (meta.onlyWhen !== undefined && !rec.miss.has(k)) {
+        out.push({ path: rec.at, msg: `${k} 只在條件成立時寫（onlyWhen）：例子裡要有一筆條件不成立（一致性測試才驗得到多寫它 validate 有沒有擋）。` })
+      }
+    }
   }
   return out
 }
@@ -216,8 +289,13 @@ export function fieldTableProblems(table: unknown, name?: string): EntryProblem[
     if (prefix !== undefined && typeof ex.id === 'string' && !ex.id.startsWith(prefix)) out.push({ path: `${at}.id`, msg: `id 要以 ${prefix} 開頭（拿到 ${ex.id}）。` })
   })
   const minimal = t.examples[0]!
-  const extra = Object.keys(minimal).filter((k) => minimal[k] !== undefined && !t.required.includes(k))
-  if (extra.length > 0) out.push({ path: 'examples[0]', msg: `第一筆是最小的例子，只寫必填的欄位（多寫了 ${extra.join('、')}）。` })
-  for (const p of coverageProblems(t, t.examples[1])) out.push({ path: p.path ? `examples[1].${p.path}` : 'examples[1]', msg: p.msg })
+  const condRequired = (k: string): boolean => {
+    const p = t.properties[k]
+    const when = p ? resolveNode(t, p).meta.requiredWhen : undefined
+    return when !== undefined && whenHolds(when, minimal)
+  }
+  const extra = Object.keys(minimal).filter((k) => minimal[k] !== undefined && !t.required.includes(k) && !condRequired(k))
+  if (extra.length > 0) out.push({ path: 'examples[0]', msg: `第一筆是最小的例子，只寫必填的欄位（含條件成立的條件必填；多寫了 ${extra.join('、')}）。` })
+  out.push(...coverageProblems(t))
   return out
 }

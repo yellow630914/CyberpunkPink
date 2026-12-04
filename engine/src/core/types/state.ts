@@ -213,6 +213,11 @@ export interface GameState {
    * 選填，不升存檔版本。讀檔時和現在套上的比對，不見或版本不同只提醒（Game.loadReport.save），不擋。
    */
   packs?: PackRef[]
+  /**
+   * 這一局的 id（dev/work/M7-image-fix.md 第 3 項）：開新遊戲時產生（core/state/run.ts 的 newRunId：開局參數給的，或從種子推），之後不變。
+   * 生圖的鍵用它分開不同的局（DATA 第 16 節）。選填、不升存檔版本：舊存檔沒有，讀的人退回 String(rng.seed)（shell/image/versions.ts 的 runOf）。
+   */
+  run?: string
 }
 
 /** 存檔記的一個世界包：id 與版本。 */

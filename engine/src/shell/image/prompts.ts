@@ -1,9 +1,11 @@
 // L7 外殼：生圖的提示詞（PROMPTS 10.1 節：預處理與分鏡的規則、畫風、標籤對照、負面提示詞、微調與尺寸的預設）。
-// 這是提示詞組裡 image 那一塊的暫時格式：M7-core-prompts 定提示詞組的格式之後搬過去，engine/data/image/（M7-image-data）給標籤對照的預設。
+// 這是提示詞組裡 image 那一塊的暫時格式：M7-core-prompts 定提示詞組的格式之後搬過去。
+// **預設從資料讀**（M7-image-fix 第 2 項）：engine/data/image/ 的 IMAGE_DEFAULTS 由 GameOptions.imageDefaults 傳進來（引擎不 import engine/data），
+// 經 sanitizeImageDefaults 清過當預設；這裡的 DEFAULT_IMAGE_PROMPTS 是沒有資料時的退路，也是資料缺欄位時補的值。格式見 engine/data/image/README.md。
 //
 // 全員成年（H5）在生圖這一側是引擎固定的規則、沒有開關（DECISIONS 2026-12-04 第二批裁決第 7 條）：
 // - IMAGE_H5_RULE 由 imageSystem 接在規則的最後，不在任何段落 id 底下：rules 的覆寫、之後的提示詞組與匯入都蓋不掉。
-// - 年齡段的標籤（tags.age）只收 18 以上的段；預設是空的。
+// - 年齡段的標籤（tags.age）只收 18 以上的段；預設是空的：資料給的預設也一律清空年齡段與成年體型（sanitizeImageDefaults），要填只能由玩家的提示詞組。
 // - **預設的文字、標籤對照與負面提示詞都不寫年齡、未成年、幼態類的詞**（DECISIONS 2026-12-04「生圖的負面提示詞」）；負面的預設只有畫質類。
 // H16（不寫血腥）是規則裡一段 id 為 hard.H16 的段落，一律帶著（第 20 張搬進提示詞組時變成玩家可關的硬規則開關）；不寫血腥的標籤或例子。
 
@@ -122,7 +124,7 @@ export const DEFAULT_IMAGE_PROMPTS: ImagePrompts = {
   tags: { facts: {}, age: [], body: '', pov: 'pov, first-person view', places: {}, place: 'cyberpunk city street, night, neon signs' },
   negative: { general: DEFAULT_NEGATIVE, adult: DEFAULT_NEGATIVE },
   tweaks: [
-    { id: 'subtle', name: '小幅變化', text: 'same composition, minor variation', strength: 0.35 },
+    { id: 'subtle', name: '小幅變化', text: 'same composition, slight variation', strength: 0.35 },
     { id: 'expression', name: '換表情', text: 'different facial expression', strength: 0.5 },
     { id: 'fix', name: '修正崩壞', text: 'clean details, correct anatomy', strength: 0.45 },
     { id: 'custom', name: '自己寫一句', text: '', strength: 0.5 },
@@ -149,29 +151,33 @@ function tagRule(v: unknown): ImageTagRule | undefined {
 }
 
 /**
- * 把外面來的生圖提示詞清乾淨，缺的用預設。年齡段只收 min ≥ 18 的（H5，沒有開關）；rules 的 hard.* 與不認得的段落丟掉。
+ * 把外面來的生圖提示詞清乾淨，缺的欄位用 base（預設：程式裡的 DEFAULT_IMAGE_PROMPTS；Game 傳資料的預設）。
+ * 缺不缺照這幾格整格算：style、styles、tags 的 facts、age、body、pov、places、place，negative 的 general、adult，tweaks，sizes 的 portrait、scene，rules；
+ * 給了的那一格整格用給的（標籤對照 facts 不和預設逐條合併）。base 要是清過的（sanitizeImagePrompts 或 sanitizeImageDefaults 的結果）。
+ * 年齡段只收 min ≥ 18 的（H5，沒有開關）；rules 的 hard.* 與不認得的段落丟掉。回傳的是新的物件，不和 base 共用。
  * 不檢查文字的內容（不做詞表檢查：第二批裁決第 5 條）。
  */
-export function sanitizeImagePrompts(raw: unknown): ImagePrompts {
-  const d = DEFAULT_IMAGE_PROMPTS
+export function sanitizeImagePrompts(raw: unknown, base: ImagePrompts = DEFAULT_IMAGE_PROMPTS): ImagePrompts {
+  const d = JSON.parse(JSON.stringify(base)) as ImagePrompts
   const r = isRecord(raw) ? raw : {}
   const styles = Array.isArray(r.styles)
     ? r.styles.flatMap((s): ImageStyle[] => (isRecord(s) && nonEmpty(s.id) && typeof s.text === 'string' ? [{ id: nonEmpty(s.id)!, name: nonEmpty(s.name) ?? nonEmpty(s.id)!, text: s.text }] : []))
-    : d.styles.map((s) => ({ ...s }))
+    : d.styles
   const t = isRecord(r.tags) ? r.tags : {}
   const facts: Record<string, ImageTagRule> = {}
   if (isRecord(t.facts)) for (const [k, v] of Object.entries(t.facts)) { const rule = tagRule(v); if (k && rule) facts[k] = rule }
-  const age = Array.isArray(t.age)
-    ? t.age.flatMap((b): ImageAgeBand[] => (isRecord(b) && typeof b.min === 'number' && Number.isFinite(b.min) && b.min >= ADULT_AGE && typeof b.tags === 'string' ? [{ min: b.min, tags: b.tags }] : [])).sort((a, b) => a.min - b.min)
-    : d.tags.age.map((b) => ({ ...b }))
+  const age = (Array.isArray(t.age) ? t.age : d.tags.age)
+    .flatMap((b): ImageAgeBand[] => (isRecord(b) && typeof b.min === 'number' && Number.isFinite(b.min) && b.min >= ADULT_AGE && typeof b.tags === 'string' ? [{ min: b.min, tags: b.tags }] : []))
+    .sort((a, b) => a.min - b.min)
   const n = isRecord(r.negative) ? r.negative : {}
   const tweaks = Array.isArray(r.tweaks)
     ? r.tweaks.flatMap((x): ImageTweak[] => (isRecord(x) && nonEmpty(x.id) && typeof x.text === 'string' && typeof x.strength === 'number' && x.strength >= 0 && x.strength <= 1
       ? [{ id: nonEmpty(x.id)!, name: nonEmpty(x.name) ?? nonEmpty(x.id)!, text: x.text, strength: x.strength }] : []))
-    : d.tweaks.map((x) => ({ ...x }))
+    : d.tweaks
   const sz = isRecord(r.sizes) ? r.sizes : {}
-  const rules: ImagePrompts['rules'] = {}
+  let rules: ImagePrompts['rules'] = d.rules
   if (isRecord(r.rules)) {
+    rules = {}
     for (const task of [IMAGE_PROMPT_TASK, STORYBOARD_TASK] as const) {
       const over = r.rules[task]
       if (!isRecord(over)) continue
@@ -179,17 +185,18 @@ export function sanitizeImagePrompts(raw: unknown): ImagePrompts {
       if (Object.keys(kept).length) rules[task] = kept as Record<string, string>
     }
   }
-  const finalStyles = styles.length ? styles : d.styles.map((s) => ({ ...s }))
-  const style = nonEmpty(r.style) && finalStyles.some((s) => s.id === nonEmpty(r.style)) ? nonEmpty(r.style)! : finalStyles[0]!.id
+  const finalStyles = styles.length ? styles : d.styles.length ? d.styles : DEFAULT_IMAGE_PROMPTS.styles.map((x) => ({ ...x }))
+  const want = nonEmpty(r.style) ?? d.style
+  const style = finalStyles.some((x) => x.id === want) ? want : finalStyles[0]!.id
   return {
     style,
     styles: finalStyles,
     tags: {
-      facts: isRecord(t.facts) ? facts : { ...d.tags.facts },
+      facts: isRecord(t.facts) ? facts : d.tags.facts,
       age,
       body: str(t.body) ?? d.tags.body,
       pov: str(t.pov) ?? d.tags.pov,
-      places: isRecord(t.places) ? strMap(t.places) : { ...d.tags.places },
+      places: isRecord(t.places) ? strMap(t.places) : d.tags.places,
       place: str(t.place) ?? d.tags.place,
     },
     negative: { general: str(n.general) ?? d.negative.general, adult: str(n.adult) ?? d.negative.adult },
@@ -197,6 +204,18 @@ export function sanitizeImagePrompts(raw: unknown): ImagePrompts {
     sizes: { portrait: size(sz.portrait, d.sizes.portrait), scene: size(sz.scene, d.sizes.scene) },
     rules,
   }
+}
+
+/**
+ * 資料給的預設（engine/data/image/ 的 IMAGE_DEFAULTS；GameOptions.imageDefaults）清成可以當 base 的樣子：缺的欄位用 DEFAULT_IMAGE_PROMPTS（程式裡的現值），
+ * 再把年齡段（tags.age）與成年的體型（tags.body）清空：**預設的提示詞組不寫任何年齡類的詞**（使用者裁決；M7-image-fix 硬性），資料寫了也不收，
+ * 要填只能由玩家的提示詞組（setPrompts、GameOptions.imagePrompts）。沒給（undefined）就是程式裡的預設。
+ */
+export function sanitizeImageDefaults(raw: unknown): ImagePrompts {
+  const p = sanitizeImagePrompts(raw)
+  p.tags.age = []
+  p.tags.body = ''
+  return p
 }
 
 /** 目前的畫風文字。 */

@@ -6,11 +6,12 @@ import { describe, expect, it } from 'vitest'
 import type { Feature, FakeReply, FakeImageScript, ImageCaps, ImageJobView, ImageSource, ImageSubjectPart, ImageVersionMeta, Report, ReportDraft } from '../../src'
 import {
   AiError, DEFAULT_IMAGE_PROMPTS, DEFAULT_IMAGE_SETTINGS, DEFAULT_NEGATIVE, FakeProvider, Game, IMAGE_H16_SECTION, IMAGE_H5_RULE, MemoryImageStore,
-  NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory, imageRuleSections,
-  imageSystem, inputOf, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, sanitizeImagePrompts, subjectPrint,
+  NO_ADULT_SERVICE, NO_IMAGE_SERVICE, REWOUND_REASON, RUN_ID_PATTERN, SEX_FACT_KEY, SUBJECT_NONE, SUBJECT_UNDERAGE, askSubject, clampRequest, fakeImageFactory,
+  imageRuleSections, imageSystem, inputOf, mergeSubject, newRunId, normalizeCaps, planStorage, portraitKey, pruneVersions, reportStamp, runOf,
+  sanitizeImageDefaults, sanitizeImagePrompts, subjectPrint,
 } from '../../src'
 import { clone } from '../../src/core/util/clone'
-import { TEST_SEED, makeActor, makeState } from '../../src/testkit'
+import { AGE_WORDS, GORE_WORDS, TEST_SEED, makeActor, makeState, wordHits } from '../../src/testkit'
 
 type Answer = Omit<ImageSubjectPart, 'from'>
 type Answers = Record<string, Record<string, Answer>>
@@ -56,7 +57,12 @@ interface Setup {
   caps?: Partial<ImageCaps>
   script?: FakeImageScript[]
   settings?: Record<string, unknown>
+  /** null：不傳 imagePrompts（用預設） */
   prompts?: unknown
+  /** GameOptions.imageDefaults（資料的預設；M7-image-fix） */
+  defaults?: unknown
+  /** 開局的 run（GameState.run；M7-image-fix） */
+  run?: string
   sources?: Record<string, ImageSource>
   /** false：不注入生圖服務 */
   inject?: boolean
@@ -81,9 +87,10 @@ function setup(o: Setup = {}) {
     features: Object.entries(answers).map(([id, table]) => subjectFeature(id, table)), strict: true,
     ai: o.ai ? { ai: 1 } : { ai: 0 }, fakeProvider: o.ai ?? null, now, sleep, idleTimeoutMs: 200,
     ...(o.inject === false ? {} : { imageProviders: { fake: factory }, imageSources: o.sources ?? { main: MAIN, nsfw: NSFW } }),
-    imageStore: store, imageSettings: { route: { general: 'main', adult: 'nsfw' }, ...o.settings }, imagePrompts: o.prompts ?? PROMPTS,
+    imageStore: store, imageSettings: { route: { general: 'main', adult: 'nsfw' }, ...o.settings },
+    ...(o.prompts === null ? {} : { imagePrompts: o.prompts ?? PROMPTS }), ...(o.defaults !== undefined ? { imageDefaults: o.defaults } : {}),
   })
-  game.newGame({ seed: TEST_SEED })
+  game.newGame({ seed: TEST_SEED, ...(o.run !== undefined ? { run: o.run } : {}) })
   const s = makeState({ actors: [makeActor({ id: 'npc_b', name: '阿B', role: 'companion' }), makeActor({ id: 'npc_c', name: '阿C', role: 'npc' })] })
   Object.assign(game.state, { ...s, reports: game.state.reports, seq: game.state.seq, rules: game.state.rules })
   game.undo.clear()
@@ -126,7 +133,8 @@ describe('注入', () => {
     await g.img.idle()
     expect(job(g.img, id).status).toBe('done')
     expect(g.provider('main')!.requests).toHaveLength(1)
-    const vs = await g.img.versions(portraitKey(String(TEST_SEED), PC))
+    expect(g.game.state.run).toMatch(RUN_ID_PATTERN)
+    const vs = await g.img.versions(portraitKey(g.game.state.run!, PC))
     expect(vs).toHaveLength(1)
     expect(vs[0]).toMatchObject({ current: true, from: 'generate', source: 'main', subject: 'player:pc', adult: false, rating: 'general', mime: 'image/png' })
     expect(g.store.size).toBe(1)
@@ -231,7 +239,7 @@ describe('成人的事實與指紋', () => {
     expect(await g.img.stale(key)).toBe(true)
     // 插圖、沒有畫過、沒有人回答的都是 false
     expect(await g.img.stale(g.img.portraitKey(NPC_B))).toBe(false)
-    expect(await g.img.stale(`${TEST_SEED}:r:r1@abc#1`)).toBe(false)
+    expect(await g.img.stale(`${runOf(g.game.state)}:r:r1@abc#1`)).toBe(false)
     expect(subjectPrint({ facts: [{ key: 'b', value: '1' }, { key: 'a', value: '2' }] })).toBe(subjectPrint({ facts: [{ key: 'a', value: '2' }, { key: 'b', value: '1' }] }))
   })
 })
@@ -732,5 +740,218 @@ describe('不改遊戲狀態', () => {
     expect(g.game.state).toEqual(before)
     expect(g.img.jobs().filter((j) => j.status === 'failed')).toEqual([])
     expect(DEFAULT_IMAGE_SETTINGS).toMatchObject({ auto: { portrait: false, scenes: 'off', count: 1 }, review: false, maxVersions: 8, concurrency: 2 })
+  })
+})
+
+// ---- M7-image-fix（dev/work/M7-image-fix.md）：性別經成人過濾、預設從資料讀、局的 id ----
+
+/** 有性別、成人的事實都用好認的值（找字串用）。 */
+const sexAnswers = (): Answers => ({
+  feat_look: {
+    'player:pc': { name: '主角', sex: 'SEX_F', age: 25, facts: [{ key: 'look.hair', value: 'pink' }, { key: 'look.private.mark', value: 'PRIV_MARK', adult: true }] },
+    'npc:npc_b': { name: '阿B', sex: 'SEX_M', age: 30, facts: [{ key: 'look.hair', value: 'blue' }] },
+  },
+})
+
+describe('M7-image-fix：性別是成人的事實', () => {
+  it('合併成一條 { key: sex, adult: true }（排最前面、第一個給的算數）；SubjectSheet 沒有頂層的 sex；功能直接寫 key 是 sex 的也當成人的', () => {
+    const merged = mergeSubject(PC, [
+      { from: 'b', sex: 'SEX_B', facts: [{ key: 'look.hair', value: 'x' }] },
+      { from: 'a', sex: 'SEX_A', facts: [{ key: SEX_FACT_KEY, value: 'IGNORED' }] },
+    ])
+    expect(merged.ok && merged.sheet.facts).toEqual([{ key: SEX_FACT_KEY, value: 'SEX_A', adult: true }, { key: 'look.hair', value: 'x' }])
+    expect(merged.ok && 'sex' in merged.sheet).toBe(false)
+    const raw = mergeSubject(PC, [{ from: 'a', facts: [{ key: SEX_FACT_KEY, value: 'SEX_RAW' }] }])
+    expect(raw.ok && raw.sheet.facts).toEqual([{ key: SEX_FACT_KEY, value: 'SEX_RAW', adult: true }])
+    // 只有性別也算有資料（一般路由看不到，但成人路由畫得了）
+    expect(mergeSubject(PC, [{ from: 'a', sex: 'SEX_ONLY', facts: [] }]).ok).toBe(true)
+  })
+
+  it('預處理的輸入只在成人路由而且 intimate_body 開著時有性別', async () => {
+    const fake = new FakeProvider()
+    const g = setup({ ai: fake, answers: sexAnswers() })
+    g.img.portrait(PC)
+    await g.img.idle()
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    g.game.state.rules.contentOff = ['intimate_body']
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    const inputs = fake.requestsFor('image_prompt').map((r) => JSON.stringify(inputOf(r)))
+    expect(inputs.map((x) => x.includes('SEX_F'))).toEqual([false, true, false])
+    expect(inputs.every((x) => !x.includes('"sex":"'))).toBe(true)
+  })
+
+  it('標籤對照的性別（AI 關著的退路）：一般路由的正向沒有，成人路由有；關掉 intimate_body 也沒有', async () => {
+    const prompts = { ...PROMPTS, tags: { ...PROMPTS.tags, facts: { ...PROMPTS.tags.facts, [SEX_FACT_KEY]: { values: { SEX_F: 'SEXTAG_F' } } } } }
+    const g = setup({ answers: sexAnswers(), prompts })
+    g.img.portrait(PC)
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    expect(g.provider('main')!.requests[0]!.req.positive).not.toContain('SEXTAG_F')
+    expect(g.provider('nsfw')!.requests[0]!.req.positive).toContain('SEXTAG_F')
+    g.game.state.rules.contentOff = ['intimate_body']
+    g.img.portrait(PC, { adult: true })
+    await g.img.idle()
+    expect(g.provider('nsfw')!.requests[1]!.req.positive).not.toContain('SEXTAG_F')
+  })
+
+  it('分鏡的候選人物摘要也照路由篩：一般的紀錄看不到性別與成人的事實，成人的紀錄看得到', async () => {
+    const fake = new FakeProvider()
+    const g = setup({ ai: fake, answers: sexAnswers() })
+    const plain = commit(g.game)
+    g.img.illustrate(plain.id)
+    await g.img.idle()
+    const adult = commit(g.game, { adult: true, action: 'test.adult' })
+    g.img.illustrate(adult.id)
+    await g.img.idle()
+    const casts = fake.requestsFor('storyboard').map((r) => JSON.stringify(inputOf(r).cast))
+    expect(casts).toHaveLength(2)
+    expect(casts[0]).toContain('pink')
+    for (const word of ['SEX_F', 'SEX_M', 'PRIV_MARK']) expect(casts[0]).not.toContain(word)
+    for (const word of ['SEX_F', 'SEX_M', 'PRIV_MARK']) expect(casts[1]).toContain(word)
+  })
+
+  it('指紋算進性別：性別變了 stale 是 true', async () => {
+    const g = setup({ answers: sexAnswers() })
+    g.img.portrait(PC)
+    await g.img.idle()
+    const key = g.img.portraitKey(PC)
+    expect(await g.img.stale(key)).toBe(false)
+    g.answers.feat_look!['player:pc']!.sex = 'SEX_X'
+    expect(await g.img.stale(key)).toBe(true)
+  })
+})
+
+describe('M7-image-fix：預設從資料讀（GameOptions.imageDefaults）', () => {
+  const DATA = {
+    style: 'd2',
+    styles: [{ id: 'd1', name: '一', text: 'DATA_STYLE_1' }, { id: 'd2', name: '二', text: 'DATA_STYLE_2' }],
+    tags: { facts: { 'look.hair': { any: 'datahair_{v}' } }, pov: 'DATA_POV', place: 'DATA_PLACE', places: { test: 'DATA_DISTRICT' } },
+    negative: { general: 'DATA_NEG', adult: 'DATA_NEG_ADULT' },
+    tweaks: [{ id: 'subtle', name: '小幅變化', text: 'DATA_TWEAK', strength: 0.3 }],
+    sizes: { portrait: { w: 768, h: 1152 }, scene: { w: 1152, h: 768 } },
+  }
+
+  it('資料的預設當底：沒給提示詞組時整份照資料；資料缺的欄位用程式裡的現值', async () => {
+    const g = setup({ defaults: DATA, prompts: null })
+    g.img.portrait(PC)
+    await g.img.idle()
+    const req = g.provider('main')!.requests[0]!.req
+    expect(req.positive).toBe('DATA_STYLE_2, datahair_pink')
+    expect(req.negative).toBe('DATA_NEG')
+    expect(req.params).toMatchObject({ w: 768, h: 1152 })
+    expect(g.img.prompts).toEqual(g.img.defaults)
+    expect(g.img.defaults.tweaks).toEqual(DATA.tweaks)
+    // 資料沒寫的 rules 用程式裡的（空的覆寫）
+    expect(g.img.defaults.rules).toEqual({})
+    // 沒給資料：程式裡的 DEFAULT_IMAGE_PROMPTS
+    const d = setup({ prompts: null })
+    expect(d.img.defaults).toEqual(sanitizeImagePrompts(DEFAULT_IMAGE_PROMPTS))
+  })
+
+  it('提示詞組缺的欄位用資料的預設、給了的那一格整格用給的；setPrompts 也一樣', async () => {
+    const g = setup({ defaults: DATA, prompts: { negative: { general: 'MINE' }, tags: { facts: { 'look.private': { any: 'p_{v}' } } } } })
+    expect(g.img.prompts.negative).toEqual({ general: 'MINE', adult: 'DATA_NEG_ADULT' })
+    expect(g.img.prompts.tags.facts).toEqual({ 'look.private': { any: 'p_{v}' } })
+    expect(g.img.prompts.tags.pov).toBe('DATA_POV')
+    expect(g.img.prompts.style).toBe('d2')
+    g.img.setPrompts({ style: 'd1' })
+    expect(g.img.prompts.style).toBe('d1')
+    expect(g.img.prompts.negative.general).toBe('DATA_NEG')
+    // 回傳的是副本：改了不影響預設
+    const copy = g.img.defaults
+    copy.negative.general = 'CHANGED'
+    copy.styles.push({ id: 'x', name: 'x', text: 'x' })
+    expect(g.img.defaults.negative.general).toBe('DATA_NEG')
+    expect(g.img.defaults.styles).toHaveLength(2)
+  })
+
+  it('資料的預設不收年齡段與成年體型（一律清空）；玩家的提示詞組照收（只收 18 以上的段）', () => {
+    const raw = { ...DATA, tags: { ...DATA.tags, age: [{ min: 18, tags: 'DATA_BAND' }], body: 'DATA_BODY' } }
+    expect(sanitizeImageDefaults(raw).tags).toMatchObject({ age: [], body: '' })
+    const g = setup({ defaults: raw, prompts: null })
+    expect(g.img.defaults.tags).toMatchObject({ age: [], body: '' })
+    expect(g.img.prompts.tags).toMatchObject({ age: [], body: '' })
+    g.img.setPrompts({ tags: { age: [{ min: 17, tags: 'NO' }, { min: 21, tags: 'MINE_BAND' }], body: 'MINE_BODY' } })
+    expect(g.img.prompts.tags).toMatchObject({ age: [{ min: 21, tags: 'MINE_BAND' }], body: 'MINE_BODY' })
+  })
+
+  it('H5 照舊接在系統提示的最後：資料的預設寫了 rules 也只收 role、framework、execution', () => {
+    const p = sanitizeImageDefaults({ rules: { image_prompt: { role: 'DATA_ROLE', 'hard.H16': 'NO', extra: 'NO' }, storyboard: { execution: 'DATA_EXEC' } } })
+    expect(p.rules).toEqual({ image_prompt: { role: 'DATA_ROLE' }, storyboard: { execution: 'DATA_EXEC' } })
+    for (const task of ['image_prompt', 'storyboard'] as const) {
+      const sys = imageSystem(task, p)
+      expect(sys.endsWith(IMAGE_H5_RULE)).toBe(true)
+      expect(sys).not.toContain('NO')
+    }
+  })
+
+  it('程式裡的預設（沒有資料時的退路）沒有年齡類的詞，也沒有血腥類的詞', () => {
+    expect(wordHits(DEFAULT_IMAGE_PROMPTS, AGE_WORDS)).toEqual([])
+    expect(wordHits(DEFAULT_IMAGE_PROMPTS, GORE_WORDS)).toEqual([])
+    // 檢查本身抓得到（大小寫、整個字）
+    expect(wordHits({ a: ['x', 'Young face'] }, AGE_WORDS)).toEqual(['a[1]：Young'])
+    expect(wordHits({ a: 'bold, golden' }, AGE_WORDS)).toEqual([])
+  })
+})
+
+describe('M7-image-fix：局的 id（GameState.run）', () => {
+  it('開局產生：同一組開局參數同一個 id、不推進亂數；給了合格的 run 就用它，不合格的照種子推', () => {
+    const open = (o: { seed: number; run?: string }) => {
+      const game = new Game()
+      game.newGame(o)
+      return game.state
+    }
+    const a = open({ seed: 5 }), b = open({ seed: 5 }), c = open({ seed: 6 })
+    expect(a.run).toMatch(/^g[0-9a-z]{14}$/)
+    expect(a.run).toBe(b.run)
+    expect(a.run).not.toBe(c.run)
+    expect(a.rng).toEqual({ seed: 5, cursor: 0 })
+    expect(a.run).toBe(newRunId({ seed: 5, cursor: 0 }))
+    expect(open({ seed: 5, run: 'ui-run_01' }).run).toBe('ui-run_01')
+    for (const bad of ['', 'a:b', 'a~b', 'x'.repeat(65), '有中文']) expect(open({ seed: 5, run: bad }).run).toBe(a.run)
+  })
+
+  it('生圖的鍵用局的 id；舊狀態沒有 run（或寫法不合格）退回種子', async () => {
+    const g = setup({ run: 'run_A' })
+    expect(runOf(g.game.state)).toBe('run_A')
+    expect(g.img.portraitKey(PC)).toBe('run_A:p:player:pc')
+    g.img.portrait(PC)
+    await g.img.idle()
+    expect((await g.store.list('run_A:'))).toHaveLength(1)
+    expect(runOf({ rng: { seed: 42, cursor: 3 } })).toBe('42')
+    expect(runOf({ rng: { seed: 42, cursor: 3 }, run: 'a:b' })).toBe('42')
+  })
+
+  it('同一個種子、不同 run 的兩局不共用：還原佇列的快照時別的局的工作丟掉', async () => {
+    const g = setup({ run: 'run_A', script: [{ hang: true }] })
+    g.img.portrait(PC)
+    await until(() => g.img.jobs()[0]!.status === 'render')
+    const json = JSON.stringify(g.img.snapshot())
+    const same = setup({ run: 'run_A' })
+    expect(same.img.restore(JSON.parse(json))).toEqual({ dropped: 0, paused: 1 })
+    const other = setup({ run: 'run_B' })
+    expect(other.img.restore(JSON.parse(json))).toEqual({ dropped: 1, paused: 0 })
+    g.img.cancel(g.img.jobs()[0]!.id)
+  })
+
+  it('存檔讀檔帶著局的 id；舊存檔沒有就沒有（讀的人退回種子）；寫法不合格的拿掉，不擋讀檔', () => {
+    const g = setup({ run: 'run_A' })
+    const text = g.game.save()
+    const h = setup({ run: 'run_B' })
+    expect(h.game.load(text)).toBeNull()
+    expect(h.game.state.run).toBe('run_A')
+    const edit = (fn: (state: Record<string, unknown>) => void): string => {
+      const file = JSON.parse(text) as { state: Record<string, unknown> }
+      fn(file.state)
+      return JSON.stringify(file)
+    }
+    expect(h.game.load(edit((s) => { delete s.run }))).toBeNull()
+    expect(h.game.state.run).toBeUndefined()
+    expect(runOf(h.game.state)).toBe(String(TEST_SEED))
+    expect(h.game.load(edit((s) => { s.run = 'a:b' }))).toBeNull()
+    expect('run' in h.game.state).toBe(false)
+    expect(h.img.portraitKey(PC)).toBe(`${TEST_SEED}:p:player:pc`)
   })
 })

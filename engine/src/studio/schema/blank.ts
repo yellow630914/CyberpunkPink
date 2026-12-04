@@ -1,11 +1,12 @@
 // studio：照欄位表產生一筆空白的（blankEntry）。世界編輯器按「新增」時用。
-// 做法：必填的欄位與寫了 default 的欄位照格式填空白的值（default、const、enum 的第一個、下限、空字串、空陣列、必填的子欄位……）；
+// 做法：必填的欄位與寫了 default 的欄位照格式填空白的值（default、const、enum 的第一個、下限、空字串、空陣列、必填的子欄位……；
+// 型別寫成陣列的照第一個型別，第一個是 null 就填 null）；條件必填（requiredWhen）成立的也填，只在條件成立時寫（onlyWhen）而條件不成立的拿掉；
 // 空白的值過不了 checkEntry 的那幾格（例：name 不能是空的、id 要有前綴），換成「最小的例子」（examples[0]）同一格的值；id 另外取 <prefix>new。
 // 所以產生的那一筆一定通過 checkEntry（欄位表本身合格時）。純函式。
 
 import { clone, isRecord } from '../../core'
 import type { SchemaRoot } from './check'
-import { checkEntry, resolveNode, typesOf } from './check'
+import { checkEntry, resolveNode, typesOf, whenHolds } from './check'
 import type { FieldNode, FieldTable } from './types'
 
 /** 一格的空白值；undefined 表示這一格不寫。 */
@@ -27,6 +28,7 @@ function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
     case 'boolean': return false
     case 'array': return []
     case 'object': return blankObject(root, n, depth + 1)
+    case 'null': return null
     default: return n.properties ? blankObject(root, n, depth + 1) : null
   }
 }
@@ -34,10 +36,22 @@ function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
 function blankObject(root: SchemaRoot, n: FieldNode, depth: number): Record<string, unknown> {
   const out: Record<string, unknown> = {}
   const req = new Set(n.required ?? [])
-  for (const [key, p] of Object.entries(n.properties ?? {})) {
+  const props = Object.entries(n.properties ?? {})
+  for (const [key, p] of props) {
     if (!req.has(key) && p.default === undefined && resolveNode(root, p).node.default === undefined) continue
     const v = blankOf(root, p, depth)
     if (v !== undefined) out[key] = v
+  }
+  // 條件必填：照上面填好的值看條件（例：enum 取了第一個 part，就補 part 那一欄）
+  for (const [key, p] of props) {
+    const when = resolveNode(root, p).meta.requiredWhen
+    if (out[key] !== undefined || when === undefined || !whenHolds(when, out)) continue
+    const v = blankOf(root, p, depth)
+    if (v !== undefined) out[key] = v
+  }
+  for (const [key, p] of props) {
+    const when = resolveNode(root, p).meta.onlyWhen
+    if (out[key] !== undefined && when !== undefined && !whenHolds(when, out)) delete out[key]
   }
   return out
 }

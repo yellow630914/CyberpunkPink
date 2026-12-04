@@ -2,10 +2,11 @@
 // 只認 JSON Schema 子集的驗證關鍵字（types.ts 的 SCHEMA_KEYWORDS）；description、default、examples、x-cpp、kind、$defs 這些是說明，不驗。
 // 語意照 JSON Schema 2020-12：$ref 與同一格的其他關鍵字一起算；properties 沒列的鍵，additionalProperties 沒寫就收。
 // 共用的 cpp:effects、cpp:requires、cpp:text 只查寫法（結構），種類查不查得到要看 kernel，是 validate 與世界編輯器整包檢查的事。
+// 欄位的 x-cpp.requiredWhen、onlyWhen（M7-schema-fix）也在這裡查：照同一個物件裡別的欄位的值，這一欄要寫、或不能寫。
 // 純函式：不改傳進來的東西，不讀 kernel。
 
 import { isRecord } from '../../core'
-import type { EntryProblem, FieldMeta, FieldNode, JsonType, Primitive } from './types'
+import type { EntryProblem, FieldCond, FieldMeta, FieldNode, FieldWhen, JsonType, Primitive } from './types'
 
 /** 根：$ref 的 #/$defs/<名> 到這裡找。欄位表本身就是根。 */
 export interface SchemaRoot {
@@ -17,7 +18,7 @@ export interface CheckOptions {
   unknownKey?: (at: string, key: string, allowed: string[]) => string
 }
 
-const TYPE_WORDS: Record<JsonType, string> = { string: '文字', number: '數字', integer: '整數', boolean: 'true 或 false', object: '一個物件', array: '一串（陣列）' }
+const TYPE_WORDS: Record<JsonType, string> = { string: '文字', number: '數字', integer: '整數', boolean: 'true 或 false', object: '一個物件', array: '一串（陣列）', null: ' null' }
 
 export const childPath = (path: string, key: string | number): string => (typeof key === 'number' ? `${path}[${key}]` : path ? `${path}.${key}` : key)
 
@@ -30,10 +31,14 @@ export function typeOk(t: JsonType, v: unknown): boolean {
     case 'boolean': return typeof v === 'boolean'
     case 'object': return isRecord(v)
     case 'array': return Array.isArray(v)
+    case 'null': return v === null
   }
 }
 
 export const typesOf = (node: FieldNode): JsonType[] => (node.type === undefined ? [] : Array.isArray(node.type) ? node.type : [node.type])
+
+/** 型別裡拿掉 null（表單用：`["integer", "null"]` 畫成數字、可以清成 null）。 */
+export const valueTypesOf = (node: FieldNode): JsonType[] => typesOf(node).filter((t) => t !== 'null')
 
 /** 一個值寫成給人看的樣子。 */
 export function show(v: unknown): string {
@@ -142,12 +147,54 @@ function check(c: Ctx, node: FieldNode, value: unknown, path: string): void {
   }
 }
 
+/** requiredWhen、onlyWhen 寫成條件的陣列（一個條件也包成陣列；其中一個成立就算）。 */
+export const whenList = (when: FieldWhen): FieldCond[] => (Array.isArray(when) ? when : [when])
+
+/** 條件成不成立：obj 是同一個物件（欄位的兄弟們）。每一個條件的每一項都成立才算那一個條件成立；陣列裡有一個成立就算。 */
+export function whenHolds(when: FieldWhen, obj: Record<string, unknown>): boolean {
+  return whenList(when).some((cond) =>
+    Object.entries(cond).every(([key, test]) => {
+      const v = obj[key]
+      if (test === 'absent') return v === undefined
+      if (test === 'present') return v !== undefined
+      return v !== undefined && test.some((x) => x === v)
+    }),
+  )
+}
+
+/** 條件寫成給人看的句子：「「壓力條」是 沉溺（sink）」、「沒寫「模式」、沒寫「公式型時薪」」；或的用「，或」接。node 是那個物件那一格（找兄弟的中文名）。 */
+export function whenText(root: SchemaRoot, node: FieldNode, when: FieldWhen): string {
+  const props = node.properties ?? {}
+  return whenList(when)
+    .map((cond) =>
+      Object.entries(cond)
+        .map(([key, test]) => {
+          const meta = props[key] ? resolveNode(root, props[key]).meta : undefined
+          const name = `「${meta?.label ?? key}」`
+          if (test === 'absent') return `沒寫${name}`
+          if (test === 'present') return `寫了${name}`
+          return `${name}是 ${test.map((v) => valueWords(v, meta)).join('或')}`
+        })
+        .join('、'),
+    )
+    .join('，或')
+}
+
 function checkObject(c: Ctx, node: FieldNode, value: Record<string, unknown>, path: string): void {
   const props = node.properties ?? {}
   for (const key of node.required ?? []) {
     if (value[key] === undefined) {
       const label = props[key] ? resolveNode(c.root, props[key]).meta.label : undefined
       push(c, childPath(path, key), label ? `要填「${label}」。` : '這一格是必填的。')
+    }
+  }
+  for (const [key, p] of Object.entries(props)) {
+    const meta = resolveNode(c.root, p).meta
+    if (meta.requiredWhen !== undefined && value[key] === undefined && whenHolds(meta.requiredWhen, value)) {
+      push(c, childPath(path, key), `${whenText(c.root, node, meta.requiredWhen)}時，${meta.label ? `要填「${meta.label}」` : '這一格是必填的'}。`)
+    }
+    if (meta.onlyWhen !== undefined && value[key] !== undefined && !whenHolds(meta.onlyWhen, value)) {
+      push(c, childPath(path, key), `只有${whenText(c.root, node, meta.onlyWhen)}時才寫這一格（現在不是，拿掉它）。`)
     }
   }
   for (const [key, v] of Object.entries(value)) {

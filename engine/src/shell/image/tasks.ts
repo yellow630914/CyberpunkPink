@@ -72,8 +72,9 @@ export interface StoryboardInput {
   prompts: ImagePrompts
 }
 
+/** 給 AI 看的人物資料：傳進來的已經照路由篩過（sheetView），性別、私處、器官只在成人路由而且「身體的私密描寫」開著時在 facts 裡。 */
 const sheetForAi = (s: SubjectSheet): Record<string, unknown> => ({
-  ...(s.name ? { name: s.name } : {}), ...(s.sex ? { sex: s.sex } : {}), ...(s.age !== undefined ? { age: s.age } : {}),
+  ...(s.name ? { name: s.name } : {}), ...(s.age !== undefined ? { age: s.age } : {}),
   facts: s.facts.map((f) => ({ key: f.key, value: f.value })), ...(s.text ? { text: s.text } : {}),
 })
 

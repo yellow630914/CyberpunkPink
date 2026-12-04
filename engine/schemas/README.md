@@ -6,14 +6,14 @@
 - 格式本身（這一頁與 `field-table.schema.json`）歸 cpp-architect。
 - **`validate` 照舊是唯一的真相。** 遊戲載入時不讀欄位表。欄位表和 `validate` 不一致時，一致性測試（`engine/tests/data/schemas.test.ts`）會紅。
 - 檢查與表單的程式在 `engine/src/studio/schema/`：`fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`。
-- 設計依據：dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」；DATA 1.3；UI 15.2。
+- 設計依據：dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」「實作補記：M7-schema-fix」；DATA 1.3；UI 15.2。
 
 ## 關鍵字（JSON Schema 2020-12 的子集，其餘一律是錯誤）
 
 | 關鍵字 | 怎麼用 |
 |---|---|
-| `type` | `string`、`number`、`integer`、`boolean`、`object`、`array`，或這些組成的陣列 |
-| `enum`、`const` | 值的清單；只能放字串、數字、布林 |
+| `type` | `string`、`number`、`integer`、`boolean`、`object`、`array`、`null`，或這些組成的陣列（例 `["integer", "null"]`）。`null` 是「寫了 null」，和沒寫不同（例：住處的 `buy` 寫 null 是不賣） |
+| `enum`、`const` | 值的清單；只能放字串、數字、布林、`null`（可以是 null 的欄位用 `enum` 時，`type` 與 `enum` 都要列 null） |
 | `minimum`、`maximum`、`minLength`、`maxLength`、`pattern` | 範圍與格式；`pattern` 是 JavaScript 的正規式，比對字串的任一處（要整串比就寫 `^…$`） |
 | `items`、`minItems`、`maxItems` | 陣列的一筆、筆數 |
 | `properties`、`required`、`additionalProperties` | 物件。`additionalProperties` 沒寫＝**多的鍵照收**；`false`＝不收；一個欄位表＝自己取名的鍵（地圖、計數器） |
@@ -48,13 +48,34 @@
 | 鍵 | 意思 |
 |---|---|
 | `label`、`help` | 表單上的名字與一句說明 |
-| `widget` | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件）。沒寫照格式推：`cpp:effects`→effects、`cpp:requires`→requires、`cpp:text`→longtext、有 `ref` 的陣列→list、字串的陣列→tags、有 `ref`→ref、`enum`→enum、`oneOf` 或多種型別→json、布林→toggle、數字→number、字串→text、有 `properties` 的物件→group |
+| `widget` | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件）。沒寫照格式推（型別先拿掉 `null`；有 `null` 的表單另外標「可以清成 null」）：`cpp:effects`→effects、`cpp:requires`→requires、`cpp:text`→longtext、有 `ref` 的陣列→list、字串的陣列→tags、有 `ref`→ref、`enum`→enum、`oneOf` 或多種型別→json、布林→toggle、數字→number、字串→text、有 `properties` 的物件→group、只有 `null`→json |
 | `ref` | 值是哪一個（或哪幾個）種類的 id；一致性測試會查這些種類存在 |
 | `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡） |
 | `readonly` | 唯讀（Q3 的 (a)：規則表裡的數字欄）。底下的欄位跟著唯讀 |
-| `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g) 略過它與它底下的每一格 |
+| `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 |
 | `dialect` | 用 `cpp:effects` 一定要寫 `event` 或 `battle`；用 `cpp:requires` 一定要寫 `story` 或 `condition` |
 | `order` | 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） |
+| `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
+| `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
+
+## 條件（`requiredWhen`、`onlyWhen`）
+
+互斥或看種類才必填的欄位（例：`net_region` 的 `sink` 只給沉溺區、`auction_lot` 每種 `kind` 各有必填）用這兩個鍵，不用 `oneOf` 拆整筆（拆了表單只能畫成 json）。
+
+```json
+"sink":   { "type": "object", "…": "…", "x-cpp": { "label": "沉溺", "requiredWhen": { "pressure": ["sink"] }, "onlyWhen": { "pressure": ["sink"] } } },
+"item":   { "type": "string", "x-cpp": { "label": "物品", "requiredWhen": [{ "kind": ["art"] }, { "kind": ["secret"], "effects": "absent" }] } },
+"wage":   { "type": "integer", "x-cpp": { "label": "時薪", "requiredWhen": { "modes": "absent", "wage_formula": "absent" } } }
+```
+
+- 一個條件是物件：鍵是**同一個物件裡的別的欄位**（同一格 `properties` 裡的兄弟；不能看自己、不能看上一層），值是：
+  - 值的陣列：那一欄有寫，而且是其中一個（可以放 `null`，表示寫了 null）；
+  - `"absent"`：那一欄沒寫；`"present"`：那一欄有寫（任何值，含 null）。
+  - 一個條件裡的每一項都成立才算（且）。寫成條件的陣列時，其中一個成立就算（或）。
+- 只寫在物件的欄位上（`properties` 底下那一格），不寫在 `$defs`、`items`、`oneOf` 的分支。
+- `checkEntry` 照條件查：條件成立沒寫是「…時，要填「…」」；`onlyWhen` 不成立卻寫了是「只有…時才寫這一格」。
+- 表單模型帶著原樣的條件（`requiredWhen`、`onlyWhen`，都包成陣列；介面用 `whenHolds(條件, 同一個物件)` 照目前填的值算）與一句 `whenText`（例：「只在「壓力條」是 沉溺（sink）時寫，那時必填。」）。
+- `blankEntry` 補條件成立的條件必填、拿掉條件不成立的 `onlyWhen` 欄位。
 
 ## 三個共用的 `$ref`（只查寫法；種類查不查得到是 `validate` 的事）
 
@@ -62,26 +83,29 @@
 - `cpp:effects`：效果的陣列。`event`（事件、任務、委託：`["種類", 參數…]` 或 `{ "kind": … }`；種類讀 `k.effects.kinds()`）；`battle`（戰鬥：`{ "op": … }`；種類讀 `k.battle.effectIds()`）。
 - `cpp:requires`：條件。`story`（事件與任務線的鍵值物件：`flags`、`counters`、`rep`……）；`condition`（`{ "kind": … }`，`all`、`any`、`not` 帶 `of`；種類讀 `k.conditions.kinds()`）。
 
-## 兩筆例子
+## 例子（至少兩筆）
 
-- `examples[0]` 是**最小的**：只寫 `required` 的鍵。
-- `examples[1]` 是**完整的**：每一格的每一個欄位都至少寫到一次（同一格出現好幾次時合起來算）；陣列至少一筆；`additionalProperties` 是欄位表的至少一個鍵；`oneOf` 只看選到的那一支；`cpp:*` 不往下看。
-- 兩筆都要照欄位表合格、都要通過 `validate`；id 照 `prefix`。
+- `examples[0]` 是**最小的**：最外層只寫 `required` 的鍵，加上條件成立的條件必填（例：`auction_lot` 的最小例子是 `kind: part`，就要寫 `part`）。
+- `examples[1]` 起是**完整的**，可以有好幾筆：**合起來**每一格的每一個欄位都至少寫到一次（同一格出現好幾次、在好幾筆裡時合起來算）；陣列那一格至少有一次寫了一筆；`additionalProperties` 是欄位表的至少有一次寫了一個自己取名的鍵；`oneOf` 只看選到的那一支；`cpp:*` 不往下看。互斥的欄位（例：沉溺區的 `sink` 與追蹤度的區的 `pursuit`）分在不同筆。
+- 有條件的欄位另外要（所有的例子合起來，含第一筆）：`requiredWhen` 的欄位至少有一筆在條件成立時寫了它；`onlyWhen` 的欄位至少有一筆條件不成立。這樣一致性測試的 (d)、(h) 才驗得到。
+- 每一筆都要照欄位表合格、都要通過 `validate`；id 照 `prefix`。路徑寫成 `examples[2].sink.lock`。
 
 ## 欄位表本身的檢查（`fieldTableProblems`）
 
-meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位。
+meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位；`requiredWhen`、`onlyWhen` 只寫在物件的欄位上、條件不是空的、看的是兄弟不是自己、條件裡的值那一欄收得下、條件必填的不再列在 `required`；最外層的例子照上一節。
 
 ## 一致性測試（`engine/tests/data/schemas.test.ts`；失敗寫「種類（步驟）欄位：原因」）
 
 - (a) 每一個種類都有欄位表，或還在檔頭的 `PENDING`。寫好一張就從 `PENDING` 刪掉；**只能減**（原始清單在 `engine/src/testkit/schemas.ts` 的 `PENDING_BASELINE`）。
 - (b) 欄位表合格、`kind` 和檔名一樣、`x-cpp.ref` 的種類存在。
 - (c) `examples` 每一筆都通過 `validate`。
-- (d) 完整的那一筆每次拿掉一個 `required`，`validate` 要擋。
-- (e) 完整的那一筆每一個 `enum` 換成清單外的值，`validate` 要擋。
+- (d)、(e)、(g)、(h) 拿**每一筆例子**變形（同一格同一個欄位只報第一次）：
+- (d) 每次拿掉一個 `required`、或條件成立時拿掉一個條件必填（`requiredWhen`）的欄位，`validate` 要擋。
+- (e) 每一個 `enum` 換成清單外的值，`validate` 要擋。
 - (g) `additionalProperties: false` 的物件多一個鍵，`validate` 要擋。
+- (h) 只在條件成立時寫（`onlyWhen`）的欄位，在條件不成立的那一筆多寫它（值拿例子裡別處寫的），`validate` 要擋。
 - (f) `engine/data` 裡那個種類的每一筆都通過 `checkEntry`（欄位表不能比真的資料還嚴）。
-- (d)、(e)、(g) 沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制，或寫 `x-cpp.lenient` 說明原因。
+- (d)、(e)、(g)、(h) 沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制（或那個條件），或寫 `x-cpp.lenient` 說明原因。
 
 ## 寫法的建議
 
@@ -138,4 +162,4 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 }
 ```
 
-另外兩張示範：`item.json`（`oneOf` 的被動效果、`cpp:effects` 的 battle、`lenient`）、`quest.json`（巢狀的節點、`oneOf` 的開頭、`cpp:effects` 的 event 與 `cpp:requires` 的 story、`additionalProperties` 的計數器）。
+另外幾張示範：`item.json`（`oneOf` 的被動效果、`cpp:effects` 的 battle、`lenient`）、`quest.json`（巢狀的節點、`oneOf` 的開頭、`cpp:effects` 的 event 與 `cpp:requires` 的 story、`additionalProperties` 的計數器）；條件與多筆完整的例子看 `net_region.json`（`sink` 只給沉溺區、`pursuit` 只給追蹤度的區，三筆例子）、`auction_lot.json`（每種 `kind` 各有必填，或的條件）、`job.json`（`"absent"` 的條件）；`null` 看 `residence.json` 的 `buy`。

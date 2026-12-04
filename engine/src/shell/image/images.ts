@@ -13,7 +13,7 @@ import { clampRequest, composeRequest, fixedTags, joinPrompt, positionCenter, ta
 import type { ImageResolve, ImageRoute } from './hub'
 import { ImageHub, NO_IMAGE_SERVICE } from './hub'
 import type { ImagePrompts } from './prompts'
-import { DEFAULT_IMAGE_PROMPTS, IMAGE_PROMPT_TASK, STORYBOARD_TASK, sanitizeImagePrompts, styleText } from './prompts'
+import { IMAGE_PROMPT_TASK, STORYBOARD_TASK, sanitizeImageDefaults, sanitizeImagePrompts, styleText } from './prompts'
 import type { ImageJob, ImageJobSpec, ImageJobView, ImagePrepared, ImagePrepareResult, ImageQueueSnapshot } from './queue'
 import { FINISHED_STATUSES, ImageQueue, REWOUND_REASON } from './queue'
 import type { CastEntry } from './report'
@@ -51,8 +51,13 @@ export interface GameImagesOptions {
   sources?: Record<string, ImageSource>
   /** ImageSettings（介面存的原樣；這裡消毒） */
   settings?: unknown
-  /** 生圖的提示詞（提示詞組的 image 那一塊；這裡消毒） */
+  /** 生圖的提示詞（提示詞組的 image 那一塊；這裡消毒）。缺的欄位用 defaults */
   prompts?: unknown
+  /**
+   * 生圖提示詞的預設（engine/data/image/ 的 IMAGE_DEFAULTS；M7-image-fix 第 2 項）：sanitizeImageDefaults 清過當 prompts 的底。
+   * 沒給用程式裡的 DEFAULT_IMAGE_PROMPTS。年齡段與成年體型一律清空（預設不寫年齡類的詞）
+   */
+  defaults?: unknown
 }
 
 /** 加一張立繪的選項：adult 是玩家在進階裡明確選成人；review 這一張要等確認；current 完成後設成目前。 */
@@ -124,6 +129,8 @@ export class GameImages {
   readonly queue: ImageQueue
   private _settings: ImageSettings
   private _prompts: ImagePrompts
+  /** 提示詞的預設（資料的，或程式裡的）：_prompts 缺的欄位從這裡補，「恢復預設」也讀它 */
+  private readonly _defaults: ImagePrompts
   /** 自動排過立繪的鍵（同一個人不重複排） */
   private autoAsked = new Set<string>()
   /** 自動觸發還在查存放的那幾件（idle 要等它們） */
@@ -134,7 +141,8 @@ export class GameImages {
     for (const [id, f] of Object.entries(o.providers ?? {})) if (typeof f === 'function') this.hub.factories[id] = f
     this.store = o.store ?? new MemoryImageStore()
     this._settings = o.settings === undefined ? structuredSettings(DEFAULT_IMAGE_SETTINGS) : sanitizeImageSettings(o.settings)
-    this._prompts = o.prompts === undefined ? sanitizeImagePrompts(DEFAULT_IMAGE_PROMPTS) : sanitizeImagePrompts(o.prompts)
+    this._defaults = sanitizeImageDefaults(o.defaults)
+    this._prompts = sanitizeImagePrompts(o.prompts, this._defaults)
     const self = this
     this.queue = new ImageQueue({
       now: () => host.now(),
@@ -161,12 +169,17 @@ export class GameImages {
   }
 
   get prompts(): ImagePrompts {
-    return sanitizeImagePrompts(this._prompts)
+    return sanitizeImagePrompts(this._prompts, this._defaults)
   }
 
-  /** 換生圖的提示詞（提示詞組的 image 那一塊）。年齡段只收 18 以上、hard.* 的段落蓋不掉（H5、H16）。 */
+  /** 提示詞的預設（資料的 IMAGE_DEFAULTS，或程式裡的；介面的「恢復預設」「和預設比較」讀它）。回傳的是副本。 */
+  get defaults(): ImagePrompts {
+    return sanitizeImagePrompts(this._defaults, this._defaults)
+  }
+
+  /** 換生圖的提示詞（提示詞組的 image 那一塊）：缺的欄位用預設（defaults）。年齡段只收 18 以上、hard.* 的段落蓋不掉（H5、H16）。 */
   setPrompts(raw: unknown): void {
-    this._prompts = sanitizeImagePrompts(raw)
+    this._prompts = sanitizeImagePrompts(raw, this._defaults)
   }
 
   /** 換一組生圖來源（Game.setImageSources；介面先用 sanitizeImageSources 清過）：清掉建好的服務。 */
@@ -513,13 +526,14 @@ export class GameImages {
     const r = this.reportOf(job)
     if (!r) return { ok: false, reason: REWOUND_REASON }
     const paragraphs = reportParagraphs(r)
+    const adult = r.adult === true
+    // 候選人物的摘要也照路由篩：成人的事實（性別、私處、器官）只在成人的紀錄而且「身體的私密描寫」開著時進分鏡
     const cast: StoryboardInput['cast'] = reportCast(state, r).flatMap((c: CastEntry) => {
       const a = this.ask(c.subject)
-      return a.ok ? [{ ...c, line: `${c.ref}：${subjectLine(a.sheet)}` }] : []
+      return a.ok ? [{ ...c, line: `${c.ref}：${subjectLine(sheetView(a.sheet, { adult, rules: state.rules }))}` }] : []
     })
     const max = job.manual === false ? AUTO_SCENES_MAX : MANUAL_SCENES_MAX
     const count = Math.max(1, Math.min(job.count ?? 1, max, paragraphs.length))
-    const adult = r.adult === true
     const pick = this.hub.resolve(this._settings, adult ? 'adult' : 'general')
     const general = this.hub.resolve(this._settings, 'general')
     const mode = (pick.ok ? pick.caps : general.ok ? general.caps : null)?.promptMode ?? 'tags'

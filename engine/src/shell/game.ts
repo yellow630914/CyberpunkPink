@@ -24,6 +24,7 @@ import { modeOf, statusRuleOf } from '../core/battle/rules'
 import type { BattleView } from '../core/battle/registry'
 import { BattleRun } from '../core/battle/run'
 import { blankState } from '../core/state/blank'
+import { newRunId } from '../core/state/run'
 import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
 import { sanitizeRules } from '../core/state/saveRules'
@@ -106,8 +107,13 @@ export interface GameOptions {
   imageSources?: Record<string, ImageSource>
   /** 生圖的設定（ImageSettings 的原樣；跟著瀏覽器、不進存檔） */
   imageSettings?: unknown
-  /** 生圖的提示詞（提示詞組的 image 那一塊；M7-core-prompts 之前是 shell/image/prompts.ts 的暫時格式） */
+  /** 生圖的提示詞（提示詞組的 image 那一塊；M7-core-prompts 之前是 shell/image/prompts.ts 的暫時格式）。缺的欄位用 imageDefaults */
   imagePrompts?: unknown
+  /**
+   * 生圖提示詞的預設（M7-image-fix 第 2 項）：介面把 engine/data 的 IMAGE_DEFAULTS（engine/data/image/，格式見那裡的 README）傳進來；引擎不 import engine/data。
+   * 沒給用程式裡的 DEFAULT_IMAGE_PROMPTS。年齡段與成年體型一律清空（預設不寫年齡類的詞，sanitizeImageDefaults）
+   */
+  imageDefaults?: unknown
 }
 
 /**
@@ -316,7 +322,7 @@ export class Game {
     }, {
       ...(opts.imageProviders ? { providers: opts.imageProviders } : {}), ...(opts.imageStore ? { store: opts.imageStore } : {}),
       ...(opts.imageSources ? { sources: opts.imageSources } : {}), ...(opts.imageSettings !== undefined ? { settings: opts.imageSettings } : {}),
-      ...(opts.imagePrompts !== undefined ? { prompts: opts.imagePrompts } : {}),
+      ...(opts.imagePrompts !== undefined ? { prompts: opts.imagePrompts } : {}), ...(opts.imageDefaults !== undefined ? { defaults: opts.imageDefaults } : {}),
     })
     this.chains.register(freeActionChain())
     this.chains.register(adultActionChain())
@@ -434,9 +440,12 @@ export class Game {
    * 開新遊戲：空白的狀態加上存檔規則，再讓每個功能放自己的初始狀態（game.new 掛鉤）。
    * setup（可以沒有）：開局接著要提交的報告，例如建角（拿到新的狀態，回傳報告草稿）。整件事先在旁邊做完才換進來：
    * 任何一步丟錯，現在這一局完全不動（開新局不會因為建角被擋下而把原本那一局弄丟）。開局不留回退。
+   * run：這一局的 id（GameState.run；生圖的鍵用它）。介面開局時給一個自己產生的（英數、底線、連字號，1～64 字），
+   * 沒給或寫法不合格就從種子推（不推進亂數；同一個種子、沒給 run 的兩局 id 相同）。
    */
-  newGame(opts: { seed: number; rules?: unknown; setup?: (state: GameState) => ReportDraft | ReportDraft[] }): Report {
+  newGame(opts: { seed: number; rules?: unknown; run?: string; setup?: (state: GameState) => ReportDraft | ReportDraft[] }): Report {
     const fresh = blankState(opts.seed)
+    fresh.run = newRunId(fresh.rng, opts.run)
     fresh.rules = sanitizeRules(opts.rules)
     // 這一局實際套上的玩家的包（DATA 15.5）：沒有就不寫這個欄位（沒有玩家的包時存檔和以前一模一樣）
     if (this.appliedPacks.length > 0) fresh.packs = this.packs

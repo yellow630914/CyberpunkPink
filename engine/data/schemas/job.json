@@ -113,7 +113,10 @@
       "x-cpp": {
         "label": "時薪",
         "help": "0 以上；有 modes 或 wage_formula 時可以不寫（當 0）。",
-        "lenient": "validate 只在沒有 modes 也沒有 wage_formula 時才要求 wage；欄位表無法表達這個條件，所以照一般工作列為必填。"
+        "requiredWhen": {
+          "modes": "absent",
+          "wage_formula": "absent"
+        }
       }
     },
     "pay": {
@@ -645,7 +648,6 @@
     "id",
     "name",
     "facility",
-    "wage",
     "pay",
     "stages"
   ],

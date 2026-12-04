@@ -1,6 +1,6 @@
 {
   "kind": "net_region",
-  "description": "網內的一區（CYBERSPACE 8.1～8.9；DATA 第 10 節；features/netrun/model.ts）：子網、迷宮館、沉船帶、深海、永晝園各一筆，帶地圖大小、挖多少格、壓力條（追蹤度或沉溺）、DC、每一層放什麼。規則表式的內容，數字欄唯讀。 注意：pressure 是 sink 的區另有 sink（沉溺的各項數字）一欄，validate 只准 sink 的區寫它、只准 trace 的區寫 pursuit 與 unplug_trace，兩邊在一筆裡不能同時出現，所以欄位表只列 trace 那一邊；sink 請在 JSON 分頁寫。",
+  "description": "網內的一區（CYBERSPACE 8.1～8.9；DATA 第 10 節；features/netrun/model.ts）：子網、迷宮館、沉船帶、深海、永晝園各一筆，帶地圖大小、挖多少格、壓力條（追蹤度或沉溺）、DC、每一層放什麼。規則表式的內容，數字欄唯讀。壓力條決定哪幾欄能寫：sink（沉溺的各項數字）只給 pressure 是 sink 的區、而且一定要寫；pursuit 與 unplug_trace 只給 pressure 是 trace 的區。",
   "x-cpp": {
     "category": "net",
     "group": "子網的節點與主題",
@@ -127,7 +127,255 @@
       "type": "boolean",
       "x-cpp": {
         "label": "追捕",
-        "help": "只有 pressure 是 trace 的區可以寫。"
+        "help": "沒寫是 true；false 時追蹤度照漲，但門檻不發增援、不定位（沉船帶）。",
+        "onlyWhen": {
+          "pressure": [
+            "trace"
+          ]
+        }
+      }
+    },
+    "sink": {
+      "type": "object",
+      "properties": {
+        "enter": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "進區",
+            "help": "進區時一次加多少。",
+            "readonly": true
+          }
+        },
+        "layer": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "每進一層",
+            "help": "每進一層加多少；從 deep_from 層起改加 layer_deep。",
+            "readonly": true
+          }
+        },
+        "layer_deep": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "深層每進一層",
+            "help": "和 deep_from 一起寫。",
+            "readonly": true,
+            "requiredWhen": {
+              "deep_from": "present"
+            }
+          }
+        },
+        "deep_from": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "從第幾層起算深層",
+            "help": "1～9；和 layer_deep 一起寫。",
+            "readonly": true,
+            "requiredWhen": {
+              "layer_deep": "present"
+            }
+          }
+        },
+        "step": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "每幾個探索回合",
+                "readonly": true
+              }
+            },
+            "add": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "加多少",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "every",
+            "add"
+          ],
+          "x-cpp": {
+            "label": "探索回合",
+            "help": "整趟累計的探索回合每 every 個加 add（休息點的時間不算）。"
+          }
+        },
+        "battle": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "每場戰鬥",
+            "help": "每場戰鬥結束，在場與倒下的每個人加多少。",
+            "readonly": true
+          }
+        },
+        "pleasure_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "戰鬥裡的倍率",
+            "help": "大於 0、最多 10；這一區的戰鬥裡沉溺增量乘它（進位）。",
+            "readonly": true
+          }
+        },
+        "hit_cap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "單次上限",
+            "help": "單一來源對同一個人一次最多加多少（乘過倍率之後）。",
+            "readonly": true
+          }
+        },
+        "unplug": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60,
+              "x-cpp": {
+                "label": "基本 DC",
+                "readonly": true
+              }
+            },
+            "div": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "沉溺除以",
+                "readonly": true
+              }
+            },
+            "cap": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60,
+              "x-cpp": {
+                "label": "DC 上限",
+                "readonly": true
+              }
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "失敗加多少",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "base",
+            "div",
+            "cap",
+            "fail"
+          ],
+          "x-cpp": {
+            "label": "拔線",
+            "help": "DC ＝ base ＋ 沉溺 ÷ div（捨去）、最高 cap；失敗沉溺 +fail、這一層不能再拔。"
+          }
+        },
+        "lock": {
+          "type": "object",
+          "properties": {
+            "at": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "x-cpp": {
+                "label": "沉溺到多少",
+                "help": "沉溺到這個數以上的人每層開始要過檢定。",
+                "readonly": true
+              }
+            },
+            "basic": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "基本功",
+                "help": "檢定用的基本功（skill 的 id），例：composure。",
+                "ref": "skill"
+              }
+            },
+            "dc": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "const": "grade",
+                  "x-cpp": {
+                    "label": "照等級"
+                  }
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 60,
+                  "x-cpp": {
+                    "label": "固定的 DC"
+                  }
+                }
+              ],
+              "x-cpp": {
+                "label": "DC",
+                "help": "grade（照等級）或 0～60 的整數。",
+                "widget": "json"
+              }
+            }
+          },
+          "required": [
+            "at",
+            "basic",
+            "dc"
+          ],
+          "x-cpp": {
+            "label": "撐不住",
+            "help": "沉溺到 at 以上的人每層開始過 basic 的檢定，失敗這一層他不能主動拔線。"
+          }
+        }
+      },
+      "required": [
+        "enter",
+        "layer",
+        "battle",
+        "pleasure_mult",
+        "hit_cap",
+        "unplug"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "沉溺",
+        "help": "沉溺區的各項數字（DATA 第 10 節）。",
+        "requiredWhen": {
+          "pressure": [
+            "sink"
+          ]
+        },
+        "onlyWhen": {
+          "pressure": [
+            "sink"
+          ]
+        }
       }
     },
     "unplug_trace": {
@@ -194,8 +442,13 @@
       },
       "x-cpp": {
         "label": "拔線表",
-        "help": "一到十二列，max 由小到大；只有 pressure 是 trace 的區可以寫。",
-        "widget": "json"
+        "help": "一到十二列，max 由小到大。",
+        "widget": "json",
+        "onlyWhen": {
+          "pressure": [
+            "trace"
+          ]
+        }
       }
     },
     "safe": {
@@ -652,11 +905,11 @@
     "temper": {
       "type": "object",
       "additionalProperties": {
-        "type": "object"
+        "$ref": "#/$defs/fx"
       },
       "x-cpp": {
         "label": "勢力的調性",
-        "help": "{ 勢力 id: 詞條的效果 }：效果只收 net_affix 的 fx 那一組鍵。",
+        "help": "{ 勢力 id: 詞條的效果 }：自己去挖那家企業的子網時一律套用；效果只收詞條 fx 的那一組鍵。",
         "widget": "json"
       }
     },
@@ -699,6 +952,166 @@
     "dc",
     "layer"
   ],
+  "$defs": {
+    "fx": {
+      "type": "object",
+      "properties": {
+        "foe_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放敵人",
+            "help": "0～4 的整數。"
+          }
+        },
+        "foe_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放敵人",
+            "help": "0～4 的整數。"
+          }
+        },
+        "patrol_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放巡邏",
+            "help": "0～4 的整數。"
+          }
+        },
+        "archive_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放檔案庫",
+            "help": "0～4 的整數。"
+          }
+        },
+        "archive_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放檔案庫",
+            "help": "0～4 的整數。"
+          }
+        },
+        "trap_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放陷阱",
+            "help": "0～4 的整數。"
+          }
+        },
+        "layer_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多一層",
+            "help": "0～4 的整數。"
+          }
+        },
+        "white_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放白色節點",
+            "help": "0～4 的整數。"
+          }
+        },
+        "gate_dc": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "閘門 DC",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "trace_start": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "起始追蹤度",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "check_mod": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "檢定修正",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "no_patrol": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "沒有巡邏",
+            "widget": "toggle"
+          }
+        },
+        "trap_marked": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "陷阱有標記",
+            "widget": "toggle"
+          }
+        },
+        "all_pink": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "全是粉色",
+            "widget": "toggle"
+          }
+        },
+        "first_ambush": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "第一場被埋伏",
+            "widget": "toggle"
+          }
+        },
+        "hot_spot": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "熱點",
+            "widget": "toggle"
+          }
+        },
+        "oneway": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "單向鏈路比例",
+            "help": "0～1 的數字。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "詞條的效果",
+        "help": "只收封閉的鍵（見各欄位）。"
+      }
+    }
+  },
   "examples": [
     {
       "id": "rg_demo",
@@ -886,12 +1299,107 @@
       ],
       "temper": {
         "hizakura": {
-          "foe_plus": 1
+          "foe_plus": 1,
+          "foe_minus": 1,
+          "patrol_plus": 1,
+          "archive_plus": 1,
+          "archive_minus": 1,
+          "trap_minus": 1,
+          "layer_plus": 1,
+          "white_plus": 1,
+          "gate_dc": 2,
+          "trace_start": 5,
+          "check_mod": -1,
+          "no_patrol": true,
+          "trap_marked": true,
+          "all_pink": true,
+          "first_ambush": true,
+          "hot_spot": true,
+          "oneway": 0.2
         }
       },
       "trap": {
         "alarm": 10,
         "loop_load": 5
+      }
+    },
+    {
+      "id": "rg_sink",
+      "name": "沉溺區",
+      "map_kind": "deep",
+      "size": [
+        13,
+        11
+      ],
+      "carve": [
+        40,
+        52
+      ],
+      "pressure": "sink",
+      "sink": {
+        "enter": 2,
+        "layer": 3,
+        "layer_deep": 4,
+        "deep_from": 3,
+        "step": {
+          "every": 4,
+          "add": 1
+        },
+        "battle": 1,
+        "pleasure_mult": 1.5,
+        "hit_cap": 6,
+        "unplug": {
+          "base": 12,
+          "div": 8,
+          "cap": 25,
+          "fail": 2
+        },
+        "lock": {
+          "at": 80,
+          "basic": "composure",
+          "dc": "grade"
+        }
+      },
+      "dc": [
+        12,
+        15,
+        18,
+        21,
+        24
+      ],
+      "layer": {
+        "foe": [
+          1,
+          2
+        ],
+        "patrol": [
+          0,
+          0
+        ],
+        "archive": [
+          1,
+          2
+        ],
+        "trap": [
+          0,
+          1
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
       }
     }
   ]

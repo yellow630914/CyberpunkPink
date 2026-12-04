@@ -895,3 +895,43 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 假的生圖服務可以用來源的 `options.caps` 逐個來源蓋能力表。
 
 **量測。** `tests/shell/M7-image-core.test.ts` 35 條，約 2.7 秒，大多是載入時間。
+
+## 實作補記：M7-image-fix
+
+**背景。** M7-image-core、M7-image-subjects 回報三件：性別沒有經過成人過濾、預設寫死在程式裡、局的鍵用種子。工單 dev/work/M7-image-fix.md。
+
+**一、性別是成人的事實。**
+- 選項：
+  - A：`SubjectSheet` 留頂層的 `sex`，`sheetView` 在一般路由時拿掉它。
+  - **B（採用）：合併時把回答的 `sex` 換成一條事實 `{ key: 'sex', value, adult: true }`**，排在最前面；`SubjectSheet` 沒有頂層的 `sex`。功能直接寫 key 是 `sex` 的事實也一律標成人。
+- 理由：
+  - 和私處、器官走同一條過濾（`sheetView`），不必在每一個讀的地方（預處理的輸入、分鏡的摘要、退路）各記一次「也要拿掉 sex」。
+  - 標籤對照用同一個 key（`sex`）就能對到五種性別，不必另開一格。
+  - 指紋（`subjectPrint`）本來就算全部的事實，性別變了立繪就會顯示「身體變了」；A 的寫法原本漏了性別。
+- 功能那一側不用改：`ImageSubjectPart.sex` 照舊，由外殼換。
+- 順手補的漏洞：分鏡的候選人物摘要（`subjectLine`）原本用沒篩過的人物資料，一般的紀錄也看得到性別與私處。現在先照紀錄的路由 `sheetView` 再摘要。
+- 後果：一般路由（非成人的立繪與插圖）的預處理看不到性別，只能從 `look.body.face_gender` 與身體欄位推。設計書 PROMPTS 10.8 就是這樣寫的；要不要另給一條「外觀上的性別」（不算成人）留給使用者裁決。
+
+**二、預設從資料讀。**
+- 選項：
+  - A：`engine/data/image/` 做成世界包的一種內容（內容種類）。要在 L2 加種類、寫欄位表、驗證函式；可是這些是提示詞組（PROMPTS 2.6）的一塊，不是世界的內容，玩家也不是用世界包改它。
+  - **B（採用）：`GameOptions.imageDefaults`**。`engine/data/image/index.ts` 組成 `IMAGE_DEFAULTS`、`engine/data/index.ts` 再匯出，介面建 `Game` 時傳進來（和 `CORE_PACK` 一樣由介面拿）。引擎不 import `engine/data`。
+- 清法：
+  - `sanitizeImageDefaults(raw)`：照 `sanitizeImagePrompts` 清，缺的欄位用程式裡的 `DEFAULT_IMAGE_PROMPTS`；**再把年齡段（`tags.age`）與成年的體型（`tags.body`）一律清空**。預設的提示詞組不寫任何年齡類的詞（使用者裁決），資料寫了也不收；要填只能由玩家自己的提示詞組。
+  - `sanitizeImagePrompts(raw, base)` 多一個 `base`：玩家的提示詞組缺的欄位用 base（資料的預設）。**一格是一整格**（`tags.facts` 整格，不逐條合併；`negative` 的一般與成人各一格），和原本「缺的用預設」同一個粒度。
+  - `Game.images.defaults`：預設的副本，給介面的「恢復預設」「和預設比較」。
+- 程式裡的 `DEFAULT_IMAGE_PROMPTS` 留作沒有資料時的退路。微調「小幅變化」的句子從 `minor variation` 改成 `slight variation`（`minor` 也是未成年的意思，硬性規則不留模稜兩可的字）。
+- 用詞檢查放在測試基礎建設（`src/testkit/imageWords.ts` 的 `AGE_WORDS`、`GORE_WORDS`、`wordHits`），只掃**我們自己寫的預設**（程式裡的與 `engine/data/image/`）。引擎照舊沒有送出前的詞表檢查（第二批裁決第 5 條），玩家的提示詞組與預處理的結果不經過它。
+- 和第 20、21 張（提示詞組）的關係：`imageDefaults` 就是預設提示詞組的 image 那一塊。第 20 張定 `cpp-promptset` 的格式時，可以保留這個選項，或把 `engine/data/image/` 併進 `engine/data/prompts/`；任務的規則（`rules`）不在 `engine/data/image/`，照原計畫由第 21 張寫。
+- 格式給 cpp-data 的說明：`engine/data/image/README.md`；驗收：`engine/tests/pending/M7-image-data.test.ts`（已用一份照 README 寫的樣本試過，15 條全綠）。
+
+**三、局的 id。**
+- `GameState.run?: string`。`Game.newGame({ seed, run? })` 時用 `newRunId(rng, run)`（`core/state/run.ts`）產生：
+  - 開局參數給了合格的 run（英數、底線、連字號，1～64 字；鍵裡不能有 `:` 與 `~`）就用它。
+  - 沒給或不合格：從種子推（`deriveRng(rng, 'game.run')` 兩次，`g` 開頭 15 字），**不推進 `state.rng`**。
+- 選項：沒給 run 時要不要混進時鐘。**不混**：狀態要是開局參數的純函式，種子重播與冒煙比的是狀態雜湊；同一組參數得到同一個 id。所以「同一個種子的兩局不共用圖」要靠介面開局時給 run（介面可以用自己的亂數）。介面還沒改：`ui/src/stores/engine.ts` 的 `newGame` 要帶 run（另開單）。
+- 選填、不升存檔版本（照 `packs` 的先例）：`blankState` 不放它；讀檔時寫法不合格的拿掉（`unpackSave`），不擋讀檔。
+- `runOf(state)` 改讀 `state.run`；沒有（舊存檔）或不合格退回 `String(state.rng.seed)`，舊存檔的圖照舊找得到。
+- 動到的地方比工單列的多三處：`core/types/state.ts`（`GameState` 的型別在這裡，不在 `core/state/`）、`shell/save.ts`（讀檔時清這個選填的欄位，和 `packs` 同一個地方），以及 `core/types/image.ts` 的 `ImageSubjectPart.sex` 註解（只改說明）。
+
+**不變式。** 1416～1419（1420 沒用）。

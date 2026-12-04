@@ -13,8 +13,8 @@
 //   - 年齡：Actor.age（核心的欄位）由 creation（主角）與 npcs（NPC）各自帶；小於 18 的由外殼擋（不畫），回答的功能照實回。
 // 跑法：npx vitest run --config vitest.pending.config.ts tests/pending/M7-image-subjects.test.ts
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, Game, ImageSubjectRef, ItemStack } from '../../src'
-import { askSubject } from '../../src'
+import type { ContentPack, Game, ImageSubjectRef, ItemStack, SubjectSheet } from '../../src'
+import { SEX_FACT_KEY, askSubject, sheetView } from '../../src'
 import type { CreationDraft } from '../../src/features/creation'
 import { BODY_FIELDS, BODY_FIELD_IDS, buildCreationReport, creationFeature } from '../../src/features/creation'
 import { characterFeature } from '../../src/features/character'
@@ -58,7 +58,11 @@ describe('M7-image-subjects：主角（creation）', () => {
     expect(sheet.from).toContain('creation')
     expect(sheet.name).toBe('露')
     expect(sheet.age).toBe(22)
-    expect(sheet.sex).toBeTruthy()
+    // 性別是成人的事實（PROMPTS 10.8；M7-image-fix 第 1 項）：成人路由（「身體的私密描寫」開著）有，一般路由沒有
+    const sexOf = (s: SubjectSheet) => s.facts.find((x) => x.key === SEX_FACT_KEY)
+    expect(sexOf(sheetView(sheet, { adult: true, rules: g.state.rules }))).toEqual({ key: SEX_FACT_KEY, value: '女性', adult: true })
+    expect(sexOf(sheetView(sheet, { adult: false, rules: g.state.rules }))).toBeUndefined()
+    expect(sheet).not.toHaveProperty('sex')
     for (const f of BODY_FIELD_IDS) expect(sheet.facts).toContainEqual(expect.objectContaining({ key: `look.body.${f}`, value: FULL[f] }))
     // 一般的身體欄位不是成人的事實
     expect(sheet.facts.filter((x) => x.key.startsWith('look.body.')).every((x) => x.adult !== true)).toBe(true)
@@ -148,7 +152,8 @@ describe('M7-image-subjects：補的邊界（只讀、不越界、不寫年齡�
     expect(sheet.age).toBe(40)
     for (const f of Object.keys(NPC_BODY_FIELDS)) expect(sheet.facts).toContainEqual(expect.objectContaining({ key: `look.body.${f}`, value: body[f] }))
     expect(sheet.facts).toContainEqual(expect.objectContaining({ key: 'look.figure', value: '勻稱' }))
-    expect(sheet.facts.every((x) => x.adult !== true)).toBe(true)
+    // npcs 自己不標成人；性別由外殼合併成一條成人的事實（M7-image-fix 第 1 項），不算在內
+    expect(sheet.facts.filter((x) => x.key !== SEX_FACT_KEY).every((x) => x.adult !== true)).toBe(true)
   })
 
   it('kind 不對、查不到的人不回答；主角不被 npcs 回答、NPC 不被 creation 回答', () => {

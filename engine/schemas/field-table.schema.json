@@ -8,7 +8,7 @@
     "x-cpp": { "$ref": "#/$defs/kindMeta" },
     "examples": {
       "type": "array", "minItems": 2, "items": { "type": "object" },
-      "description": "至少兩筆。第一筆是最小的（只寫必填的欄位），第二筆是完整的（每一個欄位都至少寫一次）",
+      "description": "至少兩筆。第一筆是最小的（只寫必填的欄位，加上條件成立的條件必填）；第二筆起是完整的，每一筆都合格，合起來每一個欄位都至少寫一次（互斥的欄位分幾筆寫）",
       "x-cpp": { "label": "範例" }
     },
     "type": { "const": "object", "description": "一筆內容一定是物件" },
@@ -22,7 +22,7 @@
   "additionalProperties": false,
   "$defs": {
     "typeName": {
-      "enum": ["string", "number", "integer", "boolean", "object", "array"],
+      "enum": ["string", "number", "integer", "boolean", "object", "array", "null"],
       "x-cpp": { "label": "一個型別" }
     },
     "names": {
@@ -35,7 +35,7 @@
         { "$ref": "#/$defs/node", "x-cpp": { "label": "一格欄位" } }
       ]
     },
-    "primitive": { "type": ["string", "number", "boolean"] },
+    "primitive": { "type": ["string", "number", "boolean", "null"] },
     "count": { "type": "integer", "minimum": 0 },
     "node": {
       "type": "object",
@@ -109,9 +109,28 @@
         "readonly": { "type": "boolean" },
         "lenient": { "type": "string", "minLength": 1, "description": "validate 沒有擋的原因" },
         "dialect": { "enum": ["event", "battle", "story", "condition"] },
-        "order": { "type": "number" }
+        "order": { "type": "number" },
+        "requiredWhen": { "$ref": "#/$defs/when", "description": "條件必填：同一個物件裡別的欄位符合條件時，這一欄要寫" },
+        "onlyWhen": { "$ref": "#/$defs/when", "description": "只在條件成立時寫：條件不成立時寫了算錯，表單把它藏起來" }
       },
       "additionalProperties": false
+    },
+    "when": {
+      "oneOf": [
+        { "$ref": "#/$defs/cond", "x-cpp": { "label": "一個條件" } },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/cond" }, "x-cpp": { "label": "條件的陣列（其中一個成立就算）" } }
+      ]
+    },
+    "cond": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/condTest" },
+      "description": "鍵是同一個物件裡別的欄位，每一項都成立才算"
+    },
+    "condTest": {
+      "oneOf": [
+        { "enum": ["absent", "present"], "x-cpp": { "label": "absent（沒寫）或 present（有寫）" } },
+        { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/primitive" }, "x-cpp": { "label": "值的陣列（寫了其中一個）" } }
+      ]
     }
   }
 }

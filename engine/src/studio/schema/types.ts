@@ -8,7 +8,8 @@ export const SCHEMA_KEYWORDS = [
   'properties', 'required', 'additionalProperties', 'oneOf', '$ref', '$defs', 'description', 'default', 'examples',
 ] as const
 
-export const JSON_TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as const
+/** 型別。null 是「這一格寫了 null」（和沒寫不同；例：住處的 buy 寫 null 是不賣）；常和別的型別寫成陣列：`["integer", "null"]`。 */
+export const JSON_TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array', 'null'] as const
 export type JsonType = (typeof JSON_TYPES)[number]
 
 /** 編輯器的大類：前十個是 UI 15.2.2 的十類；rules 是規則表；system 是不給玩家看的。 */
@@ -48,6 +49,17 @@ export const DIALECTS: Readonly<Record<'cpp:effects' | 'cpp:requires', readonly 
 export const ALL_DIALECTS = ['event', 'battle', 'story', 'condition'] as const
 export type Dialect = (typeof ALL_DIALECTS)[number]
 
+/**
+ * 一個條件裡的一項（M7-schema-fix）：同一個物件裡另一個欄位的值。
+ * - 值的陣列：那一格有寫，而且是其中一個（`["sink"]`；可以放 null，表示寫了 null）。
+ * - `"absent"`：那一格沒寫；`"present"`：那一格有寫（任何值，含 null）。
+ */
+export type CondTest = Primitive[] | 'absent' | 'present'
+/** 一個條件：鍵是同一個物件裡別的欄位（要在同一格的 properties 裡），每一項都成立才算（且）。 */
+export type FieldCond = Record<string, CondTest>
+/** requiredWhen、onlyWhen 的寫法：一個條件，或條件的陣列（其中一個成立就算：或）。 */
+export type FieldWhen = FieldCond | FieldCond[]
+
 /** 欄位的 x-cpp。 */
 export interface FieldMeta {
   /** 表單上的名字 */
@@ -61,12 +73,22 @@ export interface FieldMeta {
   labels?: Record<string, string>
   /** 唯讀（Q3 的 (a)：規則表裡的數字欄） */
   readonly?: boolean
-  /** validate 其實沒有擋、但編輯器要提醒的欄位：寫原因。一致性測試的 (d)、(e) 略過它與它底下的每一格 */
+  /** validate 其實沒有擋、但編輯器要提醒的欄位：寫原因。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 */
   lenient?: string
   /** cpp:effects、cpp:requires 的寫法 */
   dialect?: Dialect
   /** 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） */
   order?: number
+  /**
+   * 條件必填（M7-schema-fix）：同一個物件裡別的欄位符合條件時，這一欄要寫（例：`{ "kind": ["part"] }`、`{ "modes": "absent", "wage_formula": "absent" }`）。
+   * 條件不成立時照選填。只寫在物件的欄位上（properties 底下那一格），這一欄不能同時列在 required。
+   */
+  requiredWhen?: FieldWhen
+  /**
+   * 只在條件成立時寫（M7-schema-fix）：條件不成立時寫了算錯，表單把它藏起來（例：`{ "pressure": ["sink"] }`）。
+   * 只寫在物件的欄位上。一欄「只在 X 時寫、那時必填」就 requiredWhen 與 onlyWhen 都寫同一個條件。
+   */
+  onlyWhen?: FieldWhen
 }
 
 /** 種類的 x-cpp（最外層）。 */
@@ -85,7 +107,8 @@ export interface KindMeta {
   order: number
 }
 
-export type Primitive = string | number | boolean
+/** enum、const 的值（null 是 M7-schema-fix 加的：可以寫 null 的欄位用 enum 列出時要列 null）。 */
+export type Primitive = string | number | boolean | null
 
 /** 欄位表的一格（JSON Schema 的子集）。 */
 export interface FieldNode {
@@ -115,7 +138,10 @@ export interface FieldNode {
 export interface FieldTable {
   kind: string
   'x-cpp': KindMeta
-  /** 至少兩筆：第一筆是最小的（只寫必填的），第二筆是完整的（每一個欄位都至少寫一次） */
+  /**
+   * 至少兩筆：第一筆是最小的（只寫必填的，加上條件成立的條件必填）；第二筆起是完整的，每一筆都要合格，**合起來**每一個欄位都至少寫一次
+   * （M7-schema-fix：互斥的欄位一筆寫不下，分幾筆寫）。
+   */
   examples: Array<Record<string, unknown>>
   type: 'object'
   description?: string

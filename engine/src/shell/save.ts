@@ -10,6 +10,7 @@ import type { GameState, PackRef } from '../core/types'
 import { STATE_VERSION } from '../core/types'
 import { genMapProblems } from '../core/grid/model'
 import { blankState } from '../core/state/blank'
+import { isRunId } from '../core/state/run'
 import { battleProblems, mapPlaceProblems, underageAt, validateActor } from '../core/state/coreChanges'
 import { sanitizeRules } from '../core/state/saveRules'
 import { clone } from '../core/util/clone'
@@ -236,6 +237,8 @@ export function unpackSave(raw: string, opts: UnpackOpts = {}): Unpacked {
     if (packs.length > 0) state.packs = packs
     else delete state.packs
   }
+  // 這一局的 id（選填，不升版；M7-image-fix）：寫法不合格就拿掉，讀的人退回 String(rng.seed)，不擋讀檔
+  if (state.run !== undefined && !isRunId(state.run)) delete state.run
 
   const problems = validateState(state)
   if (problems.length) return { ok: false, error: `存檔壞了（${problems.slice(0, 3).join('；')}）。` }
