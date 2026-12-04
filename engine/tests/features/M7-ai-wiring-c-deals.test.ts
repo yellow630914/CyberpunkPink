@@ -33,7 +33,7 @@ describe('狀態：state.ext.trade.deals', () => {
     const t = tradeOf(game.state)
     expect(Object.keys(t.deals).sort()).toEqual(['a', 'b'])
     expect(t.deals.a!.rows).toEqual([{ item: 'x', off: 5, title: 't', line: 'l', sold: false }])
-    const ch = tradeChange(game.state, t, 5) as { value: Rec | null }
+    const ch = tradeChange(game.state, t, 5) as unknown as { value: Rec | null }
     expect(Object.keys(ch.value!.deals)).toEqual(['a'])
     expect(tradeChange(game.state, { ...t, deals: { b: t.deals.b! } }, 5)).toMatchObject({ value: null })
   })
