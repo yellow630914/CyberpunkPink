@@ -1,0 +1,12 @@
+[
+  {
+    "id": "default",
+    "name": "區域狀態規則",
+    "counts": [
+      2,
+      5,
+      3
+    ],
+    "ai_max_hours": 72
+  }
+]

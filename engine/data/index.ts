@@ -94,6 +94,8 @@ import evergleamRules from './rules/evergleam_rules.json'
 import evergleamZones from './rules/evergleam_zones.json'
 import markRules from './rules/mark_rules.json'
 import areaRules from './rules/area_rules.json'
+import districtStates from './rules/district_states.json'
+import districtStateRules from './rules/district_state_rules.json'
 import maps from './world/maps.json'
 import factions from './world/factions.json'
 import npcs from './world/npcs.json'
@@ -143,6 +145,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
   mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, wreck_rule: wreckRules,
   reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
+  // M7 區域狀態（dev/work/M7-district-data.md）
+  district_state: districtStates, district_state_rule: districtStateRules,
 }
 
 /**
@@ -503,3 +507,26 @@ export const SOURCES_M6_FIX: Record<string, string> = {
 }
 export { IMAGE_DEFAULTS } from './image'
 export { PROMPT_DEFAULTS, PROMPT_HISTORY } from './prompts'
+
+/**
+ * M7 區域狀態（dev/work/M7-district-data.md；DOWNTIME 第 6 節；dev/adr/0025）。數字照 DOWNTIME 6.2 節，規格只寫「+」「−」的由 ADR 0025 定，全部標暫定。
+ */
+export const SOURCES_M7_DISTRICT: Record<string, string> = {
+  'district_state/blockade': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/checkpoint': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/martial_law': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/gang_war': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/protest': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表；vars.faction 為 factions.json 中 class 為 corp 的 12 家（照 id 排序）',
+  'district_state/blackout': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/flood': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/sandstorm': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/festival': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/shipment': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/shortage': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表；vars.category 為 trade_rules.json 的 13 個類別',
+  'district_state/clearance': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表；vars.category 同斷貨',
+  'district_state/worm_tide': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/throttle': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/sink_sweep': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  'district_state/raid': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
+  district_state_rule: '暫定：DOWNTIME 6.1 節；ADR 0025 第十節（counts [2,5,3]、ai_max_hours 72）；M7-district-data',
+}
