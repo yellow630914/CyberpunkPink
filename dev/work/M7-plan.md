@@ -756,7 +756,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - M7-district-move 完成（world.pay／world.force、exits[].closed 給 M7-district-ui 接）。
 - 設計書待同步（M7-district-aftermath 回報）：COMMISSIONS 第 8 節或 DOWNTIME 6.1 補 `commission_rule.aftermath` 欄位與暫定預設（街頭勢力＋現實 → 火拼）。
 
-## 9. 等使用者（2026-12-04 使用者休息前列的；回來先看這裡）
+## 9. 等使用者（2026-12-04；九題使用者已回「全照建議」，改程式的三項在 M7-user-1204-fixes）
 
 照暫定先做、不擋進度；使用者回「全照建議」或寫題號改。
 1. 區域狀態每週隨機的開始日錯開 0～6 天。建議：照暫定。
