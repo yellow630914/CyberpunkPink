@@ -153,7 +153,7 @@ describe('2 社群對話框：打碼與後果', () => {
     expect(all(h, 'data-take-line')).toEqual(pv.take.lines.map((l: Rec) => l.text))
     expect(all(h, 'data-take-source').join('')).toContain('照素材種類')
     expect(pv.take.buzz).not.toBeNull()
-    expect(all(h, 'data-buzz-preview')).toEqual([pv.take.buzz.line])
+    expect(all(h, 'data-buzz-preview')).toEqual([pv.take.buzz!.line])
     expect(tagOf(h, 'data-blur')).toContain('aria-pressed="false"')
     expect(text(h)).toContain('打碼')
   })

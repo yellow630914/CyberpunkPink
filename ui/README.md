@@ -109,6 +109,10 @@ npm run preview   # 在本機看建置結果
 - **手機**：窄螢幕（720px 以下）三欄改成「清單／編輯／檢查」三個頁簽。
 - 測試：`tests/editor/M7-ui-editor.test.ts`（用真的基本世界與欄位表；畫面用伺服器端渲染看 HTML）。舊的假欄位表 `lib/schemas.ts`、`lib/worldCheck.ts`、`data/editor.ts`、`components/SchemaForm.vue` 已刪。
 
+## 發文的後果與閒話（M7-post-ui，2026-12-04）
+
+`dialogs/SocialDialog.vue`、`RelationsDialog.vue` 只編排；`stores/engine.ts` 的 `social.preview／post` 收 `{ blur, take }`、`social.take(ref, blur)` 問判讀 `post_take`（打碼、AI 或這個判讀關著、沒有被提到的人與勢力、AI 沒成都是 null，不發別的請求）、`buzz.view(q)` 轉接核心的 `buzzView`。社群對話框：打碼開關、預覽的「後果」（每一列、數字的來源、原諒、閒話那一句）、判讀中先顯示固定表並擋發文（序號防舊回答蓋新的）、抬頭「城裡在傳你的事」；人物卡與敵對值那一列「最近在傳」；設定的 AI 開關多 `post_take`。玩家只選打碼，不選語氣。測試：`tests/social/M7-post-ui.test.ts`。
+
 ## 還沒做（第五版）
 
 - 戰鬥其餘的主動技能、機甲的部位與開艙、載具叫來當掩體、其他三種無人機；輿論戰其餘的對手與城市事件、公信力。
