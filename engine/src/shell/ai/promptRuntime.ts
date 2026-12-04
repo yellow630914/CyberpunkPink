@@ -57,7 +57,7 @@ export interface RecentInput {
 export interface PromptVarRow {
   id: string
   name: string
-  /** core（登錄表的 owner）或 compose（組裝給的） */
+  /** 登錄表的 owner（shell、功能 id）、compose（組裝給的）或 task:<任務>（任務自己給的） */
   owner: string
   value: string
   example?: string
@@ -137,8 +137,11 @@ export class GamePrompts implements ComposeEnv {
     return this.history.find((d) => d.version === v) ?? null
   }
 
-  /** 變數字典：登錄表的（現在的值照目前的狀態）與組裝給的（city、currency、language 照提示詞組與預設；hard_rules、limits、style 每一份請求不同，值是空的）。 */
-  vars(): PromptVarRow[] {
+  /**
+   * 變數字典：登錄表的（現在的值照目前的狀態）、組裝給的（city、currency、language 照提示詞組與預設；hard_rules、limits、style 每一份請求不同，值是空的）、
+   * 任務自己給的（TaskPromptSpec.vars；owner 是 task:<任務>，值是空的）。給 task 時任務自己的只列那一個任務的。
+   */
+  vars(task?: string): PromptVarRow[] {
     const values = this.k.prompts.vars.values(this.state)
     const rows: PromptVarRow[] = this.k.prompts.vars.list().map((d) => ({
       id: d.id, name: d.name, owner: d.owner, value: values[d.id] ?? '', ...(d.example ? { example: d.example } : {}), ...(d.volatile ? { volatile: true } : {}),
@@ -148,6 +151,13 @@ export class GamePrompts implements ComposeEnv {
       language: this.set?.vars.language ?? this.defaults.vars.language ?? '',
     }
     for (const v of COMPOSE_VARS) if (!rows.some((r) => r.id === v.id)) rows.push({ id: v.id, name: v.name, owner: 'compose', value: fixed[v.id] ?? '', ...(v.example ? { example: v.example } : {}) })
+    // 任務自己給的（每一次不同，值是空的；給 task 只列那個任務的）
+    for (const id of this.env.tasks.ids()) {
+      if (task && id !== task) continue
+      for (const [v, name] of Object.entries(this.env.tasks.get(id)?.prompt?.vars ?? {})) {
+        if (!rows.some((r) => r.id === v)) rows.push({ id: v, name, owner: `task:${id}`, value: '', volatile: true })
+      }
+    }
     return rows
   }
 

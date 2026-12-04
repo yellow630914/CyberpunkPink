@@ -477,6 +477,8 @@ describe('不變式 1450：預覽、試跑與變數', () => {
     const rows = game.prompts.vars()
     expect(rows.find((r) => r.id === 'city')).toMatchObject({ owner: 'compose', value: '測試城' })
     expect(rows.find((r) => r.id === 'player')!.value).toBe(game.state.actors[game.state.pc!]!.name)
+    expect(rows.find((r) => r.id === 'sink_kinds')).toMatchObject({ owner: 'task:sink', value: '' })
+    expect(game.prompts.vars('judge').some((r) => r.id === 'sink_kinds')).toBe(false)
     expect(PROMPT_VAR_PATTERN.test('sink_stage')).toBe(true)
     expect(varsIn('{{a}}{{b}}{{a}}{{user::x}}')).toEqual(['a', 'b'])
     expect(unknownVars('{{city}}{{nope}}', rows.map((r) => r.id))).toEqual(['nope'])

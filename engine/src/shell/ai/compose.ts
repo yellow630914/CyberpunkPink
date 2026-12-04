@@ -69,8 +69,10 @@ export interface TaskPromptSpec {
   h5?: 'text' | 'image'
   /** 這個任務自己的硬規則退路文字（例：生圖的 H16）；排在預設資料的共用文字之前 */
   hardText?: Partial<Record<HardId, string>>
-  /** 文風的分類：narrate（成人路由時換成 adult）、judge、media（只對 MEDIA_TARGETS） */
+  /** 文風的分類：narrate（成人路由另外帶套用到 adult 的，放第 6 項）、judge、media（只對 MEDIA_TARGETS） */
   styles?: readonly string[]
+  /** 這個任務自己給的變數（TaskPrompt.vars 的名字 → 說明；列進變數字典，AI 工坊的檢查認得） */
+  vars?: Readonly<Record<string, string>>
   /** 帶不帶城市常駐條目（預設帶） */
   city?: boolean
   /** 問不問世界書（預設問） */

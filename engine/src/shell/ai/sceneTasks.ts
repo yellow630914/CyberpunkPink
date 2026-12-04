@@ -23,7 +23,6 @@ import type { CallNames } from './people'
 import type { TaskCheck, TaskDef, TaskPrompt, TaskRegistry } from './tasks'
 import type { TaskPromptSpec } from './compose'
 import { ruleSections } from './compose'
-import type { HardId } from './promptset'
 import { HARD_ALL, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 
 const json = (v: unknown): string => JSON.stringify(v, null, 1)
@@ -44,7 +43,7 @@ export const WORLD_RULES_DEFAULT: readonly string[] = [`H5 ${HARD_H5_TEXT}`, `H1
 export const worldRulesText = (): string => `世界的固定規則（預設）：\n${WORLD_RULES_DEFAULT.join('\n')}`
 
 /** 成人場景的任務共用的：硬規則（H12 不替主角決定；H16、H17）、成人路由帶的共用區塊。 */
-const sceneSpec = (o: { sections: TaskPromptSpec['sections']; output: string; hard: readonly HardId[] }): TaskPromptSpec => ({ ...o, adult: ['adult_scene'] })
+const sceneSpec = (o: Pick<TaskPromptSpec, 'sections' | 'output' | 'hard' | 'vars'>): TaskPromptSpec => ({ ...o, adult: ['adult_scene'] })
 
 // ======================================================================
 // scene_gate：進不進場景
@@ -500,6 +499,7 @@ function sinkTask(): TaskDef<SinkInput, SinkOutput | null> {
         framework: '變化在 {{sink_range}} 之間，給一句理由。看的是這段關係與這一場的經過，不看契合的高低。',
       }),
       hard: hardList(HARD_ALL, HARD_RESULTS, HARD_WRITES), output: '用 submit_sink 的格式交出。',
+      vars: { sink_kinds: '這一場可以選的沉溺種類（一行一種）', sink_range: '這一場沉溺變化的範圍（例：−2～+2）' },
     }),
     schema: { name: 'submit_sink', schema: { type: 'object', required: ['kind', 'amount', 'reason'], properties: { kind: { type: 'string' }, amount: { type: 'number' }, reason: { type: 'string' } } } },
     build: (input) => ({

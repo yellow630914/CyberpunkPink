@@ -115,6 +115,8 @@ export interface GameSetup extends StateOverrides {
   idleTimeoutMs?: number
   /** 提示詞的預設（GameOptions.promptDefaults；M7-core-prompts）。沒給就是程式裡的退路文字 */
   promptDefaults?: unknown
+  /** 舊版的提示詞預設（GameOptions.promptHistory；三方比較） */
+  promptHistory?: unknown
   /** 玩家的提示詞組（GameOptions.promptset） */
   promptset?: unknown
 }
@@ -137,7 +139,8 @@ export function makeGame(o: GameSetup = {}): TestGame {
     features: o.features, content: o.content, ...(o.packs ? { packs: o.packs } : {}), strict: true,
     ai: o.ai ?? { ai: provider ? 1 : 0 }, fakeProvider: provider,
     now: () => (tick += 10), idleTimeoutMs: o.idleTimeoutMs ?? 200,
-    ...(o.promptDefaults !== undefined ? { promptDefaults: o.promptDefaults } : {}), ...(o.promptset !== undefined ? { promptset: o.promptset } : {}),
+    ...(o.promptDefaults !== undefined ? { promptDefaults: o.promptDefaults } : {}), ...(o.promptHistory !== undefined ? { promptHistory: o.promptHistory } : {}),
+    ...(o.promptset !== undefined ? { promptset: o.promptset } : {}),
   })
   game.newGame({ seed: o.seed ?? TEST_SEED, rules: o.patch?.rules })
   // 工廠的狀態直接放進去（測試的起點不是一個「行動」）；之後的每一個變化都經過提交報告
