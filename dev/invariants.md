@@ -2139,7 +2139,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1576 | **欄位表只有一份**：`look.body` 十四欄、有級數與形狀類、欄位名、部位、私處兩組（`ORGANS`）、器官（`ORGAN_IDS`，陰莖在前）、細節、每種性別的預設器官（`DEFAULT_ORGANS`）、性別名都在 `core/types/body.ts`；creation 與 npcs 的同名常數和它逐值相等（第 41 張之後是同一個物件） | CHARACTER 1.2；ADR 0024 D12 | `tests/core/M7-ts-core.test.ts`「欄位表：核心、creation、npcs 三份一致」；第 41 張之後 `tests/pending/M7-ts-body.test.ts`「欄位表改從核心匯入」 |
+| 1576 | **欄位表只有一份**：`look.body` 十四欄、有級數與形狀類、欄位名、部位、私處兩組（`ORGANS`）、器官（`ORGAN_IDS`，陰莖在前）、細節、每種性別的預設器官（`DEFAULT_ORGANS`）、性別名都在 `core/types/body.ts`；creation 與 npcs 的同名常數和它逐值相等（第 41 張之後是同一個物件） | CHARACTER 1.2；ADR 0024 D12 | `tests/core/M7-ts-core.test.ts`「欄位表：核心、creation、npcs 三份一致」；第 41 張之後 `tests/features/M7-ts-body.test.ts`「欄位表改從核心匯入」 |
 | 1577 | **沒寫值的預設**：`bodyDefault(欄位, 性別)` 先看 `GENDER_BODY_DEFAULTS`（男：胸「平」、臉「偏陽剛」；男娘：胸「平」），其餘有級數的取中間偏小那一級、形狀類 null；`bodyValue` 是存的（在清單上）否則預設；每種性別的預設查表都回到自己（暫定） | CHARACTER 1.2「預設」、1.3 | `tests/core/M7-ts-core.test.ts`「預設與現在的值」 |
 | 1578 | **級數**：`bodySteps` 有級數的是差幾級（絕對值）、形狀類不同是 1；`bodyToward` 往目標走一級（往上往下都行）、形狀類直接到；from 是 null 時有級數的從預設起算；純函式 | CHARACTER 1.2「逐級改」 | `tests/core/M7-ts-core.test.ts`「級數」 |
 | 1579 | **器官**：`organsOf(性別, look.private)` 照明寫而且合格的 `organs`（非空、不重複、都是 `penis`／`vulva`，排成陰莖在前），否則照 `DEFAULT_ORGANS[性別]`，不認得的性別當女性；`organKey` 是 `penis`、`vulva`、`both` | DATA 第 8 節；CHARACTER 1.3 | `tests/core/M7-ts-core.test.ts`「器官」 |
