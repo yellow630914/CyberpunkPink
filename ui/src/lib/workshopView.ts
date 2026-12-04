@@ -20,8 +20,8 @@ export const treeGroups = (ctx: Pick<PromptsCtx, 'targets'>): TreeGroup[] => pro
 export const treeKeys = (ctx: Pick<PromptsCtx, 'targets'>): string[] => treeGroups(ctx).flatMap((g) => g.keys)
 
 // ---- 共用的提示詞頁的分頁 ----
-export type SharedSub = 'hard' | 'style' | 'blocks' | 'custom' | 'regex'
-export const SHARED_SUBS: Array<[SharedSub, string]> = [['hard', '硬規則'], ['style', '文風'], ['blocks', '共用區塊'], ['custom', '自訂條目'], ['regex', '正則與輸出清理']]
+export type SharedSub = 'hard' | 'style' | 'blocks' | 'custom' | 'regex' | 'st'
+export const SHARED_SUBS: Array<[SharedSub, string]> = [['hard', '硬規則'], ['style', '文風'], ['blocks', '共用區塊'], ['custom', '自訂條目'], ['regex', '正則與輸出清理'], ['st', '酒館預設']]
 
 export type Cat = 'task' | 'chains' | 'shared' | 'lore' | 'image' | 'route' | 'usage' | 'log'
 export const CAT_NAMES: Array<[Cat, string]> = [['task', '任務'], ['chains', '任務鏈'], ['shared', '共用的提示詞'], ['lore', '世界書'], ['image', '生圖'], ['route', '模型與路由'], ['usage', '用量'], ['log', '紀錄與回報']]
@@ -44,6 +44,7 @@ export function jumpOf(p: Pick<PromptProblem, 'task' | 'section' | 'path'>, set:
     const id = set?.regex[i]?.id
     return { cat: 'shared', sub: 'regex', ...(id ? { focus: `regex-${id}` } : {}) }
   }
+  if (path.startsWith('imported')) return { cat: 'shared', sub: 'st' }
   if (path.startsWith('clean')) return { cat: 'shared', sub: 'regex', focus: 'clean-list' }
   if (path.startsWith('custom[') && !p.task) {
     const i = Number(/\[(\d+)\]/.exec(path)?.[1])

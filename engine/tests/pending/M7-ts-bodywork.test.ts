@@ -1,7 +1,8 @@
 // pending：M7-ts-bodywork（dev/work/M7-ts-bodywork.md；M7-plan 第 42 張；cpp-feature）的驗收。現在是紅的：還沒有 features/bodywork。
 // 前置：第 40 張（核心的表與掛點，已完成）、第 41 張（creation 替主角回答 body.of、body.patch；cyberware 回答 body.block）。
-// 規格：CHARACTER 1.3（身體療程與生殖器手術）；DATA 第 8 節（ext.bodywork、bodywork_rule、設施種類的 bodywork）；DECISIONS「M7 第四批裁決」（Q30～Q38：
-//   中途可停不退錢、一次付清、療程期間每日事件）與「性別照身體查表」；dev/adr/0024 D12；dev/adr/0016 G3（人在活動裡先記著）。
+// 規格：CHARACTER 1.4（身體療程與生殖器手術）、1.3（性別查表）；DATA 第 8 節（ext.bodywork、bodywork_rule、設施種類的 bodywork）；DECISIONS「M7 第四批裁決」（Q30～Q38：
+//   中途可停不退錢、一次付清、療程期間每日事件）與「性別照身體查表」；dev/adr/0024 D12；dev/adr/0016 G3（人在活動裡先記著）；
+//   不變式 1588～1590（搬到 tests/features 時改 dev/invariants.md 的「哪裡驗」）。
 // 內容一律用測試自帶的：規則表 bodywork_rule 由測試的內容包帶（不依賴第 43 張的資料）；設施用 bodyWorld 的療養院（大廳 F3）加 bodywork 欄位；
 // 勢力用測試世界的 f_tw_honey（蜜糖會）代替蜜腺；「性別流動」的篩選標籤用 'fluid' 代替（真的 id 由第 43 張定）。
 // 人在活動裡（G3）用一個替身活動 test_busy（旗標 busy_run 在的時候進行中，只放行 test. 開頭的提交），和 bills 的測試同一個做法。

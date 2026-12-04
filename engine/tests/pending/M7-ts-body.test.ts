@@ -1,7 +1,7 @@
 // pending：M7-ts-body（dev/work/M7-ts-body.md；M7-plan 第 41 張；cpp-feature）的驗收。現在是紅的：creation 還沒回答身體的掛點，表還沒改用核心的。
 // 介面已經由 M7-ts-core 做好：core/types/body.ts（欄位表、器官、GENDER_BODY_DEFAULTS）、core/rules/body.ts（純函式、性別查表、bodyOf、planBody、bodyPatch）、
 // 核心掛點 body.of、body.patch、body.block（core/state/hooks.ts）、核心變更 actor.gender。這一張只讓功能回答、改用核心的表，不改核心。
-// 規格：CHARACTER 1.2、1.3；DATA 第 8 節（look.private.organs）；DECISIONS「M7 第四批裁決」「性別照身體查表」「M7 延後項目的處置」第 11 條；dev/adr/0024 D12。
+// 規格：CHARACTER 1.2、1.3；DATA 第 8 節（look.private.organs）；DECISIONS「M7 第四批裁決」「性別照身體查表」「M7 延後項目的處置」第 11 條；dev/adr/0024 D12；不變式 1585～1587（搬到 tests/features 時改 dev/invariants.md 的「哪裡驗」）。
 //
 // 分兩段（工單建議可以拆成 41a、41b 派，見工單）：
 //   A（41a）creation 替主角回答 body.of、body.patch；look.private.organs；私處的組字、成人分頁、生圖的人物資料照器官；cyberware 回答 body.block；

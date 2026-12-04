@@ -15,6 +15,8 @@ export default defineConfig({
   // 開發伺服器固定 5317（使用者 2026-12-04：預設的 5173 跟 Elondia 撞）；strictPort：被佔用就直接報錯，不默默換埠。
   server: { port: 5317, strictPort: true, fs: { allow: ['..'] } },
   preview: { port: 5318, strictPort: true },
+  // 酒館預設的匯入在 module Worker 裡跑（M7-ui-st）；Worker 用 ES 格式，才能和主程式共用引擎的模組
+  worker: { format: 'es' },
   build: { outDir: 'dist', chunkSizeWarningLimit: 800 },
   test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], exclude: ['**/node_modules/**', 'tests/pending/**'] },
 })

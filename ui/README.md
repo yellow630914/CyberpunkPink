@@ -271,3 +271,8 @@ npm run preview   # 在本機看建置結果
 - **感官擂台**（`dialogs/ArenaDialog.vue`，對話框名 `arena`）：設施種類帶 `arena` 的格子（示意：倉庫區的「黑拳的報名處」，`fac_arena`）上，主畫面「這裡」多一項；對話框顯示戰績、你的感載上限、擂台發的武器、報名費、一場最多押，場次的級別、押多少，每個對手的賠率與贏了拿多少，「報名開打」走 `enterDraft`（開一場現實戰場的一對一，App 換到戰鬥畫面）。能不能報名與原因是引擎的 `arenaOptions`、`arenaView`；對手名單是示意資料（`data/demo/arena.ts`，引擎沒有「今天的對手」）。
 - **追加**：編輯器的空白值用 `blankField`（`components/editor/blank.ts` 刪了）；`NpcLifeReach` 用 `lifeRowReach`；`lib/counterView.ts` 讀 `UsageIndex.undeclaredCounters`；開新局的世界包載入報告用 `previewWorld`；開新局把選的包交給 `newGame({ packs, setup })`（建角的檢查在新的世界上做，失敗進行中的局完全不動；換世界後重新套成人場景的模式）。`CHAIN_NAMES` 引擎沒有名字表，維持介面的對照表。
 - 測試：`tests/deferred/M7-deferred-entry.test.ts`。
+
+## 酒館預設的匯入（M7-ui-st，2026-12-04）
+
+AI 工坊「共用的提示詞」多一個分頁「酒館預設」（`components/workshop/StPanel.vue`）。只編排：匯入在 module Worker 裡跑（`lib/stImport.ts` 的 `runStImport`、`lib/stImport.worker.ts` 呼叫引擎的 `importSt`；`vite.config.ts` 的 `worker.format: 'es'`），逾時 `ST_IMPORT_TIMEOUT_MS = 10_000`（暫定，等使用者）；`stores/workshop.ts` 的 `stImportFile／stApply／stEntry／stOn／stCancel／stDismiss` 轉接引擎的 `applyStImport`、`setStEntry`、`setStImported`（radio 不在介面判）；`lib/stView.ts` 只整理列與分組。`PreviewPane.vue` 讀 `composed.st` 標「照不收預填排」與送了哪些條目。匯入的東西原樣顯示、不做內容檢查；條目文字、替換字串一律文字插值（整個 `ui/src` 沒有 `v-html`）。測試：`tests/st/M7-ui-st.test.ts`。
+- 留下的事：條目文字不能編輯；沒有「拿掉整份匯入」的按鈕；前段快取提醒的條目標記是介面用引擎的 `scanStMacros`、`ST_VOLATILE_MACROS` 重算的（建議引擎給 `stVolatileEntries`）。

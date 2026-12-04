@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { AttemptLog, PromptCompare, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
-import { USAGE_KEEP_DAYS, blankPromptset, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
+import type { AttemptLog, PromptCompare, StImportResult, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
+import { ST_LIMITS, USAGE_KEEP_DAYS, applyStImport, blankPromptset, readImported, setStEntry, setStImported, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
 import { useEngine } from './engine'
 import { useSettings } from './settings'
 import type { PromptsetStorage, StoredPromptset } from '../lib/promptStore'
@@ -14,6 +14,8 @@ import type { UsageStorage } from '../lib/usageStore'
 import { defaultUsage } from '../lib/usageStore'
 import { baseEntry, loreRows, withLoreEdit, withLoreName, withNewLore, withoutAddedLore, withoutLoreOverride } from '../lib/loreEdit'
 import type { LoreEdit } from '../lib/loreEdit'
+import { ST_IMPORT_TIMEOUT_MS, makeStWorker, runStImport } from '../lib/stImport'
+import type { StWorkerLike } from '../lib/stImport'
 import { configOf } from '../ai/providers'
 import { samplesOf } from '../data/prompts/samples'
 
@@ -24,6 +26,13 @@ import { samplesOf } from '../data/prompts/samples'
  */
 export type Top = 'shop' | 'compare' | 'sets'
 export type Side = 'preview' | 'vars' | 'check'
+
+/** 酒館預設匯入的狀態（M7-ui-st）：還沒開始、執行中、做完（有報告，result.ok 是 false 時只有報告）、失敗（逾時、Worker 出錯、沒有 Worker）。 */
+export type StRunState =
+  | { phase: 'idle' }
+  | { phase: 'running'; file: string }
+  | { phase: 'done'; file: string; result: StImportResult }
+  | { phase: 'failed'; file: string; kind: 'timeout' | 'error' | 'unsupported'; why: string; ms?: number }
 
 /** 預覽的結果：排好的請求，或為什麼排不出來。 */
 export type PreviewResult =
@@ -53,6 +62,15 @@ export const useWorkshop = defineStore('workshop', () => {
   const storageNote = ref<string | null>(null)
   const loaded = ref(false)
   const importReport = ref<ImportReport | null>(null)
+  // 酒館預設的匯入（M7-ui-st）：報告出來之前不動草稿；按「放進這一組」才 applyStImport 進草稿。報告不存（重新整理就沒了）。
+  const stAck = ref(false)
+  const stRun = shallowRef<StRunState>({ phase: 'idle' })
+  /** 展開看全文的那一條（條目 id 或正則 id；一次一條） */
+  const stOpen = ref<string | null>(null)
+  let stMake: () => StWorkerLike | null = makeStWorker
+  let stMs = ST_IMPORT_TIMEOUT_MS
+  let stCancelNow: (() => void) | null = null
+  let stCancelled = false
   let writing: Promise<void> = Promise.resolve()
 
   const ctx = computed<PromptsCtx>(() => eng.prompts.ctx())
@@ -89,6 +107,7 @@ export const useWorkshop = defineStore('workshop', () => {
     notes.value = eng.prompts.use(draft.value)
     resolve.value = {}
     importReport.value = null
+    stRun.value = { phase: 'idle' }
     writeActive(id)
     settings.s.promptSet = set.name
   }
@@ -473,6 +492,51 @@ export const useWorkshop = defineStore('workshop', () => {
   }
   const loreBaseOf = (id: string) => baseEntry(loreBase.value, id)
 
+  // =====================================================================================================================
+  // M7-ui-st：酒館預設與世界書的匯入。規則全是引擎的（importSt 在 Worker 裡跑、applyStImport、setStEntry、setStImported）；這裡只存「跑到哪、報告是什麼」。
+  // =====================================================================================================================
+
+  /** 換開 Worker 的工廠與時限（測試用假的；回 null 是這個環境不能開） */
+  function useStWorker(make: () => StWorkerLike | null, ms = ST_IMPORT_TIMEOUT_MS): void { stMake = make; stMs = ms }
+  /** 檔案太大就不讀進記憶體：上限是引擎的 ST_LIMITS.fileBytes。回原因，或 null。 */
+  function stTooBig(bytes: number): string | null {
+    return bytes > ST_LIMITS.fileBytes ? `這個檔案有 ${(bytes / 1048576).toFixed(1)} MB，超過 ${Math.round(ST_LIMITS.fileBytes / 1048576)} MB 的上限，沒有讀取。` : null
+  }
+  /** 匯入一份檔（在 Worker 裡跑、有逾時）。做完是報告，不動草稿。 */
+  async function stImportFile(file: string, text: string): Promise<void> {
+    if (stRun.value.phase === 'running') return
+    stCancelled = false
+    stOpen.value = null
+    stRun.value = { phase: 'running', file }
+    const run = await runStImport({ file, text, at: new Date().toISOString() }, { make: stMake, timeoutMs: stMs, onCancel: (c) => { stCancelNow = c } })
+    stCancelNow = null
+    if (stCancelled) { stRun.value = { phase: 'idle' }; return }
+    if (run.kind === 'ok') stRun.value = { phase: 'done', file, result: run.result }
+    else if (run.kind === 'timeout') stRun.value = { phase: 'failed', file, kind: 'timeout', ms: run.ms, why: `超過 ${Math.round(run.ms / 1000)} 秒沒有完成，已經中止；檔案可能太大或太複雜。沒有任何東西放進提示詞組。` }
+    else if (run.kind === 'unsupported') stRun.value = { phase: 'failed', file, kind: 'unsupported', why: '這個瀏覽器不能開 Worker，沒辦法在背景匯入。沒有任何東西放進提示詞組。' }
+    else stRun.value = { phase: 'failed', file, kind: 'error', why: `匯入出錯了：${run.why}。沒有任何東西放進提示詞組。` }
+  }
+  /** 執行中取消：Worker 收掉、回到開始的樣子。 */
+  function stCancel(): void {
+    if (stRun.value.phase !== 'running') return
+    stCancelled = true
+    stCancelNow?.()
+  }
+  /** 把報告收起來（條目清單還在）。 */
+  function stDismiss(): void { if (stRun.value.phase !== 'running') stRun.value = { phase: 'idle' } }
+  /** 放進這一組（草稿；按「存下來」才生效）。回 replaced：這一組原本匯入的名字（會被換掉）。 */
+  function stApply(): { ok: boolean; replaced: string | null } {
+    const run = stRun.value
+    if (run.phase !== 'done' || !run.result.ok) return { ok: false, replaced: null }
+    const old = run.result.block ? readImported(draft.value.imported)?.name ?? null : null
+    draft.value = applyStImport(draft.value, run.result, { on: true })
+    return { ok: true, replaced: old }
+  }
+  /** 一條的開關（radio 由引擎關掉同組其他條） */
+  function stEntry(id: string, on: boolean): void { draft.value = setStEntry(draft.value, id, on) }
+  /** 整份的開關 */
+  function stOn(on: boolean): void { draft.value = setStImported(draft.value, on) }
+
   return {
     sets, activeId, saved, draft, notes, dirty, storageKind, storageNote, loaded, importReport, ctx, defaultsVersion,
     load, flush, useStorage, edit, save, revert, leaveBlock, create, duplicate, rename, switchTo, remove, importText, exportText, download,
@@ -481,6 +545,7 @@ export const useWorkshop = defineStore('workshop', () => {
     sourceNameOf, usage, usageLoaded, usageNote, usageScope, usageSummary, USAGE_KEEP_DAYS, useUsageStorage, loadUsage, addUsage, flushUsage, collectRun, setUsageScope,
     trialPick, trialState, trialSourceList, runTrialNow, cancelTrial, clearTrial,
     reviewState, runReviewNow, cancelReview, jumpBlock,
+    stAck, stRun, stOpen, useStWorker, stTooBig, stImportFile, stCancel, stDismiss, stApply, stEntry, stOn,
     loreSelId, loreTask, loreAdult, loreBase, loreList, loreSel, lorePreview, editLore, renameLore, addLore, resetLore, loreBaseOf,
   }
 })

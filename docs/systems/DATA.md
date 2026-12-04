@@ -23,7 +23,7 @@
 | 基本功與屬性 | 用英文 id。屬性：`body` 體格、`reflex` 反應、`tech` 技術、`intellect` 智識、`resolve` 意志、`charm` 魅力。屬性、基本功、勢力與具名 NPC 的 id 表在 1.1 節 |
 | 身體的部位 | `mouth` 口、`hand_l` 左手、`hand_r` 右手、`chest` 胸、`front` 前、`back` 後、`legs` 腿足；義體與化身多出來的部位自己取 id（`tail`、`tentacle_1`） |
 | 體型 | `masc` 陽剛、`fem` 陰柔、`andro` 中性。這是身體的樣子，和戰敗事件版本 `masc`（男性主角的寫法）是兩回事，版本不看體型 |
-| 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節） |
+| 性別 | `female`、`male`、`femboy` 偽娘與男娘、`trans_f`（TS，只有男跨女一種）、`futa` 扶他。版本照性別分：`male` 只走 `masc`；`female` 走 `default` 與 `yuri`；其他完全不限。版本只決定登場角色的性別與寫法；主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與開場主動權公式決定（[LEWD_SYSTEM](LEWD_SYSTEM.md) 3.5 節）。**M7（核心已做）**：遊戲中途改性別只有核心變更 `{ "op": "actor.gender", "id", "gender" }`（值要是這五個之一；佔用 `actor:<id>:gender`）；改身體讓查表（[CHARACTER](CHARACTER.md) 1.3 節）換了性別時由引擎在同一份報告裡接這一筆，功能與資料不直接寫 |
 
 ### 1.1 id 表
 
@@ -1330,8 +1330,8 @@
 | 加 `positions` | 會的體位（基本的不用寫） |
 | 加 `tutor` | 選填。這個人教哪幾項工藝基本功、條件（一串條件，例如好感 20 以上）、每堂加多少沉溺（CRAFTING 11.2 節）；一位老師對一個人只教一項 |
 | 加 `auction_ref` | 選填。這個人寫得出白槌的推薦函（LEWD_SYSTEM 6.2 節） |
-| 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節；**M6 暫定先存中文詞**，之後補英文 id，見 CHARACTER 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；主角在建角第 1 步選。**結構與英文 id**：`actor.ext.profile.look.body`（主角）、`state.ext.npcs` 人物資料的 `look.body`（NPC）都是 `{ bust_size?, bust_shape?, waist_size?, waist_shape?, hip_size?, hip_shape?, thigh_size?, thigh_tone?, foot_size?, foot_arch?, hand_size?, finger_length?, face_gender?, face_shape?, {欄位}_text?: string }`，欄位名即英文 id，值的英文 id 對照見 CHARACTER 1.2 節（暫定）；`{欄位}_text` 最多 60 字。**NPC 生成**時抽 `look.figure`（身材帶：纖細 30、勻稱 45、豐腴 25；NPC_SYSTEM 13.9 節）再照它抽十四欄；**固定 NPC 與舊存檔沒有 `look.body`**，讀檔不補抽，描寫照舊讀單一的部位詞條。男性的胸一律「平」，男娘 70% 平（其餘 30% 照身材帶抽，對應「做過胸部」）。**⚠ M7 預定**：性別照身體查表（[CHARACTER](CHARACTER.md) 1.3 節）：`gender` 必須在 `bust_size`、`look.private` 的有無、`face_gender` 查出的允許清單內（男只有平胸且 `face_gender` 陽剛、偏陽剛，男娘是平胸（臉中性以上）或小胸，TS 是中胸以上；NPC 男娘那 30% 的胸一律「小」；NPC 生成與臉的取值照此落在範圍內）；驗證與身體改變時的自動換性別是 M7 的工作，**M6 現行**不檢查一致性，`gender` 與身體各欄位各自獨立。主角沒給 `look` 的男性草稿仍會有 `{ bust_size: "平" }`。M6 暫定 |
-| 加 `look.private` | 私處的外觀：`{ "penis"?: { "size"?, "shape"? }, "vulva"?: { "size"?, "shape"? }, "detail"?, "text"? }`（M6-private-fields；哪幾組依性別、值與原因句照 [CHARACTER](CHARACTER.md) 1.2 節「私處的欄位」）；`text` 上限 60 字、超過截斷並提醒。**舊格式** `{ "options": [...], "text": ... }` 讀成新格式：在新清單裡的第一個詞條成為 `detail`，其餘詞條用「、」接在 `text` 前面（不截斷、不丟字）；不做存檔自動改寫（核心沒有遷移掛點）。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁 |
+| 加 `look.body` | 身體細節的分類欄位，值是詞條 id（可選值照 [CHARACTER](CHARACTER.md) 1.2 節；**M6 暫定先存中文詞**，之後補英文 id，見 CHARACTER 1.2 節）：`bust_size`、`bust_shape`、`waist_size`、`waist_shape`、`hip_size`、`hip_shape`、`thigh_size`、`thigh_tone`、`foot_size`、`foot_arch`、`hand_size`、`finger_length`、`face_gender`、`face_shape`；每個欄位另有選填的自由輸入 `{欄位}_text`。成人描寫與生圖提示詞讀這一組；主角在建角第 1 步選。**結構與英文 id**：`actor.ext.profile.look.body`（主角）、`state.ext.npcs` 人物資料的 `look.body`（NPC）都是 `{ bust_size?, bust_shape?, waist_size?, waist_shape?, hip_size?, hip_shape?, thigh_size?, thigh_tone?, foot_size?, foot_arch?, hand_size?, finger_length?, face_gender?, face_shape?, {欄位}_text?: string }`，欄位名即英文 id，值的英文 id 對照見 CHARACTER 1.2 節（暫定）；`{欄位}_text` 最多 60 字。**NPC 生成**時抽 `look.figure`（身材帶：纖細 30、勻稱 45、豐腴 25；NPC_SYSTEM 13.9 節）再照它抽十四欄；**固定 NPC 與舊存檔沒有 `look.body`**，讀檔不補抽，描寫照舊讀單一的部位詞條。男性的胸一律「平」，男娘 70% 平（其餘 30% 照身材帶抽，對應「做過胸部」）。**⚠ M7 預定**：性別照身體查表（[CHARACTER](CHARACTER.md) 1.3 節）：`gender` 必須在 `bust_size`、`look.private` 的有無、`face_gender` 查出的允許清單內（男只有平胸且 `face_gender` 陽剛、偏陽剛，男娘是平胸（臉中性以上）或小胸，TS 是中胸以上；NPC 男娘那 30% 的胸一律「小」；NPC 生成與臉的取值照此落在範圍內）；驗證與身體改變時的自動換性別是 M7 的工作，**M6 現行**不檢查一致性，`gender` 與身體各欄位各自獨立。主角沒給 `look` 的男性草稿仍會有 `{ bust_size: "平" }`。M6 暫定。**⚠ M7 預定（第 41 張；預設已在核心 `GENDER_BODY_DEFAULTS`）**：沒寫的胸與臉照性別的預設（男 `{ bust_size: "平", face_gender: "偏陽剛" }`、男娘 `{ bust_size: "平" }`，其餘取中間偏小那一級；CHARACTER 1.2 節「預設」），建角沒選時存這一份；身體只有胸、臉、器官改了才查表，性別換了時沒寫的胸與臉照原本性別的預設寫進來（CHARACTER 1.3 節「實作的讀法」） |
+| 加 `look.private` | 私處的外觀：`{ "penis"?: { "size"?, "shape"? }, "vulva"?: { "size"?, "shape"? }, "detail"?, "text"? }`（M6-private-fields；哪幾組依性別、值與原因句照 [CHARACTER](CHARACTER.md) 1.2 節「私處的欄位」）；`text` 上限 60 字、超過截斷並提醒。**舊格式** `{ "options": [...], "text": ... }` 讀成新格式：在新清單裡的第一個詞條成為 `detail`，其餘詞條用「、」接在 `text` 前面（不截斷、不丟字）；不做存檔自動改寫（核心沒有遷移掛點）。主角在建角第 1 步選（[CHARACTER](CHARACTER.md) 第 1 節），NPC 生成時一起寫；內容篩選關掉「身體的私密描寫」時不問、不寫，只顯示在角色的成人分頁。**⚠ M7 預定（第 41 張）**：多一個選填的 `"organs"`：`["penis"]`、`["vulva"]` 或 `["penis", "vulva"]`（非空、不重複；不合格的讀檔時略過）。有寫時私處有哪幾組照它，沒寫照性別（舊存檔、建角都不寫）；只有手術（[CHARACTER](CHARACTER.md) 1.4 節）寫它，玩家改私處時不能寫，改私處也不會把它弄丟。「身體的私密描寫」關掉時手術照樣寫 `organs`，只是不寫大小與類型 |
 | 加 `line` | 選填，固定 NPC 才有。線前綴（例 `cp_shiori`）；`companion` 模板用它換掉 `need` 裡的 `$line_0` 到 `$line_3`（見本節「好感度的門檻」）。沒有套 `companion` 的人不必寫 |
 | 加 `refuse_tags` | 選填，字串陣列。擋掉帶有這些標籤的打工：這個人不陪那一種打工（[DOWNTIME](DOWNTIME.md) 4.1d 節，原因句「（名）不想做這份工作。」）。比對的是那份工作那一班主角所在階段的 `tags`。生成的人沒有內容，當作沒寫；內容格式現在不認得也不擋，只在欄位出現時才驗 |
 | 加 `affinity_gates`、`affinity_template`、`affinity_template_if` | 選填。好感度的門檻（暫定，M6 實作）：親密度往上走到某個數字就停住，要條件成立（或做一件關係事件）才能再往上。格式與讀法見本節樣本後的「好感度的門檻」 |
@@ -1379,6 +1379,32 @@
 - **條件 `npc_here`、`npc_near`**（[EVENTS](EVENTS.md) 2.2 節）：`npc_here` 是「同一處」（同一塊街區或設施；沒有格子圖時對得上的人都算在旁邊）；`npc_near` 是「相鄰」（切比雪夫距離 1，含同一格與斜角；沒有格子圖時退回 `npc_here`）。
 - **`npc_life_rule.life` 沒有 `every_days`、`max_catchup`**：NPC 日子的間隔與補擲次數**只在存檔規則**（`state.rules` 的 `npcLifeEvery`、`npcLifeCatchup`，與專情的門檻 `npcLifeIntimate`；NPC_SYSTEM 9.1 節），規則表不再當預設；寫了是「沒有這個欄位」的格式錯誤。`life` 的其餘欄位（`min_affinity`、`job`、`injured`……）照舊。條件 `roster_fixed { who }`（那個人是開場就在名冊上的固定夥伴）讓 `nl_poached` 不擲他們。
 - **`npc_life` 內容種類**：列 `nl_poached`（被挖走）、`nl_relation`（有了一段關係，⚠ 暫定：機率 0.05、標 `intimate`，所以親密度到專情的門檻就不擲）已有資料；內容的列同 id 蓋掉內建的，新 id 接在後面。
+
+**身體療程與生殖器手術**（⚠ M7 預定，第 42 張 `features/bodywork`、第 43 張資料；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：
+
+- **規則表 `bodywork_rule`**（可蓋，bodywork 登記；`data/rules/bodywork_rules.json`，一筆 `default`）：
+
+  ```json
+  {
+    "id": "default", "faction": "nectar",
+    "favor": { "course": 40, "surgery": 80 }, "refuse_hostility": 40,
+    "course": { "max_cells": 3, "days_per_step": 7, "minutes": 240,
+                "price": { "graded": 1200, "face_gender": 2400, "shape": 1800 },
+                "discounts": [{ "favor": 60, "mult": 0.9 }, { "favor": 80, "mult": 0.85 }] },
+    "surgery": { "minutes": 480, "price": { "add": 12000, "remove": 12000, "swap": 18000 },
+                 "recovery_days": 7, "requires_tags": ["intimate_body", "（性別流動的篩選標籤，第 43 張定）"] },
+    "receptor": { "genders": ["male"], "price": 300, "minutes": 60 }
+  }
+  ```
+
+  - `faction` 是看好感與敵對值的勢力；`favor` 是療程與手術各要的好感；`refuse_hostility` 是敵對值到這裡一律不接。
+  - `course.price`：有級數的每級 `graded`、臉（`face_gender`）每級另計、形狀類每格 `shape`；`discounts` 照好感由低到高，取符合的最後一條，乘完捨去到整數（只用在療程）。價錢不乘區的物價倍率。
+  - `surgery.requires_tags`：任一個在玩家關掉的內容篩選裡，手術就不提供。
+  - 載入檢查：門檻與價錢是非負整數、`mult` 在 0～1、`discounts` 照 `favor` 升序、`max_cells` 1～14。
+- **設施種類的 `bodywork`**（第 12 節）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做療程與手術；內建的是療養院（`sanatorium`）。
+- **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to }], grown, price }, receptor?: true }`。`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
+- **狀況**：`bodywork_growing`（長合中，療程期間）、`bodywork_recovery`（術後休養，帶 `until`）。只給描寫用，沒有數值。
+- **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`）、`bodywork_day`（`day`：療程的第幾天）。
 
 ## 9. 委託副本
 
@@ -1831,6 +1857,7 @@
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
+| `bodywork` | ⚠ M7 預定（第 42 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`）；規則在第 8 節的 `bodywork_rule` |
 
 
 ### 12.1 交通的線與規則（`transit_line`、`transit_rule`）

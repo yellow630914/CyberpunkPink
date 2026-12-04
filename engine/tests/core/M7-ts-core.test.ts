@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M7-ts-core.md（cpp-architect）。TS 系統的核心接縫：身體的欄位表進核心（core/types/body.ts）、純函式與性別查表（core/rules/body.ts）、
 // 三個掛點 body.of、body.patch、body.block（core/state/hooks.ts；呼叫的函式 bodyOf、planBody、bodyPatch 在 core/rules/body.ts）、核心變更 actor.gender。
-// 規格：CHARACTER 1.2、1.3 節；DATA 第 8 節；dev/adr/0024 D12；DECISIONS「M7 第四批裁決」「性別照身體查表」；不變式 1560～1567。
+// 規格：CHARACTER 1.2、1.3 節；DATA 第 8 節；dev/adr/0024 D12；DECISIONS「M7 第四批裁決」「性別照身體查表」；不變式 1576～1584（dev/invariants.md「M7-ts」）。
 // 這個測試可以 import 功能（測試不受分層限制）：三份欄位表（核心、creation、npcs）在這裡對齊；bodyDefault、bodyValue 和 creation 的預設逐格比（經 body_step 的說明句）。
 
 import { describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ type Rec = Record<string, any>
 const GENDERS = GENDER_IDS as readonly GenderId[]
 
 // ===================================================================================================================
-describe('欄位表：核心、creation、npcs 三份一致（1560）', () => {
+describe('欄位表：核心、creation、npcs 三份一致（1576）', () => {
   it('十四欄、有級數與形狀類、欄位名、部位：核心等於 creation', () => {
     expect(BODY_FIELDS).toEqual(creation.BODY_FIELDS)
     expect(BODY_FIELD_IDS).toEqual(creation.BODY_FIELD_IDS)
@@ -65,7 +65,7 @@ describe('欄位表：核心、creation、npcs 三份一致（1560）', () => {
 })
 
 // ===================================================================================================================
-describe('預設與現在的值：bodyDefault、bodyValue 和 creation 的 defaultValue、currentValue 比（1561）', () => {
+describe('預設與現在的值：bodyDefault、bodyValue 和 creation 的 defaultValue、currentValue 比（1577）', () => {
   // creation 的 defaultValue、currentValue 沒有匯出：經效果 body_step 的說明句「身體變了：（欄位）從（現在的值）變成（下一個）」讀出現在的值。
   // 有級數的往上一級（已經到頂就往下），形狀類換成清單裡另一個值；沒有現在的值（形狀類沒存）時說明句沒有「從」。
   // 查表之後核心多了兩格性別的預設（GENDER_BODY_DEFAULTS：男性的臉「偏陽剛」、男娘的胸「平」）：creation 改用核心的是第 41 張，這兩格先列成已知的差別。
@@ -131,7 +131,7 @@ describe('預設與現在的值：bodyDefault、bodyValue 和 creation 的 defau
 })
 
 // ===================================================================================================================
-describe('級數：bodySteps、bodyToward（1561）', () => {
+describe('級數：bodySteps、bodyToward（1578）', () => {
   it('bodySteps：胸「中」到「爆」3；臀形「圓」到「心形」1；同值 0；from 是 null 時有級數的照預設、形狀類算 1', () => {
     expect(bodySteps('bust_size', '中', '爆')).toBe(3)
     expect(bodySteps('bust_size', '爆', '中')).toBe(3)
@@ -157,7 +157,7 @@ describe('級數：bodySteps、bodyToward（1561）', () => {
 })
 
 // ===================================================================================================================
-describe('器官：organsOf、organKey（1562）', () => {
+describe('器官：organsOf、organKey（1579）', () => {
   it('沒寫 organs：五種性別各照 DEFAULT_ORGANS', () => {
     for (const g of GENDERS) expect(organsOf(g, {})).toEqual([...DEFAULT_ORGANS[g]])
     expect(organsOf('futa', undefined)).toEqual(['penis', 'vulva'])
@@ -183,7 +183,7 @@ describe('器官：organsOf、organKey（1562）', () => {
 })
 
 // ===================================================================================================================
-describe('性別查表：胸 × 性器官 × 臉（CHARACTER 1.3；1563）', () => {
+describe('性別查表：胸 × 性器官 × 臉（CHARACTER 1.3；1580）', () => {
   const PENIS: OrganId[] = ['penis']
   /** 胸與臉都寫明的一格：不管現在是什麼性別，查到的都一樣。 */
   const cell = (bust: string, face: string, organs: OrganId[] = PENIS): GenderId[] => [...new Set(GENDERS.map((g) => genderOfBody({ bust_size: bust, face_gender: face }, organs, g)))]
@@ -281,7 +281,7 @@ describe('性別查表：胸 × 性器官 × 臉（CHARACTER 1.3；1563）', () 
 })
 
 // ===================================================================================================================
-describe('核心變更 actor.gender（1564）', () => {
+describe('核心變更 actor.gender（1582）', () => {
   const sys = (changes: Change[], action = 'test.gender'): ReportDraft => ({ kind: 'system', action, location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '測試。' } })
 
   it('改得動；claims 是 actor:<id>:gender；說明句寫名字與新的性別；和現在一樣也收、什麼都不改', () => {
@@ -368,7 +368,7 @@ function gameWith(features: Feature[], gender: GenderId, toy: ToyBody | null = {
 }
 const apply = (g: ReturnType<typeof gameWith>, changes: Change[]) => g.commit({ kind: 'system', action: 'test.body', location: {}, party: [], timeline: [], changes, outcome: { result: 'ok', summary: '改身體' } })
 
-describe('掛點 body.of：bodyOf（1565）', () => {
+describe('掛點 body.of：bodyOf（1583）', () => {
   it('有人回答拿到 BodySheet；沒有人回答是 null', () => {
     const g = gameWith([toyOwner()], 'trans_f', { body: { bust_size: '大' }, private: { penis: { size: '中' } } })
     expect(bodyOf(g.k, g.state, 'pc')).toEqual({ who: 'pc', owner: 'toy_body', gender: 'trans_f', organs: ['penis'], organsSet: false, body: { bust_size: '大' }, private: { penis: { size: '中' } } })
@@ -392,7 +392,7 @@ describe('掛點 body.of：bodyOf（1565）', () => {
   })
 })
 
-describe('改身體：planBody、bodyPatch（1566）', () => {
+describe('改身體：planBody、bodyPatch（1581、1584）', () => {
   it('沒有人回答 body.of：「這個人的身體現在改不了。」；回答 body.of 的功能不回答 body.patch 也是', () => {
     const bare = gameWith([], 'female')
     expect(bodyPatch(bare.k, bare.state, 'pc', { body: { bust_size: '大' } })).toBe(BODY_UNAVAILABLE)

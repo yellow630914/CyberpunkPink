@@ -76,6 +76,6 @@ async function onFile(e: Event): Promise<void> {
 
     <p v-if="ws.notes.length" class="setgrp">引擎的提醒</p>
     <div v-for="(n, i) in ws.notes" :key="i" class="iss info" data-engine-note><span>{{ n }}</span></div>
-    <p class="note mt">SillyTavern 預設的匯入（提示詞條目、取樣、正則）在後面的工單（第 28 張）補；這裡匯入的是本遊戲自己的提示詞組檔。</p>
+    <p class="note mt">這裡匯入的是本遊戲自己的提示詞組檔；SillyTavern 的預設與世界書在「工坊」的「共用的提示詞」裡的「酒館預設」匯入。</p>
   </section>
 </template>

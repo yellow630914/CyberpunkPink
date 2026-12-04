@@ -2132,3 +2132,25 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1573 | **預覽等於送出**：同一個狀態下 `game.prompts.preview(task, input).request` 的 `system`、`systemParts`、`messages`、`params` 等於 runTask 第一次送出的（服務商不收預填時）；AI 工坊的預覽把 `st.history:`、`st.turn` 分到「對話紀錄」、其他 `st.` 分到「匯入的酒館預設」，來源 `imported`、`history` 有名字 | M7-st-chat 第 3、6 項 | 同上「預覽和真的送出去的一樣」 |
 | 1574 | **給畫面的開關**：`setStEntry(set, id, on)` 回新的提示詞組、原物件不動；打開 radio 組的一條時同組其他條關掉，menu 組可以複選；沒有匯入或沒有這一條時回一份相等的複本；`setStImported(set, on)` 只換整份的 `on` | M7-st-chat 第 9 項 | 同上「讀匯入區塊與給畫面的開關」 |
 | 1575 | **照原樣（最高準則）**：匯入的條目與預填的字除了巨集代換之外照字面送出（HTML、`<script>`、任何字都不剝、不改、不掃詞）；替換字串照 `applyRegex` 當字面文字（JS 的 `$1` 照常），不執行、不 `eval` 任何東西；不為內容、年齡或審核的理由略過任何匯入的文字 | dev/project.md 最高準則（使用者 2026-12-04） | 同上「條目的字照字面送出」；兩份樣本那一組 |
+
+## M7-ts（TS 系統：身體的接縫、療程與手術；dev/work/M7-ts-core.md、M7-ts-body.md、M7-ts-bodywork.md；dev/adr/0024 D12 與「實作補記：M7-ts-core」；CHARACTER 1.2、1.3；DATA 第 1、8 節；DECISIONS「M7 第四批裁決」「性別照身體查表」）
+
+第 41、42 張的驗收測試先放在 `engine/tests/pending/`；工單做完搬到 `engine/tests/features/` 時，把這裡「哪裡驗」的路徑一起改掉。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1576 | **欄位表只有一份**：`look.body` 十四欄、有級數與形狀類、欄位名、部位、私處兩組（`ORGANS`）、器官（`ORGAN_IDS`，陰莖在前）、細節、每種性別的預設器官（`DEFAULT_ORGANS`）、性別名都在 `core/types/body.ts`；creation 與 npcs 的同名常數和它逐值相等（第 41 張之後是同一個物件） | CHARACTER 1.2；ADR 0024 D12 | `tests/core/M7-ts-core.test.ts`「欄位表：核心、creation、npcs 三份一致」；第 41 張之後 `tests/pending/M7-ts-body.test.ts`「欄位表改從核心匯入」 |
+| 1577 | **沒寫值的預設**：`bodyDefault(欄位, 性別)` 先看 `GENDER_BODY_DEFAULTS`（男：胸「平」、臉「偏陽剛」；男娘：胸「平」），其餘有級數的取中間偏小那一級、形狀類 null；`bodyValue` 是存的（在清單上）否則預設；每種性別的預設查表都回到自己（暫定） | CHARACTER 1.2「預設」、1.3 | `tests/core/M7-ts-core.test.ts`「預設與現在的值」 |
+| 1578 | **級數**：`bodySteps` 有級數的是差幾級（絕對值）、形狀類不同是 1；`bodyToward` 往目標走一級（往上往下都行）、形狀類直接到；from 是 null 時有級數的從預設起算；純函式 | CHARACTER 1.2「逐級改」 | `tests/core/M7-ts-core.test.ts`「級數」 |
+| 1579 | **器官**：`organsOf(性別, look.private)` 照明寫而且合格的 `organs`（非空、不重複、都是 `penis`／`vulva`，排成陰莖在前），否則照 `DEFAULT_ORGANS[性別]`，不認得的性別當女性；`organKey` 是 `penis`、`vulva`、`both` | DATA 第 8 節；CHARACTER 1.3 | `tests/core/M7-ts-core.test.ts`「器官」 |
+| 1580 | **性別查表**：只看器官、胸、臉：只有陰部 → 女；兩者 → 扶他；只有陰莖：胸「中」以上 → TS、「小」→ 男娘、「平」再看臉（陽剛、偏陽剛 → 男；中性以上 → 男娘）；每一格只對到一個性別；沒存的胸與臉照現在性別的預設查；私處加裝的義體不算。建角的檢查 `genderBodyProblem` 與下拉 `genderBodyChoices` 都照這張表 | CHARACTER 1.3；DECISIONS「性別照身體查表」 | `tests/core/M7-ts-core.test.ts`「性別查表」 |
+| 1581 | **什麼時候查表**：只有胸（`bust_size`）、臉（`face_gender`）、性器官三者之一的存值真的變了才查（`genderInputsChanged`）；讀檔與改其他欄位不查。性別換了時，沒存的胸與臉照原本性別的預設寫進改完的身體（暫定） | CHARACTER 1.3；DECISIONS 第四批裁決「舊存檔」 | `tests/core/M7-ts-core.test.ts`「改身體：planBody、bodyPatch」 |
+| 1582 | **變更 `actor.gender { id, gender }`**：要有這個角色、`gender` 在 `GENDER_IDS` 裡（否則整份報告不收）；和現在一樣也收；claims `actor:<id>:gender`；不碰 `ext`（不屬於新性別的私處那一組照舊保留）；存讀之後還在 | DATA 第 1 節「性別」 | `tests/core/M7-ts-core.test.ts`「核心變更 actor.gender」 |
+| 1583 | **一個人的身體只歸一個功能管**：`bodyOf` 問掛點 `body.of`，取第一個回答（複製）；兩個以上的功能回答同一個人時嚴格模式丟錯；`body.of`、`body.block`、`body.patch` 的處理函式都只讀（嚴格模式抓到改狀態就丟錯） | ADR 0024 D12 | `tests/core/M7-ts-core.test.ts`「掛點 body.of」 |
+| 1584 | **改身體只走 `bodyPatch`**：`body.of` → `planBody`（格式不對回傳原因、不丟錯）→ `body.block`（第一個非空的原因就回傳，不問 `body.patch`）→ `body.patch`（只採回答 `body.of` 的那個功能的回答；沒有回答是「這個人的身體現在改不了。」）；性別換了而且是角色，核心在變更最後接一筆 `actor.gender`（不重複） | ADR 0024 D12；CHARACTER 1.3 | `tests/core/M7-ts-core.test.ts`「改身體：planBody、bodyPatch」 |
+| 1585 | **creation 替主角回答身體的掛點**：只回答 `state.pc`（沒有 profile 也回答，改的時候建出 `profile.look`）；改身體只動寫到的欄位（`_text`、外觀的其他部位不動）；`look.private.organs` 只由 `body.patch` 寫（手術），建角與改私處不寫也不弄丟；「身體的私密描寫」關掉時只寫 `organs`；私處的組字、成人分頁、生圖的人物資料都照 `organsOf`；`body_step` 改完照表重算性別 | CHARACTER 1.2、1.3；DATA 第 8 節 | `tests/pending/M7-ts-body.test.ts`「A：creation 替主角回答」「A：私處照器官」「A：body_step」 |
+| 1586 | **私密部位有義體不能改器官**：cyberware 回答 `body.block`：`intimate` 部位裝著任何一件（含休養中、不生效的）時，寫了 `organs` 或 `private` 的改動回傳「私密部位還裝著〈名字、名字〉，要先拆下來。」；只改 `body` 的不擋 | CHARACTER 1.3、1.4；Q34 | `tests/pending/M7-ts-body.test.ts`「A：cyberware 回答 body.block」 |
+| 1587 | **建角與 NPC 生成落在表允許的格子裡**：建角對不上查表擋在第 1 步（原因是核心的句子），下拉只列 `genderBodyChoices`，沒寫的胸與臉存 `GENDER_BODY_DEFAULTS`；NPC 生成的身體查表一定回到它的性別（男 平胸、陽剛兩級；男娘 平或小，小約三成；TS 中胸以上） | CHARACTER 1.3；NPC_SYSTEM 13.9 | `tests/pending/M7-ts-body.test.ts`「B：建角照性別查表」「B：NPC 生成」 |
+| 1588 | **療程**：只在設施種類有 `bodywork` 的地方、只替主角；蜜腺（規則表的 `faction`）好感到 `favor.course`、敵對值低於 `refuse_hostility`；一次 1～`max_cells` 格；價錢照格子算、好感打折、無條件捨去；**一次付清**；每 `days_per_step` 天每一格各長一級（形狀類第一次就換好），長完就結束；同時只有一個療程；**中途停不退錢**，長了的留著；改身體一律走 `bodyPatch`（性別照表跟著換） | CHARACTER 1.4；Q30～Q33；第四批裁決 | `tests/pending/M7-ts-bodywork.test.ts`「報價」「開始」「每 7 天長一級」「中途停」 |
+| 1589 | **療程與時間**：進行中的活動不放行 `commit:bodywork.grow` 時先不長、不出每日事件，之後第一次時間往前走補上而且只補一次（G3）；療程中每跨過一個 08:00 一個觸發點 `bodywork_day`（`where.day` 是第幾天，一次最多補 3 個），結束之後沒有；長的那一份每一格帶一個 `body_change`；沒有用到亂數，存讀之後結果一樣 | CHARACTER 1.4；EVENTS 3.1；第四批裁決 Q32「每日事件」；ADR 0016 G3 | `tests/pending/M7-ts-bodywork.test.ts`「每日事件」「人在活動裡」「存檔與讀檔」 |
+| 1590 | **手術與受體檢驗**：好感到 `favor.surgery`；裝、拆、換三種照規則表的價錢；新器官要選大小與類型；至少留一種；療程中、術後休養中不能做；「身體的私密描寫」或規則表列的其他標籤任一個關掉就不出現、直接呼叫也擋；報告只寫結果與休養（不寫過程）；男性主角第一次做療程前驗一次受體（結果固定有反應），其餘性別不必驗 | CHARACTER 1.3、1.4；Q34～Q36、Q38 | `tests/pending/M7-ts-bodywork.test.ts`「生殖器手術」「篩選」「受體檢驗」 |

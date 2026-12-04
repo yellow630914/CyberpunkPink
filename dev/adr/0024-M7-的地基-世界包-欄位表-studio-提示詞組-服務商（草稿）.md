@@ -1096,3 +1096,69 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 服務商（M7-ai-providers）：收預填的服務商把 `supports.prefill` 設成 true；相容 OpenAI 的服務照能力表送 `top_p`、`top_k`、`frequency_penalty`、`presence_penalty`，Anthropic 不送溫度與 top_p、top_k（`TaskParams` 的註解）。
 - 前段條目有每次都不同的巨集（`random`、`roll`、`time`、`date`、`lastUserMessage`）時，system 的前綴每次不同、快取斷點①之前的快取失效：照 PROMPTS 2.6「只提醒、不改」（Q17(b)），提醒由匯入報告與工坊負責。
 - 暫定（等使用者）：`ST_CHAR_FALLBACK`「主持人」、`ST_FIRST_USER`「（開始）」、`ST_KIND_NAME`、被收回的不算、取樣的疊法、巨集只算匯入的字、思考欄。
+
+## 實作補記：M7-ts-core
+
+工單 dev/work/M7-ts-core.md（M7-plan 第 40 張；架構師自己做）。不變式 1576～1590：1576～1584 是這一張的，1585～1587 給第 41 張、1588～1590 給第 42 張（pending）。驗收測試：`engine/tests/core/M7-ts-core.test.ts`；給下游的 `engine/tests/pending/M7-ts-body.test.ts`、`engine/tests/pending/M7-ts-bodywork.test.ts`。程式：`core/types/body.ts`（新，L0）、`core/rules/body.ts`（新，L4）、`core/state/hooks.ts`（三個掛點的型別）、`core/state/coreChanges.ts`（`actor.gender`）、`core/types/report.ts`（只改註解）。
+
+**背景。** 草稿照 Q35 建議 (a) 寫：器官與性別的相容表放 bodywork 的規則表（`bodywork_rule.fit`，世界包可改），手術後相容的性別有兩個以上時由玩家選（`BodyPatch.gender`），療程可以分期、中途停退錢。使用者第四批裁決與「性別照身體查表」（含同日的補）改成：
+
+- 性別由「胸 × 性器官 × 臉」查表，**每一格只對到一個性別**，不需要玩家選。
+- 療程一次付清，中途可以停、不退錢；療程期間有每日事件。
+- 私處加裝的義體不算進查表（「M7 延後項目的處置」第 11 條）。
+- 舊存檔讀檔不改性別，只有身體改變時才查表。
+
+**選項與決定。**
+- **查表放哪裡**：A 照草稿放 bodywork 的規則表；B 放核心的純函式（`genderOfBody`）。選 B：
+  - 每一格唯一之後，表上沒有可以讓資料調的選擇。
+  - 建角（creation）、NPC 生成（npcs）、療程與手術（bodywork）、事件的 `body_step` 四處都要查同一張表；放在任何一個 L6 功能裡，其他功能都讀不到（L6 之間不能 import）。
+  - 代價：世界包不能改性別的界線。界線是使用者定的規則，不是數值；兩個門檻寫成 L0 的常數 `GENDER_BUST_TS_FROM`（中）、`GENDER_FACE_MALE_UPTO`（偏陽剛）。
+- **沒存的胸與臉怎麼查**：A 把沒存的格子當成「每一級都可能」，取聯集；B 每種性別一份確定的預設 `GENDER_BODY_DEFAULTS`（男：胸平、臉偏陽剛；男娘：胸平；其餘取清單中間偏小那一級），而且每種性別的預設都落在自己的格子裡。選 B：
+  - A 讓「什麼都沒寫的男性」同時落在男與男娘兩格，查表就不唯一，又回到要玩家選。
+  - B 讓空白的身體查表一定回到原本的性別，舊存檔不必遷移。
+  - 代價：男性的臉預設從「中性」變「偏陽剛」，男娘的胸預設從「中」變「平」。creation 的 `defaultValue` 只差這兩格（測試逐格比過），第 41 張改用核心的。描寫與 `body_step` 從這裡起算。**暫定，等使用者。**
+- **什麼時候查表**：只有胸（`bust_size`）、臉（`face_gender`）、性器官三者之一**存的值**真的變了才查（`genderInputsChanged`）。讀檔不查；改腰、改臀也不查。所以舊存檔裡 M6 允許的「男性、胸大」，做腰的療程時不會被換性別；只有動到胸、臉或器官才照表走。這是 DECISIONS「只有身體改變時才查表」的讀法：只算會影響查表的那幾格。**暫定。**
+- **性別換了時把預設寫死**：性別換了，沒存的胸與臉照**原本**性別的預設寫進改完的 `look.body`（`planBody`）。不寫的話，男變男娘之後，沒存的臉預設會從「偏陽剛」跳成「中性」：畫面與描寫的值自己變了，下一次查表也可能不同。
+- **誰接 `actor.gender`**：核心的 `bodyPatch` 在回答的功能給的變更最後接一筆。條件是這個人在 `state.actors` 裡，而且回答裡還沒有這一筆。
+  - 回答的功能（現在是 creation，之後的 npcs）不必各自查表。
+  - `BodyPatch` 不收 `gender`：草稿的「玩家選」沒有了，呼叫的人只能改身體，不能指定性別。
+- **呼叫的函式放 L4**：`bodyOf`、`planBody`、`bodyPatch` 要查表（L4 的純函式），L3 不能 import L4，所以三個都放 `core/rules/body.ts`，不放草稿寫的 `hooks.ts`。`hooks.ts` 只加三個掛點的型別。
+- **`body.block` 與 `body.patch` 拿到算好的結果**：問題 `BodyQuery` 帶 `sheet`（現在）與 `next`（改完、含性別與 `genderChanged`），擋的與寫的功能不必自己重算。例：之後要擋「成人場景中不能換性別」，看 `next.genderChanged` 就好。
+- **`body.patch` 只看 owner 的回答**：別的功能回答也不算；owner 回答原因就回傳原因。一個人的身體只歸一個功能管：嚴格模式下兩個功能都回答 `body.of` 就丟錯。
+- **療程的 G3（給第 42 張）**：bills 的寫法是直接看委託副本。bodywork 改成問 `k.activity.blockOf(state, 'commit:bodywork.grow')`：任何擋這個提交的活動（委託副本，或之後的別種活動）進行中，都先記著不長，出來之後的下一次 `time.passed` 補一次。測試用替身活動驗。
+- **每日事件（給第 42 張）**：專用觸發點 `bodywork_day`（`where.day` 是療程的第幾天）。觸發點只能掛在報告上（導演在 `turn.end` 讀），所以放在一份 `bodywork.day` 的報告上。
+  - 每跨過一個 08:00 一個。
+  - 一次跨很多天最多補最近 3 個（同導演的 MAX_CATCH_UP）。
+  - 人在活動裡不出、之後也不補。
+  - 事件內容由資料工單寫（EVENTS 的事件 `when` 聽 `bodywork_day`）。**暫定。**
+- **折扣只用在療程**：規則表 `course.discounts`；手術不打折（Q32 只講療程的價目）。**暫定，等使用者。**
+- **術後休養擋手術、療程進行中擋手術**：狀況 `bodywork_recovery` 帶 `until`，休養完才能再動手術；療程不看休養。停療程不必回療養院。**暫定。**
+
+**沒做的。**
+- 相容表 `bodywork_rule.fit`、`BodyPatch.gender`、分期、中途停退錢：被第四批裁決取代。
+- NPC 的療程（Q37 只做主角）：之後 npcs 回答同兩個掛點就好，bodywork 不必改。
+
+**`.gender` 審查（只讀）。**
+- 讀 `.gender` 的地方都是當下讀：defeat、enemies、scene 的模型、creation、npcs、`shell/ai/people.ts`。
+- 存起來的只有兩處，都不受影響：
+  - 場景結束時寫進紀錄的 `look_gender`：那一刻的紀錄，夜課讀它也是讀當時的。
+  - 內海場景開始時記的 `genders`：只在 net 層，讀的是化身。
+- 化身（`ext.deck.avatar`）有自己的性別，不受 TS 影響。
+- 沒有地方把主角的性別存進 `ext` 或旗標。
+- `shell/ai/people.ts` 用 `adultLookText(look, gender)`：第 41 張讓它照 `organsOf` 之後自動跟著器官，shell 不必改。
+
+**後果。**
+- 第 41 張（dev/work/M7-ts-body.md）：
+  - creation 替主角回答 `body.of`、`body.patch`；`look.private.organs`；私處的組字照 `organsOf`。
+  - cyberware 回答 `body.block`。
+  - 建角照查表擋；`bodyDefaults` 改成 `GENDER_BODY_DEFAULTS`。
+  - NPC 生成照表抽。
+  - `body_step` 走 `planBody` 並接 `actor.gender`。
+  - 欄位表改從核心匯入。
+  - M6-body 有三條測試的期望要跟著改（工單列了）。
+- 第 42 張（dev/work/M7-ts-bodywork.md）：功能 `bodywork`，介面與句子寫在工單與 pending 測試。
+- 暫定（等使用者）：
+  - `GENDER_BODY_DEFAULTS` 的兩格（男的臉、男娘的胸）。
+  - 只有胸、臉、器官變了才查表。
+  - 折扣只用在療程。
+  - 每日事件的頻率、補的上限，以及活動中的天數不補。
