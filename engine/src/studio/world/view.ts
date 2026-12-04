@@ -54,7 +54,7 @@ export function buildView(ctx: Pick<WorldContext, 'builtin' | 'packs'>): WorldVi
     }
   }
   for (const p of ctx.builtin) apply(p, true)
-  for (const p of ctx.packs) apply(p, false)
+  for (const p of ctx.packs) if (isRecord(p) && typeof p.id === 'string') apply(p, false)
   const kinds: Record<string, WorldEntry[]> = {}
   for (const [kind, m] of maps) kinds[kind] = [...m.values()]
   return { kinds, removed, packs }
@@ -148,7 +148,6 @@ export function emptyPack(id: string, name = id): WorldPack {
 
 /**
  * 把一筆寫進包：同一個 id 已經在就取代（原位置）、沒有就接在後面；也把這個包 remove 裡同一筆拿掉（寫回來就不再拿掉）。
- * 包的 id 在 packs 裡找不到時，當作新的玩家的包放在最後。
  */
 export function putEntry(pack: WorldPack, kind: string, entry: ContentEntry): WorldPack {
   const list = Array.isArray(pack.content?.[kind]) ? [...pack.content[kind]!] : []

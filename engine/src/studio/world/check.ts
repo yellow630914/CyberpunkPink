@@ -84,7 +84,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
   const rows: PackCheckRow[] = []
 
   // 1. 欄位表與年齡
-  const eachPack = [...ctx.builtin.map((p) => ({ pack: p, builtin: true })), ...ctx.packs.map((p) => ({ pack: p as WorldPack, builtin: false }))]
+  const eachPack = [...ctx.builtin.map((p) => ({ pack: p, builtin: true })), ...ctx.packs.filter((p) => isRecord(p) && typeof p.id === 'string').map((p) => ({ pack: p as WorldPack, builtin: false }))]
   for (const { pack, builtin } of eachPack) {
     let count = 0
     let errors = 0
@@ -114,21 +114,22 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
         if (!mine) continue
         mine.status = row.status
         mine.problems = [...row.problems]
+        for (const x of row.excluded) {
+          for (const msg of x.problems) {
+            if (msg.includes(AGE_DUP) && wanted(row.id) && x.op === 'set') continue
+            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
+          }
+        }
         if (row.status === 'rejected') {
+          // 整包沒套上：原因寫在包的問題；包裡每一筆都不會出現在遊戲裡，自己沒有別的錯的筆補一句（每一筆各自被剔除而成「全都沒套上」的，各筆已經有自己的原因）
           const why = row.problems.length > 0 ? row.problems.join('；') : '沒有說明。'
           for (const p of row.problems) problems.push(errorOf({ source: 'pack', path: '', msg: p, pack: row.id }))
           const src = ctx.packs.find((x) => x.id === row.id)
           for (const kind of src ? kindsOfPack(src) : []) {
             for (const e of entriesOf(src!, kind)) {
+              if ((byEntry[entryKey(row.id, kind, e.id)] ?? []).some((p) => p.source === 'load' || p.source === 'age')) continue
               pushTo(byEntry, problems, errorOf({ source: 'pack', path: '', msg: `這個世界包整個沒有套上，所以這一筆不會出現在遊戲裡：${why}`, kind, id: e.id, pack: row.id, op: 'set' }))
             }
-          }
-          continue
-        }
-        for (const x of row.excluded) {
-          for (const msg of x.problems) {
-            if (msg.includes(AGE_DUP) && wanted(row.id) && x.op === 'set') continue
-            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
           }
         }
       }
