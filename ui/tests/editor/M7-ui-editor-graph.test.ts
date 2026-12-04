@@ -42,7 +42,7 @@ function fakeUsage(over: Partial<EntryUsage> = {}): EntryUsage {
     writes: { flags: [link('saw_it', [], [ref('event', 'ev_y')])], counters: [] },
     refs: [{ path: 'npc', kind: 'npc', id: 'npc_nana', exists: true, via: 'field' }, { path: 'later[0].event.id', kind: 'event', id: 'ev_gone', exists: false, via: 'later' }],
     usedBy: [ref('quest', 'q_a', 'nodes[0].a'), ref('quest', 'q_a', 'nodes[1].b'), ref('event', 'ev_y')],
-    laters: [], feeds: [], scheduledBy: [], unwrittenFlags: ['lonely'],
+    laters: [], feeds: [], scheduledBy: [], unwrittenFlags: ['lonely'], undeclaredCounters: [],
     ...over,
   }
 }
