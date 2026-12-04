@@ -10,5 +10,13 @@
     "result": {
       "leave": true
     }
+  },
+  {
+    "id": "nl_relation",
+    "p": 0.05,
+    "intimate": true,
+    "result": {
+      "news": "最近身邊多了一個人，兩個人走得很近。"
+    }
   }
 ]

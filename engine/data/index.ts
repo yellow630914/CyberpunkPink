@@ -104,9 +104,17 @@ import npcLife from './world/npc_life.json'
 import events from './world/events.json'
 import netSites from './world/net_sites.json'
 import deepSeas from './world/deep_sea.json'
+import areas from './world/areas.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
+
+/**
+ * 垃圾滑道的區域條目（M6 收尾修正批，裁決 16；出處與暫定見 SOURCES_M6_FIX['area/ar_chute']）。
+ * **不在 CORE_PACK 裡**：sites 的載入檢查要求區域的 district、entrance.block、entrance.facility 查得到，而 engine/data 沒有任何街區（district、block 是介面示意包與測試自帶的），
+ * 放進 CORE_PACK 整包載不進去（「district hive 查不到」）。要用的世界（有街區的）把這一包一起載入；之後街區進了 engine/data 就併進 CORE_PACK。
+ */
+export const AREA_PACK: ContentPack = { id: 'm6_fix_areas', content: { area: areas } }
 
 export const CORE_PACK: ContentPack = {
   id: 'core',
@@ -454,4 +462,26 @@ export const SOURCES_M6_CONTENT: Record<string, string> = {
   'enemy/en_deep_*': 'ENEMY_ROSTER「深海的生物——IV～V」；攻擊的名稱與效果記號照 CYBERSPACE 8.6 節「深海的生物的攻擊」表；數字暫定',
   'enemy/en_ev_*': 'DATA 6.2 節示意五筆（原樣）；其餘七筆照 CYBERSPACE 8.9 節「敵人：流竄 AI 的碎片」對照表（雙形象的名稱、外觀、攻擊名、記號）；數字（類、RAM、mods、站位、掉落機率）照 DATA 6.2 節示意五筆的同位階筆，暫定',
   npc_life: 'NPC_SYSTEM 9.1 節「擲什麼」被挖走那一列（忠誠 30 以下 10%，離開名冊）；M6-npc-life。原本放在 M6_PACK，M6-data-seams 併回 CORE_PACK',
+}
+
+/**
+ * M6 收尾修正批・資料（dev/work/M6-fix-data.md；使用者 2026-12-04「M6 收尾裁決」，docs/DECISIONS.md）補的資料的出處。全部標暫定。
+ * 鍵是「種類」或「種類/id」。物品一律用 engine/data 現有的（裁決 7：不新增物品），所以「對得上名字」的地方多半只是占位，換成正式物品是內容匯入的事。
+ */
+export const SOURCES_M6_FIX: Record<string, string> = {
+  'deep_rule.sediment': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.6 節「沉積」第 3～6 列（牆外的構裝、夢的樣本、牆外的 SKIN、印記或名字）；物品用現有的占位：構裝＝本子橡皮擦 III／IV、夢的樣本＝醒腦針與冷卻劑 II、SKIN＝煙霧彈 I／II、印記＝鎖橋器',
+  'deep_rule.habit_days': 'CYBERSPACE 8.6 節（習慣七天）；裁決 6：已經是 7，確認',
+  'deep_sea.sediment': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.6 節海域表「這裡特有的沉積」（繫線、回聲、溫度、無聲、活珊瑚、種子、牆外的 SKIN、鏡片）；物品用現有的占位，一海域一件',
+  'deep_sea.habit': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.6 節海域表「戰敗時帶回的習慣」的中文敘述各取一個英文標籤（傾向標籤 id 沒有資料可對，所以自取）：text_someone、turn_at_call、flinch_at_cold、close_eyes_in_quiet、miss_something_in_mirror、warm_spot、uneasy_in_own_clothes、seek_self_in_others',
+  'evergleam_rule.sediment': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.9 節「沉積」與「這裡特有的沉積」（四個園區各兩件零件、牆外的構裝、夢的樣本、舊平台的 SKIN、舊母帶）；物品用現有的占位',
+  'evergleam_rule.defeat.habit_days': '裁決 6：習慣 7 天（原 14，與 CYBERSPACE 8.9 節「戰敗」「習慣」兩處的十四天不一致，設計書要跟著改）',
+  'wreck_rule.ship.debris': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.5 節「殘骸」d6 第 3～6 列（構裝、設計圖、印記、船上特有的）；物品用現有的占位，格式照第 1、2 列（give 是效果）',
+  'wreck_rule.ship.drop': '暫定（M6 收尾，裁決 7）：CYBERSPACE 8.5 節「V 級」船心首領必掉的構裝；現有物品（本子橡皮擦 IV／III）占位。ship.big 不填：大件另有規則',
+  'item.size': 'ITEMS 1341～1342 行：雜訊包 2、本子橡皮擦 2／3／4／6。it_script_eraser_4 的 6 超過核心物品格式的上限（size 0～4），所以維持 0，回報待定',
+  'npc_life/nl_relation': '暫定（裁決 10）：NPC_SYSTEM 9.1「有了一段關係」：p 0.05；intimate（專情的門檻就是 npcLifeIntimate 預設的親密度 60，到了就不擲）；tags 規格沒寫，不填。近況一句話暫定',
+  'event/nt_atoll_*': '暫定（裁決 15）：EVENTS_CITY「被遺忘的員工憑證」「白蕾絲的巡邏」「粉蕾絲在勸降」「檔案庫裡多一個資料夾」；四件都加 where { face: net, fixed: true }（只在網內固定子網；netrun 帶 fixed 的觸發點是丁組第 13 項，之前這四件不會觸發）。nt_atoll_credential、nt_atoll_archive 的觸發點是 open，目前沒有人發 open，這兩件不會觸發。補的效果：粉蕾絲「不聽她」失敗 afterglow 1、檔案庫成功的素材一段（footage scandal）、情報兩則（用 memory 暫代）；員工憑證物品、開打先手寫不出來（見回報）',
+  'event/nt_wreck_vortex': '暫定（M6 收尾）：EVENTS_CITY「快感漩渦的碎片」：立刻脫離多一個定力 DC 16 的選項；隔開要有橋（has_bridge）；硬撐與隔開給物品（現有物品 it_script_eraser_4 占位，「快感漩渦的碎片」物品不存在）',
+  'area/ar_chute': '暫定（裁決 16）：SITES 第 15 節「垃圾滑道」；地圖 map_chute 已有（照 M6-areas 測試的 chuteMap）；區域條目的 district、entrance（hive、b_hive_2、F7，照 ui/src/data/demo/sites.ts 示意包）、敵人（en_orihime_patrol、en_strp_picker）、陷阱 hp −6、藏貨 C$25 都是暫定範例，街區地圖沒有在 engine/data',
+  'enemy/en_ghost_*, en_lace_wild_*, en_whisper_salvager, en_whisper_navigator': 'ENEMY_ROSTER「遺魂」「野生蕾絲」與牆語者的打撈手、領航人（規則表 wreck_rule、reef_rule 點名、engine/data 原本沒有的 11 隻）；形狀照 en_deep_*；數值暫定。蕾絲的巢的顏色（白、粉、黑混在一起）不寫 color',
+  'net_site/ns_wall_ferry.when': '暫定（M6 收尾）：渡口不出現在潛網點清單。dive 列清單看 when，過牆（wreck）、回渡口（deep）、colony 找渡口都只看 colony.wall、不看 when，所以給一個永遠不成立的旗標條件（寫法照示意包 NEVER）',
 }

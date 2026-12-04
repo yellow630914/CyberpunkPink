@@ -9,7 +9,9 @@
     "creatures": [
       "en_deep_tether",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_zip_tie",
+    "habit": "text_someone"
   },
   {
     "id": "sea_2",
@@ -21,7 +23,9 @@
     "creatures": [
       "en_deep_caller",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_noise_pack",
+    "habit": "turn_at_call"
   },
   {
     "id": "sea_3",
@@ -33,7 +37,9 @@
     "creatures": [
       "en_deep_warmth",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_coolant_2",
+    "habit": "flinch_at_cold"
   },
   {
     "id": "sea_4",
@@ -45,7 +51,9 @@
     "creatures": [
       "en_deep_hush",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_script_eraser_1",
+    "habit": "close_eyes_in_quiet"
   },
   {
     "id": "sea_5",
@@ -57,7 +65,9 @@
     "creatures": [
       "en_deep_coral",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_medgel_2",
+    "habit": "miss_something_in_mirror"
   },
   {
     "id": "sea_6",
@@ -69,7 +79,9 @@
     "creatures": [
       "en_deep_bud",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_medgel_3",
+    "habit": "warm_spot"
   },
   {
     "id": "sea_7",
@@ -81,7 +93,9 @@
     "creatures": [
       "en_deep_garment",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_smoke_2",
+    "habit": "uneasy_in_own_clothes"
   },
   {
     "id": "sea_8",
@@ -93,6 +107,8 @@
     "creatures": [
       "en_deep_reflection",
       "en_deep_drift"
-    ]
+    ],
+    "sediment": "it_script_eraser_2",
+    "habit": "seek_self_in_others"
   }
 ]

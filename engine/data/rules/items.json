@@ -348,7 +348,7 @@
     "desc": "誰都能用，不限潛網者，也不要甲板：探索時是一個動作，戰鬥時花 1 點行動點，追蹤度 −10。沒有追蹤度的地方不能用。",
     "category": "consumable",
     "grade": 1,
-    "size": 0,
+    "size": 2,
     "legal": "free",
     "price": 55,
     "use": {
@@ -371,7 +371,7 @@
     "desc": "擦痕跡：追蹤度 −10。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
     "category": "consumable",
     "grade": 1,
-    "size": 0,
+    "size": 2,
     "legal": "free",
     "price": 65,
     "tags": [
@@ -397,7 +397,7 @@
     "desc": "擦痕跡：追蹤度 −15。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
     "category": "consumable",
     "grade": 2,
-    "size": 0,
+    "size": 3,
     "legal": "free",
     "price": 210,
     "tags": [
@@ -423,7 +423,7 @@
     "desc": "擦痕跡：追蹤度 −20。只在有追蹤度的地方有用（委託的內海段、沉船帶）。",
     "category": "consumable",
     "grade": 3,
-    "size": 0,
+    "size": 4,
     "legal": "permit",
     "price": 670,
     "tags": [

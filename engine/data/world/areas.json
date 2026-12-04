@@ -1,0 +1,60 @@
+[
+  {
+    "id": "ar_chute",
+    "name": "垃圾滑道",
+    "district": "hive",
+    "grade": 1,
+    "map": "map_chute",
+    "entrance": {
+      "block": "b_hive_2",
+      "facility": "F7"
+    },
+    "light": "dark",
+    "refresh": {
+      "mode": "leave"
+    },
+    "encounters": {
+      "rats": {
+        "foes": [
+          {
+            "from": "enemy",
+            "id": "en_orihime_patrol",
+            "grade": 1
+          }
+        ],
+        "cover": "sparse"
+      },
+      "scav": {
+        "foes": [
+          {
+            "from": "enemy",
+            "id": "en_strp_picker",
+            "grade": 2
+          }
+        ],
+        "faction": "strippers",
+        "cover": "sparse"
+      }
+    },
+    "traps": {
+      "wire": {
+        "fail": [
+          {
+            "kind": "hp",
+            "amount": -6
+          }
+        ]
+      }
+    },
+    "caches": {
+      "junk": {
+        "give": [
+          {
+            "kind": "cash",
+            "amount": 25
+          }
+        ]
+      }
+    }
+  }
+]

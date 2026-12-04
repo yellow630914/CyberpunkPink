@@ -62,22 +62,57 @@
         },
         {
           "name": "大潮崩之前的構裝",
-          "give": []
+          "give": [
+            {
+              "kind": "item",
+              "id": "it_script_eraser_3",
+              "qty": 1
+            }
+          ]
         },
         {
           "name": "舊網的設計圖",
-          "give": []
+          "give": [
+            {
+              "kind": "item",
+              "id": "it_script_eraser_2",
+              "qty": 1
+            }
+          ]
         },
         {
           "name": "印記",
-          "give": []
+          "give": [
+            {
+              "kind": "item",
+              "id": "it_bridge_lock",
+              "qty": 1
+            }
+          ]
         },
         {
           "name": "船上特有的",
-          "give": []
+          "give": [
+            {
+              "kind": "item",
+              "id": "it_noise_pack",
+              "qty": 1
+            }
+          ]
         }
       ],
-      "drop": [],
+      "drop": [
+        {
+          "item": "it_script_eraser_4",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "item": "it_script_eraser_3",
+          "qty": 1,
+          "weight": 1
+        }
+      ],
       "big": []
     },
     "region": {

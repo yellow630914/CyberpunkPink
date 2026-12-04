@@ -39,7 +39,8 @@ describe('M1-data-enemies：敵人名冊', () => {
   it('每個兵種落在目標表的 ±15% 之內，兵種寫的修正除外（ENEMIES 1.3 節）：修正只寫相對於表的倍數或加減', () => {
     for (const e of rows(game())) {
       const m = e.mods ?? {}
-      for (const key of Object.keys(m)) expect(['hp', 'load', 'armor', 'evade', 'attack', 'sensitivity', 'ap', 'layers'], `${e.id}.mods.${key}`).toContain(key)
+      for (const key of Object.keys(m)) expect(['hp', 'load', 'armor', 'evade', 'attack', 'sensitivity', 'ap', 'layers', 'guard', 'ram'], `${e.id}.mods.${key}`).toContain(key)
+      // guard、ram 是內海的修正（牆語者的打撈手、領航人：M6 收尾，ENEMY_ROSTER 的「防護、RAM」）
       // 倍數類（生命、感載）寫成 0.5～1.5；加減類寫成整數
       for (const key of ['hp', 'load']) if (m[key] !== undefined) expect(m[key]! >= 0.5 && m[key]! <= 1.5, `${e.id}.mods.${key}`).toBe(true)
       for (const key of ['armor', 'evade', 'attack', 'ap', 'layers']) if (m[key] !== undefined) expect(Number.isInteger(m[key]), `${e.id}.mods.${key}`).toBe(true)

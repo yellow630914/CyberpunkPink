@@ -5,6 +5,10 @@
     "triggers": [
       "open"
     ],
+    "where": {
+      "face": "net",
+      "fixed": true
+    },
     "category": "opportunity",
     "weight": 3,
     "repeat_days": 3,
@@ -39,7 +43,12 @@
         "id": "trace",
         "text": "查是誰五分鐘前也來過。",
         "outcomes": {
-          "success": [],
+          "success": [
+            {
+              "kind": "memory",
+              "text": "同一個子網裡還有別的入侵者。"
+            }
+          ],
           "fail": [
             {
               "kind": "hostility",
@@ -69,6 +78,10 @@
     "triggers": [
       "enter_floor"
     ],
+    "where": {
+      "face": "net",
+      "fixed": true
+    },
     "category": "trouble",
     "weight": 3,
     "repeat_days": 3,
@@ -166,6 +179,10 @@
     "triggers": [
       "enter_floor"
     ],
+    "where": {
+      "face": "net",
+      "fixed": true
+    },
     "category": "trouble",
     "weight": 3,
     "repeat_days": 3,
@@ -177,6 +194,10 @@
         "outcomes": {
           "success": [],
           "fail": [
+            {
+              "kind": "afterglow",
+              "amount": 1
+            },
             {
               "kind": "hostility",
               "key": "$faction",
@@ -250,6 +271,10 @@
     "triggers": [
       "open"
     ],
+    "where": {
+      "face": "net",
+      "fixed": true
+    },
     "category": "opportunity",
     "weight": 2,
     "repeat_days": 3,
@@ -260,6 +285,11 @@
         "text": "一起下載。",
         "outcomes": {
           "success": [
+            {
+              "kind": "footage",
+              "type": "scandal",
+              "title": "沒有標名字的資料夾"
+            },
             {
               "kind": "hostility",
               "key": "$faction",
@@ -298,7 +328,12 @@
         "id": "thumb",
         "text": "只看縮圖。",
         "outcomes": {
-          "success": [],
+          "success": [
+            {
+              "kind": "memory",
+              "text": "縮圖裡的人，是這家企業的某位理事。"
+            }
+          ],
           "fail": [
             {
               "kind": "hostility",
@@ -705,6 +740,31 @@
         ]
       },
       {
+        "id": "away_resolve",
+        "text": "咬牙撐住，立刻脫離。",
+        "outcomes": {
+          "success": [],
+          "fail": [
+            {
+              "kind": "wreck_vortex"
+            },
+            {
+              "kind": "load",
+              "amount": 30
+            },
+            {
+              "kind": "sink",
+              "amount": 3
+            }
+          ]
+        },
+        "check": [
+          "composure",
+          "resolve",
+          16
+        ]
+      },
+      {
         "id": "grab",
         "text": "硬撐著把它撈起來。",
         "outcomes": {
@@ -719,6 +779,11 @@
             {
               "kind": "sink",
               "amount": 3
+            },
+            {
+              "kind": "item",
+              "id": "it_script_eraser_4",
+              "qty": 1
             }
           ]
         }
@@ -730,9 +795,18 @@
           "any": [
             {
               "kind": "wreck_vortex"
+            },
+            {
+              "kind": "item",
+              "id": "it_script_eraser_4",
+              "qty": 1
             }
           ]
-        }
+        },
+        "need": {
+          "kind": "has_bridge"
+        },
+        "show_locked": "隊上沒有潛網者。"
       }
     ]
   }

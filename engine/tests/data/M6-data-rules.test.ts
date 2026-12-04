@@ -45,8 +45,13 @@ describe('M6-data-rules：載入與引用', () => {
     for (const [kind] of SINGLE) expect(SOURCES_M6[kind], kind).toBeTruthy()
   })
 
+  // M6 收尾修正批（M6-fix-data）：這幾張表補了暫定的物品清單，預設仍是空的；其餘逐格等於預設
+  const FILLED: Record<string, (v: Rec) => Rec> = {
+    wreck_rule: (v) => { const ship = v.ship as Rec; return { ...v, ship: { ...ship, debris: (ship.debris as Rec[]).map((r) => ({ ...r, give: [] })), drop: [] } } },
+  }
   it.each(SINGLE)('%s 等於功能的預設', (kind, def) => {
-    expect(rawOf(game(), kind)).toEqual(plain(def))
+    const raw = rawOf(game(), kind)
+    expect((FILLED[kind] ?? ((v) => v))(raw)).toEqual((FILLED[kind] ?? ((v) => v))(plain(def) as Rec))
   })
 
   it('counter 每一筆等於預設', () => {
@@ -58,9 +63,11 @@ describe('M6-data-rules：載入與引用', () => {
   })
 
   it('deep_rule（CORE_PACK）逐格等於預設，只多首領（bosses 是內容的引用，預設是空的；M6-data-seams 併回 CORE_PACK）', () => {
-    const { region: _r, bosses, ...mine } = rawOf(game(), 'deep_rule')
-    const { region: _d, bosses: none, ...def } = plain(DEFAULT_DEEP) as Rec
+    const { region: _r, bosses, sediment: mineSediment, ...mine } = rawOf(game(), 'deep_rule')
+    const { region: _d, bosses: none, sediment: defSediment, ...def } = plain(DEFAULT_DEEP) as Rec
     expect(mine).toEqual(def)
+    // 沉積表：名字與「sea」列與預設一樣，3～6 列的物品是 M6 收尾補的暫定值（M6-fix-data）
+    expect((mineSediment as Rec[]).map(({ items: _i, ...r }) => r)).toEqual((defSediment as Rec[]).map(({ items: _i, ...r }) => r))
     expect(none).toEqual({ whale: [], vortex: [] })
     expect(bosses).toEqual({ whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] })
     // 夢雨多出來的那一隻：程式預設與資料都是 en_deep_drift（M6-data-seams 第 8 項）

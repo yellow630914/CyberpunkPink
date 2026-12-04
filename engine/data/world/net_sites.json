@@ -4,6 +4,10 @@
     "name": "渡口",
     "kind": "netrun",
     "need": "any",
+    "when": {
+      "kind": "flag",
+      "key": "ferry_by_wall_only"
+    },
     "setup": {
       "region": "deep",
       "grade": 4

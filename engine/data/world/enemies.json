@@ -9487,5 +9487,603 @@
       }
     ],
     "desc": "睡衣的女人。手指豎在唇前。"
+  },
+  {
+    "id": "en_ghost_wreck",
+    "name": "遺魂",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      2,
+      3
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1,
+        2
+      ]
+    },
+    "mods": {
+      "load": 0.95,
+      "guard": -1
+    },
+    "constructs": [
+      {
+        "id": "echo",
+        "class": "pistol",
+        "name": "殘響",
+        "type": "pleasure",
+        "ram": 1
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 0.5,
+      "flee_below": 0
+    },
+    "loot": [
+      {
+        "text": "舊的武器構裝（II～III 級，要解剖，有一點機會帶一個問題）"
+      },
+      {
+        "text": "一段失落的資料"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一個不完整的化身，輪廓停在大潮崩那天的樣子，有的只剩上半身，有的少了臉。牠一直重複同一句話，有時是在叫一個人的名字。"
+  },
+  {
+    "id": "en_ghost_imprint",
+    "name": "印記",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      3,
+      4
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2
+      ]
+    },
+    "mods": {
+      "load": 1.1,
+      "attack": 1
+    },
+    "constructs": [
+      {
+        "id": "that_day",
+        "class": "smg",
+        "name": "那天的訊號",
+        "type": "pleasure",
+        "ram": 1
+      }
+    ],
+    "ai": {
+      "prefer": "leader",
+      "focus": 1.0,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "認錯人",
+        "text": "她把一個入侵者當成生前認識的人，對他的攻擊命中 +2，直到這場結束。花 1 點行動點。份量 2 格。"
+      },
+      {
+        "name": "往下沉",
+        "text": "在深海裡，每一回合開始時，所有入侵者的 RAM −1。被動。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "大潮崩之前的構裝（III～IV 級，要解剖）"
+      },
+      {
+        "text": "一段印記（任務線頭，可以交給牆語者、夜鶯或家屬）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "她是一個死在那三天的人留下的人格殘片，樣子完整得像活人，穿著那年流行的衣服。她以為你是她等的人，而且一開始很高興。"
+  },
+  {
+    "id": "en_ghost_oldhound",
+    "name": "沒人關的獵犬",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      2,
+      4
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1,
+        2
+      ]
+    },
+    "mods": {
+      "load": 0.9,
+      "attack": 1
+    },
+    "constructs": [
+      {
+        "id": "bite",
+        "class": "melee",
+        "name": "咬",
+        "type": "neural"
+      }
+    ],
+    "ai": {
+      "prefer": "nearest",
+      "focus": 1.0,
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "signature": [
+      {
+        "name": "還在值班",
+        "text": "入侵者第一次走進牠守的節點時，牠在先攻之前先咬一次。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "舊的工具構裝（II～III 級，要解剖，擲一次舊構裝的問題）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "牠是一隻舊型的守衛程式，線框畫的狗少了一條腿，項圈上的徽章屬於一家已經不存在的銀行。牠還在巡邏，牠守的東西早就沒有了。"
+  },
+  {
+    "id": "en_ghost_sysop",
+    "name": "舊管理員",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      3,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        4
+      ]
+    },
+    "mods": {
+      "load": 0.9,
+      "ram": 1
+    },
+    "sync": "deep",
+    "admin": 1,
+    "constructs": [
+      {
+        "id": "reboot",
+        "class": "smg",
+        "name": "重新開機",
+        "type": "neural",
+        "ram": 1
+      }
+    ],
+    "ai": {
+      "prefer": "netrunner",
+      "focus": 1.0,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "隔離",
+        "text": "一次管理行動，一個入侵者這一回合不能換位，也不能被隊友換走。花 2 點 RAM。份量 2 格。"
+      },
+      {
+        "name": "還原點",
+        "text": "他排掉自己 8 點感載，並且把自己那一格的遮蔽還原成開場的樣子。花 1 點行動點、1 點 RAM，每場兩次。份量 3 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "大潮崩之前的駭入程式（III～IV 級，要解剖，擲一次舊構裝的問題）"
+      },
+      {
+        "text": "這艘船下一層的權限"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "他是一艘船上最後一個還在跑的管理程式，化身是一個穿舊式開襟衫、戴著耳機的值班員，桌上的咖啡杯一直是滿的。他把入侵者當成故障，口氣很客氣，手很快。"
+  },
+  {
+    "id": "en_ghost_shipheart",
+    "name": "船魂",
+    "faction": "none",
+    "rank": "boss",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "program",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "mods": {
+      "load": 1.05,
+      "guard": 1,
+      "attack": -1
+    },
+    "sync": "shift",
+    "constructs": [
+      {
+        "id": "service_down",
+        "class": "shotgun",
+        "name": "服務中斷",
+        "type": "neural",
+        "ram": 1
+      },
+      {
+        "id": "that_day",
+        "class": "smg",
+        "name": "那天的訊號",
+        "type": "pleasure",
+        "ram": 1
+      }
+    ],
+    "ai": {
+      "prefer": "leader",
+      "focus": 1.0,
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "signature": [
+      {
+        "name": "重新整理",
+        "text": "一個入侵者被往後推兩格，他的遮蔽降成暴露。花 2 點行動點、1 點 RAM。份量 3 格。"
+      },
+      {
+        "name": "喚醒",
+        "text": "叫醒這艘船上的兩個遺魂或舊客服（照遭遇的點數算）。花 2 點行動點、2 點 RAM，每場一次。份量 3 格。"
+      },
+      {
+        "name": "讀取中",
+        "text": "每回合開始時它換到隨機的一格（1～4），入侵者那一側和它新位置同一格的人受 4 點感載。被動。份量 2 格。"
+      },
+      {
+        "name": "大潮",
+        "text": "低血大招。它的餘韻疊到承受層數 −1 時解開，每場一次。它重演大潮崩的那一刻：每個入侵者各受一次快感的攻擊，傷害多 1 顆骰，命中的人沉溺 +1；這艘船的追蹤度 +20。花 3 點行動點、手上全部的 RAM（至少 2）。份量 6 格。"
+      },
+      {
+        "name": "控制保護",
+        "text": "照 ENEMIES 4.5 節。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "大潮崩之前的構裝一件（保證，該級最高，要解剖）"
+      },
+      {
+        "text": "一成的機會改成一件 V 級的具名構裝（ITEMS 第 13 節的沉船帶構裝）"
+      },
+      {
+        "text": "這艘船的完整紀錄，可以賣給夜鶯或牆語者"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "它是這艘船的核心程序。大潮崩那三天它還在服務幾百萬個人，之後就只剩它自己。它的樣子照這艘船原本是什麼：銀行的船是一扇金庫的門，社群的船是一面掛滿頭像的牆，遊戲的船是一個舊式的魔王。不管哪一種，它的中間都有一個一直在轉的讀取圖示。"
+  },
+  {
+    "id": "en_lace_wild_lamp",
+    "name": "走失的提燈",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      2,
+      4
+    ],
+    "kind": "lace",
+    "color": "white",
+    "position": {
+      "prefer": [
+        4
+      ]
+    },
+    "ai": {
+      "prefer": "netrunner",
+      "focus": 0.3,
+      "flee_below": 0.5
+    },
+    "loot": [
+      {
+        "text": "工具構裝（II～IV 級，要解剖）"
+      }
+    ],
+    "desc": "她的女僕服已經褪成灰色，手上的燈罩破了一半，燈光一閃一閃。她看見入侵者時很高興，然後開始拉警報，終於又有事可以做了。"
+  },
+  {
+    "id": "en_lace_wild_maid",
+    "name": "沒有主人的侍女",
+    "faction": "none",
+    "rank": "minion",
+    "grades": [
+      2,
+      4
+    ],
+    "kind": "lace",
+    "color": "pink",
+    "mode": "capture",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {
+      "load": 1.1,
+      "attack": -1
+    },
+    "constructs": [
+      {
+        "id": "pour_in",
+        "class": "smg",
+        "name": "灌流",
+        "type": "neural",
+        "ram": 1,
+        "marks": [
+          "bind"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "overloaded",
+      "focus": 0.3,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "照顧",
+        "text": "她釘住一個人之後就不再攻擊別人，只守在那個人旁邊；隊友拆那根釘子的檢定 −2。被動。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "武器構裝（II～IV 級，要解剖）"
+      }
+    ],
+    "desc": "她的圍裙上還繡著前一個主人的家徽，家徽已經被磨掉一半。她一直在找一個可以照顧的人，找到入侵者時，會先替對方把頭髮理好，再開始灌。"
+  },
+  {
+    "id": "en_lace_wild_veil",
+    "name": "舊紗",
+    "faction": "none",
+    "rank": "elite",
+    "grades": [
+      3,
+      5
+    ],
+    "kind": "lace",
+    "color": "black",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2
+      ]
+    },
+    "sync": "deep",
+    "constructs": [
+      {
+        "id": "taint_needle",
+        "class": "pistol",
+        "name": "蝕針",
+        "type": "pleasure",
+        "ram": 1,
+        "marks": [
+          "taint"
+        ]
+      }
+    ],
+    "ai": {
+      "prefer": "weakest",
+      "focus": 0.3,
+      "flee_below": 0
+    },
+    "signature": [
+      {
+        "name": "纏紗",
+        "text": "一次攻擊，命中時目標這一回合不能換位，也不能被換走。花 2 點行動點、1 點 RAM。份量 2 格。"
+      },
+      {
+        "name": "舊的指令",
+        "text": "她讓一個入侵者過載時，那人除了傀儡絲之外，另外帶走一段舊的習慣：下一場戰鬥的第一回合，他的同步檔位強制在深檔。被動。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "武器構裝（III～V 級，要解剖，擲一次舊構裝的問題）"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "她的黑紗已經碎成好幾條，每一條都在水裡慢慢地飄。她不記得自己在守什麼，只記得要把靠近的人改好。"
+  },
+  {
+    "id": "en_lace_wild_nest",
+    "name": "蕾絲的巢",
+    "faction": "none",
+    "rank": "boss",
+    "grades": [
+      4,
+      5
+    ],
+    "kind": "lace",
+    "mode": "capture",
+    "position": {
+      "prefer": [
+        3,
+        4
+      ]
+    },
+    "mods": {
+      "load": 1.05,
+      "guard": 1,
+      "attack": -1
+    },
+    "sync": "shift",
+    "constructs": [
+      {
+        "id": "thread",
+        "class": "melee",
+        "name": "線",
+        "type": "neural",
+        "ram": 1
+      }
+    ],
+    "ai": {
+      "prefer": "overloaded",
+      "focus": 0.3,
+      "flee_below": 0,
+      "never_flee": true
+    },
+    "signature": [
+      {
+        "name": "結出新的",
+        "text": "放出一隻野生蕾絲，擲 d6：1～2 走失的提燈、3～5 沒有主人的侍女、6 舊紗，站到空的那一格。花 2 點行動點、2 點 RAM，每兩回合一次。份量 3 格。"
+      },
+      {
+        "name": "三色",
+        "text": "每回合開始時，它照場上最多的那一種顏色行動：白最多時它不攻擊，改拉警報；粉最多時它的釘住檢定 +4；黑最多時它的攻擊改成快感。被動。份量 3 格。"
+      },
+      {
+        "name": "補線",
+        "text": "場上每有一隻野生蕾絲，它每回合開始時排掉 4 點感載，最多 12 點。被動。份量 2 格。"
+      },
+      {
+        "name": "散巢",
+        "text": "低血大招。它的餘韻疊到承受層數 −1 時解開，每場一次。它把自己拆開：場上所有的野生蕾絲回滿感載，並且各攻擊一次，不花行動點；它自己這一回合防護 −3。份量 6 格。"
+      },
+      {
+        "name": "控制保護",
+        "text": "照 ENEMIES 4.5 節。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "構裝三件（保證一件該級最高，要解剖）"
+      },
+      {
+        "text": "一塊巢的碎片：一段舊蕾絲的原始碼，夜鶯會出高價"
+      }
+    ],
+    "defeat": "polluted",
+    "desc": "它是一團纏在船艙天花板上的蕾絲，白、粉、黑三種顏色混在一起，中間有好幾張還沒長完的臉。它會從自己身上剪下一段蕾絲，那一段落地之後站起來，就是一隻新的蕾絲。"
+  },
+  {
+    "id": "en_whisper_salvager",
+    "name": "打撈手",
+    "faction": "whisper",
+    "rank": "minion",
+    "grades": [
+      2,
+      4
+    ],
+    "kind": "human",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        2,
+        3
+      ]
+    },
+    "mods": {
+      "guard": 1,
+      "ram": -1
+    },
+    "sync": "standard",
+    "weapons": [
+      {
+        "class": "shotgun",
+        "name": "撈網",
+        "mag": 2
+      }
+    ],
+    "ai": {
+      "prefer": "weakest",
+      "focus": 0.8,
+      "flee_below": 0.3
+    },
+    "signature": [
+      {
+        "name": "收瓶",
+        "text": "場上有遺魂或印記倒下時，她花 1 點行動點把它收進瓶子：這一場的掉落少一段印記，她排掉 4 點感載。份量 1 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "構裝（要解剖）"
+      },
+      {
+        "text": "有機會掉一段印記"
+      }
+    ],
+    "desc": "她的化身穿著一件褪色的潛水服，頭盔的面罩裂了一道縫，腰上掛著一串裝印記用的小玻璃瓶。瓶子裡的光跟著她說話的節奏閃。"
+  },
+  {
+    "id": "en_whisper_navigator",
+    "name": "領航人",
+    "faction": "whisper",
+    "rank": "elite",
+    "grades": [
+      3,
+      4
+    ],
+    "kind": "human",
+    "mode": "neural",
+    "position": {
+      "prefer": [
+        3
+      ]
+    },
+    "mods": {
+      "attack": 1,
+      "guard": -1,
+      "ram": 1
+    },
+    "sync": "deep",
+    "weapons": [
+      {
+        "class": "rifle",
+        "name": "燈語",
+        "mag": 2
+      }
+    ],
+    "ai": {
+      "prefer": "netrunner",
+      "focus": 1.0,
+      "flee_below": 0.2
+    },
+    "signature": [
+      {
+        "name": "指路",
+        "text": "一名友軍換到任何一格，不花行動點，他這一回合的攻擊 +1。花 1 點行動點、1 點 RAM。份量 2 格。"
+      },
+      {
+        "name": "熄燈",
+        "text": "這艘船的追蹤度 +10（CYBERSPACE 8.5 節）。花 2 點行動點、1 點 RAM，每場一次。份量 2 格。"
+      }
+    ],
+    "loot": [
+      {
+        "text": "構裝（聖堂，要解剖）"
+      },
+      {
+        "text": "一張還有效的水道圖（CYBERSPACE 8.4 節）"
+      }
+    ],
+    "desc": "她的化身沒有腳，下半身是一條拖在地上的光帶，光帶的末端連著一盞白色的燈。她在沉船帶替聖堂帶路，走過的地方會留下一條淡淡的白線。"
   }
 ]
