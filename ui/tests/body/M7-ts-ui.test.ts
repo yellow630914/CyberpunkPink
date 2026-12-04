@@ -1,7 +1,7 @@
 // 驗收測試：dev/work/M7-ts-ui.md（M7-plan 第 44 張；cpp-ui）。診所的「身體療程」與「手術」分頁、角色頁的療程狀況與體態、成人分頁的私處照器官、
 // stores/engine.ts 的 bodywork、內容篩選多「性別流動」。引擎用真的（features/bodywork、第 43 張的規則表與療養院）；內容是測試自帶的最小地圖。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查；「點按鈕」就是呼叫 store 的 bodywork 動作（元件的 onclick 只是接上它們）。
-// 做完之前照預期失敗。跑法：在 ui/ 跑 npx vitest run --config vitest.pending.config.ts tests/pending/M7-ts-ui.test.ts；全過後搬到 tests/body/。
+// 跑法：在 ui/ 跑 npx vitest run tests/body/M7-ts-ui.test.ts。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'

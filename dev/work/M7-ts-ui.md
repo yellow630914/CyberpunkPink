@@ -43,8 +43,8 @@
 
 ## 驗收
 
-- `ui/tests/body/M7-ts-ui.test.ts`（原本在 `tests/pending`，全過後搬過來）：store 轉接與引擎相同、分頁的出現與消失（療養院、診所、篩選關掉）、療程的報價與原因句逐字相同、受體、進度與停止、手術的報價與性別、擋住的原因、角色卡與體態與成人分頁、篩選設定、示意世界包有療養院、原始碼沒有寫死的價錢與天數與色碼。
-- `npx vitest run tests/body tests/pending/M7-ts-ui.test.ts`（做完搬走後只跑 tests/body）、`npx vue-tsc --noEmit`、`python3 tools/docs/check.py`。不跑全套。
+- `ui/tests/body/M7-ts-ui.test.ts`（原本在 `tests/pending`，已搬）：store 轉接與引擎相同、分頁的出現與消失（療養院、診所、篩選關掉）、療程的報價與原因句逐字相同、受體、進度與停止、手術的報價與性別、擋住的原因、角色卡與體態與成人分頁、篩選設定、示意世界包有療養院、原始碼沒有寫死的價錢與天數與色碼。
+- `npx vitest run tests/body`、`npx vue-tsc --noEmit`、`python3 tools/docs/check.py`。不跑全套。
 - 截圖（1440 與 390，deviceScaleFactor 1）：療程選格與報價、進度、手術、角色卡的狀況與體態。
 
 ## 完成時回報
