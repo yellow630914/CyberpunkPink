@@ -209,9 +209,11 @@ describe('AI 來源頁的畫面', () => {
     expect(h.match(/data-route="(judge|narrate|reward|relate|flavor_shop)"/g)).toHaveLength(5)
     expect(h.match(/data-route-fb/g)).toHaveLength(5)
     expect(h.match(/data-route-adult/g)).toHaveLength(5)
-    expect(h).toMatch(/data-route-src[^>]*>\s*<option value="">預設（主力）/)
+    expect(h).toContain('預設（主力）')
     expect(h).toContain('預設（便宜的小模型）')
-    expect(h).toMatch(/<option value="便宜的小模型" selected/)
+    expect(h).toMatch(/value="便宜的小模型" aria-label="判定的來源"/)
+    expect(h).toMatch(/value="主力" aria-label="判定的備用"/)
+    expect(h).toMatch(/value="主力" aria-label="成人場景的來源"/)
   })
 
   it('設定的路由寫進引擎的 AiSettings（src、fb、adult）', async () => {
