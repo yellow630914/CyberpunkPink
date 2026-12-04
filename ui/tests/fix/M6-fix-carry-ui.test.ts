@@ -123,7 +123,7 @@ const clean = (s: string) => s.replace(/<!--[\s\S]*?-->/g, '')
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('家園讀引擎的欄位', () => {
-  it('房間外框與人的標記格來自 roomsView 的 tiles／rects；畫面畫出每間房的外框', async () => {
+  it('房間外框來自 roomsView 的 rects（人的格子是引擎給的 gridView().people，不再讀 tiles）；畫面畫出每間房的外框', async () => {
     const { pinia, e } = await setup({ inside: true })
     const rooms = e.home.rooms()
     expect(rooms.length).toBeGreaterThan(0)
@@ -133,7 +133,8 @@ describe('家園讀引擎的欄位', () => {
     const html = clean(await render(pinia))
     expect((html.match(/data-area-box/g) ?? []).length).toBe(rooms.filter((r) => r.rects.some((x) => x.sheet === 'main')).length)
     expect(homeScreenSrc).toContain('r.rects')
-    expect(homeScreenSrc).toContain('.tiles')
+    // M6-people-ui：人站哪一格是引擎給的（gridView().people），畫面不再用房間的 tiles 自己挑格子
+    expect(homeScreenSrc).not.toContain('.tiles')
   })
 
   it('住戶與家務列：job_id、mode 是引擎的欄位（辭人用 job_id）；租屋清單帶 facility', async () => {

@@ -1,4 +1,4 @@
-// 驗收測試：dev/work/M2-ui-people.md（cpp-ui）。這裡的人、說話與互動、關係、名冊與招募、人情、換配置接上引擎。
+// 驗收測試：dev/work/M2-ui-people.md（cpp-ui）。附近的人、說話與互動、關係、名冊與招募、人情、換配置接上引擎。
 // 內容用測試自帶的最小假資料（一個區兩塊街區、兩個固定 NPC 加一位中間人與兩位行者、一個區的生成規則、兩樣東西、一處住處），不用示意世界包；
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 來檢查；數字拿另一個獨立的引擎（讀同一份存檔）直接呼叫引擎函式來比。
 
@@ -14,6 +14,7 @@ import { allFeatures } from '@engine/src/features'
 import { CHAT_DONE_NOTE, affinityStage, interactions, npcsHere, recall } from '@engine/src/features/npcs'
 import { recruitBlock, recruitDc, rosterView } from '@engine/src/features/roster'
 import { favorsOf } from '@engine/src/features/favors'
+import { standBeside } from '../helpers/near'
 import { useEngine } from '../../src/stores/engine'
 import talkSrc from '../../src/dialogs/TalkDialog.vue?raw'
 import relationsSrc from '../../src/dialogs/RelationsDialog.vue?raw'
@@ -110,6 +111,11 @@ async function setup(o: { seed?: number; hour?: number; at?: string; bare?: bool
   const r = await e.world.arrive('b_t', o.at)
   expect(r.status).toBe('applied')
   if (o.hour !== undefined) toHour(e, o.hour)
+  // NPC 站在格子上之後，當面的互動要相鄰：認識、互動、招募之前先站到他旁邊（引擎的 approachOf；M6-people-ui）
+  const { meet, interact, recruit } = e.people
+  e.people.meet = (id) => { standBeside(e, id, oracle); return meet(id) }
+  e.people.interact = (kind, id, extra) => { standBeside(e, id, oracle); return interact(kind, id, extra) }
+  e.people.recruit = (id) => { standBeside(e, id, oracle); return recruit(id) }
   return { pinia, e }
 }
 /** 把時間推到今天（或明天）的幾點整 */
@@ -144,10 +150,10 @@ async function untilOk<T>(tries: number, run: (seed: number) => Promise<T | null
 
 beforeEach(() => setActivePinia(createPinia()))
 
-// ---- 這裡的人 ----
+// ---- 附近的人 ----
 
-describe('這裡的人（引擎的 npcsHere）', () => {
-  it('走進一區之後「這裡的人」和引擎的 npcsHere 一樣；沒有生成之前不在名單上的人不會出現', async () => {
+describe('附近的人（引擎的 npcsHere）', () => {
+  it('走進一區之後 people.here() 和引擎的 npcsHere 一樣；沒有生成之前不在名單上的人不會出現', async () => {
     const { e } = await setup({ hour: 10 })
     const g = oracle(e)
     const mine = ids(e.people.here())
@@ -187,7 +193,7 @@ describe('對話畫面與互動選單（引擎的 interactions）', () => {
     expect(dom).toMatch(/data-do="npc_intimidate"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-do="npc_intimidate"/)
     // 先擋住：還沒有開放的幾項灰掉並寫「還沒有開放。」
     expect(text).toContain('還沒有開放。')
-    for (const name of ['關係線', '傳訊息', '邀約', '採訪']) expect(text).toContain(name)
+    for (const name of ['關係線', '邀約', '採訪']) expect(text).toContain(name)
     // 請教改接引擎的 npc_consult（M4-ui-followups）：沒有東西可教的人不列，也不再有灰掉的假項目
     expect(text).not.toContain('請教')
   })

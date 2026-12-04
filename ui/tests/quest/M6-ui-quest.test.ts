@@ -166,9 +166,11 @@ describe('開局與地圖標記（1）', () => {
     expect(b.popCovered).toContain('何伯的樓長室')
     expect(b.popGroup.items[0].quest).toBe(DEMO_QUEST_HEBO)
     b.popCell = null
-    // 一格只有一條線：點一下就走（不彈說明）；走過去走的是引擎的走路
+    // 一格只有一條線：點一下就走（不彈說明）；走過去走的是引擎的走路。（M6-people-ui：設施那一格站著好幾個人時點一下改列出那一格的人，裡面有「走過去」）
     b.onCell({ x: c.x, y: c.y })
-    expect(b.popCell).toBeNull()
+    const crowd = (b.pAt[`${c.x},${c.y}`]?.count ?? 0) > 1
+    if (crowd) expect(b.popCell).toEqual({ x: c.x, y: c.y })
+    else expect(b.popCell).toBeNull()
     m.unmount()
     // 走：同一塊街區裡走到何伯的樓長室（引擎的走路；碰到事情會停，換個 seed 不會是這份測試要驗的）
     const r = e.world.walk([c.x, c.y])

@@ -10,6 +10,7 @@ import RepairPanel from '../components/garage/RepairPanel.vue'
 import ChangePanel from '../components/garage/ChangePanel.vue'
 import RoutesPanel from '../components/garage/RoutesPanel.vue'
 import StartSummary from '../components/garage/StartSummary.vue'
+import SpiritSub from '../components/garage/SpiritSub.vue'
 import { useEngine } from '../stores/engine'
 import { gradeName } from '../lib/garageView'
 
@@ -17,7 +18,7 @@ import { gradeName } from '../lib/garageView'
  * 機甲整備（對話框，CRAFTING 15.7 節、UI 9.1 節）：從據點的整備架或修車廠、整備坑打開。只編排：資料全是引擎的（`e.garage`＝features/mech 的
  * ownView、garageView、repairQuote、overhaulQuote、upgradeQuote、reframeQuote、routeOffers 與各個動作）。
  * 三頁：機庫（左欄一具一列；中間全身圖、耐久條、三種槽；右邊啟動時的數值、修理與大修、升級與放哪）、備援路線、出發前。
- * 載具的修理在修車廠（GarageDialog）。
+ * 載具的修理在修車廠（GarageDialog）。帶器靈的崑崙骨架多一列器靈訂閱（引擎的 spirit_sub；欠著或停掉寫「器靈不說話」）。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
@@ -56,6 +57,7 @@ const sub = computed(() => (view.value ? `${view.value.frame.name} ${gradeName(v
             <div class="kv"><span>持續</span><b data-duration>{{ view.summary.duration }} 回合</b></div>
             <div class="bl"><span v-for="(p, i) in view.summary.backlash_pct" :key="i" class="mono">{{ ['淺', '標準', '深', '全'][i] }} {{ p === null ? '—' : `${p}%` }}</span></div>
           </section>
+          <SpiritSub v-if="view.spirit_sub" :sub="view.spirit_sub" />
           <RepairPanel :view="view" />
           <ChangePanel :view="view" />
         </aside>

@@ -30,6 +30,7 @@ import { aiSettingsFromUi, uiFromAiSettings } from '../../src/lib/engineView'
 import { deskOption, moveWant, partStatRows, toggleWant } from '../../src/lib/partsView'
 import { fmt } from '../../src/lib/price'
 import { demoPack } from '../../src/data/demo'
+import { standBeside } from '../helpers/near'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -390,6 +391,7 @@ describe('5 學工藝', () => {
   it('學費等於 tutorOptions 的數字；上完兩個時段之後是 1 級；2 級之後這一段不見', async () => {
     const { e, pinia } = await setup({ at: 'street' })
     expect((await e.people.meet('npc_p_tutor')).status).toBe('applied')
+    standBeside(e, 'npc_p_tutor', oracle)
     const row = e.training.tutorOptions('npc_p_tutor').find((r) => r.skill === 'mechanics')!
     expect(row.ok).toBe(true)
     const h = await render(pinia, TeachPanel, { npc: 'npc_p_tutor', tutor: true })
@@ -399,12 +401,12 @@ describe('5 學工藝', () => {
     expect(row.level).toBe(1)
     const lv = () => e.state.actors[e.state.pc!]!.skills.mechanics ?? 0
     expect(lv()).toBe(0)
-    for (let i = 0; i < row.need; i++) expect(e.training.tutorLesson({ npc: 'npc_p_tutor', skill: 'mechanics' })).toBeNull()
+    for (let i = 0; i < row.need; i++) { standBeside(e, 'npc_p_tutor', oracle); expect(e.training.tutorLesson({ npc: 'npc_p_tutor', skill: 'mechanics' })).toBeNull() } // 上一個時段時間走了，他可能換了位置
     expect(lv()).toBe(1)
     const next = e.training.tutorOptions('npc_p_tutor').find((r) => r.skill === 'mechanics')!
     expect(next.level).toBe(2)
     expect(next.price).not.toBe(row.price)
-    for (let i = 0; i < next.need; i++) expect(e.training.tutorLesson({ npc: 'npc_p_tutor', skill: 'mechanics' })).toBeNull()
+    for (let i = 0; i < next.need; i++) { standBeside(e, 'npc_p_tutor', oracle); expect(e.training.tutorLesson({ npc: 'npc_p_tutor', skill: 'mechanics' })).toBeNull() }
     expect(lv()).toBe(2)
     expect(e.training.tutorOptions('npc_p_tutor')).toEqual([])
     const done = await render(pinia, TeachPanel, { npc: 'npc_p_tutor', tutor: true })
@@ -416,6 +418,7 @@ describe('5b 學工藝的付法：每一種各問引擎', () => {
   it('現金不夠、選現金：按鈕灰掉，原因逐字等於引擎的 tutorBlock；帳戶付得起的照樣亮著', async () => {
     const { e, pinia } = await setup({ at: 'street' })
     expect((await e.people.meet('npc_p_tutor')).status).toBe('applied')
+    standBeside(e, 'npc_p_tutor', oracle)
     e.ledger([{ op: 'cash', delta: -e.money.cash }])
     const row = e.training.tutorOptions('npc_p_tutor').find((r) => r.skill === 'mechanics')!
     expect(row.price).toBeGreaterThan(0)

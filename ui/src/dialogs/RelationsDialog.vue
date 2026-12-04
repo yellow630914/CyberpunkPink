@@ -5,6 +5,7 @@ import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import PartWindow from '../components/PartWindow.vue'
+import MessagePanel from '../components/people/MessagePanel.vue'
 import DressPanel from './character/DressPanel.vue'
 import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
@@ -16,7 +17,7 @@ import type { PersonFilter } from '../lib/peopleView'
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
  * 右邊詳情：親密度與階段、忠誠、已知的事、共同記憶（改寫、釘選、刪除）、近況、關注的開關；下面是人情（欠你的、你欠的）。
- * 階段、忠誠、人情的大小都是引擎的；關係線、傳訊息先灰掉。
+ * 階段、忠誠、人情的大小都是引擎的；關係線先灰掉。「傳訊」開遠端傳訊的選單（引擎的 messageOptions：傳訊聊天、問近況、約見面、任務話題）。
  */
 const props = defineProps<{ entryId: number; stacked?: boolean; npcId?: string }>()
 const e = useEngine()
@@ -49,6 +50,8 @@ const DESC_PARTS = [['appearance', '外觀'], ['outfit', '穿著'], ['personalit
 const descRows = computed(() => (view.value?.desc ? DESC_PARTS.map(([k, label]) => ({ k, label, text: view.value!.desc![k] })).filter((r) => r.text) : []))
 /** 這個人在你的隊伍或名冊上（有自己的穿著可看） */
 const dressable = computed(() => (sel.value ? e.gear.dress(sel.value.id) !== null && (members.value.has(sel.value.id) || e.partyRows().some((m) => m.id === sel.value!.id)) : false))
+/** 傳訊的選單開著嗎（換一個人就收起來） */
+const msgOpen = ref(false)
 const editing = ref<string | null>(null)
 const draft = ref('')
 /** 標籤下拉的重繪鍵：引擎拒絕時加一，下拉整個重畫成引擎的值（DOM 的 select 自己停在玩家選的那一項，只改 :value 不會把它拉回來） */
@@ -84,7 +87,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
     <template #header><div class="filters fl"><button v-for="f in FILTERS" :key="f" type="button" :class="{ on: filter === f }" :data-filter="f" @click="filter = f">{{ f }}</button></div></template>
     <div class="rel">
       <aside class="panel cut list" data-list>
-        <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="selId = n.id; editing = null">
+        <button v-for="n in list" :key="n.id" type="button" class="person" :class="{ on: sel?.id === n.id }" :data-person="n.id" @click="selId = n.id; editing = null; msgOpen = false">
           <span class="ava" aria-hidden="true">{{ n.name.slice(0, 1) }}</span>
           <span class="grow">
             <b>{{ n.name }}<i v-if="n.watch" class="star" aria-label="關注">★</i></b>
@@ -153,10 +156,11 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
         </div>
         <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
         <PartnerDress v-if="dressable" :actor="sel.id" class="mt" />
+        <MessagePanel v-if="msgOpen" :key="sel.id" :npc-id="sel.id" />
         <div class="go">
           <button type="button" class="btn sm" :aria-pressed="sel.watch" data-watch @click="toggleWatch">{{ sel.watch ? '取消關注' : '關注' }}</button>
           <ReasonButton sm :reason="UNOPENED">關係線</ReasonButton>
-          <ReasonButton sm :reason="UNOPENED">傳訊息</ReasonButton>
+          <button type="button" class="btn sm" :aria-pressed="msgOpen" data-message @click="msgOpen = !msgOpen">傳訊</button>
           <button type="button" class="btn sm pri" @click="ui.open('talk', { npcId: sel.id })">說話</button>
         </div>
       </section>

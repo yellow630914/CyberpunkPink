@@ -1,5 +1,6 @@
 // 機甲整備的整理（M6-ui-garage）：只排字與排版，沒有修理費、耐久上限、回合數、成功率的算式（那些全是引擎的 garageView、repairQuote 等）。
-import type { GarageView, MechWhere, OwnMechView, StartCheck } from '@engine/src/features/mech'
+import { formatTime, fromMinutes } from '@engine/src'
+import type { GarageView, MechWhere, OwnMechView, SpiritSubView, StartCheck } from '@engine/src/features/mech'
 
 export const WHERE_NAME: Record<MechWhere, string> = { carried: '背在身上', vehicle: '在車上', garage: '在車庫', yard: '在整備坑', seized: '被扣押' }
 export const CHECK_NAME: Record<StartCheck, string> = { own: '機甲狀況', formation: '編隊技能', sync: '同步', carried: '帶在身上', battle: '這一場' }
@@ -62,3 +63,22 @@ export function partRows(parts: QuoteParts): PartRow[] {
   return [...rows.values()]
 }
 export const partSource = (r: PartRow): string => (r.by === 'part' ? `背包：${r.name ?? '零件'}` : r.by === 'scrap' ? `用殘件${r.name ? `：${r.name}` : ''}` : '缺')
+
+// ---- 崑崙器靈訂閱（使用者 2026-12-04 裁決 5；引擎的 spirit_sub）----
+
+/** 欠著或停掉時寫的一句：器靈不說話（命中的加值沒了） */
+export const SPIRIT_MUTE = '器靈不說話'
+export interface SpiritRow {
+  name: string
+  weekly: number
+  owed: number
+  /** 下個週一要付多少與是哪一刻；這一具下週不收（取得那一週、被扣押、機師離隊）是 null */
+  next: { due: number; at: string } | null
+  stopped: boolean
+  /** 器靈現在不說話（欠著或停掉）：寫 SPIRIT_MUTE；否則是 null */
+  mute: string | null
+}
+/** 器靈訂閱一列：只排字（金額、欠幾週、下次要付多少與哪一刻、停掉了沒、器靈說不說話都是引擎的 spirit_sub） */
+export function spiritRow(s: SpiritSubView): SpiritRow {
+  return { name: s.name, weekly: s.weekly, owed: s.owed, next: s.next_due > 0 ? { due: s.next_due, at: formatTime(fromMinutes(s.next_at)) } : null, stopped: s.stopped, mute: s.lapsed ? SPIRIT_MUTE : null }
+}

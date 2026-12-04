@@ -17,6 +17,7 @@ import { boundView, holderContractView, holderEvents } from '@engine/src/feature
 import { scanView } from '@engine/src/features/security'
 import { useEngine } from '../../src/stores/engine'
 import { DEMO_AI, DEMO_HOLDER_NPC, DEMO_STILL, DEMO_TEACHER_NPC, blockIdOf, demoPack, demoStartFeature, withDemoOrigins } from '../../src/data/demo'
+import { standBeside } from '../helpers/near'
 import { markerOfFacility } from '../../src/data/demo/world'
 import ContractDialog from '../../src/dialogs/ContractDialog.vue'
 import ScanDialog from '../../src/dialogs/ScanDialog.vue'
@@ -610,6 +611,7 @@ describe('請教與上課', () => {
     // 主角槍械 4 級（直接放進狀態當前提，和別的測試一樣）；先認識老何
     e.ledger([{ op: 'actor.skill', id: pc, skill: 'firearms', delta: 4 - (e.pc!.skills.firearms ?? 0) }] as never)
     expect((await e.people.meet(DEMO_TEACHER_NPC)).status).toBe('applied')
+    standBeside(e, DEMO_TEACHER_NPC, oracle)
     expect(e.people.interactions(DEMO_TEACHER_NPC).some((i) => i.kind === 'npc_consult')).toBe(true)
     const opts = e.training.options({ npc: DEMO_TEACHER_NPC })
     expect(opts).toHaveLength(1)

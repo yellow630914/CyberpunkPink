@@ -8,12 +8,16 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { Change, ContentPack } from '@engine/src'
+import { FakeProvider, Game } from '@engine/src'
+import { CORE_PACK } from '@engine/data'
+import { allFeatures } from '@engine/src/features'
 import { makeActor } from '@engine/src/testkit'
 import { CALL_MAX, GIFT_NOTE_MAX } from '@engine/src/features/npcs'
 import { AVATAR_TEXT_MAX } from '@engine/src/features/deck'
 import { NO_BRIDGE_NOTE } from '@engine/src/features'
 import type { SceneOptions } from '@engine/src/features/scene'
 import { useEngine } from '../../src/stores/engine'
+import { standBeside } from '../helpers/near'
 import TalkDialog from '../../src/dialogs/TalkDialog.vue'
 import BagDialog from '../../src/dialogs/BagDialog.vue'
 import RepairDialog from '../../src/dialogs/RepairDialog.vue'
@@ -355,6 +359,7 @@ describe('請教（npc_consult）：拿掉灰掉的假項目，改接引擎', ()
   it('TeachPanel 帶 tutor 時列老師教的工藝課：學費、時段、原因是引擎的 tutorOptions；上一個時段走 tutorDraft', async () => {
     const { e, pinia } = await setup()
     expect((await e.people.meet('npc_teacher')).status).toBe('applied')
+    standBeside(e, 'npc_teacher', (x) => { const g = new Game({ features: allFeatures(), content: [CORE_PACK, PACK], fakeProvider: new FakeProvider() }); expect(g.load(x.save())).toBeNull(); return g })
     const rows = e.training.tutorOptions('npc_teacher')
     expect(rows.map((r) => r.skill).sort()).toEqual(['mechanics', 'medicine'])
     const mech = rows.find((r) => r.skill === 'mechanics')!
