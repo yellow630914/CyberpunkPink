@@ -2325,7 +2325,7 @@
 - **第二段：換**。頭從沙發上下來，蹲到你面前聞了聞，說想要鑰匙，就當一晚她們的人；野犬和獵手已經圍在毯子邊。
   - 「當一晚她們的人。」效果：`flag nora_has_key` 不立、`favor nora +2`、`tendency 獸 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b], [$c]] }`
   - 「用一件東西換。」need：一件 II 級以上的物品。效果：`item −1`、`flag nora_has_key` 不立。
-  - 「不換。」效果：`move 地下層`、`time +2`；鑰匙留在她那裡。若在這一段選了「搶」失敗後才到這裡，`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`，標 `pc_unwilling`。
+  - 「不換。」效果：`move 地下層`、`time +2`；鑰匙留在她那裡。如果在這一段選了「搶」失敗後才到這裡，`adult_scene`：`{ when: always, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $b]] }`，標 `pc_unwilling`。
 
 ##### masc
 
@@ -2406,7 +2406,7 @@
   - 「罵她們。」威嚇 DC 19。成功：駕駛笑了，說這個有種，把帶子割斷，`favor rose +1`、`cash −（一半）`，事件結束，`move 鏽帶`。失敗：效果同「讓她們教」。
 - **第二段：探照燈**。她們的車開走了，帶子還綁著，探照燈每隔一陣就掃過你。
   - 「自己掙開。」運動 DC 16。成功：`time +2`、`move 鏽帶`。失敗：`time +4`、`hp −4`，回到這一段。
-  - 「等巡邏。」效果：黑泉的巡邏兵發現你，說圍牆外的東西他可以不報，看你怎麼謝他。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`move 鏽帶`。若選「不謝」：`hostility blackspring +2`，他把你當可疑人物帶回去盤問，`time +8`、`move 鏽帶`。
+  - 「等巡邏。」效果：黑泉的巡邏兵發現你，說圍牆外的東西他可以不報，看你怎麼謝他。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`move 鏽帶`。如果選「不謝」：`hostility blackspring +2`，他把你當可疑人物帶回去盤問，`time +8`、`move 鏽帶`。
   - 「喊路過的人。」效果：素體教的灰袍信徒聽見了，把你解下來，說橋的事他們可以幫你；`flag bare_offer`（下一次在鏽帶遇到素體教，可以選擇跟他們走），`time +2`、`move 鏽帶`。
 
 ##### masc
@@ -2765,7 +2765,7 @@
 - **fails_commission**：true
 - **fallback**：`df_spread_lost_plain`：醒在一群溺感者中間，他們抱著你、跟你說話，一直到你自己走開；沉溺照樣上升。
 - **登場**：`$a` 溺感的聖者（`en_drown_saint`，女性）；`$b` 溺感的人（default 是男性，兩到三位）。
-- **傳播的規則**：`sink +3～6`（照選項）。溺感者在場三回合後鎮溺隊開始倒數（ENEMIES 12.1 節）：這一筆的第二段若拖到 `time +4` 以上，擲一次鎮溺隊到場（冠冕區必到、舊港不來），到場時改走鎮溺隊的 `quarantine`，這一筆就此結束。
+- **傳播的規則**：`sink +3～6`（照選項）。溺感者在場三回合後鎮溺隊開始倒數（ENEMIES 12.1 節）：這一筆的第二段如果拖到 `time +4` 以上，擲一次鎮溺隊到場（冠冕區必到、舊港不來），到場時改走鎮溺隊的 `quarantine`，這一筆就此結束。
 
 ##### default
 
