@@ -686,3 +686,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - M7-image-subjects-2 派出（cpp-feature）。下一張：12 M7-schema-people（cpp-data）。
 - M7-image-subjects-2 回報：`look.gender`（不算成人）、`intimate` 義體標成人、獸化 key `cyberware.beast.*`、m6-mech-duel 固定檔補 `parts`（轉綠）；不變式 1425～1427（下一個 1428）。待 cpp-data 補標籤（look.gender、cyberware.intimate、cyberware.beast.*）。
 - 使用者裁決「不做詞表檢查」：拿掉 testkit `imageWords.ts` 與兩份測試裡的用詞檢查；`sanitizeImageDefaults` 不再清空年齡段與成年體型（和玩家的提示詞組同一套：年齡段只收 18 以上）。不變式 1418 改寫。
+- 12 M7-schema-people 回報：19 種，lenient 三張（npc、night_skill、path：載入不查、ready 才查）；欄位表 46 張。待裁決：npc 資料的 `rogue_ai`、`product`、`note` 三欄沒有程式讀；ability 的 use／meat 只畫成 JSON。UI 15.2.2 人物表要補分組（固定 NPC、NPC 自己的日子、夜課、稱呼與傾向、出身與生命軌跡、流竄 AI）。
+- 13 M7-schema-items 派出（cpp-data）。

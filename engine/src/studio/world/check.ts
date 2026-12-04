@@ -1,0 +1,192 @@
+// studio/world：檢查（UI 15.2.3）。
+// 單筆：欄位表（schema 的 checkEntry）、年齡（任何深度的 age 低於 18）、試載入（shell/packs.ts 的 loadWorld：validate、refs、ready 的結果）；
+// 分「這一件」與「這個世界包的其他地方」。整包：試載入整組包，載入報告的問題照包、kind、id 歸到每一筆。
+// 只擋格式錯誤與內容資料的年齡（數值大小不擋）；有錯也可以存，只是這一筆不會在遊戲裡出現。純函式。
+// 試載入要的功能表由呼叫端放在 WorldContext.features（studio 不 import 功能）。
+
+import type { ContentEntry, WorldPack } from '../../core'
+import { MIN_AGE, isRecord, underageAt } from '../../core'
+import type { LoadReport } from '../../shell/packs'
+import { loadWorld, packWarnings } from '../../shell/packs'
+import type { FieldTable } from '../schema'
+import { checkEntry } from '../schema'
+import type { WorldContext, WorldProblem, WorldView } from './types'
+import { buildView, entriesOf, kindsOfPack, withEntry } from './view'
+
+/** 問題的索引鍵：`<包>:<種類>/<id>`。 */
+export const entryKey = (pack: string, kind: string, id: string): string => `${pack}:${kind}/${id}`
+
+export interface PackCheckRow {
+  id: string
+  name: string
+  builtin: boolean
+  /** 內建的包是 builtin；玩家的包照載入報告：ok、partial（有被剔除的筆）、rejected（整包沒套上）；沒有試載入（trial: false 或內建出錯）是 unknown */
+  status: 'builtin' | 'ok' | 'partial' | 'rejected' | 'unknown'
+  /** 包裡的筆數（content 的每一筆） */
+  entries: number
+  /** 有錯的筆數（error） */
+  errors: number
+  /** 整包的問題（manifest、needs、沒套上的原因） */
+  problems: string[]
+}
+
+export interface WorldCheck {
+  view: WorldView
+  /** 試載入的載入報告；沒有試載入、或內建的包自己出錯時是 null */
+  report: LoadReport | null
+  /** 內建的包自己出錯（ContentError、內容的引用斷了）：試載入沒有結果，訊息在這裡 */
+  loadError?: string
+  /** 全部的問題（平的） */
+  problems: WorldProblem[]
+  /** 每一筆的問題，鍵是 entryKey(包, 種類, id)；包是寫那一筆的包（被剔除的那一筆照樣記在寫它的包底下） */
+  byEntry: Record<string, WorldProblem[]>
+  packs: PackCheckRow[]
+}
+
+export interface CheckWorldOptions {
+  /** 試載入（建 kernel 跑 load、refs、ready）；預設 true。false 只看欄位表與年齡（便宜，打字時用） */
+  trial?: boolean
+  /** 欄位表與年齡檢查哪些包：true 全部（預設，含內建的）、false 不查、字串陣列是只查這幾個包 */
+  schema?: boolean | readonly string[]
+}
+
+const errorOf = (p: Omit<WorldProblem, 'level'> & { level?: WorldProblem['level'] }): WorldProblem => ({ level: 'error', ...p })
+
+/** 只照欄位表與年齡檢查一筆（不建 kernel；打字時即時提醒用）。沒有欄位表的種類只查年齡。 */
+export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): WorldProblem[] {
+  const out: WorldProblem[] = []
+  if (!isRecord(entry)) return [errorOf({ source: 'schema', path: '', msg: '這一筆要是一個物件。' })]
+  if (typeof entry.id !== 'string' || entry.id === '') out.push(errorOf({ source: 'schema', path: 'id', msg: 'id 要是不空的文字。' }))
+  if (table) for (const p of checkEntry(table, entry)) out.push(errorOf({ source: 'schema', path: p.path, msg: p.msg }))
+  for (const path of underageAt(entry)) out.push(errorOf({ source: 'age', path, msg: `${path} 不能低於 ${MIN_AGE}：所有人物都是成年人。` }))
+  return out
+}
+
+/** 試載入的訊息裡年齡那一句（registry.validateEntries）：欄位表那邊的年齡檢查已經報了，不重複。 */
+const AGE_DUP = `不能低於 ${MIN_AGE}`
+
+function pushTo(byEntry: Record<string, WorldProblem[]>, all: WorldProblem[], p: WorldProblem): void {
+  all.push(p)
+  if (p.pack !== undefined && p.kind !== undefined && p.id !== undefined) (byEntry[entryKey(p.pack, p.kind, p.id)] ??= []).push(p)
+}
+
+/**
+ * 整組世界檢查：每一個包的每一筆照欄位表與年齡（schema 選項），再試載入整組包（trial 選項），載入報告的問題歸到每一筆。
+ * 玩家的包被剔除的每一個動作（set 或 remove）、整包沒套上的原因、內容的警告都在裡面。內建的包自己出錯（照舊丟 ContentError）不丟例外，記在 loadError。
+ */
+export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): WorldCheck {
+  const view = buildView(ctx)
+  const problems: WorldProblem[] = []
+  const byEntry: Record<string, WorldProblem[]> = {}
+  const schema = opts.schema ?? true
+  const trial = opts.trial ?? true
+  const wanted = (id: string): boolean => (schema === true ? true : schema === false ? false : schema.includes(id))
+  const rows: PackCheckRow[] = []
+
+  // 1. 欄位表與年齡
+  const eachPack = [...ctx.builtin.map((p) => ({ pack: p, builtin: true })), ...ctx.packs.map((p) => ({ pack: p as WorldPack, builtin: false }))]
+  for (const { pack, builtin } of eachPack) {
+    let count = 0
+    let errors = 0
+    for (const kind of kindsOfPack(pack)) {
+      const table = ctx.tables[kind]
+      for (const e of entriesOf(pack, kind)) {
+        count++
+        if (!wanted(pack.id)) continue
+        const mine = checkEntryQuick(table, e)
+        for (const p of mine) pushTo(byEntry, problems, { ...p, kind, id: e.id, pack: pack.id, op: 'set' })
+        if (mine.length > 0) errors++
+      }
+    }
+    const info = view.packs.find((x) => x.id === pack.id)
+    rows.push({ id: pack.id, name: info?.name ?? pack.id, builtin, status: builtin ? 'builtin' : 'unknown', entries: count, errors, problems: [] })
+  }
+
+  // 2. 試載入
+  let report: LoadReport | null = null
+  let loadError: string | undefined
+  if (trial) {
+    try {
+      const w = loadWorld({ features: ctx.features, builtin: ctx.builtin, packs: ctx.packs })
+      report = w.report
+      for (const row of report.packs) {
+        const mine = rows.find((r) => r.id === row.id && !r.builtin)
+        if (!mine) continue
+        mine.status = row.status
+        mine.problems = [...row.problems]
+        if (row.status === 'rejected') {
+          const why = row.problems.length > 0 ? row.problems.join('；') : '沒有說明。'
+          for (const p of row.problems) problems.push(errorOf({ source: 'pack', path: '', msg: p, pack: row.id }))
+          const src = ctx.packs.find((x) => x.id === row.id)
+          for (const kind of src ? kindsOfPack(src) : []) {
+            for (const e of entriesOf(src!, kind)) {
+              pushTo(byEntry, problems, errorOf({ source: 'pack', path: '', msg: `這個世界包整個沒有套上，所以這一筆不會出現在遊戲裡：${why}`, kind, id: e.id, pack: row.id, op: 'set' }))
+            }
+          }
+          continue
+        }
+        for (const x of row.excluded) {
+          for (const msg of x.problems) {
+            if (msg.includes(AGE_DUP) && wanted(row.id) && x.op === 'set') continue
+            pushTo(byEntry, problems, errorOf({ source: 'load', path: '', msg, kind: x.kind, id: x.id, pack: row.id, op: x.op }))
+          }
+        }
+      }
+      for (const w2 of packWarnings(w.k)) {
+        pushTo(byEntry, problems, { level: 'warning', source: 'warning', path: '', msg: w2.msg, ...(w2.kind !== undefined ? { kind: w2.kind } : {}), ...(w2.id !== undefined ? { id: w2.id } : {}), ...(w2.pack !== undefined ? { pack: w2.pack } : {}) })
+      }
+    } catch (e) {
+      loadError = e instanceof Error ? e.message : String(e)
+      problems.push(errorOf({ source: 'world', path: '', msg: `內建的內容載入失敗，沒辦法試載入：${loadError}` }))
+    }
+  }
+
+  // 3. 每一包有錯的筆數（欄位表、年齡、試載入合起來；同一筆只算一次）
+  for (const row of rows) {
+    const bad = new Set<string>()
+    for (const [key, list] of Object.entries(byEntry)) if (key.startsWith(`${row.id}:`) && list.some((p) => p.level === 'error' && p.op !== 'remove')) bad.add(key)
+    row.errors = bad.size
+  }
+  return { view, report, ...(loadError !== undefined ? { loadError } : {}), problems, byEntry, packs: rows }
+}
+
+/** 某個包的某一筆的問題（沒有就是空陣列）。 */
+export function problemsOf(check: WorldCheck, pack: string, kind: string, id: string): WorldProblem[] {
+  return check.byEntry[entryKey(pack, kind, id)] ?? []
+}
+
+/** 這一筆有幾個錯（error；warning 不算）。 */
+export const errorCount = (list: readonly WorldProblem[]): number => list.filter((p) => p.level === 'error' && p.op !== 'remove').length
+
+export interface EntryCheck {
+  /** 這一件的問題：欄位表、年齡、試載入裡指到這一筆的（含內容的警告） */
+  self: WorldProblem[]
+  /** 這個世界包的其他地方：同一個包裡別的筆的問題、整包的問題 */
+  elsewhere: WorldProblem[]
+  /** 這一件有錯（error）：存得下來，但遊戲裡不會出現 */
+  hasErrors: boolean
+}
+
+export interface CheckEntryOptions {
+  /** 試載入（預設 true）；false 只有欄位表與年齡，elsewhere 是空的 */
+  trial?: boolean
+}
+
+/**
+ * 檢查「把這一筆存進 packId 之後」的樣子：這一件（self）與這個包的其他地方（elsewhere）。
+ * 試載入時把這一筆放進（或建出）那個玩家的包再整組載入一次，所以改這一筆造成別筆的引用斷掉也會出現在 elsewhere。
+ * 包 id 在 ctx.packs 裡找不到就當作一個新的空包。entry 不是物件或沒有字串 id：只回欄位表那一關的問題。
+ */
+export function checkEntryInPack(ctx: WorldContext, packId: string, kind: string, entry: unknown, opts: CheckEntryOptions = {}): EntryCheck {
+  const table = ctx.tables[kind]
+  const quick = checkEntryQuick(table, entry)
+  const usable = isRecord(entry) && typeof entry.id === 'string' && entry.id !== ''
+  if (!(opts.trial ?? true) || !usable) return { self: quick.map((p) => ({ ...p, kind, pack: packId })), elsewhere: [], hasErrors: errorCount(quick) > 0 }
+  const e = entry as ContentEntry
+  const ctx2 = withEntry(ctx, packId, kind, e)
+  const w = checkWorld(ctx2, { schema: [packId] })
+  const isMine = (p: WorldProblem): boolean => p.kind === kind && p.id === e.id && (p.pack === packId || p.pack === undefined)
+  const self = w.problems.filter((p) => isMine(p) && p.op !== 'remove')
+  const elsewhere = w.problems.filter((p) => !isMine(p) && (p.pack === packId || (p.pack === undefined && p.kind === undefined)))
+  return { self, elsewhere, hasErrors: errorCount(self) > 0 }
+}
