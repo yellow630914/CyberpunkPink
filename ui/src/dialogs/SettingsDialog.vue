@@ -16,6 +16,7 @@ import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
 import ModelSourceEditor from '../components/ModelSourceEditor.vue'
+import ImageSourceEditor from '../components/ImageSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS } from '../lib/engineView'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
@@ -34,7 +35,7 @@ const g = useGame()
 const ui = useUi()
 const tab = ref(props.tab ?? 'game')
 const TABS = [
-  { id: 'src', label: 'AI 來源' }, { id: 'ai', label: 'AI 開關' }, { id: 'prompt', label: '提示詞' }, { id: 'filter', label: '內容篩選' },
+  { id: 'src', label: 'AI 來源' }, { id: 'img', label: '生圖來源' }, { id: 'ai', label: 'AI 開關' }, { id: 'prompt', label: '提示詞' }, { id: 'filter', label: '內容篩選' },
   { id: 'game', label: '遊戲' }, { id: 'display', label: '顯示' }, { id: 'save', label: '存檔' },
 ]
 type BoolKey = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[keyof Settings]
@@ -84,6 +85,10 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
     <section class="panel cut pad">
       <template v-if="tab === 'src'">
         <ModelSourceEditor @workshop="toWorkshop('route')" />
+      </template>
+
+      <template v-else-if="tab === 'img'">
+        <ImageSourceEditor />
       </template>
 
       <template v-else-if="tab === 'ai'">

@@ -58,12 +58,12 @@ function fakeFetch(...replies: Reply[]): { fetch: typeof fetch; calls: Call[] } 
 }
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) => () =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
-const bytes = (status: number, data: Uint8Array, type: string) => () => new Response(data, { status, headers: { 'content-type': type } })
+const bytes = (status: number, data: Uint8Array, type: string) => () => new Response(data as BodyInit, { status, headers: { 'content-type': type } })
 
 // ---- 一張假的 PNG 與不壓縮的 ZIP ----
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4, 5, 6, 7, 8])
-const PNG_B64 = Buffer.from(PNG).toString('base64')
+const PNG_B64 = btoa(String.fromCharCode(...PNG))
 
 function crc32(b: Uint8Array): number {
   let crc = 0xffffffff

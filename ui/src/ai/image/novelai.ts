@@ -1,0 +1,91 @@
+// NovelAI（V4.5）：POST /ai/generate-image，回一個壓縮檔（裡面一張 PNG）。文生圖、圖生圖（img2img）、局部重繪（infill，專用模型）、
+// V4 的分人物描述（每人一段、中心點）。能力表照 PROMPTS 10.4。
+// H5：提示詞照引擎組好的原樣送，不另外加、不另外刪詞。
+
+import { AiError } from '@engine/src'
+import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageRenderOpts, ImageRequest, ImageResult, ImageSource } from '@engine/src'
+import { bytesOf, guarded, isPng, loaded, send, toBase64 } from './http'
+import type { CallCtx, ImageDeps } from './http'
+import { firstFileOfZip } from './zip'
+
+export const NOVELAI_DEFAULT_URL = 'https://image.novelai.net'
+export const NOVELAI_DEFAULT_MODEL = 'nai-diffusion-4-5-full'
+
+export const NOVELAI_CAPS: ImageCaps = {
+  negative: true,
+  seed: true,
+  steps: { min: 1, max: 50 },
+  cfg: { min: 0, max: 10 },
+  samplers: ['k_euler', 'k_euler_ancestral', 'k_dpmpp_2s_ancestral', 'k_dpmpp_2m', 'k_dpmpp_sde', 'k_dpmpp_2m_sde', 'ddim_v3'],
+  schedulers: ['karras', 'native', 'exponential', 'polyexponential'],
+  sizes: { fixed: [{ w: 832, h: 1216 }, { w: 1216, h: 832 }, { w: 1024, h: 1024 }, { w: 512, h: 768 }, { w: 768, h: 512 }] },
+  img2img: true,
+  inpaint: true,
+  references: 0,
+  multiChar: true,
+  adult: true,
+  promptMode: 'tags',
+  maxConcurrent: 1,
+  minIntervalMs: 0,
+}
+
+type Rec = Record<string, unknown>
+
+/** 組請求本文（純函式；底圖與遮罩已經是 base64）。 */
+export function buildNovelAiBody(source: ImageSource, req: ImageRequest, seed: number, img?: { image: string; mask?: string }): Rec {
+  const p = req.params
+  const negative = req.negative ?? ''
+  const chars = req.chars ?? []
+  const captions = (text: (c: (typeof chars)[number]) => string) => chars.map((c) => ({ char_caption: text(c), centers: [c.center ?? { x: 0.5, y: 0.5 }] }))
+  const base = source.model ?? NOVELAI_DEFAULT_MODEL
+  const action = img?.mask ? 'infill' : img ? 'img2img' : 'generate'
+  const parameters: Rec = {
+    params_version: 3,
+    width: p.w, height: p.h,
+    scale: p.cfg ?? 5, steps: p.steps ?? 28, sampler: p.sampler ?? 'k_euler_ancestral', noise_schedule: p.scheduler ?? 'karras',
+    seed, n_samples: 1,
+    ucPreset: 0, qualityToggle: false, dynamic_thresholding: false, legacy: false, legacy_v3_extend: false, cfg_rescale: 0, add_original_image: true,
+    negative_prompt: negative,
+    v4_prompt: { caption: { base_caption: req.positive, char_captions: captions((c) => c.prompt) }, use_coords: chars.some((c) => c.center !== undefined), use_order: true },
+    v4_negative_prompt: { caption: { base_caption: negative, char_captions: captions(() => '') }, legacy_uc: false },
+  }
+  if (img) {
+    parameters.image = img.image
+    parameters.strength = p.strength ?? 0.7
+    parameters.noise = 0
+    parameters.extra_noise_seed = seed
+    if (img.mask) parameters.mask = img.mask
+  }
+  const model = action === 'infill' && !base.endsWith('-inpainting') ? `${base}-inpainting` : base
+  return { input: req.positive, model, action, parameters }
+}
+
+export function makeNovelAi(deps: ImageDeps = {}): ImageProviderFactory {
+  return (source: ImageSource): ImageProvider => ({
+    source,
+    caps: NOVELAI_CAPS,
+    async render(req: ImageRequest, o: ImageRenderOpts): Promise<ImageResult> {
+      const base = (source.baseUrl ?? NOVELAI_DEFAULT_URL).replace(/\/+$/, '')
+      const c: CallCtx = { deps, baseUrl: source.baseUrl, secret: source.apiKey, signal: o.signal }
+      return guarded(async () => {
+        if (!source.apiKey) throw new AiError('auth', '還沒有填 NovelAI 的金鑰。')
+        const seed = req.params.seed ?? Math.floor(Math.random() * 4294967295)
+        let img: { image: string; mask?: string } | undefined
+        if (req.init) {
+          img = { image: toBase64((await loaded(o, req.init)).bytes) }
+          if (req.mask) img.mask = toBase64((await loaded(o, req.mask)).bytes)
+        }
+        const res = await send(`${base}/ai/generate-image`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${source.apiKey}`, accept: 'application/zip' },
+          body: JSON.stringify(buildNovelAiBody(source, req, seed, img)),
+        }, c)
+        const body = new Uint8Array(await res.arrayBuffer())
+        const png = isPng(body) ? body : await firstFileOfZip(body)
+        const data = await bytesOf(png)
+        o.progress?.(1)
+        return { data: new Blob([data as BlobPart], { type: 'image/png' }), w: req.params.w, h: req.params.h, seed, mime: 'image/png', bytes: data.length }
+      }, c)
+    },
+  })
+}

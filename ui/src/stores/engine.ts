@@ -4,7 +4,7 @@ import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, Co
 import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport } from '@engine/src'
 import type { StepRecord } from '@engine/src'
-import { CORE_PACK, IMAGE_DEFAULTS } from '@engine/data'
+import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf } from '@engine/src/features/gear'
 import type { DressView, DyeOpts } from '@engine/src/features/gear'
@@ -128,6 +128,9 @@ import { lastRound as auctionLastRound, settlementOf as auctionSettlementOf } fr
 import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } from '../lib/engineView'
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
+import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
+import type { ImageSettings, ImageSource } from '@engine/src'
+import { sanitizeImageSources } from '@engine/src'
 
 /**
  * 包住引擎的 store：呼叫引擎的動作、拿回報告、把狀態交給畫面。不寫規則。
@@ -199,7 +202,17 @@ export const useEngine = defineStore('engine', () => {
   let sceneModeNow: SceneMode = 'simple'
   // 模型來源（設定的「AI 來源」頁）：存在這台機器的 localStorage，金鑰不進存檔。每次建新的 Game 都帶著真的服務商與目前的來源（M7-ai-providers）
   const aiSources = ref<StoredSource[]>(loadSources())
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = []): Game => withSceneMode(new Game({ packs, imageDefaults: IMAGE_DEFAULTS, features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) }))
+  // 生圖來源與設定（設定的「生圖來源」頁；M7-image-providers）：同樣存在這台機器的 localStorage，金鑰不進存檔。圖放 IndexedDB，佇列快照放 localStorage。
+  const imageSources = ref<ImageSource[]>(Object.values(loadImageSources()))
+  const imageSettings = ref<ImageSettings>(loadImageSettings())
+  const imageSourceMap = (): Record<string, ImageSource> => sanitizeImageSources(imageSources.value)
+  /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
+  const watchImageQueue = (g: Game): Game => {
+    let had = false
+    g.images.on((jobs) => { if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) } })
+    return g
+  }
+  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = []): Game => withSceneMode(watchImageQueue(new Game({ packs, promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY, imageDefaults: IMAGE_DEFAULTS, imageProviders: IMAGE_PROVIDERS, imageStore: defaultImageStore(), imageSources: imageSourceMap(), imageSettings: imageSettings.value, features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) })))
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); return g }
   let game = build()
   // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
@@ -643,6 +656,26 @@ export const useEngine = defineStore('engine', () => {
     aiTick.value++
     return saved
   }
+  /** 換一組生圖來源：存進 localStorage（存不了回 false，這一次照樣用得到）、過 sanitizeImageSources 交給引擎。 */
+  function setImageSources(list: ImageSource[]): boolean {
+    imageSources.value = list
+    const saved = saveImageSources(imageStorage(), list)
+    game.setImageSources(imageSourceMap())
+    aiTick.value++
+    return saved
+  }
+  /** 換生圖設定（路由、自動、版本與總量上限……）。 */
+  function setImageSettings(next: ImageSettings): boolean {
+    imageSettings.value = next
+    const saved = saveImageSettings(imageStorage(), next)
+    game.images.setSettings(next)
+    aiTick.value++
+    return saved
+  }
+  /** 這個來源的能力表（設定頁灰掉不支援的路由）；接不上是 null。 */
+  const imageCaps = (name: string) => { void aiTick.value; return game.images.caps(name) }
+  /** 讀檔之後把上次存下來的佇列接回來：這一局沒做完的全部暫停、不自動續跑（引擎的 restore）。 */
+  const restoreImageQueue = (): { dropped: number; paused: number } => game.images.restore(loadImageQueue(imageStorage()))
   function save(): string {
     return game.save('manual', new Date().toISOString())
   }
@@ -653,7 +686,7 @@ export const useEngine = defineStore('engine', () => {
   }
   function load(raw: string): string | null {
     const err = game.load(raw)
-    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport } }
+    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport }; restoreImageQueue() }
     refresh()
     return err
   }
@@ -3167,5 +3200,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, report, usePacks, previewPacks, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
+  return { state, report, usePacks, previewPacks, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })
