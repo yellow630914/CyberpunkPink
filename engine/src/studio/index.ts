@@ -4,3 +4,5 @@
 export * from './schema'
 // 世界編輯器的引擎那一半（M7-studio-world）：清單、空白與複製、檢查、用在哪、搜尋、差異、匯入匯出
 export * from './world'
+// AI 工坊的引擎那一半（M7-studio-prompts）：預覽、三方比較、變數字典、靜態檢查
+export * from './prompts'

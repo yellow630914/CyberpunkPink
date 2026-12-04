@@ -117,7 +117,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
         <input :id="`iu-${s.name}`" class="inp" type="text" :value="s.baseUrl ?? ''" :placeholder="defaultUrl(s.provider)" autocomplete="off" spellcheck="false" data-f="baseUrl" @change="patch(s.name, { baseUrl: val($event).trim() })">
       </div>
       <p class="caps wide" data-caps>{{ capsLine(capsOf(s.name)) }}</p>
-      <div class="bar wide">
+      <div class="acts wide">
         <button type="button" class="btn sm ghost" data-remove-image-source @click="remove(s.name)">刪除</button>
       </div>
     </article>
@@ -184,7 +184,7 @@ const SCENES_NAME: Record<AutoScenes, string> = { off: '不自動畫', adult: '�
 .inp { width: 100%; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); min-width: 0; }
 .inp:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
 .caps { font-size: var(--fs-fine); color: var(--ink-3); margin: 0; }
-.bar { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .routes { display: grid; gap: var(--space-2); }
 .route { display: grid; grid-template-columns: minmax(4em, 8em) minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); background: var(--bg-2); }
 .route .nm { font-weight: 800; font-size: var(--fs-ui); }

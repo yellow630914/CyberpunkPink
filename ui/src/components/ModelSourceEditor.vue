@@ -190,7 +190,7 @@ function makePair(): void {
         </div>
       </details>
 
-      <div class="bar wide">
+      <div class="acts wide">
         <button type="button" class="btn sm" :aria-busy="ed.results[s.name]?.running" data-test-source @click="ed.test(s.name)">{{ ed.results[s.name]?.running ? '測試中…' : '測試連線' }}</button>
         <button type="button" class="btn sm ghost" data-remove-source @click="removeSource(s.name)">刪除</button>
       </div>
@@ -265,7 +265,7 @@ textarea.inp { resize: vertical; }
 .mono { font-family: var(--mono); }
 .adv summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 800; color: var(--ink-2); padding: var(--space-2) 0; }
 .advbody { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); padding-top: var(--space-3); }
-.bar { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .res { display: grid; gap: var(--space-2); }
 .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .checks li { display: flex; gap: var(--space-4); align-items: baseline; flex-wrap: wrap; font-size: var(--fs-sm); }
