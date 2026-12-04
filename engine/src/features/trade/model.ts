@@ -20,7 +20,7 @@
 //   closed   { [商店 id]: day }：施壓大失敗被趕出去，day 那天不做你的生意
 
 import type { ActorId, BlueprintEntry, Change, ContentEntry, Degree, GameState, ItemEntry, ItemStack, Kernel } from '../../core'
-import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, findByUid, fittedPrice, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
+import { QUALITY_PRICE_MULT, USED_PRICE_MULT, deriveRng, districtPriceMults, findByUid, fittedPrice, isRecord, meterOf, productOf, productPrice, readProduct, stackPart } from '../../core'
 
 export const OWNER = 'trade'
 export const EXT = 'trade'
@@ -478,7 +478,7 @@ export function stockOf(k: Pick<Kernel, 'content'>, state: GameState, shop: stri
 // ---- 價格與拆解（TRADE 3.2、9） ----
 
 export interface QuoteStep {
-  id: 'catalog' | 'shop' | 'district' | 'category' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain'
+  id: 'catalog' | 'shop' | 'district' | 'category' | 'district_state' | 'discount' | 'hostility' | 'ratio' | 'sell_district' | 'decay' | 'sell_bonus' | 'bargain'
   name: string
   /** 這一步乘多少（目錄價那一步是 1） */
   mult: number
@@ -535,6 +535,13 @@ export function hostilityMarkup(rules: Pick<TradeRules, 'hostility_markups'>, ho
   return mult
 }
 
+/** 這間店所在設施的種類（區域狀態說的「店的種類」，例：black_market；不是 shop_type）。店沒寫 block 或 facility 時是 undefined。 */
+export function facilityTypeOf(k: Pick<Kernel, 'content'>, shop: ShopEntry): string | undefined {
+  if (!shop.block || !shop.facility) return undefined
+  const t = (k.content.get<ContentEntry & { facilities?: Record<string, { type?: unknown } | undefined> }>('block', shop.block)?.facilities?.[shop.facility])?.type
+  return typeof t === 'string' ? t : undefined
+}
+
 const districtMult = (k: Pick<Kernel, 'content'>, shop: ShopEntry): number => {
   const m = k.content.get<ContentEntry & { price_mult?: unknown }>('district', shop.district)?.price_mult
   return typeof m === 'number' && Number.isFinite(m) && m > 0 ? m : 1
@@ -570,7 +577,10 @@ export function clampMarket(rules: Pick<TradeRules, 'market_scale' | 'market_min
   return Number(Math.min(rules.market_max, Math.max(rules.market_min, v)).toFixed(6))
 }
 
-/** 這一區這個貿易類別的行情倍率（沒寫是 1）。區域狀態（DOWNTIME 第 6 節）M2 沒有，乘 1。 */
+/** 只夾、不套 market_scale：行情與區域狀態合起來的上下限（market_min～market_max）。 */
+const clampTotal = (rules: Pick<TradeRules, 'market_min' | 'market_max'>, v: number): number => Number(Math.min(rules.market_max, Math.max(rules.market_min, v)).toFixed(6))
+
+/** 這一區這個貿易類別的行情倍率（沒寫是 1）。區域狀態（DOWNTIME 第 6 節）的倍率是報價的另一步（district_state），不在這裡。 */
 export function marketMult(k: Pick<Kernel, 'content'>, district: string | undefined, category: string): number {
   const m = marketOf(k, district)[category]
   return m === undefined ? 1 : clampMarket(tradeRules(k), m)
@@ -578,6 +588,7 @@ export function marketMult(k: Pick<Kernel, 'content'>, district: string | undefi
 
 /**
  * 類別的行情（TRADE 4.2）：這間店所在的區、這個物品的貿易類別的行情倍率，夾在 0.5～2.5；買與賣都乘。
+ * 區域狀態的倍率（斷貨、拋售……）不算在這裡：報價的下一步 district_state 另外算（合起來再夾一次）。
  */
 export function categoryMult(k: Pick<Kernel, 'content'>, _state: GameState, shop: ShopEntry, item: TradeItem): number {
   return marketMult(k, shop.district, tradeCategoryOf(k, item))
@@ -617,8 +628,10 @@ export interface QuoteOpts {
 
 /**
  * 一個東西在這間店的價錢與拆解（TRADE 3.2）。
- *   買：目錄價 → 店家倍率 → 區倍率 → 類別的行情 → 折扣 → 敵對值的加價 →（今天殺過價才有）殺價的倍率
- *   賣：目錄價 → 收購比例（貨物 90%）→ 收購的區倍率（1 + (區倍率 − 1) × 0.25）→ 類別的行情 →（收過同類才有）收購遞減 → 折扣加成（1 + 折扣 ÷ 2）→（今天殺過價才有）殺價的倍率的倒數
+ *   買：目錄價 → 店家倍率 → 區倍率 → 類別的行情 → 區域狀態 → 折扣 → 敵對值的加價 →（今天殺過價才有）殺價的倍率
+ *   賣：目錄價 → 收購比例（貨物 90%）→ 收購的區倍率（1 + (區倍率 − 1) × 0.25）→ 類別的行情 → 區域狀態 →（收過同類才有）收購遞減 → 折扣加成（1 + 折扣 ÷ 2）→（今天殺過價才有）殺價的倍率的倒數
+ * 區域狀態（DOWNTIME 6.2 節、TRADE 4.2 節）：這間店所在的區與街區現在對上的每個狀態的倍率相乘；沒有就不加這一步。
+ * 這一步的倍率 ＝ 夾在 market_min～market_max 的（類別的行情 × 狀態的倍率）÷ 類別的行情：行情與狀態合起來仍不出上下限。
  * 每一步四捨五入。沒有定價的東西、店的種類查不到丟錯（呼叫的人要先確認）。
  * 收購遞減回傳的是「再收一件」的價錢：這間店這個類別已經累計收的件數（含回復）加上 opts.taken。
  */
@@ -640,10 +653,26 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
   const area = districtMult(k, entry)
   const cat = categoryMult(k, state, entry, it)
   const bargain = bargainToday(state, entry.id)
+  // 區域狀態的「店的種類」是設施種類（店沒寫 block 或 facility 時沒有）；二手是賣的那一疊的 data.state
+  const facilityType = facilityTypeOf(k, entry)
+  const stackData = side === 'sell' && opts.uid !== undefined ? findByUid(state.inventory, item, opts.uid)?.data : undefined
+  const usedData = isRecord(stackData) ? stackData.state : undefined
+  /** 類別的行情之後的區域狀態（DOWNTIME 6.2 節）：每個對上的狀態相乘，合起來連同行情夾在上下限內；沒有對上的就沒有這一步。 */
+  const pushDistrictState = (): void => {
+    const rows = districtPriceMults(k, state, { district: entry.district, ...(entry.block ? { block: entry.block } : {}) }, {
+      category: tradeCategoryOf(k, it), ...(it.legal !== undefined ? { legal: it.legal } : {}), item_category: it.category, tags: it.tags ?? [],
+      used: side === 'sell' && usedData === 'used',
+      ...(facilityType !== undefined ? { shop_type: facilityType } : {}),
+    })
+    const ds = rows.reduce((m, r) => m * r.mult, 1)
+    if (rows.length === 0 || ds === 1) return
+    push('district_state', `區域狀態：${rows.map((r) => r.state.name).join('、')}`, Number((clampTotal(rules, cat * ds) / cat).toFixed(6)))
+  }
   if (side === 'buy') {
     push('shop', '店家倍率', type.shop_mult)
     push('district', '區倍率', area)
     push('category', '類別的行情', cat)
+    pushDistrictState()
     push('discount', '折扣', 1 - discount.total)
     push('hostility', '敵對值的加價', hostilityMarkup(rules, hostilityOf(k, state, entry)))
     if (bargain) push('bargain', '殺價', bargain.mult)
@@ -651,6 +680,7 @@ export function quote(k: Kernel, state: GameState, shop: string | ShopEntry, ite
     push('ratio', '收購比例', isCargo(it) ? rules.cargo_ratio : rules.buy_ratio)
     push('sell_district', '收購的區倍率', 1 + (area - 1) * rules.sell_area_slope)
     push('category', '類別的行情', cat)
+    pushDistrictState()
     const decay = decayMult(rules, intakeCount(k, state, entry.id, tradeCategoryOf(k, it)) + Math.max(0, opts.taken ?? 0))
     if (decay < 1) push('decay', '收購遞減', decay)
     push('sell_bonus', '折扣加成', 1 + discount.total / 2)

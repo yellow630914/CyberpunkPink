@@ -1,7 +1,7 @@
 // L6 功能 trade 給畫面看的商店（UI 3.8 節：抬頭、貨架、背包裡這間店收的東西）。唯讀；改狀態走 checkout.ts。
 
-import type { ContentEntry, GameState, Kernel } from '../../core'
-import { meterOf } from '../../core'
+import type { ContentEntry, DistrictStateRow, GameState, Kernel } from '../../core'
+import { districtStateView, meterOf } from '../../core'
 import type { Pay, Quote, ShopEntry } from './model'
 import type { BargainView } from './bargain'
 import { bargainView, temperOf } from './bargain'
@@ -69,6 +69,8 @@ export interface ShopView {
   temper: number | null
   /** 這一區的行情（只列有寫的貿易類別；倍率已經夾在 0.5～2.5）：id、名字、倍率 */
   market: Array<{ category: string; name: string; mult: number }>
+  /** 這間店所在那一區現在的區域狀態（名字、一句話、剩多久）；畫面列在行情旁邊（DOWNTIME 6.3 節） */
+  districtStates: DistrictStateRow[]
   /** 殺價：DC、今天殺到的倍率、每一種列得出來的殺法與原因 */
   bargain: BargainView
   /** 整間店不做你的生意的原因；做的話是 null */
@@ -145,6 +147,7 @@ export function shopView(k: Kernel, state: GameState, shop: string | ShopEntry):
     scan_registered: type.scan_registered !== false,
     temper: temperOf(k, entry),
     market: Object.keys(marketOf(k, entry.district)).filter((c) => c in rules.categories).sort().map((c) => ({ category: c, name: categoryName(k, c), mult: marketMult(k, entry.district, c) })),
+    districtStates: districtStateView(k, state, entry.district).rows,
     bargain: bargainView(k, state, entry),
     closed,
     discount: { favor: discount.favor, keeper: discount.keeper, total: discount.total },

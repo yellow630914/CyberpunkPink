@@ -4,7 +4,7 @@
 // 改狀態的入口都是「匯出一個純函式，回傳報告草稿」，不成立丟 ActionBlocked（原因一句一條）：介面交給 Game.commit（或 commitNarrated 寫正文）。
 
 import type { ActivityEndReturn, Change, CheckRoll, Condition, Degree, GameState, Kernel, Launch, Origin, ReportDraft, ReportOutcome, ReportTrigger, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, effectCtx, formatAmount, formatDuration, meterOf, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, addMinutes, checkParts, clone, computeDegree, dcFor, districtMods, effectCtx, formatAmount, formatDuration, meterOf, rollCheck, toMinutes } from '../../core'
 import type { JobCheck, JobCut, JobEntry, JobState, LastShift, ModeDef, StageDef, WorkRules } from './model'
 import {
   EXT, OWNER, POOL_NAME, PROMOTE_ACTION, SHIFT_ACTION, WORK_POINT,
@@ -105,10 +105,12 @@ function formulaWage(k: Kernel, state: GameState, job: JobEntry): number | undef
   return Math.max(0, Math.floor(total))
 }
 
-/** 這一班實際用的時薪：模式的 wage，其次公式，其次工作的 wage。 */
+/**
+ * 這一班實際用的時薪：模式的 wage，其次公式，其次工作的 wage；再乘主角所在的區與街區現在的 work_mult（DOWNTIME 6.2 節：火拼 ×0.8、祭典 ×1.2……），四捨五入成整數。
+ */
 export function hourlyWage(k: Kernel, state: GameState, job: JobEntry, mode?: ModeDef): number {
-  if (mode) return mode.wage
-  return formulaWage(k, state, job) ?? (typeof job.wage === 'number' ? job.wage : 0)
+  const base = mode ? mode.wage : formulaWage(k, state, job) ?? (typeof job.wage === 'number' ? job.wage : 0)
+  return Math.max(0, Math.round(base * districtMods(k, state).work_mult))
 }
 
 /** 一班的付法與檢定（view 與 shift 共用）：時薪、分帳、擲什麼。 */

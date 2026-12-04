@@ -77,7 +77,7 @@ export { REPAIR_ACTION, repairBlock, repairDraft, repairProblems, repairQuote } 
 export type { RepairOpts, RepairQuote } from './repair'
 export { MODIFY_ACTION, modifyBlock, modifyDraft, modifyProblems, modifyQuote } from './modify'
 export type { ModifyOpts, ModifyQuote } from './modify'
-export { usedExtras } from './used'
+export { usedExtras, usedMalwareChance } from './used'
 export type { DeckSourceAnswer } from './deck'
 
 /** 獸化改造的設計圖標籤（條件 beast 看它；定義在 model.ts，生圖的人物資料 subject.ts 也要用）。 */

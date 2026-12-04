@@ -5,11 +5,14 @@
 // 骰子用成品的 uid 當種子（和存檔的亂數游標無關）：同一個 uid 拆下來再裝回去，抽到的還是同一筆；兩種骰子都不推進游標。
 
 import type { ActorId, Change, GameState, Kernel, ProductData, QuirkEntry } from '../../core'
-import { Rng, effectCtx, hash32, productOf } from '../../core'
+import { Rng, districtMods, effectCtx, hash32, productOf } from '../../core'
 import { cyberRules } from './model'
 
 export const MALWARE_EFFECT = 'malware'
 export const USED_POOL = 'used'
+
+/** 二手義體種下惡意韌體的機率（DOWNTIME 6.2 節）：規則表的 used_malware × 主角所在的地方的 malware_mult（蠕蟲潮），最多 1。 */
+export const usedMalwareChance = (k: Kernel, state: GameState): number => Math.min(1, cyberRules(k).used_malware * districtMods(k, state).malware_mult)
 
 /** 抽殘響的池：quirk 裡 pool 有 used、而且適用義體的（照內容載入的順序）。 */
 export function echoPool(k: Pick<Kernel, 'content'>): QuirkEntry[] {
@@ -32,7 +35,6 @@ export interface UsedExtras {
 export function usedExtras(k: Kernel, state: GameState, actor: ActorId, bpId: string, data: ProductData): UsedExtras {
   const none: UsedExtras = { changes: [], malware: false }
   if (data.state !== 'used') return none
-  const rules = cyberRules(k)
   const out: UsedExtras = { changes: [], malware: false }
 
   const info = productOf(k.content, bpId, data)
@@ -43,8 +45,9 @@ export function usedExtras(k: Kernel, state: GameState, actor: ActorId, bpId: st
     if (pool.length > 0) out.quirk = new Rng(hash32(state.rng.seed, 'cyber.echo', data.uid)).pick(pool)
   }
 
-  if (rules.used_malware > 0 && k.effects.has(MALWARE_EFFECT)) {
-    const hit = new Rng(hash32(state.rng.seed, 'cyber.used_malware', data.uid)).next() < rules.used_malware
+  const chance = usedMalwareChance(k, state)
+  if (chance > 0 && k.effects.has(MALWARE_EFFECT)) {
+    const hit = new Rng(hash32(state.rng.seed, 'cyber.used_malware', data.uid)).next() < chance
     if (hit) {
       const fx = [{ kind: MALWARE_EFFECT, pool: USED_POOL, piece: data.uid }]
       const ctx = effectCtx(k, state, { source: 'builtin', actor })

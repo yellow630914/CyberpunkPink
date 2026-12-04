@@ -2,11 +2,11 @@
 // 改狀態的入口都是匯出一個純函式、回傳報告草稿：介面交給 Game.commit（或 commitNarrated）。任何一條不成立整車不結。
 
 import type { Change, ContentEntry, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, clone, findByUid, formatAmount, isRecord, itemBlock } from '../../core'
+import { ActionBlocked, clone, districtShopClosed, findByUid, formatAmount, isRecord, itemBlock } from '../../core'
 import type { BlueprintEntry, ProductData } from '../../core'
 import type { Pay, Quote, ShopEntry, ShopTypeEntry, TradeItem } from './model'
 import {
-  PAYS, PAY_NAME, closedToday, decayMult, goodsOf, hostilityOf, identityClass, intakeCount, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
+  PAYS, PAY_NAME, closedToday, decayMult, facilityTypeOf, goodsOf, hostilityOf, identityClass, intakeCount, isProductId, itemOf, matches, plainCount, priced, quote, shopEntry, shopTypeOf, soldToday, stockOf,
   tradeCategoryOf, tradeChange, tradeOf, tradeRules, wornCount, wornUid,
 } from './model'
 
@@ -48,6 +48,12 @@ export function shopBlock(k: Kernel, state: GameState, shop: string | ShopEntry)
   const entry = shopEntry(k, shop)
   if (!entry) return `沒有 ${String(shop)} 這間店。`
   if (!shopTypeOf(k, entry)) return `這間店的種類（${entry.type}）查不到。`
+  // 區域狀態讓它關門（DOWNTIME 6.2 節：火拼、抗議、掃蕩）；狀態的「種類」是設施種類
+  const type = facilityTypeOf(k, entry)
+  const s = districtShopClosed(k, state, {
+    id: entry.id, district: entry.district, ...(entry.block ? { block: entry.block } : {}), ...(type ? { type } : {}), ...(entry.backer ? { backer: entry.backer } : {}),
+  })
+  if (s) return `${s.name}：${entry.name}今天沒開門。`
   const rules = tradeRules(k)
   if (hostilityOf(k, state, entry) >= rules.hostility_refuse_at) return refuseReason(k, entry, rules.hostility_refuse_at)
   if (closedToday(state, entry.id)) return `你剛才在${entry.name}施壓失敗，被趕了出來，今天這間店不做你的生意。`
