@@ -47,6 +47,14 @@ export interface TaskParams {
   temperature?: number
   /** 1～128000 的整數 */
   maxTokens?: number
+  /** 0～1（M7-st-chat：匯入的酒館預設的 top_p；也可以在設定裡寫） */
+  topP?: number
+  /** 1 以上的整數（top_k；0 是不設，不收） */
+  topK?: number
+  /** −2～2（frequency_penalty） */
+  frequencyPenalty?: number
+  /** −2～2（presence_penalty） */
+  presencePenalty?: number
 }
 
 export interface TokenUsage {
@@ -88,7 +96,10 @@ export interface AiRequest {
    * 現在的任務照舊只給 system；從 M7-core-prompts 起才開始填
    */
   systemParts?: SystemPart[]
-  /** 這個任務的參數（AiSettings.params 照「任務自己的 → * → 沒有」逐欄合起來的；沒有任何一欄就不給）。哪些用得上由服務商決定 */
+  /**
+   * 這個任務的參數（AiSettings.params 照「任務自己的 → 匯入的酒館預設的取樣（只有寫正文）→ * → 沒有」逐欄合起來的；沒有任何一欄就不給）。
+   * 哪些用得上由服務商決定：用不上的不送（例：現在的 Claude 模型不收 temperature、topP、topK）
+   */
   params?: TaskParams
   messages: AiMessage[]
   /** 結構化輸出的格式；服務商不支援時改成「只回 JSON」的提示加程式解析，用同一套驗證 */
@@ -163,7 +174,11 @@ export class AiError extends Error {
 
 export interface Provider {
   source: ProviderSource
-  supports: { structured: boolean; tools: boolean }
+  /**
+   * 能力。prefill：收「最後一則是 assistant」的預填（M7-st-chat；沒寫是不收：匯入的預填改成本次要求最後一段指示）。
+   * 現在的 Claude 模型不收；部分相容 OpenAI 的服務收，由那一家的服務商照能力表設（M7-ai-providers）
+   */
+  supports: { structured: boolean; tools: boolean; prefill?: boolean }
   /**
    * 送出一次請求。逾時、取消、網路錯誤與服務商的錯誤用 AiError 丟出（分類見 AiErrorKind 的表）；被拒絕是 done 事件的 stop: 'refusal'，不丟例外。
    * 服務商自己不重試（SDK 的 maxRetries: 0）：重試與備用模型由 runTask 管。

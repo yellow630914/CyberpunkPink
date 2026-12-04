@@ -1068,3 +1068,31 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 介面：dev/work/M7-engine-followups-2-ui.md（八項）。那張做完之前，站在擂台上右欄會有兩項擂台（介面自己 push 的那一項，和引擎的 `arena.enter`；後者點了是「這一項的畫面還沒有接上引擎」）。
 - 資料：M7-arena-foes（正式的常客名單）、M7-prompt-samples（每個任務 2～3 個樣本）、M7-data-params-2（把 help 裡的規則改成表單看得懂的寫法）。
 - `engine/data/rules/arena_rules.json` 加了 `daily: 5`（M4-data-rules 要求資料每一格等於預設）。
+
+## 實作補記：M7-st-chat
+
+工單 dev/work/M7-st-chat.md（M7-plan 第 28 張；架構師自己做）。不變式 1560～1575。驗收測試：`engine/tests/shell/M7-st-chat.test.ts`（先寫在 tests/pending、做完搬過來）。程式：`engine/src/shell/ai/stchat.ts`（新）、`compose.ts`、`tasks.ts`、`promptRuntime.ts`、`provider.ts`、`settings.ts`、`freeAction.ts`，studio 的 `prompts/preview.ts` 只加名字。
+
+**背景。** 第 27 張把酒館的預設轉成提示詞組的「匯入」區塊（`StBlock` 加 `on`），條目照原文、巨集不展開；送出時怎麼排是這一張（D7「執行時只有一個轉接層」）。本遊戲的請求原本只有一則 user（PROMPTS 3.1），酒館的預設卻假設有一串對話：前段條目、對話紀錄、深度注入、聊天紀錄之後的條目、最後一則 assistant 的預填，巨集用 `setvar`／`getvar` 在條目之間傳值。兩份樣本都依賴這些（Izumi 的 `<history>` 包住對話紀錄、`<Master_input>{{lastUserMessage}}`，前段有 assistant 的對白；Meowssiah 全是 system 條目、靠 `{{user}}` 與 `{{trim}}`）。
+
+**選項與決定。**
+- **轉接在哪裡做**：A 在 runTask 另開一條「酒館模式」；B 在組裝（`composePrompt`）裡多組一份 `ComposedPrompt.st`，送出時由 `requestMessages` 接成 messages。選 B：預覽、試跑、正式送出都走同一個組裝與同一個 `requestMessages`，預覽等於送出（1573）；沒有生效時 `st` 不存在，請求逐位元組相同（1560）。代價是 `ComposedPrompt` 多一個選填欄位、`PromptBlock` 多 `role`、`BlockSource` 多 `imported`、`history`（studio 的預覽表要跟著加名字）。
+- **只有開頭那一段 system 條目進 system**：酒館接 Claude 時把開頭連續的 system 訊息併進 system、其餘的 system 改成 user；我們照做，後面接 PROMPTS 2.6 原文的橋接句，再接本遊戲的 system，H5 仍在最後（1562）。另一個做法是「所有 system 條目都進 system」，但會把 late 的條目（樣本裡 19、22 條，多是「現在開始寫」這類收尾指令）搬離它們本來的位置，失去預設作者要的順序，所以不採用。前段一條都沒送出時不接橋接句（橋接句說的是「以上」）。
+- **對話紀錄怎麼來**：本遊戲沒有聊天紀錄，用最近 5 份有正文、沒被收回的報告（PROMPTS 2.6「取最近幾樓」的暫定讀法；常數 `ST_HISTORY_FLOORS` 另寫，避免 compose 依賴 promptRuntime 的 `RECENT_FLOORS` 造成循環引用，測試保證兩個一樣）。user 是玩家的原話，沒有原話用行動摘要 `（名字）`；這一步的 user 由 narrate、polish 的 build 給（`TaskPrompt.chat`：原話 → 寫法指令 → 行動摘要）。只有預設裡開著 `chatHistory` 槽位才帶，沒有槽位的預設等於作者不要對話紀錄。被收回的報告不算（它的變更已經不算數，正文也不該當成發生過；暫定）。
+- **合併相鄰同角色**：不少服務要 user／assistant 交替、第一則是 user；合起來各家都收，也和酒館接這些服務時的做法一樣。合併時中間空一行。合完第一則是 assistant（Izumi 的前段就是）時補一則 `ST_FIRST_USER`「（開始）」（暫定）。
+- **預填看服務商的能力**：`Provider.supports.prefill`（選填，沒寫是不收）。不收的照 PROMPTS 2.6 改成本次要求最後一段「請以下面這段開頭寫：」，放在 `<previous_error>` 之前（`<previous_error>` 一定在最後，3.1）；收的才送最後一則 assistant。預覽照不收的排（預覽沒有選定的服務商）。`AttemptLog.prompt` 照舊只存本次要求那一則，存檔不因條目與對話紀錄變大。
+- **巨集只算匯入的字**：本遊戲自己的提示詞與玩家的自訂照舊不算酒館巨集（M7-engine-followups 的 `fillVars` 留著它們）。PROMPTS 2.9 原本寫「送出時才算」沒說範圍；只算匯入的字，玩家才不會在自己的自訂裡被意外代換（例：寫給 AI 看的 `{{user}}` 說明）。等使用者確認。
+- **巨集照請求裡的最後順序算、一份請求一份變數**：順序是前段條目 → 深度條目（照插的位置）→ late → 預填，這和酒館「照送出的順序算」一致；Izumi 前段 `setvar`、late `getvar` 才拿得到。`random`、`roll` 用 `deriveRng(state.rng, 'st_macros/<目標>')`：同一個狀態的預覽與送出一樣、自動重試沿用同一份組好的請求、不動存檔的亂數。`{{trim}}` 在一條條目裡先整段處理（拿掉它與前後的換行），再算其他的。
+- **正則照深度只改送給模型的對話紀錄**：深度從對話紀錄尾端算（這一步的 user 是 0），store 的輸入正則不看深度（酒館在輸入那一刻就改了存起來的字；我們不改存檔的原話，在送出時補套），display 的不套、內建的兩條不套（存檔時已經套過）。條目與本次要求不套正則。替換字串照 `applyRegex`（JS 的 `$1`），不算巨集；`substituteRegex`（比對字串裡算巨集）照原樣存著、不做。
+- **取樣**：`TaskParams` 多 `topP`、`topK`、`frequencyPenalty`、`presencePenalty`，`sanitizeTaskParams` 照範圍清（設定裡也可以寫）。疊法逐欄 `*` → 匯入的 → 任務自己的（暫定）：玩家在設定或工坊替這個任務設的最優先，匯入的取樣是預設作者的建議，比「所有任務」那一列具體。只有寫正文、匯入生效時才給。用不上的欄位由服務商自己不送（現在的 Claude 模型不收溫度、top_p、top_k）。
+- **給畫面的開關是純函式**：`setStEntry`（radio 只留一條）、`setStImported`；radio 的規則只寫一次，介面不自己判。
+
+**沒做的。**
+- **思考欄**（PROMPTS 2.6「只有預設裡有拿工具當思考管道的寫法時才開」）：要判斷「有沒有這種寫法」就得看腳本或工具的內容，和第二批裁決第 3 條「腳本不偵測、不分類」衝突，第 27 張也照它只記個數。所以不開；`<think_nya>` 這類思考標籤照舊由內建的思考標籤清理拿掉。等使用者決定拿掉這一條或改成玩家手動開。
+- `squashSystem`：我們的排法本來就把相鄰同角色合成一則，不另外處理。
+
+**後果。**
+- 第 29 張（M7-ui-st）：開關用 `setStEntry`、`setStImported`；預覽讀 `game.prompts.preview` 的 `composed.blocks`（新的塊有 `role`，分組 `imported`、`history`）；`ComposedPrompt.st` 給「這一次送了哪些條目」。
+- 服務商（M7-ai-providers）：收預填的服務商把 `supports.prefill` 設成 true；相容 OpenAI 的服務照能力表送 `top_p`、`top_k`、`frequency_penalty`、`presence_penalty`，Anthropic 不送溫度與 top_p、top_k（`TaskParams` 的註解）。
+- 前段條目有每次都不同的巨集（`random`、`roll`、`time`、`date`、`lastUserMessage`）時，system 的前綴每次不同、快取斷點①之前的快取失效：照 PROMPTS 2.6「只提醒、不改」（Q17(b)），提醒由匯入報告與工坊負責。
+- 暫定（等使用者）：`ST_CHAR_FALLBACK`「主持人」、`ST_FIRST_USER`「（開始）」、`ST_KIND_NAME`、被收回的不算、取樣的疊法、巨集只算匯入的字、思考欄。

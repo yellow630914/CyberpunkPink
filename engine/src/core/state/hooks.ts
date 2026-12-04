@@ -3,7 +3,7 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, ActorId, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
+import type { ActionInput, ActorId, BodyQuery, BodySheet, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
 import { clone, readGuard } from '../util/clone'
 import type { Probe } from './probe'
 
@@ -128,6 +128,22 @@ export interface HookMap {
    * 處理函式只讀，不改狀態；同一份輸入要得到同一個答案（試跑與預覽才對得上）。沒有人回答就是沒有世界書。
    */
   'ai.lore': [LoreQuery, LoreHit[] | void]
+  /**
+   * 一個人的身體現在是什麼（dev/adr/0024 D12；CHARACTER 1.2、1.3 節；dev/work/M7-ts-core.md）：管這個人 look 的功能回答一份 BodySheet（owner 寫自己的功能 id）；
+   * 不歸它管就不回答。一個人的身體只歸一個功能管（M7：creation 替主角回答；夥伴之後由 npcs 回答）。值都原樣給，不照內容篩選。
+   * 呼叫的人用 bodyOf（core/rules/body.ts）：處理函式只讀（嚴格模式檢查）；兩個功能回答同一個人時嚴格模式丟錯。內海的化身不歸這裡管。
+   */
+  'body.of': [{ state: GameState; who: ActorId }, BodySheet | void]
+  /**
+   * 把身體改成這樣（bodyPatch 問；只看回答 body.of 的那個功能的回答）：歸我管而且可以改 → Change[]；歸我管但不能這樣改 → 原因（給玩家看的完整句子）；不歸我管 → 不回答。
+   * next 是核心算好的改完之後的樣子（含查表之後的性別）：回答的功能照 next 寫自己的 look；actor.gender 由核心接在變更最後（回答的功能不必接）。
+   */
+  'body.patch': [BodyQuery, Change[] | string | void]
+  /**
+   * 任何功能都可以擋一次改身體：回傳原因（給玩家看的完整句子）就不能改，第一個非空的原因算數。
+   * 例：cyberware 在私密部位還裝著義體時擋 organs 或 private 的變更（第 41 張接）；之後成人場景進行中也可以擋。處理函式只讀。
+   */
+  'body.block': [BodyQuery, string | void]
 }
 
 /**

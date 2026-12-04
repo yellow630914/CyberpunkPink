@@ -23,7 +23,7 @@ export const PROMPT_BUDGETS = {
 
 export const SOURCE_LABEL: Record<BlockSource, string> = {
   promptset: '你的提示詞組', defaults: '預設資料', code: '程式裡的退路', request: '這一次的覆寫', engine: '引擎固定接的',
-  filter: '內容篩選', lore: '世界書', task: '任務給的資料',
+  filter: '內容篩選', lore: '世界書', task: '任務給的資料', imported: '匯入的酒館預設', history: '對話紀錄',
 }
 
 export const LORE_STATUS_LABEL: Record<LoreStatus, string> = {
@@ -34,10 +34,13 @@ export const LORE_STATUS_LABEL: Record<LoreStatus, string> = {
 /** 一塊所屬的段（總字數與畫面分組用）。 */
 export type PreviewGroup =
   | 'rules' | 'hard' | 'style' | 'limits' | 'city' | 'lore' | 'instructions' | 'adult' | 'engine' | 'worldbook' | 'task_sections' | 'notes'
+  /** 匯入的酒館預設（st.entry:、st.bridge、st.start、st.prefill）與對話紀錄（st.history:、st.turn）；M7-st-chat */
+  | 'imported' | 'history'
 
 export const GROUP_LABEL: Record<PreviewGroup, string> = {
   rules: '任務規則', hard: '硬規則', style: '文風', limits: '內容界線', city: '城市常駐', lore: '常駐世界書', instructions: '前段自訂',
   adult: '成人區塊', engine: '輸出格式與 H5（引擎接的）', worldbook: '觸發的世界書', task_sections: '這一次的資料', notes: '後段自訂',
+  imported: '匯入的酒館預設', history: '對話紀錄',
 }
 
 /** 預覽的一列（一塊）。 */
@@ -111,6 +114,8 @@ const isAdultBlock = (id: string): boolean => ADULT_IDS.has(id) || id.startsWith
 
 /** 一塊的 id 屬於哪一段。 */
 export function groupOf(id: string): PreviewGroup {
+  if (id.startsWith('st.history:') || id === 'st.turn') return 'history'
+  if (id.startsWith('st.')) return 'imported'
   if (id === 'rules' || id.startsWith('rules.')) return 'rules'
   if (id.startsWith('hard.')) return 'hard'
   if (id === 'style') return 'style'

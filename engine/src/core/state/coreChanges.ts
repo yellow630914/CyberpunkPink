@@ -21,6 +21,7 @@
 // | actor.perk | id, perk, remove? | 加上或拿掉一個特質 |
 // | actor.condition | id, condition, until?, by?, note?, remove? | 加上或拿掉一個暫時的狀態；by（哪個功能放的）、note（給玩家看的「在忙什麼」，最長 40 字）給共用的 busy 用 |
 // | actor.ext | id, key, value | 角色身上某個功能自己的資料，整份換掉 |
+// | actor.gender | id, gender | 改性別（GENDER_IDS 之一；和現在一樣也收、什麼都不改）。只動 Actor.gender，不碰 ext：私處不屬於新性別的那一組照舊保留。身體改了之後由 bodyPatch（core/rules/body.ts）照查表接（CHARACTER 1.3；M7-ts-core） |
 // | pc | id | 指定主角 |
 // | party | id, remove? | 進出隊伍 |
 // | ext | key, value | 某個功能自己的狀態，整份換掉 |
@@ -40,7 +41,8 @@
 // | snapshot.mark | id 或 kind、data | 在一份（或一種）快照的 data 上補幾個鍵（打輸之後標上「這一場輸了，等玩家三選一」）；找不到就不合法 |
 
 import type { Actor, BattleState, CellPatch, ChainRecordSlot, Change, FlagValue, GameState, GridPos, MapInstance, MoverState, ReportLocation, SaveRules, SnapshotSlot } from '../types'
-import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
+import { ATTR_IDS, BATTLE_SIDES, BATTLE_SLOTS, GENDER_IDS, GENDER_LABELS, HULL_PATCH_KEYS, MAP_PLACE_WHERES } from '../types'
+import type { GenderId } from '../types'
 import type { ContentRegistry } from '../content/registry'
 import { MIN_AGE } from '../util/age'
 import { clone, deepEqual } from '../util/clone'
@@ -357,6 +359,15 @@ export function registerCoreChanges(reg: ChangeRegistry, serialize: () => ((stat
       if (c.value === null || c.value === undefined) delete a.ext[c.key]
       else a.ext[c.key] = clone(c.value)
     },
+  })
+
+  // 改性別（M7-ts-core；CHARACTER 1.3；dev/adr/0024 D12）：和現在一樣也收（不報錯，什麼都不改）；不碰 ext（私處不屬於新性別的那一組照舊保留）
+  reg.register<Change & { id: string; gender: GenderId }>({
+    op: 'actor.gender', owner: 'core',
+    validate: (s, c) => [...needActor(s, c.id), ...((GENDER_IDS as readonly unknown[]).includes(c.gender) ? [] : [`gender 要是 ${GENDER_IDS.join('、')} 之一（拿到 ${String(c.gender)}）`])],
+    claims: (c) => [`actor:${c.id}:gender`],
+    apply: (s, c) => { s.actors[c.id]!.gender = c.gender },
+    describe: (c, s) => `${actorOf(s, c.id)?.name ?? c.id}的性別改成${GENDER_LABELS[c.gender] ?? c.gender}。`,
   })
 
   reg.register<Change & { id: string }>({

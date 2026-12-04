@@ -24,6 +24,7 @@ import type { TaskPromptSpec } from './compose'
 import type { TaskDef, TaskRegistry } from './tasks'
 import { ruleSections } from './compose'
 import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
+import { stChatOf } from './stchat'
 
 /** data/ai/chains.json 的那一筆（AI_TASKS 2.7 節），原樣照抄。 */
 export const FREE_ACTION_TEMPLATE: ChainTemplate = {
@@ -290,6 +291,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
         ['mode', input.mode], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
         ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
       ],
+      // 匯入的酒館預設要的這一步的 user 與 {{char}}（M7-st-chat；匯入沒有生效時不用）
+      chat: stChatOf(k, input),
     }),
     check: (raw, input) => checkProse(raw, input.results),
     // 不寫正文，只顯示報告的摘要
@@ -307,6 +310,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
       const { bystanders: _drop, ...rest } = input
       return {
         sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(rest)]],
+        chat: stChatOf(k, rest),
       }
     },
     check: (raw, input) => checkProse(raw, input.results),

@@ -17,7 +17,7 @@ import { paramsFor } from './settings'
 import type { ChainRun } from './chain'
 import type { ComposeEnv, ComposedPrompt } from './compose'
 import { COMPOSE_VARS } from './vars'
-import { userText } from './compose'
+import { requestMessages } from './compose'
 import type { HardId, PromptDefaults, Promptset, SwitchableHardId } from './promptset'
 import { PROMPT_VERSION_PATTERN, hardOff, sanitizePromptDefaults, sanitizePromptset } from './promptset'
 import type { TaskEnv, TaskOutcome, TaskRegistry } from './tasks'
@@ -192,10 +192,11 @@ export class GamePrompts implements ComposeEnv {
     const adult = def.adult === true || o.adult === true
     const env = this.envFor(o.promptset)
     const composed = composeTask(env, def, input, { settings, ...(adult ? { adult: true } : {}) }, { explain: true })
-    const params = paramsFor(settings, def.id)
+    const params = paramsFor(settings, def.id, composed.st?.params)
+    // 預覽照服務商不收預填的排法（預填改成本次要求最後一段指示；M7-st-chat）
     const request: AiRequest = {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts } : {}),
-      messages: [{ role: 'user', content: userText(composed, o.previousError ?? []) }],
+      messages: requestMessages(composed, o.previousError ?? [], { prefill: false }),
       ...(def.schema ? { schema: def.schema } : {}), ...(adult ? { adult: true } : {}), ...(params ? { params: { ...params } } : {}),
       meta: { chain: 'preview', attempt: 0 },
     }

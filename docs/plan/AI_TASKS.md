@@ -876,7 +876,8 @@ Agent 開時才給 AI 工具。工具定義一律全部列出（放在固定前�
 - 所有任務一致的逾時、取消、用量統計。
 - **每一次請求記下任務鏈列要的東西**：模型（含 `served`：服務商實際回答的模型）、開始與結束的時間、用量、錯誤的分類、被拒絕時的 `refusal` 類別。自動重試看這個分類決定要不要重試。
 - **錯誤的分類（M7-ai-core 已實作）**：`timeout`、`network`、`format`、`validation`、`refusal`、`cancel`，加四種：`auth`（401、402、403：不重試、不換備用，暫定）、`bad_request`（400、404、413、422：不重試、不換備用，暫定）、`rate_limit`（429：重試、換備用；帶 `retryAfterMs` 時先等，上限 60 秒）、`overloaded`（500、502、503、504、529：重試、換備用）。照 SDK 的錯誤類別與狀態碼分類，不比對訊息文字；`refusal` 是 `done` 的 `stop: refusal`、不丟例外。細節與玩家看到的句子見 [PROMPTS](../systems/PROMPTS.md) 2.13 節。
-- **任務參數逐欄合併**：任務自己的參數一欄一欄蓋掉 `*`，不是整列取代。
+- **任務參數逐欄合併**：任務自己的參數一欄一欄蓋掉 `*`，不是整列取代。寫正文與潤色在匯入的酒館預設生效時，匯入的取樣排在兩者中間（`*` → 匯入的 → 任務自己的，⚠ 暫定；M7-st-chat）。參數有 `effort`、`temperature`、`maxTokens`，M7-st-chat 加 `topP`（0～1）、`topK`（1 以上的整數）、`frequencyPenalty`、`presencePenalty`（−2～2）；哪些用得上由服務商決定，用不上的不送（現在的 Claude 模型不收溫度、top_p、top_k）。
+- **預填的能力**（M7-st-chat）：`Provider.supports.prefill`（選填，沒寫是不收）。收預填的服務商（部分相容 OpenAI 的服務，照那一家的能力表設）收到的請求最後一則是 assistant；不收的（含 Anthropic）由引擎把預填改成最後一則 user 裡的一段指示（[PROMPTS](../systems/PROMPTS.md) 2.6 節「預填」），服務商不用自己處理。請求的 `messages` 可能有多則、user 與 assistant 交替（匯入的酒館預設的對話紀錄），服務商照順序送。
 - **system 最多 3 個快取斷點**（`systemParts` 標 `cache`，超過的拿掉）。
 - **來源最多 8 個**（`sanitizeSources` 消毒）；每個來源的各家設定放 `options`，引擎不解讀。
 - **連線測試**：三項（文字、結構化輸出、工具調用），不經過 `runTask`。

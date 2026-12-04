@@ -9,7 +9,7 @@ import { AiError } from './provider'
 import type { AiSettings, ProviderHub } from './settings'
 import { paramsFor, retriesFor } from './settings'
 import type { ComposeEnv, ComposedPrompt, TaskPromptSpec } from './compose'
-import { composePrompt, renderSections, userText } from './compose'
+import { composePrompt, renderSections, requestMessages, userText } from './compose'
 import { DEFAULT_CLEAN_TAGS } from './promptset'
 import { effectiveRegex, processProse } from './regex'
 
@@ -45,6 +45,11 @@ export interface TaskPrompt {
   rules?: Record<string, string>
   /** 換掉這一次的輸出格式那一句（引擎的文字；例：relate 的場景收尾多寫一段格式） */
   output?: string
+  /**
+   * 匯入的酒館預設要的這一次（M7-st-chat；只有寫正文與潤色給，stchat.ts 的 stChatOf）：user 是這一步的 user（玩家的原話 → 寫法指令 → 行動摘要），
+   * char 是 `{{char}}`（這一次的對象的名字）。匯入沒有生效時不用
+   */
+  chat?: { user?: string; char?: string }
 }
 
 export type TaskCheck<O> =
@@ -132,7 +137,7 @@ export interface AttemptLog {
   start: number
   end: number
   usage?: TokenUsage
-  /** 送出去的請求（使用者那一段；固定前段不重複存） */
+  /** 送出去的請求（本次要求那一則 user；固定前段、匯入的條目與對話紀錄不重複存） */
   prompt: string
   /** 原始的回應 */
   raw: string
@@ -313,7 +318,8 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
   const composed = composePrompt(env.prompts, def, def.build(input, ctx), { adult })
   env.probe.emit('shell/ai/tasks', 'task.compose', () => ({ task: def.id, target: composed.target, hard: composed.hard, lore: composed.lore.map((h) => ({ id: h.id, status: h.status })), blocks: composed.blocks.map((b) => b.id) }))
   const maxAttempts = 1 + (def.retries ?? retriesFor(ctx.settings, def.id))
-  const params = paramsFor(ctx.settings, def.id)
+  // 匯入的酒館預設的取樣只套在寫正文（composed.st 只有寫正文才有）：* → 匯入的 → 任務自己的
+  const params = paramsFor(ctx.settings, def.id, composed.st?.params)
   let previousError = [...(opts.previousError ?? [])]
   // switched：連線類的錯誤之後改用備用（規則 2）；extra：規則 3 的那一次已經給過；waitMs：下一次送出前要等多久（rate_limit）
   let limit = maxAttempts, switched = false, extra = false, usedBackup = false, waitMs = 0
@@ -339,10 +345,12 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
         return out
       }
     }
-    const user = userText(composed, previousError)
+    // 預填：這一次的服務商收預填才送成最後一則 assistant，否則改成本次要求最後一段指示（M7-st-chat）
+    const prefill = { prefill: provider.supports.prefill === true }
+    const user = userText(composed, previousError, prefill)
     const req: AiRequest = {
       task: def.id, system: composed.system, ...(composed.systemParts ? { systemParts: composed.systemParts.map((p) => ({ ...p })) } : {}),
-      messages: [{ role: 'user', content: user }],
+      messages: requestMessages(composed, previousError, prefill),
       ...(def.schema ? { schema: def.schema } : {}), ...(ctx.adult ? { adult: true } : {}),
       ...(params ? { params: { ...params } } : {}),
       meta: { chain: ctx.chain, step: ctx.step, attempt: n },

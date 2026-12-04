@@ -128,26 +128,39 @@ const record = <T>(v: unknown, pick: (x: unknown) => T | undefined): Record<stri
 /** 每個任務的溫度範圍與輸出長度的上限（TaskParams）。 */
 export const TEMPERATURE_RANGE = [0, 2] as const
 export const MAX_TOKENS_RANGE = [1, 128_000] as const
+/** topP 的範圍、topK 的下限、兩個 penalty 的範圍（M7-st-chat）。 */
+export const TOP_P_RANGE = [0, 1] as const
+export const TOP_K_MIN = 1
+export const PENALTY_RANGE = [-2, 2] as const
 
-/** 一列任務參數清乾淨：effort 只收 TASK_EFFORTS，temperature 0～2 的有限數字，maxTokens 1～128000 的整數；不合法的那一欄丟掉。全丟光回 undefined。 */
+const inRange = (v: unknown, [lo, hi]: readonly [number, number]): v is number => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+
+/**
+ * 一列任務參數清乾淨：effort 只收 TASK_EFFORTS，temperature 0～2 的有限數字，maxTokens 1～128000 的整數，topP 0～1，topK 1 以上的整數，
+ * frequencyPenalty、presencePenalty −2～2；不合法的那一欄丟掉。全丟光回 undefined。
+ */
 export function sanitizeTaskParams(raw: unknown): TaskParams | undefined {
   if (!isRecord(raw)) return undefined
   const out: TaskParams = {}
   if ((TASK_EFFORTS as readonly unknown[]).includes(raw.effort)) out.effort = raw.effort as TaskEffort
-  const t = raw.temperature
-  if (typeof t === 'number' && Number.isFinite(t) && t >= TEMPERATURE_RANGE[0] && t <= TEMPERATURE_RANGE[1]) out.temperature = t
+  if (inRange(raw.temperature, TEMPERATURE_RANGE)) out.temperature = raw.temperature
   const m = raw.maxTokens
   if (typeof m === 'number' && Number.isSafeInteger(m) && m >= MAX_TOKENS_RANGE[0] && m <= MAX_TOKENS_RANGE[1]) out.maxTokens = m
+  if (inRange(raw.topP, TOP_P_RANGE)) out.topP = raw.topP
+  const k = raw.topK
+  if (typeof k === 'number' && Number.isSafeInteger(k) && k >= TOP_K_MIN) out.topK = k
+  if (inRange(raw.frequencyPenalty, PENALTY_RANGE)) out.frequencyPenalty = raw.frequencyPenalty
+  if (inRange(raw.presencePenalty, PENALTY_RANGE)) out.presencePenalty = raw.presencePenalty
   return Object.keys(out).length > 0 ? out : undefined
 }
 
 /**
- * 這個任務送出去的參數：每一欄照「任務自己的 → * → 沒有」（逐欄：任務自己只設了 effort，溫度照樣用 * 的；**暫定讀法**，PROMPTS 2.13 沒寫兩列怎麼疊）。
- * 一欄都沒有回 undefined（請求不帶 params）。
+ * 這個任務送出去的參數：每一欄照「任務自己的 → preset → * → 沒有」（逐欄：任務自己只設了 effort，溫度照樣用 preset 或 * 的；**暫定讀法**，PROMPTS 2.13 沒寫兩列怎麼疊）。
+ * preset 是匯入的酒館預設的取樣（M7-st-chat；只有寫正文、匯入生效時才給；順序也是**暫定**）。一欄都沒有回 undefined（請求不帶 params）。
  */
-export function paramsFor(settings: Pick<AiSettings, 'params'>, task: string): TaskParams | undefined {
+export function paramsFor(settings: Pick<AiSettings, 'params'>, task: string, preset?: TaskParams): TaskParams | undefined {
   const own = settings.params?.[task], all = settings.params?.['*']
-  const out: TaskParams = { ...(all ?? {}), ...(own ?? {}) }
+  const out: TaskParams = { ...(all ?? {}), ...(preset ?? {}), ...(own ?? {}) }
   return Object.keys(out).length > 0 ? out : undefined
 }
 

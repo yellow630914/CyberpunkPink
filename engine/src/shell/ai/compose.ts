@@ -16,6 +16,11 @@
 //   messages（一則 user）
 //     <worldbook>（觸發的世界書）、任務自己的各段、<notes>（後段自訂）、<previous_error>（自動重試時；**一定在最後**）
 //
+// 寫正文（prose）而且提示詞組的匯入開著（stchat.ts 的 stActive）時，照酒館的排法轉接（M7-st-chat；PROMPTS 2.6）：
+//   system 的最前面多開頭那一段 system 條目與橋接句；messages 變成多則（前段其餘 → 對話紀錄與深度注入 → late → 本次要求 → 預填）。
+//   本次要求就是上面那一則 user；預填預設改成它最後一段指示（<previous_error> 之前），服務商收預填（supports.prefill）時改成最後一則 assistant。
+//   請求的 messages 用 requestMessages 組（runTask 與預覽共用）。沒有匯入、匯入關著、不是寫正文時請求和以前逐位元組相同。
+//
 // 沒有宣告 prompt 的任務（只有測試與暫時的任務）照舊用 build 的 system，後面接 H5 那一句。
 // 不做內容審查、不做詞表檢查：玩家的文字照原樣接（變數照換）。
 
@@ -25,12 +30,14 @@ import type { LoreHit, LoreQuery } from '../../core/state/hooks'
 import { LORE_STATUSES } from '../../core/state/hooks'
 import { readGuard } from '../../core/util/clone'
 import { isRecord } from '../../core/util/sanitize'
-import type { SystemPart } from './provider'
+import type { AiMessage, SystemPart } from './provider'
 import { joinSystem } from './provider'
 import type { HardId, PromptDefaults, PromptStyle, Promptset } from './promptset'
 import { EMPTY_PROMPT_DEFAULTS, HARD_CODE_TEXT, HARD_H5_TEXT, HARD_NAMES, LIMIT_HARD, hardOn } from './promptset'
 import type { TaskPrompt } from './tasks'
 import { DEFAULT_LANGUAGE, fillVars } from './vars'
+import type { StComposed } from './stchat'
+import { ST_PREFILL_LEAD, composeSt, stActive } from './stchat'
 import { IMAGE_H5_RULE } from '../image/prompts'
 
 /** 規則裡硬規則的槽位。 */
@@ -107,17 +114,23 @@ export interface ComposeEnv {
   readonly promptset?: Promptset | null
 }
 
-export type BlockSource = 'code' | 'defaults' | 'promptset' | 'request' | 'engine' | 'filter' | 'lore' | 'task'
+/** imported 是匯入的酒館預設的條目與預填，history 是對話紀錄（報告的原話與正文；M7-st-chat）。 */
+export type BlockSource = 'code' | 'defaults' | 'promptset' | 'request' | 'engine' | 'filter' | 'lore' | 'task' | 'imported' | 'history'
 
 /** 預覽的一塊（AI 工坊逐塊顯示來源、字數、快取斷點）。 */
 export interface PromptBlock {
-  /** rules.<段落>、hard.H16、style、content_limits、city、lore.constant、instructions、style.adult、adult.<區塊>、lore.adult、instructions.adult、output、h5；messages 的 worldbook、section.<標籤>、notes */
+  /**
+   * rules.<段落>、hard.H16、style、content_limits、city、lore.constant、instructions、style.adult、adult.<區塊>、lore.adult、instructions.adult、output、h5；messages 的 worldbook、section.<標籤>、notes。
+   * 匯入的酒館預設（M7-st-chat）：system 的 st.entry:<id>、st.bridge；messages 的 st.start、st.entry:<id>、st.history:<報告>:user|assistant、st.turn、st.prefill
+   */
   id: string
   where: 'system' | 'messages'
   source: BlockSource
   text: string
   /** 這一塊之後是快取斷點 */
   cache?: boolean
+  /** messages 的塊所在那一則的角色；沒寫是 user（M7-st-chat 才有 assistant） */
+  role?: 'user' | 'assistant'
 }
 
 export interface ComposedPrompt {
@@ -137,20 +150,56 @@ export interface ComposedPrompt {
   hard: HardId[]
   /** 輸出要經過正文正則與輸出清理 */
   prose: boolean
+  /** 匯入的酒館預設生效時的轉接（M7-st-chat）：本次要求之前的訊息、預填、取樣 */
+  st?: StComposed
 }
 
 /** H5 那一句（引擎常數）。 */
 export const h5Line = (kind: 'text' | 'image' = 'text'): string => `H5 ${kind === 'image' ? IMAGE_H5_RULE : HARD_H5_TEXT}`
 
-/** user 那一則：每一段 <標籤>…</標籤>，最後是 <previous_error>（只帶錯誤）。 */
-export function renderSections(sections: ReadonlyArray<readonly [string, string]>, previousError: readonly string[] = []): string {
+/** user 那一則：每一段 <標籤>…</標籤>，接 tail（預填改成的指示），最後是 <previous_error>（只帶錯誤）。 */
+export function renderSections(sections: ReadonlyArray<readonly [string, string]>, previousError: readonly string[] = [], tail: readonly string[] = []): string {
   const parts = sections.map(([tag, body]) => `<${tag}>\n${body}\n</${tag}>`)
+  parts.push(...tail)
   if (previousError.length) parts.push(`<previous_error>\n${previousError.join('\n')}\n</previous_error>`)
   return parts.join('\n\n')
 }
 
-/** 組好的請求加上這一次的 <previous_error> 的 user 那一則。 */
-export const userText = (c: ComposedPrompt, previousError: readonly string[] = []): string => renderSections(c.sections, previousError)
+/** 送出時的選項：prefill 是這一次的服務商收預填（Provider.supports.prefill）。 */
+export interface RequestOpts {
+  prefill?: boolean
+}
+
+/** 預填改成指示時那一段（本次要求的最後、<previous_error> 之前）。 */
+export const stPrefillLine = (text: string): string => `${ST_PREFILL_LEAD}\n${text}`
+
+/**
+ * 本次要求（組好的請求加上這一次的 <previous_error> 的 user 那一則）。匯入有預填而服務商不收預填時，最後多一段預填改成的指示。
+ * AttemptLog.prompt 存這一段（不含對話紀錄與條目）。
+ */
+export const userText = (c: ComposedPrompt, previousError: readonly string[] = [], o: RequestOpts = {}): string =>
+  renderSections(c.sections, previousError, c.st?.prefill !== undefined && !o.prefill ? [stPrefillLine(c.st.prefill)] : [])
+
+/**
+ * 這一次請求的 messages（runTask 與預覽共用）。沒有轉接時只有本次要求一則 user；有轉接時照順序接 c.st.before、本次要求、
+ * （服務商收預填時）最後一則 assistant 的預填，相鄰同角色合成一則（中間空一行）。
+ */
+export function requestMessages(c: ComposedPrompt, previousError: readonly string[] = [], o: RequestOpts = {}): AiMessage[] {
+  const user = userText(c, previousError, o)
+  if (!c.st) return [{ role: 'user', content: user }]
+  const list: AiMessage[] = [
+    ...c.st.before.map((b): AiMessage => ({ role: b.role ?? 'user', content: b.text })),
+    { role: 'user', content: user },
+    ...(c.st.prefill !== undefined && o.prefill ? [{ role: 'assistant' as const, content: c.st.prefill }] : []),
+  ]
+  const out: AiMessage[] = []
+  for (const m of list) {
+    const last = out[out.length - 1]
+    if (last && last.role === m.role) last.content = `${last.content}\n\n${m.content}`
+    else out.push({ ...m })
+  }
+  return out
+}
 
 const lines = (t: string | readonly string[]): string => (typeof t === 'string' ? t : t.join('\n'))
 const wrap = (tag: string, body: string): string => `<${tag}>\n${body}\n</${tag}>`
@@ -342,7 +391,11 @@ export function composePrompt(
   markLast(general)
   markLast(adultParts)
   const groups = [...general, ...adultParts, tail].filter((g) => g.length > 0)
-  const { system, systemParts } = joinSystem(groups.map((g) => ({ text: g.map((b) => b.text).join('\n'), ...(g[g.length - 1]!.cache ? { cache: true } : {}) })))
+  // 匯入的酒館預設（M7-st-chat）：開頭那一段 system 條目與橋接句排在最前面（不標快取斷點）；之後照舊
+  const block = stActive(set, spec.prose === true)
+  const st = block ? composeSt({ ...(env?.k ? { k: env.k } : {}), ...(state ? { state } : {}), block, task: def.id, target, chat: prompt.chat, vars, regex: set?.regex ?? [] }) : undefined
+  const stPart = st && st.system.length > 0 ? [{ text: st.system.map((b) => b.text).join('\n\n') }] : []
+  const { system, systemParts } = joinSystem([...stPart, ...groups.map((g) => ({ text: g.map((b) => b.text).join('\n'), ...(g[g.length - 1]!.cache ? { cache: true } : {}) }))])
 
   // ---- messages
   const sections: Array<[string, string]> = [
@@ -351,8 +404,11 @@ export function composePrompt(
     ...(notes ? [['notes', notes] as [string, string]] : []),
   ]
   const blocks: PromptBlock[] = [
+    ...(st?.system ?? []),
     ...groups.flat(),
+    ...(st?.before ?? []),
     ...sections.map(([tag, body]): PromptBlock => ({ id: tag === 'worldbook' || tag === 'notes' ? tag : `section.${tag}`, where: 'messages', source: tag === 'worldbook' ? 'lore' : tag === 'notes' ? 'promptset' : 'task', text: body })),
+    ...(st?.prefill !== undefined ? [{ id: 'st.prefill', where: 'messages' as const, source: 'imported' as const, role: 'user' as const, text: stPrefillLine(st.prefill) }] : []),
   ]
-  return { target, system, systemParts, sections, blocks, lore, vars, hard: sentHard, prose: spec.prose === true }
+  return { target, system, systemParts, sections, blocks, lore, vars, hard: sentHard, prose: spec.prose === true, ...(st ? { st } : {}) }
 }
