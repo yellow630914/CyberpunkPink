@@ -60,7 +60,7 @@ import { loreContent } from './lore'
  * evergleam.ts 永晝園：前庭的看門人、兩筆示意碎片（歡迎回來廳與湯屋的層主，各帶雙形象）、原點的接待員、沉積用的物品、戰敗事件（純文字版）、一份只改前庭與沉積的規則表；門町的園門在 outside.ts；開局選項「示意：沉溺 65」讓園門開（M6-ui-evergleam）。
  * vehicles.ts 載具：一台街車（示意模式開局給）、一台轎車、兩個改裝、薔薇驛修車廠的車店、只改「哪種設施修得了車」的規則表（M7-gaps-ui）。
  * abilities.ts 示意技能：偽裝（戰鬥外也能開的姿態；引擎還沒有正式的偽裝與入戲內容；M7-deferred-entry）。
- * lore.ts 世界書：七條示意條目（lore_entry；舊的假資料 LORE_DEFAULTS 搬進世界包，M7-ui-workshop-b）。
+ * lore.ts 世界書：七條示意條目（lore_entry；舊的假資料搬進世界包，M7-ui-workshop-b）。
  * 之後的介面工單往這裡加自己的檔。
  */
 export const DEMO_PACK_ID = 'demo_world'
