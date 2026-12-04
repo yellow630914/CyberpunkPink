@@ -93,6 +93,7 @@ const ALLOWED: Record<string, string[]> = {
   'wreck_rule/default': ['ship'],
   'deep_rule/default': ['sediment'],
   'evergleam_rule/default': ['sediment', 'foes'],
+  'vehicle_rule/default': ['repair_at'], // 示意包的修車廠換成示意的店（M7-data-rules 把載具規則放進 engine/data 之後）
 }
 
 describe('示意包的去重（己 3、9）', () => {

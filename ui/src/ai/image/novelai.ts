@@ -62,7 +62,7 @@ export function buildNovelAiBody(source: ImageSource, req: ImageRequest, seed: n
 
 /**
  * 沒給種子時（重畫、圖生圖：引擎刻意拿掉種子要一張新的）由這裡挑一個 32 位元的新種子，回報在結果裡。
- * 用 crypto.getRandomValues，不用 Math.random：這個數字送到外面的服務、記在圖的版本上，不進遊戲狀態。
+ * 用 crypto.getRandomValues，不用 Math 的亂數：這個數字送到外面的服務、記在圖的版本上，不進遊戲狀態。
  */
 function newSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]!

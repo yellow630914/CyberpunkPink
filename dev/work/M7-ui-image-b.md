@@ -38,7 +38,8 @@
 | `jobsFor({ key?, report? })` | 這張圖或這則紀錄的工作（`ImageJobView`） |
 | `paragraphs(reportId)` | 引擎的 `reportParagraphs`（插圖的 `after` 數的是它） |
 | `setCurrent`、`removeVersion`、`redraw`、`tweak`、`studio`、`upload`、`attach`、`stale` | 轉呼叫；變動後自動重讀那張圖 |
-| `tweaks()`、`caps(route)` | 微調預設（提示詞組的 `tweaks`）、這條路由的能力表（灰掉欄位用） |
+| `tweaks()`、`route(kind)` | 微調預設（提示詞組的 `tweaks`）、這條路由的能力表與原因句（灰掉欄位用） |
+| `loadAllScenes()`、`ensureUrl(key, version)`、`figuresOf(reportId)` | 一趟掃描列出這一局所有紀錄的插圖；要顯示哪一版才讀那一版的圖；有版本的加上還沒畫完的格子 |
 | `tick()` | 響應式計數：工作變動、狀態提交時加一，立繪框據此重查 `stale` |
 
 工作做完（`status === 'done'`）時，store 自動重讀那張圖與那則紀錄的插圖清單；每一次狀態提交時重查已載入的立繪的 `stale`。圖的位元組只在 store 與 `ai/image/store.ts` 之間；元件只看網址。

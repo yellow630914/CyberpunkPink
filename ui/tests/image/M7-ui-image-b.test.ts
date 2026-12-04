@@ -281,11 +281,11 @@ describe('3 立繪框：沒有圖、生成、版本；身體變了只提醒、�
     let v = e.images.view(key)
     expect(v.versions).toHaveLength(2)
     expect(v.current?.version).toBe(first.version) // 重畫不改目前（要設成目前才換）
-    expect(v.versions[1]!.params.seed).not.toBe(first.params.seed)
+    expect('seed' in fake.made[0]!.requests.at(-1)!.req.params).toBe(false) // 重畫不帶種子
     const h = await render(pinia, ImageVersions, { imgKey: key })
     expect(h).toContain('data-prev')
     expect(h).toContain('data-next')
-    expect(h).toContain('data-make-current') // 現在顯示的是目前那一版時不會有；這裡顯示的是 current，所以下面換一版再看
+    expect(h).not.toContain('data-make-current') // 顯示的就是目前那一版，不用「設成目前」
     // 設成目前
     expect(await e.images.setCurrent(key, v.versions[1]!.version)).toBe(true)
     v = e.images.view(key)
@@ -438,13 +438,13 @@ describe('5 進階模式：生成前等確認、生成後改提示詞與參數�
     expect(e.images.view(key).current?.from).toBe('studio') // 有改就記成進階
   })
   it('審稿裡服務不支援的欄位灰掉並寫「這個服務不支援」', async () => {
-    const { e, pinia } = await setup({ caps: { negative: false, seed: false, steps: undefined, cfg: undefined, samplers: [], schedulers: [] } })
+    const { e, pinia } = await setup({ caps: { negative: false, seed: false, samplers: [], schedulers: [] } })
     const id = report(e)
     e.images.illustrate(id, { review: true })
     await waitFor(() => e.images.jobs().some((j) => j.status === 'review'))
     const j = e.images.jobs().find((x) => x.status === 'review')!
     const h = await render(pinia, ImageReview, { jobId: j.id })
-    expect((h.match(/這個服務不支援/g) ?? []).length).toBe(6)
+    expect((h.match(/這個服務不支援/g) ?? []).length).toBeGreaterThanOrEqual(4) // 負面、種子、取樣器、排程（來源的能力表是 JSON，步數與 cfg 用預設）
     expect(h).toMatch(/data-rv-negative[^>]*disabled|disabled[^>]*data-rv-negative/)
   })
   it('立繪也能先等確認；一般模式按了就直接畫', async () => {

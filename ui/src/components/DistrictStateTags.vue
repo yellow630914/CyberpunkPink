@@ -13,5 +13,5 @@ defineProps<{ rows: Array<{ key: string; name: string; leftText: string; text: s
 </template>
 
 <style scoped>
-.ds-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ds-tags { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 </style>

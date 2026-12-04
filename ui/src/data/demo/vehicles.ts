@@ -1,5 +1,6 @@
 import type { Change, ContentEntry, GameState, Kernel } from '@engine/src'
 import { effectCtx } from '@engine/src'
+import { patchCore } from './core'
 
 /**
  * 示意世界包的載具部分（M7-gaps-ui；dev/work/M7-gaps-ui.md 第 7 項）：一台普通的街車（開新局的示意模式給的）、一台轎車、兩個改裝、
@@ -26,7 +27,8 @@ const vehicle_mod: Rec[] = [
 ]
 const vehicle_shop: Rec[] = [{ id: DEMO_VEHICLE_SHOP, sells: [DEMO_STREET, DEMO_SEDAN], mods: ['vm_demo_tune', 'vm_demo_rack'] }]
 // 規則表（overridable）：示意包的修車廠是 fac_mech_shop，不是引擎預設的 gas_garage
-const vehicle_rule: Rec[] = [{ id: 'default', repair_at: [DEMO_VEHICLE_SHOP] }]
+// engine/data 已有 vehicle_rule（M7-data-rules）：複製那一筆，只把修車廠換成示意的店
+const vehicle_rule: Rec[] = [patchCore('vehicle_rule', 'default', { repair_at: [DEMO_VEHICLE_SHOP] }) as Rec]
 
 export function vehiclesContent(): Record<string, ContentEntry[]> {
   return { vehicle, vehicle_mod, vehicle_shop, vehicle_rule } as unknown as Record<string, ContentEntry[]>

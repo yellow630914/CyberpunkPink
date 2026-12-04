@@ -126,7 +126,7 @@ const pct = (p: number | null): string => (p === null ? '' : `${Math.round(p * 1
 .iq-row.fin { opacity: .7; }
 .iq-row.over { box-shadow: inset 0 3px 0 var(--a); }
 .iq-row[draggable="true"] { cursor: grab; }
-.iq-grip { color: var(--ink-3); font: 800 var(--fs-body) var(--mono); letter-spacing: -2px; user-select: none; padding-top: 2px; }
+.iq-grip { color: var(--ink-3); font: 800 var(--fs-body) var(--mono); letter-spacing: -2px; user-select: none; padding-top: var(--space-1); }
 .iq-grip.off { visibility: hidden; }
 .iq-main { min-width: 0; display: grid; gap: var(--space-2); }
 .iq-title { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; min-width: 0; }

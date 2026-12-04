@@ -120,7 +120,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 | 35 | M7-image-data | cpp-data | S | 33 | `engine/data/image/**`：標籤對照（`look.body` 十四欄、五種性別、私處與器官（只給成人路由；第三次修訂補）、義體、獸化、服裝風格、年齡段與成年體型）、畫風三四種（預設「賽博龐克、霓虹、深紫黑」）、負面提示詞（一般與成人，只有畫質類）、微調的預設（小幅變化、換表情、修正崩壞、自己寫一句）、尺寸的預設。全部自己寫 | 要 |
 | 36 | M7-image-providers | cpp-ui | L | 33、6 | `ui/src/ai/image/**`（新）：NovelAI（V4.5、圖生圖、局部重繪、分人物描述）、OpenAI 圖片（`openai` SDK；只當一般路由）；ComfyUI 拆到第 39 張；每家的能力表；IndexedDB 的存圖（上限、修剪）；佇列快照的存取；設定的「生圖來源」與一般／成人路由；`stores/engine.ts` 注入 | 要 |
 | 37 | M7-ui-image-a | cpp-ui | L | 36、35、25 | `ui/`：AI 工坊的生圖分頁接引擎（預處理與分鏡的規則、畫風、標籤對照、負面提示詞、微調的預設、路由唯讀、用主角試預處理）；**佇列面板**（狀態、進度、取消、重試、拖曳調順序、暫停與繼續、「上次有 N 張沒畫完」）；拿掉假資料的 `LOCKED_NEGATIVE` | 要 |
-| 38 | M7-ui-image-b | cpp-ui | L | 37、34 | `ui/`：立繪框（主角、人物頁）、**正文插圖**（每一則紀錄的「插圖」按鈕、插在分鏡指定的段落之後、版本左右切換）、**一般模式與進階模式**（見 ADR 0024 D11）、自動的設定；立繪框照 `Game.images.stale` 顯示「身體變了，要重畫嗎？」（不自動重畫；第三次修訂補） | 要 |
+| 38 | M7-ui-image-b（已做完，見 dev/work/M7-ui-image-b.md） | cpp-ui | L | 37、34 | `ui/`：立繪框（主角、人物頁）、**正文插圖**（每一則紀錄的「插圖」按鈕、插在分鏡指定的段落之後、版本左右切換）、**一般模式與進階模式**（見 ADR 0024 D11）、自動的設定；立繪框照 `Game.images.stale` 顯示「身體變了，要重畫嗎？」（不自動重畫；第三次修訂補） | 要 |
 | 39 | M7-image-comfy | cpp-ui | L | 36 | `ui/src/ai/image/comfy*.ts`、設定的 ComfyUI 頁：**直接沿用 ElondiaRPG 的流程**（第二批裁決第 4 條；照搬思路，程式自己寫）。設定組（可以存好幾組、隨時切換）；三種模式：Checkpoint、UNet 分開載入（模型、文字編碼器、VAE）、自訂工作流程（API 格式，`%prompt%`、`%negative%`、`%width%`、`%height%`、`%seed%`、`%steps%`、`%scale%`、`%sampler%`、`%scheduler%`、`%model%`、`%image%`、`%mask%`、`%denoise%` 的佔位）；LoRA 清單（強度、開關）；高解析修復；從 `/object_info` 讀下拉清單；從工作流程匯入成設定組（列出略過的節點）；送出前檢查節點在不在；上傳底圖與遮罩（圖生圖、局部重繪）；`/prompt` → `/history` → `/view`；400 的錯誤翻成看得懂的句子。能力表照設定組算（自訂流程有 `%image%` 才算支援圖生圖、有 `%mask%` 才算局部重繪）。做的人自己寫測試（注入的 `fetch`） | 要 |
 | 40 | **M7-ts-core** | cpp-architect | M | 甲二、Q35 | `core/types/body.ts`（新：十四欄、私處的值、器官、每種性別的預設器官）、`core/rules/body.ts`（新：級數、預設值、往上往下一級、器官）、`core/state/hooks.ts`（`body.of`、`body.patch`、`body.block` 三個掛點）、`core/state/coreChanges.ts`（`actor.gender`）；審一遍讀 `.gender` 的 15 個檔（只讀）；給 41、42 的 pending 測試。**草稿已寫**（dev/work/M7-ts-core.md） | 要 |
 | 41 | M7-ts-body | cpp-feature | M | 40、34 | `features/creation`：欄位表改用核心的（照舊匯出同樣的名字）；替主角回答 `body.of`、`body.patch`；`look.private.organs`（有寫時私處的格照器官，沒寫照性別，舊存檔不變）；`adultLookText`、`privateText` 照器官；`body_step` 改用核心的級數，改完照性別查表換性別（`actor.gender` 由核心接，功能不指定性別）；`image.subject` 的回答補器官；沒寫的胸與臉照性別的預設（男的臉偏陽剛、男娘的胸平；暫定，9.4 的 R）；建角照「胸 × 性器官 × 臉」的表擋，下拉只列這個性別允許的選項（拿掉「男性的胸可改」）；NPC 生成的身體落在表允許的格子裡。`features/npcs`：拿掉自己那一份表、改用核心的（不回答身體的掛點，見可延後的 M7-ts-npc）。`features/cyberware`：回答 `body.block`（私密部位還裝著義體時，不能改器官）。建議拆成 41a（掛點、器官、欄位表）與 41b（建角與 NPC 生成照查表）；41b 會讓幾條 M6 的舊測試期望值改變 | 要 |
@@ -658,6 +658,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：性別查表裁決（DECISIONS「性別照身體查表」）：胸×性器官×臉，影響建角與 NPC 生成；已補進 M7-ts-core 草稿。設計書（CHARACTER、NPC_SYSTEM、DATA、UI 建角）交文件代理改，標 M7 預定。
 - 2026-12-04：第 39 張 M7-image-comfy 完成：ComfyUI 設定組（Checkpoint、UNet、自訂流程）、LoRA、高解析修復、`/object_info` 檢查、匯入、upload→prompt→history→view、400 翻譯；43 個測試（注入 fetch，未連真機）。三題暫定見 9.9 AH～AJ。
 - 2026-12-04：第 32 張 M7-ai-providers-g 完成：Gemini（@google/genai，延後載入）、Vertex（快速模式金鑰＋服務帳戶 JWT／WebCrypto、token 快取）；27 個測試。待決 9.10 AK。
+- 2026-12-04：第 38 張 M7-ui-image-b 完成：立繪框、正文插圖（插在分鏡段落後、版本切換）、進階模式（審稿、圖生圖、塗遮罩局部重繪）；35 個測試。總指揮另修四個舊的紅燈（px 間距兩處、Math.random 掃描被註解誤觸、內容篩選表多了性別流動、示意包的 vehicle_rule 改用 patchCore）。待決 9.11 AL～AO。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -865,3 +866,14 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 - AK. Gemini 的安全設定送哪一級：照最高準則我們自己送最寬（ElondiaRPG 其實沒送任何安全設定，所以沒有現成做法可照）。(a) `BLOCK_NONE`，所有模型都收（現在）／(b) `OFF`，連過濾都關，但 1.5 之類的舊模型會回 400／(c) 看模型名，2.0 以後送 `OFF`，其餘 `BLOCK_NONE`。Google 平台本身的硬性封鎖不管選哪個都關不掉，會回報成「被拒絕」，那不是我們加的。建議：(a)；想再寬就 (c)。
 - （已處理，不用決定）`ui/` 一直用 npm 的 package-lock。代理用 pnpm 加了 `@google/genai`，總指揮已用 `npm install --package-lock-only` 補回 lock，乾淨安裝不會缺套件。
+
+### 9.11 等使用者：立繪與插圖（M7-ui-image-b 回報，2026-12-04；照建議先做，不卡開工）
+
+前因：第 38 張做了立繪框（主角、人物）、正文插圖、一般與進階模式。照之前的裁決，身體變了不自動重畫，只提醒。
+
+- AL. 「身體變了，要重畫嗎？」要不要有「先不管」：(a) 沒有，只有重畫後才消失（現在；不想重畫的人會一直看到）／(b) 加「先不管」，記下現在的身體，下次再變才提醒（很小的改動）。建議：(b)。
+- AM. 預設立繪（還沒畫圖時）：(a) 先用向量剪影上線（現在；正式圖好了換一個檔就好）／(b) 等美術出圖再上。建議：(a)。
+- AN. 進階模式的開關：現在是整個瀏覽器共用一個（記在瀏覽器）。要不要改成跟存檔或分人物。建議：維持。
+- AO.（要你動手，不是選擇題）OpenAI 的局部重繪：OpenAI 要「透明處重畫」，我們的遮罩是「白色重畫」，送出前會轉換。只在假服務上驗過；你有 OpenAI 金鑰時請用一張圖試一次局部重繪，看有沒有塗反。其他服務不受影響。
+
+轉給架構師（之後的工單）：引擎沒有「這則紀錄有哪些插圖」的讀取介面（介面現在自己掃，紀錄多時會慢），建議 `Game.images.scenesOf(reportId)` 與按局列出的 `ImageStore.list`；插圖的段落分法依引擎的 `reportParagraphs`。
