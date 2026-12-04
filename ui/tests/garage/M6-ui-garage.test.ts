@@ -15,6 +15,7 @@ import { FakeProvider, Game, METER_NONE_KEY, toMinutes } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { garageView, mechOf, mechsOf, overhaulQuote, ownView, refitBlock, refitOptions, refitPreview, reframeOptions, repairQuote, routeOffers, upgradeQuote } from '@engine/src/features/mech'
+import { partRows } from '../../src/lib/garageView'
 import type { MechUnit } from '@engine/src/features/mech'
 import { useEngine } from '../../src/stores/engine'
 import MechDialog from '../../src/dialogs/MechDialog.vue'
@@ -214,13 +215,20 @@ describe('修理與大修', () => {
     expect(text(h)).toContain(q.shop.block!)
   })
   it('只修一部分：點數照給的算；損毀的機甲要先大修，大修之後可以啟動', async () => {
-    const { e } = start({ mech: { durability_now: 0, state: 'wrecked', overhauled: false } })
+    const { e, pinia } = start({ mech: { durability_now: 0, state: 'wrecked', overhauled: false } })
     await stand(e, 'F1')
     expect(e.garage.repair('m1', 5, 'shop').why).toContain('大修')
     const g = oracle(e)
     const oh = e.garage.overhaulQuote('m1')!
     expect(oh).toEqual(overhaulQuote(g.k, g.state, 'm1', e.pc!.id))
     expect(oh.shop.block).toBeNull()
+    const h = clean(await render(pinia, MechDialog, { entryId: 1 }))
+    expect(h).toContain('data-overhaul-parts')
+    const rows = partRows(oh.shop.parts)
+    expect(rows.reduce((n, r) => n + r.qty, 0)).toBe(oh.shop.parts.length)
+    expect(text(h)).toContain('要換的零件')
+    expect(text(h)).toContain(rows[0]!.label)
+    expect(h).toContain('data-oh-cost')
     const money0 = e.money.cred
     expect(e.garage.overhaul('m1', 'shop').why).toBeNull()
     expect(e.money.cred).toBe(money0 - oh.shop.money)

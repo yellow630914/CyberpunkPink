@@ -6,7 +6,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { GarageView } from '@engine/src/features/mech'
-import { SERVICE_LABEL, chanceText, minutesText } from '../../lib/garageView'
+import { SERVICE_LABEL, chanceText, gradeName, minutesText, partRows, partSource } from '../../lib/garageView'
 
 /**
  * 修理與大修、緊急處理：兩欄估價（自己修：錢、板材、時間、DC 與成功率；送修：錢、板材、時間），可以只修一部分。
@@ -79,6 +79,16 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
         <ReasonButton sm pri :reason="oh.shop.block" data-overhaul-go @go="overhaul('shop')">送修大修</ReasonButton>
       </div>
     </div>
+    <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>致動器、電源、機械神經元各一件，加上修滿要的板材（每 20 點一件）。背包有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用都是引擎的估價（兩欄的零件相同，只有費用與時間不同）。</Hint></p>
+    <ul class="parts" data-overhaul-parts>
+      <li v-for="r in partRows(oh.shop.parts)" :key="r.key" :class="{ miss: !r.by }" data-part-row>
+        <span class="grow">{{ r.label }}<small>（{{ gradeName(r.grade) }} 級以上<template v-if="r.brand">・限{{ r.brand }}</template>）</small></span>
+        <b class="mono">×{{ r.qty }}</b><small>{{ partSource(r) }}</small>
+      </li>
+    </ul>
+    <div class="kv" data-oh-cost><span>修理費（修 {{ oh.shop.points }} 點）</span><b><MoneyTag kind="acc" :amount="oh.shop.repair" :size="12" /></b></div>
+    <div v-if="oh.shop.weapons" class="kv"><span>壞掉的武器</span><b><MoneyTag kind="acc" :amount="oh.shop.weapons" :size="12" /></b></div>
+    <div class="kv"><span>合計（送修）</span><b><MoneyTag kind="acc" :amount="oh.shop.money" :size="12" /></b></div>
     <p v-if="oh.self.block && oh.self.block === oh.shop.block" class="t-fine" data-overhaul-why>{{ oh.shop.block }}</p>
   </section>
 </template>
@@ -86,5 +96,9 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
 <style scoped>
 .q { display: grid; gap: var(--space-1); background: var(--bg-2); padding: var(--space-3); justify-items: start; }
 .q small { color: var(--ink-3); font-size: var(--fs-fine); }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.parts li { display: flex; align-items: baseline; gap: var(--space-3); background: var(--bg-2); padding: var(--space-2) var(--space-3); flex-wrap: wrap; }
+.parts li.miss { color: var(--danger, var(--ink-3)); }
+.parts small { color: var(--ink-3); font-size: var(--fs-fine); }
 .q b small { margin-left: var(--space-2); }
 </style>

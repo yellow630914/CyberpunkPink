@@ -46,3 +46,19 @@ export function previewRows(a: GarageView, b: GarageView): PreviewRow[] {
   add('出廠掛著的武器', a.summary.weapons.join('、') || '空', b.summary.weapons.join('、') || '空')
   return rows
 }
+
+/** 大修（或修理）要換的零件清單：同一種合併成一列、數量。只排列引擎配好的 parts（背包的零件、殘件、缺），不判斷夠不夠 */
+type QuoteParts = import('@engine/src/features/mech').OverhaulQuote['self']['parts']
+export interface PartRow { key: string; label: string; grade: number; brand: string | null; qty: number; by: 'part' | 'scrap' | null; name: string | null }
+export function partRows(parts: QuoteParts): PartRow[] {
+  const rows = new Map<string, PartRow>()
+  for (const p of parts) {
+    const label = p.need.label.replace(/（第 \d+ 件）$/, '')
+    const key = [label, p.need.grade, p.need.brand ?? '', p.by ?? 'none', p.name ?? ''].join('|')
+    const row = rows.get(key)
+    if (row) row.qty += 1
+    else rows.set(key, { key, label, grade: p.need.grade, brand: p.need.brand ?? null, qty: 1, by: p.by, name: p.name ?? null })
+  }
+  return [...rows.values()]
+}
+export const partSource = (r: PartRow): string => (r.by === 'part' ? `背包：${r.name ?? '零件'}` : r.by === 'scrap' ? `用殘件${r.name ? `：${r.name}` : ''}` : '缺')
