@@ -1,0 +1,9 @@
+{
+  "style": "neon",
+  "styles": [
+    { "id": "neon", "name": "賽博龐克・霓虹", "text": "cyberpunk, neon lights, deep purple and black palette, night city, high contrast, glowing accents" },
+    { "id": "anime", "name": "動畫風", "text": "anime style, clean lineart, cel shading, vibrant colors, detailed illustration" },
+    { "id": "painterly", "name": "厚塗插畫", "text": "digital painting, painterly, soft brush strokes, cinematic lighting, rich colors" },
+    { "id": "noir", "name": "黑白噪點", "text": "monochrome, film grain, high contrast, noir lighting, gritty atmosphere" }
+  ]
+}

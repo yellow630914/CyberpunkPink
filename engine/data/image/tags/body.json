@@ -1,0 +1,16 @@
+{
+  "look.body.bust_size": { "values": { "平": "flat chest", "小": "small breasts", "中": "medium breasts", "大": "large breasts", "巨": "huge breasts", "爆": "gigantic breasts" } },
+  "look.body.bust_shape": { "values": { "圓": "round breasts", "水滴": "teardrop breasts", "錐": "conical breasts", "外擴": "wide-set breasts", "扁": "flat-shaped breasts", "挺": "perky breasts", "微垂": "slightly sagging breasts" } },
+  "look.body.waist_size": { "values": { "極細": "very slim waist", "細": "slim waist", "勻稱": "average waist", "粗": "thick waist", "厚實": "sturdy waist" } },
+  "look.body.waist_shape": { "values": { "直筒": "straight waist", "沙漏": "hourglass figure", "有腹肌": "toned abs", "柔軟": "soft belly", "有人魚線": "defined v-line abs" } },
+  "look.body.hip_size": { "values": { "小": "narrow hips", "中": "medium hips", "大": "wide hips", "巨": "very wide hips" } },
+  "look.body.hip_shape": { "values": { "圓": "round hips", "心形": "heart-shaped hips", "方": "square hips", "梨": "pear-shaped hips", "扁": "flat hips" } },
+  "look.body.thigh_size": { "values": { "纖細": "slender thighs", "勻稱": "average thighs", "結實": "sturdy thighs", "粗": "thick thighs", "豐厚": "plump thighs" } },
+  "look.body.thigh_tone": { "values": { "緊實": "firm thighs", "勻稱": "balanced thighs", "柔軟": "soft thighs", "豐腴": "curvy thighs" } },
+  "look.body.foot_size": { "values": { "小": "small feet", "中": "medium feet", "大": "large feet" } },
+  "look.body.foot_arch": { "values": { "扁平": "flat arches", "普通": "average arches", "高": "high arches" } },
+  "look.body.hand_size": { "values": { "小": "small hands", "中": "medium hands", "大": "large hands" } },
+  "look.body.finger_length": { "values": { "短": "short fingers", "中": "average fingers", "長": "long fingers" } },
+  "look.body.face_gender": { "values": { "陽剛": "masculine face", "偏陽剛": "slightly masculine face", "中性": "androgynous face", "偏女性化": "slightly feminine face", "女性化": "feminine face" } },
+  "look.body.face_shape": { "values": { "鵝蛋": "oval face", "圓": "round face", "瓜子": "v-shaped face", "方": "square face", "心形": "heart-shaped face", "長": "long face" } }
+}
