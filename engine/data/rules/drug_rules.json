@@ -12,7 +12,7 @@
       "amount": 40,
       "days": 3,
       "price": 600,
-      "district_price": true
+      "district_price": false
     },
     "suppressant": {
       "floor": -10,

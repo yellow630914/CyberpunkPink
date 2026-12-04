@@ -59,14 +59,14 @@ describe('M5 的分層', () => {
   })
 
   // B043：ui 有兩個檔案直接 import 功能的內部檔案（features/away/model、features/abilities/types），不是各功能的 index
-  it('B043：ui/ 非測試的檔案 import 引擎只用 @engine/src、@engine/src/features、@engine/src/features/<功能>（index）、@engine/src/core、@engine/data：不深入功能的內部檔案', () => {
+  it('B043：ui/ 非測試的檔案 import 引擎只用 @engine/src、@engine/src/features、@engine/src/features/<功能>（index）、@engine/src/core、@engine/data、@engine/data/schemas（欄位表，只給編輯器）：不深入功能的內部檔案', () => {
     const files = readTree(UI_SRC, /\.(ts|vue)$/, UI_SRC)
     const bad: string[] = []
     for (const [p, text] of Object.entries(files)) {
       if (/\.test\.ts$/.test(p)) continue
       for (const m of text.matchAll(/from\s+'(@engine\/[^']+)'/g)) {
         const spec = m[1]!
-        if (!/^@engine\/(src|src\/features|src\/features\/[a-z]+|src\/core|data)$/.test(spec)) bad.push(`${p} → ${spec}`)
+        if (!/^@engine\/(src|src\/features|src\/features\/[a-z]+|src\/core|data|data\/schemas)$/.test(spec)) bad.push(`${p} → ${spec}`)
       }
     }
     expect(bad).toEqual([])

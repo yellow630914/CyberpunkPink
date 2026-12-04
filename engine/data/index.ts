@@ -503,4 +503,3 @@ export const SOURCES_M6_FIX: Record<string, string> = {
 }
 export { IMAGE_DEFAULTS } from './image'
 export { PROMPT_DEFAULTS, PROMPT_HISTORY } from './prompts'
-export { FIELD_TABLES } from './schemas'

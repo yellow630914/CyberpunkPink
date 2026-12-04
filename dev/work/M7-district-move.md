@@ -3,7 +3,7 @@
 - 交給：cpp-feature
 - 目標：區域狀態接到移動：封橋（走上出口被擋、付錢過、硬闖）、移動時間的倍率（走路、計程車、地鐵、開車）、不能開車與叫車、停電時接入艙不能用。
 - 規格出處：DOWNTIME 6.2 節（封鎖、戒嚴、沙暴、抗議、斷電那幾列）；DISTRICTS 1.2 節（橋接區）；dev/adr/0025（第五節）；不變式 1509～1511。
-- 相依：核心那一半已經做完。不靠 M7-district-data。可以和 M7-district-economy、M7-district-street、M7-event-effects 平行（改的檔不重疊）。
+- 相依：核心那一半已經做完。不靠 M7-district-data。可以和 M7-district-economy、M7-event-effects、M7-district-aftermath 平行（改的檔不重疊）。**等 M7-district-street 做完再開工**：兩張都改 `engine/src/features/transit/trip.ts`（street 改 `board`，這張改 `taxiQuote`、`taxiBlock`、`advance`）。
 - 可以改的路徑：
   - `engine/src/features/world/`（新建 `bridges.ts` 放封橋的查詢與兩個動作；`index.ts` 的走路、`hereUses`、`worldView`、匯出）
   - `engine/src/features/transit/trip.ts`（`taxiQuote`、`taxiBlock`、`advance`）

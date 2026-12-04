@@ -3,7 +3,7 @@
 - 交給：cpp-feature
 - 目標：區域狀態接到交易（物價、店開不開、店的畫面列出狀態）、打工的時薪、二手義體的惡意韌體機率、診所的清除費。
 - 規格出處：DOWNTIME 6.2 節（火拼、斷電、祭典、貨到港、斷貨、清倉、蠕蟲潮、掃蕩、抗議那幾列）、6.3 節；TRADE 4.2 節；dev/adr/0025（第四、五節）；不變式 1503～1505。
-- 相依：核心那一半已經做完。不靠 M7-district-data（驗收測試自帶假資料）。可以和 M7-district-street、M7-district-move、M7-event-effects 平行（改的檔不重疊）。
+- 相依：核心那一半已經做完。不靠 M7-district-data（驗收測試自帶假資料）。可以和 M7-district-street、M7-district-move、M7-event-effects、M7-district-aftermath 平行（改的檔不重疊）。
 - 可以改的路徑：
   - `engine/src/features/trade/model.ts`（`QuoteStep.id` 加 `'district_state'`；`quote`）、`engine/src/features/trade/checkout.ts`（`shopBlock`）、`engine/src/features/trade/view.ts`（`ShopView.districtStates`）
   - `engine/src/features/work/shift.ts`（`hourlyWage`）

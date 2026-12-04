@@ -3,7 +3,7 @@
 - 交給：cpp-feature
 - 目標：EVENTS 第 3 節的表裡還沒有人註冊的事件效果與條件補上：鄰里（量表）、病歷外流、一則傳聞（暫定佔位）、搜家沒收違禁品、事件開出委託。
 - 規格出處：EVENTS 2.2 節（條件的種類）、2.4 節（效果的種類）、4.6 節（居家事件與上門）、第 3 節的表（147、152、157 行附近）、631、638 行；DISTRICTS 第 3 節（鄰里）；FIXER 第 2 節（中間人的板子）；dev/adr/0025「後果」最後一條；不變式 1512～1516。
-- 相依：無（不靠區域狀態）。可以和 M7-district-economy、street、move 平行（改的檔不重疊；注意 street 改 `security/`、`director/model.ts`，這張改 `director/index.ts` 或新檔，不要動 `director/model.ts` 的 `eventWeight`）。
+- 相依：無（不靠區域狀態）。可以和 M7-district-economy、street、move、aftermath 平行（改的檔不重疊；注意 street 改 `security/`、`director/model.ts`，這張改 `director/index.ts` 或新檔，不要動 `director/model.ts` 的 `eventWeight`）。
 - 可以改的路徑：
   - `engine/src/features/home/`（鄰里的量表、`neighborhoodBand`；`home_seize`，寫在 `peopleInstall.ts` 旁邊或新檔 `seize.ts`）、`engine/src/features/home/index.ts`（匯出）
   - `engine/src/features/medical/`（`record_leak` 的效果與條件；新檔 `leak.ts`，在 `index.ts` 的 install 呼叫）

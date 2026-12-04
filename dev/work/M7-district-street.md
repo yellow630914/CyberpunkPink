@@ -3,7 +3,7 @@
 - 交給：cpp-feature
 - 目標：區域狀態接到街上的六個地方：敵對值的倍率、閘門的掃描強度與鎮溺隊清查、事件的權重、豔名漲的速度、直播的觀眾、發文的觸及。
 - 規格出處：DOWNTIME 6.2 節（臨檢、戒嚴、火拼、抗議、斷電、祭典、降流、鎮溺隊清查、掃蕩那幾列）、6.3 節；EQUIPMENT 6.3 節（掃描強度 0～3）；EVENTS 3.7 節；dev/adr/0025（第五節）；不變式 1506～1508。
-- 相依：核心那一半已經做完。不靠 M7-district-data。可以和 M7-district-economy、M7-district-move、M7-event-effects 平行（改的檔不重疊）。
+- 相依：核心那一半已經做完。不靠 M7-district-data。可以和 M7-district-economy、M7-event-effects、M7-district-aftermath 平行（改的檔不重疊）。**和 M7-district-move 不要同時做**：兩張都改 `engine/src/features/transit/trip.ts`（這張改 `board`，move 改 `taxiQuote`、`taxiBlock`、`advance`）；先做這張。
 - 可以改的路徑：
   - `engine/src/features/security/index.ts`（敵對值量表的 `adjust`）、`engine/src/features/security/model.ts`（`ScanSetup.sink_stop`、`readScanSetup`）、`engine/src/features/security/person.ts`（`planPerson` 的沉溺）
   - `engine/src/features/transit/trip.ts`（`board` 的掃描）
