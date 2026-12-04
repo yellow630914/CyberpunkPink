@@ -9,6 +9,7 @@
     "order": 84
   },
   "type": "object",
+  "additionalProperties": false,
   "properties": {
     "id": {
       "type": "string",
