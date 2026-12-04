@@ -9,7 +9,6 @@ import { useEngine } from '../stores/engine'
 import { favorRows } from '../lib/peopleView'
 import { useUi } from '../stores/ui'
 import QuestJournal from '../components/quest/QuestJournal.vue'
-import { journalSignature } from '../lib/questView'
 
 /**
  * 備忘錄（UI 3.6 節）：角色寫的筆記，加上「指南」分頁。指南只列收進來的（所以也是「你碰過哪些系統」的清單），
@@ -23,7 +22,7 @@ const eng = useEngine()
 const favors = computed(() => [...favorRows(eng.people.favors(), 'owed_to_pc', eng.people.favorName), ...favorRows(eng.people.favors(), 'owed_by_pc', eng.people.favorName)])
 const unseen = computed(() => g.guides.collected.filter(id => !g.guides.seen.includes(id)))
 /** 任務日誌的紅點：有沒看過的進度（引擎的 new，加上畫面端記的看過） */
-const questDot = computed(() => eng.quest.log().some(gr => gr.quests.some(q => eng.quest.isNew(q, journalSignature(q)))))
+const questDot = computed(() => eng.quest.log().some(gr => gr.quests.some(q => q.new)))
 const tab = ref(props.tab ?? (questDot.value ? 'quests' : unseen.value.length ? 'guides' : 'notes'))
 const journal = ref<InstanceType<typeof QuestJournal> | null>(null)
 watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })

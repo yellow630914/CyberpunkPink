@@ -39,7 +39,6 @@ const shiftReason = (jobId: string, block: string | null, hours: number): string
   return w ? e.work.shiftBlock(jobId, hours, w) : null
 }
 /** 制服一句話（店裡發、或要自己穿來的條件）：讀內容資料，穿得對不對是引擎的 block */
-const uniform = (jobId: string) => e.work.uniform(jobId)
 async function shift(job: string, hours: number) {
   const w = partnerOf(job)
   const r = await e.work.shift(job, hours, w ?? undefined)
@@ -68,9 +67,9 @@ async function shift(job: string, hours: number) {
       </header>
       <div v-if="j.block" class="blocking" data-block>{{ j.block }}</div>
 
-      <div v-if="uniform(j.id)" class="uni" data-uniform :data-mode="uniform(j.id)!.mode">
-        <template v-if="uniform(j.id)!.mode === 'issue'">店裡發：上班時換上、下班換回<template v-if="uniform(j.id)!.items.length">（{{ uniform(j.id)!.items.join('、') }}）</template>。<span v-if="uniform(j.id)!.text"> {{ uniform(j.id)!.text }}</span></template>
-        <template v-else>要自己穿來：{{ uniform(j.id)!.text || '要穿著工作的服裝' }}</template>
+      <div v-if="j.uniform" class="uni" data-uniform :data-mode="j.uniform.mode">
+        <template v-if="j.uniform.mode === 'issue'">店裡發：上班時換上、下班換回<template v-if="j.uniform.items.length">（{{ j.uniform.items.join('、') }}）</template>。<span v-if="j.uniform.text"> {{ j.uniform.text }}</span></template>
+        <template v-else>要自己穿來：{{ j.uniform.text || '要穿著工作的服裝' }}</template>
       </div>
 
       <p class="h">階段</p>

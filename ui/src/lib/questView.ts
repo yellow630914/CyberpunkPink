@@ -1,4 +1,3 @@
-import type { WorldView } from '@engine/src/features/world'
 import type { QuestLogEntry, QuestLogGroup, QuestMarker } from '@engine/src/features/quest'
 
 /**
@@ -23,35 +22,35 @@ export interface MarkerGroup {
 export interface MarkerLayout {
   /** 鍵是 "x,y" */
   cells: Record<string, MarkerGroup>
-  /** 沒有格子可標的（人、整個街區、流竄 AI 的門、其他地點）：畫在地圖上方的一條 */
+  /** 放不上這張圖的（引擎沒給 at：人、整個街區；或 at 在別張圖、別層）：畫在地圖上方的一條 */
   unplaced: QuestMarker[]
 }
 
 const rank = (m: QuestMarker): number => (m.role === 'start' ? 0 : 1)
 
-/** 把標記放到格子上：指定設施的放在那個設施的格子、牆報貼文放在牆報板的格子（沒有牆報板就退到上方一條）。 */
-export function markerLayout(set: QuestMarkerSet, world: Pick<WorldView, 'facilities'>): MarkerLayout {
-  const at = (marker: string): [number, number] | null => world.facilities.find(f => f.marker === marker)?.at ?? null
+/** store 問出來的一組標記攤成一串（同一個標記只留一次） */
+export function markersOf(set: QuestMarkerSet): QuestMarker[] {
+  const out: QuestMarker[] = []
+  for (const m of [...set.block, ...Object.values(set.byFacility).flat()]) if (!out.includes(m)) out.push(m)
+  return out
+}
+
+/**
+ * 把標記放到這張圖的格子上：位置是引擎給的 QuestMarker.at（地圖、層、格子），這裡只照 at 對位，不自己找設施、牆報板、第一個 E。
+ * 沒有 at、或 at 在別張圖別層的列在 unplaced。同一格：開啟點在前（穩定排序，同類保持引擎給的順序）。街區、要地、區域、固定子網共用。
+ */
+export function markerLayout(markers: QuestMarker[], here: { map: string; sheet: string } | null): MarkerLayout {
   const buckets = new Map<string, QuestMarker[]>()
   const unplaced: QuestMarker[] = []
-  const put = (cell: [number, number], list: QuestMarker[]): void => {
-    const key = `${cell[0]},${cell[1]}`
-    buckets.set(key, [...(buckets.get(key) ?? []), ...list])
-  }
-  for (const [marker, list] of Object.entries(set.byFacility)) {
-    const cell = at(marker)
-    if (cell) put(cell, list)
-    else unplaced.push(...list)
-  }
-  for (const m of set.block) {
-    const board = m.where.kind === 'board' ? set.boards.map(at).find(c => c !== null) ?? null : null
-    if (board) put(board, [m])
-    else unplaced.push(m)
+  for (const m of markers) {
+    const at = m.at
+    if (!at || !here || at.map !== here.map || at.sheet !== here.sheet) { unplaced.push(m); continue }
+    const key = `${at.x},${at.y}`
+    buckets.set(key, [...(buckets.get(key) ?? []), m])
   }
   const cells: Record<string, MarkerGroup> = {}
   for (const [key, list] of buckets) {
     const [x, y] = key.split(',').map(Number) as [number, number]
-    // 同一格合併了不同來源的清單：開啟點在前（穩定排序，同類保持引擎給的順序）
     const items = [...list].sort((a, b) => rank(a) - rank(b))
     cells[key] = { x, y, icon: items.some(m => m.role === 'start') ? 'start' : 'report', urgent: items.some(m => m.status === 'urgent'), count: items.length, items }
   }
@@ -71,9 +70,4 @@ export function journalSections(group: QuestLogGroup): Array<{ section: JournalS
   return (['active', 'done', 'closed'] as const)
     .map(section => ({ section, name: SECTION_NAME[section], quests: group.quests.filter(q => q.status === section) }))
     .filter(s => s.quests.length > 0)
-}
-
-/** 日誌一條線的「看過了嗎」簽名：進度有變就和上次看過的不同（引擎沒有把日誌條目標成看過的入口，紅點的消去在畫面端記） */
-export function journalSignature(q: QuestLogEntry): string {
-  return [q.status, q.open.map(n => n.node).join(','), q.done.length, q.missed.length].join('|')
 }

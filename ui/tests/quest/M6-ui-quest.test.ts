@@ -10,7 +10,7 @@ import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { useEngine } from '../../src/stores/engine'
-import { markerLayout, journalSignature } from '../../src/lib/questView'
+import { markerLayout, markersOf } from '../../src/lib/questView'
 import { interactRows } from '../../src/lib/peopleView'
 import { blockIdOf, markerOfFacility } from '../../src/data/demo/world'
 import { DEMO_QUEST_BOARD, DEMO_QUEST_HEBO, DEMO_QUEST_LIAN, DEMO_OWN_FRAME } from '../../src/data/demo'
@@ -76,7 +76,7 @@ function start(o: { quest?: boolean; demo?: boolean; seed?: number } = {}) {
 }
 const stand = async (e: Eng, block: string, at: string): Promise<void> => { expect((await e.world.arrive(block, at)).status).toBe('applied') }
 const cellOf = (e: Eng, marker: string): { x: number; y: number } => { const at = e.world.view().facilities.find(f => f.marker === marker)!.at!; return { x: at[0], y: at[1] } }
-const layout = (e: Eng) => markerLayout(e.quest.markerSet(), e.world.view())
+const layout = (e: Eng) => { const g = e.world.grid(); return markerLayout(markersOf(e.quest.markerSet()), g ? { map: g.map, sheet: g.sheet } : null) }
 const cellKey = (e: Eng, marker: string) => { const c = cellOf(e, marker); return `${c.x},${c.y}` }
 /** 渲染出來的 HTML 裡某一格（data-x、data-y）的那一段 */
 function cellHtml(h: string, x: number, y: number): string {
@@ -335,6 +335,7 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     // 開出去的戰鬥進行中：視窗是等待中，不能再做這一步，原因是引擎的那一句
     expect(e.inBattle).toBe(true)
     expect(e.quest.window()).toMatchObject({ step: 'wait', can_leave: false })
+    expect(e.quest.window()!.leaveBlock).toBeTruthy()
     const wait = await render(pinia, QuestDialog)
     expect(clean(wait)).toContain('data-quest-wait-badge')
     expect(text(wait)).toContain('等待中')
@@ -404,9 +405,11 @@ describe('日誌（2）', () => {
     expect(h).toMatch(/data-journal-deadline data-urgent="false"/)
     // 不劇透：沒有旗標、計數器的名字，也看不到還沒開著的任務點
     for (const bad of ['oth_', 'story:', 'truth', 'wall', 'hizakura', '真相', '穿過市場後門', '當眾宣布', '把鑰匙還回去', '樓長的謝禮']) expect(text(h)).not.toContain(bad)
-    // 看過就消：記看過之後紅點消失；進度有變（簽名變了）才再亮
+    // 看過就消：看過是引擎的動作 quest.seen（存進存檔），紅點跟著 new 消失
     const q = entry(e)!
-    e.quest.markSeen(q, journalSignature(q))
+    expect(q.new).toBe(true)
+    expect((await e.quest.see(q.id)).status).toBe('applied')
+    expect(entry(e)!.new).toBe(false)
     expect(clean(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))).not.toContain('data-journal-new')
     // 期限：過了 3 天，剩 2 天，標紅
     expect(e.commit({ summary: '三天過去', changes: [{ op: 'time', minutes: 3 * 1440 }] as never })).toBeNull()
@@ -466,6 +469,9 @@ describe('無障礙與日誌的欄（M6-fix-ui 己 6、7）', () => {
   })
 })
 
+/** 一個按鈕（含它的屬性）：從 <button 開始到 > 為止的片段加上後面一小段文字 */
+const optOf = (h: string, attr: string): string => h.split('<button').find((b) => b.includes(attr)) ?? ''
+
 describe('牆報板（3）', () => {
   it('站在牆報板上：任務、委託兩種貼文合在一張（沒有線索欄，裁決 14）；接任務線的貼文呼叫引擎的 acceptPost，接了就撤下', async () => {
     const { e, pinia } = start()
@@ -490,6 +496,16 @@ describe('牆報板（3）', () => {
     expect(offers.length).toBeGreaterThan(0)
     expect(h).toContain('data-board-post="commission"')
     expect(text(h)).toContain(offers[0]!.title)
+    // 「接」照貼文的 block 灰掉（引擎的 BoardPost.block：接不了的原因；舊的「貼在哪塊街區」改叫 pinned）：能接的不灰，不能接的灰、原因是引擎那一句
+    expect(e.quest.posts()[0]!.block).toBeNull()
+    expect(optOf(h, 'data-board-take')).not.toContain('aria-disabled')
+    const real = e.quest.posts
+    const why = '這件事現在接不了（測試用的原因）。'
+    ;(e.quest as { posts: typeof real }).posts = () => real().map((p) => ({ ...p, block: why }))
+    const gray = clean(await render(pinia, BoardDialog, { entryId: 1 }))
+    expect(optOf(gray, 'data-board-take')).toContain('aria-disabled="true"')
+    expect(text(optOf(gray, 'data-board-take')) + gray).toContain(why)
+    ;(e.quest as { posts: typeof real }).posts = real
     // 接了：貼文撤下、日誌多一條
     expect((await e.quest.accept(DEMO_QUEST_BOARD)).status).toBe('applied')
     expect(e.quest.posts()).toEqual([])

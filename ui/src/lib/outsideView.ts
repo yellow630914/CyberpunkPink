@@ -28,8 +28,13 @@ export function legTitle(p: NonNullable<ReefView['passage']>): string {
   return `${p.back ? '回程' : '去程'}・第 ${Math.min(p.leg + 1, p.legs)}／${p.legs} 段`
 }
 
-/** 成功率的顯示：引擎給 0～1 或 0～100 都照原樣換成百分比字樣（只排字） */
-export const chanceText = (c: number): string => `${Math.round(c <= 1 ? c * 100 : c)}%`
+/** 成功率的顯示：引擎固定給 0～1 的小數（不含協助的 chance、有人協助的 chance_with），這裡只換成百分比字樣 */
+export const chanceText = (c: number): string => `${Math.round(c * 100)}%`
+
+/** 這一格擲法現在要顯示的成功率：選了協助的人（而且他在這個人的 assisters 裡、引擎給了 chance_with）就顯示 chance_with，否則 chance */
+export function rollChance(o: { chance: number; chance_with: number | null }, roller: { id: string; assisters: string[] }, assist: string): number {
+  return assist && assist !== roller.id && roller.assisters.includes(assist) && o.chance_with !== null ? o.chance_with : o.chance
+}
 
 /** 事件的選項按鈕上的字：付錢寫金額（引擎的 cost） */
 export function choiceLabel(c: ChoiceView): string {

@@ -107,7 +107,7 @@ const leave = () => go(() => eng.quest.leave())
     </div>
 
     <template v-if="mode === 'window'" #footer>
-      <ReasonButton :reason="win!.can_leave ? null : '這一步已經開出去了，先把它做完。'" data-quest-leave @go="leave">先放著</ReasonButton>
+      <ReasonButton :reason="win!.can_leave ? null : win!.leaveBlock" data-quest-leave @go="leave">先放著</ReasonButton>
     </template>
   </Dialog>
 </template>

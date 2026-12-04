@@ -181,10 +181,10 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
       <PartWindow />
 
       <section v-if="hostility.length" class="panel cut pad fav" data-hostility>
-        <p class="h">敵對值<Hint title="敵對值">下限是永久的與有期限的取較高的那個；有期限的下限到期就掉，列在後面（剩幾天）。數字都是引擎的。</Hint></p>
+        <p class="h">敵對值<Hint title="敵對值">下限是永久的與有期限的取較高的那個；有期限的下限到期就掉，寫剩幾天。數字都是引擎的。</Hint></p>
         <div v-for="h in hostility" :key="h.faction" class="frow" :data-hostility-row="h.faction">
           <span class="grow"><b>{{ h.name }}</b><small>{{ h.tier.name }}<template v-if="h.floor > 0">・下限 {{ h.floor }}</template></small>
-            <small v-for="t in h.timed" :key="t.value + ':' + t.days" class="warn-t" data-timed-floor>有期限的下限 {{ t.value }}，剩 {{ t.days }} 天</small></span>
+            <small v-if="h.floor_days !== null" class="warn-t" data-timed-floor>有期限的下限 {{ h.floor }}，剩 {{ h.floor_days }} 天</small></span>
           <b class="mono">{{ h.value }}</b>
         </div>
       </section>

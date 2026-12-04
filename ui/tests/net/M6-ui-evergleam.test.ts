@@ -355,9 +355,11 @@ describe('示意模式', () => {
 
 describe('掃原始碼', () => {
   it('元件沒有沉溺與帳的算式（只排引擎給的欄位）', async () => {
-    const files = import.meta.glob(['../../src/components/outside/*.vue', '../../src/screens/OutsideScreen.vue', '../../src/lib/evergleamView.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+    const files = import.meta.glob(['../../src/components/outside/*.vue', '../../src/screens/OutsideScreen.vue', '../../src/screens/SubnetScreen.vue', '../../src/lib/evergleamView.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
     expect(Object.keys(files).some((n) => n.includes('EvergleamHead.vue'))).toBe(true)
     expect(Object.keys(files).some((n) => n.includes('evergleamView.ts'))).toBe(true)
+    // 永晝園的選項真的會出現的畫面（子網頁）也掃
+    expect(Object.keys(files).some((n) => n.includes('SubnetScreen.vue'))).toBe(true)
     for (const [name, src] of Object.entries(files)) {
       const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '')
       expect(code, name).not.toMatch(/calm_at|leave_toll|battle_sink|step_sink|sink_min|door_sink|rules\./)

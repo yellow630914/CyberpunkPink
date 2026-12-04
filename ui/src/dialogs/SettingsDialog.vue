@@ -65,6 +65,8 @@ async function setLife(patch: Partial<LifeSettings>) {
   const why = failText(r, '現在改不了。')
   if (why) ui.toast(why, 'warn')
 }
+const dressLock = computed(() => (eng.hasCharacter ? eng.gear.dressLock() : true))
+function toggleDressLock() { const why = eng.gear.setDressLock(!dressLock.value); if (why) ui.toast(why, 'warn') }
 function numIn(ev: Event): number | null { const v = (ev.target as HTMLInputElement).value; return v.trim() === '' || !Number.isFinite(Number(v)) ? null : Number(v) }
 function onEvery(ev: Event) { const n = numIn(ev); if (n !== null) { if (n > 0) lastEvery.value = n; void setLife({ npcLifeEvery: n }) } }
 function onCatchup(ev: Event) { const n = numIn(ev); if (n !== null) void setLife({ npcLifeCatchup: n }) }
@@ -136,7 +138,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 
       <template v-else-if="tab === 'game'">
         <RuleFields />
-        <p class="sgrp">NPC 的日子<Hint>NPC 在你不看的時候也會過日子（搬家、換工作、談戀愛）。這幾個數字存在這一局裡：幾天擲一次（關掉就整個停住、不補擲）、你離開很久時一次最多補擲幾次、專情的門檻（對你的親密度到了這個數字，他的日子就不會再有別的戀情）。</Hint></p>
+        <p class="sgrp">NPC 的日子與穿著鎖<Hint>NPC 在你不看的時候也會過日子（搬家、換工作、談戀愛）。這幾個數字存在這一局裡：幾天擲一次（關掉就整個停住、不補擲）、你離開很久時一次最多補擲幾次、專情的門檻（對你的親密度到了這個數字，他的日子就不會再有別的戀情）。</Hint></p>
         <div v-if="!life" class="empty-note" data-life-none>開始一局之後才能調。</div>
         <div v-else class="grid2" data-life>
           <div class="srow" data-life-every>
@@ -155,6 +157,11 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
             <span v-if="life.npcLifeIntimate === null" class="val" data-life-intimate-val>關</span>
             <input v-else type="number" class="inp num" :value="life.npcLifeIntimate" aria-label="專情的門檻" data-life-intimate-input @change="onIntimate">
             <button type="button" class="sw" role="switch" :aria-checked="life.npcLifeIntimate !== null" aria-label="專情的門檻" :class="{ on: life.npcLifeIntimate !== null }" data-life-intimate-switch @click="toggleIntimate" />
+          </div>
+          <div class="srow" data-dress-lock>
+            <span class="nm2">穿著鎖<Hint>事件、任務、打工要求的穿著，換上之後會鎖住、不能自己脫，到期才解。關掉時那些要求只換衣服，不鎖。存在這一局裡。</Hint></span>
+            <span class="val" data-dress-lock-val>{{ dressLock ? '開' : '關' }}</span>
+            <button type="button" class="sw" role="switch" :aria-checked="dressLock" aria-label="穿著鎖" :class="{ on: dressLock }" data-dress-lock-switch @click="toggleDressLock" />
           </div>
         </div>
       </template>

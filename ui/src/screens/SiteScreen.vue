@@ -38,7 +38,7 @@ watch(head, h => { if (!h) void router.replace('/') })
 onMounted(() => { if (!head.value) void router.replace('/') })
 
 // ---- 地圖 ----
-const quest = computed(() => (head.value && sheet.value ? siteMarkerLayout(e.sites.markers(), sheet.value.scan) : { cells: {}, unplaced: [] as QuestMarker[] }))
+const quest = computed(() => (head.value && sheet.value ? siteMarkerLayout(e.sites.markers(), grid.value ? { map: grid.value.map, sheet: grid.value.sheet } : null) : { cells: {}, unplaced: [] as QuestMarker[] }))
 function fog(x: number, y: number): FogState {
   return grid.value && sheet.value ? siteFogOf(x, y, grid.value, sheet.value.visible) : 'hidden'
 }

@@ -14,6 +14,7 @@ import { CLAM_SITE, REEF_SITE } from '../../src/data/demo'
 import SubnetScreen from '../../src/screens/SubnetScreen.vue'
 import OutsideScreen from '../../src/screens/OutsideScreen.vue'
 import ReefDialog from '../../src/dialogs/ReefDialog.vue'
+import { chanceText, rollChance } from '../../src/lib/outsideView'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -119,6 +120,19 @@ describe('暗礁', () => {
       expect(text(h)).toContain(`${Math.round(o.chance * 100)}%`)
     }
     expect(h).toContain('data-assist')
+    // 選了協助的人之後顯示引擎的 chance_with（不再「另加」）：沒選是 chance、選了是 chance_with
+    expect(text(h)).not.toContain('成功率另加')
+    const helped = p.rollers.find((r) => r.assisters.length > 0)
+    if (helped) {
+      for (const o of helped.options) {
+        expect(o.chance_with).not.toBeNull()
+        expect(rollChance(o, helped, '')).toBe(o.chance)
+        expect(rollChance(o, helped, helped.assisters[0]!)).toBe(o.chance_with)
+        expect(rollChance(o, helped, helped.id)).toBe(o.chance)
+      }
+    }
+    expect(chanceText(0.5)).toBe('50%')
+    expect(chanceText(1)).toBe('100%')
   })
 })
 

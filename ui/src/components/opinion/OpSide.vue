@@ -44,6 +44,7 @@ const sheet = ref(!mobile)
       <Hint title="對手">對手每回合有一些公關點，照它的行動表發稿、否認、追擊、律師函、下架……；落後時會開價收買、找上門。強度越高公關點越多。</Hint>
     </div>
     <p v-if="v.foe.line" class="line" data-foe-line>「{{ v.foe.line }}」<small class="t-fine">——{{ v.foe.name }}的公關</small></p>
+    <p v-if="v.foe.steps.length" class="t-fine" data-foe-steps>對手會做：<span v-for="(st, i) in v.foe.steps" :key="st.id" :data-foe-step="st.id">{{ i > 0 ? '、' : '' }}{{ st.label }}</span></p>
     <div v-if="v.foe.last.length" class="last" data-foe-last><small>上一步</small><span v-for="(l, i) in v.foe.last" :key="i">{{ l }}</span></div>
 
     <details class="sheet" :open="sheet" data-moves-sheet @toggle="sheet = ($event.target as HTMLDetailsElement).open"><summary class="h">技能（{{ v.moves.length }}）<Hint title="技能">不在牌庫裡、隨時能用的能力：花編輯點（由一個人付），有每場或每回合的次數。花錢與人情的招在結算才扣。換姿態的招每個人每回合一次、不花點。</Hint></summary>
@@ -56,7 +57,9 @@ const sheet = ref(!mobile)
       <p v-if="v.moves_skipped.length" class="t-fine" data-skipped>有 {{ v.moves_skipped.length }} 招的資料有問題，略過了。</p>
     </div>
     </details>
-    <p v-if="v.passives.length" class="t-fine" data-passives>被動：{{ v.passives.map((p) => p.name).join('、') }}</p>
+    <ul v-if="v.passives.length" class="pas t-fine" data-passives>
+      <li v-for="p in v.passives" :key="p.id" :data-passive="p.id"><b>{{ p.name }}</b><span v-if="p.need" data-passive-need>　需要：{{ p.need }}</span><span data-passive-out>　效果：{{ p.out }}</span></li>
+    </ul>
 
     <div class="btns">
       <ReasonButton :pri="capturing" :reason="!live ? NOT_NOW : capReason" data-cap @go="emit('capture')">佔領<small class="cost">{{ v.captured }}／{{ v.captures }}<template v-if="v.extra_captures">＋{{ v.extra_captures }}</template></small></ReasonButton>
@@ -67,7 +70,7 @@ const sheet = ref(!mobile)
       <small>結束回合時留幾點給反應<Hint title="反應">有些被動會在對手出手時自己反應，但要先從你這回合沒用完的編輯點裡預留。勾了就預留，沒用到也不退。</Hint></small>
       <label v-for="r in v.reserve" :key="r.key" class="rv" :class="{ 'is-unavailable': !r.can }" :data-reserve-key="r.key" :title="r.reason ?? undefined">
         <input type="checkbox" :checked="reserve.includes(r.key)" :disabled="!r.can" @change="emit('toggle-reserve', r.key)">
-        {{ r.name }}（{{ r.cost }} 點）<small v-if="r.reason" class="warn-t">{{ r.reason }}</small>
+        {{ r.name }}（{{ r.cost }} 點）<small v-if="r.need" class="t-fine" data-reserve-need>需要：{{ r.need }}</small><small class="t-fine" data-reserve-out>效果：{{ r.out }}</small><small v-if="r.reason" class="warn-t">{{ r.reason }}</small>
       </label>
     </div>
     <div v-if="v.turn === 'ended'" class="settle" data-settle-row>
@@ -96,6 +99,7 @@ const sheet = ref(!mobile)
 .line { margin: 0; padding: var(--space-2) var(--space-3); background: var(--bg-2); box-shadow: inset 3px 0 0 var(--warn); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .foe { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding-top: var(--space-2); border-top: 1px solid var(--line-2); }
 .grow { flex: 1; }
+.pas { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
 .last { display: grid; gap: var(--space-1); font-size: var(--fs-fine); color: var(--ink-2); }
 .last small { color: var(--ink-3); }
 .sheet > summary { cursor: pointer; list-style: none; margin-bottom: var(--space-2); }

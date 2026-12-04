@@ -1,8 +1,7 @@
 import type { GridView } from '@engine/src'
-import type { QuestMarker } from '@engine/src/features/quest'
 import type { AreaView, SiteView } from '@engine/src/features/sites'
 import type { CellView, FogState } from '../components/GridMap.vue'
-import type { MarkerGroup } from './questView'
+import { markerLayout, type MarkerGroup, type MarkerLayout } from './questView'
 
 /**
  * 地點畫面（要地與任務區域共用；M6-ui-sites）的畫面整理：把引擎的 siteView／areaView／gridView／questMarkers 排成畫面要的樣子。
@@ -119,36 +118,10 @@ export function areaFacts(a: AreaView): Array<{ id: string; label: string; text:
 
 // ---- 任務標記 ----
 
-export interface SiteMarkerLayout {
-  /** 鍵是 "x,y" */
-  cells: Record<string, MarkerGroup>
-  /** 找不到格子的（標記指到這一層沒有的格子，也沒有 E） */
-  unplaced: QuestMarker[]
-}
+export type SiteMarkerLayout = MarkerLayout
 
-/**
- * 把引擎給的任務標記放到這一層的格子上：`where.marker` 有寫就標在那一格；沒寫標在這一層掃描順序第一個 E（引擎在 QuestMarker 寫的規則）。
- * scan 是這一層所有標記（掃描順序，含沒看過的）；位置只照標記 id 找，不自己判斷任務在哪。
- */
-export function siteMarkerLayout(markers: QuestMarker[], scan: Array<{ id: string; mark: string; at: [number, number] }>): SiteMarkerLayout {
-  const firstE = scan.find((m) => m.mark === 'E')
-  const buckets = new Map<string, QuestMarker[]>()
-  const unplaced: QuestMarker[] = []
-  for (const q of markers) {
-    const hit = q.where.marker !== undefined ? scan.find((m) => m.id === q.where.marker) : firstE
-    if (!hit) { unplaced.push(q); continue }
-    const key = `${hit.at[0]},${hit.at[1]}`
-    buckets.set(key, [...(buckets.get(key) ?? []), q])
-  }
-  const cells: Record<string, MarkerGroup> = {}
-  for (const [key, list] of buckets) {
-    const [x, y] = key.split(',').map(Number) as [number, number]
-    // 開啟點在前（穩定排序，同類保持引擎給的順序）
-    const items = [...list].sort((a, b) => (a.role === 'start' ? 0 : 1) - (b.role === 'start' ? 0 : 1))
-    cells[key] = { x, y, icon: items.some((m) => m.role === 'start') ? 'start' : 'report', urgent: items.some((m) => m.status === 'urgent'), count: items.length, items }
-  }
-  return { cells, unplaced }
-}
+/** 要地、區域、固定子網的任務標記：和街區同一個對位（引擎給的 at；lib/questView 的 markerLayout） */
+export const siteMarkerLayout = markerLayout
 
 /** 任務圖示蓋過格子原本的圖示（UI 3.1 節的優先度）：被蓋住的名字退到格子說明的後面 */
 export function withQuest(base: CellView, group: MarkerGroup | undefined, fog: FogState): CellView {

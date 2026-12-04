@@ -309,27 +309,30 @@ const mk = (o: Partial<Omit<QuestMarker, 'where'>> & { where?: Partial<QuestMark
   quest: 'q', node: 'n', role: 'report', status: 'active', priority: 'quest', title: '標題',
   ...o, where: { kind: 'site', id: 's', name: 'S', ...(o.where ?? {}) },
 }) as QuestMarker
-const SCAN = [{ id: 'E1', mark: 'E', at: [1, 1] as [number, number] }, { id: 'E2', mark: 'E', at: [8, 2] as [number, number] }, { id: 'M1', mark: 'M', at: [4, 4] as [number, number] }]
+const HERE = { map: 'm', sheet: 'f1' }
+const pos = (x: number, y: number, sheet = 'f1') => ({ at: { map: 'm', sheet, x, y } })
 
 describe('任務標記', () => {
-  it('標在 marker 那一格；沒寫標在這一層掃描順序第一個 E；找不到格子的列在清單', () => {
+  it('位置照引擎給的 at；沒有 at 或在別層的列在清單；畫面不再自己找第一個 E', () => {
     const lay = siteMarkerLayout([
-      mk({ title: '甲', where: { marker: 'M1' } }),
-      mk({ title: '乙' }),
-      mk({ title: '丙', role: 'start', status: 'available' }),
-      mk({ title: '丁', where: { marker: 'Z9' } }),
-    ], SCAN)
+      mk({ title: '甲', ...pos(4, 4) }),
+      mk({ title: '乙', ...pos(1, 1) }),
+      mk({ title: '丙', role: 'start', status: 'available', ...pos(1, 1) }),
+      mk({ title: '丁' }),
+      mk({ title: '戊', ...pos(2, 2, 'f2') }),
+    ], HERE)
     expect(Object.keys(lay.cells).sort()).toEqual(['1,1', '4,4'])
     expect(lay.cells['4,4']!.items.map((m) => m.title)).toEqual(['甲'])
     // 同一格：開啟點在前
     expect(lay.cells['1,1']!.items.map((m) => m.title)).toEqual(['丙', '乙'])
     expect(lay.cells['1,1']).toMatchObject({ icon: 'start', count: 2 })
-    expect(lay.unplaced.map((m) => m.title)).toEqual(['丁'])
-    expect(siteMarkerLayout([mk({ status: 'urgent' })], SCAN).cells['1,1']!.urgent).toBe(true)
+    expect(lay.unplaced.map((m) => m.title)).toEqual(['丁', '戊'])
+    expect(siteMarkerLayout([mk({ status: 'urgent', ...pos(1, 1) })], HERE).cells['1,1']!.urgent).toBe(true)
+    expect(siteMarkerLayout([mk({ ...pos(1, 1) })], null).unplaced).toHaveLength(1)
   })
 
   it('任務圖示蓋過格子原本的圖示；沒看過的格子不標；原本的名字退到說明後面', () => {
-    const g = siteMarkerLayout([mk({ title: '回報點' })], SCAN).cells['1,1']
+    const g = siteMarkerLayout([mk({ title: '回報點', ...pos(1, 1) })], HERE).cells['1,1']
     const base = { kind: 'site', icon: 'ic-fac_gate', title: '入口' }
     const q = withQuest(base, g, 'visible')
     expect(q.quest).toEqual({ icon: 'report', count: 1, urgent: false })
@@ -343,10 +346,13 @@ describe('任務標記', () => {
     await e.sites.use(`sites.enter:${PLANT_SITE}:hatch`)
     const scan = e.sites.sheet()!.scan
     const e2 = scan.find((m) => m.id === 'E2')!
-    const fake = [mk({ title: '站在維修口', where: { marker: 'E2' } }), mk({ title: '沒寫格子的', quest: 'q2' })]
+    const g0 = e.sites.grid()!
+    const e1 = scan.find((m) => m.id === 'E1')!
+    const onMap = (x: number, y: number) => ({ at: { map: g0.map, sheet: g0.sheet, x, y } })
+    const fake = [mk({ title: '站在維修口', where: { marker: 'E2' }, ...onMap(e2.at[0], e2.at[1]) }), mk({ title: '沒寫格子的', quest: 'q2', ...onMap(e1.at[0], e1.at[1]) })]
     ;(e.sites as { markers: () => QuestMarker[] }).markers = () => fake
     const h = clean(await render(pinia, SiteScreen))
-    // 兩條都落在這一層：E2 一條（看得到，畫圖示）、沒寫格子的標在第一個 E（E1，離這裡太遠、在迷霧裡，不畫）；右欄兩條都列
+    // 兩條都在這一層（引擎給的 at）：E2 一條（看得到，畫圖示）、E1 離這裡太遠、在迷霧裡，不畫；右欄兩條都列
     expect(h.match(/data-quest-mark/g)).toHaveLength(1)
     const g = e.sites.grid()!
     const first = scan.find((m) => m.mark === 'E')!

@@ -397,7 +397,7 @@ describe('6 編制、設備、最近的集數', () => {
     const { e, pinia } = await setup({ open: true, mate: true })
     let h = await render(pinia, SidePanels, { view: openView(e), events: [] })
     expect(h).toContain('data-how="producer"')
-    expect(e.channel.candidates().map((c) => c.id)).toContain('m1')
+    expect(e.channel.candidates('producer').map((c) => c.id)).toContain('m1')
     expect(e.channel.hireBlock({ role: 'producer', who: 'm1' })).toBeNull()
     expect((await e.channel.seat({ role: 'producer', who: 'm1' })).status).toBe('applied')
     const row = openView(e).staff.rows.find((r) => r.role === 'producer')!

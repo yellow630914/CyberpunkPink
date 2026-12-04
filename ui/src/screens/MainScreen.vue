@@ -24,7 +24,7 @@ import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
-import { journalSignature, markerLayout } from '../lib/questView'
+import { markerLayout, markersOf } from '../lib/questView'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import UndoButton from '../components/live/UndoButton.vue'
@@ -65,8 +65,8 @@ const w = computed(() => e.world.view())
 const grid = computed(() => e.world.grid())
 const icons = computed(() => facilityIcons(e.world.entry('block', w.value.block?.id ?? '')))
 const ride = computed(() => e.transit.view().ride)
-/** 任務標記：問引擎（store 的 markerSet），對位在 lib/questView 的 markerLayout；地圖元件只畫 */
-const qLayout = computed(() => markerLayout(e.quest.markerSet(), w.value))
+/** 任務標記：問引擎（store 的 markerSet），位置是引擎給的 at，對位在 lib/questView 的 markerLayout；地圖元件只畫 */
+const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), grid.value ? { map: grid.value.map, sheet: grid.value.sheet } : null))
 const baseCell = (x: number, y: number): CellView => (grid.value ? cellInfo(x, y, grid.value, w.value, icons.value) : { kind: 'void' })
 /** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
 function cellView(x: number, y: number): CellView {
@@ -220,7 +220,7 @@ const hasContract = computed(() => e.contract.bound() !== null || e.contract.hel
 /** 素材鈕的數字：現在轉得了素材的紀錄幾則（引擎的 can） */
 const mediaBadge = computed(() => e.media.view().records.filter(r => r.can).length)
 /** 備忘錄的紅點：任務日誌有沒看過的進度（引擎的 new；看過記在畫面端） */
-const questNew = computed(() => e.quest.log().some(gr => gr.quests.some(q => e.quest.isNew(q, journalSignature(q)))))
+const questNew = computed(() => e.quest.log().some(gr => gr.quests.some(q => q.new)))
 const tools = computed(() => [
   { id: 'city', name: '城市', icon: 'ic-fac_metro' },
   { id: 'character', name: '角色', icon: 'ic-bs_resolve' },

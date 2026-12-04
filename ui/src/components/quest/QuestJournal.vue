@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount } from 'vue'
 import type { QuestLogEntry } from '@engine/src/features/quest'
 import { useEngine } from '../../stores/engine'
-import { journalSections, journalSignature } from '../../lib/questView'
+import { journalSections } from '../../lib/questView'
 
 /**
  * 任務日誌（備忘錄的「任務」頁籤；UI 3.1、SERIES 第 8 節）：依線分組，每組分進行中、已完成、已停住三段。
@@ -12,8 +12,9 @@ import { journalSections, journalSignature } from '../../lib/questView'
 const eng = useEngine()
 const groups = computed(() => eng.quest.log())
 const orphans = computed(() => eng.quest.orphans())
-const isNew = (q: QuestLogEntry): boolean => eng.quest.isNew(q, journalSignature(q))
-const see = (q: QuestLogEntry): void => eng.quest.markSeen(q, journalSignature(q))
+/** 紅點與「看過」都是引擎的（new、動作 quest.seen；存進存檔，讀檔後還在） */
+const isNew = (q: QuestLogEntry): boolean => q.new
+const see = (q: QuestLogEntry): void => { if (q.new) void eng.quest.see(q.id) }
 /** 離開這一頁（切頁籤、關掉備忘錄）算看過了 */
 function seeAll() { for (const g of eng.quest.log()) for (const q of g.quests) see(q) }
 onBeforeUnmount(seeAll)

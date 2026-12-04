@@ -72,7 +72,7 @@ const cardText = (o: ReturnType<typeof e.opinion.bring>[number]): string => {
       </div>
 
       <div class="panel cut pad" data-prep-desk>
-        <p class="h">誰坐編輯台<Hint title="編輯台">隊伍裡選一到兩個人。每個人每回合有自己的編輯點（基礎、路數、義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span v-if="deskList[0]" class="t-fine">（最多 {{ deskList[0].max }} 個）</span></p>
+        <p class="h">誰坐編輯台<Hint title="編輯台">隊伍裡選幾個人坐上去（人數上限在標題旁，規則表決定）。每個人每回合有自己的編輯點（基礎、路數、義體與藥給的加成）；一招、一張牌由一個人付，不能合付。</Hint><span v-if="deskList[0]" class="t-fine">（最多 {{ deskList[0].max }} 個）</span></p>
         <div class="row-list">
           <button v-for="d in deskList" :key="d.actor" type="button" class="lrow" :class="{ on: pick.desk.includes(d.actor) }" :data-desk="d.actor" :aria-pressed="pick.desk.includes(d.actor)" @click="toggleDesk(d.actor)">
             <span class="grow"><b>{{ d.name }}</b><small>每回合編輯點 {{ d.ep }}</small></span>

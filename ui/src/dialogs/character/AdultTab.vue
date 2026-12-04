@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { privateOptions, privateText, readPrivate } from '@engine/src/features/creation'
-import type { LookPrivate } from '@engine/src/features/creation/model'
+import { privateOptions, privateText } from '@engine/src/features/creation'
+import type { LookPrivate } from '@engine/src/features/creation'
 import { useUi } from '../../stores/ui'
 import TrackBar from '../../components/TrackBar.vue'
 import Hint from '../../components/Hint.vue'
-import { useGame } from '../../stores/game'
 import { useEngine } from '../../stores/engine'
 import { LORE_SLOTS, LORE_SLOT_NAME } from '../../lib/contractView'
 import { useSettings } from '../../stores/settings'
@@ -15,28 +14,28 @@ import NightClassPanel from '../../components/scene/NightClassPanel.vue'
  * 角色的「成人」分頁（UI 8.2 節，LEWD_SYSTEM 第 1、5 節、3.4 節）：橋參數四項、夜課的學習（接引擎的 features/nightclass，見 NightClassPanel）、豔名各區一格、性經歷的紀錄；
  * 右欄是傾向：四條軸 0～5，標籤是膠囊，「深」的粉底加一個「深」字。潛在的標籤與被篩選關掉的標籤都不顯示。只看。
  */
-const g = useGame()
 const eng = useEngine()
 /** 找過主角的流竄 AI（引擎的 lureView：順著、拒絕、問過幾次，揭開了哪幾格「牠的事」，沒揭開的寫問號） */
 const lures = computed(() => eng.lure.view())
 const loreOf = (row: { lore: Array<{ slot: string; text: string }> }, slot: string): string | null => row.lore.find((l) => l.slot === slot)?.text ?? null
 const st = useSettings()
 const ui = useUi()
-/** 建角之後也能改私處的描述：選項與組字都是引擎的（privateOptions、privateText、readPrivate）；性別看主角現在的性別 */
+/** 建角之後也能改私處的描述：現在的樣子、選項、組字、改的動作都是引擎的（creation.private：privateOf、privateOptions、privateText、privateDraft）；性別看主角現在的性別 */
 const gender = computed(() => eng.pc?.gender)
 const privOpts = computed(() => privateOptions(gender.value))
-const privLine = computed(() => privateText(g.character.privates, gender.value))
+const current = computed(() => eng.creation.privateNow())
+const privLine = computed(() => privateText(current.value, gender.value))
 const editing = ref(false)
 const draft = reactive<Record<string, string>>({})
 function startEdit() {
-  const cur = readPrivate(g.character.privates)
+  const cur = current.value
   for (const grp of privOpts.value.groups) { draft[`${grp.key}_size`] = cur[grp.key]?.size ?? ''; draft[`${grp.key}_shape`] = cur[grp.key]?.shape ?? '' }
   draft.detail = cur.detail ?? ''; draft.text = cur.text ?? ''
   editing.value = true
 }
-function saveEdit() {
+async function saveEdit() {
   const out: LookPrivate = {}
-  const keep = readPrivate(g.character.privates)
+  const keep = current.value
   // 不屬於現在性別的那一組保留不刪（CHARACTER 1.2 節）
   for (const key of ['penis', 'vulva'] as const) if (keep[key] && !privOpts.value.groups.some(x => x.key === key)) out[key] = keep[key]
   for (const grp of privOpts.value.groups) {
@@ -45,7 +44,8 @@ function saveEdit() {
   }
   if (draft.detail) out.detail = draft.detail
   if (draft.text) out.text = draft.text
-  g.character.privates = Object.keys(out).length > 0 ? out : undefined
+  const r = await eng.creation.setPrivate(Object.keys(out).length > 0 ? out : null)
+  if (r.status !== 'applied') { ui.toast(r.reason ?? '現在改不了。', 'warn'); return }
   editing.value = false
   ui.toast('私處的描述改好了。之後的場景與正文照新的寫。')
 }

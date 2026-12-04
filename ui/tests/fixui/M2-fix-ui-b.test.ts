@@ -103,13 +103,13 @@ describe('敵對值：有期限的下限', () => {
     const now = (e.state.time.day - 1) * 1440 + e.state.time.hour * 60 + e.state.time.minute
     expect(e.commit({ summary: '下限', changes: [{ op: 'security.floor', key: 'hizakura', value, until: now + days * 1440 } as never] })).toBeNull()
   }
-  it('hostilityRows 的 floor 取永久與有期限較高的；timed 列出剩幾天', async () => {
+  it('hostilityRows 的 floor 取永久與有期限較高的；floor_days 是有期限的那個剩幾天', async () => {
     const { e } = await setup('F1')
     addFloor(e, 40, 3)
     addFloor(e, 25, 10)
     const row = e.hostilityRows().find((r) => r.faction === 'hizakura')!
     expect(row.floor).toBe(40)
-    expect(row.timed).toEqual([{ value: 40, days: 3 }, { value: 25, days: 10 }])
+    expect(row.floor_days).toBe(3)
   })
   it('關係視窗列出敵對值與「有期限的下限 N，剩 X 天」；沒有敵對值時不出現這一塊', async () => {
     const { e, pinia } = await setup('F1')
@@ -125,7 +125,7 @@ describe('敵對值：有期限的下限', () => {
     addFloor(e, 40, 1)
     await e.act({ kind: 'free', text: '看看' })
     e.commit({ summary: '過兩天', changes: [{ op: 'time', minutes: 2 * 1440 } as never] })
-    expect(e.hostilityRows().find((r) => r.faction === 'hizakura')?.timed ?? []).toEqual([])
+    expect(e.hostilityRows().find((r) => r.faction === 'hizakura')?.floor_days ?? null).toBeNull()
   })
 })
 

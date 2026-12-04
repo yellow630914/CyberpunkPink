@@ -57,6 +57,7 @@ const toWar = (): void => { if (scoopRef.value) void router.push({ path: '/opini
     <div v-if="pv.show" class="kv"><span>製作費與時間</span><b data-cost>{{ pv.cost !== null ? money(pv.cost) : '還不知道' }}・{{ pv.minutes / rules.slot_minutes }} 個時段</b></div>
     <div v-if="pv.risk" class="kv" data-risk><span>假料</span><b class="warn-t">放了假料：擲 d20 ≤ {{ pv.risk.risk }}（{{ pctText(Math.round(pv.risk.chance * 100)) }}）會被拆穿，公信力 −{{ rules.expose }}</b></div>
     <p v-for="l in pv.lines" :key="l" class="t-fine" data-line>{{ l }}</p>
+    <div v-if="pv.events.length" class="kv" data-events-preview><span>這一集可能遇到的事</span><b><span v-for="(ev, i) in pv.events" :key="ev.id" :data-event="ev.id">{{ i > 0 ? '、' : '' }}{{ ev.name }}（{{ ev.chance }}%）</span></b></div>
     <div class="go">
       <ReasonButton pri :reason="pv.block" data-air @go="d.air()">開拍</ReasonButton>
     </div>

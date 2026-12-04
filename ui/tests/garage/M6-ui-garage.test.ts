@@ -14,7 +14,7 @@ import type { ContentPack } from '@engine/src'
 import { FakeProvider, Game, METER_NONE_KEY, toMinutes } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { garageView, mechOf, mechsOf, overhaulQuote, ownView, repairQuote, routeOffers, upgradeQuote } from '@engine/src/features/mech'
+import { garageView, mechOf, mechsOf, overhaulQuote, ownView, refitBlock, refitOptions, refitPreview, reframeOptions, repairQuote, routeOffers, upgradeQuote } from '@engine/src/features/mech'
 import type { MechUnit } from '@engine/src/features/mech'
 import { useEngine } from '../../src/stores/engine'
 import MechDialog from '../../src/dialogs/MechDialog.vue'
@@ -237,6 +237,13 @@ describe('換裝與升級', () => {
     await stand(e, 'F1')
     const before = e.garage.view('m1')!
     const choices = e.garage.refitChoices('m1', 'plates', 0)
+    // 候選、灰掉的原因、預覽全是引擎的 refitOptions／refitPreview（介面不再自己用零件種類篩）
+    const g0 = oracle(e)
+    expect(choices).toEqual(refitOptions(g0.k, g0.state, 'm1', 'plates', 0).map((o) => ({ item: o.part, name: o.name, qty: o.qty, grade: o.grade, block: o.block })))
+    expect(e.garage.refitPreview('m1', 'plates', 0, 'pt_t_plate_2')).toEqual(refitPreview(g0.k, g0.state, { id: 'm1', slot: 'plates', index: 0, item: 'pt_t_plate_2' }))
+    expect(e.garage.refitPreview('m1', 'plates', 0, 'pt_t_plate_3')).toBeNull()
+    expect(choices.find((c) => c.item === 'pt_t_plate_3')!.block).toBe(refitBlock(g0.k, g0.state, { id: 'm1', slot: 'plates', index: 0, item: 'pt_t_plate_3' }))
+    expect(e.garage.reframeChoices('m1')).toEqual(reframeOptions(g0.k, g0.state, 'm1'))
     expect(choices.map((c) => c.item).sort()).toEqual(['pt_t_plate_2', 'pt_t_plate_3'])
     expect(choices.find((c) => c.item === 'pt_t_plate_2')!.block).toBeNull()
     expect(choices.find((c) => c.item === 'pt_t_plate_3')!.block).toBeTruthy()

@@ -9,7 +9,7 @@ import { slotName } from '../../lib/gearView'
 /**
  * 夥伴的換、脫、染（M6-fix-ui 己 12；UI.md 3.9 節關係詳情的穿著區）：這個人身上每一格穿著什麼，脫下、從背包換上、染色。
  * 全部呼叫 store 的 gear.equip／unequip（引擎的 equip／unequip 收 actor）與染色對話框（dye 的 actor）。
- * 鎖住的格（事件、任務、打工要他穿的）灰掉，原因是引擎 dressView 的那一句（slot.reason）；背包裡換不上的不列（引擎的 equipBlock 不是 null）。
+ * 脫下灰不灰、原因讀引擎的 unequipBlock（鎖住、收起來、戰鬥中不能換）；背包裡換不上的不列（引擎的 equipBlock 不是 null）。
  * 夥伴自己的角色卡不做（留）。
  */
 const props = defineProps<{ actor: string }>()
@@ -42,7 +42,7 @@ const dyeBlock = (uid: string): string | null => eng.dye.block({ uid, by: 'shop'
     <div v-for="s in rows" :key="s.slot" class="prow" :data-pd-slot="s.slot" :data-locked="s.locked ? 'true' : undefined">
       <span class="sn">{{ slotName(s.slot) }}</span>
       <b>{{ s.name ?? '（空）' }}</b>
-      <ReasonButton v-if="s.item" sm :reason="s.locked ? s.reason : null" data-pd-takeoff @go="takeOff(s.item!, s.name)">脫下</ReasonButton>
+      <ReasonButton v-if="s.item" sm :reason="eng.gear.unequipBlock(s.slot, actor)" data-pd-takeoff @go="takeOff(s.item!, s.name)">脫下</ReasonButton>
       <ReasonButton v-if="s.item" sm :reason="s.locked ? s.reason : dyeBlock(s.item)" data-pd-dye @go="ui.open('dye', { uid: s.item, actor, label: s.name ?? undefined })">染色</ReasonButton>
       <small v-if="s.locked" class="blocking" data-pd-lock>{{ s.reason }}</small>
     </div>

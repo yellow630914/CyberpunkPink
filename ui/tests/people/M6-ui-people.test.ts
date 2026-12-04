@@ -301,14 +301,13 @@ describe('打工：帶誰一起與制服', () => {
   it('制服：issue 顯示「店裡發：上班時換上、下班換回」；own 顯示「要自己穿來：（條件）」', async () => {
     const { e, pinia } = start()
     await toDiner(e)
-    const u = e.work.uniform(DEMO_DINER_JOB)!
+    const u = e.work.here().find((j) => j.id === DEMO_DINER_JOB)!.uniform!
     expect(u.mode).toBe('issue')
     expect(u.items).toEqual(['露露餐館的圍裙'])
     const dom = text(await render(pinia, WorkDialog))
     expect(dom).toContain('店裡發：上班時換上、下班換回')
     expect(dom).toContain('露露餐館的圍裙')
-    expect(e.work.uniform('job_noodle_helper')).toBeNull()
-    expect(e.work.uniform('job_nope')).toBeNull()
+    expect(e.work.here().filter((j) => j.id !== DEMO_DINER_JOB).every((j) => j.uniform === null)).toBe(true)
   })
 
   it('原始碼：工作視窗沒有自己判斷能不能帶人、穿得對不對', () => {
@@ -497,11 +496,9 @@ describe('驗收會紅：畫面真的跟著引擎的狀態走', () => {
 // ---- 示意模式 ----
 
 describe('示意模式的示意包', () => {
-  it('有一位有關係標籤的人與一份 issue 制服的打工（露露餐館的示意版）', () => {
+  it('有一位有關係標籤的人（制服的打工見上面「制服」那一條）', () => {
     const { e } = start()
     expect(e.people.view('npc_xiaomai')!.rel?.id).toBe('friend')
-    const job = e.work.uniform(DEMO_DINER_JOB)
-    expect(job?.mode).toBe('issue')
   })
 })
 
@@ -519,7 +516,7 @@ describe('掃原始碼：元件只編排', () => {
   it('用到的引擎入口都有（缺的會讓這裡紅）', () => {
     const { e } = start()
     for (const f of ['view', 'relTags', 'relBlock', 'setRel', 'relPending', 'confirmRel', 'dismissRel', 'lifeSettings', 'setLifeSettings'] as const) expect(typeof e.people[f]).toBe('function')
-    expect(typeof e.work.uniform).toBe('function')
+    expect(typeof e.work.here).toBe('function')
     expect(typeof e.gear.dress).toBe('function')
   })
 })

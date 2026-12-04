@@ -14,7 +14,7 @@ import { FakeProvider, Game, slotProblems, toMinutes } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { assemblyPreview, salvagePreview } from '@engine/src/features/craft'
-import { gearRules } from '@engine/src/features/gear'
+import { dyeQuote, gearRules } from '@engine/src/features/gear'
 import { useEngine } from '../../src/stores/engine'
 import AssemblePane from '../../src/dialogs/craft/AssemblePane.vue'
 import PartList from '../../src/dialogs/craft/PartList.vue'
@@ -396,6 +396,10 @@ describe('染色與裝備分頁（M4-ui-craft）', () => {
     const q = e.dye.quote({ uid: 'P1', by: 'shop', primary_color: 'dye_pink' })
     expect(q.block).toBeNull()
     expect(q.cash).toBe(rules.dye_shop_price)
+    // 價錢與擋下的原因就是引擎的 dyeQuote（畫面不自己拼）
+    const g0 = oracle(e)
+    expect(q.cash).toBe(dyeQuote(g0.k, g0.state, { uid: 'P1', by: 'shop', primary_color: 'dye_pink' }).price)
+    expect(e.dye.quote({ uid: 'P1', by: 'shop' }).block).toBe(dyeQuote(g0.k, g0.state, { uid: 'P1', by: 'shop' }).block)
     expect(q.minutes).toBe(rules.dye_shop_minutes)
     const cash = e.money.cash
     const t0 = minutes(e)

@@ -73,7 +73,7 @@ const goalId = computed(() => {
   return g?.at && grid.value && g.at.sheet === grid.value.sheet ? g.at.id : null
 })
 /** 這一層的任務標記（固定子網：引擎的 questMarkers；位置只照 marker 找，沒寫標在這一層掃描順序第一個 E） */
-const quest = computed(() => (view.value && sheet.value ? siteMarkerLayout(e.net.markers(), sheet.value.scan) : { cells: {}, unplaced: [] }))
+const quest = computed(() => (view.value && sheet.value ? siteMarkerLayout(e.net.markers(), grid.value ? { map: grid.value.map, sheet: grid.value.sheet } : null) : { cells: {}, unplaced: [] }))
 function cellView(x: number, y: number): CellView {
   const base: CellView = grid.value && sheet.value ? cellOf(x, y, grid.value, sheet.value.markers, goalId.value) : { kind: 'void' }
   return withQuest(base, quest.value.cells[`${x},${y}`], fog(x, y))

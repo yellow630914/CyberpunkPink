@@ -165,7 +165,7 @@ function setCoat(coat: 'open' | 'closed') {
         <div v-if="selDress?.locked" class="blocking" data-slot-lock>{{ selDress.reason }}</div>
         <div v-if="selDress?.stashed" class="kv" data-slot-stash><span>原本穿的（收起來了）</span><b>{{ selDress.stashed.name }}</b></div>
         <div class="go">
-          <ReasonButton sm :reason="lock ?? selDress?.reason ?? (selEntry ? null : '這一格沒有東西。')" data-act="takeoff" @go="takeOff">脫下</ReasonButton>
+          <ReasonButton sm :reason="lock ?? (selEntry ? (selCell ? eng.gear.unequipBlock(selCell.slot) : null) : '這一格沒有東西。')" data-act="takeoff" @go="takeOff">脫下</ReasonButton>
           <ReasonButton v-if="selEntry && selCell.group === 'worn'" sm :reason="lock ?? selDress?.reason ?? null" data-act="dye" @go="ui.open('dye', { uid: selEntry.what })">染色</ReasonButton>
         </div>
         <p class="h mt">背包裡放得進{{ selCell.label }}的</p>

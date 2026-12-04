@@ -24,7 +24,6 @@ import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
 import { demoDefault } from '../lib/demoDefault'
 import { DEMO_MECH_ENCOUNTER } from '../data/demo/mech'
-import { readPrivate } from '@engine/src/features/creation'
 import type { CreationDraft, CreationLook } from '@engine/src/features/creation'
 
 /**
@@ -293,8 +292,6 @@ function start() {
   const blocked = e.newGame({ seed: Date.now() % 2147483647, rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value })
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
-  const pv = readPrivate((e.pc?.ext.profile as { look?: { private?: unknown } } | undefined)?.look?.private)
-  g.character.privates = Object.keys(pv).length > 0 ? pv : undefined
   g.character.origin = `${origin.value.name}出身`
   g.character.attrs = eAttrs.map(a => ({ name: a.name, base: totals.value[a.id as AttrId], eff: totals.value[a.id as AttrId] }))
   const perkOf = (id: string) => ePerks.find(p => p.id === id)!

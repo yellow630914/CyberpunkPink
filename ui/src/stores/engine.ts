@@ -1,12 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { BattleRun, clone, Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, weaponOf } from '@engine/src/features/gear'
+import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf } from '@engine/src/features/gear'
 import type { DressView, DyeOpts } from '@engine/src/features/gear'
 import * as craftFx from '@engine/src/features/craft'
 import { dissectDraft, dissectOptions, unitFormView } from '@engine/src/features/enemies'
@@ -22,7 +22,6 @@ import * as idolFx from '@engine/src/features/idol'
 import * as opinionFx from '@engine/src/features/opinion'
 import * as socialFx from '@engine/src/features/social'
 import * as questFx from '@engine/src/features/quest'
-import { readStore as readQuestStore } from '@engine/src/features/quest/model'
 import { dressView as gearDressView } from '@engine/src/features/gear'
 import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
@@ -45,7 +44,6 @@ import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairDraft } from '@engine/src/features/deck'
 import { mechView } from '@engine/src/features/mech'
 import * as mechFx from '@engine/src/features/mech'
-import { AUX_TYPES as MECH_AUX_TYPES, partInfo as mechPartInfo } from '@engine/src/features/mech/parts'
 import type { MechView } from '@engine/src/features/mech'
 import { exploreFeature, unlock as exploreUnlock } from '@engine/src/features/explore'
 import type { GridKernel } from '@engine/src'
@@ -85,13 +83,13 @@ import type { BoardInput, TransitView } from '@engine/src/features/transit'
 import { chooseOption, directorView, eventView } from '@engine/src/features/director'
 import type { DirectorView, EventView } from '@engine/src/features/director'
 import { toMinutes, fromMinutes, formatTime, weekdayOf } from '@engine/src'
-import { hostilityView, scanView, timedFloors } from '@engine/src/features/security'
+import { hostilityView, scanView } from '@engine/src/features/security'
 import type { HostilityRow, ScanView } from '@engine/src/features/security'
 import { bargainByFavor, bargainInput, checkout as tradeCheckout, planCheckout, routesHint, sellHere, shopView } from '@engine/src/features/trade'
 import type { BargainMethod, Cart, CheckoutPlan, RoutesHint, SellHere, ShopView } from '@engine/src/features/trade'
 import { billPreview, setBill } from '@engine/src/features/bills'
 import type { BillPreview, BillSetting } from '@engine/src/features/bills'
-import { jobsHere, jobEntry, requireCondition, shift as workShift, shiftBlock as workShiftBlock, uniformOf } from '@engine/src/features/work'
+import { jobsHere, shift as workShift, shiftBlock as workShiftBlock } from '@engine/src/features/work'
 import type { JobView } from '@engine/src/features/work'
 import { breathBlock, breathDraft, readRest, restRules, sleepBlock, sleepDraft, sleepOptions } from '@engine/src/features/rest'
 import type { SleepOption, SleepSpotId } from '@engine/src/features/rest'
@@ -116,8 +114,8 @@ import type { RollPart } from '@engine/src'
 import type { BodyBag, BodyBagKind, BodyPassive } from '../lib/bodyView'
 import type { PartyMember } from '../data/types'
 import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges } from '../data/demo'
-import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
-import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
+import type { CreationBlock, CreationDraft, LookPrivate } from '@engine/src/features/creation'
+import { MAX_KINKS, TABLE_NAME, privateBlock, privateDraft, privateOf, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
 import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/creation'
 /** 還沒有建角草稿時的外觀（不問引擎）：沒有外露的義體、獸化、風格，也沒有下拉 */
 const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
@@ -202,8 +200,7 @@ export const useEngine = defineStore('engine', () => {
   const demoMode = ref(false)
   /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於示意開局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
   const newGameSeq = ref(0)
-  /** 任務線：日誌的紅點「看過了」在畫面端記（引擎沒有把日誌條目標成看過的入口）；最近一次結算與擲骰的字（任務視窗顯示） */
-  const questSeen = ref<Record<string, string>>({})
+  /** 任務線：最近一次結算與擲骰的字（任務視窗顯示）；日誌的「看過」是引擎的（quest.seen，存進存檔） */
   const questResult = shallowRef<{ seq: number; quest: string; node: string | null; texts: string[]; ended: boolean } | null>(null)
   const questRoll = shallowRef<{ quest: string; node: string; text: string } | null>(null)
   let questSeq = 0
@@ -396,7 +393,7 @@ export const useEngine = defineStore('engine', () => {
     const { draft, testContent, testFeatures, testProvider, people, start, demo, ...rest } = opts
     demoMode.value = demo?.on === true
     newGameSeq.value++
-    questResult.value = null; questRoll.value = null; questSeen.value = {}
+    questResult.value = null; questRoll.value = null
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
     if (testContent) {
       clearQueued()
@@ -548,6 +545,12 @@ export const useEngine = defineStore('engine', () => {
     treeTier: (spent: number): number => treeTierOf(spent),
     /** 引擎的屬性調整值（（屬性 − 10）÷ 2 捨去）：畫面只顯示，不自己算 */
     attrMod: (v: number) => engineAttrMod(v),
+    /** 主角現在的私處（引擎的 privateOf：actor.ext.profile.look.private，讀成新格式；沒有是空的） */
+    privateNow: (): LookPrivate => { void state.value; return game.state.pc ? privateOf(game.state, game.state.pc) : {} },
+    /** 這樣改現在行不行的原因（引擎的 privateBlock：性別有沒有那一組、詞條在不在清單）；行是 null */
+    privateBlock: (priv: LookPrivate | null): string | null => (priv === null || Object.keys(priv).length === 0 ? null : privateBlock(priv, game.state.pc ? game.state.actors[game.state.pc]?.gender : undefined)),
+    /** 建角之後改私處（引擎的動作 creation.private）；null 是清掉。被擋下（內容篩選關掉、沒有外觀資料）回傳引擎的原因 */
+    setPrivate: (priv: LookPrivate | null): Promise<ActOutcome> => commitDrafts(() => privateDraft(game.k, game.state, game.state.pc ?? '', priv), '改私處'),
     get attributes(): AttributeEntry[] { return game.k.content.list<AttributeEntry>('attribute') },
     get skills(): SkillEntry[] { return game.k.content.list<SkillEntry>('skill') },
     get origins(): OriginEntry[] { return game.k.content.list<OriginEntry>('origin') },
@@ -875,7 +878,8 @@ export const useEngine = defineStore('engine', () => {
     const b = state.value.battle
     if (!b || !b.units[unitId]) return null
     try {
-      const v = mechView(new BattleRun(game.k, game.state, clone(b)), unitId)
+      const view = game.battleView()
+      const v = view ? mechView(view, unitId) : null
       return v && (v.ready || v.active) ? v : null
     } catch { return null }
   }
@@ -975,6 +979,15 @@ export const useEngine = defineStore('engine', () => {
     /** 換上、脫下；給 actor 是替夥伴換（引擎的 equip／unequip 收 actor；鎖與原因句是引擎的）。沒給是主角 */
     equip: (what: string, slot?: string, actor?: string): string | null => commitGear((pc) => gearEquip(game.k, game.state, actor ?? pc, what, slot)),
     unequip: (what: string, actor?: string): string | null => commitGear((pc) => gearUnequip(game.k, game.state, actor ?? pc, what)),
+    /** 存檔規則「穿著鎖」（state.rules.dressLock；開是事件、任務、打工要求的穿著真的會鎖住）：現在開不開，改它走引擎的 rules 變更 */
+    dressLock: (): boolean => { void state.value; return dressRules(game.state).dress_lock },
+    setDressLock: (on: boolean): string | null => commitGear(() => gearDraft('gear.dress_lock', on ? '穿著鎖打開了。' : '穿著鎖關掉了。', [dressLockChange(game.state, on)])),
+    /** 這一格現在不能脫的原因（引擎的 unequipBlock：鎖住、被收起來、戰鬥中不能換裝備）；能脫是 null。沒給 actor 是主角 */
+    unequipBlock: (slot: string, actor?: string): string | null => {
+      void state.value
+      const who = actor ?? game.state.pc
+      return who ? gearUnequipBlock(game.k, game.state, who, slot) : NO_PC
+    },
     /** 整份換掉快取格；放不下、背包不夠時引擎擋下，回傳它的原因 */
     setQuick: (items: Array<{ item: string; qty: number }>): string | null => commitGear((pc) => gearDraft('gear.quick', '整理快取格。', [{ op: 'gear.quick', id: pc, items }])),
     setCoat: (coat: 'open' | 'closed'): string | null => commitGear((pc) => gearDraft('gear.coat', coat === 'closed' ? '外套扣上了。' : '外套敞開了。', [{ op: 'gear.coat', id: pc, coat }])),
@@ -1090,14 +1103,15 @@ export const useEngine = defineStore('engine', () => {
     rules: () => { const r = gearRules(game.k); return { shopPrice: r.dye_shop_price, shopMinutes: r.dye_shop_minutes, selfMinutes: r.dye_self_minutes } },
     shopHere: (): boolean => { void state.value; return dyeShopHere(game.k, game.state) },
     block: (o: DyeOpts): string | null => { void state.value; return gearDyeBlock(game.k, game.state, o) },
-    /** 這樣染要付多少現金、花幾分鐘、用掉哪些染料（照引擎的草稿讀；染不了是 block 的原因） */
+    /** 這樣染要付多少現金（引擎的 dyeQuote：價錢與擋下的原因）、花幾分鐘、用掉哪些染料（照引擎的草稿讀）；染不了時 block 是引擎的原因 */
     quote: (o: DyeOpts): { block: string | null; cash: number; minutes: number; uses: Array<{ item: string; qty: number }> } => {
       void state.value
+      const q = gearDyeQuote(game.k, game.state, o)
+      if (q.block !== null) return { block: q.block, cash: 0, minutes: 0, uses: [] }
       try {
         const changes = gearDyeDraft(game.k, game.state, o).changes as Array<Record<string, unknown>>
         return {
-          block: null,
-          cash: changes.filter((c) => c.op === 'cash').reduce((n, c) => n - Number(c.delta), 0),
+          block: null, cash: q.price,
           minutes: changes.filter((c) => c.op === 'time').reduce((n, c) => n + Number(c.minutes), 0),
           uses: changes.filter((c) => c.op === 'item').map((c) => ({ item: String(c.id), qty: -Number(c.qty) })),
         }
@@ -1247,7 +1261,7 @@ export const useEngine = defineStore('engine', () => {
   // ---- 子網（M3-ui-subnet）：全部轉接 features/netrun 與核心的格子；畫面不自己判斷（巡邏、陷阱、追蹤度、能不能做都是引擎的） ----
   /** 這一層看過的標記（名字、位置、種類、處理過了沒有）與視野半徑：畫面用它畫節點的圖示與打勾；沒看過的格子不給 */
   interface NetMarker { id: string; name: string; mark: string; kind: string; at: [number, number]; used: boolean }
-  /** scan：這一層所有標記（掃描順序，含沒看過的）；任務標記沒寫 marker 時標在第一個 E，位置只照這份找 */
+  /** scan：這一層所有標記（含沒看過的），只給測試與除錯對位用；畫面不讀它（任務標記的位置是引擎給的 at、格子的標記讀視圖的 markers） */
   interface NetSheet { sight: number; visible: Set<string>; markers: NetMarker[]; scan: Array<{ id: string; mark: string; at: [number, number] }> }
   const net = {
     /** 現在這一趟的畫面資料（引擎的 netrunView）；沒有在網內是 null */
@@ -1346,7 +1360,7 @@ export const useEngine = defineStore('engine', () => {
     use: (id: string): Promise<ActOutcome> => commitDrafts(() => sitesFx.sitesFeature.useHere(game.k, game.state, id)),
     /** 站在街上某個設施時，這裡的要地入口與灰掉的原因 */
     entries: (): sitesFx.SiteEntryRow[] => { void state.value; return sitesFx.siteEntries(game.k, game.state) },
-    /** 這一層的任務標記（引擎的 questMarkers；位置只認 where.marker，沒寫就是這一層掃描順序第一個 E） */
+    /** 這一層的任務標記（引擎的 questMarkers；位置是它的 at） */
     markers: (): questFx.QuestMarker[] => {
       void state.value
       const q = placeQuery()
@@ -1646,21 +1660,6 @@ export const useEngine = defineStore('engine', () => {
     shift: (job: string, hours: number, withId?: string) => commitDrafts(() => workShift(game.k, game.state, job, hours, undefined, withId), '打工'),
     /** 帶這個人一起上這一班現在不行的原因（引擎的 shiftBlock；可以是 null） */
     shiftBlock: (job: string, hours: number, withId: string): string | null => { void state.value; return workShiftBlock(game.k, game.state, job, hours, undefined, withId) },
-    /**
-     * 這份工作的制服一句話（DOWNTIME 4.1c）：issue 是店裡發、own 是要自己穿來（條件的那一句是引擎的 conditions.explain，或資料寫的 text）；沒有制服是 null。
-     * JobView 還沒有 uniform 欄位，這裡讀內容的資料，不判斷穿得對不對（那是 jobView.block 的事）。
-     */
-    uniform: (jobId: string): { mode: 'own' | 'issue'; text: string; items: string[] } | null => {
-      void state.value
-      const job = jobEntry(game.k, jobId)
-      const u = job ? uniformOf(job) : undefined
-      if (!u) return null
-      const items = (u.items ?? []).map((i) => nameIn('item', i.item))
-      if (u.mode === 'issue') return { mode: 'issue', text: u.text ?? '', items }
-      const ctx = { state: game.state, actor: game.state.pc ?? undefined, stats: game.k.stats, timeRules: game.k.timeRules }
-      const why = u.text ?? (u.require !== undefined && game.k.conditions.kinds().includes('wearing') ? game.k.conditions.explain(requireCondition(u.require), ctx) : null) ?? ''
-      return { mode: 'own', text: why, items }
-    },
   }
 
   const rest = {
@@ -2008,16 +2007,10 @@ export const useEngine = defineStore('engine', () => {
       return [{ id, name: a.name, role: main ? peopleLook.path(main.path) : '', sink: a.sink, hp: [a.hp, statOf(id, 'max_hp', Math.max(1, a.hp))], load: [a.load, statOf(id, 'load_cap', Math.max(1, a.load))], afterglow: a.afterglow, ...(game.k.stats.hasStat('afterglow_cap') ? { afterglowCap: game.k.stats.stat(game.state, id, 'afterglow_cap') } : {}), me: id === s.pc, ...(body.painBlind(id) ? { hpBlur: true } : {}) }]
     })
   }
-  /** 敵對值清單（引擎的 hostilityView：floor 已是永久與有期限取較高）；timed 是還沒到期的有期限下限，days 是剩幾天（進位） */
-  function hostilityRows(): Array<HostilityRow & { timed: Array<{ value: number; days: number }> }> {
+  /** 敵對值清單（引擎的 hostilityView：floor 已是永久與有期限取較高，floor_days 是有期限的那一個剩幾天） */
+  function hostilityRows(): HostilityRow[] {
     void state.value
-    const now = game.state.time
-    const nowMin = toMinutes(now)
-    const timed = timedFloors(game.state)
-    return hostilityView(game.k, game.state).map((r) => ({
-      ...r,
-      timed: timed.filter((f) => f.faction === r.faction && f.until > nowMin).map((f) => ({ value: f.value, days: Math.max(1, Math.ceil((f.until - nowMin) / 1440)) })).sort((a, b) => b.value - a.value),
-    }))
+    return hostilityView(game.k, game.state)
   }
   /** 敵對值最高的幾個勢力（引擎的量表 hostility；0 的不列）。名字是勢力的短名 */
   function hostilityTop(n = 2): Array<[string, number]> {
@@ -2405,15 +2398,8 @@ export const useEngine = defineStore('engine', () => {
   interface MechBuy { route: mechFx.RouteId; key: string; pilot?: string; pay?: 'cred' | 'cash'; haggle?: boolean }
   /** 換裝的候選：背包裡這一格放得下的東西，每一件帶引擎說現在放不放得進去的原因（放得進去是 null） */
   interface RefitChoice { item: string; name: string; qty: number; grade: number | null; block: string | null }
-  /** 在一份複本上套這份報告的變更：看引擎說做完會變怎樣；做不成回傳 null */
-  function simulate(make: () => ReportDraft): GameState | null {
-    try {
-      const d = make()
-      const sim = structuredClone(game.state)
-      game.k.changes.applyAll(sim, d.changes)
-      return sim
-    } catch { return null }
-  }
+  /** 戰鬥選項的一句話（機甲部位：引擎 mech 的 hullPartDesc；沒有的選項是 null）。引擎的 pick 選項自己有 hint.desc 時以它為準 */
+  const pickDesc = (key: string, value: string | number | boolean): string | null => (key === 'hull_part' && typeof value === 'string' ? mechFx.hullPartDesc(game.k, value) : null)
   const garage = {
     /** 機庫：每一具一列（引擎的 ownView：骨架、級、機師、在哪、耐久、狀態、能不能啟動的五項） */
     list: (): mechFx.OwnMechView[] => ask(() => mechFx.ownView(game.k, game.state), []),
@@ -2428,40 +2414,14 @@ export const useEngine = defineStore('engine', () => {
     upgrade: (id: string, how: 'self' | 'shop'): Done => commitDone(() => mechFx.upgradeDraft(game.k, game.state, { id, service: how === 'self' ? 'rack' : mechFx.upgradeQuote(game.k, game.state, id)?.shop.service })),
     patchBlock: (id: string): string | null => ask(() => mechFx.patchBlock(game.k, game.state, { id }), '現在不能緊急處理。'),
     patch: (id: string): Done => commitDone(() => mechFx.patchDraft(game.k, game.state, { id })),
-    /** 換裝：背包裡放得進這一格的東西（武器格列機甲武器，板槽與輔助槽列零件；放不進去的灰掉並寫引擎的原因） */
-    refitChoices: (id: string, slot: MechSlot, index: number): RefitChoice[] => ask(() => {
-      const out: RefitChoice[] = []
-      for (const st of game.state.inventory) {
-        if (out.some((c) => c.item === st.id)) continue
-        const qty = game.state.inventory.filter((s) => s.id === st.id).reduce((n, s) => n + s.qty, 0)
-        let name: string | null = null
-        let grade: number | null = null
-        if (slot === 'weapons') {
-          if (!game.k.content.hasKind('mech_weapon') || !game.k.content.has('mech_weapon', st.id)) continue
-          const w = game.k.content.get<{ id: string; name?: string; grade?: number }>('mech_weapon', st.id)
-          name = w?.name ?? st.id; grade = typeof w?.grade === 'number' ? w.grade : null
-        } else {
-          const part = mechPartInfo(game.k, st.id)
-          if (!part) continue
-          if (slot === 'plates' ? part.type !== 'plate' : !(MECH_AUX_TYPES as readonly string[]).includes(part.type)) continue
-          name = part.name; grade = part.grade
-        }
-        out.push({ item: st.id, name, qty, grade, block: mechFx.refitBlock(game.k, game.state, { id, slot, index, item: st.id }) })
-      }
-      return out
-    }, []),
+    /** 換裝：背包裡放得進這一格的東西（引擎的 refitOptions：武器格列機甲武器、板槽與輔助槽列零件；放不進去的帶引擎的原因） */
+    refitChoices: (id: string, slot: MechSlot, index: number): RefitChoice[] => ask(() => mechFx.refitOptions(game.k, game.state, id, slot, index).map((o) => ({ item: o.part, name: o.name, qty: o.qty, grade: o.grade, block: o.block })), []),
     refitBlock: (id: string, slot: MechSlot, index: number, item: string | null): string | null => ask(() => mechFx.refitBlock(game.k, game.state, { id, slot, index, item }), '現在不能換裝。'),
     /** 換了之後的整備視圖（引擎的 garageView 套在一份複本上）：耐久、命中、持續、回灌都是引擎算的；做不成是 null */
-    refitPreview: (id: string, slot: MechSlot, index: number, item: string | null): mechFx.GarageView | null => ask(() => {
-      const sim = simulate(() => mechFx.refitDraft(game.k, game.state, { id, slot, index, item }))
-      return sim ? mechFx.garageView(game.k, sim, id) : null
-    }, null),
+    refitPreview: (id: string, slot: MechSlot, index: number, item: string | null): mechFx.GarageView | null => ask(() => mechFx.refitPreview(game.k, game.state, { id, slot, index, item }), null),
     refit: (id: string, slot: MechSlot, index: number, item: string | null): Done => commitDone(() => mechFx.refitDraft(game.k, game.state, { id, slot, index, item })),
     /** 換骨架的候選：內容裡每一副骨架（目前這副除外）各一列，帶價、DC、成功率與現在不行的原因 */
-    reframeChoices: (id: string): mechFx.ReframeQuote[] => ask(() => {
-      const cur = mechFx.mechOf(game.state, id)?.frame
-      return game.k.content.hasKind('mech_frame') ? game.k.content.list<{ id: string }>('mech_frame').filter((f) => f.id !== cur).map((f) => mechFx.reframeQuote(game.k, game.state, { id, frame: f.id })).filter((q): q is mechFx.ReframeQuote => q !== null) : []
-    }, []),
+    reframeChoices: (id: string): mechFx.ReframeQuote[] => ask(() => mechFx.reframeOptions(game.k, game.state, id), []),
     reframe: (id: string, frame: string): Done => commitDone(() => mechFx.reframeDraft(game.k, game.state, { id, frame })),
     /** 放哪：放進車庫、帶出來、在整備坑領走、放上車、從車上卸下 */
     moveBlock: (id: string, to: 'garage' | 'carried'): string | null => ask(() => mechFx.garageBlock(game.k, game.state, { id, to }), '現在搬不了。'),
@@ -2486,7 +2446,7 @@ export const useEngine = defineStore('engine', () => {
     /** 機甲武器、零件的名字（內容的 name） */
     itemName: (id: string): string => ask(() => {
       const w = game.k.content.hasKind('mech_weapon') ? game.k.content.get<{ id: string; name?: string }>('mech_weapon', id) : undefined
-      return w?.name ?? mechPartInfo(game.k, id)?.name ?? id
+      return w?.name ?? mechFx.partInfo(game.k, id)?.name ?? id
     }, id),
     /** 骨架的牌子（勢力的名字；沒有牌子是 null） */
     brandOf: (frameId: string): string | null => ask(() => {
@@ -2758,7 +2718,7 @@ export const useEngine = defineStore('engine', () => {
       const show = channelFx.showOf(game.k, showId)
       return show ? channelFx.fitReason(show, tier !== 'all', m, game.state) : null
     }, null),
-    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false }),
+    preview: (o: channelFx.EpisodeInput): channelFx.EpisodePreview => ask(() => channelFx.episodePreview(game.k, game.state, o), { ok: false, block: '現在查不到預覽。', blocks: [], show: null, tier: o.tier ?? 'all', host: null, where: { home: false, stage: null }, cost: null, paid: null, minutes: 0, materials: [], brought: [], roll: null, gear: { total: 0, raw: 0, capped: false, parts: [] }, chance: null, results: null, options: [], risk: null, lines: [], scoop: false, events: [] }),
     /** 開拍：送出；成功之後那一份報告在 lastEpisode */
     air: (o: channelFx.EpisodeInput): Promise<ActOutcome> => commitDrafts(() => channelFx.airEpisode(game.k, game.state, o), '開一集'),
     /** 最近一份開一集的報告（結果的卡片用：擲了多少、評價、每一項變化）；沒有是 null */
@@ -2775,12 +2735,8 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 能上鏡的人（引擎的隊伍） */
     hosts: (): Array<{ id: string; name: string; me: boolean }> => ask(() => game.state.party.flatMap((id) => (game.state.actors[id] ? [{ id, name: game.state.actors[id]!.name, me: id === game.state.pc }] : [])), []),
-    /** 編制可以請的人：隊伍裡的夥伴、名冊上的人與認識的人（要在狀態裡有這個角色）；坐不坐得上由 hireBlock 說 */
-    candidates: (): Array<{ id: string; name: string; roster: boolean }> => ask(() => {
-      const roster = new Set(Object.keys(readRoster(game.state).members))
-      const ids = [...new Set([...game.state.party, ...roster, ...Object.keys(readNpcs(game.state).rel)])]
-      return ids.filter((id) => id !== game.state.pc && game.state.actors[id]).map((id) => ({ id, name: game.state.actors[id]!.name, roster: roster.has(id) }))
-    }, []),
+    /** 這個位子的候選人（引擎的 staffCandidates：隊伍夥伴與名冊上的人，每人帶坐得上與坐不上的原因）；認識的人不在裡面（頻道不讀別人的狀態），要請就直接問 hireBlock */
+    candidates: (role: channelFx.ChannelRole): channelFx.StaffCandidate[] => ask(() => channelFx.staffCandidates(game.k, game.state, role), []),
     /** 這個位子可以請誰：名冊上的人一個一個列（週薪預覽、忠誠、坐得了與坐不了的原因；引擎的 hireOptions） */
     hireOptions: (role: channelFx.ChannelRole): channelFx.HireOption[] => ask(() => channelFx.hireOptions(game.k, game.state, role), []),
     /** 每一家金主的業配現在掛不掛得了與原因（引擎的 sponsorOptions） */
@@ -2874,11 +2830,10 @@ export const useEngine = defineStore('engine', () => {
     try {
       const sk = opinionFx.skeleton(game.k, game.state, { ...setup, bring: undefined, desk: undefined }, origin)
       const w = sk.war
-      const foe = game.k.content.hasKind('pr_opponent') ? game.k.content.get<{ id: string; desc?: string }>('pr_opponent', w.foe.id) : undefined
       return {
         block: null,
         topic: { id: w.topic.id, name: w.topic.name, kind: w.topic.kind, kind_name: sk.kindEntry.name ?? w.topic.kind, side: w.topic.side, scores: { ...w.topic.scores }, preset: sk.needPreset, involves: structuredClone(w.topic.involves), target_cell: w.topic.target_cell ?? null },
-        foe: { id: w.foe.id, name: w.foe.name, strength: w.foe.strength, faction: w.foe.faction ?? null, desc: foe?.desc ?? (w.foe.id === 'pr_generic' ? '沒有專屬公關的勢力，找一間通用的公關公司上場。' : null), signature: w.foe.signature?.text ?? null },
+        foe: { id: w.foe.id, name: w.foe.name, strength: w.foe.strength, faction: w.foe.faction ?? null, desc: sk.foeDesc, signature: w.foe.signature?.text ?? null },
         rounds: w.rounds, grade: w.grade,
       }
     } catch (e) {
@@ -3037,11 +2992,10 @@ export const useEngine = defineStore('engine', () => {
     },
     /** 日誌：依線分組（引擎的 questLog） */
     log: (): questFx.QuestLogGroup[] => { void state.value; return questFx.questLog(game.k, game.state) },
-    /** 失效的進度（讀檔時內容裡已經沒有的線或任務點；引擎沒有給視圖，讀存檔的 orphans）：一筆一句 */
-    orphans: (): Array<{ quest: string; node: string | null; from: string }> => { void state.value; return readQuestStore(game.state).orphans.map((o) => ({ quest: o.quest, node: o.node ?? null, from: o.from })) },
-    /** 這一條有沒有沒看過的進度（引擎的 new，加上畫面端記的「看過」：進度有變才再亮） */
-    isNew: (q: questFx.QuestLogEntry, signature: string): boolean => q.new && questSeen.value[q.id] !== signature,
-    markSeen: (q: questFx.QuestLogEntry, signature: string): void => { if (questSeen.value[q.id] !== signature) questSeen.value = { ...questSeen.value, [q.id]: signature } },
+    /** 失效的進度（讀檔時內容裡已經沒有的線或任務點）：引擎的 questOrphans，一筆一句 */
+    orphans: (): Array<{ quest: string; node: string | null; from: string }> => { void state.value; return questFx.questOrphans(game.state) },
+    /** 日誌「看過」：引擎的動作 quest.seen（這條線沒有沒看過的條目時是 refused，不吵）；存進存檔 */
+    see: (id: string): Promise<ActOutcome> => commitDrafts(() => questFx.seeQuest(game.k, game.state, id), '翻日誌'),
     /** 站在牆報板上：任務線的貼文（引擎的 boardPosts）；不在牆報板前是空的 */
     posts: (): questFx.BoardPost[] => { void state.value; return questFx.onBoard(game.k, game.state) ? questFx.boardPosts(game.k, game.state, questFx.placeOfState(game.state)) : [] },
     onBoard: (): boolean => { void state.value; return questFx.onBoard(game.k, game.state) },
@@ -3106,5 +3060,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, newGameSeq, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
+  return { pickDesc, state, feed, ai, demoMode, newGameSeq, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, save, checkSave, load, undo, commit, ledger }
 })

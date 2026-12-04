@@ -4,7 +4,7 @@ import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
-import { chanceText, choiceLabel, legTitle } from '../../lib/outsideView'
+import { chanceText, choiceLabel, legTitle, rollChance } from '../../lib/outsideView'
 import type { ReefAttr } from '@engine/src/features/wreck'
 
 /**
@@ -36,13 +36,13 @@ async function choose(choice: 'pay' | 'give_item' | 'fight', item?: string) {
       <span class="tag" data-leg-dc>每一段 DC {{ p.dc }}</span>
       <span class="tag">{{ p.grade }} 級</span>
       <span v-if="p.back && p.big > 0" class="tag warn" data-leg-big>身上有 {{ p.big }} 件大件</span>
-      <Hint title="暗礁的通路">每一段擲一次：介面、潛行或意志，挑隊伍裡的一個人擲，另一個人可以協助（成功率另加）。沒過去的話水道裡會出事，處理完照樣過去。</Hint>
+      <Hint title="暗礁的通路">每一段擲一次：介面、潛行或意志，挑隊伍裡的一個人擲，另一個人可以協助（選了協助的人，成功率會變成有人協助時的值）。沒過去的話水道裡會出事，處理完照樣過去。</Hint>
     </div>
     <p v-if="p.back && p.big > 0" class="note" data-back-note>回程帶著大件的東西，水道要多費一點力氣。</p>
 
     <template v-if="!p.event">
       <div class="assist">
-        <label for="reef-assist">協助的人（成功率另加 +{{ p.assist }}）</label>
+        <label for="reef-assist">協助的人（每一次的加值 +{{ p.assist }}）</label>
         <select id="reef-assist" v-model="assist" data-assist>
           <option value="">沒有人協助</option>
           <option v-for="r in p.rollers" :key="r.id" :value="r.id">{{ r.name }}</option>
@@ -51,7 +51,7 @@ async function choose(choice: 'pay' | 'give_item' | 'fight', item?: string) {
       <div v-for="r in p.rollers" :key="r.id" class="roller" :data-roller="r.id">
         <b>{{ r.name }}</b>
         <ReasonButton v-for="o in r.options" :key="o.attr" sm :reason="p.block" :data-roll="`${r.id}:${o.attr}`" @go="roll(r.id, o.attr)">
-          擲{{ o.label }}<small class="ch">{{ chanceText(o.chance) }}</small>
+          擲{{ o.label }}<small class="ch">{{ chanceText(rollChance(o, r, assist)) }}</small>
         </ReasonButton>
       </div>
       <p v-if="p.block" class="blocking" data-leg-block>{{ p.block }}</p>
