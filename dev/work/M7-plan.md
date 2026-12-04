@@ -669,3 +669,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 第 4 步 7 M7-gaps-ui 派出（cpp-ui）。
 - 第 3 步 M7-core-pack 回報（2026-12-04）：世界包格式、逐筆剔除與連鎖、`ContentProblem`、載入報告、存檔記包、testkit `makePack`。34/34 綠，tests/core 1444 綠；不變式 1382～1391（下一個 1392）。pending `tests/pending/M7-data-packs.test.ts` 6 紅照預期（第 10 張）。和工單不同：迴圈放新檔 `shell/packs.ts`；`loadReport.warnings` 是物件陣列；`Game.k`／`Game.tasks` 改 getter；動了 `core/state/kernel.ts`、`core/rules/kernel.ts`（選填 probe）。設計書要改：DATA 15.1～15.5、14.12、UI 15.3（交文件代理）。ready 訊息沒照 `<kind>/<id>：` 的：roster、maze、colony、cyberware 警告（列 M7 審查）。
 - 第 4 步 9 M7-core-schema 派出（cpp-architect；不變式 1392～1401）。
+- 第 4 步 7 M7-gaps-ui 回報（2026-12-04）：標記、自動格、任務標記一次問、部位說明、逐件價、永晝園結算頁（EvergleamSettle，掛 DialogHost）、車店與我的車（GarageDialog 重寫、CityDialog「自己開車」、BagDialog「我的車」，刪 data/vehicles.ts）、難度讀引擎常數。35 條＋相關 405 條綠；截圖在 scratchpad veh-*、evergleam-settle-*。給架構師：`vehiclesView` 補 `mod_slots`（ui 現在自讀 vehicle_rule）。建議的不變式（待編號）：ui 不得有 NET_LEGEND／sites.loot／sites.rest；Math.random 限 4 檔；ui 難度表等於引擎常數。
+- 潤色：第一版試做太過，使用者否決；STYLE 改版（第 3 節「改得越少越好」、第 4 節「角色不裝模作樣」），退回第一版、照新版小改 11 處。
