@@ -20,6 +20,12 @@ export interface BattleCover {
   max?: [number, number]
   /** 打不破的遮蔽（煙霧、人群）：算至少半掩體，在的時候這一格的遮蔽不受傷害。until 是第幾回合結束時散掉（沒寫就是整場） */
   soft?: { kind: string; until?: number }
+  /**
+   * 誰立的這一格遮蔽（功能自己的記號，例：summons 叫來的車寫 `vehicle:<單位 id>`；M7-gaps-core）。核心只存：補位時跟著格子一起移動；
+   * 這一格被打成或拆成暴露時清掉（hurtCover、lowerCover），所以 level > 0 的格子才會有 tag。run.raiseCover 的第五個參數寫上；沒帶時保留原本的。
+   * 選填：舊的快照沒有這一欄照讀
+   */
+  tag?: string
 }
 
 /** 五種傷害類型（COMBAT_SYSTEM 第 5 節；DATA 第 1 節的 id）。每一種怎麼算是資料（內容種類 damage_type）。 */
@@ -167,11 +173,24 @@ export interface BattleHull {
   /** 掛上它的功能 id（mech、netcombat）：功能的處理函式先看這個，不處理別人的機體 */
   owner?: string
   /**
+   * 部位（瞄準時可以選的那幾個）的名稱與說明，給選目標的提示用（M7-gaps-core）。掛上機體的功能寫（mech 在啟動時寫），核心只存；
+   * 戰鬥的功能（combat 的瞄準）讀它來填 hint.desc，不必 import 別的功能。run.mountHull 照原樣存下來、dropHull 跟著機體一起拿掉。
+   * 選填：舊的快照沒有這一欄照讀；格式由 hullInitProblems／hullStateProblems 查（每一筆 id、name 非空字串，desc 字串，id 不重複）
+   */
+  parts?: BattleHullPart[]
+  /**
    * **核心專用**：掛上之前單位自己的武器與手上那一把（run.mountHull 記下、run.dropHull 換回）。功能不要讀寫。
    * 直接寫在單位上（沒有經過 mountHull）的機體沒有這一筆，拿下時武器不動
    */
   saved?: { weapons: BattleWeapon[]; wield: number }
   ext?: Record<string, unknown>
+}
+
+/** 機體的一個部位（BattleHull.parts）：id 和瞄準選項的值一樣（combat 的 HULL_PART_IDS），name 是畫面上的名字，desc 是一句說明。 */
+export interface BattleHullPart {
+  id: string
+  name: string
+  desc: string
 }
 
 /** 機體沒寫 tags 時當作的標籤（電磁對 machine 加倍；B009）。 */

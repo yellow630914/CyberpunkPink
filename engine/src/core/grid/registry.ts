@@ -83,6 +83,11 @@ export interface GridUse {
   name: string
   /** 做不到的原因；能做是 null */
   block: string | null
+  /**
+   * 站上這一格就自動做，不必按（例：要地的搜刮與休息點）。介面看到 auto 就在玩家走上這一格時代按一次；block 不是 null 時不代按。
+   * 核心不解讀這個欄位，只存、只傳（listUses 原樣傳出；人身上的 uses 也照傳；M7-gaps-core）。
+   */
+  auto?: boolean
 }
 export type UseProvider = (ctx: GridCtx, marker: MarkerDef) => GridUse[]
 

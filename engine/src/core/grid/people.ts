@@ -103,7 +103,7 @@ function readAnswer(raw: unknown): Presence[] {
     const at = p.at
     if (!Array.isArray(at) || at.length !== 2 || !Number.isInteger(at[0]) || !Number.isInteger(at[1])) continue
     const uses = Array.isArray(p.uses)
-      ? p.uses.filter(isRecord).map((u): GridUse => ({ id: String(u.id), name: String(u.name), block: typeof u.block === 'string' && u.block ? u.block : null }))
+      ? p.uses.filter(isRecord).map((u): GridUse => ({ id: String(u.id), name: String(u.name), block: typeof u.block === 'string' && u.block ? u.block : null, ...(u.auto === true ? { auto: true } : {}) }))
       : undefined
     out.push({
       id: p.id, name: typeof p.name === 'string' && p.name ? p.name : p.id, at: [at[0] as number, at[1] as number],

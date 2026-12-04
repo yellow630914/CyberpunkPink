@@ -1384,6 +1384,8 @@ export class BattleRun implements BattleView {
       else c.hp = 0
       this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}被打成${this.mode.coverNames[c.level]}。`, 'cover.break', { side, slot, level: c.level, ...(by ? { by: by.id } : {}) }, by)
       if (c.level === 0) {
+        // 打爛了：立這一格的記號跟著拿掉（之後在同一格另外立起來的遮蔽不算原本那一個；BattleCover.tag）
+        delete c.tag
         const u = unitAt(this.battle, side, slot)
         if (u) this.exposed(u)
       }
@@ -1391,13 +1393,18 @@ export class BattleRun implements BattleView {
     this.compact(side)
   }
 
-  /** 把一格的遮蔽升幾級（最高到掩體），耐久補滿。 */
-  raiseCover(side: BattleSide, slot: number, levels = 1, max?: [number, number]): void {
+  /**
+   * 把一格的遮蔽升幾級（最高到掩體），耐久補滿。tag（M7-gaps-core；BattleCover.tag）：帶了就寫上這是誰立的；沒帶時保留原本的
+   * （工兵補一格車的掩體，車還是那台車）。升完還是暴露（levels 是 0 或負的）時不寫、並拿掉原本的：暴露的格子沒有記號。
+   */
+  raiseCover(side: BattleSide, slot: number, levels = 1, max?: [number, number], tag?: string): void {
     const c = this.battle.cover[side][slot - 1]
     if (!c) return
     c.level = clamp(c.level + levels, 0, 2) as 0 | 1 | 2
     if (max) c.max = max
     c.hp = c.level > 0 ? this.coverMax(c, c.level as 1 | 2) : 0
+    if (c.level === 0) delete c.tag
+    else if (typeof tag === 'string' && tag) c.tag = tag
     this.say(`${SIDE_NAME[side]}第 ${slot} 格現在是${this.mode.coverNames[c.level]}。`, 'cover.raise', { side, slot, level: c.level })
   }
 
@@ -1409,6 +1416,7 @@ export class BattleRun implements BattleView {
     c.hp = c.level > 0 ? this.coverMax(c, c.level as 1 | 2) : 0
     this.say(`${SIDE_NAME[side]}第 ${slot} 格的${this.mode.coverWord}被拆成${this.mode.coverNames[c.level]}。`, 'cover.break', { side, slot, level: c.level, ...(by ? { by: by.id } : {}) }, by)
     if (c.level === 0) {
+      delete c.tag
       const u = unitAt(this.battle, side, slot)
       if (u) this.exposed(u)
     }
