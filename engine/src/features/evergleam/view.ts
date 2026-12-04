@@ -2,7 +2,7 @@
 
 import type { GameState, Kernel } from '../../core'
 import type { EvRules, Zone, ZoneGive, ZoneTake } from './model'
-import { ORIGIN, TENDENCY_EFFECT, TOLL_BLOCK, YARD, evRules, itemName, nameOf, partyIds, readEvergleam, zoneAtLayer, zoneName, zoneOf } from './model'
+import { ORIGIN, TAG_KIND, TENDENCY_EFFECT, TOLL_BLOCK, YARD, evRules, itemName, nameOf, partyIds, readEvergleam, zoneAtLayer, zoneName, zoneOf } from './model'
 import type { EvLast } from './model'
 import { layerIndexOf, netOf } from './net'
 
@@ -61,6 +61,12 @@ export interface EvergleamView {
   bells: number[]
   /** 層主那一位的傾向標籤 */
   boss_tag: string | null
+  /** 層主傾向的名字（從傾向標籤的內容表查，給畫面照抄；查不到用通用句，不給 id）；沒有層主的標籤是 null（M6 收尾修正批・丁 19） */
+  boss_name: string | null
+  /** 這一趟總共有幾層（從這一趟的圖數；還沒有圖時照規則表的層數）；不在園裡是 null */
+  layers: number | null
+  /** 現在這一層是不是原點（最深的一層，接待員在等）；不在園裡是 false */
+  origin: boolean
   /** 每個人的沉溺 */
   sinks: Array<{ id: string; name: string; sink: number }>
   last: EvLast | null
@@ -76,12 +82,18 @@ export function layerNow(state: GameState, run: { map?: string; layer: number })
   return run.layer
 }
 
+/** 層主傾向的名字：標籤的 name；查不到（沒有這個內容種類、沒有這個標籤、沒有名字）用通用句，不給 id。 */
+function bossName(k: Pick<Kernel, 'content'>, tag: string): string {
+  const name = k.content.hasKind(TAG_KIND) ? k.content.get<{ id: string; name?: unknown }>(TAG_KIND, tag)?.name : undefined
+  return typeof name === 'string' && name ? name : '這一層層主的傾向'
+}
+
 export function evergleamView(k: Kernel, state: GameState): EvergleamView {
   const s = readEvergleam(state)
   const run = s.run
   const rules = evRules(k)
   const sinks = partyIds(state).map((id) => ({ id, name: nameOf(state, id), sink: state.actors[id]!.sink }))
-  if (!run) return { active: false, layer: null, layerName: null, zone: null, zones: [], line: null, toll: [], tollBlock: null, stayLine: null, bell: false, bells: [], boss_tag: null, sinks, last: s.last ?? null }
+  if (!run) return { active: false, layer: null, layerName: null, zone: null, zones: [], line: null, toll: [], tollBlock: null, stayLine: null, bell: false, bells: [], boss_tag: null, boss_name: null, layers: null, origin: false, sinks, last: s.last ?? null }
   const layer = layerNow(state, run)
   const zone = zoneAtLayer(run, layer)
   const base = rules.layers[layer - 1]?.name ?? `第 ${layer} 層`
@@ -91,6 +103,7 @@ export function evergleamView(k: Kernel, state: GameState): EvergleamView {
     toll: (run.toll ?? []).map((t) => ({ item: t.item, name: itemName(k, t.item) })),
     tollBlock: run.toll?.length ? TOLL_BLOCK : null,
     stayLine: stayLine(k, rules, zone),
-    bell: run.bells.includes(layer), bells: [...run.bells], boss_tag: run.boss_tag ?? null, sinks, last: null,
+    bell: run.bells.includes(layer), bells: [...run.bells], boss_tag: run.boss_tag ?? null, boss_name: run.boss_tag ? bossName(k, run.boss_tag) : null,
+    layers: run.map ? netOf(state, run.map)?.sheets.length ?? rules.layers.length : rules.layers.length, origin: layer === ORIGIN, sinks, last: null,
   }
 }

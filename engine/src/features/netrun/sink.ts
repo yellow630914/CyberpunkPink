@@ -64,12 +64,15 @@ export interface LockResult {
 /**
  * 進了一層（開始或往下一層）：沉溺到 lock.at 以上的人各過一次 lock.basic 的檢定（dc: 'grade' 照等級），失敗的人這一層不能主動拔線。
  * 「沉溺」用現在的值加上這一份報告剛給的 gained（還沒套用的增量）；沒有 lock 的區回傳空的。
+ * 等級照這一層自己的（layerGrade；永晝園每層等級不同，使用者 2026-12-04 裁決）。
  */
-export function lockChecks(k: Kernel, state: GameState, run: Pick<NetRun, 'id' | 'grade'>, region: NetRegion, rule: SinkRule, sheetId: string, ids: readonly ActorId[], gained: number): LockResult {
+export function lockChecks(k: Kernel, state: GameState, run: Pick<NetRun, 'id' | 'grade'>, region: NetRegion, rule: SinkRule, sheetId: string, ids: readonly ActorId[], gained: number, layerGrade?: number): LockResult {
   const out: LockResult = { changes: [], beats: [], lines: [], locked: [] }
   const lock = rule.lock
   if (!lock) return out
-  const dc = lock.dc === 'grade' ? (region.dc[run.grade - 1] ?? region.dc[0] ?? 10) : lock.dc
+  // dc: 'grade' 照「現在這一層」的等級（layerGrade：setup.layer_grades 的這一層；沒寫用這一趟的等級）
+  const grade = layerGrade ?? run.grade
+  const dc = lock.dc === 'grade' ? (region.dc[grade - 1] ?? region.dc[0] ?? 10) : lock.dc
   for (const id of ids) {
     const a = state.actors[id]
     if (!a || a.sink + gained < lock.at) continue
@@ -113,7 +116,7 @@ export function entering(k: Kernel, state: GameState, run: NetRun, region: NetRe
   if (g.line) out.lines.push(g.line)
   gained += g.amount
   const sheetId = run.layers[index]!
-  const lock = lockChecks(k, state, run, region, rule, sheetId, ids, gained)
+  const lock = lockChecks(k, state, run, region, rule, sheetId, ids, gained, setupOf(run).layerGrades?.[index])
   out.changes.push(...lock.changes)
   out.beats.push(...lock.beats)
   out.lines.push(...lock.lines)

@@ -13,7 +13,13 @@ import { ACT_DEEP, TRACE, chartValid, nameOf, nowOf, partyIds, readWreck, reefRu
 export interface RollerView {
   id: ActorId
   name: string
-  options: Array<{ attr: ReefAttr; label: string; mod: number; chance: number }>
+  /** 隊上可以協助他的人（隊伍裡的另一個人）；單人隊是空的 */
+  assisters: ActorId[]
+  /**
+   * 三種擲法各自的加值與成功率：chance 是 0～1 的小數（不是百分比；不含協助）；
+   * chance_with 是有人協助時的成功率（0～1 的小數；協助的加值 assist 是固定的，不分誰協助，和實際擲骰同一套算法：legDraft 的 situation）；沒有人能協助是 null。
+   */
+  options: Array<{ attr: ReefAttr; label: string; mod: number; chance: number; chance_with: number | null }>
 }
 
 export interface ChoiceView {
@@ -45,7 +51,7 @@ export interface ReefView {
     legs: number
     dc: number
     grade: number
-    /** 身上帶著幾件大件（回程 DC +） */
+    /** 身上帶著幾件大件（只給畫面列清單，不影響 DC：大件不限制） */
     big: number
     /** 每個人能擲的三種擲法與成功率（不含協助）；協助的加值是 assist */
     rollers: RollerView[]
@@ -73,13 +79,17 @@ export function reefView(k: Kernel, state: GameState): ReefView {
   const ev = p.event ? rules.events[p.event.row - 1] : undefined
   view.passage = {
     back: p.back, leg: p.leg, legs: p.legs, dc, grade: p.grade, big: carriedBig(state, w).length,
-    rollers: partyIds(state).map((id) => ({
-      id, name: nameOf(state, id),
-      options: REEF_ATTRS.map((attr) => {
-        const mod = modOf(k, state, id, attr)
-        return { attr, label: ATTR_NAME[attr], mod, chance: chanceOf(mod, dc) }
-      }),
-    })),
+    rollers: partyIds(state).map((id) => {
+      const assisters = partyIds(state).filter((x) => x !== id)
+      const assist = [{ label: '協助', value: rules.assist, source: 'situation' as const }]
+      return {
+        id, name: nameOf(state, id), assisters,
+        options: REEF_ATTRS.map((attr) => {
+          const mod = modOf(k, state, id, attr)
+          return { attr, label: ATTR_NAME[attr], mod, chance: chanceOf(mod, dc), chance_with: assisters.length ? chanceOf(modOf(k, state, id, attr, assist), dc) : null }
+        }),
+      }
+    }),
     assist: rules.assist, block: legBlock(k, state),
     event: p.event && ev ? {
       row: p.event.row, name: ev.name, text: ev.text ?? '', haul: w.haul.filter((id) => state.inventory.some((s) => s.id === id && s.qty > 0)),

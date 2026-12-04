@@ -41,8 +41,8 @@ export function installWalk(k: Kernel, owner: string): void {
     if (run.kind === ACT_NET && !w.run.entered.includes(ctx.at.sheet)) {
       w.run.entered.push(ctx.at.sheet)
       w.runDirty = true
-      // 固定子網的那幾張多帶 net（net_map 的 id）與 floor（圖的 id）；前面接的路線照原本的寫法
-      const fixedHere = run.fixed !== undefined && !isRouteSheet(ctx.at.sheet) ? { net: run.fixed, floor: ctx.at.sheet } : {}
+      // 固定子網的那幾張多帶 fixed: true、net（net_map 的 id）與 floor（圖的 id）；前面接的路線照原本的寫法
+      const fixedHere = run.fixed !== undefined && !isRouteSheet(ctx.at.sheet) ? { fixed: true, net: run.fixed, floor: ctx.at.sheet } : {}
       // where 沒寫企業時補這一趟的企業（withFaction；事件的 $faction 換成它）
       triggers.push({ point: 'enter_floor', where: withFaction(run, { ...(typeof run.setup.where === 'object' && run.setup.where ? (clone(run.setup.where) as Record<string, unknown>) : { face: 'net', region: run.region }), ...fixedHere, layer: layerName({ ...run, layer: run.layers.indexOf(ctx.at.sheet) }) }) })
     }

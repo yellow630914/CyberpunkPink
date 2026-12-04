@@ -351,6 +351,11 @@ export interface NetRun {
   fixed?: string
   /** 這一趟的地圖實例（追蹤度的鍵） */
   map: string
+  /**
+   * 事件從街上開進固定子網（move { net }）時，出發的那一格（B074；dev/adr/0022 F7）：走完（收掉這一趟）回到這一格。
+   * 沒有（自己潛進去、委託的內海段、本來就在網內）是沒有這個欄位。
+   */
+  from?: { map: string; sheet: string; x: number; y: number }
   /** 每一層的圖的 id，由淺到深 */
   layers: string[]
   /** 現在在第幾層（從 0 起算） */

@@ -327,7 +327,10 @@ describe('一趟：從牆進來、一個海域兩層、首領、三選一', () =
     expect(deepView(g.k, g.state).layer).toMatchObject({ index: 2, total: 2, name: '海域的中心' })
     startFight(g)
     expect(Object.values(g.state.battle!.units).some((u) => u.side === 'foe' && ['en_whale', 'en_vortex'].includes(u.enemy ?? ''))).toBe(true)
-    expect(Object.values(g.state.battle!.units).filter((u) => u.side === 'foe').every((u) => ['en_whale', 'en_vortex'].includes(u.enemy ?? ''))).toBe(true)
+    // 只有首領位換成首領：恰好一隻，其餘是海域的生物（M6 收尾修正批・丁 1；CYBERSPACE 8.6）
+    const foes2 = Object.values(g.state.battle!.units).filter((u) => u.side === 'foe')
+    expect(foes2.filter((u) => ['en_whale', 'en_vortex'].includes(u.enemy ?? ''))).toHaveLength(1)
+    expect(foes2.filter((u) => !['en_whale', 'en_vortex'].includes(u.enemy ?? '')).every((u) => /^en_c\d$/.test(u.enemy ?? ''))).toBe(true)
     playOut(g)
     await g.finishBattle()
     expect(d(g).run!.pending).toBeUndefined()
@@ -631,14 +634,36 @@ describe('敵人的抽法（W65）', () => {
       guard: false, last: false, index: 0, ranks: ['minion'], ref: { from: 'enemy', rank: 'minion' },
     } as never
     expect(foeRefOf(g.k, base)).toEqual({ from: 'enemy', id: 'en_c2', grade: 4 })
-    const boss = foeRefOf(g.k, { ...(base as Rec), guard: true, last: true } as never)
+    const bossRef = { from: 'enemy', rank: 'boss' }
+    const boss = foeRefOf(g.k, { ...(base as Rec), guard: true, last: true, ref: bossRef } as never)
     expect(boss).toEqual({ from: 'enemy', id: 'en_whale', grade: 4 })
-    const vortex = foeRefOf(g.k, { ...(base as Rec), origin: { by: 'deep', ref: 'd1', ext: { deep: { run: 'd1', sea: 'sea_2', state: 'calm', depth: 3, boss: 'vortex' } } }, guard: true, last: true } as never)
+    const vortex = foeRefOf(g.k, { ...(base as Rec), origin: { by: 'deep', ref: 'd1', ext: { deep: { run: 'd1', sea: 'sea_2', state: 'calm', depth: 3, boss: 'vortex' } } }, guard: true, last: true, ref: bossRef } as never)
     expect(vortex).toEqual({ from: 'enemy', id: 'en_vortex', grade: 5 })
+    // 最後一層守閘門的那一場，不是首領位的（雜兵、精英）照海域的生物，不換成首領（M6 收尾修正批・丁 1）
+    for (const rank of ['minion', 'elite']) expect(foeRefOf(g.k, { ...(base as Rec), guard: true, last: true, ref: { from: 'enemy', rank } } as never)).toMatchObject({ id: 'en_c2' })
     // 守第一層閘門的不是首領
     expect(foeRefOf(g.k, { ...(base as Rec), guard: true, last: false } as never)).toMatchObject({ id: 'en_c2' })
     // 別的功能開的 netrun 不管
     expect(foeRefOf(g.k, { ...(base as Rec), origin: { by: 'wreck', ref: 'x' } } as never)).toBeUndefined()
+  })
+
+  it('第一層守閘門的是海域的生物（W64）：碎片份額 0.5、種子掃 20 個，守閘門的每個位置都是生物，不抽碎片；沒有生物的海域才退回碎片', () => {
+    const { game: g } = setup({ content: [FRAG_CONTENT, FRAG_RULE] })
+    const base = {
+      state: g.state, origin: { by: 'deep', ref: 'd1', ext: { deep: { run: 'd1', sea: 'sea_2', state: 'calm', depth: 1, boss: 'whale' } } }, layer: 1, sheet: 'l1', node: 'n1',
+      guard: true, last: false, ranks: ['elite', 'elite', 'minion'],
+    }
+    let frag = 0
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const [index, rank] of ['elite', 'elite', 'minion'].entries()) {
+        const got = foeRefOf(g.k, { ...base, setup: { seed }, index, ref: { from: 'enemy', rank } } as never) as { id: string }
+        expect(got.id).toBe('en_c2')
+      }
+      // 對照：不是守閘門的（一般遭遇）照碎片份額抽，抽得到碎片
+      const plain = foeRefOf(g.k, { ...base, guard: false, setup: { seed }, index: 0, ref: { from: 'enemy', rank: 'elite' } } as never) as { id: string }
+      if (/^fr_/.test(plain.id)) frag++
+    }
+    expect(frag).toBeGreaterThan(0)
   })
 
   it('等級照深度（1～2 是 IV、3 起 V）：deepGradeAt', () => {
@@ -731,7 +756,9 @@ describe('海況：八列各自生效', () => {
     startFight(g)
     const foes = Object.values(g.state.battle!.units).filter((u) => u.side === 'foe')
     expect(foes.length).toBeGreaterThan(0)
-    expect(foes.every((u) => u.enemy === 'en_whale')).toBe(true)
+    // 首領固定是鯨落：只有首領位是它，恰好一隻，其餘是海域的生物
+    expect(foes.filter((u) => u.enemy === 'en_whale')).toHaveLength(1)
+    expect(foes.filter((u) => u.enemy !== 'en_whale').every((u) => /^en_c\d$/.test(u.enemy ?? ''))).toBe(true)
   })
 
   it('潮間：第一層一定有浮點（站上去能上浮，東西全帶）；不是潮間的另一層一定沒有第一層的浮點', async () => {

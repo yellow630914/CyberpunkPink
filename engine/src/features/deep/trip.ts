@@ -301,9 +301,15 @@ export function onActivityEnd(k: Kernel, state: GameState, kind: string, origin:
     if (!link || link.run !== run.id) return undefined
     const rules = deepRules(k)
     const changes: Change[] = []
-    for (const id of partyIds(state)) changes.push(...sinkUpChanges(k, state, id, rules.down_sink))
+    // 因過載倒下的人，核心的戰後結算已經替他們加過 +2（run.downed）：不再加 down_sink（照永晝園的寫法；裁決 1）；其餘的人照 down_sink，不受 hit_cap 管（戰敗結算）
+    const added: Record<string, number> = {}
+    for (const id of partyIds(state)) {
+      const n = run.downed?.includes(id) ? 0 : rules.down_sink
+      added[id] = n
+      if (n > 0) changes.push(...sinkUpChanges(k, state, id, n))
+    }
     const habit = isRecord(origin.ext) && typeof origin.ext.habit === 'string' ? origin.ext.habit : seaById(k, run.sea)?.habit
-    const lines = [END_LINE.defeat, `沉溺 +${rules.down_sink}。`]
+    const lines = [END_LINE.defeat, ...(Object.values(added).some((n) => n > 0) ? [`沉溺 +${rules.down_sink}${run.downed?.length ? '（已經因過載倒下的人不重複加）' : ''}。`] : [])]
     if (habit && state.pc) {
       changes.push({ op: 'actor.condition', id: state.pc, condition: `habit:${habit}`, until: nowOf(state) + rules.habit_days * DAY_MINUTES })
       lines.push(`帶回了一段不是自己的習慣（${habit}），${rules.habit_days} 天。`)
@@ -321,10 +327,12 @@ export function afterReport(state: GameState, report: Report): ReportDraft[] | u
   if (report.rewind || report.action === ACTIONS.end) return undefined
   const ch = [...report.changes].reverse().find((c) => c.op === 'ext' && c.key === EXT)
   if (!ch || !isRecord(ch.value) || ch.value.run !== undefined) return undefined
-  const last: DeepLast | undefined = readDeep({ ext: { [EXT]: ch.value } }).last
-  if (!last) return undefined
+  const parsed = readDeep({ ext: { [EXT]: ch.value } })
+  const last: DeepLast | undefined = parsed.last
+  // 這一份 last 已經發過 deep.end：別的報告原樣帶著它寫 ext.deep（SKIN 店重設化身、換回）不再接一份假的
+  if (!last || last.reported) return undefined
   const lines = [`${END_LINE[last.how]}深度 ${last.depth}，走過 ${last.seas.length} 個海域。`]
-  return [draftOf(state, ACTIONS.end, last.how, lines.join(''), [], { lines })]
+  return [draftOf(state, ACTIONS.end, last.how, lines.join(''), [deepChange({ ...readDeep(state), last: { ...last, reported: true } })], { lines })]
 }
 
 // ---- 報告之前 ----
@@ -332,9 +340,9 @@ export function afterReport(state: GameState, report: Report): ReportDraft[] | u
 /**
  * 掛點 report.before：
  *   netrun.enter（這一趟開的）：記地圖與 netrun 的 id；netrun.descend：記第幾層。
- *   海況「漲潮」的 sink_plus：一趟進行中的事件（kind event）給的沉溺，每一筆多 +N（快感傷害的那一份在戰鬥裡，battle.ts）。
+ *   （海況「漲潮」的 sink_plus 不在這裡：事件給的沉溺每一筆多 +N 改由 netrun.event_sink 回答，netrun 先加再夾在 hit_cap；快感傷害的那一份在戰鬥裡，battle.ts。）
  */
-function ownBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
+function ownBefore(state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
   const d = deepAfter(state, draft.changes)
   const run = d.run
   if (!run) return undefined
@@ -348,18 +356,14 @@ function ownBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: 
   } else if (draft.action === 'netrun.descend' && mine && typeof nv!.layer === 'number') {
     out.push(deepChange({ ...d, run: { ...run, layer: nv!.layer + 1 } }))
   }
-  const plus = effectsOf(deepRules(k), run).sink_plus ?? 0
-  if (plus > 0 && draft.kind === 'event') {
-    let n = 0
-    for (const c of draft.changes) {
-      if (c.op === 'actor.track' && c.track === 'sink' && typeof c.delta === 'number' && c.delta > 0 && typeof c.id === 'string') {
-        out.push(...sinkUpChanges(k, state, c.id, plus))
-        n += 1
-      }
-    }
-    if (n > 0) lines.push(`漲潮：事件給的沉溺多 +${plus}。`)
-  }
   return out.length ? { changes: out, lines } : undefined
+}
+
+/** 掛點 netrun.event_sink：這一趟有海況「漲潮」（sink_plus）時，事件給的沉溺每一筆多 +N（netrun 把總和夾在 hit_cap）。 */
+export function eventSinkPlus(k: Kernel, state: GameState): { plus: number; label: string } | undefined {
+  const run = readDeep(state).run
+  const plus = run ? (effectsOf(deepRules(k), run).sink_plus ?? 0) : 0
+  return plus > 0 ? { plus, label: '漲潮' } : undefined
 }
 
 /**
@@ -368,7 +372,7 @@ function ownBefore(k: Kernel, state: GameState, draft: ReportDraft): { changes: 
  * 地形看的是接上 deep 自己的變更之後的草稿，它寫的那一筆 ext.deep 是最後一筆、帶著 deep 自己的改動。
  */
 export function beforeReport(k: Kernel, state: GameState, draft: ReportDraft): { changes: Change[]; lines: string[] } | undefined {
-  const own = ownBefore(k, state, draft)
+  const own = ownBefore(state, draft)
   const terrain = terrainBefore(k, state, own ? { ...draft, changes: [...draft.changes, ...own.changes] } : draft)
   if (!own && !terrain) return undefined
   return { changes: [...(own?.changes ?? []), ...(terrain?.changes ?? [])], lines: [...(own?.lines ?? []), ...(terrain?.lines ?? [])] }

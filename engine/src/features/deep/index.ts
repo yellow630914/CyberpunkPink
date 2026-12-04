@@ -11,7 +11,7 @@
 //   狀態  state.ext.deep：形狀見 model.ts
 //   放行  活動 deep 自己的清單見 trip.ts 的 DEEP_ALLOW；潛入（dive）進行中放行 commit:deep.、colony.start、commit:colony.（渡口的 deep.start 由 colony 放行）；網內的一趟（netrun）進行中放行 commit:deep.
 //   掛點  用 netrun 宣告的：netrun.foe_ref（遭遇的敵人：碎片或生物、首領）、netrun.finish_request（站上浮點上浮時收掉這一趟）；
-//         report.before（記地圖、第幾層；漲潮事件多給的沉溺）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
+//         report.before（記地圖、第幾層）、netrun.event_sink（漲潮：事件給的沉溺每一筆多 +sink_plus）、report.after（run 清掉之後發 deep.end）、activity.end（netrun 收掉、戰敗被接受、從群落回來）、
 //         k.battle.on('battle.start' | 'attack.after' | 'sink.before')、k.battle.modifier（ai_target_pct：溫和）、k.battle.onEnd（首領的沉積）、k.grid.usesOf（浮點）
 //   地形  terrain.ts：report.before（一層開始與結束、離開海域；和 deep 自己的合成一個處理函式，因為同一個掛點的回答彼此看不到）、battle.start／round.start／moved、修正 hit／decay、onEnd、檢定修正、grid.onEnter（鏡面）；入口 resetShapeDraft（deep.reset_shape）、changeBackDraft（deep.change_back）
 //   條件  不登記
@@ -27,7 +27,7 @@ import {
 } from './model'
 import { registerSediment } from './sediment'
 import { installTerrain } from './terrain'
-import { DEEP_ALLOW, afterReport, beforeReport, finishRequest, onActivityEnd, startTrip, usesOf } from './trip'
+import { DEEP_ALLOW, afterReport, beforeReport, eventSinkPlus, finishRequest, onActivityEnd, startTrip, usesOf } from './trip'
 import { SEDIMENT_EFFECT } from './model'
 
 export { deepView } from './view'
@@ -81,6 +81,8 @@ export const deepFeature: Feature = {
     const on = k.hooks.on.bind(k.hooks) as unknown as AnyHook
     on('netrun.foe_ref', OWNER, ((p: Parameters<typeof foeRefOf>[1]) => foeRefOf(k, p)) as never)
     on('netrun.finish_request', OWNER, (({ state, run }: { state: GameState; run: { map: string; origin: { by: string } } }) => finishRequest(state, run)) as never)
+    // 沉溺區裡事件給的沉溺，每一筆多給的量（海況漲潮；netrun 夾在 hit_cap；dev/adr/0022 F6）
+    on('netrun.event_sink', OWNER, (({ state }: { state: GameState }) => eventSinkPlus(k, state)) as never)
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => onActivityEnd(k, state, kind, origin, outcome))
     k.hooks.on('report.before', OWNER, ({ state, draft }) => beforeReport(k, state, draft))
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(state, report))
@@ -123,6 +125,11 @@ export const deepFeature: Feature = {
     // 鏡潮：倒影要查得到（沒有鏡潮的海域不查）
     if (enemies && seasOf(k).some((sea) => terrainKeys(sea).includes('mirror')) && !k.content.has(ENEMY_KIND, rules.terrain.mirror_foe)) {
       problems.push(`${at}：terrain.mirror_foe 的敵人 ${rules.terrain.mirror_foe} 不在內容裡（有海域的地形是鏡面）`)
+    }
+    // 夢雨：那件事開的時候每一場遭遇多一隻浮游的殘夢（dream_foe）：有夢雨這個海況，那個敵人要查得到（B 同類：bosses、creatures）
+    // （資料的規則表自己沒寫 dream_foe、用的是程式預設時不查：預設的指的是資料裡的敵人，假世界沒有它）
+    if (enemies && k.content.get<{ id: string; dream_foe?: unknown }>(RULE_KIND, 'default')?.dream_foe !== undefined && rules.states.some((st) => st.effects.dream_rain === true) && !k.content.has(ENEMY_KIND, rules.dream_foe)) {
+      problems.push(`${at}：dream_foe 的敵人 ${rules.dream_foe} 不在內容裡（有海況是夢雨）`)
     }
     if (!k.effects.has(SEDIMENT_EFFECT)) problems.push(`效果 ${SEDIMENT_EFFECT} 沒有登記`)
     if (problems.length) throw new ContentError(problems)

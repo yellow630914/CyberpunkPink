@@ -100,6 +100,36 @@ export function battleLaunch(k: Kernel, state: GameState, run: NetRun, net: NetE
   return { kind: 'battle', setup, origin: { by: OWNER, ref: run.id, ext } }
 }
 
+/**
+ * 掛點 director.fight 的回答（dev/adr/0022 F5）：事件的 fight 指示在網內開的戰鬥是網內戰（mode: 'net'），帶 origin.ext.net（和遭遇戰同一個形狀：
+ * 戰鬥打完的結算、戰敗的流程、深海與永晝園的戰鬥掛點都靠它認出「這一場是這一趟的」），node 是 `event:<事件 id>`（不是版面上的標記，所以打完沒有節點變地板）。
+ * 條件：這一趟進行中、人站在這一趟的網內地圖上、不在戰鬥裡。其餘（街上、別的地圖）不回答，事件照預設開現實戰。
+ */
+export function eventFightPart(k: Kernel, state: GameState, event: string): Partial<BattleSetup> | undefined {
+  const run = readRun(state)
+  const net = run ? netExt(state, run.map) : null
+  const at = state.maps.at
+  if (!run || !net || !at || at.map !== run.map || state.battle) return undefined
+  const region = runRegion(k, run)
+  const rules = netrunRules(k)
+  const given = isRecord(run.origin.ext) ? run.origin.ext : {}
+  const ext: Record<string, unknown> = {}
+  for (const key of GIVEN_KEYS) {
+    const v = given[key] ?? run.setup[key]
+    if (v !== undefined && v !== null) ext[key] = clone(v)
+  }
+  const noPursuit = region.pressure === 'trace' && region.pursuit === false
+  ext.net = {
+    run: run.id, map: run.map, sheet: at.sheet, node: `event:${event}`, region: run.region, dc: net.dc,
+    reinforce: noPursuit ? {} : reinforceOf(k, state, run), locate_rounds: rules.locate_rounds, ...(noPursuit ? { pursuit: false } : {}),
+    ...(setupOf(run).fx.trace_half ? { trace_half: true } : {}),
+  }
+  const field: Record<string, boolean | number> = {}
+  if (region.pressure === 'trace' && k.meters.has(TRACE)) field.trace = meterOf(k, state, TRACE, run.map)
+  if (region.safe) field.safe = true
+  return { mode: NET_MODE, grade: run.grade as never, cover: clone(region.cover), field, origin: { ext } }
+}
+
 /** 開戰（選了「開戰」）。 */
 export function fightDraft(k: Kernel, state: GameState, run: NetRun, net: NetExt, sheetId: string, marker: MarkerDef): ReportDraft {
   const node = foeNodeOf(net, sheetId, marker.id)

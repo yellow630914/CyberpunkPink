@@ -894,7 +894,7 @@ function loot(g: G): void {
   commit(g, [{ op: 'item', id: 'it_aug', qty: 1 }, { op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
 }
 
-describe('大件的東西（W60）', () => {
+describe('大件的東西（W60；M6 收尾修正批・丁：大件不限制，登出不再丟、回程的 DC 不再因大件 +2）', () => {
   it('大件的判定：物品的標籤 big、drop 列的 big、wreck_rule.ship.big 三種寫法都算', () => {
     const { game: g } = setup()
     expect(isBigItem(g.k, 'it_aug')).toBe(true)
@@ -904,27 +904,27 @@ describe('大件的東西（W60）', () => {
     expect(isBigItem(setup({ content: [listed] }).game.k, 'it_data')).toBe(true)
   })
 
-  it('直接登出（沒有選走回程）：大件丟掉、小件帶出去；ext.wreck 清空', () => {
+  it('直接登出（沒有選走回程）：大件與小件都帶出去（不再丟大件）；ext.wreck 清空', () => {
     const g = intoWreck()
     loot(g)
     expect(w(g).big).toEqual(['it_aug'])
     expect(carriedBig(g.state)).toEqual(['it_aug'])
     g.commit(logout(g.k, g.state))
     expect(readRun(g.state)).toBeNull()
-    expect(inv(g, 'it_aug')).toBe(0)
+    expect(inv(g, 'it_aug')).toBe(1)
     expect(inv(g, 'it_data')).toBe(1)
     expect(w(g).big).toEqual([])
     expect(w(g).haul).toEqual([])
     expect(w(g).ship).toBeUndefined()
-    expect(g.state.reports.some((r) => r.outcome.summary.includes('丟'))).toBe(true)
+    expect(g.state.reports.some((r) => r.outcome.summary.includes('帶不過橋'))).toBe(false)
   })
 
-  it('從錨點登出一樣丟大件；沒有大件就什麼都不丟', () => {
+  it('從錨點登出一樣帶得走；沒有大件也一樣', () => {
     const g = intoWreck()
     loot(g)
     go(g, marks(g, 'b')[0]!.at)
     g.commit(useNode(g.k, g.state, 'safe_logout'))
-    expect(inv(g, 'it_aug')).toBe(0)
+    expect(inv(g, 'it_aug')).toBe(1)
     const plain = intoWreck()
     commit(plain, [{ op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
     plain.commit(logout(plain.k, plain.state))
@@ -956,7 +956,7 @@ describe('大件的東西（W60）', () => {
     expect(w(g).passage!.back).toBe(true)
   })
 
-  it('回程的 DC：沒有大件 14（16 − 2）、身上有大件 16（+2）', () => {
+  it('回程的 DC：一律 14（16 − 2），身上有沒有大件都一樣（big_dc 不再讀）', () => {
     const { game: probe } = setup()
     const p = { id: 'x', back: true, legs: 3, leg: 0, grade: 4 }
     expect(legDc(probe.k, probe.state, p)).toBe(14)
@@ -964,8 +964,8 @@ describe('大件的東西（W60）', () => {
     loot(g)
     go(g, marks(g, 'b')[0]!.at)
     g.commit(backDraft(g.k, g.state))
-    expect(legDc(g.k, g.state, w(g).passage!)).toBe(16)
-    expect(reefView(g.k, g.state).passage!.dc).toBe(16)
+    expect(legDc(g.k, g.state, w(g).passage!)).toBe(14)
+    expect(reefView(g.k, g.state).passage!.dc).toBe(14)
     const small = intoWreck({ content: [reefPack({ events: sixOf(EV.drift) })] })
     commit(small, [{ op: 'item', id: 'it_data', qty: 1 }], 'netrun.test')
     go(small, marks(small, 'b')[0]!.at)

@@ -52,6 +52,8 @@ export function netrunSetup(k: Kernel, run: Pick<EvRun, 'zones' | 'seed' | 'bell
   const names = [rules.layers[0]!.name, zoneName(k, run.zones[0]), zoneName(k, run.zones[1]), rules.layers[3]!.name]
   return {
     region: clone(rules.region), grade: rules.layers[0]!.grade, seed: run.seed, layers: names,
+    // 每一層的等級（拔線前的 lock 檢定的 DC 照現在這一層的等級；netrun 的 setup.layer_grades）
+    layer_grades: rules.layers.map((l) => l.grade),
     layer_counts: names.map((_, i) => ({ ...(i === 0 ? { foe: [1, 2], archive: [1, 1] } : {}), safe: run.bells.includes(i + 1) ? [1, 1] : [0, 0] })),
   }
 }
@@ -151,7 +153,7 @@ function tendencyChanges(k: Kernel, state: GameState, id: string, ev: EvRun, zon
   return res.errors.length ? [] : res.changes
 }
 
-/** 留一會兒（報告 evergleam.stay）：每個人生命全滿、清掉一個負面狀況（不含 habit:）、沉溺 +N、這一軸的傾向經驗 +1；每一層一次。 */
+/** 留一會兒（報告 evergleam.stay）：每個人生命全滿、清掉一個負面狀況（不含 habit:）、沉溺 +N、這一軸的傾向經驗 +1；每一層一次。報告帶觸發點 evergleam_rest（where：layer、zone；EVENTS 3.1）。 */
 export function stayDraft(k: Kernel, state: GameState): ReportDraft {
   const h = hereOf(k, state)
   if (!h || h.marker?.mark !== 'r') throw new ActionBlocked('要站在休息室才能留一會兒。')
@@ -190,7 +192,7 @@ export function stayDraft(k: Kernel, state: GameState): ReportDraft {
     if (part.length) lines.push(`${name}：${part.join('、')}。`)
   }
   changes.push(evergleamChange({ ...readEvergleam(state), run: { ...h.ev, stayed: [...(h.ev.stayed ?? []), layer] } }))
-  return draftOf(state, ACTIONS.stay, 'stay', lines.join(''), changes, { lines })
+  return draftOf(state, ACTIONS.stay, 'stay', lines.join(''), changes, { lines, triggers: [{ point: 'evergleam_rest', where: { layer, ...(zone ? { zone } : {}) } }] })
 }
 
 // ---- 帳 ----

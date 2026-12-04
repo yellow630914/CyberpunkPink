@@ -18,7 +18,7 @@
 //
 // 這一張刻意不收的（見完成回報）：adult_soft、事件開頭由 AI 改寫、deadline（契約指令與鉤子）。
 
-import type { Actor, ActivityDef, Change, CheckRoll, Condition, Degree, Feature, GameState, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat } from '../../core'
+import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
   ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, rollCheck, tagsAllowed, attachActivityEnd,
 } from '../../core'
@@ -52,6 +52,12 @@ declare module '../../core' {
      * spec 是那一筆 cast 去掉 role 的樣子（{ npc? } 指定的固定 NPC、{ known? } 主角認識的人、{ gen? } 依當下的區新生成的人）。
      */
     'director.cast': [{ state: GameState; event: string; role: string; spec: Record<string, unknown> }, { actor: string; changes?: Change[] } | void]
+    /**
+     * 事件的 fight 指示要開戰時，問一次：這一場在現在的地方怎麼開（dev/adr/0022 F5）。預設是現實戰（mode: 'meat'、我方是隊上的人、敵方是事件寫的、遮蔽照事件）。
+     * 人在網內（潛入、固定子網、永晝園）時 netrun 回答 mode: 'net' 與 origin.ext.net；回傳的 setup 照回答的順序疊在預設上：頂層的鍵整個換掉，
+     * 只有 origin（連 origin.ext）與 field 往下一層合併（回答的鍵蓋掉預設的同名鍵）。處理函式只讀，不改狀態。
+     */
+    'director.fight': [{ state: GameState; event: string; setup: BattleSetup }, { setup: Partial<BattleSetup> } | void]
   }
 }
 
@@ -402,17 +408,14 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
     // chain 帶出來的那一件不能再帶（載入時已經擋了；這裡是最後一道）
     if (d.kind === 'chain' && l.open.chained) continue
     if (d.kind === 'fight') {
-      out.push({
-        kind: 'battle',
-        setup: {
-          mode: 'meat',
-          allies: state.party.map((id) => ({ from: 'actor', id })),
-          foes: clone(d.foes),
-          ...(d.cover !== undefined ? { cover: clone(d.cover) } : {}),
-          origin: { escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}), ext: { event: l.open.event } },
-        },
-        origin: from,
-      })
+      const base: BattleSetup = {
+        mode: 'meat',
+        allies: state.party.map((id) => ({ from: 'actor', id })),
+        foes: clone(d.foes) as BattleSetup['foes'],
+        ...(d.cover !== undefined ? { cover: clone(d.cover) as BattleSetup['cover'] } : {}),
+        origin: { escapable: true, ...(typeof d.faction === 'string' ? { faction: d.faction } : {}), ext: { event: l.open.event } },
+      }
+      out.push({ kind: 'battle', setup: fightSetupOf(k, state, l.open.event, base), origin: from })
     } else if (d.kind === 'move') {
       // 沒有 block 的 move（W101）：問掛點 director.move 要開哪一種活動；沒有人答（之後才拿掉的功能）或答的是原因就略過，照 start 的做法
       const ans = askMove(k, state, d, 'run')
@@ -427,6 +430,22 @@ function launchesOf(k: Kernel, state: GameState, l: Loaded, o: OptionDef, list: 
   const scene = o.adult_scene as SceneSpec | undefined
   if (scene && out.length === 0 && sceneWhenMatches(scene.when, degree) && k.activity.get('scene')) {
     out.push({ kind: 'scene', setup: substitute(clone(scene), ids), origin: from })
+  }
+  return out
+}
+
+/** 問掛點 director.fight，回答照順序疊在預設的開戰設定上（疊法見掛點的說明）。沒有人回答就是預設。 */
+function fightSetupOf(k: Kernel, state: GameState, event: string, base: BattleSetup): BattleSetup {
+  let out: BattleSetup = base
+  for (const h of k.hooks.run('director.fight', { state, event, setup: clone(base) })) {
+    const part = isRecord(h.result) && isRecord(h.result.setup) ? (clone(h.result.setup) as Partial<BattleSetup>) : null
+    if (!part) continue
+    const { origin, field, ...rest } = part
+    out = {
+      ...out, ...rest,
+      ...(field !== undefined ? { field: { ...(out.field ?? {}), ...field } } : {}),
+      ...(origin !== undefined ? { origin: { ...(out.origin ?? {}), ...origin, ext: { ...(out.origin?.ext ?? {}), ...(origin.ext ?? {}) } } } : {}),
+    }
   }
   return out
 }

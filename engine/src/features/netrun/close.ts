@@ -5,7 +5,7 @@
 // 例外：熔斷的場地（battle.field.safe，迷宮館）打輸沒有戰敗事件：fight.ts 把這一趟標成 over: 'defeat'，這裡交回 defeat（迷宮館結算押金；人還在潛入中，醒在回復室）。
 
 import type { ActivityEndReturn, Change, GameState, Kernel, Origin, Report, ReportDraft } from '../../core'
-import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand } from '../../core'
+import { attachActivityEnd, clone, closeMap, endActivity, isRecord, meterOf, seedRand, sinkUpChanges } from '../../core'
 import { draft, isRouteSheet, layerName, runRegion, withFaction } from './common'
 import { digLeave } from './dig'
 import { askedDraft } from './asked'
@@ -17,6 +17,9 @@ import { countsOf, netrunRules } from './rules'
 import { layerLabel, partyOf, setupOf } from './start'
 
 type Ending = CloseOutcome
+
+/** 追蹤度滿（100）時戰敗被接受，每個人再加的沉溺（不受單次上限管）。 */
+const TRACE_FULL_SINK = 2
 
 const SUMMARY: Record<Ending, string> = {
   done: '穿過了最後的閘門，這一趟做完了。',
@@ -81,7 +84,9 @@ export function closeDraft(k: Kernel, state: GameState, run: NetRun, outcome: En
   if (closed.read.length > 0) result.read = clone(closed.read)
   const end = endActivity(k, { state, kind: run.kind, id: run.id, origin: run.origin, outcome, result })
   const lines = [...closed.lines, ...(loss?.lines ?? []), ...(kept?.lines ?? []), ...end.lines]
-  const changes: Change[] = [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), ...end.changes, runChange(null), ...(kept ? [] : closeMap(state, run.map))]
+  // 事件從街上開進來的（run.from）：走完回到出發的那一格（B074；dev/adr/0022 F7）。出發的那張圖已經不在了就留在原地（沒有位置）
+  const back: Change[] = run.from && state.maps.instances[run.from.map] ? [{ op: 'map.at', to: { ...run.from } }] : []
+  const changes: Change[] = [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), ...end.changes, runChange(null), ...(kept ? [] : closeMap(state, run.map)), ...back]
   const d = draft(state, run, action, outcome, `${SUMMARY[outcome]}${lines.join('')}`, changes, lines.length ? { narration: { results: lines } } : {})
   return attachActivityEnd(d, end)
 }
@@ -110,9 +115,16 @@ export function onDefeatAccepted(k: Kernel, state: GameState, origin: Origin, re
   const loss = staged ? null : run.kind === ACT_NET || result.fails_commission !== true ? lossOf(k, state, run) : null
   const closed = closeHooks(k, state, run, 'defeat', loss?.lost, !staged)
   // 自己去挖的子網戰敗被接受：一樣留著（被定位的戰敗另外加敵對值、清後門）
-  const kept = digLeave(k, state, run, traceOf(k, state, run), result.located === true)
+  const trace = traceOf(k, state, run)
+  const kept = digLeave(k, state, run, trace, result.located === true)
+  // 追蹤度滿了（到 100）才倒下的：沉溺區的追蹤度結算（沉船帶、委託子網）每個人再 +2（不受 hit_cap 管：戰敗的結算；使用者 2026-12-04 裁決 2，審查應修 5）
+  const full: Change[] = []
+  if (!staged && trace >= 100 && runRegion(k, run).pressure === 'trace') {
+    for (const id of partyOf(state)) full.push(...sinkUpChanges(k, state, id, TRACE_FULL_SINK))
+    if (full.length) closed.lines.push(`追蹤度滿了：每個人的沉溺 +${TRACE_FULL_SINK}。`)
+  }
   const lines = [...closed.lines, ...(loss?.lines ?? []), ...(kept?.lines ?? [])]
-  return { changes: [...closed.changes, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map))], ...(lines.length ? { lines } : {}) }
+  return { changes: [...closed.changes, ...full, ...(loss?.changes ?? []), ...(kept?.changes ?? []), runChange(null), ...(kept ? [] : closeMap(state, run.map))], ...(lines.length ? { lines } : {}) }
 }
 
 // ---- 追蹤度的門檻（探索中；每一個只觸發一次） ----

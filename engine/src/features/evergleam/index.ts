@@ -112,13 +112,13 @@ export const evergleamFeature: Feature & { useHere(k: Kernel, state: GameState, 
     const enemies = k.content.hasKind(ENEMY_KIND)
     if (items) {
       rules.sediment.forEach((row, i) => {
-        for (const id of row.items ?? []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}：sediment[${i}] 的物品 ${id} 不在內容裡`)
-        for (const [zone, list] of Object.entries(row.zone ?? {})) for (const id of list) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}：sediment[${i}].zone.${zone} 的物品 ${id} 不在內容裡`)
+        for (const id of row.items ?? []) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}/default：sediment[${i}] 的物品 ${id} 不在內容裡`)
+        for (const [zone, list] of Object.entries(row.zone ?? {})) for (const id of list) if (!k.content.has(ITEM_KIND, id)) problems.push(`${RULE_KIND}/default：sediment[${i}].zone.${zone} 的物品 ${id} 不在內容裡`)
       })
     }
     if (enemies) {
-      for (const id of rules.foes.yard) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}：foes.yard 的敵人 ${id} 不在內容裡`)
-      for (const id of rules.foes.boss) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}：foes.boss 的敵人 ${id} 不在內容裡`)
+      for (const id of rules.foes.yard) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}/default：foes.yard 的敵人 ${id} 不在內容裡`)
+      for (const id of rules.foes.boss) if (!k.content.has(ENEMY_KIND, id)) problems.push(`${RULE_KIND}/default：foes.boss 的敵人 ${id} 不在內容裡`)
     }
     if (!k.effects.has(SEDIMENT_EFFECT)) problems.push(`效果 ${SEDIMENT_EFFECT} 沒有登記`)
     if (problems.length) throw new ContentError(problems)

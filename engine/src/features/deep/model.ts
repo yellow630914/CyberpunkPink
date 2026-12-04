@@ -429,6 +429,8 @@ export interface DeepRun {
   seed: number
   pending?: 'current'
   leaving?: 'surface'
+  /** 打輸（或投降）那一場因過載倒下的人（核心的戰後結算已經替他們加過倒下的沉溺；戰敗被接受時 down_sink 不再重複加）；沒有打輸過是沒有這個欄位 */
+  downed?: string[]
   [field: string]: unknown
 }
 
@@ -441,6 +443,8 @@ export interface DeepLast {
   depth: number
   seas: string[]
   since: number
+  /** deep.end 已經為這一份 last 發過了（之後別的報告原樣帶著 last 寫 ext.deep，例：SKIN 店重設化身，不會再接一份假的 deep.end） */
+  reported?: true
 }
 
 export interface DeepState {
@@ -464,7 +468,7 @@ export function readDeep(state: Pick<GameState, 'ext'>): DeepState {
   if (isInt(raw.seq) && raw.seq >= 0) out.seq = raw.seq
   const l = raw.last
   if (isObj(l) && (l.how === 'surface' || l.how === 'logout' || l.how === 'defeat' || l.how === 'colony') && isInt(l.depth)) {
-    out.last = { how: l.how, depth: l.depth, seas: strList(l.seas), since: isInt(l.since) ? l.since : 0 }
+    out.last = { how: l.how, depth: l.depth, seas: strList(l.seas), since: isInt(l.since) ? l.since : 0, ...(l.reported === true ? { reported: true } : {}) }
   }
   if (isObj(raw.marks)) {
     const marks: Record<string, string[]> = {}
@@ -484,6 +488,8 @@ export function readDeep(state: Pick<GameState, 'ext'>): DeepState {
     if (r.leaving !== 'surface') delete run.leaving
     if (!isText(r.map)) delete run.map
     if (!isText(r.net)) delete run.net
+    if (Array.isArray(r.downed)) run.downed = strList(r.downed)
+    else delete run.downed
     out.run = run
   }
   return out

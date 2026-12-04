@@ -2,7 +2,7 @@
 // 規格：UI 第 5 節（子網的右欄：追蹤度、層、這一格能做的事）；dev/adr/0018 N6（站在遭遇節點旁邊列出開戰與潛行繞過）、N13（登出算撤退）。
 
 import type { GameState, GridUse, Kernel } from '../../core'
-import { meterOf, sightOf } from '../../core'
+import { instanceDef, meterOf, sightOf } from '../../core'
 import { layerName, runRegion } from './common'
 import { controlsTaken, logoutBlock, logoutNote } from './close'
 import type { FixedView } from './fixed'
@@ -24,6 +24,13 @@ export interface NodeRef {
   mark: string
 }
 
+/** 地圖上的一個標記（和 sites 的 MarkerView 同一個形狀）：id、標記種類、座標。沒看過的 mark 是 'unknown'（不洩漏是什麼）。 */
+export interface MarkerView {
+  id: string
+  mark: string
+  at: { x: number; y: number }
+}
+
 export interface NetrunView {
   id: string
   kind: string
@@ -41,6 +48,8 @@ export interface NetrunView {
   /** 探索回合數 */
   round: number
   goal: { kind: string; text: string; done: boolean; progress: number | null; turns: number | null; got: boolean; at: { sheet: string; id: string; pos: [number, number] } | null }
+  /** 這一層所有的標記（由上到下、由左到右）；還沒看過的格子只給 mark: 'unknown'（M6 收尾修正批・丁 21） */
+  markers: MarkerView[]
   /** 站的這一格：標記與能做的事（遭遇節點站不上去，在 near） */
   here: { marker: NodeRef | null; uses: GridUse[] }
   /** 相鄰的遭遇節點各能做什麼（開戰、潛行繞過）與做不了的原因 */
@@ -91,6 +100,16 @@ function patrolsView(state: GameState, run: NetRun, net: NonNullable<ReturnType<
   })
 }
 
+/** 這一層的標記清單：照由上到下、由左到右的順序；seen 是這一層看過的格子（核心的 sheetState.seen，每列一個 '0'／'1' 字串）。 */
+function markersOf(k: Kernel, state: GameState, run: NetRun, sheetId: string): MarkerView[] {
+  const inst = state.maps.instances[run.map]
+  const def = inst ? instanceDef(k, inst).sheets.find((x) => x.id === sheetId) : undefined
+  const seen = inst?.sheets[sheetId]?.seen
+  return [...(def?.cells ?? [])]
+    .sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0])
+    .map((m) => ({ id: m.id, mark: seen?.[m.at[1]]?.[m.at[0]] === '1' ? m.mark : 'unknown', at: { x: m.at[0], y: m.at[1] } }))
+}
+
 /** 現在這一趟的畫面資料；沒有在網內的行程是 null。 */
 export function netrunView(k: Kernel, state: GameState): NetrunView | null {
   const run = readRun(state)
@@ -121,6 +140,7 @@ export function netrunView(k: Kernel, state: GameState): NetrunView | null {
       kind: run.goal.kind, text: GOAL_TEXT(run), done: run.goal.done === true, progress: typeof run.goal.progress === 'number' ? run.goal.progress : null,
       turns: typeof run.goal.turns === 'number' ? run.goal.turns : null, got: run.goal.got === true, at: run.goal.at ? { ...run.goal.at, pos: [...run.goal.at.pos] } : null,
     },
+    markers: markersOf(k, state, run, sheetId),
     here: { marker: marker ? { id: marker.id, name: marker.name, mark: marker.mark } : null, uses: nodeUses(k, state) },
     near: nearFoes(k, state).map(({ marker: m, uses }) => ({ id: m.id, name: m.name, mark: m.mark, uses })),
     gate: { open: gateOpen(run, net, sheetId), last: run.layer >= run.layers.length - 1 },

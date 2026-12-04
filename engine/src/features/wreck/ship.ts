@@ -4,16 +4,15 @@
 // 這個功能只補四件事，全部經 netrun 宣告的掛點與共用的資料慣例（不 import）：
 //   遭遇  netrun.foe_ref：每一場遭遇的敵人照 wreck_rule.ship 貼牆那一欄挑（雜兵、精英、首領）；最後一層守閘門的那一場裡的首領位階換成船魂或蕾絲的巢
 //   追蹤度  往下一層 +15（report.before 看 netrun.descend）；錨點（netrun 的安全點）第一次走上去追蹤度回到起點，用過就斷（k.grid.onMark 'b'）
-//   大件  撈到的大件的東西記在 state.ext.wreck.big（report.before 看這一趟的物品變更）；登出、拔線、被定位、倒下時（netrun.close）丟掉，只有走回程才帶得出去
+//   大件  撈到的大件的東西記在 state.ext.wreck.big（report.before 看這一趟的物品變更；給畫面列清單）。大件不限制：怎麼登出都帶得走（使用者 2026-12-04 裁決，取消 W60 的「登出丟大件」）
 //   首領  k.battle.onEnd：贏了有首領的那一場，必掉一件大潮崩之前的構裝（wreck_rule.ship.drop）
 // 接縫（W62）：船心的「人節點」（區的 handled: ['p']，只有最後一層放一個）。站上去列「穿過接縫」；牆是全隊的（8.6 節的「沉溺到 50 的人，牆讓他過去」，見回報）：
 //   全隊每個人的沉溺都到了 wall.sink_min 而且有人登記了活動 deep → 這一趟以 done 收掉（netrun.finish_request；追蹤度就地結算、不算登出、沒有敵對值），
-//   第一次立 story:wall_crossed、貞網局的敵對值下限 +10（W63），接著 launch 牆邊的群落「渡口」{ kind: 'colony', setup: { from: 'wall' } }（M6-wall-colony：內容裡有渡口、而且有人登記活動 colony 時）；
+//   第一次立 story:wall_crossed、貞網局的敵對值下限設為 wall.floor（W63；已經更高的不動，加的是差額），越牆的報告帶觸發點 wall，接著 launch 牆邊的群落「渡口」{ kind: 'colony', setup: { from: 'wall' } }（M6-wall-colony：內容裡有渡口、而且有人登記活動 colony 時）；
 //   沒有渡口（或沒有群落功能）就退回直接 launch { kind: 'deep', setup: { from: 'wall' } }；否則（有人不到、或 deep 沒裝）是一段固定的事件，醒在船心的錨點，這一趟繼續。
 
 import type { ActivityEndReturn, ActorId, BattleEndExtra, BattleState, Change, Effect, GameState, GridCtx, GridEffect, GridUse, Kernel, MarkerDef, Origin, Report, ReportDraft, UnitRef } from '../../core'
 import { ActionBlocked, deriveRng, gridHere, instanceDef, isNetMapKind, isRecord, meterOf } from '../../core'
-import { carriedBig } from './reef'
 import type { Ship, WreckRules, WreckState } from './model'
 import { ACTIONS, ACT_COLONY, ACT_DEEP, ACT_REEF, FLAG_WALL, ORIGIN_BY, OWNER, SITE_KIND, TRACE, VORTEX_EFFECT, isBigItem, partyIds, readWreck, wreckAfter, wreckChange, wreckRules, nameOf } from './model'
 import { draftOf, resolveEffects } from './util'
@@ -222,22 +221,26 @@ function crossDraft(k: Kernel, state: GameState, w: WreckState, rules: WreckRule
   const lines = ['你們把手按上接縫。牆讓開了：每個人都夠深，牆認得這種重量。']
   if (state.flags[FLAG_WALL] !== true) {
     changes.push({ op: 'flag', key: FLAG_WALL, value: true })
-    const floor = resolveEffects(k, state, [{ kind: 'hostility_floor', key: rules.wall.faction, amount: rules.wall.floor }])
-    changes.push(...floor.changes)
+    // 第一次越牆，貞網局的敵對值下限「設為」wall.floor：已經更高的不動，所以加的是差額（B 決定 2026-12-04 裁決 12）
+    const have = k.meters.has('hostility_floor') ? meterOf(k, state, 'hostility_floor', rules.wall.faction) : 0
+    const add = Math.max(0, rules.wall.floor - have)
+    if (add > 0) changes.push(...resolveEffects(k, state, [{ kind: 'hostility_floor', key: rules.wall.faction, amount: add }]).changes)
     lines.push('這是你們第一次越過牆：貞網局會記住。')
   }
   w.ship!.leaving = 'wall'
-  return draftOf(state, ACTIONS.wall, 'cross', lines.join(''), [...changes, wreckChange(w)], { lines })
+  const d = draftOf(state, ACTIONS.wall, 'cross', lines.join(''), [...changes, wreckChange(w)], { lines })
+  // 觸發點 wall（EVENTS 3.1；牆那一邊的事件）：每次越過都發
+  d.triggers = [{ point: 'wall' }]
+  return d
 }
 
-/** 走回程（報告 wreck.back）：這一趟收掉，接著開暗礁的回程（DC −2；身上有大件 +2），走完才算把大件帶出去。不成立丟 ActionBlocked。 */
+/** 走回程（報告 wreck.back）：這一趟收掉，接著開暗礁的回程（DC −2）。大件的東西不限制（怎麼登出都帶得走，回程只是比較輕鬆的路；使用者 2026-12-04 裁決）。不成立丟 ActionBlocked。 */
 export function backDraft(k: Kernel, state: GameState): ReportDraft {
   const block = backBlock(state)
   if (block) throw new ActionBlocked(block)
   const { w } = standing(k, state, ['b', 'E'], '錨點或船的入口')
   w.ship!.leaving = 'back'
-  const big = carriedBig(state, w)
-  const lines = [`你們決定走回程：${big.length ? '大件的東西要一起帶回暗礁，水道要多費一點力氣。' : '沒有大件的東西，回程比去程輕鬆。'}`]
+  const lines = ['你們決定走回程：水道比去程輕鬆一點。']
   return draftOf(state, ACTIONS.back, 'start', lines.join(''), [wreckChange(w)], { lines })
 }
 
@@ -254,30 +257,6 @@ export function useWreck(k: Kernel, state: GameState, id: string): ReportDraft {
 export function finishRequest(state: GameState, run: { map: string; origin: { by: string } }): true | undefined {
   const ship = readWreck(state).ship
   return run.origin.by === ORIGIN_BY && ship?.leaving && ship.map === run.map ? true : undefined
-}
-
-interface ClosePayload {
-  state: GameState
-  run: { origin: { by: string } }
-  outcome: string
-  lost?: Array<{ kind: string; id?: string; qty: number }>
-}
-
-/** 掛點 netrun.close：不是走回程、過牆收的（登出、拔線、被定位、倒下），身上的大件丟掉（W60）。netrun 自己丟掉的（帶出去才算數）不重複扣。 */
-export function closeHook(k: Kernel, p: ClosePayload): { changes: Change[]; lines: string[] } | undefined {
-  if (p.run.origin.by !== ORIGIN_BY) return undefined
-  const w = readWreck(p.state)
-  if (p.outcome === 'done' && w.ship?.leaving) return undefined
-  const gone = carriedBig(p.state, w)
-  if (!gone.length) return undefined
-  const already = new Map<string, number>()
-  for (const e of p.lost ?? []) if (e.kind === 'item' && e.id) already.set(e.id, (already.get(e.id) ?? 0) + e.qty)
-  const changes: Change[] = []
-  for (const id of new Set(gone)) {
-    const n = Math.max(0, gone.filter((g) => g === id).length - (already.get(id) ?? 0))
-    if (n > 0) changes.push({ op: 'item', id, qty: -n })
-  }
-  return { changes, lines: [`${[...new Set(gone)].map((id) => String(k.content.get('item', id)?.name ?? id)).join('、')}是大件的東西，帶不過橋的熔斷器，丟在水裡了。想帶出去要走回程。`] }
 }
 
 /** 這一趟的帳清掉（沉船帶、撈到的東西）。 */

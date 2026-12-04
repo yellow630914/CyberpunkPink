@@ -3,7 +3,7 @@
 // 每場遭遇照固定亂數（這一趟的 seed、第幾層、哪個節點、第幾隻）：碎片 fragment_share、深海的生物 1 − fragment_share；
 // 碎片是哪一軸：這個海域的軸 axis_share，其餘三軸平分剩下的；沒有碎片可以抽的軸（被篩掉、或內容裡沒有）的那一份分給其餘（按比例）。
 // 標「主」的碎片在深海只當精英（精英的位置才抽得到）；原點的首領不在深海抽（那是永晝園發起方的事）。
-// 第二層守閘門的那一場是首領（bosses 的兩種：鯨落、漩渦之心；沒有填的種類退回一般的抽法）。等級照深度（grade_by_depth），海況「牆在震」再 +grade_plus（最高 V）。
+// 第二層守閘門那一場的首領位（rank boss）是首領（bosses 的兩種：鯨落、漩渦之心；沒有填的種類退回一般的抽法），其餘位置照一般的；第一層守閘門的那一場只抽海域的生物。等級照深度（grade_by_depth），海況「牆在震」再 +grade_plus（最高 V）。
 
 import type { GameState, Kernel, Origin, UnitRef } from '../../core'
 import { deriveRng, isRecord } from '../../core'
@@ -48,13 +48,14 @@ export function fragmentPool(k: Cx, state: Pick<GameState, 'rules'>, rank: strin
 }
 
 /** 一場遭遇抽誰：碎片或生物；回傳敵人的 id（挑不到是 null）。純函式：測試可以直接餵 payload 跑很多場。 */
-export function pickFoe(k: Cx, state: GameState, rules: DeepRules, o: { sea: string; rank: string; seed: number; key: string }): { id: string; fragment: boolean; axis?: Axis } | null {
+export function pickFoe(k: Cx, state: GameState, rules: DeepRules, o: { sea: string; rank: string; seed: number; key: string; creaturesOnly?: boolean }): { id: string; fragment: boolean; axis?: Axis } | null {
   const sea = seaById(k, o.sea)
   const rng = (what: string) => deriveRng({ seed: o.seed, cursor: 0 }, `deep/foe/${o.key}/${what}`)
   const creatures = (sea?.creatures ?? []).filter((id) => enemyOk(k, id))
   const own = axisOf(sea?.axis)
   const pool = fragmentPool(k, state, o.rank)
-  const wantFragment = rng('kind').chance(rules.fragment_share)
+  // creaturesOnly：第一層守閘門的那一場（W64）只從海域的生物挑，挑不到才退回碎片
+  const wantFragment = rng('kind').chance(rules.fragment_share) && !(o.creaturesOnly && creatures.length)
   if (wantFragment && own !== null) {
     const weights = axisWeights(rules, own, [...pool.keys()])
     if (weights.length) {
@@ -84,11 +85,13 @@ export function foeRefOf(k: Kernel, p: FoeRefPayload): Partial<UnitRef> | undefi
   const grade = Math.min(5, gradeAt(rules, depth) + (effectsOf(rules, { state: link.state }).grade_plus ?? 0))
   const seed = typeof p.setup.seed === 'number' ? p.setup.seed : 0
   const key = `${p.sheet}/${p.node}/${p.index}`
-  if (p.guard && p.last) {
+  const rank = String(p.ref.rank ?? 'minion')
+  // 第二層守閘門的那一場：只有首領位（rank boss）換成鯨落或漩渦之心，其餘位置照海域的生物或碎片（CYBERSPACE 8.6；照 evergleam/foes.ts 的寫法）
+  if (p.guard && p.last && rank === 'boss') {
     const boss = pickBoss(k, rules, link.boss === 'vortex' ? 'vortex' : 'whale', seed, key)
     if (boss) return { from: 'enemy', id: boss, grade }
   }
-  const rank = String(p.ref.rank ?? 'minion')
-  const got = pickFoe(k, p.state, rules, { sea: link.sea, rank, seed, key })
+  // 第一層守閘門的那一場（W64）：守門的是海域的生物，不抽碎片
+  const got = pickFoe(k, p.state, rules, { sea: link.sea, rank, seed, key, creaturesOnly: p.guard && !p.last })
   return got ? { from: 'enemy', id: got.id, grade } : { grade }
 }

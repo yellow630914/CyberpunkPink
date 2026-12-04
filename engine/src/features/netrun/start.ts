@@ -3,7 +3,7 @@
 
 import type { Change, GameState, GenPlace, GenResult, GenSpec, Kernel, MarkerDef, Origin, ReportDraft, UnitRef } from '../../core'
 import {
-  ActionBlocked, NET_MAP_KINDS, clone, deriveRng, generateSheet, isRecord, openMap, seedRand, toMinutes,
+  ActionBlocked, NET_MAP_KINDS, clone, deriveRng, generateSheet, instanceDef, isRecord, openMap, seedRand, toMinutes,
 } from '../../core'
 import type { Fx, Goal, LayerCounts, NetExt, NetRegion, NetRun, NetrunRules, ObjectiveKind, Patrol, Rank, RunKind } from './model'
 import type { DigPlan } from './dig'
@@ -56,6 +56,8 @@ export interface Parsed {
   /** 固定子網（M6-net-maps）：開的是哪一個 net_map；route 是前面接生成的路線（只有群落那個入口給；net_map 沒寫 route 就沒有路線） */
   fixed?: string
   route: boolean
+  /** 每一層各自的等級（1～5，最多八層）：拔線前的 lock 檢定的 DC 照「現在這一層」的等級（永晝園每層等級不同；M6 收尾修正批・丁）；沒寫的層用這一趟的 grade */
+  layerGrades?: number[]
 }
 
 /** 這一趟的設定：照格式讀；不合格的欄位寫成一條一句，讀得出來的照樣回傳（沒有問題時 problems 是空的）。 */
@@ -143,6 +145,11 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
   if (s.route === true && s.fixed === undefined) p.push('route 只能和 fixed（固定子網）一起寫。')
   if (s.fixed !== undefined && entry === 'dig') p.push('固定子網不能自己去挖。')
   if (s.fixed !== undefined && objective && !['pass', 'clear'].includes(objective.kind as string)) p.push('固定子網的目標只能是 pass 或 clear（沒有生成的目標節點）。')
+  let layerGrades: number[] | undefined
+  if (s.layer_grades !== undefined) {
+    if (Array.isArray(s.layer_grades) && s.layer_grades.length <= 8 && s.layer_grades.every((g) => isInt(g) && g >= 1 && g <= 5)) layerGrades = [...(s.layer_grades as number[])]
+    else p.push('layer_grades 要是每一層一個 1～5 的整數的陣列（最多八個）。')
+  }
   let layerCounts: Array<Partial<LayerCounts>> | undefined
   if (s.layer_counts !== undefined) {
     if (!Array.isArray(s.layer_counts) || s.layer_counts.length > 8) p.push('layer_counts 要是每一層一份的陣列（最多八份）。')
@@ -161,7 +168,7 @@ export function parseSetup(raw: unknown): { parsed: Parsed; problems: string[] }
       ...(party ? { party } : {}), ...(encounter ? { encounter } : {}), ...(color ? { color } : {}), ...(isInt(s.seed) ? { seed: s.seed } : {}), trace: isInt(s.trace) ? s.trace : 0, fx,
       stealth: s.stealth === true, decisive: s.decisive === true, prepDone: s.prep_done === true,
       ...(isRecord(s.where) ? { where: clone(s.where) } : {}), ...(objective ? { objective } : {}), controls, ...(layerCounts ? { layerCounts } : {}),
-      ...(isText(s.fixed) ? { fixed: s.fixed } : {}), route: s.route === true,
+      ...(isText(s.fixed) ? { fixed: s.fixed } : {}), route: s.route === true, ...(layerGrades ? { layerGrades } : {}),
     },
   }
 }
@@ -529,10 +536,14 @@ export function startRun(k: Kernel, state: GameState, kind: RunKind, rawIn: unkn
   const sinkRule = sinkRuleOf(firstRegion)
   // 這一趟開不開追蹤度的量表：這一區是 trace、而且這一趟有追蹤度
   const hasTrace = firstRegion.pressure === 'trace' && traced
+  // 事件從街上開進固定子網：記出發的那一格，走完回到它（B074；dev/adr/0022 F7）。只認導演開的、出發時站在一般格子地圖上的
+  const fromAt = origin.by === 'director' ? state.maps.at : null
+  const fromInst = fromAt ? state.maps.instances[fromAt.map] : undefined
+  const from = fromAt && fromInst && !NET_MAP_KINDS.includes(String(instanceDef(k, fromInst).kind)) ? { map: fromAt.map, sheet: fromAt.sheet, x: fromAt.x, y: fromAt.y } : undefined
   const run: NetRun = {
     id, kind, origin: clone(origin), region: region.id, grade: parsed.grade, ...(parsed.faction ? { faction: parsed.faction } : {}), ...(plan0 ? { fixed: plan0.nm.id } : {}),
     map: opened.id, layers: built.sheets.map((s) => s.id), layer: 0, round: 0, goal, setup: plan ? clone(plan.setup) : clone(isRecord(rawSetup) ? rawSetup : {}), loot: [],
-    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [],
+    peak: sinkRule || !hasTrace ? 0 : Math.max(0, traceStart), entered: [], ...(from && plan0 ? { from } : {}),
   }
   // 沉溺區：進區與進第一層每個人加沉溺、第一層開始的 lock 檢定（沒有追蹤度的起點）
   const sink = sinkRule ? entering(k, state, run, firstRegion, sinkRule, 0, { steps: 0, locked: {}, failed: [] }, partyOf(state, parsed.party)) : null

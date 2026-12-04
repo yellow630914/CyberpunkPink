@@ -255,7 +255,7 @@ function wreckPack(id: string, o: Rec): ContentPack {
 
 import { acceptDefeat, defeatOf } from '../../src/features/defeat'
 import { onFightEnd } from '../../src/features/wreck/reef'
-import { closeHook, netrunEnd } from '../../src/features/wreck/ship'
+import { netrunEnd } from '../../src/features/wreck/ship'
 
 /** 站到第一個遭遇旁邊、開戰（同 M6-reef-wreck 的 startFight）。 */
 function startFight(g: G): void {
@@ -285,7 +285,7 @@ async function lose(g: G): Promise<void> {
 }
 const allLines = (g: G): string => g.state.reports.map((r) => `${r.outcome.summary}｜${((r as { narration?: { results?: string[] } }).narration?.results ?? []).join('｜')}｜${r.timeline.map((t) => t.text).join('｜')}`).join('\n')
 
-describe('CYBERSPACE 8.4：過礁的一場打輸（戰敗被接受），整趟作廢、大件丟掉（abortPassage）', () => {
+describe('CYBERSPACE 8.4：過礁的一場打輸（戰敗被接受），整趟作廢（abortPassage；大件不再丟：M6 收尾修正批・丁）', () => {
   it('去程打輸：過礁收掉（活動 reef 不在了）、這一趟的 haul／big 清空、文字說「這一趟過礁作廢」；身上原有的大件不動（不是這一趟撈的）', async () => {
     const content = [hard('ghost')]
     const seed = seedWhere((g) => { buy(g); goReef(g); leg(g); return !!g.state.battle }, { content })
@@ -305,7 +305,7 @@ describe('CYBERSPACE 8.4：過礁的一場打輸（戰敗被接受），整趟�
     expect(w(g).ship).toBeUndefined()
   })
 
-  it('回程打輸：身上這一趟撈到的大件丟掉、小件留著；big／haul 清空；文字說「這一趟回程作廢」與大件丟在水裡', async () => {
+  it('回程打輸：身上這一趟撈到的東西（大件小件）都留著；big／haul 清空；文字說「這一趟回程作廢」，不再說大件丟在水裡', async () => {
     // 去程與回程都只有一段、DC 40（幾乎一定沒過）、事件是「遺魂」（只有打一場）：去程打贏進船、撈東西、走回程、回程那一場打輸
     const content = [hard('ghost', { reach: { wall: { dc: 40, legs: 1 } } })]
     const play = async (g: G): Promise<boolean> => {
@@ -331,12 +331,12 @@ describe('CYBERSPACE 8.4：過礁的一場打輸（戰敗被接受），整趟�
     expect(carriedBig(game.state)).toEqual(['it_aug'])
     await lose(game)
     expect(w(game).passage).toBeUndefined()
-    expect(inv(game, 'it_aug')).toBe(0)
+    expect(inv(game, 'it_aug')).toBe(1)
     expect(inv(game, 'it_data')).toBe(1)
     expect(w(game).big).toEqual([])
     expect(w(game).haul).toEqual([])
     expect(allLines(game)).toContain('這一趟回程作廢')
-    expect(allLines(game)).toContain('大件的東西帶不過橋，丟在水裡了')
+    expect(allLines(game)).not.toContain('帶不過橋')
   })
 
   it('別人開的戰鬥（origin 不是 wreck／reef）、或沒有在過礁：onFightEnd 不理', () => {
@@ -353,31 +353,19 @@ describe('CYBERSPACE 8.4：過礁的一場打輸（戰敗被接受），整趟�
   })
 })
 
-describe('CYBERSPACE 8.5「大件：被定位或倒下時當場丟掉」（netrun.close；W60）', () => {
-  it('沉船帶裡打輸倒下（outcome down）：撈到的大件丟掉、小件帶出去；大件只扣一次（netrun 自己丟過的不重複扣）', async () => {
+describe('CYBERSPACE 8.5「大件不限制」（使用者 2026-12-04 裁決，取消 W60 的登出丟大件）', () => {
+  it('沉船帶裡打輸倒下：撈到的大件與小件都帶得出去（不再有 netrun.close 的丟大件）；這一趟的帳清掉', async () => {
     const g = intoWreck({}, [oneFoe])
     loot(g)
     weak(() => startFight(g))
     await lose(g)
     expect(readRun(g.state)).toBeNull()
-    expect(inv(g, 'it_aug')).toBe(0)
+    expect(inv(g, 'it_aug')).toBe(1)
+    expect(inv(g, 'it_data')).toBe(1)
     expect(g.state.inventory.every((s) => s.qty > 0)).toBe(true)
     expect(w(g).ship).toBeUndefined()
     expect(w(g).big).toEqual([])
-    expect(allLines(g)).toContain('舊構裝是大件的東西，帶不過橋的熔斷器')
-  })
-
-  it('closeHook：netrun 自己已經丟掉的件數（lost）先扣掉，只補丟剩下的；全被丟過就沒有變更', () => {
-    const g = intoWreck()
-    commit(g, [{ op: 'item', id: 'it_aug', qty: 2 }], 'netrun.test')
-    expect(w(g).big).toEqual(['it_aug', 'it_aug'])
-    const base = { state: g.state, run: { origin: { by: 'wreck' } }, outcome: 'down' }
-    expect(closeHook(g.k, base)!.changes).toEqual([{ op: 'item', id: 'it_aug', qty: -2 }])
-    expect(closeHook(g.k, { ...base, lost: [{ kind: 'item', id: 'it_aug', qty: 1 }] })!.changes).toEqual([{ op: 'item', id: 'it_aug', qty: -1 }])
-    expect(closeHook(g.k, { ...base, lost: [{ kind: 'item', id: 'it_aug', qty: 2 }, { kind: 'cash', qty: 100 }] })!.changes).toEqual([])
-    // 被定位（located）一樣丟；走回程、過牆收的（done ＋ leaving）不丟；別人開的那一趟不理
-    expect(closeHook(g.k, { ...base, outcome: 'located' })!.changes).toEqual([{ op: 'item', id: 'it_aug', qty: -2 }])
-    expect(closeHook(g.k, { ...base, run: { origin: { by: 'core' } } })).toBeUndefined()
+    expect(allLines(g)).not.toContain('帶不過橋')
   })
 
   it('carriedBig：記著的大件比身上有的多（中途賣掉、用掉）時，只算身上還有的', () => {

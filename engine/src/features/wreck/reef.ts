@@ -40,11 +40,12 @@ export function carriedBig(state: GameState, w: WreckState = readWreck(state)): 
   return out
 }
 
-/** 現在這一段的 DC：基本的 DC，回程 −2（back_dc），身上有大件 +2（big_dc；只有回程算）。 */
+/** 現在這一段的 DC：基本的 DC，回程 −2（back_dc）。身上有大件不再 +2（大件不限制；使用者 2026-12-04 裁決，big_dc 這個規則欄位留著但不讀）。 */
 export function legDc(k: Kernel, state: GameState, p: Passage, rules: ReefRules = reefRules(k)): number {
   const base = rules.reach.wall.dc
   if (!p.back) return base
-  return base + rules.back_dc + (carriedBig(state).length > 0 ? rules.big_dc : 0)
+  void state
+  return base + rules.back_dc
 }
 
 /** 站的街區是暗礁的水道口嗎（街區的資料帶 reef: true）。 */
@@ -84,7 +85,7 @@ export function startReef(k: Kernel, state: GameState, setup: unknown, origin: O
   const grade = back && isInt(s.grade) ? s.grade : deriveRng(state.rng, `reef/${id}/grade`).int(lo, hi)
   w.passage = { id, back, legs: reach.legs, leg: 0, grade }
   const lines = back
-    ? [`你們從沉船帶折回暗礁，要把撈到的東西帶回去：${reach.legs} 段水道，每一段 DC ${reach.dc + rules.back_dc}${carriedBig(state, w).length ? `（身上有大件的東西，DC +${rules.big_dc}）` : ''}。`]
+    ? [`你們從沉船帶折回暗礁，要把撈到的東西帶回去：${reach.legs} 段水道，每一段 DC ${reach.dc + rules.back_dc}。`]
     : [`你們照著水道圖找到了貼牆的水道口：${reach.legs} 段水道，每一段 DC ${reach.dc}，水道的盡頭是 ${grade} 級的船。`]
   return [draftOf(state, ACTIONS.start, back ? 'start_back' : 'start', lines[0]!, [wreckChange(w), rngStep], { lines })]
 }
@@ -190,10 +191,9 @@ export function finish(k: Kernel, state: GameState, w: WreckState, p: Passage, s
   delete w.passage
   step.done = true
   if (p.back) {
-    const out = carriedBig(state, w)
     w.big = []
     w.haul = []
-    step.lines.push(out.length ? `走完回程：${out.map((id) => String(k.content.get('item', id)?.name ?? id)).join('、')}帶出來了。` : '走完回程，回到了暗礁。')
+    step.lines.push('走完回程，回到了暗礁，撈到的東西都帶出來了。')
     return
   }
   const rules = reefRules(k)
@@ -343,20 +343,17 @@ export function onFightEnd(k: Kernel, state: GameState, kind: string, origin: Or
   const w = readWreck(state)
   const p = w.passage
   if (!p) return undefined
-  if (kind === 'defeat') return abortPassage(state, w, p)
+  if (kind === 'defeat') return abortPassage(w, p)
   if (kind !== 'battle' || outcome !== 'win' || !p.fin) return undefined
   const step = newStep()
   finish(k, state, w, p, step)
   return { changes: [...step.changes, wreckChange(w)], lines: step.lines, ...(step.launch.length ? { launch: step.launch } : {}) }
 }
 
-/** 戰敗被接受：這一趟過礁作廢（大件帶不過去，丟掉）。 */
-function abortPassage(state: GameState, w: WreckState, p: Passage): ActivityEndReturn {
-  const changes: Change[] = []
-  const gone = carriedBig(state, w)
-  for (const id of new Set(gone)) changes.push({ op: 'item', id, qty: -gone.filter((g) => g === id).length })
+/** 戰敗被接受：這一趟過礁作廢（身上的東西照舊帶著：大件不限制，使用者 2026-12-04 裁決）。 */
+function abortPassage(w: WreckState, p: Passage): ActivityEndReturn {
   delete w.passage
   w.big = []
   w.haul = []
-  return { changes: [...changes, wreckChange(w)], lines: [`倒在了水道裡：這一趟${p.back ? '回程' : '過礁'}作廢，被熔斷器送回現實。${gone.length ? '大件的東西帶不過橋，丟在水裡了。' : ''}`] }
+  return { changes: [wreckChange(w)], lines: [`倒在了水道裡：這一趟${p.back ? '回程' : '過礁'}作廢，被熔斷器送回現實。`] }
 }

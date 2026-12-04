@@ -28,11 +28,12 @@
 //         沒有追蹤度的一趟踩警報節點只叫出一隊雜兵巡邏（rounds.ts 的 alarmPatrol）。
 // 對外：netrunView、useNode、nodeUses、freeUses（不在哪一格都能做的：擦痕跡、留後門、用物品降追蹤度）、descend、logout、lossOf、tickRun。
 
-import type { Feature, Kernel } from '../../core'
+import type { Feature, GameState, Kernel } from '../../core'
 import { ContentError, isRecord, toMinutes } from '../../core'
 import { onDefeatAccepted, afterReport, peakChange } from './close'
 import { runRegion } from './common'
-import { onBattleEnd } from './fight'
+import { eventSinkCap } from './eventsink'
+import { eventFightPart, onBattleEnd } from './fight'
 import { runSinkRule } from './sink'
 import { expireDraft } from './dig'
 import { ACT_FACE, ACT_NET, AFFIX_KIND, FACILITY_KIND, NET_MAP_KIND, OWNER, REGION_KIND, RULE_KIND, TRACE, affixProblems, facilityProblems, readRun, regionProblems, ruleProblems } from './model'
@@ -57,17 +58,18 @@ export { BLIND_NAME, DEFAULT_TRAP, OBJECTIVE_KINDS, TRACED_ORIGINS } from './mod
 export { countsOf, netrunRules, regionOf } from './rules'
 export { LAYER_NAME, layerLabel, layerSpec, parseSetup, startRun } from './start'
 export { closeDraft, controlsTaken, logout, logoutBlock } from './close'
-export { unplugBlock, unplugInfo, unplugPlan } from './unplug'
+export { hasSafePoint, unplugBlock, unplugInfo, unplugPlan } from './unplug'
 export { entering as sinkEntering, gain as sinkGain, layerAmount, lockChecks, runSinkRule, sinkRuleOf, unplugDc } from './sink'
 export { descend, descendFrom, freeUses, gateBlock, gateDc, gateOpen, nodeUses, tickRun, usesOfMarker, useNode } from './uses'
 export { DESCEND_EFFECT as NET_DESCEND_EFFECT, LOGOUT_EFFECT as NET_LOGOUT_EFFECT, askBlock, askedDraft } from './asked'
 export { lossOf } from './loss'
+export type { EventSinkAnswer } from './eventsink'
 export { adjacency, makePatrol, patrolAt, pickRoute, pingpong } from './patrol'
 export { GOAL_NAME } from './start'
 export { masterTier, mastersOf, keysIn, spendKey } from './checks'
 export { scaleByGrade, isGoalNode } from './nodes'
 export { netrunView } from './view'
-export type { NetrunView, NodeRef } from './view'
+export type { MarkerView as NetrunMarkerView, NetrunView, NodeRef } from './view'
 
 /**
  * 進行中放行的 doing 前綴（工單 M3-netrun 的驗收條件守著這張清單）：這一趟自己的報告、走格子、戰鬥與戰鬥結束的結算、重來、事件、戰敗的選擇、
@@ -98,6 +100,12 @@ export const netrunFeature: Feature = {
         const run = readRun(state)
         if (!run) return '追蹤度只在潛進網內的一趟裡有。'
         if (key !== run.map) return '追蹤度只能動這一趟的那座網。'
+        return runRegion(k, run).pressure === 'trace' ? null : '這裡沒有追蹤度。'
+      },
+      // 不分來源：沉溺區（與沒有追蹤度的區）裡事件（內建）給的追蹤度也整筆拿掉（B090；dev/adr/0022 F4）。不是這一趟自己的地圖不管（accepts 管別的來源）
+      refuse: (state, key) => {
+        const run = readRun(state)
+        if (!run || key !== run.map) return null
         return runRegion(k, run).pressure === 'trace' ? null : '這裡沒有追蹤度。'
       },
       adjust: (state, _key, delta) => {
@@ -145,8 +153,14 @@ export const netrunFeature: Feature = {
     // 戰敗被接受：只把這一趟收掉（關地圖、清狀態），不另外發 activity.end（0018 第十節）
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome, result }) => (kind === 'defeat' && outcome === 'accept' ? onDefeatAccepted(k, state, origin, result) : undefined))
 
-    // 追蹤度升高的那一步順便記 peak（併進這份報告的變更，不另發 netrun.trace 報告）
-    k.hooks.on('report.before', OWNER, ({ state, draft }) => peakChange(k, state, draft))
+    // 追蹤度升高的那一步順便記 peak（併進這份報告的變更，不另發 netrun.trace 報告）；
+    // 沉溺區裡事件給的沉溺夾在 hit_cap（B092；eventsink.ts，海況的加量問 netrun.event_sink）
+    k.hooks.on('report.before', OWNER, ({ state, draft }) => {
+      const peak = peakChange(k, state, draft)
+      const cap = eventSinkCap(k, state, draft)
+      if (!cap) return peak
+      return { changes: [...(peak ?? []), ...cap.changes], lines: cap.lines }
+    })
 
     // 一份報告套用之後：門檻、通過、被定位、全員拔線之後的收尾
     k.hooks.on('report.after', OWNER, ({ state, report }) => afterReport(k, state, report))
@@ -154,6 +168,11 @@ export const netrunFeature: Feature = {
     // 導演宣告的掛點：事件的 move { net: <固定子網 id> }（只認名字與格式，不 import director；W101、W111）
     const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
     onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerNetMove(k, move)) as never)
+    // 事件的 fight 指示在網內開打：網內戰（dev/adr/0022 F5；fight.ts）
+    onHook('director.fight', OWNER, (({ state, event }: { state: GameState; event: string }) => {
+      const part = eventFightPart(k, state, event)
+      return part ? { setup: part } : undefined
+    }) as never)
 
     // 時間過了：自己去挖的子網留著超過 keep_days 天的清掉（下次再進去重新生成）
     k.hooks.on('time.passed', OWNER, ({ state, to }) => {

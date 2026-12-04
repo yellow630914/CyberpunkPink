@@ -1,7 +1,7 @@
 // L6 功能 wreck 的資料：名字、狀態 state.ext.wreck 的形狀、兩張規則表（reef_rule、wreck_rule）的預設值與格式檢查、讀狀態的函式。
 // 規格：CYBERSPACE 8.4 節（暗礁的通路）、8.5 節（沉船帶；末尾「M6 的最小版」的表是範圍）、8.6 節開頭（牆）、8.1 節；DATA 第 10 節；NETRUNNING 7.1 節；dev/adr/0021 第十節、W59～W63。
 //
-// 這個功能不 import 別的功能：netrun 只經由活動名字、掛點（netrun.foe_ref、netrun.close、netrun.finish_request）、地圖實例 ext.net 與設定 setup 的格式；
+// 這個功能不 import 別的功能：netrun 只經由活動名字、掛點（netrun.foe_ref、netrun.finish_request）、地圖實例 ext.net 與設定 setup 的格式；
 // 潛入只問活動名字 dive；深海只用活動名字 deep（沒有人登記就是「勸回頭」）。
 //
 // 狀態 state.ext.wreck（只經由報告裡的 ext 變更寫）：

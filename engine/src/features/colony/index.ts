@@ -164,6 +164,8 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
       k.activity.allow(act, 'commit:colony.', OWNER)
       k.activity.allow(act, `${ACTIVITY}.start`, OWNER)
     }
+    // 群落裡的任務線（敲門、任務點）：群落一定疊在潛入上，潛入不放行就被擋（B073）；人在群落裡（讀得到這一次拜訪）才放行，不在群落的潛入照舊擋
+    for (const act of [ACT_DIVE, ACT_DEEP]) for (const prefix of ['quest.start', 'commit:quest.']) k.activity.allow(act, prefix, OWNER, (state) => readVisit(state) !== null)
     // 渡口的「潛入深海」：渡口關掉之後潛入還在，這一個 launch（deep.start）要放行（wreck 也放行；誰先登記都一樣）
     k.activity.allow(ACT_DIVE, `${ACT_DEEP}.start`, OWNER)
 

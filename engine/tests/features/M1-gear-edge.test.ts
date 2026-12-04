@@ -113,7 +113,7 @@ describe('戰鬥結束：用掉的快取格（EQUIPMENT 4.1 節）', () => {
     expect(invCount(game, 'it_medgel_1')).toBe(5)
   })
 
-  it('背包裡的東西已經不夠（中途賣掉了）：扣到 0 為止，結算不會壞掉', async () => {
+  it('背包裡的東西已經不夠（中途賣掉了）：沒有東西可扣，結算不會壞掉（B078：快取格是預留，開打時背包有多少才帶多少；現在算不到的就不算用掉）', async () => {
     const game = setup()
     setQuick(game, [{ item: 'it_smoke', qty: 2 }])
     game.startBattle({ ...BATTLE_SETUPS.encounter(), allies: [{ from: 'actor', id: 'pc' }] })
@@ -122,7 +122,8 @@ describe('戰鬥結束：用掉的快取格（EQUIPMENT 4.1 節）', () => {
     playOut(game)
     await game.finishBattle()
     expect(invCount(game, 'it_smoke')).toBe(0)
-    expect(gearOf(game.state, 'pc').quick).toEqual([])
+    // 預留還留在存檔裡（沒有用掉的紀錄可以扣；之後放不下時由 gear.quick 的檢查擋）
+    expect(gearOf(game.state, 'pc').quick).toEqual([{ item: 'it_smoke', qty: 2 }])
   })
 
   it('敵人與沒有角色的單位不算；整個過程沒有違反提交的不變式', async () => {

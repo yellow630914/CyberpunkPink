@@ -524,7 +524,7 @@ describe('固定子網只有一張、沒有閘門', () => {
 // ===================================================================================================================
 
 describe('報告與觸發點', () => {
-  it('enter_floor：固定的那幾張多帶 net 與 floor；路線上的層照原本的寫法', () => {
+  it('enter_floor：固定的那幾張多帶 fixed: true、net 與 floor（M6 收尾修正批・丁 13）；路線上的層照原本的寫法', () => {
     const g = setup()
     open(g, { fixed: 'nm_route', route: true, encounter: [], fx: { gate_open: true } })
     const triggers = (rs: Report[]) => rs.flatMap((r) => r.triggers ?? []).filter((t) => t.point === 'enter_floor')
@@ -533,12 +533,13 @@ describe('報告與觸發點', () => {
     const t1 = triggers(go(g, first.at))
     expect(t1).toHaveLength(1)
     expect((t1[0]!.where as Rec).net).toBeUndefined()
+    expect((t1[0]!.where as Rec).fixed).toBeUndefined()
     expect(t1[0]!.where).toMatchObject({ face: 'net', region: 'fx_sub' })
     goDown(g)
     goDown(g)
     const t2 = triggers(go(g, [2, 1]))
     expect(t2).toHaveLength(1)
-    expect(t2[0]!.where).toMatchObject({ net: 'nm_route', floor: 'fa', layer: '前庭' })
+    expect(t2[0]!.where).toMatchObject({ fixed: true, net: 'nm_route', floor: 'fa', layer: '前庭' })
   })
 
   it('報告的 location.subnet：固定子網是 { id: net_map 的 id, layer }（路線算在層數裡）', () => {

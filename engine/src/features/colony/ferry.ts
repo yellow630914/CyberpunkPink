@@ -248,7 +248,7 @@ export function unplugBlock(state: GameState): string | null {
 }
 
 /**
- * 拔線（報告 colony.unplug）：照深海的沉溺拔線規則——每個人過一次意志檢定，DC ＝ base ＋ 沉溺 ÷ div（最高 cap）；任一人沒過就是沒拔成：沒過的人沉溺 +fail，
+ * 拔線（報告 colony.unplug）：照深海的沉溺拔線規則——每個人過一次意志檢定，DC ＝ base ＋ 沉溺 ÷ div（最高 cap）；只要有一個人過了就全隊拔線成功（使用者 2026-12-04 裁決）；每個人都沒過才是沒拔成：每個人沉溺 +fail，
  * 渡口這一次不能再拔（只能潛入深海）。過了（或查不到數字，不用檢定）：關掉渡口、清 visit、交回發起的人（outcome unplug）；人還在潛入裡，之後從潛入登出。
  * 這不是安全登出：要把東西安全帶回去，要在深海走到浮點或三選一的上浮。
  */
@@ -274,8 +274,8 @@ export function unplugDraft(k: Kernel, state: GameState): ReportDraft {
     }
     changes.push(rngStep)
   }
-  if (failed.length) {
-    for (const id of failed) changes.push(...sinkUpChanges(k, state, id, rule!.fail))
+  if (rule && failed.length > 0 && failed.length === partyIds(state).length) {
+    for (const id of failed) changes.push(...sinkUpChanges(k, state, id, rule.fail))
     const prev = readColony(state)
     changes.push(colonyChange({ ...prev, visit: { ...visit, unplugFailed: true } }))
     const names = failed.map((id) => nameOf(state, id)).join('、')

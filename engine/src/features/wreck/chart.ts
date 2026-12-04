@@ -35,7 +35,9 @@ export function registerChart(k: Kernel): void {
     ],
     toChanges(e, ctx) {
       const w = readWreck(ctx.state)
-      w.chart = { reach: 'wall', until: nowOf(ctx.state) + e.days * DAY_MINUTES }
+      // 手上已經有一張還有效的：到期取兩者較晚的，短的不蓋掉長的
+      const until = nowOf(ctx.state) + e.days * DAY_MINUTES
+      w.chart = { reach: 'wall', until: chartValid(ctx.state, w) ? Math.max(w.chart!.until, until) : until }
       return [wreckChange(w)]
     },
     describe: (e) => `拿到一張水道圖：${e.days} 天內有效`,

@@ -192,15 +192,25 @@ function onMoved(k: Kernel, run: BattleRun, unit: BattleUnit, by: 'action' | 'fo
   }
 }
 
-/** k.battle.onEnd：換裝的人每場結束沉溺 +N；這一場呼名帶走過人，這一層的「第一場」用掉了。 */
-function onBattleEnd(k: Kernel, state: GameState, battle: BattleState): { changes: Change[]; lines: string[] } | undefined {
-  const f = fightOf(k, state, battle)
-  if (!f) return undefined
+/**
+ * k.battle.onEnd：換裝的人每場結束沉溺 +N；這一場呼名帶走過人，這一層的「第一場」用掉了；
+ * 打輸或投降的這一場，因過載倒下的人記進 run.downed（戰敗被接受時 down_sink 不再重複加給他們：核心的戰後結算已經替過載的人加過 +2；trip.ts）。
+ * 同一場戰鬥結束時寫 state.ext.deep 的只有這一處（同一個掛點的回答彼此看不到，分開寫會互相蓋掉），所以 downed 也在這裡記——沒有地形的海域也一樣。
+ */
+function onBattleEnd(k: Kernel, state: GameState, battle: BattleState, outcome: string): { changes: Change[]; lines: string[] } | undefined {
   const d = readDeep(state)
-  if (!d.run) return undefined
+  const net = battle.origin.ext?.net
+  if (!d.run?.map || !isRecord(net) || net.map !== d.run.map) return undefined
+  const keys = terrainOf(k, d.run)
   const changes: Change[] = []
   const lines: string[] = []
-  const run = { ...d.run }
+  const run: DeepRun = { ...d.run }
+  let downedNow = false
+  if (outcome === 'lose' || outcome === 'surrender') {
+    run.downed = [...new Set(allies(battle).filter((u) => u.out === 'burnout').map((u) => u.actor!))]
+    downedNow = true
+  }
+  const f = { d: d.run, keys }
   if (f.keys.includes('wardrobe')) {
     const t = deepRules(k).terrain
     const seen = new Set<string>()
@@ -213,8 +223,8 @@ function onBattleEnd(k: Kernel, state: GameState, battle: BattleState): { change
   }
   const used = isRecord(battle.origin.ext?.[CALLED_KEY])
   if (used && run.call !== undefined) delete run.call
-  if (!changes.length && !used) return undefined
-  if (used) changes.push(deepChange({ ...d, run }))
+  if (!changes.length && !used && !downedNow) return undefined
+  if (used || downedNow) changes.push(deepChange({ ...d, run }))
   return { changes, lines }
 }
 
@@ -548,7 +558,7 @@ export function installTerrain(k: Kernel, owner: string): void {
   k.battle.on('round.start', owner, ({ run }) => onRoundStart(k, run))
   k.battle.on('moved', owner, ({ run, unit, by }) => onMoved(k, run, unit, by))
   k.battle.modifier(owner, (q) => terrainMods(k, q))
-  k.battle.onEnd(owner, ({ state, battle }) => onBattleEnd(k, state, battle))
+  k.battle.onEnd(owner, ({ state, battle, outcome }) => onBattleEnd(k, state, battle, outcome))
   k.stats.addCheckModifier(owner, (state, actor, ctx) => {
     const run = readDeep(state).run
     const c = costumeOf(run, actor)
