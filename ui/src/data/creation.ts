@@ -69,7 +69,6 @@ export interface LookField {
 export interface LookOptGroup { group: string; items: string[] }
 export interface LookGroup { id: string; name: string; hint?: string; fields: LookField[] }
 export const LOOKS = {
-  gender: ['男', '女', '偽娘（含男娘）', 'TS', '扶他'],
   pronoun: ['她', '他', '祂', '自訂'],
   view: ['第二人稱', '第三人稱'],
 }

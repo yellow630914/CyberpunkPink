@@ -25,6 +25,7 @@ import {
   ORIGINS, LOOKS, LOOK_GROUPS, BUILD_FIGURE, BODY_DETAILS, DETAIL_NONE, QUICK_STARTS,
 } from '../data/creation'
 import { fmtMod } from '../lib/creation'
+import { pruneBodyPicks, randomBodyPicks, type BodyOptionsFor } from '../lib/bodyPick'
 import { FILTER_ROWS, GENDER_OPTIONS, rulesFromUi } from '../lib/engineView'
 import { unavailable } from '../lib/unavailable'
 import PerkList from '../components/creation/PerkList.vue'
@@ -121,7 +122,7 @@ function randomLooks() {
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(Math.random() * xs.length)]
   for (const grp of LOOK_GROUPS) for (const f of grp.fields) basic[f.k] = pick(f.opts)
   for (const d of BODY_DETAILS) basic[d.k] = pick(d.opts)
-  for (const o of derived.value.body) bodyPick[o.field] = pick(o.options)
+  Object.assign(bodyPick, randomBodyPicks(bodyOptionsFor, pick))
   for (const g of derived.value.private.groups) { privPick[`${g.key}_size`] = pick(g.size); privPick[`${g.key}_shape`] = pick(g.shape) }
   privPick.detail = pick(['', ...derived.value.private.detail])
 }
@@ -226,18 +227,8 @@ const hasBeast = computed(() => derived.value.beast.length > 0)
 
 // ---- 身體（M6-ui-people；CHARACTER 1.2 節）：十四個欄位的下拉（值與順序、預設都是引擎的 creationLook.body）各一格自由輸入；自由輸入原樣送，不 trim、不擋字數（超過的由引擎收成上限並提醒） ----
 const bodyPick = reactive<Record<string, string>>({})
-/** 下拉照部位分組：胸、腰、臀、大腿、足、手各兩格（引擎的順序）；臉的兩格放在「臉與眼」 */
-const bodyGroups = computed(() => {
-  const groups: Array<{ part: string; fields: typeof derived.value.body; detail: (typeof BODY_DETAILS)[number] | undefined }> = []
-  for (const o of derived.value.body) {
-    if (o.part === '臉') continue
-    const g = groups.find(x => x.part === o.part)
-    if (g) g.fields.push(o)
-    else groups.push({ part: o.part, fields: [o], detail: BODY_DETAILS.find(d => d.part === o.part && d.opts.length > 1) })
-  }
-  return groups
-})
-const faceFields = computed(() => derived.value.body.filter(o => o.part === '臉'))
+/** 問引擎：照這組選擇，十四格各自列什麼（只看性別與胸、臉的選擇；補充文字不影響） */
+const bodyOptionsFor: BodyOptionsFor = (picks) => e.creation.look({ gender: basic.gender, look: { body: picks } } as CreationDraft).body
 /** 每列的「補充」按鈕：按了才展開那一列的自由輸入（鍵是部位名；臉是 face、私處是 private） */
 const moreOpen = reactive<Record<string, boolean>>({})
 const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
@@ -285,6 +276,25 @@ const draft = computed<CreationDraft>(() => {
     ...(bridge.value !== undefined ? { bridge: bridge.value } : {}), cyber: cyber.value.map(c => ({ ...c })), abilities: [...abilities.value], gear: gear.value.map(x => ({ ...x })),
   } as CreationDraft
 })
+// 換性別，或改了胸而臉的清單變窄：不在引擎清單裡的選擇拿掉並提醒（選項與預設都跟著引擎走）
+watch(() => [basic.gender, bodyPick.bust_size, bodyPick.face_gender, ...derived.value.body.map(o => o.options.join('|'))], () => {
+  const { dropped } = pruneBodyPicks(bodyPick, bodyOptionsFor)
+  if (dropped.length === 0) return
+  for (const d of dropped) delete bodyPick[d.field]
+  ui.toast(`性別換成「${genderName.value}」之後沒有這些選項，已改回預設：${dropped.map(d => `${d.label}「${d.value}」`).join('、')}。`, 'warn')
+})
+/** 下拉照部位分組：胸、腰、臀、大腿、足、手各兩格（引擎的順序）；臉的兩格放在「臉與眼」 */
+const bodyGroups = computed(() => {
+  const groups: Array<{ part: string; fields: typeof derived.value.body; detail: (typeof BODY_DETAILS)[number] | undefined }> = []
+  for (const o of derived.value.body) {
+    if (o.part === '臉') continue
+    const g = groups.find(x => x.part === o.part)
+    if (g) g.fields.push(o)
+    else groups.push({ part: o.part, fields: [o], detail: BODY_DETAILS.find(d => d.part === o.part && d.opts.length > 1) })
+  }
+  return groups
+})
+const faceFields = computed(() => derived.value.body.filter(o => o.part === '臉'))
 const BLOCK_STEP = { basics: 1, origin: 2, attrs: 3, skills: 4, lifepath: 5, cyber: 6, perks: 7, abilities: 8, gear: 9 } as const
 
 // ---- 每一步擋住「下一步」的原因 ----
@@ -497,7 +507,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
               </div>
             </section>
             <section class="lgrp cut-sm bodyd" data-body>
-              <h4>身體<Hint>每個部位一列：大小或粗細、類型（look.body）、細節（刺青、繭、舊疤這類特徵，選填），「補充」按下去才展開自己寫的一句。沒選的就是預設：性別是男性時胸的大小預設「平」。</Hint></h4>
+              <h4>身體<Hint>每個部位一列：大小或粗細、類型（look.body）、細節（刺青、繭、舊疤這類特徵，選填），「補充」按下去才展開自己寫的一句。下拉只列這個性別允許的（男性的胸只有「平」）；換性別時不在清單裡的選擇會改回預設並提醒。</Hint></h4>
               <div v-for="grp in bodyGroups" :key="grp.part" class="brow" :data-body-part="grp.part">
                 <b class="bp">{{ grp.part }}</b>
                 <label v-for="f in grp.fields" :key="f.field" class="bfld" :for="`body-${f.field}`"><span>{{ f.name }}</span>
