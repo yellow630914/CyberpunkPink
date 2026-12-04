@@ -31,6 +31,7 @@ import { ContentError, TATTOO_KINDS, isRecord, isSafeInt, toMinutes } from '../.
 import {
   CLINIC_GRADES, FACILITY_TYPE_KIND, OWNER, PART_IDS, RULE_KIND, baseSlot, cyberLive, cyberOf, isActive, isBridge, ruleProblems,
 } from './model'
+import { BEAST_TAG } from './model'
 import { answerCreation, catalogAnswer, lookAnswer } from './creation'
 import { deckSourceOf, pieceBlueprint } from './deck'
 import { BRIDGE_CATS, bridgeCapacityOf, capStatId } from './bridge'
@@ -79,8 +80,8 @@ export type { ModifyOpts, ModifyQuote } from './modify'
 export { usedExtras } from './used'
 export type { DeckSourceAnswer } from './deck'
 
-/** 獸化改造的設計圖標籤（條件 beast 看它）。 */
-export const BEAST_TAG = 'beast'
+/** 獸化改造的設計圖標籤（條件 beast 看它；定義在 model.ts，生圖的人物資料 subject.ts 也要用）。 */
+export { BEAST_TAG }
 /** 痛覺編輯器的設計圖標籤（CYBERWARE 第 3 節）：身上有生效的這種義體，生命值的顯示變模糊（衍生數值 hp_blur、cyberView.hp_blur；畫面不再認標籤名）。 */
 export const PAIN_TAG = 'pain_editor'
 /** 衍生數值 hp_blur：1 是生命值要模糊顯示（痛覺編輯器生效中），0 是照常顯示。 */

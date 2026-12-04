@@ -2,16 +2,35 @@
 // 主角（subject.kind 是 'player'）：名字、性別（sex）、年齡（Actor.age，照實寫）、look.body 的十四欄（key `look.body.<欄位>`，值照存的中文詞）、
 // 私處 look.private（key 以 `look.private.` 開頭，每一條都標 adult: true；只回這個性別有的那幾組）。
 // 只讀狀態；不是主角、查不到這個角色就不回答。器官（organs）不在這一張（由身體線的功能回答）。
-// 性別是成人的事實：外殼的 SubjectSheet 把 sex 當一般欄位（不經 adult 過濾），這裡照實給，過濾的規格見回報。
+// 兩種性別（M7-image-fix、M7-image-subjects-2；DECISIONS「生圖的性別與人數標籤」）：
+//   - sex（五種性別的細節）是成人的事實：這裡照實給，外殼（mergeSubject）合併成一條標 adult 的 `sex`，只在成人路由送；
+//   - look.gender（外觀上的性別：female、male、neutral）不是成人的事實，一般路由也送，讓立繪畫得對（不標 adult）。
 
 import type { GameState, ImageSubjectFact, ImageSubjectPart, ImageSubjectRef } from '../../core'
 import { BODY_FIELD_IDS, bodyOf } from './lookBody'
 import { privateGroupsOf, privateOf } from './lookPrivate'
 
 export const SUBJECT_FROM = 'creation'
+/** 外觀性別那一條事實的 key（不標成人）。 */
+export const LOOK_GENDER_KEY = 'look.gender'
 
 /** 性別的中文名（給預處理讀；五個性別，DATA 第 1 節）。 */
 export const SUBJECT_SEX: Readonly<Record<string, string>> = { female: '女性', male: '男性', femboy: '男娘', trans_f: 'TS', futa: '扶他' }
+
+/** 外觀上的性別（look.gender 的值）。 */
+export type LookGender = 'female' | 'male' | 'neutral'
+
+/** 外觀性別的推法（小表）：五種性別 → 外觀；臉的性別印象寫了「中性」時一律是 neutral。npcs 有同一張表（features 之間不互相 import，各抄一份，測試對照）。 */
+export const LOOK_GENDER: Readonly<Record<string, LookGender>> = { female: 'female', male: 'male', femboy: 'female', trans_f: 'female', futa: 'female' }
+/** 臉的性別印象（look.body.face_gender）是這個值時，外觀性別是 neutral。 */
+export const LOOK_GENDER_NEUTRAL_FACE = '中性'
+
+/** 外觀性別：性別不明（沒有性別）給 undefined（不出這一條）。 */
+export function lookGenderOf(gender: string | undefined, faceGender?: unknown): LookGender | undefined {
+  const base = gender !== undefined && Object.hasOwn(LOOK_GENDER, gender) ? LOOK_GENDER[gender] : undefined
+  if (!base) return undefined
+  return faceGender === LOOK_GENDER_NEUTRAL_FACE ? 'neutral' : base
+}
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -23,6 +42,8 @@ export function creationFacts(state: Pick<GameState, 'actors'>, actor: string, g
     const v = body[f]
     if (isText(v)) facts.push({ key: `look.body.${f}`, value: v })
   }
+  const look = lookGenderOf(gender, body.face_gender)
+  if (look) facts.unshift({ key: LOOK_GENDER_KEY, value: look })
   const priv = privateOf(state, actor)
   for (const g of privateGroupsOf(gender)) {
     const grp = priv[g]

@@ -1,6 +1,8 @@
 // L6 功能 npcs：生圖的人物資料（核心掛點 image.subject；M7-image-subjects；PROMPTS 10.8 節、dev/work/M7-image-core.md「人物」）。
 // NPC 與隊伍成員（subject.kind 都是 'npc'）：名字、年齡（已經是角色的人照 Actor.age，真實年齡）、性別（sex）、look.body 的十四欄（key `look.body.<欄位>`，
 // 欄位表是 npcs 自己那一份 NPC_BODY_FIELDS）、身材帶與舊存檔的單一部位詞條（`look.<部位>`）、職業；固定 NPC 的外貌與服裝原文放 text。
+// 外觀性別（look.gender：female、male、neutral；不標成人，一般路由也送）照性別與 look.body.face_gender 推（和 creation 同一張小表）；
+// sex 是五種性別的細節，是成人的事實（外殼合併成一條標 adult 的 sex）。
 // 沒有 NPC 資料的臨時角色與隊伍成員只回名字、年齡、性別。只讀狀態；不是 'npc'、查不到這個人就不回答。
 // 主角（kind 'player'）不在這裡，由 creation 回答。
 
@@ -14,6 +16,18 @@ export const SUBJECT_FROM = 'npcs'
 
 /** 性別的中文名（給預處理讀；五個性別，DATA 第 1 節）。 */
 const SEX_NAME: Readonly<Record<string, string>> = { female: '女性', male: '男性', femboy: '男娘', trans_f: 'TS', futa: '扶他' }
+
+/** 外觀性別那一條事實的 key（不標成人）。 */
+export const LOOK_GENDER_KEY = 'look.gender'
+/** 外觀性別的小表（同 features/creation 的 LOOK_GENDER；features 之間不互相 import，各抄一份，測試對照）：臉的性別印象「中性」一律 neutral。 */
+const LOOK_GENDER: Readonly<Record<string, string>> = { female: 'female', male: 'male', femboy: 'female', trans_f: 'female', futa: 'female' }
+const NEUTRAL_FACE = '中性'
+/** 外觀性別；性別不明給 undefined。 */
+export function lookGenderOf(gender: string | undefined, faceGender?: unknown): string | undefined {
+  const base = gender !== undefined && Object.hasOwn(LOOK_GENDER, gender) ? LOOK_GENDER[gender] : undefined
+  if (!base) return undefined
+  return faceGender === NEUTRAL_FACE ? 'neutral' : base
+}
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -42,6 +56,8 @@ export function answerSubject(k: Kernel, state: GameState, subject: ImageSubject
   const part: ImageSubjectPart = { from: SUBJECT_FROM, name, age, facts: n ? npcFacts(n) : [] }
   const sex = gender !== undefined ? SEX_NAME[gender] : undefined
   if (sex) part.sex = sex
+  const look = lookGenderOf(gender, n?.look.body?.face_gender)
+  if (look) part.facts.unshift({ key: LOOK_GENDER_KEY, value: look })
   const desc = n ? npcDescOf(k, state, n.id) : null
   const text = desc ? [desc.appearance, desc.outfit].filter(isText).join('\n') : ''
   if (text) part.text = text

@@ -25,6 +25,10 @@ export const PART_NAME: Record<PartId, string> = {
   bridge: '橋', brain: '腦', eye: '眼', ear_throat: '耳與喉', torso: '軀幹', skin: '皮膚',
   arm_l: '左臂', arm_r: '右臂', leg_l: '左腿', leg_r: '右腿', intimate: '私密',
 }
+/** 獸化改造的設計圖標籤（設計圖的 tags 有它：條件 beast、生圖的人物資料用）。 */
+export const BEAST_TAG = 'beast'
+/** 裝在私處的部位：生圖的人物資料把這些部位的義體當成人的事實。 */
+export const ADULT_PARTS: readonly PartId[] = ['intimate']
 export const isPartId = (v: unknown): v is PartId => typeof v === 'string' && (PART_IDS as readonly string[]).includes(v)
 
 /** 左右：l 是左、r 是右（設計圖的部位是 arm、leg 時要給）。 */

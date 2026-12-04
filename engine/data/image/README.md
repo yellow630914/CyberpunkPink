@@ -72,7 +72,7 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
 
 | 檔 | key | 值從哪裡來 | 怎麼寫 |
 |---|---|---|---|
-| `tags/body.json` | `look.body.<欄位>`，十四欄 | `engine/src/features/creation/lookBody.ts` 的 `BODY_FIELDS` 與 `engine/src/features/npcs/generate.ts` 的 `NPC_BODY_FIELDS`（兩張要全部對得到） | 每一欄一條 `values`，每一個中文值都要有標籤 |
+| `tags/body.json` | `look.gender`；`look.body.<欄位>`，十四欄 | `engine/src/features/creation/lookBody.ts` 的 `BODY_FIELDS` 與 `engine/src/features/npcs/generate.ts` 的 `NPC_BODY_FIELDS`（兩張要全部對得到） | 每一欄一條 `values`，每一個中文值都要有標籤 |
 | `tags/sex.json` | `sex` | 五個值：`女性`、`男性`、`男娘`、`TS`、`扶他`（`features/creation/subject.ts` 的 `SUBJECT_SEX`） | 一條 `values`。**只給成人路由**（引擎把性別當成人的事實） |
 | `tags/private.json` | `look.private.penis.size`、`look.private.penis.shape`、`look.private.vulva.size`、`look.private.vulva.shape`、`look.private.detail` | `features/creation/lookPrivate.ts` 的 `PRIVATE_GROUPS`、`PRIVATE_DETAILS` | 每一條 `values`，每個值都要有。`look.private.text` 是玩家自由輸入，不寫（交給預處理）。**只給成人路由** |
 | `tags/cyber.json` | `cyberware.<部位>`，十一個部位 | 部位 id 照 `features/cyberware/model.ts` 的 `PART_NAME`；事實的值是「部位・名字」（設計圖的名字，不固定） | 每個部位一條 `any`（看得到的部位寫該部位的機械標籤，不用 `{v}`）。`bridge`、`brain` 看不到，寫 `""`。`intimate`（私密義體）寫 `""`：義體的事實現在沒有標成人，一般路由也看得到，要等 cyberware 改成標成人才能寫 |
