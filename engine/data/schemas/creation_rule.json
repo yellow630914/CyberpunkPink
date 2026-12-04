@@ -1,0 +1,266 @@
+{
+  "kind": "creation_rule",
+  "description": "規則表（features/creation/catalog.ts、features/creation/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "建角規則",
+    "edit": "form",
+    "order": 16
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "attr_array": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "attr_array",
+        "readonly": true
+      }
+    },
+    "attr_free": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "attr_free",
+        "readonly": true
+      }
+    },
+    "attr_max": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "attr_max",
+        "readonly": true
+      }
+    },
+    "attr_min": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "attr_min",
+        "readonly": true
+      }
+    },
+    "skill_points": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "skill_points",
+        "readonly": true
+      }
+    },
+    "skill_max": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "skill_max",
+        "readonly": true
+      }
+    },
+    "perk_points": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "perk_points",
+        "readonly": true
+      }
+    },
+    "perk_max": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "perk_max",
+        "readonly": true
+      }
+    },
+    "flaw_max": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "flaw_max",
+        "readonly": true
+      }
+    },
+    "min_age": {
+      "type": "integer",
+      "minimum": 18,
+      "x-cpp": {
+        "label": "min_age",
+        "readonly": true
+      }
+    },
+    "start_money": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "start_money",
+        "readonly": true
+      }
+    },
+    "gear_points": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "起始的裝備點數",
+        "help": "起始的裝備點數（CHARACTER 5.4 節：12 點）。沒寫用預設值",
+        "readonly": true
+      }
+    },
+    "cyber_point_cash": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "cyber_point_cash",
+        "help": "沒花完的義體點數每點換多少現金（CHARACTER 5.4 節：C$500）",
+        "readonly": true
+      }
+    },
+    "gear_point_cash": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "gear_point_cash",
+        "help": "沒花完的裝備點數每點換多少現金（CHARACTER 5.4 節：C$150）",
+        "readonly": true
+      }
+    },
+    "cyber_point_price": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "cyber_point_price",
+        "help": "一件義體沒寫 creation_points 時：（成品價 × cyber_install_mult）÷ cyber_point_price 進位，最少 1 點",
+        "readonly": true
+      }
+    },
+    "cyber_install_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "cyber_install_mult",
+        "readonly": true
+      }
+    },
+    "gear_point_price": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "一件裝備",
+        "help": "一件裝備：目錄價 ÷ gear_point_price 進位，最少 1 點；只收到 gear_grade_max 級；類別要在 gear_kinds 裡",
+        "readonly": true
+      }
+    },
+    "gear_grade_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "gear_grade_max",
+        "help": "建角第 9 步只收到幾級（預設 2）",
+        "readonly": true
+      }
+    },
+    "gear_kinds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "gear_kinds",
+        "help": "建角第 9 步收哪些類別（預設見 features/creation）"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "attr_array",
+    "attr_free",
+    "attr_max",
+    "attr_min",
+    "skill_points",
+    "skill_max",
+    "perk_points",
+    "perk_max",
+    "flaw_max",
+    "min_age",
+    "start_money"
+  ],
+  "examples": [
+    {
+      "id": "default",
+      "attr_array": [
+        15,
+        14,
+        13,
+        12,
+        10,
+        8
+      ],
+      "attr_free": 2,
+      "attr_max": 18,
+      "attr_min": 4,
+      "skill_points": 10,
+      "skill_max": 3,
+      "perk_points": 4,
+      "perk_max": 8,
+      "flaw_max": 2,
+      "min_age": 18,
+      "start_money": 1500
+    },
+    {
+      "id": "default",
+      "attr_array": [
+        15,
+        14,
+        13,
+        12,
+        10,
+        8
+      ],
+      "attr_free": 2,
+      "attr_max": 18,
+      "attr_min": 4,
+      "skill_points": 10,
+      "skill_max": 3,
+      "perk_points": 4,
+      "perk_max": 8,
+      "flaw_max": 2,
+      "min_age": 18,
+      "start_money": 1500,
+      "gear_points": 12,
+      "cyber_point_cash": 500,
+      "gear_point_cash": 250,
+      "cyber_point_price": 500,
+      "cyber_install_mult": 1.5,
+      "gear_point_price": 250,
+      "gear_grade_max": 2,
+      "gear_kinds": [
+        "weapon",
+        "armor",
+        "clothing",
+        "tool",
+        "consumable",
+        "ammo",
+        "construct",
+        "skin",
+        "deck"
+      ]
+    }
+  ]
+}

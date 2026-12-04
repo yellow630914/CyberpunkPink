@@ -1,0 +1,820 @@
+{
+  "kind": "live_rule",
+  "description": "規則表（features/live/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "直播規則",
+    "edit": "form",
+    "order": 34
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "goal_heat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "達成一條目標加的熱度",
+        "help": "達成一條目標加的熱度（目標沒寫 heat 時用這個）",
+        "readonly": true
+      }
+    },
+    "heat_subs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "heat_subs",
+        "help": "每點熱度換幾個訂閱、幾塊打賞（V25）",
+        "readonly": true
+      }
+    },
+    "heat_tips": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "heat_tips",
+        "readonly": true
+      }
+    },
+    "views_div": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "觀看數換成訂閱的零頭",
+        "help": "觀看數換成訂閱的零頭：觀看數 ÷ views_div 捨去",
+        "readonly": true
+      }
+    },
+    "viewers": {
+      "type": "object",
+      "properties": {
+        "base_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "base_pct",
+            "readonly": true
+          }
+        },
+        "base_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "base_min",
+            "readonly": true
+          }
+        },
+        "per_heat": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "per_heat",
+            "readonly": true
+          }
+        },
+        "heat_cap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "heat_cap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "觀看數的式子",
+        "help": "觀看數的式子：基本盤 = 訂閱 × base_pct%（最少 base_min）；觀看數 = 基本盤 ×（1 ＋ per_heat × 熱度，熱度算到 heat_cap 為止）"
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "級距",
+        "help": "級距：倍率 ≤ 第一個數字是冷清、≥ 第二個數字是爆，其餘是熱",
+        "readonly": true
+      }
+    },
+    "adult_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "adult_cap",
+        "help": "成人直播每場行動算進熱度的上限（模板的 max_from 沒寫時用它）",
+        "readonly": true
+      }
+    },
+    "consent": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "consent",
+        "help": "對象的親密度到這個數字算同意（V24）",
+        "readonly": true
+      }
+    },
+    "fame_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "豔名每幾點算一級",
+        "help": "豔名每幾點算一級；曝露度每幾級起始熱度 +1",
+        "readonly": true
+      }
+    },
+    "exposure_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "exposure_step",
+        "readonly": true
+      }
+    },
+    "highlight_keep": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "亮點清單留最近幾筆",
+        "help": "亮點清單留最近幾筆（畫面用；上限另有 from 記著）、收播的結果留最近幾筆",
+        "readonly": true
+      }
+    },
+    "log_keep": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200,
+      "x-cpp": {
+        "label": "log_keep",
+        "readonly": true
+      }
+    },
+    "slot": {
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "object",
+          "properties": {
+            "chat": {
+              "type": "object",
+              "properties": {
+                "skills": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "skills",
+                    "widget": "json"
+                  }
+                },
+                "start": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "enum": [
+                    "pop",
+                    "fame"
+                  ],
+                  "x-cpp": {
+                    "label": "start"
+                  }
+                },
+                "street": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "street"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "最近的彈幕",
+                "help": "最近的彈幕（最多 CHAT_KEEP 句，舊的在前）"
+              }
+            },
+            "talent": {
+              "type": "object",
+              "properties": {
+                "skills": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "skills",
+                    "widget": "json"
+                  }
+                },
+                "start": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "enum": [
+                    "pop",
+                    "fame"
+                  ],
+                  "x-cpp": {
+                    "label": "start"
+                  }
+                },
+                "street": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "street"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "talent"
+              }
+            },
+            "stroll": {
+              "type": "object",
+              "properties": {
+                "skills": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "skills",
+                    "widget": "json"
+                  }
+                },
+                "start": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "enum": [
+                    "pop",
+                    "fame"
+                  ],
+                  "x-cpp": {
+                    "label": "start"
+                  }
+                },
+                "street": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "street"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "stroll"
+              }
+            },
+            "adult": {
+              "type": "object",
+              "properties": {
+                "skills": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "skills",
+                    "widget": "json"
+                  }
+                },
+                "start": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "enum": [
+                    "pop",
+                    "fame"
+                  ],
+                  "x-cpp": {
+                    "label": "start"
+                  }
+                },
+                "street": {
+                  "type": "boolean",
+                  "x-cpp": {
+                    "label": "street"
+                  }
+                },
+                "tags": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "adult"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "kinds"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "subs": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "subs",
+                  "readonly": true
+                }
+              },
+              "dc": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "dc",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "subs",
+              "dc"
+            ]
+          },
+          "x-cpp": {
+            "label": "dc",
+            "widget": "json"
+          }
+        },
+        "gain": {
+          "type": "object",
+          "properties": {
+            "fumble": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "fumble",
+                "readonly": true
+              }
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "fail",
+                "readonly": true
+              }
+            },
+            "success": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "success",
+                "readonly": true
+              }
+            },
+            "critical": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "critical",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "gain"
+          }
+        },
+        "hour_heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12,
+          "x-cpp": {
+            "label": "hour_heat",
+            "readonly": true
+          }
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "這一場熱度的上限",
+            "help": "這一場熱度的上限（12；穩著播是 6）",
+            "readonly": true
+          }
+        },
+        "pop_div": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "pop_div",
+            "readonly": true
+          }
+        },
+        "digits_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12,
+          "x-cpp": {
+            "label": "digits_base",
+            "readonly": true
+          }
+        },
+        "gear_cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "gear_cap",
+            "readonly": true
+          }
+        },
+        "custom": {
+          "type": "object",
+          "properties": {
+            "check": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "check",
+                "readonly": true
+              }
+            },
+            "heat": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "達成時加的熱度",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "custom"
+          }
+        },
+        "steady": {
+          "type": "object",
+          "properties": {
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "check",
+                "readonly": true
+              }
+            },
+            "cap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "這一場熱度的上限",
+                "help": "這一場熱度的上限（12；穩著播是 6）",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "steady"
+          }
+        },
+        "bold": {
+          "type": "object",
+          "properties": {
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "check",
+                "readonly": true
+              }
+            },
+            "success_heat": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "success_heat",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "bold"
+          }
+        },
+        "niche": {
+          "type": "object",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "start",
+                "readonly": true
+              }
+            },
+            "subs_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "subs_mult",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "niche"
+          }
+        },
+        "fame_gain": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "fame_gain",
+            "readonly": true
+          }
+        },
+        "text_max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "text_max",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "時段直播的規則表",
+        "help": "時段直播的規則表（slotrules.ts；M5-live-slot）"
+      }
+    },
+    "first_person": {
+      "type": "object",
+      "properties": {
+        "subs_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "subs_mult",
+            "readonly": true
+          }
+        },
+        "adult_heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "adult_heat",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "第一人稱直播",
+        "help": "第一人稱直播（只用主角自己的錄影義體開播；MEDIA 第 6 節，待平衡）：一般內容收播的訂閱乘 subs_mult、成人的熱度加 adult_heat"
+      }
+    },
+    "trace_round": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "trace_round",
+        "help": "在內海開播時每個探索回合與戰鬥回合追蹤度多加幾點（MEDIA 第 6 節；模板的 trace_round 蓋掉它；區沒有追蹤度的地方不作用；暫定 1）",
+        "readonly": true
+      }
+    },
+    "adult_scene": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "adult_scene",
+        "help": "成人時段直播接單人場景（M5-live-houses；V66）：false 就退回一次誘惑檢定（M5-live-slot 的做法）"
+      }
+    },
+    "adult_rounds_per_hour": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "adult_rounds_per_hour",
+        "help": "成人時段直播接場景時每小時幾個回合（場景的 max_rounds = 時數 × 這個數；暫定 4）",
+        "readonly": true
+      }
+    },
+    "scene_heat": {
+      "type": "object",
+      "properties": {
+        "best_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "best_min",
+            "readonly": true
+          }
+        },
+        "best": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "best",
+            "readonly": true
+          }
+        },
+        "worst_below": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "worst_below",
+            "readonly": true
+          }
+        },
+        "worst": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "worst",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "scene_heat",
+        "help": "場景結束換成熱度的加減（看場景結算的節奏 pace：best_min 以上加 best、worst_below 以下加 worst；暫定 85 與 30 對應場景評價的最好與最差一級）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "goal_heat": 3,
+      "heat_subs": 6,
+      "heat_tips": 8,
+      "views_div": 400,
+      "viewers": {
+        "base_pct": 5,
+        "base_min": 20,
+        "per_heat": 0.1,
+        "heat_cap": 20
+      },
+      "tiers": [
+        1.5,
+        2.5
+      ],
+      "adult_cap": 10,
+      "consent": 60,
+      "fame_step": 30,
+      "exposure_step": 2,
+      "highlight_keep": 100,
+      "log_keep": 20,
+      "slot": {
+        "kinds": {
+          "chat": {
+            "skills": [
+              "perform",
+              "negotiate"
+            ],
+            "start": "pop",
+            "street": false,
+            "tags": []
+          },
+          "talent": {
+            "skills": [
+              "perform"
+            ],
+            "start": "pop",
+            "street": false,
+            "tags": []
+          },
+          "stroll": {
+            "skills": [
+              "streetwise",
+              "perform"
+            ],
+            "start": "pop",
+            "street": true,
+            "tags": []
+          },
+          "adult": {
+            "skills": [
+              "seduce"
+            ],
+            "start": "fame",
+            "street": false,
+            "tags": []
+          }
+        },
+        "dc": [
+          {
+            "subs": 0,
+            "dc": 10
+          },
+          {
+            "subs": 1000,
+            "dc": 13
+          },
+          {
+            "subs": 10000,
+            "dc": 16
+          },
+          {
+            "subs": 100000,
+            "dc": 19
+          }
+        ],
+        "gain": {
+          "fumble": 0,
+          "fail": 1,
+          "success": 3,
+          "critical": 6
+        },
+        "hour_heat": 1,
+        "cap": 12,
+        "pop_div": 20,
+        "digits_base": 3,
+        "gear_cap": 3,
+        "custom": {
+          "check": 2,
+          "heat": 1
+        },
+        "steady": {
+          "check": 1,
+          "cap": 6
+        },
+        "bold": {
+          "check": -1,
+          "success_heat": 1
+        },
+        "niche": {
+          "start": -1,
+          "subs_mult": 1.2
+        },
+        "fame_gain": 1,
+        "text_max": 200
+      },
+      "first_person": {
+        "subs_mult": 0.8,
+        "adult_heat": 1
+      },
+      "trace_round": 1,
+      "adult_scene": true,
+      "adult_rounds_per_hour": 4,
+      "scene_heat": {
+        "best_min": 85,
+        "best": 2,
+        "worst_below": 30,
+        "worst": -1
+      }
+    }
+  ]
+}

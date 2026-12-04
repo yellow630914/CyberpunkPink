@@ -1,0 +1,1056 @@
+{
+  "kind": "deep_rule",
+  "description": "規則表（features/deep/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "深海規則",
+    "edit": "form",
+    "order": 21
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "region": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-cpp": {
+            "label": "id"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-cpp": {
+            "label": "給玩家看的名字"
+          }
+        },
+        "map_kind": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "deep"
+          ],
+          "x-cpp": {
+            "label": "map_kind"
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "size",
+            "readonly": true
+          }
+        },
+        "carve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "carve",
+            "readonly": true
+          }
+        },
+        "sight": {
+          "type": "number",
+          "x-cpp": {
+            "label": "sight",
+            "readonly": true
+          }
+        },
+        "loops": {
+          "type": "number",
+          "x-cpp": {
+            "label": "loops",
+            "readonly": true
+          }
+        },
+        "pressure": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "sink"
+          ],
+          "x-cpp": {
+            "label": "pressure"
+          }
+        },
+        "cover": {
+          "type": "string",
+          "x-cpp": {
+            "label": "cover"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "handled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "handled"
+          }
+        },
+        "sink": {
+          "type": "object",
+          "properties": {
+            "enter": {
+              "type": "number",
+              "x-cpp": {
+                "label": "enter",
+                "readonly": true
+              }
+            },
+            "layer": {
+              "type": "number",
+              "x-cpp": {
+                "label": "layer",
+                "readonly": true
+              }
+            },
+            "battle": {
+              "type": "number",
+              "x-cpp": {
+                "label": "battle",
+                "readonly": true
+              }
+            },
+            "pleasure_mult": {
+              "type": "number",
+              "x-cpp": {
+                "label": "pleasure_mult",
+                "readonly": true
+              }
+            },
+            "hit_cap": {
+              "type": "number",
+              "x-cpp": {
+                "label": "hit_cap",
+                "readonly": true
+              }
+            },
+            "unplug": {
+              "type": "object",
+              "properties": {
+                "base": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "base",
+                    "readonly": true
+                  }
+                },
+                "div": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "div",
+                    "readonly": true
+                  }
+                },
+                "cap": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "cap",
+                    "readonly": true
+                  }
+                },
+                "fail": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "fail",
+                    "readonly": true
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "unplug"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "sink"
+          }
+        },
+        "layer": {
+          "type": "object",
+          "properties": {
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "foe",
+                "readonly": true
+              }
+            },
+            "patrol": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "patrol",
+                "readonly": true
+              }
+            },
+            "archive": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "archive",
+                "readonly": true
+              }
+            },
+            "trap": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "trap",
+                "readonly": true
+              }
+            },
+            "rest": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "rest",
+                "readonly": true
+              }
+            },
+            "safe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "safe",
+                "readonly": true
+              }
+            },
+            "control": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "control",
+                "readonly": true
+              }
+            },
+            "person": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "person",
+                "help": "第一層多一個「人」節點（另一個潛水的人）",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "layer"
+          }
+        },
+        "archive_table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "weight",
+                  "readonly": true
+                }
+              },
+              "name": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "給玩家看的名字"
+                }
+              },
+              "give": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "give",
+                  "widget": "json"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "archive_table",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "region",
+        "help": "net_region 的那一筆（深海）；資料只寫改了的欄位，sink、layer 往下合併一層"
+      }
+    },
+    "fragment_share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "每場遭遇是碎片的機率",
+        "readonly": true
+      }
+    },
+    "axis_share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "碎片的軸",
+        "help": "碎片的軸：這個海域的軸佔的比例（其餘三軸平分剩下的）",
+        "readonly": true
+      }
+    },
+    "float_layer1": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "第一層有浮點的機率",
+        "readonly": true
+      }
+    },
+    "calm_at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "沉溺到這個數字以上",
+        "help": "沉溺到這個數字以上，深海對他溫和、撈沉積多擲一次",
+        "readonly": true
+      }
+    },
+    "down_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "戰敗被接受",
+        "readonly": true
+      }
+    },
+    "habit_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "x-cpp": {
+        "label": "戰敗帶回的習慣",
+        "help": "戰敗帶回的習慣（狀況 habit:<標籤>）幾天",
+        "readonly": true
+      }
+    },
+    "colony_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "colony_sink",
+        "help": "「去群落」要全隊沉溺到這個數字",
+        "readonly": true
+      }
+    },
+    "dream_foe": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "浮游的殘夢",
+        "help": "浮游的殘夢（夢雨的海況每場多一隻；敵人的 id）"
+      }
+    },
+    "bosses": {
+      "type": "object",
+      "properties": {
+        "whale": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "whale"
+          }
+        },
+        "vortex": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "vortex"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "首領戰的兩種首領",
+        "help": "首領戰的兩種首領（d6：1～3 鯨落、4～6 漩渦之心）：每一種是敵人 id 的清單，多個就抽一個"
+      }
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "給玩家看的名字"
+            }
+          },
+          "effects": {
+            "type": "object",
+            "properties": {
+              "sink_plus": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "sink_plus",
+                  "help": "這個海域裡事件與快感傷害給的沉溺各多 +N（漲潮）",
+                  "readonly": true
+                }
+              },
+              "sediment_plus": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "每個沉積多擲 N 次",
+                  "readonly": true
+                }
+              },
+              "event": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "event",
+                  "help": "進海域時發一件事件的觸發點（有流竄 AI 路過；牠不是敵人）"
+                }
+              },
+              "person": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "person",
+                  "help": "第一層多一個「人」節點（另一個潛水的人）"
+                }
+              },
+              "boss": {
+                "type": "string",
+                "pattern": "\\S",
+                "enum": [
+                  "whale",
+                  "vortex"
+                ],
+                "x-cpp": {
+                  "label": "首領固定是這一種",
+                  "help": "首領固定是這一種（鯨的歌：鯨落）"
+                }
+              },
+              "dream_rain": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "dream_rain",
+                  "help": "每場遭遇多一隻浮游的殘夢、每個沉積多一份夢的樣本（夢雨）"
+                }
+              },
+              "float_first": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "第一層一定有浮點"
+                }
+              },
+              "grade_plus": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "grade_plus",
+                  "help": "碰到的敵人等級 +N、首領多掉一件（牆在震）",
+                  "readonly": true
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "effects"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "海況 d8",
+        "help": "海況 d8（每進一個海域擲一次；實際列數不限，擲的是 1～列數）",
+        "widget": "json"
+      }
+    },
+    "sediment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sea": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "sea",
+              "requiredWhen": {
+                "items": "absent"
+              }
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "給玩家看的名字"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "items",
+              "requiredWhen": {
+                "sea": "absent"
+              }
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "沉積 d6 的六列",
+        "widget": "json"
+      }
+    },
+    "grade_by_depth": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "敵人的等級",
+        "help": "敵人的等級：照深度（第 1 項是深度 1，之後的深度用最後一項）",
+        "readonly": true
+      }
+    },
+    "terrain": {
+      "type": "object",
+      "properties": {
+        "tether_hit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "tether",
+            "help": "tether：相鄰時互相協助的命中加成",
+            "readonly": true
+          }
+        },
+        "warm_load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "warm",
+            "help": "warm：戰鬥每輪開始雙方每個人加的感載",
+            "readonly": true
+          }
+        },
+        "warm_cooling_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "warm",
+            "help": "warm：冷卻類（每回合的感載消退）減掉百分之幾（進位）",
+            "readonly": true
+          }
+        },
+        "silent_sight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "silent",
+            "readonly": true
+          }
+        },
+        "silent_far": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "silent",
+            "help": "silent：距離到這個數字以上的攻擊吃懲罰",
+            "readonly": true
+          }
+        },
+        "silent_hit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "silent",
+            "help": "silent：遠距離的命中減幾點（正數）",
+            "readonly": true
+          }
+        },
+        "silent_exit_load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "silent",
+            "help": "silent：離開海域時每個人加的感載",
+            "readonly": true
+          }
+        },
+        "shape_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "shape",
+            "help": "shape：累積到幾處時沉溺上升、歸零",
+            "readonly": true
+          }
+        },
+        "shape_sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "shape",
+            "readonly": true
+          }
+        },
+        "shape_marks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "shape",
+            "help": "shape：每一處外觀變化的文字（照固定亂數挑）"
+          }
+        },
+        "wardrobe_value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：臨時外觀的風格值",
+            "readonly": true
+          }
+        },
+        "wardrobe_check": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：表演與社交檢定的加成",
+            "readonly": true
+          }
+        },
+        "wardrobe_sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：每場戰鬥結束的沉溺",
+            "readonly": true
+          }
+        },
+        "wardrobe_styles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：迴廊的幾套衣服（照固定亂數挑）"
+          }
+        },
+        "wardrobe_skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：算「表演與社交」的基本功"
+          }
+        },
+        "wardrobe_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "wardrobe",
+            "help": "wardrobe：算「表演與社交」的檢定標籤"
+          }
+        },
+        "mirror_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "mirror",
+            "help": "mirror：鏈路是鏡面的比例（進位）",
+            "readonly": true
+          }
+        },
+        "mirror_roll": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "mirror",
+            "help": "mirror：走過鏡面的鏈路擲 d6，擲到這個數字以下多一場倒影",
+            "readonly": true
+          }
+        },
+        "mirror_foe": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "mirror",
+            "help": "mirror：倒影（敵人的 id）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "八種地形的數字",
+        "help": "八種地形的數字（M6-deep-seas）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "region": {
+        "id": "deep",
+        "name": "深海",
+        "map_kind": "deep",
+        "size": [
+          11,
+          9
+        ],
+        "carve": [
+          24,
+          34
+        ],
+        "sight": 2,
+        "loops": 2,
+        "pressure": "sink",
+        "cover": "medium",
+        "dc": [
+          10,
+          13,
+          16,
+          19,
+          22
+        ],
+        "handled": [
+          "b"
+        ],
+        "sink": {
+          "enter": 0,
+          "layer": 0,
+          "battle": 0,
+          "pleasure_mult": 1,
+          "hit_cap": 6,
+          "unplug": {
+            "base": 10,
+            "div": 10,
+            "cap": 25,
+            "fail": 1
+          }
+        },
+        "layer": {
+          "foe": [
+            2,
+            3
+          ],
+          "patrol": [
+            1,
+            1
+          ],
+          "archive": [
+            1,
+            2
+          ],
+          "trap": [
+            0,
+            0
+          ],
+          "rest": [
+            1,
+            1
+          ],
+          "safe": [
+            0,
+            0
+          ],
+          "control": [
+            0,
+            0
+          ],
+          "person": [
+            0,
+            0
+          ]
+        },
+        "archive_table": [
+          {
+            "weight": 1,
+            "name": "沉積",
+            "give": [
+              {
+                "kind": "deep_sediment"
+              }
+            ]
+          }
+        ]
+      },
+      "fragment_share": 0.5,
+      "axis_share": 0.6,
+      "float_layer1": 0.1,
+      "calm_at": 60,
+      "down_sink": 2,
+      "habit_days": 7,
+      "colony_sink": 50,
+      "dream_foe": "en_deep_drift",
+      "bosses": {
+        "whale": [
+          "en_deep_whalefall"
+        ],
+        "vortex": [
+          "en_deep_vortex"
+        ]
+      },
+      "states": [
+        {
+          "id": "calm",
+          "name": "平靜",
+          "effects": {}
+        },
+        {
+          "id": "high_tide",
+          "name": "漲潮",
+          "effects": {
+            "sink_plus": 1,
+            "sediment_plus": 1
+          }
+        },
+        {
+          "id": "passing_ai",
+          "name": "有流竄 AI 路過",
+          "effects": {
+            "event": true
+          }
+        },
+        {
+          "id": "other_diver",
+          "name": "另一個潛水的人",
+          "effects": {
+            "person": true
+          }
+        },
+        {
+          "id": "whale_song",
+          "name": "鯨的歌",
+          "effects": {
+            "boss": "whale"
+          }
+        },
+        {
+          "id": "dream_rain",
+          "name": "夢雨",
+          "effects": {
+            "dream_rain": true
+          }
+        },
+        {
+          "id": "neap",
+          "name": "潮間",
+          "effects": {
+            "float_first": true
+          }
+        },
+        {
+          "id": "wall_quake",
+          "name": "牆在震",
+          "effects": {
+            "grade_plus": 1
+          }
+        }
+      ],
+      "sediment": [
+        {
+          "sea": true,
+          "name": "這個海域特有的"
+        },
+        {
+          "sea": true,
+          "name": "這個海域特有的"
+        },
+        {
+          "items": [
+            "it_script_eraser_3",
+            "it_script_eraser_4"
+          ],
+          "name": "牆外的構裝"
+        },
+        {
+          "items": [
+            "it_wake_up",
+            "it_coolant_2"
+          ],
+          "name": "夢的樣本"
+        },
+        {
+          "items": [
+            "it_smoke_1",
+            "it_smoke_2"
+          ],
+          "name": "牆外的 SKIN"
+        },
+        {
+          "items": [
+            "it_bridge_lock"
+          ],
+          "name": "一段印記，或一個名字"
+        }
+      ],
+      "grade_by_depth": [
+        4,
+        4,
+        5
+      ],
+      "terrain": {
+        "tether_hit": 1,
+        "warm_load": 2,
+        "warm_cooling_pct": 50,
+        "silent_sight": 1,
+        "silent_far": 3,
+        "silent_hit": 2,
+        "silent_exit_load": 10,
+        "shape_limit": 3,
+        "shape_sink": 2,
+        "shape_marks": [
+          "一圈花紋",
+          "一對鰭",
+          "換一個顏色"
+        ],
+        "wardrobe_value": 4,
+        "wardrobe_check": 2,
+        "wardrobe_sink": 1,
+        "wardrobe_styles": [
+          "舞衣",
+          "制服",
+          "睡袍",
+          "禮服"
+        ],
+        "wardrobe_skills": [
+          "perform"
+        ],
+        "wardrobe_tags": [
+          "social"
+        ],
+        "mirror_share": 0.5,
+        "mirror_roll": 2,
+        "mirror_foe": "en_deep_reflection"
+      }
+    }
+  ]
+}

@@ -1,0 +1,657 @@
+{
+  "kind": "craft_rule",
+  "description": "規則表（features/craft/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "工藝規則",
+    "edit": "form",
+    "order": 15
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "dc": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "難度",
+        "help": "難度：設計圖等級 I～V 的標準 DC",
+        "readonly": true
+      }
+    },
+    "brand_step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "brand_step",
+        "help": "牌子數每多一個 +這麼多（牌子數 − 1）",
+        "readonly": true
+      }
+    },
+    "seam_step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "seam_step",
+        "help": "機械接生體的接面每個 +這麼多",
+        "readonly": true
+      }
+    },
+    "overspec_step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "超規每件 +這麼多",
+        "help": "超規每件 +這麼多（只能超高一級）",
+        "readonly": true
+      }
+    },
+    "bridge_step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "組的是橋再 +這麼多",
+        "readonly": true
+      }
+    },
+    "reject_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "排異",
+        "help": "排異（CRAFTING 第 6 節）：義體組裝或換零件的檢定失敗（成品帶瑕疵）時，沉溺成本另外加這麼多（暫定 1；M4-followups-2 第 4 項）",
+        "readonly": true
+      }
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080,
+      "x-cpp": {
+        "label": "做一件花的分鐘",
+        "readonly": true
+      }
+    },
+    "self_home_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "自己組裝要在住處的話",
+        "help": "自己組裝要在住處的話，住處的等級至少多少（條件 at_home 的 level_min；有工作台的據點是二級以上）",
+        "readonly": true
+      }
+    },
+    "workshop_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "條件 ability",
+        "help": "條件 ability（daily: 'workshop'）成立時檢定 +這麼多，超規的修正減半（無條件進位）",
+        "readonly": true
+      }
+    },
+    "attr": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "body",
+        "reflex",
+        "tech",
+        "intellect",
+        "resolve",
+        "charm"
+      ],
+      "x-cpp": {
+        "label": "attr",
+        "help": "自己組裝的檢定用哪一項屬性與基本功：義體用義體學、武器與護甲用機械、全生體用醫療（CRAFTING 10.1 節）"
+      }
+    },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "cyberware": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "cyberware"
+          }
+        },
+        "mech": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "mech"
+          }
+        },
+        "bio": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "bio"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "skills"
+      }
+    },
+    "makers": {
+      "type": "object",
+      "properties": {
+        "self": {
+          "type": "object",
+          "properties": {
+            "fee_per_grade": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999999.999252,
+              "x-cpp": {
+                "label": "工錢",
+                "help": "工錢：設計圖等級 × 這個數字（自己動手是 0）",
+                "readonly": true
+              }
+            },
+            "check": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "check",
+                "help": "true 是要擲技術檢定（自己動手）；false 是一定成功"
+              }
+            },
+            "overspec": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "肯不肯做超規",
+                "help": "肯不肯做超規（高設計圖一級的零件）"
+              }
+            },
+            "registers": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "會不會登記",
+                "help": "會不會登記（店家的成品在登記上）"
+              }
+            },
+            "full_set_only": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "只收原廠全套",
+                "help": "只收原廠全套（設計圖與每個零件同一個牌子；設施寫了 brand 的話還要是那個牌子）"
+              }
+            },
+            "fine": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "一定是精工"
+              }
+            },
+            "quirk_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "成品多一筆怪癖",
+                "help": "成品多一筆怪癖（pool 含 doujin 的 quirk，state 變 doujin）的機率",
+                "readonly": true
+              }
+            },
+            "needs_known": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "needs_known",
+                "help": "要不要自己會這張設計圖（店家與原廠有圖，不必；自己動手與同人照著組要自己有圖）"
+              }
+            },
+            "dc_mod": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "檢定的 DC 加減",
+                "help": "檢定的 DC 加減（負的是容易）：同人社團「成功率高」（CRAFTING 10.1 節）暫定 −4（M4-followups-2 第 4 項），不是一定成功； 擲檢定的人是 by（主角或夥伴，要自己會這張圖）：社團照著他的圖組，手藝用他的。沒寫是 0",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "self"
+          }
+        },
+        "shop": {
+          "type": "object",
+          "properties": {
+            "fee_per_grade": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999999.999143,
+              "x-cpp": {
+                "label": "工錢",
+                "help": "工錢：設計圖等級 × 這個數字（自己動手是 0）",
+                "readonly": true
+              }
+            },
+            "check": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "check",
+                "help": "true 是要擲技術檢定（自己動手）；false 是一定成功"
+              }
+            },
+            "overspec": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "肯不肯做超規",
+                "help": "肯不肯做超規（高設計圖一級的零件）"
+              }
+            },
+            "registers": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "會不會登記",
+                "help": "會不會登記（店家的成品在登記上）"
+              }
+            },
+            "full_set_only": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "只收原廠全套",
+                "help": "只收原廠全套（設計圖與每個零件同一個牌子；設施寫了 brand 的話還要是那個牌子）"
+              }
+            },
+            "fine": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "一定是精工"
+              }
+            },
+            "quirk_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "成品多一筆怪癖",
+                "help": "成品多一筆怪癖（pool 含 doujin 的 quirk，state 變 doujin）的機率",
+                "readonly": true
+              }
+            },
+            "needs_known": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "needs_known",
+                "help": "要不要自己會這張設計圖（店家與原廠有圖，不必；自己動手與同人照著組要自己有圖）"
+              }
+            },
+            "dc_mod": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "檢定的 DC 加減",
+                "help": "檢定的 DC 加減（負的是容易）：同人社團「成功率高」（CRAFTING 10.1 節）暫定 −4（M4-followups-2 第 4 項），不是一定成功； 擲檢定的人是 by（主角或夥伴，要自己會這張圖）：社團照著他的圖組，手藝用他的。沒寫是 0",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "shop"
+          }
+        },
+        "doujin": {
+          "type": "object",
+          "properties": {
+            "fee_per_grade": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999999.999187,
+              "x-cpp": {
+                "label": "工錢",
+                "help": "工錢：設計圖等級 × 這個數字（自己動手是 0）",
+                "readonly": true
+              }
+            },
+            "check": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "check",
+                "help": "true 是要擲技術檢定（自己動手）；false 是一定成功"
+              }
+            },
+            "overspec": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "肯不肯做超規",
+                "help": "肯不肯做超規（高設計圖一級的零件）"
+              }
+            },
+            "registers": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "會不會登記",
+                "help": "會不會登記（店家的成品在登記上）"
+              }
+            },
+            "full_set_only": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "只收原廠全套",
+                "help": "只收原廠全套（設計圖與每個零件同一個牌子；設施寫了 brand 的話還要是那個牌子）"
+              }
+            },
+            "fine": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "一定是精工"
+              }
+            },
+            "quirk_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "成品多一筆怪癖",
+                "help": "成品多一筆怪癖（pool 含 doujin 的 quirk，state 變 doujin）的機率",
+                "readonly": true
+              }
+            },
+            "needs_known": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "needs_known",
+                "help": "要不要自己會這張設計圖（店家與原廠有圖，不必；自己動手與同人照著組要自己有圖）"
+              }
+            },
+            "dc_mod": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "檢定的 DC 加減",
+                "help": "檢定的 DC 加減（負的是容易）：同人社團「成功率高」（CRAFTING 10.1 節）暫定 −4（M4-followups-2 第 4 項），不是一定成功； 擲檢定的人是 by（主角或夥伴，要自己會這張圖）：社團照著他的圖組，手藝用他的。沒寫是 0",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "doujin"
+          }
+        },
+        "factory": {
+          "type": "object",
+          "properties": {
+            "fee_per_grade": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999999.999977,
+              "x-cpp": {
+                "label": "工錢",
+                "help": "工錢：設計圖等級 × 這個數字（自己動手是 0）",
+                "readonly": true
+              }
+            },
+            "check": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "check",
+                "help": "true 是要擲技術檢定（自己動手）；false 是一定成功"
+              }
+            },
+            "overspec": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "肯不肯做超規",
+                "help": "肯不肯做超規（高設計圖一級的零件）"
+              }
+            },
+            "registers": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "會不會登記",
+                "help": "會不會登記（店家的成品在登記上）"
+              }
+            },
+            "full_set_only": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "只收原廠全套",
+                "help": "只收原廠全套（設計圖與每個零件同一個牌子；設施寫了 brand 的話還要是那個牌子）"
+              }
+            },
+            "fine": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "一定是精工"
+              }
+            },
+            "quirk_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "成品多一筆怪癖",
+                "help": "成品多一筆怪癖（pool 含 doujin 的 quirk，state 變 doujin）的機率",
+                "readonly": true
+              }
+            },
+            "needs_known": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "needs_known",
+                "help": "要不要自己會這張設計圖（店家與原廠有圖，不必；自己動手與同人照著組要自己有圖）"
+              }
+            },
+            "dc_mod": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "檢定的 DC 加減",
+                "help": "檢定的 DC 加減（負的是容易）：同人社團「成功率高」（CRAFTING 10.1 節）暫定 −4（M4-followups-2 第 4 項），不是一定成功； 擲檢定的人是 by（主角或夥伴，要自己會這張圖）：社團照著他的圖組，手藝用他的。沒寫是 0",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "factory"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "makers"
+      }
+    },
+    "salvage_base": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "拆解",
+        "help": "拆解：一個零件完好拆下來的機率 ＝ salvage_base ＋ 做的人那一項基本功 × salvage_per_skill，最多 salvage_max（CRAFTING 10.4 節；M4-craft-salvage）",
+        "readonly": true
+      }
+    },
+    "salvage_per_skill": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "salvage_per_skill",
+        "readonly": true
+      }
+    },
+    "salvage_max": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "salvage_max",
+        "readonly": true
+      }
+    },
+    "salvage_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080,
+      "x-cpp": {
+        "label": "拆一件花的分鐘",
+        "readonly": true
+      }
+    },
+    "swap_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10080,
+      "x-cpp": {
+        "label": "換一個零件花的分鐘",
+        "help": "換一個零件花的分鐘（暫定：工單沒寫，照拆解的一個時段）",
+        "readonly": true
+      }
+    },
+    "swap_shop_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "swap_shop_ratio",
+        "help": "店家換零件的工錢 ＝ 設計圖等級 × 店家的 fee_per_grade × 這個比例（暫定一半）",
+        "readonly": true
+      }
+    },
+    "home_workshop": {
+      "type": "object",
+      "properties": {
+        "dc": {
+          "type": "integer",
+          "minimum": -10,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "難度",
+            "help": "難度：設計圖等級 I～V 的標準 DC",
+            "readonly": true
+          }
+        },
+        "swap_time_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "swap_time_mult",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "在家的工作間自己做",
+        "help": "在家的工作間自己做（家園有裝才看；DOWNTIME 7.4）：組裝難度加減這麼多（負的是容易）、換零件花的時間乘這個倍數（0～1，暫定：減半）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "brand_step": 1,
+      "seam_step": 1,
+      "overspec_step": 3,
+      "bridge_step": 3,
+      "reject_sink": 1,
+      "minutes": 240,
+      "self_home_level": 2,
+      "workshop_bonus": 2,
+      "attr": "tech",
+      "skills": {
+        "cyberware": "cyberware",
+        "mech": "mechanics",
+        "bio": "medicine"
+      },
+      "makers": {
+        "self": {
+          "fee_per_grade": 0,
+          "check": true,
+          "overspec": true,
+          "registers": false,
+          "full_set_only": false,
+          "fine": false,
+          "quirk_chance": 0,
+          "needs_known": true,
+          "dc_mod": 0
+        },
+        "shop": {
+          "fee_per_grade": 100,
+          "check": false,
+          "overspec": false,
+          "registers": true,
+          "full_set_only": false,
+          "fine": false,
+          "quirk_chance": 0,
+          "needs_known": false,
+          "dc_mod": 0
+        },
+        "doujin": {
+          "fee_per_grade": 60,
+          "check": true,
+          "overspec": true,
+          "registers": false,
+          "full_set_only": false,
+          "fine": false,
+          "quirk_chance": 0.25,
+          "needs_known": true,
+          "dc_mod": -4
+        },
+        "factory": {
+          "fee_per_grade": 150,
+          "check": false,
+          "overspec": false,
+          "registers": true,
+          "full_set_only": true,
+          "fine": true,
+          "quirk_chance": 0,
+          "needs_known": false,
+          "dc_mod": 0
+        }
+      },
+      "salvage_base": 0.7,
+      "salvage_per_skill": 0.05,
+      "salvage_max": 0.95,
+      "salvage_minutes": 60,
+      "swap_minutes": 60,
+      "swap_shop_ratio": 0.5,
+      "home_workshop": {
+        "dc": -1,
+        "swap_time_mult": 0.5
+      }
+    }
+  ]
+}

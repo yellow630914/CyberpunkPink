@@ -1,0 +1,193 @@
+{
+  "kind": "away_job",
+  "description": "規則表（features/away/model.ts、features/contract/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "外出的工作",
+    "edit": "form",
+    "order": 6
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name",
+        "help": "他的名字、那件事的名字（給畫面列）"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "擲哪幾項基本功"
+      }
+    },
+    "graded": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "graded"
+      }
+    },
+    "pay": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "gig",
+        "work",
+        "none",
+        "collect"
+      ],
+      "x-cpp": {
+        "label": "pay",
+        "help": "錢（整件事全額，還沒扣出場費、還沒乘結果）"
+      }
+    },
+    "brings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "kind"
+            }
+          },
+          "who": {
+            "type": "string",
+            "x-cpp": {
+              "label": "who"
+            }
+          },
+          "size": {
+            "type": "string",
+            "x-cpp": {
+              "label": "size"
+            }
+          },
+          "from": {
+            "type": "string",
+            "x-cpp": {
+              "label": "from"
+            }
+          },
+          "count": {
+            "type": "number",
+            "x-cpp": {
+              "label": "count",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "x-cpp": {
+        "label": "brings",
+        "help": "成功超過 5 以上時帶回來的東西（效果的範本；字串 '$who' 換成那個人的 id）",
+        "widget": "json"
+      }
+    },
+    "contract": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "contract"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "skills",
+    "graded",
+    "pay"
+  ],
+  "examples": [
+    {
+      "id": "small_gig",
+      "name": "小委託",
+      "skills": [
+        "streetwise",
+        "negotiate"
+      ],
+      "graded": true,
+      "pay": "gig"
+    },
+    {
+      "id": "small_gig",
+      "name": "小委託",
+      "skills": [
+        "streetwise",
+        "negotiate"
+      ],
+      "graded": true,
+      "pay": "gig",
+      "brings": [
+        {
+          "kind": "owed_to_pc",
+          "who": "$who",
+          "size": "small"
+        },
+        {
+          "kind": "clue",
+          "from": "away"
+        }
+      ]
+    },
+    {
+      "id": "stakeout",
+      "name": "盯梢",
+      "skills": [
+        "stealth",
+        "investigate"
+      ],
+      "graded": false,
+      "pay": "none",
+      "brings": [
+        {
+          "kind": "scout_reveal",
+          "count": 1
+        },
+        {
+          "kind": "clue",
+          "from": "away"
+        }
+      ]
+    },
+    {
+      "id": "venue",
+      "name": "在場所工作",
+      "skills": [
+        "perform",
+        "seduce"
+      ],
+      "graded": true,
+      "pay": "gig",
+      "contract": true,
+      "brings": [
+        {
+          "kind": "owed_to_pc",
+          "who": "$who",
+          "size": "small"
+        }
+      ]
+    }
+  ]
+}

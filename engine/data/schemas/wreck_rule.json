@@ -1,0 +1,714 @@
+{
+  "kind": "wreck_rule",
+  "description": "規則表（features/wreck/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "沉船規則",
+    "edit": "form",
+    "order": 70
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "ship": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "name"
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "四層的名字",
+            "help": "四層的名字（甲板、船艙、底艙、船心）"
+          }
+        },
+        "minion": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "遭遇表貼牆那一欄",
+            "help": "遭遇表貼牆那一欄：雜兵、精英、首領的敵人 id"
+          }
+        },
+        "elite": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "elite"
+          }
+        },
+        "boss": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "boss"
+          }
+        },
+        "debris": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "name"
+                }
+              },
+              "give": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "一串效果",
+                  "help": "一串效果（內建來源，數字可以寫照等級的五個值）",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "give"
+            ]
+          },
+          "x-cpp": {
+            "label": "殘骸 d6 的六列",
+            "help": "殘骸 d6 的六列；第 6 列（船上特有的）重擲，所以實際只在前五列裡抽",
+            "widget": "json"
+          }
+        },
+        "drop": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "item"
+                }
+              },
+              "qty": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "qty",
+                  "readonly": true
+                }
+              },
+              "weight": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "weight",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "item"
+            ]
+          },
+          "x-cpp": {
+            "label": "船心首領必掉的構裝",
+            "help": "船心首領必掉的構裝（一件）；row.big 或物品標籤 big 就算大件",
+            "widget": "json"
+          }
+        },
+        "big": {
+          "type": "array",
+          "x-cpp": {
+            "label": "big",
+            "help": "另外算大件的物品 id（資料不想改物品時用）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "ship"
+      }
+    },
+    "region": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-cpp": {
+            "label": "id"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-cpp": {
+            "label": "name"
+          }
+        },
+        "map_kind": {
+          "type": "string",
+          "x-cpp": {
+            "label": "map_kind"
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "size",
+            "readonly": true
+          }
+        },
+        "carve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "carve",
+            "readonly": true
+          }
+        },
+        "sight": {
+          "type": "number",
+          "x-cpp": {
+            "label": "sight",
+            "readonly": true
+          }
+        },
+        "oneway": {
+          "type": "number",
+          "x-cpp": {
+            "label": "oneway",
+            "readonly": true
+          }
+        },
+        "fragile": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fragile",
+            "readonly": true
+          }
+        },
+        "loops": {
+          "type": "number",
+          "x-cpp": {
+            "label": "loops",
+            "readonly": true
+          }
+        },
+        "pressure": {
+          "type": "string",
+          "x-cpp": {
+            "label": "pressure"
+          }
+        },
+        "pursuit": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "pursuit"
+          }
+        },
+        "handled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "handled"
+          }
+        },
+        "cover": {
+          "type": "string",
+          "x-cpp": {
+            "label": "cover"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "每一段的 DC",
+            "readonly": true
+          }
+        },
+        "layer": {
+          "type": "object",
+          "properties": {
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "foe",
+                "readonly": true
+              }
+            },
+            "patrol": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "patrol",
+                "readonly": true
+              }
+            },
+            "archive": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "archive",
+                "readonly": true
+              }
+            },
+            "trap": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "trap",
+                "readonly": true
+              }
+            },
+            "rest": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "rest",
+                "readonly": true
+              }
+            },
+            "safe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "safe",
+                "readonly": true
+              }
+            },
+            "control": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "control",
+                "readonly": true
+              }
+            },
+            "person": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "person",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "layer"
+          }
+        },
+        "unplug_trace": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "max": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "max",
+                  "readonly": true
+                }
+              },
+              "dc": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "每一段的 DC",
+                  "readonly": true
+                }
+              },
+              "load": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "load",
+                  "readonly": true
+                }
+              },
+              "sink": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "sink",
+                  "readonly": true
+                }
+              },
+              "blocked": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "blocked"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "unplug_trace",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "region",
+        "help": "net_region 的那一筆（沉船帶）。archive_table 沒寫就由 ship.debris 的前五列導出"
+      }
+    },
+    "trace": {
+      "type": "object",
+      "properties": {
+        "descend": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "descend",
+            "readonly": true
+          }
+        },
+        "vortex_trace": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "vortex_trace",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "追蹤度的起點"
+      }
+    },
+    "wall": {
+      "type": "object",
+      "properties": {
+        "sink_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "sink_min",
+            "help": "全隊每個人的沉溺都要到這個數才過得去",
+            "readonly": true
+          }
+        },
+        "floor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "第一次過牆",
+            "help": "第一次過牆，這個勢力的敵對值下限加多少",
+            "readonly": true
+          }
+        },
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "faction"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "wall"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "ship": {
+        "name": "無名的船",
+        "layers": [
+          "甲板",
+          "船艙",
+          "底艙",
+          "船心"
+        ],
+        "minion": [
+          "en_ghost_oldhound",
+          "en_lace_wild_lamp",
+          "en_lace_wild_maid",
+          "en_whisper_salvager"
+        ],
+        "elite": [
+          "en_ghost_oldhound",
+          "en_lace_wild_lamp",
+          "en_lace_wild_maid",
+          "en_whisper_salvager",
+          "en_ghost_sysop",
+          "en_lace_wild_veil",
+          "en_whisper_navigator",
+          "en_ghost_imprint"
+        ],
+        "boss": [
+          "en_ghost_shipheart",
+          "en_lace_wild_nest"
+        ],
+        "debris": [
+          {
+            "name": "失落的資料",
+            "give": [
+              {
+                "kind": "cash",
+                "amount": [
+                  100,
+                  200,
+                  400,
+                  800,
+                  1600
+                ]
+              }
+            ]
+          },
+          {
+            "name": "舊帳戶",
+            "give": [
+              {
+                "kind": "cred",
+                "amount": [
+                  50,
+                  100,
+                  200,
+                  400,
+                  800
+                ]
+              }
+            ]
+          },
+          {
+            "name": "大潮崩之前的構裝",
+            "give": [
+              {
+                "kind": "item",
+                "id": "it_script_eraser_3",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "name": "舊網的設計圖",
+            "give": [
+              {
+                "kind": "item",
+                "id": "it_script_eraser_2",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "name": "印記",
+            "give": [
+              {
+                "kind": "item",
+                "id": "it_bridge_lock",
+                "qty": 1
+              }
+            ]
+          },
+          {
+            "name": "船上特有的",
+            "give": [
+              {
+                "kind": "item",
+                "id": "it_noise_pack",
+                "qty": 1
+              }
+            ]
+          }
+        ],
+        "drop": [
+          {
+            "item": "it_script_eraser_4",
+            "qty": 1,
+            "weight": 1
+          },
+          {
+            "item": "it_script_eraser_3",
+            "qty": 1,
+            "weight": 1
+          }
+        ],
+        "big": []
+      },
+      "region": {
+        "id": "wreck",
+        "name": "沉船帶",
+        "map_kind": "wreck",
+        "size": [
+          11,
+          9
+        ],
+        "carve": [
+          30,
+          40
+        ],
+        "sight": 2,
+        "oneway": 0.1,
+        "fragile": 0.1,
+        "loops": 2,
+        "pressure": "trace",
+        "pursuit": false,
+        "handled": [
+          "p"
+        ],
+        "cover": "medium",
+        "dc": [
+          10,
+          13,
+          16,
+          19,
+          22
+        ],
+        "layer": {
+          "foe": [
+            2,
+            4
+          ],
+          "patrol": [
+            0,
+            1
+          ],
+          "archive": [
+            2,
+            3
+          ],
+          "trap": [
+            1,
+            2
+          ],
+          "rest": [
+            1,
+            1
+          ],
+          "safe": [
+            1,
+            1
+          ],
+          "control": [
+            0,
+            0
+          ],
+          "person": [
+            0,
+            0
+          ]
+        },
+        "unplug_trace": [
+          {
+            "max": 40
+          },
+          {
+            "max": 70,
+            "dc": 13,
+            "load": 10
+          },
+          {
+            "max": 99,
+            "dc": 16,
+            "load": 10,
+            "sink": 1
+          },
+          {
+            "max": 100,
+            "blocked": true
+          }
+        ]
+      },
+      "trace": {
+        "descend": 15,
+        "vortex_trace": 10
+      },
+      "wall": {
+        "sink_min": 50,
+        "floor": 10,
+        "faction": "netvigil"
+      }
+    }
+  ]
+}

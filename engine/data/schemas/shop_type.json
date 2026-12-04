@@ -1,0 +1,137 @@
+{
+  "kind": "shop_type",
+  "description": "規則表（features/trade/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "商店類型",
+    "edit": "form",
+    "order": 57
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "catalog": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "catalog"
+      }
+    },
+    "buys": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "buys"
+      }
+    },
+    "grade_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "grade_max",
+        "readonly": true
+      }
+    },
+    "cash": {
+      "type": [
+        "boolean",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "cash"
+      }
+    },
+    "scan_registered": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "scan_registered"
+      }
+    },
+    "shop_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "shop_mult",
+        "readonly": true
+      }
+    },
+    "temper": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "temper",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "catalog",
+    "buys",
+    "grade_max",
+    "cash",
+    "shop_mult"
+  ],
+  "examples": [
+    {
+      "id": "market_stall",
+      "name": "市場攤販",
+      "catalog": [
+        "food",
+        "daily",
+        "furniture"
+      ],
+      "buys": [
+        "food",
+        "misc"
+      ],
+      "grade_max": 1,
+      "cash": true,
+      "shop_mult": 0.9
+    },
+    {
+      "id": "market_stall",
+      "name": "市場攤販",
+      "catalog": [
+        "food",
+        "daily",
+        "furniture"
+      ],
+      "buys": [
+        "food",
+        "misc"
+      ],
+      "grade_max": 1,
+      "cash": true,
+      "scan_registered": false,
+      "shop_mult": 0.9,
+      "temper": -1
+    }
+  ]
+}

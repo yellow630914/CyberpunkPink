@@ -1,0 +1,45 @@
+{
+  "kind": "net_enemy_rule",
+  "description": "規則表（features/enemies/lace.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "內海敵人規則",
+    "edit": "form",
+    "order": 42
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "form_b_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "雙形象",
+        "help": "雙形象：這一場擲到形象 B 的機率，0～1（M4-enemies-m4；CYBERSPACE 8.7 節，暫定 0.6）。沒寫用 DEFAULT_FORM_B_CHANCE",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "form_b_chance": 0.6
+    }
+  ]
+}

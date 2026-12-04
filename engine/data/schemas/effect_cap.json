@@ -1,0 +1,99 @@
+{
+  "kind": "effect_cap",
+  "description": "規則表（core/content/kinds.ts、core/rules/coreEffects.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "效果上限",
+    "edit": "form",
+    "order": 23
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "by_grade": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "1",
+            "readonly": true
+          }
+        },
+        "2": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "2",
+            "readonly": true
+          }
+        },
+        "3": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "3",
+            "readonly": true
+          }
+        },
+        "4": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "4",
+            "readonly": true
+          }
+        },
+        "5": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "5",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "x-cpp": {
+        "label": "by_grade"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "by_grade"
+  ],
+  "examples": [
+    {
+      "id": "money",
+      "by_grade": {
+        "1": 120,
+        "2": 360,
+        "3": 1200,
+        "4": 3900,
+        "5": 12000
+      }
+    },
+    {
+      "id": "money",
+      "by_grade": {
+        "1": 120,
+        "2": 360,
+        "3": 1200,
+        "4": 3900,
+        "5": 12000
+      }
+    }
+  ]
+}

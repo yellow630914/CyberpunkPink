@@ -1,0 +1,113 @@
+{
+  "kind": "pr_action",
+  "description": "規則表（features/opinion/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "公關行動",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "公關點",
+        "readonly": true
+      }
+    },
+    "amount": {
+      "type": [
+        "array",
+        "number"
+      ],
+      "x-cpp": {
+        "label": "效果的量",
+        "help": "效果的量：一個數字，或戰役等級 I～V 各一個（發稿 +2／+3、否認與反爆料的風向 1／2、2／3；ENEMIES 1.5）"
+      }
+    },
+    "limit": {
+      "type": "object",
+      "properties": {
+        "per": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "turn",
+            "war"
+          ],
+          "x-cpp": {
+            "label": "per"
+          }
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "n",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "per",
+        "n"
+      ],
+      "x-cpp": {
+        "label": "每回合或每場最多幾次",
+        "help": "每回合或每場最多幾次（沒寫就沒有限制，只受掃的輪數限制）"
+      }
+    },
+    "min_strength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "強度到幾以上才能用",
+        "help": "強度到幾以上才能用（追擊只有強度 3）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id",
+    "cost"
+  ],
+  "examples": [
+    {
+      "id": "release",
+      "cost": 1
+    },
+    {
+      "id": "chase",
+      "name": "追擊",
+      "cost": 2,
+      "amount": 1,
+      "limit": {
+        "per": "turn",
+        "n": 1
+      },
+      "min_strength": 3
+    }
+  ]
+}

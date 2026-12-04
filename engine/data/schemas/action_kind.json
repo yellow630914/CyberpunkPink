@@ -1,0 +1,404 @@
+{
+  "kind": "action_kind",
+  "description": "規則表（features/actions/index.ts、features/npcs/interact.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "行動種類",
+    "edit": "form",
+    "order": 2
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "全名"
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "desc"
+      }
+    },
+    "attr": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "body",
+        "reflex",
+        "tech",
+        "intellect",
+        "resolve",
+        "charm"
+      ],
+      "x-cpp": {
+        "label": "要擲的才有",
+        "help": "要擲的才有：屬性、基本功、DC（已加存檔難度的偏移）、你的檢定加值與成功（含大成功）的機率；用人情不擲"
+      }
+    },
+    "dc": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "easy",
+        "normal",
+        "hard",
+        "extreme",
+        "legendary",
+        "mythic"
+      ],
+      "x-cpp": {
+        "label": "dc",
+        "help": "送禮的 DC 比基準低多少（6.1 節：−2，所以寫 −2）"
+      }
+    },
+    "minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 240,
+      "x-cpp": {
+        "label": "minutes",
+        "readonly": true
+      }
+    },
+    "max_minutes": {
+      "type": "integer",
+      "minimum": 30,
+      "x-cpp": {
+        "label": "max_minutes",
+        "readonly": true
+      }
+    },
+    "hint_note": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "success"
+          }
+        },
+        "narrow": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "narrow"
+          }
+        },
+        "fail": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "fail"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "hint_note",
+        "help": "參考範圍裡引擎現在還表達不了的部分（情報、物品、親密度、狀態……），照設計書的原文記下來，等那個系統搬進來再改寫成效果。鍵和 hint 一樣"
+      }
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "skill"
+      }
+    },
+    "hint": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "kind"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "success",
+            "widget": "json"
+          }
+        },
+        "narrow": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "kind"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "narrow",
+            "widget": "json"
+          }
+        },
+        "critical": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "kind"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "大成功再多加",
+            "help": "大成功再多加（設計書沒寫：1）",
+            "widget": "json"
+          }
+        },
+        "fail": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "kind"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "fail",
+            "widget": "json"
+          }
+        },
+        "fumble": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "kind"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "參考範圍",
+        "help": "參考範圍：每個成功程度平常給什麼效果。這是 I 級的區"
+      }
+    },
+    "chain": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "chain",
+        "help": "這種行動走哪一條任務鏈（AI_TASKS 3.1 節的表「鏈」那一欄）。沒寫就是自由行動的鏈（free_action）。 寫了別的鏈的種類先只是資料：那一條鏈搬進來之前不會註冊成可以做的行動。"
+      }
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "owner",
+        "help": "這一筆由哪個功能自己註冊（功能的 id；dev/adr/0016）。寫了的那一筆，features/actions 不註冊它，留給那個功能： 它要加照對象算的 DC、每天的次數這類行動種類本身表達不了的東西（NPC 互動、名冊）。那個功能沒裝，這一筆就只是資料。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "attr",
+    "dc",
+    "minutes",
+    "max_minutes"
+  ],
+  "examples": [
+    {
+      "id": "free",
+      "name": "自由行動",
+      "attr": "intellect",
+      "dc": "normal",
+      "minutes": 30,
+      "max_minutes": 240
+    },
+    {
+      "id": "beg",
+      "name": "乞討",
+      "desc": "乞討",
+      "attr": "charm",
+      "skill": "perform",
+      "dc": "normal",
+      "minutes": 60,
+      "max_minutes": 240,
+      "hint": {
+        "success": [
+          {
+            "kind": "cash",
+            "amount": 20
+          }
+        ],
+        "narrow": [
+          {
+            "kind": "cash",
+            "amount": 10
+          }
+        ],
+        "critical": [
+          {
+            "kind": "cash",
+            "amount": 30
+          }
+        ]
+      },
+      "hint_note": {
+        "success": "現金約 20、一件 I 級的消耗品",
+        "narrow": "現金約 10",
+        "fail": "沒有"
+      }
+    },
+    {
+      "id": "climb",
+      "name": "攀爬、破門",
+      "desc": "攀爬、破門",
+      "attr": "body",
+      "skill": "athletics",
+      "dc": "normal",
+      "minutes": 15,
+      "max_minutes": 60,
+      "hint": {
+        "narrow": [
+          {
+            "kind": "hp",
+            "amount": -2
+          }
+        ],
+        "fail": [
+          {
+            "kind": "hp",
+            "amount": -2
+          }
+        ],
+        "fumble": [
+          {
+            "kind": "hp",
+            "amount": -2
+          }
+        ]
+      },
+      "hint_note": {
+        "success": "過去了",
+        "narrow": "過去了，生命值 −2 或弄出聲音",
+        "fail": "過不去，生命值 −1d4"
+      }
+    },
+    {
+      "id": "flirt",
+      "name": "誘惑、搭訕",
+      "desc": "誘惑、搭訕",
+      "attr": "charm",
+      "skill": "seduce",
+      "dc": "normal",
+      "minutes": 30,
+      "max_minutes": 120,
+      "chain": "adult_action",
+      "hint_note": {
+        "success": "親密度 +3，可能進場景",
+        "narrow": "親密度 +1",
+        "fail": "親密度 −2"
+      }
+    },
+    {
+      "id": "npc_chat",
+      "name": "聊天",
+      "desc": "聊天",
+      "attr": "charm",
+      "skill": "negotiate",
+      "dc": "normal",
+      "minutes": 30,
+      "max_minutes": 120,
+      "owner": "npcs"
+    }
+  ]
+}

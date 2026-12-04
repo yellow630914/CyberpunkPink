@@ -1,0 +1,1284 @@
+{
+  "kind": "scene_rule",
+  "description": "規則表（features/scene/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "場景規則",
+    "edit": "form",
+    "order": 54
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "ap_regen": {
+      "type": "number",
+      "x-cpp": {
+        "label": "ap_regen",
+        "readonly": true
+      }
+    },
+    "fit_start": {
+      "type": "number",
+      "x-cpp": {
+        "label": "fit_start",
+        "readonly": true
+      }
+    },
+    "init_base": {
+      "type": "number",
+      "x-cpp": {
+        "label": "init_base",
+        "readonly": true
+      }
+    },
+    "init_docility_div": {
+      "type": "number",
+      "x-cpp": {
+        "label": "init_docility_div",
+        "readonly": true
+      }
+    },
+    "nature_init": {
+      "type": "object",
+      "properties": {
+        "mutual": {
+          "type": "number",
+          "x-cpp": {
+            "label": "mutual",
+            "readonly": true
+          }
+        },
+        "trade": {
+          "type": "number",
+          "x-cpp": {
+            "label": "trade",
+            "readonly": true
+          }
+        },
+        "work": {
+          "type": "number",
+          "x-cpp": {
+            "label": "work",
+            "readonly": true
+          }
+        },
+        "contract": {
+          "type": "number",
+          "x-cpp": {
+            "label": "contract",
+            "readonly": true
+          }
+        },
+        "forced": {
+          "type": "number",
+          "x-cpp": {
+            "label": "forced",
+            "readonly": true
+          }
+        },
+        "captive": {
+          "type": "number",
+          "x-cpp": {
+            "label": "captive",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "nature_init",
+        "help": "性質與身分對開場主動權的加減（LEWD_SYSTEM 3.5 節第二點）；work 的 −20 由身分 worker 給，不重複算"
+      }
+    },
+    "role_init": {
+      "type": "object",
+      "properties": {
+        "guest": {
+          "type": "number",
+          "x-cpp": {
+            "label": "guest",
+            "readonly": true
+          }
+        },
+        "holder": {
+          "type": "number",
+          "x-cpp": {
+            "label": "holder",
+            "readonly": true
+          }
+        },
+        "worker": {
+          "type": "number",
+          "x-cpp": {
+            "label": "worker",
+            "readonly": true
+          }
+        },
+        "bound": {
+          "type": "number",
+          "x-cpp": {
+            "label": "bound",
+            "readonly": true
+          }
+        },
+        "none": {
+          "type": "number",
+          "x-cpp": {
+            "label": "none",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "role_init"
+      }
+    },
+    "load_base": {
+      "type": "number",
+      "x-cpp": {
+        "label": "load_base",
+        "help": "受到的感載 = 原始值 ×（load_base + 敏感度 ÷ load_div）",
+        "readonly": true
+      }
+    },
+    "load_div": {
+      "type": "number",
+      "x-cpp": {
+        "label": "load_div",
+        "readonly": true
+      }
+    },
+    "glow_bonus": {
+      "type": "number",
+      "x-cpp": {
+        "label": "glow_bonus",
+        "help": "每一層餘韻讓自己造成的感載與契合增加的比例",
+        "readonly": true
+      }
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "cost",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "dominate": {
+      "type": "object",
+      "properties": {
+        "their": {
+          "type": "number",
+          "x-cpp": {
+            "label": "their",
+            "readonly": true
+          }
+        },
+        "mine": {
+          "type": "number",
+          "x-cpp": {
+            "label": "mine",
+            "readonly": true
+          }
+        },
+        "fit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fit",
+            "readonly": true
+          }
+        },
+        "init": {
+          "type": "number",
+          "x-cpp": {
+            "label": "init",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "dominate"
+      }
+    },
+    "yield": {
+      "type": "object",
+      "properties": {
+        "their": {
+          "type": "number",
+          "x-cpp": {
+            "label": "their",
+            "readonly": true
+          }
+        },
+        "mine": {
+          "type": "number",
+          "x-cpp": {
+            "label": "mine",
+            "readonly": true
+          }
+        },
+        "fit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fit",
+            "readonly": true
+          }
+        },
+        "init": {
+          "type": "number",
+          "x-cpp": {
+            "label": "init",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "yield"
+      }
+    },
+    "tease": {
+      "type": "object",
+      "properties": {
+        "their": {
+          "type": "number",
+          "x-cpp": {
+            "label": "their",
+            "readonly": true
+          }
+        },
+        "mine": {
+          "type": "number",
+          "x-cpp": {
+            "label": "mine",
+            "readonly": true
+          }
+        },
+        "fit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fit",
+            "readonly": true
+          }
+        },
+        "init": {
+          "type": "number",
+          "x-cpp": {
+            "label": "init",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "tease"
+      }
+    },
+    "restrain_base": {
+      "type": "number",
+      "x-cpp": {
+        "label": "克制",
+        "help": "克制：自己的感載 −（base ＋ 意志調整值）",
+        "readonly": true
+      }
+    },
+    "climax_init_self": {
+      "type": "number",
+      "x-cpp": {
+        "label": "climax_init_self",
+        "readonly": true
+      }
+    },
+    "climax_init_cause": {
+      "type": "number",
+      "x-cpp": {
+        "label": "climax_init_cause",
+        "readonly": true
+      }
+    },
+    "upper_drift": {
+      "type": "number",
+      "x-cpp": {
+        "label": "upper_drift",
+        "help": "體位沒寫 initiative_drift 時，上位的人每回合的主動權",
+        "readonly": true
+      }
+    },
+    "talk_dc": {
+      "type": "number",
+      "x-cpp": {
+        "label": "talk_dc",
+        "readonly": true
+      }
+    },
+    "talk_fit": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "number",
+          "x-cpp": {
+            "label": "critical",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "number",
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fumble",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "talk_fit"
+      }
+    },
+    "talk_goal": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "number",
+          "x-cpp": {
+            "label": "critical",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "number",
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fumble",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "talk_goal"
+      }
+    },
+    "position_tag_fit": {
+      "type": "number",
+      "x-cpp": {
+        "label": "換進一個體位時",
+        "help": "換進一個體位時，有那個體位標籤的人每個人讓契合加這麼多",
+        "readonly": true
+      }
+    },
+    "match_bonus": {
+      "type": "number",
+      "x-cpp": {
+        "label": "match_bonus",
+        "help": "技能沒寫 match_bonus 時，對方也有那個標籤的契合（LEWD_SYSTEM 3.5 節第五點：+12）",
+        "readonly": true
+      }
+    },
+    "partner_restrain_at": {
+      "type": "number",
+      "x-cpp": {
+        "label": "partner_restrain_at",
+        "help": "對方的感載達到上限的這個比例以上，他就想克制",
+        "readonly": true
+      }
+    },
+    "partner_gear_down_at": {
+      "type": "number",
+      "x-cpp": {
+        "label": "對方的回合開始時",
+        "help": "對方的回合開始時，感載達到上限的這個比例以上，他退一檔（同步檔位；LEWD_SYSTEM 3.5 節第五點「換檔」）",
+        "readonly": true
+      }
+    },
+    "sink_cap": {
+      "type": "number",
+      "x-cpp": {
+        "label": "sink_cap",
+        "help": "全檔過載加的沉溺、AI 給的沉溺變化，一場結算時最多動這麼多（CORE_RULES 4.3 節：每場 −4～+4）",
+        "readonly": true
+      }
+    },
+    "partner_weights": {
+      "type": "object",
+      "properties": {
+        "mutual": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "mutual"
+          }
+        },
+        "trade": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "trade"
+          }
+        },
+        "work": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "work"
+          }
+        },
+        "contract": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "contract"
+          }
+        },
+        "forced": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "forced"
+          }
+        },
+        "captive": {
+          "type": "object",
+          "properties": {
+            "dominate": {
+              "type": "number",
+              "x-cpp": {
+                "label": "dominate",
+                "readonly": true
+              }
+            },
+            "yield": {
+              "type": "number",
+              "x-cpp": {
+                "label": "yield",
+                "readonly": true
+              }
+            },
+            "tease": {
+              "type": "number",
+              "x-cpp": {
+                "label": "tease",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "captive"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "partner_weights",
+        "help": "對方的一步裡主導、迎合、挑逗的權重，照性質"
+      }
+    },
+    "quit_fit": {
+      "type": "number",
+      "x-cpp": {
+        "label": "quit_fit",
+        "help": "契合 ≤ quit_fit 而且過了 quit_rounds 回合：對方不玩了",
+        "readonly": true
+      }
+    },
+    "quit_rounds": {
+      "type": "number",
+      "x-cpp": {
+        "label": "quit_rounds",
+        "readonly": true
+      }
+    },
+    "bands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "x-cpp": {
+              "label": "min",
+              "readonly": true
+            }
+          },
+          "id": {
+            "type": "string",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "name": {
+            "type": "string",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "affinity": {
+            "type": "number",
+            "x-cpp": {
+              "label": "親密度的變化",
+              "help": "親密度的變化（ADR G11：−1／+2／+5／+8）",
+              "readonly": true
+            }
+          },
+          "insight": {
+            "type": "number",
+            "x-cpp": {
+              "label": "體悟",
+              "help": "體悟（LEWD_SYSTEM 3.5 節第六點的表）",
+              "readonly": true
+            }
+          },
+          "bridge": {
+            "type": "number",
+            "x-cpp": {
+              "label": "bridge",
+              "help": "橋參數這一場有機會 +1 的機率（ADR G11：合拍 25%、難忘 50%）",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "min",
+          "name",
+          "affinity",
+          "insight",
+          "bridge"
+        ]
+      },
+      "x-cpp": {
+        "label": "bands",
+        "widget": "json"
+      }
+    },
+    "first_bonus": {
+      "type": "number",
+      "x-cpp": {
+        "label": "first_bonus",
+        "help": "第一次和這個人、第一次的體位、第一次的標籤各加多少體悟",
+        "readonly": true
+      }
+    },
+    "skip_mult": {
+      "type": "number",
+      "x-cpp": {
+        "label": "skip_mult",
+        "readonly": true
+      }
+    },
+    "goal_done_at": {
+      "type": "number",
+      "x-cpp": {
+        "label": "goal_done_at",
+        "readonly": true
+      }
+    },
+    "goal_stall_per_round": {
+      "type": "number",
+      "x-cpp": {
+        "label": "拖住",
+        "help": "拖住：每過一回合；取悅：對方每高潮一次",
+        "readonly": true
+      }
+    },
+    "goal_please_per_climax": {
+      "type": "number",
+      "x-cpp": {
+        "label": "goal_please_per_climax",
+        "readonly": true
+      }
+    },
+    "skip": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "x-cpp": {
+            "label": "base",
+            "readonly": true
+          }
+        },
+        "per_tag": {
+          "type": "number",
+          "x-cpp": {
+            "label": "per_tag",
+            "readonly": true
+          }
+        },
+        "sens_div": {
+          "type": "number",
+          "x-cpp": {
+            "label": "sens_div",
+            "readonly": true
+          }
+        },
+        "spread": {
+          "type": "number",
+          "x-cpp": {
+            "label": "spread",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "skip",
+        "help": "略過時的節奏 = base ＋ 0～(spread − 1) 的亂數"
+      }
+    },
+    "skip_goal": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "x-cpp": {
+            "label": "base",
+            "readonly": true
+          }
+        },
+        "cap": {
+          "type": "number",
+          "x-cpp": {
+            "label": "cap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "略過時目的的進度",
+        "help": "略過時目的的進度：min(cap, base ＋ 契合 ÷ 2)"
+      }
+    },
+    "multi_dice_minus": {
+      "type": "number",
+      "x-cpp": {
+        "label": "多人",
+        "help": "多人：連著不只一個人時，主導、迎合、挑逗對每個人少幾顆骰（最少 1 顆）",
+        "readonly": true
+      }
+    },
+    "other_circle": {
+      "type": "object",
+      "properties": {
+        "fit_start": {
+          "type": "number",
+          "x-cpp": {
+            "label": "fit_start",
+            "readonly": true
+          }
+        },
+        "fit_die": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "fit_die"
+          }
+        },
+        "tag_bonus": {
+          "type": "number",
+          "x-cpp": {
+            "label": "tag_bonus",
+            "readonly": true
+          }
+        },
+        "load_die": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "load_die"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "別的圈",
+        "help": "別的圈（不展開）每回合怎麼算：契合起點、每回合加的骰、圈裡有共同的標籤再加多少、每個人感載加的骰"
+      }
+    },
+    "solo": {
+      "type": "object",
+      "properties": {
+        "pace_start": {
+          "type": "number",
+          "x-cpp": {
+            "label": "pace_start",
+            "readonly": true
+          }
+        },
+        "faster": {
+          "type": "object",
+          "properties": {
+            "load": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "load"
+              }
+            },
+            "pace": {
+              "type": "number",
+              "x-cpp": {
+                "label": "pace",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "faster"
+          }
+        },
+        "slower": {
+          "type": "object",
+          "properties": {
+            "load": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "load"
+              }
+            },
+            "pace": {
+              "type": "number",
+              "x-cpp": {
+                "label": "pace",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "slower"
+          }
+        },
+        "idle_drop": {
+          "type": "number",
+          "x-cpp": {
+            "label": "idle_drop",
+            "readonly": true
+          }
+        },
+        "climax_drop": {
+          "type": "number",
+          "x-cpp": {
+            "label": "climax_drop",
+            "readonly": true
+          }
+        },
+        "quit_pace": {
+          "type": "number",
+          "x-cpp": {
+            "label": "quit_pace",
+            "readonly": true
+          }
+        },
+        "quit_rounds": {
+          "type": "number",
+          "x-cpp": {
+            "label": "quit_rounds",
+            "readonly": true
+          }
+        },
+        "insight_mult": {
+          "type": "number",
+          "x-cpp": {
+            "label": "insight_mult",
+            "readonly": true
+          }
+        },
+        "skip": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "x-cpp": {
+                "label": "base",
+                "readonly": true
+              }
+            },
+            "spread": {
+              "type": "number",
+              "x-cpp": {
+                "label": "spread",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "skip",
+            "help": "略過時的節奏 = base ＋ 0～(spread − 1) 的亂數"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "單人",
+        "help": "單人（M4-scene-solo；LEWD_SYSTEM 3.5 節第九點，數字暫定）：節奏 0～100 取代契合。 加快、放慢：自己的感載（骰；放慢是負的）與節奏的變化；節奏掉的時候：這一回合沒有任何連接掉 idle_drop、自己高潮掉 climax_drop； 節奏掉到…"
+      }
+    },
+    "sink": {
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "number",
+          "x-cpp": {
+            "label": "anchor",
+            "readonly": true
+          }
+        },
+        "forced": {
+          "type": "number",
+          "x-cpp": {
+            "label": "forced",
+            "readonly": true
+          }
+        },
+        "anchor_affinity": {
+          "type": "number",
+          "x-cpp": {
+            "label": "anchor_affinity",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "結算",
+        "help": "結算（M4-scene-close）：沉溺的退路（AI 關著或沒給）：兩情相悅而且主角對對象的（平均）親密度到 anchor_affinity 以上是 anchor（往回拉），被迫是 forced，其餘 0； deep_chance：評價最高一級時，碰到的標籤裡主角已經是「有…"
+      }
+    },
+    "deep_chance": {
+      "type": "number",
+      "x-cpp": {
+        "label": "deep_chance",
+        "readonly": true
+      }
+    },
+    "tendency_per_axis": {
+      "type": "number",
+      "x-cpp": {
+        "label": "tendency_per_axis",
+        "readonly": true
+      }
+    },
+    "relate_range": {
+      "type": "object",
+      "properties": {
+        "poor": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "poor",
+            "readonly": true
+          }
+        },
+        "fair": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "fair",
+            "readonly": true
+          }
+        },
+        "fit": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "fit",
+            "readonly": true
+          }
+        },
+        "unforgettable": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "unforgettable",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "relate_range"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "ap_regen": 3,
+      "fit_start": 20,
+      "init_base": 50,
+      "init_docility_div": 4,
+      "nature_init": {
+        "mutual": 0,
+        "trade": 0,
+        "work": 0,
+        "contract": 0,
+        "forced": -35,
+        "captive": 30
+      },
+      "role_init": {
+        "guest": 20,
+        "holder": 20,
+        "worker": -20,
+        "bound": -20,
+        "none": 0
+      },
+      "load_base": 0.75,
+      "load_div": 200,
+      "glow_bonus": 0.1,
+      "cost": {
+        "dominate": 2,
+        "yield": 2,
+        "tease": 1,
+        "restrain": 1,
+        "talk": 1,
+        "switch": 1,
+        "move_circle": 2,
+        "call": 1,
+        "faster": 2,
+        "slower": 1,
+        "dress": 1
+      },
+      "dominate": {
+        "their": 2,
+        "mine": 1,
+        "fit": 2,
+        "init": 10
+      },
+      "yield": {
+        "their": 1,
+        "mine": 2,
+        "fit": 8,
+        "init": -10
+      },
+      "tease": {
+        "their": 1,
+        "mine": 1,
+        "fit": 4,
+        "init": 5
+      },
+      "restrain_base": 2,
+      "climax_init_self": -15,
+      "climax_init_cause": 10,
+      "upper_drift": 3,
+      "talk_dc": 13,
+      "talk_fit": {
+        "critical": 10,
+        "success": 5,
+        "fail": -2,
+        "fumble": -5
+      },
+      "talk_goal": {
+        "critical": 20,
+        "success": 12,
+        "fail": 4,
+        "fumble": 0
+      },
+      "position_tag_fit": 2,
+      "match_bonus": 12,
+      "partner_restrain_at": 0.7,
+      "partner_gear_down_at": 0.7,
+      "sink_cap": 4,
+      "partner_weights": {
+        "mutual": {
+          "dominate": 3,
+          "yield": 3,
+          "tease": 2
+        },
+        "trade": {
+          "dominate": 2,
+          "yield": 4,
+          "tease": 2
+        },
+        "work": {
+          "dominate": 1,
+          "yield": 4,
+          "tease": 3
+        },
+        "contract": {
+          "dominate": 4,
+          "yield": 2,
+          "tease": 2
+        },
+        "forced": {
+          "dominate": 5,
+          "yield": 1,
+          "tease": 2
+        },
+        "captive": {
+          "dominate": 1,
+          "yield": 5,
+          "tease": 2
+        }
+      },
+      "quit_fit": 10,
+      "quit_rounds": 3,
+      "bands": [
+        {
+          "min": 85,
+          "id": "unforgettable",
+          "name": "難忘",
+          "affinity": 8,
+          "insight": 20,
+          "bridge": 0.5
+        },
+        {
+          "min": 60,
+          "id": "fit",
+          "name": "合拍",
+          "affinity": 5,
+          "insight": 15,
+          "bridge": 0.25
+        },
+        {
+          "min": 30,
+          "id": "fair",
+          "name": "普通",
+          "affinity": 2,
+          "insight": 10,
+          "bridge": 0
+        },
+        {
+          "min": 0,
+          "id": "poor",
+          "name": "不合",
+          "affinity": -1,
+          "insight": 5,
+          "bridge": 0
+        }
+      ],
+      "first_bonus": 5,
+      "skip_mult": 0.7,
+      "goal_done_at": 60,
+      "goal_stall_per_round": 8,
+      "goal_please_per_climax": 20,
+      "skip": {
+        "base": 35,
+        "per_tag": 15,
+        "sens_div": 2,
+        "spread": 21
+      },
+      "skip_goal": {
+        "base": 20,
+        "cap": 70
+      },
+      "multi_dice_minus": 1,
+      "other_circle": {
+        "fit_start": 20,
+        "fit_die": "1d6",
+        "tag_bonus": 2,
+        "load_die": "2d6"
+      },
+      "solo": {
+        "pace_start": 30,
+        "faster": {
+          "load": "2d6",
+          "pace": 8
+        },
+        "slower": {
+          "load": "-1d6",
+          "pace": 3
+        },
+        "idle_drop": 3,
+        "climax_drop": 10,
+        "quit_pace": 10,
+        "quit_rounds": 3,
+        "insight_mult": 0.5,
+        "skip": {
+          "base": 35,
+          "spread": 21
+        }
+      },
+      "sink": {
+        "anchor": -2,
+        "forced": 2,
+        "anchor_affinity": 60
+      },
+      "deep_chance": 0.25,
+      "tendency_per_axis": 1,
+      "relate_range": {
+        "poor": [
+          -2,
+          0
+        ],
+        "fair": [
+          0,
+          3
+        ],
+        "fit": [
+          3,
+          6
+        ],
+        "unforgettable": [
+          6,
+          10
+        ]
+      }
+    }
+  ]
+}

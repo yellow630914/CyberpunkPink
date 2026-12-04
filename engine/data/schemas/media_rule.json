@@ -1,0 +1,853 @@
+{
+  "kind": "media_rule",
+  "description": "規則表（features/media/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "媒體規則",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "source_type": {
+      "type": "object",
+      "properties": {
+        "battle": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "battle"
+          }
+        },
+        "scene": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "scene"
+          }
+        },
+        "event": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "同一件事的鍵",
+            "help": "同一件事的鍵：同一件事有幾個鏡頭就各記一則，共用同一個鍵（多機位看它）。舊存檔沒有的由來源推"
+          }
+        },
+        "stage": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "stage"
+          }
+        },
+        "stage:net": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "stage:net"
+          }
+        },
+        "live": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "能不能開直播",
+            "help": "能不能開直播（監視器含針孔不能）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "來源對類型的預設",
+        "help": "來源對類型的預設（V4）：鍵是來源的種類（battle、scene、event、live、stage），stage 另有 stage:<面>（stage:net 是罪證）；沒寫的來源是 daily"
+      }
+    },
+    "quality": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "起點",
+            "readonly": true
+          }
+        },
+        "rec_steps": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "rec_steps",
+            "help": "錄影義體的等級夠高的加成：[等級, 加多少]，取符合的最大那一筆（I～II +0、III～IV +1、V +2）"
+          }
+        },
+        "highlight": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "highlight",
+            "help": "那一則有 crit、boss、celebrity 任一個",
+            "readonly": true
+          }
+        },
+        "skill_steps": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功（隊伍裡 skills 裡最高的一項）的加成：[等級, 加多少]"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "skills"
+          }
+        },
+        "hq": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "高品質記號 hq",
+            "readonly": true
+          }
+        },
+        "old": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "old",
+            "help": "紀錄超過 old_days 天才轉",
+            "readonly": true
+          }
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "戰敗的畫面",
+            "readonly": true
+          }
+        },
+        "retreat": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "撤退收回的那一則",
+            "help": "撤退收回的那一則（使用者 2026-11-24 第 2、3 題：失敗收回的不扣）",
+            "readonly": true
+          }
+        },
+        "cap_base": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "cap_base",
+            "help": "上限 = cap_base + footage_cap，最高 cap_max",
+            "readonly": true
+          }
+        },
+        "cap_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "cap_max",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "quality"
+      }
+    },
+    "draw": {
+      "type": "object",
+      "properties": {
+        "celebrity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "celebrity",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "看點",
+        "help": "看點：涉及名人 +celebrity；親密類加主角各區豔名最高那一區的級數"
+      }
+    },
+    "trust": {
+      "type": "object",
+      "properties": {
+        "mult": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "mult",
+            "readonly": true
+          }
+        },
+        "forged": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "假料",
+            "help": "假料：有一段來源是偽造的，或角度是抹黑",
+            "readonly": true
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "max",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "trust",
+        "help": "可信 = 品質 × mult，偽造 −forged，夾 0～max"
+      }
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "起點",
+            "readonly": true
+          }
+        },
+        "forged": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "假料",
+            "help": "假料：有一段來源是偽造的，或角度是抹黑",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "risk",
+        "help": "風險 = base ＋ 偽造 forged"
+      }
+    },
+    "fame_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "豔名每幾點算一級",
+        "help": "豔名每幾點算一級（MEDIA 第 2 節；LEWD 的 fame_step 也是 30）",
+        "readonly": true
+      }
+    },
+    "old_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3650,
+      "x-cpp": {
+        "label": "紀錄超過幾天才轉算舊",
+        "readonly": true
+      }
+    },
+    "fresh_days": {
+      "type": "object",
+      "properties": {
+        "new": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7,
+          "x-cpp": {
+            "label": "new",
+            "readonly": true
+          }
+        },
+        "ok": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "ok",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "新鮮度",
+        "help": "新鮮度：幾天內「新」、幾天內「尚可」，之後「舊貨」"
+      }
+    },
+    "uses": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "一段素材的使用次數",
+        "readonly": true
+      }
+    },
+    "cut": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1439.999999,
+          "x-cpp": {
+            "label": "minutes",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "cut",
+        "help": "剪片、偽造、發布、賣斷、談判、保命符的數字（M5-media-cut；MEDIA 第 3、5 節，dev/adr/0020 V7～V11 的暫定值）"
+      }
+    },
+    "forge": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1439.999999,
+          "x-cpp": {
+            "label": "minutes",
+            "readonly": true
+          }
+        },
+        "dc": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "q_ok": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "q_ok",
+            "readonly": true
+          }
+        },
+        "q_crit": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "q_crit",
+            "readonly": true
+          }
+        },
+        "q_fail": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "q_fail",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "forge"
+      }
+    },
+    "upload": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "upload",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "sell": {
+      "type": "object",
+      "properties": {
+        "price": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 99999.999988,
+          "x-cpp": {
+            "label": "price",
+            "readonly": true
+          }
+        },
+        "exclusive": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "exclusive",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "sell"
+      }
+    },
+    "deal": {
+      "type": "object",
+      "properties": {
+        "dc": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "per_grade": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "per_grade",
+            "readonly": true
+          }
+        },
+        "cash_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "cash_mult",
+            "readonly": true
+          }
+        },
+        "fail_hostility": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "fail_hostility",
+            "readonly": true
+          }
+        },
+        "floor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "floor",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "deal"
+      }
+    },
+    "keep": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "battle",
+            "scandal",
+            "crime",
+            "intimate",
+            "celebrity",
+            "daily"
+          ],
+          "x-cpp": {
+            "label": "type"
+          }
+        },
+        "quality_min": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "quality_min",
+            "readonly": true
+          }
+        },
+        "floor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "floor",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "keep"
+      }
+    },
+    "grade_default": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "grade_default",
+        "help": "勢力的資料沒寫等級時當幾級（V8）",
+        "readonly": true
+      }
+    },
+    "pov": {
+      "type": "object",
+      "properties": {
+        "pov_draw": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "pov_draw",
+            "readonly": true
+          }
+        },
+        "drone_draw": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "drone_draw",
+            "readonly": true
+          }
+        },
+        "cctv_draw": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 0,
+          "x-cpp": {
+            "label": "cctv_draw",
+            "readonly": true
+          }
+        },
+        "cctv_trust": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "cctv_trust",
+            "readonly": true
+          }
+        },
+        "other_trust": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "other_trust",
+            "readonly": true
+          }
+        },
+        "multi_draw": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "multi_draw",
+            "readonly": true
+          }
+        },
+        "cctv_grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "cctv_grade",
+            "readonly": true
+          }
+        },
+        "other_grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "other_grade",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "視角",
+        "help": "視角（MEDIA 2.2、第 3 節；M5-media-pov、M5-media-cam）：看點與可信的加減（主角的 POV 的親密與戰鬥 +1、空拍的戰鬥 +1、監視器看點 −1 與可信 +2、別人的 POV 的罪證類可信 +2、多機位 +1）、監視器與別人的 POV 的等…"
+      }
+    },
+    "cam": {
+      "type": "object",
+      "properties": {
+        "clamp_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "clamp_minutes",
+            "readonly": true
+          }
+        },
+        "pinhole_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "pinhole_minutes",
+            "readonly": true
+          }
+        },
+        "arm_ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "arm_ap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "攝影臂與針孔",
+        "help": "攝影臂與針孔（ITEMS 第 6 節、MEDIA 2.2 節）：夾在定點的攝影臂換地方花的分鐘、藏針孔花的分鐘、戰鬥中收合或拆裝攝影臂花的行動點"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "source_type": {
+        "battle": "battle",
+        "scene": "intimate",
+        "event": "daily",
+        "stage": "battle",
+        "stage:net": "crime",
+        "live": "daily"
+      },
+      "quality": {
+        "base": 1,
+        "rec_steps": [
+          [
+            3,
+            1
+          ],
+          [
+            5,
+            2
+          ]
+        ],
+        "highlight": 1,
+        "skill_steps": [
+          [
+            3,
+            1
+          ],
+          [
+            5,
+            2
+          ]
+        ],
+        "skills": [
+          "perform",
+          "investigate"
+        ],
+        "hq": 1,
+        "old": -1,
+        "lost": -1,
+        "retreat": -1,
+        "cap_base": 3,
+        "cap_max": 5
+      },
+      "draw": {
+        "celebrity": 1
+      },
+      "trust": {
+        "mult": 2,
+        "forged": 3,
+        "max": 10
+      },
+      "risk": {
+        "base": 2,
+        "forged": 5
+      },
+      "fame_step": 30,
+      "old_days": 7,
+      "fresh_days": {
+        "new": 3,
+        "ok": 7
+      },
+      "uses": 3,
+      "cut": {
+        "minutes": 240
+      },
+      "forge": {
+        "minutes": 240,
+        "dc": 15,
+        "q_ok": 2,
+        "q_crit": 3,
+        "q_fail": 1
+      },
+      "upload": {
+        "subs_pct": 0.5,
+        "subs_min": 2,
+        "cred_base": 5,
+        "cred_div": 2,
+        "cred_limit": 2,
+        "hostility": 5,
+        "exposed": 8,
+        "house_tip": 15,
+        "public_mult": 0.6,
+        "anon_mult": 0.7,
+        "anon_risk": 5
+      },
+      "sell": {
+        "price": 80,
+        "exclusive": 1.5
+      },
+      "deal": {
+        "dc": 13,
+        "per_grade": 2,
+        "cash_mult": 2,
+        "fail_hostility": 5,
+        "floor": 5
+      },
+      "keep": {
+        "type": "crime",
+        "quality_min": 4,
+        "floor": 5
+      },
+      "grade_default": 2,
+      "pov": {
+        "pov_draw": 1,
+        "drone_draw": 1,
+        "cctv_draw": -1,
+        "cctv_trust": 2,
+        "other_trust": 2,
+        "multi_draw": 1,
+        "cctv_grade": 1,
+        "other_grade": 3
+      },
+      "cam": {
+        "clamp_minutes": 240,
+        "pinhole_minutes": 10,
+        "arm_ap": 1
+      }
+    }
+  ]
+}

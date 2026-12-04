@@ -1,0 +1,338 @@
+{
+  "kind": "battle_status",
+  "description": "規則表（features/abilities/link.ts、features/hack/actions.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "戰鬥狀態",
+    "edit": "form",
+    "order": 9
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "desc": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "desc"
+      }
+    },
+    "lose_turn": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "lose_turn"
+      }
+    },
+    "until": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "own_turn_end",
+        "own_turn_start",
+        "source_turn_start",
+        "source_turn_end",
+        "battle_end",
+        "next_overload",
+        "next_attack"
+      ],
+      "x-cpp": {
+        "label": "until"
+      }
+    },
+    "turns": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "turns",
+        "readonly": true
+      }
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "control",
+        "debuff",
+        "buff",
+        "wound",
+        "mark"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "種類：control（控制：首領有控制保護）、debuff、buff、wound（重創的輕的那一級）、mark"
+      }
+    },
+    "mods": {
+      "type": "object",
+      "properties": {
+        "hit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "命中的合計加值",
+            "readonly": true
+          }
+        },
+        "hit_against": {
+          "type": "number",
+          "x-cpp": {
+            "label": "hit_against",
+            "readonly": true
+          }
+        },
+        "armor": {
+          "type": "number",
+          "x-cpp": {
+            "label": "護甲算幾成",
+            "help": "護甲算幾成：1 照扣、0.5 無視一半、0 不看",
+            "readonly": true
+          }
+        },
+        "see_dark": {
+          "type": "number",
+          "x-cpp": {
+            "label": "see_dark",
+            "readonly": true
+          }
+        },
+        "ai_target_pct": {
+          "type": "number",
+          "x-cpp": {
+            "label": "ai_target_pct",
+            "readonly": true
+          }
+        },
+        "ap_regen": {
+          "type": "number",
+          "x-cpp": {
+            "label": "ap_regen",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "帶著的時候的加減",
+        "help": "帶著的時候的加減，鍵是修正的種類"
+      }
+    },
+    "no_move": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "no_move"
+      }
+    },
+    "turn_start": {
+      "type": "object",
+      "properties": {
+        "ap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "一槍花的行動點",
+            "help": "一槍花的行動點（狙擊槍 3）；沒寫照行動表",
+            "readonly": true
+          }
+        },
+        "hp": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "hp",
+            "readonly": true
+          }
+        },
+        "hp_dice": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "hp_dice",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "turn_start"
+      }
+    },
+    "once": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "once",
+        "help": "turnStart 只發生一次，發生完就拿掉（暈眩：下回合行動點 −2）"
+      }
+    },
+    "cleansed_by": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "x-cpp": {
+        "label": "cleansed_by"
+      }
+    },
+    "no_regen": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "帶著它的人",
+        "help": "帶著它的人，回合開始時這幾池不回復"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "until",
+    "kind"
+  ],
+  "examples": [
+    {
+      "id": "lose_turn",
+      "name": "失去回合",
+      "desc": "這個人動不了：輪到他的時候直接跳過。這段時間可以被制伏。",
+      "until": "own_turn_start",
+      "kind": "control"
+    },
+    {
+      "id": "suppressed",
+      "name": "壓制",
+      "desc": "到他下一回合結束前不能換位，攻擊 −2。",
+      "mods": {
+        "hit": -2
+      },
+      "no_move": true,
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "debuff"
+    },
+    {
+      "id": "dazed",
+      "name": "暈眩",
+      "desc": "頭部受到重創的輕的那一級：下回合行動點 −2，打完這場戰鬥就好。",
+      "turn_start": {
+        "ap": -2
+      },
+      "once": true,
+      "until": "battle_end",
+      "kind": "wound",
+      "cleansed_by": [
+        "wake_up"
+      ]
+    },
+    {
+      "id": "lose_turn",
+      "name": "失去回合",
+      "desc": "這個人動不了：輪到他的時候直接跳過。這段時間可以被制伏。",
+      "lose_turn": true,
+      "until": "own_turn_start",
+      "turns": 1,
+      "kind": "control"
+    },
+    {
+      "id": "bleeding",
+      "name": "流血",
+      "desc": "軀幹受到重創的輕的那一級：每回合 −2 生命值，急救可停。",
+      "turn_start": {
+        "hp": -2
+      },
+      "until": "battle_end",
+      "kind": "wound",
+      "cleansed_by": [
+        "first_aid",
+        "stop_bleed"
+      ]
+    },
+    {
+      "id": "burning",
+      "name": "燃燒",
+      "desc": "熱能傷害命中後燃燒：之後兩回合各 1d6 生命值。",
+      "turn_start": {
+        "hp_dice": 1
+      },
+      "until": "own_turn_start",
+      "turns": 2,
+      "kind": "debuff"
+    },
+    {
+      "id": "marked",
+      "name": "標記",
+      "desc": "到標記的人的下一回合開始前，全隊打他命中 +2。",
+      "mods": {
+        "hit_against": 2
+      },
+      "until": "source_turn_start",
+      "turns": 1,
+      "kind": "mark"
+    },
+    {
+      "id": "boost_subdermal",
+      "name": "皮下裝甲超頻",
+      "desc": "皮下裝甲超頻：到他下一回合結束前，護甲 +2。",
+      "mods": {
+        "armor": 2
+      },
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "buff"
+    },
+    {
+      "id": "see_dark",
+      "name": "不受黑暗影響",
+      "desc": "看得清黑暗中的一切：到他下一回合結束前，他攻擊時不受黑暗影響。",
+      "mods": {
+        "see_dark": 1
+      },
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "buff"
+    },
+    {
+      "id": "untargeted",
+      "name": "不被當成目標",
+      "desc": "敵人不會把他當成目標，除非場上只剩他打得到：到他下一回合結束前有效。",
+      "mods": {
+        "ai_target_pct": -100
+      },
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "buff"
+    },
+    {
+      "id": "flash",
+      "name": "閃斷",
+      "desc": "剛被灌到過載，RAM 斷了：到他下一個自己的回合結束前，RAM 不回復，只能做不花 RAM 的事（換位、換檔、回填）。",
+      "no_regen": [
+        "ram"
+      ],
+      "until": "own_turn_end",
+      "turns": 1,
+      "kind": "debuff"
+    },
+    {
+      "id": "bind_ap",
+      "name": "束縛（行動點）",
+      "desc": "被綁住了：每回合回復的行動點 −1，直到綁他的敵人退出戰鬥，或隊友花 1 點行動點替他解開。",
+      "mods": {
+        "ap_regen": -1
+      },
+      "until": "battle_end",
+      "kind": "debuff"
+    }
+  ]
+}

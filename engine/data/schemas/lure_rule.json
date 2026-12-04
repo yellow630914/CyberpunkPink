@@ -1,0 +1,120 @@
+{
+  "kind": "lure_rule",
+  "description": "規則表（features/lure/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "誘餌規則",
+    "edit": "form",
+    "order": 35
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "open_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "沉溺超過這個數字",
+        "help": "沉溺超過這個數字，沒有標籤的也會來（EVENTS 4.8 節：65）",
+        "readonly": true
+      }
+    },
+    "clue_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "順著牠累計到第幾次",
+        "help": "順著牠累計到第幾次，給一則指向粉牆的線索（3）",
+        "readonly": true
+      }
+    },
+    "kiss_from": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "順著牠從第幾次起",
+        "help": "順著牠從第幾次起，每次有機會得到牠的吻（5）",
+        "readonly": true
+      }
+    },
+    "kiss_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "得到牠的吻的機率",
+        "help": "得到牠的吻的機率（LURE_EVENTS：20%）",
+        "readonly": true
+      }
+    },
+    "service_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "service_sink",
+        "help": "有標籤而沉溺超過這個數字，順著牠一定進成人場景（性侍奉；65）",
+        "readonly": true
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "weight",
+        "help": "candidates 的權重：基礎、每一級軸的加成、標籤是「深」的倍率（LURE_EVENTS：3、0.2、1.5）",
+        "readonly": true
+      }
+    },
+    "axis_step": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "axis_step",
+        "readonly": true
+      }
+    },
+    "deep_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "deep_mult",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "open_sink": 65,
+      "clue_at": 3,
+      "kiss_from": 5,
+      "kiss_chance": 0.2,
+      "service_sink": 65,
+      "weight": 3,
+      "axis_step": 0.2,
+      "deep_mult": 1.5
+    }
+  ]
+}

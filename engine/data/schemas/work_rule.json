@@ -1,0 +1,127 @@
+{
+  "kind": "work_rule",
+  "description": "規則表（features/work/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "打工規則",
+    "edit": "form",
+    "order": 69
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "hours": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "hours",
+        "help": "這份工作累計做滿幾小時（升階看累計時數，不看班數；DOWNTIME 4.1a：30、72）",
+        "readonly": true
+      }
+    },
+    "degree_mult": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "critical",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fumble",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "成功程度的倍率",
+        "help": "成功程度的倍率（DOWNTIME 4.2）"
+      }
+    },
+    "fumble_affinity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "fumble_affinity",
+        "help": "大失敗時雇主親密度減多少（DOWNTIME 4.2：3）",
+        "readonly": true
+      }
+    },
+    "partner_affinity": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "帶夥伴一起打工",
+        "help": "帶夥伴一起打工：他對主角的親密度要到幾才算同意（DOWNTIME 4.1d：40；M6-partner-work）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "hours": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "degree_mult": {
+        "critical": 1.5,
+        "success": 1,
+        "fail": 0.5,
+        "fumble": 0
+      },
+      "fumble_affinity": 3,
+      "partner_affinity": 40
+    }
+  ]
+}

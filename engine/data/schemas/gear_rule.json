@@ -1,0 +1,163 @@
+{
+  "kind": "gear_rule",
+  "description": "規則表（features/gear/rules.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "裝備規則",
+    "edit": "form",
+    "order": 28
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "carry_base": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 999.999999,
+      "x-cpp": {
+        "label": "負重的基礎",
+        "readonly": true
+      }
+    },
+    "carry_per_body": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "負重每一點體格加多少",
+        "help": "負重每一點體格加多少（暫定 1：負重上限 ＝ carry_base ＋ 體格 × carry_per_body）",
+        "readonly": true
+      }
+    },
+    "over_evade": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 0,
+      "x-cpp": {
+        "label": "超重時的迴避加減",
+        "help": "超重時的迴避加減（EQUIPMENT 第 7 節：−2）",
+        "readonly": true
+      }
+    },
+    "over_stealth": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 0,
+      "x-cpp": {
+        "label": "over_stealth",
+        "help": "超重時帶 stealth 標籤的檢定加減（EQUIPMENT 第 7 節：迴避與隱匿下降，−2）",
+        "readonly": true
+      }
+    },
+    "over_move_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "over_move_ap",
+        "help": "超重時換位多花幾點行動點（+1）",
+        "readonly": true
+      }
+    },
+    "unified_min": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "unified_min",
+        "help": "風格一致要看得到幾件有風格的（EQUIPMENT 第 5 節：四件以上）",
+        "readonly": true
+      }
+    },
+    "unified_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "unified_bonus",
+        "help": "風格一致時風格值多幾點（暫定 2）",
+        "readonly": true
+      }
+    },
+    "underwear_visible": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "underwear_visible",
+        "help": "只看得到內衣時曝露度至少多少（ElondiaRPG lewd.json 的 underwear_visible）",
+        "readonly": true
+      }
+    },
+    "naked": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "什麼都沒穿的曝露度",
+        "help": "什麼都沒穿的曝露度（ElondiaRPG 的 naked）",
+        "readonly": true
+      }
+    },
+    "dye_shop_price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "店家代染",
+        "help": "店家代染：每改一個顏色多少現金（EQUIPMENT 第 9 節）",
+        "readonly": true
+      }
+    },
+    "dye_shop_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "店家代染要等幾分鐘",
+        "readonly": true
+      }
+    },
+    "dye_self_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "自己染要幾分鐘",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "carry_base": 6,
+      "carry_per_body": 1,
+      "over_evade": -2,
+      "over_stealth": -2,
+      "over_move_ap": 1,
+      "unified_min": 4,
+      "unified_bonus": 2,
+      "underwear_visible": 2,
+      "naked": 3,
+      "dye_shop_price": 20,
+      "dye_shop_minutes": 10,
+      "dye_self_minutes": 10
+    }
+  ]
+}

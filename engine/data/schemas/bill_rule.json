@@ -1,0 +1,171 @@
+{
+  "kind": "bill_rule",
+  "description": "規則表（features/bills/model.ts、features/curtain/board.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "帳單規則",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "debt_week": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52,
+      "x-cpp": {
+        "label": "debt_week",
+        "help": "第幾週欠繳時把欠款併成一筆債（FIXER 第 4 節、DOWNTIME 5.2：第 3 週）",
+        "readonly": true
+      }
+    },
+    "debt_faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "債主",
+        "help": "債主：勢力的 id（DOWNTIME 5.2：伊甸園）；債主的敵對值加 debt_hostility（+10）"
+      }
+    },
+    "debt_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "debt_hostility",
+        "readonly": true
+      }
+    },
+    "debt_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "週利率",
+        "help": "週利率：設計書只說「利率照伊甸園」沒有數字，先 5%；debt_rates 可以照勢力蓋掉",
+        "readonly": true
+      }
+    },
+    "debt_rates": {
+      "type": "object",
+      "x-cpp": {
+        "label": "debt_rates"
+      }
+    },
+    "debt_pay": {
+      "type": "object",
+      "properties": {
+        "rouge": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "cred",
+            "cash"
+          ],
+          "x-cpp": {
+            "label": "rouge"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "債的利息從哪裡扣",
+        "help": "債的利息從哪裡扣（DOWNTIME 5.1：胭脂堂收現金、伊甸園扣帳戶）；沒寫的勢力是 debt_pay_default"
+      }
+    },
+    "debt_pay_default": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "cred",
+        "cash"
+      ],
+      "x-cpp": {
+        "label": "debt_pay_default"
+      }
+    },
+    "interest_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "interest_order",
+        "readonly": true
+      }
+    },
+    "extra_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "事件加的新項目",
+        "help": "事件加的新項目（保護費、分期）排第幾項：表上的第 7 項",
+        "readonly": true
+      }
+    },
+    "grace_max_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "x-cpp": {
+        "label": "寬限最多幾天",
+        "help": "寬限最多幾天（EVENTS 2.4 節：7）",
+        "readonly": true
+      }
+    },
+    "tweak_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "tweak_ratio",
+        "help": "效果 bill 加減一項，最多是那一項金額的多少（EVENTS 2.4 節：一半）",
+        "readonly": true
+      }
+    },
+    "max_catch_up": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 520,
+      "x-cpp": {
+        "label": "一次時間往前走",
+        "help": "一次時間往前走，最多補幾週的結算（一次睡好幾個月的保險）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "debt_week": 3,
+      "debt_faction": "eden",
+      "debt_hostility": 10,
+      "debt_rate": 0.05,
+      "debt_rates": {},
+      "debt_pay": {
+        "rouge": "cash"
+      },
+      "debt_pay_default": "cred",
+      "interest_order": 5,
+      "extra_order": 7,
+      "grace_max_days": 7,
+      "tweak_ratio": 0.5,
+      "max_catch_up": 52
+    }
+  ]
+}

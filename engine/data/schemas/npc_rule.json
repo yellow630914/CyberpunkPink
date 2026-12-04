@@ -1,0 +1,885 @@
+{
+  "kind": "npc_rule",
+  "description": "規則表（features/npcs/model.ts、features/npcs/templates.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "NPC 規則",
+    "edit": "form",
+    "order": 48
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "age": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 18,
+          "x-cpp": {
+            "label": "這一段的下限",
+            "readonly": true
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 18,
+          "x-cpp": {
+            "label": "max",
+            "readonly": true
+          }
+        },
+        "main": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "main",
+            "readonly": true
+          }
+        },
+        "main_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "main_chance",
+            "readonly": true
+          }
+        },
+        "runner": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "runner",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "age"
+      }
+    },
+    "gender": {
+      "type": "object",
+      "properties": {
+        "female": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "female",
+            "readonly": true
+          }
+        },
+        "male": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "male",
+            "readonly": true
+          }
+        },
+        "femboy": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "femboy",
+            "readonly": true
+          }
+        },
+        "trans_f": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "trans_f",
+            "readonly": true
+          }
+        },
+        "futa": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "futa",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "性別的權重",
+        "help": "性別的權重（NPC_SYSTEM 4.1 節：女四成、男四成、其餘合計兩成）"
+      }
+    },
+    "andro_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "andro_chance",
+        "readonly": true
+      }
+    },
+    "guard": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "guard",
+        "readonly": true
+      }
+    },
+    "wealth": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "wealth",
+        "readonly": true
+      }
+    },
+    "persona": {
+      "type": "object",
+      "properties": {
+        "attrs": {
+          "type": "array",
+          "x-cpp": {
+            "label": "attrs"
+          }
+        },
+        "attr_count": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "attr_count",
+            "readonly": true
+          }
+        },
+        "quadrants": {
+          "type": "array",
+          "x-cpp": {
+            "label": "quadrants"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "persona"
+      }
+    },
+    "tendency": {
+      "type": "object",
+      "properties": {
+        "tag_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "tag_chance",
+            "readonly": true
+          }
+        },
+        "axis_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "axis_max",
+            "readonly": true
+          }
+        },
+        "states": {
+          "type": "object",
+          "properties": {
+            "latent": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "latent",
+                "readonly": true
+              }
+            },
+            "has": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "has",
+                "readonly": true
+              }
+            },
+            "deep": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "deep",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "帶期限的標記",
+            "help": "帶期限的標記（M6-npc-life，效果 npc_state）：人 → 名字 → 到期的總分鐘（過了就當沒有）"
+          }
+        },
+        "culture": {
+          "type": "object",
+          "x-cpp": {
+            "label": "culture"
+          }
+        },
+        "culture_mult": {
+          "type": "number",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "culture_mult",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "tendency"
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "properties": {
+        "none_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "none_chance",
+            "readonly": true
+          }
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "range",
+            "readonly": true
+          }
+        },
+        "bridgeless": {
+          "type": "array",
+          "x-cpp": {
+            "label": "bridgeless"
+          }
+        },
+        "sink": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "sink",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "bridge"
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "attr",
+            "readonly": true
+          }
+        },
+        "runner_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "runner_bonus",
+            "readonly": true
+          }
+        },
+        "hp_base": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "hp_base",
+            "readonly": true
+          }
+        },
+        "skills": {
+          "type": "object",
+          "properties": {
+            "citizen": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "citizen",
+                "readonly": true
+              }
+            },
+            "runner": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "runner",
+                "readonly": true
+              }
+            },
+            "staff": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "staff",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "skills"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "stats"
+      }
+    },
+    "paths": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "counts",
+            "help": "一條、兩條、三條的權重（60／30／10）",
+            "readonly": true
+          }
+        },
+        "mid_from": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "mid_from",
+            "readonly": true
+          }
+        },
+        "high_from": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "high_from",
+            "readonly": true
+          }
+        },
+        "tiers": {
+          "type": "object",
+          "properties": {
+            "low": {
+              "type": "object",
+              "properties": {
+                "main": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "main",
+                    "widget": "json"
+                  }
+                },
+                "sub": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "sub",
+                    "widget": "json"
+                  }
+                },
+                "third": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "third",
+                    "widget": "json"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "low"
+              }
+            },
+            "mid": {
+              "type": "object",
+              "properties": {
+                "main": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "main",
+                    "widget": "json"
+                  }
+                },
+                "sub": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "sub",
+                    "widget": "json"
+                  }
+                },
+                "third": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "third",
+                    "widget": "json"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "mid"
+              }
+            },
+            "high": {
+              "type": "object",
+              "properties": {
+                "main": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "main",
+                    "widget": "json"
+                  }
+                },
+                "sub": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "sub",
+                    "widget": "json"
+                  }
+                },
+                "third": {
+                  "type": "array",
+                  "x-cpp": {
+                    "label": "third",
+                    "widget": "json"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "high"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "tiers"
+          }
+        },
+        "by_faction": {
+          "type": "object",
+          "x-cpp": {
+            "label": "by_faction"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "只有行者"
+      }
+    },
+    "haunt_count": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "haunt_count",
+        "readonly": true
+      }
+    },
+    "name_tries": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "name_tries",
+        "readonly": true
+      }
+    },
+    "templates": {
+      "type": "object",
+      "properties": {
+        "citizen": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "citizen"
+          }
+        },
+        "staff": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "staff"
+          }
+        },
+        "runner": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "runner"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "templates",
+        "help": "生成的人照種類套哪一個好感度模板（NPC_SYSTEM 7.4 節；M6-npc-rel）：沒寫的種類是 none（沒有門檻）"
+      }
+    },
+    "figure": {
+      "type": "object",
+      "properties": {
+        "weights": {
+          "type": "object",
+          "properties": {
+            "纖細": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "纖細",
+                "readonly": true
+              }
+            },
+            "勻稱": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "勻稱",
+                "readonly": true
+              }
+            },
+            "豐腴": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "豐腴",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "三帶的基本權重",
+            "help": "三帶的基本權重（30／45／25）"
+          }
+        },
+        "mods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "factions": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "factions",
+                  "help": "[勢力 id 或 none, 權重]",
+                  "widget": "json",
+                  "requiredWhen": {
+                    "occupations": "absent"
+                  }
+                }
+              },
+              "mult": {
+                "type": "object",
+                "x-cpp": {
+                  "label": "mult",
+                  "widget": "json",
+                  "requiredWhen": {
+                    "exclude": "absent"
+                  }
+                }
+              },
+              "occupations": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "[名字",
+                  "widget": "json",
+                  "requiredWhen": {
+                    "factions": "absent"
+                  }
+                }
+              },
+              "exclude": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "exclude",
+                  "widget": "json",
+                  "requiredWhen": {
+                    "mult": "absent"
+                  }
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "mods",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "figure",
+        "help": "身材帶的權重與勢力、職業的加權（NPC_SYSTEM 13.9 節；M6-data-seams）。mods 整份換掉（陣列不合併）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "age": {
+        "min": 18,
+        "max": 75,
+        "main": [
+          20,
+          35
+        ],
+        "main_chance": 0.7,
+        "runner": [
+          20,
+          40
+        ]
+      },
+      "gender": {
+        "female": 40,
+        "male": 40,
+        "femboy": 7,
+        "trans_f": 7,
+        "futa": 6
+      },
+      "andro_chance": 0.1,
+      "guard": [
+        12,
+        19
+      ],
+      "wealth": [
+        3,
+        4,
+        3,
+        2,
+        1,
+        0.5
+      ],
+      "persona": {
+        "attrs": [],
+        "attr_count": [
+          1,
+          2
+        ],
+        "quadrants": []
+      },
+      "tendency": {
+        "tag_chance": 0.5,
+        "axis_max": 3,
+        "states": {
+          "latent": 2,
+          "has": 7,
+          "deep": 1
+        },
+        "culture": {},
+        "culture_mult": 3
+      },
+      "bridge": {
+        "none_chance": 0.1,
+        "range": [
+          15,
+          60
+        ],
+        "bridgeless": [],
+        "sink": [
+          5,
+          20
+        ]
+      },
+      "stats": {
+        "attr": [
+          8,
+          12
+        ],
+        "runner_bonus": 1,
+        "hp_base": 20,
+        "skills": {
+          "citizen": [
+            1,
+            1
+          ],
+          "runner": [
+            3,
+            3
+          ],
+          "staff": [
+            1,
+            2
+          ]
+        }
+      },
+      "paths": {
+        "counts": [
+          60,
+          30,
+          10
+        ],
+        "mid_from": 2,
+        "high_from": 4,
+        "tiers": {
+          "low": {
+            "main": [
+              1,
+              2
+            ],
+            "sub": [
+              1,
+              1
+            ],
+            "third": [
+              1,
+              1
+            ]
+          },
+          "mid": {
+            "main": [
+              2,
+              3
+            ],
+            "sub": [
+              1,
+              2
+            ],
+            "third": [
+              1,
+              1
+            ]
+          },
+          "high": {
+            "main": [
+              3,
+              4
+            ],
+            "sub": [
+              2,
+              3
+            ],
+            "third": [
+              1,
+              2
+            ]
+          }
+        },
+        "by_faction": {}
+      },
+      "haunt_count": 2,
+      "name_tries": 30,
+      "templates": {
+        "citizen": "street",
+        "staff": "street",
+        "runner": "runner"
+      },
+      "figure": {
+        "weights": {
+          "纖細": 30,
+          "勻稱": 45,
+          "豐腴": 25
+        },
+        "mods": [
+          {
+            "factions": [
+              "starbelle"
+            ],
+            "mult": {
+              "豐腴": 2
+            }
+          },
+          {
+            "factions": [
+              "tokko"
+            ],
+            "occupations": [
+              "舞者",
+              "人偶",
+              "偶像",
+              "特攻姬"
+            ],
+            "mult": {
+              "勻稱": 1.5
+            }
+          },
+          {
+            "occupations": [
+              "碼頭工",
+              "契約農工",
+              "車族",
+              "私兵"
+            ],
+            "exclude": [
+              "纖細"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

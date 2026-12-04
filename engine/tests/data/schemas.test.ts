@@ -22,22 +22,7 @@ import { allFeatures } from '../../src/features'
 import { PENDING_BASELINE, consistencyText, pendingProblems, schemaConsistency } from '../../src/testkit'
 
 /** 還沒有欄位表的種類。寫好一張就刪一項；只能減。 */
-const PENDING: string[] = [
-  'ability_rule', 'action_kind', 'area_rule', 'arena_rule',
-  'auction_rule', 'away_job', 'away_rule', 'battle_mode', 'battle_status', 'bill_rule', 'channel_rule', 
-  'colony_rule', 'commission_rule', 'contract_rule',
-  'craft_rule', 'creation_rule', 'curtain_rule', 'cyber_rule', 'damage_type', 'deck_rule',
-  'deep_rule', 'drug_rule', 'effect_cap', 'event_rule', 
-  'evergleam_rule', 'favor_rule', 'fixer_rule', 'gear_rule', 'home_mod', 'home_rule', 'idol_rule',
-  'later_rule', 'lewd_rule', 'live_rule', 'lure_rule', 'malware_rule', 'mark_rule', 'maze_rule',
-  'mech_rule', 'media_rule', 'medical_rule', 'net_enemy_rule',
-  'netcombat_rule', 'netrun_rule', 'night_rule', 'npc_interact_rule',
-  'npc_life_rule', 'npc_rule', 'opinion_rule', 'pr_action', 
-  'reef_rule', 'rest_rule', 'roster_rule', 'scene_rule', 'security_rule', 
-  'shop_kind', 'shop_type', 'sink_rule', 'social_rule', 'staff_job', 'story_rule',
-  'sync_rule', 'topic_kind', 'trade_rule', 
-  'tuning_rule', 'unreg_rule', 'vehicle_rule', 'weapon_class', 'work_rule', 'wreck_rule',
-]
+const PENDING: string[] = []
 
 const SCHEMAS = fileURLToPath(new URL('../../data/schemas', import.meta.url))
 const k = createKernel(allFeatures())

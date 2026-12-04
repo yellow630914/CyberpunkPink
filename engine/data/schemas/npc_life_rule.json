@@ -1,0 +1,689 @@
+{
+  "kind": "npc_life_rule",
+  "description": "規則表（features/npcs/lifeRules.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "NPC 日子規則",
+    "edit": "form",
+    "order": 47
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "超過幾筆開始合併",
+            "readonly": true
+          }
+        },
+        "recent": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "最近幾筆不動",
+            "readonly": true
+          }
+        },
+        "bucket_days": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "第二輪合併的天數",
+            "help": "第二輪合併的天數（8.3：10 天）",
+            "readonly": true
+          }
+        },
+        "recall": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "recall",
+            "help": "recall 預設取幾筆（8.2）",
+            "readonly": true
+          }
+        },
+        "text_max": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "簡述最長幾個字",
+            "readonly": true
+          }
+        },
+        "score": {
+          "type": "object",
+          "properties": {
+            "pinned": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "pinned",
+                "readonly": true
+              }
+            },
+            "shared": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "shared",
+                "readonly": true
+              }
+            },
+            "place": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "place",
+                "readonly": true
+              }
+            },
+            "within3": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "within3",
+                "readonly": true
+              }
+            },
+            "within10": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "within10",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "檢索的分數"
+          }
+        },
+        "gig_actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "委託",
+            "help": "委託：接案、收尾的報告（action；階段中途的不記）。暫定：commission／fixer 還沒做完，名字照 M2 的工單"
+          }
+        },
+        "gig_bad_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "收尾有人倒下或背刺",
+            "help": "收尾有人倒下或背刺：這些拍子的標記讓重要程度升到 3（暫定）"
+          }
+        },
+        "netrun_bad": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "竄網",
+            "help": "竄網：被扣線、碰到流竄 AI（結果或拍子的標記；M3 才有，暫定）"
+          }
+        },
+        "social_up": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "社交",
+            "help": "社交：招募、離隊（action）重要程度 2"
+          }
+        },
+        "deal_actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "談判",
+            "help": "談判（action；一般買賣不記）"
+          }
+        },
+        "downtime_actions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "閒暇",
+            "help": "閒暇：夥伴變動（action）；帳單出事（前綴與結果）"
+          }
+        },
+        "bill_prefix": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "bill_prefix"
+          }
+        },
+        "bill_bad": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "bill_bad"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "memory"
+      }
+    },
+    "life": {
+      "type": "object",
+      "properties": {
+        "min_affinity": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "親密度幾以上的人也算",
+            "help": "親密度幾以上的人也算（9）。每幾天擲一次、一次最多補幾次是存檔規則（state.rules.npcLifeEvery、npcLifeCatchup；M6 收尾）， 規則表原本的 every_days、max_catchup 拿掉了（M6 收尾甲二：已經沒有人讀；資料還寫著就是…",
+            "readonly": true
+          }
+        },
+        "job": {
+          "type": "object",
+          "properties": {
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "chance",
+                "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+                "readonly": true
+              }
+            },
+            "cash": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "cash",
+                "readonly": true
+              }
+            },
+            "promote_chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "promote_chance",
+                "readonly": true
+              }
+            },
+            "max_tier": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "max_tier",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "自己接了案",
+            "help": "自己接了案：行者 40%；錢是這個範圍乘（主職階數 + 1）；15% 升一階，最高 max_tier"
+          }
+        },
+        "injured": {
+          "type": "object",
+          "properties": {
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "chance",
+                "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+                "readonly": true
+              }
+            },
+            "days": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "days",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "受傷 10%"
+          }
+        },
+        "arrest": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "base",
+                "readonly": true
+              }
+            },
+            "per": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "per",
+                "readonly": true
+              }
+            },
+            "step": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "step",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "被捕",
+            "help": "被捕：基礎 2%，他勢力的對頭的敵對值每 20 點 +2%"
+          }
+        },
+        "debt": {
+          "type": "object",
+          "properties": {
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "chance",
+                "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+                "readonly": true
+              }
+            },
+            "poor_max": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "poor_max",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "欠債",
+            "help": "欠債：窮人（財富 poor_max 以下）6%"
+          }
+        },
+        "sink": {
+          "type": "object",
+          "properties": {
+            "min": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "min",
+                "readonly": true
+              }
+            },
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "chance",
+                "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+                "readonly": true
+              }
+            },
+            "gain": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "gain",
+                "readonly": true
+              }
+            },
+            "edge": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "edge",
+                "readonly": true
+              }
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "max",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "沉溺上升",
+            "help": "沉溺上升：沉溺 40 以上 15%，+3～+8，到 80 以上「溺感邊緣」"
+          }
+        },
+        "implant": {
+          "type": "object",
+          "properties": {
+            "chance": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "chance",
+                "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+                "readonly": true
+              }
+            },
+            "attr_max": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "attr_max",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "換了義體 5%",
+            "help": "換了義體 5%：一項屬性 +1（最高 attr_max）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "life"
+      }
+    },
+    "roster": {
+      "type": "object",
+      "properties": {
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "chance",
+            "help": "每份名單每 3 天 25% 發生一件（3.2）；契約季（旗標 season_flag 開著）加倍",
+            "readonly": true
+          }
+        },
+        "season_flag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "season_flag"
+          }
+        },
+        "season_mult": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "season_mult",
+            "readonly": true
+          }
+        },
+        "weights": {
+          "type": "object",
+          "properties": {
+            "join": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "join",
+                "readonly": true
+              }
+            },
+            "leave": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "leave",
+                "readonly": true
+              }
+            },
+            "move": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "move",
+                "readonly": true
+              }
+            },
+            "trouble": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "trouble",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "weights",
+            "help": "搬來、搬走、搬去另一區、被捕或死"
+          }
+        },
+        "die_share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "出事時死的比例",
+            "readonly": true
+          }
+        },
+        "risky": {
+          "type": "object",
+          "properties": {
+            "oldport": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "oldport",
+                "readonly": true
+              }
+            },
+            "rustbelt": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "rustbelt",
+                "readonly": true
+              }
+            },
+            "underground": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "underground",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "這些區出事的權重倍數",
+            "help": "這些區出事的權重倍數（舊港、鏽帶、地下層較高）"
+          }
+        },
+        "protect_known": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "protect_known",
+            "help": "「認識的人不會因為汰換而死」的預設（預設開；玩家的設定是旗標 npcs:protect_known）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "roster"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "memory": {
+        "limit": 200,
+        "recent": 50,
+        "bucket_days": 10,
+        "recall": 6,
+        "text_max": 200,
+        "score": {
+          "pinned": 10,
+          "shared": 3,
+          "place": 2,
+          "within3": 1.5,
+          "within10": 0.75
+        },
+        "gig_actions": [
+          "fixer.accept",
+          "commission.close",
+          "commission.end",
+          "commission.fail",
+          "commission.retreat"
+        ],
+        "gig_bad_tags": [
+          "down",
+          "betray"
+        ],
+        "netrun_bad": [
+          "trapped",
+          "held",
+          "rogue_ai"
+        ],
+        "social_up": [
+          "roster.join",
+          "roster.leave"
+        ],
+        "deal_actions": [
+          "negotiate",
+          "fixer.haggle"
+        ],
+        "downtime_actions": [
+          "roster.join",
+          "roster.leave"
+        ],
+        "bill_prefix": "bill.",
+        "bill_bad": [
+          "overdue",
+          "unpaid",
+          "short",
+          "default"
+        ]
+      },
+      "life": {
+        "min_affinity": 30,
+        "job": {
+          "chance": 0.4,
+          "cash": [
+            150,
+            400
+          ],
+          "promote_chance": 0.15,
+          "max_tier": 5
+        },
+        "injured": {
+          "chance": 0.1,
+          "days": [
+            3,
+            7
+          ]
+        },
+        "arrest": {
+          "base": 0.02,
+          "per": 0.02,
+          "step": 20
+        },
+        "debt": {
+          "chance": 0.06,
+          "poor_max": 1
+        },
+        "sink": {
+          "min": 40,
+          "chance": 0.15,
+          "gain": [
+            3,
+            8
+          ],
+          "edge": 80,
+          "max": 100
+        },
+        "implant": {
+          "chance": 0.05,
+          "attr_max": 20
+        }
+      },
+      "roster": {
+        "chance": 0.25,
+        "season_flag": "city_event:contract_season",
+        "season_mult": 2,
+        "weights": {
+          "join": 3,
+          "leave": 3,
+          "move": 2,
+          "trouble": 1
+        },
+        "die_share": 0.4,
+        "risky": {
+          "oldport": 2,
+          "rustbelt": 2,
+          "underground": 2
+        },
+        "protect_known": true
+      }
+    }
+  ]
+}

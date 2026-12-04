@@ -1,0 +1,362 @@
+{
+  "kind": "deck_rule",
+  "description": "規則表（features/deck/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "甲板規則",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "grade_bonus": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "object",
+          "properties": {
+            "hit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hit",
+                "readonly": true
+              }
+            },
+            "dice": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "dice",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "dice"
+          ],
+          "x-cpp": {
+            "label": "1"
+          }
+        },
+        "2": {
+          "type": "object",
+          "properties": {
+            "hit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hit",
+                "readonly": true
+              }
+            },
+            "dice": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "dice",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "dice"
+          ],
+          "x-cpp": {
+            "label": "2"
+          }
+        },
+        "3": {
+          "type": "object",
+          "properties": {
+            "hit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hit",
+                "readonly": true
+              }
+            },
+            "dice": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "dice",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "dice"
+          ],
+          "x-cpp": {
+            "label": "3"
+          }
+        },
+        "4": {
+          "type": "object",
+          "properties": {
+            "hit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hit",
+                "readonly": true
+              }
+            },
+            "dice": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "dice",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "dice"
+          ],
+          "x-cpp": {
+            "label": "4"
+          }
+        },
+        "5": {
+          "type": "object",
+          "properties": {
+            "hit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hit",
+                "readonly": true
+              }
+            },
+            "dice": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "dice",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "dice"
+          ],
+          "x-cpp": {
+            "label": "5"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "構裝等級的加值",
+        "help": "構裝等級的加值（ITEMS 11.1 節）：鍵是等級 1～5"
+      }
+    },
+    "script_extra": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "script_extra",
+        "help": "腳本最多帶「甲板等級 ＋ 這個數」支（ITEMS 5.2 節）",
+        "readonly": true
+      }
+    },
+    "swap_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "swap_minutes",
+        "help": "裝上或卸下一件構裝花幾分鐘（ITEMS 11.9 節）",
+        "readonly": true
+      }
+    },
+    "ram_regen": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "ram_regen",
+        "help": "每回合 RAM 回復的基本值（NETRUNNING 第 1 節）",
+        "readonly": true
+      }
+    },
+    "cap_construct_grade": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "構裝等級高過甲板時",
+        "help": "構裝等級高過甲板時，是不是照甲板的等級算加值。ITEMS 11.9 節只寫了快駭程式「照甲板的等級跑」（由 features/hack 做）， 構裝沒有寫；M3 預設不夾（M3-deck 驗收：II 級甲板上的 III 級步槍照 III 級算），資料要夾就把它設成 true。"
+      }
+    },
+    "body_repair": {
+      "type": "object",
+      "properties": {
+        "per_point": {
+          "type": "object",
+          "properties": {
+            "1": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "1",
+                "readonly": true
+              }
+            },
+            "2": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "2",
+                "readonly": true
+              }
+            },
+            "3": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "3",
+                "readonly": true
+              }
+            },
+            "4": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "4",
+                "readonly": true
+              }
+            },
+            "5": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "5",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "per_point"
+          }
+        },
+        "factor": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "factor",
+            "readonly": true
+          }
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "round",
+            "readonly": true
+          }
+        },
+        "self_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "self_pct",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "minutes",
+            "readonly": true
+          }
+        },
+        "dc_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc_base",
+            "readonly": true
+          }
+        },
+        "dc_per_grade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc_per_grade",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "body_repair"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "grade_bonus": {
+        "1": {
+          "hit": 0,
+          "dice": 0
+        },
+        "2": {
+          "hit": 1,
+          "dice": 0
+        },
+        "3": {
+          "hit": 1,
+          "dice": 1
+        },
+        "4": {
+          "hit": 2,
+          "dice": 2
+        },
+        "5": {
+          "hit": 2,
+          "dice": 2
+        }
+      },
+      "script_extra": 1,
+      "swap_minutes": 1,
+      "ram_regen": 2,
+      "cap_construct_grade": true,
+      "body_repair": {
+        "per_point": {
+          "1": 12,
+          "2": 40,
+          "3": 130,
+          "4": 480,
+          "5": 480
+        },
+        "factor": 0.5,
+        "round": 10,
+        "self_pct": 50,
+        "minutes": 480,
+        "dc_base": 10,
+        "dc_per_grade": 2
+      }
+    }
+  ]
+}

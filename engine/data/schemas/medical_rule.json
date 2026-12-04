@@ -1,0 +1,388 @@
+{
+  "kind": "medical_rule",
+  "description": "規則表（features/medical/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "醫療規則",
+    "edit": "form",
+    "order": 41
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "aid": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "x-cpp": {
+            "label": "急救花幾分鐘",
+            "readonly": true
+          }
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "kit_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "kit_bonus",
+            "help": "背包裡有帶 kit_tag 標籤的物品時檢定 + 多少（不消耗）",
+            "readonly": true
+          }
+        },
+        "kit_tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "kit_tag"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "aid"
+      }
+    },
+    "heal_price": {
+      "type": "object",
+      "properties": {
+        "clinic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "clinic",
+            "readonly": true
+          }
+        },
+        "unlicensed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "unlicensed",
+            "readonly": true
+          }
+        },
+        "black": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "black",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "heal_price",
+        "help": "診所治療每點生命值多少錢（照診所的種類）"
+      }
+    },
+    "heal_minutes_per_10": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 525600,
+      "x-cpp": {
+        "label": "heal_minutes_per_10",
+        "help": "診所治療每 10 點花幾分鐘（不滿 10 點也算一次）",
+        "readonly": true
+      }
+    },
+    "wound_price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "重創的手術費",
+        "help": "重創的手術費（三種都一樣，P46）",
+        "readonly": true
+      }
+    },
+    "wound_recovery_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 525600,
+      "x-cpp": {
+        "label": "手術之後休養多久",
+        "readonly": true
+      }
+    },
+    "wound_effects": {
+      "type": "object",
+      "properties": {
+        "wound_limb": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "check": {
+                "type": "object",
+                "x-cpp": {
+                  "label": "check",
+                  "widget": "json"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              },
+              "label": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "label"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "wound_limb",
+            "widget": "json"
+          }
+        },
+        "wound_torso": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stat": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "stat"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "amount",
+                  "readonly": true
+                }
+              },
+              "label": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "label"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "wound_torso",
+            "widget": "json"
+          }
+        },
+        "wound_head": {
+          "type": "array",
+          "x-cpp": {
+            "label": "wound_head"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "wound_effects",
+        "help": "重的重創在戰鬥外的被動效果（來源 wound），一種狀況一組"
+      }
+    },
+    "recovery_effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "object",
+            "properties": {
+              "attrs": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "attrs",
+                  "widget": "json"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "check"
+            }
+          },
+          "amount": {
+            "type": "number",
+            "x-cpp": {
+              "label": "amount",
+              "readonly": true
+            }
+          },
+          "label": {
+            "type": "string",
+            "x-cpp": {
+              "label": "label"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "recovery_effects",
+        "widget": "json"
+      }
+    },
+    "treated_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 525600,
+      "x-cpp": {
+        "label": "treated_minutes",
+        "help": "treated 掛多久（分鐘）；暫定一天",
+        "readonly": true
+      }
+    },
+    "surgery_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "診所動刀花幾分鐘",
+        "readonly": true
+      }
+    },
+    "self_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "self_minutes",
+        "help": "自己或隊友動刀花幾分鐘（一個時段）",
+        "readonly": true
+      }
+    },
+    "self_requires": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "kind"
+            }
+          },
+          "daily": {
+            "type": "string",
+            "x-cpp": {
+              "label": "daily"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "x-cpp": {
+        "label": "self_requires",
+        "help": "自己動刀的人要通過的條件；沒有人註冊其中的條件種類就沒有自己動刀",
+        "widget": "json"
+      }
+    },
+    "district_price": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "district_price",
+        "help": "診所治療的價錢乘這一區的物價倍率（district.price_mult；M4 收尾修正批，TRADE 第 3 節）。預設乘"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "aid": {
+        "minutes": 10,
+        "dc": 13,
+        "kit_bonus": 2,
+        "kit_tag": "medkit"
+      },
+      "heal_price": {
+        "clinic": 8,
+        "unlicensed": 4,
+        "black": 5
+      },
+      "heal_minutes_per_10": 60,
+      "wound_price": 1200,
+      "wound_recovery_minutes": 4320,
+      "wound_effects": {
+        "wound_limb": [
+          {
+            "check": {
+              "attrs": [
+                "body",
+                "reflex"
+              ]
+            },
+            "amount": -4,
+            "label": "肢體重創"
+          }
+        ],
+        "wound_torso": [
+          {
+            "stat": "max_hp",
+            "amount": -5,
+            "label": "軀幹重創"
+          },
+          {
+            "stat": "armor_body",
+            "amount": -99,
+            "label": "軀幹重創"
+          }
+        ],
+        "wound_head": []
+      },
+      "recovery_effects": [
+        {
+          "check": {
+            "attrs": [
+              "body",
+              "reflex"
+            ]
+          },
+          "amount": -2,
+          "label": "手術後休養"
+        }
+      ],
+      "treated_minutes": 1440,
+      "surgery_minutes": 60,
+      "self_minutes": 240,
+      "self_requires": [
+        {
+          "kind": "ability",
+          "daily": "surgery"
+        }
+      ],
+      "district_price": true
+    }
+  ]
+}

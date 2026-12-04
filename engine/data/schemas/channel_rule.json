@@ -1,0 +1,1087 @@
+{
+  "kind": "channel_rule",
+  "description": "規則表（features/channel/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "頻道規則",
+    "edit": "form",
+    "order": 11
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "start_subs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "新頻道的訂閱",
+        "help": "新頻道的訂閱（MEDIA 4.4：從 100 起算）",
+        "readonly": true
+      }
+    },
+    "name_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "頻道名字最多幾個字",
+        "help": "頻道名字最多幾個字（玩家打的字原樣存，超過的由引擎照字截斷）",
+        "readonly": true
+      }
+    },
+    "churn": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "active",
+            "readonly": true
+          }
+        },
+        "idle": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "idle",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每週流失的百分比",
+        "help": "每週流失的百分比：那一週開過節目或直播（active），或一集都沒開（idle）（V12）"
+      }
+    },
+    "reco_growth": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "reco_growth",
+        "help": "推薦權重每一點每週帶來的訂閱百分比（V13；負的就是多流失）",
+        "readonly": true
+      }
+    },
+    "over_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "超領公帳",
+        "help": "超領公帳：每超過這麼多，那個勢力好感 −1、敵對值 +1（MEDIA 4.2）",
+        "readonly": true
+      }
+    },
+    "quota_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "每一次撥款進來",
+        "help": "每一次撥款進來，額度增加撥款的幾 %",
+        "readonly": true
+      }
+    },
+    "level_at": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "頻道等級的門檻",
+        "help": "頻道等級的門檻：訂閱到這個數升一級（MEDIA 4.5：1,000、10,000）",
+        "readonly": true
+      }
+    },
+    "seats": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "1 級的位子數",
+        "help": "1 級的位子數（每升一級多一格）",
+        "readonly": true
+      }
+    },
+    "flow_cred": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "公信力到這個數",
+        "help": "公信力到這個數，導流階 +1（MEDIA 4.1）",
+        "readonly": true
+      }
+    },
+    "ai_subs": {
+      "type": "object",
+      "properties": {
+        "pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pct",
+            "readonly": true
+          }
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "min",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "ai_subs",
+        "help": "AI 一件事能動的訂閱：現值的 pct %，最少 min（0020 第十三節）"
+      }
+    },
+    "max_catch_up": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 520,
+      "x-cpp": {
+        "label": "max_catch_up",
+        "help": "一次時間跳過很多週時最多補結幾週",
+        "readonly": true
+      }
+    },
+    "log_keep": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "最近的集數記幾筆",
+        "readonly": true
+      }
+    },
+    "tiers": {
+      "type": "object",
+      "properties": {
+        "all": {
+          "type": "object",
+          "properties": {
+            "subs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "tips": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "tips",
+                "readonly": true
+              }
+            },
+            "ad": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "廣告",
+                "help": "廣告：每個觀看 C$ unit × 公信力 ÷ cred_div（MEDIA 4.4）",
+                "readonly": true
+              }
+            },
+            "fame": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "fame",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            },
+            "cred_hard": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred_hard",
+                "readonly": true
+              }
+            },
+            "reco": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "reco",
+                "readonly": true
+              }
+            },
+            "tags": {
+              "type": "array",
+              "x-cpp": {
+                "label": "內容篩選的標籤",
+                "help": "內容篩選的標籤（預設都沒有；被玩家關掉的標籤，那一檔開不出來）"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "all"
+          }
+        },
+        "edgy": {
+          "type": "object",
+          "properties": {
+            "subs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "tips": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "tips",
+                "readonly": true
+              }
+            },
+            "ad": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "廣告",
+                "help": "廣告：每個觀看 C$ unit × 公信力 ÷ cred_div（MEDIA 4.4）",
+                "readonly": true
+              }
+            },
+            "fame": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "fame",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            },
+            "cred_hard": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred_hard",
+                "readonly": true
+              }
+            },
+            "reco": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "reco",
+                "readonly": true
+              }
+            },
+            "tags": {
+              "type": "array",
+              "x-cpp": {
+                "label": "內容篩選的標籤",
+                "help": "內容篩選的標籤（預設都沒有；被玩家關掉的標籤，那一檔開不出來）"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "edgy"
+          }
+        },
+        "adult": {
+          "type": "object",
+          "properties": {
+            "subs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "tips": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "tips",
+                "readonly": true
+              }
+            },
+            "ad": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "廣告",
+                "help": "廣告：每個觀看 C$ unit × 公信力 ÷ cred_div（MEDIA 4.4）",
+                "readonly": true
+              }
+            },
+            "fame": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "fame",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            },
+            "cred_hard": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred_hard",
+                "readonly": true
+              }
+            },
+            "reco": {
+              "type": "integer",
+              "minimum": -3,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "reco",
+                "readonly": true
+              }
+            },
+            "tags": {
+              "type": "array",
+              "x-cpp": {
+                "label": "內容篩選的標籤",
+                "help": "內容篩選的標籤（預設都沒有；被玩家關掉的標籤，那一檔開不出來）"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "adult"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "成人檔三段",
+        "help": "成人檔三段（MEDIA 4.3）：訂閱與打賞的倍率、廣告單價的倍率、豔名、公信力的加減（現場、專題用 cred_hard）、推薦權重、各段的內容篩選標籤"
+      }
+    },
+    "grades": {
+      "type": "object",
+      "properties": {
+        "flop": {
+          "type": "object",
+          "properties": {
+            "views": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "views",
+                "readonly": true
+              }
+            },
+            "subs": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "flop"
+          }
+        },
+        "ok": {
+          "type": "object",
+          "properties": {
+            "views": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "views",
+                "readonly": true
+              }
+            },
+            "subs": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "ok"
+          }
+        },
+        "good": {
+          "type": "object",
+          "properties": {
+            "views": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "views",
+                "readonly": true
+              }
+            },
+            "subs": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "good"
+          }
+        },
+        "hit": {
+          "type": "object",
+          "properties": {
+            "views": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "views",
+                "readonly": true
+              }
+            },
+            "subs": {
+              "type": "number",
+              "minimum": -100,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "subs",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -50,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "hit"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "四種評價",
+        "help": "四種評價（MEDIA 4.4）：觀看 = 訂閱 × views、訂閱 ±subs %、公信力（只有 cred_affected 的節目）"
+      }
+    },
+    "ad": {
+      "type": "object",
+      "properties": {
+        "unit": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "unit",
+            "readonly": true
+          }
+        },
+        "cred_div": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "cred_div",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "廣告",
+        "help": "廣告：每個觀看 C$ unit × 公信力 ÷ cred_div（MEDIA 4.4）"
+      }
+    },
+    "tip_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "tip_rate",
+        "help": "打賞 = 觀看 × tip_rate × 成人檔的倍率",
+        "readonly": true
+      }
+    },
+    "material": {
+      "type": "object",
+      "properties": {
+        "div": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "div",
+            "readonly": true
+          }
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "cap",
+            "help": "開一集的掛點答案的上限（M5 收尾修正批）：各功能答的 extra_slots 加起來最多 extra_slots、tips_mult 乘起來最多 tips_mult（暫定；現有 idol 最大是 1 與 2.25）",
+            "readonly": true
+          }
+        },
+        "trust_hi": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "trust_hi",
+            "readonly": true
+          }
+        },
+        "trust_lo": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "trust_lo",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "料的加成",
+        "help": "料的加成：看點合計 ÷ div（捨去）最多 cap；可信平均 trust_hi 以上公信力 +1、trust_lo 以下 −1（只有 cred_affected 的節目）"
+      }
+    },
+    "gear": {
+      "type": "object",
+      "properties": {
+        "bonus": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "bonus",
+            "readonly": true
+          }
+        },
+        "portable_cut": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "portable_cut",
+            "readonly": true
+          }
+        },
+        "cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "cap",
+            "help": "開一集的掛點答案的上限（M5 收尾修正批）：各功能答的 extra_slots 加起來最多 extra_slots、tips_mult 乘起來最多 tips_mult（暫定；現有 idol 最大是 1 與 2.25）",
+            "readonly": true
+          }
+        },
+        "stream_cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "stream_cap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "設備",
+        "help": "設備（MEDIA 4.6）：消費、專業、企業級各加幾；便攜的專業級以上少 portable_cut；一集合計最多 cap；直播讀的 stream_gear_bonus 最多 stream_cap"
+      }
+    },
+    "dc": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "base",
+            "readonly": true
+          }
+        },
+        "no_media": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "no_media",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "檢定的 DC",
+        "help": "檢定的 DC：base − 推薦權重，沒有媒體型路數再加 no_media"
+      }
+    },
+    "producer": {
+      "type": "object",
+      "properties": {
+        "bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "bonus",
+            "readonly": true
+          }
+        },
+        "media_bonus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "media_bonus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "帶著製作",
+        "help": "帶著製作：檢定 +bonus；那個人的路數是主播或偶像 +media_bonus（MEDIA 4.5）"
+      }
+    },
+    "wage": {
+      "type": "object",
+      "properties": {
+        "hired": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "hired",
+            "readonly": true
+          }
+        },
+        "roster_div": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "roster_div",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "編制的週薪",
+        "help": "編制的週薪（V15）：雇來的 hired；名冊上的人是他出場費的 1 ÷ roster_div"
+      }
+    },
+    "plug_cred": {
+      "type": "integer",
+      "minimum": -50,
+      "maximum": 50,
+      "x-cpp": {
+        "label": "掛一則業配的公信力",
+        "help": "掛一則業配的公信力（MEDIA 4.3）",
+        "readonly": true
+      }
+    },
+    "expose": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "假料被拆穿時的公信力",
+        "help": "假料被拆穿時的公信力（扣這麼多；MEDIA 4.4）",
+        "readonly": true
+      }
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "q_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "x-cpp": {
+            "label": "q_min",
+            "readonly": true
+          }
+        },
+        "q_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "q_max",
+            "readonly": true
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "types"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "線人每週帶回的素材",
+        "help": "線人每週帶回的素材：品質 q_min～q_max、類型從 types 固定亂數挑"
+      }
+    },
+    "slot_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "一個時段幾分鐘",
+        "readonly": true
+      }
+    },
+    "cap": {
+      "type": "object",
+      "properties": {
+        "extra_slots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "extra_slots",
+            "readonly": true
+          }
+        },
+        "tips_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "tips_mult",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "cap",
+        "help": "開一集的掛點答案的上限（M5 收尾修正批）：各功能答的 extra_slots 加起來最多 extra_slots、tips_mult 乘起來最多 tips_mult（暫定；現有 idol 最大是 1 與 2.25）"
+      }
+    },
+    "paths": {
+      "type": "object",
+      "properties": {
+        "anchor": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "anchor"
+          }
+        },
+        "idol": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "idol"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "媒體型的路數",
+        "help": "媒體型的路數（actor.ext.paths 的 path id）"
+      }
+    },
+    "overdraw": {
+      "type": "object",
+      "properties": {
+        "per": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "per",
+            "readonly": true
+          }
+        },
+        "favor": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "favor",
+            "readonly": true
+          }
+        },
+        "hostility": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "hostility",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "超領公帳的代價",
+        "help": "超領公帳的代價（MEDIA 4.2；M6-fix-carry）：超過可支領額度的部分，每滿 per，那個勢力的好感加 favor（負的是扣）、敵對值加 hostility。預設 { per: 500, favor: -1, hostility: 1 }。 per 和 over…"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "start_subs": 100,
+      "name_max": 20,
+      "churn": {
+        "active": 2,
+        "idle": 5
+      },
+      "reco_growth": 1,
+      "over_step": 500,
+      "quota_pct": 20,
+      "level_at": [
+        1000,
+        10000
+      ],
+      "seats": 2,
+      "flow_cred": 60,
+      "ai_subs": {
+        "pct": 2,
+        "min": 20
+      },
+      "max_catch_up": 8,
+      "log_keep": 10,
+      "tiers": {
+        "all": {
+          "subs": 1,
+          "tips": 1,
+          "ad": 1,
+          "fame": 0,
+          "cred": 0,
+          "cred_hard": 0,
+          "reco": 0,
+          "tags": []
+        },
+        "edgy": {
+          "subs": 1.3,
+          "tips": 1.5,
+          "ad": 0.5,
+          "fame": 1,
+          "cred": -1,
+          "cred_hard": -2,
+          "reco": 0,
+          "tags": []
+        },
+        "adult": {
+          "subs": 1.6,
+          "tips": 2.5,
+          "ad": 0.5,
+          "fame": 2,
+          "cred": -2,
+          "cred_hard": -4,
+          "reco": -1,
+          "tags": []
+        }
+      },
+      "grades": {
+        "flop": {
+          "views": 0.2,
+          "subs": -2,
+          "cred": -2
+        },
+        "ok": {
+          "views": 0.5,
+          "subs": 1,
+          "cred": 0
+        },
+        "good": {
+          "views": 1,
+          "subs": 3,
+          "cred": 1
+        },
+        "hit": {
+          "views": 3,
+          "subs": 10,
+          "cred": 2
+        }
+      },
+      "ad": {
+        "unit": 0.1,
+        "cred_div": 50
+      },
+      "tip_rate": 0.02,
+      "material": {
+        "div": 4,
+        "cap": 3,
+        "trust_hi": 8,
+        "trust_lo": 3
+      },
+      "gear": {
+        "bonus": [
+          1,
+          2,
+          3
+        ],
+        "portable_cut": 1,
+        "cap": 6,
+        "stream_cap": 3
+      },
+      "dc": {
+        "base": 12,
+        "no_media": 3
+      },
+      "producer": {
+        "bonus": 2,
+        "media_bonus": 4
+      },
+      "wage": {
+        "hired": 250,
+        "roster_div": 2
+      },
+      "plug_cred": -1,
+      "expose": 8,
+      "source": {
+        "q_min": 1,
+        "q_max": 2,
+        "types": [
+          "scandal",
+          "crime",
+          "celebrity",
+          "daily",
+          "battle"
+        ]
+      },
+      "slot_minutes": 240,
+      "cap": {
+        "extra_slots": 3,
+        "tips_mult": 4
+      },
+      "paths": {
+        "anchor": "streamer",
+        "idol": "idol"
+      },
+      "overdraw": {
+        "per": 500,
+        "favor": -1,
+        "hostility": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,425 @@
+{
+  "kind": "sink_rule",
+  "description": "規則表（features/sink/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "沉溺規則",
+    "edit": "form",
+    "order": 58
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "bands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "從這個數字起算",
+              "readonly": true
+            }
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "x-cpp": {
+                "widget": "json"
+              }
+            },
+            "x-cpp": {
+              "label": "這一段給的被動效果",
+              "help": "這一段給的被動效果（往上累加：落在這一段以上的每一段都給）",
+              "widget": "json"
+            }
+          },
+          "weekly": {
+            "type": "object",
+            "properties": {
+              "trigger": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "每週一發的觸發點",
+                  "help": "每週一發的觸發點（事件導演讀）"
+                }
+              },
+              "hostility": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "hostility",
+                  "help": "每週替 watchers 的每個勢力加幾點敵對值",
+                  "readonly": true
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "這一段",
+              "help": "這一段（所在的最高那一段）每週的事"
+            }
+          },
+          "double": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "在這一段時",
+              "help": "在這一段時，前面每一段裡檢定類的加減再算一次（P18）"
+            }
+          }
+        },
+        "required": [
+          "min",
+          "name",
+          "effects"
+        ]
+      },
+      "x-cpp": {
+        "label": "bands",
+        "widget": "json"
+      }
+    },
+    "over_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000,
+      "x-cpp": {
+        "label": "over_step",
+        "help": "超過 100 之後每滿這麼多點，承受層數再 +1",
+        "readonly": true
+      }
+    },
+    "decay": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "amount",
+            "readonly": true
+          }
+        },
+        "sleeps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "sleeps",
+            "readonly": true
+          }
+        },
+        "snug": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "snug",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每週自然下降",
+        "help": "每週自然下降：這一週睡滿 sleeps 次，沉溺 −amount；上一週有睡在「安穩」的家（計數器 snug:<週> 大於 0，home 寫的）而且自然下降成立，再多降 snug（DOWNTIME 7.6）"
+      }
+    },
+    "watchers": {
+      "type": "array",
+      "x-cpp": {
+        "label": "watchers",
+        "help": "每週替這些勢力加敵對值（band.weekly.hostility）"
+      }
+    },
+    "therapy": {
+      "type": "object",
+      "properties": {
+        "counsel": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "amount",
+                "readonly": true
+              }
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 525600,
+              "x-cpp": {
+                "label": "minutes",
+                "readonly": true
+              }
+            },
+            "price": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000,
+              "x-cpp": {
+                "label": "price",
+                "readonly": true
+              }
+            },
+            "per_week": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "per_week",
+                "readonly": true
+              }
+            },
+            "district_price": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "district_price"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "counsel",
+            "help": "price 乘這一區的物價倍率（district_price，預設乘；M4 收尾修正批）"
+          }
+        },
+        "retreat": {
+          "type": "object",
+          "properties": {
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "amount",
+                "readonly": true
+              }
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365,
+              "x-cpp": {
+                "label": "days",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "進行中的斷線靜修",
+            "help": "進行中的斷線靜修（活動 retreat）；沒有是不在靜修"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "therapy"
+      }
+    },
+    "hide_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "「一段」是幾點",
+        "help": "「一段」是幾點（藥、調校、面具讓別人看到的沉溺低一段時用）",
+        "readonly": true
+      }
+    },
+    "afterglow_carry": {
+      "type": "object",
+      "properties": {
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "hours",
+            "readonly": true
+          }
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "amount",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "長時間帶著餘韻",
+        "help": "長時間帶著餘韻：每滿 hours 小時沉溺 +amount（DOWNTIME 3.2 節）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "bands": [
+        {
+          "min": 0,
+          "id": "clear",
+          "name": "清明",
+          "effects": []
+        },
+        {
+          "min": 20,
+          "id": "tipsy",
+          "name": "微醺",
+          "effects": [
+            {
+              "check": {
+                "skills": [
+                  "investigate",
+                  "streetwise"
+                ],
+                "tags": [
+                  "perception"
+                ]
+              },
+              "amount": 1
+            },
+            {
+              "check": {
+                "tags": [
+                  "resist_lure"
+                ]
+              },
+              "amount": -1
+            }
+          ]
+        },
+        {
+          "min": 40,
+          "id": "indulgent",
+          "name": "貪歡",
+          "effects": [
+            {
+              "stat": "afterglow_cap",
+              "amount": 1
+            },
+            {
+              "mod": "load_dealt_pct",
+              "amount": 10
+            },
+            {
+              "check": {
+                "skills": [
+                  "composure"
+                ]
+              },
+              "amount": -1
+            }
+          ],
+          "weekly": {
+            "trigger": "impulse"
+          }
+        },
+        {
+          "min": 60,
+          "id": "drunk",
+          "name": "迷醉",
+          "effects": [
+            {
+              "check": {
+                "skills": [
+                  "composure"
+                ]
+              },
+              "amount": -1
+            },
+            {
+              "check": {
+                "tags": [
+                  "resist_control"
+                ]
+              },
+              "amount": -2
+            }
+          ],
+          "weekly": {
+            "hostility": 1
+          }
+        },
+        {
+          "min": 80,
+          "id": "edge",
+          "name": "溺感邊緣",
+          "effects": [],
+          "double": true
+        },
+        {
+          "min": 100,
+          "id": "sunk",
+          "name": "溺感",
+          "effects": [
+            {
+              "stat": "afterglow_cap",
+              "amount": 2
+            }
+          ],
+          "double": true
+        }
+      ],
+      "over_step": 25,
+      "decay": {
+        "amount": 2,
+        "sleeps": 4,
+        "snug": 1
+      },
+      "watchers": [],
+      "therapy": {
+        "counsel": {
+          "amount": 5,
+          "minutes": 240,
+          "price": 1000,
+          "per_week": 1,
+          "district_price": true
+        },
+        "retreat": {
+          "amount": 6,
+          "days": 3
+        }
+      },
+      "hide_step": 20,
+      "afterglow_carry": {
+        "hours": 6,
+        "amount": 1
+      }
+    }
+  ]
+}

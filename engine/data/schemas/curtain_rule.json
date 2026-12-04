@@ -1,0 +1,1837 @@
+{
+  "kind": "curtain_rule",
+  "description": "規則表（features/curtain/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "簾後館規則",
+    "edit": "form",
+    "order": 17
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "這一趟的編號"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "grade": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "等級",
+              "readonly": true
+            }
+          },
+          "rep_min": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "街頭信譽要到第幾階",
+              "help": "街頭信譽要到第幾階（REP_TIERS 的序號：2 有號、3 搶手、4 頂尖）",
+              "readonly": true
+            }
+          },
+          "deposit": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "保證金",
+              "readonly": true
+            }
+          },
+          "fee_weekly": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "每週會費",
+              "readonly": true
+            }
+          },
+          "prize": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "破關獎金",
+              "readonly": true
+            }
+          },
+          "interview_dc": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "面談的 DC",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "name",
+          "grade",
+          "rep_min",
+          "deposit",
+          "fee_weekly",
+          "prize",
+          "interview_dc"
+        ]
+      },
+      "x-cpp": {
+        "label": "tiers",
+        "widget": "json"
+      }
+    },
+    "invite_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "邀請函有效幾天",
+        "readonly": true
+      }
+    },
+    "interview_retry_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 365,
+      "x-cpp": {
+        "label": "interview_retry_days",
+        "readonly": true
+      }
+    },
+    "fee_grace_weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52,
+      "x-cpp": {
+        "label": "fee_grace_weeks",
+        "readonly": true
+      }
+    },
+    "runs_per_night": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "一晚最多幾場",
+        "readonly": true
+      }
+    },
+    "companion_fee": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "同伴券",
+        "readonly": true
+      }
+    },
+    "refuse": {
+      "type": "object",
+      "properties": {
+        "sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "x-cpp": {
+            "label": "沉溺到這麼多不收",
+            "readonly": true
+          }
+        },
+        "hostility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 200,
+          "x-cpp": {
+            "label": "hostility",
+            "readonly": true
+          }
+        },
+        "factions": {
+          "type": "array",
+          "x-cpp": {
+            "label": "查敵對值的勢力",
+            "help": "查敵對值的勢力（內容匯入前是空的）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "refuse"
+      }
+    },
+    "taste_min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "taste_min",
+        "help": "口味單裡開著的標籤少於這個數就開純舞台場次",
+        "readonly": true
+      }
+    },
+    "feature_bonus": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "主打的打賞倍率",
+        "readonly": true
+      }
+    },
+    "upgrade_clears": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "upgrade_clears",
+        "readonly": true
+      }
+    },
+    "max_party": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "x-cpp": {
+        "label": "一隊最多幾個人",
+        "readonly": true
+      }
+    },
+    "fee_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "會費在帳單裡的順序",
+        "help": "會費在帳單裡的順序（DOWNTIME 5.1 節：會費類排在天使急救會費那一格）",
+        "readonly": true
+      }
+    },
+    "acts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "四幕的名字",
+        "help": "四幕的名字（一幕一層；CYBERSPACE 8.8 節）。資料的 acts 可以寫名字（字串）或整筆 ActDef，這裡永遠是名字"
+      }
+    },
+    "act_defs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "x-cpp": {
+              "label": "這一趟的編號"
+            }
+          },
+          "name": {
+            "type": "string",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "encounters": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "label": "encounters",
+              "readonly": true
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "label": "這一趟遇到的點單",
+              "help": "這一趟遇到的點單（照遇到的順序）",
+              "readonly": true
+            }
+          },
+          "chests": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "label": "chests",
+              "readonly": true
+            }
+          },
+          "turns": {
+            "type": "number",
+            "x-cpp": {
+              "label": "標準回合數",
+              "help": "標準回合數（探索與戰鬥一起算）",
+              "readonly": true
+            }
+          },
+          "boss": {
+            "type": "string",
+            "x-cpp": {
+              "label": "boss"
+            }
+          },
+          "shortcut": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "後台的近道",
+              "help": "後台的近道：失敗扣保證金幾成、場熱怎麼變；員工風格的偽裝加幾"
+            }
+          },
+          "prize_room": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "這一幕有獎品室"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "四幕各自放什麼",
+        "help": "四幕各自放什麼（M4-curtain-run）；和 acts 一一對應",
+        "widget": "json"
+      }
+    },
+    "heat": {
+      "type": "object",
+      "properties": {
+        "highlight": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "highlight",
+            "readonly": true
+          }
+        },
+        "highlight_cap": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "highlight_cap",
+            "readonly": true
+          }
+        },
+        "order_done": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "order_done",
+            "readonly": true
+          }
+        },
+        "order_refuse": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "order_refuse",
+            "readonly": true
+          }
+        },
+        "down": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "down",
+            "readonly": true
+          }
+        },
+        "over_per": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "over_per",
+            "readonly": true
+          }
+        },
+        "over_pen": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "over_pen",
+            "readonly": true
+          }
+        },
+        "explore_per": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "explore_per",
+            "readonly": true
+          }
+        },
+        "explore_pen": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "explore_pen",
+            "readonly": true
+          }
+        },
+        "live": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "內場直播開著時",
+            "help": "內場直播開著時，每場戰鬥結束的場熱（M5-live-houses；CYBERSPACE 8.8 場熱表「內場直播開著，每場戰鬥結束 +2」）",
+            "readonly": true
+          }
+        },
+        "scene": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "min",
+                  "readonly": true
+                }
+              },
+              "delta": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "delta",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "min",
+              "delta"
+            ]
+          },
+          "x-cpp": {
+            "label": "成人場景的三級",
+            "help": "成人場景的三級：契合到這個數字以上就是這一級（由高到低）",
+            "widget": "json"
+          }
+        },
+        "rest": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "rest",
+            "readonly": true
+          }
+        },
+        "book": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "包場",
+            "readonly": true
+          }
+        },
+        "line_crit": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "line_crit",
+            "readonly": true
+          }
+        },
+        "sponsor": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "贊助人在場",
+            "help": "贊助人在場（場熱第一次到 sponsor 門檻）",
+            "readonly": true
+          }
+        },
+        "encore": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "加演",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "場熱的漲跌",
+        "help": "場熱的漲跌（CYBERSPACE 8.8 節「場熱」）"
+      }
+    },
+    "tips": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "打賞",
+        "help": "打賞：場熱對獎金的比例（五段，照 tips_edges 的四個下限分）",
+        "readonly": true
+      }
+    },
+    "tips_edges": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "tips_edges",
+        "readonly": true
+      }
+    },
+    "stub_value": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "一枚票根換多少現金",
+        "readonly": true
+      }
+    },
+    "encore": {
+      "type": "object",
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "names"
+          }
+        },
+        "grades": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "grades",
+            "help": "第 5、6 幕敵人比席次高幾級",
+            "readonly": true
+          }
+        },
+        "prize": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "破關獎金",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "加演"
+      }
+    },
+    "culture_own": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "culture_own",
+        "help": "每場遭遇是這一夜的文化的機率；其餘平均分給別的夜（P58）",
+        "readonly": true
+      }
+    },
+    "clause": {
+      "type": "object",
+      "properties": {
+        "tips_cut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "tips_cut",
+            "readonly": true
+          }
+        },
+        "stubs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "賞箱與獎品表",
+            "help": "賞箱與獎品表：票根（一個數字或 [最少, 最多]）",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "契約的條文",
+        "help": "契約的條文：簽了打賞少幾成、票根加幾枚"
+      }
+    },
+    "shortcut": {
+      "type": "object",
+      "properties": {
+        "deposit_cut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "deposit_cut",
+            "readonly": true
+          }
+        },
+        "heat": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "場熱的漲跌",
+            "help": "場熱的漲跌（CYBERSPACE 8.8 節「場熱」）",
+            "readonly": true
+          }
+        },
+        "staff_style": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "staff_style"
+          }
+        },
+        "staff_bonus": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "staff_bonus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "後台的近道",
+        "help": "後台的近道：失敗扣保證金幾成、場熱怎麼變；員工風格的偽裝加幾"
+      }
+    },
+    "order_stubs": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "點單完成給的票根",
+        "help": "點單完成給的票根（最少、最多）",
+        "readonly": true
+      }
+    },
+    "book": {
+      "type": "object",
+      "properties": {
+        "stubs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "賞箱與獎品表",
+            "help": "賞箱與獎品表：票根（一個數字或 [最少, 最多]）",
+            "readonly": true
+          }
+        },
+        "tips_cut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "tips_cut",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "包場"
+      }
+    },
+    "tables": {
+      "type": "object",
+      "x-cpp": {
+        "label": "三張表的 id",
+        "help": "三張表的 id（沒寫的種類取 id 排最前面的那一張）"
+      }
+    },
+    "interview_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "面談花幾分鐘",
+        "readonly": true
+      }
+    },
+    "fall": {
+      "type": "object",
+      "properties": {
+        "tips_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "落幕時打賞減半",
+            "readonly": true
+          }
+        },
+        "replay": {
+          "type": "object",
+          "properties": {
+            "bonus": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "bonus",
+                "readonly": true
+              }
+            },
+            "penalty": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "penalty",
+                "readonly": true
+              }
+            },
+            "good_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "good_min",
+                "readonly": true
+              }
+            },
+            "poor_below": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "poor_below",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "補演",
+            "help": "補演：契合的評價換回打賞——good_min 以上（難忘與合拍）補回減掉的再加 bonus、poor_below 以下（不合）再減 penalty、中間（普通）不補；比例都是整份（沒減半）打賞的幾成"
+          }
+        },
+        "sink_range": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "sink_range",
+            "help": "補演這一場的沉溺夾在這個範圍（LEWD_SYSTEM 3.4 節；CORE_RULES 4.3 節）",
+            "readonly": true
+          }
+        },
+        "fine_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fine_mult",
+            "readonly": true
+          }
+        },
+        "tab": {
+          "type": "object",
+          "properties": {
+            "weekly": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "weekly",
+                "readonly": true
+              }
+            },
+            "cap_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "cap_mult",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "記帳",
+            "help": "記帳：每週利息的比例、欠款上限是保證金的幾倍"
+          }
+        },
+        "gig": {
+          "type": "object",
+          "properties": {
+            "weeks": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 52,
+              "x-cpp": {
+                "label": "最近八週",
+                "readonly": true
+              }
+            },
+            "shows_per_week": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "x-cpp": {
+                "label": "shows_per_week",
+                "readonly": true
+              }
+            },
+            "split": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "split",
+                "readonly": true
+              }
+            },
+            "miss_hostility": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "miss_hostility",
+                "readonly": true
+              }
+            },
+            "faction": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "包場的勢力"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "簽檔期",
+            "help": "簽檔期：幾週、每週至少幾場、你拿幾成（館六你四）、沒上場的敵對值、哪個勢力"
+          }
+        },
+        "tape": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "base",
+                "readonly": true
+              }
+            },
+            "raided": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "raided",
+                "readonly": true
+              }
+            },
+            "in_debt": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "in_debt",
+                "readonly": true
+              }
+            },
+            "backstage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "backstage",
+                "readonly": true
+              }
+            },
+            "cap": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "cap",
+                "readonly": true
+              }
+            },
+            "fame": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "fame",
+                "readonly": true
+              }
+            },
+            "buyback_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "buyback_mult",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "母帶外流",
+            "help": "母帶外流：機率（基底、當週被臨檢、帳上有欠款、第二幕輸、上限）、每一區豔名加幾、買回是保證金的幾倍"
+          }
+        },
+        "events": {
+          "type": "object",
+          "properties": {
+            "foyer": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "foyer"
+              }
+            },
+            "stage": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "stage"
+              }
+            },
+            "backstage": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "backstage"
+              }
+            },
+            "vip": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "vip"
+              }
+            },
+            "encore1": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "encore1"
+              }
+            },
+            "encore2": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "encore2"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "events",
+            "help": "輸在哪一幕走哪一件戰敗事件（鍵是幕的 id，加演的幕用 encore1、encore2）；plain 是它的 _plain 版本（沒有場景：篩選把版本全擋掉、或純舞台場次）"
+          }
+        },
+        "plain": {
+          "type": "object",
+          "properties": {
+            "foyer": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "foyer"
+              }
+            },
+            "stage": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "stage"
+              }
+            },
+            "backstage": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "backstage"
+              }
+            },
+            "vip": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "vip"
+              }
+            },
+            "encore1": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "encore1"
+              }
+            },
+            "encore2": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "encore2"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "plain"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "落幕之後",
+        "help": "落幕之後（補演、三條路、母帶）"
+      }
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "line": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attr": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "attr"
+                }
+              },
+              "skill": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "skill"
+                }
+              }
+            },
+            "required": [
+              "attr"
+            ]
+          },
+          "x-cpp": {
+            "label": "line",
+            "widget": "json"
+          }
+        },
+        "shortcut": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attr": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "attr"
+                }
+              },
+              "skill": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "skill"
+                }
+              }
+            },
+            "required": [
+              "attr"
+            ]
+          },
+          "x-cpp": {
+            "label": "後台的近道",
+            "help": "後台的近道：失敗扣保證金幾成、場熱怎麼變；員工風格的偽裝加幾",
+            "widget": "json"
+          }
+        },
+        "clause": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "attr": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "attr"
+                }
+              },
+              "skill": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "skill"
+                }
+              }
+            },
+            "required": [
+              "attr"
+            ]
+          },
+          "x-cpp": {
+            "label": "契約的條文",
+            "help": "契約的條文：簽了打賞少幾成、票根加幾枚",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "這一趟用到的檢定",
+        "help": "這一趟用到的檢定：台詞（表演）、近道（潛行）、條文（意志或調查，取加值最高的）"
+      }
+    },
+    "region": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-cpp": {
+            "label": "這一趟的編號"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-cpp": {
+            "label": "name"
+          }
+        },
+        "map_kind": {
+          "type": "string",
+          "x-cpp": {
+            "label": "map_kind"
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "size",
+            "readonly": true
+          }
+        },
+        "carve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "carve",
+            "readonly": true
+          }
+        },
+        "sight": {
+          "type": "number",
+          "x-cpp": {
+            "label": "sight",
+            "readonly": true
+          }
+        },
+        "pressure": {
+          "type": "string",
+          "x-cpp": {
+            "label": "pressure"
+          }
+        },
+        "safe": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "safe"
+          }
+        },
+        "cover": {
+          "type": "string",
+          "x-cpp": {
+            "label": "cover"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "layer": {
+          "type": "object",
+          "properties": {
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "foe",
+                "readonly": true
+              }
+            },
+            "patrol": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "patrol",
+                "readonly": true
+              }
+            },
+            "archive": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "archive",
+                "readonly": true
+              }
+            },
+            "trap": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "trap",
+                "readonly": true
+              }
+            },
+            "rest": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "rest",
+                "readonly": true
+              }
+            },
+            "safe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "safe",
+                "readonly": true
+              }
+            },
+            "control": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "control",
+                "readonly": true
+              }
+            },
+            "person": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "person",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "layer"
+          }
+        },
+        "handled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "handled"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "這一區的生成規則",
+        "help": "這一區的生成規則（net_region 的欄位；預設加上資料蓋掉的）。開那一趟時整筆放在 setup.region，再加上 safe: true、pressure: 'none'"
+      }
+    },
+    "live_tips_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "開過內場直播的那一趟",
+        "help": "開過內場直播的那一趟，館方照場熱算的打賞再乘幾倍（CYBERSPACE 8.8；M5-live-houses，V56：只加倍那一筆，破關與落幕都算）",
+        "readonly": true
+      }
+    },
+    "board": {
+      "type": "object",
+      "properties": {
+        "teams": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "teams",
+            "readonly": true
+          }
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "遊戲的日子",
+            "help": "遊戲的日子（深夜算前一天）→ 這一天報了幾場",
+            "readonly": true
+          }
+        },
+        "heat": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "場熱的漲跌",
+            "help": "場熱的漲跌（CYBERSPACE 8.8 節「場熱」）",
+            "readonly": true
+          }
+        },
+        "top": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "top",
+            "readonly": true
+          }
+        },
+        "month_weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 52,
+          "x-cpp": {
+            "label": "month_weeks",
+            "readonly": true
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "names"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "檔期榜與月榜",
+        "help": "檔期榜與月榜（M5-curtain-board，V60 暫定）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "tiers": [
+        {
+          "id": "floor",
+          "name": "散座",
+          "grade": 2,
+          "rep_min": 2,
+          "deposit": 300,
+          "fee_weekly": 100,
+          "prize": 900,
+          "interview_dc": 13
+        },
+        {
+          "id": "box",
+          "name": "包廂",
+          "grade": 3,
+          "rep_min": 3,
+          "deposit": 1000,
+          "fee_weekly": 300,
+          "prize": 3000,
+          "interview_dc": 16
+        },
+        {
+          "id": "vip",
+          "name": "貴賓席",
+          "grade": 4,
+          "rep_min": 4,
+          "deposit": 3300,
+          "fee_weekly": 1000,
+          "prize": 9800,
+          "interview_dc": 19
+        }
+      ],
+      "invite_days": 3,
+      "interview_retry_days": 7,
+      "fee_grace_weeks": 2,
+      "runs_per_night": 2,
+      "companion_fee": 100,
+      "refuse": {
+        "sink": 80,
+        "hostility": 40,
+        "factions": []
+      },
+      "taste_min": 3,
+      "feature_bonus": 1.2,
+      "upgrade_clears": 5,
+      "max_party": 4,
+      "fee_order": 6,
+      "acts": [
+        "序幕・迎賓廳",
+        "第一幕・舞台",
+        "第二幕・後台",
+        "終幕・貴賓席"
+      ],
+      "act_defs": [
+        {
+          "id": "foyer",
+          "name": "序幕・迎賓廳",
+          "encounters": [
+            2,
+            2
+          ],
+          "orders": [
+            1,
+            1
+          ],
+          "chests": [
+            1,
+            2
+          ],
+          "turns": 12
+        },
+        {
+          "id": "stage",
+          "name": "第一幕・舞台",
+          "encounters": [
+            2,
+            2
+          ],
+          "orders": [
+            1,
+            1
+          ],
+          "chests": [
+            1,
+            2
+          ],
+          "boss": "headliner",
+          "turns": 15
+        },
+        {
+          "id": "backstage",
+          "name": "第二幕・後台",
+          "encounters": [
+            2,
+            3
+          ],
+          "orders": [
+            1,
+            1
+          ],
+          "chests": [
+            1,
+            2
+          ],
+          "boss": "director",
+          "turns": 15,
+          "shortcut": true
+        },
+        {
+          "id": "vip",
+          "name": "終幕・貴賓席",
+          "encounters": [
+            2,
+            2
+          ],
+          "orders": [
+            0,
+            0
+          ],
+          "chests": [
+            0,
+            0
+          ],
+          "boss": "host",
+          "turns": 12,
+          "prize_room": true
+        }
+      ],
+      "heat": {
+        "highlight": 2,
+        "highlight_cap": 10,
+        "order_done": 8,
+        "order_refuse": -5,
+        "down": -10,
+        "over_per": 3,
+        "over_pen": -2,
+        "explore_per": 3,
+        "explore_pen": -1,
+        "live": 2,
+        "scene": [
+          {
+            "min": 60,
+            "delta": 10
+          },
+          {
+            "min": 30,
+            "delta": 5
+          },
+          {
+            "min": 0,
+            "delta": -5
+          }
+        ],
+        "rest": 5,
+        "book": 10,
+        "line_crit": 4,
+        "sponsor": 70,
+        "encore": 90
+      },
+      "tips": [
+        0,
+        0.1,
+        0.2,
+        0.35,
+        0.5
+      ],
+      "tips_edges": [
+        20,
+        40,
+        60,
+        80
+      ],
+      "stub_value": 20,
+      "encore": {
+        "names": [
+          "加演・第五幕",
+          "加演・第六幕"
+        ],
+        "grades": [
+          1,
+          2
+        ],
+        "prize": [
+          2,
+          4
+        ]
+      },
+      "culture_own": 0.6,
+      "clause": {
+        "tips_cut": 0.2,
+        "stubs": 5
+      },
+      "shortcut": {
+        "deposit_cut": 0.1,
+        "heat": -5,
+        "staff_style": "staff",
+        "staff_bonus": 4
+      },
+      "order_stubs": [
+        3,
+        8
+      ],
+      "book": {
+        "stubs": 10,
+        "tips_cut": 0.1
+      },
+      "tables": {},
+      "interview_minutes": 60,
+      "fall": {
+        "tips_mult": 0.5,
+        "replay": {
+          "bonus": 0.1,
+          "penalty": 0.1,
+          "good_min": 60,
+          "poor_below": 30
+        },
+        "sink_range": [
+          -2,
+          2
+        ],
+        "fine_mult": 0.5,
+        "tab": {
+          "weekly": 0.1,
+          "cap_mult": 2
+        },
+        "gig": {
+          "weeks": 4,
+          "shows_per_week": 1,
+          "split": 0.4,
+          "miss_hostility": 10,
+          "faction": "rouge"
+        },
+        "tape": {
+          "base": 0.15,
+          "raided": 0.15,
+          "in_debt": 0.15,
+          "backstage": 0.1,
+          "cap": 0.45,
+          "fame": 5,
+          "buyback_mult": 2
+        },
+        "events": {
+          "foyer": "df_stage_foyer",
+          "stage": "df_stage_headliner",
+          "backstage": "df_stage_backstage",
+          "vip": "df_stage_vip",
+          "encore1": "df_stage_encore",
+          "encore2": "df_stage_encore"
+        },
+        "plain": {
+          "foyer": "df_stage_foyer_plain",
+          "stage": "df_stage_headliner_plain",
+          "backstage": "df_stage_backstage_plain",
+          "vip": "df_stage_vip_plain",
+          "encore1": "df_stage_encore_plain",
+          "encore2": "df_stage_encore_plain"
+        }
+      },
+      "checks": {
+        "line": [
+          {
+            "attr": "charm",
+            "skill": "perform"
+          }
+        ],
+        "shortcut": [
+          {
+            "attr": "reflex",
+            "skill": "stealth"
+          }
+        ],
+        "clause": [
+          {
+            "attr": "resolve"
+          },
+          {
+            "attr": "intellect",
+            "skill": "investigate"
+          }
+        ]
+      },
+      "region": {
+        "id": "curtain",
+        "name": "簾後館",
+        "map_kind": "maze",
+        "size": [
+          9,
+          7
+        ],
+        "carve": [
+          20,
+          28
+        ],
+        "sight": 2,
+        "pressure": "none",
+        "safe": true,
+        "cover": "medium",
+        "dc": [
+          10,
+          13,
+          16,
+          19,
+          22
+        ],
+        "layer": {
+          "foe": [
+            2,
+            2
+          ],
+          "patrol": [
+            0,
+            0
+          ],
+          "archive": [
+            1,
+            2
+          ],
+          "trap": [
+            0,
+            0
+          ],
+          "rest": [
+            0,
+            0
+          ],
+          "safe": [
+            1,
+            1
+          ],
+          "control": [
+            0,
+            1
+          ],
+          "person": [
+            1,
+            1
+          ]
+        },
+        "handled": [
+          "a",
+          "b",
+          "c",
+          "p"
+        ]
+      },
+      "live_tips_mult": 2,
+      "board": {
+        "teams": 7,
+        "runs": [
+          1,
+          3
+        ],
+        "heat": [
+          25,
+          95
+        ],
+        "top": 3,
+        "month_weeks": 4,
+        "names": [
+          "甲隊",
+          "乙隊",
+          "丙隊",
+          "丁隊",
+          "戊隊",
+          "己隊",
+          "庚隊"
+        ]
+      }
+    }
+  ]
+}

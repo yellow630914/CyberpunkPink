@@ -1,0 +1,332 @@
+{
+  "kind": "away_rule",
+  "description": "規則表（features/away/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "外出規則",
+    "edit": "form",
+    "order": 7
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "dc_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40,
+      "x-cpp": {
+        "label": "dc_base",
+        "help": "DC = dc_base + 等級 × dc_per_grade（FIXER 第 7 節：10 ＋ 等級 × 2）",
+        "readonly": true
+      }
+    },
+    "dc_per_grade": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "dc_per_grade",
+        "readonly": true
+      }
+    },
+    "aux_bonus": {
+      "type": "object",
+      "properties": {
+        "strong": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "strong",
+            "readonly": true
+          }
+        },
+        "mid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "mid",
+            "readonly": true
+          }
+        },
+        "weak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "weak",
+            "readonly": true
+          }
+        },
+        "none": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "none",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "分量修正",
+        "help": "分量修正：他的路數在那件事的戰場是強、中、弱（和 commission_rule 的 aux_bonus 同一組，這裡自己存一份）"
+      }
+    },
+    "money": {
+      "type": "object",
+      "properties": {
+        "great": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "great",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        },
+        "mishap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "mishap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "四級結果的錢",
+        "help": "四級結果的錢（乘在整件事的錢上，捨去）"
+      }
+    },
+    "gig": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "小委託的錢",
+        "help": "小委託的錢，每一級一個數字（V44；EVENTS 2.4 內建事件的區等級上限的四分之一取整）",
+        "readonly": true
+      }
+    },
+    "work": {
+      "type": "object",
+      "properties": {
+        "hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "x-cpp": {
+            "label": "hours",
+            "readonly": true
+          }
+        },
+        "shifts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "shifts",
+            "readonly": true
+          }
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "share",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "work",
+        "help": "打工的錢 = 時薪 × hours × shifts × share（V44：8 小時 × 5 班的一半）"
+      }
+    },
+    "collect_per_grade": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "collect_per_grade",
+        "help": "收帳的錢 = 等級 × collect_per_grade（V44）",
+        "readonly": true
+      }
+    },
+    "reliability_low": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "可靠度低於這個數",
+        "help": "可靠度低於這個數，自然 1～2 都算出事（FIXER 第 7 節；V45：40）",
+        "readonly": true
+      }
+    },
+    "reliability_default": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "reliability_default",
+        "readonly": true
+      }
+    },
+    "trouble": {
+      "type": "object",
+      "properties": {
+        "injured_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "injured_days",
+            "readonly": true
+          }
+        },
+        "hostility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "hostility",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "出事的三種",
+        "help": "出事的三種（V45）：受傷幾天、對象勢力的敵對值加多少"
+      }
+    },
+    "face": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "path"
+          }
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "tree"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "face",
+        "help": "他的路數在哪個戰場算分量修正（沒寫是 meat）"
+      }
+    },
+    "pool": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "cred",
+        "cash"
+      ],
+      "x-cpp": {
+        "label": "收入進哪一種錢"
+      }
+    },
+    "order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "收入在帳單上的順序",
+        "help": "收入在帳單上的順序（收入不看它，1～10）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "dc_base": 10,
+      "dc_per_grade": 2,
+      "aux_bonus": {
+        "strong": 4,
+        "mid": 2,
+        "weak": 0,
+        "none": 0
+      },
+      "money": {
+        "great": 1,
+        "success": 1,
+        "fail": 0.5,
+        "mishap": 0
+      },
+      "gig": [
+        30,
+        90,
+        300,
+        975,
+        3000
+      ],
+      "work": {
+        "hours": 8,
+        "shifts": 5,
+        "share": 0.5
+      },
+      "collect_per_grade": 150,
+      "reliability_low": 40,
+      "reliability_default": 50,
+      "trouble": {
+        "injured_days": 3,
+        "hostility": 3
+      },
+      "face": {
+        "path": "fixer",
+        "tree": "人面"
+      },
+      "pool": "cred",
+      "order": 1
+    }
+  ]
+}

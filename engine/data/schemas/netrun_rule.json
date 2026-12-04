@@ -1,0 +1,535 @@
+{
+  "kind": "netrun_rule",
+  "description": "規則表（features/netrun/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "竄網規則",
+    "edit": "form",
+    "order": 44
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "decay": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "decay",
+        "help": "每個探索回合感載消退的基礎量（預設 0；使用者 2026-11-24：內海裡感載不自然消退）。實際的消退 = decay ＋ 衍生數值 net_load_decay（甲板的散熱、技能、構裝、藥、狀態），不再加 mod(意志)",
+        "readonly": true
+      }
+    },
+    "t1": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "追蹤度的三個門檻",
+        "help": "追蹤度的三個門檻（NETRUNNING 第 5 節；戰鬥那一份在 netcombat_rule，兩邊一樣）",
+        "readonly": true
+      }
+    },
+    "t2": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "t2",
+        "readonly": true
+      }
+    },
+    "t3": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "t3",
+        "readonly": true
+      }
+    },
+    "locate_rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "locate_rounds",
+        "help": "被定位之後倒數幾個探索回合（N15）",
+        "readonly": true
+      }
+    },
+    "gate_t1_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "gate_t1_dc",
+        "help": "追蹤度到 t1 之後閘門的 DC 加幾",
+        "readonly": true
+      }
+    },
+    "unpinned_rounds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "unpinned_rounds",
+        "help": "贏了之後被釘住的隊友自動拆釘子多算幾個探索回合（N22）",
+        "readonly": true
+      }
+    },
+    "sneak_skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "潛行繞過用的基本功",
+        "help": "潛行繞過用的基本功（全隊各擲，取合計最高的那一項）"
+      }
+    },
+    "encounter": {
+      "type": "object",
+      "properties": {
+        "plain": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ]
+          },
+          "x-cpp": {
+            "label": "plain"
+          }
+        },
+        "guard": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ]
+          },
+          "x-cpp": {
+            "label": "guard"
+          }
+        },
+        "boss": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "boss",
+              "minion",
+              "elite"
+            ]
+          },
+          "x-cpp": {
+            "label": "boss"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "遭遇的組合",
+        "help": "遭遇的組合（位階；ENEMIES 第 13 節的點數：一般 4 點、層主 6 點、最後一場的首領戰 8 點）：plain 一般、guard 閘門前的層主、boss 最後一層的閘門守衛"
+      }
+    },
+    "download_turns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "download_turns",
+        "help": "下載與放東西沒寫 turns 時要做幾次「繼續」（8.1 節：2～4 個回合；放東西 2 個）",
+        "readonly": true
+      }
+    },
+    "plant_turns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "plant_turns",
+        "readonly": true
+      }
+    },
+    "download_trace": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "download_trace",
+        "help": "下載每回合追蹤度 +幾（放東西不加）",
+        "readonly": true
+      }
+    },
+    "admin_trace": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "管理行動",
+        "help": "管理行動（破解、接管、擦痕跡、對人快駭）每做一次追蹤度 +幾；檢定失敗再 +幾（CYBERSPACE 6.6 節、N23）；交涉與找人的檢定失敗也照失敗的數字",
+        "readonly": true
+      }
+    },
+    "blind_spot_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "blind_spot_chance",
+        "help": "每一層生成一個訊號死角的機會（0～1；骰面由種子、層固定，不碰生成器的亂數）",
+        "readonly": true
+      }
+    },
+    "blind_spot_trace": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 50,
+      "x-cpp": {
+        "label": "blind_spot_trace",
+        "help": "停在訊號死角上一個探索回合（動作「躲一下」）追蹤度減多少",
+        "readonly": true
+      }
+    },
+    "blind_spot_delay": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "被定位",
+        "help": "被定位（倒數中）時用，倒數另外延後幾個探索回合",
+        "readonly": true
+      }
+    },
+    "fail_trace": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "fail_trace",
+        "readonly": true
+      }
+    },
+    "wipe": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "擦痕跡降多少",
+        "readonly": true
+      }
+    },
+    "patrol_every": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "巡邏",
+        "help": "巡邏：隊伍每過幾個探索回合走一個節點、路線幾個節點（最少、最多）、一隊的組合（位階；隨機挑一種）、追蹤度到 t1 時每層多幾隊",
+        "readonly": true
+      }
+    },
+    "patrol_route": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "patrol_route",
+        "readonly": true
+      }
+    },
+    "patrol": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "minion",
+            "elite",
+            "boss"
+          ]
+        }
+      },
+      "x-cpp": {
+        "label": "patrol"
+      }
+    },
+    "patrol_t1": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "patrol_t1",
+        "readonly": true
+      }
+    },
+    "lose_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "帶出去才算數",
+        "help": "帶出去才算數：擲 d6，這個數字以下丟掉（1～3）",
+        "readonly": true
+      }
+    },
+    "load_mult": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "戰鬥的等級倍率",
+        "help": "戰鬥的等級倍率（BALANCE 2.1 節：×1、1.22、1.49、1.82、2.22）；陷阱的感載照它乘",
+        "readonly": true
+      }
+    },
+    "master_path": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "主控屬於哪一路數",
+        "help": "主控屬於哪一路數（actor.ext.paths 的 path；階數就是管理行動的次數與檢定的加值）"
+      }
+    },
+    "talk_skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "talk_skills",
+        "help": "各種檢定看哪幾項基本功（取加值最高的那一項）"
+      }
+    },
+    "admin_skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "admin_skills"
+      }
+    },
+    "hack_skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "hack_skills"
+      }
+    },
+    "round_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 120,
+      "x-cpp": {
+        "label": "round_minutes",
+        "help": "自己的那一趟每個探索回合算幾分鐘（N35；委託的階段不算）",
+        "readonly": true
+      }
+    },
+    "keep_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "離開之後子網留幾天",
+        "help": "離開之後子網留幾天（過了就清掉，下次重新生成）",
+        "readonly": true
+      }
+    },
+    "revisit_trace": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "再進去",
+        "help": "再進去：追蹤度從上次離開時的幾分之幾起算（0.5 是一半，向下取整；和敵對值分段的起始值取高的）",
+        "readonly": true
+      }
+    },
+    "located_foe_plus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "被定位過的子網",
+        "help": "被定位過的子網，保留期間每一場遭遇多幾個雜兵",
+        "readonly": true
+      }
+    },
+    "leave_hostility": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "leave_hostility",
+        "help": "離開時每多少追蹤度那家的敵對值 +1（進位）、最多加幾；被定位另外加幾",
+        "readonly": true
+      }
+    },
+    "leave_hostility_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "leave_hostility_max",
+        "readonly": true
+      }
+    },
+    "located_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "located_hostility",
+        "readonly": true
+      }
+    },
+    "backdoor_clear": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "backdoor_clear",
+        "help": "被定位之後每個後門被清掉的機會（0～1；骰面由種子、層與第幾次進去固定）",
+        "readonly": true
+      }
+    },
+    "dig_archive_plus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "dig_archive_plus",
+        "help": "自己去挖的每一層檔案庫多幾個（沒有委託的目標：8.3 節「每一層的檔案庫多一個」）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "decay": 0,
+      "t1": 30,
+      "t2": 60,
+      "t3": 90,
+      "locate_rounds": 3,
+      "gate_t1_dc": 2,
+      "unpinned_rounds": 1,
+      "sneak_skills": [
+        "stealth"
+      ],
+      "encounter": {
+        "plain": [
+          "minion",
+          "minion",
+          "minion",
+          "minion"
+        ],
+        "guard": [
+          "elite",
+          "elite",
+          "minion"
+        ],
+        "boss": [
+          "boss",
+          "minion",
+          "minion",
+          "minion"
+        ]
+      },
+      "download_turns": 3,
+      "plant_turns": 2,
+      "download_trace": 2,
+      "admin_trace": 1,
+      "blind_spot_chance": 0.34,
+      "blind_spot_trace": 10,
+      "blind_spot_delay": 1,
+      "fail_trace": 5,
+      "wipe": 5,
+      "patrol_every": 3,
+      "patrol_route": [
+        3,
+        5
+      ],
+      "patrol": [
+        [
+          "elite"
+        ],
+        [
+          "minion",
+          "minion"
+        ]
+      ],
+      "patrol_t1": 1,
+      "lose_max": 3,
+      "load_mult": [
+        1,
+        1.22,
+        1.49,
+        1.82,
+        2.22
+      ],
+      "master_path": "netrunner",
+      "talk_skills": [
+        "negotiate"
+      ],
+      "admin_skills": [
+        "interface"
+      ],
+      "hack_skills": [
+        "interface"
+      ],
+      "round_minutes": 5,
+      "keep_days": 7,
+      "revisit_trace": 0.5,
+      "located_foe_plus": 1,
+      "leave_hostility": 20,
+      "leave_hostility_max": 5,
+      "located_hostility": 5,
+      "backdoor_clear": 0.5,
+      "dig_archive_plus": 1
+    }
+  ]
+}

@@ -1,0 +1,1196 @@
+{
+  "kind": "mech_rule",
+  "description": "規則表（features/enemies/mech.ts、features/mech/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "機甲規則",
+    "edit": "form",
+    "order": 39
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "activate_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "各行動的行動點",
+        "help": "各行動的行動點（啟動 3、解除 1、開艙 2、主砲充能 1）",
+        "readonly": true
+      }
+    },
+    "release_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "release_ap",
+        "readonly": true
+      }
+    },
+    "hatch_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "hatch_ap",
+        "readonly": true
+      }
+    },
+    "charge_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "charge_ap",
+        "readonly": true
+      }
+    },
+    "armor_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "機師護甲加機甲的加值",
+        "help": "機師護甲加機甲的加值，最高算幾（COMBAT_SYSTEM 9.4：8）",
+        "readonly": true
+      }
+    },
+    "break_load": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 200,
+      "x-cpp": {
+        "label": "機體損毀時機師的感載",
+        "readonly": true
+      }
+    },
+    "ally_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "ally_max",
+        "help": "同時啟動的己方機甲最多幾具（2）",
+        "readonly": true
+      }
+    },
+    "fist": {
+      "type": "object",
+      "properties": {
+        "dice": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "傷害骰的顆數",
+            "help": "傷害骰的顆數（d6；已含等級骰）",
+            "readonly": true
+          }
+        },
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "physical",
+            "thermal",
+            "em",
+            "neural",
+            "pleasure"
+          ],
+          "x-cpp": {
+            "label": "type"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "沒有掛武器時的拳頭",
+        "help": "沒有掛武器時的拳頭（近戰；ITEMS 14.4：2d6 物理）"
+      }
+    },
+    "em_step": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "電磁命中讓回灌升幾檔",
+        "readonly": true
+      }
+    },
+    "em_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "電磁升檔的回灌上限",
+        "help": "電磁升檔的回灌上限（0～100，預設 50）：只管電磁那一檔，不低於本來的；之後仍照 mech_backlash_pct 加減、再夾 backlash_min～max（ADR 0022 補記）",
+        "readonly": true
+      }
+    },
+    "backlash_min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 75,
+      "x-cpp": {
+        "label": "backlash_min",
+        "help": "回灌的百分比夾在這個範圍（CORE_RULES 第 5 節：10～75）",
+        "readonly": true
+      }
+    },
+    "backlash_max": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "backlash_max",
+        "readonly": true
+      }
+    },
+    "full_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "full_ap",
+        "help": "全檔同步每回合多回的行動點（1），疊著機甲的行動點加值時回灌改成 full_backlash（75）",
+        "readonly": true
+      }
+    },
+    "full_backlash": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "full_backlash",
+        "readonly": true
+      }
+    },
+    "part": {
+      "type": "object",
+      "properties": {
+        "leg": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "leg",
+            "help": "腿：他的下一個回合沒有行動點加值，持續幾個自己的回合（武裝臂被打掉的那一件整場不能用，W2，沒有持續的數字）",
+            "readonly": true
+          }
+        },
+        "sensor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "感測頭",
+            "help": "感測頭：命中減幾（負的）持續幾個回合（0 是到這一次啟動結束）",
+            "readonly": true
+          }
+        },
+        "sensor_hit": {
+          "type": "integer",
+          "minimum": -10,
+          "maximum": 0,
+          "x-cpp": {
+            "label": "sensor_hit",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "部位的持續"
+      }
+    },
+    "heavy_turns": {
+      "type": "integer",
+      "minimum": -9,
+      "maximum": 0,
+      "x-cpp": {
+        "label": "重損",
+        "help": "重損（耐久不到上限一半）的持續加減（−1）",
+        "readonly": true
+      }
+    },
+    "hatch_dc": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "開艙的標準 DC",
+        "help": "開艙的標準 DC：I～V 級（W3：10、13、16、19、22）",
+        "readonly": true
+      }
+    },
+    "advanced": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "淺檔不能用的機甲行動",
+        "help": "淺檔不能用的機甲行動（「機甲的進階動作」：資料標在這裡）"
+      }
+    },
+    "eject_chance": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "敵方機師逃生艙",
+        "help": "敵方機師逃生艙：第二次起每次過載之後彈出的機率（%；W7，ENEMIES 11.3；M6-mech-enemy）",
+        "readonly": true
+      }
+    },
+    "pilot": {
+      "type": "object",
+      "properties": {
+        "hp": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2,
+          "x-cpp": {
+            "label": "hp",
+            "readonly": true
+          }
+        },
+        "dmg": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2,
+          "x-cpp": {
+            "label": "dmg",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "pilot",
+        "help": "敵方機師本人的生命與傷害倍率（ENEMIES 11.1：×0.7、×0.8；在敵人的單位來源乘；M6-mech-enemy）"
+      }
+    },
+    "pilot_path": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "己方",
+        "help": "己方（M6-mech-own，COMBAT_SYSTEM 9.4、W15）：機師路數的 id（夥伴與名冊成員的同步照這條路數的階，主或副取高；有這條路數就算會「編隊」）；主角要學會的技能 id 與給玩家看的名字"
+      }
+    },
+    "formation": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "formation"
+      }
+    },
+    "formation_name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "formation_name"
+      }
+    },
+    "copilot_skill": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "副駕",
+        "help": "副駕（M6-mech-skills，COMBAT_SYSTEM 9.4 節）：機師要有的技能 id、接上的行動點（1）、副駕用副武器射擊一次的行動點（2）、骨架有 twin_seat 招牌時射擊的行動點（1，ITEMS 14.2 雛的雙座）"
+      }
+    },
+    "copilot_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "copilot_ap",
+        "readonly": true
+      }
+    },
+    "copilot_fire_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "copilot_fire_ap",
+        "readonly": true
+      }
+    },
+    "twin_seat_ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "twin_seat_ap",
+        "readonly": true
+      }
+    },
+    "repair_base": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "repair_base",
+        "readonly": true
+      }
+    },
+    "repair_per": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "repair_per",
+        "readonly": true
+      }
+    },
+    "upkeep_base": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "upkeep_base",
+        "readonly": true
+      }
+    },
+    "upkeep_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "upkeep_rate",
+        "readonly": true
+      }
+    },
+    "upkeep_order": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "upkeep_order",
+        "readonly": true
+      }
+    },
+    "owed_cut": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "owed_cut",
+        "readonly": true
+      }
+    },
+    "owed_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "owed_max",
+        "readonly": true
+      }
+    },
+    "spirit_brands": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "spirit_brands"
+      }
+    },
+    "spirit_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "spirit_rate",
+        "readonly": true
+      }
+    },
+    "spirit_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "spirit_order",
+        "readonly": true
+      }
+    },
+    "rack_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "rack_mult",
+        "readonly": true
+      }
+    },
+    "shop_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "shop_mult",
+        "readonly": true
+      }
+    },
+    "factory_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "factory_mult",
+        "readonly": true
+      }
+    },
+    "hours_per_20": {
+      "type": "object",
+      "properties": {
+        "rack": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "rack",
+            "readonly": true
+          }
+        },
+        "shop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "shop",
+            "readonly": true
+          }
+        },
+        "factory": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "factory",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "hours_per_20"
+      }
+    },
+    "fail_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "fail_hours",
+        "readonly": true
+      }
+    },
+    "check_dc": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60,
+          "x-cpp": {
+            "label": "base",
+            "help": "己方啟動時機體的基礎耐久上限（不含這一場才有的加值 mech_hull_battle；寫回算狀態用；ADR 0022 F2）。敵方不記",
+            "readonly": true
+          }
+        },
+        "per_grade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60,
+          "x-cpp": {
+            "label": "per_grade",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "check_dc"
+      }
+    },
+    "overhaul": {
+      "type": "object",
+      "properties": {
+        "mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.999424,
+          "x-cpp": {
+            "label": "mult",
+            "readonly": true
+          }
+        },
+        "days_shop": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997548,
+          "x-cpp": {
+            "label": "days_shop",
+            "readonly": true
+          }
+        },
+        "days_self": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997153,
+          "x-cpp": {
+            "label": "days_self",
+            "readonly": true
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "部位",
+            "help": "部位：leg 是被打到的腿（要還原的行動點加值與還剩幾個自己的回合）；sensor 是感測頭（命中減到啟動結束或剩幾個回合）；link 是同步鏈路被打中的那一輪"
+          }
+        },
+        "weapon_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997115,
+          "x-cpp": {
+            "label": "weapon_pct",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "overhaul"
+      }
+    },
+    "upgrade": {
+      "type": "object",
+      "properties": {
+        "mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997548,
+          "x-cpp": {
+            "label": "mult",
+            "readonly": true
+          }
+        },
+        "days_shop": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997548,
+          "x-cpp": {
+            "label": "days_shop",
+            "readonly": true
+          }
+        },
+        "days_self": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 9999999.997153,
+          "x-cpp": {
+            "label": "days_self",
+            "readonly": true
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "部位",
+            "help": "部位：leg 是被打到的腿（要還原的行動點加值與還剩幾個自己的回合）；sensor 是感測頭（命中減到啟動結束或剩幾個回合）；link 是同步鏈路被打中的那一輪"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "upgrade"
+      }
+    },
+    "patch": {
+      "type": "object",
+      "properties": {
+        "hp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "hp",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "minutes",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "patch"
+      }
+    },
+    "refit_minutes": {
+      "type": "object",
+      "properties": {
+        "weapon": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "weapon",
+            "readonly": true
+          }
+        },
+        "plate": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "plate",
+            "readonly": true
+          }
+        },
+        "aux": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "x-cpp": {
+            "label": "輔助槽裡的零件類型",
+            "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage）",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "refit_minutes"
+      }
+    },
+    "plate_hp": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "plate_hp",
+        "readonly": true
+      }
+    },
+    "cap_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "cap_mult",
+        "readonly": true
+      }
+    },
+    "elite_hp": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "elite_hp",
+        "readonly": true
+      }
+    },
+    "aux": {
+      "type": "object",
+      "properties": {
+        "sensor_hit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "sensor_hit",
+            "readonly": true
+          }
+        },
+        "actuator_evade": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "actuator_evade",
+            "readonly": true
+          }
+        },
+        "power_turns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "power_turns",
+            "readonly": true
+          }
+        },
+        "neuron_backlash": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "neuron_backlash",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "輔助槽裡的零件類型",
+        "help": "輔助槽裡的零件類型（sensor 命中 +1、actuator 迴避 +1；power、neuron 走衍生數值 mech_turns_bonus、mech_backlash_pct；M6-mech-garage）"
+      }
+    },
+    "overspec_trait": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "overspec_trait"
+      }
+    },
+    "locked_brands": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "locked_brands"
+      }
+    },
+    "reframe_sell": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "reframe_sell",
+        "readonly": true
+      }
+    },
+    "reframe_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "reframe_minutes",
+        "readonly": true
+      }
+    },
+    "routes": {
+      "type": "object",
+      "properties": {
+        "yard": {
+          "type": "object",
+          "properties": {
+            "pool": {
+              "type": "array",
+              "x-cpp": {
+                "label": "pool"
+              }
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "count",
+                "readonly": true
+              }
+            },
+            "max_grade": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "max_grade",
+                "readonly": true
+              }
+            },
+            "price_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 9999999.998684,
+              "x-cpp": {
+                "label": "price_mult",
+                "readonly": true
+              }
+            },
+            "rep_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "rep_min",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "yard"
+          }
+        },
+        "retire": {
+          "type": "object",
+          "properties": {
+            "pool": {
+              "type": "array",
+              "x-cpp": {
+                "label": "pool"
+              }
+            },
+            "max_grade": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "max_grade",
+                "readonly": true
+              }
+            },
+            "price_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 9999999.999028,
+              "x-cpp": {
+                "label": "price_mult",
+                "readonly": true
+              }
+            },
+            "quarter_days": {
+              "type": "integer",
+              "minimum": 7,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "quarter_days",
+                "readonly": true
+              }
+            },
+            "rep_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "rep_min",
+                "readonly": true
+              }
+            },
+            "affinity_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "affinity_min",
+                "readonly": true
+              }
+            },
+            "guarantors": {
+              "type": "array",
+              "x-cpp": {
+                "label": "guarantors"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "retire"
+          }
+        },
+        "auction": {
+          "type": "object",
+          "properties": {
+            "start_mult": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 9999999.997548,
+              "x-cpp": {
+                "label": "start_mult",
+                "readonly": true
+              }
+            },
+            "skill": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "skill"
+              }
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "dc",
+                "readonly": true
+              }
+            },
+            "max_discount": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "max_discount",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "days",
+                "readonly": true
+              }
+            },
+            "max_open": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "max_open",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "auction"
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "x-cpp": {
+            "label": "exclude"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "routes"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "activate_ap": 3,
+      "release_ap": 1,
+      "hatch_ap": 2,
+      "charge_ap": 1,
+      "armor_cap": 8,
+      "break_load": 15,
+      "ally_max": 2,
+      "fist": {
+        "dice": 2,
+        "type": "physical"
+      },
+      "em_step": 1,
+      "em_cap": 50,
+      "backlash_min": 10,
+      "backlash_max": 75,
+      "full_ap": 1,
+      "full_backlash": 75,
+      "part": {
+        "leg": 1,
+        "sensor": 0,
+        "sensor_hit": -3
+      },
+      "heavy_turns": -1,
+      "hatch_dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "advanced": [
+        "mech.charge",
+        "mech.fire"
+      ],
+      "eject_chance": 50,
+      "pilot": {
+        "hp": 0.7,
+        "dmg": 0.8
+      },
+      "pilot_path": "pilot",
+      "formation": "sk_pilot_formation",
+      "formation_name": "編隊",
+      "copilot_skill": "sk_pilot_resonant_pilot",
+      "copilot_ap": 1,
+      "copilot_fire_ap": 2,
+      "twin_seat_ap": 1,
+      "repair_base": [
+        150,
+        500,
+        1600,
+        6000,
+        19000
+      ],
+      "repair_per": 0.08,
+      "upkeep_base": [
+        250,
+        700,
+        2400,
+        7800,
+        25000
+      ],
+      "upkeep_rate": 0.25,
+      "upkeep_order": 10,
+      "owed_cut": 5,
+      "owed_max": 15,
+      "spirit_brands": [
+        "kunlun"
+      ],
+      "spirit_rate": 0.03,
+      "spirit_order": 10,
+      "rack_mult": 0.5,
+      "shop_mult": 1,
+      "factory_mult": 1.5,
+      "hours_per_20": {
+        "rack": 8,
+        "shop": 4,
+        "factory": 2
+      },
+      "fail_hours": 8,
+      "check_dc": {
+        "base": 10,
+        "per_grade": 2
+      },
+      "overhaul": {
+        "mult": 2,
+        "days_shop": 3,
+        "days_self": 7,
+        "parts": [
+          "actuator",
+          "power",
+          "neuron"
+        ],
+        "weapon_pct": 0.2
+      },
+      "upgrade": {
+        "mult": 3,
+        "days_shop": 3,
+        "days_self": 7,
+        "parts": [
+          "plate",
+          "actuator",
+          "power"
+        ]
+      },
+      "patch": {
+        "hp": 10,
+        "minutes": 60
+      },
+      "refit_minutes": {
+        "weapon": 120,
+        "plate": 60,
+        "aux": 60
+      },
+      "plate_hp": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cap_mult": 0.4,
+      "elite_hp": [
+        110,
+        130,
+        167,
+        207,
+        250
+      ],
+      "aux": {
+        "sensor_hit": 1,
+        "actuator_evade": 1,
+        "power_turns": 1,
+        "neuron_backlash": 5
+      },
+      "overspec_trait": "overspec",
+      "locked_brands": [
+        "hizakura"
+      ],
+      "reframe_sell": 0.5,
+      "reframe_minutes": 240,
+      "routes": {
+        "yard": {
+          "pool": [],
+          "count": 3,
+          "max_grade": 3,
+          "price_mult": 0.5,
+          "rep_min": 1
+        },
+        "retire": {
+          "pool": [],
+          "max_grade": 3,
+          "price_mult": 6,
+          "quarter_days": 91,
+          "rep_min": 2,
+          "affinity_min": 40,
+          "guarantors": []
+        },
+        "auction": {
+          "start_mult": 3,
+          "skill": "negotiate",
+          "dc": 14,
+          "max_discount": 0.2,
+          "hostility": 10,
+          "days": 7,
+          "max_open": 3
+        },
+        "exclude": []
+      }
+    }
+  ]
+}

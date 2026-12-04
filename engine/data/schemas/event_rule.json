@@ -1,0 +1,105 @@
+{
+  "kind": "event_rule",
+  "description": "規則表（features/director/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "事件規則",
+    "edit": "form",
+    "order": 24
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "per_turn": {
+      "type": "object",
+      "properties": {
+        "blocking": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "要回應才能繼續",
+            "help": "要回應才能繼續（預設是）；false 是通知",
+            "readonly": true
+          }
+        },
+        "notices": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "排隊等著的通知有幾則",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "per_turn"
+      }
+    },
+    "city_daily_blocking": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "city_daily_blocking",
+        "readonly": true
+      }
+    },
+    "category_recent": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "category_recent",
+        "readonly": true
+      }
+    },
+    "category_penalty": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "category_penalty",
+        "readonly": true
+      }
+    },
+    "startable": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "startable"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "per_turn": {
+        "blocking": 1,
+        "notices": 2
+      },
+      "city_daily_blocking": 8,
+      "category_recent": 6,
+      "category_penalty": 0.35,
+      "startable": [
+        "opinion"
+      ]
+    }
+  ]
+}

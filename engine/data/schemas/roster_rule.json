@@ -1,0 +1,404 @@
+{
+  "kind": "roster_rule",
+  "description": "規則表（features/roster/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "名冊規則",
+    "edit": "form",
+    "order": 53
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "cap_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "cap_base",
+        "help": "名冊容量 = cap_base ＋ mod(魅力) ＋ 人面階數 × cap_per_face（FIXER 第 6 節：3、2）",
+        "readonly": true
+      }
+    },
+    "cap_per_face": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "cap_per_face",
+        "readonly": true
+      }
+    },
+    "face_path": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "人面那一棵樹",
+        "help": "人面那一棵樹：路數的 id，或路數內容的 tree 欄位（DATA 第 2 節：fixer／人面）"
+      }
+    },
+    "face_tree": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "face_tree"
+      }
+    },
+    "party_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "party_max",
+        "help": "隊伍含主角最多幾人、同行最多幾位（NPC_SYSTEM 10.0：4、2）",
+        "readonly": true
+      }
+    },
+    "tagalong_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "tagalong_max",
+        "readonly": true
+      }
+    },
+    "recruit_base": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "recruit_base",
+        "help": "招募的 DC = recruit_base − ⌊親密度 ÷ recruit_affinity_step⌋ ＋ recruit_per_tier × max(0, 他的主職階數 − 你的信譽階序)（10.2：16、10、2）",
+        "readonly": true
+      }
+    },
+    "recruit_affinity_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "recruit_affinity_step",
+        "readonly": true
+      }
+    },
+    "recruit_per_tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "recruit_per_tier",
+        "readonly": true
+      }
+    },
+    "recruit_think_margin": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "差一點",
+        "help": "差一點：失敗而差距小於這個數就是「再想想」（設計書寫「部分成功」，工單寫「差一點的」；暫定 3，和「是，但是」的邊界同一個數）",
+        "readonly": true
+      }
+    },
+    "loyalty_start": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "進名冊時的忠誠",
+        "help": "進名冊時的忠誠：一般、救過的、介紹的（10.7：30、50、40）",
+        "readonly": true
+      }
+    },
+    "loyalty_rescued": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "loyalty_rescued",
+        "readonly": true
+      }
+    },
+    "loyalty_introduced": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "loyalty_introduced",
+        "readonly": true
+      }
+    },
+    "idle_weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52,
+      "x-cpp": {
+        "label": "idle_weeks",
+        "help": "連續 idle_weeks 週沒召集，忠誠加 idle_delta（10.4：2 週、−2）；戰鬥裡倒下 down_delta（−3）；週薪沒付成 unpaid_delta（−8，DOWNTIME 5.1 節第 8 項）",
+        "readonly": true
+      }
+    },
+    "idle_delta": {
+      "type": "integer",
+      "maximum": 0,
+      "x-cpp": {
+        "label": "idle_delta",
+        "readonly": true
+      }
+    },
+    "down_delta": {
+      "type": "integer",
+      "maximum": 0,
+      "x-cpp": {
+        "label": "down_delta",
+        "readonly": true
+      }
+    },
+    "unpaid_delta": {
+      "type": "integer",
+      "maximum": 0,
+      "x-cpp": {
+        "label": "unpaid_delta",
+        "readonly": true
+      }
+    },
+    "leave_at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "每週結帳時",
+        "help": "每週結帳時，忠誠低於 leave_at 的人有 leave_chance 的機會離開（10.4：20、30%；剛好 20 是 20～39 那一段，不離開）",
+        "readonly": true
+      }
+    },
+    "leave_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "leave_chance",
+        "readonly": true
+      }
+    },
+    "fee_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "fee_base",
+        "help": "出場費 = 主職階數² × fee_base ×（1 ± fee_spread，照人固定）（10.5：200、25%）；信譽階序比他低 +fee_low_rep；忠誠在 low_loyalty_min～max +fee_low_loyalty（10.4：20～39、25%）",
+        "readonly": true
+      }
+    },
+    "fee_spread": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "fee_spread",
+        "readonly": true
+      }
+    },
+    "fee_low_rep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "fee_low_rep",
+        "readonly": true
+      }
+    },
+    "fee_low_loyalty": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "fee_low_loyalty",
+        "readonly": true
+      }
+    },
+    "low_loyalty_min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 39,
+      "x-cpp": {
+        "label": "low_loyalty_min",
+        "readonly": true
+      }
+    },
+    "low_loyalty_max": {
+      "type": "integer",
+      "minimum": 20,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "low_loyalty_max",
+        "readonly": true
+      }
+    },
+    "reliability_min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 80,
+      "x-cpp": {
+        "label": "可靠度生成的範圍",
+        "help": "可靠度生成的範圍（10.4 只說「生成時決定、幾乎不變」，範圍設計書沒寫）",
+        "readonly": true
+      }
+    },
+    "reliability_max": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "reliability_max",
+        "readonly": true
+      }
+    },
+    "sink_away_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "sink_away_at",
+        "help": "他的沉溺到這裡就離開名冊（NPC_SYSTEM 10.6 節：100；原因 sunk，旗標 sunk_away:<npc>）",
+        "readonly": true
+      }
+    },
+    "pc_sunk_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "主角的沉溺",
+        "help": "主角的沉溺（別人看到的）到這裡，名冊的反應發生一次（10.6 節：100）；忠誠在 pc_sunk_leave 以下的人離開（70）；",
+        "readonly": true
+      }
+    },
+    "pc_sunk_leave": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "pc_sunk_leave",
+        "readonly": true
+      }
+    },
+    "follow_affinity": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "follow_affinity",
+        "readonly": true
+      }
+    },
+    "follow_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "follow_sink",
+        "readonly": true
+      }
+    },
+    "see_skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "看穿藏著的沉溺",
+        "help": "看穿藏著的沉溺（10.6 節）：他的 see_skills 裡最高的一項，加親密度每 see_per_affinity 點 +1，對 see_base ＋ mod(意志) ＋ 定力 ＋ 隱藏手段 × see_per_hide（10、2）"
+      }
+    },
+    "see_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "see_base",
+        "readonly": true
+      }
+    },
+    "see_per_affinity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "see_per_affinity",
+        "readonly": true
+      }
+    },
+    "see_per_hide": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "see_per_hide",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "cap_base": 3,
+      "cap_per_face": 2,
+      "face_path": "fixer",
+      "face_tree": "人面",
+      "party_max": 4,
+      "tagalong_max": 2,
+      "recruit_base": 16,
+      "recruit_affinity_step": 10,
+      "recruit_per_tier": 2,
+      "recruit_think_margin": 3,
+      "loyalty_start": 30,
+      "loyalty_rescued": 50,
+      "loyalty_introduced": 40,
+      "idle_weeks": 2,
+      "idle_delta": -2,
+      "down_delta": -3,
+      "unpaid_delta": -8,
+      "leave_at": 20,
+      "leave_chance": 0.3,
+      "fee_base": 200,
+      "fee_spread": 0.25,
+      "fee_low_rep": 0.2,
+      "fee_low_loyalty": 0.25,
+      "low_loyalty_min": 20,
+      "low_loyalty_max": 39,
+      "reliability_min": 30,
+      "reliability_max": 80,
+      "sink_away_at": 100,
+      "pc_sunk_at": 100,
+      "pc_sunk_leave": 70,
+      "follow_affinity": 80,
+      "follow_sink": 40,
+      "see_skills": [
+        "investigate",
+        "streetwise"
+      ],
+      "see_base": 10,
+      "see_per_affinity": 20,
+      "see_per_hide": 2
+    }
+  ]
+}

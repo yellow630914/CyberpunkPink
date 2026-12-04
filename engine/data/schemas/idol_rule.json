@@ -1,0 +1,490 @@
+{
+  "kind": "idol_rule",
+  "description": "規則表（features/idol/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "偶像規則",
+    "edit": "form",
+    "order": 31
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "path": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "偶像的路數 id",
+        "help": "偶像的路數 id（actor.ext.paths 的 path）"
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "tiers",
+        "help": "人氣到這幾點是 1～4 級（V42）",
+        "readonly": true
+      }
+    },
+    "uses_per_tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "uses_per_tier",
+        "help": "每一級每週可以動用幾次（V42：等於級數）",
+        "readonly": true
+      }
+    },
+    "far": {
+      "type": "object",
+      "properties": {
+        "hit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "hit",
+            "readonly": true
+          }
+        },
+        "hit_unseen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "hit_unseen",
+            "readonly": true
+          }
+        },
+        "unseen_pop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "unseen_pop",
+            "readonly": true
+          }
+        },
+        "hostility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "hostility",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "做過頭",
+        "help": "做過頭（V42）：d20 擲出 hit 以下；人氣 unseen_pop 以上而且這一週沒露面時 hit_unseen 以下；中了那一區第一個勢力的敵對值 +hostility"
+      }
+    },
+    "handshake": {
+      "type": "object",
+      "properties": {
+        "shows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "shows"
+          }
+        },
+        "pop": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pop",
+            "readonly": true
+          }
+        },
+        "tips_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "tips_mult",
+            "readonly": true
+          }
+        },
+        "load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "load",
+            "readonly": true
+          }
+        },
+        "extra_slots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "extra_slots",
+            "readonly": true
+          }
+        },
+        "daily": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "daily"
+          }
+        },
+        "skill": {
+          "type": "object",
+          "properties": {
+            "income_pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "income_pct",
+                "readonly": true
+              }
+            },
+            "pop": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "pop",
+                "readonly": true
+              }
+            },
+            "load_pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "load_pct",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "skill"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "握手會",
+        "help": "握手會（MEDIA 4.3a、9.2；V43）：加開的節目、人氣、打賞倍率、感載、多的時段；握握手裝著時（SKILL_TREES）收入 +income_pct %、人氣多 pop、承受的感載 −load_pct %"
+      }
+    },
+    "live": {
+      "type": "object",
+      "properties": {
+        "heat": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "heat",
+            "readonly": true
+          }
+        },
+        "pop": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pop",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "live",
+        "help": "直播收播熱度到 heat 以上、開播的是偶像：人氣 +pop（V43）"
+      }
+    },
+    "weekly": {
+      "type": "object",
+      "properties": {
+        "unseen": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 0,
+          "x-cpp": {
+            "label": "unseen",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每週一這一週沒露面",
+        "help": "每週一這一週沒露面：人氣 unseen（負的；V43）"
+      }
+    },
+    "open": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "tier",
+            "readonly": true
+          }
+        },
+        "cell": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "cell"
+          }
+        },
+        "wind": {
+          "type": "integer",
+          "minimum": -5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "wind",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "輿論戰開場",
+        "help": "輿論戰開場：親衛隊到 tier 級，佔 cell 那一格（沒人時）、風向 +wind（V42）"
+      }
+    },
+    "army": {
+      "type": "object",
+      "properties": {
+        "tier": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "tier",
+            "readonly": true
+          }
+        },
+        "risk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "risk",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "不花點的水軍",
+        "help": "不花點的水軍：親衛隊到 tier 級，拆穿的門檻 risk（V42）"
+      }
+    },
+    "concert_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "公演爆的那一集",
+        "help": "公演爆的那一集，這週親衛隊的動用次數多幾次（MEDIA 4.3a）",
+        "readonly": true
+      }
+    },
+    "sing": {
+      "type": "object",
+      "properties": {
+        "slots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "slots",
+            "readonly": true
+          }
+        },
+        "subs_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "subs_pct",
+            "readonly": true
+          }
+        },
+        "subs_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "subs_min",
+            "readonly": true
+          }
+        },
+        "pop_div": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pop_div",
+            "readonly": true
+          }
+        },
+        "pop_cap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pop_cap",
+            "readonly": true
+          }
+        },
+        "daily": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "daily"
+          }
+        },
+        "flag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "flag"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "唱出來",
+        "help": "唱出來（MEDIA 9.4）：花 slots 個時段與一支片；訂閱 +看點 × subs_pct %（最少看點 × subs_min 人）、人氣 +看點 ÷ pop_div 進位、最多 pop_cap；daily 是技能的日常種類、flag 是簽約的旗標"
+      }
+    },
+    "ask": {
+      "type": "object",
+      "properties": {
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "effects"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "打聽的結果",
+        "help": "打聽的結果：這些效果有人註冊就給一個（照順序第一個合格的）"
+      }
+    },
+    "looks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "親衛隊各級的樣子",
+        "help": "親衛隊各級的樣子（0～4 級；MEDIA 9.3 的表）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "path": "idol",
+      "tiers": [
+        20,
+        40,
+        60,
+        80
+      ],
+      "uses_per_tier": 1,
+      "far": {
+        "hit": 2,
+        "hit_unseen": 3,
+        "unseen_pop": 60,
+        "hostility": 1
+      },
+      "handshake": {
+        "shows": [
+          "concert"
+        ],
+        "pop": 2,
+        "tips_mult": 1.5,
+        "load": 5,
+        "extra_slots": 1,
+        "daily": "handshake",
+        "skill": {
+          "income_pct": 50,
+          "pop": 1,
+          "load_pct": 30
+        }
+      },
+      "live": {
+        "heat": 10,
+        "pop": 1
+      },
+      "weekly": {
+        "unseen": -1
+      },
+      "open": {
+        "tier": 2,
+        "cell": "fanclub",
+        "wind": 1
+      },
+      "army": {
+        "tier": 1,
+        "risk": 3
+      },
+      "concert_bonus": 1,
+      "sing": {
+        "slots": 1,
+        "subs_pct": 0.5,
+        "subs_min": 2,
+        "pop_div": 2,
+        "pop_cap": 3,
+        "daily": "sing",
+        "flag": "idol_signed"
+      },
+      "ask": {
+        "effects": [
+          "clue",
+          "rumor"
+        ]
+      },
+      "looks": [
+        "還沒有人替你跑腿。",
+        "十幾個熟面孔。",
+        "有隊長、有制服。",
+        "一區之內叫得動上百人。",
+        "有地盤、有收入。"
+      ]
+    }
+  ]
+}

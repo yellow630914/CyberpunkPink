@@ -1,0 +1,903 @@
+{
+  "kind": "evergleam_rule",
+  "description": "規則表（features/colony/model.ts、features/evergleam/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "永晝園規則",
+    "edit": "form",
+    "order": 25
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "region": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "x-cpp": {
+            "label": "id"
+          }
+        },
+        "name": {
+          "type": "string",
+          "x-cpp": {
+            "label": "name"
+          }
+        },
+        "map_kind": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "evergleam"
+          ],
+          "x-cpp": {
+            "label": "map_kind"
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "size",
+            "readonly": true
+          }
+        },
+        "carve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "carve",
+            "readonly": true
+          }
+        },
+        "sight": {
+          "type": "number",
+          "x-cpp": {
+            "label": "sight",
+            "readonly": true
+          }
+        },
+        "loops": {
+          "type": "number",
+          "x-cpp": {
+            "label": "loops",
+            "readonly": true
+          }
+        },
+        "pressure": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "sink"
+          ],
+          "x-cpp": {
+            "label": "pressure"
+          }
+        },
+        "cover": {
+          "type": "string",
+          "x-cpp": {
+            "label": "cover"
+          }
+        },
+        "dc": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "dc",
+            "readonly": true
+          }
+        },
+        "handled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "handled"
+          }
+        },
+        "sink": {
+          "type": "object",
+          "properties": {
+            "enter": {
+              "type": "number",
+              "x-cpp": {
+                "label": "enter",
+                "readonly": true
+              }
+            },
+            "layer": {
+              "type": "number",
+              "x-cpp": {
+                "label": "layer",
+                "readonly": true
+              }
+            },
+            "layer_deep": {
+              "type": "number",
+              "x-cpp": {
+                "label": "layer_deep",
+                "readonly": true
+              }
+            },
+            "deep_from": {
+              "type": "number",
+              "x-cpp": {
+                "label": "deep_from",
+                "readonly": true
+              }
+            },
+            "step": {
+              "type": "object",
+              "properties": {
+                "every": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "every",
+                    "readonly": true
+                  }
+                },
+                "add": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "add",
+                    "readonly": true
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "step"
+              }
+            },
+            "battle": {
+              "type": "number",
+              "x-cpp": {
+                "label": "battle",
+                "readonly": true
+              }
+            },
+            "pleasure_mult": {
+              "type": "number",
+              "x-cpp": {
+                "label": "pleasure_mult",
+                "readonly": true
+              }
+            },
+            "hit_cap": {
+              "type": "number",
+              "x-cpp": {
+                "label": "hit_cap",
+                "readonly": true
+              }
+            },
+            "unplug": {
+              "type": "object",
+              "properties": {
+                "base": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "base",
+                    "readonly": true
+                  }
+                },
+                "div": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "div",
+                    "readonly": true
+                  }
+                },
+                "cap": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "cap",
+                    "readonly": true
+                  }
+                },
+                "fail": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "fail",
+                    "readonly": true
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "unplug"
+              }
+            },
+            "lock": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "number",
+                  "x-cpp": {
+                    "label": "at",
+                    "readonly": true
+                  }
+                },
+                "basic": {
+                  "type": "string",
+                  "x-cpp": {
+                    "label": "basic"
+                  }
+                },
+                "dc": {
+                  "type": "string",
+                  "x-cpp": {
+                    "label": "dc"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "lock"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "sink"
+          }
+        },
+        "layer": {
+          "type": "object",
+          "properties": {
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "foe",
+                "readonly": true
+              }
+            },
+            "patrol": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "patrol",
+                "readonly": true
+              }
+            },
+            "archive": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "archive",
+                "readonly": true
+              }
+            },
+            "trap": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "trap",
+                "readonly": true
+              }
+            },
+            "rest": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "rest",
+                "readonly": true
+              }
+            },
+            "safe": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "safe",
+                "readonly": true
+              }
+            },
+            "control": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "control",
+                "readonly": true
+              }
+            },
+            "person": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "person",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "layer"
+          }
+        },
+        "archive_table": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "weight": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "weight",
+                  "readonly": true
+                }
+              },
+              "name": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "name"
+                }
+              },
+              "give": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "give",
+                  "widget": "json"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "archive_table",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "region",
+        "help": "net_region 的那一筆（永晝園）；資料只寫改了的欄位，sink、layer 往下合併一層"
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "grade": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "grade",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "name",
+          "grade"
+        ]
+      },
+      "x-cpp": {
+        "label": "四層",
+        "help": "四層：名字與等級（前庭、園區 A、園區 B、原點）",
+        "widget": "json"
+      }
+    },
+    "doors": {
+      "type": "object",
+      "properties": {
+        "welcome": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "welcome"
+          }
+        },
+        "bath": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "bath"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "門 → [園區 A",
+        "help": "門 → [園區 A, 園區 B]"
+      }
+    },
+    "bells": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "有出口鈴的層",
+        "readonly": true
+      }
+    },
+    "stay": {
+      "type": "object",
+      "properties": {
+        "sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "sink",
+            "readonly": true
+          }
+        },
+        "tendency": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "tendency",
+            "readonly": true
+          }
+        },
+        "clear": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "clear"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "stay"
+      }
+    },
+    "defeat": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "event"
+          }
+        },
+        "sink": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "sink",
+            "readonly": true
+          }
+        },
+        "down": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "down",
+            "readonly": true
+          }
+        },
+        "habit_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "x-cpp": {
+            "label": "habit_days",
+            "readonly": true
+          }
+        },
+        "loss": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "loss",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "defeat"
+      }
+    },
+    "calm_at": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "calm_at",
+        "readonly": true
+      }
+    },
+    "sediment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "zone": {
+            "type": "object",
+            "properties": {
+              "welcome": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "welcome",
+                  "widget": "json"
+                }
+              },
+              "bath": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "bath",
+                  "widget": "json"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "每個園區特有的物品",
+              "help": "每個園區特有的物品：園區 id → 物品 id",
+              "requiredWhen": {
+                "items": "absent"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "這一列給的物品",
+              "help": "這一列給的物品（id；查不到或被篩掉的略過）",
+              "requiredWhen": {
+                "zone": "absent"
+              }
+            }
+          },
+          "fallback": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "這一列沒有東西可給",
+              "help": "這一列沒有東西可給（舊母帶沒有）時，改擲第幾列（1～6）",
+              "readonly": true
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "sediment",
+        "widget": "json"
+      }
+    },
+    "foes": {
+      "type": "object",
+      "properties": {
+        "yard": {
+          "type": "array",
+          "x-cpp": {
+            "label": "yard"
+          }
+        },
+        "boss": {
+          "type": "array",
+          "x-cpp": {
+            "label": "boss"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "前庭的敵人",
+        "help": "前庭的敵人（enemy 的 id）與原點首領的備案（內容裡沒有 zone: origin 的碎片時用）；測試資料與資料自己給"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "region": {
+        "id": "evergleam",
+        "name": "永晝園",
+        "map_kind": "evergleam",
+        "size": [
+          11,
+          9
+        ],
+        "carve": [
+          28,
+          36
+        ],
+        "sight": 2,
+        "loops": 2,
+        "pressure": "sink",
+        "cover": "medium",
+        "dc": [
+          7,
+          10,
+          13,
+          16,
+          19
+        ],
+        "handled": [
+          "b"
+        ],
+        "sink": {
+          "enter": 2,
+          "layer": 3,
+          "layer_deep": 4,
+          "deep_from": 3,
+          "step": {
+            "every": 4,
+            "add": 1
+          },
+          "battle": 1,
+          "pleasure_mult": 1.5,
+          "hit_cap": 6,
+          "unplug": {
+            "base": 12,
+            "div": 8,
+            "cap": 25,
+            "fail": 2
+          },
+          "lock": {
+            "at": 80,
+            "basic": "composure",
+            "dc": "grade"
+          }
+        },
+        "layer": {
+          "foe": [
+            2,
+            3
+          ],
+          "patrol": [
+            1,
+            1
+          ],
+          "archive": [
+            1,
+            2
+          ],
+          "trap": [
+            0,
+            0
+          ],
+          "rest": [
+            1,
+            1
+          ],
+          "safe": [
+            0,
+            0
+          ],
+          "control": [
+            0,
+            0
+          ],
+          "person": [
+            0,
+            0
+          ]
+        },
+        "archive_table": [
+          {
+            "weight": 1,
+            "name": "沉積",
+            "give": [
+              {
+                "kind": "evergleam_sediment"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "name": "前庭",
+          "grade": 4
+        },
+        {
+          "name": "園區 A",
+          "grade": 4
+        },
+        {
+          "name": "園區 B",
+          "grade": 5
+        },
+        {
+          "name": "原點",
+          "grade": 5
+        }
+      ],
+      "doors": {
+        "welcome": [
+          "welcome",
+          "bath"
+        ],
+        "bath": [
+          "bath",
+          "welcome"
+        ]
+      },
+      "bells": [
+        1,
+        2
+      ],
+      "stay": {
+        "sink": 2,
+        "tendency": 1,
+        "clear": [
+          "wound_",
+          "injured",
+          "net_burn",
+          "net_broken"
+        ]
+      },
+      "defeat": {
+        "event": "df_polluted_evergleam_plain",
+        "sink": [
+          1,
+          4,
+          4
+        ],
+        "down": 2,
+        "habit_days": 7,
+        "loss": [
+          1,
+          4
+        ]
+      },
+      "calm_at": 60,
+      "sediment": [
+        {
+          "name": "這個園區特有的零件",
+          "zone": {
+            "welcome": [
+              "it_wake_up"
+            ],
+            "bath": [
+              "it_coolant_2"
+            ]
+          }
+        },
+        {
+          "name": "這個園區特有的零件",
+          "zone": {
+            "welcome": [
+              "it_bridge_lock"
+            ],
+            "bath": [
+              "it_smoke_1"
+            ]
+          }
+        },
+        {
+          "name": "牆外的構裝",
+          "items": [
+            "it_script_eraser_3",
+            "it_script_eraser_4"
+          ]
+        },
+        {
+          "name": "夢的樣本",
+          "items": [
+            "it_wake_up",
+            "it_coolant_2"
+          ]
+        },
+        {
+          "name": "舊平台的 SKIN",
+          "items": [
+            "it_smoke_1",
+            "it_smoke_2"
+          ]
+        },
+        {
+          "name": "舊母帶",
+          "items": [
+            "it_bridge_lock"
+          ],
+          "fallback": 4
+        }
+      ],
+      "foes": {
+        "yard": [],
+        "boss": []
+      }
+    }
+  ]
+}

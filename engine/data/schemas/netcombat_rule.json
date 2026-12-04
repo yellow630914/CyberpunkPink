@@ -1,0 +1,691 @@
+{
+  "kind": "netcombat_rule",
+  "description": "規則表（features/netcombat/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "內海戰鬥規則",
+    "edit": "form",
+    "order": 43
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "refill": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "回填多回幾點 RAM",
+        "help": "回填多回幾點 RAM（CYBERSPACE 6.3 節；潛網者的 +1 是技能給的修正 refill）",
+        "readonly": true
+      }
+    },
+    "ap": {
+      "type": "object",
+      "properties": {
+        "attack": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "attack",
+            "readonly": true
+          }
+        },
+        "melee": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "melee",
+            "readonly": true
+          }
+        },
+        "refill": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "回填多回幾點 RAM",
+            "help": "回填多回幾點 RAM（CYBERSPACE 6.3 節；潛網者的 +1 是技能給的修正 refill）",
+            "readonly": true
+          }
+        },
+        "swap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "swap",
+            "readonly": true
+          }
+        },
+        "script": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "script",
+            "readonly": true
+          }
+        },
+        "wall": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "wall",
+            "readonly": true
+          }
+        },
+        "watch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "watch",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "各行動的行動點",
+        "help": "各行動的行動點（攻擊的行動點武器自己寫的優先：狙擊型 3）"
+      }
+    },
+    "jam_wall_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "干擾的武器打防火牆時",
+        "help": "干擾的武器打防火牆時，遮蔽倍率再乘幾倍（CYBERSPACE 6.5 節：×2）",
+        "readonly": true
+      }
+    },
+    "sync_shifts": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每回合可以換幾次檔",
+        "help": "每回合可以換幾次檔（基本 1；修正 sync_shifts 再加減）",
+        "readonly": true
+      }
+    },
+    "shift_split": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "會換檔的敵人",
+        "help": "會換檔的敵人（N25）：自己的感載到上限的這個比例以上退到淺檔，否則開深檔",
+        "readonly": true
+      }
+    },
+    "admin_full": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "admin_full",
+        "help": "全檔管理行動的次數加幾次（CYBERSPACE 6.4 節）",
+        "readonly": true
+      }
+    },
+    "trace": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "round",
+            "readonly": true
+          }
+        },
+        "white": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "white",
+            "readonly": true
+          }
+        },
+        "t1": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 59,
+          "x-cpp": {
+            "label": "t1",
+            "readonly": true
+          }
+        },
+        "t2": {
+          "type": "integer",
+          "minimum": 31,
+          "maximum": 89,
+          "x-cpp": {
+            "label": "t2",
+            "readonly": true
+          }
+        },
+        "t3": {
+          "type": "integer",
+          "minimum": 61,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "t3",
+            "readonly": true
+          }
+        },
+        "locate_rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "locate_rounds",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "戰鬥裡的追蹤度",
+        "help": "戰鬥裡的追蹤度（CYBERSPACE 6.8 節；NETRUNNING 第 5 節的門檻）"
+      }
+    },
+    "burn_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "倒下",
+        "help": "倒下（昏過去、被釘住）之後幾分鐘內不能再潛入：角色的狀況 net_burn（CYBERSPACE 6.7 節）",
+        "readonly": true
+      }
+    },
+    "repair": {
+      "type": "object",
+      "properties": {
+        "pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "pct",
+            "readonly": true
+          }
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "min",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "重創的構裝付錢修",
+        "help": "重創的構裝付錢修（CYBERSPACE 6.5 節；repair.ts）：價錢是那件構裝價的 pct %（四捨五入）、最少 min（沒寫價的構裝與傷害骰少一顆都收 min）"
+      }
+    },
+    "admin": {
+      "type": "object",
+      "properties": {
+        "wall": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "x-cpp": {
+                "label": "levels",
+                "readonly": true
+              }
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "amount",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "wall"
+          }
+        },
+        "breach": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "levels": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2,
+              "x-cpp": {
+                "label": "levels",
+                "readonly": true
+              }
+            },
+            "slots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "x-cpp": {
+                "label": "slots",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "breach"
+          }
+        },
+        "cut": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "slots": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "x-cpp": {
+                "label": "slots",
+                "readonly": true
+              }
+            },
+            "turns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9,
+              "x-cpp": {
+                "label": "turns",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "cut"
+          }
+        },
+        "seize": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "turns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9,
+              "x-cpp": {
+                "label": "turns",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "seize"
+          }
+        },
+        "crack": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "crack"
+          }
+        },
+        "wipe": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "amount",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "wipe"
+          }
+        },
+        "mark": {
+          "type": "object",
+          "properties": {
+            "ram": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "ram",
+                "readonly": true
+              }
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "amount",
+                "readonly": true
+              }
+            },
+            "targets": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "x-cpp": {
+                "label": "targets",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "mark"
+          }
+        },
+        "trace": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "戰鬥裡的追蹤度",
+            "help": "戰鬥裡的追蹤度（CYBERSPACE 6.8 節；NETRUNNING 第 5 節的門檻）",
+            "readonly": true
+          }
+        },
+        "fail_trace": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "fail_trace",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "admin",
+        "help": "管理行動七種的 RAM 與數字（CYBERSPACE 6.6 節）、每做一次加的追蹤度、檢定失敗再加的追蹤度（admin.ts）"
+      }
+    },
+    "crowd": {
+      "type": "object",
+      "properties": {
+        "watch_pin": {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 0,
+          "x-cpp": {
+            "label": "watch_pin",
+            "readonly": true
+          }
+        },
+        "rally_pop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "rally_pop",
+            "readonly": true
+          }
+        },
+        "lace_prefix": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "lace_prefix"
+          }
+        },
+        "lace_except": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "lace_except"
+          }
+        },
+        "watch_quiet": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "watch_quiet"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "群眾",
+        "help": "群眾（召集、圍觀；CYBERSPACE 6.9 節；crowd.ts）"
+      }
+    },
+    "body": {
+      "type": "object",
+      "properties": {
+        "activate_ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "activate_ap",
+            "readonly": true
+          }
+        },
+        "hull_ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "hull_ap",
+            "readonly": true
+          }
+        },
+        "turns_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "turns_base",
+            "readonly": true
+          }
+        },
+        "backlash_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "backlash_pct",
+            "readonly": true
+          }
+        },
+        "break_load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "break_load",
+            "readonly": true
+          }
+        },
+        "gate_trace": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "gate_trace",
+            "readonly": true
+          }
+        },
+        "ability": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "ability"
+          }
+        },
+        "ability_name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "ability_name"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "body"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "refill": 2,
+      "ap": {
+        "attack": 2,
+        "melee": 2,
+        "refill": 1,
+        "swap": 1,
+        "script": 1,
+        "wall": 2,
+        "watch": 2
+      },
+      "jam_wall_mult": 2,
+      "sync_shifts": 1,
+      "shift_split": 0.6,
+      "admin_full": 1,
+      "trace": {
+        "round": 3,
+        "white": 5,
+        "t1": 30,
+        "t2": 60,
+        "t3": 90,
+        "locate_rounds": 3
+      },
+      "burn_minutes": 60,
+      "repair": {
+        "pct": 10,
+        "min": 1
+      },
+      "admin": {
+        "wall": {
+          "ram": 2,
+          "levels": 1,
+          "amount": 0
+        },
+        "breach": {
+          "ram": 2,
+          "levels": 1,
+          "slots": 1
+        },
+        "cut": {
+          "ram": 2,
+          "slots": 1,
+          "turns": 1
+        },
+        "seize": {
+          "ram": 3,
+          "turns": 1
+        },
+        "crack": {
+          "ram": 2
+        },
+        "wipe": {
+          "ram": 1,
+          "amount": 5
+        },
+        "mark": {
+          "ram": 1,
+          "amount": 2,
+          "targets": 1
+        },
+        "trace": 1,
+        "fail_trace": 5
+      },
+      "crowd": {
+        "watch_pin": -4,
+        "rally_pop": 40,
+        "lace_prefix": "lace:",
+        "lace_except": "wild",
+        "watch_quiet": "lace:pink"
+      },
+      "body": {
+        "activate_ap": 3,
+        "hull_ap": 2,
+        "turns_base": 2,
+        "backlash_pct": 20,
+        "break_load": 15,
+        "gate_trace": 5,
+        "ability": "sk_pilot_formation",
+        "ability_name": "編隊"
+      }
+    }
+  ]
+}

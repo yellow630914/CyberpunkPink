@@ -1,0 +1,593 @@
+{
+  "kind": "maze_rule",
+  "description": "規則表（features/maze/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "迷宮規則",
+    "edit": "form",
+    "order": 38
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "brackets": {
+      "type": "object",
+      "properties": {
+        "rookie": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "name"
+              }
+            },
+            "grades": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-cpp": {
+                  "widget": "json"
+                }
+              },
+              "x-cpp": {
+                "label": "grades",
+                "widget": "json"
+              }
+            },
+            "own": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "能不能用自己的構裝",
+                "help": "能不能用自己的構裝；false 是只能用 kit 裡的比賽版"
+              }
+            },
+            "max_grade": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "自己的構裝最高幾級",
+                "help": "自己的構裝最高幾級（own 為 true 時）",
+                "readonly": true
+              }
+            },
+            "kit": {
+              "type": "array",
+              "x-cpp": {
+                "label": "比賽版構裝的 id",
+                "help": "比賽版構裝的 id：任何組別都能用"
+              }
+            },
+            "guard": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S",
+                "enum": [
+                  "minion",
+                  "elite",
+                  "boss"
+                ]
+              },
+              "x-cpp": {
+                "label": "守閘門的那一場的組合",
+                "help": "守閘門的那一場的組合（位階）。沒寫是用 netrun 的預設（最後一層是首領戰）；新手組與公開組由中頭目當館主，所以預設寫精英"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "rookie"
+          }
+        },
+        "open": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "name"
+              }
+            },
+            "grades": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-cpp": {
+                  "widget": "json"
+                }
+              },
+              "x-cpp": {
+                "label": "grades",
+                "widget": "json"
+              }
+            },
+            "own": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "能不能用自己的構裝",
+                "help": "能不能用自己的構裝；false 是只能用 kit 裡的比賽版"
+              }
+            },
+            "max_grade": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "自己的構裝最高幾級",
+                "help": "自己的構裝最高幾級（own 為 true 時）",
+                "readonly": true
+              }
+            },
+            "kit": {
+              "type": "array",
+              "x-cpp": {
+                "label": "比賽版構裝的 id",
+                "help": "比賽版構裝的 id：任何組別都能用"
+              }
+            },
+            "guard": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S",
+                "enum": [
+                  "minion",
+                  "elite",
+                  "boss"
+                ]
+              },
+              "x-cpp": {
+                "label": "守閘門的那一場的組合",
+                "help": "守閘門的那一場的組合（位階）。沒寫是用 netrun 的預設（最後一層是首領戰）；新手組與公開組由中頭目當館主，所以預設寫精英"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "open"
+          }
+        },
+        "unlimited": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "name"
+              }
+            },
+            "grades": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "x-cpp": {
+                  "widget": "json"
+                }
+              },
+              "x-cpp": {
+                "label": "grades",
+                "widget": "json"
+              }
+            },
+            "own": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "能不能用自己的構裝",
+                "help": "能不能用自己的構裝；false 是只能用 kit 裡的比賽版"
+              }
+            },
+            "max_grade": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "自己的構裝最高幾級",
+                "help": "自己的構裝最高幾級（own 為 true 時）",
+                "readonly": true
+              }
+            },
+            "kit": {
+              "type": "array",
+              "x-cpp": {
+                "label": "比賽版構裝的 id",
+                "help": "比賽版構裝的 id：任何組別都能用"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "unlimited"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "brackets"
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "standard": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "standard",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "name",
+          "standard"
+        ]
+      },
+      "x-cpp": {
+        "label": "layers",
+        "help": "每一層的名字與標準回合數（前庭 12、迴廊 15、館主廳 10）",
+        "widget": "json"
+      }
+    },
+    "rating": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rating": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "評價"
+            }
+          },
+          "ratio": {
+            "type": "number",
+            "x-cpp": {
+              "label": "ratio",
+              "readonly": true
+            }
+          },
+          "downs": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "downs",
+              "readonly": true
+            }
+          },
+          "mult": {
+            "type": "number",
+            "x-cpp": {
+              "label": "mult",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "rating",
+          "mult"
+        ]
+      },
+      "x-cpp": {
+        "label": "評價",
+        "widget": "json"
+      }
+    },
+    "puzzle_load": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "機關解失敗時",
+        "help": "機關解失敗時，解的人感載加多少（I 級的數字，照 load_mult 乘）",
+        "readonly": true
+      }
+    },
+    "load_mult": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "load_mult",
+        "readonly": true
+      }
+    },
+    "mimic": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "寶箱是寶箱怪的機率",
+        "readonly": true
+      }
+    },
+    "chip": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000,
+      "x-cpp": {
+        "label": "chip",
+        "readonly": true
+      }
+    },
+    "rest_load": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "層與層之間的休息",
+        "readonly": true
+      }
+    },
+    "max_party": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "x-cpp": {
+        "label": "一隊最多幾個人",
+        "readonly": true
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "遊戲敵人的勢力",
+        "help": "遊戲敵人的勢力（enemy_pick 用）"
+      }
+    },
+    "solve": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "這一趟的編號"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "attr": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "attr"
+            }
+          },
+          "skill": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "skill"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "attr"
+        ]
+      },
+      "x-cpp": {
+        "label": "solve",
+        "widget": "json"
+      }
+    },
+    "mimic_foes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "enum": [
+          "minion",
+          "elite",
+          "boss"
+        ]
+      },
+      "x-cpp": {
+        "label": "mimic_foes",
+        "help": "寶箱怪與警報節點叫出來的敵人（位階）"
+      }
+    },
+    "live": {
+      "type": "object",
+      "properties": {
+        "hot": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "hot",
+            "readonly": true
+          }
+        },
+        "blast": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "blast",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "直播的觀看數算進評價",
+        "help": "直播的觀看數算進評價（CYBERSPACE 8.2 的第三項；M5-live-houses，數字暫定）：破關那一刻直播還開著、觀看數的級距是熱或爆時，評價各往上修幾級（S 為止）。 沒有直播（或沒有裝 live）評價只看回合與倒下兩項。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "brackets": {
+        "rookie": {
+          "name": "新手組",
+          "grades": [
+            {
+              "grade": 1,
+              "deposit": 50,
+              "prize": 300
+            }
+          ],
+          "own": false,
+          "max_grade": 1,
+          "kit": [],
+          "guard": [
+            "elite",
+            "elite",
+            "minion"
+          ]
+        },
+        "open": {
+          "name": "公開組",
+          "grades": [
+            {
+              "grade": 2,
+              "deposit": 150,
+              "prize": 900
+            }
+          ],
+          "own": true,
+          "max_grade": 2,
+          "kit": [],
+          "guard": [
+            "elite",
+            "elite",
+            "minion"
+          ]
+        },
+        "unlimited": {
+          "name": "無差別組",
+          "grades": [
+            {
+              "grade": 3,
+              "deposit": 500,
+              "prize": 3000
+            },
+            {
+              "grade": 4,
+              "deposit": 1600,
+              "prize": 9800
+            }
+          ],
+          "own": true,
+          "max_grade": 5,
+          "kit": []
+        }
+      },
+      "layers": [
+        {
+          "name": "前庭",
+          "standard": 12
+        },
+        {
+          "name": "迴廊",
+          "standard": 15
+        },
+        {
+          "name": "館主廳",
+          "standard": 10
+        }
+      ],
+      "rating": [
+        {
+          "rating": "S",
+          "ratio": 1,
+          "downs": 0,
+          "mult": 1.5
+        },
+        {
+          "rating": "A",
+          "ratio": 1.25,
+          "downs": 1,
+          "mult": 1.2
+        },
+        {
+          "rating": "B",
+          "ratio": 1.6,
+          "downs": 2,
+          "mult": 1
+        },
+        {
+          "rating": "C",
+          "mult": 0.7
+        }
+      ],
+      "puzzle_load": 8,
+      "load_mult": [
+        1,
+        1.22,
+        1.49,
+        1.82,
+        2.22
+      ],
+      "mimic": 0.1,
+      "chip": 10,
+      "rest_load": 10,
+      "max_party": 4,
+      "faction": "maze",
+      "solve": [
+        {
+          "id": "interface",
+          "name": "介面",
+          "attr": "intellect",
+          "skill": "interface"
+        },
+        {
+          "id": "street",
+          "name": "街頭直覺",
+          "attr": "intellect",
+          "skill": "streetwise"
+        },
+        {
+          "id": "body",
+          "name": "體格",
+          "attr": "body"
+        }
+      ],
+      "mimic_foes": [
+        "minion",
+        "minion"
+      ],
+      "live": {
+        "hot": 0,
+        "blast": 1
+      }
+    }
+  ]
+}

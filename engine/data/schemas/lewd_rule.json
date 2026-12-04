@@ -1,0 +1,142 @@
+{
+  "kind": "lewd_rule",
+  "description": "規則表（features/cyberware/bridge.ts、features/lewd/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "成人規則",
+    "edit": "form",
+    "order": 33
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "default_bridge": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "開新局主角沒有橋時",
+        "help": "開新局主角沒有橋時，四項的預設值（M2-lewd 工單）",
+        "readonly": true
+      }
+    },
+    "tolerance_per_layer": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "耐受每這麼多點",
+        "help": "耐受每這麼多點，承受層數 +1（CORE_RULES 4.2 節：每 40 點）",
+        "readonly": true
+      }
+    },
+    "craving_threshold": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "慾求高於這一條",
+        "help": "慾求高於這一條，開戰就帶著感載（LEWD_SYSTEM 第 1 節：60）",
+        "readonly": true
+      }
+    },
+    "craving_divisor": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "開戰的感載 =",
+        "help": "開戰的感載 =（慾求 − 門檻）÷ 這個數，最多到感載上限的一半（ADR G14：4）",
+        "readonly": true
+      }
+    },
+    "band_size": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "一段有幾點",
+        "help": "一段有幾點（ElondiaRPG：每 20 一段）",
+        "readonly": true
+      }
+    },
+    "gear_cap": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "gear_cap",
+        "help": "最後一段的上限是 100 ＋ 這個數字（預設 100，剛好蓋住有效值的 0～200）。來源合計不再夾在 ± 這個數字（P14：有效值由衍生數值的 0～200 夾）",
+        "readonly": true
+      }
+    },
+    "over_scale": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "over_scale",
+        "help": "超過 100 的邊際遞減係數（ElondiaRPG 的 over_scale）",
+        "readonly": true
+      }
+    },
+    "axis_max": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "傾向的軸最高幾級",
+        "readonly": true
+      }
+    },
+    "axis_threshold": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "axis_threshold",
+        "readonly": true
+      }
+    },
+    "fame_step": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "豔名每這麼多點",
+        "help": "豔名每這麼多點，帶 infiltrate 標籤的檢定 −penalty（ADR G10：25）",
+        "readonly": true
+      }
+    },
+    "fame_penalty": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "fame_penalty",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "default_bridge": 30,
+      "tolerance_per_layer": 40,
+      "craving_threshold": 60,
+      "craving_divisor": 4,
+      "band_size": 20,
+      "gear_cap": 100,
+      "over_scale": 80,
+      "axis_max": 5,
+      "axis_threshold": 10,
+      "fame_step": 25,
+      "fame_penalty": 1
+    }
+  ]
+}

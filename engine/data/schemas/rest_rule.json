@@ -1,0 +1,169 @@
+{
+  "kind": "rest_rule",
+  "description": "規則表（features/home/model.ts、features/rest/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "休息規則",
+    "edit": "form",
+    "order": 52
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "breath_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "喘口氣花幾分鐘",
+        "help": "喘口氣花幾分鐘（DOWNTIME 2.1：1 小時）",
+        "readonly": true
+      }
+    },
+    "breath_hp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "breath_hp",
+        "help": "喘口氣回的生命值是 breath_hp ＋ mod(體格)，最少 breath_hp_min",
+        "readonly": true
+      }
+    },
+    "breath_hp_min": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "breath_hp_min",
+        "readonly": true
+      }
+    },
+    "breath_heals": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "兩次睡一覺之間",
+        "help": "兩次睡一覺之間，前幾次喘口氣回生命值",
+        "readonly": true
+      }
+    },
+    "sleep_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "睡一覺花幾分鐘",
+        "readonly": true
+      }
+    },
+    "sleep_gap_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "sleep_gap_hours",
+        "help": "距上次睡一覺至少幾小時（存檔規則可改；先放在規則裡）",
+        "readonly": true
+      }
+    },
+    "wild_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "露宿的回復率",
+        "readonly": true
+      }
+    },
+    "home_rates": {
+      "type": "object",
+      "properties": {
+        "0": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "0",
+            "readonly": true
+          }
+        },
+        "1": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "1",
+            "readonly": true
+          }
+        },
+        "2": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "2",
+            "readonly": true
+          }
+        },
+        "3": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "3",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "home_rates"
+      }
+    },
+    "hurt_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "hurt_ratio",
+        "help": "生命值低於這個比例而且沒有處理過：睡一覺最多回到這個比例（DOWNTIME 2.2 的「一半」）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "breath_minutes": 60,
+      "breath_hp": 2,
+      "breath_hp_min": 1,
+      "breath_heals": 2,
+      "sleep_minutes": 480,
+      "sleep_gap_hours": 16,
+      "wild_rate": 0.1,
+      "home_rates": {
+        "0": 0.25,
+        "1": 0.55,
+        "2": 0.6,
+        "3": 0.6
+      },
+      "hurt_ratio": 0.5
+    }
+  ]
+}

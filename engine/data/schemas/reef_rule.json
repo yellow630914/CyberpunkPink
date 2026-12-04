@@ -1,0 +1,479 @@
+{
+  "kind": "reef_rule",
+  "description": "規則表（features/wreck/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "暗礁規則",
+    "edit": "form",
+    "order": 51
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "reach": {
+      "type": "object",
+      "properties": {
+        "wall": {
+          "type": "object",
+          "properties": {
+            "legs": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "幾段",
+                "readonly": true
+              }
+            },
+            "dc": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 40,
+              "x-cpp": {
+                "label": "每一段的 DC",
+                "readonly": true
+              }
+            },
+            "grade": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "船的等級",
+                "readonly": true
+              }
+            },
+            "trace": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "追蹤度的起點",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "wall"
+          }
+        }
+      },
+      "required": [
+        "wall"
+      ],
+      "x-cpp": {
+        "label": "reach"
+      }
+    },
+    "chart_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "chart_days",
+        "readonly": true
+      }
+    },
+    "assist": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "另一個人協助的加值",
+        "readonly": true
+      }
+    },
+    "back_dc": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "回程的 DC 加減",
+        "readonly": true
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "text": {
+            "type": "string",
+            "x-cpp": {
+              "label": "text"
+            }
+          },
+          "check": {
+            "type": "object",
+            "properties": {
+              "skill": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "skill"
+                }
+              },
+              "dc": {
+                "type": [
+                  "string",
+                  "number"
+                ],
+                "x-cpp": {
+                  "label": "每一段的 DC"
+                }
+              },
+              "who": {
+                "type": "string",
+                "pattern": "\\S",
+                "enum": [
+                  "party",
+                  "each"
+                ],
+                "x-cpp": {
+                  "label": "who"
+                }
+              },
+              "attr": {
+                "type": "string",
+                "x-cpp": {
+                  "label": "attr"
+                }
+              }
+            },
+            "required": [
+              "skill",
+              "dc"
+            ],
+            "x-cpp": {
+              "label": "全隊的檢定",
+              "help": "全隊的檢定：who 是 party（沒寫；任何一個人沒過就算沒過）或 each（每個人各自，失敗的人各自吃 fail 的效果）。dc 是 'grade'（照船的等級）或數字",
+              "requiredWhen": {
+                "fail": "present"
+              }
+            }
+          },
+          "fail": {
+            "type": "object",
+            "properties": {
+              "effects": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "effects",
+                  "widget": "json"
+                }
+              },
+              "choose": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "二選一",
+                  "help": "二選一（或三選一）：只有一個時不用選、直接做",
+                  "widget": "json"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "fail"
+            }
+          },
+          "fight": {
+            "type": "object",
+            "properties": {
+              "foes": {
+                "type": "array",
+                "x-cpp": {
+                  "label": "foes",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "foes"
+            ],
+            "x-cpp": {
+              "label": "打一場",
+              "help": "打一場：foes 是單位的清單（UnitRef），沒寫 mode 是內海；grade 沒寫是船的等級"
+            }
+          },
+          "pay": {
+            "type": "object",
+            "properties": {
+              "per_grade": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "per_grade",
+                  "readonly": true
+                }
+              },
+              "free_sink": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "free_sink",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "per_grade"
+            ],
+            "x-cpp": {
+              "label": "付錢",
+              "help": "付錢：每一級多少現金；free_sink 是隊上有人沉溺到這個數就免費"
+            }
+          },
+          "choose": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S",
+              "enum": [
+                "give_item",
+                "fight",
+                "pay"
+              ]
+            },
+            "x-cpp": {
+              "label": "二選一",
+              "help": "二選一（或三選一）：只有一個時不用選、直接做"
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "x-cpp": {
+                "widget": "json"
+              }
+            },
+            "x-cpp": {
+              "label": "effects",
+              "widget": "json"
+            }
+          },
+          "void_chart": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "水道搬家"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "x-cpp": {
+        "label": "events",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "reach": {
+        "wall": {
+          "legs": 3,
+          "dc": 16,
+          "grade": [
+            4,
+            5
+          ],
+          "trace": 40
+        }
+      },
+      "chart_days": 3,
+      "assist": 2,
+      "back_dc": -2,
+      "events": [
+        {
+          "id": "sweep",
+          "name": "貞網局的掃蕩",
+          "text": "貞網局的人在水道口掃蕩。",
+          "check": {
+            "skill": "stealth",
+            "dc": "grade",
+            "who": "party"
+          },
+          "fail": {
+            "effects": [
+              {
+                "kind": "hostility",
+                "key": "netvigil",
+                "amount": 3
+              }
+            ],
+            "choose": [
+              "give_item",
+              "fight"
+            ]
+          },
+          "fight": {
+            "foes": [
+              {
+                "from": "enemy_pick",
+                "faction": "netvigil",
+                "rank": "minion",
+                "color": "black"
+              },
+              {
+                "from": "enemy_pick",
+                "faction": "netvigil",
+                "rank": "minion",
+                "color": "black"
+              },
+              {
+                "from": "enemy_pick",
+                "faction": "netvigil",
+                "rank": "elite"
+              }
+            ]
+          }
+        },
+        {
+          "id": "toll",
+          "name": "牆語者的收費站",
+          "text": "牆語者在水道上設了收費站。",
+          "pay": {
+            "per_grade": 100,
+            "free_sink": 60
+          },
+          "choose": [
+            "pay",
+            "give_item",
+            "fight"
+          ],
+          "fight": {
+            "foes": [
+              {
+                "from": "enemy",
+                "id": "en_whisper_salvager"
+              },
+              {
+                "from": "enemy",
+                "id": "en_whisper_salvager"
+              },
+              {
+                "from": "enemy",
+                "id": "en_whisper_navigator"
+              }
+            ]
+          }
+        },
+        {
+          "id": "scavenger",
+          "name": "別的拾荒客",
+          "text": "水道裡碰上了別的拾荒客。",
+          "check": {
+            "skill": "negotiate",
+            "dc": 13,
+            "who": "party"
+          },
+          "fail": {
+            "choose": [
+              "fight"
+            ]
+          },
+          "fight": {
+            "foes": [
+              {
+                "from": "enemy",
+                "id": "en_whisper_salvager"
+              },
+              {
+                "from": "enemy",
+                "id": "en_whisper_salvager"
+              }
+            ]
+          }
+        },
+        {
+          "id": "drift",
+          "name": "水道搬家",
+          "text": "節點搬了家，你們迷了路。",
+          "effects": [
+            {
+              "kind": "time",
+              "hours": 1
+            }
+          ],
+          "void_chart": true
+        },
+        {
+          "id": "drifter",
+          "name": "漂流的遺魂",
+          "text": "水道裡漂來了遺魂。",
+          "choose": [
+            "fight"
+          ],
+          "fight": {
+            "foes": [
+              {
+                "from": "enemy",
+                "id": "en_ghost_wreck"
+              },
+              {
+                "from": "enemy",
+                "id": "en_ghost_wreck"
+              }
+            ]
+          }
+        },
+        {
+          "id": "shard",
+          "name": "漩渦的碎片擦過",
+          "text": "快感漩渦的碎片從水道旁擦了過去。",
+          "check": {
+            "skill": "composure",
+            "attr": "resolve",
+            "dc": 13,
+            "who": "each"
+          },
+          "fail": {
+            "effects": [
+              {
+                "kind": "load",
+                "amount": 10
+              },
+              {
+                "kind": "sink",
+                "amount": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

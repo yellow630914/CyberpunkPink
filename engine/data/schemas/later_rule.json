@@ -1,0 +1,75 @@
+{
+  "kind": "later_rule",
+  "description": "規則表（features/later/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "延後規則",
+    "edit": "form",
+    "order": 32
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "passerby": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "路人的名字表"
+      }
+    },
+    "feed_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "x-cpp": {
+        "label": "存檔裡最多留幾則貼文",
+        "readonly": true
+      }
+    },
+    "knows_affinity": {
+      "type": "integer",
+      "minimum": -100,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "knows_affinity",
+        "help": "knows 的親密度門檻（W39）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "passerby": [
+        "阿誠",
+        "小琪",
+        "老何",
+        "Mia",
+        "阿豪",
+        "小凜",
+        "夜班的店員",
+        "路過的人"
+      ],
+      "feed_max": 60,
+      "knows_affinity": 20
+    }
+  ]
+}

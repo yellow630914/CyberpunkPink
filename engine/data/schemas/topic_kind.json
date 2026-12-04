@@ -1,0 +1,133 @@
+{
+  "kind": "topic_kind",
+  "description": "規則表（features/fixer/opinion.ts、features/opinion/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "議題類型",
+    "edit": "form",
+    "order": 63
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "side": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "attack",
+        "defend"
+      ],
+      "x-cpp": {
+        "label": "side",
+        "requiredWhen": {
+          "layout": "present"
+        }
+      }
+    },
+    "layout": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "street",
+        "main_two",
+        "whitewash"
+      ],
+      "x-cpp": {
+        "label": "layout",
+        "help": "有 layout 的是一種議題類型；有 scores 的是預設的分數表（兩者擇一）",
+        "requiredWhen": {
+          "scores": "absent"
+        },
+        "onlyWhen": {
+          "scores": "absent"
+        }
+      }
+    },
+    "wind": {
+      "type": "integer",
+      "minimum": -5,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "開場的風向",
+        "readonly": true
+      }
+    },
+    "needs_target": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "needs_target",
+        "help": "這一類的議題要指定一格（嫁禍）"
+      }
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "分數列的 id",
+        "help": "分數列的 id（topic_kind 內容的 preset_*，或規則表的預設列）；沒寫照類型的預設（規則表 kind_scores）",
+        "widget": "json",
+        "readonly": true,
+        "requiredWhen": {
+          "layout": "absent"
+        },
+        "onlyWhen": {
+          "layout": "absent"
+        }
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "ignite",
+      "layout": "street",
+      "side": "attack"
+    },
+    {
+      "id": "frame",
+      "name": "嫁禍",
+      "side": "attack",
+      "layout": "street",
+      "wind": 0,
+      "needs_target": true
+    },
+    {
+      "id": "preset_mass",
+      "name": "大眾議題（企業醜聞）",
+      "scores": {
+        "kaleido": 3,
+        "sakura": 2,
+        "nightingale": 1,
+        "tape": 1,
+        "doujin": 1,
+        "fanclub": 1,
+        "whisper": 1,
+        "wall": 1,
+        "relay": 0
+      }
+    }
+  ]
+}

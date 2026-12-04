@@ -1,0 +1,218 @@
+{
+  "kind": "vehicle_rule",
+  "description": "載具的數字（features/vehicles/model.ts 的 validate；DATA 7.6）：賣回價、各區的倍率、不能開進的區、叫車的技能、修車的設施、改裝槽與折扣。規則表，id 是 default；數字欄唯讀（UI 15.2.3），清單、引用與條件可以編。資料目前沒有這一張（engine/data 沒有 vehicle_rules.json），預設值在 DEFAULT_VEHICLE_RULE。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "載具規則",
+    "edit": "form",
+    "order": 69
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "id 是 default：後載入的取代前面的。",
+        "order": 0
+      }
+    },
+    "sell_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "賣回比例",
+        "help": "賣回價是買價的幾成，0～1。",
+        "readonly": true
+      }
+    },
+    "sell_round": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "賣價進位",
+        "help": "賣回價進位到這個數字的倍數。",
+        "readonly": true
+      }
+    },
+    "district_mult": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "x-cpp": {
+          "label": "倍率"
+        }
+      },
+      "x-cpp": {
+        "label": "各區的倍率",
+        "help": "{ 區的 id: 正數 }：那一區的行駛費用倍率。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "no_drive": {
+      "type": "object",
+      "properties": {
+        "motorcycle": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "機車不能進的區",
+            "ref": "district"
+          }
+        },
+        "car": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "汽車不能進的區",
+            "ref": "district"
+          }
+        },
+        "hover": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "浮空車不能進的區",
+            "ref": "district"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "不能開進的區",
+        "help": "{ 類: [區的 id] }；類是 motorcycle、car、hover。"
+      }
+    },
+    "call_ability": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "叫車的技能",
+        "help": "技能的 id。",
+        "ref": "ability"
+      }
+    },
+    "repair_at": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "修車的設施",
+        "help": "設施種類的 id 陣列。",
+        "ref": "facility_type"
+      }
+    },
+    "repair_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "修理費比例",
+        "help": "修理費是買價的幾成，0～1。",
+        "readonly": true
+      }
+    },
+    "mod_slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "改裝槽",
+        "help": "一台車最多裝幾件改裝，1～6。",
+        "readonly": true
+      }
+    },
+    "mod_discounts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": {
+            "$ref": "cpp:requires",
+            "x-cpp": {
+              "label": "條件",
+              "dialect": "condition"
+            }
+          },
+          "mult": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 1,
+            "x-cpp": {
+              "label": "折扣",
+              "help": "0.1～1 的數字。",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "when",
+          "mult"
+        ]
+      },
+      "x-cpp": {
+        "label": "改裝折扣",
+        "help": "每一筆 { when, mult }：條件成立時改裝價乘 mult。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "sell_mult": 0.325,
+      "sell_round": 10,
+      "district_mult": {
+        "hive": 1.2
+      },
+      "no_drive": {
+        "motorcycle": [
+          "sakura"
+        ],
+        "car": [
+          "hive"
+        ],
+        "hover": [
+          "hive"
+        ]
+      },
+      "call_ability": "sk_pilot_formation",
+      "repair_at": [
+        "gas_garage"
+      ],
+      "repair_mult": 0.15,
+      "mod_slots": 3,
+      "mod_discounts": [
+        {
+          "when": {
+            "kind": "fame",
+            "min": 20
+          },
+          "mult": 0.9
+        }
+      ]
+    }
+  ]
+}

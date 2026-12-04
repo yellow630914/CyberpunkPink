@@ -1,0 +1,297 @@
+{
+  "kind": "ability_rule",
+  "description": "規則表（features/abilities/loadout.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "技能規則",
+    "edit": "form",
+    "order": 1
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "loadout_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "換技能配置的基礎時間",
+        "readonly": true
+      }
+    },
+    "loadout_facility_types": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "調校診所的設施種類",
+        "help": "調校診所的設施種類（at_facility 的 types；空的是任何設施都算）"
+      }
+    },
+    "xp_home_share": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "xp_home_share",
+        "help": "留在家的夥伴拿一份歷練點的幾成（CORE_RULES 7.1 節：三成）",
+        "readonly": true
+      }
+    },
+    "skill_xp_per_level": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "skill_xp_per_level",
+        "help": "基本功升到 N 級花 N × 這個數歷練點（CORE_RULES 7.2 節：10）",
+        "readonly": true
+      }
+    },
+    "skill_free_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "skill_free_max",
+        "help": "基本功直接花點數最多升到幾級（CORE_RULES 7.2 節：4；5 級與 6 級要有人教）",
+        "readonly": true
+      }
+    },
+    "respec_price_per_xp": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "洗點",
+        "help": "洗點：每退回一點歷練點付多少錢（CORE_RULES 7.2 節：C$10）",
+        "readonly": true
+      }
+    },
+    "respec_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "洗點花的時間",
+        "help": "洗點花的時間（分鐘；CORE_RULES 7.2 節：休養一天）",
+        "readonly": true
+      }
+    },
+    "teach": {
+      "type": "object",
+      "properties": {
+        "affinity": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "向人請教",
+            "help": "向人請教：親密度到這個數就不收錢（40）",
+            "readonly": true
+          }
+        },
+        "tuition": {
+          "type": "object",
+          "properties": {
+            "5": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "5",
+                "readonly": true
+              }
+            },
+            "6": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "6",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "向人請教的學費",
+            "help": "向人請教的學費：升到那一級付多少（5 級 1,500、6 級 5,000；鍵是級數）"
+          }
+        },
+        "slots_per_level": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "每升一級要上幾個時段",
+            "readonly": true
+          }
+        },
+        "slot_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "一個時段幾分鐘",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "teach",
+        "help": "基本功 5、6 級的請教與上課（CORE_RULES 7.2、7.5 節；M4-training）"
+      }
+    },
+    "tutor": {
+      "type": "object",
+      "properties": {
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "skills"
+          }
+        },
+        "max_level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "x-cpp": {
+            "label": "max_level",
+            "readonly": true
+          }
+        },
+        "steps": {
+          "type": "object",
+          "properties": {
+            "1": {
+              "type": "object",
+              "properties": {
+                "price": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-cpp": {
+                    "label": "price",
+                    "readonly": true
+                  }
+                },
+                "slots": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-cpp": {
+                    "label": "slots",
+                    "readonly": true
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "1"
+              }
+            },
+            "2": {
+              "type": "object",
+              "properties": {
+                "price": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "x-cpp": {
+                    "label": "price",
+                    "readonly": true
+                  }
+                },
+                "slots": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-cpp": {
+                    "label": "slots",
+                    "readonly": true
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "2"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "升到那一級",
+            "help": "升到那一級：{ 學費, 要上幾個時段 }（鍵是級數）"
+          }
+        },
+        "slot_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "一個時段幾分鐘",
+            "readonly": true
+          }
+        },
+        "district_price": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "district_price"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "tutor",
+        "help": "向 NPC 學工藝基本功的 0～2 級（CRAFTING 11.2 節；M4-craft-teach）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "loadout_minutes": 30,
+      "loadout_facility_types": [
+        "tuning_clinic"
+      ],
+      "xp_home_share": 0.3,
+      "skill_xp_per_level": 10,
+      "skill_free_max": 4,
+      "respec_price_per_xp": 10,
+      "respec_minutes": 1440,
+      "teach": {
+        "affinity": 40,
+        "tuition": {
+          "5": 1500,
+          "6": 5000
+        },
+        "slots_per_level": 2,
+        "slot_minutes": 240
+      },
+      "tutor": {
+        "skills": [
+          "mechanics",
+          "cyberware",
+          "medicine"
+        ],
+        "max_level": 2,
+        "steps": {
+          "1": {
+            "price": 300,
+            "slots": 2
+          },
+          "2": {
+            "price": 800,
+            "slots": 4
+          }
+        },
+        "slot_minutes": 240,
+        "district_price": true
+      }
+    }
+  ]
+}

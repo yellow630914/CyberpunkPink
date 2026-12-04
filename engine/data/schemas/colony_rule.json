@@ -1,0 +1,99 @@
+{
+  "kind": "colony_rule",
+  "description": "規則表（features/colony/model.ts、features/evergleam/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "殖民地規則",
+    "edit": "form",
+    "order": 12
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "enter_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "走進群落",
+        "help": "走進群落：隊上每個人的沉溺要到這個數字（W80）",
+        "readonly": true
+      }
+    },
+    "door_sink": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "園門",
+        "help": "園門：沒有標籤的人，沉溺到這個數字也開（W81；EVENTS 4.8 的 65）",
+        "readonly": true
+      }
+    },
+    "open_zones": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "enum": [
+          "welcome",
+          "bath",
+          "specimen",
+          "parade"
+        ]
+      },
+      "x-cpp": {
+        "label": "M6 開的園區",
+        "help": "M6 開的園區（其餘的門一律推不開）"
+      }
+    },
+    "wall_ais": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "渡口",
+        "help": "渡口：每次走進去抽幾位流竄 AI（0～10）",
+        "readonly": true
+      }
+    },
+    "rest_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "rest_minutes",
+        "help": "渡口的長休格睡一覺花幾分鐘（0～1440）",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "enter_sink": 50,
+      "door_sink": 65,
+      "open_zones": [
+        "welcome",
+        "bath"
+      ],
+      "wall_ais": 3,
+      "rest_minutes": 480
+    }
+  ]
+}

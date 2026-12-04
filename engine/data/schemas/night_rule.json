@@ -1,0 +1,151 @@
+{
+  "kind": "night_rule",
+  "description": "規則表（features/nightclass/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "夜課規則",
+    "edit": "form",
+    "order": 45
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "common_gates": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "x-cpp": {
+            "readonly": true
+          }
+        },
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "共通每一階要的性經歷",
+        "help": "共通每一階要的性經歷：[次數, 對象的人數]，擇一達到就開（陣列的第 i 個是第 i + 1 階）"
+      }
+    },
+    "insight_per_tier": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "insight_per_tier",
+        "help": "沒寫 insight 的技能，學習花「階 × 這個數」點體悟",
+        "readonly": true
+      }
+    },
+    "axis_of": {
+      "type": "object",
+      "properties": {
+        "relation": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "relation",
+            "sense",
+            "body",
+            "costume"
+          ],
+          "x-cpp": {
+            "label": "relation"
+          }
+        },
+        "sense": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "sense",
+            "relation",
+            "body",
+            "costume"
+          ],
+          "x-cpp": {
+            "label": "sense"
+          }
+        },
+        "body": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "body",
+            "relation",
+            "sense",
+            "costume"
+          ],
+          "x-cpp": {
+            "label": "body"
+          }
+        },
+        "costume": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "costume",
+            "relation",
+            "sense",
+            "body"
+          ],
+          "x-cpp": {
+            "label": "costume"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "axis_of"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "common_gates": [
+        [
+          0,
+          0
+        ],
+        [
+          8,
+          5
+        ],
+        [
+          20,
+          8
+        ],
+        [
+          40,
+          12
+        ],
+        [
+          80,
+          20
+        ]
+      ],
+      "insight_per_tier": 10,
+      "axis_of": {
+        "relation": "relation",
+        "sense": "sense",
+        "body": "body",
+        "costume": "costume"
+      }
+    }
+  ]
+}

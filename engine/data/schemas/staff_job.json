@@ -1,0 +1,220 @@
+{
+  "kind": "staff_job",
+  "description": "規則表（features/contract/model.ts、features/home/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "員工工作",
+    "edit": "form",
+    "order": 60
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "wage": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每週的工錢",
+        "help": "每週的工錢（家用機娘的韌體訂閱也算在這裡：售價 6,000 的 3%）",
+        "readonly": true
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "comfort",
+            "watch",
+            "fed",
+            "guard",
+            "shop",
+            "chores"
+          ],
+          "x-cpp": {
+            "label": "key"
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-cpp": {
+            "label": "value",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "x-cpp": {
+        "label": "效果的鍵與數值",
+        "help": "效果的鍵與數值：conceal（隱蔽加幾點）、stash（暗格）、power（獨立電源）、door_dc（闖空門難度加幾）、camera（監視器）；其他功能照鍵讀"
+      }
+    },
+    "spy_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "雇的時候是耳目的機率",
+        "help": "雇的時候是耳目的機率（0～1）",
+        "readonly": true
+      }
+    },
+    "contract": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "契約人可以做",
+        "help": "契約人可以做（不用工錢、不佔上限）"
+      }
+    },
+    "how": {
+      "type": "string",
+      "x-cpp": {
+        "label": "給畫面看的"
+      }
+    },
+    "note": {
+      "type": "string",
+      "x-cpp": {
+        "label": "note"
+      }
+    },
+    "alt": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "key"
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "x-cpp": {
+        "label": "另一種模式的效果",
+        "help": "另一種模式的效果（家用機娘設成「看家」）"
+      }
+    },
+    "needs": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "bed",
+        "workbench",
+        "surgery",
+        "netpod",
+        "stream",
+        "storage",
+        "safe",
+        "restraint",
+        "mechrack",
+        "kitchen",
+        "seat",
+        "decor",
+        "charger",
+        "tank"
+      ],
+      "x-cpp": {
+        "label": "要什麼家具功能",
+        "help": "要什麼家具功能（廚房組 kitchen、充電座 charger）"
+      }
+    },
+    "wage_range": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "工錢可以談的範圍",
+        "help": "工錢可以談的範圍（看門的 100～300）；沒寫是固定的",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "wage",
+    "effect"
+  ],
+  "examples": [
+    {
+      "id": "maid",
+      "name": "派遣女僕",
+      "wage": 250,
+      "effect": {
+        "key": "comfort",
+        "value": 2
+      }
+    },
+    {
+      "id": "robot",
+      "name": "家用機娘",
+      "wage": 180,
+      "effect": {
+        "key": "comfort",
+        "value": 2
+      },
+      "alt": {
+        "key": "watch"
+      },
+      "needs": "charger",
+      "how": "向織女買（6,000），另付韌體訂閱（每週 3%）",
+      "note": "會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報"
+    },
+    {
+      "id": "maid",
+      "name": "派遣女僕",
+      "wage": 250,
+      "effect": {
+        "key": "comfort",
+        "value": 2
+      },
+      "spy_chance": 0.1,
+      "contract": true,
+      "how": "女僕公會（白手套）",
+      "note": "公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道"
+    },
+    {
+      "id": "guard",
+      "name": "看門的",
+      "wage": 200,
+      "wage_range": [
+        100,
+        300
+      ],
+      "effect": {
+        "key": "guard",
+        "value": 15
+      },
+      "contract": true,
+      "how": "保護費：孤星連（蜂巢東側）、特攻姬（櫻町）、胭脂堂（舊港）",
+      "note": "這是對那個勢力的生意；斷了，上門的機率回升"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "kind": "arena_rule",
+  "description": "規則表（features/arena/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "競技場規則",
+    "edit": "form",
+    "order": 4
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "weapon": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "武器的類型",
+            "help": "武器的類型（weapon_class 的 id）"
+          }
+        },
+        "dice": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "傷害骰的顆數",
+            "readonly": true
+          }
+        },
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "neural"
+          ],
+          "x-cpp": {
+            "label": "type"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "weapon"
+      }
+    },
+    "odds": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "base",
+            "help": "雙方感載上限一樣高時的賠率（1 ＝ 一賠一）",
+            "readonly": true
+          }
+        },
+        "per_cap_diff": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "per_cap_diff",
+            "help": "對手的感載上限每比你高 1 點，賠率加多少（比你低就減）",
+            "readonly": true
+          }
+        },
+        "min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "min",
+            "readonly": true
+          }
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "max",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "odds"
+      }
+    },
+    "fee": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "報名費",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "weapon": {
+        "class": "neural_melee",
+        "dice": 3,
+        "type": "neural"
+      },
+      "odds": {
+        "base": 1,
+        "per_cap_diff": 0.02,
+        "min": 0.5,
+        "max": 3
+      },
+      "fee": 0
+    }
+  ]
+}

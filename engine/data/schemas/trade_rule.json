@@ -1,0 +1,727 @@
+{
+  "kind": "trade_rule",
+  "description": "規則表（features/trade/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "交易規則",
+    "edit": "form",
+    "order": 64
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "buy_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "收購比例",
+        "help": "收購比例（TRADE 3.2：40%，存檔規則可調）",
+        "readonly": true
+      }
+    },
+    "sell_area_slope": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "收購的區倍率打幾折",
+        "help": "收購的區倍率打幾折：1 + (區倍率 − 1) × 這個數（0.25）",
+        "readonly": true
+      }
+    },
+    "discount_cap": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "折扣合計上限",
+        "readonly": true
+      }
+    },
+    "favor_bands": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "後台勢力的好感",
+        "help": "後台勢力的好感：每一段的下限與折扣（TRADE 9：0～19 無、20 起 3%、40 起 6%、60 起 10%、80 起 15%）",
+        "readonly": true
+      }
+    },
+    "favor_discounts": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "favor_discounts",
+        "readonly": true
+      }
+    },
+    "keeper_per_point": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "店主親密度",
+        "help": "店主親密度：每點折扣多少、最多折多少（0.2%、10%）",
+        "readonly": true
+      }
+    },
+    "keeper_cap": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "keeper_cap",
+        "readonly": true
+      }
+    },
+    "hostility_markups": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "x-cpp": {
+            "readonly": true
+          }
+        },
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "hostility_markups",
+        "help": "後台勢力對你的敵對值加價：[這個值以上, 倍率]，由小到大，取最後一個達到的（FACTIONS 6.1 節：20～39 ×1.1、40～59 ×1.2）；沒有達到的是 ×1"
+      }
+    },
+    "hostility_refuse_at": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "這個值以上不做生意",
+        "help": "這個值以上不做生意（60：追捕）",
+        "readonly": true
+      }
+    },
+    "dirty_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "用帳戶買違禁品",
+        "help": "用帳戶買違禁品，後台勢力的敵對值當場加多少（TRADE 7 只寫「當場加」，數字沒寫：暫定每一種 3 點）",
+        "readonly": true
+      }
+    },
+    "list_size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "每天上架幾種",
+        "help": "每天上架幾種（含 fixed 以外的抽選）：[最少, 最多]",
+        "readonly": true
+      }
+    },
+    "stock_by_tag": {
+      "type": "object",
+      "properties": {
+        "food": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "food",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每種東西上架幾個",
+        "help": "每種東西上架幾個（TRADE 2 最後一條）：先看標籤、再看類別、最後是 default"
+      }
+    },
+    "stock_by_category": {
+      "type": "object",
+      "properties": {
+        "weapon": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "weapon",
+            "readonly": true
+          }
+        },
+        "armor": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "armor",
+            "readonly": true
+          }
+        },
+        "clothing": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "clothing",
+            "readonly": true
+          }
+        },
+        "accessory": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "accessory",
+            "readonly": true
+          }
+        },
+        "blueprint": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "blueprint",
+            "readonly": true
+          }
+        },
+        "misc": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "misc",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "stock_by_category"
+      }
+    },
+    "stock_default": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "stock_default",
+        "readonly": true
+      }
+    },
+    "categories": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "貿易類別",
+        "help": "貿易類別（TRADE 4.1）：id → 名字",
+        "widget": "json"
+      }
+    },
+    "category_by_tag": {
+      "type": "object",
+      "properties": {
+        "food": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "food"
+          }
+        },
+        "medical": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "medical"
+          }
+        },
+        "luxury": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "luxury"
+          }
+        },
+        "electronics": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "electronics"
+          }
+        },
+        "fuel": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "fuel"
+          }
+        },
+        "furniture": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "furniture"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "category_by_tag",
+        "help": "物品沒寫 trade_category 時照什麼推：先看標籤、再看類別；都沒對上就是 category_default"
+      }
+    },
+    "category_by_category": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "category_by_category",
+        "widget": "json"
+      }
+    },
+    "category_default": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "category_default"
+      }
+    },
+    "market_scale": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "行情",
+        "help": "行情（區的 market）的整體幅度（1 + (行情 − 1) × market_scale）與夾值（TRADE 3.2：0.5～2.5）",
+        "readonly": true
+      }
+    },
+    "market_min": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2.5,
+      "x-cpp": {
+        "label": "market_min",
+        "readonly": true
+      }
+    },
+    "market_max": {
+      "type": "number",
+      "minimum": 0.5,
+      "x-cpp": {
+        "label": "market_max",
+        "readonly": true
+      }
+    },
+    "cargo_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "貨物的收購比例",
+        "help": "貨物的收購比例（TRADE 4.3：90%）",
+        "readonly": true
+      }
+    },
+    "decay_step": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "收購遞減",
+        "help": "收購遞減（TRADE 3.2）：每多收一件 −3%、最多 −50%、每天回復 5 件",
+        "readonly": true
+      }
+    },
+    "decay_max": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "decay_max",
+        "readonly": true
+      }
+    },
+    "decay_recover": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "decay_recover",
+        "readonly": true
+      }
+    },
+    "bargain_dc": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "殺價",
+        "help": "殺價（TRADE 第 5 節）：DC = bargain_dc − ⌊店主親密度 ÷ bargain_affinity_step⌋ ＋ 店的脾氣",
+        "readonly": true
+      }
+    },
+    "bargain_affinity_step": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "bargain_affinity_step",
+        "readonly": true
+      }
+    },
+    "bargain_fame_min": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "bargain_fame_min",
+        "help": "撒嬌要這一區的豔名到這個值；傾向相合時 +bargain_tendency_bonus",
+        "readonly": true
+      }
+    },
+    "bargain_tendency_bonus": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "bargain_tendency_bonus",
+        "readonly": true
+      }
+    },
+    "bargain_pressure_hostility": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "施壓大失敗",
+        "help": "施壓大失敗：店主後台勢力的敵對值加多少",
+        "readonly": true
+      }
+    },
+    "bargain_results": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "object",
+          "properties": {
+            "mult": {
+              "type": "number",
+              "minimum": 0.01,
+              "x-cpp": {
+                "label": "這一步乘多少",
+                "help": "這一步乘多少（目錄價那一步是 1）",
+                "readonly": true
+              }
+            },
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "mult",
+            "affinity"
+          ],
+          "x-cpp": {
+            "label": "critical"
+          }
+        },
+        "success": {
+          "type": "object",
+          "properties": {
+            "mult": {
+              "type": "number",
+              "minimum": 0.01,
+              "x-cpp": {
+                "label": "這一步乘多少",
+                "help": "這一步乘多少（目錄價那一步是 1）",
+                "readonly": true
+              }
+            },
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "mult",
+            "affinity"
+          ],
+          "x-cpp": {
+            "label": "success"
+          }
+        },
+        "fail": {
+          "type": "object",
+          "properties": {
+            "mult": {
+              "type": "number",
+              "minimum": 0.01,
+              "x-cpp": {
+                "label": "這一步乘多少",
+                "help": "這一步乘多少（目錄價那一步是 1）",
+                "readonly": true
+              }
+            },
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "mult",
+            "affinity"
+          ],
+          "x-cpp": {
+            "label": "fail"
+          }
+        },
+        "fumble": {
+          "type": "object",
+          "properties": {
+            "mult": {
+              "type": "number",
+              "minimum": 0.01,
+              "x-cpp": {
+                "label": "這一步乘多少",
+                "help": "這一步乘多少（目錄價那一步是 1）",
+                "readonly": true
+              }
+            },
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "mult",
+            "affinity"
+          ],
+          "x-cpp": {
+            "label": "fumble"
+          }
+        }
+      },
+      "required": [
+        "critical",
+        "success",
+        "fail",
+        "fumble"
+      ],
+      "x-cpp": {
+        "label": "結果的表",
+        "help": "結果的表：價格倍率與店主親密度的變化"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "buy_ratio": 0.4,
+      "sell_area_slope": 0.25,
+      "discount_cap": 0.3,
+      "favor_bands": [
+        20,
+        40,
+        60,
+        80
+      ],
+      "favor_discounts": [
+        0.03,
+        0.06,
+        0.1,
+        0.15
+      ],
+      "keeper_per_point": 0.002,
+      "keeper_cap": 0.1,
+      "hostility_markups": [
+        [
+          20,
+          1.1
+        ],
+        [
+          40,
+          1.2
+        ]
+      ],
+      "hostility_refuse_at": 60,
+      "dirty_hostility": 3,
+      "list_size": [
+        6,
+        10
+      ],
+      "stock_by_tag": {
+        "food": [
+          20,
+          20
+        ]
+      },
+      "stock_by_category": {
+        "weapon": [
+          1,
+          1
+        ],
+        "armor": [
+          1,
+          1
+        ],
+        "clothing": [
+          1,
+          1
+        ],
+        "accessory": [
+          1,
+          1
+        ],
+        "blueprint": [
+          1,
+          1
+        ],
+        "misc": [
+          20,
+          20
+        ]
+      },
+      "stock_default": [
+        2,
+        5
+      ],
+      "categories": {
+        "food": "食物",
+        "daily": "日用",
+        "medicine": "藥",
+        "ammo": "彈藥",
+        "weapon": "武器",
+        "apparel": "護甲與服裝",
+        "mech": "機械義體與零件",
+        "bio": "生體件",
+        "electronics": "電子",
+        "fuel": "燃料",
+        "luxury": "奢侈品",
+        "material": "素材與帶子",
+        "furniture": "家具"
+      },
+      "category_by_tag": {
+        "food": "food",
+        "medical": "medicine",
+        "luxury": "luxury",
+        "electronics": "electronics",
+        "fuel": "fuel",
+        "furniture": "furniture"
+      },
+      "category_by_category": {
+        "weapon": "weapon",
+        "armor": "apparel",
+        "clothing": "apparel",
+        "accessory": "apparel",
+        "ammo": "ammo",
+        "consumable": "daily",
+        "tool": "daily",
+        "part": "mech",
+        "blueprint": "material",
+        "cargo": "daily",
+        "misc": "daily"
+      },
+      "category_default": "daily",
+      "market_scale": 1,
+      "market_min": 0.5,
+      "market_max": 2.5,
+      "cargo_ratio": 0.9,
+      "decay_step": 0.03,
+      "decay_max": 0.5,
+      "decay_recover": 5,
+      "bargain_dc": 13,
+      "bargain_affinity_step": 25,
+      "bargain_fame_min": 30,
+      "bargain_tendency_bonus": 2,
+      "bargain_pressure_hostility": 5,
+      "bargain_results": {
+        "critical": {
+          "mult": 0.8,
+          "affinity": 2
+        },
+        "success": {
+          "mult": 0.9,
+          "affinity": 0
+        },
+        "fail": {
+          "mult": 1,
+          "affinity": 0
+        },
+        "fumble": {
+          "mult": 1.1,
+          "affinity": -3
+        }
+      }
+    }
+  ]
+}

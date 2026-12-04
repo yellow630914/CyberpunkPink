@@ -1,0 +1,1218 @@
+{
+  "kind": "contract_rule",
+  "description": "規則表（features/contract/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "契約規則",
+    "edit": "form",
+    "order": 14
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "kind_weights": {
+      "type": "object",
+      "properties": {
+        "eden": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "eden"
+          }
+        },
+        "gang": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "gang"
+          }
+        },
+        "corp": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "corp"
+          }
+        },
+        "person": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "person"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "kind_weights",
+        "help": "每種持約人下哪一種指令的權重（P27）"
+      }
+    },
+    "person_weights": {
+      "type": "object",
+      "properties": {
+        "formal": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "formal"
+          }
+        },
+        "partner": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "partner"
+          }
+        },
+        "play": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "play"
+          }
+        },
+        "intense": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "intense"
+          }
+        },
+        "lover": {
+          "type": "object",
+          "properties": {
+            "errand": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "errand",
+                "readonly": true
+              }
+            },
+            "modify": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "modify",
+                "readonly": true
+              }
+            },
+            "serve": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "serve",
+                "readonly": true
+              }
+            },
+            "work": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "work",
+                "readonly": true
+              }
+            },
+            "report": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "report",
+                "readonly": true
+              }
+            },
+            "lend": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "lend",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "lover"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "個人持約人照主僕關係",
+        "help": "個人持約人照主僕關係（沒寫的關係用 kind_weights.person）"
+      }
+    },
+    "deadline_hours": {
+      "type": "object",
+      "properties": {
+        "errand": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "errand",
+            "readonly": true
+          }
+        },
+        "modify": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8759.999996,
+          "x-cpp": {
+            "label": "modify",
+            "readonly": true
+          }
+        },
+        "serve": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "serve",
+            "readonly": true
+          }
+        },
+        "work": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "segment",
+            "day_end"
+          ],
+          "x-cpp": {
+            "label": "work"
+          }
+        },
+        "report": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "segment",
+            "day_end"
+          ],
+          "x-cpp": {
+            "label": "report"
+          }
+        },
+        "lend": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8760,
+          "x-cpp": {
+            "label": "lend",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "deadline_hours"
+      }
+    },
+    "resist": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "base",
+            "readonly": true
+          }
+        },
+        "manage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "manage",
+            "readonly": true
+          }
+        },
+        "docility_div": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "docility_div",
+            "readonly": true
+          }
+        },
+        "sink": {
+          "type": "object",
+          "properties": {
+            "60": {
+              "type": "integer",
+              "minimum": -40,
+              "maximum": 40,
+              "x-cpp": {
+                "label": "60",
+                "readonly": true
+              }
+            },
+            "80": {
+              "type": "integer",
+              "minimum": -40,
+              "maximum": 40,
+              "x-cpp": {
+                "label": "80",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "sink"
+          }
+        },
+        "relation": {
+          "type": "number",
+          "minimum": -40,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "release",
+            "help": "release：解約時的主僕關係（觸發點 released 的 where）",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "抗拒的 DC",
+        "help": "抗拒的 DC：base ＋ manage ＋ ⌊馴化 ÷ docility_div⌋ ＋ 沉溺的懲罰（sink：門檻 → 加幾）＋ relation（夥伴與戀人）"
+      }
+    },
+    "satisfaction": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "start",
+            "readonly": true
+          }
+        },
+        "comply": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "comply",
+            "readonly": true
+          }
+        },
+        "asked": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "主角主動要求的",
+            "readonly": true
+          }
+        },
+        "resist": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "抗拒的 DC",
+            "help": "抗拒的 DC：base ＋ manage ＋ ⌊馴化 ÷ docility_div⌋ ＋ 沉溺的懲罰（sink：門檻 → 加幾）＋ relation（夥伴與戀人）",
+            "readonly": true
+          }
+        },
+        "overdue": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "overdue",
+            "readonly": true
+          }
+        },
+        "expire": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "expire",
+            "readonly": true
+          }
+        },
+        "rule": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "rule",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "satisfaction"
+      }
+    },
+    "docility_every": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "docility_every",
+        "readonly": true
+      }
+    },
+    "overdue": {
+      "type": "object",
+      "properties": {
+        "lock": {
+          "type": "object",
+          "properties": {
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "weight",
+                "readonly": true
+              }
+            },
+            "hours": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8760,
+              "x-cpp": {
+                "label": "hours",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "lock"
+          }
+        },
+        "load": {
+          "type": "object",
+          "properties": {
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "weight",
+                "readonly": true
+              }
+            },
+            "share": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "share",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "load"
+          }
+        },
+        "expose": {
+          "type": "object",
+          "properties": {
+            "weight": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "weight",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "expose"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "overdue"
+      }
+    },
+    "income_keep": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "income_keep",
+        "readonly": true
+      }
+    },
+    "debt_monthly": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "debt_monthly",
+        "readonly": true
+      }
+    },
+    "buyout": {
+      "type": "object",
+      "properties": {
+        "mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "mult",
+            "readonly": true
+          }
+        },
+        "talk_at": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "talk_at",
+            "readonly": true
+          }
+        },
+        "talk_dc": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "talk_dc",
+            "readonly": true
+          }
+        },
+        "talk_mult": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "talk_mult",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "buyout"
+      }
+    },
+    "crossed_out_mult": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "crossed_out_mult",
+        "readonly": true
+      }
+    },
+    "keep_records": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "keep_records",
+        "readonly": true
+      }
+    },
+    "holder": {
+      "type": "object",
+      "properties": {
+        "resist_below": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "resist_below",
+            "readonly": true
+          }
+        },
+        "refuse_affinity": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "refuse_affinity",
+            "readonly": true
+          }
+        },
+        "refuse_loyalty": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "refuse_loyalty",
+            "readonly": true
+          }
+        },
+        "relation_min": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "relation_min",
+            "readonly": true
+          }
+        },
+        "relation_revert": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "relation_revert",
+            "readonly": true
+          }
+        },
+        "ntr_affinity": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "ntr_affinity",
+            "readonly": true
+          }
+        },
+        "default_split": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "default_split",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "主角是持約人",
+        "help": "主角是持約人：他對主角的親密度低於 resist_below 才擲抗拒；抗命成功時主角的親密度 +refuse_affinity、他的忠誠 +refuse_loyalty（負數）；"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "kind_weights": {
+        "eden": {
+          "errand": 2,
+          "modify": 1,
+          "serve": 2,
+          "work": 5,
+          "report": 4,
+          "lend": 1
+        },
+        "gang": {
+          "errand": 6,
+          "modify": 1,
+          "serve": 1,
+          "work": 2,
+          "report": 1,
+          "lend": 2
+        },
+        "corp": {
+          "errand": 5,
+          "modify": 2,
+          "serve": 1,
+          "work": 2,
+          "report": 4,
+          "lend": 1
+        },
+        "person": {
+          "errand": 4,
+          "modify": 2,
+          "serve": 3,
+          "work": 3,
+          "report": 3,
+          "lend": 2
+        }
+      },
+      "person_weights": {
+        "formal": {
+          "errand": 4,
+          "modify": 2,
+          "serve": 3,
+          "work": 3,
+          "report": 3,
+          "lend": 2
+        },
+        "partner": {
+          "errand": 2,
+          "modify": 1,
+          "serve": 1,
+          "work": 2,
+          "report": 2,
+          "lend": 1
+        },
+        "play": {
+          "errand": 2,
+          "modify": 2,
+          "serve": 5,
+          "work": 1,
+          "report": 2,
+          "lend": 2
+        },
+        "intense": {
+          "errand": 2,
+          "modify": 3,
+          "serve": 5,
+          "work": 1,
+          "report": 2,
+          "lend": 2
+        },
+        "lover": {
+          "errand": 2,
+          "modify": 1,
+          "serve": 4,
+          "work": 2,
+          "report": 3,
+          "lend": 0
+        }
+      },
+      "deadline_hours": {
+        "errand": [
+          24,
+          72
+        ],
+        "modify": 48,
+        "serve": [
+          4,
+          12
+        ],
+        "work": "segment",
+        "report": "day_end",
+        "lend": 24
+      },
+      "resist": {
+        "base": 12,
+        "manage": 4,
+        "docility_div": 10,
+        "sink": {
+          "60": 2,
+          "80": 4
+        },
+        "relation": -4
+      },
+      "satisfaction": {
+        "start": 50,
+        "comply": 5,
+        "asked": 8,
+        "resist": -5,
+        "overdue": -10,
+        "expire": -5,
+        "rule": -5
+      },
+      "docility_every": 3,
+      "overdue": {
+        "lock": {
+          "weight": 1,
+          "hours": 24
+        },
+        "load": {
+          "weight": 1,
+          "share": 0.5
+        },
+        "expose": {
+          "weight": 1,
+          "hostility": 10
+        }
+      },
+      "income_keep": 0.1,
+      "debt_monthly": 0.02,
+      "buyout": {
+        "mult": 1.5,
+        "talk_at": 80,
+        "talk_dc": 16,
+        "talk_mult": 1.2
+      },
+      "crossed_out_mult": 0.5,
+      "keep_records": 10,
+      "holder": {
+        "resist_below": 20,
+        "refuse_affinity": -2,
+        "refuse_loyalty": -5,
+        "relation_min": 60,
+        "relation_revert": 40,
+        "ntr_affinity": 60,
+        "default_split": 0.1
+      }
+    }
+  ]
+}

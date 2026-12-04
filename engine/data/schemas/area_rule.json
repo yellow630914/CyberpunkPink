@@ -1,0 +1,168 @@
+{
+  "kind": "area_rule",
+  "description": "規則表（features/sites/areas.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "任務區域規則",
+    "edit": "form",
+    "order": 3
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "trap_dc": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 40,
+      "x-cpp": {
+        "label": "陷阱察覺的 DC",
+        "help": "陷阱察覺的 DC（trap.check.dc 沒寫時）",
+        "readonly": true
+      }
+    },
+    "dark_dc": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "dark_dc",
+        "help": "暗而沒有光時陷阱的 DC 再加幾",
+        "readonly": true
+      }
+    },
+    "trap_check": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ],
+          "x-cpp": {
+            "label": "attr"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "skill"
+          }
+        }
+      },
+      "required": [
+        "attr",
+        "skill"
+      ],
+      "x-cpp": {
+        "label": "察覺陷阱擲什麼",
+        "help": "察覺陷阱擲什麼（trap.check 沒寫時）"
+      }
+    },
+    "light_if": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "kind"
+          }
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "tag"
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "tag"
+      ],
+      "x-cpp": {
+        "label": "有光的條件",
+        "help": "有光的條件（對主角）；預設帶 light 標籤的物品"
+      }
+    },
+    "light_sight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "暗而有光時看得多遠",
+        "readonly": true
+      }
+    },
+    "lit_sight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "lit_sight",
+        "help": "night 的區在白天看得多遠",
+        "readonly": true
+      }
+    },
+    "rest_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "短休花幾分鐘",
+        "readonly": true
+      }
+    },
+    "keep_away": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "keep_away",
+        "help": "重擺時離 E、<、>、H、R 的曼哈頓距離要大於這個數",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "trap_dc": 13,
+      "dark_dc": 3,
+      "trap_check": {
+        "attr": "intellect",
+        "skill": "investigate"
+      },
+      "light_if": {
+        "kind": "has_item",
+        "tag": "light"
+      },
+      "light_sight": 3,
+      "lit_sight": 5,
+      "rest_minutes": 30,
+      "keep_away": 1
+    }
+  ]
+}

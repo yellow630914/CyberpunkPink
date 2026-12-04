@@ -1,0 +1,882 @@
+{
+  "kind": "commission_rule",
+  "description": "規則表（features/commission/model.ts、features/fixer/gen.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "委託規則",
+    "edit": "form",
+    "order": 13
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "stage_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "stage_minutes",
+        "help": "每個階段在城裡算幾分鐘（COMMISSIONS 6.2 節、G2：120）",
+        "readonly": true
+      }
+    },
+    "stealth_fail_alert": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "潛行或交涉沒過",
+        "help": "潛行或交涉沒過，警戒加多少（COMMISSIONS 2.3 節的流程：+10）",
+        "readonly": true
+      }
+    },
+    "check_fail_alert": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "動手的檢定沒過",
+        "help": "動手的檢定沒過，警戒加多少（設計書沒寫；比照撬鎖失敗 +5）",
+        "readonly": true
+      }
+    },
+    "dc_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 40,
+      "x-cpp": {
+        "label": "dc_base",
+        "help": "DC 基準 = dc_base ＋ 等級 × dc_per_grade（SITES 12.5 節：10、2）",
+        "readonly": true
+      }
+    },
+    "dc_per_grade": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "dc_per_grade",
+        "readonly": true
+      }
+    },
+    "reinforce_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "x-cpp": {
+        "label": "增援幾個雜兵",
+        "readonly": true
+      }
+    },
+    "hard_alert": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "警戒到這麼多",
+        "help": "警戒到這麼多，最後一個階段的遭遇升 hard_grade_up 級（G9：100、1；最高 V）",
+        "readonly": true
+      }
+    },
+    "hard_grade_up": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "hard_grade_up",
+        "readonly": true
+      }
+    },
+    "leak_alert": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "身上有竊聽花",
+        "help": "身上有竊聽花（惡意韌體；條件 malware_leak 成立）：副本的警戒起始值加這麼多（CYBERWARE 第 5 節只寫「委託的警戒起始值上升」，沒有數字；暫定 10）",
+        "readonly": true
+      }
+    },
+    "pressure_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "警戒漲到這麼多",
+        "help": "警戒漲到這麼多，導演多擲一次副本內事件（EVENTS 3.1 節：壓力條跨過 60）；一個階段只算一次",
+        "readonly": true
+      }
+    },
+    "aux_pressure": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "輔助面的結算",
+        "help": "輔助面的結算（COMMISSIONS 6.4 節）：失敗的壓力加多少（輿論面沒有壓力條，不加；6.4 節：+10）",
+        "readonly": true
+      }
+    },
+    "aux_rest": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "aux_rest",
+        "help": "出事之後那一面撤幾個階段（6.4 節「撤一個階段」：1）",
+        "readonly": true
+      }
+    },
+    "aux_injured_days": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "出事的人受傷幾天",
+        "readonly": true
+      }
+    },
+    "xp_small": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "歷練點",
+        "help": "歷練點（COMMISSIONS 2.3 節的表、CORE_RULES 7.1 節）：小 20、中 35、大 60；不看評價，另乘存檔規則的歷練倍率",
+        "readonly": true
+      }
+    },
+    "xp_medium": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "xp_medium",
+        "readonly": true
+      }
+    },
+    "xp_large": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "xp_large",
+        "readonly": true
+      }
+    },
+    "hostility_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "路線的後果",
+        "help": "路線的後果（COMMISSIONS 第 8 節、FACTIONS 6.2 節：+5～15）：有階段走了現實，目標勢力的敵對值 +5，每個強攻的階段再 +3，最多 +15",
+        "readonly": true
+      }
+    },
+    "hostility_per_assault": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "hostility_per_assault",
+        "readonly": true
+      }
+    },
+    "hostility_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "hostility_max",
+        "readonly": true
+      }
+    },
+    "rating_links": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "評價",
+        "help": "評價（G16）：從 B 起算；拿到幾個連動以上 +1、警戒最後在幾以上 −1、到過幾 −1；每個潛行或交涉成功的階段 +1",
+        "readonly": true
+      }
+    },
+    "rating_alert": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "rating_alert",
+        "readonly": true
+      }
+    },
+    "rating_peak": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "rating_peak",
+        "readonly": true
+      }
+    },
+    "aux_skills": {
+      "type": "object",
+      "properties": {
+        "meat": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "meat"
+          }
+        },
+        "net": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "net"
+          }
+        },
+        "opinion": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "每一場輿論戰的結果",
+            "help": "每一場輿論戰的結果（M5-commission-opinion；第一場交回之後才有）"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每一面看哪幾項基本功",
+        "help": "每一面看哪幾項基本功（工單：現實槍械、格鬥、隱匿、運動；內海介面；輿論表演、交涉）"
+      }
+    },
+    "aux_bonus": {
+      "type": "object",
+      "properties": {
+        "strong": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "strong",
+            "readonly": true
+          }
+        },
+        "mid": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "mid",
+            "readonly": true
+          }
+        },
+        "weak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "weak",
+            "readonly": true
+          }
+        },
+        "none": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "none",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "分量修正",
+        "help": "分量修正（6.4 節：強 +4、中 +2、弱 0；路數在那個戰場沒有效果（none）當弱）"
+      }
+    },
+    "reward_range": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "1",
+            "readonly": true
+          }
+        },
+        "2": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "2",
+            "readonly": true
+          }
+        },
+        "3": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "3",
+            "readonly": true
+          }
+        },
+        "4": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "4",
+            "readonly": true
+          }
+        },
+        "5": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "5",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每一級",
+        "help": "每一級（1～5）的報酬範圍（現金的全額，中間人還沒抽成）"
+      }
+    },
+    "scales_by_tier": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "x-cpp": {
+        "label": "每個信譽階",
+        "help": "每個信譽階（0～5）給哪幾種規模"
+      }
+    },
+    "encounters": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "normal"
+              }
+            },
+            "last": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "last"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "1"
+          }
+        },
+        "2": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "normal"
+              }
+            },
+            "last": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "last"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "2"
+          }
+        },
+        "3": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "normal"
+              }
+            },
+            "last": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "last"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "3"
+          }
+        },
+        "4": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "normal"
+              }
+            },
+            "last": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "last"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "4"
+          }
+        },
+        "5": {
+          "type": "object",
+          "properties": {
+            "normal": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "normal"
+              }
+            },
+            "last": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "x-cpp": {
+                "label": "last"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "5"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每一級的遭遇組合",
+        "help": "每一級的遭遇組合：一般的階段、最後一個階段各一組（ENEMIES 第 13 節：一般 4 點、首領戰 8 點）"
+      }
+    },
+    "net_alert": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "net_alert",
+        "help": "整趟的追蹤度到 net_alert_at（N14：60），委託的警戒 +net_alert（10），只加一次",
+        "readonly": true
+      }
+    },
+    "net_alert_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "net_alert_at",
+        "readonly": true
+      }
+    },
+    "net_hostility_step": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "路線的後果",
+        "help": "路線的後果（N34）：做完時每 net_hostility_step（20）點追蹤度目標勢力的敵對值 +1（進位），最多 net_hostility_max（5）；被定位另外 +net_located_hostility（5）",
+        "readonly": true
+      }
+    },
+    "net_hostility_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "net_hostility_max",
+        "readonly": true
+      }
+    },
+    "net_located_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "net_located_hostility",
+        "readonly": true
+      }
+    },
+    "net_watchers": {
+      "type": "array",
+      "x-cpp": {
+        "label": "管網路的勢力",
+        "help": "管網路的勢力（勢力的資料匯入前是空的）：走了內海的路線各 +net_watcher_hostility（2）"
+      }
+    },
+    "net_watcher_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "net_watcher_hostility",
+        "readonly": true
+      }
+    },
+    "rating_trace_peak": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "評價",
+        "help": "評價：內海的追蹤度到過這麼多再 −1（和現實的警戒到過 rating_peak 同一項；最後在 rating_alert 以上的那一項兩邊共用）",
+        "readonly": true
+      }
+    },
+    "op_lost_alert": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "輿論階段打輸",
+        "help": "輿論階段打輸（不是最後一個階段，V38）：委託的警戒 +op_lost_alert（10）、目標勢力的敵對值 +op_lost_hostility（3）",
+        "readonly": true
+      }
+    },
+    "op_lost_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "op_lost_hostility",
+        "readonly": true
+      }
+    },
+    "op_enemy_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "輸掉的那一場輿論戰",
+        "help": "輸掉的那一場輿論戰：對手勢力的敵對值 +op_enemy_hostility（3；一個階段一次，不看最後有沒有做完；B071）",
+        "readonly": true
+      }
+    },
+    "op_bribe_favor": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "op_bribe_favor",
+        "help": "收買被接受時委託人的好感（−5）：放進輿論面的開場表（bribe_favor），opinion 的收買讀它扣（B071；沒有委託的輿論戰用 opinion 自己的 bribe.favor）",
+        "readonly": true
+      }
+    },
+    "op_done_major_subs_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "輿論面做完的收穫",
+        "help": "輿論面做完的收穫（COMMISSIONS 第 8 節，B070）：最後一場輿論戰大勝，訂閱 +op_done_major_subs_pct %（現有訂閱的，無條件捨去）、公信力 +op_done_major_cred；小勝同理（minor）。平手與其餘不給",
+        "readonly": true
+      }
+    },
+    "op_done_major_cred": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "op_done_major_cred",
+        "readonly": true
+      }
+    },
+    "op_done_minor_subs_pct": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "op_done_minor_subs_pct",
+        "readonly": true
+      }
+    },
+    "op_done_minor_cred": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "op_done_minor_cred",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "stage_minutes": 120,
+      "stealth_fail_alert": 10,
+      "check_fail_alert": 5,
+      "dc_base": 10,
+      "dc_per_grade": 2,
+      "reinforce_count": 2,
+      "hard_alert": 100,
+      "hard_grade_up": 1,
+      "leak_alert": 10,
+      "pressure_at": 60,
+      "aux_pressure": 10,
+      "aux_rest": 1,
+      "aux_injured_days": 3,
+      "xp_small": 20,
+      "xp_medium": 35,
+      "xp_large": 60,
+      "hostility_base": 5,
+      "hostility_per_assault": 3,
+      "hostility_max": 15,
+      "rating_links": 3,
+      "rating_alert": 60,
+      "rating_peak": 100,
+      "aux_skills": {
+        "meat": [
+          "firearms",
+          "brawl",
+          "stealth",
+          "athletics"
+        ],
+        "net": [
+          "interface"
+        ],
+        "opinion": [
+          "perform",
+          "negotiate"
+        ]
+      },
+      "aux_bonus": {
+        "strong": 4,
+        "mid": 2,
+        "weak": 0,
+        "none": 0
+      },
+      "reward_range": {
+        "1": [
+          240,
+          720
+        ],
+        "2": [
+          720,
+          2160
+        ],
+        "3": [
+          2400,
+          7200
+        ],
+        "4": [
+          7800,
+          23400
+        ],
+        "5": [
+          24000,
+          72000
+        ]
+      },
+      "scales_by_tier": [
+        [
+          "small"
+        ],
+        [
+          "small"
+        ],
+        [
+          "small",
+          "medium"
+        ],
+        [
+          "small",
+          "medium",
+          "large"
+        ],
+        [
+          "medium",
+          "large"
+        ],
+        [
+          "medium",
+          "large"
+        ]
+      ],
+      "encounters": {
+        "1": {
+          "normal": [
+            "minion",
+            "minion",
+            "minion",
+            "minion"
+          ],
+          "last": [
+            "elite",
+            "elite",
+            "minion",
+            "minion"
+          ]
+        },
+        "2": {
+          "normal": [
+            "minion",
+            "minion",
+            "minion",
+            "minion"
+          ],
+          "last": [
+            "boss",
+            "minion",
+            "minion",
+            "minion"
+          ]
+        },
+        "3": {
+          "normal": [
+            "minion",
+            "minion",
+            "minion",
+            "minion"
+          ],
+          "last": [
+            "boss",
+            "minion",
+            "minion",
+            "minion"
+          ]
+        },
+        "4": {
+          "normal": [
+            "minion",
+            "minion",
+            "minion",
+            "minion"
+          ],
+          "last": [
+            "boss",
+            "minion",
+            "minion",
+            "minion"
+          ]
+        },
+        "5": {
+          "normal": [
+            "minion",
+            "minion",
+            "minion",
+            "minion"
+          ],
+          "last": [
+            "boss",
+            "minion",
+            "minion",
+            "minion"
+          ]
+        }
+      },
+      "net_alert": 10,
+      "net_alert_at": 60,
+      "net_hostility_step": 20,
+      "net_hostility_max": 5,
+      "net_located_hostility": 5,
+      "net_watchers": [],
+      "net_watcher_hostility": 2,
+      "rating_trace_peak": 90,
+      "op_lost_alert": 10,
+      "op_lost_hostility": 3,
+      "op_enemy_hostility": 3,
+      "op_bribe_favor": 5,
+      "op_done_major_subs_pct": 3,
+      "op_done_major_cred": 2,
+      "op_done_minor_subs_pct": 1,
+      "op_done_minor_cred": 1
+    }
+  ]
+}

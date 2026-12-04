@@ -1,0 +1,753 @@
+{
+  "kind": "npc_interact_rule",
+  "description": "規則表（features/npcs/interact.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "NPC 互動規則",
+    "edit": "form",
+    "order": 46
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "affinity_step": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "affinity_step",
+        "help": "親密度每幾點讓 DC 少 1（6.2 節：20）",
+        "readonly": true
+      }
+    },
+    "favor": {
+      "type": "object",
+      "properties": {
+        "high": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "high",
+            "readonly": true
+          }
+        },
+        "high_mod": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "high_mod",
+            "readonly": true
+          }
+        },
+        "low": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "low",
+            "readonly": true
+          }
+        },
+        "low_mod": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "low_mod",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "對方勢力的好感",
+        "help": "對方勢力的好感：high 以上 DC 加 high_mod，low 以下加 low_mod（6.2 節：60 以上 −1、20 以下 +1）"
+      }
+    },
+    "hostility": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "at",
+            "readonly": true
+          }
+        },
+        "mod": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "mod",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "hostility",
+        "help": "對方勢力的敵對值 at 以上 DC 加 mod（6.2 節：40、+2）"
+      }
+    },
+    "home_mod": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "威嚇",
+        "help": "威嚇：對方的勢力在這裡是主場（6.2 節：+2）",
+        "readonly": true
+      }
+    },
+    "fame_step": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "誘惑",
+        "help": "誘惑：這一區的豔名每幾點 DC 少 1（6.2 節：25）",
+        "readonly": true
+      }
+    },
+    "tendency": {
+      "type": "object",
+      "properties": {
+        "known": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "known",
+            "readonly": true
+          }
+        },
+        "none": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "none",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "誘惑",
+        "help": "誘惑：知道對方的傾向、而且合（−2）／讀過、對方傾向全不合（+2）（6.2 節）"
+      }
+    },
+    "gift": {
+      "type": "object",
+      "properties": {
+        "dc": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "dc",
+            "help": "送禮的 DC 比基準低多少（6.1 節：−2，所以寫 −2）",
+            "readonly": true
+          }
+        },
+        "wealth_mult": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "財富 0～5 的倍率",
+            "help": "財富 0～5 的倍率（6.3 節：0 級 ×0.5……5 級 ×8；中間的設計書沒寫，先照 1、2、3、5）",
+            "readonly": true
+          }
+        },
+        "tiers": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "[價值至少",
+            "help": "[價值至少, 親密度加多少]（6.3 節：10→1、60→2、250→4、1000→6）"
+          }
+        },
+        "liked": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "合對方的喜好再加",
+            "help": "合對方的喜好再加（6.3 節：2）",
+            "readonly": true
+          }
+        },
+        "critical": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大成功再多加",
+            "help": "大成功再多加（設計書沒寫：1）",
+            "readonly": true
+          }
+        },
+        "offend": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "冒犯",
+            "help": "冒犯（送黑帶給不碰的人、大失敗）：6.1 節 −3",
+            "readonly": true
+          }
+        },
+        "food_tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "food_tags",
+            "help": "窮人幾乎都喜歡的「真的食物」是哪些標籤、財富幾級以下算窮"
+          }
+        },
+        "poor_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "poor_max",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "gift"
+      }
+    },
+    "chat": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大成功再多加",
+            "help": "大成功再多加（設計書沒寫：1）",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "聊天",
+        "help": "聊天：大成功、成功、大失敗的親密度（6.1 節：+4、+2、−2）"
+      }
+    },
+    "seduce": {
+      "type": "object",
+      "properties": {
+        "critical": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大成功再多加",
+            "help": "大成功再多加（設計書沒寫：1）",
+            "readonly": true
+          }
+        },
+        "success": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fail": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "fail",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "誘惑",
+        "help": "誘惑：大成功（設計書沒寫：+5）、成功、失敗、大失敗（6.1 節：+3、−2、−5）"
+      }
+    },
+    "ask": {
+      "type": "object",
+      "properties": {
+        "fumble": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "交涉大失敗的親密度",
+        "help": "交涉大失敗的親密度（6.1 節：−3）"
+      }
+    },
+    "intimidate": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "success",
+            "readonly": true
+          }
+        },
+        "fumble_hostility": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "fumble_hostility",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "威嚇",
+        "help": "威嚇：成功的親密度（−3）、大失敗他所屬勢力的敵對值（+3）"
+      }
+    },
+    "steal": {
+      "type": "object",
+      "properties": {
+        "cash": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "x-cpp": {
+                "readonly": true
+              }
+            },
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "cash",
+            "help": "財富 0～5 偷到的現金範圍（設計書只說「依財富」：數字暫定）；大成功偷到上限"
+          }
+        },
+        "fail": {
+          "type": "object",
+          "properties": {
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hostility",
+                "help": "對方勢力的敵對值 at 以上 DC 加 mod（6.2 節：40、+2）",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "fail"
+          }
+        },
+        "fumble": {
+          "type": "object",
+          "properties": {
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hostility",
+                "help": "對方勢力的敵對值 at 以上 DC 加 mod（6.2 節：40、+2）",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "steal"
+      }
+    },
+    "read": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "base",
+            "help": "DC = base + 防護階 × per_tier（6.4 節：10、3）",
+            "readonly": true
+          }
+        },
+        "per_tier": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "per_tier",
+            "readonly": true
+          }
+        },
+        "tiers": {
+          "type": "object",
+          "properties": {
+            "citizen": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "citizen",
+                "readonly": true
+              }
+            },
+            "runner": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "runner",
+                "readonly": true
+              }
+            },
+            "staff": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "staff",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "[價值至少",
+            "help": "[價值至少, 親密度加多少]（6.3 節：10→1、60→2、250→4、1000→6）"
+          }
+        },
+        "flag_tiers": {
+          "type": "object",
+          "properties": {
+            "manager": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "manager",
+                "readonly": true
+              }
+            },
+            "guard": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "guard",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "flag_tiers",
+            "help": "帶這些旗標的人的防護階（6.4 節：企業的主管 manager、保全 guard 是 3）；和身分類的預設取高的，旗標 shield:N 仍然優先"
+          }
+        },
+        "reveal": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "成功、大成功揭開幾項",
+            "help": "成功、大成功揭開幾項（6.4 節：1、2）",
+            "readonly": true
+          }
+        },
+        "fumble": {
+          "type": "object",
+          "properties": {
+            "affinity": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "affinity",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "hostility",
+                "help": "對方勢力的敵對值 at 以上 DC 加 mod（6.2 節：40、+2）",
+                "readonly": true
+              }
+            },
+            "alert_faction": {
+              "type": "string",
+              "x-cpp": {
+                "label": "alert_faction"
+              }
+            },
+            "alert_hostility": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "alert_hostility",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "大失敗",
+            "help": "大失敗（6.1 節）：親密度 −10、勢力敵對值 +3；夜鶯的敵對值 +2"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "read"
+      }
+    },
+    "fixer_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "帶這些旗標的是中間人",
+        "help": "帶這些旗標的是中間人：不能威嚇（6.1 節）"
+      }
+    },
+    "far_kinds": {
+      "type": "array",
+      "x-cpp": {
+        "label": "far_kinds",
+        "help": "指定 NPC 為對象也不必相鄰的行動種類（M6-people；dev/adr/0023 P6）：npcs 回答 action.target 時，kind 在這個清單裡就放行。 預設空；`npcs.msg.` 開頭的遠端傳訊不用寫（回答時直接略過）。"
+      }
+    },
+    "msg": {
+      "type": "object",
+      "properties": {
+        "chat_pct": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "chat_pct",
+            "readonly": true
+          }
+        },
+        "meet_hours": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "meet_hours",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "minutes",
+            "readonly": true
+          }
+        },
+        "max_minutes": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "max_minutes",
+            "readonly": true
+          }
+        },
+        "topic_acts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "topic_acts"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "遠端傳訊",
+        "help": "遠端傳訊（msg.ts；使用者 2026-12-04，數字暫定）：認識的人不在身邊也能傳訊。 chat_pct：傳訊聊天的親密度變動是聊天的幾成（50＝一半，無條件捨去到整數）；每人每天每一種只能傳一次（今天的記錄 msg_chat／msg_news／msg_meet）。 m…"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "affinity_step": 20,
+      "favor": {
+        "high": 60,
+        "high_mod": -1,
+        "low": 20,
+        "low_mod": 1
+      },
+      "hostility": {
+        "at": 40,
+        "mod": 2
+      },
+      "home_mod": 2,
+      "fame_step": 25,
+      "tendency": {
+        "known": -2,
+        "none": 2
+      },
+      "gift": {
+        "dc": -2,
+        "wealth_mult": [
+          0.5,
+          1,
+          2,
+          3,
+          5,
+          8
+        ],
+        "tiers": [
+          [
+            10,
+            1
+          ],
+          [
+            60,
+            2
+          ],
+          [
+            250,
+            4
+          ],
+          [
+            1000,
+            6
+          ]
+        ],
+        "liked": 2,
+        "critical": 1,
+        "offend": -3,
+        "food_tags": [
+          "food"
+        ],
+        "poor_max": 1
+      },
+      "chat": {
+        "critical": 4,
+        "success": 2,
+        "fumble": -2
+      },
+      "seduce": {
+        "critical": 5,
+        "success": 3,
+        "fail": -2,
+        "fumble": -5
+      },
+      "ask": {
+        "fumble": -3
+      },
+      "intimidate": {
+        "success": -3,
+        "fumble_hostility": 3
+      },
+      "steal": {
+        "cash": [
+          [
+            5,
+            20
+          ],
+          [
+            15,
+            50
+          ],
+          [
+            40,
+            120
+          ],
+          [
+            100,
+            300
+          ],
+          [
+            250,
+            700
+          ],
+          [
+            600,
+            2000
+          ]
+        ],
+        "fail": {
+          "affinity": -10,
+          "hostility": 3
+        },
+        "fumble": {
+          "affinity": -20,
+          "hostility": 6
+        }
+      },
+      "read": {
+        "base": 10,
+        "per_tier": 3,
+        "tiers": {
+          "citizen": 0,
+          "runner": 1,
+          "staff": 2
+        },
+        "flag_tiers": {
+          "manager": 3,
+          "guard": 3
+        },
+        "reveal": [
+          1,
+          2
+        ],
+        "fumble": {
+          "affinity": -10,
+          "hostility": 3,
+          "alert_faction": "nightingale",
+          "alert_hostility": 2
+        }
+      },
+      "fixer_flags": [
+        "fixer",
+        "broker"
+      ],
+      "far_kinds": [],
+      "msg": {
+        "chat_pct": 50,
+        "meet_hours": 6,
+        "minutes": 10,
+        "max_minutes": 30,
+        "topic_acts": [
+          "quest.talk"
+        ]
+      }
+    }
+  ]
+}

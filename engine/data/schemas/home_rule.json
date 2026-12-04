@@ -1,0 +1,1407 @@
+{
+  "kind": "home_rule",
+  "description": "規則表（features/home/model.ts、features/home/shopModel.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "住處規則",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "buy_weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "buy_weeks",
+        "readonly": true
+      }
+    },
+    "fee_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "fee_ratio",
+        "help": "買斷之後每週的管理費是週租的幾成",
+        "readonly": true
+      }
+    },
+    "sell_ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "賣回是買價的幾成",
+        "readonly": true
+      }
+    },
+    "deposit_weeks": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 52,
+      "x-cpp": {
+        "label": "deposit_weeks",
+        "readonly": true
+      }
+    },
+    "lock_weeks": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 52,
+      "x-cpp": {
+        "label": "房租欠幾週門鎖被換掉",
+        "readonly": true
+      }
+    },
+    "rent_order": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "rent_order",
+        "help": "房租在每週帳單裡排第幾項（DOWNTIME 5.1：第 1 項）",
+        "readonly": true
+      }
+    },
+    "move_self_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 72,
+      "x-cpp": {
+        "label": "搬家",
+        "readonly": true
+      }
+    },
+    "move_hired_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 72,
+      "x-cpp": {
+        "label": "搬家",
+        "help": "搬家：請人搬幾小時（半天；暫定 4 小時，見 dev/work/M5-home-base.md 回報）",
+        "readonly": true
+      }
+    },
+    "move_hired_each": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "x-cpp": {
+        "label": "搬家",
+        "readonly": true
+      }
+    },
+    "safe_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "安全屋最多幾處",
+        "readonly": true
+      }
+    },
+    "conceal_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "隱蔽的上限",
+        "readonly": true
+      }
+    },
+    "fake_id_conceal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "用假身分租加幾點隱蔽",
+        "readonly": true
+      }
+    },
+    "upgrades": {
+      "type": "object",
+      "properties": {
+        "2": {
+          "type": "object",
+          "properties": {
+            "cost": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "cost",
+                "readonly": true
+              }
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "days",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "cost",
+            "days"
+          ],
+          "x-cpp": {
+            "label": "2"
+          }
+        },
+        "3": {
+          "type": "object",
+          "properties": {
+            "cost": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "cost",
+                "readonly": true
+              }
+            },
+            "days": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "days",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "cost",
+            "days"
+          ],
+          "x-cpp": {
+            "label": "3"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "upgrades",
+        "help": "升到這一級要付的錢與工期（鍵是目標等級；費用乘那一區的 price_mult）"
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "0": {
+          "type": "object",
+          "properties": {
+            "residents": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "留宿與同居的住戶",
+                "help": "留宿與同居的住戶（M5-home-people；契約人不存在這裡）",
+                "readonly": true
+              }
+            },
+            "chores": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "chores",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "residents",
+            "chores"
+          ],
+          "x-cpp": {
+            "label": "0"
+          }
+        },
+        "1": {
+          "type": "object",
+          "properties": {
+            "residents": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "留宿與同居的住戶",
+                "help": "留宿與同居的住戶（M5-home-people；契約人不存在這裡）",
+                "readonly": true
+              }
+            },
+            "chores": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "chores",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "residents",
+            "chores"
+          ],
+          "x-cpp": {
+            "label": "1"
+          }
+        },
+        "2": {
+          "type": "object",
+          "properties": {
+            "residents": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "留宿與同居的住戶",
+                "help": "留宿與同居的住戶（M5-home-people；契約人不存在這裡）",
+                "readonly": true
+              }
+            },
+            "chores": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "chores",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "residents",
+            "chores"
+          ],
+          "x-cpp": {
+            "label": "2"
+          }
+        },
+        "3": {
+          "type": "object",
+          "properties": {
+            "residents": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "留宿與同居的住戶",
+                "help": "留宿與同居的住戶（M5-home-people；契約人不存在這裡）",
+                "readonly": true
+              }
+            },
+            "chores": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "chores",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "residents",
+            "chores"
+          ],
+          "x-cpp": {
+            "label": "3"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "各級的住戶與家務上限",
+        "help": "各級的住戶與家務上限（下一張用）"
+      }
+    },
+    "uses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "這一處自己的編號",
+              "help": "這一處自己的編號（s1、s2……）；帳單的項目是 staff:<id>"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "any": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S",
+              "enum": [
+                "bed",
+                "workbench",
+                "surgery",
+                "netpod",
+                "stream",
+                "storage",
+                "safe",
+                "restraint",
+                "mechrack",
+                "kitchen",
+                "seat",
+                "decor",
+                "charger",
+                "tank"
+              ]
+            },
+            "x-cpp": {
+              "label": "家具的功能",
+              "help": "家具的功能（任何一種都算）；沒寫表示不看功能（只看 room、guest）"
+            }
+          },
+          "room": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "garage"
+            ],
+            "x-cpp": {
+              "label": "房間要有這個旗標",
+              "help": "房間要有這個旗標（garage）"
+            }
+          },
+          "need": {
+            "type": "string",
+            "x-cpp": {
+              "label": "need",
+              "help": "給玩家看的「要什麼」「有什麼用」"
+            }
+          },
+          "effect": {
+            "type": "string",
+            "x-cpp": {
+              "label": "效果的鍵與數值",
+              "help": "效果的鍵與數值：conceal（隱蔽加幾點）、stash（暗格）、power（獨立電源）、door_dc（闖空門難度加幾）、camera（監視器）；其他功能照鍵讀"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "內容篩選的標籤",
+              "help": "內容篩選的標籤：其中任何一個被玩家關掉，這個用途不出現"
+            }
+          },
+          "min": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "至少幾件",
+              "readonly": true
+            }
+          },
+          "guest": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "guest",
+              "help": "要有住戶或留宿的人睡在這間（M5-home-people 給資料）"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "x-cpp": {
+        "label": "房間用途的條件與順序",
+        "widget": "json"
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "at",
+              "readonly": true
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "name"
+            }
+          },
+          "recover_pct": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "recover_pct",
+              "help": "這一次睡一覺的回復率加幾個百分點（衍生數值 sleep_recover_pct）",
+              "readonly": true
+            }
+          },
+          "load_cap": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "感載上限加幾",
+              "readonly": true
+            }
+          },
+          "composure": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "定力",
+              "help": "定力（基本功 composure）的檢定加幾",
+              "readonly": true
+            }
+          },
+          "sink_decay": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "「安穩」",
+              "help": "「安穩」：每週沉溺自然下降再 −幾（寫計數器 snug:<週>，sink 讀它是 M5-home-links）",
+              "readonly": true
+            }
+          },
+          "bio_life": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "生體件算「好的生活」",
+              "help": "生體件算「好的生活」（CRAFTING 8.3）"
+            }
+          }
+        },
+        "required": [
+          "at",
+          "name",
+          "recover_pct",
+          "load_cap",
+          "composure",
+          "sink_decay"
+        ]
+      },
+      "x-cpp": {
+        "label": "舒適度的段",
+        "widget": "json"
+      }
+    },
+    "set_size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "套組",
+        "help": "套組：同一個風格的家具幾件以上",
+        "readonly": true
+      }
+    },
+    "set_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "套組加的舒適",
+        "readonly": true
+      }
+    },
+    "crowd_each": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "擁擠",
+        "help": "擁擠：住的人比床位多，每多一人減",
+        "readonly": true
+      }
+    },
+    "bedroom_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "臥室加的舒適",
+        "readonly": true
+      }
+    },
+    "store_bonus": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "倉庫用途的房間",
+        "help": "倉庫用途的房間，儲物容量加幾成",
+        "readonly": true
+      }
+    },
+    "slots_default": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "slots_default",
+        "help": "版面的房間沒寫 slots 時的家具位",
+        "readonly": true
+      }
+    },
+    "hidden_slots": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "暗格的容量",
+        "help": "暗格的容量（種）；改裝的 effect.value 有寫就用它",
+        "readonly": true
+      }
+    },
+    "people": {
+      "type": "object",
+      "properties": {
+        "lodge_level": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "留宿",
+            "readonly": true
+          }
+        },
+        "lodge_loyalty": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "留宿",
+            "readonly": true
+          }
+        },
+        "lodge_leave": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "lodge_leave",
+            "readonly": true
+          }
+        },
+        "lodge_week": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "留宿的人每週忠誠加幾",
+            "readonly": true
+          }
+        },
+        "cohabit_level": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居",
+            "readonly": true
+          }
+        },
+        "cohabit_affinity": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居",
+            "readonly": true
+          }
+        },
+        "cohabit_dc": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居",
+            "help": "同居：DC 的底（18 − ⌊(親密度 − 門檻) ÷ cohabit_step⌋）",
+            "readonly": true
+          }
+        },
+        "cohabit_step": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "cohabit_step",
+            "readonly": true
+          }
+        },
+        "cohabit_lover": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "已經是戀人再減幾",
+            "readonly": true
+          }
+        },
+        "cohabit_leave": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "cohabit_leave",
+            "readonly": true
+          }
+        },
+        "cohabit_ask_off": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "請同居的人搬走",
+            "readonly": true
+          }
+        },
+        "cohabit_day": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居",
+            "readonly": true
+          }
+        },
+        "cohabit_week_max": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居",
+            "readonly": true
+          }
+        },
+        "cohabit_comfort": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "同居的人給的舒適度",
+            "readonly": true
+          }
+        },
+        "guest_affinity": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "guest_affinity",
+            "help": "住在客房的人每週親密度額外加幾",
+            "readonly": true
+          }
+        },
+        "ask_affinity": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "請熟人做家務",
+            "readonly": true
+          }
+        },
+        "ask_dc": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "請熟人做家務",
+            "help": "請熟人做家務：DC = ask_dc − ⌊親密度 ÷ ask_per⌋",
+            "readonly": true
+          }
+        },
+        "ask_per": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "ask_per",
+            "readonly": true
+          }
+        },
+        "bring_dc": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "帶人回來",
+            "help": "帶人回來：DC = bring_dc − ⌊親密度 ÷ bring_per⌋；風格合他的偏好再減 bring_style",
+            "readonly": true
+          }
+        },
+        "bring_per": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "bring_per",
+            "readonly": true
+          }
+        },
+        "bring_style": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "bring_style",
+            "readonly": true
+          }
+        },
+        "visit_hours": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "訪客一次待幾小時",
+            "help": "訪客一次待幾小時（最少、最多）",
+            "readonly": true
+          }
+        },
+        "visit_gain": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "訪客結束時親密度加幾",
+            "help": "訪客結束時親密度加幾（最少、最多）",
+            "readonly": true
+          }
+        },
+        "visit_comfort_tier": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "舒適度到了這一段",
+            "help": "舒適度到了這一段（第幾段，1 起）再加 visit_comfort_bonus",
+            "readonly": true
+          }
+        },
+        "visit_comfort_bonus": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "visit_comfort_bonus",
+            "readonly": true
+          }
+        },
+        "visit_base": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "visit_base",
+            "help": "上門的機率 = 最高的敵對值 − visit_base − 隱蔽 × visit_conceal − 看門的（家務 guard 的效果值，預設 15）（%，最低 0）",
+            "readonly": true
+          }
+        },
+        "visit_conceal": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "visit_conceal",
+            "readonly": true
+          }
+        },
+        "visit_double": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "visit_double",
+            "readonly": true
+          }
+        },
+        "visit_expose_mult": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "曝光的倍率",
+            "readonly": true
+          }
+        },
+        "visit_expose_clear": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "visit_expose_clear",
+            "help": "曝光在敵對值降到這個數以下解除",
+            "readonly": true
+          }
+        },
+        "debt_arrears": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "欠繳到幾週",
+            "help": "欠繳到幾週，那一週必有一件討債",
+            "readonly": true
+          }
+        },
+        "warm_check": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "warm_check",
+            "help": "同居的人給的「家的溫暖」：在家睡一覺之後到下次睡一覺，所有檢定加幾",
+            "readonly": true
+          }
+        },
+        "fed_hp": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "「吃得好」",
+            "help": "「吃得好」：生命上限加幾（到下次睡一覺）",
+            "readonly": true
+          }
+        },
+        "burgle_n": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "闖空門拿走幾種",
+            "readonly": true
+          }
+        },
+        "burgle_dc": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "burgle_dc",
+            "help": "看家的機娘或加固門在時，闖空門的檢定：1d20 + burgle_bonus 對 burgle_dc（+ 加固門的 door_dc + 看家的 burgle_watch）",
+            "readonly": true
+          }
+        },
+        "burgle_watch": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "burgle_watch",
+            "readonly": true
+          }
+        },
+        "burgle_bonus": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "burgle_bonus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "people",
+        "help": "住戶、家務、訪客、上門（M5-home-people）"
+      }
+    },
+    "shop": {
+      "type": "object",
+      "properties": {
+        "upkeep": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "upkeep",
+            "help": "營運費 = 基礎營收 × 這個數",
+            "readonly": true
+          }
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "經營的 DC",
+            "readonly": true
+          }
+        },
+        "mult": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "critical",
+                "readonly": true
+              }
+            },
+            "success": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "success",
+                "readonly": true
+              }
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "fail",
+                "readonly": true
+              }
+            },
+            "fumble": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "fumble",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "四級經營結果的倍率"
+          }
+        },
+        "shift_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24,
+          "x-cpp": {
+            "label": "一班幾小時",
+            "help": "一班幾小時（營收「每滿一班 +10%」與「待滿一班由主角擲」都照累計每滿這麼多小時算）",
+            "readonly": true
+          }
+        },
+        "shift_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "shift_bonus",
+            "readonly": true
+          }
+        },
+        "shift_bonus_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 999.999999,
+          "x-cpp": {
+            "label": "營收最多加幾成",
+            "readonly": true
+          }
+        },
+        "hours": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "hours",
+            "help": "在自己的店工作一次可以選幾小時",
+            "readonly": true
+          }
+        },
+        "resident_extra": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "店面讓住戶上限加幾",
+            "readonly": true
+          }
+        },
+        "stage_mult": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "各階段的倍率",
+            "help": "各階段的倍率（乘在每班獎勵的機率上；暫定）",
+            "readonly": true
+          }
+        },
+        "degree_reward": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "critical",
+                "readonly": true
+              }
+            },
+            "success": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "success",
+                "readonly": true
+              }
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "fail",
+                "readonly": true
+              }
+            },
+            "fumble": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999.999999,
+              "x-cpp": {
+                "label": "fumble",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "degree_reward",
+            "help": "在自己的店工作的檢定結果乘在獎勵機率上的倍率（暫定；借 DOWNTIME 4.2 的成功程度）"
+          }
+        },
+        "hired_bonus": {
+          "type": "number",
+          "minimum": -20,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "雇來的店長",
+            "help": "雇來的店長（沒有人可以擲）的檢定加值",
+            "readonly": true
+          }
+        },
+        "franchise_cut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "加盟抽幾成營收",
+            "readonly": true
+          }
+        },
+        "black_clinic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "黑診所",
+            "help": "黑診所：市警的敵對值在算上門機率時視同加幾",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "三級一樓選的店面種類",
+        "help": "三級一樓選的店面種類（升級時選的；開店的時候照它，shop.open 可以改選；M5-shop）"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "buy_weeks": 60,
+      "fee_ratio": 0.1,
+      "sell_ratio": 0.7,
+      "deposit_weeks": 2,
+      "lock_weeks": 2,
+      "rent_order": 1,
+      "move_self_hours": 8,
+      "move_hired_hours": 4,
+      "move_hired_each": 50,
+      "safe_max": 2,
+      "conceal_max": 6,
+      "fake_id_conceal": 2,
+      "upgrades": {
+        "2": {
+          "cost": 3000,
+          "days": 5
+        },
+        "3": {
+          "cost": 10000,
+          "days": 10
+        }
+      },
+      "limits": {
+        "0": {
+          "residents": 0,
+          "chores": 0
+        },
+        "1": {
+          "residents": 1,
+          "chores": 1
+        },
+        "2": {
+          "residents": 3,
+          "chores": 2
+        },
+        "3": {
+          "residents": 5,
+          "chores": 4
+        }
+      },
+      "uses": [
+        {
+          "id": "garage",
+          "name": "車庫",
+          "any": [
+            "mechrack"
+          ],
+          "room": "garage",
+          "need": "整備架；只有放得下機甲的房間",
+          "effect": "機甲與載具停在這裡；可以在家修理、大修、換裝與升級機甲"
+        },
+        {
+          "id": "clinic",
+          "name": "診療室",
+          "any": [
+            "surgery"
+          ],
+          "need": "手術椅或醫療床",
+          "effect": "在家睡一覺算傷口處理過；改造師可以在這裡裝侵入度「一般」以下的義體"
+        },
+        {
+          "id": "netroom",
+          "name": "接入室",
+          "any": [
+            "netpod"
+          ],
+          "need": "接入艙",
+          "effect": "從家裡潛入：身體有鎖、有維生，可以多人一起潛"
+        },
+        {
+          "id": "workshop",
+          "name": "工作間",
+          "any": [
+            "workbench",
+            "surgery",
+            "mechrack"
+          ],
+          "need": "工作台",
+          "effect": "組裝難度 −1；換零件的時間減半"
+        },
+        {
+          "id": "studio",
+          "name": "攝影間",
+          "any": [
+            "stream"
+          ],
+          "need": "直播桌",
+          "effect": "放得下棚內設備，每類一件"
+        },
+        {
+          "id": "playroom",
+          "name": "遊戲間",
+          "any": [
+            "restraint"
+          ],
+          "tags": [
+            "contract_dom"
+          ],
+          "need": "拘束類家具",
+          "effect": "契約面板與居家事件多一些選項"
+        },
+        {
+          "id": "storeroom",
+          "name": "倉庫",
+          "any": [
+            "storage"
+          ],
+          "min": 2,
+          "need": "兩件以上的儲物家具",
+          "effect": "這間的儲物容量 +25%"
+        },
+        {
+          "id": "guest",
+          "name": "客房",
+          "any": [
+            "bed"
+          ],
+          "guest": true,
+          "need": "床，而且有住戶或留宿的訪客睡在這間",
+          "effect": "住客房的人每週親密度額外 +1"
+        },
+        {
+          "id": "bedroom",
+          "name": "臥室",
+          "any": [
+            "bed"
+          ],
+          "need": "床",
+          "effect": "那張床的舒適 +1（每間算一張）"
+        }
+      ],
+      "tiers": [
+        {
+          "at": 6,
+          "name": "睡得好",
+          "recover_pct": 10,
+          "load_cap": 5,
+          "composure": 0,
+          "sink_decay": 0
+        },
+        {
+          "at": 12,
+          "name": "精神飽滿",
+          "recover_pct": 20,
+          "load_cap": 5,
+          "composure": 1,
+          "sink_decay": 0
+        },
+        {
+          "at": 20,
+          "name": "安穩",
+          "recover_pct": 30,
+          "load_cap": 10,
+          "composure": 1,
+          "sink_decay": 1,
+          "bio_life": true
+        }
+      ],
+      "set_size": 4,
+      "set_bonus": 2,
+      "crowd_each": 2,
+      "bedroom_bonus": 1,
+      "store_bonus": 0.25,
+      "slots_default": 6,
+      "hidden_slots": 4,
+      "people": {
+        "lodge_level": 2,
+        "lodge_loyalty": 40,
+        "lodge_leave": 20,
+        "lodge_week": 1,
+        "cohabit_level": 1,
+        "cohabit_affinity": 80,
+        "cohabit_dc": 18,
+        "cohabit_step": 5,
+        "cohabit_lover": 4,
+        "cohabit_leave": 40,
+        "cohabit_ask_off": 15,
+        "cohabit_day": 1,
+        "cohabit_week_max": 3,
+        "cohabit_comfort": 1,
+        "guest_affinity": 1,
+        "ask_affinity": 20,
+        "ask_dc": 14,
+        "ask_per": 10,
+        "bring_dc": 16,
+        "bring_per": 10,
+        "bring_style": 2,
+        "visit_hours": [
+          2,
+          4
+        ],
+        "visit_gain": [
+          1,
+          3
+        ],
+        "visit_comfort_tier": 2,
+        "visit_comfort_bonus": 1,
+        "visit_base": 30,
+        "visit_conceal": 8,
+        "visit_double": 80,
+        "visit_expose_mult": 2,
+        "visit_expose_clear": 30,
+        "debt_arrears": 2,
+        "warm_check": 1,
+        "fed_hp": 2,
+        "burgle_n": [
+          1,
+          3
+        ],
+        "burgle_dc": 12,
+        "burgle_watch": 4,
+        "burgle_bonus": 0
+      },
+      "shop": {
+        "upkeep": 0.4,
+        "dc": 13,
+        "mult": {
+          "critical": 1.5,
+          "success": 1,
+          "fail": 0.6,
+          "fumble": 0.3
+        },
+        "shift_hours": 8,
+        "shift_bonus": 0.1,
+        "shift_bonus_max": 0.5,
+        "hours": [
+          2,
+          4,
+          6,
+          8
+        ],
+        "resident_extra": 2,
+        "stage_mult": [
+          1,
+          1.5,
+          2.5
+        ],
+        "degree_reward": {
+          "critical": 1.5,
+          "success": 1,
+          "fail": 0.5,
+          "fumble": 0
+        },
+        "hired_bonus": 2,
+        "franchise_cut": 0.3,
+        "black_clinic": 20
+      }
+    }
+  ]
+}

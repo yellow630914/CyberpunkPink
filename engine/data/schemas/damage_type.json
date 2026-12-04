@@ -1,0 +1,157 @@
+{
+  "kind": "damage_type",
+  "description": "規則表（core/battle/rules.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "傷害類型",
+    "edit": "form",
+    "order": 19
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "track": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "hp",
+        "load"
+      ],
+      "x-cpp": {
+        "label": "打哪一條"
+      }
+    },
+    "armor": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "護甲算幾成",
+        "help": "護甲算幾成：1 照扣、0.5 無視一半、0 不看",
+        "readonly": true
+      }
+    },
+    "on_hit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "status"
+            }
+          },
+          "turns": {
+            "type": "integer",
+            "x-cpp": {
+              "label": "turns",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "status",
+          "turns"
+        ]
+      },
+      "x-cpp": {
+        "label": "on_hit",
+        "widget": "json"
+      }
+    },
+    "dice": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "這一種傷害的攻擊",
+        "help": "這一種傷害的攻擊，傷害骰多幾顆（負的是少）：電磁與熱能的武器少一顆（COMBAT_SYSTEM 第 4 節）。最少還是擲一顆",
+        "readonly": true
+      }
+    },
+    "vs": {
+      "type": "object",
+      "properties": {
+        "machine": {
+          "type": "number",
+          "x-cpp": {
+            "label": "machine",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "vs",
+        "help": "對帶著這個標籤的目標傷害乘多少（電磁對 machine ×2）"
+      }
+    },
+    "needs_bridge": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "needs_bridge"
+      }
+    },
+    "sink": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "每次命中沉溺加多少",
+        "help": "每次命中沉溺加多少（快感）。戰鬥結束時寫回角色",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "track",
+    "armor"
+  ],
+  "examples": [
+    {
+      "id": "physical",
+      "name": "物理",
+      "track": "hp",
+      "armor": 1
+    },
+    {
+      "id": "em",
+      "name": "電磁",
+      "track": "hp",
+      "armor": 0,
+      "vs": {
+        "machine": 2
+      },
+      "on_hit": [
+        {
+          "status": "jammed",
+          "turns": 1
+        }
+      ],
+      "dice": -1
+    },
+    {
+      "id": "pleasure",
+      "name": "快感",
+      "track": "load",
+      "armor": 0,
+      "needs_bridge": true,
+      "sink": 1
+    }
+  ]
+}

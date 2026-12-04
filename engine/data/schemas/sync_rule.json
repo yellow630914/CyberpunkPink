@@ -1,0 +1,350 @@
+{
+  "kind": "sync_rule",
+  "description": "規則表（core/rules/sync.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "同步規則",
+    "edit": "form",
+    "order": 62
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "skill": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "看哪一項基本功"
+      }
+    },
+    "sink_bonus_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "sink_bonus_at",
+        "readonly": true
+      }
+    },
+    "gears": {
+      "type": "object",
+      "properties": {
+        "shallow": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "檔位的名字",
+                "help": "檔位的名字（淺、標準、深、全；給玩家看的句子加上「檔」）"
+              }
+            },
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "自己的檢定加減",
+                "help": "自己的檢定加減（命中與所有自己擲的檢定；迴避不加減：dev/adr/0018 N4）",
+                "readonly": true
+              }
+            },
+            "load_pct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "load_pct",
+                "readonly": true
+              }
+            },
+            "need_skill": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "need_skill",
+                "readonly": true
+              }
+            },
+            "need_sensitivity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "need_sensitivity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "name",
+            "check",
+            "load_pct",
+            "need_skill",
+            "need_sensitivity"
+          ],
+          "x-cpp": {
+            "label": "shallow"
+          }
+        },
+        "standard": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "檔位的名字",
+                "help": "檔位的名字（淺、標準、深、全；給玩家看的句子加上「檔」）"
+              }
+            },
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "自己的檢定加減",
+                "help": "自己的檢定加減（命中與所有自己擲的檢定；迴避不加減：dev/adr/0018 N4）",
+                "readonly": true
+              }
+            },
+            "load_pct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "load_pct",
+                "readonly": true
+              }
+            },
+            "need_skill": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "need_skill",
+                "readonly": true
+              }
+            },
+            "need_sensitivity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "need_sensitivity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "name",
+            "check",
+            "load_pct",
+            "need_skill",
+            "need_sensitivity"
+          ],
+          "x-cpp": {
+            "label": "standard"
+          }
+        },
+        "deep": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "檔位的名字",
+                "help": "檔位的名字（淺、標準、深、全；給玩家看的句子加上「檔」）"
+              }
+            },
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "自己的檢定加減",
+                "help": "自己的檢定加減（命中與所有自己擲的檢定；迴避不加減：dev/adr/0018 N4）",
+                "readonly": true
+              }
+            },
+            "load_pct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "load_pct",
+                "readonly": true
+              }
+            },
+            "need_skill": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "need_skill",
+                "readonly": true
+              }
+            },
+            "need_sensitivity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "need_sensitivity",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "name",
+            "check",
+            "load_pct",
+            "need_skill",
+            "need_sensitivity"
+          ],
+          "x-cpp": {
+            "label": "deep"
+          }
+        },
+        "full": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "檔位的名字",
+                "help": "檔位的名字（淺、標準、深、全；給玩家看的句子加上「檔」）"
+              }
+            },
+            "check": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "自己的檢定加減",
+                "help": "自己的檢定加減（命中與所有自己擲的檢定；迴避不加減：dev/adr/0018 N4）",
+                "readonly": true
+              }
+            },
+            "load_pct": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "load_pct",
+                "readonly": true
+              }
+            },
+            "need_skill": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "need_skill",
+                "readonly": true
+              }
+            },
+            "need_sensitivity": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "need_sensitivity",
+                "readonly": true
+              }
+            },
+            "ap_regen": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5,
+              "x-cpp": {
+                "label": "ap_regen",
+                "readonly": true
+              }
+            },
+            "sink_on_overload": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "sink_on_overload",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "name",
+            "check",
+            "load_pct",
+            "need_skill",
+            "need_sensitivity"
+          ],
+          "x-cpp": {
+            "label": "full"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "gears"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "skill": "sync",
+      "sink_bonus_at": 60,
+      "gears": {
+        "shallow": {
+          "name": "淺",
+          "check": -2,
+          "load_pct": 50,
+          "need_skill": 0,
+          "need_sensitivity": 0
+        },
+        "standard": {
+          "name": "標準",
+          "check": 0,
+          "load_pct": 100,
+          "need_skill": 0,
+          "need_sensitivity": 0
+        },
+        "deep": {
+          "name": "深",
+          "check": 2,
+          "load_pct": 150,
+          "need_skill": 3,
+          "need_sensitivity": 40
+        },
+        "full": {
+          "name": "全",
+          "check": 4,
+          "load_pct": 250,
+          "need_skill": 5,
+          "need_sensitivity": 70,
+          "ap_regen": 1,
+          "sink_on_overload": 2
+        }
+      }
+    }
+  ]
+}

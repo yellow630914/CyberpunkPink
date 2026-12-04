@@ -1,0 +1,591 @@
+{
+  "kind": "battle_mode",
+  "description": "規則表（core/battle/rules.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "戰鬥模式",
+    "edit": "form",
+    "order": 8
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "layer": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "meat",
+        "net"
+      ],
+      "x-cpp": {
+        "label": "layer",
+        "help": "報告的 timeline 標哪一層"
+      }
+    },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "enum": [
+          "hp",
+          "load"
+        ]
+      },
+      "x-cpp": {
+        "label": "tracks",
+        "help": "這個戰場的單位有哪幾條軌：現實是生命與感載，內海只有感載"
+      }
+    },
+    "overload": {
+      "type": "string",
+      "pattern": "\\S",
+      "enum": [
+        "lose_turn",
+        "flash"
+      ],
+      "x-cpp": {
+        "label": "過載之後",
+        "help": "過載之後（感載歸零、疊一層餘韻、還沒倒下）：lose_turn 失去下一個回合（現實）；flash 閃斷，一池資源歸零、不失去回合（內海）"
+      }
+    },
+    "afterglow": {
+      "type": "object",
+      "properties": {
+        "roll": {
+          "type": "number",
+          "x-cpp": {
+            "label": "roll",
+            "readonly": true
+          }
+        },
+        "load_dealt_pct": {
+          "type": "number",
+          "x-cpp": {
+            "label": "load_dealt_pct",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "roll",
+        "load_dealt_pct"
+      ],
+      "x-cpp": {
+        "label": "餘韻每一層",
+        "help": "餘韻每一層：roll 是所有檢定（命中、迴避、豁免）的加減（現實全屬性 −2，就是 −1；內海 +1）；loadDealtPct 是自己造成的感載多幾 %"
+      }
+    },
+    "armor_on_load": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "armor_on_load"
+      }
+    },
+    "cover_names": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "cover_names"
+      }
+    },
+    "cover_word": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "cover_word"
+      }
+    },
+    "numbers": {
+      "type": "object",
+      "properties": {
+        "apRegen": {
+          "type": "number",
+          "x-cpp": {
+            "label": "apRegen",
+            "readonly": true
+          }
+        },
+        "apAmbushed": {
+          "type": "number",
+          "x-cpp": {
+            "label": "apAmbushed",
+            "readonly": true
+          }
+        },
+        "aiMaxSteps": {
+          "type": "number",
+          "x-cpp": {
+            "label": "aiMaxSteps",
+            "readonly": true
+          }
+        },
+        "evadeBase": {
+          "type": "number",
+          "x-cpp": {
+            "label": "evadeBase",
+            "readonly": true
+          }
+        },
+        "critMargin": {
+          "type": "number",
+          "x-cpp": {
+            "label": "critMargin",
+            "readonly": true
+          }
+        },
+        "rangeStep": {
+          "type": "number",
+          "x-cpp": {
+            "label": "rangeStep",
+            "readonly": true
+          }
+        },
+        "longAtFront": {
+          "type": "number",
+          "x-cpp": {
+            "label": "longAtFront",
+            "readonly": true
+          }
+        },
+        "aimedHit": {
+          "type": "number",
+          "x-cpp": {
+            "label": "aimedHit",
+            "readonly": true
+          }
+        },
+        "coverBonus": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "coverBonus",
+            "readonly": true
+          }
+        },
+        "coverHp": {
+          "type": "object",
+          "properties": {
+            "half": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "half",
+                "readonly": true
+              }
+            },
+            "full": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "x-cpp": {
+                  "readonly": true
+                }
+              },
+              "x-cpp": {
+                "label": "full",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "coverHp"
+          }
+        },
+        "emptyCoverMult": {
+          "type": "number",
+          "x-cpp": {
+            "label": "emptyCoverMult",
+            "readonly": true
+          }
+        },
+        "aimCover": {
+          "type": "object",
+          "properties": {
+            "mult": {
+              "type": "number",
+              "x-cpp": {
+                "label": "mult",
+                "readonly": true
+              }
+            },
+            "min": {
+              "type": "number",
+              "x-cpp": {
+                "label": "min",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "aimCover"
+          }
+        },
+        "darkEvade": {
+          "type": "number",
+          "x-cpp": {
+            "label": "darkEvade",
+            "readonly": true
+          }
+        },
+        "decayBase": {
+          "type": "number",
+          "x-cpp": {
+            "label": "decayBase",
+            "readonly": true
+          }
+        },
+        "pierceOverflow": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "pierceOverflow"
+          }
+        },
+        "rankDamage": {
+          "type": "object",
+          "properties": {
+            "minion": {
+              "type": "number",
+              "x-cpp": {
+                "label": "minion",
+                "readonly": true
+              }
+            },
+            "elite": {
+              "type": "number",
+              "x-cpp": {
+                "label": "elite",
+                "readonly": true
+              }
+            },
+            "boss": {
+              "type": "number",
+              "x-cpp": {
+                "label": "boss",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "rankDamage"
+          }
+        },
+        "subdueDc": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "x-cpp": {
+                "label": "base",
+                "readonly": true
+              }
+            },
+            "perGrade": {
+              "type": "number",
+              "x-cpp": {
+                "label": "perGrade",
+                "readonly": true
+              }
+            },
+            "elite": {
+              "type": "number",
+              "x-cpp": {
+                "label": "elite",
+                "readonly": true
+              }
+            },
+            "boss": {
+              "type": "number",
+              "x-cpp": {
+                "label": "boss",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "subdueDc"
+          }
+        },
+        "fleeDc": {
+          "type": "object",
+          "properties": {
+            "base": {
+              "type": "number",
+              "x-cpp": {
+                "label": "base",
+                "readonly": true
+              }
+            },
+            "perGrade": {
+              "type": "number",
+              "x-cpp": {
+                "label": "perGrade",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "fleeDc"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "只寫和預設不同的數字",
+        "help": "只寫和預設不同的數字；鍵和 BattleNumbers 一樣"
+      }
+    },
+    "guard_stat": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "guard_stat",
+        "help": "角色的護甲讀哪一個衍生數值（現實 armor、內海 net_guard）。沒寫照這個戰場的核心預設"
+      }
+    },
+    "flash_pool": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "flash_pool",
+        "requiredWhen": {
+          "overload": [
+            "flash"
+          ]
+        }
+      }
+    },
+    "attr_as": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ],
+          "x-cpp": {
+            "label": "body"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "attr_as",
+        "help": "這個戰場裡某個屬性由另一個代替（內海：{ body: 'resolve' }）。沒寫照這個戰場的核心預設；寫 {} 是不換"
+      }
+    },
+    "decay_stat": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "decay_stat"
+      }
+    },
+    "leave": {
+      "type": "object",
+      "properties": {
+        "out": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "out"
+          }
+        },
+        "outcome": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "outcome"
+          }
+        }
+      },
+      "required": [
+        "out",
+        "outcome"
+      ],
+      "x-cpp": {
+        "label": "個人的脫離",
+        "help": "個人的脫離（N12）：我方每一個人都是用 out 這種方式退出、而且一方在場與後方都沒有人時，這一場的結果是 outcome，不是 lose （待遇照 fled：不是戰敗、不留等著選的戰敗）。有人是別的方式退出（倒下、被釘住、被制伏）就照舊是 lose。內海是 { out: …"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "layer",
+    "tracks",
+    "overload",
+    "afterglow",
+    "cover_names",
+    "cover_word"
+  ],
+  "examples": [
+    {
+      "id": "meat",
+      "name": "現實",
+      "layer": "meat",
+      "tracks": [
+        "hp",
+        "load"
+      ],
+      "overload": "lose_turn",
+      "afterglow": {
+        "roll": -1,
+        "load_dealt_pct": 10
+      },
+      "cover_names": [
+        "暴露",
+        "半掩體",
+        "掩體"
+      ],
+      "cover_word": "遮蔽"
+    },
+    {
+      "id": "meat",
+      "name": "現實",
+      "layer": "meat",
+      "tracks": [
+        "hp",
+        "load"
+      ],
+      "overload": "lose_turn",
+      "afterglow": {
+        "roll": -1,
+        "load_dealt_pct": 10
+      },
+      "armor_on_load": false,
+      "cover_names": [
+        "暴露",
+        "半掩體",
+        "掩體"
+      ],
+      "cover_word": "遮蔽",
+      "numbers": {
+        "apRegen": 3,
+        "apAmbushed": -2,
+        "aiMaxSteps": 6,
+        "evadeBase": 10,
+        "critMargin": 5,
+        "rangeStep": -2,
+        "longAtFront": -4,
+        "aimedHit": 3,
+        "coverBonus": [
+          0,
+          2,
+          4
+        ],
+        "coverHp": {
+          "half": [
+            15,
+            15,
+            20,
+            25,
+            30
+          ],
+          "full": [
+            30,
+            30,
+            40,
+            50,
+            60
+          ]
+        },
+        "emptyCoverMult": 2,
+        "aimCover": {
+          "mult": 2,
+          "min": 1
+        },
+        "darkEvade": 2,
+        "decayBase": 2,
+        "pierceOverflow": false,
+        "rankDamage": {
+          "minion": 0.4,
+          "elite": 0.6,
+          "boss": 1
+        },
+        "subdueDc": {
+          "base": 10,
+          "perGrade": 2,
+          "elite": 2,
+          "boss": 4
+        },
+        "fleeDc": {
+          "base": 10,
+          "perGrade": 2
+        }
+      },
+      "guard_stat": "armor"
+    },
+    {
+      "id": "net",
+      "name": "內海",
+      "layer": "net",
+      "tracks": [
+        "load"
+      ],
+      "overload": "flash",
+      "flash_pool": "ram",
+      "afterglow": {
+        "roll": 1,
+        "load_dealt_pct": 10
+      },
+      "armor_on_load": true,
+      "cover_names": [
+        "暴露",
+        "半防火牆",
+        "防火牆"
+      ],
+      "cover_word": "防火牆",
+      "numbers": {
+        "decayBase": 0,
+        "rankDamage": {
+          "minion": 1,
+          "elite": 1,
+          "boss": 1
+        }
+      },
+      "attr_as": {
+        "body": "resolve"
+      },
+      "guard_stat": "net_guard",
+      "decay_stat": "net_load_decay",
+      "leave": {
+        "out": "jacked_out",
+        "outcome": "jack_out"
+      }
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "kind": "home_mod",
+  "description": "規則表（features/home/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "種類表",
+    "label": "住處改造",
+    "edit": "form",
+    "order": 29
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "name"
+      }
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "cost",
+        "readonly": true
+      }
+    },
+    "days": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "days",
+        "readonly": true
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "key"
+          }
+        },
+        "value": {
+          "type": "number",
+          "x-cpp": {
+            "label": "value",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "x-cpp": {
+        "label": "效果的鍵與數值",
+        "help": "效果的鍵與數值：conceal（隱蔽加幾點）、stash（暗格）、power（獨立電源）、door_dc（闖空門難度加幾）、camera（監視器）；其他功能照鍵讀"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "cost",
+    "days",
+    "effect"
+  ],
+  "examples": [
+    {
+      "id": "hidden",
+      "name": "暗格",
+      "cost": 800,
+      "days": 1,
+      "effect": {
+        "key": "stash"
+      }
+    },
+    {
+      "id": "shield",
+      "name": "訊號屏蔽",
+      "cost": 1500,
+      "days": 2,
+      "effect": {
+        "key": "conceal",
+        "value": 1
+      }
+    }
+  ]
+}

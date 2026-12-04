@@ -1,0 +1,1117 @@
+{
+  "kind": "opinion_rule",
+  "description": "規則表（features/opinion/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "輿論規則",
+    "edit": "form",
+    "order": 49
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "x-cpp": {
+        "label": "一場幾回合",
+        "help": "一場幾回合；短的議題（rounds 寫 4）自己寫",
+        "readonly": true
+      }
+    },
+    "short_rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "x-cpp": {
+        "label": "short_rounds",
+        "readonly": true
+      }
+    },
+    "open_hand": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "開場的手牌",
+        "readonly": true
+      }
+    },
+    "draw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "每回合抽幾張",
+        "readonly": true
+      }
+    },
+    "hand_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "hand_max",
+        "readonly": true
+      }
+    },
+    "ep_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "任何人每回合的編輯點",
+        "readonly": true
+      }
+    },
+    "empty_def": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "empty_def",
+        "help": "沒人的格子的防守、對手的格子的防守的底（3 ∓ 風向）",
+        "readonly": true
+      }
+    },
+    "foe_def_base": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "foe_def_base",
+        "readonly": true
+      }
+    },
+    "voice_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "voice_max",
+        "readonly": true
+      }
+    },
+    "wind_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "wind_max",
+        "readonly": true
+      }
+    },
+    "big_gap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "x-cpp": {
+        "label": "大勝的分數差",
+        "readonly": true
+      }
+    },
+    "grade_fuel": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "x-cpp": {
+          "readonly": true
+        }
+      },
+      "x-cpp": {
+        "label": "料牌照戰役等級",
+        "help": "料牌照戰役等級（1～5）加的聲量（III、IV +1，V +2）",
+        "readonly": true
+      }
+    },
+    "line_cred": {
+      "type": "object",
+      "properties": {
+        "high": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "high",
+            "readonly": true
+          }
+        },
+        "low": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "low",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "公信力",
+        "help": "公信力：說法牌 60 以上每張 +1，低於 30 每張 −1（最少 0）"
+      }
+    },
+    "army": {
+      "type": "object",
+      "properties": {
+        "voice": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "voice",
+            "readonly": true
+          }
+        },
+        "risk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "risk",
+            "readonly": true
+          }
+        },
+        "wind": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "開場的風向",
+            "readonly": true
+          }
+        },
+        "cred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "cred",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "水軍",
+        "help": "水軍：聲量、d20 幾以下被拆穿、風向、公信力；假料：d20 幾以下、風向、公信力"
+      }
+    },
+    "fake": {
+      "type": "object",
+      "properties": {
+        "risk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "risk",
+            "readonly": true
+          }
+        },
+        "wind": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "開場的風向",
+            "readonly": true
+          }
+        },
+        "cred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "cred",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "假料",
+        "help": "假料：打出去擲 d20，被拆穿就無效、風向與公信力反噬"
+      }
+    },
+    "mute": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "降流與轉移焦點的聲量",
+        "readonly": true
+      }
+    },
+    "shift": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "shift",
+        "readonly": true
+      }
+    },
+    "sweeps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "sweeps",
+        "help": "對手一回合最多掃幾輪行動表（V39）",
+        "readonly": true
+      }
+    },
+    "pr_by_difficulty": {
+      "type": "object",
+      "properties": {
+        "story": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "story",
+            "readonly": true
+          }
+        },
+        "easy": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "easy",
+            "readonly": true
+          }
+        },
+        "normal": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "normal",
+            "readonly": true
+          }
+        },
+        "hard": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "hard",
+            "readonly": true
+          }
+        },
+        "legend": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "legend",
+            "readonly": true
+          }
+        },
+        "custom": {
+          "type": "integer",
+          "minimum": -6,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "custom",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "pr_by_difficulty",
+        "help": "難度對對手公關點的加減（BALANCE 7.2；公關點最少 1）"
+      }
+    },
+    "ep_paths": {
+      "type": "object",
+      "properties": {
+        "streamer": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "x-cpp": {
+            "label": "streamer"
+          }
+        },
+        "idol": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "x-cpp": {
+            "label": "idol"
+          }
+        },
+        "socialite": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "x-cpp": {
+            "label": "socialite"
+          }
+        },
+        "fixer": {
+          "type": "string",
+          "pattern": "\\S",
+          "enum": [
+            "up",
+            "down"
+          ],
+          "x-cpp": {
+            "label": "fixer"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "ep_paths",
+        "help": "各路數的編輯點照階數的一半：up 進位、down 捨去（OPINION 4.3b；路數 id 照 actor.ext.paths）"
+      }
+    },
+    "ep_cap_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "ep_cap_max",
+        "help": "被動的 ep_cap 合計最多算幾點",
+        "readonly": true
+      }
+    },
+    "desk_max": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "編輯台最多坐幾個人",
+        "help": "編輯台最多坐幾個人（1～6，預設 2；M6 收尾修正批庚 1）",
+        "readonly": true
+      }
+    },
+    "bring_max": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 15,
+      "x-cpp": {
+        "label": "bring_max",
+        "help": "一場最多帶幾件料進牌庫（牌庫大約 12～15 張，基本牌九張）",
+        "readonly": true
+      }
+    },
+    "deck": {
+      "type": "object",
+      "properties": {
+        "fuel_div": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "fuel_div",
+            "readonly": true
+          }
+        },
+        "fuel_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fuel_max",
+            "readonly": true
+          }
+        },
+        "fuel_two_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "fuel_two_at",
+            "readonly": true
+          }
+        },
+        "line_two_at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "line_two_at",
+            "readonly": true
+          }
+        },
+        "fake_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "fake_plus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "deck",
+        "help": "素材與片換成牌面的算式（V33）：料 = 看點 ÷ div 進位、夾在 1～max，達 fuel_two_at 花 2 點；說法 = 可信達 line_two_at 風向 2（花 2 點）否則 1；假料牌面再加 fake_plus"
+      }
+    },
+    "fame": {
+      "type": "object",
+      "properties": {
+        "step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "step",
+            "readonly": true
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "max",
+            "readonly": true
+          }
+        },
+        "counter_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "counter_at",
+            "readonly": true
+          }
+        },
+        "counter_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "counter_plus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "豔名",
+        "help": "豔名（OPINION 4.3c）：每 step 點算一級，看臉三格的防守最多減 max；counter_at 以上對手的反爆料多推 counter_plus"
+      }
+    },
+    "self": {
+      "type": "object",
+      "properties": {
+        "subs_at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000,
+          "x-cpp": {
+            "label": "subs_at",
+            "readonly": true
+          }
+        },
+        "interview_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "interview_plus",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "自己發起的戰役",
+        "help": "自己發起的戰役：訂閱到 subs_at 以上，採訪的聲量 +interview_plus（V34）"
+      }
+    },
+    "visit": {
+      "type": "object",
+      "properties": {
+        "dc_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc_base",
+            "readonly": true
+          }
+        },
+        "dc_per_strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "dc_per_strength",
+            "readonly": true
+          }
+        },
+        "live_voice": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "live_voice",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "找上門",
+        "help": "找上門（V35）：擋住的 DC ＝ dc_base ＋ 強度 × dc_per_strength；擋住時這一場正在直播，牌庫多一張聲量 live_voice 的料"
+      }
+    },
+    "bribe": {
+      "type": "object",
+      "properties": {
+        "cred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "cred",
+            "readonly": true
+          }
+        },
+        "favor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "favor",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "收買被接受",
+        "help": "收買被接受（V36）：公信力掉 cred、委託人的好感掉 favor（委託副本才有委託人）"
+      }
+    },
+    "outsource": {
+      "type": "object",
+      "properties": {
+        "dc_base": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "dc_base",
+            "readonly": true
+          }
+        },
+        "dc_per_strength": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "dc_per_strength",
+            "readonly": true
+          }
+        },
+        "gap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "gap",
+            "readonly": true
+          }
+        },
+        "weight": {
+          "type": "object",
+          "properties": {
+            "streamer": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "streamer",
+                "readonly": true
+              }
+            },
+            "idol": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "idol",
+                "readonly": true
+              }
+            },
+            "socialite": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "socialite",
+                "readonly": true
+              }
+            },
+            "fixer": {
+              "type": "integer",
+              "minimum": -10,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "fixer",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "weight"
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "skills"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "外包給名冊上的記者",
+        "help": "外包給名冊上的記者（OPINION 第 7 節）：DC ＝ dc_base ＋ 強度 × dc_per_strength；超過 gap 以上大勝、成功小勝、差不到 gap 平手、其餘敗；"
+      }
+    },
+    "after": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "type": "object",
+          "properties": {
+            "standing": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "standing",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            },
+            "subs_pct": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "subs_pct",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "major"
+          }
+        },
+        "minor": {
+          "type": "object",
+          "properties": {
+            "standing": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "standing",
+                "readonly": true
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            },
+            "subs_pct": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 1000,
+              "x-cpp": {
+                "label": "subs_pct",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "minor"
+          }
+        },
+        "draw": {
+          "type": "object",
+          "properties": {
+            "hostility": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "每回合抽幾張"
+          }
+        },
+        "lost": {
+          "type": "object",
+          "properties": {
+            "hostility": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "hostility",
+                "readonly": true
+              }
+            },
+            "cred": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "cred",
+                "readonly": true
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "lost"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "戰役的後果",
+        "help": "戰役的後果（V41）：目標勢力的聲望與敵對值、訂閱（現有的百分之幾）、公信力"
+      }
+    },
+    "cells": {
+      "type": "object",
+      "properties": {
+        "main_subs_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "main_subs_pct",
+            "readonly": true
+          }
+        },
+        "circle_pop": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "circle_pop",
+            "readonly": true
+          }
+        },
+        "circle_tip": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "circle_tip",
+            "readonly": true
+          }
+        },
+        "street_cred": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "street_cred",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "結算時佔著的格子另給",
+        "help": "結算時佔著的格子另給：主流三格各訂閱 +main_subs_pct%；同人圈與應援圈各人氣 +circle_pop、打賞（分數 × circle_tip）；街頭三格合計公信力 +street_cred"
+      }
+    },
+    "generic": {
+      "type": "object",
+      "properties": {
+        "desc": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "desc"
+          }
+        },
+        "strength": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "x-cpp": {
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "strength",
+            "readonly": true
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "do": {
+                "type": "string",
+                "pattern": "\\S",
+                "enum": [
+                  "release",
+                  "deny",
+                  "mute",
+                  "counter",
+                  "lawyer",
+                  "takedown",
+                  "chase"
+                ],
+                "x-cpp": {
+                  "label": "do"
+                }
+              },
+              "when": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "when"
+                }
+              }
+            },
+            "required": [
+              "do",
+              "when"
+            ]
+          },
+          "x-cpp": {
+            "label": "actions",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "generic",
+        "help": "自己發起而沒指定對手、也沒有對得上勢力的對手資料時用的通用公關：強度照戰役等級（I～V）、行動表"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "rounds": 6,
+      "short_rounds": 4,
+      "open_hand": 3,
+      "draw": 2,
+      "hand_max": 5,
+      "ep_base": 2,
+      "empty_def": 2,
+      "foe_def_base": 3,
+      "voice_max": 10,
+      "wind_max": 5,
+      "big_gap": 4,
+      "grade_fuel": [
+        0,
+        0,
+        1,
+        1,
+        2
+      ],
+      "line_cred": {
+        "high": 60,
+        "low": 30
+      },
+      "army": {
+        "voice": 3,
+        "risk": 5,
+        "wind": 1,
+        "cred": 3
+      },
+      "fake": {
+        "risk": 6,
+        "wind": 2,
+        "cred": 8
+      },
+      "mute": 2,
+      "shift": 2,
+      "sweeps": 3,
+      "pr_by_difficulty": {
+        "story": -1,
+        "easy": -1,
+        "normal": 0,
+        "hard": 1,
+        "legend": 2,
+        "custom": 0
+      },
+      "ep_paths": {
+        "streamer": "up",
+        "idol": "up",
+        "socialite": "down",
+        "fixer": "down"
+      },
+      "ep_cap_max": 3,
+      "desk_max": 2,
+      "bring_max": 6,
+      "deck": {
+        "fuel_div": 2,
+        "fuel_max": 4,
+        "fuel_two_at": 3,
+        "line_two_at": 6,
+        "fake_plus": 1
+      },
+      "fame": {
+        "step": 30,
+        "max": 2,
+        "counter_at": 60,
+        "counter_plus": 1
+      },
+      "self": {
+        "subs_at": 10000,
+        "interview_plus": 1
+      },
+      "visit": {
+        "dc_base": 12,
+        "dc_per_strength": 2,
+        "live_voice": 4
+      },
+      "bribe": {
+        "cred": 5,
+        "favor": 5
+      },
+      "outsource": {
+        "dc_base": 10,
+        "dc_per_strength": 3,
+        "gap": 5,
+        "weight": {
+          "streamer": 4,
+          "idol": 4,
+          "socialite": 2,
+          "fixer": 2
+        },
+        "skills": [
+          "perform",
+          "investigate",
+          "negotiate"
+        ]
+      },
+      "after": {
+        "major": {
+          "standing": -10,
+          "hostility": 10,
+          "subs_pct": 10,
+          "cred": 5
+        },
+        "minor": {
+          "standing": -5,
+          "hostility": 6,
+          "subs_pct": 5,
+          "cred": 2
+        },
+        "draw": {
+          "hostility": 3
+        },
+        "lost": {
+          "hostility": 5,
+          "cred": -3
+        }
+      },
+      "cells": {
+        "main_subs_pct": 2,
+        "circle_pop": 1,
+        "circle_tip": 50,
+        "street_cred": 1
+      },
+      "generic": {
+        "desc": "沒有專屬公關的勢力，找一間通用的公關公司上場。",
+        "strength": [
+          1,
+          1,
+          2,
+          2,
+          3
+        ],
+        "actions": [
+          {
+            "do": "release",
+            "when": "always"
+          },
+          {
+            "do": "deny",
+            "when": "wind > 0"
+          },
+          {
+            "do": "mute",
+            "when": "your_voice >= 3"
+          },
+          {
+            "do": "counter",
+            "when": "wind > 1"
+          },
+          {
+            "do": "takedown",
+            "when": "hand >= 4"
+          }
+        ]
+      }
+    }
+  ]
+}

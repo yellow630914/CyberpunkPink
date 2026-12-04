@@ -1,0 +1,72 @@
+{
+  "kind": "favor_rule",
+  "description": "規則表（features/favors/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "人情規則",
+    "edit": "form",
+    "order": 26
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "price": {
+      "type": "object",
+      "properties": {
+        "small": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "small",
+            "readonly": true
+          }
+        },
+        "mid": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "mid",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "作價",
+        "help": "作價（現金）：大的不作價，所以沒有 big"
+      }
+    },
+    "refuse_rep": {
+      "type": "integer",
+      "maximum": 0,
+      "x-cpp": {
+        "label": "拒絕被討時的信譽變化",
+        "readonly": true
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "price": {
+        "small": 300,
+        "mid": 1500
+      },
+      "refuse_rep": -3
+    }
+  ]
+}

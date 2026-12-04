@@ -1,0 +1,164 @@
+{
+  "kind": "mark_rule",
+  "description": "規則表（features/netcombat/model.ts 的 validate；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "標記規則",
+    "edit": "form",
+    "order": 37
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "bind": {
+      "type": "object",
+      "properties": {
+        "unbind_ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "unbind_ap",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "bind"
+      }
+    },
+    "pour": {
+      "type": "object",
+      "properties": {
+        "mult": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "mult",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "pour"
+      }
+    },
+    "tease": {
+      "type": "object",
+      "properties": {
+        "load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "load",
+            "readonly": true
+          }
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "min",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "tease"
+      }
+    },
+    "stack": {
+      "type": "object",
+      "properties": {
+        "layers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "layers",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "stack"
+      }
+    },
+    "area": {
+      "type": "object",
+      "properties": {
+        "load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "load",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "area"
+      }
+    },
+    "taint": {
+      "type": "object",
+      "properties": {
+        "sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "sink",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "taint"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "bind": {
+        "unbind_ap": 1
+      },
+      "pour": {
+        "mult": 1.5
+      },
+      "tease": {
+        "load": 2,
+        "min": 1
+      },
+      "stack": {
+        "layers": 1
+      },
+      "area": {
+        "load": 3
+      },
+      "taint": {
+        "sink": 1
+      }
+    }
+  ]
+}
