@@ -18,7 +18,7 @@
   - `flag hostility_floor:<勢力>:+N`：那個勢力的敵對值下限加 N（照 [FACTIONS](../world/FACTIONS.md) 6.3 節的「下限」）。
   - `flag record_leak:<勢力>`：病歷或審訊紀錄流到那個勢力手上（之後它的事件與委託可以讀你的橋參數）。
   - `condition habit:<傾向標籤>`：一段暫時的習慣，一週後消退；期間那個標籤視為「有」，那一類的蠱惑與事件權重 ×2，定力 −1。
-- **版本與主被動**：`default` 是一般的寫法；`masc` 是男性主角的寫法（對象換成女性、扶他等，描寫照男性主角的身體）；`yuri` 是女性對象的寫法。版本段落只寫對象與描寫，不寫主被動，也不另外替男主角扣主動權。主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與 [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 3.5 節的開場公式決定：戰敗的主線（被處置、被俘、forced 與 contract 的場景）從被動開場，這是場景的性質帶來的，每個版本都一樣；主角自己選的誘惑、交易、取悅分支（`gate: ai`）照公式，不寫死被動；對方有支配傾向的，開場的主動權偏向對方，主角想帶時用「主導」接過來。
+- **版本與主被動**：`default` 是一般的寫法；`masc` 是男性主角的寫法（對象換成女性、扶他等，描寫照男性主角的身體）；`yuri` 是女性對象的寫法。版本段落只寫對象與描寫，不寫主被動，也不另外替男主角扣主動權。主被動由 `adult_scene` 的 `nature`、`role`、`start_position` 與 [LEWD_SYSTEM](../systems/LEWD_SYSTEM.md) 3.5 節的開場公式決定：戰敗的主線（被處置、被俘、forced 與 contract 的場景）從被動開場，這是場景的性質帶來的，每個版本都一樣；主角自己選的誘惑、交易、取悅分支（`gate: ai`）照公式，不寫死被動；對方有支配傾向的，開場的主動權偏向對方，主角想主導時用「主導」接過來。
 - **選項的寫法**：「檢定｜大成功；成功；失敗；大失敗」，合併的寫「成功／失敗」。`adult_scene` 寫在選項底下：when、gate、nature、role、goal、circles。戰敗事件的主線用 `gate: fixed`；主角自己挑的成人選項用 `gate: ai`。
 - **篩選**：各筆的 tags 裡，`pc_unwilling`、`contract_dom` 被關掉時整筆改走 `fallback`；`male_partner`／`female_partner` 被關掉時先換成另一個性別的登場角色（各筆寫明），換不了才走 `fallback`；傾向標籤（`tendency:*`）被關掉時事件照走，只是場景不用那一類的動作。
 - 所有登場角色都是成年人。倒下就是失去意識；不寫血腥，不寫懷孕。
@@ -45,7 +45,7 @@
 - 「照實說。」無檢定：`hostility hizakura −5`、`affinity $client −8`、`flag sold_out_client`；第二段沒有「簽刑事契約」這一項。
 - 「編一套說詞。」表演 DC 16｜大成功：他信了，`hostility hizakura −3`，直接放人（跳到第二段的「收下禮物」）；成功：他半信半疑，照常進第二段；失敗：他說你需要一點時間想清楚，讓鎮壓班幫你「想」；大失敗：同失敗，另 `hostility hizakura +5`。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a, $b]]
-- 「咬住不說，等外面的人來。」需要名冊上有人或手上有人情。定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們用整夜慢慢磨你。
+- 「咬住不說，等外面的人來。」需要名冊上有人或手上有人情。定力 DC 16｜成功：`flag rescue_window`，第二段多「劫囚」；失敗：一樣 `flag rescue_window`，但他們整夜輪流愛撫你，把你逼到邊緣又停手，一直拖到天亮。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a, $b]]
 - 「誘惑巡查，換一個比較輕的處置。」誘惑 DC 16（警備局有掃橋的紀錄可以對照，難）｜成功：他把罰單的金額改小，第二段的罰金減半；失敗：他照收，不改。
   - `adult_scene`：when always、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
@@ -229,7 +229,7 @@
 
 - 「讓他們把晶片拿走。」無檢定：`cash −[200／650／2,000]`、`move` 最近的橋接區；結束。
 - 「殺價。」交涉 DC 13｜成功：拿走一半；失敗：全拿，還多收一枚當「油錢」。
-- 「說你身上沒錢，用別的付。」誘惑 DC 10｜大成功：他們收了，還把晶片退回一半，`fame 這一區 +2`；成功：照收；失敗：他們說一個人不夠，要兩個人都滿意；大失敗：他們不收了，改成載你回分局，進第二段。
+- 「說你身上沒錢，用身體付。」誘惑 DC 10｜大成功：他們收了，還把晶片退回一半，`fame 這一區 +2`；成功：照收；失敗：他們說一個人不夠，要兩個人都滿意；大失敗：他們不收了，改成載你回分局，進第二段。
   - `adult_scene`：when success、gate ai、nature trade、role none、goal please、circles [[$pc, $a]]
   - `adult_scene`：when fail、gate ai、nature trade、role none、goal please、circles [[$pc, $a, $b]]
 - 「趁他們吃東西時溜出車門。」隱匿 DC 16｜成功：人走了，`hostility police +3`；失敗：門是鎖的，他們不太高興，私了的價錢翻倍。
@@ -245,7 +245,7 @@
 
 **開場**：你在巡邏車的後座醒來，手被銬在前座的頭枕上，副駕駛的巡警把你的外套翻過來找晶片。他說打倒他們的搭檔還想私了，價錢要另算。
 
-**第一段**：選項同 default 第一段；兩個場景都改成 circles [[$pc, $a, $b]]；「說你身上沒錢，用別的付」是主角自己選的交易（`gate: ai`），`nature`、`role` 照 default，開場主動權照公式。「讓他們在高架下的停車場先處理」是 `forced`，照 `forced` 開場。
+**第一段**：選項同 default 第一段；兩個場景都改成 circles [[$pc, $a, $b]]；「說你身上沒錢，用身體付」是主角自己選的交易（`gate: ai`），`nature`、`role` 照 default，開場主動權照公式。「讓他們在高架下的停車場先處理」是 `forced`，照 `forced` 開場。
 
 **第二段**：選項同 default 第二段。
 
@@ -742,7 +742,7 @@
 - **kind**：`triage`
 - **factions**：全部（主角的天使急救會員資格有效時，任何勢力打贏都先走這一筆，[ENEMIES](../systems/ENEMIES.md) 第 6 節）。
 - **在哪**：搶救出來之後，醒在最近的天使急救診所；白金會員醒在冠冕區總站的會員樓層。
-- **登場**：default：`$a` 照顧你的急救隊員（女）；masc：同 default；yuri：同 default。三個版本的差別只在開場。`$a` 是照顧型的隊員，有支配傾向，習慣說「療程由我決定節奏」：接受放鬆療程的場景 `nature` trade、`role` guest 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想帶時，用「主導」接過來。
+- **登場**：default：`$a` 照顧你的急救隊員（女）；masc：同 default；yuri：同 default。三個版本的差別只在開場。`$a` 是照顧型的隊員，有支配傾向，習慣說「療程由我主導節奏」：接受放鬆療程的場景 `nature` trade、`role` guest 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。
 - **tags**：`tendency:溺愛`、`female_partner`。這一筆不是非自願的：成人的分支全部是你自己選的，`gate: ai`。
 - **fails_commission**：true（被搶救出來，委託照樣失敗）。
 - **fallback**：`df_triage_members_plain`：你在診所醒來，隊員替你換了藥、念了帳單，你回家。
@@ -1201,7 +1201,7 @@
 - **kind**：`polluted`
 - **factions**：沒有（黑蕾絲・面紗、黑蕾絲・祭衣；出現在夜鶯的核心層與貞網局的設施）。白蕾絲不讓人戰敗。
 - **在哪**：內海；等級 IV～V。斷線之後，醒在潛入的位置。
-- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是你今晚碰到的一個人（性別照篩選隨機）；masc 是一位懂這種症狀的女性（蜜糖會的姐妹，生成）；yuri 是同一位蜜糖會的姐妹。masc 與 yuri 的 `$a` 的性格都是主導型，有支配傾向，習慣說「今晚由我來」：第二段的成人場景是主角自己選的（`gate: ai`、`nature` mutual），`role` 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想帶時，用「主導」接過來。
+- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是你今晚碰到的一個人（性別照篩選隨機）；masc 是一位懂這種症狀的女性（蜜糖會的姐妹，生成）；yuri 是同一位蜜糖會的姐妹。masc 與 yuri 的 `$a` 的性格都是主導型，有支配傾向，習慣說「今晚由我來」：第二段的成人場景是主角自己選的（`gate: ai`、`nature` mutual），`role` 照 default，開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。
 - **tags**：`tendency:<習慣的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。這一筆不用 `pc_unwilling`：黑蕾絲不留下來，後面的成人場景都是你自己選的（`gate: ai`）。習慣抽到的標籤被關掉時重抽；全部關掉時走 fallback。
 - **fails_commission**：false：黑蕾絲不收人，隊伍醒在原地，可以在喘一口氣後重潛，或改選這個階段的另一面；沉溺與習慣帶著走。
 - **fallback**：`df_polluted_blacklace_plain`：你斷線醒來，沉溺漲了一截，整個晚上都覺得有一件事想做，忍過一週就好。
@@ -1241,14 +1241,14 @@
 
 **第一段**：同 default 第一段。
 
-**第二段**：同 masc 的第二段，那位姐妹牽著你的手帶你上樓，說今晚由她決定怎麼用掉它。選項同 default 第二段。
+**第二段**：同 masc 的第二段，那位姐妹牽著你的手帶你上樓，說今晚由她主導怎麼用掉它。選項同 default 第二段。
 
 ### 印記認錯的人（`df_polluted_imprint`）
 
 - **kind**：`polluted`
 - **factions**：沒有（遺魂、印記、殘留的程式；沉船帶）。遺魂與殘留的程式打敗全隊時一律走 `polluted`（[ENEMIES](../systems/ENEMIES.md) 第 9 節）：在沉船帶倒下時抽這一筆，在深海倒下時抽 `df_polluted_deep`。贏的不是印記時，那段記憶來自同一艘船上的印記。
 - **在哪**：內海，沉船帶；等級 II～V。
-- **登場**：第一段沒有；第二段的 `$a`：default 是印記等的那個人留下的人（生成，性別照篩選）；masc 與 yuri 是那個人的姐姐（女，生成），性格偏引導，有支配傾向，習慣由她「確認」：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想帶時，用「主導」接過來。
+- **登場**：第一段沒有；第二段的 `$a`：default 是印記等的那個人留下的人（生成，性別照篩選）；masc 與 yuri 是那個人的姐姐（女，生成），性格偏主導，有支配傾向，習慣由她「確認」：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。
 - **tags**：`tendency:<印記的標籤>`（印記生成時抽一個：溺愛、恩與債、聲音、標記）、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_imprint_plain`：你醒來時記得一個不是你的約定，去了那個地方，見到一個人，把印記的話帶給他。
@@ -1292,7 +1292,7 @@
 - **kind**：`polluted`
 - **factions**：沒有（深海的生物；[ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 深海的生物那一類）。深海的生物不收人，也不釘線；牠們只想讓你留下來。
 - **在哪**：內海，深海；等級 IV～V（深度 1～2 是 IV，深度 3 起是 V）。斷線之後，醒在潛入的位置。
-- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是一個也下過深海的潛網者（生成，性別照篩選），你在暗礁的酒吧碰到他；masc 是牆語者的一位引渡人（女，生成），她的工作是陪潛水回來的人過第一個晚上；yuri 是同一位引渡人。她的工作是陪人過夜，有支配傾向，習慣由她決定怎麼收尾：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想帶時，用「主導」接過來。
+- **登場**：第一段沒有登場角色；第二段的 `$a` 依版本生成：default 是一個也下過深海的潛網者（生成，性別照篩選），你在暗礁的酒吧碰到他；masc 是牆語者的一位引渡人（女，生成），她的工作是陪潛水回來的人過第一個晚上；yuri 是同一位引渡人。她的工作是陪人過夜，有支配傾向，習慣由她主導怎麼收尾：第二段的場景是主角自己選的（`gate: ai`、`nature` mutual），開場主動權照公式，她的支配傾向讓主動權偏向她；主角想主導時，用「主導」接過來。
 - **tags**：`tendency:<群落的標籤>`、`male_partner` 或 `female_partner`（看 `$a`）。不用 `pc_unwilling`；成人分支全部是 `gate: ai`、`nature: mutual`。群落的標籤被關掉時改抽同一軸的另一個標籤；那一軸全部關掉時走 fallback。
 - **fails_commission**：false（同 `df_polluted_blacklace`）。
 - **fallback**：`df_polluted_deep_plain`：你醒來時手指還記得水的溫度。這一週你常常坐在潛入的椅子旁邊，最後沒有接上去。
@@ -1343,7 +1343,7 @@
 
 **第一段**：同 default 第一段。
 
-**第二段**：同 masc 的第二段；引渡人替你倒了茶，在你旁邊坐下來，說今晚由她決定怎麼讓你留在上面。選項同 default 第二段。
+**第二段**：同 masc 的第二段；引渡人替你倒了茶，在你旁邊坐下來，說今晚由她主導怎麼讓你留在上面。選項同 default 第二段。
 
 ---
 
@@ -1383,7 +1383,7 @@
   - 「打電話叫人來贖。」need：名冊上有人，或有人欠你人情。效果：`cash −1500`、`owed $caller 中`、`time +6`。
   - 「跟她講價。」交涉 DC 16。大成功：`cash −1500`、`favor rouge +2`、`memory $a 講價講得漂亮`。成功：`cash −2200`。失敗：進第二段。大失敗：進第二段，紅棍把紅紙換成 3,600。
   - 「說你付不起。」效果：進第二段。
-- **第二段：抵帳**。紅棍把刀放回桌上，說錢不夠的部分可以用別的抵，賭檔有一位熟客願意替你墊錢，條件是今晚你陪他。茶樓的姐姐提著煙管進來，解開你一隻手腕上的紅繩，等你回答。
+- **第二段：抵帳**。紅棍把刀放回桌上，說錢不夠的部分可以用陪人上床抵，賭檔有一位熟客願意替你墊錢，條件是今晚你陪他上床。茶樓的姐姐提著煙管進來，解開你一隻手腕上的紅繩，等你回答。
   - 「答應陪那位熟客。」效果：`cash −800`、`fame 舊港 +2`、`flag rouge_ransom_cleared`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: worker, goal: please, circles: [[$pc, $c]] }`
   - 「撐著不開口，等人來。」定力 DC 16。大成功：`flag rescue_window`，名冊上的人或醒來的隊友找上門，`cash −1000`。成功：同上，`cash −1500`。失敗：紅棍說既然不肯選，就由她來選；`condition 記號（堂口的印：胭脂堂的墨印，七天，舊港的人看得到你欠著帳）`。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a, $c]] }`。大失敗：同失敗，另 `hostility rouge +1`。
   - 「答應替堂口做一件事抵帳。」效果：`start_commission`（胭脂堂的小委託，收數或跑貨，報酬全部抵債）、`flag rouge_debt`、`favor rouge +1`。
@@ -1394,7 +1394,7 @@
 
 - **第一段**：`inherit default.stages.0`。
 - **第二段**：`inherit default.stages.1`，換掉：
-  - 開場：紅棍把刀放回桌上，說錢不夠的部分用別的抵，堂口的姐妹今晚剛好缺一個人陪酒。飛刀姐把蘋果放下，走過來坐到你的腿上。
+  - 開場：紅棍把刀放回桌上，說錢不夠的部分用陪人上床抵，堂口的姐妹今晚剛好缺一個人陪酒。飛刀姐把蘋果放下，走過來坐到你的腿上。
   - 「答應陪她們。」`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: worker, goal: please, circles: [[$pc, $a, $b]] }`，`$b` 換成飛刀姐（`en_rouge_knifethrower`）。
   - 「撐著不開口，等人來。」失敗的 `adult_scene`：`{ nature: forced, circles: [[$pc, $a, $b]] }`。
 
@@ -1660,7 +1660,7 @@
   - 「問她多少錢能買回來。」交涉 DC 13。成功：開價是那件義體二手價的一半，進第二段，帶著價錢。失敗：開價是全價，進第二段。
   - 「趁她們不注意，把冰桶搶回來。」格鬥 DC 19。大成功：冰桶和車鑰匙都在你手上，`item +1～2（拆走的義體，要改造師裝回去）`、`hostility strippers +3`，事件結束。成功：搶到一個冰桶，`item +1（拆走的其中一件）`、`hostility strippers +2`，被丟下車。失敗：被麻醉槍打中，`time +4`，醒在路邊，事件結束。大失敗：同失敗，另 `item −1（再少一件）`。
   - 「拆件師傅一直在看你。」效果：進第二段的「讓他看」。
-- **第二段：買回來**。攤主把帳本闔上，說錢可以談，她也收別的。拆件師傅說他想看看你的接口在動的時候是什麼樣子，看得夠了，零件就還你。
+- **第二段：買回來**。攤主把帳本闔上，說錢可以談，她也收身體。拆件師傅說他想看看你的接口在動的時候是什麼樣子，看得夠了，零件就還你。
   - 「付錢。」need：現金 1,200 起（照義體的價格）。效果：`cash −（照價）`、`item +1～2（拆走的義體）`、`bill 改造師的裝回費用`。
   - 「讓他看。」效果：`item +1（拆走的其中一件）`、`tendency 戀物 +1`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $b]] }`
   - 「讓他們兩個都看，換兩件。」need：拆走了兩件。效果：`item +2（拆走的義體）`、`fame 舊港 +2`。`adult_scene`：`{ when: always, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
@@ -1673,7 +1673,7 @@
 - **被拆**：同 default。
 - **第一段**：`inherit default.stages.0`，第三個選項改成「冰桶司機一直在看你。」
 - **第二段**：`inherit default.stages.1`，換掉：
-  - 開場：攤主把帳本闔上，說錢可以談，她也收別的；冰桶司機已經爬進後廂，跨坐在你身上，說先驗貨。
+  - 開場：攤主把帳本闔上，說錢可以談，她也收身體；冰桶司機已經爬進後廂，跨坐在你身上，說先驗貨。
   - 「讓她看。」`adult_scene`：`{ circles: [[$pc, $c]] }`
   - 「讓她們兩個都看，換兩件。」`adult_scene`：`{ circles: [[$pc, $a, $c]] }`
 
@@ -1712,7 +1712,7 @@
 - **第二段：開市**（第二天夜晚，`time` 推到夜晚）。鏽梯的二手攤點著一排小燈，攤主坐在一堆冰桶後面，你的義體擺在最前面，標籤上寫著二手、無殘響、原主健在。
   - 「付錢買回來。」need：現金照價（有 `flag stripped_discount` 時七折）。效果：`cash −（照價）`、`item +1～2`、`bill 改造師的裝回費用`。
   - 「趁人多偷回來。」隱匿 DC 16。大成功：兩件都拿回來，沒人發現。成功：拿回一件，`hostility strippers +2`。失敗：被攤主抓住手腕，進「跟攤主談」。大失敗：`hostility strippers +3`，看貨人叫人。
-  - 「跟攤主談。」交涉 DC 16。成功：她說原主健在的貨不好賣，算你一半，`cash −（半價）`、`item +1～2`。失敗：她說錢不夠可以用別的補，看貨人在旁邊點頭；`item +1～2`。`adult_scene`：`{ when: fail, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
+  - 「跟攤主談。」交涉 DC 16。成功：她說原主健在的貨不好賣，算你一半，`cash −（半價）`、`item +1～2`。失敗：她說錢不夠可以用身體補，看貨人在旁邊點頭；`item +1～2`。`adult_scene`：`{ when: fail, gate: fixed, nature: trade, role: none, goal: none, circles: [[$pc, $a, $b]] }`
   - 「不要了，去找改造師換新的。」效果：`bill 改造師 +（新件的錢）`，`flag stripped_parts` 留著（之後在別人身上遇到那件義體）。
 
 ##### masc
@@ -2060,7 +2060,7 @@
 - **第一段：開價**。照片裡是你倒在地上的樣子，衣服被扯開了一半。
   - 「買下記憶卡。」need：現金 600。效果：`cash −600`、`flag exposed_paparazzi` 不立；事件結束。
   - 「搶過來。」格鬥 DC 13。成功：記憶卡在你手上，`hostility kaleido +1`。失敗：他跑了，照片照發，`fame 四十二番街 +3`、`flag exposed_paparazzi`；事件結束。
-  - 「問他有沒有別的價錢。」效果：進第二段。
+  - 「問他能不能不收錢，用拍一組照片換。」效果：進第二段。
 - **第二段：獨家**。狗仔說萬華鏡要的是故事，一張倒在地上的照片不值錢，一組你自己擺的照片值錢多了；拍完了，那張倒地的照片他當著你的面刪掉。
   - 「讓他拍一組。」效果：`fame 四十二番街 +3`、`cash +300`、`footage 1 段（給你一份）`、`flag exposed_paparazzi`（公信力只扣 1）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: footage, circles: [[$pc, $a]] }`
   - 「拍可以，你要看他的帶子。」調查 DC 16。成功：你在他的相機裡找到一張他不該有的照片，`flag paparazzi_leverage`（之後可以用來壓他，或賣給相關的勢力）；他只好刪掉你的照片。失敗：他把相機收得更緊，回到這一段的其他選項。
@@ -2366,7 +2366,7 @@
   - 「跟她們講荒地的話。」街頭直覺 DC 16（說得出車族在意的事：水、油、路況）。成功：她們只拿現金，還留給你一瓶水，`favor rose +1`，進第二段，第二段的運動檢定 +2。失敗：她說城裡人都學了兩句，效果同「讓她搜」。
 - **第二段：回城**。皮卡揚起一陣沙開走了，你身上只剩衣服，離鏽帶的路口要走一整夜。
   - 「走回去。」運動 DC 13。成功：`time +8`、`move 鏽帶`。失敗：`time +14`、`hp −6`、渴了一整天、`move 鏽帶`。
-  - 「攔便車。」效果：一輛長途卡車停下來，司機搖下車窗，說他不收錢，收別的。
+  - 「攔便車。」效果：一輛長途卡車停下來，司機搖下車窗，說他不收錢，要你陪他上床。
     - 「上那輛卡車。」`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $c]] }`；`time +3`、`move 鏽帶`。
     - 「不上那輛卡車。」效果同「走回去」。
   - 「等另一輛車隊。」街頭直覺 DC 16。成功：等到一隊野薔薇的補給車，認得你剛才沒有亂來，載你一程，`time +5`、`move 鏽帶`。失敗：等到天亮也沒有車，`time +10`，效果同「走回去」的成功。
@@ -2376,7 +2376,7 @@
 **開場**：你在一輛皮卡的車斗上醒來，車子停在只剩半邊護欄的公路上，槍手和獵人兩個女人坐在車斗邊抽菸，獵人用槍托敲了敲你的靴子，說要先搜身。
 
 - **第一段**：`inherit default.stages.0`，換掉：「讓她搜」的 `circles`：`[[$pc, $a, $b]]`，她們把你按在車斗的鐵板上搜。
-- **第二段**：`inherit default.stages.1`，換掉：便車的司機換成一位女性的卡車司機，她說長途很無聊，你陪她說話，或者別的。
+- **第二段**：`inherit default.stages.1`，換掉：便車的司機換成一位女性的卡車司機，她說長途很無聊，你陪她說話，或者上床。
 
 ##### yuri
 
