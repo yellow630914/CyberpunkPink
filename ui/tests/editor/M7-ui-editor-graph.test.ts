@@ -511,17 +511,19 @@ describe('NPC 的日子（npc_life）', () => {
     ed.setField(['result', 'flag'], 'nl:demo')
     expect(ed.selfProblems.filter(p => p.level === 'error' && p.path.startsWith('result.flag'))).toEqual([])
   })
-  it('右欄「誰會擲」：沒寫 who 是所有人；點名的 NPC 列出來（世界裡沒有的標出來）；身分類只說明、不猜是誰', async () => {
+  it('右欄「誰會擲」（引擎的 lifeRowReach）：沒寫 who 是所有人；點名的 NPC 列出來；身分類展開成世界裡的人；世界裡沒有的 id 標出來', async () => {
     toLife()
     ed.setField(['who'], undefined)
     expect(await html(NpcLifeReach)).toContain('data-reach-all')
     const npc = ed.view.kinds.npc![0]!.id
     ed.setField(['who'], [npc, 'npc_does_not_exist', 'runner', 'citizen'])
     const out = await html(NpcLifeReach)
-    expect(out.match(/data-reach-npc/g)).toHaveLength(2)
+    expect(out.match(/data-reach-npc/g)).toHaveLength(1)
+    expect(out).toContain('data-reach-missing')
     expect(out).toContain('世界裡沒有這個人')
-    expect(out.match(/data-reach-class/g)).toHaveLength(2)
-    expect(out).toContain('執行時才知道')
+    expect(out.match(/data-reach-class(?![-\w])/g)).toHaveLength(2)
+    expect(out).toContain('data-reach-class-npc')
+    expect(out).toContain('執行時才生成')
     expect(out).not.toContain('data-reach-all')
     // 點名的 NPC 跳過去
     const m = mountHeadless(NpcLifeReach, {}, [pinia])

@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate } from '@engine/src'
-import { buildPreview, promptsCtx } from '@engine/src'
+import { buildPreview, previewWorld, promptsCtx } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -28,8 +28,10 @@ import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
-import { abilitiesOf, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
-import type { AbilityEntry, AbilityState, PathEntry } from '@engine/src/features/abilities'
+import { abilitiesOf, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
+import type { AbilityEntry, AbilityState, PathEntry, PrepInput } from '@engine/src/features/abilities'
+import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
+import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
 import type { DefeatViewInfo } from '@engine/src/features/defeat'
 import { auxChance, breathe as commissionBreathe, chooseBranch, chooseFace, commissionView, checkGoal as commissionCheckGoal, playScene as commissionPlayScene, replay as commissionReplay, retreat as commissionRetreat } from '@engine/src/features/commission'
@@ -241,11 +243,11 @@ export const useEngine = defineStore('engine', () => {
     return null
   }
   /**
-   * 不動現在的這一局，另外建一個引擎照這一組包試載入，回傳載入報告（開新局的「世界」頁在選包時用）。
+   * 不動現在的這一局、不建 Game，照這一組包試載入，回傳載入報告（開新局的「世界」頁在選包時用；引擎的 previewWorld）。
    * 內建的包出錯會丟錯：回傳 error。
    */
   function previewPacks(list: readonly unknown[]): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
-    try { return { report: build([], true, [], undefined, list).loadReport } } catch (e) { return { error: (e as Error).message } }
+    try { return { report: previewWorld(list, { features: [...allFeatures(), demoStartFeature()], content: [withDemoOrigins(CORE_PACK), demoPack()] }).report } } catch (e) { return { error: (e as Error).message } }
   }
   /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
   const demoMode = ref(false)
@@ -438,6 +440,8 @@ export const useEngine = defineStore('engine', () => {
     return game.undoBlock()
   })
 
+  /** 建角被擋下：newGame 的 setup 丟它，讓引擎把原本那一局原樣留著 */
+  class CreationBlocked extends Error {}
   /** 示意世界包的開局名冊（小麥、雷在名冊上，奈奈、喬是候選人）的變更：併進建角那份報告（開局不多一份紀錄） */
   const seedChanges = (): Change[] => (demoOn ? demoPeopleChanges(game.k, game.state) : [])
   /** 建角畫面還沒開始時預覽用的規則（難度、特質點）：有設定時，建角的檢查拿一份只有這些規則的空狀態去問引擎，不動現在這一局。 */
@@ -449,12 +453,14 @@ export const useEngine = defineStore('engine', () => {
     return s
   }
 
-  /** 開新局；有 draft 時開局與建角一起提交（被擋下就原樣回傳是哪一步，原本那一局完全不動）。 */
-  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts }): CreationBlock[] {
-    const { draft, testContent, testFeatures, testProvider, people, start, demo, ...rest } = opts
-    demoMode.value = demo?.on === true
-    newGameSeq.value++
-    questResult.value = null; questRoll.value = null
+  /**
+   * 開新局；有 draft 時開局與建角一起提交（被擋下就原樣回傳是哪一步，原本那一局完全不動）。
+   * packs（M7-deferred-entry；引擎 Game.newGame 的 packs）：這一局要疊的玩家的世界包。建角的檢查、開局的報告都在新的世界上跑，
+   * 整件事成功才換上新的世界；任何一步失敗（含內建的包出錯）進行中的局完全不動，錯誤丟出去（訊息是引擎的原因）。
+   * 換了世界（kernel）之後，綁在 kernel 上的設定（成人場景的模式）重新套一次。
+   */
+  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts; packs?: readonly unknown[] }): CreationBlock[] {
+    const { draft, testContent, testFeatures, testProvider, people, start, demo, packs, ...rest } = opts
     // 只給測試用：把測試自帶的最小內容接在核心的內容後面，換一個新的引擎（畫面與正式的流程不傳這個參數）
     if (testContent) {
       clearQueued()
@@ -463,21 +469,38 @@ export const useEngine = defineStore('engine', () => {
       demoOn = false
       game.subscribe(onCommit)
     }
-    if (draft) {
-      const probe = blankState(0)
-      probe.rules = sanitizeRules(opts.rules ?? {})
-      const blocks = creationBlocks(game.k, probe, draft)
-      if (blocks.length > 0) return blocks
+    /** 成功之後才動的介面狀態：示意模式、開局次數、任務的字、世界包的記錄、載入報告、kernel 上的設定 */
+    const landed = (): void => {
+      demoMode.value = demo?.on === true
+      newGameSeq.value++
+      questResult.value = null; questRoll.value = null
       previewRules.value = null
       clearQueued()
-      game.newGame({ ...rest, setup: (state) => withPeople(buildCreationReport(game.k, state, draft), state, people !== false, draft, demo?.on ? start ?? 'normal' : 'normal', demo?.on ? demo : undefined) })
+      if (packs !== undefined) packsKey = JSON.stringify(packs)
+      setSceneMode(game.k, sceneModeNow)
       report.value = { ...game.loadReport }
+    }
+    if (draft) {
+      let blocks: CreationBlock[] = []
+      try {
+        game.newGame({
+          ...rest, ...(packs !== undefined ? { packs } : {}),
+          setup: (state, k) => {
+            // 建角的檢查在這一局要用的世界上做（有換包時 k 是新的）；被擋下就丟出去，引擎讓原本那一局完全不動
+            const found = creationBlocks(k, state, draft)
+            if (found.length > 0) { blocks = found; throw new CreationBlocked() }
+            return withPeople(buildCreationReport(k, state, draft), state, people !== false, draft, demo?.on ? start ?? 'normal' : 'normal', demo?.on ? demo : undefined)
+          },
+        })
+      } catch (e) {
+        if (e instanceof CreationBlocked) return blocks
+        throw e
+      }
+      landed()
       return []
     }
-    previewRules.value = null
-    clearQueued()
-    game.newGame(rest)
-    report.value = { ...game.loadReport }
+    game.newGame({ ...rest, ...(packs !== undefined ? { packs } : {}) })
+    landed()
     return []
   }
 
@@ -2490,6 +2513,76 @@ export const useEngine = defineStore('engine', () => {
     limits: (): { facilityMax: number; tutorMax: number } => ({ facilityMax: FACILITY_MAX, tutorMax: tutorMax(game.k) }),
   }
 
+  // ---- 戰鬥外的預備技能與姿態（M7-deferred-entry；SKILLS 1.11、features/abilities 的 prep.ts、out.ts）：全部轉接，能不能做與原因都是引擎的 ----
+  const abilities = {
+    prep: {
+      /** 學會了的預備技能（kind 是 prep；裝上了沒有由引擎的 prepBlock 說） */
+      list: (): AbilityEntry[] => {
+        void state.value
+        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
+        return (mine?.learned ?? []).flatMap((id) => { const ab = game.k.content.get<AbilityEntry>('ability', id); return ab && ab.kind === 'prep' ? [ab] : [] })
+      },
+      /** 現在預備好、等著帶進戰鬥的（引擎記在角色身上的 prepared：哪個技能、算哪一種、綁哪件委託、選了誰） */
+      prepared: () => {
+        void state.value
+        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
+        return (mine?.prepared ?? []).map((p) => ({ ...p, name: game.k.content.get<AbilityEntry>('ability', p.id)?.name ?? p.id, targetName: p.target !== undefined ? game.state.actors[p.target]?.name ?? p.target : null }))
+      },
+      /** 預備時要選的人（prep.target 是 person 的）：這裡的人（引擎的 nearbyPeople 的 near） */
+      people: (): Array<{ id: string; name: string }> => { void state.value; return ask(() => nearbyPeople(game.k, game.state).near.map((n) => ({ id: n.id, name: n.name })), []) },
+      /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView）；沒有是 undefined */
+      commission: (): string | undefined => { void state.value; return ask(() => commissionView(game.k, game.state)?.id, undefined) },
+      /** 現在預備得了嗎：先看進行中的活動，再問引擎的 prepBlock；可以是 null */
+      block: (id: string, target?: string): string | null => {
+        void state.value
+        if (game.state.pc === null) return NO_PC
+        return game.blockOf('commit:ability.prep') ?? abilityPrepBlock(game.k, game.state, game.state.pc, id, prepInput(target))
+      },
+      /** 預備一次（報告 ability.prep 進紀錄）；做完回傳報告的說明，擋下回傳原因 */
+      do: (id: string, target?: string): Done => commitDone(() => abilityPrep(game.k, game.state, game.state.pc ?? '', id, prepInput(target))),
+    },
+    stance: {
+      /** 學會了的姿態（kind 是 stance；戰鬥外開不開得了由引擎的 stanceBlock 說） */
+      list: (): AbilityEntry[] => {
+        void state.value
+        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
+        return (mine?.learned ?? []).flatMap((id) => { const ab = game.k.content.get<AbilityEntry>('ability', id); return ab && ab.kind === 'stance' ? [ab] : [] })
+      },
+      /** 現在開著的姿態（技能 id；沒有開是 null） */
+      current: (): string | null => { void state.value; return game.state.pc ? abilitiesOf(game.state, game.state.pc).stance ?? null : null },
+      block: (id: string): string | null => {
+        void state.value
+        if (game.state.pc === null) return NO_PC
+        return game.blockOf('commit:ability.stance') ?? abilityStanceBlock(game.k, game.state, game.state.pc, id)
+      },
+      /** 開或關（開著的再按就是關）；擋下回傳原因，做完是 null */
+      set: (id: string): string | null => commitMade(() => abilityStance(game.k, game.state, game.state.pc ?? '', id)),
+    },
+  }
+  const prepInput = (target?: string): PrepInput => {
+    const commission = abilities.prep.commission()
+    return { ...(target !== undefined && target !== '' ? { target } : {}), ...(commission !== undefined ? { commission } : {}) }
+  }
+
+  // ---- 感官擂台（M7-deferred-entry；features/arena）：今天的對手、賠率、押多少、報名都是引擎的；這裡只轉接 ----
+  const arena = {
+    /** 這裡能不能打、擂台的規矩（級別、押的上限、賠率的規則）、你的感載上限與戰績；不在擂台 name 是 null */
+    options: (): ArenaOptions | null => ask(() => arenaOptions(game.k, game.state), null),
+    /** 這裡的擂台、戰績與給的每個對手各自的報價（押 stake、場次 grade）與不能的原因 */
+    view: (o: { foes?: string[]; stake?: number; grade?: number } = {}): ArenaView | null => ask(() => arenaView(game.k, game.state, o), null),
+    /** 這裡能不能報名（不看對手與押多少）：第一條原因；能是 null */
+    block: (): string | null => ask(() => arenaBlock(game.k, game.state), '現在不能報名。'),
+    /** 這一次報名現在行不行：全部的原因（行是空的） */
+    problems: (o: EnterOpts): string[] => ask(() => enterProblems(game.k, game.state, o), ['現在不能報名。']),
+    problem: (o: EnterOpts): string | null => ask(() => enterBlock(game.k, game.state, o), '現在不能報名。'),
+    /** 這一次報名的報價（賠率、贏了拿多少、雙方的感載上限）；現在不行是 null */
+    quote: (o: EnterOpts): ArenaQuote | null => ask(() => enterQuote(game.k, game.state, o), null),
+    /** 賠率（照雙方的感載上限，引擎的 oddsOf） */
+    odds: (myCap: number, foeCap: number): number => oddsOf(arenaOptions(game.k, game.state).rules, myCap, foeCap),
+    /** 報名：報告 arena.enter，帶 launch 開一場現實戰場的一對一（打開之後 App 換到戰鬥畫面）；擋下回傳引擎的原因，成功是 null */
+    enter: (o: EnterOpts): string | null => commitMade(() => enterDraft(game.k, game.state, o)),
+  }
+
   // ---- 修理構裝（M4-ui-followups；features/netcombat 的 repairRows／repairBlock／repairDraft）：站在有 repair_construct 的設施上才列；價錢與原因全是引擎的 ----
   const repair = {
     /** 現在站的設施提供修理構裝嗎（設施種類的名字；不是 null） */
@@ -3223,5 +3316,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, report, prompts, usePacks, previewPacks, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
+  return { state, report, prompts, usePacks, previewPacks, abilities, arena, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, imageSources, imageSettings, setImageSources, setImageSettings, imageCaps, restoreImageQueue, save, checkSave, load, undo, commit, ledger }
 })

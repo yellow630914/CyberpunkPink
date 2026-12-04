@@ -258,3 +258,12 @@ npm run preview   # 在本機看建置結果
 - **其他**：建 Game 時帶 `imageDefaults: IMAGE_DEFAULTS`（`stores/engine.ts` 的 `imageDefaults()` 讀引擎的預設）。
 - 測試：`tests/editor/M7-ui-editor-io.test.ts`。
 - **編輯器的內建世界（M7-ui-editor-io-fix）**：`stores/editor.ts` 的 `WorldContext.builtin` 是 `[RULES_PACK, BASE_PACK, demoPack()]`，示意包用 `ui/src/data/demo` 的同一份，和遊戲實際疊的一致：清單、檢查、「用在哪」看得到示意包的筆，清單標成「內建」，玩家的包只能覆寫。`demo_world` 與 `core`、規則包、基本世界一樣是保留的 id（存檔換 id、匯入撞到換 id）。開新局的「內建世界」仍是一列。
+
+## 推遲功能補接的入口（M7-deferred-entry，2026-12-04）
+
+引擎早就做好、只缺入口的三塊，與追加的六項介面改接。元件只編排，`stores/engine.ts` 只加 `abilities.prep`、`abilities.stance`、`arena` 三組轉呼叫。
+
+- **預備與姿態**（`components/abilities/OutOfFight.vue`，放在技能樹對話框最上面，學會了預備或姿態才出現）：預備技能一張卡（花幾個時段、範圍、要選人的有對象下拉）與「準備」；灰掉的原因逐字是引擎的 `prepBlock`；「現在準備好的」讀角色身上的 `prepared`。姿態一張卡與「進入姿態／收起姿態」，目前開著的姿態在欄頭，灰掉照 `stanceBlock`。報告 `ability.prep`、`ability.stance` 進紀錄。示意包多一個「偽裝」（`data/demo/abilities.ts`，戰鬥外能開的姿態；正式的偽裝、入戲內容還沒匯入）。
+- **感官擂台**（`dialogs/ArenaDialog.vue`，對話框名 `arena`）：設施種類帶 `arena` 的格子（示意：倉庫區的「黑拳的報名處」，`fac_arena`）上，主畫面「這裡」多一項；對話框顯示戰績、你的感載上限、擂台發的武器、報名費、一場最多押，場次的級別、押多少，每個對手的賠率與贏了拿多少，「報名開打」走 `enterDraft`（開一場現實戰場的一對一，App 換到戰鬥畫面）。能不能報名與原因是引擎的 `arenaOptions`、`arenaView`；對手名單是示意資料（`data/demo/arena.ts`，引擎沒有「今天的對手」）。
+- **追加**：編輯器的空白值用 `blankField`（`components/editor/blank.ts` 刪了）；`NpcLifeReach` 用 `lifeRowReach`；`lib/counterView.ts` 讀 `UsageIndex.undeclaredCounters`；開新局的世界包載入報告用 `previewWorld`；開新局把選的包交給 `newGame({ packs, setup })`（建角的檢查在新的世界上做，失敗進行中的局完全不動；換世界後重新套成人場景的模式）。`CHAIN_NAMES` 引擎沒有名字表，維持介面的對照表。
+- 測試：`tests/deferred/M7-deferred-entry.test.ts`。

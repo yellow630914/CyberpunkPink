@@ -42,6 +42,7 @@ import EventDialog from '../dialogs/EventDialog.vue'
 import BoardDialog from '../dialogs/BoardDialog.vue'
 import QuestDialog from '../dialogs/QuestDialog.vue'
 import PackReportDialog from '../dialogs/PackReportDialog.vue'
+import ArenaDialog from '../dialogs/ArenaDialog.vue'
 import LiveSettle from './live/LiveSettle.vue'
 import { useEngine } from '../stores/engine'
 
@@ -50,7 +51,7 @@ const REGISTRY: Record<DialogName, Component> = {
   board: BoardDialog, bag: BagDialog, character: CharacterDialog, talk: TalkDialog, shop: ShopDialog, settings: SettingsDialog,
   roster: RosterDialog, relations: RelationsDialog, skills: SkillTreeDialog, craft: CraftDialog, channel: ChannelDialog, contract: ContractDialog,
   bills: BillsDialog, guide: GuideDialog, memo: MemoDialog, pending: PendingDialog, saves: SaveDialog, city: CityDialog, transit: TransitDialog,
-  fixer: FixerDialog, live: LiveDialog, cut: CutDialog, mech: MechDialog, clinic: ClinicDialog, garage: GarageDialog, difficulty: DifficultyDialog, dye: DyeDialog, work: WorkDialog, rest: RestDialog, dive: DiveDialog, lesson: LessonDialog, curtain: CurtainDialog, repair: RepairDialog, partorder: PartOrderDialog, auction: AuctionDialog, social: SocialDialog, reef: ReefDialog, packs: PackReportDialog,
+  fixer: FixerDialog, live: LiveDialog, cut: CutDialog, mech: MechDialog, clinic: ClinicDialog, garage: GarageDialog, difficulty: DifficultyDialog, dye: DyeDialog, work: WorkDialog, rest: RestDialog, dive: DiveDialog, lesson: LessonDialog, curtain: CurtainDialog, repair: RepairDialog, partorder: PartOrderDialog, auction: AuctionDialog, social: SocialDialog, reef: ReefDialog, packs: PackReportDialog, arena: ArenaDialog,
 }
 const ui = useUi()
 const eng = useEngine()

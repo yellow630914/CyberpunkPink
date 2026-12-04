@@ -40,6 +40,7 @@ const range = (r: { min?: number; max?: number }): string => (r.min !== undefine
         <span v-else-if="r.unread" class="tag" data-unread>沒有人讀</span>
       </header>
       <p v-if="r.desc" class="desc">{{ r.desc }}</p>
+      <p v-if="r.note" class="desc" data-undeclared-note>{{ r.note }}</p>
       <dl class="nums">
         <div><dt>下限～上限</dt><dd class="mono" data-range>{{ range(r) }}</dd></div>
         <div><dt>起始值</dt><dd class="mono">{{ r.start ?? '—' }}</dd></div>

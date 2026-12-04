@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FormField, PathKey } from '@engine/src'
-import { pathText, whenHolds } from '@engine/src'
+import { blankField, pathText, whenHolds } from '@engine/src'
 import Hint from '../Hint.vue'
 import JsonBox from './JsonBox.vue'
 import FeedList from './FeedList.vue'
 import LaterList from './LaterList.vue'
-import { blankFor } from './blank'
 import { useEditor } from '../../stores/editor'
 
 /**
@@ -31,7 +30,9 @@ const tagText = computed(() => arr.value.map(String).join('、'))
 function setNumber(raw: string): void { set(raw === '' ? undefined : Number(raw)) }
 function setTags(raw: string): void { set(raw.split(/[,，、\n]/).map(x => x.trim()).filter(Boolean)) }
 function setEnum(raw: string): void { const o = f.value.options?.find(x => String(x.value) === raw); set(o ? o.value : raw) }
-function addItem(): void { if (f.value.item) set([...arr.value, blankFor(f.value.item)]) }
+/** 空白值是引擎的 blankField（欄位表的 default、下限、必填的子欄位、條件必填；M7-engine-followups 第 4 項）；沒有欄位表（不該發生）就不動 */
+function blank(field: FormField, notNull = false): unknown { return ed.table ? blankField(ed.table, field, notNull ? { notNull } : {}) : undefined }
+function addItem(): void { if (f.value.item) set([...arr.value, blank(f.value.item)]) }
 function removeItem(i: number): void { set(arr.value.filter((_, j) => j !== i)) }
 const refListId = computed(() => `dl-${pathStr.value}`)
 const refIds = computed(() => (f.value.ref ? ed.idsOf(f.value.ref) : []))
@@ -53,7 +54,7 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
     <small v-if="f.whenText" class="t-fine when">{{ f.whenText }}</small>
 
     <template v-if="isNull && f.nullable">
-      <div class="nullrow"><span class="val">（空）</span><button v-if="!ro" type="button" class="btn sm" @click="set(blankFor(f))">填值</button></div>
+      <div class="nullrow"><span class="val">（空）</span><button v-if="!ro" type="button" class="btn sm" @click="set(blank(f, true))">填值</button></div>
     </template>
     <template v-else>
       <select v-if="f.widget === 'enum'" :id="id" class="inp" :disabled="ro" :value="String(value ?? '')" @change="setEnum(($event.target as HTMLSelectElement).value)">

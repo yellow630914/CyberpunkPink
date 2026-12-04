@@ -102,12 +102,6 @@ async function importPack(ev: Event): Promise<void> {
   if (!chosen.value.includes(id)) toggle(id)
   ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')
 }
-/** 真的用這一組包重建世界：只在按「開始」建新局時才叫（離開「世界」頁只更新預覽，進行中的那一局不動）；失敗回傳 false 並說原因 */
-function applyPacks(): boolean {
-  const err = e.usePacks(chosenPacks.value)
-  if (err !== null) { ui.toast(`世界包沒有套上：${err}`, 'warn'); return false }
-  return true
-}
 const skippedNote = computed(() => (preview.value.report ? excludedTotal(preview.value.report) : 0))
 onMounted(() => { void loadBag() })
 
@@ -347,8 +341,11 @@ function quick() { ui.toast(QUICK_REASON, 'warn') }
 /** 開始：引擎開新局並建角（規則都在引擎）；成功之後把引擎還沒有的假資料照原本的方式寫進 useGame。存檔格不受影響。 */
 function start() {
   if (firstBlocked.value) { stepIdx.value = firstBlocked.value[0]; ui.toast(firstBlocked.value[1]!, 'warn'); return }
-  if (!applyPacks()) { stepIdx.value = 0; return }
-  const blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value })
+  // 選的包跟著開新局一起交給引擎（newGame 的 packs）：整件事成功才換世界，失敗時進行中的那一局完全不動
+  let blocked: ReturnType<typeof e.newGame>
+  try {
+    blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value, packs: chosenPacks.value })
+  } catch (err) { ui.toast(`世界包沒有套上：${(err as Error).message}`, 'warn'); stepIdx.value = 0; return }
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
   g.character.origin = `${origin.value.name}出身`

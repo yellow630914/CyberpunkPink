@@ -366,7 +366,8 @@ describe('M7-ui-editor-io-fix', () => {
     expect(e.report.packs.some(r => r.id === 'p1')).toBe(false)
     m.unmount()
   })
-  it('只有按開始（applyPacks）才套用選的包', async () => {
+  const chosenOf = (s: Record<string, any>): unknown[] => s.chosenPacks
+  it('只有按開始（newGame 的 packs）才套用選的包', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
@@ -380,7 +381,7 @@ describe('M7-ui-editor-io-fix', () => {
     s.toggle('p1')
     s.next(); s.go(0)
     expect(e.report).toBe(before)
-    expect(s.applyPacks()).toBe(true)
+    expect(e.newGame({ seed: 5, packs: chosenOf(s) })).toEqual([])
     expect(e.report.packs.some(r => r.id === 'p1')).toBe(true)
     m.unmount()
   })

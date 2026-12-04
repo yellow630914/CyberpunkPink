@@ -51,7 +51,10 @@ export function chainLayout(steps: ChainStep[]) {
   return { level, rowIn, cols: Math.max(0, ...level) + 1, rows: Math.max(1, ...Object.values(count)) }
 }
 
-/** 引擎任務鏈的名字（只列已知的幾條；沒列的顯示引擎的 id）。 */
+/**
+ * 引擎任務鏈的名字（只列已知的幾條；沒列的顯示引擎的 id）。
+ * M7-deferred-entry 第 9 項：引擎的 ChainTemplate 只有 chain（id）、steps、hooks，沒有名字欄位，也沒有名字表可以讀，所以這張表還留在介面（見回報：要引擎補）。
+ */
 export const CHAIN_NAMES: Record<string, string> = {
   free_action: '自由行動', adult_action: '成人場景的一步', scene_round: '成人場景的一回合', battle_end: '戰鬥結束', narrated: '有正文的結果',
   narrated_gate: '有正文的結果（先判進不進場景）', part_unreg: '訂做零件',

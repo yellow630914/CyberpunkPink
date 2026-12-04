@@ -192,6 +192,9 @@ const hereOpts = computed<HereOption[]>(() => {
     const s = e.auction.session(h.id)
     mine.push(auctionOption(h, () => ui.openRoot('auction', { house: h.id }), e.auction.view() ? '正在拍賣中' : s ? stageOf(s).name : '近期沒有開槌'))
   }
+  // 感官擂台（設施種類帶 arena）：能不能報名與原因是引擎的（arenaOptions 的 blocks）；內容篩選與成人系統的限制照引擎的回答
+  const arena = e.arena.options()
+  if (arena?.name) mine.push({ id: 'arena', name: arena.name, sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸`, reason: arena.blocks[0] ?? null, run: () => ui.openRoot('arena') })
   // 契約：指令指定的地方就是這裡（引擎的 arriveBlock 成立）時多一項去做那一條；不在那裡的不列
   for (const o of e.contract.bound()?.queue ?? []) {
     if ((o.state === 'doing' || o.state === 'forced') && o.place && !o.arrived && e.contract.arriveBlock(o.id) === null) {

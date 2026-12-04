@@ -21,6 +21,8 @@ export interface CounterRow {
   unwritten: boolean
   /** 沒有任何地方讀它 */
   unread: boolean
+  /** 沒宣告卻有人讀寫時引擎給的一句提醒（UsageIndex.undeclaredCounters 的 msg） */
+  note?: string
 }
 
 function groups(list: readonly WorldRef[] | undefined): RefGroup[] {
@@ -34,25 +36,20 @@ function groups(list: readonly WorldRef[] | undefined): RefGroup[] {
 }
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined)
 
-/** 世界裡所有的計數器：先是宣告了的（照世界的順序），再是沒宣告卻有人讀寫的（照名字排）。 */
+/** 世界裡所有的計數器：先是宣告了的（照世界的順序），再是沒宣告卻有人讀寫的（引擎的 undeclaredCounters，照 id 排）。 */
 export function counterRows(idx: UsageIndex): CounterRow[] {
   const rows: CounterRow[] = []
-  const seen = new Set<string>()
-  const make = (id: string, e: Record<string, unknown> | null): CounterRow => {
-    const writers = groups(idx.counterWriters.get(id))
-    const readers = groups(idx.counterReaders.get(id))
+  const make = (id: string, e: Record<string, unknown> | null, w: readonly WorldRef[] | undefined, r: readonly WorldRef[] | undefined, note?: string): CounterRow => {
+    const writers = groups(w)
+    const readers = groups(r)
     return {
       id, name: typeof e?.name === 'string' && e.name !== '' ? e.name : id,
       ...(num(e?.min) !== undefined ? { min: num(e?.min)! } : {}), ...(num(e?.max) !== undefined ? { max: num(e?.max)! } : {}), ...(num(e?.start) !== undefined ? { start: num(e?.start)! } : {}),
       ...(typeof e?.desc === 'string' && e.desc !== '' ? { desc: e.desc } : {}),
-      declared: e !== null, writers, readers, unwritten: writers.length === 0, unread: readers.length === 0,
+      declared: e !== null, writers, readers, unwritten: writers.length === 0, unread: readers.length === 0, ...(note !== undefined ? { note } : {}),
     }
   }
-  for (const e of idx.view.kinds.counter ?? []) {
-    seen.add(e.id)
-    rows.push(make(e.id, winnerOf(e).entry as Record<string, unknown>))
-  }
-  const rest = [...new Set([...idx.counterWriters.keys(), ...idx.counterReaders.keys()])].filter(id => !seen.has(id)).sort()
-  for (const id of rest) rows.push(make(id, null))
+  for (const e of idx.view.kinds.counter ?? []) rows.push(make(e.id, winnerOf(e).entry as Record<string, unknown>, idx.counterWriters.get(e.id), idx.counterReaders.get(e.id)))
+  for (const u of idx.undeclaredCounters) rows.push(make(u.name, null, u.writers, u.readers, u.msg))
   return rows
 }

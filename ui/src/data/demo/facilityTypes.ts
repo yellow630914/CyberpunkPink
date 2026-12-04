@@ -10,3 +10,6 @@ export const MECH_FACILITY_TYPE: Record<string, string> = { repair: 'fac_mech_sh
 
 /** 牆報板（M6-ui-quest）：設施種類 fac_board 有 board: true（引擎 onBoard 讀它）；天井市場的「牆報板」指到這裡 */
 export const BOARD_FACILITY_TYPE: Record<string, string> = { board: 'fac_board' }
+
+/** 感官擂台（M7-deferred-entry）：倉庫區的「黑拳的報名處」（舊資料 id fight）是 arena；設施種類 fac_arena 的欄位 arena 在 world.ts（引擎 features/arena 讀它） */
+export const ARENA_FACILITY_TYPE: Record<string, string> = { fight: 'fac_arena' }
