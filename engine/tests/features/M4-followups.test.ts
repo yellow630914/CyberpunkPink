@@ -905,6 +905,8 @@ describe('快取格與義體的種類', () => {
 describe('掃橋：藏沉溺的手段（scan.person 的 hide）與義體的執照', () => {
   const ask = (g: ReturnType<typeof makeGame>['game'], owner: string) => (g.k.hooks as unknown as { run(n: string, p: unknown): Array<{ owner: string; result: unknown }> })
     .run('scan.person', { state: g.state, actor: 'pc', strength: 2 }).filter((r) => r.owner === owner)
+    // HookBus.run 的每一筆另外帶 index（M6 收尾甲一 F1），這裡只比誰回了什麼
+    .map(({ owner: o, result }) => ({ owner: o, result }))
 
   it('抑制劑生效中：drugs 回答 { hide: 1 }；沒有就不回答', () => {
     const { game: g } = makeGame({ features: [characterFeature, drugsFeature], content: [{ id: 'drug_none', content: {} as never }], seed: 7, patch: { time: { day: 3, hour: 10, minute: 0 } } })

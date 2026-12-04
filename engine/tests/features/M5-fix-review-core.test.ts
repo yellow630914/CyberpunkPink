@@ -88,7 +88,8 @@ describe('第 8 項：這一覺睡在哪（rest.done 的 spot）——家的加�
     const t = HOME_SETUPS.furnished({ content: [TIER] })
     const g = t.game
     expect(g.k.stats.stat(g.state, 'pc', 'sleep_recover_pct')).toBe(0)
-    const ask = (spot: string) => g.k.hooks.run('rest.sleep_bonus', { state: g.state, who: 'pc', spot })
+    // HookBus.run 的每一筆另外帶 index（M6 收尾甲一 F1：同輪重算要知道是第幾個處理函式），這裡只比誰回了什麼
+    const ask = (spot: string) => g.k.hooks.run('rest.sleep_bonus', { state: g.state, who: 'pc', spot }).map(({ owner, result }) => ({ owner, result }))
     expect(ask('home')).toEqual([{ owner: 'home', result: { pct: 10, label: '家的舒適度（睡得好）' } }])
     expect(ask('facility')).toEqual([])
     expect(ask('wild')).toEqual([])
