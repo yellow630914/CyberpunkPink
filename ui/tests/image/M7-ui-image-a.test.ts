@@ -84,6 +84,12 @@ describe('0 假資料拿掉、不寫規則、沒有審核', () => {
       expect(src, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(src, f).not.toMatch(/underage|loli|shota|blacklist|banned|forbidden|禁詞|詞表|ADULT_AGE|< ?18|>= ?18/i)
     }
+    // 唯一的例外（使用者 2026-12-04，M7-user-1204-fixes 第 3 項）：ImagePane 的 MIN_AGE_BAND 只決定要不要顯示
+    // 「年齡段要 18 以上」那一句提示（data-age-note），不擋、不改、不刪草稿；收不收仍是引擎的 tags.age 清理。
+    const pane = mine.find(([f]) => /ImagePane/.test(f))![1]
+    expect(pane).toMatch(/const MIN_AGE_BAND = 18/)
+    expect(pane).toMatch(/data-age-note/)
+    expect(pane.match(/MIN_AGE_BAND/g)!.length).toBe(2) // 宣告一次、belowBand 用一次，沒有拿去過濾
   })
 })
 
