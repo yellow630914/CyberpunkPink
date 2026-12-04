@@ -1,0 +1,421 @@
+{
+  "kind": "npc_street_rule",
+  "description": "規則表（features/npcs/street.ts 的 validate；內建預設全部關閉，資料才打開；NPC_SYSTEM 5.2、5.3；dev/work/M7-npc-gaps.md）。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "街上的路人與走動",
+    "edit": "form",
+    "order": 49
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "passers": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "object",
+          "properties": {
+            "dawn": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "清晨"
+              }
+            },
+            "morning": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "上午"
+              }
+            },
+            "noon": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "中午"
+              }
+            },
+            "afternoon": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "下午"
+              }
+            },
+            "prime": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "黃金時段"
+              }
+            },
+            "late": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "深夜"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "每個時段的路人數",
+            "help": "每張街區圖同時站幾位路人 [最少, 最多]；沒寫的時段沒有路人"
+          }
+        },
+        "pool": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "id"
+                }
+              },
+              "name": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "稱呼",
+                  "help": "路人的稱呼，例：路過的上班族（不是具名的人）"
+                }
+              },
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "x-cpp": {
+                  "label": "權重"
+                }
+              },
+              "doing": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "小字",
+                  "help": "這種路人在做什麼（一句一條）；沒寫就走活動小字"
+                }
+              },
+              "segments": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "enum": [
+                    "dawn",
+                    "morning",
+                    "noon",
+                    "afternoon",
+                    "prime",
+                    "late"
+                  ]
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "出現的時段",
+                  "help": "只在這幾個時段出現；沒寫是任何時段"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "x-cpp": {
+              "label": "路人的樣式"
+            }
+          },
+          "x-cpp": {
+            "label": "路人的樣式",
+            "help": "路人沒有 NPC 資料、不能互動，只是街上的背景"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "無名路人"
+      }
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "facility": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "站的設施",
+              "help": "設施的種類或標記 id；街上沒有設施寫 street"
+            }
+          },
+          "segment": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S",
+              "enum": [
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "prime",
+                "late"
+              ]
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "時段",
+              "help": "時段 id"
+            }
+          },
+          "role": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "身分",
+              "help": "npc、passerby、resident、visitor、staff、passenger、net、rogue……"
+            }
+          },
+          "faction": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "勢力",
+              "help": "NPC 的勢力 id"
+            }
+          },
+          "attr": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "屬性",
+              "help": "NPC 人設的屬性"
+            }
+          },
+          "texts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "字句",
+              "help": "符合時挑一句（依人、日子、時段固定）"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "texts"
+        ],
+        "x-cpp": {
+          "label": "活動小字的一列"
+        }
+      },
+      "x-cpp": {
+        "label": "活動小字",
+        "help": "一組條件對幾句話；符合的列裡條件寫得最多的勝出（NPC_SYSTEM 5.3，不用 AI）"
+      }
+    },
+    "walk": {
+      "type": "object",
+      "properties": {
+        "step_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 240,
+          "x-cpp": {
+            "label": "每幾分鐘走一步",
+            "help": "0 是不動；站在街上的人每過這麼久換一格（站在設施格上的人不動）"
+          }
+        },
+        "range": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "一次最多走幾格"
+          }
+        },
+        "passers": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "路人也走動"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "走動"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "default",
+      "name": "街上的路人與活動小字"
+    },
+    {
+      "id": "default",
+      "name": "街上的路人與活動小字",
+      "passers": {
+        "count": {
+          "dawn": [
+            0,
+            2
+          ],
+          "morning": [
+            2,
+            5
+          ],
+          "noon": [
+            3,
+            6
+          ],
+          "afternoon": [
+            3,
+            6
+          ],
+          "prime": [
+            3,
+            7
+          ],
+          "late": [
+            1,
+            3
+          ]
+        },
+        "pool": [
+          {
+            "id": "commuter",
+            "name": "路過的上班族",
+            "weight": 4,
+            "segments": [
+              "morning",
+              "noon"
+            ],
+            "doing": [
+              "低頭看著手環趕路。"
+            ]
+          }
+        ]
+      },
+      "activities": [
+        {
+          "id": "act_diner",
+          "facility": [
+            "diner"
+          ],
+          "segment": [
+            "noon"
+          ],
+          "role": [
+            "npc"
+          ],
+          "faction": [
+            "rouge"
+          ],
+          "attr": [
+            "元氣"
+          ],
+          "texts": [
+            "在櫃檯後面備料。"
+          ]
+        }
+      ],
+      "walk": {
+        "step_minutes": 30,
+        "range": 2,
+        "passers": true
+      }
+    }
+  ]
+}

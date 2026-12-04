@@ -126,7 +126,7 @@
     { "id": "roll",    "kind": "code",  "run": "roll_check" },
     { "id": "judge",   "kind": "ai",    "task": "judge",     "needs": ["roll"] },
     { "id": "hint",    "kind": "code",  "run": "reward_hint", "needs": ["judge"] },
-    { "id": "person",  "kind": "ai",    "task": "flavor_roster", "needs": ["judge"], "when": "new_person" },
+    { "id": "person",  "kind": "code",  "run": "new_person", "needs": ["judge"], "when": "new_person" },
     { "id": "reward",  "kind": "ai",    "task": "reward",    "needs": ["judge", "hint"] },
     { "id": "relate",  "kind": "ai",    "task": "relate",    "needs": ["judge", "person"], "when": "cast_present" },
     { "id": "text",    "kind": "ai",    "task": "narrate",   "needs": ["judge", "person", "reward", "relate"], "mode": "new" },
@@ -143,6 +143,7 @@
 - `when` 是程式判斷的條件；不成立時這一步略過。
 - `include` 可以引用另一段共用的步驟（例：成人場景的收尾段，3.6 節）。
 - `hooks` 列出這條鏈有哪些 Agent 掛點（第 6 節）。Agent 關時不看這一欄。
+- **新的人是程式的一步**（M7-ai-wiring；dev/adr/0027 第五節）：`person` 問掛點 `action.new_person`，管人的功能（npcs）照生成表生出骨架與名字，接在這一次行動的報告上；AI 補的細節（`flavor_roster`）是背景的填表代辦，鏈不等它。判定沒說、沒有人回答時這一步略過。
 
 ### 2.8 寫正文附上的人（`people` 與 `bystanders`）
 
@@ -166,9 +167,9 @@
 | 1 | 擲骰 | 程式 | — | `1d20 + 屬性 + 基本功 + 情境`（[CORE_RULES](../systems/CORE_RULES.md) 第 3 節） |
 | 2 | 判定 | AI `judge` | 1 | 成功程度與理由、用的屬性與基本功、DC、轉折、花了多久 |
 | 3 | 參考範圍 | 程式 | 2 | 照成功程度與這一區的等級，算出平常會拿到多少（每一類的建議值）。這是給 AI 的預設，不是上限；和上限衝突時以上限為準（2.5 節） |
-| 4 | 新的人 | 程式＋AI `flavor_roster` | 2 | 判定說這次的結果帶出一個新的人時：程式產生骨架與名字，AI 補外觀與性格。沒有就略過 |
+| 4 | 新的人 | 程式（掛點 `action.new_person`）；AI `flavor_roster` 在背景補 | 2 | 判定說這次的結果帶出一個新的人時：程式產生骨架與名字，接在這一次的報告上；AI 的外觀與性格是背景的填表，鏈不等它（2.7 節）。沒有就略過 |
 | 5 | 算回報 | AI `reward` | 2、3 | 讀判定的結果、參考範圍與玩家原本的要求，交出具體拿到的東西；每一筆附依據（4.1 節）。驗證與夾值照 2.5 節，看「玩家要求的結果也夾值」開不開 |
-| 6 | 算關係 | AI `relate` | 2、4 | 在場有具名的 NPC 時才跑；讀判定的結果與玩家的行動 |
+| 6 | 算關係 | AI `relate` | 2、4 | 行動的對象與隊伍裡有具名的 NPC 時才跑（只是在場、沒有互動的人不算；最多 8 位）；讀判定的結果與玩家的行動。交每人的好感變化、提議的關係標籤（只能從 `<data>` 的 `rel_tags` 挑，玩家確認才算）、一則共同記憶（M7-ai-wiring；dev/adr/0027 第四節） |
 | 7 | 寫正文 | AI `narrate` | 4、5、6 | 收到判定與定案的結果（夾過的回報、關係的變化、新的人），照它們寫 |
 | 8 | 套用 | 套用 | 全部 | |
 
@@ -375,6 +376,8 @@
 
 事件的效果全部由程式依模板結算；AI 只寫經過，沒有算回報這一步。
 
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 director 的散文槽 `event_open`（寫正文的 `event_open` 模式，最多 600 字）。事件視窗先照模板開，字回來再換上那一份 `event.open` 的正文，不等 AI；AI 關著或失敗就一直是模板的字。引擎的接縫（散文槽、`REPORT_SELF`）已接；director 那一半在 dev/work/M7-ai-wiring-a.md。
+
 ### 3.13 打工的一班
 
 | # | 步驟 | 種類 | 依賴 | 說明 |
@@ -402,6 +405,8 @@
 | 1 | 選戰敗事件 | 程式 | — | 天使急救的會員資格優先；副本自訂的，或贏的那一方勢力的預設；內容篩選的分支；照主角的性別選 `default`、`masc`、`yuri` 版本（[ENEMIES](../systems/ENEMIES.md) 第 6 節；版本只管對象與寫法，不決定主被動） |
 | 2 | 寫前半段 | AI `narrate`（`defeat_cliffhanger`） | 1 | 停在對方動手之前 |
 | 3 | 套用 | 套用 | 全部 | 只寫正文與「等回應」的狀態 |
+
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 defeat 的散文槽 `defeat_cliffhanger`，寫在 `defeat.pending` 那一份的正文（結果那幾行不動）；戰敗事件自己的開頭不再由 `event_open` 改寫（開事件時 setup 帶 `ai_open: false`）。defeat 那一半在 dev/work/M7-ai-wiring-a.md。
 
 **後半**：
 
@@ -444,6 +449,8 @@
 | 7 | 寫正文 | AI `narrate`（`deal`） | 5、6 | 話裡的角力 |
 | 8 | 套用 | 套用 | 全部 | |
 
+**實作（M7-ai-wiring；dev/adr/0027 第一、七節；暫定）**：`npc_act` 是 npcs 的讀表（`Game.readForm('npc_act', { npc, goal })`），用在「請他幫一個大忙」。第 2 步是表的驗證：基本功從技能清單挑、DC 在參考值 ±3、成功的結果從 `agree`、`agree_owe` 挑，失敗的從 `refuse`、`refuse_cold` 挑。AI 關著時是三個模板選項。玩家選的那一列帶進行動的輸入（`dealInput`），npcs 再驗一次；不合格照原本的 DC 與結果。`agree_owe` 記旗標 `npc_owe:<人>`，`refuse_cold` 親密度 −2。第 6 步走一般的鏈的算關係；第 7 步的 `deal` 模式還沒有功能用（照一般的寫正文）。npcs 那一半在 dev/work/M7-ai-wiring-b.md。
+
 ### 3.17 接委託
 
 | # | 步驟 | 種類 | 依賴 | 說明 |
@@ -455,6 +462,8 @@
 | 5 | 套用 | 套用 | 全部 | 委託進手上，地圖上出現委託地點的標記 |
 
 只有當中間人的五個流竄 AI 會發委託（[CORE_RULES](../systems/CORE_RULES.md) 4.3 節）；牠們發的委託一樣走這條鏈。
+
+**實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。fixer 那一半在 dev/work/M7-ai-wiring-a.md。
 
 ### 3.18 委託副本的一個階段
 
@@ -494,6 +503,12 @@
 | 4 | 套用 | 套用 | 全部 | |
 
 **重逢認識的人**：程式擲出這段時間的事 → AI `npc_news` → 套用。
+
+**實作（M7-ai-wiring；dev/adr/0027 第一、五、七節；暫定）**：三個都是功能的填表，背景跑，用一份 system 的 `form.fill` 報告寫回，不進回退、不推進亂數。
+- 進店：介面進店時叫 `Game.fillForms('flavor_shop', [店])`。AI 從候選（這種店的商品池，最多 20 樣）挑 1～3 樣、各給 0～20% 的折扣與一句話；每一筆另外有 1 個，只往上加，不動架上的貨。AI 關著時今天沒有優惠（沒有模板的優惠）。trade 那一半在 dev/work/M7-ai-wiring-c.md。
+- 見到新的人：骨架是 npcs 的生成（自由行動的「新的人」與第一次認識生成的人）；細節 `flavor_roster` 寫進 `actor.ext.flavor`（外觀、性格、背景、職業，選填口癖與鉤子）。固定 NPC 不問。
+- 重逢：又見到認識的人、而且有還沒寫過的近況時，`npc_news` 寫一段，存在 `actor.ext.npc_news`。
+- npcs 那一半在 dev/work/M7-ai-wiring-b.md。
 
 ### 3.20 未登錄零件
 
@@ -540,6 +555,8 @@
 ### 3.23 續寫與重寫
 
 只有一步 AI `narrate`（`continue` 或 `rewrite`）加套用。這兩種模式不改任何數值；請求附上這一樓定案的結果（`<results>`），寫出來的內容必須和它們一致（2.4 節）。
+
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`Game.moreText(報告, { mode, direction })`。`continue` 附原本的正文（`<written>`），新的一段接在後面；`rewrite` 要寫意圖（`<direction>`），整段換掉。寫回用 text.fill，不進回退；這一步不是一條鏈，任務鏈的分頁看不到它（暫定）。
 
 ## 4. 任務
 

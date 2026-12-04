@@ -661,6 +661,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：第 38 張 M7-ui-image-b 完成：立繪框、正文插圖（插在分鏡段落後、版本切換）、進階模式（審稿、圖生圖、塗遮罩局部重繪）；35 個測試。總指揮另修四個舊的紅燈（px 間距兩處、Math.random 掃描被註解誤觸、內容篩選表多了性別流動、示意包的 vehicle_rule 改用 patchCore）。待決 9.11 AL～AO。
 - 2026-12-04：B11 M7-world-gaps 完成：hazard、警報增援、營地、每週輪替、區域狀態重擺、整張重新生成、淹水與漲潮、quest 逐筆剔除核對；不變式 1640～1653；48 個測試。待決 9.12 AP～AU。
 - 2026-12-04：B10 M7-economy-gaps 完成：店面下游、帶夥伴顧店、shop_trouble 五件事件、生體件不進箱子、以機代酬、拍賣多次出價、黑市、洗錢（順修週數負值讓上限失效的 bug）、長期折扣、月台市；不變式 1660～1679；64 個測試。待決 9.13 AV～AY。
+- 2026-12-04：B3 M7-ai-wiring 核心完成（ADR 0027）：填表、散文槽、續寫與重寫、算關係一般鏈、新的人改成程式一步、注入配方；不變式 1603～1622（核心）＋1623～1636（細單驗收，在 pending）；細單 a、b、c、data。待決 9.14 BA～BL。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -905,3 +906,22 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 其他暫定：自己的診所折扣只套治療與重創手術；帶夥伴顧店夥伴不領薪；黑市後門與追蹤器、鑑定、出門搜身、冷庫收贓沒做。
 轉給 B12（介面）：店面頁 `partners`／`workShift.with`；黑市 `shopView().black`、`escortDraft`、`launderRows`、`launderDraft`、`negotiateLong`；月台市 `platform`、`price_cash`、`Cart.pay:'favor'`；整備頁 `bid`、`next_bid`、`bidDraft`；新報告 `mech.bid`、`trade.escort`、`trade.launder`、`trade.long`、`shop.partner`。
+
+### 9.14 等使用者：AI 接線（B3 M7-ai-wiring 回報，2026-12-04；照建議先做，不卡開工；細節見 ADR 0027）
+
+前因：B3 把「AI 幫忙填資料」（填表）、「AI 寫一段正文」（散文槽）、續寫與重寫、算關係的一般鏈、注入配方接進引擎核心。功能那一半拆成細單 a（事件開頭、戰敗、委託）、b（NPC）、c（店的今日優惠）、data（提示詞資料）。
+
+- BA.（確認）AI 提出的事件：照你之前「Agent 支線整條移到 Agent 模式」的裁決延後。事件開頭由 AI 改寫已經接。建議：照裁決。
+- BB. AI 算關係時交的關係標籤：(a) 只能從固定清單挑，放進「待確認」，你按了才算（現在；不會蓋掉玩家自己寫的關係描述）／(b) 直接改／(c) 另開一欄「AI 的關係描述」和玩家的並存。建議：(a)。
+- BC. AI 交的共同記憶可能和程式自動記的那一則重複：(a) 兩則都留（現在；記憶清單較擠）／(b) 有 AI 的就不自動記。建議：先 (a)，玩過再看。
+- BD. 注入配方送的主角與在場者，和任務自己送的有重疊：(a) 兩邊都送（現在；多一點 token）／(b) 去重（要改三個任務與位元組測試）。建議：先 (a)。
+- BE. 店的今日優惠（flavor_shop）範圍：(a) 只做挑貨、打折、一句話；AI 關著時沒有優惠（現在）／(b) 再加程式挑的優惠當 AI 關著的退路／(c) 整套照 TRADE 10（付時間、人情換零件、傳聞等，工作量大）。建議：先 (a)，(b) 看你。
+- BF. 跟 NPC 談判（npc_act）的結果只有四種：答應、答應但記人情、拒絕、冷淡拒絕（親密度 −2）。(a) 先這樣（「人情怎麼還」之後另開單）／(b) 加更多結果（加價、條件、轉介）。建議：(a)。
+- BG. 續寫與重寫沒有「復原」：(a) 寫壞了只能再重寫（現在；介面可先暫存上一版）／(b) 存檔保留上一版。建議：(a)。
+- BH. 戰鬥中回來的 AI 填資料結果直接丟掉、不重試（怕干擾回放），下一次觸發會再問：建議維持。
+- BI.（請確認設計書改動）「新的人」改成程式的一步：名字、年齡（成年）、勢力、數值由程式生，AI 在背景補外觀、性格等細節，行動不必等 AI。AI_TASKS 2.7 已照這樣改寫。建議：確認。
+- BJ. 委託生成（commission_gen）AI 只寫標題、簡報、各階段一句話；報酬與難度由程式算（牽涉平衡）。建議：維持。
+- BK. NPC 細節（flavor_roster）的欄位：兩份規格不一致，取聯集（外觀、性格、背景、職業、口癖、鉤子）。建議：聯集。
+- BL. NPC 近況（npc_news）的成人版先不接，之後跟成人內容一起做。建議：先不接。
+
+接下來：細單 a、c 現在可派；b 等 B8 提交；data 最後。畫面要接的六項（委託簡報、進店的填表、「請他幫一個大忙」、事件與戰敗正文、續寫與重寫按鈕、NPC 細節與近況）併進 B12。

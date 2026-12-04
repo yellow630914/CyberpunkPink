@@ -8,6 +8,7 @@
       "value": 2
     },
     "spy_chance": 0.1,
+    "spy_for": "hizakura",
     "contract": true,
     "how": "女僕公會（白手套）",
     "note": "公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道"
@@ -24,6 +25,7 @@
       "key": "watch"
     },
     "needs": "charger",
+    "hackable": true,
     "how": "向織女買（6,000），另付韌體訂閱（每週 3%）",
     "note": "會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報"
   },

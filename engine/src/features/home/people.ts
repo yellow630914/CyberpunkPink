@@ -152,14 +152,15 @@ export function activeJobs(k: Cy, state: GameState, base: Base): ActiveJob[] {
   if (!base.home) return []
   const out: ActiveJob[] = []
   const seen = new Set<string>()
-  const add = (job: StaffJobEntry, effect: JobEffect, source: ActiveJob['source'], npc?: string): void => {
+  const add = (job: StaffJobEntry, effect: JobEffect, source: ActiveJob['source'], npc?: string, hacked = false): void => {
     seen.add(job.id)
-    out.push({ job, effect, source, ...(npc ? { npc } : {}), ok: job.needs === undefined || hasFunc(k, base, job.needs) })
+    // 被駭的機娘不再算「看家」（M7-npc-gaps；半夜開門）：舒適度等其他效果照舊
+    out.push({ job, effect, source, ...(npc ? { npc } : {}), ok: (job.needs === undefined || hasFunc(k, base, job.needs)) && !(hacked && effect.key === 'watch') })
   }
   for (const row of base.staff) {
     const job = staffJob(k, row.job)
     if (!job || seen.has(job.id)) continue
-    add(job, row.mode === 'alt' && job.alt ? job.alt : job.effect, 'paid', row.npc)
+    add(job, row.mode === 'alt' && job.alt ? job.alt : job.effect, 'paid', row.npc, row.hacked === true)
   }
   for (const p of residentsOf(k, state, base)) {
     if (p.kind !== 'contract' || !p.fits || !p.job) continue

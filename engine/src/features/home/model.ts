@@ -260,6 +260,14 @@ export interface PeopleRules {
   burgle_dc: number
   burgle_watch: number
   burgle_bonus: number
+  /** 主動上門（M7-npc-gaps；DOWNTIME 7.9）：熟人的親密度要幾以上、每週一擲中的機率（%） */
+  dropin_affinity: number
+  dropin_pct: number
+  /** 看門的：每週工錢付成了，那個勢力對主角的好感加幾 */
+  guard_favor: number
+  /** 家用機娘每週被駭的機率（%）；換同人韌體的費用 */
+  hack_pct: number
+  reflash_cost: number
 }
 
 export interface HomeRules {
@@ -320,6 +328,7 @@ export const DEFAULT_PEOPLE: PeopleRules = {
   visit_hours: [2, 4], visit_gain: [1, 3], visit_comfort_tier: 2, visit_comfort_bonus: 1,
   visit_base: 30, visit_conceal: 8, visit_double: 80, visit_expose_mult: 2, visit_expose_clear: 30, debt_arrears: 2,
   warm_check: 1, fed_hp: 2, burgle_n: [1, 3], burgle_dc: 12, burgle_watch: 4, burgle_bonus: 0,
+  dropin_affinity: 50, dropin_pct: 30, guard_favor: 2, hack_pct: 5, reflash_cost: 800,
 }
 
 export const FURN_FUNCS = ['bed', 'workbench', 'surgery', 'netpod', 'stream', 'storage', 'safe', 'restraint', 'mechrack', 'kitchen', 'seat', 'decor', 'charger', 'tank'] as const
@@ -553,8 +562,12 @@ export interface StaffJobEntry extends ContentEntry {
   needs?: string
   /** 雇的時候是耳目的機率（0～1） */
   spy_chance?: number
-  /** 這個職位是對哪個勢力的生意（女僕公會跟著緋櫻、看門的是保護費）；只存著給內容用 */
+  /** 這個職位是對哪個勢力的生意（女僕公會跟著緋櫻、看門的是保護費）；看門的沒指定勢力時用它給好感（M7-npc-gaps） */
   faction?: string
+  /** 耳目旗標成立時，替哪個勢力通風報信（女僕：緋櫻；M7-npc-gaps） */
+  spy_for?: string
+  /** 韌體會被駭（家用機娘；M7-npc-gaps） */
+  hackable?: boolean
   /** 契約人可以做（不用工錢、不佔上限） */
   contract?: boolean
   /** 給畫面看的：怎麼請、另一面 */
@@ -563,8 +576,8 @@ export interface StaffJobEntry extends ContentEntry {
 }
 
 export const DEFAULT_STAFF_JOBS: readonly StaffJobEntry[] = [
-  { id: 'maid', name: '派遣女僕', wage: 250, effect: { key: 'comfort', value: 2 }, spy_chance: 0.1, contract: true, how: '女僕公會（白手套）', note: '公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道' },
-  { id: 'robot', name: '家用機娘', wage: 180, effect: { key: 'comfort', value: 2 }, alt: { key: 'watch' }, needs: 'charger', how: '向織女買（6,000），另付韌體訂閱（每週 3%）', note: '會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報' },
+  { id: 'maid', name: '派遣女僕', wage: 250, effect: { key: 'comfort', value: 2 }, spy_chance: 0.1, spy_for: 'hizakura', contract: true, how: '女僕公會（白手套）', note: '公會跟著緋櫻：10% 是家政課的耳目，你在家說的事緋櫻會知道' },
+  { id: 'robot', name: '家用機娘', wage: 180, effect: { key: 'comfort', value: 2 }, alt: { key: 'watch' }, needs: 'charger', hackable: true, how: '向織女買（6,000），另付韌體訂閱（每週 3%）', note: '會被駭：竊聽、半夜開門。換同人韌體可以拔掉回報' },
   { id: 'cook', name: '廚師', wage: 200, effect: { key: 'fed' }, needs: 'kitchen', contract: true, how: '熟人、桃子屋的外包', note: '要有廚房組' },
   { id: 'guard', name: '看門的', wage: 200, wage_range: [100, 300], effect: { key: 'guard', value: 15 }, contract: true, how: '保護費：孤星連（蜂巢東側）、特攻姬（櫻町）、胭脂堂（舊港）', note: '這是對那個勢力的生意；斷了，上門的機率回升' },
   { id: 'manager', name: '店長', wage: 400, effect: { key: 'shop' }, how: '名冊上的人，或雇人', note: '三級店面一定要' },
@@ -583,6 +596,8 @@ export function staffJobProblems(e: Record<string, unknown>): string[] {
   if (e.needs !== undefined && !(isText(e.needs) && (FURN_FUNCS as readonly string[]).includes(e.needs))) p.push(`needs 要是家具的功能（${FURN_FUNCS.join('、')}）`)
   if (e.spy_chance !== undefined && !isRatio(e.spy_chance)) p.push('spy_chance 要是 0～1 的數字')
   if (e.faction !== undefined && !isText(e.faction)) p.push('faction 要是勢力的 id')
+  if (e.spy_for !== undefined && !isText(e.spy_for)) p.push('spy_for 要是勢力的 id')
+  if (e.hackable !== undefined && typeof e.hackable !== 'boolean') p.push('hackable 要是布林值')
   if (e.contract !== undefined && typeof e.contract !== 'boolean') p.push('contract 要是布林值')
   return p
 }
@@ -653,6 +668,12 @@ export interface StaffRow {
   since: number
   /** 家用機娘的模式：沒寫是預設的效果，'alt' 是 alt（看家） */
   mode?: string
+  /** 看門的：付保護費給哪個勢力（雇的時候指定；M7-npc-gaps） */
+  faction?: string
+  /** 家用機娘的韌體被駭了（M7-npc-gaps：外洩、看家失靈）；換成同人韌體（firmware）才清得掉 */
+  hacked?: boolean
+  /** 'doujin'：換過同人韌體，不再被駭、不再外洩 */
+  firmware?: string
 }
 
 /** 訪客：帶回家的人。 */
@@ -864,7 +885,10 @@ function readStaff(v: unknown): StaffRow[] {
   for (const r of v) {
     if (!isRecord(r) || !isText(r.id) || seen.has(r.id) || !isText(r.job) || !isSafeInt(r.wage) || r.wage < 0 || !isSafeInt(r.since)) continue
     seen.add(r.id)
-    out.push({ id: r.id, ...(isText(r.npc) ? { npc: r.npc } : {}), job: r.job, wage: r.wage, ...(r.spy === true ? { spy: true } : {}), since: r.since, ...(isText(r.mode) ? { mode: r.mode } : {}) })
+    out.push({
+      id: r.id, ...(isText(r.npc) ? { npc: r.npc } : {}), job: r.job, wage: r.wage, ...(r.spy === true ? { spy: true } : {}), since: r.since, ...(isText(r.mode) ? { mode: r.mode } : {}),
+      ...(isText(r.faction) ? { faction: r.faction } : {}), ...(r.hacked === true ? { hacked: true } : {}), ...(r.firmware === 'doujin' ? { firmware: 'doujin' } : {}),
+    })
   }
   return out
 }

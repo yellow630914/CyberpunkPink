@@ -14,7 +14,7 @@
   - dev/work/M7-ai-wiring.md 第四節（共同的規則）。
 - 開工條件：
   - 第一、二節（director、defeat）現在可以做。
-  - 第三～五節（fixer）等 M7-economy-gaps（B10）提交：B10 改了 `fixer/board.ts`、`fixer/gen.ts`。開工前 `git status` 看一下這兩個檔沒有未提交的修改。
+  - 第三～五節（fixer）現在也可以做：M7-economy-gaps（B10）已經提交（fa1488e），它改的 `fixer/board.ts`、`fixer/gen.ts` 以提交後的版本為準。開工前 `git status` 確認 `engine/src/features/fixer/` 沒有別人未提交的修改。
 - 驗收測試：`engine/tests/pending/M7-ai-wiring-a.test.ts`（18 條，不變式 1623～1627）。
   - 開工時搬到 `engine/tests/features/M7-ai-wiring-a.test.ts`（import 的相對路徑不變），必須全部通過。
   - 跑法：`cd engine && npx vitest run tests/features/M7-ai-wiring-a.test.ts`；再跑 director、defeat、fixer 自己的測試（`npx vitest run tests/features/<檔>`，用 `ls engine/tests/features | grep -i "director\|event\|defeat\|fixer\|commission"` 找）與 `npx tsc --noEmit -p .`。不跑整套。

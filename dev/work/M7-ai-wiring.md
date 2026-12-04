@@ -45,12 +45,12 @@
 
 | 細單 | 交給 | 內容 | 驗收 | 不變式 | 開工條件 |
 |---|---|---|---|---|---|
-| [M7-ai-wiring-a](M7-ai-wiring-a.md) | cpp-feature | director 的 `event_open`、defeat 的 `defeat_cliffhanger`、fixer 的 `commission_pitch` 與 `commission_gen`、資料種類 `commission` | `engine/tests/pending/M7-ai-wiring-a.test.ts`（18 條） | 1623～1627 | director、defeat 現在可以做；fixer 那幾條等 M7-economy-gaps（B10）提交（B10 改了 `fixer/board.ts`、`fixer/gen.ts`） |
-| [M7-ai-wiring-b](M7-ai-wiring-b.md) | cpp-feature | npcs：新的人、`flavor_roster`、`npc_news`、`npc_act` 與 `dealInput`、資料種類 relations、memories、rel_tags | `engine/tests/pending/M7-ai-wiring-b.test.ts`（21 條） | 1628～1632 | 現在可以做 |
-| [M7-ai-wiring-c](M7-ai-wiring-c.md) | cpp-feature | trade：今天的優惠 `flavor_shop`、買優惠 | `engine/tests/pending/M7-ai-wiring-c.test.ts`（6 條） | 1633、1634 | M7-economy-gaps（B10）提交之後（它改了 `trade/` 的五個檔） |
+| [M7-ai-wiring-a](M7-ai-wiring-a.md) | cpp-feature | director 的 `event_open`、defeat 的 `defeat_cliffhanger`、fixer 的 `commission_pitch` 與 `commission_gen`、資料種類 `commission` | `engine/tests/pending/M7-ai-wiring-a.test.ts`（18 條） | 1623～1627 | 現在可以做（B10 已提交，fa1488e） |
+| [M7-ai-wiring-b](M7-ai-wiring-b.md) | cpp-feature | npcs：新的人、`flavor_roster`、`npc_news`、`npc_act` 與 `dealInput`、資料種類 relations、memories、rel_tags | `engine/tests/pending/M7-ai-wiring-b.test.ts`（21 條） | 1628～1632 | M7-npc-gaps（B8）提交之後（B8 正在改 `npcs/index.ts`、`cells.ts`、`nearby.ts`，新增 `street.ts`） |
+| [M7-ai-wiring-c](M7-ai-wiring-c.md) | cpp-feature | trade：今天的優惠 `flavor_shop`、買優惠 | `engine/tests/pending/M7-ai-wiring-c.test.ts`（6 條） | 1633、1634 | 現在可以做（B10 已提交，fa1488e） |
 | [M7-ai-wiring-data](M7-ai-wiring-data.md) | cpp-data | 預設資料：五個新任務、配方、樣本、relate 的 general、`intent:pr_move` | `engine/tests/pending/M7-ai-wiring-data.test.ts`（6 條） | 1635、1636 | a、b、c 都做完（任務要先登記，測試才找得到） |
 
-- 順序：a 的 director 與 defeat、b 可以並行（檔不重疊）；c 與 a 的 fixer 等 B10；data 最後。
+- 順序：a 與 c 現在就可以並行（檔不重疊）；b 等 B8 提交；data 最後（a、b、c 都做完）。
 - 每張做完：把 pending 的測試搬到 `engine/tests/features/`（data 的搬到 `engine/tests/data/`），跑那一張的測試與 `npx tsc --noEmit -p .`；不跑整套。
 
 ## 四、共同的規則（四張細單都適用）
@@ -69,3 +69,12 @@
 4. 事件視窗：event.open 那一份有 `narration.text` 時顯示正文，沒有時顯示摘要（模板的字）。戰敗的 defeat.pending、接案的 fixer.accept 同樣。
 5. 報告的「續寫」「重寫」按鈕：`game.moreText(id, { mode, direction })`；結果的 `status` 照 `MoreTextResult` 的說明顯示。
 6. NPC 的資料頁顯示 `actor.ext.flavor`（外觀、性格、背景、職業、口癖、鉤子）與 `actor.ext.npc_news.text`；委託的頁顯示 `job.stage_lines`（有才顯示）。
+
+## 六、設計書的同步
+
+- 已經同步的：
+  - PROMPTS 3.2、第 5 節開頭、5.1、5.2、5.4、5.7、5.8、5.10。
+  - AI_TASKS 2.7、3.1、3.12、3.14、3.16、3.17、3.19、3.23。
+  - EVENTS 2.4 節 `start_commission` 那一列、3.7 節的表（多一列「事件的開頭」，`start_commission` 那一列改寫）。
+  - TRADE 第 10 節末尾的「實作」段。
+- 細單做完時，各自把對應段落的「引擎的接縫已接，……在 dev/work/M7-ai-wiring-x.md」改成「已接」。

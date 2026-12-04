@@ -936,6 +936,56 @@
             "label": "burgle_bonus",
             "readonly": true
           }
+        },
+        "dropin_affinity": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "主動上門的親密度",
+            "help": "熟人主動上門：親密度要幾以上（DOWNTIME 7.9；暫定 50）",
+            "readonly": true
+          }
+        },
+        "dropin_pct": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "主動上門的機率（%）",
+            "help": "每個週一擲中的機率（%），一週最多一位（暫定 30）",
+            "readonly": true
+          }
+        },
+        "guard_favor": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "看門的好感",
+            "help": "看門的那一週工錢付成了，雇的時候指定的勢力好感加幾（暫定 2）",
+            "readonly": true
+          }
+        },
+        "hack_pct": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "機娘被駭的機率（%）",
+            "help": "家用機娘每個週一被駭的機率（%；暫定 5）",
+            "readonly": true
+          }
+        },
+        "reflash_cost": {
+          "type": "integer",
+          "minimum": -1000,
+          "maximum": 1000,
+          "x-cpp": {
+            "label": "換同人韌體的費用",
+            "help": "換同人韌體花多少（先扣帳戶，不夠扣現金；暫定 800）",
+            "readonly": true
+          }
         }
       },
       "x-cpp": {
@@ -1388,7 +1438,12 @@
         ],
         "burgle_dc": 12,
         "burgle_watch": 4,
-        "burgle_bonus": 0
+        "burgle_bonus": 0,
+        "dropin_affinity": 50,
+        "dropin_pct": 30,
+        "guard_favor": 2,
+        "hack_pct": 5,
+        "reflash_cost": 800
       },
       "shop": {
         "upkeep": 0.4,

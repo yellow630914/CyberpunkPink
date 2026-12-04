@@ -394,6 +394,7 @@ messages
 | `cast_adult` | 出場的人的成人摘要：傾向、橋參數、性經歷摘要、會的體位與夜課技能、身上的道具 | 同上（成人路由） |
 | `relations` | 每個人和主角的關係：好感、親密度、關係描述、共同記憶 | `get_relationship` |
 | `memories` | 相關的記憶：照參與者、地點、關鍵字挑 | `search_memories` |
+| `rel_tags` | 關係標籤的清單（一行「id：名字」）：算關係提議標籤時只能用這裡列的（M7-ai-wiring 加的；dev/adr/0027 第四節） | — |
 | `here` | 這一格附近的文字地圖、在場的人、可去的地方 | `get_here` |
 | `faction` | 勢力對主角的好感與敵對值、文化分支、一句公開面貌 | `get_faction` |
 | `inventory` | 背包與裝備的摘要，可以只取某一類 | `get_inventory` |
@@ -408,6 +409,8 @@ messages
 | `people`、`places`、`catalog` | 可以用的人、地點、目錄（commission_gen、agent_hook、agent_flavor） | `get_here`、`search_lore` |
 | 主資料 | `legal`、`goals`、`highlights`、`record`、`log`、`recent`、`commission`：各任務自己的必要資料，種類固定，只有筆數或字數可調的那幾類標在任務的配方裡 | 對應的 `get_*` |
 | `lore_hits` | 打聽與查詢類的答案池：程式先用 `search_lore` 與 `search_memories` 跑一次 | `search_lore` |
+
+**實作（M7-ai-wiring；dev/adr/0027 第六節）**：每一種資料由擁有它的地方登記（`k.prompts.data`），給一個照挑法排好、一行一筆的清單；外殼照任務的配方取前幾筆、照字數截掉後面的，放進 `<data>`，每一類一個子標籤。配方寫在預設資料 `tasks/<任務>.json` 的 `recipe`：`[{ "kind": 種類, "count": [預設, 下限, 上限], "chars": 字數上限 }]`；玩家在提示詞組的 `recipe` 調 `{ <種類>: { count?, off? } }`。現在登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；fixer 的 `commission`（後三者與 commission 在細單 M7-ai-wiring-b、-a）。其餘種類還沒有人登記，配方寫了也不送；成人的 `actor_adult`、`cast_adult` 只在成人路由送。Agent 開時的預取與查詢工具還沒接。
 
 ### 3.3 字數
 
@@ -461,9 +464,11 @@ messages
 
 **實作對照（以程式為準）**：每個任務的「變動後段」一列，寫的是程式現在實際送進請求的標籤（`engine/src/shell/ai/*.ts` 各任務的 `build`；標籤的出處在 `engine/data/prompts/tasks/*.json` 的 `source` 欄與 `index.ts` 的 `PROMPT_SOURCES`）。規格寫了、程式還沒送的標籤不刪，標「（還沒接）」，將來補程式時照它接；程式送了、規格原本沒寫的，已補在那一列。規則文字（上面的區塊）裡提到的標籤也照這一列讀，標了「還沒接」的在請求裡找不到。
 - 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
-- **注入配方整體（還沒接）**：提示詞組的 `recipe` 欄程式讀得進、存得住，但各任務的 `build` 還沒有照配方挑資料附上；目前主角、對象、場景等資料直接放在各任務的 `<input>` 與那一列的標籤裡。每個任務的「注入配方」一列都是規格，將來補程式時照它接。
-- 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）與寫正文的 `<mode>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
-- 程式裡有登記的任務只有：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent 與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。5.7 的 pr_move、commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news，5.10 的 Agent 支線五個，整個任務都（還沒接）：下面寫的標籤全部是規格。
+- **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission` 在細單 M7-ai-wiring-b、-a。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
+- 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
+- 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
+- **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop），做完之前這幾個任務不存在。
+- 5.10 的 Agent 支線五個整個（還沒接），移到 roadmap 的 Agent 模式（使用者 2026-12-04）：下面寫的標籤全部是規格。
 
 ### 5.1 judge（判定）
 
@@ -476,7 +481,7 @@ messages
 4. twist：大成功寫轉機；失敗、大失敗寫代價或轉機；成功差距小時寫小代價。只寫一句。
 5. 你不決定給什麼東西。這一次最多能拿什麼由程式在你之後算，算回報是另一個任務，它會引用你的理由與轉折，所以轉折裡寫到的東西要具體（「連菸帶硬幣」）。
 6. 日常小事（<action> 有註明時）填 difficulty: trivial；花了多久填 minutes（分鐘），不超過 <input> 的 `max_minutes`。
-7. 打聽、詢問類的行動：答案只能來自 <data> 的答案池或查詢（<data> 還沒接）。查不到就是「沒打聽到」或「只聽到傳聞」。
+7. 打聽、詢問類的行動：答案只能來自 <data> 的答案池或查詢（<data> 已接，但答案池 `lore_hits` 還沒有人登記）。查不到就是「沒打聽到」或「只聽到傳聞」。
 8. 這次的結果若自然地帶出一個之前沒出現的人，填 new_person: true；路數、身分、名字與骨架由程式產生。
 9. 沉溺在「溺感邊緣」以上時（主角的資料有寫，在 <input> 的 `actor`），把衝動寫進結果：主角多做了一點、多要了一點（CORE_RULES 4.3）。
 10. 這一回合會不會進入成人場景不由你決定；那是 scene_gate 的事。
@@ -485,7 +490,7 @@ messages
 
 | 塊 | 內容 |
 |---|---|
-| 變動後段 | **實際送的**：`<action>`（玩家的描述原文）、`<degrees>`（成功程度的 id 與名字對照，一行一級）、`<input>`（JSON：`action`〔種類、玩家描述〕、`roll`〔自然骰、合計、組成、成功程度、屬性、基本功〕、`ref_dc`、`dc_window`（±3）、`minutes`、`max_minutes`、`actor`〔名字、屬性、技能、特質、餘韻；在內海時加化身描述〕、有對象時的 `target`〔稱呼〕）。**規格寫了、還沒送成獨立標籤**：`<actor>`（還沒接；內容併在 `<input>` 的 `actor`）、`<cast>`（還沒接）、`<data>`（還沒接）、`<dice>`（還沒接；自然骰、參考 DC 在 `<input>` 的 `roll`、`ref_dc`、`dc_window`，各成功程度的門檻沒有送）、`<mechanics>`（還沒接）、`<commission>`（還沒接）、本次要求（還沒接） |
+| 變動後段 | **實際送的**：`<action>`（玩家的描述原文）、`<degrees>`（成功程度的 id 與名字對照，一行一級）、`<input>`（JSON：`action`〔種類、玩家描述〕、`roll`〔自然骰、合計、組成、成功程度、屬性、基本功〕、`ref_dc`、`dc_window`（±3）、`minutes`、`max_minutes`、`actor`〔名字、屬性、技能、特質、餘韻；在內海時加化身描述〕、有對象時的 `target`〔稱呼〕）。**規格寫了、還沒送成獨立標籤**：`<actor>`（還沒接；內容併在 `<input>` 的 `actor`）、`<cast>`（還沒接）、`<data>`（注入配方，有配方才送；見本節開頭）、`<dice>`（還沒接；自然骰、參考 DC 在 `<input>` 的 `roll`、`ref_dc`、`dc_window`，各成功程度的門檻沒有送）、`<mechanics>`（還沒接）、`<commission>`（還沒接）、本次要求（還沒接） |
 | 輸出 | `submit_judgment`：`degree`（`critical`／`success`／`fail`／`fumble`）、`attr`、`skill`、`dc`、`reason`（理由）、`twist`（轉折）、`minutes`（花了多久，**分鐘**，不是 hours）、`new_person`（布林：有沒有帶出新的人）、`asked`（玩家明說要的那一段原話）。`difficulty` 與 `narrative` 還沒接 |
 | 注入配方 | `actor`：必要。`cast`：在場與對象，預設 6（2～10），1,200 字。`relations`：對象與在場的人，每人一行加共同記憶 2 則，預設 4 人（0～8），1,200 字。`here`：預設開，800 字。`memories`：和對象或地點有關，預設 4（0～8），1,000 字。`faction`：對象所屬與這一區的勢力，預設 2（0～4），600 字。`commission`：在副本裡時，必要。`lore_hits`：只在打聽類的行動，預設 6（3～10），2,000 字 |
 | 世界書 | 預設不帶（那邊的 `loreInJudge`，照搬，預設關）；打開時比對玩家描述、場景、地點、對象的名字與勢力 |
@@ -520,7 +525,7 @@ messages
 
 | 塊 | 內容 |
 |---|---|
-| 變動後段 | **實際送的**（`freeAction.ts` 的 narrate `build`）：`<worldbook>`（觸發的世界書，組裝接的）、`<mode>`（模式；目前只有 `new` 與潤色的 `polish`）、`<report>`（JSON：報告的種類、行動、做的人、玩家原話、化身描述、對象的稱呼、成功程度、評價、理由、轉折、花的分鐘，另有 `people`：做的人與對象的人物描述，一個都沒有時不帶這個鍵；其他的鏈各自決定放什麼）、`<bystanders>`（有才送；一行一人，名字加「（身分）」，system 多一句 `<bystanders>` 的說明；潤色不帶）、`<results>`（定案的結果，編號一行一筆；沒有結果時是「（沒有）」）、`<direction>`（玩家的導演意圖，有寫才送）、`<input>`。**規格寫了、還沒送**：`<protagonist>`（還沒接；主角的名字、化身在 `<report>`）、`<cast>`（還沒接；出場的人只有 `<report>` 的 `people` 與 `target`）、`<data>`（還沒接）、`<continuity>`（還沒接）、`<written>`（還沒接；`continue` 模式用）、報告種類的寫法提示、視角、篇幅、這次的寫法（還沒接） |
+| 變動後段 | **實際送的**（`freeAction.ts` 的 narrate `build`）：`<worldbook>`（觸發的世界書，組裝接的）、`<mode>`（模式；表裡的模式送「id：寫法」一行，`new`、`polish` 只送 id）、`<report>`（JSON：報告的種類、行動、做的人、玩家原話、化身描述、對象的稱呼、成功程度、評價、理由、轉折、花的分鐘，另有 `people`：做的人與對象的人物描述，一個都沒有時不帶這個鍵；其他的鏈各自決定放什麼）、`<bystanders>`（有才送；一行一人，名字加「（身分）」，system 多一句 `<bystanders>` 的說明；潤色不帶）、`<results>`（定案的結果，編號一行一筆；沒有結果時是「（沒有）」）、`<direction>`（玩家的導演意圖，有寫才送）、`<input>`。**規格寫了、還沒送**：`<protagonist>`（還沒接；主角的名字、化身在 `<report>`）、`<cast>`（還沒接成獨立標籤；出場的人在 `<report>` 的 `people` 與 `target`，配方的 `cast` 在 `<data>` 裡）、`<data>`（注入配方，有配方才送；`continuity` 是其中一類）、報告種類的寫法提示、視角、篇幅、這次的寫法（還沒接）。**續寫**（`continue`）多送 `<written>`（原本的正文，原樣）；**散文槽**（`event_open`、`defeat_cliffhanger`、`pitch`）的 `<report>` 是功能給的上下文，`<results>` 是「（沒有）」 |
 | 輸出 | 串流的正文，最後一行 `<covered>`；**沒有寫入工具**（[AI_TASKS](../plan/AI_TASKS.md) 4.1 節）。關係、性經歷由前面的步驟算好、放在 `<results>`，伏筆由支線處理 |
 | 注入配方 | `actor`：必要。`cast`：報告裡出場的人，預設 8（2～12），1,600 字。`relations`：出場的具名 NPC，每人一行加共同記憶 2 則，預設 6 人（0～10），2,000 字。`memories`：和出場的人與地點有關，預設 6（0～10），1,500 字。`here`：預設開，800 字。`faction`：報告裡出現的勢力，預設 3（0～5），900 字。`continuity`：必要，上一段結尾 300 字（100～800）、沒寫成正文的紀錄 8 行（0～16）。`commission`：在副本裡時，必要。`stream`：直播中，必要。`net`：在內海時，預設開 |
 | 世界書 | 常駐、依區、依層、關鍵字都收；比對報告的 `lore_keys`、地點名、`timeline` 的文字、出場的人與勢力的名字 |
@@ -537,9 +542,9 @@ messages
 | `event_open` | 事件的開頭（3.12 節） | 把模板的 `text` 寫成一段，停在選項之前；不替主角選 |
 | `defeat_cliffhanger` | 戰敗的前半（3.14 節） | 停在對方動手之前（7.6 節） |
 | `pitch` | 中間人的開場（3.17 節） | 用中間人的口吻開口；委託的內容照 commission_gen 交的 |
-
-（還沒接）模式只有 `new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）與 `polish`（潤色，`mode` 由 `narrateInput` 傳進來）；`continue`、`rewrite`、`event_open`、`defeat_cliffhanger`、`pitch`、`deal` 還沒接。
 | `deal` | 談判（3.16 節；只有一輪，多輪談判不做） | 寫話裡的角力；選項與結果照程式結算的 |
+
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）、`polish`（潤色）照舊。`continue`、`rewrite` 由 `Game.moreText` 跑（續寫帶 `<written>`，重寫要有 `<direction>`；寫回用 text.fill，不進回退）。`event_open`、`defeat_cliffhanger`、`pitch` 是功能的**散文槽**：寫一份已經提交的報告自己的正文，字回來之前畫面顯示模板的摘要；引擎的接縫已接，三個槽在細單 M7-ai-wiring-a。`deal` 在模式表裡，但還沒有功能宣告用它的散文槽（暫定）。
 
 **報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
 
@@ -581,11 +586,11 @@ messages
 
 | 塊 | 內容 |
 |---|---|
-| 變動後段 | **實際送的**：場景收尾（`sceneRelatePrompt`，AI 這一半已接上）是 `<settle>`（場景紀錄的摘要）、`<cast>`（一行一人：id、名字、契合的評價、變化的範圍，即規格的 `<range>`）、`<input>`；一般的鏈（`freeAction.ts` 的 relate `build`）是 `<report>`、`<cast>`（id：名字）、`<input>`，但**一般的鏈的 AI 這一半整個還沒接**（`relateEnabled` 固定是 false，固定走退路，什麼都不記）。**規格寫了、還沒送**：`<judgment>`（還沒接）、`<action>`（還沒接）、`<data>`（還沒接）、`<range>`（還沒接成獨立標籤；範圍在場景收尾的 `<cast>` 每一行裡）、戰鬥的結算與 timeline、談判的這一輪（還沒接）、本次要求（還沒接） |
-| 輸出 | `submit_relationship`（Agent 開時是逐筆的 `update_relationship`，還沒接）：場景收尾現在收 `items: [{ id, amount }]`（每人的親密度變化，夾在那個人的範圍裡）；每人的一句關係描述與一則共同記憶（還沒接：關係的記憶與描述還沒有地方存） |
+| 變動後段 | **實際送的**：場景收尾（`sceneRelatePrompt`，AI 這一半已接上）是 `<settle>`（場景紀錄的摘要）、`<cast>`（一行一人：id、名字、契合的評價、變化的範圍，即規格的 `<range>`）、`<input>`；一般的鏈（`freeAction.ts` 的 relate `build`；**AI 這一半接上**，M7-ai-wiring；dev/adr/0027 第四節）是 `<report>`、`<cast>`（id：名字；行動的對象與隊伍裡的具名 NPC，最多 8 位，只是在場的路人不算；一個都沒有就不問 AI）、`<data>`（注入配方：`rel_tags` 是可以提議的關係標籤）、`<input>`，規則多一段 `general`（一般的鏈交什麼）。**規格寫了、還沒送**：`<judgment>`（還沒接）、`<action>`（還沒接）、`<range>`（還沒接成獨立標籤；範圍在場景收尾的 `<cast>` 每一行裡）、戰鬥的結算與 timeline、談判的這一輪（還沒接）、本次要求（還沒接） |
+| 輸出 | `submit_relationship`（Agent 開時是逐筆的 `update_relationship`，還沒接）：場景收尾收 `items: [{ id, amount }]`（每人的親密度變化，夾在那個人的範圍裡）。一般的鏈收 `items: [{ id, amount?, tag?, memory? }]`：`amount` 照 AI 的單次上限夾；`tag` 是關係標籤的 id（只能用 `rel_tags` 列的），只放進待確認，玩家按了才算；`memory` 是一句共同記憶（有字數上限，超過算不過、不截斷）。一句自由的「關係描述」不收（npcs 的關係描述是玩家寫的；暫定，dev/adr/0027 第四節） |
 | 注入配方 | `cast`：在場的具名 NPC，必要。`relations`：每人目前的關係與描述，必要。`memories`：每人最近的共同記憶，預設 3（0～6），每人 400 字 |
 | 世界書 | 城市常駐；關鍵字比對出場的人的名字（只取公開條目） |
-| 退路 | 一般的鏈不變；成人場景取範圍的中間值 |
+| 退路 | 一般的鏈不變（什麼都不記）；成人場景取範圍的中間值 |
 
 ### 5.5 成人場景：scene_gate、scene_turn、scene_talk
 
@@ -730,7 +735,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### pr_move（對手的行動）
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接上（M5-ai-media；判讀 `intent:pr_move`，opinion 登記）：實際走通用的 intent 任務（4.8 節的判讀），送 `<task>`（這一個判讀要做什麼）、`<fields>`（行動與可佔的格子，清單是程式算好的：付得起、條件成立的行動與佔得了的格子）、`<request>`（opinion 寫的情況描述：比分、聲量、風向、對手的名字與強度，只有畫面看得到的東西）、`<input>`；輸出是判讀的 picks（`{ actions, capture }`），不是下面的 `submit_pr_move`。規格的 `<board>`、`<opponent>`、`<legal>`、`<recent>` 沒有獨立送，內容在 `<request>` 與 `<fields>` 裡。預設資料的檔是 `tasks/intent__pr_move.json`（M7-ai-wiring-data）。下面的規則要點照舊。
 
 照 [OPINION](OPINION.md) 3～5 節：棋盤是 3×3 九個格子，對手不抽牌，每回合用公關點（強度 × 2）在一張固定的行動表上行動，並佔一格。
 
@@ -758,7 +763,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### commission_gen（委託的內容）
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：fixer 的**讀表**（介面打開簡報時 `Game.readForm('commission_gen', { fixer, offer })`），表做完之前任務不存在（dev/work/M7-ai-wiring-a.md）。實際送：`<skeleton>`（階段數、每段的名字與面、勢力、區、未知幾項；不放未知的內容）、`<fixer>`（中間人的名字與門路）、`<template>`（模板的標題、簡報、各段名字）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`title`（≤24 字）、`brief`（≤300 字）、`stages`（列數＝階段數；每列 `name` ≤16、`line` ≤60）。**AI 只寫字**：報酬、詞條、附帶條件、未知、目標與地點仍是程式生成（暫定），所以下面規則的第 2 點的目標與分支、第 3～5 點，與 `<people>`、`<places>`、`<modifiers>`、`<conditions>`、`<reward_range>` 都還沒接。接案時 fixer 照表再驗一次，不合格照模板接。
 
 照 [COMMISSIONS](COMMISSIONS.md) 第 9 節：骨架由程式組好，AI 只填具體的東西。
 
@@ -789,7 +794,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 > 交涉一律只有一輪；多輪談判不做（使用者 2026-12-04）。npc_act 只在一次談判開頭給一次選項，沒有「下一輪」。
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：npcs 的**讀表**（「請他幫一個大忙」之前 `Game.readForm('npc_act', { npc, goal })`），表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。實際送：`<cast>`（對象的名字、身分與親密度）、`<goal>`（玩家寫的原樣；沒寫是一句說明）、`<outcomes>`（結果的清單）、`<dice>`（參考 DC 與可以的範圍、主角的基本功）、`<fields>`、`<input>`；有配方時加 `<data>`。`<history>` 還沒接。輸出是表的欄：`attitude`（≤60 字）、`options`（2～5 列：`text` ≤40、`skill` 從技能清單挑一個、`dc` 在參考值 ±3、`success` 從 `agree`／`agree_owe` 挑、`fail` 從 `refuse`／`refuse_cold` 挑；暫定）。退路是三個模板選項。
 
 ```
 你扮演談判的另一方，給出這次的態度與主角可以選的做法。
@@ -811,7 +816,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### flavor_roster（新的人的細節）
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、五節）：npcs 的**填表**，背景跑，寫進 `actor.ext.flavor`；表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。宣告的時機：自由行動帶出新的人、第一次認識生成的人；固定 NPC 不問。實際送：`<skeleton>`（名字、外號、性別、年齡、身分、勢力、職業、身材、個性、外觀）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`appearance`、`personality`、`background`（各 ≤120 字）、`job`（≤30 字），選填 `quirk`（口癖，≤30 字）與 `hook`（鉤子，≤60 字）：NPC_SYSTEM 4.8 與這裡的欄位取聯集（暫定）。退路是沒有細節。
 
 ```
 你替一個程式剛產生的 NPC 補上細節。名字、路數、勢力、區、年齡、傾向是骨架，不改。
@@ -834,7 +839,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### flavor_shop（今天的貨）
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：trade 的**填表**（`numbers: true`），介面進店時 `Game.fillForms('flavor_shop', [店])`；表做完之前任務不存在（dev/work/M7-ai-wiring-c.md）。實際送：`<shop>`（店、種類、區、店主、今天的行情）、`<candidates>`（候選的貨與一般買價，最多 20 樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄 `deals`：1～3 列，每列 `item`（從候選挑一個）、`off`（0～20 的折扣 %）、`title`（≤16 字）、`line`（≤40 字）。價錢＝一般買價 ×（100 − off）÷ 100，每一筆另外 1 個，只往上加（暫定：只做挑貨打折，TRADE 第 10 節的其他交易形式還沒接）。AI 關著時今天沒有優惠（暫定）。
 
 ```
 你替一間店決定今天擺出來的貨與優惠。
@@ -855,7 +860,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### npc_news（NPC 的近況）
 
-> （還沒接）程式沒有登記這個任務，下面整節都是規格；請求裡實際會送哪些標籤要等接上時才定。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一節）：npcs 的**填表**，又見到認識的人、而且有還沒寫過的近況時宣告，寫進 `actor.ext.npc_news`；表做完之前任務不存在（dev/work/M7-ai-wiring-b.md）。**一次一個人**（不是一批）：實際送 `<person>`（名字、身分、親密度、關係描述）、`<events>`（還沒寫過的近況，程式擲的，原樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是一欄 `text`（≤200 字）。成人向的變體還沒接（暫定）。
 
 ```
 你替幾個 NPC 各寫一段近況：這段時間他們過得怎樣。
@@ -975,7 +980,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 支線都用小模型、都帶城市常駐，退路一律是「沒有支線」。
 
-> （還沒接）五個支線任務（`agent_hook`、`agent_event`、`agent_night`、`agent_commission`、`agent_flavor`）程式都沒有登記，下面各節的標籤全部是規格。
+> （還沒接）五個支線任務（`agent_hook`、`agent_event`、`agent_night`、`agent_commission`、`agent_flavor`）程式都沒有登記，下面各節的標籤全部是規格。Agent 支線整個移到 roadmap 的 Agent 模式（使用者 2026-12-04）；M7 計畫表 B3 的「AI 提出的事件」就是 `agent_event`，跟著延後（dev/adr/0027 第八節）。
 
 #### agent_hook（寫完正文之後）
 

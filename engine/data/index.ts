@@ -33,6 +33,7 @@ import rosterRules from './rules/roster_rules.json'
 import favorRules from './rules/favor_rules.json'
 import npcRules from './rules/npc_rules.json'
 import npcLifeRules from './rules/npc_life_rules.json'
+import npcStreetRules from './rules/npc_street_rules.json'
 import transitRules from './rules/transit_rules.json'
 import abilityRules from './rules/ability_rules.json'
 import facilityTypes from './rules/facility_types.json'
@@ -141,7 +142,7 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
   trade_rule: tradeRules, shop_type: shopTypes, bill_rule: billRules, rest_rule: restRules, work_rule: workRules, scene_rule: sceneRules,
   lewd_rule: lewdRules, npc_interact_rule: npcInteractRules, roster_rule: rosterRules, favor_rule: favorRules, npc_rule: npcRules,
-  npc_life_rule: npcLifeRules, transit_rule: transitRules, ability_rule: abilityRules, facility_type: facilityTypes,
+  npc_life_rule: npcLifeRules, npc_street_rule: npcStreetRules, transit_rule: transitRules, ability_rule: abilityRules, facility_type: facilityTypes,
   // M3 的規則表（dev/work/M3-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，全部標暫定（見 PROVISIONAL_M3）
   sync_rule: syncRules, deck_rule: deckRules, netcombat_rule: netcombatRules, netrun_rule: netrunRules, net_region: netRegions, net_facility: netFacilities,
   net_enemy_rule: netEnemyRules, maze_rule: mazeRules, maze_table: mazeTables,
@@ -229,6 +230,7 @@ export const SOURCES: Record<string, string> = {
   favor_rule: 'TRADE 4.4 節（小 300、中 1,500）、FIXER 第 8 節（拒絕被討：信譽大跌，數字沒寫：暫定 −3）',
   npc_rule: 'NPC_SYSTEM 第 3、4 節（名單與生成）；數字沒寫的暫定',
   npc_life_rule: 'NPC_SYSTEM 3.2 節（每 3 天 25%）、第 8、9 節（共同記憶、NPC 自己的日子）；數字沒寫的暫定',
+  npc_street_rule: 'NPC_SYSTEM 5.2 節（走路時人不動、走動）、5.3 節（活動小字）；dev/adr/0023；dev/work/M7-npc-gaps.md（路人的樣式、字句、時段人數、走動的數字全是暫定示意）',
   transit_rule: 'DISTRICTS 1.2.1 節（浮空計程車起跳 25、每公里 4、10 分鐘；暫定值）',
   ability_rule: 'dev/adr/0016 G1（換配置半小時：暫定）；SKILLS 1.7 節；CORE_RULES 7.1 節（留家三成）；使用者定案 2026-11-23（M2-plan）',
   facility_type: 'SITES 第 16 節的設施總表（功能的說法對到 DATA 第 12 節的 functions）、DOWNTIME 2.3 節（睡處 sleep：潛艙店 20%、旅館 25%、診所病床 60%）；營業時段、districts、shop、jobs、train 沒有轉寫（見回報）',

@@ -1,0 +1,287 @@
+[
+  {
+    "id": "default",
+    "name": "街上的路人與活動小字",
+    "passers": {
+      "count": {
+        "dawn": [
+          0,
+          2
+        ],
+        "morning": [
+          2,
+          5
+        ],
+        "noon": [
+          3,
+          6
+        ],
+        "afternoon": [
+          3,
+          6
+        ],
+        "prime": [
+          3,
+          7
+        ],
+        "late": [
+          1,
+          3
+        ]
+      },
+      "pool": [
+        {
+          "id": "commuter",
+          "name": "路過的上班族",
+          "weight": 4,
+          "segments": [
+            "morning",
+            "noon",
+            "afternoon",
+            "prime"
+          ],
+          "doing": [
+            "低頭看著手環趕路。",
+            "邊走邊回訊息。",
+            "拎著便當盒，找地方坐下來吃。"
+          ]
+        },
+        {
+          "id": "courier",
+          "name": "送貨的外送員",
+          "weight": 3,
+          "doing": [
+            "把保溫箱換到另一邊肩上。",
+            "對著手環上的地圖皺眉。",
+            "在路口等燈，腳還在踩著踏板。"
+          ]
+        },
+        {
+          "id": "shopper",
+          "name": "採買的住戶",
+          "weight": 3,
+          "segments": [
+            "morning",
+            "noon",
+            "afternoon"
+          ],
+          "doing": [
+            "提著兩袋東西，在攤位前比價。",
+            "把一顆水果舉到燈下看。"
+          ]
+        },
+        {
+          "id": "night_worker",
+          "name": "剛下班的夜班店員",
+          "weight": 2,
+          "segments": [
+            "dawn",
+            "morning"
+          ],
+          "doing": [
+            "打著哈欠，眼妝有點花了。",
+            "在販賣機前面挑飲料。"
+          ]
+        },
+        {
+          "id": "reveler",
+          "name": "微醺的客人",
+          "weight": 2,
+          "segments": [
+            "prime",
+            "late"
+          ],
+          "doing": [
+            "扶著牆慢慢走。",
+            "哼著不成調的歌。",
+            "對著路燈說了句晚安。"
+          ]
+        },
+        {
+          "id": "dog_walker",
+          "name": "遛機械犬的人",
+          "weight": 1,
+          "segments": [
+            "dawn",
+            "morning",
+            "afternoon",
+            "prime"
+          ],
+          "doing": [
+            "牽著機械犬在路燈下繞圈。",
+            "蹲下來幫機械犬換了顆電池。"
+          ]
+        },
+        {
+          "id": "patrol",
+          "name": "巡邏的保全",
+          "weight": 1,
+          "segments": [
+            "noon",
+            "afternoon",
+            "prime",
+            "late"
+          ],
+          "doing": [
+            "把手電筒掃過牆角。",
+            "邊走邊對著領口小聲報位置。"
+          ]
+        }
+      ]
+    },
+    "activities": [
+      {
+        "id": "act_street_day",
+        "facility": [
+          "street"
+        ],
+        "segment": [
+          "morning",
+          "noon",
+          "afternoon"
+        ],
+        "role": [
+          "npc"
+        ],
+        "texts": [
+          "站在路邊等人。",
+          "靠著牆滑手環。",
+          "蹲在路邊看人來人往。"
+        ]
+      },
+      {
+        "id": "act_street_night",
+        "facility": [
+          "street"
+        ],
+        "segment": [
+          "prime",
+          "late"
+        ],
+        "role": [
+          "npc"
+        ],
+        "texts": [
+          "在路燈下抽菸。",
+          "縮著肩膀看霓虹招牌。",
+          "沿著牆慢慢走。"
+        ]
+      },
+      {
+        "id": "act_diner",
+        "facility": [
+          "diner"
+        ],
+        "texts": [
+          "在櫃檯後面備料。",
+          "端著盤子穿過桌子之間。",
+          "擦著剛空出來的桌面。"
+        ]
+      },
+      {
+        "id": "act_club",
+        "facility": [
+          "club_bar"
+        ],
+        "segment": [
+          "prime",
+          "late"
+        ],
+        "texts": [
+          "隨著音樂點著頭。",
+          "靠在吧台邊和人說話。"
+        ]
+      },
+      {
+        "id": "act_store",
+        "facility": [
+          "convenience_store",
+          "market_stall",
+          "pharmacy"
+        ],
+        "texts": [
+          "在整理貨架。",
+          "低頭核對一張清單。"
+        ]
+      },
+      {
+        "id": "act_clinic",
+        "facility": [
+          "clinic",
+          "aid_clinic",
+          "clinic_unlicensed"
+        ],
+        "texts": [
+          "翻著一疊病歷。",
+          "在檯子上整理器械。"
+        ]
+      },
+      {
+        "id": "act_hotel",
+        "facility": [
+          "hotel",
+          "bathhouse"
+        ],
+        "texts": [
+          "在櫃檯登記來客。",
+          "把毛巾一條條疊好。"
+        ]
+      },
+      {
+        "id": "act_fixer",
+        "facility": [
+          "fixer_shop"
+        ],
+        "texts": [
+          "對著終端機核對一份清單。",
+          "把幾張委託單排成一列。"
+        ]
+      },
+      {
+        "id": "act_resident",
+        "role": [
+          "resident"
+        ],
+        "texts": [
+          "在屋裡整理東西。",
+          "窩在椅子上看東西。"
+        ]
+      },
+      {
+        "id": "act_visitor",
+        "role": [
+          "visitor"
+        ],
+        "texts": [
+          "在沙發上坐著，手裡捧著一杯熱的。",
+          "打量著牆上的擺設。"
+        ]
+      },
+      {
+        "id": "act_staff",
+        "role": [
+          "staff"
+        ],
+        "texts": [
+          "拿著抹布擦桌子。",
+          "把東西放回原本的位置。"
+        ]
+      },
+      {
+        "id": "act_passenger",
+        "role": [
+          "passenger"
+        ],
+        "texts": [
+          "抓著吊環看窗外。",
+          "把包包抱在胸前打盹。"
+        ]
+      }
+    ],
+    "walk": {
+      "step_minutes": 30,
+      "range": 2,
+      "passers": true
+    }
+  }
+]

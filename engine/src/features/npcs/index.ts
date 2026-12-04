@@ -28,6 +28,7 @@
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
 import { installCells } from './cells'
+import { STREET_KIND, streetRuleProblems } from './street'
 import { answerCreation as answerLifepath } from './creation'
 import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
@@ -75,6 +76,8 @@ export { lifeRowReach } from './reach'
 export type { LifeReach, LifeReachNpc, ReachView } from './reach'
 export { PROTECT_FLAG } from './churn'
 export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
+export { DEFAULT_STREET_RULES, PASSER_ROLE, STREET_KIND, doingOf, passerPeople, streetRuleProblems, streetRules, walkCell } from './street'
+export type { ActivityRow, PasserKind, StreetRules } from './street'
 export type { LifeRules, MemoryRules } from './lifeRules'
 export { compactMemories, editMemory, forgetMemory, importanceOf, memoriesOf, memoryChanges, participantsOf, pinMemory, recall, remember } from './memory'
 export type { MemoryPatch, RecallOpts, RememberInput } from './memory'
@@ -445,6 +448,7 @@ export const npcsFeature: Feature = {
     k.content.defineKind({ kind: GEN_KIND, owner: OWNER, validate: genProblems })
     k.content.defineKind({ kind: POOL_KIND, owner: OWNER, validate: poolProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    k.content.defineKind({ kind: STREET_KIND, owner: OWNER, overridable: true, validate: streetRuleProblems })
 
     // ---- 量表：個人的親密度（NPC_SYSTEM 第 7 節；效果與條件核心自動有，key 是人的 id） ----
     // ceilOf：好感度門檻（M6-npc-rel；NPC_SYSTEM 7.4 節）——第一道沒過的門檻的 at，沒有就是 100；內建與 AI 的往上加一起被夾，final: true 的不管（核心）

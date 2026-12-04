@@ -10,6 +10,7 @@ import { approachOf, gridHere, gridPeople, meterOf } from '../../core'
 import { interactions } from './interact'
 import { AFFINITY, OWNER, knows, npcOf, npcsHere } from './model'
 import { npcView } from './view'
+import { PASSER_ROLE, doingOf } from './street'
 
 export interface NearbyPerson {
   id: string
@@ -33,6 +34,8 @@ export interface NearbyPerson {
   why?: string
   /** 「走過去」：走到他旁邊的那一格與步數（已相鄰是 0 步；走不到、不在格子圖上是 null） */
   approach: { to: [number, number]; steps: number } | null
+  /** 現在在做什麼（一句小字；NPC_SYSTEM 5.3 的活動小字，不用 AI；沒有符合的規則就沒有；M7-npc-gaps） */
+  doing?: string
   /** 有 NPC 資料的才有：認不認識、親密度、關係標籤 */
   known?: boolean
   affinity?: number
@@ -40,6 +43,14 @@ export interface NearbyPerson {
 }
 
 export const NO_ACTION_WHY = '現在沒有可以和他做的事。'
+/** 無名路人相鄰時折疊的原因（M7-npc-gaps）。 */
+export const PASSER_WHY = '只是路過的人。'
+
+/** 活動小字（有符合的規則才有這個欄位）。 */
+function doingPart(k: Kernel, state: GameState, p: { id: string; role?: string; ref?: string }): { doing?: string } {
+  const doing = doingOf(k, state, p)
+  return doing === undefined ? {} : { doing }
+}
 
 /** 有 NPC 資料的人帶的關係摘要。 */
 function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'npc' | 'known' | 'affinity' | 'rel'> {
@@ -55,7 +66,7 @@ function npcPart(k: Kernel, state: GameState, id: string): Pick<NearbyPerson, 'n
 export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[]; folded: NearbyPerson[] } {
   if (gridHere(k, state) === null) {
     return {
-      near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...npcPart(k, state, n.id) })),
+      near: npcsHere(k, state).map((n) => ({ id: n.id, name: n.name, at: [-1, -1], role: 'npc', by: OWNER, dist: 0, near: true, uses: [], approach: null, ...doingPart(k, state, { id: n.id, role: 'npc' }), ...npcPart(k, state, n.id) })),
       folded: [],
     }
   }
@@ -67,10 +78,11 @@ export function nearbyPeople(k: Kernel, state: GameState): { near: NearbyPerson[
     const uses = p.uses ?? []
     const view: NearbyPerson = {
       id: p.id, name: p.name, at: p.at, ...(p.role !== undefined ? { role: p.role } : {}), by: p.by, dist: p.dist, near: p.near, uses, ...(p.ref !== undefined ? { ref: p.ref } : {}),
-      approach: approachOf(k, state, p.at), ...base,
+      approach: approachOf(k, state, p.at), ...doingPart(k, state, p), ...base,
     }
     let why: string | undefined
     if (!p.near) why = `在 ${p.dist} 格外`
+    else if (p.role === PASSER_ROLE) why = PASSER_WHY
     else if (base.npc) {
       const list = interactions(k, state, p.id)
       if (!list.some((x) => x.ok)) why = list[0]?.reason ?? NO_ACTION_WHY

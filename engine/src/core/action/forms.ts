@@ -86,7 +86,7 @@ export interface FormDef {
   describe: string
   /** 規則的條列（framework）的程式退路 */
   rules?: readonly string[]
-  /** 適用的硬規則（H1～H17，不含 H5；H5 引擎一定接）。沒寫用 H1、H6、H7、H9、H10、H11 */
+  /** 適用的硬規則（H1～H17，不含 H5；H5 引擎一定接）。沒寫用 H1、H6～H11（外殼的 FORM_HARD_DEFAULT） */
   hard?: readonly string[]
   /** 每一欄（照狀態算）。純函式 */
   fields(state: GameState, ctx: FormCtx): FormFields

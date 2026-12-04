@@ -40,6 +40,7 @@
 import type { Change, Condition, ConditionCtx, ContentEntry, Effect, EffectStepCtx, Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isHomeMapKind, isRecord, isSafeInt, toMinutes } from '../../core'
 import { bedsOf, comfortOf } from './comfort'
+import { clerkLine, clerkSettled, guardSettled } from './crew'
 import { enterBlock, exitBlock, swapChanges } from './enter'
 import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
@@ -90,8 +91,11 @@ export { restedIndex, sleepBase, sleepTier, snugKey, weekNumber } from './sleep'
 export { enterDraft as enter, exitDraft as exit } from './enter'
 export { askLeaveBlock, askLeaveDraft, cohabitDc, inviteBlock, inviteChance, inviteDraft } from './lodge'
 export { askLeaveDraft as askLeave, inviteDraft as invite } from './lodge'
+export { CLERK_LINE, applyDropin, dropinText, leakFactions, pickDropin, reflashBlock, reflashDraft, rollHacks } from './crew'
+export type { Drop } from './crew'
 export { STAFF_ACTION, STAFF_ORDER, fireBlock, fireDraft, hireBlock, hireChance, hireDraft, staffLineId, staffLines } from './staff'
 export { fireDraft as fire, hireDraft as hire } from './staff'
+export { reflashDraft as reflash } from './crew'
 export type { HireOpts } from './staff'
 export { GUEST_ACTION, OVERNIGHT_POINT, bringBlock, bringChance, bringDraft, nextMorning, seeOffBlock, seeOffDraft, stayOverBlock, stayOverDraft, visitorLoad } from './guests'
 export { bringDraft as bringHome, seeOffDraft as seeOff, stayOverDraft as stayOver } from './guests'
@@ -261,7 +265,10 @@ export const homeFeature: Feature = {
 
     // ---- 每週帳單：每一處一項（房租、買斷的是管理費），order 預設 1 ----
     k.hooks.on('bill.collect', OWNER, ({ state, week }) => {
-      const lines = [...rentLines(k, state), ...staffLines(k, state), ...shopLines(k, state, week)]
+      const lines: Array<{ id: string; owner: string; name: string; kind: 'due' | 'income'; amount: number; order: number; pay: 'cred' | 'cash' | 'either'; detail?: string }> = [...rentLines(k, state), ...staffLines(k, state), ...shopLines(k, state, week)]
+      // 帳房從保險箱墊付（M7-npc-gaps）：一個收入項，結算時從保險箱扣
+      const clerk = clerkLine(k, state, lines)
+      if (clerk) lines.push(clerk)
       return lines.length > 0 ? lines : undefined
     })
     k.hooks.on('bill.settled', OWNER, ({ state, week, lines }) => {
@@ -270,9 +277,10 @@ export const homeFeature: Feature = {
       const shop = shopSettled(k, state, week, settled)
       const changes = rentSettled(k, state, settled, (h) => {
         const dismissed = dismissUnpaid(h, settled).length > 0
-        return shop.apply(h) || dismissed
+        const covered = clerkSettled(h, settled)
+        return shop.apply(h) || dismissed || covered
       })
-      const all = [...changes, ...shop.changes]
+      const all = [...changes, ...shop.changes, ...guardSettled(k, state, settled)]
       return all.length > 0 ? all : undefined
     })
 

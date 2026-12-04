@@ -106,6 +106,7 @@ import npcGen from './npc_gen.json'
 import npcInteractRule from './npc_interact_rule.json'
 import npcLife from './npc_life.json'
 import npcLifeRule from './npc_life_rule.json'
+import npcStreetRule from './npc_street_rule.json'
 import npcRule from './npc_rule.json'
 import opinionCard from './opinion_card.json'
 import opinionRule from './opinion_rule.json'
@@ -270,6 +271,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   npc_interact_rule: table(npcInteractRule),
   npc_life: table(npcLife),
   npc_life_rule: table(npcLifeRule),
+  npc_street_rule: table(npcStreetRule),
   npc_rule: table(npcRule),
   opinion_card: table(opinionCard),
   opinion_rule: table(opinionRule),

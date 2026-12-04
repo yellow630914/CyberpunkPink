@@ -213,7 +213,12 @@
       ],
       "burgle_dc": 12,
       "burgle_watch": 4,
-      "burgle_bonus": 0
+      "burgle_bonus": 0,
+      "dropin_affinity": 50,
+      "dropin_pct": 30,
+      "guard_favor": 2,
+      "hack_pct": 5,
+      "reflash_cost": 800
     },
     "shop": {
       "upkeep": 0.4,

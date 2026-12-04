@@ -7,10 +7,11 @@
 // - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「不在你看得到的地方」。
 
 import type { ContentEntry, GameState, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
-import { gridHere, gridPeople, hash32, isBlockMapHere, pickCell, standCells, segmentDayOf, segmentOf } from '../../core'
+import { gridHere, gridPeople, hash32, isBlockMapHere, standCells, segmentDayOf, segmentOf } from '../../core'
 import { hauntHere, npcOf, resolveHaunt, rosterIds, whereIs, whereNow } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
+import { passerPeople, streetRules, walkCell } from './street'
 
 type Cx = Pick<Kernel, 'content' | 'timeRules'> & GridKernel
 
@@ -36,13 +37,16 @@ function streetPeople(ctx: GridSheetCtx): Presence[] {
   let street: Array<[number, number]> | null = null
   const streetCells = (): Array<[number, number]> => (street ??= standCells(ctx.sheet))
   const out: Presence[] = []
+  const walk = streetRules(k).walk
   for (const id of rosterIds(state)) {
     if (state.party.includes(id)) continue
     const h = whereIs(k, state, id)
     if (!h) continue
     const r = resolveHaunt(k, state, id, h)
     if (r.block === undefined || r.block !== state.location.block) continue
-    const at = pickCell(state.rng.seed, ['npcs/cell', id, day, segment], candidateCells(ctx, r.facility, streetCells))
+    // 站在街上（沒寫設施）的人在時段裡慢慢走動（M7-npc-gaps；walk.step_minutes 是 0 就不動）；站在設施格上的人不動
+    const cells = candidateCells(ctx, r.facility, streetCells)
+    const at = r.facility === undefined ? walkCell(k, state, ['npcs/cell', id, day, segment], cells, walk) : walkCell(k, state, ['npcs/cell', id, day, segment], cells, { ...walk, step_minutes: 0 })
     const n = npcOf(k, state, id)
     if (at && n) out.push({ id, name: n.name, at, role: 'npc' })
   }
@@ -73,7 +77,8 @@ export function ridersOf(k: Pick<Kernel, 'content' | 'timeRules'>, q: PassengerQ
 export function installCells(k: Kernel): void {
   k.grid.peopleOn(OWNER, (ctx) => {
     if (!isBlockMapHere(ctx.k, ctx.state, ctx.instance)) return []
-    return streetPeople(ctx)
+    // 具名的人之後接無名路人（M7-npc-gaps；規則沒開時是空的）
+    return [...streetPeople(ctx), ...passerPeople(ctx)]
   })
   // 掛點 transit.passengers 由 transit 宣告；兩個功能不互相 import，這裡不靠型別認它
   ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: PassengerQuery) => unknown) => void)('transit.passengers', OWNER, (q) => ridersOf(k, q))

@@ -30,6 +30,8 @@ export interface HireOpts {
   /** 家用機娘設成「看家」（職位的 alt 效果） */
   mode?: 'alt'
   skill?: string
+  /** 看門的：付保護費給哪個勢力（勢力的 id；M7-npc-gaps） */
+  faction?: string
 }
 
 /** 請認識的人做家務的檢定（式子與機率）；問不了是 null。 */
@@ -56,6 +58,10 @@ export function hireBlock(k: Kernel, state: GameState, job: string, o: HireOpts 
     if (!Number.isSafeInteger(o.wage) || o.wage < lo || o.wage > hi) return lo === hi ? `${entry.name}的工錢是 ${formatAmount(lo)}，不能談。` : `${entry.name}的工錢要在 ${formatAmount(lo)}～${formatAmount(hi)} 之間。`
   }
   if (o.mode === 'alt' && !entry.alt) return `${entry.name}沒有別的模式。`
+  if (o.faction !== undefined) {
+    if (entry.effect.key !== 'guard' && entry.alt?.key !== 'guard') return `${entry.name}不收保護費，不用指定勢力。`
+    if (!k.content.hasKind('faction') || !k.content.has('faction', o.faction)) return `沒有「${o.faction}」這個勢力。`
+  }
   if (o.npc !== undefined) {
     const npc = o.npc
     if (!knownPerson(k, state, npc, ['affinity'])) return NO_DATA
@@ -99,7 +105,7 @@ export function hireDraft(k: Kernel, state: GameState, job: string, o: HireOpts 
   h.seq += 1
   const id = `s${h.seq}`
   const spy = entry.spy_chance !== undefined && entry.spy_chance > 0 ? deriveRng(state.rng, `${STAFF_ACTION}/${id}/spy`).chance(entry.spy_chance) : false
-  b.staff.push({ id, ...(o.npc ? { npc: o.npc } : {}), job, wage, ...(spy ? { spy: true } : {}), since: now, ...(o.mode ? { mode: o.mode } : {}) })
+  b.staff.push({ id, ...(o.npc ? { npc: o.npc } : {}), job, wage, ...(spy ? { spy: true } : {}), since: now, ...(o.mode ? { mode: o.mode } : {}), ...(o.faction ? { faction: o.faction } : {}) })
   const text = `你請了${entry.name}${name ? `（${name}）` : ''}，每週工錢 ${formatAmount(wage)}，從這一週的帳單起付。`
   const changes: Change[] = [writeHome(h)]
   data.id = id
