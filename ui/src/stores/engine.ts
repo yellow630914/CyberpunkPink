@@ -2,8 +2,8 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
-import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate } from '@engine/src'
-import { buildPreview, previewWorld, promptsCtx } from '@engine/src'
+import type { ActStatus, IntentResult, StepActions, LoadReport, PromptsCtx, Promptset, PromptRunOpts, RecentInput, ChainTemplate, ChainRun, TrialSource, TrialSample, TrialOpts, TrialResult, ReviewOpts, PromptReviewResult } from '@engine/src'
+import { buildPreview, previewWorld, promptsCtx, trialSources as engineTrialSources, runTrial as engineRunTrial, runPromptReview } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK, IMAGE_DEFAULTS, PROMPT_DEFAULTS, PROMPT_HISTORY } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
@@ -3027,6 +3027,19 @@ export const useEngine = defineStore('engine', () => {
     preview: (task: string, input: unknown, opts: PromptRunOpts = {}) => { void state.value; return buildPreview(game, task, input, opts) },
     /** 引擎登記的任務鏈模板，照註冊的順序（任務鏈分頁用；ChainRegistry.list） */
     chains: (): ChainTemplate[] => game.chains.list().map((d) => d.template),
+    // ---- M7-ui-workshop-b：試跑、請 AI 看一下、用量的收集、世界書條目、這一局的 id；全部只轉呼叫（規則與整理是 studio/prompts 的） ----
+    /** 可以重跑的輸入：最近五樓的（引擎）加呼叫端給的樣本 */
+    trialSources: (task?: string, samples: readonly TrialSample[] = []): TrialSource[] => { void state.value; return engineTrialSources(game, task, { samples }) },
+    /** 試跑一次（不改遊戲狀態、不進任務鏈；可取消） */
+    runTrial: (source: TrialSource, opts: TrialOpts = {}): Promise<TrialResult> => engineRunTrial(game, source, opts),
+    /** 請 AI 看一下（只建議） */
+    review: (opts: ReviewOpts = {}): Promise<PromptReviewResult> => runPromptReview(game, opts),
+    /** 最新一條任務鏈（用量收集用；只讀） */
+    lastRun: (): ChainRun | null => game.lastRun,
+    /** 世界裡的世界書條目（內建與世界包；內容登錄表的 lore_entry，原樣） */
+    loreEntries: (): Array<Record<string, unknown>> => { void state.value; return game.k.content.list('lore_entry') as unknown as Array<Record<string, unknown>> },
+    /** 這一局的 id（用量的「這個存檔」靠它篩；舊存檔沒有就退回種子） */
+    saveId: (): string => { const s = state.value as { run?: unknown; rng: { seed: number } }; return typeof s.run === 'string' ? s.run : String(s.rng.seed) },
   }
   // ---- AI 的判讀與文字槽（M5-ai-media）：只包 Game.readIntent／fillTexts／textsIdle；AI 的結果只換成字與選項，判讀的退路、驗證、數字都是引擎的 ----
   const ai = {

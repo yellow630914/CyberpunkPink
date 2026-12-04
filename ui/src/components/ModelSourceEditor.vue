@@ -17,6 +17,7 @@ import type { ProviderConfig, ReasoningChoice, SourceChange, StoredSource } from
  * 主要五個任務用哪一個與備用、成人路由的五個來源。只編排：存取在 ai/providers/sources.ts，連線測試是引擎的 connectionTest，
  * 路由寫進設定（AiSettings 的 src、fb、adult）。
  */
+const props = withDefaults(defineProps<{ mainRoutes?: boolean }>(), { mainRoutes: true })
 const emit = defineEmits<{ (e: 'workshop'): void }>()
 const eng = useEngine()
 const st = useSettings()
@@ -208,7 +209,7 @@ function makePair(): void {
       <ReasonButton sm :reason="full ? `最多 ${MAX_SOURCES} 個來源。` : null" @go="say(ed.add())"><span data-add-source>新增來源</span></ReasonButton>
       <ReasonButton sm :reason="eng.aiSources.length > MAX_SOURCES - 2 ? `要有 2 個空位才能一次建兩個（最多 ${MAX_SOURCES} 個）。` : null" @go="pairOpen = !pairOpen"><span data-add-pair>一次建好 Sonnet 5.5 與 Haiku 5.5</span></ReasonButton>
       <button type="button" class="btn sm" :class="{ 'is-unavailable': rows.length === 0 }" :aria-disabled="rows.length === 0 || undefined" data-test-all @click="rows.length === 0 ? ui.toast('還沒有來源。', 'warn') : ed.testAll()">全部測一次</button>
-      <button type="button" class="btn sm" @click="emit('workshop')">更細的在 AI 工坊</button>
+      <button v-if="props.mainRoutes" type="button" class="btn sm" @click="emit('workshop')">更細的在 AI 工坊</button>
     </div>
     <div v-if="pairOpen" class="pair" data-pair-form>
       <label for="pair-key">Anthropic 金鑰（兩個來源共用）</label>
@@ -218,8 +219,8 @@ function makePair(): void {
       </div>
     </div>
 
-    <p class="sgrp">主要五個任務<Hint>每個任務用哪個來源；備用的是主要的來源連續失敗之後換用的（被服務商拒絕不換）。沒指定的用預設：判定與寫正文用「{{ DEFAULT_SOURCE_NAME }}」，算回報、算關係、今天的貨用「便宜的小模型」。</Hint></p>
-    <div class="routes" data-routes>
+    <p v-if="props.mainRoutes" class="sgrp">主要五個任務<Hint>每個任務用哪個來源；備用的是主要的來源連續失敗之後換用的（被服務商拒絕不換）。沒指定的用預設：判定與寫正文用「{{ DEFAULT_SOURCE_NAME }}」，算回報、算關係、今天的貨用「便宜的小模型」。</Hint></p>
+    <div v-if="props.mainRoutes" class="routes" data-routes>
       <div v-for="t in MAIN_TASKS" :key="t.id" class="route" :data-route="t.id">
         <span class="nm">{{ t.name }}</span>
         <select class="inp" :value="st.s.taskSource[t.id] ?? ''" :aria-label="`${t.name}的來源`" data-route-src @change="setRoute('taskSource', t.id, val($event))">

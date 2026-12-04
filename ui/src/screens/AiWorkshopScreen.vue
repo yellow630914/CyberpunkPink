@@ -4,7 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Tabs from '../components/Tabs.vue'
 import Hint from '../components/Hint.vue'
-import ModelSourceEditor from '../components/ModelSourceEditor.vue'
+import RoutePage from '../components/workshop/RoutePage.vue'
+import UsagePane from '../components/workshop/UsagePane.vue'
 import TaskTree from '../components/workshop/TaskTree.vue'
 import TaskPage from '../components/workshop/TaskPage.vue'
 import ChainsPage from '../components/workshop/ChainsPage.vue'
@@ -27,7 +28,7 @@ import '../styles/workshop.css'
  * AI 工坊（PROMPTS 第 2 節、樣稿 docs/mockups/ai-workshop.html）。和世界編輯器同一套殼：左樹、中編輯、右預覽與變數與檢查。
  * 只編排：提示詞組存在瀏覽器、切換時交給引擎（stores/workshop.ts）；預覽、比較、變數字典、檢查都是引擎 studio/prompts 的純函式。
  * 和設定共用同一個 settings store（PROMPTS 2.14 節）：設定裡也有的項目標「設定裡也有」。
- * 世界書、生圖、模型與路由、紀錄與回報：世界書與生圖還是舊的示意版（第 26 張）；模型與路由用設定的「AI 來源」那一份。
+ * M7-ui-workshop-b：模型與路由（每個任務的來源、備用、參數）、試跑（任務頁）、用量、請 AI 看一下（檢查欄）、世界書接引擎；生圖還是舊的示意版（第 37 張）。
  */
 const route = useRoute()
 const router = useRouter()
@@ -97,7 +98,8 @@ function revert(): void {
           <SharedPage v-else-if="ws.cat === 'shared'" />
           <LorePane v-else-if="ws.cat === 'lore'" />
           <ImagePane v-else-if="ws.cat === 'image'" />
-          <div v-else-if="ws.cat === 'route'" data-route-pane><h3>模型與路由</h3><p class="note">服務商、金鑰、每個任務用哪個來源與備用、成人路由都在這裡，和設定的「AI 來源」是同一份。</p><ModelSourceEditor /></div>
+          <RoutePage v-else-if="ws.cat === 'route'" />
+          <UsagePane v-else-if="ws.cat === 'usage'" />
           <LogPane v-else />
         </section>
         <aside v-if="hasSide" class="panel cut pad c-side" :class="{ show: pane === 'side' }" aria-label="預覽與檢查">

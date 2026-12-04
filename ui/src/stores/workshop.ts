@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
-import type { PromptCompare, PromptPreview, PromptProblem, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel } from '@engine/src'
-import { blankPromptset, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, sanitizePromptset, taskIdOf } from '@engine/src'
+import { computed, ref, shallowRef, watch } from 'vue'
+import type { AttemptLog, PromptCompare, PromptPreview, PromptProblem, PromptReviewResult, PromptVarsView, Promptset, PreviewView, PromptsCtx, ProblemLevel, TrialResult, TrialSource, UsageRecord, UsageScope } from '@engine/src'
+import { USAGE_KEEP_DAYS, blankPromptset, checkPrompts, comparePrompts, exportPromptset, mergeNewDefaults, previewProblems, problemCounts, promptVarsView, pruneUsage, sanitizePromptset, summarizeUsage, taskIdOf, usageRecordsOf } from '@engine/src'
 import { useEngine } from './engine'
 import { useSettings } from './settings'
 import type { PromptsetStorage, StoredPromptset } from '../lib/promptStore'
@@ -9,7 +9,13 @@ import { defaultPromptsets, freshSetId, freshSetName, readActive, writeActive } 
 import { taskChanged } from '../lib/promptEdit'
 import type { Cat, Jump, SetRow, SharedSub } from '../lib/workshopView'
 import type { TaskLabel } from '../lib/workshopView'
-import { exportFileName, jumpOf, taskLabel, treeGroups, treeKeys } from '../lib/workshopView'
+import { exportFileName, jumpOf, jumpOfBlock, taskLabel, treeGroups, treeKeys } from '../lib/workshopView'
+import type { UsageStorage } from '../lib/usageStore'
+import { defaultUsage } from '../lib/usageStore'
+import { baseEntry, loreRows, withLoreEdit, withLoreName, withNewLore, withoutAddedLore, withoutLoreOverride } from '../lib/loreEdit'
+import type { LoreEdit } from '../lib/loreEdit'
+import { configOf } from '../ai/providers'
+import { samplesOf } from '../data/prompts/samples'
 
 /**
  * AI 工坊的 store（M7-ui-workshop-a；PROMPTS 2.2～2.10）。只編排：提示詞組的內容怎麼寫、預覽、比較、檢查、變數字典全是引擎 studio/prompts 的純函式；
@@ -317,10 +323,164 @@ export const useWorkshop = defineStore('workshop', () => {
     return { id: r.id, name: set.name, basedOn: set.basedOn ?? '', changed: c.counts.player + c.counts.both, active: r.id === activeId.value, savedAt: r.savedAt }
   }))
 
+  // =====================================================================================================================
+  // M7-ui-workshop-b：試跑、用量、請 AI 看一下、世界書。規則（試跑怎麼跑、用量怎麼彙整、建議怎麼找、條目的狀態）全是 studio/prompts 與世界書功能的；這裡只存「選了什麼、結果是什麼」。
+  // =====================================================================================================================
+
+  /** 一次嘗試用的是哪個來源：照「服務商/模型」對設定裡的來源名字（對不上就顯示原樣）。 */
+  const sourceNameOf = (log: AttemptLog): string => {
+    const hit = eng.aiSources.find((src) => `${src.provider}/${configOf(src)?.model ?? ''}` === log.model)
+    return hit ? hit.name : log.model
+  }
+
+  // ---- 用量（PROMPTS 2.11）：每次請求一筆，存在瀏覽器（IndexedDB），和存檔分開；保留 30 天 ----
+  let usageStorage: UsageStorage = defaultUsage()
+  const usage = shallowRef<UsageRecord[]>([])
+  const usageLoaded = ref(false)
+  const usageNote = ref<string | null>(null)
+  const usageScope = ref<UsageScope>('save')
+  const usageNow = ref(Date.now())
+  let usageWriting: Promise<void> = Promise.resolve()
+  const seenAttempts = new Set<string>()
+  /** 換存取的地方（測試用記憶體版） */
+  function useUsageStorage(st: UsageStorage): void {
+    usageStorage = st
+    usageLoaded.value = false
+  }
+  const guardUsage = (p: Promise<void>): Promise<void> => p.then(() => { usageNote.value = null }).catch(() => { usageNote.value = '這個瀏覽器存不了用量紀錄（私密視窗或擋掉了網站資料）：這一次的統計照樣看得到，關掉頁面就沒了。' })
+  /** 第一次進來：讀紀錄、修掉超過 30 天的。 */
+  async function loadUsage(): Promise<void> {
+    if (usageLoaded.value) return
+    usageNow.value = Date.now()
+    try {
+      const rows = await usageStorage.list()
+      const kept = pruneUsage(rows, usageNow.value)
+      usage.value = kept
+      if (kept.length !== rows.length) await guardUsage(usageStorage.replace(kept))
+    } catch { usageNote.value = '這個瀏覽器讀不到用量紀錄，先從這一次開始記。' }
+    usageLoaded.value = true
+  }
+  /** 加幾筆（試跑與請 AI 看一下回來的，或任務鏈收集來的）。 */
+  function addUsage(rows: readonly UsageRecord[]): void {
+    if (rows.length === 0) return
+    usageNow.value = Date.now()
+    usage.value = pruneUsage([...usage.value, ...rows], usageNow.value)
+    usageWriting = usageWriting.then(() => guardUsage(usageStorage.add(rows)))
+  }
+  const flushUsage = (): Promise<void> => usageWriting
+  /** 最新一條任務鏈裡還沒記過的請求，轉成紀錄（引擎的 usageRecordsOf）；每次任務鏈跑完叫一次。 */
+  function collectRun(): void {
+    const run = eng.prompts.lastRun()
+    if (!run) return
+    const fresh: UsageRecord[] = []
+    for (const st of run.steps) {
+      if (st.kind !== 'ai' || !st.task || !st.attempts || st.attempts.length === 0) continue
+      if (st.status !== 'done' && st.status !== 'fallback' && st.status !== 'failed') continue
+      const recs = usageRecordsOf(st.task, { status: st.status, attempts: st.attempts, clamps: st.clamps ?? [] }, { save: eng.prompts.saveId(), source: sourceNameOf })
+      st.attempts.forEach((a, i) => {
+        const key = `${run.id}:${st.id}:${a.n}:${a.start}`
+        if (seenAttempts.has(key)) return
+        seenAttempts.add(key)
+        fresh.push(recs[i]!)
+      })
+    }
+    addUsage(fresh)
+  }
+  // 每條任務鏈跑完（busy 放開）就收一次；店內的 store 在 App 啟動時就建好，所以工坊沒打開也在收
+  watch(() => eng.busy, (b) => { if (!b) collectRun() })
+  const usageSummary = computed(() => summarizeUsage(usage.value, {
+    scope: usageScope.value, save: eng.prompts.saveId(), now: usageNow.value, trial: 'split', utcOffsetMin: -new Date().getTimezoneOffset(),
+  }))
+  function setUsageScope(v: UsageScope): void { usageNow.value = Date.now(); usageScope.value = v }
+
+  // ---- 試跑（PROMPTS 2.8）：用編輯中的提示詞組（草稿）重跑一次；不改遊戲狀態；可以取消 ----
+  const trialPick = ref('')
+  const trialState = shallowRef<{ running: boolean; task: string; result: TrialResult | null }>({ running: false, task: '', result: null })
+  let trialAbort: AbortController | null = null
+  /** 這個任務可以重跑的輸入：最近五樓裡跑過的，加樣本情境。 */
+  const trialSourceList = (task: string): TrialSource[] => eng.prompts.trialSources(task, samplesOf(task))
+  async function runTrialNow(source: TrialSource): Promise<TrialResult | null> {
+    if (trialState.value.running) return null
+    trialAbort = new AbortController()
+    trialState.value = { running: true, task: source.task, result: null }
+    try {
+      const r = await eng.prompts.runTrial(source, { promptset: draft.value, signal: trialAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
+      trialState.value = { running: false, task: source.task, result: r }
+      if (r.status !== 'cancelled') addUsage(r.records)
+      return r
+    } finally {
+      trialAbort = null
+      if (trialState.value.running) trialState.value = { running: false, task: source.task, result: null }
+    }
+  }
+  function cancelTrial(): void { trialAbort?.abort() }
+  function clearTrial(): void { if (!trialState.value.running) trialState.value = { running: false, task: '', result: null } }
+
+  // ---- 請 AI 看一下（PROMPTS 2.10）：只建議，不擋、不改 ----
+  const reviewState = shallowRef<{ running: boolean; result: PromptReviewResult | null }>({ running: false, result: null })
+  let reviewAbort: AbortController | null = null
+  async function runReviewNow(): Promise<PromptReviewResult | null> {
+    if (reviewState.value.running) return null
+    reviewAbort = new AbortController()
+    reviewState.value = { running: true, result: null }
+    try {
+      const r = await eng.prompts.review({ promptset: draft.value, signal: reviewAbort.signal, save: eng.prompts.saveId(), sourceName: sourceNameOf })
+      reviewState.value = { running: false, result: r }
+      if (r.status !== 'cancelled') addUsage(r.records)
+      return r
+    } finally {
+      reviewAbort = null
+      if (reviewState.value.running) reviewState.value = { running: false, result: null }
+    }
+  }
+  function cancelReview(): void { reviewAbort?.abort() }
+  /** 建議指到的那一塊：跳過去。 */
+  const jumpBlock = (block: string): void => jump(jumpOfBlock(block))
+
+  // ---- 世界書（PROMPTS 第 9 節）：世界裡的 lore_entry 加上這一組提示詞的 overrides／added ----
+  const loreSelId = ref('')
+  const loreTask = ref('narrate')
+  const loreAdult = ref(false)
+  const loreBase = computed(() => { void eng.state; return eng.prompts.loreEntries() })
+  const loreList = computed(() => loreRows(loreBase.value, draft.value))
+  const loreSel = computed(() => loreList.value.find((r) => r.id === loreSelId.value) ?? loreList.value[0] ?? null)
+  /** 預覽時每一條的狀態與字數、預算：用這個任務最近的輸入或樣本排一份請求（引擎的預覽）。 */
+  const lorePreview = computed<PreviewResult>(() => {
+    const task = loreTask.value
+    const inputs = [...eng.prompts.recent(task).map((r) => ({ input: r.input, label: `第 ${r.floor} 樓之後的 ${r.template}／${r.step}` })), ...samplesOf(task).map((x) => ({ input: x.input, label: `樣本：${x.name}` }))]
+    let why = ''
+    for (const it of inputs) {
+      try {
+        const view = eng.prompts.preview(task, it.input, { promptset: draft.value, ...(loreAdult.value ? { adult: true } : {}) })
+        return { ok: true, view, label: it.label, count: inputs.length }
+      } catch (e) { why ||= (e as Error).message }
+    }
+    return { ok: false, why: inputs.length === 0 ? `「${label(task).name}」最近沒有跑過、也沒有樣本，排不出請求，條目的狀態先不顯示。` : `這份輸入排不出請求：${why}` }
+  })
+  function editLore(id: string, e: LoreEdit): void { edit((st) => withLoreEdit(st, loreBase.value, id, e)) }
+  function renameLore(id: string, name: string): void { edit((st) => withLoreName(st, id, name)) }
+  function addLore(): void {
+    const r = withNewLore(draft.value, loreBase.value)
+    draft.value = r.set
+    loreSelId.value = r.id
+  }
+  /** 世界裡的條目：恢復成世界包的樣子；新增的條目：刪掉。 */
+  function resetLore(id: string): void {
+    const row = loreList.value.find((r) => r.id === id)
+    if (!row) return
+    edit((st) => (row.origin === 'world' ? withoutLoreOverride(st, row.uid) : withoutAddedLore(st, id)))
+    if (row.origin === 'added') loreSelId.value = ''
+  }
+  const loreBaseOf = (id: string) => baseEntry(loreBase.value, id)
+
   return {
     sets, activeId, saved, draft, notes, dirty, storageKind, storageNote, loaded, importReport, ctx, defaultsVersion,
     load, flush, useStorage, edit, save, revert, leaveBlock, create, duplicate, rename, switchTo, remove, importText, exportText, download,
     top, cat, sub, side, taskKey, focus, adult, pick, chainId, cmpTask, groups, label, selected, selectTask, jump, jumpTo,
     resolve, showUnchanged, compare, choose, applyMerge, problems, counts, changedKeys, errorKeys, conflictKeys, preview, previewProblemList, vars, setRows,
+    sourceNameOf, usage, usageLoaded, usageNote, usageScope, usageSummary, USAGE_KEEP_DAYS, useUsageStorage, loadUsage, addUsage, flushUsage, collectRun, setUsageScope,
+    trialPick, trialState, trialSourceList, runTrialNow, cancelTrial, clearTrial,
+    reviewState, runReviewNow, cancelReview, jumpBlock,
+    loreSelId, loreTask, loreAdult, loreBase, loreList, loreSel, lorePreview, editLore, renameLore, addLore, resetLore, loreBaseOf,
   }
 })

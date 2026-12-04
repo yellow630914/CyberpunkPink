@@ -143,5 +143,5 @@ export const ST_FROM = 'SillyTavern'
 export const ST_COUNT_KEYS = [
   'prompts', 'order', 'enabled', 'markers', 'notInOrder', 'late', 'depth', 'tooBig', 'emptied', 'radioOff',
   'regex', 'regexOff', 'regexHtml', 'regexBad', 'regexSlow', 'scripts', 'spresetMarks', 'radioGroups', 'unknownMacro',
-  'lore', 'loreUnderage', 'truncated',
+  'lore', 'truncated',
 ] as const

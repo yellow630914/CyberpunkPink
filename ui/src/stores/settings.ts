@@ -69,6 +69,8 @@ const defaults = {
   taskFallback: {} as Record<string, string>,
   /** 成人路由：成人任務的鍵 → 來源的名字（沒有就和一般的來源相同） */
   adultSource: {} as Record<string, string>,
+  /** 每個任務的參數（引擎的 AiSettings.params；鍵 * 是沒有另外設定的任務用的；M7-ui-workshop-b） */
+  taskParams: {} as Record<string, { effort?: string; temperature?: number; maxTokens?: number }>,
   promptSet: '預設組',
 }
 export type Settings = typeof defaults

@@ -28,6 +28,7 @@ import { outsideContent, OUTSIDE_BLOCKS, OUTSIDE_DISTRICT } from './outside'
 import { evergleamContent } from './evergleam'
 import { vehiclesContent } from './vehicles'
 import { abilityContent } from './abilities'
+import { loreContent } from './lore'
 
 /**
  * 示意世界包（dev/work/M2-plan.md 使用者定案第 5 項）：引擎不再匯入內容，畫面接上引擎之後城市是空的，
@@ -59,6 +60,7 @@ import { abilityContent } from './abilities'
  * evergleam.ts 永晝園：前庭的看門人、兩筆示意碎片（歡迎回來廳與湯屋的層主，各帶雙形象）、原點的接待員、沉積用的物品、戰敗事件（純文字版）、一份只改前庭與沉積的規則表；門町的園門在 outside.ts；開局選項「示意：沉溺 65」讓園門開（M6-ui-evergleam）。
  * vehicles.ts 載具：一台街車（示意模式開局給）、一台轎車、兩個改裝、薔薇驛修車廠的車店、只改「哪種設施修得了車」的規則表（M7-gaps-ui）。
  * abilities.ts 示意技能：偽裝（戰鬥外也能開的姿態；引擎還沒有正式的偽裝與入戲內容；M7-deferred-entry）。
+ * lore.ts 世界書：七條示意條目（lore_entry；舊的假資料 LORE_DEFAULTS 搬進世界包，M7-ui-workshop-b）。
  * 之後的介面工單往這裡加自己的檔。
  */
 export const DEMO_PACK_ID = 'demo_world'
@@ -68,7 +70,7 @@ export function demoPack(): ContentPack {
   // （內容種類的 overridable，dev/adr/0017）：示意包放在核心包後面，用自己的機率與公里數表
   // 同一種內容在好幾個檔裡有（物品：成人場景的道具與商店的貨）：把每個檔的接起來，不互相蓋掉
   const merged: Record<string, unknown[]> = {}
-  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent(), opinionContent(), homeContent(), mechContent(), questContent(), sitesContent(), outsideContent(), evergleamContent(), vehiclesContent(), abilityContent()] as Array<Record<string, unknown[]>>) {
+  for (const part of [worldContent(), transitContent(), eventContent(), commissionContent(), sceneContent(), lifeContent(), peopleContent(), netContent(), bodyContent(), craftContent(), creationContent(), contractContent(), curtainContent(), partsContent(CORE_PACK.content?.unreg_rule as ContentEntry[] | undefined), auctionContent(), mediaContent(), channelContent(), liveContent(), opinionContent(), homeContent(), mechContent(), questContent(), sitesContent(), outsideContent(), evergleamContent(), vehiclesContent(), abilityContent(), loreContent()] as Array<Record<string, unknown[]>>) {
     for (const [kind, list] of Object.entries(part)) merged[kind] = [...(merged[kind] ?? []), ...list]
   }
   // 外露的義體與風格寫在設計圖與物品自己的欄位上（引擎的建角外觀讀它們）

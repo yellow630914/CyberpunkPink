@@ -23,8 +23,8 @@ export const treeKeys = (ctx: Pick<PromptsCtx, 'targets'>): string[] => treeGrou
 export type SharedSub = 'hard' | 'style' | 'blocks' | 'custom' | 'regex'
 export const SHARED_SUBS: Array<[SharedSub, string]> = [['hard', '硬規則'], ['style', '文風'], ['blocks', '共用區塊'], ['custom', '自訂條目'], ['regex', '正則與輸出清理']]
 
-export type Cat = 'task' | 'chains' | 'shared' | 'lore' | 'image' | 'route' | 'log'
-export const CAT_NAMES: Array<[Cat, string]> = [['task', '任務'], ['chains', '任務鏈'], ['shared', '共用的提示詞'], ['lore', '世界書'], ['image', '生圖'], ['route', '模型與路由'], ['log', '紀錄與回報']]
+export type Cat = 'task' | 'chains' | 'shared' | 'lore' | 'image' | 'route' | 'usage' | 'log'
+export const CAT_NAMES: Array<[Cat, string]> = [['task', '任務'], ['chains', '任務鏈'], ['shared', '共用的提示詞'], ['lore', '世界書'], ['image', '生圖'], ['route', '模型與路由'], ['usage', '用量'], ['log', '紀錄與回報']]
 
 /** 檢查的一條點下去要跳到哪裡（頁、任務、分頁，與要捲到的那一段的 DOM id）。 */
 export interface Jump { cat: Cat | 'compare'; key?: string; sub?: SharedSub; focus?: string; side?: 'preview' | 'vars' | 'check' }
@@ -70,3 +70,21 @@ export const exportFileName = (name: string): string => `${name.replace(/[\\/:*?
 
 /** 一組存在瀏覽器的提示詞組，在清單上的一行。 */
 export interface SetRow { id: string; name: string; basedOn: string; changed: number; active: boolean; savedAt: string }
+
+/**
+ * 「請 AI 看一下」的建議指到的那一塊（比較列的鍵：tasks.<鍵>.section.<段>、tasks.<鍵>.pre／post、shared.<區塊>、styles.<文風>.<欄>、custom.<條目>）跳到哪一段。
+ * 認不得的鍵跳到「和預設比較」（那一頁照鍵列出每一塊）。
+ */
+export function jumpOfBlock(block: string): Jump {
+  let m = /^tasks\.(.+)\.section\.([^.]+)$/.exec(block)
+  if (m) return { cat: 'task', key: m[1]!, focus: secId(m[1]!, m[2]!) }
+  m = /^tasks\.(.+)\.(pre|post)$/.exec(block)
+  if (m) return { cat: 'task', key: m[1]!, focus: prePostId(m[1]!, m[2] as 'pre' | 'post') }
+  m = /^shared\.(.+)$/.exec(block)
+  if (m) return { cat: 'shared', sub: 'blocks', focus: `shared-${m[1]!}` }
+  m = /^styles\.([^.]+)\./.exec(block)
+  if (m) return { cat: 'shared', sub: 'style', focus: `style-${m[1]!}` }
+  m = /^custom\.(.+)$/.exec(block)
+  if (m) return { cat: 'shared', sub: 'custom', focus: `custom-${m[1]!}` }
+  return { cat: 'compare' }
+}

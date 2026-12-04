@@ -40,6 +40,8 @@ export interface UiAiFields {
   taskFallback: Record<string, string>
   /** 成人路由：成人任務的鍵（narrate_adult、scene、aftercare、npc_news_adult、image_adult）→ 來源的名字（引擎 adult） */
   adultSource: Record<string, string>
+  /** 每個任務的參數：任務 id（或 * ）→ effort、temperature、maxTokens（引擎 params；不合法的由引擎丟掉） */
+  taskParams: Record<string, { effort?: string; temperature?: number; maxTokens?: number }>
 }
 
 const bit = (b: boolean): 0 | 1 => (b ? 1 : 0)
@@ -83,6 +85,7 @@ export function aiSettingsFromUi(s: Partial<UiAiFields>): Record<string, unknown
   if (s.taskSource !== undefined) out.src = s.taskSource
   if (s.taskFallback !== undefined) out.fb = s.taskFallback
   if (s.adultSource !== undefined) out.adult = s.adultSource
+  if (s.taskParams !== undefined && Object.keys(s.taskParams).length > 0) out.params = JSON.parse(JSON.stringify(s.taskParams))
   return out
 }
 
@@ -175,6 +178,7 @@ export function uiFromAiSettings(raw: unknown): Partial<UiAiFields> {
   if (r.src && typeof r.src === 'object') out.taskSource = r.src as Record<string, string>
   if (r.fb && typeof r.fb === 'object') out.taskFallback = r.fb as Record<string, string>
   if (r.adult && typeof r.adult === 'object') out.adultSource = r.adult as Record<string, string>
+  if (r.params && typeof r.params === 'object') out.taskParams = r.params as UiAiFields['taskParams']
   if (r.sceneAi === 'off' || r.sceneAi === 'closing' || r.sceneAi === 'full') out.sceneAi = r.sceneAi
   if (typeof r.partAi === 'number' || typeof r.partAi === 'boolean') out.partAi = Boolean(r.partAi)
   const flags = (v: unknown): Record<string, boolean> | undefined => {

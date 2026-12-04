@@ -456,17 +456,13 @@ describe('不變式 1490：世界書與 H5', () => {
     expect(r.report.counts.lore).toBe(5)
   })
 
-  it('任何深度的 age 低於 18：照收、年齡不帶過來並報告；18 以上照收', () => {
+  it('最高準則：不看年齡、不計數、不寫進報告；條目照一般的格式轉換', () => {
     const r = wb()
-    const kid = r.lore.find((e) => e.uid === 3)!
-    expect(kid).toBeDefined()
-    expect(JSON.stringify(kid)).not.toContain('"age"')
+    expect(r.lore.some((e) => e.uid === 3)).toBe(true)
     expect(r.lore.some((e) => e.uid === 4)).toBe(true)
-    expect(r.report.counts.loreUnderage).toBe(1)
-    expect(r.report.skipped.some((x) => x.what === 'lore' && x.name === '某個人')).toBe(false)
-    const s = r.report.adapted.find((x) => x.what === 'lore' && x.name === '某個人')!
-    expect(s.why).toContain('extensions.character.age')
-    expect(s.why).toContain('18')
+    expect(Object.keys(r.report.counts)).not.toContain('loreUnderage')
+    const all = [...r.report.kept, ...r.report.adapted, ...r.report.skipped, ...r.report.warnings]
+    expect(all.some((x) => /年齡|成年|\bage\b/.test(x.why))).toBe(false)
   })
 
   it('本遊戲沒有的設定列名字；次關鍵字邏輯不是 AND_ANY 的改用「再命中其中一個」', () => {

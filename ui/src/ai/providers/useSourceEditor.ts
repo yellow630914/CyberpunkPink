@@ -1,8 +1,8 @@
 // 「AI 來源」頁的編排（ModelSourceEditor 用）：新增、改、刪、連線測試、列出模型。不寫規則：
-// 最多 8 個、名字不重複由 sources.ts（引擎的 MAX_SOURCES）擋；連線測試的流程是引擎的 connectionTest；這裡只把它們接起來、把結果轉成要顯示的列。
+// 最多 8 個、名字不重複由 sources.ts（引擎的 MAX_SOURCES）擋；連線測試的流程是引擎的 runConnectionTest（studio/prompts/connection.ts，包 shell 的 connectionTest）；這裡只把它們接起來、把結果轉成要顯示的列。
 
 import { reactive, ref } from 'vue'
-import { AiError, aiErrorText, connectionTest } from '@engine/src'
+import { AiError, aiErrorText, runConnectionTest } from '@engine/src'
 import type { ConnectionCheck, ConnectionReport, ProviderFactory, ProviderId } from '@engine/src'
 import { claudeModelInfo } from './claudeModels'
 import { addSource, switchProvider, toEngineSources, updateSource, removeSource } from './sources'
@@ -73,7 +73,7 @@ function buildProvider(stored: StoredSource, factories: Factories): { provider: 
 export async function testSource(stored: StoredSource, factories: Factories, now: () => number = () => performance.now()): Promise<TestResult> {
   const built = buildProvider(stored, factories)
   if ('error' in built) return { rows: [], notes: [], error: built.error }
-  const report = await connectionTest(built.provider, { now })
+  const { report } = await runConnectionTest(built.provider, { now })
   const notes: string[] = []
   if (stored.provider === 'anthropic' && !claudeModelInfo(built.provider.source.model).temperature) notes.push('這個模型不收溫度，改用 effort。')
   return { report, rows: reportRows(report), notes }

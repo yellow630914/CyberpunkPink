@@ -9,6 +9,7 @@ import { prePostId } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 import SectionEdit from './SectionEdit.vue'
 import HardSwitches from './HardSwitches.vue'
+import TrialPanel from './TrialPanel.vue'
 
 /** 一個任務的頁（PROMPTS 2.3）：任務規則的各段、硬規則的開關、前段與後段自訂；來自引擎的段落清單與預設，改的內容存進提示詞組草稿。 */
 const props = defineProps<{ tkey: string }>()
@@ -62,5 +63,7 @@ function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
       <pre v-if="defFix(f)" class="defp">{{ defFix(f) }}</pre>
       <textarea class="inp" rows="4" :value="fixVal(f)" :aria-label="f === 'pre' ? '前段自訂' : '後段自訂'" :data-fix="f" @input="fixInput(f, $event)" />
     </div>
+
+    <TrialPanel :tkey="tkey" />
   </div>
 </template>
