@@ -14,6 +14,7 @@ import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
 import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
+import { SUBJECT_FROM, answerSubject } from './subject'
 import type { CreationBlock, CreationDraft, CreationLook, CreationStep, LookBody } from './model'
 
 export type { CreationBlock, CreationDraft, CreationLimits, CreationLook, CreationStep, LifepathTable, LookBody, LookBodyField, LookPrivate, LookPrivateGroup, LookPrivateLegacy } from './model'
@@ -344,6 +345,8 @@ export const creationFeature: Feature = {
     k.content.defineKind<LifepathEntry>({ kind: LIFEPATH_KIND, owner: 'creation', validate: entryProblems, refs: lifepathRefs })
     // 身體細節的條件 look_body 與效果 body_step（M6-body；creation 是 actor.ext.profile 的主人）
     installBody(k)
+    // 生圖的人物資料（M7-image-subjects）：主角的名字、性別、年齡、look.body 與私處
+    k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(state, subject))
   },
   ready(k) {
     // creation_rule 的 cyber_point_price、cyber_install_mult、gear_point_price、gear_grade_max、gear_kinds 的格式在核心的內容檢查（M4-core-gaps 第 9 項）
