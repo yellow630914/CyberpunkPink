@@ -13,5 +13,5 @@
   5. `engine/tests/repro/replay.test.ts` 的 `m6-mech-duel.json` 固定檔原本就紅：hull 少了 `parts` 欄位（M7-gaps-core 加的）。照現在的程式重錄或補欄位，讓它綠；說明改了什麼。
 - 可以改的路徑：`engine/src/features/{creation,npcs,cyberware}/**`（只加或改 image.subject 的回答）、`engine/tests/features/M7-image-subjects.test.ts`、`engine/tests/repro/**`（只為第 5 項）、`engine/data/image/README.md`（只改 key 慣例那一節）、`dev/invariants.md`。
 - 不可以做的事：不改 `core/**`、`shell/**`、`testkit`、`ui/`、`docs/`、`engine/data/schemas/**`、`engine/data/image/*.json`；不寫任何年齡類的詞；不 commit、不 git stash。
-- 不變式：用 1426～1428（不用的空著）。
+- 不變式：暫用 1426～1428（另一張工單同時在用 1421～1425；總指揮之後壓緊編號）。
 - 驗收：`tests/features/M7-image-subjects.test.ts`（含新加的：一般路由看得到 `look.gender`、看不到 `sex` 與私密義體；成人路由都看得到）、`tests/repro/replay.test.ts`、三個功能原有測試、`tests/smoke/invariants-doc.test.ts` 綠；`npx tsc --noEmit` 0 錯。回報設計書要跟著改的地方。
