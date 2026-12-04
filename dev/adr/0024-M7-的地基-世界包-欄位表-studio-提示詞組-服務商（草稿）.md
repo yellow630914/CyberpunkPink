@@ -550,3 +550,83 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 | **Q37、Q38** | **要使用者決定** | D12：NPC 適不適用（建議只做主角）；篩選、描寫、生圖（建議即時讀、不自動重畫） |
 | **Q39** | **要使用者決定** | D13：放 M7 還是另開 M7b |
 | **Q40～Q43** | **要使用者決定** | D13：語意事件從哪來、素材的存放與授權、玩家替換與世界包、手機與預設 |
+
+## 實作補記：M7-gaps-core
+
+不變式 1350～1354。驗收測試是 `engine/tests/core/M7-gaps-core.test.ts`。另外寫了兩個 pending 檔給下游：`engine/tests/pending/M7-gaps-feature.test.ts`（22 條）與 `engine/tests/pending/M7-vehicles.test.ts`（41 條）。
+
+**第 1 項 `GridUse.auto`。** 核心只存、只傳，不替任何用途自動執行，代按由介面決定。
+- 工單沒列到 `core/grid/people.ts`，但也改了它。站在格子上的人的 `uses` 是 AI 給的，讀回來時只留 `auto: true`，`auto: false` 不寫出來，和不寫是一樣的。
+- 人不在旁邊時，`block` 換成核心的那一句，`auto` 照留。介面只有在 `block` 是 null 時才代按，所以不會誤觸。
+
+**第 2 項 `BattleHull.parts`。** 由掛上的功能寫，核心只存，`dropHull` 時跟著拿掉。
+- 工單沒要求格式檢查，這裡加了：`hullInitProblems`、`hullStateProblems` 會查是不是陣列、每一筆的 `id`、`name` 是不是非空字串、`desc` 是不是字串、`id` 有沒有重複。
+- 理由是 `parts` 會進存檔的戰鬥快照。壞資料應該在讀檔時就說清楚，不要等到畫面上才出事。
+
+**第 3 項 `SaveRules.prOffset`。**
+- 選項：(a) 加 migration 並升存檔版本；(b) 照 `dcOffset` 的做法，`sanitizeRules` 一律補值。
+- 決定：(b)。舊存檔讀進來就補上，存檔版本不變，重播固定檔也不必重錄。
+- 預設五個難度照 `DIFFICULTY_PR_OFFSET`（−1、−1、0、+1、+2），玩家寫的值不算數。`custom` 夾在 `CUSTOM_PR_OFFSET_RANGE`（−3～+3 的整數），壞值當 0。
+- 這一欄是必填，所以工單沒列的 `core/types/state.ts`、`core/state/blank.ts`、`core/state/coreChanges.ts`（遮蔽記號的快照檢查也在這裡）也一起改了。
+- 核心不讀它，讀它的是 opinion（M7-gaps-feature 第 8 項）。
+
+**第 4 項 `BattleCover.tag`。**
+- `raiseCover` 加了第五個參數。帶了就寫上；沒帶時保留原本的，因為工兵補一格車的掩體，車還是那台車。
+- 暴露的格子不寫 tag：升完還是 0 級時拿掉；`hurtCover`、`lowerCover` 打成或拆成暴露時清掉。所以「掩體被打爛」等於「這一格沒有 tag 了」，車的功能不必自己追。
+- 已知的漏洞：netcombat 的 `crowd.ts` `endRally` 直接把 `level` 設回 0，沒有經過 `hurtCover`，所以不會清 tag。目前內海沒有人帶 tag 立遮蔽，不會出事；cpp-feature 下次碰 crowd 時，在 `was === 0` 的分支補一行 `delete c.tag`。
+
+**第 5 項 `indoor`（新增，工單沒有；DECISIONS M7 第三批第 4 項「室內叫不來車」要的）。** `SheetDef.indoor`、`SpecialMapEntry.indoor` 都是選填的布林，`isIndoor(map, sheet)` 是唯一的判斷：圖有寫就用圖的，否則看地圖，都沒寫就是室外。
+- 選項 A：每個發起戰鬥的地方都寫 `field.indoor`。會漏，新的發起點也要記得寫。
+- 選項 B：`setupBattle` 自己去問 grid。battle 與 grid 同在 L5，grid 已經 import battle 的型別，battle 再 import grid 就成了循環。
+- 選項 C（採用）：用 `indoorHere(k, state)` 問玩家站的那一張圖。車的功能在 `unit.ready` 或叫車的條件裡自己問。
+- 後果：任務用 `combat.map` 換了戰場時，室內室外仍照玩家站的地方判斷。生成的地圖沒有這一欄，一律室外。DATA 的 special_map 與圖的欄位表要補這一欄。
+
+**pending 測試的讀法。**
+- M7-gaps-feature：工單字面沒寫死的六條讀法寫在檔頭，包括報告的 data 是哪一拍、永晝園的出口鈴改成 [1, 2, 3]、sink 的 from、換彈的 costTags 是函式等。
+- M7-gaps-feature 第 3 項（questMarkers 帶設施上的任務點）甲二還沒做，pending 測試照常要求。
+- 搬進主套件時要一起改的既有測試：
+  - `tests/features/M6-fix-views.test.ts` 的 markersOfSheet：用 `toEqual` 比，多了 `used`、`kind` 之後要跟著改。
+  - `tests/features/M6-areas.test.ts` 的 sites.loot：多了 `auto: true` 之後要跟著改。
+- M7-vehicles：匯出名稱、視圖的形狀與錢的格式寫在 `dev/work/M7-vehicles.md` 文末「匯出與視圖的形狀」。測試的數字照工單算：
+  - 賣回 10,290，打爛了的賣回 5,540
+  - 修車 4,750
+  - 打 8 折的車頂架 1,630
+
+## 實作補記：M7-ai-core
+
+不變式 1360～1367。驗收測試是 `engine/tests/shell/M7-ai-core.test.ts`（35 條）。另外寫了一個 pending 檔給 M7-ai-providers：`ui/tests/pending/M7-ai-providers.test.ts`。
+
+**錯誤的分類。**
+- `auth` 給玩家看的是固定的 `AUTH_ERROR_MESSAGE`（**暫定**），服務商的原話放在 `details` 最前面。
+- `bad_request` 是 `BAD_REQUEST_PREFIX` 接服務商的訊息（**暫定**）。PROMPTS 2.13 只寫了逾時與網路錯誤的句子，這兩句要回寫。
+- 介面不逐一判斷分類，只顯示 `message`。目前 `ui/src` 沒有 switch `AiErrorKind`。
+
+**rate_limit 的 retry-after。**
+- 用注入的 `TaskEnv.sleep` 等，測試不必真的等。等的時候不佔同時跑的名額。
+- 超過 60 秒（`RETRY_AFTER_MAX_MS`）就不等，這個來源也不再重試，照 `onExhausted` 處理。不等不重試，是因為讓玩家盯著畫面等一分鐘以上，比直接用規則代替更糟。
+- 下一次換到備用模型時不等，限流的是主要的來源。
+
+**備用模型的三條規則（暫定讀法）。** PROMPTS 2.13 的字面是「自動重試的最後一次改用備用模型；逾時與網路錯誤也直接換備用的。被服務商拒絕時不換」。我們的做法：
+1. 重試 ≥ 1 次的任務，最後一次用備用。
+2. 連線類的錯誤之後，剩下的每一次都用備用。連線類多算了 `rate_limit` 與 `overloaded`：主要的來源忙不過來，換一家才有用。
+3. 連線類的錯誤發生在最後一次、而且還沒用過備用時，多給一次用備用的機會，只多這一次。所以重試 0 次的任務，網路錯誤之後也會用備用試一次；否則「直接換備用」對它們不成立。
+
+被拒絕、`auth`、`bad_request` 都不換。成人路由沒有備用。第一次換到備用時，探針發 `task.fallback_model`。
+
+**served 與 refusal。**
+- `done.model` 有值就記進 `AttemptLog.served`，不只在和請求的模型不同時才記。這樣任務鏈列不必猜，伺服器端的拒絕備援換了模型時也看得出來。
+- 被拒絕時記 `refusal: { category? }`，錯誤訊息也帶類別：「服務商拒絕了這次請求（<類別>）」。
+
+**任務參數。**
+- `paramsFor` 照「任務自己的 → `*`」一欄一欄蓋，不是整列取代：任務只設了 effort 時，溫度照用 `*` 的。PROMPTS 2.13 沒寫兩列怎麼疊，這是暫定讀法。
+- `AiSettings.params` 是選填的，預設設定沒有它。工單寫的是必填，改成選填是為了讓舊的設定檔照讀，不必遷移。
+
+**其他和工單不同的地方。**
+- `connectionTest` 多一個選項 `timeoutMs`，預設 60 秒。測試可以縮短，也讓介面可以讓玩家調。
+- `sanitizeSources` 除了陣列，也收 `{ 名字: 來源 }` 的物件形式，名字從鍵補。舊的 cpp-ai-v1 這樣存。
+- `fakeProvider` 的回應多了 `error`（指定分類，可以帶 `retryAfterMs`）、`model`、`refusalCategory`、`toolCall`；選項多了 `source`、`supports`。給測試分出主要的與備用的，以及測連線測試的「不支援」。
+
+**給 M7-ai-providers 的 pending 測試。**
+- 介面的匯出名稱寫在 `dev/work/M7-ai-providers.md` 文末「pending 測試用到的匯出」：`makeProviders(deps)`、`PROVIDERS`、`connectionHint`、`claudeModelInfo`、`COMPAT_PRESETS`，以及來源的增刪改存讀。
+- 測試用注入的 `fetch` 與 SSE 造假回應，用 `vi.mock` 數 SDK 被載入幾次（用到才載入）。
+- `connectionHint` 的判斷順序照 ElondiaRPG：先看網址壞不壞，再看是不是本機（CORS 那一句），再看 https 頁面連 http，最後其他。

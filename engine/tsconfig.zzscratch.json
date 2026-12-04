@@ -1,1 +1,0 @@
-{ "extends": "./tsconfig.json", "include": ["tests/pending/M7-gaps-feature.test.ts", "tests/pending/M7-vehicles.test.ts"], "exclude": [] }

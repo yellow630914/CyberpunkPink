@@ -619,7 +619,8 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
     const s = r.file.state
     expect(s.version).toBe(SAVE_VERSION)
     for (const k of Object.keys(old.state)) if (k !== 'version' && k !== 'rules') expect(s[k as keyof typeof s], k).toEqual(old.state[k])
-    expect(s.rules).toEqual({ ...old.state.rules, npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true })
+    // prOffset（M7-gaps-core）：舊檔沒有這一欄，sanitizeRules 照難度補（normal 是 0），不另寫遷移
+    expect(s.rules).toEqual({ ...old.state.rules, npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true, prOffset: 0 })
     for (const inst of Object.values(s.maps.instances)) expect(inst).not.toHaveProperty('gen')
     // 讀進來的那一份存得下去、再讀回來一模一樣
     const again = unpackSave(packSave(s, r.file.meta))

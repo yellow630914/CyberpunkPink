@@ -711,7 +711,8 @@ describe('存檔第 3 版（驗收 7）：量表', () => {
     expect(s.meters).toEqual({})
     // 存檔規則補上第 5 版多的四個鍵（預設值），其餘原樣
     for (const k of Object.keys(old.state)) if (k !== 'version' && k !== 'rules') expect(s[k as keyof typeof s], k).toEqual(old.state[k])
-    expect(s.rules).toEqual({ ...old.state.rules, npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true })
+    // prOffset（M7-gaps-core）：舊檔沒有這一欄，sanitizeRules 照難度補（normal 是 0），不另寫遷移
+    expect(s.rules).toEqual({ ...old.state.rules, npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true, prOffset: 0 })
     // 讀進來的那一份存得下去、再讀回來一模一樣
     const again = unpackSave(packSave(s, r.file.meta))
     expect(again.ok && again.file.state).toEqual(s)
