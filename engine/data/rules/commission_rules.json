@@ -179,6 +179,17 @@
     "op_done_major_subs_pct": 3,
     "op_done_major_cred": 2,
     "op_done_minor_subs_pct": 1,
-    "op_done_minor_cred": 1
+    "op_done_minor_cred": 1,
+    "aftermath": [
+      {
+        "state": "gang_war",
+        "faces": [
+          "meat"
+        ],
+        "target_class": [
+          "street"
+        ]
+      }
+    ]
   }
 ]

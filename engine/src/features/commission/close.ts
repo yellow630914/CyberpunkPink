@@ -14,7 +14,7 @@
 //      在那一份裡發 activity.end（outcome failed）；記號留著（pending 變成 false），其餘的都回去了。
 // 沒有 fails_commission：不回退。人留在這個階段，地圖關掉、回到選分支之前（遭遇下次選分支時重新放），警戒與拿到的連動留著。
 
-import type { ActivityEndMerged, ActivityEndReturn, Change, Effect, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
+import type { ActivityEndMerged, ActivityEndReturn, Change, ContentEntry, Effect, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
 import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
 import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
@@ -110,7 +110,7 @@ export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAU
 export function aftermathEffects(k: Kernel, _state: GameState, info: { district: string; route: RouteEntry[]; target_faction?: string }): Effect[] {
   const out: Effect[] = []
   const target = info.target_faction !== undefined && info.target_faction !== 'none' && info.target_faction.trim() ? info.target_faction : undefined
-  const cls = target !== undefined ? k.content.get<{ class?: string }>('faction', target)?.class : undefined
+  const cls = target !== undefined ? k.content.get<ContentEntry & { class?: string }>('faction', target)?.class : undefined
   for (const rule of commissionRules(k).aftermath) {
     if (!k.content.has(DISTRICT_STATE_KIND, rule.state)) continue
     if (rule.faces && !info.route.some((r) => rule.faces!.includes(r.face))) continue
@@ -203,7 +203,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       if (res.errors.length === 0) {
         changes.push(...res.changes)
         lines.push(...res.lines)
-        aftermath.push(...fx.map((e) => (e as { state: string }).state))
+        aftermath.push(...fx.map((e) => (e as unknown as { state: string }).state))
       }
     }
   }

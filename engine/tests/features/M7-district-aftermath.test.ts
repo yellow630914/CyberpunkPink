@@ -20,7 +20,7 @@ const STATES = (rule?: Rec): ContentPack => ({
       { id: 't_net', name: '斷網', text: '網路時好時壞。', days: [1, 2] },
     ] as never,
     ...(rule ? { commission_rule: [{ id: 'default', ...rule }] as never } : {}),
-  },
+  } as ContentPack['content'], // 型別：條件展開在 exactOptionalPropertyTypes 下推成 undefined，轉型（判準不變）
 })
 const mk = (rule?: Rec) => {
   const { game } = makeWorldGame({ content: [STATES(rule)] })
