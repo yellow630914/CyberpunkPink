@@ -4409,7 +4409,7 @@
   - 讓她留下來看（誘惑 13）：成功：現金晶片 C$100，她的親密度 +3，星旗好感 +1，體悟 +2；失敗：她看到一半被隊長叫走，現金晶片 C$30。
   - 請她轉過去，等你換好（交涉 10）：成功：她笑著把彩球放在椅子上轉過身，一則情報（機師之間的賭盤）；失敗：她說掃興，走了。
   - 叫她出去（威嚇 13）：成功：她舉起雙手退到門外，星旗好感 −1；失敗：她不肯，反手把門鎖上，進場景（被迫）。
-- **篩選**：選項一成功 `adult_scene`（when：success，gate：ai，nature：work，role：worker，goal：please，circles：[[$pc, $a]]；標 `tendency:暴露`）。選項三失敗 `adult_scene`（when：failure，gate：ai，nature：forced，role：bound，goal：none，circles：[[$pc, $a]]），標 `pc_unwilling`，關掉時隊長剛好推門進來把她請出去，不進場景，星旗好感 −1。`tendency:暴露` 關掉時選項一改成她在門邊看你換好隊服、替你拍一張照，不進場景，錢照給。
+- **篩選**：選項一成功 `adult_scene`（when：success，gate：ai，nature：work，role：worker，goal：please，circles：[[$pc, $a]]；標 `tendency:暴露`）。選項三失敗 `adult_scene`（when：fail，gate：ai，nature：forced，role：bound，goal：none，circles：[[$pc, $a]]），標 `pc_unwilling`，關掉時隊長剛好推門進來把她請出去，不進場景，星旗好感 −1。`tendency:暴露` 關掉時選項一改成她在門邊看你換好隊服、替你拍一張照，不進場景，錢照給。
 
 ### 駕駛艙裡的第二場（`wk_cheer_s2_cockpit`）
 - **在哪、條件**：打工；墳場表演場；啦啦隊階段二；週日；散場之後。
