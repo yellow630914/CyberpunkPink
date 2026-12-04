@@ -185,6 +185,8 @@ describe('走完一趟', () => {
     expect(h).toContain('data-opt="evergleam.toll:item"')
     expect(optOf(h, 'descend')).not.toBe('')
     expect(disabled(h, 'descend')).toBe(true)
+    expect(e.evergleam.view().tollBlock).toBeTruthy()
+    expect(text(optOf(h, 'descend'))).toContain(e.evergleam.view().tollBlock!)
     expect((await e.net.descend()).status).toBe('refused')
     // 選「沉溺 +2」結清：沉溺是引擎加的
     const before = e.state.actors[e.state.pc!]!.sink
@@ -247,7 +249,8 @@ describe('休息室與出口鈴', () => {
     expect(h).toContain('data-opt="evergleam.stay"')
     const rule = e.evergleam.stayRule()
     expect(rule.sink).toBe(2)
-    expect(text(optOf(h, 'evergleam.stay'))).toContain(`沉溺 +${rule.sink}`)
+    expect(e.evergleam.view().stayLine).toBeTruthy()
+    expect(text(optOf(h, 'evergleam.stay'))).toContain(e.evergleam.view().stayLine!)
     const pc = e.state.pc!
     const before = e.state.actors[pc]!.sink
     const r = await e.evergleam.use('evergleam.stay')

@@ -130,7 +130,7 @@ const opts = computed(() => {
   if (!view.value) return []
   const m = maze.value
   const c = curtain.value
-  if (evgOn.value) return [...withTollGate(hereOptions(view.value, use), evgOn.value), ...evergleamOptions(evergleamUses(grid.value), e.evergleam.stayRule(), doEvergleam)]
+  if (evgOn.value) return [...withTollGate(hereOptions(view.value, use), evgOn.value), ...evergleamOptions(evergleamUses(grid.value), evgOn.value.stayLine, doEvergleam)]
   if (wreck.value || deepOn.value) return [...hereOptions(view.value, use), ...outsideOpts.value]
   if (c) return [...hereOptions(view.value, use), ...curtainOptions(c, doCurtain)]
   return m ? [...hereOptions(view.value, use).filter(o => o.id !== 'open' && !o.id.startsWith('solve')), ...mazeOptions(m, doMaze)] : hereOptions(view.value, use)
