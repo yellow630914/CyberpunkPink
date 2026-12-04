@@ -186,7 +186,7 @@ export const useEditor = defineStore('editor', () => {
   /** 清單已經載入幾批（一批 PAGE_SIZE 筆） */
   const loaded = ref(1)
   const mode = ref<'form' | 'json'>('form')
-  const rightTab = ref<'check' | 'uses' | 'diff'>('check')
+  const rightTab = ref<'check' | 'uses' | 'reach' | 'diff'>('check')
   /** 「用在哪」看清單還是看圖 */
   const usesView = ref<'list' | 'graph'>('list')
 

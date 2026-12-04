@@ -66,7 +66,7 @@ function entries(list: Array<{ kind: string; id: string; exists?: boolean }>, ki
     if (seen.has(key)) continue
     seen.add(key)
     const missing = r.exists === false
-    out.push({ type: missing ? 'missing' : 'entry', tag: `${kindLabel(r.kind)}${missing ? '（世界裡沒有）' : ''}`, label: r.id, title: `${kindLabel(r.kind)}・${r.id}`, kind: r.kind, ref: r.id, warn: missing })
+    out.push({ type: missing ? 'missing' : 'entry', tag: `${kindLabel(r.kind)}${missing ? '（沒有）' : ''}`, label: r.id, title: `${kindLabel(r.kind)}・${r.id}${missing ? '（世界裡沒有這一筆）' : ''}`, kind: r.kind, ref: r.id, warn: missing })
   }
   return out
 }
@@ -93,8 +93,8 @@ export function layoutUsage(u: EntryUsage, o: GraphOptions): GraphLayout {
   const L = cut(dedupe(left)), R = cut(dedupe(right))
 
   const width = Math.max(o.width, 260)
-  const centerW = Math.min(160, Math.max(84, Math.round(width * 0.28)))
-  const gap = Math.max(18, Math.round(width * 0.07))
+  const centerW = Math.min(150, Math.max(72, Math.round(width * 0.24)))
+  const gap = Math.max(14, Math.round(width * 0.05))
   const sideW = Math.floor((width - centerW - 2 * gap - 2 * PAD) / 2)
   const rows = Math.max(L.length, R.length, 1)
   const height = PAD * 2 + rows * NODE_H + (rows - 1) * ROW_GAP

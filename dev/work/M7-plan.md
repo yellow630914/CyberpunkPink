@@ -717,3 +717,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 23：`studio/prompts`（預覽、三方比較、變數字典、靜態檢查）；不變式 1459～1463（總指揮補進 invariants）。
 - 待架構師（第 28 張或任務輸入補接那張）：引擎 `VAR_RE` 會把小寫的 `{{user}}`、`{{char}}` 當變數換成空字串，和 PROMPTS 2.9「酒館巨集原樣留著」不合。
 - 下一步：25（ui-workshop-a，等 19 做完才派，兩張都動 ui/ 的不同區但 25 要動 stores/engine.ts）、24（studio-trial）。
+- 19 完成（用在哪的圖、計數器頁、feed／later 表單、npc_life 表單）。引擎小工單再加兩項：匯出 `lifeRowReach(view, row)`（npc_life 一列會擲到哪些 NPC）、計數器「沒宣告卻有人讀寫」改由 studio/world 給。

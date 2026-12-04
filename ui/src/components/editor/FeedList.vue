@@ -54,7 +54,7 @@ function move(i: number, d: -1 | 1): void {
 </script>
 
 <template>
-  <div class="fl" data-feed-list>
+  <div class="feedlist" data-feed-list>
     <datalist :id="listId"><option v-for="o in whoOptions" :key="o" :value="o" /></datalist>
     <div v-for="(r, i) in rows" :key="i" class="post" data-feed-row>
       <div class="top">
@@ -91,7 +91,7 @@ function move(i: number, d: -1 | 1): void {
 </template>
 
 <style scoped>
-.fl { display: grid; gap: var(--space-3); min-width: 0; }
+.feedlist { display: grid; gap: var(--space-3); min-width: 0; }
 .post { display: grid; gap: var(--space-3); padding: var(--space-3); background: var(--bg-1); min-width: 0; box-shadow: inset 3px 0 0 var(--b); }
 .top { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .n { font-size: var(--fs-sm); }

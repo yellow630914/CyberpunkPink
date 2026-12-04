@@ -206,7 +206,7 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
 
   // ---- 自訂條目與正則（玩家自己的；預設裡沒有）
   for (const c of set.custom) {
-    push({ key: `custom.${c.id}`, group: 'custom', kind: 'custom', label: `自訂／${c.name}`, base: undefined, theirs: undefined, mine: c, show: () => c.text })
+    push({ key: `custom.${c.id}`, group: 'custom', kind: 'custom', label: `自訂／${c.name}`, base: undefined, theirs: undefined, mine: c, show: (v) => (v === undefined ? undefined : c.text) })
   }
   const effective: RegexRule[] = effectiveRegex(set.regex)
   for (const b of BUILTIN_REGEX) {

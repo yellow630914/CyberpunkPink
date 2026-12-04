@@ -9,6 +9,9 @@ import EntryList from '../components/editor/EntryList.vue'
 import CheckPanel from '../components/editor/CheckPanel.vue'
 import UsagePanel from '../components/editor/UsagePanel.vue'
 import DiffPanel from '../components/editor/DiffPanel.vue'
+import CounterTab from '../components/editor/CounterTab.vue'
+import NpcLifeForm from '../components/editor/NpcLifeForm.vue'
+import NpcLifeReach from '../components/editor/NpcLifeReach.vue'
 import SearchPalette from '../components/editor/SearchPalette.vue'
 import PackIoPanel from '../components/editor/PackIoPanel.vue'
 import { useEditor } from '../stores/editor'
@@ -30,7 +33,9 @@ const catTabs = computed(() => ed.allTabs.map(t => ({ id: t.id as string, label:
 const kindTabs = computed(() => ed.catTab.kinds.map(k => ({ id: k.kind, label: `${k.label} ${k.count}`, dot: k.errors > 0 })))
 const SCOPES: Array<['all' | 'pack' | 'errors', string]> = [['all', '全部'], ['pack', '只看這個世界包'], ['errors', '只看有錯的']]
 const modeTabs = computed(() => [{ id: 'form', label: '表單', disabled: !ed.model }, { id: 'json', label: 'JSON' }])
-const rightTabs = [{ id: 'check', label: '檢查' }, { id: 'uses', label: '用在哪' }, { id: 'diff', label: '差異' }]
+const rightTabs = computed(() => [{ id: 'check', label: '檢查' }, { id: 'uses', label: '用在哪' }, ...(ed.kind === 'npc_life' ? [{ id: 'reach', label: '誰會擲' }] : []), { id: 'diff', label: '差異' }])
+// 切到別的種類時，只有 npc_life 才有的「誰會擲」不留著
+watch(() => ed.kind, k => { if (k !== 'npc_life' && (ed.rightTab as string) === 'reach') ed.rightTab = 'check' })
 const title = computed(() => (ed.draft && ed.model ? String(ed.draft[ed.model.title] ?? ed.draft.id) : ed.draft ? String(ed.draft.name ?? ed.draft.id) : ''))
 const statusText = computed(() => (ed.isNew ? '新增，還沒存' : ed.dirty ? '改過，還沒存' : ed.mine ? (ed.mine.status === 'override' ? '這個世界包覆寫了它' : '這個世界包新增的') : '內建'))
 const showForm = computed(() => ed.mode === 'form' && !!ed.model)
@@ -67,7 +72,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <select v-if="ed.stored.length > 1" id="we-pack" class="btn sm" :value="ed.packId" data-switch-pack @change="ed.open(($event.target as HTMLSelectElement).value)"><option v-for="r in ed.stored" :key="r.id" :value="r.id">{{ r.name }}</option></select>
       <span class="tag" :class="{ warn: ed.errorTotal }" data-errors>{{ ed.errorTotal }} 筆有錯</span>
       <button type="button" class="btn sm" data-open-search @click="ed.openSearch()">搜尋 <span class="mono">⌘K</span></button>
-      <Tabs v-model="ed.top" :tabs="[{ id: 'content', label: '內容' }, { id: 'io', label: '匯入與匯出' }]" />
+      <Tabs v-model="ed.top" :tabs="[{ id: 'content', label: '內容' }, { id: 'counters', label: '計數器' }, { id: 'io', label: '匯入與匯出' }]" />
     </header>
 
     <template v-if="ed.top === 'content'">
@@ -92,7 +97,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               </div>
               <p v-if="!ed.canEdit" class="note" data-readonly>{{ ed.table ? '這一種只能看，不能改。' : '這一種還沒有欄位表（之後），只給 JSON 檢視。' }}</p>
               <div v-if="showForm && ed.model" class="form" data-form>
+                <NpcLifeForm v-if="ed.kind === 'npc_life'" />
+                <template v-else>
                 <FieldRow v-for="f in ed.model.fields" :key="f.key" :field="f" :at="[f.key]" :value="ed.draft[f.key]" :parent="ed.draft" :readonly="!ed.canEdit || (f.key === 'id' && !ed.isNew)" />
+                </template>
               </div>
               <template v-else>
                 <label class="sr-only" for="wejson">JSON</label>
@@ -112,12 +120,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <Tabs v-model="ed.rightTab" :tabs="rightTabs" />
             <CheckPanel v-if="ed.rightTab === 'check'" />
             <UsagePanel v-else-if="ed.rightTab === 'uses'" />
+            <NpcLifeReach v-else-if="(ed.rightTab as string) === 'reach'" />
             <DiffPanel v-else />
           </aside>
         </div>
       </template>
     </template>
 
+    <CounterTab v-else-if="ed.top === 'counters'" />
     <PackIoPanel v-else />
     <SearchPalette />
   </div>

@@ -1,7 +1,7 @@
 // studio/prompts：AI 工坊的引擎那一半（M7-studio-prompts；dev/work/M7-studio-prompts.md；PROMPTS 第 2 節）。
 // 預覽（逐塊的位置、來源、字數、快取斷點、成人區塊，世界書每一條的狀態與字數，各段總字數與預算）、三方比較與合併、變數字典、靜態檢查。
 // 全部是純函式：環境（預設、舊版預設、任務與文字槽）由呼叫端用 promptsCtx(game) 取；不改狀態、不改傳進來的提示詞組；不做詞表檢查。
-// 試跑、用量、連線測試與請 AI 看一下是 M7-studio-trial（第 24 張）。
+// 試跑、用量統計、連線測試與請 AI 看一下是 M7-studio-trial（第 24 張）：trial.ts、usage.ts、connection.ts、review.ts。
 export type { PromptTaskInfo, PromptsCtx } from './ctx'
 export { hasTarget, promptsCtx, taskIdOf } from './ctx'
 export type { PreviewBudget, PreviewGroup, PreviewGroupTotal, PreviewLoreRow, PreviewRow, PreviewView } from './preview'
@@ -14,3 +14,13 @@ export type { PromptText } from './texts'
 export { promptTexts } from './texts'
 export type { ProblemLevel, PromptProblem, PromptProblemCode } from './check'
 export { REGEX_LONG, STYLE_CATEGORIES, checkPrompts, problemCounts, slowRegexReason } from './check'
+export type { TrialAttempt, TrialDiff, TrialOpts, TrialOriginal, TrialRequest, TrialResult, TrialSample, TrialSource, LineDiff } from './trial'
+export { diffLines, diffTrial, originalOf, runTrial, trialSources } from './trial'
+export type {
+  UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
+} from './usage'
+export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, pruneUsage, summarizeUsage, usageRecordsOf } from './usage'
+export type { ConnectionItemId, ConnectionRow, ConnectionView } from './connection'
+export { CONNECTION_ITEMS, connectionView, runConnectionTest } from './connection'
+export type { PromptReviewBlock, PromptReviewInput, PromptReviewResult, ReviewItem, ReviewKind, ReviewOpts, ReviewPlan, ReviewSuggestion } from './review'
+export { PROMPT_REVIEW_TASK, REVIEW_BLOCK_CHARS, REVIEW_KINDS, REVIEW_KIND_LABEL, REVIEW_MAX_BLOCKS, ensurePromptReviewTask, reviewInputOf, runPromptReview } from './review'
