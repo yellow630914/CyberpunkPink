@@ -692,3 +692,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 17 M7-ui-editor 派出（cpp-ui）。
 - 13 M7-schema-items 回報：18 種、欄位表 64 張；enemy 跨欄位限制只寫進 description。UI 15.2.2 要補「商店」分組。
 - 14 M7-schema-story 派出（cpp-data）。
+- 17 M7-ui-editor 回報：WorldEditorScreen 接引擎；29 條綠、build 成功；刪掉 ui/src/lib/schemas.ts、worldCheck.ts、SchemaForm.vue、data/editor.ts。待引擎補：匯出 `blankOf`（單格起手值）、效果與條件的種類清單（給子編輯器）。
+- 18 M7-ui-editor-io 派出（cpp-ui），順手接 imageDefaults 與 run。

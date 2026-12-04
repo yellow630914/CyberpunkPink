@@ -1,0 +1,81 @@
+{
+  "kind": "counter",
+  "description": "劇情計數器的宣告（DATA 14.8；STORY_QUESTS 第 2 節；features/quest/model.ts 的 counterProblems）：id、名字、說明、範圍與起始值。編輯器編的是宣告，不是目前的值；誰能推它（任務點與結局、事件、委託副本的結局、戰敗事件的 counters 效果，單次 |delta| ≤ 2）由檢查工具從資料收集。內建的 wall、hizakura、contract、truth 同 id 的蓋掉、沒有的加上。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "劇情計數器",
+    "label": "劇情計數器",
+    "edit": "form",
+    "title": "name",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：wall、hizakura、contract、truth（內建的四個也能改範圍）。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給編輯器與（之後的）傳奇讀。",
+        "widget": "text"
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一段說明；可以是空字串。",
+        "widget": "longtext"
+      }
+    },
+    "min": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "最小值",
+        "help": "整數，要小於最大值。"
+      }
+    },
+    "max": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "最大值",
+        "help": "整數，要大於最小值。"
+      }
+    },
+    "start": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "起始值",
+        "help": "整數，要在最小值到最大值之間（欄位表看不到兄弟欄位的值，由載入時的 validate 查）；沒寫是 0 夾進範圍。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "min",
+    "max"
+  ],
+  "examples": [
+    {
+      "id": "demo_min",
+      "min": 0,
+      "max": 5
+    },
+    {
+      "id": "demo_full",
+      "name": "示範的計數器",
+      "desc": "示範：低到高。",
+      "min": -3,
+      "max": 3,
+      "start": 0
+    }
+  ]
+}

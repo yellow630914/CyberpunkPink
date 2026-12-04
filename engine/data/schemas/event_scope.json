@@ -1,0 +1,356 @@
+{
+  "kind": "event_scope",
+  "description": "事件的範圍（EVENTS 第 3 節、第 7 節；features/director/model.ts 的 scopeProblems）：每一種觸發點在這個範圍裡擲中的機率、冷卻、每天上限與丟掉或延後。事件的 scope 指到它。規則表式的資料，載入時多的鍵照收（資料裡的 time_mult、flags_at 目前沒有功能讀它）。",
+  "x-cpp": {
+    "category": "events",
+    "group": "事件",
+    "label": "事件範圍",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：street、transit、commission、contract。"
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "x-cpp": {
+          "label": "機率",
+          "help": "0～1。"
+        }
+      },
+      "x-cpp": {
+        "label": "觸發點",
+        "help": "{ 觸發點: 擲中的機率 }：觸發點是字串，機率 0～1。"
+      }
+    },
+    "cooldown_hours": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "冷卻幾小時",
+        "help": "0 以上；放行一件之後這個範圍幾小時內不再擲。"
+      }
+    },
+    "repeat_days": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "同一件幾天內不重複",
+        "help": "0 以上的整數（事件自己的 repeat_days 蓋過它）。"
+      }
+    },
+    "daily_cap": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "每天最多幾件",
+        "help": "1 以上的整數。"
+      }
+    },
+    "priority": {
+      "type": "number",
+      "x-cpp": {
+        "label": "優先順序",
+        "help": "小的先；沒有寫的不排順序（同一回合好幾個擲中時隨機留一個）。"
+      }
+    },
+    "lost": {
+      "type": "string",
+      "enum": [
+        "drop",
+        "defer"
+      ],
+      "x-cpp": {
+        "label": "被擋下時",
+        "help": "drop 丟掉；defer 延後到可以放行時。",
+        "labels": {
+          "drop": "丟掉",
+          "defer": "延後"
+        }
+      }
+    },
+    "defer_hours": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "延後最多幾小時",
+        "help": "大於 0；沒寫是 6。"
+      }
+    },
+    "in_commission": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "副本進行中也擲",
+        "help": "副本內只擲這種範圍；也不算在城裡每天的上限裡。"
+      }
+    },
+    "unique_in_commission": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "同一件委託裡不重複",
+        "help": "同一件事件在同一件委託裡不重複（看副本的 id，不看天數）。"
+      }
+    },
+    "events_as": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S",
+        "x-cpp": {
+          "label": "事件寫的觸發點"
+        }
+      },
+      "x-cpp": {
+        "label": "觸發點改名",
+        "help": "{ 觸發點: 事件寫的觸發點 }：key 與值都要在 triggers 的表裡（欄位表看不到兄弟欄位的鍵，由載入時的 validate 查）。例：{ pressure: stage }。"
+      }
+    },
+    "roller": {
+      "type": "string",
+      "enum": [
+        "pc",
+        "best"
+      ],
+      "x-cpp": {
+        "label": "擲檢定的人",
+        "help": "事件視窗擲檢定的人：pc 主角、best 隊上最強的。",
+        "labels": {
+          "pc": "主角",
+          "best": "隊上最強的"
+        }
+      }
+    },
+    "dc_plus": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "難度加成",
+        "help": "整數。"
+      }
+    },
+    "daily_roll": {
+      "type": "object",
+      "properties": {
+        "eden": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "一個機率"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "x-cpp": {
+                  "label": "機率"
+                }
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "一個範圍 [最少, 最多]"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "伊甸"
+          }
+        },
+        "gang": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "一個機率"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "x-cpp": {
+                  "label": "機率"
+                }
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "一個範圍 [最少, 最多]"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "幫派"
+          }
+        },
+        "corp": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "一個機率"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "x-cpp": {
+                  "label": "機率"
+                }
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "一個範圍 [最少, 最多]"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "企業"
+          }
+        },
+        "person": {
+          "oneOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "一個機率"
+              }
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "x-cpp": {
+                  "label": "機率"
+                }
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "一個範圍 [最少, 最多]"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "個人"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每天下指令的機率",
+        "help": "只有 contract 範圍用（contract 功能讀；validate 不看）：每一種持約人每天下指令的基本頻率，個人是範圍時取中間值。"
+      }
+    },
+    "satisfaction_mult": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "數字"
+          }
+        },
+        "minItems": 2,
+        "maxItems": 2,
+        "x-cpp": {
+          "label": "一階 [滿意門檻, 倍率]"
+        }
+      },
+      "x-cpp": {
+        "label": "滿意的倍率",
+        "help": "只有 contract 範圍用（contract 功能讀；validate 不看）：[[滿意門檻, 倍率], …]，取最後一個不超過滿意的門檻。",
+        "widget": "json"
+      }
+    },
+    "queue_max": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "指令佇列上限",
+        "help": "只有 contract 範圍用（contract 功能讀；validate 不看）：1 以上；手上沒做完的指令到這個數字就不再下。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "triggers"
+  ],
+  "examples": [
+    {
+      "id": "demo_min",
+      "triggers": {
+        "enter_block": 0.1
+      }
+    },
+    {
+      "id": "demo_full",
+      "triggers": {
+        "enter_block": 0.12,
+        "stage": 0.3,
+        "pressure": 0.15
+      },
+      "cooldown_hours": 2,
+      "repeat_days": 3,
+      "daily_cap": 5,
+      "priority": 1,
+      "lost": "defer",
+      "defer_hours": 6,
+      "in_commission": true,
+      "unique_in_commission": true,
+      "events_as": {
+        "pressure": "stage"
+      },
+      "roller": "best",
+      "dc_plus": 1,
+      "daily_roll": {
+        "eden": 0.4,
+        "gang": 0.3,
+        "corp": 0.25,
+        "person": [
+          0.15,
+          0.45
+        ]
+      },
+      "satisfaction_mult": [
+        [
+          0,
+          1.5
+        ],
+        [
+          30,
+          1
+        ],
+        [
+          70,
+          0.6
+        ]
+      ],
+      "queue_max": 3
+    }
+  ]
+}

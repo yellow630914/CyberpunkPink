@@ -12,6 +12,7 @@ import auctionLot from './auction_lot.json'
 import block from './block.json'
 import blueprint from './blueprint.json'
 import construct from './construct.json'
+import counter from './counter.json'
 import curtainNight from './curtain_night.json'
 import curtainTable from './curtain_table.json'
 import deck from './deck.json'
@@ -22,6 +23,7 @@ import encounter from './encounter.json'
 import enemy from './enemy.json'
 import enemyTrait from './enemy_trait.json'
 import event from './event.json'
+import eventScope from './event_scope.json'
 import evergleamZone from './evergleam_zone.json'
 import facilityType from './facility_type.json'
 import faction from './faction.json'
@@ -84,6 +86,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   block: table(block),
   blueprint: table(blueprint),
   construct: table(construct),
+  counter: table(counter),
   curtain_night: table(curtainNight),
   curtain_table: table(curtainTable),
   deck: table(deck),
@@ -94,6 +97,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   enemy: table(enemy),
   enemy_trait: table(enemyTrait),
   event: table(event),
+  event_scope: table(eventScope),
   evergleam_zone: table(evergleamZone),
   facility_type: table(facilityType),
   faction: table(faction),
