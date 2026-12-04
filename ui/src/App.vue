@@ -113,6 +113,7 @@ function onKey(e: KeyboardEvent) {
     case 'move': ui.mover?.step({ x: a.dx, y: a.dy }); break
     case 'interact': ui.mover?.interact(); break
     case 'city': ui.openRoot('city'); break
+    case 'gridmap': ui.open('gridmap'); break
     case 'home': if (route.path !== '/home') router.push('/home'); break
     case 'dialog': ui.openRoot(a.name); break
     case 'quicksave': { useSaves().autosave(); ui.toast('快速存檔：存進了自動格。'); break }

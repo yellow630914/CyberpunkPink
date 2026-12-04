@@ -9,6 +9,7 @@ export type KeyAction =
   | { type: 'interact' }
   | { type: 'dialog'; name: DialogKey }
   | { type: 'city' }
+  | { type: 'gridmap' }
   | { type: 'home' }
   | { type: 'escape' }
   | { type: 'quicksave' }
@@ -48,7 +49,7 @@ export function keyAction(e: KeyLike, ctx: KeyContext): KeyAction | null {
   if (mv) return ctx.canMove ? { type: 'move', dx: mv[0], dy: mv[1] } : null
   if (k === 'e') return ctx.canMove ? { type: 'interact' } : null
   if (!ctx.inGame || e.repeat) return null
-  if (k === 'm') return ctx.onMain ? { type: 'city' } : null
+  if (k === 'm') return ctx.onMain ? { type: e.shiftKey ? 'gridmap' : 'city' } : null
   if (k === 'h') return { type: 'home' }
   const d = DIALOG_KEYS[k]
   return d ? { type: 'dialog', name: d } : null
@@ -82,6 +83,7 @@ export const SHORTCUTS: Array<{ keys: string[]; name: string }> = [
   { keys: ['↑', '↓', '←', '→'], name: '走一格（也可以用 W A S D）' },
   { keys: ['E'], name: '和腳下的東西互動' },
   { keys: ['M'], name: '城市地圖（主畫面）' },
+  { keys: ['Shift+M'], name: '完整地圖：整張街區圖，可以點格子走過去（主畫面）' },
   { keys: ['C'], name: '角色與義體' },
   { keys: ['B'], name: '背包' },
   { keys: ['K'], name: '技能樹' },

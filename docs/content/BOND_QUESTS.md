@@ -701,7 +701,7 @@
 | 阿蓮 | 櫃檯後面（`bq_lian_`） | 溺愛；豐滿 | 3 | `fx_lian_bought` | `fx_lian_failed` |
 | 夢露 | 蘇曼（`bq_monroe_`） | 御姐；歡場 | 3 | `fx_monroe_kept`、`fx_monroe_moved` | `fx_monroe_lost` |
 | 白鷺千早 | 規矩（`bq_chihaya_`） | 女僕；支配 | 3 | `fx_chihaya_free`、`fx_chihaya_stay` | `fx_chihaya_left` |
-| 薇薇安·柯爾 | 沒有批評（`bq_viv_`） | 痛；藥 | 3 | `fx_viv_back`、`fx_viv_burn` | 無 |
+| 薇薇安·柯爾 | 沒有羞辱（`bq_viv_`） | 痛；藥 | 3 | `fx_viv_back`、`fx_viv_burn` | 無 |
 | 瑪拉 | 沒有橋的人（`bq_mara_`） | 野外；群與融合 | 3 | `fx_mara_map_rose` | 無 |
 | 伊萊莎·瓦爾加 | 鎖與鑰匙（`bq_eliza_`） | 禁慾；束縛 | 3 | `fx_eliza_saw`、`fx_eliza_stay` | `fx_eliza_crossed`、`fx_eliza_reported` |
 
@@ -840,24 +840,24 @@
 
 ---
 
-### 薇薇安·柯爾「沒有批評」（`bq_viv_`）
+### 薇薇安·柯爾「沒有羞辱」（`bq_viv_`）
 
-薇薇安在下午三點開始喝酒，每一次開口都先批評別人。這條線從主角發現她第一次什麼都沒說開始，走到她對主角說出一句不帶刺的話。主題是她的痛與藥：她的刺越準她越有精神，酒精讓她比平常誠實一點；這一次，兩樣都拿掉。
+薇薇安在下午三點開始喝酒，每一次開口都先羞辱別人。這條線從主角發現她第一次什麼都沒說開始，走到她對主角說出一句不帶刺的話。主題是她的痛與藥：她的刺越準她越有精神，酒精讓她比平常誠實一點；這一次，兩樣都拿掉。
 
-- **一句話**：讓一個先把所有人批評完才肯幫忙的人，對主角一句批評都沒有。
+- **一句話**：讓一個先把所有人羞辱完才肯幫忙的人，對主角一句羞辱都沒有。
 - **系列 id**：`bq_viv`（故事）
 - **開頭**：`bond`；親密度 ≥ 70；`flags_any` `fx_viv_back`、`fx_viv_burn`；玻璃岸・別墅區（薇薇安的別墅），下午至深夜。
 - **標籤**：整條 `tendency:痛`、`female_partner`；第 2 步另帶 `tendency:藥`。
 
 **任務點**
 
-1. **今天沒有圈紅筆**｜at `block` 別墅區（薇薇安的別墅客廳）｜條件：開頭、下午三點之後｜kind `check`。薇薇安的紅筆放在桌上，蓋子沒有打開，當天所有頻道的頭條都沒有圈。她站在獎座牆前，說這面牆她看了六年，今天才第一次注意到最左邊那一座已經發黃。有 `fx_viv_back` 時她說自己這週回去了萬華鏡，卻沒有想批評誰；有 `fx_viv_burn` 時她說憑證還在主角手上，母帶的事她今晚不想提。
+1. **今天沒有圈紅筆**｜at `block` 別墅區（薇薇安的別墅客廳）｜條件：開頭、下午三點之後｜kind `check`。薇薇安的紅筆放在桌上，蓋子沒有打開，當天所有頻道的頭條都沒有圈。她站在獎座牆前，說這面牆她看了六年，今天才第一次注意到最左邊那一座已經發黃。有 `fx_viv_back` 時她說自己這週回去了萬華鏡，卻沒有想羞辱誰；有 `fx_viv_burn` 時她說憑證還在主角手上，母帶的事她今晚不想提。
    - 觀察她哪裡不一樣（洞察 13）：成功，主角說出她沒有喝酒、也沒有嘆氣，她轉過頭看了一眼，說「你終於學會看人了」，親密度 +5，`bq_viv_noticed`。失敗，她說你什麼都沒看到，親密度 +1。
    - 替她倒一杯水放在酒杯旁邊：親密度 +3，`bq_viv_water`。
    - 完成：`bq_viv_1`。沒有成人場景。
 2. **批改**｜at `block` 別墅區（薇薇安的別墅客廳或臥室）｜條件：`bq_viv_1`｜kind `choice`。薇薇安把一份稿子丟到主角懷裡，說「批改它」，然後說她想聽別人用她的口氣說話，一次就好。
-   - 「讓薇薇安背靠獎座牆，你站著用她的口氣把她從頭批評到尾」（表演 13）：主角用她的口氣把她從頭批評到尾，每一句都準。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,viv]]、`start_position`=靠牆（主角站著，薇薇安背靠著獎座牆，聽著批評，越聽越安靜）。結果：親密度 +5，`bq_viv_sting`。
-   - 「讓薇薇安自己批評你，再由她跨到你身上」（誘惑 13）：她說她自己來，因為她比任何人都知道哪一句最痛。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,viv]]、`start_position`=騎乘（薇薇安是 A，每一句批評都落在主角做對的地方）。結果：親密度 +5，`bq_viv_sting`。
+   - 「讓薇薇安背靠獎座牆，你站著用她的口氣把她從頭羞辱到尾」（表演 13）：主角用她的口氣把她從頭羞辱到尾，每一句都準。`adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,viv]]、`start_position`=靠牆（主角站著，薇薇安背靠著獎座牆，聽著羞辱，越聽越安靜）。結果：親密度 +5，`bq_viv_sting`。
+   - 「讓薇薇安自己羞辱你，再由她跨到你身上」（誘惑 13）：她說她自己來，因為她比任何人都知道哪一句最痛。`adult_scene`：when=success、gate=ai、nature=mutual、role=none、goal=none、circles=[[$pc,viv]]、`start_position`=騎乘（薇薇安是 A，每一句羞辱都落在主角做對的地方）。結果：親密度 +5，`bq_viv_sting`。
    - 把稿子放回桌上，說今晚不想批改任何東西（定力 10）：不進場景，她把酒杯放到一邊，親密度 +3，`bq_viv_sting`。
    - 完成：`bq_viv_2`。
    - **退化**（`tendency:藥` 關掉）：她今天滴酒不沾，用一杯咖啡取代白酒；場景照進，不帶 `藥`。
@@ -869,15 +869,15 @@
 
 **結局**（互斥）
 
-- **一句好話**（`bq_viv_end_praise`）：她開始對主角說實話，而且不加刺。`npc_desc`：`personality` append：「她對主角說話的時候不再先批評，改成先沉默兩秒，然後才說出她真正想說的那一句。」
-- **刺還在**（`bq_viv_end_sharp`）：她的毒舌留在原地，只是不再對主角用。`npc_desc`：`personality` append：「她對所有人仍然先批評一遍，只有對主角，批評完之後會補一句『這樣你懂了嗎』。」
+- **一句好話**（`bq_viv_end_praise`）：她開始對主角說實話，而且不加刺。`npc_desc`：`personality` append：「她對主角說話的時候不再先羞辱，改成先沉默兩秒，然後才說出她真正想說的那一句。」
+- **刺還在**（`bq_viv_end_sharp`）：她的毒舌留在原地，只是不再對主角用。`npc_desc`：`personality` append：「她對所有人仍然先羞辱一遍，只有對主角，羞辱完之後會補一句『這樣你懂了嗎』。」
 
 **解鎖的日子**
 
 | 列 | 對象 | 條件 | 機率 | 結果 |
 |---|---|---|---|---|
 | `nl_bq_viv_pen` 蓋著的紅筆（`cooldown_days` 7） | 薇薇安 | `bq_viv_end_praise` | 20% | 近況：「薇薇安這幾天沒有圈頭條，她說是因為紅筆不見了，紅筆其實在她的睡袍口袋裡。」貼文：薇薇安發「今天的稿子沒有錯字。」（4 小時後） |
-| `nl_bq_viv_sharp` 一句話（`tendency:痛`、`cooldown_days` 7） | 薇薇安 | `bq_viv_end_sharp` | 20% | 近況：「薇薇安昨晚又把賽琳的節目批評了一整個小時，批完之後，她把那一小時的筆記撕了。」貼文：薇薇安發「重音又錯了。」（3 小時後） |
+| `nl_bq_viv_sharp` 一句話（`tendency:痛`、`cooldown_days` 7） | 薇薇安 | `bq_viv_end_sharp` | 20% | 近況：「薇薇安昨晚又在直播上把賽琳和她的節目羞辱了一整個小時，罵完之後，她把那一小時的筆記撕了。」貼文：薇薇安發「重音又錯了。」（3 小時後） |
 | `nl_bq_viv_glass` 少一杯（`cooldown_days` 10） | 薇薇安 | `bq_viv_life_on` | 20% | 近況：「薇薇安的別墅最近一星期少收了一箱白酒。」不發貼文 |
 
 **`feed`**：`{ who: viv, as: party, text: "今天沒有挑任何人的毛病，很不習慣。", delay_hours: 5 }`。
