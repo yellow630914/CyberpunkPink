@@ -9,5 +9,6 @@ it('dbg', () => {
   const g = M6_SETUPS.quest_demo({ world: w }).game
   console.log(peopleOf(g).map((p) => [p.id, p.at]), g.state.location)
   console.log(JSON.stringify(quest.questMarkers(g.k, g.state, { district: M6_DISTRICT, block: M6_BLOCKS.lane } as any)))
+  console.log('SB', (quest as any).startBlock?.(g.k, g.state, 'oth_tw6_ask'), (g.k.content.get('quest', 'oth_tw6_ask') as any)?.id)
   console.log(g.k.conditions.test({ kind: 'npc_here', npc: M6_HEBO } as any, { state: g.state, stats: g.k.stats, timeRules: g.k.timeRules, actor: g.state.pc ?? '' }))
 })
