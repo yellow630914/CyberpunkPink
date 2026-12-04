@@ -76,7 +76,7 @@ function toggleStance(id: string): void {
         <p class="h2">現在準備好的</p>
         <ul v-if="prepared.length" class="plist">
           <li v-for="p in prepared" :key="p.id" :data-prepared="p.id">
-            <b>{{ p.name }}</b><Hint :title="p.name">{{ p.hint }}</Hint>
+            <span class="pn"><b>{{ p.name }}</b><Hint :title="p.name">{{ p.hint }}</Hint></span>
             <small class="k" data-prepared-left>{{ p.left }}</small>
             <small v-if="p.targetName" class="k">對象 {{ p.targetName }}</small>
             <small v-if="p.keyNow && p.keyLabel" class="k">綁在 {{ p.keyLabel }}</small>
@@ -103,6 +103,7 @@ function toggleStance(id: string): void {
 .pick { display: flex; gap: var(--space-2); align-items: center; }
 .why { color: var(--warn); margin: 0; }
 .plist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.pn { display: flex; gap: var(--space-2); align-items: center; }
 .plist li { display: grid; gap: var(--space-1); }
 @media (max-width: 900px) {
   .cols { grid-template-columns: minmax(0, 1fr); }

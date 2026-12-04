@@ -1,3 +1,4 @@
+import { chainLabel } from '@engine/src'
 import type { ChainTemplate, StepTemplate } from '@engine/src'
 
 /**
@@ -51,19 +52,9 @@ export function chainLayout(steps: ChainStep[]) {
   return { level, rowIn, cols: Math.max(0, ...level) + 1, rows: Math.max(1, ...Object.values(count)) }
 }
 
-/**
- * 引擎任務鏈的名字（只列已知的幾條；沒列的顯示引擎的 id）。
- * M7-deferred-entry 第 9 項：引擎的 ChainTemplate 只有 chain（id）、steps、hooks，沒有名字欄位，也沒有名字表可以讀，所以這張表還留在介面（見回報：要引擎補）。
- */
-export const CHAIN_NAMES: Record<string, string> = {
-  free_action: '自由行動', adult_action: '成人場景的一步', scene_round: '成人場景的一回合', battle_end: '戰鬥結束', narrated: '有正文的結果',
-  narrated_gate: '有正文的結果（先判進不進場景）', part_unreg: '訂做零件',
-}
-export const chainName = (id: string): string => CHAIN_NAMES[id] ?? id
-
-/** 這個任務被哪幾條鏈的哪幾步用到（任務頁的「用在哪」）。 */
-export function usedIn(templates: readonly ChainTemplate[], task: string): Array<{ chain: string; steps: string[] }> {
+/** 這個任務被哪幾條鏈的哪幾步用到（任務頁的「用在哪」；name 是引擎的 chainLabel）。 */
+export function usedIn(templates: readonly ChainTemplate[], task: string): Array<{ chain: string; name: string; steps: string[] }> {
   return templates
-    .map((t) => ({ chain: t.chain, steps: t.steps.filter((s) => s.kind === 'ai' && s.task === task).map((s) => s.id) }))
+    .map((t) => ({ chain: t.chain, name: chainLabel(t), steps: t.steps.filter((s) => s.kind === 'ai' && s.task === task).map((s) => s.id) }))
     .filter((x) => x.steps.length > 0)
 }

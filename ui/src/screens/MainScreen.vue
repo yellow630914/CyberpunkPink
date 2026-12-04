@@ -141,6 +141,7 @@ async function runUse(id: string) {
     if (r.status !== 'applied') ui.toast(r.reason ?? '現在進不去。', 'warn')
   }
   else if (id === 'transit.board') ui.openRoot('transit')
+  else if (id === 'arena.enter') ui.openRoot('arena')
   else if (id === 'home.enter') {
     // 回家（引擎的 home.enter：開家的地圖實例、站到大門）：進了門才換到家園頁；被擋下顯示引擎的原因
     const r = await e.home.enter()
@@ -171,7 +172,9 @@ function optionsOf(f: Facility): HereOption[] {
   return svcs
 }
 const hereOpts = computed<HereOption[]>(() => {
-  const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}) }))
+  // 感官擂台的入口是引擎的格子項目 arena.enter（名字與原因是引擎的）；戰績照 e.arena.options()
+  const arena = e.arena.options()
+  const mine: HereOption[] = hereItems(grid.value).map(i => ({ id: i.id, name: i.name, reason: i.reason, run: () => runUse(i.id), ...(i.id.startsWith('trade.shop:') ? { auto: true } : {}), ...(i.id === 'arena.enter' && arena?.name ? { sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸` } : {}) }))
   if (here.value?.open && g.facility) mine.push(...optionsOf(g.facility))
   // 租新的住處（引擎的 listings：這塊街區上能租的、現在租不租得到與原因）
   for (const l of e.home.listings().filter(x => x.here && !x.taken)) mine.push({ id: `rent:${l.id}`, name: `租${l.name}`, sub: `週租 ${fmt(l.rent)}・押金 ${fmt(l.deposit)}`, reason: l.reason, run: () => { void rentHere(l.id) } })
@@ -189,9 +192,6 @@ const hereOpts = computed<HereOption[]>(() => {
     const s = e.auction.session(h.id)
     mine.push(auctionOption(h, () => ui.openRoot('auction', { house: h.id }), e.auction.view() ? '正在拍賣中' : s ? stageOf(s).name : '近期沒有開槌'))
   }
-  // 感官擂台（設施種類帶 arena）：能不能報名與原因是引擎的（arenaOptions 的 blocks）；內容篩選與成人系統的限制照引擎的回答
-  const arena = e.arena.options()
-  if (arena?.name) mine.push({ id: 'arena', name: arena.name, sub: `戰績 ${arena.wins} 勝 ${arena.losses} 敗・押自己，先過載的輸`, reason: arena.blocks[0] ?? null, run: () => ui.openRoot('arena') })
   // 契約：指令指定的地方就是這裡（引擎的 arriveBlock 成立）時多一項去做那一條；不在那裡的不列
   for (const o of e.contract.bound()?.queue ?? []) {
     if ((o.state === 'doing' || o.state === 'forced') && o.place && !o.arrived && e.contract.arriveBlock(o.id) === null) {

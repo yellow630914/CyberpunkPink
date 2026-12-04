@@ -126,8 +126,8 @@ export interface DistrictBridgeMod {
   open?: string[]
   /** 硬闖的檢定 DC；沒寫用預設 16（world 的 DEFAULT_BRIDGE_DC） */
   dc?: number
-  /** 付錢過的價錢範圍（照狀態擲一次）；沒寫用預設 [50, 200]（world 的 DEFAULT_BRIDGE_FEE） */
-  fee?: [number, number]
+  /** 付錢過的價錢範圍（照狀態擲一次）；沒寫用預設 [50, 200]（world 的 DEFAULT_BRIDGE_FEE）；null ＝不收錢、不能付錢過，只能硬闖（戒嚴；使用者 2026-12-04） */
+  fee?: [number, number] | null
 }
 
 export interface DistrictStateDef extends ContentEntry {
@@ -296,7 +296,7 @@ export function districtStateProblems(e: Record<string, unknown>): string[] {
       if (b.open !== undefined && !(idList(b.open) && b.close === 'all')) p.push('bridges.open 要是街區的 id 的陣列，只在 close 是 all 時寫')
       if (b.dc !== undefined && !(Number.isInteger(b.dc) && (b.dc as number) >= 5 && (b.dc as number) <= 30)) p.push('bridges.dc 要是 5～30 的整數')
       const f = b.fee
-      if (f !== undefined && !(Array.isArray(f) && f.length === 2 && f.every((x) => isSafeInt(x) && x >= 0) && f[0] <= f[1])) p.push('bridges.fee 要是 [最少, 最多] 兩個 0 以上的整數')
+      if (f !== undefined && f !== null && !(Array.isArray(f) && f.length === 2 && f.every((x) => isSafeInt(x) && x >= 0) && f[0] <= f[1])) p.push('bridges.fee 要是 [最少, 最多] 兩個 0 以上的整數，或 null（不能付錢過）')
     }
   }
   return p

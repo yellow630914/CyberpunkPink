@@ -73,7 +73,7 @@ describe('M7-district-data：區域狀態的資料（1502）', () => {
   it('數字照 DOWNTIME 6.2 節（工單的表）：封鎖、臨檢、戒嚴、火拼、抗議、斷電', () => {
     expect(byId('blockade').bridges).toEqual({ close: 1, dc: 16, fee: [50, 200] })
     expect(byId('checkpoint')).toMatchObject({ scan: 1, hostility_mult: 1.5 })
-    expect(byId('martial_law')).toMatchObject({ ai: false, scan: 2, bridges: { close: 'all' }, goods: [{ mult: 1.5, legal: ['banned'], types: ['black_market'] }] })
+    expect(byId('martial_law')).toMatchObject({ ai: false, scan: 2, bridges: { close: 'all', dc: 20, fee: null }, goods: [{ mult: 1.5, legal: ['banned'], types: ['black_market'] }] })
     expect(byId('gang_war')).toMatchObject({
       events: [{ mult: 2, scopes: ['street'], tags: ['combat'] }], trade: { weapon: 1.3, ammo: 1.3, medicine: 1.3 }, shops: [{ close: 0.2 }], work_mult: 0.8,
     })

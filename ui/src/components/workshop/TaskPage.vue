@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { taskIdOf } from '@engine/src'
+import { LORE_MODE_NAMES, TASK_LORE_MODES, taskIdOf, taskLoreOf } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
 import { useEngine } from '../../stores/engine'
-import { taskChanged, withPrePost, withoutTask } from '../../lib/promptEdit'
-import { chainName, usedIn } from '../../lib/chainView'
+import { taskChanged, withPrePost, withTaskLore, withoutTask } from '../../lib/promptEdit'
+import { usedIn } from '../../lib/chainView'
 import { prePostId } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 import SectionEdit from './SectionEdit.vue'
@@ -27,6 +27,19 @@ function fixInput(f: 'pre' | 'post', e: Event): void {
   const v = (e.target as HTMLTextAreaElement).value
   ws.edit((s) => withPrePost(s, props.tkey, f, v === defFix(f) ? null : v))
 }
+const lore = computed(() => taskLoreOf(ws.draft, props.tkey))
+/** 勾選收哪幾種方式：四個都勾回去就是沒有限制（不寫 modes） */
+function loreMode(mode: (typeof TASK_LORE_MODES)[number], on: boolean): void {
+  const now = new Set<string>(lore.value.modes)
+  if (on) now.add(mode)
+  else now.delete(mode)
+  const modes = TASK_LORE_MODES.filter((m) => now.has(m))
+  ws.edit((s) => withTaskLore(s, props.tkey, { ...(modes.length === TASK_LORE_MODES.length ? {} : { modes }), ...(lore.value.maxChars !== null ? { maxChars: lore.value.maxChars } : {}) }))
+}
+function loreMax(text: string): void {
+  const n = text.trim() === '' ? NaN : Math.floor(Number(text))
+  ws.edit((s) => withTaskLore(s, props.tkey, { ...(lore.value.modesSet ? { modes: lore.value.modes } : {}), ...(Number.isFinite(n) && n >= 0 ? { maxChars: n } : {}) }))
+}
 function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
 </script>
 
@@ -41,7 +54,7 @@ function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
       <button type="button" class="btn sm" :class="{ 'is-unavailable': !changed }" :aria-disabled="!changed || undefined" data-reset-task @click="changed && ws.edit((s) => withoutTask(s, tkey))">這個任務全部恢復預設</button>
     </div>
     <div v-if="used.length" class="kv"><span>用在哪</span><b class="chips" data-used>
-      <button v-for="u in used" :key="u.chain" type="button" class="tag chainbtn" @click="toChain(u.chain)">{{ chainName(u.chain) }}・{{ u.steps.join('、') }}</button></b></div>
+      <button v-for="u in used" :key="u.chain" type="button" class="tag chainbtn" @click="toChain(u.chain)">{{ u.name }}・{{ u.steps.join('、') }}</button></b></div>
 
     <p class="setgrp">任務規則<Hint title="任務規則">段落照送出的順序排；左邊是預設，右邊是你的版本，改到和預設一樣就算沒改。硬規則與文風在規則裡有固定的位置，不在這些段落中。</Hint></p>
     <p v-if="!info || info.sections.length === 0" class="empty-note">這個任務沒有可以改的規則段落。</p>
@@ -49,6 +62,19 @@ function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
 
     <p class="setgrp">硬規則<Hint title="硬規則">每一條可以關（關掉只是不送那一句）。全員成年（H5）是引擎固定的規則，沒有開關。</Hint></p>
     <HardSwitches />
+
+    <p class="setgrp">世界書的範圍<Hint title="世界書的範圍">這個任務送出去的世界書收哪幾種注入方式，合計字數最多多少（預設上限 {{ lore.defaultBudget }} 字，寫的和預設取較小的）。四個都勾是沒有限制。</Hint></p>
+    <div class="lore" data-task-lore>
+      <div class="chips">
+        <label v-for="m in TASK_LORE_MODES" :key="m" class="tag chk"><input type="checkbox" :checked="lore.modes.includes(m)" :data-lore-mode="m" @change="loreMode(m, ($event.target as HTMLInputElement).checked)"> {{ LORE_MODE_NAMES[m] }}</label>
+        <small v-if="!lore.modesSet" class="note" data-lore-free>沒有限制</small>
+      </div>
+      <label class="loremax"><small>字數上限</small>
+        <input class="inp" type="number" min="0" step="100" :value="lore.maxChars ?? ''" placeholder="不限" aria-label="世界書的字數上限" data-lore-max @change="loreMax(($event.target as HTMLInputElement).value)">
+        <small class="note">預算 {{ lore.budget }} 字</small>
+      </label>
+      <small v-if="lore.from && lore.from !== tkey" class="note" data-lore-from>照「{{ lore.from }}」的設定</small>
+    </div>
 
     <p class="setgrp">前段與後段自訂</p>
     <div v-for="f in (['pre', 'post'] as const)" :id="prePostId(tkey, f)" :key="f" class="sec" :class="{ chg: fixChanged(f) }">
@@ -67,3 +93,10 @@ function toChain(id: string): void { ws.cat = 'chains'; ws.chainId = id }
     <TrialPanel :tkey="tkey" />
   </div>
 </template>
+
+<style scoped>
+.lore { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.chk { display: inline-flex; gap: var(--space-2); align-items: center; cursor: pointer; }
+.loremax { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.loremax .inp { width: 9em; }
+</style>

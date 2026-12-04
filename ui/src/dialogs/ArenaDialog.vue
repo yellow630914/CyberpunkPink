@@ -6,13 +6,12 @@ import MoneyTag from '../components/MoneyTag.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
-import { ARENA_FOES } from '../data/demo/arena'
 
 /**
  * 感官擂台（LEWD_SYSTEM 第 6 節；EVENTS 4.7；M7-deferred-entry）：站在帶 arena 的設施上，右欄「這裡」的「感官擂台」打開這一頁。
  * 兩個人接上同一條線，比誰先過載；擂台發一把神經武器，先過載的輸，可以押自己那一場。
  * 只編排：對手的報價（賠率、贏了拿多少、雙方的感載上限）、押的上限、這一場行不行與原因、戰績全是引擎的（features/arena 的 arenaView、enterDraft）。
- * 對手的名單是示意包給的（data/demo/arena.ts；引擎沒有「今天的對手」）；報名開打之後 App 換到現實戰鬥畫面。
+ * 對手是引擎列的「今天的對手」（arena_foe 內容照存檔的種子與第幾天抽，讀檔重來一樣；arenaView 不給 foes 就是它）；報名開打之後 App 換到現實戰鬥畫面。
  */
 defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
@@ -23,8 +22,8 @@ const grade = ref<number | null>(null)
 const stake = ref(0)
 /** 場次的級別：玩家沒選就不送（引擎取最接近這一區等級的） */
 const gradeNow = computed(() => (grade.value !== null && grades.value.includes(grade.value) ? grade.value : undefined))
-const view = computed(() => e.arena.view({ foes: [...ARENA_FOES], stake: Number.isFinite(stake.value) ? stake.value : 0, ...(gradeNow.value !== undefined ? { grade: gradeNow.value } : {}) }))
-const rows = computed(() => (view.value?.rows ?? []).map((r) => ({ ...r, name: r.quote?.foe.name ?? e.contentName('enemy', r.foe) ?? r.foe })))
+const view = computed(() => e.arena.view({ stake: Number.isFinite(stake.value) ? stake.value : 0, ...(gradeNow.value !== undefined ? { grade: gradeNow.value } : {}) }))
+const rows = computed(() => (view.value?.rows ?? []).map((r) => ({ ...r, name: r.today?.name ?? r.quote?.foe.name ?? r.foe })))
 const weaponName = computed(() => (opt.value ? e.contentName('weapon_class', opt.value.rules.weapon.class) ?? opt.value.rules.weapon.class : ''))
 const cash = computed(() => e.money.cash)
 /** 押多少的快捷：不押、一百、五百、這裡一場最多押的（引擎的 stake_max）；押得起押不起由引擎的原因說 */
@@ -82,10 +81,10 @@ function enter(foe: string): void {
       </section>
 
       <section class="panel cut pad foes" data-arena-foes>
-        <p class="h">對手<Hint title="對手">對手的名單是示意資料。賠率與贏了拿多少、能不能報名都是引擎算的。</Hint></p>
+        <p class="h">對手<Hint title="對手">今天的對手每天換一批（照存檔的種子，讀檔重來也一樣）。賠率與贏了拿多少、能不能報名都是引擎算的。</Hint></p>
         <div class="grid2">
           <article v-for="r in rows" :key="r.foe" class="foe cut-sm" :class="{ 'is-unavailable': r.block }" data-foe :data-foe-id="r.foe">
-            <header><b>{{ r.name }}</b><span v-if="r.quote" class="tag" data-foe-grade>第 {{ r.quote.grade }} 級</span></header>
+            <header><span class="fn"><b>{{ r.name }}</b><small v-if="r.today?.text" class="k" data-foe-text>{{ r.today.text }}</small></span><span v-if="r.quote" class="tag" data-foe-grade>第 {{ r.quote.grade }} 級</span></header>
             <dl v-if="r.quote" class="nums">
               <div><dt>他的感載上限</dt><dd class="mono" data-foe-cap>{{ r.quote.theirs.cap }}</dd></div>
               <div><dt>賠率</dt><dd class="mono" data-foe-odds>×{{ r.quote.odds }}</dd></div>
@@ -113,6 +112,7 @@ function enter(foe: string): void {
 .inp { background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); font: 500 var(--fs-body) var(--mono); min-width: 0; }
 .stake { width: 8em; }
 .foe { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg-1); box-shadow: inset 0 0 0 2px var(--line); }
+.fn { display: grid; gap: var(--space-1); min-width: 0; }
 .foe header { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; }
 .nums { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .nums > div { display: grid; gap: var(--space-1); }

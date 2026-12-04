@@ -47,7 +47,7 @@ export interface WorldView {
   exits: Array<{
     marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
     /** 通往的橋現在被區域狀態封住時：原因、狀態的 id、硬闖的 DC、付錢過的價；沒封是 null */
-    closed: { reason: string; state: string; dc: number; fee: number } | null
+    closed: { reason: string; state: string; dc: number; fee: number | null } | null
   }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
   facilities: Array<{ marker: string; at: [number, number] | null; name: string; type: string; typeName: string; npc?: string; open: boolean; reason: string | null }>
@@ -186,7 +186,10 @@ function hereUses(ctx: GridCtx, marker: { id: string }): GridUse[] {
   if (exit) {
     const closed = exitClosed(ctx.k, ctx.state, exit.to)
     const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : null }
-    return closed ? [go, { id: PAY_USE, name: `付錢過（${formatAmount(closed.fee)}）`, block: null }, { id: FORCE_USE, name: '硬闖', block: null }] : [go]
+    if (!closed) return [go]
+    // fee 是 null（戒嚴）：不收錢、不能付錢過，只列硬闖
+    const pay: GridUse[] = closed.fee === null ? [] : [{ id: PAY_USE, name: `付錢過（${formatAmount(closed.fee)}）`, block: null }]
+    return [go, ...pay, { id: FORCE_USE, name: '硬闖', block: null }]
   }
   const fac = facilitiesOf(block)[marker.id]
   if (!fac || facilityOpen(ctx.k, ctx.state, fac)) return []

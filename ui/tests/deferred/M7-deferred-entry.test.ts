@@ -20,7 +20,6 @@ import { memoryStorage } from '../../src/lib/packStore'
 import { counterRows } from '../../src/lib/counterView'
 import { DRAFT } from '../commission/fixtures'
 import { demoPack, demoStartFeature, DEMO_PACK_ID } from '../../src/data/demo'
-import { ARENA_FOES } from '../../src/data/demo/arena'
 import OutOfFight from '../../src/components/abilities/OutOfFight.vue'
 import ArenaDialog from '../../src/dialogs/ArenaDialog.vue'
 import SkillTreeDialog from '../../src/dialogs/SkillTreeDialog.vue'
@@ -70,6 +69,8 @@ function arenaSpot(): { block: string; marker: string } {
   const blk = ((demoPack().content as Rec).block as Array<{ id: string; facilities?: Record<string, { type: string }> }>).find(b => Object.values(b.facilities ?? {}).some(f => f.type === 'fac_arena'))!
   return { block: blk.id, marker: Object.entries(blk.facilities!).find(([, f]) => f.type === 'fac_arena')![0] }
 }
+/** 今天的對手（引擎照存檔的種子抽；站在擂台上才有） */
+const foesToday = (e: Eng): string[] => e.arena.view({ stake: 0 })!.today.map(t => t.foe)
 async function toArena(e: Eng): Promise<void> {
   const s = arenaSpot()
   expect((await e.world.arrive(s.block, s.marker)).status).toBe('applied')
@@ -123,7 +124,7 @@ describe('1 預備技能', () => {
     const h = await render(pinia, OutOfFight)
     expect(h).toContain('data-prepared="sk_fixer_prep"')
     expect(h).not.toContain('data-prepared-none')
-    expect(text(h)).toContain('下一場戰鬥帶進去')
+    expect(text(h)).toContain('下一場現實戰鬥用掉')
   })
 
   it('每件委託的次數：沒有進行中的委託，引擎擋下並說要先指定委託（原因逐字顯示）', async () => {
@@ -202,8 +203,8 @@ describe('3 感官擂台', () => {
     expect(text(tagOf(h, 'data-record') + h.slice(h.indexOf('data-record'), h.indexOf('data-record') + 60))).toContain('3 勝 1 敗')
     expect(h).toContain('data-stake-max')
     for (const g of opt.grades) expect(h).toContain(`data-grade="${g}"`)
-    expect(h.match(/data-foe-id=/g)).toHaveLength(ARENA_FOES.length)
-    const view = e.arena.view({ foes: [...ARENA_FOES], stake: 0 })!
+    expect(h.match(/data-foe-id=/g)).toHaveLength(foesToday(e).length)
+    const view = e.arena.view({ stake: 0 })!
     for (const row of view.rows) {
       expect(row.block).toBeNull()
       const card = h.slice(h.indexOf(`data-foe-id="${row.foe}"`))
@@ -222,17 +223,17 @@ describe('3 感官擂台', () => {
     await toArena(e)
     e.ledger([{ op: 'cash', delta: 5000 - e.money.cash }])
     const max = e.arena.options()!.stake_max!
-    expect(e.arena.problem({ foe: ARENA_FOES[0]!, stake: max })).toBeNull()
-    const over = e.arena.problem({ foe: ARENA_FOES[0]!, stake: max + 1 })
+    expect(e.arena.problem({ foe: foesToday(e)[0]!, stake: max })).toBeNull()
+    const over = e.arena.problem({ foe: foesToday(e)[0]!, stake: max + 1 })
     expect(over).toContain('最多押')
     // 對話框的 stake 是元件自己的狀態：直接用 store 問報價（元件讀的就是這一份）
-    const view = e.arena.view({ foes: [ARENA_FOES[0]!], stake: max + 1 })!
+    const view = e.arena.view({ stake: max + 1 })!
     expect(view.rows[0]!.block).toBe(over)
-    expect(e.arena.enter({ foe: ARENA_FOES[0]!, stake: max + 1 })).toBe(over)
+    expect(e.arena.enter({ foe: foesToday(e)[0]!, stake: max + 1 })).toBe(over)
     expect(e.inBattle).toBe(false)
     // 現金不夠
     e.ledger([{ op: 'cash', delta: -e.money.cash + 50 }])
-    expect(e.arena.problem({ foe: ARENA_FOES[0]!, stake: 100 })).toContain('現金不夠')
+    expect(e.arena.problem({ foe: foesToday(e)[0]!, stake: 100 })).toContain('現金不夠')
     expect(await render(pinia, ArenaDialog)).toContain('data-enter=')
   })
 
@@ -241,15 +242,16 @@ describe('3 感官擂台', () => {
     await toArena(e)
     expect(e.inBattle).toBe(false)
     e.ledger([{ op: 'cash', delta: 5000 - e.money.cash }])
-    const quote = e.arena.quote({ foe: 'en_rouge_thug', stake: 200 })!
+    const foe = foesToday(e)[0]!
+    const quote = e.arena.quote({ foe, stake: 200 })!
     expect(quote.payout).toBe(Math.floor(200 * quote.odds))
     expect(e.arena.block()).toBeNull()
-    expect(e.arena.enter({ foe: 'en_rouge_thug', stake: 200 })).toBeNull()
+    expect(e.arena.enter({ foe, stake: 200 })).toBeNull()
     expect(e.state.reports.some(r => r.action === 'arena.enter')).toBe(true)
     expect(e.inBattle).toBe(true)
     // 開打之後別的報名被擋下（原因是引擎的）
     expect(e.arena.block()).toContain('戰鬥中')
-    expect(e.arena.enter({ foe: 'en_rouge_thug', stake: 0 })).toContain('戰鬥中')
+    expect(e.arena.enter({ foe, stake: 0 })).toContain('戰鬥中')
   })
 
   it('不在擂台、沒有橋：報名被擋下，原因是引擎的', async () => {

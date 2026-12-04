@@ -49,7 +49,9 @@
     "ai": false,
     "scan": 2,
     "bridges": {
-      "close": "all"
+      "close": "all",
+      "dc": 20,
+      "fee": null
     },
     "goods": [
       {

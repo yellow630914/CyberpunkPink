@@ -214,7 +214,9 @@ export function worldContent(): NonNullable<ContentPack['content']> {
     // 目標勢力從這裡抽（生成委託用）
     factions: DISTRICT_FACTIONS[d.id] ?? [],
   }))
-  return { special_map, block, district, facility_type: FAC_TYPES } as unknown as NonNullable<ContentPack['content']>
+  // 擂台的常客（引擎的 arena_foe；每天照權重抽 daily 個當今天的對手）：感載上限從低到高的五個敵人，只在擂台出現
+  const arena_foe = ['en_rouge_thug', 'en_hz_hk_maid', 'en_sb_mustang', 'en_kl_senior', 'en_honey_head'].map((foe, i) => ({ id: `af_demo_${i + 1}`, foe, venues: ['fac_arena'] }))
+  return { special_map, block, district, facility_type: FAC_TYPES, arena_foe } as unknown as NonNullable<ContentPack['content']>
 }
 
 /** 開新局站在哪：四號塔的屋頂晾衣場（舊假存檔的起點） */

@@ -12,7 +12,7 @@ const sameJson = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON
 /** 一個任務的設定拿掉所有空的東西之後如果什麼都沒剩，整筆刪掉（和引擎 pruneTask 同一個意思）。 */
 function prune(set: Promptset, key: string): void {
   const t = set.tasks[key]
-  if (t && t.rules.diff.length === 0 && t.pre === undefined && t.post === undefined && t.recipe === undefined && t.retries === undefined && t.lore === undefined) delete set.tasks[key]
+  if (t && (t.rules?.diff.length ?? 0) === 0 && t.pre === undefined && t.post === undefined && t.recipe === undefined && t.retries === undefined && t.lore === undefined) delete set.tasks[key]
 }
 
 function taskOf(set: Promptset, key: string): Promptset['tasks'][string] {
@@ -48,6 +48,29 @@ export function withPrePost(set: Promptset, key: string, field: 'pre' | 'post', 
     return out
   }
   taskOf(out, key)[field] = text
+  return out
+}
+
+/**
+ * 改一個鍵的世界書範圍（PROMPTS 第 9 節；tasks[鍵].lore）：modes 是收哪幾種注入方式（不寫是全部），maxChars 是合計上限（字，不寫是不限）。
+ * lore 是 null 或兩欄都沒有就拿掉（原本寫的 match 照留；整筆任務空了也拿掉）。
+ */
+export function withTaskLore(set: Promptset, key: string, lore: { modes?: string[]; maxChars?: number } | null): Promptset {
+  const out = copy(set)
+  const t = out.tasks[key]
+  const match = (t?.lore as { match?: unknown } | undefined)?.match
+  const next: Record<string, unknown> = {}
+  if (lore?.modes !== undefined) next.modes = [...lore.modes]
+  if (lore?.maxChars !== undefined) next.maxChars = lore.maxChars
+  if (Object.keys(next).length === 0) {
+    if (!t) return out
+    if (match === undefined) delete t.lore
+    else t.lore = { match }
+    prune(out, key)
+    return out
+  }
+  if (match !== undefined) next.match = match
+  taskOf(out, key).lore = next
   return out
 }
 

@@ -32,7 +32,7 @@ async function go(): Promise<void> { if (picked.value) await ws.runTrialNow(pick
   <div data-trial-panel>
     <p class="setgrp">試跑<Hint title="試跑">用現在編輯中的提示詞組（不必先存下來）重跑這個任務一次。結果照樣經過驗證與夾值，但不套用、不進存檔、不進任務鏈；用量另外標「試跑」。{{ noAi ? '' : '' }}</Hint></p>
     <p v-if="noAi" class="note" data-trial-noai>AI 現在是關著的：試跑會直接走程式的退路，不會送請求。到設定的 AI 分頁打開。</p>
-    <p v-if="sources.length === 0" class="empty-note" data-trial-empty>最近五樓還沒有這個任務跑過的紀錄，這個任務也沒有樣本。</p>
+    <p v-if="sources.length === 0" class="empty-note" data-trial-empty>最近五樓還沒有這個任務跑過的紀錄。這個任務還沒有樣本情境。</p>
     <div v-else class="trial-pick">
       <label class="fld"><span>輸入</span>
         <select class="inp" :value="picked?.key" aria-label="試跑的輸入" data-trial-source @change="ws.trialPick = ($event.target as HTMLSelectElement).value">

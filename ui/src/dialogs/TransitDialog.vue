@@ -17,8 +17,6 @@ const props = defineProps<{ entryId: number; stacked?: boolean }>()
 const e = useEngine()
 const ui = useUi()
 const view = computed(() => e.transit.view())
-/** 這一站現在的區域狀態加給掃橋的強度（引擎的 districtMods；總強度夾 0～3 是上車時引擎算的） */
-const extra = computed(() => e.transit.stationScan())
 const station = computed(() => view.value.station)
 const lineId = ref<string | null>(null)
 const dir = ref<1 | -1 | null>(null)
@@ -58,11 +56,11 @@ async function board(andRide: boolean) {
     <template v-else>
       <div class="filters"><button v-for="l in station.lines" :key="l.id" type="button" :class="{ on: l.id === line?.id, 'is-unavailable': !l.open }" :title="l.reason ?? undefined" @click="lineId = l.id">{{ l.name }}</button></div>
       <section v-if="line" class="panel cut pad">
-        <p class="h">{{ line.name }}<small class="kind">{{ KIND_NAME[line.kind] }}</small><Hint>每站 {{ line.minutes_per_stop }} 分鐘，等車 {{ line.wait[0] }}～{{ line.wait[1] }} 分鐘。起跳 C${{ line.fare.base }}，每站 C${{ line.fare.per_stop }}。收：{{ line.pay.map(p => PAY_NAME[p]).join('、') }}。<template v-if="line.scan > 0">進站要過掃描（強度 {{ line.scan }}）。</template></Hint></p>
+        <p class="h">{{ line.name }}<small class="kind">{{ KIND_NAME[line.kind] }}</small><Hint>每站 {{ line.minutes_per_stop }} 分鐘，等車 {{ line.wait[0] }}～{{ line.wait[1] }} 分鐘。起跳 C${{ line.fare.base }}，每站 C${{ line.fare.per_stop }}。收：{{ line.pay.map(p => PAY_NAME[p]).join('、') }}。<template v-if="line.scanTotal > 0">進站要過掃描（強度 {{ line.scanTotal }}）。</template></Hint></p>
         <p v-if="line.reason" class="why">{{ line.reason }}</p>
-        <!-- 區域狀態加掃（DOWNTIME 6.2 節：臨檢 +1、戒嚴 +2、鬆懈 −1）；數字是引擎的，線本身的 scan 另外在上面的提示裡 -->
-        <p v-if="extra.scan !== 0 || extra.sinkCheck !== null" class="tag warn scanx" data-station-scan>
-          <template v-if="extra.scan !== 0">這站{{ extra.scan > 0 ? '加掃' : '減掃' }} {{ extra.scan > 0 ? '+' : '' }}{{ extra.scan }}（區域狀態）</template><template v-if="extra.sinkCheck !== null">{{ extra.scan !== 0 ? '・' : '' }}鎮溺隊清查</template>
+        <!-- 這條線在這一站的閘門（DOWNTIME 6.2 節）：總強度 scanTotal 與清查門檻 sinkCheck 都是引擎的（和上車同一個函式）；比線本身的 scan 多或少就是區域狀態 -->
+        <p v-if="line.scanTotal !== line.scan || line.sinkCheck !== null" class="tag warn scanx" data-station-scan>
+          <template v-if="line.scanTotal !== line.scan">這站{{ line.scanTotal > line.scan ? '加掃' : '減掃' }}（區域狀態）</template><template v-if="line.sinkCheck !== null">{{ line.scanTotal !== line.scan ? '・' : '' }}鎮溺隊清查</template>
         </p>
         <div v-if="line.directions.length > 1" class="filters" role="group" aria-label="方向"><button v-for="d in line.directions" :key="d.dir" type="button" :class="{ on: d.dir === direction?.dir }" @click="dir = d.dir">往{{ d.toward ?? '下一站' }}</button></div>
         <p v-else-if="direction?.reason" class="why">{{ direction.reason }}</p>

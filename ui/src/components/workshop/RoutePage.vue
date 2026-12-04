@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ProviderId } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
 import { useEngine } from '../../stores/engine'
 import { useSettings } from '../../stores/settings'
 import ModelSourceEditor from '../ModelSourceEditor.vue'
 import Hint from '../Hint.vue'
-import { ALL_TASKS, EFFORT_NAME, MAX_TOKENS_RANGE, PARAM_LABEL, TASK_EFFORTS, TEMPERATURE_RANGE, numberOf, paramCount, paramFields, routeRows, withParam } from '../../lib/routeView'
+import { ALL_TASKS, EFFORT_NAME, MAX_TOKENS_RANGE, PARAM_LABEL, TASK_EFFORTS, TEMPERATURE_RANGE, numberOf, paramCount, paramFields, routeRows, routeSmallTo, smallTasks, withParam } from '../../lib/routeView'
 import type { ParamField } from '../../lib/routeView'
 
 /**
@@ -34,6 +34,10 @@ function setParam(task: string, f: ParamField, text: string): void {
   st.s.taskParams = withParam(st.s.taskParams, task, f, v)
 }
 const RANGE: Record<'temperature' | 'maxTokens', readonly [number, number]> = { temperature: TEMPERATURE_RANGE, maxTokens: MAX_TOKENS_RANGE }
+const SIZE_NAME: Record<string, string> = { L: '大', M: '中', S: '小' }
+const smallPick = ref('')
+const smalls = computed(() => smallTasks(ws.ctx))
+function routeSmall(): void { st.s.taskSource = routeSmallTo(st.s.taskSource, ws.ctx, smallPick.value) }
 const shared = computed(() => paramFields(null))
 </script>
 
@@ -44,6 +48,17 @@ const shared = computed(() => paramFields(null))
     <ModelSourceEditor :main-routes="false" />
 
     <p class="setgrp">每個任務的來源與參數<Hint title="每個任務">來源沒指定的用預設（判定與寫正文用「主力」，其餘小任務用「便宜的小模型」）。備用的是主要來源連線失敗（逾時、網路、太多請求、服務暫時不行）之後換用的；被拒絕、金鑰錯、請求錯不換，成人路由沒有備用。參數一欄一欄蓋掉「全部任務」那一列；留空就是不送。Anthropic 的來源不顯示溫度（現在的 Claude 模型不收）。</Hint></p>
+
+    <div class="rr small" data-route-small-row>
+      <span class="nm"><b>把小任務都指到</b><small>{{ smalls.length }} 個小任務（判讀、獎勵這類）；選空白是全部改回預設</small></span>
+      <span class="rt-src">
+        <select v-model="smallPick" class="inp" aria-label="小任務的來源" data-route-small-src>
+          <option value="">預設</option>
+          <option v-for="n in names" :key="n" :value="n">{{ n }}</option>
+        </select>
+      </span>
+      <span class="pm"><button type="button" class="btn sm pri" data-route-small :class="{ 'is-unavailable': !smalls.length }" :aria-disabled="!smalls.length || undefined" @click="smalls.length && routeSmall()">指過去</button></span>
+    </div>
 
     <div class="rt" data-route-table>
       <div class="rr all" data-route-row="*">
@@ -58,7 +73,7 @@ const shared = computed(() => paramFields(null))
         </span>
       </div>
       <div v-for="r in rows" :key="r.id" class="rr" :class="{ chg: paramCount(st.s.taskParams, r.id) > 0 || !!r.source || !!r.fallback }" :data-route-row="r.id">
-        <span class="nm"><b>{{ r.name }}</b><small class="mono">{{ r.id }}・{{ r.group }}</small></span>
+        <span class="nm"><b>{{ r.name }}<small v-if="r.size" class="tag" data-route-size>{{ SIZE_NAME[r.size] }}</small></b><small class="mono">{{ r.id }}・{{ r.group }}</small></span>
         <span class="rt-src">
           <select class="inp" :value="r.source" :aria-label="`${r.name}的來源`" data-route-src @change="setRoute('taskSource', r.id, ($event.target as HTMLSelectElement).value)">
             <option value="">預設（{{ r.defaultSource }}）</option>
@@ -86,6 +101,7 @@ const shared = computed(() => paramFields(null))
 <style scoped>
 .rt { display: grid; gap: var(--space-2); }
 .rr { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(0, 2fr) minmax(0, 2.4fr); gap: var(--space-3) var(--space-4); align-items: start; padding: var(--space-3) var(--space-4); background: var(--bg-2); min-width: 0; }
+.rr.small { margin-bottom: var(--space-3); box-shadow: inset 3px 0 0 var(--a); }
 .rr.all { box-shadow: inset 3px 0 0 var(--ap); }
 .rr.chg:not(.all) { box-shadow: inset 3px 0 0 var(--a); }
 .nm { display: grid; gap: var(--space-1); min-width: 0; }

@@ -12,12 +12,12 @@
 
 import type { ActorId, AttrId, Change, ContentEntry, Effect, GameState, Kernel, ClampNote, ReportDraft, RollPart } from '../../core'
 import {
-  ATTR_IDS, ActionBlocked, addMinutes, checkParts, clone, computeDegree, dcFor, deriveRng, effectCtx, gridHere, isRecord, isStreetMapKind, makeCheck, meterOf, tagsAllowed,
+  ATTR_IDS, ActionBlocked, addMinutes, checkParts, clone, computeDegree, dcFor, deriveRng, districtMods, effectCtx, gridHere, isRecord, isStreetMapKind, makeCheck, meterOf, tagsAllowed,
 } from '../../core'
 import { cameraPlan } from './camera'
 import type { CameraChoice } from './camera'
 import type { LiveRules, Session } from './model'
-import { OWNER, liveRules, liveSession, readLive, viewersFrom } from './model'
+import { OWNER, liveRules, liveSession, readLive, viewersFrom, viewsMultOf } from './model'
 import { channelBlock, noRecHere } from './open'
 import { settleSession } from './settle'
 import type { SlotDirection, SlotKind, SlotResult, SlotRules } from './slotrules'
@@ -344,6 +344,9 @@ export function slotChances(bonus: number, dc: number): Record<SlotResult, numbe
   return out
 }
 
+/** 開播這一刻主角所在的地方的區域狀態的觀眾倍率（和一般直播 livePreview 同一個算法：live_audience 合起來、取到小數六位）。 */
+const districtMultNow = (k: Kernel, state: GameState): number => Number(districtMods(k, state).live_audience.toFixed(6))
+
 // ---- 預覽 ----
 
 export interface SlotPreview {
@@ -372,6 +375,8 @@ export interface SlotPreview {
   camera: CameraChoice | null
   /** 只用主角自己的錄影義體開播：第一人稱直播（成人種類總熱度 +1；一般內容收播的訂閱 ×0.8） */
   first_person: boolean
+  /** 主角所在的地方的區域狀態的觀眾倍率（live_audience 合起來；沒有是 1）：開播那一刻記進這一場、之後不改（和一般直播同一個算法） */
+  district_mult: number
   /** 這一場走單人場景（成人種類、有人登記 scene）：不擲檢定、起始熱度就是開場的熱度，場景裡每個行動 +1；chance 是 null、heat 每一種結果都一樣 */
   scene: boolean
   /** 走場景時場景的回合數（時數 × 每小時的回合）；不走場景是 null */
@@ -392,6 +397,7 @@ export function slotPreview(k: Kernel, state: GameState, input: SlotInput): Slot
     minutes: p.hours !== null ? { start: Math.floor((p.hours * 60) / 2), end: p.hours * 60 - Math.floor((p.hours * 60) / 2) } : null, text_max: slot.text_max,
     cameras: p.cameras, camera: p.camera, first_person: p.camera?.first_person === true,
     scene: viaScene, scene_rounds: viaScene && p.hours !== null ? p.hours * p.rules.adult_rounds_per_hour : null,
+    district_mult: districtMultNow(k, state),
   }
 }
 
@@ -417,11 +423,13 @@ export function slotStart(k: Kernel, state: GameState, input: SlotInput): Report
   const heat = viaScene ? clamp(p.start.value + p.fp_heat, 0, p.mods.cap) : totalHeat(slot, p.mods, p.start.value, result, hours, p.fp_heat)
   const half = Math.floor((hours * 60) / 2)
   const id = `lv${readLive(state).seq + 1}`
+  const districtMult = districtMultNow(k, state)
   const session: Session = {
     id, mode: 'slot', template: SLOT_TEMPLATE, by: state.pc, where: clone(state.location), heat, goals: [], highlights: [], counts: {}, from: {},
     tips: heat * p.rules.heat_tips, kind, hours, plan: { tags: [...p.tags], ...(p.direction ? { direction: p.direction } : {}) },
     ...(roll ? { roll: { natural, total: roll.total, dc: roll.dc, degree: roll.degree, gain: slot.gain[result] } } : { scene: 'pending' as const }), cap: p.mods.cap, half_done: true,
     ...(p.camera ? { camera: { ...p.camera } } : {}),
+    ...(districtMult !== 1 ? { district_mult: districtMult } : {}),
   }
 
   const text = typeof input.text === 'string' ? input.text : undefined
@@ -546,6 +554,6 @@ export function slotEnd(k: Kernel, state: GameState): ReportDraft {
 export function slotNow(k: Kernel, state: GameState): { heat: number; cap: number; viewers: number } | null {
   const s = liveSession(state)
   if (!s || s.mode !== 'slot') return null
-  const v = viewersFrom(liveRules(k), meterOf(k, state, 'subs'), s.heat)
+  const v = viewersFrom(liveRules(k), meterOf(k, state, 'subs'), s.heat, viewsMultOf(s))
   return { heat: s.heat, cap: s.cap ?? s.heat, viewers: v.viewers }
 }

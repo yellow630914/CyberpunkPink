@@ -19,6 +19,7 @@ import {
 } from '../../src/features/live'
 import type { LiveSession, SlotInput } from '../../src/features/live'
 import { ruleProblems } from '../../src/features/live/model'
+import { slotNow } from '../../src/features/live/slot'
 import { BATTLE_SETUPS, METER_CONTENT, TEST_COMBAT, makeGame, meterFeature, playOut, testMeter } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -547,6 +548,43 @@ describe('live.start：擲檢定、推進一半的時間、帶 live_mid', () => 
 })
 
 // ===================================================================================================================
+describe('時段直播接區域狀態（使用者 2026-12-04；DOWNTIME 6.2 節 live_audience）', () => {
+  const STATES: ContentPack = { id: 'slot_ds', content: { district_state: [{ id: 'ds_hot', name: '熱潮', text: '觀眾變多。', days: [1, 5], live_audience: 1.5 }] } as never }
+  const put = (g: G): void => {
+    const from = now(g)
+    g.k.changes.applyAll(g.state, [{ op: 'district.add', inst: { state: 'ds_hot', district: 'test', from, until: from + 72 * 60, source: 'test' } }])
+  }
+
+  it('預覽帶 district_mult（沒有狀態是 1）；開播那一刻記進這一場，沒有倍率的不寫欄位', () => {
+    const g = make({ content: [STATES] })
+    expect(slotPreview(g.k, g.state, START).district_mult).toBe(1)
+    start(g)
+    expect(session(g).district_mult).toBeUndefined()
+    const h = make({ content: [STATES] })
+    put(h)
+    expect(slotPreview(h.k, h.state, START).district_mult).toBe(1.5)
+    start(h)
+    expect(session(h).district_mult).toBe(1.5)
+  })
+
+  it('觀看數乘開播時定下來的倍率：slotNow 與收播結算是同一個數；開播後狀態拿掉也不變', () => {
+    const g = make({ content: [STATES], subs: 20000 })
+    const h = make({ content: [STATES], subs: 20000 })
+    put(h)
+    start(g)
+    start(h)
+    expect(session(h).heat).toBe(session(g).heat)
+    const plain = slotNow(g.k, g.state)!.viewers
+    const boosted = slotNow(h.k, h.state)!.viewers
+    expect(boosted).toBe(Math.floor(plain * 1.5 + 1e-9))
+    h.state.districts = []
+    expect(slotNow(h.k, h.state)!.viewers).toBe(boosted)
+    const [r] = end(h)
+    expect(beat(r!, 'live.end')).toMatchObject({ viewers: boosted })
+    expect(beat(end(g)[0]!, 'live.end')).toMatchObject({ viewers: plain })
+  })
+})
+
 describe('live.end：收播', () => {
   it('收播之後時間過完（1、2、3 小時）、session 清掉、log 記一筆；報告 live.end 有一拍 tag live.end', () => {
     for (const hours of [1, 2, 3]) {

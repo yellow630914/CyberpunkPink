@@ -22,6 +22,7 @@ const STATES: ContentPack = {
     district_state: [
       ST('t_block', '封鎖', { bridges: { close: 1, dc: 16, fee: [50, 200] } }),
       ST('t_law', '戒嚴', { bridges: { close: 'all' } }),
+      ST('t_martial', '戒嚴（不收錢）', { bridges: { close: 'all', dc: 20, fee: null } }),
       ST('t_law_open', '戒嚴（開南門）', { bridges: { close: 'all', open: ['tw_gate'] } }),
       ST('t_easy', '鬆的封鎖', { bridges: { close: 1, dc: 5, fee: [0, 0] } }),
       ST('t_storm', '沙暴', { travel_mult: 2 }),
@@ -95,7 +96,7 @@ describe('M7-district-move：封橋（1509）', () => {
   it('付錢過：扣 closed.fee（帳戶），然後到橋上', () => {
     const g = mk({ at: 'E2' })
     put(g, 't_block', 'tw_hive')
-    const fee = worldView(g.k, g.state).exits.find((x) => x.marker === 'E2')!.closed!.fee
+    const fee = worldView(g.k, g.state).exits.find((x) => x.marker === 'E2')!.closed!.fee as number
     const cred = g.state.money.cred
     const drafts = payBridge(g.k, g.state, 'E2', 'cred')
     expect(drafts[0]!.action).toBe('world.pay')
@@ -110,6 +111,29 @@ describe('M7-district-move：封橋（1509）', () => {
     put(g, 't_block', 'tw_hive')
     g.state.money.cred = 0
     expect(() => payBridge(g.k, g.state, 'E2', 'cred')).toThrow(/不夠/)
+  })
+
+  it('fee 是 null（戒嚴，使用者 2026-12-04）：closed.fee 是 null、DC 20；這一格不列付錢過、只列硬闖；payBridge 擋下「<狀態名>：這座橋不收錢，只能硬闖。」不扣錢；硬闖照 DC 20', () => {
+    const g = mk({ at: 'E2', pc: STRONG_PC as Rec })
+    put(g, 't_martial', 'tw_hive')
+    expect(worldView(g.k, g.state).exits.find((x) => x.marker === 'E2')!.closed).toMatchObject({ state: 't_martial', dc: 20, fee: null })
+    const ids = (g.gridView()?.here.uses ?? []).map((u) => u.id)
+    expect(ids).toContain('world.go')
+    expect(ids).toContain('world.force')
+    expect(ids).not.toContain('world.pay')
+    const cred = g.state.money.cred
+    const cash = g.state.money.cash
+    for (const pay of ['cred', 'cash'] as const) {
+      try { payBridge(g.k, g.state, 'E2', pay); expect.unreachable() } catch (e) { expect((e as { reason?: string }).reason).toBe('戒嚴（不收錢）：這座橋不收錢，只能硬闖。') }
+    }
+    expect(g.state.money).toMatchObject({ cred, cash })
+    expect(g.state.location.block).toBe('tw_tower')
+    const drafts = forceBridge(g.k, g.state, 'E2', 'intimidate')
+    expect(drafts[0]!.timeline[0]!.data).toMatchObject({ dc: 20, state: 't_martial' })
+    // 有收錢的封鎖照舊列付錢過
+    const h = mk({ at: 'E2' })
+    put(h, 't_block', 'tw_hive')
+    expect((h.gridView()?.here.uses ?? []).map((u) => u.id)).toContain('world.pay')
   })
 
   it('硬闖：威嚇或交涉對 DC；第一份報告 world.force 的 timeline 帶擲骰；過了才到橋上', () => {

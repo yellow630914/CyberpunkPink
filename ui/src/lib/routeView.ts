@@ -1,4 +1,4 @@
-import type { PromptsCtx, ProviderId } from '@engine/src'
+import type { PromptsCtx, ProviderId, TaskSize } from '@engine/src'
 import { ADULT_SOURCE_KEY, DEFAULT_SOURCE_NAME, DEFAULT_TASK_SOURCE, MAX_TOKENS_RANGE, TASK_EFFORTS, TEMPERATURE_RANGE } from '@engine/src'
 
 /**
@@ -27,6 +27,8 @@ export interface RouteRow {
   /** 沒指定時用的來源名字 */
   defaultSource: string
   fallback: string
+  /** 任務的大小（大、中、小；小任務可以一鍵指到便宜的來源）；沒有是 null */
+  size: TaskSize | null
   /** 成人路由的鍵（這個任務走成人路由時看設定的 adult 表）；沒有是 null */
   adultKey: string | null
 }
@@ -36,9 +38,24 @@ export interface RouteSettings { taskSource: Record<string, string>; taskFallbac
 /** 每個任務一列，照註冊的順序。 */
 export function routeRows(ctx: Pick<PromptsCtx, 'tasks' | 'targets'>, s: RouteSettings): RouteRow[] {
   return [...ctx.tasks.values()].map((t): RouteRow => ({
-    id: t.id, name: t.name, group: ctx.targets.get(t.id)?.groupName ?? '其他',
+    id: t.id, name: t.name, size: t.size ?? null, group: ctx.targets.get(t.id)?.groupName ?? '其他',
     source: s.taskSource[t.id] ?? '', defaultSource: DEFAULT_TASK_SOURCE[t.id] ?? DEFAULT_SOURCE_NAME, fallback: s.taskFallback[t.id] ?? '', adultKey: ADULT_SOURCE_KEY[t.id] ?? null,
   }))
+}
+
+/** 小任務（size 是 S）的 id，照任務註冊的順序（PROMPTS 2.13：一鍵指到便宜的來源）。 */
+export function smallTasks(ctx: Pick<PromptsCtx, 'tasks'>): string[] {
+  return [...ctx.tasks.values()].filter((t) => t.size === 'S').map((t) => t.id)
+}
+
+/** 把每一個小任務的來源設成 source（空字串是拿掉那幾個的設定）；別的任務不動，回新的物件。 */
+export function routeSmallTo(taskSource: Record<string, string>, ctx: Pick<PromptsCtx, 'tasks'>, source: string): Record<string, string> {
+  const next = { ...taskSource }
+  for (const id of smallTasks(ctx)) {
+    if (source) next[id] = source
+    else delete next[id]
+  }
+  return next
 }
 
 /** 設定裡的參數表（effort 是字串：不合法的值由引擎的 sanitizeAiSettings 丟掉）。 */

@@ -1,6 +1,6 @@
 // L6 功能 world：封橋（DOWNTIME 6.2 節封鎖、戒嚴；DISTRICTS 1.2 節橋接區；dev/adr/0025 第五節；dev/work/M7-district-move.md；不變式 1509）。
 //
-// 區域狀態的 bridges 欄位：{ close: 封幾座 | 'all', open?: 照開的橋, dc?, fee? }。
+// 區域狀態的 bridges 欄位：{ close: 封幾座 | 'all', open?: 照開的橋, dc?, fee?: [最少, 最多] | null }；fee 是 null ＝不收錢、不能付錢過、只能硬闖（戒嚴，使用者 2026-12-04）。
 // 一座橋「屬於」它自己的 district，也算在每一個有出口通往它的街區的 district 裡（鏽帶的院子通往閘門，閘門就算鏽帶的橋）。
 // 封哪幾座：限定街區的狀態（s.blocks 有寫）＝封那幾座；close 是 'all' ＝全封扣掉 open；close 是數字＝照 hash32('district_bridge', 狀態的 key, 橋) 由小到大取前幾座。
 // 走上封住的橋的出口：人停在出口上（world.go 被擋、另列 world.pay 付錢過、world.force 硬闖）。付錢與硬闖的價與 DC 沒寫用預設值。
@@ -68,10 +68,11 @@ export function bridgeClosed(k: Kx, state: GameState, bridge: string): ActiveDis
   return null
 }
 
-/** 付錢過的價與硬闖的 DC：照狀態的 bridges.dc、fee（沒寫用預設）；價錢由狀態的 key 雜湊決定，同一筆狀態固定。 */
-export function bridgeToll(s: ActiveDistrictState): { dc: number; fee: number } {
+/** 付錢過的價與硬闖的 DC：照狀態的 bridges.dc、fee（沒寫用預設）；價錢由狀態的 key 雜湊決定，同一筆狀態固定。fee 寫 null ＝不能付錢過（戒嚴），價錢是 null。 */
+export function bridgeToll(s: ActiveDistrictState): { dc: number; fee: number | null } {
   const b = s.def.bridges
   const dc = b?.dc ?? DEFAULT_BRIDGE_DC
+  if (b?.fee === null) return { dc, fee: null }
   const [lo, hi] = b?.fee ?? DEFAULT_BRIDGE_FEE
   return { dc, fee: lo + ((hash32('district_bridge_fee', s.key) >>> 0) % (hi - lo + 1)) }
 }
@@ -79,7 +80,7 @@ export function bridgeToll(s: ActiveDistrictState): { dc: number; fee: number } 
 const nameOf = (k: Pick<Kernel, 'content'>, id: string): string => blockEntry(k, id)?.name ?? id
 
 /** 這個出口現在封著嗎：通往的街區是橋、而且被狀態封住。 */
-export function exitClosed(k: Kx, state: GameState, to: string): { state: ActiveDistrictState; reason: string; dc: number; fee: number } | null {
+export function exitClosed(k: Kx, state: GameState, to: string): { state: ActiveDistrictState; reason: string; dc: number; fee: number | null } | null {
   const target = blockEntry(k, to)
   if (target?.kind !== 'bridge') return null
   const s = bridgeClosed(k, state, to)
@@ -99,17 +100,19 @@ function closedExit(k: Kernel, state: GameState, marker: string): { exit: { to: 
 
 /**
  * 付錢過（報告 world.pay，再接 world.arrive）：扣封鎖的過路費（帳戶或現金），到橋上。
- * 擋下：現在的街區沒有這個出口、出口沒封、錢不夠。
+ * 擋下：現在的街區沒有這個出口、出口沒封、這座橋不收錢（fee 是 null，戒嚴）、錢不夠。
  */
 export function payBridge(k: Kernel, state: GameState, marker: string, pay: 'cred' | 'cash'): ReportDraft[] {
   const { exit, closed } = closedExit(k, state, marker)
+  const fee = closed.fee
+  if (fee === null) throw new ActionBlocked(`${closed.state.name}：這座橋不收錢，只能硬闖。`)
   const have = state.money[pay]
-  if (have < closed.fee) throw new ActionBlocked(`${pay === 'cred' ? '帳戶' : '現金晶片'}不夠：要 ${formatAmount(closed.fee)}，你有 ${formatAmount(have)}。`)
-  const text = `你付了 ${formatAmount(closed.fee)}，${closed.state.name}的關卡放你過去。`
-  const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: PAY_ACTION, data: { bridge: exit.to, state: closed.state.id, fee: closed.fee, pay } }
+  if (have < fee) throw new ActionBlocked(`${pay === 'cred' ? '帳戶' : '現金晶片'}不夠：要 ${formatAmount(fee)}，你有 ${formatAmount(have)}。`)
+  const text = `你付了 ${formatAmount(fee)}，${closed.state.name}的關卡放你過去。`
+  const beat: TimelineBeat = { layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: PAY_ACTION, data: { bridge: exit.to, state: closed.state.id, fee, pay } }
   const d: ReportDraft = {
     kind: 'action', action: PAY_ACTION, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [], timeline: [beat],
-    changes: [{ op: pay, delta: -closed.fee }], outcome: { result: 'paid', summary: text },
+    changes: [{ op: pay, delta: -fee }], outcome: { result: 'paid', summary: text },
   }
   return [d, arrive(k, state, exit.to, exit.arrive)]
 }

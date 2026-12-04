@@ -20,7 +20,7 @@ import { ALL_TASKS, numberOf, paramCount, paramFields, routeRows, withParam } fr
 import { baseEntry, keysOfText, loreRows, lorePartsOf, withLoreEdit, withNewLore, withoutAddedLore, withoutLoreOverride } from '../../src/lib/loreEdit'
 import { jumpOfBlock, secId, prePostId } from '../../src/lib/workshopView'
 import { fmtMs, fmtPct, showValue } from '../../src/lib/workshopFormat'
-import { TRIAL_SAMPLES, samplesOf } from '../../src/data/prompts/samples'
+import { samplesOf } from '../../src/data/prompts/samples'
 import { demoPack } from '../../src/data/demo'
 import { DRAFT, PACK } from '../commission/fixtures'
 import AiWorkshopScreen from '../../src/screens/AiWorkshopScreen.vue'
@@ -179,15 +179,16 @@ describe('2 試跑', () => {
     const { e, ws } = await setup()
     const list = ws.trialSourceList('narrate')
     expect(list.some((s) => s.kind === 'recent')).toBe(true)
-    expect(list.filter((s) => s.kind === 'sample').length).toBe(TRIAL_SAMPLES.narrate!.length)
+    expect(list.filter((s) => s.kind === 'sample').length).toBe(samplesOf('narrate').length)
     const before = JSON.stringify(e.state)
     const chainsBefore = (e.state as { chains: unknown[] }).chains.length
-    const sample = list.find((s) => s.kind === 'sample')!
+    // 樣本讀 engine/data（M7-prompt-samples）；資料還沒有樣本時改用最近的輸入跑（樣本沒有「原本那次」，所以 diff 的斷言只在有樣本時）
+    const sample = list.find((s) => s.kind === 'sample') ?? list.find((s) => s.kind === 'recent')!
     const r = await ws.runTrialNow(sample)
     expect(r?.status).toBe('done')
     expect(r!.request!.target).toBe('narrate')
     expect(r!.request!.chars.total).toBeGreaterThan(0)
-    expect(r!.diff).toBeNull() // 樣本沒有原本那次
+    if (sample.kind === 'sample') expect(r!.diff).toBeNull() // 樣本沒有原本那次
     expect(JSON.stringify(e.state)).toBe(before)
     expect((e.state as { chains: unknown[] }).chains.length).toBe(chainsBefore)
     expect(r!.records.length).toBeGreaterThan(0)
@@ -227,9 +228,12 @@ describe('2 試跑', () => {
     const { pinia } = await setup({ act: false })
     const h = await render(pinia, TaskPage, { tkey: 'narrate' })
     expect(h).toContain('data-trial-panel')
-    expect(h).toContain('data-trial-source')
-    expect(h).toContain('樣本：')
-    expect(h).toContain('data-trial-run')
+    if (samplesOf('narrate').length > 0) {
+      expect(h).toContain('data-trial-source')
+      expect(h).toContain('樣本：')
+      expect(h).toContain('data-trial-run')
+    }
+    else expect(h).toContain('這個任務還沒有樣本情境')
     const h2 = await render(pinia, TaskPage, { tkey: 'judge' })
     expect(h2).toContain('data-trial-empty')
     expect(samplesOf('judge')).toEqual([])
