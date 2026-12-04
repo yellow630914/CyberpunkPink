@@ -59,16 +59,22 @@ export const arenaFeature: Feature = {
         if (t.arena !== undefined) problems.push(...facilityFieldProblems(t.arena).map((m) => `${FACILITY_TYPE_KIND}/${t.id}：${m}`))
       }
     }
-    // 擂台的常客：venues 要是有 arena 欄位的設施種類；foe 在有敵人或人物資料時要對得上其中一種（角色只在開打時才看 state.actors）
+    // 擂台的常客：venues 要是有 arena 欄位的設施種類
     const arenaTypes = new Set(k.content.hasKind(FACILITY_TYPE_KIND) ? k.content.list<ContentEntry & { arena?: unknown }>(FACILITY_TYPE_KIND).filter((t) => t.arena !== undefined).map((t) => t.id) : [])
-    const known = (id: string): boolean | null => {
-      const kinds = ['enemy', 'npc'].filter((kind) => k.content.hasKind(kind))
-      return kinds.length === 0 ? null : kinds.some((kind) => k.content.get(kind, id) !== undefined)
-    }
     for (const e of k.content.list<ArenaFoeEntry>(FOE_KIND)) {
       for (const v of e.venues ?? []) if (!arenaTypes.has(v)) problems.push(`${FOE_KIND}/${e.id}：venues 的 ${v} 不是有 arena 欄位的設施種類`)
-      if (known(e.foe) === false) problems.push(`${FOE_KIND}/${e.id}：foe 的 ${e.foe} 不是敵人也不是人物`)
     }
     if (problems.length > 0) throw new ContentError(problems)
+  },
+
+  // 資料檢查的警告（不擋載入）：常客的 foe 在有敵人或人物資料時對不上任何一筆。角色也可以是只在狀態裡的人（開打時看 state.actors），所以只警告；
+  // 今天的對手裡解不出的那一列，arenaView 的 block 會說「沒有這個對手」。
+  warnings(kernel) {
+    const k = kernel as Kernel
+    const kinds = ['enemy', 'npc'].filter((kind) => k.content.hasKind(kind))
+    if (kinds.length === 0) return []
+    return k.content.list<ArenaFoeEntry>(FOE_KIND)
+      .filter((e) => !kinds.some((kind) => k.content.get(kind, e.foe) !== undefined))
+      .map((e) => `${FOE_KIND}/${e.id}：foe 的 ${e.foe} 不是敵人也不是人物（只在狀態裡的角色開打時才找得到）`)
   },
 }
