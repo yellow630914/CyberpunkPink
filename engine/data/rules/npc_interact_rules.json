@@ -135,6 +135,15 @@
       "fixer",
       "broker"
     ],
-    "far_kinds": []
+    "far_kinds": [],
+    "msg": {
+      "chat_pct": 50,
+      "meet_hours": 6,
+      "minutes": 10,
+      "max_minutes": 30,
+      "topic_acts": [
+        "quest.talk"
+      ]
+    }
   }
 ]

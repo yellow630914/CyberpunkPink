@@ -829,8 +829,27 @@ export function stateOn(state: Pick<GameState, 'ext' | 'time'>, id: string, name
   return typeof until === 'number' && until > toMinutes(state.time)
 }
 
+/** 約見面的狀況名字（效果 npc_state／變更 npcs.life.state 的 name）前綴：後面接街區 id。 */
+export const MEET_STATE = '約見面:'
+
+/** 他現在有沒有一個還沒到期的約見面：有就是那一塊街區（同時有好幾個取到期最晚的，同時取 id 小的）。 */
+function meetBlockOf(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' | 'time'>, id: string): Haunt | null {
+  const mine = readNpcs(state).states?.[id]
+  if (!mine) return null
+  const now = toMinutes(state.time)
+  let best: { block: string; until: number } | null = null
+  for (const [name, until] of Object.entries(mine)) {
+    if (!name.startsWith(MEET_STATE) || typeof until !== 'number' || until <= now) continue
+    const block = name.slice(MEET_STATE.length)
+    if (best === null || until > best.until || (until === best.until && block < best.block)) best = { block, until }
+  }
+  if (best === null) return null
+  const district = k.content.hasKind('block') ? k.content.get<ContentEntry & { district?: unknown }>('block', best.block)?.district : undefined
+  return typeof district === 'string' && district ? { district, block: best.block } : null
+}
+
 /** 他在忙別的事（被捕、躲風頭、在忙）或外出（npc_state）：不照出沒表。 */
-function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: string): boolean {
+export function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: string): boolean {
   const a = own(state.actors, id) ? state.actors[id] : undefined
   return (!!a && a.conditions.some((c) => (ABSENT_CONDITIONS as readonly string[]).includes(c.id))) || stateOn(state, id, STATE_AWAY)
 }
@@ -842,6 +861,9 @@ function absent(state: Pick<GameState, 'actors' | 'ext' | 'time'>, id: string): 
 export function whereIs(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, id: string): Haunt | null {
   const npc = npcOf(k, state, id)
   if (!npc || absent(state, id)) return null
+  // 約好了的見面（遠端傳訊「約見面」，msg.ts；npc_state 的名字 約見面:<街區>）：到期之前他在那一塊街區（站街上）
+  const meet = meetBlockOf(k, state, id)
+  if (meet) return meet
   const segment = segmentOf(state.time, k.timeRules)
   const weekday = segmentWeekdayOf(state.time, k.timeRules)
   const day = segmentDayOf(state.time, k.timeRules)

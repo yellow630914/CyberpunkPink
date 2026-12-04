@@ -122,6 +122,13 @@ export interface InteractRules {
    * 預設空；`npcs.msg.` 開頭的遠端傳訊不用寫（回答時直接略過）。
    */
   far_kinds: string[]
+  /**
+   * 遠端傳訊（msg.ts；使用者 2026-12-04，數字暫定）：認識的人不在身邊也能傳訊。
+   * chat_pct：傳訊聊天的親密度變動是聊天的幾成（50＝一半，無條件捨去到整數）；每人每天每一種只能傳一次（今天的記錄 msg_chat／msg_news／msg_meet）。
+   * meet_hours：約見面成功之後他在那塊街區待幾小時。minutes、max_minutes：傳訊花的時間（分鐘；比當面聊天短）。
+   * topic_acts：傳訊的話題裡哪些入口（topic.act）可以遠端談；其他的（交件、回報）要當面，原因句「這要當面說。」。
+   */
+  msg: { chat_pct: number; meet_hours: number; minutes: number; max_minutes: number; topic_acts: string[] }
 }
 
 export const DEFAULT_INTERACT_RULES: InteractRules = {
@@ -149,6 +156,7 @@ export const DEFAULT_INTERACT_RULES: InteractRules = {
   },
   fixer_flags: ['fixer', 'broker'],
   far_kinds: [],
+  msg: { chat_pct: 50, meet_hours: 6, minutes: 10, max_minutes: 30, topic_acts: ['quest.talk'] },
 }
 
 function merge(base: unknown, over: unknown): unknown {
@@ -418,7 +426,7 @@ export function revealFacts(state: GameState, n: Npc, category: ReadCategory, co
   return out
 }
 
-type Degree = 'critical' | 'success' | 'fail' | 'fumble'
+export type Degree = 'critical' | 'success' | 'fail' | 'fumble'
 
 /** 6.1 節那張表：這一次互動的結果（效果的格式；沒有「認識他」這一步，那由呼叫的人先做）。 */
 export function tableEffects(k: Cx, state: GameState, kind: InteractKind, n: Npc, input: NpcActionInput, degree: Degree): Effect[] {
@@ -735,7 +743,7 @@ export function installInteract(k: Kernel): void {
     op: 'npcs.did', owner: OWNER,
     validate: (_s, c) => [
       ...(typeof c.npc === 'string' && c.npc ? [] : ['npc 要是人的 id']),
-      ...(typeof c.what === 'string' && ['chat', 'gift', 'ask_small', 'ask_mid', 'ask_big', 'closed'].includes(c.what) ? [] : ['what 要是 chat、gift、ask_small、ask_mid、ask_big 或 closed']),
+      ...(typeof c.what === 'string' && ['chat', 'gift', 'ask_small', 'ask_mid', 'ask_big', 'closed', 'msg_chat', 'msg_news', 'msg_meet'].includes(c.what) ? [] : ['what 要是 chat、gift、ask_small、ask_mid、ask_big、closed、msg_chat、msg_news 或 msg_meet']),
       ...(isSafeInt(c.day) ? [] : ['day 要是整數']),
     ],
     apply(state, c) {

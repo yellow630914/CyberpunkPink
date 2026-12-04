@@ -7,8 +7,8 @@
 // - 互動的擋（nearBlock）：在格子圖上一律要相鄰；原因句寫出距離、「不在這裡」或「不在你看得到的地方」。
 
 import type { ContentEntry, GameState, GridKernel, GridSheetCtx, Kernel, Presence } from '../../core'
-import { gridHere, gridPeople, isBlockMapHere, pickCell, standCells, segmentDayOf, segmentOf } from '../../core'
-import { hauntHere, npcOf, resolveHaunt, rosterIds, whereIs } from './model'
+import { gridHere, gridPeople, hash32, isBlockMapHere, pickCell, standCells, segmentDayOf, segmentOf } from '../../core'
+import { hauntHere, npcOf, resolveHaunt, rosterIds, whereIs, whereNow } from './model'
 import type { Npc } from './model'
 import { OWNER } from './model'
 
@@ -49,12 +49,34 @@ function streetPeople(ctx: GridSheetCtx): Presence[] {
   return out
 }
 
-/** 註冊：街上的人站在格子上（回答 k.grid.peopleOn）。 */
+/** 掛點 transit.passengers 問的事（transit 宣告；npcs 不 import 它，格式照 dev/work/M6-people.md 丑 4）。 */
+interface PassengerQuery { state: GameState; line: string; trip: string; stop: number; districts: string[]; count: number }
+
+/**
+ * 車上的乘客（P11；回答 transit.passengers）：名單上不在隊伍、沒有缺席、現在（whereNow）在 districts 這幾區的街上（沒寫設施）的人；
+ * 每一位算 hash32(種子, 'npcs/ride', id, 這一趟, 這一站)，取最小的前 count 位（同值取 id 小的）。同一站同一批，下一站換一批。
+ */
+export function ridersOf(k: Pick<Kernel, 'content' | 'timeRules'>, q: PassengerQuery): Array<{ id: string; name: string }> {
+  const { state } = q
+  const pool: Array<{ id: string; name: string; h: number }> = []
+  for (const id of rosterIds(state)) {
+    if (state.party.includes(id)) continue
+    const where = whereNow(k, state, id)
+    if (!where || where.facility !== undefined || !q.districts.includes(where.district)) continue
+    const n = npcOf(k, state, id)
+    if (n) pool.push({ id, name: n.name, h: hash32(state.rng.seed, 'npcs/ride', id, q.trip, q.stop) })
+  }
+  return pool.sort((a, b) => a.h - b.h || (a.id < b.id ? -1 : 1)).slice(0, Math.max(0, q.count)).map(({ id, name }) => ({ id, name }))
+}
+
+/** 註冊：街上的人站在格子上（回答 k.grid.peopleOn）、車上的乘客（回答 transit.passengers）。 */
 export function installCells(k: Kernel): void {
   k.grid.peopleOn(OWNER, (ctx) => {
     if (!isBlockMapHere(ctx.k, ctx.state, ctx.instance)) return []
     return streetPeople(ctx)
   })
+  // 掛點 transit.passengers 由 transit 宣告；兩個功能不互相 import，這裡不靠型別認它
+  ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: PassengerQuery) => unknown) => void)('transit.passengers', OWNER, (q) => ridersOf(k, q))
 }
 
 // ---- 同一處與相鄰（P7）----

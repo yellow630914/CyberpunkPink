@@ -28,6 +28,7 @@ import { answerCreation as answerLifepath } from './creation'
 import { NPC_BODY_FIELDS, NPC_BODY_GRADED, generateNpc, npcBodyIndex, planRoster, takenNames } from './generate'
 import { installInteract, registerInteractions } from './interact'
 import { installLife, lifeProblems } from './life'
+import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
 import { installDesc } from './desc'
 import { installRel } from './rel'
@@ -47,6 +48,8 @@ export type { Gate, GateView, Need, Template } from './templates'
 export { TOPIC_KIND, topicsOf } from './topics'
 export type { Topic } from './topics'
 export { nearBlock, npcNear, npcSame } from './cells'
+export { FACE_ONLY, MSG_CHAT, MSG_KINDS, MSG_MEET, MSG_NEWS, messageBlock, messageEffects, messageInput, messageOptions } from './msg'
+export type { MessageView, MsgActionInput, MsgKind } from './msg'
 export { NO_ACTION_WHY, nearbyPeople } from './nearby'
 export type { NearbyPerson } from './nearby'
 export { npcView } from './view'
@@ -447,6 +450,8 @@ export const npcsFeature: Feature = {
     installInteract(k)
     // M6-people：街上的人站在格子上（回答 k.grid.peopleOn；cells.ts）
     installCells(k)
+    // 遠端傳訊（msg.ts）：報告前的記錄（今天傳過了、約見面的狀況）
+    installMessages(k)
     // M6-npc-rel：固定 NPC 的描述、關係標籤、好感度的模板（desc.ts、rel.ts、templates.ts）；話題的掛點在 topics.ts
     installDesc(k)
     installRel(k)
@@ -590,5 +595,7 @@ export const npcsFeature: Feature = {
     if (problems.length > 0) throw new ContentError(problems)
     // 資料裡 owner 是 npcs 的互動（聊天、送禮、誘惑、交涉、威嚇、偷竊、讀橋）：沒有的那一種就不存在
     registerInteractions(k, { meetChanges })
+    // 遠端傳訊（傳訊聊天、問近況、約見面）：從 npc_chat 那一筆衍生；資料沒有就沒有
+    registerMessages(k)
   },
 }
