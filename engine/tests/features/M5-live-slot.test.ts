@@ -577,7 +577,7 @@ describe('時段直播接區域狀態（使用者 2026-12-04；DOWNTIME 6.2 節 
     const plain = slotNow(g.k, g.state)!.viewers
     const boosted = slotNow(h.k, h.state)!.viewers
     expect(boosted).toBe(Math.floor(plain * 1.5 + 1e-9))
-    h.state.districts = []
+    h.state.districts.added = []
     expect(slotNow(h.k, h.state)!.viewers).toBe(boosted)
     const [r] = end(h)
     expect(beat(r!, 'live.end')).toMatchObject({ viewers: boosted })
