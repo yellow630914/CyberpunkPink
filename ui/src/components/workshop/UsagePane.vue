@@ -25,6 +25,7 @@ const scope = computed({ get: () => ws.usageScope, set: (v: UsageScope) => ws.se
 <template>
   <div data-usage-pane>
     <h3>用量<Hint title="用量">每一次請求記一筆（自動重試與備用模型各一筆），統計存在這個瀏覽器、不送到任何地方，保留 {{ ws.USAGE_KEEP_DAYS }} 天，更早的自動修掉。「這一局」只看這一局的請求；試跑另外標、次數另計。</Hint></h3>
+    <p class="note" data-usage-keep>記在這個瀏覽器，和存檔分開；保留 {{ ws.USAGE_KEEP_DAYS }} 天。</p>
     <p v-if="ws.usageNote" class="note" data-usage-note>{{ ws.usageNote }}</p>
     <div class="usage-bar">
       <Tabs v-model="scope" :tabs="SCOPES" />

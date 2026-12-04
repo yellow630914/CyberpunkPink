@@ -63,7 +63,7 @@ export function loreRows(base: ReadonlyArray<Rec>, set: Pick<Promptset, 'lore'>)
   return entries.map((entry): LoreRow => {
     const world = baseIds.has(entry.id)
     const ov = parts.overrides.find((o) => o.uid === entry.uid || o.id === entry.id)
-    const fields = world && ov ? Object.keys(ov).filter((k) => k !== 'uid' && k !== 'id').flatMap((k) => (k === 'extensions' && isRec(ov.extensions) && isRec(ov.extensions.cpp) ? Object.keys(ov.extensions.cpp) : [k])) : []
+    const fields = world && ov ? Object.keys(ov).filter((k) => k !== 'uid' && k !== 'id').flatMap((k) => (k === 'extensions' && isRec(ov.extensions) && isRec(ov.extensions.cpp) ? Object.keys(ov.extensions.cpp) : k === 'disable' ? [] : [k])) : []
     return { id: entry.id, uid: entry.uid, entry, origin: world ? 'world' : 'added', changed: world && !!ov, fields }
   }).sort((a, b) => a.entry.order - b.entry.order || a.uid - b.uid)
 }

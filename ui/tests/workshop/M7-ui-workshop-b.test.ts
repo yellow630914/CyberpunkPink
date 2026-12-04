@@ -13,6 +13,7 @@ import { useEngine } from '../../src/stores/engine'
 import { useSettings } from '../../src/stores/settings'
 import { useWorkshop } from '../../src/stores/workshop'
 import { memoryPromptsets } from '../../src/lib/promptStore'
+import { aiSettingsFromUi, uiFromAiSettings } from '../../src/lib/engineView'
 import { memoryUsage } from '../../src/lib/usageStore'
 import { withPrePost } from '../../src/lib/promptEdit'
 import { ALL_TASKS, numberOf, paramCount, paramFields, routeRows, withParam } from '../../src/lib/routeView'
@@ -487,15 +488,14 @@ describe('5 世界書', () => {
 
 describe('6 紀錄與回報', () => {
   it('照現況保留；自動重試是設定裡的同一個值（交給引擎的 retry）；用量連到「用量」分頁', async () => {
-    const { pinia, fake } = await setup({ act: false })
+    const { pinia } = await setup({ act: false })
     const h = await render(pinia, LogPane)
     expect(h).toContain('data-log-pane')
     expect(h).toContain('自動重試')
     expect(h).toContain('data-to-usage')
     const st = useSettings()
     st.s.retries = 0
-    await nextTick()
-    fake.script?.('judge', { error: 'network' } as never)
-    expect(st.s.retries).toBe(0)
+    expect(aiSettingsFromUi({ retries: st.s.retries }).retry).toEqual({ '*': 0 })
+    expect(uiFromAiSettings({ retry: { '*': 2 } }).retries).toBe(2)
   })
 })
