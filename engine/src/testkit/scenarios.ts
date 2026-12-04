@@ -12,6 +12,7 @@ import { CORE_PACK } from '../../data'
 import type { ContentPack } from '../core/content/registry'
 import type { Feature } from '../core/kernel'
 import { createKernel } from '../core/kernel'
+import { DISTRICT_STATE_KIND } from '../core/rules/district'
 import type { GameState, Report, ReportDraft } from '../core/types'
 import { allFeatures } from '../features'
 import { accept, board } from '../features/fixer'
@@ -44,6 +45,11 @@ export interface WorldGameSetup extends GameSetup {
   base?: ContentPack[]
   /** 用這一包當假世界（預設 TEST_WORLD；M4 的是 worldBody.ts 的 bodyWorld()）。每次要給新的複本 */
   world?: ContentPack
+  /**
+   * 載入資料的區域狀態（engine/data 的 district_state，每週隨機；dev/adr/0025）。預設不載：每週隨機的狀態會改物價、店開不開、檢定，
+   * 不是在測區域狀態的測試不要被它影響。要測的給 true（或自己 content 帶幾種）。
+   */
+  districtStates?: boolean
 }
 
 export interface WorldGame extends TestGame {
@@ -63,10 +69,14 @@ export function worldFeatures(without: string[] = [], gear = true): Feature[] {
  * 資料的規則表加技能表（engine/data 的 CORE_PACK 裡可被取代的種類，加 skill：規則表引用它）：假世界載在它後面，同 id 的規則（例：事件範圍 street）由假世界蓋掉。
  * 沒有人定義的種類（拿掉功能之後）與引用跟著斷掉的筆濾掉。
  */
-export function dataRules(features: Feature[]): ContentPack {
+export function dataRules(features: Feature[], opts: { districtStates?: boolean } = {}): ContentPack {
   const kernel = createKernel(features)
   const content: ContentPack['content'] = {}
-  for (const [kind, entries] of Object.entries(CORE_PACK.content)) if (kind === 'skill' || kernel.content.isOverridable(kind)) content[kind] = entries
+  for (const [kind, entries] of Object.entries(CORE_PACK.content)) {
+    // 區域狀態預設不載（見 WorldGameSetup.districtStates）
+    if (kind === DISTRICT_STATE_KIND && !opts.districtStates) continue
+    if (kind === 'skill' || kernel.content.isOverridable(kind)) content[kind] = entries
+  }
   return worldFor(features, { id: 'data_rules', content }).pack
 }
 
@@ -94,13 +104,13 @@ export function pruneUnknownFactions(pack: ContentPack, known: ReadonlySet<strin
 export function makeWorldGame(o: WorldGameSetup = {}): WorldGame {
   const features = worldFeatures(o.without, o.noGear !== true)
   const { pack, dropped, droppedEntries } = worldFor(features, o.world ?? testWorld())
-  const base = [...(o.noRules ? [] : [dataRules(features)]), ...(o.base ?? [])]
+  const base = [...(o.noRules ? [] : [dataRules(features, { districtStates: o.districtStates === true })]), ...(o.base ?? [])]
   if (base.length > 0) {
     const kernel = createKernel(features)
     const have = new Set(base.flatMap((p) => Object.entries(p.content).flatMap(([kind, es]) => (kernel.content.isOverridable(kind) ? [] : es.map((e) => `${kind}/${e.id}`)))))
     for (const [kind, es] of Object.entries(pack.content)) pack.content[kind] = es.filter((e) => !have.has(`${kind}/${e.id}`))
   }
-  const { without: _without, noGear: _noGear, noRules: _noRules, base: _base, world: _world, ...rest } = o
+  const { without: _without, noGear: _noGear, noRules: _noRules, base: _base, world: _world, districtStates: _districtStates, ...rest } = o
   // 資料的規則表引用的勢力（好感門檻、訂做桌）在假世界裡不一定有：引用不到的欄位拿掉
   const factions = new Set([pack, ...base, ...(o.content ?? [])].flatMap((p) => (p.content.faction ?? []).map((f) => f.id)))
   const t = makeGame({ ...rest, features: [...features, ...(o.features ?? [])], content: [...base.map((p) => pruneUnknownFactions(p, factions)), pack, ...(o.content ?? [])] })

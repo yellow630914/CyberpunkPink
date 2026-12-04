@@ -6,3 +6,5 @@
 4. 擂台的內容篩選：擂台屬哪個題材標籤，`arenaOptions`／`arenaBlock` 在 `contentOff` 含它時擋下（照 LEWD_SYSTEM 第 6 節與內容篩選的慣例）。
 5. 任務鏈的名字：`ChainTemplate` 加 `name`（照 TaskDef 的做法），介面 `ui/src/lib/chainView.ts` 的 `CHAIN_NAMES` 改讀引擎。
 - 不改既有規則；不變式接在區域狀態那張之後（等它回報再分配）。
+6. **M7-data-params 的驗收測試**（`engine/tests/pending/M7-data-params.test.ts`）：「例子過得了 kernel 的檢查」那條，19 張效果表的例子要查內容（藥、拍賣行、店、設計圖、街區、機甲骨架……），測試只用 `[CORE_PACK]` 而且 EffectCtx 沒帶 `content`，部分檢查函式直接丟例外。改測試：用有內容的世界（CORE_PACK 加測試自己的最小內容，或示意包等價的固定內容）並在 ctx 加 `content: g.k.content`；過了就把測試搬到 `engine/tests/data/`。
+7. **參數表表達不出的規則**（data-params 回報第 3、4 節）：「至少寫一個」「只能寫一個」「嚴格大於」、聯合型別、自由物件、`pick:<鍵>`。評估要不要在參數表格式加 `x-cpp.oneOf`／`anyRequired`／`exclusiveMinimum` 這類，或保持只在檢查函式擋、表單落成文字框加說明；決定寫進 engine/schemas/README.md「參數表」。

@@ -168,16 +168,6 @@
         "order": 20
       }
     },
-    "search_mult": {
-      "type": "number",
-      "minimum": 0.01,
-      "maximum": 10,
-      "x-cpp": {
-        "label": "搜身倍率",
-        "help": "搜身的機率與強度 ×（保安）。",
-        "order": 21
-      }
-    },
     "work_mult": {
       "type": "number",
       "minimum": 0.01,
@@ -741,7 +731,6 @@
         "gang_war": 2
       },
       "hostility_mult": 1.5,
-      "search_mult": 1.5,
       "work_mult": 0.8,
       "travel_mult": 2,
       "malware_mult": 2,

@@ -46,8 +46,6 @@ export const DISTRICT_TEXT_MAX = 80
 export const DISTRICT_MULT_FIELDS = [
   /** 保安：被看到之後敵對值的增量（security 的 hostility 量表 adjust） */
   'hostility_mult',
-  /** 保安：搜身的機率或強度（security） */
-  'search_mult',
   /** 打工：時薪（work） */
   'work_mult',
   /** 交通：移動時間（步行、交通、開車、計程車） */
@@ -152,7 +150,6 @@ export interface DistrictStateDef extends ContentEntry {
   /** 這個狀態進行中時，每週隨機抽其他狀態的權重倍率（城市的大事用：{ martial_law: 3 }） */
   weights?: Record<string, number>
   hostility_mult?: number
-  search_mult?: number
   work_mult?: number
   travel_mult?: number
   malware_mult?: number
@@ -325,15 +322,17 @@ export function districtStateRule(content: Pick<ContentRegistry, 'get'>): Distri
   return { counts: e?.counts ?? DEFAULT_DISTRICT_STATE_RULE.counts, ai_max_hours: e?.ai_max_hours ?? DEFAULT_DISTRICT_STATE_RULE.ai_max_hours }
 }
 
-/** 定義兩個內容種類（createRulesKernel 呼叫）。區、勢力、街區的引用在那個種類有人定義時才查。 */
+/**
+ * 定義兩個內容種類（createRulesKernel 呼叫）。引用只查狀態之間（weights）與勢力（shops.faction）：
+ * districts 與 bridges.open 寫的區、街區**不當成引用**——核心包（CORE_PACK）沒有街區，區在世界包裡；查不到的區只是不會出現（randomDistrictStates），
+ * 世界編輯器照欄位表的 x-cpp.ref 提醒（dev/adr/0025）。
+ */
 export function registerDistrictKinds(content: ContentRegistry): void {
   content.defineKind<DistrictStateDef>({
     kind: DISTRICT_STATE_KIND, owner: 'core', overridable: true, validate: districtStateProblems,
     refs: (e) => [
-      ...(content.hasKind('district') ? (e.districts ?? []).map((d) => ['district', d] as [string, string]) : []),
       ...Object.keys(e.weights ?? {}).map((s) => [DISTRICT_STATE_KIND, s] as [string, string]),
       ...(content.hasKind('faction') ? (e.shops ?? []).flatMap((s) => (s.faction && !s.faction.startsWith('$') ? [['faction', s.faction] as [string, string]] : [])) : []),
-      ...(content.hasKind('block') ? (e.bridges?.open ?? []).map((b) => ['block', b] as [string, string]) : []),
     ],
   })
   content.defineKind({ kind: DISTRICT_STATE_RULE_KIND, owner: 'core', overridable: true, validate: districtStateRuleProblems })

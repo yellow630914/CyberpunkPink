@@ -76,7 +76,7 @@ describe('M7-district-state 核心：每週隨機（1491）', () => {
         expect((d.until - d.from) / DAY).toBeGreaterThanOrEqual(def.days[0]!)
         expect((d.until - d.from) / DAY).toBeLessThanOrEqual(def.days[1]!)
         expect(d.key).toMatch(new RegExp(`^r${w}:test:\\d$`))
-        if (def.vars) expect(def.vars.category.map((c) => c.id)).toContain(d.vars!.category)
+        if (def.vars?.category) expect(def.vars.category.map((c) => c.id)).toContain(d.vars!.category)
       }
     }
     // 預設 counts [2, 5, 3]：0、1、2 個都會出現，1 個最多
