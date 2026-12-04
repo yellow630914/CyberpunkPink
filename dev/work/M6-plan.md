@@ -173,6 +173,27 @@ dev/work/M5-closeout-notes.md 標 M6 的待辦各落在哪一張：`npc_desc`（
 | 戊 | cpp-architect 開修正的工單，sonnet 實作（核心派 cpp-architect 角色，其餘 cpp-feature／cpp-ui） | 三批：`M6-fix-review`（引擎審查的必修與應修）、`M6-fix-bugs`（白箱與邊界的 bug）、`M6-fix-ui`（介面審查與引擎改動帶來的跟改） | 修正、回歸測試、0021 的實作補記、不變式（從 1246 起：M6-smoke 重編之後 M6 是 814～1231、M6-smoke 自己的 1232～1245，見 dev/adr/0021 第十五節「M6-smoke 重編之後的號碼」；原本寫的 1250 是重編前的佔位） |
 | 己 | 總指揮 | 介面重建：重新建置並發布介面成品（下一版）；設計書跟著這一批的裁決改完之後跑 `python3 tools/docs/check.py`、重建並發布設計書成品（dev/project.md「設計書成品同步」），回報新的版本號；dev/status.md 記收尾、commit 與 push | 介面成品、設計書的新版 |
 
+### 修正的排程（戊的產出；cpp-architect 2026-12-04）
+
+工單：`dev/work/M6-fix-core.md`（甲一 13 項、甲二 5 項，cpp-architect 角色）、`M6-fix-review.md`（乙 14、丙 10、丁 21、庚 7 項，cpp-feature）、`M6-fix-bugs.md`（22 條 bug 的歸屬；細節 9 條：乙 B078、B079，丙 B072、B075、B076、B077、B080、B093、B115）、`M6-fix-ui.md`（【先】12、【後】12，cpp-ui）、`M6-fix-data.md`（10 條，cpp-data）。設計：`dev/adr/0022`（F1～F14）。不變式從 **1247** 起（1246 已被「收尾提前修」的 npc_life 用掉）：甲 1247～1259、乙 1260～1274、丙 1275～1289、丁 1290～1304、庚 1305～1309、戊 1310～1312、己 1313～1315；甲二最後重編成連續。
+
+同時最多兩張實作。兩條線：
+
+| 步 | 線 A | 線 B | 為什麼可以並行 |
+|---|---|---|---|
+| 1 | **甲一**（核心介面） | **戊**（資料）→ 回來接 **庚**（畫面欄位）→ 回來接 **己【先】**（只動 ui/） | 甲一只動 `core`／`shell`／`testkit`／設定；戊只動 `engine/data`（不碰乙、庚的兩個規則檔與丙的 `nl_poached`）；庚只動 opinion、channel、security、sites；己【先】只動 `ui/` |
+| 2 | **乙**（mech、gear、work、contract、trade、craft） | **丁**（netrun、wreck、deep、colony、evergleam、`director/run.ts`；太大可拆丁一→丁二） | 兩組的功能資料夾不重疊；都要甲一的介面 |
+| 3 | **丙**（quest、director 除 `run.ts`、npcs、creation、roster） | 丁（續） | director 拆檔：丙不碰 `run.ts`、丁只碰 `run.ts`；丙要等戊（`npc_life.json`） |
+| 4 | **己【後】**（介面跟改、B043） | — | 要乙、丙、丁、庚、戊、甲一都回來 |
+| 5 | **甲二**（分層檢查加 `actor.ext`、牆外長冒煙拆段、冒煙的 `it.fails` 轉正、不變式重編、全套清零） | — | 要所有組回來（B043 的檢查掃 ui/） |
+| 6 | 總指揮的「己」（發布介面與設計書） | — | |
+
+- 硬前置：乙、丙、丁 ← 甲一；丙 ← 戊；己【先】← 戊（介面的兩條紅燈可能因戊的 `where` 消失）；己【後】← 乙、丙、丁、庚（每一條寫了等誰）；甲二 ← 全部。
+- 共用的檔：`dev/invariants.md`、`dev/adr/0022` 各組都追加（先讀檔尾、撞到重讀）；`tests/smoke/**` 只有甲二改；`tests/repro` 的固定檔不重錄，要重錄的列給甲二。
+- 全套逾時（21 條負載逾時、m6-outside 187 秒）：甲一第 13 項把主套件時限改 30 秒、加 `tests/long/` 與 `vitest.long.config.ts`、`test:smoke` 一起跑長冒煙；甲二第 2 項把 m6-outside 拆三段留在主套件、從頭到尾那一趟搬進 `tests/long/`。每組只跑自己的測試；全套只在甲二跑。
+- 要使用者定、本批照現狀或暫定做的 15 項，列在 `M6-fix-review.md` 附錄二（總指揮成批問）；M6-plan 末尾「留」逐條的去向在同檔附錄一。
+- 線 B 的步 1 是三張接著做；甲一回來時線 B 還沒輪完，丁就排在線 B 正在做的那一張後面（線 A 先開乙），不要同時開第三張。
+
 審查與測試的重點（寫給乙、丙）：
 
 - **機體的生命週期**：`dropHull` 的六種原因（`time`、`break`、`manual`、`eject`、`out`、`battle_end`）每一種都發一次 `hull.end`、武器換回原本的、剩的耐久記對；溢出不打機師（W1）；停機的那一輪不倒數、恢復時還有原本的回合；開艙只在停機中；電磁只對機體加倍、神經與快感不打機體；回灌的 % 在 10～75 之間（W5）；護甲合計不超過 8；機甲的行動點加值不算進全身 +1 的上限，但仍受 `ap.max` 管。
