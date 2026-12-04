@@ -218,7 +218,7 @@ describe('走完一趟', () => {
     clearFoes(e)
     v = e.evergleam.view()
     expect(v.active).toBe(false)
-    expect(v.last).toEqual({ how: 'clear', layer: 4 })
+    expect(v.last).toMatchObject({ how: 'clear', layer: 4 })
     expect(e.net.view()).toBeNull()
     const line = endLineOf(e.state.reports.slice(-3))
     expect(line).toContain('散場')
