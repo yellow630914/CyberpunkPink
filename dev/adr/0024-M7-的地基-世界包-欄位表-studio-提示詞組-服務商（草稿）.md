@@ -594,7 +594,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 
 ## 實作補記：M7-ai-core
 
-不變式 1360～1367。驗收測試是 `engine/tests/shell/M7-ai-core.test.ts`（35 條）。另外寫了一個 pending 檔給 M7-ai-providers：`ui/tests/pending/M7-ai-providers.test.ts`。
+不變式 1355～1362。驗收測試是 `engine/tests/shell/M7-ai-core.test.ts`（35 條）。另外寫了一個 pending 檔給 M7-ai-providers：`ui/tests/pending/M7-ai-providers.test.ts`。
 
 **錯誤的分類。**
 - `auth` 給玩家看的是固定的 `AUTH_ERROR_MESSAGE`（**暫定**），服務商的原話放在 `details` 最前面。

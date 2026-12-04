@@ -642,8 +642,11 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 ## 7. 開工紀錄
 - 2026-12-04：M6 結束（dev/status.md）。使用者第三批裁決（DECISIONS「M7 第三批裁決」）：Q29 照暫定、硬規則除 H5 皆可關、暫定數字照建議、沒有編隊的人車不進戰鬥、浮空車限室外照做。
-- 不變式號段（甲二重編後從 1350 起，每張派工時分配 10 號）：3 M7-gaps-core 1350～1359、1 M7-ai-core 1360～1369；之後的照派工順序往下排。
+- 不變式號段（甲二重編後從 1350 起，派工時給 10 號，交回後照實際用量往前收成連續）：3 M7-gaps-core 1350～1354、1 M7-ai-core 1355～1362（原給 1360～1369，收成連續）；之後的照派工順序往下排。
 - 第 1 步派出：A 線 2 的 A 類（M7-docs A 段，general-purpose sonnet）；B 線 3 → 1（cpp-architect 同一次）。
 - 2026-12-04：2 的 A 段（M7-docs A）完成：DATA 開頭聲明與 1.2 內容種類總表（實際 147 種：內容 59、可蓋 88）、1.3 欄位表格式；UI 15.2.2 計數器；PROMPTS 2.3／2.6／2.8／2.11／2.13；CYBERSPACE 8.9 結算欄位；CRAFTING 15.3／15.5／15.7 逐件價；BALANCE 7.3、UI 15.1 prOffset（−1、−1、0、+1、+2）。第 6 節標 A 的列都已補（「在編輯器的哪一類」那欄等 B 段）。留意：可蓋 ≠ 規則表（quest、npc 等也可蓋）；DATA 第 1 節 id 前綴表與實際資料有出入。
 - 2026-12-04：使用者第四批裁決（Q30～Q43，DECISIONS「M7 第四批裁決」）：不退錢、一次付清、療程每日事件、性別照胸×性器官、聲音槽固定清單、不做拍子 cue、音樂先不放。已補進 M7-ts-core、M7-audio-core 草稿末段；其餘 ts／audio 工單派工前照這批改。
 - 2026-12-04：性別查表裁決（DECISIONS「性別照身體查表」）：胸×性器官×臉，影響建角與 NPC 生成；已補進 M7-ts-core 草稿。設計書（CHARACTER、NPC_SYSTEM、DATA、UI 建角）交文件代理改，標 M7 預定。
+- 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
+- 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
+- 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
