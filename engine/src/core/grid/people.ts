@@ -8,7 +8,7 @@
 // 全部是純函式：讀狀態，不改狀態。
 
 import type { GameState, MapInstance } from '../types'
-import { clone, deepEqual, diffPaths } from '../util/clone'
+import { clone, readGuard } from '../util/clone'
 import { hash32 } from '../util/rng'
 import { isRecord } from '../util/sanitize'
 import type { Sheet } from './model'
@@ -121,12 +121,13 @@ function culprit(k: GridKernel, before: GameState, providers: Array<{ owner: str
     const probe = clone(before)
     const ctx = sheetCtx(k, probe)
     if (!ctx) continue
+    const changed = readGuard(probe)
     try {
       fn(ctx)
     } catch {
       // 重問時丟錯不算數，只看有沒有改狀態
     }
-    if (!deepEqual(before, probe)) return owner
+    if (changed().length) return owner
   }
   return providers.map((p) => p.owner).join('、')
 }
@@ -146,8 +147,10 @@ export function gridPeople(k: GridKernel, state: GameState): PersonHere[] {
   const ctx = sheetCtx(k, state)
   if (!ctx) return []
   const guard = k.strict ? clone(state) : null
+  const changed = k.strict ? readGuard(state) : null
   const answers = providers.map(({ owner, fn }) => ({ owner, got: readAnswer(fn(ctx)) }))
-  if (guard && !deepEqual(guard, state)) throw new Error(`k.grid.peopleOn 的回答者 ${culprit(k, guard, providers)} 直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  const paths = changed?.() ?? []
+  if (guard && paths.length) throw new Error(`k.grid.peopleOn 的回答者 ${culprit(k, guard, providers)} 直接改了狀態：${paths.join('、')}`)
   const { sheet } = ctx
   const me: [number, number] = [ctx.at.x, ctx.at.y]
   const visible = sheet.visibleFrom({ x: me[0], y: me[1] }, sightHere(k, ctx))

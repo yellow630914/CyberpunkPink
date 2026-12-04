@@ -25,7 +25,7 @@ import { blankState } from '../core/state/blank'
 import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
 import { sanitizeRules } from '../core/state/saveRules'
-import { clone, deepEqual, diffPaths, replaceInPlace } from '../core/util/clone'
+import { clone, readGuard, replaceInPlace } from '../core/util/clone'
 import { isRecord } from '../core/util/sanitize'
 import { daysUntilWeekday, segmentOf, segmentWeekdayOf, weekdayOf } from '../core/util/time'
 import type { ChainEnv, ChainStatus, StepRequest } from './ai/chain'
@@ -680,11 +680,12 @@ export class Game {
     if (!def) throw new Error(`沒有 ${id} 這個判讀`)
     const state = this.state
     // 判讀是唯讀的：fields、fallback、adult 都是純函式；嚴格模式替它們把關
-    const guard = this.k.strict ? clone(state) : null
+    const changed = this.k.strict ? readGuard(state) : null
     const fields = def.fields(state, ctx)
     const fallback = def.fallback(state, ctx)
     const adult = def.adult?.(state, ctx) === true
-    if (guard && !deepEqual(guard, state)) throw new Error(`判讀 ${id} 的 fields／fallback／adult 直接改了狀態：${diffPaths(guard, state).join('、')}`)
+    const paths = changed?.() ?? []
+    if (paths.length) throw new Error(`判讀 ${id} 的 fields／fallback／adult 直接改了狀態：${paths.join('、')}`)
     if (this.k.strict) {
       const bad = this.k.intents.check(def, state, ctx, fallback).problems
       if (bad.length > 0) throw new Error(`判讀 ${id} 的 fallback 自己就過不了清單：${bad.join('；')}`)
