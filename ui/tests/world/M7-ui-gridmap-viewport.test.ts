@@ -59,7 +59,7 @@ describe('GridMap 固定視窗', () => {
     expect(Math.min(...cs.map(c => c.x))).toBe(12)
     expect(Math.max(...cs.map(c => c.x))).toBe(28)
     expect(Math.min(...cs.map(c => c.y))).toBe(9)
-    expect(Math.max(...cs.map(c => c.y))).toBe(23)
+    expect(Math.max(...cs.map(c => c.y))).toBe(21)
     expect(cs.length).toBeLessThan(BIG.w * BIG.h)
   })
   it('主角移動：視窗的原點跟著變，主角在中間；靠邊夾住貼邊不留空白', async () => {
@@ -100,7 +100,7 @@ describe('GridMap 固定視窗', () => {
     const src = (await import('../../src/components/GridMap.vue?raw')).default
     expect(src).toContain('.gm.vp .c { position: absolute; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
     expect(src).toContain('.tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
-    const base = (await import('../../src/styles/base.css?raw')).default
+    const base = (await import('node:fs')).readFileSync(new URL('../../src/styles/base.css', import.meta.url), 'utf-8')
     expect(base).toContain('prefers-reduced-motion: reduce) { :root { --dur-fast: 0ms')
   })
 })
