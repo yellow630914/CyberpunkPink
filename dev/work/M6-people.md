@@ -6,7 +6,7 @@
 - **前置**：三組都要等格甲一（`M6-people-core.md`）回來（要用 `k.grid.peopleOn`、`gridPeople`、`pickCell`、`standCells`、`approachOf`、`isBlockMapHere`、`isRideMapKind`、`action.target`、testkit 的 `meet`）。另外：**子組等丙組**（`M6-fix-review.md` 丙：同樣改 npcs、quest）**與丑組**（子組第 8 項回答丑組宣告的掛點 `transit.passengers`）；**寅組等丁組**（丁：同樣改 netrun、colony）。丑組沒有別的前置。
 - 不可以做的事：不改 `docs/`、`ui/`、`engine/src/core/**`、`shell/**`、`testkit/**`（要核心改的停下來回報，格甲做）；不 commit、不 push；不 import 別的功能（只走登錄表、條件、掛點、核心的函式）；不讀別的功能的 `state.ext`（地圖實例的 `ext` 只讀自己開的）；冒煙檔 `tests/smoke/**` 不改（列給格甲二）；重播固定檔不重錄（列給格甲二）。設計書與程式相反或設計書沒寫的，停下來列在回報。
 - **舊測試**：「要相鄰」會讓一些舊測試的互動被擋。改法只有一種：在互動之前加 `meet(game, id)`（testkit），**不改原本的預期**。真的要改預期的（例：「還沒有畫好版面，進不去」那幾條），在回報逐條寫理由。
-- ADR：設計取捨寫進 `dev/adr/0023` 文末「實作補記：M6-people・<組>」。不變式（先讀檔尾再追加；撞到就重讀）：**子 1330～1339、丑 1340～1349、寅 1350～1354**。
+- ADR：設計取捨寫進 `dev/adr/0023` 文末「實作補記：M6-people・<組>」。不變式（先讀檔尾再追加；撞到就重讀）：**子 1327～1336、丑 1337～1341、寅 1342～1346**。
 - 一覽：子 11 項、丑 9 項、寅 5 項。
 
 ## 施工分組（檔案範圍；組與組之間不碰對方的檔）
@@ -78,11 +78,11 @@
 
 **子組的測試**：`npx tsc --noEmit`；`npx vitest run tests/features/M6-people-npcs.test.ts tests/features/M2-npc* tests/features/M2-roster* tests/features/M4-training* tests/features/M6-npc* tests/features/M6-quest* tests/features/M6-legend* tests/features/M6-partner-work* tests/core/layers.test.ts tests/smoke/m6-layers.test.ts`，再跑一次主套件看有沒有別的檔因為要相鄰而紅（只記不修，列回報）。
 
-**不變式（子 1330～1339）**：
-- 1330 **只寫區的出沒同一時刻只在一塊街區**；同一時段同一個人的格子不變。
-- 1331 **`npc_near` 成立時 `npc_here` 一定成立**；隊友兩個都成立；不在格子圖上時兩個都照出沒表。
-- 1332 **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**（事件、場景裡與 `far_kinds` 除外），擋住時的原因句說出距離或「不在這裡」。
-- 1333 **「附近的人」的 `near` 每一位都相鄰而且至少有一件做得到的事**；其餘看得到的人在 `folded` 並有原因；看不到的人不列。
+**不變式（子 1327～1336）**：
+- 1327 **只寫區的出沒同一時刻只在一塊街區**；同一時段同一個人的格子不變。
+- 1328 **`npc_near` 成立時 `npc_here` 一定成立**；隊友兩個都成立；不在格子圖上時兩個都照出沒表。
+- 1329 **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**（事件、場景裡與 `far_kinds` 除外），擋住時的原因句說出距離或「不在這裡」。
+- 1330 **「附近的人」的 `near` 每一位都相鄰而且至少有一件做得到的事**；其餘看得到的人在 `folded` 並有原因；看不到的人不列。
 
 ## 丑組：車廂、家（cpp-feature）
 
@@ -123,11 +123,11 @@
 
 **丑組的測試**：`npx tsc --noEmit`；`npx vitest run tests/features/M6-people-ride-home.test.ts tests/features/M2-transit* tests/features/M5-home* tests/features/*explore* tests/data tests/core/layers.test.ts tests/smoke/m6-layers.test.ts`，再跑一次主套件看別的檔（例：冒煙的搭車與家園）有沒有紅（只記不修，列回報）。
 
-**不變式（丑 1340～1349）**：
-- 1340 **搭車時主角站在這一趟的 `ride` 實例上**（月台或車廂）；下車、中斷、被事件帶走之後沒有殘留的 `ride` 實例。
-- 1341 **乘客同一站同一批**，人數不超過那個時段的上限；沒有回答者時沒有乘客。
-- 1342 **每個住處每一級都有版面**（住處自己的或內建的），「進不去」只剩鎖門、沒住、沒付這類原因。
-- 1343 **家裡的人的格子在他那一間**（晚上睡覺的在床那一格）；擺家具只讓站在那一格的人換位。
+**不變式（丑 1337～1341）**：
+- 1337 **搭車時主角站在這一趟的 `ride` 實例上**（月台或車廂）；下車、中斷、被事件帶走之後沒有殘留的 `ride` 實例。
+- 1338 **乘客同一站同一批**，人數不超過那個時段的上限；沒有回答者時沒有乘客。
+- 1339 **每個住處每一級都有版面**（住處自己的或內建的），「進不去」只剩鎖門、沒住、沒付這類原因。
+- 1340 **家裡的人的格子在他那一間**（晚上睡覺的在床那一格）；擺家具只讓站在那一格的人換位。
 
 ## 寅組：網內的人（cpp-feature）
 
@@ -139,8 +139,8 @@
 
 **寅組的測試**：`npx tsc --noEmit`；`npx vitest run tests/features/M6-people-net.test.ts tests/features/M3-netrun* tests/features/M6-colony* tests/features/M6-wall-colony* tests/features/M6-net-maps* tests/core/layers.test.ts tests/smoke/m6-layers.test.ts`。
 
-**不變式（寅 1350～1354）**：
-- 1350 **網內的人節點與渡口的流竄 AI 都是 presence**：相鄰才能做、站在標記上不再從格子動作列；匿名的人與流竄 AI 不在 `npcsHere` 裡。
+**不變式（寅 1342～1346）**：
+- 1342 **網內的人節點與渡口的流竄 AI 都是 presence**：相鄰才能做、站在標記上不再從格子動作列；匿名的人與流竄 AI 不在 `npcsHere` 裡。
 
 ## 驗收（三組共同）
 

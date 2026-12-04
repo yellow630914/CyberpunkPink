@@ -6,6 +6,7 @@
 //   quest_demo      示意線「何伯的鑰匙」：站在四號塔巷子的樓長室（何伯在），還沒開頭
 //   dress_shift     咖啡店（issue 制服）：主角穿白襯衫與百褶裙、喬穿 T 恤；喬在名冊與隊上、親密度 50；站在咖啡店
 //   reef_wall       兩人（主角與跑者，各一副甲板）在潛入裡、站在暗礁的水道口、買好水道圖；全隊沉溺 50、現金 3,000
+//   ferry           同上的一隊、沉溺 50，剛過了牆、站在渡口（colony.wall，origin wreck／wall）的入口；潛入還開著（冒煙 m6-outside-deep 從這裡開始）
 //   deep_two        同上的一隊、沉溺 55，從牆開進深海（第一個海域的入口）；內容裡有兩個四軸群落（門町、湯屋街）與渡口
 //   evergleam_door  同上的一隊、沉溺 65，在門町（從深海來）的園門前
 //   site_floors     站在後巷（灰塔的入口在 F1：正門與通風口；任務點在第 2 層；早上 08:00 自動開頭）、主角帶一副甲板（事件的 move { net } 用）
@@ -170,6 +171,13 @@ export const M6_SETUPS = {
     const g = t.game
     g.commit(diveGo(g.k, g.state, M6_REEF_SITE))
     g.commit(buyDraft(g.k, g.state))
+    return t
+  },
+
+  ferry(o: M6SetupOptions = {}): WorldGame {
+    // 過了牆的那一刻（wreck 的 crossDraft 接著 launch 的就是這個）：渡口的入口，潛入還開著
+    const t = diveParty(o, 50)
+    t.game.launch('colony', { from: 'wall' }, { by: 'wreck', ref: 'wall' })
     return t
   },
 

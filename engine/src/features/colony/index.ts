@@ -175,7 +175,7 @@ export const colonyFeature: Feature & { useHere(k: Kernel, state: GameState, id:
 
     k.grid.usesOf(OWNER, (ctx, marker) => (!isNetMapKind(ctx.map.kind) ? [] : [...entranceUses(k, ctx, marker), ...(readVisit(ctx.state)?.map === ctx.at.map ? doorUses(k, ctx.state, marker) : [])]))
 
-    // 渡口的流竄 AI 是站在格子上的人（dev/adr/0023 P13、不變式 1350）：相鄰就能搭話；站在 rogue_spot 上不再從格子動作列。
+    // 渡口的流竄 AI 是站在格子上的人（dev/adr/0023 P13、不變式 1342）：相鄰就能搭話；站在 rogue_spot 上不再從格子動作列。
     // 深海、永晝園、沉船帶現在沒有具名的人：之後網內有具名的人，回答 k.grid.peopleOn（dev/adr/0023 P13）。
     k.grid.peopleOn(OWNER, (ctx) => (!isNetMapKind(ctx.map.kind) ? [] : ferryPeople(k, ctx)))
 

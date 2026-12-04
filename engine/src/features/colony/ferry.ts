@@ -118,7 +118,7 @@ function ferryStanding(k: Kernel, state: GameState): Standing {
 
 /**
  * 搭話（報告 colony.talk）：發觸發點 colony_ai { site, rogue }，由那位的任務線與事件回答；渡口自己不寫對話。
- * 流竄 AI 是站在格子上的人（k.grid.peopleOn；dev/adr/0023 P13、不變式 1350）：at 是 rogue_spot 的標記 id，相鄰（切比雪夫 ≤ NEAR_RANGE，含斜角與同一格）就能搭話，
+ * 流竄 AI 是站在格子上的人（k.grid.peopleOn；dev/adr/0023 P13、不變式 1342）：at 是 rogue_spot 的標記 id，相鄰（切比雪夫 ≤ NEAR_RANGE，含斜角與同一格）就能搭話，
  * 兩格外丟核心給不在旁邊的人的那句原因；沒寫 at 是現在站的這一格。rogue 有寫（舊的 `colony.talk:<id>` 寫法）時要和那一格的人對得上。
  */
 export function talkDraft(k: Kernel, state: GameState, rogue?: string, at?: string): ReportDraft {
@@ -312,7 +312,7 @@ export function ferryUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): GridUse[]
 }
 
 /**
- * 渡口這一張圖上站著的流竄 AI（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1350）：第 i 位站第 i 個 rogue_spot，
+ * 渡口這一張圖上站著的流竄 AI（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1342）：第 i 位站第 i 個 rogue_spot，
  * 回 { id 流竄 AI 的 id、name、at 那個標記的格子、role rogue、ref 標記 id、uses 搭話 }。名單比格子少時多的格子沒有人。
  * 居民的門（rogue_door）不動（敲門由 quest 回答）；渡口以外的群落沒有站在格子上的流竄 AI。
  */

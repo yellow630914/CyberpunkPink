@@ -28,7 +28,7 @@ export function chebyshev(a: readonly [number, number], b: readonly [number, num
 /**
  * 從候選格裡挑一格（dev/adr/0023 P1）：每一格算 hash32(seed, ...key, x, y)，取值最小的一格（同值取 y 小、再 x 小）；沒有候選回 null。
  * 不用「把候選排好、取第 hash % n 個」：那種做法加減一格（擺了一件家具、一格被佔掉）會讓每個人的 n 都變、整張圖的人全部換位。
- * 取最小的做法每一格的雜湊和別的格子無關，所以**加減一格只影響原本選在那一格的人（他換到次小的那一格）與新選上那一格的人**（不變式 1321）。
+ * 取最小的做法每一格的雜湊和別的格子無關，所以**加減一格只影響原本選在那一格的人（他換到次小的那一格）與新選上那一格的人**（不變式 1318）。
  * key 是呼叫的人自己的鍵（例 ['npcs/cell', id, day, segment]）：同一組 seed、key、候選，一定挑到同一格。
  */
 export function pickCell(seed: number, key: ReadonlyArray<string | number>, cells: ReadonlyArray<readonly [number, number]>): [number, number] | null {
@@ -139,7 +139,7 @@ function culprit(k: GridKernel, before: GameState, providers: Array<{ owner: str
  * - dist ＝ chebyshev(at, 主角)；near ＝ dist ≤ NEAR_RANGE；seen ＝ 那一格在 sheet.visibleFrom(主角, sightHere) 裡。
  * - 不在旁邊的人：每一件 uses 的 block 是 null 的換成「要站到<name>旁邊才行。」（原本就有原因的保留）。
  * - 順序：回答者的註冊順序、回答者給的順序；不再排序。
- * 純函式（不變式 1320）：嚴格模式下呼叫前後比對狀態，回答者改了狀態就丟錯（訊息帶 owner）。
+ * 純函式（不變式 1317）：嚴格模式下呼叫前後比對狀態，回答者改了狀態就丟錯（訊息帶 owner）。
  */
 export function gridPeople(k: GridKernel, state: GameState): PersonHere[] {
   const providers = k.grid.peopleProviders()

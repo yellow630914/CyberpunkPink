@@ -2,8 +2,11 @@
 //   reef_wall：過礁三段 → 沉船帶（四層，有追蹤度）→ 船心的接縫過牆 → 渡口（colony.wall）→ 長休格睡一覺 → 從渡口潛進深海（沒有追蹤度、沉溺區）→
 //   兩個海域 → 去群落（四軸的群落：活動 colony，沒有追蹤度）→ 回到海流 → 上浮。一整趟不碰誘惑與快感的人沉溺不動。
 //   另一條：渡口 → 拔線（人留在潛入裡）。
+// 長冒煙（M6 收尾甲二第 2 項；ADR 0022 F13）：從 tests/smoke/m6-outside.test.ts 原封不動搬來（斷言一條不改），由 vitest.long.config.ts 跑（不平行、300 秒）。
+//   主套件裡同樣的斷言拆成三段、各從具名情境開始：tests/smoke/m6-outside-reef（reef_wall）、m6-outside-deep（ferry）、m6-outside-float（deep_two 種子 8）；
+//   原本每個 expect 在哪一段見 dev/adr/0022 文末「實作補記：M6 收尾修正批・甲二」。
 
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { readVisit, colonyFeature } from '../../src/features/colony'
 import { optionsOf, readDeep, useDeep } from '../../src/features/deep'
 import { netrunView, readRun } from '../../src/features/netrun'
@@ -11,8 +14,6 @@ import { legDraft, readWreck, seamDraft } from '../../src/features/wreck'
 import { gridHere } from '../../src'
 import type { Game } from '../../src/shell/game'
 import { FERRY_CELLS, M6_ACTION_PREFIXES, M6_COLONY, M6_SETUPS, clearNetLayer, doStep6, observed, prefixProblems, roundTrip } from '../../src/testkit'
-
-vi.setConfig({ testTimeout: 120_000 })
 
 type Cell = readonly [number, number]
 const sinks = (g: Game): number[] => g.state.party.map((id) => g.state.actors[id]!.sink)

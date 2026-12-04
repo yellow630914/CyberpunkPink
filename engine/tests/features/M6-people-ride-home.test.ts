@@ -1,5 +1,5 @@
 // 給下游的驗收測試（寫好、現在會失敗）：dev/work/M6-people.md 丑組（cpp-feature）。車廂是一張 ride 地圖、乘客、explore 不碰車廂、家的內建版面、家裡的人站在格子上。
-// 規格：dev/adr/0023 P11、P12；不變式 1340～1343（丑組寫）。做完之後搬到 tests/features/M6-people-ride-home.test.ts。
+// 規格：dev/adr/0023 P11、P12；不變式 1337～1340（丑組寫）。做完之後搬到 tests/features/M6-people-ride-home.test.ts。
 //
 // 測試世界：
 //   搭車  testkit 的城市（makeCityGame：TEST_WORLD 的 tw_metro，市場站 tw_market F3 → 塔下站 tw_tower F2 → 院子站 tw_yard F1）；從塔下站上車。
@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest'
 import type { Feature, GameState } from '../../src'
-import { gridHere, segmentOf, specialMapProblems, standCells, Sheet } from '../../src'
+import { effectCtx, gridHere, segmentOf, specialMapProblems, standCells, Sheet } from '../../src'
 import * as home from '../../src/features/home'
 import * as transit from '../../src/features/transit'
 import type { Game } from '../../src/shell/game'
@@ -84,6 +84,34 @@ describe('丑 3：上車開實例、換圖、下車關掉', () => {
     const cut = transit.interruptRide(h.k, h.state)!
     h.commit({ kind: 'system', action: 'event.test_interrupt', location: {}, party: [], timeline: [], changes: cut.changes, outcome: { result: 'ok', summary: '被事件帶走。' } })
     expect(rideInstances(h)).toEqual([])
+  })
+
+  it('格甲二：事件的結果用 move 把人帶離車廂（不經 interruptRide）：同一次提交接一份 transit.left，這一趟結束、ride 實例關掉、活動 ride 不在了；人留在被帶到的地方', () => {
+    for (const phase of ['platform', 'aboard'] as const) {
+      const g = aboard()
+      if (phase === 'aboard') g.commit(transit.wait(g.k, g.state))
+      const moved = g.k.effects.resolve([{ kind: 'move', block: 'tw_market', at: 'F3' }], effectCtx(g.k, g.state, { source: 'builtin' }))
+      expect(moved.errors).toEqual([])
+      const reports = g.commit({ kind: 'system', action: 'event.test_carry', location: {}, party: [], timeline: [], changes: moved.changes, outcome: { result: 'ok', summary: '被事件帶走。' } })
+      expect(reports.map((r) => r.action), phase).toEqual(['event.test_carry', 'transit.left'])
+      expect(rideInstances(g), phase).toEqual([])
+      expect(transit.transitOf(g.state).trip, phase).toBeNull()
+      expect(g.k.activity.active(g.state).map((a) => a.kind), phase).not.toContain('ride')
+      expect(g.state.location.block, phase).toBe('tw_market')
+      expect(here(g)?.map.kind, phase).not.toBe('ride')
+      // 之後的提交不再多一份 transit.left
+      expect(g.commit({ kind: 'system', action: 'event.test_after', location: {}, party: [], timeline: [], changes: [{ op: 'time', minutes: 5 }], outcome: { result: 'ok', summary: '過了一會。' } }).map((r) => r.action)).toEqual(['event.test_after'])
+    }
+  })
+
+  it('格甲二：還在車廂裡的提交（等車、往前一站、車上的格子走動）不會接 transit.left', () => {
+    const g = aboard()
+    const actions: Array<string | undefined> = []
+    actions.push(...g.commit(transit.wait(g.k, g.state)).map((r) => r.action))
+    expect(g.gridMove('east').status).toBe('applied')
+    actions.push(...g.commit(transit.advance(g.k, g.state)).map((r) => r.action))
+    expect(actions).not.toContain('transit.left')
+    expect(rideInstances(g)).toHaveLength(1)
   })
 })
 

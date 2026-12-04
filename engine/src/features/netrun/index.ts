@@ -27,7 +27,7 @@
 // 第七批（M6-trace-scope）：追蹤度只在有追蹤度的一趟（委託的內海段、沉船帶、或 setup.traced；tracedRun，common.ts 的 runRegion 把其餘的 trace 區當成 none）；
 //         訊號死角（版面上是休息點那一種格子，ext.net.blind 認它；動作 hide「躲一下」）；用物品降追蹤度（動作 item:<物品 id>，nodes.ts 的 traceItemsOf）；
 //         沒有追蹤度的一趟踩警報節點只叫出一隊雜兵巡邏（rounds.ts 的 alarmPatrol）。
-// 網內的人（M6-people 寅；dev/adr/0023 P13、不變式 1350）：人節點 p 是一個站在格子上的人（k.grid.peopleOn，walk.ts；nodes.ts 的 personPeople）：
+// 網內的人（M6-people 寅；dev/adr/0023 P13、不變式 1342）：人節點 p 是一個站在格子上的人（k.grid.peopleOn，walk.ts；nodes.ts 的 personPeople）：
 //         id netrun:<層>/<標記>、role net、uses 是交涉與快駭；相鄰（切比雪夫 ≤ NEAR_RANGE）就能做（useNode(id, at) 帶標記 id）；站在標記上不再從格子動作（usesOf）列。
 //         區自己處理的 p（region.handled，沉船帶的接縫）不是人，不回答。匿名的人沒有 NPC 資料，不進 npcsHere。
 //         深海、永晝園、沉船帶現在沒有具名的人；之後網內有具名的人，回答 k.grid.peopleOn（dev/adr/0023 P13）。

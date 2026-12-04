@@ -1,5 +1,5 @@
 // 給下游的驗收測試（寫好、現在會失敗）：dev/work/M6-people.md 子組（cpp-feature）。街上的人站在格子上、相鄰與同一處、互動與主動行動要相鄰、附近的人、
-// 任務的開頭標在人身上、寫正文的 <bystanders>。規格：dev/adr/0023 P1、P2、P6～P9；不變式 1330～1333（子組寫）。
+// 任務的開頭標在人身上、寫正文的 <bystanders>。規格：dev/adr/0023 P1、P2、P6～P9；不變式 1327～1330（子組寫）。
 // 做完之後搬到 tests/features/M6-people-npcs.test.ts（tsc 會開始檢查這個檔：npcs 新匯出的函式照工單的名字）。
 //
 // 測試世界：testkit 的 M6 世界（m6World：tw6_ward 的五塊街區、何伯 npc_tw6_hebo 在 tw6_lane 的 F1 樓長室）。這個檔在世界上多加三位 NPC（只在這裡）：

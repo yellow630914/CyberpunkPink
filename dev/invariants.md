@@ -1568,7 +1568,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1208 | **湯屋的給與取**：短休全隊生命補滿、被照亮的人命中 +1 但感載 ×1.5；這一層探索回合感載不消退（戰鬥裡照常）、每 3 個探索回合沉溺 +1，離開這一層恢復 | CYBERSPACE 8.9 節；dev/adr/0021 W72 | `M6-evergleam`「湯屋」 |
 | 1209 | **留一會兒**：只能在休息室、戰鬥中不能；前庭每人生命全滿、清一個負面狀況、沉溺 +2；園區那一層這一軸的傾向經驗 +1；每一層一次；沒有傾向的功能照樣留得了 | CYBERSPACE 8.9 節；dev/adr/0021 W73 | `M6-evergleam`「休息室：留一會兒」 |
 | 1210 | **出口鈴只在層 1、2**：站在鈴上列「敲出口鈴」、免檢定、東西全帶、不加沉溺，取代 netrun 的安全點登出；層 3 與原點沒有；層由規則表的 `bells` 決定 | CYBERSPACE 8.9 節；dev/adr/0021 W74 | `M6-evergleam`「出口鈴」 |
-| 1211 | **拔線 DC 與 lock**：拔線 DC = 12 ＋ 沉溺÷8（最高 25）各人各算，成功收掉這一趟，失敗沉溺 +2；進一層時沉溺 ≥ 80 的人過一次定力，失敗的人被鎖住 | CYBERSPACE 8.9 節；dev/adr/0021 W75 | `M6-evergleam`「拔線與 lock」 |
+| 1211 | **拔線 DC 與 lock**：拔線 DC = 12 ＋ 沉溺÷8（最高 25）各人各算，成功收掉這一趟，失敗沉溺 +2；進一層時沉溺 ≥ 80 的人過一次定力，失敗的人被鎖住 | CYBERSPACE 8.9 節；dev/adr/0021 W58 | `M6-evergleam`「拔線與 lock」 |
 | 1212 | **原點的推薦與接待員**：一般位置的碎片照每人的傾向標籤推薦；首領永遠是接待員（`zone: origin`、`source: null`）；原點沒有出口鈴，沉積擲兩次，打贏接待員這一趟就收掉 | CYBERSPACE 8.9 節；dev/adr/0021 W76 | `M6-evergleam`「原點：推薦、接待員、沉積掉兩次、打贏散場」 |
 | 1213 | **戰敗**：戰鬥帶 `df_polluted_evergleam_plain`；全隊倒下被接受後再 +1d4＋4 沉溺並記 14 天習慣標籤；倒下丟東西 d6 擲到 1～4 丟（netrun 丟 1～3，這裡補 4）；沒接受之前這一趟還沒結束 | CYBERSPACE 8.9 節；dev/adr/0021 W77 | `M6-evergleam`「戰敗」 |
 | 1214 | **牆外沒有訊號**：園裡 `livePreview` 帶「牆外沒有訊號出去。」、`goLive` 整步不成立；園外與別的網內的趟沒有；出園之後就沒有 | CYBERSPACE 8.9 節 | `M6-evergleam`「不能直播」 |
@@ -1611,7 +1611,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1236 | **示意線走到結局（quest_demo）**：日誌、牆報、地圖標記每一步都對；feed 兩小時後出現、later 隔天生效；任務點的 dress 鎖到任務點結束換回；讀檔重走、回退一步重做的狀態雜湊和一次走完的一樣 | 工單第 2 項 m6-quest；ADR 0021 第十二節 | `tests/smoke/m6-quest.test.ts` |
 | 1237 | **人（m6-npc）**：relation_tag 內建來源直接記、AI 來源只進待確認；lover 條件跟著標籤；npc_desc 只對固定 NPC；NPC 日子的三個數字（每幾天、專情門檻、補擲上限）改了之後擲的次數跟著變、存讀之後設定還在；body_step 往上一級、look_body 跟著變、AI 不能給 | 工單第 2 項 m6-npc | `tests/smoke/m6-npc.test.ts` |
 | 1238 | **工作服（dress_shift）**：上班那一份換上並鎖到這一班、事件開著時還穿著、事件走完換回原本的衣服；帶夥伴一起時兩個人都換上、都換回 | 工單第 2 項 m6-dress | `tests/smoke/m6-dress.test.ts` |
-| 1239 | **牆外一整趟（reef_wall）**：過礁三段 → 沉船帶（四層，追蹤度只在這裡）→ 接縫過牆 → 渡口（睡一覺、從入口潛入或拔線）→ 深海兩個海域（沉溺區、沒有追蹤度）→ 群落（沒有網內壓力）→ 回海流 → 上浮；一整趟不碰誘惑與快感的人沉溺不動 | 工單第 2 項 m6-outside；總指揮補充（渡口、追蹤度） | `tests/smoke/m6-outside.test.ts` |
+| 1239 | **牆外一整趟（reef_wall）**：過礁三段 → 沉船帶（四層，追蹤度只在這裡）→ 接縫過牆 → 渡口（睡一覺、從入口潛入或拔線）→ 深海兩個海域（沉溺區、沒有追蹤度）→ 群落（沒有網內壓力）→ 回海流 → 上浮；一整趟不碰誘惑與快感的人沉溺不動 | 工單第 2 項 m6-outside；總指揮補充（渡口、追蹤度）；M6 收尾甲二拆段（ADR 0022 F13） | `tests/smoke/m6-outside-reef.test.ts`、`tests/smoke/m6-outside-deep.test.ts`、`tests/smoke/m6-outside-float.test.ts`（主套件三段）；`tests/long/m6-outside-full.test.ts`（整趟） |
 | 1240 | **永晝園一趟（evergleam_door）**：走進去、四層、打贏接待員散場回到園門（沉溺區、沒有追蹤度）；沉溺照 8.9 節分項：進園與四層 +16、每場戰鬥 +1、每 4 個探索回合 +1，全隊一樣；8.1 節的密度時合計約 +30（26～34）；第 1 層的出口鈴免檢定、東西全帶 | 工單第 2 項 m6-evergleam；CYBERSPACE 8.9「估一趟」 | `tests/smoke/m6-evergleam.test.ts` |
 | 1241 | **要地與任務區域（site_floors、chute）**：正門先打一場才進去、走樓梯換層、第 2 層的任務點在要地裡成立、從入口離開回到門外那一格、location 一直不動；滑道踩陷阱、翻藏貨（翻過的灰掉）、短休 30 分鐘、離開再進去遭遇與藏貨重擺；事件的 move { site } 開進那一層、move { net } 開進固定子網；群落走路線到固定子網、通過之後回到群落入口 | 總指揮補充（M6-sites） | `tests/smoke/m6-sites.test.ts` |
 | 1242 | **殘響接手與臨檢扣押**：echo 的那一具啟動擲到 1，啟動那一回合照舊、下一個回合由 AI 接手、再下一回合換回玩家；臨檢照常過時背著的那一具 where 變 seized（記勢力與日子、核心拆掉）、背包不少、整備費不收、帶不進戰鬥 | 總指揮補充（M6-sites）；ADR 0021 W106、W107 | `tests/smoke/m6-sites.test.ts`「殘響接手、臨檢扣押」 |
@@ -1625,25 +1625,7 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 |---|---|---|---|
 | 1246 | **NPC 的日子一次補推多個 tick，同一個人只推一次 `roster.leave`**：這次補推裡已經推過 leave 的人不再算名冊成員（日子的 leave 列與 churnTick 都一樣），報告整批套得上、不會因第二筆驗證失敗而被拒 | 審查 M1；NPC_SYSTEM 9.1 | `tests/features/M6-npc-life-leave-once.test.ts` |
 
-## M6 收尾修正批・資料（dev/work/M6-fix-data.md，戊組；全部暫定資料）
-
-| # | 不變式 | 出處 | 哪裡驗 |
-|---|---|---|---|
-| 1310 | **規則表點名的敵人與給的物品都查得到**：`wreck_rule`、`reef_rule`、`deep_rule`、`evergleam_rule` 裡寫的每一個敵人 id 都在 `enemy` 裡；`deep_rule.sediment` 第 3～6 列、八個 `deep_sea.sediment`、`wreck_rule.ship.debris`／`drop` 填的物品都在 `item` 裡，殘骸的 `give` 驗得過、會給 `item` 變更 | CYBERSPACE 8.5、8.6；裁決 7 | `tests/data/M6-fix-data.test.ts` |
-| 1311 | **環礁四件事件只在網內固定子網**：`nt_atoll_credential`、`nt_atoll_white_lace`、`nt_atoll_pink_lace`、`nt_atoll_archive` 都帶 `where { face: net, fixed: true }`；街上、深海、永晝園、委託子網（沒有 `fixed`）的候選裡都沒有這四件 | 裁決 15；EVENTS_CITY | `tests/data/M6-fix-data.test.ts` |
-| 1312 | **戰敗帶回的習慣都是七天，`nl_relation` 受專情的門檻管**：`deep_rule.habit_days` 與 `evergleam_rule.defeat.habit_days` 都是 7；`nl_relation` 標 `intimate`，對主角親密度到專情門檻（預設 60）的人不擲、沒到的才擲；渡口帶永遠不成立的 `when`，不在潛網點清單，過牆（只看 `colony.wall`）照樣到 | 裁決 6、10；NPC_SYSTEM 9.1 | `tests/data/M6-fix-data.test.ts` |
-
-## M6 收尾修正批・畫面欄位（dev/work/M6-fix-review.md，庚組）
-
-| # | 不變式 | 出處 | 哪裡驗 |
-|---|---|---|---|
-| 1305 | **編輯台座位數是規則表的 `desk_max`（1～6，預設 2）**：`deskOptions` 每一列的 `max`、`seatsBlock` 與 `seatsOf` 的原因句、開戰能坐幾個人都讀它；預設時原因句與改之前逐字相同（`seatsOf` 的「兩個人」、`seatsBlock` 的「2 個人」）；0、7、2.5、字串載入被擋 | OPINION 4.3b；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
-| 1306 | **`opinionView` 的 `reserve`、`passives` 每一項帶 `need` 與 `out`，`foe.steps` 帶名字，句子由資料欄位組出來**：`need` 是預留的編輯點加上條件現在擋住的原因（什麼都不要是 null），`out` 是修正與反應做什麼；改資料的 amount，句子跟著變；`foe.steps` 是行動表、每場一次的收買與佔領的 id 與名字（名字照 `pr_action` 的 `name`）；沒有任何新欄位進存檔（戰役的存檔形狀不變、`tests/repro` 不重錄） | OPINION 第 7 節；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
-| 1307 | **通用公關的說明句由引擎給，不寫死在畫面**：`foeFor` 的通用公關帶 `desc`（規則表 `generic.desc`，預設「沒有專屬公關的勢力，找一間通用的公關公司上場。」），`skeleton` 回 `foeDesc`（內容裡的對手是它的 `desc`，沒寫是 null）；`generic.desc` 空字串、超過 80 字、非字串載入被擋 | OPINION 第 9 節；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
-| 1308 | **頻道編制候選人與坐上去的檢查是同一套；貞網局敵意的下限剩幾天**：`staffCandidates` 列隊伍裡的夥伴與名冊上的人（不含主角），每一個的 `block` 就是 `hireBlock` 的回答（含「已經在 ○○ 忙了」「位子已經有人」「還沒有頻道。」）；`hostilityView` 每一列的 `floor_days`：下限來自有期限的（比永久的高、還沒到期）時是剩幾天（不滿一天算一天，同高取最晚到期），永久的、一樣高的與沒有下限的是 null | MEDIA 4.5；FACTIONS 6.3 | `tests/features/M6-fix-views.test.ts` |
-| 1309 | **要地與區域的標記清單不洩漏沒看過的**：`siteView`、`areaView` 的 `markers` 列這一層所有標記（由上到下、由左到右，`at` 是 `{ x, y }`），走過、看過的給種類，沒看過的 `mark` 只給 `'unknown'`；走到之後解開；站著的那一格不是 unknown | SITES 10；M6-ui-sites 留 (2) | `tests/features/M6-fix-views.test.ts` |
-
-## M6 收尾修正批・核心（dev/work/M6-fix-core.md 甲一，cpp-architect；dev/adr/0022 文末「實作補記：M6 收尾修正批・甲一」）
+## M6 收尾修正批・核心（dev/work/M6-fix-core.md 甲一、甲二，cpp-architect；dev/adr/0022 文末「實作補記：M6 收尾修正批・甲一」「甲二」）
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -1656,6 +1638,10 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1253 | **回灌＝吃下的量 × 整數百分比，.5 進位**：`hullBacklashOf(soaked, ratio)` 是 `floor((soaked × round(ratio × 100) + 50) / 100)`，對所有整數 % 10～75 × 吃下 1～120 成立（不受浮點誤差影響，14.5 → 15） | 工單甲一第 7 項；CORE_RULES 第 5 節；B094 | `tests/core/M6-fix-core.test.ts`「第 7 項」；`tests/boundary/M6-hull.boundary.test.ts`「H2b」「H5」 |
 | 1254 | **打在機體上的一擊帶著瞄準與否**：`hull.hit` 的 payload 在 `AttackOpts.aimed`、武器的 `aimed` 特性、`tags` 含 `aimed` 三者任一時帶 `aimed: true`，都沒有時沒有這個鍵；功能不必自己在模組層記「上一擊有沒有瞄準」 | 工單甲一第 8 項；審查可選 14 | `tests/core/M6-fix-core.test.ts`「第 8 項」 |
 | 1255 | **唯讀的戰鬥視圖與給 AI 的人物描述都是純讀**：`Game.battleView()` 沒有戰鬥是 null，有的話是建在複製的戰鬥狀態上的 `BattleView`（每次新的一份），拿它叫功能的畫面函式（`mechView`）前後狀態逐位元組相同。寫正文的 `report.people` 每人一筆、有內容才列：NPC 的三段描述與關係標籤、主角與夥伴的外觀；私處只在請求走成人路由而且篩選沒有關掉 `intimate_body` 時給，其餘用不含私處的 `bodyText`；每段照上限截（外觀 600、描述每段 600、關係 20，暫定）。格子標記的 `rogue_door` 寫了要是非空字串 | 工單甲一第 10、11、12 項；AI_TASKS 第 2 節；M6-plan 留 | `tests/core/M6-fix-core.test.ts`「第 10 項」「第 11 項」「第 12 項」 |
+| 1256 | **嚴格模式的「只讀」守門比存檔的 JSON**：`report.after`／`time.passed` 的掛鉤、`item.block`、`action.target`、`gridPeople` 的回答者與外殼的 `readIntent` 呼叫前記下狀態的 JSON、呼叫後比（`readGuard`）：狀態裡本來就有的 NaN、Infinity（壞存檔、白箱塞進來的）原封不動不算改，鍵的順序不算；真的改了（含 NaN 改成數字）照舊丟錯並列出路徑 | 工單甲二第 5 項（M2-ext-corrupt 白箱 45 條「item.block 的掛鉤直接改了狀態」是比對的誤判：用 clone 留底會把 NaN 變成 null）；ADR 0022 補記・甲二 | `tests/core/M6-fix-core.test.ts`「甲二：readGuard」；`tests/features/M2-ext-corrupt.whitebox.test.ts` |
+| 1257 | **功能不讀別的功能存在角色身上的東西**：`actor.ext.<鍵>`、`a.ext.<鍵>`、`state.actors[id]?.ext['<鍵>']` 這類讀法，鍵認得出主人（那個功能名字恰好是 `EXT` 的常數，其次別的寫明 ext 的常數，最後是鍵等於功能 id；`actorExtOwners`）而主人不是自己時是違規（`checkActorExtReads`）；認不出主人的鍵（`bridge`、`paths`、`origin`、`identity`、`body`……）是共用慣例不查；例外 `ACTOR_EXT_EXCEPTIONS` 每一筆寫了理由、每一筆都真的用到；work、contract 不在裡面 | 工單甲二第 1 項；審查應修 3；ADR 0022 補記・甲二 | `tests/smoke/m6-layers.test.ts`「甲二」「甲二・對照組」 |
+| 1258 | **NPC 的日子三鍵只在存檔規則**：`SaveRules` 的 `npcLifeEvery`、`npcLifeCatchup`、`npcLifeIntimate` 是必填欄位；規則表 `npc_life_rule` 的 `life` 寫 `every_days`、`max_catchup` 是「沒有這個欄位」，`engine/data/rules/npc_life_rules.json` 不寫這兩個鍵 | 工單甲一第 3 項的收尾（M6 收尾總指揮補充）；ADR 0022 補記・甲二 | `tests/features/M6-npc-life.test.ts`「規則表寫 every_days、max_catchup」；`tests/features/M2-npc-life.test.ts` |
+| 1259 | **主套件裡牆外的冒煙拆成三段、整趟在 tests/long**：`m6-outside-reef`（從 reef_wall）、`m6-outside-deep`（從 ferry）、`m6-outside-float`（從 deep_two 種子 8）各從具名情境開始、單獨跑各在 30 秒內，原本一整趟的每一條斷言都在其中一段（對照在 ADR 0022 補記・甲二）；從頭走到尾的那一趟在 `tests/long/`，由 `vitest.long.config.ts`（不平行、300 秒）跑，`npm run test:smoke` 一起跑 | 工單甲二第 2 項；ADR 0022 F13 | `tests/smoke/m6-outside-reef.test.ts`；`tests/smoke/m6-outside-deep.test.ts`；`tests/smoke/m6-outside-float.test.ts`；`tests/long/m6-outside-full.test.ts` |
 
 ## M6 收尾修正批・乙（機甲、穿著、物品；dev/work/M6-fix-review.md 乙組，cpp-feature；dev/adr/0022 文末「實作補記：M6 收尾修正批・乙」）
 
@@ -1676,6 +1662,11 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1272 | **條件的說明句不露內部的鍵**：`wearing` 的 `actor: '$pc'` 當判斷時的主角（不成立的原因和不寫 actor 的一樣，不是「判斷不了」）；`style` 回「要有「<風格名>」的打扮」（風格標籤沒有名字表時是通用句「要有合適風格的打扮」）、`tendency_tag` 回「要有「<傾向名>」的傾向」「…在心底隱隱作動」「…而且很深」「不能有…」（查不到名字是「指定的傾向」）；句子裡都沒有標籤 id | B079；ADR 0022 F10；M6-partner-work 留 (c) | `tests/features/M6-gear.whitebox.test.ts`「B079」；`tests/features/M6-dress.test.ts`「條件 style 的說明句」；`tests/features/M6-fix-mech-gear.test.ts`「乙 10」 |
 | 1273 | **給介面的入口與引擎自己用的是同一套算法**：`refitOptions` 每一列的 `block` 等於 `refitBlock` 的回答；`refitPreview` 的視圖等於實際換上之後的 `garageView`（不改狀態、換不成是 null）；`reframeOptions` 每一列的 `block` 等於 `reframeBlock`；`dyeQuote` 的 `price` 是 `dyeDraft` 扣的現金、`block` 等於 `dyeBlock`；`unequipBlock` 的原因與 `unequip` 丟的同一句（鎖住、收起來、戰鬥中）；`JobView.uniform` 是 `{ mode, text, items } | null`，只說制服是什麼、不判斷穿得對不對 | 審查 S5、S6；M6-ui-garage 留 (a)；M6-fix-carry-ui 留；M6-ui-people 留 (1)(2)；B043 的一半 | `tests/features/M6-fix-mech-gear.test.ts`「乙 11」；`tests/features/M6-dress.test.ts`「物品的擋、脫下與染色給介面的入口」「JobView.uniform」 |
 | 1274 | **快取格是預留，不是持有（B078）**：開打時照隊伍順序（主角在前，再來是 `state.party`；不在隊伍裡的排最後）分配，每個人每種東西最多帶「背包數量 − 前面的人帶走的」，帶不到的那幾格這一場是空的、存檔裡的快取格不改；戰鬥裡全隊帶進去的同一件合計不超過背包；戰後 `gone` 全隊共用累計，`take ＝ min(用掉的, 背包 − 已扣)`，結束報告一定套得上。現實與網內都一樣 | B078；ADR 0022 F8；EQUIPMENT 4.1 | `tests/features/M6-fix-mech-gear.test.ts`「B078」；`tests/features/M6-gear.whitebox.test.ts` |
+
+## M6 收尾修正批・丙（任務線、導演、NPC、建角、名冊；dev/work/M6-fix-review.md 丙組，cpp-feature；dev/adr/0022 文末「實作補記：M6 收尾修正批・丙」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
 | 1275 | **`start.rogue` 查流竄 AI（B072）**：`start.rogue` 與敲門、灰掉原因、名字都讀內容種類 `rogue_ai`，不是 `npc`；查不到報「查不到流竄 AI <id>」；還沒有這個種類時照「還沒有內容種類」給一句；門町的 `rg_tw6_rel` 載入得進來 | B072；DATA 14.3；ADR 0022 | `tests/features/M6-fix-quest-people.test.ts`「B072」；`tests/features/M6-quest-start.test.ts` |
 | 1276 | **一個結果推了哪些計數器只有一個算法（B075）**：`outcome.counters` 加上 `outcome.effects` 裡 `kind: counters` 的 `values`；`takeOutcome` 與 `nodeProblems` 的「同一個計數器推超過範圍一半」共用 `outcomePushes` | B075；DATA 14.6 | `tests/features/M6-quest-check.whitebox.test.ts` |
 | 1277 | **故事旗標的前綴用 `STORY_FLAG_PREFIX.length` 切（B076）**：讀寫索引不再寫死 `slice(7)`，`story:wall` 記成 `wall`，不是 `all` | B076 | `tests/features/M6-quest-check.whitebox.test.ts` |
@@ -1691,6 +1682,11 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1287 | **導演的唯讀預覽、載入警告與登場角色 `with`**：掛點 `director.preview { state, scope, point, where }` 走和放行同一條篩選但不擲骰、不改狀態，回 `{ chance, events: [{ id, name, weight_pct }] }`（權重加起來 100）；channel 的 `episodePreview.events` 的 `chance` ＝ 範圍機率 × 權重比；`directorWarnings`（net 範圍沒寫 where、沉溺一次加超過 `SINK_ZONE_STEP`）不擋載入；`cast.trigger` 只收 `with`，導演用觸發點的 tokens 回答 | ADR 0022 補記（丙）；EVENTS | `tests/features/M6-fix-quest-people.test.ts`「導演」「channel 的 episodePreview.events」 |
 | 1288 | **任務點的戰鬥在人站的地方開**：`combat` 是現實戰、`netfight` 直接開內海戰（mode `net`、打完回任務點、拔線／逃跑視窗關掉任務點還開著）；`combat.map`（special_map）接上開戰：場地名進 `origin.place`，地圖的 `battle { cover, field }` 當遮蔽與場地；要先到要地用既有的 `move` 效果，開戰不傳送 | DECISIONS 2026-12-04 第三批；DATA 14.4 | `tests/features/M6-quest-run.test.ts`「netfight」「combat.map」 |
 | 1289 | **`alt` 與失敗結局**：`alt` 只在選項寫 `goes: alt` 或檢定 `check.alt_on`（critical、fumble）明確導向且有寫 `alt` 時才走（沒寫 alt 結果當成功）；結局寫 `failed: true` 時線記成 `closed`、`why: failed`、日誌 `closed／failed`（顯示「任務失敗」），報酬照給 | DECISIONS 2026-12-04 第三批；DATA 14.6 | `tests/features/M6-quest-run.test.ts`「alt」「failed」；`tests/features/M6-fix-quest-people.test.ts`「alt／goes／failed」 |
+
+## M6 收尾修正批・丁（牆外：netrun、wreck、deep、colony、evergleam；dev/work/M6-fix-review.md 丁組，cpp-feature；dev/adr/0022 文末「實作補記：M6 收尾修正批・丁」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
 | 1290 | **沉溺區裡事件與海況給的沉溺，單一來源對同一個人單次結算最多 +`hit_cap`（6）**：`netrun.event_sink` 把同一份事件報告裡這個人的沉溺增量（`sink` 效果加上深海漲潮的 `sink_plus`）加總後夾在 `hit_cap`，多出來的以負的 `actor.track` 扣回並寫一句；戰敗結算（`defeat.*` 或 `defeat` 活動進行中）不夾；沒有沉溺的區不動 | B092；DECISIONS 2026-12-04 裁決 2；CYBERSPACE 8.1 | `tests/boundary/B092-deep-event-sink-cap.test.ts`；`tests/features/M6-fix-outside.test.ts` |
 | 1291 | **沉溺區（沒有追蹤度）裡內建來源給的 `trace` 也整筆拿掉**：追蹤度量表的 `refuse` 只在這一趟的地圖、而且這一區的壓力是 trace 時放行，其餘回「這裡沒有追蹤度。」，和 AI 來源同一句 | B090；CYBERSPACE 8.1「壓力條的種類」 | `tests/boundary/B090-sink-builtin-trace.test.ts` |
 | 1292 | **追蹤度滿了（100）才倒下、戰敗被接受：追蹤度區每個人沉溺 +2，不受 `hit_cap` 管；99 不加**：只在這一區的壓力是 trace、不是熔斷場地演戲的戰敗時加 | 審查丁 4；裁決 2；CYBERSPACE 8.1、8.9 | `tests/features/M6-fix-outside.test.ts`「戰敗：追蹤度滿了」 |
@@ -1707,62 +1703,89 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1303 | **群落裡任務線的開頭與任務點放行（B073），一般的網內不放行**：`colony` 替 `quest` 向潛入（`dive`）與深海登記 `quest.start`、`commit:quest.`，條件是人在群落（`readVisit` 不是 null）；深海與群落裡可以直播（只有永晝園不能） | B073；裁決 9、4 | `tests/features/M6-fix-outside.test.ts`「群落與潛入」；`tests/smoke/m6-whitelist.test.ts` |
 | 1304 | **給畫面的欄位和引擎同一套算法**：`netrunView.markers`（沒看過的格子 `unknown`、不洩漏）、`reefView` 的 `chance_with` 與 `assisters`（等於把協助加值算進去的 `chanceOf`）、`evergleamView` 的 `layers`、`origin`、`boss_name`（查不到用通用句、不給 id）；永晝園休息室「留一會兒」帶 `evergleam_rest` 觸發（`where.layer`） | ADR 0022 補記・丁；EVENTS 3.1 | `tests/features/M6-fix-outside.test.ts` |
 
-## M6 收尾「NPC 站在格子上」・核心（dev/work/M6-people-core.md 格甲一，cpp-architect；dev/adr/0023 P1～P13 與文末「實作補記：格甲一」）
+## M6 收尾修正批・畫面欄位（dev/work/M6-fix-review.md，庚組）
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1320 | **站在格子上的人是推導的、不存檔**：`gridPeople(k, state)` 是純函式（同一份狀態回同一份、呼叫前後狀態逐位元組相同；嚴格模式下回答者改了狀態就丟錯、訊息帶 owner），回答照 `k.grid.peopleOn` 的註冊順序與各自給的順序；同一個 owner 再註冊是取代；丟掉 id 空的、`at` 不在圖內或不是整數的、主角與隊友（`state.party`），同一個 id 只留第一個；不在格子圖上或沒有回答者是 `[]`；存檔裡沒有任何人的位置 | ADR 0023 P1、P4 | `tests/core/M6-people-core.test.ts`「格甲一 3、4」 |
-| 1321 | **挑格子對候選的增減是穩定的**：`pickCell(seed, key, cells)` 取 `hash32(seed, ...key, x, y)` 最小的那一格（同值先 y 後 x），結果與候選的順序無關；拿掉一格沒被選中的候選，結果不變；加一格候選，結果不是原本的就是新加的那一格；空的是 null。`standCells` 只列走得上去的地面（不含 E、F、遭遇點、任何 `traits.mark` 與連接格、牆、家具補丁的格子、從 E 與連接格走不到的格子；上鎖的門算過得去），照掃描順序，寫了 `zone` 只留那一區 | ADR 0023 P2 | `tests/core/M6-people-core.test.ts`「格甲一 2」（含性質測試） |
-| 1322 | **相鄰是切比雪夫 ≤ `NEAR_RANGE`（1），「要相鄰」由核心一處保證**：`PersonHere` 帶 `dist`、`near`、`seen`（視野與上鎖的門算法同 `gridView`）；不在旁邊的人的 `uses` 裡 `block` 是 null 的換成「要站到<名字>旁邊才行。」，原本有原因的保留；走到旁邊之後原樣 | ADR 0023 P3、P4、P6 | `tests/core/M6-people-core.test.ts`「格甲一 3、4」 |
-| 1323 | **人不擋路、可以同格**：`passBlock` 與 `gridWalk` 不看站在格子上的人；`approachOf(k, state, at)` 回最近的相鄰格（已經相鄰是 0 步、to 是主角的位置）與步數，繞牆、上鎖的門照 `passRule`，不走也不停在連接格上，走不到是 null；照它的 `to` 走過去的格數就是 `steps`；純函式 | ADR 0023 P5 | `tests/core/M6-people-core.test.ts`「格甲一 5」 |
-| 1324 | **畫面只拿到看得到的人**：`GridView.people` 是 `gridPeople` 裡 `seen` 的人（`id`、`name`、`at`、`role`、`by`、`dist`、`near`；沒有 `uses`、`ref`、`seen`）；`GridView.kind` 是這張地圖的 kind（畫面照它分街上、家裡、車廂）；kind `ride`（車廂與月台，`isRideMapKind`）和街區、家一樣不要求遭遇點 | ADR 0023 P8、P11 | `tests/core/M6-people-core.test.ts`「格甲一 1、5」 |
-| 1325 | **主動行動指定對象的擋在核心一處問**：`prepareAction` 在行動自己的 `block` 之後問掛點 `action.target`（`{ state, input, kind, tags }`，input 是 `action.window` 換過之後的），第一個非空的原因丟 `ActionBlocked`、狀態不動；對象不是非空字串、是主角或在隊伍裡時不問；沒有回答者時 `prepareAction` 的結果與有一個不回答的回答者逐位元組相同；`actionTargetBlock` 是純函式（嚴格模式比對） | ADR 0023 P6 | `tests/core/M6-people-core.test.ts`「格甲一 7」 |
-| 1326 | **寫正文的 `<bystanders>` 只在有人時出現**：自由行動與一般報告的 narrate 請求帶看得到、不是主角、隊伍、報告的 actor 與 party、自由行動對象的人，照距離（同距離照 `gridPeople` 的順序）最多 4 位，一行一位「名字（身分）」，名字與身分各最多 20 字（暫定），段落在 `<report>` 之後，system 多一句「只當背景」；沒有人時沒有這一段、沒有那一句、輸入沒有 `bystanders` 鍵，請求與不裝回答者時逐位元組相同；潤色不帶 | ADR 0023 P10；AI_TASKS 第 2 節 | `tests/core/M6-people-core.test.ts`「格甲一 8」 |
-| 1327 | **回答「誰站在這張圖上」的功能受分層檢查第 7 條管**：受檢的功能是 netrun、maze、explore 加上任何程式碼裡有 `k.grid.peopleOn(` 的功能（`gridGuardFeatures`），它們的 `onEnter`、`usesOf`、`onMark`、`peopleOn` 處理函式一開頭先看是哪個世界的地圖（`isNetMapKind`、`inRun`、`hereOf`、`isMazeInstance`、`isStreetMapKind`、`isHomeMapKind`、`isRideMapKind`、`isBlockMapHere` 其中一個）；`isBlockMapHere(k, state, instance)` 只在 location 有街區、實例沒有 `place`、街區內容的 `map` 等於實例的地圖時是 true | ADR 0023 P4、P11；dev/test-harness.md 第 5 節 | `tests/core/M6-people-core.test.ts`「格甲一 6、9」；`tests/core/layers.test.ts`「第 7 條」 |
+| 1305 | **編輯台座位數是規則表的 `desk_max`（1～6，預設 2）**：`deskOptions` 每一列的 `max`、`seatsBlock` 與 `seatsOf` 的原因句、開戰能坐幾個人都讀它；預設時原因句與改之前逐字相同（`seatsOf` 的「兩個人」、`seatsBlock` 的「2 個人」）；0、7、2.5、字串載入被擋 | OPINION 4.3b；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
+| 1306 | **`opinionView` 的 `reserve`、`passives` 每一項帶 `need` 與 `out`，`foe.steps` 帶名字，句子由資料欄位組出來**：`need` 是預留的編輯點加上條件現在擋住的原因（什麼都不要是 null），`out` 是修正與反應做什麼；改資料的 amount，句子跟著變；`foe.steps` 是行動表、每場一次的收買與佔領的 id 與名字（名字照 `pr_action` 的 `name`）；沒有任何新欄位進存檔（戰役的存檔形狀不變、`tests/repro` 不重錄） | OPINION 第 7 節；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
+| 1307 | **通用公關的說明句由引擎給，不寫死在畫面**：`foeFor` 的通用公關帶 `desc`（規則表 `generic.desc`，預設「沒有專屬公關的勢力，找一間通用的公關公司上場。」），`skeleton` 回 `foeDesc`（內容裡的對手是它的 `desc`，沒寫是 null）；`generic.desc` 空字串、超過 80 字、非字串載入被擋 | OPINION 第 9 節；M6-fix-carry-ui 留 | `tests/features/M6-fix-views.test.ts` |
+| 1308 | **頻道編制候選人與坐上去的檢查是同一套；貞網局敵意的下限剩幾天**：`staffCandidates` 列隊伍裡的夥伴與名冊上的人（不含主角），每一個的 `block` 就是 `hireBlock` 的回答（含「已經在 ○○ 忙了」「位子已經有人」「還沒有頻道。」）；`hostilityView` 每一列的 `floor_days`：下限來自有期限的（比永久的高、還沒到期）時是剩幾天（不滿一天算一天，同高取最晚到期），永久的、一樣高的與沒有下限的是 null | MEDIA 4.5；FACTIONS 6.3 | `tests/features/M6-fix-views.test.ts` |
+| 1309 | **要地與區域的標記清單不洩漏沒看過的**：`siteView`、`areaView` 的 `markers` 列這一層所有標記（由上到下、由左到右，`at` 是 `{ x, y }`），走過、看過的給種類，沒看過的 `mark` 只給 `'unknown'`；走到之後解開；站著的那一格不是 unknown | SITES 10；M6-ui-sites 留 (2) | `tests/features/M6-fix-views.test.ts` |
 
-## M6 收尾「NPC 站在格子上」・寅（dev/work/M6-people.md 寅組與總指揮補充，cpp-feature；dev/adr/0023 P13 與文末「實作補記：M6-people・寅」）
+## M6 收尾修正批・資料（dev/work/M6-fix-data.md，戊組；全部暫定資料）
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1350 | **網內的人節點與渡口的流竄 AI 都是 presence**：子網的每個 `p` 標記回 `{ id: netrun:<層>/<標記>, role: net, ref: 標記 id, uses: 交涉、快駭 }`（區自己處理的 `p`，例沉船帶的接縫，不回答）、渡口第 i 位流竄 AI 站第 i 個 `rogue_spot`（`{ id: 流竄 AI 的 id, role: rogue, ref: 標記 id, uses: colony.talk 搭話 }`）；人仍站在標記那一格；站在標記上格子動作（`usesOf`）不再列交涉、快駭、搭話；不在旁邊時 `uses` 的原因是核心的「要站到<名字>旁邊才行。」；匿名的人與流竄 AI 不在 `npcsHere` 裡 | ADR 0023 P13；CYBERSPACE 8.1、8.6 | `tests/features/M6-people-net.test.ts`；`tests/features/M3-netrun-nodes.test.ts`「人」；`tests/features/M6-wall-colony.test.ts`「搭話」 |
-| 1351 | **「往下一層」的擋用掛點 `netrun.descend_block` 問**：別的功能回答不能往下的原因（第一個非空的算數），格子上的 `descend` 灰掉並寫那一句，`descend`、`useNode('descend')`、事件的 `net_descend`（走 `descendFrom`）都丟 `ActionBlocked`、狀態不動；最後一層不問；永晝園回答「這一層的帳還沒結清…」（只認自己開的那一趟），不再在 `report.before` 丟錯 | 審查丁 補記；CYBERSPACE 8.9 | `tests/features/M3-netrun.test.ts`「netrun.descend_block」；`tests/features/M6-evergleam.test.ts`「帳沒結清」「tollBlock」 |
-| 1352 | **做人節點上的事要相鄰**：`useNode(id, at)` 的 `at` 是 `p` 標記時，主角與那一格切比雪夫距離 ≤ `NEAR_RANGE`（含斜角、同一格）才行，否則丟 `ActionBlocked('要站到他旁邊才行。')`；沒帶 `at` 用站的那一格；交涉、快駭的條件（憑證、主控、戰鬥中）照舊 | ADR 0023 P13；CYBERSPACE 8.1 | `tests/features/M6-people-net.test.ts` |
-| 1353 | **渡口搭話要相鄰**：`colonyFeature.useHere(k, state, 'colony.talk', at)` 的 `at` 是 `rogue_spot` 標記 id，相鄰才能搭話、兩格外丟核心的「要站到<名字>旁邊才行。」；沒帶 `at` 用站的那一格；舊寫法 `colony.talk:<流竄 AI>` 仍收（站在那一格上）；那一格沒有人是「這裡沒有人可以搭話。」 | ADR 0023 P13；CYBERSPACE 8.6 | `tests/features/M6-people-net.test.ts`；`tests/features/M6-wall-colony.test.ts` |
-| 1354 | **`director.cast` 的 payload 直接帶這件事的代號**：導演開事件時每個 cast 問 `director.cast`，`tokens` 是 `setup.tokens`（沒有代號就沒有這個欄位）；`{ trigger: 'with' }` 的登場角色只讀 payload，不再靠 flow 的暫存；事件結算的白話（選項句、收尾句）用核心的 `joinSentences` 相接，已有句尾符號的不再加句號 | 丙補記；B115 | `tests/features/M6-director-seams.test.ts`「director.cast 的 payload 帶 tokens」；`tests/features/M6-fix-quest-people.test.ts`「登場角色 with」 |
-
-## M6 收尾「NPC 站在格子上」・丑（dev/work/M6-people.md 丑組，cpp-feature；dev/adr/0023 P11、P12 與文末「實作補記：M6-people・丑」）
-
-| # | 不變式 | 出處 | 哪裡驗 |
-|---|---|---|---|
-| 1340 | **搭車時主角站在這一趟的 `ride` 實例上，下車與中斷之後沒有殘留**：上車開實例（owner `transit:<這一趟>`、`trip.map` 記實例 id；線寫了 `map` 用內容裡的、沒寫用內建的 `DEFAULT_RIDE_MAP`，整筆存進 gen）站在月台 E1，車來了換到車廂 E1，車上 `grid.`／`commit:grid.` 放行；`alight`、`interruptRide` 的變更先 `closeMap` 再 `move`（一站都沒坐就下車時放回街區的圖、不寫「前往」）；舊存檔在車上沒有實例時下一次 `wait`／`advance` 補開在車廂 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 3」；`M6-people-ride-home.impl.test.ts` |
-| 1341 | **乘客同一站同一批、人數不超過時段上限、沒有回答者就沒有乘客**：人數是 `transit_rule.passengers`（`peak`／`day`／`night`，0～8 的整數，預設 4／2／1）照 `periodAt`；掛點 `transit.passengers` 的回答合併（同一個 id 只留第一個），多於上限時用 `hash32(種子, 'transit/pick', 這一趟, 這一站, id)` 取最小的前 count 位；站哪一格是 `pickCell(['transit/cell', 這一趟, 這一站, id], standCells)`，不存檔；月台與車廂同一批；只回答這一趟自己的實例 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 4」；`M6-people-ride-home.impl.test.ts` |
-| 1342 | **每個住處每一級都有版面，「進不去」只剩鎖門、沒住、沒付這類原因**：`homeLayout(k, base, level)` 是住處自己寫的 `layouts[等級]`（內容的 special_map，kind home）→ 內建的 `DEFAULT_HOME_LAYOUTS[0～3]`（`home_default_l0`～`l3`）；內建的開實例時整筆存進 gen（`layoutDef`）；內建 1～3 級彼此包含（V47）；「還沒有畫好版面，進不去」拿掉，只有住處寫了版面而內容壞掉才回「版面讀不到」 | ADR 0023 P12；DOWNTIME 7.1 | `tests/features/M6-people-ride-home.test.ts`「丑 6、7」；`M5-home-base.test.ts`；`M5-home-furnish.test.ts` |
-| 1343 | **家裡的人的格子在他那一間，晚上睡覺的人在床那一格；擺家具只讓站在那一格的人換位**：`personSpot` 用 `pickCell(['home/cell', who, 日子, 時段])` 在 `roomOf` 給的那一間的 `standCells`（套上家具的補丁）挑；晚上住戶與過夜的訪客在他的床的格子（床是家具的第 i 格，同居與同床的訪客是主角那一張；沒有床位退到他那一間的地板）；派遣的家務沒有 NPC 資料用 `home:staff:<編號>`，白天在家、晚上不在；`PersonView.at` 與 presence 同一份；`peopleOn` 只回答自己開的、那一處是自己的家的實例 | ADR 0023 P12 | `tests/features/M6-people-ride-home.test.ts`「丑 8」；`M6-people-ride-home.impl.test.ts` |
-| 1344 | **explore 不碰車廂**：`ride` 地圖上 explore 的 `onEnter`、`arrive`、`passRule('door_locked')`、`usesOf` 都不作用（和網內、家同一個做法，守門加 `isRideMapKind`）；transit 的 `usesOf` 在車廂上不列「搭車」 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 5」 |
-
-## M6 收尾「NPC 站在格子上」・子（dev/work/M6-people.md 子組，cpp-feature；dev/adr/0023 P1～P9 與文末「實作補記：M6-people・子」；使用者 2026-12-04 NPC 格子制、遠端傳訊）
-
-| # | 不變式 | 出處 | 哪裡驗 |
-|---|---|---|---|
-| 1330 | **只寫區的出沒同一時刻只在一塊街區，同一時段同一個人的格子不變**：出沒表只寫區的，每個（人、日子、時段）用 `pickBlock(種子, ['npcs/block', id, 日, 時段], 那一區的街區)` 解析成恰好一塊（`resolveHaunt`），再用 `pickCell` 取一個候選格；任何種子、任何時段，站遍那一區每塊街區，同一個人只在其中一塊出現；`whereNow` 與格子上看到他的那一塊一致；不在任何地方是 null | ADR 0023 P1、P2 | `tests/features/M6-npc-people.test.ts`「1330」 |
-| 1331 | **`npc_near` 成立時 `npc_here` 一定成立；隊友兩個都成立**：在格子圖上 `npc_here` 是「這張圖上有他（不論距離）」、`npc_near` 是切比雪夫 ≤ `NEAR_RANGE`；不在格子圖上兩個都照出沒表（`hauntHere`）；隊伍裡的人永遠都成立 | ADR 0023 P7 | `tests/features/M6-npc-people.test.ts`「1331」；`tests/features/M6-people-npcs.test.ts` |
-| 1332 | **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**：`interactBlock` 先問 `nearBlock`（寫出距離、「不在這裡」、「不在你看得到的地方」），斜角相鄰、同一格可以；掛點 `action.target` 的回答（招募、自由行動指定對象……）同一套，行動自己的條件先問；事件視窗、成人場景進行中不問；`far_kinds`（規則表）與 `npcs.msg.` 開頭的行動不問；被擋時狀態不動、`act` 回 `refused` | ADR 0023 P6、P7 | `tests/features/M6-npc-people.test.ts`「1332」 |
-| 1333 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人，同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
-| 1334 | **遠端傳訊（`npcs.msg.chat`／`news`／`meet`）：認識的人不在身邊也能傳訊，當面的互動不因此放行**：只在資料有 `npc_chat` 時存在；不認識的人三種都灰掉（「還不認識」）；傳訊聊天的親密度是聊天的 `msg.chat_pct`%（預設一半）、每天一次並也算當天的聊天；問近況揭開一則「最近去過哪」；約見面成功後他到期（`msg.meet_hours`，預設 6 小時）之前在主角現在（或指定）的街區（npc_state `約見面:<街區>`，`whereIs` 先看它），到期恢復出沒表；失聯的人傳不了；話題只開規則表 `msg.topic_acts` 列的入口（預設 `quest.talk`），交件與回報灰掉並寫「這要當面說。」 | 使用者 2026-12-04（遠端傳訊）；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「1334」 |
-| 1335 | **乘客：回答 `transit.passengers` 只回街上、在那幾區、沒寫設施、不在隊伍的人，同一站兩次一樣、下一站換一批** | ADR 0023 P11 | `tests/features/M6-npc-people.test.ts`「第 8 項」 |
-| 1336 | **請教與上課問相鄰，帶夥伴打工只要同一處**：`can_teach`／`can_tutor` 的上課那一步同一處但不相鄰是「<名字>不在旁邊：要站到他旁邊才能上課。」、不在同一處是舊句子；夥伴打工與其他「身邊」的條件照舊用 `npc_here` | ADR 0023 P7；M6-people 第 9、10 項 | `tests/features/M6-npc-people.test.ts`「第 9、10 項」 |
-| 1337 | **任務話題可以遠端談，回報照舊相鄰**：`talkQuest(k, state, quest, { remote: true })` 認識的人在別處也成立、不認識丟「你還不認識這個人，沒辦法傳訊。」；不帶 `remote` 照舊要在場；起點是 NPC 且沒有設施時任務標記指向人（`{ kind: 'npc', id, name }`） | M6-people 第 7 項；使用者 2026-12-04 | `tests/features/M6-npc-people.test.ts`「任務話題」；`tests/features/M6-quest-start.test.ts` |
-| 1338 | **規則表 `npc_interact_rule` 多 `far_kinds`（文字陣列，預設空）與 `msg { chat_pct, meet_hours, minutes, max_minutes, topic_acts }`**：格式有檢查（多的鍵、型別不對都有問題），預設值與 `engine/data/rules/npc_interact_rules.json` 一樣 | DATA；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「規則表」；`tests/data` |
-| 1339 | **拿掉 npcs 街上沒有人、自由行動不被擋**：沒有 npcs 時 `gridPeople` 沒有人、`action.target` 沒有回答者 | ADR 0023 P4 | `tests/features/M6-npc-people.test.ts`「拿掉 npcs」 |
+| 1310 | **規則表點名的敵人與給的物品都查得到**：`wreck_rule`、`reef_rule`、`deep_rule`、`evergleam_rule` 裡寫的每一個敵人 id 都在 `enemy` 裡；`deep_rule.sediment` 第 3～6 列、八個 `deep_sea.sediment`、`wreck_rule.ship.debris`／`drop` 填的物品都在 `item` 裡，殘骸的 `give` 驗得過、會給 `item` 變更 | CYBERSPACE 8.5、8.6；裁決 7 | `tests/data/M6-fix-data.test.ts` |
+| 1311 | **環礁四件事件只在網內固定子網**：`nt_atoll_credential`、`nt_atoll_white_lace`、`nt_atoll_pink_lace`、`nt_atoll_archive` 都帶 `where { face: net, fixed: true }`；街上、深海、永晝園、委託子網（沒有 `fixed`）的候選裡都沒有這四件 | 裁決 15；EVENTS_CITY | `tests/data/M6-fix-data.test.ts` |
+| 1312 | **戰敗帶回的習慣都是七天，`nl_relation` 受專情的門檻管**：`deep_rule.habit_days` 與 `evergleam_rule.defeat.habit_days` 都是 7；`nl_relation` 標 `intimate`，對主角親密度到專情門檻（預設 60）的人不擲、沒到的才擲；渡口帶永遠不成立的 `when`，不在潛網點清單，過牆（只看 `colony.wall`）照樣到 | 裁決 6、10；NPC_SYSTEM 9.1 | `tests/data/M6-fix-data.test.ts` |
 
 ## M6 收尾「崑崙器靈訂閱」（使用者 2026-12-04 裁決 5；CRAFTING 15.2；cpp-feature；dev/adr/0022 文末「實作補記：器靈訂閱」）
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
-| 1316 | **器靈訂閱每架每週一行，條件與整備費同一份**：骨架的 `brand` 在規則表 `spirit_brands`（預設 `kunlun`）、而且帶 `spirit` 招牌的機甲，每具一行 `{ id: mech_spirit:<機甲 id>, owner: mech, kind: due, pay: cred, order: spirit_order }`，金額 ＝ `round(骨架價 × spirit_rate)`（骨架價同 `framePrice`；預設 3%；取整同義體訂閱 `Math.round(x + 1e-9)`），0 不出行；機師不在存檔、被扣押、取得之後的第一個週一、夥伴離隊都不收（整備費與器靈訂閱共用 `billableAt`）；同一組 `bill.collect` 先整備費、後器靈訂閱；不是這個牌子、或沒有 `spirit` 招牌的骨架沒有這一行（只收帶器靈的型號，使用者裁決 2026-12-04） | CRAFTING 15.2；CYBERWARE 5；FIXER 4 | `tests/features/M6-mech-spirit.test.ts`「器靈訂閱的帳單行」 |
-| 1317 | **沒付的後果（使用者確認 2026-12-04）：器靈不說話，不鎖機甲**：`bill.settled` 時付清歸 `spirit_owed` 0、沒付成 +1、玩家停掉（`why: stopped`）記 `spirit_stopped`（不算欠）、寬限中不動；欠著或停掉（且骨架還是這個牌子）時 `readyFor` 的 `mute` 帶 `['spirit']`，啟動後機體 `ext.traits` 沒有 `spirit`（命中 +1 沒了、不是鎖槍的對象）；補付或恢復之後下一次啟動就回來；不扣耐久上限、不另收錢、不影響整備費的欠費 | ITEMS 14.2 御劍（停止付費時命中的加值消失、器靈不再說話）；CYBERWARE 5（沒付就鎖）；ADR 0022 補記 | `tests/features/M6-mech-spirit.test.ts`「結算與沒付的後果」 |
-| 1318 | **畫面拿得到器靈訂閱**：`ownView` 的每一具與 `garageView` 多選填 `spirit_sub { name, weekly, owed, next_due, next_at, stopped, lapsed }`（每週金額、欠幾週、下個週一要付多少與那個週一的總分鐘、玩家停掉了、器靈現在不說話）；不是有器靈訂閱的牌子沒有這個鍵；被扣押、機師離隊、取得那一週免收的 `next_due` 是 0；兩個視圖同一份（`spiritSub`） | 裁決 5（器靈訂閱顯示在車庫）；UI 15.7 | `tests/features/M6-mech-spirit.test.ts`「給畫面的視圖」 |
-| 1319 | **數值在規則表、格式有檢查、壞的退回預設**：`mech_rule` 多 `spirit_brands`（文字陣列）、`spirit_rate`（0～1）、`spirit_order`（1～10 的整數），預設 `['kunlun']`、0.03、10，`engine/data/rules/mech_rules.json` 寫出；整份資料格式壞進不了內容、`mechRules` 不採用壞欄位；`MechUnit` 多選填 `spirit_owed`（0 以上整數）、`spirit_stopped`（布林），`mech.patch` 可改（`null` 是拿掉） | DATA 7.6；ADR 0022 補記 | `tests/features/M6-mech-spirit.test.ts`「規則表」 |
-| 1355 | **畫面不挑格子、不判相鄰**：人站哪一格、誰在旁邊、能不能互動、為什麼不能、怎麼走過去都讀引擎（`gridView().people`、`nearbyPeople`、`approachOf`）；`ui/src` 的元件與 `lib/peopleView.ts` 沒有隨機、沒有自己算相鄰或換位置（家的 `spotIn`、`stepToward`、ticker 已拿掉） | ADR 0023 P4、P5、P8；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
-| 1356 | **附近的人照引擎的分組畫**：`NearbyPeople` 的 `near` 與 `folded` 順序與內容就是 `nearbyPeople` 回的，不重排、不過濾；`folded` 預設收起，展開寫引擎的 `why`，有 `approach` 才出「走過去」；同一格多人在地圖上合成一個棋子加人數角標 | ADR 0023 P9、P11；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
-| 1357 | **人的格子動作只有一張路由表**：`PERSON_USE_ROUTES`（`netrun`、`colony`）決定 `uses[].by` 走哪個 store 動作；沒有路由的 `by` 說「這件事還沒有畫面。」，不在元件裡另寫分支 | ADR 0023 P12、P13；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
+| 1313 | **器靈訂閱每架每週一行，條件與整備費同一份**：骨架的 `brand` 在規則表 `spirit_brands`（預設 `kunlun`）、而且帶 `spirit` 招牌的機甲，每具一行 `{ id: mech_spirit:<機甲 id>, owner: mech, kind: due, pay: cred, order: spirit_order }`，金額 ＝ `round(骨架價 × spirit_rate)`（骨架價同 `framePrice`；預設 3%；取整同義體訂閱 `Math.round(x + 1e-9)`），0 不出行；機師不在存檔、被扣押、取得之後的第一個週一、夥伴離隊都不收（整備費與器靈訂閱共用 `billableAt`）；同一組 `bill.collect` 先整備費、後器靈訂閱；不是這個牌子、或沒有 `spirit` 招牌的骨架沒有這一行（只收帶器靈的型號，使用者裁決 2026-12-04） | CRAFTING 15.2；CYBERWARE 5；FIXER 4 | `tests/features/M6-mech-spirit.test.ts`「器靈訂閱的帳單行」 |
+| 1314 | **沒付的後果（使用者確認 2026-12-04）：器靈不說話，不鎖機甲**：`bill.settled` 時付清歸 `spirit_owed` 0、沒付成 +1、玩家停掉（`why: stopped`）記 `spirit_stopped`（不算欠）、寬限中不動；欠著或停掉（且骨架還是這個牌子）時 `readyFor` 的 `mute` 帶 `['spirit']`，啟動後機體 `ext.traits` 沒有 `spirit`（命中 +1 沒了、不是鎖槍的對象）；補付或恢復之後下一次啟動就回來；不扣耐久上限、不另收錢、不影響整備費的欠費 | ITEMS 14.2 御劍（停止付費時命中的加值消失、器靈不再說話）；CYBERWARE 5（沒付就鎖）；ADR 0022 補記 | `tests/features/M6-mech-spirit.test.ts`「結算與沒付的後果」 |
+| 1315 | **畫面拿得到器靈訂閱**：`ownView` 的每一具與 `garageView` 多選填 `spirit_sub { name, weekly, owed, next_due, next_at, stopped, lapsed }`（每週金額、欠幾週、下個週一要付多少與那個週一的總分鐘、玩家停掉了、器靈現在不說話）；不是有器靈訂閱的牌子沒有這個鍵；被扣押、機師離隊、取得那一週免收的 `next_due` 是 0；兩個視圖同一份（`spiritSub`） | 裁決 5（器靈訂閱顯示在車庫）；UI 15.7 | `tests/features/M6-mech-spirit.test.ts`「給畫面的視圖」 |
+| 1316 | **數值在規則表、格式有檢查、壞的退回預設**：`mech_rule` 多 `spirit_brands`（文字陣列）、`spirit_rate`（0～1）、`spirit_order`（1～10 的整數），預設 `['kunlun']`、0.03、10，`engine/data/rules/mech_rules.json` 寫出；整份資料格式壞進不了內容、`mechRules` 不採用壞欄位；`MechUnit` 多選填 `spirit_owed`（0 以上整數）、`spirit_stopped`（布林），`mech.patch` 可改（`null` 是拿掉） | DATA 7.6；ADR 0022 補記 | `tests/features/M6-mech-spirit.test.ts`「規則表」 |
+
+## M6 收尾「NPC 站在格子上」・核心（dev/work/M6-people-core.md 格甲一、格甲二，cpp-architect；dev/adr/0023 P1～P13 與文末「實作補記：格甲一」「格甲二」）
+
+M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接在 1312 之後連續：器靈 1313～1316、格甲 1317～1326、子 1327～1336、丑 1337～1341、寅 1342～1346、人介面 1347～1349（對照見 `dev/adr/0022` 文末「實作補記：M6 收尾修正批・甲二」）。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1317 | **站在格子上的人是推導的、不存檔**：`gridPeople(k, state)` 是純函式（同一份狀態回同一份、呼叫前後狀態逐位元組相同；嚴格模式下回答者改了狀態就丟錯、訊息帶 owner），回答照 `k.grid.peopleOn` 的註冊順序與各自給的順序；同一個 owner 再註冊是取代；丟掉 id 空的、`at` 不在圖內或不是整數的、主角與隊友（`state.party`），同一個 id 只留第一個；不在格子圖上或沒有回答者是 `[]`；存檔裡沒有任何人的位置 | ADR 0023 P1、P4 | `tests/core/M6-people-core.test.ts`「格甲一 3、4」 |
+| 1318 | **挑格子對候選的增減是穩定的**：`pickCell(seed, key, cells)` 取 `hash32(seed, ...key, x, y)` 最小的那一格（同值先 y 後 x），結果與候選的順序無關；拿掉一格沒被選中的候選，結果不變；加一格候選，結果不是原本的就是新加的那一格；空的是 null。`standCells` 只列走得上去的地面（不含 E、F、遭遇點、任何 `traits.mark` 與連接格、牆、家具補丁的格子、從 E 與連接格走不到的格子；上鎖的門算過得去），照掃描順序，寫了 `zone` 只留那一區 | ADR 0023 P2 | `tests/core/M6-people-core.test.ts`「格甲一 2」（含性質測試） |
+| 1319 | **相鄰是切比雪夫 ≤ `NEAR_RANGE`（1），「要相鄰」由核心一處保證**：`PersonHere` 帶 `dist`、`near`、`seen`（視野與上鎖的門算法同 `gridView`）；不在旁邊的人的 `uses` 裡 `block` 是 null 的換成「要站到<名字>旁邊才行。」，原本有原因的保留；走到旁邊之後原樣 | ADR 0023 P3、P4、P6 | `tests/core/M6-people-core.test.ts`「格甲一 3、4」 |
+| 1320 | **人不擋路、可以同格**：`passBlock` 與 `gridWalk` 不看站在格子上的人；`approachOf(k, state, at)` 回最近的相鄰格（已經相鄰是 0 步、to 是主角的位置）與步數，繞牆、上鎖的門照 `passRule`，不走也不停在連接格上，走不到是 null；照它的 `to` 走過去的格數就是 `steps`；純函式 | ADR 0023 P5 | `tests/core/M6-people-core.test.ts`「格甲一 5」 |
+| 1321 | **畫面只拿到看得到的人**：`GridView.people` 是 `gridPeople` 裡 `seen` 的人（`id`、`name`、`at`、`role`、`by`、`dist`、`near`；沒有 `uses`、`ref`、`seen`）；`GridView.kind` 是這張地圖的 kind（畫面照它分街上、家裡、車廂）；kind `ride`（車廂與月台，`isRideMapKind`）和街區、家一樣不要求遭遇點 | ADR 0023 P8、P11 | `tests/core/M6-people-core.test.ts`「格甲一 1、5」 |
+| 1322 | **主動行動指定對象的擋在核心一處問**：`prepareAction` 在行動自己的 `block` 之後問掛點 `action.target`（`{ state, input, kind, tags }`，input 是 `action.window` 換過之後的），第一個非空的原因丟 `ActionBlocked`、狀態不動；對象不是非空字串、是主角或在隊伍裡時不問；沒有回答者時 `prepareAction` 的結果與有一個不回答的回答者逐位元組相同；`actionTargetBlock` 是純函式（嚴格模式比對） | ADR 0023 P6 | `tests/core/M6-people-core.test.ts`「格甲一 7」 |
+| 1323 | **寫正文的 `<bystanders>` 只在有人時出現**：自由行動與一般報告的 narrate 請求帶看得到、不是主角、隊伍、報告的 actor 與 party、自由行動對象的人，照距離（同距離照 `gridPeople` 的順序）最多 4 位，一行一位「名字（身分）」，名字與身分各最多 20 字（暫定），段落在 `<report>` 之後，system 多一句「只當背景」；沒有人時沒有這一段、沒有那一句、輸入沒有 `bystanders` 鍵，請求與不裝回答者時逐位元組相同；潤色不帶 | ADR 0023 P10；AI_TASKS 第 2 節 | `tests/core/M6-people-core.test.ts`「格甲一 8」 |
+| 1324 | **回答「誰站在這張圖上」的功能受分層檢查第 7 條管**：受檢的功能是 netrun、maze、explore 加上任何程式碼裡有 `k.grid.peopleOn(` 的功能（`gridGuardFeatures`），它們的 `onEnter`、`usesOf`、`onMark`、`peopleOn` 處理函式一開頭先看是哪個世界的地圖（`isNetMapKind`、`inRun`、`hereOf`、`isMazeInstance`、`isStreetMapKind`、`isHomeMapKind`、`isRideMapKind`、`isBlockMapHere` 其中一個）；`isBlockMapHere(k, state, instance)` 只在 location 有街區、實例沒有 `place`、街區內容的 `map` 等於實例的地圖時是 true | ADR 0023 P4、P11；dev/test-harness.md 第 5 節 | `tests/core/M6-people-core.test.ts`「格甲一 6、9」；`tests/core/layers.test.ts`「第 7 條」；`tests/smoke/m6-layers.test.ts`「格甲二」 |
+| 1325 | **冒煙與重播因「要相鄰」而改的只補站位**：要和 NPC 互動的冒煙與重播在互動之前 `meet`（testkit；重播的輸入 `{ type: 'm4', do: 'meet', npc }`，`M2_STEPS.meet`），原本的預期一字不改；重錄的固定檔只有 `m4-market.json`（每一堂課之前多一個 `meet`，記錄的狀態路徑與重錄前相同） | 工單格甲二第 1 項；ADR 0023 P3、補記・格甲二 | `tests/smoke/m4-market.test.ts`；`tests/repro/replay.test.ts` |
+| 1326 | **人被帶離車廂，這一趟就結束**：搭車中（`trip.map` 是開著的 ride 實例）的任何一份提交之後人不在那一份實例上（事件結果的 `move`、別的功能換圖這類不經 `interruptRide` 的），同一次提交接一份 `transit.left`（transit 的 `report.after`，`leftRide`）：關掉車廂的實例、`trip` 是 null、活動 `ride` 發 `activity.end`（outcome `left`）；人留在被帶到的地方、不記去過；人還在車廂上的提交（等車、往前一站、車上走動）不接 | 丑組補記第 7 項；ADR 0023 P11、補記・格甲二 | `tests/features/M6-people-ride-home.test.ts`「格甲二」 |
+
+## M6 收尾「NPC 站在格子上」・子（dev/work/M6-people.md 子組，cpp-feature；dev/adr/0023 P1～P9 與文末「實作補記：M6-people・子」；使用者 2026-12-04 NPC 格子制、遠端傳訊）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1327 | **只寫區的出沒同一時刻只在一塊街區，同一時段同一個人的格子不變**：出沒表只寫區的，每個（人、日子、時段）用 `pickBlock(種子, ['npcs/block', id, 日, 時段], 那一區的街區)` 解析成恰好一塊（`resolveHaunt`），再用 `pickCell` 取一個候選格；任何種子、任何時段，站遍那一區每塊街區，同一個人只在其中一塊出現；`whereNow` 與格子上看到他的那一塊一致；不在任何地方是 null | ADR 0023 P1、P2 | `tests/features/M6-npc-people.test.ts`「1330」 |
+| 1328 | **`npc_near` 成立時 `npc_here` 一定成立；隊友兩個都成立**：在格子圖上 `npc_here` 是「這張圖上有他（不論距離）」、`npc_near` 是切比雪夫 ≤ `NEAR_RANGE`；不在格子圖上兩個都照出沒表（`hauntHere`）；隊伍裡的人永遠都成立 | ADR 0023 P7 | `tests/features/M6-npc-people.test.ts`「1331」；`tests/features/M6-people-npcs.test.ts` |
+| 1329 | **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**：`interactBlock` 先問 `nearBlock`（寫出距離、「不在這裡」、「不在你看得到的地方」），斜角相鄰、同一格可以；掛點 `action.target` 的回答（招募、自由行動指定對象……）同一套，行動自己的條件先問；事件視窗、成人場景進行中不問；`far_kinds`（規則表）與 `npcs.msg.` 開頭的行動不問；被擋時狀態不動、`act` 回 `refused` | ADR 0023 P6、P7 | `tests/features/M6-npc-people.test.ts`「1332」 |
+| 1330 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人，同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
+| 1331 | **遠端傳訊（`npcs.msg.chat`／`news`／`meet`）：認識的人不在身邊也能傳訊，當面的互動不因此放行**：只在資料有 `npc_chat` 時存在；不認識的人三種都灰掉（「還不認識」）；傳訊聊天的親密度是聊天的 `msg.chat_pct`%（預設一半）、每天一次並也算當天的聊天；問近況揭開一則「最近去過哪」；約見面成功後他到期（`msg.meet_hours`，預設 6 小時）之前在主角現在（或指定）的街區（npc_state `約見面:<街區>`，`whereIs` 先看它），到期恢復出沒表；失聯的人傳不了；話題只開規則表 `msg.topic_acts` 列的入口（預設 `quest.talk`），交件與回報灰掉並寫「這要當面說。」 | 使用者 2026-12-04（遠端傳訊）；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「1334」 |
+| 1332 | **乘客：回答 `transit.passengers` 只回街上、在那幾區、沒寫設施、不在隊伍的人，同一站兩次一樣、下一站換一批** | ADR 0023 P11 | `tests/features/M6-npc-people.test.ts`「第 8 項」 |
+| 1333 | **請教與上課問相鄰，帶夥伴打工只要同一處**：`can_teach`／`can_tutor` 的上課那一步同一處但不相鄰是「<名字>不在旁邊：要站到他旁邊才能上課。」、不在同一處是舊句子；夥伴打工與其他「身邊」的條件照舊用 `npc_here` | ADR 0023 P7；M6-people 第 9、10 項 | `tests/features/M6-npc-people.test.ts`「第 9、10 項」 |
+| 1334 | **任務話題可以遠端談，回報照舊相鄰**：`talkQuest(k, state, quest, { remote: true })` 認識的人在別處也成立、不認識丟「你還不認識這個人，沒辦法傳訊。」；不帶 `remote` 照舊要在場；起點是 NPC 且沒有設施時任務標記指向人（`{ kind: 'npc', id, name }`） | M6-people 第 7 項；使用者 2026-12-04 | `tests/features/M6-npc-people.test.ts`「任務話題」；`tests/features/M6-quest-start.test.ts` |
+| 1335 | **規則表 `npc_interact_rule` 多 `far_kinds`（文字陣列，預設空）與 `msg { chat_pct, meet_hours, minutes, max_minutes, topic_acts }`**：格式有檢查（多的鍵、型別不對都有問題），預設值與 `engine/data/rules/npc_interact_rules.json` 一樣 | DATA；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「規則表」；`tests/data` |
+| 1336 | **拿掉 npcs 街上沒有人、自由行動不被擋**：沒有 npcs 時 `gridPeople` 沒有人、`action.target` 沒有回答者 | ADR 0023 P4 | `tests/features/M6-npc-people.test.ts`「拿掉 npcs」 |
+
+## M6 收尾「NPC 站在格子上」・丑（dev/work/M6-people.md 丑組，cpp-feature；dev/adr/0023 P11、P12 與文末「實作補記：M6-people・丑」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1337 | **搭車時主角站在這一趟的 `ride` 實例上，下車與中斷之後沒有殘留**：上車開實例（owner `transit:<這一趟>`、`trip.map` 記實例 id；線寫了 `map` 用內容裡的、沒寫用內建的 `DEFAULT_RIDE_MAP`，整筆存進 gen）站在月台 E1，車來了換到車廂 E1，車上 `grid.`／`commit:grid.` 放行；`alight`、`interruptRide` 的變更先 `closeMap` 再 `move`（一站都沒坐就下車時放回街區的圖、不寫「前往」）；舊存檔在車上沒有實例時下一次 `wait`／`advance` 補開在車廂；被事件的 `move` 這類帶離車廂時同一次提交收掉（第 1326 條） | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 3」；`M6-people-ride-home.impl.test.ts` |
+| 1338 | **乘客同一站同一批、人數不超過時段上限、沒有回答者就沒有乘客**：人數是 `transit_rule.passengers`（`peak`／`day`／`night`，0～8 的整數，預設 4／2／1）照 `periodAt`；掛點 `transit.passengers` 的回答合併（同一個 id 只留第一個），多於上限時用 `hash32(種子, 'transit/pick', 這一趟, 這一站, id)` 取最小的前 count 位；站哪一格是 `pickCell(['transit/cell', 這一趟, 這一站, id], standCells)`，不存檔；月台與車廂同一批；只回答這一趟自己的實例 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 4」；`M6-people-ride-home.impl.test.ts` |
+| 1339 | **每個住處每一級都有版面，「進不去」只剩鎖門、沒住、沒付這類原因**：`homeLayout(k, base, level)` 是住處自己寫的 `layouts[等級]`（內容的 special_map，kind home）→ 內建的 `DEFAULT_HOME_LAYOUTS[0～3]`（`home_default_l0`～`l3`）；內建的開實例時整筆存進 gen（`layoutDef`）；內建 1～3 級彼此包含（V47）；「還沒有畫好版面，進不去」拿掉，只有住處寫了版面而內容壞掉才回「版面讀不到」 | ADR 0023 P12；DOWNTIME 7.1 | `tests/features/M6-people-ride-home.test.ts`「丑 6、7」；`M5-home-base.test.ts`；`M5-home-furnish.test.ts` |
+| 1340 | **家裡的人的格子在他那一間，晚上睡覺的人在床那一格；擺家具只讓站在那一格的人換位**：`personSpot` 用 `pickCell(['home/cell', who, 日子, 時段])` 在 `roomOf` 給的那一間的 `standCells`（套上家具的補丁）挑；晚上住戶與過夜的訪客在他的床的格子（床是家具的第 i 格，同居與同床的訪客是主角那一張；沒有床位退到他那一間的地板）；派遣的家務沒有 NPC 資料用 `home:staff:<編號>`，白天在家、晚上不在；`PersonView.at` 與 presence 同一份；`peopleOn` 只回答自己開的、那一處是自己的家的實例 | ADR 0023 P12 | `tests/features/M6-people-ride-home.test.ts`「丑 8」；`M6-people-ride-home.impl.test.ts` |
+| 1341 | **explore 不碰車廂**：`ride` 地圖上 explore 的 `onEnter`、`arrive`、`passRule('door_locked')`、`usesOf` 都不作用（和網內、家同一個做法，守門加 `isRideMapKind`）；transit 的 `usesOf` 在車廂上不列「搭車」 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 5」 |
+
+## M6 收尾「NPC 站在格子上」・寅（dev/work/M6-people.md 寅組與總指揮補充，cpp-feature；dev/adr/0023 P13 與文末「實作補記：M6-people・寅」）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1342 | **網內的人節點與渡口的流竄 AI 都是 presence**：子網的每個 `p` 標記回 `{ id: netrun:<層>/<標記>, role: net, ref: 標記 id, uses: 交涉、快駭 }`（區自己處理的 `p`，例沉船帶的接縫，不回答）、渡口第 i 位流竄 AI 站第 i 個 `rogue_spot`（`{ id: 流竄 AI 的 id, role: rogue, ref: 標記 id, uses: colony.talk 搭話 }`）；人仍站在標記那一格；站在標記上格子動作（`usesOf`）不再列交涉、快駭、搭話；不在旁邊時 `uses` 的原因是核心的「要站到<名字>旁邊才行。」；匿名的人與流竄 AI 不在 `npcsHere` 裡 | ADR 0023 P13；CYBERSPACE 8.1、8.6 | `tests/features/M6-people-net.test.ts`；`tests/features/M3-netrun-nodes.test.ts`「人」；`tests/features/M6-wall-colony.test.ts`「搭話」 |
+| 1343 | **「往下一層」的擋用掛點 `netrun.descend_block` 問**：別的功能回答不能往下的原因（第一個非空的算數），格子上的 `descend` 灰掉並寫那一句，`descend`、`useNode('descend')`、事件的 `net_descend`（走 `descendFrom`）都丟 `ActionBlocked`、狀態不動；最後一層不問；永晝園回答「這一層的帳還沒結清…」（只認自己開的那一趟），不再在 `report.before` 丟錯 | 審查丁 補記；CYBERSPACE 8.9 | `tests/features/M3-netrun.test.ts`「netrun.descend_block」；`tests/features/M6-evergleam.test.ts`「帳沒結清」「tollBlock」 |
+| 1344 | **做人節點上的事要相鄰**：`useNode(id, at)` 的 `at` 是 `p` 標記時，主角與那一格切比雪夫距離 ≤ `NEAR_RANGE`（含斜角、同一格）才行，否則丟 `ActionBlocked('要站到他旁邊才行。')`；沒帶 `at` 用站的那一格；交涉、快駭的條件（憑證、主控、戰鬥中）照舊 | ADR 0023 P13；CYBERSPACE 8.1 | `tests/features/M6-people-net.test.ts` |
+| 1345 | **渡口搭話要相鄰**：`colonyFeature.useHere(k, state, 'colony.talk', at)` 的 `at` 是 `rogue_spot` 標記 id，相鄰才能搭話、兩格外丟核心的「要站到<名字>旁邊才行。」；沒帶 `at` 用站的那一格；舊寫法 `colony.talk:<流竄 AI>` 仍收（站在那一格上）；那一格沒有人是「這裡沒有人可以搭話。」 | ADR 0023 P13；CYBERSPACE 8.6 | `tests/features/M6-people-net.test.ts`；`tests/features/M6-wall-colony.test.ts` |
+| 1346 | **`director.cast` 的 payload 直接帶這件事的代號**：導演開事件時每個 cast 問 `director.cast`，`tokens` 是 `setup.tokens`（沒有代號就沒有這個欄位）；`{ trigger: 'with' }` 的登場角色只讀 payload，不再靠 flow 的暫存；事件結算的白話（選項句、收尾句）用核心的 `joinSentences` 相接，已有句尾符號的不再加句號 | 丙補記；B115 | `tests/features/M6-director-seams.test.ts`「director.cast 的 payload 帶 tokens」；`tests/features/M6-fix-quest-people.test.ts`「登場角色 with」 |
+
+## M6 收尾「NPC 站在格子上」・人介面（dev/work/M6-people-ui.md，cpp-ui；dev/adr/0023 P4、P5、P8、P9、P11～P13）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1347 | **畫面不挑格子、不判相鄰**：人站哪一格、誰在旁邊、能不能互動、為什麼不能、怎麼走過去都讀引擎（`gridView().people`、`nearbyPeople`、`approachOf`）；`ui/src` 的元件與 `lib/peopleView.ts` 沒有隨機、沒有自己算相鄰或換位置（家的 `spotIn`、`stepToward`、ticker 已拿掉） | ADR 0023 P4、P5、P8；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
+| 1348 | **附近的人照引擎的分組畫**：`NearbyPeople` 的 `near` 與 `folded` 順序與內容就是 `nearbyPeople` 回的，不重排、不過濾；`folded` 預設收起，展開寫引擎的 `why`，有 `approach` 才出「走過去」；同一格多人在地圖上合成一個棋子加人數角標 | ADR 0023 P9、P11；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |
+| 1349 | **人的格子動作只有一張路由表**：`PERSON_USE_ROUTES`（`netrun`、`colony`）決定 `uses[].by` 走哪個 store 動作；沒有路由的 `by` 說「這件事還沒有畫面。」，不在元件裡另寫分支 | ADR 0023 P12、P13；work/M6-people-ui | `ui/tests/people/M6-people-ui.test.ts` |

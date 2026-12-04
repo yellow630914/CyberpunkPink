@@ -28,7 +28,7 @@ export interface GridView {
   moves: Record<GridDir, string | null>
   /**
    * 站在這張圖上、看得到的人（gridPeople 裡 seen 的；照 gridPeople 的順序）。畫面畫人只讀這裡；
-   * 不在視野裡的人不給（不劇透位置；不變式 1324）。同一格好幾個人時畫一個加角標。
+   * 不在視野裡的人不給（不劇透位置；不變式 1321）。同一格好幾個人時畫一個加角標。
    */
   people: Array<Pick<PersonHere, 'id' | 'name' | 'at' | 'role' | 'by' | 'dist' | 'near'>>
 }

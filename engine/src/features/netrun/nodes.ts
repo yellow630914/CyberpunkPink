@@ -216,7 +216,7 @@ export function personUses(k: Kernel, state: GameState, net: NetExt, sheetId: st
 }
 
 /**
- * 這一層的人節點，每個 p 標記是一個站在格子上的人（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1350）：
+ * 這一層的人節點，每個 p 標記是一個站在格子上的人（k.grid.peopleOn 的回答；dev/adr/0023 P13、不變式 1342）：
  * id `netrun:<層>/<標記>`（匿名的人沒有 NPC 資料，npcs 認不得這個 id，不會進 npcsHere）、role net、ref 是標記 id、uses 是交涉與快駭。
  * 區自己處理的 p（region.handled，例：沉船帶用 p 當接縫）不是人，跳過。人仍然站在標記那一格（標記不動）。
  */

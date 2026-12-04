@@ -1,5 +1,5 @@
 // M6-mech-spirit：崑崙骨架的器靈訂閱（CRAFTING 15.2「崑崙的器靈訂閱」；CYBERWARE 5 節的訂閱；ITEMS 14.2 御劍；FIXER 第 4 節；使用者 2026-12-04 裁決「器靈訂閱顯示在車庫」；
-// dev/adr/0022「實作補記：器靈訂閱」）。不變式 1316～1319（dev/invariants.md 檔尾）。
+// dev/adr/0022「實作補記：器靈訂閱」）。不變式 1313～1316（dev/invariants.md 檔尾）。
 // 內容用測試自帶的最小假資料；帳單用真的 bills；in_roster 用測試裡的替身。
 
 import { describe, expect, it } from 'vitest'
@@ -89,7 +89,7 @@ function activated(g: G): { run: BattleRun; u: BattleUnit } {
 const spiritHit = (r: { run: BattleRun; u: BattleUnit }): number => r.run.mods('hit', r.u).filter((p) => p.label === '器靈').reduce((s, p) => s + p.value, 0)
 
 // ===================================================================================================================
-describe('器靈訂閱的帳單行（CRAFTING 15.2；不變式 1316）', () => {
+describe('器靈訂閱的帳單行（CRAFTING 15.2；不變式 1313）', () => {
   it('崑崙骨架每架每週一行：骨架價 × 3% ＝ 3,600；id、名字、order、pay、detail', () => {
     const g = rig({ mechs: [unit()] })
     expect(spirit(g, 2)).toEqual([{ id: 'mech_spirit:m1', owner: 'mech', name: '御劍器靈訂閱', kind: 'due', amount: 3600, order: 10, pay: 'cred', detail: '骨架價 120000 × 3%' }])
@@ -135,7 +135,7 @@ describe('器靈訂閱的帳單行（CRAFTING 15.2；不變式 1316）', () => {
 })
 
 // ===================================================================================================================
-describe('結算與沒付的後果（不變式 1317）', () => {
+describe('結算與沒付的後果（不變式 1314）', () => {
   it('付了不欠；沒付成欠一週、再沒付兩週；補付歸零（整備費各算各的、先扣）', () => {
     const g = rig({ mechs: [unit()], cred: 3600 + 600 })
     goTo(g, 7, 7)
@@ -211,7 +211,7 @@ describe('結算與沒付的後果（不變式 1317）', () => {
 })
 
 // ===================================================================================================================
-describe('給畫面的視圖（不變式 1318）', () => {
+describe('給畫面的視圖（不變式 1315）', () => {
   it('ownView 與 garageView 帶 spirit_sub：每週、欠幾週、下個週一付多少、器靈說不說話', () => {
     const g = rig({ mechs: [unit()] })
     // 取得那一週：下個週一（第 1 個）免收
@@ -237,7 +237,7 @@ describe('給畫面的視圖（不變式 1318）', () => {
 })
 
 // ===================================================================================================================
-describe('規則表：預設與格式檢查（不變式 1319）', () => {
+describe('規則表：預設與格式檢查（不變式 1316）', () => {
   it('預設：牌子 kunlun、3%、order 10；資料檔有寫的蓋掉；格式壞的欄位退回預設', () => {
     expect(DEFAULT_GARAGE_RULES).toMatchObject({ spirit_brands: ['kunlun'], spirit_rate: 0.03, spirit_order: 10 })
     // 格式壞的整份資料進不了內容（ContentError）；mechRules 自己也不採用壞欄位（直接餵一份壞的）

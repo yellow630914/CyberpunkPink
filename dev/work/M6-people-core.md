@@ -5,7 +5,7 @@
 - 規格出處：**dev/adr/0023**（P1～P13；本張的設計依據）；docs/DECISIONS.md 最末「NPC 站在格子上」；NPC_SYSTEM 5.2、5.3、第 6 節；PROMPTS 寫正文的 `<bystanders>`（第 439 行那一列）；AI_TASKS 第 2 節；dev/adr/0012（格子地圖）、0022 F3（`item.block`＋`itemBlock` 的寫法，本張第 7 項照抄它的形狀）。
 - 可以改的路徑：`engine/src/core/**`、`engine/src/shell/**`、`engine/src/testkit/**`、`engine/src/index.ts`；測試 `engine/tests/core/**`、新檔 `engine/tests/core/M6-people-core.test.ts`、新檔 `engine/tests/pending/M6-people-{npcs,ride-home,net}.test.ts`（格甲一第 10 項）、`engine/tests/smoke/**`、`engine/tests/repro/**`、`engine/tests/fixtures/repro/**`（這三處只在格甲二）；`dev/invariants.md`、`dev/adr/0023`（文末補記）、`dev/test-harness.md`。
 - 不可以做的事：不改 `engine/src/features/**`（功能那一半在 `M6-people.md` 的子、丑、寅組）、不改 `engine/data`、`ui/`、`docs/`；不 commit、不 push；核心不讀不寫任何功能的 `state.ext`；遇到 ADR 0023 做不到的停下來回報。
-- 不變式：**1320～1329**（格甲一 1320～1327、格甲二 1328～1329）。M6-fix 甲二最後重編時連這一批一起重編（見 M6-plan）。
+- 不變式：**1317～1326**（格甲一 1317～1324、格甲二 1325～1326）。M6-fix 甲二最後重編時連這一批一起重編（見 M6-plan）。
 - 一覽：格甲一 10 項、格甲二 4 項。
 
 ## 格甲一（先做；做完回報，子、丑、寅才開工）
@@ -71,7 +71,7 @@
 1. **冒煙與重播的跟改**：子、丑組的回報會列「因為要相鄰、只寫區的出沒變一塊街區、家都進得去、搭車在一張圖上而紅的冒煙與重播」。冒煙（`tests/smoke/**`）照 `meet` 的做法補站位，不改原本的預期；重播固定檔（`tests/fixtures/repro/**`）若必須重錄，逐份寫原因（哪一步因為哪一條行為改變）。
 2. **分層檢查跑一次**：`tests/smoke/m6-layers.test.ts` 在 npcs、home、transit、netrun、colony 都註冊了 `peopleOn` 之後要過；有違規的屬於功能的列回報，不在這裡修功能。
 3. **`tests/pending/M6-people-*` 清空**：三個檔都應該已被各組搬進 `tests/features/`；沒搬的確認原因、列回報。
-4. **不變式與 ADR 補記**：1328～1329；`dev/adr/0023` 文末「實作補記：格甲一／格甲二」寫做法與 ADR 不同的地方、暫定讀法、設計書要跟著改的。
+4. **不變式與 ADR 補記**：1325～1326；`dev/adr/0023` 文末「實作補記：格甲一／格甲二」寫做法與 ADR 不同的地方、暫定讀法、設計書要跟著改的。
 
 **格甲二的測試**：`npx tsc --noEmit`；`npm run test:smoke`；`npx vitest run tests/repro tests/core`；`npm run test:pending`（只剩 B009 與 M6-fix 還沒轉正的）。全套留給 M6-fix 甲二。
 
@@ -80,14 +80,14 @@
 - 格甲一之後：`tsc` 0 錯；`tests/core`、`tests/repro` 全綠，**固定檔不重錄**；三個 pending 檔存在、會紅、紅的原因是功能還沒做。
 - 每一項至少一條行為測試；`gridPeople`、`approachOf`、`bystandersOf`、`actionTargetBlock` 的純函式性各一條（呼叫前後狀態逐位元組相同）。
 - 不變式（格甲一，先讀檔尾再追加）：
-  - 1320 **人的位置是推導的**：同一份狀態 `gridPeople` 回同一份結果；呼叫前後狀態逐位元組相同；存檔沒有任何人的格子位置。
-  - 1321 **挑格子是穩定的**：`pickCell` 拿掉或加上一格候選，只有原本選在那一格、或新選上那一格的結果改變。
-  - 1322 **相鄰只有一個定義**：切比雪夫距離 ≤ `NEAR_RANGE`（1），含同一格與斜角；`near` 只由核心算，不在旁邊的人的 `uses` 一律有原因。
-  - 1323 **人不擋路、可以同格**：`passBlock`、`gridWalk`、`approachOf` 不看 presence；同一個 id 在一張圖上最多一個（照註冊順序取第一個）；主角與隊友不是 presence。
-  - 1324 **畫面看到的人都在視野內**：`GridView.people` ⊆ `gridPeople` 且每一位 `seen`。
-  - 1325 **指定對象的擋**：`action.target` 沒有回答者時 `prepareAction` 與改之前逐位元組相同；有原因時丟 `ActionBlocked`、狀態不變；對象是主角或隊友時不問。
-  - 1326 **`bystanders` 最多 4 位**：不含主角、隊伍、報告裡的人與對象、看不到的人；沒有就不帶這個鍵。
-  - 1327 **`ride` 地圖**：不要求遭遇點；`isBlockMapHere` 只對主角所在街區的那一份實例成立。
+  - 1317 **人的位置是推導的**：同一份狀態 `gridPeople` 回同一份結果；呼叫前後狀態逐位元組相同；存檔沒有任何人的格子位置。
+  - 1318 **挑格子是穩定的**：`pickCell` 拿掉或加上一格候選，只有原本選在那一格、或新選上那一格的結果改變。
+  - 1319 **相鄰只有一個定義**：切比雪夫距離 ≤ `NEAR_RANGE`（1），含同一格與斜角；`near` 只由核心算，不在旁邊的人的 `uses` 一律有原因。
+  - 1320 **人不擋路、可以同格**：`passBlock`、`gridWalk`、`approachOf` 不看 presence；同一個 id 在一張圖上最多一個（照註冊順序取第一個）；主角與隊友不是 presence。
+  - 1321 **畫面看到的人都在視野內**：`GridView.people` ⊆ `gridPeople` 且每一位 `seen`。
+  - 1322 **指定對象的擋**：`action.target` 沒有回答者時 `prepareAction` 與改之前逐位元組相同；有原因時丟 `ActionBlocked`、狀態不變；對象是主角或隊友時不問。
+  - 1323 **`bystanders` 最多 4 位**：不含主角、隊伍、報告裡的人與對象、看不到的人；沒有就不帶這個鍵。
+  - 1324 **`ride` 地圖**：不要求遭遇點；`isBlockMapHere` 只對主角所在街區的那一份實例成立。
 - `dev/adr/0023` 文末補記。
 
 ## 設計書要跟著改的（總指揮同步）

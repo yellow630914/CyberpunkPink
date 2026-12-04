@@ -1,5 +1,5 @@
 // M6-people 丑組（車廂、家、explore）的補測：驗收測試（M6-people-ride-home.test.ts）沒有涵蓋的做法與邊界。
-// 規格：dev/adr/0023 P11、P12 與文末「實作補記：M6-people・丑」；不變式 1340～1343。
+// 規格：dev/adr/0023 P11、P12 與文末「實作補記：M6-people・丑」；不變式 1337～1340。
 
 import { describe, expect, it } from 'vitest'
 import type { Feature } from '../../src'

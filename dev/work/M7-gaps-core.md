@@ -42,7 +42,8 @@
    - 舊的存檔讀進來時，`sanitizeRules` 會補上預設值，不另寫 migration（照現在 `dcOffset` 的做法）。如果 `validateState` 擋下來，再加一步 migration，`from` 用甲二之後的 `SAVE_VERSION`。
    - 讀它的是 opinion（M7-gaps-feature 第 8 項）。核心只存。
 4. **給下游的 pending 測試**：照 `M7-gaps-feature.md` 與 `M7-vehicles.md` 的驗收條件，逐條寫成 `it`。
-   - 測試要自帶最小的假資料：骨架、零件、載具、設施種類、永晝園的區、要地的地圖。照 `engine/tests/helpers` 現有的工廠寫。
+   - 測試要自帶最小的假資料：骨架、零件、載具（三筆，含一筆便宜的同款）、車店（`vehicle_shop` 兩家，對到兩種設施）、兩個區三塊街區、設施種類、永晝園的區、要地的地圖。照 `engine/tests/helpers` 現有的工廠寫。
+   - M7-vehicles 的驗收在 2026-12-04 依 Q11 改寫過（只剩買賣、選車、開車過去、後車廂）。照改寫後的版本寫，不要寫養車費、被打爛、修理、叫車、`has_vehicle` 的測試；反過來要有一條「`k.conditions.kinds()` 沒有 `has_vehicle`」。
    - 只要條件寫成測試讀不出來（例：「畫面看得懂」），就在測試檔開頭的註解列出來，不寫。
    - 每個檔開頭寫：規格出處、對應的工單、跑法（`npx vitest run --config vitest.pending.config.ts M7-gaps-feature`）。
 

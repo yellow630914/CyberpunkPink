@@ -1,6 +1,6 @@
 // 驗收測試：dev/work/M6-people-ui.md（cpp-ui）。NPC 站在格子上的介面：「附近的人」（near 展開、folded 預設收起、走過去）、地圖畫人（同一格加角標、相鄰加細框）、
 // 任務標記蓋在人身上、人的格子動作路由表、車廂與家與網內都讀引擎給的人、改名、機庫的器靈訂閱列。
-// 不變式（介面）：1355 畫面不挑人的格子、1356「附近的人」只照引擎的分組、1357 人的格子動作走同一張路由表。
+// 不變式（介面）：1347 畫面不挑人的格子、1348「附近的人」只照引擎的分組、1349 人的格子動作走同一張路由表。
 // 畫面用 Vue 的伺服器端渲染轉成 HTML 檢查（沒有瀏覽器）；「點按鈕」就是呼叫它接上的函式（lib/peopleView 的 walkToApproach、usePerson）。
 // 附近的人用一個假的 people.nearby（引擎的 nearbyPeople 的形狀）；引擎的真資料用示意世界包比對另一個引擎。
 
@@ -95,7 +95,7 @@ function stubStore(open: string | 'throw' | null) {
 beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => { vi.unstubAllGlobals() })
 
-describe('附近的人（NearbyPeople；不變式 1356）', () => {
+describe('附近的人（NearbyPeople；不變式 1348）', () => {
   it('near 的每一位都列出：名字、身分小字、認識的人的親密度與關係標籤；具名的有「談」，其他列 uses，有 block 的灰掉並寫原因', async () => {
     const { e, pinia } = start()
     fakeNearby(e, FAKE)
@@ -181,7 +181,7 @@ describe('附近的人（NearbyPeople；不變式 1356）', () => {
   })
 })
 
-describe('地圖畫人（GridMap；不變式 1355）', () => {
+describe('地圖畫人（GridMap；不變式 1347）', () => {
   const seen = (o: { id: string; at: [number, number]; near?: boolean; role?: string }) => ({ name: o.id, by: 'npcs', dist: 1, near: false, ...o })
 
   it('同一格三個人畫一個加角標「3」；相鄰的加細框；角色對到圖示種類', async () => {
@@ -244,7 +244,7 @@ describe('任務標記蓋在人身上（markerLayout）', () => {
   })
 })
 
-describe('人的格子動作路由表（PERSON_USE_ROUTES；不變式 1357）', () => {
+describe('人的格子動作路由表（PERSON_USE_ROUTES；不變式 1349）', () => {
   const api = () => ({ net: { use: vi.fn(async () => ({ status: 'applied' })) }, colony: { use: vi.fn(async () => ({ status: 'refused', reason: '要站到他旁邊才行。' })) } })
 
   it('netrun 交給 net.use(id, ref)、colony 交給 colony.use(id, ref)，原因照引擎', async () => {

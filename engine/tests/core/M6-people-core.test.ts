@@ -1,7 +1,7 @@
 // 驗收測試：dev/work/M6-people-core.md 格甲一（cpp-architect 角色）。NPC 站在格子上的核心：
 //   地圖種類 ride、挑格子（pickCell、standCells）、登錄 k.grid.peopleOn 與 gridPeople、approachOf 與 GridView 的 kind、people、
 //   isBlockMapHere、核心掛點 action.target（actionTargetBlock、prepareAction）、AI 寫正文的 <bystanders>、測試基礎建設（standOn、meet、peopleOf、分層檢查）。
-// 規格：dev/adr/0023 P1～P13；不變式 1320～1327。
+// 規格：dev/adr/0023 P1～P13；不變式 1317～1324。
 // 內容用測試自帶的最小假資料；回答「誰站在這張圖上」的是測試自己的假功能（還沒有任何正式功能回答，所以核心這一張的行為不變）。
 
 import { describe, expect, it } from 'vitest'
@@ -111,7 +111,7 @@ describe('格甲一 2：chebyshev、pickCell、standCells', () => {
     expect(pickCell(7, ['x'], [...cells].reverse())).toEqual(pickCell(7, ['x'], cells))
   })
 
-  it('不變式 1321（性質）：拿掉一格沒被選中的候選，結果不變；加一格候選，結果不是原本的就是新加的那一格', () => {
+  it('不變式 1318（性質）：拿掉一格沒被選中的候選，結果不變；加一格候選，結果不是原本的就是新加的那一格', () => {
     const cell = fc.tuple(fc.integer({ min: 0, max: 15 }), fc.integer({ min: 0, max: 15 }))
     fc.assert(fc.property(fc.uniqueArray(cell, { minLength: 2, maxLength: 40, selector: (c) => c.join(',') }), fc.integer(), fc.string(), fc.nat(), cell, (cells, seed, id, drop, extra) => {
       const key = ['test/cell', id, 2]
@@ -214,7 +214,7 @@ describe('格甲一 3、4：k.grid.peopleOn 與 gridPeople（距離、near、see
     expect(game.gridView()).toBeNull()
   })
 
-  it('不變式 1320：純函式——同一份狀態回同一份結果，呼叫前後狀態逐位元組相同；嚴格模式下回答者改了狀態就丟錯（訊息帶 owner）', () => {
+  it('不變式 1317：純函式——同一份狀態回同一份結果，呼叫前後狀態逐位元組相同；嚴格模式下回答者改了狀態就丟錯（訊息帶 owner）', () => {
     const { game } = onMap('map_plaza', [crowd('test_a', () => [P('a', 1, 1), P('b', 5, 3)])])
     const before = stateHash(game.state)
     const once = peopleOf(game)
@@ -281,7 +281,7 @@ describe('格甲一 5：approachOf、GridView.kind 與 people、人不擋路', (
     expect(game.state.maps.at!.sheet).toBe('hall')
   })
 
-  it('不變式 1323：人不擋路、可以同格——回答者把人放在要走的路上，照樣走得過去、可以停在同一格', () => {
+  it('不變式 1320：人不擋路、可以同格——回答者把人放在要走的路上，照樣走得過去、可以停在同一格', () => {
     const { game } = onMap('map_plaza', [crowd('test_a', () => [P('a', 1, 2), P('b', 2, 2)])])
     expect(game.gridView()!.moves.east).toBeNull()
     expect(game.gridMove([3, 2]).status).toBe('applied')
@@ -290,7 +290,7 @@ describe('格甲一 5：approachOf、GridView.kind 與 people、人不擋路', (
     expect(personOf(game, 'b')!.dist).toBe(0)
   })
 
-  it('不變式 1324：GridView.people 只有看得到的人（id、name、at、role、by、dist、near；沒有 seen、uses、ref）；GridView.kind 是地圖的 kind', () => {
+  it('不變式 1321：GridView.people 只有看得到的人（id、name、at、role、by、dist、near；沒有 seen、uses、ref）；GridView.kind 是地圖的 kind', () => {
     const { game } = onMap('map_yard', [crowd('test_a', () => [P('hid', 2, 4), P('open', 3, 1, { role: 'npc', uses: [{ id: 'u', name: 'u', block: null }], ref: 'r' })])])
     const view = game.gridView()!
     expect(view.kind).toBe('block')
@@ -349,7 +349,7 @@ describe('格甲一 7：action.target 與 actionTargetBlock（主動行動指定
   })
   const free = (target?: string): ActionInput => ({ kind: 'free', text: '我走過去跟他說話', ...(target ? { target } : {}) })
 
-  it('不變式 1325：沒有回答者時 prepareAction 的結果和有一個不回答的回答者逐位元組相同（同一個種子、同一個輸入），狀態不變', () => {
+  it('不變式 1322：沒有回答者時 prepareAction 的結果和有一個不回答的回答者逐位元組相同（同一個種子、同一個輸入），狀態不變', () => {
     const plain = makeGame({ actors: [NPC] }).game
     const calls: Rec[] = []
     const silent = makeGame({ actors: [NPC], features: [asker(calls, () => undefined)] }).game
@@ -463,7 +463,7 @@ describe('格甲一 8：寫正文的 <bystanders>（視野內、依距離、最�
     expect(lines).toEqual(['名字npc_t（npc）', '名字b_d', '名字b_c（passenger）', `${'長'.repeat(PERSON_NAME_MAX)}`])
   })
 
-  it('不變式 1326：沒有人（沒有回答者、或回答的人都看不到）時沒有這一段、沒有那一句、輸入沒有這個鍵；兩份請求逐位元組相同', async () => {
+  it('不變式 1323：沒有人（沒有回答者、或回答的人都看不到）時沒有這一段、沒有那一句、輸入沒有這個鍵；兩份請求逐位元組相同', async () => {
     const none = makeGame({ content: [MAPS], actors: ACTORS, fake: true })
     none.game.enterMap('map_yard')
     const hidden = yard(() => [P('hid', 2, 4)])

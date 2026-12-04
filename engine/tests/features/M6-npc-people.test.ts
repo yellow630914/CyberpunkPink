@@ -1,5 +1,5 @@
 // M6-people 子組的補測（dev/work/M6-people.md 子組；dev/adr/0023 P1～P9、P11 與文末「實作補記：M6-people・子」）。驗收測試在 M6-people-npcs.test.ts；
-// 這個檔補不變式 1330～1334 的性質、工單沒有逐條寫進驗收測試的行為，與遠端傳訊（npcs.msg.*；使用者 2026-12-04）。
+// 這個檔補不變式 1327～1331 的性質、工單沒有逐條寫進驗收測試的行為，與遠端傳訊（npcs.msg.*；使用者 2026-12-04）。
 // 世界：M6 世界（何伯站巷子 F1）加幾位只在這個檔出現的人；遠端傳訊的單元測試用 M2-npc-interact 同一套不帶格子的小世界。
 
 import { describe, expect, it } from 'vitest'
@@ -35,7 +35,7 @@ const cond = (g: Game, c: Rec): boolean => g.k.conditions.test(c as never, { sta
 const free = (target: string) => ({ kind: 'free', text: '我走過去拍拍他的肩膀', target })
 const TWO_AWAY: [number, number] = [3, 2]
 
-describe('1330：只寫區的出沒同一時刻只在一塊街區；同一時段同一個人的格子不變', () => {
+describe('1327：只寫區的出沒同一時刻只在一塊街區；同一時段同一個人的格子不變', () => {
   it('六位只寫區的人：每個時段每個人只在一塊街區，換種子也一樣；同一時段問兩次同一格', () => {
     for (const seed of [1, 7, 42]) {
       const g = lane()
@@ -70,7 +70,7 @@ describe('1330：只寫區的出沒同一時刻只在一塊街區；同一時段
   })
 })
 
-describe('1331：npc_near 成立時 npc_here 一定成立；隊友兩個都成立', () => {
+describe('1328：npc_near 成立時 npc_here 一定成立；隊友兩個都成立', () => {
   it('性質：站遍巷子的每一個候選格，何伯與六位路人的 near ⇒ here；near 恰好等於「切比雪夫 ≤ 1」', () => {
     const g = lane()
     const cells = standCells(gridHere(g.k, g.state)!.sheet)
@@ -95,7 +95,7 @@ describe('1331：npc_near 成立時 npc_here 一定成立；隊友兩個都成�
   })
 })
 
-describe('1332：在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰', () => {
+describe('1329：在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰', () => {
   it('送禮、交涉、威嚇、偷竊兩格外都被擋，原因句說距離；斜角相鄰、同一格可以', () => {
     const g = lane()
     standOn(g, ...TWO_AWAY)
@@ -163,7 +163,7 @@ describe('1332：在格子圖上，npcs 的每一種互動與指定 NPC 為對�
   })
 })
 
-describe('1333：附近的人的 near 都相鄰而且至少有一件做得到的事；其餘看得到的在 folded 並有原因；看不到的不列', () => {
+describe('1330：附近的人的 near 都相鄰而且至少有一件做得到的事；其餘看得到的在 folded 並有原因；看不到的不列', () => {
   type Nearby = { id: string; near: boolean; dist: number; why?: string; npc: boolean }
   const nearby = (g: Game): { near: Nearby[]; folded: Nearby[] } => npcs.nearbyPeople(g.k, g.state)
 
@@ -346,7 +346,7 @@ async function msg(g: Game, kind: npcs.MsgKind, id: string, degree: Degree, extr
 }
 const row = (g: Game, id: string, kind: npcs.MsgKind) => npcs.messageOptions(g.k, g.state, id).find((v) => v.kind === kind)!
 
-describe('1334：遠端傳訊（npcs.msg.*）：認識的人不在身邊也能傳訊，只開傳訊聊天、問近況、約見面與任務話題', () => {
+describe('1331：遠端傳訊（npcs.msg.*）：認識的人不在身邊也能傳訊，只開傳訊聊天、問近況、約見面與任務話題', () => {
   it('不認識的人：三種都灰掉，原因是「還不認識」；認識之後（人在別的區）傳訊聊天、問近況、約見面都可以做；選單 DC 等於聊天的 DC', () => {
     const g = smallGame()
     for (const kind of npcs.MSG_KINDS) expect(row(g, 'npc_far', kind)).toMatchObject({ ok: false, reason: '你還不認識遠方的人，沒辦法傳訊。' })

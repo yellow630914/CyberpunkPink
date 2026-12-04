@@ -299,7 +299,7 @@ export interface PersonUseApi {
   colony: { use: (id: string, at?: string) => Promise<UseOutcome> }
 }
 /**
- * 人的格子動作路由表（不變式 1357）：按了一個人的 uses，依他的 `by`（回答 peopleOn 的功能）交給那個功能的入口；
+ * 人的格子動作路由表（不變式 1349）：按了一個人的 uses，依他的 `by`（回答 peopleOn 的功能）交給那個功能的入口；
  * 原因照引擎顯示。沒有在表裡的 `by`：uses 先顯示、按了說「這件事還沒有畫面。」（之後的功能照這個表加）。
  */
 export const PERSON_USE_ROUTES: Readonly<Record<string, (api: PersonUseApi, useId: string, ref: string | undefined) => Promise<UseOutcome>>> = {

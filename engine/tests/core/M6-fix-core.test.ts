@@ -3,6 +3,7 @@
 //   第 3 項（存檔規則收 NPC 的日子三鍵與穿著鎖；存檔第 5 版）、第 4 項（掛點 item.block）、第 5 項（條件的說明不露內部的鍵）、
 //   第 6 項（句子的接法）、第 7 項（回灌的整數四捨五入）、第 8 項（hull.hit 帶 aimed）、第 9 項（BATTLE_EVENTS 的 deep 三個標籤）、
 //   第 10 項（MarkerDef.rogue_door）、第 11 項（Game.battleView）、第 12 項（給 AI 的人物描述）；另加 testkit 的 worldFor 認「種類：」開頭的問題句。
+//   甲二：嚴格模式的只讀守門 readGuard（比 JSON，存檔裡本來就有的 NaN 不誤判）。
 // 規格：dev/adr/0022（F1、F3、F4、F10、F13 與文末的「實作補記：M6 收尾修正批・甲一」）；CORE_RULES 第 5 節；AI_TASKS 第 2 節；NPC_SYSTEM 9.1。
 // 內容一律用測試自帶的玩具功能（第 11、12 項用 testkit 的情境與 npcs 的最小假資料）；AI 用假的服務商。
 
@@ -12,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import type { Change, ContentPack, Effect, Feature, GameState, Kernel, MeterDef, ReportDraft } from '../../src'
 import {
   BATTLE_EVENTS, CONDITION_TEXT_MAX, ChangeError, ContentError, DEFAULT_RULES, ITEM_USES, MIGRATIONS, NPC_LIFE_CATCHUP_RANGE, NPC_LIFE_EVERY_RANGE, NPC_LIFE_INTIMATE_RANGE,
-  SAVE_VERSION, STATE_VERSION, clone, createKernel, effectCtx, endSentence, hullBacklashOf, inputOf, itemBlock, joinSentences, packSave, sanitizeRules, saveMeta, sheetProblems, unpackSave,
+  SAVE_VERSION, STATE_VERSION, clone, createKernel, effectCtx, endSentence, hullBacklashOf, inputOf, itemBlock, joinSentences, packSave, readGuard, sanitizeRules, saveMeta, sheetProblems, unpackSave,
 } from '../../src'
 import { adultLookText, bodyText } from '../../src/features/creation'
 import { highlightHeat, highlightsOf } from '../../src/features/curtain/heat'
@@ -680,5 +681,39 @@ describe('testkit：worldFor 的過濾認「種類/id：」與只有一筆的規
 
   it('兩筆的規則表寫「toy_rule：」指不到是哪一筆：照丟（是真的錯）', () => {
     expect(() => worldFor([owner(() => 'toy_rule：壞了')], { id: 'p', content: { toy_rule: [{ id: 'default', item: 'missing' }, { id: 'b', item: 'ok' }] } as never })).toThrow(ContentError)
+  })
+})
+
+// ===================================================================================================================
+// 甲二：嚴格模式的只讀守門比 JSON（M2-ext-corrupt 白箱：存檔裡本來就有 NaN 時不誤判）
+// ===================================================================================================================
+
+describe('甲二：readGuard（嚴格模式的只讀守門比存檔的 JSON；本來就壞的 NaN 不算被改）', () => {
+  it('沒改是空的；本來就是 NaN、Infinity 的值原封不動不算改；鍵的順序不算；真的改了列出路徑（NaN 改成數字也算）', () => {
+    const v: Rec = { a: { n: NaN, m: Infinity }, b: [1, 2], c: { x: 1, y: 2 } }
+    expect(readGuard(v)()).toEqual([])
+    const reorder = readGuard(v)
+    v.c = { y: 2, x: 1 }
+    expect(reorder()).toEqual([])
+    const changed = readGuard(v)
+    v.a.n = 5
+    v.b.push(3)
+    expect(changed().sort()).toEqual(['a.n', 'b.2'])
+    // 對照：clone 之後 deepEqual 會把本來的 NaN 看成 null（這就是改之前的誤判）
+    const bad = { n: NaN }
+    expect(clone(bad)).toEqual({ n: null })
+  })
+
+  it('item.block 只讀的回答者遇到狀態裡本來就有的 NaN 不丟錯；改了狀態照舊丟錯並帶路徑', () => {
+    const reader: Feature = { id: 'toy_read', install: (k) => k.hooks.on('item.block', 'toy_read', ({ state }) => (Number.isNaN((state.ext.toy as Rec | undefined)?.n) ? '壞了' : undefined)) }
+    const { game: g } = makeGame({ features: [reader] })
+    g.k.strict = true
+    g.state.ext.toy = { n: NaN }
+    expect(itemBlock(g.k, g.state, { actor: 'pc', item: 'it_x', use: 'sell' })).toBe('壞了')
+    const writer: Feature = { id: 'toy_write', install: (k) => k.hooks.on('item.block', 'toy_write', ({ state }) => { (state.ext.toy as Rec).n = 1 }) }
+    const { game: s } = makeGame({ features: [writer] })
+    s.k.strict = true
+    s.state.ext.toy = { n: NaN }
+    expect(() => itemBlock(s.k, s.state, { actor: 'pc', item: 'it_x', use: 'sell' })).toThrow(/item\.block.*ext\.toy\.n/)
   })
 })
