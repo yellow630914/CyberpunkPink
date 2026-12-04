@@ -680,3 +680,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 文件同步交給文件代理：DATA 1.2（151 種、1.2.1 補 9 種）、1.3、7.6 樣本拿掉 kind、14 選填欄位；UI 15.2.3。
 - 第 5 步 33 M7-image-core 回報（2026-12-04）：生圖服務注入、`image.subject` 掛點、`image_prompt`／`storyboard` 兩個任務（H5 常數接在系統提示最後、不在任何段落 id 下，提示詞組蓋不到；H16 為 `hard.H16`）、組提示詞（沒有詞表檢查）、路由、佇列（九種狀態、重試、快照）、自動觸發、`Game.images`、版本修剪。35 條綠、tests/core 1466 綠、相關 718 條綠；不變式 1402～1411（下一個 1412）。pending：engine M7-image-subjects（8 條，7 紅）、ui M7-image-providers（27 條）。`DEFAULT_IMAGE_PROMPTS` 的年齡段、體型標籤空著（照使用者「不寫年齡類的詞」）。`run` 鍵暫用種子（建議 GameState 加局 id）。限流等待時間照服務給的，沒套 60 秒上限。設計書要改：DATA 16（存檔不記圖鍵、設定拆三份、能力表在介面）、UI 15.4（分鏡上限 6／4、「目前」記在瀏覽器）、PROMPTS 10.9 用量未做。
 - 第 5 步 A 線 11 M7-schema-world 派出（cpp-data，不加不變式）；第 7 步 34 M7-image-subjects 提前派出（cpp-feature，不變式 1412～1416），兩張改的檔不重疊。12 M7-schema-people 等 11 回來再派（同改 `engine/data/schemas/index.ts` 與 PENDING）。
+- M7-image-fix 回報（2026-12-04）：性別成為成人事實（`sex` 標 adult）、分鏡候選人物也照路由篩、生圖預設經 `GameOptions.imageDefaults` 從資料讀、`GameState.run`；不變式 1416～1419。紅燈 `tests/repro/replay.test.ts` m6-mech-duel（HEAD 原本就紅，交 M7-image-subjects-2）。
+- 35 M7-image-data 回報：`engine/data/image/` 十個檔、`IMAGE_DEFAULTS`；15 條綠。使用者裁決放寬 `1girl` 類人數標籤、加外觀性別（DECISIONS）。
+- M7-schema-fix 回報：`x-cpp.requiredWhen`／`onlyWhen`、`type` 支援 null、多筆完整例子合起來覆蓋、一致性步驟 (h)；補回 net_region、net_site、auction_lot、residence、job。不變式壓緊成 1420～1424；M7-image-subjects-2 的改成 1425～1427（下一個 1428）。
+- M7-image-subjects-2 派出（cpp-feature）。下一張：12 M7-schema-people（cpp-data）。

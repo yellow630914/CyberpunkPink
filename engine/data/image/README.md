@@ -72,14 +72,15 @@ engine/data/image/*.json  →  engine/data/image/index.ts 組成 IMAGE_DEFAULTS
 
 | 檔 | key | 值從哪裡來 | 怎麼寫 |
 |---|---|---|---|
-| `tags/body.json` | `look.gender`；`look.body.<欄位>`，十四欄 | `engine/src/features/creation/lookBody.ts` 的 `BODY_FIELDS` 與 `engine/src/features/npcs/generate.ts` 的 `NPC_BODY_FIELDS`（兩張要全部對得到） | 每一欄一條 `values`，每一個中文值都要有標籤 |
+| `tags/body.json` | `look.gender`；`look.body.<欄位>`，十四欄 | `engine/src/features/creation/lookBody.ts` 的 `BODY_FIELDS` 與 `engine/src/features/npcs/generate.ts` 的 `NPC_BODY_FIELDS`（兩張要全部對得到） | 每一欄一條 `values`，每一個中文值都要有標籤。`look.gender` 是外觀上的性別（不標成人，**一般路由也送**），值只有 `female`、`male`、`neutral`，各寫一個外觀標籤（例：`female`、`male`、`androgynous`），主角與 NPC 都用這一條；它不是 `sex`（`sex` 是五種性別的細節，成人的事實） |
 | `tags/sex.json` | `sex` | 五個值：`女性`、`男性`、`男娘`、`TS`、`扶他`（`features/creation/subject.ts` 的 `SUBJECT_SEX`） | 一條 `values`。**只給成人路由**（引擎把性別當成人的事實） |
 | `tags/private.json` | `look.private.penis.size`、`look.private.penis.shape`、`look.private.vulva.size`、`look.private.vulva.shape`、`look.private.detail` | `features/creation/lookPrivate.ts` 的 `PRIVATE_GROUPS`、`PRIVATE_DETAILS` | 每一條 `values`，每個值都要有。`look.private.text` 是玩家自由輸入，不寫（交給預處理）。**只給成人路由** |
-| `tags/cyber.json` | `cyberware.<部位>`，十一個部位 | 部位 id 照 `features/cyberware/model.ts` 的 `PART_NAME`；事實的值是「部位・名字」（設計圖的名字，不固定） | 每個部位一條 `any`（看得到的部位寫該部位的機械標籤，不用 `{v}`）。`bridge`、`brain` 看不到，寫 `""`。`intimate`（私密義體）寫 `""`：義體的事實現在沒有標成人，一般路由也看得到，要等 cyberware 改成標成人才能寫 |
+| `tags/cyber.json` | `cyberware.<部位>`，十一個部位 | 部位 id 照 `features/cyberware/model.ts` 的 `PART_NAME`；事實的值是「部位・名字」（設計圖的名字，不固定） | 每個部位一條 `any`（看得到的部位寫該部位的機械標籤，不用 `{v}`）。`bridge`、`brain` 看不到，寫 `""`。`intimate`（私密義體）的事實標成人（只給成人路由），可以寫標籤；獸化零件另有 key，見下一條 |
 | `tags/wear.json` | `gear.worn`、`gear.acc`、`deck.avatar` | 值是「格位・名字」與化身的描述（不固定） | 各一條 `any`，寫通用的標籤（不用 `{v}`：值是中文名字） |
 | `tags/scene.json` | 不是 facts：`pov`、`place`、`places` | — | `pov`：第一人稱鏡頭的標籤；`place`：地點對不到時的場景；`places`：`{ "<設施、街區或行政區的 id>": "<場景標籤>" }`，engine/data 現在沒有街區，寫 `{}` |
 
-- **獸化**、**器官**這一輪不寫：獸化零件現在和一般義體同一個 key（`cyberware.<部位>`），器官還沒有人回答（身體線的功能之後補）。key 定了再補一張單。
+- **獸化的 key**（M7-image-subjects-2）：設計圖 tags 有 `beast` 的零件和一般義體分開，key 是 `cyberware.beast.<部位>.<第幾件>`（和一般義體各自數第幾件），值照舊是「部位・名字」。標籤規則可以寫 `cyberware.beast.<部位>`（前綴縮短找得到）；裝在 `intimate` 的獸化零件也標成人。標籤規則還沒寫（要補一張 cpp-data 的單）。
+- **器官**這一輪不寫：器官還沒有人回答（身體線的功能之後補）。key 定了再補一張單。
 - 年齡段與成年的體型不寫（硬性規則第 2 條）。
 
 `tags/scene.json` 的形狀：

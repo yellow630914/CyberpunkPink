@@ -934,11 +934,11 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - `runOf(state)` 改讀 `state.run`；沒有（舊存檔）或不合格退回 `String(state.rng.seed)`，舊存檔的圖照舊找得到。
 - 動到的地方比工單列的多三處：`core/types/state.ts`（`GameState` 的型別在這裡，不在 `core/state/`）、`shell/save.ts`（讀檔時清這個選填的欄位，和 `packs` 同一個地方），以及 `core/types/image.ts` 的 `ImageSubjectPart.sex` 註解（只改說明）。
 
-**不變式。** 1416～1419（1420 沒用）。
+**不變式。** 1416～1419（原本空著的 1420 由 M7-schema-fix 壓緊後補上）。
 
 ## 實作補記：M7-schema-fix
 
-工單 dev/work/M7-schema-fix.md。M7-schema-world 回報欄位表寫不出兩種情況：互斥的欄位（一筆「完整的例子」寫不下）、`null`。不變式 1421～1425。驗收測試是 `engine/tests/core/M7-core-schema.test.ts` 文末一節「M7-schema-fix」、`engine/tests/data/schemas.test.ts`（(d) 的條件必填、(h)、「補回的五張」）。
+工單 dev/work/M7-schema-fix.md。M7-schema-world 回報欄位表寫不出兩種情況：互斥的欄位（一筆「完整的例子」寫不下）、`null`。不變式 1420～1424。驗收測試是 `engine/tests/core/M7-core-schema.test.ts` 文末一節「M7-schema-fix」、`engine/tests/data/schemas.test.ts`（(d) 的條件必填、(h)、「補回的五張」）。
 
 **背景與選項。** 互斥的欄位有三種寫法可選：
 1. 最外層用 `oneOf` 照 `kind`／`pressure` 拆成幾支：JSON Schema 的正統寫法，但 README 定的 `oneOf` 表單畫成 json，整筆都不能一格一格填；每一支還要重抄共用的欄位。
