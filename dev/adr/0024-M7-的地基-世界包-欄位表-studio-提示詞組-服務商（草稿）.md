@@ -1053,7 +1053,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - **`prepView` 放在功能 abilities**：剩多久的說法要和用掉的規則（`bringPrep`、end.ts、opinion.ts 的 `usedPrep`）同一套，所以寫在同一個功能裡，一筆一句 `left`，介面照抄。只要 `content` 與 `activity`（找進行中的委託），純函式。
 - **擂台的對手是內容種類 `arena_foe`，不是設施種類上的欄位**：常客是世界的內容（名字、一句介紹、哪幾級、多常出現、哪幾種擂台），玩家的世界包要能加；寫在 `facility_type.arena` 上會讓每一種擂台各抄一份名單，也不能單獨加一個人。`venues` 沒寫是每一種擂台。每天幾個是規則表 `arena_rule.daily`（預設 5）。
 - **今天的對手用 `deriveRng(seed, 'arena/today/<種類>/<街區>/<設施>', 第幾天)`**：和 `state.rng.cursor` 無關，所以擲過骰子、讀檔重來都一樣；不同的擂台各自一份。照 id 排序再抽，內容載入的順序不影響結果。
-- **擂台的題材標籤預設不寫**：引擎支援 `facility_type.arena.tags` 與 `arena_foe.tags`，被關掉的擋報名、不抽那個常客；內建資料先不寫，擂台與常客要不要掛標籤、掛哪個，是使用者的裁決（LEWD_SYSTEM 第 9 節的十二個標籤沒有一個直接對上「感官過載的對打」）。內容篩選是玩家自己開關的偏好，不是審核（dev/project.md 最高準則）。
+- **擂台的題材標籤預設不寫**：引擎支援 `facility_type.arena.tags` 與 `arena_foe.tags`，被關掉的擋報名、不抽那個常客；內建資料先不寫，擂台與常客要不要掛標籤、掛哪個，是使用者的裁決（LEWD_SYSTEM 第 9 節的十二個標籤沒有一個直接對上「感官過載的對打」；可能用得上的是對象的性別那幾個〔male_partner、femboy_partner……〕，那要看每一個常客是誰，寫在常客的 tags）。內容篩選是玩家自己開關的偏好，不是審核（dev/project.md 最高準則）。
 - **常客的 foe 找不到敵人是警告、不是 `ready` 的錯**：常客可以是只在狀態裡的角色（開局生成的 NPC），載入內容時查不到；用 feature 的 `warnings`。venues 是設施種類，照常在 `ready` 擋。
 - **格子項目 `arena.enter` 由功能自己用 `grid.usesOf` 掛**，原因是 `arenaBlock`；名字「報名（<擂台名>）」。
 - **任務鏈的名字寫在 `ChainTemplate.name`**（照 TaskDef 的做法），`chainLabel` 統一退路。
