@@ -694,3 +694,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 14 M7-schema-story 派出（cpp-data）。
 - 17 M7-ui-editor 回報：WorldEditorScreen 接引擎；29 條綠、build 成功；刪掉 ui/src/lib/schemas.ts、worldCheck.ts、SchemaForm.vue、data/editor.ts。待引擎補：匯出 `blankOf`（單格起手值）、效果與條件的種類清單（給子編輯器）。
 - 18 M7-ui-editor-io 派出（cpp-ui），順手接 imageDefaults 與 run。
+- 14 M7-schema-story 回報：17 種、欄位表 81 張；跨層限制只寫進 description。待文件：event_scope 的 daily_roll、satisfaction_mult、queue_max；commission_type 的 murmur 別名。
+- 15 M7-schema-rules 派出（cpp-data，剩下 70 種）。
