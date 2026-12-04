@@ -1,0 +1,172 @@
+{
+  "kind": "vehicle_mod",
+  "description": "載具改裝（DATA 7.6 節；ITEMS 14.3 節；features/vehicles/model.ts 的 modProblems）：裝在載具改裝槽上的東西。effect 至少要有 trip_mult、cargo_add、cover_add 其中一個鍵。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "載具改裝",
+    "edit": "form",
+    "prefix": "vm_",
+    "order": 91
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^vm_[a-z0-9_.:-]{0,77}$",
+      "description": "id：前綴 vm_，後面是小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "前綴 vm_，例：vm_turbo。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "正整數。",
+        "order": 2
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "trip_mult": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "一趟的時間倍率",
+            "help": "0.5～1 的數字，乘在載具的 trip_min 上。",
+            "requiredWhen": {
+              "cargo_add": "absent",
+              "cover_add": "absent"
+            }
+          }
+        },
+        "cargo_add": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "後車廂加幾格",
+            "help": "1～20 的整數。",
+            "requiredWhen": {
+              "trip_mult": "absent",
+              "cover_add": "absent"
+            }
+          }
+        },
+        "cover_add": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "x-cpp": {
+            "label": "掩體耐久加多少",
+            "help": "1～60 的整數。",
+            "requiredWhen": {
+              "trip_mult": "absent",
+              "cargo_add": "absent"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "效果",
+        "help": "至少要寫一個：沒寫另外兩個時，這一個一定要寫。",
+        "order": 3
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "motorcycle",
+          "car",
+          "hover"
+        ],
+        "x-cpp": {
+          "label": "類",
+          "labels": {
+            "motorcycle": "機車",
+            "car": "汽車",
+            "hover": "浮空車"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "裝得上的類",
+        "help": "沒寫是都裝得上。",
+        "order": 4
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一句話；要是文字。",
+        "widget": "longtext",
+        "order": 5
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "price",
+    "effect"
+  ],
+  "examples": [
+    {
+      "id": "vm_turbo",
+      "name": "渦輪加壓",
+      "price": 2400,
+      "effect": {
+        "trip_mult": 0.8
+      }
+    },
+    {
+      "id": "vm_rack_big",
+      "name": "大型貨架",
+      "price": 900,
+      "effect": {
+        "trip_mult": 0.9,
+        "cargo_add": 4,
+        "cover_add": 10
+      },
+      "classes": [
+        "motorcycle",
+        "car",
+        "hover"
+      ],
+      "desc": "加掛在車尾的貨架。"
+    },
+    {
+      "id": "vm_trunk",
+      "name": "加大後車廂",
+      "price": 1200,
+      "effect": {
+        "cargo_add": 6
+      }
+    },
+    {
+      "id": "vm_plate",
+      "name": "加厚裝甲板",
+      "price": 1500,
+      "effect": {
+        "cover_add": 20
+      }
+    }
+  ]
+}

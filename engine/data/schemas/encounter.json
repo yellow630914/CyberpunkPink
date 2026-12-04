@@ -1,0 +1,278 @@
+{
+  "kind": "encounter",
+  "description": "遭遇（ENEMIES 第 13 節；DATA 6.1 節；dev/work/M1-enemies.md；features/enemies/kinds.ts 的 encounter）：一場戰鬥由哪幾個敵人、在什麼地方、以什麼比例出現。多的欄位 validate 照收。",
+  "x-cpp": {
+    "category": "enemies",
+    "group": "遭遇",
+    "label": "遭遇",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 enc_，例：enc_base_g1_normal。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "地點或場合",
+        "help": "例：基準遭遇：野良（I 級）。",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～5 的整數。",
+        "order": 2
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "light",
+        "normal",
+        "heavy",
+        "boss"
+      ],
+      "x-cpp": {
+        "label": "強度",
+        "labels": {
+          "light": "輕",
+          "normal": "普通",
+          "heavy": "重",
+          "boss": "首領"
+        },
+        "order": 3
+      }
+    },
+    "cover": {
+      "type": "string",
+      "enum": [
+        "dense",
+        "medium",
+        "sparse",
+        "one_sided"
+      ],
+      "x-cpp": {
+        "label": "掩體配置",
+        "labels": {
+          "dense": "密",
+          "medium": "中",
+          "sparse": "疏",
+          "one_sided": "一邊倒"
+        },
+        "order": 4
+      }
+    },
+    "foes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "enemy": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "敵人",
+              "help": "敵人（enemy）的 id。",
+              "ref": "enemy"
+            }
+          },
+          "grade": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "x-cpp": {
+              "label": "等級",
+              "help": "1～5 的整數；沒寫照遭遇。"
+            }
+          },
+          "slot": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "x-cpp": {
+              "label": "格",
+              "help": "1～4 的整數。"
+            }
+          },
+          "strength": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 2,
+            "x-cpp": {
+              "label": "強度係數",
+              "help": "大於 0、最多 2 的數字。"
+            }
+          }
+        },
+        "required": [
+          "enemy"
+        ],
+        "x-cpp": {
+          "label": "一個敵人"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "敵人",
+        "help": "至少一筆。",
+        "widget": "json",
+        "order": 5
+      }
+    },
+    "escapable": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "可以逃",
+        "order": 6
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "help": "勢力的 id；沒有寫 none。",
+        "order": 7
+      }
+    },
+    "ambush": {
+      "type": "string",
+      "enum": [
+        "ally",
+        "foe"
+      ],
+      "x-cpp": {
+        "label": "埋伏",
+        "labels": {
+          "ally": "我方埋伏",
+          "foe": "敵方埋伏"
+        },
+        "order": 8
+      }
+    },
+    "field": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "boolean",
+          "number",
+          "string"
+        ]
+      },
+      "x-cpp": {
+        "label": "場地的旗標",
+        "help": "{ 名字: 布林、數字或字串 }。",
+        "widget": "json",
+        "order": 9
+      }
+    },
+    "traits": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "擲特徵",
+        "help": "false：這場開戰不擲特徵（基準遭遇與具名的測試情境用）。",
+        "order": 10
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類",
+              "help": "節點的種類。"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "x-cpp": {
+          "label": "一個節點"
+        }
+      },
+      "x-cpp": {
+        "label": "網內的節點",
+        "help": "內海用：[{ kind, name? }]。",
+        "widget": "json",
+        "order": 11
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "grade",
+    "cover",
+    "foes"
+  ],
+  "examples": [
+    {
+      "id": "enc_demo_nora",
+      "name": "基準遭遇：野良（I 級）",
+      "grade": 1,
+      "cover": "medium",
+      "foes": [
+        {
+          "enemy": "en_nora_hound"
+        }
+      ]
+    },
+    {
+      "id": "enc_demo_boss",
+      "name": "首領戰：緋櫻的巡查長",
+      "grade": 3,
+      "kind": "boss",
+      "cover": "dense",
+      "foes": [
+        {
+          "enemy": "en_hz_patrol",
+          "grade": 2,
+          "slot": 1,
+          "strength": 1.2
+        }
+      ],
+      "escapable": false,
+      "faction": "hizakura",
+      "ambush": "foe",
+      "field": {
+        "dark": true,
+        "fog": 2,
+        "light": "low"
+      },
+      "traits": false,
+      "nodes": [
+        {
+          "kind": "gate",
+          "name": "大門"
+        }
+      ]
+    }
+  ]
+}

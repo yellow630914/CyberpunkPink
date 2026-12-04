@@ -1,0 +1,212 @@
+{
+  "kind": "deck",
+  "description": "甲板（暫定的成品格式；ITEMS 11.1、11.9 節；CYBERSPACE 4.2、4.3 節；features/deck/model.ts 的 deckProblems）：潛網者的甲板，一個型號一筆。構裝槽、防火牆、RAM 與散熱。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "甲板",
+    "edit": "form",
+    "order": 80
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 dk_，例：dk_street_1。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "完整的句子。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～4。",
+        "order": 3
+      }
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 32,
+      "x-cpp": {
+        "label": "構裝槽",
+        "help": "0～32 的整數。",
+        "order": 4
+      }
+    },
+    "firewall": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "防火牆",
+        "help": "0 以上的整數：抵擋快駭與反駭的 DC。",
+        "order": 5
+      }
+    },
+    "ram": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "RAM 上限加值",
+            "help": "0 以上的整數：加在 ram_max 上。"
+          }
+        },
+        "regen": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "RAM 回復加值",
+            "help": "0 以上的整數：加在 ram_regen 上。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "RAM",
+        "help": "沒寫不加。",
+        "order": 6
+      }
+    },
+    "cooling": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "散熱",
+        "help": "0 以上的整數：潛入時每回合感載多消退幾點。",
+        "order": 7
+      }
+    },
+    "brand": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id。",
+        "order": 8
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "order": 9
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的整數。",
+        "order": 10
+      }
+    },
+    "sink_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "沉溺成本",
+        "help": "裝進腦部時的沉溺成本，0～100；沒寫照規則表 cyber_rule 的 deck_sink_default。",
+        "order": 11
+      }
+    },
+    "invasiveness": {
+      "type": "string",
+      "enum": [
+        "surface",
+        "light",
+        "invasive",
+        "heavy",
+        "extreme"
+      ],
+      "x-cpp": {
+        "label": "侵入度",
+        "help": "裝進腦部之後休養多久；沒寫是侵入。",
+        "labels": {
+          "surface": "表層",
+          "light": "一般",
+          "invasive": "侵入",
+          "heavy": "重度",
+          "extreme": "極限"
+        },
+        "order": 12
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "grade",
+    "slots",
+    "firewall",
+    "legal"
+  ],
+  "examples": [
+    {
+      "id": "dk_street_1",
+      "name": "街頭甲板",
+      "desc": "拼裝的舊甲板，風扇聲很大。",
+      "grade": 1,
+      "slots": 2,
+      "firewall": 10,
+      "legal": "free"
+    },
+    {
+      "id": "dk_corp_3",
+      "name": "企業甲板",
+      "desc": "出廠就帶授權鎖的標準甲板。",
+      "grade": 3,
+      "slots": 5,
+      "firewall": 16,
+      "ram": {
+        "max": 2,
+        "regen": 1
+      },
+      "cooling": 1,
+      "brand": "hizakura",
+      "legal": "register",
+      "price": 8000,
+      "sink_cost": 8,
+      "invasiveness": "heavy"
+    }
+  ]
+}

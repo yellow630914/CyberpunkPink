@@ -1,0 +1,286 @@
+{
+  "kind": "enemy_trait",
+  "description": "敵人的特徵（ENEMIES 第 5 節；dev/adr/0015 E10；features/enemies/traits.ts 的 traitProblems）：敵人一定帶著的（enemy 的 traits）加上開戰時擲的（有 roll 的）。mods 在單位組好時算進單位、start 在開打時做一次、tags 加到單位上。",
+  "x-cpp": {
+    "category": "enemies",
+    "group": "敵人",
+    "label": "敵人的特徵",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：et_veteran。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "效果的完整句子。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "mods": {
+      "type": "object",
+      "properties": {
+        "hp_pct": {
+          "type": "integer",
+          "minimum": -99,
+          "maximum": 300,
+          "x-cpp": {
+            "label": "生命的百分比",
+            "help": "大於 −100、最多 300 的整數：−40 是只剩六成。"
+          }
+        },
+        "hit": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "命中",
+            "help": "整數（加減）。"
+          }
+        },
+        "ap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "行動點",
+            "help": "整數（加減）。"
+          }
+        },
+        "load_cap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "感載上限",
+            "help": "整數（加減）。"
+          }
+        },
+        "layers_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "承受層數",
+            "help": "整數（加減）。"
+          }
+        },
+        "evade": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "迴避",
+            "help": "整數（加減）。"
+          }
+        },
+        "initiative": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "先攻",
+            "help": "整數（加減）。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "修正",
+        "order": 3
+      }
+    },
+    "ai": {
+      "type": "object",
+      "properties": {
+        "flee_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "生命低於多少逃",
+            "help": "0～1 的數字。"
+          }
+        },
+        "prefer": {
+          "type": "string",
+          "enum": [
+            "weakest",
+            "overloaded",
+            "leader",
+            "nearest",
+            "netrunner",
+            "bridged"
+          ],
+          "x-cpp": {
+            "label": "偏好的目標",
+            "labels": {
+              "weakest": "最弱的",
+              "overloaded": "過載的",
+              "leader": "領頭的",
+              "nearest": "最近的",
+              "netrunner": "潛網者",
+              "bridged": "有橋的"
+            }
+          }
+        },
+        "never_flee": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不逃跑"
+          }
+        },
+        "morale_dc": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "士氣的 DC",
+            "help": "整數：加在士氣的 DC 上（老兵 −3、新人 +3）。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "AI",
+        "help": "覆寫單位的 AI。",
+        "order": 4
+      }
+    },
+    "start": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "開打時的效果",
+        "help": "開打時做一次的效果（例：餘韻 +1）；至少一筆。",
+        "dialect": "battle",
+        "order": 5
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "標籤",
+        "help": "加到單位上的標籤（例：契約人 contract）；至少一個。",
+        "order": 6
+      }
+    },
+    "roll": {
+      "type": "object",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "minimum": 0.01,
+          "x-cpp": {
+            "label": "抽的權重",
+            "help": "大於 0 的數字。"
+          }
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "human",
+              "unbridged",
+              "machine",
+              "vehicle",
+              "mech",
+              "mascot",
+              "lace",
+              "program"
+            ],
+            "x-cpp": {
+              "label": "種類",
+              "labels": {
+                "human": "人類",
+                "unbridged": "沒有橋的人",
+                "machine": "機器",
+                "vehicle": "載具",
+                "mech": "機甲",
+                "mascot": "吉祥物",
+                "lace": "蕾絲",
+                "program": "網內的程式"
+              }
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "哪些種類的敵人擲",
+            "help": "至少一個。"
+          }
+        }
+      },
+      "required": [
+        "weight",
+        "kinds"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "開戰時擲",
+        "help": "有寫才會在開戰時擲得到（每個符合的敵人擲兩次、各 30%，首領 50%）。",
+        "order": 7
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc"
+  ],
+  "examples": [
+    {
+      "id": "et_plain",
+      "name": "老兵",
+      "desc": "身經百戰，士氣 DC −3。"
+    },
+    {
+      "id": "et_veteran",
+      "name": "傷痕累累",
+      "desc": "生命只剩六成，但攻得更凶。",
+      "mods": {
+        "hp_pct": -40,
+        "hit": 1,
+        "ap": 1,
+        "load_cap": -2,
+        "layers_max": 1,
+        "evade": -1,
+        "initiative": 2
+      },
+      "ai": {
+        "flee_below": 0.2,
+        "prefer": "weakest",
+        "never_flee": true,
+        "morale_dc": -3
+      },
+      "start": [
+        {
+          "op": "status",
+          "status": "marked"
+        }
+      ],
+      "tags": [
+        "veteran"
+      ],
+      "roll": {
+        "weight": 2,
+        "kinds": [
+          "human",
+          "mech"
+        ]
+      }
+    }
+  ]
+}

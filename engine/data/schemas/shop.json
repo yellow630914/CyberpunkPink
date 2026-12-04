@@ -1,0 +1,152 @@
+{
+  "kind": "shop",
+  "description": "店（TRADE；DATA 7.8 節；features/trade/model.ts 的 shopProblems）：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西。貨品的目錄與價格看店的種類（shop_type）。寫了 facility 就要寫 block。",
+  "x-cpp": {
+    "category": "items",
+    "group": "商店",
+    "label": "店",
+    "edit": "form",
+    "order": 120
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：s_gun_1。",
+        "order": 0
+      }
+    },
+    "type": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "店的種類",
+        "help": "shop_type 的 id。",
+        "ref": "shop_type",
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "區的 id。",
+        "ref": "district",
+        "order": 3
+      }
+    },
+    "block": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "街區",
+        "help": "街區的 id；寫了 facility 就一定要寫。",
+        "ref": "block",
+        "requiredWhen": {
+          "facility": "present"
+        },
+        "order": 4
+      }
+    },
+    "facility": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "設施的標記",
+        "help": "設施的標記 id（在每一塊街區都會重複，所以要和 block 一起寫），例：F1。",
+        "order": 5
+      }
+    },
+    "owner": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "店主",
+        "help": "NPC 的 id。",
+        "ref": "npc",
+        "order": 6
+      }
+    },
+    "backer": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "後台勢力",
+        "help": "勢力的 id。",
+        "ref": "faction",
+        "order": 7
+      }
+    },
+    "fixed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "物品的 id"
+      },
+      "x-cpp": {
+        "label": "固定的貨",
+        "help": "貨架上固定放的物品 id。",
+        "ref": "item",
+        "order": 8
+      }
+    },
+    "fixed_products": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "設計圖的 id"
+      },
+      "x-cpp": {
+        "label": "固定的成品",
+        "help": "貨架上固定放的成品：設計圖的 id（要有原廠組合 stock）。",
+        "ref": "blueprint",
+        "order": 9
+      }
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "name",
+    "district"
+  ],
+  "examples": [
+    {
+      "id": "s_gun_1",
+      "type": "st_gun",
+      "name": "槍店的櫃檯",
+      "district": "hive"
+    },
+    {
+      "id": "s_gun_2",
+      "type": "st_gun",
+      "name": "蜂巢槍店",
+      "district": "hive",
+      "block": "b_hive_2",
+      "facility": "F1",
+      "owner": "npc_lian",
+      "backer": "hizakura",
+      "fixed": [
+        "it_zip_tie"
+      ],
+      "fixed_products": [
+        "bp_pistol_1"
+      ]
+    }
+  ]
+}

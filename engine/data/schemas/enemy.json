@@ -1,0 +1,2533 @@
+{
+  "kind": "enemy",
+  "description": "敵人（DATA 6.1、6.2 節；ENEMIES 第 2、13 節；features/enemies/kinds.ts 的 enemyProblems、fragment.ts、loot.ts）：現實、內海與具名的敵人，一種一筆。有 base 的這一筆先拿 base 的整筆再蓋上自己的，所以必填的欄位（name、desc、faction、rank、grades、kind、position、ai）在沒寫 base 時才要寫；現實的兵種（kind 是 human、unbridged、machine、vehicle、mech、mascot，而且沒寫 constructs）還要寫 mode 與 weapons。validate 看上一層的限制，欄位表寫不出來，寬一點：寫了 overlay 的兵種 position.size 要是 overlay、反過來也是；寫了 hull 的兵種 rank 只能是 elite；hull 與 mech 只能寫一個；寫了 fragment 的碎片 rank 只能是 minion 或 elite、要寫 adult: true、至少一件 constructs；form_a／form_b 與 forms 只能寫一種；form_a 與 form_b 的 attacks 筆數要和 constructs 一樣；這些 validate 會擋，欄位表不查。",
+  "x-cpp": {
+    "category": "enemies",
+    "group": "敵人",
+    "label": "敵人",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 en_，例：en_hz_patrol。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "有 base 時可以不寫（沿用 base 的）。",
+        "widget": "text",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "外觀",
+        "help": "外觀的完整句子。",
+        "widget": "longtext",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 2
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "help": "勢力的 id；沒有勢力寫 none。",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 3
+      }
+    },
+    "branch": {
+      "type": "string",
+      "x-cpp": {
+        "label": "分支",
+        "help": "字串。",
+        "order": 4
+      }
+    },
+    "rank": {
+      "type": "string",
+      "enum": [
+        "minion",
+        "elite",
+        "boss"
+      ],
+      "x-cpp": {
+        "label": "位階",
+        "labels": {
+          "minion": "雜兵",
+          "elite": "精英",
+          "boss": "首領"
+        },
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 5
+      }
+    },
+    "grades": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "等級範圍",
+        "help": "[最低, 最高]，各 1～5 的整數，最低不超過最高。",
+        "widget": "json",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 6
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "human",
+        "unbridged",
+        "machine",
+        "vehicle",
+        "mech",
+        "mascot",
+        "lace",
+        "program"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "決定哪幾欄能寫：hull、mech 只有機甲；color 只有蕾絲；fragment 只有網內的程式。",
+        "labels": {
+          "human": "人類",
+          "unbridged": "沒有橋的人",
+          "machine": "機器",
+          "vehicle": "載具",
+          "mech": "機甲",
+          "mascot": "吉祥物",
+          "lace": "蕾絲",
+          "program": "網內的程式"
+        },
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 7
+      }
+    },
+    "base": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "制式兵種",
+        "help": "制式兵種（enemy）的 id：先拿它的整筆，再用這一筆寫的欄位蓋上去。有 base 的這一筆，沒寫的必填欄位照 base。",
+        "ref": "enemy",
+        "order": 8
+      }
+    },
+    "strength": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 2,
+      "x-cpp": {
+        "label": "強度係數",
+        "help": "大於 0、最多 2 的數字。",
+        "order": 9
+      }
+    },
+    "named": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "具名的",
+        "help": "具名的敵人。",
+        "order": 10
+      }
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "lethal",
+        "neural",
+        "capture"
+      ],
+      "x-cpp": {
+        "label": "打法",
+        "help": "現實的兵種要寫；內海的兵種（蕾絲、程式、寫了 constructs 的）可以不寫（照 ai.mode，再沒有就是神經）。",
+        "labels": {
+          "lethal": "致命",
+          "neural": "神經",
+          "capture": "俘虜"
+        },
+        "requiredWhen": {
+          "base": "absent",
+          "kind": [
+            "human",
+            "unbridged",
+            "machine",
+            "vehicle",
+            "mech",
+            "mascot"
+          ],
+          "constructs": "absent"
+        },
+        "order": 11
+      }
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "prefer": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "偏好的格",
+            "help": "至少一個 1～4 的整數。",
+            "widget": "tags"
+          }
+        },
+        "cover_use": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "用掩體的傾向",
+            "help": "0～1 的數字。"
+          }
+        },
+        "size": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "enum": [
+            1,
+            "overlay"
+          ],
+          "x-cpp": {
+            "label": "佔格",
+            "help": "1（佔一格）或 overlay（掛在格上、和人重疊；這時一定要寫 overlay，其餘不能寫）。",
+            "labels": {
+              "1": "佔一格",
+              "overlay": "掛在格上"
+            }
+          }
+        }
+      },
+      "required": [
+        "prefer"
+      ],
+      "x-cpp": {
+        "label": "站位",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 12
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "武器類型",
+              "help": "weapon_class 的 id。",
+              "ref": "weapon_class"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "thermal",
+              "em",
+              "neural",
+              "pleasure"
+            ],
+            "x-cpp": {
+              "label": "傷害類型",
+              "labels": {
+                "physical": "物理",
+                "thermal": "熱",
+                "em": "電磁",
+                "neural": "神經",
+                "pleasure": "快感"
+              }
+            }
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S",
+              "description": "不能是空的"
+            },
+            "x-cpp": {
+              "label": "特性",
+              "help": "字串的陣列。"
+            }
+          },
+          "pierce": {
+            "type": "integer",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "穿甲",
+              "help": "0 以上的整數：這一把最後的穿甲。"
+            }
+          },
+          "range": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "距離",
+              "help": "[近, 遠]，各 1～7 的整數，近不超過遠。",
+              "widget": "json"
+            }
+          },
+          "mag": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "x-cpp": {
+              "label": "彈匣",
+              "help": "1～4（格）。"
+            }
+          },
+          "fx": {
+            "type": "object",
+            "x-cpp": {
+              "label": "附帶效果",
+              "help": "命中燃燒、義體失效、卡彈、炸膛……；格式由 combat 在載入之後查，validate 只看是物件。",
+              "widget": "json",
+              "lenient": "validate 只查 fx 是物件；內容由 combat 在載入之後查。"
+            }
+          }
+        },
+        "required": [
+          "class"
+        ],
+        "x-cpp": {
+          "label": "一把武器"
+        }
+      },
+      "x-cpp": {
+        "label": "武器",
+        "help": "現實的兵種要寫（可以是空陣列：沒有武器的單位不攻擊）；內海的兵種寫 constructs。",
+        "widget": "json",
+        "requiredWhen": {
+          "base": "absent",
+          "kind": [
+            "human",
+            "unbridged",
+            "machine",
+            "vehicle",
+            "mech",
+            "mascot"
+          ],
+          "constructs": "absent"
+        },
+        "order": 13
+      }
+    },
+    "constructs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id",
+              "help": "戰鬥裡這把武器的 id；同一個敵人裡不能重複。"
+            }
+          },
+          "class": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "武器類型",
+              "help": "weapon_class 的 id。",
+              "ref": "weapon_class"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "thermal",
+              "em",
+              "neural",
+              "pleasure"
+            ],
+            "x-cpp": {
+              "label": "傷害類型",
+              "help": "碎片只能是 pleasure、neural。",
+              "labels": {
+                "physical": "物理",
+                "thermal": "熱",
+                "em": "電磁",
+                "neural": "神經",
+                "pleasure": "快感"
+              }
+            }
+          },
+          "ram": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "x-cpp": {
+              "label": "RAM",
+              "help": "1～6 的整數：每次攻擊花的 RAM。"
+            }
+          },
+          "range": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "距離",
+              "help": "[近, 遠]，各 1～7 的整數，近不超過遠。",
+              "widget": "json"
+            }
+          },
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S",
+              "description": "不能是空的"
+            },
+            "x-cpp": {
+              "label": "特性",
+              "help": "字串的陣列。"
+            }
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "bind",
+                "pour",
+                "tease",
+                "stack",
+                "area",
+                "taint"
+              ],
+              "x-cpp": {
+                "label": "記號",
+                "labels": {
+                  "bind": "縛",
+                  "pour": "灌",
+                  "tease": "挑",
+                  "stack": "疊",
+                  "area": "範",
+                  "taint": "染"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "效果記號",
+              "help": "縛 bind、灌 pour、挑 tease、疊 stack、範 area、染 taint；不能重複。"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "class"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一件武器構裝"
+        }
+      },
+      "x-cpp": {
+        "label": "武器構裝",
+        "help": "內海：蕾絲與網內的敵人寫它，不寫 weapons。",
+        "widget": "json",
+        "order": 14
+      }
+    },
+    "sync": {
+      "type": "string",
+      "enum": [
+        "shallow",
+        "standard",
+        "deep",
+        "full",
+        "shift"
+      ],
+      "x-cpp": {
+        "label": "同步檔位",
+        "help": "內海：固定的同步檔位，shift 是會換檔的。沒寫：雜兵標準、精英深、首領會換檔。",
+        "labels": {
+          "shallow": "淺檔",
+          "standard": "標準檔",
+          "deep": "深檔",
+          "full": "全檔",
+          "shift": "會換檔"
+        },
+        "order": 15
+      }
+    },
+    "color": {
+      "type": "string",
+      "enum": [
+        "white",
+        "pink",
+        "black"
+      ],
+      "x-cpp": {
+        "label": "蕾絲的顏色",
+        "help": "只有 kind 是 lace 才寫。",
+        "labels": {
+          "white": "白",
+          "pink": "粉",
+          "black": "黑"
+        },
+        "onlyWhen": {
+          "kind": [
+            "lace"
+          ]
+        },
+        "order": 16
+      }
+    },
+    "admin": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "管理行動",
+        "help": "1～6 的整數：內海每回合幾次管理行動（對方的潛網者）。",
+        "order": 17
+      }
+    },
+    "persona": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "有人格",
+        "help": "內海：可以被說服、誘惑。",
+        "order": 18
+      }
+    },
+    "ai": {
+      "type": "object",
+      "properties": {
+        "prefer": {
+          "type": "string",
+          "enum": [
+            "weakest",
+            "overloaded",
+            "leader",
+            "nearest",
+            "netrunner",
+            "bridged"
+          ],
+          "x-cpp": {
+            "label": "偏好的目標",
+            "labels": {
+              "weakest": "最弱的",
+              "overloaded": "過載的",
+              "leader": "領頭的",
+              "nearest": "最近的",
+              "netrunner": "潛網者",
+              "bridged": "有橋的"
+            }
+          }
+        },
+        "focus": {
+          "type": "number",
+          "x-cpp": {
+            "label": "專注",
+            "help": "數字。"
+          }
+        },
+        "flee_below": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "生命低於多少逃",
+            "help": "0～1 的數字（生命的比例）。"
+          }
+        },
+        "floor": {
+          "type": "number",
+          "x-cpp": {
+            "label": "下限",
+            "help": "數字。"
+          }
+        },
+        "never_flee": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不逃跑"
+          }
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "lethal",
+            "neural",
+            "capture"
+          ],
+          "x-cpp": {
+            "label": "打法",
+            "help": "蓋掉 mode。",
+            "labels": {
+              "lethal": "致命",
+              "neural": "神經",
+              "capture": "俘虜"
+            }
+          }
+        },
+        "prefer_deep_sync": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "優先打同步檔位開得深的人"
+          }
+        }
+      },
+      "required": [
+        "focus",
+        "flee_below"
+      ],
+      "x-cpp": {
+        "label": "AI",
+        "requiredWhen": {
+          "base": "absent"
+        },
+        "order": 19
+      }
+    },
+    "mods": {
+      "type": "object",
+      "properties": {
+        "hp": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5,
+          "x-cpp": {
+            "label": "生命倍數",
+            "help": "0.5～1.5 的倍數。"
+          }
+        },
+        "load": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 1.5,
+          "x-cpp": {
+            "label": "感載倍數",
+            "help": "0.5～1.5 的倍數。"
+          }
+        },
+        "armor": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "護甲",
+            "help": "整數（加減）。"
+          }
+        },
+        "evade": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "迴避",
+            "help": "整數（加減）。"
+          }
+        },
+        "attack": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "攻擊",
+            "help": "整數（加減）。"
+          }
+        },
+        "ap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "行動點",
+            "help": "整數（加減）。"
+          }
+        },
+        "layers": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "層數",
+            "help": "整數（加減）。"
+          }
+        },
+        "sensitivity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "敏感度",
+            "help": "0～100。"
+          }
+        },
+        "sink": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 120,
+          "x-cpp": {
+            "label": "沉溺",
+            "help": "0～120（溺感邊緣 80～99）。"
+          }
+        },
+        "guard": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "防護",
+            "help": "內海：整數（加減）。"
+          }
+        },
+        "ram": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "RAM 上限",
+            "help": "內海：整數（加減）。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "修正",
+        "help": "制式數字之上的加減。",
+        "order": 20
+      }
+    },
+    "attrs": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "type": "number",
+          "x-cpp": {
+            "label": "體格",
+            "help": "數字。"
+          }
+        },
+        "reflex": {
+          "type": "number",
+          "x-cpp": {
+            "label": "反應",
+            "help": "數字。"
+          }
+        },
+        "tech": {
+          "type": "number",
+          "x-cpp": {
+            "label": "技術",
+            "help": "數字。"
+          }
+        },
+        "intellect": {
+          "type": "number",
+          "x-cpp": {
+            "label": "智識",
+            "help": "數字。"
+          }
+        },
+        "resolve": {
+          "type": "number",
+          "x-cpp": {
+            "label": "意志",
+            "help": "數字。"
+          }
+        },
+        "charm": {
+          "type": "number",
+          "x-cpp": {
+            "label": "魅力",
+            "help": "數字。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "屬性",
+        "order": 21
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "基本功",
+        "help": "{ 基本功的 id: 數字 }。",
+        "widget": "json",
+        "order": 22
+      }
+    },
+    "quick": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "物品",
+              "help": "物品的 id。",
+              "ref": "item"
+            }
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "x-cpp": {
+              "label": "數量",
+              "help": "1 以上的整數。"
+            }
+          }
+        },
+        "required": [
+          "item",
+          "qty"
+        ],
+        "x-cpp": {
+          "label": "一格快取"
+        }
+      },
+      "x-cpp": {
+        "label": "快取格",
+        "help": "身上帶的快取物品。",
+        "widget": "json",
+        "order": 23
+      }
+    },
+    "signature": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          },
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "說明"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一個招牌行動",
+          "help": "技能的 id（字串，標了 enemy 的技能），或還沒轉的敘述 { name, text }。"
+        }
+      },
+      "x-cpp": {
+        "label": "招牌行動",
+        "help": "技能的 id，或還沒轉的敘述 { name, text }（收下、不做效果）。",
+        "widget": "json",
+        "order": 24
+      }
+    },
+    "defeat": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "打倒之後",
+        "help": "字串或字串的陣列；碎片不寫 pinned（寫 polluted）。",
+        "widget": "json",
+        "order": 25
+      }
+    },
+    "adult": {
+      "type": [
+        "array",
+        "boolean",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "成人場景",
+        "help": "成人場景標籤的陣列，或 null；碎片寫 true（只有碎片可以寫 true）。",
+        "widget": "json",
+        "order": 26
+      }
+    },
+    "capture": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "可以俘虜",
+        "help": "false：打贏之後不能俘虜。沒寫就照種類：人類可以，機器要 humanoid，其餘不行。",
+        "order": 27
+      }
+    },
+    "humanoid": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "人形的機器",
+        "help": "機娘、人偶：沒有感載，被電磁打到停機時制伏也算俘虜的條件。",
+        "order": 28
+      }
+    },
+    "loot": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "物品",
+              "help": "物品類（item、part、blueprint）內容的 id。",
+              "ref": [
+                "item",
+                "part",
+                "blueprint"
+              ]
+            }
+          },
+          "construct": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "構裝",
+              "help": "構裝（construct）的 id，或 random（挑等級不超過這個敵人的）。內海用。",
+              "ref": "construct"
+            }
+          },
+          "credential": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "憑證",
+              "help": "只能寫 true：規則表 net_enemy_rule 的憑證物品。"
+            }
+          },
+          "blueprint": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "義體",
+              "help": "設計圖（blueprint）的 id：要改造師拆的義體成品，一定要寫 needs: dissect。",
+              "ref": "blueprint"
+            }
+          },
+          "mech_scrap": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "機甲殘件",
+              "help": "機甲骨架（mech_frame）的 id；物品的 id 是 mech_scrap_<骨架 id>。",
+              "ref": "mech_frame"
+            }
+          },
+          "sediment": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "沉積",
+              "help": "園區的 id：那個園區特有的東西（碎片用）。"
+            }
+          },
+          "text": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "還沒轉的敘述",
+              "help": "收下、不發；只寫這一個欄位。",
+              "requiredWhen": {
+                "item": "absent",
+                "construct": "absent",
+                "credential": "absent",
+                "blueprint": "absent",
+                "mech_scrap": "absent",
+                "sediment": "absent"
+              }
+            }
+          },
+          "parts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "零件",
+              "help": "義體用：{ 零件類型: 零件的 id }；沒寫用設計圖的 stock。",
+              "widget": "json"
+            }
+          },
+          "chance": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "x-cpp": {
+              "label": "機率",
+              "help": "0～1 的數字。除了機甲殘件（沒寫是一定掉）和 text 之外都要寫。",
+              "requiredWhen": [
+                {
+                  "item": "present"
+                },
+                {
+                  "construct": "present"
+                },
+                {
+                  "credential": "present"
+                },
+                {
+                  "blueprint": "present"
+                },
+                {
+                  "sediment": "present"
+                }
+              ]
+            }
+          },
+          "qty": {
+            "type": [
+              "integer",
+              "array"
+            ],
+            "minimum": 1,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "數量",
+              "help": "只有 item 能寫：1 以上的整數，或 [最少, 最多]。",
+              "widget": "json"
+            }
+          },
+          "top": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "最高級的那一件",
+              "help": "只有 item 能寫：首領保證掉。"
+            }
+          },
+          "needs": {
+            "type": "string",
+            "enum": [
+              "dissect"
+            ],
+            "x-cpp": {
+              "label": "條件",
+              "help": "隊上有人帶解剖才擲；義體（blueprint）一定要寫。",
+              "labels": {
+                "dissect": "要有人會解剖"
+              },
+              "requiredWhen": {
+                "blueprint": "present"
+              }
+            }
+          }
+        },
+        "x-cpp": {
+          "label": "一筆掉落",
+          "help": "照種類寫：{ item, chance, qty?, top?, needs? }、{ construct, chance, needs? }、{ credential: true, chance, needs? }、{ blueprint, parts?, chance, needs: dissect }、{ mech_scrap, chance? }、{ sediment, chance }、{ text }；一筆只能寫其中一種。"
+        }
+      },
+      "x-cpp": {
+        "label": "掉落",
+        "help": "掉落（ENEMIES 第 7 節）。",
+        "widget": "json",
+        "order": 29
+      }
+    },
+    "cash": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "掉現金",
+        "help": "false 是企業的人（身上沒有現金）；沒寫是 true。",
+        "order": 30
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "特徵的 id"
+      },
+      "x-cpp": {
+        "label": "一定帶著的特徵",
+        "help": "特徵（enemy_trait）的 id；查不到的當成純標籤。",
+        "ref": "enemy_trait",
+        "order": 31
+      }
+    },
+    "cyber": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類",
+              "help": "義體的種類：eye、arm、leg……"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          },
+          "contract": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "契約"
+            }
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一件義體"
+        }
+      },
+      "x-cpp": {
+        "label": "義體",
+        "help": "每一件變成單位的 implants。",
+        "widget": "json",
+        "order": 32
+      }
+    },
+    "deck": {
+      "type": "object",
+      "properties": {
+        "grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "甲板等級",
+            "help": "1～4 的整數。"
+          }
+        },
+        "firewall": {
+          "type": "number",
+          "x-cpp": {
+            "label": "防火牆",
+            "help": "數字。"
+          }
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "不能是空的"
+          },
+          "x-cpp": {
+            "label": "快駭程式",
+            "help": "快駭程式（quickhack）的 id，可以是空的。"
+          }
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "路數",
+            "help": "路數的 id。"
+          }
+        }
+      },
+      "required": [
+        "grade",
+        "firewall",
+        "slots"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "甲板",
+        "help": "原樣放到 unit.ext.deck。",
+        "order": 33
+      }
+    },
+    "angel": {
+      "type": "string",
+      "enum": [
+        "none",
+        "silver",
+        "gold",
+        "platinum"
+      ],
+      "x-cpp": {
+        "label": "天使急救",
+        "help": "會員等級：倒下時開始倒數，到了標成被帶走。",
+        "labels": {
+          "none": "沒有",
+          "silver": "白銀",
+          "gold": "黃金",
+          "platinum": "白金"
+        },
+        "order": 34
+      }
+    },
+    "overlay": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "attack",
+            "shield",
+            "scout",
+            "medic",
+            "jammer",
+            "turret"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "help": "攻擊用的、干擾、砲塔一定要有武器（weapons 的第一把是它自己的）。",
+            "labels": {
+              "attack": "攻擊用的",
+              "shield": "護盾",
+              "scout": "偵察",
+              "medic": "醫療",
+              "jammer": "干擾",
+              "turret": "砲塔"
+            }
+          }
+        },
+        "fixed": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "固定",
+            "help": "固定在那一格、不會移動（砲塔一定是）。"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "掛在格上的一台",
+        "help": "position.size 是 overlay 的兵種一定要寫，沒寫 overlay 的兵種不能是 overlay；這一台自己不能再帶 attached。",
+        "order": 35
+      }
+    },
+    "attached": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "enemy": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "兵種",
+              "help": "overlay 兵種（enemy）的 id。",
+              "ref": "enemy"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4,
+            "x-cpp": {
+              "label": "幾台",
+              "help": "1～4 的整數。"
+            }
+          },
+          "slot": {
+            "type": [
+              "string",
+              "integer"
+            ],
+            "minimum": 1,
+            "maximum": 4,
+            "pattern": "^same$",
+            "x-cpp": {
+              "label": "放哪一格",
+              "help": "same（和主人同一格）或第 1～4 格。",
+              "widget": "json"
+            }
+          }
+        },
+        "required": [
+          "enemy"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一種附屬單位"
+        }
+      },
+      "x-cpp": {
+        "label": "附屬單位",
+        "help": "跟著主人的附屬單位；會指揮的敵人多一個行動 enemy.command。掛在格上的一台自己不能寫。",
+        "widget": "json",
+        "order": 36
+      }
+    },
+    "hull": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "id",
+            "help": "機體的 id。"
+          }
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名字"
+          }
+        },
+        "hp": {
+          "type": "object",
+          "properties": {
+            "now": {
+              "type": "number",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "現在",
+                "help": "0 以上、不超過 max。"
+              }
+            },
+            "max": {
+              "type": "number",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "上限",
+                "help": "至少 1。"
+              }
+            }
+          },
+          "required": [
+            "now",
+            "max"
+          ],
+          "x-cpp": {
+            "label": "耐久"
+          }
+        },
+        "armor": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "護甲",
+            "help": "0 以上的整數：啟動期間加在護甲上的值。"
+          }
+        },
+        "backlash": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "回灌",
+            "help": "0～1：機體受到的傷害有多少比例回灌成機師的感載。"
+          }
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "剩幾個回合",
+            "help": "1 以上的整數。"
+          }
+        },
+        "ext": {
+          "type": "object",
+          "x-cpp": {
+            "label": "其他資料",
+            "help": "物件。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "hp",
+        "armor",
+        "backlash"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "機體（墳場的殘骸）",
+        "help": "只有 kind 是 mech 的精英可以寫；和 mech 只能寫一個。開打就掛著不倒數的機體、沒有機師。",
+        "onlyWhen": {
+          "kind": [
+            "mech"
+          ]
+        },
+        "order": 37
+      }
+    },
+    "mech": {
+      "type": "object",
+      "properties": {
+        "frame": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "機甲骨架",
+            "help": "機甲骨架（mech_frame）的 id。",
+            "ref": "mech_frame"
+          }
+        },
+        "grade": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "級",
+            "help": "1～5；沒寫照骨架。"
+          }
+        },
+        "weapons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "機甲武器的 id"
+          },
+          "x-cpp": {
+            "label": "武器",
+            "help": "機甲武器（mech_weapon）的 id；沒寫照骨架的 stock。",
+            "ref": "mech_weapon"
+          }
+        },
+        "sync": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9,
+          "x-cpp": {
+            "label": "同步",
+            "help": "0～9 的整數：機師的同步；沒寫就是機甲的級。"
+          }
+        }
+      },
+      "required": [
+        "frame"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "機師的機甲",
+        "help": "只有 kind 是 mech 才寫；和 hull 只能寫一個。機師穿上一具機甲，AI 在精英第 2 輪、首領第 1 輪啟動。",
+        "onlyWhen": {
+          "kind": [
+            "mech"
+          ]
+        },
+        "order": 38
+      }
+    },
+    "fragment": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "流竄 AI",
+            "help": "流竄 AI（rogue_ai）的 id；只有原點可以是 null。",
+            "ref": "rogue_ai"
+          }
+        },
+        "axis": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "relation",
+            "sense",
+            "body",
+            "costume",
+            null
+          ],
+          "x-cpp": {
+            "label": "傾向的軸",
+            "labels": {
+              "relation": "關係",
+              "sense": "感官",
+              "body": "身體",
+              "costume": "扮相"
+            },
+            "help": "只有原點可以是 null。"
+          }
+        },
+        "zone": {
+          "type": "string",
+          "enum": [
+            "welcome",
+            "bath",
+            "specimen",
+            "parade",
+            "origin"
+          ],
+          "x-cpp": {
+            "label": "園區",
+            "labels": {
+              "welcome": "歡迎回來廳",
+              "bath": "湯屋",
+              "specimen": "標本室",
+              "parade": "遊行大道",
+              "origin": "原點"
+            }
+          }
+        },
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "傾向標籤",
+            "help": "傾向標籤；只有原點可以是 null。"
+          }
+        },
+        "class": {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ],
+          "x-cpp": {
+            "label": "外表",
+            "labels": {
+              "1": "可愛性感",
+              "2": "針對版"
+            }
+          }
+        },
+        "lord": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "標「主」",
+            "help": "標「主」的可以當層主；每一件構裝都要帶 taint 記號。"
+          }
+        }
+      },
+      "required": [
+        "source",
+        "axis",
+        "zone",
+        "tag",
+        "class",
+        "lord"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "碎片",
+        "help": "流竄 AI 留在永晝園與深海的一小片。只有 kind 是 program 才寫；要寫 adult: true、constructs、雙形象；rank 只有 minion 或 elite（原點的首領可以是 boss）。",
+        "onlyWhen": {
+          "kind": [
+            "program"
+          ]
+        },
+        "order": 39
+      }
+    },
+    "form_a": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名稱"
+          }
+        },
+        "desc": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "外觀",
+            "help": "外觀的描寫，一句話。"
+          }
+        },
+        "attacks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "不能是空的"
+          },
+          "x-cpp": {
+            "label": "攻擊的名字",
+            "help": "與 constructs 同順序、一一對應。"
+          }
+        },
+        "points_at": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "femboy",
+              "trans_f",
+              "futa"
+            ],
+            "x-cpp": {
+              "label": "性別",
+              "labels": {
+                "male": "男",
+                "female": "女",
+                "femboy": "男娘",
+                "trans_f": "跨性別女",
+                "futa": "雙性"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "指向哪幾類對象",
+            "help": "內容篩選的五個類；被關掉的類，指向它的形象不能用。"
+          }
+        },
+        "neutral": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "本來就指向誰也不指",
+            "help": "不受篩選影響。"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "desc",
+        "attacks"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "形象 A",
+        "help": "碎片的雙形象之一（寫了就不能寫 forms）；form_a 與 form_b 要兩個都寫。",
+        "onlyWhen": {
+          "fragment": "present"
+        },
+        "requiredWhen": {
+          "form_b": "present"
+        },
+        "order": 40
+      }
+    },
+    "form_b": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名稱"
+          }
+        },
+        "desc": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "外觀",
+            "help": "外觀的描寫，一句話。"
+          }
+        },
+        "attacks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "不能是空的"
+          },
+          "x-cpp": {
+            "label": "攻擊的名字",
+            "help": "與 constructs 同順序、一一對應。"
+          }
+        },
+        "points_at": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "male",
+              "female",
+              "femboy",
+              "trans_f",
+              "futa"
+            ],
+            "x-cpp": {
+              "label": "性別",
+              "labels": {
+                "male": "男",
+                "female": "女",
+                "femboy": "男娘",
+                "trans_f": "跨性別女",
+                "futa": "雙性"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "指向哪幾類對象",
+            "help": "內容篩選的五個類；被關掉的類，指向它的形象不能用。"
+          }
+        },
+        "neutral": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "本來就指向誰也不指",
+            "help": "不受篩選影響。"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "desc",
+        "attacks"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "形象 B",
+        "help": "碎片的雙形象之二（寫了就不能寫 forms）。",
+        "onlyWhen": {
+          "fragment": "present"
+        },
+        "requiredWhen": {
+          "form_a": "present"
+        },
+        "order": 41
+      }
+    },
+    "forms": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "名稱"
+              }
+            },
+            "look": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "外觀",
+                "help": "外觀的描寫，一句話。"
+              }
+            },
+            "moves": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "名字"
+                    }
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "描寫"
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "一個招牌行動"
+                }
+              },
+              "x-cpp": {
+                "label": "招牌行動的名字",
+                "help": "{ 招牌行動的技能 id: { name, text? } }。",
+                "widget": "json"
+              }
+            },
+            "points_at": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female",
+                  "femboy",
+                  "trans_f",
+                  "futa"
+                ],
+                "x-cpp": {
+                  "label": "性別",
+                  "labels": {
+                    "male": "男",
+                    "female": "女",
+                    "femboy": "男娘",
+                    "trans_f": "跨性別女",
+                    "futa": "雙性"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "指向哪幾類對象",
+                "help": "內容篩選的五個類；被關掉的類，指向它的形象不能用。"
+              }
+            },
+            "neutral": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "本來就指向誰也不指",
+                "help": "不受篩選影響。"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "look"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "形象 A"
+          }
+        },
+        "b": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "名稱"
+              }
+            },
+            "look": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "外觀",
+                "help": "外觀的描寫，一句話。"
+              }
+            },
+            "moves": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "名字"
+                    }
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "描寫"
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "一個招牌行動"
+                }
+              },
+              "x-cpp": {
+                "label": "招牌行動的名字",
+                "help": "{ 招牌行動的技能 id: { name, text? } }。",
+                "widget": "json"
+              }
+            },
+            "points_at": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "male",
+                  "female",
+                  "femboy",
+                  "trans_f",
+                  "futa"
+                ],
+                "x-cpp": {
+                  "label": "性別",
+                  "labels": {
+                    "male": "男",
+                    "female": "女",
+                    "femboy": "男娘",
+                    "trans_f": "跨性別女",
+                    "futa": "雙性"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "指向哪幾類對象",
+                "help": "內容篩選的五個類；被關掉的類，指向它的形象不能用。"
+              }
+            },
+            "neutral": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "本來就指向誰也不指",
+                "help": "不受篩選影響。"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "look"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "形象 B"
+          }
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "雙形象",
+        "help": "一場戰鬥開始時擲一次是 a 還是 b，整場固定；數字兩個形象完全相同，只換名稱、外觀與招牌行動的名字。碎片可以改寫 form_a 與 form_b（兩種寫法只能寫一種）。",
+        "order": 42
+      }
+    },
+    "neutral": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名稱"
+          }
+        },
+        "look": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "外觀"
+          }
+        },
+        "moves": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "名字"
+                }
+              },
+              "text": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "描寫"
+                }
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一個招牌行動"
+            }
+          },
+          "x-cpp": {
+            "label": "招牌行動的名字",
+            "help": "{ 招牌行動的技能 id: { name, text? } }。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "look"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "中性外觀",
+        "help": "兩個形象都被內容篩選排除時用；沒寫就用 name 與 desc。",
+        "order": 43
+      }
+    },
+    "culture": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "文化的標籤",
+        "help": "簾後館擲文化用的標籤。",
+        "order": 44
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "en_demo_thug",
+      "name": "街頭打手",
+      "desc": "穿著髒外套的打手，手上一根鋼管。",
+      "faction": "none",
+      "rank": "minion",
+      "grades": [
+        1,
+        2
+      ],
+      "kind": "human",
+      "mode": "lethal",
+      "position": {
+        "prefer": [
+          2
+        ]
+      },
+      "weapons": [],
+      "ai": {
+        "focus": 1,
+        "flee_below": 0.3
+      }
+    },
+    {
+      "id": "en_demo_guard",
+      "name": "企業警衛",
+      "desc": "穿深藍制服的警衛，腰上掛著束帶。",
+      "faction": "hizakura",
+      "branch": "security",
+      "rank": "elite",
+      "grades": [
+        2,
+        4
+      ],
+      "kind": "human",
+      "strength": 1.2,
+      "named": true,
+      "mode": "capture",
+      "position": {
+        "prefer": [
+          1,
+          2
+        ],
+        "cover_use": 0.5,
+        "size": 1
+      },
+      "weapons": [
+        {
+          "class": "neural_gun",
+          "name": "感官彈槍",
+          "type": "neural",
+          "traits": [
+            "jam"
+          ],
+          "pierce": 1,
+          "range": [
+            1,
+            4
+          ],
+          "mag": 2,
+          "fx": {
+            "burn": 1
+          }
+        }
+      ],
+      "ai": {
+        "prefer": "overloaded",
+        "focus": 1,
+        "flee_below": 0.3,
+        "floor": 0.1,
+        "never_flee": false,
+        "mode": "capture",
+        "prefer_deep_sync": true
+      },
+      "mods": {
+        "hp": 1.1,
+        "load": 0.9,
+        "armor": 1,
+        "evade": 1,
+        "attack": 1,
+        "ap": 1,
+        "layers": 1,
+        "sensitivity": 20,
+        "sink": 80,
+        "guard": 2,
+        "ram": 1
+      },
+      "attrs": {
+        "body": 12,
+        "reflex": 11,
+        "tech": 10,
+        "intellect": 10,
+        "resolve": 12,
+        "charm": 9
+      },
+      "skills": {
+        "firearms": 2
+      },
+      "quick": [
+        {
+          "item": "it_zip_tie",
+          "qty": 2
+        }
+      ],
+      "signature": [
+        "sk_sweep",
+        {
+          "name": "掃橋",
+          "text": "選一個目標，他的迴避 −1，到他下一回合結束。"
+        }
+      ],
+      "defeat": [
+        "tuning",
+        "farm"
+      ],
+      "adult": [
+        "服從",
+        "束縛"
+      ],
+      "capture": true,
+      "humanoid": false,
+      "loot": [
+        {
+          "item": "it_zip_tie",
+          "chance": 0.5,
+          "qty": [
+            1,
+            2
+          ],
+          "top": true,
+          "needs": "dissect"
+        },
+        {
+          "construct": "random",
+          "chance": 0.2,
+          "needs": "dissect"
+        },
+        {
+          "credential": true,
+          "chance": 0.1
+        },
+        {
+          "blueprint": "bp_eye_2",
+          "parts": {
+            "sensor": "pt_sensor_1"
+          },
+          "chance": 0.1,
+          "needs": "dissect"
+        },
+        {
+          "mech_scrap": "mf_scout_1",
+          "chance": 0.5
+        },
+        {
+          "sediment": "welcome",
+          "chance": 0.25
+        },
+        {
+          "text": "員工憑證"
+        }
+      ],
+      "cash": false,
+      "traits": [
+        "et_veteran"
+      ],
+      "cyber": [
+        {
+          "kind": "eye",
+          "name": "義眼",
+          "contract": true
+        }
+      ],
+      "deck": {
+        "grade": 2,
+        "firewall": 12,
+        "slots": [
+          "qh_ping"
+        ],
+        "tree": "hack"
+      },
+      "angel": "gold",
+      "attached": [
+        {
+          "enemy": "en_demo_drone",
+          "count": 2,
+          "slot": "same"
+        }
+      ],
+      "forms": {
+        "a": {
+          "name": "穿制服的女警衛",
+          "look": "短髮，制服燙得很平。",
+          "moves": {
+            "sk_sweep": {
+              "name": "掃視",
+              "text": "她用眼神把你掃過一遍。"
+            }
+          },
+          "points_at": [
+            "female"
+          ],
+          "neutral": false
+        },
+        "b": {
+          "name": "穿制服的男警衛",
+          "look": "寬肩，袖章上有櫻紋。",
+          "moves": {
+            "sk_sweep": {
+              "name": "掃視",
+              "text": "他低頭看你。"
+            }
+          },
+          "points_at": [
+            "male"
+          ],
+          "neutral": false
+        }
+      },
+      "neutral": {
+        "name": "警衛",
+        "look": "一個穿制服的人。",
+        "moves": {
+          "sk_sweep": {
+            "name": "掃視",
+            "text": "一個眼神。"
+          }
+        }
+      },
+      "culture": "corp"
+    },
+    {
+      "id": "en_demo_pilot",
+      "name": "機師",
+      "desc": "坐進機甲裡的巡查。",
+      "faction": "hizakura",
+      "rank": "elite",
+      "grades": [
+        3,
+        5
+      ],
+      "kind": "mech",
+      "mode": "lethal",
+      "position": {
+        "prefer": [
+          3
+        ]
+      },
+      "weapons": [
+        {
+          "class": "rifle"
+        }
+      ],
+      "ai": {
+        "focus": 1,
+        "flee_below": 0.2
+      },
+      "mech": {
+        "frame": "mf_scout_1",
+        "grade": 2,
+        "weapons": [
+          "mw_fist_1"
+        ],
+        "sync": 2
+      }
+    },
+    {
+      "id": "en_demo_wreck",
+      "name": "墳場的殘骸",
+      "desc": "鏽到一半的機甲，鏈路還在發光。",
+      "faction": "none",
+      "rank": "elite",
+      "grades": [
+        3,
+        5
+      ],
+      "kind": "mech",
+      "mode": "lethal",
+      "position": {
+        "prefer": [
+          4
+        ]
+      },
+      "weapons": [
+        {
+          "class": "heavy"
+        }
+      ],
+      "ai": {
+        "focus": 1,
+        "flee_below": 0
+      },
+      "hull": {
+        "id": "hull_wreck",
+        "name": "殘骸機體",
+        "hp": {
+          "now": 30,
+          "max": 40
+        },
+        "armor": 2,
+        "backlash": 0.5,
+        "turns": 3,
+        "ext": {
+          "gear": "standard"
+        }
+      }
+    },
+    {
+      "id": "en_demo_turret",
+      "name": "天花板砲塔",
+      "desc": "裝在天花板上的小砲塔。",
+      "faction": "none",
+      "rank": "minion",
+      "grades": [
+        1,
+        3
+      ],
+      "kind": "machine",
+      "mode": "lethal",
+      "position": {
+        "prefer": [
+          1
+        ],
+        "size": "overlay"
+      },
+      "weapons": [
+        {
+          "class": "smg"
+        }
+      ],
+      "ai": {
+        "focus": 1,
+        "flee_below": 0,
+        "prefer": "nearest"
+      },
+      "overlay": {
+        "kind": "turret",
+        "fixed": true
+      }
+    },
+    {
+      "id": "en_ev_demo_blanket",
+      "name": "暖毯",
+      "desc": "抱毯子的女人。豐腴，毯子裹住人。",
+      "faction": "none",
+      "rank": "minion",
+      "grades": [
+        4,
+        5
+      ],
+      "kind": "program",
+      "adult": true,
+      "fragment": {
+        "source": "npc_hearthside",
+        "axis": "relation",
+        "zone": "welcome",
+        "tag": "溺愛",
+        "class": 1,
+        "lord": false
+      },
+      "form_a": {
+        "name": "抱毯子的女人",
+        "desc": "豐腴，毯子裹住人。",
+        "attacks": [
+          "裹住",
+          "拍背"
+        ],
+        "points_at": [
+          "female"
+        ],
+        "neutral": false
+      },
+      "form_b": {
+        "name": "裹毯子的魁梧大叔",
+        "desc": "像一座暖爐，胸膛很寬。",
+        "attacks": [
+          "摟住",
+          "哄"
+        ],
+        "points_at": [
+          "male"
+        ],
+        "neutral": false
+      },
+      "sync": "standard",
+      "admin": 2,
+      "persona": true,
+      "constructs": [
+        {
+          "id": "wrap",
+          "class": "smg",
+          "name": "裹住",
+          "type": "pleasure",
+          "ram": 1,
+          "range": [
+            1,
+            3
+          ],
+          "traits": [
+            "soft"
+          ],
+          "marks": [
+            "bind",
+            "pour"
+          ]
+        },
+        {
+          "id": "pat",
+          "class": "smg",
+          "type": "neural",
+          "ram": 1,
+          "marks": [
+            "tease",
+            "stack",
+            "area",
+            "taint"
+          ]
+        }
+      ],
+      "position": {
+        "prefer": [
+          1,
+          2
+        ]
+      },
+      "ai": {
+        "focus": 1,
+        "flee_below": 0
+      },
+      "defeat": "polluted",
+      "loot": [
+        {
+          "sediment": "welcome",
+          "chance": 0.25
+        }
+      ]
+    },
+    {
+      "id": "en_demo_lace",
+      "name": "白蕾絲",
+      "desc": "一朵漂在網裡的白色蕾絲。",
+      "faction": "none",
+      "rank": "minion",
+      "grades": [
+        1,
+        3
+      ],
+      "kind": "lace",
+      "color": "white",
+      "position": {
+        "prefer": [
+          4
+        ]
+      },
+      "ai": {
+        "focus": 1,
+        "flee_below": 0
+      }
+    },
+    {
+      "id": "en_demo_elite",
+      "base": "en_demo_thug",
+      "name": "街頭打手頭子",
+      "rank": "elite",
+      "strength": 1.3
+    }
+  ]
+}

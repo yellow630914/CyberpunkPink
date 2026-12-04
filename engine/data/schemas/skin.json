@@ -1,0 +1,220 @@
+{
+  "kind": "skin",
+  "description": "SKIN（化身的穿著；DATA 7.4 節；ITEMS 11.8 節；features/deck/model.ts 的 skinProblems）：內海裡化身的外觀。引擎只讀 name，其餘照原樣存著給畫面與穿著用。",
+  "x-cpp": {
+    "category": "items",
+    "group": "SKIN",
+    "label": "SKIN",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 skin_，例：skin_plain。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "style": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "風格標籤"
+          }
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "風格值",
+            "help": "1～5。"
+          }
+        }
+      },
+      "required": [
+        "tag",
+        "value"
+      ],
+      "x-cpp": {
+        "label": "風格",
+        "help": "風格標籤（字串），或 { tag, value }（寫成 { tag, value } 時不用再寫 style_value）。",
+        "widget": "json",
+        "order": 2
+      }
+    },
+    "style_value": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "風格值",
+        "help": "1～5；style 寫成 { tag, value } 時不用再寫。",
+        "order": 3
+      }
+    },
+    "exposure": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 0,
+      "maximum": 3,
+      "pattern": "^custom$",
+      "x-cpp": {
+        "label": "暴露度",
+        "help": "0～3 的整數；空白 SKIN 寫 custom。",
+        "widget": "json",
+        "order": 4
+      }
+    },
+    "cut": {
+      "type": "string",
+      "enum": [
+        "female",
+        "male",
+        "femboy",
+        "neutral",
+        "custom"
+      ],
+      "x-cpp": {
+        "label": "版型",
+        "labels": {
+          "female": "女",
+          "male": "男",
+          "femboy": "男娘",
+          "neutral": "中性",
+          "custom": "自訂"
+        },
+        "order": 5
+      }
+    },
+    "adult": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "成人",
+        "help": "成人內容的 SKIN 寫 true。",
+        "order": 6
+      }
+    },
+    "forms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id"
+            }
+          },
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "名字"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "x-cpp": {
+          "label": "一種樣子"
+        }
+      },
+      "x-cpp": {
+        "label": "樣子",
+        "help": "{ id, name } 的陣列。",
+        "widget": "json",
+        "order": 7
+      }
+    },
+    "real_twin": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "現實的對應",
+        "help": "字串的陣列。",
+        "order": 8
+      }
+    },
+    "price": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的整數，或 null（不賣）。",
+        "order": 9
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "skin_plain",
+      "name": "素面 SKIN"
+    },
+    {
+      "id": "skin_street_1",
+      "name": "街頭風 SKIN",
+      "style": "street",
+      "style_value": 3,
+      "exposure": 2,
+      "cut": "female",
+      "adult": true,
+      "forms": [
+        {
+          "id": "day",
+          "name": "日常"
+        }
+      ],
+      "real_twin": [
+        "it_jacket"
+      ],
+      "price": 1200
+    },
+    {
+      "id": "skin_punk_2",
+      "name": "龐克 SKIN",
+      "style": {
+        "tag": "punk",
+        "value": 4
+      },
+      "exposure": "custom",
+      "cut": "custom",
+      "price": null
+    }
+  ]
+}

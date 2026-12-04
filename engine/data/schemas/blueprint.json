@@ -1,0 +1,986 @@
+{
+  "kind": "blueprint",
+  "description": "設計圖（DATA 7.1 節；CRAFTING 第 1～6、14 節；CYBERWARE 第 1、2 節；core/content/product.ts 的 blueprintProblems）：武器、護甲、義體的設計圖，一種型號一筆；一件成品是設計圖加它的零件。kind 決定哪幾欄必填：weapon 要 class 與 carry，armor 要 armor、covers、weight_class，cyberware 要 slot、invasiveness、sink_cost；weapon 與 armor 一定要寫 size 與 weight（義體可以不寫，當 0）。其餘欄位 validate 不分 kind，只在寫了的時候查格式（義體專用的欄位只有 kind 是 cyberware 時才查）。",
+  "x-cpp": {
+    "category": "items",
+    "group": "設計圖",
+    "label": "設計圖",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 bp_，例：bp_pistol_1。",
+        "order": 0
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "weapon",
+        "armor",
+        "cyberware"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "決定哪幾欄必填（見各欄位）。",
+        "labels": {
+          "weapon": "武器",
+          "armor": "護甲",
+          "cyberware": "義體"
+        },
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "完整的句子。",
+        "widget": "longtext",
+        "order": 3
+      }
+    },
+    "brand": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id，例：hizakura。",
+        "order": 4
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "I～V 級寫成 1～5。",
+        "order": 5
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "order": 6
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的整數。",
+        "order": 7
+      }
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "大小",
+        "help": "藏匿用：0～4。武器與護甲一定要寫；義體可以不寫（當 0）。",
+        "requiredWhen": {
+          "kind": [
+            "weapon",
+            "armor"
+          ]
+        },
+        "order": 8
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "重量",
+        "help": "0 以上的數字。武器與護甲一定要寫；義體可以不寫（當 0）。",
+        "requiredWhen": {
+          "kind": [
+            "weapon",
+            "armor"
+          ]
+        },
+        "order": 9
+      }
+    },
+    "price_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "x-cpp": {
+        "label": "型係數",
+        "help": "ITEMS 1.4 節：大於 0，沒寫是 1。",
+        "order": 10
+      }
+    },
+    "require": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/need"
+      },
+      "x-cpp": {
+        "label": "必要的槽",
+        "help": "一件成品一定要裝的零件類型；可以是空陣列。",
+        "order": 11
+      }
+    },
+    "optional": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/need"
+      },
+      "x-cpp": {
+        "label": "選配的槽",
+        "help": "可裝可不裝的零件類型；可以是空陣列。",
+        "order": 12
+      }
+    },
+    "picky": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "挑剔的零件類型",
+        "help": "挑剔的設計圖：這幾類零件只認設計圖自己牌子的（CRAFTING 第 6 節）。",
+        "order": 13
+      }
+    },
+    "stock": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "array"
+        ],
+        "items": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "不能是空的"
+        },
+        "x-cpp": {
+          "label": "零件",
+          "ref": "part"
+        }
+      },
+      "x-cpp": {
+        "label": "原廠組合",
+        "help": "{ 零件類型: 零件的 id 或 id 的陣列 }；鍵一定要是 require 或 optional 裡有的槽（validate 會擋）。目錄上的「一件成品」就是設計圖加它的原廠組合。",
+        "widget": "json",
+        "order": 14
+      }
+    },
+    "class": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "武器類型",
+        "help": "weapon_class 的 id，例：pistol。只有武器要寫。",
+        "ref": "weapon_class",
+        "requiredWhen": {
+          "kind": [
+            "weapon"
+          ]
+        },
+        "order": 15
+      }
+    },
+    "carry": {
+      "type": "string",
+      "enum": [
+        "main",
+        "side",
+        "melee"
+      ],
+      "x-cpp": {
+        "label": "帶在哪一格",
+        "help": "只有武器要寫。",
+        "labels": {
+          "main": "主手",
+          "side": "副手",
+          "melee": "近戰"
+        },
+        "requiredWhen": {
+          "kind": [
+            "weapon"
+          ]
+        },
+        "order": 16
+      }
+    },
+    "armor": {
+      "type": "integer",
+      "enum": [
+        0,
+        1
+      ],
+      "x-cpp": {
+        "label": "基礎護甲",
+        "labels": {
+          "0": "0",
+          "1": "1"
+        },
+        "help": "只有護甲要寫：設計圖的基礎護甲，0 或 1。",
+        "requiredWhen": {
+          "kind": [
+            "armor"
+          ]
+        },
+        "order": 17
+      }
+    },
+    "covers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "head",
+          "face",
+          "upper",
+          "lower",
+          "outer",
+          "armor",
+          "hands",
+          "shoes",
+          "underwear_top",
+          "underwear_bottom"
+        ],
+        "x-cpp": {
+          "label": "穿著格",
+          "labels": {
+            "head": "頭",
+            "face": "臉",
+            "upper": "上身",
+            "lower": "下身",
+            "outer": "外套",
+            "armor": "護甲",
+            "hands": "手",
+            "shoes": "鞋",
+            "underwear_top": "內衣上",
+            "underwear_bottom": "內衣下"
+          }
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "佔的穿著格",
+        "help": "只有護甲要寫：至少一個、不重複。",
+        "requiredWhen": {
+          "kind": [
+            "armor"
+          ]
+        },
+        "order": 18
+      }
+    },
+    "weight_class": {
+      "type": "string",
+      "enum": [
+        "light",
+        "medium",
+        "heavy"
+      ],
+      "x-cpp": {
+        "label": "重量級",
+        "help": "只有護甲要寫。",
+        "labels": {
+          "light": "輕",
+          "medium": "中",
+          "heavy": "重"
+        },
+        "requiredWhen": {
+          "kind": [
+            "armor"
+          ]
+        },
+        "order": 19
+      }
+    },
+    "conceal": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "藏匿量",
+        "help": "0 以上的整數：身上每一件取最大的那個（短外套 3、長外套 5；EQUIPMENT 6.1 節）。",
+        "order": 20
+      }
+    },
+    "conceal_add": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "額外藏匿量",
+        "help": "0 以上的整數：加在藏匿量上，不取最大、敞開外套也不減半（裝甲制服的內藏槽 +2）。",
+        "order": 21
+      }
+    },
+    "quick": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "多給的快取格",
+        "help": "0 以上的整數。",
+        "order": 22
+      }
+    },
+    "slot": {
+      "type": "string",
+      "enum": [
+        "bridge",
+        "brain",
+        "eye",
+        "ear_throat",
+        "torso",
+        "skin",
+        "arm",
+        "leg",
+        "intimate"
+      ],
+      "x-cpp": {
+        "label": "部位",
+        "help": "只有義體要寫。",
+        "labels": {
+          "bridge": "橋",
+          "brain": "腦部",
+          "eye": "眼",
+          "ear_throat": "耳與喉",
+          "torso": "軀幹",
+          "skin": "皮膚",
+          "arm": "手臂",
+          "leg": "腿",
+          "intimate": "私密"
+        },
+        "requiredWhen": {
+          "kind": [
+            "cyberware"
+          ]
+        },
+        "order": 23
+      }
+    },
+    "invasiveness": {
+      "type": "string",
+      "enum": [
+        "surface",
+        "light",
+        "invasive",
+        "heavy",
+        "extreme"
+      ],
+      "x-cpp": {
+        "label": "侵入度",
+        "help": "只有義體要寫。",
+        "labels": {
+          "surface": "表層",
+          "light": "一般",
+          "invasive": "侵入",
+          "heavy": "重度",
+          "extreme": "極限"
+        },
+        "requiredWhen": {
+          "kind": [
+            "cyberware"
+          ]
+        },
+        "order": 24
+      }
+    },
+    "sink_cost": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "沉溺成本",
+        "help": "0 以上的整數。只有義體要寫。",
+        "requiredWhen": {
+          "kind": [
+            "cyberware"
+          ]
+        },
+        "order": 25
+      }
+    },
+    "needs_bridge": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "要有橋才能裝",
+        "help": "義體用；沒寫是要。",
+        "order": 26
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "義體用：一直生效的被動效果的陣列（rules/passive.ts）；validate 只查是陣列。",
+        "widget": "json",
+        "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類在 ready 階段（M4-core-passive）才查。",
+        "order": 27
+      }
+    },
+    "battle": {
+      "type": "object",
+      "x-cpp": {
+        "label": "戰鬥裡的行動與修正",
+        "help": "義體用：戰鬥裡多出來的行動與修正（開關、藥泵……）；格式由 cyberware 的戰鬥那一張在 ready 階段查，validate 只查是物件。",
+        "widget": "json",
+        "lenient": "validate 只查 battle 是物件；內容在 ready 階段查。",
+        "order": 28
+      }
+    },
+    "scene_parts": {
+      "type": "object",
+      "properties": {
+        "adds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "不能是空的"
+          },
+          "x-cpp": {
+            "label": "多出來的部位",
+            "help": "場景部位的 id（ear、tail……）。"
+          }
+        },
+        "sensitivity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "x-cpp": {
+            "label": "敏感度",
+            "help": "{ 部位: 整數 }。",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "場景的部位",
+        "help": "義體用（LEWD_SYSTEM 3.5 節；DATA 3.4 節）。",
+        "order": 29
+      }
+    },
+    "deck": {
+      "type": "object",
+      "properties": {
+        "slots": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32,
+          "x-cpp": {
+            "label": "構裝槽",
+            "help": "0～32 的整數。"
+          }
+        },
+        "firewall": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "防火牆",
+            "help": "0 以上的整數。"
+          }
+        },
+        "ram": {
+          "type": "object",
+          "properties": {
+            "max": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "RAM 上限加值",
+                "help": "0 以上的整數。"
+              }
+            },
+            "regen": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "RAM 回復加值",
+                "help": "0 以上的整數。"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "RAM"
+          }
+        },
+        "cooling": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "散熱",
+            "help": "0 以上的整數。"
+          }
+        }
+      },
+      "required": [
+        "slots",
+        "firewall"
+      ],
+      "x-cpp": {
+        "label": "甲板",
+        "help": "義體用：這一件是甲板（數字的意思照 deck 種類）。",
+        "order": 30
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "properties": {
+        "tuning_slots": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "調校槽",
+            "help": "0 以上的整數。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "橋",
+        "help": "義體用：這一件是橋。",
+        "order": 31
+      }
+    },
+    "lock": {
+      "type": "string",
+      "enum": [
+        "subscription",
+        "contract"
+      ],
+      "x-cpp": {
+        "label": "授權鎖",
+        "help": "義體用：出廠就帶的授權鎖；買斷就不要寫。",
+        "labels": {
+          "subscription": "訂閱",
+          "contract": "契約"
+        },
+        "order": 32
+      }
+    },
+    "upkeep_weekly": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每週維護費",
+        "help": "義體用：0 以上的整數。",
+        "order": 33
+      }
+    },
+    "creation_points": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "建角點數",
+        "help": "義體用：0 以上的整數。",
+        "order": 34
+      }
+    },
+    "available": {
+      "type": "object",
+      "properties": {
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "出身的 id"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "出身",
+            "help": "只有這幾個出身建角時買得到。",
+            "ref": "origin"
+          }
+        },
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "勢力",
+            "help": "勢力的 id。",
+            "ref": "faction"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "建角買得到的限制",
+        "help": "沒寫不限。",
+        "order": 35
+      }
+    },
+    "tattoo": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "deco",
+            "gang"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "labels": {
+              "deco": "裝飾",
+              "gang": "幫派"
+            }
+          }
+        },
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "勢力",
+            "help": "勢力的 id。",
+            "ref": "faction"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "刺青",
+        "help": "義體用。",
+        "order": 36
+      }
+    },
+    "look": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "看得見的部位",
+            "help": "例：眼睛、手臂。"
+          }
+        },
+        "line": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "外殼的描寫",
+            "help": "一句話；沒寫用牌子的。"
+          }
+        },
+        "beast": {
+          "type": "object",
+          "properties": {
+            "school": {
+              "type": "string",
+              "enum": [
+                "mech",
+                "bio"
+              ],
+              "x-cpp": {
+                "label": "派別",
+                "labels": {
+                  "mech": "機械派",
+                  "bio": "生體派"
+                }
+              }
+            },
+            "part": {
+              "type": "string",
+              "enum": [
+                "ears",
+                "tail"
+              ],
+              "x-cpp": {
+                "label": "部位",
+                "labels": {
+                  "ears": "耳",
+                  "tail": "尾"
+                }
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "獸化零件"
+          }
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "x-cpp": {
+        "label": "外觀",
+        "help": "建角外觀的句子用。",
+        "order": 37
+      }
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "name",
+    "desc",
+    "brand",
+    "grade",
+    "legal",
+    "price",
+    "require",
+    "optional"
+  ],
+  "$defs": {
+    "need": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "零件類型",
+            "help": "槽收哪一類零件（chip、barrel、plate……）。"
+          }
+        },
+        "grade_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "最低等級",
+            "help": "1～5；沒寫不限。"
+          }
+        },
+        "material": {
+          "type": "string",
+          "enum": [
+            "mech",
+            "bio",
+            "any"
+          ],
+          "x-cpp": {
+            "label": "材質",
+            "help": "沒寫是兩種都收。",
+            "labels": {
+              "mech": "機械",
+              "bio": "生體",
+              "any": "兩種都收"
+            }
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "幾個",
+            "help": "同一種零件要幾個；沒寫是 1。"
+          }
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "x-cpp": {
+        "label": "一個槽"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "bp_pistol_1",
+      "kind": "weapon",
+      "name": "手槍「回火」",
+      "desc": "一把巡警用的短管手槍。",
+      "brand": "hizakura",
+      "grade": 1,
+      "legal": "register",
+      "price": 900,
+      "size": 1,
+      "weight": 0.5,
+      "require": [
+        {
+          "type": "barrel"
+        },
+        {
+          "type": "action"
+        }
+      ],
+      "optional": [],
+      "class": "pistol",
+      "carry": "side"
+    },
+    {
+      "id": "bp_rifle_2",
+      "kind": "weapon",
+      "name": "步槍「長夜」",
+      "desc": "長槍管、重機構，肩上扛得動就行。",
+      "brand": "kunlun",
+      "grade": 2,
+      "legal": "permit",
+      "price": 2400,
+      "size": 3,
+      "weight": 3.2,
+      "price_mult": 1.5,
+      "require": [
+        {
+          "type": "barrel",
+          "grade_min": 2,
+          "material": "mech",
+          "count": 1
+        },
+        {
+          "type": "action"
+        }
+      ],
+      "optional": [
+        {
+          "type": "sensor",
+          "grade_min": 1,
+          "material": "any",
+          "count": 2
+        }
+      ],
+      "picky": [
+        "barrel"
+      ],
+      "stock": {
+        "barrel": "pt_barrel_2",
+        "action": [
+          "pt_action_1"
+        ]
+      },
+      "class": "rifle",
+      "carry": "main",
+      "available": {
+        "origins": [
+          "corp"
+        ],
+        "faction": "hizakura"
+      }
+    },
+    {
+      "id": "bp_vest_1",
+      "kind": "armor",
+      "name": "防彈背心",
+      "desc": "薄薄一層，穿在外套裡看不出來。",
+      "brand": "hizakura",
+      "grade": 1,
+      "legal": "free",
+      "price": 600,
+      "size": 2,
+      "weight": 2.5,
+      "require": [
+        {
+          "type": "plate"
+        }
+      ],
+      "optional": [],
+      "stock": {
+        "plate": "pt_plate_1"
+      },
+      "armor": 1,
+      "covers": [
+        "upper",
+        "armor"
+      ],
+      "weight_class": "medium",
+      "conceal": 3,
+      "conceal_add": 2,
+      "quick": 1
+    },
+    {
+      "id": "bp_eye_2",
+      "kind": "cyberware",
+      "name": "義眼「晝夜」",
+      "desc": "看得見熱度，也能把畫面丟給橋。",
+      "brand": "kunlun",
+      "grade": 2,
+      "legal": "register",
+      "price": 5000,
+      "require": [
+        {
+          "type": "sensor"
+        }
+      ],
+      "optional": [],
+      "slot": "eye",
+      "invasiveness": "light",
+      "sink_cost": 2,
+      "needs_bridge": true,
+      "effects": [
+        {
+          "attr": "reflex",
+          "amount": 1
+        }
+      ],
+      "battle": {
+        "pump": true
+      },
+      "scene_parts": {
+        "adds": [
+          "eye"
+        ],
+        "sensitivity": {
+          "eye": 10
+        }
+      },
+      "deck": {
+        "slots": 4,
+        "firewall": 12,
+        "ram": {
+          "max": 2,
+          "regen": 1
+        },
+        "cooling": 1
+      },
+      "bridge": {
+        "tuning_slots": 2
+      },
+      "lock": "subscription",
+      "upkeep_weekly": 50,
+      "creation_points": 2,
+      "tattoo": {
+        "kind": "gang",
+        "faction": "hizakura"
+      },
+      "look": {
+        "at": "眼睛",
+        "line": "虹膜上有一圈細細的金線。",
+        "beast": {
+          "school": "bio",
+          "part": "ears"
+        }
+      }
+    }
+  ]
+}

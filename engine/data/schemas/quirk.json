@@ -1,0 +1,192 @@
+{
+  "kind": "quirk",
+  "description": "怪癖（CRAFTING 第 4 節；CYBERWARE 第 5 節；core/content/product.ts 的 quirkProblems）：殘響、怪癖、瑕疵、併發症共用的一張表。抽到的零件或成品帶著它，數字進 stats、被動效果進 effects。",
+  "x-cpp": {
+    "category": "items",
+    "group": "零件",
+    "label": "怪癖",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴：cx_（併發症、殘響）、cq_（瑕疵）、uq_（怪癖）。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "完整的句子。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "echo",
+        "quirk",
+        "flaw",
+        "complication"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "labels": {
+          "echo": "殘響",
+          "quirk": "怪癖",
+          "flaw": "瑕疵",
+          "complication": "併發症"
+        },
+        "order": 3
+      }
+    },
+    "applies": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "weapon",
+          "armor",
+          "cyberware"
+        ],
+        "x-cpp": {
+          "label": "設計圖種類",
+          "labels": {
+            "weapon": "武器",
+            "armor": "護甲",
+            "cyberware": "義體"
+          }
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "哪幾種設計圖會有",
+        "help": "沒寫是都可以；寫了至少一個。",
+        "order": 4
+      }
+    },
+    "pool": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "used",
+          "doujin",
+          "flaw",
+          "complication"
+        ],
+        "x-cpp": {
+          "label": "池",
+          "labels": {
+            "used": "二手",
+            "doujin": "同人",
+            "flaw": "瑕疵",
+            "complication": "併發症"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "從哪些池抽得到",
+        "help": "可以是空的。",
+        "order": 5
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "數值",
+        "help": "{ 數字的名字: 數字 }。",
+        "widget": "json",
+        "order": 6
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "被動效果的陣列（rules/passive.ts）；validate 只查是陣列，內容在 ready 階段查。",
+        "widget": "json",
+        "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類在 ready 階段才查。",
+        "order": 7
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "字串的陣列。",
+        "order": 8
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "kind"
+  ],
+  "examples": [
+    {
+      "id": "uq_squeak",
+      "name": "會作響",
+      "desc": "它在口袋裡會輕輕作響。",
+      "kind": "quirk"
+    },
+    {
+      "id": "cq_loose",
+      "name": "鬆動",
+      "desc": "有個接點沒咬緊。",
+      "kind": "flaw",
+      "applies": [
+        "weapon",
+        "armor",
+        "cyberware"
+      ],
+      "pool": [
+        "flaw"
+      ],
+      "stats": {
+        "hit": -1
+      },
+      "effects": [
+        {
+          "attr": "reflex",
+          "amount": -1
+        }
+      ],
+      "tags": [
+        "loose"
+      ]
+    }
+  ]
+}

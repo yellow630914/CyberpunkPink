@@ -1,0 +1,323 @@
+{
+  "kind": "mech_weapon",
+  "description": "機甲武器（DATA 7.6 節；ITEMS 14.4 節；features/mech/model.ts 的 weaponProblems）：機甲掛點上裝的武器。多的欄位 validate 會擋。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "機甲武器",
+    "edit": "form",
+    "order": 85
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 mw_，例：mw_rifle_1。",
+        "order": 0
+      }
+    },
+    "kind": {
+      "type": "string",
+      "x-cpp": {
+        "label": "種類",
+        "help": "寫了也行（和內容種類一樣）；引擎不讀。",
+        "lenient": "validate 收下 kind、不查值。",
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "brand": {
+      "type": "string",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id；引擎收下、不查。",
+        "lenient": "validate 收下 brand、不查值。",
+        "order": 3
+      }
+    },
+    "class": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "武器類型",
+        "help": "武器的類型（原型）：lmg、heavy、melee、rifle、shotgun……",
+        "order": 4
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "級",
+        "help": "I～V 級寫成 1～5。",
+        "order": 5
+      }
+    },
+    "dice": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "x-cpp": {
+        "label": "傷害骰",
+        "help": "1～30 的整數：傷害骰的顆數（d6；已含等級骰）。",
+        "order": 6
+      }
+    },
+    "far": {
+      "type": "object",
+      "properties": {
+        "beyond": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "超過幾格",
+            "help": "1 以上的整數。"
+          }
+        },
+        "dice": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "改用的骰數",
+            "help": "1～30 的整數。"
+          }
+        }
+      },
+      "required": [
+        "beyond",
+        "dice"
+      ],
+      "x-cpp": {
+        "label": "遠距的骰數",
+        "help": "距離超過 beyond 時改用 dice 顆骰。",
+        "order": 7
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "physical",
+        "thermal",
+        "em",
+        "neural",
+        "pleasure"
+      ],
+      "x-cpp": {
+        "label": "傷害類型",
+        "labels": {
+          "physical": "物理",
+          "thermal": "熱",
+          "em": "電磁",
+          "neural": "神經",
+          "pleasure": "快感"
+        },
+        "order": 8
+      }
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "距離",
+        "help": "[近, 遠]，各 1～9 的整數，近不大於遠。",
+        "widget": "json",
+        "order": 9
+      }
+    },
+    "mag": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "彈匣",
+        "help": "1～20 的整數（格）；近戰不寫。",
+        "order": 10
+      }
+    },
+    "cover_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "遮蔽倍率",
+        "help": "0 以上的數字：打在遮蔽上的倍率。",
+        "order": 11
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "melee",
+          "blast",
+          "push",
+          "push2",
+          "pierce",
+          "charge",
+          "sweep",
+          "burn",
+          "lockable"
+        ],
+        "x-cpp": {
+          "label": "特性",
+          "labels": {
+            "melee": "近戰",
+            "blast": "範圍（打相鄰兩格）",
+            "push": "推一格",
+            "push2": "推兩格",
+            "pierce": "穿甲",
+            "charge": "主砲（要先充能）",
+            "sweep": "掃射",
+            "burn": "燃燒",
+            "lockable": "可以被鎖槍"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "特性",
+        "help": "特性的陣列。",
+        "order": 12
+      }
+    },
+    "pierce": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "穿甲",
+        "help": "0～9 的整數；trait pierce 沒寫值時是 2。",
+        "order": 13
+      }
+    },
+    "ap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "行動點",
+        "help": "1～6 的整數：開一槍花的行動點；沒寫照行動表。",
+        "order": 14
+      }
+    },
+    "price": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的數字；引擎收下。",
+        "lenient": "validate 收下 price、不讀。",
+        "order": 15
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "lenient": "validate 只查 legal 是字串，不查清單。",
+        "order": 16
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "widget": "longtext",
+        "help": "給玩家看的句子；引擎收下、不查。",
+        "lenient": "validate 收下 desc、不查值。",
+        "order": 17
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "class",
+    "grade",
+    "dice",
+    "type",
+    "range",
+    "cover_mult"
+  ],
+  "examples": [
+    {
+      "id": "mw_fist_1",
+      "name": "鐵拳",
+      "class": "melee",
+      "grade": 1,
+      "dice": 3,
+      "type": "physical",
+      "range": [
+        1,
+        1
+      ],
+      "cover_mult": 0
+    },
+    {
+      "id": "mw_rifle_1",
+      "kind": "mech_weapon",
+      "name": "機甲步槍",
+      "brand": "hizakura",
+      "class": "rifle",
+      "grade": 2,
+      "dice": 5,
+      "far": {
+        "beyond": 4,
+        "dice": 4
+      },
+      "type": "thermal",
+      "range": [
+        2,
+        7
+      ],
+      "mag": 6,
+      "cover_mult": 0.5,
+      "traits": [
+        "pierce",
+        "charge",
+        "melee",
+        "blast",
+        "push",
+        "push2",
+        "sweep",
+        "burn",
+        "lockable"
+      ],
+      "pierce": 3,
+      "ap": 2,
+      "price": 12000,
+      "legal": "permit",
+      "desc": "掛在手臂上的長槍管。"
+    }
+  ]
+}

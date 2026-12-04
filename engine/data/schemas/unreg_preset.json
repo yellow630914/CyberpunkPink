@@ -1,0 +1,106 @@
+{
+  "kind": "unreg_preset",
+  "description": "未登錄零件的預設清單（CRAFTING 11.1 節；DATA 7.8 節；features/unreg/model.ts 的 presetProblems）：AI 關著、失敗或被擋時，未登錄零件用的名字與說明，一筆一種零件類型（可以再分等級與材質）。",
+  "x-cpp": {
+    "category": "items",
+    "group": "未登錄零件的選項表",
+    "label": "未登錄零件的預設清單",
+    "edit": "form",
+    "order": 110
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：up_chip_1。",
+        "order": 0
+      }
+    },
+    "type": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "零件類型",
+        "help": "零件類型的 id：chip、neuron、software、plate……",
+        "order": 1
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～4。",
+        "order": 2
+      }
+    },
+    "material": {
+      "type": "string",
+      "enum": [
+        "mech",
+        "bio"
+      ],
+      "x-cpp": {
+        "label": "材質",
+        "labels": {
+          "mech": "機械",
+          "bio": "生體"
+        },
+        "order": 3
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 4
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一句說明。",
+        "widget": "longtext",
+        "order": 5
+      }
+    },
+    "quirk_text": {
+      "type": "string",
+      "x-cpp": {
+        "label": "怪癖的一句話",
+        "help": "字串；可以是空的。",
+        "order": 6
+      }
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "name",
+    "desc"
+  ],
+  "examples": [
+    {
+      "id": "up_chip_1",
+      "type": "chip",
+      "name": "來路不明的晶片",
+      "desc": "焊點很新，沒有序號。"
+    },
+    {
+      "id": "up_plate_2",
+      "type": "plate",
+      "grade": 2,
+      "material": "bio",
+      "name": "縫合的板材",
+      "desc": "像是剪下來又補上去的。",
+      "quirk_text": "摸起來有點溫。"
+    }
+  ]
+}

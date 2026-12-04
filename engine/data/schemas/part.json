@@ -1,0 +1,372 @@
+{
+  "kind": "part",
+  "description": "零件（DATA 7.2 節；CRAFTING 第 2 節；core/content/product.ts 的 partProblems）：義體與武器的零件，十二組。一種一筆；二手、同人、生體是 state。橋的零件才有 bridge。",
+  "x-cpp": {
+    "category": "items",
+    "group": "零件",
+    "label": "零件",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 pt_，例：pt_barrel_1。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "type": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "類型",
+        "help": "零件的類型 id（槽）：chip、neuron、software、plate、actuator、sensor、power、skin、barrel、action、blade、fiber；類型不限這十二個。",
+        "order": 2
+      }
+    },
+    "material": {
+      "type": "string",
+      "enum": [
+        "mech",
+        "bio"
+      ],
+      "x-cpp": {
+        "label": "材質",
+        "labels": {
+          "mech": "機械",
+          "bio": "生體"
+        },
+        "order": 3
+      }
+    },
+    "brand": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id，例：hizakura。",
+        "order": 4
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "I～V 級寫成 1～5。",
+        "order": 5
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的整數。",
+        "order": 6
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "order": 7
+      }
+    },
+    "cells": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "份量",
+        "help": "0 以上的整數：放進槽裡佔幾格。",
+        "order": 8
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "數值",
+        "help": "{ 數字的名字: 數字 }；鍵的意思由 gear（武器、護甲）與 cyberware（義體）解讀，這裡只查是數字。",
+        "widget": "json",
+        "order": 9
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "重量",
+        "help": "0 以上的數字。",
+        "order": 10
+      }
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "大小",
+        "help": "藏匿用：0～4。",
+        "order": 11
+      }
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "new",
+        "used",
+        "doujin",
+        "living"
+      ],
+      "x-cpp": {
+        "label": "狀態",
+        "labels": {
+          "new": "新品",
+          "used": "二手",
+          "doujin": "同人",
+          "living": "活體"
+        },
+        "order": 12
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "特性",
+        "help": "字串的陣列。",
+        "order": 13
+      }
+    },
+    "affinity": {
+      "type": "object",
+      "properties": {
+        "meat": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "現實"
+          }
+        },
+        "net": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "內海"
+          }
+        },
+        "social": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "社交"
+          }
+        },
+        "media": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "媒體"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "親和",
+        "help": "四類親和各加減幾（整數，可以是負的）：現實、內海、社交、媒體。",
+        "order": 14
+      }
+    },
+    "drawback": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "代價",
+        "help": "{ 數字的名字: 負的數字 }，算進 stats 的合計；validate 要每一個值都小於 0。",
+        "widget": "json",
+        "order": 15
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "被動效果的陣列（rules/passive.ts）；validate 只查是陣列，內容由 gear 與 cyberware 在 ready 階段查。",
+        "widget": "json",
+        "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類要等功能都裝上才查得出（ready 階段）。",
+        "order": 16
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "properties": {
+        "capacity": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "晶片總容量",
+            "help": "整數。"
+          }
+        },
+        "split": {
+          "type": "object",
+          "properties": {
+            "meat": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "現實"
+              }
+            },
+            "net": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "內海"
+              }
+            },
+            "social": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "社交"
+              }
+            },
+            "media": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "媒體"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "軟體的配分",
+            "help": "四類容量各分幾份（0 以上的整數）。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "橋",
+        "help": "橋的零件才有：晶片的總容量與軟體的配分。",
+        "order": 17
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "type",
+    "material",
+    "brand",
+    "grade",
+    "price",
+    "legal",
+    "cells",
+    "stats",
+    "weight",
+    "size",
+    "state"
+  ],
+  "examples": [
+    {
+      "id": "pt_barrel_1",
+      "name": "短槍管",
+      "type": "barrel",
+      "material": "mech",
+      "brand": "hizakura",
+      "grade": 1,
+      "price": 120,
+      "legal": "free",
+      "cells": 2,
+      "stats": {
+        "damage": 1
+      },
+      "weight": 0.2,
+      "size": 1,
+      "state": "new"
+    },
+    {
+      "id": "pt_chip_bridge_3",
+      "name": "織女三型晶片",
+      "type": "chip",
+      "material": "mech",
+      "brand": "kunlun",
+      "grade": 3,
+      "price": 4800,
+      "legal": "register",
+      "cells": 3,
+      "stats": {
+        "net_load_cap": 4,
+        "tuning_slots": 1
+      },
+      "weight": 0.05,
+      "size": 0,
+      "state": "used",
+      "traits": [
+        "sealed"
+      ],
+      "affinity": {
+        "meat": 0,
+        "net": 2,
+        "social": -1,
+        "media": 1
+      },
+      "drawback": {
+        "hit": -1
+      },
+      "effects": [
+        {
+          "stat": "load_cap",
+          "amount": 2
+        }
+      ],
+      "bridge": {
+        "capacity": 12,
+        "split": {
+          "meat": 3,
+          "net": 5,
+          "social": 2,
+          "media": 2
+        }
+      }
+    }
+  ]
+}

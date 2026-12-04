@@ -1,0 +1,249 @@
+{
+  "kind": "tuning",
+  "description": "調校（LEWD_SYSTEM 第 1、4 節；CYBERWARE 第 1 節；features/tuning/model.ts 的 entryProblems）：裝在橋的調校槽上的東西，被動效果加開關，有些要傾向夠高才裝得穩。多的欄位 validate 會擋。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "調校",
+    "edit": "form",
+    "order": 83
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 tu_，例：tu_still。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一句話。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "effects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "x-cpp": {
+          "label": "一筆被動效果"
+        }
+      },
+      "x-cpp": {
+        "label": "被動效果",
+        "help": "被動效果的陣列，可以是空的（只靠 flags）。",
+        "widget": "json",
+        "lenient": "validate 只查 effects 是陣列；每一筆的格式與條件種類要等功能都裝上才查得出（ready 階段）。",
+        "order": 3
+      }
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "axis": {
+          "type": "object",
+          "properties": {
+            "relation": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "關係",
+                "help": "0～100 的整數：最低等級。"
+              }
+            },
+            "sense": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "感官",
+                "help": "0～100 的整數：最低等級。"
+              }
+            },
+            "body": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "身體",
+                "help": "0～100 的整數：最低等級。"
+              }
+            },
+            "costume": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "扮相",
+                "help": "0～100 的整數：最低等級。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "軸的最低等級",
+            "help": "{ 軸: 最低等級 }。"
+          }
+        },
+        "tag": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "傾向標籤",
+            "help": "傾向標籤的 id。",
+            "ref": "tendency_tag"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "裝得穩的條件",
+        "help": "沒寫就一律裝得穩。",
+        "order": 4
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "字串的陣列。",
+        "order": 5
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0～1000000 的整數。",
+        "order": 6
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "no_load_decay",
+          "sink_weekly",
+          "sink_resist",
+          "no_full_sync",
+          "afterglow_double",
+          "hp_to_load"
+        ],
+        "x-cpp": {
+          "label": "開關",
+          "labels": {
+            "no_load_decay": "感載不自然消退",
+            "sink_weekly": "沉溺每週 +1",
+            "sink_resist": "沉溺每次上升 −1",
+            "no_full_sync": "開不了全檔",
+            "afterglow_double": "餘韻的正面效果加倍",
+            "hp_to_load": "受到的生命傷害有兩成改成感載"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "開關",
+        "help": "寫不成被動效果的開關。",
+        "order": 7
+      }
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "sensitivity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "敏感度",
+            "help": "{ 部位: 數字 }。",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "場景",
+        "help": "成人場景的數字。",
+        "order": 8
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "effects"
+  ],
+  "examples": [
+    {
+      "id": "tu_still",
+      "name": "靜水",
+      "desc": "每回合感載消退 +2 點；代價：開不了全同步。",
+      "effects": []
+    },
+    {
+      "id": "tu_spot",
+      "name": "聚光",
+      "desc": "被注視時表演檢定 +2；代價：定力 −1。",
+      "effects": [
+        {
+          "check": {
+            "skills": [
+              "perform"
+            ]
+          },
+          "amount": 2
+        }
+      ],
+      "requires": {
+        "axis": {
+          "relation": 20,
+          "sense": 10,
+          "body": 0,
+          "costume": 30
+        },
+        "tag": "tg_pamper"
+      },
+      "tags": [
+        "stage"
+      ],
+      "price": 900,
+      "flags": [
+        "no_full_sync",
+        "sink_resist"
+      ],
+      "scene": {
+        "sensitivity": {
+          "mouth": 2
+        }
+      }
+    }
+  ]
+}

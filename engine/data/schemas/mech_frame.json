@@ -1,0 +1,350 @@
+{
+  "kind": "mech_frame",
+  "description": "機甲骨架（DATA 7.6 節；ITEMS 14.1、14.2 節；features/mech/model.ts 的 frameProblems）：機甲的型號，一級一筆（series 把同一系列的各級串起來）。多的欄位 validate 會擋。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "機甲骨架",
+    "edit": "form",
+    "order": 84
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 mf_，例：mf_scout_1。",
+        "order": 0
+      }
+    },
+    "kind": {
+      "type": "string",
+      "x-cpp": {
+        "label": "種類",
+        "help": "寫了也行（和內容種類一樣）；引擎不讀。",
+        "lenient": "validate 收下 kind、不查值。",
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "widget": "longtext",
+        "help": "給玩家看的句子；引擎收下、不查。",
+        "lenient": "validate 收下 desc、不查值。",
+        "order": 3
+      }
+    },
+    "brand": {
+      "type": "string",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id；引擎收下、不查。",
+        "lenient": "validate 收下 brand、不查值。",
+        "order": 4
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "級",
+        "help": "I～V 級寫成 1～5。",
+        "order": 5
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "lenient": "validate 收下 legal、不查值。",
+        "order": 6
+      }
+    },
+    "price": {
+      "type": "number",
+      "x-cpp": {
+        "label": "目錄價",
+        "help": "引擎收下、不查；沒寫骨架價時骨架價 ＝ 目錄價 × 0.002。",
+        "lenient": "validate 收下 price、不查值。",
+        "order": 7
+      }
+    },
+    "frame_price": {
+      "type": "number",
+      "x-cpp": {
+        "label": "骨架價",
+        "help": "玩家實際付的價：升級、換骨架、備援路線都用它。",
+        "lenient": "validate 收下 frame_price、不查值。",
+        "order": 8
+      }
+    },
+    "durability": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "機體耐久",
+        "help": "1 以上的整數。",
+        "order": 9
+      }
+    },
+    "armor_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "護甲加值",
+        "help": "0～20 的整數。",
+        "order": 10
+      }
+    },
+    "ap_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "行動點加值",
+        "help": "0～6 的整數：每回合多回的行動點。",
+        "order": 11
+      }
+    },
+    "duration": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "pattern": "^\\d+(\\+sync)?(\\+\\d+)?$",
+      "x-cpp": {
+        "label": "持續回合",
+        "help": "整數，或 2+sync、2+sync+1 這種寫法（同步檔位加上去）。",
+        "widget": "json",
+        "order": 12
+      }
+    },
+    "hardpoints": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 9,
+        "x-cpp": {
+          "label": "數目",
+          "help": "0～9 的整數。"
+        }
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "x-cpp": {
+        "label": "掛點",
+        "help": "[武器, 板, 輔助] 三種槽各幾個。",
+        "widget": "json",
+        "order": 13
+      }
+    },
+    "backlash": {
+      "type": "array",
+      "items": {
+        "type": [
+          "integer",
+          "null"
+        ],
+        "minimum": 0,
+        "maximum": 100,
+        "x-cpp": {
+          "label": "回灌百分比"
+        }
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "x-cpp": {
+        "label": "回灌",
+        "help": "四個檔位（淺、標準、深、全）的回灌百分比，0～100 的整數；null 是那一檔開不了；不能每一檔都是 null。",
+        "widget": "json",
+        "order": 14
+      }
+    },
+    "sync_cap": {
+      "type": "string",
+      "enum": [
+        "pilot",
+        "pilot-1",
+        "shallow",
+        "standard",
+        "deep",
+        "full"
+      ],
+      "x-cpp": {
+        "label": "最高同步檔",
+        "help": "最高開到哪一檔；沒寫照機師。",
+        "labels": {
+          "pilot": "機師能開的最高檔",
+          "pilot-1": "比機師低一檔",
+          "shallow": "淺檔",
+          "standard": "標準檔",
+          "deep": "深檔",
+          "full": "全檔"
+        },
+        "order": 15
+      }
+    },
+    "repair_coef": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "修理係數",
+        "help": "0 以上的數字。",
+        "order": 16
+      }
+    },
+    "series": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "系列",
+        "help": "同一系列的 id（升級找下一級用）；沒寫就是 id 去掉尾巴的 _級數。",
+        "order": 17
+      }
+    },
+    "stock": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "機甲武器的 id"
+      },
+      "x-cpp": {
+        "label": "出廠的武器",
+        "help": "機甲武器（mech_weapon）的 id。",
+        "ref": "mech_weapon",
+        "order": 18
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ],
+        "x-cpp": {
+          "label": "一個招牌"
+        }
+      },
+      "x-cpp": {
+        "label": "招牌",
+        "help": "字串或物件的陣列；只收格式，解讀在 M6-mech-enemy。",
+        "widget": "json",
+        "order": 19
+      }
+    },
+    "links": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "連結量",
+        "help": "1～4 的整數；沒寫是 2（鵲橋的輕連結寫 1）。",
+        "order": 20
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "grade",
+    "durability",
+    "armor_bonus",
+    "ap_bonus",
+    "duration",
+    "hardpoints",
+    "backlash"
+  ],
+  "examples": [
+    {
+      "id": "mf_scout_1",
+      "name": "偵察機",
+      "grade": 1,
+      "durability": 20,
+      "armor_bonus": 1,
+      "ap_bonus": 0,
+      "duration": 3,
+      "hardpoints": [
+        1,
+        1,
+        1
+      ],
+      "backlash": [
+        10,
+        25,
+        50,
+        null
+      ]
+    },
+    {
+      "id": "mf_scout_2",
+      "kind": "mech_frame",
+      "name": "偵察機 II",
+      "desc": "輕巧的雙座機，開艙很快。",
+      "brand": "hizakura",
+      "grade": 2,
+      "legal": "permit",
+      "price": 90000,
+      "frame_price": 180,
+      "durability": 28,
+      "armor_bonus": 2,
+      "ap_bonus": 1,
+      "duration": "2+sync",
+      "hardpoints": [
+        2,
+        1,
+        1
+      ],
+      "backlash": [
+        10,
+        20,
+        40,
+        75
+      ],
+      "sync_cap": "pilot-1",
+      "repair_coef": 1.2,
+      "series": "mf_scout",
+      "stock": [
+        "mw_rifle_1"
+      ],
+      "traits": [
+        "twin_seat",
+        {
+          "id": "spirit",
+          "note": "器靈"
+        }
+      ],
+      "links": 2
+    }
+  ]
+}

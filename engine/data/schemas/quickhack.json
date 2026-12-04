@@ -1,0 +1,391 @@
+{
+  "kind": "quickhack",
+  "description": "快駭程式（DATA 7.5 節；ITEMS 11.9 節；features/hack/kinds.ts）：戰鬥裡花 RAM 打出去的程式，一支一筆；grades 寫有哪幾級，by_grade 蓋掉某一級的數字。多的欄位 validate 會擋。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "快駭程式",
+    "edit": "form",
+    "order": 82
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 qh_，例：qh_ping。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 1
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "給玩家看的完整說明。",
+        "widget": "longtext",
+        "order": 2
+      }
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "device",
+        "cyberware",
+        "neural",
+        "control",
+        "support"
+      ],
+      "x-cpp": {
+        "label": "類",
+        "help": "神經類預設要目標有橋、義體類要有義體、控制類要有標記。",
+        "labels": {
+          "device": "裝置",
+          "cyberware": "義體",
+          "neural": "神經",
+          "control": "控制",
+          "support": "支援"
+        },
+        "order": 3
+      }
+    },
+    "grades": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 4,
+        "x-cpp": {
+          "label": "級"
+        }
+      },
+      "minItems": 1,
+      "maxItems": 4,
+      "x-cpp": {
+        "label": "有哪幾級",
+        "help": "一到四個 1～4 的整數，不能重複。",
+        "widget": "tags",
+        "order": 4
+      }
+    },
+    "ram": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "RAM",
+        "help": "0 以上的整數。",
+        "order": 5
+      }
+    },
+    "ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "行動點",
+        "help": "0～3 的整數；支援類一律 0 點，不看這一欄。",
+        "order": 6
+      }
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "foe",
+        "ally",
+        "self",
+        "foe_overlay",
+        "node"
+      ],
+      "x-cpp": {
+        "label": "對誰用",
+        "labels": {
+          "foe": "一個敵人",
+          "ally": "一個隊友",
+          "self": "自己",
+          "foe_overlay": "敵方掛著的東西",
+          "node": "網內節點"
+        },
+        "order": 7
+      }
+    },
+    "needs": {
+      "type": "object",
+      "properties": {
+        "bridged": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "要有橋",
+            "help": "寫 false 是例外（不需要）。"
+          }
+        },
+        "cyber": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "要有義體"
+          }
+        },
+        "marked": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "要有標記"
+          }
+        },
+        "machine": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "要是機器"
+          }
+        },
+        "explosive": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "快取格裡要有爆裂物"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "目標的條件",
+        "help": "只對目標是敵人或敵方掛著的東西（target 是 foe、foe_overlay）有意思。",
+        "onlyWhen": {
+          "target": [
+            "foe",
+            "foe_overlay"
+          ]
+        },
+        "order": 8
+      }
+    },
+    "do": {
+      "$ref": "cpp:effects",
+      "minItems": 1,
+      "x-cpp": {
+        "label": "效果",
+        "help": "{ op, … } 的陣列，至少一筆。",
+        "dialect": "battle",
+        "order": 9
+      }
+    },
+    "by_grade": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "ram": {
+            "type": "integer",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "RAM",
+              "help": "0 以上的整數。"
+            }
+          },
+          "ap": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3,
+            "x-cpp": {
+              "label": "行動點",
+              "help": "0～3 的整數。"
+            }
+          },
+          "do": {
+            "$ref": "cpp:effects",
+            "minItems": 1,
+            "x-cpp": {
+              "label": "效果",
+              "help": "蓋掉 do；至少一筆。",
+              "dialect": "battle"
+            }
+          },
+          "bonus": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "x-cpp": {
+              "label": "檢定的額外加值",
+              "help": "數字，或公式（例：grade）。",
+              "widget": "json"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "這一級蓋掉的欄位"
+        }
+      },
+      "x-cpp": {
+        "label": "各級蓋掉的欄位",
+        "help": "{ \"<級>\": { ram?, ap?, do?, bonus? } }；級要在 grades 裡（validate 會擋）。",
+        "widget": "json",
+        "order": 10
+      }
+    },
+    "bonus": {
+      "type": [
+        "number",
+        "string"
+      ],
+      "x-cpp": {
+        "label": "檢定的額外加值",
+        "help": "數字，或公式（例：grade）。",
+        "widget": "json",
+        "order": 11
+      }
+    },
+    "trace": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "追蹤",
+        "help": "0 以上的整數：每用一次，內海的追蹤度加這麼多；現實被發現時那個勢力的敵對值加這麼多。",
+        "order": 12
+      }
+    },
+    "mech_firewall": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "對機甲的防火牆",
+        "help": "0～60 的整數；目標有機體時檢定 DC ＝ 這個數字 ＋ 機體的級。只對 target 是 foe 有意思。",
+        "order": 13
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "lenient": "validate 收下 legal、不讀、不查值（合法與價格是 M2 以後的事）。",
+        "order": 14
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "引擎收下、不讀。",
+        "lenient": "validate 收下 price、不讀、不查值。",
+        "order": 15
+      }
+    },
+    "script_twin": {
+      "type": "string",
+      "x-cpp": {
+        "label": "對應的腳本",
+        "help": "對應的腳本道具 id；引擎收下、不讀。",
+        "lenient": "validate 收下 script_twin、不讀、不查值。",
+        "order": 16
+      }
+    },
+    "brand": {
+      "type": "string",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "引擎收下、不讀。",
+        "lenient": "validate 收下 brand、不讀、不查值。",
+        "order": 17
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "class",
+    "grades",
+    "ram",
+    "target",
+    "do"
+  ],
+  "examples": [
+    {
+      "id": "qh_sedate",
+      "name": "安撫",
+      "desc": "給自己上一層穩定的狀態。",
+      "class": "support",
+      "grades": [
+        1
+      ],
+      "ram": 1,
+      "target": "self",
+      "do": [
+        {
+          "op": "status",
+          "status": "marked"
+        }
+      ]
+    },
+    {
+      "id": "qh_ping",
+      "name": "探測",
+      "desc": "往目標的橋上丟一個探針，讓他被標記。",
+      "class": "neural",
+      "grades": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "ram": 3,
+      "ap": 2,
+      "target": "foe",
+      "needs": {
+        "bridged": true,
+        "cyber": false,
+        "marked": true,
+        "machine": false,
+        "explosive": false
+      },
+      "do": [
+        {
+          "op": "status",
+          "status": "marked"
+        }
+      ],
+      "by_grade": {
+        "2": {
+          "ram": 2,
+          "ap": 1,
+          "do": [
+            {
+              "op": "status",
+              "status": "marked"
+            }
+          ],
+          "bonus": 1
+        }
+      },
+      "bonus": "grade",
+      "trace": 2,
+      "mech_firewall": 12,
+      "legal": "banned",
+      "price": 400,
+      "script_twin": "it_script_ping",
+      "brand": "doujin"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "kind": "vehicle_shop",
+  "description": "修車廠的貨架（DATA 7.6 節；features/vehicles/model.ts 的 shopProblems）：一間修車廠賣哪些載具與改裝。sells 與 mods 至少要有一個不是空的。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "修車廠的貨架",
+    "edit": "form",
+    "order": 92
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：vs_gas_garage。",
+        "order": 0
+      }
+    },
+    "sells": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "載具的 id"
+      },
+      "x-cpp": {
+        "label": "賣的載具",
+        "help": "載具（vehicle）的 id；沒寫 mods 時一定要寫。",
+        "ref": "vehicle",
+        "requiredWhen": {
+          "mods": "absent"
+        },
+        "order": 1
+      }
+    },
+    "mods": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "改裝的 id"
+      },
+      "x-cpp": {
+        "label": "賣的改裝",
+        "help": "載具改裝（vehicle_mod）的 id；沒寫 sells 時一定要寫。",
+        "ref": "vehicle_mod",
+        "requiredWhen": {
+          "sells": "absent"
+        },
+        "order": 2
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "vs_gas_garage",
+      "sells": [
+        "vh_scrap_1"
+      ]
+    },
+    {
+      "id": "vs_hive_garage",
+      "sells": [
+        "vh_yozakura_2"
+      ],
+      "mods": [
+        "vm_turbo"
+      ]
+    },
+    {
+      "id": "vs_mods_only",
+      "mods": [
+        "vm_trunk"
+      ]
+    }
+  ]
+}

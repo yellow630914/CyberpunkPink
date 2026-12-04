@@ -1,0 +1,708 @@
+{
+  "kind": "construct",
+  "description": "構裝（DATA 7.3 節；ITEMS 第 11 節；features/deck/model.ts 的 constructProblems）：甲板上裝的程式，一個等級一筆（series 把同一種的各級串起來）。class 決定哪幾欄必填：weapon 要 archetype、type、ram，defense 要 guard，tool 要 ap 與 ram；其餘 class 沒有必填的欄位。別的 class 寫了這些欄位 validate 不查。",
+  "x-cpp": {
+    "category": "items",
+    "group": "構裝與快駭",
+    "label": "構裝",
+    "edit": "form",
+    "order": 81
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例是前綴 cs_，例：cs_mop_1。",
+        "order": 0
+      }
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "weapon",
+        "defense",
+        "tool",
+        "hack",
+        "body",
+        "unique"
+      ],
+      "x-cpp": {
+        "label": "類",
+        "help": "決定哪幾欄必填（見各欄位）。",
+        "labels": {
+          "weapon": "武器",
+          "defense": "防護",
+          "tool": "工具",
+          "hack": "駭入程式",
+          "body": "構裝體",
+          "unique": "專屬構裝"
+        },
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "series": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "系列",
+        "help": "同一種構裝各級共用的 id，例：cs_mop。",
+        "order": 3
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "I～V 級寫成 1～5。",
+        "order": 4
+      }
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "佔幾個構裝槽",
+        "help": "1～4；構裝體一律 2（不寫或寫 2）。",
+        "order": 5
+      }
+    },
+    "brand": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "牌子",
+        "help": "牌子的 id。",
+        "order": 6
+      }
+    },
+    "legal": {
+      "type": "string",
+      "enum": [
+        "free",
+        "register",
+        "permit",
+        "banned"
+      ],
+      "x-cpp": {
+        "label": "合法性",
+        "labels": {
+          "free": "自由",
+          "register": "登記",
+          "permit": "許可",
+          "banned": "違禁"
+        },
+        "order": 7
+      }
+    },
+    "price": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "價錢",
+        "help": "0 以上的整數。",
+        "order": 8
+      }
+    },
+    "archetype": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "武器類型",
+        "help": "weapon_class 的 id（原型：距離、遮蔽倍率、特性）。只有武器要寫。",
+        "ref": "weapon_class",
+        "requiredWhen": {
+          "class": [
+            "weapon"
+          ]
+        },
+        "order": 9
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "neural",
+        "pleasure",
+        "jam"
+      ],
+      "x-cpp": {
+        "label": "傷害類型",
+        "help": "只有武器要寫；干擾在戰鬥裡是神經加特性 jam。",
+        "labels": {
+          "neural": "神經",
+          "pleasure": "快感",
+          "jam": "干擾"
+        },
+        "requiredWhen": {
+          "class": [
+            "weapon"
+          ]
+        },
+        "order": 10
+      }
+    },
+    "ram": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "RAM",
+        "help": "0 以上的整數：武器每次攻擊、工具每次使用花幾點 RAM。武器與工具要寫。",
+        "requiredWhen": [
+          {
+            "class": [
+              "weapon"
+            ]
+          },
+          {
+            "class": [
+              "tool"
+            ]
+          }
+        ],
+        "order": 11
+      }
+    },
+    "dice": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "minimum": 1,
+      "pattern": "^[1-9]\\d*d6$",
+      "x-cpp": {
+        "label": "骰數",
+        "help": "1 以上的整數，或「Nd6」的寫法。",
+        "widget": "json",
+        "order": 12
+      }
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 7
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "距離",
+        "help": "[近, 遠]，各 1～7 的整數，近不超過遠。",
+        "widget": "json",
+        "order": 13
+      }
+    },
+    "cover_mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "遮蔽倍率",
+        "help": "武器用：0 以上的數字。",
+        "order": 14
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "description": "不能是空的"
+      },
+      "x-cpp": {
+        "label": "特性",
+        "help": "武器用：特性的字串陣列。構裝體用：只能是 gate_trace_5（啟動時追蹤度 +5）、lasting_plus_1（持續 +1 回合）、deep_only（深檔以上才能啟動）、no_move（啟動期間不能換位），不能重複。",
+        "order": 15
+      }
+    },
+    "guard": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "防護",
+        "help": "0 以上的整數。只有防護要寫。",
+        "requiredWhen": {
+          "class": [
+            "defense"
+          ]
+        },
+        "order": 16
+      }
+    },
+    "ap": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "行動點",
+        "help": "0～4 的整數。只有工具要寫。",
+        "requiredWhen": {
+          "class": [
+            "tool"
+          ]
+        },
+        "order": 17
+      }
+    },
+    "passive": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "一直生效",
+        "help": "工具用。",
+        "order": 18
+      }
+    },
+    "target": {
+      "type": "string",
+      "enum": [
+        "none",
+        "foe",
+        "ally",
+        "unit",
+        "self",
+        "foe_slot",
+        "ally_slot",
+        "overlay",
+        "node",
+        "mixed"
+      ],
+      "x-cpp": {
+        "label": "對誰用",
+        "help": "工具用：戰鬥行動的目標種類。",
+        "labels": {
+          "none": "不指定",
+          "foe": "一個敵人",
+          "ally": "一個隊友",
+          "unit": "任一個單位",
+          "self": "自己",
+          "foe_slot": "敵人那一格",
+          "ally_slot": "隊友那一格",
+          "overlay": "掛在格上的一台",
+          "node": "網內節點",
+          "mixed": "混合"
+        },
+        "order": 19
+      }
+    },
+    "do": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "效果",
+        "help": "{ op, … } 的陣列（戰鬥效果）。",
+        "dialect": "battle",
+        "order": 20
+      }
+    },
+    "mods": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "修正",
+        "help": "{ 修正的種類: 不為 0 的數字 }：hit、evade、dice、damage、armor……（核心的 MOD_KINDS）；validate 會擋不在清單裡的種類。",
+        "widget": "json",
+        "lenient": "欄位表收任何鍵；validate 才擋不在 MOD_KINDS 裡的種類。",
+        "order": 21
+      }
+    },
+    "advanced": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "do": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果",
+            "help": "{ op, … } 的陣列。",
+            "dialect": "battle"
+          }
+        },
+        "mods": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "修正",
+            "help": "{ 修正的種類: 不為 0 的數字 }；種類見 mods。",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "進階（II 級以上）",
+        "help": "{ do?, mods? }（或 null）。",
+        "widget": "json",
+        "order": 22
+      }
+    },
+    "ultimate": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "do": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果",
+            "help": "{ op, … } 的陣列。",
+            "dialect": "battle"
+          }
+        },
+        "mods": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "修正",
+            "help": "{ 修正的種類: 不為 0 的數字 }；種類見 mods。",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "終極（IV 級以上）",
+        "help": "{ do?, mods? }（或 null）。",
+        "widget": "json",
+        "order": 23
+      }
+    },
+    "durability": {
+      "type": [
+        "integer",
+        "array"
+      ],
+      "minimum": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "x-cpp": {
+        "label": "耐久",
+        "help": "構裝體用：1 以上的整數，或「等級 → 耐久」的陣列（1～5 項，第 1 項是 I 級）。",
+        "widget": "json",
+        "order": 24
+      }
+    },
+    "guard_bonus": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "防護加值",
+        "help": "構裝體用：0～20 的整數。",
+        "order": 25
+      }
+    },
+    "weapon": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名字"
+          }
+        },
+        "dice": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "pattern": "^[1-9]\\d*d6$",
+          "x-cpp": {
+            "label": "骰數",
+            "help": "1 以上的整數，或「Nd6」的寫法。",
+            "widget": "json"
+          }
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "neural",
+            "pleasure",
+            "jam"
+          ],
+          "x-cpp": {
+            "label": "傷害類型",
+            "labels": {
+              "neural": "神經",
+              "pleasure": "快感",
+              "jam": "干擾"
+            }
+          }
+        },
+        "ram": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "RAM",
+            "help": "0 以上的整數。"
+          }
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 7
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "距離",
+            "help": "[近, 遠]，各 1～7 的整數，近不超過遠。",
+            "widget": "json"
+          }
+        },
+        "archetype": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "武器類型",
+            "help": "weapon_class 的 id。",
+            "ref": "weapon_class"
+          }
+        },
+        "cover_mult": {
+          "type": "number",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "遮蔽倍率",
+            "help": "0 以上的數字。"
+          }
+        },
+        "traits": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "不能是空的"
+          },
+          "x-cpp": {
+            "label": "特性",
+            "help": "字串的陣列。"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "dice",
+        "type",
+        "ram"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "武器",
+        "help": "構裝體用：寫一件武器構裝的 id，或內嵌 { name, dice, type, ram, range?, archetype?, cover_mult?, traits? }。",
+        "widget": "json",
+        "order": 26
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(unique:[A-Za-z0-9_]+|sync>=[1-6])$",
+        "description": "unique:<專屬構裝> 或 sync>=N（N 是 1～6）"
+      },
+      "x-cpp": {
+        "label": "啟動條件",
+        "help": "構裝體用：寫 unique:<專屬構裝> 或 sync>=N，例：unique:cockpit、sync>=3。",
+        "widget": "tags",
+        "order": 27
+      }
+    },
+    "repair_fee": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "修理費",
+        "help": "構裝體用：0 以上的整數。",
+        "order": 28
+      }
+    },
+    "repair_coef": {
+      "type": "number",
+      "minimum": 0.01,
+      "x-cpp": {
+        "label": "修理係數",
+        "help": "構裝體用：大於 0 的數字。",
+        "order": 29
+      }
+    },
+    "admin": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "管理行動的數字",
+        "help": "駭入程式用（ITEMS 11.5 節）：{ <管理行動>: { ram?, bonus?, levels?, slots?, turns?, amount?, targets?, fail_trace? } }，管理行動是 wall、breach、cut、seize、crack、wipe、mark；數字可以寫成陣列（照構裝的等級挑）。netcombat 讀。",
+        "widget": "json",
+        "lenient": "validate 不查 admin；netcombat 讀的時候把壞的當沒有。",
+        "order": 30
+      }
+    }
+  },
+  "required": [
+    "id",
+    "class",
+    "name",
+    "grade",
+    "legal"
+  ],
+  "examples": [
+    {
+      "id": "cs_wall_1",
+      "class": "defense",
+      "name": "防火牆程式",
+      "grade": 1,
+      "legal": "free",
+      "guard": 2
+    },
+    {
+      "id": "cs_pulse_2",
+      "class": "weapon",
+      "name": "脈衝槍",
+      "series": "cs_pulse",
+      "grade": 2,
+      "slots": 1,
+      "brand": "kunlun",
+      "legal": "permit",
+      "price": 1800,
+      "archetype": "smg",
+      "type": "neural",
+      "ram": 2,
+      "dice": "2d6",
+      "range": [
+        1,
+        4
+      ],
+      "cover_mult": 0.5,
+      "traits": [
+        "jam"
+      ],
+      "do": [
+        {
+          "op": "status",
+          "status": "marked"
+        }
+      ],
+      "mods": {
+        "hit": 1
+      },
+      "advanced": {
+        "do": [
+          {
+            "op": "status",
+            "status": "marked"
+          }
+        ],
+        "mods": {
+          "hit": 1
+        }
+      },
+      "ultimate": {
+        "do": [
+          {
+            "op": "status",
+            "status": "marked"
+          }
+        ],
+        "mods": {
+          "dice": 1
+        }
+      }
+    },
+    {
+      "id": "cs_probe_1",
+      "class": "tool",
+      "name": "探針",
+      "grade": 1,
+      "legal": "free",
+      "ram": 1,
+      "ap": 2,
+      "passive": false,
+      "target": "foe"
+    },
+    {
+      "id": "cs_body_3",
+      "class": "body",
+      "name": "構裝體「守門人」",
+      "grade": 3,
+      "slots": 2,
+      "legal": "banned",
+      "durability": [
+        4,
+        6,
+        8
+      ],
+      "guard_bonus": 2,
+      "weapon": {
+        "name": "重拳",
+        "dice": "3d6",
+        "type": "neural",
+        "ram": 2,
+        "range": [
+          1,
+          2
+        ],
+        "archetype": "melee",
+        "cover_mult": 0,
+        "traits": [
+          "melee"
+        ]
+      },
+      "needs": [
+        "sync>=3"
+      ],
+      "repair_fee": 300,
+      "repair_coef": 1.5,
+      "guard": 1,
+      "traits": [
+        "no_move"
+      ]
+    },
+    {
+      "id": "cs_mop_9",
+      "class": "hack",
+      "name": "程式「拖把」",
+      "series": "cs_mop",
+      "grade": 1,
+      "legal": "banned",
+      "admin": {
+        "wipe": {
+          "amount": 8
+        }
+      }
+    }
+  ]
+}
