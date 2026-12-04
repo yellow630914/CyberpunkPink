@@ -271,6 +271,9 @@ function planCut(k: Kernel, state: GameState, o: CutInput): CutPlan {
   const txt = textsOf({ title: `${angle.name}：${got.footage[0]!.title}`, intro: got.footage[0]!.text }, o)
   const uses = Math.min(...got.footage.map((f) => f.uses - 1))
   const tags = unionOf(got.footage.map((f) => f.tags ?? []))
+  // 取得時沒有同意的人：來源的聯集，只留片涉及的人（M7-post-media）
+  const noConsent = new Set(got.footage.flatMap((f) => f.unconsented ?? []))
+  const unconsented = involves.people.filter((who) => noConsent.has(who))
   const detail: CutDetail = {
     angle: angle.id, angle_name: angle.name, quality, types, involves, celebrity, self: got.footage.some((f) => f.self), adult: got.footage.some((f) => f.adult), forged,
     exclusive: got.footage.every((f) => f.exclusive), uses, draw: nums.draw, trust: nums.trust, risk: nums.risk, card: nums.card, parts: nums.parts, pick, pick_can: pickCan,
@@ -281,7 +284,7 @@ function planCut(k: Kernel, state: GameState, o: CutInput): CutPlan {
     from: got.footage.map((f) => f.id), angle: angle.id, title: txt.title, intro: txt.intro, ...(txt.own_title || txt.own_intro ? { titled: true as const } : {}),
     ...(txt.own_title ? { own_title: true as const } : {}), ...(txt.own_intro ? { own_intro: true as const } : {}),
     quality, types, involves, celebrity, self: detail.self, adult: detail.adult, forged, exclusive: detail.exclusive, draw: nums.draw, trust: nums.trust, risk: nums.risk, uses, card: nums.card,
-    made_at: minutesNow(state), ...(pick ? { pick } : {}), ...(detail.blame ? { blame: detail.blame } : {}), ...(tags.length > 0 ? { tags } : {}),
+    made_at: minutesNow(state), ...(pick ? { pick } : {}), ...(detail.blame ? { blame: detail.blame } : {}), ...(tags.length > 0 ? { tags } : {}), ...(unconsented.length > 0 ? { unconsented } : {}),
     povs: povs as Pov[], pov_parts: pp,
   }
   return { block: env, detail, footage: got.footage, init }

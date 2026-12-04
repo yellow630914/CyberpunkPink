@@ -117,6 +117,19 @@
       "clamp_minutes": 240,
       "pinhole_minutes": 10,
       "arm_ap": 1
+    },
+    "consent": {
+      "min": 60,
+      "affinity": -6,
+      "loyalty": -10,
+      "types": [
+        "intimate",
+        "scandal"
+      ],
+      "hows": [
+        "post",
+        "upload"
+      ]
     }
   }
 ]

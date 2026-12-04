@@ -964,7 +964,7 @@
           "type": "object",
           "x-cpp": {
             "label": "留下的紀錄",
-            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。",
+            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。`consent: 'aware'` 是大家知道在錄，`'covert'` 是偷拍或被派去拍。",
             "widget": "json"
           }
         }
@@ -1202,7 +1202,7 @@
           "type": "object",
           "x-cpp": {
             "label": "留下的紀錄",
-            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。",
+            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。`consent: 'aware'` 是大家知道在錄，`'covert'` 是偷拍或被派去拍。",
             "widget": "json"
           }
         }

@@ -16,7 +16,7 @@ import { angleOf } from './angles'
 import type { UploadTemplate } from './angles'
 import { draftOf, materialOf, materialsOf, spend } from './chain'
 import type { Part } from './cut'
-import type { Material, MediaRules } from './model'
+import type { ConsentAnswer, Material, MediaRules } from './model'
 import { DEAL_ACTION, FORGE_RISK_STAT, SELL_ACTION, UPLOAD_ACTION, factionGrade, mediaRules, partyMin, readMedia } from './model'
 
 const DEAL_SKILLS = { negotiate: 'charm', intimidate: 'resolve' } as const
@@ -79,6 +79,8 @@ export interface UploadOpts {
 }
 
 export interface UploadPreview {
+  /** 擅自發布的判定（同一份 ConsentAnswer；沒有用到這件料、或這件料不存在是 null）。上架沒有打碼 */
+  consent: ConsentAnswer | null
   /** 現在上架得了嗎 */
   ok: boolean
   block: string | null
@@ -200,6 +202,12 @@ const lineOf = (k: Kernel, state: GameState, effects: Effect[]): { lines: string
   return res.errors.length > 0 ? { lines: [], effects: [], clamps: [], changes: [], error: `效果結算不成立：${res.errors.join('；')}` } : { lines: res.lines, effects: res.effects, clamps: res.clamps, changes: res.changes, error: null }
 }
 
+/** 上架會不會扣擅自發布（預覽用；問的是同一個 spend）：料用完了或不存在是 null。 */
+function consentOfUpload(k: Kernel, state: GameState, ref: string): ConsentAnswer | null {
+  const sp = spend(k, state, { ref, how: 'upload' })
+  return 'block' in sp ? null : sp.consent ?? null
+}
+
 /** 上架之前先看：定案的效果、風險（d20 擲出幾以下出事）、出事時另外發生的事。 */
 export function uploadPreview(k: Kernel, state: GameState, o: UploadOpts): UploadPreview {
   const p = planUpload(k, state, o)
@@ -207,6 +215,7 @@ export function uploadPreview(k: Kernel, state: GameState, o: UploadOpts): Uploa
   const hit = lineOf(k, state, p.hit)
   return {
     ok: p.block === null, block: p.block, ref: o.ref, title: p.material?.title ?? '', anon: p.anon, risk: p.risk, risk_parts: p.risk_parts, chance: clamp(p.risk, 0, 20) / 20,
+    consent: consentOfUpload(k, state, o.ref),
     effects: base.effects, lines: base.lines, hit_effects: hit.effects, hit_lines: hit.lines, skipped: [...new Set(p.skipped)], clamps: base.clamps,
     house: p.house, via: p.via, tips: p.tips, house_cut: p.house_cut,
     trouble: p.material && !p.anon ? [
@@ -236,7 +245,7 @@ export function upload(k: Kernel, state: GameState, o: UploadOpts): ReportDraft 
   if (hit) lines.push(m.forged ? '風聲走漏了，而且有人看穿了那是假的。' : p.anon ? '風聲走漏了，但沒有人知道是誰放的。' : '風聲走漏了，被拍到的勢力注意到了你。')
   const beat: TimelineBeat = {
     layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text: lines[0]!, tag: 'media.upload',
-    data: { ref: m.ref, angle: m.angle ?? null, anon: p.anon, risk: p.risk, roll, hit, forged: m.forged, draw: m.draw, trust: m.trust, effects: res.effects, ...(p.skipped.length > 0 ? { skipped: [...new Set(p.skipped)] } : {}), ...(p.house ? { house: p.house, via: p.via, tips: p.tips } : {}) },
+    data: { ref: m.ref, angle: m.angle ?? null, anon: p.anon, risk: p.risk, roll, hit, forged: m.forged, draw: m.draw, trust: m.trust, effects: res.effects, ...(sp.consent ? { consent: sp.consent } : {}), ...(p.skipped.length > 0 ? { skipped: [...new Set(p.skipped)] } : {}), ...(p.house ? { house: p.house, via: p.via, tips: p.tips } : {}) },
   }
   const clip = m.kind === 'clip'
   const titled = clip && readMedia(state).clips[m.ref]?.titled === true

@@ -622,6 +622,7 @@
 - 2026-12-04｜擂台先不掛題材標籤（等常客名單出來，照對手各自掛）；`prompt_review` 不要樣本情境（使用者）
 - 2026-12-04｜發文的後果與閒話（ADR 0026）：數字由 AI 從規則表算出的清單挑（判讀 `post_take`），AI 關著時照素材種類查固定表；親密度只在 −49～39 推、敵對值推到 59；同意入鏡在取得時記下（`unconsented`），親密度 60 以上或 `stream_ok` 的人原諒；閒話放核心（`state.buzz`、`buzzList`），不動任何數字。M7-plan 9.2 的 A～G 照建議、暫定等使用者
 - 2026-12-04｜實作同步（M7-post-readers，暫定）：效果 `rumor` 沒寫 `text` 時由 `clamp` 從閒話（`buzzView`，已略過內容篩選關掉的）挑一則當那一行的字——區是 `district` 或主角所在的區，挑 `hash32(存檔種子, 'rumor', rumor:heard) >>> 0` 對候選數取餘，同一批第二筆看得到第一筆加過的計數器；沒有候選照舊「聽到一則傳聞。」；已經有字的（事件、AI、前一層填的）原樣。聊天（`tableEffects` 的 `npc_chat`）今天第一次成功、有閒話傳到這一區時多一筆沒有字的 `rumor`：大成功一定有，成功 `hash32(種子, 'chat_rumor', 人, 天) >>> 0` 對 100 取餘小於規則表 `npc_interact_rule.chat.rumor_pct`（新欄位，預設 50，0～100 的整數，暫定）。不加任何內容檢查，閒話不是線索。EVENTS 第 2.4 節、NPC_SYSTEM 6.1 節、DATA 已先寫；M7 補上的那一行不再說佔位
+- 2026-12-04｜實作同步（M7-post-media，暫定）：擅自發布的判定在 media（`consentCheck`，`media.spend` 回答多 `consent`、扣分與 `media.charge` 併進 `changes`）；M7-plan 9.2 的 A～G 照建議、保持暫定，其中 **D 的「節目也算」要加的字是 `episode` 不是 `show`**（頻道開一集問的是 `how: 'episode'`），預設仍只有 `post`、`upload`；紀錄每一則都寫 `unconsented`（可以是空的），素材與片空的不寫；效果 `footage` 的 `consent` 在 `level` 不是 `builtin` 時一律拿掉；直播的紀錄目前不帶人，直播的 `consent` 實際上用不到；直接指定鏡頭（直播）時 `hint.pov` 是 cctv、other_pov 不再多記一則「事件給的」同種鏡頭。MEDIA 2.3、13.1、5.1、EVENTS 2.4、DATA 第 11 節已補。
 
 ## 2. 世界
 

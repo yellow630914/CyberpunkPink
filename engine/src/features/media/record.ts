@@ -75,7 +75,8 @@ export function recStatus(k: Kernel, state: GameState, extra: { hint?: RecordHin
 export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHint; people?: string[]; direct?: RecLens; adjust?: LensAdjust } = {}): { lenses: RecLens[]; miss?: Miss } {
   const rules = mediaRules(k)
   const hp = readPov(extra.hint?.pov)
-  const givenPov = hp && (hp.kind === 'cctv' || hp.kind === 'other_pov') ? hp : null
+  // 直接指定鏡頭（direct）時，hint.pov 就是那一個鏡頭：不再另外多出一個「事件給的」同一種鏡頭（否則 cctv、other_pov 會記成兩則）
+  const givenPov = hp && !extra.direct && (hp.kind === 'cctv' || hp.kind === 'other_pov') ? hp : null
   const given: RecLens[] = givenPov ? [{ id: `given:${givenPov.kind}`, pov: givenPov, by: extra.hint?.by ?? state.pc ?? '', grade: extra.hint?.grade ?? (givenPov.kind === 'cctv' ? rules.pov.cctv_grade : rules.pov.other_grade) }] : []
   const own: RecLens[] = extra.direct ? [extra.direct] : lensesOf(k, state, extra.adjust).map((l: Lens) => ({ id: l.id, pov: l.pov, by: l.by, grade: l.grade }))
   if (!readMedia(state).rec) return given.length > 0 ? { lenses: given } : { lenses: [], miss: 'off' }
@@ -151,9 +152,8 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
     exclusive: hint.exclusive ?? !base.includes('live'), event: input.event ?? eventOfSource(input.source),
     ...(tags.length > 0 ? { tags } : {}),
   }
-  const noted = (pov: Pov | null): { unconsented?: string[] } => {
-    const u = unconsentedOf(state, shared.involves.people, pov, hint)
-    return u.length > 0 ? { unconsented: u } : {}
+  const noted = (pov: Pov | null): { unconsented: string[] } => {
+    return { unconsented: unconsentedOf(state, shared.involves.people, pov, hint) }
   }
   if (status.lenses.length === 0) {
     return [{ ...shared, by: null, grade: 0, marks: [...base, ...(hint.self === true ? ['self' as const] : [])], pov: legacyPov(), ...(status.miss ? { miss: status.miss } : {}), ...noted(null) }]

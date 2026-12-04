@@ -730,6 +730,82 @@
         "label": "攝影臂與針孔",
         "help": "攝影臂與針孔（ITEMS 第 6 節、MEDIA 2.2 節）：夾在定點的攝影臂換地方花的分鐘、藏針孔花的分鐘、戰鬥中收合或拆裝攝影臂花的行動點"
       }
+    },
+    "consent": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "min",
+            "readonly": true,
+            "help": "親密度到這個數字以上就原諒（不扣擅自發布）"
+          }
+        },
+        "affinity": {
+          "type": "integer",
+          "maximum": 0,
+          "x-cpp": {
+            "label": "affinity",
+            "readonly": true,
+            "help": "擅自發布扣的親密度（0 以下）"
+          }
+        },
+        "loyalty": {
+          "type": "integer",
+          "maximum": 0,
+          "x-cpp": {
+            "label": "loyalty",
+            "readonly": true,
+            "help": "名冊上的人另外扣的忠誠（0 以下）"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "enum": [
+              "battle",
+              "scandal",
+              "crime",
+              "intimate",
+              "celebrity",
+              "daily"
+            ],
+            "x-cpp": {
+              "label": "類型"
+            }
+          },
+          "x-cpp": {
+            "label": "types",
+            "readonly": true,
+            "help": "哪幾種類型的料才算擅自發布"
+          }
+        },
+        "hows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "用法"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "hows",
+            "readonly": true,
+            "help": "哪幾種用法算發布（media.spend 的 how）：預設發文 post 與上架 upload"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "擅自發布",
+        "help": "被拍的人沒有同意、又不熟，發出去就扣（ADR 0026 第六節；暫定）"
+      }
     }
   },
   "required": [
@@ -859,6 +935,19 @@
         "clamp_minutes": 240,
         "pinhole_minutes": 10,
         "arm_ap": 1
+      },
+      "consent": {
+        "min": 60,
+        "affinity": -6,
+        "loyalty": -10,
+        "types": [
+          "intimate",
+          "scandal"
+        ],
+        "hows": [
+          "post",
+          "upload"
+        ]
       }
     }
   ]

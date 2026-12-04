@@ -337,7 +337,7 @@ export interface RecordEntry {
   legacy?: true
   /** 同一件事的鍵：同一件事有幾個鏡頭就各記一則，共用同一個鍵（多機位看它）。舊存檔沒有的由來源推 */
   event: string
-  /** 取得的那一刻沒有同意的人（involves.people 的子集、不含主角；M7-post-media，ADR 0026 6.2）。沒有這一欄等於空的 */
+  /** 取得的那一刻沒有同意的人（involves.people 的子集、不含主角，照 involves.people 的順序；M7-post-media，ADR 0026 6.2）。紀錄每一則都寫（可以是空的，驗收測試要求）；讀檔時沒有的當空的 */
   unconsented?: string[]
 }
 
@@ -494,7 +494,7 @@ function readRecord(id: string, v: unknown): RecordEntry | null {
     ...(tags.length > 0 ? { tags } : {}), ...(isText(v.made) ? { made: v.made } : {}),
     pov: readPov(v.pov) ?? legacyPov(), ...(v.legacy === true || v.pov === undefined ? { legacy: true as const } : {}),
     event: isText(v.event) ? v.event : eventOfSource({ kind: v.source.kind, ...(isText(v.source.ref) ? { ref: v.source.ref } : {}) }),
-    ...listField('unconsented', v.unconsented),
+    unconsented: texts(v.unconsented),
   }
 }
 

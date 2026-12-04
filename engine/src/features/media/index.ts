@@ -6,7 +6,7 @@
 //   衍生數值  cut_pick（剪的時候讓看點或可信 +1）、forge_bonus（偽造擲骰加值）、forge_quality（偽造的品質加成）、forge_risk（假料上架的風險加減，負的才有用）：只定義，預設 0
 //   衍生數值  rec_grade（錄影等級）、footage_quality、footage_cap：只定義，預設 0。**不加任何 provider、不讀背包**：錄影是義體的事
 //             （義體設計圖、零件、怪癖的 effects 寫 { stat: 'rec_grade', amount }，k.passives 的來源 cyber、quirk 就加上去；V64、使用者 2026-11-26 第 28 題）
-//   變更  media.rec、media.add、media.stage、media.make、media.use、media.clip、media.recut、media.retitle（ops.ts）
+//   變更  media.rec、media.add、media.stage、media.make、media.use、media.clip、media.recut、media.retitle、media.charge（ops.ts；charge 記擅自發布扣過了）
 //   效果  footage；條件  has_footage、rec_on（effects.ts）
 //   掛鉤  activity.end（battle、scene、event 結束時記一則）、report.before（commission.milestone 那一拍出階段的那一則）、
 //         rewind.keep（回到快照）、game.new（空的庫、錄影開著）
@@ -21,6 +21,9 @@
 //
 // 館方授權的料（M5-live-houses；V53）：素材與片的 tags 有 house: 開頭的（簾後館的內場帶：效果 footage 的 tags），upload 要選 via——house 只上內場（只有打賞）、public 過限幅上萬華鏡（訂閱與打賞 ×0.6）；
 //   沒選擋下。規則 media_rule.upload.house_tip、public_mult。
+//
+// 擅自發布（M7-post-media；ADR 0026 第六節，暫定）：紀錄、素材、片記 unconsented（取得時沒有同意的人；record.ts）與 charged（已扣過的人）；media.spend 的 how 是 post、upload 時（規則表 consent.hows）
+//   回答多一欄 consent，扣分的變更接在 media.use 之後（consent.ts）。
 //
 // 不碰別的功能：不讀別的功能的 state.ext；副本、場景、事件的資訊只從 activity.end 的 origin 與 result、報告的那一拍、核心的狀態拿。
 
@@ -59,7 +62,8 @@ export { angleOptions, clipNumbers, cut, cutBlock, cutPreview, editPlace, FORGE_
 export type { AngleOption, CutDetail, CutInput, CutPreview, EditPlace, ForgeInput, ForgeQuote, Numbers, Part, RecutInput } from './cut'
 export { HOUSE_TAG_PREFIX as MEDIA_HOUSE_TAG_PREFIX, UPLOAD_VIA as MEDIA_UPLOAD_VIA, deal, dealBlock, dealTargets, houseOf as materialHouse, keepMaterial, sell, sellBlock, sellPrice, upload, uploadBlock, uploadPreview } from './publish'
 export type { DealOpts, DealSkill, DealTarget, UploadOpts, UploadPreview, UploadVia as MediaUploadVia } from './publish'
-export { battleMarks, hintOf, isRecording, lensStatus, noRecHere, recStatus, recordInits } from './record'
+export { battleMarks, hintOf, isRecording, lensStatus, noRecHere, recStatus, recordInits, unconsentedOf } from './record'
+export { consentCheck } from './consent'
 export type { RecLens, RecordInput, RecordOpts } from './record'
 export {
   ANGLE_KIND as MEDIA_ANGLE_KIND, AUTHENTIC, CAP_STAT as MEDIA_CAP_STAT, CLIP_INTRO_MAX, CLIP_TITLE_MAX, CONVERT_ACTION as MEDIA_CONVERT_ACTION, CUT_ACTION as MEDIA_CUT_ACTION, CUT_PICK_STAT as MEDIA_CUT_PICK_STAT,
@@ -69,7 +73,7 @@ export {
   blankMedia, freshOf, materialOfFootage, mediaRules, partyMax, qualityParts, readMedia, recorderOf,
 } from './model'
 export type {
-  Authentic, CardInfo, Clip, Footage, Fresh, Involves, Mark as MediaMark, Material, MediaRules, MediaState, MediaType, Miss, Origin as FootageOrigin, RecordEntry, RecordHint, RecordSource, SpendAnswer, StagePending,
+  Authentic, CardInfo, Clip, ConsentAnswer, Footage, Fresh, Involves, Mark as MediaMark, Material, MediaRules, MediaState, MediaType, Miss, Origin as FootageOrigin, RecordEntry, RecordHint, RecordSource, SpendAnswer, StagePending,
 } from './model'
 
 export const mediaFeature: Feature = {
@@ -109,7 +113,7 @@ export const mediaFeature: Feature = {
     k.grid.usesOf(OWNER, (ctx, marker) => usesOfPlace(ctx.k as Kernel, ctx.state, marker))
     k.hooks.on('rewind.keep', OWNER, ({ current, restored, reason }) => onRewind(current, restored, reason))
     k.hooks.on('media.materials', OWNER, ({ state, kinds }) => materialsOf(k, state, kinds))
-    k.hooks.on('media.spend', OWNER, ({ state, ref, how, all }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}) }))
+    k.hooks.on('media.spend', OWNER, ({ state, ref, how, all, blur }) => spend(k, state, { ref, how, ...(all !== undefined ? { all } : {}), ...(blur !== undefined ? { blur } : {}) }))
     k.hooks.on('media.record', OWNER, (p) => onRecord(k, p))
     k.hooks.on('media.cameras', OWNER, ({ state }) => lensInfos(k, state))
     // 攝影臂：戴著不佔行動點；戰鬥中收合與拆裝是一個行動，花 cam.arm_ap 點（battle.ts）。戰鬥結束時夾上、收走的寫進狀態
