@@ -23,3 +23,6 @@ export function makeProviders(deps: ProviderDeps = {}): Partial<Record<ProviderI
 }
 
 export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>> = makeProviders()
+export * from './useSourceEditor'
+export { buildAnthropicBody } from './anthropic'
+export { buildOpenAiBody } from './openai'

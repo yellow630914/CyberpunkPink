@@ -1131,7 +1131,7 @@
 **存檔的 `MechUnit`（暫定，M6-mech-own）**：機甲存在 `state.ext.mech = { units, seq }`，一具一筆，id 是 `m<seq>`，核心 id 是 `core_<seq>`。除了上面的欄位，另有 `broken`（戰後記下哪幾件掛點武器壞了）、`unique`（獨特機甲，例如老七、雛，不走通用機體的規則）、`echo`（殘響：墳場殘骸重啟核心失敗留下的，己方啟動時擲 d6，1 的話機師的下一個回合由 AI 接手，見 COMBAT_SYSTEM 9.4 節）、`since`（取得的時間，整備費取得那一週免）、`spirit_owed`（器靈訂閱欠了幾週；付得出來就歸 0）、`spirit_stopped`（玩家停掉了器靈訂閱；不算欠）。欠著或停掉時器靈不說話：啟動時 `spirit` 招牌不生效（命中 +1 沒了、也不是鎖槍的對象），不鎖機甲、不扣耐久上限、不另收錢，補付之後下一次啟動就回來。帳單行 id `mech_spirit:<機甲 id>`；車庫與整備的視圖多選填 `spirit_sub { name, weekly, owed, next_due, next_at, stopped, lapsed }`（不是有訂閱的牌子就沒有這個鍵）。`where` 收 `carried`、`vehicle`、`garage`、`yard`、`seized`。`where: seized` 是**被臨檢扣押**（ITEMS 14.6 節「最壞的情況」）：一定要有欄位 `seized: { faction?, day }`（`faction` 是這一次掃描的勢力 id，選填；`day` 是被扣押那天的日數），而且**不能有 `core`**（核心已經拆回機師身上，讀檔檢查擋「有 `seized` 位置卻沒有 `seized` 欄位、或還有 `core`」）。被扣押的機甲不能帶出、帶進戰鬥、修、換裝，不收整備費、不佔名額；`mech_grant` 的 `where` 不收 `seized`。`mech.patch` 的可改欄位多 `seized`（臨檢的 `seize` 變更就是用它改寫存檔）。壞掉的存檔資料讀的時候略過，不丟錯。
 - **效果**：`mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }`（`pilot` 可以寫 `$pc`，換成主角）寫一具機甲進存檔（落腳預設 `yard`、大修過、耐久滿、武器照骨架的 `stock`）；`mech_strip { who? }` 戰敗拆走一件掛點武器（只拆背在身上〔`where: carried`〕而且接著核心的那一具；放在載具上的不拆，使用者 2026-12-04 裁決；沒有可拆的整個效果略過，說明句「機甲上沒有可以拆的武器。」）。兩個都是內建用，`ai: false`（不給 AI 與玩家）。
 - **變更**：`mech.put`（整筆寫入）、`mech.patch`（改欄位；不能改 `id`、`since`、`pilot`）。
-- **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。
+- **報告**：`mech.take`（在整備坑領走）、`mech.stow`（放上載具）、`mech.unstow`（從載具卸下）。放上車要條件 `has_vehicle`（`vehicles` 註冊：現在開的那一台載得下機甲、沒打爛）；卸下不問。
 
 **整備與備援路線（暫定，M6-mech-garage）**：以下全是同一筆 `mech_rule` 的欄位（和戰鬥的那一半同一筆，`overridable`）。資料有寫、格式沒壞的欄位蓋掉預設；格式壞的欄位整個忽略，多寫的鍵載入時擋下。數字照 [CRAFTING](../gear/CRAFTING.md) 15.2～15.4，LIFE 1.3 節的每週固定開銷照 `upkeep_base`，都暫定。
 
@@ -1183,14 +1183,66 @@
 }
 ```
 
-載具在戰鬥裡是叫來的掩體（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.2 節），一筆只寫城裡與戰鬥要用的數字：
+**載具**（M7 簡化，M7-vehicles 已實作；ITEMS 14.3 節）：載具在戰鬥裡是叫來的掩體（[COMBAT_SYSTEM](COMBAT_SYSTEM.md) 9.2 節），**在城裡是快速移動與後車廂**。登記者 `vehicles`，四個內容種類，id 前綴 `vh_`（型號）、`vm_`（改裝）；欄位如下（引擎的 `validate` 為準，欄位表見 1.3 節）。
+
+`vehicle`（型號；一個型號一筆，二手車行與改裝版是另一筆資料）：
+
+| 欄位 | 必填 | 內容 |
+|---|---|---|
+| `id` | 是 | 前綴 `vh_` |
+| `name` | 是 | 非空文字 |
+| `class` | 是 | `motorcycle`、`car`、`hover` 三選一 |
+| `brand` | 是 | 牌子的 id（文字） |
+| `grade` | 是 | 1～3 的整數 |
+| `price` | 是 | 買價，正整數 |
+| `trip_min` | 是 | 城裡一趟幾分鐘，1～240 的整數 |
+| `cargo` | 是 | 後車廂能放幾**種**，0～40 的整數（物品 id 加實例資料不同算不同種，數量不限） |
+| `cover_hp` | 是 | 叫進戰鬥時那一格掩體的耐久，1～200 的整數 |
+| `mech_carry` | 否 | 布林；沒寫時機車 `false`，汽車與浮空車 `true` |
+| `seats` | 否 | 正整數，只顯示 |
+| `traits` | 否 | 物件的陣列，只存、不讀 |
+
+- **舊的欄位**（`summon_ap`、`leg_time_min`、`chase`）出現時不算錯，載入時**警告**一次：「`<欄位>` 不用了」（`summon_ap` 說「叫車一律 2 行動點」、`leg_time_min` 說「改用 `trip_min`」、`chase` 說「沒有逐段開車與追逐」）。
+- 算出來的數字：旅行分鐘 ＝ `trip_min` × 各改裝 `trip_mult` 相乘；後車廂 ＝ `cargo` ＋ 各 `cargo_add`，最多 60；掩體耐久 ＝ `cover_hp` ＋ 各 `cover_add`，最多 200（只算資料找得到、`classes` 符合的改裝）。
+
+`vehicle_mod`（改裝，詞綴式）：
+
+| 欄位 | 必填 | 內容 |
+|---|---|---|
+| `id` | 是 | 前綴 `vm_` |
+| `name`、`price` | 是 | 名字；裝一次的價（正整數） |
+| `effect` | 是 | 物件，**至少一個鍵**：`trip_mult`（0.5～1 的數字，乘在 `trip_min` 上）、`cargo_add`（1～20 的整數）、`cover_add`（1～60 的整數）；其他鍵載入時警告、不生效 |
+| `classes` | 否 | 裝得上哪幾類；沒寫是全部 |
+| `desc` | 否 | 一句說明 |
+
+`vehicle_shop`（車店；`id` 就是**設施種類的 id**，站在那種設施上就是在這家店）：`sells`（賣哪幾款 `vehicle` 的 id）、`mods`（裝哪幾種 `vehicle_mod` 的 id），兩者至少一個不是空的；引用查得到。二手車行就是另一筆 `vehicle_shop`。
+
+`vehicle_rule`（規則表，可蓋，id `default`；沒寫的鍵用預設）：
+
+| 鍵 | 預設 | 內容 |
+|---|---|---|
+| `sell_mult`、`sell_round` | 0.325、10 | 賣回價 ＝ 買價 × `sell_mult` 捨入到 `sell_round`；打爛的再扣修理費，最少 0 |
+| `district_mult` | `{}` | `{ 區 id: 正數 }`，目的地所在區的旅行時間倍率 |
+| `no_drive` | 三類各 `[]` | `{ motorcycle: [區 id], car: [...], hover: [...] }`，每一類到不了的區 |
+| `call_ability` | `sk_pilot_formation` | 叫得來車要學會的技能（編隊） |
+| `repair_at`、`repair_mult` | `['gas_garage']`、0.15 | 修得了車的設施種類；修理費 ＝ 買價 × `repair_mult` 捨入，最少 `sell_round` |
+| `mod_slots` | 3 | 每台最多幾個改裝（1～6） |
+| `mod_discounts` | `[]` | `[{ when: 條件, mult: 0.1～1 }]`，照順序第一條成立的算數（野薔薇 ×0.8，暫定） |
+
+**存檔** `state.ext.vehicles`：`{ seq, active?, owned: [{ uid, id, since, cargo, mods, wrecked? }] }`。`uid` 是 `v<seq>`（買或得到時才發）；`active` 是現在開的那一台的 uid；`cargo` 是後車廂（`ItemStack[]`）；`mods` 是裝了哪幾個 `vehicle_mod`（不重複、最多 `mod_slots` 個）；`wrecked: true` 是打爛了還沒修。讀的時候夾值：壞的項目丟掉、重複的去掉、超過上限的截掉；`id` 在內容裡找不到時**留著**（「這台車的資料不見了」：不能開、不能賣、叫不來，後車廂照樣能拿）。
+- **變更**：`vehicle.add { id, since }`（uid 在套用時才發）、`vehicle.wreck { uid }`（標成打爛，戰後報告用）；其餘寫存檔走核心的 `ext` 變更。
+- **報告**：`vehicle.buy`、`vehicle.sell`、`vehicle.pick`、`vehicle.repair`、`vehicle.mod`、`vehicle.drive`（出發與抵達各一份）、`vehicle.stash`（system）。
+- **觸發點** `vehicle_drive`：`where` 有 `phase`（`depart` 或 `arrive`）、`class`、`district`、`block`（EVENTS 2.3 節）。
+- **條件**：`vehicle_owned { class? }`（至少有一台資料還在的車，打爛的也算）；`has_vehicle`（現在開的那一台資料還在、沒打爛、載得下機甲；機甲的「放上車」問它）。
+- **效果**：`vehicle_grant { id }`（給一台車；`ai: false`，給事件、任務、示意模式用）。
+- **掛點**：`summons.vehicle`（叫進戰鬥）、`summons.vehicle_end`（戰後問打爛了沒）由 summons 宣告、vehicles 回答。
 
 ```json
 {
   "id": "vh_yozakura_2", "kind": "vehicle", "class": "motorcycle", "name": "夜櫻",
   "brand": "hizakura", "grade": 2, "price": 11250,
-  "seats": 2, "cargo": 2, "cover_hp": 35, "summon_ap": 1, "leg_time_min": 5, "chase": 2,
-  "traits": [ { "license_lock": true }, { "district_bonus": { "sakura": { "perform": 1, "intimidate": 1 } } } ]
+  "trip_min": 10, "cargo": 2, "cover_hp": 35, "mech_carry": false, "seats": 2,
+  "traits": [ { "note": "四缸的重機；騎著它進櫻町，表演與威嚇 +1" } ]
 }
 ```
 
@@ -1356,6 +1408,7 @@
 | `sheets[].id`、`name`、`size` | 這一張的 id（模板裡不重複）、名字、寬與高。`size` 和模板的 `size` 一樣 |
 | `layout` | 字串陣列，一列一個字串，每個字串的長度都是寬；一格一個字元，字元照 `legend` |
 | `legend` | 選填。字元到種類的對照，只寫和預設不同的；預設的對照是 COMMISSION_MAPS 1.1 節的表（`#` 牆、`.` 地板、`,` 戶外、`~` 水、`+` 門、`%` 要條件的門、`=` 窗、`^` 通風口、`<` `>` 樓梯、`H` 電梯、`O` 掩體、`o` 半掩體、`*` 人群、`$` 保險箱、`&` 人質、`E T D C G S K X` 標記、`M` 遭遇、`P` 陷阱、`L` 藏貨、`R` 安全點（後四個是要地與任務區域用的，見 COMMISSION_MAPS 1.1 節）、`1`～`9` 遭遇點） |
+| `sheets[].indoor` | 選填布林（M7-gaps-core，暫定）：這一張是不是室內；**寫了就用圖的，沒寫看地圖（`special_map.indoor`，9.4 節），兩個都沒寫是室外**。叫車用它：浮空車在室內叫不進戰鬥。唯一的判斷是核心的 `isIndoor(map, sheet)`，問「玩家站的那一張圖」用 `indoorHere(state)`（任務用 `combat.map` 換戰場時仍照玩家站的地方；生成的地圖沒有這一欄，一律室外） |
 | `zones`、`zone_names` | 和 `layout` 一樣大的字串陣列；小寫字母是區塊，`#` 是牆，`~` 是水。`zone_names` 是每個字母的名字 |
 | `cells` | 每個標記一筆：`id`（照「由上到下、由左到右」編號，`E1`、`T2`、`$1`、`&1`）、`at`（[x, y]，左上角是 [0, 0]）、`mark`、`name`。控制面板 `C` 也各一筆，名字寫成「<區塊>的控制面板」（範圍跨幾區時用面板所在的那一區）。入口另外有 `kind` 與 `need`（寫法同 COMMISSION_TEMPLATES 的 `entries[].need`：基本功與 `dc_plus`、`item`、`scouted`、`any`） |
 | `spots` | 遭遇點：`id` 是模板的編號（`!1`）、`at`、`cover`（`dense`、`medium`、`sparse`、`one_sided`，或八格逐格寫） |
@@ -1479,6 +1532,7 @@
 | `ride` | **搭車用的車廂與月台**（M6 收尾，DISTRICTS 1.2.1；`transit_line.map` 指它，見 12.1）：不要求遭遇點。約定兩張圖：`id: platform`（月台）與 `id: car`（車廂），各有一個入口 `E1`；上車站在月台的 `E1`，車來了換到車廂的 `E1`（車門）。座位用半掩體 `o`（走不上去、看得穿）。載入時查：special_map 有這一筆、`kind` 是 `ride`、有 `platform` 與 `car` 兩張圖。沒寫 `map` 的線用程式內建的一張（`transit_ride_default`：月台 9×4、車廂 9×5，兩排座位夾走道；不在內容裡，上車時整筆存進實例） | 不要求 |
 | `site`、`area` | 要地與任務區域（第 14 節；版面上不能畫設施 `F` 與撤離點 `X`） | 不要求 |
 
+- **`indoor`（選填布林，M7-gaps-core）**：整張地圖都是室內（每一張圖可以用 `sheets[].indoor` 蓋掉，9.3 節）；沒寫是室外。浮空車只有室外叫得進戰鬥（ITEMS 14.3）。
 - **`battle`（選填，暫定）**：任務點的 `combat.map`（14.4 節）指到這張地圖時，戰鬥的 `origin.place` 用這張地圖的 `name`；地圖本身可以選填 `battle: { cover?, field? }`，當這個場地開打的遮蔽與場地效果。⚠ 這個欄位是實作時讀出來的，原設計沒有；要不要保留待使用者定（M6 收尾第三批只定了「`combat.map` 程式保留、只當選填的覆寫」）。
 
 ## 10. 網內的生成地圖
@@ -1898,6 +1952,11 @@ QUESTS 的七種開頭，每一種怎麼開：
 
 - **地圖實例的 `place`**（暫定，W96）：要地、任務區域、固定子網、群落開出來的地圖實例帶 `place: { where: "site" | "area" | "net", id, sheets }`，`sheets` 是這個地點的樓層（照順序，是實例的圖的子集；固定子網前面接的生成路線不算）。「人在哪」只有兩個來源：`state.location`（街區、網內街區）與地圖實例的 `place`；`at` 的 `site`、`area`、固定子網只比後者。人在要地裡時 `state.location` 不變（還是門外的街區），所以 `block`、`bridge` 的任務點只在街區地圖上列出來。
 - **`site`、`area`、`net_map` 已做**：載入時 `at` 查得到才收；拿掉那個功能時，`at` 寫了這幾種的任務點照載入慣例擋下（查不到要地／區域／固定子網）。不在這幾個種類裡的地方（店、會館、船、廳）一律寫 `block` 加 `facility`。
+- **格子標記視圖與用途的補充**（M7-gaps-feature 已實作，暫定）：
+  - **標記視圖**（要地、任務區域、固定子網的每一層）：`{ id, mark, at, name?, used, kind }`。`kind` 是那一格在圖例裡的種類（不是 `mark` 字母；網內照網內的圖例，查不到當 `'floor'`）；**沒看過的格子 `kind` 是 `'unknown'`、`used: false`、沒有 `name`**（不劇透）。
+  - **用途的 `auto: true`**：`sites.loot`（翻找）、`sites.rest`（短休）的用途一律帶 `auto: true`（翻過了也標；`block` 是「已經翻過了。」）；意思是這個用途可以由介面代按（走到格子上就做），核心只存、只傳（`GridUse.auto`，M7-gaps-core）。
+  - **`questMarkers(state, place)` 只問街區時**（`place.facility` 沒給），**掛在設施上的任務點一起回**；問設施時照舊只回那個設施的與街區層級的。介面不要再「問街區、再逐一問每個設施」，只問一次。
+  - **永晝園的散場結算** `state.ext.evergleam.last`：`{ how, layer, max_layer, sink: [{ id, name, from, to }], got: [{ item, name, qty }], lost: [{ item, name, qty }] }`（讀法見 [CYBERSPACE](CYBERSPACE.md) 8.9 節第 14 點）；進行中的 `run` 多 `sink0`（進場時全隊的沉溺）與 `max_layer`；讀檔時壞值丟掉或退回 `layer`。`evergleam_rule` 不變。
 - **要地的進出與報告**（M6-sites 實作）：
   - 報告 action：點擊是 `sites.go`；進去、換層、離開、被丟出來分別是 `sites.enter`、`sites.floor`、`sites.thrown`。入口的 `fight` 欄位（先打一場才進得去）、`cover`、`memory` 都讀。
   - 戰敗被丟出去在每份報告之後處理（`defeat.accept`、`defeat.option`），分得出「被丟出來」與「被帶去別處」：後者只清掉活動，報告 `sites.thrown`、result `cleared`。
@@ -2402,3 +2461,18 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ```
 
 （`content.npc` 的欄位只是示意，完整的欄位見第 8 節；`role` 是 `player` 時 `needs.packs` 常見寫 `base`。）
+
+## 16. 生圖的資料
+
+> M7 預定（dev/work/M7-image-core、M7-image-providers）。玩法與畫面見 [PROMPTS](PROMPTS.md) 第 10 節與 [UI](../art/UI.md) 15.4 節。
+
+| 東西 | 放哪 | 說明 |
+|---|---|---|
+| 服務與工作流程的預設 | `engine/data/image/` | 三種服務的能力表、ComfyUI 的 ElondiaRPG 流程、畫風預設與標籤對照的預設；隨遊戲附，玩家改的是設定裡的副本 |
+| `ImageSettings` | 設定（跟著瀏覽器） | 生圖來源、路由、自動、負面提示詞、總量上限、金鑰；**不在存檔裡** |
+| 圖與版本 | 瀏覽器的 IndexedDB | 總量預設 500 MB；每張圖最多 8 版；超過先刪最舊且不是目前的那一版 |
+| 佇列快照 | 瀏覽器（不含圖、不含金鑰） | 還原時沒做完的全部變成暫停 |
+| 隨遊戲附的圖 | repo | 背景與預設立繪；不在遊戲裡生成 |
+
+- 存檔只記「這張圖指向哪個鍵」；圖本身與佇列都不進存檔。匯出存檔時由玩家選是否連圖一起匯出（預設不帶）。
+- 預設的負面提示詞只有畫質類的詞，資料裡不放任何年齡標籤（H5 由引擎固定處理）。

@@ -145,7 +145,7 @@ export function useSourceEditor(deps: EditorDeps) {
       if (!next.configs[change.provider]) next = { ...next, configs: { ...next.configs, [change.provider]: blankConfig(change.provider) } }
     }
     if (change.config) {
-      const cur = (next.configs[next.provider] ?? blankConfig(next.provider)) as Record<string, unknown>
+      const cur = (next.configs[next.provider] ?? blankConfig(next.provider)) as unknown as Record<string, unknown>
       const merged: Record<string, unknown> = { ...cur }
       for (const [k, v] of Object.entries(change.config)) { if (v === undefined) delete merged[k]; else merged[k] = v }
       next = { ...next, configs: { ...next.configs, [next.provider]: merged as unknown as ProviderConfig } }

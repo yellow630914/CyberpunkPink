@@ -15,6 +15,7 @@ import type { LifeSettings } from '@engine/src/features/npcs'
 import { failText } from '../lib/lifeView'
 import { useRouter } from 'vue-router'
 import RuleFields from '../components/RuleFields.vue'
+import ModelSourceEditor from '../components/ModelSourceEditor.vue'
 import { SHORTCUTS } from '../lib/keys'
 import { FILTER_ROWS } from '../lib/engineView'
 import { AI_SWITCH_ROWS, rowOn, setRow, type AiSwitchRow } from '../lib/aiSwitches'
@@ -82,11 +83,7 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'src'">
-        <p class="sgrp">模型來源・3／8<Hint>連線測試除了送一句話，還測結構化輸出與工具調用。工具調用沒有通過的來源，不能用在要開 Agent 的任務上。全部 30 個任務的模型與參數在 AI 工坊。</Hint></p>
-        <div class="src"><b>主力</b><small>Anthropic・金鑰只存在這台機器</small><span class="ok">連線 ✓</span></div>
-        <div class="src"><b>便宜的小模型</b><small>相容 OpenAI 的服務・本機的伺服器</small><span class="ok">連線 ✓</span></div>
-        <div class="src"><b>成人路由</b><small>相容 OpenAI 的服務</small><span class="bad">工具調用 ✕</span></div>
-        <div class="go"><ReasonButton sm reason="這個參考實作沒有 AI 呼叫，來源只是假資料。">新增來源</ReasonButton><ReasonButton sm reason="這個參考實作沒有 AI 呼叫，連不出去。">全部測一次</ReasonButton><button type="button" class="btn sm" @click="toWorkshop('route')">更細的在 AI 工坊</button></div>
+        <ModelSourceEditor @workshop="toWorkshop('route')" />
       </template>
 
       <template v-else-if="tab === 'ai'">
@@ -235,10 +232,6 @@ function load(i: number) { const err = sv.loadFrom('slots', i); ui.toast(err ?? 
 .sw::after { content: ""; position: absolute; top: 4px; left: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink-3); transition: left var(--dur-fast); }
 .sw.on { background: var(--a); box-shadow: none; }
 .sw.on::after { left: 24px; background: #fff; }
-.src { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); padding: var(--space-4) var(--space-4); background: var(--bg-2); margin-bottom: var(--space-3); font-size: var(--fs-sm); }
-.src small { grid-column: 1; color: var(--ink-3); }
-.src .ok, .src .bad { grid-row: 1 / span 2; grid-column: 2; align-self: center; font: 800 var(--fs-fine) var(--mono); }
-.src .ok { color: var(--ram); } .src .bad { color: var(--warn); }
 .lock { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-4); background: #2A1A2A; box-shadow: inset 3px 0 0 var(--hp); font-size: var(--fs-ui); margin-bottom: var(--space-3); }
 .lk { font: 900 var(--fs-tiny) var(--mono); color: var(--hp); border: 1px solid var(--hp); padding: var(--space-1) var(--space-2); border-radius: 4px; }
 .diffs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-3); }

@@ -50,6 +50,7 @@
 | 名聲 | 街頭信譽的階、這一區的豔名、某勢力的敵對值與好感、公信力、人氣 |
 | 人 | 某個 NPC 的親密度、站得離他多近（`npc_here { npc }`：同一個地方；`npc_near { npc }`：在附近，格子上相鄰，含斜角與同一格；[NPC_SYSTEM](NPC_SYSTEM.md) 5.3 節，M6 收尾）、關係標籤（`relation_tag { npc, tag }`）、戀人（`lover`：關係標籤是戀人或伴侶，或有主僕關係「戀人」的契約；[NPC_SYSTEM](NPC_SYSTEM.md) 7.2 節；M6 實作）、等著突破（`gate_waiting { npc }`：他的親密度停在好感度的門檻上、那道門檻要一件關係事件、還沒清；NPC_SYSTEM 7.4 節，暫定，M6 實作）、在不在名冊、忠誠、隊上有誰（路數）、主角是契約人或持約人、主僕關係、持約人的滿意 |
 | 地方 | 這一區的狀態（封鎖、祭典）、據點的等級、鄰里（蜂巢）、在不在自己的住處（`at_home`，可以加等級與房間用途）、家有沒有某種用途的房間（`home_use`）、人在的住處的箱子裡有沒有某件東西（`home_has_item`） |
+| 載具（M7） | `vehicle_owned { class? }`（有一台資料還在的車，打爛的也算）、`has_vehicle`（現在開的那一台沒打爛、載得下機甲）；效果 `vehicle_grant { id }`（給一台車，`ai: false`）；見 [DATA](DATA.md) 7.6 節 |
 | 店面（暫定，M5-shop） | `has_shop { shop? }`（有開著的店，`shop` 寫種類）、`at_own_shop { shop? }`（站在自己的店裡） |
 | 據點的人（暫定） | `home_resident { type?, npc? }`（住在你家的人，`type` 是 `lodger` 留宿、`cohabit` 同居、`contract` 契約人；住不下的不算）、`home_room { for: 'resident', npc? }`（家裡還住得下一個要睡床的人）、`home_exposed { faction? }`（家被那個勢力找到了）。|
 | 身體（暫定，M6-body） | `look_body { who?, field, eq?\|min?\|max? }`（見下）；`npcs` 的 `look` 條件認點號寫法 `body.<欄>`（`value` 一個或一串，有級數的另可 `min`／`max`；比 NPC 的身體用這個，`look_body` 只讀得到主角） |
@@ -360,6 +361,7 @@
 | `transit_wait` | 在月台等車 |
 | `transit_stop` | 公共交通每停一站 |
 | `transit_taxi` | 搭浮空計程車出發與抵達時各一次 |
+| `vehicle_drive` | 開自己的車出發與抵達時各一次（M7；`where` 帶 `phase`（`depart` 或 `arrive`）、`class`、`district`、`block`；現在沒有事件掛，留給之後的路上的事） |
 | `enter_floor` | 進要地的一層，或內海的一個區、子網的一層（網內的 `where` 多帶這一趟的 `faction`；**固定子網另帶 `fixed: true`**，企業環礁的事件靠它只在固定子網出現，M6 收尾） |
 | `wall` | 第一次穿過牆（深海過牆到渡口）：掛在渡口的 `crossDraft` 報告上，只發一次；`where` 照牆那一趟（CYBERSPACE 8.6 節，M6 收尾） |
 | `evergleam_rest` | 在永晝園「留一會兒」（報告 `evergleam.stay`）；`where` 帶 `layer`，在某個區帶 `zone`（M6 收尾） |
