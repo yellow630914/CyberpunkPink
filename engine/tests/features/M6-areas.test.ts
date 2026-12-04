@@ -642,7 +642,7 @@ describe('安全點 R：短休（W109）', () => {
     enter(g, 'a_lit')
     walk(g, [7, 1])
     walk(g, [7, 3])
-    expect(usesHere(g)).toEqual([{ id: 'sites.rest', name: '短休', block: null }])
+    expect(usesHere(g)).toEqual([{ id: 'sites.rest', name: '短休', block: null, auto: true }])
     expect(useIds(g).some((id) => /sleep|camp/.test(id))).toBe(false)
     const t0 = minutes(g)
     const rs = use(g, 'sites.rest')

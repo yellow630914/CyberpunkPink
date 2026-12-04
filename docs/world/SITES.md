@@ -893,8 +893,9 @@
 }
 ```
 
-- **要地在引擎裡的欄位**（完整的在 [DATA](../systems/DATA.md) 14.4 節）：每一層寫 `id`、`name`（樣本的 `access` 只存、不讀）；入口寫 `{ id, name, from, land, requires?, fight? }`。樣本裡的 `via` 改寫成 `from { site, floor, at }`（指另一處要地的某一層，地下通道；街上的入口寫 `{ block, facility }`）；入口的 `kind` 不讀，入口一律在街上或通道，由 `from` 的有無分。`subnet`（對到子網）暫時讀成固定子網（`net_map`）的 id，只做載入警告（寫了卻不是 `net_map` 的 id 就警告），不是入口，引擎沒有「從要地進它的子網」的路（⚠ 暫定，待使用者看）；`hazard`（層的危害）、`alarm_minutes`（增援時間）留給 M6-areas，引擎目前不讀（1.3 節）⚠；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀。
-- **⚠ 尚無實作（待定）**：樣本裡的樓層 `hazard`（每階段感載、抵抗檢定）與入口的 `alarm_minutes`（強闖後的警報時間），引擎沒有讀，目前只是設計。
+- **要地在引擎裡的欄位**（完整的在 [DATA](../systems/DATA.md) 14.4 節）：每一層寫 `id`、`name`（樣本的 `access` 只存、不讀）；入口寫 `{ id, name, from, land, requires?, fight? }`。樣本裡的 `via` 改寫成 `from { site, floor, at }`（指另一處要地的某一層，地下通道；街上的入口寫 `{ block, facility }`）；入口的 `kind` 不讀，入口一律在街上或通道，由 `from` 的有無分。`subnet`（對到子網）暫時讀成固定子網（`net_map`）的 id，只做載入警告（寫了卻不是 `net_map` 的 id 就警告），不是入口，引擎沒有「從要地進它的子網」的路（⚠ 暫定，待使用者看）；`hazard`（層的危害；**M7 預定**，規則見下一條）、`alarm_minutes`（增援時間）留給 M6-areas，引擎目前不讀（1.3 節）⚠；`phase`、字串形式的 `facilities` 與 `exit` 也沒讀。
+- **層的 `hazard`（M7 預定，尚未實作；使用者 2026-12-04 裁決）**：**只用在要地**，每進一層算一次（換層、進入時；同一層裡走動不重算）：那一層的感載 +`strain_per_stage`、擲一次抵抗檢定（`resist`：`attr`、`skill`、`dc`），失敗照 `fail`（例：`{ "immersion": 2 }`＝沉溺 +2）。任務區域與其他地方不讀。欄位格式見 [DATA](../systems/DATA.md) 14.4 節的要地那一列。
+- **⚠ 尚無實作（待定）**：入口的 `alarm_minutes`（強闖後的警報時間），引擎沒有讀，目前只是設計。
 - `commission_maps` 每一筆另外有 `sheets`：每一張圖的格子版面（`layout`、`zones`）、標記的座標、遭遇點、控制區、巡邏與張與張的連接。欄位見 [DATA](../systems/DATA.md) 9.3 節，三十個模板的版面見 [COMMISSION_MAPS](../content/COMMISSION_MAPS.md)。
 
 ## 16. 設施總表

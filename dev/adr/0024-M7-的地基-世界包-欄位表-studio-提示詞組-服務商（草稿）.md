@@ -668,3 +668,50 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - DATA 7.6：`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule` 四張欄位表（格式見工單「新的格式與鍵」）；舊欄位 `summon_ap`、`leg_time_min`、`chase` 載入時警告。
 - DATA 的觸發點與效果清單：`vehicle_drive`、`vehicle_grant`；條件清單：`vehicle_owned`、`has_vehicle`。
 - 規則：浮空車只有室外叫得進來（`SheetDef.indoor` 與 `SpecialMapEntry.indoor`，M7-gaps-core 已補）。
+
+## 實作補記：M7-gaps-feature
+
+不變式 1373～1382。驗收測試是 `engine/tests/features/M7-gaps-feature.test.ts`（22 條，由 pending 搬進主套件，預期沒改）。另外 `M5-crowd.test.ts` 補一條 `endRally` 清 tag。
+
+**第 1 項：標記的 name／used／kind。**
+- sites 的 `markersOfSheet(def, seen, cells?, sheet?)` 多了兩個選填參數，`areaView`、`siteView` 把這一層的 `sheetState.cells` 與 Sheet 傳進去；`kind` 用 `sheet.kindAt(x, y)`（格子在圖例裡的種類，不是 `mark` 字母）。沒給 `sheet` 時自己用 `def` 建一個，建不起來當 `'floor'`。
+- netrun 的 `kind` 照工單寫的 `NET_LEGEND[mark] ?? 'floor'`（網內的格子是用字母 `mark` 對圖例）。
+- 沒看過的格子：`kind: 'unknown'`、`used: false`、沒有 `name`。
+
+**第 2 項：`auto`。** `sites.loot`、`sites.rest` 一律帶 `auto: true`，翻過了也標（`block` 是「已經翻過了。」）。
+
+**第 3 項：questMarkers 蓋設施。** 甲二沒做，這裡做了。`placeIs` 對 block／bridge／net 的點，只問街區（`place.facility` 沒給）時不再要求設施相同。`at` 本來就由 `markerAt` 照 `where.facility` 找，不必改。
+- 副作用：問設施時照舊只回那個設施的與街區層級的點；問街區時會多回設施的。介面如果原本「問街區再逐一問每個設施」，會拿到重複的，M7-gaps-ui 要改成只問一次。
+- 兩條既有測試（M6-quest 的「設施要對得上」、M6-quest-start 的「四種標得出來」）原本斷言街區不含設施點，已改成新的結果。
+
+**第 4 項：大修逐件價。** `Filled.price` 在 `fillNeeds`（所有用到它的地方都有：修理、大修、升級）。零件價讀 `partInfo().price`、殘件價讀物品的 `price`（沒寫 0），缺的取內容裡 `part` 最便宜那件（`cheapestFor`，要求種類相同、等級夠、授權鎖的牌子對）。`ScrapInfo` 沒動（既有測試用 `toEqual` 比）。總價算式沒碰。
+
+**第 5 項：永晝園散場結算。**
+- `EvRun.sink0`（進場時全隊的沉溺）、`max_layer`（下樓時 `max(原本, 新層)`）；`EvLast` 多 `max_layer`、`sink`、`got`、`lost`。
+- 工單寫「用 `meterOf` 讀沉溺」，但沉溺不是量表，是角色的 `sink` 欄位（核心 `actors[id].sink`，永晝園其他地方也是讀它），所以讀 `state.actors[id].sink`。
+- `last` 的寫入分兩步：`activity.end` 時（`onActivityEnd`）先寫 `{ how, layer, max_layer, sink（to 先用當下的）, got: [], lost: [] }`；收尾那份報告套用之後（`report.after`）才知道最後的沉溺與背包，`evergleam.end`／`evergleam.close` 的草稿再用一筆 ext 變更把 `last` 補完整。報告的 `data`、`lines`、`state.ext.evergleam.last` 是同一份。
+- `got` 的讀法（暫定）：從最近一份 `evergleam.enter` 到收尾報告之間的所有報告，item 變更（加、減）的合計，再取背包現在還有的。工單寫「evergleam 自己的報告與 netrun 這一趟的報告」，但遭遇的戰利品是在 `battle.end` 報告裡加進背包的（測試要求 `got` 含它們），所以不再按報告的種類篩；進園之後網內的行程是活動，這一段沒有這一趟以外的報告。
+- `lost`：收尾那份報告裡 item 變更的負數。戰敗時 netrun 的 `lossOf` 與 evergleam 的 `closeLoss` 都併在接受戰敗的那一份報告裡，所以不必另外追。只算物品，不算錢。
+- `sink` 只列進場時有記的人（照現在的隊伍順序）；中途加入的人、舊存檔沒有 `sink0` 的不列。
+- 讀檔夾值：`run.sink0`、`run.max_layer`、`last.*` 的壞值丟掉或退回 `layer`。
+
+**第 6 項：機甲部位。** `mountMech` 把 `HULL_PARTS` 四筆 `{ id, name, desc }` 寫進 `hull.parts`（`desc` 缺時空字串）。`BattlePickOption.hint` 核心本來就有，沒停下來。
+- 還沒做的：`features/enemies` 的墳場殘骸（`owner: mech`、沒有機師）與 netcombat 的構裝體自己 `mountHull`，不寫 `parts`；瞄準這些時選項沒有 `hint`。要補要在 enemies 那邊做（不能 import mech）。
+
+**第 7 項：器靈換彈。**
+- `spirit.ts` 本來就存在（訂閱），新增 `installSpirit`，在 `mech/index.ts` 的 `installHooks` 後面裝。
+- 「有招牌且訂閱沒斷」的判斷：`spiritBranded`（骨架牌子）＋ `hullTraits(u)` 含 `spirit`（啟動時 `ready.mute` 已經把訂閱斷了的己方拿掉；敵方沒有 mute）＋ 己方再問一次 `spiritLapsed(mechOf(ref))`。三者擇一失敗就照價。
+- 「用過」記在 `ext.mech.reloaded`（`MechExt` 新欄位）。
+- `reload` 的 `costTags: () => ['reload']` 是函式（工單「只動這一行」）；行動 id 本來就在 tags 裡，這一行讓以後改行動 id 或別的行動帶 `reload` 時不會斷。
+- 暫定：訂閱沒付時這一項失效，和命中 +1 同一個開關。
+
+**第 8 項：公關點偏移。** `prPoints` 在 `difficulty === 'custom'` 時讀 `state.rules.prOffset`。預設表的 `custom: 0` 留著不動，加了註解。
+
+**不在工單裡但做了。** `crowd.ts` `endRally` 補 `delete c.tag`（M7-gaps-core 記的已知漏洞）；`M6-mech.whitebox` 的假內容補了 `list`（`fillNeeds` 現在會列內容）。
+
+**設計書要跟著改。**
+- ITEMS 14.2：器靈「每回合第一次換彈不花行動點」的 ⚠ 可以拿掉；加一句「訂閱沒付時這一項與命中 +1 一起失效」。
+- CRAFTING 15.7 第 729 行的 ⚠：大修的零件清單每一件有參考價（缺的取最便宜的那一件），不進總價；暫定。
+- CYBERSPACE 8.9：散場的結算（最深層、沉溺前後、帶走、丟掉）；暫定讀法是上面第 5 項。
+- DATA：`evergleam_rule` 不變；`state.ext.evergleam.last` 的欄位；格子標記視圖的 `name`、`used`、`kind`。
+- BALANCE 7.2：自訂難度的公關點偏移來自存檔規則 `prOffset`，不是規則表的 `custom` 那一項。

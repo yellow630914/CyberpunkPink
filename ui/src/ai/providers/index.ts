@@ -1,0 +1,25 @@
+// 真的服務商（M7-ai-providers）：Anthropic、OpenAI、相容 OpenAI 的服務。Gemini 與 Vertex 在 M7-ai-providers-g（第 32 張）。
+// stores/engine.ts 建 Game 時把 PROVIDERS 傳進 GameOptions.providers；引擎自己不 import 任何 SDK。
+
+import type { ProviderFactory, ProviderId } from '@engine/src'
+import { makeAnthropic } from './anthropic'
+import { makeOpenAi } from './openai'
+import type { ProviderDeps, UnstructuredSet } from './common'
+
+export * from './sources'
+export * from './claudeModels'
+export * from './presets'
+export { connectionHint } from './connectionHint'
+export { classifyError, retryAfterMs } from './errors'
+export { REASONING_FORMATS, CACHE_MARKS, guessReasoningFormat } from './openai'
+export type { ReasoningFormat, CacheMark } from './openai'
+export type { ProviderDeps } from './common'
+
+/** 建一組服務商。測試注入假的 fetch 與網頁的協定；同一組的工廠共用「這個來源不支援結構化輸出」的旗標。 */
+export function makeProviders(deps: ProviderDeps = {}): Partial<Record<ProviderId, ProviderFactory>> {
+  const unstructured: UnstructuredSet = new Set()
+  const openai = makeOpenAi(deps, unstructured)
+  return { anthropic: makeAnthropic(deps, unstructured), openai, openai_compatible: openai }
+}
+
+export const PROVIDERS: Partial<Record<ProviderId, ProviderFactory>> = makeProviders()
