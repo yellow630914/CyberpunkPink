@@ -79,22 +79,23 @@ function liveLocks(state: GameState): Map<ActorId, Set<string>> {
   return out
 }
 
-/** 每份報告提交之後：身上有 ct_ 開頭的鎖、而那條規矩已經不在了（解約、期滿、撤掉）：換回。 */
+/**
+ * 每份報告提交之後：身上有 ct_ 開頭的鎖、而那條規矩已經不在了（解約、期滿、撤掉）：換回。
+ * 問 gear 的條件 dress_locked（except 是還在的規矩的鎖），成立就對那個人發一筆 undress { prefix, except }；不讀別的功能的存檔。
+ */
 export function dressOff(k: Kernel, state: GameState): ReportDraft[] {
-  if (!k.effects.has('undress')) return []
+  if (!k.effects.has('undress') || !k.conditions.kinds().includes('dress_locked')) return []
   const live = liveLocks(state)
   const changes: Change[] = []
   const lines: string[] = []
-  for (const [actor, a] of Object.entries(state.actors)) {
-    const g = a.ext.gear
-    const locks = isRecord(g) && Array.isArray(g.locks) ? g.locks : []
-    for (const l of locks) {
-      if (!isRecord(l) || typeof l.id !== 'string' || !l.id.startsWith(RULE_LOCK_PREFIX) || live.get(actor)?.has(l.id)) continue
-      const fx = fxOf(k, state, actor, [{ kind: 'undress', id: l.id, actor }])
-      if (!fx.ok) continue
-      changes.push(...fx.changes)
-      lines.push(...fx.lines)
-    }
+  for (const actor of Object.keys(state.actors)) {
+    const except = [...(live.get(actor) ?? [])]
+    const cond = { kind: 'dress_locked', actor, prefix: RULE_LOCK_PREFIX, except } as Condition
+    if (!k.conditions.test(cond, { state, actor, stats: k.stats, timeRules: k.timeRules })) continue
+    const fx = fxOf(k, state, actor, [{ kind: 'undress', prefix: RULE_LOCK_PREFIX, except, actor }])
+    if (!fx.ok) continue
+    changes.push(...fx.changes)
+    lines.push(...fx.lines)
   }
   return changes.length > 0 ? [draftOf(state, 'action', UNDRESS_ACTION, changes, lines, 'ok')] : []
 }

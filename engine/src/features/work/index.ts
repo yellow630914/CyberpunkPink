@@ -108,7 +108,7 @@ export const workFeature: Feature = {
     })
 
     // 制服（M6-dress）：回合結束接一份標記報告（排在導演開的事件後面），這一班收尾了就換回（uniform.ts）
-    k.hooks.on('turn.end', OWNER, ({ state, reports }) => shiftEndMarker(state, reports))
+    k.hooks.on('turn.end', OWNER, ({ state, reports }) => shiftEndMarker(k, state, reports))
     k.hooks.on('report.after', OWNER, ({ state, report }) => uniformOff(k, state, report))
 
     k.grid.usesOf(OWNER, workUses)

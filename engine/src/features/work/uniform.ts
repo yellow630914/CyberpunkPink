@@ -10,7 +10,7 @@
 //   （工單寫「沒有事件就在同一份報告的最後換回、相抵不留鎖」：報告的當下不知道導演會不會開事件，所以只有沒人登記事件這一種活動時才相抵；其餘是同一個回合內的第三份報告換回。）
 
 import type { ActorId, Change, Condition, Effect, GameState, Kernel, Report, ReportDraft } from '../../core'
-import { busyBy, clone, effectCtx, isRecord, meterOf, toMinutes } from '../../core'
+import { busyBy, clone, effectCtx, meterOf, toMinutes } from '../../core'
 import type { JobEntry } from './model'
 import { SHIFT_ACTION, workRules } from './model'
 
@@ -100,15 +100,13 @@ export function uniformReady(k: Kernel, job: JobEntry, ctx: Parameters<Kernel['e
 
 // ---- 換回 ----
 
-/** 身上（任何人）還鎖著的、這份制服的鎖：[角色, 鎖的 id]。只讀 ext.gear.locks 的 id（形狀見 gear 的 model；這裡不 import）。 */
-function worklocks(state: GameState): Array<[ActorId, string]> {
-  const out: Array<[ActorId, string]> = []
-  for (const [id, a] of Object.entries(state.actors)) {
-    const g = a.ext.gear
-    const locks = isRecord(g) && Array.isArray(g.locks) ? g.locks : []
-    for (const l of locks) if (isRecord(l) && typeof l.id === 'string' && l.id.startsWith(LOCK_PREFIX)) out.push([id, l.id])
-  }
-  return out
+/**
+ * 身上還鎖著這份制服的角色（任何人）：問 gear 的條件 dress_locked { actor, prefix: 'work:' }，不讀別的功能的存檔（ADR 0021 第十三節「共用的資料慣例」）。
+ * 沒有人登記 dress_locked（沒有穿著鎖這個功能）就沒有人。
+ */
+function lockedActors(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState): ActorId[] {
+  if (!k.conditions.kinds().includes('dress_locked')) return []
+  return Object.keys(state.actors).filter((actor) => k.conditions.test({ kind: 'dress_locked', actor, prefix: LOCK_PREFIX } as Condition, { state, actor, stats: k.stats, timeRules: k.timeRules }))
 }
 
 const draftOf = (state: GameState, action: string, changes: Change[], lines: string[], result: string): ReportDraft => ({
@@ -118,9 +116,9 @@ const draftOf = (state: GameState, action: string, changes: Change[], lines: str
 })
 
 /** 回合結束：這一回合有上班的報告、而且身上有這份制服的鎖，接一份標記報告（排在導演開的事件後面）。 */
-export function shiftEndMarker(state: GameState, reports: readonly Report[]): ReportDraft[] | undefined {
+export function shiftEndMarker(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>, state: GameState, reports: readonly Report[]): ReportDraft[] | undefined {
   if (!reports.some((r) => r.action === SHIFT_ACTION)) return undefined
-  if (worklocks(state).length === 0) return undefined
+  if (lockedActors(k, state).length === 0) return undefined
   return [draftOf(state, SHIFT_END_ACTION, [], [], 'marker')]
 }
 
@@ -143,8 +141,8 @@ export function partnerGone(k: Kernel, state: GameState, id: ActorId): boolean {
  */
 export function uniformOff(k: Kernel, state: GameState, report: Report): ReportDraft[] | undefined {
   if (report.action === SHIFT_ACTION || !k.effects.has('undress')) return undefined
-  const locks = worklocks(state)
-  if (locks.length === 0) return undefined
+  const locked = lockedActors(k, state)
+  if (locked.length === 0) return undefined
   // 標記報告之後才算這一班收尾了（上班的那一份與導演開事件之前的報告不動）
   let armed = false
   let from = -1
@@ -159,13 +157,14 @@ export function uniformOff(k: Kernel, state: GameState, report: Report): ReportD
   // 標記報告當下：這一班到現在還有報告要開活動（launch）就先等；之後的報告看自己有沒有接著要開的
   const pending = report.action === SHIFT_END_ACTION ? state.reports.slice(Math.max(from, 0)).some((r) => (r.launch?.length ?? 0) > 0) : (report.launch?.length ?? 0) > 0
   const ended = armed && !pending && k.activity.active(state).length === 0
-  const off = ended ? locks : locks.filter(([actor]) => actor !== state.pc && partnerGone(k, state, actor))
+  const off = ended ? locked : locked.filter((actor) => actor !== state.pc && partnerGone(k, state, actor))
   if (off.length === 0) return undefined
   const changes: Change[] = []
   const lines: string[] = []
   const ctx = effectCtx(k, state, { source: 'builtin' })
-  for (const [actor, id] of off) {
-    const res = k.effects.resolve([{ kind: 'undress', id, actor }], { ...ctx, actor })
+  for (const actor of off) {
+    // 這個人身上這份工的制服全部換回（鎖 id 是 work:<打工>[:<夥伴>]，同一個人可能有不只一把）
+    const res = k.effects.resolve([{ kind: 'undress', prefix: LOCK_PREFIX, actor }], { ...ctx, actor })
     if (res.errors.length > 0) continue
     changes.push(...res.changes)
     lines.push(...res.lines)
