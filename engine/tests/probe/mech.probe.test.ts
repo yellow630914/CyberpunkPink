@@ -493,7 +493,8 @@ describe('探針：機甲（己方）', () => {
   })
 
   // B083：結算報告的摘要，機甲那一行（loadout.ts 的 onEnd）自己帶了句號，核心（step.ts 的 finishBattle）又給每一行加一個，變成「。。」
-  it.fails('B083：戰後結算的敘述不重複句號（修好之後改成 it）', async () => {
+  // M6 收尾甲一第 6 項修好：核心改用 core/util/text 的 joinSentences（行尾已經有句號就不再加）。
+  it('B083：戰後結算的敘述不重複句號', async () => {
     const { game: g } = M6_SETUPS.mech_own({ seed: 6 })
     g.startBattle(structuredClone(MECH_OWN_BATTLE))
     for (let i = 0; i < 40 && turnOf(g).actor !== 'pc'; i++) g.battleNext({ anyone: true })

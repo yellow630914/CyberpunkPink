@@ -8,7 +8,7 @@
   "scripts": {
     "test": "vitest run",
     "test:pending": "vitest run --config vitest.pending.config.ts",
-    "test:smoke": "vitest run tests/smoke",
+    "test:smoke": "vitest run tests/smoke && vitest run --config vitest.long.config.ts",
     "typecheck": "tsc --noEmit",
     "layers": "vitest run tests/core/layers.test.ts"
   },

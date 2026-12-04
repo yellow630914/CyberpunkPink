@@ -316,6 +316,21 @@ export const TEST_WORLD: ContentPack = testWorld()
  * M6-data-seams：後兩種也認，資料的規則表與內容裡條件、效果的問題（功能沒裝、引用斷掉）才濾得掉。
  */
 const ENTRY_LINE = /^([a-z0-9_]+)\/([A-Za-z0-9_]+)(?:[.[][^：]*)?：/
+/**
+ * 規則表的問題句只寫種類、不寫 id 的（例：「evergleam_rule：sediment[0] 的物品 it_zip_tie 不在內容裡」）：
+ * 那個種類是可以被取代的規則表、而且這一包裡只有一筆時，就是指那一筆（M6 收尾；evergleam 的寫法與「evergleam_rule/default：」兩種都認）。
+ */
+const KIND_LINE = /^([a-z0-9_]+)(?:[.[][^：]*)?：/
+
+/** 一句問題指到的那一筆（`種類/id`）；指不到是 null。 */
+function entryOfLine(line: string, content: ContentPack['content'], overridable: (kind: string) => boolean): string | null {
+  const m = ENTRY_LINE.exec(line)
+  if (m) return `${m[1]}/${m[2]}`
+  const k = KIND_LINE.exec(line)
+  if (!k || !overridable(k[1]!)) return null
+  const only = content[k[1]!] ?? []
+  return only.length === 1 ? `${k[1]}/${only[0]!.id}` : null
+}
 
 /**
  * 拿掉某些功能之後的假世界：「沒有人定義的內容種類」整個濾掉；再把「引用的東西跟著不見」的那幾筆濾掉（例：拿掉 world，引用街區的路線與商店）。
@@ -334,11 +349,13 @@ export function worldFor(features: Feature[], pack: ContentPack = testWorld()): 
     if (known.hasKind(kind)) content[kind] = entries
     else dropped.push(kind)
   }
+  const overridable = (kind: string): boolean => known.hasKind(kind) && known.isOverridable(kind)
+  const hit = (line: string): string | null => entryOfLine(line, content, overridable)
   // 格式不合的筆（例：它的效果由被拿掉的功能註冊）：整筆濾掉
   for (const kind of Object.keys(content)) {
     for (const p of known.validate(kind, content[kind])) {
-      const m = ENTRY_LINE.exec(p)
-      if (m) drop(m[1]!, m[2]!)
+      const key = hit(p)
+      if (key) drop(...(key.split('/') as [string, string]))
     }
   }
   // 引用斷掉的筆、第二段（ready）檢查不過的筆：每濾掉一批，可能又有別的筆跟著斷，所以濾到沒有為止
@@ -346,18 +363,18 @@ export function worldFor(features: Feature[], pack: ContentPack = testWorld()): 
     const k = createKernel(features)
     for (const [kind, entries] of Object.entries(content)) k.content.load(kind, entries)
     let gone = k.content.checkRefs().flatMap((p) => {
-      const m = ENTRY_LINE.exec(p)
-      return m ? [`${m[1]}/${m[2]}`] : []
+      const key = hit(p)
+      return key ? [key] : []
     })
     if (gone.length === 0) {
       try {
         readyFeatures(k)
       } catch (e) {
-        // ContentError 有一串問題（每一條開頭是「種類/id：」）：把每一條指到的筆都濾掉；有一條指不到筆就是真的錯，照丟
+        // ContentError 有一串問題（每一條開頭是「種類/id：」，或只有一筆的規則表寫「種類：」）：把每一條指到的筆都濾掉；有一條指不到筆就是真的錯，照丟
         const lines = e instanceof ContentError ? e.problems : [e instanceof Error ? e.message : '']
-        const hits = lines.map((l) => ENTRY_LINE.exec(l)).filter((m): m is RegExpExecArray => !!m)
+        const hits = lines.map(hit).filter((x): x is string => !!x)
         if (hits.length === 0 || hits.length < lines.length) throw e
-        gone = [...new Set(hits.map((m) => `${m[1]}/${m[2]}`))]
+        gone = [...new Set(hits)]
       }
     }
     if (gone.length === 0) break

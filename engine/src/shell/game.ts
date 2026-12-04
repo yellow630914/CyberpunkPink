@@ -17,6 +17,8 @@ import { GridBlocked, gridView, gridWalk, openMap } from '../core/grid/walk'
 import type { BattleOptions } from '../core/battle/step'
 import { BattleBlocked, abortBattle, battleAct, battleAuto, battleOptions, pendingDefeat, startBattle } from '../core/battle/step'
 import { modeOf, statusRuleOf } from '../core/battle/rules'
+import type { BattleView } from '../core/battle/registry'
+import { BattleRun } from '../core/battle/run'
 import { blankState } from '../core/state/blank'
 import type { CommitTx } from '../core/state/commit'
 import { commitAtomic, commitReport, commitReportAll } from '../core/state/commit'
@@ -720,6 +722,16 @@ export class Game {
   /** 現在輪到誰、每個行動能不能做、做不到的原因。畫面照這個顯示，不自己判斷。 */
   battleOptions(): BattleOptions | null {
     return battleOptions(this.k, this.state)
+  }
+
+  /**
+   * 進行中的戰鬥的唯讀視圖（BattleView：命中率、修正、單位的查詢）：功能的畫面函式收的就是它（例：features/mech 的 mechView(view, unit)）。
+   * 沒有在打是 null。視圖建在一份複製的戰鬥狀態上，拿它叫畫面函式不會動到遊戲的狀態（呼叫前後逐位元組相同）；不要拿它改戰鬥，改戰鬥走 battleAct。
+   * 每次呼叫都是新的一份（戰鬥一步之後重新拿）。M6 收尾（介面原本自己 new 一個 BattleRun）。
+   */
+  battleView(): BattleView | null {
+    const b = this.state.battle
+    return b ? new BattleRun(this.k, this.state, clone(b)) : null
   }
 
   /**

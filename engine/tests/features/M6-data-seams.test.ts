@@ -31,7 +31,8 @@ describe('第 1 項：深海八個海域、首領、nl_poached 都在 CORE_PACK�
     expect(Object.keys(DATA)).not.toContain('M6_PACK')
     expect(Object.keys(DATA)).not.toContain('DEEP_PACK')
     expect(CORE_PACK.content.deep_sea).toHaveLength(8)
-    expect((CORE_PACK.content.npc_life ?? []).map((e) => e.id)).toEqual(['nl_poached'])
+    // M6-fix-data 多了 nl_relation（裁決 10：機率 0.05、好感 60 以上，暫定）
+    expect((CORE_PACK.content.npc_life ?? []).map((e) => e.id)).toEqual(['nl_poached', 'nl_relation'])
     const rule = (CORE_PACK.content.deep_rule ?? [])[0] as unknown as Rec
     expect(rule.bosses).toEqual({ whale: ['en_deep_whalefall'], vortex: ['en_deep_vortex'] })
     const g = new Game({ features: allFeatures(), content: [CORE_PACK] })

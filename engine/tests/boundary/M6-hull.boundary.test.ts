@@ -55,11 +55,12 @@ describe('邊界 H1～H3：吃傷害、溢出、回灌、拿下', () => {
 })
 
 // B094：回灌存成小數（backlash 0.58），吃下 × backlash 在 JS 是 14.499999999999998，四捨五入成 14（應該 15）。
-// 重現：tests/boundary/fixtures/B094-backlash-half-rounding.json；dev/bugs/2026-12-03-B094.md。修好之後改成 it。
+// 重現：tests/boundary/fixtures/B094-backlash-half-rounding.json；dev/bugs/2026-12-03-B094.md。
+// M6 收尾甲一第 7 項修好：核心改用整數算（pct = round(ratio × 100)、回灌 = floor((吃下 × pct + 50) / 100)，run.ts 的 hullBacklashOf）。
 const B094 = JSON.parse(readFileSync(new URL('./fixtures/B094-backlash-half-rounding.json', import.meta.url), 'utf8')) as { cases: Array<{ pct: number; soaked: number; want: number }> }
 describe('邊界 H2b：回灌剛好 .5 要進位（B094）', () => {
   for (const c of B094.cases) {
-    it.fails(`回灌 ${c.pct}%、吃下 ${c.soaked} → 感載 +${c.want}（現在少 1）`, () => {
+    it(`回灌 ${c.pct}%、吃下 ${c.soaked} → 感載 +${c.want}`, () => {
       const { a, t } = pilot(200, c.pct / 100)
       a.run().damage(t, c.soaked, 'physical')
       expect(t.load!.now).toBe(c.want)
@@ -119,8 +120,8 @@ describe('邊界 H5：性質', () => {
           expect(t.hp!.now).toBe(hp0)
           const soaked = Math.min(before, d)
           expect(r.dealt).toBe(soaked)
-          // 剛好 .5 的那幾組（吃下 × % 是 50 結尾）是 B094（浮點），另外在 H2b 用 it.fails 釘住；這裡跳過，避免性質測試時紅時綠
-          if ((soaked * pct) % 100 !== 50) expect(t.load!.now - load0).toBe(Math.round(soaked * pct / 100))
+          // 剛好 .5 的那幾組（吃下 × % 是 50 結尾）也要進位（B094 修好之後不再跳過）：整數算 floor((吃下 × % + 50) / 100)
+          expect(t.load!.now - load0).toBe(Math.floor((soaked * pct + 50) / 100))
           if (t.hull) {
             expect(t.hull.hp.now).toBe(before - soaked)
             expect(t.hull.hp.now).toBeGreaterThan(0)

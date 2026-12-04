@@ -315,12 +315,15 @@ describe('同一次擲：intimate 的列最多生效一列（照表的順序）'
 
 // ===================================================================================================================
 describe('存檔規則三項：npcLifeEvery、npcLifeCatchup、npcLifeIntimate', () => {
-  it('預設 3 天、補 10 次、專情 60；規則表的 every_days、max_catchup 是沒調過時的預設', () => {
+  // M6 收尾（dev/work/M6-fix-core.md 甲一第 3 項）：這三個數字是存檔規則（NPC_SYSTEM 9.1：預設 3、10、60），核心的 sanitizeRules 一律補齊；
+  // 規則表 npc_life_rule 的 every_days、max_catchup 不再當「沒調過時的預設」（存檔規則永遠有值）
+  it('預設 3 天、補 10 次、專情 60（存檔規則）；規則表的 every_days、max_catchup 不改預設', () => {
     const g = make()
     expect(lifeSettings(g.state)).toEqual({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60 })
+    expect([g.state.rules.npcLifeEvery, g.state.rules.npcLifeCatchup, g.state.rules.npcLifeIntimate]).toEqual([3, 10, 60])
     const h = make({ content: (c) => { c.npc_life_rule = [{ id: 'default', ...QUIET, life: { ...QUIET.life, every_days: 2, max_catchup: 4 } }] } })
     expect(lifeSettings(h.state)).toEqual({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60 })
-    expect(lifeSettings(h.state, h.k)).toEqual({ npcLifeEvery: 2, npcLifeCatchup: 4, npcLifeIntimate: 60 })
+    expect(lifeSettings(h.state, h.k)).toEqual({ npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60 })
   })
 
   it('setLifeSettings 夾在範圍內：幾天 0（關）或 1～14、補擲 0～30、專情 0～100 或 null；報告 npc.life_rules（system），存讀之後還在', () => {

@@ -4,7 +4,7 @@
   "workDir": "dev",
   "elondiaRef": "/home/user/yellow630914/elondiarpg",
   "engineRoot": "engine",
-  "coreDirs": ["engine/src/core", "engine/src/shell", "engine/src/testkit", "engine/src/index.ts", "engine/schemas", "engine/package.json", "engine/tsconfig.json", "engine/vitest.config.ts", "engine/vitest.pending.config.ts"],
+  "coreDirs": ["engine/src/core", "engine/src/shell", "engine/src/testkit", "engine/src/index.ts", "engine/schemas", "engine/package.json", "engine/tsconfig.json", "engine/vitest.config.ts", "engine/vitest.pending.config.ts", "engine/vitest.long.config.ts"],
   "featureDirs": ["engine/src/features"],
   "dataDirs": ["engine/data"],
   "uiDirs": ["ui/src", "ui/scripts", "ui/vite.config.ts", "ui/tsconfig.json", "ui/vitest.pending.config.ts"],

@@ -60,6 +60,7 @@
 - 在 L3～L5 開唯讀的觀察點：提交報告前後、每一個掛鉤被呼叫時、登錄表註冊時、任務鏈每一步的狀態變化。
 - `probe.start()` / `probe.stop()` 回傳一串事件；正式版建置時不啟用、不影響效能。
 - 事件帶時間順序、來源模組、內容的快照。
+- 同輪接續草稿的重算（dev/adr/0022 F1；M6 收尾）：提交時一批接續草稿撞到這一輪別的 owner 先換過的位置、用 `runOne` 重跑時，`core/state/commit` 發一筆 `commit.rerun`（`{ hook, owner, keys, report, drafts }`：哪個掛點、誰被重跑、撞到哪幾個 claims 的鍵、在哪一份報告的接續裡、重跑之後回了幾份草稿）。探針測試要看「同輪有沒有互相蓋掉」就濾這種事件；寫給探針用的掛鉤處理函式要能對同一份 payload 再被叫一次（不要用呼叫次數記狀態）。
 
 ## 3. 假的 AI 服務商
 - 實作和真的服務商同一個介面。
@@ -162,3 +163,4 @@ fast-check 做性質測試；AI 相關的用假服務商的對抗模式。
 - `m6-world.test.ts`：九個情境建得起來；八個功能各拿掉一次跑 M6 以前的主幹、其餘 M6 畫面只回傳或丟 ActionBlocked。`m6-whitelist.test.ts`：quest、deep、colony、reef 進行中的放行清單（疊在潛入上的取交集）與原因句。`m6-layers.test.ts`、`m6-replay.test.ts`：見第 5、4 節。
 - 已知的斷點（`it.fails`）：B072（`start.rogue` 照 npc 查）、B073（群落裡的任務被潛入擋下）、B074（事件 `move { net }` 從街上進固定子網，走完 `maps.at` 是 null）；見 dev/bugs/2026-12-03-B07x.md。
 - 時間：M6 的幾個檔合計約 3 分鐘（最慢的是 `m6-outside` 與 `m6-mech`，各三四十秒：深海首領與機甲對決的戰鬥很長；`observed` 包住的戰鬥大約慢一倍）。
+- 時限（M6 收尾；dev/adr/0022 F13）：主套件單條測試與 `beforeAll` 之類 30 秒（`vitest.config.ts` 的 `testTimeout`、`hookTimeout`）；單條要更久的在檔頭寫原因。從頭走到尾、一條要好幾分鐘的整趟長冒煙放 `engine/tests/long/`（主套件不跑），由 `vitest.long.config.ts` 跑（300 秒、一個檔一個檔跑、空的時候照樣算過）；`npm run test:smoke` 先跑 `tests/smoke` 再跑它。牆外的整趟（`m6-outside`）由甲二拆段、搬進 `tests/long/`。
