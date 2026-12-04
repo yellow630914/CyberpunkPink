@@ -693,7 +693,7 @@ AI 不改任何數字，只透過 [AI_TASKS](../plan/AI_TASKS.md) 的任務與�
 | 新登場的人 | `judge`、`narrate` | `meet_npc` | 名字與數值由程式產生 |
 | 生成 NPC 的細節 | `flavor_roster` | `submit_roster` | 只寫文字，一人一次 |
 | 近況 | `npc_news` | `submit_news` | 不改數值 |
-| 談判時對方的選項 | `npc_act` | `submit_options` | 選項的 DC 與效果照模板的範圍 |
+| 談判時對方的選項（只有一輪） | `npc_act` | `submit_options` | 選項的 DC 與效果照模板的範圍 |
 | 成人場景 | `scene_gate`、`scene_turn`、`scene_talk`；收尾段的 `sex_record`、`sink`、`tendency` | 見 [LEWD_SYSTEM](LEWD_SYSTEM.md) 第 3 節 | 沉溺 −4～+4 等 |
 
 記憶的合併、外觀的組字、名字、今天在哪、近況要不要發生——都是程式。

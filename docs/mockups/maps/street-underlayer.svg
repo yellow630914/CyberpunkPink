@@ -50,7 +50,7 @@
 <text x="503" y="331" font-size="13" font-weight="500" fill="#5dffb0">豎井（轉播站</text>
 <text x="503" y="347" font-size="13" font-weight="500" fill="#5dffb0">、機電層）</text>
 <use href="#ic-fac_barter" x="756" y="258" width="30" height="30" style="--o:#17111F;--a:#F06AA0;--b:#8E7CC3;--c:#F3E9FF"/>
-<text x="791" y="270" font-size="13" font-weight="500" fill="#efe9f7">以物易物的市</text>
+<text x="791" y="270" font-size="13" font-weight="500" fill="#efe9f7">月台市集</text>
 <text x="791" y="286" font-size="13" font-weight="500" fill="#efe9f7">集</text>
 <use href="#ic-fac_home" x="756" y="320" width="30" height="30" style="--o:#17111F;--a:#F06AA0;--b:#8E7CC3;--c:#F3E9FF"/>
 <text x="791" y="331" font-size="13" font-weight="500" fill="#efe9f7">不問身分的住</text>
