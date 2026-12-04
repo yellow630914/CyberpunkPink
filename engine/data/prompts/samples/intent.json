@@ -1,0 +1,220 @@
+{
+  "task": "intent",
+  "samples": [
+    {
+      "id": "live_late",
+      "name": "開播：深夜陪聊、想穩穩地播",
+      "input": {
+        "id": "live_plan",
+        "describe": "把玩家寫的一段直播描述判成直播的標籤（最多兩個）與表演的方向。只挑清單裡的，沒有特別的就選「不特別」。",
+        "fields": {
+          "tags": {
+            "name": "標籤",
+            "from": [
+              {
+                "id": "funny",
+                "name": "搞笑",
+                "hint": "玩笑、梗、整人"
+              },
+              {
+                "id": "gentle",
+                "name": "溫柔",
+                "hint": "安慰、陪伴、輕聲細語"
+              },
+              {
+                "id": "provoke",
+                "name": "挑釁",
+                "hint": "嗆聲、爭議、引戰"
+              },
+              {
+                "id": "tech",
+                "name": "技術",
+                "hint": "技術、設備、教學"
+              },
+              {
+                "id": "nostalgia",
+                "name": "懷舊",
+                "hint": "懷舊、老東西、回憶"
+              },
+              {
+                "id": "edge",
+                "name": "擦邊",
+                "hint": "擦邊、曖昧、打擦邊球"
+              },
+              {
+                "id": "late",
+                "name": "深夜",
+                "hint": "深夜、失眠、陪你熬夜"
+              }
+            ],
+            "min": 0,
+            "max": 2
+          },
+          "direction": {
+            "name": "表演的方向",
+            "from": [
+              {
+                "id": "steady",
+                "name": "穩著播",
+                "hint": "穩穩地播，不冒險"
+              },
+              {
+                "id": "bold",
+                "name": "搏出位",
+                "hint": "敢衝敢賭、搏出位"
+              },
+              {
+                "id": "niche",
+                "name": "冷門題材",
+                "hint": "挑冷門、小眾的題材"
+              },
+              {
+                "id": "none",
+                "name": "不特別",
+                "hint": "沒有特別的方向"
+              }
+            ],
+            "min": 1,
+            "max": 1
+          }
+        },
+        "text": "今天半夜開一台陪聊，放點老歌，慢慢聊，不要太刺激。",
+        "fallback": {
+          "tags": [],
+          "direction": [
+            "none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "live_tech",
+      "name": "開播：拆舊義體給觀眾看（技術、冷門）",
+      "input": {
+        "id": "live_plan",
+        "describe": "把玩家寫的一段直播描述判成直播的標籤（最多兩個）與表演的方向。只挑清單裡的，沒有特別的就選「不特別」。",
+        "fields": {
+          "tags": {
+            "name": "標籤",
+            "from": [
+              {
+                "id": "funny",
+                "name": "搞笑",
+                "hint": "玩笑、梗、整人"
+              },
+              {
+                "id": "gentle",
+                "name": "溫柔",
+                "hint": "安慰、陪伴、輕聲細語"
+              },
+              {
+                "id": "provoke",
+                "name": "挑釁",
+                "hint": "嗆聲、爭議、引戰"
+              },
+              {
+                "id": "tech",
+                "name": "技術",
+                "hint": "技術、設備、教學"
+              },
+              {
+                "id": "nostalgia",
+                "name": "懷舊",
+                "hint": "懷舊、老東西、回憶"
+              },
+              {
+                "id": "edge",
+                "name": "擦邊",
+                "hint": "擦邊、曖昧、打擦邊球"
+              },
+              {
+                "id": "late",
+                "name": "深夜",
+                "hint": "深夜、失眠、陪你熬夜"
+              }
+            ],
+            "min": 0,
+            "max": 2
+          },
+          "direction": {
+            "name": "表演的方向",
+            "from": [
+              {
+                "id": "steady",
+                "name": "穩著播",
+                "hint": "穩穩地播，不冒險"
+              },
+              {
+                "id": "bold",
+                "name": "搏出位",
+                "hint": "敢衝敢賭、搏出位"
+              },
+              {
+                "id": "niche",
+                "name": "冷門題材",
+                "hint": "挑冷門、小眾的題材"
+              },
+              {
+                "id": "none",
+                "name": "不特別",
+                "hint": "沒有特別的方向"
+              }
+            ],
+            "min": 1,
+            "max": 1
+          }
+        },
+        "text": "拆一顆舊的義眼，一邊拆一邊講它的構造，題材冷一點沒關係，我想賭一把。",
+        "fallback": {
+          "tags": [],
+          "direction": [
+            "none"
+          ]
+        }
+      }
+    },
+    {
+      "id": "cut_angle_expose",
+      "name": "剪片：想把素材剪成揭弊的角度",
+      "input": {
+        "id": "cut_angle",
+        "describe": "玩家想怎麼講這個故事：從這一組素材選得了的剪輯角度裡挑一個最接近的。",
+        "fields": {
+          "angle": {
+            "name": "剪輯的角度",
+            "from": [
+              {
+                "id": "documentary",
+                "name": "紀實",
+                "hint": "中性"
+              },
+              {
+                "id": "fun",
+                "name": "娛樂",
+                "hint": "中性"
+              },
+              {
+                "id": "hero",
+                "name": "英雄",
+                "hint": "正面"
+              },
+              {
+                "id": "expose",
+                "name": "揭弊",
+                "hint": "爭議"
+              }
+            ],
+            "min": 1,
+            "max": 1
+          }
+        },
+        "text": "我想讓大家看到那家診所是怎麼偷偷收費的。",
+        "fallback": {
+          "angle": [
+            "documentary"
+          ]
+        }
+      }
+    }
+  ]
+}

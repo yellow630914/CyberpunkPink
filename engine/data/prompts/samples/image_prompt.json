@@ -1,0 +1,148 @@
+{
+  "task": "image_prompt",
+  "samples": [
+    {
+      "id": "portrait_pc",
+      "name": "主角的立繪（標籤模式）",
+      "input": {
+        "purpose": "portrait",
+        "sheet": {
+          "subject": {
+            "kind": "actor",
+            "id": "pc"
+          },
+          "name": "雨澄",
+          "facts": [
+            {
+              "key": "look.hair",
+              "value": "黑色短髮，髮尾挑染成粉紅"
+            },
+            {
+              "key": "look.eyes",
+              "value": "琥珀色"
+            },
+            {
+              "key": "gear.outfit",
+              "value": "黑色短版外套、深色長褲"
+            },
+            {
+              "key": "cyberware",
+              "value": "左臂・民用義肢"
+            }
+          ],
+          "text": "個子不高，習慣把手插在口袋裡。",
+          "from": [
+            "character"
+          ]
+        },
+        "mode": "tags",
+        "style": "cyberpunk, neon lights, deep purple and black palette, night city, high contrast, glowing accents",
+        "excerpt": [
+          {
+            "key": "look.hair",
+            "value": "黑色短髮，髮尾挑染成粉紅",
+            "tags": "short black hair, pink tips"
+          },
+          {
+            "key": "look.eyes",
+            "value": "琥珀色",
+            "tags": "amber eyes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "portrait_npc_sentence",
+      "name": "小蝶的立繪（句子模式）",
+      "input": {
+        "purpose": "portrait",
+        "sheet": {
+          "subject": {
+            "kind": "npc",
+            "id": "npc_demo_a"
+          },
+          "name": "小蝶",
+          "facts": [
+            {
+              "key": "look.hair",
+              "value": "銀白色長髮"
+            },
+            {
+              "key": "look.eyes",
+              "value": "灰藍色"
+            },
+            {
+              "key": "gear.outfit",
+              "value": "酒吧的深紅色制服"
+            }
+          ],
+          "text": "說話很慢，笑起來眼睛會瞇成一條線。",
+          "from": [
+            "npcs"
+          ]
+        },
+        "mode": "sentence",
+        "style": "anime style, clean lineart, cel shading, vibrant colors, detailed illustration",
+        "excerpt": [
+          {
+            "key": "look.hair",
+            "value": "銀白色長髮",
+            "tags": "long silver hair"
+          },
+          {
+            "key": "look.eyes",
+            "value": "灰藍色",
+            "tags": "grey-blue eyes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene_bar",
+      "name": "分鏡裡的小蝶（酒吧後場，帶描述）",
+      "input": {
+        "purpose": "scene",
+        "sheet": {
+          "subject": {
+            "kind": "npc",
+            "id": "npc_demo_a"
+          },
+          "name": "小蝶",
+          "facts": [
+            {
+              "key": "look.hair",
+              "value": "銀白色長髮"
+            },
+            {
+              "key": "look.eyes",
+              "value": "灰藍色"
+            },
+            {
+              "key": "gear.outfit",
+              "value": "酒吧的深紅色制服"
+            }
+          ],
+          "text": "說話很慢，笑起來眼睛會瞇成一條線。",
+          "from": [
+            "npcs"
+          ]
+        },
+        "mode": "tags",
+        "style": "digital painting, painterly, soft brush strokes, cinematic lighting, rich colors",
+        "excerpt": [
+          {
+            "key": "look.hair",
+            "value": "銀白色長髮",
+            "tags": "long silver hair"
+          },
+          {
+            "key": "look.eyes",
+            "value": "灰藍色",
+            "tags": "grey-blue eyes"
+          }
+        ],
+        "hint": "站在吧台後面，一手拿著酒杯，回頭看向門口"
+      }
+    }
+  ]
+}

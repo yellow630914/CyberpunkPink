@@ -1,0 +1,219 @@
+{
+  "task": "scene_gate",
+  "samples": [
+    {
+      "id": "bar_flirt",
+      "name": "酒吧後場的搭訕大成功（兩個人都有意）",
+      "adult": true,
+      "input": {
+        "pc": {
+          "id": "pc",
+          "name": "雨澄"
+        },
+        "cast": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "affinity": 35,
+            "tags": [
+              "溫柔"
+            ],
+            "call_them": "小蝶姐",
+            "call_me": "雨澄"
+          }
+        ],
+        "trigger": {
+          "action": "誘惑、搭訕",
+          "degree": "大成功",
+          "summary": "小蝶笑著把你拉進吧台後面的儲藏間，說今晚店裡的客人都不重要。",
+          "place": "四十二番街・酒吧後場"
+        },
+        "natures": [
+          {
+            "id": "mutual",
+            "name": "兩情相悅"
+          },
+          {
+            "id": "trade",
+            "name": "交易"
+          },
+          {
+            "id": "work",
+            "name": "工作"
+          },
+          {
+            "id": "contract",
+            "name": "契約"
+          },
+          {
+            "id": "forced",
+            "name": "被迫"
+          }
+        ],
+        "goals": [
+          {
+            "id": "info",
+            "name": "套話"
+          },
+          {
+            "id": "please",
+            "name": "取悅"
+          },
+          {
+            "id": "obey",
+            "name": "讓對方聽話"
+          },
+          {
+            "id": "stall",
+            "name": "拖住對方"
+          },
+          {
+            "id": "footage",
+            "name": "拿素材"
+          }
+        ],
+        "forced": false
+      }
+    },
+    {
+      "id": "trade_fixed",
+      "name": "談好價錢的交易（事件寫明性質）",
+      "adult": true,
+      "input": {
+        "pc": {
+          "id": "pc",
+          "name": "雨澄"
+        },
+        "cast": [
+          {
+            "id": "npc_demo_b",
+            "name": "波先生",
+            "affinity": 5,
+            "tags": []
+          }
+        ],
+        "trigger": {
+          "action": "交涉",
+          "degree": "成功",
+          "summary": "波先生開價三千信用點，要你跟他上樓，你點了頭。",
+          "place": "櫻町・旅館"
+        },
+        "natures": [
+          {
+            "id": "mutual",
+            "name": "兩情相悅"
+          },
+          {
+            "id": "trade",
+            "name": "交易"
+          },
+          {
+            "id": "work",
+            "name": "工作"
+          },
+          {
+            "id": "contract",
+            "name": "契約"
+          }
+        ],
+        "goals": [
+          {
+            "id": "info",
+            "name": "套話"
+          },
+          {
+            "id": "please",
+            "name": "取悅"
+          },
+          {
+            "id": "stall",
+            "name": "拖住對方"
+          }
+        ],
+        "forced": false,
+        "fixed": {
+          "nature": "trade",
+          "goal": "info"
+        }
+      }
+    },
+    {
+      "id": "doll_two",
+      "name": "人偶館二樓包廂，兩位人偶同時過來（多人）",
+      "adult": true,
+      "input": {
+        "pc": {
+          "id": "pc",
+          "name": "雨澄"
+        },
+        "cast": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "affinity": 20,
+            "tags": []
+          },
+          {
+            "id": "npc_demo_c",
+            "name": "千影",
+            "affinity": 12,
+            "tags": [
+              "主導"
+            ]
+          }
+        ],
+        "trigger": {
+          "action": "誘惑、搭訕",
+          "degree": "成功",
+          "summary": "小蝶挽住你的手臂，千影問你要不要三個人換到裡面的房間。",
+          "place": "人偶館・二樓包廂"
+        },
+        "natures": [
+          {
+            "id": "mutual",
+            "name": "兩情相悅"
+          },
+          {
+            "id": "trade",
+            "name": "交易"
+          },
+          {
+            "id": "work",
+            "name": "工作"
+          },
+          {
+            "id": "contract",
+            "name": "契約"
+          },
+          {
+            "id": "forced",
+            "name": "被迫"
+          }
+        ],
+        "goals": [
+          {
+            "id": "info",
+            "name": "套話"
+          },
+          {
+            "id": "please",
+            "name": "取悅"
+          },
+          {
+            "id": "obey",
+            "name": "讓對方聽話"
+          },
+          {
+            "id": "stall",
+            "name": "拖住對方"
+          },
+          {
+            "id": "footage",
+            "name": "拿素材"
+          }
+        ],
+        "forced": false
+      }
+    }
+  ]
+}

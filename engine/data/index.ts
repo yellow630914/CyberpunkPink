@@ -506,7 +506,7 @@ export const SOURCES_M6_FIX: Record<string, string> = {
   'net_site/ns_wall_ferry.when': '暫定（M6 收尾）：渡口不出現在潛網點清單。dive 列清單看 when，過牆（wreck）、回渡口（deep）、colony 找渡口都只看 colony.wall、不看 when，所以給一個永遠不成立的旗標條件（寫法照示意包 NEVER）',
 }
 export { IMAGE_DEFAULTS } from './image'
-export { PROMPT_DEFAULTS, PROMPT_HISTORY } from './prompts'
+export { PROMPT_DEFAULTS, PROMPT_HISTORY, PROMPT_SAMPLES } from './prompts'
 
 /**
  * M7 區域狀態（dev/work/M7-district-data.md；DOWNTIME 第 6 節；dev/adr/0025）。數字照 DOWNTIME 6.2 節，規格只寫「+」「−」的由 ADR 0025 定，全部標暫定。

@@ -1,0 +1,67 @@
+{
+  "task": "storyboard",
+  "samples": [
+    {
+      "id": "bar_three",
+      "name": "酒吧後場三段正文，要兩張，第三人稱",
+      "input": {
+        "paragraphs": [
+          "你在酒吧後場幫小蝶收酒杯，她一邊擦桌子一邊說最近店裡來了一批生面孔。",
+          "小蝶說那些人點的酒都不喝，只盯著門口。你假裝整理吧台，用餘光記下他們的外套顏色。",
+          "打烊以前，那批人先走了。小蝶從抽屜裡拿出一小包東西塞給你，說明天再看。"
+        ],
+        "cast": [
+          {
+            "ref": "c1",
+            "subject": {
+              "kind": "actor",
+              "id": "pc"
+            },
+            "role": "player",
+            "line": "雨澄：黑色短髮、髮尾粉紅、黑色短版外套"
+          },
+          {
+            "ref": "c2",
+            "subject": {
+              "kind": "npc",
+              "id": "npc_demo_a"
+            },
+            "role": "target",
+            "line": "小蝶：銀白長髮、酒吧的深紅色制服"
+          }
+        ],
+        "count": 2,
+        "pov": "third",
+        "cap": "general",
+        "place": "四十二番街・酒吧後場",
+        "mode": "tags"
+      }
+    },
+    {
+      "id": "bar_first_person",
+      "name": "同一段正文，第一人稱，要一張（句子模式）",
+      "input": {
+        "paragraphs": [
+          "你在酒吧後場幫小蝶收酒杯，她一邊擦桌子一邊說最近店裡來了一批生面孔。",
+          "小蝶說那些人點的酒都不喝，只盯著門口。你假裝整理吧台，用餘光記下他們的外套顏色。"
+        ],
+        "cast": [
+          {
+            "ref": "c2",
+            "subject": {
+              "kind": "npc",
+              "id": "npc_demo_a"
+            },
+            "role": "target",
+            "line": "小蝶：銀白長髮、酒吧的深紅色制服"
+          }
+        ],
+        "count": 1,
+        "pov": "first",
+        "cap": "general",
+        "place": "四十二番街・酒吧後場",
+        "mode": "sentence"
+      }
+    }
+  ]
+}

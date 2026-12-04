@@ -1,0 +1,86 @@
+{
+  "task": "relate",
+  "samples": [
+    {
+      "id": "chat_bar",
+      "name": "在酒吧後場和小蝶聊天",
+      "input": {
+        "cast": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "call_them": "小蝶姐",
+            "call_me": "雨澄"
+          }
+        ],
+        "report": {
+          "action": "聊天",
+          "input": "陪小蝶收酒杯，順便問她最近店裡有沒有怪客人"
+        }
+      }
+    },
+    {
+      "id": "gift_two",
+      "name": "送禮給在場的兩個人",
+      "input": {
+        "cast": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "call_them": "小蝶姐",
+            "call_me": "雨澄"
+          },
+          {
+            "id": "npc_demo_b",
+            "name": "波先生"
+          }
+        ],
+        "report": {
+          "action": "送禮",
+          "input": "把在夜市買的兩罐熱咖啡分給小蝶和波先生"
+        }
+      }
+    },
+    {
+      "id": "scene_close",
+      "name": "一場兩情相悅的場景收尾",
+      "input": {
+        "scene": {
+          "nature": "mutual",
+          "nature_name": "兩情相悅",
+          "role_name": "沒有特別的身分",
+          "goal": {
+            "id": "please",
+            "name": "取悅",
+            "done": true
+          },
+          "ended": "兩個人都累了，一起停下來",
+          "rating": "合拍",
+          "people": [
+            {
+              "id": "npc_demo_a",
+              "name": "小蝶"
+            }
+          ],
+          "lines": [
+            "這一段是私下的時間。",
+            "兩情相悅的一場，結束的方式：兩個人都累了，一起停下來，整場的評價：合拍。",
+            "目的「取悅」：達成。"
+          ]
+        },
+        "cast": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "fit": 82,
+            "rating": "合拍",
+            "range": [
+              3,
+              6
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

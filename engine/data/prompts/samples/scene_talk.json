@@ -1,0 +1,147 @@
+{
+  "task": "scene_talk",
+  "samples": [
+    {
+      "id": "mutual_praise",
+      "name": "兩情相悅，主角在她耳邊說喜歡",
+      "adult": true,
+      "input": {
+        "talk": {
+          "text": "我喜歡你這樣，再靠近一點。",
+          "speaker": {
+            "id": "pc",
+            "name": "雨澄"
+          },
+          "target": {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "call_them": "小蝶姐",
+            "call_me": "雨澄"
+          }
+        },
+        "scene": {
+          "round": 2,
+          "nature": "mutual",
+          "nature_name": "兩情相悅",
+          "role_name": "沒有特別的身分",
+          "goal": {
+            "id": "please",
+            "name": "取悅",
+            "progress": 10,
+            "done_at": 60
+          },
+          "pairs": {
+            "npc_demo_a": {
+              "fit": 61,
+              "init": 50,
+              "rating": "還在熟悉"
+            }
+          }
+        },
+        "affinity": 35,
+        "limits": {
+          "fit": [
+            -5,
+            10
+          ],
+          "goal": [
+            0,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "trade_ask",
+      "name": "交易的一場，客人加價要她留下過夜（要求）",
+      "adult": true,
+      "input": {
+        "talk": {
+          "text": "這個價錢我再加五百，今晚留下來。",
+          "speaker": {
+            "id": "pc",
+            "name": "雨澄"
+          },
+          "target": {
+            "id": "npc_demo_b",
+            "name": "波先生"
+          },
+          "request": "今晚留下來過夜"
+        },
+        "scene": {
+          "round": 4,
+          "nature": "trade",
+          "nature_name": "交易",
+          "role_name": "客人",
+          "goal": null,
+          "pairs": {
+            "npc_demo_b": {
+              "fit": 55,
+              "init": 40,
+              "rating": "還在熟悉"
+            }
+          }
+        },
+        "affinity": 5,
+        "limits": {
+          "fit": [
+            -5,
+            10
+          ],
+          "goal": [
+            0,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "work_probe",
+      "name": "工作的一場，趁機套問老闆的行蹤",
+      "adult": true,
+      "input": {
+        "talk": {
+          "text": "你們老闆最近都見了哪些人？",
+          "speaker": {
+            "id": "pc",
+            "name": "雨澄"
+          },
+          "target": {
+            "id": "npc_demo_c",
+            "name": "千影"
+          }
+        },
+        "scene": {
+          "round": 3,
+          "nature": "work",
+          "nature_name": "工作",
+          "role_name": "服務的一方",
+          "goal": {
+            "id": "info",
+            "name": "套話",
+            "progress": 5,
+            "done_at": 40
+          },
+          "pairs": {
+            "npc_demo_c": {
+              "fit": 68,
+              "init": 60,
+              "rating": "合拍"
+            }
+          }
+        },
+        "affinity": null,
+        "limits": {
+          "fit": [
+            -5,
+            10
+          ],
+          "goal": [
+            0,
+            20
+          ]
+        }
+      }
+    }
+  ]
+}

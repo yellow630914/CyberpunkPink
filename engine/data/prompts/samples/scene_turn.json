@@ -1,0 +1,484 @@
+{
+  "task": "scene_turn",
+  "samples": [
+    {
+      "id": "pair_round2",
+      "name": "一對一，第二回合，小蝶要接著做什麼",
+      "adult": true,
+      "input": {
+        "actor": {
+          "id": "npc_demo_a",
+          "name": "小蝶",
+          "ap": 4,
+          "tags": [],
+          "skills": [
+            {
+              "id": "nt_caress",
+              "name": "撫摸"
+            },
+            {
+              "id": "nt_kiss",
+              "name": "親吻"
+            }
+          ],
+          "positions": [
+            {
+              "id": "pos_face",
+              "name": "面對面"
+            }
+          ],
+          "call_them": "小蝶姐",
+          "call_me": "雨澄"
+        },
+        "scene": {
+          "kind": "pair",
+          "layer": "meat",
+          "round": 2,
+          "nature": "mutual",
+          "nature_name": "兩情相悅",
+          "role_name": "沒有特別的身分",
+          "goal": {
+            "id": "please",
+            "name": "取悅",
+            "progress": 15,
+            "done_at": 60
+          },
+          "position": {
+            "id": "pos_face",
+            "name": "面對面"
+          },
+          "people": [
+            {
+              "id": "pc",
+              "name": "雨澄",
+              "load": [
+                8,
+                35
+              ],
+              "glow": [
+                0,
+                3
+              ],
+              "ap": [
+                2,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            },
+            {
+              "id": "npc_demo_a",
+              "name": "小蝶",
+              "load": [
+                14,
+                35
+              ],
+              "glow": [
+                0,
+                3
+              ],
+              "ap": [
+                4,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            }
+          ],
+          "pairs": {
+            "npc_demo_a": {
+              "fit": 58,
+              "init": 50,
+              "rating": "還在熟悉"
+            }
+          },
+          "links": [
+            {
+              "by": "雨澄",
+              "to": "小蝶",
+              "name": "親吻",
+              "mine": "口",
+              "theirs": "口"
+            },
+            {
+              "by": "雨澄",
+              "to": "小蝶",
+              "name": "撫摸",
+              "mine": "左手",
+              "theirs": "背"
+            }
+          ],
+          "other_circles": []
+        },
+        "legal": [
+          {
+            "kind": "dominate",
+            "ap": 2
+          },
+          {
+            "kind": "yield",
+            "ap": 2
+          },
+          {
+            "kind": "tease",
+            "ap": 1
+          },
+          {
+            "kind": "restrain",
+            "ap": 1
+          },
+          {
+            "kind": "skill",
+            "id": "nt_caress",
+            "ap": 1,
+            "name": "撫摸"
+          },
+          {
+            "kind": "skill",
+            "id": "nt_kiss",
+            "ap": 1,
+            "name": "親吻"
+          },
+          {
+            "kind": "talk",
+            "ap": 1
+          }
+        ],
+        "recent": [
+          "你吻了小蝶的嘴。",
+          "你用左手撫摸小蝶的背。",
+          "小蝶用手指撫摸你的脖子。"
+        ],
+        "max_moves": 12,
+        "earlier": []
+      }
+    },
+    {
+      "id": "trade_oral",
+      "name": "交易的一場，客人主導，輪到小蝶",
+      "adult": true,
+      "input": {
+        "actor": {
+          "id": "npc_demo_a",
+          "name": "小蝶",
+          "ap": 4,
+          "tags": [],
+          "skills": [
+            {
+              "id": "nt_oral",
+              "name": "口交"
+            },
+            {
+              "id": "nt_caress",
+              "name": "撫摸"
+            }
+          ],
+          "positions": [
+            {
+              "id": "pos_bed",
+              "name": "床上面對面"
+            }
+          ]
+        },
+        "scene": {
+          "kind": "pair",
+          "layer": "meat",
+          "round": 4,
+          "nature": "trade",
+          "nature_name": "交易",
+          "role_name": "服務的一方",
+          "goal": null,
+          "position": {
+            "id": "pos_bed",
+            "name": "床上面對面"
+          },
+          "people": [
+            {
+              "id": "pc",
+              "name": "雨澄",
+              "load": [
+                20,
+                35
+              ],
+              "glow": [
+                1,
+                3
+              ],
+              "ap": [
+                3,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            },
+            {
+              "id": "npc_demo_a",
+              "name": "小蝶",
+              "load": [
+                10,
+                35
+              ],
+              "glow": [
+                0,
+                3
+              ],
+              "ap": [
+                4,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            }
+          ],
+          "pairs": {
+            "npc_demo_a": {
+              "fit": 66,
+              "init": 72,
+              "rating": "合拍"
+            }
+          },
+          "links": [
+            {
+              "by": "小蝶",
+              "to": "雨澄",
+              "name": "口交",
+              "mine": "口",
+              "theirs": "下體"
+            },
+            {
+              "by": "雨澄",
+              "to": "小蝶",
+              "name": "撫摸",
+              "mine": "右手",
+              "theirs": "頭髮"
+            }
+          ],
+          "other_circles": []
+        },
+        "legal": [
+          {
+            "kind": "dominate",
+            "ap": 2
+          },
+          {
+            "kind": "yield",
+            "ap": 2
+          },
+          {
+            "kind": "tease",
+            "ap": 1
+          },
+          {
+            "kind": "restrain",
+            "ap": 1
+          },
+          {
+            "kind": "skill",
+            "id": "nt_oral",
+            "ap": 2,
+            "name": "口交"
+          },
+          {
+            "kind": "skill",
+            "id": "nt_caress",
+            "ap": 1,
+            "name": "撫摸"
+          },
+          {
+            "kind": "talk",
+            "ap": 1
+          }
+        ],
+        "recent": [
+          "你躺在床上，由小蝶主導。",
+          "小蝶舔你的胸，再往下親。",
+          "你用右手撫摸小蝶的頭髮。"
+        ],
+        "max_moves": 12,
+        "earlier": []
+      }
+    },
+    {
+      "id": "trio_round3",
+      "name": "三人一圈，第三回合，千影接在小蝶之後",
+      "adult": true,
+      "input": {
+        "actor": {
+          "id": "npc_demo_c",
+          "name": "千影",
+          "ap": 3,
+          "tags": [],
+          "skills": [
+            {
+              "id": "nt_caress",
+              "name": "撫摸"
+            },
+            {
+              "id": "nt_oral",
+              "name": "口交"
+            }
+          ],
+          "positions": [
+            {
+              "id": "pos_trio",
+              "name": "三人並躺"
+            }
+          ]
+        },
+        "scene": {
+          "kind": "group",
+          "layer": "meat",
+          "round": 3,
+          "nature": "mutual",
+          "nature_name": "兩情相悅",
+          "role_name": "沒有特別的身分",
+          "goal": {
+            "id": "please",
+            "name": "取悅",
+            "progress": 20,
+            "done_at": 60
+          },
+          "position": {
+            "id": "pos_trio",
+            "name": "三人並躺"
+          },
+          "people": [
+            {
+              "id": "pc",
+              "name": "雨澄",
+              "load": [
+                18,
+                35
+              ],
+              "glow": [
+                1,
+                3
+              ],
+              "ap": [
+                1,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            },
+            {
+              "id": "npc_demo_a",
+              "name": "小蝶",
+              "load": [
+                16,
+                35
+              ],
+              "glow": [
+                0,
+                3
+              ],
+              "ap": [
+                2,
+                4
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            },
+            {
+              "id": "npc_demo_c",
+              "name": "千影",
+              "load": [
+                9,
+                35
+              ],
+              "glow": [
+                0,
+                3
+              ],
+              "ap": [
+                3,
+                3
+              ],
+              "climax": 0,
+              "gear": "標準檔"
+            }
+          ],
+          "pairs": {
+            "npc_demo_a": {
+              "fit": 71,
+              "init": 50,
+              "rating": "合拍"
+            },
+            "npc_demo_c": {
+              "fit": 64,
+              "init": 44,
+              "rating": "合拍"
+            }
+          },
+          "links": [
+            {
+              "by": "雨澄",
+              "to": "小蝶",
+              "name": "親吻",
+              "mine": "口",
+              "theirs": "口"
+            },
+            {
+              "by": "小蝶",
+              "to": "雨澄",
+              "name": "撫摸",
+              "mine": "右手",
+              "theirs": "大腿內側"
+            },
+            {
+              "by": "千影",
+              "to": "雨澄",
+              "name": "撫摸",
+              "mine": "左手",
+              "theirs": "胸"
+            }
+          ],
+          "other_circles": []
+        },
+        "legal": [
+          {
+            "kind": "dominate",
+            "ap": 2
+          },
+          {
+            "kind": "yield",
+            "ap": 2
+          },
+          {
+            "kind": "tease",
+            "ap": 1
+          },
+          {
+            "kind": "restrain",
+            "ap": 1
+          },
+          {
+            "kind": "skill",
+            "id": "nt_caress",
+            "ap": 1,
+            "name": "撫摸"
+          },
+          {
+            "kind": "skill",
+            "id": "nt_oral",
+            "ap": 2,
+            "name": "口交"
+          },
+          {
+            "kind": "talk",
+            "ap": 1
+          }
+        ],
+        "recent": [
+          "你和小蝶接吻。",
+          "小蝶用右手撫摸你的大腿內側。",
+          "千影躺在你的另一側，用左手撫摸你的胸。"
+        ],
+        "max_moves": 12,
+        "earlier": [
+          "小蝶翻身壓到你身上，開始吻你的脖子。"
+        ]
+      }
+    }
+  ]
+}

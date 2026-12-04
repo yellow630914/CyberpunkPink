@@ -1,0 +1,79 @@
+{
+  "task": "tendency",
+  "samples": [
+    {
+      "id": "kiss_touch",
+      "name": "以親吻與撫摸為主的一場",
+      "adult": true,
+      "input": {
+        "touched": [
+          {
+            "id": "tg_kiss",
+            "name": "親吻",
+            "axis": "sense"
+          },
+          {
+            "id": "tg_caress",
+            "name": "撫摸",
+            "axis": "sense"
+          },
+          {
+            "id": "tg_lead",
+            "name": "主導",
+            "axis": "relation"
+          }
+        ],
+        "log": [
+          "你吻了小蝶的嘴。",
+          "小蝶用手指撫摸你的脖子，你用左手撫摸她的背。",
+          "你脫下小蝶的上衣，舔她的胸。",
+          "小蝶幫你口交。",
+          "兩個人都累了，一起停下來。契合 82，合拍。"
+        ]
+      }
+    },
+    {
+      "id": "trade_lead",
+      "name": "主角主導、收小費的一場",
+      "adult": true,
+      "input": {
+        "touched": [
+          {
+            "id": "tg_lead",
+            "name": "主導",
+            "axis": "relation"
+          },
+          {
+            "id": "tg_oral",
+            "name": "口交",
+            "axis": "body"
+          },
+          {
+            "id": "tg_tip",
+            "name": "收小費",
+            "axis": "relation"
+          }
+        ],
+        "log": [
+          "你先付了三千信用點。",
+          "波先生躺在床上，你跪在他兩腿之間幫他口交。",
+          "你跨坐到他身上，由你主導，插入。",
+          "你停了下來，收下他加的小費。契合 63，合拍。"
+        ]
+      }
+    },
+    {
+      "id": "trio_touch",
+      "name": "三個人的一場（沒有列出標籤）",
+      "adult": true,
+      "input": {
+        "touched": [],
+        "log": [
+          "你和小蝶接吻，千影用左手撫摸你的胸。",
+          "小蝶翻身壓到你身上，你舔她的胸，千影吻你的背。",
+          "三個人躺在一起休息。契合 74，合拍。"
+        ]
+      }
+    }
+  ]
+}

@@ -33,6 +33,23 @@ import darkReal from './styles/dark_real.json'
 import adultSense from './styles/adult_sense.json'
 import dollHouse from './styles/doll_house.json'
 
+import designPartSamples from './samples/design_part.json'
+import imagePromptSamples from './samples/image_prompt.json'
+import intentSamples from './samples/intent.json'
+import judgeSamples from './samples/judge.json'
+import narrateSamples from './samples/narrate.json'
+import polishSamples from './samples/polish.json'
+import relateSamples from './samples/relate.json'
+import rewardSamples from './samples/reward.json'
+import sceneGateSamples from './samples/scene_gate.json'
+import sceneTalkSamples from './samples/scene_talk.json'
+import sceneTurnSamples from './samples/scene_turn.json'
+import sexRecordSamples from './samples/sex_record.json'
+import sinkSamples from './samples/sink.json'
+import storyboardSamples from './samples/storyboard.json'
+import tendencySamples from './samples/tendency.json'
+import textSamples from './samples/text.json'
+
 export const PROMPT_DEFAULTS = {
   version: version.version, hard, limits, shared: blocks, vars, clean,
   tasks: [
@@ -42,6 +59,12 @@ export const PROMPT_DEFAULTS = {
   styles: [neonNoir, terminalLog, lightNovel, darkReal, adultSense, dollHouse],
 }
 export const PROMPT_HISTORY: unknown[] = []
+
+const SAMPLE_FILES = [
+  designPartSamples, imagePromptSamples, intentSamples, judgeSamples, narrateSamples, polishSamples, relateSamples, rewardSamples, sceneGateSamples, sceneTalkSamples, sceneTurnSamples, sexRecordSamples, sinkSamples, storyboardSamples, tendencySamples, textSamples,
+]
+/** 任務的樣本情境（PROMPTS 2.8、13.4）：任務 id → 樣本。介面把它交給 studio 的 samplesFor／trialSources。 */
+export const PROMPT_SAMPLES: Record<string, unknown[]> = Object.fromEntries(SAMPLE_FILES.map((f) => [f.task, f.samples]))
 
 /** 每一批資料的出處（JSON 不能寫註解，所以寫在這裡；「暫定」是規格有要點、程式還沒有的，照 PROMPTS 13.4 節先寫一版）。 */
 export const PROMPT_SOURCES: Record<string, string> = {
@@ -55,4 +78,5 @@ export const PROMPT_SOURCES: Record<string, string> = {
   'shared/clean': '搬自 promptset.ts 的 DEFAULT_CLEAN_TAGS（PROMPTS 2.6 節列的例子）',
   tasks: '各任務檔的 source 欄逐一標明：搬自程式（freeAction.ts、sceneTasks.ts、partTask.ts、intentTask.ts、textTask.ts、image/prompts.ts）改寫，或暫定（PROMPTS 第 5 節、10.3 節的要點）',
   styles: 'PROMPTS 6.6 節的六種內建文風；說明文字是暫定',
+  samples: 'PROMPTS 2.8 節；13.4 節（samples/<任務>.json）；輸入照各任務的 build 收的型別，情境與名字是暫定的示意（dev/work/M7-prompt-samples.md）；prompt_review 沒有樣本',
 }

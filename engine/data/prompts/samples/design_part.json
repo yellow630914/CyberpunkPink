@@ -1,0 +1,1008 @@
+{
+  "task": "design_part",
+  "samples": [
+    {
+      "id": "barrel_quiet",
+      "name": "二級槍管，玩家想要聲音小的",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 1,
+            "hour": 8,
+            "minute": 0
+          },
+          "money": {
+            "cred": 0,
+            "cash": 0
+          },
+          "location": {
+            "district": "test",
+            "block": "empty_room",
+            "scene": "一個空房間"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "測試主角",
+              "role": "pc",
+              "age": 25,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 10,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 10
+              },
+              "skills": {},
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            },
+            {
+              "kind": "action",
+              "action": "test.step",
+              "location": {
+                "district": "test"
+              },
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "unreg.pending",
+                  "add": {
+                    "source": "gift",
+                    "type": "barrel",
+                    "grade": 2,
+                    "request": "想要一根聲音很小、適合在窄巷裡用的槍管"
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "ok",
+                "summary": "測試"
+              },
+              "id": "r2",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 2,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {
+            "unreg": {
+              "seq": 1,
+              "pending": [
+                {
+                  "id": "up1",
+                  "source": "gift",
+                  "frame": {
+                    "type": "barrel",
+                    "material": "mech",
+                    "grade": 2,
+                    "brand": "doujin",
+                    "attrs": [
+                      {
+                        "option": "pierce",
+                        "shares": 1
+                      }
+                    ],
+                    "stats": {
+                      "pierce": 1
+                    },
+                    "affinity": {},
+                    "quirk": null,
+                    "budget": 1,
+                    "used": 1,
+                    "price": 600,
+                    "legal": "free",
+                    "weight": 0.2,
+                    "size": 1
+                  },
+                  "preset": {
+                    "name": "無名的槍管1",
+                    "desc": "一件沒有登記過的槍管。",
+                    "quirk_text": ""
+                  },
+                  "request": "想要一根聲音很小、適合在窄巷裡用的槍管",
+                  "at": 480
+                }
+              ],
+              "names": [],
+              "once": []
+            }
+          },
+          "run": "g1oum7tl0p3majn"
+        },
+        "view": {
+          "id": "up1",
+          "type": "barrel",
+          "typeName": "槍管",
+          "material": "mech",
+          "materialName": "機械",
+          "grade": 2,
+          "gradeName": "II",
+          "brand": "doujin",
+          "brandName": "同人眾",
+          "attrs": [
+            {
+              "id": "pierce",
+              "name": "穿甲 +1",
+              "shares": 1,
+              "put": "stats",
+              "key": "pierce",
+              "amount": 1
+            }
+          ],
+          "quirk": null,
+          "request": "想要一根聲音很小、適合在窄巷裡用的槍管",
+          "samples": [
+            "老砲",
+            "蛇信",
+            "黑鐵"
+          ]
+        }
+      }
+    },
+    {
+      "id": "skin_style",
+      "name": "三級外皮，玩家沒寫描述",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 1,
+            "hour": 8,
+            "minute": 0
+          },
+          "money": {
+            "cred": 0,
+            "cash": 0
+          },
+          "location": {
+            "district": "test",
+            "block": "empty_room",
+            "scene": "一個空房間"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "測試主角",
+              "role": "pc",
+              "age": 25,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 10,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 10
+              },
+              "skills": {},
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            },
+            {
+              "kind": "action",
+              "action": "test.step",
+              "location": {
+                "district": "test"
+              },
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "unreg.pending",
+                  "add": {
+                    "source": "gift",
+                    "type": "skin",
+                    "grade": 3
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "ok",
+                "summary": "測試"
+              },
+              "id": "r2",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 2,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {
+            "unreg": {
+              "seq": 1,
+              "pending": [
+                {
+                  "id": "up1",
+                  "source": "gift",
+                  "frame": {
+                    "type": "skin",
+                    "material": "mech",
+                    "grade": 3,
+                    "brand": "doujin",
+                    "attrs": [
+                      {
+                        "option": "aff_media",
+                        "shares": 1
+                      },
+                      {
+                        "option": "style",
+                        "shares": 1
+                      }
+                    ],
+                    "stats": {
+                      "style": 1
+                    },
+                    "affinity": {
+                      "media": 1
+                    },
+                    "quirk": null,
+                    "budget": 1.5,
+                    "used": 1.5,
+                    "price": 2000,
+                    "legal": "permit",
+                    "weight": 0.2,
+                    "size": 1
+                  },
+                  "preset": {
+                    "name": "無名的外皮1",
+                    "desc": "一件沒有登記過的外皮。",
+                    "quirk_text": ""
+                  },
+                  "at": 480
+                }
+              ],
+              "names": [],
+              "once": []
+            }
+          },
+          "run": "g1oum7tl0p3majn"
+        },
+        "view": {
+          "id": "up1",
+          "type": "skin",
+          "typeName": "外皮",
+          "material": "mech",
+          "materialName": "機械",
+          "grade": 3,
+          "gradeName": "III",
+          "brand": "doujin",
+          "brandName": "同人眾",
+          "attrs": [
+            {
+              "id": "aff_media",
+              "name": "媒體親和 +1",
+              "shares": 1,
+              "put": "affinity",
+              "key": "media",
+              "amount": 1
+            },
+            {
+              "id": "style",
+              "name": "風格 +1",
+              "shares": 1,
+              "put": "stats",
+              "key": "style",
+              "amount": 1
+            }
+          ],
+          "quirk": null,
+          "samples": []
+        }
+      }
+    },
+    {
+      "id": "sensor_dark",
+      "name": "一級感測器，給夜店打工的人",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 1,
+            "hour": 8,
+            "minute": 0
+          },
+          "money": {
+            "cred": 0,
+            "cash": 0
+          },
+          "location": {
+            "district": "test",
+            "block": "empty_room",
+            "scene": "一個空房間"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "測試主角",
+              "role": "pc",
+              "age": 25,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 10,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 10
+              },
+              "skills": {},
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            },
+            {
+              "kind": "action",
+              "action": "test.step",
+              "location": {
+                "district": "test"
+              },
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "unreg.pending",
+                  "add": {
+                    "source": "gift",
+                    "type": "sensor",
+                    "grade": 1,
+                    "request": "給在夜店打工的人用，要能看清暗處"
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "ok",
+                "summary": "測試"
+              },
+              "id": "r2",
+              "time": {
+                "start": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                },
+                "end": {
+                  "day": 1,
+                  "hour": 8,
+                  "minute": 0
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 2,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {
+            "unreg": {
+              "seq": 1,
+              "pending": [
+                {
+                  "id": "up1",
+                  "source": "gift",
+                  "frame": {
+                    "type": "sensor",
+                    "material": "mech",
+                    "grade": 1,
+                    "brand": "doujin",
+                    "attrs": [],
+                    "stats": {},
+                    "affinity": {},
+                    "quirk": null,
+                    "budget": 0.5,
+                    "used": 0,
+                    "price": 200,
+                    "legal": "free",
+                    "weight": 0.2,
+                    "size": 1
+                  },
+                  "preset": {
+                    "name": "無名的感測器1",
+                    "desc": "一件沒有登記過的感測器。",
+                    "quirk_text": ""
+                  },
+                  "request": "給在夜店打工的人用，要能看清暗處",
+                  "at": 480
+                }
+              ],
+              "names": [],
+              "once": []
+            }
+          },
+          "run": "g1oum7tl0p3majn"
+        },
+        "view": {
+          "id": "up1",
+          "type": "sensor",
+          "typeName": "感測器",
+          "material": "mech",
+          "materialName": "機械",
+          "grade": 1,
+          "gradeName": "I",
+          "brand": "doujin",
+          "brandName": "同人眾",
+          "attrs": [],
+          "quirk": null,
+          "request": "給在夜店打工的人用，要能看清暗處",
+          "samples": [
+            "夜視片"
+          ]
+        }
+      }
+    }
+  ]
+}

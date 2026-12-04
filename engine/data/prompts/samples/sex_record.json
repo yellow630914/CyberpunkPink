@@ -1,0 +1,106 @@
+{
+  "task": "sex_record",
+  "samples": [
+    {
+      "id": "pair_first",
+      "name": "第一次和小蝶的一場（一對一）",
+      "adult": true,
+      "input": {
+        "nature": "mutual",
+        "people": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶"
+          }
+        ],
+        "log": [
+          "你吻了小蝶的嘴。",
+          "小蝶用手指撫摸你的脖子，你用左手撫摸她的背。",
+          "你脫下小蝶的上衣，舔她的胸。",
+          "小蝶幫你口交。",
+          "你們換成面對面，你插入，小蝶抱著你的背。",
+          "兩個人都累了，一起停下來。契合 82，合拍。"
+        ],
+        "firsts": {
+          "people": [
+            "npc_demo_a"
+          ],
+          "positions": [
+            "pos_face"
+          ],
+          "tags": [
+            "tg_kiss"
+          ]
+        },
+        "types": [
+          "mutual"
+        ]
+      }
+    },
+    {
+      "id": "trade_one",
+      "name": "花錢請波先生陪的一場（交易）",
+      "adult": true,
+      "input": {
+        "nature": "trade",
+        "people": [
+          {
+            "id": "npc_demo_b",
+            "name": "波先生"
+          }
+        ],
+        "log": [
+          "你先付了三千信用點。",
+          "波先生躺在床上，你跪在他兩腿之間幫他口交。",
+          "你跨坐到他身上，由你主導，插入。",
+          "波先生用手握著你的腰。",
+          "你停了下來，收下他加的小費。契合 63，合拍。"
+        ],
+        "firsts": {
+          "people": [],
+          "positions": [],
+          "tags": []
+        },
+        "types": [
+          "trade"
+        ]
+      }
+    },
+    {
+      "id": "trio_group",
+      "name": "和小蝶、千影三個人的一場（多人）",
+      "adult": true,
+      "input": {
+        "nature": "mutual",
+        "people": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶"
+          },
+          {
+            "id": "npc_demo_c",
+            "name": "千影"
+          }
+        ],
+        "log": [
+          "你和小蝶接吻，千影用左手撫摸你的胸。",
+          "小蝶翻身壓到你身上，你舔她的胸，千影吻你的背。",
+          "千影幫你口交，小蝶坐在你臉旁邊。",
+          "三個人躺在一起休息，千影的手還放在你的胸口。契合 74，合拍。"
+        ],
+        "firsts": {
+          "people": [
+            "npc_demo_c"
+          ],
+          "positions": [
+            "pos_trio"
+          ],
+          "tags": []
+        },
+        "types": [
+          "mutual"
+        ]
+      }
+    }
+  ]
+}

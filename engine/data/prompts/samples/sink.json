@@ -1,0 +1,118 @@
+{
+  "task": "sink",
+  "samples": [
+    {
+      "id": "mutual_pair",
+      "name": "兩情相悅的一場，沉溺還很低",
+      "adult": true,
+      "input": {
+        "nature": "mutual",
+        "nature_name": "兩情相悅",
+        "kinds": [
+          "anchor",
+          "trade",
+          "other"
+        ],
+        "rule": {
+          "kind": "anchor",
+          "amount": 1
+        },
+        "range": [
+          -4,
+          4
+        ],
+        "sink_now": 6,
+        "relations": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "affinity": 35
+          }
+        ],
+        "log": [
+          "你吻了小蝶的嘴。",
+          "小蝶用手指撫摸你的脖子，你用左手撫摸她的背。",
+          "你脫下小蝶的上衣，舔她的胸。",
+          "小蝶幫你口交。",
+          "兩個人都累了，一起停下來。契合 82，合拍。"
+        ]
+      }
+    },
+    {
+      "id": "trade_one",
+      "name": "花錢的一場，沉溺已經偏高",
+      "adult": true,
+      "input": {
+        "nature": "trade",
+        "nature_name": "交易",
+        "kinds": [
+          "anchor",
+          "trade",
+          "other"
+        ],
+        "rule": {
+          "kind": "trade",
+          "amount": 2
+        },
+        "range": [
+          -4,
+          4
+        ],
+        "sink_now": 41,
+        "relations": [
+          {
+            "id": "npc_demo_b",
+            "name": "波先生",
+            "affinity": 5
+          }
+        ],
+        "log": [
+          "你先付了三千信用點。",
+          "波先生躺在床上，你跪在他兩腿之間幫他口交。",
+          "你跨坐到他身上，由你主導，插入。",
+          "你停了下來，收下他加的小費。契合 63，合拍。"
+        ]
+      }
+    },
+    {
+      "id": "trio_mutual",
+      "name": "三個人的一場",
+      "adult": true,
+      "input": {
+        "nature": "mutual",
+        "nature_name": "兩情相悅",
+        "kinds": [
+          "anchor",
+          "trade",
+          "other"
+        ],
+        "rule": {
+          "kind": "other",
+          "amount": 1
+        },
+        "range": [
+          -4,
+          4
+        ],
+        "sink_now": 18,
+        "relations": [
+          {
+            "id": "npc_demo_a",
+            "name": "小蝶",
+            "affinity": 20
+          },
+          {
+            "id": "npc_demo_c",
+            "name": "千影",
+            "affinity": 12
+          }
+        ],
+        "log": [
+          "你和小蝶接吻，千影用左手撫摸你的胸。",
+          "小蝶翻身壓到你身上，你舔她的胸，千影吻你的背。",
+          "三個人躺在一起休息。契合 74，合拍。"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,930 @@
+{
+  "task": "reward",
+  "samples": [
+    {
+      "id": "busk_success",
+      "name": "街頭表演成功，參考範圍是 25 信用點",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 3,
+            "hour": 19,
+            "minute": 20
+          },
+          "money": {
+            "cred": 380,
+            "cash": 45
+          },
+          "location": {
+            "district": "kabuki42",
+            "block": "b_kabuki42_2",
+            "scene": "地鐵出口旁的天橋下"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "雨澄",
+              "role": "pc",
+              "age": 27,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 10,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 12
+              },
+              "skills": {
+                "perform": 2
+              },
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 3,
+                  "hour": 19,
+                  "minute": 20
+                },
+                "end": {
+                  "day": 3,
+                  "hour": 19,
+                  "minute": 20
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 1,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {},
+          "run": "g1oum7tl0p3majn"
+        },
+        "pending": {
+          "input": {
+            "kind": "busk",
+            "text": "在地鐵出口彈一把舊吉他，唱幾首老歌"
+          },
+          "actor": "pc",
+          "attr": "charm",
+          "skill": "perform",
+          "refDc": 13,
+          "roll": {
+            "dice": "1d20",
+            "natural": 15,
+            "parts": [
+              {
+                "label": "魅力",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "表演",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 18,
+            "dc": 13,
+            "degree": "success",
+            "verdict": "yes",
+            "margin": 5,
+            "attr": "charm",
+            "skill": "perform"
+          },
+          "reroll": 0,
+          "history": [],
+          "minutes": 60,
+          "maxMinutes": 240,
+          "grade": 1
+        },
+        "judgment": {
+          "degree": "success",
+          "attr": "charm",
+          "skill": "perform",
+          "dc": 13,
+          "reason": "歌聲剛好蓋過了列車進站的噪音，幾個趕車的人停下腳步。",
+          "twist": "",
+          "minutes": 60,
+          "newPerson": false,
+          "roll": {
+            "dice": "1d20",
+            "natural": 15,
+            "parts": [
+              {
+                "label": "魅力",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "表演",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 18,
+            "dc": 13,
+            "degree": "success",
+            "verdict": "yes",
+            "margin": 5,
+            "attr": "charm",
+            "skill": "perform"
+          }
+        },
+        "hint": [
+          {
+            "kind": "cash",
+            "amount": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "pickpocket_narrow",
+      "name": "扒竊剛好過線，參考範圍是 15 信用點",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 3,
+            "hour": 18,
+            "minute": 20
+          },
+          "money": {
+            "cred": 380,
+            "cash": 45
+          },
+          "location": {
+            "district": "kabuki42",
+            "block": "b_kabuki42_2",
+            "scene": "地鐵出口旁的天橋下"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "雨澄",
+              "role": "pc",
+              "age": 27,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 13,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 11
+              },
+              "skills": {
+                "stealth": 2
+              },
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 3,
+                  "hour": 18,
+                  "minute": 20
+                },
+                "end": {
+                  "day": 3,
+                  "hour": 18,
+                  "minute": 20
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 1,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {},
+          "run": "g1oum7tl0p3majn"
+        },
+        "pending": {
+          "input": {
+            "kind": "pickpocket",
+            "text": "趁天橋下的人潮擠過來，摸走前面那個上班族外套口袋裡的錢包"
+          },
+          "actor": "pc",
+          "attr": "reflex",
+          "skill": "stealth",
+          "refDc": 17,
+          "roll": {
+            "dice": "1d20",
+            "natural": 14,
+            "parts": [
+              {
+                "label": "反應",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "潛行",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 17,
+            "dc": 17,
+            "degree": "success",
+            "verdict": "yes_but",
+            "margin": 0,
+            "attr": "reflex",
+            "skill": "stealth"
+          },
+          "reroll": 0,
+          "history": [],
+          "minutes": 15,
+          "maxMinutes": 60,
+          "grade": 1
+        },
+        "judgment": {
+          "degree": "success",
+          "attr": "reflex",
+          "skill": "stealth",
+          "dc": 17,
+          "reason": "錢包到手了，但是被旁邊賣花的小孩看見。",
+          "twist": "小孩沒出聲，只是盯著你的手。",
+          "minutes": 15,
+          "newPerson": false,
+          "roll": {
+            "dice": "1d20",
+            "natural": 14,
+            "parts": [
+              {
+                "label": "反應",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "潛行",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 17,
+            "dc": 17,
+            "degree": "success",
+            "verdict": "yes_but",
+            "margin": 0,
+            "attr": "reflex",
+            "skill": "stealth"
+          }
+        },
+        "hint": [
+          {
+            "kind": "cash",
+            "amount": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "beg_fumble",
+      "name": "乞討大失敗，沒有參考範圍",
+      "input": {
+        "state": {
+          "version": 5,
+          "rng": {
+            "seed": 7,
+            "cursor": 0
+          },
+          "time": {
+            "day": 3,
+            "hour": 19,
+            "minute": 20
+          },
+          "money": {
+            "cred": 380,
+            "cash": 45
+          },
+          "location": {
+            "district": "kabuki42",
+            "block": "b_kabuki42_2",
+            "scene": "地鐵出口旁的天橋下"
+          },
+          "pc": "pc",
+          "actors": {
+            "pc": {
+              "id": "pc",
+              "name": "雨澄",
+              "role": "pc",
+              "age": 27,
+              "gender": "female",
+              "perks": [],
+              "hp": 40,
+              "load": 0,
+              "afterglow": 0,
+              "sink": 0,
+              "conditions": [],
+              "attrs": {
+                "body": 10,
+                "reflex": 10,
+                "tech": 10,
+                "intellect": 10,
+                "resolve": 10,
+                "charm": 12
+              },
+              "skills": {
+                "perform": 2
+              },
+              "ext": {}
+            }
+          },
+          "party": [
+            "pc"
+          ],
+          "inventory": [],
+          "flags": {},
+          "counters": {},
+          "rules": {
+            "difficulty": "normal",
+            "dcOffset": 0,
+            "prOffset": 0,
+            "fastTravel": true,
+            "billMult": 1,
+            "defeatView": "always",
+            "defeatTakeGear": true,
+            "enemyCoef": {
+              "boss": {
+                "hp": 1,
+                "dmg": 1,
+                "load": 1
+              },
+              "minions": [
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                },
+                {
+                  "hp": 1,
+                  "dmg": 1,
+                  "load": 1
+                }
+              ]
+            },
+            "defeatMoneyLoss": 1,
+            "defeatMoneyCap": null,
+            "heavyWounds": true,
+            "rosterDeath": false,
+            "xpMult": 1,
+            "startXp": 200,
+            "startSkillPoints": 10,
+            "startSkillMax": 3,
+            "startPerkPoints": 4,
+            "startCyberPoints": 10,
+            "startMoney": 1500,
+            "contentOff": [],
+            "npcLifeEvery": 3,
+            "npcLifeCatchup": 10,
+            "npcLifeIntimate": 60,
+            "dressLock": true
+          },
+          "reports": [
+            {
+              "kind": "system",
+              "action": "game.new",
+              "location": {},
+              "party": [],
+              "timeline": [],
+              "changes": [
+                {
+                  "op": "ext",
+                  "key": "media",
+                  "value": {
+                    "rec": true,
+                    "seq": 0,
+                    "records": {},
+                    "footage": {},
+                    "clips": {},
+                    "stage": null,
+                    "placed": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "social",
+                  "value": {
+                    "posts": [],
+                    "seq": 0,
+                    "week": {
+                      "posts": 0,
+                      "fame": 0
+                    }
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "channel",
+                  "value": {
+                    "open": false,
+                    "name": "",
+                    "since": 0,
+                    "mark": 0,
+                    "budget": {
+                      "own": {
+                        "cred": 0,
+                        "cash": 0
+                      },
+                      "pools": {}
+                    },
+                    "sponsors": [],
+                    "week": {
+                      "episodes": 0,
+                      "lives": 0,
+                      "adult_reco": false
+                    },
+                    "log": [],
+                    "staff": {},
+                    "gear": [],
+                    "seq": 0
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "live",
+                  "value": {
+                    "session": null,
+                    "seq": 0,
+                    "log": []
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "idol",
+                  "value": {
+                    "guard": {},
+                    "week": {}
+                  }
+                },
+                {
+                  "op": "ext",
+                  "key": "away",
+                  "value": {
+                    "out": {},
+                    "last": [],
+                    "recalled": {}
+                  }
+                }
+              ],
+              "outcome": {
+                "result": "created",
+                "summary": "開新遊戲。"
+              },
+              "id": "r1",
+              "time": {
+                "start": {
+                  "day": 3,
+                  "hour": 19,
+                  "minute": 20
+                },
+                "end": {
+                  "day": 3,
+                  "hour": 19,
+                  "minute": 20
+                }
+              }
+            }
+          ],
+          "chains": [],
+          "battle": null,
+          "maps": {
+            "instances": {},
+            "at": null,
+            "seq": 0
+          },
+          "snapshots": [],
+          "meters": {},
+          "seq": {
+            "report": 1,
+            "chain": 0,
+            "uid": 0,
+            "floor": 0
+          },
+          "ext": {},
+          "run": "g1oum7tl0p3majn"
+        },
+        "pending": {
+          "input": {
+            "kind": "beg",
+            "text": "蹲在地鐵出口，把帽子放在腳邊"
+          },
+          "actor": "pc",
+          "attr": "charm",
+          "skill": "perform",
+          "refDc": 13,
+          "roll": {
+            "dice": "1d20",
+            "natural": 2,
+            "parts": [
+              {
+                "label": "魅力",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "表演",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 5,
+            "dc": 13,
+            "degree": "fumble",
+            "verdict": "no_and",
+            "margin": -8,
+            "attr": "charm",
+            "skill": "perform"
+          },
+          "reroll": 0,
+          "history": [],
+          "minutes": 60,
+          "maxMinutes": 240,
+          "grade": 1
+        },
+        "judgment": {
+          "degree": "fumble",
+          "attr": "charm",
+          "skill": "perform",
+          "dc": 13,
+          "reason": "路人都繞著走，一個巡邏的保全停在你面前。",
+          "twist": "保全要你立刻離開這個出口，不然就要登記。",
+          "minutes": 60,
+          "newPerson": false,
+          "roll": {
+            "dice": "1d20",
+            "natural": 2,
+            "parts": [
+              {
+                "label": "魅力",
+                "value": 1,
+                "source": "attr"
+              },
+              {
+                "label": "表演",
+                "value": 2,
+                "source": "skill"
+              }
+            ],
+            "total": 5,
+            "dc": 13,
+            "degree": "fumble",
+            "verdict": "no_and",
+            "margin": -8,
+            "attr": "charm",
+            "skill": "perform"
+          }
+        },
+        "hint": []
+      }
+    }
+  ]
+}
