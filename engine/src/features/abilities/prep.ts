@@ -161,3 +161,82 @@ export function startPrep(run: BattleRun): void {
     }
   }
 }
+
+// ---- 畫面：現在準備好的（M7-engine-followups-2 第 1 項）----
+
+/** 一筆預備會用在哪裡：現實戰鬥、內海戰鬥、輿論戰的開場、戰鬥外對選的那個人的檢定。 */
+export type PrepInto = 'meat' | 'net' | 'opinion' | 'out'
+const INTO_NAME: Record<PrepInto, string> = { meat: '現實戰鬥', net: '內海戰鬥', opinion: '輿論戰的開場', out: '戰鬥外的檢定' }
+
+/** 一筆準備好的預備（技能頁的「現在準備好的」照它畫）。 */
+export interface PrepView {
+  id: string
+  /** 技能的名字（技能已經不在是 id） */
+  name: string
+  /** 提示文字：預備的說明（prep.text），沒寫用技能的說明（ability.text）；技能不在是空的 */
+  hint: string
+  scope: PreparedEntry['scope']
+  /** 會用在哪裡（照技能的 prep：帶進現實或內海戰鬥、輿論戰開場用、戰鬥外的檢定修正）；技能不在時當成現實戰鬥 */
+  into: PrepInto[]
+  /** 綁的委託（commission 的；用過一次或帶 trace_start 預備時才綁）；沒綁是 null */
+  key: string | null
+  /** 綁的委託是不是現在進行中的那一件（沒綁是 null） */
+  keyNow: boolean | null
+  /** 綁的委託的說明（是現在這件時照活動的那一句；其餘是 null） */
+  keyLabel: string | null
+  /** 選的那個人（prep.target 是 person 的） */
+  target: string | null
+  /** 那個人的名字（查不到用 id） */
+  targetName: string | null
+  /** 剩多久：給玩家看的一句話 */
+  left: string
+}
+
+const intoOf = (ab: AbilityEntry | undefined): PrepInto[] => {
+  if (!ab?.prep) return ['meat']
+  const out: PrepInto[] = []
+  if (bringsIn(ab, 'meat')) out.push('meat')
+  if (bringsIn(ab, 'net')) out.push('net')
+  if (openOf(ab)) out.push('opinion')
+  if (ab.prep.out_mods?.length) out.push('out')
+  return out.length ? out : ['meat']
+}
+
+/** 下一場哪一種（只算戰鬥與輿論戰；戰鬥外的修正不算「一場」）。 */
+const nextOf = (into: PrepInto[]): string => {
+  const fights = into.filter((x) => x !== 'out')
+  if (!fights.length) return '戰鬥'
+  if (fights.length === 1) return INTO_NAME[fights[0]!]
+  return fights.every((x) => x === 'meat' || x === 'net') ? '戰鬥' : fights.map((x) => INTO_NAME[x]).join('或')
+}
+
+/**
+ * 這個人現在準備好的預備（照記下的順序）：名字、提示、會用在哪裡、綁的委託、選的人、剩多久。純函式。
+ * 剩多久照用掉的規則（prep.ts 的 bringPrep、end.ts、opinion.ts 的 usedPrep）：
+ *   next_battle：下一場用掉；commission 還沒綁：下一場帶進去並綁在那件委託上；綁在現在這件：這件委託的每一場都有效；綁在別件：現在用不上。
+ *   選了人的戰鬥外修正（out_mods）在用掉之前一直有效。
+ */
+export function prepView(k: Pick<Kernel, 'content' | 'activity'>, state: GameState, actor: ActorId): PrepView[] {
+  if (!state.actors[actor]) return []
+  const now = k.activity.active(state).find((a) => a.kind === 'commission')
+  return (abilitiesOf(state, actor).prepared ?? []).map((p): PrepView => {
+    const ab = abilityEntry(k, p.id)
+    const into = intoOf(ab)
+    const next = nextOf(into)
+    const key = p.key ?? null
+    const keyNow = key === null ? null : key === now?.id
+    const out = into.includes('out') && p.target !== undefined ? '；戰鬥外的加值用掉之前一直有效' : ''
+    const left = p.scope === 'next_battle'
+      ? `下一場${next}用掉${out}。`
+      : key === null
+        ? `下一場${next}帶進去，之後同一件委託的每一場都有效${out}。`
+        : keyNow
+          ? `這件委託結束之前的每一場${next}都有效${out}。`
+          : `綁在另一件委託上，現在用不上${out}。`
+    return {
+      id: p.id, name: ab?.name ?? p.id, hint: ab ? (ab.prep?.text ?? ab.text ?? '') : '', scope: p.scope, into,
+      key, keyNow, keyLabel: keyNow ? now!.label : null,
+      target: p.target ?? null, targetName: p.target !== undefined ? state.actors[p.target]?.name ?? p.target : null, left,
+    }
+  })
+}
