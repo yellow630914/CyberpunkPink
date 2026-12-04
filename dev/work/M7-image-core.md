@@ -107,7 +107,7 @@ interface ImageSubjectPart {
   from: string                    // 回答的功能
   name?: string; sex?: string
   age?: number                    // 年齡（歲）；有人給就用最小的那個
-  facts: Array<{ key: string; value: string }>   // 例：{ key: 'look.body.bust_size', value: '中' }、{ key: 'cyberware', value: '左臂・軍規' }
+  facts: Array<{ key: string; value: string; adult?: boolean }>   // 例：{ key: 'look.body.bust_size', value: '中' }、{ key: 'cyberware', value: '左臂・軍規' }
   text?: string                   // 給預處理讀的一段描述
 }
 // HookMap
@@ -117,6 +117,12 @@ interface ImageSubjectPart {
 - 外殼把所有回答併成一張 `SubjectSheet`（`shell/image/subject.ts`），照 `from` 排序、同一個 `key` 後面的不蓋前面的。
 - 沒有人回答：這個人物不能畫，原因「這個人物沒有可以畫的資料。」
 - **年齡**：有 `age` 而且小於 18 → 不畫，原因「這個人物的年齡資料不到 18 歲，不畫。」（H5；內容資料本來就擋 18 以下，這裡是第二道）。沒有 `age` 的照成年人處理。
+- **成人的事實**（TS 線追加，2026-12-04；計畫 Q38）：`facts` 標了 `adult: true` 的（性別、私處、器官），只在**成人路由**而且「身體的私密描寫」（`CONTENT_TAG_INTIMATE_BODY`）開著時進預處理與標籤對照。其餘情況，合併成 `SubjectSheet` 時就拿掉。一般路由的提示詞裡不會出現它們。
+- **人物資料的指紋**（TS 線追加，2026-12-04）：
+  - `subjectPrint(sheet)` 把合併後的 `facts`（含標了 `adult` 的）照 `key` 排序後做雜湊，得到短字串。`text` 不算。
+  - 畫立繪時記進版本的 `sheet`。
+  - 身體、性別、器官、義體、穿著變了，指紋就不同。介面用 `Game.images.stale(key)` 決定要不要在立繪上顯示「身體變了，要重畫嗎？」。
+  - **不自動重畫**：自動重畫會在玩家沒注意時花錢，和 Q22 同一個理由。
 
 ### 版本與鍵（`shell/image/versions.ts`）
 
@@ -131,7 +137,8 @@ interface ImageSubjectPart {
     from: 'generate' | 'tweak' | 'studio' | 'img2img' | 'inpaint' | 'upload'
     source: string; model?: string; positive: string; negative?: string; params: ImageParams; seed?: number
     adult: boolean; rating: 'general' | 'suggestive' | 'explicit'
-    parent?: string; note?: string; time: number; bytes: number; w: number; h: number }
+    parent?: string; note?: string; time: number; bytes: number; w: number; h: number
+    sheet?: string }              // 立繪：畫的時候人物資料的指紋（subjectPrint；TS 線追加）。插圖不記
   ```
 - `pruneVersions(metas, max)`：同一個鍵的版本超過 `max` 時，刪最舊的、不是目前的那幾版。純函式，回要刪的版本。
 - `planStorage(metas, capBytes)`：總量超過上限時，回要刪的版本（照時間從舊的刪、不刪任何一張的目前那一版）；刪完還超過就回 `{ over: true }`，介面提醒。
@@ -188,7 +195,7 @@ interface ImageSubjectPart {
    - `auto.scenes` 是 `all`，或是 `adult` 而且 `report.adult`：排一個 `scenes` 工作，張數照 `auto.count`。
    - `auto.portrait`：這份報告的候選人物裡還沒有目前立繪的，各排一個 `portrait`（同一個人不重複排）。
    - AI 關著時預處理走退路；生圖服務沒有設定時不排。
-8. **`Game.images`**（對介面的入口）：`portrait(subject, o?)`、`illustrate(reportId, o?: { count?; review? })`、`tweak(key, version, o)`、`studio(key, request)`、佇列的操作、`versions(key)`、`setCurrent(key, version)`、`removeVersion(key, version)`、`preview(job)`（只預處理、組好提示詞、不送出：給進階模式與工坊的試跑）、`caps(sourceName)`。
+8. **`Game.images`**（對介面的入口）：`portrait(subject, o?)`、`illustrate(reportId, o?: { count?; review? })`、`tweak(key, version, o)`、`studio(key, request)`、佇列的操作、`versions(key)`、`setCurrent(key, version)`、`removeVersion(key, version)`、`preview(job)`（只預處理、組好提示詞、不送出：給進階模式與工坊的試跑）、`caps(sourceName)`、`stale(key)`（TS 線追加：立繪目前那一版的 `sheet` 和現在的人物資料指紋不同就是 true；沒有 `sheet` 的舊版本、插圖、沒有人回答的人物都是 false）。
 9. **pending 測試**：
    - `engine/tests/pending/M7-image-subjects.test.ts`：照 M7-image-subjects 的驗收（計畫第 34 張那一列：主角、NPC、隊伍成員的 `image.subject` 各有回答；`look.body` 的十四欄都在 `facts`；義體、裝備、化身各一條；拿掉其中一個功能不崩）。
    - `ui/tests/pending/M7-image-providers.test.ts`：照計畫第 36 張那一列（NovelAI 與 OpenAI 圖片的請求形狀、能力表、錯誤分類、IndexedDB 存放的上限與修剪、佇列快照的存取）。ComfyUI 是第 39 張（M7-image-comfy），照 ElondiaRPG 的整套流程，由做的人自己寫測試，這裡不寫。從 `../../src/ai/image` import，現在還不存在，照預期是紅的；用注入的 `fetch`。
@@ -197,6 +204,9 @@ interface ImageSubjectPart {
 
 - **注入**：`new Game({ imageProviders: { fake: f }, imageStore, imageSources })` 會用到 `f`；沒有注入時加工作直接失敗，原因句對。
 - **人物**：兩個假功能回答 `image.subject`，合併的順序與「後面的不蓋前面的」；沒有人回答不能畫；`age: 17` 不畫。
+- **成人的事實與指紋**（TS 線追加）：
+  - 標了 `adult: true` 的事實，只在成人路由而且 `intimate_body` 開著時出現在預處理的輸入裡。一般路由、或關掉篩選時都沒有。
+  - 畫一張立繪之後，`stale(key)` 是 false；回答 `image.subject` 的假功能改了一條事實之後，變成 true；改回來又是 false。
 - **任務**：`image_prompt` 與 `storyboard` 的檢查（`after` 超出範圍、`ref` 不在名單、張數過多、評級超過上限被夾下）；AI 關著時兩個退路的結果固定。
 - **組提示詞**：
   - 人物資料的固定標籤一定在正向裡（年齡段、體型），預處理的結果裡沒有也一樣。

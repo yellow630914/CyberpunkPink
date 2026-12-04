@@ -13,6 +13,7 @@ export const NORMAL_ENEMY_COEF: EnemyCoefTable = {
 export const DEFAULT_RULES: SaveRules = {
   difficulty: 'normal',
   dcOffset: 0,
+  prOffset: 0,
   fastTravel: true,
   billMult: 1,
   enemyCoef: NORMAL_ENEMY_COEF,

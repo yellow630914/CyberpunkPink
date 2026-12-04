@@ -48,7 +48,7 @@ import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
 import { TextFiller } from './texts'
 import { deliverBlock, deliverDraft } from '../features/unreg'
-import type { Provider, ProviderSource } from './ai/provider'
+import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
 import { Limiter } from './ai/provider'
 import type { AiSettings } from './ai/settings'
 import { ProviderHub, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
@@ -68,9 +68,16 @@ export interface GameOptions {
   sources?: Record<string, ProviderSource>
   /** 假的服務商：沒有金鑰（或那一家還沒接上）的任務用它；給 null 就是走退路 */
   fakeProvider?: Provider | null
+  /**
+   * 真的服務商（M7-ai-core 第 5 項）：照 provider id 注入，寫進 hub.factories。ui 的 PROVIDERS（ui/src/ai/providers/）傳進來；引擎自己不 import 任何 SDK。
+   * 沒注入的那一家照舊用假的服務商
+   */
+  providers?: Partial<Record<ProviderId, ProviderFactory>>
   /** 時鐘（毫秒）：只用來記每一次請求花了多久。測試給固定的 */
   now?: () => number
   idleTimeoutMs?: number
+  /** 等一段時間（rate_limit 的 retry-after；TaskEnv.sleep）。測試給不真的睡的；沒給用 setTimeout */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   /** 嚴格模式：檢查掛鉤有沒有偷改狀態 */
   strict?: boolean
 }
@@ -225,8 +232,12 @@ export class Game {
     readyFeatures(this.k)
     this.settings = sanitizeAiSettings(opts.ai)
     this.hub = new ProviderHub(opts.sources ?? {}, opts.fakeProvider ?? null)
+    for (const [id, factory] of Object.entries(opts.providers ?? {})) if (typeof factory === 'function') this.hub.factories[id] = factory
     this.tasks = new TaskRegistry(this.k.probe)
-    this.taskEnv = { hub: this.hub, limiter: this.limiter, probe: this.k.probe, now: opts.now ?? (() => Date.now()), idleTimeoutMs: opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS }
+    this.taskEnv = {
+      hub: this.hub, limiter: this.limiter, probe: this.k.probe, now: opts.now ?? (() => Date.now()), idleTimeoutMs: opts.idleTimeoutMs ?? IDLE_TIMEOUT_MS,
+      ...(opts.sleep ? { sleep: opts.sleep } : {}),
+    }
     this.chainEnv = { k: this.k, tasks: this.tasks, taskEnv: this.taskEnv, commit: (draft) => this.commitWithLaunch(draft, true) }
     registerFreeActionTasks(this.k, this.tasks)
     registerSceneTasks(this.k, this.tasks)
@@ -277,6 +288,14 @@ export class Game {
     this.notifyListeners(reports)
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
     this.textFiller.flush()
+  }
+
+  /**
+   * 換一組模型來源（設定頁改了來源；M7-ai-core 第 5 項）：不必重開局。清掉 hub 建好的服務商，之後的請求照新的來源。
+   * 這裡不消毒：介面先用 sanitizeSources 清過再傳進來（來源有金鑰，不進存檔、不進探針）
+   */
+  setSources(sources: Record<string, ProviderSource>): void {
+    this.hub.setSources(sources)
   }
 
   setAiSettings(raw: unknown): void {

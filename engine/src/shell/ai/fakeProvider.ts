@@ -6,7 +6,7 @@
 //   拒絕、逾時、串流中斷、asked 對不上、少交 <covered>。
 // - 記錄每一次收到的請求，讓測試檢查請求裡有沒有 <results>、<previous_error> 等。
 
-import type { AiEvent, AiRequest, Provider, ProviderSource } from './provider'
+import type { AiErrorKind, AiEvent, AiRequest, Provider, ProviderSource } from './provider'
 import { AiError } from './provider'
 
 export interface FakeReply {
@@ -24,6 +24,14 @@ export interface FakeReply {
   networkError?: string
   /** 送出前先等幾毫秒（測同時跑的上限） */
   delayMs?: number
+  /** 丟一個指定分類的錯誤（M7-ai-core：auth、bad_request、rate_limit、overloaded……；rate_limit 可以帶 retryAfterMs） */
+  error?: { kind: AiErrorKind; message?: string; retryAfterMs?: number }
+  /** done 事件帶的「實際回答的模型」（測 AttemptLog.served；伺服器端的拒絕備援換了模型） */
+  model?: string
+  /** 被拒絕時的類別（done.refusal.category）；只在 refusal 是 true 時有用 */
+  refusalCategory?: string
+  /** 回一個工具呼叫（連線測試的工具那一項）：在文字之前送 tool_call 事件 */
+  toolCall?: { name: string; args?: unknown }
 }
 
 export type FakeScriptEntry = FakeReply | ((req: AiRequest) => FakeReply)
@@ -246,17 +254,26 @@ export interface FakeProviderOpts {
   whenEmpty?: 'auto' | 'error'
   /** 每一次請求都套用的對抗模式（可以只對某幾個任務） */
   adversarial?: { mode: AdversarialMode; tasks?: string[] }
+  /** 改來源的名字與模型（M7-ai-core：測試要分出主要的與備用的；當成 ProviderFactory 的產物時照工廠拿到的來源） */
+  source?: Partial<ProviderSource>
+  /** 改能力（連線測試的「不支援」） */
+  supports?: Partial<Provider['supports']>
 }
 
+/** 假的服務商的預設來源。 */
+export const FAKE_SOURCE: ProviderSource = { name: '假的服務商', provider: 'fake', model: 'fake-1' }
+
 export class FakeProvider implements Provider {
-  readonly source: ProviderSource = { name: '假的服務商', provider: 'fake', model: 'fake-1' }
-  readonly supports = { structured: true, tools: false }
+  readonly source: ProviderSource
+  readonly supports: Provider['supports']
   /** 收到的每一次請求 */
   readonly requests: AiRequest[] = []
   private script: FakeScriptEntry[]
   private byTask: Record<string, FakeScriptEntry[]>
 
   constructor(private opts: FakeProviderOpts = {}) {
+    this.source = { ...FAKE_SOURCE, ...(opts.source ?? {}) }
+    this.supports = { structured: true, tools: false, ...(opts.supports ?? {}) }
     this.script = [...(opts.script ?? [])]
     this.byTask = Object.fromEntries(Object.entries(opts.byTask ?? {}).map(([k, v]) => [k, [...v]]))
   }
@@ -279,8 +296,11 @@ export class FakeProvider implements Provider {
     const reply = this.next(req)
     if (reply.delayMs) await sleep(reply.delayMs, signal)
     if (reply.networkError) throw new AiError('network', reply.networkError)
+    if (reply.error) throw new AiError(reply.error.kind, reply.error.message ?? `假的服務商：${reply.error.kind}`, [], { retryAfterMs: reply.error.retryAfterMs })
     if (reply.hang) await sleep(2 ** 30, signal)
-    if (reply.refusal) return void (yield { type: 'done', stop: 'refusal' })
+    const model = reply.model !== undefined ? { model: reply.model } : {}
+    if (reply.refusal) return void (yield { type: 'done', stop: 'refusal', ...model, ...(reply.refusalCategory !== undefined ? { refusal: { category: reply.refusalCategory } } : {}) })
+    if (reply.toolCall) yield { type: 'tool_call', id: `call_${this.requests.length}`, name: reply.toolCall.name, args: reply.toolCall.args ?? {} }
     const text = reply.text ?? (reply.json !== undefined ? JSON.stringify(reply.json) : '')
     if (reply.breakAfter !== undefined) {
       yield { type: 'text', text: text.slice(0, reply.breakAfter) }
@@ -290,7 +310,7 @@ export class FakeProvider implements Provider {
     const half = Math.ceil(text.length / 2)
     if (text) yield { type: 'text', text: text.slice(0, half) }
     if (text.length > half) yield { type: 'text', text: text.slice(half) }
-    yield { type: 'done', stop: 'end', usage: { input: req.system.length + req.messages.reduce((n, m) => n + m.content.length, 0), output: text.length } }
+    yield { type: 'done', stop: 'end', usage: { input: req.system.length + req.messages.reduce((n, m) => n + m.content.length, 0), output: text.length }, ...model }
   }
 }
 

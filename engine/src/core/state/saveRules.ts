@@ -1,5 +1,5 @@
 // L3 狀態核心：存檔規則表（MIGRATION A「存檔規則」；BALANCE 第 7 節；CHARACTER 5.6 節）與內容篩選（LEWD_SYSTEM 第 9 節）。
-// 難度只調敵人與 DC：DC 的偏移（dcOffset）與敵人的係數（enemyCoef，BALANCE 7.2 節）。
+// 難度只調敵人與 DC：DC 的偏移（dcOffset）、敵人的係數（enemyCoef）與輿論戰對手的公關點偏移（prOffset，M7-gaps-core），BALANCE 7.2 節。
 // 放在狀態核心：rules 變更要用 sanitizeRules 驗值（提交得進去的規則，存檔再讀檔要一模一樣）。
 
 import type { EnemyCoef, EnemyCoefTable, SaveRules } from '../types'
@@ -12,6 +12,10 @@ export const DIFFICULTIES = ['story', 'easy', 'normal', 'hard', 'legend', 'custo
 export const DIFFICULTY_DC_OFFSET: Record<Exclude<SaveRules['difficulty'], 'custom'>, number> = { story: -2, easy: -1, normal: 0, hard: 1, legend: 2 }
 /** 自訂難度的 DC 偏移範圍（CORE_RULES 第 3 節：−4～+4）。 */
 export const CUSTOM_DC_OFFSET_RANGE = [-4, 4] as const
+/** 預設的五個難度的輿論戰對手公關點偏移（BALANCE 7.2 節那一欄；M7-gaps-core）。 */
+export const DIFFICULTY_PR_OFFSET: Record<Exclude<SaveRules['difficulty'], 'custom'>, number> = { story: -1, easy: -1, normal: 0, hard: 1, legend: 2 }
+/** 自訂難度的公關點偏移範圍（BALANCE 7.3 節：−3～+3）。 */
+export const CUSTOM_PR_OFFSET_RANGE = [-3, 3] as const
 
 const coef = (hp: number, dmg: number, load: number): EnemyCoef => ({ hp, dmg, load })
 const table = (boss: EnemyCoef, minions: EnemyCoef): EnemyCoefTable => ({ boss, minions: [{ ...minions }, { ...minions }, { ...minions }] })
@@ -78,6 +82,8 @@ export function sanitizeRules(raw: unknown): SaveRules {
   return {
     difficulty,
     dcOffset: difficulty === 'custom' ? clamp(int(r.dcOffset, 0), CUSTOM_DC_OFFSET_RANGE[0], CUSTOM_DC_OFFSET_RANGE[1]) : DIFFICULTY_DC_OFFSET[difficulty],
+    // 公關點的偏移（M7-gaps-core）：和 DC 偏移同一個做法：選了預設難度跟著難度走，自訂的取整數、夾在 −3～+3，壞的值是 0
+    prOffset: difficulty === 'custom' ? clamp(int(r.prOffset, 0), CUSTOM_PR_OFFSET_RANGE[0], CUSTOM_PR_OFFSET_RANGE[1]) : DIFFICULTY_PR_OFFSET[difficulty],
     fastTravel: bool(r.fastTravel, d.fastTravel),
     billMult: clamp(num(r.billMult, d.billMult), 0, 2),
     defeatView: oneOf(r.defeatView, ['always', 'skippable', 'never'] as const, d.defeatView),

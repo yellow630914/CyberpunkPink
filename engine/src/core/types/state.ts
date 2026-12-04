@@ -89,6 +89,12 @@ export interface SaveRules {
   difficulty: 'story' | 'easy' | 'normal' | 'hard' | 'legend' | 'custom'
   /** 檢定 DC 的偏移：預設的五個難度是 −2～+2，自訂 −4～+4 */
   dcOffset: number
+  /**
+   * 輿論戰對手每回合公關點的偏移（BALANCE 7.2、7.3 節；M7-gaps-core）：預設的五個難度照 DIFFICULTY_PR_OFFSET（−1、−1、0、+1、+2），
+   * 自訂 −3～+3 的整數（CUSTOM_PR_OFFSET_RANGE）。核心只存；讀它的是 opinion（自訂難度時；其餘難度照 opinion_rule.pr_by_difficulty）。
+   * sanitizeRules 一律補齊：舊的存檔讀進來補上（不另寫遷移，照 dcOffset 的做法）
+   */
+  prOffset: number
   /** 關閉快速移動 */
   fastTravel: boolean
   /** 每週帳單的倍率 ×0～2 */

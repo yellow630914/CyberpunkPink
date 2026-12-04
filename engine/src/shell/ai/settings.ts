@@ -2,7 +2,8 @@
 // 所以 ui 的 store 把讀到的物件原樣傳進來就行。引擎只收設定物件，不碰 localStorage。
 // 這是這台機器的偏好，所有存檔共用，不進存檔（AI_TASKS 2.5 節）。
 
-import type { ProviderFactory, ProviderSource, Provider } from './provider'
+import type { ProviderFactory, ProviderId, ProviderSource, Provider, TaskEffort, TaskParams } from './provider'
+import { TASK_EFFORTS } from './provider'
 import { bool, clamp, int, isRecord } from '../../core/util/sanitize'
 
 /** 成人場景的 AI 開到哪一層。 */
@@ -78,6 +79,12 @@ export interface AiSettings {
   fb: Record<string, string>
   /** 成人路由的來源，鍵是 narrate_adult、scene、aftercare…… */
   adult: Record<string, string>
+  /**
+   * 每個任務的參數（PROMPTS 2.13；M7-ai-core 第 3 項）：鍵是任務的 id，鍵 * 是沒有另外設定的任務用的。runTask 逐欄照「任務自己的 → * → 沒有」帶進 AiRequest.params（paramsFor）。
+   * 選填：沒寫就是都不送。和 sceneAi、partAi 一樣，預設的物件裡不放它（cpp-ai-v1 的形狀不變）；sanitizeAiSettings 丟掉不合法的值、空的那一列。
+   * 存法照 AiSettings：這台機器的偏好，不進存檔
+   */
+  params?: Record<string, TaskParams>
 }
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
@@ -116,6 +123,32 @@ const record = <T>(v: unknown, pick: (x: unknown) => T | undefined): Record<stri
   return out
 }
 
+/** 每個任務的溫度範圍與輸出長度的上限（TaskParams）。 */
+export const TEMPERATURE_RANGE = [0, 2] as const
+export const MAX_TOKENS_RANGE = [1, 128_000] as const
+
+/** 一列任務參數清乾淨：effort 只收 TASK_EFFORTS，temperature 0～2 的有限數字，maxTokens 1～128000 的整數；不合法的那一欄丟掉。全丟光回 undefined。 */
+export function sanitizeTaskParams(raw: unknown): TaskParams | undefined {
+  if (!isRecord(raw)) return undefined
+  const out: TaskParams = {}
+  if ((TASK_EFFORTS as readonly unknown[]).includes(raw.effort)) out.effort = raw.effort as TaskEffort
+  const t = raw.temperature
+  if (typeof t === 'number' && Number.isFinite(t) && t >= TEMPERATURE_RANGE[0] && t <= TEMPERATURE_RANGE[1]) out.temperature = t
+  const m = raw.maxTokens
+  if (typeof m === 'number' && Number.isSafeInteger(m) && m >= MAX_TOKENS_RANGE[0] && m <= MAX_TOKENS_RANGE[1]) out.maxTokens = m
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+/**
+ * 這個任務送出去的參數：每一欄照「任務自己的 → * → 沒有」（逐欄：任務自己只設了 effort，溫度照樣用 * 的；**暫定讀法**，PROMPTS 2.13 沒寫兩列怎麼疊）。
+ * 一欄都沒有回 undefined（請求不帶 params）。
+ */
+export function paramsFor(settings: Pick<AiSettings, 'params'>, task: string): TaskParams | undefined {
+  const own = settings.params?.[task], all = settings.params?.['*']
+  const out: TaskParams = { ...(all ?? {}), ...(own ?? {}) }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 /** 把外面傳進來的設定清乾淨。開關收布林，也收 0／1（cpp-ai-v1 存的是 0／1）；缺的補預設值。 */
 export function sanitizeAiSettings(raw: unknown): AiSettings {
   const r = isRecord(raw) ? raw : {}
@@ -137,7 +170,79 @@ export function sanitizeAiSettings(raw: unknown): AiSettings {
   out.polish = record(r.polish, (x) => (x === true || x === 1 ? true : x === false || x === 0 ? false : undefined))
   out.retry = record(r.retry, (x) => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), 0, RETRY_MAX) : undefined))
   for (const k of ['src', 'fb', 'adult'] as const) out[k] = record(r[k], (x) => (typeof x === 'string' && x ? x : undefined))
+  const params = record(r.params, sanitizeTaskParams)
+  if (Object.keys(params).length > 0) out.params = params
   return out as unknown as AiSettings
+}
+
+// ---- 模型來源（PROMPTS 2.13；M7-ai-core 第 5 項） ----
+
+/** 設定頁出現的五家（fake 不在設定頁出現）。 */
+export const PROVIDER_IDS = ['anthropic', 'openai', 'openai_compatible', 'gemini', 'vertex'] as const satisfies readonly ProviderId[]
+/** 最多幾個來源（PROMPTS 2.13）。 */
+export const MAX_SOURCES = 8
+/** 來源的 options 最多多大（JSON.stringify 之後的 UTF-8 位元組）。 */
+export const SOURCE_OPTIONS_MAX_BYTES = 8 * 1024
+
+/** UTF-8 的位元組數（引擎不用 TextEncoder 之類的瀏覽器 API）。 */
+function utf8Length(s: string): number {
+  let n = 0
+  for (const ch of s) {
+    const c = ch.codePointAt(0)!
+    n += c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4
+  }
+  return n
+}
+
+/** 一個普通物件（不是陣列、不是類別的實例），JSON 之後不超過 8 KB；不是的話回 undefined（整個 options 丟掉）。 */
+function sanitizeOptions(raw: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(raw)) return undefined
+  const proto = Object.getPrototypeOf(raw)
+  if (proto !== Object.prototype && proto !== null) return undefined
+  let text: string | undefined
+  try {
+    text = JSON.stringify(raw)
+  } catch {
+    return undefined
+  }
+  if (typeof text !== 'string' || utf8Length(text) > SOURCE_OPTIONS_MAX_BYTES) return undefined
+  return JSON.parse(text) as Record<string, unknown>
+}
+
+const isHttpUrl = (v: unknown): v is string => {
+  if (typeof v !== 'string') return false
+  const m = /^(https?):\/\/[^\s/?#]+/i.exec(v.trim())
+  return !!m
+}
+
+/**
+ * 把外面來的來源清乾淨（設定頁存之前、交給 Game 之前；M7-ai-core 第 5 項）。收陣列或「名字 → 來源」的物件，回「名字 → 來源」：
+ * - 整筆丟掉：名字是空的（去頭尾空白之後）、名字和前面的重複、provider 不是 PROVIDER_IDS 之一、模型是空的、已經有 8 個。
+ * - 只丟那一欄：baseUrl 不是 http／https 的網址；maxTokens 不是 1～128000 的整數；apiKey 不是非空字串；serverFallback 不是布林；
+ *   options 不是普通物件或 JSON 超過 8 KB（整個 options 丟掉，其餘欄位留著）。不認得的欄位丟掉。
+ * - 不檢查 options 裡面的鍵（那是服務商的事）。
+ */
+export function sanitizeSources(raw: unknown): Record<string, ProviderSource> {
+  const list: unknown[] = Array.isArray(raw) ? raw : isRecord(raw) ? Object.entries(raw).map(([k, v]) => (isRecord(v) && v.name === undefined ? { ...v, name: k } : v)) : []
+  const out: Record<string, ProviderSource> = {}
+  let count = 0
+  for (const x of list) {
+    if (count >= MAX_SOURCES) break
+    if (!isRecord(x)) continue
+    const name = typeof x.name === 'string' ? x.name.trim() : ''
+    const model = typeof x.model === 'string' ? x.model.trim() : ''
+    if (!name || Object.hasOwn(out, name) || !(PROVIDER_IDS as readonly unknown[]).includes(x.provider) || !model) continue
+    const src: ProviderSource = { name, provider: x.provider as ProviderId, model }
+    if (typeof x.apiKey === 'string' && x.apiKey !== '') src.apiKey = x.apiKey
+    if (isHttpUrl(x.baseUrl)) src.baseUrl = (x.baseUrl as string).trim()
+    if (typeof x.maxTokens === 'number' && Number.isSafeInteger(x.maxTokens) && x.maxTokens >= MAX_TOKENS_RANGE[0] && x.maxTokens <= MAX_TOKENS_RANGE[1]) src.maxTokens = x.maxTokens
+    if (typeof x.serverFallback === 'boolean') src.serverFallback = x.serverFallback
+    const options = sanitizeOptions(x.options)
+    if (options) src.options = options
+    out[name] = src
+    count++
+  }
+  return out
 }
 
 /** 未登錄零件的起名要不要問 AI（沒寫是要）。 */
@@ -166,15 +271,48 @@ export function retriesFor(settings: AiSettings, task: string): number {
 /**
  * 服務商的總管：照設定替每個任務找出要用的服務商。
  * - 總開關關著：一律沒有（走退路）。
- * - 任務指到的來源有金鑰、而且那一家的服務商已經接上（factories 裡有）：用真的。
+ * - 任務指到的來源用得上（有金鑰，或是 openai_compatible 而且寫了 baseUrl：本機的 Ollama、LM Studio 常常不要金鑰；M7-ai-core 第 5 項），
+ *   而且那一家的服務商已經接上（factories 裡有；GameOptions.providers 注入）：用真的。
  * - 否則用假的服務商（有給的話）；沒給就沒有（走退路）。
+ * - 備用模型（PROMPTS 2.13）：resolveFallback。
  */
 export class ProviderHub {
-  /** 真的服務商：照 provider id 註冊。M0 是空的 */
+  /** 真的服務商：照 provider id 註冊（GameOptions.providers 寫進來；ui 的 PROVIDERS） */
   readonly factories: Partial<Record<string, ProviderFactory>> = {}
   private cache = new Map<string, Provider>()
 
   constructor(public sources: Record<string, ProviderSource> = {}, public fake: Provider | null = null) {}
+
+  /** 換一組來源（設定頁改了來源；Game.setSources）：清掉建好的服務商，之後的請求照新的來源建。 */
+  setSources(sources: Record<string, ProviderSource>): void {
+    this.sources = sources
+    this.cache.clear()
+  }
+
+  /** 這個來源接得上真的服務商：那一家已經注入，而且有金鑰（相容 OpenAI 的服務寫了 baseUrl 也算）。 */
+  usable(source: ProviderSource | undefined): source is ProviderSource {
+    if (!source || !this.factories[source.provider]) return false
+    return !!source.apiKey || (source.provider === 'openai_compatible' && !!source.baseUrl)
+  }
+
+  private build(source: ProviderSource): Provider {
+    const key = `${source.name}/${source.provider}/${source.model}`
+    if (!this.cache.has(key)) this.cache.set(key, this.factories[source.provider]!(source))
+    return this.cache.get(key)!
+  }
+
+  /**
+   * 這個任務的備用模型（PROMPTS 2.13；M7-ai-core 第 2 項）。下面幾種回 null（沒有備用，照舊用主要的來源重試）：
+   * 總開關關著；走成人路由（成人路由一律沒有備用）；settings.fb[task] 沒設；指到的來源不存在、用不上（沒有金鑰、那一家沒接上）；
+   * 和主要的來源同一個名字。備用沒有假的服務商可以退。
+   */
+  resolveFallback(settings: AiSettings, task: string, o: { adult?: boolean } = {}): Provider | null {
+    if (!settings.ai || o.adult) return null
+    const name = settings.fb[task]
+    if (!name || name === this.sourceNameFor(settings, task, o)) return null
+    const source = this.sources[name]
+    return this.usable(source) ? this.build(source) : null
+  }
 
   /**
    * 這個任務用哪個來源（名字）。adult：走成人路由（由引擎看狀態決定，不看 AI；AI_TASKS 第 1 節第 9 條）：設定的 adult 表有指定就用它，
@@ -191,12 +329,6 @@ export class ProviderHub {
   resolve(settings: AiSettings, task: string, o: { adult?: boolean } = {}): Provider | null {
     if (!settings.ai) return null
     const source = this.sources[this.sourceNameFor(settings, task, o)]
-    const factory = source ? this.factories[source.provider] : undefined
-    if (source?.apiKey && factory) {
-      const key = `${source.name}/${source.provider}/${source.model}`
-      if (!this.cache.has(key)) this.cache.set(key, factory(source))
-      return this.cache.get(key)!
-    }
-    return this.fake
+    return this.usable(source) ? this.build(source) : this.fake
   }
 }

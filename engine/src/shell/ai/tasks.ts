@@ -1,13 +1,13 @@
 // L7 外殼：AI 任務。一個任務只做一件事：自己的請求、輸出格式、驗證與退路（AI_TASKS 第 1 節第 2、5 條）。
 // runTask 是所有任務共用的管線：排隊（同時最多 3 個）→ 送出 → 逾時與取消 → 解析 → 驗證與夾值 →
-// 失敗時照分類自動重試（把上一次的錯誤放進 <previous_error>）→ 都失敗就等玩家或走退路。
+// 失敗時照分類自動重試（把上一次的錯誤放進 <previous_error>；連線類的錯誤換備用模型，見 runTask）→ 都失敗就等玩家或走退路。
 
 import type { ClampNote } from '../../core/types'
 import type { Probe } from '../../core/state/probe'
 import type { AiErrorKind, AiRequest, Limiter, Provider, TokenUsage } from './provider'
 import { AiError } from './provider'
 import type { AiSettings, ProviderHub } from './settings'
-import { retriesFor } from './settings'
+import { paramsFor, retriesFor } from './settings'
 
 /** 逾時：閒置 3 分鐘（收到文字、思考或工具呼叫就重設）。所有任務一致（AI_TASKS 2.6 節）。 */
 export const IDLE_TIMEOUT_MS = 180_000
@@ -77,7 +77,14 @@ export class TaskRegistry {
 
 export interface AttemptLog {
   n: number
+  /** 這一次實際用的來源：「服務商/模型」（換了備用模型的那一次就是備用的） */
   model: string
+  /** 這一次用的是備用模型（PROMPTS 2.13；M7-ai-core 第 2 項） */
+  fallback?: true
+  /** 服務商回應裡實際回答的模型（done.model；Anthropic 伺服器端的拒絕備援換了模型時和來源寫的不同）。任務鏈列與用量統計讀這一欄 */
+  served?: string
+  /** 被拒絕時服務商給的類別（done.refusal；任務鏈列顯示「被拒絕（<類別>）」） */
+  refusal?: { category?: string }
   start: number
   end: number
   usage?: TokenUsage
@@ -96,6 +103,7 @@ export interface TaskOutcome<O = unknown> {
   marks: string[]
   attempts: AttemptLog[]
   error?: { kind: AiErrorKind; message: string; details: string[] }
+  /** 最後一次（成功時就是成功的那一次）實際用的來源：「服務商/模型」 */
   model?: string
 }
 
@@ -106,6 +114,11 @@ export interface TaskEnv {
   /** 時鐘（毫秒）。測試給固定的，結果才可重現 */
   now(): number
   idleTimeoutMs: number
+  /**
+   * 等一段時間（rate_limit 的 retry-after；M7-ai-core 第 1 項）。測試注入一個不真的睡的；沒給用 setTimeout。
+   * signal 取消時要丟 AiError('cancel')
+   */
+  sleep?(ms: number, signal?: AbortSignal): Promise<void>
 }
 
 export interface RunTaskOpts {
@@ -140,9 +153,46 @@ export function parseJsonLoose(text: string): unknown {
   }
 }
 
-const RETRYABLE: ReadonlySet<AiErrorKind> = new Set(['timeout', 'network', 'format', 'validation'])
+/** 會自動重試的錯誤（AI_TASKS 第 8 節）。refusal、auth、bad_request、cancel 不重試。 */
+export const RETRYABLE_KINDS: readonly AiErrorKind[] = ['timeout', 'network', 'format', 'validation', 'rate_limit', 'overloaded']
+/** 連線類的錯誤：之後剩下的每一次都改用備用模型（runTask 的規則 2）。 */
+export const CONNECTION_KINDS: readonly AiErrorKind[] = ['timeout', 'network', 'rate_limit', 'overloaded']
+const RETRYABLE: ReadonlySet<AiErrorKind> = new Set(RETRYABLE_KINDS)
+const CONNECTION: ReadonlySet<AiErrorKind> = new Set(CONNECTION_KINDS)
 
-async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?: AbortSignal): Promise<{ text: string; stop: string; usage?: TokenUsage }> {
+/** rate_limit 的 retry-after 最多等多久（毫秒）。超過就不等：同一個來源不再重試（換得到備用的照換）。 */
+export const RETRY_AFTER_MAX_MS = 60_000
+/** auth 錯誤給玩家看的句子（**暫定**；PROMPTS 2.13 只寫了逾時與網路錯誤）。服務商原本的訊息放在 details。 */
+export const AUTH_ERROR_MESSAGE = '這個來源的金鑰不對，或沒有這個模型的權限。請到設定的 AI 來源檢查。'
+/** bad_request 錯誤給玩家看的句子的開頭，後面接服務商的訊息（**暫定**）。 */
+export const BAD_REQUEST_PREFIX = '服務商不接受這個請求：'
+
+/** 照分類改寫給玩家看的錯誤訊息：auth 換成固定的句子（原訊息放進 details），bad_request 前面加 BAD_REQUEST_PREFIX；其他原樣。 */
+function playerFacing(err: AiError): AiError {
+  if (err.kind === 'auth') return new AiError('auth', AUTH_ERROR_MESSAGE, err.message ? [err.message, ...err.details] : err.details)
+  if (err.kind === 'bad_request' && !err.message.startsWith(BAD_REQUEST_PREFIX)) return new AiError('bad_request', `${BAD_REQUEST_PREFIX}${err.message || '（沒有訊息）'}`, err.details)
+  return err
+}
+
+const realSleep = (ms: number, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new AiError('cancel', '取消'))
+    const t = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve() }, ms)
+    const onAbort = () => { clearTimeout(t); reject(new AiError('cancel', '取消')) }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+
+const modelOf = (p: Provider): string => `${p.source.provider}/${p.source.model}`
+
+interface Collected {
+  text: string
+  stop: string
+  usage?: TokenUsage
+  model?: string
+  refusal?: { category?: string }
+}
+
+async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?: AbortSignal): Promise<Collected> {
   const ac = new AbortController()
   let timedOut = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -167,7 +217,13 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
       arm()
       const ev = next.value
       if (ev.type === 'text') text += ev.text
-      else if (ev.type === 'done') return { text, stop: ev.stop, usage: ev.usage }
+      else if (ev.type === 'done') {
+        return {
+          text, stop: ev.stop, usage: ev.usage,
+          ...(typeof ev.model === 'string' && ev.model !== '' ? { model: ev.model } : {}),
+          ...(ev.refusal ? { refusal: typeof ev.refusal.category === 'string' && ev.refusal.category !== '' ? { category: ev.refusal.category } : {} } : {}),
+        }
+      }
     }
   } finally {
     if (timer) clearTimeout(timer)
@@ -175,28 +231,67 @@ async function collect(provider: Provider, req: AiRequest, env: TaskEnv, signal?
   }
 }
 
-/** 跑一個任務。永遠不丟錯：結果用 status 表示。 */
+/**
+ * 跑一個任務。永遠不丟錯：結果用 status 表示。
+ *
+ * 備用模型（PROMPTS 2.13；M7-ai-core 第 2 項；**暫定**的讀法）。有備用（hub.resolveFallback 不是 null）時：
+ * 1. 自動重試的最後一次一定改用備用（maxAttempts > 1 時才有「最後一次重試」）。
+ * 2. 遇到連線類的錯誤（timeout、network、rate_limit、overloaded）之後，剩下的每一次都改用備用。
+ * 3. 連線類的錯誤發生在最後一次、而且還沒用過備用：多給一次用備用的機會（只多這一次）。所以重試 0 次的任務，網路錯誤之後也會用備用試一次。
+ * 4. 被拒絕、auth、bad_request：不重試、不換（取消也不重試）。
+ * 成人路由沒有備用（resolveFallback 回 null）。第一次換到備用時探針發 task.fallback_model { task, from, to, reason }（reason：last_retry 或觸發的錯誤分類）。
+ *
+ * rate_limit 帶 retryAfterMs：下一次還是同一個來源時，送出前先等這麼久（env.sleep；不佔同時跑的名額）；超過 RETRY_AFTER_MAX_MS 就不等，
+ * 同一個來源不再重試（下一次要換備用的照換）。換到備用的那一次不等。
+ */
 export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, ctx: TaskCtx, opts: RunTaskOpts = {}): Promise<TaskOutcome<O>> {
   const out: TaskOutcome<O> = { status: 'failed', clamps: [], marks: [], attempts: [] }
   // 成人路由：任務自己寫了 adult（永遠是成人），或這一步所在的鏈要求（ctx.adult）
   const adult = def.adult === true || ctx.adult === true
   ctx = adult ? { ...ctx, adult: true } : ctx
-  const provider = opts.forceFallback ? null : env.hub.resolve(ctx.settings, def.id, { adult })
-  if (!provider) return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
+  const primary = opts.forceFallback ? null : env.hub.resolve(ctx.settings, def.id, { adult })
+  if (!primary) return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
+  const backup = env.hub.resolveFallback(ctx.settings, def.id, { adult })
+  const sleep = env.sleep ?? realSleep
 
-  out.model = `${provider.source.provider}/${provider.source.model}`
+  out.model = modelOf(primary)
   const prompt = def.build(input, ctx)
   const maxAttempts = 1 + (def.retries ?? retriesFor(ctx.settings, def.id))
+  const params = paramsFor(ctx.settings, def.id)
   let previousError = [...(opts.previousError ?? [])]
+  // switched：連線類的錯誤之後改用備用（規則 2）；extra：規則 3 的那一次已經給過；waitMs：下一次送出前要等多久（rate_limit）
+  let limit = maxAttempts, switched = false, extra = false, usedBackup = false, waitMs = 0
+  let lastKind: AiErrorKind | undefined
 
-  for (let n = 1; n <= maxAttempts; n++) {
+  for (let n = 1; n <= limit; n++) {
+    const onBackup = !!backup && (switched || (maxAttempts > 1 && n === maxAttempts))
+    const provider = onBackup ? backup! : primary
+    if (onBackup && !usedBackup) {
+      usedBackup = true
+      const reason = switched && lastKind ? lastKind : 'last_retry'
+      env.probe.emit('shell/ai/tasks', 'task.fallback_model', () => ({ task: def.id, from: modelOf(primary), to: modelOf(backup!), reason }))
+    }
+    if (waitMs > 0) {
+      // 只有下一次還是同一個來源才會設 waitMs（retry-after 是那個來源的）；等的時候不佔同時跑的名額
+      const ms = waitMs
+      waitMs = 0
+      try {
+        await sleep(ms, opts.signal)
+      } catch (e) {
+        const err = e instanceof AiError ? e : new AiError('cancel', '取消')
+        out.error = { kind: err.kind, message: err.message, details: err.details }
+        return out
+      }
+    }
     const user = renderPrompt(prompt, previousError)
     const req: AiRequest = {
       task: def.id, system: prompt.system, messages: [{ role: 'user', content: user }],
       ...(def.schema ? { schema: def.schema } : {}), ...(ctx.adult ? { adult: true } : {}),
+      ...(params ? { params: { ...params } } : {}),
       meta: { chain: ctx.chain, step: ctx.step, attempt: n },
     }
-    const log: AttemptLog = { n, model: out.model, start: 0, end: 0, prompt: user, raw: '' }
+    const log: AttemptLog = { n, model: modelOf(provider), ...(onBackup ? { fallback: true as const } : {}), start: 0, end: 0, prompt: user, raw: '' }
+    out.model = log.model
     try {
       const res = await env.limiter.run(async () => {
         log.start = env.now()
@@ -208,7 +303,11 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
       })
       log.raw = res.text
       log.usage = res.usage
-      if (res.stop === 'refusal') throw new AiError('refusal', '服務商拒絕了這次請求')
+      if (res.model) log.served = res.model
+      if (res.stop === 'refusal') {
+        log.refusal = res.refusal ?? {}
+        throw new AiError('refusal', res.refusal?.category ? `服務商拒絕了這次請求（${res.refusal.category}）` : '服務商拒絕了這次請求')
+      }
       const raw = def.output === 'json' ? parseJsonLoose(res.text) : res.text
       const checked = def.check(raw, input, ctx)
       if (!checked.ok) throw new AiError('validation', '驗證不過', checked.errors)
@@ -216,16 +315,34 @@ export async function runTask<I, O>(env: TaskEnv, def: TaskDef<I, O>, input: I, 
       env.probe.emit('shell/ai/tasks', 'task.done', () => ({ task: def.id, attempt: n, clamps: checked.clamps ?? [], marks: checked.marks ?? [] }))
       return { ...out, status: 'done', value: checked.value, clamps: checked.clamps ?? [], marks: checked.marks ?? [] }
     } catch (e) {
-      const err = e instanceof AiError ? e : new AiError('network', (e as Error)?.message ?? String(e))
+      const err = playerFacing(e instanceof AiError ? e : new AiError('network', (e as Error)?.message ?? String(e)))
       log.error = { kind: err.kind, message: err.message, details: err.details }
       if (!log.end) log.end = env.now()
       out.attempts.push(log)
       out.error = log.error
+      lastKind = err.kind
       env.probe.emit('shell/ai/tasks', 'task.error', () => ({ task: def.id, attempt: n, error: log.error }))
-      // 被拒絕的不自動重試、不換備用模型；取消也不重試。softFail 的步驟被拒絕直接走退路（取消不算）
+      // 被拒絕、auth、bad_request 不自動重試、不換備用模型；取消也不重試。softFail 的步驟被拒絕直接走退路（取消、auth、bad_request 不算）
       if (!RETRYABLE.has(err.kind)) {
         if (err.kind === 'refusal' && opts.softFail && def.onExhausted === 'fallback') return { ...out, status: 'fallback', value: def.fallback(input, ctx) }
         return out
+      }
+      if (CONNECTION.has(err.kind) && backup) {
+        // 規則 2：之後每一次都用備用；規則 3：最後一次、還沒用過備用，多給一次（只一次）
+        switched = true
+        if (n === limit && !usedBackup && !extra) {
+          extra = true
+          limit++
+        }
+      }
+      // rate_limit 的 retry-after：下一次還是同一個來源才等；超過上限就不等，這個來源不再重試
+      if (err.kind === 'rate_limit' && err.retryAfterMs !== undefined && n < limit) {
+        const nextOnBackup = !!backup && (switched || (maxAttempts > 1 && n + 1 === maxAttempts))
+        const sameSource = (nextOnBackup ? backup : primary) === provider
+        if (sameSource) {
+          if (err.retryAfterMs > RETRY_AFTER_MAX_MS) break
+          waitMs = err.retryAfterMs
+        }
       }
       // 帶進下一次請求的只有格式與驗證的錯誤；逾時與網路錯誤沒有東西可以讓 AI 改
       if (err.kind === 'format' || err.kind === 'validation') previousError = err.details.length ? err.details : [err.message]

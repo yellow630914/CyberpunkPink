@@ -646,6 +646,10 @@ export function battleProblems(b: unknown): string[] {
   if (b.order.some((id) => typeof id !== 'string' || !units[id])) p.push('order 裡有不存在的單位')
   if (!isInt(b.turn) || (b.turn as number) < 0 || (b.order.length > 0 && (b.turn as number) >= b.order.length)) p.push('turn 要指到 order 裡的一個人')
   if (!isRecord(b.cover) || BATTLE_SIDES.some((side) => !Array.isArray((b.cover as Record<string, unknown>)[side]) || ((b.cover as Record<string, unknown[]>)[side]!).length !== BATTLE_SLOTS)) p.push(`cover 要有雙方各 ${BATTLE_SLOTS} 格`)
+  // 遮蔽的記號（M7-gaps-core；BattleCover.tag）：有的話要是非空字串
+  else for (const side of BATTLE_SIDES) ((b.cover as Record<string, unknown[]>)[side]!).forEach((c, i) => {
+    if (isRecord(c) && c.tag !== undefined && !(typeof c.tag === 'string' && c.tag.length > 0)) p.push(`cover.${side}[${i}]：tag 要是非空字串`)
+  })
   if (!Array.isArray(b.steps) || !Array.isArray(b.overlays) || !Array.isArray(b.nodes) || !isRecord(b.reserve) || !isRecord(b.origin)) p.push('要有 steps、overlays、nodes、reserve、origin')
   const seen = new Map<string, string>()
   for (const [id, raw] of Object.entries(units)) {
@@ -744,6 +748,13 @@ function hullFieldProblems(h: Record<string, unknown>, minNow: number): string[]
   if (h.weapons !== undefined && !(Array.isArray(h.weapons) && h.weapons.every((w) => isRecord(w) && typeof w.id === 'string' && !!w.id))) p.push('weapons 要是武器（有 id）的陣列')
   if (h.owner !== undefined && typeof h.owner !== 'string') p.push('owner 要是功能的 id')
   if (h.ext !== undefined && !isRecord(h.ext)) p.push('ext 要是物件')
+  // 部位的名稱與說明（M7-gaps-core；BattleHull.parts）：每一筆 id、name 非空字串，desc 字串；id 不重複
+  if (h.parts !== undefined) {
+    const parts: unknown[] | null = Array.isArray(h.parts) ? h.parts : null
+    const ok = !!parts && parts.every((x) => isRecord(x) && typeof x.id === 'string' && !!x.id && typeof x.name === 'string' && !!x.name && typeof x.desc === 'string')
+    if (!parts || !ok) p.push('parts 要是 { id, name, desc } 的陣列（id、name 非空字串，desc 字串）')
+    else if (new Set(parts.map((x) => (x as { id: string }).id)).size !== parts.length) p.push('parts 的 id 不能重複')
+  }
   return p
 }
 
