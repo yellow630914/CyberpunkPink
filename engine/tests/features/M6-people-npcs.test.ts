@@ -234,7 +234,7 @@ describe('子 7：任務改問相鄰、開頭的標記蓋在人身上', () => {
         c.quest = [...(c.quest ?? []), {
           id: ASK, title: '問路', line: 'other', summary: '何伯想問你一條路。',
           start: { kind: 'npc', npc: M6_HEBO, text: '何伯朝你招手。' },
-          nodes: [{ id: 'a', title: '聽他說', kind: 'story', at: { where: 'block', block: M6_BLOCKS.lane, facility: 'F1' }, text: '何伯說了一條路。', success: { text: '你記下了。' } }],
+          nodes: [{ id: 'a', title: '聽他說', kind: 'story', at: { where: 'block', block: M6_BLOCKS.lane, facility: 'F1' }, text: '何伯說了一條路。', success: { text: '你記下了。', complete: 'done' } }],
         }]
       }),
     })

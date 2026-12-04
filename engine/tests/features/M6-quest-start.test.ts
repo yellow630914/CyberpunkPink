@@ -545,7 +545,8 @@ describe('標籤被關掉：七種開頭都不出現，重新打開之後出現�
   it('打開之後：各自出現', () => {
     const g = rig({ quests: QS })
     walkTo(g, { district: 'd_old', block: 'blk_pier' }, { district: 'd_old', block: 'blk_home' })
-    expect(probe(g)).toEqual({ topics: 1, intro: true, posts: 1, knocks: 1, pool: 1, markers: 4 })
+    // markers 4→3（M6-people P9）：沒寫 where 的 npc 開頭標在人身上，只在問街區時給；這裡問的是設施（facility: board），npc 那一個不重複給
+    expect(probe(g)).toEqual({ topics: 1, intro: true, posts: 1, knocks: 1, pool: 1, markers: 3 })
     // 重新打開：同一組檢查在關掉的局裡是 0，打開的局裡不是 0（上面兩條互為對照）；auto 在建角那一刻開
     const h = rig({ quests: QS })
     expect(quests(commit(h, 'creation.commit', []), START_ACTION)).toHaveLength(1)
@@ -586,6 +587,9 @@ describe('地圖標記的開啟點（W32、W33；DATA 14.11）', () => {
     expect(questMarkers(g.k, g.state, { block: 'blk_home' })).toEqual([])
     g.state.ext.t_here = 'npc_lian'
     expect(questMarkers(g.k, g.state, { block: 'blk_home' }).map((m) => m.quest)).toEqual(['fx_n'])
+    // M6-people P9：開啟點蓋在人身上（where.kind 是 npc）；問設施時不重複給
+    expect(questMarkers(g.k, g.state, { block: 'blk_home' })[0]!.where).toMatchObject({ kind: 'npc', id: 'npc_lian' })
+    expect(questMarkers(g.k, g.state, { block: 'blk_home', facility: 'shop' })).toEqual([])
   })
 })
 

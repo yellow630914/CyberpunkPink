@@ -444,7 +444,7 @@ describe('NPC 的互動選單：請教', () => {
   it('人不在這裡時那一項灰掉並寫原因；主角已經不比他低時整項不列', () => {
     const g = make()
     know(g, 'npc_far', 45)
-    expect(row(g, 'npc_far')).toMatchObject({ ok: false, reason: '他不在這裡：要在同一個地方才做得到。' })
+    expect(row(g, 'npc_far')).toMatchObject({ ok: false, reason: '遠方的人不在這裡。' })
     const top = make({ skills: { firearms: 6 } })
     know(top, 'npc_joe', 45)
     expect(row(top, 'npc_joe')).toBeUndefined()

@@ -338,10 +338,11 @@ describe('聊天（6.1 節）', () => {
     expect(aff(g, 'npc_bob')).toBe(2)
     const far = row(g, 'npc_far', 'npc_chat')
     expect(far.ok).toBe(false)
-    expect(far.reason).toBe('你還不認識遠方的人，他也不在這裡。')
+    // M6-people（工單子 4）：互動要相鄰，「認識的人不在場也能談」那一行拿掉，擋的原因統一由 nearBlock 給（不在這張圖上＝「不在這裡」）
+    expect(far.reason).toBe('遠方的人不在這裡。')
     const r = await g.act({ kind: 'npc_chat', target: 'npc_far' })
     expect(r.status).toBe('refused')
-    expect(r.reason).toBe('你還不認識遠方的人，他也不在這裡。')
+    expect(r.reason).toBe('遠方的人不在這裡。')
   })
 })
 
@@ -569,7 +570,7 @@ describe('偷竊', () => {
     know(g, 'npc_mama', 0)
     expect(row(g, 'npc_mama', 'npc_steal')).toMatchObject({ ok: false, reason: '媽咪的東西偷不得。' })
     know(g, 'npc_far', 0)
-    expect(row(g, 'npc_far', 'npc_steal')).toMatchObject({ ok: false, reason: '他不在這裡：要在同一個地方才做得到。' })
+    expect(row(g, 'npc_far', 'npc_steal')).toMatchObject({ ok: false, reason: '遠方的人不在這裡。' }) // M6-people：NEED.here 拿掉，偷竊與別的互動一樣先問相鄰（nearBlock）
     const r = make({ content: (c) => { (c.npc as Rec[]).push(npc('npc_rich', '富人', { wealth: 5 })) } })
     await act(r.g, 'npc_steal', 'npc_rich', 'success')
     expect(cash(r.g)).toBe(MONEY_CAP_BY_GRADE[1])
@@ -600,7 +601,8 @@ describe('快駭讀橋（6.4 節）', () => {
     know(h.g, 'npc_far', 0)
     expect(row(h.g, 'npc_nobridge', 'npc_read_bridge').reason).toBe('沒橋的沒有橋，沒有東西可以讀。')
     expect(row(h.g, 'npc_mama', 'npc_read_bridge').reason).toBe('媽咪的橋不能讀。')
-    expect(row(h.g, 'npc_far', 'npc_read_bridge').reason).toBe('遠方的人沒有橋，沒有東西可以讀。')
+    // M6-people：不在這裡排在「沒有橋」前面（nearBlock 在每一種互動的最前面問）
+    expect(row(h.g, 'npc_far', 'npc_read_bridge').reason).toBe('遠方的人不在這裡。')
     expect(row(h.g, 'npc_ann', 'npc_read_bridge').ok).toBe(true)
     // 背包裡有帶 deck 標籤的東西也算
     const i = make({ pc: { ext: {} }, content: () => undefined })
