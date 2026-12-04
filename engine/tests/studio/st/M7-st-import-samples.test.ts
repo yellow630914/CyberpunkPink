@@ -29,12 +29,15 @@ function common(p: string, scriptsOf: (raw: Record<string, any>) => string[]): S
     expect(it.why.length).toBeGreaterThan(0)
     expect(JSON.stringify(it)).not.toMatch(/https?:\/\//)
   }
-  // 腳本與 SPreset 放程式碼的位置的原文不在結果裡（取每一段的中間 60 字比對）
+  // 腳本與 SPreset 放程式碼的位置的原文不在結果裡（取每一段的中間 60 字比對；
+  // 那一段剛好也出現在條目或正則的原文裡的不算，例：Meowssiah 的 OutputPreprocessing 裡有一條和正則一樣的樣式）
   const s = JSON.stringify(result)
   const raw = JSON.parse(text) as Record<string, any>
+  const legit = JSON.stringify([raw.prompts, raw.extensions?.regex_scripts])
   for (const code of scriptsOf(raw).filter((c) => c.length > 200)) {
-    const mid = code.slice(Math.floor(code.length / 2), Math.floor(code.length / 2) + 60)
-    expect(s.includes(JSON.stringify(mid).slice(1, -1))).toBe(false)
+    const mid = JSON.stringify(code.slice(Math.floor(code.length / 2), Math.floor(code.length / 2) + 60)).slice(1, -1)
+    if (legit.includes(mid)) continue
+    expect(s.includes(mid)).toBe(false)
   }
   const set = applyStImport(blankPromptset(), result)
   const clean = sanitizePromptset(JSON.parse(JSON.stringify(set)))
