@@ -133,7 +133,7 @@ describe('不變式 1456：比對、依區、依層、變體', () => {
     expect(foldZh('霓虹燈體')).toBe(foldZh('霓虹灯体'))
     const { ask } = setup([E(1, { key: ['廣告牌'] }), E(2, { key: ['门'], sec: ['夜'] }), E(3, { key: [] }), E(4, { key: ['NEON'] }), E(5, { key: ['關門'] })])
     const h = ask({ scan: '一塊广告牌，neon 在閃，關门了' })
-    expect(st(h, 'l1')).toBe('idle') // 「廣告牌」的「廣」沒有收在對照表裡：兩邊寫法不同的字要在表裡才比得到
+    expect(st(h, 'l1')).toBe('triggered') // 廣告牌 ↔ 广告牌
     expect(st(h, 'l4')).toBe('triggered')
     expect(st(h, 'l5')).toBe('triggered')
     expect(st(h, 'l3')).toBe('idle')
@@ -210,7 +210,7 @@ describe('不變式 1457：預算', () => {
 
   it('字數用變體換過之後的字算', () => {
     const r = setup([E(1, { content: '字'.repeat(3000), constant: true, cpp: { mode: 'constant', variants: [{ flags: ['world:short'], content: '短' }] } }), E(2, { content: '字'.repeat(1000), constant: true, order: 200, cpp: { mode: 'constant' } })])
-    expect(st(r.ask(), 'l2')).toBe('constant')
+    expect(st(r.ask(), 'l2')).toBe('over_budget') // 3,000 + 1,000 超過常駐的 3,500
     r.game.state.flags['world:short'] = true
     expect(r.ask().map((h) => h.text.length)).toEqual([1, 1000])
   })
@@ -236,12 +236,12 @@ describe('不變式 1458：提示詞組的覆寫與新增、任務設定', () =>
     expect(ask({ scan: '門' }).find((x) => x.id === 'l1')?.text).toBe('原來的')
   })
 
-  it('applyOverrides 保留登錄表那一筆的 name；沒有覆寫時原樣；格式不對的覆寫（改完 content 不是文字）略過那一筆', () => {
+  it('applyOverrides 保留登錄表那一筆的 name；沒有覆寫時原樣；格式不對的覆寫（改完 content 不是文字）略過那一項、那一筆照原樣', () => {
     const { game } = setup([{ ...E(1), name: '好名字' }])
     const raws = game.k.content.list('lore_entry') as unknown as Rec[]
     expect(applyOverrides(raws, undefined)[0]!.name).toBe('好名字')
     expect(applyOverrides(raws, { overrides: [{ uid: 1, content: '改' }] })[0]!.name).toBe('好名字')
-    expect(applyOverrides(raws, { overrides: [{ uid: 1, content: 7 }] })).toHaveLength(0)
+    expect(applyOverrides(raws, { overrides: [{ uid: 1, content: 7 }] })[0]!.content).toBe('TEXT1')
   })
 
   it('taskLore：modes 限制收哪幾種方式（不在清單的回 idle，停用照舊 off）；格式不對的欄位略過', () => {

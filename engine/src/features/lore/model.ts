@@ -138,7 +138,7 @@ export function readEntry(raw: Record<string, unknown>): LoreEntry {
  *   { overrides?: [{ uid 或 id, content?, key?, keysecondary?, order?, constant?, disable?, comment?, name?, extensions?: { cpp?: {…} } }],
  *     added?: [一個完整的條目（lore_entry 的格式；uid 必填，id 沒寫就是 `user_<uid>`）] }
  * overrides 改現有的條目（uid 或 id 指到哪一筆；沒有這一筆就略過；extensions.cpp 一欄一欄蓋掉）；added 新增（id 與現有的相同就整筆取代）。
- * 格式不對的項目整筆略過，不丟錯（提示詞組來自玩家的匯入，AI 工坊的檢查另外提醒）。
+ * 格式不對的項目（改完那一筆格式不合格、新增的不合格）整項略過、那一筆照原樣，不丟錯（提示詞組來自玩家的匯入，AI 工坊的檢查另外提醒）。
  */
 export interface LoreOverrides {
   overrides?: Array<Record<string, unknown>>
@@ -182,7 +182,7 @@ export function applyOverrides(base: Array<Record<string, unknown>>, ov: unknown
       // name 在登錄表裡是讀得到、列舉不到的（核心的 hideName），展開會掉，所以另外帶
       const merged: Record<string, unknown> = { ...old, ...rest }
       if (isRecord(extensions)) merged.extensions = { ...oldExt, ...extensions, cpp: { ...oldCpp, ...(isRecord(extensions.cpp) ? extensions.cpp : {}) } }
-      raws[i] = merged
+      if (entryProblems(merged).length === 0) raws[i] = merged // 改完格式不對的（例：content 改成數字）略過這一項，那一筆照原樣
     }
     for (const a of Array.isArray(ov.added) ? ov.added : []) {
       if (!isRecord(a) || !isInt(a.uid)) continue
@@ -193,6 +193,5 @@ export function applyOverrides(base: Array<Record<string, unknown>>, ov: unknown
       else raws.push(e)
     }
   }
-  // 覆寫之後格式不對的（例：玩家把 content 改成數字）略過
   return raws.filter((e) => entryProblems(e).length === 0).map(readEntry)
 }
