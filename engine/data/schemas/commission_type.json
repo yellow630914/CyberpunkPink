@@ -1,0 +1,1030 @@
+{
+  "kind": "commission_type",
+  "description": "委託的類型模板（COMMISSIONS 第 7 節、COMMISSION_TEMPLATES；features/fixer/gen.ts 的 typeProblems）：生成委託時抽的類型：主面、決定性的一步、三個階段的樣子（可選哪些面）與多出來的階段、路的基本功、簡介、做完給的連動、內海與輿論的參數。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "委託模板",
+    "label": "委託類型",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：steal_data、erase。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "類型的名字。",
+        "widget": "text"
+      }
+    },
+    "main": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "x-cpp": {
+        "label": "主面",
+        "help": "決定性的一步發生在哪一面。",
+        "labels": {
+          "meat": "現實",
+          "net": "內海",
+          "opinion": "輿論"
+        }
+      }
+    },
+    "decisive": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fight",
+            "reach",
+            "take",
+            "check",
+            "scene"
+          ],
+          "x-cpp": {
+            "label": "目標的種類",
+            "help": "打倒目標 fight、抵達 reach、拿到 take、檢定 check、場景 scene。主面不是現實時只能寫 fight 或 scene。",
+            "labels": {
+              "fight": "打倒目標",
+              "reach": "抵達標記",
+              "take": "拿到標記",
+              "check": "在標記上檢定",
+              "scene": "場景"
+            }
+          }
+        },
+        "at": {
+          "type": "string",
+          "enum": [
+            "E",
+            "T",
+            "D",
+            "C",
+            "G",
+            "K",
+            "X",
+            "$",
+            "&"
+          ],
+          "x-cpp": {
+            "label": "標記",
+            "help": "站上去的標記字母，生成時換成那張圖上的標記。",
+            "requiredWhen": {
+              "kind": [
+                "reach",
+                "take",
+                "check"
+              ]
+            }
+          }
+        },
+        "basic": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功的 id。",
+            "ref": "skill",
+            "requiredWhen": {
+              "kind": [
+                "check"
+              ]
+            }
+          }
+        },
+        "with": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景對象",
+            "help": "角色的 id。",
+            "requiredWhen": {
+              "kind": [
+                "scene"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景的目的",
+            "help": "info、please、obey、stall、footage。",
+            "requiredWhen": {
+              "kind": [
+                "scene"
+              ]
+            }
+          }
+        },
+        "nature": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景的性質",
+            "help": "mutual、trade、work、contract、forced。"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "決定性的一步",
+        "help": "最後一個階段的目標。主面是輿論的類型可以不寫（決定性的一步是贏下最後一場輿論戰）。",
+        "requiredWhen": {
+          "main": [
+            "meat",
+            "net"
+          ]
+        }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "階段的名字"
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "meat",
+                "net",
+                "opinion"
+              ],
+              "x-cpp": {
+                "label": "面",
+                "labels": {
+                  "meat": "現實",
+                  "net": "內海",
+                  "opinion": "輿論"
+                }
+              }
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "可選的面",
+              "help": "至少一個，不能重複。"
+            }
+          }
+        },
+        "required": [
+          "faces"
+        ],
+        "x-cpp": {
+          "label": "一個階段"
+        }
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "x-cpp": {
+        "label": "三個階段",
+        "help": "小型的樣子，剛好三個；最後一個階段只有主面；前兩個階段至少有一個可以選兩個以上的面（沒有選擇的類型除外）。"
+      }
+    },
+    "extra": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "階段的名字"
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "meat",
+                "net",
+                "opinion"
+              ],
+              "x-cpp": {
+                "label": "面",
+                "labels": {
+                  "meat": "現實",
+                  "net": "內海",
+                  "opinion": "輿論"
+                }
+              }
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "可選的面",
+              "help": "至少一個，不能重複。"
+            }
+          }
+        },
+        "required": [
+          "faces"
+        ],
+        "x-cpp": {
+          "label": "一個階段"
+        }
+      },
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "多出來的階段",
+        "help": "最多兩個（中型用一個、大型用兩個）；可以是空陣列。"
+      }
+    },
+    "branches": {
+      "type": "object",
+      "properties": {
+        "stealth": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "潛行用的基本功",
+            "help": "基本功的 id。",
+            "ref": "skill"
+          }
+        },
+        "talk": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "交涉用的基本功",
+            "help": "基本功的 id。",
+            "ref": "skill"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "路的基本功",
+        "help": "沒有就寫空物件。"
+      }
+    },
+    "brief": {
+      "type": "string",
+      "pattern": "^(?=.*\\S)[^{}]*(\\{(faction|district|place|fixer)\\}[^{}]*)*$",
+      "x-cpp": {
+        "label": "簡介",
+        "help": "一句帶空格的話：可以用 {faction}、{district}、{place}、{fixer}。",
+        "widget": "longtext"
+      }
+    },
+    "gives": {
+      "type": "object",
+      "properties": {
+        "meat": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "給的連動 現實",
+            "help": "這一面做完給的連動 id。",
+            "ref": "commission_link"
+          }
+        },
+        "net": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "給的連動 內海",
+            "help": "這一面做完給的連動 id。",
+            "ref": "commission_link"
+          }
+        },
+        "opinion": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "給的連動 輿論",
+            "help": "這一面做完給的連動 id。",
+            "ref": "commission_link"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "做完給的連動",
+        "help": "面 → 連動 id 的陣列；沒有就寫空物件。"
+      }
+    },
+    "net": {
+      "type": "object",
+      "properties": {
+        "facility": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "設施",
+            "help": "這一型內海面的設施。"
+          }
+        },
+        "objectives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "download",
+              "seize",
+              "find",
+              "defeat",
+              "plant",
+              "extract"
+            ],
+            "x-cpp": {
+              "label": "目標",
+              "labels": {
+                "download": "下載",
+                "seize": "接管",
+                "find": "尋找",
+                "defeat": "打倒",
+                "plant": "植入",
+                "extract": "撤出"
+              }
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "可以抽的目標",
+            "help": "決定性的一步可以抽的目標種類，至少一個。"
+          }
+        },
+        "airgap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "隔離區的機率",
+            "help": "0～1。"
+          }
+        },
+        "lace": {
+          "type": "string",
+          "enum": [
+            "white",
+            "pink",
+            "black"
+          ],
+          "x-cpp": {
+            "label": "蕾絲的顏色",
+            "labels": {
+              "white": "白蕾絲",
+              "pink": "粉蕾絲",
+              "black": "黑蕾絲"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "內海的參數",
+        "help": "選填。"
+      }
+    },
+    "employers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "常見的委託人",
+        "help": "勢力的 id，至少一個；沒寫就從那一區的勢力抽。",
+        "ref": "faction"
+      }
+    },
+    "opinion": {
+      "type": "object",
+      "properties": {
+        "topic_kind": {
+          "type": "string",
+          "enum": [
+            "ignite",
+            "smear",
+            "douse",
+            "whitewash",
+            "frame"
+          ],
+          "x-cpp": {
+            "label": "議題的類型",
+            "help": "爆料與造勢 ignite、抹黑 smear、滅火 douse、洗白 whitewash、嫁禍 frame。",
+            "labels": {
+              "ignite": "爆料與造勢",
+              "smear": "抹黑",
+              "douse": "滅火",
+              "whitewash": "洗白",
+              "frame": "嫁禍"
+            }
+          }
+        },
+        "scores": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "分數列",
+            "help": "分數列的 id（topic_kind 內容的 preset_*，或規則表的預設列）；沒寫照類型的預設。"
+          }
+        },
+        "target_cell": {
+          "type": "string",
+          "enum": [
+            "doujin",
+            "tape",
+            "fanclub",
+            "sakura",
+            "kaleido",
+            "nightingale",
+            "wall",
+            "whisper",
+            "relay",
+            "murmur"
+          ],
+          "x-cpp": {
+            "label": "嫁禍的格子",
+            "help": "嫁禍（frame）一定要指定一格。",
+            "labels": {
+              "doujin": "同人圈",
+              "tape": "帶子街",
+              "fanclub": "應援圈",
+              "sakura": "緋櫻映畫",
+              "kaleido": "萬華鏡",
+              "nightingale": "夜鶯直播",
+              "wall": "牆報",
+              "whisper": "街上的耳語",
+              "relay": "地下轉播站",
+              "murmur": "街上的耳語（whisper 的別名）"
+            },
+            "requiredWhen": {
+              "topic_kind": [
+                "frame"
+              ]
+            }
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "涉及的素材類型",
+            "help": "至少一個；沒寫照類型的預設。"
+          }
+        },
+        "from_links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "link": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "連動",
+                  "help": "連動的 id。"
+                }
+              },
+              "add_card": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "加的牌",
+                  "help": "牌的 id。",
+                  "ref": "opinion_card"
+                }
+              },
+              "voice": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "聲量加減"
+                }
+              },
+              "wind": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "風向加減"
+                }
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "doujin",
+                    "tape",
+                    "fanclub",
+                    "sakura",
+                    "kaleido",
+                    "nightingale",
+                    "wall",
+                    "whisper",
+                    "relay",
+                    "murmur"
+                  ],
+                  "x-cpp": {
+                    "label": "格子",
+                    "labels": {
+                      "doujin": "同人圈",
+                      "tape": "帶子街",
+                      "fanclub": "應援圈",
+                      "sakura": "緋櫻映畫",
+                      "kaleido": "萬華鏡",
+                      "nightingale": "夜鶯直播",
+                      "wall": "牆報",
+                      "whisper": "街上的耳語",
+                      "relay": "地下轉播站",
+                      "murmur": "街上的耳語（whisper 的別名）"
+                    }
+                  }
+                },
+                "x-cpp": {
+                  "label": "多佔的格子"
+                }
+              },
+              "opponent_pr_first_round": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "對手第一回合的公關點",
+                  "help": "整數。"
+                }
+              }
+            },
+            "required": [
+              "link"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一筆"
+            }
+          },
+          "x-cpp": {
+            "label": "連動換成的開場",
+            "help": "拿到連動時，輿論戰的開場加減。"
+          }
+        },
+        "base": {
+          "type": "object",
+          "properties": {
+            "voice": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "聲量加減"
+              }
+            },
+            "wind": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "風向加減"
+              }
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "doujin",
+                  "tape",
+                  "fanclub",
+                  "sakura",
+                  "kaleido",
+                  "nightingale",
+                  "wall",
+                  "whisper",
+                  "relay",
+                  "murmur"
+                ],
+                "x-cpp": {
+                  "label": "格子",
+                  "labels": {
+                    "doujin": "同人圈",
+                    "tape": "帶子街",
+                    "fanclub": "應援圈",
+                    "sakura": "緋櫻映畫",
+                    "kaleido": "萬華鏡",
+                    "nightingale": "夜鶯直播",
+                    "wall": "牆報",
+                    "whisper": "街上的耳語",
+                    "relay": "地下轉播站",
+                    "murmur": "街上的耳語（whisper 的別名）"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "多佔的格子"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "基本開場"
+          }
+        },
+        "results": {
+          "type": "object",
+          "properties": {
+            "major": {
+              "$ref": "#/$defs/linkRes",
+              "x-cpp": {
+                "label": "大勝"
+              }
+            },
+            "minor": {
+              "$ref": "#/$defs/linkRes",
+              "x-cpp": {
+                "label": "小勝"
+              }
+            },
+            "lost": {
+              "$ref": "#/$defs/linkRes",
+              "x-cpp": {
+                "label": "輸"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "結果連動",
+            "help": "輿論戰打完給的連動（寫進副本 links 的 op_major、op_minor、op_lost）。"
+          }
+        }
+      },
+      "required": [
+        "topic_kind"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "輿論面的參數",
+        "help": "主面是輿論的類型一定要寫；階段的面列了 opinion 而類型沒寫這一欄時，那個輿論選項拿掉。",
+        "requiredWhen": {
+          "main": [
+            "opinion"
+          ]
+        }
+      }
+    },
+    "stream_goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "直播目標候選",
+        "help": "stream_goal 的 id，至少一個；生成時挑一到三個寫進副本。",
+        "ref": "stream_goal"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "main",
+    "stages",
+    "extra",
+    "branches",
+    "brief",
+    "gives"
+  ],
+  "$defs": {
+    "linkRes": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "skip",
+            "ease",
+            "open"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "labels": {
+              "skip": "略過",
+              "ease": "放鬆",
+              "open": "開路"
+            }
+          }
+        },
+        "name": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "名字",
+            "widget": "text"
+          }
+        },
+        "effect": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "對第幾階段生效",
+                "help": "1 起算；沒寫是拿到它的下一個階段。不能超過階段數（載入時的 validate 查）。"
+              }
+            },
+            "encounter_half": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "遭遇少一半",
+                "help": "無條件進位留下。"
+              }
+            },
+            "foes_minus": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "遭遇少幾個",
+                "help": "0 以上；至少留一個。"
+              }
+            },
+            "skip_explore": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "不必探索",
+                "help": "直接站到遭遇點。"
+              }
+            },
+            "alert_frozen": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "警戒不漲",
+                "help": "做完時警戒回到這一段開始的樣子。"
+              }
+            },
+            "alert_start": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "開始時警戒加減",
+                "help": "−100～100；負的是降低。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "連動的效果",
+            "help": "只收下面這些鍵。"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "name"
+      ],
+      "x-cpp": {
+        "label": "一筆連動"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "ct_demo_min",
+      "name": "示範類型",
+      "main": "meat",
+      "decisive": {
+        "kind": "fight"
+      },
+      "stages": [
+        {
+          "faces": [
+            "meat",
+            "net"
+          ]
+        },
+        {
+          "faces": [
+            "meat"
+          ]
+        },
+        {
+          "faces": [
+            "meat"
+          ]
+        }
+      ],
+      "extra": [],
+      "branches": {},
+      "brief": "去 {faction} 那邊走一趟。",
+      "gives": {}
+    },
+    {
+      "id": "ct_demo_full",
+      "name": "示範類型（完整）",
+      "main": "meat",
+      "decisive": {
+        "kind": "check",
+        "at": "T",
+        "basic": "interface",
+        "nature": "work"
+      },
+      "stages": [
+        {
+          "name": "潛入",
+          "faces": [
+            "meat",
+            "net"
+          ]
+        },
+        {
+          "faces": [
+            "net",
+            "opinion"
+          ]
+        },
+        {
+          "faces": [
+            "meat"
+          ]
+        }
+      ],
+      "extra": [
+        {
+          "name": "多出來",
+          "faces": [
+            "meat",
+            "net"
+          ]
+        }
+      ],
+      "branches": {
+        "stealth": "stealth",
+        "talk": "streetwise"
+      },
+      "brief": "{fixer} 說 {faction} 在 {district} 的 {place} 藏了東西。",
+      "gives": {
+        "meat": [
+          "lk_demo_min"
+        ],
+        "net": [
+          "lk_demo_full"
+        ],
+        "opinion": [
+          "lk_demo_min"
+        ]
+      },
+      "net": {
+        "facility": "fc_demo",
+        "objectives": [
+          "download",
+          "seize"
+        ],
+        "airgap": 0.2,
+        "lace": "pink"
+      },
+      "employers": [
+        "hizakura"
+      ],
+      "stream_goals": [
+        "sg_demo_min"
+      ]
+    },
+    {
+      "id": "ct_demo_opinion",
+      "name": "示範輿論類型",
+      "main": "opinion",
+      "stages": [
+        {
+          "faces": [
+            "meat",
+            "opinion"
+          ]
+        },
+        {
+          "faces": [
+            "opinion"
+          ]
+        },
+        {
+          "faces": [
+            "opinion"
+          ]
+        }
+      ],
+      "extra": [],
+      "branches": {},
+      "brief": "去 {faction} 那邊打一場輿論戰。",
+      "gives": {},
+      "opinion": {
+        "topic_kind": "frame",
+        "scores": "preset_mass",
+        "target_cell": "wall",
+        "types": [
+          "scandal"
+        ],
+        "from_links": [
+          {
+            "link": "lk_demo_min",
+            "add_card": "card_boost",
+            "voice": 1,
+            "wind": 1,
+            "cells": [
+              "wall"
+            ],
+            "opponent_pr_first_round": 1
+          }
+        ],
+        "base": {
+          "voice": 1,
+          "wind": 0,
+          "cells": [
+            "relay"
+          ]
+        },
+        "results": {
+          "major": {
+            "type": "open",
+            "name": "大勝連動",
+            "effect": {
+              "stage": 2,
+              "encounter_half": true,
+              "foes_minus": 1,
+              "skip_explore": true,
+              "alert_frozen": true,
+              "alert_start": -5
+            }
+          },
+          "minor": {
+            "type": "ease",
+            "name": "小勝連動"
+          },
+          "lost": {
+            "type": "skip",
+            "name": "輸的連動",
+            "effect": {
+              "alert_start": 10
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "ct_demo_scene",
+      "name": "示範場景類型",
+      "main": "meat",
+      "decisive": {
+        "kind": "scene",
+        "with": "npc_lian",
+        "goal": "info"
+      },
+      "stages": [
+        {
+          "faces": [
+            "meat"
+          ]
+        },
+        {
+          "faces": [
+            "meat"
+          ]
+        },
+        {
+          "faces": [
+            "meat"
+          ]
+        }
+      ],
+      "extra": [],
+      "branches": {},
+      "brief": "談一談。",
+      "gives": {}
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "kind": "opinion_card",
+  "description": "輿論戰的牌（OPINION 4.3 節；features/opinion/model.ts 的 cardProblems）：牌庫裡的牌：料牌、說法牌、手段牌。同 id 整筆蓋掉內建的、新 id 加在後面。規則表式的內容，數字欄唯讀。",
+  "x-cpp": {
+    "category": "media",
+    "group": "輿論戰的牌",
+    "label": "輿論戰的牌",
+    "edit": "form",
+    "order": 60
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：card_interview。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "牌名",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "fuel",
+        "line",
+        "means"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "料牌 fuel（寫 voice）、說法牌 line（寫 wind）、手段牌 means（寫 means）。",
+        "labels": {
+          "fuel": "料牌",
+          "line": "說法牌",
+          "means": "手段牌"
+        }
+      }
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "編輯點",
+        "help": "0～5。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "voice": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "聲量",
+        "help": "0～10；料牌一定要寫（1～10）。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true,
+        "requiredWhen": {
+          "kind": [
+            "fuel"
+          ]
+        }
+      }
+    },
+    "wind": {
+      "type": "integer",
+      "minimum": -2,
+      "maximum": 2,
+      "x-cpp": {
+        "label": "風向",
+        "help": "−2～2；說法牌一定要寫（±1～2，不是 0）。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true,
+        "requiredWhen": {
+          "kind": [
+            "line"
+          ]
+        }
+      }
+    },
+    "means": {
+      "type": "string",
+      "enum": [
+        "guard",
+        "mute",
+        "army",
+        "shift"
+      ],
+      "x-cpp": {
+        "label": "手段",
+        "help": "設防 guard、降流 mute、水軍 army、轉移焦點 shift；只有手段牌寫。",
+        "labels": {
+          "guard": "設防",
+          "mute": "降流",
+          "army": "水軍",
+          "shift": "轉移焦點"
+        },
+        "requiredWhen": {
+          "kind": [
+            "means"
+          ]
+        },
+        "onlyWhen": {
+          "kind": [
+            "means"
+          ]
+        }
+      }
+    },
+    "basic": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "牌庫裡放幾張",
+        "help": "0～9。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "inside": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "內幕牌"
+      }
+    },
+    "fake": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "假料"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "cost"
+  ],
+  "examples": [
+    {
+      "id": "card_demo_min",
+      "name": "示範料",
+      "kind": "fuel",
+      "cost": 1,
+      "voice": 2
+    },
+    {
+      "id": "card_demo_full",
+      "name": "示範說法",
+      "kind": "line",
+      "cost": 2,
+      "voice": 1,
+      "wind": 1,
+      "basic": 2,
+      "inside": true,
+      "fake": false
+    },
+    {
+      "id": "card_demo_means",
+      "name": "示範手段",
+      "kind": "means",
+      "cost": 1,
+      "means": "guard"
+    }
+  ]
+}

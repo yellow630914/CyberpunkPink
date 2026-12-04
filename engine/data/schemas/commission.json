@@ -1,0 +1,1802 @@
+{
+  "kind": "commission",
+  "description": "手寫的委託副本（COMMISSIONS 第 11 節、DATA 第 9 節；features/commission/model.ts 的 commissionProblems）：階段制的副本：類型、主面、規模、等級、目標勢力與區；每個階段可選的面（現實、內海、輿論），每一面的路、遭遇、目標與連動；連動與詞條。階段數要對得上規模、最後一個階段只有主面、每一面至少有一條強攻、有階段開了輿論面就要有 opinion_setup（這幾條欄位表看不到上一層或整份，由載入時的 validate 查）。載入時多的鍵照收。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "委託副本",
+    "label": "委託副本",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：cm_0412。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "副本的名字。",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "類型",
+        "help": "類型的 id（commission_type 的 id；暗殺、竊密……）。"
+      }
+    },
+    "main": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "x-cpp": {
+        "label": "主面",
+        "help": "最後一個階段只有主面。",
+        "labels": {
+          "meat": "現實",
+          "net": "內海",
+          "opinion": "輿論"
+        }
+      }
+    },
+    "scale": {
+      "type": "string",
+      "enum": [
+        "small",
+        "medium",
+        "large"
+      ],
+      "x-cpp": {
+        "label": "規模",
+        "help": "決定階段數：小型 3、中型 4、大型 5 個（階段數要對得上，載入時的 validate 查）。",
+        "labels": {
+          "small": "小型（3 階段）",
+          "medium": "中型（4 階段）",
+          "large": "大型（5 階段）"
+        }
+      }
+    },
+    "grade": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "數字"
+          }
+        },
+        {
+          "type": "string",
+          "enum": [
+            "I",
+            "II",
+            "III",
+            "IV",
+            "V"
+          ],
+          "x-cpp": {
+            "label": "羅馬數字"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～5 的整數，或 I～V。",
+        "widget": "json"
+      }
+    },
+    "target_faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "目標勢力",
+        "help": "勢力的 id（沒有目標寫 none）。",
+        "ref": "faction"
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "區的 id。",
+        "ref": "district"
+      }
+    },
+    "employer": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "委託人的勢力",
+        "help": "勢力的 id（俘虜「交出去」的好感要它）。",
+        "ref": "faction"
+      }
+    },
+    "client": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "委託人",
+        "help": "id（字串）。"
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "條件",
+        "help": "字串的陣列（例：no_kill）。"
+      }
+    },
+    "defeat_event": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "戰敗事件",
+        "help": "戰敗時走的事件（defeat_event 的 id）。",
+        "ref": "defeat_event"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "階段的名字",
+              "help": "沒寫是「第 N 階段」。"
+            }
+          },
+          "faces": {
+            "type": "object",
+            "properties": {
+              "meat": {
+                "$ref": "#/$defs/face_meat",
+                "x-cpp": {
+                  "label": "現實"
+                }
+              },
+              "net": {
+                "$ref": "#/$defs/face_net",
+                "x-cpp": {
+                  "label": "內海"
+                }
+              },
+              "opinion": {
+                "$ref": "#/$defs/face_opinion",
+                "x-cpp": {
+                  "label": "輿論"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "可選的面",
+              "help": "至少一個面；最後一個階段只有主面。"
+            }
+          }
+        },
+        "required": [
+          "faces"
+        ],
+        "x-cpp": {
+          "label": "一個階段"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "階段",
+        "help": "至少一個，階段數要等於規模。"
+      }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "ease",
+              "open"
+            ],
+            "x-cpp": {
+              "label": "種類",
+              "help": "略過 skip、放鬆 ease、開路 open。",
+              "labels": {
+                "skip": "略過",
+                "ease": "放鬆",
+                "open": "開路"
+              }
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "help": "給玩家看的名字。",
+              "widget": "text"
+            }
+          },
+          "effect": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "integer",
+                "minimum": 1,
+                "x-cpp": {
+                  "label": "對第幾階段生效",
+                  "help": "1 起算；沒寫是拿到它的下一個階段。不能超過階段數（載入時的 validate 查）。"
+                }
+              },
+              "encounter_half": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "遭遇少一半",
+                  "help": "無條件進位留下。"
+                }
+              },
+              "foes_minus": {
+                "type": "integer",
+                "minimum": 0,
+                "x-cpp": {
+                  "label": "遭遇少幾個",
+                  "help": "0 以上；至少留一個。"
+                }
+              },
+              "skip_explore": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "不必探索",
+                  "help": "直接站到遭遇點。"
+                }
+              },
+              "alert_frozen": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "警戒不漲",
+                  "help": "做完時警戒回到這一段開始的樣子。"
+                }
+              },
+              "alert_start": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "開始時警戒加減",
+                  "help": "−100～100；負的是降低。"
+                }
+              },
+              "trace_start": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "追蹤度起始加減",
+                  "help": "−100～100（給內海階段）。"
+                }
+              },
+              "trace_half": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "追蹤度上升減半",
+                  "help": "給內海階段。"
+                }
+              },
+              "lace_down": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "蕾絲降一級",
+                  "help": "給內海階段。"
+                }
+              },
+              "gate_open": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "閘門不用破解",
+                  "help": "給內海階段。"
+                }
+              },
+              "near_core": {
+                "type": "boolean",
+                "x-cpp": {
+                  "label": "從目標附近進來",
+                  "help": "給內海階段。"
+                }
+              },
+              "controls": {
+                "oneOf": [
+                  {
+                    "type": "boolean",
+                    "x-cpp": {
+                      "label": "全部（true）"
+                    }
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "minItems": 1,
+                    "x-cpp": {
+                      "label": "指定的控制區"
+                    }
+                  }
+                ],
+                "x-cpp": {
+                  "label": "接管的控制區",
+                  "help": "給現實階段：開地圖時寫進已接管的控制區：true 是這張地圖全部的，或 \"<圖的 id>:<區塊>\" 的陣列。",
+                  "widget": "json"
+                }
+              }
+            },
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "連動的效果",
+              "help": "只收下面這些鍵。"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ],
+        "x-cpp": {
+          "label": "一個連動"
+        }
+      },
+      "x-cpp": {
+        "label": "連動",
+        "help": "{ 連動的 id: { type, name, effect? } }；沒有連動就寫空物件。"
+      }
+    },
+    "modifiers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "詞條",
+        "help": "commission_modifier 的 id（EVENTS 4.4 節的篩選用）。",
+        "ref": "commission_modifier"
+      }
+    },
+    "opinion_setup": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "議題的 id",
+                "ref": "topic"
+              }
+            },
+            {
+              "type": "object",
+              "x-cpp": {
+                "label": "整筆的議題"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "議題",
+            "help": "議題的 id，或整筆的議題（物件）。",
+            "widget": "json"
+          }
+        },
+        "opponent": {
+          "$ref": "#/$defs/opponent",
+          "x-cpp": {
+            "label": "對手"
+          }
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "回合數",
+            "help": "1～20。"
+          }
+        },
+        "base": {
+          "$ref": "#/$defs/openSpec",
+          "x-cpp": {
+            "label": "基本開場"
+          }
+        },
+        "from_links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "link": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "連動",
+                  "help": "links 的鍵，或 op_major、op_minor、op_lost。"
+                }
+              },
+              "voice": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "聲量加減"
+                }
+              },
+              "wind": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "風向加減"
+                }
+              },
+              "cells": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "x-cpp": {
+                  "label": "多佔的格子",
+                  "help": "格子 id 的陣列。"
+                }
+              },
+              "add_card": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "加的牌",
+                  "help": "牌的 id。",
+                  "ref": "opinion_card"
+                }
+              },
+              "opponent_pr_first_round": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "對手第一回合的公關點",
+                  "help": "整數。"
+                }
+              }
+            },
+            "required": [
+              "link"
+            ],
+            "x-cpp": {
+              "label": "一筆"
+            }
+          },
+          "x-cpp": {
+            "label": "連動換成的開場",
+            "help": "拿到連動時，輿論戰的開場加減。"
+          }
+        }
+      },
+      "required": [
+        "topic",
+        "opponent"
+      ],
+      "x-cpp": {
+        "label": "輿論戰的設定",
+        "help": "有階段開了輿論面就一定要寫（DATA 9.1 節；欄位表看不到階段裡有沒有輿論面，由 validate 查）。"
+      }
+    },
+    "stream_goals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "直播目標",
+        "help": "stream_goal 的 id；進副本那一拍帶給直播。",
+        "ref": "stream_goal"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "main",
+    "scale",
+    "grade",
+    "target_faction",
+    "district",
+    "stages",
+    "links"
+  ],
+  "$defs": {
+    "need": {
+      "type": "object",
+      "properties": {
+        "basic": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功的 id，要和 level 一起寫。",
+            "ref": "skill",
+            "onlyWhen": {
+              "link": "absent",
+              "scouted": "absent",
+              "cash": "absent"
+            }
+          }
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "等級",
+            "help": "1～6。",
+            "requiredWhen": {
+              "basic": "present"
+            },
+            "onlyWhen": {
+              "basic": "present"
+            }
+          }
+        },
+        "link": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "要先拿到的連動",
+            "help": "連動的 id。links 裡要有這個連動（載入時的 validate 查）。",
+            "onlyWhen": {
+              "basic": "absent",
+              "level": "absent",
+              "scouted": "absent",
+              "cash": "absent"
+            }
+          }
+        },
+        "scouted": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "踩點揭開的鍵",
+            "help": "踩點時發現才開的路。",
+            "onlyWhen": {
+              "basic": "absent",
+              "level": "absent",
+              "link": "absent",
+              "cash": "absent"
+            }
+          }
+        },
+        "cash": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "現金",
+            "help": "0 以上；付這麼多現金才開。",
+            "onlyWhen": {
+              "basic": "absent",
+              "level": "absent",
+              "link": "absent",
+              "scouted": "absent"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "條件",
+        "help": "一次只能寫一種：basic（加 level）、link、scouted 或 cash（至少寫一種；欄位表寫不出「至少一種」）。"
+      }
+    },
+    "openSpec": {
+      "type": "object",
+      "properties": {
+        "voice": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "聲量加減"
+          }
+        },
+        "wind": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "風向加減"
+          }
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "多佔的格子",
+            "help": "格子 id 的陣列。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "開場加減",
+        "help": "輿論戰的開場：聲量、風向、多佔的格子。"
+      }
+    },
+    "goal": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "fight",
+            "reach",
+            "take",
+            "check",
+            "scene"
+          ],
+          "x-cpp": {
+            "label": "目標",
+            "help": "打倒目標 fight（這一面要有遭遇）、抵達 reach、拿到 take、檢定 check、場景 scene。",
+            "labels": {
+              "fight": "打倒目標",
+              "reach": "抵達標記",
+              "take": "拿到標記",
+              "check": "在標記上檢定",
+              "scene": "場景"
+            }
+          }
+        },
+        "at": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "標記",
+            "help": "版面上標記的 id。",
+            "requiredWhen": {
+              "kind": [
+                "reach",
+                "take",
+                "check"
+              ]
+            }
+          }
+        },
+        "basic": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功的 id。",
+            "ref": "skill",
+            "requiredWhen": {
+              "kind": [
+                "check"
+              ]
+            }
+          }
+        },
+        "with": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景對象",
+            "help": "角色的 id。",
+            "requiredWhen": {
+              "kind": [
+                "scene"
+              ]
+            }
+          }
+        },
+        "goal": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景的目的",
+            "help": "info、please、obey、stall、footage。",
+            "requiredWhen": {
+              "kind": [
+                "scene"
+              ]
+            }
+          }
+        },
+        "nature": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "場景的性質",
+            "help": "mutual、trade、work、contract、forced。"
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "目標",
+        "help": "這一面的目標；沒寫是通過這一面。"
+      }
+    },
+    "opponent": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "對手的 id",
+            "help": "pr_opponent 的 id。",
+            "ref": "pr_opponent"
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "對手的 id",
+                "ref": "pr_opponent"
+              }
+            },
+            "strength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9,
+              "x-cpp": {
+                "label": "強度",
+                "help": "1～9。"
+              }
+            },
+            "named": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "具名",
+                "help": "對手的名字。"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "整筆或蓋上去的欄位",
+            "help": "{ id, strength?, named? }；整筆寫要有 actions（原樣帶過去）。"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "對手",
+        "help": "對手的 id，或 { id, strength?, named? }。",
+        "widget": "json"
+      }
+    },
+    "branch_meat": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "路的 id",
+            "help": "同一面裡不能重複。"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assault",
+            "stealth",
+            "talk",
+            "linked",
+            "scouted"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "help": "強攻 assault 每一面至少要有一條（永遠走得下去）；連動 linked 要寫 need.link；踩點 scouted 要寫 need.scouted。",
+            "labels": {
+              "assault": "強攻",
+              "stealth": "潛行",
+              "talk": "交涉",
+              "linked": "連動開出來的路",
+              "scouted": "踩點開出來的路"
+            }
+          }
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名字",
+            "help": "給玩家看的名字；沒寫用 id。"
+          }
+        },
+        "entry": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "入口",
+            "help": "入口的標記 id（現實面一定要有）：從哪裡進這一段。"
+          }
+        },
+        "need": {
+          "$ref": "#/$defs/need",
+          "x-cpp": {
+            "label": "條件",
+            "help": "這條路要滿足什麼才開；linked 與 scouted 一定要寫。",
+            "requiredWhen": {
+              "kind": [
+                "linked",
+                "scouted"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "entry"
+      ],
+      "x-cpp": {
+        "label": "一條路"
+      }
+    },
+    "face_meat": {
+      "type": "object",
+      "properties": {
+        "map": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "地圖",
+            "help": "special_map 的 id（現實面一定要有）。",
+            "ref": "special_map"
+          }
+        },
+        "sheet": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "圖",
+            "help": "地圖裡的哪一張圖；沒寫是第一張。"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/branch_meat"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "路",
+            "help": "至少一條，而且至少有一條強攻。"
+          }
+        },
+        "encounter": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ],
+            "x-cpp": {
+              "label": "位階",
+              "labels": {
+                "minion": "雜兵",
+                "elite": "精英",
+                "boss": "首領"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇",
+            "help": "位階的陣列；沒有守備就寫空陣列。（現實面一定要有）"
+          }
+        },
+        "post": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "保全崗",
+            "help": "遭遇放在哪個保全崗（G 標記）的 id；沒寫是版面上第一個 G。"
+          }
+        },
+        "goal": {
+          "$ref": "#/$defs/goal",
+          "x-cpp": {
+            "label": "目標"
+          }
+        },
+        "gives": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "做完給的連動",
+            "help": "links 的鍵。"
+          }
+        },
+        "record": {
+          "type": "object",
+          "x-cpp": {
+            "label": "留下的紀錄",
+            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "map",
+        "branches",
+        "encounter"
+      ],
+      "x-cpp": {
+        "label": "現實面"
+      }
+    },
+    "branch_net": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "路的 id",
+            "help": "同一面裡不能重複。"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assault",
+            "stealth",
+            "talk",
+            "linked",
+            "scouted"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "help": "強攻 assault 每一面至少要有一條（永遠走得下去）；連動 linked 要寫 need.link；踩點 scouted 要寫 need.scouted。",
+            "labels": {
+              "assault": "強攻",
+              "stealth": "潛行",
+              "talk": "交涉",
+              "linked": "連動開出來的路",
+              "scouted": "踩點開出來的路"
+            }
+          }
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名字",
+            "help": "給玩家看的名字；沒寫用 id。"
+          }
+        },
+        "need": {
+          "$ref": "#/$defs/need",
+          "x-cpp": {
+            "label": "條件",
+            "help": "這條路要滿足什麼才開；linked 與 scouted 一定要寫。",
+            "requiredWhen": {
+              "kind": [
+                "linked",
+                "scouted"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "一條路"
+      }
+    },
+    "face_net": {
+      "type": "object",
+      "properties": {
+        "layer": {
+          "type": "string",
+          "enum": [
+            "guest",
+            "staff",
+            "control",
+            "core"
+          ],
+          "x-cpp": {
+            "label": "層",
+            "help": "內海面一定要寫。",
+            "labels": {
+              "guest": "訪客層",
+              "staff": "員工層",
+              "control": "管理層",
+              "core": "核心層"
+            }
+          }
+        },
+        "lace": {
+          "type": "string",
+          "enum": [
+            "white",
+            "pink",
+            "black"
+          ],
+          "x-cpp": {
+            "label": "蕾絲的顏色",
+            "labels": {
+              "white": "白蕾絲",
+              "pink": "粉蕾絲",
+              "black": "黑蕾絲"
+            }
+          }
+        },
+        "facility": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "設施",
+            "help": "設施的 id。"
+          }
+        },
+        "objective": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "download",
+                "seize",
+                "find",
+                "defeat",
+                "plant",
+                "extract"
+              ],
+              "x-cpp": {
+                "label": "目標",
+                "labels": {
+                  "download": "下載",
+                  "seize": "接管",
+                  "find": "尋找",
+                  "defeat": "打倒",
+                  "plant": "植入",
+                  "extract": "撤出"
+                }
+              }
+            },
+            "turns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "x-cpp": {
+                "label": "回合數",
+                "help": "1～10。"
+              }
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "目標",
+            "help": "沒寫是通過這一層的閘門。"
+          }
+        },
+        "controls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "控制區",
+            "help": "\"<圖的 id>:<區塊>\" 的陣列，至少一個：這一層的控制節點對到現實的哪幾個控制區（接管了才算數）。"
+          }
+        },
+        "locked_by": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "被哪個連動鎖住",
+            "help": "隔離區：沒拿到這個連動時這一面列著但選不了；要有某個更早的階段會給它。"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/branch_net"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "路",
+            "help": "至少一條，而且至少有一條強攻。"
+          }
+        },
+        "encounter": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ],
+            "x-cpp": {
+              "label": "位階",
+              "labels": {
+                "minion": "雜兵",
+                "elite": "精英",
+                "boss": "首領"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇",
+            "help": "位階的陣列；沒有守備就寫空陣列。"
+          }
+        },
+        "goal": {
+          "$ref": "#/$defs/goal",
+          "x-cpp": {
+            "label": "目標"
+          }
+        },
+        "gives": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "做完給的連動",
+            "help": "links 的鍵。"
+          }
+        },
+        "record": {
+          "type": "object",
+          "x-cpp": {
+            "label": "留下的紀錄",
+            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "layer",
+        "branches"
+      ],
+      "x-cpp": {
+        "label": "內海面"
+      }
+    },
+    "branch_opinion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "路的 id",
+            "help": "同一面裡不能重複。"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "assault",
+            "talk",
+            "linked",
+            "scouted"
+          ],
+          "x-cpp": {
+            "label": "種類",
+            "help": "強攻 assault 每一面至少要有一條（永遠走得下去）；連動 linked 要寫 need.link；踩點 scouted 要寫 need.scouted。輿論面沒有潛行。",
+            "labels": {
+              "assault": "強攻",
+              "talk": "交涉",
+              "linked": "連動開出來的路",
+              "scouted": "踩點開出來的路"
+            }
+          }
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "名字",
+            "help": "給玩家看的名字；沒寫用 id。"
+          }
+        },
+        "need": {
+          "$ref": "#/$defs/need",
+          "x-cpp": {
+            "label": "條件",
+            "help": "這條路要滿足什麼才開；linked 與 scouted 一定要寫。",
+            "requiredWhen": {
+              "kind": [
+                "linked",
+                "scouted"
+              ]
+            }
+          }
+        },
+        "open": {
+          "$ref": "#/$defs/openSpec",
+          "x-cpp": {
+            "label": "這條路的開場加減",
+            "help": "交給輿論戰的 setup.open。"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "一條路"
+      }
+    },
+    "face_opinion": {
+      "type": "object",
+      "properties": {
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "回合數",
+            "help": "1～20；蓋掉 opinion_setup 與議題自己寫的。"
+          }
+        },
+        "opponent": {
+          "$ref": "#/$defs/opponent",
+          "x-cpp": {
+            "label": "對手",
+            "help": "蓋掉 opinion_setup.opponent 的欄位。"
+          }
+        },
+        "branches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/branch_opinion"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "路",
+            "help": "至少一條，而且至少有一條強攻。"
+          }
+        },
+        "encounter": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "minion",
+              "elite",
+              "boss"
+            ],
+            "x-cpp": {
+              "label": "位階",
+              "labels": {
+                "minion": "雜兵",
+                "elite": "精英",
+                "boss": "首領"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "遭遇",
+            "help": "位階的陣列；沒有守備就寫空陣列。"
+          }
+        },
+        "goal": {
+          "$ref": "#/$defs/goal",
+          "x-cpp": {
+            "label": "目標"
+          }
+        },
+        "gives": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "做完給的連動",
+            "help": "links 的鍵。輿論面：小勝以上才給。"
+          }
+        },
+        "record": {
+          "type": "object",
+          "x-cpp": {
+            "label": "留下的紀錄",
+            "help": "這個階段留下的紀錄的類型與涉及的人（格式是 media 的 RecordHint）。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "branches"
+      ],
+      "x-cpp": {
+        "label": "輿論面"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "cm_demo_min",
+      "kind": "steal_data",
+      "main": "meat",
+      "scale": "small",
+      "grade": 3,
+      "target_faction": "nectar",
+      "district": "hive",
+      "stages": [
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": []
+            }
+          }
+        },
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": []
+            }
+          }
+        },
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": []
+            }
+          }
+        }
+      ],
+      "links": {}
+    },
+    {
+      "id": "cm_demo_full",
+      "name": "示範副本（完整）",
+      "kind": "steal_data",
+      "main": "meat",
+      "scale": "medium",
+      "grade": "III",
+      "target_faction": "nectar",
+      "district": "hive",
+      "employer": "kunlun",
+      "client": "fixer_bookshop",
+      "conditions": [
+        "no_kill"
+      ],
+      "defeat_event": "df_generic",
+      "stages": [
+        {
+          "name": "潛入",
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                },
+                {
+                  "id": "staff_door",
+                  "kind": "stealth",
+                  "name": "員工通道",
+                  "entry": "E2",
+                  "need": {
+                    "basic": "stealth",
+                    "level": 3
+                  }
+                },
+                {
+                  "id": "shift_gap",
+                  "kind": "scouted",
+                  "entry": "E3",
+                  "need": {
+                    "scouted": "shift_table"
+                  }
+                }
+              ],
+              "encounter": [
+                "minion",
+                "minion"
+              ],
+              "sheet": "office",
+              "post": "G1",
+              "goal": {
+                "kind": "check",
+                "at": "T1",
+                "basic": "interface"
+              },
+              "gives": "lk_key",
+              "record": {
+                "type": "scandal",
+                "people": [
+                  "npc_lian"
+                ]
+              }
+            },
+            "net": {
+              "layer": "guest",
+              "lace": "white",
+              "facility": "fc_demo",
+              "objective": {
+                "kind": "download",
+                "turns": 3
+              },
+              "controls": [
+                "map_office_small:c"
+              ],
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "name": "正面突破"
+                },
+                {
+                  "id": "talk_in",
+                  "kind": "talk",
+                  "need": {
+                    "cash": 500
+                  }
+                },
+                {
+                  "id": "net_gap",
+                  "kind": "scouted",
+                  "need": {
+                    "scouted": "shift_table"
+                  }
+                }
+              ],
+              "encounter": [
+                "minion",
+                "elite"
+              ],
+              "goal": {
+                "kind": "fight"
+              },
+              "gives": "lk_cred",
+              "record": {
+                "type": "scandal",
+                "people": [
+                  "npc_lian"
+                ]
+              }
+            },
+            "opinion": {
+              "rounds": 4,
+              "opponent": {
+                "id": "op_demo_min",
+                "strength": 2,
+                "named": "某人"
+              },
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "name": "硬碰硬"
+                },
+                {
+                  "id": "op_talk",
+                  "kind": "talk",
+                  "open": {
+                    "voice": 1,
+                    "wind": 1,
+                    "cells": [
+                      "wall"
+                    ]
+                  }
+                },
+                {
+                  "id": "op_link",
+                  "kind": "linked",
+                  "need": {
+                    "link": "lk_key"
+                  }
+                }
+              ],
+              "encounter": [
+                "minion"
+              ],
+              "goal": {
+                "kind": "fight"
+              },
+              "gives": "lk_op",
+              "record": {
+                "type": "scandal",
+                "people": [
+                  "npc_lian"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                },
+                {
+                  "id": "keycard_door",
+                  "kind": "linked",
+                  "entry": "E2",
+                  "need": {
+                    "link": "lk_key"
+                  }
+                }
+              ],
+              "encounter": [
+                "minion",
+                "elite"
+              ],
+              "goal": {
+                "kind": "scene",
+                "with": "npc_lian",
+                "goal": "info",
+                "nature": "work"
+              },
+              "gives": "lk_floor"
+            },
+            "net": {
+              "layer": "control",
+              "locked_by": "lk_cred",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": [
+                "boss",
+                "minion"
+              ],
+              "goal": {
+                "kind": "fight"
+              },
+              "gives": "lk_floor"
+            }
+          }
+        },
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": [
+                "boss",
+                "minion",
+                "minion"
+              ],
+              "goal": {
+                "kind": "take",
+                "at": "T2"
+              }
+            }
+          }
+        }
+      ],
+      "links": {
+        "lk_key": {
+          "type": "open",
+          "name": "員工卡",
+          "effect": {
+            "stage": 2,
+            "encounter_half": true,
+            "foes_minus": 1,
+            "skip_explore": true,
+            "alert_frozen": true,
+            "alert_start": -10,
+            "controls": [
+              "map_office_small:c"
+            ]
+          }
+        },
+        "lk_cred": {
+          "type": "ease",
+          "name": "員工憑證",
+          "effect": {
+            "stage": 2,
+            "trace_start": -10,
+            "trace_half": true,
+            "lace_down": true,
+            "gate_open": true,
+            "near_core": true,
+            "controls": true
+          }
+        },
+        "lk_floor": {
+          "type": "skip",
+          "name": "摸到樓層"
+        },
+        "lk_op": {
+          "type": "open",
+          "name": "輿論的籌碼"
+        }
+      },
+      "modifiers": [
+        "mod_demo_min"
+      ],
+      "opinion_setup": {
+        "topic": "tp_demo_min",
+        "opponent": "op_demo_min",
+        "rounds": 6,
+        "base": {
+          "voice": 1,
+          "wind": 0,
+          "cells": [
+            "relay"
+          ]
+        },
+        "from_links": [
+          {
+            "link": "lk_op",
+            "voice": 1,
+            "wind": 1,
+            "cells": [
+              "wall"
+            ],
+            "add_card": "card_boost",
+            "opponent_pr_first_round": 1
+          },
+          {
+            "link": "op_major",
+            "voice": 2
+          }
+        ]
+      },
+      "stream_goals": [
+        "sg_demo_min"
+      ]
+    },
+    {
+      "id": "cm_demo_opinion",
+      "kind": "smear",
+      "main": "opinion",
+      "scale": "small",
+      "grade": 2,
+      "target_faction": "hizakura",
+      "district": "sakura",
+      "stages": [
+        {
+          "faces": {
+            "meat": {
+              "map": "map_office_small",
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault",
+                  "entry": "E1"
+                }
+              ],
+              "encounter": []
+            },
+            "opinion": {
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault"
+                }
+              ],
+              "gives": "lk_op"
+            }
+          }
+        },
+        {
+          "faces": {
+            "opinion": {
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "faces": {
+            "opinion": {
+              "branches": [
+                {
+                  "id": "assault",
+                  "kind": "assault"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "links": {
+        "lk_op": {
+          "type": "open",
+          "name": "輿論的籌碼"
+        }
+      },
+      "opinion_setup": {
+        "topic": {
+          "id": "tp_inline",
+          "name": "整筆的議題",
+          "kind": "smear",
+          "scores": {}
+        },
+        "opponent": "op_demo_min"
+      }
+    }
+  ]
+}

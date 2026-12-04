@@ -10,19 +10,21 @@ import CheckPanel from '../components/editor/CheckPanel.vue'
 import UsagePanel from '../components/editor/UsagePanel.vue'
 import DiffPanel from '../components/editor/DiffPanel.vue'
 import SearchPalette from '../components/editor/SearchPalette.vue'
-import { useEditor, PLAYER_PACK_ID } from '../stores/editor'
+import PackIoPanel from '../components/editor/PackIoPanel.vue'
+import { useEditor } from '../stores/editor'
 import { useUi } from '../stores/ui'
 import { useGuides } from '../lib/useGuides'
 
 /**
  * 世界編輯器（UI 第 15.2 節；M7-ui-editor）。殼和 AI 工坊相同：左清單、中編輯、右檢查。
  * 全部讀引擎 studio 的純函式（清單、表單模型、檢查、用在哪、搜尋、差異），資料與草稿在 stores/editor.ts；這個畫面只編排。
- * 玩家的包這一張放在記憶體；存在瀏覽器、匯入匯出、開新局選包是第 18 張。
+ * 玩家的包存在瀏覽器（IndexedDB）：「匯入與匯出」頁簽管新建、改名、刪除、切換、匯入、匯出（M7-ui-editor-io）。
  */
 const ed = useEditor()
 const ui = useUi()
 useGuides().trigger('g_editor')
 ed.init()
+void ed.load().then(() => ed.init())
 
 const catTabs = computed(() => ed.allTabs.map(t => ({ id: t.id as string, label: `${t.label} ${t.count}`, dot: t.errors > 0 })))
 const kindTabs = computed(() => ed.catTab.kinds.map(k => ({ id: k.kind, label: `${k.label} ${k.count}`, dot: k.errors > 0 })))
@@ -59,8 +61,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   <div class="we">
     <StatusBar back title="世界編輯器" />
     <header class="topbar">
-      <b>世界包「{{ ed.pack.name }}」</b><span class="k">疊在基本世界上・改內建的內容會存成這個包裡的覆寫</span>
+      <b data-pack-name>世界包「{{ ed.pack.name }}」</b><span class="k">疊在基本世界上・改內建的內容會存成這個包裡的覆寫</span>
       <span class="grow" />
+      <label v-if="ed.stored.length > 1" class="sr-only" for="we-pack">正在編的世界包</label>
+      <select v-if="ed.stored.length > 1" id="we-pack" class="btn sm" :value="ed.packId" data-switch-pack @change="ed.open(($event.target as HTMLSelectElement).value)"><option v-for="r in ed.stored" :key="r.id" :value="r.id">{{ r.name }}</option></select>
       <span class="tag" :class="{ warn: ed.errorTotal }" data-errors>{{ ed.errorTotal }} 筆有錯</span>
       <button type="button" class="btn sm" data-open-search @click="ed.openSearch()">搜尋 <span class="mono">⌘K</span></button>
       <Tabs v-model="ed.top" :tabs="[{ id: 'content', label: '內容' }, { id: 'io', label: '匯入與匯出' }]" />
@@ -114,12 +118,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       </template>
     </template>
 
-    <div v-else class="io">
-      <section class="panel cut pad span2" data-io>
-        <p class="h">匯入與匯出<Hint>世界包存在瀏覽器、匯入、匯出與開新局選包在下一張做。這一張的世界包只放在記憶體，重新整理就沒了。</Hint></p>
-        <p class="empty-note">之後。目前的世界包 id 是 <span class="mono">{{ PLAYER_PACK_ID }}</span>，裡面有 {{ ed.packRow?.entries ?? 0 }} 筆。</p>
-      </section>
-    </div>
+    <PackIoPanel v-else />
     <SearchPalette />
   </div>
 </template>
@@ -144,7 +143,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .form > :is(.w-group, .w-list, .w-longtext, .w-effects, .w-requires, .w-json) { grid-column: 1 / -1; }
 .side { display: grid; gap: var(--space-3); align-content: start; }
 .note { font-size: var(--fs-fine); color: var(--ink-3); line-height: 1.6; margin: 0 0 var(--space-3); }
-.io { padding: var(--space-4); }
 @media (max-width: 1200px) { .cols { grid-template-columns: 240px minmax(0, 1fr); } .c-side { grid-column: 1 / -1; } }
 @media (max-width: 720px) {
   .topbar .k { display: none; }

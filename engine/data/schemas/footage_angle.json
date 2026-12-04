@@ -1,0 +1,289 @@
+{
+  "kind": "footage_angle",
+  "description": "剪輯角度（MEDIA 第 3 節、DATA 第 11 節；features/media/angles.ts）：七種內建，每種收哪些素材類型、對吸引力／可信度／風險的修正、能不能當輿論戰的牌、上傳時的效果。同 id 整筆蓋掉內建的、新 id 加在後面。規則表式的內容，數字欄唯讀。",
+  "x-cpp": {
+    "category": "media",
+    "group": "剪輯角度",
+    "label": "剪輯角度",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：documentary、smear。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字。",
+        "widget": "text"
+      }
+    },
+    "group": {
+      "type": "string",
+      "enum": [
+        "neutral",
+        "positive",
+        "dispute"
+      ],
+      "x-cpp": {
+        "label": "分組",
+        "labels": {
+          "neutral": "中性",
+          "positive": "正面",
+          "dispute": "爭議"
+        }
+      }
+    },
+    "types": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "any",
+          "x-cpp": {
+            "label": "任何類型"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "battle",
+              "scandal",
+              "crime",
+              "intimate",
+              "celebrity",
+              "daily"
+            ],
+            "x-cpp": {
+              "label": "素材類型",
+              "labels": {
+                "battle": "戰鬥",
+                "scandal": "醜聞",
+                "crime": "罪證",
+                "intimate": "親密",
+                "celebrity": "名人",
+                "daily": "日常"
+              }
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "指定的類型"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "收哪些類型",
+        "help": "'any' 是什麼類型都收，或列出收的素材類型。",
+        "widget": "json"
+      }
+    },
+    "draw": {
+      "type": "integer",
+      "minimum": -10,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "吸引力修正",
+        "help": "−10～10。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "trust": {
+      "type": "integer",
+      "minimum": -10,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "可信度修正",
+        "help": "−10～10。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "risk": {
+      "type": "integer",
+      "minimum": -10,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "風險修正",
+        "help": "−10～10。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "card": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "line",
+        "fuel",
+        "decoy",
+        null
+      ],
+      "x-cpp": {
+        "label": "能當哪種牌",
+        "help": "輿論戰裡這個角度剪出來的片當哪種牌；null 是不能當牌（要寫 null，不能不寫）。",
+        "labels": {
+          "line": "說法牌",
+          "fuel": "料牌",
+          "decoy": "誘餌牌"
+        }
+      }
+    },
+    "upload": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "效果的種類",
+              "help": "例：credibility（公信力）、popularity（人氣）、subs（訂閱）、fame（名聲）、standing（立場）。"
+            }
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "量",
+              "help": "−100～100 的整數；沒寫 pct 時一定要寫。",
+              "readonly": true,
+              "requiredWhen": {
+                "pct": "absent"
+              }
+            }
+          },
+          "pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "百分比",
+              "help": "0～100；只有 subs 可以用。",
+              "readonly": true,
+              "onlyWhen": {
+                "kind": [
+                  "subs"
+                ]
+              }
+            }
+          },
+          "to": {
+            "type": "string",
+            "enum": [
+              "targets",
+              "blame"
+            ],
+            "x-cpp": {
+              "label": "給誰",
+              "help": "targets 給素材裡的人、blame 給被怪罪的人。",
+              "labels": {
+                "targets": "素材裡的人",
+                "blame": "被怪罪的人"
+              }
+            }
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "self_intimate"
+            ],
+            "x-cpp": {
+              "label": "什麼時候",
+              "help": "self_intimate：剪的是自己的親密素材時才算。",
+              "labels": {
+                "self_intimate": "自己的親密素材"
+              }
+            }
+          },
+          "anon": {
+            "type": "string",
+            "enum": [
+              "drop"
+            ],
+            "x-cpp": {
+              "label": "匿名時",
+              "help": "drop：匿名上傳時不算這一筆。",
+              "labels": {
+                "drop": "匿名時不算"
+              }
+            }
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一筆上傳的效果"
+        }
+      },
+      "x-cpp": {
+        "label": "上傳的效果",
+        "help": "上傳時的效果清單，可以是空的。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "group",
+    "types",
+    "draw",
+    "trust",
+    "risk",
+    "card",
+    "upload"
+  ],
+  "examples": [
+    {
+      "id": "demo_angle",
+      "name": "示範",
+      "group": "neutral",
+      "types": "any",
+      "draw": 0,
+      "trust": 0,
+      "risk": 0,
+      "card": null,
+      "upload": []
+    },
+    {
+      "id": "demo_angle_full",
+      "name": "示範（完整）",
+      "group": "dispute",
+      "types": [
+        "scandal",
+        "intimate"
+      ],
+      "draw": 2,
+      "trust": -1,
+      "risk": 1,
+      "card": "fuel",
+      "upload": [
+        {
+          "kind": "subs",
+          "pct": 2,
+          "to": "targets",
+          "when": "self_intimate",
+          "anon": "drop"
+        },
+        {
+          "kind": "credibility",
+          "amount": -1
+        }
+      ]
+    }
+  ]
+}

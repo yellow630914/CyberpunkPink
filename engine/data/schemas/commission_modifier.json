@@ -1,0 +1,183 @@
+{
+  "kind": "commission_modifier",
+  "description": "委託的詞條（COMMISSIONS 第 9 節、EVENTS 4.4 節；features/fixer/gen.ts 的 modifierProblems）：生成委託時加上去的詞條：一句說明與機制效果（鎖一面、附帶敵人、遭遇多幾個、警戒起始值）。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "委託模板",
+    "label": "委託詞條",
+    "edit": "form",
+    "order": 60
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：mod_extra_guard。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "詞條的名字。",
+        "widget": "text"
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "給玩家看的說明。",
+        "widget": "longtext"
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "lock_face": {
+          "type": "object",
+          "properties": {
+            "stage": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "第幾階段",
+                "help": "1 以上。"
+              }
+            },
+            "face": {
+              "type": "string",
+              "enum": [
+                "meat",
+                "net",
+                "opinion"
+              ],
+              "x-cpp": {
+                "label": "哪一面",
+                "labels": {
+                  "meat": "現實",
+                  "net": "內海",
+                  "opinion": "輿論"
+                }
+              }
+            }
+          },
+          "required": [
+            "stage",
+            "face"
+          ],
+          "x-cpp": {
+            "label": "鎖住一面",
+            "help": "這個階段的這一面選不了。"
+          }
+        },
+        "attached": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "enemy": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "敵人",
+                  "help": "敵人的 id。",
+                  "ref": "enemy"
+                }
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4,
+                "x-cpp": {
+                  "label": "幾台",
+                  "help": "1～4。"
+                }
+              }
+            },
+            "required": [
+              "enemy"
+            ],
+            "x-cpp": {
+              "label": "一種附帶的敵人"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "附帶的敵人",
+            "help": "至少一台；同 enemies 的 attached。"
+          }
+        },
+        "foes_plus": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "遭遇多幾個",
+            "help": "1～4。"
+          }
+        },
+        "alert_start": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "警戒起始值",
+            "help": "0～100。"
+          }
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "生效的階段",
+            "help": "1 起算。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "機制效果",
+        "help": "沒有機制效果就寫空物件。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "text",
+    "effect"
+  ],
+  "examples": [
+    {
+      "id": "mod_demo_min",
+      "name": "示範詞條",
+      "text": "什麼都沒有發生。",
+      "effect": {}
+    },
+    {
+      "id": "mod_demo_full",
+      "name": "示範詞條（完整）",
+      "text": "守備變多，警衛盯著。",
+      "effect": {
+        "lock_face": {
+          "stage": 2,
+          "face": "net"
+        },
+        "attached": [
+          {
+            "enemy": "en_hz_patrol",
+            "count": 2
+          }
+        ],
+        "foes_plus": 1,
+        "alert_start": 10,
+        "stage": 2
+      }
+    }
+  ]
+}

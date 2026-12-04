@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
 import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
-import type { ActStatus, IntentResult, StepActions } from '@engine/src'
+import type { ActStatus, IntentResult, StepActions, LoadReport } from '@engine/src'
 import type { StepRecord } from '@engine/src'
-import { CORE_PACK } from '@engine/data'
+import { CORE_PACK, IMAGE_DEFAULTS } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
 import { CAP_STAT, LOAD_STAT, armorOf, concealment, dyeBlock as gearDyeBlock, dyeDraft as gearDyeDraft, dyeOf as gearDyeOf, dyeShopHere, equip as gearEquip, equipBlock as gearEquipBlock, coveredSlots, gearOf, gearRules, overweight as gearOverweight, quickBlock, quickCapacity, scanFinds, styleOf, unequip as gearUnequip, unequipBlock as gearUnequipBlock, dressLockChange, dressRules, dyeQuote as gearDyeQuote, weaponOf } from '@engine/src/features/gear'
 import type { DressView, DyeOpts } from '@engine/src/features/gear'
@@ -199,9 +199,38 @@ export const useEngine = defineStore('engine', () => {
   let sceneModeNow: SceneMode = 'simple'
   // 模型來源（設定的「AI 來源」頁）：存在這台機器的 localStorage，金鑰不進存檔。每次建新的 Game 都帶著真的服務商與目前的來源（M7-ai-providers）
   const aiSources = ref<StoredSource[]>(loadSources())
-  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider): Game => withSceneMode(new Game({ features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) }))
+  const build = (extra: ContentPack[] = [], demo = true, features: Feature[] = [], provider?: FakeProvider, packs: readonly unknown[] = []): Game => withSceneMode(new Game({ packs, imageDefaults: IMAGE_DEFAULTS, features: [...allFeatures(), ...(demo ? [demoStartFeature()] : []), ...features], content: [...(demo ? [withDemoOrigins(CORE_PACK), demoPack()] : [CORE_PACK]), ...extra], fakeProvider: provider ?? new FakeProvider(), providers: PROVIDERS, sources: toEngineSources(aiSources.value) }))
   const withSceneMode = (g: Game): Game => { setSceneMode(g.k, sceneModeNow); return g }
   let game = build()
+  // ---- 世界包（M7-ui-editor-io；UI 15.3）：疊哪些包、載入報告都是引擎的（Game.setPacks、loadReport）；這裡只轉接與記「現在疊的是哪一組」 ----
+  /** 載入報告（開新局、換包、讀檔之後換成引擎現在的那一份；元件讀這個，不直接拿 game） */
+  const report = shallowRef<LoadReport>(game.loadReport)
+  /** 現在這個引擎疊的玩家的包（原樣的 JSON，比對用；沒有玩家的包是 '[]'） */
+  let packsKey = '[]'
+  /**
+   * 用這一組玩家的包（照順序）重建世界：同一份狀態、照讀檔的流程。和現在疊的一樣就什麼都不做。回傳失敗的原因（null 是成功）。
+   * 內建的包出錯整批擋下時引擎會丟錯，這裡也轉成原因。
+   */
+  function usePacks(list: readonly unknown[]): string | null {
+    const key = JSON.stringify(list)
+    if (key === packsKey) return null
+    try {
+      const err = game.setPacks(list)
+      if (err !== null) return err
+    } catch (e) { return (e as Error).message }
+    packsKey = key
+    clearQueued()
+    report.value = { ...game.loadReport }
+    refresh()
+    return null
+  }
+  /**
+   * 不動現在的這一局，另外建一個引擎照這一組包試載入，回傳載入報告（開新局的「世界」頁在選包時用）。
+   * 內建的包出錯會丟錯：回傳 error。
+   */
+  function previewPacks(list: readonly unknown[]): { report: LoadReport; error?: undefined } | { report?: undefined; error: string } {
+    try { return { report: build([], true, [], undefined, list).loadReport } } catch (e) { return { error: (e as Error).message } }
+  }
   /** 這一局是用「示意模式」開的（開新局的開關；關著沒有任何示意捷徑）。讀檔、測試自帶內容時是 false */
   const demoMode = ref(false)
   /** 開過幾次新局（開新局時加一；讀檔不加）：畫面的 store 看它在新局重設只屬於示意開局的東西（例：被打爛的街車，M6-fix-ui 己 4） */
@@ -405,7 +434,7 @@ export const useEngine = defineStore('engine', () => {
   }
 
   /** 開新局；有 draft 時開局與建角一起提交（被擋下就原樣回傳是哪一步，原本那一局完全不動）。 */
-  function newGame(opts: { seed: number; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts }): CreationBlock[] {
+  function newGame(opts: { seed: number; run?: string; rules?: object; draft?: CreationDraft; testContent?: ContentPack[]; testFeatures?: Feature[]; testProvider?: FakeProvider; people?: boolean; start?: StartKind; demo?: DemoOpts }): CreationBlock[] {
     const { draft, testContent, testFeatures, testProvider, people, start, demo, ...rest } = opts
     demoMode.value = demo?.on === true
     newGameSeq.value++
@@ -414,6 +443,7 @@ export const useEngine = defineStore('engine', () => {
     if (testContent) {
       clearQueued()
       game = build(testContent, false, testFeatures, testProvider)
+      packsKey = '[]'
       demoOn = false
       game.subscribe(onCommit)
     }
@@ -425,11 +455,13 @@ export const useEngine = defineStore('engine', () => {
       previewRules.value = null
       clearQueued()
       game.newGame({ ...rest, setup: (state) => withPeople(buildCreationReport(game.k, state, draft), state, people !== false, draft, demo?.on ? start ?? 'normal' : 'normal', demo?.on ? demo : undefined) })
+      report.value = { ...game.loadReport }
       return []
     }
     previewRules.value = null
     clearQueued()
     game.newGame(rest)
+    report.value = { ...game.loadReport }
     return []
   }
 
@@ -621,7 +653,7 @@ export const useEngine = defineStore('engine', () => {
   }
   function load(raw: string): string | null {
     const err = game.load(raw)
-    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null }
+    if (err === null) { clearQueued(); questResult.value = null; questRoll.value = null; report.value = { ...game.loadReport } }
     refresh()
     return err
   }
@@ -3135,5 +3167,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { state, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
+  return { state, report, usePacks, previewPacks, imageDefaults: () => game.images.defaults, feed, ai, demoMode, newGameSeq, quest, garage, vehicles, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
 })

@@ -1,0 +1,835 @@
+{
+  "kind": "pr_opponent",
+  "description": "輿論戰的對手（OPINION 5.2 節、DATA 6.3 節；features/opinion/model.ts 的 opponentProblems）：每個勢力一筆：先搶的格子、行動的優先順序（when 是封閉的小文法）、招牌招式與性格表。",
+  "x-cpp": {
+    "category": "media",
+    "group": "輿論戰的對手",
+    "label": "輿論戰的對手",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：op_hizakura。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "對手的名字。",
+        "widget": "text"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "help": "勢力的 id（一個勢力一筆）。",
+        "ref": "faction"
+      }
+    },
+    "strength": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "強度",
+        "help": "1～3。"
+      }
+    },
+    "start": {
+      "type": "string",
+      "enum": [
+        "opposite",
+        "center"
+      ],
+      "x-cpp": {
+        "label": "起手的位置",
+        "help": "opposite：對面；center：中間。",
+        "labels": {
+          "opposite": "對面",
+          "center": "中間"
+        }
+      }
+    },
+    "cell_priority": {
+      "type": "object",
+      "properties": {
+        "doujin": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "同人圈",
+            "help": "0～20 的數字。"
+          }
+        },
+        "tape": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "帶子街",
+            "help": "0～20 的數字。"
+          }
+        },
+        "fanclub": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "應援圈",
+            "help": "0～20 的數字。"
+          }
+        },
+        "sakura": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "緋櫻映畫",
+            "help": "0～20 的數字。"
+          }
+        },
+        "kaleido": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "萬華鏡",
+            "help": "0～20 的數字。"
+          }
+        },
+        "nightingale": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "夜鶯直播",
+            "help": "0～20 的數字。"
+          }
+        },
+        "wall": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "牆報",
+            "help": "0～20 的數字。"
+          }
+        },
+        "whisper": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "街上的耳語",
+            "help": "0～20 的數字。"
+          }
+        },
+        "relay": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20,
+          "x-cpp": {
+            "label": "地下轉播站",
+            "help": "0～20 的數字。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "先搶的格子",
+        "help": "格子 → 權重（0～20）；權重大的先搶。"
+      }
+    },
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "do": {
+            "type": "string",
+            "enum": [
+              "release",
+              "deny",
+              "mute",
+              "counter",
+              "lawyer",
+              "takedown",
+              "chase",
+              "fuel",
+              "line",
+              "guard",
+              "shift",
+              "army",
+              "host"
+            ],
+            "x-cpp": {
+              "label": "行動",
+              "labels": {
+                "release": "發稿",
+                "deny": "否認",
+                "mute": "降流",
+                "counter": "反爆料",
+                "lawyer": "律師函",
+                "takedown": "下架",
+                "chase": "追擊",
+                "fuel": "料",
+                "line": "說法",
+                "guard": "設防",
+                "shift": "轉移焦點",
+                "army": "水軍",
+                "host": "造勢"
+              }
+            }
+          },
+          "when": {
+            "type": "string",
+            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+            "x-cpp": {
+              "label": "條件",
+              "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+            }
+          }
+        },
+        "required": [
+          "do",
+          "when"
+        ],
+        "x-cpp": {
+          "label": "一個行動",
+          "help": "fuel、line、guard、shift、army、host 是鏡像對手的行動，要寫 mimic（欄位表看不到上一層，由 validate 查）。"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "行動的優先順序",
+        "help": "由上往下，第一個條件成立的先做；至少一個。"
+      }
+    },
+    "signature": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "招式的 id"
+          }
+        },
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "一句話",
+            "help": "給玩家看的說明。",
+            "widget": "text"
+          }
+        },
+        "effect": {
+          "type": "object",
+          "properties": {
+            "cost": {
+              "type": "object",
+              "properties": {
+                "release": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 發稿",
+                    "help": "0～10。"
+                  }
+                },
+                "deny": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 否認",
+                    "help": "0～10。"
+                  }
+                },
+                "mute": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 降流",
+                    "help": "0～10。"
+                  }
+                },
+                "counter": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 反爆料",
+                    "help": "0～10。"
+                  }
+                },
+                "lawyer": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 律師函",
+                    "help": "0～10。"
+                  }
+                },
+                "takedown": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 下架",
+                    "help": "0～10。"
+                  }
+                },
+                "chase": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 追擊",
+                    "help": "0～10。"
+                  }
+                },
+                "bribe": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 收買",
+                    "help": "0～10。"
+                  }
+                },
+                "visit": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 找上門",
+                    "help": "0～10。"
+                  }
+                },
+                "fuel": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 料",
+                    "help": "0～10。"
+                  }
+                },
+                "line": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 說法",
+                    "help": "0～10。"
+                  }
+                },
+                "guard": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 設防",
+                    "help": "0～10。"
+                  }
+                },
+                "shift": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 轉移焦點",
+                    "help": "0～10。"
+                  }
+                },
+                "army": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 水軍",
+                    "help": "0～10。"
+                  }
+                },
+                "host": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "x-cpp": {
+                    "label": "花費 造勢",
+                    "help": "0～10。"
+                  }
+                }
+              },
+              "additionalProperties": false,
+              "x-cpp": {
+                "label": "行動的花費",
+                "help": "某個行動的花費改成幾點（行動 → 公關點）。"
+              }
+            },
+            "lawyer_ep": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "律師函多扣幾點",
+                "help": "1～6；取代預設的 1。"
+              }
+            },
+            "weak_line": {
+              "type": "object",
+              "properties": {
+                "cred_below": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "x-cpp": {
+                    "label": "公信力低於",
+                    "help": "1～100。"
+                  }
+                }
+              },
+              "required": [
+                "cred_below"
+              ],
+              "x-cpp": {
+                "label": "說法牌減半",
+                "help": "你的公信力低於這個數時，你的說法牌減半。"
+              }
+            },
+            "def_minus": {
+              "type": "object",
+              "properties": {
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "doujin",
+                      "tape",
+                      "fanclub",
+                      "sakura",
+                      "kaleido",
+                      "nightingale",
+                      "wall",
+                      "whisper",
+                      "relay"
+                    ],
+                    "x-cpp": {
+                      "label": "格子",
+                      "labels": {
+                        "doujin": "同人圈",
+                        "tape": "帶子街",
+                        "fanclub": "應援圈",
+                        "sakura": "緋櫻映畫",
+                        "kaleido": "萬華鏡",
+                        "nightingale": "夜鶯直播",
+                        "wall": "牆報",
+                        "whisper": "街上的耳語",
+                        "relay": "地下轉播站"
+                      }
+                    }
+                  },
+                  "minItems": 1,
+                  "x-cpp": {
+                    "label": "格子",
+                    "help": "至少一格。"
+                  }
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3,
+                  "x-cpp": {
+                    "label": "防守減幾",
+                    "help": "1～3。"
+                  }
+                }
+              },
+              "required": [
+                "cells"
+              ],
+              "x-cpp": {
+                "label": "搶這幾格時防守減少",
+                "help": "它搶這幾格的時候防守 −amount。"
+              }
+            },
+            "bribe_times": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3,
+              "x-cpp": {
+                "label": "收買可以用幾次",
+                "help": "1～3。"
+              }
+            },
+            "cred_def": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "lt": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 101,
+                    "x-cpp": {
+                      "label": "公信力低於",
+                      "help": "1～101；和 gte 至少寫一個。",
+                      "requiredWhen": {
+                        "gte": "absent"
+                      }
+                    }
+                  },
+                  "gte": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "x-cpp": {
+                      "label": "公信力至少",
+                      "help": "0～100；和 lt 至少寫一個。",
+                      "requiredWhen": {
+                        "lt": "absent"
+                      }
+                    }
+                  },
+                  "amount": {
+                    "type": "integer",
+                    "minimum": -6,
+                    "maximum": 6,
+                    "x-cpp": {
+                      "label": "防守加減",
+                      "help": "−6～6，不是 0。"
+                    }
+                  }
+                },
+                "required": [
+                  "amount"
+                ],
+                "x-cpp": {
+                  "label": "一階"
+                }
+              },
+              "minItems": 1,
+              "x-cpp": {
+                "label": "依公信力的防守",
+                "help": "你搶它的格子時，防守照你的公信力加減：每一階 lt 與 gte 都成立才算，amount 合計。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "效果",
+            "help": "封閉的效果物件：只收 cost、lawyer_ep、weak_line、def_minus、bribe_times、cred_def。"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "text",
+        "effect"
+      ],
+      "x-cpp": {
+        "label": "招牌招式",
+        "help": "選填。"
+      }
+    },
+    "once": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "do": {
+            "type": "string",
+            "enum": [
+              "bribe",
+              "visit"
+            ],
+            "x-cpp": {
+              "label": "行動",
+              "labels": {
+                "bribe": "收買",
+                "visit": "找上門"
+              }
+            }
+          },
+          "when": {
+            "type": "string",
+            "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+            "x-cpp": {
+              "label": "條件",
+              "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+            }
+          },
+          "offer_per_grade": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-cpp": {
+              "label": "一個等級的價錢",
+              "help": "0 以上；收買一定要寫。",
+              "requiredWhen": {
+                "do": [
+                  "bribe"
+                ]
+              }
+            }
+          },
+          "squad": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "小隊",
+              "help": "敵人小隊的 id（找上門來的人）。"
+            }
+          }
+        },
+        "required": [
+          "do",
+          "when"
+        ],
+        "x-cpp": {
+          "label": "每場一次的行動"
+        }
+      },
+      "x-cpp": {
+        "label": "每場一次的行動",
+        "help": "收買與找上門。"
+      }
+    },
+    "mimic": {
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9,
+            "x-cpp": {
+              "label": "回合"
+            }
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "開場抽的範圍",
+            "help": "[最少, 最多]：1～9，最少不大於最多。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "open"
+      ],
+      "x-cpp": {
+        "label": "鏡像對手",
+        "help": "選填：鏡像玩家的另一個主播；寫了才能用 fuel、line、guard、shift、army、host 的行動。"
+      }
+    },
+    "capture": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "佔領",
+        "help": "這個對手會不會佔領格子。"
+      }
+    },
+    "capture_when": {
+      "type": "string",
+      "pattern": "^\\s*(always|(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+(\\s+and\\s+(round|wind|voice|your_voice|score_gap|can_capture|hand|cred)\\s*(<=|>=|==|<|>)\\s*-?\\d+)*)\\s*$",
+      "x-cpp": {
+        "label": "佔領的條件",
+        "help": "「always」，或用 and 接的比較「變數 比較 整數」：變數 round、wind、voice、your_voice、score_gap、can_capture、hand、cred；比較 <、<=、>、>=、==。例：voice >= 3 and round < 4。"
+      }
+    },
+    "first_capture": {
+      "type": "object",
+      "properties": {
+        "cell": {
+          "type": "string",
+          "enum": [
+            "doujin",
+            "tape",
+            "fanclub",
+            "sakura",
+            "kaleido",
+            "nightingale",
+            "wall",
+            "whisper",
+            "relay"
+          ],
+          "x-cpp": {
+            "label": "格子",
+            "labels": {
+              "doujin": "同人圈",
+              "tape": "帶子街",
+              "fanclub": "應援圈",
+              "sakura": "緋櫻映畫",
+              "kaleido": "萬華鏡",
+              "nightingale": "夜鶯直播",
+              "wall": "牆報",
+              "whisper": "街上的耳語",
+              "relay": "地下轉播站"
+            }
+          }
+        },
+        "any_adjacent": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不看相鄰",
+            "help": "true：第一次佔領不看相鄰、不看聲量夠不夠，扣到 0 為止。"
+          }
+        }
+      },
+      "required": [
+        "cell"
+      ],
+      "x-cpp": {
+        "label": "第一回合的第一次佔領",
+        "help": "一定搶這一格。"
+      }
+    },
+    "desc": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "help": "給編輯器與 AI 看的說明。",
+        "widget": "longtext"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "strength",
+    "start",
+    "cell_priority",
+    "actions"
+  ],
+  "examples": [
+    {
+      "id": "op_demo_min",
+      "name": "示範對手",
+      "strength": 1,
+      "start": "opposite",
+      "cell_priority": {},
+      "actions": [
+        {
+          "do": "release",
+          "when": "always"
+        }
+      ]
+    },
+    {
+      "id": "op_demo_full",
+      "name": "示範對手（完整）",
+      "faction": "hizakura",
+      "strength": 3,
+      "start": "center",
+      "cell_priority": {
+        "doujin": 5,
+        "tape": 5,
+        "fanclub": 5,
+        "sakura": 5,
+        "kaleido": 5,
+        "nightingale": 5,
+        "wall": 5,
+        "whisper": 5,
+        "relay": 5
+      },
+      "actions": [
+        {
+          "do": "release",
+          "when": "voice >= 3 and round < 4"
+        },
+        {
+          "do": "fuel",
+          "when": "always"
+        }
+      ],
+      "signature": {
+        "id": "sig_demo",
+        "text": "示範招式",
+        "effect": {
+          "cost": {
+            "release": 1,
+            "deny": 1,
+            "mute": 1,
+            "counter": 1,
+            "lawyer": 1,
+            "takedown": 1,
+            "chase": 1,
+            "bribe": 1,
+            "visit": 1,
+            "fuel": 1,
+            "line": 1,
+            "guard": 1,
+            "shift": 1,
+            "army": 1,
+            "host": 1
+          },
+          "lawyer_ep": 2,
+          "weak_line": {
+            "cred_below": 30
+          },
+          "def_minus": {
+            "cells": [
+              "wall"
+            ],
+            "amount": 1
+          },
+          "bribe_times": 2,
+          "cred_def": [
+            {
+              "lt": 40,
+              "amount": -2
+            },
+            {
+              "gte": 60,
+              "amount": 2
+            }
+          ]
+        }
+      },
+      "once": [
+        {
+          "do": "bribe",
+          "when": "round >= 2",
+          "offer_per_grade": 500,
+          "squad": "sq_demo"
+        },
+        {
+          "do": "visit",
+          "when": "always"
+        }
+      ],
+      "mimic": {
+        "open": [
+          2,
+          4
+        ]
+      },
+      "capture": true,
+      "capture_when": "round >= 3",
+      "first_capture": {
+        "cell": "sakura",
+        "any_adjacent": true
+      },
+      "desc": "示範用的對手。"
+    }
+  ]
+}

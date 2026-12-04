@@ -1,0 +1,130 @@
+{
+  "kind": "fixer",
+  "description": "中間人（FIXER 第 1 節；features/fixer/model.ts 的 fixerProblems）：給委託的人：是哪個 NPC、在哪一區、擅長哪些委託類型、抽成、最低街頭信譽與後台。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "委託模板",
+    "label": "中間人",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：fx_bookshop。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "中間人的名字；沒寫用 NPC 的名字。",
+        "widget": "text"
+      }
+    },
+    "npc": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "是哪個 NPC",
+        "help": "人情記在她名下。",
+        "ref": "npc"
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "所在的區",
+        "help": "區的 id。",
+        "ref": "district"
+      }
+    },
+    "block": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "店在哪一塊街區",
+        "help": "街區的 id。",
+        "ref": "block"
+      }
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "門路",
+        "help": "擅長的委託類型（commission_type 的 id），至少一個。",
+        "ref": "commission_type"
+      }
+    },
+    "cut": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "抽成",
+        "help": "0～1 的比例（FIXER 第 2 節④）。"
+      }
+    },
+    "min_rep": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "最低街頭信譽",
+        "help": "0～100；她肯見你的最低街頭信譽，沒寫是人人都見。"
+      }
+    },
+    "backer": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "後台",
+        "help": "哪個勢力罩她（勢力的 id）；那個勢力對你的敵對值到「懸賞」就不接你。",
+        "ref": "faction"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "npc",
+    "district",
+    "kinds",
+    "cut"
+  ],
+  "examples": [
+    {
+      "id": "fx_demo_min",
+      "npc": "npc_lian",
+      "district": "hive",
+      "kinds": [
+        "steal_data"
+      ],
+      "cut": 0.15
+    },
+    {
+      "id": "fx_demo_full",
+      "name": "示範中間人",
+      "npc": "npc_lian",
+      "district": "hive",
+      "block": "b_hive_2",
+      "kinds": [
+        "steal_data",
+        "erase"
+      ],
+      "cut": 0.2,
+      "min_rep": 10,
+      "backer": "hizakura"
+    }
+  ]
+}

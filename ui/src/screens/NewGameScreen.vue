@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import Hint from '../components/Hint.vue'
@@ -10,6 +10,12 @@ import LifepathStep from '../components/creation/LifepathStep.vue'
 import CyberStep from '../components/creation/CyberStep.vue'
 import AbilitiesStep from '../components/creation/AbilitiesStep.vue'
 import GearStep from '../components/creation/GearStep.vue'
+import WorldReport from '../components/WorldReport.vue'
+import { useEditor } from '../stores/editor'
+import { readPrefs, writePrefs } from '../lib/packStore'
+import { excludedTotal, moveId, playerRows } from '../lib/packView'
+import { makeRunId } from '../lib/runId'
+import type { WorldPack, LoadReport } from '@engine/src'
 import { useGame } from '../stores/game'
 import { useEngine, type StartKind } from '../stores/engine'
 import { useSettings } from '../stores/settings'
@@ -47,11 +53,63 @@ const stepIdx = ref(0)
 const step = computed(() => STEPS[stepIdx.value].id)
 
 // ---- 世界 ----
-const packs = reactive([
-  { id: 'base', name: '基本世界', sub: '緋夜城 2069・內建・一定要開', on: true, locked: true },
-  { id: 'ledger', name: '帳本外傳', sub: '世界包・你自己做的・3 個事件、1 件委託', on: true },
-  { id: 'rain', name: '舊港的雨季', sub: '世界包・匯入的・格式檢查通過', on: false },
-])
+// 世界包存在瀏覽器（IndexedDB，不進存檔；UI 15.3）。預設只有內建的世界；勾了的玩家的包照順序疊上去（後面的蓋前面的）。
+// 載入報告是引擎的（另建一個引擎試載入：不動現在的這一局）；離開「世界」頁、開始時才真的用這一組包重建世界（Game.setPacks）。
+const ed = useEditor()
+const bag = shallowRef<Map<string, WorldPack>>(new Map())
+const chosen = ref<string[]>([])
+/** 清單的順序：勾了的在前（照疊的順序），沒勾的接在後面 */
+const rows = computed(() => {
+  const all = [...bag.value.values()]
+  const on = chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p)
+  return [...on, ...all.filter(p => !chosen.value.includes(p.id))]
+})
+const chosenPacks = computed(() => chosen.value.map(id => bag.value.get(id)).filter((p): p is WorldPack => !!p))
+const preview = shallowRef<{ report?: LoadReport; error?: string }>({})
+const rowOf = (id: string) => playerRows(preview.value.report ?? { packs: [], warnings: [], rounds: 1 }).find(r => r.id === id)
+const entriesOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
+async function loadBag(): Promise<void> {
+  await ed.refreshList().catch(() => undefined)
+  bag.value = new Map((await ed.storedPacks()).map(p => [p.id, p]))
+  const want = readPrefs().selected ?? []
+  chosen.value = want.filter(id => bag.value.has(id))
+  check()
+}
+/** 載入報告：選完（或按「檢查」）之後自動跑 */
+function check(): void {
+  preview.value = chosenPacks.value.length ? e.previewPacks(chosenPacks.value) : {}
+}
+function toggle(id: string): void {
+  chosen.value = chosen.value.includes(id) ? chosen.value.filter(x => x !== id) : [...chosen.value, id]
+  writePrefs({ selected: chosen.value })
+  check()
+}
+function shift(id: string, d: -1 | 1): void {
+  chosen.value = moveId(chosen.value, id, d)
+  writePrefs({ selected: chosen.value })
+  check()
+}
+/** 從檔案匯入：存進瀏覽器（同 id 覆蓋，撞到內建的換 id），問題照引擎的說 */
+async function importPack(ev: Event): Promise<void> {
+  const f = (ev.target as HTMLInputElement).files?.[0]
+  if (!f) return
+  const r = ed.importText(f.name, await f.text())
+  ;(ev.target as HTMLInputElement).value = ''
+  if (!r.pack) { ui.toast(r.problems[0]?.msg ?? '這份讀不進來。', 'warn'); ed.clearImport(); return }
+  const id = await ed.commitImport('replace', false)
+  if (!id) return
+  await loadBag()
+  if (!chosen.value.includes(id)) toggle(id)
+  ui.toast(r.ok ? `匯入了「${r.pack.name}」。` : `匯入了「${r.pack.name}」，有 ${r.problems.length} 個問題：${r.problems[0]!.msg}`, r.ok ? 'info' : 'warn')
+}
+/** 真的用這一組包重建世界（離開「世界」頁與開始時）；失敗回傳 false 並說原因 */
+function applyPacks(): boolean {
+  const err = e.usePacks(chosenPacks.value)
+  if (err !== null) { ui.toast(`世界包沒有套上：${err}`, 'warn'); return false }
+  return true
+}
+const skippedNote = computed(() => (preview.value.report ? excludedTotal(preview.value.report) : 0))
+onMounted(() => { void loadBag() })
 
 // ---- 1 基本資料 ----
 const basic = reactive<Record<string, string>>({
@@ -257,6 +315,7 @@ const firstBlocked = computed(() => {
   list.sort((x, y) => x[0] - y[0])
   return list[0] ?? null
 })
+watch(stepIdx, (i, prev) => { if (prev === 0 && i > 0) applyPacks() }, { flush: 'sync' })
 function next() { if (stepIdx.value < STEPS.length - 1) stepIdx.value++ }
 function go(i: number) {
   // 往後跳要先過前面每一步的檢查
@@ -289,7 +348,8 @@ function quick() { ui.toast(QUICK_REASON, 'warn') }
 /** 開始：引擎開新局並建角（規則都在引擎）；成功之後把引擎還沒有的假資料照原本的方式寫進 useGame。存檔格不受影響。 */
 function start() {
   if (firstBlocked.value) { stepIdx.value = firstBlocked.value[0]; ui.toast(firstBlocked.value[1]!, 'warn'); return }
-  const blocked = e.newGame({ seed: Date.now() % 2147483647, rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value })
+  if (!applyPacks()) { stepIdx.value = 0; return }
+  const blocked = e.newGame({ seed: Date.now() % 2147483647, run: makeRunId(), rules: rulesFromUi(st.s), draft: draft.value, start: demoOn.value ? startKind.value : 'normal', demo: demoOpts.value })
   if (blocked.length) { stepIdx.value = stepOf(BLOCK_STEP[blocked[0].step]); ui.toast(blocked[0].reason, 'warn'); e.creation.previewRules(rulesFromUi(st.s)); return }
   g.character.name = basic.name.trim()
   g.character.origin = `${origin.value.name}出身`
@@ -326,14 +386,35 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
         <!-- 世界 -->
         <template v-if="step === 'world'">
           <h2>世界</h2>
-          <p class="setgrp">世界包<Hint>基本世界本身也是一個世界包；玩家做的世界包疊在上面。匯入走同一套檢查。</Hint></p>
-          <div class="grid2">
-          <div v-for="p in packs" :key="p.id" class="setrow">
-            <span class="nm">{{ p.name }}</span><span class="val">{{ p.sub }}</span>
-            <button v-if="!p.locked" type="button" class="switch" role="switch" :aria-label="p.name" :aria-checked="p.on" :class="{ on: p.on }" @click="p.on = !p.on" />
-            <span v-else class="df">一定要開</span>
+          <p class="setgrp">世界包<Hint>世界包存在這個瀏覽器裡，不進存檔。內建的世界一定會開；玩家的包照順序疊在上面，後面的蓋前面的。不選包就是原本的流程，什麼都不會變。要做新的包，到世界編輯器。</Hint></p>
+          <div class="packs" data-packs>
+            <div class="prow locked" data-pack-row="builtin">
+              <span class="pinfo"><b>內建世界</b><small>緋夜城 2069・規則與基本世界・一定要開</small></span>
+              <span class="df">一定要開</span>
+            </div>
+            <div v-for="p in rows" :key="p.id" class="prow" :class="{ on: chosen.includes(p.id) }" :data-pack-row="p.id">
+              <span class="pinfo">
+                <b>{{ p.name }}<span v-if="p.adult" class="tag" data-adult>成人</span></b>
+                <small>{{ p.id }}・v{{ p.version }}・{{ entriesOf(p) }} 筆<template v-if="p.author">・{{ p.author }}</template><template v-if="chosen.includes(p.id) && chosen.indexOf(p.id) > 0">・疊在「{{ bag.get(chosen[chosen.indexOf(p.id) - 1]!)?.name }}」之後</template></small>
+                <small v-if="rowOf(p.id)?.status === 'rejected'" class="why" data-row-why>{{ rowOf(p.id)!.problems[0] }}</small>
+              </span>
+              <span class="rowacts">
+                <template v-if="chosen.includes(p.id)">
+                  <button type="button" class="btn sm" :aria-label="`${p.name} 上移`" :disabled="chosen.indexOf(p.id) === 0" data-up @click="shift(p.id, -1)">上移</button>
+                  <button type="button" class="btn sm" :aria-label="`${p.name} 下移`" :disabled="chosen.indexOf(p.id) === chosen.length - 1" data-down @click="shift(p.id, 1)">下移</button>
+                </template>
+                <button type="button" class="switch" role="switch" :aria-label="p.name" :aria-checked="chosen.includes(p.id)" :class="{ on: chosen.includes(p.id) }" data-pack-toggle @click="toggle(p.id)" />
+              </span>
+            </div>
+            <p v-if="!rows.length" class="k" data-no-packs>瀏覽器裡還沒有世界包。</p>
           </div>
+          <div class="go left packgo">
+            <label class="btn sm file"><input type="file" accept=".json,application/json" data-pack-import @change="importPack">從檔案匯入</label>
+            <button type="button" class="btn sm" :disabled="!chosen.length" data-pack-check @click="check()">檢查</button>
+            <span v-if="skippedNote" class="tag warn" data-skipped-note>{{ skippedNote }} 筆沒套用</span>
           </div>
+          <p v-if="preview.error" class="blocking" data-pack-error>{{ preview.error }}</p>
+          <WorldReport v-else-if="preview.report" :report="preview.report" />
           <p class="setgrp">示意模式<Hint>示意世界包附的捷徑：一開局就帶著契約、拿到簾後館的邀請函、拍賣行常客的交情夠寫推薦函，方便直接看對應的畫面。關著時這些選項與按鈕都不出現。內容都由引擎照它的規則建立。</Hint></p>
           <div class="setrow" data-demo-switch>
             <span class="nm">示意模式</span><span class="val">{{ demoOn ? '開著：下面的示意捷徑可以選' : '關著：沒有任何示意捷徑' }}</span>
@@ -615,6 +696,16 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
 </template>
 
 <style scoped>
+.packs { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
+.packs .prow { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--bg-2); padding: var(--space-3) var(--space-4); min-width: 0; }
+.packs .prow.on { box-shadow: inset 3px 0 0 var(--a); }
+.packs .pinfo { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 220px; }
+.packs .pinfo small, .k { color: var(--ink-3); font-size: var(--fs-fine); overflow-wrap: anywhere; }
+.packs .why { color: var(--danger); }
+.rowacts { display: flex; gap: var(--space-2); align-items: center; }
+.packgo { margin-bottom: var(--space-3); }
+.packgo .file { position: relative; cursor: pointer; }
+.packgo .file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .ng { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 .steps { display: flex; gap: var(--space-2); overflow-x: auto; padding: var(--space-3) var(--space-4); border-bottom: 2px solid var(--line); flex: none; }
 .st { flex: none; display: flex; gap: var(--space-3); align-items: center; font-size: var(--fs-sm); font-weight: 800; padding: var(--space-3) var(--space-4); background: var(--bg-2); color: var(--ink-3); border: 0; cursor: pointer; }

@@ -1,0 +1,169 @@
+{
+  "kind": "commission_link",
+  "description": "委託的連動（COMMISSIONS 第 6 節、第 9 節；features/fixer/gen.ts 的 linkProblems）：生成委託時，一面做的事怎麼幫到後面另一面（略過、放鬆、開路）。這裡的 effect 只收六個鍵（stage、encounter_half、foes_minus、skip_explore、alert_frozen、alert_start）。",
+  "x-cpp": {
+    "category": "quests",
+    "group": "委託模板",
+    "label": "委託連動",
+    "edit": "form",
+    "order": 70
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：lk_keycard。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字。",
+        "widget": "text"
+      }
+    },
+    "from": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "x-cpp": {
+        "label": "哪一面做了這件事",
+        "help": "哪一面做了這件事就拿到這個連動。",
+        "labels": {
+          "meat": "現實",
+          "net": "內海",
+          "opinion": "輿論"
+        }
+      }
+    },
+    "to": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "x-cpp": {
+        "label": "幫到後面哪一面",
+        "help": "幫到後面哪一面的階段。",
+        "labels": {
+          "meat": "現實",
+          "net": "內海",
+          "opinion": "輿論"
+        }
+      }
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "skip",
+        "ease",
+        "open"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "略過 skip、放鬆 ease、開路 open。",
+        "labels": {
+          "skip": "略過",
+          "ease": "放鬆",
+          "open": "開路"
+        }
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "對第幾階段生效",
+            "help": "1 起算；沒寫是拿到它的下一個階段。不能超過階段數（載入時的 validate 查）。"
+          }
+        },
+        "encounter_half": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "遭遇少一半",
+            "help": "無條件進位留下。"
+          }
+        },
+        "foes_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "遭遇少幾個",
+            "help": "0 以上；至少留一個。"
+          }
+        },
+        "skip_explore": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "不必探索",
+            "help": "直接站到遭遇點。"
+          }
+        },
+        "alert_frozen": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "警戒不漲",
+            "help": "做完時警戒回到這一段開始的樣子。"
+          }
+        },
+        "alert_start": {
+          "type": "integer",
+          "minimum": -100,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "開始時警戒加減",
+            "help": "−100～100；負的是降低。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "連動的效果",
+        "help": "只收下面這些鍵。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "from",
+    "to",
+    "type"
+  ],
+  "examples": [
+    {
+      "id": "lk_demo_min",
+      "name": "示範連動",
+      "from": "meat",
+      "to": "net",
+      "type": "open"
+    },
+    {
+      "id": "lk_demo_full",
+      "name": "示範連動（完整）",
+      "from": "net",
+      "to": "meat",
+      "type": "skip",
+      "effect": {
+        "stage": 2,
+        "encounter_half": true,
+        "foes_minus": 1,
+        "skip_explore": true,
+        "alert_frozen": true,
+        "alert_start": -10
+      }
+    }
+  ]
+}

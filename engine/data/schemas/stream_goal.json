@@ -1,0 +1,205 @@
+{
+  "kind": "stream_goal",
+  "description": "直播目標（DATA 9.2、第 11 節；COMMISSIONS 第 11 節；features/live/model.ts 的 goalProblems）：直播中玩家可以去達成的目標：一句話、用在哪些直播、怎麼算達成、達成時加的熱度與打賞。",
+  "x-cpp": {
+    "category": "media",
+    "group": "直播目標與亮點模板",
+    "label": "直播目標",
+    "edit": "form",
+    "title": "text",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：sg_no_hit。"
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "目標的一句話",
+        "help": "給玩家看。",
+        "widget": "text"
+      }
+    },
+    "scope": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "combat",
+          "commission",
+          "adult"
+        ],
+        "x-cpp": {
+          "label": "範圍",
+          "labels": {
+            "combat": "戰鬥",
+            "commission": "委託副本",
+            "adult": "成人場景"
+          }
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "用在哪些直播",
+        "help": "至少一個；對上直播模板的範圍。"
+      }
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "crit",
+            "overload_foe",
+            "foe_down",
+            "ally_down",
+            "battle_won",
+            "battle_lost",
+            "stage_done",
+            "branch",
+            "scene_act",
+            "scene_end",
+            "layer_done"
+          ],
+          "x-cpp": {
+            "label": "算哪種事件",
+            "labels": {
+              "crit": "打出要害",
+              "overload_foe": "敵人過載",
+              "foe_down": "打倒敵人",
+              "ally_down": "隊友倒下",
+              "battle_won": "戰鬥打贏",
+              "battle_lost": "戰鬥打輸",
+              "stage_done": "過了一個階段",
+              "branch": "做了一次分支的選擇",
+              "scene_act": "場景裡的一個行動",
+              "scene_end": "場景結束",
+              "layer_done": "過了一層"
+            }
+          }
+        },
+        "count_min": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "至少幾次",
+            "help": "0 以上；和 count_max 至少寫一個。",
+            "requiredWhen": {
+              "count_max": "absent"
+            }
+          }
+        },
+        "count_max": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "最多幾次",
+            "help": "0 以上；不能小於 count_min。只有「最多」的目標，提早收播不算達成。",
+            "requiredWhen": {
+              "count_min": "absent"
+            }
+          }
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "x-cpp": {
+        "label": "達成的檢查",
+        "help": "這一場直播裡那種事件發生的次數要落在 count_min～count_max。"
+      }
+    },
+    "heat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "達成時加的熱度",
+        "help": "0～100。"
+      }
+    },
+    "tip_per_grade": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000,
+      "x-cpp": {
+        "label": "達成時的打賞（每一級）",
+        "help": "0 以上；打賞 ＝ 這個數字 × 等級，開播時定好。"
+      }
+    },
+    "channel": {
+      "type": "string",
+      "enum": [
+        "adult",
+        "news",
+        "gossip",
+        "underground"
+      ],
+      "x-cpp": {
+        "label": "只在哪種頻道",
+        "help": "沒寫是不限。",
+        "labels": {
+          "adult": "成人",
+          "news": "新聞",
+          "gossip": "八卦",
+          "underground": "地下"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "text",
+    "scope",
+    "check"
+  ],
+  "examples": [
+    {
+      "id": "sg_demo_min",
+      "text": "打倒一個敵人。",
+      "scope": [
+        "combat"
+      ],
+      "check": {
+        "event": "foe_down",
+        "count_min": 1
+      }
+    },
+    {
+      "id": "sg_demo_full",
+      "text": "整場不被打中要害。",
+      "scope": [
+        "combat",
+        "commission"
+      ],
+      "check": {
+        "event": "ally_down",
+        "count_min": 0,
+        "count_max": 0
+      },
+      "heat": 10,
+      "tip_per_grade": 50,
+      "channel": "news"
+    },
+    {
+      "id": "sg_demo_cap",
+      "text": "最多被打倒一次。",
+      "scope": [
+        "adult"
+      ],
+      "check": {
+        "event": "ally_down",
+        "count_max": 1
+      }
+    }
+  ]
+}

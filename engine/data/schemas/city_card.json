@@ -1,0 +1,287 @@
+{
+  "kind": "city_card",
+  "description": "城市事件卡（OPINION 5.3 節；features/opinion/model.ts 的 cityProblems）：輿論戰中途翻出的城市事件：一個效果（聲量、某列的防守、封鎖、加分或什麼都沒有）。同 id 整筆蓋掉內建的、新 id 加在後面。規則表式的內容，數字欄唯讀。",
+  "x-cpp": {
+    "category": "media",
+    "group": "城市事件卡",
+    "label": "城市事件卡",
+    "edit": "form",
+    "order": 70
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：city_scandal。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "事件的名字。",
+        "widget": "text"
+      }
+    },
+    "effect": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "voice",
+            "def_row",
+            "lock",
+            "score",
+            "none"
+          ],
+          "x-cpp": {
+            "label": "效果",
+            "help": "聲量加減 voice、某一列的防守加減 def_row、封鎖 lock、某一格加分 score、什麼都不發生 none。",
+            "labels": {
+              "voice": "聲量加減",
+              "def_row": "防守加減",
+              "lock": "封鎖",
+              "score": "加分",
+              "none": "什麼都沒發生"
+            }
+          }
+        },
+        "you": {
+          "type": "integer",
+          "minimum": -10,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "你的聲量",
+            "help": "−10～10。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+            "readonly": true,
+            "requiredWhen": {
+              "kind": [
+                "voice"
+              ]
+            }
+          }
+        },
+        "foe": {
+          "type": "integer",
+          "minimum": -10,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "對手的聲量",
+            "help": "−10～10。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+            "readonly": true,
+            "requiredWhen": {
+              "kind": [
+                "voice"
+              ]
+            }
+          }
+        },
+        "row": {
+          "type": "string",
+          "enum": [
+            "circle",
+            "main",
+            "street"
+          ],
+          "x-cpp": {
+            "label": "哪一列",
+            "help": "圈子 circle、主流 main、街頭 street。def_row 一定要寫；lock 寫 row 或 cells。",
+            "labels": {
+              "circle": "圈子",
+              "main": "主流",
+              "street": "街頭"
+            },
+            "requiredWhen": [
+              {
+                "kind": [
+                  "def_row"
+                ]
+              },
+              {
+                "kind": [
+                  "lock"
+                ],
+                "cells": "absent"
+              }
+            ]
+          }
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "量",
+            "help": "def_row 是 −3～3；score 是 1～3。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+            "readonly": true,
+            "requiredWhen": [
+              {
+                "kind": [
+                  "def_row"
+                ]
+              },
+              {
+                "kind": [
+                  "score"
+                ]
+              }
+            ]
+          }
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "doujin",
+              "tape",
+              "fanclub",
+              "sakura",
+              "kaleido",
+              "nightingale",
+              "wall",
+              "whisper",
+              "relay"
+            ],
+            "x-cpp": {
+              "label": "格子",
+              "labels": {
+                "doujin": "同人圈",
+                "tape": "帶子街",
+                "fanclub": "應援圈",
+                "sakura": "緋櫻映畫",
+                "kaleido": "萬華鏡",
+                "nightingale": "夜鶯直播",
+                "wall": "牆報",
+                "whisper": "街上的耳語",
+                "relay": "地下轉播站"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "封鎖的格子",
+            "help": "這回合不能被佔的格子；lock 寫 cells 或 row。",
+            "requiredWhen": {
+              "kind": [
+                "lock"
+              ],
+              "row": "absent"
+            }
+          }
+        },
+        "cell": {
+          "type": "string",
+          "enum": [
+            "doujin",
+            "tape",
+            "fanclub",
+            "sakura",
+            "kaleido",
+            "nightingale",
+            "wall",
+            "whisper",
+            "relay"
+          ],
+          "x-cpp": {
+            "label": "加分的格子",
+            "labels": {
+              "doujin": "同人圈",
+              "tape": "帶子街",
+              "fanclub": "應援圈",
+              "sakura": "緋櫻映畫",
+              "kaleido": "萬華鏡",
+              "nightingale": "夜鶯直播",
+              "wall": "牆報",
+              "whisper": "街上的耳語",
+              "relay": "地下轉播站"
+            },
+            "requiredWhen": {
+              "kind": [
+                "score"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "x-cpp": {
+        "label": "效果"
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一句話",
+        "help": "給玩家看的一句話；沒寫就用內建的。",
+        "widget": "text"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "effect"
+  ],
+  "examples": [
+    {
+      "id": "city_demo_min",
+      "name": "平靜",
+      "effect": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "city_demo_voice",
+      "name": "醜聞",
+      "effect": {
+        "kind": "voice",
+        "you": -2,
+        "foe": -2
+      },
+      "text": "另一樁醜聞爆出來。"
+    },
+    {
+      "id": "city_demo_row",
+      "name": "封街",
+      "effect": {
+        "kind": "def_row",
+        "row": "street",
+        "amount": 1
+      }
+    },
+    {
+      "id": "city_demo_cells",
+      "name": "換演算法",
+      "effect": {
+        "kind": "lock",
+        "cells": [
+          "kaleido"
+        ]
+      }
+    },
+    {
+      "id": "city_demo_lockrow",
+      "name": "停電",
+      "effect": {
+        "kind": "lock",
+        "row": "main"
+      }
+    },
+    {
+      "id": "city_demo_score",
+      "name": "畢業公演",
+      "effect": {
+        "kind": "score",
+        "cell": "fanclub",
+        "amount": 1
+      }
+    }
+  ]
+}

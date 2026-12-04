@@ -1,0 +1,371 @@
+{
+  "kind": "stream_template",
+  "description": "直播模板（DATA 第 11 節；features/live/model.ts 的 templateProblems）：每一種直播（戰鬥、委託副本、成人場景）的亮點、風險與目標怎麼抽。內建三筆，同 id 整筆蓋掉、新 id 加在後面。",
+  "x-cpp": {
+    "category": "media",
+    "group": "直播目標與亮點模板",
+    "label": "直播模板",
+    "edit": "form",
+    "order": 31
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：st_combat。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字。",
+        "widget": "text"
+      }
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "combat",
+        "commission",
+        "adult"
+      ],
+      "x-cpp": {
+        "label": "範圍",
+        "help": "直播模板的範圍：戰鬥、委託副本、成人場景。",
+        "labels": {
+          "combat": "戰鬥",
+          "commission": "委託副本",
+          "adult": "成人場景"
+        }
+      }
+    },
+    "highlights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "crit",
+              "overload_foe",
+              "foe_down",
+              "ally_down",
+              "battle_won",
+              "battle_lost",
+              "stage_done",
+              "branch",
+              "scene_act",
+              "scene_end",
+              "layer_done"
+            ],
+            "x-cpp": {
+              "label": "事件",
+              "labels": {
+                "crit": "打出要害",
+                "overload_foe": "敵人過載",
+                "foe_down": "打倒敵人",
+                "ally_down": "隊友倒下",
+                "battle_won": "戰鬥打贏",
+                "battle_lost": "戰鬥打輸",
+                "stage_done": "過了一個階段",
+                "branch": "做了一次分支的選擇",
+                "scene_act": "場景裡的一個行動",
+                "scene_end": "場景結束",
+                "layer_done": "過了一層"
+              }
+            }
+          },
+          "heat": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "加多少熱度",
+              "help": "0～100。"
+            }
+          }
+        },
+        "required": [
+          "event",
+          "heat"
+        ],
+        "x-cpp": {
+          "label": "一個亮點"
+        }
+      },
+      "x-cpp": {
+        "label": "亮點",
+        "help": "每種事件一個亮點（同一種事件不能重複）。"
+      }
+    },
+    "max_from": {
+      "type": "object",
+      "properties": {
+        "crit": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "打出要害",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "overload_foe": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "敵人過載",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "foe_down": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "打倒敵人",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "ally_down": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "隊友倒下",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "battle_won": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "戰鬥打贏",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "battle_lost": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "戰鬥打輸",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "stage_done": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "過了一個階段",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "branch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "做了一次分支的選擇",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "scene_act": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "場景裡的一個行動",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "scene_end": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "場景結束",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        },
+        "layer_done": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "x-cpp": {
+            "label": "過了一層",
+            "help": "這一種事件最多算幾次亮點，0～10000。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "亮點的上限",
+        "help": "{ 事件: 最多幾次 }；事件要是亮點的種類。"
+      }
+    },
+    "goals": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "host",
+          "x-cpp": {
+            "label": "照主持人"
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "pick": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10,
+                "x-cpp": {
+                  "label": "數量"
+                }
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "x-cpp": {
+                "label": "抽幾個",
+                "help": "[最少, 最多]：0～10 的整數，最少不大於最多。",
+                "widget": "json"
+              }
+            }
+          },
+          "required": [
+            "pick"
+          ],
+          "x-cpp": {
+            "label": "抽目標"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "目標",
+        "help": "host：副本直播用副本自己的目標；{ pick: [最少, 最多] } 是從 stream_goal 抽幾個。",
+        "widget": "json"
+      }
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "hostility_mult": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "敵對值倍率",
+            "help": "1～10。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "風險",
+        "help": "選填：直播帶來的風險。"
+      }
+    },
+    "trace_round": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "每幾回合追蹤",
+        "help": "0～20。"
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "擋掉的分支",
+        "help": "字串的陣列（最多 40 個）：直播時不能走的分支。"
+      }
+    },
+    "start_heat": {
+      "type": "string",
+      "enum": [
+        "fame_tier"
+      ],
+      "x-cpp": {
+        "label": "起始熱度",
+        "help": "fame_tier：照名聲的階。",
+        "labels": {
+          "fame_tier": "照名聲的階"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "scope",
+    "highlights",
+    "goals"
+  ],
+  "examples": [
+    {
+      "id": "st_demo_min",
+      "name": "示範模板",
+      "scope": "combat",
+      "highlights": [],
+      "goals": "host"
+    },
+    {
+      "id": "st_demo_full",
+      "name": "示範模板（完整）",
+      "scope": "adult",
+      "highlights": [
+        {
+          "event": "scene_act",
+          "heat": 1
+        },
+        {
+          "event": "crit",
+          "heat": 1
+        }
+      ],
+      "max_from": {
+        "crit": 10,
+        "overload_foe": 10,
+        "foe_down": 10,
+        "ally_down": 10,
+        "battle_won": 10,
+        "battle_lost": 10,
+        "stage_done": 10,
+        "branch": 10,
+        "scene_act": 10,
+        "scene_end": 10,
+        "layer_done": 10
+      },
+      "goals": {
+        "pick": [
+          1,
+          3
+        ]
+      },
+      "risk": {
+        "hostility_mult": 1.5
+      },
+      "trace_round": 1,
+      "blocks": [
+        "stealth_branch"
+      ],
+      "start_heat": "fame_tier"
+    }
+  ]
+}

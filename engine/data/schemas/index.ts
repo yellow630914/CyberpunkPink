@@ -11,6 +11,11 @@ import auctionHouse from './auction_house.json'
 import auctionLot from './auction_lot.json'
 import block from './block.json'
 import blueprint from './blueprint.json'
+import cityCard from './city_card.json'
+import commission from './commission.json'
+import commissionLink from './commission_link.json'
+import commissionModifier from './commission_modifier.json'
+import commissionType from './commission_type.json'
 import construct from './construct.json'
 import counter from './counter.json'
 import curtainNight from './curtain_night.json'
@@ -27,6 +32,8 @@ import eventScope from './event_scope.json'
 import evergleamZone from './evergleam_zone.json'
 import facilityType from './facility_type.json'
 import faction from './faction.json'
+import fixer from './fixer.json'
+import footageAngle from './footage_angle.json'
 import item from './item.json'
 import job from './job.json'
 import lifepathEntry from './lifepath_entry.json'
@@ -45,11 +52,13 @@ import nightSkill from './night_skill.json'
 import npc from './npc.json'
 import npcGen from './npc_gen.json'
 import npcLife from './npc_life.json'
+import opinionCard from './opinion_card.json'
 import origin from './origin.json'
 import part from './part.json'
 import path from './path.json'
 import perk from './perk.json'
 import position from './position.json'
+import prOpponent from './pr_opponent.json'
 import quest from './quest.json'
 import quickhack from './quickhack.json'
 import quirk from './quirk.json'
@@ -57,12 +66,16 @@ import relTag from './rel_tag.json'
 import residence from './residence.json'
 import rogueAi from './rogue_ai.json'
 import shop from './shop.json'
+import show from './show.json'
 import site from './site.json'
 import skill from './skill.json'
 import skin from './skin.json'
 import soloPose from './solo_pose.json'
 import specialMap from './special_map.json'
+import streamGoal from './stream_goal.json'
+import streamTemplate from './stream_template.json'
 import tendencyTag from './tendency_tag.json'
+import topic from './topic.json'
 import transitLine from './transit_line.json'
 import transitRule from './transit_rule.json'
 import tuning from './tuning.json'
@@ -85,6 +98,11 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   auction_lot: table(auctionLot),
   block: table(block),
   blueprint: table(blueprint),
+  city_card: table(cityCard),
+  commission: table(commission),
+  commission_link: table(commissionLink),
+  commission_modifier: table(commissionModifier),
+  commission_type: table(commissionType),
   construct: table(construct),
   counter: table(counter),
   curtain_night: table(curtainNight),
@@ -101,6 +119,8 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   evergleam_zone: table(evergleamZone),
   facility_type: table(facilityType),
   faction: table(faction),
+  fixer: table(fixer),
+  footage_angle: table(footageAngle),
   item: table(item),
   job: table(job),
   lifepath_entry: table(lifepathEntry),
@@ -119,11 +139,13 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   npc: table(npc),
   npc_gen: table(npcGen),
   npc_life: table(npcLife),
+  opinion_card: table(opinionCard),
   origin: table(origin),
   part: table(part),
   path: table(path),
   perk: table(perk),
   position: table(position),
+  pr_opponent: table(prOpponent),
   quest: table(quest),
   quickhack: table(quickhack),
   quirk: table(quirk),
@@ -131,12 +153,16 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   residence: table(residence),
   rogue_ai: table(rogueAi),
   shop: table(shop),
+  show: table(show),
   site: table(site),
   skill: table(skill),
   skin: table(skin),
   solo_pose: table(soloPose),
   special_map: table(specialMap),
+  stream_goal: table(streamGoal),
+  stream_template: table(streamTemplate),
   tendency_tag: table(tendencyTag),
+  topic: table(topic),
   transit_line: table(transitLine),
   transit_rule: table(transitRule),
   tuning: table(tuning),

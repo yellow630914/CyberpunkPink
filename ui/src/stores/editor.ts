@@ -1,19 +1,24 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
-import type { ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category } from '@engine/src'
+import type { ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category, ExportResult, ImportResult } from '@engine/src'
 import {
-  buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, findEntry, formModel, listEntries, newEntry, pathText, problemsOf, putEntry,
+  buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, exportPack, findEntry, formModel, listEntries, newEntry, parsePackJson, pathText, problemsOf, putEntry,
   revertField, sameJson, searchWorld, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
 } from '@engine/src'
 import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
 import { FIELD_TABLES } from '@engine/data/schemas'
-import { BASE_PACK, RULES_PACK } from '@engine/data'
+import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
+import { DEMO_PACK_ID } from '../data/demo'
+import type { PackStorage, StoredPack } from '../lib/packStore'
+import { defaultStorage, freshPackId, readPrefs, writePrefs } from '../lib/packStore'
 
 /**
  * 世界編輯器的 store（M7-ui-editor；UI 15.2）。只編排：資料、檢查、用在哪、搜尋、差異、存、還原、複製、新增全是引擎 studio 的純函式；
- * 這裡存「現在看哪一頁、哪一筆、草稿」與玩家的包（這一張放在記憶體；存在瀏覽器、匯入匯出、開新局選包是第 18 張）。
+ * 這裡存「現在看哪一頁、哪一筆、草稿」與玩家的包：包存在瀏覽器（lib/packStore.ts，IndexedDB；M7-ui-editor-io），可以建新、改名、刪除、切換正在編的、匯入、匯出。
+ * 包對不對、怎麼匯入匯出、怎麼檢查都是引擎的（parsePackJson、exportPack、checkWorld）。
  */
+/** 第一次進來、瀏覽器裡還沒有任何包時的預設包 id（之後的包的 id 是 freshPackId 做的） */
 export const PLAYER_PACK_ID = 'mine'
 /** 沒有欄位表的種類（D9「之後」）歸在這一個假的大類，只給 JSON 檢視。 */
 export const LATER = 'later'
@@ -21,14 +26,153 @@ export type TabCategory = Category | typeof LATER
 export type ScopeId = 'all' | 'pack' | 'errors'
 export interface Sel { kind: string; id: string }
 
+/** 內建的包的 id（編輯器疊的規則包與基本世界、遊戲疊的核心與示意包）：玩家的包不能用，撞到的存的時候換 id */
+const RESERVED = new Set<string>([RULES_PACK.id, BASE_PACK.id, CORE_PACK.id, DEMO_PACK_ID])
+/** 清單上的一列（瀏覽器裡存的包） */
+export interface PackRowInfo { id: string; name: string; version: number; entries: number; savedAt: string }
+const countOf = (p: WorldPack): number => Object.values(p.content ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) + Object.values(p.remove ?? {}).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0)
+const rowOf = (s: StoredPack): PackRowInfo => ({ id: s.id, name: s.pack.name, version: s.pack.version, entries: countOf(s.pack), savedAt: s.savedAt })
+
 export const useEditor = defineStore('editor', () => {
+  let storage: PackStorage = defaultStorage()
   const tables: Readonly<Record<string, FieldTable>> = FIELD_TABLES
   const features = allFeatures()
   const pack = shallowRef<WorldPack>(emptyPack(PLAYER_PACK_ID, '我的世界包'))
+  /** 正在編的包的 id（檢查、清單範圍、存下來都用它） */
+  const packId = computed(() => pack.value.id)
+  /** 瀏覽器裡存的包（清單）；storageNote 是存取出事時的一句話 */
+  const stored = shallowRef<PackRowInfo[]>([])
+  const storageNote = ref<string | null>(null)
+  const storageKind = ref<PackStorage['kind']>(storage.kind)
+  const loadedOnce = ref(false)
+  let writing: Promise<void> = Promise.resolve()
   const ctx = computed<WorldContext>(() => ({ tables, features, builtin: [RULES_PACK, BASE_PACK], packs: [pack.value] }))
   const view = computed<WorldView>(() => buildView(ctx.value))
   /** 整組世界檢查（試載入）。內建的包假設沒錯；欄位表與年齡只查玩家的包 */
-  const check = computed<WorldCheck>(() => checkWorld(ctx.value, { schema: [PLAYER_PACK_ID] }))
+  const check = computed<WorldCheck>(() => checkWorld(ctx.value, { schema: [packId.value] }))
+
+  // ---- 存在瀏覽器 ----
+  /** 換掉正在編的包的內容並存起來（存不了照樣留在記憶體，說一句） */
+  function setPack(next: WorldPack): void {
+    pack.value = next
+    persist(next)
+  }
+  function persist(p: WorldPack): void {
+    writing = writing.then(() => storage.put(p)).then(() => { storageNote.value = null; return refreshList() }).catch(() => { storageNote.value = '這個瀏覽器存不了世界包（私密視窗或空間不夠），重新整理之後會不見。' })
+  }
+  /** 等寫入做完（測試與匯出前用） */
+  const flush = (): Promise<void> => writing
+  async function refreshList(): Promise<void> {
+    stored.value = (await storage.list()).map(rowOf)
+  }
+  /** 換存取的地方（測試用記憶體版） */
+  function useStorage(s: PackStorage): void { storage = s; storageKind.value = s.kind }
+  /** 第一次進來：讀瀏覽器裡的包，接上上次編的那一個（沒有包就把預設的存起來）。讀不了就留在記憶體 */
+  async function load(): Promise<void> {
+    try {
+      const rows = await storage.list()
+      if (rows.length === 0) {
+        await storage.put(pack.value)
+        await refreshList()
+      } else {
+        stored.value = rows.map(rowOf)
+        const want = readPrefs().active
+        const pick = rows.find(r => r.id === want) ?? rows[0]!
+        switchTo(pick.pack, false)
+      }
+      storageNote.value = null
+    } catch {
+      storageNote.value = '這個瀏覽器讀不了存起來的世界包（私密視窗或擋掉了網站資料），這一次只放在記憶體。'
+    }
+    loadedOnce.value = true
+  }
+  /** 讀一個存起來的包的內容（開新局用） */
+  async function storedPacks(): Promise<WorldPack[]> {
+    try { return (await storage.list()).map(r => r.pack) } catch { return [] }
+  }
+  function switchTo(p: WorldPack, remember = true): void {
+    pack.value = p
+    sel.value = null; draft.value = null; isNew.value = false; lastSave.value = null; jsonText.value = ''; jsonError.value = null
+    loaded.value = 1
+    if (remember) writePrefs({ active: p.id })
+    // 切到別的包之後，原本選的種類不一定還有東西：留在同一種就好
+  }
+  /** 切換正在編的包 */
+  async function open(id: string): Promise<boolean> {
+    const row = (await storage.list().catch(() => [])).find(r => r.id === id)
+    if (!row) return false
+    switchTo(row.pack)
+    return true
+  }
+  /** 建新包（名字空白用預設的名字）；回傳新包的 id */
+  async function create(name: string): Promise<string> {
+    const taken = new Set([...stored.value.map(r => r.id), ...RESERVED, pack.value.id])
+    const nm = name.trim() || `我的世界包 ${stored.value.length + 1}`
+    const id = freshPackId(taken, stored.value.length === 0 ? PLAYER_PACK_ID : 'pack')
+    const p = emptyPack(id, nm)
+    switchTo(p)
+    persist(p)
+    await flush()
+    return id
+  }
+  /** 改名（只改 name；id 不變，存檔記的是 id） */
+  async function rename(id: string, name: string): Promise<boolean> {
+    const nm = name.trim()
+    if (!nm) return false
+    const row = (await storage.list().catch(() => [])).find(r => r.id === id)
+    const base = id === pack.value.id ? pack.value : row?.pack
+    if (!base) return false
+    const next = { ...base, name: nm }
+    if (id === pack.value.id) pack.value = next
+    persist(next)
+    await flush()
+    return true
+  }
+  /** 刪除；刪的是正在編的就換到剩下的第一個，一個都不剩就開一個空的新包 */
+  async function remove(id: string): Promise<void> {
+    try { await storage.remove(id) } catch { storageNote.value = '這個瀏覽器刪不掉世界包。' }
+    await refreshList().catch(() => undefined)
+    if (id === pack.value.id) {
+      const rest = (await storage.list().catch(() => [])).find(r => r.id !== id)
+      if (rest) switchTo(rest.pack)
+      else await create('')
+    }
+  }
+
+  // ---- 匯入與匯出（引擎的 parsePackJson、exportPack；這裡只編排） ----
+  const imported = shallowRef<{ name: string; result: ImportResult; text: string } | null>(null)
+  /** 讀一份 JSON 文字：問題照 stage 列出、不崩；結果放在 imported，要不要存是下一步 */
+  function importText(name: string, text: string): ImportResult {
+    const result = parsePackJson(text)
+    imported.value = { name, result, text }
+    return result
+  }
+  function clearImport(): void { imported.value = null }
+  /** 匯入的包的 id 撞到已經存起來的（或內建的）嗎 */
+  const importClash = computed<'stored' | 'builtin' | null>(() => {
+    const id = imported.value?.result.pack?.id
+    if (!id) return null
+    if (RESERVED.has(id)) return 'builtin'
+    return stored.value.some(r => r.id === id) || id === pack.value.id ? 'stored' : null
+  })
+  /** 把匯入的包存進瀏覽器。`mode`：覆蓋同 id 的（replace）、換一個新 id 另存（copy）。成功回傳存起來的 id */
+  async function commitImport(mode: 'replace' | 'copy' = 'replace', openIt = true): Promise<string | null> {
+    const r = imported.value?.result.pack
+    if (!r) return null
+    const clash = importClash.value
+    let p: WorldPack = r
+    if (clash === 'builtin' || (clash === 'stored' && mode === 'copy')) {
+      const taken = new Set([...stored.value.map(x => x.id), ...RESERVED, pack.value.id])
+      p = { ...r, id: freshPackId(taken, r.id) }
+    }
+    if (openIt) switchTo(p)
+    persist(p)
+    await flush()
+    imported.value = null
+    return p.id
+  }
+  /** 匯出正在編的包：引擎照整組世界試載入之後列出有錯的筆（有錯照樣匯出） */
+  const exported = computed<ExportResult | null>(() => exportPack(ctx.value, packId.value, check.value))
 
   // ---- 頁簽 ----
   const top = ref<'content' | 'io'>('content')
@@ -61,7 +205,7 @@ export const useEditor = defineStore('editor', () => {
 
   // ---- 清單 ----
   const page = computed<ListPage>(() => listEntries(view.value, kind.value, {
-    scope: scope.value === 'pack' ? { pack: PLAYER_PACK_ID } : scope.value, ...(groupBy.value ? { groupBy: groupBy.value } : {}),
+    scope: scope.value === 'pack' ? { pack: packId.value } : scope.value, ...(groupBy.value ? { groupBy: groupBy.value } : {}),
     page: 1, pageSize: PAGE_SIZE * loaded.value, tables, check: check.value,
   }))
   const hasMore = computed(() => page.value.total > page.value.items.length)
@@ -78,7 +222,7 @@ export const useEditor = defineStore('editor', () => {
   const worldEntry = computed(() => (sel.value ? findEntry(view.value, sel.value.kind, sel.value.id) : undefined))
   /** 世界裡目前生效的那一筆（最後存下來的樣子；新增還沒存是 null） */
   const saved = computed<ContentEntry | null>(() => (worldEntry.value ? winnerOf(worldEntry.value).entry : null))
-  const mine = computed(() => worldEntry.value?.layers.find(l => l.pack === PLAYER_PACK_ID) ?? null)
+  const mine = computed(() => worldEntry.value?.layers.find(l => l.pack === packId.value) ?? null)
   const dirty = computed(() => draft.value !== null && (saved.value === null || !sameJson(draft.value, saved.value)))
   const selKey = computed(() => (sel.value ? `${sel.value.kind}/${sel.value.id}` : ''))
   const canEdit = computed(() => sel.value !== null && tables[sel.value.kind] !== undefined && ['form', 'json'].includes(tables[sel.value.kind]!['x-cpp'].edit))
@@ -159,8 +303,8 @@ export const useEditor = defineStore('editor', () => {
     const e = draft.value
     if (typeof e.id !== 'string' || e.id === '') return null
     const k = sel.value.kind
-    const result = checkEntryInPack(ctx.value, PLAYER_PACK_ID, k, e)
-    pack.value = putEntry(pack.value, k, e)
+    const result = checkEntryInPack(ctx.value, packId.value, k, e)
+    setPack(putEntry(pack.value, k, e))
     sel.value = { kind: k, id: e.id }
     isNew.value = false
     lastSave.value = { key: `${k}/${e.id}`, check: result }
@@ -177,7 +321,7 @@ export const useEditor = defineStore('editor', () => {
   function dropMine(): boolean {
     if (!sel.value || !mine.value) return false
     const { kind: k, id } = sel.value
-    pack.value = dropEntry(pack.value, k, id)
+    setPack(dropEntry(pack.value, k, id))
     lastSave.value = null
     if (findEntry(view.value, k, id)) pick({ kind: k, id })
     else pick(null)
@@ -185,7 +329,7 @@ export const useEditor = defineStore('editor', () => {
   }
   /** 前面的版本（內建或前面的包）：沒有（新增的）是 null */
   const base = computed<ContentEntry | null>(() => {
-    const layers = worldEntry.value?.layers.filter(l => l.pack !== PLAYER_PACK_ID) ?? []
+    const layers = worldEntry.value?.layers.filter(l => l.pack !== packId.value) ?? []
     return layers.length ? layers[layers.length - 1]!.entry : null
   })
   /** 草稿和前面的版本逐欄的差別 */
@@ -211,11 +355,11 @@ export const useEditor = defineStore('editor', () => {
   const elsewhere = computed<WorldProblem[]>(() => {
     if (lastForSel.value && !dirty.value) return lastForSel.value.elsewhere
     const mineKey = sel.value
-    return check.value.problems.filter(p => (p.pack === PLAYER_PACK_ID || (p.pack === undefined && p.kind === undefined)) && !(mineKey && p.kind === mineKey.kind && p.id === mineKey.id))
+    return check.value.problems.filter(p => (p.pack === packId.value || (p.pack === undefined && p.kind === undefined)) && !(mineKey && p.kind === mineKey.kind && p.id === mineKey.id))
   })
   const problemsAt = (path: string): WorldProblem[] => selfProblems.value.filter(p => p.path === path)
   const selfCounts = computed(() => ({ errors: selfProblems.value.filter(p => p.level === 'error').length, warnings: selfProblems.value.filter(p => p.level === 'warning').length }))
-  const packRow = computed(() => check.value.packs.find(p => p.id === PLAYER_PACK_ID) ?? null)
+  const packRow = computed(() => check.value.packs.find(p => p.id === packId.value) ?? null)
 
   // ---- 用在哪 ----
   const usageIndex = computed<UsageIndex>(() => buildUsage(view.value, tables))
@@ -246,9 +390,10 @@ export const useEditor = defineStore('editor', () => {
   }
 
   return {
-    tables, pack, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
+    tables, pack, packId, stored, storageNote, storageKind, loadedOnce, imported, importClash, exported, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
     page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
     usage, searchOpen, query, hits,
+    load, flush, useStorage, storedPacks, open, create, rename, remove, importText, clearImport, commitImport, refreshList,
     setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, titleOfItem, valueIn, pathOf, init,
   }
 })

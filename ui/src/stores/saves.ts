@@ -2,6 +2,9 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { useGame } from './game'
 import { useEngine } from './engine'
+import { useUi } from './ui'
+import { useEditor } from './editor'
+import { saveNotes } from '../lib/packView'
 import { legacyProblem, packBundle, unpackBundle } from '../lib/engineSave'
 
 /**
@@ -44,6 +47,15 @@ export const useSaves = defineStore('saves', () => {
     autos.value = [{ slot: 0, label: p.label, data: p.raw, savedAt: p.savedAt }, autos.value[0]]
     persist(AUTO_KEY, autos.value)
   }
+  /** 讀檔之後存檔用過的世界包和現在疊的對不上（不見了、版本變了）：提醒一次並打開載入報告（只提醒，不擋；UI 15.3） */
+  function remindPacks(): void {
+    if (saveNotes(e.report.save).length === 0) return
+    const names = Object.fromEntries(useEditor().stored.map(x => [x.id, x.name]))
+    const notes = saveNotes(e.report.save, id => names[id] ?? id)
+    const ui = useUi()
+    ui.toast(notes[0]!, 'warn')
+    ui.open('packs')
+  }
   /** 讀一份存檔的文字（格子裡的或匯入的檔案）。回傳錯誤訊息，成功回傳 null。 */
   function loadRaw(raw: string): string | null {
     const r = unpackBundle(raw)
@@ -57,6 +69,7 @@ export const useSaves = defineStore('saves', () => {
       const err = e.load(r.bundle.engine)
       if (err) return err
       g.hydrate(r.bundle.legacy as unknown as Parameters<typeof g.hydrate>[0])
+      remindPacks()
       return null
     } catch {
       e.load(prevEngine)

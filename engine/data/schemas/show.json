@@ -1,0 +1,478 @@
+{
+  "kind": "show",
+  "description": "頻道節目（MEDIA 4.3 節；features/channel/shows.ts）：頻道可以開的節目，與路數專屬的節目：用哪些基本功、幾個時段、花費、收哪些素材、最低品質、設備與評價的效果。同 id 整筆蓋掉內建的、新 id 加在後面。規則表式的內容，數字欄唯讀。",
+  "x-cpp": {
+    "category": "media",
+    "group": "頻道節目",
+    "label": "頻道節目",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：live_news、concert。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字。",
+        "widget": "text"
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "用哪些基本功",
+        "help": "一到兩項基本功的 id。",
+        "ref": "skill"
+      }
+    },
+    "slots": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "幾個時段",
+        "help": "1～6。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "cost": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "x-cpp": {
+            "label": "固定價錢",
+            "readonly": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "x-cpp": {
+              "label": "價錢",
+              "readonly": true
+            }
+          },
+          "x-cpp": {
+            "label": "舞台的 size → 價錢"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "開一集的花費",
+        "help": "0 以上的整數，或「舞台的 size → 價錢」的對照（站在舞台上的節目一定要寫成對照）。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "widget": "json"
+      }
+    },
+    "accepts": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "any",
+          "x-cpp": {
+            "label": "任何類型"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "battle",
+              "scandal",
+              "crime",
+              "intimate",
+              "celebrity",
+              "daily"
+            ],
+            "x-cpp": {
+              "label": "素材類型",
+              "labels": {
+                "battle": "戰鬥",
+                "scandal": "醜聞",
+                "crime": "罪證",
+                "intimate": "親密",
+                "celebrity": "名人",
+                "daily": "日常"
+              }
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "指定的類型"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "收哪些類型",
+        "help": "'any'，或列出收的素材類型。",
+        "widget": "json"
+      }
+    },
+    "min_quality": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "最低品質",
+        "help": "1～5。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "readonly": true
+      }
+    },
+    "adult_accepts": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "battle",
+          "scandal",
+          "crime",
+          "intimate",
+          "celebrity",
+          "daily"
+        ],
+        "x-cpp": {
+          "label": "素材類型",
+          "labels": {
+            "battle": "戰鬥",
+            "scandal": "醜聞",
+            "crime": "罪證",
+            "intimate": "親密",
+            "celebrity": "名人",
+            "daily": "日常"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "成人檔另收的類型",
+        "help": "成人檔這一集另外收的類型。"
+      }
+    },
+    "cred_affected": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "受公信力影響"
+      }
+    },
+    "adult_needs_media": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "成人檔要有素材"
+      }
+    },
+    "scoop": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "獨家",
+        "help": "搶獨家的節目。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "節目的標籤。"
+      }
+    },
+    "venue": {
+      "type": "string",
+      "enum": [
+        "stage"
+      ],
+      "x-cpp": {
+        "label": "場地",
+        "help": "stage：要站在舞台上；這時 cost 要寫成「舞台的 size → 價錢」。",
+        "labels": {
+          "stage": "舞台"
+        }
+      }
+    },
+    "requires": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "開放的條件",
+        "help": "條件 { kind, … }；例：{ kind: channel_path, path: idol, min: 1 }。",
+        "dialect": "condition"
+      }
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3,
+        "x-cpp": {
+          "label": "數量",
+          "readonly": true
+        }
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "素材的數量",
+        "help": "[最少, 最多]：0～3 的整數，最多至少 1。數字欄唯讀（規則表式的內容，UI 15.2.2；要改數字用 JSON 分頁整筆取代）。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "material_bonus": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "哪些類型",
+            "help": "素材是這些類型時有加成。"
+          }
+        },
+        "each": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "每件加多少",
+            "help": "0～10。",
+            "readonly": true
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "最多加多少",
+            "help": "0～10。",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "types",
+        "each",
+        "max"
+      ],
+      "x-cpp": {
+        "label": "素材加成",
+        "help": "素材的類型加成：{ types, each, max }。"
+      }
+    },
+    "on_grade": {
+      "type": "object",
+      "properties": {
+        "flop": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "評價 翻車",
+            "help": "效果的陣列（每一筆 { kind, … }；$host 是主持人）。",
+            "dialect": "event"
+          }
+        },
+        "ok": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "評價 普通",
+            "help": "效果的陣列（每一筆 { kind, … }；$host 是主持人）。",
+            "dialect": "event"
+          }
+        },
+        "good": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "評價 好",
+            "help": "效果的陣列（每一筆 { kind, … }；$host 是主持人）。",
+            "dialect": "event"
+          }
+        },
+        "hit": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "評價 爆",
+            "help": "效果的陣列（每一筆 { kind, … }；$host 是主持人）。",
+            "dialect": "event"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "評價的效果",
+        "help": "評價 → 效果的陣列；評價只有 flop、ok、good、hit。"
+      }
+    },
+    "gear": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "lens",
+          "mic",
+          "light",
+          "edit"
+        ],
+        "x-cpp": {
+          "label": "設備",
+          "labels": {
+            "lens": "鏡頭",
+            "mic": "收音",
+            "light": "燈光",
+            "edit": "剪輯機"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "要的設備",
+        "help": "要哪幾類設備；沒寫是收音與剪輯機。串流只給直播用，不能寫。"
+      }
+    },
+    "adult_sizes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "成人檔的舞台",
+        "help": "舞台 size 的陣列：哪些大小的舞台開得了成人檔。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "skills",
+    "slots",
+    "cost",
+    "accepts",
+    "min_quality",
+    "materials"
+  ],
+  "examples": [
+    {
+      "id": "demo_show",
+      "name": "示範節目",
+      "skills": [
+        "perform"
+      ],
+      "slots": 1,
+      "cost": 100,
+      "accepts": "any",
+      "min_quality": 1,
+      "materials": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "demo_show_full",
+      "name": "示範節目（完整）",
+      "skills": [
+        "investigate",
+        "perform"
+      ],
+      "slots": 2,
+      "cost": {
+        "basement": 200,
+        "livehouse": 600
+      },
+      "accepts": [
+        "crime",
+        "scandal"
+      ],
+      "min_quality": 3,
+      "adult_accepts": [
+        "intimate"
+      ],
+      "cred_affected": true,
+      "adult_needs_media": false,
+      "scoop": true,
+      "tags": [
+        "demo"
+      ],
+      "venue": "stage",
+      "requires": {
+        "kind": "channel_path",
+        "path": "idol",
+        "min": 1
+      },
+      "materials": [
+        0,
+        3
+      ],
+      "material_bonus": {
+        "types": [
+          "daily",
+          "celebrity"
+        ],
+        "each": 1,
+        "max": 2
+      },
+      "on_grade": {
+        "flop": [
+          {
+            "kind": "popularity",
+            "key": "$host",
+            "amount": -2
+          }
+        ],
+        "ok": [
+          {
+            "kind": "popularity",
+            "key": "$host",
+            "amount": 1
+          }
+        ],
+        "good": [
+          {
+            "kind": "popularity",
+            "key": "$host",
+            "amount": 3
+          }
+        ],
+        "hit": [
+          {
+            "kind": "popularity",
+            "key": "$host",
+            "amount": 6
+          }
+        ]
+      },
+      "gear": [
+        "mic",
+        "light",
+        "lens",
+        "edit"
+      ],
+      "adult_sizes": [
+        "basement",
+        "livehouse"
+      ]
+    }
+  ]
+}

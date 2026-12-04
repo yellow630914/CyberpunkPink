@@ -1,0 +1,397 @@
+{
+  "kind": "topic",
+  "description": "輿論戰的議題（OPINION 5.1 節；features/opinion/model.ts 的 topicProblems）：每一場輿論戰的議題與各格子的分數：類型、回合數、涉及的勢力與人、結束時多給的效果。",
+  "x-cpp": {
+    "category": "media",
+    "group": "輿論戰的議題",
+    "label": "輿論戰的議題",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：tp_corp_scandal。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "議題的名字。",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "ignite",
+        "smear",
+        "douse",
+        "whitewash",
+        "frame"
+      ],
+      "x-cpp": {
+        "label": "類型",
+        "help": "爆料與造勢 ignite、抹黑 smear、滅火 douse、洗白 whitewash、嫁禍 frame。",
+        "labels": {
+          "ignite": "爆料與造勢",
+          "smear": "抹黑",
+          "douse": "滅火",
+          "whitewash": "洗白",
+          "frame": "嫁禍"
+        }
+      }
+    },
+    "rounds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12,
+      "x-cpp": {
+        "label": "回合數",
+        "help": "1～12。"
+      }
+    },
+    "scores": {
+      "type": "object",
+      "properties": {
+        "doujin": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "同人圈",
+            "help": "0～3。"
+          }
+        },
+        "tape": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "帶子街",
+            "help": "0～3。"
+          }
+        },
+        "fanclub": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "應援圈",
+            "help": "0～3。"
+          }
+        },
+        "sakura": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "緋櫻映畫",
+            "help": "0～3。"
+          }
+        },
+        "kaleido": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "萬華鏡",
+            "help": "0～3。"
+          }
+        },
+        "nightingale": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "夜鶯直播",
+            "help": "0～3。"
+          }
+        },
+        "wall": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "牆報",
+            "help": "0～3。"
+          }
+        },
+        "whisper": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "街上的耳語",
+            "help": "0～3。"
+          }
+        },
+        "relay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "地下轉播站",
+            "help": "0～3。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "各格子的分數",
+        "help": "格子 → 0～3 的整數；沒寫的格子是 0。"
+      }
+    },
+    "involves": {
+      "type": "object",
+      "properties": {
+        "factions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "涉及的勢力",
+            "help": "勢力的 id（可以是空的）。",
+            "ref": "faction"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "涉及的人",
+            "help": "NPC 的 id（可以是空的）。",
+            "ref": "npc"
+          }
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "涉及的素材類型",
+            "help": "素材類型（可以是空的）。"
+          }
+        }
+      },
+      "required": [
+        "factions",
+        "people",
+        "types"
+      ],
+      "x-cpp": {
+        "label": "議題涉及的人事",
+        "help": "三項都要寫，可以是空陣列。"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～5。"
+      }
+    },
+    "target_cell": {
+      "type": "string",
+      "enum": [
+        "doujin",
+        "tape",
+        "fanclub",
+        "sakura",
+        "kaleido",
+        "nightingale",
+        "wall",
+        "whisper",
+        "relay"
+      ],
+      "x-cpp": {
+        "label": "目標的格子",
+        "help": "嫁禍（frame）一定要指定一格。",
+        "labels": {
+          "doujin": "同人圈",
+          "tape": "帶子街",
+          "fanclub": "應援圈",
+          "sakura": "緋櫻映畫",
+          "kaleido": "萬華鏡",
+          "nightingale": "夜鶯直播",
+          "wall": "牆報",
+          "whisper": "街上的耳語",
+          "relay": "地下轉播站"
+        },
+        "requiredWhen": {
+          "kind": [
+            "frame"
+          ]
+        }
+      }
+    },
+    "your_start": {
+      "type": "string",
+      "enum": [
+        "doujin",
+        "tape",
+        "fanclub",
+        "sakura",
+        "kaleido",
+        "nightingale",
+        "wall",
+        "whisper",
+        "relay"
+      ],
+      "x-cpp": {
+        "label": "你一開始佔的格子",
+        "help": "沒寫就照類型。",
+        "labels": {
+          "doujin": "同人圈",
+          "tape": "帶子街",
+          "fanclub": "應援圈",
+          "sakura": "緋櫻映畫",
+          "kaleido": "萬華鏡",
+          "nightingale": "夜鶯直播",
+          "wall": "牆報",
+          "whisper": "街上的耳語",
+          "relay": "地下轉播站"
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "題材的名字",
+        "help": "題材名（給 AI 與篩選看）。"
+      }
+    },
+    "on_end": {
+      "type": "object",
+      "properties": {
+        "major": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "結果 大勝",
+            "help": "效果的陣列，每一筆 { kind, … }；$foe_faction 換成對手的勢力、$pc 換成主角。",
+            "dialect": "event"
+          }
+        },
+        "minor": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "結果 小勝",
+            "help": "效果的陣列，每一筆 { kind, … }；$foe_faction 換成對手的勢力、$pc 換成主角。",
+            "dialect": "event"
+          }
+        },
+        "draw": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "結果 平手",
+            "help": "效果的陣列，每一筆 { kind, … }；$foe_faction 換成對手的勢力、$pc 換成主角。",
+            "dialect": "event"
+          }
+        },
+        "lost": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "結果 輸",
+            "help": "效果的陣列，每一筆 { kind, … }；$foe_faction 換成對手的勢力、$pc 換成主角。",
+            "dialect": "event"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "結束時多給的效果",
+        "help": "結果 → 效果的陣列；結果只有 major、minor、draw、lost。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "scores",
+    "involves"
+  ],
+  "examples": [
+    {
+      "id": "tp_demo_min",
+      "name": "示範議題",
+      "kind": "ignite",
+      "scores": {},
+      "involves": {
+        "factions": [],
+        "people": [],
+        "types": []
+      }
+    },
+    {
+      "id": "tp_demo_full",
+      "name": "示範議題（完整）",
+      "kind": "frame",
+      "rounds": 6,
+      "scores": {
+        "doujin": 1,
+        "tape": 1,
+        "fanclub": 1,
+        "sakura": 1,
+        "kaleido": 1,
+        "nightingale": 1,
+        "wall": 1,
+        "whisper": 1,
+        "relay": 1
+      },
+      "involves": {
+        "factions": [
+          "hizakura"
+        ],
+        "people": [
+          "npc_lian"
+        ],
+        "types": [
+          "scandal"
+        ]
+      },
+      "grade": 3,
+      "target_cell": "wall",
+      "your_start": "tape",
+      "category": "企業醜聞",
+      "on_end": {
+        "major": [
+          {
+            "kind": "cash",
+            "amount": 500
+          }
+        ],
+        "minor": [
+          {
+            "kind": "cash",
+            "amount": 100
+          }
+        ],
+        "draw": [],
+        "lost": [
+          {
+            "kind": "hostility",
+            "key": "$foe_faction",
+            "amount": 1
+          }
+        ]
+      }
+    }
+  ]
+}
