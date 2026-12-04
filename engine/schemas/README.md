@@ -14,7 +14,7 @@
 |---|---|
 | `type` | `string`、`number`、`integer`、`boolean`、`object`、`array`、`null`，或這些組成的陣列（例 `["integer", "null"]`）。`null` 是「寫了 null」，和沒寫不同（例：住處的 `buy` 寫 null 是不賣） |
 | `enum`、`const` | 值的清單；只能放字串、數字、布林、`null`（可以是 null 的欄位用 `enum` 時，`type` 與 `enum` 都要列 null） |
-| `minimum`、`maximum`、`minLength`、`maxLength`、`pattern` | 範圍與格式；`pattern` 是 JavaScript 的正規式，比對字串的任一處（要整串比就寫 `^…$`） |
+| `minimum`、`maximum`、`exclusiveMinimum`、`exclusiveMaximum`、`minLength`、`maxLength`、`pattern` | 範圍與格式；`exclusive…` 是嚴格的（不含等號，數字寫法：「大於 0」是 `"exclusiveMinimum": 0`），和同一邊的 `minimum`、`maximum` 只寫一個；`pattern` 是 JavaScript 的正規式，比對字串的任一處（要整串比就寫 `^…$`） |
 | `items`、`minItems`、`maxItems` | 陣列的一筆、筆數 |
 | `properties`、`required`、`additionalProperties` | 物件。`additionalProperties` 沒寫＝**多的鍵照收**；`false`＝不收；一個欄位表＝自己取名的鍵（地圖、計數器） |
 | `oneOf` | 只用來分「這一格可以是 A 或 B」；剛好一支合格才算。有好幾個種類時，每一支用 `const` 的 `kind`、或各自必填的鍵分開，並寫 `additionalProperties: false` |
@@ -99,7 +99,7 @@
 
 ## 欄位表本身的檢查（`fieldTableProblems`）
 
-meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`editorRequired` 只寫在物件的欄位上、那一欄列在 `required`；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位；`requiredWhen`、`onlyWhen` 只寫在物件的欄位上、條件不是空的、看的是兄弟不是自己、條件裡的值那一欄收得下、條件必填的不再列在 `required`；最外層的例子照上一節。
+meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`editorRequired` 只寫在物件的欄位上、那一欄列在 `required`；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大、嚴格的上下限湊得出值；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位；`requiredWhen`、`onlyWhen` 只寫在物件的欄位上、條件不是空的、看的是兄弟不是自己、條件裡的值那一欄收得下、條件必填的不再列在 `required`；最外層的例子照上一節。
 
 ## 一致性測試（`engine/tests/data/schemas.test.ts`；失敗寫「種類（步驟）欄位：原因」）
 
@@ -151,6 +151,31 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 - `examples`：至少一筆，寫成**完整的一筆**（含 `kind` 或 `op`），照參數表要合格，也要過得了 kernel 的檢查（驗收測試 `engine/tests/pending/M7-data-params.test.ts`）。
 - 沒有參數的種類照樣寫一張：`"properties": {}`、`"required": []`。
 - 效果的位置參數寫法（任務線的 `["flag", key, value]`）不在參數表裡：參數表描述物件寫法，位置參數由各自的轉換（`features/quest/convert.ts` 的 `EFFECT_ARGS`）對到同名的參數。
+- `examples` 要過的 kernel 檢查跑在驗收測試 `engine/tests/data/M7-data-params.test.ts` 的世界裡：`CORE_PACK` 加測試自帶的最小內容 `PARAM_WORLD`（藥、街區、店、拍賣行、設計圖、機甲骨架……），EffectCtx 帶 `content`。例子引用的內容要在這兩份裡；要新的，找 cpp-architect 加進 `PARAM_WORLD`。少數要看狀態才過得了的種類（現在是 `away_trouble`、`scout_reveal`）列在同一支測試的 `STATEFUL`，只准那一句原因。
+
+### 表達不出的規則怎麼寫（M7-engine-followups-2 第 7 項的決定）
+
+**決定**：參數表與欄位表只加 `exclusiveMinimum`、`exclusiveMaximum`（JSON Schema 2020 的數字寫法）；「至少寫一個」「只能寫一個」用已經有的 `x-cpp.requiredWhen`、`x-cpp.onlyWhen` 寫，不另外加 `x-cpp.oneOf`、`anyRequired` 這類關鍵字。真的表達不出的留在檢查函式擋、help 寫一句。
+
+| 規則 | 寫法 |
+|---|---|
+| 嚴格大於、小於（「大於 0」） | `"exclusiveMinimum": 0`（小於用 `exclusiveMaximum`）；和同一邊的 `minimum`、`maximum` 只寫一個 |
+| 至少寫一個（例：`min`、`max`） | 每一個鍵寫 `x-cpp.requiredWhen`：「其他幾個都沒寫時要寫我」。兩個鍵：`min` 寫 `{ "max": "absent" }`、`max` 寫 `{ "min": "absent" }`；三個鍵（`slot`、`bp`、`uid`）：`slot` 寫 `{ "bp": "absent", "uid": "absent" }`，其餘照推 |
+| 只能寫一個（互斥） | 每一個鍵寫 `x-cpp.onlyWhen`：其他的都是 `"absent"` |
+| 剛好一個（二選一） | 上面兩條一起寫 |
+| 聯合型別 | 純量用 `type` 的陣列（`["string", "number"]`）；有物件或陣列的用 `oneOf`（表單畫成 json，即時檢查照選到的那一支） |
+| 自由物件（鍵是 id、值都是同一種） | `"type": "object"`、`"additionalProperties": { 值的那一格 }`、`x-cpp.widget: "json"`；鍵要是哪一種 id 寫在 help |
+| 有前綴的字串（`pick:<鍵>`） | `pattern`（例：`^(target|pick:[a-z0-9_]+)$`），能寫的幾種列在 help |
+| 兩個欄位互相比（`min` 不大於 `max`）、引用內容的欄位要存在、要看狀態才知道的限制 | 不寫進表：檢查函式擋（validate 是唯一的真相），help 寫一句。子編輯器的即時檢查看不到這幾條，存檔前跑 kernel 的檢查會擋 |
+
+**為什麼不加 `anyRequired`、`x-cpp.oneOf`**：
+
+- `requiredWhen`、`onlyWhen` 已經表達得出這幾種規則，而且錯誤落在**那一格**（表單能把紅字放在欄位旁邊）；另外一套「整個物件」的寫法會讓同一條規則有兩種寫法。
+- 欄位表的一致性檢查（(d) 拿掉條件必填的欄位、(h) 條件不成立時多寫一個欄位）已經會拿這兩個 `x-cpp` 去試 validate；新的關鍵字要再寫一套試法。
+- 代價：三個以上的鍵「至少一個」寫起來長一點（每個鍵各寫一次條件）；現有的參數表裡這種只有少數幾張。
+- `exclusiveMinimum` 不同：它是 JSON Schema 本來就有的關鍵字，表單與即時檢查都只是多一個比較；「大於 0」在參數表裡很常見，用 `minimum` 寫不出來（`minimum: 0` 會收 0，`minimum: 0.01` 是假的數字）。
+
+舊的參數表照這一節改（help 裡寫「至少寫一個」「大於 0」「二選一」的那些），工單 dev/work/M7-data-params-2.md。
 
 ## 完整的例子：`engine/data/schemas/vehicle.json`
 

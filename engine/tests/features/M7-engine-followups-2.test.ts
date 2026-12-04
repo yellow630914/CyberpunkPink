@@ -98,7 +98,7 @@ describe('第 1 項 prepView', () => {
     const k = createKernel([combatFeature, abilitiesFeature])
     k.content.loadPack(PACK)
     readyFeatures(k)
-    k.activity.define({ kind: 'commission', owner: 'test', order: 90, active: () => commission, allow: [] })
+    k.activity.define({ kind: 'commission', owner: 'test', order: 90, active: () => commission, allow: [], reason: () => '委託進行中。' })
     const npc = makeActor({ id: 'npc1', name: '久我', role: 'npc' })
     const state = makeState({ pc: { ext: { abilities: { xp: 0, learned: ['sk_root', 'sk_read', 'sk_plan', 'sk_trace'], equipped: [], spent: {}, prepared } } }, actors: [npc] })
     return { k, state }
@@ -135,7 +135,6 @@ describe('第 1 項 prepView', () => {
 // 第 2～4 項：擂台的今天的對手、格子上的報名、內容篩選
 // ======================================================================
 
-type Rec = Record<string, unknown>
 const MAP: Rec = {
   id: 'm_street', kind: 'street', size: [10, 5],
   sheets: [{
