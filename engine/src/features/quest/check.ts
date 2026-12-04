@@ -13,7 +13,7 @@ import type { Variant } from './legend'
 import { variantCoverageProblems } from './legend'
 import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
-import { COUNTER_DELTA_MAX, LINES, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
+import { COUNTER_DELTA_MAX, LINES, STORY_FLAG_PREFIX, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
 
 type Raw = Record<string, unknown>
 export type Phase = 'load' | 'ready'
@@ -546,7 +546,7 @@ function possible(cond: unknown, available: ReadonlySet<string>, blocked: Readon
   if (cond.kind === 'all' && Array.isArray(cond.of)) return cond.of.every((c) => possible(c, available, blocked))
   if (cond.kind === 'any' && Array.isArray(cond.of)) return cond.of.some((c) => possible(c, available, blocked))
   if (cond.kind === 'flag' && typeof cond.key === 'string' && cond.key.startsWith('story:')) {
-    const name = cond.key.slice('story:'.length)
+    const name = cond.key.slice(STORY_FLAG_PREFIX.length)
     return !blocked.has(name) || available.has(name)
   }
   return true
@@ -602,18 +602,18 @@ const add = (m: Map<string, Set<string>>, key: string, who: string): void => {
 function scanOther(k: Kernel, idx: QuestIndex): void {
   const walk = (v: unknown, who: string): void => {
     if (Array.isArray(v)) {
-      if (v[0] === 'flag' && typeof v[1] === 'string' && v[1].startsWith('story:') && v[2] !== false && v[2] !== null) add(idx.writers, v[1].slice(6), who)
+      if (v[0] === 'flag' && typeof v[1] === 'string' && v[1].startsWith('story:') && v[2] !== false && v[2] !== null) add(idx.writers, v[1].slice(STORY_FLAG_PREFIX.length), who)
       if (v[0] === 'counters' && isRecord(v[1])) for (const id of Object.keys(v[1])) add(idx.pushers, id, who)
       for (const x of v) walk(x, who)
       return
     }
     if (!isRecord(v)) return
     if (v.kind === 'flag' && typeof v.key === 'string' && v.key.startsWith('story:')) {
-      if (v.value !== undefined) { if (v.value !== false && v.value !== null) add(idx.writers, v.key.slice(6), who) }
-      else add(idx.readers, v.key.slice(6), who)
+      if (v.value !== undefined) { if (v.value !== false && v.value !== null) add(idx.writers, v.key.slice(STORY_FLAG_PREFIX.length), who) }
+      else add(idx.readers, v.key.slice(STORY_FLAG_PREFIX.length), who)
     }
     if (v.kind === 'counters' && isRecord(v.values)) for (const id of Object.keys(v.values)) add(idx.pushers, id, who)
-    if (v.kind === 'counter' && typeof v.key === 'string' && v.key.startsWith('story:')) add(idx.counterReaders, v.key.slice(7), who)
+    if (v.kind === 'counter' && typeof v.key === 'string' && v.key.startsWith('story:')) add(idx.counterReaders, v.key.slice(STORY_FLAG_PREFIX.length), who)
     for (const x of Object.values(v)) walk(x, who)
   }
   for (const kind of k.content.kindIds()) {
