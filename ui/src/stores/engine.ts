@@ -2573,7 +2573,7 @@ export const useEngine = defineStore('engine', () => {
         const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
         return (mine?.prepared ?? []).map((p) => ({ ...p, name: game.k.content.get<AbilityEntry>('ability', p.id)?.name ?? p.id, targetName: p.target !== undefined ? game.state.actors[p.target]?.name ?? p.target : null }))
       },
-      /** 預備時要選的人（prep.target 是 person 的）：這裡的人（引擎的 nearbyPeople 的 near） */
+      /** 預備時要選的人（prep.target 是 person 的）：附近的人（引擎的 nearbyPeople 的 near） */
       people: (): Array<{ id: string; name: string }> => { void state.value; return ask(() => nearbyPeople(game.k, game.state).near.map((n) => ({ id: n.id, name: n.name })), []) },
       /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView）；沒有是 undefined */
       commission: (): string | undefined => { void state.value; return ask(() => commissionView(game.k, game.state)?.id, undefined) },
