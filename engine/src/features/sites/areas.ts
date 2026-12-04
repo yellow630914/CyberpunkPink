@@ -14,6 +14,8 @@ import { ATTR_IDS, blankState, effectCtx, gridHere, isRecord, isSafeInt, pointKe
 import type { SiteFight } from './model'
 import { fightProblems, hasFoeSource, markersScan, readRun, requiresProblems } from './model'
 import { refreshRoom } from './refresh'
+import type { MarkerView } from './views'
+import { markersOfSheet } from './views'
 
 export const AREA_KIND = 'area'
 export const RULE_KIND = 'area_rule'
@@ -320,6 +322,8 @@ export interface AreaView {
   pending: { encounters: number; caches: number }
   /** 現在站著的標記 */
   standing: string | null
+  /** 這一層所有的標記（沒看過的 mark 是 'unknown'；M6 收尾修正批庚 7） */
+  markers: MarkerView[]
 }
 
 /** 這一層看過而還沒處理的遭遇（M）與藏貨（L）的數量。 */
@@ -354,6 +358,7 @@ export function areaView(k: Kernel, state: GameState): AreaView | null {
     refresh: { mode: area.refresh.mode, ...(area.refresh.days !== undefined ? { days: area.refresh.days } : {}), nextDay },
     pending: pendingOn(here.sheet.def, here.instance),
     standing: marker?.id ?? null,
+    markers: markersOfSheet(here.sheet.def, here.sheetState.seen),
   }
 }
 

@@ -84,6 +84,8 @@ export interface Skeleton {
   skipped: string[]
   /** 帶進牌庫的料：變成的牌與要併進報告的變更 */
   bring: BringPlan
+  /** 對手的說明句（內容裡的 desc；通用公關是規則表 generic.desc；沒有是 null） */
+  foeDesc: string | null
 }
 
 /** 主角的豔名：各區裡最高的那一個（沒有豔名量表是 0）。 */
@@ -154,7 +156,7 @@ export function skeleton(k: Kernel, state: GameState, setup: OpinionSetup, origi
     war.custom = Object.fromEntries(bring.cards.map((b) => [b.card.id, b.card])) as Record<string, WarCard>
     war.brought = bring.cards.map((b) => ({ ref: b.ref, card: b.card.id }))
   }
-  return { war, needPreset, kindEntry, yourStart: setup.your_start ?? topic.your_start, skipped: asked.skipped, bring }
+  return { war, needPreset, kindEntry, yourStart: setup.your_start ?? topic.your_start, skipped: asked.skipped, bring, foeDesc: foe.desc ?? null }
 }
 
 /** 照議題類型放格子（V32）。 */

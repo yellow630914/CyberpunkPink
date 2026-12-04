@@ -8,6 +8,7 @@ import { checkParts, isRecord, makeCheck } from '../../core'
 import { cellScore, cellsOwnedBy } from './board'
 import type { OpEffect, OpReact, OpTrigger } from './hooks'
 import { limitsOf } from './hooks'
+import { effectsText, reactNeed } from './describe'
 import type { Cell, Seat } from './model'
 import { CELL_NAME, FREE_ADJ_TURN, MARK_WAR, isCell } from './model'
 import type { Run } from './run'
@@ -383,6 +384,10 @@ export interface Reservable {
   /** 預留得起嗎（這回合沒用完的編輯點夠不夠）與原因 */
   can: boolean
   reason: string | null
+  /** 要什麼才發動：預留的編輯點與花錢花人情的條件，一句；什麼都不要是 null（M6 收尾修正批庚 2） */
+  need: string | null
+  /** 發動了會怎樣，一句（反應的效果與戰役外的後果；從效果自己的欄位組，不寫死數字） */
+  out: string
 }
 
 export function reservables(run: Run): Reservable[] {
@@ -396,7 +401,11 @@ export function reservables(run: Run): Reservable[] {
       const have = Math.max(0, ...w.desk.map((s) => s.ep))
       const ck = countKey(p.id, key, r)
       const reason = !usable(run, ck, r) ? `「${p.name}」這${spentLimit(run, ck, r) === 'war' ? '一場' : '一回合'}的次數用完了。` : !seat ? `編輯點不夠：「${p.name}」要預留 ${r.cost} 點，你剩下最多 ${have} 點。` : null
-      out.push({ key, name: p.name, cost: r.cost, on: onList(r), seat: (seat ?? w.desk[0]!).actor, can: reason === null, reason })
+      const doing = [effectsText(run.k, run.state, r.effects), ...(r.out ?? []).map((o) => effectsText(run.k, run.state, [{ kind: 'out', effect: o }]))].filter((x) => x !== '').join('，')
+      out.push({
+        key, name: p.name, cost: r.cost, on: onList(r), seat: (seat ?? w.desk[0]!).actor, can: reason === null, reason,
+        need: reactNeed(run.k, run.state, r, seat?.actor ?? p.actor), out: doing || '派上用場',
+      })
     })
   }
   return out

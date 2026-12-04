@@ -3,11 +3,12 @@
 
 import type { GameState, Kernel } from '../../core'
 import { effectCtx } from '../../core'
+import { passiveText } from './describe'
 import { cellScore, defenseOf, lockedCells, planCapture, scoreOf } from './board'
 import { LOST_CHOICE_TEXT, cardBlock, cardOf, cardText, costOf, guardable, warBlock } from './cards'
 import { lostChoices } from './lost'
 import { stayOf, visitBlock } from './visit'
-import { prPoints } from './foe'
+import { foeSteps, prPoints } from './foe'
 import type { Reservable } from './fx'
 import { reservables } from './fx'
 import type { MoveView } from './moves'
@@ -16,6 +17,12 @@ import { livePassives } from './mods'
 import type { Cell, Outcome, Row, WarResult } from './model'
 import { CELLS, CELL_NAME, ROW_NAME, SLOTS, cityCatalog, readWar, rowOf, topicKinds } from './model'
 import { Run, cityText, outcomeName } from './run'
+
+/** 對手的一個步驟：id（行動的 id，或 capture、bribe、visit）與名字 */
+export interface FoeStepView {
+  id: string
+  label: string
+}
 
 export interface CellView {
   id: Cell
@@ -78,7 +85,10 @@ export type OpinionView =
     foe: {
       id: string; name: string; faction: string | null; strength: number; pr: number; signature: { id: string; text: string } | null
       /** 上一回合它做了什麼（新的一回合開始前留著給畫面看） */
-      last: string[]; /** AI 寫的對手的一句說法（沒有是 null；M5-ai-media） */ line: string | null; open: string[] | null; bribes: number
+      last: string[]
+      /** 對手會做的步驟的名字（id 對到報告那一拍的標籤 opinion.foe.<id>；佔領、收買、找上門也在）：畫面不必自己對照 */
+      steps: FoeStepView[]
+      /** AI 寫的對手的一句說法（沒有是 null；M5-ai-media） */ line: string | null; open: string[] | null; bribes: number
     }
     ep_penalty: number
     city: { id: string; name: string; text: string } | null
@@ -95,7 +105,7 @@ export type OpinionView =
     /** 有 cost 的反應：結束回合時可以預留編輯點給它們（endTurn 的輸入 reserve） */
     reserve: Reservable[]
     /** 開戰時問回來的被動（名字與來源） */
-    passives: Array<{ id: string; name: string; owner: string }>
+    passives: Array<{ id: string; name: string; owner: string; need: string | null; out: string }>
     /** 帶進牌庫的料 */
     brought: Array<{ ref: string; name: string }>
     /** 這回合還能多佔幾格、能不能不相鄰 */
@@ -155,7 +165,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     captured: w.captured, captures: w.captures, can_capture: cells.some((c) => c.can), hand, deck: w.deck.length, discard: w.discard.length,
     foe: {
       id: w.foe.id, name: w.foe.name, faction: w.foe.faction ?? null, strength: w.foe.strength, pr: prPoints(run), signature: sig ? { id: sig.id, text: sig.text } : null,
-      last: [...(w.foe_state.last ?? [])], line: w.foe_state.line ?? null, open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
+      last: [...(w.foe_state.last ?? [])], steps: foeSteps(k, w), line: w.foe_state.line ?? null, open: w.foe_state.open ? [...w.foe_state.open] : null, bribes: w.foe_state.bribes,
     },
     ep_penalty: w.foe_state.ep_penalty ?? 0,
     city: w.city ? { id: w.city, name: city?.name ?? w.city, text: city ? (city.text ?? cityText(city.name, w.city_fx ?? city.effect)) : '' } : null,
@@ -163,7 +173,7 @@ export function opinionView(k: Kernel, state: GameState): OpinionView {
     end_turn: end, concede: w.pending === 'lost' ? LOST_CHOICE_TEXT : w.turn === 'ended' ? '這場輿論戰已經分出勝負了，先結算。' : null,
     settle: w.pending === 'lost' ? LOST_CHOICE_TEXT : w.turn === 'ended' ? null : '這場輿論戰還沒分出勝負。',
     result: w.result ? { ...w.result, outcome_name: outcomeName(w.result.outcome as Outcome) } : null,
-    moves: mv.moves, moves_skipped: mv.skipped, reserve: reservables(run), passives: livePassives(w).map((p) => ({ id: p.id, name: p.name, owner: p.owner })),
+    moves: mv.moves, moves_skipped: mv.skipped, reserve: reservables(run), passives: livePassives(w).map((p) => ({ id: p.id, name: p.name, owner: p.owner, ...passiveText(k, state, p) })),
     brought: w.brought.map((b) => ({ ref: b.ref, name: run.cardName(b.card) })), extra_captures: w.xcap.length,
     face: w.face ? { commission: w.face.commission, stage: w.face.stage, decisive: w.face.decisive } : null,
     visit: w.visit ? { ...w.visit, stay: [...w.visit.stay] } : null, visit_block: w.pending === 'visit' ? visitBlock(k, state) : '現在沒有人找上門。',

@@ -52,6 +52,7 @@
       "fixer": "down"
     },
     "ep_cap_max": 3,
+    "desk_max": 2,
     "bring_max": 6,
     "deck": {
       "fuel_div": 2,
@@ -123,6 +124,7 @@
       "street_cred": 1
     },
     "generic": {
+      "desc": "沒有專屬公關的勢力，找一間通用的公關公司上場。",
       "strength": [
         1,
         1,

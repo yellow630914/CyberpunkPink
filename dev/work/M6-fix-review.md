@@ -220,3 +220,8 @@
 13. 機甲被打爛的按鈕在戰鬥中灰掉的讀法（ui-mech）、`dungeonEventMult` 改名（ui-sites 留 (4)）——介面那張會照現狀。
 14. 「由介面／存檔寫入」的世界旗標要不要一個正式宣告（M6-ui-quest 留 (6)）。
 15. 「拿掉一個功能」要不要夜跑全套（審查可選 13；本批不做）。
+
+## 總指揮補充（2026-12-04，庚回報後）
+
+- **丙組加一項**：director 宣告並回答唯讀掛點 `director.preview { state, scope, point, where } → { chance, events: [{ id, name, weight_pct }] }`（走和 `collect` 同一條篩選、不擲骰）；做完後由丙組順手把 channel 的 `episodePreview.events` 接上（庚第 5 項，見 ADR 0022 庚組補記）。
+- 庚第 2 項 `foe.steps: [{ id, label }]` 是暫定讀法。

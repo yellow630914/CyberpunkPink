@@ -1,9 +1,21 @@
 // L6 功能 sites：給畫面的視圖（M6-sites 第 10 項）。只讀狀態，不改任何東西。
 
-import type { GameState, Kernel } from '../../core'
+import type { GameState, Kernel, SheetDef } from '../../core'
 import { gridHere, placeOf } from '../../core'
 import { entryBlock } from './enter'
-import { floorName, isStreetFrom, landOf, mapOfSite, readRun, sheetOfMap, siteOf, sitesOf } from './model'
+import { floorName, isStreetFrom, landOf, mapOfSite, markersScan, readRun, sheetOfMap, siteOf, sitesOf } from './model'
+
+/** 地圖上的一個標記（M6 收尾修正批庚 7）：id、標記種類、座標。這一層的每一個標記都列；還沒走過、看過的只給 mark: 'unknown'（不洩漏是什麼）。 */
+export interface MarkerView {
+  id: string
+  mark: string
+  at: { x: number; y: number }
+}
+
+/** 一層的標記清單：照由上到下、由左到右的順序；seen 是這一層看過的格子（核心的 sheetState.seen，每列一個 '0'／'1' 字串）。 */
+export function markersOfSheet(def: SheetDef, seen: readonly string[] | undefined): MarkerView[] {
+  return markersScan(def).map((m) => ({ id: m.id, mark: seen?.[m.at[1]]?.[m.at[0]] === '1' ? m.mark : 'unknown', at: { x: m.at[0], y: m.at[1] } }))
+}
 
 export interface SiteView {
   site: { id: string; name: string; district: string; grade: number; owner?: string }
@@ -13,6 +25,8 @@ export interface SiteView {
   entries: Array<{ id: string; name: string; marker: string; at: [number, number] | null }>
   /** 現在站著的標記 */
   standing: string | null
+  /** 這一層所有的標記（沒看過的 mark 是 'unknown'） */
+  markers: MarkerView[]
   /** 進來的總分鐘 */
   since: number
 }
@@ -32,11 +46,12 @@ export function siteView(k: Kernel, state: GameState): SiteView | null {
     return [{ id: e.id, name: e.name, marker: land.at, at: m ? ([m.at[0], m.at[1]] as [number, number]) : null }]
   })
   const g = gridHere(k, state)
+  const sheetDef = g?.sheet.def ?? def
   const standing = g?.sheet.markerAt(g.at.x, g.at.y)?.id ?? null
   return {
     site: { id: site.id, name: site.name, district: site.district, grade: site.grade, ...(site.owner !== undefined ? { owner: site.owner } : {}) },
     floor: { index: here.floor, count: site.floors.length, id: here.sheet, name: floorName(k, site, here.sheet) },
-    entries, standing, since: run.since,
+    entries, standing, markers: sheetDef ? markersOfSheet(sheetDef, g?.sheetState.seen) : [], since: run.since,
   }
 }
 

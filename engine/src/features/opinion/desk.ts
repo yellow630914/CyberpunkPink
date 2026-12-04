@@ -80,24 +80,24 @@ export interface DeskOption {
   max: number
 }
 
-export const DESK_MAX = 2
-
 /** 隊伍裡誰可以坐編輯台、各自的編輯點（沒寫 actor 的被動算在主角身上）。 */
 export function deskOptions(k: Kernel, state: GameState): DeskOption[] {
   const ids = [...new Set([...(state.pc ? [state.pc] : []), ...state.party])].filter((id) => Object.hasOwn(state.actors, id))
+  const deskMax = opinionRules(k).desk_max
   const passives = askPassives(k, state, null, ids).items
   return ids.map((actor) => {
     const e = epOf(k, state, actor, passives, actor === state.pc)
-    return { actor, name: state.actors[actor]!.name, ep: e.ep, parts: e.parts, max: DESK_MAX }
+    return { actor, name: state.actors[actor]!.name, ep: e.ep, parts: e.parts, max: deskMax }
   })
 }
 
 /**
- * 這份座位名單現在不成立的原因（成立是 null；M6-fix-carry）：坐太多人是「編輯台最多坐 N 個人。」（N 是編輯台的座位數 DESK_MAX；規則表 opinion_rule 還沒有這個欄位）；
+ * 這份座位名單現在不成立的原因（成立是 null；M6-fix-carry）：坐太多人是「編輯台最多坐 N 個人。」（N 是規則表 opinion_rule 的 desk_max，預設 2）；
  * 其餘不成立的（沒寫是誰、重複、不在隊伍裡、編輯點格式不對）回 seatsOf 丟的那一句。畫面用它灰掉按鈕，不必自己拼句子。seatsOf 本身的行為不變。
  */
 export function seatsBlock(k: Kernel, state: GameState, raw: Array<string | { actor: string; ep?: number }> | undefined, passives: OpPassive[]): string | null {
-  if (raw && raw.length > DESK_MAX) return `編輯台最多坐 ${DESK_MAX} 個人。`
+  const deskMax = opinionRules(k).desk_max
+  if (raw && raw.length > deskMax) return `編輯台最多坐 ${deskMax} 個人。`
   try {
     seatsOf(k, state, raw, passives)
     return null
@@ -107,10 +107,12 @@ export function seatsBlock(k: Kernel, state: GameState, raw: Array<string | { ac
   }
 }
 
-/** setup 給的座位（字串，或 { actor, ep }）變成座位：每個人的編輯點照上面的算式；setup 自己給的 ep 優先。要在隊伍裡、不重複、最多兩個。 */
+/** setup 給的座位（字串，或 { actor, ep }）變成座位：每個人的編輯點照上面的算式；setup 自己給的 ep 優先。要在隊伍裡、不重複、最多 desk_max 個（預設 2）。 */
 export function seatsOf(k: Kernel, state: GameState, raw: Array<string | { actor: string; ep?: number }> | undefined, passives: OpPassive[]): Seat[] {
   const list = raw && raw.length > 0 ? raw : [state.pc ?? 'you']
-  if (list.length > DESK_MAX) throw new ActionBlocked('編輯台最多坐兩個人。')
+  const deskMax = opinionRules(k).desk_max
+  // 預設 2 個時保留舊句「兩個人」（M5 的測試與介面照這句）；改過座位數就寫數字
+  if (list.length > deskMax) throw new ActionBlocked(deskMax === 2 ? '編輯台最多坐兩個人。' : `編輯台最多坐 ${deskMax} 個人。`)
   const seen = new Set<string>()
   return list.map((x, i) => {
     const d = typeof x === 'string' ? { actor: x } : x

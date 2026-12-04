@@ -159,6 +159,8 @@ export interface OpinionRules {
   ep_paths: Record<string, 'up' | 'down'>
   /** 被動的 ep_cap 合計最多算幾點 */
   ep_cap_max: number
+  /** 編輯台最多坐幾個人（1～6，預設 2；M6 收尾修正批庚 1） */
+  desk_max: number
   /** 一場最多帶幾件料進牌庫（牌庫大約 12～15 張，基本牌九張） */
   bring_max: number
   /** 素材與片換成牌面的算式（V33）：料 = 看點 ÷ div 進位、夾在 1～max，達 fuel_two_at 花 2 點；說法 = 可信達 line_two_at 風向 2（花 2 點）否則 1；假料牌面再加 fake_plus */
@@ -179,7 +181,7 @@ export interface OpinionRules {
   /** 結算時佔著的格子另給：主流三格各訂閱 +main_subs_pct%；同人圈與應援圈各人氣 +circle_pop、打賞（分數 × circle_tip）；街頭三格合計公信力 +street_cred */
   cells: { main_subs_pct: number; circle_pop: number; circle_tip: number; street_cred: number }
   /** 自己發起而沒指定對手、也沒有對得上勢力的對手資料時用的通用公關：強度照戰役等級（I～V）、行動表 */
-  generic: { strength: number[]; actions: ActionRule[] }
+  generic: { strength: number[]; actions: ActionRule[]; desc: string }
 }
 
 export interface AfterRule {
@@ -194,7 +196,7 @@ export const DEFAULT_OPINION_RULES: OpinionRules = {
   grade_fuel: [0, 0, 1, 1, 2], line_cred: { high: 60, low: 30 },
   army: { voice: 3, risk: 5, wind: 1, cred: 3 }, fake: { risk: 6, wind: 2, cred: 8 }, mute: 2, shift: 2, sweeps: 3,
   pr_by_difficulty: { story: -1, easy: -1, normal: 0, hard: 1, legend: 2, custom: 0 },
-  ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, bring_max: 6,
+  ep_paths: { streamer: 'up', idol: 'up', socialite: 'down', fixer: 'down' }, ep_cap_max: 3, desk_max: 2, bring_max: 6,
   deck: { fuel_div: 2, fuel_max: 4, fuel_two_at: 3, line_two_at: 6, fake_plus: 1 },
   fame: { step: 30, max: 2, counter_at: 60, counter_plus: 1 },
   self: { subs_at: 10000, interview_plus: 1 },
@@ -205,6 +207,7 @@ export const DEFAULT_OPINION_RULES: OpinionRules = {
   after: { major: { standing: -10, hostility: 10, subs_pct: 10, cred: 5 }, minor: { standing: -5, hostility: 6, subs_pct: 5, cred: 2 }, draw: { hostility: 3 }, lost: { hostility: 5, cred: -3 } },
   cells: { main_subs_pct: 2, circle_pop: 1, circle_tip: 50, street_cred: 1 },
   generic: {
+    desc: '沒有專屬公關的勢力，找一間通用的公關公司上場。',
     strength: [1, 1, 2, 2, 3],
     actions: [{ do: 'release', when: 'always' }, { do: 'deny', when: 'wind > 0' }, { do: 'mute', when: 'your_voice >= 3' }, { do: 'counter', when: 'wind > 1' }, { do: 'takedown', when: 'hand >= 4' }],
   },
@@ -256,6 +259,7 @@ function extraRuleProblems(e: Record<string, unknown>): string[] {
     else for (const [path, v] of Object.entries(e.ep_paths)) if (v !== 'up' && v !== 'down') p.push(`ep_paths.${path} 要是 up（進位）或 down（捨去）`)
   }
   if (e.ep_cap_max !== undefined && !intIn(e.ep_cap_max, 0, 6)) p.push('ep_cap_max 要是 0～6 的整數')
+  if (e.desk_max !== undefined && !intIn(e.desk_max, 1, 6)) p.push('desk_max 要是 1～6 的整數')
   if (e.bring_max !== undefined && !intIn(e.bring_max, 0, 15)) p.push('bring_max 要是 0～15 的整數')
   for (const [key, fields] of EXTRA_GROUPS) {
     const v = e[key]
@@ -289,6 +293,7 @@ function extraRuleProblems(e: Record<string, unknown>): string[] {
     const g = e.generic
     if (!isRecord(g)) p.push('generic 要是 { strength, actions }')
     else {
+      if (g.desc !== undefined && !(isText(g.desc) && Array.from(g.desc).length <= 80)) p.push('generic.desc 要是非空字串，最多 80 字（通用公關的說明句）')
       if (g.strength !== undefined && !(Array.isArray(g.strength) && g.strength.length === 5 && g.strength.every((n) => intIn(n, 1, 3)))) p.push('generic.strength 要是五個 1～3 的整數（戰役等級 I～V 各一個）')
       if (g.actions !== undefined) {
         if (!Array.isArray(g.actions) || g.actions.length === 0) p.push('generic.actions 要是行動的陣列（由上往下，每個 { do, when }）')
@@ -313,7 +318,7 @@ export function opinionRules(k: Pick<Kernel, 'content'>): OpinionRules {
     ...d, grade_fuel: [...d.grade_fuel], line_cred: { ...d.line_cred }, army: { ...d.army }, fake: { ...d.fake }, pr_by_difficulty: { ...d.pr_by_difficulty },
     ep_paths: { ...d.ep_paths }, deck: { ...d.deck }, fame: { ...d.fame }, self: { ...d.self }, cells: { ...d.cells }, visit: { ...d.visit }, bribe: { ...d.bribe },
     outsource: { ...d.outsource, weight: { ...d.outsource.weight }, skills: [...d.outsource.skills] },
-    after: Object.fromEntries(OUTCOMES.map((o) => [o, { ...d.after[o] }])) as Record<Outcome, AfterRule>, generic: { strength: [...d.generic.strength], actions: d.generic.actions.map((a) => ({ ...a })) },
+    after: Object.fromEntries(OUTCOMES.map((o) => [o, { ...d.after[o] }])) as Record<Outcome, AfterRule>, generic: { desc: d.generic.desc, strength: [...d.generic.strength], actions: d.generic.actions.map((a) => ({ ...a })) },
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
@@ -332,6 +337,7 @@ export function opinionRules(k: Pick<Kernel, 'content'>): OpinionRules {
 function mergeExtra(out: OpinionRules, e: Record<string, unknown>): void {
   if (isRecord(e.ep_paths)) for (const [path, v] of Object.entries(e.ep_paths)) if ((v === 'up' || v === 'down') && path !== '__proto__') out.ep_paths[path] = v
   if (intIn(e.ep_cap_max, 0, 6)) out.ep_cap_max = e.ep_cap_max
+  if (intIn(e.desk_max, 1, 6)) out.desk_max = e.desk_max
   if (intIn(e.bring_max, 0, 15)) out.bring_max = e.bring_max
   for (const [key, fields] of EXTRA_GROUPS) {
     const v = e[key]
@@ -354,6 +360,7 @@ function mergeExtra(out: OpinionRules, e: Record<string, unknown>): void {
   }
   if (isRecord(e.generic)) {
     const g = e.generic
+    if (isText(g.desc) && Array.from(g.desc).length <= 80) out.generic.desc = g.desc
     if (Array.isArray(g.strength) && g.strength.length === 5 && g.strength.every((n) => intIn(n, 1, 3))) out.generic.strength = [...(g.strength as number[])]
     if (Array.isArray(g.actions) && g.actions.length > 0 && g.actions.every((a) => isRecord(a) && (SWEEP_IDS as readonly unknown[]).includes(a.do) && whenProblem(a.when, 'x') === null)) {
       out.generic.actions = (g.actions as Array<Record<string, unknown>>).map((a) => ({ do: a.do as ActionId, when: a.when as string }))

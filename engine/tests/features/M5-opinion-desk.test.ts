@@ -725,7 +725,7 @@ describe('三個掛點與封閉清單：每一種效果一個最小的例子', (
   it('招的條件（need）看用招的人；編輯點不夠、不是坐在編輯台的人、格式不對的招都不能用，原因是完整的句子', () => {
     const g = make()
     ANS.moves = [
-      move('needy', [{ kind: 'voice', amount: 1 }], { need: { kind: 'flag', key: 'ok' } }), move('dear', [{ kind: 'voice', amount: 1 }], { cost: 5 }), move('away', [{ kind: 'voice', amount: 1 }], { actor: 'bud' }),
+      move('needy', [{ kind: 'voice', amount: 1 }], { need: { kind: 'flag', key: 'ok', text: '要先完成「ok」那件事' } }), move('dear', [{ kind: 'voice', amount: 1 }], { cost: 5 }), move('away', [{ kind: 'voice', amount: 1 }], { actor: 'bud' }),
       { id: 'bad', owner: 't', actor: 'pc', name: '壞招', cost: 1, effects: [{ kind: 'nuke', amount: 1 }] } as unknown as OpMove,
     ]
     start(g)

@@ -178,8 +178,21 @@ export interface HostilityRow {
   tier: TierView
   /** 下限（0 是沒有） */
   floor: number
+  /** 下限是有期限的（比永久的高）時，剩幾天到期（不滿一天算一天）；永久的下限或沒有下限是 null（M6 收尾修正批庚 6） */
+  floor_days: number | null
   /** 現在收買得動嗎：不收錢、已經在下限等原因；做得動是 null（點數照 1 點試） */
   bribe: string | null
+}
+
+/** 這個勢力現在的下限若是有期限的（比永久的高、還沒到期；同高取最晚到期的），剩幾天（不滿一天算一天）；永久的（含永久的和有期限的一樣高）或沒有下限是 null。 */
+function floorDaysOf(k: Kernel, state: GameState, faction: string): number | null {
+  const now = toMinutes(state.time)
+  const live = timedFloors(state).filter((f) => f.faction === faction && f.until > now)
+  if (live.length === 0) return null
+  const top = Math.max(...live.map((f) => f.value))
+  if (top <= meterOf(k, state, FLOOR_METER, faction)) return null
+  const until = Math.max(...live.filter((f) => f.value === top).map((f) => f.until))
+  return Math.ceil((until - now) / 1440)
 }
 
 /** 現在有敵對值的勢力（畫面上只顯示這幾個）：高的在前；每一筆有哪一段與下限。 */
@@ -191,7 +204,7 @@ export function hostilityView(k: Kernel, state: GameState): HostilityRow[] {
     const value = meterOf(k, state, 'hostility', faction)
     const floor = floorOf(k, state, faction)
     if (value <= 0 && floor <= 0) continue
-    rows.push({ faction, name: nameOf(k, faction), value, tier: hostilityTierOf(rules, value), floor, bribe: bribeBlock(k, state, faction, 1) })
+    rows.push({ faction, name: nameOf(k, faction), value, tier: hostilityTierOf(rules, value), floor, floor_days: floorDaysOf(k, state, faction), bribe: bribeBlock(k, state, faction, 1) })
   }
   return rows.sort((a, b) => b.value - a.value || (a.faction < b.faction ? -1 : a.faction > b.faction ? 1 : 0))
 }

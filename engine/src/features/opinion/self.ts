@@ -53,7 +53,7 @@ export function foeFor(k: Kernel, faction: string | undefined, grade: number): O
   }
   const g = opinionRules(k).generic
   const generic: Record<string, unknown> = {
-    id: 'pr_generic', name: '通用公關', ...(faction !== undefined ? { faction } : {}), strength: g.strength[grade - 1] ?? 1, start: 'opposite', cell_priority: {}, actions: g.actions.map((a) => ({ ...a })),
+    id: 'pr_generic', name: '通用公關', ...(faction !== undefined ? { faction } : {}), strength: g.strength[grade - 1] ?? 1, desc: g.desc, start: 'opposite', cell_priority: {}, actions: g.actions.map((a) => ({ ...a })),
   }
   const problems = opponentProblems(generic)
   if (problems.length > 0) throw new ActionBlocked(`通用公關的資料不合格：${problems.join('；')}。`)

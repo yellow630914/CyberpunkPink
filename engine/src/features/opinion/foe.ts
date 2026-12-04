@@ -6,7 +6,8 @@ import { capturable, cellBlock, cellScore, cellsOwnedBy, defenseOf, lockedCells,
 import { cardOf } from './cards'
 import { fireReactions } from './fx'
 import type { OpTrigger } from './hooks'
-import type { ActionId, Cell, OnceRule, PrActionEntry } from './model'
+import type { Kernel } from '../../core'
+import type { ActionId, Cell, OnceRule, PrActionEntry, War } from './model'
 import { CELL_NAME, prActions } from './model'
 import { modsOf } from './mods'
 import type { Run } from './run'
@@ -75,6 +76,16 @@ export function openSet(run: Run): Set<string> | null {
   run.w.foe_state.open = open
   run.note(`對手這回合能用的招：${open.map((id) => actionName(run, id as ActionId)).join('、')}。`, { tag: 'opinion.foe.open', data: { open } })
   return new Set(open)
+}
+
+/** 鏡像對手六個行動與佔領的名字（行動表 pr_action 裡沒有名字的退回這裡）。 */
+const STEP_FALLBACK: Record<string, string> = { fuel: '打料', line: '放說法', guard: '設防', shift: '轉移焦點', army: '放水軍', host: '上場造勢', capture: '佔領' }
+
+/** 這一場對手會做的步驟：行動表與每場一次（收買、找上門）裡的 id，加上佔領；名字照 pr_action 的 name（畫面不必自己對照）。 */
+export function foeSteps(k: Pick<Kernel, 'content'>, w: Pick<War, 'foe'>): Array<{ id: string; label: string }> {
+  const table = prActions(k)
+  const ids = [...new Set<string>([...w.foe.actions.map((a) => a.do), ...w.foe.once.map((o) => o.do), 'capture'])]
+  return ids.map((id) => ({ id, label: table.find((a) => a.id === id)?.name ?? STEP_FALLBACK[id] ?? id }))
 }
 
 const actionName = (run: Run, id: ActionId): string => prActions(run.k).find((a) => a.id === id)?.name ?? id
