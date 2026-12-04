@@ -210,6 +210,15 @@ npm run preview   # 在本機看建置結果
 - **測試修正**：`M5-ui-away-shop` 的前置把 NPC 日子「幾天擲一次」關掉（nl_poached 在跨週時把忠誠低的 r_ann 挖走，引擎行為正確）；`NewGameScreen` 私處的組只看性別（原本 `derived → draft → privDraft → derived` 繞成一圈，第一次算時草稿是 undefined），`creation.look` 沒有草稿時回空的外觀。
 - **留下的事**：委託貼文的「接」仍打開中間人的店（`fixerAccept` 要選付法，牆報板沒有付法可選）；戰鬥前沒有「準備」畫面（戰鬥從事件、委託階段直接開），出發前檢查只在召集與機甲整備；暫留的 `lib/difficulty.ts`（`scaleEnemy`、`prPoints`、`dcWith`、`applyDifficulty`、`tableFor` 沒人呼叫，只有預設表與夾值被自訂難度對話框用）、`data/vehicles.ts` 的 `carRepairQuote` 是介面裡的規則；`ReefDialog` 的攤位地名要引擎視圖多一個欄位（目前只寫「賣水道圖的攤位」）；其餘 10 個檔仍用 1100px 斷點。
 
+## AI 來源（M7-ai-providers，2026-12-04）
+
+只動 `ui/`。設定的「AI 來源」頁與服務商介接。規則見 [PROMPTS](../docs/systems/PROMPTS.md) 2.13 節、[UI](../docs/art/UI.md) 15.1。
+- **`src/ai/providers/`**：`anthropic.ts`、`openai.ts`（含相容 OpenAI 的服務）兩個服務商，各自把引擎的請求送出去、讀串流；`sources.ts`（來源的存取與攤平）、`claudeModels.ts`（Claude 模型能力表）、`errors.ts`（錯誤分類，照狀態碼不比對文字）、`connectionHint.ts`（連線失敗照網址給的提示）、`common.ts`、`presets.ts`（相容服務的預設網址）、`useSourceEditor.ts`（編輯器的邏輯：新增、改、刪、一次建兩個、連線測試）、`index.ts`。Gemini、Vertex 還沒做（M7-ai-providers-g）。
+- **儲存**：來源存在這台機器的 localStorage，鍵 `cpp.ai.sources`（`SOURCES_KEY`）。**來源不進存檔**；金鑰也不進匯出：`redactSources` 把金鑰蓋掉，給匯出用。規則的數字（最多 8 個、名字不重複）是引擎的 `sanitizeSources`。
+- **`components/ModelSourceEditor.vue`**：來源的清單與每個來源的各家設定、列出模型、連線測試（三項，每項 ✓／✕／不支援與毫秒數）、「全部測一次」、「一次建好 Sonnet 5.5 與 Haiku 5.5」（一把金鑰兩個來源），以及每個任務的來源、備用、成人路由的下拉。
+- **設定新欄位**（`stores/settings.ts`）：`taskFallback`（任務 → 備用來源的名字）、`adultSource`（成人任務的鍵 → 來源的名字）；和既有的 `taskSource` 一起經 `lib/engineView.ts` 轉給引擎。
+- **留下的事**：Gemini、Vertex；`claudeModels.ts` 的能力表會過時，檔頭寫明之後可改成執行時查 `models.list`。
+
 ## M6 收尾修正批・己【後】（2026-12-04）
 
 只動 `ui/`。測試：`tests/fixui/M6-fix-ui-after.test.ts`（17 條加 23 項 2 條）；其餘跟著各自元件測試。
