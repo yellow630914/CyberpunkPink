@@ -13,6 +13,9 @@ export const OWNER = 'fixer'
 export const EXT = 'fixer'
 /** 內容種類：中間人 */
 export const KIND = 'fixer'
+/** 散文槽 commission_pitch 與讀表 commission_gen 的 id（ai.ts 登記；board.ts 的 accept 用；放在這裡免得兩個檔互相 import；M7-ai-wiring-a） */
+export const PITCH_SLOT = 'commission_pitch'
+export const GEN_FORM = 'commission_gen'
 /** 內容種類：規則的數字（id: default 蓋掉內建的預設） */
 export const RULE_KIND = 'fixer_rule'
 /** 量表：街頭信譽 */
@@ -471,6 +474,8 @@ export interface Job {
   commission: CommissionDef
   unknowns: UnknownItem[]
   terms: Terms
+  /** 各階段的一句說明（AI 寫的，接案時帶 gen；沒有是模板，畫面不顯示；M7-ai-wiring-a） */
+  stage_lines?: string[]
   /** 交涉過沒有、結果（沒談過是 null） */
   haggled: Degree | null
   status: JobStatus

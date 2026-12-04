@@ -1,5 +1,5 @@
 // L6 功能 fixer：事件開出委託（M7-event-effects；EVENTS 第 3 節的表、FIXER 第 2 節、dev/adr/0025「後果」；不變式 1516）。
-//   效果  start_commission { fixer?, type?, why? }（ai: false；AI 那一半的 commission_gen 之後再接）：生成一件委託，放進那位中間人的「指名的委託」七天；
+//   效果  start_commission { fixer?, type?, why? }（ai: false；接案時帶 gen（M7-ai-wiring-a））：生成一件委託，放進那位中間人的「指名的委託」七天；
 //         沒寫 fixer 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉
 //   變更  fixer.push { entry }：把一件指名的委託加在最後，順手清掉到期的；接案（fixer.take）時同 id 的指名委託拿掉（index.ts）
 //   板子  pushedFor：fixer.offers 的回答先列這位中間人沒過期的指名委託（照加進來的順序），再列每天的三件（index.ts）

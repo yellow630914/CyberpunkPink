@@ -16,11 +16,12 @@
 //   狀態  state.ext.director.open（OpenEvent）：和導演的狀態在同一個 ext 鍵，導演改寫自己的部分時原樣帶著（flow.ts 的 takeOpen）
 // 報告：event.open、event.choose、event.close（kind 都是 event）；activity.end 的 result：{ event, option, degree?, flags, stage, version }。
 //
-// 這一張刻意不收的（見完成回報）：adult_soft、事件開頭由 AI 改寫、deadline（契約指令與鉤子）。
+// AI（M7-ai-wiring-a；ai.ts）：event.open 宣告散文槽 event_open（setup.ai_open === false 的不宣告）。
+// 這一張刻意不收的（見完成回報）：adult_soft、deadline（契約指令與鉤子）。
 
 import type { Actor, ActivityDef, BattleSetup, Change, CheckRoll, Condition, Degree, Feature, GameState, Kernel, Launch, Origin, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, joinSentences, rollCheck, tagsAllowed, attachActivityEnd,
+  ASSIST_BONUS, ASSIST_MIN_SKILL, ATTR_IDS, ActionBlocked, REPORT_SELF, DEGREE_NAME, checkParts, clone, computeDegree, dcFor, effectCtx, endActivity, isRecord, joinSentences, rollCheck, tagsAllowed, attachActivityEnd,
 } from '../../core'
 import type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, SceneSpec } from './body'
 import { askMove, eventBodyProblems, hasChain, isDirective, normalCheck, outcomeList, resolveBody, sceneWhenMatches, substitute } from './body'
@@ -28,6 +29,7 @@ import type { ScopeEntry } from './model'
 import { DIRECTOR_OPS } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import { readTokens, settleTokens, tokenNames } from './tokens'
+import { EVENT_OPEN_SLOT } from './ai'
 import { EVENT_KIND, EXT, SCOPE_KIND, addEventBodyCheck, directorOf, startableActivities } from './model'
 
 export const EVENT_RUN_OWNER = 'event_run'
@@ -387,6 +389,8 @@ function startEvent(k: Kernel, state: GameState, setup: unknown, origin: Origin)
     changes: [{ op: 'uid', advance: 1 }, ...changes, openChange(state, open)],
     outcome: { result: 'open', summary: text },
     ...(entry.adult === true ? { adult: true } : {}),
+    // 開頭由 AI 改寫（散文槽 event_open）；setup.ai_open === false 的不寫（戰敗事件：戰敗的開頭已經由 defeat_cliffhanger 寫了）
+    ...(s.ai_open === false ? {} : { texts: [{ slot: EVENT_OPEN_SLOT, ref: REPORT_SELF }] }),
   }]
 }
 
@@ -586,7 +590,8 @@ export const eventActivity: ActivityDef = {
     const o = openEventOf(s)
     return o ? { id: o.id, label: '事件視窗' } : null
   },
-  allow: ['commit:event.', `chain:${FREE_CHAIN}`],
+  // commit:text.fill：散文槽的字回來時事件視窗還開著（event_open）；text.fill 不能動數字（外殼前後比對），放行安全
+  allow: ['commit:event.', `chain:${FREE_CHAIN}`, 'commit:text.fill'],
   reason: (_s, doing) => (doing.startsWith(`${EVENT_ACTIVITY}.start`) ? '已經有一件事件開著，先回應它。' : REASON_OPEN),
   start: startEvent,
 }

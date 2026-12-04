@@ -48,6 +48,7 @@
 //   接案  Terms.extra 抄過來；BriefView、BoardRow 帶 extra_label；交涉加價加在乘過之後的數字上；三種付法照舊只算現金的那一部分
 //   結算  做完（done）：terms.extra 逐個跑 effects（沒給成多一句「<label>這一次沒有給成。」）；沒有 terms.extra 就問一次 payout（帶評價），有回答照跑、句子開頭「雇主多給了一樣東西：」、不扣現金。
 //         失敗與撤退不給；評價的加成、抽成、分紅都不算這一樣東西；PayoutRecord.extra 記那幾句
+// AI（M7-ai-wiring-a；ai.ts）：散文槽 commission_pitch（fixer.accept 宣告）、讀表 commission_gen（accept 的 opts.gen 再驗一次，不合格照模板接；Job.stage_lines）、注入配方的資料種類 commission。
 // 這個功能不 import 別的功能：人情、敵對值、街區只經由效果、條件、變更的登錄表（沒有人註冊就不列、不檢查）。
 // 對外：board、briefOf、payOptions、haggle、accept、drop、scout、scoutView、buyIntel、intelOptions、scoutedOf、go、readFixer、jobOf、jobsOf；
 //   hireOptions、hireBlocks、borrowOption、hire、unhire、splitPreview。
@@ -62,6 +63,7 @@ import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
 import { repNonCommissionCeil } from './rep'
 import { LINK_KIND, MODIFIER_KIND, TYPE_KIND, genProblems, linkProblems, modifierProblems, offersFor, typeProblems } from './gen'
+import { registerFixerAi } from './ai'
 import { installPush, pushedFor } from './push'
 
 export {
@@ -132,6 +134,9 @@ export const fixerFeature: Feature = {
 
     // 事件開出委託：變更 fixer.push、效果 start_commission（push.ts；M7-event-effects）
     installPush(k)
+
+    // 散文槽 commission_pitch、讀表 commission_gen、資料種類 commission（M7-ai-wiring-a）
+    registerFixerAi(k)
 
     // ---- 街頭信譽 ----
     // 非委託來源（事件、打工、媒體……）的正值最多加到下一階門檻的前一分、不能升階；扣的照扣；玩家明說要而且設定關著的是刻意作弊，不套。

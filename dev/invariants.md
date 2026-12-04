@@ -2222,9 +2222,29 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1678 | **長期折扣**：`negotiateLong`（報告 `trade.long`；魅力＋交涉，DC 照殺價式，擲一次、亂數前進 1、花 `long.minutes` 分鐘）：店主親密度 ≥ `affinity_min`（39 不行、40 行）、店要有店主、同一間店每天一次；成功折 `success`、大成功折 `critical`（記在 `state.ext.trade.long`、永久、取比較大的、不被小的蓋掉）、失敗無、大失敗店主親密度 −3；折扣進 `Discount.long`，合計仍夾在 `discount_cap`（30%） | TRADE 5 | `tests/features/M7-economy-gaps.test.ts`「M7-economy-gaps 七：長期折扣（1678）」 |
 | 1679 | **月台市集的人情與現金晶片**：`shop_type.platform` 的店不收帳戶（`payBlock` 擋）；付現金晶片報價多一步 `platform`（×`cash_mult`，`shelf` 的 `price_cash`；`price` 是付人情時的面額價）、付人情不加；付人情（`Cart.pay: 'favor'`、`favors { small, mid }`）面額 `favor_small`／`favor_mid`、合計不少於這一車的價、不找零，數量用衍生數值 `favor_small`／`favor_mid` 查，不夠、格式不對擋，成功時用 `favor.spend` 各用掉那幾個、不動現金與帳戶；一般的店付人情擋（「只有月台市集收」）；付人情的這一車不能同時賣東西；`shopView().platform` 帶面額與現在欠主角的各有幾個 | TRADE 4.4 | `tests/features/M7-economy-gaps.test.ts`「M7-economy-gaps 七：月台市集——人情加現金晶片（1679）」 |
 
+## M7-npc-gaps（推遲功能補接 第 B8 批：熟人主動上門、帳房／看門的／耳目／機娘被駭、無名路人與活動小字、NPC 在格子上走動；dev/work/M7-npc-gaps.md；DOWNTIME 7.8～7.10；NPC_SYSTEM 5.2、5.3；dev/adr/0023。細節多為暫定，見工單的「暫定」）
+
+不變式號碼 1680～1699（用到 1692，1693～1699 保留）。AI 的接線（`npc_act`、`flavor_roster` 的路人升級、散文）不在這一批。
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1680 | **熟人主動上門的候選與機率**：每個週一，候選＝親密度 ≥ `dropin_affinity`（49 不來、50 來）、`actors` 查得到、不是主角與隊友、沒有 busy、不是住戶或訪客，門鎖沒被換、是家；沒有候選不擲、不出報告；擲 `dropin_pct`（0 不來、100 必來），中了從候選裡雜湊取最小，一週最多一位；擲骰與挑人只看存檔種子與用途（同一個狀態問兩次一樣、不動亂數游標）；`people` 新鍵（`dropin_affinity`、`dropin_pct`、`guard_favor`、`hack_pct`、`reflash_cost`）與職位 `spy_for`、`hackable` 格式不對載不進來 | DOWNTIME 7.9；ADR 0023 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 一」與「二」的規則格式、候選、排除、機率 |
+| 1681 | **主動上門的結果**：主角在家（`inside`）就加進訪客（待 `visit_hours` 小時、從這個週一 06:00 起算），報告有固定句子、拍子 `home.dropin`（data 帶 npc、inside、hours、base）、觸發點 `weekly` where `{ dropin, base, inside }`；到時間離開照既有的訪客離開（親密度 +1～+3）；主角不在家、或同時在場滿了：沒遇上，一句固定句子、觸發點 `inside: false`，不加訪客、不動親密度；AI 關著就是這些固定句子（B3 可拿拍子的 data 去寫） | DOWNTIME 7.9 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 二」的在家、不在家、離開、滿了 |
+| 1682 | **帳房墊付**：有帳房在任、保險箱有現金、帳戶不夠付家的帳單（房租與家務工錢乘帳單倍率）時，每週帳單多一個收入項 `home:clerk`（「帳房從保險箱墊付」，金額＝min(保險箱現金, 缺口)），結算後保險箱扣同樣的錢；保險箱不夠只補到有多少；帳戶夠付、沒有帳房、保險箱是空的都不出這一項 | DOWNTIME 7.8 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 三」 |
+| 1683 | **看門的對勢力的好感**：雇的時候 `faction` 指定（或職位資料的 `faction`）；付成了的那一週該勢力好感 +`guard_favor`（預設 2），沒付成被辭掉、沒指定、沒有好感量表都不加、不炸；非看門的職位帶 `faction`、不認得的勢力，雇的時候擋並有原因 | DOWNTIME 7.8 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 四」 |
+| 1684 | **耳目**：雇的時候擲出的 `spy` 旗標在職期間讓職位 `spy_for` 的勢力視同曝光（上門機率的曝光倍率 ×2），辭掉就恢復；該勢力上門時觸發點 `where` 多 `spied: true`；`exposed` 欄位只反映真的曝光，報告與畫面的檢視都看不到旗標（不告訴玩家）；`spy_chance` 沒擲中不外洩 | DOWNTIME 7.8、7.10 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 五」 |
+| 1685 | **機娘被駭與同人韌體**：每個週一對在職、`hackable`、沒換過同人韌體的機娘擲 `hack_pct`（只看種子），中了記 `hacked`、固定句子、觸發點 `where.hacked`；被駭的機娘設成看家不再算看家（效果 `ok: false`、舒適度不變）、外洩給敵對值最高的勢力（沒有敵對值就沒有外洩）；`reflash` 花 `reflash_cost`（先扣帳戶、不夠扣現金）換同人韌體，清掉 `hacked` 與 `spy`、之後不再被駭、不再外洩，只有可換的家務、沒換過、錢夠才行；舊存檔沒有新欄位照舊讀 | DOWNTIME 7.8 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 六」 |
+| 1686 | **無名路人**：`npc_street_rule.passers` 依時段給人數範圍與樣式（權重、`segments`）；預設（沒有資料、時段 0 人、沒有樣式）一個也沒有；路人是 `role: 'passerby'`、`by: 'npcs'`、id `passerby:<街區>:<序號>`、`uses` 空、站在街上的候選格；人數、樣式、格子只看（存檔種子、街區、日子、時段、序號），同一刻問兩次一樣、不動狀態；只在街區圖上有 | NPC_SYSTEM 5.2；ADR 0023 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 七」的前四條 |
+| 1687 | **路人的互動面**：路人不進 `npcsHere`（沒有 NPC 資料、不能互動）；附近的人把路人列進來，相鄰的折疊、原因「只是路過的人。」、帶 `doing`；路人不擋路、可以和主角同格；具名的人照舊 | NPC_SYSTEM 5.3；ADR 0023 P1 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 七」的後兩條 |
+| 1688 | **活動小字**：`doingOf` 是純函式：符合的列（`facility`、`segment`、`role`、`faction`、`attr`，寫了的條件都要成立）裡條件寫得最多的勝出、同分取前面的；沒有符合是 `undefined`；字句由（人、日子、時段）的固定亂數挑，同一個時段同一句、不動狀態；路人先用自己樣式的 `doing`，沒有再走 `activities`；AI 關著照常有 | NPC_SYSTEM 5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 八」的 1688 |
+| 1689 | **附近的人的 `doing`**：`NearbyPerson.doing` 選填（有符合才有）；不在格子圖上的退路（照出沒表）也給 | NPC_SYSTEM 5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 八」的 1689 |
+| 1690 | **走動**：`walk.step_minutes`＞0 時站在街上的人（與 `walk.passers` 為真時的路人）每過一步換一格（從時段開頭算），第 0 步與不走動時逐格相同、一步最多走 `range` 格、永遠在候選格裡、同一份狀態同一格；`step_minutes: 0`（預設）不走、設施格上的人不動；`walk.passers: false` 路人不動；`walkCell` 是純函式（候選空回 null） | NPC_SYSTEM 5.2；ADR 0023 P5 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 九」的 1690 |
+| 1691 | **走動之後互動的判斷和畫面一致**：`npcNear`、`nearBlock` 與 `nearbyPeople` 讀同一個（走動後的）位置；走到旁邊（`meet`）之後相鄰 | ADR 0023 P1 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 九」的 1691 |
+| 1692 | **規則表 `npc_street_rule`**：格式不對（不認得的鍵、時段、人數範圍、樣式缺名字或重複、活動沒有字句、走動的數字）載不進來；只寫一部分時沒寫的用內建預設（全關）；條件可寫文字或文字陣列；內建資料（`engine/data/rules/npc_street_rules.json`）合格、打開路人、活動小字與走動（示意資料，暫定） | DATA；NPC_SYSTEM 5.2、5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 十」與 `tests/data/schemas.test.ts` |
+
 ## M7-ai-wiring（推遲功能補接 第 B3 批：填表、散文槽、續寫與重寫、算關係一般的鏈、新的人、注入配方；dev/work/M7-ai-wiring.md 與細單 -a、-b、-c、-data；dev/adr/0027；AI_TASKS 2.7、3.1、3.12、3.14、3.16、3.17、3.19、3.23、4.1、4.3、4.4；PROMPTS 3.1、3.2、5.2、5.4、5.7、5.8。AI 的回應只驗格式與範圍，不看字的內容、不比對詞表（使用者 2026-12-04））
 
-不變式號碼 1603～1636（保留到 1639）。1603～1622 是核心的（已經做完）；1623～1636 的測試在 `tests/pending/`，細單做完時搬到 `tests/features/`（資料的搬到 `tests/data/`），並改這裡的路徑。
+不變式號碼 1603～1636（保留到 1639）。1603～1622 是核心的（已經做完）；1623～1627 已搬到 `tests/features/`（M7-ai-wiring-a）；1628～1636 的測試在 `tests/pending/`，細單做完時搬到 `tests/features/`（資料的搬到 `tests/data/`），並改這裡的路徑。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -2248,11 +2268,11 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1620 | **設定的填表開關**：`forms` 收布林與 0／1、壞值當沒寫；沒寫的當開；舊的 `bg_flavor_shop`、`bg_flavor_roster`、`bg_npc_news` 是同名表的開關 | ADR 0027 第一節 | `tests/shell/M7-ai-wiring.test.ts`「不變式 1620：設定的填表開關」 |
 | 1621 | **REPORT_SELF 與 reportProse**：提交時 texts、forms 的 ref 是 `REPORT_SELF` 的換成這一份的 id，別的 ref 不動；散文槽回來之後那一份有正文，結果、摘要、回退步數不動；context 回 null、那一份不在了：不寫；AI 關著不發請求，畫面照舊顯示摘要 | ADR 0027 第三節 | `tests/shell/M7-ai-wiring.test.ts`「不變式 1621：代辦的 ref 寫 REPORT_SELF」 |
 | 1622 | **算關係問不問 AI**：自由行動時 NPC 只是在場（不是對象、不在隊伍）不問、走退路，判定與寫正文照常問；戰鬥結束的鏈這一場有具名的 NPC 打過才問 | ADR 0027 第四節 | `tests/core/M2-core-fix1.test.ts` 與 `tests/whitebox/shell-battle.whitebox.test.ts` 標「不變式 1622」的那一條 |
-| 1623 | **事件的開頭**（director 的散文槽 `event_open`，最多 600 字）：`event.open` 宣告 `texts [{ slot: 'event_open', ref: 自己 }]`；回來之後正文是 AI 寫的，摘要、時間軸、回退步數不動；`<report>` 是 `{ 開頭 }`，有登場的人多 `登場的人`；成人的事件走成人路由；setup 寫 `ai_open: false` 不宣告；AI 關著不寫 | AI_TASKS 3.12；PROMPTS 5.2；ADR 0027 第三節 | `tests/pending/M7-ai-wiring-a.test.ts`（做完搬到 `tests/features/M7-ai-wiring-a.test.ts`）「不變式 1623」 |
-| 1624 | **中間人的開場**（fixer 的散文槽 `commission_pitch`，模式 pitch，最多 400 字）：`fixer.accept` 宣告；回來之後那一份有正文、結果那幾行不動；`<report>` 是中間人、委託的標題與簡報；等的時候委託被放棄了不寫 | AI_TASKS 3.17；ADR 0027 第三、七節 | 同上「不變式 1624」 |
-| 1625 | **委託的內容**（fixer 的讀表 `commission_gen`；分組 pr、大小 M；沒有 apply）：欄位 title ≤24、brief ≤300、stages 的列數＝階段數（name ≤16、line ≤60）；AI 關著回 `{ value: null, source: 'fallback' }`；請求帶 `<skeleton>`、`<fixer>`、`<template>`；接案帶 `gen` 只換標題、簡報、階段的名字與 `job.stage_lines`，其餘和不帶一樣；gen 過不了表照模板接、不丟錯 | AI_TASKS 3.17、4.3；PROMPTS 5.7；ADR 0027 第七節 | 同上「不變式 1625」 |
-| 1626 | **戰敗的前半段**（defeat 的散文槽 `defeat_cliffhanger`，最多 600 字）：`defeat.pending` 宣告；回來之後正文是 AI 寫的、結果那幾行不動；戰敗事件的 `event.open` 不宣告（setup 帶 `ai_open: false`）；AI 關著照樣宣告、不寫 | AI_TASKS 3.14；ADR 0027 第三節 | 同上「不變式 1626」 |
-| 1627 | **資料種類 commission**（fixer）：手上進行中的委託一件一行、帶標題；沒有是空的 | PROMPTS 3.2；ADR 0027 第六節 | 同上「不變式 1627」 |
+| 1623 | **事件的開頭**（director 的散文槽 `event_open`，最多 600 字）：`event.open` 宣告 `texts [{ slot: 'event_open', ref: 自己 }]`；回來之後正文是 AI 寫的，摘要、時間軸、回退步數不動；`<report>` 是 `{ 開頭 }`，有登場的人多 `登場的人`；成人的事件走成人路由；setup 寫 `ai_open: false` 不宣告；AI 關著不寫 | AI_TASKS 3.12；PROMPTS 5.2；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1623」 |
+| 1624 | **中間人的開場**（fixer 的散文槽 `commission_pitch`，模式 pitch，最多 400 字）：`fixer.accept` 宣告；回來之後那一份有正文、結果那幾行不動；`<report>` 是中間人、委託的標題與簡報；等的時候委託被放棄了不寫 | AI_TASKS 3.17；ADR 0027 第三、七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1624」 |
+| 1625 | **委託的內容**（fixer 的讀表 `commission_gen`；分組 pr、大小 M；沒有 apply）：欄位 title ≤24、brief ≤300、stages 的列數＝階段數（name ≤16、line ≤60）；AI 關著回 `{ value: null, source: 'fallback' }`；請求帶 `<skeleton>`、`<fixer>`、`<template>`；接案帶 `gen` 只換標題、簡報、階段的名字與 `job.stage_lines`，其餘和不帶一樣；gen 過不了表照模板接、不丟錯 | AI_TASKS 3.17、4.3；PROMPTS 5.7；ADR 0027 第七節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1625」 |
+| 1626 | **戰敗的前半段**（defeat 的散文槽 `defeat_cliffhanger`，最多 600 字）：`defeat.pending` 宣告；回來之後正文是 AI 寫的、結果那幾行不動；戰敗事件的 `event.open` 不宣告（setup 帶 `ai_open: false`）；AI 關著照樣宣告、不寫 | AI_TASKS 3.14；ADR 0027 第三節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1626」 |
+| 1627 | **資料種類 commission**（fixer）：手上進行中的委託一件一行、帶標題；沒有是空的 | PROMPTS 3.2；ADR 0027 第六節 | `engine/tests/features/M7-ai-wiring-a.test.ts`「不變式 1627」 |
 | 1628 | **新的人**（npcs 回答 `action.new_person`）：同一份報告多一個人（成年、npcs 查得到、已經認識）；結果多「認識了<名字>。」；宣告 `flavor_roster`；同一個存檔、同一句話生出同一個人；主角不在任何一區不回答；處理函式不改狀態 | AI_TASKS 3.1；ADR 0027 第五節 | `tests/pending/M7-ai-wiring-b.test.ts`（做完搬到 `tests/features/M7-ai-wiring-b.test.ts`）「不變式 1628」 |
 | 1629 | **生成的人的細節**（npcs 的填表 `flavor_roster`；on_demand、S；不動數字）：欄位外觀、性格、背景（≤120）、職業（≤30）、口癖（≤30，選填）、鉤子（≤60，選填）；寫進 `actor.ext.flavor`；第一次認識生成的人宣告；已經有細節、固定 NPC、查不到的人 input 是 null；AI 關著不寫、狀態和沒有這張表時一樣 | NPC_SYSTEM 4.8；PROMPTS 5.8；ADR 0027 第一節 | 同上「不變式 1629」 |
 | 1630 | **認識的人的近況**（npcs 的填表 `npc_news`；on_demand、S）：一欄 text ≤200；又見到而且有還沒寫過的近況才宣告；寫進 `actor.ext.npc_news = { text, upto }`；請求的 `<events>` 是程式擲的近況（原樣）；沒有新的近況 input 是 null | NPC_SYSTEM 第 9 節；PROMPTS 5.8 | 同上「不變式 1630」 |

@@ -467,7 +467,7 @@ messages
 - **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission` 在細單 M7-ai-wiring-b、-a。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
-- **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop），做完之前這幾個任務不存在。
+- **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen，已接）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop），還沒做完的那幾個任務現在不存在。
 - 5.10 的 Agent 支線五個整個（還沒接），移到 roadmap 的 Agent 模式（使用者 2026-12-04）：下面寫的標籤全部是規格。
 
 ### 5.1 judge（判定）
@@ -544,7 +544,7 @@ messages
 | `pitch` | 中間人的開場（3.17 節） | 用中間人的口吻開口；委託的內容照 commission_gen 交的 |
 | `deal` | 談判（3.16 節；只有一輪，多輪談判不做） | 寫話裡的角力；選項與結果照程式結算的 |
 
-**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）、`polish`（潤色）照舊。`continue`、`rewrite` 由 `Game.moreText` 跑（續寫帶 `<written>`，重寫要有 `<direction>`；寫回用 text.fill，不進回退）。`event_open`、`defeat_cliffhanger`、`pitch` 是功能的**散文槽**：寫一份已經提交的報告自己的正文，字回來之前畫面顯示模板的摘要；引擎的接縫已接，三個槽在細單 M7-ai-wiring-a。`deal` 在模式表裡，但還沒有功能宣告用它的散文槽（暫定）。
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：`new`（一般的鏈、自由行動與成人場景收尾的 `text` 步驟）、`polish`（潤色）照舊。`continue`、`rewrite` 由 `Game.moreText` 跑（續寫帶 `<written>`，重寫要有 `<direction>`；寫回用 text.fill，不進回退）。`event_open`、`defeat_cliffhanger`、`pitch` 是功能的**散文槽**：寫一份已經提交的報告自己的正文，字回來之前畫面顯示模板的摘要；引擎的接縫與三個槽都已接（M7-ai-wiring-a：director 的 `event_open`、defeat 的 `defeat_cliffhanger`、fixer 的 `commission_pitch`）。`deal` 在模式表裡，但還沒有功能宣告用它的散文槽（暫定）。
 
 **報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
 
@@ -763,7 +763,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### commission_gen（委託的內容）
 
-> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：fixer 的**讀表**（介面打開簡報時 `Game.readForm('commission_gen', { fixer, offer })`），表做完之前任務不存在（dev/work/M7-ai-wiring-a.md）。實際送：`<skeleton>`（階段數、每段的名字與面、勢力、區、未知幾項；不放未知的內容）、`<fixer>`（中間人的名字與門路）、`<template>`（模板的標題、簡報、各段名字）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`title`（≤24 字）、`brief`（≤300 字）、`stages`（列數＝階段數；每列 `name` ≤16、`line` ≤60）。**AI 只寫字**：報酬、詞條、附帶條件、未知、目標與地點仍是程式生成（暫定），所以下面規則的第 2 點的目標與分支、第 3～5 點，與 `<people>`、`<places>`、`<modifiers>`、`<conditions>`、`<reward_range>` 都還沒接。接案時 fixer 照表再驗一次，不合格照模板接。
+> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：fixer 的**讀表**（介面打開簡報時 `Game.readForm('commission_gen', { fixer, offer })`），已接（M7-ai-wiring-a；fixer 的 `ai.ts`）。實際送：`<skeleton>`（階段數、每段的名字與面、勢力、區、未知幾項；不放未知的內容）、`<fixer>`（中間人的名字與門路）、`<template>`（模板的標題、簡報、各段名字）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄：`title`（≤24 字）、`brief`（≤300 字）、`stages`（列數＝階段數；每列 `name` ≤16、`line` ≤60）。**AI 只寫字**：報酬、詞條、附帶條件、未知、目標與地點仍是程式生成（暫定），所以下面規則的第 2 點的目標與分支、第 3～5 點，與 `<people>`、`<places>`、`<modifiers>`、`<conditions>`、`<reward_range>` 都還沒接。接案時 fixer 照表再驗一次，不合格照模板接。
 
 照 [COMMISSIONS](COMMISSIONS.md) 第 9 節：骨架由程式組好，AI 只填具體的東西。
 

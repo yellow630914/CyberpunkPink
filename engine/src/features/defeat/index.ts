@@ -15,6 +15,7 @@
 import type { Condition, Feature, Launch } from '../../core'
 import { ContentError } from '../../core'
 import type { RulesKernel, GameState } from '../../core'
+import { registerDefeatAi } from './ai'
 import { effectProblems } from './body'
 import { entryActivity } from './entry'
 import { afterBattleEnd, onBattleEnd, onEventEnd } from './flow'
@@ -75,6 +76,9 @@ export const defeatFeature: Feature = {
     k.conditions.register<Condition>({ kind: 'defeat_net', owner: OWNER, validate: () => [], test: (_c, { state }) => defeatOf(state)?.net === true })
     k.conditions.register<Condition>({ kind: 'defeat_tethered', owner: OWNER, validate: () => [], test: (_c, { state }) => defeatOf(state)?.tethered === true })
 
+    // 散文槽 defeat_cliffhanger（M7-ai-wiring-a）：戰敗的前半段由 AI 寫
+    registerDefeatAi(k)
+
     // 打輸或投降：選事件與版本，記下等待中的戰敗
     k.battle.onEnd(OWNER, ({ state, battle, outcome }) => onBattleEnd(k, state, battle, outcome))
 
@@ -96,6 +100,8 @@ export const defeatFeature: Feature = {
     // 只有戰鬥中與已經在等三選一時不行（開了也只會被這一條擋成「先處理完」）
     k.activity.define(entryActivity)
     k.activity.allow(ENTRY_ACTIVITY, 'commit:defeat.', OWNER)
+    // 散文槽 defeat_cliffhanger 的字回來時，入口活動還在等三選一：放行 text.fill（不能動數字，外殼前後比對）
+    k.activity.allow(ENTRY_ACTIVITY, 'commit:text.fill', OWNER)
     k.activity.allowEverywhere(`${ENTRY_ACTIVITY}.start`, OWNER, ['battle', 'defeat', ENTRY_ACTIVITY])
   },
 

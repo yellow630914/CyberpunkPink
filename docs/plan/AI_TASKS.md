@@ -376,7 +376,7 @@
 
 事件的效果全部由程式依模板結算；AI 只寫經過，沒有算回報這一步。
 
-**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 director 的散文槽 `event_open`（寫正文的 `event_open` 模式，最多 600 字）。事件視窗先照模板開，字回來再換上那一份 `event.open` 的正文，不等 AI；AI 關著或失敗就一直是模板的字。引擎的接縫（散文槽、`REPORT_SELF`）已接；director 那一半在 dev/work/M7-ai-wiring-a.md。
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 director 的散文槽 `event_open`（寫正文的 `event_open` 模式，最多 600 字）。事件視窗先照模板開，字回來再換上那一份 `event.open` 的正文，不等 AI；AI 關著或失敗就一直是模板的字。已接（引擎的接縫、director 的 `ai.ts`；M7-ai-wiring-a）。事件視窗開著的時候放行 `text.fill`，字回來才寫得回去。
 
 ### 3.13 打工的一班
 
@@ -406,7 +406,7 @@
 | 2 | 寫前半段 | AI `narrate`（`defeat_cliffhanger`） | 1 | 停在對方動手之前 |
 | 3 | 套用 | 套用 | 全部 | 只寫正文與「等回應」的狀態 |
 
-**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 defeat 的散文槽 `defeat_cliffhanger`，寫在 `defeat.pending` 那一份的正文（結果那幾行不動）；戰敗事件自己的開頭不再由 `event_open` 改寫（開事件時 setup 帶 `ai_open: false`）。defeat 那一半在 dev/work/M7-ai-wiring-a.md。
+**實作（M7-ai-wiring；dev/adr/0027 第三節）**：第 2 步是 defeat 的散文槽 `defeat_cliffhanger`，寫在 `defeat.pending` 那一份的正文（結果那幾行不動）；戰敗事件自己的開頭不再由 `event_open` 改寫（開事件時 setup 帶 `ai_open: false`）。已接（defeat 的 `ai.ts`；M7-ai-wiring-a）：不論是戰鬥打輸還是入口（`defeat.entry`）來的，`defeat.pending` 都宣告；入口的活動放行 `text.fill`。
 
 **後半**：
 
@@ -463,7 +463,7 @@
 
 只有當中間人的五個流竄 AI 會發委託（[CORE_RULES](../systems/CORE_RULES.md) 4.3 節）；牠們發的委託一樣走這條鏈。
 
-**實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。fixer 那一半在 dev/work/M7-ai-wiring-a.md。
+**實作（M7-ai-wiring；dev/adr/0027 第一、三、七節；暫定）**：第 1 步是中間人的板子照模板生成的委託（含事件開的指名委託）。第 2 步 `commission_gen` 是 fixer 的讀表：介面打開簡報時問，AI 只寫標題、簡報、每一段的名字與一句說明；報酬、詞條、未知仍是程式生成。第 3 步：接案時把 AI 交的帶進 `accept`，fixer 照表再驗一次，不合格照模板接。第 4 步是 fixer 的散文槽 `commission_pitch`（`pitch` 模式），寫在 `fixer.accept` 那一份的正文。已接（fixer 的 `ai.ts`；M7-ai-wiring-a）：`AcceptOpts.gen` 驗過才用，標題、簡報、各段的名字換掉，各段的一句說明記在 `Job.stage_lines`；注入配方多一種資料 `commission`（手上進行中的委託）。
 
 ### 3.18 委託副本的一個階段
 

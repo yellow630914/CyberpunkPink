@@ -662,6 +662,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：B11 M7-world-gaps 完成：hazard、警報增援、營地、每週輪替、區域狀態重擺、整張重新生成、淹水與漲潮、quest 逐筆剔除核對；不變式 1640～1653；48 個測試。待決 9.12 AP～AU。
 - 2026-12-04：B10 M7-economy-gaps 完成：店面下游、帶夥伴顧店、shop_trouble 五件事件、生體件不進箱子、以機代酬、拍賣多次出價、黑市、洗錢（順修週數負值讓上限失效的 bug）、長期折扣、月台市；不變式 1660～1679；64 個測試。待決 9.13 AV～AY。
 - 2026-12-04：B3 M7-ai-wiring 核心完成（ADR 0027）：填表、散文槽、續寫與重寫、算關係一般鏈、新的人改成程式一步、注入配方；不變式 1603～1622（核心）＋1623～1636（細單驗收，在 pending）；細單 a、b、c、data。待決 9.14 BA～BL。
+- 2026-12-04：細單 M7-ai-wiring-a 完成：event_open、defeat_cliffhanger、commission_pitch／commission_gen、`Job.stage_lines`（不變式 1623～1627 搬出 pending）。總指揮另修 smoke/m2-world 紅燈：testkit 的 pruneUnknownFactions 補濾 bodywork_rule（假世界沒有蜜糖會）。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。

@@ -100,9 +100,9 @@ describe('子 1：街上的人站在格子上（npcs 回答 k.grid.peopleOn）',
 })
 
 describe('子 2：npcsHere 由格子推出', () => {
-  it('子 2：在格子圖上是 gridPeople 裡的 NPC（照它的順序）；站在要地的地圖上是空的；map.at 是 null 時照出沒表', () => {
+  it('子 2：在格子圖上是 gridPeople 裡的 NPC（照它的順序；無名路人不算，M7-npc-gaps）；站在要地的地圖上是空的；map.at 是 null 時照出沒表', () => {
     const g = lane()
-    expect(npcs.npcsHere(g.k, g.state).map((n) => n.id)).toEqual(peopleOf(g).filter((p) => p.by === 'npcs').map((p) => p.id))
+    expect(npcs.npcsHere(g.k, g.state).map((n) => n.id)).toEqual(peopleOf(g).filter((p) => p.by === 'npcs' && p.role !== 'passerby').map((p) => p.id))
     // 要地的地圖（location 還是巷子的 F1）：不是這塊街區的地圖，沒有人
     g.enterMap('map_tw6_tower', { place: { where: 'site', id: 's_tw6_tower' } } as never)
     expect(npcs.npcsHere(g.k, g.state)).toEqual([])

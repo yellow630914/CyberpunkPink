@@ -14,8 +14,9 @@
 // 事件怎麼開、演不演、接受怎麼結算都和戰鬥打輸同一套（openPending、settleSkipped 兩邊共用）。
 
 import type { ActivityEndReturn, Change, Effect, GameState, Kernel, Launch, Origin, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle } from '../../core'
+import { ActionBlocked, REPORT_SELF, attachActivityEnd, clone, deriveRng, effectCtx, endActivity, isRecord, modeOf, originOfBattle } from '../../core'
 import type { BattleState } from '../../core'
+import { CLIFFHANGER_SLOT } from './ai'
 import { inlineEvent, playSkipped, rewriteEffects } from './body'
 import type { Rewrite } from './body'
 import { locatedEventOf, locatedOf, originEventOf, pick, winnersOf } from './choose'
@@ -152,7 +153,8 @@ function tryLaunch(k: Kernel, state: GameState, pending: PendingDefeat): Launche
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
   if (!entry) return { why: `戰敗事件 ${pending.event} 不在內容裡` }
   const origin: Origin = { by: OWNER, ref: pending.battle, ext: { event: pending.event } }
-  const setup = { inline: inlineEvent(entry, pending.version, rewriteOf(k, state)), version: pending.version }
+  // ai_open: false：戰敗的開頭已經由散文槽 defeat_cliffhanger 寫了，戰敗事件的 event.open 不再宣告 event_open（M7-ai-wiring-a）
+  const setup = { inline: inlineEvent(entry, pending.version, rewriteOf(k, state)), version: pending.version, ai_open: false }
   try {
     k.activity.start(k, state, EVENT_ACTIVITY, clone(setup), clone(origin))
   } catch (e) {
@@ -175,7 +177,8 @@ export function openPending(k: Kernel, state: GameState, pending: PendingDefeat)
   const entry = k.content.get<DefeatEventEntry>(KIND, pending.event)
   const v = entry?.versions[pending.version] ?? entry?.versions.default
   let lines = pending.lines
-  const out = draft(state, 'defeat.pending', v?.text ?? '你輸了。', 'defeat', [], { narration: { results: lines } })
+  // texts：前半段由 AI 寫（散文槽 defeat_cliffhanger；戰鬥打輸與入口兩條都走這裡）；結果那幾行（narration.results）永遠不動
+  const out = draft(state, 'defeat.pending', v?.text ?? '你輸了。', 'defeat', [], { narration: { results: lines }, texts: [{ slot: CLIFFHANGER_SLOT, ref: REPORT_SELF }] })
   let next = pending
   if (!pending.skipped && stageOf(pending) === 'ask' && pending.view === 'always' && optionsFor(k, state, pending).length === 0) {
     const t = tryLaunch(k, state, pending)

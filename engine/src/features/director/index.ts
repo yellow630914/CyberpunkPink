@@ -34,6 +34,7 @@ import type { Pass } from './flow'
 import { runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
 import { installPreview } from './preview'
+import { registerDirectorAi } from './ai'
 import { registerEventSeed } from './seed'
 import { registerRumor } from './rumor'
 import type { EventEntry } from './model'
@@ -84,6 +85,9 @@ export const directorFeature: Feature = {
 
     // 效果 event_seed（W42）：讓一件事件「長出來」，下一次它的觸發點出現時直接放行；ai: false
     registerEventSeed(k)
+
+    // 散文槽 event_open（M7-ai-wiring-a）：事件的開頭由 AI 改寫
+    registerDirectorAi(k)
 
     // 效果 rumor：一則傳聞（暫定佔位，SERIES 的線索池做好之後改成從池子挑；M7-event-effects）
     registerRumor(k)

@@ -4,9 +4,9 @@
 // 每個入口都是純函式：讀狀態、回傳報告草稿或畫面要的資料；不成立丟 ActionBlocked（原因是給玩家看的完整句子，一條一個條件）。
 
 import type { Change, GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, formatAmount, meterOf } from '../../core'
+import { ActionBlocked, DEGREE_NAME, REPORT_SELF, clone, formatAmount, meterOf } from '../../core'
 import type { Degree, FixerEntry, FixerRules, Job, Offer, PayKind, Rating, RewardExtra, TableEntry, UnknownItem } from './model'
-import { CAT_NAME, HOSTILITY_TIER_BOUNTY, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, repBlock, rollBest, stageCount, tableOf } from './model'
+import { CAT_NAME, GEN_FORM, HOSTILITY_TIER_BOUNTY, PITCH_SLOT, abandonRepOf, KIND, PAY_KINDS, PAY_NAME, factionName, favorSizeOf, fixerRules, gradeOf, hostilityAtLeast, jobsOf, offerProblems, repBlock, rollBest, stageCount, tableOf } from './model'
 import { repChanges } from './rep'
 
 declare module '../../core' {
@@ -327,6 +327,22 @@ export function haggle(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
 
 export interface AcceptOpts {
   pay: PayKind
+  /**
+   * AI 寫的委託內容（Game.readForm('commission_gen', ...) 拿到的值；M7-ai-wiring-a）：標題、簡報、各階段的名字與一句說明。
+   * 沒帶（undefined、null）照模板；帶了就再用 k.forms.check 驗一次，不合格也照模板接（不丟錯）。只換字，報酬、付法、抽成、未知、詞條都不動。
+   */
+  gen?: unknown
+}
+
+/** 驗過的 gen：標題、簡報、每一段的名字與說明。沒帶、或過不了 commission_gen 這張表是 null。 */
+function genOf(k: Kernel, state: GameState, row: BoardRow, gen: unknown): { title: string; brief: string; stages: Array<{ name: string; line: string }> } | null {
+  if (gen === undefined || gen === null) return null
+  const def = k.forms.get(GEN_FORM)
+  if (!def) return null
+  const c = k.forms.check(def, state, { fixer: row.fixer, offer: row.id }, gen)
+  if (c.problems.length > 0) return null
+  const out = c.out as { title: string; brief: string; stages: Array<{ name: string; line: string }> }
+  return out
 }
 
 /** 接案：照選的付法記下條件（報酬、付法、抽成），把委託放進手上。報酬照現在談好的；信譽不夠、付法現在沒有都接不了。 */
@@ -340,13 +356,18 @@ export function accept(k: Kernel, state: GameState, offer: Pick<Offer, 'id' | 'f
   if (option.block) throw new ActionBlocked(option.block)
   const fixer = fixerEntry(k, row.fixer)
   const o = row.offer
+  const g = genOf(k, state, row, opts.gen)
+  const commission = clone(o.commission)
+  if (g) commission.stages.forEach((st, i) => { st.name = g.stages[i]!.name })
+  const title = g ? g.title : o.title
   const job: Omit<Job, 'seq'> = {
-    id: o.id, fixer: fixer.id, npc: fixer.npc, title: o.title, brief: o.brief, commission: clone(o.commission), unknowns: clone(o.unknowns),
+    id: o.id, fixer: fixer.id, npc: fixer.npc, title, brief: g ? g.brief : o.brief, commission, unknowns: clone(o.unknowns),
+    ...(g ? { stage_lines: g.stages.map((s) => s.line) } : {}),
     terms: { reward: o.reward, pay: option.id, cut: fixer.cut, ...(o.extra ? { extra: clone(o.extra) } : {}) }, haggled: row.haggled, status: 'active', day: state.time.day,
     revealed: [], scouts: 0, alert_start: 0, trace_start: 0, log: [], aux: {}, bond_failed: [], borrow_n: 0, payout: null,
   }
-  const lines = [`接了「${o.title}」：報酬 ${formatAmount(o.reward)}，${option.name}，到手 ${formatAmount(option.amount)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
-  return draft(state, 'fixer.accept', 'accepted', `接了「${o.title}」。`, [{ op: 'fixer.take', job }], { narration: { results: lines } })
+  const lines = [`接了「${title}」：報酬 ${formatAmount(o.reward)}，${option.name}，到手 ${formatAmount(option.amount)}${option.favor ? `，另外多一個${SIZE_NAME[option.favor.size]}人情` : ''}${o.extra ? `，另外有${o.extra.label}` : ''}。`, option.cost]
+  return draft(state, 'fixer.accept', 'accepted', `接了「${title}」。`, [{ op: 'fixer.take', job }], { narration: { results: lines }, texts: [{ slot: PITCH_SLOT, ref: REPORT_SELF }] })
 }
 
 /**

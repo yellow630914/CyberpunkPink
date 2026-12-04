@@ -142,7 +142,7 @@
 | `move` | 帶到一個固定的地點或場景地圖 | 現實不用隨機地圖。寫 `block` 是搬人（世界的效果）。`{ kind: 'move', site, floor?, at? }`（沒有 `block`）是**指示**，走掛點 `director.move`：`site` 由 sites 回答，`area`、`net` 由各自的功能回答；`floor` 寫整數（第幾層）或圖 id，`at` 是那一層的標記 id。載入時要地、`floor`、`at` 查不到就擋下，`block` 與 `site`／`area`／`net` 同寫也擋下；執行時沒人回答就略過。人已經在同一處裡時只換層、不重開。一組結果最多一個指示（含 `move`）。固定子網一律從入口進（不收 `floor`、`at`） |
 | `fight` | 開一場戰鬥，敵人照當下的區與勢力 | |
 | `start` | 開一場獨立的活動（暫定：目前只有輿論戰 `opinion`），帶 `setup`，格式由那種活動自己驗 | 活動要在可開的清單（`startable`）裡，載入時查；開不成整步不成立，和 `fight` 一樣；戰敗事件也可以寫 |
-| `start_commission` | 生成一件委託，`{ fixer?, type?, why? }`（暫定） | 沒寫 `fixer` 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉並提醒；`type` 要是那位中間人做的委託類型，沒寫照他平常的抽法。生成的委託放進他的「指名的委託」，七天內排在板子第一、接了就拿掉。**內建專用、不給 AI**。AI 寫委託內容的 `commission_gen` 是中間人的讀表（[AI_TASKS](../plan/AI_TASKS.md) 3.17 節）：打開委託的簡報時讀、按「接」時帶上；事件開的委託一樣在板子上，接的時候一樣可以帶（3.7 節）。M7-event-effects；讀表 M7-ai-wiring（引擎的接縫已接，中間人那一半在 dev/work/M7-ai-wiring-a.md） |
+| `start_commission` | 生成一件委託，`{ fixer?, type?, why? }`（暫定） | 沒寫 `fixer` 是主角所在那一區的中間人（照 id 排第一位），沒有就整筆拿掉並提醒；`type` 要是那位中間人做的委託類型，沒寫照他平常的抽法。生成的委託放進他的「指名的委託」，七天內排在板子第一、接了就拿掉。**內建專用、不給 AI**。AI 寫委託內容的 `commission_gen` 是中間人的讀表（[AI_TASKS](../plan/AI_TASKS.md) 3.17 節）：打開委託的簡報時讀、按「接」時帶上；事件開的委託一樣在板子上，接的時候一樣可以帶（3.7 節）。M7-event-effects；讀表 M7-ai-wiring-a（已接） |
 | `tuning` | 一個調校 | 強制裝上一個調校（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 4 節）。拆要手術：義體學 DC 19，或付錢給原廠卸載。只有戰敗事件與流竄 AI 的事件能用 |
 | `hostility_floor` | 一個勢力 +5，永久 | **一般事件**（AI 可用）版：那個勢力的敵對值**下限**加 N（[FACTIONS](../world/FACTIONS.md) 6.3 節），沒有期限。戰敗與契約事件另有 +10 的有期限版，見下面同名的一列；兩列是同一個效果、兩種上限，不是兩個效果 |
 | `record_leak` | 一個勢力，`{ faction }` | 病歷或審訊紀錄流到那個勢力手上（旗標 `record_leak:<勢力>`，條件 `record_leak` 讀它）：之後它的事件與委託讀得到你的橋參數（讀的那一半還沒有人做）。AI 可用。M7-event-effects |
@@ -476,8 +476,8 @@
 | 事件的經過 | `narrate` 照報告寫 | 只顯示模板的文字 |
 | 自由回應 | `judge` 依骰值給成功程度；效果只能是 2.4 節的清單 | 照選項的規則結算 |
 | 成人場景的進入點 | 結果帶 `adult_scene` 時送 `scene_gate` | 不進 |
-| 事件的開頭 | 散文槽 `event_open`（寫正文的模式，[PROMPTS](PROMPTS.md) 5.2 節）：事件打開之後把模板的 `text` 寫成一段，停在選項之前；字回來之前畫面顯示模板的字。事件寫 `ai_open: false` 就不寫（M7-ai-wiring；引擎的接縫已接，導演那一半在 dev/work/M7-ai-wiring-a.md） | 只顯示模板的文字 |
-| `start_commission` | `commission_gen` 寫委託的標題、簡報與各階段的一句話（中間人的讀表；報酬、未知數、階段的骨架仍由程式生成，AI 只寫字）。委託不論是事件開的還是板子上抽的，接的時候都可以帶（M7-ai-wiring；中間人那一半在 dev/work/M7-ai-wiring-a.md） | 模板生成 |
+| 事件的開頭 | 散文槽 `event_open`（寫正文的模式，[PROMPTS](PROMPTS.md) 5.2 節）：事件打開之後把模板的 `text` 寫成一段，停在選項之前；字回來之前畫面顯示模板的字。開事件時 setup 帶 `ai_open: false` 就不寫（戰敗事件用：戰敗的開頭已經由 `defeat_cliffhanger` 寫了；M7-ai-wiring-a，已接） | 只顯示模板的文字 |
+| `start_commission` | `commission_gen` 寫委託的標題、簡報與各階段的一句話（中間人的讀表；報酬、未知數、階段的骨架仍由程式生成，AI 只寫字）。委託不論是事件開的還是板子上抽的，接的時候都可以帶（M7-ai-wiring-a，已接） | 模板生成 |
 | 區域狀態 | 讀：提示詞變數 `{{district_state}}`（[PROMPTS](PROMPTS.md) 2.9 節）；寫：效果 `district_state`，照 2.4 節的上限 | 不寫 |
 | 閒話（暫定（使用者 2026-12-04；dev/adr/0026）） | 讀：提示詞變數 `{{buzz}}`（[PROMPTS](PROMPTS.md) 2.9 節），敘事讀得到傳到這一區的最多 3 則；寫：效果 `buzz`，照 2.4 節的上限。發文的後果由判讀 `post_take` 挑數字（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節） | 不寫；發文照素材種類的固定表 |
 | 新登場的人 | 判定交出「會帶出新的人」，由程式產生骨架與名字，`flavor_roster` 補細節（[AI_TASKS](../plan/AI_TASKS.md) 7.2 節） | 模板 |

@@ -86,6 +86,9 @@ export function dataRules(features: Feature[], opts: { districtStates?: boolean 
  */
 export function pruneUnknownFactions(pack: ContentPack, known: ReadonlySet<string>): ContentPack {
   const types = pack.content.facility_type
+  // 身體療程的規則表點名開療程的勢力（蜜糖會 nectar）；假世界沒有就整筆拿掉，功能用自己的預設（M7-ts-core）
+  const body = pack.content.bodywork_rule
+  if (body) pack = { ...pack, content: { ...pack.content, bodywork_rule: body.filter((r) => typeof (r as { faction?: unknown }).faction !== 'string' || known.has((r as unknown as { faction: string }).faction)) } }
   if (!types) return pack
   const content = { ...pack.content, facility_type: types.map((t) => {
     const e = structuredClone(t) as unknown as Record<string, Record<string, unknown> | undefined> & { id: string }
