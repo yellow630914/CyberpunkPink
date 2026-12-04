@@ -467,7 +467,7 @@ messages
 - **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission` 在細單 M7-ai-wiring-b、-a。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
-- **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen，已接）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop），還沒做完的那幾個任務現在不存在。
+- **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen，已接）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop，已接），還沒做完的那幾個任務現在不存在。
 - 5.10 的 Agent 支線五個整個（還沒接），移到 roadmap 的 Agent 模式（使用者 2026-12-04）：下面寫的標籤全部是規格。
 
 ### 5.1 judge（判定）
@@ -839,7 +839,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### flavor_shop（今天的貨）
 
-> 接縫已接（M7-ai-wiring；dev/adr/0027 第一、七節）：trade 的**填表**（`numbers: true`），介面進店時 `Game.fillForms('flavor_shop', [店])`；表做完之前任務不存在（dev/work/M7-ai-wiring-c.md）。實際送：`<shop>`（店、種類、區、店主、今天的行情）、`<candidates>`（候選的貨與一般買價，最多 20 樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄 `deals`：1～3 列，每列 `item`（從候選挑一個）、`off`（0～20 的折扣 %）、`title`（≤16 字）、`line`（≤40 字）。價錢＝一般買價 ×（100 − off）÷ 100，每一筆另外 1 個，只往上加（暫定：只做挑貨打折，TRADE 第 10 節的其他交易形式還沒接）。AI 關著時今天沒有優惠（暫定）。
+> 已接（M7-ai-wiring-c；dev/adr/0027 第一、七節）：trade 的**填表**（`numbers: true`；`engine/src/features/trade/deals.ts`），介面進店時 `Game.fillForms('flavor_shop', [店])`。實際送：`<shop>`（店、種類、區、店主、今天的行情）、`<candidates>`（候選的貨與一般買價，最多 20 樣）、`<fields>`、`<input>`；有配方時加 `<data>`。輸出是表的欄 `deals`：1～3 列，每列 `item`（從候選挑一個）、`off`（0～20 的折扣 %）、`title`（≤16 字）、`line`（≤40 字）。價錢＝一般買價 ×（100 − off）÷ 100，每一筆另外 1 個，只往上加（暫定：只做挑貨打折，TRADE 第 10 節的其他交易形式還沒接）。AI 關著時今天沒有優惠（暫定）。
 
 ```
 你替一間店決定今天擺出來的貨與優惠。

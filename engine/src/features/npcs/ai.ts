@@ -1,0 +1,239 @@
+// L6 功能 npcs 的 AI 接縫（M7-ai-wiring-b；dev/adr/0027 第一、五、六、七節；AI_TASKS 3.1、3.16、3.19、4.4 節；PROMPTS 3.2、5.8 節；NPC_SYSTEM 4.8、6.1、第 9 節）。
+//   掛點 action.new_person：自由行動的判定說「帶出新的人」時由這裡回答——程式生一個成年的人（身分類固定 citizen，暫定）、認識、進名單，
+//          結果多一行「認識了<名字>。」，報告宣告 flavor_roster 的填表代辦。亂數只來自 hash32(seed, 'npcs/gen', 區, key)，不推進 state.rng，同一個存檔同一句話生出同一個人。
+//   填表 flavor_roster：生成的人的細節（外觀、性格、背景、職業，口癖與鉤子選填）寫進 actor.ext.flavor；欄位是 NPC_SYSTEM 4.8 與 PROMPTS 5.8 的聯集（暫定）。固定 NPC 不問。
+//   填表 npc_news：重逢時，把程式擲的近況（newsOf）寫成一段，寫進 actor.ext.npc_news = { text, upto }；upto 之前的不再問。成人的變體不接（暫定）。
+//   讀表 npc_act：「請他幫一個大忙」之前的談判選項（只有一輪；沒有 apply）。deal 的驗證、DC 與結果在 interact.ts（dealOf、dealInput、tableEffects、report.before）。
+//   資料種類 relations、memories、rel_tags（注入配方）。
+// 只驗格式與範圍，不看字的內容、不比對詞表；玩家寫的字（談判的目標、稱呼、關係描述、記憶）原樣放進請求。表、資料種類與掛點的處理函式都是純函式。
+
+import type { Actor, Change, FormFields, FormOut, GameState, Kernel, NewPersonAnswer, NewPersonQuery } from '../../core'
+import { DC_TIERS, clone, isRecord, meterOf, toMinutes } from '../../core'
+import { generateNpc, takenNames } from './generate'
+import { DEAL_FAIL, DEAL_SUCCESS, dealRefDc, dealRowFields } from './interact'
+import { newsOf } from './life'
+import { memoriesOf } from './memory'
+import { AFFINITY, KIND_NAME, OWNER, knows, npcOf, readNpcs } from './model'
+import type { Npc } from './model'
+import { relTags } from './rel'
+
+export const FLAVOR_FORM = 'flavor_roster'
+export const NEWS_FORM = 'npc_news'
+export const ACT_FORM = 'npc_act'
+
+export interface NpcsAiDeps {
+  buildActor(k: Kernel, n: Npc): Actor
+  /** 主角現在的位置（index.ts 的 placeOf；npcs.meet 的 at） */
+  placeOf(state: GameState): { district?: string; block?: string }
+}
+
+// ---- 小工具 ----
+
+const nameOf = (k: Kernel, state: GameState, id: string): string => state.actors[id]?.name ?? npcOf(k, state, id)?.name ?? id
+const jobOf = (n: Npc): string => n.occupation ?? KIND_NAME[n.kind]
+const refOf = (ctx: unknown): string | null => (isRecord(ctx) && typeof ctx.ref === 'string' ? ctx.ref : null)
+
+/** 這個人的細節還沒有、而且是程式生成的（actor 在不在不看：新的人的 actor 在同一份報告裡才加）。 */
+export function needsFlavor(k: Kernel, state: GameState, id: string): boolean {
+  const n = npcOf(k, state, id)
+  if (!n || n.source !== 'gen') return false
+  const a = state.actors[id]
+  return !(a && a.ext.flavor !== undefined)
+}
+
+/** 還沒寫過的近況：晚於 actor.ext.npc_news.upto 的那幾則（沒有 npc_news 是全部）。 */
+export function untoldNews(state: GameState, id: string): ReturnType<typeof newsOf> {
+  const all = newsOf(state, id)
+  const got = state.actors[id]?.ext.npc_news
+  const upto = isRecord(got) && isRecord(got.upto) ? (got.upto as { day: number; hour: number; minute: number }) : null
+  if (!upto) return all
+  const at = toMinutes(upto as Parameters<typeof toMinutes>[0])
+  return all.filter((x) => toMinutes(x.at) > at)
+}
+
+/** 要不要在「認識」這一份報告上宣告填表：第一次認識生成的人 → flavor_roster；又見到而且有新的近況 → npc_news。 */
+export function meetForms(k: Kernel, state: GameState, id: string, again: boolean): Array<{ form: string; ref: string }> {
+  const out: Array<{ form: string; ref: string }> = []
+  if (!again) {
+    if (needsFlavor(k, state, id)) out.push({ form: FLAVOR_FORM, ref: id })
+  } else if (state.actors[id] && untoldNews(state, id).length > 0) out.push({ form: NEWS_FORM, ref: id })
+  return out
+}
+
+/** 「<名字>（<職業或身分>）：親密度 <n>」，有關係的描述就接上。 */
+function personLine(k: Kernel, state: GameState, id: string): string {
+  const n = npcOf(k, state, id)
+  const rel = readNpcs(state).rel[id]
+  return `${nameOf(k, state, id)}（${n ? jobOf(n) : '不明'}）：親密度 ${meterOf(k, state, AFFINITY, id)}${rel && rel.relation ? `；${rel.relation}` : ''}`
+}
+
+// ---- 新的人 ----
+
+function answerNewPerson(k: Kernel, deps: NpcsAiDeps, q: NewPersonQuery): NewPersonAnswer | undefined {
+  const { state } = q
+  const district = state.location.district
+  if (!district) return undefined
+  const uid = state.seq.uid + 1
+  const id = `tmp_${uid}_new`
+  // 身分類固定 citizen（暫定）
+  const n = generateNpc(k, state, district, `new:${uid}`, { id, kind: 'citizen', taken: takenNames(k, state) })
+  if (!n) return undefined
+  // 不掛臨時記號：一認識就留在名單上
+  const actor = deps.buildActor(k, n)
+  return {
+    actor: id,
+    changes: [
+      { op: 'uid', advance: 1 },
+      { op: 'npcs.gen', npc: n },
+      { op: 'actor.add', actor },
+      { op: 'npcs.meet', npc: id, time: clone(state.time), at: deps.placeOf(state) },
+      { op: 'npcs.promote', npc: id },
+    ] as Change[],
+    lines: [`認識了${n.name}。`],
+    forms: [{ form: FLAVOR_FORM, ref: id }],
+  }
+}
+
+// ---- 談判的選項 ----
+
+const actCtx = (ctx: unknown): { npc: string; goal?: string } | null => (isRecord(ctx) && typeof ctx.npc === 'string' ? { npc: ctx.npc, ...(typeof ctx.goal === 'string' ? { goal: ctx.goal } : {}) } : null)
+
+export function installNpcsAi(k: Kernel, deps: NpcsAiDeps): void {
+  k.hooks.on('action.new_person', OWNER, (q) => answerNewPerson(k, deps, q))
+
+  // ---- 生成的人的細節（填） ----
+  k.forms.define({
+    id: FLAVOR_FORM, owner: OWNER, name: '生成的人的細節', group: 'on_demand', size: 'S', submit: 'submit_roster',
+    describe: '替一個程式生成的人補上細節：外觀、性格、背景、職業，可以加一句口癖與一個故事的鉤子。照 <skeleton> 寫，不改名字、年齡、性別、勢力與任何數字。',
+    fields: (): FormFields => ({
+      appearance: { type: 'text', name: '外觀', max: 120 },
+      personality: { type: 'text', name: '性格', max: 120 },
+      background: { type: 'text', name: '背景', max: 120 },
+      job: { type: 'text', name: '職業', max: 30 },
+      quirk: { type: 'text', name: '口癖', max: 30, optional: true },
+      hook: { type: 'text', name: '鉤子', max: 60, optional: true },
+    }),
+    input: (state, ctx) => {
+      const id = refOf(ctx)
+      if (id === null || !state.actors[id] || !needsFlavor(k, state, id)) return null
+      const n = npcOf(k, state, id)!
+      const faction = n.faction === undefined ? undefined : String(k.content.get('faction', n.faction)?.name ?? n.faction)
+      const skeleton = {
+        名字: n.name, ...(n.nick !== undefined ? { 外號: n.nick } : {}), ...(n.gender !== undefined ? { 性別: n.gender } : {}), 年齡: n.age, 身分: n.kind,
+        ...(faction !== undefined ? { 勢力: faction } : {}), ...(n.occupation !== undefined ? { 職業: n.occupation } : {}), ...(n.body !== undefined ? { 身材: n.body } : {}),
+        個性: n.persona.attrs, 外觀: n.look,
+      }
+      return { sections: [['skeleton', JSON.stringify(skeleton)]], who: [id] }
+    },
+    // AI 不可用時沒有細節，畫面照舊
+    fallback: () => null,
+    apply: (state, id, out: FormOut): Change[] => {
+      if (!state.actors[id] || !needsFlavor(k, state, id)) return []
+      return [{ op: 'actor.ext', id, key: 'flavor', value: out }]
+    },
+  })
+
+  // ---- 認識的人的近況（填） ----
+  k.forms.define({
+    id: NEWS_FORM, owner: OWNER, name: '認識的人的近況', group: 'on_demand', size: 'S', submit: 'submit_news',
+    describe: '主角又見到一個認識的人。照 <events> 的近況（程式擲的，已經發生的事）寫一段他這陣子過得怎樣，可以帶他自己的語氣。不加 <events> 以外的大事。',
+    fields: (): FormFields => ({ text: { type: 'text', name: '近況', max: 200 } }),
+    input: (state, ctx) => {
+      const id = refOf(ctx)
+      if (id === null || !knows(state, id) || !state.actors[id]) return null
+      const untold = untoldNews(state, id)
+      if (untold.length === 0) return null
+      return {
+        sections: [
+          ['person', personLine(k, state, id)],
+          ['events', untold.map((x) => `第 ${x.at.day} 天：${x.text}`).join('\n')],
+        ],
+        who: [id],
+      }
+    },
+    fallback: () => null,
+    apply: (state, id, out: FormOut): Change[] => {
+      const untold = state.actors[id] ? untoldNews(state, id) : []
+      if (untold.length === 0) return []
+      return [{ op: 'actor.ext', id, key: 'npc_news', value: { text: out.text, upto: clone(untold[untold.length - 1]!.at) } }]
+    },
+  })
+
+  // ---- 談判的選項（讀；沒有 apply） ----
+  k.forms.define({
+    id: ACT_FORM, owner: OWNER, name: '談判的選項', group: 'on_demand', size: 'M', submit: 'submit_options',
+    describe: '主角要請這個人幫一個大忙。寫他此刻的態度一句，與 2～5 個主角可以採取的做法：每個做法用哪一項基本功、難度多少、成功與失敗各是什麼結果（從清單挑）。',
+    fields: (state, ctx): FormFields => {
+      const c = actCtx(ctx)
+      const ref = c ? dealRefDc(k, state, c.npc) : DC_TIERS.normal
+      return {
+        attitude: { type: 'text', name: '態度', max: 60 },
+        options: { type: 'rows', name: '做法', min: 2, max: 5, of: dealRowFields(k, ref) },
+      }
+    },
+    input: (state, ctx) => {
+      const c = actCtx(ctx)
+      if (!c || !npcOf(k, state, c.npc) || !knows(state, c.npc)) return null
+      const ref = dealRefDc(k, state, c.npc)
+      const pc = state.pc ? state.actors[state.pc] : undefined
+      const skills = Object.entries(pc?.skills ?? {}).map(([id, lv]) => `${id} ${lv}`).join('、')
+      return {
+        sections: [
+          ['cast', personLine(k, state, c.npc)],
+          ['goal', c.goal ?? '（玩家沒有寫，照「請他幫一個大忙」）'],
+          ['outcomes', [...DEAL_SUCCESS, ...DEAL_FAIL].map((o) => `${o.id}：${o.name}`).join('\n')],
+          ['dice', `參考難度 ${ref}（可以在 ${ref - 3}～${ref + 3}）\n主角的基本功：${skills}`],
+        ],
+        who: [c.npc],
+      }
+    },
+    fallback: (state, ctx): FormOut | null => {
+      const c = actCtx(ctx)
+      if (!c || !npcOf(k, state, c.npc)) return null
+      const ids = k.content.list('skill').map((s) => s.id)
+      if (ids.length === 0) return null
+      const s1 = ids.includes('negotiate') ? 'negotiate' : ids[0]!
+      const s2 = ids.includes('intimidate') ? 'intimidate' : s1
+      const ref = dealRefDc(k, state, c.npc)
+      return {
+        attitude: `${nameOf(k, state, c.npc)}在等你開口。`,
+        options: [
+          { text: '好好說明來意', skill: [s1], dc: ref, success: ['agree'], fail: ['refuse'] },
+          { text: '答應事後還他一份人情', skill: [s1], dc: ref - 2, success: ['agree_owe'], fail: ['refuse'] },
+          { text: '把話說重一點', skill: [s2], dc: ref + 1, success: ['agree'], fail: ['refuse_cold'] },
+        ],
+      }
+    },
+  })
+
+  // ---- 注入配方的資料種類 ----
+  k.prompts.data.define({
+    id: 'relations', owner: OWNER, name: '和主角的關係',
+    rows: (state, q) => {
+      const out: string[] = []
+      for (const id of q.who) {
+        if (!knows(state, id) || !npcOf(k, state, id)) continue
+        const r = readNpcs(state).rel[id]!
+        const tag = typeof r.rel === 'string' ? relTags(k).find((t) => t.id === r.rel)?.name ?? r.rel : ''
+        out.push(`${nameOf(k, state, id)}：親密度 ${meterOf(k, state, AFFINITY, id)}${tag ? `；${tag}` : ''}${r.relation ? `；${r.relation}` : ''}${r.call_them ? `；你叫他「${r.call_them}」` : ''}${r.call_me ? `；他叫你「${r.call_me}」` : ''}`)
+      }
+      return out
+    },
+  })
+  k.prompts.data.define({
+    id: 'memories', owner: OWNER, name: '共同的記憶',
+    rows: (state, q) => {
+      const who = new Set(q.who)
+      return memoriesOf(state)
+        .map((m, i) => ({ m, i }))
+        .filter(({ m }) => m.who.some((w) => who.has(w)))
+        // 最近的在前；同一刻的，清單裡位置在後的在前
+        .sort((a, b) => toMinutes(b.m.at) - toMinutes(a.m.at) || b.i - a.i)
+        .map(({ m }) => `第 ${m.at.day} 天：${m.text}`)
+    },
+  })
+  k.prompts.data.define({
+    id: 'rel_tags', owner: OWNER, name: '關係標籤',
+    rows: () => relTags(k).map((t) => `${t.id}：${t.name}`),
+  })
+}

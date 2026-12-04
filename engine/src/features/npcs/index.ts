@@ -27,6 +27,7 @@
 
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
+import { installNpcsAi, meetForms } from './ai'
 import { installCells } from './cells'
 import { STREET_KIND, streetRuleProblems } from './street'
 import { answerCreation as answerLifepath } from './creation'
@@ -63,7 +64,10 @@ export type { NpcView } from './view'
 export {
   CATEGORY_NAME, CHAT_DONE_NOTE, DEFAULT_INTERACT_RULES, INTERACT_KINDS, INTERACT_RULE_KIND, READ_CATEGORIES, difficulty, factionOf, giftGain, giftLiked, giftTier, hasDeck, interactBlock, interactInput, interactRuleProblems, interactRules, interactions,
   revealFacts, shieldOf, successChance, tableEffects, MSG_PREFIX, isFarKind,
+  DEAL_COLD, DEAL_DC_SPAN, DEAL_FAIL, DEAL_SUCCESS, dealInput, dealOf, dealRefDc,
 } from './interact'
+export type { Deal } from './interact'
+export { ACT_FORM, FLAVOR_FORM, NEWS_FORM, untoldNews } from './ai'
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'
 export type { DcMod, InteractExtra, InteractKind, InteractRules, InteractionView, NpcActionInput, ReadCategory } from './interact'
 export type { GenOpts } from './generate'
@@ -180,7 +184,10 @@ export function meetNpc(k: Kernel, state: GameState, id: string): ReportDraft {
   const again = knows(state, id)
   const name = nameOf(k, state, id)
   const text = again ? `又見到了${name}。` : `認識了${name}。`
-  return draft(state, 'npc.meet', text, meetChanges(k, state, id), again ? 'seen' : 'met')
+  const d = draft(state, 'npc.meet', text, meetChanges(k, state, id), again ? 'seen' : 'met')
+  // 填表代辦（M7-ai-wiring-b）：第一次認識生成的人 → 細節 flavor_roster；又見到而且有還沒寫過的近況 → npc_news
+  const forms = meetForms(k, state, id, again)
+  return forms.length > 0 ? { ...d, forms } : d
 }
 
 /** 關注（或取消關注）一個認識的人：被關注的人會自己過日子（NPC_SYSTEM 第 9 節）。報告 npc.watch。 */
@@ -470,6 +477,8 @@ export const npcsFeature: Feature = {
     installTemplates(k)
     // 共同記憶、NPC 自己的日子、每區名單的變動（M2-npc-life；life.ts、memory.ts、churn.ts）
     installLife(k, { actorOf: (state, id) => actorOf(k, state, id), buildActor: (n) => buildActor(k, n) })
+    // AI 的接縫（M7-ai-wiring-b；ai.ts）：新的人、flavor_roster、npc_news、npc_act、資料種類 relations、memories、rel_tags
+    installNpcsAi(k, { buildActor, placeOf })
 
     // ---- 效果 ----
     interface MeetEffect extends Effect { npc: string }

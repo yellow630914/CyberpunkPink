@@ -664,6 +664,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：B3 M7-ai-wiring 核心完成（ADR 0027）：填表、散文槽、續寫與重寫、算關係一般鏈、新的人改成程式一步、注入配方；不變式 1603～1622（核心）＋1623～1636（細單驗收，在 pending）；細單 a、b、c、data。待決 9.14 BA～BL。
 - 2026-12-04：細單 M7-ai-wiring-a 完成：event_open、defeat_cliffhanger、commission_pitch／commission_gen、`Job.stage_lines`（不變式 1623～1627 搬出 pending）。總指揮另修 smoke/m2-world 紅燈：testkit 的 pruneUnknownFactions 補濾 bodywork_rule（假世界沒有蜜糖會）。
 - 2026-12-04：B8 M7-npc-gaps 完成：主動上門、帳房、看門的、耳目、機娘被駭與換韌體、路人、活動小字、NPC 走動；不變式 1680～1692；39 個測試。總指揮另修：散文槽的中文名字（reportProse 帶 name）、netrun 放行清單測試（核心給每種活動放行 form.fill）、不變式 1637～1639、1654～1659 補保留列。待決 9.15 BM～BP。
+- 2026-12-04：細單 M7-ai-wiring-c 完成：今天的優惠 flavor_shop、`ShopView.deals`、`dealPrice`、購物車 `deal: true`；6＋5 個測試。待決 BE（AI 關著要不要程式挑的優惠）、BQ、BR。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -940,3 +941,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 其他暫定：主動上門 30%、親密度 50 以上；機娘被駭每週 5%；換同人韌體 800；看門的每週好感 +2。
 轉給 B12（介面）：附近的人的 `doing` 小字、路人折疊列；家務的換韌體入口；雇看門的要選勢力。耳目旗標不顯示。
 轉給細單 b／B3 後續：主動上門的拍子 `home.dropin` 可宣告散文槽；路人升格成有名字的人（flavor_roster）要另外設計。
+
+補（細單 c 回報，2026-12-04）：
+- BQ. 每間店每天的優惠筆數與折扣上限：現在全部 3 筆、最多打八折，是程式常數；TRADE 10 原寫「一般 3 筆、同人攤與黑市 5 筆」。(a) 維持常數／(b) 改進資料（店種或 trade 規則表）。建議：等 BR 決定時一起處理。
+- BR. TRADE 10 其他交易形式（付時間、付人情換零件、傳聞、旗標、氣氛）要不要接：要新的表欄位與效果掛點，工作量大。建議：延後到 Agent 模式或之後的批次。

@@ -505,7 +505,7 @@
 **重逢認識的人**：程式擲出這段時間的事 → AI `npc_news` → 套用。
 
 **實作（M7-ai-wiring；dev/adr/0027 第一、五、七節；暫定）**：三個都是功能的填表，背景跑，用一份 system 的 `form.fill` 報告寫回，不進回退、不推進亂數。
-- 進店：介面進店時叫 `Game.fillForms('flavor_shop', [店])`。AI 從候選（這種店的商品池，最多 20 樣）挑 1～3 樣、各給 0～20% 的折扣與一句話；每一筆另外有 1 個，只往上加，不動架上的貨。AI 關著時今天沒有優惠（沒有模板的優惠）。trade 那一半在 dev/work/M7-ai-wiring-c.md。
+- 進店：介面進店時叫 `Game.fillForms('flavor_shop', [店])`。AI 從候選（這種店的商品池，最多 20 樣）挑 1～3 樣、各給 0～20% 的折扣與一句話；每一筆另外有 1 個，只往上加，不動架上的貨。AI 關著時今天沒有優惠（沒有模板的優惠）。trade 那一半已接（`engine/src/features/trade/deals.ts`；dev/work/M7-ai-wiring-c.md）：`shopView(...).deals`、購物車 `deal: true`。
 - 見到新的人：骨架是 npcs 的生成（自由行動的「新的人」與第一次認識生成的人）；細節 `flavor_roster` 寫進 `actor.ext.flavor`（外觀、性格、背景、職業，選填口癖與鉤子）。固定 NPC 不問。
 - 重逢：又見到認識的人、而且有還沒寫過的近況時，`npc_news` 寫一段，存在 `actor.ext.npc_news`。
 - npcs 那一半在 dev/work/M7-ai-wiring-b.md。

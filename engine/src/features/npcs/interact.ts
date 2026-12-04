@@ -23,7 +23,8 @@
 
 import type { ActionHint, ActionInput, ActionKindDef, ActionKindEntry, Change, Condition, ContentEntry, Effect, FallbackCtx, GameState, Grade, GridKernel, HintCtx, Kernel } from '../../core'
 import type { Actor } from '../../core'
-import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, buzzList, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
+import type { FormFields } from '../../core'
+import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, buzzList, checkFormOut, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
 import { nearBlock, npcNear, npcSame } from './cells'
 import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
@@ -50,6 +51,8 @@ export interface NpcActionInput extends ActionInput {
   category?: string
   /** 送禮附的一句話（NPC_SYSTEM 6.3 節；使用者 2026-11-25）：最多 GIFT_NOTE_MAX 字，玩家自己寫的，原樣進共同記憶與正文，不篩選、不改寫、不提示；不改親密度 */
   note?: string
+  /** 談判的一個做法（M7-ai-wiring-b；只有 npc_ask_big 看）：讀表 npc_act 交回來的一列（pick 是只有一個 id 的陣列）。不合格照原本的 DC 與結果走（dealOf 驗） */
+  deal?: unknown
 }
 
 /** 送禮附的一句話的字數上限（NPC_SYSTEM 6.3 節）。 */
@@ -330,6 +333,63 @@ export function difficulty(k: Cx, state: GameState, kind: InteractKind, n: Npc, 
   return { dc: mods.reduce((s, m) => s + m.value, 0), mods }
 }
 
+// ---- 談判的做法 deal（M7-ai-wiring-b；NPC_SYSTEM 6.1；AI_TASKS 3.16；dev/adr/0027 第七節）----
+// 讀表 npc_act（ai.ts）交回選項，玩家選一列，介面用 dealInput 組成「請他幫一個大忙」的輸入；這裡再驗一次，不信任輸入：不合格就當沒有 deal。
+
+/** 成功的結果（暫定）：答應；答應但記一筆人情（旗標 npc_owe:<人>，還人情之後再接）。 */
+export const DEAL_SUCCESS = [{ id: 'agree', name: '答應' }, { id: 'agree_owe', name: '答應，但要你記他一筆人情' }]
+/** 失敗的結果（暫定）：拒絕；拒絕而且對你冷淡下來（親密度 DEAL_COLD）。 */
+export const DEAL_FAIL = [{ id: 'refuse', name: '拒絕' }, { id: 'refuse_cold', name: '拒絕，而且對你冷淡下來' }]
+/** refuse_cold 的親密度變化（暫定）。 */
+export const DEAL_COLD = -2
+/** 選項的難度在參考值上下各幾點（AI_TASKS 4.4）。 */
+export const DEAL_DC_SPAN = 3
+
+export interface Deal {
+  text: string
+  skill: string
+  dc: number
+  success: 'agree' | 'agree_owe'
+  fail: 'refuse' | 'refuse_cold'
+}
+
+/** 「請他幫一個大忙」現在的參考難度（不看 deal）。查不到人是 DC_TIERS.normal。 */
+export function dealRefDc(k: Cx, state: GameState, target: string): number {
+  const n = npcOf(k, state, target)
+  return n ? difficulty(k, state, 'npc_ask_big', n, k.content.get<ActionKindEntry>('action_kind', 'npc_ask_big')).dc : DC_TIERS.normal
+}
+
+/** 談判選項那一列的欄位（npc_act 的 options.of；dealOf 驗 deal 也用它）。 */
+export function dealRowFields(k: Pick<Kernel, 'content'>, ref: number): Extract<FormFields[string], { type: 'rows' }>['of'] {
+  return {
+    text: { type: 'text', name: '做法', max: 40 },
+    skill: { type: 'pick', name: '基本功', from: k.content.list('skill').map((s) => ({ id: s.id, name: String(s.name ?? s.id) })), min: 1, max: 1 },
+    dc: { type: 'int', name: '難度', min: ref - DEAL_DC_SPAN, max: ref + DEAL_DC_SPAN },
+    success: { type: 'pick', name: '成功的結果', from: DEAL_SUCCESS, min: 1, max: 1 },
+    fail: { type: 'pick', name: '失敗的結果', from: DEAL_FAIL, min: 1, max: 1 },
+  }
+}
+
+/** 輸入帶的 deal 合不合格：合格回一個 Deal（pick 已經拆成單一的 id），否則 null。只驗格式與範圍。 */
+export function dealOf(k: Cx, state: GameState, target: string, raw: unknown): Deal | null {
+  if (!isRecord(raw) || !npcOf(k, state, target)) return null
+  const of = dealRowFields(k, dealRefDc(k, state, target))
+  const { out, problems } = checkFormOut({ row: { type: 'rows', name: '做法', min: 1, max: 1, of } }, { row: [raw] })
+  if (problems.length > 0) return null
+  const r = (out.row as Array<Record<string, unknown>>)[0]!
+  const one = (v: unknown): string => (Array.isArray(v) ? String(v[0]) : '')
+  return { text: String(r.text), skill: one(r.skill), dc: r.dc as number, success: one(r.success) as Deal['success'], fail: one(r.fail) as Deal['fail'] }
+}
+
+/** 組「請他幫一個大忙」的輸入。deal 合格：帶 deal 原樣、基本功與它的屬性（行動照 input.attr、input.skill 擲骰）；不合格就是一般的輸入。 */
+export function dealInput(k: Cx, state: GameState, target: string, raw: unknown): NpcActionInput {
+  const deal = dealOf(k, state, target, raw)
+  if (!deal) return { kind: 'npc_ask_big', target }
+  const attr = k.content.get<{ id: string; attr?: string }>('skill', deal.skill)?.attr
+  const known = (ATTR_IDS as readonly string[]).includes(attr as string) ? (attr as (typeof ATTR_IDS)[number]) : undefined
+  return { kind: 'npc_ask_big', target, deal: clone(raw), skill: deal.skill, ...(known !== undefined ? { attr: known } : {}) }
+}
+
 // ---- 能不能做 ----
 
 /**
@@ -469,6 +529,8 @@ export function tableEffects(k: Cx, state: GameState, kind: InteractKind, n: Npc
     case 'npc_ask_mid':
     case 'npc_ask_big':
       if (degree === 'fumble') aff(rules.ask.fumble)
+      // 談判的做法（M7-ai-wiring-b）：選了「拒絕，而且冷淡下來」，失敗時多扣親密度；旗標不放這裡（這張表也是 AI 的參考範圍，內建的旗標走 report.before）
+      else if (kind === 'npc_ask_big' && degree === 'fail' && dealOf(k, state, n.id, input.deal)?.fail === 'refuse_cold') aff(DEAL_COLD)
       break
     case 'npc_intimidate':
       if (ok) aff(rules.intimidate.success)
@@ -561,7 +623,10 @@ function buildDef(k: Kernel, deps: InteractDeps, e: ActionKindEntry & { id: Inte
   def.block = (state, input) => interactBlock(k, state, e.id, input.target, input as NpcActionInput) ?? dataReq?.(state, input) ?? null
   def.dc = (state, input) => {
     const n = npcOfInput(state, input)
-    return n ? difficulty(k, state, e.id, n, e).dc : DC_TIERS.normal
+    if (!n) return DC_TIERS.normal
+    // 談判的做法（M7-ai-wiring-b）：「請他幫一個大忙」帶了合格的 deal 就用那個選項的難度（dealOf 用 difficulty 算參考值，不看 def.dc，不繞圈）
+    const deal = e.id === 'npc_ask_big' ? dealOf(k, state, n.id, (input as NpcActionInput).deal) : null
+    return deal ? deal.dc : difficulty(k, state, e.id, n, e).dc
   }
   // 互動讓人認識了他（不認識但就在這裡的人）：起手先認識，後面的親密度才有鍵（生成的人認識之後才是角色）
   def.prelude = (state, input) => {
@@ -791,6 +856,8 @@ export function installInteract(k: Kernel): void {
         if (degree === 'fumble') did('closed')
         // 答應的內容（一則情報、折扣、引薦）M2 只記成旗標，等對應的系統接
         if (ok) flag(`npc_ask:${id}:${size}`)
+        // 談判的做法選了「答應，但要你記他一筆人情」：記一個旗標（值是今天）；怎麼還之後再接（暫定）
+        if (ok && kind === 'npc_ask_big' && dealOf(k, state, id, args.deal)?.success === 'agree_owe') flag(`npc_owe:${id}`)
         break
       }
       case 'npc_intimidate':
