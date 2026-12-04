@@ -1018,3 +1018,27 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 還沒有的變數：`{{pronoun}}`、`{{pov}}`、`{{sink_stage}}`、`{{length}}`（狀態裡還沒有稱呼與視角；由管那一塊的功能或之後的工單登記）。
 - `shared.defeat`（戰敗規則）還沒有任務帶：戰敗事件的寫正文接上時在它的 `TaskPromptSpec.adult` 加上。
 - 舊的 `WORLD_RULES_DEFAULT`、`worldRulesText` 不再送，留著給舊的程式讀；第 334 條裡那一句由硬規則的槽位與 H5 常數取代（第 1443 條）。
+
+## 實作補記：M7-engine-followups
+
+工單 dev/work/M7-engine-followups.md（M7 各張回報要引擎補的小介面，第 1～8 項；第 25 張 AI 工坊回報加的第 9～12 項）。不變式 1469～1480。驗收測試：`engine/tests/shell/M7-engine-followups.test.ts`、`engine/tests/studio/M7-engine-followups.test.ts`；給下游的 `engine/tests/pending/M7-data-params.test.ts`（工單 dev/work/M7-data-params.md）。都是補介面，不改規則與數值。
+
+**背景。** 介面那幾張為了往前做，自己寫了幾份引擎該給的東西：「誰會擲」照抄 whoMatches、計數器頁自己做差集、清單加一格自己猜空白值、試載入世界包要建一個 Game、開新局先換包再建角（建角被擋時原本那一局的 kernel 已經換掉）、任務與槽的中文名字表、單列恢復預設與文風的規則邏輯、讀 ChainRegistry 的內部表。另外 prompt_review 是補登的（studio 在第一次用時往 Game 的登錄表塞），請求標成 trial；`VAR_RE` 把小寫的 `{{user}}`、`{{char}}` 換成空字串，和 PROMPTS 2.9 不合。
+
+**決定。**
+- **工具任務的執行入口 `GamePrompts.run(task, input, { chain? })`**：和 `trial` 同一條路（runTask、驗證夾值重試照舊、不套用），差別只在 `meta.chain`：預設 `TOOL_CHAIN`（`tool`），請 AI 看一下傳 `REVIEW_CHAIN`（`review`）。選「通用的 run 加 chain 參數」而不是開 `review()`：之後的工具任務（quest_designer 之類）不用再改 Game。prompt_review 改由 `Game.prepareKernel` 登記（每次換 kernel 都有），`ensurePromptReviewTask` 留著不做事（介面還在呼叫）。
+- **`lifeRowReach` 放在功能 npcs、不放在 studio**：分層規則 studio 不 import 功能，比對又必須和執行時同一條，所以把比對抽成 `lifeRows.ts` 的 `whoHits`，`life.ts` 的 whoMatches 與 `reach.ts` 的 lifeRowReach 都用它；view 寫成和 studio 的 WorldView 結構相同的 `ReachView`，經 `engine/src/index.ts` 的功能匯出給介面。只看資料：執行時才生成的人、會不會過自己的日子、機率與條件都不判斷，用 `runtime` 標出來。寫了空的 who 照執行時算「誰都不擲」（不是「所有人」）。
+- **沒宣告的計數器放在 usage、不放在 checkWorld**：`buildUsage` 的 `undeclaredCounters` 與 `usageOf` 的同名欄。放進 checkWorld 會讓清單的警告數與「真的基本世界沒有任何提醒」的測試跟著變，而計數器頁與用在哪的圖本來就讀 usage。功能自己的計數器（id 有冒號）不算。
+- **`blankField` 與 `blankEntry` 同一套**：單格的空白值照 blankOf，過不了這一格的檢查才用這一格自己的 examples；可以是 null 的照型別或列舉的第一個，`notNull` 給介面「從 null 換成有值」用。
+- **效果與條件的參數寫成資料（參數表）**：`validate` 是手寫的函式，讀不出欄位；在每個 `register` 上加欄位描述要改一百多處程式、而且和 validate 兩份真相。照 D3「欄位表另寫、validate 是唯一的真相、一致性測試把關」同一個原則，參數表是 `engine/data/schemas/params/<of>/<kind>.json`，格式是欄位表的一格物件加 `of`、`kind`（`ParamTable`、`PARAM_TABLE_META`、`paramTableProblems`），種類清單以 kernel 的登錄表為準（`kindCatalog`），參數表由呼叫端傳進來（studio 不 import data）。資料交給 cpp-data（M7-data-params）。代價：參數表寫完之前子編輯器只能給 JSON。
+- **`previewWorld` 是 loadWorld 加 packWarnings**：和 Game 的建構同一條路，所以報告一模一樣；`saved` 讓「讀檔前先比對」也不用建 Game。
+- **`newGame` 帶 packs 是暫時換上、失敗換回**：game.new 的掛鉤、setup 與開局報告的提交都要讀新的 kernel（建角的檢查看的是新世界的內容），所以先換上 kernel 與任務登錄表，整件事在旁邊的狀態上做完才換進來；任何一步丟錯就把 kernel 與任務登錄表換回去再丟。setup 多收一個參數 `k`（舊的呼叫照常）。注意：kernel 上的設定（例：介面的 `setSceneMode(g.k, …)`）換 kernel 之後要重設，和 setPacks 一樣。
+- **酒館巨集照名字留著**：`ST_MACROS`（和 M7-st-import 的 `ST_KNOWN_MACROS` 同一份名字）不在字典裡時原樣留下、不列成字典外；字典裡有同名的照字典換（time、date 是內建的變數，照遊戲的時間）。`VAR_RE` 不改（只認小寫，大寫的巨集本來就不會被換）。
+- **ChainRegistry 開 `list()`、`ids()`**：照註冊的順序，回新的陣列。
+- **任務、槽、判讀的名字寫在登記上**：`TaskDef.name`、`TaskDef.group`（`TASK_GROUPS` 照 AI_TASKS 第 4 節與 PROMPTS 2.3：每一回合、成人場景、輿論戰與委託、按需、媒體、Agent 支線、工具類、文字槽、判讀）、`TextSlotDef.name`、`IntentDef.name`（PROMPTS 2.3「項目名是功能宣告的名字」）。選登記而不是預設資料：名字跟著程式的有無走（功能沒裝就沒有那一頁），玩家也不該在提示詞組改名字。studio 的 `promptsCtx` 多一個 `targets`（每一個提示詞組的鍵一筆），`targetLabel`、`promptTree` 給介面畫樹。六個功能的槽與判讀補了 name。
+- **比較的列帶 `restore`**：每一列多 `restorable` 與不可列舉的 `restore(set)`，恢復的寫法和「套用新預設」拿掉玩家那一格的是同一個函式（合併與單列恢復不會各說各話）；玩家自己的東西恢復是刪掉。不可列舉是為了列照樣是可以存、可以比的資料。文風的 `styleRows`、`withStyle`、`moveStyle` 搬進 studio，順序與內容和組裝的 `effectiveStyles` 同一套。
+
+**後果。**
+- 介面：AI 工坊改讀引擎的名字與樹、單列恢復、文風的三個函式，`ui/src/lib/workshopView.ts` 的名字表與 `ui/src/lib/promptEdit.ts` 的 restoreRow、canRestore、styleRows、withStyle、moveStyle 已經拿掉（這一張順手改了）。還沒換的：`ui/src/components/editor/blank.ts` 改用 `blankField`、`NpcLifeReach.vue` 改用 `lifeRowReach`、`ui/src/lib/counterView.ts` 改用 `undeclaredCounters`、世界包對話框改用 `previewWorld`、開新局改成 `newGame({ packs, setup })` 並在 setup 裡用 `k` 跑建角（換 kernel 之後重設場景模式之類的 kernel 設定）。任務鏈的中文名字（`ui/src/lib/chainView.ts` 的 `CHAIN_NAMES`）還是介面的表，之後要的話照同樣的寫法在 `ChainTemplate` 加 name。
+- 資料：M7-data-params 寫完參數表之前，`kindCatalog` 的每一種 `fields` 是 null。
+- 第 27 張（M7-st-import）的 `ST_KNOWN_MACROS` 可以改成讀 shell 的 `ST_MACROS`（加上 `//`），兩份名字就只有一份。

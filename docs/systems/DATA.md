@@ -361,7 +361,7 @@
 - (h) `onlyWhen` 的欄位在條件不成立的物件裡多寫它（值拿例子裡同一格第一次寫的），`validate` 要擋下，否則欄位表比 `validate` 嚴。
 - (d)、(e)、(g)、(h) 都拿**每一筆**例子變形（含第一筆），同一格同一個欄位同一步只報第一次；沒擋時：`validate` 真的應該擋，就開 bug 給功能；不該擋，就拿掉那條限制，或寫 `x-cpp.lenient` 說明原因。
 
-**studio 層**：檢查與表單的程式在 `engine/src/studio/schema/`，匯出 `fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`。studio 在外殼（shell）之上、測試基礎建設（testkit）與公開介面之下：可以 import `core` 與 `shell`；core、features、shell 都不能 import studio，studio 也不能 import 功能（功能的東西經由 kernel 讀）、套件（例：Vue）、瀏覽器 API，或測試基礎建設（`engine/tests/core/layers.test.ts` 把關）。表單怎麼畫見 [UI](../art/UI.md) 15.2.3 節。
+**studio 層**：檢查與表單的程式在 `engine/src/studio/schema/`，匯出 `fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`；單格的空白值 `blankField`（清單「加一筆」、從 null 換成有值；規則和 `blankEntry` 同一套）；效果與條件的種類清單 `kindCatalog`（種類照 kernel 的登錄表；每一種的參數寫成**參數表** `engine/data/schemas/params/<effect|battle|condition>/<kind>.json`，格式見 `engine/schemas/README.md`「參數表」，給效果與條件的子編輯器畫表單；資料由 M7-data-params 補。M7-engine-followups）。studio 在外殼（shell）之上、測試基礎建設（testkit）與公開介面之下：可以 import `core` 與 `shell`；core、features、shell 都不能 import studio，studio 也不能 import 功能（功能的東西經由 kernel 讀）、套件（例：Vue）、瀏覽器 API，或測試基礎建設（`engine/tests/core/layers.test.ts` 把關）。表單怎麼畫見 [UI](../art/UI.md) 15.2.3 節。
 
 各節的樣本是舉例，欄位表寫好之後，哪一個欄位必填、範圍多少，以欄位表加 `validate` 為準；還沒有欄位表的種類（`PENDING`）才以各節的表格為準。
 
@@ -2154,6 +2154,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 - **單次的量**（使用者 2026-12-03 定案）：任務點與結局的 `counters` 每個計數器每次 |delta| ≤ 2；傳奇前兩個任務的「最後的調整」選擇 |delta| ≤ 1；**可以重複的事件**（有 `repeat_days` 的）不能帶 `counters`。載入時擋（14.12 節）。
 - **記錄**：存檔另記最近 50 筆 `{ id, applied, source, day }`（`counter_log`），給編輯器的「誰推過它」與除錯用，不給玩家看。
 - **遊戲裡不直接顯示數字**，只在新聞與事件看得出往哪邊走（STORY_QUESTS 第 2 節）。
+- **世界編輯器的提醒：有人讀寫卻沒有宣告**（M7-engine-followups）：條件讀了（`counters`、`counters_any`、`{ kind: counter }`）或結果與效果寫了、世界裡卻沒有這一筆宣告的計數器，「用在哪」的索引列出來（`buildUsage` 的 `undeclaredCounters`，每一個帶誰讀、誰寫與一句提醒；單筆的 `usageOf` 也列它讀寫到的那幾個），計數器頁與用在哪的圖照它提醒。推它的效果與任務線載入時會被擋下、讀它的條件永遠照 0 算。功能自己的計數器（id 有冒號，例 `sleeps:<週>`）不算。
 
 ```json
 { "id": "wall", "name": "牆", "min": -6, "max": 12, "start": 0,
@@ -2498,6 +2499,8 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 - **存檔記下用了哪些包**：`GameState.packs?: Array<{ id, version }>`，開新局時寫入這一局**實際套上**（`ok` 或 `partial`）的玩家包；內建包不記。選填的欄位，不升存檔版本（`validateState` 不查不認得的欄位，不必遷移）。讀檔時 `sanitizePackRefs` 清乾淨：壞的筆丟掉，全壞就拿掉欄位。
 - **讀檔之後 `state.packs` 改記現在套上的包**（不是存檔原來記的）；比對的結果在 `loadReport.save`，提醒只出一次，之後再存，存的是現在這一組。
+- **開新局時帶世界包**（M7-engine-followups）：`game.newGame({ seed, packs, setup })` 先用這一組包建新的 kernel，開局的掛鉤、建角（`setup(state, k)` 拿到的是新的 kernel）與開局報告都在新的 kernel 上跑，**全部成功才換上** kernel、載入報告與套上的包；任何一步失敗（建角不過、開局的報告提交不了），進行中的局完全不動。沒給 `packs` 照現在套上的那一組。換了 kernel 之後，掛在 kernel 上的設定（例：場景模式）要重設，和中途換包一樣。
+- **不開局先試載入**（M7-engine-followups）：`previewWorld(packs, { features, content, saved? })` 用同一條路建一個用完就丟的 kernel，回 `{ report, applied }`：報告和用這一組包開局時的 `loadReport` 一模一樣（警告已經算好），給了 `saved`（存檔記的包）時 `report.save` 是比對的結果。開新局的「世界」頁、世界包對話框不必為了看報告先建一局；不動進行中的局。
 - **`Game.setPacks(packs)` 回傳 `string | null`**：失敗（進行中的戰鬥對不上新的內容、讀檔修復丟錯）回傳原因，什麼都不換；成功回傳 `null`，之後不能回退到換包之前。換包會換 kernel（`Game.k`、`Game.tasks` 是 getter，外面不要一直拿著舊的）。
 - **世界包本身不進存檔**：⚠ 暫定（Q4）存在瀏覽器（IndexedDB），和存檔分開；開新局時選要疊哪些包、排順序（[UI](../art/UI.md) 15.3 節）。
 - **包不見時**：讀檔時存檔記的包現在沒有，或版本不同，只提醒、不擋；內容照現在載得到的資料讀。引用斷掉的，照各功能的讀檔修復處理（任務線的 `orphans`，14.10 節）；一般的內容引用斷掉照該種類的「失效」處理（物品變成找不到的舊物、人物不見等，由各功能的讀檔修復決定）。

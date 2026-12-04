@@ -120,6 +120,38 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 - 有好幾種寫法的（任務的開頭、被動效果），用 `oneOf`；表單畫成 json，即時檢查照選到的那一支。表單要一格一格畫的（任務點、選項），寫成平的一格、列出全部的鍵。
 - 載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），寫 `lenient`。
 
+## 參數表（效果與條件的一種一張；M7-engine-followups 第 5 項）
+
+欄位表描述一種**內容**；參數表描述一種**效果或條件**的參數，給世界編輯器的子編輯器（效果的列表、條件的樹）畫表單。
+
+- 一種一個檔：`engine/data/schemas/params/<of>/<kind>.json`，`of` 是 `effect`（事件、任務、委託的效果，`k.effects`）、`battle`（戰鬥的效果，`k.battle`，鍵是 `op`）、`condition`（條件，`k.conditions`）；再加進 `engine/data/schemas/params/index.ts` 的 `PARAM_TABLES`（cpp-data 寫，工單 dev/work/M7-data-params.md）。
+- **validate 照舊是唯一的真相**（效果的 `validate`、條件的 `validate`、戰鬥效果的 `problems`）：參數表只給表單用，遊戲載入時不讀。
+- 讀它的程式：`studio/schema` 的 `kindCatalog(k, paramIndex(PARAM_TABLES))`（種類以 kernel 的登錄表為準；有參數表的才有 `fields`、`blank`）、`paramTableProblems`（格式檢查，meta-schema 是 `PARAM_TABLE_META`）。
+
+```json
+{
+  "of": "effect",
+  "kind": "flag",
+  "label": "記下旗標",
+  "help": "AI 與玩家要的只能寫 ai: 開頭的旗標。",
+  "type": "object",
+  "properties": {
+    "key": { "type": "string", "minLength": 1, "x-cpp": { "label": "旗標" } },
+    "value": { "type": ["boolean", "number", "string", "null"], "default": true, "x-cpp": { "label": "值" } }
+  },
+  "required": ["key", "value"],
+  "additionalProperties": false,
+  "examples": [{ "kind": "flag", "key": "met_nana", "value": true }]
+}
+```
+
+- 最外層只有 `of`、`kind`（和檔名一樣；小寫英文、數字、底線，可以用點分段，例 `drone.act`）、`label`（中文名）、`help`、`description`、`type`（固定 `object`）、`properties`、`required`、`additionalProperties`、`$defs`、`examples`。
+- `properties` 底下每一格和欄位表的欄位**同一套寫法與檢查**（關鍵字、`x-cpp`、條件、三個共用的 `$ref`、`$defs`）。
+- **不寫分辨的鍵**：效果與條件的 `kind`、戰鬥效果的 `op` 是種類本身，不放進 `properties`（子編輯器自己加）。
+- `examples`：至少一筆，寫成**完整的一筆**（含 `kind` 或 `op`），照參數表要合格，也要過得了 kernel 的檢查（驗收測試 `engine/tests/pending/M7-data-params.test.ts`）。
+- 沒有參數的種類照樣寫一張：`"properties": {}`、`"required": []`。
+- 效果的位置參數寫法（任務線的 `["flag", key, value]`）不在參數表裡：參數表描述物件寫法，位置參數由各自的轉換（`features/quest/convert.ts` 的 `EFFECT_ARGS`）對到同名的參數。
+
 ## 完整的例子：`engine/data/schemas/vehicle.json`
 
 ```json

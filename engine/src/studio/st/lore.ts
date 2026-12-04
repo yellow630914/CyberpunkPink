@@ -1,7 +1,7 @@
 // 世界書（M7-st-import 第 9 項；PROMPTS 第 9 節、13.1；features/lore/model.ts 的 lore_entry 格式）。
 // 酒館世界書的 entries（物件或陣列）變成 lore_entry：uid、comment、key、keysecondary、content、order、constant、disable 照搬，
 // 本遊戲的欄位放 extensions.cpp（mode 照 disable → off、constant → constant、其餘 keyword；adult 預設 false）。
-// 任何深度的 age 欄位低於 18 的整筆不收（H5；DATA 第 15 節與世界包的年齡底線）。不檢查文字的內容。
+// 任何深度的 age 欄位低於 18：照收，那個 age 不帶過來（條目只取下面列的欄位），報告記一筆（使用者 2026-12-04：不擋，免得匯入失敗；H5 照舊由引擎固定接「所有人物都是成年人」）。不檢查文字的內容。
 
 import { MIN_AGE, isRecord, underageAt } from '../../core'
 import type { StReportBuilder } from './report'
@@ -47,7 +47,7 @@ export function convertStLore(raw: Record<string, unknown>, r: StReportBuilder):
     const under = underageAt(e)
     if (under.length) {
       r.count('loreUnderage')
-      return void r.skipped('lore', `${under.join('、')} 不能低於 ${MIN_AGE}：所有人物都是成年人，不收`, name)
+      r.adapted('lore', `${under.join('、')} 低於 ${MIN_AGE}：年齡不帶過來（所有人物都是成年人），條目照收`, name)
     }
     if (typeof e.content !== 'string') return void r.skipped('lore', '沒有內容（content），略過', name)
     if (e.content.length > ST_LIMITS.entryChars) return void r.skipped('lore', `太大（超過 ${ST_LIMITS.entryChars} 字），略過`, name, e.content.length)

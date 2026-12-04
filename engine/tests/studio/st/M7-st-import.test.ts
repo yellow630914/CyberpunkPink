@@ -444,7 +444,7 @@ describe('不變式 1490：世界書與 H5', () => {
     expect(r.ok).toBe(true)
     expect(r.kind).toBe('worldbook')
     expect(r.block).toBeUndefined()
-    expect(r.lore.map((e) => e.id)).toEqual(['st_0', 'st_1', 'st_2', 'st_4'])
+    expect(r.lore.map((e) => e.id)).toEqual(['st_0', 'st_1', 'st_2', 'st_3', 'st_4'])
     for (const e of r.lore) expect(entryProblems(e as unknown as Record<string, unknown>)).toEqual([])
     expect(r.lore[0]).toEqual({
       id: 'st_0', name: '舊港', uid: 0, comment: '舊港', key: ['舊港', '碼頭'], keysecondary: ['夜'], content: '舊港的吊臂在霧裡像一排骨頭。', order: 210,
@@ -453,15 +453,18 @@ describe('不變式 1490：世界書與 H5', () => {
     expect(r.lore[1]!.extensions.cpp.mode).toBe('constant')
     expect(r.lore[2]).toMatchObject({ disable: true, extensions: { cpp: { mode: 'off' } } })
     expect(r.lore[2]!.keysecondary).toBeUndefined() // selective 是 false：酒館不看次關鍵字
-    expect(r.report.counts.lore).toBe(4)
+    expect(r.report.counts.lore).toBe(5)
   })
 
-  it('任何深度的 age 低於 18：整筆不收並報告；18 以上照收', () => {
+  it('任何深度的 age 低於 18：照收、年齡不帶過來並報告；18 以上照收', () => {
     const r = wb()
-    expect(r.lore.some((e) => e.uid === 3)).toBe(false)
+    const kid = r.lore.find((e) => e.uid === 3)!
+    expect(kid).toBeDefined()
+    expect(JSON.stringify(kid)).not.toContain('"age"')
     expect(r.lore.some((e) => e.uid === 4)).toBe(true)
     expect(r.report.counts.loreUnderage).toBe(1)
-    const s = r.report.skipped.find((x) => x.what === 'lore' && x.name === '某個人')!
+    expect(r.report.skipped.some((x) => x.what === 'lore' && x.name === '某個人')).toBe(false)
+    const s = r.report.adapted.find((x) => x.what === 'lore' && x.name === '某個人')!
     expect(s.why).toContain('extensions.character.age')
     expect(s.why).toContain('18')
   })
@@ -477,10 +480,10 @@ describe('不變式 1490：世界書與 H5', () => {
   it('放進提示詞組的 lore.added，世界書照 overrides 的格式讀得到', () => {
     const set = applyStImport(blankPromptset(), wb())
     const loreSet = set.lore as { added: Array<Record<string, unknown>> }
-    expect(loreSet.added.map((e) => e.id)).toEqual(['st_0', 'st_1', 'st_2', 'st_4'])
-    expect(applyOverrides([], set.lore).map((e) => [e.id, e.mode])).toEqual([['st_0', 'keyword'], ['st_1', 'constant'], ['st_2', 'off'], ['st_4', 'keyword']])
+    expect(loreSet.added.map((e) => e.id)).toEqual(['st_0', 'st_1', 'st_2', 'st_3', 'st_4'])
+    expect(applyOverrides([], set.lore).map((e) => [e.id, e.mode])).toEqual([['st_0', 'keyword'], ['st_1', 'constant'], ['st_2', 'off'], ['st_3', 'keyword'], ['st_4', 'keyword']])
     // 再匯一次：id 相同整筆換掉，不重複
     const again = applyStImport(set, wb())
-    expect((again.lore as { added: unknown[] }).added).toHaveLength(4)
+    expect((again.lore as { added: unknown[] }).added).toHaveLength(5)
   })
 })

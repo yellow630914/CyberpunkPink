@@ -1,0 +1,32 @@
+# M7-data-params
+
+- 交給：cpp-data
+- 目標：每一種事件的效果、戰鬥的效果、條件各寫一張參數表，世界編輯器的效果與條件子編輯器照它畫表單。
+- 規格出處：`engine/schemas/README.md`「參數表」（格式；同一頁前面的「關鍵字」「欄位的 x-cpp」「三個共用的 $ref」是每一格的寫法）；DATA 1.3；dev/adr/0024「實作補記：M7-engine-followups」第 5 項；不變式 1473。
+- 可以改的路徑：
+  - `engine/data/schemas/params/effect/<kind>.json`、`engine/data/schemas/params/battle/<op>.json`、`engine/data/schemas/params/condition/<kind>.json`（新建）
+  - `engine/data/schemas/params/index.ts`（新建；匯出 `PARAM_TABLES: ParamTable[]`，照資料夾、檔名排序，一個檔一行 import，寫法同 `engine/data/schemas/index.ts`）
+  - 做完把 `engine/tests/pending/M7-data-params.test.ts` 搬到 `engine/tests/data/M7-data-params.test.ts`（import 的相對路徑不變）
+- 可以用的介面：
+  - 種類清單：`kindCatalog(k)`（`engine/src/studio/schema/kinds.ts`）；驗收測試的「涵蓋」那一條失敗時會列出還沒有參數表的每一種，照它做。
+  - 每一種的真相是它的檢查函式：
+    - 事件的效果：`k.effects.register({ kind: '<kind>', …, validate })`。核心的在 `engine/src/core/rules/coreEffects.ts`、`engine/src/core/rules/meters.ts`；功能的在 `engine/src/features/**`（`grep -rn "kind: '<kind>'" engine/src`）。
+    - 條件：`k.conditions.register({ kind: '<kind>', …, validate })`。核心的在 `engine/src/core/rules/conditions.ts`；功能的同上。
+    - 戰鬥的效果：`k.battle.effect('<op>', owner, fn, { problems })`（或舊名 `itemOp`）；`problems` 是格式檢查（`grep -rn "effect('<op>'" engine/src`）。每一筆另外可以寫 `who`、`if`（`engine/src/core/battle/effects.ts` 的 `whoProblem`、`ifProblem`；`registry.ts` 的 `effectProblems` 呼叫它們），這兩個共用的也寫進每一張戰鬥效果的參數表（照那兩個函式收的值寫 enum）。
+  - 格式檢查：`paramTableProblems(table, 檔名)`（`engine/src/studio/schema/meta.ts`）。
+- 寫法：
+  - 每一個參數一格：型別、範圍、enum 照檢查函式寫（檢查函式擋什麼，參數表就寫什麼；擋不了的不要多寫）；`x-cpp.label` 寫中文；引用內容 id 的寫 `x-cpp.ref`（種類照檢查函式查的那一種）；給玩家看的句子用 `{ "$ref": "cpp:text" }`；巢狀的條件用 `cpp:requires`（`dialect` 照那個效果收的寫法），巢狀的效果用 `cpp:effects`。
+  - 必填照檢查函式：沒寫會被擋的才放進 `required`。
+  - `additionalProperties`：檢查函式會擋多的鍵才寫 `false`；不擋就不寫。
+  - `label` 寫這一種的中文名（例：「記下旗標」「計數器在範圍內」）；`help` 寫一句什麼時候用、有什麼限制（例：AI 只能寫 ai: 開頭的旗標）。
+  - `examples` 至少一筆，寫成完整的一筆（含 `kind` 或 `op`）。用基本世界裡真的有的 id（物品、人物、勢力……）；數量用正的（負的會查背包）。
+  - 沒有參數的種類照樣寫一張（`"properties": {}`、`"required": []`）。
+- 分兩批交：
+  - 批 A：`owner` 是 `core` 的效果與條件（`kindCatalog(k).effects.filter((x) => x.owner === 'core')`，條件同），加 `index.ts`。
+  - 批 B：其餘（功能的效果、條件與全部戰鬥效果）。
+- 不可以做的事：
+  - 不改 `engine/src/**`、`engine/schemas/**`、任何檢查函式或數值（參數表和檢查函式對不上時，照檢查函式寫，在回報列出來）。
+  - 不改 `engine/tests/pending/M7-data-params.test.ts` 的判準（只搬位置）。
+  - 不寫 `all`、`any`、`not`（條件的結構，`CONDITION_GROUPS`）。
+- 驗收測試：`engine/tests/pending/M7-data-params.test.ts`（四條：格式、涵蓋、例子過得了 kernel 的檢查、索引與 kindCatalog）；必須全部通過。跑法：`cd engine && npx vitest run --config vitest.pending.config.ts M7-data-params`；另跑 `npx tsc --noEmit` 與 `npx vitest run tests/data`。
+- 完成時回報：改了哪些檔、測試結果、參數表和檢查函式對不上或檢查函式擋不住的地方（例：只在執行時才查的限制）、表單畫不出來的參數（要新的元件或格式的，列出來給 cpp-architect）。
