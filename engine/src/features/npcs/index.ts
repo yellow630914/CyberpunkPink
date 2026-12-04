@@ -55,7 +55,7 @@ export type { NearbyPerson } from './nearby'
 export { npcView } from './view'
 export type { NpcView } from './view'
 export {
-  CATEGORY_NAME, CHAT_DONE_NOTE, DEFAULT_INTERACT_RULES, INTERACT_KINDS, INTERACT_RULE_KIND, READ_CATEGORIES, difficulty, factionOf, giftGain, giftLiked, giftTier, hasDeck, interactBlock, interactInput, interactRules, interactions,
+  CATEGORY_NAME, CHAT_DONE_NOTE, DEFAULT_INTERACT_RULES, INTERACT_KINDS, INTERACT_RULE_KIND, READ_CATEGORIES, difficulty, factionOf, giftGain, giftLiked, giftTier, hasDeck, interactBlock, interactInput, interactRuleProblems, interactRules, interactions,
   revealFacts, shieldOf, successChance, tableEffects, MSG_PREFIX, isFarKind,
 } from './interact'
 export { CONSULT_KIND, CONSULT_NAME, GIFT_NOTE_MAX } from './interact'

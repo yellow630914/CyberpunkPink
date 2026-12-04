@@ -24,16 +24,18 @@ const BLADE = { id: 'mw_blade', name: '刃臂', class: 'melee', grade: 1, dice: 
 const frame = (id: string, name: string, grade: number, o: Rec = {}) => ({ id, name, grade, durability: 55, armor_bonus: 4, ap_bonus: 2, duration: '2+sync', hardpoints: [2, 3, 4], backlash: [10, 20, 30, 50], stock: ['mw_gun', 'mw_blade'], brand: 'kunlun', frame_price: 120000, ...o })
 /** 崑崙的御劍：帶器靈招牌，骨架價 120,000 → 3,600 */
 const SWORD = frame('mf_sword_3', '御劍', 3, { traits: ['spirit'] })
-/** 崑崙但沒有器靈招牌：骨架價 50,000 → 1,500 */
+/** 崑崙但沒有器靈招牌：不收（只收帶器靈的型號，使用者裁決 2026-12-04） */
 const PLAIN = frame('mf_kl_plain_3', '崑崙樸機', 3, { frame_price: 50000 })
 /** 取整：1,050 × 3% ＝ 31.5 → 32 */
-const ODD = frame('mf_kl_odd_3', '崑崙零頭機', 3, { frame_price: 1050 })
+const ODD = frame('mf_kl_odd_3', '崑崙零頭機', 3, { frame_price: 1050, traits: ['spirit'] })
 /** 只有目錄價：price × 0.002 ＝ 40,000 → 3% ＝ 1,200 */
-const { frame_price: _unused, ...LIST_BASE } = frame('mf_kl_list_3', '崑崙目錄價機', 3)
+const { frame_price: _unused, ...LIST_BASE } = frame('mf_kl_list_3', '崑崙目錄價機', 3, { traits: ['spirit'] })
 void _unused
 const LIST = { ...LIST_BASE, price: 20000000 }
 const MUSTANG = frame('mf_mustang_3', '野馬', 3, { brand: 'f_alpha', frame_price: 9000, repair_coef: 0.7 })
-const FRAMES = [SWORD, PLAIN, ODD, LIST, MUSTANG]
+/** 別的牌子、帶器靈招牌：只有規則表把牌子列進 spirit_brands 才收 */
+const MUSTANG_S = frame('mf_mustang_s_3', '野馬靈', 3, { brand: 'f_alpha', frame_price: 9000, traits: ['spirit'] })
+const FRAMES = [SWORD, PLAIN, ODD, LIST, MUSTANG, MUSTANG_S]
 const RULE = { id: 'default' }
 const PACK = (rule: Rec = RULE): ContentPack => ({ id: 'mech_spirit_test', content: { mech_weapon: [GUN, BLADE], mech_frame: FRAMES, mech_rule: [rule] } as unknown as ContentPack['content'] })
 const METERS = meterFeature(testMeter({ kind: 'hostility', owner: 'security', name: '敵對值', keyed: 'faction' }))
@@ -95,10 +97,11 @@ describe('器靈訂閱的帳單行（CRAFTING 15.2；不變式 1316）', () => {
     expect(SPIRIT_PREFIX).toBe('mech_spirit:')
   })
 
-  it('不是崑崙的骨架沒有這一行；崑崙但沒有器靈招牌的照收（牌子管訂閱、招牌管效果）', () => {
+  it('不是崑崙的骨架沒有這一行；崑崙但沒有器靈招牌的也不收（只收帶器靈的型號）', () => {
     const g = rig({ mechs: [unit({ id: 'a', frame: 'mf_mustang_3' }), unit({ id: 'b', frame: 'mf_kl_plain_3', core: 'core_2', pilot: 'joe' })], actors: [JOE], roster: ['joe'] })
     expect(spiritBranded(g.k, m(g, 'a'))).toBe(false)
-    expect(spirit(g, 2).map((l) => [l.id, l.amount])).toEqual([['mech_spirit:b', 1500]])
+    expect(spiritBranded(g.k, m(g, 'b'))).toBe(false)
+    expect(spirit(g, 2)).toEqual([])
   })
 
   it('每具各一行（照機甲 id 排）；夥伴的寫人名；同一組掛點先整備費、後器靈訂閱', () => {
@@ -124,7 +127,7 @@ describe('器靈訂閱的帳單行（CRAFTING 15.2；不變式 1316）', () => {
   })
 
   it('規則表可以改：牌子、比例、順序；金額 0（比例 0）不出行', () => {
-    const g = rig({ mechs: [unit({ id: 'a', frame: 'mf_mustang_3' }), unit({ id: 'b', core: 'core_2', pilot: 'joe' })], actors: [JOE], roster: ['joe'], rule: { id: 'default', spirit_brands: ['f_alpha'], spirit_rate: 0.05, spirit_order: 8 } })
+    const g = rig({ mechs: [unit({ id: 'a', frame: 'mf_mustang_s_3' }), unit({ id: 'b', core: 'core_2', pilot: 'joe' })], actors: [JOE], roster: ['joe'], rule: { id: 'default', spirit_brands: ['f_alpha'], spirit_rate: 0.05, spirit_order: 8 } })
     expect(spirit(g, 2).map((l) => [l.id, l.amount, l.order])).toEqual([['mech_spirit:a', 450, 8]])
     const z = rig({ mechs: [unit()], rule: { id: 'default', spirit_rate: 0 } })
     expect(spirit(z, 2)).toEqual([])

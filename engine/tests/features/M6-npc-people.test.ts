@@ -184,8 +184,8 @@ describe('1333：附近的人的 near 都相鄰而且至少有一件做得到的
     }
   })
 
-  it('具名的人相鄰、但每一件事都被擋住（今天已經被拒絕、資料只剩請託）：折疊，why 是第一項的原因', () => {
-    const g = lane(world((c) => { c.action_kind = (c.action_kind ?? []).filter((e) => !String(e.id).startsWith('npc_') || e.id === 'npc_ask_small' || e.id === 'npc_recruit') }))
+  it('具名的人相鄰、但每一件事都被擋住（今天已經被拒絕、資料只剩聊天）：折疊，why 是第一項的原因', () => {
+    const g = lane(world((c) => { c.action_kind = (c.action_kind ?? []).filter((e) => !String(e.id).startsWith('npc_') || e.id === 'npc_chat' || e.id === 'npc_recruit') }))
     standOn(g, 1, 1)
     expect(nearby(g).near.map((p) => p.id)).toContain(M6_HEBO)
     g.commit({ kind: 'system', action: 'test.closed', location: {}, party: [], timeline: [], changes: [{ op: 'npcs.did', npc: M6_HEBO, what: 'closed', day: g.state.time.day }], outcome: { result: 'ok', summary: '被拒絕。' } })
@@ -413,6 +413,8 @@ describe('1334：遠端傳訊（npcs.msg.*）：認識的人不在身邊也能�
   it('約見面：成功之後他在你現在的街區待 6 小時（出沒表被蓋過，到期恢復）；指定地點；地點不存在、他已經在那裡、今天約過都有原因', async () => {
     const g = smallGame()
     know(g, 'npc_far', 0)
+    // 遠方那一區的名單要建好（人在名單裡才會被出沒表照到；實際遊戲裡認識的人一定去過、名單已經建好）
+    if (!npcs.readNpcs(g.state).rosters.d_far?.built) g.commit(draft([{ op: 'npcs.roster', district: 'd_far', ids: ['npc_far'], gen: [], seq: 0 }], 'test.roster'))
     expect(npcs.npcsHere(g.k, g.state).map((n) => n.id)).not.toContain('npc_far')
     expect(row(g, 'npc_far', npcs.MSG_MEET).ok).toBe(true)
     expect(npcs.messageBlock(g.k, g.state, npcs.MSG_MEET, 'npc_far', { kind: 'x', where: 'b_nowhere' })).toBe('你不知道那個地方。')
@@ -504,6 +506,5 @@ describe('拿掉 npcs：街上沒有人、自由行動照常（子的「拿掉�
 
 import { teachOptions } from '../../src/features/abilities'
 function abilitiesTeach(g: Game, npcId: string): string[] {
-  const rows = teachOptions(g.k as never, g.state, { npc: npcId })
-  return rows.flatMap((r) => (r as unknown as { problems: string[] }).problems ?? [])
+  return teachOptions(g.k as never, g.state, { npc: npcId }).map((r) => r.reason ?? '')
 }

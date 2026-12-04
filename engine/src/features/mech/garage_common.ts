@@ -9,6 +9,7 @@ import { serviceHere } from './carry'
 import { frameOf, mechRules } from './model'
 import type { MechUnit } from './own'
 import { framePrice, repairCoef } from './parts'
+import { traitIds } from './traits'
 
 export const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 export const frameName = (k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): string => frameOf(k, m.frame)?.name ?? m.frame
@@ -76,10 +77,11 @@ export function billableAt(k: Pick<Kernel, 'conditions' | 'stats' | 'timeRules'>
 
 // ---- 器靈訂閱 ----
 
-/** 這具的骨架是不是有器靈訂閱的牌子（規則表 spirit_brands；崑崙）。 */
+/** 這具有沒有器靈訂閱：骨架是有器靈訂閱的牌子（規則表 spirit_brands；崑崙），而且帶器靈招牌（spirit）。沒有器靈的型號不收（使用者裁決 2026-12-04）。 */
 export function spiritBranded(k: Pick<Kernel, 'content'>, m: Pick<MechUnit, 'frame'>): boolean {
-  const brand = frameOf(k, m.frame)?.brand
-  return !!brand && mechRules(k).spirit_brands.includes(brand)
+  const frame = frameOf(k, m.frame)
+  const brand = frame?.brand
+  return !!brand && mechRules(k).spirit_brands.includes(brand) && traitIds(frame?.traits).includes('spirit')
 }
 
 /** 一具機甲每週的器靈訂閱：骨架價 × spirit_rate，四捨五入到整數（義體訂閱同一個取法）；沒有這個牌子是 0。 */
