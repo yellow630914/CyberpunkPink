@@ -68,9 +68,12 @@ export function beatSlotOf(beat: TimelineBeat): { slot: string; why: string } | 
     if (row === undefined) return null
     if (typeof row === 'string') return { slot: row, why: `拍子 ${tag}` }
     const split = row as BeatSlotSplit
-    const v = beat.data?.[split.key]
-    const key = v === undefined || v === null ? '' : String(v)
-    return { slot: split.map[key] ?? split.else, why: `拍子 ${tag}（${split.key}：${key || '沒寫'}）` }
+    for (const c of split.cases) {
+      const v = beat.data?.[c.key]
+      const hit = c.is === undefined ? v !== undefined && v !== null && v !== false && v !== 0 && v !== '' : v !== undefined && v !== null && String(v) === c.is
+      if (hit) return c.slot === null ? null : { slot: c.slot, why: `拍子 ${tag}（${c.key}${c.is === undefined ? '' : `：${c.is}`}）` }
+    }
+    return split.else === null ? null : { slot: split.else, why: `拍子 ${tag}` }
   }
   const degree = beat.roll?.degree
   if (degree && ROLL_SLOTS[degree]) return { slot: ROLL_SLOTS[degree], why: `骰 ${degree}` }
@@ -201,7 +204,7 @@ const uniq = (list: string[]): string[] => [...new Set(list)]
 
 /**
  * 情境 → 候選的槽（docs/art/AUDIO.md 第 3 節；工單第 3 節的順序）：
- * 標題 → 戰鬥（首領、內海、現實；不往外找）→ 活動（越內層越先，stop 的不再往外找）→ 地點（住處、設施種類、區與夜晚、城裡）。
+ * 標題 → 戰鬥（首領、內海、現實；不往外找）→ 活動（越內層越先，stop 的不再往外找；被別的活動 over 的不問）→ 地點（住處、設施種類、區與夜晚、城裡）。
  * 環境音：內海的戰鬥與網內的活動是 amb_net；其餘照地點（室內 amb_indoor；室外照區域狀態、夜晚、城裡）。
  */
 export function musicFor(k: Kernel, ctx: MusicContext): MusicPick {
@@ -222,7 +225,10 @@ export function musicFor(k: Kernel, ctx: MusicContext): MusicPick {
       ambDone = true
     }
   }
+  // 讓給外層的（ACTIVITY_MUSIC 的 over：深海裡的竄網放深海的）
+  const yielded = new Set(ctx.activities.flatMap((kind) => ACTIVITY_MUSIC[kind]?.over ?? []))
   for (const kind of ctx.activities) {
+    if (yielded.has(kind)) continue
     const m = ACTIVITY_MUSIC[kind]
     if (!m) continue
     if (!bgmDone && m.bgm) bgm.push(...m.bgm)

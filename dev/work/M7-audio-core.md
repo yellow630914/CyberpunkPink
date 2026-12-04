@@ -26,7 +26,7 @@
 | `cue_rule.fx`（動畫特效） | 拿掉。之後的動畫特效照同一組槽的 id 接 | Q40；PLAN 3.1 |
 | `play` 是陣列時用 FNV-1a 雜湊挑一個 | 不需要：一個提示一槽 | — |
 | 背景音樂挑「第一條對到的規則」；`list` 空的是安靜 | `musicFor` 回**候選的槽**（照順序）；播放層放第一個有素材（或玩家換過）的。全部空的是安靜 | Q41「音樂槽留空」 |
-| 非合成音沒有 `license` 擋下；`src` 擋 `http:`、`..`、開頭的 `/` | `license` 選填（有寫才查格式）；`src` 只擋 `data:`（世界包不帶音檔）與播放層讀不了的網址種類（`http`、`https` 以外的）。內建資料的授權由第 46 張的資料測試要求 | 最高準則；Q42 |
+| 非合成音沒有 `license` 擋下；`src` 擋 `http:`、`..`、開頭的 `/` | `license` 選填（有寫才查格式）；`src` 只擋播放層讀不了的網址種類（`synth`、`http`、`https`、`data` 以外的，例：`blob:`、`file:`）。`data:` 照收（**暫定**：最高準則「拿不準時選不處理」；等使用者，見 ADR 0024「實作補記：M7-audio-core」）。內建資料的授權（只收 CC0、CC BY、買斷，AI 生成的寫那個服務的條款）由第 46 張的資料測試要求 | 最高準則；Q41、Q42 |
 | `audio_rule.adult_activities`、`max_report_cues` 等 | `adult_activities` 拿掉（成人場景是固定表裡的一列）；新增 `night_segments`、`max_voices`、`decode_cache_mb` | — |
 | `audioProblems`（跨筆檢查） | 拿掉：固定清單之後只剩格式，由 `validate` 查；族的對象（區、設施種類）查不到時素材照收、清單上標 `orphan`（不當成引用，同 ADR 0025 對區的處理） | — |
 | 欄位表由第 46 張寫 | 兩張欄位表這一張寫（同 M7-district-state 的先例：核心的種類，架構師自己寫欄位表） | — |
@@ -61,19 +61,23 @@ export const AUDIO_GROUPS = ['title', 'ui', 'common', 'battle', 'net', 'city', '
 ### 2.3 推的固定表
 
 ```ts
-/** 戰鬥事件的拍子 → 槽。字串是直接對；物件是照 data 的某個鍵再分（沒寫的值用 else） */
-export const BEAT_SLOTS: Partial<Record<BattleEvent, string | { key: string; map: Record<string, string>; else: string }>>
+/** 戰鬥事件的拍子 → 槽。字串是直接對；物件是照 data 再分：cases 照順序第一條對到的（is 沒寫是「那個鍵有寫而且不是 false、0、空字」），都沒對到用 else；slot 是 null 是不出聲 */
+export const BEAT_SLOTS: Partial<Record<BattleEvent, string | { cases: Array<{ key: string; is?: string; slot: string | null }>; else: string | null }>>
 /** 沒有對到戰鬥事件的拍子（tag 不是 BATTLE_EVENTS，或沒有 tag），帶了骰（roll）時照成功程度 */
 export const ROLL_SLOTS: Record<Degree, string>
 /** 整份報告的音，照這個順序挑（每份最多 audio_rule.max_report_cues 個） */
 export const REPORT_SLOTS: ReadonlyArray<{ on: 'money_in' | 'money_out' | 'level_up' | 'item_in'; slot: string }>
 /** 進行中的活動 → 音樂與環境音（越內層越先問；stop 是這一段沒有素材也不往外找） */
-export const ACTIVITY_MUSIC: Record<string, { bgm?: string[]; amb?: string[]; stop?: true }>
+export const ACTIVITY_MUSIC: Record<string, { bgm?: string[]; amb?: string[]; stop?: true; over?: string[] }>   // over：這一種進行中時，清單上的幾種讓給它
 ```
 
 - 戰鬥事件（tag 是 `BATTLE_EVENTS` 裡的）只照 `BEAT_SLOTS`；不在表上的不出聲（例：`round`、`turn`、`field`、`wound`）。
 - `battle.end` 照 `data.outcome`：`win` → `sfx_victory`、`lose` → `sfx_defeat`、其他 → `sfx_battle_end`。
 - `down` 照 `data.side`：`ally` → `sfx_ally_down`、其他 → `sfx_down`。
+- 一個 tag 好幾種意思的照 data 再分（掃過 `say` 的每一個呼叫）：
+  - `hull`（掛上、受傷、解除，加上機甲功能的充能、連結、回灌……）：`mount` → `sfx_summon`；`end` 是 `break` → `sfx_summon_down`；其他的 `end` 不出聲；`amount` 大於 0 → `sfx_hit`；其餘不出聲。
+  - `overlay`（召喚物與無人機的各種事）：`none`、`orphan`、`returned`、`recalled`、`taken`、`rewrite`、`target` 不出聲；`expired` → `sfx_summon_down`；`stun`、`stunned` → `sfx_status`；`repair` → `sfx_heal`；`guard` → `sfx_cover_raise`；`from` → `sfx_move`；其餘（放出來、叫來的車）→ `sfx_summon`。
+  - 其他的（`status` 的 `blocked`、`damage` 的 `negated`）照 tag 放（暫定）。
 - 整份報告：
   - `money_in`／`money_out`：這一份的 `cred`、`cash` 變更的 `delta` 合計大於 0／小於 0。
   - `level_up`：主角（`state.pc`）的 `actor.skill` 有 `delta > 0`，或 `actor.perk` 加上一個（沒有 `remove`）。
@@ -81,7 +85,7 @@ export const ACTIVITY_MUSIC: Record<string, { bgm?: string[]; amb?: string[]; st
   - 種類是 `system` 的報告（開新局、建角、讀檔修復）沒有整份的音。
 - 活動（kind 是功能登記的字串；只是字，核心不 import 功能）：
   - `scene` → `bgm_scene`（stop）；`defeat`、`defeat.entry` → `bgm_defeat`（stop）。
-  - `netrun`、`face.net`、`dive`、`colony`、`reef` → `bgm_net`、`amb_net`（stop）；`deep` → `bgm_deep`、`bgm_net`、`amb_net`（stop）。
+  - `netrun`、`face.net`、`dive`、`colony`、`reef` → `bgm_net`、`amb_net`（stop）；`deep` → `bgm_deep`、`bgm_net`、`amb_net`（stop；`over: ['netrun']`：深海的每一片海是一段竄網，竄網的 order 50 比深海的 52 小，照 order 會先問到竄網，所以竄網讓給深海）。
   - `commission` → `bgm_commission`；`quest` → `bgm_quest`、`bgm_commission`；`live` → `bgm_live`；`auction` → `bgm_auction`；`opinion`、`face.opinion` → `bgm_opinion`；`site` → `bgm_site`；`retreat` → `bgm_retreat`；`ride` → `bgm_ride`。
   - `event`、`scan` 與表上沒有的：不換（往外找）。
 
@@ -95,7 +99,7 @@ M7 的音效與介面音全部用合成音（`synth:<名字>`）：播放層用�
 /** audio_asset：一槽放哪個檔（可蓋；世界包同一個 id 整筆取代）。 */
 export interface AudioAssetEntry extends ContentEntry {
   id: string                                // 槽的 id（固定槽或四族之一）
-  /** 'synth:<名字>'、相對路徑（相對 ui/public/audio/）或 http(s) 網址；陣列是同一首的幾種格式（最多 4），播放層挑第一個播得了的 */
+  /** 'synth:<名字>'、相對路徑（相對 ui/public/audio/）、http(s) 或 data: 網址；陣列是同一首的幾種格式（最多 4），播放層挑第一個播得了的 */
   src: string | string[]
   gain?: number                             // 0～2，預設 1
   loop?: boolean | { start: number; end?: number }   // 預設：bgm、amb 循環，其餘不循環
@@ -118,7 +122,7 @@ export interface AudioRule {
 ```
 
 - `validate` 只查格式：
-  - `audio_asset`：id 是一槽（不是就「沒有這一槽」）；欄位封閉；`src` 每一個是 `synth:` 加 `SYNTH_PRESETS` 裡的名字、`http(s)://` 網址或相對路徑（不空）；`data:` 擋（世界包不帶音檔，玩家自己的檔在設定的「聲音素材」頁換）；其他網址種類（`blob:`、`file:`……）擋（播放層讀不了）。`license` 有寫才查格式。**不查**授權有沒有、路徑長什麼樣、網址指到哪裡（最高準則）。
+  - `audio_asset`：id 是一槽（不是就「沒有這一槽」）；欄位封閉；`src` 每一個是 `synth:` 加 `SYNTH_PRESETS` 裡的名字、`http(s):` 或 `data:` 網址、或相對路徑（含 `../`、開頭的 `/`；不空）；其他網址種類（`blob:`、`file:`……）擋（播放層讀不了；玩家自己的檔在設定的「聲音素材」頁換）。`license` 有寫才查格式。**不查**授權有沒有、路徑長什麼樣、網址指到哪裡、檔多大（最高準則）。
   - `audio_rule`：id 只能是 `default`；欄位封閉；範圍如上。
 - 族的對象不當成引用（不寫 `refs`）：核心包沒有區；查不到的只是不會出聲，清單上標 `orphan`。
 - `audioRuleOf(content)`：資料蓋掉預設（`defaults` 逐鍵合併）。
@@ -184,7 +188,7 @@ get audio(): { cues(reports): AudioCue[]; context(o?): MusicContext; music(ctx?)
 - 音樂的順序（`musicFor`）：
   1. 標題畫面：`bgm_title`；沒有環境音。
   2. 在打仗：首領（敵方有 `rank: 'boss'` 而且還沒退出的）先 `bgm_boss`；內海（戰場的 `layer` 是 `net`）再 `bgm_battle_net`；最後 `bgm_battle`。不往外找。內海的戰鬥環境音是 `amb_net`（不往外找），現實的照地點。
-  3. 進行中的活動，越內層越先：照 `ACTIVITY_MUSIC`；`stop` 的那一段之後不再往外找。
+  3. 進行中的活動，越內層越先（`k.activity.active` 的順序）：照 `ACTIVITY_MUSIC`；被別的進行中活動 `over` 的不問；`stop` 的那一段之後不再往外找（環境音只在那一段寫了 `amb` 時才停）。
   4. 地點：在住處（`home`）`bgm_home` → 站在設施上 `bgm_f_<種類>` → 有區時：夜晚 `bgm_n_<區>`、`bgm_night`、`bgm_d_<區>`、`bgm_day`；白天 `bgm_d_<區>`、`bgm_day`。沒有區時：夜晚 `bgm_night`、`bgm_day`；白天 `bgm_day`。
   5. 環境音（沒被活動或戰鬥決定時）：站在設施上 `amb_indoor`；室外：所在的區正在發生的每一個狀態 `amb_ds_<狀態>`（照 id）→ 夜晚 `amb_night` → `amb_city`。
   - 去掉重複，保留第一次出現的位置。
@@ -211,16 +215,17 @@ get audio(): { cues(reports): AudioCue[]; context(o?): MusicContext; music(ctx?)
 ## 6. 驗收測試（`engine/tests/shell/M7-audio-core.test.ts`；測試自帶最小的內容，不依賴第 46 張）
 
 - 固定清單：每一槽的 id 有頻道的前綴、不重複；固定表指到的槽都在清單上而且頻道對；介面以外的每一槽都推得到（固定表、族、`musicFor` 的順序）。
-- 格式：`synth:nope`、`data:`、`blob:` 擋；沒有這一槽擋；沒有 `license` 的檔照收；`http:`、`../x.ogg` 照收；`audio_rule` 的範圍與封閉的欄位。
-- `cuesOf`：戰鬥的三拍（`hit`、`crit`、沒有 tag）出兩個；`battle.end` 照結果、`down` 照一方；`round` 不出聲；不是戰鬥事件的拍子照骰；整份報告的錢、東西、升級（`system` 不出）；上限；每一拍最多一個；被收回的不出聲；沒有素材也出（`gain` 1）；`state` 不變。
-- `musicContextOf`、`musicFor`：標題；兩區 × 白天夜晚；戰鬥、首領、首領倒下、內海；成人場景；委託裡的事件往外找到委託；網內不往外找；住處、設施種類、區域狀態的環境音；`at_facility` 沒人登記時不出錯。
+- 格式：`synth:nope`、`blob:`、`file:` 擋；沒有這一槽擋；沒有 `license` 的檔照收；`http:`、`data:`、`../x.ogg` 照收；`audio_rule` 的範圍與封閉的欄位。
+- `cuesOf`：戰鬥的三拍（`hit`、`crit`、沒有 tag）出兩個；`battle.end` 照結果、`down` 照一方；`hull`、`overlay` 照 data 再分；`round` 不出聲；不是戰鬥事件的拍子照骰；整份報告的錢、東西、升級（`system` 不出）；上限；每一拍最多一個；被收回的不出聲；沒有素材也出（`gain` 1）；`state` 不變。
+- `musicContextOf`、`musicFor`：標題；兩區 × 白天夜晚；戰鬥、首領、首領倒下、內海；成人場景；委託裡的事件往外找到委託；網內不往外找；深海裡的竄網放深海的（`over`）；住處、設施種類、區域狀態的環境音；`at_facility` 沒人登記時不出錯。
+- 活動表的每一種都是裝了全部功能時真的有人登記的活動（字打錯就永遠不會放）；`over` 的那一種 order 比較小。
 - `audioManifest`：預載群組；族的槽照內容展開、對象不在標 `orphan`；製作名單併列、合成音不進。
 - 世界包：疊一個包把 `sfx_hit` 換成 `hit.ogg`（沒有授權也收）；清單裡是新的、`pack` 是那個包；提示的槽不變。
 - `Game.audio` 的每個函式都不改 `game.state`。
 
 ## 7. 給下游
 
-- 第 46 張（dev/work/M7-audio-data.md；pending 測試 `engine/tests/pending/M7-audio-data.test.ts`）：`engine/data/audio/` 的 `audio_asset`（介面音與音效全部有合成音；音樂與環境音**不寫**）與 `audio_rule`，接進 `CORE_PACK`。
+- 第 46 張（dev/work/M7-audio-data.md；pending 測試 `engine/tests/pending/M7-audio-data.test.ts`）：`engine/data/rules/audio_assets.json`（介面音與音效全部有合成音，照 docs/art/AUDIO.md 第 5 節的表；音樂與環境音**不寫**）與 `audio_rules.json`，接進 `CORE_CONTENT`（兩種都可蓋，自動進規則包）。放 `data/rules/` 而不是草稿寫的 `data/audio/`：和其他可蓋的規則表放在一起。
 - 第 47 張（dev/work/M7-audio-player.md；pending 測試 `ui/tests/pending/M7-audio-player.test.ts`）：播放層。
 - 第 48 張（設定頁、聲音素材頁、靜音鍵、製作名單、聲音紀錄）：照 `AudioManifest.slots`（含族的槽）列；工單派工前另寫。
 

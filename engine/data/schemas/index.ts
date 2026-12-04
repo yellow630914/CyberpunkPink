@@ -22,6 +22,7 @@ import awayRule from './away_rule.json'
 import battleMode from './battle_mode.json'
 import battleStatus from './battle_status.json'
 import billRule from './bill_rule.json'
+import bodyworkRule from './bodywork_rule.json'
 import block from './block.json'
 import blueprint from './blueprint.json'
 import channelRule from './channel_rule.json'
@@ -185,6 +186,7 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   battle_mode: table(battleMode),
   battle_status: table(battleStatus),
   bill_rule: table(billRule),
+  bodywork_rule: table(bodyworkRule),
   block: table(block),
   blueprint: table(blueprint),
   channel_rule: table(channelRule),

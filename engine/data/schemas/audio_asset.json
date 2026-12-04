@@ -47,7 +47,7 @@
       ],
       "x-cpp": {
         "label": "聲音",
-        "help": "synth:<合成音的名字>（例 synth:hit）、相對路徑（相對 ui/public/audio/）或 http(s) 網址；陣列是同一首的幾種格式（最多 4 個，播放層挑第一個播得了的）。不收 data: 網址（世界包不帶音檔）。",
+        "help": "synth:<合成音的名字>（例 synth:hit）、相對路徑（相對 ui/public/audio/）、http(s) 或 data: 網址；陣列是同一首的幾種格式（最多 4 個，播放層挑第一個播得了的）。blob:、file: 這類播放層讀不了的網址不收。",
         "order": 1
       }
     },

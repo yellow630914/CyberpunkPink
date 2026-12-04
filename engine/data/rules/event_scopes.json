@@ -196,5 +196,16 @@
       10
     ],
     "lost": "drop"
+  },
+  {
+    "id": "bodywork",
+    "name": "身體療程事件",
+    "triggers": {
+      "body_change": 0.5,
+      "bodywork_day": 0.3
+    },
+    "repeat_days": 1,
+    "daily_cap": 2,
+    "lost": "drop"
   }
 ]

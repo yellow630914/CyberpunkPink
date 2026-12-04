@@ -5,3 +5,5 @@
 3. **（M7-ts-body 回報）白箱兩條紅**（不是 ts-body 造成）：
    - `tests/whitebox/enemies-m1b.whitebox.test.ts`「結算：不認得的兵種…」：`src/features/summons/vehicle.ts:45` 讀 `u.uses['vehicle.call']`，`u.uses` 是 undefined。查是測試的假世界沒帶 `uses`，還是 vehicle.ts 少了防呆。
    - `tests/whitebox/enemies.whitebox.test.ts`「有 base 的一筆」：錯誤訊息改成「name 要是不空的文字（這一筆的名稱）」，測試還在比 /name 要是名字/。照現在的訊息改測試。
+4. **（M7-ts-data 回報）`body_change` 觸發點多帶 `dir`（`up`／`down`）**：`where` 是精確比對，往上往下分不開，資料只好每一個相鄰級別各寫一筆（十欄 62 筆）。`features/bodywork` 的 grow 觸發點帶 `dir` 後，資料可以縮成每欄兩筆（資料由 cpp-data 跟著縮）。
+5. **（M7-ts-data 回報）`tests/features/M7-ts-bodywork.test.ts` 的暫用標籤 `'fluid'`** 換成正式 id `tendency:性別流動`。

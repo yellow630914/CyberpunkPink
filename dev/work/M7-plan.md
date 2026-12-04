@@ -125,7 +125,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 | 40 | **M7-ts-core** | cpp-architect | M | 甲二、Q35 | `core/types/body.ts`（新：十四欄、私處的值、器官、每種性別的預設器官）、`core/rules/body.ts`（新：級數、預設值、往上往下一級、器官）、`core/state/hooks.ts`（`body.of`、`body.patch`、`body.block` 三個掛點）、`core/state/coreChanges.ts`（`actor.gender`）；審一遍讀 `.gender` 的 15 個檔（只讀）；給 41、42 的 pending 測試。**草稿已寫**（dev/work/M7-ts-core.md） | 要 |
 | 41 | M7-ts-body | cpp-feature | M | 40、34 | `features/creation`：欄位表改用核心的（照舊匯出同樣的名字）；替主角回答 `body.of`、`body.patch`；`look.private.organs`（有寫時私處的格照器官，沒寫照性別，舊存檔不變）；`adultLookText`、`privateText` 照器官；`body_step` 改用核心的級數，改完照性別查表換性別（`actor.gender` 由核心接，功能不指定性別）；`image.subject` 的回答補器官；沒寫的胸與臉照性別的預設（男的臉偏陽剛、男娘的胸平；暫定，9.4 的 R）；建角照「胸 × 性器官 × 臉」的表擋，下拉只列這個性別允許的選項（拿掉「男性的胸可改」）；NPC 生成的身體落在表允許的格子裡。`features/npcs`：拿掉自己那一份表、改用核心的（不回答身體的掛點，見可延後的 M7-ts-npc）。`features/cyberware`：回答 `body.block`（私密部位還裝著義體時，不能改器官）。建議拆成 41a（掛點、器官、欄位表）與 41b（建角與 NPC 生成照查表）；41b 會讓幾條 M6 的舊測試期望值改變 | 要 |
 | 42 | **M7-ts-bodywork** | cpp-feature | L | 40、41 | `features/bodywork`（新）、`features/index.ts`：規則表 `bodywork_rule`；設施種類的 `bodywork` 欄位；療程（報價、開始、每 7 天每格長一級、各格同時長、一次最多 3 格、同時只有一個療程；蜜腺好感 40 開放，60 打九折、80 打八五折；一次付清，不分期；中途可以停，不退錢，已經長的留著；療程期間每天跨過 08:00 發觸發點 `bodywork_day`，一次最多補最近 3 天）；生殖器手術（裝、拆、換；至少留一種器官；好感 80；不打折；術後休養 7 天；做完的性別由核心照查表換，手術不指定性別，沒有相容表）；男性主角的受體檢驗（Q36）；觸發點 `body_change`；狀況「長合中」「術後休養」；給畫面的報價與進度。身體的改變一律經過核心的 `bodyPatch`。進行中的活動不放行時照 bills 的 G3 先記著、出來之後補。照 Q30～Q38 與第四批裁決；暫定的細節見 9.4 的 S、T、U | 要 |
-| 43 | M7-ts-data | cpp-data | S | 42 | `engine/data/rules/bodywork.json`（門檻的條件、價錢、天數、手術要開著的篩選標籤（含「性別流動」標籤 id，這張定）；性別由核心照身體查表換，沒有相容表；要等於程式內建的預設）；`facility_types.json` 的療養院加 `bodywork`；每一格往上、往下各一句身體感覺（成年的身體，只寫感覺，不寫手術的過程）；`event_scopes` 收 `body_change` 與每日的 `bodywork_day`（機率見 9.4 U）並寫事件；DATA 1.2 種類表加 `bodywork_rule`；`bodywork_rule` 的欄位表 | 要 |
+| 43 | **M7-ts-data（已做，回報見 9.7）** | cpp-data | S | 42 | `engine/data/rules/bodywork.json`（門檻的條件、價錢、天數、手術要開著的篩選標籤（含「性別流動」標籤 id，這張定）；性別由核心照身體查表換，沒有相容表；要等於程式內建的預設）；`facility_types.json` 的療養院加 `bodywork`；每一格往上、往下各一句身體感覺（成年的身體，只寫感覺，不寫手術的過程）；`event_scopes` 收 `body_change` 與每日的 `bodywork_day`（機率見 9.4 U）並寫事件；DATA 1.2 種類表加 `bodywork_rule`；`bodywork_rule` 的欄位表 | 要 |
 | 44 | M7-ts-ui | cpp-ui | M | 42、43 | `ui/`：ClinicDialog 多「身體療程」分頁（現在的身體與目標、每格的級數、報價、時程、開始與停止；一次付清，停了不退錢）與「手術」（器官的加減、新器官的大小與類型；手術之後的性別只顯示引擎照表算好的，不讓玩家選）；版面照 UI.md 8.5；角色頁的療程進度與狀況；成人分頁的私處照器官；`stores/engine.ts` 加 bodywork 的呼叫 | 要 |
 | 45 | **M7-audio-core** | cpp-architect | M | 甲二、8、9 | `core/types/report.ts`（拍子多選填的 `cue`）、`core/content/audio.ts`（新：`audio_asset`、`cue_rule`、`bgm_rule`、`audio_rule` 四種內容）、`core/kernel.ts`（登記）、`core/state/hooks.ts`（`audio.mood`）、`shell/audio/**`（新：`cuesOf`、`musicContextOf`、`musicFor`、`audioManifest`、`audioProblems`）、`shell/game.ts`（`Game.audio`）；給 46、47 的 pending 測試。**草稿已寫**（dev/work/M7-audio-core.md） | 要 |
 | 46 | M7-audio-data | cpp-data | S | 45 | `engine/data/audio/**`：素材清單（M7 全部用 `synth:` 的內建合成音，**不放任何音檔**）、戰鬥拍子與常用報告的提示規則、背景音樂與環境音的規則（標題、八區探索與時段、戰鬥、首領、內海、成人場景、委託）、`audio_rule`；四種的欄位表 | 要 |
@@ -831,3 +831,12 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 ### 9.6 等使用者：建角外觀（建角介面修正回報，2026-12-04；不卡開工）
 
 - Z. 外觀區的胸、腰、臀、腿、腳、手「細節」下拉要不要拿掉：身體區每個部位已經有「大小／類型」兩格，外觀區還有一格「細節」，語意有點重疊（UI.md 14 節本來就標「待決定」；2026-12-03 你定過細節只留特徵類：刺青、繭、舊疤、戒指、塗色）。選項：(a) 維持現狀／(b) 把細節併成身體區每個部位的第三格，拿掉外觀區的舊欄位（引擎與資料要一起改）。建議：(a)，畫面已經分開顯示，不影響規則。
+
+### 9.7 等使用者：身體療程的資料（M7-ts-data 回報，2026-12-04；都已照建議先做、標暫定，不卡開工）
+
+前因：第 43 張把規則表 `bodywork_rule`、療養院的 `bodywork`、事件範圍 `bodywork` 與 78 筆身體感覺的事件寫進正式資料（出處見 `engine/data/index.ts` 的 `SOURCES_M7_TS`）。
+
+- AA. 「性別流動」的篩選標籤 id：Q38 說手術要「身體的私密描寫」與「性別流動」都開著，但沒有給標籤的 id（工單交給這一張定）。設計書裡「性別流動」本來就是流竄 AI「都可以」、柚、鈴蘭、多莉與幾條任務的題材標籤，這些地方一律寫 `tendency:性別流動`（BOND_QUESTS、LURE_EVENTS、QUESTS 的「篩選」；引擎 `quest/check.ts` 的標籤檢查認 `tendency:` 開頭）。選項：(a) 沿用 `tendency:性別流動`（現在；一個標籤管所有這個題材的內容，玩家關掉一次，手術與那些事件一起不出現）／(b) 另取一個只管手術的標籤（例：`gender_surgery`；關掉性別流動題材時手術還在，和 Q38「兩個都開著」的意思不一樣，要再多一個開關）。建議：(a)。不決定的話：已經是 (a)，只有介面（第 44 張）要在設定的內容篩選多一項對到這個標籤，不卡。
+- AB. 形狀類四欄（胸的類型、腰的類型、臀的形狀、臉型）沒有「往上、往下」：Q31 與 1.4 節只說「每格往上、往下各一句」，但形狀類是換成另一個類型，沒有高低。選項：(a) 各寫一句「換了類型」（現在）／(b) 每一個值各一句（共 25 句，換成圓、換成水滴……）。建議：(a)，之後潤色時想要再加。不決定的話：不卡。
+
+總指揮記下（技術面）：`body_change` 的 `where` 是精確比對，往上與往下沒辦法用陣列分開，所以有級數的十欄只好每一個相鄰的級別各一筆事件（62 筆，十欄各兩句共 20 句，同一欄同一個方向共用一句）。如果觸發點多帶一個 `dir`（`up`／`down`，核心不必動，`features/bodywork` 的 `grow` 在 `where` 加一格），事件可以縮成 20 筆；之後有機會就請架構師加（併進下一張 engine followups），加了之後資料跟著收。

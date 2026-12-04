@@ -146,7 +146,7 @@ describe('M2-data-rules：抽查設計書的數字', () => {
 
   it('十種範圍加交通都寫了；導演讀得到（範圍進得了導演的清單）', () => {
     const ids = (scopes as Array<{ id: string }>).map((s) => s.id)
-    expect(ids).toEqual(['street', 'transit', 'site', 'net', 'commission', 'contract', 'home', 'adult', 'rogue_ai', 'live', 'channel', 'work', 'mascot'])  // M5-data-rules 加 live、channel
+    expect(ids).toEqual(['street', 'transit', 'site', 'net', 'commission', 'contract', 'home', 'adult', 'rogue_ai', 'live', 'channel', 'work', 'mascot', 'bodywork'])  // M5-data-rules 加 live、channel；M7-ts-data 加 bodywork
     expect(g.k.content.list('event_scope').map((s) => s.id)).toEqual(ids)
   })
 

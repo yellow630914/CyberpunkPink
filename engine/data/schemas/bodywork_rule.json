@@ -1,0 +1,441 @@
+{
+  "kind": "bodywork_rule",
+  "description": "規則表（features/bodywork/model.ts 的 validate；DATA 第 8 節末「身體療程與生殖器手術」；CHARACTER 1.4 節）。每個欄位都要寫；數字欄唯讀（UI 15.2.3 與 DATA 1.2.1），勢力、篩選標籤與可驗受體的性別可以編。id 是 default：後載入的取代前面的。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "身體療程規則",
+    "edit": "form",
+    "order": 71
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "id 是 default：後載入的取代前面的。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "看好感的勢力",
+        "help": "勢力的 id（內建是蜜腺 nectar）；療程與手術看主角對它的好感與敵對值。",
+        "ref": "faction"
+      }
+    },
+    "favor": {
+      "type": "object",
+      "properties": {
+        "course": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "療程要的好感",
+            "readonly": true
+          }
+        },
+        "surgery": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "手術要的好感",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "course",
+        "surgery"
+      ],
+      "x-cpp": {
+        "label": "好感門檻",
+        "help": "療程與手術各要多少好感（0～100）。"
+      }
+    },
+    "refuse_hostility": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "一律不接的敵對值",
+        "help": "敵對值到這裡，療程與手術一律不接（0～100）。",
+        "readonly": true
+      }
+    },
+    "course": {
+      "type": "object",
+      "properties": {
+        "max_cells": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 14,
+          "x-cpp": {
+            "label": "一次最多幾格",
+            "readonly": true
+          }
+        },
+        "days_per_step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "幾天長一級",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "開始那天待幾分鐘",
+            "readonly": true
+          }
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "graded": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "有級數的欄位每級",
+                "readonly": true
+              }
+            },
+            "face_gender": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "臉每級",
+                "readonly": true
+              }
+            },
+            "shape": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "形狀類每格",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "graded",
+            "face_gender",
+            "shape"
+          ],
+          "x-cpp": {
+            "label": "價錢",
+            "help": "有級數的每級、臉（face_gender）每級、形狀類每格。價錢不乘區的物價倍率。"
+          }
+        },
+        "discounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "favor": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "好感",
+                  "readonly": true
+                }
+              },
+              "mult": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "x-cpp": {
+                  "label": "價錢乘上",
+                  "help": "大於 0、最多 1。",
+                  "readonly": true
+                }
+              }
+            },
+            "required": [
+              "favor",
+              "mult"
+            ]
+          },
+          "x-cpp": {
+            "label": "好感折扣",
+            "help": "[{ favor, mult }]，照好感由低到高；取好感不超過現在的最後一條，乘完捨去到整數（只用在療程，手術不打折）。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "max_cells",
+        "days_per_step",
+        "minutes",
+        "price",
+        "discounts"
+      ],
+      "x-cpp": {
+        "label": "療程"
+      }
+    },
+    "surgery": {
+      "type": "object",
+      "properties": {
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "手術那天待幾分鐘",
+            "readonly": true
+          }
+        },
+        "price": {
+          "type": "object",
+          "properties": {
+            "add": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "裝",
+                "readonly": true
+              }
+            },
+            "remove": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "拆",
+                "readonly": true
+              }
+            },
+            "swap": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000,
+              "x-cpp": {
+                "label": "換",
+                "readonly": true
+              }
+            }
+          },
+          "required": [
+            "add",
+            "remove",
+            "swap"
+          ],
+          "x-cpp": {
+            "label": "價錢"
+          }
+        },
+        "recovery_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "術後休養幾天",
+            "readonly": true
+          }
+        },
+        "requires_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "x-cpp": {
+            "label": "要開著的內容篩選",
+            "help": "標籤 id 的陣列：任一個在玩家關掉的內容篩選裡，手術就不提供（內建：intimate_body 與 tendency:性別流動）。"
+          }
+        }
+      },
+      "required": [
+        "minutes",
+        "price",
+        "recovery_days",
+        "requires_tags"
+      ],
+      "x-cpp": {
+        "label": "生殖器手術"
+      }
+    },
+    "receptor": {
+      "type": "object",
+      "properties": {
+        "genders": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "female",
+              "male",
+              "femboy",
+              "trans_f",
+              "futa"
+            ]
+          },
+          "x-cpp": {
+            "label": "要驗受體的性別",
+            "help": "性別 id 的陣列；這些性別的主角第一次做療程前要先驗。"
+          }
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "價錢",
+            "readonly": true
+          }
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000,
+          "x-cpp": {
+            "label": "待幾分鐘",
+            "readonly": true
+          }
+        }
+      },
+      "required": [
+        "genders",
+        "price",
+        "minutes"
+      ],
+      "x-cpp": {
+        "label": "受體檢驗",
+        "help": "結果一律是有反應。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "faction",
+    "favor",
+    "refuse_hostility",
+    "course",
+    "surgery",
+    "receptor"
+  ],
+  "examples": [
+    {
+      "id": "default",
+      "name": "身體療程規則",
+      "faction": "nectar",
+      "favor": {
+        "course": 40,
+        "surgery": 80
+      },
+      "refuse_hostility": 40,
+      "course": {
+        "max_cells": 3,
+        "days_per_step": 7,
+        "minutes": 240,
+        "price": {
+          "graded": 1200,
+          "face_gender": 2400,
+          "shape": 1800
+        },
+        "discounts": [
+          {
+            "favor": 60,
+            "mult": 0.9
+          },
+          {
+            "favor": 80,
+            "mult": 0.85
+          }
+        ]
+      },
+      "surgery": {
+        "minutes": 480,
+        "price": {
+          "add": 12000,
+          "remove": 12000,
+          "swap": 18000
+        },
+        "recovery_days": 7,
+        "requires_tags": [
+          "intimate_body",
+          "tendency:性別流動"
+        ]
+      },
+      "receptor": {
+        "genders": [
+          "male"
+        ],
+        "price": 300,
+        "minutes": 60
+      }
+    },
+    {
+      "id": "default",
+      "name": "身體療程規則",
+      "faction": "nectar",
+      "favor": {
+        "course": 30,
+        "surgery": 70
+      },
+      "refuse_hostility": 50,
+      "course": {
+        "max_cells": 2,
+        "days_per_step": 5,
+        "minutes": 180,
+        "price": {
+          "graded": 1000,
+          "face_gender": 2000,
+          "shape": 1500
+        },
+        "discounts": [
+          {
+            "favor": 70,
+            "mult": 0.8
+          }
+        ]
+      },
+      "surgery": {
+        "minutes": 360,
+        "price": {
+          "add": 10000,
+          "remove": 10000,
+          "swap": 15000
+        },
+        "recovery_days": 5,
+        "requires_tags": [
+          "intimate_body"
+        ]
+      },
+      "receptor": {
+        "genders": [
+          "male",
+          "femboy"
+        ],
+        "price": 200,
+        "minutes": 30
+      }
+    }
+  ]
+}

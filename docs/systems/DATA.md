@@ -224,17 +224,17 @@
 
 ### 1.2 內容種類的總表（引擎實際登記的種類）
 
-> 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 154 種：**內容 63 種、可蓋 91 種**，由 59 個登記者（核心或功能）登記（2026-12-04 之後加上載具四種、世界書一種與區域狀態兩種，已核對 `kindIds()`）。之後增減種類時，這一節要跟著改。
+> 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 158 種：**內容 64 種、可蓋 94 種**，由核心與各功能登記（2026-12-04 之後加上載具四種、世界書一種、區域狀態兩種、身體療程規則 `bodywork_rule` 一種與聲音兩種，M7-audio-core 時重新核對過 `kindIds()`：158 種、內容 64、可蓋 94）。之後增減種類時，這一節要跟著改。
 
 - **內容**：後載入的包只能加新的 id（同一個 id 重複是錯誤）。
 - **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見第 15 節「世界包」（M7-core-pack 已實作）。
 - 括號內是資料裡慣用的 id 前綴（現有資料看得到的才寫；沒寫的種類沒有固定前綴，規則表的 id 多半是 `default`）。第 1 節的前綴表是撰寫新內容時的約定，這裡是實際資料的樣子，兩者有出入時以引擎的 `validate` 為準。
 - **在編輯器的哪一類**（`x-cpp.category`）：見下面 1.2.1 節的對照（⚠ 暫定，M7-plan Q3 照建議）；每個種類實際標哪一類，以欄位表（1.3 節）為準。
-- M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作）已經算進下面的表與上面的種類數：前三種是內容、`vehicle_rule` 是可蓋。區域狀態兩種（`district_state`、`district_state_rule`，登記者 `core`，都是可蓋；格式見 [DOWNTIME](DOWNTIME.md) 第 6 節與欄位表 `district_state.json`、`district_state_rule.json`；M7-district-state 已實作）也算進去了。世界書 `lore_entry`（登記者 `lore`，內容；M7-lore 已實作）也算進去了。
+- M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作）已經算進下面的表與上面的種類數：前三種是內容、`vehicle_rule` 是可蓋。區域狀態兩種（`district_state`、`district_state_rule`，登記者 `core`，都是可蓋；格式見 [DOWNTIME](DOWNTIME.md) 第 6 節與欄位表 `district_state.json`、`district_state_rule.json`；M7-district-state 已實作）也算進去了。世界書 `lore_entry`（登記者 `lore`，內容；M7-lore 已實作）也算進去了。聲音兩種（`audio_asset`、`audio_rule`，登記者 `core`，都是可蓋；格式見第 17 節；M7-audio-core 已實作）也算進去了。
 
 | 登記者 | 內容 | 可蓋 |
 |---|---|---|
-| `core` | `attribute`、`skill`、`perk`、`origin`、`faction`、`item`（`it_`）、`blueprint`（`bp_`）、`part`（`pt_`）、`quirk`、`special_map` | `npc`（`npc_`）、`creation_rule`、`effect_cap`、`action_kind`、`sync_rule`、`battle_mode`、`damage_type`、`battle_status`、`weapon_class`、`district_state`、`district_state_rule` |
+| `core` | `attribute`、`skill`、`perk`、`origin`、`faction`、`item`（`it_`）、`blueprint`（`bp_`）、`part`（`pt_`）、`quirk`、`special_map` | `npc`（`npc_`）、`creation_rule`、`effect_cap`、`action_kind`、`sync_rule`、`battle_mode`、`damage_type`、`battle_status`、`weapon_class`、`district_state`、`district_state_rule`、`audio_asset`、`audio_rule` |
 | `creation` | `lifepath_entry` | — |
 | `gear` | — | `gear_rule` |
 | `enemies` | `enemy`（`en_`）、`encounter`（`enc_`）、`enemy_trait` | `net_enemy_rule` |
@@ -293,6 +293,7 @@
 | `colony` | — | `colony_rule` |
 | `evergleam` | — | `evergleam_rule`、`evergleam_zone` |
 | `lore` | `lore_entry` | — |
+| `bodywork` | — | `bodywork_rule` |
 
 ### 1.2.1 種類在編輯器的哪一類
 
@@ -310,7 +311,7 @@
 | 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link` |
 | 媒體 `media` | `show`、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
 | 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
-| 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
+| 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`、`district_state_rule`、`audio_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule`、`audio_asset`（聲音的對照）這類小表，以及原本沒歸類的 `action_kind`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`shop_kind`、`weapon_class`（欄位表的 `x-cpp.group`：`*_rule` 是「規則表」，小表是「種類表」）：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
 | 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
 
 **欄位表的 `x-cpp.group`**（UI 15.2.2 節那一列的名字，以 `engine/data/schemas/*.json` 為準）：世界 `world` 目前有「區與街區」「地點」「設施」「勢力」「**交通**」「簾後館」「拍賣行」「**地圖**」「**住處**」「**打工**」（粗體是 M7-schema-world 新加的）：`transit_line`、`transit_rule` 都歸「交通」（`transit_rule` 歸 `world`，不歸規則表）、`special_map` 歸「地圖」、`residence` 歸「住處」、`job` 歸「打工」。內海 `net` 有「固定子網」（`net_map`、`net_site`）、「子網的節點與主題」（`net_affix`、`net_facility`、`net_region`）、「深海與海域」（`deep_sea`）、「迷宮館與永晝園」（`maze_table`、`evergleam_zone`）。人物 `people` 有「固定 NPC」（`npc`、`npc_gen`、`name_pool`）、「NPC 自己的日子」（`npc_life`）、「夜課」（`night_skill`、`night_resonance`、`position`、`solo_pose`）、「稱呼與傾向的選項」（`affinity_template`、`rel_tag`、`tendency_tag`）、「出身與生命軌跡」（`origin`、`lifepath_entry`）、「流竄 AI」（`rogue_ai`）。技能 `skills` 有「屬性與基本功」（`attribute`、`skill`）、「特質」（`perk`）、「技能樹」（`path`、`ability`）。物品 `items` 有「設計圖」（`blueprint`）、「零件」（`part`、`quirk`）、「彈藥、消耗品與工具」（`item`）、「構裝與快駭」（`construct`、`deck`、`mech_frame`、`mech_weapon`、`quickhack`、`tuning`、`vehicle`、`vehicle_mod`、`vehicle_shop`）、「惡意韌體」（`malware`）、「SKIN」（`skin`）、「未登錄零件的選項表」（`unreg_preset`）、「**商店**」（`shop`：一間店的種類、所在區、店主與後台勢力、貨架上固定放的東西；貨品的目錄與價格看店的種類 `shop_type`，那一種在規則表的「種類表」）。事件 `events` 有「事件」（`event`、**`event_scope`**）與「戰敗事件」（`defeat_event`）。規則表 `rules` 分兩組：「**規則表**」（各功能的 `*_rule`，一個功能一張，id `default`）與「**種類表**」（`action_kind`、`away_job`、`battle_mode`、`battle_status`、`damage_type`、`effect_cap`、`home_mod`、`pr_action`、`shop_kind`、`shop_type`、`staff_job`、`topic_kind`、`weapon_class`：一種一筆、可以新增的小表）；兩組的數字欄都唯讀，只在編輯器的「規則」頁列出。
@@ -1382,19 +1383,19 @@
 - **`npc_life_rule.life` 沒有 `every_days`、`max_catchup`**：NPC 日子的間隔與補擲次數**只在存檔規則**（`state.rules` 的 `npcLifeEvery`、`npcLifeCatchup`，與專情的門檻 `npcLifeIntimate`；NPC_SYSTEM 9.1 節），規則表不再當預設；寫了是「沒有這個欄位」的格式錯誤。`life` 的其餘欄位（`min_affinity`、`job`、`injured`……）照舊。條件 `roster_fixed { who }`（那個人是開場就在名冊上的固定夥伴）讓 `nl_poached` 不擲他們。
 - **`npc_life` 內容種類**：列 `nl_poached`（被挖走）、`nl_relation`（有了一段關係，⚠ 暫定：機率 0.05、標 `intimate`，所以親密度到專情的門檻就不擲）已有資料；內容的列同 id 蓋掉內建的，新 id 接在後面。
 
-**身體療程與生殖器手術**（M7 已做：第 42 張 `features/bodywork`；第 43 張是資料檔；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：
+**身體療程與生殖器手術**（M7 已做：第 42 張 `features/bodywork`、第 43 張資料檔 `data/rules/bodywork.json`；規則在 [CHARACTER](CHARACTER.md) 1.4 節；數字都暫定）：
 
-- **規則表 `bodywork_rule`**（可蓋，bodywork 登記；`data/rules/bodywork_rules.json`，一筆 `default`）：
+- **規則表 `bodywork_rule`**（可蓋，bodywork 登記；`data/rules/bodywork.json`，一筆 `default`；欄位表 `data/schemas/bodywork_rule.json`，數字欄唯讀）：
 
   ```json
   {
-    "id": "default", "faction": "nectar",
+    "id": "default", "name": "身體療程規則", "faction": "nectar",
     "favor": { "course": 40, "surgery": 80 }, "refuse_hostility": 40,
     "course": { "max_cells": 3, "days_per_step": 7, "minutes": 240,
                 "price": { "graded": 1200, "face_gender": 2400, "shape": 1800 },
                 "discounts": [{ "favor": 60, "mult": 0.9 }, { "favor": 80, "mult": 0.85 }] },
     "surgery": { "minutes": 480, "price": { "add": 12000, "remove": 12000, "swap": 18000 },
-                 "recovery_days": 7, "requires_tags": ["intimate_body", "（性別流動的篩選標籤，第 43 張定）"] },
+                 "recovery_days": 7, "requires_tags": ["intimate_body", "tendency:性別流動"] },
     "receptor": { "genders": ["male"], "price": 300, "minutes": 60 }
   }
   ```
@@ -1402,8 +1403,29 @@
   - `faction` 是看好感與敵對值的勢力；`favor` 是療程與手術各要的好感；`refuse_hostility` 是敵對值到這裡一律不接。
   - `course.price`：有級數的每級 `graded`、臉（`face_gender`）每級另計、形狀類每格 `shape`；`discounts` 照好感由低到高，取符合的最後一條，乘完捨去到整數（只用在療程）。價錢不乘區的物價倍率。
   - `surgery.requires_tags`：任一個在玩家關掉的內容篩選裡，手術就不提供。
-  - 載入檢查（M7 已做）：每個欄位都要寫；門檻（`favor`、`refuse_hostility`）是 0～100 的整數、價錢是非負整數、`days_per_step`、`minutes`、`recovery_days` 是正整數、`mult` 在 0（不含）～1、`discounts` 照 `favor` 升序、`max_cells` 1～14、`requires_tags` 是字串陣列、`receptor.genders` 是性別 id 的陣列。沒載入規則表時用程式內建的預設（數字同上面的樣本、`faction` 是 `nectar`、`requires_tags` 只有 `intimate_body`）；載入了就整筆照資料，所以資料檔要等於預設再加「性別流動」的標籤（第 43 張）。載入完查勢力在內容裡。
-- **設施種類的 `bodywork`**（第 12 節）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做療程與手術；內建的是療養院（`sanatorium`）。
+  - 載入檢查（M7 已做）：每個欄位都要寫；門檻（`favor`、`refuse_hostility`）是 0～100 的整數、價錢是非負整數、`days_per_step`、`minutes`、`recovery_days` 是正整數、`mult` 在 0（不含）～1、`discounts` 照 `favor` 升序、`max_cells` 1～14、`requires_tags` 是字串陣列、`receptor.genders` 是性別 id 的陣列。沒載入規則表時用程式內建的預設（數字同上面的樣本、`faction` 是 `nectar`、`requires_tags` 只有 `intimate_body`）；載入了就整筆照資料，所以資料檔等於預設再加「性別流動」的標籤（第 43 張，已做；測試逐格比對）。載入完查勢力在內容裡。
+  - **「性別流動」的篩選標籤 id 是 `tendency:性別流動`**（第 43 張定，暫定）：題材標籤一律寫 `tendency:<標籤>`（BOND_QUESTS、LURE_EVENTS、QUESTS 的「篩選」同一寫法；`features/quest/check.ts` 的 `knownTag` 認 `tendency:` 開頭），玩家關掉這一項時 `contentOff` 裡放的就是這個字串。
+- **`bodywork_rule` 的欄位**（第 43 張補；每個欄位都要寫，`name` 與 `id` 之外）：
+
+  | 欄位 | 型別 | 意思 | 內建值 |
+  |---|---|---|---|
+  | `faction` | 勢力 id | 看好感與敵對值的勢力 | `nectar`（蜜腺） |
+  | `favor.course`、`favor.surgery` | 0～100 整數 | 療程、手術各要的好感 | 40、80 |
+  | `refuse_hostility` | 0～100 整數 | 敵對值到這裡一律不接 | 40 |
+  | `course.max_cells` | 1～14 整數 | 一次最多選幾格 | 3 |
+  | `course.days_per_step` | 正整數 | 每幾天每格長一級 | 7 |
+  | `course.minutes` | 正整數 | 開始那天在療養院待幾分鐘 | 240 |
+  | `course.price.graded`、`face_gender`、`shape` | 非負整數 | 有級數的每級、臉每級、形狀類每格（C$） | 1,200、2,400、1,800 |
+  | `course.discounts` | `[{ favor, mult }]` | 好感折扣，照好感由低到高；`mult` 大於 0、最多 1 | 60 → 0.9；80 → 0.85 |
+  | `surgery.minutes` | 正整數 | 手術那天待幾分鐘 | 480 |
+  | `surgery.price.add`、`remove`、`swap` | 非負整數 | 裝、拆、換（C$） | 12,000、12,000、18,000 |
+  | `surgery.recovery_days` | 正整數 | 術後休養幾天 | 7 |
+  | `surgery.requires_tags` | 字串陣列 | 任一個被玩家關掉，手術就不提供 | `intimate_body`、`tendency:性別流動` |
+  | `receptor.genders` | 性別 id 陣列 | 第一次做療程前要驗受體的性別 | `male` |
+  | `receptor.price`、`receptor.minutes` | 非負整數 | 受體檢驗的價錢（C$）與分鐘 | 300、60 |
+
+- **設施種類的 `bodywork`**（第 12 節）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做療程與手術；內建的是療養院（`sanatorium`，`facility_types.json` 已寫 `bodywork: {}`）。
+- **身體感覺的事件**（第 43 張；`data/world/bodywork_events.json`，範圍 `bodywork`；細節見 [CHARACTER](CHARACTER.md) 1.4 節）：不擋的通知，每筆只有一句 `text`。`body_change` 與 `bodywork_day` 的 `where` 是精確比對、陣列是「任一個」，往上與往下沒辦法用陣列分開，所以有級數的欄位每一個相鄰的級別寫一筆（`where: { field, kind: 'course', from, to }`），同一欄同一個方向共用一句；ids 是 `ev_bw_<欄位>_up_<從第幾級>`、`ev_bw_<欄位>_down_<從第幾級>`（`down_<i>` 是第 i+1 級往下回到第 i 級）。
 - **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to, steps }], grown, price }, receptor?: true }`。`steps` 是開始時算好的級數（形狀類算 1）；`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
 - **狀況**：`bodywork_growing`（長合中，療程期間）、`bodywork_recovery`（術後休養，帶 `until`）。只給描寫用，沒有數值。
 - **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`）、`bodywork_day`（`day`：療程的第幾天）。
@@ -1859,7 +1881,7 @@
 | `hours` | 六個時段的 id；可以依店的類別分開寫（例：正規、黑的） |
 | `districts` | 預設出現在哪些區，給世界包新增街區時參考；實際的位置看街區的清單 |
 | `avatar` | 選填布林（暫定，W90）。`true` 的設施才能改化身的詞條（網內街區的 SKIN 店），[CYBERSPACE](CYBERSPACE.md) 4.1 節；載入檢查收布林 |
-| `bodywork` | M7 已做（第 42 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`）；規則在第 8 節的 `bodywork_rule` |
+| `bodywork` | M7 已做（第 42、43 張）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做身體療程與生殖器手術（[CHARACTER](CHARACTER.md) 1.4 節；內建的是療養院 `sanatorium`，資料已寫 `bodywork: {}`）；規則在第 8 節的 `bodywork_rule` |
 
 
 ### 12.1 交通的線與規則（`transit_line`、`transit_rule`）
@@ -2549,7 +2571,8 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
   - 預算超出時，同一組從第一條放不下開始，後面全部標 `over_budget`；繁簡折疊只收常見字。
   - 提示詞組的 `Promptset.lore`（`overrides`／`added`）與任務的 `lore`（`modes`／`match`／`maxChars`）見 PROMPTS 13.2、13.3；狀態判斷順序見 PROMPTS 9.6。
   - `tasks` 的 `任務:槽`（例：`narrate:pitch`）對 `text:槽` 與 `intent:槽` 都成立。
-- 不帶：提示詞組（那是 AI 工坊的，[PROMPTS](PROMPTS.md) 2.6）、玩家的設定、存檔。音檔不進包（M7 聲音那一組的決定，之後補）。
+- 聲音的對照 `audio_asset`（第 17 節）：同一槽整筆取代，`src` 寫網址或相對路徑；**包不帶音檔**（Q42）。不能加槽、不能改「哪一拍放哪一槽」（那是引擎的固定表，[AUDIO](../art/AUDIO.md) 第 2 節）。
+- 不帶：提示詞組（那是 AI 工坊的，[PROMPTS](PROMPTS.md) 2.6）、玩家的設定、存檔、玩家換的聲音檔。
 
 ### 15.7 樣本
 
@@ -2595,3 +2618,50 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 - 預設的負面提示詞只有畫質類的詞，不放年齡類，也不放血腥類（H5 由引擎固定處理）。
 - 匯出存檔時連圖一起匯出，**引擎還沒做**（排在生圖之後）；現在匯出的存檔不帶圖。
 
+
+## 17. 聲音的資料
+
+> 引擎那一半已經做完（M7-audio-core）；內建的對照（M7-audio-data）與播放層（M7-audio-player）還沒做。槽、推的表與播放層的行為見 [AUDIO](../art/AUDIO.md)；決定見 DECISIONS「M7 第四批裁決」Q39～Q43。
+
+兩種內容，登記者 `core`（`engine/src/core/content/audio.ts`），都可蓋（世界包同一個 id 整筆取代），在規則包裡。欄位表 `engine/data/schemas/audio_asset.json`、`audio_rule.json`。
+
+### 17.1 `audio_asset`：一槽放哪個聲音
+
+素材的 id **就是槽的 id**：固定的槽（[AUDIO](../art/AUDIO.md) 2.2 節）或四族（`bgm_d_<區>`、`bgm_n_<區>`、`bgm_f_<設施種類>`、`amb_ds_<區域狀態>`，2.3 節）。不是一槽的 id 是錯誤（資料與世界包加不了槽）。
+
+| 欄位 | 必填 | 說明 |
+|---|---|---|
+| `id` | 是 | 槽的 id |
+| `name` | 編輯器必填 | 給玩家看的名字 |
+| `src` | 是 | `synth:<合成音>`（名字見 AUDIO 2.6 節）、相對路徑（相對 `ui/public/audio/`）、`http(s):` 或 `data:` 網址；陣列是同一首的幾種格式（1～4 個），播放層挑第一個播得了的。`blob:`、`file:` 這類播放層讀不了的網址是錯誤 |
+| `gain` | | 0～2，預設 1 |
+| `loop` | | `true`、`false`，或 `{ start, end? }`（循環點，秒；`end` 比 `start` 大）。沒寫：音樂與環境音循環，其餘不循環 |
+| `cooldown_ms` | | 0～60000 的整數：同一槽兩次之間至少隔多久 |
+| `fade_ms` | | 0～10000 的整數：換到這一槽時的淡入淡出；沒寫照 `audio_rule.fade_ms` |
+| `license` | | `{ name, author?, url?, note? }`：有寫才查格式。設定頁的製作名單從它產生（全是合成音的不列） |
+
+- 只查格式（最高準則）：不查授權有沒有、路徑長什麼樣、網址指到哪、檔多大。內建資料的授權另外由資料測試要求（只收 CC0、CC BY、買斷，AI 生成的寫服務的條款；AUDIO 第 5 節）。⚠ `data:` 網址照收是暫定（等使用者）。
+- 族的對象不是引用：寫了不存在的區照收，只是不會出聲（設定頁標「找不到對象」）。
+- M7 的內建資料：介面音與音效每一槽一個合成音；音樂與環境音不寫（槽是空的，安靜）。
+
+```json
+{ "id": "sfx_hit", "name": "命中", "src": "synth:hit" }
+{ "id": "bgm_day", "name": "城裡的白天", "src": ["bgm/city_day.ogg", "bgm/city_day.mp3"], "loop": { "start": 4.2, "end": 96 }, "license": { "name": "CC BY 4.0", "author": "範例作者" } }
+```
+
+### 17.2 `audio_rule`：總設定
+
+規則表，只有一筆 `default`；每一欄選填，沒寫照預設（`defaults` 逐鍵合併）。編輯器裡數字欄唯讀。
+
+| 欄位 | 預設 | 範圍 | 說明 |
+|---|---|---|---|
+| `fade_ms` | 1500 | 0～10000 | 音樂與環境音換槽時的淡入淡出（毫秒） |
+| `max_beat_cues` | 8 | 0～64 | 一份報告最多幾個拍子的音 |
+| `max_report_cues` | 2 | 0～8 | 一份報告最多幾個整份的音（錢、升級、拿到東西） |
+| `night_segments` | `["prime", "late"]` | 時段，不重複 | 算夜晚的時段（夜晚的音樂與環境音） |
+| `defaults` | 總 0.8、音樂 0.6、音效 0.8、介面 0.5、環境 0.6 | 0～1 | 第一次開遊戲的音量（`master`、`bgm`、`sfx`、`ui`、`amb`；Q43）；玩家改過就照玩家的，存在瀏覽器 |
+| `max_voices` | 8 | 1～32 | 同時最多幾個音效（多的停最舊的） |
+| `decode_cache_mb` | 64 | 8～1024 | 解碼的快取上限（MB） |
+| `override_cap_mb` | 200 | 1～2000 | 玩家換的檔合計上限（MB；Q42） |
+
+⚠ 音量與 200 MB 是裁決的，其餘數字暫定。

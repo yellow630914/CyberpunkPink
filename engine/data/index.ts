@@ -114,6 +114,8 @@ import vehicleMods from './world/vehicle_mods.json'
 import vehicleShops from './world/vehicle_shops.json'
 import loreEntries from './world/lore_entries.json'
 import mechFrames from './world/mech_frames.json'
+import bodyworkRules from './rules/bodywork.json'
+import bodyworkEvents from './world/bodywork_events.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -131,7 +133,7 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
   // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點、事件、深海八個海域、NPC 自己的日子（nl_poached）。
   // 深海與日子原本另放在 M6_PACK（測試世界載不起來）；M6-data-seams 讓 deep 的規則表問題指得到是哪一筆、testkit 的 worldFor 認「種類/id.欄位：」之後併回來
-  net_site: netSites, event: events, deep_sea: deepSeas, npc_life: npcLife,
+  net_site: netSites, event: [...events, ...bodyworkEvents], deep_sea: deepSeas, npc_life: npcLife,
   path: paths, ability: abilities,
   // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
   event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
@@ -158,6 +160,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   district_state: districtStates, district_state_rule: districtStateRules,
   // M7 載具、世界書、崑崙骨架（dev/work/M7-data-rules.md）；出處與暫定見 SOURCES_M7_RULES、PROVISIONAL_M7_RULES
   vehicle: vehicles, vehicle_mod: vehicleMods, vehicle_shop: vehicleShops, vehicle_rule: vehicleRules, lore_entry: loreEntries, mech_frame: mechFrames,
+  // M7 身體療程與生殖器手術（dev/work/M7-ts-data.md）：規則表 bodywork_rule；事件併在 event 裡（bodywork_events.json）；出處與暫定見 SOURCES_M7_TS、PROVISIONAL_M7_TS
+  bodywork_rule: bodyworkRules,
 }
 
 /**
@@ -564,4 +568,20 @@ export const PROVISIONAL_M7_RULES: Record<string, string[]> = {
   vehicle_shop: ['gas_garage（賣的 10 筆新車的分法）', 'used_car_lot', 'vehicle_mod_shop'],
   vehicle_rule: ['mod_discounts（兩個旗標任一個成立、×0.8）'],
   mech_frame: ['mf_sword_3（Q13 暫照建議；沒寫 stock）'],
+}
+
+/**
+ * M7 身體療程與生殖器手術（dev/work/M7-ts-data.md，第 43 張）。每一批的出處與暫定的格子；規格沒寫的值在工單「規格沒寫或對不上的」列出。
+ */
+export const SOURCES_M7_TS: Record<string, string> = {
+  bodywork_rule: 'CHARACTER 1.4 節（數字）；DATA 第 8 節末「身體療程與生殖器手術」（樣本與載入檢查）；LEWD_SYSTEM 第 9 節（手術要「身體的私密描寫」與「性別流動」都開著）；等於 features/bodywork 的 DEFAULT_BODYWORK_RULE，只有 surgery.requires_tags 多「性別流動」的標籤 tendency:性別流動（照 BOND_QUESTS、LURE_EVENTS、QUESTS「篩選」的 tendency:<標籤> 寫法）',
+  'facility_type/sanatorium': 'CHARACTER 1.4 節（蜜腺療養院）；DATA 第 12 節 bodywork 欄位（現在是空物件 {}）',
+  'event_scope/bodywork': 'EVENTS 3.1 節（body_change、bodywork_day）；M7-plan 9.4 U（機率 30～50%）；其餘欄位（repeat_days、daily_cap、lost）規格沒寫，暫定',
+  event: 'EVENTS 3.1 節（body_change 與 bodywork_day 的 where）；CHARACTER 1.2 節（十四欄的可選值與級數順序）、1.4 節（每一級的身體感覺、手術、每日事件）。ev_bw_ 開頭的 78 筆是這個專案自己寫的短句，只寫身體的感覺與結果',
+}
+
+export const PROVISIONAL_M7_TS: Record<string, string[]> = {
+  bodywork_rule: ['surgery.requires_tags 的 tendency:性別流動（標籤 id 這張定）'],
+  event_scope: ['bodywork（body_change 0.5、bodywork_day 0.3；repeat_days 1、daily_cap 2、lost drop）'],
+  event: ['ev_bw_*（句子都是暫定；形狀類四欄沒有往上往下，各一句；每日事件第 1～35 天分六段）'],
 }

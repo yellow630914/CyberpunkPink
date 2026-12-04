@@ -165,11 +165,20 @@ export function audioSlotOf(id: string): AudioSlotInfo | null {
 
 // ---- 推的固定表（外殼 shell/audio 照它們推；第四批裁決 Q40）----
 
-/** 照 data 的某個鍵再分：map 是那個鍵的值（寫成字）→ 槽；沒寫的值用 else。 */
-export interface BeatSlotSplit {
+/**
+ * 同一個 tag 照 data 再分的一條：data[key] 寫成字等於 is 時對到 slot；沒寫 is 是「有寫、而且不是 false、0、空字」。slot 是 null 是不出聲。
+ * 例：hull 這個 tag 掛上機體、機體受傷、機體解除與機甲的各種動作都用它，只有幾種出聲。
+ */
+export interface BeatSlotCase {
   key: string
-  map: Record<string, string>
-  else: string
+  is?: string
+  slot: string | null
+}
+
+/** 照順序看 cases，第一條對到的；都沒對到用 else（null 是不出聲）。 */
+export interface BeatSlotSplit {
+  cases: readonly BeatSlotCase[]
+  else: string | null
 }
 
 /**
@@ -178,7 +187,7 @@ export interface BeatSlotSplit {
  */
 export const BEAT_SLOTS: Partial<Record<BattleEvent, string | BeatSlotSplit>> = {
   'battle.start': 'sfx_battle_start',
-  'battle.end': { key: 'outcome', map: { win: 'sfx_victory', lose: 'sfx_defeat' }, else: 'sfx_battle_end' },
+  'battle.end': { cases: [{ key: 'outcome', is: 'win', slot: 'sfx_victory' }, { key: 'outcome', is: 'lose', slot: 'sfx_defeat' }], else: 'sfx_battle_end' },
   hit: 'sfx_hit', damage: 'sfx_hit',
   crit: 'sfx_crit',
   graze: 'sfx_graze',
@@ -186,7 +195,7 @@ export const BEAT_SLOTS: Partial<Record<BattleEvent, string | BeatSlotSplit>> = 
   'cover.hit': 'sfx_cover_hit',
   'cover.break': 'sfx_cover_break',
   'cover.raise': 'sfx_cover_raise',
-  down: { key: 'side', map: { ally: 'sfx_ally_down' }, else: 'sfx_down' },
+  down: { cases: [{ key: 'side', is: 'ally', slot: 'sfx_ally_down' }], else: 'sfx_down' },
   subdue: 'sfx_down', surrender: 'sfx_down',
   load: 'sfx_load',
   overload: 'sfx_overload',
@@ -198,8 +207,22 @@ export const BEAT_SLOTS: Partial<Record<BattleEvent, string | BeatSlotSplit>> = 
   move: 'sfx_move', push: 'sfx_move', pull: 'sfx_move',
   flee: 'sfx_flee',
   reinforce: 'sfx_reinforce', call_in: 'sfx_reinforce',
-  overlay: 'sfx_summon', hull: 'sfx_summon',
-  'overlay.down': 'sfx_summon_down', 'hull.break': 'sfx_summon_down',
+  // overlay：召喚物、無人機的各種事；只有放出來（沒有其他記號的那一拍，或叫來的車）出召喚的聲音
+  overlay: {
+    cases: [
+      { key: 'none', slot: null }, { key: 'orphan', slot: null }, { key: 'returned', slot: null }, { key: 'recalled', slot: null },
+      { key: 'taken', slot: null }, { key: 'rewrite', slot: null }, { key: 'target', slot: null },
+      { key: 'expired', slot: 'sfx_summon_down' }, { key: 'stun', slot: 'sfx_status' }, { key: 'stunned', slot: 'sfx_status' },
+      { key: 'repair', slot: 'sfx_heal' }, { key: 'guard', slot: 'sfx_cover_raise' }, { key: 'from', slot: 'sfx_move' },
+    ],
+    else: 'sfx_summon',
+  },
+  // hull：機體的各種事（掛上、受傷、解除，加上機甲功能的充能、連結、回灌……）；只有掛上、損毀、受傷出聲
+  hull: {
+    cases: [{ key: 'mount', slot: 'sfx_summon' }, { key: 'end', is: 'break', slot: 'sfx_summon_down' }, { key: 'end', slot: null }, { key: 'amount', slot: 'sfx_hit' }],
+    else: null,
+  },
+  'overlay.down': 'sfx_summon_down',
   media: 'sfx_camera',
   shift: 'sfx_net_shift',
   jam: 'sfx_net_jam', break: 'sfx_net_jam', pin: 'sfx_net_jam', tether: 'sfx_net_jam',
@@ -234,6 +257,11 @@ export interface ActivityMusic {
   bgm?: string[]
   amb?: string[]
   stop?: true
+  /**
+   * 這一種進行中時，清單上的這幾種讓給它（不問）。活動的 order 不一定是巢狀的順序：深海（order 52）裡的每一片海是一段竄網（order 50），
+   * 照 order 會先問到竄網；寫了 over 才放得到 bgm_deep。
+   */
+  over?: string[]
 }
 
 const NET: ActivityMusic = { bgm: ['bgm_net'], amb: ['amb_net'], stop: true }
@@ -247,7 +275,7 @@ export const ACTIVITY_MUSIC: Readonly<Record<string, ActivityMusic>> = {
   defeat: { bgm: ['bgm_defeat'], stop: true },
   'defeat.entry': { bgm: ['bgm_defeat'], stop: true },
   netrun: NET, 'face.net': NET, dive: NET, colony: NET, reef: NET,
-  deep: { bgm: ['bgm_deep', 'bgm_net'], amb: ['amb_net'], stop: true },
+  deep: { bgm: ['bgm_deep', 'bgm_net'], amb: ['amb_net'], stop: true, over: ['netrun'] },
   commission: { bgm: ['bgm_commission'] },
   quest: { bgm: ['bgm_quest', 'bgm_commission'] },
   live: { bgm: ['bgm_live'] },
@@ -300,7 +328,7 @@ export type AudioLoop = boolean | { start: number; end?: number }
 
 /** audio_asset：一槽放哪個檔（id 就是槽的 id）。 */
 export interface AudioAssetEntry extends ContentEntry {
-  /** 'synth:<名字>'、相對路徑（相對 ui/public/audio/）或 http(s) 網址；陣列是同一首的幾種格式（最多 4），播放層挑第一個播得了的 */
+  /** 'synth:<名字>'、相對路徑（相對 ui/public/audio/）、http(s) 或 data: 網址；陣列是同一首的幾種格式（最多 4），播放層挑第一個播得了的 */
   src: string | string[]
   /** 0～2，預設 1 */
   gain?: number
@@ -367,8 +395,9 @@ const closedKeys = (at: string, raw: Record<string, unknown>, keys: readonly str
 const schemeOf = (src: string): string | null => /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(src)?.[1]?.toLowerCase() ?? null
 
 /**
- * 一個 src 的問題（只查格式；最高準則：不查路徑長什麼樣、網址指到哪裡、有沒有授權）。
- * synth: 要是 SYNTH_PRESETS 裡的名字；http(s) 網址與相對路徑照收；data: 不收（世界包不帶音檔）；其他網址種類播放層讀不了。
+ * 一個 src 的問題（只查格式；最高準則：不查路徑長什麼樣、網址指到哪裡、有沒有授權、檔有多大）。
+ * synth: 要是 SYNTH_PRESETS 裡的名字；http(s)、data: 網址與相對路徑（含 ../、開頭的 /）照收；其他網址種類（blob:、file:……）播放層讀不了，不收。
+ * data: 照收是暫定（最高準則「拿不準時選不處理」；Q42 的「世界包不帶音檔」讀成包的格式沒有附檔，不另外擋；ADR 0024「實作補記：M7-audio-core」等使用者）。
  */
 export function audioSrcProblem(src: unknown, at = 'src'): string | null {
   if (!isText(src)) return `${at} 要是不空的文字（synth:<名字>、相對路徑或 http(s) 網址）`
@@ -378,9 +407,8 @@ export function audioSrcProblem(src: unknown, at = 'src'): string | null {
     const name = src.slice(SYNTH_PREFIX.length)
     return (SYNTH_PRESETS as readonly string[]).includes(name) ? null : `${at}：沒有這個合成音 ${JSON.stringify(name)}（只有 ${SYNTH_PRESETS.join('、')}）`
   }
-  if (scheme === 'http' || scheme === 'https') return null
-  if (scheme === 'data') return `${at}：不收 data: 網址（世界包不帶音檔；自己的檔在設定的「聲音素材」頁換）`
-  return `${at}：播放層讀不了 ${scheme}: 網址（只收 synth:、http(s) 網址或相對路徑）`
+  if (scheme === 'http' || scheme === 'https' || scheme === 'data') return null
+  return `${at}：播放層讀不了 ${scheme}: 網址（只收 synth:、http(s)、data: 網址或相對路徑；自己的檔在設定的「聲音素材」頁換）`
 }
 
 /** audio_asset 一筆的格式。 */

@@ -6,9 +6,10 @@ import { describe, expect, it } from 'vitest'
 import type { Change, CheckRoll, Feature, GameState, Kernel, MusicContext, Report, ReportKind, TimelineBeat } from '../../src'
 import {
   ACTIVITY_MUSIC, AUDIO_ASSET_KIND, AUDIO_CHANNELS, AUDIO_GROUPS, AUDIO_SLOTS, AUDIO_SLOT_FAMILIES, BATTLE_EVENTS, BEAT_SLOTS, DEFAULT_AUDIO_RULE,
-  REPORT_SLOTS, ROLL_SLOTS, SYNTH_NOTES, SYNTH_PRESETS, audioManifest, audioRuleOf, audioSlotOf, cuesOf, musicContextOf, musicFor, segmentOf,
+  REPORT_SLOTS, ROLL_SLOTS, SYNTH_NOTES, SYNTH_PRESETS, audioManifest, audioRuleOf, audioSlotOf, cuesOf, musicContextOf, musicFor, segmentOf, toMinutes,
 } from '../../src'
 import { clone } from '../../src/core/util/clone'
+import { allFeatures } from '../../src/features'
 import { BATTLE_SETUPS, makeBattleGame, makeGame, makeKernel, makeState } from '../../src/testkit'
 
 // ---- 測試自帶的最小內容 ----
@@ -85,7 +86,7 @@ function beat(tag?: string, data?: Record<string, unknown>, degree?: CheckRoll['
 const slotsOf = (cues: Array<{ slot: string }>): string[] => cues.map((c) => c.slot)
 
 /** BEAT_SLOTS 一列的每一個槽（分的那一種是 map 的值與 else）。 */
-const beatTargets = (): string[] => Object.values(BEAT_SLOTS).flatMap((row) => (typeof row === 'string' ? [row] : row ? [...Object.values(row.map), row.else] : []))
+const beatTargets = (): string[] => Object.values(BEAT_SLOTS).flatMap((row) => (typeof row === 'string' ? [row] : row ? [...row.cases.map((c) => c.slot), row.else] : [])).filter((x): x is string => x !== null)
 
 // ---- 測試 ----
 
@@ -119,9 +120,17 @@ describe('固定的清單（1591）', () => {
       for (const id of m.bgm ?? []) expect(audioSlotOf(id)?.channel, id).toBe('bgm')
       for (const id of m.amb ?? []) expect(audioSlotOf(id)?.channel, id).toBe('amb')
     }
+    for (const m of Object.values(ACTIVITY_MUSIC)) for (const kind of m.over ?? []) expect(Object.keys(ACTIVITY_MUSIC)).toContain(kind)
     expect(Object.keys(ACTIVITY_MUSIC)).not.toContain('battle')
     expect(Object.keys(ACTIVITY_MUSIC)).not.toContain('event')
     for (const p of SYNTH_PRESETS) expect(SYNTH_NOTES[p]?.trim().length, p).toBeGreaterThan(0)
+  })
+
+  it('活動表的每一種都是裝了全部功能時真的有人登記的活動（字打錯就永遠不會放）；over 的那一種 order 比較小', () => {
+    const k = makeKernel(allFeatures())
+    const order = new Map(k.activity.list().map((d) => [d.kind, d.order]))
+    expect(Object.keys(ACTIVITY_MUSIC).filter((kind) => !order.has(kind))).toEqual([])
+    for (const [kind, m] of Object.entries(ACTIVITY_MUSIC)) for (const inner of m.over ?? []) expect(order.get(inner)!, `${kind} over ${inner}`).toBeLessThan(order.get(kind)!)
   })
 
   it('介面以外的每一槽都推得到：音效從固定表、音樂與環境音從 musicFor 的順序', () => {
@@ -153,16 +162,16 @@ describe('兩種內容的格式（1592、1593）', () => {
   const k = makeKernel()
   const bad = (entry: Record<string, unknown>): string[] => k.content.validate(AUDIO_ASSET_KIND, [entry])
 
-  it('src：synth: 要是有的合成音；data:、blob: 擋；http:、https:、相對路徑、../ 照收；陣列 1～4 個', () => {
+  it('src：synth: 要是有的合成音；blob:、file: 擋（播放層讀不了）；http:、https:、data:、相對路徑、../ 照收（最高準則）；陣列 1～4 個', () => {
     expect(bad({ id: 'sfx_hit', src: 'synth:hit' })).toEqual([])
     expect(bad({ id: 'sfx_hit', src: 'synth:nope' }).join()).toMatch(/合成音/)
-    expect(bad({ id: 'sfx_hit', src: 'data:audio/ogg;base64,AAAA' }).join()).toMatch(/data:/)
     expect(bad({ id: 'sfx_hit', src: 'blob:abc' }).join()).toMatch(/blob/)
-    for (const src of ['http://example.org/hit.ogg', 'https://example.org/hit.ogg', 'sfx/hit.ogg', '../x.ogg', '/abs/hit.ogg']) expect(bad({ id: 'sfx_hit', src }), src).toEqual([])
+    expect(bad({ id: 'sfx_hit', src: 'file:///c/hit.ogg' }).join()).toMatch(/file/)
+    for (const src of ['http://example.org/hit.ogg', 'https://example.org/hit.ogg', 'data:audio/ogg;base64,AAAA', 'sfx/hit.ogg', '../x.ogg', '/abs/hit.ogg']) expect(bad({ id: 'sfx_hit', src }), src).toEqual([])
     expect(bad({ id: 'sfx_hit', src: ['a.ogg', 'a.mp3'] })).toEqual([])
     expect(bad({ id: 'sfx_hit', src: [] }).length).toBeGreaterThan(0)
     expect(bad({ id: 'sfx_hit', src: ['1', '2', '3', '4', '5'] }).length).toBeGreaterThan(0)
-    expect(bad({ id: 'sfx_hit', src: ['a.ogg', 'data:x'] }).join()).toMatch(/src\[1\]/)
+    expect(bad({ id: 'sfx_hit', src: ['a.ogg', 'blob:x'] }).join()).toMatch(/src\[1\]/)
     expect(bad({ id: 'sfx_hit' }).join()).toMatch(/src/)
     expect(bad({ id: 'sfx_hit', src: '  ' }).length).toBeGreaterThan(0)
   })
@@ -234,7 +243,25 @@ describe('cuesOf：報告 → 音效提示（1594、1595）', () => {
       ],
     })])
     expect(slotsOf(cues)).toEqual(['sfx_victory', 'sfx_defeat', 'sfx_battle_end', 'sfx_battle_end', 'sfx_ally_down', 'sfx_down'])
-    expect(cues[3]!.why).toBe('拍子 battle.end（outcome：沒寫）')
+    expect(cues[0]!.why).toBe('拍子 battle.end（outcome：win）')
+    expect(cues[3]!.why).toBe('拍子 battle.end')
+  })
+
+  it('同一個 tag 好幾種意思的照 data 再分：hull 只有掛上、損毀、受傷出聲；overlay 放出來才是召喚', () => {
+    const k = makeKernel()
+    const cues = cuesOf(k, makeState(), [rep({
+      timeline: [
+        beat('hull', { target: 'a', mount: true, name: '機甲' }), beat('hull', { target: 'a', end: 'break' }), beat('hull', { target: 'a', end: 'battle_end' }),
+        beat('hull', { target: 'a', amount: 6, left: 4 }), beat('hull', { target: 'a', amount: 0, left: 10 }), beat('hull', { charge: 1, side: 'ally' }),
+        beat('overlay', { overlay: 'o1', kind: 'drone', slot: 2 }), beat('overlay', { overlay: 'o1', kind: 'drone', slot: 2, target: 'b' }),
+        beat('overlay', { overlay: 'o1', kind: 'drone', slot: 2, expired: true }), beat('overlay', { overlay: 'o1', kind: 'drone', from: 2, slot: 3 }),
+      ],
+    })])
+    expect(cues.map((c) => [c.beat, c.slot])).toEqual([
+      [0, 'sfx_summon'], [1, 'sfx_summon_down'], [3, 'sfx_hit'], [6, 'sfx_summon'], [8, 'sfx_summon_down'], [9, 'sfx_move'],
+    ])
+    expect(cues[0]!.why).toBe('拍子 hull（mount）')
+    expect(cues[1]!.why).toBe('拍子 hull（end：break）')
   })
 
   it('不是戰鬥事件的拍子照骰的成功程度；沒有骰不出聲', () => {
@@ -306,8 +333,9 @@ describe('musicContextOf、musicFor：情境 → 候選的槽（1596、1597）',
     expect(musicFor(k, ctxOf({ night: true })).bgm).toEqual(['bgm_night', 'bgm_day'])
     expect(musicFor(k, ctxOf()).bgm).toEqual(['bgm_day'])
     // 規則表改夜晚的時段、淡入淡出
+    const late = stateIn(k, { night: true })
     k.content.load('audio_rule', [{ id: 'default', night_segments: [], fade_ms: 300 }])
-    const ctx = musicContextOf(k, stateIn(k, { night: true }))
+    const ctx = musicContextOf(k, late)
     expect(ctx.night).toBe(false)
     expect(musicFor(k, ctx)).toEqual({ bgm: ['bgm_d_neon', 'bgm_day'], amb: ['amb_city'], fade_ms: 300 })
   })
@@ -342,7 +370,10 @@ describe('musicContextOf、musicFor：情境 → 候選的槽（1596、1597）',
     expect(musicFor(k, ev).bgm).toEqual(['bgm_commission', 'bgm_d_neon', 'bgm_day'])
     const net = musicContextOf(k, stateIn(k, { acts: ['netrun', 'commission'], night: true }))
     expect(musicFor(k, net)).toEqual({ bgm: ['bgm_net'], amb: ['amb_net'], fade_ms: 1500 })
-    expect(musicFor(k, musicContextOf(k, stateIn(k, { acts: ['deep', 'netrun'] })))).toEqual({ bgm: ['bgm_deep', 'bgm_net'], amb: ['amb_net'], fade_ms: 1500 })
+    // 深海裡的每一片海是一段竄網（order 比深海小）：竄網讓給深海（over）
+    const deep = musicContextOf(k, stateIn(k, { acts: ['deep', 'netrun'] }))
+    expect(deep.activities).toEqual(['netrun', 'deep'])
+    expect(musicFor(k, deep)).toEqual({ bgm: ['bgm_deep', 'bgm_net'], amb: ['amb_net'], fade_ms: 1500 })
     // 任務線的行程沒有素材就用委託的
     expect(musicFor(k, ctxOf({ activities: ['quest'] })).bgm).toEqual(['bgm_quest', 'bgm_commission', 'bgm_day'])
     // 表上沒有的活動不換
@@ -363,7 +394,7 @@ describe('musicContextOf、musicFor：情境 → 候選的槽（1596、1597）',
     expect(musicFor(k, odd)).toEqual({ bgm: ['bgm_d_neon', 'bgm_day'], amb: ['amb_indoor'], fade_ms: 1500 })
     // 區域狀態：照 id 排
     const s = stateIn(k, { night: true })
-    const now = s.time.day * 1440 + s.time.hour * 60
+    const now = toMinutes(s.time)
     k.changes.applyAll(s, [
       { op: 'district.add', inst: { state: 'gang_war', district: 'neon', from: now - 60, until: now + 1440, source: 'city' } },
       { op: 'district.add', inst: { state: 'checkpoint', district: 'neon', from: now - 60, until: now + 1440, source: 'city' } },

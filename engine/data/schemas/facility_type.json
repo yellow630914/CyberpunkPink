@@ -94,6 +94,14 @@
         "widget": "json"
       }
     },
+    "bodywork": {
+      "type": "object",
+      "x-cpp": {
+        "label": "身體療程",
+        "help": "選填物件（現在是空的 {}）：寫了的設施可以做身體療程與生殖器手術（規則見身體療程規則）。",
+        "widget": "json"
+      }
+    },
     "detox": {
       "type": "object",
       "x-cpp": {
@@ -195,6 +203,7 @@
       "therapy": {
         "kind": "counsel"
       },
+      "bodywork": {},
       "detox": {
         "favor": {
           "faction": "honey",

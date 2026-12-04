@@ -232,7 +232,8 @@
     ],
     "therapy": {
       "kind": "counsel"
-    }
+    },
+    "bodywork": {}
   },
   {
     "id": "mission",
