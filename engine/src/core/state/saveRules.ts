@@ -4,7 +4,7 @@
 
 import type { EnemyCoef, EnemyCoefTable, SaveRules } from '../types'
 import { clone } from '../util/clone'
-import { bool, clamp, int, isId, isRecord, num, oneOf } from '../util/sanitize'
+import { bool, clamp, int, isRecord, num, oneOf } from '../util/sanitize'
 import { DEFAULT_RULES } from './blank'
 
 export const DIFFICULTIES = ['story', 'easy', 'normal', 'hard', 'legend', 'custom'] as const
@@ -59,6 +59,14 @@ export function enemyCoefFor(rules: Pick<SaveRules, 'enemyCoef'>, grade: number,
  */
 export const CONTENT_TAG_INTIMATE_BODY = 'intimate_body'
 
+/**
+ * contentOff 收的標籤鍵（內容的 tags 的字，玩家看不到的鍵）：不空、前後沒有空白、最多 80 個字、沒有控制字元。
+ * 不限小寫英數（`tendency:性別流動` 這類中文標籤要進得了存檔規則）；只管格式，不做任何內容檢查。
+ */
+export function isTagKey(v: unknown): v is string {
+  return typeof v === 'string' && v.length > 0 && v.length <= 80 && v === v.trim() && !/[\u0000-\u001f\u007f-\u009f]/.test(v)
+}
+
 /** 這個標籤的內容現在開著嗎（沒有被玩家關掉）。 */
 export function contentAllowed(rules: Pick<SaveRules, 'contentOff'>, tag: string): boolean {
   return !rules.contentOff.includes(tag)
@@ -101,7 +109,7 @@ export function sanitizeRules(raw: unknown): SaveRules {
     startPerkPoints: Math.max(0, int(r.startPerkPoints, d.startPerkPoints)),
     startCyberPoints: Math.max(0, int(r.startCyberPoints, d.startCyberPoints)),
     startMoney: Math.max(0, int(r.startMoney, d.startMoney)),
-    contentOff: Array.isArray(r.contentOff) ? [...new Set(r.contentOff.filter(isId))].sort() : [],
+    contentOff: Array.isArray(r.contentOff) ? [...new Set(r.contentOff.filter(isTagKey))].sort() : [],
     npcLifeEvery: intIn(r.npcLifeEvery, NPC_LIFE_EVERY_RANGE) ? r.npcLifeEvery : d.npcLifeEvery,
     npcLifeCatchup: intIn(r.npcLifeCatchup, NPC_LIFE_CATCHUP_RANGE) ? r.npcLifeCatchup : d.npcLifeCatchup,
     npcLifeIntimate: r.npcLifeIntimate === null || intIn(r.npcLifeIntimate, NPC_LIFE_INTIMATE_RANGE) ? r.npcLifeIntimate : d.npcLifeIntimate,

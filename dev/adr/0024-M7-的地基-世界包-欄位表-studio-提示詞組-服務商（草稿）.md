@@ -1200,3 +1200,13 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 第 46 張只寫資料（AUDIO.md 第 5 節的表照抄）；放 `data/rules/`，不是草稿寫的 `data/audio/`。
 - 第 47 張的播放層不碰瀏覽器 API、後端注入；測試用假的後端。`stores/engine.ts` 只加 `audio` 一個物件。
 - 第 48 張（設定頁、聲音素材頁、靜音鍵、製作名單、聲音紀錄）派工前另寫：照 `AudioManifest.slots`（含族的槽與 `orphan`）列，聲音紀錄用 `AudioCue.why`。
+
+## 實作補記：M7-audio-player
+
+工單 dev/work/M7-audio-player.md（M7-plan 第 47 張；cpp-ui）。不變式 1600。驗收測試已搬到 `ui/tests/audio/M7-audio-player.test.ts`（17 條）。程式：`ui/src/audio/`（`player`、`webBackend`、`synth`、`urls`、`settings`、`overrides`）、`ui/src/stores/audio.ts`、`stores/engine.ts` 的 `audio` 物件、`App.vue` 建立 store 一次。設計書：AUDIO.md 4.1 節、UI.md 15.1 節。
+
+- 規則不落在介面：哪一拍放哪一槽、候選順序全讀引擎（`cuesOf`、`musicFor`）；介面只做「放不放得出來」與音量。
+- 音樂與環境音的挑選照序列化（連續換狀態不會同時挑到兩次）。
+- 切到背景時靜音是固定值 `MUTE_IN_BACKGROUND`（Q43；M7-plan 9.8 AF 未定）。
+- 預載的時機（群組對應到畫面與狀態）是介面暫定的，見 AUDIO.md 4.1。
+- 玩家換的檔網址（`blob:`）與世界包的 `src` 原樣播，不檢查（最高準則）。

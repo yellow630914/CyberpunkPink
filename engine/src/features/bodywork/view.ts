@@ -20,7 +20,8 @@ export interface CourseViewCell {
 
 export interface BodyworkView {
   here: BodyworkHere | null
-  course: { cells: CourseViewCell[]; grown: number; nextAt: number; endsAt: number; price: number } | null
+  /** total：共幾次（各格級數最大的那一個，至少 1）；grown：已經長了幾次 */
+  course: { cells: CourseViewCell[]; grown: number; total: number; nextAt: number; endsAt: number; price: number } | null
   /** 這個主角要驗、還沒驗 */
   receptorNeeded: boolean
   /** 只看篩選：requires_tags 都開著 */
@@ -39,7 +40,7 @@ export function bodyworkView(k: Kernel, state: GameState): BodyworkView {
     course: c
       ? {
         cells: c.cells.map((x) => ({ field: x.field, label: BODY_FIELD_LABELS[x.field], from: x.from, now: sheet ? bodyValue(sheet.body, x.field, sheet.gender) : x.from, to: x.to })),
-        grown: c.grown, nextAt: c.start + (c.grown + 1) * period, endsAt: c.start + totalOf(c) * period, price: c.price,
+        grown: c.grown, total: totalOf(c), nextAt: c.start + (c.grown + 1) * period, endsAt: c.start + totalOf(c) * period, price: c.price,
       }
       : null,
     receptorNeeded: receptorNeeded(state, rule),

@@ -201,7 +201,7 @@ get audio(): { cues(reports): AudioCue[]; context(o?): MusicContext; music(ctx?)
 - `engine/src/shell/audio/index.ts`（新）、`engine/src/shell/game.ts`（`Game.audio`）、`engine/src/shell/index.ts`。
 - `engine/src/testkit/schemas.ts`：不必動（欄位表這一張寫，`PENDING` 照舊是空的）。
 - `engine/data/schemas/audio_asset.json`、`audio_rule.json`（新）與 `engine/data/schemas/index.ts`。
-- 測試：`engine/tests/shell/M7-audio-core.test.ts`（這一張的）、`engine/tests/pending/M7-audio-data.test.ts`（第 46 張）、`ui/tests/pending/M7-audio-player.test.ts`（第 47 張）。
+- 測試：`engine/tests/shell/M7-audio-core.test.ts`（這一張的）、`engine/tests/pending/M7-audio-data.test.ts`（第 46 張）、`ui/tests/audio/M7-audio-player.test.ts`（第 47 張，已搬）。
 - `dev/invariants.md` 1591～1600；`dev/adr/0024` D13 改寫與文末「實作補記：M7-audio-core」；下游工單 dev/work/M7-audio-data.md、M7-audio-player.md。
 - 設計書：新增 docs/art/AUDIO.md；DATA 第 17 節「聲音的資料」與 1.2 的兩列、15.6；UI 15.1 的「聲音」；PLAN 3.1；README；DECISIONS。
 

@@ -157,9 +157,8 @@ describe('分頁的出現與消失', () => {
     expect(tabsOf(h)).toEqual(['身體療程'])
   })
 
-  // 引擎的 sanitizeRules 用 isId（只收小寫英數與 _.:-）過濾 contentOff，中文的標籤 id 會被整個丟掉：
-  // 玩家關掉「性別流動」（tendency:性別流動）之後，存檔規則裡根本沒有它，手術照樣出現。等引擎改了這一條再把 .fails 拿掉。
-  it.fails('關掉「性別流動」進得了存檔規則的 contentOff（引擎現在會丟掉中文的標籤 id）', async () => {
+  // 引擎的 sanitizeRules 現在收中文的標籤 id（isTagKey；M7-engine-followups-3 第 6 項）：關掉「性別流動」（tendency:性別流動）進得了 contentOff，手術就不出現。
+  it('關掉「性別流動」進得了存檔規則的 contentOff', async () => {
     const { pinia, go, e } = start({ rules: rulesFromUi({ filterFluid: false }) })
     await go()
     expect(e.bodywork.view()!.surgeryOffered).toBe(false)

@@ -1425,10 +1425,10 @@
   | `receptor.price`、`receptor.minutes` | 非負整數 | 受體檢驗的價錢（C$）與分鐘 | 300、60 |
 
 - **設施種類的 `bodywork`**（第 12 節）：選填物件（現在是空的 `{}`）。寫了的那一種設施可以做療程與手術；內建的是療養院（`sanatorium`，`facility_types.json` 已寫 `bodywork: {}`）。
-- **身體感覺的事件**（第 43 張；`data/world/bodywork_events.json`，範圍 `bodywork`；細節見 [CHARACTER](CHARACTER.md) 1.4 節）：不擋的通知，每筆只有一句 `text`。`body_change` 與 `bodywork_day` 的 `where` 是精確比對、陣列是「任一個」，往上與往下沒辦法用陣列分開，所以有級數的欄位每一個相鄰的級別寫一筆（`where: { field, kind: 'course', from, to }`），同一欄同一個方向共用一句；ids 是 `ev_bw_<欄位>_up_<從第幾級>`、`ev_bw_<欄位>_down_<從第幾級>`（`down_<i>` 是第 i+1 級往下回到第 i 級）。
+- **身體感覺的事件**（第 43 張；`data/world/bodywork_events.json`，範圍 `bodywork`；細節見 [CHARACTER](CHARACTER.md) 1.4 節）：不擋的通知，每筆只有一句 `text`。有級數的欄位的 `body_change` 觸發點帶 `dir`（`up`／`down`），所以每欄寫兩筆（`where: { field, kind: 'course', dir }`），ids 是 `ev_bw_<欄位>_up`、`ev_bw_<欄位>_down`；形狀類不帶 `dir`；共 36 筆。
 - **主角的 `ext.bodywork`**（`actor.ext` 的鍵 `bodywork`）：`{ course?: { start, cells: [{ field, from, to, steps }], grown, price }, receptor?: true }`。`steps` 是開始時算好的級數（形狀類算 1）；`start` 是開始長的時刻（遊戲分鐘），`from` 是開始時存的值（沒存是 `null`），`grown` 是已經長了幾次；做完或停掉就拿掉 `course`。`receptor` 是做過受體檢驗。長的時刻只看 `start`，不用亂數。
 - **狀況**：`bodywork_growing`（長合中，療程期間）、`bodywork_recovery`（術後休養，帶 `until`）。只給描寫用，沒有數值。
-- **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`）、`bodywork_day`（`day`：療程的第幾天）。
+- **觸發點**（[EVENTS](EVENTS.md) 3.1 節）：`body_change`（`field`、`from`、`to`、`kind`；有級數的療程另帶 `dir`）、`bodywork_day`（`day`：療程的第幾天）。
 
 ## 9. 委託副本
 
@@ -2566,7 +2566,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 - 1.2 節的各種內容種類與規則表，照各自的欄位；**不能改**框架裡的設定（現實與內海兩層世界、粉牆與牆外、橋與沉溺、大潮崩、城市的基本氛圍、題材的底線，[UI](../art/UI.md) 15.2.3）。
 - 世界書條目 `lore_entry`（登記者 `lore`，`engine/src/features/lore/`）：⚠ 暫定能帶（[PROMPTS](PROMPTS.md) 第 9 節）。條目自己的成人旗標照舊；包的 `adult` 只是提醒，不會自動讓條目變成人專用。同一個 `uid` 整筆取代（寫在包的 `content.lore_entry`）。暫定讀法（細節在 PROMPTS 9.2～9.6、13.1～13.3）：
   - `keysecondary` 有寫時要再命中其中一個（酒館的 AND_ANY）。
-  - 變體與 `gate` 的旗標讀 `state.flags`：`world:xxx` 就是同名的鍵；`filter:no_<題材>` 成立是 `state.rules.contentOff` 含該題材。
+  - 變體與 `gate` 的旗標讀 `state.flags`：`world:xxx` 就是同名的鍵；`filter:no_<題材>` 成立是 `state.rules.contentOff` 含該題材。`contentOff` 的鍵是題材標籤的字（不限小寫英數，`tendency:性別流動` 這類中文標籤收得進來；不空、前後沒有空白、最多 80 字、沒有控制字元，只管格式；M7-engine-followups-3）。
   - 依層看 `state.location.subnet`：有子網算網內（`net`），否則是現實（`meat`）。
   - 預算超出時，同一組從第一條放不下開始，後面全部標 `over_budget`；繁簡折疊只收常見字。
   - 提示詞組的 `Promptset.lore`（`overrides`／`added`）與任務的 `lore`（`modes`／`match`／`maxChars`）見 PROMPTS 13.2、13.3；狀態判斷順序見 PROMPTS 9.6。

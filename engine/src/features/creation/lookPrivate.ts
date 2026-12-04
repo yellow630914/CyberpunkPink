@@ -169,10 +169,14 @@ export interface PrivateOptions {
   detail: string[]
 }
 
-/** 建角下拉用的選項：照草稿的性別。 */
-export function privateOptions(gender?: string): PrivateOptions {
+/**
+ * 建角下拉用的選項：照草稿的性別。
+ * organs（選填）：明寫的器官（look.private.organs 或 organsOf 的結果，手術之後的身體）；有給就照它（陰莖在前，不認得的略過），沒給照性別。
+ */
+export function privateOptions(gender?: string, organs?: readonly string[]): PrivateOptions {
+  const keys: PrivateGroupKey[] = organs ? (['penis', 'vulva'] as const).filter((key) => organs.includes(key)) : privateGroupsOf(gender)
   return {
-    groups: privateGroupsOf(gender).map((key) => {
+    groups: keys.map((key) => {
       const t = PRIVATE_GROUPS[key]
       return { key, name: t.name, sizeName: t.sizeName, shapeName: t.shapeName, size: [...t.size], shape: [...t.shape] }
     }),

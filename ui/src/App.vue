@@ -8,6 +8,7 @@ import { useSettings } from './stores/settings'
 import { useUi, DIALOG_TITLES, type DialogName } from './stores/ui'
 import { useSaves } from './stores/saves'
 import { useWorkshop } from './stores/workshop'
+import { useAudio } from './stores/audio'
 import { keyAction, isTyping } from './lib/keys'
 import { freshEffects } from './lib/engineView'
 
@@ -15,6 +16,7 @@ import { freshEffects } from './lib/engineView'
 const route = useRoute()
 const g = useGame()
 const eng = useEngine()
+useAudio() // 聲音的播放層（建立一次；M7-audio-player）
 const settings = useSettings()
 const ui = useUi()
 // 換全頁時關掉所有對話框：對話框只屬於打開它的那一頁

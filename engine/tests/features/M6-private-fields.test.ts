@@ -331,6 +331,13 @@ describe('M6-private-fields：creationLook(...).private（給畫面的選項）'
     expect(opts('futa').groups[0]!.size).toEqual(['小', '中', '大', '巨'])
   })
 
+  it('privateOptions 的 organs 參數：有給就照它（陰莖在前、不認得的略過），沒給照性別（M7-engine-followups-3）', () => {
+    expect(privateOptions('female', ['penis']).groups.map((g) => g.key)).toEqual(['penis'])
+    expect(privateOptions('male', ['vulva', 'penis', 'x']).groups.map((g) => g.key)).toEqual(['penis', 'vulva'])
+    expect(privateOptions('futa', ['vulva']).groups).toEqual(privateOptions('futa').groups.filter((g) => g.key === 'vulva'))
+    expect(privateOptions('male').groups.map((g) => g.key)).toEqual(['penis'])
+  })
+
   it('privateOptions 與 creationLook 給的一樣；每個選項都過得了 privateBlock', () => {
     expect(privateOptions('futa')).toEqual(opts('futa'))
     for (const gender of GENDER_IDS) {

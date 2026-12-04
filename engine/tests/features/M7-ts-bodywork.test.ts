@@ -210,7 +210,7 @@ describe('M7-ts-bodywork：開始（一次付清）', () => {
     const c = BW.readBodywork(g.state).course
     expect(BW.bodyworkView(g.k, g.state).course).toMatchObject({
       cells: [{ field: 'bust_size', label: '胸的大小', from: '中', now: '中', to: '爆' }, { field: 'hip_shape', label: '臀的形狀', from: '圓', now: '圓', to: '心形' }],
-      nextAt: c.start + 7 * DAY, endsAt: c.start + 21 * DAY,
+      grown: 0, total: 3, nextAt: c.start + 7 * DAY, endsAt: c.start + 21 * DAY,
     })
   })
 })

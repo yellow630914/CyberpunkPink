@@ -1,7 +1,7 @@
 # 聲音
 
 > 上層：[GAME_DESIGN](../GAME_DESIGN.md)。依賴：[DATA](../systems/DATA.md) 第 17 節（兩種內容的欄位）、[UI](UI.md) 15.1 節（設定的「聲音」）、[COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md)（戰鬥的拍子）。
-> 實作：`engine/src/core/content/audio.ts`（固定的槽與推的表）、`engine/src/shell/audio/`（從報告與狀態推出該放哪一槽）、`ui/src/audio/`（播放層，M7-audio-player）。決定：DECISIONS「M7 第四批裁決」Q39～Q43；dev/adr/0024 D13 與「實作補記：M7-audio-core」。
+> 實作：`engine/src/core/content/audio.ts`（固定的槽與推的表）、`engine/src/shell/audio/`（從報告與狀態推出該放哪一槽）、`ui/src/audio/`（播放層）與 `ui/src/stores/audio.ts`（接引擎與瀏覽器）（M7-audio-player）。決定：DECISIONS「M7 第四批裁決」Q39～Q43；dev/adr/0024 D13 與「實作補記：M7-audio-core」。
 
 M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「現在該放哪一槽」，介面的播放層照著播。**實際的音檔之後再放進槽裡**（潤色那一步；音樂由使用者在本機自己產）。M7 的音效與介面音全部用程式產生的合成音，音樂與環境音的槽留空（安靜）。
 
@@ -177,6 +177,15 @@ M7 只做**接口**：一張固定的聲音槽清單，引擎照清單推出「�
 - **玩家換的檔**（Q42）：設定的「聲音素材」頁，任何一槽都可以換成自己的檔（存在瀏覽器的 IndexedDB，合計上限 200 MB，`override_cap_mb`）或一個網址，可以還原。不檢查檔的內容與格式，播不出來就照上一條退回。不進存檔、不進匯出的世界包。
 - **世界包**只改對照（`audio_asset` 同一槽整筆取代），不帶音檔；`src` 可以是網址或相對路徑。
 - 成人場景的音樂是固定表裡的一列，不另外加開關；「減少動態」不影響聲音。
+
+### 4.1 實作的對照（M7-audio-player）
+
+- `ui/src/audio/player.ts`：播放層的邏輯，不碰瀏覽器 API（後端、時鐘、網址由外面給）；`webBackend.ts` 是 Web Audio 的後端（四個頻道各一個 `GainNode` 接總的），`synth.ts` 是第 2.6 節的 37 個合成音（每一個不超過 0.8 秒）。
+- `urls.ts`（一槽的網址：玩家換的在最前，其餘原樣、相對路徑接 `ui/public/audio/`，不檢查）、`settings.ts`（音量，localStorage 的 `cpp-audio-settings-v1`）、`overrides.ts`（玩家換的檔，IndexedDB；記憶體版給沒有 IndexedDB 的環境）。
+- `stores/audio.ts`：新提交的報告（`engine.feed`）送 `Game.audio.cues`；狀態或畫面變了問 `Game.audio.music`；讀檔、開新局、換世界包後換清單；第一次點擊或按鍵解鎖；切到背景時 `suspend`。匯出給設定頁：`settings`、`setSettings`、`overrides`／`overrideRows`／`setOverride`／`removeOverride`、`log`（最近 50 個提示與原因）、`warnings`、`playing`。
+- 切到背景時靜音是固定的（`player.ts` 的 `MUTE_IN_BACKGROUND`）；要做成開關時改成設定值。
+- 音樂一次挑一個（連續換狀態時照順序換）；預載照群組：標題、介面、檢定在第一次互動後，城裡與地點在有主角後，戰鬥在開打時，內海在進網的畫面時（**暫定**，活動群組之後再看）。
+- 沒有瀏覽器時（測試）後端是空的；後端在真的瀏覽器裡的行為（解鎖、背景、淡入淡出）沒有自動測試。
 
 ## 5. 內建的對照（M7，暫定）
 

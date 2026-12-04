@@ -1,7 +1,7 @@
 // 驗收測試：dev/work/M7-audio-player.md（M7-plan 第 47 張，聲音線第三張；cpp-ui）。播放層：照引擎的 Game.audio（提示、候選的槽、清單）出聲。
 // 規格：docs/art/AUDIO.md 第 3、4 節；dev/work/M7-audio-core.md 第 3 節；DECISIONS「M7 第四批裁決」Q41～Q43；UI 15.1。
 // 播放層不碰瀏覽器 API：後端（AudioBackend）注入，這裡用假的後端（只記下呼叫）與假的時鐘。WebAudio 的後端、合成音的音色不在這裡測。
-// 工單做完之前照預期失敗（ui/src/audio/ 還沒有）。跑法：在 ui/ 跑 npx vitest run --config vitest.pending.config.ts tests/pending/M7-audio-player.test.ts
+// 跑法：在 ui/ 跑 npx vitest run tests/audio
 import { describe, expect, it } from 'vitest'
 import type { AudioCue, AudioManifest, MusicPick } from '@engine/src'
 import { audioManifest, createKernel } from '@engine/src'
@@ -31,10 +31,10 @@ function fakeBackend(o: { fail?: (url: string) => boolean; mb?: number } = {}) {
   const voices: FakeVoice[] = []
   let n = 0
   const voice = (v: Omit<FakeVoice, 'id' | 'stoppedWith' | 'stop' | 'done'>): FakeVoice => {
-    const out = {
-      ...v, id: ++n, stoppedWith: null as number | null,
+    const out: FakeVoice = {
+      ...v, id: ++n, stoppedWith: null,
       stop(fadeMs: number) { out.stoppedWith = fadeMs; log.push(`stop ${out.id} ${fadeMs}`) },
-      get done() { return out.stoppedWith !== null },
+      get done(): boolean { return out.stoppedWith !== null },
     }
     voices.push(out)
     return out

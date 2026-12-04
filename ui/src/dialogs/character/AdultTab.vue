@@ -26,7 +26,7 @@ const gender = computed(() => eng.pc?.gender)
 const current = computed(() => eng.creation.privateNow())
 /** 私處的組：明寫了器官（手術之後）照器官，沒寫照性別（核心的 organsOf）；舊存檔不變 */
 const organs = computed(() => organsOf(gender.value, current.value))
-const privOpts = computed(() => { const o = privateOptions(gender.value); return { ...o, groups: privateOptions('futa').groups.filter((g) => organs.value.includes(g.key)) } })
+const privOpts = computed(() => privateOptions(gender.value, organs.value))
 const privLine = computed(() => privateText(current.value, gender.value))
 const editing = ref(false)
 const draft = reactive<Record<string, string>>({})
