@@ -1,6 +1,6 @@
 import { TOPIC_PREFIX } from '@engine/src/features/quest'
 /**
- * 和人有關的畫面（這裡的人、說話與互動、關係、名冊、人情；M2-ui-people）：把引擎給的整理成畫面要的列。純函式，只整理與排序。
+ * 和人有關的畫面（附近的人、說話與互動、關係、名冊、人情；M2-ui-people）：把引擎給的整理成畫面要的列。純函式，只整理與排序。
  * DC 與每一條來源、成功率、能不能做的原因、親密度的階段、名冊容量、出場費、招募的 DC，一律是引擎的（stores/engine.ts 的 people）；
  * 這裡沒有任何門檻與公式：看得到的數字都是引擎回的，這裡只換成顯示用的字（百分比、名字、日期）。
  */
@@ -8,7 +8,7 @@ import type { GameTime } from '@engine/src'
 import { formatTime } from '@engine/src'
 import type { FavorsState } from '@engine/src/features/favors'
 import { SIZE_NAME } from '@engine/src/features/favors'
-import type { InteractionView, Memory, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
+import type { InteractionView, MessageView, Memory, NearbyPerson, NewsItem, Npc, Relation } from '@engine/src/features/npcs'
 import { BRIDGE_PARAMS, CATEGORY_NAME, KIND_NAME, READ_CATEGORIES, STAGES, knowFactText, parseFact } from '@engine/src/features/npcs'
 import type { ReadCategory } from '@engine/src/features/npcs'
 import type { Candidate, RosterRow } from '@engine/src/features/roster'
@@ -25,9 +25,9 @@ export interface PeopleLook {
 export { CATEGORY_NAME, READ_CATEGORIES }
 export type { ReadCategory }
 
-/** 還沒有開放的（先灰掉並寫這一句）：關係線、傳訊息、送禮以外的邀約、採訪（請教已經接 npc_consult） */
+/** 還沒有開放的（先灰掉並寫這一句）：關係線、送禮以外的邀約、採訪（請教已經接 npc_consult；傳訊在關係頁，接 npcs.msg） */
 export const UNOPENED = '還沒有開放。'
-export const UNOPENED_ACTIONS: readonly string[] = ['關係線', '傳訊息', '邀約', '採訪']
+export const UNOPENED_ACTIONS: readonly string[] = ['關係線', '邀約', '採訪']
 
 // ---- 一個人的抬頭 ----
 
@@ -224,3 +224,118 @@ export function recruitIds(candidates: Candidate[], known: string[], memberIds: 
 }
 export const chancePct = pct
 export const SOURCE_NAME: Record<string, string> = { rescued: '你救過', introduced: '別人介紹' }
+
+// ---- 附近的人（M6-people-ui；NearbyPeople.vue、GridMap 的人）----
+// 名單、順序、原因、距離、能不能做都是引擎的 nearbyPeople／gridView.people；這裡只有字（身分的中文）、圖示種類的對應、同一格合成一個代幣、以及「人的格子動作」的路由表。
+
+/** 身分的小字（引擎給的 role）：`npc` 不寫 */
+export const ROLE_NAME: Readonly<Record<string, string>> = { resident: '住戶', visitor: '訪客', staff: '家務', passenger: '乘客', net: '網內的人', rogue: '流竄 AI' }
+export const roleName = (role: string | undefined): string => (role ? ROLE_NAME[role] ?? '' : '')
+
+/** 地圖上人的圖示種類（MapToken.kind）：resident、visitor、staff 照名，其餘（npc、net、rogue、passenger、沒寫）都是 npc（ART_STYLE 沒有另外的顏色就沿用 npc） */
+export type PersonTokenKind = 'npc' | 'resident' | 'visitor' | 'staff'
+export function tokenKindOf(role: string | undefined): PersonTokenKind {
+  return role === 'resident' || role === 'visitor' || role === 'staff' ? role : 'npc'
+}
+
+/** 引擎給的看得到的人（gridView().people 的一筆） */
+export interface SeenPerson { id: string; name: string; at: [number, number]; role?: string; by: string; dist: number; near: boolean }
+/** 地圖上的一格人：同一格好幾個人合成一個，members 照引擎的順序；near 只要有一個相鄰就是 true */
+export interface PersonCell { x: number; y: number; kind: PersonTokenKind; label: string; title: string; count: number; near: boolean; members: Array<{ id: string; name: string; near: boolean }> }
+
+/**
+ * 看得到的人整理成地圖上的格子（不挑位置：位置是引擎的 at）。同一格多人畫一個加數字角標；代幣的字是第一位的第一個字，
+ * 圖示種類看第一位（同格混著住戶與訪客時以引擎排第一的為準）。順序照引擎，格子照第一位出現的順序。
+ */
+export function personCells(people: readonly SeenPerson[]): PersonCell[] {
+  const out: PersonCell[] = []
+  const by = new Map<string, PersonCell>()
+  for (const p of people) {
+    const key = `${p.at[0]},${p.at[1]}`
+    const cell = by.get(key)
+    const m = { id: p.id, name: p.name, near: p.near }
+    if (cell) { cell.members.push(m); cell.count += 1; cell.near = cell.near || p.near; cell.title = cell.members.map((x) => x.name).join('、'); continue }
+    const c: PersonCell = { x: p.at[0], y: p.at[1], kind: tokenKindOf(p.role), label: p.name.slice(0, 1), title: p.name, count: 1, near: p.near, members: [m] }
+    by.set(key, c)
+    out.push(c)
+  }
+  return out
+}
+
+/** GridMap 的一個棋子（和 components/GridMap.vue 的 MapToken 同一個形狀） */
+export interface PersonToken { id: string; x: number; y: number; label: string; kind: PersonTokenKind | 'me' | 'ally' | 'enemy'; title?: string; person?: boolean; count?: number; near?: boolean }
+
+/**
+ * 地圖上的棋子：人（引擎的 gridView().people；同一格一個、多於一人加角標、相鄰的加細框）先畫，主角最後畫在上面；
+ * 主角和人同一格時主角的角標是那一格的人數。`before` 是別的棋子（巡邏……），放在人的前面。位置全是引擎的 at，這裡不挑。
+ */
+export function gridTokens(people: readonly SeenPerson[] | undefined, me: readonly [number, number], before: PersonToken[] = []): PersonToken[] {
+  const cells = personCells(people ?? [])
+  const mine = cells.find((c) => c.x === me[0] && c.y === me[1])
+  const out: PersonToken[] = [...before, ...cells.map((c): PersonToken => ({ id: `people:${c.x},${c.y}`, x: c.x, y: c.y, label: c.label, kind: c.kind, title: c.title, person: true, near: c.near, ...(c.count > 1 ? { count: c.count } : {}) }))]
+  out.push({ id: 'me', x: me[0], y: me[1], label: '你', kind: 'me', ...(mine ? { count: mine.count } : {}) })
+  return out
+}
+
+/** 沒有格子圖時（at 是 [-1, -1]）不畫在地圖上 */
+export const onMap = (p: { at: readonly [number, number] }): boolean => p.at[0] >= 0 && p.at[1] >= 0
+
+/** 「走過去」：approach 有而且要走幾步（steps > 0）才給走的目的地；已經相鄰（0 步）或走不到不給 */
+export function approachTarget(p: Pick<NearbyPerson, 'approach'>): [number, number] | null {
+  return p.approach && p.approach.steps > 0 ? [p.approach.to[0], p.approach.to[1]] : null
+}
+/** 點「走過去」：交給走路的入口（stores/engine 的 world.walk），目的地是引擎給的 approach.to */
+export function walkToApproach(p: Pick<NearbyPerson, 'approach'>, walk: (to: [number, number]) => { ok: boolean; reason?: string }): { ok: boolean; reason?: string } {
+  const to = approachTarget(p)
+  return to ? walk(to) : { ok: false, reason: '現在走不過去。' }
+}
+
+/** 人的格子動作還沒有畫面時的一句話 */
+export const NO_PERSON_SCREEN = '這件事還沒有畫面。'
+export type UseOutcome = { status: string; reason?: string | null }
+/** 人的格子動作要用到的入口（stores/engine 的 net.use、colony.use；at 是 presence 的 ref） */
+export interface PersonUseApi {
+  net: { use: (id: string, at?: string) => Promise<UseOutcome> }
+  colony: { use: (id: string, at?: string) => Promise<UseOutcome> }
+}
+/**
+ * 人的格子動作路由表（不變式 1357）：按了一個人的 uses，依他的 `by`（回答 peopleOn 的功能）交給那個功能的入口；
+ * 原因照引擎顯示。沒有在表裡的 `by`：uses 先顯示、按了說「這件事還沒有畫面。」（之後的功能照這個表加）。
+ */
+export const PERSON_USE_ROUTES: Readonly<Record<string, (api: PersonUseApi, useId: string, ref: string | undefined) => Promise<UseOutcome>>> = {
+  netrun: (api, id, ref) => api.net.use(id, ref),
+  colony: (api, id, ref) => api.colony.use(id, ref),
+}
+/** 做一個人的一項格子動作：回 null 是做成了，否則是要給玩家看的原因 */
+export async function usePerson(api: PersonUseApi, p: Pick<NearbyPerson, 'by' | 'ref'>, useId: string): Promise<string | null> {
+  const route = PERSON_USE_ROUTES[p.by]
+  if (!route) return NO_PERSON_SCREEN
+  const r = await route(api, useId, p.ref)
+  return r.status === 'applied' ? null : (r.reason ?? '現在做不了。')
+}
+
+// ---- 遠端傳訊（關係頁的「傳訊」）----
+
+export interface MessageRow {
+  kind: string
+  name: string
+  ok: boolean
+  reason: string | null
+  dcText: string
+  dcTitle: string
+  chanceText: string
+  note: string | null
+  /** 約見面要選地點（不選就是現在站的街區） */
+  needsPlace: boolean
+  /** 話題：任務話題的線 id（話題 id 是 quest:<線>）；其他是 null */
+  topic: string | null
+}
+export function messageRows(list: MessageView[]): MessageRow[] {
+  return list.map((v) => ({
+    kind: v.kind, name: v.name, ok: v.ok, reason: v.reason, note: v.note, needsPlace: v.needs === 'place',
+    topic: v.topic && v.topic.id.startsWith(TOPIC_PREFIX) ? v.topic.id.slice(TOPIC_PREFIX.length) : null,
+    dcText: v.dc === null ? '' : `DC ${v.dc}`,
+    dcTitle: v.mods.map((m) => `${m.label} ${signed(m.value)}`).join('；'),
+    chanceText: pct(v.chance),
+  }))
+}

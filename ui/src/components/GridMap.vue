@@ -15,7 +15,12 @@ export interface CellQuest { icon: 'start' | 'report'; count: number; urgent: bo
 export interface CellView { kind: string; icon?: string; label?: string; tint?: string; title?: string; mark?: string; quest?: CellQuest; used?: boolean }
 export type FogState = 'hidden' | 'seen' | 'visible'
 export interface MapObject { id: string; x: number; y: number; w: number; h: number; label: string; icon?: string; rot?: number; selected?: boolean; ghost?: 'ok' | 'bad'; tone?: string; title?: string }
-export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor' | 'resident' | 'staff'; title?: string }
+/**
+ * 地圖上的棋子。人（引擎的 gridView().people，lib/peopleView 的 personCells 整理）：`person` 是 true，點它等於點那一格；
+ * `count` 是這一格的人數角標（同一格好幾個人畫一個加角標；主角和人同一格時主角畫在上面、count 是那一格的人數）；
+ * `near` 是引擎說相鄰（現在能說話）的，加一圈細框。位置換了（時段換了）有位移動畫，prefers-reduced-motion 時不做。
+ */
+export interface MapToken { id: string; x: number; y: number; label: string; kind: 'me' | 'npc' | 'ally' | 'enemy' | 'visitor' | 'resident' | 'staff'; title?: string; person?: boolean; count?: number; near?: boolean }
 /** 房間或區域的標籤；帶 w、h 時畫出外框（家園：引擎 roomsView 的 rects） */
 export interface MapArea { id: string; x: number; y: number; w?: number; h?: number; label: string; sub?: string; color?: string }
 
@@ -107,7 +112,7 @@ function over(e: MouseEvent) {
           <Icon v-if="o.icon" :id="o.icon" size="min(70%, 26px)" fit />
           <span class="ol">{{ o.label }}</span>
         </button>
-        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="'t-' + t.kind" :style="box(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" @click.stop="emit('token', t.id)"><span>{{ t.label }}</span></button>
+        <button v-for="t in visTokens" :key="t.id" type="button" class="tok" :class="['t-' + t.kind, { 'is-person': t.person, near: t.near }]" :style="box(t.x, t.y)" :title="t.title ?? t.label" :aria-label="t.title ?? t.label" :data-person="t.person ? '1' : undefined" :data-near="t.near ? '1' : undefined" @click.stop="emit('token', t.id)"><span>{{ t.label }}</span><b v-if="t.count" class="tn" data-token-count :data-count="t.count">{{ t.count }}</b></button>
       </div>
     </div>
     <div v-if="pad" class="pad" role="group" aria-label="移動">
@@ -182,8 +187,12 @@ function over(e: MouseEvent) {
 .obj.rot0 { border-bottom: 3px solid var(--a-hi); } .obj.rot90 { border-left: 3px solid var(--a-hi); } .obj.rot180 { border-top: 3px solid var(--a-hi); } .obj.rot270 { border-right: 3px solid var(--a-hi); }
 .tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }
 .tok span { width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center; font: 900 clamp(9px, 1.2vw, 13px) var(--font); color: #17111F; background: var(--c); box-shadow: 0 0 0 2px var(--bg-term); }
-.t-npc { pointer-events: none; place-items: start end; }
-.t-npc span { width: 52%; height: 52%; font-size: clamp(8px, .9vw, 10px); }
+.tok.is-person { pointer-events: none; }
+.t-npc span { background: var(--b); color: var(--on-a); }
+.tok.near span { box-shadow: 0 0 0 2px var(--bg-term), 0 0 0 4px var(--a-hi); }
+.tn { position: absolute; right: 0; top: 0; min-width: 14px; height: 14px; padding: 0 var(--space-1); border-radius: 7px; background: var(--bg-term); color: var(--ink); font: 900 var(--fs-micro) var(--mono); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--line-2); z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .tok { transition: none; } }
+.t-me { z-index: 6; }
 .t-me span { background: var(--a); color: #fff; box-shadow: 0 0 0 2px var(--bg-term), 0 0 10px var(--a); }
 .t-ally span { background: var(--ram); }
 .t-visitor span { background: var(--ap); }
@@ -191,4 +200,5 @@ function over(e: MouseEvent) {
 .t-staff span { background: var(--b); color: var(--on-a); }
 .t-enemy span { background: var(--hp); color: #fff; }
 [data-skin="net"] .tok span { box-shadow: 0 0 0 2px var(--o); }
+[data-skin="net"] .tok.near span { box-shadow: 0 0 0 2px var(--o), 0 0 0 4px var(--a-hi); }
 </style>

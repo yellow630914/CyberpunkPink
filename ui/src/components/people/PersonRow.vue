@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { NearbyPerson } from '@engine/src/features/npcs'
+import ReasonButton from '../ReasonButton.vue'
+import { useEngine } from '../../stores/engine'
+import { useUi } from '../../stores/ui'
+import { approachTarget, factionOf, identityOf, roleName, usePerson, walkToApproach } from '../../lib/peopleView'
+
+/**
+ * 附近的人的一列（NearbyPeople 與地圖上「這一格的人」共用；dev/work/M6-people-ui.md 第 2 項）。
+ * 能互動的（near）：名字、身分的小字、認識的人的親密度與關係標籤（引擎給的 known、affinity、rel）；具名的人（npc）有「談」「關係」，
+ * 其他列出他的 uses（有 block 的灰掉、原因是引擎的），按了走人的格子動作路由表（lib/peopleView 的 PERSON_USE_ROUTES）。
+ * 不能互動的（folded）：名字、引擎給的原因 why、approach 有而且 steps > 0 時一個「走過去」（走的目的地是引擎給的 approach.to）。
+ * 這裡沒有任何規則：誰在旁邊、能不能做、為什麼不能都是引擎的 nearbyPeople。
+ */
+const props = defineProps<{ p: NearbyPerson; folded?: boolean }>()
+const e = useEngine()
+const ui = useUi()
+
+const npc = computed(() => (props.p.npc ? e.people.npc(props.p.id) : null))
+const role = computed(() => roleName(props.p.role))
+const stage = computed(() => (props.p.known ? e.people.stage(props.p.id).name : ''))
+const target = computed(() => approachTarget(props.p))
+
+function approach() {
+  const r = walkToApproach(props.p, (to) => e.world.walk(to))
+  if (!r.ok) ui.toast(r.reason ?? '現在走不過去。', 'warn')
+}
+async function doUse(id: string) {
+  const why = await usePerson(e, props.p, id)
+  if (why) ui.toast(why, 'warn')
+}
+</script>
+
+<template>
+  <div v-if="!folded" class="person" :data-here-person="p.id" data-nearby-near>
+    <div class="ava" aria-hidden="true" />
+    <div class="bd">
+      <b data-person-name>{{ p.name }}</b>
+      <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
+      <span v-if="npc && npc.faction" class="fac-tag">{{ factionOf(npc, e.people.look) }}</span>
+      <div v-if="npc" class="r">{{ identityOf(npc) }}</div>
+      <div v-if="p.npc" class="heart" data-person-heart>{{ p.known ? `♥ ${p.affinity} ${stage}` : '還不認識' }}<span v-if="p.rel" class="tag" data-person-rel>{{ p.rel.name }}</span></div>
+      <div class="acts">
+        <template v-if="p.npc">
+          <button type="button" class="hot" data-talk @click="ui.openRoot('talk', { npcId: p.id })">談</button>
+          <button v-if="p.known" type="button" data-relations @click="ui.openRoot('relations', { npcId: p.id })">關係</button>
+        </template>
+        <ReasonButton v-for="u in p.uses" :key="u.id" sm :reason="u.block" :data-person-use="u.id" @go="doUse(u.id)">{{ u.name }}</ReasonButton>
+      </div>
+    </div>
+  </div>
+  <div v-else class="person fold" :data-folded-person="p.id" data-nearby-folded>
+    <div class="bd">
+      <b data-person-name>{{ p.name }}</b>
+      <span v-if="role" class="fac-tag" data-person-role>{{ role }}</span>
+      <div v-if="p.why" class="why" data-why>{{ p.why }}</div>
+      <div v-if="target" class="acts"><button type="button" data-approach @click="approach">走過去</button></div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.person { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
+.person.fold { grid-template-columns: minmax(0, 1fr); background: var(--bg-1); box-shadow: inset 0 0 0 1px var(--line-2); }
+.ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
+.ava::before { content: ""; position: absolute; left: 12px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
+.ava::after { content: ""; position: absolute; left: 5px; top: 28px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
+.bd { min-width: 0; overflow-wrap: anywhere; }
+.r { font-size: var(--fs-fine); color: var(--ink-3); }
+.why { font-size: var(--fs-fine); color: var(--ink-3); margin-top: var(--space-1); }
+.heart { color: var(--a); font-size: var(--fs-fine); font-weight: 800; display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.fac-tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: var(--bg-3); color: var(--ink-2); margin-left: var(--space-2); }
+.acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
+.acts button { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 7px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
+.acts button.hot { background: var(--a); color: var(--on-a); }
+.acts button[aria-disabled="true"] { opacity: .55; }
+</style>

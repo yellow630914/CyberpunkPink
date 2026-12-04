@@ -18,7 +18,6 @@ import { comfortView, hereUses, layoutProblems, peopleView, placeCheck, readHome
 import { makeActor } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import HomeScreen from '../../src/screens/HomeScreen.vue'
-import { spotIn, furnitureSet, pointKey } from '../../src/lib/home'
 import { comfortRows, homeCellOf, useOptions } from '../../src/lib/homeView'
 import DiveDialog from '../../src/dialogs/DiveDialog.vue'
 import PartList from '../../src/dialogs/craft/PartList.vue'
@@ -361,12 +360,8 @@ describe('人的分頁與標記', () => {
     const view = e.home.people()!
     expect(view.residents).toEqual(pv.residents)
     expect(view.people.find((p) => p.npc === 'n_amy')!.room).toBe(amy.room)
-    // 標記的位置：那一間的空地板
-    const sheet = e.home.layout()!.sheets[0]!
-    const cells = e.home.rooms().find((r) => r.zone === amy.room)!.tiles.filter((t) => t.sheet === sheet.id).map((t) => ({ x: t.x, y: t.y }))
-    const spot = spotIn(cells, furnitureSet(e.home.furniture()), 'lodger:n_amy')!
-    expect(cells.some((c) => c.x === spot.x && c.y === spot.y)).toBe(true)
-    expect(furnitureSet(e.home.furniture()).has(pointKey(spot))).toBe(false)
+    // 標記的位置是引擎給的（gridView().people 與 PersonView.at 同一份），不是畫面挑的；畫面只畫，不再有 spotIn
+    expect(amy.at).toBeDefined()
     const h = clean(await render(pinia))
     expect(h).toContain('艾')
     expect(h).toContain('t-resident')

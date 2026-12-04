@@ -37,6 +37,7 @@ onBeforeUnmount(() => {
         <p class="h">這一格還有</p>
         <ul><li v-for="c in covered" :key="c">{{ c }}</li></ul>
       </div>
+      <div class="people" data-cell-people><slot name="people" /></div>
       <footer v-if="canWalk"><button type="button" class="btn pri sm" data-pop-walk @click="emit('walk')">走過去</button></footer>
     </section>
   </div>
@@ -50,4 +51,5 @@ header b { flex: 1; font-size: var(--fs-section); }
 .x { border: 0; background: var(--bg-2); color: var(--ink-2); font: 900 var(--fs-md) var(--font); padding: var(--space-2) var(--space-3); cursor: pointer; }
 .covered ul { margin: 0; padding-left: var(--space-5); color: var(--ink-2); font-size: var(--fs-ui); }
 footer { display: flex; justify-content: flex-end; }
+.people:empty { display: none; }
 </style>

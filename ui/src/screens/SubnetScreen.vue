@@ -8,6 +8,7 @@ import Tabs from '../components/Tabs.vue'
 import TrackBar from '../components/TrackBar.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import HereOptions from '../components/HereOptions.vue'
+import NearbyPeople from '../components/people/NearbyPeople.vue'
 import Icon from '../components/Icon.vue'
 import EndCard from '../components/EndCard.vue'
 import MoneyTag from '../components/MoneyTag.vue'
@@ -26,6 +27,7 @@ import { pressE } from '../lib/here'
 import { siteMarkerLayout, withQuest } from '../lib/siteView'
 import { LEGEND_ORDER, fixedHeadOf, leaveSettlement, sinkRows, unplugLine, logoutFlow, NODE_INFO, STAGE_NAME, cellOf, fogOf, goalLine, hereOptions, mazeOptions, patrolTokens, ratioWidth, traceStages, watchRunEnd } from '../lib/netrunView'
 import { outsideOptions, outsideUses, sinkBarsOf } from '../lib/outsideView'
+import { gridTokens, personCells } from '../lib/peopleView'
 import { endLineOf, evergleamOptions, evergleamUses, withTollGate } from '../lib/evergleamView'
 import type { Point } from '../data/types'
 
@@ -34,6 +36,7 @@ import type { Point } from '../data/types'
  * 地圖是引擎的 gridView（看過的格子、站的位置），節點、巡邏、追蹤度、層、目標、能做的事與原因是 netrunView；
  * 走路、做節點上的事、往下一層、登出都是引擎的動作（走格子 gridMove、useNode、descend、logout）。這裡沒有任何規則。
  * 站在遭遇節點旁邊時，右欄列出它的開戰與潛行繞過（遭遇節點站不上去）；到了就看得到選單、按 E 才做。
+ * 網內的人（人節點 p）是引擎給的人（gridView().people，by 是 netrun）：畫在地圖上、列在右欄「附近的人」，站到他旁邊（含斜角）才能交涉與快駭（引擎的 uses，走人的格子動作路由表）；格子動作清單不再列。
  */
 const e = useEngine()
 const ui = useUi()
@@ -73,15 +76,18 @@ const goalId = computed(() => {
   return g?.at && grid.value && g.at.sheet === grid.value.sheet ? g.at.id : null
 })
 /** 這一層的任務標記（固定子網：引擎的 questMarkers；位置只照 marker 找，沒寫標在這一層掃描順序第一個 E） */
-const quest = computed(() => (view.value && sheet.value ? siteMarkerLayout(e.net.markers(), e.world.mapKey()) : { cells: {}, unplaced: [] }))
+const quest = computed(() => (view.value && sheet.value ? siteMarkerLayout(e.net.markers(), e.world.mapKey(), grid.value?.people ?? []) : { cells: {}, unplaced: [] }))
+/** 網內的人（引擎的 gridView().people）：站的格子畫成人，原本的節點圖示（人節點）不重複畫 */
+const pAt = computed(() => Object.fromEntries(personCells(grid.value?.people ?? []).map(c => [`${c.x},${c.y}`, c])))
 function cellView(x: number, y: number): CellView {
-  const base: CellView = grid.value && sheet.value ? cellOf(x, y, grid.value, sheet.value.markers, goalId.value) : { kind: 'void' }
+  let base: CellView = grid.value && sheet.value ? cellOf(x, y, grid.value, sheet.value.markers, goalId.value) : { kind: 'void' }
+  if (pAt.value[`${x},${y}`] && base.icon) { const { icon: _icon, ...rest } = base; base = rest }
   return withQuest(base, quest.value.cells[`${x},${y}`], fog(x, y))
 }
 function fog(x: number, y: number): FogState {
   return grid.value && sheet.value ? fogOf(x, y, grid.value, sheet.value.visible, patrolAts.value) : 'hidden'
 }
-const tokens = computed<MapToken[]>(() => (view.value && grid.value ? [...patrolTokens(view.value), { id: 'me', x: grid.value.at[0], y: grid.value.at[1], label: '你', kind: 'me' as const, title: '你的化身' }] : []))
+const tokens = computed<MapToken[]>(() => (view.value && grid.value ? gridTokens(grid.value.people, grid.value.at, patrolTokens(view.value)).map(t => (t.id === 'me' ? { ...t, title: '你的化身' } : t)) : []))
 
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
@@ -255,6 +261,7 @@ const questList = computed(() => [...Object.values(quest.value.cells).flatMap(g 
           <div v-else class="empty-note">站在鏈路上。走到節點上，或走到遭遇節點旁邊，才有事可做。</div>
           <p v-if="view.rested" class="note">這一層的休息點已經用過了。</p>
         </section>
+        <NearbyPeople />
         <section v-if="admin.length" class="panel cut pad" data-admin>
           <p class="h">管理行動<Hint>潛網者（主控）才有，哪一格都能做。每做一次追蹤度往上，檢定失敗更多。</Hint></p>
           <div class="adm"><ReasonButton v-for="a in admin" :key="a.id" sm :reason="a.block" :data-admin="a.id" @go="doUse(a.id)">{{ a.name }}</ReasonButton></div>

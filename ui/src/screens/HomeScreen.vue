@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import GridMap, { type CellView, type MapObject, type MapToken, type MapArea } from '../components/GridMap.vue'
@@ -12,12 +12,14 @@ import HomeStats from '../components/home/HomeStats.vue'
 import RoomsPanel from '../components/home/RoomsPanel.vue'
 import FurniturePanel from '../components/home/FurniturePanel.vue'
 import PeoplePanel from '../components/home/PeoplePanel.vue'
+import NearbyPeople from '../components/people/NearbyPeople.vue'
 import BasesPanel from '../components/home/BasesPanel.vue'
 import StashPanel from '../components/home/StashPanel.vue'
 import ShopPanel from '../components/home/ShopPanel.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { failText, lifeDialogOf } from '../lib/lifeView'
-import { footOf, furnIcon, furnitureSet, homeCellOf, pointKey, roomTint, spotIn, stepToward, useOptions, walkableKind } from '../lib/homeView'
+import { footOf, furnIcon, homeCellOf, roomTint, useOptions } from '../lib/homeView'
+import { gridTokens } from '../lib/peopleView'
 import { lastReport, useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import type { Point } from '../data/types'
@@ -25,7 +27,7 @@ import type { Point } from '../data/types'
 /**
  * 家園地圖（UI 第 12 節、規則 3）：和地下城、子網同一個格子地圖元件。畫面只編排：格子、位置、放不放得下、用途、舒適度、儲物、住戶、機率、能不能做與原因
  * 全是引擎 features/home 的（stores/engine 的 `home` 轉接）。走路時點地板或方向鍵走、E 做這一格；擺設時點家具選取、轉向（R）、移動、收起，從側欄擺新的；
- * 拿著家具時游標下的預覽每移一格問一次引擎的 placeCheck：綠的放得下，紅的直接寫出原因。人的標記站哪一格是畫面的動畫（引擎只說這個時段他在哪一間）。
+ * 拿著家具時游標下的預覽每移一格問一次引擎的 placeCheck：綠的放得下，紅的直接寫出原因。人站哪一格是引擎給的（gridView().people，推導的，重新整理不會跳）；畫面不挑格子、不用亂數。
  */
 const e = useEngine()
 const ui = useUi()
@@ -250,59 +252,11 @@ const hereName = computed(() => {
   return g.here.zone ? layout.value?.rooms[g.here.zone]?.name ?? null : null
 })
 
-// ---- 人的標記（動畫；引擎只說這個時段在哪一間，V47） ----
-const blocked = computed(() => furnitureSet(furn.value))
-const peopleRows = computed(() => (inside.value && baseId.value ? e.home.people(baseId.value)?.people ?? [] : []))
-const targets = computed(() => {
-  const out: Record<string, { at: Point; label: string; kind: MapToken['kind']; title: string }> = {}
-  const sh = sheet.value
-  if (!sh) return out
-  const taken = new Set<string>(mePos.value ? [pointKey(mePos.value)] : [])
-  for (const p of peopleRows.value) {
-    if (!p.room) continue
-    const cells = (roomRows.value.find((r) => r.zone === p.room)?.tiles ?? []).filter((t) => t.sheet === sh.id).map((t) => ({ x: t.x, y: t.y }))
-    const id = `${p.kind}:${p.npc ?? p.job ?? p.name}`
-    const at = spotIn(cells, blocked.value, id, taken)
-    if (!at) continue
-    taken.add(pointKey(at))
-    out[id] = { at, label: p.name.slice(0, 1), kind: p.kind === 'visitor' ? 'visitor' : p.kind === 'staff' ? 'staff' : 'resident', title: `${p.name}・${p.room_name ?? ''}` }
-  }
-  return out
-})
-const shown = ref<Record<string, Point>>({})
-watch(targets, (t) => {
-  const next: Record<string, Point> = {}
-  for (const id of Object.keys(t)) next[id] = shown.value[id] ?? t[id]!.at
-  shown.value = next
-}, { immediate: true })
-let ticker: ReturnType<typeof setInterval> | null = null
-const open = (p: Point): boolean => {
-  const k = kindAt(p.x, p.y)
-  return walkableKind(k) && !blocked.value.has(pointKey(p)) && !(mePos.value && mePos.value.x === p.x && mePos.value.y === p.y)
-}
-onMounted(() => {
-  ticker = setInterval(() => {
-    const sh = sheet.value
-    if (!sh) return
-    let changed = false
-    const next = { ...shown.value }
-    for (const [id, t] of Object.entries(targets.value)) {
-      const from = next[id]
-      if (!from || (from.x === t.at.x && from.y === t.at.y)) continue
-      const step = stepToward(from, t.at, (p) => open(p) && !Object.entries(next).some(([o, q]) => o !== id && q.x === p.x && q.y === p.y), sh.w, sh.h)
-      next[id] = step ?? t.at
-      changed = true
-    }
-    if (changed) shown.value = next
-  }, 220)
-  window.addEventListener('keydown', onKey, true)
-})
-onBeforeUnmount(() => { if (ticker) clearInterval(ticker); window.removeEventListener('keydown', onKey, true) })
-const tokens = computed<MapToken[]>(() => {
-  const out: MapToken[] = Object.entries(targets.value).map(([id, t]) => ({ id, x: (shown.value[id] ?? t.at).x, y: (shown.value[id] ?? t.at).y, label: t.label, kind: t.kind, title: t.title }))
-  if (mePos.value) out.push({ id: 'me', x: mePos.value.x, y: mePos.value.y, label: '你', kind: 'me' })
-  return out
-})
+// ---- 人（引擎的 gridView().people：住戶、訪客、家務站哪一格是引擎推導的，不是畫面挑的） ----
+/** 人在家裡面才有格子；擺設時人在別處（不在家裡）就沒有人的棋子，主角也不畫 */
+const tokens = computed<MapToken[]>(() => (inside.value && grid.value && grid.value.sheet === sheet.value?.id ? gridTokens(grid.value.people, grid.value.at) : []))
+onMounted(() => window.addEventListener('keydown', onKey, true))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey, true))
 </script>
 
 <template>
@@ -347,6 +301,7 @@ const tokens = computed<MapToken[]>(() => {
           <HereOptions v-if="hereOpts.length" :options="hereOpts" />
           <div v-else class="empty-note">走到大門或家具旁邊（床、箱子、工作台、接入艙……），這裡會列出能做的事。</div>
         </section>
+        <NearbyPeople v-if="inside" />
         <StashPanel v-if="stashOpen && baseId" :base="baseId" @close="stashOpen = false" />
         <HomeStats v-if="baseId" :base="baseId" />
         <section class="panel cut pad">

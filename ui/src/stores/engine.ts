@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -37,8 +37,8 @@ import { abandonRepOf, accept as fixerAccept, activeJobs, board as fixerBoard, b
 import type { AuxFace, BoardView, FixerEntry, HireInput, HireOption, IntelWith, Job, Offer, PayKind, ScoutView, Split } from '@engine/src/features/fixer'
 import { muster as rosterMuster, musterBlocks, rosterRules, rosterView, recruitBlock as rosterRecruitBlock, recruitDc, recruitInput, readRoster, leave as rosterLeave, isRunner as rosterIsRunner } from '@engine/src/features/roster'
 import type { Candidate as RosterCandidate } from '@engine/src/features/roster'
-import { CALL_MAX, GIFT_NOTE_MAX, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesOf, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
-import type { InteractExtra, InteractKind, InteractionView, LifeSettings, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
+import { CALL_MAX, GIFT_NOTE_MAX, messageInput, messageOptions, nearbyPeople, callNamesBlock, callNamesDraft, callNamesOf, affinityStage, editMemory, forgetMemory, interactInput, interactions, memoriesOf, meetNpc, newsOf, npcOf, npcsHere, npcView, readNpcs, recall, relationOf, relTags, setRel as npcSetRel, setRelBlock as npcSetRelBlock, confirmRel as npcConfirmRel, dismissRel as npcDismissRel, relPending as npcRelPending, lifeSettings as npcLifeSettings, setLifeSettings as npcSetLifeSettings, successChance, watchNpc } from '@engine/src/features/npcs'
+import type { InteractExtra, InteractKind, InteractionView, LifeSettings, MessageView, MsgKind, NearbyPerson, Memory, MemoryPatch, NewsItem, Npc, NpcView, Relation, StageView } from '@engine/src/features/npcs'
 import { call as favorCall, favorsOf, spend as favorSpend, spendBlock as favorSpendBlock } from '@engine/src/features/favors'
 import type { FavorsState } from '@engine/src/features/favors'
 import { bodyRepairDraft } from '@engine/src/features/deck'
@@ -1256,6 +1256,8 @@ export const useEngine = defineStore('engine', () => {
       if (!exit) return Promise.resolve({ status: 'refused', reason: '這一格不是出口。', reports: [] })
       return commitDrafts(() => worldArrive(game.k, game.state, exit.to, exit.arrive))
     },
+    /** 「走過去」：走到那一格旁邊要走到哪一格、幾步（引擎的 approachOf；已經相鄰是 0 步，走不到或不在格子圖上是 null）。附近的人自己帶 approach，這裡給別的畫面問一格用 */
+    approach: (at: [number, number]): { to: [number, number]; steps: number } | null => { void state.value; return approachOf(game.k, game.state, at) },
     /** 走：一個方向（一格）或一個目的地（照最短路走，遇到事情就停）。被擋下回傳引擎的原因。 */
     walk(to: GridDir | [number, number]): { ok: boolean; reason?: string } {
       const r = game.gridMove(to)
@@ -1411,7 +1413,8 @@ export const useEngine = defineStore('engine', () => {
   /** 群落與渡口：地圖照核心的格子（net.grid／net.sheet 同一份），這一格能做的事是 gridView.here.uses */
   const colony = {
     view: (): ColonyView | null => { void state.value; return colonyView(game.k, game.state) },
-    use: (id: string): Promise<ActOutcome> => commitDrafts(() => colonyFeature.useHere(game.k, game.state, id)),
+    /** at 是站在旁邊的人（流竄 AI）的標記 id（附近的人的 ref）：搭話是 colony.talk 加 at，id 不帶流竄 AI 的名字 */
+    use: (id: string, at?: string): Promise<ActOutcome> => commitDrafts(() => colonyFeature.useHere(game.k, game.state, id, at)),
   }
   /**
    * 永晝園（M6-ui-evergleam）：全部轉接 features/evergleam；層、園區的給與取、帳、出口鈴、沉溺、能不能做與原因都是引擎的 view 與格子上的 uses，畫面只讀。
@@ -1906,6 +1909,18 @@ export const useEngine = defineStore('engine', () => {
     demoChanges: (): Change[] => seedChanges(),
     /** 這個位置、時段與星期對得上出沒表的人（引擎的 npcsHere） */
     here: (): Npc[] => { void state.value; return npcsHere(game.k, game.state) },
+    /** 附近的人（引擎的 nearbyPeople）：near 是相鄰而且現在有事可做的，folded 是其他看得到的人（寫原因、帶「走過去」）；名單、順序、原因都是引擎的 */
+    nearby: (): { near: NearbyPerson[]; folded: NearbyPerson[] } => { void state.value; return nearbyPeople(game.k, game.state) },
+    /** 遠端傳訊的選單（關係頁的「傳訊」）：每一項能不能做、原因、DC、成功率；話題帶 topic（任務話題由 quest.talk 帶 remote 做） */
+    messageOptions: (id: string): MessageView[] => { void state.value; return messageOptions(game.k, game.state, id) },
+    /** 送出一則傳訊（傳訊聊天、問近況、約見面；約見面的 where 是街區 id，不給就是現在站的街區）：被擋下的原因是引擎的 */
+    message: (kind: MsgKind, id: string, extra: { where?: string } = {}): Promise<ActOutcome> => {
+      try {
+        return act(messageInput(game.k, game.state, kind, id, extra))
+      } catch (e) {
+        return Promise.resolve({ status: 'refused', reason: reasonOf(e) ?? '現在傳不了訊。', reports: [] })
+      }
+    },
     npc: (id: string): Npc | null => { void state.value; return npcOf(game.k, game.state, id) ?? null },
     /** 認識的人（有關係條目）的 id */
     known: (): string[] => { void state.value; return Object.keys(readNpcs(game.state).rel).sort() },
@@ -3051,7 +3066,7 @@ export const useEngine = defineStore('engine', () => {
     acceptIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.acceptIntro(game.k, game.state), '接下來'),
     skipIntro: (): Promise<ActOutcome> => commitDrafts(() => questFx.skipIntro(game.k, game.state), '現在不管'),
     /** 對話選單的話題「談那件事」 */
-    talk: (quest: string): Promise<ActOutcome> => commitDrafts(() => questFx.talkQuest(game.k, game.state, quest), '談那件事'),
+    talk: (quest: string, o: { remote?: boolean } = {}): Promise<ActOutcome> => commitDrafts(() => questFx.talkQuest(game.k, game.state, quest, o), '談那件事'),
     /** 敲流竄 AI 的門 */
     knock: (quest: string): Promise<ActOutcome> => commitDrafts(() => questFx.knockDoor(game.k, game.state, quest), '敲門'),
     /** 格子上列的項目 id → 要做什麼（quest.open:<線>:<點>、quest.board、quest.knock:<線>；不是任務的項目是 null） */

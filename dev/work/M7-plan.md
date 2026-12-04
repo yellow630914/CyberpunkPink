@@ -20,12 +20,14 @@
   - **驗收測試**：M6 甲二做完之前，引擎與介面都凍結，所以這一份工單只列驗收條件。
     - 核心工單（M7-gaps-core、M7-core-pack、M7-core-schema、M7-core-prompts）開工時，把給下游的 pending 測試一起寫好，照 M6-people-core 的做法。
     - 其餘的工單照 M6 的慣例，由做的人自己寫測試。
-- 張數：初估 22 張，現在是 31 張。多出來的 9 張是：
-  - M6 留下的 4 張：gaps 三張、載具。
-  - 真的服務商拆成兩張：引擎的錯誤分類與備用模型（M7-ai-core），介面的服務商與來源（M7-ai-providers）。
-  - 欄位表拆成 5 張（初估是 1 張）。
-  - 工坊的工具拆成兩張。
-  - 世界包的資料一張。
+- 張數：初估約 22 張，現在是 31 張。
+  - 多出來的：
+    - M6 留下的 4 張：gaps 三張、載具。
+    - 真的服務商 2 張：引擎的錯誤分類與備用模型（M7-ai-core）、介面的服務商與來源（M7-ai-providers）。
+    - 欄位表從 1 張拆成 5 張。
+    - 工坊的工具拆成 2 張。
+    - 世界包的資料 1 張。
+  - 合併掉的：編輯器的檢查與專用欄位，併進 M7-studio-world 與 M7-ui-editor-graph；酒館的匯入報告，併進 M7-st-import。
 
 ## 1. 每一張都適用的規定
 
@@ -51,15 +53,15 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 | # | 工單 | 交給 | 大小 | 前置 | 主要動到 | 等甲二 |
 |---|---|---|---|---|---|---|
-| 1 | **M7-ai-core** | cpp-architect | S | 甲二 | `shell/ai/{provider,tasks,settings}.ts`、`shell/game.ts`：錯誤的新分類、備用模型、每個任務的參數、快取斷點的欄位、服務商由外面注入 | 要 |
+| 1 | **M7-ai-core** | cpp-architect | S | 甲二、3（同一次派，先做 3）、Q1、Q15 | `shell/ai/{provider,tasks,settings}.ts`、`shell/game.ts`：錯誤的新分類、備用模型、每個任務的參數、快取斷點的欄位、服務商由外面注入 | 要 |
 | 2 | **M7-docs** | general-purpose（sonnet） | M | M6 的文件同步做完；B 類要等第 5 節裁決 | `docs/**`（第 6 節的缺口） | 要 |
 | 3 | **M7-gaps-core** | cpp-architect | S | 甲二 | `core/grid/registry.ts`、`core/types/battle.ts`、`core/state/saveRules.ts`、`tests/pending/M7-*.test.ts` | 要 |
 | 4 | **M7-gaps-feature** | cpp-feature | M | 3 | `features/{sites,netrun,quest,mech,combat,evergleam,opinion}` | 要 |
-| 5 | **M7-vehicles** | cpp-feature | M | 3（只要它寫好的 pending 測試） | `features/vehicles`（新）、`features/summons`（幾行）、`features/index.ts` | 要 |
+| 5 | **M7-vehicles** | cpp-feature | M | 3（只要它寫好的 pending 測試） | `features/vehicles`（新）、`features/summons`（兩個掛點與幾行）、`features/mech/carry.ts`（一行）、`features/index.ts` | 要 |
 | 6 | **M7-ai-providers** | cpp-ui | M | 1 | `ui/src/ai/providers/**`（新，用官方 SDK）、`ui/package.json`、設定的「AI 來源」、`stores/engine.ts` 把來源與服務商傳進 Game | 要 |
 | 7 | **M7-gaps-ui** | cpp-ui | M | 4、5 | `ui/`：車庫、難度、標記、永晝園的散場結算、部位的提示 | 要 |
-| 8 | **M7-core-pack** | cpp-architect | L | 2 的 A 類（DATA「世界包」一節）、第 5 節 Q4、Q5、Q9 | `core/content/**`、`core/state`（存檔記包）、`shell/game.ts`、`shell/save.ts` | 要 |
-| 9 | **M7-core-schema** | cpp-architect | M | 8、Q3、Q6、Q7 | `engine/data/schemas/` 的格式與 README、`studio/` 目錄、`testkit` 分層、`.claude/cpp/project.json` | 要 |
+| 8 | **M7-core-pack** | cpp-architect | L | 2 的 A 類（DATA「世界包」一節）、第 5 節 Q4、Q5、Q9 | `core/content/**`、`core/kernel.ts`（ready 的錯誤要能收集）、`core/state`（存檔記包）、`shell/game.ts`、`shell/save.ts`、`tests/pending/M7-data-packs.test.ts` | 要 |
+| 9 | **M7-core-schema** | cpp-architect | M | 8、Q3、Q6、Q7 | `engine/schemas/`（欄位表的格式）、`studio/schema/`、`testkit` 分層、`.claude/cpp/project.json`、`engine/data/schemas/` 的三張示範、`tests/data/schemas.test.ts`（一致性測試） | 要 |
 | 10 | M7-data-packs | cpp-data | S | 8 | `engine/data/index.ts`：拆成規則包與基本世界包、manifest、來源 | 要 |
 | 11 | M7-schema-world | cpp-data | M | 9 | 欄位表：世界、內海兩類 | 要 |
 | 12 | M7-schema-people | cpp-data | M | 9 | 欄位表：人物、技能兩類 | 要 |
@@ -135,8 +137,8 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 改到同一批檔案的要排開：
 
 - 4 和 5 都會改 `features/index.ts` 的 `FEATURES`。5 自己加一行；4 不碰這個檔。
-- 4 會改 `features/mech`；5 不碰 mech。mech 問 `has_vehicle` 的程式已經寫好了。
-- 7、17、25 都會改 `ui/src/stores/engine.ts`。三張不同時派。
+- 4 會改 `features/mech` 的 `parts.ts`、`repair.ts`、`hooks.ts`，並新增 `spirit.ts`；5 只改 `mech/carry.ts` 一行，兩張改的檔不重疊。
+- 6、7、17、25 都會改 `ui/src/stores/engine.ts`。這四張不同時派。
 - 20 和 28 都會改 `shell/ai/compose.ts`。28 排在 27 後面，不會撞到。
 
 | 步 | A 線 | B 線 | 說明 |
@@ -215,7 +217,8 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
    - **(a) 玩家的包逐筆剔除，引用到被剔除那一筆的也連鎖剔除；內建的包照舊整批擋。剔除的每一筆在載入報告裡寫原因**。
    - (b) 玩家的包也整批擋（現在的做法）。
 6. **欄位表放哪、誰寫？**
-   - **(a) 放資料檔 `engine/data/schemas/<種類>.json`，cpp-data 分五張寫；核心寫一致性測試，用每個種類自己的 `validate` 對照。** 欄位表照樣本產生的一筆要通過 `validate`，拿掉必填欄位要被擋。
+   - 背景：`.claude/cpp/project.json` 的 `coreDirs` 早就留了 `engine/schemas/`（目前不存在），原本的分工是架構師負責。可是約 146 張欄位表如果全由架構師寫，太花額度。
+   - **(a) 分兩層。`engine/schemas/` 只放欄位表的格式（meta-schema）與說明，歸架構師；每個種類的欄位表放資料檔 `engine/data/schemas/<種類>.json`，cpp-data 分五張寫。核心寫一致性測試，用每個種類自己的 `validate` 對照**：欄位表裡的樣本要通過 `validate`；拿掉必填的欄位、換掉清單外的值，都要被擋下。
    - (b) 每個功能在註冊種類時順便寫欄位表（放在程式裡）。缺點是要改 50 多個功能，而且和 M6 的功能程式撞在一起。
    - (c) 從 `validate` 的程式自動推。做不到：validate 是手寫的函式。
 7. **要不要開 `engine/src/studio/`？**

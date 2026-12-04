@@ -33,11 +33,14 @@ import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
 import { cellInfo, exitList, facilityIcons, fogOf, hereItems } from '../lib/worldView'
 import { isSiteUse } from '../lib/siteView'
-import { factionOf, favorTotals, identityOf } from '../lib/peopleView'
+import { favorTotals, gridTokens, personCells } from '../lib/peopleView'
+import NearbyPeople from '../components/people/NearbyPeople.vue'
+import PersonRow from '../components/people/PersonRow.vue'
 
 /**
- * 主畫面（UI.md 第 3 節）：左欄現在這一塊的街區圖（城市地圖是對話框，工具列「城市」或 M）、小隊、委託條；中欄工具列、紀錄、行動列；右欄這裡的人、地點、進行中。
- * 手機：上面狀態列，下面四個分頁（地圖、紀錄、這裡、工具）。
+ * 主畫面（UI.md 第 3 節）：左欄現在這一塊的街區圖（城市地圖是對話框，工具列「城市」或 M）、小隊、委託條；中欄工具列、紀錄、行動列；右欄附近的人、地點、進行中。
+ * 手機：上面狀態列，下面四個分頁（地圖、紀錄、這裡、工具）；「這裡」分頁就是右欄（附近的人、地點、進行中）。
+ * 附近的人：地圖上畫引擎給的人（gridView().people，同一格多人畫一個加角標、相鄰的加細框），右欄只列現在能互動的，其他收在下面（components/people/NearbyPeople）；人站哪、誰在旁邊、為什麼不能互動都是引擎的。
  * 街區圖、走路、「這裡」能做的事、出口、搭車都是引擎的（features/world、transit）：這裡只畫，不判斷。
  */
 const g = useGame()
@@ -66,8 +69,16 @@ const grid = computed(() => e.world.grid())
 const icons = computed(() => facilityIcons(e.world.entry('block', w.value.block?.id ?? '')))
 const ride = computed(() => e.transit.view().ride)
 /** 任務標記：問引擎（store 的 markerSet），位置是引擎給的 at，對位在 lib/questView 的 markerLayout；地圖元件只畫 */
-const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey()))
-const baseCell = (x: number, y: number): CellView => (grid.value ? cellInfo(x, y, grid.value, w.value, icons.value) : { kind: 'void' })
+const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey(), grid.value?.people ?? []))
+/** 地圖上的人（引擎的 gridView().people，只有看得到的）：同一格整理成一個，位置不由畫面挑 */
+const pCells = computed(() => personCells(grid.value?.people ?? []))
+const pAt = computed(() => Object.fromEntries(pCells.value.map(c => [`${c.x},${c.y}`, c])))
+const baseCell = (x: number, y: number): CellView => {
+  if (!grid.value) return { kind: 'void' }
+  const v = cellInfo(x, y, grid.value, w.value, icons.value)
+  const ppl = pAt.value[`${x},${y}`]
+  return ppl && fog(x, y) !== 'hidden' ? { ...v, title: [v.title, `人：${ppl.members.map(m => m.name).join('、')}`].filter(Boolean).join('\n') } : v
+}
 /** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
 function cellView(x: number, y: number): CellView {
   const base = baseCell(x, y)
@@ -76,7 +87,8 @@ function cellView(x: number, y: number): CellView {
   return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }
 }
 const fog = (x: number, y: number) => (grid.value ? fogOf(x, y, grid.value) : 'hidden')
-const tokens = computed<MapToken[]>(() => (grid.value ? [{ id: 'me', x: grid.value.at[0], y: grid.value.at[1], label: '你', kind: 'me' }] : []))
+/** 棋子：人（同一格一個、多於一人加角標、相鄰的加細框）先畫，主角最後畫在上面（lib/peopleView 的 gridTokens） */
+const tokens = computed<MapToken[]>(() => (grid.value ? gridTokens(grid.value.people, grid.value.at) : []))
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列。 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   const r = e.world.walk(to)
@@ -86,12 +98,20 @@ function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
 /** 一格的說明（長按，或同一格好幾條線時點一下）：任務標記的清單與被圖示蓋住的設施、出口 */
 const popCell = ref<Point | null>(null)
 const popGroup = computed(() => (popCell.value ? qLayout.value.cells[`${popCell.value.x},${popCell.value.y}`] ?? null : null))
-const popCovered = computed(() => (popCell.value ? (baseCell(popCell.value.x, popCell.value.y).title ?? '').split('\n').filter(Boolean) : []))
+const popCovered = computed(() => (popCell.value ? (baseCell(popCell.value.x, popCell.value.y).title ?? '').split('\n').filter(l => l && !l.startsWith('人：')) : []))
+/** 這一格的人（點名字等於在「附近的人」點他：近的有談與格子動作，遠的有原因與走過去；人的資料取自引擎的 nearbyPeople） */
+const popPeople = computed(() => {
+  const c = popCell.value ? pAt.value[`${popCell.value.x},${popCell.value.y}`] : null
+  if (!c) return []
+  const all = e.people.nearby()
+  return c.members.flatMap(m => { const n = all.near.find(x => x.id === m.id); const f = all.folded.find(x => x.id === m.id); return n ? [{ p: n, folded: false }] : f ? [{ p: f, folded: true }] : [] })
+})
 function onCell(p: Point) {
-  if ((qLayout.value.cells[`${p.x},${p.y}`]?.count ?? 0) > 1) { popCell.value = p; return }
+  const key = `${p.x},${p.y}`
+  if ((qLayout.value.cells[key]?.count ?? 0) > 1 || (pAt.value[key]?.count ?? 0) > 1) { popCell.value = p; return }
   go([p.x, p.y])
 }
-function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
+function onPress(p: Point) { if (fog(p.x, p.y) !== 'hidden' && (qLayout.value.cells[`${p.x},${p.y}`] || pAt.value[`${p.x},${p.y}`] || baseCell(p.x, p.y).title)) popCell.value = p }
 function popWalk() { const p = popCell.value; popCell.value = null; if (p) go([p.x, p.y]) }
 /** 右欄「任務」或清單裡點一個標記：有格子的走過去，沒有格子的（人、整個街區）說在哪 */
 function pickMarker(m: QuestMarker) {
@@ -197,8 +217,6 @@ function goExit(x: { at: [number, number] | null }) { if (x.at) go([x.at[0], x.a
 watch(() => ride.value !== null, on => { if (on) mobileTab.value = 'map' })
 
 // ---- 這裡 ----
-/** 引擎的 npcsHere：這個位置、時段與星期對得上出沒表的人；親密度與階段也是引擎的 */
-const people = computed(() => e.people.here().map(n => ({ npc: n, known: e.people.known().includes(n.id), affinity: e.people.affinity(n.id), stage: e.people.stage(n.id).name })))
 const favorTotal = computed(() => favorTotals(e.people.favors()))
 function service(s: NonNullable<Facility['services']>[number]) {
   switch (s.action) {
@@ -283,12 +301,12 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <p class="h">{{ w.district?.name }}・{{ w.block?.name }}</p>
             <span class="grow" />
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
-            <Hint title="地圖">街區是 13 × 9 的格子：點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
+            <Hint title="地圖">街區是 13 × 9 的格子；地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
           <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
-          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
+          <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>
         <section class="panel cut pad party">
           <p class="h">小隊</p>
@@ -336,29 +354,14 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 
       <!-- 右欄 -->
       <div class="col right">
-        <section class="panel cut pad here">
-          <p class="h">這裡的人</p>
-          <div v-if="!people.length" class="empty-note">這裡沒有認識的人。</div>
-          <div v-for="p in people" :key="p.npc.id" class="person" :data-here-person="p.npc.id">
-            <div class="ava" aria-hidden="true" />
-            <div>
-              <b>{{ p.npc.name }}</b> <span v-if="p.npc.faction" class="fac-tag">{{ factionOf(p.npc, e.people.look) }}</span>
-              <div class="r">{{ identityOf(p.npc) }}</div>
-              <div class="heart">{{ p.known ? `♥ ${p.affinity} ${p.stage}` : '還不認識' }}</div>
-              <div class="acts">
-                <button type="button" class="hot" data-talk @click="ui.openRoot('talk', { npcId: p.npc.id })">談</button>
-                <button v-if="p.known" type="button" @click="ui.openRoot('relations', { npcId: p.npc.id })">關係</button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <NearbyPeople />
         <section v-if="questRows.length" class="panel cut pad" data-quest-here>
           <p class="h">任務<Hint title="這塊街區的任務">這塊街區上的任務開頭與回報點，照引擎的順序列（開頭在前、回報在後、新的在上）。圖示蓋住的設施與人在這裡也點得到：點一列會走過去。</Hint></p>
           <QuestMarkerList :items="questRows" @pick="pickMarker" />
         </section>
         <section class="panel cut pad">
           <template v-if="ride">
-            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟的路線條。車廂裡的人、車上能做的事（打聽、整理背包、看窗外）還沒有接上引擎。</Hint></p>
+            <p class="h">車上<Hint>上車之後，主畫面的地圖區換成這一趟：路線條、車廂的格子圖（可以用方向鍵走）。車廂裡的乘客列在「附近的人」；車上能做的事（打聽、整理背包、看窗外）還沒有接上引擎。</Hint></p>
             <div class="empty-note">你在{{ ride.line.name }}上；到站、下車在左邊的路線條上做。</div>
           </template>
           <template v-else>
@@ -399,7 +402,9 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
       <button v-for="t in [{ id: 'map', n: '地圖' }, { id: 'log', n: '紀錄' }, { id: 'here', n: '這裡' }, { id: 'tools', n: '工具' }] as const" :key="t.id" type="button" class="mtab" :class="{ on: mobileTab === t.id }" @click="mobileTab = t.id">{{ t.n }}</button>
     </nav>
   <LiveLayer />
-  <QuestCellPopover v-if="popCell" :title="`${w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker" />
+  <QuestCellPopover v-if="popCell" :title="`${w.block?.name ?? ''}的這一格`" :covered="popCovered" :items="popGroup?.items ?? []" :can-walk="true" @close="popCell = null" @walk="popWalk" @pick="pickMarker">
+    <template v-if="popPeople.length" #people><p class="h">這一格的人</p><PersonRow v-for="x in popPeople" :key="x.p.id" :p="x.p" :folded="x.folded" /></template>
+  </QuestCellPopover>
   </div>
 </template>
 
@@ -416,7 +421,7 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .lg.qs { background: var(--ap); clip-path: polygon(50% 0, 100% 100%, 0 100%); } .lg.qr { background: var(--b); border-radius: 50%; }
 .qstrip { margin-bottom: var(--space-3); }
 .qstrip .h { margin: 0 0 var(--space-3); }
-.lg.fac { background: var(--tile-fac); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--c); border-radius: 50%; }
+.lg.fac { background: var(--tile-fac); } .lg.exit { box-shadow: inset 0 0 0 2px var(--b); } .lg.me { background: var(--a); border-radius: 50%; } .lg.npc { background: var(--b); border-radius: 50%; }
 .stages { display: flex; gap: var(--space-3); margin-top: var(--space-3); }
 .stage { flex: 1; padding: var(--space-3) var(--space-3) var(--space-3); background: var(--bg-2); font-size: var(--fs-fine); color: var(--ink-3); font-weight: 700; border: 0; text-align: left; cursor: pointer; min-width: 0; }
 .stage.done { background: #3A2B47; color: var(--ink-2); }
@@ -438,16 +443,6 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
 .ctx { display: flex; gap: var(--space-3); }
 .rec-btn .rdot { font-style: normal; color: var(--hp); margin-right: var(--space-2); }
 .rec-btn.off { opacity: .6; } .rec-btn.off .rdot { color: var(--ink-3); }
-.person { display: grid; grid-template-columns: 44px 1fr; gap: var(--space-4); align-items: start; padding: var(--space-3); background: var(--bg-2); border-radius: 12px; margin-bottom: var(--space-3); }
-.person .ava { width: 44px; height: 44px; border-radius: 10px; background: var(--bg-1); position: relative; overflow: hidden; }
-.person .ava::before { content: ""; position: absolute; left: 12px; top: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--b); }
-.person .ava::after { content: ""; position: absolute; left: 5px; top: 28px; width: 34px; height: 22px; border-radius: 12px 12px 0 0; background: var(--b); }
-.person .r { font-size: var(--fs-fine); color: var(--ink-3); }
-.heart { color: var(--a); font-size: var(--fs-fine); font-weight: 800; }
-.fac-tag { font-size: var(--fs-tiny); font-weight: 800; padding: var(--space-1) var(--space-3); border-radius: 5px; background: #3A2B47; color: var(--ink-2); }
-.acts { display: flex; gap: var(--space-2); margin-top: var(--space-3); flex-wrap: wrap; }
-.acts button { font-size: var(--fs-fine); font-weight: 800; padding: var(--space-2) var(--space-3); border-radius: 7px; background: var(--bg-1); color: var(--ink-2); border: 0; cursor: pointer; }
-.acts button.hot { background: var(--a); color: #fff; }
 .svc { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-weight: 700; border: 0; cursor: pointer; color: var(--ink); font-size: var(--fs-ui); }
 .svc:hover { background: var(--bg-3); }
 .ong { padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: 10px; margin-bottom: var(--space-3); font-size: var(--fs-ui); }

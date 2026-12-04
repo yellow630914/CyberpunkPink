@@ -2,10 +2,11 @@
 import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
-import GridMap, { type CellView, type FogState } from '../components/GridMap.vue'
+import GridMap, { type CellView, type FogState, type MapToken } from '../components/GridMap.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import HereOptions from '../components/HereOptions.vue'
+import NearbyPeople from '../components/people/NearbyPeople.vue'
 import ReefPanel from '../components/outside/ReefPanel.vue'
 import DeepChoice from '../components/outside/DeepChoice.vue'
 import OutsideHead from '../components/outside/OutsideHead.vue'
@@ -14,12 +15,14 @@ import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { fogOf } from '../lib/netrunView'
 import { pressE } from '../lib/here'
+import { gridTokens, personCells } from '../lib/peopleView'
 import { colonyCell, colonyOptions, deepSinkBars } from '../lib/outsideView'
 import type { Point } from '../data/types'
 
 /**
  * 牆外的頁面（M6-ui-outside；CYBERSPACE 8.4～8.6、8.9 節）：不在網內的一趟裡、但在牆外的三件事——過礁（暗礁的通路）、海域走完的三選一、群落與渡口。
  * 整頁讀引擎的 reefView、deepView、colonyView 與核心的格子；做事是 store 的 reef、deep、colony。沒有任何規則：成功率、DC、門開不開、灰掉的原因都是引擎給的。
+ * 渡口的流竄 AI 是引擎給的人（gridView().people，by 是 colony）：畫在地圖上、列在右欄「附近的人」，站到旁邊才能搭話（引擎的 uses，走人的格子動作路由表）。
  * 沉溺條一律放在頁面正中。沉船帶與深海的網內地圖是子網頁（SubnetScreen），抬頭用同一份元件。
  */
 const e = useEngine()
@@ -38,13 +41,17 @@ const reef = computed(() => e.reef.view())
 const colony = computed(() => (where.value === 'colony' ? e.colony.view() : null))
 const grid = computed(() => (colony.value ? e.net.grid() : null))
 const sheet = computed(() => (colony.value ? e.net.sheet() : null))
+/** 渡口的流竄 AI（引擎的 gridView().people，by 是 colony）：站的格子畫成人，原本的標記圖示不重複畫 */
+const pAt = computed(() => new Set(personCells(grid.value?.people ?? []).map(c => `${c.x},${c.y}`)))
 function cellView(x: number, y: number): CellView {
-  return grid.value && sheet.value && colony.value ? colonyCell(x, y, grid.value, colony.value) : { kind: 'void' }
+  const base: CellView = grid.value && sheet.value && colony.value ? colonyCell(x, y, grid.value, colony.value) : { kind: 'void' }
+  if (pAt.value.has(`${x},${y}`) && base.icon) { const { icon: _icon, ...rest } = base; return rest }
+  return base
 }
 function fog(x: number, y: number): FogState {
   return grid.value && sheet.value ? fogOf(x, y, grid.value, sheet.value.visible) : 'hidden'
 }
-const tokens = computed(() => (grid.value ? [{ id: 'me', x: grid.value.at[0], y: grid.value.at[1], label: '你', kind: 'me' as const, title: '你的化身' }] : []))
+const tokens = computed<MapToken[]>(() => (grid.value ? gridTokens(grid.value.people, grid.value.at).map(t => (t.id === 'me' ? { ...t, title: '你的化身' } : t)) : []))
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
   const r = e.net.walk(to)
   if (!r.ok) ui.toast(r.reason ?? '現在走不了。', 'warn')
@@ -101,6 +108,7 @@ const title = computed(() => (where.value === 'reef' ? (reef.value.passage?.back
           <HereOptions v-if="opts.length" :options="opts" />
           <div v-else class="note">站在路上。走到入口、園門、居民的門或渡口的標記上，才有事可做。</div>
         </section>
+        <NearbyPeople />
         <section v-if="colony.ferry" class="panel cut pad" data-ferry>
           <p class="h">渡口</p>
           <p v-for="a in colony.ferry.ais" :key="a.rogue" class="ln" data-ferry-ai>{{ a.name }}：流竄 AI，在這裡歇腳。</p>

@@ -15,6 +15,20 @@ export interface CellInfo { kind: string; icon?: string; mark?: string; title?: 
 /** 引擎的格子種類 → 畫面的格子樣式。沒看過的格子是 null（迷霧由 fogOf 決定）。 */
 const KIND_STYLE: Record<string, string> = { wall: 'building', floor: 'street', ground: 'street', spot: 'street', door: 'door', crowd: 'street' }
 
+/**
+ * 車廂的格子（引擎的 ride 地圖：牆 wall、地板 floor、出入口 entry、座位 half_cover）換成畫面的樣式；沒看過的是空白。
+ * 站在月台還是車廂由引擎的 gridView().sheet 決定，這裡只畫格子。
+ */
+export function rideCellOf(kind: string | null): CellInfo {
+  switch (kind) {
+    case null: return { kind: 'void' }
+    case 'wall': return { kind: 'wall' }
+    case 'entry': return { kind: 'door', title: '出入口（車門、月台入口）' }
+    case 'half_cover': return { kind: 'building', title: '座位' }
+    default: return { kind: 'hall' }
+  }
+}
+
 /** 這一格長什麼樣子：出口畫箭頭與「往某某」、設施畫圖標與名字、站著的那間設施標色。 */
 export function cellInfo(x: number, y: number, grid: GridView, world: WorldView, icons: Record<string, string> = {}): CellInfo {
   const kind = grid.cells[y]?.[x]
