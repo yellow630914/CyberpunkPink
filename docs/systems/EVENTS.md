@@ -634,7 +634,7 @@ DC = 12 ＋ 4（管理級）＋ ⌊馴化 ÷ 10⌋ ＋ 沉溺的懲罰（迷醉 
 - **店面**（M5-shop；暫定）：觸發點 `shop_trouble`（大失敗那一週接一份 `shop.trouble`；`where` 的欄位還沒定）；`shop_trouble` 的 `where` 多帶 `shop`（店的種類，`kind` 照留），和 `work` 的 `where.own_shop` 對稱；在自己的店工作時 `work` 帶 `where.own_shop`、上門的 `where` 帶 `at_shop: true`。店面的事件、客人與任務線**尚未實作**（內容還沒寫）。
 - **登場角色**：事件 `cast` 的一項寫 `home: "cohabit"`（或 `resident`＝任何住戶、`lodger`、`contract`、`visitor`、`staff`），導演從家裡這一類人挑一位（照存檔種子，不隨機漂移）；沒有這一類的人就退回臨時角色。`staff` 只有請了人（認識的人）來做的才有。
 - **目前寫得出來的**：討債（欠繳條件、`bill`、`grace`、`hostility`）、有人來搜的條件與「開門應付」「從後面走」（`home_exposed`、敵對值、`check`）、半夜的談話（`home_resident` 同居、`affinity`、`scene_gate`）、帶傷來躲的人（`in_roster`、`loyalty`、`hostility`）。
-- **M7 補上的**（M7-event-effects；暫定）：「鄰里不差」是條件 `{ kind: neighborhood, min: -4 }`；「一則傳聞」是效果 `rumor`（佔位）；有人來搜的「違禁品沒收」是效果 `home_seize`（只拿不在保險箱與暗格的箱子裡的違禁品）。
+- **M7 補上的**（M7-event-effects；暫定）：「鄰里不差」是條件 `{ kind: neighborhood, min: -4 }`；「一則傳聞」是效果 `rumor`（沒寫字時從閒話挑，M7-post-readers）；有人來搜的「違禁品沒收」是效果 `home_seize`（只拿不在保險箱與暗格的箱子裡的違禁品）。
 - **還沒有設計，樣本事件仍寫不完**：有人來搜的「藏匿量」（暗格容量怎麼變成檢定的 DC）與「戰鬥在據點裡」（據點內的 `fight` 用哪張圖、家具算不算掩護）。等使用者定了再補。
 
 - **住戶**：同居的人（親密度 80 以上的夥伴或戀人，[NPC_SYSTEM](NPC_SYSTEM.md) 10.3 節；據點 1 級以上、有空床）、住在據點的名冊成員（據點 2 級以上）、主角持約而安排住在這裡的契約人。

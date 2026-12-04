@@ -7,6 +7,7 @@ import { ActionBlocked, clone } from '../../core'
 import type { FootageInit } from './ops'
 import type { Mark, Material, Miss, RecordEntry, SpendAnswer } from './model'
 import { povText } from './pov'
+import { consentCheck } from './consent'
 import { CONVERT_ACTION, REC_ACTION, TYPE_NAME, materialOfClip, materialOfFootage, mediaRules, minutesNow, qualityParts, readMedia } from './model'
 
 export const draftOf = (state: GameState, action: string, changes: Change[], result: string, summary: string, extra: Partial<ReportDraft> = {}): ReportDraft => ({
@@ -74,6 +75,7 @@ function footageFrom(state: GameState, rec: RecordEntry, quality: number, now: n
   return {
     title: rec.label, text: `${rec.label}。${notes.length > 0 ? `${notes.join('，')}。` : ''}視角：${povText(state, rec.pov)}。`, pov: { ...rec.pov }, event: rec.event, type: rec.type, quality, authentic: 'real', exclusive: rec.exclusive,
     involves: { factions: [...rec.involves.factions], people: [...rec.involves.people] }, uses, made_at: now, origin: 'own',
+    ...(rec.unconsented && rec.unconsented.length > 0 ? { unconsented: [...rec.unconsented] } : {}),
     celebrity: rec.marks.includes('celebrity'), self: rec.marks.includes('self'), adult: rec.marks.includes('adult'), ...(rec.tags && rec.tags.length > 0 ? { tags: [...rec.tags] } : {}),
   }
 }
@@ -105,8 +107,9 @@ const PUBLIC_HOWS: readonly string[] = ['sing']
 /**
  * 用掉一件（掛點 media.spend；自己的下一張工單也用它）：扣 1 次，或 all 扣光。用完的、不存在的回原因。
  * 回傳的 material 是扣完之後的樣子（次數已經少了）；變更由問的人併進自己那一份報告，套用了次數才少。
+ * how 是 post、upload 時另外回 consent（擅自發布的判定；blur 是打碼，打碼就不扣）。
  */
-export function spend(k: Kernel, state: GameState, o: { ref: string; how?: string; all?: boolean }): SpendAnswer {
+export function spend(k: Kernel, state: GameState, o: { ref: string; how?: string; all?: boolean; blur?: boolean }): SpendAnswer {
   const m = readMedia(state)
   const f = m.footage[o.ref]
   const c = f ? undefined : m.clips[o.ref]
@@ -119,5 +122,8 @@ export function spend(k: Kernel, state: GameState, o: { ref: string; how?: strin
   const change = { op: 'media.use', ref: item.id, take: o.all === true ? 'all' : 1, ...(open ? { exclusive: false } : {}) } as const
   // 片和素材各算各的次數：用片不動來源、用素材也不動剪出來的片（MEDIA 2.1 節）
   const after = { uses, ...(open ? { exclusive: false } : {}) }
-  return { changes: [change], material: f ? materialOfFootage(k, state, { ...f, ...after }) : materialOfClip(k, state, { ...c!, ...after }) }
+  const material = f ? materialOfFootage(k, state, { ...f, ...after }) : materialOfClip(k, state, { ...c!, ...after })
+  // 發布（post、upload）要判定擅自發布（consent.ts；其他用法的回答和以前一樣）：扣分接在 media.use 之後
+  const consent = consentCheck(k, state, item, { ...(o.how !== undefined ? { how: o.how } : {}), ...(o.blur !== undefined ? { blur: o.blur } : {}) })
+  return consent ? { changes: [change, ...consent.changes], material, consent: consent.answer } : { changes: [change], material }
 }

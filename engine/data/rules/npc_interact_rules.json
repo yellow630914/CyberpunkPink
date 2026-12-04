@@ -58,7 +58,8 @@
     "chat": {
       "critical": 4,
       "success": 2,
-      "fumble": -2
+      "fumble": -2,
+      "rumor_pct": 50
     },
     "seduce": {
       "critical": 5,

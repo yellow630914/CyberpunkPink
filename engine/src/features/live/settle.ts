@@ -74,7 +74,7 @@ export function settleSession(k: Kernel, state: GameState, s: Session, o: Settle
     // 時段直播：成人種類記親密、其餘記日常（MEDIA 1.3；內容篩選的標籤跟著那一種的規則走）
     const slotTags = [...(s.mode === 'slot' && s.kind ? rules.slot.kinds[s.kind].tags : []), ...(s.house?.tags ?? [])]
     const hint = {
-      live: true, hq: true, ...(o.lost ? { lost: true } : {}), ...(kind ? { type: TYPE_OF_HOST[kind] } : {}), ...(kind === 'scene' ? { adult: true } : {}),
+      live: true, hq: true, consent: s.secret ? 'covert' : 'aware', ...(o.lost ? { lost: true } : {}), ...(kind ? { type: TYPE_OF_HOST[kind] } : {}), ...(kind === 'scene' ? { adult: true } : {}),
       ...(s.mode === 'slot' ? (s.kind === 'adult' ? { type: 'intimate', adult: true } : { type: 'daily' }) : {}), ...(slotTags.length > 0 ? { tags: [...slotTags] } : {}),
       ...(s.faction ? { involves: { factions: [s.faction] } } : {}), ...(quality > 0 ? { quality } : {}),
       // 開播時選的鏡頭：這一則紀錄的視角、拍的人與等級（media 讀 pov、by、grade）

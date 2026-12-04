@@ -52,7 +52,7 @@ export interface FootageRow extends Material {
   from_record: string | null
 }
 
-export interface ClipRow extends Material {
+export interface ClipRow extends Omit<Material, 'blame'> {
   /** 用完了（次數是 0）：只剩當紀念 */
   spent: boolean
   made_at: number

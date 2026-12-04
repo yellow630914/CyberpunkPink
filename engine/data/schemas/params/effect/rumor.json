@@ -2,7 +2,7 @@
   "of": "effect",
   "kind": "rumor",
   "label": "一則傳聞",
-  "help": "主角聽到一則傳聞：計數器 rumor:heard 加 1，報告多一行「聽到一則傳聞：…」。暫定佔位：之後改成從線索池挑。AI 也能用。",
+  "help": "主角聽到一則傳聞：計數器 rumor:heard 加 1，報告多一行「聽到一則傳聞：…」。text 沒寫時，從傳到那一區（district，沒寫是主角所在的區）的閒話挑一則當那一行的字（挑法固定，同一批第二筆挑不同的）；沒有閒話才只記「聽到一則傳聞。」。AI 也能用。",
   "description": "出處：DATA 1.3、engine/schemas/README.md「參數表」、dev/work/M7-engine-followups-2.md 第 13 項；欄位照 engine/src/features/director/rumor.ts 的檢查函式。",
   "type": "object",
   "properties": {
@@ -11,7 +11,7 @@
       "maxLength": 80,
       "x-cpp": {
         "label": "傳聞",
-        "help": "給玩家看的一句話，最多 80 字；沒寫就只記「聽到一則傳聞。」"
+        "help": "給玩家看的一句話，最多 80 字；沒寫就從閒話挑一則，沒有閒話才記「聽到一則傳聞。」"
       }
     },
     "district": {
@@ -20,7 +20,7 @@
       "x-cpp": {
         "label": "區",
         "ref": "district",
-        "help": "傳聞說的是哪一區；寫了要查得到。現在只記不用。"
+        "help": "沒寫 text 時從哪一區的閒話挑（沒寫是主角所在的區）；寫了要查得到。"
       }
     },
     "asked": {

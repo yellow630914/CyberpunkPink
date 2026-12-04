@@ -34,6 +34,7 @@ export function hintOf(raw: unknown): RecordHint {
   if (pov) out.pov = pov
   if (isText(raw.by)) out.by = raw.by
   if (isSafeInt(raw.grade) && raw.grade >= 1 && raw.grade <= 5) out.grade = raw.grade
+  if (raw.consent === 'aware' || raw.consent === 'covert') out.consent = raw.consent
   return out
 }
 
@@ -86,6 +87,23 @@ export function lensStatus(k: Kernel, state: GameState, extra: { hint?: RecordHi
 /** 現在是不是真的在錄（條件 rec_on）：開著、在場有鏡頭、這裡准錄。 */
 export const isRecording = (k: Kernel, state: GameState): boolean => lensStatus(k, state).lenses.length > 0
 
+// ---- 誰沒有同意（M7-post-media；dev/adr/0026 6.3 節） ----
+
+/**
+ * 這一則裡沒有同意被拍的人（照 people 的順序；不含主角）。每一個人依序看：在隊伍裡（一起拍）→ 同意；資料寫明 hint.consent（aware 同意、covert 不同意）；
+ * 有鏡頭：隨身鏡頭（worn）、空拍（drone）看得到，同意，其他（藏著的）不同意；沒有鏡頭（沒錄到）→ 不同意。純函式。
+ */
+export function unconsentedOf(state: Pick<GameState, 'party' | 'pc'>, people: string[], pov: Pov | null, hint: Pick<RecordHint, 'consent'> = {}): string[] {
+  const visible = pov !== null && (pov.kind === 'worn' || pov.kind === 'drone')
+  return people.filter((who) => {
+    if (who === state.pc) return false
+    if (state.party.includes(who)) return false
+    if (hint.consent === 'aware') return false
+    if (hint.consent === 'covert') return true
+    return !visible
+  })
+}
+
 // ---- 記一則 ----
 
 export interface RecordInput {
@@ -133,11 +151,15 @@ export function recordInits(k: Kernel, state: GameState, input: RecordInput, opt
     exclusive: hint.exclusive ?? !base.includes('live'), event: input.event ?? eventOfSource(input.source),
     ...(tags.length > 0 ? { tags } : {}),
   }
+  const noted = (pov: Pov | null): { unconsented?: string[] } => {
+    const u = unconsentedOf(state, shared.involves.people, pov, hint)
+    return u.length > 0 ? { unconsented: u } : {}
+  }
   if (status.lenses.length === 0) {
-    return [{ ...shared, by: null, grade: 0, marks: [...base, ...(hint.self === true ? ['self' as const] : [])], pov: legacyPov(), ...(status.miss ? { miss: status.miss } : {}) }]
+    return [{ ...shared, by: null, grade: 0, marks: [...base, ...(hint.self === true ? ['self' as const] : [])], pov: legacyPov(), ...(status.miss ? { miss: status.miss } : {}), ...noted(null) }]
   }
   return status.lenses.map((l) => ({
-    ...shared, by: l.by, grade: l.grade, pov: { ...l.pov },
+    ...shared, by: l.by, grade: l.grade, pov: { ...l.pov }, ...noted(l.pov),
     marks: [...base, ...(povSelf(l.pov, hint.self, state.pc ?? undefined) ? ['self' as const] : []), ...(l.id.startsWith('drone:') && (opts.cut ?? []).includes(l.id) ? ['cut_short' as const] : [])],
   }))
 }

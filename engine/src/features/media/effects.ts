@@ -1,5 +1,5 @@
 // L6 功能 media 的效果與條件（EVENTS 2.4 節的 footage；dev/work/M5-media-chain.md「新的格式與鍵」）。
-//   效果 footage { type, quality?, title?, involves?, forged?, exclusive?, origin?, tags? }：給一段素材（3 次）。tags 是內容標籤（館方的素材帶 house:<館>，M5-live-houses；內容篩選認它）。內建的照寫；
+//   效果 footage { type, quality?, title?, involves?, forged?, exclusive?, origin?, tags?, consent? }：給一段素材（3 次）。consent: true 是涉及的人都同意（預設都沒有，別人拍的、被派去拍的；只有內建的能寫，M7-post-media）。tags 是內容標籤（館方的素材帶 house:<館>，M5-live-houses；內容篩選認它）。內建的照寫；
 //                AI 的來源（ctx.level === 'cap'）一件事最多一段、品質不超過所在那一區的等級。素材放進素材庫，不進背包。
 //   條件 has_footage { faction?, type?, min_quality?, usable? }：素材庫裡有沒有符合的一段（usable: true 只看還有次數的）。被捕時素材是證據用它問。
 //   條件 rec_on：現在真的在錄（錄影開著、隊伍裡有人錄得到、這個地方准錄）。「被發現在錄」是事件的內容，引擎只給條件。
@@ -35,6 +35,8 @@ interface FootageEffect extends Effect {
   tags?: string[]
   /** 視角（事件給監視器、別人的 POV 的入口；沒寫是「主角的 POV」，MEDIA 2.2） */
   pov?: Pov
+  /** true：涉及的人都同意了（預設都沒有；只有內建的來源能寫，clamp 拿掉別人的） */
+  consent?: boolean
 }
 
 interface HasFootage extends Condition { faction?: string; type?: MediaType; min_quality?: number; usable?: boolean }
@@ -48,11 +50,14 @@ function init(k: Kernel, e: FootageEffect, ctx: EffectStepCtx): FootageInit {
   const rules = mediaRules(k)
   const title = isText(e.title) ? e.title.trim() : `一段${TYPE_NAME[e.type]}的畫面`
   const quality = e.quality ?? DEFAULT_QUALITY
+  const unconsented = e.consent === true ? [] : [...new Set(e.involves?.people ?? [])].filter((who) => who !== ctx.state.pc)
   return {
     title, text: `${title}。`, type: e.type, quality, authentic: e.forged === true ? 'forged' : 'real', exclusive: e.exclusive !== false,
     involves: { factions: [...(e.involves?.factions ?? [])], people: [...(e.involves?.people ?? [])] }, uses: rules.uses, made_at: toMinutes(ctx.state.time),
     origin: e.origin ?? 'event', celebrity: e.type === 'celebrity', self: false, adult: false, ...(e.pov ? { pov: e.pov } : {}),
     ...(Array.isArray(e.tags) && e.tags.length > 0 ? { tags: [...new Set(e.tags.filter(isText))] } : {}),
+    // 別人拍的、被派去拍的：涉及的人（主角除外）預設都沒有同意
+    ...(unconsented.length > 0 ? { unconsented } : {}),
   }
 }
 
@@ -60,7 +65,7 @@ export function installEffects(k: Kernel): void {
   k.effects.register<FootageEffect>({
     kind: FOOTAGE, owner: OWNER,
     validate(raw, ctx) {
-      const p = unknownFields(raw, ['type', 'quality', 'title', 'involves', 'forged', 'exclusive', 'origin', 'pov', 'tags'])
+      const p = unknownFields(raw, ['type', 'quality', 'title', 'involves', 'forged', 'exclusive', 'origin', 'pov', 'tags', 'consent'])
       if (raw.tags !== undefined && !(Array.isArray(raw.tags) && raw.tags.length <= 8 && raw.tags.every(isText))) p.push('tags 要是字串的陣列（最多八個）')
       if (raw.pov !== undefined && readPov(raw.pov) === null) p.push(`pov 要是 { kind, who? }（kind 是 ${POV_KINDS.join('、')} 其中一個）`)
       if (!isType(raw.type)) p.push(`type 要是 ${TYPES.join('、')} 其中一個`)
@@ -71,7 +76,7 @@ export function installEffects(k: Kernel): void {
         if (!isRecord(inv) || (inv.factions !== undefined && !idList(inv.factions)) || (inv.people !== undefined && !idList(inv.people)) || Object.keys(inv).some((f) => f !== 'factions' && f !== 'people')) p.push('involves 要是 { factions?, people? }（各是 id 的陣列）')
         else if (ctx.content.hasKind('faction')) for (const f of (inv.factions as string[] | undefined) ?? []) if (!ctx.content.has('faction', f)) p.push(`involves.factions 查不到勢力 ${f}`)
       }
-      for (const key of ['forged', 'exclusive'] as const) if (raw[key] !== undefined && typeof raw[key] !== 'boolean') p.push(`${key} 要是 true 或 false`)
+      for (const key of ['forged', 'exclusive', 'consent'] as const) if (raw[key] !== undefined && typeof raw[key] !== 'boolean') p.push(`${key} 要是 true 或 false`)
       if (raw.origin !== undefined && !isOrigin(raw.origin)) p.push(`origin 要是 ${ORIGINS.join('、')} 其中一個`)
       return p
     },
@@ -79,6 +84,8 @@ export function installEffects(k: Kernel): void {
     budget: (e, ctx) => (ctx.level === 'cap' ? { group: FOOTAGE, amount: 1, min: 0, max: 1, resize: () => e, notice: () => '一件事最多給一段素材，多的沒有收。' } : null),
     // AI 給的品質不超過所在那一區的等級
     clamp(e, ctx) {
+      // consent（涉及的人都同意）只有內建的來源能寫：別的來源（AI、玩家明說要的）一律拿掉，不提醒
+      if (ctx.level !== 'builtin' && e.consent !== undefined) { const { consent: _consent, ...rest } = e; e = rest as FootageEffect }
       if (ctx.level !== 'cap') return { effect: e }
       // 館方授權的標籤（house:）只有內建的來源能給（AI 不能自己宣稱一段素材是館方的）
       // 一併拿掉 pov（拍攝視角）、origin（來歷）、exclusive（獨家）：這幾個只有內建的來源能給（AI 不能宣稱一段素材是監視器拍的、獨家的）；forged 留著（故事需要）

@@ -64,7 +64,7 @@ export function tapeFootage(k: Kernel, state: GameState, rules: Pick<CurtainRule
 /** 請 media 記一則內場的紀錄（返場；類型親密、直播、帶館的標籤）：掛點 media.record 沒有人回答就是空的。 */
 export function recordLive(k: Kernel, state: GameState, ref: string, label: string): Change[] {
   const out: Change[] = []
-  const hint = { type: 'intimate', live: true, tags: [HOUSE_TAG] }
+  const hint = { type: 'intimate', live: true, consent: 'aware', tags: [HOUSE_TAG] }
   for (const a of (k.hooks.run as unknown as AnyHook).call(k.hooks, 'media.record', { state, source: { kind: 'curtain', ref }, label, hint })) {
     if (Array.isArray(a.result)) out.push(...(JSON.parse(JSON.stringify(a.result)) as Change[]))
   }

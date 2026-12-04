@@ -23,7 +23,7 @@
 
 import type { ActionHint, ActionInput, ActionKindDef, ActionKindEntry, Change, Condition, ContentEntry, Effect, FallbackCtx, GameState, Grade, GridKernel, HintCtx, Kernel } from '../../core'
 import type { Actor } from '../../core'
-import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
+import { ATTR_IDS, DC_TIERS, actionKindToDef, blankState, buzzList, checkParts, clone, computeDegree, countItem, dcFor, deriveRng, fallbackReward, hash32, isRecord, isSafeInt, meterOf, tagsAllowed } from '../../core'
 import type { Npc, NpcKind } from './model'
 import { nearBlock, npcNear, npcSame } from './cells'
 import { AFFINITY, GENDER_TAG, doneToday, ensureNpcs, knows, knownFacts, npcOf } from './model'
@@ -88,8 +88,8 @@ export interface InteractRules {
     food_tags: string[]
     poor_max: number
   }
-  /** 聊天：大成功、成功、大失敗的親密度（6.1 節：+4、+2、−2） */
-  chat: { critical: number; success: number; fumble: number }
+  /** 聊天：大成功、成功、大失敗的親密度（6.1 節：+4、+2、−2）；rumor_pct：成功時多聽到一則閒話的機會（百分比；大成功一定有；暫定，使用者 2026-12-04） */
+  chat: { critical: number; success: number; fumble: number; rumor_pct: number }
   /** 誘惑：大成功（設計書沒寫：+5）、成功、失敗、大失敗（6.1 節：+3、−2、−5） */
   seduce: { critical: number; success: number; fail: number; fumble: number }
   /** 交涉大失敗的親密度（6.1 節：−3） */
@@ -141,7 +141,7 @@ export const DEFAULT_INTERACT_RULES: InteractRules = {
   gift: {
     dc: -2, wealth_mult: [0.5, 1, 2, 3, 5, 8], tiers: [[10, 1], [60, 2], [250, 4], [1000, 6]], liked: 2, critical: 1, offend: -3, food_tags: ['food'], poor_max: 1,
   },
-  chat: { critical: 4, success: 2, fumble: -2 },
+  chat: { critical: 4, success: 2, fumble: -2, rumor_pct: 50 },
   seduce: { critical: 5, success: 3, fail: -2, fumble: -5 },
   ask: { fumble: -3 },
   intimidate: { success: -3, fumble_hostility: 3 },
@@ -196,7 +196,11 @@ function shapeProblems(def: unknown, over: unknown, path: string): string[] {
 
 export function interactRuleProblems(e: Record<string, unknown>): string[] {
   const { id: _id, ...rest } = e
-  return shapeProblems(DEFAULT_INTERACT_RULES, rest, INTERACT_RULE_KIND)
+  const pct = isRecord(rest.chat) ? (rest.chat as Record<string, unknown>).rumor_pct : undefined
+  return [
+    ...shapeProblems(DEFAULT_INTERACT_RULES, rest, INTERACT_RULE_KIND),
+    ...(pct !== undefined && !(typeof pct === 'number' && Number.isInteger(pct) && pct >= 0 && pct <= 100) ? [`${INTERACT_RULE_KIND}.chat.rumor_pct 要是 0～100 的整數`] : []),
+  ]
 }
 
 /** 現在生效的規則：資料 npc_interact_rule/default 蓋掉內建的預設。 */
@@ -440,7 +444,12 @@ export function tableEffects(k: Cx, state: GameState, kind: InteractKind, n: Npc
     case 'npc_chat':
       // 每人每天只有第一次加親密度（大失敗照扣）
       if (degree === 'fumble') aff(rules.chat.fumble)
-      else if (ok && !doneToday(state, n.id).includes('chat')) aff(degree === 'critical' ? rules.chat.critical : rules.chat.success)
+      else if (ok && !doneToday(state, n.id).includes('chat')) {
+        aff(degree === 'critical' ? rules.chat.critical : rules.chat.success)
+        // 今天第一次聊成功：可能多聽到一則閒話（M7-post-readers；ADR 0026 第八節、不變式 1557）。只有字，字由效果 rumor 套用時挑
+        if (k.effects.has('rumor') && buzzList(state, { here: true }).some((b) => tagsAllowed(state.rules, b.tags))
+          && (degree === 'critical' || (hash32(state.rng.seed, 'chat_rumor', n.id, state.time.day) >>> 0) % 100 < rules.chat.rumor_pct)) out.push({ kind: 'rumor' })
+      }
       break
     case 'npc_gift':
       if (typeof input.item === 'string') {

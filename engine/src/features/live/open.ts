@@ -5,7 +5,7 @@
 // 目標用固定亂數抽：（存檔種子、宿主的種類與 id）導出的一顆，不看游標，所以預覽與開播抽到的一樣、同一場永遠同一組。
 
 import type { ContentEntry, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, areaGrade, clone, deriveRng, districtMods, isRecord, meterOf } from '../../core'
+import { ActionBlocked, areaGrade, clone, deriveRng, districtMods, isRecord, meterOf, willingOnCamera } from '../../core'
 import type { CameraChoice } from './camera'
 import { cameraPlan } from './camera'
 import type { GoalRow, HostKind, House, LiveRules, Session, TemplateEntry } from './model'
@@ -175,7 +175,7 @@ function consentOf(k: Kernel, state: GameState, rules: LiveRules, host: HostInfo
   const { solo, people } = sceneStart(state)
   if (solo) return []
   return people.map((id) => {
-    const okByData = (k.content.hasKind('npc') && k.content.get('npc', id)?.stream_ok === true) || state.actors[id]?.ext.stream_ok === true
+    const okByData = willingOnCamera(k, state, id)
     const okByTrust = k.meters.has('affinity') && meterOf(k, state, 'affinity', id) >= rules.consent
     const name = state.actors[id]?.name ?? (k.content.hasKind('npc') && isText(k.content.get('npc', id)?.name) ? (k.content.get('npc', id)!.name as string) : id)
     return { id, name, ok: okByData || okByTrust }

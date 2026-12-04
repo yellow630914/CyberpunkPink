@@ -13,6 +13,7 @@
 //   media.clip { clip }           剪出一支片（id 套用時發 cl<seq>；M5-media-cut）
 //   media.recut { ref, … }        重剪：換角度、三個數字、card（每支片一次）
 //   media.retitle { ref, … }      改片的標題與簡介
+//   media.charge { refs, who }    這件料（與剪成它的來源）已經因為 who 扣過「擅自發布」（M7-post-media；consent.ts）
 // 回到快照（rewind.keep）直接用 ext 變更整份換。
 
 import type { Change, ContentEntry, GameState, Kernel } from '../../core'
@@ -151,6 +152,11 @@ export interface MediaRules {
   pov: { pov_draw: number; drone_draw: number; cctv_draw: number; cctv_trust: number; other_trust: number; multi_draw: number; cctv_grade: number; other_grade: number }
   /** 攝影臂與針孔（ITEMS 第 6 節、MEDIA 2.2 節）：夾在定點的攝影臂換地方花的分鐘、藏針孔花的分鐘、戰鬥中收合或拆裝攝影臂花的行動點 */
   cam: { clamp_minutes: number; pinhole_minutes: number; arm_ap: number }
+  /**
+   * 擅自發布（dev/adr/0026 第六節；暫定）：被拍的人沒有同意、又不熟，發出去就扣。min 親密度到這個數字以上原諒；affinity、loyalty 是扣的數字（名冊上的人才扣忠誠）；
+   * types 是哪幾種類型才算；hows 是哪幾種用法算「發布」（media.spend 的 how）。
+   */
+  consent: { min: number; affinity: number; loyalty: number; types: MediaType[]; hows: string[] }
 }
 
 export const DEFAULT_MEDIA_RULES: MediaRules = {
@@ -174,6 +180,7 @@ export const DEFAULT_MEDIA_RULES: MediaRules = {
   grade_default: 2,
   pov: { pov_draw: 1, drone_draw: 1, cctv_draw: -1, cctv_trust: 2, other_trust: 2, multi_draw: 1, cctv_grade: 1, other_grade: 3 },
   cam: { clamp_minutes: 240, pinhole_minutes: 10, arm_ap: 1 },
+  consent: { min: 60, affinity: -6, loyalty: -10, types: ['intimate', 'scandal'], hows: ['post', 'upload'] },
 }
 
 /** 新加的幾組數字：每一格的合法範圍（有小數的）。 */
@@ -227,6 +234,16 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
   }
   if (isRecord(e.keep) && e.keep.type !== undefined && !isType(e.keep.type)) p.push(`keep.type 要是 ${TYPES.join('、')} 其中一個`)
   if (e.grade_default !== undefined && !smallInt(e.grade_default, 1, 5)) p.push('grade_default 要是 1～5 的整數')
+  if (e.consent !== undefined) {
+    const c = e.consent
+    if (!isRecord(c)) p.push('consent 要是物件')
+    else {
+      if (c.min !== undefined && !smallInt(c.min, 0, 100)) p.push('consent.min 要是 0～100 的整數')
+      for (const f of ['affinity', 'loyalty'] as const) if (c[f] !== undefined && !(isSafeInt(c[f]) && (c[f] as number) <= 0)) p.push(`consent.${f} 要是 0 以下的整數`)
+      if (c.types !== undefined && !(Array.isArray(c.types) && c.types.every(isType))) p.push(`consent.types 要是 ${TYPES.join('、')} 的陣列`)
+      if (c.hows !== undefined && !(Array.isArray(c.hows) && c.hows.length > 0 && c.hows.every(isText))) p.push('consent.hows 要是非空文字的陣列（至少一個）')
+    }
+  }
   return p
 }
 
@@ -237,6 +254,7 @@ export function mediaRules(k: Pick<Kernel, 'content'>): MediaRules {
     source_type: { ...d.source_type }, quality: { ...d.quality, rec_steps: d.quality.rec_steps.map((s) => [...s] as [number, number]), skill_steps: d.quality.skill_steps.map((s) => [...s] as [number, number]), skills: [...d.quality.skills] },
     draw: { ...d.draw }, trust: { ...d.trust }, risk: { ...d.risk }, fame_step: d.fame_step, old_days: d.old_days, fresh_days: { ...d.fresh_days }, uses: d.uses,
     cut: { ...d.cut }, forge: { ...d.forge }, upload: { ...d.upload }, sell: { ...d.sell }, deal: { ...d.deal }, keep: { ...d.keep }, grade_default: d.grade_default, pov: { ...d.pov }, cam: { ...d.cam },
+    consent: { ...d.consent, types: [...d.consent.types], hows: [...d.consent.hows] },
   }
   const e = k.content.hasKind(RULE_KIND) ? k.content.get<ContentEntry & Record<string, unknown>>(RULE_KIND, 'default') : undefined
   if (!e) return out
@@ -263,6 +281,13 @@ export function mediaRules(k: Pick<Kernel, 'content'>): MediaRules {
   }
   if (isRecord(e.keep) && isType(e.keep.type)) out.keep.type = e.keep.type
   if (smallInt(e.grade_default, 1, 5)) out.grade_default = e.grade_default
+  if (isRecord(e.consent)) {
+    const c = e.consent
+    if (smallInt(c.min, 0, 100)) out.consent.min = c.min
+    for (const f of ['affinity', 'loyalty'] as const) if (isSafeInt(c[f]) && (c[f] as number) <= 0) out.consent[f] = c[f] as number
+    if (Array.isArray(c.types) && c.types.every(isType)) out.consent.types = [...new Set(c.types)]
+    if (Array.isArray(c.hows) && c.hows.length > 0 && c.hows.every(isText)) out.consent.hows = [...new Set(c.hows)]
+  }
   for (const [key, lo, hi] of [['fame_step', 1, 1000], ['old_days', 1, 3650], ['uses', 1, 20]] as const) if (smallInt(e[key], lo, hi)) out[key] = e[key]
   if (out.quality.cap_base > out.quality.cap_max) out.quality.cap_max = out.quality.cap_base
   return out
@@ -312,6 +337,8 @@ export interface RecordEntry {
   legacy?: true
   /** 同一件事的鍵：同一件事有幾個鏡頭就各記一則，共用同一個鍵（多機位看它）。舊存檔沒有的由來源推 */
   event: string
+  /** 取得的那一刻沒有同意的人（involves.people 的子集、不含主角；M7-post-media，ADR 0026 6.2）。沒有這一欄等於空的 */
+  unconsented?: string[]
 }
 
 export interface Footage {
@@ -334,6 +361,9 @@ export interface Footage {
   /** 視角（從紀錄帶過來，之後不變）與同一件事的鍵；沒有的當「主角的 POV」、沒有鍵 */
   pov: Pov
   event?: string
+  /** 取得的那一刻沒有同意的人（從紀錄抄來；沒有等於空的）與已經因為這件料扣過「擅自發布」的人 */
+  unconsented?: string[]
+  charged?: string[]
 }
 
 /** 片進輿論戰牌庫時的樣子（DATA 第 11 節）：line 說法（數字是可信）、fuel 料（數字是看點）、decoy 轉移焦點的燃料（沒有數字，value 是 0）。 */
@@ -379,6 +409,9 @@ export interface Clip {
   /** 來源素材的視角（不重複）與視角給看點、可信的修正（剪的時候算好，重剪沿用）；舊存檔沒有的當沒有修正 */
   povs?: Pov[]
   pov_parts?: { draw: Array<{ label: string; value: number }>; trust: Array<{ label: string; value: number }> }
+  /** 來源素材 unconsented 的聯集（只留片涉及的人）與已經扣過「擅自發布」的人（M7-post-media） */
+  unconsented?: string[]
+  charged?: string[]
 }
 
 /** 委託階段的暫存：這個階段裡的戰鬥與事件各自不出紀錄，累加在這裡，里程碑一到才出一則。 */
@@ -461,7 +494,14 @@ function readRecord(id: string, v: unknown): RecordEntry | null {
     ...(tags.length > 0 ? { tags } : {}), ...(isText(v.made) ? { made: v.made } : {}),
     pov: readPov(v.pov) ?? legacyPov(), ...(v.legacy === true || v.pov === undefined ? { legacy: true as const } : {}),
     event: isText(v.event) ? v.event : eventOfSource({ kind: v.source.kind, ...(isText(v.source.ref) ? { ref: v.source.ref } : {}) }),
+    ...listField('unconsented', v.unconsented),
   }
+}
+
+/** 空的名單不寫這一欄（舊存檔沒有等於空的）。 */
+function listField<K extends string>(key: K, v: unknown): { [P in K]?: string[] } {
+  const l = texts(v)
+  return (l.length > 0 ? { [key]: l } : {}) as { [P in K]?: string[] }
 }
 
 function readFootage(id: string, v: unknown): Footage | null {
@@ -474,6 +514,7 @@ function readFootage(id: string, v: unknown): Footage | null {
     uses: isSafeInt(v.uses) ? clamp(v.uses, 0, 20) : 0, made_at: v.made_at, origin: isOrigin(v.origin) ? v.origin : 'own',
     celebrity: v.celebrity === true, self: v.self === true, adult: v.adult === true, ...(tags.length > 0 ? { tags } : {}),
     pov: readPov(v.pov) ?? legacyPov(), ...(isText(v.event) ? { event: v.event } : {}),
+    ...listField('unconsented', v.unconsented), ...listField('charged', v.charged),
   }
 }
 
@@ -492,6 +533,7 @@ function readClip(id: string, v: unknown): Clip | null {
     uses: isSafeInt(v.uses) ? clamp(v.uses, 0, 20) : 0, ...(v.recut === true ? { recut: true as const } : {}), card: isCard(v.card) ? { kind: v.card.kind, value: v.card.value } : null,
     made_at: v.made_at, ...(v.pick === 'draw' || v.pick === 'trust' ? { pick: v.pick } : {}), ...(isText(v.blame) ? { blame: v.blame } : {}), ...(tags.length > 0 ? { tags } : {}),
     ...(Array.isArray(v.povs) ? { povs: v.povs.flatMap((p): Pov[] => { const x = readPov(p); return x ? [x] : [] }) } : {}), ...(isRecord(v.pov_parts) ? { pov_parts: { draw: partList(v.pov_parts.draw), trust: partList(v.pov_parts.trust) } } : {}),
+    ...listField('unconsented', v.unconsented), ...listField('charged', v.charged),
   }
 }
 
@@ -670,6 +712,9 @@ export interface Material {
   /** 視角（素材是它自己的；片是來源的視角，不重複）與給玩家看、也給 AI 寫素材描述用的一句話 */
   povs: Pov[]
   pov_text: string
+  /** 取得時沒有同意的人（一定有，可能是空的；M7-post-media）與片抹黑的對象（素材沒有） */
+  unconsented: string[]
+  blame?: string
 }
 
 /** 一段素材算成「沒有角度的單段片」（MEDIA 第 2 節）。 */
@@ -682,7 +727,7 @@ export function materialOfFootage(k: Kernel, state: GameState, f: Footage, rules
     trust: clamp(f.quality * rules.trust.mult - (forged ? rules.trust.forged : 0) + sum(pp.trust), 0, rules.trust.max), risk: rules.risk.base + (forged ? rules.risk.forged : 0),
     uses: f.uses, fresh: freshOf(f.made_at, minutesNow(state), rules), exclusive: f.exclusive, forged, celebrity: f.celebrity, self: f.self, adult: f.adult,
     involves: { factions: [...f.involves.factions], people: [...f.involves.people] }, card: { kind: 'fuel', value: draw }, tags: [...(f.tags ?? [])],
-    povs: [{ ...f.pov }], pov_text: povText(state, f.pov),
+    povs: [{ ...f.pov }], pov_text: povText(state, f.pov), unconsented: [...(f.unconsented ?? [])],
   }
 }
 
@@ -693,6 +738,7 @@ export function materialOfClip(k: Kernel, state: GameState, c: Clip, rules: Medi
     uses: c.uses, fresh: freshOf(c.made_at, minutesNow(state), rules), exclusive: c.exclusive, forged: c.forged, celebrity: c.celebrity, self: c.self, adult: c.adult,
     involves: { factions: [...c.involves.factions], people: [...c.involves.people] }, card: c.card ? { ...c.card } : null, tags: [...(c.tags ?? [])], intro: c.intro,
     povs: (c.povs ?? []).map((p) => ({ ...p })), pov_text: [...new Set((c.povs ?? []).map((p) => povText(state, p)))].join('、'),
+    unconsented: [...(c.unconsented ?? [])], ...(c.blame ? { blame: c.blame } : {}),
   }
 }
 
@@ -716,6 +762,8 @@ export interface RecordHint {
   pov?: { kind: string; who?: string }
   by?: string
   grade?: number
+  /** 大家知道在錄（aware）或偷拍、被派去拍（covert）；沒寫就照鏡頭（ADR 0026 6.3 節） */
+  consent?: 'aware' | 'covert'
 }
 
 /** 一個鏡頭（掛點 media.cameras；格式給直播用）：id 是鏡頭的鍵、pov 是它的視角、by 是持有的人、grade 是等級；first_person 是主角自己的錄影義體（第一人稱直播）。 */
@@ -731,14 +779,23 @@ export interface LensInfo {
   live: boolean
 }
 
-export type SpendAnswer = { changes: Change[]; material: Material } | { block: string }
+/** 擅自發布的判定（consent.ts；三份清單都照 unconsented 的順序；名字是 npc 內容的 name 或存檔角色的 name，都沒有照 id） */
+export interface ConsentAnswer {
+  /** 這一次扣擅自發布的人（roster：名冊上的，忠誠也扣） */
+  charged: Array<{ who: string; name: string; roster: boolean }>
+  forgiven: Array<{ who: string; name: string; why: 'affinity' | 'willing' }>
+  /** 這件料已經對他扣過 */
+  done: Array<{ who: string; name: string }>
+}
+
+export type SpendAnswer = { changes: Change[]; material: Material; consent?: ConsentAnswer } | { block: string }
 
 declare module '../../core' {
   interface HookMap {
     /** 問素材庫裡有哪些料（media 回答）：只列使用次數大於 0 的；kinds 沒給是素材與片都要。 */
     'media.materials': [{ state: GameState; kinds?: Array<'footage' | 'clip'> }, Material[] | void]
     /** 用掉一件（media 回答）：how 是 post、episode、deck、sing……；all 是扣光。回傳的變更由問的人併進自己的報告；不能用回 { block }（一句完整的原因）。 */
-    'media.spend': [{ state: GameState; ref: string; how: string; all?: boolean }, SpendAnswer | void]
+    'media.spend': [{ state: GameState; ref: string; how: string; all?: boolean; blur?: boolean }, SpendAnswer | void]
     /** 這裡有一件事留下紀錄（media 回答；直播的收播之類）：回傳要併進報告的變更。 */
     'media.record': [{ state: GameState; source: RecordSource; label: string; hint?: RecordHint }, Change[] | void]
     /** 現在有哪些鏡頭可以用（media 回答；直播開播時選用哪一個）：義體、無人機、攝影機，各一筆；沒有人回答就是沒有裝 media */

@@ -37,8 +37,13 @@ const recordProblems = (r: unknown): string[] => {
   if (!Array.isArray(r.marks) || r.marks.some((m) => !(MARKS as readonly unknown[]).includes(m))) p.push(`record.marks 要是 ${MARKS.join('、')} 的陣列`)
   if (r.pov !== undefined && readPov(r.pov) === null) p.push('record.pov 要是 { kind, who? }（kind 是 self_pov、follow、worn、fixed、drone、cctv、other_pov 其中一個）')
   if (r.event !== undefined && !isText(r.event)) p.push('record.event 要是一件事的鍵（字串）')
+  p.push(...nameListProblems('record', r))
   return p
 }
+
+/** unconsented、charged：沒寫，或是文字的陣列（M7-post-media）。 */
+const nameListProblems = (label: string, r: Record<string, unknown>): string[] =>
+  (['unconsented', 'charged'] as const).filter((f) => r[f] !== undefined && !(Array.isArray(r[f]) && (r[f] as unknown[]).every(isText))).map((f) => `${label}.${f} 要是角色 id 的陣列（或不寫）`)
 
 const footageProblems = (f: unknown): string[] => {
   if (!isRecord(f)) return ['footage 要是一段素材']
@@ -49,6 +54,7 @@ const footageProblems = (f: unknown): string[] => {
   if (!isSafeInt(f.uses) || f.uses < 1 || f.uses > 20) p.push('footage.uses 要是 1～20 的整數')
   if (!isSafeInt(f.made_at) || f.made_at < 0) p.push('footage.made_at 要是總分鐘（非負整數）')
   if (f.pov !== undefined && readPov(f.pov) === null) p.push('footage.pov 要是 { kind, who? }')
+  p.push(...nameListProblems('footage', f))
   return p
 }
 
@@ -63,6 +69,7 @@ const clipProblems = (c: unknown): string[] => {
   for (const f of ['draw', 'trust', 'risk'] as const) if (!isSafeInt(c[f]) || (c[f] as number) < 0) p.push(`clip.${f} 要是 0 以上的整數`)
   if (!isSafeInt(c.uses) || c.uses < 1 || c.uses > 20) p.push('clip.uses 要是 1～20 的整數（用完的片不會出生）')
   if (!isSafeInt(c.made_at) || c.made_at < 0) p.push('clip.made_at 要是總分鐘（非負整數）')
+  p.push(...nameListProblems('clip', c))
   return p
 }
 
@@ -155,6 +162,24 @@ export function installOps(k: Kernel): void {
       const id = `cl${m.seq}`
       m.clips[id] = { ...c.clip, id }
     }),
+  })
+
+  // 擅自發布扣過了的記號（consent.ts）：refs 是這件料與剪成它的來源素材；who 加進每一個的 charged（不重複）
+  k.changes.register<Change & { refs: string[]; who: string }>({
+    op: 'media.charge', owner: OWNER,
+    validate(s, c) {
+      if (!Array.isArray(c.refs) || c.refs.length === 0) return ['refs 要是素材或片的 id 的陣列（至少一個）']
+      if (!isText(c.who)) return ['who 要是被拍的人的 id']
+      const m = readMedia(s)
+      return c.refs.filter((r) => !isText(r) || !(m.footage[r] ?? m.clips[r])).map((r) => `沒有 ${String(r)} 這件料`)
+    },
+    apply: (s, c) => write(s, (m) => {
+      for (const ref of c.refs) {
+        const x = m.footage[ref] ?? m.clips[ref]
+        if (x && !(x.charged ?? []).includes(c.who)) x.charged = [...(x.charged ?? []), c.who]
+      }
+    }),
+    describe: () => '記下：這件料已經對這個人算過擅自發布。',
   })
 
   k.changes.register<Change & { ref: string } & RecutPatch>({
