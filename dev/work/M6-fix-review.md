@@ -225,3 +225,4 @@
 
 - **丙組加一項**：director 宣告並回答唯讀掛點 `director.preview { state, scope, point, where } → { chance, events: [{ id, name, weight_pct }] }`（走和 `collect` 同一條篩選、不擲骰）；做完後由丙組順手把 channel 的 `episodePreview.events` 接上（庚第 5 項，見 ADR 0022 庚組補記）。
 - 庚第 2 項 `foe.steps: [{ id, label }]` 是暫定讀法。
+- **使用者第二批裁決（DECISIONS 2026-12-04 第二批）要落地的**：丁組——全隊拔線改成「任一人通過就全隊拔成」（取代各擲各的、任一沒過就全隊失敗）、委託的 `cm_net_trace*` 改用 `trace` 觸發點（若已是則確認）、永晝園 lock DC 照當下那一層等級、第一次越牆下限「設為 10」（`max(0, 10 − 現值)`）；乙組——契約指定服裝補抗拒（成功不鎖）、被拆只拆 `carried`（車上不拆）；介面——大修列零件清單、器靈訂閱在車庫；文件——NPC_SYSTEM 9.2 例子、世界旗標清單。第 2、7 題待使用者看說明後再定。
