@@ -45,7 +45,7 @@ export function routeRows(ctx: Pick<PromptsCtx, 'tasks' | 'targets'>, s: RouteSe
 
 /** 小任務（size 是 S）的 id，照任務註冊的順序（PROMPTS 2.13：一鍵指到便宜的來源）。 */
 export function smallTasks(ctx: Pick<PromptsCtx, 'tasks'>): string[] {
-  return [...ctx.tasks.values()].filter((t) => t.size === 'S').map((t) => t.id)
+  return [...ctx.tasks].filter(([, t]) => t.size === 'S').map(([id]) => id)
 }
 
 /** 把每一個小任務的來源設成 source（空字串是拿掉那幾個的設定）；別的任務不動，回新的物件。 */

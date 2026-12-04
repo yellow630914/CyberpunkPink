@@ -384,7 +384,8 @@ describe('4 請 AI 看一下', () => {
 
 describe('5 世界書', () => {
   it('列出世界裡的條目（世界包帶的 lore_entry）；每條有方式、預覽時的狀態與字數；預算是引擎預覽的', async () => {
-    const { pinia, ws } = await setup({ act: false })
+    // 預覽要有一份輸入：最近五樓的（做過一次行動）；樣本改讀資料之後，資料還沒有樣本時不能靠樣本
+    const { pinia, ws } = await setup()
     expect(ws.loreList.map((r) => r.id)).toEqual(expect.arrayContaining(['lore_t_const', 'lore_t_key', 'lore_t_adult']))
     expect(ws.loreList.every((r) => r.origin === 'world' && !r.changed)).toBe(true)
     const pv = ws.lorePreview
