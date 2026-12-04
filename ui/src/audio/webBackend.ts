@@ -100,7 +100,9 @@ export function webBackend(): AudioBackend {
           const len = Math.max(1, Math.floor(c.sampleRate * s.dur))
           const buf = c.createBuffer(1, len, c.sampleRate)
           const d = buf.getChannelData(0)
-          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
+          // 雜訊用固定種子的 xorshift（ui/src 不用內建亂數；雜訊聽起來一樣，每次都相同也無妨）
+          let x = 0x9e3779b9 ^ len
+          for (let i = 0; i < len; i++) { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; d[i] = ((x >>> 0) / 0xffffffff) * 2 - 1 }
           const bs = c.createBufferSource(); bs.buffer = buf
           if (s.filter) {
             const f = c.createBiquadFilter(); f.type = s.filter; f.frequency.setValueAtTime(s.f, a)
