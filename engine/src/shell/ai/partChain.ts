@@ -29,6 +29,7 @@ export interface PartChainInput {
 
 export const PART_TEMPLATE: ChainTemplate = {
   chain: PART_CHAIN,
+  name: '訂做零件',
   steps: [
     { id: 'frame', kind: 'code', run: 'read_frame' },
     { id: 'design', kind: 'ai', task: PART_TASK, needs: ['frame'] },

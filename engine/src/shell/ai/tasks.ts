@@ -62,6 +62,10 @@ export const TASK_GROUP_NAMES: Readonly<Record<TaskGroup | 'other', string>> = {
   turn: '每一回合', adult: '成人場景', pr: '輿論戰與委託', on_demand: '按需', media: '媒體', agent: 'Agent 支線', tools: '工具類', text: '文字槽', intent: '判讀', other: '其他',
 }
 
+/** 任務的模型大小（AI_TASKS 第 4 節）：L 大＝寫長文、M 中＝判斷要看情境、S 小＝格式固定（PROMPTS 2.13「小任務一鍵指到便宜的來源」照它分）。 */
+export type TaskSize = 'L' | 'M' | 'S'
+export const TASK_SIZES: readonly TaskSize[] = ['L', 'M', 'S']
+
 export interface TaskDef<I = unknown, O = unknown> {
   id: string
   owner: string
@@ -70,7 +74,7 @@ export interface TaskDef<I = unknown, O = unknown> {
   /** AI 工坊左邊樹的分組（TASK_GROUPS）。沒寫歸「其他」 */
   group?: TaskGroup
   /** 模型大小：大＝寫長文、中＝判斷要看情境、小＝格式固定 */
-  size: 'L' | 'M' | 'S'
+  size: TaskSize
   output: 'json' | 'text'
   /** 結構化輸出的格式 */
   schema?: { name: string; schema: Record<string, unknown> }

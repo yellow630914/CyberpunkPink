@@ -28,6 +28,7 @@ import { HARD_ALL, HARD_RESULTS, HARD_WRITES, hardList } from './promptset'
 /** data/ai/chains.json 的那一筆（AI_TASKS 2.7 節），原樣照抄。 */
 export const FREE_ACTION_TEMPLATE: ChainTemplate = {
   chain: 'free_action',
+  name: '自由行動',
   steps: [
     { id: 'roll', kind: 'code', run: 'roll_check' },
     { id: 'judge', kind: 'ai', task: 'judge', needs: ['roll'] },

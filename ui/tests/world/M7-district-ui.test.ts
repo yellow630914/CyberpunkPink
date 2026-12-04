@@ -30,7 +30,6 @@ import { cellInfo, cityMapView, hereItems } from '../../src/lib/worldView'
 
 // ---- 假資料 ----
 
-type Fx = Record<string, unknown>
 const E = [{ id: 'E1', at: [0, 2], mark: 'E', name: '西口' }, { id: 'E2', at: [13, 2], mark: 'E', name: '東口' }]
 const mapOf = (id: string, shop: boolean) => ({
   id, kind: 'street', size: [14, 5],

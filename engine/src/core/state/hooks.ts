@@ -130,6 +130,13 @@ export interface HookMap {
   'ai.lore': [LoreQuery, LoreHit[] | void]
 }
 
+/**
+ * 世界書條目的注入方式（PROMPTS 9.3）：常駐、關鍵字、依區、依層、停用。features/lore 的條目與任務的 lore.modes 都照這一份；
+ * 放在核心是為了 studio（AI 工坊的「世界書的範圍」）不必 import 功能（M7-engine-followups-2 第 10 項）。
+ */
+export const LORE_MODES = ['constant', 'keyword', 'district', 'layer', 'off'] as const
+export type LoreMode = (typeof LORE_MODES)[number]
+
 /** 世界書條目在一份請求裡的狀態（PROMPTS 2.3 節「世界書：每一條的狀態」；M7-lore 照這張表回答）。 */
 export const LORE_STATUSES = ['constant', 'triggered', 'idle', 'off', 'adult', 'filtered', 'gated', 'over_budget'] as const
 export type LoreStatus = (typeof LORE_STATUSES)[number]

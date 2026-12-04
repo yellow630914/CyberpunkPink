@@ -374,10 +374,11 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
           </template>
           <template v-else>
             <p class="h">地點<template v-if="w.facility">：{{ w.facility.name }}</template><Hint>到了就列出能做的事，不會自動做。黃框、帶 E 的是預設：按 E 做它；點任何一個也可以。灰掉的點了會說原因。</Hint></p>
-            <div v-if="!w.facility" class="empty-note">在街區圖上點一個設施走過去。</div>
+            <!-- 站在出口上（封住的橋：付錢過、硬闖）沒有設施也有項目：有項目就列，沒有才寫這一句 -->
+            <div v-if="!w.facility && !hereOpts.length" class="empty-note">在街區圖上點一個設施走過去。</div>
             <template v-else>
               <HereOptions :options="hereOpts" data-here />
-              <div v-if="!hereOpts.length" class="empty-note">這個設施沒有可以用的服務。</div>
+              <div v-if="!hereOpts.length && w.facility" class="empty-note">這個設施沒有可以用的服務。</div>
             </template>
             <template v-if="dissectOpts.length"><p class="h" style="margin-top: var(--space-4)">戰後<Hint>打贏之後一小時內，倒下的對象身上有義體可以拆。拆人要付沉溺與敵對值的代價。</Hint></p><HereOptions :options="dissectOpts" data-here-dissect /></template>
             <p class="h" style="margin-top: var(--space-4)">出口<Hint>走到出口那一格就會換到隔壁的街區；也可以點這裡，你會走過去。</Hint></p>

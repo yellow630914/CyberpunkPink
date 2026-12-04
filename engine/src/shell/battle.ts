@@ -13,6 +13,7 @@ import { castOf, relateEnabled } from './ai/freeAction'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
+  name: '戰鬥結束',
   steps: [
     { id: 'settle', kind: 'code', run: 'battle_settle' },
     { id: 'relate', kind: 'ai', task: 'relate', needs: ['settle'], when: 'cast_present' },

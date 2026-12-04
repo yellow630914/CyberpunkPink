@@ -6,13 +6,15 @@
 // 檢查只看格式（DATA 1.1：載入的檢查不管數值）。ST 匯進來的條目常常什麼 cpp 欄位都沒有，所以 extensions 與 mode 都可以不寫：
 //   沒寫 mode 時：disable → off、constant → constant、其餘 keyword。
 
-import { isRecord } from '../../core'
+import type { LoreMode } from '../../core'
+import { LORE_MODES, isRecord } from '../../core'
 
 export const OWNER = 'lore'
 export const KIND = 'lore_entry'
 
-export const MODES = ['constant', 'keyword', 'district', 'layer', 'off'] as const
-export type LoreMode = (typeof MODES)[number]
+/** 注入方式：核心的 LORE_MODES（studio 的「世界書的範圍」讀同一份）。 */
+export const MODES = LORE_MODES
+export type { LoreMode }
 export const LAYERS = ['net', 'meat'] as const
 export type LoreLayer = (typeof LAYERS)[number]
 

@@ -66,6 +66,7 @@ export interface AdultActionInput {
 
 export const ADULT_ACTION_TEMPLATE: ChainTemplate = {
   chain: ADULT_ACTION_CHAIN,
+  name: '成人場景的一步',
   steps: [
     { id: 'roll', kind: 'code', run: 'roll_check' },
     { id: 'judge', kind: 'ai', task: 'judge', needs: ['roll'] },
@@ -213,6 +214,7 @@ const turnSteps = (): StepTemplate[] => {
 
 export const SCENE_ROUND_TEMPLATE: ChainTemplate = {
   chain: SCENE_ROUND_CHAIN,
+  name: '成人場景的一回合',
   steps: [
     { id: 'talk', kind: 'ai', task: 'scene_talk', when: 'pc_talk' },
     { id: 'pc', kind: 'code', run: 'pc_step', needs: ['talk'], when: 'is_pc' },

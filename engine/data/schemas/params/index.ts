@@ -58,6 +58,7 @@ import effectHeat from './effect/heat.json'
 import effectHighlight from './effect/highlight.json'
 import effectHomeBurgle from './effect/home_burgle.json'
 import effectHomeExpose from './effect/home_expose.json'
+import effectHomeSeize from './effect/home_seize.json'
 import effectHomeTake from './effect/home_take.json'
 import effectHomeVisitor from './effect/home_visitor.json'
 import effectHostility from './effect/hostility.json'
@@ -79,6 +80,7 @@ import effectMechStrip from './effect/mech_strip.json'
 import effectMeet from './effect/meet.json'
 import effectMemory from './effect/memory.json'
 import effectMove from './effect/move.json'
+import effectNeighborhood from './effect/neighborhood.json'
 import effectNetDescend from './effect/net_descend.json'
 import effectNetLogout from './effect/net_logout.json'
 import effectNightSkill from './effect/night_skill.json'
@@ -94,10 +96,12 @@ import effectPartUnreg from './effect/part_unreg.json'
 import effectPerk from './effect/perk.json'
 import effectPopularity from './effect/popularity.json'
 import effectReco from './effect/reco.json'
+import effectRecordLeak from './effect/record_leak.json'
 import effectReefChart from './effect/reef_chart.json'
 import effectRelationTag from './effect/relation_tag.json'
 import effectRep from './effect/rep.json'
 import effectRosterAdd from './effect/roster_add.json'
+import effectRumor from './effect/rumor.json'
 import effectSatisfaction from './effect/satisfaction.json'
 import effectScoutReveal from './effect/scout_reveal.json'
 import effectSink from './effect/sink.json'
@@ -105,6 +109,7 @@ import effectSinkFloor from './effect/sink_floor.json'
 import effectSponsor from './effect/sponsor.json'
 import effectStageHeat from './effect/stage_heat.json'
 import effectStanding from './effect/standing.json'
+import effectStartCommission from './effect/start_commission.json'
 import effectStartQuest from './effect/start_quest.json'
 import effectSubs from './effect/subs.json'
 import effectTendency from './effect/tendency.json'
@@ -272,6 +277,7 @@ import conditionMalware from './condition/malware.json'
 import conditionMalwareLeak from './condition/malware_leak.json'
 import conditionMechActive from './condition/mech_active.json'
 import conditionMoney from './condition/money.json'
+import conditionNeighborhood from './condition/neighborhood.json'
 import conditionNightSkill from './condition/night_skill.json'
 import conditionNightTier from './condition/night_tier.json'
 import conditionNpcHere from './condition/npc_here.json'
@@ -282,6 +288,7 @@ import conditionPopularity from './condition/popularity.json'
 import conditionQuest from './condition/quest.json'
 import conditionRecOn from './condition/rec_on.json'
 import conditionReco from './condition/reco.json'
+import conditionRecordLeak from './condition/record_leak.json'
 import conditionRelationTag from './condition/relation_tag.json'
 import conditionRep from './condition/rep.json'
 import conditionRosterFixed from './condition/roster_fixed.json'
@@ -364,6 +371,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectHighlight as ParamTable,
   effectHomeBurgle as ParamTable,
   effectHomeExpose as ParamTable,
+  effectHomeSeize as ParamTable,
   effectHomeTake as ParamTable,
   effectHomeVisitor as ParamTable,
   effectHostility as ParamTable,
@@ -385,6 +393,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectMeet as ParamTable,
   effectMemory as ParamTable,
   effectMove as ParamTable,
+  effectNeighborhood as ParamTable,
   effectNetDescend as ParamTable,
   effectNetLogout as ParamTable,
   effectNightSkill as ParamTable,
@@ -400,10 +409,12 @@ export const PARAM_TABLES: ParamTable[] = [
   effectPerk as ParamTable,
   effectPopularity as ParamTable,
   effectReco as ParamTable,
+  effectRecordLeak as ParamTable,
   effectReefChart as ParamTable,
   effectRelationTag as ParamTable,
   effectRep as ParamTable,
   effectRosterAdd as ParamTable,
+  effectRumor as ParamTable,
   effectSatisfaction as ParamTable,
   effectScoutReveal as ParamTable,
   effectSink as ParamTable,
@@ -411,6 +422,7 @@ export const PARAM_TABLES: ParamTable[] = [
   effectSponsor as ParamTable,
   effectStageHeat as ParamTable,
   effectStanding as ParamTable,
+  effectStartCommission as ParamTable,
   effectStartQuest as ParamTable,
   effectSubs as ParamTable,
   effectTendency as ParamTable,
@@ -578,6 +590,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionMalwareLeak as ParamTable,
   conditionMechActive as ParamTable,
   conditionMoney as ParamTable,
+  conditionNeighborhood as ParamTable,
   conditionNightSkill as ParamTable,
   conditionNightTier as ParamTable,
   conditionNpcHere as ParamTable,
@@ -588,6 +601,7 @@ export const PARAM_TABLES: ParamTable[] = [
   conditionQuest as ParamTable,
   conditionRecOn as ParamTable,
   conditionReco as ParamTable,
+  conditionRecordLeak as ParamTable,
   conditionRelationTag as ParamTable,
   conditionRep as ParamTable,
   conditionRosterFixed as ParamTable,

@@ -24,6 +24,7 @@ export const NARRATED_CHAIN = 'narrated'
 
 export const NARRATED_TEMPLATE: ChainTemplate = {
   chain: NARRATED_CHAIN,
+  name: '有正文的結果',
   steps: [
     { id: 'text', kind: 'ai', task: 'narrate' },
     { id: 'apply', kind: 'apply' },
@@ -37,6 +38,7 @@ export const NARRATED_TEMPLATE: ChainTemplate = {
 export const NARRATED_GATE_CHAIN = 'narrated_gate'
 export const NARRATED_GATE_TEMPLATE: ChainTemplate = {
   chain: NARRATED_GATE_CHAIN,
+  name: '有正文的結果（先判進不進場景）',
   steps: [
     { id: 'gate', kind: 'ai', task: 'scene_gate' },
     { id: 'setup', kind: 'code', run: 'gate_setup', needs: ['gate'] },

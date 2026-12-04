@@ -2,7 +2,7 @@
 // 預設資料、舊版預設、已註冊的任務（段落 id 與任務自己的變數）、文字槽與判讀的 id、變數字典。全部是唯讀的快照：用 promptsCtx(game) 取，
 // 比較與檢查的函式只收這個物件與提示詞組（不收 Game），所以測試可以自己湊一份。studio 只 import core 與 shell。
 
-import type { Game, PromptDefaults, PromptVarRow, TaskGroup } from '../../shell'
+import type { Game, PromptDefaults, PromptVarRow, TaskGroup, TaskSize } from '../../shell'
 import { TASK_GROUPS, TASK_GROUP_NAMES } from '../../shell'
 import { isRecord } from '../../core'
 
@@ -16,6 +16,8 @@ export interface PromptTaskInfo {
   name: string
   /** 樹的分組（TaskDef.group；沒寫是 other） */
   group: PromptGroup
+  /** 模型大小（TaskDef.size；PROMPTS 2.13 的「小任務一鍵指到便宜的來源」挑 S 的；M7-engine-followups-2 第 9 項） */
+  size: TaskSize
   /** 規則的段落 id，照送出的順序（不含 $hard、$style 槽位） */
   sections: string[]
   /** 任務自己給的變數 id（TaskPromptSpec.vars） */
@@ -55,6 +57,8 @@ export interface PromptTargetInfo {
   groupName: string
   /** 誰註冊的（任務的 owner、槽與判讀的功能 id）；樹裡文字槽與判讀照它分 */
   owner: string
+  /** 模型大小：對到的任務的 TaskDef.size（文字槽與判讀是通用任務 text、intent 的）；對不到任務（targetLabel 猜的）是 null */
+  size: TaskSize | null
 }
 
 const groupOf = (g: unknown): PromptGroup => ((TASK_GROUPS as readonly unknown[]).includes(g) ? (g as TaskGroup) : 'other')
@@ -68,17 +72,18 @@ export function promptsCtx(game: Game): PromptsCtx {
     const spec = def?.prompt
     const name = typeof def?.name === 'string' && def.name.trim() !== '' ? def.name : id
     const group = groupOf(def?.group)
+    const size: TaskSize = def?.size ?? 'M'
     tasks.set(id, {
-      id, name, group,
+      id, name, group, size,
       sections: (spec?.sections ?? []).flatMap((s) => (typeof s === 'string' ? [] : [s.id])),
       vars: Object.keys(isRecord(spec?.vars) ? spec!.vars : {}),
     })
-    targets.set(id, { key: id, task: id, name, group, groupName: TASK_GROUP_NAMES[group], owner: def?.owner ?? '' })
+    targets.set(id, { key: id, task: id, name, group, groupName: TASK_GROUP_NAMES[group], owner: def?.owner ?? '', size })
   }
   const slots = (head: 'text' | 'intent', list: ReadonlyArray<{ id: string; owner: string; name?: string }>): void => {
     for (const d of list) {
       const key = `${head}:${d.id}`
-      targets.set(key, { key, task: head, name: typeof d.name === 'string' && d.name.trim() !== '' ? d.name : d.id, group: head, groupName: TASK_GROUP_NAMES[head], owner: d.owner })
+      targets.set(key, { key, task: head, name: typeof d.name === 'string' && d.name.trim() !== '' ? d.name : d.id, group: head, groupName: TASK_GROUP_NAMES[head], owner: d.owner, size: tasks.get(head)?.size ?? null })
     }
   }
   const texts = game.k.texts.list(), intents = game.k.intents.list()
@@ -105,7 +110,7 @@ export function targetLabel(ctx: Pick<PromptsCtx, 'targets'>, key: string): Prom
   const i = key.indexOf(':')
   const head = i < 0 ? key : key.slice(0, i), rest = i < 0 ? key : key.slice(i + 1)
   const group: PromptGroup = i >= 0 && (head === 'text' || head === 'intent') ? head : 'other'
-  return { key, task: head, name: rest, group, groupName: TASK_GROUP_NAMES[group], owner: '' }
+  return { key, task: head, name: rest, group, groupName: TASK_GROUP_NAMES[group], owner: '', size: null }
 }
 
 /** 樹的一組。 */

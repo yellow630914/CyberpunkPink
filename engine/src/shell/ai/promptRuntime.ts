@@ -37,7 +37,7 @@ export interface GamePromptsEnv {
   settings(): AiSettings
   /** 最近的鏈（舊的在前） */
   runs(): readonly ChainRun[]
-  /** 提示詞組有 image 那一塊時交給生圖 */
+  /** 提示詞組的 image 那一塊交給生圖；undefined 是回到預設（換成沒有 image 的組、或全部照預設） */
   onImage?(raw: unknown): void
 }
 
@@ -100,7 +100,8 @@ export class GamePrompts implements ComposeEnv {
   constructor(private env: GamePromptsEnv, o: { defaults?: unknown; history?: unknown; promptset?: unknown } = {}) {
     this.defaults = sanitizePromptDefaults(o.defaults)
     this.history = (Array.isArray(o.history) ? o.history : []).filter(isRecord).map(sanitizePromptDefaults).filter((d) => d.version !== this.defaults.version)
-    if (o.promptset !== undefined && o.promptset !== null) this.use(o.promptset)
+    // 建構時帶的提示詞組沒有 image 時不重設生圖提示詞（建 Game 時另外給的 imagePrompts 照舊）；之後的 use 才重設
+    if (o.promptset !== undefined && o.promptset !== null) this.apply(o.promptset, false)
   }
 
   get k(): Kernel {
@@ -118,18 +119,24 @@ export class GamePrompts implements ComposeEnv {
 
   /**
    * 換提示詞組（null 回到全部照預設）。**照原樣用**：只清結構，回傳清理時的提醒（例：hard.H5 不收），不擋、不換回預設。
-   * 有 image 那一塊時一起交給生圖。
+   * 生圖提示詞跟著換：有 image 那一塊就交給生圖；沒有（或回到全部照預設）交 undefined，生圖回到預設（M7-engine-followups-2 第 12 項）。
    */
   use(raw: unknown): string[] {
+    return this.apply(raw, true)
+  }
+
+  private apply(raw: unknown, resetImage: boolean): string[] {
     if (raw === null || raw === undefined) {
       this.set = null
       this.notes = []
+      if (resetImage) this.env.onImage?.(undefined)
       return []
     }
     const { set, notes } = sanitizePromptset(raw)
     this.set = set
     this.notes = notes
     if (set.image !== undefined) this.env.onImage?.(set.image)
+    else if (resetImage) this.env.onImage?.(undefined)
     return [...notes]
   }
 

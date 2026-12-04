@@ -33,12 +33,17 @@ export interface StepTemplate {
 
 export interface ChainTemplate {
   chain: string
+  /** 中文名（AI 工坊的任務鏈分頁、任務頁的「用在哪」；照 TaskDef.name 的做法，M7-engine-followups-2 第 5 項）。沒寫照 chain 的 id 顯示（chainLabel） */
+  name?: string
   steps: StepTemplate[]
   /** Agent 的掛點；Agent 關時不看 */
   hooks?: string[]
 }
 
 export type StepStatus = 'waiting' | 'running' | 'done' | 'failed' | 'fallback' | 'skipped'
+
+/** 任務鏈的中文名：寫了 name 用它，沒寫是 chain 的 id（和任務的名字同一個做法）。 */
+export const chainLabel = (t: Pick<ChainTemplate, 'chain' | 'name'>): string => (typeof t.name === 'string' && t.name.trim() !== '' ? t.name : t.chain)
 
 /** 一步的紀錄：任務鏈列上的一顆標籤，也是存檔裡保留的細節。 */
 export interface StepRecord {
@@ -174,6 +179,7 @@ export class ChainRegistry {
  * 寫正文可以同時直接依賴判定（要讀成功程度與轉折），只要有一條路經過程式。沒有依賴判定的寫正文不受這一條限制。
  */
 export function validateTemplate(t: ChainTemplate): void {
+  if (t.name !== undefined && !(typeof t.name === 'string' && t.name.trim() !== '')) throw new Error(`任務鏈 ${t.chain}：name 要是不空的文字`)
   const ids = new Set<string>()
   for (const s of t.steps) {
     if (ids.has(s.id)) throw new Error(`任務鏈 ${t.chain}：步驟 ${s.id} 重複`)

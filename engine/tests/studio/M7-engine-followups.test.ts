@@ -315,7 +315,7 @@ describe('不變式 1478（studio）：工坊的樹與名字照引擎的登記',
     expect(targetLabel(ctx, 'narrate')).toMatchObject({ name: '寫正文', groupName: '每一回合' })
     expect(targetLabel(ctx, 'no_such')).toMatchObject({ name: 'no_such', group: 'other', groupName: '其他' })
     expect(targetLabel(ctx, 'text:gone')).toMatchObject({ name: 'gone', group: 'text', task: 'text' })
-    const t = (key: string, o: Partial<PromptTargetInfo> = {}): [string, PromptTargetInfo] => [key, { key, task: key.split(':')[0]!, name: key, group: 'other', groupName: '其他', owner: 'x', ...o }]
+    const t = (key: string, o: Partial<PromptTargetInfo> = {}): [string, PromptTargetInfo] => [key, { key, task: key.split(':')[0]!, name: key, group: 'other', groupName: '其他', owner: 'x', size: null, ...o }]
     expect(promptTree({ targets: new Map([t('mystery'), t('text:a', { group: 'text' })]) })).toEqual([{ group: 'other', name: '其他', keys: ['mystery'] }])
   })
 })

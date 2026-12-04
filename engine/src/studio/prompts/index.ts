@@ -23,6 +23,9 @@ export type {
   UsageHint, UsagePrice, UsageQuery, UsageRecord, UsageRecordOpts, UsageRow, UsageScope, UsageSourceRow, UsageSummary, UsageTotals,
 } from './usage'
 export { CACHE_HINT_MIN_REQUESTS, CACHE_HINT_RATE, USAGE_KEEP_DAYS, dayOf, pruneUsage, summarizeUsage, usageRecordsOf } from './usage'
+// 任務頁的「世界書的範圍」（M7-engine-followups-2 第 10 項）
+export type { TaskLoreMode, TaskLoreView } from './lore'
+export { LORE_MODE_NAMES, TASK_LORE_MODES, taskLoreOf } from './lore'
 export type { ConnectionItemId, ConnectionRow, ConnectionView } from './connection'
 export { CONNECTION_ITEMS, connectionView, runConnectionTest } from './connection'
 export type { PromptReviewBlock, PromptReviewInput, PromptReviewResult, ReviewItem, ReviewKind, ReviewOpts, ReviewPlan, ReviewSuggestion } from './review'
