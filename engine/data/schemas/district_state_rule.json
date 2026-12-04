@@ -1,0 +1,81 @@
+{
+  "kind": "district_state_rule",
+  "description": "規則表（core/rules/district.ts 的 districtStateRuleProblems；數字欄唯讀，UI 15.2.3 與 DATA 1.2.1）：每週每區抽幾個區域狀態、AI 加的期限上限。",
+  "x-cpp": {
+    "category": "rules",
+    "group": "規則表",
+    "label": "區域狀態規則",
+    "edit": "form",
+    "order": 65
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "default"
+      ],
+      "description": "規則表只有一筆：default",
+      "x-cpp": {
+        "label": "id",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
+    "counts": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      },
+      "x-cpp": {
+        "label": "每週幾個",
+        "help": "每週每區抽幾個狀態的權重：[0 個, 1 個, 2 個…]；預設 [2, 5, 3]。",
+        "readonly": true,
+        "order": 1
+      }
+    },
+    "ai_max_hours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "AI 加的上限（小時）",
+        "help": "AI 生成的結果加一個區域狀態最長幾小時（另外不超過那一種的最多天數）；預設 72。",
+        "readonly": true,
+        "order": 2
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "default",
+      "name": "區域狀態規則"
+    },
+    {
+      "id": "default",
+      "name": "區域狀態規則",
+      "counts": [
+        2,
+        5,
+        3
+      ],
+      "ai_max_hours": 72
+    }
+  ]
+}

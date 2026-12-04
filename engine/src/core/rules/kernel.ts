@@ -5,6 +5,7 @@ import { createStateKernel } from '../state/kernel'
 import type { Probe } from '../state/probe'
 import { ConditionRegistry, registerCoreConditions } from './conditions'
 import { registerCoreEffects } from './coreEffects'
+import { registerDistrictChanges, registerDistrictCheck, registerDistrictKinds, registerDistrictRules } from './district'
 import { EffectRegistry } from './effects'
 import { registerMeterRules } from './meters'
 import { PassiveRegistry } from './passive'
@@ -37,5 +38,11 @@ export function createRulesKernel(probe?: Probe): RulesKernel {
   stats.addAttrProvider('passives', (state, actor, attr) => passives.parts(state, actor, 'attr', attr))
   stats.addStatProvider('*', 'passives', (state, actor, stat) => passives.parts(state, actor, 'stat', stat))
   stats.addCheckModifier('passives', (state, actor, ctx) => passives.checkParts(state, actor, ctx))
+  // 區域狀態（DOWNTIME 第 6 節；dev/adr/0025）：兩個內容種類、兩種變更、效果與條件 district_state、檢定修正 district。
+  // 傳 base 本身（不是複製）：timeRules 之後被外殼換掉時，查詢讀到的是新的
+  registerDistrictKinds(base.content)
+  registerDistrictChanges(base.changes, base.content)
+  registerDistrictRules(base, effects, conditions)
+  registerDistrictCheck(base, stats)
   return Object.assign(base, { stats, effects, conditions, passives })
 }

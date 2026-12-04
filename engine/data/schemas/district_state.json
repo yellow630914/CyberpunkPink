@@ -1,0 +1,845 @@
+{
+  "kind": "district_state",
+  "description": "區域狀態（DOWNTIME 第 6 節；core/rules/district.ts 的 validate；dev/adr/0025）：每一區一組有期限的狀態，每週隨機或由事件、委託的餘波、城市的大事加上。效果欄位是封閉清單。",
+  "x-cpp": {
+    "category": "world",
+    "group": "區與街區",
+    "label": "區域狀態",
+    "edit": "form",
+    "order": 15
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：gang_war。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "help": "狀態的名字（「火拼」）；有變數時畫面會在後面加括號（「斷貨（電子）」）。",
+        "order": 1
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "maxLength": 80,
+      "x-cpp": {
+        "label": "一句話",
+        "help": "給玩家看的一句話（區資訊、商店行情、AI 讀到的也是它），最多 80 字。",
+        "order": 2
+      }
+    },
+    "days": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 60
+      },
+      "x-cpp": {
+        "label": "天數範圍",
+        "help": "[最少, 最多]；每週隨機與效果沒寫期限時在這個範圍裡擲。會被每週隨機抽到的最多 14 天。",
+        "order": 3
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每週隨機的權重",
+        "help": "0 或不寫：不會被每週隨機抽到，只由事件、委託的餘波、城市的大事加上。",
+        "order": 4
+      }
+    },
+    "districts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+      },
+      "x-cpp": {
+        "label": "只出現在",
+        "order": 5,
+        "ref": "district",
+        "help": "只會出現在這幾區（每週隨機與 AI 都看）；不寫是每一區。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "order": 6,
+        "help": "條件 district_state 的 tag 看它。"
+      }
+    },
+    "vars": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+              "x-cpp": {
+                "label": "值",
+                "order": 0
+              }
+            },
+            "name": {
+              "$ref": "cpp:text",
+              "x-cpp": {
+                "label": "名字",
+                "widget": "text",
+                "help": "不寫時勢力用短名，其餘用 id。",
+                "order": 1
+              }
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "x-cpp": {
+        "label": "變數",
+        "widget": "json",
+        "help": "{ 變數: [可選的值] }。每週隨機時每個變數擲一個值；效果 district_state 可以指定。trade 的鍵與 shops 的 faction 用 $變數 引用。",
+        "order": 7
+      }
+    },
+    "exclusive": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "x-cpp": {
+        "label": "互斥組",
+        "order": 8,
+        "help": "同一組、變數一樣的兩種狀態不並存：先來的算，後加的效果會先結束舊的（清倉取代斷貨）。"
+      }
+    },
+    "ai": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "AI 可以加",
+        "help": "AI 生成的結果能不能加這一種（不寫是可以；只能加在主角所在的這一區，期限有上限）。",
+        "order": 9
+      }
+    },
+    "weights": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      },
+      "x-cpp": {
+        "label": "隨機權重的倍率",
+        "widget": "json",
+        "help": "{ 狀態的 id: 倍率 }：這個狀態進行中時，那一區每週隨機抽其他狀態的權重乘上它（城市的大事用）。",
+        "order": 10
+      }
+    },
+    "hostility_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "敵對值倍率",
+        "help": "被看到之後敵對值的增量 ×（保安）。",
+        "order": 20
+      }
+    },
+    "search_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "搜身倍率",
+        "help": "搜身的機率與強度 ×（保安）。",
+        "order": 21
+      }
+    },
+    "work_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "時薪倍率",
+        "help": "打工的時薪 ×。",
+        "order": 22
+      }
+    },
+    "travel_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "移動時間倍率",
+        "help": "步行、交通、開車、計程車的時間 ×。",
+        "order": 23
+      }
+    },
+    "malware_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "中毒機率倍率",
+        "help": "惡意程式的中毒機率 ×（二手義體、竄網）。",
+        "order": 24
+      }
+    },
+    "clean_fee": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "清除費倍率",
+        "help": "清除惡意程式的費用 ×。",
+        "order": 25
+      }
+    },
+    "fame_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "豔名倍率",
+        "help": "豔名的增量 ×。",
+        "order": 26
+      }
+    },
+    "live_audience": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "直播觀眾倍率",
+        "help": "在這一區開播的觀眾 ×。",
+        "order": 27
+      }
+    },
+    "reach_mult": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 10,
+      "x-cpp": {
+        "label": "觸及倍率",
+        "help": "在這一區發布、發動態的觸及 ×。",
+        "order": 28
+      }
+    },
+    "scan": {
+      "type": "integer",
+      "minimum": -3,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "掃描強度",
+        "help": "掃描點的強度加減（−3～+3，不是 0；最後夾在 0～3）。大於 0 時進出這一區的橋也設臨檢。",
+        "order": 29
+      }
+    },
+    "sink_check": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "沉溺清查門檻",
+        "help": "沉溺到這個數字以上，過掃描點與進出這一區會被鎮溺隊攔下。",
+        "order": 30
+      }
+    },
+    "power_out": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "停電",
+        "help": "接入艙不能用、要充電的服務停擺。只寫 true。",
+        "order": 31
+      }
+    },
+    "no_drive": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "不能開車",
+        "help": "自己的車與計程車進不來也出不去（交通照常）。只寫 true。",
+        "order": 32
+      }
+    },
+    "trade": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0.01,
+        "maximum": 10
+      },
+      "x-cpp": {
+        "label": "類別的行情",
+        "widget": "json",
+        "help": "{ 貿易類別 或 $變數: 倍率 }：買與賣都乘（交易規則的 categories 裡的類別）。",
+        "order": 40
+      }
+    },
+    "goods": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "mult": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10,
+            "x-cpp": {
+              "label": "倍率",
+              "order": 0
+            }
+          },
+          "legal": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "free",
+                "register",
+                "permit",
+                "banned"
+              ]
+            },
+            "x-cpp": {
+              "label": "合法性",
+              "order": 1
+            }
+          },
+          "types": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "店的種類",
+              "order": 2,
+              "ref": "facility_type"
+            }
+          },
+          "item_categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "weapon",
+                "armor",
+                "clothing",
+                "accessory",
+                "consumable",
+                "drug",
+                "ammo",
+                "tool",
+                "part",
+                "blueprint",
+                "cargo",
+                "misc"
+              ]
+            },
+            "x-cpp": {
+              "label": "物品類別",
+              "order": 3
+            }
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "物品標籤",
+              "order": 4,
+              "help": "有一個對上就算。"
+            }
+          },
+          "used": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "二手",
+              "help": "true 只算二手的成品；false 只算不是二手的；不寫不限。",
+              "order": 5
+            }
+          }
+        },
+        "required": [
+          "mult"
+        ],
+        "additionalProperties": false
+      },
+      "x-cpp": {
+        "label": "特定貨品的價格",
+        "help": "每一條：對上的物品（寫了的條件都要對上）價格 ×。",
+        "order": 41
+      }
+    },
+    "shops": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "close": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 1,
+            "x-cpp": {
+              "label": "關門的機率",
+              "help": "每一間對上的店照狀態與店的 id 決定（同一個狀態結果固定）；1 是全關。",
+              "order": 0
+            }
+          },
+          "types": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "店的種類",
+              "order": 1,
+              "ref": "facility_type"
+            }
+          },
+          "faction": {
+            "type": "string",
+            "pattern": "^(\\$[a-z][a-z0-9_]{0,39}|[a-z0-9][a-z0-9_.:-]{0,79})$",
+            "x-cpp": {
+              "label": "勢力",
+              "help": "只算這個勢力撐腰的店；可以寫 $變數（抗議的 $faction）。",
+              "order": 2
+            }
+          }
+        },
+        "required": [
+          "close"
+        ],
+        "additionalProperties": false
+      },
+      "x-cpp": {
+        "label": "店關門",
+        "order": 42
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "mult": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10,
+            "x-cpp": {
+              "label": "權重倍率",
+              "order": 0
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "事件範圍",
+              "order": 1,
+              "ref": "event_scope"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "事件類型",
+              "order": 2
+            }
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "事件標籤",
+              "order": 3,
+              "help": "有一個對上就算。"
+            }
+          },
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "事件",
+              "order": 4,
+              "ref": "event"
+            }
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "day",
+              "night"
+            ],
+            "x-cpp": {
+              "label": "時段",
+              "labels": {
+                "day": "白天（清晨到下午）",
+                "night": "夜裡（黃金時段與深夜）"
+              },
+              "order": 5
+            }
+          }
+        },
+        "required": [
+          "mult"
+        ],
+        "additionalProperties": false
+      },
+      "x-cpp": {
+        "label": "事件的權重",
+        "help": "每一條：對上的事件（寫了的條件都要對上）在這一區的權重 ×。",
+        "order": 43
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "minimum": -5,
+            "maximum": 5,
+            "x-cpp": {
+              "label": "加減",
+              "help": "−5～+5，不是 0。",
+              "order": 0
+            }
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+            },
+            "x-cpp": {
+              "label": "基本功",
+              "order": 1,
+              "ref": "skill"
+            }
+          },
+          "attrs": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "body",
+                "reflex",
+                "tech",
+                "intellect",
+                "resolve",
+                "charm"
+              ]
+            },
+            "x-cpp": {
+              "label": "屬性",
+              "order": 2
+            }
+          },
+          "tags": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "檢定標籤",
+              "order": 3,
+              "help": "有一個對上就算。"
+            }
+          }
+        },
+        "required": [
+          "amount"
+        ],
+        "additionalProperties": false
+      },
+      "x-cpp": {
+        "label": "檢定的加減",
+        "help": "主角與同伴在這一區時，對上的檢定（寫了的條件都要對上）加減。",
+        "order": 44
+      }
+    },
+    "bridges": {
+      "type": "object",
+      "properties": {
+        "close": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string",
+              "const": "all"
+            }
+          ],
+          "x-cpp": {
+            "label": "封幾座",
+            "help": "整數（照狀態擲哪幾座）或 all（全部）。",
+            "order": 0
+          }
+        },
+        "open": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$"
+          },
+          "x-cpp": {
+            "label": "仍開著的橋",
+            "ref": "block",
+            "onlyWhen": {
+              "close": [
+                "all"
+              ]
+            },
+            "order": 1
+          }
+        },
+        "dc": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "硬闖的 DC",
+            "help": "不寫是不能硬闖。",
+            "order": 2
+          }
+        },
+        "fee": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "x-cpp": {
+            "label": "付錢過的價錢",
+            "help": "[最少, 最多]，照狀態擲一次；不寫是不能付錢過。",
+            "order": 3
+          }
+        }
+      },
+      "required": [
+        "close"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "封橋",
+        "help": "這一區通往別區的橋。",
+        "order": 45
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "text",
+    "days"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "curfew",
+      "name": "宵禁",
+      "text": "入夜之後街上只剩巡邏隊。",
+      "days": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "shortage",
+      "name": "斷貨",
+      "text": "某一類貨進不來，架上空了一半，剩下的漲價。",
+      "days": [
+        3,
+        6
+      ],
+      "weight": 2,
+      "districts": [
+        "oldport"
+      ],
+      "tags": [
+        "economy"
+      ],
+      "vars": {
+        "category": [
+          {
+            "id": "electronics",
+            "name": "電子"
+          },
+          {
+            "id": "food"
+          }
+        ]
+      },
+      "exclusive": "trade_pick",
+      "ai": true,
+      "weights": {
+        "gang_war": 2
+      },
+      "hostility_mult": 1.5,
+      "search_mult": 1.5,
+      "work_mult": 0.8,
+      "travel_mult": 2,
+      "malware_mult": 2,
+      "clean_fee": 1.5,
+      "fame_mult": 1.5,
+      "live_audience": 1.3,
+      "reach_mult": 0.7,
+      "scan": 1,
+      "sink_check": 60,
+      "power_out": true,
+      "no_drive": true,
+      "trade": {
+        "$category": 1.5,
+        "fuel": 1.3
+      },
+      "goods": [
+        {
+          "mult": 1.5,
+          "legal": [
+            "banned"
+          ],
+          "types": [
+            "black_market"
+          ],
+          "item_categories": [
+            "drug"
+          ],
+          "tags": [
+            "chip"
+          ],
+          "used": true
+        }
+      ],
+      "shops": [
+        {
+          "close": 0.2,
+          "types": [
+            "black_market"
+          ],
+          "faction": "hizakura"
+        }
+      ],
+      "events": [
+        {
+          "mult": 2,
+          "scopes": [
+            "street"
+          ],
+          "categories": [
+            "combat"
+          ],
+          "tags": [
+            "gang"
+          ],
+          "ids": [
+            "ev_street_fight"
+          ],
+          "when": "night"
+        }
+      ],
+      "checks": [
+        {
+          "amount": 2,
+          "skills": [
+            "stealth"
+          ],
+          "attrs": [
+            "reflex"
+          ],
+          "tags": [
+            "crowd"
+          ]
+        }
+      ],
+      "bridges": {
+        "close": "all",
+        "open": [
+          "crown_gate_south"
+        ],
+        "dc": 16,
+        "fee": [
+          50,
+          200
+        ]
+      }
+    },
+    {
+      "id": "blockade",
+      "name": "封鎖",
+      "text": "通往鄰區的一座橋被拉了路障。",
+      "days": [
+        1,
+        3
+      ],
+      "weight": 1,
+      "bridges": {
+        "close": 1
+      }
+    }
+  ]
+}

@@ -726,3 +726,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 排程：engine-followups 收完之後派 deferred-entry（它也動 ui/）；st-import 收完之後派 district-state 給架構師。原本的 26、28 往後順延一步。
 - 27 完成（酒館匯入；兩份樣本數字對上）。待文件同步：PROMPTS 2.6 補「兩個 scope 的正則拆兩條」「counts 是檔案的事實」「toolCallFormatter 的算法」「不認得的頂層鍵逐個列」。待定：輸出標籤要不要連關著的條目一起掃（目前只掃開著的）；正則替換字串裡的網址照原文存（停用、只當跳脫文字顯示，總指揮暫定不另外清）。
 - 推遲補接第二張 M7-district-state 已派架構師。
+- 推遲補接第一張 M7-deferred-entry 完成（含 engine-followups 的介面那一半）。要引擎補的五項寫成 M7-engine-followups-2（等區域狀態那張回來再派，避免兩位架構師同時改 shell）。示意包補了擂台對手五人與示意技能「偽裝」（正式內容匯入時換掉）。

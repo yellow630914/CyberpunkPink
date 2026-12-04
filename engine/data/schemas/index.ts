@@ -45,6 +45,8 @@ import deepRule from './deep_rule.json'
 import deepSea from './deep_sea.json'
 import defeatEvent from './defeat_event.json'
 import district from './district.json'
+import districtState from './district_state.json'
+import districtStateRule from './district_state_rule.json'
 import drugRule from './drug_rule.json'
 import effectCap from './effect_cap.json'
 import encounter from './encounter.json'
@@ -203,6 +205,8 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   deep_sea: table(deepSea),
   defeat_event: table(defeatEvent),
   district: table(district),
+  district_state: table(districtState),
+  district_state_rule: table(districtStateRule),
   drug_rule: table(drugRule),
   effect_cap: table(effectCap),
   encounter: table(encounter),
