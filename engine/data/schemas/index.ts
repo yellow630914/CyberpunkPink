@@ -16,10 +16,12 @@ import curtainNight from './curtain_night.json'
 import curtainTable from './curtain_table.json'
 import deck from './deck.json'
 import deepSea from './deep_sea.json'
+import defeatEvent from './defeat_event.json'
 import district from './district.json'
 import encounter from './encounter.json'
 import enemy from './enemy.json'
 import enemyTrait from './enemy_trait.json'
+import event from './event.json'
 import evergleamZone from './evergleam_zone.json'
 import facilityType from './facility_type.json'
 import faction from './faction.json'
@@ -86,10 +88,12 @@ export const FIELD_TABLES: Record<string, FieldTable> = {
   curtain_table: table(curtainTable),
   deck: table(deck),
   deep_sea: table(deepSea),
+  defeat_event: table(defeatEvent),
   district: table(district),
   encounter: table(encounter),
   enemy: table(enemy),
   enemy_trait: table(enemyTrait),
+  event: table(event),
   evergleam_zone: table(evergleamZone),
   facility_type: table(facilityType),
   faction: table(faction),

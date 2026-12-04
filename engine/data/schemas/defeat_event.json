@@ -1,0 +1,1334 @@
+{
+  "kind": "defeat_event",
+  "description": "戰敗事件（DATA 第 5 節、COMBAT_SYSTEM 8.3～8.5 節；features/defeat/model.ts）：戰敗之後的事件，依勢力的預設種類與版本寫。事件的一種：內文是 versions（default、masc、yuri），每個版本是 { text, stages }（事件的寫法）、{ text, options }（只有一段）或 { text, effects }（舊寫法）三選一。內容裡 hostility_floor 一定要寫 days。載入時多的鍵照收。",
+  "x-cpp": {
+    "category": "events",
+    "group": "戰敗事件",
+    "label": "戰敗事件",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "慣例的前綴 df_（例：df_generic、df_hizakura）；引擎不強制。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給編輯器與清單看的名字。",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "種類",
+        "help": "種類的 id（ENEMIES 第 6 節那張表的 id，或 generic）：只是標籤，引擎不替任何一種寫專屬的程式。"
+      }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "對應的勢力",
+        "help": "勢力的 id 的陣列（可以是空的）：贏的那一方是這些勢力時選這一件。",
+        "ref": "faction"
+      }
+    },
+    "fails_commission": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "算委託失敗",
+        "help": "戰敗之後算不算委託失敗；選項的旗標（no_fail、fail）可以蓋掉。"
+      }
+    },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "default": {
+          "$ref": "#/$defs/version",
+          "x-cpp": {
+            "label": "預設版本"
+          }
+        },
+        "masc": {
+          "$ref": "#/$defs/version",
+          "x-cpp": {
+            "label": "masc 版本"
+          }
+        },
+        "yuri": {
+          "$ref": "#/$defs/version",
+          "x-cpp": {
+            "label": "yuri 版本"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "版本",
+        "help": "至少寫一個版本；鍵只能是 default、masc、yuri。載入時沒有版本一定要有 default 的檢查（用到哪個版本由事件決定）。"
+      }
+    },
+    "default": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "通用的預設",
+        "help": "true：沒有勢力對得上時用這一件；整份內容裡最多一筆（載入時檢查）。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "內容篩選用。"
+      }
+    },
+    "fallback": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "改走哪一件",
+        "help": "用到的標籤被關掉時改走哪一件（戰敗事件的 id）。",
+        "ref": "defeat_event"
+      }
+    },
+    "adult": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "成人事件"
+      }
+    },
+    "angel": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "天使急救",
+        "help": "有會員資格（旗標 angel_member）時優先選它。"
+      }
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cast",
+        "x-cpp": {
+          "lenient": "載入時 validate 只查 cast 是物件的陣列；每一位登場角色的欄位（role、npc、known、gen、trigger 與它們的互斥）在事件視窗開起來時才由事件的 cast 檢查，所以這一格底下的欄位一致性測試略過。"
+        }
+      },
+      "x-cpp": {
+        "label": "登場角色",
+        "help": "登場角色（同事件的 cast：最多 2 位，格式同事件），原樣交給事件視窗。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "factions",
+    "fails_commission",
+    "versions"
+  ],
+  "$defs": {
+    "cond": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "條件",
+        "help": "核心條件 { kind, … }；all、any 帶 of 的陣列，not 帶 of。",
+        "dialect": "condition"
+      }
+    },
+    "conds": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/cond",
+          "x-cpp": {
+            "label": "一個條件"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cond"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "條件的陣列（全部成立）"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "條件",
+        "help": "一個條件，或條件的陣列（全部成立才算）。",
+        "widget": "json"
+      }
+    },
+    "feedPost": {
+      "type": "object",
+      "properties": {
+        "who": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "發文的人",
+            "help": "角色 id（$a、$b 或固定 NPC 的 id，npc_life 裡可寫 $self），或 passerby（路人，引擎抽一個名字）。"
+          }
+        },
+        "as": {
+          "type": "string",
+          "enum": [
+            "party",
+            "witness"
+          ],
+          "x-cpp": {
+            "label": "身分",
+            "labels": {
+              "party": "當事人（自己發）",
+              "witness": "路人目擊"
+            }
+          }
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 300,
+          "x-cpp": {
+            "label": "底稿",
+            "help": "一句模板，300 字以內；可以用 $pc、$a、$b 與地名的代號。AI 開著時當底稿改寫，關著時直接用。",
+            "widget": "longtext"
+          }
+        },
+        "delay_hours": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8760,
+          "x-cpp": {
+            "label": "幾小時後出現",
+            "help": "選填：事件結束後過幾小時才出現（0～8760）；沒寫就是結束時出現。"
+          }
+        },
+        "audience": {
+          "type": "object",
+          "properties": {
+            "knows": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "認識的人",
+                "help": "主角對這位 NPC 的親密度 20 以上，或在名冊上，才看得到。"
+              }
+            },
+            "district": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "所在的區",
+                "help": "限定這一區的人看得到。",
+                "ref": "district"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "誰看得到",
+            "help": "選填：預設所有人；knows 與 district 至少寫一個。"
+          }
+        },
+        "adult": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "成人貼文",
+            "help": "true：動態牆只留社群的固定一句氛圍，不由 feed_text 改寫。"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "內容標籤",
+            "help": "選填：內容標籤。"
+          }
+        }
+      },
+      "required": [
+        "who",
+        "as",
+        "text"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "一則貼文"
+      }
+    },
+    "laterItem": {
+      "type": "object",
+      "properties": {
+        "after_hours": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8760,
+          "x-cpp": {
+            "label": "幾小時後",
+            "help": "二選一：事件結算之後過幾小時（大於 0、不超過 8760）。",
+            "requiredWhen": {
+              "at": "absent"
+            },
+            "onlyWhen": {
+              "at": "absent"
+            }
+          }
+        },
+        "at": {
+          "type": "object",
+          "properties": {
+            "day_offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 365,
+              "x-cpp": {
+                "label": "往後幾天",
+                "help": "0 是同一天（要指到還沒到的時段），最多 365。"
+              }
+            },
+            "slot": {
+              "type": "string",
+              "enum": [
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "prime",
+                "late"
+              ],
+              "x-cpp": {
+                "label": "時段",
+                "labels": {
+                  "dawn": "清晨",
+                  "morning": "上午",
+                  "noon": "中午",
+                  "afternoon": "下午",
+                  "prime": "黃金時段",
+                  "late": "深夜"
+                }
+              }
+            }
+          },
+          "required": [
+            "day_offset",
+            "slot"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "到哪一個時段",
+            "help": "二選一：結算那一天往後數幾天的哪個時段。深夜跨午夜，算前一天的最後一段。",
+            "requiredWhen": {
+              "after_hours": "absent"
+            },
+            "onlyWhen": {
+              "after_hours": "absent"
+            }
+          }
+        },
+        "npc": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "對象",
+            "help": "固定 NPC 的 id（事件裡也可寫 $a、$b，結算時換成 id）。life 與 state 寫在這個人身上。",
+            "ref": "npc"
+          }
+        },
+        "life": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 200,
+          "x-cpp": {
+            "label": "近況",
+            "help": "選填：一句近況，200 字以內，進對象的近況（每人最多 6 則）。"
+          }
+        },
+        "feed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feedPost"
+          },
+          "maxItems": 10,
+          "x-cpp": {
+            "label": "貼文",
+            "help": "選填：貼文，格式同事件的動態；delay_hours 從這個結果生效的時間算起，最多 10 則。"
+          }
+        },
+        "state": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "\\S",
+              "maxLength": 20,
+              "x-cpp": {
+                "label": "狀況名",
+                "help": "20 字以內。"
+              }
+            },
+            "hours": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8760,
+              "x-cpp": {
+                "label": "持續幾小時",
+                "help": "大於 0、不超過 8760。"
+              }
+            }
+          },
+          "required": [
+            "name",
+            "hours"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "狀況",
+            "help": "選填：給對象一個狀況，例：{ name: 外出, hours: 12 }。"
+          }
+        },
+        "flags": {
+          "oneOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "minItems": 1,
+              "x-cpp": {
+                "label": "旗標的陣列"
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "boolean",
+                  "number",
+                  "string"
+                ]
+              },
+              "x-cpp": {
+                "label": "鍵與值"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "立起的旗標",
+            "help": "選填：旗標鍵的陣列（都設為 true），或 { 鍵: 值 }。story: 開頭的鍵不能寫（later 不推進任務）。",
+            "widget": "json"
+          }
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "事件的 id",
+                "help": "長出來的事件，要在資料裡。",
+                "ref": "event"
+              }
+            },
+            "p": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "x-cpp": {
+                "label": "機率",
+                "help": "0～1；沒寫是 1。"
+              }
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "長出一件事件",
+            "help": "選填：事件進入候選，在它的觸發點下一次出現。"
+          }
+        },
+        "requires": {
+          "$ref": "cpp:requires",
+          "x-cpp": {
+            "label": "到時才檢查的條件",
+            "help": "選填：flags／flags_any／flags_none 的簡寫，或核心條件 { kind, … }（可以放條件的陣列）；不成立就整個作廢。",
+            "dialect": "story"
+          }
+        },
+        "repeat_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "x-cpp": {
+            "label": "每幾天重排",
+            "help": "1～365。生效之後照同樣的內容再排一筆。"
+          }
+        },
+        "effects": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果",
+            "help": "只有帶 repeat_days 的 later 可以寫，而且只收 affinity（每週重複、沒有觸發事件的那種）。",
+            "dialect": "event",
+            "onlyWhen": {
+              "repeat_days": "present"
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "內容標籤",
+            "help": "選填：標籤被關掉的內容，life、貼文與長出的事件都不寫、不發。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "一筆延遲的結果",
+        "help": "after_hours 與 at 二選一；life、feed、state、flags、event、effects 至少要寫一個（欄位表寫不出「至少一個」，格式由 later 效果在載入之後查）。"
+      }
+    },
+    "feed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/feedPost",
+        "x-cpp": {
+          "lenient": "載入時 validate 只查「是物件的陣列」；每一則貼文的欄位要到內容全部載入之後（有人註冊 feed 效果）才由那個效果的 validate 查，所以這一格與底下的欄位不比 validate 嚴也不松，一致性測試略過。"
+        }
+      },
+      "x-cpp": {
+        "label": "動態",
+        "help": "動態牆的貼文（DATA 第 4 節），一筆一則；玩家實際走過才出現。"
+      }
+    },
+    "later": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/laterItem",
+        "x-cpp": {
+          "lenient": "載入時 validate 只查「是物件的陣列」；每一筆延遲結果的欄位要到內容全部載入之後（有人註冊 later 效果）才由那個效果的 validate 查，所以這一格與底下的欄位一致性測試略過。"
+        }
+      },
+      "x-cpp": {
+        "label": "之後的結果",
+        "help": "延遲的世界結果（DATA 第 4 節）：過一段時間後獨立生效，寫近況、發動態、改狀況、設旗標或長出事件。"
+      }
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "type": "string",
+          "enum": [
+            "always",
+            "success",
+            "fail"
+          ],
+          "x-cpp": {
+            "label": "哪種結果會走向成人場景",
+            "labels": {
+              "always": "一律",
+              "success": "成功",
+              "fail": "失敗"
+            }
+          }
+        },
+        "gate": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "判定",
+            "help": "ai 是交給 AI 判定要不要進；fixed 是一定進。"
+          }
+        },
+        "nature": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "性質",
+            "help": "mutual 兩情相悅、trade 交易、work 工作、contract 契約、forced 被迫。"
+          }
+        },
+        "role": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "主角的身分",
+            "help": "guest、worker、holder、bound、none。"
+          }
+        },
+        "goal": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "另外的目的",
+            "help": "none、info、please、obey、stall、footage。"
+          }
+        },
+        "solo": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "單人",
+            "help": "true：一個人的場景，不能寫 circles。"
+          }
+        },
+        "circles": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "一圈"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "分圈",
+            "help": "每一圈列出參與的人：$pc 是主角，$a、$b 是登場角色。",
+            "widget": "json",
+            "requiredWhen": [
+              {
+                "solo": "absent"
+              },
+              {
+                "solo": [
+                  false
+                ]
+              }
+            ],
+            "onlyWhen": [
+              {
+                "solo": "absent"
+              },
+              {
+                "solo": [
+                  false
+                ]
+              }
+            ]
+          }
+        },
+        "start_position": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "起始的體位",
+            "help": "不寫就由程式照人數與性質挑一個基本的。"
+          }
+        }
+      },
+      "required": [
+        "when"
+      ],
+      "x-cpp": {
+        "label": "成人場景"
+      }
+    },
+    "option": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_:.-]{1,64}$",
+          "x-cpp": {
+            "label": "選項 id",
+            "help": "字母、數字、底線、冒號、點、減號，64 字以內；沒寫時是 o1、o2……。"
+          }
+        },
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "選項的一句話",
+            "widget": "text"
+          }
+        },
+        "need": {
+          "$ref": "#/$defs/conds",
+          "x-cpp": {
+            "label": "出現的條件",
+            "help": "選填：成立才能選；不成立時看 show_locked。"
+          }
+        },
+        "show_locked": {
+          "oneOf": [
+            {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "true：灰掉顯示"
+              }
+            },
+            {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "原因",
+                "help": "不能選的原因（一句話）。"
+              }
+            }
+          ],
+          "x-cpp": {
+            "label": "不能選時",
+            "help": "true 是灰掉顯示；寫一句話是灰掉並顯示那句原因。",
+            "widget": "json"
+          }
+        },
+        "check": {
+          "type": "array",
+          "items": {
+            "type": [
+              "string",
+              "integer"
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 3,
+          "x-cpp": {
+            "label": "檢定",
+            "help": "[基本功, 屬性, 難度] 或 [基本功, 難度]；難度是 easy、normal、hard、extreme、legendary、mythic，或 1～40 的整數。",
+            "widget": "json"
+          }
+        },
+        "outcomes": {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "大成功",
+                "help": "沒寫時用成功的。",
+                "dialect": "event"
+              }
+            },
+            "success": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "成功",
+                "dialect": "event"
+              }
+            },
+            "fail": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "失敗",
+                "dialect": "event"
+              }
+            },
+            "fumble": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "大失敗",
+                "help": "沒寫時用失敗的。",
+                "dialect": "event"
+              }
+            },
+            "any": {
+              "$ref": "cpp:effects",
+              "x-cpp": {
+                "label": "不分成敗",
+                "help": "沒有 check 的選項只寫這一組（欄位表看不到上一層的 check，所以這裡不能條件限制；validate 會擋）。",
+                "dialect": "event"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "結果",
+            "help": "每一組是效果的陣列：效果 { kind, … }，或指示 { kind: fight | chain | start | move }（一組最多一個指示）。"
+          }
+        },
+        "adult_scene": {
+          "$ref": "#/$defs/scene",
+          "x-cpp": {
+            "label": "成人場景",
+            "help": "選了之後走向成人場景；指示（fight 等）與成人場景不能放在同一個選項。"
+          }
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "旗標",
+            "help": "選了就帶出去的旗標（戰敗事件用來蓋掉 fails_commission 等）。"
+          }
+        },
+        "ends": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "選了就結束",
+            "help": "這個選項選下去事件就結束，不進後面的段。"
+          }
+        },
+        "feed": {
+          "$ref": "#/$defs/feed",
+          "x-cpp": {
+            "label": "動態",
+            "help": "選了這個選項就排的動態牆貼文。"
+          }
+        },
+        "later": {
+          "$ref": "#/$defs/later",
+          "x-cpp": {
+            "label": "之後的結果",
+            "help": "選了這個選項就排的延遲的世界結果。"
+          }
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "x-cpp": {
+        "label": "一個選項"
+      }
+    },
+    "stage": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "這一段的敘事",
+            "widget": "longtext"
+          }
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "x-cpp": {
+            "label": "選項",
+            "help": "最多 4 個選項（「我要做別的」另外多一個，不用寫）。",
+            "requiredWhen": {
+              "inherit": "absent"
+            }
+          }
+        },
+        "inherit": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "繼承",
+            "help": "寫成「版本.stages.第幾段」或「stages.第幾段」（0 起算）；沒寫 options 就沿用那一段的選項。"
+          }
+        },
+        "adult_scene": {
+          "type": "object",
+          "x-cpp": {
+            "label": "蓋上去的成人場景",
+            "help": "只能和 inherit 一起寫：只換掉寫出來的鍵，蓋在被繼承的選項的 adult_scene 上。",
+            "widget": "json",
+            "onlyWhen": {
+              "inherit": "present"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "一段"
+      }
+    },
+    "cast": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "x-cpp": {
+            "label": "代號",
+            "help": "小寫英文開頭，不能是 pc；例：a、b（事件裡寫 $a、$b）。"
+          }
+        },
+        "npc": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "固定 NPC",
+            "help": "固定 NPC 的 id。",
+            "ref": "npc",
+            "onlyWhen": {
+              "known": "absent",
+              "gen": "absent",
+              "trigger": "absent"
+            }
+          }
+        },
+        "known": {
+          "type": "object",
+          "x-cpp": {
+            "label": "主角認識的人",
+            "help": "主角認識的人的條件；格式由 npcs 功能解讀。",
+            "widget": "json",
+            "onlyWhen": {
+              "npc": "absent",
+              "gen": "absent",
+              "trigger": "absent"
+            }
+          }
+        },
+        "gen": {
+          "type": "object",
+          "x-cpp": {
+            "label": "依當下的區新生成的人",
+            "help": "例：{ faction, kind, occupation, wealth_min }；格式由 npcs 功能解讀。",
+            "widget": "json",
+            "onlyWhen": {
+              "npc": "absent",
+              "known": "absent",
+              "trigger": "absent"
+            }
+          }
+        },
+        "trigger": {
+          "type": "string",
+          "enum": [
+            "with"
+          ],
+          "x-cpp": {
+            "label": "觸發點帶的人",
+            "help": "目前只有 with：work 觸發點的 where.with（打工帶的夥伴）。",
+            "labels": {
+              "with": "with（打工帶的夥伴）"
+            },
+            "onlyWhen": {
+              "npc": "absent",
+              "known": "absent",
+              "gen": "absent"
+            }
+          }
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "x-cpp": {
+        "label": "一位登場角色"
+      }
+    },
+    "version": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "一段敘事",
+            "help": "這個版本開頭的敘事；每個版本一定要有。",
+            "widget": "longtext"
+          }
+        },
+        "effects": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果（舊寫法）",
+            "help": "M1 的寫法：只有一段、沒有選項，效果直接套。和 stages、options 只能寫一種；三種都沒寫時要寫它（可以是空陣列）。",
+            "dialect": "event",
+            "requiredWhen": {
+              "stages": "absent",
+              "options": "absent"
+            },
+            "onlyWhen": {
+              "stages": "absent",
+              "options": "absent"
+            }
+          }
+        },
+        "stages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/stage",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 stages、options 是物件的陣列（至少一筆）；每一段與每個選項的內容（text、need、check、outcomes……）不在載入時查（效果的種類與格式在載入之後才查），所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "x-cpp": {
+            "label": "分段",
+            "help": "事件的寫法：一段一段，每一段是 { text?, options } 或 { inherit, … }（格式同事件）。",
+            "onlyWhen": {
+              "effects": "absent",
+              "options": "absent"
+            }
+          }
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/option",
+            "x-cpp": {
+              "lenient": "載入時 validate 只查 options 是物件的陣列（至少一筆）；選項的內容不在載入時查，所以這一格底下的欄位一致性測試略過。"
+            }
+          },
+          "x-cpp": {
+            "label": "選項",
+            "help": "只有一段的簡寫（同事件）。",
+            "onlyWhen": {
+              "effects": "absent",
+              "stages": "absent"
+            }
+          }
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "x-cpp": {
+        "label": "一個版本"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "df_demo_min",
+      "name": "最小的戰敗",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "default": {
+          "text": "你們全倒下了。",
+          "effects": []
+        }
+      }
+    },
+    {
+      "id": "df_demo_full",
+      "name": "完整的戰敗",
+      "kind": "gang",
+      "factions": [
+        "hizakura"
+      ],
+      "fails_commission": false,
+      "versions": {
+        "default": {
+          "text": "對方把你架上車。",
+          "stages": [
+            {
+              "text": "車裡很暗。",
+              "options": [
+                {
+                  "id": "quiet",
+                  "text": "冒充員工混進去。",
+                  "need": {
+                    "kind": "flag",
+                    "key": "met_lian"
+                  },
+                  "show_locked": "你還沒認識阿蓮。",
+                  "check": [
+                    "perform",
+                    "charm",
+                    "hard"
+                  ],
+                  "outcomes": {
+                    "critical": [
+                      {
+                        "kind": "cash",
+                        "amount": 300
+                      }
+                    ],
+                    "success": [
+                      {
+                        "kind": "cash",
+                        "amount": 100
+                      },
+                      {
+                        "kind": "chain",
+                        "event": "ev_chain_demo"
+                      }
+                    ],
+                    "fail": [
+                      {
+                        "kind": "hostility",
+                        "key": "$faction",
+                        "amount": 2
+                      }
+                    ],
+                    "fumble": [
+                      {
+                        "kind": "fight",
+                        "foes": [
+                          {
+                            "from": "enemy_pick",
+                            "faction": "$faction",
+                            "grade": 3,
+                            "rank": "minion",
+                            "seed": "m1"
+                          }
+                        ]
+                      }
+                    ],
+                    "any": []
+                  },
+                  "flags": [
+                    "bluffed"
+                  ],
+                  "ends": true,
+                  "feed": [
+                    {
+                      "who": "$a",
+                      "as": "party",
+                      "text": "今晚的酒，比我想的好喝。",
+                      "delay_hours": 3,
+                      "audience": {
+                        "knows": "npc_lian",
+                        "district": "hive"
+                      },
+                      "adult": false,
+                      "tags": [
+                        "intimate_body"
+                      ]
+                    }
+                  ],
+                  "later": [
+                    {
+                      "after_hours": 12,
+                      "npc": "$a",
+                      "life": "她到隔天中午才出門。",
+                      "feed": [
+                        {
+                          "who": "$a",
+                          "as": "party",
+                          "text": "今晚的酒。",
+                          "delay_hours": 4
+                        }
+                      ],
+                      "state": {
+                        "name": "外出",
+                        "hours": 12
+                      },
+                      "flags": [
+                        "ev_demo_seen"
+                      ],
+                      "event": {
+                        "id": "ev_demo_min",
+                        "p": 0.2
+                      },
+                      "requires": {
+                        "flags": [
+                          "ev_demo_seen"
+                        ]
+                      },
+                      "tags": [
+                        "intimate_body"
+                      ]
+                    },
+                    {
+                      "at": {
+                        "day_offset": 1,
+                        "slot": "late"
+                      },
+                      "npc": "npc_lian",
+                      "flags": {
+                        "ev_demo_week": 1
+                      },
+                      "repeat_days": 7,
+                      "effects": [
+                        {
+                          "kind": "affinity",
+                          "key": "npc_lian",
+                          "amount": 1
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "night",
+                  "text": "進包廂陪他。",
+                  "check": [
+                    "seduction",
+                    "charm",
+                    "normal"
+                  ],
+                  "outcomes": {
+                    "success": [
+                      {
+                        "kind": "cash",
+                        "amount": 400
+                      }
+                    ],
+                    "fail": [
+                      {
+                        "kind": "cash",
+                        "amount": 100
+                      }
+                    ]
+                  },
+                  "adult_scene": {
+                    "when": "success",
+                    "gate": "ai",
+                    "nature": "work",
+                    "role": "worker",
+                    "goal": "please",
+                    "circles": [
+                      [
+                        "$pc",
+                        "$a"
+                      ]
+                    ],
+                    "start_position": "basic"
+                  }
+                },
+                {
+                  "id": "alone",
+                  "text": "一個人待著。",
+                  "outcomes": {
+                    "any": []
+                  },
+                  "adult_scene": {
+                    "when": "always",
+                    "solo": true
+                  }
+                }
+              ]
+            },
+            {
+              "inherit": "default.stages.0",
+              "adult_scene": {
+                "when": "fail"
+              }
+            }
+          ]
+        },
+        "masc": {
+          "text": "masc 版本。",
+          "options": [
+            {
+              "text": "好。",
+              "outcomes": {
+                "any": []
+              }
+            }
+          ]
+        },
+        "yuri": {
+          "text": "yuri 版本。",
+          "effects": [
+            {
+              "kind": "cash",
+              "amount": -100
+            }
+          ]
+        }
+      },
+      "default": false,
+      "tags": [
+        "intimate_body"
+      ],
+      "fallback": "df_demo_min",
+      "adult": true,
+      "angel": false,
+      "cast": [
+        {
+          "role": "a",
+          "npc": "npc_lian"
+        },
+        {
+          "role": "b",
+          "known": {
+            "name": "老朋友"
+          }
+        }
+      ]
+    },
+    {
+      "id": "df_demo_stages",
+      "name": "分段的戰敗",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "default": {
+          "text": "醒來。",
+          "stages": [
+            {
+              "text": "一段。",
+              "options": [
+                {
+                  "text": "好。",
+                  "outcomes": {
+                    "any": []
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cast": [
+        {
+          "role": "a",
+          "gen": {
+            "faction": "hizakura",
+            "kind": "citizen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "df_demo_options",
+      "name": "簡寫的戰敗",
+      "kind": "generic",
+      "factions": [],
+      "fails_commission": true,
+      "versions": {
+        "default": {
+          "text": "醒來。",
+          "options": [
+            {
+              "text": "好。",
+              "outcomes": {
+                "any": []
+              }
+            }
+          ]
+        }
+      },
+      "cast": [
+        {
+          "role": "a",
+          "trigger": "with"
+        }
+      ]
+    }
+  ]
+}

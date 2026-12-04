@@ -1935,7 +1935,7 @@ export const SKILL_TREES: SkillTreeDef[] = [
     "pre": "後門",
     "cost": "內海 2 行＋3 RAM；現實 1 行＋3 RAM",
     "weight": "4 格",
-    "real": "一名隊友（含自己）的迴避 +2，到你的下一回合開始：你在敵人的瞄具裡塞了雜訊。",
+    "real": "一名隊友（含自己）的迴避 +2，到你的下一回合開始（你在敵人的瞄具裡塞了雜訊）。",
     "net": "一名隊友（含自己）掛上一層鏡像：他下一次被攻擊時，對方擲兩次命中取低的；那一下沒打中的話，他立刻反擊一次（照他手上的武器構裝，不花行動點與 RAM）。",
     "opinion": "—",
     "icon": "sk_runner_ac701d",
@@ -4291,7 +4291,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "體位",
     "kind": "pose",
     "parts": "",
-    "effect": "開放「騎乘」：一個人躺著，另一個人跨坐在上面，上位是騎的人。躺著的那一個把主動權交出去，想被帶的主角站這一邊。",
+    "effect": "開放「騎乘」：一個人躺著，另一個人跨坐在上面，上位是騎的人。躺著的那一個把主動權交出去，想讓對方主導的主角站這一邊。",
     "deep": "",
     "extends": false,
     "icon": "sk_night_a9513e"
@@ -4371,7 +4371,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
     "use": "連接，2 行",
     "kind": "active",
     "parts": "口、前、後 → 前、加裝",
-    "effect": "用出時對方感載 +1d6＋1d3、自己 +2d6，契合 +14，主動權 −10。連接每回合雙方各 +1d6、契合 +1。這是被帶的那一邊的技能，想讓對方主導時用它。",
+    "effect": "用出時對方感載 +1d6＋1d3、自己 +2d6，契合 +14，主動權 −10。連接每回合雙方各 +1d6、契合 +1。這是被主導的那一邊的技能，想讓對方主導時用它。",
     "deep": "",
     "extends": false,
     "icon": "sk_night_44ec77"
@@ -4493,7 +4493,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
  {
   "id": "relation",
   "name": "關係",
-  "intro": "兩個人之間的形狀：帶人與被帶、綁與被綁、寵與被寵、欠與還。",
+  "intro": "關係分支處理兩個人之間的相處：主導與被主導（誰在上位、誰聽誰的）、綁人與被綁、寵人與被寵（抱著、哄著、貼著撒嬌）、用上床還人情或請客。",
   "gates": [],
   "resonance": [
    {
@@ -4510,7 +4510,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
    },
    {
     "tier": 4,
-    "effect": "你和一個對象的主動權在 80 以上或 20 以下時，你們的契合每回合 +1。帶人與被帶，合拍的方式不一樣。"
+    "effect": "你和一個對象的主動權在 80 以上或 20 以下時，你們的契合每回合 +1。主導的一邊和被主導的一邊，合拍的方式不一樣。"
    },
    {
     "tier": 5,
@@ -4763,7 +4763,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
  {
   "id": "sense",
   "name": "感官",
-  "intro": "做什麼、怎麼感覺：聲音、被看與給人看、口、藥、外面、想像、觸手。",
+  "intro": "感官分支處理做什麼、怎麼感覺：聲音、被看與給人看、口、藥、外面、想像、觸手。",
   "gates": [],
   "resonance": [
    {
@@ -5001,7 +5001,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
  {
   "id": "body",
   "name": "身體",
-  "intro": "對什麼樣的身體、怎麼用改造過的身體。",
+  "intro": "身體分支處理的是面對什麼樣的身體，以及怎麼使用改造過的身體。",
   "gates": [],
   "resonance": [
    {
@@ -5239,7 +5239,7 @@ export const NIGHT_BRANCHES: NightBranchDef[] = [
  {
   "id": "look",
   "name": "扮相",
-  "intro": "穿成誰、演成誰。",
+  "intro": "扮相分支處理穿成誰、演成誰。",
   "gates": [],
   "resonance": [
    {

@@ -27,7 +27,7 @@ const PENDING: string[] = [
   'auction_rule', 'away_job', 'away_rule', 'battle_mode', 'battle_status', 'bill_rule', 'channel_rule', 'city_card',
   'colony_rule', 'commission', 'commission_link', 'commission_modifier', 'commission_rule', 'commission_type', 'contract_rule',
   'counter', 'craft_rule', 'creation_rule', 'curtain_rule', 'cyber_rule', 'damage_type', 'deck_rule',
-  'deep_rule', 'defeat_event', 'drug_rule', 'effect_cap', 'event', 'event_rule', 'event_scope',
+  'deep_rule', 'drug_rule', 'effect_cap', 'event_rule', 'event_scope',
   'evergleam_rule', 'favor_rule', 'fixer', 'fixer_rule', 'footage_angle', 'gear_rule', 'home_mod', 'home_rule', 'idol_rule',
   'later_rule', 'lewd_rule', 'live_rule', 'lure_rule', 'malware_rule', 'mark_rule', 'maze_rule',
   'mech_rule', 'media_rule', 'medical_rule', 'net_enemy_rule',
