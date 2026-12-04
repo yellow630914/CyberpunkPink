@@ -1,0 +1,182 @@
+{
+  "kind": "affinity_template",
+  "description": "好感度的模板（NPC_SYSTEM 7.4 節；features/npcs/templates.ts gatesProblems）：一串門檻，每一道寫親密度停在哪、要什麼才能超過。內建 none、street、runner、companion；同 id 的蓋掉內建的。",
+  "x-cpp": {
+    "category": "people",
+    "group": "稱呼與傾向的選項",
+    "label": "好感度模板",
+    "edit": "form",
+    "order": 160
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：street。",
+        "order": 0
+      }
+    },
+    "gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "停在",
+              "help": "親密度升到這個數字本身，再往上就不動（1～100）。"
+            }
+          },
+          "need": {
+            "oneOf": [
+              {
+                "type": "string",
+                "const": "relation_event",
+                "x-cpp": {
+                  "label": "要一件關係事件",
+                  "help": "效果 gate_clear 清掉這道。"
+                }
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "flags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "x-cpp": {
+                      "label": "旗標全立",
+                      "help": "旗標的陣列。",
+                      "widget": "tags"
+                    }
+                  },
+                  "flags_any": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "x-cpp": {
+                      "label": "任一旗標",
+                      "help": "旗標的陣列。",
+                      "widget": "tags"
+                    }
+                  },
+                  "flags_none": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "x-cpp": {
+                      "label": "都沒有",
+                      "help": "旗標的陣列。",
+                      "widget": "tags"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "旗標",
+                  "help": "任務線 requires 的寫法。"
+                }
+              },
+              {
+                "$ref": "cpp:requires",
+                "x-cpp": {
+                  "label": "條件",
+                  "help": "條件物件 { kind, ... }。",
+                  "dialect": "condition"
+                }
+              }
+            ],
+            "x-cpp": {
+              "label": "要什麼才能超過",
+              "help": "\"relation_event\"、{ flags, flags_any, flags_none } 或一個條件；每次問都現算。",
+              "widget": "json"
+            }
+          },
+          "note": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "關係條目上的一句話",
+              "help": "沒寫是「停在 at」。"
+            }
+          },
+          "hint": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "他的口氣",
+              "help": "第一次被夾住時他的一句話。"
+            }
+          }
+        },
+        "required": [
+          "at",
+          "need"
+        ],
+        "x-cpp": {
+          "label": "一道門檻"
+        }
+      },
+      "x-cpp": {
+        "label": "門檻",
+        "help": "照 at 由小到大、不重複。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "gates"
+  ],
+  "examples": [
+    {
+      "id": "at_demo",
+      "gates": []
+    },
+    {
+      "id": "at_demo_full",
+      "gates": [
+        {
+          "at": 20,
+          "need": "relation_event",
+          "note": "停在 20",
+          "hint": "他轉開了視線"
+        },
+        {
+          "at": 40,
+          "need": {
+            "flags": [
+              "line_1"
+            ],
+            "flags_any": [
+              "a",
+              "b"
+            ],
+            "flags_none": [
+              "c"
+            ]
+          }
+        },
+        {
+          "at": 60,
+          "need": {
+            "kind": "flag",
+            "key": "met_boss"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "kind": "name_pool",
+  "description": "名字池（NPC_SYSTEM 第 3 節；features/npcs/model.ts poolProblems）：生成名單時抽名字用。",
+  "x-cpp": {
+    "category": "people",
+    "group": "固定 NPC",
+    "label": "名字池",
+    "edit": "form",
+    "order": 120,
+    "title": "id"
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：np_hive。",
+        "order": 0
+      }
+    },
+    "given": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "名",
+        "help": "名字的陣列，至少一個。",
+        "widget": "tags"
+      }
+    },
+    "family": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "姓",
+        "help": "姓的陣列，至少一個；沒寫就只有名。",
+        "widget": "tags"
+      }
+    },
+    "order": {
+      "type": "string",
+      "enum": [
+        "family_first",
+        "given_first"
+      ],
+      "x-cpp": {
+        "label": "順序",
+        "labels": {
+          "family_first": "姓在前",
+          "given_first": "名在前（加「·」）"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "given"
+  ],
+  "examples": [
+    {
+      "id": "np_demo",
+      "given": [
+        "小梅"
+      ]
+    },
+    {
+      "id": "np_demo_full",
+      "given": [
+        "小梅",
+        "阿志"
+      ],
+      "family": [
+        "林",
+        "陳"
+      ],
+      "order": "family_first"
+    }
+  ]
+}

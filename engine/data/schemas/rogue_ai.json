@@ -1,0 +1,280 @@
+{
+  "kind": "rogue_ai",
+  "description": "流竄 AI（EVENTS 4.8 節、LURE_EVENTS；features/lure/model.ts entryProblems）：自稱、對應的傾向標籤、內容篩選、牠的事四格、牠的吻、擴散階段的視窗。多的鍵 validate 會擋。",
+  "x-cpp": {
+    "category": "people",
+    "group": "流竄 AI",
+    "label": "流竄 AI",
+    "edit": "form",
+    "order": 180
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ai_hearthside。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "自稱",
+        "help": "牠自己的名字。",
+        "widget": "text"
+      }
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "傾向標籤",
+        "help": "tendency_tag 的 id；夜后沒有。",
+        "ref": "tendency_tag"
+      }
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "relation",
+        "sense",
+        "body",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "軸",
+        "help": "夜后沒有。",
+        "labels": {
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "costume": "扮相"
+        }
+      }
+    },
+    "filter": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "內容篩選",
+        "help": "例：ai:媽咪。"
+      }
+    },
+    "lore": {
+      "type": "object",
+      "properties": {
+        "origin": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "原名",
+            "widget": "longtext"
+          }
+        },
+        "want": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "牠想要什麼",
+            "widget": "longtext"
+          }
+        },
+        "ties": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "牠和誰處得來或處不來",
+            "widget": "longtext"
+          }
+        },
+        "home": {
+          "$ref": "cpp:text",
+          "x-cpp": {
+            "label": "牠的群落在哪",
+            "widget": "longtext"
+          }
+        }
+      },
+      "required": [
+        "origin",
+        "want",
+        "ties",
+        "home"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "牠的事",
+        "help": "剛好四格，各一句。"
+      }
+    },
+    "kiss": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "牠的吻",
+        "help": "惡意韌體（malware）的 id。",
+        "ref": "malware"
+      }
+    },
+    "whisper": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "選項",
+            "help": "插進來的那個選項給玩家看的一句。"
+          }
+        },
+        "free": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "自由行動的一句話",
+            "requiredWhen": {
+              "scene": "absent"
+            }
+          }
+        },
+        "scene": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "dominate",
+                "yield",
+                "tease",
+                "restrain",
+                "talk",
+                "end_turn"
+              ],
+              "x-cpp": {
+                "label": "行動",
+                "labels": {
+                  "dominate": "主導",
+                  "yield": "迎合",
+                  "tease": "挑逗",
+                  "restrain": "克制",
+                  "talk": "說話",
+                  "end_turn": "結束回合"
+                }
+              }
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "x-cpp": {
+            "label": "成人場景的行動",
+            "help": "{ kind }",
+            "requiredWhen": {
+              "free": "absent"
+            }
+          }
+        },
+        "replace_chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "替你選的機率",
+            "help": "0～1；沒寫是 0。"
+          }
+        },
+        "why": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "替你選時記的一句話"
+          }
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "擴散階段的視窗",
+        "help": "free 與 scene 至少寫一個。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "filter",
+    "lore"
+  ],
+  "additionalProperties": false,
+  "examples": [
+    {
+      "id": "ai_demo",
+      "name": "示範 AI",
+      "filter": "ai:demo",
+      "lore": {
+        "origin": "原名",
+        "want": "想要的",
+        "ties": "處得來的",
+        "home": "群落"
+      }
+    },
+    {
+      "id": "ai_demo_full",
+      "name": "完整 AI",
+      "tag": "tg_demo",
+      "axis": "relation",
+      "filter": "ai:full",
+      "lore": {
+        "origin": "原名",
+        "want": "想要的",
+        "ties": "處得來的",
+        "home": "群落"
+      },
+      "kiss": "mw_demo",
+      "whisper": {
+        "label": "聽牠的",
+        "free": "你順著牠說。",
+        "scene": {
+          "kind": "tease"
+        },
+        "replace_chance": 0.2,
+        "why": "那個聲音搶在你前面開了口。"
+      }
+    },
+    {
+      "id": "ai_demo_free",
+      "name": "只有自由行動",
+      "filter": "ai:free",
+      "lore": {
+        "origin": "原名",
+        "want": "想要的",
+        "ties": "處得來的",
+        "home": "群落"
+      },
+      "whisper": {
+        "label": "聽牠的",
+        "free": "你順著牠說。"
+      }
+    },
+    {
+      "id": "ai_demo_scene",
+      "name": "只有場景",
+      "filter": "ai:scene",
+      "lore": {
+        "origin": "原名",
+        "want": "想要的",
+        "ties": "處得來的",
+        "home": "群落"
+      },
+      "whisper": {
+        "label": "聽牠的",
+        "scene": {
+          "kind": "talk"
+        }
+      }
+    }
+  ]
+}

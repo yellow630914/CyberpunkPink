@@ -1,0 +1,345 @@
+{
+  "kind": "origin",
+  "description": "出身（CHARACTER 第 2 節；core 的 origin）：技能加值、身分、好感給哪個勢力、出身特質、開場的名冊、白給的東西、建議組合。",
+  "x-cpp": {
+    "category": "people",
+    "group": "出身與生命軌跡",
+    "label": "出身",
+    "edit": "form",
+    "order": 130
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：hive、corp。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "line": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一句話",
+        "help": "出身的一句介紹。",
+        "widget": "text"
+      }
+    },
+    "home": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "住處",
+        "help": "開場住的地方，例：蜂巢四號塔的單位。",
+        "widget": "text"
+      }
+    },
+    "skill_bonus": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "x-cpp": {
+        "label": "基本功加值",
+        "help": "{ 基本功 id: 正整數 }，至少一項。",
+        "widget": "json"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "citizen",
+        "unregistered"
+      ],
+      "x-cpp": {
+        "label": "身分",
+        "labels": {
+          "citizen": "市民",
+          "unregistered": "未登錄"
+        }
+      }
+    },
+    "favor": {
+      "type": "object",
+      "properties": {
+        "choose_one": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "勢力",
+            "help": "好感給哪一個勢力（faction 的 id）；兩個以上時建角要選一個。至少一個。",
+            "ref": "faction"
+          }
+        },
+        "value": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "好感值"
+          }
+        }
+      },
+      "required": [
+        "choose_one",
+        "value"
+      ],
+      "x-cpp": {
+        "label": "勢力好感",
+        "help": "{ choose_one, value }"
+      }
+    },
+    "perk": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "出身特質",
+        "help": "出身特質（perk 的 id）。",
+        "ref": "perk"
+      }
+    },
+    "roster": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^npc_"
+      },
+      "x-cpp": {
+        "label": "開場的名冊",
+        "help": "開場就在名冊上的人：具名 NPC 的 id（npc_ 開頭）。",
+        "ref": "npc"
+      }
+    },
+    "lifepath_extra": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "多出來的生命軌跡選項",
+        "help": "lifepath_entry 的 id。",
+        "ref": "lifepath_entry"
+      }
+    },
+    "kit_free": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "東西",
+              "help": "物品、設計圖或甲板的 id。"
+            }
+          },
+          "qty": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "x-cpp": {
+              "label": "數量",
+              "help": "1～99；沒寫是 1。"
+            }
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "x-cpp": {
+          "label": "一樣"
+        }
+      },
+      "x-cpp": {
+        "label": "白給的東西",
+        "help": "建角第 9 步照單給、不花點數。"
+      }
+    },
+    "suggested": {
+      "type": "object",
+      "properties": {
+        "bridge": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "橋",
+            "help": "橋的設計圖 id；寫 null 是不要橋。"
+          }
+        },
+        "cyber": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "blueprint": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "設計圖"
+                }
+              },
+              "side": {
+                "type": "string",
+                "enum": [
+                  "l",
+                  "r"
+                ],
+                "x-cpp": {
+                  "label": "左右",
+                  "help": "部位是左右的要寫。",
+                  "labels": {
+                    "l": "左",
+                    "r": "右"
+                  }
+                }
+              }
+            },
+            "required": [
+              "blueprint"
+            ],
+            "x-cpp": {
+              "label": "一件義體"
+            }
+          },
+          "x-cpp": {
+            "label": "其他義體"
+          }
+        },
+        "gear": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "裝備"
+                }
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 99,
+                "x-cpp": {
+                  "label": "數量",
+                  "help": "1～99。"
+                }
+              }
+            },
+            "required": [
+              "id"
+            ],
+            "x-cpp": {
+              "label": "一件裝備"
+            }
+          },
+          "x-cpp": {
+            "label": "裝備"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "建議組合",
+        "help": "建角第 6、9 步「用建議組合」填進草稿的東西。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "line",
+    "home",
+    "skill_bonus",
+    "status",
+    "favor",
+    "perk",
+    "roster"
+  ],
+  "examples": [
+    {
+      "id": "demo_origin",
+      "name": "示範出身",
+      "line": "一句話",
+      "home": "蜂巢四號塔的單位",
+      "skill_bonus": {
+        "streetwise": 1
+      },
+      "status": "citizen",
+      "favor": {
+        "choose_one": [
+          "lonestar"
+        ],
+        "value": 25
+      },
+      "perk": "origin_hive",
+      "roster": [
+        "npc_xiaomai"
+      ]
+    },
+    {
+      "id": "demo_full",
+      "name": "完整出身",
+      "line": "每一個欄位都寫到",
+      "home": "示範的家",
+      "skill_bonus": {
+        "negotiate": 1,
+        "streetwise": 2
+      },
+      "status": "unregistered",
+      "favor": {
+        "choose_one": [
+          "lonestar",
+          "nora"
+        ],
+        "value": 30
+      },
+      "perk": "origin_corp",
+      "roster": [
+        "npc_penny",
+        "npc_ray"
+      ],
+      "lifepath_extra": [
+        "lp_demo"
+      ],
+      "kit_free": [
+        {
+          "id": "it_zip_tie",
+          "qty": 2
+        }
+      ],
+      "suggested": {
+        "bridge": null,
+        "cyber": [
+          {
+            "blueprint": "bp_demo",
+            "side": "l"
+          }
+        ],
+        "gear": [
+          {
+            "id": "it_zip_tie",
+            "qty": 1
+          }
+        ]
+      }
+    }
+  ]
+}

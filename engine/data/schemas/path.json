@@ -1,0 +1,478 @@
+{
+  "kind": "path",
+  "description": "路數（技能的樹，SKILLS 1.1 節、DATA 第 2 節；features/abilities/kinds.ts 的 pathProblems）：一棵樹一筆，列招牌技能、三個戰場的強弱與五階共鳴。",
+  "x-cpp": {
+    "category": "skills",
+    "group": "技能樹",
+    "label": "路數",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：gunner。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "路數名",
+        "help": "例：槍手。",
+        "widget": "text"
+      }
+    },
+    "tree": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "樹名",
+        "help": "例：戰鬥直覺。",
+        "widget": "text"
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "social",
+        "media"
+      ],
+      "x-cpp": {
+        "label": "類",
+        "help": "現實型、內海型、社交型、媒體型。",
+        "labels": {
+          "meat": "現實型",
+          "net": "內海型",
+          "social": "社交型",
+          "media": "媒體型"
+        }
+      }
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "招牌技能",
+        "help": "招牌技能（ability 的 id）；它要屬於這棵樹。",
+        "ref": "ability"
+      }
+    },
+    "domains": {
+      "type": "object",
+      "properties": {
+        "meat": {
+          "type": "string",
+          "enum": [
+            "strong",
+            "strong_support",
+            "mid",
+            "weak",
+            "none"
+          ],
+          "x-cpp": {
+            "label": "現實",
+            "labels": {
+              "strong": "強",
+              "strong_support": "強（輔助）",
+              "mid": "中",
+              "weak": "弱",
+              "none": "無"
+            }
+          }
+        },
+        "net": {
+          "type": "string",
+          "enum": [
+            "strong",
+            "strong_support",
+            "mid",
+            "weak",
+            "none"
+          ],
+          "x-cpp": {
+            "label": "內海",
+            "labels": {
+              "strong": "強",
+              "strong_support": "強（輔助）",
+              "mid": "中",
+              "weak": "弱",
+              "none": "無"
+            }
+          }
+        },
+        "opinion": {
+          "type": "string",
+          "enum": [
+            "strong",
+            "strong_support",
+            "mid",
+            "weak",
+            "none"
+          ],
+          "x-cpp": {
+            "label": "輿論",
+            "labels": {
+              "strong": "強",
+              "strong_support": "強（輔助）",
+              "mid": "中",
+              "weak": "弱",
+              "none": "無"
+            }
+          }
+        }
+      },
+      "required": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "三個戰場",
+        "help": "這棵樹在現實、內海、輿論各有多強。"
+      }
+    },
+    "resonance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "x-cpp": {
+              "label": "階",
+              "help": "1～5。"
+            }
+          },
+          "cells": {
+            "type": "number",
+            "x-cpp": {
+              "label": "份量"
+            }
+          },
+          "text": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "說明",
+              "help": "完整的句子。",
+              "widget": "longtext"
+            }
+          },
+          "effect": {
+            "$ref": "#/$defs/resEffect",
+            "x-cpp": {
+              "label": "效果",
+              "help": "這一階的共鳴效果。"
+            }
+          },
+          "net": {
+            "$ref": "#/$defs/resEffect",
+            "x-cpp": {
+              "label": "內海的效果",
+              "help": "只在內海戰鬥生效；內海戰鬥時 effect 與 net 兩份都算。"
+            }
+          },
+          "opinion": {
+            "type": "object",
+            "properties": {
+              "mods": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "修正",
+                  "help": "輿論欄的被動修正，格式同被動技能的輿論欄。",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "mods"
+            ],
+            "x-cpp": {
+              "label": "輿論的效果",
+              "help": "輿論戰的共鳴：{ mods }。",
+              "lenient": "validate 在載入時不查 opinion；內容載入之後 checkAbilities（features/abilities/opinion.ts 的 resonanceProblems）才查。"
+            }
+          }
+        },
+        "required": [
+          "tier",
+          "cells",
+          "text"
+        ],
+        "x-cpp": {
+          "label": "一階共鳴"
+        }
+      },
+      "x-cpp": {
+        "label": "共鳴",
+        "help": "沒有共鳴就寫空陣列。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "tree",
+    "category",
+    "signature",
+    "domains",
+    "resonance"
+  ],
+  "$defs": {
+    "resEffect": {
+      "type": "object",
+      "properties": {
+        "initiative": {
+          "type": "number",
+          "x-cpp": {
+            "label": "先攻",
+            "help": "加減幾點。"
+          }
+        },
+        "free_move": {
+          "type": "object",
+          "properties": {
+            "per_fight": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每場次數",
+                "help": "1 以上。"
+              }
+            }
+          },
+          "required": [
+            "per_fight"
+          ],
+          "x-cpp": {
+            "label": "免費換位",
+            "help": "{ per_fight }"
+          }
+        },
+        "mods": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "被動的修正",
+            "help": "修正的陣列：{ kind, value, tags?, who?, when?, per_fight? ... }（格式同技能 meat.mods）。",
+            "widget": "json"
+          }
+        },
+        "pool": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "資源池",
+            "help": "{ 池: { max?, regen? } }，例：{ ram: { max: 1 } }。",
+            "widget": "json"
+          }
+        },
+        "load_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "感載上限",
+            "help": "加減幾點，不能是 0。"
+          }
+        },
+        "hp_max": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "生命上限",
+            "help": "加減幾點，不能是 0。"
+          }
+        },
+        "stats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stat": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "衍生數值"
+                }
+              },
+              "amount": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "加減"
+                }
+              },
+              "per_tier": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "每階"
+                }
+              },
+              "min": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "下限"
+                }
+              },
+              "max": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "上限"
+                }
+              }
+            },
+            "required": [
+              "stat"
+            ],
+            "x-cpp": {
+              "label": "一項"
+            }
+          },
+          "x-cpp": {
+            "label": "衍生數值",
+            "help": "每筆 amount 或 per_tier 至少寫一個。",
+            "widget": "json"
+          }
+        },
+        "pending": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "尚未實作",
+            "help": "只能是 true：先記著，沒有效果。",
+            "labels": {
+              "true": "是"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "效果",
+        "help": "封閉清單：只能寫這幾種。"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "demo_path",
+      "name": "示範路數",
+      "tree": "示範樹",
+      "category": "meat",
+      "signature": "sk_gunner_instinct",
+      "domains": {
+        "meat": "strong",
+        "net": "weak",
+        "opinion": "none"
+      },
+      "resonance": []
+    },
+    {
+      "id": "demo_full",
+      "name": "完整路數",
+      "tree": "完整樹",
+      "category": "net",
+      "signature": "sk_fixer_face",
+      "domains": {
+        "meat": "mid",
+        "net": "strong",
+        "opinion": "strong_support"
+      },
+      "resonance": [
+        {
+          "tier": 1,
+          "cells": 1,
+          "text": "每場戰鬥開始時，你的先攻 +3。",
+          "effect": {
+            "initiative": 3
+          }
+        },
+        {
+          "tier": 2,
+          "cells": 1,
+          "text": "每場第一次換位不花行動點。",
+          "effect": {
+            "free_move": {
+              "per_fight": 1
+            }
+          }
+        },
+        {
+          "tier": 3,
+          "cells": 1,
+          "text": "每場叫人第一次不花行動點。",
+          "effect": {
+            "mods": [
+              {
+                "kind": "action_ap",
+                "value": -1,
+                "tags": [
+                  "sk_fixer_face.call"
+                ],
+                "per_fight": 1
+              }
+            ]
+          }
+        },
+        {
+          "tier": 4,
+          "cells": 1,
+          "text": "內海戰鬥的資源與上限。",
+          "effect": {
+            "pool": {
+              "ram": {
+                "max": 1
+              }
+            },
+            "load_max": 2,
+            "hp_max": 3,
+            "stats": [
+              {
+                "stat": "mech_hull_bonus",
+                "amount": 5,
+                "per_tier": 1,
+                "min": 0,
+                "max": 10
+              }
+            ]
+          },
+          "net": {
+            "initiative": 1
+          },
+          "opinion": {
+            "mods": [
+              {
+                "kind": "evade",
+                "value": 1
+              }
+            ]
+          }
+        },
+        {
+          "tier": 5,
+          "cells": 1,
+          "text": "先記著，還沒有效果。",
+          "effect": {
+            "pending": true
+          }
+        }
+      ]
+    }
+  ]
+}

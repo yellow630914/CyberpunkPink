@@ -1,0 +1,725 @@
+{
+  "kind": "npc",
+  "description": "人物（固定 NPC；NPC_SYSTEM 2.2 節、DATA 第 8 節；core 的 npc）：id 與名字之外的欄位都是選填（舊的 id 表只有 id 與名字）。年齡低於 18 一律擋下。",
+  "x-cpp": {
+    "category": "people",
+    "group": "固定 NPC",
+    "label": "固定 NPC",
+    "edit": "form",
+    "order": 100
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(npc|gen)_[a-z0-9_.:-]{0,75}$",
+      "description": "id：npc_ 或 gen_ 開頭",
+      "x-cpp": {
+        "label": "id",
+        "help": "npc_ 開頭（具名）或 gen_ 開頭（生成）。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "nick": {
+      "type": "string",
+      "x-cpp": {
+        "label": "暱稱"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "citizen",
+        "runner",
+        "staff"
+      ],
+      "x-cpp": {
+        "label": "身分類",
+        "help": "街坊、行者、職員。",
+        "labels": {
+          "citizen": "街坊",
+          "runner": "行者",
+          "staff": "職員"
+        },
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "age": {
+      "type": "integer",
+      "minimum": 18,
+      "x-cpp": {
+        "label": "年齡",
+        "help": "18 以上：所有 NPC 都是成年人。"
+      }
+    },
+    "gender": {
+      "type": "string",
+      "enum": [
+        "female",
+        "male",
+        "femboy",
+        "trans_f",
+        "futa"
+      ],
+      "x-cpp": {
+        "label": "性別",
+        "labels": {
+          "female": "女",
+          "male": "男",
+          "femboy": "男娘",
+          "trans_f": "跨性別女",
+          "futa": "扶他"
+        },
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "body": {
+      "type": "string",
+      "enum": [
+        "masc",
+        "fem",
+        "andro"
+      ],
+      "x-cpp": {
+        "label": "體型",
+        "labels": {
+          "masc": "陽剛",
+          "fem": "陰柔",
+          "andro": "中性"
+        },
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "ref": "faction"
+      }
+    },
+    "occupation": {
+      "type": "string",
+      "x-cpp": {
+        "label": "職業"
+      }
+    },
+    "guard": {
+      "type": "integer",
+      "minimum": 12,
+      "maximum": 19,
+      "x-cpp": {
+        "label": "警覺",
+        "help": "12～19。"
+      }
+    },
+    "wealth": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "財富",
+        "help": "0～5。"
+      }
+    },
+    "home": {
+      "type": "object",
+      "properties": {
+        "district": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "區",
+            "ref": "district"
+          }
+        },
+        "block": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "街區"
+          }
+        }
+      },
+      "required": [
+        "district"
+      ],
+      "x-cpp": {
+        "label": "住處",
+        "help": "{ district, block? }",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "haunts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "district": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "區",
+              "ref": "district"
+            }
+          },
+          "block": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "街區"
+            }
+          },
+          "facility": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "設施"
+            }
+          },
+          "time": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "prime",
+                "late"
+              ]
+            },
+            "x-cpp": {
+              "label": "時段",
+              "help": "一個時段，或時段的陣列。",
+              "widget": "json"
+            }
+          },
+          "weekday": {
+            "type": [
+              "integer",
+              "array"
+            ],
+            "minimum": 0,
+            "maximum": 6,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "x-cpp": {
+              "label": "星期",
+              "help": "0～6，0 是週一；一個或一個陣列。",
+              "widget": "json"
+            }
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "權重",
+              "help": "大於 0。"
+            }
+          }
+        },
+        "required": [
+          "district"
+        ],
+        "x-cpp": {
+          "label": "一筆出沒"
+        }
+      },
+      "x-cpp": {
+        "label": "出沒表",
+        "help": "每筆 { district, block?, facility?, time?, weekday?, weight? }。",
+        "widget": "json",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "persona": {
+      "type": "object",
+      "properties": {
+        "attrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "個性",
+            "help": "字串的陣列。",
+            "widget": "tags"
+          }
+        },
+        "quadrants": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "象限",
+            "help": "字串的陣列。",
+            "widget": "tags"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "人格"
+      }
+    },
+    "tendencies": {
+      "type": "object",
+      "properties": {
+        "axes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "x-cpp": {
+            "label": "軸",
+            "help": "{ relation, sense, body, costume: 0～3 }",
+            "widget": "json"
+          }
+        },
+        "tags": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "latent",
+              "has",
+              "deep"
+            ]
+          },
+          "x-cpp": {
+            "label": "標籤",
+            "help": "{ 標籤 id: latent、has、deep }",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "傾向",
+        "help": "{ axes, tags }",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "bridge": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "sensitivity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "敏感",
+            "help": "0～100。"
+          }
+        },
+        "tolerance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "耐受",
+            "help": "0～100。"
+          }
+        },
+        "craving": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "慾求",
+            "help": "0～100。"
+          }
+        },
+        "docility": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "順從",
+            "help": "0～100。"
+          }
+        }
+      },
+      "required": [
+        "sensitivity",
+        "tolerance",
+        "craving",
+        "docility"
+      ],
+      "x-cpp": {
+        "label": "橋",
+        "help": "四項橋參數；寫 null 是沒有橋。",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "sink": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "沉溺",
+        "help": "0 以上。"
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "路數",
+              "ref": "path"
+            }
+          },
+          "slot": {
+            "type": "string",
+            "enum": [
+              "main",
+              "sub",
+              "third"
+            ],
+            "x-cpp": {
+              "label": "位置",
+              "labels": {
+                "main": "主職",
+                "sub": "副職",
+                "third": "第三"
+              }
+            }
+          },
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "x-cpp": {
+              "label": "階",
+              "help": "1～5。"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "slot",
+          "tier"
+        ],
+        "x-cpp": {
+          "label": "一條路數"
+        }
+      },
+      "x-cpp": {
+        "label": "路數",
+        "help": "行者一到三條，要有一條主職；街坊與職員不能寫。",
+        "widget": "json",
+        "requiredWhen": {
+          "kind": [
+            "runner"
+          ]
+        },
+        "onlyWhen": {
+          "kind": [
+            "runner"
+          ]
+        },
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "旗標",
+        "help": "字串的陣列（例：no_steal）。",
+        "widget": "tags"
+      }
+    },
+    "attrs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "x-cpp": {
+        "label": "屬性",
+        "help": "{ 屬性 id: 整數 }",
+        "widget": "json"
+      }
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 6
+      },
+      "x-cpp": {
+        "label": "基本功",
+        "help": "{ 基本功 id: 0～6 }",
+        "widget": "json"
+      }
+    },
+    "line": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "夥伴線的前綴",
+        "help": "夥伴式好感度模板的 $line 要換成的字。"
+      }
+    },
+    "affinity_template": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "好感度模板",
+        "help": "affinity_template 的 id（內建 none、street、runner、companion）。",
+        "ref": "affinity_template"
+      }
+    },
+    "affinity_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "親密度",
+              "help": "1～100。"
+            }
+          },
+          "need": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "x-cpp": {
+              "label": "要什麼",
+              "help": "\"relation_event\"、{ flags, flags_any, flags_none } 或一個條件。",
+              "widget": "json"
+            }
+          },
+          "note": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "一句話"
+            }
+          },
+          "hint": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "口氣"
+            }
+          }
+        },
+        "required": [
+          "at",
+          "need"
+        ],
+        "x-cpp": {
+          "label": "一道門檻"
+        }
+      },
+      "x-cpp": {
+        "label": "好感度的門檻",
+        "help": "整串直接寫（優先於模板）；由小到大。",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "affinity_template_if": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "requires": {
+            "type": "object",
+            "x-cpp": {
+              "label": "條件",
+              "help": "條件物件。",
+              "widget": "json"
+            }
+          },
+          "template": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "模板",
+              "ref": "affinity_template"
+            }
+          }
+        },
+        "required": [
+          "requires",
+          "template"
+        ],
+        "x-cpp": {
+          "label": "一筆"
+        }
+      },
+      "x-cpp": {
+        "label": "好感度模板的條件",
+        "help": "第一個條件成立的換掉 affinity_template。",
+        "widget": "json",
+        "lenient": "validate 在載入時只查 npc 的 id 與 name；其餘欄位的格式是載入之後 ready 的 npcsProblems（features/npcs/model.ts npcEntryProblems）查。"
+      }
+    },
+    "note": {
+      "type": "string",
+      "x-cpp": {
+        "label": "備註",
+        "help": "編輯用的備註。"
+      }
+    },
+    "rogue_ai": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "流竄 AI",
+        "help": "資料裡標示這位是流竄 AI 的人。"
+      }
+    },
+    "product": {
+      "type": "string",
+      "x-cpp": {
+        "label": "產品名",
+        "help": "流竄 AI 的產品名。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "npc_demo_min",
+      "name": "示範人物"
+    },
+    {
+      "id": "npc_demo_runner",
+      "name": "示範行者",
+      "nick": "小行",
+      "kind": "runner",
+      "age": 27,
+      "gender": "female",
+      "body": "fem",
+      "faction": "lonestar",
+      "occupation": "送貨",
+      "guard": 14,
+      "wealth": 2,
+      "home": {
+        "district": "hive",
+        "block": "b_hive_1"
+      },
+      "haunts": [
+        {
+          "district": "hive",
+          "block": "b_hive_1",
+          "facility": "convenience_store",
+          "time": [
+            "noon"
+          ],
+          "weekday": [
+            0,
+            1
+          ],
+          "weight": 2
+        }
+      ],
+      "persona": {
+        "attrs": [
+          "外向"
+        ],
+        "quadrants": [
+          "主導"
+        ]
+      },
+      "tendencies": {
+        "axes": {
+          "relation": 1
+        },
+        "tags": {
+          "tag_demo": "has"
+        }
+      },
+      "bridge": {
+        "sensitivity": 30,
+        "tolerance": 20,
+        "craving": 40,
+        "docility": 50
+      },
+      "sink": 10,
+      "paths": [
+        {
+          "path": "gunner",
+          "slot": "main",
+          "tier": 2
+        }
+      ],
+      "flags": [
+        "no_steal"
+      ],
+      "attrs": {
+        "body": 3
+      },
+      "skills": {
+        "firearms": 2
+      },
+      "line": "demo",
+      "affinity_template": "runner",
+      "affinity_gates": [
+        {
+          "at": 60,
+          "need": "relation_event",
+          "note": "停在 60",
+          "hint": "他看著別處"
+        }
+      ],
+      "affinity_template_if": [
+        {
+          "requires": {
+            "kind": "flag",
+            "key": "demo_done"
+          },
+          "template": "companion"
+        }
+      ],
+      "note": "示範",
+      "rogue_ai": false,
+      "product": "Demo"
+    },
+    {
+      "id": "gen_demo_citizen",
+      "name": "示範街坊",
+      "kind": "citizen",
+      "age": 30
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "kind": "tendency_tag",
+  "description": "傾向的標籤（LEWD_SYSTEM 1.1 節；features/lewd/model.ts tagProblems）：掛在四條軸之一。",
+  "x-cpp": {
+    "category": "people",
+    "group": "稱呼與傾向的選項",
+    "label": "傾向標籤",
+    "edit": "form",
+    "order": 170
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ntr。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "relation",
+        "sense",
+        "body",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "軸",
+        "help": "這個標籤掛在哪一條軸。",
+        "labels": {
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "costume": "扮相"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "axis"
+  ],
+  "examples": [
+    {
+      "id": "tg_demo",
+      "name": "示範傾向",
+      "axis": "relation"
+    },
+    {
+      "id": "tg_demo_2",
+      "name": "示範傾向二",
+      "axis": "costume"
+    }
+  ]
+}

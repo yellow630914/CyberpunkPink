@@ -1,0 +1,223 @@
+{
+  "kind": "solo_pose",
+  "description": "單人姿勢（LEWD_SYSTEM 3.5 節第九點；features/scene/model.ts soloPoseProblems）：只在單人模式用。內建五個，資料寫同一個 id 換掉、寫新的 id 多一個。",
+  "x-cpp": {
+    "category": "people",
+    "group": "夜課",
+    "label": "單人姿勢",
+    "edit": "form",
+    "order": 220
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：solo_kneel。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "reach": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "不用手就碰得到的部位",
+        "help": "部位 id 的陣列（雙手本來就碰得到）。",
+        "widget": "tags"
+      }
+    },
+    "hand_only": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "要用手才碰得到的部位",
+        "help": "部位 id 的陣列。",
+        "widget": "tags"
+      }
+    },
+    "mult": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "感載倍率",
+        "help": "大於 0。"
+      }
+    },
+    "link_pace": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "連接的節奏",
+        "help": "{ 部位: 加多少 }",
+        "widget": "json"
+      }
+    },
+    "upkeep": {
+      "type": "object",
+      "properties": {
+        "load": {
+          "$ref": "#/$defs/die",
+          "x-cpp": {
+            "label": "每回合的感載",
+            "widget": "text"
+          }
+        },
+        "pace": {
+          "type": "number",
+          "x-cpp": {
+            "label": "每回合的節奏"
+          }
+        },
+        "link": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "算一條連接"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "每回合固定的",
+        "help": "{ load?, pace?, link? }"
+      }
+    },
+    "faster_cut": {
+      "type": "string",
+      "pattern": "^-?\\d*d\\d+$",
+      "x-cpp": {
+        "label": "加快時的減免",
+        "help": "一顆骰，例：1d6。"
+      }
+    },
+    "slower_pace": {
+      "type": "number",
+      "x-cpp": {
+        "label": "放慢的節奏"
+      }
+    },
+    "drop_half": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "節奏掉時少掉一半"
+      }
+    },
+    "no_dice_minus": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "連接不減骰",
+        "help": "只是記著設計書；單人沒有效果。"
+      }
+    },
+    "both_links": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "部位",
+            "help": "至少一個。",
+            "widget": "tags"
+          }
+        },
+        "load": {
+          "type": "string",
+          "pattern": "^-?\\d*d\\d+$",
+          "x-cpp": {
+            "label": "多加的感載",
+            "help": "一顆骰，例：1d4。"
+          }
+        }
+      },
+      "required": [
+        "parts",
+        "load"
+      ],
+      "x-cpp": {
+        "label": "兩條連接都在",
+        "help": "列的每一個部位這一回合都有連接時，自己的感載多加這顆骰。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "reach",
+    "mult"
+  ],
+  "$defs": {
+    "die": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(\\d+|\\d*d\\d+)$",
+      "description": "骰：2d6、1d6、-1d6，或整數 0",
+      "x-cpp": {
+        "label": "骰"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "solo_demo_min",
+      "name": "示範姿勢",
+      "reach": [
+        "front"
+      ],
+      "mult": 1
+    },
+    {
+      "id": "solo_demo_full",
+      "name": "完整姿勢",
+      "reach": [
+        "front",
+        "chest"
+      ],
+      "hand_only": [
+        "back"
+      ],
+      "mult": 1.1,
+      "link_pace": {
+        "front": 1
+      },
+      "upkeep": {
+        "load": "1d3",
+        "pace": 1,
+        "link": true
+      },
+      "faster_cut": "1d6",
+      "slower_pace": 1,
+      "drop_half": true,
+      "no_dice_minus": false,
+      "both_links": {
+        "parts": [
+          "front",
+          "back"
+        ],
+        "load": "1d4"
+      }
+    }
+  ]
+}

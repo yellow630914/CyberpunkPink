@@ -1,0 +1,240 @@
+{
+  "kind": "perk",
+  "description": "特質與缺陷（CHARACTER 第 4 節；core 的 perk）：類別、花的點數（缺陷是退的點數）、說明、檢定加值、衍生數值。",
+  "x-cpp": {
+    "category": "skills",
+    "group": "特質",
+    "label": "特質",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：smooth_talker。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "完整的句子。",
+        "widget": "longtext"
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "street",
+        "social",
+        "body",
+        "bridge",
+        "craft",
+        "net",
+        "media",
+        "desire",
+        "origin"
+      ],
+      "x-cpp": {
+        "label": "類別",
+        "labels": {
+          "street": "街頭",
+          "social": "社交",
+          "body": "身體",
+          "bridge": "橋",
+          "craft": "製作",
+          "net": "內海",
+          "media": "媒體",
+          "desire": "慾望",
+          "origin": "出身"
+        }
+      }
+    },
+    "cost": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "點數",
+        "help": "特質花、缺陷退的點數，1～3。"
+      }
+    },
+    "flaw": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "是缺陷",
+        "help": "缺陷的 checks.bonus 要是負的；特質要是正的。"
+      }
+    },
+    "checks": {
+      "type": "object",
+      "properties": {
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "指定基本功",
+            "help": "基本功的 id 的陣列。",
+            "ref": "skill",
+            "requiredWhen": {
+              "tags": "absent"
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "指定情境",
+            "help": "檢定帶的標籤。兩個都寫是都要符合。",
+            "widget": "tags",
+            "requiredWhen": {
+              "skills": "absent"
+            }
+          }
+        },
+        "bonus": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "加值",
+            "help": "不為 0 的整數；特質要是正的、缺陷要是負的（validate 看特質或缺陷來查，欄位表只查不是 0 以外的整數）。"
+          }
+        }
+      },
+      "required": [
+        "bonus"
+      ],
+      "x-cpp": {
+        "label": "檢定加值",
+        "help": "某一類檢定的加值：skills 與 tags 至少寫一個。"
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "衍生數值",
+        "help": "{ 衍生數值的 id: 不為 0 的數字 }，例：{ max_hp: 2 }。",
+        "widget": "json"
+      }
+    },
+    "adult": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "成人特質",
+        "help": "受內容篩選控制。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容篩選的標籤",
+        "help": "其中任何一個被玩家關掉，建角時照樣列出但灰掉、選不了。",
+        "widget": "tags"
+      }
+    },
+    "provisional": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "示意資料",
+        "help": "設計書裡沒有、先借來讓遊戲能跑。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "desc",
+    "category",
+    "cost",
+    "flaw"
+  ],
+  "examples": [
+    {
+      "id": "demo_perk",
+      "name": "示範特質",
+      "desc": "一句完整的說明。",
+      "category": "street",
+      "cost": 1,
+      "flaw": false
+    },
+    {
+      "id": "demo_full",
+      "name": "完整特質",
+      "desc": "每一個欄位都寫到的特質。",
+      "category": "social",
+      "cost": 2,
+      "flaw": false,
+      "checks": {
+        "skills": [
+          "negotiate"
+        ],
+        "tags": [
+          "persuade"
+        ],
+        "bonus": 2
+      },
+      "stats": {
+        "max_hp": 2
+      },
+      "adult": true,
+      "tags": [
+        "lewd"
+      ],
+      "provisional": true
+    },
+    {
+      "id": "demo_flaw",
+      "name": "示範缺陷",
+      "desc": "只指定基本功的缺陷。",
+      "category": "body",
+      "cost": 1,
+      "flaw": true,
+      "checks": {
+        "skills": [
+          "athletics"
+        ],
+        "bonus": -1
+      }
+    },
+    {
+      "id": "demo_tag",
+      "name": "示範情境",
+      "desc": "只指定情境標籤的特質。",
+      "category": "net",
+      "cost": 1,
+      "flaw": false,
+      "checks": {
+        "tags": [
+          "net"
+        ],
+        "bonus": 1
+      }
+    }
+  ]
+}

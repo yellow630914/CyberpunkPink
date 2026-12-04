@@ -1,0 +1,574 @@
+{
+  "kind": "night_resonance",
+  "description": "夜課共鳴（NIGHT_LESSONS 共鳴表；features/scene/night.ts resonanceProblems）：每個分支開到第幾階就有的效果，場景開始時生效。",
+  "x-cpp": {
+    "category": "people",
+    "group": "夜課",
+    "label": "夜課共鳴",
+    "edit": "form",
+    "order": 200,
+    "title": "name"
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：nr_sense_1。",
+        "order": 0
+      }
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "common",
+        "relation",
+        "sense",
+        "body",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "分支",
+        "labels": {
+          "common": "共通",
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "costume": "扮相"
+        }
+      }
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "階",
+        "help": "1～5。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "一句話",
+        "widget": "longtext"
+      }
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "規則數字",
+            "help": "{ 規則的路徑: 加減 }，只能是這個人自己用的規則數字。",
+            "widget": "json"
+          }
+        },
+        "free_switch": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "免費換位",
+            "help": "1 以上。"
+          }
+        },
+        "first_link_fit": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "第一條連接的契合",
+            "help": "1 以上。"
+          }
+        },
+        "end_fit": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "收尾的契合",
+            "help": "1 以上。"
+          }
+        },
+        "reveal": {
+          "type": "string",
+          "enum": [
+            "axis",
+            "tag"
+          ],
+          "x-cpp": {
+            "label": "揭開",
+            "labels": {
+              "axis": "軸",
+              "tag": "標籤"
+            }
+          }
+        },
+        "per_round": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "if": {
+                "type": [
+                  "string",
+                  "array"
+                ],
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "bind_link",
+                    "contract_partner",
+                    "init_extreme",
+                    "watched",
+                    "style_match"
+                  ]
+                },
+                "x-cpp": {
+                  "label": "條件",
+                  "help": "bind_link 有束縛連接、contract_partner 有契約對象在場、init_extreme 主動權在極端、watched 有人在看、style_match 風格一致；一個或一個陣列。",
+                  "widget": "json"
+                }
+              },
+              "tag": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "標籤",
+                  "help": "傾向標籤的 id。"
+                }
+              },
+              "effect": {
+                "type": "object",
+                "properties": {
+                  "fit": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "契合"
+                    }
+                  },
+                  "init": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "主動權"
+                    }
+                  },
+                  "load": {
+                    "type": "object",
+                    "properties": {
+                      "self": {
+                        "type": "integer",
+                        "x-cpp": {
+                          "label": "自己的感載"
+                        }
+                      },
+                      "other": {
+                        "type": "integer",
+                        "x-cpp": {
+                          "label": "對方的感載"
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "x-cpp": {
+                      "label": "感載"
+                    }
+                  }
+                },
+                "additionalProperties": false,
+                "x-cpp": {
+                  "label": "效果",
+                  "help": "至少寫一項。"
+                }
+              }
+            },
+            "required": [
+              "effect"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條"
+            }
+          },
+          "x-cpp": {
+            "label": "每回合的條件式效果",
+            "widget": "json"
+          }
+        },
+        "link_bonus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "部位",
+                  "help": "連到這個部位時。",
+                  "requiredWhen": {
+                    "extra_part": "absent"
+                  },
+                  "onlyWhen": {
+                    "extra_part": "absent"
+                  }
+                }
+              },
+              "extra_part": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "x-cpp": {
+                  "label": "額外的連接",
+                  "help": "多出來的那條連接。",
+                  "labels": {
+                    "true": "是"
+                  },
+                  "onlyWhen": {
+                    "part": "absent"
+                  }
+                }
+              },
+              "fit": {
+                "type": "integer",
+                "x-cpp": {
+                  "label": "持續契合"
+                }
+              },
+              "solo": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ],
+                "x-cpp": {
+                  "label": "單人也生效",
+                  "help": "沒寫單人不生效。",
+                  "labels": {
+                    "true": "是"
+                  }
+                }
+              }
+            },
+            "required": [
+              "fit"
+            ],
+            "additionalProperties": false,
+            "x-cpp": {
+              "label": "一條",
+              "help": "part 與 extra_part 寫其中一個。"
+            }
+          },
+          "x-cpp": {
+            "label": "依連接的部位加持續契合",
+            "widget": "json"
+          }
+        },
+        "keep_extra_links": {
+          "type": "boolean",
+          "enum": [
+            true
+          ],
+          "x-cpp": {
+            "label": "保留額外的連接",
+            "labels": {
+              "true": "是"
+            }
+          }
+        },
+        "once": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "set_init",
+                "fit_floor",
+                "free_tease",
+                "no_glow",
+                "free_dress"
+              ],
+              "x-cpp": {
+                "label": "種類",
+                "labels": {
+                  "set_init": "設定主動權",
+                  "fit_floor": "契合拉到",
+                  "free_tease": "免費挑逗",
+                  "no_glow": "不疊餘韻",
+                  "free_dress": "免費換衣"
+                }
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "x-cpp": {
+                "label": "數值",
+                "help": "主動權可以直接設成哪幾個數（0～100）。",
+                "requiredWhen": {
+                  "kind": [
+                    "set_init"
+                  ]
+                }
+              }
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "契合",
+                "help": "拉到幾（1～100）。",
+                "requiredWhen": {
+                  "kind": [
+                    "fit_floor"
+                  ]
+                }
+              }
+            },
+            "ap": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "行動點",
+                "help": "0 以上。"
+              }
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "特殊動作",
+            "help": "每場或每回合一次。"
+          }
+        },
+        "opening": {
+          "type": "object",
+          "properties": {
+            "init": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "主動權",
+                "help": "加在這個人這一邊。",
+                "requiredWhen": {
+                  "fit": "absent"
+                }
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "契合",
+                "help": "加在契約合上。",
+                "requiredWhen": {
+                  "init": "absent"
+                }
+              }
+            },
+            "if": {
+              "type": "string",
+              "enum": [
+                "nature",
+                "own_style"
+              ],
+              "x-cpp": {
+                "label": "條件",
+                "labels": {
+                  "nature": "性質調整時",
+                  "own_style": "穿自己有的風格時"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "開場的數值",
+            "help": "init 與 fit 至少寫一個。"
+          }
+        },
+        "tease_flat": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "挑逗多幾點",
+            "help": "挑逗時對方的感載多幾點，1 以上。"
+          }
+        },
+        "restrain_dice": {
+          "type": "string",
+          "pattern": "^-?\\d*d\\d+$",
+          "x-cpp": {
+            "label": "克制多減的骰",
+            "help": "例：1d3。"
+          }
+        },
+        "load_cap": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "感載上限",
+            "help": "成人場景裡的加減，不能是 0。"
+          }
+        },
+        "tease_exposure": {
+          "type": "object",
+          "properties": {
+            "per": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "每一點",
+                "help": "曝露度每高 1，挑逗時對方的感載多幾點，1 以上。"
+              }
+            },
+            "max": {
+              "type": "integer",
+              "minimum": 1,
+              "x-cpp": {
+                "label": "最多",
+                "help": "1 以上。"
+              }
+            }
+          },
+          "required": [
+            "per",
+            "max"
+          ],
+          "x-cpp": {
+            "label": "曝露度的加成",
+            "help": "{ per, max }"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "效果",
+        "help": "場景開始時照每個人開到的階生效；只能寫這幾種。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "branch",
+    "tier",
+    "name",
+    "scene"
+  ],
+  "examples": [
+    {
+      "id": "nr_demo_min",
+      "branch": "common",
+      "tier": 1,
+      "name": "示範共鳴",
+      "scene": {}
+    },
+    {
+      "id": "nr_demo_full",
+      "branch": "sense",
+      "tier": 3,
+      "name": "完整共鳴",
+      "desc": "每個欄位都寫到。",
+      "scene": {
+        "rules": {
+          "dominate.their": 1
+        },
+        "free_switch": 1,
+        "first_link_fit": 2,
+        "end_fit": 3,
+        "reveal": "axis",
+        "per_round": [
+          {
+            "if": [
+              "bind_link",
+              "watched"
+            ],
+            "tag": "tg_demo",
+            "effect": {
+              "fit": 1,
+              "init": 1,
+              "load": {
+                "self": 1,
+                "other": 2
+              }
+            }
+          }
+        ],
+        "link_bonus": [
+          {
+            "part": "front",
+            "fit": 2,
+            "solo": true
+          },
+          {
+            "extra_part": true,
+            "fit": 1
+          }
+        ],
+        "keep_extra_links": true,
+        "once": {
+          "kind": "set_init",
+          "values": [
+            20,
+            80
+          ],
+          "ap": 1
+        },
+        "opening": {
+          "init": 5,
+          "fit": 3,
+          "if": "nature"
+        },
+        "tease_flat": 2,
+        "restrain_dice": "1d3",
+        "load_cap": 4,
+        "tease_exposure": {
+          "per": 1,
+          "max": 3
+        }
+      }
+    },
+    {
+      "id": "nr_demo_fit_floor",
+      "branch": "body",
+      "tier": 2,
+      "name": "契合拉高",
+      "scene": {
+        "once": {
+          "kind": "fit_floor",
+          "value": 60
+        },
+        "opening": {
+          "init": 5
+        }
+      }
+    },
+    {
+      "id": "nr_demo_opening_fit",
+      "branch": "costume",
+      "tier": 4,
+      "name": "開場契合",
+      "scene": {
+        "opening": {
+          "fit": 3
+        }
+      }
+    }
+  ]
+}

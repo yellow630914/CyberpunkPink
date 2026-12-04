@@ -1,0 +1,542 @@
+{
+  "kind": "ability",
+  "description": "技能（SKILLS 1.2 節、DATA 第 2 節；features/abilities/kinds.ts 的 abilityProblems）：一個技能一筆，挑一棵樹、階、層、前置、花費，與現實、內海、輿論三欄的效果。敵人的招牌行動（enemy: true）不寫樹，只寫 kind、use、meat 或 net。三欄的內容很大，欄位表只畫成 JSON。",
+  "x-cpp": {
+    "category": "skills",
+    "group": "技能樹",
+    "label": "技能",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：sk_gunner_burst。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "給玩家看的完整說明。",
+        "widget": "longtext"
+      }
+    },
+    "enemy": {
+      "type": "boolean",
+      "enum": [
+        true
+      ],
+      "x-cpp": {
+        "label": "敵人的招牌行動",
+        "help": "只能是 true：標示這是敵人的招牌行動（不必寫 path、tier、layer、cap、xp、after、category）；至少要有 meat 或 net。",
+        "labels": {
+          "true": "是"
+        }
+      }
+    },
+    "path": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "路數",
+        "help": "路數（path 的 id）。",
+        "ref": "path",
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "social",
+        "media"
+      ],
+      "x-cpp": {
+        "label": "類",
+        "help": "要和路數的類一樣。",
+        "labels": {
+          "meat": "現實型",
+          "net": "內海型",
+          "social": "社交型",
+          "media": "媒體型"
+        },
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "階",
+        "help": "1～5。",
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "signature",
+        "front",
+        "back"
+      ],
+      "x-cpp": {
+        "label": "層",
+        "labels": {
+          "signature": "招牌",
+          "front": "前排",
+          "back": "後排"
+        },
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "after": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "前置技能",
+        "help": "前置技能（ability 的 id），要在同一棵樹。招牌以外的技能要寫。",
+        "ref": "ability",
+        "requiredWhen": {
+          "layer": [
+            "front",
+            "back"
+          ]
+        }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "active",
+        "passive",
+        "reaction",
+        "stance",
+        "prep",
+        "daily"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "玩家的技能六種；敵人的招牌行動只有主動、被動、反應、姿態四種（validate 才查）。",
+        "labels": {
+          "active": "主動",
+          "passive": "被動",
+          "reaction": "反應",
+          "stance": "姿態",
+          "prep": "預備",
+          "daily": "日常"
+        }
+      }
+    },
+    "cap": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "上限",
+        "help": "每一次最多開到幾級，1～6。",
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "經驗",
+        "help": "階 × 20。",
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "cells": {
+      "type": "number",
+      "x-cpp": {
+        "label": "份量",
+        "help": "橋上占幾格。",
+        "requiredWhen": {
+          "enemy": "absent"
+        }
+      }
+    },
+    "use": {
+      "type": "object",
+      "x-cpp": {
+        "label": "花費",
+        "help": "{ ap?, ram?, admin?, cash?, favor?, per_turn?, per_fight?, ... }，或照戰場分的 { meat?, net?, opinion? }。",
+        "widget": "json"
+      }
+    },
+    "meat": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "現實",
+        "help": "一欄戰場的效果（格式見 SKILLS 與 features/abilities/format.ts 的 meatProblems）；沒有效果就寫 null。{ pending: true, text } 是先記著。",
+        "widget": "json",
+        "requiredWhen": [
+          {
+            "enemy": "absent",
+            "kind": [
+              "active",
+              "passive",
+              "reaction",
+              "stance",
+              "prep"
+            ]
+          },
+          {
+            "enemy": [
+              true
+            ],
+            "net": "absent"
+          }
+        ]
+      }
+    },
+    "net": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "內海",
+        "help": "一欄戰場的效果（格式見 SKILLS 與 features/abilities/format.ts 的 meatProblems）；沒有效果就寫 null。{ pending: true, text } 是先記著。",
+        "widget": "json",
+        "requiredWhen": [
+          {
+            "enemy": "absent",
+            "kind": [
+              "active",
+              "passive",
+              "reaction",
+              "stance",
+              "prep"
+            ]
+          },
+          {
+            "enemy": [
+              true
+            ],
+            "meat": "absent"
+          }
+        ]
+      }
+    },
+    "opinion": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "輿論",
+        "help": "一欄戰場的效果（格式見 SKILLS 與 features/abilities/format.ts 的 meatProblems）；沒有效果就寫 null。{ pending: true, text } 是先記著。",
+        "widget": "json",
+        "requiredWhen": [
+          {
+            "enemy": "absent",
+            "kind": [
+              "active",
+              "passive",
+              "reaction",
+              "stance",
+              "prep"
+            ]
+          }
+        ]
+      }
+    },
+    "prep": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "預備",
+        "help": "預備技能的內容 { text, slot, scope, meat?, net?, effects?, target?, out_mods?, stats? }。kind 是 prep 時寫。",
+        "widget": "json"
+      }
+    },
+    "daily": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "x-cpp": {
+        "label": "日常",
+        "help": "日常技能的內容 { kind?, text?, tier_min?, stat? }，或 null。",
+        "widget": "json"
+      }
+    },
+    "ai": {
+      "type": "object",
+      "properties": {
+        "score": {
+          "type": "number",
+          "x-cpp": {
+            "label": "基準分",
+            "help": "大於 0（武器攻擊是 2）。"
+          }
+        },
+        "first_rounds": {
+          "type": "number",
+          "x-cpp": {
+            "label": "第一二回合加分"
+          }
+        },
+        "unlock": {
+          "type": "string",
+          "enum": [
+            "low"
+          ],
+          "x-cpp": {
+            "label": "解鎖",
+            "help": "只能是 low。",
+            "labels": {
+              "low": "低"
+            }
+          }
+        },
+        "when": {
+          "type": "object",
+          "x-cpp": {
+            "label": "條件",
+            "help": "{ wield?, mag_min?, first_round?, in_cover?, target_hp_below?, ... }。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "score"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "AI 怎麼用",
+        "help": "給 AI 單位用這個技能的打分。"
+      }
+    },
+    "stats": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stat": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "衍生數值"
+            }
+          },
+          "amount": {
+            "type": "number",
+            "x-cpp": {
+              "label": "加減"
+            }
+          },
+          "per_tier": {
+            "type": "number",
+            "x-cpp": {
+              "label": "每階加減"
+            }
+          },
+          "min": {
+            "type": "number",
+            "x-cpp": {
+              "label": "下限"
+            }
+          },
+          "max": {
+            "type": "number",
+            "x-cpp": {
+              "label": "上限"
+            }
+          }
+        },
+        "required": [
+          "stat"
+        ],
+        "x-cpp": {
+          "label": "一項"
+        }
+      },
+      "x-cpp": {
+        "label": "裝著時的衍生數值",
+        "help": "每筆 amount 或 per_tier 至少寫一個。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "text",
+    "kind"
+  ],
+  "examples": [
+    {
+      "id": "sk_demo_passive",
+      "name": "示範被動",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "signature",
+      "kind": "passive",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "meat": null,
+      "net": null,
+      "opinion": null
+    },
+    {
+      "id": "sk_demo_full",
+      "name": "完整技能",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 2,
+      "layer": "back",
+      "kind": "prep",
+      "cap": 3,
+      "xp": 40,
+      "cells": 1.5,
+      "meat": null,
+      "net": null,
+      "opinion": null,
+      "after": "sk_gunner_instinct",
+      "use": {
+        "note": "1 時段"
+      },
+      "prep": {
+        "text": "進副本之前花 1 個時段，下一場戰鬥彈匣容量 +1。",
+        "slot": 1,
+        "scope": "next_battle",
+        "meat": {
+          "do": [
+            {
+              "op": "mag_cap",
+              "amount": 1,
+              "max": 4,
+              "who": "self"
+            }
+          ]
+        }
+      },
+      "ai": {
+        "score": 2.5,
+        "first_rounds": 1,
+        "unlock": "low",
+        "when": {
+          "first_round": true
+        }
+      },
+      "stats": [
+        {
+          "stat": "max_hp",
+          "amount": 2,
+          "per_tier": 1,
+          "min": 0,
+          "max": 10
+        }
+      ]
+    },
+    {
+      "id": "sk_demo_enemy",
+      "name": "敵人的招牌",
+      "text": "敵人的招牌行動。",
+      "enemy": true,
+      "kind": "passive",
+      "meat": {
+        "pending": true,
+        "text": "先記著。"
+      }
+    },
+    {
+      "id": "sk_demo_enemy_net",
+      "name": "敵人的內海招牌",
+      "text": "敵人的內海招牌行動。",
+      "enemy": true,
+      "kind": "passive",
+      "net": {
+        "pending": true,
+        "text": "先記著。"
+      }
+    },
+    {
+      "id": "sk_demo_daily",
+      "name": "示範日常",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "daily",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "after": "sk_gunner_instinct",
+      "daily": {
+        "kind": "workshop",
+        "text": "工坊的日常。",
+        "tier_min": 1
+      }
+    },
+    {
+      "id": "sk_demo_active",
+      "name": "示範主動",
+      "text": "一句完整的說明。",
+      "path": "gunner",
+      "category": "meat",
+      "tier": 1,
+      "layer": "front",
+      "kind": "active",
+      "cap": 3,
+      "xp": 20,
+      "cells": 0,
+      "meat": {
+        "pending": true,
+        "text": "現實先記著。"
+      },
+      "net": {
+        "pending": true,
+        "text": "內海先記著。"
+      },
+      "opinion": {
+        "pending": true,
+        "text": "輿論先記著。"
+      },
+      "after": "sk_gunner_instinct",
+      "use": {
+        "ap": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "kind": "skill",
+  "description": "基本功（core 的 skill）：名字、掛在哪個屬性、一句說明。",
+  "x-cpp": {
+    "category": "skills",
+    "group": "屬性與基本功",
+    "label": "基本功",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：firearms、negotiate。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "例：格鬥。",
+        "widget": "text"
+      }
+    },
+    "attr": {
+      "type": "string",
+      "enum": [
+        "body",
+        "reflex",
+        "tech",
+        "intellect",
+        "resolve",
+        "charm"
+      ],
+      "x-cpp": {
+        "label": "屬性",
+        "help": "這項基本功的檢定加哪個屬性。",
+        "labels": {
+          "body": "體格",
+          "reflex": "反應",
+          "tech": "技術",
+          "intellect": "智識",
+          "resolve": "意志",
+          "charm": "魅力"
+        }
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "說明",
+        "help": "一句話：這項基本功管什麼。",
+        "widget": "longtext"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "attr",
+    "desc"
+  ],
+  "examples": [
+    {
+      "id": "brawl",
+      "name": "格鬥",
+      "attr": "body",
+      "desc": "近身的命中與擒拿"
+    },
+    {
+      "id": "negotiate_demo",
+      "name": "示範交涉",
+      "attr": "charm",
+      "desc": "示範用的基本功"
+    }
+  ]
+}

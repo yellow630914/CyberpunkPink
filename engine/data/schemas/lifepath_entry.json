@@ -1,0 +1,383 @@
+{
+  "kind": "lifepath_entry",
+  "description": "生命軌跡的一條（CHARACTER 第 3 節、5.5 節；features/creation/lifepath.ts entryProblems）：八張表（家人、那件事、朋友、仇人、舊情、想要的、性經歷、潛在性癖）的每一條，建角第 5 步選或擲。",
+  "x-cpp": {
+    "category": "people",
+    "group": "出身與生命軌跡",
+    "label": "生命軌跡",
+    "edit": "form",
+    "order": 230,
+    "title": "text"
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：lp_family_1。",
+        "order": 0
+      }
+    },
+    "table": {
+      "type": "string",
+      "enum": [
+        "family",
+        "incident",
+        "friend",
+        "enemy",
+        "ex",
+        "want",
+        "sex",
+        "kink"
+      ],
+      "x-cpp": {
+        "label": "表",
+        "labels": {
+          "family": "家人",
+          "incident": "那件事",
+          "friend": "朋友",
+          "enemy": "仇人",
+          "ex": "舊情",
+          "want": "想要的",
+          "sex": "性經歷",
+          "kink": "潛在性癖"
+        }
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "選項",
+        "help": "選項的一句話。",
+        "widget": "text"
+      }
+    },
+    "texts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "依出身換說法",
+        "help": "{ 出身 id: 一句話 }；只換文字，不換結果。",
+        "widget": "json"
+      }
+    },
+    "origins": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "只給這幾個出身",
+        "help": "出身的 id；沒寫是都看得到。",
+        "ref": "origin"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容篩選的標籤",
+        "help": "其中任何一個被關掉，這一條不列。",
+        "widget": "tags"
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "權重",
+        "help": "大於 0；擲表用。"
+      }
+    },
+    "result": {
+      "type": "object",
+      "properties": {
+        "effects": {
+          "$ref": "cpp:effects",
+          "x-cpp": {
+            "label": "效果",
+            "help": "效果的陣列（至少一筆，每筆 { kind, ... }）。",
+            "dialect": "event"
+          }
+        },
+        "npc": {
+          "type": "object",
+          "properties": {
+            "role": {
+              "type": "string",
+              "enum": [
+                "family",
+                "friend",
+                "enemy",
+                "ex"
+              ],
+              "x-cpp": {
+                "label": "角色",
+                "labels": {
+                  "family": "家人",
+                  "friend": "朋友",
+                  "enemy": "仇人",
+                  "ex": "舊情人"
+                }
+              }
+            },
+            "faction_from": {
+              "type": "string",
+              "pattern": "\\S",
+              "x-cpp": {
+                "label": "勢力",
+                "help": "'origin'（出身給好感的那個勢力）或勢力的 id。"
+              }
+            },
+            "affinity": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "親密度",
+                "help": "−100～100。"
+              }
+            },
+            "hostility": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-cpp": {
+                "label": "敵對值",
+                "help": "1～100；寫在這裡或 result.hostility 其中一處。"
+              }
+            },
+            "roster": {
+              "type": "boolean",
+              "x-cpp": {
+                "label": "開場在名冊上"
+              }
+            }
+          },
+          "required": [
+            "role"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "有關係的人",
+            "help": "{ role, faction_from?, affinity?, hostility?, roster? }"
+          }
+        },
+        "hostility": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "敵對值",
+            "help": "那位人物所屬勢力的敵對值，1～100；要搭配 npc，不能和 npc.hostility 同時寫。",
+            "onlyWhen": {
+              "npc": "present"
+            }
+          }
+        },
+        "goal": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "x-cpp": {
+            "label": "個人目標",
+            "help": "個人目標的 id（小寫英文、數字與底線）。"
+          }
+        },
+        "tendency": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tag": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "標籤",
+                  "ref": "tendency_tag"
+                }
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "has",
+                  "latent"
+                ],
+                "x-cpp": {
+                  "label": "狀態",
+                  "labels": {
+                    "has": "有",
+                    "latent": "潛在"
+                  }
+                }
+              }
+            },
+            "required": [
+              "tag"
+            ],
+            "x-cpp": {
+              "label": "一個傾向"
+            }
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "傾向",
+            "help": "{ tag, state? } 的陣列，至少一筆；只有性經歷與潛在性癖兩張表能寫。",
+            "widget": "json"
+          }
+        },
+        "axis": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "x-cpp": {
+            "label": "軸",
+            "help": "{ 軸: 加幾級（1～5） }；只有性經歷與潛在性癖兩張表能寫。",
+            "widget": "json"
+          }
+        },
+        "sex_record": {
+          "type": "object",
+          "properties": {
+            "times": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "x-cpp": {
+                "label": "次數",
+                "help": "0 以上。"
+              }
+            },
+            "partners": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "x-cpp": {
+                "label": "對象數",
+                "help": "0 以上。"
+              }
+            },
+            "service_times": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "x-cpp": {
+                "label": "服務次數",
+                "help": "0 以上。"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "性經歷記錄",
+            "help": "只有性經歷那張表能寫。"
+          }
+        },
+        "bridge": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": -10,
+            "maximum": 10
+          },
+          "x-cpp": {
+            "label": "橋參數",
+            "help": "{ 參數: 加減（不為 0、±10 以內） }；只有性經歷那張表能寫。",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "結果",
+        "help": "只能是這幾種；其他的鍵載入時擋下。sex_record、bridge 只有性經歷那張表；tendency、axis 只有性經歷與潛在性癖兩張表（validate 會查；欄位表看不到上一層的 table，所以沒有寫成條件）。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "table",
+    "text",
+    "result"
+  ],
+  "examples": [
+    {
+      "id": "lp_demo_min",
+      "table": "family",
+      "text": "示範選項",
+      "result": {}
+    },
+    {
+      "id": "lp_demo_full",
+      "table": "sex",
+      "text": "每個欄位都寫到",
+      "texts": {
+        "hive": "蜂巢的說法"
+      },
+      "origins": [
+        "hive"
+      ],
+      "tags": [
+        "lewd"
+      ],
+      "weight": 2,
+      "result": {
+        "effects": [
+          {
+            "kind": "cash",
+            "amount": 5
+          }
+        ],
+        "npc": {
+          "role": "friend",
+          "faction_from": "origin",
+          "affinity": 20,
+          "hostility": 10,
+          "roster": true
+        },
+        "goal": "demo_goal",
+        "tendency": [
+          {
+            "tag": "tg_demo",
+            "state": "has"
+          }
+        ],
+        "axis": {
+          "relation": 1
+        },
+        "sex_record": {
+          "times": 3,
+          "partners": 1,
+          "service_times": 0
+        },
+        "bridge": {
+          "sensitivity": 5
+        }
+      }
+    },
+    {
+      "id": "lp_demo_enemy",
+      "table": "enemy",
+      "text": "敵對值寫在外面",
+      "result": {
+        "npc": {
+          "role": "enemy"
+        },
+        "hostility": 30
+      }
+    }
+  ]
+}

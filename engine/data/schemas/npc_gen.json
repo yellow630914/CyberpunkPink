@@ -1,0 +1,297 @@
+{
+  "kind": "npc_gen",
+  "description": "一區的 NPC 名單規則（NPC_SYSTEM 第 3 節；features/npcs/model.ts genProblems）：這一區生成幾個街坊與行者、職業與勢力的權重、用哪些名字池、出沒表的模板。每一區只能有一筆。",
+  "x-cpp": {
+    "category": "people",
+    "group": "固定 NPC",
+    "label": "生成的名單",
+    "edit": "form",
+    "order": 110
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ng_hive。",
+        "order": 0
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "這一區的 id（每區只有一筆）。",
+        "ref": "district"
+      }
+    },
+    "citizens": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "街坊",
+        "help": "這一區有幾個街坊，0 以上。"
+      }
+    },
+    "runners": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "行者",
+        "help": "這一區有幾個行者，0 以上。"
+      }
+    },
+    "occupations": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x-cpp": {
+        "label": "職業",
+        "help": "[[名字, 權重]]",
+        "widget": "json"
+      }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x-cpp": {
+        "label": "勢力",
+        "help": "[[勢力 id（沒有勢力寫 none）, 權重]]",
+        "widget": "json"
+      }
+    },
+    "names": {
+      "type": "array",
+      "items": {
+        "type": [
+          "string",
+          "array"
+        ]
+      },
+      "x-cpp": {
+        "label": "名字池",
+        "help": "name_pool 的 id，或 [id, 權重]。",
+        "widget": "json",
+        "ref": "name_pool"
+      }
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "x-cpp": {
+        "label": "路數",
+        "help": "[[路數 id, 權重]]",
+        "widget": "json"
+      }
+    },
+    "haunts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "district": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "區",
+              "ref": "district"
+            }
+          },
+          "block": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "街區"
+            }
+          },
+          "facility": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "設施"
+            }
+          },
+          "time": {
+            "type": [
+              "string",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "dawn",
+                "morning",
+                "noon",
+                "afternoon",
+                "prime",
+                "late"
+              ]
+            },
+            "x-cpp": {
+              "label": "時段",
+              "help": "一個時段，或時段的陣列。",
+              "widget": "json"
+            }
+          },
+          "weekday": {
+            "type": [
+              "integer",
+              "array"
+            ],
+            "minimum": 0,
+            "maximum": 6,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "x-cpp": {
+              "label": "星期",
+              "help": "0～6，0 是週一；一個或一個陣列。",
+              "widget": "json"
+            }
+          },
+          "weight": {
+            "type": "number",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "權重",
+              "help": "大於 0。"
+            }
+          },
+          "kind": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "citizen",
+                "runner",
+                "staff"
+              ]
+            },
+            "x-cpp": {
+              "label": "給哪幾種人",
+              "help": "街坊、行者、職員的陣列。",
+              "widget": "json"
+            }
+          }
+        },
+        "x-cpp": {
+          "label": "一筆出沒模板",
+          "help": "時段與星期可以寫一個或一個陣列。"
+        }
+      },
+      "x-cpp": {
+        "label": "出沒表模板",
+        "help": "生成的人照種類（kind）套哪些出沒表。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "district",
+    "citizens",
+    "runners",
+    "occupations",
+    "factions",
+    "names"
+  ],
+  "examples": [
+    {
+      "id": "ng_demo_min",
+      "district": "hive",
+      "citizens": 8,
+      "runners": 4,
+      "occupations": [
+        [
+          "送貨",
+          2
+        ]
+      ],
+      "factions": [
+        [
+          "none",
+          1
+        ]
+      ],
+      "names": [
+        "np_demo"
+      ]
+    },
+    {
+      "id": "ng_demo_full",
+      "district": "hive",
+      "citizens": 10,
+      "runners": 5,
+      "occupations": [
+        [
+          "送貨",
+          2
+        ],
+        [
+          "店員",
+          1
+        ]
+      ],
+      "factions": [
+        [
+          "none",
+          1
+        ],
+        [
+          "lonestar",
+          2
+        ]
+      ],
+      "names": [
+        "np_demo",
+        [
+          "np_demo_2",
+          2
+        ]
+      ],
+      "paths": [
+        [
+          "gunner",
+          3
+        ]
+      ],
+      "haunts": [
+        {
+          "district": "hive",
+          "block": "b_hive_1",
+          "facility": "convenience_store",
+          "time": [
+            "noon",
+            "afternoon"
+          ],
+          "weekday": [
+            0,
+            1,
+            2
+          ],
+          "weight": 2,
+          "kind": [
+            "citizen"
+          ]
+        }
+      ]
+    }
+  ]
+}

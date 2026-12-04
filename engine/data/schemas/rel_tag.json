@@ -1,0 +1,46 @@
+{
+  "kind": "rel_tag",
+  "description": "關係標籤（NPC_SYSTEM 7 節；features/npcs/rel.ts）：戀人、伴侶、前任、朋友、宿敵……玩家可以替每個認識的人選一個。內建五個。",
+  "x-cpp": {
+    "category": "people",
+    "group": "稱呼與傾向的選項",
+    "label": "關係標籤",
+    "edit": "form",
+    "order": 150
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：lover。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "給玩家看的名字，例：戀人。",
+        "widget": "text"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "demo_tag",
+      "name": "示範關係"
+    },
+    {
+      "id": "friend",
+      "name": "朋友"
+    }
+  ]
+}

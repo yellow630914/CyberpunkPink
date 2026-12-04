@@ -1,0 +1,565 @@
+{
+  "kind": "night_skill",
+  "description": "夜課技能（LEWD_SYSTEM 第 10 節；DATA 3.1 節；NIGHT_LESSONS；features/scene/model.ts skillProblems）：branch 與 tier 決定哪個分支哪一階學得到，scene 是場景裡怎麼用。",
+  "x-cpp": {
+    "category": "people",
+    "group": "夜課",
+    "label": "夜課技能",
+    "edit": "form",
+    "order": 190,
+    "title": "name"
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ns_demo。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "common",
+        "relation",
+        "sense",
+        "body",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "分支",
+        "help": "共通、關係、感官、身體、扮相。",
+        "labels": {
+          "common": "共通",
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "costume": "扮相"
+        },
+        "lenient": "validate 在載入時不查 branch 與 tier（features/scene/night.ts nightFieldProblems 的說明：只裝 scene 的場景不該因為它們擋下載入）；nightclass 載入之後的 ready 才查。"
+      }
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "階",
+        "help": "1～5。",
+        "lenient": "validate 在載入時不查 branch 與 tier（features/scene/night.ts nightFieldProblems 的說明：只裝 scene 的場景不該因為它們擋下載入）；nightclass 載入之後的 ready 才查。"
+      }
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "傾向標籤",
+        "help": "掛在這個標籤上（tendency_tag 的 id），或軸的 id、common。",
+        "ref": "tendency_tag"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容篩選的標籤",
+        "help": "其中任何一個被關掉就不列。",
+        "widget": "tags"
+      }
+    },
+    "insight": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "體悟",
+        "help": "學習要花的體悟，1 以上；沒寫是階 × 夜課規則的每階體悟。"
+      }
+    },
+    "filters": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "額外的篩選",
+        "help": "ntr、target_unwilling 這類跟著的篩選。",
+        "widget": "tags"
+      }
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "bridge": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          },
+          "x-cpp": {
+            "label": "橋的條件",
+            "help": "{ 參數_min | 參數_max: 數字 }；參數是 sensitivity、tolerance、craving、docility。",
+            "widget": "json"
+          }
+        },
+        "experience": {
+          "type": "object",
+          "properties": {
+            "times": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "次數",
+                "help": "0 以上。"
+              }
+            },
+            "partners": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "對象數",
+                "help": "0 以上。"
+              }
+            },
+            "service_times": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "服務次數",
+                "help": "0 以上。"
+              }
+            },
+            "favorite": {
+              "type": "boolean",
+              "enum": [
+                true
+              ],
+              "x-cpp": {
+                "label": "有最愛",
+                "labels": {
+                  "true": "是"
+                }
+              }
+            },
+            "bodies": {
+              "type": "integer",
+              "minimum": 0,
+              "x-cpp": {
+                "label": "體型數",
+                "help": "0 以上。"
+              }
+            },
+            "look_mismatch": {
+              "type": "boolean",
+              "enum": [
+                true
+              ],
+              "x-cpp": {
+                "label": "外表不合",
+                "labels": {
+                  "true": "是"
+                }
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "經驗",
+            "help": "{ times?, partners?, service_times?, favorite?, bodies?, look_mismatch? }"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "其他條件",
+            "help": "條件的陣列：{ kind, ... }。",
+            "widget": "json"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "學習的條件",
+        "help": "{ bridge?, experience?, conditions? }"
+      }
+    },
+    "deep": {
+      "type": "object",
+      "properties": {
+        "on_use": {
+          "type": "object",
+          "properties": {
+            "my_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "自己的感載",
+                "widget": "text"
+              }
+            },
+            "their_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "對方的感載",
+                "widget": "text"
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "契合"
+              }
+            },
+            "initiative": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "主動權"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "用出去的當下"
+          }
+        },
+        "link": {
+          "type": "object",
+          "properties": {
+            "my_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "自己的感載",
+                "widget": "text"
+              }
+            },
+            "their_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "對方的感載",
+                "widget": "text"
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "契合"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "連接持續時"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "「深」時的數字",
+        "help": "掛在標籤上的技能，用的人那個標籤是「深」，這裡寫的數字蓋掉 scene 裡對應的。"
+      }
+    },
+    "scene": {
+      "type": "object",
+      "properties": {
+        "ap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "行動點",
+            "help": "0～5；沒寫是 1。"
+          }
+        },
+        "my_part": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "自己的部位",
+            "help": "部位 id 的陣列，至少一個。夜課技能一定要有部位。",
+            "requiredWhen": {
+              "as_part": "absent"
+            }
+          }
+        },
+        "their_part": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "x-cpp": {
+            "label": "對方的部位",
+            "help": "部位 id 的陣列，至少一個。",
+            "requiredWhen": [
+              {
+                "my_part": "present"
+              },
+              {
+                "as_part": "present"
+              }
+            ]
+          }
+        },
+        "as_part": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "自己當一個部位",
+            "help": "道具自己算一個部位時寫；寫了 my_part 就是它。"
+          }
+        },
+        "on_use": {
+          "type": "object",
+          "properties": {
+            "my_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "自己的感載",
+                "widget": "text"
+              }
+            },
+            "their_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "對方的感載",
+                "widget": "text"
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "契合"
+              }
+            },
+            "initiative": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "主動權"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "用出去的當下",
+            "help": "{ my_load, their_load, fit, initiative }"
+          }
+        },
+        "link": {
+          "type": "object",
+          "properties": {
+            "my_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "自己的感載",
+                "widget": "text"
+              }
+            },
+            "their_load": {
+              "$ref": "#/$defs/die",
+              "x-cpp": {
+                "label": "對方的感載",
+                "widget": "text"
+              }
+            },
+            "fit": {
+              "type": "integer",
+              "x-cpp": {
+                "label": "契合"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "連接持續時",
+            "help": "每回合生效的數值；沒寫就沒有連接。"
+          }
+        },
+        "positions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "x-cpp": {
+            "label": "體位",
+            "help": "能用的體位（position 的 id）。",
+            "ref": "position"
+          }
+        },
+        "match_bonus": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "對上體位的加成"
+          }
+        },
+        "needs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "要有的東西",
+            "help": "條件的陣列：{ kind, ... }。",
+            "widget": "json"
+          }
+        },
+        "double": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "再接一條",
+            "help": "同一個部位再接一條（觸手）；要有部位。"
+          }
+        },
+        "solo": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "audience",
+            "no"
+          ],
+          "x-cpp": {
+            "label": "單人模式",
+            "labels": {
+              "ok": "單人可用",
+              "audience": "要有觀眾",
+              "no": "單人不可用"
+            }
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "場景",
+        "help": "DATA 3.1 的 scene：部位、當下與連接的數值、體位、條件。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "$defs": {
+    "die": {
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^-?(\\d+|\\d*d\\d+)$",
+      "description": "骰：2d6、1d6、-1d6，或整數 0",
+      "x-cpp": {
+        "label": "骰"
+      }
+    }
+  },
+  "examples": [
+    {
+      "id": "ns_demo_min",
+      "name": "示範夜課"
+    },
+    {
+      "id": "ns_demo_full",
+      "name": "完整夜課",
+      "branch": "sense",
+      "tier": 2,
+      "tag": "tg_demo",
+      "tags": [
+        "lewd"
+      ],
+      "insight": 15,
+      "filters": [
+        "ntr"
+      ],
+      "requires": {
+        "bridge": {
+          "sensitivity_min": 20
+        },
+        "experience": {
+          "times": 3,
+          "partners": 1,
+          "service_times": 0,
+          "favorite": true,
+          "bodies": 1,
+          "look_mismatch": true
+        },
+        "conditions": [
+          {
+            "kind": "flag",
+            "key": "demo"
+          }
+        ]
+      },
+      "deep": {
+        "on_use": {
+          "my_load": "1d4",
+          "their_load": "2d6",
+          "fit": 2,
+          "initiative": 1
+        },
+        "link": {
+          "my_load": 1,
+          "their_load": "1d6",
+          "fit": 1
+        }
+      },
+      "scene": {
+        "ap": 2,
+        "my_part": [
+          "hand_l"
+        ],
+        "their_part": [
+          "front"
+        ],
+        "on_use": {
+          "my_load": "1d3",
+          "their_load": "2d6",
+          "fit": 3,
+          "initiative": 5
+        },
+        "link": {
+          "my_load": 0,
+          "their_load": "1d6",
+          "fit": 1
+        },
+        "positions": [
+          "pos_demo"
+        ],
+        "match_bonus": 2,
+        "needs": [
+          {
+            "kind": "flag",
+            "key": "demo"
+          }
+        ],
+        "double": true,
+        "solo": "ok"
+      }
+    },
+    {
+      "id": "ns_demo_as_part",
+      "name": "自己當部位",
+      "scene": {
+        "as_part": "toy",
+        "their_part": [
+          "front"
+        ]
+      }
+    }
+  ]
+}

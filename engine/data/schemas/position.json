@@ -1,0 +1,272 @@
+{
+  "kind": "position",
+  "description": "體位（LEWD_SYSTEM 3.2 節；DATA 3.2 節；features/scene/model.ts positionProblems）：二到四人，每個位置有沒有在上位，部位怎麼連、受到的感載倍率。unlocked_by 是 null 的是基本體位。",
+  "x-cpp": {
+    "category": "people",
+    "group": "夜課",
+    "label": "體位",
+    "edit": "form",
+    "order": 210
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：pos_from_behind。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "people": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "人數",
+        "help": "2～4。"
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "位置 id"
+            }
+          },
+          "upper": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "在上位"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "upper"
+        ],
+        "x-cpp": {
+          "label": "一個位置"
+        }
+      },
+      "x-cpp": {
+        "label": "位置",
+        "help": "和人數一樣多；id 不能重複。",
+        "widget": "json"
+      }
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "一端",
+              "help": "[位置, 部位]"
+            }
+          },
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "另一端",
+              "help": "[位置, 部位]；兩端要在不同的位置。"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "x-cpp": {
+          "label": "一條連接"
+        }
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "連接",
+        "help": "至少一條。",
+        "widget": "json"
+      }
+    },
+    "mult": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      },
+      "x-cpp": {
+        "label": "感載倍率",
+        "help": "{ 位置 id: 大於 0 的數字 }，每個位置一個。",
+        "widget": "json"
+      }
+    },
+    "initiative_drift": {
+      "type": "integer",
+      "x-cpp": {
+        "label": "主動權的漂移",
+        "help": "整數。"
+      }
+    },
+    "drift": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "x-cpp": {
+        "label": "每個位置的主動權",
+        "help": "{ 位置 id: 整數 }；三、四人的體位用。",
+        "widget": "json"
+      }
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "標籤",
+        "help": "標籤的 id。"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "標籤的陣列。",
+        "widget": "tags"
+      }
+    },
+    "unlocked_by": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "由哪個夜課技能解鎖",
+        "help": "night_skill 的 id；寫 null 是基本體位。",
+        "ref": "night_skill"
+      }
+    },
+    "text": {
+      "type": "string",
+      "x-cpp": {
+        "label": "說明",
+        "widget": "longtext"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "people",
+    "roles",
+    "links",
+    "mult"
+  ],
+  "examples": [
+    {
+      "id": "pos_demo_min",
+      "name": "示範體位",
+      "people": 2,
+      "roles": [
+        {
+          "id": "top",
+          "upper": true
+        },
+        {
+          "id": "bottom",
+          "upper": false
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            "top",
+            "hand"
+          ],
+          "to": [
+            "bottom",
+            "front"
+          ]
+        }
+      ],
+      "mult": {
+        "top": 1,
+        "bottom": 1.2
+      }
+    },
+    {
+      "id": "pos_demo_full",
+      "name": "完整體位",
+      "people": 2,
+      "roles": [
+        {
+          "id": "top",
+          "upper": true
+        },
+        {
+          "id": "bottom",
+          "upper": false
+        }
+      ],
+      "links": [
+        {
+          "from": [
+            "top",
+            "hand"
+          ],
+          "to": [
+            "bottom",
+            "front"
+          ]
+        }
+      ],
+      "mult": {
+        "top": 1,
+        "bottom": 1.2
+      },
+      "initiative_drift": 2,
+      "drift": {
+        "top": 1,
+        "bottom": -1
+      },
+      "tag": "tg_demo",
+      "tags": [
+        "lewd"
+      ],
+      "unlocked_by": "ns_demo_min",
+      "text": "示範的體位。"
+    }
+  ]
+}
