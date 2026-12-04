@@ -769,3 +769,6 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 8. 「擅自發布」的判斷也用在素材上架。建議：要，同一套。
 9. 生圖年齡段下限低於 18 時那一段消失，介面加提示「年齡段要 18 以上」。建議：加。
 - 另：成人場景隱喻盤點的清單（dev/work/audit-adult-metaphor.md，等代理回報）等使用者挑。
+- 等使用者（M7-engine-followups-2 回報）：10. 擂台與常客要不要掛題材標籤（建議：先不掛，等常客名單出來，看對象性別再掛 male_partner 這類）。11. `prompt_review` 要不要樣本情境（建議：不用，輸入就是提示詞組本身）。
+- 設計書待同步（followups-2）：DATA／LEWD_SYSTEM 第 6 節補 `arena_foe` 與 `arena_rule.daily`；PROMPTS 13.4 補樣本檔格式；UI 車站掃描改讀 `scanTotal`。
+- 新工單（followups-2 開的）：M7-engine-followups-2-ui（cpp-ui）、M7-arena-foes、M7-prompt-samples、M7-data-params-2（cpp-data）。
