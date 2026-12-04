@@ -2,8 +2,8 @@
 // 內容用測試自帶的最小假資料（骨架、機甲武器、零件、殘件、設施種類、規則表）。家園、帳單以外的條件（at_facility、home_use、at_home、in_roster）用測試裡的替身；
 // 帳單用真的 bills、量表（街頭信譽 rep、敵對值 hostility、親密度 affinity）用 testkit 借的；委託副本是替身活動（旗標 in_run）。
 //
-// 數字對照（CRAFTING 15.5 的例子）：III 級野馬、修理係數 0.7、每點 91 → 規則表資料寫 repair_base III 1625（內建預設照工單是 1600：每點 89.6）、elite_hp III 175
-// （內建 167：板材連骨架最多 66，例子寫的 70 超過）；LIFE 1.3 的 III 級每週固定開銷 2400 × 0.25 ＝ 600，× 0.7 ＝ 420（CRAFTING 15.2 寫 I 60、II 180 與 LIFE 1.3 的 62.5、175 對不上，這裡照 LIFE 1.3）。
+// 數字對照（CRAFTING 15.5 以 15.3 的公式為準，使用者 2026-12-04）：III 級野馬、修理係數 0.7 → 規則表寫 repair_base III 1600（每點 89.6；15.5 例子寫的 91 是舊數）、
+// elite_hp III 167（板材連骨架最多 66；例子寫的 70 超過）；LIFE 1.3 的 III 級每週固定開銷 2400 × 0.25 ＝ 600，× 0.7 ＝ 420（CRAFTING 15.2 寫 I 60、II 180 與 LIFE 1.3 的 62.5、175 對不上，這裡照 LIFE 1.3）。
 
 import { describe, expect, it } from 'vitest'
 import type { Actor, BattleUnit, Change, ContentPack, Feature, GameState, ItemStack, Report, ReportDraft } from '../../src'
@@ -48,9 +48,9 @@ const PARTS = [
 const scrap = (frameId: string, grade: number) => ({ id: `mech_scrap_${frameId}`, name: `${frameId}殘件`, desc: '一件機甲殘件。', category: 'misc', grade, size: 1, legal: 'free', kind: 'mech_scrap', frame: frameId })
 const SCRAPS = [scrap('mf_mustang_3', 3), scrap('mf_std_1', 1)]
 
-/** 規則表：照 CRAFTING 15.5 的例子寫（repair_base III 1625、elite_hp III 175）；路線的型號清單與授權鎖。 */
+/** 規則表：照 CRAFTING 15.3 的公式寫（repair_base III 1600、elite_hp III 167；15.5 以 15.3 為準）；路線的型號清單與授權鎖。 */
 const RULE = {
-  id: 'default', repair_base: [150, 500, 1625, 6000, 19000], elite_hp: [110, 130, 175, 207, 250], locked_brands: ['f_beta'],
+  id: 'default', repair_base: [150, 500, 1600, 6000, 19000], elite_hp: [110, 130, 167, 207, 250], locked_brands: ['f_beta'],
   routes: { yard: { pool: ['mf_std_1', 'mf_std_2', 'mf_mustang_3', 'mf_m40_2', 'mf_m40_3', 'mf_mustang_4'] }, retire: { pool: ['mf_mustang_3', 'mf_m40_2', 'mf_mustang_4'], guarantors: ['npc_ann'] }, exclude: ['exile'] },
 }
 const PACK = (rule: Rec = RULE): ContentPack => ({
@@ -183,34 +183,34 @@ describe('整備費：每週一行、取得之後的第二個週一起收', () =
 })
 
 // ===================================================================================================================
-describe('修理：CRAFTING 15.5 的例子逐項對（III 級野馬，剩 18 點，滿 70）', () => {
+describe('修理：CRAFTING 15.5（以 15.3 的公式為準）逐項對（III 級野馬，剩 18 點，滿 66）', () => {
   const base = (o: Rig = {}) => rig({ mechs: [unit({ durability_now: 18, state: 'heavy', mounts: { weapons: ['mw_gun', 'mw_blade'], plates: ['pl_3', 'pl_3', 'pl_3'], aux: [null, null, null, null] } })], inventory: [PLATES(3, 'pl_2')], cred: 100000, ...o })
 
-  it('滿是 55 ＋ 三塊 III 級板材 15 ＝ 70（elite_hp III 175 × 0.4 ＝ 70）', () => {
+  it('滿是 55 ＋ 三塊 III 級板材 11（被板材上限夾住）＝ 66（elite_hp III 167 × 0.4 ＝ 66）', () => {
     const g = base({ here: 'fac_shop' })
-    expect(plateBonus(g.k, m(g))).toBe(15)
-    expect(hullMax(g.k, g.state, m(g))).toBe(70)
+    expect(plateBonus(g.k, m(g))).toBe(11)
+    expect(hullMax(g.k, g.state, m(g))).toBe(66)
   })
 
-  it('送修（修車廠）：52 點 × 91 ＝ 4,732、板材三件、12 小時、不擲', () => {
+  it('送修（修車廠）：48 點 × 89.6 ＝ 4,301、板材三件、12 小時、不擲', () => {
     const g = base({ here: 'fac_shop' })
     const q = repairQuote(g.k, g.state, 'm1')!
-    expect(q.missing).toBe(52)
-    expect(q.shop).toMatchObject({ how: 'shop', service: 'shop', points: 52, money: 4732, plates: 3, minutes: 12 * 60, check: null, block: null })
+    expect(q.missing).toBe(48)
+    expect(q.shop).toMatchObject({ how: 'shop', service: 'shop', points: 48, money: Math.round(48 * 89.6), plates: 3, minutes: 12 * 60, check: null, block: null })
     const t0 = nowMin(g)
     const r = run(g, repairDraft(g.k, g.state, { id: 'm1' }))
     expect(r.action).toBe(REPAIR_ACTION)
-    expect(cred(g)).toBe(100000 - 4732)
+    expect(cred(g)).toBe(100000 - Math.round(48 * 89.6))
     expect(count(g, 'pl_2')).toBe(0)
     expect(nowMin(g) - t0).toBe(12 * 60)
-    expect(m(g)).toMatchObject({ durability_now: 70, state: 'intact' })
+    expect(m(g)).toMatchObject({ durability_now: 66, state: 'intact' })
     expect(rolls(r)).toHaveLength(0)
   })
 
-  it('自己在整備架修：材料 2,366、板材照扣三件、機械 DC 16 擲三次、每 20 點 8 小時（24 小時，失敗一次多 8 小時）', () => {
+  it('自己在整備架修：材料 48 點 × 44.8 ＝ 2,150、板材照扣三件、機械 DC 16 擲三次、每 20 點 8 小時（24 小時，失敗一次多 8 小時）', () => {
     const g = base({ garage: true, home: true })
     const q = repairQuote(g.k, g.state, 'm1')!
-    expect(q.self).toMatchObject({ how: 'self', service: 'rack', money: 2366, plates: 3, minutes: 24 * 60, block: null })
+    expect(q.self).toMatchObject({ how: 'self', service: 'rack', money: Math.round(48 * 44.8), plates: 3, minutes: 24 * 60, block: null })
     expect(q.self.check).toMatchObject({ dc: 16, rolls: 3 })
     expect(q.self.check!.chance).toBeGreaterThan(0)
     const t0 = nowMin(g)
@@ -218,13 +218,13 @@ describe('修理：CRAFTING 15.5 的例子逐項對（III 級野馬，剩 18 點
     expect(rolls(r)).toHaveLength(3)
     expect(rolls(r).every((b) => b.roll !== undefined)).toBe(true)
     expect(nowMin(g) - t0).toBe(24 * 60 + failedRolls(r) * 8 * 60)
-    expect(cred(g)).toBe(100000 - 2366)
+    expect(cred(g)).toBe(100000 - Math.round(48 * 44.8))
     expect(count(g, 'pl_2')).toBe(0)
-    expect(m(g).durability_now).toBe(70)
+    expect(m(g).durability_now).toBe(66)
     expect(g.state.rng.cursor).toBeGreaterThan(0)
   })
 
-  it('內建的預設（repair_base III 1600、elite_hp III 167）：每點 89.6 → 4,659；板材連骨架最多 66', () => {
+  it('內建的預設（repair_base III 1600、elite_hp III 167，和上面的規則表同值）：每點 89.6 → 4,301；板材連骨架最多 66', () => {
     const g = base({ here: 'fac_shop', rule: { id: 'default' } })
     expect(plateBonus(g.k, m(g))).toBe(11)
     expect(hullMax(g.k, g.state, m(g))).toBe(66)
@@ -236,25 +236,25 @@ describe('修理：CRAFTING 15.5 的例子逐項對（III 級野馬，剩 18 點
     run(g, repairDraft(g.k, g.state, { id: 'm1', points: 20 }))
     expect(m(g).durability_now).toBe(38)
     expect(count(g, 'pl_2')).toBe(3)
-    expect(cred(g)).toBe(100000 - 20 * 91)
+    expect(cred(g)).toBe(100000 - Math.round(20 * 89.6))
     run(g, repairDraft(g.k, g.state, { id: 'm1', points: 5 }))
     expect(m(g).durability_now).toBe(43)
     expect(count(g, 'pl_2')).toBe(2)
     run(g, repairDraft(g.k, g.state, { id: 'm1', points: 999 }))
-    expect(m(g).durability_now).toBe(70)
+    expect(m(g).durability_now).toBe(66)
     expect(repairBlock(g.k, g.state, { id: 'm1' })).toMatch(/已經是滿的/)
   })
 
   it('整備坑 ×1 不擲；原廠 ×1.5、每 20 點 2 小時，只收登記在案的', () => {
     const y = base({ here: 'fac_yard' })
-    expect(repairQuote(y.k, y.state, 'm1')!.shop).toMatchObject({ service: 'yard', money: 4732, minutes: 12 * 60 })
+    expect(repairQuote(y.k, y.state, 'm1')!.shop).toMatchObject({ service: 'yard', money: Math.round(48 * 89.6), minutes: 12 * 60 })
     const f = base({ here: 'fac_factory' })
     expect(repairBlock(f.k, f.state, { id: 'm1' })).toMatch(/登記在案/)
     put(f, [{ op: 'mech.patch', id: 'm1', patch: { registered: true } }])
     expect(repairBlock(f.k, f.state, { id: 'm1' })).toBeNull()
     const t0 = nowMin(f)
     run(f, repairDraft(f.k, f.state, { id: 'm1' }))
-    expect(cred(f)).toBe(100000 - Math.round(52 * 91 * 1.5))
+    expect(cred(f)).toBe(100000 - Math.round(48 * 89.6 * 1.5))
     expect(nowMin(f) - t0).toBe(3 * 2 * 60)
   })
 
@@ -285,7 +285,7 @@ describe('修理：CRAFTING 15.5 的例子逐項對（III 級野馬，剩 18 點
     run(g, repairDraft(g.k, g.state, { id: 'm1' }))
     // 三件板材要用掉兩件殘件（一件抵兩件）
     expect(count(g, 'mech_scrap_mf_mustang_3')).toBe(0)
-    expect(m(g).durability_now).toBe(70)
+    expect(m(g).durability_now).toBe(66)
   })
 })
 
@@ -297,11 +297,11 @@ describe('大修：損毀或沒大修過的那一具', () => {
   it('錢 ＝ 修滿的修理費 × 2 ＋ 壞掉那件武器價的 20%；修車廠 3 天、零件各一件', () => {
     const g = rig({ mechs: [wrecked()], inventory: parts, cred: 100000, here: 'fac_shop' })
     const q = overhaulQuote(g.k, g.state, 'm1')!
-    // 55 點 × 91 × 2 ＝ 10,010；壞掉的雙聯機槍 1000 × 0.2 ＝ 200
-    expect(q.shop).toMatchObject({ service: 'shop', money: 10010 + 200, minutes: 3 * DAY, block: null })
+    // 55 點 × 89.6 × 2 ＝ 9,856；壞掉的雙聯機槍 1000 × 0.2 ＝ 200
+    expect(q.shop).toMatchObject({ service: 'shop', money: 9856 + 200, minutes: 3 * DAY, block: null })
     const t0 = nowMin(g)
     run(g, overhaulDraft(g.k, g.state, { id: 'm1' }))
-    expect(cred(g)).toBe(100000 - 10210)
+    expect(cred(g)).toBe(100000 - (9856 + 200))
     expect(nowMin(g) - t0).toBe(3 * DAY)
     expect(m(g)).toMatchObject({ overhauled: true, durability_now: 55, state: 'intact', broken: [] })
     expect(['ac_2', 'pw_2', 'nr_2', 'pl_2'].map((id) => count(g, id))).toEqual([0, 0, 0, 0])
@@ -311,7 +311,7 @@ describe('大修：損毀或沒大修過的那一具', () => {
   it('自己修：錢減半、7 天、機械 DC 擲一次；零件缺了擋下，殘件一件抵兩件', () => {
     const g = rig({ mechs: [wrecked()], inventory: [{ id: 'mech_scrap_mf_mustang_3', qty: 3 }, { id: 'ac_2', qty: 0 }].filter((s) => s.qty > 0), cred: 100000, garage: true, home: true })
     const q = overhaulQuote(g.k, g.state, 'm1')!
-    expect(q.self).toMatchObject({ service: 'rack', money: 5005 + 200, minutes: 7 * DAY })
+    expect(q.self).toMatchObject({ service: 'rack', money: 4928 + 200, minutes: 7 * DAY })
     expect(q.self.check).toMatchObject({ dc: 16 })
     // 致動器、電源、機械神經元、板材 3 件共 6 件，殘件 3 件剛好抵 6 件
     expect(q.self.block).toBeNull()
@@ -352,10 +352,10 @@ describe('換裝：板材加耐久（夾在 0.4）、輔助槽的四種效果', 
     expect(refitBlock(away.k, away.state, { id: 'm1', slot: 'plates', index: 0, item: 'pl_3' })).toMatch(/整備架、修車廠或整備坑/)
   })
 
-  it('板材連骨架最多是同級精英生命 × 0.4：III 級 175 × 0.4 ＝ 70，三塊 III 級板材 15 剛好、四塊也只加到 70', () => {
+  it('板材連骨架最多是同級精英生命 × 0.4：III 級 167 × 0.4 ＝ 66（15.3 的公式），三塊 III 級板材加到 66、IV 級板材三塊 18 也只加到 66', () => {
     const g = rig({ mechs: [unit({ mounts: { weapons: ['mw_gun', null], plates: ['pl_4', 'pl_4', 'pl_4'], aux: [null, null, null, null] } })], here: 'fac_shop' })
-    // IV 級板材一塊 6：骨架 55 ＋ 18 ＝ 73，夾在 70
-    expect(hullMax(g.k, g.state, m(g))).toBe(70)
+    // IV 級板材一塊 6：骨架 55 ＋ 18 ＝ 73，夾在 66
+    expect(hullMax(g.k, g.state, m(g))).toBe(66)
     const d = rig({ mechs: [unit({ mounts: { weapons: ['mw_gun', null], plates: ['pl_4', 'pl_4', 'pl_4'], aux: [null, null, null, null] } })], here: 'fac_shop', rule: { id: 'default' } })
     expect(hullMax(d.k, d.state, m(d))).toBe(66)
   })
@@ -816,7 +816,7 @@ describe('給畫面的：garageView、規則表驗證', () => {
     const g = rig({ mechs: [unit({ durability_now: 30, state: 'damaged', mounts: { weapons: ['mw_gun', null], plates: ['pl_3', null, null], aux: ['se_1', 'nr_1', null, null] }, broken: [] })], here: 'fac_shop', garage: true, home: true, cred: 100000, inventory: [PLATES(2)] })
     const v = garageView(g.k, g.state, 'm1')!
     expect(v).toMatchObject({ id: 'm1', grade: 3, state: 'damaged', where: 'carried', pilot: { id: 'pc', sync: 3 }, frame: { id: 'mf_mustang_3', brand: 'f_alpha', repair_coef: 0.7 } })
-    expect(v.hull).toMatchObject({ now: 30, max: 60, frame: 55, plates: 5, plate_cap: 70 })
+    expect(v.hull).toMatchObject({ now: 30, max: 60, frame: 55, plates: 5, plate_cap: 66 })
     expect(v.hull.segments.map((s) => s.state)).toEqual(['wrecked', 'heavy', 'damaged', 'intact'])
     expect(v.slots.weapons.map((s) => s.item)).toEqual(['mw_gun', null])
     expect(v.slots.plates[0]).toMatchObject({ item: 'pl_3', effect: '+5 耐久' })
@@ -832,7 +832,7 @@ describe('給畫面的：garageView、規則表驗證', () => {
   it('規則表（mech_rule）的整備欄位：預設值、格式檢查、壞的欄位不影響其他', () => {
     const g = rig()
     const r = mechRules(g.k)
-    expect(r.repair_base).toEqual([150, 500, 1625, 6000, 19000])
+    expect(r.repair_base).toEqual([150, 500, 1600, 6000, 19000])
     expect(r.upkeep_base).toEqual([250, 700, 2400, 7800, 25000])
     expect(r.rack_mult).toBe(0.5)
     expect(r.routes.yard.pool).toContain('mf_std_1')

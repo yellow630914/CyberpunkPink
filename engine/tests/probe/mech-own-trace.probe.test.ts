@@ -31,7 +31,7 @@ function world(): ReturnType<typeof m6World> {
   path.resonance[2].effect = { stats: [{ stat: 'mech_hull_bonus', amount: 5 }] }
   ;(w.content.ability as Rec[]).push({
     id: OVERHAUL, name: '整備', path: 'pilot', category: 'meat', tier: 4, layer: 'back', kind: 'prep', cap: 2, xp: 80, cells: 1, after: M6_MECH.formation, text: '整備。', net: null, opinion: null, meat: null,
-    use: { slot: 1 }, prep: { slot: 1, scope: 'next_battle', stats: [{ stat: 'mech_hull_bonus', amount: 10 }] },
+    use: { slot: 1 }, prep: { slot: 1, scope: 'next_battle', stats: [{ stat: 'mech_hull_battle', amount: 10 }] },
   })
   return w
 }
@@ -46,6 +46,7 @@ function fresh(): Game {
   return g
 }
 const stat = (g: Game): number => g.k.stats.stat(g.state, 'pc', 'mech_hull_bonus')
+const battleStat = (g: Game): number => g.k.stats.stat(g.state, 'pc', 'mech_hull_battle')
 
 /** 用內建來源的效果清單算出變更，包成一份報告提交。 */
 function effects(g: Game, list: Rec[]): ReturnType<Game['commit']> {
@@ -166,8 +167,8 @@ describe('探針：一具己方機甲的一生', () => {
     T.head('準備：預備「整備」')
     T.line(`- 預備前：主角 mech_hull_bonus = ${stat(g)}；hullMax = ${hullMax(g.k, g.state, mechOf(g.state, 'm1')!)}；耐久 ${mechOf(g.state, 'm1')!.durability_now}`)
     await T.step('預備「整備」（abilities.prep）', async () => g.commit(prep(g.k, g.state, 'pc', OVERHAUL)))
-    T.line(`- 預備後：mech_hull_bonus = ${stat(g)}；hullMax = ${hullMax(g.k, g.state, mechOf(g.state, 'm1')!)}；耐久 ${mechOf(g.state, 'm1')!.durability_now}；ext.abilities.prepared = ${short((g.state.actors.pc!.ext.abilities as Rec).prepared)}`)
-    T.same('H0', '預備後 mech_hull_bonus = 15（共鳴 5 ＋ 整備 10）', 15, stat(g), 'SKILL_TREES 機師「整備」')
+    T.line(`- 預備後：mech_hull_bonus = ${stat(g)}、mech_hull_battle = ${battleStat(g)}；hullMax = ${hullMax(g.k, g.state, mechOf(g.state, 'm1')!)}；耐久 ${mechOf(g.state, 'm1')!.durability_now}；ext.abilities.prepared = ${short((g.state.actors.pc!.ext.abilities as Rec).prepared)}`)
+    T.same('H0', '預備後 永久的 mech_hull_bonus 仍是 5（共鳴），這一場的 mech_hull_battle = 10（整備）', [5, 10], [stat(g), battleStat(g)], 'SKILL_TREES 機師「整備」；ADR 0022 F2')
 
     T.head('開打、啟動（敵方一碰就倒）')
     g.startBattle(structuredClone(WEAK()))
@@ -376,10 +377,10 @@ describe('探針：一具己方機甲的一生', () => {
     expect(toMinutes(g.state.time)).toBeGreaterThan(since)
   })
 
-  // ---- 已確認的 bug 的重現（修好之後把 it.fails 改成 it）----
+  // ---- 已確認的 bug 的重現（M6 收尾修正批・乙已修，都是 it）----
 
   // B110：整備（預備 +10）只抬機體耐久上限，現在耐久不加；沒受傷的機甲戰後被寫成「受損」（審查必修第 1 條）
-  it.fails('B110：帶整備上場的機甲，機體耐久 +10 要加在現在耐久上；沒挨打的戰後是完好', async () => {
+  it('B110：帶整備上場的機甲，機體耐久 +10 要加在現在耐久上；沒挨打的戰後是完好', async () => {
     const g = fresh()
     effects(g, [{ kind: 'mech_grant', frame: M6_MECH.std, pilot: 'pc', where: 'carried' }])
     setup(g, [{ op: 'mech.patch', id: 'm1', patch: { durability_now: 38 } } as unknown as Change])
@@ -395,7 +396,7 @@ describe('探針：一具己方機甲的一生', () => {
   })
 
   // B111：mech_grant 給的新機甲耐久是骨架的耐久，不含技能加值；狀態卻寫完好（審查應修第 9 條）
-  it.fails('B111：mech_grant 的新機甲耐久 = hullMax（共鳴 +5 時 38，不是 33）', async () => {
+  it('B111：mech_grant 的新機甲耐久 = hullMax（共鳴 +5 時 38，不是 33）', async () => {
     const g = fresh()
     effects(g, [{ kind: 'mech_grant', frame: M6_MECH.std, pilot: 'pc', where: 'carried' }])
     const m = mechOf(g.state, 'm1')!
@@ -403,7 +404,7 @@ describe('探針：一具己方機甲的一生', () => {
   })
 
   // B112：mech_strip 不看機甲在不在身邊（審查應修第 5 條）
-  it.fails('B112：mech_strip 不拆放在整備坑、車庫、車上的機甲', async () => {
+  it('B112：mech_strip 不拆放在整備坑、車庫、車上的機甲', async () => {
     for (const where of ['yard', 'garage', 'vehicle'] as const) {
       const g = fresh()
       effects(g, [{ kind: 'mech_grant', frame: M6_MECH.std, pilot: 'pc', where }])

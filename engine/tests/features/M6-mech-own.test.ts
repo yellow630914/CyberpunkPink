@@ -666,7 +666,7 @@ describe('ownView：每一具的樣子與能不能啟動的五項', () => {
       actors: [JOE], features: [STUBS({ ability: true })], ext: { test_learned: [] },
     })
     const [pc, joe] = ownView(g.k, g.state)
-    expect(pc).toMatchObject({ id: 'm1', frame: { id: 'mf_std_1', name: '標準機', grade: 1 }, pilot: { id: 'pc', name: '測試主角' }, where: 'yard', durability: { now: 33, max: 28 }, state_name: '完好', sync: 3, ready: false })
+    expect(pc).toMatchObject({ id: 'm1', frame: { id: 'mf_std_1', name: '標準機', grade: 1 }, pilot: { id: 'pc', name: '測試主角' }, where: 'yard', durability: { now: 28, max: 28 }, state_name: '完好', sync: 3, ready: false })
     expect(pc!.checks).toEqual([
       { key: 'own', ok: true, reason: null },
       { key: 'formation', ok: false, reason: '還沒學會「編隊」，不能啟動機甲。' },

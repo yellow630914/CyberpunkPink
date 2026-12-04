@@ -6,7 +6,7 @@
 //   tags：這個效果所屬事件的標籤（帶 pc_unwilling 而存檔規則關了那個標籤時只換不鎖）；quest、node：until: 'node' 與 'quest' 用，quest-run 的任務點 dress 會帶（或 id 寫 quest:<線>:<點>）。
 // 效果 undress { id } 或 { all: true }，可以帶 actor（ai: false）。
 // 變更 gear.wardrobe（整份換掉 locks、stash、dress_seq；slots 是要改的格）：只有這個檔與 wardrobe.ts 的算法會產生它。
-// 存檔規則 dress_lock：核心的 SaveRules 不認得（本張不改核心），先放在 state.ext.gear.dress_lock（沒寫是開），改它用 dressLockChange。
+// 存檔規則 dressLock：核心的 SaveRules（state.rules.dressLock，預設開；舊存檔的 ext.gear.dress_lock 由核心搬家），改它用 dressLockChange（{ op: 'rules', patch: { dressLock } }）。
 // 期限（W88）：全部在 report.after 一個掛鉤裡看；到期的換回由它回一份 gear.undress 的報告。
 
 import type { ActorId, Change, Effect, EffectCtx, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
@@ -29,17 +29,16 @@ export const EXCLUSIVE_KINDS: readonly string[] = ['commission', 'dive', 'scene'
 /** until: scene 要等這幾種活動都走完。 */
 export const SCENE_KINDS: readonly string[] = ['battle', 'defeat', 'defeat.entry', 'scene', 'event']
 
-// ---- 存檔規則 dress_lock ----
+// ---- 存檔規則 dressLock（核心的 state.rules.dressLock；M6 收尾） ----
 
+/** 穿著鎖的存檔規則（{ dress_lock } 這個形狀是 wardrobe.ts 的 planDress 在用的，值讀核心的 dressLock）。 */
 export function dressRules(state: GameState): { dress_lock: boolean } {
-  const raw = state.ext[OWNER]
-  return { dress_lock: !(isRecord(raw) && raw.dress_lock === false) }
+  return { dress_lock: state.rules.dressLock !== false }
 }
 
-/** 改存檔規則 dress_lock（變更 ext，整份換掉 ext.gear 這一塊）。 */
-export function dressLockChange(state: GameState, on: boolean): Change {
-  const raw = isRecord(state.ext[OWNER]) ? (state.ext[OWNER] as Rec) : {}
-  return { op: 'ext', key: OWNER, value: { ...clone(raw), dress_lock: on } }
+/** 改存檔規則 dressLock（核心的 rules 變更）。 */
+export function dressLockChange(_state: GameState, on: boolean): Change {
+  return { op: 'rules', patch: { dressLock: on } }
 }
 
 // ---- 對外的查詢 ----
@@ -183,6 +182,8 @@ function ensureGear(state: GameState, id: string): Gear {
 function installWardrobeChange(k: Kernel): void {
   k.changes.register<WardrobeChangeT>({
     op: 'gear.wardrobe', owner: OWNER,
+    // 整份換掉這個人的 locks、stash、dress_seq：同一輪兩份接續草稿都改它時，後提交的由核心用現在的狀態重算（ADR 0022 F1；B113）
+    claims: (c) => [`actor:${c.id}:gear`],
     validate(state, c) {
       if (typeof c.id !== 'string' || !state.actors[c.id]) return [`沒有 ${String(c.id)} 這個角色。`]
       const p: string[] = []
@@ -221,15 +222,6 @@ function installWardrobeChange(k: Kernel): void {
     describe: () => '換了穿著。',
   })
 
-  k.changes.register<Change & { on: boolean }>({
-    op: 'gear.dress_lock', owner: OWNER,
-    validate: (_s, c) => (typeof c.on === 'boolean' ? [] : ['on 要是 true 或 false。']),
-    apply(state, c) {
-      const raw = isRecord(state.ext[OWNER]) ? (state.ext[OWNER] as Rec) : {}
-      state.ext[OWNER] = { ...raw, dress_lock: c.on }
-    },
-    describe: (c) => (c.on ? '穿著要求會鎖住格位。' : '穿著要求不再鎖住格位。'),
-  })
 }
 
 // ---- 期限（report.after） ----

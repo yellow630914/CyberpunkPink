@@ -5,7 +5,7 @@
 // 回合的行動點與倒數、hull.hit／hull.end／hull.mount／hull.break 掛點。這個功能只管機甲自己的規則：
 //
 //   內容   mech_frame（骨架，一級一筆）、mech_weapon（機甲武器）、mech_rule（規則表，id default，可以被後載入的包取代）
-//   衍生數值 mech_hull_bonus（機體耐久加值）、mech_turns_bonus（持續回合加值）、mech_backlash_pct（回灌百分比加減）：這裡只定義（基礎 0），provider 由技能與零件加
+//   衍生數值 mech_hull_bonus（永久的機體耐久加值）、mech_hull_battle（只在這一場有效的機體耐久加值）、mech_turns_bonus（持續回合加值）、mech_backlash_pct（回灌百分比加減）：這裡只定義（基礎 0），provider 由技能與零件加
 //   行動   mech.activate、mech.shift、mech.release、mech.charge、mech.fire（主砲齊射；工單沒寫，充能之後要有地方開火）、mech.hatch（modes: meat）
 //   修正   檔位的檢定加減與全檔同步的行動點、感測頭的命中減值
 //   掛點   overload（停機）、turn.start（恢復）、round.start（電磁升的一檔還原）、hull.hit（部位、電磁）、hull.end（記剩的耐久、損毀的後果）、attack.before／after
@@ -32,7 +32,7 @@ import { installUpkeep } from './upkeep'
 import { installTraits } from './traits'
 
 export { activateBlocks, hatchBlocks, mountMech, setGear } from './actions'
-export { HULL_PARTS } from './hooks'
+export { HULL_PARTS, hullPartDesc } from './hooks'
 export {
   DEFAULT_MECH_RULES, JAM_REASON, JAM_STATUS, LOCK_STATUS, PUSH_STATUS, isJammed, FRAME_KIND, MAIN_GUN_TAG, MECH_WEAPON_TRAITS, RULE_KIND, WEAPON_KIND, advancedBlock, backlashOf, durationOf, frameOf, gearBlocks, gearOf, isMech, mechExt, mechRules, readyOf, toBattleWeapon, weaponDefOf,
 } from './model'
@@ -58,14 +58,15 @@ export { DEFAULT_GARAGE_RULES, SERVICES, SERVICE_NAME } from './garage_rules'
 export type { GarageRules, Service } from './garage_rules'
 export { UPKEEP_PREFIX, upkeepDue, upkeepId, upkeepLines } from './upkeep'
 export { OVERHAUL_ACTION, PATCH_ACTION, REPAIR_ACTION, overhaulDraft, overhaulQuote, patchBlock, patchDraft, repairBlock, repairDraft, repairQuote } from './repair'
-export type { OverhaulQuote, RepairQuote } from './repair'
-export { REFIT_ACTION, REFRAME_ACTION, UPGRADE_ACTION, nextFrame, refitBlock, refitDraft, reframeBlock, reframeDraft, reframeQuote, seriesOf, upgradeBlock, upgradeDraft, upgradeQuote } from './refit'
-export type { ReframeQuote, RefitSlot, UpgradeQuote } from './refit'
+export type { OverhaulQuote, RepairColumn, RepairQuote } from './repair'
+export { REFIT_ACTION, REFRAME_ACTION, UPGRADE_ACTION, nextFrame, refitBlock, refitDraft, refitOptions, refitPreview, reframeBlock, reframeDraft, reframeOptions, reframeQuote, seriesOf, upgradeBlock, upgradeDraft, upgradeQuote } from './refit'
+export type { ReframeQuote, RefitOption, RefitSlot, UpgradeQuote } from './refit'
 export { GARAGE_ACTION, garageBlock, garageDraft, garageView } from './garage'
-export type { GarageView } from './garage'
+export type { GarageSlot, GarageView } from './garage'
 export { AUCTION_EFFECT, BUY_ACTION, REBOOT_ACTION, ROUTES, buyBlock, buyDraft, rebootBlock, rebootDraft, retireDay, routeOffers, routePilots, yardWeek } from './routes'
-export type { RouteId, RouteOffer, RouteOffers } from './routes'
-export { auxTypes, plateBonus, plateCap } from './parts'
+export type { BuyOpts, RouteId, RouteOffer, RouteOffers, RouteView } from './routes'
+export { AUX_TYPES, auxTypes, partInfo, plateBonus, plateCap } from './parts'
+export type { AuxType, PartInfo } from './parts'
 
 export const mechFeature: Feature = {
   id: OWNER,
@@ -77,7 +78,9 @@ export const mechFeature: Feature = {
     k.content.defineKind({ kind: WEAPON_KIND, owner: OWNER, validate: weaponProblems })
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
     // 衍生數值：基礎 0，只定義；機師樹的技能與零件之後給 provider（ADR 0021 第十三節）
+    // mech_hull_bonus：永久的（共鳴、板材）；mech_hull_battle：只在這一場有效的加值（例：機師「整備」的預備；啟動時同時加在現在與上限上，戰後先被打掉）。StatDef 沒有說明欄，說明寫在這裡
     k.stats.defineStat({ id: 'mech_hull_bonus', owner: OWNER, name: '機體耐久加值', base: () => 0, min: -999 })
+    k.stats.defineStat({ id: 'mech_hull_battle', owner: OWNER, name: '這一場的機體耐久加值', base: () => 0, min: -999 })
     k.stats.defineStat({ id: 'mech_turns_bonus', owner: OWNER, name: '機甲持續回合加值', base: () => 0, min: -9 })
     k.stats.defineStat({ id: 'mech_backlash_pct', owner: OWNER, name: '機甲回灌百分比加減', base: () => 0, min: -100, max: 100 })
     for (const def of [...MECH_ACTIONS, ...COPILOT_ACTIONS]) k.battle.action(def)

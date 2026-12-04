@@ -17,6 +17,18 @@ import { MAIN_GUN_TAG, OWNER, backlashOf, ensureExt, frameOf, gearOf, isMech, me
 export const HULL_PARTS = [['arm', '武裝臂'], ['leg', '腿'], ['sensor', '感測頭'], ['link', '同步鏈路']] as const
 const PART_NAME: Record<string, string> = Object.fromEntries(HULL_PARTS)
 
+/** 打中那個部位的效果（一句；數字讀規則表，和 hitPart 實際做的一致）。查不到部位回 null。畫面挑部位時當 hint.desc 用。 */
+export function hullPartDesc(k: Pick<Kernel, 'content'>, part: string): string | null {
+  const r = mechRules(k).part
+  switch (part) {
+    case 'arm': return '隨機打掉一把掛著的武器，這一場不能用'
+    case 'leg': return `對方下一個回合沒有行動點的加值（${r.leg} 個回合）`
+    case 'sensor': return `對方命中 ${r.sensor_hit}${r.sensor > 0 ? `，持續 ${r.sensor} 個回合` : '，到這次啟動結束'}`
+    case 'link': return '同步被干擾：回灌比例升一檔（像被電磁打中）'
+    default: return null
+  }
+}
+
 /** 啟動時記在機體上的輔助槽零件類型（hull.ext.aux；mech_ready.aux 帶進來的）。 */
 const hullAux = (u: BattleUnit): string[] => {
   const a = u.hull?.ext?.aux

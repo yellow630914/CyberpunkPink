@@ -87,7 +87,7 @@ const SKILLS: Rec[] = [
     },
   }),
   sk(ID('resonant_pilot'), '共鳴駕駛', 4, 'front', 'passive', 5, { meat: { tags: ['copilot_link'] } }),
-  sk(ID('overhaul'), '整備', 4, 'back', 'prep', 2, { use: { slot: 1 }, prep: { slot: 1, scope: 'next_battle', stats: [{ stat: 'mech_hull_bonus', amount: 10 }] } }),
+  sk(ID('overhaul'), '整備', 4, 'back', 'prep', 2, { use: { slot: 1 }, prep: { slot: 1, scope: 'next_battle', stats: [{ stat: 'mech_hull_battle', amount: 10 }] } }),
   // ---- 5 階 ----
   sk(ID('valkyrie'), '女武神', 5, 'front', 'active', 3, {
     use: { ap: 0, per_fight: 1 },
@@ -462,12 +462,14 @@ describe('逐條：4～5 階', () => {
     const ids = [ID('overhaul')]
     const a = world({ ids, spent: 0, record: false })
     a.state.actors.pc!.ext.abilities = { xp: 0, learned: ids, equipped: ids, spent: { pilot: 0 } }
-    expect(stat(a, 'mech_hull_bonus')).toBe(0)
+    expect(stat(a, 'mech_hull_battle')).toBe(0)
     const draft = prep(a.k, a.state, 'pc', ID('overhaul'))
     expect(draft.changes.some((c) => c.op === 'actor.ext')).toBe(true)
     // 把預備的結果寫進存檔（等於提交）
     a.state.actors.pc!.ext.abilities = (draft.changes.find((c) => c.op === 'actor.ext') as unknown as { value: unknown }).value
-    expect(stat(a, 'mech_hull_bonus')).toBe(10)
+    // 「這一場才有的」加值：不動永久的 mech_hull_bonus（ADR 0022 F2）
+    expect(stat(a, 'mech_hull_battle')).toBe(10)
+    expect(stat(a, 'mech_hull_bonus')).toBe(0)
     mount(a, a.ally(1))
     expect(a.ally(1).hull).toMatchObject({ hp: { now: 43, max: 43 } })
   })

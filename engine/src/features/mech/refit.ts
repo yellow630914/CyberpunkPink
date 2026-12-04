@@ -22,6 +22,8 @@ import { FRAME_KIND, OWNER, frameOf, mechRules } from './model'
 import type { MechMounts, MechUnit } from './own'
 import { CLEAR, mechOf, pilotMech, stateFor } from './own'
 import { hullMaxWith, hullMax } from './ownview'
+import type { GarageView } from './garage'
+import { garageView } from './garage'
 import type { Filled, Need } from './parts'
 import { bagCount, brandLock, fillNeeds, framePrice, hasTrait, isAuxType, missingText, partInfo, plateBonus } from './parts'
 
@@ -126,6 +128,56 @@ function planRefit(k: Kernel, state: GameState, o: RefitOpts): RefitPlan | { why
 export function refitBlock(k: Kernel, state: GameState, o: RefitOpts): string | null {
   const p = planRefit(k, state, o)
   return 'why' in p ? p.why : null
+}
+
+/** 背包裡的一件可以放進這一格的候選（放不進去的帶原因：和 refitBlock 同一句）。 */
+export interface RefitOption {
+  /** 零件（板材、輔助）或機甲武器的 id */
+  part: string
+  name: string
+  qty: number
+  /** 零件或武器的級；查不到是 null */
+  grade: number | null
+  block: string | null
+}
+
+/**
+ * 換裝的候選（給畫面挑）：背包裡每一件這種槽收的東西（武器槽看機甲武器、板槽與輔助槽看零件；板材放不進輔助槽這種種類不對的不列），
+ * 一件一列，放不進這一格的帶原因，句子就是 refitBlock 的回答（畫面不必另外知道槽位的規則）。
+ */
+export function refitOptions(k: Kernel, state: GameState, id: string, slot: RefitSlot, index: number): RefitOption[] {
+  const out: RefitOption[] = []
+  for (const st of state.inventory) {
+    if (st.qty <= 0) continue
+    let name: string
+    let grade: number | null
+    if (slot === 'weapons') {
+      if (!k.content.hasKind('mech_weapon') || !k.content.has('mech_weapon', st.id)) continue
+      const w = k.content.get<{ id: string; name?: string; grade?: number }>('mech_weapon', st.id)
+      name = w?.name ?? st.id
+      grade = typeof w?.grade === 'number' ? w.grade : null
+    } else {
+      const part = partInfo(k, st.id)
+      if (!part) continue
+      if (slot === 'plates' ? part.type !== 'plate' : !isAuxType(part.type)) continue
+      name = part.name
+      grade = part.grade
+    }
+    out.push({ part: st.id, name, qty: st.qty, grade, block: refitBlock(k, state, { id, slot, index, item: st.id }) })
+  }
+  return out
+}
+
+/**
+ * 換上去（或拆下來）之後的整備視圖（不改狀態）：把 refitDraft 的變更套在一份複本上再問 garageView，
+ * 所以耐久上限、護甲、持續、回灌、輔助效果和實際換上之後完全一樣。換不成（refitBlock 有原因）回傳 null。
+ */
+export function refitPreview(k: Kernel, state: GameState, o: RefitOpts): GarageView | null {
+  if (refitBlock(k, state, o) !== null) return null
+  const draft = refitDraft(k, state, o)
+  const sim = clone(state)
+  k.changes.applyAll(sim, draft.changes)
+  return garageView(k, sim, o.id)
 }
 
 /** 換裝：把 index 那一格換成 item（null 是拆下來）。不成立丟 ActionBlocked。報告 mech.refit。 */
@@ -366,6 +418,13 @@ export function reframeQuote(k: Kernel, state: GameState, o: ReframeOpts): Refra
   const dc = checkDc(k, state, next.grade)
   const check = planSync(k, state, m.pilot, dc, ['sync'], pilotSync(k, state, m.pilot))
   return { id: o.id, to: { id: next.id, name: next.name, grade: next.grade }, buy, sell, net: buy - sell, dc, chance: check ? check.chance : null, block: reframeBlock(k, state, o) }
+}
+
+/** 換骨架的候選：內容裡每一副骨架（這一具現在的除外）各一列，帶價、DC、成功率與現在不行的原因（block）。 */
+export function reframeOptions(k: Kernel, state: GameState, id: string): ReframeQuote[] {
+  const cur = mechOf(state, id)?.frame
+  if (!k.content.hasKind(FRAME_KIND)) return []
+  return k.content.list<MechFrame>(FRAME_KIND).filter((f) => f.id !== cur).map((f) => reframeQuote(k, state, { id, frame: f.id })).filter((q): q is ReframeQuote => q !== null)
 }
 
 /** 換骨架。擲同步檢定：成功才換（舊骨架賣一半、新骨架是損毀的、掛件回背包）；失敗什麼都不變、當天不能再試。報告 mech.reframe（outcome.result：reframed 或 failed）。 */
