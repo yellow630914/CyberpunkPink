@@ -1,0 +1,225 @@
+{
+  "kind": "evergleam_zone",
+  "description": "永晝園的園區（CYBERSPACE 8.9；features/evergleam/model.ts）：四個園區（歡迎回來廳、湯屋、標本室、遊行大道）各自的軸，與給（好處）和取（代價）。id 一定是四個園區之一，沒寫的園區用內建的預設。",
+  "x-cpp": {
+    "category": "net",
+    "group": "迷宮館與永晝園",
+    "label": "永晝園區",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "welcome",
+        "bath",
+        "specimen",
+        "parade"
+      ],
+      "x-cpp": {
+        "label": "園區",
+        "help": "四個園區之一。",
+        "labels": {
+          "welcome": "歡迎回來廳",
+          "bath": "湯屋",
+          "specimen": "標本室",
+          "parade": "遊行大道"
+        },
+        "order": 0
+      }
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "relation",
+        "sense",
+        "body",
+        "look",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "軸",
+        "help": "關係、感官、身體、扮相（costume 等於 look）。",
+        "labels": {
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "look": "扮相",
+          "costume": "扮相（costume，等於 look）"
+        }
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "園區的名字。",
+        "widget": "text"
+      }
+    },
+    "give": {
+      "type": "object",
+      "properties": {
+        "battle_hp_pct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "開戰回血 %",
+            "help": "每場戰鬥開始時全隊生命 +N%。"
+          }
+        },
+        "battle_load": {
+          "type": "integer",
+          "minimum": -50,
+          "maximum": 50,
+          "x-cpp": {
+            "label": "開戰感載",
+            "help": "每場戰鬥開始時全隊感載加減（負的是排掉）。"
+          }
+        },
+        "sediment_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "沉積多擲",
+            "help": "這一層的沉積多擲幾次。"
+          }
+        },
+        "rest_full_hp": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "短休回滿",
+            "help": "休息室的短休生命回滿。",
+            "widget": "toggle"
+          }
+        },
+        "spotlight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "照亮命中",
+            "help": "每輪被照亮的人命中 +N。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "給",
+        "help": "進這個園區能得到什麼。"
+      }
+    },
+    "take": {
+      "type": "object",
+      "properties": {
+        "battle_sink": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "x-cpp": {
+            "label": "戰後沉溺",
+            "help": "每場戰鬥結束時每人沉溺 +N。"
+          }
+        },
+        "leave_toll": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "x-cpp": {
+            "label": "離開的代價",
+            "help": "離開這一層時，每一件這層拿到的沉積交出，或沉溺 +N。"
+          }
+        },
+        "no_load_decay": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "感載不消退",
+            "help": "這一層探索回合感載不消退。",
+            "widget": "toggle"
+          }
+        },
+        "step_sink": {
+          "type": "object",
+          "properties": {
+            "every": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "x-cpp": {
+                "label": "每幾回合"
+              }
+            },
+            "add": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "x-cpp": {
+                "label": "沉溺"
+              }
+            }
+          },
+          "required": [
+            "every",
+            "add"
+          ],
+          "x-cpp": {
+            "label": "走路沉溺",
+            "help": "{ every, add }：每 every 個探索回合沉溺 +add。"
+          }
+        },
+        "spotlight": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "被照亮的感載 %",
+            "help": "被照亮的人受到的感載 +N%。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "取",
+        "help": "進這個園區要付出什麼。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "axis"
+  ],
+  "examples": [
+    {
+      "id": "welcome",
+      "axis": "relation"
+    },
+    {
+      "id": "bath",
+      "axis": "sense",
+      "name": "湯屋",
+      "give": {
+        "battle_hp_pct": 10,
+        "battle_load": -5,
+        "sediment_plus": 1,
+        "rest_full_hp": true,
+        "spotlight": 1
+      },
+      "take": {
+        "battle_sink": 1,
+        "leave_toll": 2,
+        "no_load_decay": true,
+        "step_sink": {
+          "every": 3,
+          "add": 1
+        },
+        "spotlight": 50
+      }
+    }
+  ]
+}

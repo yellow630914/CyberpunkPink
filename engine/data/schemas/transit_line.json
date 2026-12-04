@@ -1,0 +1,304 @@
+{
+  "kind": "transit_line",
+  "description": "公共交通的線（DISTRICTS 1.2.1；features/transit/model.ts）：地鐵、輕軌、巴士、渡輪。一條線有幾個站（每一站是某塊街區版面上的某個標記）、車資與等車的分鐘數。",
+  "x-cpp": {
+    "category": "world",
+    "group": "交通",
+    "label": "交通線",
+    "edit": "form",
+    "order": 50
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：tl_metro_1。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "metro",
+        "light_rail",
+        "bus",
+        "ferry"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "labels": {
+          "metro": "地鐵",
+          "light_rail": "輕軌",
+          "bus": "巴士",
+          "ferry": "渡輪"
+        }
+      }
+    },
+    "stops": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "站 id",
+              "help": "在這條線上不能重複。"
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "站名",
+              "widget": "text"
+            }
+          },
+          "block": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "街區",
+              "help": "站所在的街區 id。",
+              "ref": "block"
+            }
+          },
+          "at": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "標記",
+              "help": "街區版面上的標記 id（車站設施的格子）。"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "block",
+          "at"
+        ],
+        "x-cpp": {
+          "label": "一個站",
+          "help": "一個站是「某塊街區上的某個標記」；同一塊街區同一個標記是同一個站（可以轉乘）。"
+        }
+      },
+      "x-cpp": {
+        "label": "站",
+        "help": "至少兩站，照開車的順序。環線至少三站。",
+        "widget": "json"
+      }
+    },
+    "minutes_per_stop": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "每站幾分鐘",
+        "help": "1 以上。"
+      }
+    },
+    "wait": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "等車（分鐘）",
+        "help": "[最少, 最多]，最少不大於最多。",
+        "widget": "json"
+      }
+    },
+    "fare": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "起跳"
+          }
+        },
+        "per_stop": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "每站"
+          }
+        }
+      },
+      "required": [
+        "base",
+        "per_stop"
+      ],
+      "x-cpp": {
+        "label": "車資",
+        "help": "{ base, per_stop }：起跳加每一站。"
+      }
+    },
+    "pay": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "cred",
+          "cash"
+        ],
+        "x-cpp": {
+          "label": "付款方式",
+          "labels": {
+            "cred": "帳戶",
+            "cash": "現金"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "收哪種錢",
+        "help": "至少一種：cred（帳戶）、cash（現金）。",
+        "widget": "json"
+      }
+    },
+    "scan": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "x-cpp": {
+        "label": "掃描強度",
+        "help": "0～3；掃橋時的強度。"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "help": "掃橋時看誰的敵對值。",
+        "ref": "faction"
+      }
+    },
+    "night": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "深夜有車",
+        "help": "寫 false 是深夜停駛；沒寫是照開。"
+      }
+    },
+    "loop": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "環線",
+        "help": "只往前開；至少三站。"
+      }
+    },
+    "map": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "車廂地圖",
+        "help": "kind 要是 ride，要有 platform 與 car 兩張圖；沒寫用內建的。",
+        "ref": "special_map"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "stops",
+    "minutes_per_stop",
+    "wait",
+    "fare",
+    "pay"
+  ],
+  "examples": [
+    {
+      "id": "tl_demo",
+      "name": "示範線",
+      "kind": "bus",
+      "stops": [
+        {
+          "id": "s1",
+          "name": "一站",
+          "block": "b_hive_1",
+          "at": "F1"
+        },
+        {
+          "id": "s2",
+          "name": "二站",
+          "block": "b_hive_2",
+          "at": "F1"
+        }
+      ],
+      "minutes_per_stop": 5,
+      "wait": [
+        2,
+        8
+      ],
+      "fare": {
+        "base": 10,
+        "per_stop": 5
+      },
+      "pay": [
+        "cred"
+      ]
+    },
+    {
+      "id": "tl_ring",
+      "name": "環狀輕軌",
+      "kind": "light_rail",
+      "stops": [
+        {
+          "id": "s1",
+          "name": "蜂巢",
+          "block": "b_hive_1",
+          "at": "F1"
+        },
+        {
+          "id": "s2",
+          "name": "櫻町",
+          "block": "b_sakura_1",
+          "at": "F2"
+        },
+        {
+          "id": "s3",
+          "name": "歌舞伎四二",
+          "block": "b_kabuki_1",
+          "at": "F1"
+        }
+      ],
+      "minutes_per_stop": 4,
+      "wait": [
+        1,
+        6
+      ],
+      "fare": {
+        "base": 15,
+        "per_stop": 5
+      },
+      "pay": [
+        "cred",
+        "cash"
+      ],
+      "scan": 2,
+      "faction": "netvigil",
+      "night": false,
+      "loop": true,
+      "map": "map_ride_demo"
+    }
+  ]
+}

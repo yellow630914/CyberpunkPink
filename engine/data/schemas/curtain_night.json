@@ -1,0 +1,129 @@
+{
+  "kind": "curtain_night",
+  "description": "簾後館的夜（CYBERSPACE 8.8；features/curtain/model.ts）：每週抽的檔期主題，包場的勢力、題材標籤、敵人文化。",
+  "x-cpp": {
+    "category": "world",
+    "group": "簾後館",
+    "label": "夜",
+    "edit": "form",
+    "order": 100
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：cn_idol。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "包場的勢力",
+        "ref": "faction"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "標籤",
+        "help": "至少一個傾向或風格標籤的 id；對到玩家口味單。",
+        "widget": "tags",
+        "ref": "tendency_tag"
+      },
+      "minItems": 1
+    },
+    "needs_filter": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "要開著的篩選",
+        "help": "篩選標籤的 id（例：契約之夜要 contract_dom）。"
+      }
+    },
+    "prize": {
+      "type": [
+        "string",
+        "object"
+      ],
+      "x-cpp": {
+        "label": "主題獎品",
+        "help": "物品 id，或一筆資料。",
+        "widget": "json"
+      }
+    },
+    "culture": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "敵人文化",
+        "help": "這一夜的敵人文化。"
+      }
+    },
+    "style": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "風格標籤",
+        "help": "點單「換裝」要對到的風格標籤 id（或一串）；沒寫就用 tags。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "faction",
+    "tags",
+    "culture"
+  ],
+  "examples": [
+    {
+      "id": "cn_demo",
+      "name": "示範夜",
+      "faction": "kaleido",
+      "tags": [
+        "idol"
+      ],
+      "culture": "idol"
+    },
+    {
+      "id": "cn_full",
+      "name": "契約之夜",
+      "faction": "honey",
+      "tags": [
+        "contract_dom",
+        "maid"
+      ],
+      "needs_filter": "contract_dom",
+      "prize": "it_zip_tie",
+      "culture": "contract",
+      "style": [
+        "maid",
+        "gothic"
+      ]
+    }
+  ]
+}

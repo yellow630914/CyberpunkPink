@@ -21,19 +21,19 @@ import { PENDING_BASELINE, consistencyText, pendingProblems, schemaConsistency }
 
 /** 還沒有欄位表的種類。寫好一張就刪一項；只能減。 */
 const PENDING: string[] = [
-  'ability', 'ability_rule', 'action_kind', 'affinity_template', 'area', 'area_rule', 'arena_rule', 'attribute', 'auction_bidder', 'auction_house',
-  'auction_lot', 'auction_rule', 'away_job', 'away_rule', 'battle_mode', 'battle_status', 'bill_rule', 'blueprint', 'channel_rule', 'city_card',
+  'ability', 'ability_rule', 'action_kind', 'affinity_template', 'area_rule', 'arena_rule', 'attribute',
+  'auction_rule', 'away_job', 'away_rule', 'battle_mode', 'battle_status', 'bill_rule', 'blueprint', 'channel_rule', 'city_card',
   'colony_rule', 'commission', 'commission_link', 'commission_modifier', 'commission_rule', 'commission_type', 'construct', 'contract_rule',
-  'counter', 'craft_rule', 'creation_rule', 'curtain_night', 'curtain_rule', 'curtain_table', 'cyber_rule', 'damage_type', 'deck', 'deck_rule',
-  'deep_rule', 'deep_sea', 'defeat_event', 'drug_rule', 'effect_cap', 'encounter', 'enemy', 'enemy_trait', 'event', 'event_rule', 'event_scope',
-  'evergleam_rule', 'evergleam_zone', 'favor_rule', 'fixer', 'fixer_rule', 'footage_angle', 'gear_rule', 'home_mod', 'home_rule', 'idol_rule', 'job',
-  'later_rule', 'lewd_rule', 'lifepath_entry', 'live_rule', 'lure_rule', 'malware', 'malware_rule', 'mark_rule', 'maze_rule', 'maze_table',
-  'mech_frame', 'mech_rule', 'mech_weapon', 'media_rule', 'medical_rule', 'name_pool', 'net_affix', 'net_enemy_rule', 'net_facility', 'net_map',
-  'net_region', 'net_site', 'netcombat_rule', 'netrun_rule', 'night_resonance', 'night_rule', 'night_skill', 'npc', 'npc_gen', 'npc_interact_rule',
+  'counter', 'craft_rule', 'creation_rule', 'curtain_rule', 'cyber_rule', 'damage_type', 'deck', 'deck_rule',
+  'deep_rule', 'defeat_event', 'drug_rule', 'effect_cap', 'encounter', 'enemy', 'enemy_trait', 'event', 'event_rule', 'event_scope',
+  'evergleam_rule', 'favor_rule', 'fixer', 'fixer_rule', 'footage_angle', 'gear_rule', 'home_mod', 'home_rule', 'idol_rule',
+  'later_rule', 'lewd_rule', 'lifepath_entry', 'live_rule', 'lure_rule', 'malware', 'malware_rule', 'mark_rule', 'maze_rule',
+  'mech_frame', 'mech_rule', 'mech_weapon', 'media_rule', 'medical_rule', 'name_pool', 'net_enemy_rule',
+  'netcombat_rule', 'netrun_rule', 'night_resonance', 'night_rule', 'night_skill', 'npc', 'npc_gen', 'npc_interact_rule',
   'npc_life', 'npc_life_rule', 'npc_rule', 'opinion_card', 'opinion_rule', 'origin', 'part', 'path', 'perk', 'position', 'pr_action', 'pr_opponent',
-  'quickhack', 'quirk', 'reef_rule', 'rel_tag', 'residence', 'rest_rule', 'rogue_ai', 'roster_rule', 'scene_rule', 'security_rule', 'shop',
-  'shop_kind', 'shop_type', 'show', 'sink_rule', 'site', 'skill', 'skin', 'social_rule', 'solo_pose', 'special_map', 'staff_job', 'story_rule',
-  'stream_goal', 'stream_template', 'sync_rule', 'tendency_tag', 'topic', 'topic_kind', 'trade_rule', 'transit_line', 'transit_rule', 'tuning',
+  'quickhack', 'quirk', 'reef_rule', 'rel_tag', 'rest_rule', 'rogue_ai', 'roster_rule', 'scene_rule', 'security_rule', 'shop',
+  'shop_kind', 'shop_type', 'show', 'sink_rule', 'skill', 'skin', 'social_rule', 'solo_pose', 'staff_job', 'story_rule',
+  'stream_goal', 'stream_template', 'sync_rule', 'tendency_tag', 'topic', 'topic_kind', 'trade_rule', 'tuning',
   'tuning_rule', 'unreg_preset', 'unreg_rule', 'vehicle_mod', 'vehicle_rule', 'vehicle_shop', 'weapon_class', 'work_rule', 'wreck_rule',
 ]
 

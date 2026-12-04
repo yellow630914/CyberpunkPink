@@ -1,0 +1,126 @@
+{
+  "kind": "net_site",
+  "description": "網內的入口（DATA 14.4；features/dive/model.ts）：潛入時能去的接入點。validate 另有：kind 是 block 的要寫 block（街區的 id）與選填的 marker、不能寫 setup；kind 是 netrun 的不能寫 block、marker。兩邊的欄位不能同時出現在一筆裡，所以欄位表只列 netrun 這一邊；block 與 marker 請在 JSON 分頁寫。",
+  "x-cpp": {
+    "category": "net",
+    "group": "固定子網",
+    "label": "網內入口",
+    "edit": "form",
+    "order": 41
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ns_wall_ferry。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "netrun",
+        "block"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "labels": {
+          "netrun": "開一趟網內的行程",
+          "block": "街區上的網內街區"
+        }
+      }
+    },
+    "need": {
+      "type": "string",
+      "enum": [
+        "deck",
+        "rental",
+        "any"
+      ],
+      "x-cpp": {
+        "label": "需要什麼",
+        "labels": {
+          "deck": "自己的甲板",
+          "rental": "租的也行",
+          "any": "訪客也能去"
+        }
+      }
+    },
+    "desc": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "描述",
+        "help": "一句話。"
+      }
+    },
+    "setup": {
+      "type": "object",
+      "x-cpp": {
+        "label": "開一趟的設定",
+        "help": "kind 是 netrun 時的 setup（region、grade、by……）。by 要寫在 setup 裡。",
+        "widget": "json"
+      }
+    },
+    "colony": {
+      "type": "object",
+      "x-cpp": {
+        "label": "群落",
+        "help": "{ wall?, name, map }：這個入口通到群落（colony 功能讀；載入時 net_site 不查）。",
+        "widget": "json"
+      }
+    },
+    "when": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "出現的條件",
+        "help": "一個條件（{ kind, … }）。",
+        "dialect": "condition"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "kind",
+    "need"
+  ],
+  "examples": [
+    {
+      "id": "ns_demo",
+      "name": "示範入口",
+      "kind": "netrun",
+      "need": "any"
+    },
+    {
+      "id": "ns_full",
+      "name": "渡口",
+      "kind": "netrun",
+      "need": "deck",
+      "desc": "牆邊的渡口。",
+      "setup": {
+        "region": "deep",
+        "grade": 4
+      },
+      "colony": {
+        "wall": true,
+        "name": "渡口",
+        "map": "map_wall_ferry"
+      },
+      "when": {
+        "kind": "flag",
+        "key": "ferry_by_wall_only"
+      }
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "kind": "net_map",
+  "description": "固定子網（CYBERSPACE 8.10；DATA 14.4；features/netrun/fixed.ts）：手畫的網內地圖，有自己的 id；可以在前面接一段生成的路線（route）。每次進去都重開。",
+  "x-cpp": {
+    "category": "net",
+    "group": "固定子網",
+    "label": "固定子網",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：nm_wall_ferry。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "region": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "DC、遮蔽、壓力條、檔案庫的表照它。",
+        "ref": "net_region"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級"
+      }
+    },
+    "faction": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "勢力",
+        "ref": "faction"
+      }
+    },
+    "map": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "地圖",
+        "help": "地圖的 kind 要是網內的地圖（subnet、maze、wreck、deep、evergleam）。",
+        "ref": "special_map"
+      }
+    },
+    "foes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "foes": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "來源",
+                      "help": "enemy、actor、unit 或別的功能登記的來源。"
+                    }
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "id"
+                    }
+                  },
+                  "grade": {
+                    "type": "integer",
+                    "x-cpp": {
+                      "label": "等級"
+                    }
+                  }
+                },
+                "required": [
+                  "from"
+                ],
+                "x-cpp": {
+                  "label": "一個敵人"
+                }
+              },
+              "x-cpp": {
+                "label": "敵人",
+                "help": "一到八個，每一個 { from, ... }。",
+                "widget": "json"
+              }
+            },
+            "gate": {
+              "type": "boolean",
+              "const": true,
+              "x-cpp": {
+                "label": "守閘門",
+                "help": "這一張的閘門守的就是這一場；一張圖最多一場。",
+                "widget": "toggle"
+              }
+            }
+          },
+          "required": [
+            "foes"
+          ],
+          "additionalProperties": false,
+          "x-cpp": {
+            "label": "一個遭遇點",
+            "help": "{ foes, gate? }。"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "遭遇",
+        "help": "{ 圖的 id: { f 標記的 id: { foes, gate? } } }。",
+        "widget": "json"
+      }
+    },
+    "trace": {
+      "type": "integer",
+      "minimum": -30,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "起始追蹤度"
+      }
+    },
+    "requires": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "進入條件",
+        "help": "條件（{ kind, … }）或條件的陣列。",
+        "widget": "json"
+      }
+    },
+    "route": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "從哪裡進來",
+            "help": "有 colony 的 net_site 的 id。",
+            "ref": "net_site"
+          }
+        },
+        "region": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "路線的區",
+            "ref": "net_region"
+          }
+        },
+        "layers": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3,
+          "x-cpp": {
+            "label": "層數"
+          }
+        }
+      },
+      "required": [
+        "from",
+        "region",
+        "layers"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "前面接一段生成的路線",
+        "help": "{ from, region, layers }：只有群落那個入口給。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "region",
+    "grade",
+    "map"
+  ],
+  "examples": [
+    {
+      "id": "nm_demo",
+      "name": "示範子網",
+      "region": "subnet",
+      "grade": 1,
+      "map": "map_wall_ferry"
+    },
+    {
+      "id": "nm_full",
+      "name": "完整子網",
+      "region": "deep",
+      "grade": 4,
+      "faction": "netvigil",
+      "map": "map_wall_ferry",
+      "foes": {
+        "f1": {
+          "f1": {
+            "foes": [
+              {
+                "from": "enemy",
+                "id": "en_deep_drift",
+                "grade": 4
+              }
+            ],
+            "gate": true
+          }
+        }
+      },
+      "trace": 10,
+      "requires": {
+        "kind": "flag",
+        "key": "ferry_by_wall_only"
+      },
+      "route": {
+        "from": "ns_wall_ferry",
+        "region": "subnet",
+        "layers": 2
+      }
+    }
+  ]
+}

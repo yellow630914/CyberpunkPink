@@ -1,0 +1,265 @@
+{
+  "kind": "residence",
+  "description": "住處（DOWNTIME 7.1～7.3；features/home/model.ts）：能租或買的地方，起始等級、週租、付哪種錢、各級的版面（special_map）。",
+  "x-cpp": {
+    "category": "world",
+    "group": "住處",
+    "label": "住處",
+    "edit": "form",
+    "order": 70
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：rs_hive_capsule。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "ref": "district"
+      }
+    },
+    "block": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "街區",
+        "ref": "block"
+      }
+    },
+    "facility": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "設施標記",
+        "help": "街區版面上的標記 id。"
+      }
+    },
+    "level": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "x-cpp": {
+        "label": "起始等級",
+        "help": "0、1、2、3。"
+      }
+    },
+    "rent": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "週租",
+        "help": "0 以上。"
+      }
+    },
+    "cash_ok": {
+      "type": [
+        "boolean",
+        "string"
+      ],
+      "enum": [
+        true,
+        false,
+        "only"
+      ],
+      "x-cpp": {
+        "label": "收現金",
+        "help": "舊寫法：沒寫是只收帳戶、true 帳戶與現金都收、only 只收現金。有 pay 時看 pay。",
+        "widget": "enum"
+      }
+    },
+    "start": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "可當起始住處"
+      }
+    },
+    "max_level": {
+      "type": "integer",
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "x-cpp": {
+        "label": "等級上限",
+        "help": "不能低於起始等級；沒寫是起始等級（不能升）。"
+      }
+    },
+    "buy": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "買斷價",
+        "help": "0 以上；沒寫是週租 × buy_weeks。null（不賣）要在 JSON 分頁寫。"
+      }
+    },
+    "conceal": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "隱蔽",
+        "help": "0～6；沒寫是 0。"
+      }
+    },
+    "comfort": {
+      "type": "integer",
+      "minimum": -20,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "舒適度",
+        "help": "住處自帶的舒適度，可以是負的。"
+      }
+    },
+    "pay": {
+      "type": "string",
+      "enum": [
+        "cred",
+        "cash",
+        "either",
+        "favor"
+      ],
+      "x-cpp": {
+        "label": "付款方式",
+        "help": "沒寫就看 cash_ok。",
+        "labels": {
+          "cred": "帳戶",
+          "cash": "現金",
+          "either": "帳戶或現金",
+          "favor": "人情"
+        }
+      }
+    },
+    "requires": {
+      "$ref": "cpp:requires",
+      "x-cpp": {
+        "label": "租的條件",
+        "help": "一個條件（{ kind, … }）；不成立租不到。",
+        "dialect": "condition"
+      }
+    },
+    "shop_ok": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "三級一樓的店面",
+        "help": "能開哪幾種店面；沒寫是不限。",
+        "ref": "shop_kind"
+      }
+    },
+    "garage": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "放得下機甲"
+      }
+    },
+    "layouts": {
+      "type": "object",
+      "properties": {
+        "1": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "一級",
+            "ref": "special_map"
+          }
+        },
+        "2": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "二級",
+            "ref": "special_map"
+          }
+        },
+        "3": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "三級",
+            "ref": "special_map"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "各級的版面",
+        "help": "{ 等級: special_map 的 id }：要涵蓋起始等級到上限的每一級（等級 0 沒有版面）。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "district",
+    "block",
+    "level",
+    "rent"
+  ],
+  "examples": [
+    {
+      "id": "rs_demo",
+      "name": "示範住處",
+      "district": "hive",
+      "block": "b_hive_1",
+      "level": 0,
+      "rent": 300
+    },
+    {
+      "id": "rs_full",
+      "name": "完整住處",
+      "district": "sakura",
+      "block": "b_sakura_1",
+      "facility": "F3",
+      "level": 1,
+      "rent": 1200,
+      "cash_ok": true,
+      "start": true,
+      "max_level": 3,
+      "buy": 52000,
+      "conceal": 2,
+      "comfort": 3,
+      "pay": "either",
+      "requires": {
+        "kind": "in_district",
+        "districts": [
+          "sakura"
+        ]
+      },
+      "shop_ok": [
+        "sk_tea"
+      ],
+      "garage": true,
+      "layouts": {
+        "1": "map_home_1",
+        "2": "map_home_2",
+        "3": "map_home_3"
+      }
+    }
+  ]
+}

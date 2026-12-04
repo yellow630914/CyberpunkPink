@@ -1,0 +1,199 @@
+{
+  "kind": "deep_sea",
+  "description": "深海的海域（CYBERSPACE 8.6；DATA 第 10 節；features/deep/model.ts）：流竄 AI 的地盤，八個海域各自的軸、地形、特有的沉積、習慣標籤與會遇到的碎片。規則表式的內容（overridable）。",
+  "x-cpp": {
+    "category": "net",
+    "group": "深海與海域",
+    "label": "海域",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：sea_1。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "海域的名字。",
+        "widget": "text"
+      }
+    },
+    "axis": {
+      "type": "string",
+      "enum": [
+        "relation",
+        "sense",
+        "body",
+        "look",
+        "costume"
+      ],
+      "x-cpp": {
+        "label": "軸",
+        "help": "關係、感官、身體、扮相（costume 等於 look）。",
+        "labels": {
+          "relation": "關係",
+          "sense": "感官",
+          "body": "身體",
+          "look": "扮相",
+          "costume": "扮相（costume，等於 look）"
+        }
+      }
+    },
+    "terrain": {
+      "type": "object",
+      "properties": {
+        "tether": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "繫泊",
+            "widget": "toggle"
+          }
+        },
+        "call": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "呼喚",
+            "widget": "toggle"
+          }
+        },
+        "warm": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "溫暖",
+            "widget": "toggle"
+          }
+        },
+        "silent": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "無聲",
+            "widget": "toggle"
+          }
+        },
+        "shape": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "塑形",
+            "widget": "toggle"
+          }
+        },
+        "pollen": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "花粉",
+            "widget": "toggle"
+          }
+        },
+        "wardrobe": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "衣櫃",
+            "widget": "toggle"
+          }
+        },
+        "mirror": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "鏡子",
+            "widget": "toggle"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "地形",
+        "help": "地形的鍵，值只能是 true。"
+      }
+    },
+    "sediment": {
+      "type": [
+        "string",
+        "array"
+      ],
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "特有的沉積",
+        "help": "物品 id，或物品 id 的陣列。",
+        "widget": "json",
+        "ref": "item"
+      }
+    },
+    "habit": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "x-cpp": {
+        "label": "習慣標籤",
+        "help": "小寫英數與 _ . : -；戰敗時狀況寫成 habit:<標籤>。"
+      }
+    },
+    "creatures": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "碎片",
+        "help": "這個海域會遇到的敵人（碎片）id。",
+        "ref": "enemy"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "axis"
+  ],
+  "examples": [
+    {
+      "id": "sea_demo",
+      "name": "示範海域",
+      "axis": "relation"
+    },
+    {
+      "id": "sea_full",
+      "name": "完整海域",
+      "axis": "costume",
+      "terrain": {
+        "tether": true,
+        "call": true,
+        "warm": true,
+        "silent": true,
+        "shape": true,
+        "pollen": true,
+        "wardrobe": true,
+        "mirror": true
+      },
+      "sediment": [
+        "it_zip_tie",
+        "it_medgel_2"
+      ],
+      "habit": "text_someone",
+      "creatures": [
+        "en_deep_tether",
+        "en_deep_drift"
+      ]
+    }
+  ]
+}

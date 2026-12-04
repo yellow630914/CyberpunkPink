@@ -1,0 +1,266 @@
+{
+  "kind": "transit_rule",
+  "description": "交通的數字（DISTRICTS 1.2.1；features/transit/model.ts）：浮空計程車的起跳與每公里、兩區之間的公里數、哪些區不去、尖峰與深夜是哪些時段、各時段車上的乘客人數。規則表，id 是 default；數字欄唯讀（UI 15.2.2），清單與引用可以編。",
+  "x-cpp": {
+    "category": "world",
+    "group": "交通",
+    "label": "交通規則",
+    "edit": "form",
+    "order": 51
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "id 是 default：後載入的取代前面的。",
+        "order": 0
+      }
+    },
+    "taxi_base": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "計程車起跳",
+        "readonly": true
+      }
+    },
+    "taxi_per_km": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "每公里",
+        "readonly": true
+      }
+    },
+    "taxi_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "計程車分鐘",
+        "readonly": true
+      }
+    },
+    "taxi_same_km": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "同區幾公里",
+        "help": "同一個區裡的公里數。",
+        "readonly": true
+      }
+    },
+    "taxi_default_km": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "預設公里",
+        "help": "兩區之間表上沒寫的公里數。",
+        "readonly": true
+      }
+    },
+    "km": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "甲區",
+              "ref": "district"
+            }
+          },
+          "b": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "乙區",
+              "ref": "district"
+            }
+          },
+          "km": {
+            "type": "integer",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "公里",
+              "readonly": true
+            }
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "km"
+        ],
+        "x-cpp": {
+          "label": "兩區之間",
+          "help": "不分方向。"
+        }
+      },
+      "x-cpp": {
+        "label": "兩區之間的公里數",
+        "help": "[{ a, b, km }]。",
+        "widget": "json"
+      }
+    },
+    "no_taxi": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "計程車不去的區",
+        "help": "目的地在那裡的站不能叫。",
+        "ref": "district"
+      }
+    },
+    "peak": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dawn",
+          "morning",
+          "noon",
+          "afternoon",
+          "prime",
+          "late"
+        ],
+        "x-cpp": {
+          "label": "時段",
+          "labels": {
+            "dawn": "清晨",
+            "morning": "上午",
+            "noon": "中午",
+            "afternoon": "下午",
+            "prime": "黃金時段",
+            "late": "深夜"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "尖峰時段",
+        "help": "時段 id 的陣列。",
+        "widget": "json"
+      }
+    },
+    "night": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "dawn",
+          "morning",
+          "noon",
+          "afternoon",
+          "prime",
+          "late"
+        ],
+        "x-cpp": {
+          "label": "時段",
+          "labels": {
+            "dawn": "清晨",
+            "morning": "上午",
+            "noon": "中午",
+            "afternoon": "下午",
+            "prime": "黃金時段",
+            "late": "深夜"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "深夜時段",
+        "help": "深夜是 night: false 的線停駛的時段。",
+        "widget": "json"
+      }
+    },
+    "anywhere": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "沒去過也能叫",
+        "help": "沒去過的站也能叫計程車（存檔規則放寬的那一條）。"
+      }
+    },
+    "passengers": {
+      "type": "object",
+      "properties": {
+        "peak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "x-cpp": {
+            "label": "尖峰",
+            "readonly": true
+          }
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "x-cpp": {
+            "label": "白天",
+            "readonly": true
+          }
+        },
+        "night": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8,
+          "x-cpp": {
+            "label": "深夜",
+            "readonly": true
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "各時段乘客數",
+        "help": "{ peak, day, night }：車上最多幾位乘客。"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "examples": [
+    {
+      "id": "default"
+    },
+    {
+      "id": "default",
+      "taxi_base": 25,
+      "taxi_per_km": 4,
+      "taxi_minutes": 10,
+      "taxi_same_km": 2,
+      "taxi_default_km": 10,
+      "km": [
+        {
+          "a": "hive",
+          "b": "sakura",
+          "km": 6
+        }
+      ],
+      "no_taxi": [
+        "hive"
+      ],
+      "peak": [
+        "morning",
+        "afternoon"
+      ],
+      "night": [
+        "late"
+      ],
+      "anywhere": false,
+      "passengers": {
+        "peak": 4,
+        "day": 2,
+        "night": 1
+      }
+    }
+  ]
+}

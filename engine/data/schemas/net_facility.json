@@ -1,0 +1,89 @@
+{
+  "kind": "net_facility",
+  "description": "子網的設施類型（CYBERSPACE 8.3「設施類型」；features/netrun/model.ts）：層的名字、隔離區從幾級起可能有、每一層放幾個控制節點。",
+  "x-cpp": {
+    "category": "net",
+    "group": "子網的節點與主題",
+    "label": "設施類型",
+    "edit": "form",
+    "order": 31
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：nf_1_office。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "layers": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "maxItems": 6,
+      "x-cpp": {
+        "label": "層",
+        "help": "一到六個層的名字（guest、staff、control、core 或自己的名字）。",
+        "widget": "tags"
+      }
+    },
+    "airgap_at": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "隔離區起算等級",
+        "help": "從幾級起可能有隔離區。"
+      }
+    },
+    "controls": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "x-cpp": {
+        "label": "控制節點",
+        "help": "每一層放幾個控制節點。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "layers"
+  ],
+  "examples": [
+    {
+      "id": "nf_demo",
+      "name": "示範設施",
+      "layers": [
+        "guest"
+      ]
+    },
+    {
+      "id": "nf_full",
+      "name": "完整設施",
+      "layers": [
+        "guest",
+        "staff",
+        "control",
+        "core"
+      ],
+      "airgap_at": 3,
+      "controls": 2
+    }
+  ]
+}

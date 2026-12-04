@@ -1,0 +1,810 @@
+{
+  "kind": "job",
+  "description": "打工（DOWNTIME 第 4 節；features/work/model.ts）：在哪種設施做、時薪、檢定、階段、模式（人偶館的戴晶片與清醒）、店家的分帳、公式型時薪、制服。",
+  "x-cpp": {
+    "category": "world",
+    "group": "打工",
+    "label": "打工",
+    "edit": "form",
+    "order": 80
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：jb_convenience。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "facility": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "設施",
+        "help": "設施的種類（facility_type 的 id），或某一間：「街區 id/標記 id」。"
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "沒寫是不限區。",
+        "ref": "district"
+      }
+    },
+    "employer": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "雇主",
+        "ref": "npc"
+      }
+    },
+    "check": {
+      "type": "object",
+      "properties": {
+        "attr": {
+          "type": "string",
+          "enum": [
+            "body",
+            "reflex",
+            "tech",
+            "intellect",
+            "resolve",
+            "charm"
+          ],
+          "x-cpp": {
+            "label": "屬性",
+            "labels": {
+              "body": "體魄",
+              "reflex": "反射",
+              "tech": "技術",
+              "intellect": "智識",
+              "resolve": "意志",
+              "charm": "魅力"
+            }
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "基本功",
+            "help": "基本功的 id。"
+          }
+        },
+        "dc": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "minimum": 1,
+          "maximum": 40,
+          "x-cpp": {
+            "label": "DC",
+            "help": "1～40 的整數，或階梯的名字（easy、normal、hard、extreme、legendary、mythic）。"
+          }
+        }
+      },
+      "required": [
+        "attr",
+        "dc"
+      ],
+      "x-cpp": {
+        "label": "檢定",
+        "help": "沒寫就是不擲（當成功）。"
+      }
+    },
+    "wage": {
+      "type": "integer",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "時薪",
+        "help": "0 以上；有 modes 或 wage_formula 時可以不寫（當 0）。",
+        "lenient": "validate 只在沒有 modes 也沒有 wage_formula 時才要求 wage；欄位表無法表達這個條件，所以照一般工作列為必填。"
+      }
+    },
+    "pay": {
+      "type": "string",
+      "enum": [
+        "cred",
+        "cash"
+      ],
+      "x-cpp": {
+        "label": "付哪種錢",
+        "labels": {
+          "cred": "帳戶",
+          "cash": "現金"
+        }
+      }
+    },
+    "uniform": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "own",
+            "issue"
+          ],
+          "x-cpp": {
+            "label": "做法",
+            "help": "own 要寫 require（wearing 條件）；issue 要寫 items。",
+            "labels": {
+              "own": "自己準備",
+              "issue": "店裡發"
+            }
+          }
+        },
+        "require": {
+          "type": [
+            "object",
+            "array"
+          ],
+          "items": {
+            "type": "object"
+          },
+          "x-cpp": {
+            "label": "要穿什麼",
+            "help": "wearing 的子句（或子句的陣列）。",
+            "widget": "json"
+          }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "物品",
+                  "ref": "item"
+                }
+              },
+              "slot": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "欄位",
+                  "help": "穿在哪個欄位。"
+                }
+              }
+            },
+            "required": [
+              "item"
+            ],
+            "x-cpp": {
+              "label": "一件"
+            }
+          },
+          "x-cpp": {
+            "label": "發的衣服",
+            "help": "{ item, slot? } 的陣列，至少一件。",
+            "widget": "json"
+          }
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "一句話",
+            "help": "制服的說明。"
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "制服",
+        "help": "{ mode, require?, items?, text? }。"
+      }
+    },
+    "days": {
+      "type": "object",
+      "properties": {
+        "weekday": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "x-cpp": {
+            "label": "星期",
+            "help": "0～6，0 是週一。",
+            "widget": "json"
+          }
+        },
+        "time": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "dawn",
+              "morning",
+              "noon",
+              "afternoon",
+              "prime",
+              "late"
+            ],
+            "x-cpp": {
+              "label": "時段",
+              "labels": {
+                "dawn": "清晨",
+                "morning": "上午",
+                "noon": "中午",
+                "afternoon": "下午",
+                "prime": "黃金時段",
+                "late": "深夜"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "時段",
+            "help": "時段 id 的陣列。",
+            "widget": "json"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "營業日",
+        "help": "{ weekday?, time? }。"
+      }
+    },
+    "perks": {
+      "$ref": "cpp:effects",
+      "x-cpp": {
+        "label": "每班附帶的效果",
+        "help": "效果的陣列（每一筆要有 kind）。",
+        "dialect": "event"
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "mult": {
+            "type": "number",
+            "maximum": 20,
+            "x-cpp": {
+              "label": "時薪倍率",
+              "help": "大於 0、最多 20。"
+            }
+          },
+          "perks": {
+            "$ref": "cpp:effects",
+            "x-cpp": {
+              "label": "這一階每班多的效果",
+              "help": "效果的陣列（每一筆要有 kind）。",
+              "dialect": "event"
+            }
+          },
+          "need": {
+            "type": "object",
+            "properties": {
+              "hours": {
+                "type": "integer",
+                "minimum": 1,
+                "x-cpp": {
+                  "label": "累計小時",
+                  "help": "這份工作累計做滿幾小時（不看班數）。"
+                }
+              },
+              "affinity": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "雇主親密度"
+                }
+              },
+              "extra": {
+                "type": [
+                  "object",
+                  "array"
+                ],
+                "items": {
+                  "type": "object"
+                },
+                "x-cpp": {
+                  "label": "額外條件",
+                  "help": "條件（或條件的陣列）。",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "hours",
+              "affinity"
+            ],
+            "x-cpp": {
+              "label": "怎麼升上來",
+              "help": "第一階不能寫；其餘要寫。"
+            }
+          },
+          "adult": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "成人題材"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "題材標籤",
+              "help": "有被玩家關掉的標籤，這一階不問、停在前一階。",
+              "widget": "tags"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "mult"
+        ],
+        "x-cpp": {
+          "label": "一個階段"
+        }
+      },
+      "x-cpp": {
+        "label": "階段",
+        "help": "2 或 3 個；第一個沒有 need，其餘都要有。",
+        "widget": "json"
+      }
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "wage": {
+            "type": "integer",
+            "minimum": 0,
+            "x-cpp": {
+              "label": "時薪"
+            }
+          },
+          "check": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "attr": {
+                    "type": "string",
+                    "enum": [
+                      "body",
+                      "reflex",
+                      "tech",
+                      "intellect",
+                      "resolve",
+                      "charm"
+                    ],
+                    "x-cpp": {
+                      "label": "屬性",
+                      "labels": {
+                        "body": "體魄",
+                        "reflex": "反射",
+                        "tech": "技術",
+                        "intellect": "智識",
+                        "resolve": "意志",
+                        "charm": "魅力"
+                      }
+                    }
+                  },
+                  "skill": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "基本功",
+                      "help": "基本功的 id。"
+                    }
+                  },
+                  "dc": {
+                    "type": [
+                      "integer",
+                      "string"
+                    ],
+                    "minimum": 1,
+                    "maximum": 40,
+                    "x-cpp": {
+                      "label": "DC",
+                      "help": "1～40 的整數，或階梯的名字（easy、normal、hard、extreme、legendary、mythic）。"
+                    }
+                  }
+                },
+                "required": [
+                  "attr",
+                  "dc"
+                ],
+                "x-cpp": {
+                  "label": "檢定",
+                  "help": "{ attr, skill?, dc }：沒寫就是不擲（當成功）。"
+                }
+              },
+              {
+                "type": "boolean",
+                "const": false,
+                "x-cpp": {
+                  "label": "不擲",
+                  "help": "false：這一種不擲檢定。"
+                }
+              }
+            ],
+            "x-cpp": {
+              "label": "檢定",
+              "help": "沒寫用工作的 check；false 是這一種不擲。",
+              "widget": "json"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "x-cpp": {
+              "label": "題材標籤",
+              "help": "被篩選關掉的模式不列。",
+              "widget": "tags"
+            }
+          },
+          "perks": {
+            "$ref": "cpp:effects",
+            "x-cpp": {
+              "label": "附帶的效果",
+              "help": "效果的陣列（每一筆要有 kind）。",
+              "dialect": "event"
+            }
+          },
+          "amnesia": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "不記得過程",
+              "help": "結算報告只給結果與一段模糊的殘留。"
+            }
+          },
+          "every": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hours": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "x-cpp": {
+                    "label": "累計小時"
+                  }
+                },
+                "effects": {
+                  "$ref": "cpp:effects",
+                  "x-cpp": {
+                    "label": "給的效果",
+                    "help": "效果的陣列（每一筆要有 kind）。",
+                    "dialect": "event"
+                  }
+                }
+              },
+              "required": [
+                "hours",
+                "effects"
+              ],
+              "x-cpp": {
+                "label": "每做滿幾小時"
+              }
+            },
+            "x-cpp": {
+              "label": "累計給效果",
+              "help": "每累計做滿幾小時給一次。",
+              "widget": "json"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "wage"
+        ],
+        "x-cpp": {
+          "label": "一種做法"
+        }
+      },
+      "x-cpp": {
+        "label": "模式",
+        "help": "{ 模式 id: { name, wage, ... } }：有模式的工作上班前要選一種。",
+        "widget": "json"
+      }
+    },
+    "cut": {
+      "type": "object",
+      "properties": {
+        "house": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "店家抽幾成"
+          }
+        },
+        "rent": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "每班租金"
+          }
+        }
+      },
+      "required": [
+        "house"
+      ],
+      "x-cpp": {
+        "label": "店家分帳",
+        "help": "{ house, rent? }：沒寫 cut 的工作 wage 是自己拿到的。"
+      }
+    },
+    "wage_formula": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "type": "number",
+          "x-cpp": {
+            "label": "底薪"
+          }
+        },
+        "add": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stat": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "衍生數值",
+                  "help": "衍生數值的 id。"
+                }
+              },
+              "meter": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "量表",
+                  "help": "量表的種類。"
+                }
+              },
+              "div": {
+                "type": "number",
+                "x-cpp": {
+                  "label": "除以",
+                  "help": "大於 0。"
+                }
+              }
+            },
+            "required": [
+              "div"
+            ],
+            "x-cpp": {
+              "label": "一項",
+              "help": "stat 與 meter 寫其中一個。"
+            }
+          },
+          "x-cpp": {
+            "label": "加項",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "base",
+        "add"
+      ],
+      "x-cpp": {
+        "label": "公式型時薪",
+        "help": "{ base, add }：base 加上每一項（衍生數值或量表）÷ div，無條件捨去。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "facility",
+    "wage",
+    "pay",
+    "stages"
+  ],
+  "examples": [
+    {
+      "id": "jb_demo",
+      "name": "示範打工",
+      "facility": "convenience_store",
+      "pay": "cash",
+      "wage": 20,
+      "stages": [
+        {
+          "name": "新手",
+          "mult": 1
+        },
+        {
+          "name": "老手",
+          "mult": 1.5,
+          "need": {
+            "hours": 30,
+            "affinity": 20
+          }
+        }
+      ]
+    },
+    {
+      "id": "jb_full",
+      "name": "完整打工",
+      "facility": "b_hive_1/F2",
+      "district": "hive",
+      "employer": "npc_lian",
+      "check": {
+        "attr": "charm",
+        "skill": "performance",
+        "dc": 12
+      },
+      "wage": 40,
+      "pay": "cred",
+      "uniform": {
+        "mode": "issue",
+        "require": {
+          "kind": "wearing",
+          "tag": "apron"
+        },
+        "items": [
+          {
+            "item": "it_zip_tie",
+            "slot": "torso"
+          }
+        ],
+        "text": "店裡發的圍裙。"
+      },
+      "days": {
+        "weekday": [
+          0,
+          1,
+          2
+        ],
+        "time": [
+          "noon",
+          "afternoon"
+        ]
+      },
+      "perks": [
+        {
+          "kind": "cash",
+          "amount": 5
+        }
+      ],
+      "stages": [
+        {
+          "name": "新手",
+          "mult": 1,
+          "perks": [
+            {
+              "kind": "cash",
+              "amount": 2
+            }
+          ],
+          "adult": false,
+          "tags": [
+            "maid"
+          ]
+        },
+        {
+          "name": "店員",
+          "mult": 1.5,
+          "need": {
+            "hours": 30,
+            "affinity": 20,
+            "extra": {
+              "kind": "flag",
+              "key": "met_boss"
+            }
+          }
+        },
+        {
+          "name": "店長",
+          "mult": 2,
+          "need": {
+            "hours": 72,
+            "affinity": 40
+          }
+        }
+      ],
+      "modes": {
+        "chip": {
+          "name": "戴晶片",
+          "wage": 60,
+          "check": {
+            "attr": "resolve",
+            "skill": "composure",
+            "dc": "hard"
+          },
+          "tags": [
+            "puppet"
+          ],
+          "perks": [
+            {
+              "kind": "cash",
+              "amount": 3
+            }
+          ],
+          "amnesia": true,
+          "every": [
+            {
+              "hours": 18,
+              "effects": [
+                {
+                  "kind": "cash",
+                  "amount": 10
+                }
+              ]
+            }
+          ]
+        },
+        "clear": {
+          "name": "清醒",
+          "wage": 40,
+          "check": false
+        }
+      },
+      "cut": {
+        "house": 0.4,
+        "rent": 10
+      },
+      "wage_formula": {
+        "base": 10,
+        "add": [
+          {
+            "stat": "charm",
+            "div": 4
+          },
+          {
+            "meter": "fame",
+            "div": 10
+          }
+        ]
+      }
+    }
+  ]
+}

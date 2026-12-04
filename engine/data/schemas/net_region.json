@@ -1,0 +1,898 @@
+{
+  "kind": "net_region",
+  "description": "網內的一區（CYBERSPACE 8.1～8.9；DATA 第 10 節；features/netrun/model.ts）：子網、迷宮館、沉船帶、深海、永晝園各一筆，帶地圖大小、挖多少格、壓力條（追蹤度或沉溺）、DC、每一層放什麼。規則表式的內容，數字欄唯讀。 注意：pressure 是 sink 的區另有 sink（沉溺的各項數字）一欄，validate 只准 sink 的區寫它、只准 trace 的區寫 pursuit 與 unplug_trace，兩邊在一筆裡不能同時出現，所以欄位表只列 trace 那一邊；sink 請在 JSON 分頁寫。",
+  "x-cpp": {
+    "category": "net",
+    "group": "子網的節點與主題",
+    "label": "網內的區",
+    "edit": "form",
+    "order": 32
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：subnet、maze、wreck、deep、evergleam。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "map_kind": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "地圖種類",
+        "help": "subnet、maze、wreck、deep、evergleam。"
+      }
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 5,
+        "maximum": 41
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "地圖大小",
+        "help": "[寬, 高]，各 5～41 的整數。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "carve": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 500
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "挖幾格",
+        "help": "[最少, 最多]，1～500 的整數。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "sight": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9,
+      "x-cpp": {
+        "label": "視野",
+        "help": "1～9。",
+        "readonly": true
+      }
+    },
+    "oneway": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "單向鏈路比例",
+        "help": "0～1。",
+        "readonly": true
+      }
+    },
+    "fragile": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "脆弱鏈路比例",
+        "help": "0～1。",
+        "readonly": true
+      }
+    },
+    "loops": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "迴圈",
+        "help": "0～6。",
+        "readonly": true
+      }
+    },
+    "pressure": {
+      "type": "string",
+      "enum": [
+        "trace",
+        "sink",
+        "none"
+      ],
+      "x-cpp": {
+        "label": "壓力條",
+        "labels": {
+          "trace": "追蹤度",
+          "sink": "沉溺",
+          "none": "沒有"
+        }
+      }
+    },
+    "pursuit": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "追捕",
+        "help": "只有 pressure 是 trace 的區可以寫。"
+      }
+    },
+    "unplug_trace": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "properties": {
+          "max": {
+            "type": "integer",
+            "minimum": -30,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "追蹤度上限",
+              "help": "由小到大。",
+              "readonly": true
+            }
+          },
+          "dc": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 60,
+            "x-cpp": {
+              "label": "DC",
+              "readonly": true
+            }
+          },
+          "load": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "x-cpp": {
+              "label": "感載",
+              "readonly": true
+            }
+          },
+          "sink": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "x-cpp": {
+              "label": "沉溺",
+              "readonly": true
+            }
+          },
+          "blocked": {
+            "type": "boolean",
+            "const": true,
+            "x-cpp": {
+              "label": "不能拔線",
+              "widget": "toggle"
+            }
+          }
+        },
+        "required": [
+          "max"
+        ],
+        "additionalProperties": false,
+        "x-cpp": {
+          "label": "一列",
+          "help": "{ max, dc?, load?, sink?, blocked? }"
+        }
+      },
+      "x-cpp": {
+        "label": "拔線表",
+        "help": "一到十二列，max 由小到大；只有 pressure 是 trace 的區可以寫。",
+        "widget": "json"
+      }
+    },
+    "safe": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "有安全點"
+      }
+    },
+    "puzzle": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "機關數",
+        "help": "[最少, 最多]，0～20。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "handled": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^.$"
+      },
+      "x-cpp": {
+        "label": "由功能處理的標記",
+        "help": "標記（一個字元）的陣列。",
+        "widget": "tags"
+      }
+    },
+    "cover": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "dense",
+            "medium",
+            "sparse",
+            "one_sided"
+          ],
+          "x-cpp": {
+            "label": "名字",
+            "labels": {
+              "dense": "密",
+              "medium": "中",
+              "sparse": "疏",
+              "one_sided": "單邊"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ally": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "x-cpp": {
+                "label": "我方",
+                "widget": "json"
+              }
+            },
+            "foe": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "x-cpp": {
+                "label": "敵方",
+                "widget": "json"
+              }
+            }
+          },
+          "required": [
+            "ally",
+            "foe"
+          ],
+          "x-cpp": {
+            "label": "逐格",
+            "help": "{ ally, foe } 各四格（0～2）。"
+          }
+        }
+      ],
+      "x-cpp": {
+        "label": "遮蔽",
+        "help": "dense、medium、sparse、one_sided 之一，或 { ally, foe } 各四格。",
+        "widget": "json"
+      }
+    },
+    "dc": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 60
+      },
+      "minItems": 5,
+      "maxItems": 5,
+      "x-cpp": {
+        "label": "DC",
+        "help": "五個整數（I～V 級各一）。",
+        "widget": "json",
+        "readonly": true
+      }
+    },
+    "layer": {
+      "type": "object",
+      "properties": {
+        "foe": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "敵人",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "patrol": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "巡邏",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "archive": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "檔案庫",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "trap": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "陷阱",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "rest": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "休息點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "safe": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "安全點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "control": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "控制節點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "person": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "人",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "每一層放什麼",
+        "help": "每一種是 [最少, 最多]。"
+      }
+    },
+    "commission": {
+      "type": "object",
+      "properties": {
+        "foe": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "敵人",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "patrol": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "巡邏",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "archive": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "檔案庫",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "trap": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "陷阱",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "rest": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "休息點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "safe": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "安全點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "control": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "控制節點",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        },
+        "person": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "x-cpp": {
+            "label": "人",
+            "help": "[最少, 最多]，0～20 的整數。",
+            "widget": "json",
+            "readonly": true
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "委託的子網放什麼",
+        "help": "每一種是 [最少, 最多]。"
+      }
+    },
+    "archive_table": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "number",
+            "x-cpp": {
+              "label": "權重",
+              "help": "大於 0。",
+              "readonly": true
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "give": {
+            "$ref": "cpp:effects",
+            "x-cpp": {
+              "label": "給的效果",
+              "help": "一串效果（每一筆是一個物件）。",
+              "dialect": "event"
+            }
+          }
+        },
+        "required": [
+          "weight",
+          "name",
+          "give"
+        ],
+        "x-cpp": {
+          "label": "一列"
+        }
+      },
+      "x-cpp": {
+        "label": "檔案庫的表",
+        "help": "{ weight, name, give } 的陣列。",
+        "widget": "json"
+      }
+    },
+    "affixes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "詞條",
+        "help": "這一區會擲的詞條（net_affix 的 id），最多 40 個。",
+        "ref": "net_affix"
+      },
+      "maxItems": 40
+    },
+    "temper": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "勢力的調性",
+        "help": "{ 勢力 id: 詞條的效果 }：效果只收 net_affix 的 fx 那一組鍵。",
+        "widget": "json"
+      }
+    },
+    "trap": {
+      "type": "object",
+      "properties": {
+        "alarm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "警報",
+            "readonly": true
+          }
+        },
+        "loop_load": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "迴圈感載",
+            "readonly": true
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "陷阱",
+        "help": "{ alarm, loop_load }。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "map_kind",
+    "size",
+    "carve",
+    "pressure",
+    "dc",
+    "layer"
+  ],
+  "examples": [
+    {
+      "id": "rg_demo",
+      "name": "示範區",
+      "map_kind": "subnet",
+      "size": [
+        11,
+        9
+      ],
+      "carve": [
+        30,
+        40
+      ],
+      "pressure": "none",
+      "dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "layer": {
+        "foe": [
+          2,
+          3
+        ],
+        "patrol": [
+          1,
+          1
+        ],
+        "archive": [
+          1,
+          2
+        ],
+        "trap": [
+          1,
+          2
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "rg_full",
+      "name": "完整區",
+      "map_kind": "wreck",
+      "size": [
+        11,
+        9
+      ],
+      "carve": [
+        28,
+        36
+      ],
+      "sight": 2,
+      "oneway": 0.1,
+      "fragile": 0.1,
+      "loops": 2,
+      "pressure": "trace",
+      "pursuit": true,
+      "unplug_trace": [
+        {
+          "max": 30,
+          "dc": 10,
+          "load": 5,
+          "sink": 1,
+          "blocked": true
+        },
+        {
+          "max": 100
+        }
+      ],
+      "safe": true,
+      "puzzle": [
+        1,
+        2
+      ],
+      "handled": [
+        "b"
+      ],
+      "cover": "medium",
+      "dc": [
+        10,
+        13,
+        16,
+        19,
+        22
+      ],
+      "layer": {
+        "foe": [
+          2,
+          4
+        ],
+        "patrol": [
+          0,
+          1
+        ],
+        "archive": [
+          2,
+          3
+        ],
+        "trap": [
+          1,
+          2
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          1,
+          1
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      },
+      "commission": {
+        "foe": [
+          1,
+          1
+        ],
+        "patrol": [
+          1,
+          1
+        ],
+        "archive": [
+          0,
+          0
+        ],
+        "trap": [
+          1,
+          2
+        ],
+        "rest": [
+          1,
+          1
+        ],
+        "safe": [
+          0,
+          0
+        ],
+        "control": [
+          0,
+          0
+        ],
+        "person": [
+          0,
+          0
+        ]
+      },
+      "archive_table": [
+        {
+          "weight": 1,
+          "name": "舊檔案",
+          "give": [
+            {
+              "kind": "cash",
+              "amount": 30
+            }
+          ]
+        }
+      ],
+      "affixes": [
+        "af_full"
+      ],
+      "temper": {
+        "hizakura": {
+          "foe_plus": 1
+        }
+      },
+      "trap": {
+        "alarm": 10,
+        "loop_load": 5
+      }
+    }
+  ]
+}

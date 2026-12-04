@@ -1,0 +1,99 @@
+{
+  "kind": "auction_bidder",
+  "description": "競標者（DATA 7.8；features/auction/model.ts）：場上跟玩家搶的人，對哪幾種拍品有興趣。",
+  "x-cpp": {
+    "category": "world",
+    "group": "拍賣行",
+    "label": "競標者",
+    "edit": "form",
+    "order": 92
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：bd_collector。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "npc": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "對應的人物",
+        "help": "認識的人；沒寫是路人。",
+        "ref": "npc"
+      }
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "part",
+          "cyberware",
+          "art",
+          "secret",
+          "contract"
+        ],
+        "x-cpp": {
+          "label": "拍品種類",
+          "labels": {
+            "part": "零件",
+            "cyberware": "義體",
+            "art": "藝術品",
+            "secret": "機密",
+            "contract": "契約"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "有興趣的種類",
+        "help": "至少一種。",
+        "widget": "json"
+      }
+    },
+    "weight": {
+      "type": "number",
+      "x-cpp": {
+        "label": "權重",
+        "help": "大於 0；被抽到的機率。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "interests"
+  ],
+  "examples": [
+    {
+      "id": "bd_demo",
+      "name": "示範競標者",
+      "interests": [
+        "part"
+      ]
+    },
+    {
+      "id": "bd_full",
+      "name": "收藏家",
+      "npc": "npc_monroe",
+      "interests": [
+        "art",
+        "secret"
+      ],
+      "weight": 2
+    }
+  ]
+}

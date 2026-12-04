@@ -1,0 +1,139 @@
+{
+  "kind": "maze_table",
+  "description": "迷宮館的表（CYBERSPACE 8.2；DATA 第 10 節；features/maze/model.ts）：寶箱表與獎品表，各一筆 d6 的表。每一列要有 give、chips 或 prize 其中一個。",
+  "x-cpp": {
+    "category": "net",
+    "group": "迷宮館與永晝園",
+    "label": "迷宮館的表",
+    "edit": "form",
+    "order": 21
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：mzt_chest。",
+        "order": 0
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "chest",
+        "prize"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "labels": {
+          "chest": "寶箱",
+          "prize": "獎品"
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "number",
+            "x-cpp": {
+              "label": "權重",
+              "help": "大於 0。"
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "give": {
+            "$ref": "cpp:effects",
+            "x-cpp": {
+              "label": "給的效果",
+              "help": "一串效果（每一筆是一個物件）。",
+              "dialect": "event"
+            }
+          },
+          "chips": {
+            "type": [
+              "integer",
+              "array"
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "x-cpp": {
+              "label": "籌碼",
+              "help": "0 以上的整數，或 [最少, 最多]。",
+              "widget": "json"
+            }
+          },
+          "prize": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "再擲獎品表",
+              "help": "寶箱：再擲一次獎品表。"
+            }
+          }
+        },
+        "required": [
+          "weight"
+        ],
+        "x-cpp": {
+          "label": "一列"
+        }
+      },
+      "x-cpp": {
+        "label": "列",
+        "help": "至少一列。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "rows"
+  ],
+  "examples": [
+    {
+      "id": "mzt_demo",
+      "kind": "prize",
+      "rows": [
+        {
+          "weight": 1,
+          "chips": 30
+        }
+      ]
+    },
+    {
+      "id": "mzt_full",
+      "kind": "chest",
+      "rows": [
+        {
+          "weight": 2,
+          "name": "比賽籌碼",
+          "give": [
+            {
+              "kind": "cash",
+              "amount": 20
+            }
+          ],
+          "chips": [
+            3,
+            8
+          ],
+          "prize": true
+        }
+      ]
+    }
+  ]
+}

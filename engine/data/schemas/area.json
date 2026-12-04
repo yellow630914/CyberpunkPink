@@ -1,0 +1,525 @@
+{
+  "kind": "area",
+  "description": "任務區域（SITES 第 11 節；DATA 14.4；features/sites/areas.ts）：地下城式的區，在街上設施進去，有遭遇點（M）、陷阱（P）、藏貨（L）、安全點（R）；版面上的 M、P、L 用 cells[].kind 對到這裡 encounters、traps、caches 的鍵。",
+  "x-cpp": {
+    "category": "world",
+    "group": "地點",
+    "label": "任務區域",
+    "edit": "form",
+    "order": 61
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ar_chute。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "ref": "district"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級"
+      }
+    },
+    "map": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "地圖",
+        "help": "地圖的 kind 要是 area，1～4 張圖。",
+        "ref": "special_map"
+      }
+    },
+    "entrance": {
+      "type": "object",
+      "properties": {
+        "block": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "街區",
+            "ref": "block"
+          }
+        },
+        "facility": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "設施標記",
+            "help": "街區版面上的 F 標記。"
+          }
+        }
+      },
+      "required": [
+        "block",
+        "facility"
+      ],
+      "x-cpp": {
+        "label": "街上的入口",
+        "help": "{ block, facility }。"
+      }
+    },
+    "requires": {
+      "type": [
+        "object",
+        "array"
+      ],
+      "items": {
+        "type": "object"
+      },
+      "x-cpp": {
+        "label": "開啟條件",
+        "help": "條件（{ kind, … }）或條件的陣列；不成立進不去。",
+        "widget": "json"
+      }
+    },
+    "light": {
+      "type": "string",
+      "enum": [
+        "dark",
+        "lit",
+        "night"
+      ],
+      "x-cpp": {
+        "label": "光線",
+        "help": "light 與每張圖的 dark 要對得上。",
+        "labels": {
+          "dark": "暗",
+          "lit": "亮",
+          "night": "夜晚才暗"
+        }
+      }
+    },
+    "refresh": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "never",
+            "leave",
+            "days"
+          ],
+          "x-cpp": {
+            "label": "模式",
+            "labels": {
+              "never": "不重擺",
+              "leave": "離開就重擺",
+              "days": "隔幾天重擺"
+            }
+          }
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "x-cpp": {
+            "label": "幾天",
+            "help": "mode 是 days 時才寫。"
+          }
+        }
+      },
+      "required": [
+        "mode"
+      ],
+      "x-cpp": {
+        "label": "重擺",
+        "help": "{ mode, days? }：離開之後怎麼處理。"
+      }
+    },
+    "encounters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "foes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/unit"
+            },
+            "x-cpp": {
+              "label": "敵人",
+              "help": "至少一個。",
+              "widget": "json"
+            }
+          },
+          "faction": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "勢力",
+              "ref": "faction"
+            }
+          },
+          "cover": {
+            "type": [
+              "string",
+              "object"
+            ],
+            "x-cpp": {
+              "label": "遮蔽配置",
+              "help": "dense、medium、sparse、one_sided 其中一個，或八格逐格寫 { ally, foe }。",
+              "widget": "json"
+            }
+          }
+        },
+        "required": [
+          "foes"
+        ],
+        "x-cpp": {
+          "label": "要先打一場",
+          "help": "{ foes, faction?, cover? }。"
+        }
+      },
+      "x-cpp": {
+        "label": "遭遇",
+        "help": "{ 鍵: { foes, faction?, cover? } }：版面上 M 的 kind 對到這裡的鍵。",
+        "widget": "json"
+      }
+    },
+    "traps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "check": {
+            "type": "object",
+            "properties": {
+              "attr": {
+                "type": "string",
+                "enum": [
+                  "body",
+                  "reflex",
+                  "tech",
+                  "intellect",
+                  "resolve",
+                  "charm"
+                ],
+                "x-cpp": {
+                  "label": "屬性",
+                  "labels": {
+                    "body": "體魄",
+                    "reflex": "反射",
+                    "tech": "技術",
+                    "intellect": "智識",
+                    "resolve": "意志",
+                    "charm": "魅力"
+                  }
+                }
+              },
+              "skill": {
+                "type": "string",
+                "pattern": "\\S",
+                "x-cpp": {
+                  "label": "基本功",
+                  "help": "基本功的 id。"
+                }
+              },
+              "dc": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40,
+                "x-cpp": {
+                  "label": "DC"
+                }
+              }
+            },
+            "required": [
+              "attr",
+              "skill"
+            ],
+            "x-cpp": {
+              "label": "檢定",
+              "help": "{ attr, skill, dc? }。"
+            }
+          },
+          "fail": {
+            "$ref": "cpp:effects",
+            "x-cpp": {
+              "label": "失敗的效果",
+              "help": "失敗時跑的效果（可以是空的）。",
+              "dialect": "event"
+            }
+          },
+          "fight": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "引發戰鬥",
+              "help": "encounters 的鍵。"
+            }
+          }
+        },
+        "required": [
+          "fail"
+        ],
+        "x-cpp": {
+          "label": "一種陷阱"
+        }
+      },
+      "x-cpp": {
+        "label": "陷阱",
+        "help": "{ 鍵: { name?, check?, fail, fight? } }：版面上 P 的 kind 對到這裡的鍵。",
+        "widget": "json"
+      }
+    },
+    "caches": {
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "give": {
+                "$ref": "cpp:effects",
+                "x-cpp": {
+                  "label": "給的效果",
+                  "dialect": "event"
+                }
+              }
+            },
+            "required": [
+              "give"
+            ],
+            "x-cpp": {
+              "label": "固定給",
+              "help": "{ give }。"
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "table": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "weight": {
+                      "type": "number",
+                      "x-cpp": {
+                        "label": "權重",
+                        "help": "大於 0。"
+                      }
+                    },
+                    "give": {
+                      "$ref": "cpp:effects",
+                      "x-cpp": {
+                        "label": "給的效果",
+                        "dialect": "event"
+                      }
+                    }
+                  },
+                  "required": [
+                    "weight",
+                    "give"
+                  ],
+                  "x-cpp": {
+                    "label": "一列"
+                  }
+                },
+                "x-cpp": {
+                  "label": "表",
+                  "help": "至少一列。",
+                  "widget": "json"
+                }
+              }
+            },
+            "required": [
+              "table"
+            ],
+            "x-cpp": {
+              "label": "照權重擲一次",
+              "help": "{ table: [{ weight, give }] }。"
+            }
+          }
+        ],
+        "x-cpp": {
+          "label": "一種藏貨",
+          "help": "give 與 table 只能寫一個。"
+        }
+      },
+      "x-cpp": {
+        "label": "藏貨",
+        "help": "{ 鍵: { give } 或 { table } }：版面上 L 的 kind 對到這裡的鍵。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "district",
+    "grade",
+    "map",
+    "entrance",
+    "light",
+    "refresh"
+  ],
+  "examples": [
+    {
+      "id": "ar_demo",
+      "name": "示範區",
+      "district": "hive",
+      "grade": 1,
+      "map": "map_chute",
+      "entrance": {
+        "block": "b_hive_2",
+        "facility": "F7"
+      },
+      "light": "lit",
+      "refresh": {
+        "mode": "leave"
+      }
+    },
+    {
+      "id": "ar_full",
+      "name": "完整的區",
+      "district": "hive",
+      "grade": 2,
+      "map": "map_chute",
+      "entrance": {
+        "block": "b_hive_2",
+        "facility": "F7"
+      },
+      "requires": {
+        "kind": "in_district",
+        "districts": [
+          "hive"
+        ]
+      },
+      "light": "dark",
+      "refresh": {
+        "mode": "days",
+        "days": 3
+      },
+      "encounters": {
+        "rats": {
+          "foes": [
+            {
+              "from": "enemy",
+              "id": "en_orihime_patrol",
+              "grade": 1,
+              "slot": 1
+            }
+          ],
+          "faction": "orihime",
+          "cover": "sparse"
+        }
+      },
+      "traps": {
+        "wire": {
+          "name": "絆線",
+          "check": {
+            "attr": "intellect",
+            "skill": "investigate",
+            "dc": 13
+          },
+          "fail": [
+            {
+              "kind": "hp",
+              "amount": -6
+            }
+          ],
+          "fight": "rats"
+        }
+      },
+      "caches": {
+        "junk": {
+          "give": [
+            {
+              "kind": "cash",
+              "amount": 25
+            }
+          ]
+        },
+        "loot": {
+          "table": [
+            {
+              "weight": 1,
+              "give": [
+                {
+                  "kind": "cash",
+                  "amount": 50
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "來源",
+            "help": "單位的來源：enemy、actor、unit，或別的功能登記的來源。"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "id",
+            "help": "來源裡的 id，例：敵人的 id。"
+          }
+        },
+        "grade": {
+          "type": "integer",
+          "x-cpp": {
+            "label": "等級"
+          }
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 0,
+          "x-cpp": {
+            "label": "站位",
+            "help": "指定站第幾格；沒寫照順序排。"
+          }
+        }
+      },
+      "required": [
+        "from"
+      ],
+      "x-cpp": {
+        "label": "一個敵人",
+        "help": "{ from, ... }：其餘的鍵照 from 的單位來源讀。"
+      }
+    }
+  }
+}

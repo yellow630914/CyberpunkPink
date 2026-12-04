@@ -1,0 +1,242 @@
+{
+  "kind": "net_affix",
+  "description": "子網的詞條（CYBERSPACE 8.3；features/netrun/model.ts）：生成子網時擲到的特徵，效果只收封閉的一組鍵。",
+  "x-cpp": {
+    "category": "net",
+    "group": "子網的節點與主題",
+    "label": "詞條",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：af_quiet。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "region": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "沒寫是共通詞條；寫了只有那一區會擲到。",
+        "ref": "net_region"
+      }
+    },
+    "fx": {
+      "$ref": "#/$defs/fx",
+      "x-cpp": {
+        "label": "效果"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "fx"
+  ],
+  "examples": [
+    {
+      "id": "af_demo",
+      "name": "示範詞條",
+      "fx": {}
+    },
+    {
+      "id": "af_full",
+      "name": "完整詞條",
+      "region": "subnet",
+      "fx": {
+        "foe_plus": 1,
+        "foe_minus": 1,
+        "patrol_plus": 1,
+        "archive_plus": 1,
+        "archive_minus": 1,
+        "trap_minus": 1,
+        "layer_plus": 1,
+        "white_plus": 1,
+        "gate_dc": 2,
+        "trace_start": 5,
+        "check_mod": -1,
+        "no_patrol": true,
+        "trap_marked": true,
+        "all_pink": true,
+        "first_ambush": true,
+        "hot_spot": true,
+        "oneway": 0.2
+      }
+    }
+  ],
+  "$defs": {
+    "fx": {
+      "type": "object",
+      "properties": {
+        "foe_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放敵人",
+            "help": "0～4 的整數。"
+          }
+        },
+        "foe_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放敵人",
+            "help": "0～4 的整數。"
+          }
+        },
+        "patrol_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放巡邏",
+            "help": "0～4 的整數。"
+          }
+        },
+        "archive_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放檔案庫",
+            "help": "0～4 的整數。"
+          }
+        },
+        "archive_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放檔案庫",
+            "help": "0～4 的整數。"
+          }
+        },
+        "trap_minus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "少放陷阱",
+            "help": "0～4 的整數。"
+          }
+        },
+        "layer_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多一層",
+            "help": "0～4 的整數。"
+          }
+        },
+        "white_plus": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "x-cpp": {
+            "label": "多放白色節點",
+            "help": "0～4 的整數。"
+          }
+        },
+        "gate_dc": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "閘門 DC",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "trace_start": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "起始追蹤度",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "check_mod": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 30,
+          "x-cpp": {
+            "label": "檢定修正",
+            "help": "−30～30 的整數。"
+          }
+        },
+        "no_patrol": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "沒有巡邏",
+            "widget": "toggle"
+          }
+        },
+        "trap_marked": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "陷阱有標記",
+            "widget": "toggle"
+          }
+        },
+        "all_pink": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "全是粉色",
+            "widget": "toggle"
+          }
+        },
+        "first_ambush": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "第一場被埋伏",
+            "widget": "toggle"
+          }
+        },
+        "hot_spot": {
+          "type": "boolean",
+          "const": true,
+          "x-cpp": {
+            "label": "熱點",
+            "widget": "toggle"
+          }
+        },
+        "oneway": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-cpp": {
+            "label": "單向鏈路比例",
+            "help": "0～1 的數字。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "詞條的效果",
+        "help": "只收封閉的鍵（見各欄位）。"
+      }
+    }
+  }
+}

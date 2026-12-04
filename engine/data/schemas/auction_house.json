@@ -1,0 +1,237 @@
+{
+  "kind": "auction_house",
+  "description": "拍賣行（DATA 7.8；features/auction/model.ts）：每一家哪一天、哪個時段開槌，一場幾件、賣哪幾種、幾個競標者，怎麼取得會員資格。",
+  "x-cpp": {
+    "category": "world",
+    "group": "拍賣行",
+    "label": "拍賣行",
+    "edit": "form",
+    "order": 90
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：ah_sakura。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "weekday": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 6,
+      "x-cpp": {
+        "label": "星期幾",
+        "help": "0～6，0 是週一。"
+      }
+    },
+    "segment": {
+      "type": "string",
+      "enum": [
+        "dawn",
+        "morning",
+        "noon",
+        "afternoon",
+        "prime",
+        "late"
+      ],
+      "x-cpp": {
+        "label": "時段",
+        "help": "開槌的時段。",
+        "labels": {
+          "dawn": "清晨",
+          "morning": "上午",
+          "noon": "中午",
+          "afternoon": "下午",
+          "prime": "黃金時段",
+          "late": "深夜"
+        }
+      }
+    },
+    "lots": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "一場幾件",
+        "help": "[最少, 最多]：兩個整數，最少 1、不超過最多。",
+        "widget": "json"
+      }
+    },
+    "kinds": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "part",
+          "cyberware",
+          "art",
+          "secret",
+          "contract"
+        ],
+        "x-cpp": {
+          "label": "拍品種類",
+          "labels": {
+            "part": "零件",
+            "cyberware": "義體",
+            "art": "藝術品",
+            "secret": "機密",
+            "contract": "契約"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "賣哪幾種",
+        "help": "至少一種。",
+        "widget": "json"
+      }
+    },
+    "must": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "part",
+          "cyberware",
+          "art",
+          "secret",
+          "contract"
+        ],
+        "x-cpp": {
+          "label": "拍品種類",
+          "labels": {
+            "part": "零件",
+            "cyberware": "義體",
+            "art": "藝術品",
+            "secret": "機密",
+            "contract": "契約"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "一定有",
+        "help": "每一種都要在 kinds 裡。",
+        "widget": "json"
+      }
+    },
+    "bidders": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "競標者人數",
+        "help": "[最少, 最多]：兩個整數，最少 0、不超過最多。",
+        "widget": "json"
+      }
+    },
+    "member": {
+      "type": "object",
+      "properties": {
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "勢力",
+            "help": "要這個勢力的好感。",
+            "ref": "faction"
+          }
+        },
+        "favor_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "x-cpp": {
+            "label": "好感門檻",
+            "help": "要和 faction 一起寫；FACTIONS 5.1：40 是友好。"
+          }
+        },
+        "ref": {
+          "type": "boolean",
+          "x-cpp": {
+            "label": "可以用推薦函"
+          }
+        }
+      },
+      "x-cpp": {
+        "label": "會員資格",
+        "help": "{ faction?, favor_min?, ref? }：都不寫是人人能進。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "weekday",
+    "segment",
+    "lots",
+    "kinds",
+    "bidders",
+    "member"
+  ],
+  "examples": [
+    {
+      "id": "ah_demo",
+      "name": "示範拍賣行",
+      "weekday": 5,
+      "segment": "prime",
+      "lots": [
+        3,
+        5
+      ],
+      "kinds": [
+        "part"
+      ],
+      "bidders": [
+        2,
+        4
+      ],
+      "member": {}
+    },
+    {
+      "id": "ah_full",
+      "name": "完整拍賣行",
+      "weekday": 6,
+      "segment": "late",
+      "lots": [
+        4,
+        8
+      ],
+      "kinds": [
+        "part",
+        "cyberware",
+        "art"
+      ],
+      "must": [
+        "art"
+      ],
+      "bidders": [
+        3,
+        6
+      ],
+      "member": {
+        "faction": "kaleido",
+        "favor_min": 40,
+        "ref": true
+      }
+    }
+  ]
+}

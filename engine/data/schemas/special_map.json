@@ -1,0 +1,895 @@
+{
+  "kind": "special_map",
+  "description": "地圖（DATA 9.3；COMMISSION_MAPS 第 1 節；core/grid/model.ts 的 specialMapProblems）：一份地圖一筆，裡面一到幾張圖（sheets）。街區、網內、家、車廂、要地、任務區域、委託副本都用它；kind 決定它屬於哪個世界（block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area，或委託副本的模板種類）。validate 會檢查每一張圖的版面、標記與版面對得上、每個標記與地板從入口走得到。",
+  "x-cpp": {
+    "category": "world",
+    "group": "地圖",
+    "label": "地圖",
+    "edit": "form",
+    "order": 5
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：map_hive_1。",
+        "order": 0
+      }
+    },
+    "kind": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "種類",
+        "help": "模板的種類：block、bridge、subnet、maze、wreck、deep、evergleam、home、ride、site、area，或委託副本的模板（office_small、club……）。"
+      }
+    },
+    "size": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "x-cpp": {
+        "label": "大小",
+        "help": "[寬, 高]；只是說明，引擎讀每一張圖自己的 size。",
+        "widget": "json"
+      }
+    },
+    "max_maps": {
+      "type": "integer",
+      "minimum": 1,
+      "x-cpp": {
+        "label": "最多幾份",
+        "help": "委託副本的模板：同時最多開幾份。"
+      }
+    },
+    "district_weight": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "x-cpp": {
+        "label": "各區的權重",
+        "help": "{ 區 id: 權重 }：委託副本的模板。",
+        "widget": "json"
+      }
+    },
+    "fits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "適合的委託",
+        "help": "委託的種類（steal_data、erase……）。",
+        "widget": "tags"
+      }
+    },
+    "indoor": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "室內",
+        "help": "整份地圖都是室內；每一張圖可以用自己的 indoor 蓋掉。"
+      }
+    },
+    "sheets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "id",
+              "help": "同一份地圖裡不能重複。"
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "size": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "x-cpp": {
+              "label": "大小",
+              "help": "[寬, 高]。",
+              "widget": "json"
+            }
+          },
+          "layout": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "版面",
+              "help": "一列一個字串、一格一個字元，列數等於高、每列的長度等於寬。#牆 .地板 +門 E入口 T目標 G守衛 C控制 D資料埠 S攝影機 K憑證 X撤離 F設施 O掩體 o半掩體 1～9遭遇點。",
+              "widget": "json"
+            }
+          },
+          "legend": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "wall",
+                "floor",
+                "ground",
+                "water",
+                "door",
+                "door_locked",
+                "window",
+                "vent",
+                "stair_up",
+                "stair_down",
+                "lift",
+                "cover",
+                "half_cover",
+                "crowd",
+                "safe",
+                "hostage",
+                "entry",
+                "target",
+                "data_port",
+                "control",
+                "guard",
+                "camera",
+                "credential",
+                "extract",
+                "facility",
+                "spot",
+                "lurk",
+                "snare",
+                "cache",
+                "rest_spot",
+                "net_gate",
+                "net_archive",
+                "net_control",
+                "net_foe",
+                "net_person",
+                "net_alarm",
+                "net_loop",
+                "net_puzzle",
+                "net_imprint",
+                "net_rest",
+                "net_safe",
+                "net_valve",
+                "net_bridge"
+              ],
+              "x-cpp": {
+                "label": "格子的種類",
+                "labels": {
+                  "wall": "牆",
+                  "floor": "地板",
+                  "ground": "地面",
+                  "water": "水",
+                  "door": "門",
+                  "door_locked": "上鎖的門",
+                  "window": "窗",
+                  "vent": "通風口",
+                  "stair_up": "上樓",
+                  "stair_down": "下樓",
+                  "lift": "電梯",
+                  "cover": "掩體",
+                  "half_cover": "半掩體",
+                  "crowd": "人群",
+                  "safe": "保險箱",
+                  "hostage": "人質",
+                  "entry": "入口",
+                  "target": "目標",
+                  "data_port": "資料埠",
+                  "control": "控制面板",
+                  "guard": "守衛",
+                  "camera": "攝影機",
+                  "credential": "憑證",
+                  "extract": "撤離點",
+                  "facility": "設施",
+                  "spot": "遭遇點",
+                  "lurk": "遭遇（任務區域）",
+                  "snare": "陷阱（任務區域）",
+                  "cache": "藏貨（任務區域）",
+                  "rest_spot": "安全點",
+                  "net_gate": "閘門",
+                  "net_archive": "檔案庫",
+                  "net_control": "控制節點",
+                  "net_foe": "遭遇節點",
+                  "net_person": "人",
+                  "net_alarm": "警報",
+                  "net_loop": "迴圈",
+                  "net_puzzle": "機關",
+                  "net_imprint": "印記",
+                  "net_rest": "休息點",
+                  "net_safe": "安全節點",
+                  "net_valve": "單向鏈路",
+                  "net_bridge": "走過就斷的鏈路"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "圖例",
+              "help": "{ 字元: 格子的種類 }：蓋掉預設的圖例（COMMISSION_MAPS 1.1）。furniture 不能寫在版面上。",
+              "widget": "json"
+            }
+          },
+          "zones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "x-cpp": {
+              "label": "區塊",
+              "help": "和版面一樣大的一張圖，小寫字母是區塊。",
+              "widget": "json"
+            }
+          },
+          "zone_names": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "x-cpp": {
+              "label": "區塊的名字",
+              "help": "{ 字母: 名字 }。",
+              "widget": "json"
+            }
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "id",
+                    "help": "例：E1、T2。"
+                  }
+                },
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-cpp": {
+                    "label": "位置",
+                    "help": "[x, y]：兩個整數。",
+                    "widget": "json"
+                  }
+                },
+                "mark": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "標記",
+                    "help": "版面上的字元，例：E、T、G、C、F、g。"
+                  }
+                },
+                "name": {
+                  "$ref": "cpp:text",
+                  "x-cpp": {
+                    "label": "名字",
+                    "widget": "text"
+                  }
+                },
+                "kind": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "種類",
+                    "help": "入口的種類（window、back、front……）；任務區域的 M、P、L 用它對到區資料 encounters、traps、caches 的鍵。"
+                  }
+                },
+                "need": {
+                  "type": "object",
+                  "x-cpp": {
+                    "label": "進入條件",
+                    "help": "入口的條件（COMMISSION_TEMPLATES 的 entries[].need）；其他標記沒有。",
+                    "widget": "json"
+                  }
+                },
+                "rogue_door": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "流竄 AI 的門",
+                    "help": "群落居民的門：住在這扇門後面的流竄 AI 的 id。"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "at",
+                "mark",
+                "name"
+              ],
+              "x-cpp": {
+                "label": "一個標記",
+                "help": "版面上的一個標記格（E、T、G、C、F……）：id 照「由上到下、由左到右」編號，例：E1、T2；網內的小寫標記是 g1、a1。"
+              }
+            },
+            "x-cpp": {
+              "label": "標記",
+              "help": "版面上畫的每個標記（遭遇點除外）。",
+              "widget": "json"
+            }
+          },
+          "spots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "id",
+                    "help": "例：!1、!2。"
+                  }
+                },
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-cpp": {
+                    "label": "位置",
+                    "help": "[x, y]：兩個整數。",
+                    "widget": "json"
+                  }
+                },
+                "cover": {
+                  "type": [
+                    "string",
+                    "object"
+                  ],
+                  "x-cpp": {
+                    "label": "遮蔽配置",
+                    "help": "dense、medium、sparse、one_sided，或 { ally: [8 格], foe: [8 格] } 逐格寫。",
+                    "widget": "json"
+                  }
+                },
+                "field": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "場地效果",
+                    "help": "dark、crowd……",
+                    "widget": "tags"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "at"
+              ],
+              "x-cpp": {
+                "label": "一個遭遇點",
+                "help": "在這裡開打時，戰場的八格遮蔽照它的配置。"
+              }
+            },
+            "x-cpp": {
+              "label": "遭遇點",
+              "help": "版面上的 1～9。委託副本的模板每張至少兩個；街區、網內、家、車廂、要地與任務區域的地圖不要求。",
+              "widget": "json"
+            }
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "id"
+                  }
+                },
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-cpp": {
+                    "label": "位置",
+                    "help": "[x, y]：兩個整數。",
+                    "widget": "json"
+                  }
+                },
+                "zones": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "管哪些區塊",
+                    "help": "區塊（小寫字母）。",
+                    "widget": "tags"
+                  }
+                },
+                "node": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "子網的控制節點",
+                    "help": "子網裡對應的控制節點 id（cn_ 開頭）。"
+                  }
+                },
+                "devices": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "裝置",
+                    "widget": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "一個控制點",
+                "help": "現實的控制面板對到網內的控制節點。"
+              }
+            },
+            "x-cpp": {
+              "label": "控制點",
+              "widget": "json"
+            }
+          },
+          "patrols": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "guard": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "守衛",
+                    "help": "G 標記的 id。"
+                  }
+                },
+                "route": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "x-cpp": {
+                    "label": "路線",
+                    "help": "照順序走過的區塊（小寫字母）。",
+                    "widget": "tags"
+                  }
+                }
+              },
+              "x-cpp": {
+                "label": "一條巡邏"
+              }
+            },
+            "x-cpp": {
+              "label": "巡邏",
+              "widget": "json"
+            }
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "x-cpp": {
+                    "label": "連接格",
+                    "help": "[[x, y], …]：這一張圖上的一格或幾格，要走得上去。",
+                    "widget": "json"
+                  }
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "接到哪一張",
+                    "help": "同一份地圖裡另一張圖的 id。"
+                  }
+                },
+                "land": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "x-cpp": {
+                    "label": "落腳",
+                    "help": "到了那一張站在哪；沒寫就站在那一張接回這一張的連接格。",
+                    "widget": "json"
+                  }
+                }
+              },
+              "required": [
+                "at",
+                "to"
+              ],
+              "x-cpp": {
+                "label": "一個連接",
+                "help": "一格或幾格接到另一張圖（樓梯、電梯、相通的門）。"
+              }
+            },
+            "x-cpp": {
+              "label": "連接",
+              "widget": "json"
+            }
+          },
+          "scout": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "reveal": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "揭露"
+                  }
+                },
+                "at": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "x-cpp": {
+                    "label": "在哪"
+                  }
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "偵查",
+              "help": "[{ reveal, at }]。",
+              "widget": "json"
+            }
+          },
+          "dark": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "沒有燈",
+              "help": "整張沒有燈（排水道、隧道）：視野只剩腳下。"
+            }
+          },
+          "sight": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9,
+            "x-cpp": {
+              "label": "視野半徑",
+              "help": "1～9；蓋掉預設（平常 5 格、沒有燈 1 格）。"
+            }
+          },
+          "indoor": {
+            "type": "boolean",
+            "x-cpp": {
+              "label": "室內",
+              "help": "這一張是不是室內；沒寫照地圖的 indoor，都沒寫是室外。"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size",
+          "layout"
+        ],
+        "x-cpp": {
+          "label": "一張圖",
+          "help": "DATA 9.3：一格一個字元的版面、圖例、區塊，與標記、遭遇點、連接格一筆一筆列出來。版面上畫的每個標記都要列在 cells（遭遇點列在 spots），反過來也一樣。"
+        }
+      },
+      "x-cpp": {
+        "label": "圖",
+        "help": "至少一張；id 不能重複。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "sheets"
+  ],
+  "examples": [
+    {
+      "id": "map_demo",
+      "kind": "block",
+      "sheets": [
+        {
+          "id": "main",
+          "name": "主圖",
+          "size": [
+            3,
+            3
+          ],
+          "layout": [
+            "#E#",
+            "#.#",
+            "###"
+          ],
+          "cells": [
+            {
+              "id": "E1",
+              "at": [
+                1,
+                0
+              ],
+              "mark": "E",
+              "name": "入口"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "map_full",
+      "kind": "office_small",
+      "size": [
+        7,
+        5
+      ],
+      "max_maps": 2,
+      "district_weight": {
+        "sakura": 3,
+        "hive": 1
+      },
+      "fits": [
+        "steal_data",
+        "erase"
+      ],
+      "indoor": true,
+      "sheets": [
+        {
+          "id": "a",
+          "name": "一樓",
+          "size": [
+            7,
+            5
+          ],
+          "layout": [
+            "#E#####",
+            "#.T.G.#",
+            "#.1x2.#",
+            "#.C...#",
+            "#######"
+          ],
+          "legend": {
+            "x": "cover"
+          },
+          "zones": [
+            "#######",
+            "#aabbb#",
+            "#aabbb#",
+            "#aabbb#",
+            "#######"
+          ],
+          "zone_names": {
+            "a": "接待區",
+            "b": "辦公區"
+          },
+          "cells": [
+            {
+              "id": "E1",
+              "at": [
+                1,
+                0
+              ],
+              "mark": "E",
+              "name": "正門",
+              "kind": "front",
+              "need": {
+                "basic": "athletics",
+                "dc_plus": 3
+              }
+            },
+            {
+              "id": "T1",
+              "at": [
+                2,
+                1
+              ],
+              "mark": "T",
+              "name": "保險櫃",
+              "rogue_door": "rg_demo"
+            },
+            {
+              "id": "G1",
+              "at": [
+                4,
+                1
+              ],
+              "mark": "G",
+              "name": "保全崗"
+            },
+            {
+              "id": "C1",
+              "at": [
+                2,
+                3
+              ],
+              "mark": "C",
+              "name": "控制面板"
+            }
+          ],
+          "spots": [
+            {
+              "id": "!1",
+              "at": [
+                2,
+                2
+              ],
+              "cover": "dense",
+              "field": [
+                "dark"
+              ]
+            },
+            {
+              "id": "!2",
+              "at": [
+                4,
+                2
+              ],
+              "cover": {
+                "ally": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0
+                ],
+                "foe": [
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1
+                ]
+              }
+            }
+          ],
+          "controls": [
+            {
+              "id": "C1",
+              "at": [
+                2,
+                3
+              ],
+              "zones": [
+                "a"
+              ],
+              "node": "cn_demo",
+              "devices": [
+                "lock"
+              ]
+            }
+          ],
+          "patrols": [
+            {
+              "guard": "G1",
+              "route": [
+                "a",
+                "b"
+              ]
+            }
+          ],
+          "links": [
+            {
+              "at": [
+                [
+                  5,
+                  3
+                ]
+              ],
+              "to": "b",
+              "land": [
+                1,
+                1
+              ]
+            }
+          ],
+          "scout": [
+            {
+              "reveal": "T1",
+              "at": "E1"
+            }
+          ],
+          "dark": false,
+          "sight": 4,
+          "indoor": true
+        },
+        {
+          "id": "b",
+          "name": "二樓",
+          "size": [
+            5,
+            3
+          ],
+          "layout": [
+            "#E###",
+            "#1.2#",
+            "#####"
+          ],
+          "cells": [
+            {
+              "id": "E1",
+              "at": [
+                1,
+                0
+              ],
+              "mark": "E",
+              "name": "樓梯口"
+            }
+          ],
+          "spots": [
+            {
+              "id": "!1",
+              "at": [
+                1,
+                1
+              ],
+              "cover": "sparse"
+            },
+            {
+              "id": "!2",
+              "at": [
+                3,
+                1
+              ],
+              "cover": "medium"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
