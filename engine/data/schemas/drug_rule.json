@@ -125,7 +125,7 @@
       },
       "x-cpp": {
         "label": "診所的戒斷療程",
-        "help": "診所的戒斷療程：成癮值 −amount、過 days 天、收 price（診所的戒斷療程 600，DOWNTIME 3.5 節；district_price：price 乘這一區的物價倍率，預設乘，M4 收尾修正批）"
+        "help": "診所的戒斷療程：成癮值 −amount、過 days 天、收 price（診所的戒斷療程 600，DOWNTIME 3.5 節；district_price：price 乘這一區的物價倍率，預設不乘（使用者 2026-12-04），M4 收尾修正批）"
       }
     },
     "suppressant": {
@@ -205,7 +205,7 @@
         "amount": 40,
         "days": 3,
         "price": 600,
-        "district_price": true
+        "district_price": false
       },
       "suppressant": {
         "floor": -10,

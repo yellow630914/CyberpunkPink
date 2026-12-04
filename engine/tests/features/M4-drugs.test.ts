@@ -731,7 +731,7 @@ describe('戒斷療程', () => {
     expect(reports(g, 'drug.detox')).toHaveLength(1)
   })
 
-  it('療程的價錢乘這一區的物價倍率（drug_rule.detox.district_price，預設乘；M4 收尾修正批）：倍率 2 時 600 變 1,200；關掉照舊；免費的設施不收；格式不對載入時擋下', () => {
+  it('療程的價錢乘這一區的物價倍率（drug_rule.detox.district_price，預設不乘，使用者 2026-12-04）：預設倍率 2 也收 600；打開時 600 變 1,200；免費的設施不收；格式不對載入時擋下', () => {
     const DISTRICT: Feature = { id: 'district_stub', install: (k) => k.content.defineKind({ kind: 'district', owner: 'district_stub', validate: () => [] }) }
     const priced = (mult: number, detox?: Rec) => {
       const g = make({
@@ -743,14 +743,16 @@ describe('戒斷療程', () => {
       at(g, 'fac_clinic')
       return g
     }
-    const g = priced(2)
+    const def = priced(2)
+    expect(detoxQuote(def.k, def.state, { actor: 'pc', drug: 'it_hard' })).toMatchObject({ price: 600 })
+    const g = priced(2, { district_price: true })
     expect(detoxQuote(g.k, g.state, { actor: 'pc', drug: 'it_hard' })).toMatchObject({ price: 1200 })
     g.commit(detoxDraft(g.k, g.state, { actor: 'pc', drug: 'it_hard' }))
     expect(g.state.money.cred).toBe(5000 - 1200)
     const off = priced(2, { district_price: false })
     expect(detoxQuote(off.k, off.state, { actor: 'pc', drug: 'it_hard' })).toMatchObject({ price: 600 })
     expect(detoxQuote(priced(1).k, priced(1).state, { actor: 'pc', drug: 'it_hard' })).toMatchObject({ price: 600 })
-    const free = priced(3)
+    const free = priced(3, { district_price: true })
     at(free, 'fac_free')
     expect(detoxQuote(free.k, free.state, { actor: 'pc', drug: 'it_hard' })).toMatchObject({ price: 0, free: true })
     expect(() => priced(1, { district_price: 'x' })).toThrow(/district_price/)

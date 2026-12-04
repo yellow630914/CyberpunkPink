@@ -38,7 +38,7 @@ export interface DrugRules {
   heavy_days: number
   /** 持續「一場戰鬥」的藥：戰鬥外吃的話，開打前幾分鐘內吃才撐得到那一場（藥自己的 duration.minutes 優先） */
   prebattle_minutes: number
-  /** 診所的戒斷療程：成癮值 −amount、過 days 天、收 price（診所的戒斷療程 600，DOWNTIME 3.5 節；district_price：price 乘這一區的物價倍率，預設乘，M4 收尾修正批） */
+  /** 診所的戒斷療程：成癮值 −amount、過 days 天、收 price（診所的戒斷療程 600，DOWNTIME 3.5 節；district_price：price 乘這一區的物價倍率，預設不乘（使用者 2026-12-04），M4 收尾修正批） */
   detox: { amount: number; days: number; price: number; district_price: boolean }
   /** 抑制劑：生效中沉溺的下限加 floor（負的）、別人看到的沉溺加 shown（負的）；停藥反彈下限加 rebound、持續 rebound_days 天；一週份的價錢（LIFE 1.2 節的 80） */
   suppressant: { floor: number; shown: number; rebound: number; rebound_days: number; price: number }
@@ -46,7 +46,7 @@ export interface DrugRules {
 
 export const DEFAULT_DRUG_RULES: DrugRules = {
   weekly_decay: 10, depend_at: 40, depend_days: 7, heavy_at: 80, heavy_days: 3, prebattle_minutes: 10,
-  detox: { amount: 40, days: 3, price: 600, district_price: true },
+  detox: { amount: 40, days: 3, price: 600, district_price: false },
   suppressant: { floor: -10, shown: -20, rebound: 15, rebound_days: 14, price: 80 },
 }
 
