@@ -502,9 +502,10 @@ describe('視野照這一張圖的 sight（N26）', () => {
   })
 })
 
+// 第 5 版（M6 收尾；存檔規則多了 NPC 的日子三鍵與穿著鎖）之後，這一段的存檔版本一律照現在的版本（SAVE_VERSION）
 describe('存檔第 4 版（N1）', () => {
-  it('SAVE_VERSION 是 4；遷移表有「第 3 版升第 4 版」一步，什麼都不補', () => {
-    expect(SAVE_VERSION).toBe(4)
+  it('SAVE_VERSION 至少是 4；遷移表有「第 3 版升第 4 版」一步，什麼都不補', () => {
+    expect(SAVE_VERSION).toBeGreaterThanOrEqual(4)
     const step = MIGRATIONS.find((m) => m.from === 3)!
     expect(step.note).toMatch(/gen/)
     const probe = { a: 1, maps: { instances: {}, at: null, seq: 0 } }
@@ -528,7 +529,7 @@ describe('存檔第 4 版（N1）', () => {
       const before = stateHash(g.state)
       saved = g.save('manual', 'now')
       const file = JSON.parse(saved) as { version: number; state: { maps: { instances: Record<string, { gen: { seed: number; by: string; map: { id: string } } }> } } }
-      expect(file.version).toBe(4)
+      expect(file.version).toBe(SAVE_VERSION)
       expect(file.state.maps.instances.m1!.gen).toMatchObject({ seed: 4242, by: 'test', map: { id: 'gen_subnet_a' } })
       const again = unpackSave(saved)
       expect(again.ok && again.file.state).toEqual(g.state)
@@ -581,7 +582,7 @@ describe('存檔第 4 版（N1）', () => {
     commit(game, [{ op: 'snapshot.take', kind: 'test_gen', label: '站在閘門' }], '留一份快照')
     const slot = game.state.snapshots.find((s) => s.kind === 'test_gen')!
     const inSnapshot = JSON.parse(slot.raw) as { version: number; state: { maps: { at: unknown; instances: Record<string, { gen: { seed: number; map: { id: string; sheets: Array<{ layout: string[] }> } } }> } } }
-    expect(inSnapshot.version).toBe(4)
+    expect(inSnapshot.version).toBe(SAVE_VERSION)
     expect(inSnapshot.state.maps.instances.m1!.gen).toMatchObject({ seed: 31, map: { id: 'gen_subnet_a' } })
     expect(inSnapshot.state.maps.instances.m1!.gen.map.sheets[0]!.layout).toEqual(BIG)
     expect(inSnapshot.state.maps.at).toEqual({ map: 'm1', sheet: 'l1', x: 3, y: 1 })
@@ -606,29 +607,30 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
   // 裡面有兩份快照：進入副本前（entry）、這個階段開始時（stage）。快照的文字也是第 3 版的存檔。
   const text = (): string => readFileSync(new URL('../fixtures/saves/v3-m2.json', import.meta.url), 'utf8')
 
-  it('讀得進來：升到第 4 版、其餘原樣；實例沒有 gen（舊的寫法是合法的）', () => {
+  it('讀得進來：升到現在的版本、其餘原樣（存檔規則補上第 5 版的四個鍵）；實例沒有 gen（舊的寫法是合法的）', () => {
     const old = JSON.parse(text()) as { version: number; state: Record<string, any> }
     expect(old.version).toBe(3)
     expect(old.state.version).toBe(3)
     expect(Object.keys(old.state.maps.instances).sort()).toEqual(['m1', 'm2'])
     expect(old.state.snapshots.map((s: { kind: string }) => s.kind)).toEqual(['entry', 'stage'])
     const r = unpackSave(text())
-    expect(r).toMatchObject({ ok: true, fromVersion: 3, file: { version: 4 } })
+    expect(r).toMatchObject({ ok: true, fromVersion: 3, file: { version: SAVE_VERSION } })
     if (!r.ok) return
     const s = r.file.state
-    expect(s.version).toBe(4)
-    for (const k of Object.keys(old.state)) if (k !== 'version') expect(s[k as keyof typeof s], k).toEqual(old.state[k])
+    expect(s.version).toBe(SAVE_VERSION)
+    for (const k of Object.keys(old.state)) if (k !== 'version' && k !== 'rules') expect(s[k as keyof typeof s], k).toEqual(old.state[k])
+    expect(s.rules).toEqual({ ...old.state.rules, npcLifeEvery: 3, npcLifeCatchup: 10, npcLifeIntimate: 60, dressLock: true })
     for (const inst of Object.values(s.maps.instances)) expect(inst).not.toHaveProperty('gen')
     // 讀進來的那一份存得下去、再讀回來一模一樣
     const again = unpackSave(packSave(s, r.file.meta))
     expect(again.ok && again.file.state).toEqual(s)
-    expect(packSave(s, r.file.meta)).toContain('"version":4')
+    expect(packSave(s, r.file.meta)).toContain(`"version":${SAVE_VERSION}`)
   })
 
   it('Game 讀得進來、接著玩：站在入口、走到目標、這個階段做完（時間照走）', () => {
     const { game } = makeCommissionGame()
     expect(game.load(text())).toBeNull()
-    expect(game.state.version).toBe(4)
+    expect(game.state.version).toBe(SAVE_VERSION)
     expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'play' })
     expect(game.gridView()).toMatchObject({ map: 'm2', sheet: 'room', at: [4, 0] })
     expect(game.state.maps.instances.m2).toMatchObject({ def: 'tw_room', owner: 'cm_fx_tw_broker__3__0' })
@@ -637,19 +639,19 @@ describe('第 3 版的舊檔（tests/fixtures/saves/v3-m2.json）', () => {
     expect(reports.map((r) => r.action)).toEqual(['grid.move', 'commission.milestone'])
     expect(readRun(game.state)).toMatchObject({ stage: 2, step: 'face' })
     expect(game.state.maps.at).toBeNull() // 階段做完，這一份地圖收掉
-    expect(game.state.version).toBe(4)
-    // 做完的狀態存下去再讀回來：還是第 4 版、一模一樣
+    expect(game.state.version).toBe(SAVE_VERSION)
+    // 做完的狀態存下去再讀回來：還是現在的版本、一模一樣
     const again = unpackSave(game.save('manual', 'now'))
     expect(again.ok && again.file.state).toEqual(game.state)
   })
 
-  it('階段快照（第 3 版的文字）回得去：回去之後是第 4 版的狀態、選面之前；再選一次面與分支，地圖照常開起來', () => {
+  it('階段快照（第 3 版的文字）回得去：回去之後是現在版本的狀態、選面之前；再選一次面與分支，地圖照常開起來', () => {
     const { game } = makeCommissionGame()
     expect(game.load(text())).toBeNull()
     const slot = game.state.snapshots.find((x) => x.kind === 'stage')!
     expect((JSON.parse(slot.raw) as { version: number }).version).toBe(3)
     expect(game.rewindTo(slot.id, { summary: '回到階段開始。' })).toBeNull() // 副本進行中 rewindToKind 被活動擋下；委託自己的回退走帶 rewind 的報告，這裡直接回到那份快照
-    expect(game.state.version).toBe(4)
+    expect(game.state.version).toBe(SAVE_VERSION)
     expect(readRun(game.state)).toMatchObject({ stage: 1, step: 'face' })
     expect(game.state.maps.instances.m2).toBeUndefined()
     expect(game.state.maps.at).toMatchObject({ map: 'm1', sheet: 'street' }) // 選面之前還站在城裡的街上，副本的地圖還沒開
