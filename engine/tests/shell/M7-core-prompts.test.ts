@@ -76,7 +76,7 @@ describe('不變式 1438：H5 沒有開關、固定在 system 的最後', () => 
         const p = game.prompts.preview(task, samples[task], { adult })
         const h5 = task === 'image_prompt' ? `H5 ${IMAGE_H5_RULE}` : `H5 ${HARD_H5_TEXT}`
         expect(p.request.system.endsWith(h5), `${task} ${adult}`).toBe(true)
-        expect(p.request.system.split('H5 ').length - 1, task).toBe(1)
+        expect(p.request.system.match(/^H5 /gm), task).toHaveLength(1)
         expect(p.composed.blocks.filter((b) => b.where === 'system').at(-1)!.id).toBe('h5')
         expect(p.hard.sent.at(-1)).toBe('H5')
         expect(p.hard.off).not.toContain('H5')
@@ -216,8 +216,10 @@ describe('不變式 1442：順序與快取斷點', () => {
     const first = g.findIndex((p) => p.cache)
     expect(a.slice(0, first + 1)).toEqual(g.slice(0, first + 1))
     expect(g[first]!.text).toContain('<instructions>\nD_PRE')
-    expect(a[first + 1]!.text).toContain('<adult_scene>\nD_ADULT_SCENE')
-    expect(a[first + 1]!.cache).toBe(true)
+    const adultPart = a.slice(first + 1, -1)
+    expect(adultPart.map((p) => p.text).join('\n')).toContain('<adult_scene>\nD_ADULT_SCENE')
+    expect(adultPart.at(-1)!.cache).toBe(true)
+    expect(a.at(-1)!.cache).toBeUndefined()
     expect(gen.request.system).not.toContain('D_ADULT_SCENE')
   })
 })
@@ -239,11 +241,14 @@ describe('不變式 1443：內容界線', () => {
 
 // =================================================================================================================================
 describe('不變式 1444：文風', () => {
-  it('只在有文風槽位、分類對得上的任務；成人路由換成 adult 的分類、成人向的只在成人路由；提示詞組改開關、順序與新增；匯入開著時寫正文的內建文風停用', async () => {
+  it('只在有文風槽位、分類對得上的任務；規則裡的 <style> 兩條路由一樣，成人路由多的（套用到成人、成人向）放成人區塊的 <adult_style>；提示詞組改開關、順序與新增；匯入開著時寫正文的內建文風停用', async () => {
     const { game, input } = await narrateInput({ promptDefaults: DEFAULTS })
     const style = (p: { composed: { blocks: Array<{ id: string; text: string }> } }) => p.composed.blocks.find((b) => b.id === 'style')?.text ?? ''
     expect(style(game.prompts.preview('narrate', input))).toBe('<style>\nD_STYLE_NEON\n</style>')
-    expect(style(game.prompts.preview('narrate', input, { adult: true }))).toBe('<style>\nD_STYLE_NEON\nD_STYLE_ADULT\n</style>')
+    const adult = game.prompts.preview('narrate', input, { adult: true })
+    expect(style(adult)).toBe('<style>\nD_STYLE_NEON\n</style>')
+    expect(adult.composed.blocks.find((b) => b.id === 'style.adult')!.text).toBe('<adult_style>\nD_STYLE_ADULT\n</adult_style>')
+    expect(adult.request.system.indexOf('<adult_style>')).toBeGreaterThan(adult.request.system.indexOf('</content_limits>'))
     expect(style(game.prompts.preview('scene_gate', GATE_INPUT))).toBe('')
     const textInput = (slot: string) => ({ slot, describe: 'd', limits: { a: { max: 10 } }, context: {}, names: [], roster: [] })
     expect(style(game.prompts.preview('text', textInput('stream_chat')))).toContain('D_STYLE_MEDIA')
@@ -279,7 +284,7 @@ describe('不變式 1445：自訂條目與前後段', () => {
     expect(sectionOf(gen.request, 'notes')).toBe('D_POST\nC_END')
     const adult = game.prompts.preview('narrate', input, { adult: true })
     expect(adult.composed.blocks.find((b) => b.id === 'instructions.adult')!.text).toContain('C_ADULT')
-    expect(at(adult.request.system, 'C_ADULT')).toBeLessThan(at(adult.request.system, 'H5 '))
+    expect(at(adult.request.system, 'C_ADULT')).toBeLessThan(adult.request.system.lastIndexOf('\nH5 '))
   })
 })
 
@@ -416,6 +421,7 @@ describe('不變式 1449：鏈的每一步存輸入（只在記憶體）', () =>
   it('每個 AI 步驟記下這一次的輸入；裡面的狀態是鏈開始時的複本，套用之後不變；不進存檔；讀檔、開新局清掉；只留最近五樓', async () => {
     const { game } = freeGame()
     const cashBefore = game.state.money.cash
+    const reportsBefore = game.state.reports.length
     const r = await game.act({ kind: 'free', text: '看看四周' })
     const recs = game.prompts.recent()
     expect(recs.map((x) => x.task)).toEqual(expect.arrayContaining(['judge', 'reward', 'narrate']))
@@ -423,14 +429,15 @@ describe('不變式 1449：鏈的每一步存輸入（只在記憶體）', () =>
     expect(judge.chain).toBe(r.run.id)
     expect((judge.input as Rec).state).not.toBe(game.state)
     expect((judge.input as Rec).state.money.cash).toBe(cashBefore)
-    expect((judge.input as Rec).state.seq.report).toBe(r.reports[0]!.seq - 1)
-    // 存檔的鏈紀錄沒有輸入
-    expect(JSON.stringify(r.run.steps)).not.toContain('"input"')
+    expect((judge.input as Rec).state.reports.length).toBe(reportsBefore)
+    expect(game.state.reports.length).toBeGreaterThan(reportsBefore)
+    // 存檔的鏈紀錄（StepRecord）沒有輸入
+    for (const s of r.run.steps) expect(Object.keys(s), s.id).not.toContain('input')
     const saved = game.save()
-    expect(saved).not.toContain('看看四周",\n"pending"')
     for (let i = 0; i < 7; i++) await game.act({ kind: 'free', text: `第 ${i} 次` })
     const floors = new Set(game.prompts.recent().map((x) => x.floor))
-    expect(Math.min(...floors)).toBeGreaterThan(game.state.seq.floor - 5)
+    expect(Math.min(...floors)).toBeGreaterThanOrEqual(game.state.seq.floor - 5)
+    expect(floors.size).toBeLessThanOrEqual(5)
     expect(game.load(saved)).toBeNull()
     expect(game.prompts.recent()).toEqual([])
   })

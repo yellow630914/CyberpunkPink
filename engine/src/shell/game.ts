@@ -1315,13 +1315,13 @@ export class Game {
     return { next, reports, compare }
   }
 
-  /** 換進一份新的狀態（讀檔、換包）：進行中的鏈取消、背景的字丟掉、回退清空、通知畫面。 */
-  /** 記下一條新的鏈；只留最近 RECENT_FLOORS 樓、最多 RECENT_RUNS_MAX 條。 */
+  /** 記下一條新的鏈；只留最近 RECENT_FLOORS 樓（鏈開始時的樓層在目前的前五樓以內）、最多 RECENT_RUNS_MAX 條。 */
   private trackRun(run: ChainRun): void {
     const floor = this.state?.seq.floor ?? 0
     this.runs = [...this.runs.filter((r) => r !== run && r.floor > floor - RECENT_FLOORS), run].slice(-RECENT_RUNS_MAX)
   }
 
+  /** 換進一份新的狀態（讀檔、換包）：進行中的鏈取消、背景的字丟掉、回退清空、通知畫面。 */
   private swapIn(next: GameState, reports: Report[]): void {
     this.last?.run.cancel()
     this.runs = []

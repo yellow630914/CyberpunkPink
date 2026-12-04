@@ -6,12 +6,12 @@
 //   system
 //     1. 任務規則：每一段照「提示詞組的差異 → 這一次的覆寫（生圖的 rules）→ 預設資料 → 程式」取第一個有的；
 //        $hard 槽位展開成開著、適用的硬規則（每條一行「H16 …」；文字照「預設資料的這個任務 → 任務自己的退路 → 預設資料的共用 → 程式」）；
-//        $style 槽位接開著、套用到這個任務的文風（<style>）
+//        $style 槽位接開著、套用到這個任務的文風（<style>；照一般路由選，成人路由多的放第 6 項）
 //     2. <content_limits>：開著的硬規則摘要（H5 固定）＋被內容篩選關掉的題材，每項一句（句子在預設資料的 limits；沒有句子的不列）
 //     3. <city>：城市常駐條目（預設資料 shared.city，提示詞組可以蓋）
 //     4. <lore>：常駐的世界書（掛點 ai.lore 回 constant 的）
 //     5. <instructions>：前段自訂（這個任務的 pre ＋ 目標是它、位置是 system 的自訂條目）      → 快取斷點①
-//     6. （只在成人路由）共用的成人區塊、成人的常駐世界書、成人的前段自訂                         → 快取斷點②
+//     6. （只在成人路由）<adult_style>（套用到成人、規則裡沒有的文風）、共用的成人區塊、成人的常駐世界書、成人的前段自訂 → 快取斷點②
 //     7. 引擎接的尾巴：輸出格式那一句、H5 那一句（**一定在 system 的最後**；提示詞組、預設資料、匯入都蓋不掉）
 //   messages（一則 user）
 //     <worldbook>（觸發的世界書）、任務自己的各段、<notes>（後段自訂）、<previous_error>（自動重試時；**一定在最後**）
@@ -109,7 +109,7 @@ export type BlockSource = 'code' | 'defaults' | 'promptset' | 'request' | 'engin
 
 /** 預覽的一塊（AI 工坊逐塊顯示來源、字數、快取斷點）。 */
 export interface PromptBlock {
-  /** rules.<段落>、hard.H16、style、content_limits、city、lore.constant、instructions、adult.<區塊>、lore.adult、instructions.adult、output、h5；messages 的 worldbook、section.<標籤>、notes */
+  /** rules.<段落>、hard.H16、style、content_limits、city、lore.constant、instructions、style.adult、adult.<區塊>、lore.adult、instructions.adult、output、h5；messages 的 worldbook、section.<標籤>、notes */
   id: string
   where: 'system' | 'messages'
   source: BlockSource
@@ -234,14 +234,18 @@ export function composePrompt(
   const sentHard: HardId[] = [...hardBlocks.map((b) => b.id.slice(5) as HardId), 'H5']
 
   // ---- 文風
-  let cats = (spec.styles ?? []).filter((c) => c !== 'media' || MEDIA_TARGETS.includes(target))
-  if (o.adult) cats = cats.map((c) => (c === 'narrate' ? 'adult' : c))
+  // 規則裡的 <style> 一律照一般路由選（一般與成人路由的 1～5 一字不差，PROMPTS 3.1 節）；
+  // 成人路由另外把「套用到成人」而規則裡還沒有的（含成人向的）合成 <adult_style>，放在成人區塊的最前面（第 6 項）。
+  const cats = (spec.styles ?? []).filter((c) => c !== 'media' || MEDIA_TARGETS.includes(target))
   const imported = isRecord(set?.imported) && (set!.imported as { on?: unknown }).on === true
-  const styles = cats.length === 0 ? [] : effectiveStyles(defaults, set).filter((s) =>
-    s.on && s.text.trim() !== '' && (!s.adult || o.adult) && s.applies.some((a) => cats.includes(a) || a === target || a === def.id)
-    && !(imported && s.builtin && spec.prose))
+  const all = cats.length === 0 ? [] : effectiveStyles(defaults, set).filter((s) => s.on && s.text.trim() !== '' && !(imported && s.builtin && spec.prose))
+  const applies = (s: PromptStyle, list: readonly string[]): boolean => s.applies.some((a) => list.includes(a) || a === target || a === def.id)
+  const styles = all.filter((s) => !s.adult && applies(s, cats))
+  const adultCats = cats.includes('narrate') ? ['adult'] : []
+  const adultStyles = !o.adult || adultCats.length === 0 ? [] : all.filter((s) => !styles.includes(s) && s.applies.includes('adult'))
   const styleBody = styles.map((s) => fill(s.text).trim()).filter((t) => t !== '').join('\n')
   const styleText = styleBody ? wrap('style', styleBody) : ''
+  const adultStyleBody = adultStyles.map((s) => fill(s.text).trim()).filter((t) => t !== '').join('\n')
 
   // ---- 內容界線
   const limitNames = ['H5' as HardId, ...LIMIT_HARD.filter((h) => hardOn(set, h))].map((h) => (h === 'H5' ? `H5 ${HARD_NAMES.H5}（固定）` : `${h} ${HARD_NAMES[h]}`))
@@ -319,6 +323,7 @@ export function composePrompt(
     instr ? [{ id: 'instructions', where: 'system', source: 'promptset', text: wrap('instructions', instr) }] : [],
   ]
   const adultParts: PromptBlock[][] = !o.adult ? [] : [
+    adultStyleBody ? [{ id: 'style.adult', where: 'system', source: 'promptset', text: wrap('adult_style', adultStyleBody) }] : [],
     ...(spec.adult ?? []).map((id): PromptBlock[] => {
       const t = fillAll(set?.shared[id] ?? defaults.shared[id] ?? '').trim()
       return t ? [{ id: `adult.${id}`, where: 'system', source: set?.shared[id] !== undefined ? 'promptset' : 'defaults', text: wrap(id, t) }] : []

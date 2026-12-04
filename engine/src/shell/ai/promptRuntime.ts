@@ -45,6 +45,7 @@ export interface RecentInput {
   chain: string
   /** 任務鏈的模板（free_action……） */
   template: string
+  /** 鏈開始時的樓層（state.seq.floor；這一條鏈寫的正文在下一樓） */
   floor: number
   step: string
   task: string
