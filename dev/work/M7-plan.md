@@ -671,3 +671,4 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 第 4 步 9 M7-core-schema 派出（cpp-architect；不變式 1392～1401）。
 - 第 4 步 7 M7-gaps-ui 回報（2026-12-04）：標記、自動格、任務標記一次問、部位說明、逐件價、永晝園結算頁（EvergleamSettle，掛 DialogHost）、車店與我的車（GarageDialog 重寫、CityDialog「自己開車」、BagDialog「我的車」，刪 data/vehicles.ts）、難度讀引擎常數。35 條＋相關 405 條綠；截圖在 scratchpad veh-*、evergleam-settle-*。給架構師：`vehiclesView` 補 `mod_slots`（ui 現在自讀 vehicle_rule）。建議的不變式（待編號）：ui 不得有 NET_LEGEND／sites.loot／sites.rest；Math.random 限 4 檔；ui 難度表等於引擎常數。
 - 潤色：第一版試做太過，使用者否決；STYLE 改版（第 3 節「改得越少越好」、第 4 節「角色不裝模作樣」），退回第一版、照新版小改 11 處。
+- 第 5 步 10 M7-data-packs 回報（2026-12-04）：`RULES_PACK`（規則包）、`BASE_PACK`（基本世界，19 種）、`CORE_PACK` 留作合併別名；6/6 綠，tests/data＋core-pack 278 綠；不加不變式。DATA 15.1 已由總指揮改寫。

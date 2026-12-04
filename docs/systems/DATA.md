@@ -2351,7 +2351,7 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
 
 ## 15. 世界包
 
-> 已實作（M7-core-pack；`engine/src/core/content/pack.ts`、`problems.ts`、`engine/src/shell/packs.ts`，實作補記見 dev/adr/0024）。⚠ M7 預定（M7-data-packs）：Q9（`CORE_PACK` 拆成 `RULES_PACK`、`BASE_PACK`）還沒做。Q4（世界包存哪、能不能中途換）、Q5（出錯怎麼處理）、Q9 使用者尚未回覆，**暫定（M7-plan Q4、Q5、Q9，照建議）**，使用者改了這一節跟著改。
+> 已實作（M7-core-pack；`engine/src/core/content/pack.ts`、`problems.ts`、`engine/src/shell/packs.ts`，實作補記見 dev/adr/0024）。內建拆成兩包也已實作（M7-data-packs）。Q4（世界包存哪、能不能中途換）、Q5（出錯怎麼處理）、Q9（怎麼拆）使用者照建議，**暫定（M7-plan Q4、Q5、Q9）**，使用者改了這一節跟著改。
 
 **世界包**是一份 JSON：一個 manifest 加上內容與要拿掉的清單。基本世界本身也是一個世界包（[PLAN](../plan/PLAN.md) 第 2 節）；玩家做的包疊在它上面，改內建的內容會存成這個包裡的整筆覆寫（[UI](../art/UI.md) 15.2 節、15.3 節）。載入的檢查只管格式與引用，不管數值（[GAME_DESIGN](../GAME_DESIGN.md) 第 3 節第 13 條）；年齡低於 18 的人物一律擋下。
 
@@ -2365,7 +2365,17 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
 
 **現況（M7-core-pack）**：舊的 `ContentPack`（`{ id, version?, content }`）當作 `role` 是 `rules` 的內建包：名字是 id、版本沒寫是 1。寫成世界包格式的內建包，manifest 要合格、`role` 是 `rules` 或 `base`、不能有 `remove`，不合格丟 `ContentError`（「世界包 <id>：…」）。`PACK_ALIASES`：`core` 算有 `rules` 與 `base`，所以 `needs.packs: ['base']` 現在就成立（15.7 的樣本）。
 
-⚠ M7 預定（M7-data-packs；Q9 暫定）：把現在的 `CORE_PACK` 拆成 `RULES_PACK`（規則表，可蓋的那一部分）與 `BASE_PACK`（內容）兩個包，各有 manifest；`CORE_PACK` 留作兩者合併的別名，舊的程式與測試不必改。拆開之後編輯器的「來源」與「和內建比較」才有東西對照。工單的 pending 測試是 `engine/tests/pending/M7-data-packs.test.ts`，現在照預期全紅。
+內建分成兩個包（M7-data-packs；`engine/data/index.ts` 的 `RULES_PACK`、`BASE_PACK`），疊的順序是規則包 → 基本世界 → 玩家的包：
+
+| 包 | id 與 role | 名字 | 收哪些種類 |
+|---|---|---|---|
+| 規則包 | `rules` | 規則包 | 可蓋（`isOverridable`）的種類，扣掉 `npc`、`deep_sea`、`npc_life` |
+| 基本世界 | `base` | 基本世界 | 不可蓋的種類（含 `maze_table`、`construct` 兩張不可蓋的表），加上 `npc`、`deep_sea`、`npc_life` 這三種可蓋但帶世界清單內容的種類（1.2 節「可蓋不等於規則表」） |
+
+- 一個種類只在一個包裡；每一種的筆與原本的合併包一模一樣（同一個陣列、同樣的順序）。
+- 兩包的 manifest：format `cpp-worldpack`、version 1、不寫 `remove`。
+- `CORE_PACK`（id `core`）留作兩包合併的別名，舊的程式與測試不必改；玩家的包寫 `needs.packs: ['base']` 或 `['rules']` 時，疊 `core` 或疊兩包都算滿足（`PACK_ALIASES`）。
+- 拆開之後，編輯器的「來源」與「和內建比較」才有東西對照。
 
 manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 

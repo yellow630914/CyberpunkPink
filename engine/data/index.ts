@@ -1,7 +1,7 @@
 // M0 的規則數值包（工單 dev/work/M0-data.md）。JSON 不能寫註解，所以每一種資料的出處寫在 SOURCES。
 // 內容類（world/ 的勢力、NPC、敵人、遭遇、戰敗事件、地圖；rules/ 的技能、路數、道具）是暫定示意資料（docs/plan/PLAN.md 第 1 節）：
 // 只給測試與冒煙用，不在這裡修文字；潤色之後經世界編輯器的匯入路徑整批換掉。不要再往這裡加新的內容。
-import type { ContentPack } from '../src'
+import type { ContentEntry, ContentPack, WorldPack } from '../src'
 import attributes from './rules/attributes.json'
 import skills from './rules/skills.json'
 import perks from './rules/perks.json'
@@ -116,37 +116,53 @@ export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
  */
 export const AREA_PACK: ContentPack = { id: 'm6_fix_areas', content: { area: areas } }
 
-export const CORE_PACK: ContentPack = {
-  id: 'core',
-  content: {
-    attribute: attributes, skill: skills, perk: perks, faction: factions, npc: npcs, origin: origins, creation_rule: creation, effect_cap: effectCaps, action_kind: actions,
-    battle_mode: battleModes, damage_type: damageTypes, battle_status: battleStatuses, weapon_class: weaponClasses, item: items, special_map: maps,
-    enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
-    // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點、事件、深海八個海域、NPC 自己的日子（nl_poached）。
-    // 深海與日子原本另放在 M6_PACK（測試世界載不起來）；M6-data-seams 讓 deep 的規則表問題指得到是哪一筆、testkit 的 worldFor 認「種類/id.欄位：」之後併回來
-    net_site: netSites, event: events, deep_sea: deepSeas, npc_life: npcLife,
-    path: paths, ability: abilities,
-    // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
-    event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
-    trade_rule: tradeRules, shop_type: shopTypes, bill_rule: billRules, rest_rule: restRules, work_rule: workRules, scene_rule: sceneRules,
-    lewd_rule: lewdRules, npc_interact_rule: npcInteractRules, roster_rule: rosterRules, favor_rule: favorRules, npc_rule: npcRules,
-    npc_life_rule: npcLifeRules, transit_rule: transitRules, ability_rule: abilityRules, facility_type: facilityTypes,
-    // M3 的規則表（dev/work/M3-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，全部標暫定（見 PROVISIONAL_M3）
-    sync_rule: syncRules, deck_rule: deckRules, netcombat_rule: netcombatRules, netrun_rule: netrunRules, net_region: netRegions, net_facility: netFacilities,
-    net_enemy_rule: netEnemyRules, maze_rule: mazeRules, maze_table: mazeTables,
-    // M4 的規則表（dev/work/M4-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M4
-    cyber_rule: cyberRules, craft_rule: craftRules, medical_rule: medicalRules, drug_rule: drugRules, sink_rule: sinkRules, lure_rule: lureRules,
-    malware_rule: malwareRules, tuning_rule: tuningRules, contract_rule: contractRules, night_rule: nightRules, arena_rule: arenaRules,
-    curtain_rule: curtainRules, gear_rule: gearRules, unreg_rule: unregRules, auction_rule: auctionRules,
-    // M5 的規則表（dev/work/M5-data-rules.md）：只有數字與種類表，不含內容（議題、公關對手、直播目標、住處、家具、具名的牌、店面的事件都不在）；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M5
-    media_rule: mediaRules, footage_angle: footageAngles, channel_rule: channelRules, show: shows, live_rule: liveRules, stream_template: streamTemplates, social_rule: socialRules,
-    opinion_rule: opinionRules, topic_kind: topicKinds, pr_action: prActions, opinion_card: opinionCards, city_card: cityCards, idol_rule: idolRules,
-    away_rule: awayRules, away_job: awayJobs, home_rule: homeRules, home_mod: homeMods, staff_job: staffJobs, shop_kind: shopKinds,
-    // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
-    mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, wreck_rule: wreckRules,
-    reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
-  },
+const CORE_CONTENT: Record<string, ContentEntry[]> = {
+  attribute: attributes, skill: skills, perk: perks, faction: factions, npc: npcs, origin: origins, creation_rule: creation, effect_cap: effectCaps, action_kind: actions,
+  battle_mode: battleModes, damage_type: damageTypes, battle_status: battleStatuses, weapon_class: weaponClasses, item: items, special_map: maps,
+  enemy: enemies, encounter: encounters, defeat_event: defeatEvents,
+  // M6 的內容（dev/work/M6-data-rules.md 總指揮補充）：渡口的潛網點、事件、深海八個海域、NPC 自己的日子（nl_poached）。
+  // 深海與日子原本另放在 M6_PACK（測試世界載不起來）；M6-data-seams 讓 deep 的規則表問題指得到是哪一筆、testkit 的 worldFor 認「種類/id.欄位：」之後併回來
+  net_site: netSites, event: events, deep_sea: deepSeas, npc_life: npcLife,
+  path: paths, ability: abilities,
+  // M2 的規則表（dev/work/M2-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…
+  event_rule: eventRules, event_scope: eventScopes, security_rule: securityRules, commission_rule: commissionRules, fixer_rule: fixerRules,
+  trade_rule: tradeRules, shop_type: shopTypes, bill_rule: billRules, rest_rule: restRules, work_rule: workRules, scene_rule: sceneRules,
+  lewd_rule: lewdRules, npc_interact_rule: npcInteractRules, roster_rule: rosterRules, favor_rule: favorRules, npc_rule: npcRules,
+  npc_life_rule: npcLifeRules, transit_rule: transitRules, ability_rule: abilityRules, facility_type: facilityTypes,
+  // M3 的規則表（dev/work/M3-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，全部標暫定（見 PROVISIONAL_M3）
+  sync_rule: syncRules, deck_rule: deckRules, netcombat_rule: netcombatRules, netrun_rule: netrunRules, net_region: netRegions, net_facility: netFacilities,
+  net_enemy_rule: netEnemyRules, maze_rule: mazeRules, maze_table: mazeTables,
+  // M4 的規則表（dev/work/M4-data-rules.md）：只有數字與種類表，不含內容；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M4
+  cyber_rule: cyberRules, craft_rule: craftRules, medical_rule: medicalRules, drug_rule: drugRules, sink_rule: sinkRules, lure_rule: lureRules,
+  malware_rule: malwareRules, tuning_rule: tuningRules, contract_rule: contractRules, night_rule: nightRules, arena_rule: arenaRules,
+  curtain_rule: curtainRules, gear_rule: gearRules, unreg_rule: unregRules, auction_rule: auctionRules,
+  // M5 的規則表（dev/work/M5-data-rules.md）：只有數字與種類表，不含內容（議題、公關對手、直播目標、住處、家具、具名的牌、店面的事件都不在）；每一張的數字等於那個功能匯出的 DEFAULT_…，暫定的格子見 PROVISIONAL_M5
+  media_rule: mediaRules, footage_angle: footageAngles, channel_rule: channelRules, show: shows, live_rule: liveRules, stream_template: streamTemplates, social_rule: socialRules,
+  opinion_rule: opinionRules, topic_kind: topicKinds, pr_action: prActions, opinion_card: opinionCards, city_card: cityCards, idol_rule: idolRules,
+  away_rule: awayRules, away_job: awayJobs, home_rule: homeRules, home_mod: homeMods, staff_job: staffJobs, shop_kind: shopKinds,
+  // M6 的規則表（dev/work/M6-data-rules.md）：只有數字與種類表；每一張的數字等於那個功能匯出的 DEFAULT_…，出處見 SOURCES_M6
+  mech_rule: mechRules, story_rule: storyRules, counter: counters, later_rule: laterRules, rel_tag: relTags, wreck_rule: wreckRules,
+  reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
 }
+
+/**
+ * 基本世界（role base）收的種類：不可蓋的種類（isOverridable 為否；含 maze_table、construct 兩張不可蓋的表），加上可蓋、但帶的是世界清單內容的三種
+ * （npc、deep_sea、npc_life；DATA 1.2「可蓋不等於規則表」）。其餘（可蓋的規則表）在規則包。
+ * 出處：M7-data-packs 的檔頭（engine/tests/data/M7-data-packs.test.ts）；dev/adr/0024 D2；DATA 15.1（Q9 暫定）。一個種類只在一個包，每一種的筆與原 CORE_PACK 一模一樣。
+ */
+const BASE_KINDS: ReadonlySet<string> = new Set([
+  'attribute', 'skill', 'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
+  'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life',
+])
+const pick = (base: boolean): Record<string, ContentEntry[]> => Object.fromEntries(Object.entries(CORE_CONTENT).filter(([kind]) => BASE_KINDS.has(kind) === base))
+
+/** 規則包：可蓋的規則表（數字與種類表）。 */
+export const RULES_PACK: WorldPack = { format: 'cpp-worldpack', id: 'rules', name: '規則包', version: 1, role: 'rules', content: pick(false) }
+/** 基本世界：不可蓋的內容類，加上帶世界清單內容的 npc、deep_sea、npc_life。暫定示意資料（見檔頭）。 */
+export const BASE_PACK: WorldPack = { format: 'cpp-worldpack', id: 'base', name: '基本世界', version: 1, role: 'base', content: pick(true) }
+
+/** 兩包合併的別名（id 照舊 core；玩家的包寫 needs.packs: ['base'] 或 ['rules'] 時疊它也算有，core/content/pack.ts 的 PACK_ALIASES）。舊的測試與測試套件照舊用它。 */
+export const CORE_PACK: ContentPack = { id: 'core', content: CORE_CONTENT }
 
 /** 每一種資料的出處（文件與節） */
 export const SOURCES: Record<string, string> = {
