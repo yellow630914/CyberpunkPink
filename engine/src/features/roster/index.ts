@@ -10,7 +10,7 @@
 //   衍生  roster_cap（3 ＋ mod(魅力) ＋ 人面階數 × 2）、roster_fee（這個人一件委託的出場費；拿分紅的與不在名冊上的是 0）
 //   變更  roster.join、roster.leave、roster.muster、roster.candidate、roster.think、roster.pay（形狀見各自的註解）
 //   效果  roster_add：{ who, source?, direct? }（進候選；source 是 rescued 救過的、introduced 介紹的，決定忠誠的起始值；direct: true 直接成為成員，名冊滿了退成候選：持約人取得契約用）
-//   條件  in_roster { who }、in_party { who }、in_tagalong { who }（這一趟召集時排的同行：abilities 的歷練點分得出同行與留家的）
+//   條件  in_roster { who }、roster_fixed { who }（固定夥伴）、in_party { who }、in_tagalong { who }（這一趟召集時排的同行：abilities 的歷練點分得出同行與留家的）
 //   掛點  bill.collect（回 weeklyPay 的每一筆：order 8、付現金）、bill.settled（沒付成的週薪：那個人忠誠 −8）：宣告在 features/bills，這裡只掛處理函式；
 //         defeat.companions（同行的人：這一趟召集時排的同行，跟著主角一起被處置）：宣告在 features/defeat
 //   掛鉤  time.passed（順序 14：連續沒召集的忠誠、忠誠太低的人離開）、activity.end（戰鬥裡倒下的成員忠誠 −3）、rest.done（睡一覺之後「再想想」的人可以再問）、
@@ -31,7 +31,7 @@ import { ContentError, actionKindToDef, blankState, isRecord, isSafeInt, isValid
 import { joinBlock, joinChanges, originRosterDrafts, weeklyDrafts } from './ops'
 import type { Candidate, PayKind } from './model'
 import {
-  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isMember, isRunner, mainTier, nameOf, readRoster, recruitBlock, recruitDc, rosterCap, rosterRules, ruleProblems, weeklyPay, writeRoster,
+  EXT, OWNER, PAY_KINDS, RECRUIT_KIND, RULE_KIND, SOURCES, busyReasons, feeOf, isFixedMember, isMember, isRunner, mainTier, nameOf, readRoster, recruitBlock, recruitDc, rosterCap, rosterRules, ruleProblems, weeklyPay, writeRoster,
 } from './model'
 
 export { DEFAULT_ROSTER_RULES, SOURCES, feeOf, mainTier, faceTier, isRunner, payOf, readRoster, recruitBlock, recruitDc, reliabilityOf, rosterCap, rosterRules, rosterSize, weeklyPay } from './model'
@@ -262,6 +262,13 @@ export const rosterFeature: Feature = {
       kind: 'in_roster', owner: OWNER,
       validate: (raw) => (isText(raw.who) ? [] : ['who 要是角色的 id']),
       test: (c, ctx) => isMember(ctx.state, c.who),
+    })
+    // 固定夥伴（名冊上而且 fixed: true；出身帶來的夥伴都是）：NPC 的日子的「被挖走」排除他們（ADR 0022 F14）。who 照 in_roster 的寫法（沒有 $pc；$self 由用它的資料先換成人）
+    k.conditions.register<Condition & { who: string }>({
+      kind: 'roster_fixed', owner: OWNER,
+      validate: (raw) => (isText(raw.who) ? [] : ['who 要是角色的 id']),
+      test: (c, ctx) => isFixedMember(ctx.state, c.who),
+      describe: (c, ctx) => `${nameOf(ctx.state, c.who)}是固定的夥伴`,
     })
     // 這一趟召集時排的同行（不上場、跟著主角一起出門；NPC_SYSTEM 10.0）。abilities 的歷練點靠它分得出同行與留家的
     k.conditions.register<Condition & { who: string }>({

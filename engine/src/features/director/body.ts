@@ -6,7 +6,7 @@
 //   多段的事件      { text?, stages: [{ text?, options } | { inherit, text?, options?, adult_scene? }] }
 //   分版本的事件    { versions: { default, masc?, yuri? } }，每個版本自己是 { text, stages } 或 { text, options }
 //   fallback        用到的標籤被關掉時改走哪一件（事件的 id）
-//   cast            [{ role, npc? | known? | gen? }]，最多 2 位；role 是 $a、$b 的 a、b
+//   cast            [{ role, npc? | known? | gen? | trigger? }]，最多 2 位；role 是 $a、$b 的 a、b；trigger: 'with' 是觸發點帶的人（打工帶的夥伴）
 //   選項            { id?, text, need?, show_locked?, check?: [基本功, 屬性?, 難度], outcomes: { critical?, success?, fail?, fumble?, any? }, adult_scene?, flags?, ends? }
 //   難度            階梯的名字（easy、normal、hard、extreme、legendary、mythic）或一個整數的 DC（問話 10 ＋ 等級 × 2 這類）
 //   結果的每一筆    效果 { kind, ... }（由 k.effects 管），或指示 { kind: 'fight', foes, cover?, faction? }、{ kind: 'chain', event }、{ kind: 'start', activity, setup? }、
@@ -84,6 +84,8 @@ export interface CastSpec {
   npc?: unknown
   known?: unknown
   gen?: unknown
+  /** 觸發點帶的人：目前只有 'with'（打工帶的夥伴，觸發點 work 的 where.with） */
+  trigger?: unknown
 }
 
 /** 事件內文用到的欄位（表頭的欄位在 model.ts 的 EventEntry）。 */
@@ -417,17 +419,21 @@ function stageProblems(k: Cx, s: unknown, path: string, phase: BodyPhase, state:
   return p
 }
 
+/** cast 的 trigger 認得哪幾種（觸發點 where 的鍵）。 */
+export const CAST_TRIGGERS = ['with'] as const
+
 function castProblems(list: unknown): string[] {
   if (list === undefined) return []
   if (!Array.isArray(list) || list.length > MAX_CAST) return [`cast 要是登場角色的陣列（0～${MAX_CAST} 位）`]
   const p: string[] = []
   const roles = new Set<string>()
   list.forEach((c, i) => {
-    if (!isRecord(c)) return void p.push(`cast[${i}]：要是 { role, npc? | known? | gen? }`)
+    if (!isRecord(c)) return void p.push(`cast[${i}]：要是 { role, npc? | known? | gen? | trigger? }`)
     if (typeof c.role !== 'string' || !/^[a-z][a-z0-9_]*$/.test(c.role) || c.role === 'pc') p.push(`cast[${i}].role 要是代號（小寫英文，例：a、b；pc 是主角，不能用）`)
     else if (roles.has(c.role)) p.push(`cast[${i}].role：代號 ${c.role} 重複`)
     else roles.add(c.role)
-    if ([c.npc, c.known, c.gen].filter((x) => x !== undefined).length > 1) p.push(`cast[${i}]：npc、known、gen 只能寫一個`)
+    if ([c.npc, c.known, c.gen, c.trigger].filter((x) => x !== undefined).length > 1) p.push(`cast[${i}]：npc、known、gen、trigger 只能寫一個`)
+    if (c.trigger !== undefined && !(CAST_TRIGGERS as readonly unknown[]).includes(c.trigger)) p.push(`cast[${i}].trigger 只能是 ${CAST_TRIGGERS.map((t) => `'${t}'`).join('、')}（觸發點帶的人：with 是打工帶的夥伴）`)
   })
   return p
 }

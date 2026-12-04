@@ -94,6 +94,8 @@ export function writeRoster(state: Pick<GameState, 'ext'>, r: RosterState): void
 }
 
 export const isMember = (state: Pick<GameState, 'ext'>, id: string): boolean => own(readRoster(state).members, id)
+/** 名冊上而且是固定夥伴（出身帶來的夥伴都是；F14）。 */
+export const isFixedMember = (state: Pick<GameState, 'ext'>, id: string): boolean => readRoster(state).members[id]?.fixed === true
 export const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => (own(state.actors, id) ? state.actors[id]!.name : id)
 
 // ---- 規則（數字照設計書；內容種類 roster_rule，id: default 蓋掉）----

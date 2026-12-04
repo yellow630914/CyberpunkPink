@@ -16,7 +16,7 @@
 //   狀態  state.ext.npcs：{ gen, rosters, seq, rel, over }（形狀見 model.ts）
 // 行動種類  資料裡 owner 是 npcs 的 npc_chat、npc_gift、npc_seduce、npc_ask_small／mid／big、npc_intimidate、npc_steal、npc_read_bridge（ready 時註冊；interact.ts）
 // 報告：npc.meet、npc.watch、各種互動（kind 都是 social）。
-// M6-npc-life：內容 npc_life（日子的列，lifeRows.ts）、效果 npc_news／npc_state、變更 npcs.life.cooldown／state／settings、lifeSettings／setLifeSettings；狀態 state.ext.npcs 多 cooldown、states、life。
+// M6-npc-life：內容 npc_life（日子的列，lifeRows.ts）、效果 npc_news／npc_state、變更 npcs.life.cooldown／state、lifeSettings／setLifeSettings（改的是存檔規則 { op: 'rules' }）；狀態 state.ext.npcs 多 cooldown、states。
 // M2-npc-life：內容 npc_life_rule（id: default）；效果 memory；變更 npcs.memory.*（add、edit、delete、keep）與 npcs.life.*（join、leave、move、news、attr）；
 //   掛鉤 report.before（照 8.1 節記一筆共同記憶，記成那份報告的最後一筆變更）、time.passed（順序 16：自己的日子與名單的變動）、rewind.keep（記憶留著）；
 //   報告 npc.life（downtime；有變化時一份，出事的帶 npc_life 的觸發點）、npc.memory（玩家的操作）；狀態 state.ext.npcs 多 memories、memSeq、news。
@@ -433,7 +433,11 @@ export const npcsFeature: Feature = {
 
     // ---- 量表：個人的親密度（NPC_SYSTEM 第 7 節；效果與條件核心自動有，key 是人的 id） ----
     // ceilOf：好感度門檻（M6-npc-rel；NPC_SYSTEM 7.4 節）——第一道沒過的門檻的 at，沒有就是 100；內建與 AI 的往上加一起被夾，final: true 的不管（核心）
-    k.meters.define({ kind: AFFINITY, owner: OWNER, name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc', cap: { down: 8, up: 8 }, ceilOf: (state, key) => ceilOf(k, state, key) })
+    k.meters.define({ kind: AFFINITY, owner: OWNER, name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc', cap: { down: 8, up: 8 }, ceilOf: (state, key) => ceilOf(k, state, key),
+      // 裁決 11（ADR 0022 F4）：玩家要求不夾值（floor 那一級）時模板的上限照樣套；被夾住時報告多一句提醒
+      ceilAtFloor: true,
+      ceilNotice: (state, key, at) => `${npcOf(k, state, key)?.name ?? key}對你的好感停在 ${at}：再往上要先有別的進展。`,
+    })
 
     registerChanges(k)
     installInteract(k)

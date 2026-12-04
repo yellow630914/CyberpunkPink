@@ -106,16 +106,21 @@ describe('DATA 14.12「complete 指到不存在的結局；結局的 reward 裡�
   ]
   for (const [name, edit, needle] of cases) it(`${name}（錯誤）`, () => expectHas(probs(bad(edit), 'load'), needle))
 
-  // endingsOf 先把不是物件的結局濾掉、全濾光就補一個預設的 done，所以 check.ts 的「endings[i]：要是 {…}」那一支走不到；
-  // complete: true 的線寫 endings: ['good'] 不報任何錯，結局變成看不見的 done：見 dev/bugs/2026-12-03-B077.md
-  it.fails('B077：結局的一筆不是物件（endings: ["good"]）要報錯，不能默默改成預設結局 done', () => {
+  // B077（已修，M6 收尾修正批・丙）：格式檢查看原始的 endings，不是物件的那一筆報錯（endingsOf 只給執行時用、濾掉壞的）
+  it('B077：結局的一筆不是物件（endings: ["good"]）要報錯，不能默默改成預設結局 done', () => {
     expectHas(probs(bad((q) => { q.endings = ['good']; q.nodes[2]!.success = { complete: true } }), 'load'), 'endings[0]：要是 { id, title, summary?, reward? }')
   })
-  it('B077 的現況：endings: ["good"] ＋ complete: true 沒有任何錯誤（修好之後這一條要改）', () => {
-    expect(probs(bad((q) => { q.endings = ['good']; q.nodes[2]!.success = { complete: true } }), 'load')).toEqual([])
+  it('B077 修好之後：endings: ["good"] ＋ complete: true 報「endings[0]：要是 { id, … }」，不會悄悄變成預設結局 done；混著壞的一筆時，好的那一筆的路徑對得上原本的位置', () => {
+    const p = probs(bad((q) => { q.endings = ['good']; q.nodes[2]!.success = { complete: true } }), 'load')
+    expect(p.some((m) => m.startsWith('endings[0]：要是 { id, title, summary?, reward? }'))).toBe(true)
+    const mixed = probs(bad((q) => { q.endings = [7, { id: 'good', title: 5 }] }), 'load')
+    expectHas(mixed, 'endings[0]：要是 { id, title, summary?, reward? }')
+    expectHas(mixed, 'endings[1].title：要是字串')
   })
-  it('結局的一筆不是物件、complete 指名字：只報「complete 指到不存在的結局 good（這條線的結局：done）」', () => {
-    expectHas(probs(bad((q) => { q.endings = ['good'] }), 'load'), 'nodes[2].success.complete：指到不存在的結局 good（這條線的結局：done）')
+  it('結局的一筆不是物件、complete 指名字：報那一筆不是物件，也報 complete 指到不存在的結局 good（B077 之後）', () => {
+    const p = probs(bad((q) => { q.endings = ['good'] }), 'load')
+    expectHas(p, 'endings[0]：要是 { id, title, summary?, reward? }')
+    expectHas(p, 'nodes[2].success.complete：指到不存在的結局 good')
   })
 
   it('complete: true、線只有一個結局：不算錯（DATA 14.4）', () => {
@@ -366,34 +371,36 @@ describe('DATA 14.12 的警告（questWarnings）', () => {
     const nodes = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, title: `推${i}`, kind: 'story', success: { counters: { wall: 2 }, ...(i === 4 ? { complete: 'good' } : {}) } }))
     expectHas(warn([bad((q) => { q.nodes = nodes })]), '計數器 wall 被這條線一路推下去合計 +10，超過範圍（-6～12）的一半（9）')
   })
-  // 效果的寫法（["counters", {...}]）在錯誤檢查（delta 上限、pushes）裡算推了計數器，但「推超過一半」只看結果的 counters 欄位：見 dev/bugs/2026-12-03-B075.md
-  it.fails('B075：效果的寫法 ["counters", { wall: 2 }] 一路推到 +10，也要警告超過一半（現在漏掉）', () => {
+  // B075（已修，M6 收尾修正批・丙）：「推超過一半」和 delta 上限共用同一個「這份結果推了哪些計數器」（outcomePushes）
+  it('B075：效果的寫法 ["counters", { wall: 2 }] 一路推到 +10，也要警告超過一半', () => {
     const nodes = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, title: `推${i}`, kind: 'story', success: { effects: [['counters', { wall: 2 }]], ...(i === 4 ? { complete: 'good' } : {}) } }))
     expectHas(warn([bad((q) => { q.nodes = nodes })]), '計數器 wall 被這條線一路推下去合計 +10')
   })
-  it('B075 的現況：效果的寫法一路推到 +10，載入沒有錯、也沒有「超過一半」的警告（修好之後這一條要改）', () => {
+  it('B075 修好之後：效果寫法一路推到 +10，載入沒有錯（每一次 +2 都在上限內），警告有；兩種寫法混著推（counters 欄位 +1、效果 +1 同一份結果）算 +2', () => {
     const nodes = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, title: `推${i}`, kind: 'story', success: { effects: [['counters', { wall: 2 }]], ...(i === 4 ? { complete: 'good' } : {}) } }))
     const q = bad((x) => { x.nodes = nodes })
     expect(probs(q)).toEqual([])
-    expect(warn([q]).some((m) => m.includes('計數器 wall 被這條線'))).toBe(false)
+    expect(warn([q]).some((m) => m.includes('計數器 wall 被這條線'))).toBe(true)
+    const mixed = Array.from({ length: 5 }, (_, i) => ({ id: `p${i}`, title: `推${i}`, kind: 'story', success: { counters: { wall: 1 }, effects: [['counters', { wall: 1 }]], ...(i === 4 ? { complete: 'good' } : {}) } }))
+    expectHas(warn([bad((x) => { x.nodes = mixed })]), '計數器 wall 被這條線一路推下去合計 +10')
   })
   it('計數器有人推、有任務線的條件讀它：不警告「沒有人讀」（基準：讀它的是任務線）', () => {
     const reader = bad((q) => { q.id = 'fx_read'; q.nodes[0]!.requires = { counters: { wall: { min: 1 } } } })
     const w = warn([LIAN, reader])
     expect(w.some((m) => m.startsWith('計數器 wall') && m.includes('沒有任何條件讀它'))).toBe(false)
   })
-  // 事件的條件 { kind: 'counter', key: 'story:wall' } 讀計數器：索引記成 'all'（slice(7)，少了一個字），所以照樣說沒有人讀：見 dev/bugs/2026-12-03-B076.md
-  it.fails('B076：事件的條件讀計數器（{ kind: counter, key: story:wall }）算「有人讀」，不再警告 wall 沒有人讀', () => {
+  // B076（已修，M6 收尾修正批・丙）：索引用 STORY_FLAG_PREFIX.length 切鍵（原本 slice(7) 把 story:wall 記成 all）
+  it('B076：事件的條件讀計數器（{ kind: counter, key: story:wall }）算「有人讀」，不再警告 wall 沒有人讀', () => {
     const ev = { id: 'ev_wall', requires: [{ kind: 'counter', key: 'story:wall', min: 3 }] }
     const w = warn([LIAN], [{ id: 'qc_ev', content: { event: [ev] } } as unknown as ContentPack])
     expect(w.filter((m) => m.startsWith('計數器 wall'))).toEqual([])
   })
-  it('B076 的索引：事件讀 story:wall，readers 裡是 all（現況，修好之後這一條要改）', () => {
+  it('B076 修好之後的索引：事件讀 story:wall，counterReaders 裡是 wall、沒有 all', () => {
     const ev = { id: 'ev_wall', requires: [{ kind: 'counter', key: 'story:wall', min: 3 }] }
     const g = rig({ extra: [{ id: 'qc_ev', content: { event: [ev] } } as unknown as ContentPack] })
     const idx = buildIndex(g.k)
-    expect([...idx.counterReaders.keys()]).toContain('all')
-    expect(idx.counterReaders.has('wall')).toBe(false)
+    expect([...idx.counterReaders.keys()]).toContain('wall')
+    expect(idx.counterReaders.has('all')).toBe(false)
   })
   it('事件寫 ["flag", "story:x", false]（清掉）不算寫了旗標；寫 true 算', () => {
     const g = rig({ extra: [{ id: 'qc_ev', content: { event: [{ id: 'ev_a', out: [['flag', 'story:fx_off', false]] }, { id: 'ev_b', out: [['flag', 'story:fx_on', true]] }] } } as unknown as ContentPack] })

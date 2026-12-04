@@ -72,12 +72,14 @@ const BAD_FORMAT = '私處的外觀格式不對。'
 
 /**
  * look.private 的格式：沒問題回傳 null，否則是擋住的原因（給玩家看的完整句子）。
- * 給了 gender（五個性別之一）就連「這個性別有沒有那一組」一起查；沒給或不認得就只查格式與值。舊格式 { options, text } 只查型別。
+ * 給了 gender（五個性別之一）就連「這個性別有沒有那一組」一起查；沒給或不認得就只查格式與值。舊格式 { options, text } 只查型別、只收這兩個鍵。
  */
 export function privateBlock(raw: unknown, gender?: string): string | null {
   if (raw === undefined) return null
   if (!isRecord(raw)) return BAD_FORMAT
   if (isLegacyPrivate(raw)) {
+    // B093：舊格式只收 options、text；多了別的鍵整份擋下（不做「兩種格式混寫時各查各的」；ADR 0022 F9）
+    for (const key of Object.keys(raw)) if (key !== 'options' && key !== 'text') return `私處沒有「${key}」這個欄位。`
     return Array.isArray(raw.options) && raw.options.every((x) => typeof x === 'string') && typeof raw.text === 'string' ? null : BAD_FORMAT
   }
   const allowed = gender !== undefined && KNOWN_GENDERS.includes(gender) ? privateGroupsOf(gender) : null

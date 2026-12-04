@@ -232,8 +232,6 @@ export interface NpcsState {
   cooldown?: Record<string, Record<string, number>>
   /** 帶期限的標記（M6-npc-life，效果 npc_state）：人 → 名字 → 到期的總分鐘（過了就當沒有） */
   states?: Record<string, Record<string, number>>
-  /** 玩家在設定頁調的日子規則（M6-npc-life；核心的 SaveRules 還沒有這三個鍵，先放這裡）；沒調過就沒有這個欄位，只有調過的鍵 */
-  life?: LifeSettingsPatch
   /** 固定 NPC 的描述（M6-npc-rel，效果 npc_desc）：base 沒寫就是內容（設計書）的原文，add 依序接在後面 */
   desc?: Record<string, Partial<Record<DescField, DescPart>>>
   /** AI 提議、等玩家確認的關係標籤（W46）；同一個人只留最新一筆，下一次長休丟掉沒確認的 */
@@ -246,7 +244,7 @@ export interface DescPart {
   base?: string
   add: string[]
 }
-/** 存檔裡記的日子規則（只有調過的鍵）：npcLifeEvery 0 是關、npcLifeIntimate null 是關。 */
+/** 日子規則的一份補丁（存檔規則 state.rules 的三個鍵；change { op: 'rules' }）：npcLifeEvery 0 是關、npcLifeIntimate null 是關。 */
 export interface LifeSettingsPatch {
   npcLifeEvery?: number
   npcLifeCatchup?: number
@@ -274,7 +272,6 @@ export function readNpcs(state: Pick<GameState, 'ext'>): NpcsState {
     ...(isRecord(raw.news) ? { news: raw.news as unknown as Record<string, NewsItem[]> } : {}),
     ...(isRecord(raw.cooldown) ? { cooldown: raw.cooldown as unknown as NpcsState['cooldown'] } : {}),
     ...(isRecord(raw.states) ? { states: raw.states as unknown as NpcsState['states'] } : {}),
-    ...(isRecord(raw.life) ? { life: raw.life as unknown as LifeSettingsPatch } : {}),
     ...(isRecord(raw.desc) ? { desc: raw.desc as unknown as NpcsState['desc'] } : {}),
     ...(Array.isArray(raw.rel_pending) ? { rel_pending: raw.rel_pending as RelPending[] } : {}),
   } as NpcsState
@@ -484,7 +481,15 @@ function figureProblems(f: Record<string, unknown>): string[] {
   for (const key of Object.keys(f)) if (key !== 'weights' && key !== 'mods') p.push(`figure.${key}：figure 只有 weights、mods`)
   if (f.weights !== undefined) {
     if (!isRecord(f.weights)) p.push(`figure.weights 要是 { ${BAND_LIST}: 權重 }`)
-    else for (const [band, w] of Object.entries(f.weights)) if (!isBand(band) || !(isNum(w) && w >= 0)) p.push(`figure.weights.${band}：身材帶只有 ${BAND_LIST}，權重要是 0 以上的數字`)
+    else {
+      const w = f.weights
+      const before = p.length
+      for (const [band, v] of Object.entries(w)) if (!isBand(band) || !(isNum(v) && v >= 0)) p.push(`figure.weights.${band}：身材帶只有 ${BAND_LIST}，權重要是 0 以上的數字`)
+      // B080：合併預設之後（沒寫的帶用預設）三帶加起來要大於 0，否則生成的時候抽不出身材帶
+      if (p.length === before && !FIGURE_BANDS.some((band) => (w[band] === undefined ? DEFAULT_NPC_RULES.figure.weights[band] ?? 0 : (w[band] as number)) > 0)) {
+        p.push('figure.weights 至少要有一帶大於 0（三帶合併預設之後都是 0，生不出身材）')
+      }
+    }
   }
   if (f.mods !== undefined) {
     if (!Array.isArray(f.mods)) return [...p, 'figure.mods 要是加權的陣列']

@@ -8,7 +8,7 @@ import type { ContentPack, Feature, Game, GameState, Kernel } from '../../src'
 import { clone, toMinutes } from '../../src'
 import { lifeSettings, npcOf, npcRuleProblems, npcsFeature, readNpcs, setLifeSettings } from '../../src/features/npcs'
 import { figureWeights, generateNpc } from '../../src/features/npcs/generate'
-import { DEFAULT_NPC_RULES, npcRules } from '../../src/features/npcs/model'
+import { DEFAULT_NPC_RULES } from '../../src/features/npcs/model'
 import { makeActor, makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
@@ -143,29 +143,28 @@ describe('npcs.life.news／cooldown／state／attr／settings 的驗證', () => 
     expect(st.actors.c1!.attrs.body).toBe(1)
   })
 
-  it('settings：patch 不是物件、不認得的鍵、三個值各自超出範圍', () => {
+  it('日子的規則是存檔規則：{ op: \'rules\' } 三個值各自超出範圍擋下（核心驗），在範圍內收下；原本的 npcs.life.settings 沒有了', () => {
     const g = game()
-    expect(problems(g, { op: 'npcs.life.settings', patch: 3 })).toEqual(['patch 要是物件'])
-    expect(problems(g, { op: 'npcs.life.settings', patch: { npcLifeSpeed: 1 } })).toEqual(['patch.npcLifeSpeed：沒有這項規則'])
-    expect(problems(g, { op: 'npcs.life.settings', patch: { npcLifeEvery: 15 } })).toEqual(['npcLifeEvery 要是 0（關）或 1～14 的整數'])
-    expect(problems(g, { op: 'npcs.life.settings', patch: { npcLifeCatchup: 31 } })).toEqual(['npcLifeCatchup 要是 0～30 的整數'])
-    expect(problems(g, { op: 'npcs.life.settings', patch: { npcLifeIntimate: 101 } })).toEqual(['npcLifeIntimate 要是 0～100 的整數，或 null（關）'])
-    expect(problems(g, { op: 'npcs.life.settings', patch: { npcLifeEvery: 0, npcLifeCatchup: 0, npcLifeIntimate: null } })).toEqual([])
+    expect(problems(g, { op: 'rules', patch: { npcLifeEvery: 15 } })).toEqual(['存檔規則的值超出範圍或格式不對：npcLifeEvery'])
+    expect(problems(g, { op: 'rules', patch: { npcLifeCatchup: 31 } })).toEqual(['存檔規則的值超出範圍或格式不對：npcLifeCatchup'])
+    expect(problems(g, { op: 'rules', patch: { npcLifeIntimate: 101 } })).toEqual(['存檔規則的值超出範圍或格式不對：npcLifeIntimate'])
+    expect(problems(g, { op: 'rules', patch: { npcLifeEvery: 0, npcLifeCatchup: 0, npcLifeIntimate: null } })).toEqual([])
+    expect(g.k.changes.get('npcs.life.settings')).toBeUndefined()
   })
 
-  it('lifeSettings：玩家調過的壞值不算，退回 state.rules；state.rules 也壞的退回預設', () => {
+  it('lifeSettings：state.rules 壞掉的值（手改的）退回預設，好的照用', () => {
     const g = game()
     const st = clone(g.state)
-    st.ext.npcs = { ...(st.ext.npcs as Rec), life: { npcLifeEvery: 99, npcLifeIntimate: 'x' } }
     ;(st.rules as Rec).npcLifeEvery = 5
     ;(st.rules as Rec).npcLifeCatchup = -1
-    expect(lifeSettings(st, g.k)).toMatchObject({ npcLifeEvery: 5, npcLifeCatchup: 10 })
+    ;(st.rules as Rec).npcLifeIntimate = 'x'
+    expect(lifeSettings(st, g.k)).toEqual({ npcLifeEvery: 5, npcLifeCatchup: 10, npcLifeIntimate: 60 })
   })
 
   it('setLifeSettings：小數四捨五入後 ≤ 0 是關掉；超出夾在範圍；不是數字丟擋下的原因', () => {
     const g = game()
-    expect(setLifeSettings(g.k, g.state, { npcLifeEvery: 0.4 }).changes).toEqual([{ op: 'npcs.life.settings', patch: { npcLifeEvery: 0 } }])
-    expect(setLifeSettings(g.k, g.state, { npcLifeEvery: 40, npcLifeCatchup: 99, npcLifeIntimate: -5 }).changes).toEqual([{ op: 'npcs.life.settings', patch: { npcLifeEvery: 14, npcLifeCatchup: 30, npcLifeIntimate: 0 } }])
+    expect(setLifeSettings(g.k, g.state, { npcLifeEvery: 0.4 }).changes).toEqual([{ op: 'rules', patch: { npcLifeEvery: 0 } }])
+    expect(setLifeSettings(g.k, g.state, { npcLifeEvery: 40, npcLifeCatchup: 99, npcLifeIntimate: -5 }).changes).toEqual([{ op: 'rules', patch: { npcLifeEvery: 14, npcLifeCatchup: 30, npcLifeIntimate: 0 } }])
     expect(() => setLifeSettings(g.k, g.state, { npcLifeCatchup: Number.NaN })).toThrow('最多補擲幾次要是數字。')
     expect(() => setLifeSettings(g.k, g.state, { npcLifeIntimate: 'x' as never })).toThrow('專情的門檻要是數字，或關掉（null）。')
     expect(() => setLifeSettings(g.k, g.state, { npcLifeSpeed: 1 } as never)).toThrow(/沒有「npcLifeSpeed」這項日子的規則/)
@@ -220,17 +219,16 @@ describe('身材帶的權重（NPC_SYSTEM 13.9 節；M6-data-seams 第 6 項 npc
     expect(figureWeights(r, undefined, undefined)).toEqual([['纖細', 1], ['豐腴', 1]])
   })
 
-  it.fails('B080：npc_rule.figure.weights 三帶都寫 0 要在載入時擋下（現在載入得進來，生成的時候丟錯）', () => {
-    expect(npcRuleProblems({ id: 'default', figure: { weights: { 纖細: 0, 勻稱: 0, 豐腴: 0 } } })).not.toEqual([])
+  it('B080：npc_rule.figure.weights 三帶都寫 0 要在載入時擋下（修好之後；M6 收尾修正批・丙）', () => {
+    const p = npcRuleProblems({ id: 'default', figure: { weights: { 纖細: 0, 勻稱: 0, 豐腴: 0 } } })
+    expect(p).toEqual(['figure.weights 至少要有一帶大於 0（三帶合併預設之後都是 0，生不出身材）'])
   })
 
-  it('B080 的現況：三帶都寫 0 過得了載入檢查、整局建得起來；figureWeights 回空的，generateNpc 丟「weighted pick: no positive weight」', () => {
+  it('B080 修好之後：只寫兩帶為 0、沒寫的那一帶用預設（>0）過得了；三帶都寫 0 整局建不起來；預設的規則照生得出來', () => {
+    expect(npcRuleProblems({ id: 'default', figure: { weights: { 纖細: 0, 勻稱: 0 } } })).toEqual([])
+    expect(npcRuleProblems({ id: 'default', figure: { weights: {} } })).toEqual([])
     const bad = { id: 'default', figure: { weights: { 纖細: 0, 勻稱: 0, 豐腴: 0 } } }
-    expect(npcRuleProblems(bad)).toEqual([])
-    const g = game({ npc_rule: [bad] })
-    expect(figureWeights(npcRules(g.k), undefined, undefined)).toEqual([])
-    expect(() => generateNpc(g.k, g.state, 'd_a', 1)).toThrow('weighted pick: no positive weight')
-    // 預設的規則照生得出來（對照）
+    expect(() => game({ npc_rule: [bad] })).toThrow()
     expect(generateNpc(game().k, game().state, 'd_a', 1)?.look.figure).toBeTypeOf('string')
     expect(DEFAULT_NPC_RULES.figure.weights).toMatchObject({ 纖細: 30, 勻稱: 45, 豐腴: 25 })
   })

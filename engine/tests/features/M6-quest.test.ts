@@ -28,7 +28,7 @@ const DISTRICTS = [{ id: 'd_old', name: '舊城' }]
 const ENEMIES = [{ id: 'en_thug', name: '打手' }, { id: 'en_lian_guard', name: '連的保鏢', npc: 'npc_lian' }]
 const COMMISSIONS = [{ id: 'cm_lian', series: 'fx_lian' }, { id: 'cm_other', series: 'fx_other' }]
 const SKILLS = [{ id: 'persuade', name: '說服', attr: 'charm', desc: '說服。' }]
-const SUPPORT: ContentPack = { id: 'quest_support', content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS } as unknown as ContentPack['content'] }
+const SUPPORT: ContentPack = { id: 'quest_support', content: { npc: NPCS, faction: FACTIONS, block: BLOCKS, district: DISTRICTS, enemy: ENEMIES, commission: COMMISSIONS, skill: SKILLS, rogue_ai: [{ id: 'rg_lian', name: '小蓮' }, { id: 'rg_joe', name: '小喬' }] } as unknown as ContentPack['content'] }
 
 /** DATA 14.13 的 fx_lian：一個去見的點、一個二選一、一個收尾；結局寫世界旗標與真相計數器。 */
 const LIAN: Rec = {
@@ -57,7 +57,7 @@ const INERT = { validate: () => [] as string[] }
 const STUBS: Feature = {
   id: 'quest_stubs',
   install(k) {
-    for (const kind of ['enemy', 'commission', 'block', 'district', 'event']) k.content.defineKind({ kind, owner: 'quest_stubs', ...INERT })
+    for (const kind of ['enemy', 'commission', 'block', 'district', 'event', 'rogue_ai']) k.content.defineKind({ kind, owner: 'quest_stubs', ...INERT })
     k.meters.define({ kind: 'rep', owner: 'quest_stubs', name: '信譽', min: 0, max: 100, start: 0, keyed: 'none' })
     k.meters.define({ kind: 'affinity', owner: 'quest_stubs', name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc' })
     k.meters.define({ kind: 'favor', owner: 'quest_stubs', name: '人情', min: -100, max: 100, start: 0, keyed: 'faction' })
@@ -158,15 +158,15 @@ describe('轉換：requires（DATA 14.5 → 核心條件；W20）', () => {
 
   it('counters：min、max、eq（eq 轉成 min＝max）；counters_any 是其中一組成立；範圍對不上宣告的範圍是錯誤', () => {
     const g = rig()
-    expect(cv(g, { counters: { wall: { min: 2, max: 5 } } }).conditions).toEqual([{ kind: 'counter', key: 'story:wall', min: 2, max: 5 }])
-    expect(cv(g, { counters: { wall: { eq: 3 } } }).conditions).toEqual([{ kind: 'counter', key: 'story:wall', min: 3, max: 3 }])
+    expect(cv(g, { counters: { wall: { min: 2, max: 5 } } }).conditions).toEqual([{ kind: 'counter', key: 'story:wall', min: 2, max: 5, text: '牆要在 2 到 5 之間' }])
+    expect(cv(g, { counters: { wall: { eq: 3 } } }).conditions).toEqual([{ kind: 'counter', key: 'story:wall', min: 3, max: 3, text: '牆要剛好是 3' }])
     expect(holds(g, { counters: { wall: { min: 1 } } })).toBe(false)
     expect(holds(g, { counters: { wall: { eq: 0 } } })).toBe(true)
     g.state.counters['story:wall'] = 3
     expect(holds(g, { counters: { wall: { eq: 3 } } })).toBe(true)
     expect(holds(g, { counters: { wall: { max: 2 } } })).toBe(false)
     const any = { counters_any: [{ truth: { min: 5 } }, { wall: { min: 3 } }] }
-    expect(cv(g, any).conditions).toEqual([{ kind: 'any', of: [{ kind: 'counter', key: 'story:truth', min: 5 }, { kind: 'counter', key: 'story:wall', min: 3 }] }])
+    expect(cv(g, any).conditions).toEqual([{ kind: 'any', of: [{ kind: 'counter', key: 'story:truth', min: 5, text: '真相要在 5 以上' }, { kind: 'counter', key: 'story:wall', min: 3, text: '牆要在 3 以上' }] }])
     expect(holds(g, any)).toBe(true)
     g.state.counters['story:wall'] = 0
     expect(holds(g, any)).toBe(false)
@@ -1043,7 +1043,7 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
       quest({ id: 'fx_h', title: '人在這裡給的', start: { kind: 'npc', npc: 'npc_joe' }, exclusive: undefined }),
       quest({ id: 'fx_b', title: '街區給的', start: { kind: 'block', block: 'blk_pier' }, exclusive: undefined }),
       { ...board({ requires: { flags: ['oth_open'] } }), ...boardNodes, endings: undefined } as Rec,
-      quest({ id: 'rg_ember', line: 'rogue', title: '流竄的', start: { kind: 'rogue', rogue: 'npc_lian' }, exclusive: undefined }),
+      quest({ id: 'rg_ember', line: 'rogue', title: '流竄的', start: { kind: 'rogue', rogue: 'rg_lian' }, exclusive: undefined }),
     ]
     const g = rig({ quests })
     const ids = (p: Rec) => questMarkers(g.k, g.state, p).map((m) => m.quest)
@@ -1057,8 +1057,8 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
     flag(g, 'oth_open')
     expect(ids({ block: 'blk_pier', district: 'd_old' })).toEqual(['fx_b', 'fx_h', 'oth_post'])
     // 流竄 AI 要在 rogue_doors 裡
-    expect(ids({ block: 'blk_pier', rogue_doors: ['npc_lian'] })).toContain('rg_ember')
-    expect(ids({ block: 'blk_pier', rogue_doors: ['npc_joe'] })).not.toContain('rg_ember')
+    expect(ids({ block: 'blk_pier', rogue_doors: ['rg_lian'] })).toContain('rg_ember')
+    expect(ids({ block: 'blk_pier', rogue_doors: ['rg_joe'] })).not.toContain('rg_ember')
     // 開了頭、closed、標籤被關：不給，也不留殘影
     g.state.ext.quest = { active: { fx_b: { since: 0, via: 'block', nodes: {}, picks: {}, clocks: {}, picked: {} } }, done: {}, closed: { fx_h: { why: 'missed', day: 1 } }, log: [], counter_log: [], orphans: [] }
     expect(ids({ block: 'blk_pier', district: 'd_old' })).toEqual(['oth_post'])

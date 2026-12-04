@@ -3,7 +3,7 @@
 // 規格：NPC_SYSTEM 10.0（隊伍與同行）、10.4（忠誠）、10.6（離隊）、10.7（候選人）；COMMISSIONS 6.1 節；dev/work/M2-roster.md。
 
 import type { Change, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
+import { ActionBlocked, attrMod, clone, countCrossings, deriveRng, effectCtx, isRecord, joinSentences, makeCheck, meterOf, toMinutes, weeklyCrossings, weeklyRule } from '../../core'
 import type { CandidateSource, Member, PayKind } from './model'
 import {
   busyReasons, isRunner, nameOf, readRoster, reliabilityOf, rosterCap, rosterRules, startLoyalty,
@@ -340,10 +340,10 @@ export function weeklyDrafts(k: Pick<Kernel, 'content' | 'timeRules' | 'meters' 
     }
   }
   const out: ReportDraft[] = []
-  if (decay.length > 0) out.push(draftOf(state, 'downtime', 'roster.weekly', decay, 'weekly', lines.join('')))
+  if (decay.length > 0) out.push(draftOf(state, 'downtime', 'roster.weekly', decay, 'weekly', joinSentences(lines)))
   if (state.flags[PC_SUNK_DONE] !== true && pcDone) {
     const text = follows.length > 0 ? `你沉到了什麼地步，身邊的人都看見了。${follows.map((id) => nameOf(state, id)).join('、')}沒有走，反而跟了下來。` : '你沉到了什麼地步，身邊的人都看見了。'
-    out.push(draftOf(state, 'social', 'roster.sunk', [{ op: 'flag', key: PC_SUNK_DONE, value: true }, ...follows.map((id): Change => ({ op: 'flag', key: followsDownFlag(id), value: true }))], 'pc_sunk', [text, ...sunkLines].join('')))
+    out.push(draftOf(state, 'social', 'roster.sunk', [{ op: 'flag', key: PC_SUNK_DONE, value: true }, ...follows.map((id): Change => ({ op: 'flag', key: followsDownFlag(id), value: true }))], 'pc_sunk', joinSentences([text, ...sunkLines])))
   } else if (sunkLines.length > 0) out.push(draftOf(state, 'social', 'roster.sunk', [], 'unseen', sunkLines.join('')))
   for (const id of ids) {
     if (!gone.has(id)) continue

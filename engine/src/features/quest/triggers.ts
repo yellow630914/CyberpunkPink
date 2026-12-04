@@ -15,7 +15,7 @@
 // 同一份報告 tick（order −10）與這裡（order 0）各出一份草稿、ext.quest 都是整份換：這裡先在「套了 tick 的草稿之後」的狀態上算（afterTick），後面那份才不會蓋掉 tick 的。
 
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
-import { ActionBlocked, clone, dailyCrossings, gridHere, isRecord, tagsAllowed } from '../../core'
+import { ActionBlocked, clone, dailyCrossings, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
 import { introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
@@ -104,7 +104,7 @@ export function autoDraft(k: Kernel, state: GameState): ReportDraft | null {
   }
   if (changes.length === 0) return null
   const lines = notices.map((n) => n.replace(/。+$/, ''))
-  return draftOf(state, 'system', START_ACTION, 'started', `${beats.map((b) => b.text).join('')}${lines.map((x) => `${x}。`).join('')}`, changes, beats, lines.length > 0 ? { narration: { results: lines } } : {})
+  return draftOf(state, 'system', START_ACTION, 'started', `${beats.map((b) => b.text).join('')}${joinSentences(lines)}`, changes, beats, lines.length > 0 ? { narration: { results: lines } } : {})
 }
 
 // ---- 二、block：開頭那一幕 ----

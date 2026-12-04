@@ -16,10 +16,10 @@
 //   結果：news → 近況；feed → 效果 feed；state → 效果 npc_state；effects → k.effects（內建的來源）；spawn → 效果 event_seed；flag → flag 變更（nl:）；
 //   feed、event_seed 有人註冊才給。內建的封閉鍵 job、promote、condition、sink、near_sink、implant、leave 照 M2 的寫法。
 //   存檔規則三項（lifeSettings、setLifeSettings）：npcLifeEvery（0 是關：整個停住、不補擲）、npcLifeCatchup、npcLifeIntimate（null 是關）。
-//   效果 npc_news { npc, text }、npc_state { npc, name, hours }（ai: false；W41）；狀態 state.ext.npcs.cooldown、states、life。
+//   效果 npc_news { npc, text }、npc_state { npc, name, hours }（ai: false；W41）；狀態 state.ext.npcs.cooldown、states；日子的三個數字在存檔規則 state.rules（npcLifeEvery、npcLifeCatchup、npcLifeIntimate）。
 
 import type { Actor, AttrId, Change, Condition, Effect, FlagValue, GameState, GameTime, Kernel, ReportDraft } from '../../core'
-import { ATTR_IDS, ActionBlocked, DAILY_AT_MINUTE, MINUTES_PER_DAY, Rng, clone, countCrossings, crossings, effectCtx, fromMinutes, hash32, isRecord, isSafeInt, isValidTime, meterOf, tagsAllowed, toMinutes } from '../../core'
+import { ATTR_IDS, ActionBlocked, DAILY_AT_MINUTE, MINUTES_PER_DAY, Rng, clone, countCrossings, crossings, effectCtx, fromMinutes, hash32, isRecord, isSafeInt, isValidTime, joinSentences, meterOf, tagsAllowed, toMinutes } from '../../core'
 import type { LifeOut } from './churn'
 import { churnTick, newChurn } from './churn'
 import type { LifeRow, LifeResult, PFormula } from './lifeRows'
@@ -86,36 +86,21 @@ export interface LifeSettings {
   npcLifeIntimate: number | null
 }
 
-declare module '../../core' {
-  // 核心的存檔規則還沒有這三個鍵（sanitizeRules 會丟掉不認得的鍵）：先照 W50 讀 state.rules 的選填鍵，玩家在設定頁調的存在 state.ext.npcs.life（見 lifeSettings）
-  interface SaveRules {
-    npcLifeEvery?: number
-    npcLifeCatchup?: number
-    npcLifeIntimate?: number | null
-  }
-}
-
 const clampInt = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, Math.round(v)))
 const everyOk = (v: unknown): v is number => isSafeInt(v) && (v === 0 || (v >= LIFE_EVERY_RANGE[0] && v <= LIFE_EVERY_RANGE[1]))
 const catchupOk = (v: unknown): v is number => isSafeInt(v) && v >= LIFE_CATCHUP_RANGE[0] && v <= LIFE_CATCHUP_RANGE[1]
 const intimateOk = (v: unknown): v is number | null => v === null || (isSafeInt(v) && v >= LIFE_INTIMATE_RANGE[0] && v <= LIFE_INTIMATE_RANGE[1])
 
 /**
- * 日子規則的現值：玩家調過的（state.ext.npcs.life）先，其次 state.rules 的選填鍵（壞掉的值不算），最後是預設：
- * 3 天、補 10 次、專情 60（給了 k 時，幾天與補幾次的預設看規則表 npc_life_rule 的 every_days、max_catchup）。
+ * 日子規則的現值：讀存檔規則 state.rules 的 npcLifeEvery、npcLifeCatchup、npcLifeIntimate（M6 收尾移進存檔規則；NPC_SYSTEM 9.1：預設 3 天、補 10 次、專情 60）。
+ * 壞掉的值（手改的、舊狀態沒有那一鍵）退回預設。規則表 npc_life_rule 的 every_days、max_catchup 不再當預設（k 參數留著，呼叫端不必改）。
  */
-export function lifeSettings(state: Pick<GameState, 'ext' | 'rules'>, k?: Pick<Kernel, 'content'>): LifeSettings {
-  const L = k ? lifeRules(k).life : undefined
-  const mine = readNpcs(state).life ?? {}
+export function lifeSettings(state: Pick<GameState, 'rules'>, _k?: Pick<Kernel, 'content'>): LifeSettings {
   const rules = (isRecord(state.rules) ? state.rules : {}) as Record<string, unknown>
-  const pick = <T>(key: keyof LifeSettingsPatch, ok: (v: unknown) => v is T, dflt: T): T => {
-    if (Object.hasOwn(mine, key) && ok(mine[key])) return mine[key] as T
-    if (Object.hasOwn(rules, key) && ok(rules[key])) return rules[key] as T
-    return dflt
-  }
+  const pick = <T>(key: keyof LifeSettingsPatch, ok: (v: unknown) => v is T, dflt: T): T => (Object.hasOwn(rules, key) && ok(rules[key]) ? (rules[key] as T) : dflt)
   return {
-    npcLifeEvery: pick('npcLifeEvery', everyOk, L?.every_days ?? 3),
-    npcLifeCatchup: pick('npcLifeCatchup', catchupOk, L?.max_catchup ?? 10),
+    npcLifeEvery: pick('npcLifeEvery', everyOk, 3),
+    npcLifeCatchup: pick('npcLifeCatchup', catchupOk, 10),
     npcLifeIntimate: pick('npcLifeIntimate', intimateOk, DEFAULT_INTIMATE_AT),
   }
 }
@@ -146,7 +131,7 @@ export function setLifeSettings(k: Pick<Kernel, 'content'>, state: GameState, pa
   const text = parts.length > 0 ? `NPC 的日子：${parts.join('，')}。` : 'NPC 日子的規則沒有改變。'
   return {
     kind: 'system', action: 'npc.life_rules', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
-    timeline: [{ layer: 'meat', text, tag: 'npc.life_rules' }], changes: Object.keys(next).length > 0 ? [{ op: 'npcs.life.settings', patch: next } as Change] : [], outcome: { result: 'life_rules', summary: text },
+    timeline: [{ layer: 'meat', text, tag: 'npc.life_rules' }], changes: Object.keys(next).length > 0 ? [{ op: 'rules', patch: next } as Change] : [], outcome: { result: 'life_rules', summary: text },
   }
 }
 
@@ -415,14 +400,14 @@ export function lifeDraft(k: Kernel, state: GameState, from: GameTime, to: GameT
           if (row.intimate) intimateDone = true
         }
       }
-      churnTick({ k, state, rules, out, isMember, ensureActor, arrested }, cs, day, t)
+      churnTick({ k, state, rules, out, isMember, left: leftRoster, ensureActor, arrested }, cs, day, t)
     }
     if (out.lines.length === 0 && cs.quiet > 0) out.lines.push(`這幾天名單有 ${cs.quiet} 處變動。`)
   }
 
   if (healed.length > 0) out.lines.push(...healed.map((n) => `${n}的傷養好了。`))
   if (out.changes.length === 0) return null
-  const summary = out.lines.length > 0 ? out.lines.join('') : '城裡的人又過了幾天。'
+  const summary = out.lines.length > 0 ? joinSentences(out.lines) : '城裡的人又過了幾天。'
   return {
     kind: 'downtime', action: 'npc.life', location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: out.beats.length > 0 ? out.beats : [{ layer: 'meat', text: summary, tag: 'npc.life' }],
@@ -534,26 +519,6 @@ function registerLifeChanges(k: Kernel): void {
       const now = toMinutes(state.time)
       for (const [name, until] of Object.entries(mine)) if (until <= now) delete mine[name]
       mine[c.name] = c.until
-    },
-  })
-
-  // 日子的規則（設定頁；只記調過的鍵）
-  k.changes.register<Change & { patch: LifeSettingsPatch }>({
-    op: 'npcs.life.settings', owner: OWNER,
-    validate: (_s, c) => {
-      if (!isRecord(c.patch)) return ['patch 要是物件']
-      const bad = Object.keys(c.patch).filter((key) => !['npcLifeEvery', 'npcLifeCatchup', 'npcLifeIntimate'].includes(key))
-      const v = c.patch as Record<string, unknown>
-      return [
-        ...bad.map((key) => `patch.${key}：沒有這項規則`),
-        ...(v.npcLifeEvery === undefined || everyOk(v.npcLifeEvery) ? [] : [`npcLifeEvery 要是 0（關）或 ${LIFE_EVERY_RANGE[0]}～${LIFE_EVERY_RANGE[1]} 的整數`]),
-        ...(v.npcLifeCatchup === undefined || catchupOk(v.npcLifeCatchup) ? [] : [`npcLifeCatchup 要是 ${LIFE_CATCHUP_RANGE[0]}～${LIFE_CATCHUP_RANGE[1]} 的整數`]),
-        ...(v.npcLifeIntimate === undefined || intimateOk(v.npcLifeIntimate) ? [] : [`npcLifeIntimate 要是 ${LIFE_INTIMATE_RANGE[0]}～${LIFE_INTIMATE_RANGE[1]} 的整數，或 null（關）`]),
-      ]
-    },
-    apply(state, c) {
-      const s = ensureNpcs(state)
-      s.life = { ...(s.life ?? {}), ...clone(c.patch) }
     },
   })
 

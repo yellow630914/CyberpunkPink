@@ -255,6 +255,11 @@ describe('地形的格式：deep_sea.terrain 是封閉的八個鍵、deep_rule.t
     expect(() => setup({ content: [tune({ mirror_foe: 'en_nowhere' })] })).not.toThrow()
   })
 
+  it('有夢雨的海況時，dream_foe 的敵人查不到就丟 ContentError；資料沒寫 dream_foe 時不查（丁 16）', () => {
+    expect(() => setup({ content: [tune({}, { dream_foe: 'en_nowhere' })] })).toThrow(/dream_foe.*en_nowhere|en_nowhere.*dream_foe/)
+    expect(() => setup({ content: [tune({}, { dream_foe: 'en_dream' })] })).not.toThrow()
+  })
+
   it('沒有地形的海域一切照舊：run 上沒有任何地形欄位、deepView.terrain 是空的、打一場沒有額外的感載與沉溺', async () => {
     const g = into1([])
     expect(terrainOf(g.k, d(g).run)).toEqual([])
@@ -671,7 +676,11 @@ describe('shape（軟珊瑚原）：每層結束每個人記一處外觀；累�
       expect(resetShapeBlock(g.k, g.state)).toBeNull()
       const cash = g.state.money.cash
       const time = JSON.stringify(g.state.time)
+      const ends = reports(g, DEEP_ACTIONS.end).length
+      expect(ends).toBe(1)
       g.commit(resetShapeDraft(g.k, g.state))
+      // 這一趟的 deep.end 已經發過（last.reported）：SKIN 店重設帶著原樣的 last 寫 ext.deep，不再接一份假的結束報告（丁 18）
+      expect(reports(g, DEEP_ACTIONS.end)).toHaveLength(ends)
       expect(reports(g, DEEP_TERRAIN_ACTIONS.reset)).toHaveLength(1)
       expect(DEEP_TERRAIN_ACTIONS.reset).toBe('deep.reset_shape')
       expect(readDeep(g.state).marks).toBeUndefined()

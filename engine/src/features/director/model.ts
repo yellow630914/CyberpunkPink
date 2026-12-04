@@ -490,6 +490,37 @@ export function directorProblems(k: Kernel): string[] {
   return p
 }
 
+/** 事件裡沉溺單次的增量超過這個數字，在沉溺區裡會被夾到它（dev/adr/0022 F11；M6-trace-scope 的沉溺區單次上限）。 */
+export const SINK_ZONE_STEP = 6
+
+/** 一份事件資料裡所有沉溺增量的最大值（找 { kind: 'sink' | 'sink_floor' | 'actor.track'（track sink）, amount | delta }）；沒有是 0。 */
+function maxSinkStep(v: unknown): number {
+  if (Array.isArray(v)) return v.reduce<number>((m, x) => Math.max(m, maxSinkStep(x)), 0)
+  if (!isRecord(v)) return 0
+  let m = 0
+  const sinky = v.kind === 'sink' || v.kind === 'sink_floor' || (v.kind === 'actor.track' && v.track === 'sink')
+  if (sinky) for (const key of ['amount', 'delta']) if (isNum(v[key])) m = Math.max(m, v[key] as number)
+  for (const x of Object.values(v)) m = Math.max(m, maxSinkStep(x))
+  return m
+}
+
+/**
+ * 載入之後的警告（不擋載入；Feature.warnings）：
+ * (a) 範圍是 net 的事件沒寫 where：任何網內的觸發點都會抽到它；
+ * (b) 事件的效果裡沉溺的增量大於 SINK_ZONE_STEP：沉溺區裡會被夾在單次上限。
+ */
+export function directorWarnings(k: Kernel): string[] {
+  const out: string[] = []
+  for (const e of k.content.list<EventEntry>(EVENT_KIND)) {
+    if (e.scope === 'net' && (e.where === undefined || (isRecord(e.where) && Object.keys(e.where).length === 0))) {
+      out.push(`event/${e.id}：範圍是 net 但沒寫 where（任何網內的觸發點都會抽到它；要限定哪一種網請寫 where）`)
+    }
+    const step = maxSinkStep(e)
+    if (step > SINK_ZONE_STEP) out.push(`event/${e.id}：沉溺一次加 ${step}，大於 ${SINK_ZONE_STEP}（沉溺區裡會被夾在單次上限 ${SINK_ZONE_STEP}）`)
+  }
+  return out
+}
+
 // ---- 對外的檢視（介面與探針用） ----
 
 export interface DirectorView {

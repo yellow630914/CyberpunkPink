@@ -18,7 +18,7 @@ import { poolEvents } from './pool'
 import { SAVE_OP, UNSEED_OP } from './seed'
 import { dropIdleSeams, fillSeam, inheritTags, isSeam, seamEffects } from './seams'
 import type { Tokens } from './tokens'
-import { settleTokens, tokenNames, tokensOf } from './tokens'
+import { settleTokens, tokenNames, tokensOf, withCastTokens } from './tokens'
 import { isDirective, substitute } from './body'
 
 /** 一次走導演：這一批觸發點，在這一刻。 */
@@ -308,7 +308,7 @@ function startEvent(run: Run, c: Candidate, at: GameTime): boolean {
   if (!k.activity.get('event')) return false
   let drafts: ReportDraft[]
   try {
-    drafts = k.activity.start(k, state, 'event', { event: c.event.id, ...tokenField(c.tokens) }, { by: 'director', ext: { scope: c.scope.id, trigger: c.trigger } })
+    drafts = withCastTokens(c.tokens, () => k.activity.start(k, state, 'event', { event: c.event.id, ...tokenField(c.tokens) }, { by: 'director', ext: { scope: c.scope.id, trigger: c.trigger } }))
   } catch (e) {
     if (e instanceof ActionBlocked) return false
     throw e

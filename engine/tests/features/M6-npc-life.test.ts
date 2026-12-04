@@ -329,7 +329,7 @@ describe('存檔規則三項：npcLifeEvery、npcLifeCatchup、npcLifeIntimate',
   it('setLifeSettings 夾在範圍內：幾天 0（關）或 1～14、補擲 0～30、專情 0～100 或 null；報告 npc.life_rules（system），存讀之後還在', () => {
     const g = make()
     const r = setLifeSettings(g.k, g.state, { npcLifeEvery: 99, npcLifeCatchup: -5, npcLifeIntimate: 150 })
-    expect(r).toMatchObject({ kind: 'system', action: 'npc.life_rules', changes: [{ op: 'npcs.life.settings', patch: { npcLifeEvery: 14, npcLifeCatchup: 0, npcLifeIntimate: 100 } }] })
+    expect(r).toMatchObject({ kind: 'system', action: 'npc.life_rules', changes: [{ op: 'rules', patch: { npcLifeEvery: 14, npcLifeCatchup: 0, npcLifeIntimate: 100 } }] })
     g.commit(r)
     expect(lifeSettings(g.state)).toEqual({ npcLifeEvery: 14, npcLifeCatchup: 0, npcLifeIntimate: 100 })
     expect(g.state.reports.at(-1)!.outcome.summary).toBe('NPC 的日子：每 14 天擲一次，一次最多補擲 0 次，專情的門檻是親密度 100。')

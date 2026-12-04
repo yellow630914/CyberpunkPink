@@ -9,6 +9,7 @@
 // 接上核心的地方：
 //   內容  event_scope（每個範圍一筆）、event_rule（id: default，每回合的上限、城裡每天的上限、類型平衡）、event（表頭；內文檢查用 addEventBodyCheck 再掛）
 //         載入之後 ready 跑 directorProblems：scope 查不到、觸發點不在範圍的表裡、通知的效果格式不對，整批擋下並寫出是哪一件
+//         warnings（不擋載入）：範圍是 net 的事件沒寫 where、沉溺單次增量大於 6（directorWarnings）
 //   掛鉤  turn.end：這一回合的觸發點（行動自己那一份加上掛鉤接著提交的報告帶的：警戒漲過門檻，副本接一份帶 pressure 的報告）；time.passed（順序 20）：每天 08:00 的 daily、週一 06:00 的 weekly（一次跨好幾天，各最多補 3 次）
 //   狀態  state.ext.director：每個範圍的冷卻與今天的件數、每件事上次的日子、最近的類型、延後的事件、排隊的通知（形狀見 model.ts）
 //   效果  event_seed { id, p? }（seed.ts；ai: false）：事件「長出來」，記在 state.ext.director.seeded，下一次它的觸發點出現時直接放行（M6-director-seams；W42）
@@ -27,23 +28,25 @@
 // 還沒做的（EVENTS 第 3 節）：存檔規則的範圍倍率與成人比重、曝露度的修正（街頭機率 ×1.5）、鉤子與 AI 提出的事件、
 // 契約的佇列與家園的帳單機率（只收範圍的格式）、同一處的不重複天數、副本內「每個階段最多一件」。
 
-import type { Feature, Kernel } from '../../core'
+import type { Feature, GameState, Kernel } from '../../core'
 import { ContentError, dailyCrossings, toMinutes, weeklyCrossings } from '../../core'
 import type { Pass } from './flow'
 import { runPasses } from './flow'
+import { CAST_TRIGGERS } from './body'
 import { registerEventSeed } from './seed'
+import { castTokens } from './tokens'
 import type { EventEntry } from './model'
-import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
+import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
 export { EVENT_ACTIVITY, EVENT_RUN_OWNER, FREE_OPTION, chooseOption, eventActivity, eventRunFeature, eventView, openEventOf } from './run'
 export type { EventView, OpenEvent, OptionView } from './run'
-export { DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
+export { CAST_TRIGGERS, DC_MAX, DC_MIN, MAX_CAST, MAX_OPTIONS, MOVE_TARGETS, askMove, eventBodyProblems, isMoveDirective, normalCheck, outcomeList, resolveBody, substitute } from './body'
 export type { CheckSpec, EventBodyFields, OptionDef, ResolvedBody, ResolvedStage, StageDef } from './body'
 export { runPasses } from './flow'
 export type { Pass, RunOpts } from './flow'
 export {
-  CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND,
-  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
+  CATEGORIES, DEFAULT_DEFER_HOURS, DEFAULT_EVENT_RULES, EVENT_KIND, MAX_CATCH_UP, RULE_KIND, SCOPE_KIND, SINK_ZONE_STEP,
+  addEventBodyCheck, categoryFactor, directorOf, directorProblems, directorView, directorWarnings, emptyDirector, eligibleEvents, eventRules, eventWeight, isWhereValue, matchesWhen, matchesWhere, scopeOf, scopesOf, seededOf,
 } from './model'
 export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded, WhereValue } from './model'
 export { EVENT_SEED } from './seed'
@@ -64,6 +67,13 @@ export const directorFeature: Feature = {
         // 表頭有錯時內文的檢查沒有意義（欄位型別不對）
         return p.length > 0 ? p : [...noticeBodyProblems(e), ...runBodyChecks(k, e as unknown as EventEntry, 'load')]
       },
+    })
+
+    // 登場角色 { trigger: 'with' }：這次放行的觸發點帶的人（打工帶的夥伴；觸發點 work 的 where.with）。他要在 state.actors 裡才算；查不到沒人答，照臨時角色
+    k.hooks.on('director.cast', OWNER, ({ state, spec, tokens }: { state: GameState; spec: Record<string, unknown>; tokens?: Record<string, string> }) => {
+      if (typeof spec.trigger !== 'string' || !(CAST_TRIGGERS as readonly string[]).includes(spec.trigger)) return
+      const who = (tokens ?? castTokens())?.[spec.trigger]
+      return who !== undefined && state.actors[who] ? { actor: who } : undefined
     })
 
     // 效果 event_seed（W42）：讓一件事件「長出來」，下一次它的觸發點出現時直接放行；ai: false
@@ -92,6 +102,10 @@ export const directorFeature: Feature = {
       const drafts = runPasses(k, state, passes, { turnKey: last.id, launchPending: (last.launch?.length ?? 0) > 0 })
       return drafts.length > 0 ? drafts : undefined
     }, 20)
+  },
+
+  warnings(k: Kernel) {
+    return directorWarnings(k)
   },
 
   ready(k: Kernel) {

@@ -374,7 +374,7 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         if (boardHere(s, place) && place.block !== undefined) where = { kind: 'board', id: place.block, name: nameOf(k, 'block', place.block) }
         break
       case 'rogue':
-        if (typeof s.rogue === 'string' && place.rogue_doors?.includes(s.rogue) && place.block !== undefined) where = { kind: 'rogue', id: s.rogue, name: nameOf(k, 'npc', s.rogue) }
+        if (typeof s.rogue === 'string' && place.rogue_doors?.includes(s.rogue) && place.block !== undefined) where = { kind: 'rogue', id: s.rogue, name: nameOf(k, 'rogue_ai', s.rogue) }
         break
     }
     if (where) out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e) })

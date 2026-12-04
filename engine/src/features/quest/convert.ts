@@ -9,7 +9,7 @@
 
 import type { Condition, Effect, GameState, Kernel } from '../../core'
 import { blankState, effectCtx, isRecord, isSafeInt } from '../../core'
-import { counterDef, isFlagName, questRules, storyFlag } from './model'
+import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './model'
 
 export interface ConvertOpts {
   /** 要不要查看別的內容的項目（預設 true） */
@@ -43,6 +43,29 @@ export function requiresWhy(k: Kernel, state: GameState, conds: readonly Conditi
 
 // ---- 條件 ----
 
+/**
+ * 條件說明句補名字（ADR 0022 F10）：讀任務點旗標的 flag 條件補「要先完成『<任務點標題>』」。
+ * 從任務線的原始資料裡找「結果的 set_flags 寫了這個旗標」的第一個任務點；找不到（旗標是事件、世界包寫的）不補，核心的通用句不露鍵名。
+ */
+function flagText(k: Kernel, name: string): string | undefined {
+  const writes = (v: unknown): boolean => {
+    if (Array.isArray(v)) return v.some(writes)
+    if (!isRecord(v)) return false
+    if (Array.isArray(v.set_flags) && v.set_flags.includes(name)) return true
+    return Object.values(v).some(writes)
+  }
+  for (const e of questEntries(k)) {
+    for (const n of Array.isArray(e.nodes) ? e.nodes : []) {
+      if (isRecord(n) && isText(n.title) && writes(n)) return `要先完成『${n.title}』`
+    }
+  }
+  return undefined
+}
+
+const flagCondOf = (k: Kernel, name: string): Condition => {
+  const text = flagText(k, name)
+  return { kind: 'flag', key: storyFlag(name), ...(text !== undefined ? { text } : {}) }
+}
 const flagCond = (name: string): Condition => ({ kind: 'flag', key: storyFlag(name) })
 const notCond = (of: Condition): Condition => ({ kind: 'not', of })
 
@@ -81,6 +104,12 @@ function repRange(raw: unknown, tiers: readonly number[], path: string, problems
   return out
 }
 
+/** 「要在 N 以上」「要在 N 以下」「要在 a 到 b 之間」（counter 條件的 text；eq 轉成 min＝max 之後是「要剛好是 N」）。 */
+function rangeWords(r: { min?: number; max?: number }): string {
+  if (r.min !== undefined && r.max !== undefined) return r.min === r.max ? `要剛好是 ${r.min}` : `要在 ${r.min} 到 ${r.max} 之間`
+  return r.min !== undefined ? `要在 ${r.min} 以上` : r.max !== undefined ? `要在 ${r.max} 以下` : '要符合條件'
+}
+
 /** 每一組 { 計數器: { min, max, eq } } 轉成核心 counter 條件（鍵 story:<id>）；範圍和宣告的範圍對不上（不可能成立）是錯誤。 */
 function counterConds(k: Kernel, raw: unknown, path: string, problems: string[], refs: boolean): Condition[] {
   if (!isRecord(raw) || Object.keys(raw).length === 0) { problems.push(`${path}：要是 { 計數器: { min?, max?, eq? } }`); return [] }
@@ -93,7 +122,10 @@ function counterConds(k: Kernel, raw: unknown, path: string, problems: string[],
       if (!def) problems.push(`${path}.${id}：沒有宣告這個計數器（內建的有 wall、hizakura、contract、truth；其餘要有內容種類 counter 的一筆）`)
       else if (r && ((r.min !== undefined && r.min > def.max) || (r.max !== undefined && r.max < def.min))) problems.push(`${path}.${id}：不可能成立（${def.id} 的範圍是 ${def.min}～${def.max}）`)
     }
-    if (r) out.push({ kind: 'counter', key: `story:${id}`, ...r })
+    if (r) {
+      const def = isFlagName(id) ? counterDef(k, id) : undefined
+      out.push({ kind: 'counter', key: `story:${id}`, ...r, ...(def ? { text: `${def.name}${rangeWords(r)}` } : {}) })
+    }
   }
   return out
 }
@@ -162,11 +194,11 @@ export function convertRequires(k: Kernel, raw: unknown, opts: ConvertOpts & { p
   for (const [key, v] of Object.entries(raw)) {
     const at = `${path}.${key}`
     switch (key) {
-      case 'flags': out.push(...nameList(v, at, problems).map(flagCond)); break
+      case 'flags': out.push(...nameList(v, at, problems).map((n) => flagCondOf(k, n))); break
       case 'flags_none': out.push(...nameList(v, at, problems).map((n) => notCond(flagCond(n)))); break
       case 'flags_any': {
         const names = nameList(v, at, problems)
-        if (names.length > 0) out.push({ kind: 'any', of: names.map(flagCond) })
+        if (names.length > 0) out.push({ kind: 'any', of: names.map((n) => flagCondOf(k, n)) })
         break
       }
       case 'counters': out.push(...counterConds(k, v, at, problems, refs)); break
@@ -455,6 +487,15 @@ export function convertExtra(k: Kernel, raw: unknown, opts: ConvertOpts & { path
   const o = convertOutcome(k, rest, { ...opts, path })
   const tagProblems = tags !== undefined && !(Array.isArray(tags) && tags.every(isText)) ? [`${path}.tags：要是標籤的陣列`] : []
   return { extra: { requires: r.conditions, outcome: o.outcome }, problems: [...r.problems, ...o.problems, ...tagProblems] }
+}
+
+/** 一份轉好的結果推了哪些計數器、各多少（結果的 counters 欄位加上效果 counters 的 values；B075：兩種寫法都算）。 */
+export function outcomePushes(o: Outcome): Record<string, number> {
+  const out: Record<string, number> = { ...o.counters }
+  for (const e of o.effects) {
+    if (e.kind === 'counters' && isRecord(e.values)) for (const [id, d] of Object.entries(e.values)) if (isSafeInt(d)) out[id] = (out[id] ?? 0) + d
+  }
+  return out
 }
 
 /** 一份轉好的結果裡寫了哪些旗標（set_flags 加上效果 flag 寫的 story: 旗標）。 */

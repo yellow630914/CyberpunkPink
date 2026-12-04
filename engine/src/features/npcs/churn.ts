@@ -30,6 +30,8 @@ export interface ChurnCtx {
   out: LifeOut
   /** 這個人現在是不是名冊上的人（沒有 in_roster 這種條件時永遠是 false） */
   isMember: (id: string) => boolean
+  /** 這一輪已經推過 roster.leave 的人（被挖走）：他們不再被名單變動挑中（同一輪對同一個人不推第二次「離開」；M6 收尾修正批・丙） */
+  left?: ReadonlySet<string>
   /** 需要角色（狀況掛在角色身上）：還不是角色的放進去 */
   ensureActor: (id: string, record?: Npc) => void
   /** 已經被捕的人（本來就有 arrested 狀況的，加上這一次的） */
@@ -129,7 +131,7 @@ function leaveMoveTrouble(
   const others = (id: string): string[] => [...new Set((rec(id)?.haunts ?? []).map((h) => h.district).filter((d) => d !== '' && d !== district))].sort()
   const cands = ids.filter((id) => {
     const n = rec(id)
-    if (!n || id === state.pc || state.party.includes(id) || ctx.isMember(id) || n.kind === 'staff' || cs.gone.has(id)) return false
+    if (!n || id === state.pc || state.party.includes(id) || ctx.isMember(id) || ctx.left?.has(id) || n.kind === 'staff' || cs.gone.has(id)) return false
     if (kind === 'trouble' && ctx.arrested.has(id)) return false
     if (kind === 'move' && others(id).length === 0) return false
     return true

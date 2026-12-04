@@ -19,7 +19,9 @@ type Rec = Record<string, unknown>
 
 // ---- 假資料 ----
 
-const NPCS = [{ id: 'npc_lian', name: '連' }, { id: 'npc_joe', name: '喬' }, { id: 'npc_ai', name: '小零' }]
+const NPCS = [{ id: 'npc_lian', name: '連' }, { id: 'npc_joe', name: '喬' }]
+/** 流竄 AI（內容種類 rogue_ai；B072：start.rogue、rogue_door 寫的是它的 id，不是 npc） */
+const ROGUES = [{ id: 'rg_ai', name: '小零' }]
 const BLOCKS = [
   { id: 'blk_home', district: 'd_old', name: '老街', facilities: { board: { type: 'notice', name: '牆報板' }, shop: { type: 'shop', name: '雜貨店' }, back: { type: 'notice', name: '後巷的牆報板' } } },
   { id: 'blk_pier', district: 'd_old', name: '碼頭', facilities: { board: { type: 'notice', name: '碼頭的牆報板' } } },
@@ -29,14 +31,14 @@ const DISTRICTS = [{ id: 'd_old', name: '舊城' }, { id: 'd_new', name: '新城
 const FACILITY_TYPES = [{ id: 'notice', name: '牆報板', board: true }, { id: 'shop', name: '店' }]
 const SUPPORT: ContentPack = {
   id: 'qs_support',
-  content: { npc: NPCS, block: BLOCKS, district: DISTRICTS, facility_type: FACILITY_TYPES } as unknown as ContentPack['content'],
+  content: { npc: NPCS, rogue_ai: ROGUES, block: BLOCKS, district: DISTRICTS, facility_type: FACILITY_TYPES } as unknown as ContentPack['content'],
 }
 
 const INERT = { validate: () => [] as string[] }
 const STUBS: Feature = {
   id: 'qs_stubs',
   install(k) {
-    for (const kind of ['block', 'district', 'facility_type', 'enemy', 'commission']) if (!k.content.hasKind(kind)) k.content.defineKind({ kind, owner: 'qs_stubs', ...INERT })
+    for (const kind of ['block', 'district', 'facility_type', 'enemy', 'commission', 'rogue_ai']) if (!k.content.hasKind(kind)) k.content.defineKind({ kind, owner: 'qs_stubs', ...INERT })
     k.meters.define({ kind: 'rep', owner: 'qs_stubs', name: '信譽', min: 0, max: 100, start: 0, keyed: 'none' })
     k.meters.define({ kind: 'affinity', owner: 'qs_stubs', name: '親密度', min: -100, max: 100, start: 0, keyed: 'npc' })
     k.meters.define({ kind: 'favor', owner: 'qs_stubs', name: '人情', min: -100, max: 100, start: 0, keyed: 'faction' })
@@ -402,16 +404,16 @@ describe('board：牆報（W32）', () => {
 
 // ===================================================================================================================
 describe('rogue：敲門與 start_quest（W33）', () => {
-  const R = mk('fx_rogue', { kind: 'rogue', rogue: 'npc_ai', requires: { flags: ['fx_ok'] } })
+  const R = mk('fx_rogue', { kind: 'rogue', rogue: 'rg_ai', requires: { flags: ['fx_ok'] } })
   const door = (id: string, rogue?: string): MarkerDef => ({ id, at: [1, 1], mark: '$', name: '門', ...(rogue ? { rogue_door: rogue } : {}) } as MarkerDef)
   const uses = (g: G, m: MarkerDef): GridUse[] => g.k.grid.listUses({ k: g.k, state: g.state, map: { kind: 'subnet' }, at: { x: 1, y: 1 }, step: 0, last: true } as never, m)
   const knocks = (g: G, m: MarkerDef): GridUse[] => uses(g, m).filter((u) => u.id.startsWith(KNOCK_USE))
 
   it('門的格子（標記 rogue_door 對得上、條件成立、沒開頭）列「敲門」；其他的格子、別的流竄 AI 的門不列', () => {
     const g = rig({ quests: [R] })
-    expect(knocks(g, door('g1', 'npc_ai'))).toEqual([])
+    expect(knocks(g, door('g1', 'rg_ai'))).toEqual([])
     flag(g, 'fx_ok')
-    expect(knocks(g, door('g1', 'npc_ai'))).toEqual([{ id: `${KNOCK_USE}:fx_rogue`, name: '敲門', block: null }])
+    expect(knocks(g, door('g1', 'rg_ai'))).toEqual([{ id: `${KNOCK_USE}:fx_rogue`, name: '敲門', block: null }])
     expect(knocks(g, door('g2', 'npc_other'))).toEqual([])
     expect(knocks(g, door('g3'))).toEqual([])
     expect(parseKnockId(`${KNOCK_USE}:fx_rogue`)).toBe('fx_rogue')
@@ -425,7 +427,7 @@ describe('rogue：敲門與 start_quest（W33）', () => {
     expect(() => knockDoor(g.k, g.state, 'fx_rogue')).toThrow('你不在那扇門前。')
     const sheet = {
       id: 's1', name: '小廳', size: [5, 3], layout: ['#####', 'E.$.#', '#####'],
-      cells: [{ id: 'E1', at: [0, 1], mark: 'E', name: '入口' }, { id: '$1', at: [2, 1], mark: '$', name: '居民的門', rogue_door: 'npc_ai' }],
+      cells: [{ id: 'E1', at: [0, 1], mark: 'E', name: '入口' }, { id: '$1', at: [2, 1], mark: '$', name: '居民的門', rogue_door: 'rg_ai' }],
     }
     const opened = openMap(g.k, g.state, { id: 'map_door', kind: 'site', size: [5, 3], sheets: [sheet] } as never, {})
     commit(g, 'map.open', opened.changes)
@@ -514,17 +516,17 @@ describe('標籤被關掉：七種開頭都不出現，重新打開之後出現�
     T('fx_tn', { kind: 'npc', npc: 'npc_lian' }),
     T('fx_tb', { kind: 'block', block: 'blk_pier' }),
     T('fx_tp', { kind: 'board', text: '貼文。', district: 'd_old' }),
-    T('fx_tr', { kind: 'rogue', rogue: 'npc_ai' }),
+    T('fx_tr', { kind: 'rogue', rogue: 'rg_ai' }),
     T('bq_tq', { kind: 'bond' }, { line: 'bond' }),
   ]
   const probe = (g: G): { topics: number; intro: boolean; posts: number; knocks: number; pool: number; markers: number } => {
-    const place = { district: 'd_old', block: 'blk_pier', facility: 'board', rogue_doors: ['npc_ai'] }
+    const place = { district: 'd_old', block: 'blk_pier', facility: 'board', rogue_doors: ['rg_ai'] }
     g.state.ext.t_here = 'npc_lian'
     return {
       topics: topicRows(g.k, g.state, 'npc_lian').length,
       intro: introOf(g.k, g.state) !== null,
       posts: boardPosts(g.k, g.state, place).length,
-      knocks: g.k.grid.listUses({ k: g.k, state: g.state, map: { kind: 'subnet' }, at: { x: 0, y: 0 }, step: 0, last: true } as never, { id: 'g1', at: [0, 0], mark: '$', name: '門', rogue_door: 'npc_ai' } as MarkerDef).filter((u) => u.id.startsWith(KNOCK_USE)).length,
+      knocks: g.k.grid.listUses({ k: g.k, state: g.state, map: { kind: 'subnet' }, at: { x: 0, y: 0 }, step: 0, last: true } as never, { id: 'g1', at: [0, 0], mark: '$', name: '門', rogue_door: 'rg_ai' } as MarkerDef).filter((u) => u.id.startsWith(KNOCK_USE)).length,
       pool: bondPool(g.k, g.state, 'street', 'bond')?.length ?? 0,
       markers: questMarkers(g.k, g.state, place).length,
     }
@@ -568,13 +570,13 @@ describe('地圖標記的開啟點（W32、W33；DATA 14.11）', () => {
         mk('fx_n', { kind: 'npc', npc: 'npc_lian', where: { where: 'block', block: 'blk_home' } }),
         mk('fx_b', { kind: 'block', block: 'blk_home', facility: 'shop' }),
         mk('fx_p', { kind: 'board', text: '貼文。', block: 'blk_home' }),
-        mk('fx_r', { kind: 'rogue', rogue: 'npc_ai' }),
+        mk('fx_r', { kind: 'rogue', rogue: 'rg_ai' }),
         mk('fx_e', { kind: 'event' }), mk('fx_a', { kind: 'auto', requires: { flags: ['fx_never'] } }), mk('bq_o', { kind: 'bond' }, { line: 'bond' }),
       ],
     })
     const markers = (place: Rec) => questMarkers(g.k, g.state, place as never).map((m) => [m.quest, m.where.kind]).sort()
     expect(markers({ district: 'd_old', block: 'blk_home', facility: 'shop' })).toEqual([['fx_b', 'block'], ['fx_n', 'block'], ['fx_p', 'board']])
-    expect(markers({ district: 'd_old', block: 'blk_home', rogue_doors: ['npc_ai'] })).toEqual([['fx_n', 'block'], ['fx_p', 'board'], ['fx_r', 'rogue']])
+    expect(markers({ district: 'd_old', block: 'blk_home', rogue_doors: ['rg_ai'] })).toEqual([['fx_n', 'block'], ['fx_p', 'board'], ['fx_r', 'rogue']])
     expect(markers({ district: 'd_old', block: 'blk_pier' })).toEqual([])
     expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_home', facility: 'shop' }).every((m) => m.role === 'start' && m.status === 'available' && m.priority === 'quest')).toBe(true)
   })

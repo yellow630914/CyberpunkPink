@@ -85,16 +85,16 @@ describe('邊界 P4：舊格式 { options, text } 只收這兩個欄位（B093�
     expect(privateBlock({ options: ['光滑', '有痣'], text: 'x' }, 'female')).toBeNull()
     expect(normalizePrivate({ options: ['光滑', '有痣'], text: A(80) }).value).toEqual({ detail: '光滑', text: `有痣。${A(80)}` })
   })
-  // 重現：tests/boundary/fixtures/B093-private-legacy-extra-keys.json（三個案例）；dev/bugs/2026-12-03-B093.md。修好之後改成 it。
+  // 重現：tests/boundary/fixtures/B093-private-legacy-extra-keys.json（三個案例）；dev/bugs/2026-12-03-B093.md。已修（M6 收尾修正批・丙；ADR 0022 F9）。
   const B093 = JSON.parse(readFileSync(new URL('./fixtures/B093-private-legacy-extra-keys.json', import.meta.url), 'utf8')) as { cases: Array<{ gender: string; private: unknown; why: string }> }
   for (const c of B093.cases) {
-    it.fails(`B093：舊格式夾帶別的欄位要擋下（${c.why}；現在只查 options 與 text 的型別，夾帶的默默丟掉）`, () => {
+    it(`B093：舊格式夾帶別的欄位要擋下（${c.why}）`, () => {
       expect(privateBlock(c.private, c.gender)).not.toBeNull()
     })
   }
-  it('B093 的現況（修好之後拿掉）：夾帶的 penis 在收下時默默丟掉', () => {
-    expect(privateBlock(B093.cases[0]!.private, 'female')).toBeNull()
-    expect(normalizePrivate(B093.cases[0]!.private).value).toBeUndefined()
+  it('B093 修好之後：夾帶的鍵整份擋下，原因句寫出多的那個鍵（建角收下之前先過 privateBlock）', () => {
+    expect(privateBlock(B093.cases[0]!.private, 'female')).toBe('私處沒有「penis」這個欄位。')
+    expect(privateBlock(B093.cases[2]!.private, 'female')).toBe('私處沒有「smell」這個欄位。')
   })
 })
 

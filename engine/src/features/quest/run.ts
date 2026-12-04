@@ -15,7 +15,7 @@
 
 import type { ActivityEndReturn, AttrId, Change, ClampNote, Condition, Effect, GameState, GridUse, Kernel, Launch, Report, ReportDraft, RollPart, TimelineBeat } from '../../core'
 import {
-  ASSIST_BONUS, ASSIST_MIN_SKILL, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, rollCheck, tagsAllowed, toMinutes,
+  ASSIST_BONUS, ASSIST_MIN_SKILL, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
 import { convertFeed, convertOutcome, convertRequires, emptyOutcome, requiresHold } from './convert'
 import type { Outcome } from './convert'
@@ -244,7 +244,7 @@ function draft(state: GameState, action: string, result: string, summary: string
   const d: ReportDraft = {
     kind: 'event', action, location: clone(state.location), ...(state.pc ? { actor: state.pc } : {}), party: [],
     timeline: run ? run.beats : [], changes: run ? run.changes : [],
-    outcome: { result, summary: `${summary}${lines.map((x) => `${x}。`).join('')}` },
+    outcome: { result, summary: `${summary}${joinSentences(lines)}` },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...(run && run.clamps.length > 0 ? { clamps: run.clamps } : {}),
     ...(run && run.launch.length > 0 ? { launch: run.launch, ...(run.launch.some((x) => x.kind === 'scene') ? { adult: true } : {}) } : {}),
@@ -813,7 +813,7 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
   const lines = [...run.lines, ...run.notes.map((n) => n.replace(/。+$/, ''))]
   return [{
     kind: 'system', action, location: clone(state.location), actor: pc, party: [], timeline: run.beats, changes: run.changes,
-    outcome: { result: only ? 'posted' : action.slice('quest.'.length), summary: `${summary}${lines.map((x) => `${x}。`).join('')}` },
+    outcome: { result: only ? 'posted' : action.slice('quest.'.length), summary: `${summary}${joinSentences(lines)}` },
     ...(lines.length > 0 ? { narration: { results: lines } } : {}),
     ...(run.clamps.length > 0 ? { clamps: run.clamps } : {}),
   }]

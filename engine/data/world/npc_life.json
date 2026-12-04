@@ -2,11 +2,20 @@
   {
     "id": "nl_poached",
     "p": 0.1,
-    "requires": {
-      "kind": "loyalty",
-      "key": "$self",
-      "max": 30
-    },
+    "requires": [
+      {
+        "kind": "loyalty",
+        "key": "$self",
+        "max": 30
+      },
+      {
+        "kind": "not",
+        "of": {
+          "kind": "roster_fixed",
+          "who": "$self"
+        }
+      }
+    ],
     "result": {
       "leave": true
     }

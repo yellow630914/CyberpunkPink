@@ -11,7 +11,7 @@ import { ATTR_IDS, CONTENT_TAGS, compareText, isRecord, isSafeInt, placeProblems
 import type { Outcome } from './convert'
 import type { Variant } from './legend'
 import { variantCoverageProblems } from './legend'
-import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, conditionReads } from './convert'
+import { convertEffect, convertExtra, convertFeed, convertOutcome, convertRequires, emptyOutcome, outcomeFlags, outcomePushes, conditionReads } from './convert'
 import type { QuestEntry, StoryPrefix } from './model'
 import { COUNTER_DELTA_MAX, LINES, STORY_FLAG_PREFIX, NODE_KINDS, START_KINDS, counterDef, counterDefs, endingsOf, isFlagName, prefixOf, questEntries, questRules } from './model'
 
@@ -91,12 +91,8 @@ function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolea
   x.p.push(...r.problems)
   const o = r.outcome
   for (const f of outcomeFlags(o)) x.c.writes.add(f)
-  const counters: Record<string, number> = { ...o.counters }
   // 效果寫的 counters（["counters", { wall: 1 }] 或 { kind: 'counters', values }）也算推了計數器
-  for (const e of o.effects) {
-    if (e.kind === 'counters' && isRecord(e.values)) for (const [id, d] of Object.entries(e.values)) if (isSafeInt(d)) counters[id] = (counters[id] ?? 0) + d
-  }
-  for (const [id, d] of Object.entries(counters)) {
+  for (const [id, d] of Object.entries(outcomePushes(o))) {
     if (Math.abs(d) > COUNTER_DELTA_MAX) x.p.push(`${path}.counters.${id}：每次的變動最多 ${COUNTER_DELTA_MAX}（拿到 ${d}；DATA 14.8）`)
     const list = x.c.pushes.get(id) ?? []
     list.push(d)
@@ -129,6 +125,15 @@ function npcRef(x: Ctx, id: unknown, path: string): void {
   if (x.refs) {
     if (!x.k.content.hasKind('npc')) x.p.push(`${path}：還沒有人的內容種類（npc），查不到 ${id}`)
     else if (!x.k.content.has('npc', id)) x.p.push(`${path}：查不到人 ${id}`)
+  }
+}
+
+/** start.rogue 的 id：流竄 AI（內容種類 rogue_ai；B072：不是 npc）。 */
+function rogueRef(x: Ctx, id: unknown, path: string): void {
+  if (!isText(id)) return void x.p.push(`${path}：要是流竄 AI 的 id`)
+  if (x.refs) {
+    if (!x.k.content.hasKind('rogue_ai')) x.p.push(`${path}：還沒有流竄 AI 的內容種類（rogue_ai），查不到 ${id}`)
+    else if (!x.k.content.has('rogue_ai', id)) x.p.push(`${path}：查不到流竄 AI ${id}`)
   }
 }
 
@@ -368,7 +373,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
   for (const ts of optionTags) for (const t of ts) x.c.tags.add(t)
   // 每個計數器在這一點最大的正推量與負推量
   const perNode = new Map<string, { up: number; down: number }>()
-  for (const r of refs) for (const [cid, d] of Object.entries(r.outcome.counters)) {
+  for (const r of refs) for (const [cid, d] of Object.entries(outcomePushes(r.outcome))) {
     const cur = perNode.get(cid) ?? { up: 0, down: 0 }
     perNode.set(cid, { up: Math.max(cur.up, d), down: Math.min(cur.down, d) })
   }
@@ -422,8 +427,7 @@ function startProblems(x: Ctx, raw: unknown): Condition[] {
       break
     }
     case 'rogue':
-      if (!isText(raw.rogue)) x.p.push('start.rogue：要是流竄 AI 的 id')
-      else npcRef(x, raw.rogue, 'start.rogue')
+      rogueRef(x, raw.rogue, 'start.rogue')
       break
     case 'bond':
       if (raw.weight !== undefined && !(isSafeInt(raw.weight) && raw.weight >= 1)) x.p.push('start.weight：要是 1 以上的整數（沒寫是 4）')
@@ -468,7 +472,9 @@ export function compileQuest(k: Kernel, entry: Raw, refs: boolean): CompiledQues
   // 結局（先收 id，結果裡的 complete 要對得上）
   const seenEnding = new Set<string>()
   if (entry.endings !== undefined && !Array.isArray(entry.endings)) x.p.push('endings：要是結局的陣列')
-  endingList.forEach((e, i) => {
+  // B077：格式檢查看原始的 endings（不是物件的那一筆要報錯）；沒寫（或空陣列）才用補上的預設 done
+  const rawEndings: unknown[] = Array.isArray(entry.endings) && entry.endings.length > 0 ? entry.endings : endingList
+  rawEndings.forEach((e, i) => {
     if (!isRecord(e)) return void x.p.push(`endings[${i}]：要是 { id, title, summary?, reward? }`)
     if (!isNodeId(e.id)) x.p.push(`endings[${i}].id：要是小寫英文、數字、底線`)
     else if (seenEnding.has(e.id)) x.p.push(`endings[${i}].id：${e.id} 重複`)
@@ -495,7 +501,7 @@ export function compileQuest(k: Kernel, entry: Raw, refs: boolean): CompiledQues
 
   // 結局的報酬（寫在最後：旗標的歸類要在任務點之後）
   const before = new Set(c.writes)
-  endingList.forEach((e, i) => {
+  rawEndings.forEach((e, i) => {
     if (!isRecord(e)) return
     const o = e.reward === undefined ? emptyOutcome() : takeOutcome(x, e.reward, `endings[${i}].reward`)
     if (e.reward !== undefined && isRecord(e.reward) && e.reward.complete !== undefined) x.p.push(`endings[${i}].reward.complete：結局的報酬不能再結束線`)
