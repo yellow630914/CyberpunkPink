@@ -34,7 +34,7 @@
 2. **擂台的今天的對手**：
    - `ArenaDialog.vue`：`view` 改成 `e.arena.view({ stake, ...(gradeNow ? { grade } : {}) })`（不給 `foes`）；`rows` 的名字用 `r.today?.name ?? r.quote?.foe.name ?? r.foe`，名字下面有 `r.today?.text` 時放一行 `<small data-foe-text>`；級別的標籤照舊用 `r.quote.grade`。對手那一段的 Hint 改成「今天的對手每天換一批（照存檔的種子，讀檔重來也一樣）」。刪掉 `ARENA_FOES` 的 import 與檔頭說示意名單的那一句。
    - 刪掉 `ui/src/data/demo/arena.ts`。示意世界包（`data/demo/world.ts`）的內容加 `arena_foe`：原本那五個敵人各一筆（id `af_demo_<n>`，`foe` 是原本的 id，`venues: ['fac_arena']`）。
-   - `MainScreen.vue`：拿掉手動 push 的 `{ id: 'arena', … }` 那一項（引擎的格子項目 `arena.enter` 會由 `hereItems` 列出來，名字與原因是引擎的）；`runUse` 加一支 `else if (id === 'arena.enter') ui.openRoot('arena')`。
+   - `MainScreen.vue`：拿掉手動 push 的 `{ id: 'arena', … }` 那一項（引擎的格子項目 `arena.enter` 會由 `hereItems` 列出來，名字與原因是引擎的；不拿掉的話右欄會有兩項擂台，引擎那一項還會落到「這一項的畫面還沒有接上引擎」）；`runUse` 加一支 `else if (id === 'arena.enter') ui.openRoot('arena')`。原本那一項的戰績（`sub`）保留：`hereOpts` 把 `hereItems` 轉成選項時，`id === 'arena.enter'` 的那一項加上 `sub`（照舊用 `e.arena.options()` 的 `wins`、`losses`）。
 3. **任務鏈的名字**（`lib/chainView.ts`）：刪掉 `CHAIN_NAMES` 與 `chainName`；`usedIn` 的每一筆多 `name: chainLabel(t)`。`TaskPage.vue` 的「用在哪」用 `u.name`；`ChainsPage.vue` 的按鈕與標題用 `chainLabel(t)`／`chainLabel(current)`。
 4. **小任務一鍵指到便宜的來源**（PROMPTS 2.13）：
    - `lib/routeView.ts` 加 `export function smallTasks(ctx: Pick<PromptsCtx, 'tasks'>): string[]`（`size` 是 `'S'` 的任務 id，照 `ctx.tasks` 的順序）與 `export function routeSmallTo(taskSource: Record<string, string>, ctx: Pick<PromptsCtx, 'tasks'>, source: string): Record<string, string>`（回新的物件：每一個小任務的來源設成 `source`；`source` 是空字串時拿掉那幾個任務的設定；別的任務不動）。`RouteRow` 多 `size: TaskSize | null`。
@@ -144,7 +144,12 @@ describe('2 擂台今天的對手與格子上的報名', () => {
     const files = import.meta.glob('../../src/data/demo/*.ts')
     expect(Object.keys(files).some(f => f.endsWith('/arena.ts'))).toBe(false)
   })
-  it('主畫面：擂台的入口是引擎的格子項目 arena.enter（不再自己 push 一項）', () => {
+  it('主畫面：擂台的入口是引擎的格子項目 arena.enter（不再自己 push 一項）', async () => {
+    const { e } = start()
+    const s = arenaSpot()
+    expect((await e.world.arrive(s.block, s.marker)).status).toBe('applied')
+    const uses = (e.world.grid() as unknown as { here: { uses: Array<{ id: string }> } }).here.uses
+    expect(uses.filter(u => u.id === 'arena.enter')).toHaveLength(1)
     expect(mainSrc).toContain("id === 'arena.enter'")
     expect(mainSrc).not.toMatch(/mine\.push\(\{ id: 'arena'/)
   })

@@ -1042,3 +1042,29 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 介面：AI 工坊改讀引擎的名字與樹、單列恢復、文風的三個函式，`ui/src/lib/workshopView.ts` 的名字表與 `ui/src/lib/promptEdit.ts` 的 restoreRow、canRestore、styleRows、withStyle、moveStyle 已經拿掉（這一張順手改了）。還沒換的：`ui/src/components/editor/blank.ts` 改用 `blankField`、`NpcLifeReach.vue` 改用 `lifeRowReach`、`ui/src/lib/counterView.ts` 改用 `undeclaredCounters`、世界包對話框改用 `previewWorld`、開新局改成 `newGame({ packs, setup })` 並在 setup 裡用 `k` 跑建角（換 kernel 之後重設場景模式之類的 kernel 設定）。任務鏈的中文名字（`ui/src/lib/chainView.ts` 的 `CHAIN_NAMES`）還是介面的表，之後要的話照同樣的寫法在 `ChainTemplate` 加 name。
 - 資料：M7-data-params 寫完參數表之前，`kindCatalog` 的每一種 `fields` 是 null。
 - 第 27 張（M7-st-import）的 `ST_KNOWN_MACROS` 可以改成讀 shell 的 `ST_MACROS`（加上 `//`），兩份名字就只有一份。
+
+## 實作補記：M7-engine-followups-2
+
+工單 dev/work/M7-engine-followups-2.md（M7-deferred-entry、M7-data-params、M7-ui-image-a、區域狀態那一批回報要引擎補的，第 1～14 項；第 11 項介面已做）。不變式 1519～1531。驗收測試：`engine/tests/features/M7-engine-followups-2.test.ts`、`engine/tests/studio/M7-engine-followups-2.test.ts`、搬好的 `engine/tests/data/M7-data-params.test.ts`；給下游的 `engine/tests/pending/M7-prompt-samples.test.ts`、`M7-data-params-2.test.ts`、`M7-arena-foes.test.ts`（cpp-data）與 `ui/tests/pending/M7-engine-followups-2-ui.test.ts`（cpp-ui；原文在工單裡）。
+
+**背景。** 介面接推遲的入口時自己補了幾樣引擎該給的：預備技能只有 id、scope、key、target，剩多久由介面猜；擂台的對手是示意包的固定五個、入口是主畫面自己判斷；任務鏈的中文名是介面的表；試跑的樣本情境在介面。參數表寫完後，有一批規則（嚴格大於、至少寫一個、只能寫一個）只能寫在 help。車站畫面的掃描只有線本身的值，臨檢加掃看不到。
+
+**決定。**
+- **`prepView` 放在功能 abilities**：剩多久的說法要和用掉的規則（`bringPrep`、end.ts、opinion.ts 的 `usedPrep`）同一套，所以寫在同一個功能裡，一筆一句 `left`，介面照抄。只要 `content` 與 `activity`（找進行中的委託），純函式。
+- **擂台的對手是內容種類 `arena_foe`，不是設施種類上的欄位**：常客是世界的內容（名字、一句介紹、哪幾級、多常出現、哪幾種擂台），玩家的世界包要能加；寫在 `facility_type.arena` 上會讓每一種擂台各抄一份名單，也不能單獨加一個人。`venues` 沒寫是每一種擂台。每天幾個是規則表 `arena_rule.daily`（預設 5）。
+- **今天的對手用 `deriveRng(seed, 'arena/today/<種類>/<街區>/<設施>', 第幾天)`**：和 `state.rng.cursor` 無關，所以擲過骰子、讀檔重來都一樣；不同的擂台各自一份。照 id 排序再抽，內容載入的順序不影響結果。
+- **擂台的題材標籤預設不寫**：引擎支援 `facility_type.arena.tags` 與 `arena_foe.tags`，被關掉的擋報名、不抽那個常客；內建資料先不寫，擂台與常客要不要掛標籤、掛哪個，是使用者的裁決（LEWD_SYSTEM 第 9 節的十二個標籤沒有一個直接對上「感官過載的對打」）。內容篩選是玩家自己開關的偏好，不是審核（dev/project.md 最高準則）。
+- **常客的 foe 找不到敵人是警告、不是 `ready` 的錯**：常客可以是只在狀態裡的角色（開局生成的 NPC），載入內容時查不到；用 feature 的 `warnings`。venues 是設施種類，照常在 `ready` 擋。
+- **格子項目 `arena.enter` 由功能自己用 `grid.usesOf` 掛**，原因是 `arenaBlock`；名字「報名（<擂台名>）」。
+- **任務鏈的名字寫在 `ChainTemplate.name`**（照 TaskDef 的做法），`chainLabel` 統一退路。
+- **參數表的表達力（第 7 項）：只加 `exclusiveMinimum`、`exclusiveMaximum`**。「至少寫一個」用既有的 `x-cpp.requiredWhen`（其他的都 absent）、「只能寫一個」用 `x-cpp.onlyWhen`、「二選一」兩個都寫；聯合型別用 type 陣列或 oneOf、自由物件用 additionalProperties 加 json 小工具、`pick:<鍵>` 用 pattern；跨欄位比大小、要看內容或狀態的照舊只在 validate 擋、help 寫清楚。不加 `anyRequired`、`x-cpp.oneOf`：既有的條件已經寫得出來，多一種寫法表單、空白值、meta 檢查都要多一條路，而且兩種寫法會在資料裡混用。對照表寫在 engine/schemas/README.md「表達不出的規則怎麼寫」，改資料是 M7-data-params-2。
+- **樣本情境是資料（`engine/data/prompts/samples/<任務>.json`），格式與檢查在 studio**：一筆 `{ id, name, adult?, input }`，input 是任務 `build` 收的輸入（不是組好的文字），換提示詞組照樣能預覽。不放進 GameOptions：只有工坊用，`samplesFor` 收資料當參數。`promptSampleProblems` 用 `prompts.preview` 實際組一次，抓缺欄位露出的 `undefined`／`[object Object]`／`NaN`。prompt_review 不寫樣本（輸入是玩家的提示詞組本身）。
+- **車站的掃描抽成 `gateScan`**：上車與車站畫面同一個函式，畫面不再自己加區域狀態。
+- **第 14 項時段直播吃不吃區域狀態**：使用者已裁決「要接，和一般直播一樣」；本張沒有動 live/slot.ts，排在 M7-user-1204-fixes。
+- **M7-data-params 的驗收測試（第 6 項）**：例子在「CORE_PACK 加測試自己的最小內容（PARAM_WORLD）」的世界裡驗，EffectCtx 帶 content；要執行時的狀態才過得了的種類（STATEFUL）只准剩那一句。搬到 `engine/tests/data/`。
+- **介面的兩處 Math.random（M7-gaps-ui 的掃描）**：`ui/src/ai/image/novelai.ts` 沒給種子時、`ui/src/lib/runId.ts` 的退路，都改用 `crypto.getRandomValues`（runId 的退路是時間與計數器混出來的）。兩處都不是遊戲狀態，用不上存檔的種子；但掃描的目的是讓「亂數只有一個來源」一眼看得出來，改程式比加允許清單便宜。
+
+**後果。**
+- 介面：dev/work/M7-engine-followups-2-ui.md（八項）。那張做完之前，站在擂台上右欄會有兩項擂台（介面自己 push 的那一項，和引擎的 `arena.enter`；後者點了是「這一項的畫面還沒有接上引擎」）。
+- 資料：M7-arena-foes（正式的常客名單）、M7-prompt-samples（每個任務 2～3 個樣本）、M7-data-params-2（把 help 裡的規則改成表單看得懂的寫法）。
+- `engine/data/rules/arena_rules.json` 加了 `daily: 5`（M4-data-rules 要求資料每一格等於預設）。
