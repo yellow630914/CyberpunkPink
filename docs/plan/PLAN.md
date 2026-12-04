@@ -20,6 +20,17 @@
 - **引擎裡的內容是暫定示意資料**（2026-11-22）：M0、M1 為了測試從設計書直接轉進 `engine/data/` 的內容（勢力、NPC、敵人名冊、遭遇、技能、道具、地圖）只給測試與冒煙用，不在 JSON 上修文字；第 4 步匯入時整批換掉。規則表（屬性、傷害類型、狀態、武器類型、戰場的數字等）不算內容，留在引擎。從 M1 第二波起不再匯入新內容：工單只做機制，測試自己帶最小的假資料。
 - 給 ElondiaRPG 的減熵清單在共用管道搬完、整理好之後交第一版（[IMPLEMENTATION](IMPLEMENTATION.md) 第 4 節）。
 
+### 1.1 潤色的批次（使用者 2026-12-04：試做通過，潤色和匯入同步）
+
+照匯入的順序潤（M7 欄位表的四類：世界、人物、物品、故事），一批潤完就能接著匯那一批。每一批由文件代理照 [STYLE](STYLE.md) 做，總指揮抽看、重建設計書後提交；改了內容的地方列給使用者。
+
+| 批 | 文件 | 對到的匯入 |
+|---|---|---|
+| 1 | WORLD、CORPORATIONS、GANGS、CULTURE、DISTRICTS、LIFE、FACTIONS、SITES；NPCS | 世界、人物 |
+| 2 | SKILL_TREES、NIGHT_LESSONS、ITEMS、ENEMY_ROSTER | 人物（技能）、物品、敵人 |
+| 3 | EVENTS_CITY、ADULT_EVENTS、LURE_EVENTS、DEFEAT_EVENTS | 故事（事件） |
+| 4 | QUESTS、BOND_QUESTS、STORY_QUESTS、COMMISSION_TEMPLATES、COMMISSION_MAPS、GUIDES | 故事（任務、委託、指南） |
+
 ## 2. 世界編輯器與匯入
 
 - 所有內容一律走編輯器的路徑匯入：`content/`、`world/` 與 `gear/ITEMS` 這些文件的本質是一個**世界包**（基本世界），匯入時和玩家做的世界包走同一套驗證、同一套資料格式（[DATA](../systems/DATA.md)）。
