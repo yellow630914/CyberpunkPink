@@ -137,7 +137,7 @@ function gateFallback(input: GateInput): GateOutput {
 
 function gateTask(): TaskDef<GateInput, GateOutput> {
   return {
-    id: 'scene_gate', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'scene_gate', owner: 'shell', name: '進不進場景', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
         role: '你判斷一件事是不是走到了成人場景那一步，只交出一份判斷。不確定就不進。',
@@ -292,7 +292,7 @@ function turnCheck(raw: unknown): TaskCheck<TurnOutput> {
 
 function turnTask(): TaskDef<TurnInput, TurnOutput> {
   return {
-    id: 'scene_turn', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'scene_turn', owner: 'shell', name: '對方的行動', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
         role: '你替成人場景裡的一個人選這一回合的行動。主角由玩家操作，你不替主角行動。',
@@ -364,7 +364,7 @@ export const talkEnvOf = (t: TalkOutput | null | undefined): TalkEnv | undefined
 
 function talkTask(): TaskDef<TalkInput, TalkOutput | null> {
   return {
-    id: 'scene_talk', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'scene_talk', owner: 'shell', name: '說話的判定', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
         role: '成人場景裡有人用了「說話」。你判斷這句話的效果。',
@@ -429,7 +429,7 @@ function sexCheck(raw: unknown, input: SexRecordInput): TaskCheck<SexRecordOutpu
 
 function sexTask(): TaskDef<SexRecordInput, SexRecordOutput> {
   return {
-    id: 'sex_record', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'sex_record', owner: 'shell', name: '算性經歷', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
         role: '你讀一場成人場景的紀錄，替每一對參與者記下一筆性經歷。',
@@ -491,7 +491,7 @@ function sinkCheck(raw: unknown, input: SinkInput): TaskCheck<SinkOutput> {
 
 function sinkTask(): TaskDef<SinkInput, SinkOutput | null> {
   return {
-    id: 'sink', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'sink', owner: 'shell', name: '算沉溺', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     // 種類的說明與範圍隨這一場變：用這一次的變數 {{sink_kinds}}、{{sink_range}}（build 給）
     prompt: sceneSpec({
       sections: ruleSections({
@@ -537,7 +537,7 @@ function tendencyCheck(raw: unknown, input: TendencyInput): TaskCheck<TendencyOu
 
 function tendencyTask(): TaskDef<TendencyInput, TendencyOutput> {
   return {
-    id: 'tendency', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
+    id: 'tendency', owner: 'shell', name: '算傾向', group: 'adult', size: 'S', output: 'json', onExhausted: 'fallback', adult: true,
     prompt: sceneSpec({
       sections: ruleSections({
         role: '你讀一場成人場景的紀錄，從 <touched> 裡挑出主角這一場真的碰到的標籤與風格。',

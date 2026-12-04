@@ -6,3 +6,5 @@ export * from './schema'
 export * from './world'
 // AI 工坊的引擎那一半（M7-studio-prompts）：預覽、三方比較、變數字典、靜態檢查
 export * from './prompts'
+// SillyTavern 的預設與世界書的匯入（M7-st-import）：只轉換、不執行
+export * from './st'

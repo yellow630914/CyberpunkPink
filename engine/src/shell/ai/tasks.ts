@@ -51,9 +51,24 @@ export type TaskCheck<O> =
   | { ok: true; value: O; clamps?: ClampNote[]; /** 附加的記號，例如 uncovered（沒寫到） */ marks?: string[] }
   | { ok: false; errors: string[] }
 
+/**
+ * AI 工坊左邊樹的分組（PROMPTS 2.2、2.3；AI_TASKS 第 4 節的分法；M7-engine-followups 第 10 項）。
+ * text、intent 是兩個通用任務與它們底下的文字槽、判讀（一個槽一頁，PROMPTS 2.3「判讀與文字槽怎麼列」）。
+ */
+export const TASK_GROUPS = ['turn', 'adult', 'pr', 'on_demand', 'media', 'agent', 'tools', 'text', 'intent'] as const
+export type TaskGroup = (typeof TASK_GROUPS)[number]
+/** 分組的中文名；other 是沒有寫分組的任務（功能自己註冊、還沒給分組的）。 */
+export const TASK_GROUP_NAMES: Readonly<Record<TaskGroup | 'other', string>> = {
+  turn: '每一回合', adult: '成人場景', pr: '輿論戰與委託', on_demand: '按需', media: '媒體', agent: 'Agent 支線', tools: '工具類', text: '文字槽', intent: '判讀', other: '其他',
+}
+
 export interface TaskDef<I = unknown, O = unknown> {
   id: string
   owner: string
+  /** 中文名（AI 工坊的樹與頁首、任務鏈的步驟；PROMPTS 2.2）。沒寫照 id 顯示 */
+  name?: string
+  /** AI 工坊左邊樹的分組（TASK_GROUPS）。沒寫歸「其他」 */
+  group?: TaskGroup
   /** 模型大小：大＝寫長文、中＝判斷要看情境、小＝格式固定 */
   size: 'L' | 'M' | 'S'
   output: 'json' | 'text'

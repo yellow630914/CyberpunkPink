@@ -8,7 +8,8 @@ import type { PromptsetStorage, StoredPromptset } from '../lib/promptStore'
 import { defaultPromptsets, freshSetId, freshSetName, readActive, writeActive } from '../lib/promptStore'
 import { taskChanged } from '../lib/promptEdit'
 import type { Cat, Jump, SetRow, SharedSub } from '../lib/workshopView'
-import { exportFileName, jumpOf, treeGroups, treeKeys } from '../lib/workshopView'
+import type { TaskLabel } from '../lib/workshopView'
+import { exportFileName, jumpOf, taskLabel, treeGroups, treeKeys } from '../lib/workshopView'
 
 /**
  * AI 工坊的 store（M7-ui-workshop-a；PROMPTS 2.2～2.10）。只編排：提示詞組的內容怎麼寫、預覽、比較、檢查、變數字典全是引擎 studio/prompts 的純函式；
@@ -233,6 +234,8 @@ export const useWorkshop = defineStore('workshop', () => {
   const cmpTask = ref('')
 
   const groups = computed(() => treeGroups(ctx.value))
+  /** 一個鍵（任務 id、`text:<槽>`、`intent:<id>`）的名字與分組：引擎給的（PromptsCtx.targets） */
+  const label = (key: string): TaskLabel => taskLabel(ctx.value, key)
   /** 現在選的鍵不在樹上（任務被拿掉、開了別的世界）就退到第一個 */
   const selected = computed(() => {
     const keys = treeKeys(ctx.value)
@@ -317,7 +320,7 @@ export const useWorkshop = defineStore('workshop', () => {
   return {
     sets, activeId, saved, draft, notes, dirty, storageKind, storageNote, loaded, importReport, ctx, defaultsVersion,
     load, flush, useStorage, edit, save, revert, leaveBlock, create, duplicate, rename, switchTo, remove, importText, exportText, download,
-    top, cat, sub, side, taskKey, focus, adult, pick, chainId, cmpTask, groups, selected, selectTask, jump, jumpTo,
+    top, cat, sub, side, taskKey, focus, adult, pick, chainId, cmpTask, groups, label, selected, selectTask, jump, jumpTo,
     resolve, showUnchanged, compare, choose, applyMerge, problems, counts, changedKeys, errorKeys, conflictKeys, preview, previewProblemList, vars, setRows,
   }
 })

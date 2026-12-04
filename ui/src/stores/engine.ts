@@ -2932,12 +2932,8 @@ export const useEngine = defineStore('engine', () => {
     recent: (task?: string): RecentInput[] => { void state.value; return game.prompts.recent(task) },
     /** 照這份輸入、這組提示詞把請求排出來（不送）。輸入不合這個任務時引擎丟錯，由呼叫的人處理 */
     preview: (task: string, input: unknown, opts: PromptRunOpts = {}) => { void state.value; return buildPreview(game, task, input, opts) },
-    /** 引擎登記的任務鏈模板（任務鏈分頁用；ChainRegistry 還沒有列清單的方法，暫時讀它的表） */
-    chains: (): ChainTemplate[] => {
-      const reg = game.chains as unknown as { list?: () => Array<{ template: ChainTemplate }>; defs?: Map<string, { template: ChainTemplate }> }
-      const defs = reg.list ? reg.list() : reg.defs ? [...reg.defs.values()] : []
-      return defs.map((d) => d.template)
-    },
+    /** 引擎登記的任務鏈模板，照註冊的順序（任務鏈分頁用；ChainRegistry.list） */
+    chains: (): ChainTemplate[] => game.chains.list().map((d) => d.template),
   }
   // ---- AI 的判讀與文字槽（M5-ai-media）：只包 Game.readIntent／fillTexts／textsIdle；AI 的結果只換成字與選項，判讀的退路、驗證、數字都是引擎的 ----
   const ai = {

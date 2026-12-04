@@ -60,7 +60,7 @@ const FRAMEWORK = [
 /** 註冊 design_part。 */
 export function registerPartTask(k: Kernel, tasks: TaskRegistry): void {
   const task: TaskDef<PartInput, UnregText | null> = {
-    id: PART_TASK, owner: 'shell', size: 'M', output: 'json', onExhausted: 'fallback', retries: PART_RETRIES,
+    id: PART_TASK, owner: 'shell', name: '未登錄零件', group: 'on_demand', size: 'M', output: 'json', onExhausted: 'fallback', retries: PART_RETRIES,
     prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK }), hard: hardList(HARD_ALL, HARD_WRITES), output: '用 submit_part 的格式交出 name、desc、quirk 三段文字。' },
     schema: {
       name: 'submit_part',

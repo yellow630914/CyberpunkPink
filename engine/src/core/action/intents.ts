@@ -31,6 +31,8 @@ export interface IntentDef {
   id: string
   /** 誰登記的（功能 id） */
   owner: string
+  /** 中文名（AI 工坊一個判讀一頁的頁名；PROMPTS 2.3）。沒寫照 id 顯示；寫了要是不空的文字 */
+  name?: string
   /** 給 AI 的一句說明：這是在判什麼 */
   describe: string
   /** 每一欄的清單與數量（照狀態算：同一個判讀在不同的狀態下可以收不一樣的值）。純函式 */
@@ -88,6 +90,7 @@ export class IntentRegistry {
     if (old) throw new Error(`判讀重複登記：${def.id}（已經由 ${old.owner} 登記）`)
     if (typeof def.id !== 'string' || !def.id) throw new Error('判讀要有 id')
     if (typeof def.describe !== 'string' || !def.describe) throw new Error(`判讀 ${def.id}：要有 describe（給 AI 的一句說明）`)
+    if (def.name !== undefined && (typeof def.name !== 'string' || def.name.trim() === '')) throw new Error(`判讀 ${def.id}：name 要是不空的文字`)
     if (typeof def.fields !== 'function' || typeof def.fallback !== 'function') throw new Error(`判讀 ${def.id}：要有 fields 與 fallback（都是純函式）`)
     this.defs.set(def.id, def)
     this.probe.emit('core/action/intents', 'registry.register', { registry: 'intents', id: def.id, owner: def.owner })

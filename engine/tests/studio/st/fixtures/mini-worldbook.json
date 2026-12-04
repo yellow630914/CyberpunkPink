@@ -1,0 +1,10 @@
+{
+  "name": "迷你世界書",
+  "entries": {
+    "0": { "uid": 0, "key": ["舊港", "碼頭"], "keysecondary": ["夜"], "selective": true, "selectiveLogic": 0, "comment": "舊港", "content": "舊港的吊臂在霧裡像一排骨頭。", "constant": false, "disable": false, "order": 210, "position": 0, "depth": 4, "probability": 100, "useProbability": true, "displayIndex": 0 },
+    "1": { "uid": 1, "key": [], "keysecondary": [], "comment": "城市", "content": "城市永遠在下雨。", "constant": true, "disable": false, "order": 10, "position": 1 },
+    "2": { "uid": 2, "key": ["倉庫"], "keysecondary": ["雨"], "selective": false, "comment": "倉庫", "content": "倉庫改成了夜市。", "constant": false, "disable": true, "order": 300, "sticky": 2 },
+    "3": { "uid": 3, "key": ["學生"], "comment": "某個人", "content": "一個人物。", "constant": false, "disable": false, "order": 100, "extensions": { "character": { "age": 16 } } },
+    "4": { "uid": 4, "key": ["酒保"], "comment": "酒保", "content": "酒保是個成年人。", "constant": false, "disable": false, "order": 120, "age": 34, "selectiveLogic": 3, "keysecondary": ["吧台"] }
+  }
+}

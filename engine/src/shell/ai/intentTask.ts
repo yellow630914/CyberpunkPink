@@ -56,7 +56,7 @@ export function intentInputJson(input: Pick<IntentInput, 'id' | 'fields'>): Reco
 
 export function registerIntentTask(tasks: TaskRegistry): void {
   const task: TaskDef<IntentInput, Record<string, string[]>> = {
-    id: INTENT_TASK, owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback', retries: INTENT_RETRIES,
+    id: INTENT_TASK, owner: 'shell', name: '判讀', group: 'intent', size: 'S', output: 'json', onExhausted: 'fallback', retries: INTENT_RETRIES,
     prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK }), hard: hardList(HARD_ALL, ['H16', 'H17']), output: OUTPUT },
     schema: {
       name: 'submit_picks',

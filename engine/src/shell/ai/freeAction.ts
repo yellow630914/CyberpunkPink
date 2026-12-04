@@ -173,7 +173,7 @@ function checkProse(raw: unknown, results: string[]): { ok: true; value: Narrate
 /** 把自由行動用到的任務註冊進去。 */
 export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   const judge: TaskDef<JudgeInput, JudgeOutput> = {
-    id: 'judge', owner: 'shell', size: 'M', output: 'json', onExhausted: 'wait',
+    id: 'judge', owner: 'shell', name: '判定', group: 'turn', size: 'M', output: 'json', onExhausted: 'wait',
     prompt: {
       sections: ruleSections({ role: '你是跑團的主持人。看骰值與情境，給出成功程度（是，而且／是／是，但是／不，但是／不，而且）與一句轉折。', style: true }),
       hard: hardList(HARD_ALL, ['H2', 'H12'], HARD_WRITES), output: '用 submit_judgment 的格式交出。', styles: ['judge'],
@@ -208,7 +208,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   })
 
   const reward: TaskDef<RewardInput | SceneRewardInput, ResolvedEffects> = {
-    id: 'reward', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback',
+    id: 'reward', owner: 'shell', name: '算回報', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
     // 場景收尾的形式（SceneRewardInput）用 scene 那一段，不用 role、framework（on: ['scene']；sceneTasks.ts 的 sceneRewardPrompt）
     prompt: {
       sections: ruleSections({
@@ -263,7 +263,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   // 算關係：自由行動與戰鬥結束的鏈在場上有具名的人時都會跑這一步。AI 那一半（submit_relationship）要等關係的記憶與描述有地方存（M2-npc-life 之後），
   // 所以現在鏈對這個任務固定走退路（relateEnabled 回 false）：什麼都不記，步驟的狀態是 fallback。build 與 check 先寫好格式，AI 那一半接上時只改 relateEnabled 與 check。
   const relate: TaskDef<RelateInput | SceneRelateInput, RelateOutput> = {
-    id: 'relate', owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback',
+    id: 'relate', owner: 'shell', name: '算關係', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
     prompt: {
       sections: ruleSections({
         role: { text: '你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。', unless: 'scene' },
@@ -281,7 +281,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   }
 
   const narrate: TaskDef<NarrateInput, NarrateOutput> = {
-    id: 'narrate', owner: 'shell', size: 'L', output: 'text', onExhausted: 'wait',
+    id: 'narrate', owner: 'shell', name: '寫正文', group: 'turn', size: 'L', output: 'text', onExhausted: 'wait',
     prompt: NARRATE_PROMPT,
     build: (input) => ({
       on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : [])],
@@ -296,7 +296,7 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   }
 
   const polish: TaskDef<NarrateInput & { text: string }, NarrateOutput> = {
-    id: 'polish', owner: 'shell', size: 'L', output: 'text', onExhausted: 'fallback',
+    id: 'polish', owner: 'shell', name: '潤色', group: 'turn', size: 'L', output: 'text', onExhausted: 'fallback',
     prompt: {
       sections: ruleSections({ role: '只改文字，不改任何結果。', framework: '<results> 的每一行照樣要在。', style: true }),
       hard: hardList(HARD_ALL, ['H2', 'H3', 'H12'], HARD_WRITES), output: COVERED_RULE, styles: ['narrate'], adult: ['adult_scene'], prose: true,

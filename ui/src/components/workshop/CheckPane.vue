@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { PromptProblem } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
-import { LEVEL_NAME, taskLabel } from '../../lib/workshopView'
+import { LEVEL_NAME } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 
 /** 檢查（PROMPTS 2.10）：只提醒、不擋存檔，也不換回預設。點一條跳到那一段。 */
@@ -10,7 +10,7 @@ const ws = useWorkshop()
 const LEVELS = ['error', 'warning', 'info'] as const
 const all = computed<PromptProblem[]>(() => [...ws.problems, ...ws.previewProblemList])
 const by = (l: (typeof LEVELS)[number]): PromptProblem[] => all.value.filter((p) => p.level === l)
-const where = (p: PromptProblem): string => [p.task ? taskLabel(p.task).name : '', p.section ?? '', p.path].filter(Boolean).join('／')
+const where = (p: PromptProblem): string => [p.task ? ws.label(p.task).name : '', p.section ?? '', p.path].filter(Boolean).join('／')
 </script>
 
 <template>

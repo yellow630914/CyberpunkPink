@@ -5,7 +5,7 @@ import { useWorkshop } from '../../stores/workshop'
 import { useEngine } from '../../stores/engine'
 import { taskChanged, withPrePost, withoutTask } from '../../lib/promptEdit'
 import { chainName, usedIn } from '../../lib/chainView'
-import { prePostId, taskLabel } from '../../lib/workshopView'
+import { prePostId } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 import SectionEdit from './SectionEdit.vue'
 import HardSwitches from './HardSwitches.vue'
@@ -14,7 +14,7 @@ import HardSwitches from './HardSwitches.vue'
 const props = defineProps<{ tkey: string }>()
 const ws = useWorkshop()
 const eng = useEngine()
-const label = computed(() => taskLabel(props.tkey))
+const label = computed(() => ws.label(props.tkey))
 const info = computed(() => ws.ctx.tasks.get(taskIdOf(props.tkey)))
 const defOf = (section: string): string | undefined => ws.ctx.defaults.tasks[props.tkey]?.sections[section] ?? ws.ctx.defaults.tasks[taskIdOf(props.tkey)]?.sections[section]
 const defFix = (f: 'pre' | 'post'): string => ws.ctx.defaults.tasks[props.tkey]?.[f] ?? ws.ctx.defaults.tasks[taskIdOf(props.tkey)]?.[f] ?? ''

@@ -9,6 +9,9 @@
 // 規則：玩家的值是「寫了就是寫的，沒寫就是舊預設的」；沒改過的、預設改了的，合併時拿掉玩家那一格（改成跟著新預設）；玩家改了、預設沒變的保留；
 // 兩邊都改的：沒給選擇就保留玩家的（open，列進 open；basedOn 也不動，下次還會列出來），給了 resolve[key] 就照選。
 // basedOn 沒寫或找不到那一版舊預設（baseMissing）：當成玩家照現在這一版改的，只列「玩家改了」，不會有預設改了的列。純函式；不做詞表檢查。
+// 單列恢復預設（M7-engine-followups 第 11 項）：每一列的 restore(set) 回一份新的提示詞組，只把這一列玩家寫的那一格拿掉（跟著現在的預設），
+// 原物件不動。玩家自己的東西（自訂條目、自己的正則、預設沒有的文風）恢復就是刪掉；內建的兩條正則恢復是拿掉開關的紀錄；硬規則是重新打開；
+// 任務的硬規則文字與內容界線玩家改不到，restore 回一份一樣的。restorable 標出比的那一份提示詞組這一列有沒有東西可以恢復。
 
 import { clone } from '../../core'
 import type { CleanTag, PromptDefaults, Promptset, PromptStyle, RegexRule } from '../../shell'
@@ -47,6 +50,13 @@ export interface CompareRow {
   resolution: CompareResolution
   /** 硬規則：玩家把這一條關掉了 */
   playerOff?: true
+  /** 比的那一份提示詞組在這一列有沒有寫東西（有才有「恢復預設」可按） */
+  restorable: boolean
+  /**
+   * 單列恢復預設：回一份新的提示詞組，這一列玩家寫的那一格拿掉（見檔頭）；傳進來的不動。可以傳比完之後又改過的那一份（照鍵找）。
+   * 不可列舉：JSON、展開與 toEqual 看不到它（列照樣是可以存、可以比的資料）。
+   */
+  readonly restore: (set: Promptset) => Promptset
 }
 
 export interface PromptCompare {
@@ -79,6 +89,10 @@ interface Atom {
   show?: (v: unknown) => string | undefined
   /** 把玩家的這一格拿掉（跟著新預設）；玩家沒有可拿的就不用寫 */
   clear?: (s: Promptset) => void
+  /** 玩家在這一格有沒有寫東西（restorable）；沒寫 clear 的列永遠是 false */
+  has?: (s: Promptset) => boolean
+  /** 只有恢復預設用（合併不用）：玩家自己的東西恢復就是刪掉 */
+  drop?: (s: Promptset) => void
   playerOff?: true
 }
 
@@ -132,6 +146,7 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
       push({
         key: `tasks.${k}.section.${s}`, group: 'section', kind: 'section', label: `${k}／${s}`, task: k, section: s,
         base, theirs: N.tasks[k]?.sections[s], mine: mineDiff ? mineDiff.replace : base,
+        has: (m) => (m.tasks[k]?.rules.diff ?? []).some((d) => d.at === s),
         clear: (m) => {
           const t = m.tasks[k]
           if (!t) return
@@ -145,6 +160,7 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
       push({
         key: `tasks.${k}.${f}`, group: 'custom', kind: f === 'pre' ? 'task_pre' : 'task_post', label: `${k}／${f === 'pre' ? '前段自訂' : '後段自訂'}`, task: k,
         base, theirs: N.tasks[k]?.[f], mine: set.tasks[k]?.[f] ?? base,
+        has: (m) => m.tasks[k]?.[f] !== undefined,
         clear: (m) => {
           const t = m.tasks[k]
           if (!t) return
@@ -164,6 +180,8 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
     const base = B.hard[h]
     push({
       key: `hard.${h}`, group: 'hard', kind: 'hard', label: h, base, theirs: N.hard[h], mine: base,
+      has: (m) => m.hard[h as keyof Promptset['hard']] === false,
+      drop: (m) => { delete m.hard[h as keyof Promptset['hard']] },
       ...(set.hard[h as keyof Promptset['hard']] === false ? { playerOff: true as const } : {}),
     })
   }
@@ -175,12 +193,14 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
   for (const k of union(Object.keys(N.shared), Object.keys(B.shared), Object.keys(set.shared))) {
     push({
       key: `shared.${k}`, group: 'shared', kind: 'shared', label: `共用區塊／${k}`, base: B.shared[k], theirs: N.shared[k], mine: set.shared[k] ?? B.shared[k],
+      has: (m) => Object.hasOwn(m.shared, k),
       clear: (m) => { delete m.shared[k] },
     })
   }
   for (const k of union(Object.keys(N.vars), Object.keys(B.vars), Object.keys(set.vars))) {
     push({
       key: `vars.${k}`, group: 'shared', kind: 'var', label: `變數／${k}`, base: B.vars[k], theirs: N.vars[k], mine: set.vars[k] ?? B.vars[k],
+      has: (m) => Object.hasOwn(m.vars, k),
       clear: (m) => { delete m.vars[k] },
     })
   }
@@ -196,27 +216,37 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
       push({
         key: `styles.${id}.${f}`, group: 'style', kind: 'style', label: `${name}／${STYLE_FIELD_LABEL[f]}`, section: id,
         base, theirs: styleField(n, f), mine: written !== undefined ? styleField(o, f) : base,
+        has: (m) => m.styles.find((s) => s.id === id)?.[f] !== undefined,
         clear: (m) => {
           const e = m.styles.find((s) => s.id === id)
           if (e) delete (e as Record<string, unknown>)[f]
         },
+        // 預設裡沒有的文風是玩家自己的：恢復就是整種刪掉
+        ...(n === undefined ? { drop: (m: Promptset) => { m.styles = m.styles.filter((s) => s.id !== id) } } : {}),
       })
     }
   }
 
   // ---- 自訂條目與正則（玩家自己的；預設裡沒有）
   for (const c of set.custom) {
-    push({ key: `custom.${c.id}`, group: 'custom', kind: 'custom', label: `自訂／${c.name}`, base: undefined, theirs: undefined, mine: c, show: (v) => (v === undefined ? undefined : c.text) })
+    push({
+      key: `custom.${c.id}`, group: 'custom', kind: 'custom', label: `自訂／${c.name}`, base: undefined, theirs: undefined, mine: c, show: (v) => (v === undefined ? undefined : c.text),
+      has: (m) => m.custom.some((x) => x.id === c.id), drop: (m) => { m.custom = m.custom.filter((x) => x.id !== c.id) },
+    })
   }
   const effective: RegexRule[] = effectiveRegex(set.regex)
   for (const b of BUILTIN_REGEX) {
     const mine = effective.find((r) => r.builtin === b.builtin)
-    push({ key: `regex.${b.id}`, group: 'regex', kind: 'regex', label: `正則／${b.name ?? b.id}`, base: b.on, theirs: b.on, mine: mine?.on ?? b.on, show: (v) => (v === false ? '停用' : '啟用') })
+    push({
+      key: `regex.${b.id}`, group: 'regex', kind: 'regex', label: `正則／${b.name ?? b.id}`, base: b.on, theirs: b.on, mine: mine?.on ?? b.on, show: (v) => (v === false ? '停用' : '啟用'),
+      has: (m) => m.regex.some((r) => r.builtin === b.builtin), drop: (m) => { m.regex = m.regex.filter((r) => r.builtin !== b.builtin) },
+    })
   }
   for (const r of set.regex.filter((x) => !x.builtin)) {
     push({
       key: `regex.${r.id}`, group: 'regex', kind: 'regex', label: `正則／${r.name ?? r.id}`, base: undefined, theirs: undefined, mine: r,
       show: (v) => (v === undefined ? undefined : `/${r.find}/${r.flags ?? ''} → ${r.replace}${r.on ? '' : '（停用）'}`),
+      has: (m) => m.regex.some((x) => x.id === r.id && !x.builtin), drop: (m) => { m.regex = m.regex.filter((x) => x.id !== r.id || x.builtin) },
     })
   }
 
@@ -225,6 +255,7 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
     const base = cleanOf(B.clean, tag)
     push({
       key: `clean.${tag}`, group: 'clean', kind: 'clean', label: `清理／${tag}`, base, theirs: cleanOf(N.clean, tag), mine: set.clean ? cleanOf(set.clean, tag) : base, show: cleanShow,
+      has: (m) => m.clean !== undefined && !same(cleanOf(m.clean, tag), cleanOf(N.clean, tag)),
       clear: (m) => {
         if (!m.clean) return
         const to = N.clean.find((t) => t.tag === tag)
@@ -236,9 +267,10 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
       },
     })
   }
-  finishers.push((m) => {
+  const tidyClean = (m: Promptset): void => {
     if (m.clean && same(m.clean, N.clean)) delete m.clean
-  })
+  }
+  finishers.push(tidyClean)
 
   // ---- 分類、合併
   const merged = clone(set)
@@ -251,11 +283,21 @@ export function comparePrompts(ctx: Pick<PromptsCtx, 'defaults' | 'defaultsAt'>,
     if (resolution === 'theirs') a.clear?.(merged)
     const show = a.show ?? showValue
     const base = show(a.base), theirs = show(a.theirs), mine = show(a.mine)
-    return {
+    const row = {
       key: a.key, group: a.group, kind: a.kind, label: a.label, ...(a.task !== undefined ? { task: a.task } : {}), ...(a.section !== undefined ? { section: a.section } : {}),
       status, conflict, ...(base !== undefined ? { base } : {}), ...(theirs !== undefined ? { theirs } : {}), ...(mine !== undefined ? { mine } : {}), resolution,
       ...(a.playerOff ? { playerOff: true as const } : {}),
+      restorable: a.has ? a.has(set) : false,
     }
+    const restore = (s: Promptset): Promptset => {
+      const m = clone(s)
+      if (a.drop) a.drop(m)
+      else a.clear?.(m)
+      if (a.kind === 'clean') tidyClean(m)
+      return m
+    }
+    Object.defineProperty(row, 'restore', { value: restore, enumerable: false })
+    return row as CompareRow
   })
   for (const f of finishers) f(merged)
   const open = rows.filter((r) => r.resolution === 'open')

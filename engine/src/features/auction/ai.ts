@@ -53,7 +53,7 @@ export function certRefs(k: Kernel, state: GameState, houseId: string): string[]
 
 export function installAi(k: Kernel): void {
   k.texts.define({
-    id: CERT_SLOT, owner: OWNER, describe: '替拍賣行的一件拍品寫一句鑑定書（拍賣行附的、一句話的來歷與狀況說明；只寫 context 裡有的事，不要談價錢，也不要保證真偽）。',
+    id: CERT_SLOT, owner: OWNER, name: '拍賣的鑑定書', describe: '替拍賣行的一件拍品寫一句鑑定書（拍賣行附的、一句話的來歷與狀況說明；只寫 context 裡有的事，不要談價錢，也不要保證真偽）。',
     limits: { cert: { max: CERT_MAX } },
     input(state, ref) {
       const l = lotInfo(k, state, ref)
@@ -70,7 +70,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: PATTER_SLOT, owner: OWNER, describe: '替拍賣會的主持人寫這一回合的一句口白（喊價、報現價、催場或倒數；只用 context 裡有的事，不要揭露任何人的底牌）。',
+    id: PATTER_SLOT, owner: OWNER, name: '拍賣的口白', describe: '替拍賣會的主持人寫這一回合的一句口白（喊價、報現價、催場或倒數；只用 context 裡有的事，不要揭露任何人的底牌）。',
     limits: { line: { max: PATTER_MAX } },
     input(state, ref) {
       const run = readRun(state)

@@ -81,7 +81,7 @@ export function foePlanFromPicks(picks: Record<string, string[]> | undefined): F
 
 export function installAi(k: Kernel): void {
   k.intents.define({
-    id: MOVE_INTENT, owner: OWNER, describe: '輿論戰裡輪到對手：照對手的性格，從合法的行動裡挑這一回合想做的（照你想的順序），再挑一格想佔的格子（沒有特別想佔的選「不指定」）。',
+    id: MOVE_INTENT, owner: OWNER, name: '對手的行動計畫', describe: '輿論戰裡輪到對手：照對手的性格，從合法的行動裡挑這一回合想做的（照你想的順序），再挑一格想佔的格子（沒有特別想佔的選「不指定」）。',
     fields: (state) => {
       const p = foePreview(k, state)
       const actions = p?.actions ?? []
@@ -97,7 +97,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: LINE_SLOT, owner: OWNER, describe: '輿論戰裡對手這一回合做完事之後，替對手的公關寫一句對外的說法（像新聞稿或公開談話，口氣符合對手的身分）。',
+    id: LINE_SLOT, owner: OWNER, name: '對手的一句說法', describe: '輿論戰裡對手這一回合做完事之後，替對手的公關寫一句對外的說法（像新聞稿或公開談話，口氣符合對手的身分）。',
     limits: { line: { max: LINE_MAX } },
     input(state, ref) {
       const w = readWar(state)

@@ -8,13 +8,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp } from 'vue'
 import type { Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { FakeProvider, SWITCHABLE_HARD, hasTarget, sanitizePromptDefaults, sanitizePromptset } from '@engine/src'
+import { FakeProvider, SWITCHABLE_HARD, hasTarget, moveStyle, sanitizePromptDefaults, sanitizePromptset, styleRows, withStyle } from '@engine/src'
+import type { PromptTargetInfo } from '@engine/src'
 import { PROMPT_DEFAULTS } from '@engine/data'
 import { useEngine } from '../../src/stores/engine'
 import { useSettings } from '../../src/stores/settings'
 import { useWorkshop } from '../../src/stores/workshop'
 import { memoryPromptsets } from '../../src/lib/promptStore'
-import { canRestore, moveStyle, restoreRow, sectionText, styleRows, withBuiltinRegex, withClean, withCustom, withHard, withNewCustom, withNewRegex, withNewStyle, withPrePost, withRegex, withSection, withShared, withStyle, withoutTask, regexRows, cleanRows } from '../../src/lib/promptEdit'
+import { sectionText, withBuiltinRegex, withClean, withCustom, withHard, withNewCustom, withNewRegex, withNewStyle, withPrePost, withRegex, withSection, withShared, withoutTask, regexRows, cleanRows } from '../../src/lib/promptEdit'
 import { chainLayout, stepsOf, usedIn } from '../../src/lib/chainView'
 import { exportFileName, jumpOf, treeGroups } from '../../src/lib/workshopView'
 import { DRAFT, PACK } from '../commission/fixtures'
@@ -444,8 +445,8 @@ describe('6 和預設比較', () => {
     expect(sectionText(ws.draft, 'narrate', 'execution')).toBe('玩家的執行')
     expect(ws.draft.basedOn).toBe('defaults@0.2.0')
     const row = ws.compare.rows.find((x) => x.key === 'tasks.narrate.section.role')!
-    expect(canRestore(row)).toBe(true)
-    ws.edit((s) => restoreRow(s, ws.ctx.defaults, row))
+    expect(row.restorable).toBe(true)
+    ws.edit((s) => row.restore(s))
     expect(sectionText(ws.draft, 'narrate', 'role')).toBeUndefined()
     expect(ws.compare.rows.find((x) => x.key === row.key)!.status).toBe('unchanged')
   })
@@ -590,7 +591,8 @@ describe('9 整頁', () => {
     expect(count(h, /class="[^"]*\bc-(tree|edit|side)\b/g)).toBe(3)
   })
   it('treeGroups 只列引擎有的；text 與 intent 在沒有登記時不列槽', () => {
-    expect(treeGroups({ tasks: new Map([['narrate', { id: 'narrate', sections: [], vars: [] }]]), textSlots: ['a'], intents: ['b'] })).toEqual([{ name: '每一回合', keys: ['narrate'] }])
+    const t = (key: string, group: PromptTargetInfo['group'], groupName: string): [string, PromptTargetInfo] => [key, { key, task: key.split(':')[0]!, name: key, group, groupName, owner: 'x' }]
+    expect(treeGroups({ targets: new Map([t('narrate', 'turn', '每一回合'), t('text:a', 'text', '文字槽'), t('intent:b', 'intent', '判讀')]) })).toEqual([{ name: '每一回合', keys: ['narrate'] }])
   })
 })
 

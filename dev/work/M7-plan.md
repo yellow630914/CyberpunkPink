@@ -719,3 +719,8 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 下一步：25（ui-workshop-a，等 19 做完才派，兩張都動 ui/ 的不同區但 25 要動 stores/engine.ts）、24（studio-trial）。
 - 19 完成（用在哪的圖、計數器頁、feed／later 表單、npc_life 表單）。引擎小工單再加兩項：匯出 `lifeRowReach(view, row)`（npc_life 一列會擲到哪些 NPC）、計數器「沒宣告卻有人讀寫」改由 studio/world 給。
 - 25 完成（AI 工坊畫面：任務頁、共用頁、任務鏈、提示詞組、比較、預覽、變數與檢查；刪掉 ui/src/data/workshop.ts）。要引擎補的四項（ChainRegistry.list、任務名字與分組、比較的單列恢復、EntryUsage 型別讓 ui 的 vue-tsc 紅）追加進 M7-engine-followups 第 9～12 項。引擎只登記了 7 條鏈（AI_TASKS 規劃 23 條），記進 audit-deferred。
+
+### 推遲功能補接（使用者 2026-12-04 排入）
+
+- 依 dev/work/audit-deferred.md 的「最重要」五項，拆兩張：`M7-deferred-entry`（cpp-ui：預備技能、戰鬥外姿態、感官擂台的入口）、`M7-district-state`（架構師先寫細工單與核心：區域狀態與沒人註冊的事件效果，再拆功能、資料、介面）。
+- 排程：engine-followups 收完之後派 deferred-entry（它也動 ui/）；st-import 收完之後派 district-state 給架構師。原本的 26、28 往後順延一步。

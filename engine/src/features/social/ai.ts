@@ -32,7 +32,7 @@ export function feedFillRefs(k: Kernel, state: GameState): string[] {
 
 export function installAi(k: Kernel): void {
   k.texts.define({
-    id: POST_SLOT, owner: OWNER, describe: '替玩家剛發的一篇社群貼文寫正文，和幾句網友的留言（留言只是氣氛：不要引用貼文沒有的資訊）。',
+    id: POST_SLOT, owner: OWNER, name: '貼文', describe: '替玩家剛發的一篇社群貼文寫正文，和幾句網友的留言（留言只是氣氛：不要引用貼文沒有的資訊）。',
     limits: { text: { max: POST_TEXT_MAX }, comments: { max: REMARK_LINE_MAX, lines: [1, REMARK_MAX] } },
     input(state, ref) {
       const p = readSocial(state).posts.find((x) => x.id === ref)
@@ -57,7 +57,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: FEED_SLOT, owner: OWNER, describe: '把動態牆上一則別人發的貼文改寫成社群貼文的口氣（短短一兩句；意思、發的人與事情都不能變）。',
+    id: FEED_SLOT, owner: OWNER, name: '動態牆', describe: '把動態牆上一則別人發的貼文改寫成社群貼文的口氣（短短一兩句；意思、發的人與事情都不能變）。',
     limits: { text: { max: FEED_TEXT_MAX } },
     input(state, ref) {
       const p = feedView(k, state).find((x) => x.id === ref)

@@ -4,9 +4,8 @@ import { rowsByGroup } from '@engine/src'
 import type { CompareRow, CompareStatus } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
 import { useUi } from '../../stores/ui'
-import { canRestore, restoreRow } from '../../lib/promptEdit'
 import { lineDiff } from '../../lib/lorebook'
-import { secId, taskLabel, prePostId } from '../../lib/workshopView'
+import { secId, prePostId } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 import ReasonButton from '../ReasonButton.vue'
 
@@ -33,7 +32,8 @@ function apply(): void {
   const r = ws.applyMerge()
   ui.toast(`套用了 ${r.applied} 處新預設；${r.open ? `還有 ${r.open} 處衝突沒選，先保留你的。` : '衝突都處理完了。'}（記得按「存下來」）`)
 }
-function restore(r: CompareRow): void { ws.edit((s) => restoreRow(s, ws.ctx.defaults, r)) }
+/** 單列恢復預設：引擎的 CompareRow.restore（只拿掉這一列玩家寫的那一格；原物件不動） */
+function restore(r: CompareRow): void { ws.edit((s) => r.restore(s)) }
 function toEdit(r: CompareRow): void {
   if (r.task) ws.jump({ cat: 'task', key: r.task, focus: r.kind === 'task_pre' ? prePostId(r.task, 'pre') : r.kind === 'task_post' ? prePostId(r.task, 'post') : r.section ? secId(r.task, r.section) : undefined })
   else if (r.group === 'style') ws.jump({ cat: 'shared', sub: 'style', ...(r.section ? { focus: `style-${r.section}` } : {}) })
@@ -56,7 +56,7 @@ function toEdit(r: CompareRow): void {
     </div>
     <div class="go left">
       <ReasonButton pri :reason="nothingWhy" data-apply-merge @go="apply">套用新預設、保留我的</ReasonButton>
-      <label class="btn sm" for="cmp-task" style="display:inline-flex;gap:var(--space-3);align-items:center">只看<select id="cmp-task" v-model="ws.cmpTask" class="inp sel" style="width:auto"><option value="">全部</option><option v-for="t in taskOptions" :key="t" :value="t">{{ taskLabel(t).name }}</option></select></label>
+      <label class="btn sm" for="cmp-task" style="display:inline-flex;gap:var(--space-3);align-items:center">只看<select id="cmp-task" v-model="ws.cmpTask" class="inp sel" style="width:auto"><option value="">全部</option><option v-for="t in taskOptions" :key="t" :value="t">{{ ws.label(t).name }}</option></select></label>
       <button type="button" class="btn sm" :class="{ pri: ws.showUnchanged }" data-show-unchanged @click="ws.showUnchanged = !ws.showUnchanged">{{ ws.showUnchanged ? '只看改過的' : '也顯示沒改的' }}</button>
     </div>
 
@@ -75,7 +75,7 @@ function toEdit(r: CompareRow): void {
             <button type="button" class="btn sm" :class="{ pri: picked(r) === 'theirs' }" :data-pick-theirs="r.key" @click="ws.choose(r.key, 'theirs')">新的</button>
             <button type="button" class="btn sm" @click="toEdit(r)">打開自己合併</button>
           </template>
-          <button v-if="canRestore(r)" type="button" class="btn sm" :data-restore-row="r.key" @click="restore(r)">恢復預設</button>
+          <button v-if="r.restorable" type="button" class="btn sm" :data-restore-row="r.key" @click="restore(r)">恢復預設</button>
         </div>
         <div class="cmp-three">
           <div><small class="lab">舊的預設{{ c.from ? `（${c.from}）` : '' }}</small><pre class="ptext">{{ r.base ?? '（沒有）' }}</pre></div>

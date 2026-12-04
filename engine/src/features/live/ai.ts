@@ -74,7 +74,7 @@ export function liveChatRefs(state: GameState, limit = 3): string[] {
 
 export function installAi(k: Kernel): void {
   k.intents.define({
-    id: PLAN_INTENT, owner: OWNER, describe: '把玩家寫的一段直播描述判成直播的標籤（最多兩個）與表演的方向。只挑清單裡的，沒有特別的就選「不特別」。',
+    id: PLAN_INTENT, owner: OWNER, name: '開播的判讀', describe: '把玩家寫的一段直播描述判成直播的標籤（最多兩個）與表演的方向。只挑清單裡的，沒有特別的就選「不特別」。',
     fields: () => ({
       tags: { name: '標籤', from: tagOptions(), min: 0, max: SLOT_MAX_TAGS },
       direction: { name: '表演的方向', from: directionOptions(), min: 1, max: 1 },
@@ -83,7 +83,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: GOAL_SLOT, owner: OWNER, describe: '替一場直播的每一個直播目標各寫一句給觀眾看的說法（照順序、一個目標一句；意思要和原本的目標一樣，不要加新的條件）。',
+    id: GOAL_SLOT, owner: OWNER, name: '直播目標的說法', describe: '替一場直播的每一個直播目標各寫一句給觀眾看的說法（照順序、一個目標一句；意思要和原本的目標一樣，不要加新的條件）。',
     // 句數 = 這一場的目標數（直播的目標開播時就定了）；找不到這一場（input 也會回 null）給備用的範圍
     limits: (state, ref) => {
       const s = readLive(state).session
@@ -107,7 +107,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: CHAT_SLOT, owner: OWNER, describe: '替直播間寫一批觀眾的彈幕：短短一句、像真的觀眾在說話，只能提到 context 裡有的事。',
+    id: CHAT_SLOT, owner: OWNER, name: '彈幕', describe: '替直播間寫一批觀眾的彈幕：短短一句、像真的觀眾在說話，只能提到 context 裡有的事。',
     limits: { lines: { max: CHAT_LINE_MAX, lines: CHAT_LINES } },
     input(state, ref) {
       const at = ref.indexOf('@')

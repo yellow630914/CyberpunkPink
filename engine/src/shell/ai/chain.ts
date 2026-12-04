@@ -154,6 +154,16 @@ export class ChainRegistry {
   get(id: string): ChainDef | undefined {
     return this.defs.get(id)
   }
+
+  /** 註冊了的鏈，照註冊的順序（AI 工坊的任務鏈分頁；M7-engine-followups 第 9 項）。回的是新的陣列，改它不影響登錄表 */
+  list(): ChainDef[] {
+    return [...this.defs.values()]
+  }
+
+  /** 註冊了的鏈的 id，照註冊的順序。 */
+  ids(): string[] {
+    return [...this.defs.keys()]
+  }
 }
 
 /**

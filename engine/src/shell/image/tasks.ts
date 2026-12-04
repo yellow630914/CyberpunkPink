@@ -108,6 +108,8 @@ export function imagePromptFallback(input: Pick<ImagePromptInput, 'excerpt' | 'h
 export function imagePromptTask(): TaskDef<ImagePromptInput, ImagePromptOutput> {
   return {
     id: IMAGE_PROMPT_TASK,
+    name: '生成立繪、紀錄插圖',
+    group: 'tools',
     owner: IMAGE_TASK_OWNER,
     size: 'S',
     output: 'json',
@@ -186,6 +188,8 @@ export function checkStoryboard(raw: unknown, input: Pick<StoryboardInput, 'para
 export function storyboardTask(): TaskDef<StoryboardInput, StoryboardPlan> {
   return {
     id: STORYBOARD_TASK,
+    name: '紀錄插圖的分鏡',
+    group: 'tools',
     owner: IMAGE_TASK_OWNER,
     size: 'M',
     output: 'json',

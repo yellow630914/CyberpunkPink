@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useWorkshop } from '../../stores/workshop'
-import { taskLabel } from '../../lib/workshopView'
 import Hint from '../Hint.vue'
 
 /** 變數字典（PROMPTS 2.9）：每個變數現在的值（照預覽排出來的那一份）；提示詞組裡寫了、字典裡沒有的列在最上面，點一條跳到那一段。只提醒、不擋。 */
@@ -10,7 +9,7 @@ const NAME_FORM = '{{名字}}'
 const varTag = (id: string): string => `{{${id}}}`
 const view = computed(() => ws.vars)
 const OWNER: Record<string, string> = { compose: '組裝時算的' }
-const ownerText = (o: string): string => (o.startsWith('task:') ? `任務 ${taskLabel(o.slice(5)).name} 給的` : OWNER[o] ?? `功能 ${o}`)
+const ownerText = (o: string): string => (o.startsWith('task:') ? `任務 ${ws.label(o.slice(5)).name} 給的` : OWNER[o] ?? `功能 ${o}`)
 const short = (v: string): string => (v.length > 120 ? `${v.slice(0, 120)}…` : v)
 </script>
 

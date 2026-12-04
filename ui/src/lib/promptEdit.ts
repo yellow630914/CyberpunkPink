@@ -1,4 +1,4 @@
-import type { CleanTag, CompareRow, PromptCustom, PromptDefaults, PromptStyle, Promptset, RegexRule, SwitchableHardId } from '@engine/src'
+import type { CleanTag, PromptCustom, PromptDefaults, Promptset, RegexRule, SwitchableHardId } from '@engine/src'
 import { BUILTIN_REGEX, PROMPT_ID_PATTERN, effectiveRegex } from '@engine/src'
 
 /**
@@ -74,43 +74,7 @@ export function withHard(set: Promptset, id: SwitchableHardId, on: boolean): Pro
 }
 
 // ---- 文風 ----
-
-/** 文風一列：預設與提示詞組合起來的樣子，加上有沒有被提示詞組蓋過。 */
-export interface StyleRow extends PromptStyle {
-  /** 預設裡沒有，是玩家新增的 */
-  mine: boolean
-  /** 提示詞組寫了這一種的哪幾欄 */
-  changed: string[]
-}
-
-/** 文風的有效清單：提示詞組寫的順序在前，沒寫到的預設接在後面（引擎的規矩）。 */
-export function styleRows(set: Promptset, defaults: Pick<PromptDefaults, 'styles'>): StyleRow[] {
-  const ids = [...set.styles.map((s) => s.id), ...defaults.styles.map((s) => s.id).filter((id) => !set.styles.some((s) => s.id === id))]
-  const out: StyleRow[] = []
-  for (const id of ids) {
-    const d = defaults.styles.find((s) => s.id === id)
-    const o = set.styles.find((s) => s.id === id)
-    const base: PromptStyle = d ?? { id, name: id, text: '', on: true, applies: ['narrate'] }
-    const changed = d ? (['name', 'text', 'on', 'applies', 'adult'] as const).filter((f) => o?.[f] !== undefined && !sameJson(o[f], d[f] ?? (f === 'adult' ? false : undefined))) : []
-    out.push({ ...base, ...(o ? Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) : {}), id, mine: !d, changed: [...changed] })
-  }
-  return out
-}
-
-/** 改一種文風的一些欄位；預設有的只寫被改的欄位，值和預設一樣就拿掉那一欄。 */
-export function withStyle(set: Promptset, defaults: Pick<PromptDefaults, 'styles'>, id: string, patch: Partial<Omit<PromptStyle, 'id'>>): Promptset {
-  const out = copy(set)
-  const d = defaults.styles.find((s) => s.id === id)
-  let e = out.styles.find((s) => s.id === id)
-  if (!e) out.styles.push((e = { id }))
-  const rec = e as unknown as Record<string, unknown>
-  for (const [k, v] of Object.entries(patch)) {
-    if (d && sameJson(v, (d as unknown as Record<string, unknown>)[k])) delete rec[k]
-    else rec[k] = v
-  }
-  // 預設的文風沒有任何欄位被蓋過、而且排序也沒有被動過時，留著也沒壞處；排序由 moveStyle 管
-  return out
-}
+// 有效的清單、改幾欄、排序是引擎的規則（studio 的 styleRows、withStyle、moveStyle；M7-engine-followups 第 11 項），畫面直接用引擎的。這裡只留新增與刪除。
 
 /** 新增一種文風（寫了就是玩家自己的）。回傳新的組與新的 id。 */
 export function withNewStyle(set: Promptset, defaults: Pick<PromptDefaults, 'styles'>, name = '新的文風'): { set: Promptset; id: string } {
@@ -127,19 +91,6 @@ export function withNewStyle(set: Promptset, defaults: Pick<PromptDefaults, 'sty
 export function withoutStyle(set: Promptset, id: string): Promptset {
   const out = copy(set)
   out.styles = out.styles.filter((s) => s.id !== id)
-  return out
-}
-
-/** 文風往前或往後一格：把有效的順序整份寫進提示詞組。 */
-export function moveStyle(set: Promptset, defaults: Pick<PromptDefaults, 'styles'>, id: string, dir: -1 | 1): Promptset {
-  const rows = styleRows(set, defaults)
-  const i = rows.findIndex((r) => r.id === id)
-  const j = i + dir
-  if (i < 0 || j < 0 || j >= rows.length) return set
-  const order = rows.map((r) => r.id)
-  ;[order[i], order[j]] = [order[j]!, order[i]!]
-  const out = copy(set)
-  out.styles = order.map((x) => out.styles.find((s) => s.id === x) ?? { id: x })
   return out
 }
 
@@ -238,51 +189,7 @@ export function withClean(set: Promptset, defaults: Pick<PromptDefaults, 'clean'
   return out
 }
 
-// ---- 比較的列：單獨恢復預設 ----
-
-/** 這一列能不能單獨恢復預設（引擎的 comparePrompts 只給整組合併，單列的恢復在這裡照列的種類做）。 */
-export function canRestore(row: Pick<CompareRow, 'kind' | 'status' | 'conflict'>): boolean {
-  if (row.status === 'unchanged' || row.status === 'default') return false
-  return ['section', 'task_pre', 'task_post', 'hard', 'shared', 'var', 'style', 'custom', 'regex', 'clean'].includes(row.kind)
-}
-
-/** 把比較的一列恢復成預設（custom、regex 是玩家自己的：恢復就是刪掉；硬規則是重新打開）。 */
-export function restoreRow(set: Promptset, defaults: Pick<PromptDefaults, 'styles' | 'clean'>, row: Pick<CompareRow, 'key' | 'kind' | 'task' | 'section'>): Promptset {
-  const key = row.key
-  switch (row.kind) {
-    case 'section': return withSection(set, row.task!, row.section!, null)
-    case 'task_pre': return withPrePost(set, row.task!, 'pre', null)
-    case 'task_post': return withPrePost(set, row.task!, 'post', null)
-    case 'hard': return withHard(set, key.slice('hard.'.length) as SwitchableHardId, true)
-    case 'shared': return withShared(set, key.slice('shared.'.length), null)
-    case 'var': return withVar(set, key.slice('vars.'.length), null)
-    case 'style': {
-      const [, id, field] = /^styles\.(.+)\.([a-z]+)$/.exec(key) ?? []
-      if (!id || !field) return set
-      const out = copy(set)
-      const e = out.styles.find((s) => s.id === id)
-      if (e) delete (e as unknown as Record<string, unknown>)[field]
-      return out
-    }
-    case 'custom': return withoutCustom(set, key.slice('custom.'.length))
-    case 'regex': {
-      const id = key.slice('regex.'.length)
-      const b = BUILTIN_REGEX.find((r) => r.id === id)
-      if (b) return withBuiltinRegex(set, b.builtin!, b.on)
-      return withoutRegex(set, id)
-    }
-    case 'clean': {
-      const tag = key.slice('clean.'.length)
-      const list = cleanRows(set, defaults)
-      const to = defaults.clean.find((t) => t.tag === tag)
-      const i = list.findIndex((t) => t.tag === tag)
-      if (to) { if (i >= 0) list[i] = { ...to }; else list.push({ ...to }) }
-      else if (i >= 0) list.splice(i, 1)
-      return withClean(set, defaults, list)
-    }
-    default: return set
-  }
-}
+// 比較的列單獨恢復預設：引擎的 CompareRow.restorable 與 CompareRow.restore（M7-engine-followups 第 11 項）。
 
 /** id 合不合引擎的格式（自訂條目、文風的 id 才用；畫面不讓玩家自己打 id，所以只用在檢查提示）。 */
 export const idOk = (id: string): boolean => PROMPT_ID_PATTERN.test(id)

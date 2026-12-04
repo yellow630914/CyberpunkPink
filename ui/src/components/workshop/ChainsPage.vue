@@ -4,7 +4,6 @@ import { useEngine } from '../../stores/engine'
 import { useSettings, type Settings } from '../../stores/settings'
 import { useWorkshop } from '../../stores/workshop'
 import { chainName, stepsOf, type ChainStep } from '../../lib/chainView'
-import { taskLabel } from '../../lib/workshopView'
 import ChainFlow from '../ChainFlow.vue'
 import Hint from '../Hint.vue'
 
@@ -18,7 +17,7 @@ const st = useSettings()
 const s = st.s
 const templates = computed(() => eng.prompts.chains())
 const current = computed(() => templates.value.find((t) => t.chain === ws.chainId) ?? templates.value[0])
-const steps = computed(() => (current.value ? stepsOf(current.value) : []))
+const steps = computed(() => (current.value ? stepsOf(current.value, (task) => ws.label(task).name) : []))
 function pick(x: ChainStep): void {
   if (x.task) ws.selectTask(x.task)
 }
@@ -50,7 +49,7 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
       <ol class="clist" data-steps>
         <li v-for="(x, i) in steps" :key="i" :class="x.kind"><b>{{ x.n }}</b>
           <small>{{ KIND[x.kind] }}{{ x.task ? `・${x.task}` : '' }}{{ x.deps.length ? `・接在 ${x.deps.join('、')} 之後` : '' }}{{ x.note ? `・${x.note}` : '' }}</small>
-          <button v-if="x.task" type="button" class="btn sm" :data-to-task="x.task" @click="pick(x)">到「{{ taskLabel(x.task).name }}」的頁</button></li>
+          <button v-if="x.task" type="button" class="btn sm" :data-to-task="x.task" @click="pick(x)">到「{{ ws.label(x.task).name }}」的頁</button></li>
       </ol>
     </template>
     <p v-else class="empty-note">引擎還沒有登記任務鏈。</p>

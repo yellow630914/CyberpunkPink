@@ -26,6 +26,8 @@ export interface TextSlotDef {
   id: string
   /** 誰登記的（功能 id） */
   owner: string
+  /** 中文名（AI 工坊一個槽一頁的頁名；PROMPTS 2.3「項目名是功能宣告的名字」）。沒寫照 id 顯示；寫了要是不空的文字 */
+  name?: string
   /** 給 AI 的一句說明：這一格是什麼、要寫成什麼樣 */
   describe: string
   /**
@@ -228,6 +230,7 @@ export class TextRegistry {
     if (old) throw new Error(`文字槽重複登記：${def.id}（已經由 ${old.owner} 登記）`)
     if (typeof def.id !== 'string' || !def.id) throw new Error('文字槽要有 id')
     if (typeof def.describe !== 'string' || !def.describe) throw new Error(`文字槽 ${def.id}：要有 describe`)
+    if (def.name !== undefined && (typeof def.name !== 'string' || def.name.trim() === '')) throw new Error(`文字槽 ${def.id}：name 要是不空的文字`)
     // limits 寫成函式時，登記只驗它是函式（每一次問的時候才驗它回的東西：limitsOf）
     if (typeof def.limits !== 'function') {
       const bad = limitsProblems(def.limits)

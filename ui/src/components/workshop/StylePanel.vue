@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { STYLE_CATEGORIES } from '@engine/src'
+import { STYLE_CATEGORIES, moveStyle, styleRows, withStyle } from '@engine/src'
 import { useWorkshop } from '../../stores/workshop'
-import { moveStyle, styleRows, withNewStyle, withStyle, withoutStyle } from '../../lib/promptEdit'
+import { withNewStyle, withoutStyle } from '../../lib/promptEdit'
 import Hint from '../Hint.vue'
 
 /** 文風（PROMPTS 6.6）：開關、順序、內容、套用到哪些任務、成人向；可以新增自己的。預設的文風不能刪，只能關或恢復預設。 */

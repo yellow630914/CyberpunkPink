@@ -67,7 +67,7 @@ function footageOfRecord(state: GameState, ref: string): Footage | null {
 
 export function installAi(k: Kernel): void {
   k.intents.define({
-    id: ANGLE_INTENT, owner: OWNER, describe: '玩家想怎麼講這個故事：從這一組素材選得了的剪輯角度裡挑一個最接近的。',
+    id: ANGLE_INTENT, owner: OWNER, name: '剪片的角度', describe: '玩家想怎麼講這個故事：從這一組素材選得了的剪輯角度裡挑一個最接近的。',
     fields: (state, ctx) => {
       const opts = angleOptions(k, state, Array.isArray((ctx as AngleCtx).parts) ? ((ctx as AngleCtx).parts as string[]) : []).filter((o) => o.can)
       return { angle: { name: '剪輯的角度', from: opts.map((o) => ({ id: o.id, name: o.name, hint: GROUP_NAME[o.group] ?? '' })), min: opts.length > 0 ? 1 : 0, max: 1 } }
@@ -80,7 +80,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: FOOTAGE_SLOT, owner: OWNER, describe: '替一段剛做好的素材寫標題與一句說明（像影片的標題與說明欄；只寫畫面裡有的事）。',
+    id: FOOTAGE_SLOT, owner: OWNER, name: '素材的標題', describe: '替一段剛做好的素材寫標題與一句說明（像影片的標題與說明欄；只寫畫面裡有的事）。',
     limits: { title: { max: FOOTAGE_TITLE_MAX }, blurb: { max: FOOTAGE_BLURB_MAX } },
     input(state, ref) {
       const rec = readMedia(state).records[ref]
@@ -104,7 +104,7 @@ export function installAi(k: Kernel): void {
   })
 
   k.texts.define({
-    id: CLIP_SLOT, owner: OWNER, describe: '替一支剛剪好的片寫標題與簡介（像影片的標題與簡介；角度是什麼就寫成什麼口氣）。',
+    id: CLIP_SLOT, owner: OWNER, name: '剪片的標題', describe: '替一支剛剪好的片寫標題與簡介（像影片的標題與簡介；角度是什麼就寫成什麼口氣）。',
     limits: { title: { max: CLIP_TITLE_MAX }, intro: { max: CLIP_INTRO_MAX } },
     input(state, ref) {
       const c = clipOf(state, ref)

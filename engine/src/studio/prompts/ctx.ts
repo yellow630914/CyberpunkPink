@@ -2,12 +2,20 @@
 // 預設資料、舊版預設、已註冊的任務（段落 id 與任務自己的變數）、文字槽與判讀的 id、變數字典。全部是唯讀的快照：用 promptsCtx(game) 取，
 // 比較與檢查的函式只收這個物件與提示詞組（不收 Game），所以測試可以自己湊一份。studio 只 import core 與 shell。
 
-import type { Game, PromptDefaults, PromptVarRow } from '../../shell'
+import type { Game, PromptDefaults, PromptVarRow, TaskGroup } from '../../shell'
+import { TASK_GROUPS, TASK_GROUP_NAMES } from '../../shell'
 import { isRecord } from '../../core'
+
+/** 樹的分組：任務宣告的（TASK_GROUPS）或 other（沒寫分組的）。 */
+export type PromptGroup = TaskGroup | 'other'
 
 /** 一個已註冊的任務（TaskDef.prompt 宣告的）：段落 id 與它自己給的變數。 */
 export interface PromptTaskInfo {
   id: string
+  /** 中文名（TaskDef.name；沒寫是 id） */
+  name: string
+  /** 樹的分組（TaskDef.group；沒寫是 other） */
+  group: PromptGroup
   /** 規則的段落 id，照送出的順序（不含 $hard、$style 槽位） */
   sections: string[]
   /** 任務自己給的變數 id（TaskPromptSpec.vars） */
@@ -25,29 +33,113 @@ export interface PromptsCtx {
   textSlots: readonly string[]
   /** 判讀的 id（k.intents） */
   intents: readonly string[]
+  /**
+   * 每一個提示詞組的鍵（任務的 id、`text:<槽>`、`intent:<id>`）的名字與分組（M7-engine-followups 第 10 項）：任務照 TaskDef 的 name、group，
+   * 文字槽與判讀照功能登記的 name（TextSlotDef.name、IntentDef.name），分組是 text、intent。照註冊的順序（任務在前）。
+   */
+  targets: ReadonlyMap<string, PromptTargetInfo>
   /** 變數字典（Game.prompts.vars；給 task 時任務自己的只列那一個） */
   vars(task?: string): PromptVarRow[]
 }
 
+/** 一個提示詞組的鍵的名字與分組（樹、頁首、任務鏈的步驟、檢查的位置都用它）。 */
+export interface PromptTargetInfo {
+  /** 提示詞組的鍵：任務的 id、`text:<槽>`、`intent:<id>` */
+  key: string
+  /** 對到的任務 id（`text:x` 是 text） */
+  task: string
+  /** 中文名（沒寫是 id 的那一段） */
+  name: string
+  group: PromptGroup
+  /** 分組的中文名（TASK_GROUP_NAMES） */
+  groupName: string
+  /** 誰註冊的（任務的 owner、槽與判讀的功能 id）；樹裡文字槽與判讀照它分 */
+  owner: string
+}
+
+const groupOf = (g: unknown): PromptGroup => ((TASK_GROUPS as readonly unknown[]).includes(g) ? (g as TaskGroup) : 'other')
+
 /** 從一局遊戲取環境。 */
 export function promptsCtx(game: Game): PromptsCtx {
   const tasks = new Map<string, PromptTaskInfo>()
+  const targets = new Map<string, PromptTargetInfo>()
   for (const id of game.tasks.ids()) {
-    const spec = game.tasks.get(id)?.prompt
+    const def = game.tasks.get(id)
+    const spec = def?.prompt
+    const name = typeof def?.name === 'string' && def.name.trim() !== '' ? def.name : id
+    const group = groupOf(def?.group)
     tasks.set(id, {
-      id,
+      id, name, group,
       sections: (spec?.sections ?? []).flatMap((s) => (typeof s === 'string' ? [] : [s.id])),
       vars: Object.keys(isRecord(spec?.vars) ? spec!.vars : {}),
     })
+    targets.set(id, { key: id, task: id, name, group, groupName: TASK_GROUP_NAMES[group], owner: def?.owner ?? '' })
   }
+  const slots = (head: 'text' | 'intent', list: ReadonlyArray<{ id: string; owner: string; name?: string }>): void => {
+    for (const d of list) {
+      const key = `${head}:${d.id}`
+      targets.set(key, { key, task: head, name: typeof d.name === 'string' && d.name.trim() !== '' ? d.name : d.id, group: head, groupName: TASK_GROUP_NAMES[head], owner: d.owner })
+    }
+  }
+  const texts = game.k.texts.list(), intents = game.k.intents.list()
+  slots('text', texts)
+  slots('intent', intents)
   return {
     defaults: game.prompts.defaults,
     defaultsAt: (v) => game.prompts.defaultsAt(v),
     tasks,
-    textSlots: game.k.texts.list().map((d) => d.id),
-    intents: game.k.intents.list().map((d) => d.id),
+    textSlots: texts.map((d) => d.id),
+    intents: intents.map((d) => d.id),
+    targets,
     vars: (task) => game.prompts.vars(task),
   }
+}
+
+/**
+ * 一個鍵的名字與分組（M7-engine-followups 第 10 項）。ctx 沒有這個鍵（功能沒裝、寫錯）時名字是 id 的那一段：
+ * 任務歸 other，`text:x` 歸 text，`intent:x` 歸 intent。
+ */
+export function targetLabel(ctx: Pick<PromptsCtx, 'targets'>, key: string): PromptTargetInfo {
+  const hit = ctx.targets.get(key)
+  if (hit) return hit
+  const i = key.indexOf(':')
+  const head = i < 0 ? key : key.slice(0, i), rest = i < 0 ? key : key.slice(i + 1)
+  const group: PromptGroup = i >= 0 && (head === 'text' || head === 'intent') ? head : 'other'
+  return { key, task: head, name: rest, group, groupName: TASK_GROUP_NAMES[group], owner: '' }
+}
+
+/** 樹的一組。 */
+export interface PromptTreeGroup {
+  group: PromptGroup
+  /** 分組的中文名 */
+  name: string
+  /** 這一組的鍵（任務照註冊的順序；文字槽與判讀照功能分、同一個功能照登記的順序） */
+  keys: string[]
+}
+
+/**
+ * AI 工坊左邊的樹（PROMPTS 2.2、2.3）：任務照 TASK_GROUPS 的順序分組，沒寫分組的放最後的「其他」；
+ * 通用的 text、intent 兩個任務本身不列，由底下的槽與判讀代表（沒有註冊那個通用任務時，槽與判讀也不列）。空的組不列。
+ */
+export function promptTree(ctx: Pick<PromptsCtx, 'targets'>): PromptTreeGroup[] {
+  const order: PromptGroup[] = [...TASK_GROUPS, 'other']
+  const buckets = new Map<PromptGroup, PromptTargetInfo[]>(order.map((g) => [g, []]))
+  const generic = new Set<string>(['text', 'intent'].filter((t) => ctx.targets.has(t)))
+  for (const t of ctx.targets.values()) {
+    if (t.key === 'text' || t.key === 'intent') continue
+    if (t.key !== t.task && !generic.has(t.task)) continue
+    buckets.get(t.group)!.push(t)
+  }
+  const out: PromptTreeGroup[] = []
+  for (const g of order) {
+    let list = buckets.get(g)!
+    if (g === 'text' || g === 'intent') {
+      const owners = [...new Set(list.map((t) => t.owner))]
+      list = owners.flatMap((o) => list.filter((t) => t.owner === o))
+    }
+    if (list.length > 0) out.push({ group: g, name: TASK_GROUP_NAMES[g], keys: list.map((t) => t.key) })
+  }
+  return out
 }
 
 /** 提示詞組裡的鍵（任務的 id，或 `text:<槽>`、`intent:<id>`）對到的任務 id。 */

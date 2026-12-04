@@ -50,7 +50,7 @@ export const textInputJson = (input: TextInput): Record<string, unknown> => ({ s
 
 export function registerTextTask(tasks: TaskRegistry): void {
   const task: TaskDef<TextInput, TextOut | null> = {
-    id: TEXT_TASK, owner: 'shell', size: 'S', output: 'json', onExhausted: 'fallback',
+    id: TEXT_TASK, owner: 'shell', name: '文字槽', group: 'text', size: 'S', output: 'json', onExhausted: 'fallback',
     // 文風的分類 media 只對直播目標、彈幕、素材標題那三槽（compose.ts 的 MEDIA_TARGETS）
     prompt: { sections: ruleSections({ role: ROLE, framework: FRAMEWORK, style: true }), hard: hardList(HARD_ALL, HARD_WRITES), output: OUTPUT, styles: ['media'] },
     schema: {

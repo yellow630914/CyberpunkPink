@@ -1,64 +1,23 @@
-import type { Promptset, PromptProblem, PromptsCtx } from '@engine/src'
-import { taskIdOf } from '@engine/src'
+import type { Promptset, PromptProblem, PromptsCtx, PromptTargetInfo } from '@engine/src'
+import { promptTree, targetLabel, taskIdOf } from '@engine/src'
 
 /**
  * AI 工坊的整理（只整理，不寫規則）：左邊樹的分組與名字、檢查那一條要跳到哪一段、一組提示詞組的摘要。
- * 任務、文字槽與判讀有哪些是引擎登記的（PromptsCtx）；這裡只加畫面上的中文名字與分組。
- * 名字表之外的 id 照引擎的 id 顯示、歸到「其他」（引擎還沒有給任務與槽的名字，見工單回報）。
+ * 任務、文字槽與判讀的名字與分組是引擎給的（PromptsCtx.targets：任務的 TaskDef.name／group、功能登記的槽與判讀的 name；M7-engine-followups 第 10 項），
+ * 這裡只轉成畫面要的樣子。引擎不認得的鍵照 id 顯示、歸到「其他」。
  */
-export interface TaskLabel { name: string; group: string }
+export type TaskLabel = Pick<PromptTargetInfo, 'name' | 'group' | 'groupName'>
 
-const G_TURN = '每一回合', G_ADULT = '成人場景', G_ON_DEMAND = '按需', G_TOOLS = '工具類'
-
-/** 任務的名字與分組（AI_TASKS 第 4 節的分法）。 */
-export const TASK_LABELS: Record<string, TaskLabel> = {
-  judge: { name: '判定', group: G_TURN }, narrate: { name: '寫正文', group: G_TURN }, polish: { name: '潤色', group: G_TURN },
-  reward: { name: '算回報', group: G_TURN }, relate: { name: '算關係', group: G_TURN },
-  scene_gate: { name: '進不進場景', group: G_ADULT }, scene_turn: { name: '對方的行動', group: G_ADULT }, scene_talk: { name: '說話的判定', group: G_ADULT },
-  sex_record: { name: '算性經歷', group: G_ADULT }, sink: { name: '算沉溺', group: G_ADULT }, tendency: { name: '算傾向', group: G_ADULT },
-  design_part: { name: '訂做零件', group: G_ON_DEMAND },
-  image_prompt: { name: '生成立繪、紀錄插圖', group: G_TOOLS }, storyboard: { name: '紀錄插圖的分鏡', group: G_TOOLS },
-  prompt_review: { name: '請 AI 看一下', group: G_TOOLS }, connection_test: { name: '連線測試', group: G_TOOLS }, quest_designer: { name: '特殊任務生成', group: G_TOOLS },
-}
-
-/** 文字槽與判讀的名字（槽的 id → 名字）。 */
-export const SLOT_NAMES: Record<string, string> = {
-  stream_goal: '直播目標的說法', stream_chat: '彈幕', footage_caption: '素材的標題', clip_caption: '剪片的標題', post_text: '貼文', feed_text: '動態牆',
-  pr_line: '對手的一句說法', auction_cert: '拍賣的鑑定書', auction_patter: '拍賣的口白',
-}
-export const INTENT_NAMES: Record<string, string> = { live_plan: '開播的判讀', cut_angle: '剪片的角度', pr_move: '對手的行動計畫' }
-
-export const GROUP_SLOTS = '文字槽', GROUP_INTENTS = '判讀', GROUP_OTHER = '其他'
-
-/** 提示詞組的鍵（任務 id、`text:<槽>`、`intent:<id>`）的名字與分組。 */
-export function taskLabel(key: string): TaskLabel {
-  const i = key.indexOf(':')
-  if (i >= 0) {
-    const head = key.slice(0, i), rest = key.slice(i + 1)
-    if (head === 'text') return { name: SLOT_NAMES[rest] ?? rest, group: GROUP_SLOTS }
-    if (head === 'intent') return { name: INTENT_NAMES[rest] ?? rest, group: GROUP_INTENTS }
-  }
-  return TASK_LABELS[key] ?? { name: key, group: GROUP_OTHER }
-}
+/** 提示詞組的鍵（任務 id、`text:<槽>`、`intent:<id>`）的名字與分組（引擎的 targetLabel）。 */
+export const taskLabel = (ctx: Pick<PromptsCtx, 'targets'>, key: string): TaskLabel => targetLabel(ctx, key)
 
 export interface TreeGroup { name: string; keys: string[] }
 
-/** 左邊樹的分組：引擎登記的任務（照分組排）、文字槽、判讀。`text` 與 `intent` 兩個通用任務本身不列，由底下的槽與判讀代表。 */
-export function treeGroups(ctx: Pick<PromptsCtx, 'tasks' | 'textSlots' | 'intents'>): TreeGroup[] {
-  const order = [G_TURN, G_ADULT, G_ON_DEMAND, G_TOOLS, GROUP_OTHER]
-  const buckets = new Map<string, string[]>(order.map((g) => [g, []]))
-  for (const id of ctx.tasks.keys()) {
-    if (id === 'text' || id === 'intent') continue
-    buckets.get(taskLabel(id).group)!.push(id)
-  }
-  const out: TreeGroup[] = order.map((name) => ({ name, keys: buckets.get(name)! })).filter((g) => g.keys.length > 0)
-  if (ctx.tasks.has('text') && ctx.textSlots.length) out.push({ name: GROUP_SLOTS, keys: ctx.textSlots.map((s) => `text:${s}`) })
-  if (ctx.tasks.has('intent') && ctx.intents.length) out.push({ name: GROUP_INTENTS, keys: ctx.intents.map((s) => `intent:${s}`) })
-  return out
-}
+/** 左邊樹的分組（引擎的 promptTree：任務照分組、文字槽、判讀；通用的 text、intent 本身不列）。 */
+export const treeGroups = (ctx: Pick<PromptsCtx, 'targets'>): TreeGroup[] => promptTree(ctx).map((g) => ({ name: g.name, keys: g.keys }))
 
 /** 一個鍵的所有鍵（樹的順序）。 */
-export const treeKeys = (ctx: Pick<PromptsCtx, 'tasks' | 'textSlots' | 'intents'>): string[] => treeGroups(ctx).flatMap((g) => g.keys)
+export const treeKeys = (ctx: Pick<PromptsCtx, 'targets'>): string[] => treeGroups(ctx).flatMap((g) => g.keys)
 
 // ---- 共用的提示詞頁的分頁 ----
 export type SharedSub = 'hard' | 'style' | 'blocks' | 'custom' | 'regex'
@@ -74,7 +33,7 @@ export const secId = (key: string, section: string): string => `sec-${key.replac
 export const prePostId = (key: string, field: 'pre' | 'post'): string => `${field}-${key.replace(/[^A-Za-z0-9_-]/g, '_')}`
 
 /** 檢查（或比較的一列）指到的位置。 */
-export function jumpOf(p: Pick<PromptProblem, 'task' | 'section' | 'path'>, set: Promptset | null, ctx: Pick<PromptsCtx, 'tasks' | 'textSlots' | 'intents'>): Jump {
+export function jumpOf(p: Pick<PromptProblem, 'task' | 'section' | 'path'>, set: Promptset | null, ctx: Pick<PromptsCtx, 'tasks' | 'targets'>): Jump {
   const path = p.path
   if (path.startsWith('preview.')) return { cat: 'task', side: 'preview' }
   if (path.startsWith('hard.') || path === 'hard') return { cat: 'shared', sub: 'hard', focus: 'hard-switches' }

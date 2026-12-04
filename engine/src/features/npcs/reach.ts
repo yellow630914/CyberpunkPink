@@ -1,7 +1,8 @@
 // L6 功能 npcs：世界編輯器的「誰會擲」（M7-engine-followups 第 2 項；NPC_SYSTEM 第 9 節；UI 15.2.2「NPC 的日子」的右欄）。
 //
 // lifeRowReach(view, row)：npc_life 的一列（還沒存的樣子也行）照 who 會擲到世界裡的哪幾個 NPC。比對和執行時同一條（lifeRows.ts 的 whoHits）：
-//   沒寫 who 是所有人；寫了 id 是那個人；寫了身分類（runner、citizen、staff）是資料的 kind 是那一類的人（沒寫 kind 的舊資料算 citizen）。
+//   沒寫 who 是所有人；寫了 id 是那個人；寫了身分類（runner、citizen、staff）是資料的 kind 是那一類的人（沒寫 kind 的舊資料算 citizen）；
+//   寫了空的（[]、空字串）是誰都不擲（執行時也是）。
 // 只看資料：世界裡的 npc（每一筆生效的那一層）。執行時才知道的不在這裡，用 runtime 標出來：
 //   - 執行時才生成的人（每區的名單）與沒有資料、走路數的角色（名冊上的人）也會被身分類或「所有人」擲到；
 //   - 一個人實際會不會擲還要看他是不是「會過自己日子的人」（名冊、被關注、親密度門檻、持約；life.ts 的 lifeSubjects）、
@@ -31,7 +32,7 @@ export interface LifeReachNpc {
 }
 
 export interface LifeReach {
-  /** 沒寫 who：每一個會過自己日子的人都會擲（npcs 列出世界裡全部的 NPC） */
+  /** 沒寫 who：每一個會過自己日子的人都會擲（npcs 列出世界裡全部的 NPC）。寫了空的 who 不算（誰都不擲） */
   all: boolean
   /** 世界裡 who 對得上的 NPC（照世界的順序） */
   npcs: LifeReachNpc[]
@@ -43,13 +44,14 @@ export interface LifeReach {
   runtime: boolean
 }
 
-const whoList = (who: unknown): string[] => [...new Set(typeof who === 'string' ? [who] : Array.isArray(who) ? who.filter((w): w is string => typeof w === 'string' && w !== '') : [])]
+const whoList = (who: unknown): string[] => [...new Set((typeof who === 'string' ? [who] : Array.isArray(who) ? who : []).filter((w): w is string => typeof w === 'string' && w !== ''))]
 
 /** npc_life 的一列（還沒存的樣子也行；不是物件當作沒寫 who）會擲到世界裡的哪幾個 NPC（見檔頭）。 */
 export function lifeRowReach(view: ReachView, row: unknown): LifeReach {
   const who = isRecord(row) ? row.who : undefined
   const list = whoList(who)
-  const all = who === undefined || list.length === 0
+  // 和執行時（life.ts 的 whoMatches）一樣：只有沒寫 who 才是所有人；寫了空陣列、空字串或不是字串的值是誰都對不上
+  const all = who === undefined
   const classes = list.filter((w) => (WHO_KINDS as readonly string[]).includes(w))
   const npcs: LifeReachNpc[] = []
   const seen = new Set<string>()

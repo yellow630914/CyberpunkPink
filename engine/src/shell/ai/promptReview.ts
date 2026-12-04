@@ -125,7 +125,7 @@ const asText = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 
 export function registerPromptReviewTask(tasks: TaskRegistry): void {
   const task: TaskDef<PromptReviewInput, PromptReviewOut> = {
-    id: PROMPT_REVIEW_TASK, owner: 'shell', size: 'M', output: 'json', onExhausted: 'fallback', retries: PROMPT_REVIEW_RETRIES,
+    id: PROMPT_REVIEW_TASK, owner: 'shell', name: '請 AI 看一下', group: 'tools', size: 'M', output: 'json', onExhausted: 'fallback', retries: PROMPT_REVIEW_RETRIES,
     prompt: {
       sections: ruleSections({ role: ROLE, framework: FRAMEWORK, execution: EXECUTION, negative: NEGATIVE }),
       hard: hardList(['H7', 'H9', 'H15']), output: OUTPUT, city: false, lore: false, limits: false,
