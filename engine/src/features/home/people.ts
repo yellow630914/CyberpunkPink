@@ -6,8 +6,8 @@
 // 只有家（main）有住戶、家務與訪客；安全屋沒有（V46）。
 
 import type { GameState, Kernel } from '../../core'
-import { Rng, hash32, isRecord, segmentDayOf, segmentOf, toMinutes, weeklyRule } from '../../core'
-import { defOfRow, layoutAt, roomAtCell } from './furn'
+import { Rng, Sheet, hash32, isRecord, pickCell, segmentDayOf, segmentOf, standCells, toMinutes, weeklyRule } from '../../core'
+import { defOfRow, furnitureCells, layoutAt, roomAtCell, rowCells } from './furn'
 import type { Base, JobEffect, JobEffectKey, StaffJobEntry } from './model'
 import { homeRules, isText, staffJob } from './model'
 import { shopRules } from './shopModel'
@@ -191,25 +191,35 @@ export function peopleComfortOf(k: Cy, state: GameState, base: Base): number {
 
 // ---- 人在哪一間 ----
 
+/** 一張床：在哪一間、哪一張圖的哪一格（家具的格子；一件家具有幾張床就從它的第 1、2 格依序排）。 */
+interface BedSlot {
+  zone: string
+  sheet: string
+  at: [number, number]
+}
+
 interface Night {
   /** 主角睡的那一間 */
   pc: string | null
   /** 每個過夜的人睡哪一間 */
   rooms: Map<string, string>
+  /** 每個過夜的人的床（那一格）；沒有床位的（退到第一間房）不在裡面。同居的與同床的訪客是主角那一張 */
+  beds: Map<string, BedSlot>
   /** 睡在床上而不是和主角同床的人（客房的條件用）：住戶與過夜的訪客 */
   guests: Set<string>
 }
 
-/** 每張床的位置（區塊的字母；一件家具有幾張床就重複幾次）。 */
-function bedZones(k: Cx, base: Base, fallback: string | null): string[] {
+/** 每張床的位置（一件家具有幾張床就重複幾次，床在家具的第 i 格；區塊的字母查不到用 fallback）。 */
+function bedSlots(k: Cx, base: Base, fallback: string | null): BedSlot[] {
   const layout = layoutAt(k, base, base.level, homeRules(k).slots_default)
   if (!layout) return []
-  const out: string[] = []
+  const out: BedSlot[] = []
   for (const row of base.furniture) {
     const def = defOfRow(k, row)
     if (def.beds <= 0) continue
     const z = roomAtCell(layout, row.sheet, row.x, row.y)?.zone ?? fallback
-    if (z) for (let i = 0; i < def.beds; i++) out.push(z)
+    const cells = rowCells(k, row)
+    if (z) for (let i = 0; i < def.beds; i++) { const c = cells[Math.min(i, cells.length - 1)]!; out.push({ zone: z, sheet: row.sheet, at: [c.x, c.y] }) }
   }
   return out
 }
@@ -219,30 +229,34 @@ function nightPlan(k: Cy, state: GameState, base: Base): Night {
   const layout = layoutAt(k, base, base.level, homeRules(k).slots_default)
   const rooms = layout ? Object.values(layout.rooms) : []
   const first = rooms[0]?.zone ?? null
-  const zones = bedZones(k, base, first)
-  const pc = zones[0] ?? first
-  const out: Night = { pc, rooms: new Map(), guests: new Set() }
+  const slots = bedSlots(k, base, first)
+  const pc = slots[0]?.zone ?? first
+  const out: Night = { pc, rooms: new Map(), beds: new Map(), guests: new Set() }
   if (!layout || !pc) return out
   const valid = (z: string | undefined): z is string => !!z && Object.hasOwn(layout.rooms, z)
+  /** 他睡的那一間與那張床（指定的房間優先，沒指定就分下一張床；床不在他那一間就沒有床的格子） */
   let i = 1
+  const sleep = (npc: string, room: string | undefined): void => {
+    const slot = valid(room) ? undefined : slots[i++]
+    const z = valid(room) ? room : (slot?.zone ?? first!)
+    out.rooms.set(npc, z)
+    out.guests.add(npc)
+    if (slot) out.beds.set(npc, slot)
+  }
+  const withPc = (npc: string, room: string): void => {
+    out.rooms.set(npc, room)
+    if (slots[0] && slots[0].zone === room) out.beds.set(npc, slots[0])
+  }
   for (const p of residentsOf(k, state, base)) {
     if (!p.fits) continue
-    if (p.kind === 'cohabit') {
-      out.rooms.set(p.npc, valid(p.room) ? p.room : pc)
-      continue
-    }
-    const z = valid(p.room) ? p.room : (zones[i++] ?? first!)
-    out.rooms.set(p.npc, z)
-    out.guests.add(p.npc)
+    if (p.kind === 'cohabit') withPc(p.npc, valid(p.room) ? p.room : pc)
+    else sleep(p.npc, p.room)
   }
   const now = toMinutes(state.time)
   for (const v of base.visitors) {
     if (v.overnight !== true || v.until <= now) continue
-    if (v.shared === true) out.rooms.set(v.npc, pc)
-    else {
-      out.rooms.set(v.npc, zones[i++] ?? first!)
-      out.guests.add(v.npc)
-    }
+    if (v.shared === true) withPc(v.npc, pc)
+    else sleep(v.npc, undefined)
   }
   return out
 }
