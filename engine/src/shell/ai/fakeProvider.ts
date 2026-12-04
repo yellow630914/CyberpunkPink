@@ -122,6 +122,15 @@ export function goodReply(req: AiRequest): FakeReply {
     }
     case 'relate':
       return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : {} }
+    // 生圖的預處理與分鏡（M7-image-core）
+    case 'image_prompt':
+      return { json: { positive: input.purpose === 'scene' ? 'fake character' : 'fake portrait' } }
+    case 'storyboard': {
+      const n = Math.max(1, Number(input.paragraphs) || 1)
+      const count = Math.max(1, Math.min(Number(input.count) || 1, n))
+      const cast = ((input.cast ?? []) as Array<{ ref: string }>).filter((c) => !(input.pov === 'first' && c.ref === 'player')).slice(0, 2)
+      return { json: { images: Array.from({ length: count }, (_, i) => ({ after: n - count + 1 + i, rating: 'general', scene: 'fake scene', characters: cast.map((c) => ({ ref: c.ref, prompt: 'fake pose' })) })) } }
+    }
     default:
       return { json: {} }
   }

@@ -113,6 +113,8 @@ export const ADULT_SOURCE_KEY: Record<string, string> = {
   scene_gate: 'scene', scene_turn: 'scene', scene_talk: 'scene',
   sex_record: 'aftercare', sink: 'aftercare', tendency: 'aftercare',
   npc_news: 'npc_news_adult', image: 'image_adult',
+  // 生圖的預處理與分鏡（M7-image-core；PROMPTS 10.2 節）：成人的那幾張走 image_adult
+  image_prompt: 'image_adult', storyboard: 'image_adult',
 }
 export const RETRY_DEFAULT = 1
 export const RETRY_MAX = 3

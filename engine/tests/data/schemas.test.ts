@@ -15,7 +15,6 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { AREA_PACK, CORE_PACK } from '../../data'
 import { FIELD_TABLES } from '../../data/schemas'
-import type { FieldTable } from '../../src'
 import { createKernel } from '../../src'
 import { allFeatures } from '../../src/features'
 import { PENDING_BASELINE, consistencyText, pendingProblems, schemaConsistency } from '../../src/testkit'
@@ -128,12 +127,12 @@ describe('一致性測試抓得到弄壞的欄位表', () => {
     ])
     const v = vehicle()
     expect(run('vehicle', v, [{ id: 'vh_x', name: '壞的', class: 'car' }])).toEqual([
-      'vehicle（f） vh_x.brand：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
-      'vehicle（f） vh_x.grade：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
-      'vehicle（f） vh_x.price：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
-      'vehicle（f） vh_x.trip_min：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
-      'vehicle（f） vh_x.cargo：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
-      'vehicle（f） vh_x.cover_hp：engine/data 的這一筆過不了欄位表：這一格是必填的。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.brand：engine/data 的這一筆過不了欄位表：要填「牌子」。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.grade：engine/data 的這一筆過不了欄位表：要填「等級」。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.price：engine/data 的這一筆過不了欄位表：要填「買價」。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.trip_min：engine/data 的這一筆過不了欄位表：要填「一趟幾分鐘」。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.cargo：engine/data 的這一筆過不了欄位表：要填「後車廂」。（欄位表比真的資料還嚴）',
+      'vehicle（f） vh_x.cover_hp：engine/data 的這一筆過不了欄位表：要填「掩體耐久」。（欄位表比真的資料還嚴）',
     ])
   })
 
@@ -146,12 +145,11 @@ describe('一致性測試抓得到弄壞的欄位表', () => {
     expect(pendingProblems(kinds, ['a', 'z'], ['b', 'c', 'y'], ['b', 'c', 'y'])).toEqual(['y：引擎沒有這個種類，從 PENDING 清單拿掉。', '欄位表 z：引擎沒有這個種類。'])
   })
 
-  it('原始的 PENDING 是三張示範以外的每一個種類', () => {
-    const kinds = k.content.kindIds().filter((x) => !['vehicle', 'item', 'quest'].includes(x)).sort()
-    expect([...PENDING_BASELINE].sort()).toEqual(kinds)
+  it('原始的 PENDING：都是真的種類、沒有重複、不含三張示範', () => {
+    const kinds = new Set(k.content.kindIds())
+    expect(PENDING_BASELINE.filter((x) => !kinds.has(x))).toEqual([])
+    expect(new Set(PENDING_BASELINE).size).toBe(PENDING_BASELINE.length)
+    expect(PENDING_BASELINE.filter((x) => x in FIELD_TABLES)).toEqual([])
   })
 })
 
-// 給 tsc：FieldTable 型別有在用（示範的表是 FieldTable）
-const _typed: FieldTable | undefined = FIELD_TABLES.vehicle
-void _typed

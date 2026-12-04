@@ -59,7 +59,6 @@ function gadget(): FieldTable {
 }
 
 const msgs = (t: unknown, name?: string): string[] => fieldTableProblems(t, name).map((p) => `${p.path}：${p.msg}`)
-const at = (problems: Array<{ path: string; msg: string }>): string[] => problems.map((p) => p.path)
 
 describe('欄位表的格式（meta-schema）', () => {
   it('假的欄位表與三張示範都合格', () => {
