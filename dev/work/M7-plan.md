@@ -673,3 +673,8 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 潤色：第一版試做太過，使用者否決；STYLE 改版（第 3 節「改得越少越好」、第 4 節「角色不裝模作樣」），退回第一版、照新版小改 11 處。
 - 第 5 步 10 M7-data-packs 回報（2026-12-04）：`RULES_PACK`（規則包）、`BASE_PACK`（基本世界，19 種）、`CORE_PACK` 留作合併別名；6/6 綠，tests/data＋core-pack 278 綠；不加不變式。DATA 15.1 已由總指揮改寫。
 - 第 5 步 33 M7-image-core 派出（cpp-architect；不變式暫用 1402～1411）。
+
+### 第 4 步：M7-core-schema 完成（2026-12-04）
+- 欄位表 meta-schema 與 README（engine/schemas/）、studio 層（第 8 層，testkit 9、index 10）、`fieldTableProblems`／`checkEntry`／`blankEntry`／`formModel`、`FIELD_TABLES`（item、quest、vehicle）、一致性步驟 (a)～(g) 與 `PENDING_BASELINE`。
+- 不變式 1392～1401。PENDING 148 種，建議切四張 schema 工單：world＋net（23）、people＋skills＋enemies＋events（24）、items＋quests＋media（29）、rules 與未歸類（72）。未歸類 9 種：affinity_template→people，job→world，其餘 7 種→rules。
+- 文件同步交給文件代理：DATA 1.2（151 種、1.2.1 補 9 種）、1.3、7.6 樣本拿掉 kind、14 選填欄位；UI 15.2.3。
