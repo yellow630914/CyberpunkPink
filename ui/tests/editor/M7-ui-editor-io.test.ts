@@ -13,6 +13,8 @@ import { useEngine } from '../../src/stores/engine'
 import { memoryStorage, freshPackId, readPrefs, writePrefs } from '../../src/lib/packStore'
 import { moveId, saveNotes, excludedTotal } from '../../src/lib/packView'
 import { makeRunId } from '../../src/lib/runId'
+import { useSaves } from '../../src/stores/saves'
+import { useUi } from '../../src/stores/ui'
 import WorldReport from '../../src/components/WorldReport.vue'
 
 const mem = new Map<string, string>()
@@ -271,6 +273,23 @@ describe('開新局選包與載入報告', () => {
     expect(e.report.save!.changed).toEqual([{ id: 'p2', from: 1, to: 2 }])
     expect(saveNotes(e.report.save, id => `名字${id}`)).toEqual(['這份存檔用過的世界包現在沒有：名字p1 v1', '版本變了：名字p2 v1 → v2'])
     expect(saveNotes(undefined)).toEqual([])
+  })
+  it('讀檔對不上存檔記的包：提醒一次並打開載入報告（只提醒，不擋）', () => {
+    const e = useEngine()
+    const sv = useSaves()
+    const ui = useUi()
+    e.usePacks([pack('p1')])
+    e.newGame({ seed: 5 })
+    const raw = sv.pack('手動').raw
+    e.usePacks([])
+    expect(sv.loadRaw(raw)).toBeNull()
+    expect(ui.toasts.some(t => t.text.includes('現在沒有：p1 v1'))).toBe(true)
+    expect(ui.stack.some(d => d.name === 'packs')).toBe(true)
+    ui.closeAll()
+    e.usePacks([])
+    e.newGame({ seed: 5 })
+    expect(sv.loadRaw(sv.pack('手動').raw)).toBeNull()
+    expect(ui.stack.some(d => d.name === 'packs')).toBe(false)
   })
   it('載入報告的畫面：每包一列、狀態、被剔除的每一筆與原句、輪數', async () => {
     const e = useEngine()

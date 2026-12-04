@@ -76,7 +76,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
           <span class="segs"><ReasonButton sm :reason="slot ? null : '這一格是空的。'" @go="load('autos', i)">讀取</ReasonButton></span>
         </div>
         </div>
-        <div class="go"><button type="button" class="btn sm" @click="sv.autosave(); ui.toast('自動存了一份。')">現在自動存一次</button></div>
+        <div class="go"><button type="button" class="btn sm" @click="sv.autosave(); ui.toast('自動存了一份。')">現在自動存一次</button><button type="button" class="btn sm" data-open-packs @click="ui.open('packs')">世界包與載入報告</button></div>
       </template>
 
       <template v-else-if="tab === 'io'">
