@@ -85,9 +85,10 @@
       "type": "number",
       "x-cpp": {
         "label": "權重",
-        "help": "選填：大於 0，預設 1；越大越常被抽到。",
+        "help": "選填：預設 1；越大越常被抽到。",
         "order": 6
-      }
+      },
+      "exclusiveMinimum": 0
     },
     "tags": {
       "type": "array",
