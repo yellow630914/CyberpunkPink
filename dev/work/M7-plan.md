@@ -690,3 +690,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 13 M7-schema-items 派出（cpp-data）。
 - 16 M7-studio-world 回報：`engine/src/studio/world/`（buildView、listEntries、tabCounts、newEntry／copyEntry、putEntry 等改包函式、checkEntryQuick／checkEntryInPack／checkWorld、buildUsage／usageOf、searchWorld、diffAgainstBase／revertField、parsePackJson／readPack／exportPack）；54 條綠；不變式 1428～1437（下一個 1438）。
 - 17 M7-ui-editor 派出（cpp-ui）。
+- 13 M7-schema-items 回報：18 種、欄位表 64 張；enemy 跨欄位限制只寫進 description。UI 15.2.2 要補「商店」分組。
+- 14 M7-schema-story 派出（cpp-data）。

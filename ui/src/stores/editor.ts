@@ -1,0 +1,254 @@
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef } from 'vue'
+import type { ContentEntry, WorldPack, WorldContext, WorldView, WorldProblem, EntryCheck, ListItem, ListPage, CategoryTab, KindTab, FormModel, FieldTable, SearchHit, PathKey, FieldChange, UsageIndex, EntryUsage, WorldCheck, Category } from '@engine/src'
+import {
+  buildView, buildUsage, checkEntryInPack, checkEntryQuick, checkWorld, copyEntry, diffEntries, dropEntry, emptyPack, findEntry, formModel, listEntries, newEntry, pathText, problemsOf, putEntry,
+  revertField, sameJson, searchWorld, tabCounts, takenIds, usageOf, valueAt, withValue, winnerOf, PAGE_SIZE,
+} from '@engine/src'
+import type { GroupBy } from '@engine/src'
+import { allFeatures } from '@engine/src/features'
+import { FIELD_TABLES } from '@engine/data/schemas'
+import { BASE_PACK, RULES_PACK } from '@engine/data'
+
+/**
+ * 世界編輯器的 store（M7-ui-editor；UI 15.2）。只編排：資料、檢查、用在哪、搜尋、差異、存、還原、複製、新增全是引擎 studio 的純函式；
+ * 這裡存「現在看哪一頁、哪一筆、草稿」與玩家的包（這一張放在記憶體；存在瀏覽器、匯入匯出、開新局選包是第 18 張）。
+ */
+export const PLAYER_PACK_ID = 'mine'
+/** 沒有欄位表的種類（D9「之後」）歸在這一個假的大類，只給 JSON 檢視。 */
+export const LATER = 'later'
+export type TabCategory = Category | typeof LATER
+export type ScopeId = 'all' | 'pack' | 'errors'
+export interface Sel { kind: string; id: string }
+
+export const useEditor = defineStore('editor', () => {
+  const tables: Readonly<Record<string, FieldTable>> = FIELD_TABLES
+  const features = allFeatures()
+  const pack = shallowRef<WorldPack>(emptyPack(PLAYER_PACK_ID, '我的世界包'))
+  const ctx = computed<WorldContext>(() => ({ tables, features, builtin: [RULES_PACK, BASE_PACK], packs: [pack.value] }))
+  const view = computed<WorldView>(() => buildView(ctx.value))
+  /** 整組世界檢查（試載入）。內建的包假設沒錯；欄位表與年齡只查玩家的包 */
+  const check = computed<WorldCheck>(() => checkWorld(ctx.value, { schema: [PLAYER_PACK_ID] }))
+
+  // ---- 頁簽 ----
+  const top = ref<'content' | 'io'>('content')
+  const category = ref<TabCategory>('events')
+  const kind = ref('event')
+  const scope = ref<ScopeId>('all')
+  const groupBy = ref<GroupBy | ''>('')
+  /** 清單已經載入幾批（一批 PAGE_SIZE 筆） */
+  const loaded = ref(1)
+  const mode = ref<'form' | 'json'>('form')
+  const rightTab = ref<'check' | 'uses' | 'diff'>('check')
+
+  const tabs = computed<CategoryTab[]>(() => tabCounts(view.value, tables, check.value))
+  /** 沒有欄位表的種類（還沒有欄位表；只給 JSON 檢視） */
+  const laterKinds = computed<KindTab[]>(() => Object.keys(view.value.kinds).filter(k => !tables[k]).sort()
+    .map((k, i) => ({ kind: k, label: k, group: '之後', order: i, edit: 'readonly', count: view.value.kinds[k]!.length, errors: 0 })))
+  const allTabs = computed<Array<{ id: TabCategory; label: string; count: number; errors: number; kinds: KindTab[] }>>(() => [
+    ...tabs.value.map(t => ({ id: t.category as TabCategory, label: t.label, count: t.count, errors: t.errors, kinds: t.kinds })),
+    { id: LATER, label: '之後', count: laterKinds.value.reduce((n, k) => n + k.count, 0), errors: 0, kinds: laterKinds.value },
+  ])
+  const catTab = computed(() => allTabs.value.find(t => t.id === category.value) ?? allTabs.value[0]!)
+  const kindTab = computed(() => catTab.value.kinds.find(k => k.kind === kind.value) ?? null)
+  const table = computed<FieldTable | undefined>(() => tables[kind.value])
+  /** 這一種怎麼編：form／json／readonly（沒有欄位表是 readonly） */
+  const editMode = computed(() => (table.value ? table.value['x-cpp'].edit : 'readonly'))
+  const model = computed<FormModel | null>(() => (table.value ? formModel(table.value) : null))
+  const editable = computed(() => editMode.value === 'form' || editMode.value === 'json')
+  /** 全部的錯誤數（整個世界裡玩家的包） */
+  const errorTotal = computed(() => tabs.value.reduce((n, t) => n + t.errors, 0))
+
+  // ---- 清單 ----
+  const page = computed<ListPage>(() => listEntries(view.value, kind.value, {
+    scope: scope.value === 'pack' ? { pack: PLAYER_PACK_ID } : scope.value, ...(groupBy.value ? { groupBy: groupBy.value } : {}),
+    page: 1, pageSize: PAGE_SIZE * loaded.value, tables, check: check.value,
+  }))
+  const hasMore = computed(() => page.value.total > page.value.items.length)
+  const shownGroupBy = computed<GroupBy | ''>(() => (groupBy.value && page.value.groupable.includes(groupBy.value) ? groupBy.value : ''))
+
+  // ---- 選到的一筆與草稿 ----
+  const sel = ref<Sel | null>(null)
+  const draft = ref<ContentEntry | null>(null)
+  const isNew = ref(false)
+  const jsonText = ref('')
+  const jsonError = ref<string | null>(null)
+  const lastSave = ref<{ key: string; check: EntryCheck } | null>(null)
+
+  const worldEntry = computed(() => (sel.value ? findEntry(view.value, sel.value.kind, sel.value.id) : undefined))
+  /** 世界裡目前生效的那一筆（最後存下來的樣子；新增還沒存是 null） */
+  const saved = computed<ContentEntry | null>(() => (worldEntry.value ? winnerOf(worldEntry.value).entry : null))
+  const mine = computed(() => worldEntry.value?.layers.find(l => l.pack === PLAYER_PACK_ID) ?? null)
+  const dirty = computed(() => draft.value !== null && (saved.value === null || !sameJson(draft.value, saved.value)))
+  const selKey = computed(() => (sel.value ? `${sel.value.kind}/${sel.value.id}` : ''))
+  const canEdit = computed(() => sel.value !== null && tables[sel.value.kind] !== undefined && ['form', 'json'].includes(tables[sel.value.kind]!['x-cpp'].edit))
+
+  const syncJson = () => { jsonText.value = draft.value ? JSON.stringify(draft.value, null, 2) : ''; jsonError.value = null }
+
+  function setCategory(c: TabCategory): void {
+    category.value = c
+    const t = allTabs.value.find(x => x.id === c)
+    kind.value = t?.kinds[0]?.kind ?? ''
+    loaded.value = 1
+    pick(null)
+  }
+  function setKind(k: string): void { kind.value = k; loaded.value = 1; pick(null) }
+  function pick(s: Sel | null): void {
+    sel.value = s
+    isNew.value = false
+    lastSave.value = null
+    const e = s ? findEntry(view.value, s.kind, s.id) : undefined
+    draft.value = e ? (JSON.parse(JSON.stringify(winnerOf(e).entry)) as ContentEntry) : null
+    if (!model.value || (s && !tables[s.kind])) mode.value = 'json'
+    syncJson()
+  }
+  /** 選清單裡的一筆（也用在跳到引用的那一筆、⌘K） */
+  function select(k: string, id: string): void {
+    if (k !== kind.value) {
+      const t = allTabs.value.find(x => x.kinds.some(kk => kk.kind === k))
+      if (t) category.value = t.id
+      kind.value = k
+      loaded.value = 1
+    }
+    pick({ kind: k, id })
+    if (!formModel(tables[k] ?? ({} as FieldTable))) mode.value = 'json'
+  }
+  function add(): boolean {
+    const t = table.value
+    if (!t || !editable.value) return false
+    const entry = newEntry(t, takenIds(view.value, kind.value)) as ContentEntry
+    sel.value = { kind: kind.value, id: entry.id }
+    draft.value = entry
+    isNew.value = true
+    lastSave.value = null
+    syncJson()
+    return true
+  }
+  function copy(): boolean {
+    if (!draft.value || !sel.value || !canEdit.value) return false
+    const e = copyEntry(table.value, draft.value, takenIds(view.value, sel.value.kind))
+    sel.value = { kind: sel.value.kind, id: e.id }
+    draft.value = e
+    isNew.value = true
+    lastSave.value = null
+    syncJson()
+    return true
+  }
+  function setField(at: readonly PathKey[], value: unknown): void {
+    if (!draft.value || !canEdit.value) return
+    draft.value = withValue(draft.value, at, value)
+    syncJson()
+  }
+  /** JSON 分頁打字：能解析就換掉草稿；解析不了或 id 被改了就記下原因（草稿不動） */
+  function setJson(text: string): void {
+    jsonText.value = text
+    if (!draft.value || !canEdit.value) return
+    try {
+      const v: unknown = JSON.parse(text)
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new Error('要是一個物件')
+      const e = v as ContentEntry
+      if (!isNew.value && e.id !== sel.value?.id) { jsonError.value = 'id 不能改；要換 id 請用「複製一份」。'; return }
+      jsonError.value = null
+      draft.value = e
+      if (isNew.value && typeof e.id === 'string' && sel.value) sel.value = { kind: sel.value.kind, id: e.id }
+    } catch (err) { jsonError.value = `JSON 格式錯誤：${(err as Error).message}` }
+  }
+  /** 存下來：先 checkEntryInPack 看存了會怎樣，再寫進玩家的包。有錯也可以存。回傳檢查；不能存回 null */
+  function save(): EntryCheck | null {
+    if (!draft.value || !sel.value || !canEdit.value || jsonError.value) return null
+    const e = draft.value
+    if (typeof e.id !== 'string' || e.id === '') return null
+    const k = sel.value.kind
+    const result = checkEntryInPack(ctx.value, PLAYER_PACK_ID, k, e)
+    pack.value = putEntry(pack.value, k, e)
+    sel.value = { kind: k, id: e.id }
+    isNew.value = false
+    lastSave.value = { key: `${k}/${e.id}`, check: result }
+    syncJson()
+    return result
+  }
+  /** 還原：回到上一次存的樣子（新增還沒存的就放棄） */
+  function discard(): void {
+    if (!sel.value) return
+    if (isNew.value || !saved.value) { pick(null); return }
+    pick(sel.value)
+  }
+  /** 整筆還原成內建（拿掉玩家的包裡這一筆；新增的就是從包裡拿掉） */
+  function dropMine(): boolean {
+    if (!sel.value || !mine.value) return false
+    const { kind: k, id } = sel.value
+    pack.value = dropEntry(pack.value, k, id)
+    lastSave.value = null
+    if (findEntry(view.value, k, id)) pick({ kind: k, id })
+    else pick(null)
+    return true
+  }
+  /** 前面的版本（內建或前面的包）：沒有（新增的）是 null */
+  const base = computed<ContentEntry | null>(() => {
+    const layers = worldEntry.value?.layers.filter(l => l.pack !== PLAYER_PACK_ID) ?? []
+    return layers.length ? layers[layers.length - 1]!.entry : null
+  })
+  /** 草稿和前面的版本逐欄的差別 */
+  const changes = computed<FieldChange[]>(() => (draft.value && base.value ? diffEntries(base.value, draft.value) : []))
+  function revertAt(at: readonly PathKey[]): void {
+    if (!draft.value || !base.value) return
+    draft.value = revertField(draft.value, base.value, at)
+    syncJson()
+  }
+
+  // ---- 檢查 ----
+  const quick = computed<WorldProblem[]>(() => (draft.value ? checkEntryQuick(table.value, draft.value) : []))
+  const lastForSel = computed(() => (lastSave.value && lastSave.value.key === selKey.value ? lastSave.value.check : null))
+  /** 這一件的問題：改到一半用即時檢查（欄位表與年齡）；存下來之後用存的檢查，再之後用整組世界的檢查 */
+  const selfProblems = computed<WorldProblem[]>(() => {
+    if (!sel.value || !draft.value) return []
+    if (dirty.value) return quick.value
+    if (lastForSel.value) return lastForSel.value.self
+    const layer = worldEntry.value ? winnerOf(worldEntry.value) : null
+    return layer ? problemsOf(check.value, layer.pack, sel.value.kind, sel.value.id) : []
+  })
+  /** 這個世界包的其他地方 */
+  const elsewhere = computed<WorldProblem[]>(() => {
+    if (lastForSel.value && !dirty.value) return lastForSel.value.elsewhere
+    const mineKey = sel.value
+    return check.value.problems.filter(p => (p.pack === PLAYER_PACK_ID || (p.pack === undefined && p.kind === undefined)) && !(mineKey && p.kind === mineKey.kind && p.id === mineKey.id))
+  })
+  const problemsAt = (path: string): WorldProblem[] => selfProblems.value.filter(p => p.path === path)
+  const selfCounts = computed(() => ({ errors: selfProblems.value.filter(p => p.level === 'error').length, warnings: selfProblems.value.filter(p => p.level === 'warning').length }))
+  const packRow = computed(() => check.value.packs.find(p => p.id === PLAYER_PACK_ID) ?? null)
+
+  // ---- 用在哪 ----
+  const usageIndex = computed<UsageIndex>(() => buildUsage(view.value, tables))
+  const usage = computed<EntryUsage | null>(() => {
+    if (!sel.value || !draft.value || typeof draft.value.id !== 'string' || draft.value.id === '') return null
+    try { return usageOf(usageIndex.value, sel.value.kind, sel.value.id, draft.value) } catch { return null }
+  })
+
+  // ---- ⌘K ----
+  const searchOpen = ref(false)
+  const query = ref('')
+  const hits = computed<SearchHit[]>(() => searchWorld(view.value, query.value, { tables, limit: 30 }))
+  function openSearch(): void { query.value = ''; searchOpen.value = true }
+  function closeSearch(): void { searchOpen.value = false }
+  function jump(h: { kind: string; id: string }): void { select(h.kind, h.id); searchOpen.value = false; top.value = 'content' }
+
+  /** x-cpp.ref 的選項：這幾種的 id（給 ref 欄位的清單） */
+  function idsOf(kinds: readonly string[]): string[] { return kinds.flatMap(k => (view.value.kinds[k] ?? []).map(e => e.id)) }
+  const titleOfItem = (it: ListItem): string => it.title
+  const valueIn = (at: readonly PathKey[]): unknown => (draft.value ? valueAt(draft.value, at) : undefined)
+  const pathOf = pathText
+
+  // 第一次進來：選一個有東西的種類
+  function init(): void {
+    if (kindTab.value && kindTab.value.count > 0) return
+    const t = tabs.value.find(x => x.count > 0)
+    if (t) setCategory(t.category)
+  }
+
+  return {
+    tables, pack, ctx, view, check, top, category, kind, scope, groupBy, loaded, mode, rightTab, tabs, laterKinds, allTabs, catTab, kindTab, table, editMode, model, editable, errorTotal,
+    page, hasMore, shownGroupBy, sel, draft, isNew, jsonText, jsonError, lastSave, worldEntry, saved, mine, dirty, selKey, canEdit, base, changes, quick, selfProblems, elsewhere, selfCounts, packRow,
+    usage, searchOpen, query, hits,
+    setCategory, setKind, select, add, copy, setField, setJson, save, discard, dropMine, revertAt, problemsAt, openSearch, closeSearch, jump, idsOf, titleOfItem, valueIn, pathOf, init,
+  }
+})

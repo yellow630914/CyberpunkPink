@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { FormField, PathKey } from '@engine/src'
+import { pathText, whenHolds } from '@engine/src'
+import Hint from '../Hint.vue'
+import JsonBox from './JsonBox.vue'
+import { blankFor } from './blank'
+import { useEditor } from '../../stores/editor'
+
+/**
+ * 表單的一格（照引擎 formModel 的 FormField 畫；13 種元件）。只編排：寫值走 store.setField，條件、必填、唯讀都用引擎算好的欄位模型與 whenHolds。
+ * 自己遞迴：group 畫底下的欄位，list 畫每一筆。parent 是同一個物件（兄弟欄位）的值，條件欄位用它判斷。
+ */
+const props = defineProps<{ field: FormField; at: PathKey[]; value: unknown; parent: Record<string, unknown>; readonly?: boolean; bare?: boolean }>()
+const ed = useEditor()
+const f = computed(() => props.field)
+const ro = computed(() => props.readonly || f.value.readonly || !ed.canEdit)
+const pathStr = computed(() => pathText(props.at))
+const id = computed(() => `f-${pathStr.value || f.value.key}`)
+const hidden = computed(() => f.value.onlyWhen !== undefined && props.value === undefined && !whenHolds(f.value.onlyWhen, props.parent))
+const required = computed(() => f.value.required || (f.value.requiredWhen !== undefined && whenHolds(f.value.requiredWhen, props.parent)))
+const problems = computed(() => ed.problemsAt(pathStr.value))
+const set = (v: unknown): void => ed.setField(props.at, v)
+const child = (key: PathKey): PathKey[] => [...props.at, key]
+const obj = computed<Record<string, unknown>>(() => (props.value !== null && typeof props.value === 'object' && !Array.isArray(props.value) ? (props.value as Record<string, unknown>) : {}))
+const arr = computed<unknown[]>(() => (Array.isArray(props.value) ? props.value : []))
+const isNull = computed(() => props.value === null)
+const tagText = computed(() => arr.value.map(String).join('、'))
+function setNumber(raw: string): void { set(raw === '' ? undefined : Number(raw)) }
+function setTags(raw: string): void { set(raw.split(/[,，、\n]/).map(x => x.trim()).filter(Boolean)) }
+function setEnum(raw: string): void { const o = f.value.options?.find(x => String(x.value) === raw); set(o ? o.value : raw) }
+function addItem(): void { if (f.value.item) set([...arr.value, blankFor(f.value.item)]) }
+function removeItem(i: number): void { set(arr.value.filter((_, j) => j !== i)) }
+const refListId = computed(() => `dl-${pathStr.value}`)
+const refIds = computed(() => (f.value.ref ? ed.idsOf(f.value.ref) : []))
+const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6}$/.test(props.value))
+</script>
+
+<template>
+  <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' }, `w-${f.widget}`]" :data-path="pathStr">
+    <label v-if="!bare" :for="id" class="fl">
+      <span>{{ f.label }}<b v-if="required" class="req" title="必填">＊</b></span>
+      <span class="mono t-fine">{{ f.key }}</span>
+      <Hint v-if="f.help" :text="f.help" />
+      <span v-if="readonly || f.readonly" class="tag">唯讀</span>
+      <span v-if="f.lenient" class="tag warn" :title="f.lenient">只提醒</span>
+    </label>
+    <small v-if="f.whenText" class="t-fine when">{{ f.whenText }}</small>
+
+    <template v-if="isNull && f.nullable">
+      <div class="nullrow"><span class="val">（空）</span><button v-if="!ro" type="button" class="btn sm" @click="set(blankFor(f))">填值</button></div>
+    </template>
+    <template v-else>
+      <select v-if="f.widget === 'enum'" :id="id" class="inp" :disabled="ro" :value="String(value ?? '')" @change="setEnum(($event.target as HTMLSelectElement).value)">
+        <option v-if="value === undefined" value="">（沒寫）</option>
+        <option v-for="o in f.options" :key="String(o.value)" :value="String(o.value)">{{ o.label }}</option>
+      </select>
+      <button v-else-if="f.widget === 'toggle'" :id="id" type="button" class="switch" :class="{ on: value === true }" :aria-pressed="value === true" :aria-label="f.label" :disabled="ro" @click="set(value !== true)" />
+      <input v-else-if="f.widget === 'number'" :id="id" class="inp" type="number" :min="f.node.minimum" :max="f.node.maximum" :step="f.node.type === 'integer' || (Array.isArray(f.node.type) && f.node.type.includes('integer')) ? 1 : 'any'" :readonly="ro" :value="value === undefined || value === null ? '' : String(value)" @change="setNumber(($event.target as HTMLInputElement).value)">
+      <textarea v-else-if="f.widget === 'longtext'" :id="id" class="inp" rows="4" :readonly="ro" :value="typeof value === 'string' ? value : ''" @change="set(($event.target as HTMLTextAreaElement).value)" />
+      <div v-else-if="f.widget === 'color'" class="colorrow">
+        <input v-if="hexOk" type="color" class="swatch" :disabled="ro" :value="String(value)" :aria-label="`${f.label}的顏色`" @input="set(($event.target as HTMLInputElement).value)">
+        <input :id="id" class="inp" type="text" :readonly="ro" :value="typeof value === 'string' ? value : ''" placeholder="#rrggbb" @change="set(($event.target as HTMLInputElement).value)">
+      </div>
+      <template v-else-if="f.widget === 'ref'">
+        <input :id="id" class="inp mono" type="text" :list="refListId" :readonly="ro" :value="typeof value === 'string' ? value : ''" @change="set(($event.target as HTMLInputElement).value)">
+        <datalist :id="refListId"><option v-for="r in refIds" :key="r" :value="r" /></datalist>
+        <small v-if="f.ref" class="t-fine">引用：{{ f.ref.join('、') }}</small>
+      </template>
+      <template v-else-if="f.widget === 'tags'">
+        <input :id="id" class="inp" type="text" :readonly="ro" :value="tagText" placeholder="用逗號或頓號分開" @change="setTags(($event.target as HTMLInputElement).value)">
+        <span v-if="arr.length" class="chips"><span v-for="(t, i) in arr" :key="i" class="tag">{{ t }}</span></span>
+      </template>
+      <JsonBox v-else-if="f.widget === 'effects' || f.widget === 'requires' || f.widget === 'json'" :id="id" :value="value" :readonly="ro" :rows="f.widget === 'json' ? 4 : 6" @commit="set($event)" />
+      <div v-else-if="f.widget === 'group'" class="group">
+        <FieldRow v-for="c in f.fields ?? []" :key="c.key" :field="c" :at="child(c.key)" :value="obj[c.key]" :parent="obj" :readonly="ro" />
+      </div>
+      <div v-else-if="f.widget === 'list'" class="list">
+        <div v-for="(v, i) in arr" :key="i" class="item">
+          <FieldRow v-if="f.item" :field="f.item" :at="child(i)" :value="v" :parent="obj" :readonly="ro" bare />
+          <button v-if="!ro" type="button" class="btn sm ghost" :aria-label="`拿掉第 ${i + 1} 筆`" @click="removeItem(i)">拿掉</button>
+        </div>
+        <div v-if="!arr.length" class="empty-note">（空）</div>
+        <div v-if="!ro && f.item" class="go left"><button type="button" class="btn sm" @click="addItem">加一筆</button></div>
+      </div>
+      <input v-else :id="id" class="inp" type="text" :readonly="ro" :value="typeof value === 'string' || typeof value === 'number' ? String(value) : ''" @change="set(($event.target as HTMLInputElement).value)">
+      <div v-if="f.nullable && !ro && value !== undefined && f.widget !== 'group'" class="go left"><button type="button" class="btn sm ghost" @click="set(null)">清成空</button></div>
+    </template>
+    <small v-for="p in problems" :key="p.msg" class="msg" :class="{ warn: p.level === 'warning' }">{{ p.msg }}</small>
+  </div>
+</template>
+
+<style scoped>
+.ff { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-2); align-content: start; min-width: 0; }
+.ff.bad { box-shadow: inset 3px 0 0 var(--danger); }
+.ff.bare { padding: 0; background: transparent; flex: 1; }
+.ff.nest .group, .ff.nest .list { background: var(--bg-1); }
+.fl { display: flex; align-items: center; gap: var(--space-3); font-weight: 800; font-size: var(--fs-sm); flex-wrap: wrap; }
+.req { color: var(--a); margin-left: var(--space-1); }
+.when { color: var(--warn); }
+.inp { width: 100%; min-width: 0; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); }
+.inp[readonly], .inp:disabled { opacity: .7; }
+textarea.inp { resize: vertical; }
+.swatch { width: 40px; height: 36px; padding: 0; border: 0; background: none; flex: none; }
+.colorrow { display: flex; gap: var(--space-3); align-items: center; }
+.msg { color: var(--danger); font-size: var(--fs-fine); font-weight: 800; }
+.msg.warn { color: var(--warn); }
+.group { display: grid; gap: var(--space-3); padding: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+.group > .w-group, .group > .w-list, .group > .w-longtext, .group > .w-effects, .group > .w-requires, .group > .w-json { grid-column: 1 / -1; }
+.list { display: grid; gap: var(--space-3); padding: var(--space-3); }
+.item { display: flex; gap: var(--space-3); align-items: start; min-width: 0; }
+.nullrow { display: flex; gap: var(--space-3); align-items: center; }
+.val { color: var(--ink-3); font-size: var(--fs-sm); }
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+</style>
