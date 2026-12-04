@@ -724,3 +724,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 
 - 依 dev/work/audit-deferred.md 的「最重要」五項，拆兩張：`M7-deferred-entry`（cpp-ui：預備技能、戰鬥外姿態、感官擂台的入口）、`M7-district-state`（架構師先寫細工單與核心：區域狀態與沒人註冊的事件效果，再拆功能、資料、介面）。
 - 排程：engine-followups 收完之後派 deferred-entry（它也動 ui/）；st-import 收完之後派 district-state 給架構師。原本的 26、28 往後順延一步。
+- 27 完成（酒館匯入；兩份樣本數字對上）。待文件同步：PROMPTS 2.6 補「兩個 scope 的正則拆兩條」「counts 是檔案的事實」「toolCallFormatter 的算法」「不認得的頂層鍵逐個列」。待定：輸出標籤要不要連關著的條目一起掃（目前只掃開著的）；正則替換字串裡的網址照原文存（停用、只當跳脫文字顯示，總指揮暫定不另外清）。
+- 推遲補接第二張 M7-district-state 已派架構師。

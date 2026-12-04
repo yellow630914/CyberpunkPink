@@ -77,11 +77,15 @@ describe('不變式 1470：lifeRowReach（npc_life 的一列會擲到世界裡�
     }
   })
 
-  it('真的世界：buildView 的 WorldView 直接傳得進去（基本世界的內建列 who: runner 對到資料裡的行者）', () => {
+  it('真的世界：buildView 的 WorldView 直接傳得進去（基本世界的 NPC 沒寫 kind，都算 citizen；行者是執行時才生成的）', () => {
     const v = buildView({ builtin: [RULES_PACK, BASE_PACK], packs: [] })
-    const r = lifeRowReach(v, { who: 'runner' })
-    expect(r.npcs.length).toBeGreaterThan(0)
-    expect(r.npcs.every((n) => n.kind === 'runner')).toBe(true)
+    const n = v.kinds.npc!.length
+    expect(n).toBeGreaterThan(0)
+    expect(lifeRowReach(v, {}).npcs).toHaveLength(n)
+    expect(lifeRowReach(v, { who: 'citizen' }).npcs).toHaveLength(n)
+    expect(lifeRowReach(v, { who: 'runner' })).toMatchObject({ npcs: [], classes: ['runner'], runtime: true })
+    const one = v.kinds.npc![0]!.id
+    expect(lifeRowReach(v, { who: [one] }).npcs.map((x) => x.id)).toEqual([one])
   })
 })
 
@@ -124,7 +128,8 @@ describe('不變式 1472：blankField（單格的空白值）', () => {
       id: { type: 'string' },
       code: { type: 'string', minLength: 2, pattern: '^[a-z]+$', examples: ['ab'] },
       plain: { type: 'string' },
-      n: { type: ['integer', 'null'], minimum: 3 },
+      n: { type: ['null', 'integer'], minimum: 3 },
+      m: { type: ['integer', 'null'], minimum: 3 },
       mode: { enum: [null, 'fast', 'slow'] },
       tags: { type: 'array', items: { type: 'string' } },
       cond: { $ref: 'cpp:requires', 'x-cpp': { dialect: 'condition' } },
@@ -155,8 +160,9 @@ describe('不變式 1472：blankField（單格的空白值）', () => {
     }
   })
 
-  it('可以是 null 的：預設給 null；notNull 給第一個不是 null 的（列舉的值、或拿掉 null 之後的型別）', () => {
+  it('可以是 null 的：照型別或列舉的第一個（null 在前就是 null）；notNull 給第一個不是 null 的（列舉的值、或拿掉 null 之後的型別）', () => {
     expect(blankField(root, node('n'))).toBeNull()
+    expect(blankField(root, node('m'))).toBe(3)
     expect(blankField(root, node('mode'))).toBeNull()
     expect(blankField(root, node('n'), { notNull: true })).toBe(3)
     expect(blankField(root, node('mode'), { notNull: true })).toBe('fast')
@@ -231,7 +237,7 @@ describe('不變式 1473：效果與條件的種類清單、參數表', () => {
     expect(cat.battle[0]!.blank).toEqual({ op: cat.battle[0]!.kind })
     for (const c of CONDITION_GROUPS) expect(cat.conditions.some((x) => x.kind === c)).toBe(false)
     // 只有核心：功能的種類都不在
-    const core = makeGame({ content: [CORE_PACK] } as never).game
+    const core = makeGame({}).game
     const few = kindCatalog(core.k)
     expect(few.effects.length).toBeLessThan(cat.effects.length)
     expect(few.effects.every((x) => cat.effects.some((y) => y.kind === x.kind))).toBe(true)
@@ -394,7 +400,7 @@ describe('不變式 1480：文風的編輯（styleRows、withStyle、moveStyle�
   it('styleRows 的順序與內容和 effectiveStyles 一樣（送得出去的那幾種）；玩家自己的、內容空的也列出來（sent 是 false）', () => {
     const set = sanitizePromptset({
       format: 'cpp-promptset', name: 'x',
-      styles: [{ id: D.styles[2]!.id, on: false, text: '改過的' }, { id: 'own', name: '我的', text: '寫了', on: true, applies: ['judge'] }, { id: 'empty_own', name: '空的' }],
+      styles: [{ id: D.styles[2]!.id, on: !D.styles[2]!.on, text: '改過的' }, { id: 'own', name: '我的', text: '寫了', on: true, applies: ['judge'] }, { id: 'empty_own', name: '空的' }],
     }).set
     const rows = styleRows(set, D)
     const eff = effectiveStyles(PROMPT_DEFAULTS as never, set)

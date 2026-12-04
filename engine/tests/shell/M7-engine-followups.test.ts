@@ -4,7 +4,7 @@
 // 內容用測試自帶的最小假資料（同 M7-core-pack 的四個種類）；名字與分組的那一條用整組功能與 CORE_PACK。不做詞表檢查：只驗結構。
 
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, Feature, Kernel, TaskDef } from '../../src'
+import type { ContentPack, Feature, Kernel, ReportDraft, TaskDef } from '../../src'
 import {
   ContentError, FakeProvider, Game, REVIEW_CHAIN, ST_MACROS, TASK_GROUPS, TASK_GROUP_NAMES, TOOL_CHAIN, fillVars, goodReply, isStMacro, previewWorld,
   promptVarsView, promptsCtx, runPromptReview, sanitizePromptset, unknownVars, varsIn,
@@ -36,7 +36,7 @@ const KINDS: Feature = {
 const base = (): ContentPack => ({ id: 'core', content: { t_item: [{ id: 'it_a', name: '甲' }], t_char: [{ id: 'c_base', name: '基' }], t_job: [{ id: 'j_base', npc: 'c_base' }] } })
 const p = (id: string, content: Rec = {}, extra: Rec = {}) => makePack('player', content as Record<string, unknown[]>, { id, ...extra })
 const game = (packs: unknown[] = []): Game => new Game({ features: [KINDS], content: [base()], packs })
-const noop = { kind: 'system', action: 'test.noop', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '測試。' } } as const
+const noop: ReportDraft = { kind: 'system', action: 'test.noop', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'ok', summary: '測試。' } }
 
 const reviewInput = () => ({ blocks: [{ id: 'tasks.narrate.rules.role', label: '寫正文／角色', mine: '我改過的角色說明', default: '預設的角色說明' }], hard: [{ id: 'H1', text: '結果不改。' }], hardOff: [] })
 
