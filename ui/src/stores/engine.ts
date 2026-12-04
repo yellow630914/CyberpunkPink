@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { SpecialMapEntry, ActionInput, ContentEntry, ItemStack, Feature, ContentPack, ItemEntry, Actor, AttributeEntry, BattleInput, BattleMode, BattleOptions, BattleSetup, BattleStepResult, Change, GameState, GridDir, GridView, Report, ReportDraft, SkillEntry, OriginEntry, PerkEntry } from '@engine/src'
-import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, NET_LEGEND, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
+import { Sheet, lockedTarget, ActionBlocked, ChangeError, FakeProvider, Game, stackPart, partTypeName, productOf, productPrice, slotProblems, SYNC_GEARS, gridHere, approachOf, meterOf, placeOf, sightOf, syncBlocks, syncCapOf, syncRuleOf, modeOf, statusRuleOf, unpackSave, attrMod as engineAttrMod, blankState, sanitizeRules, contentAllowed, intentOn, textOn } from '@engine/src'
 import type { ActStatus, IntentResult, StepActions } from '@engine/src'
 import type { StepRecord } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
@@ -1281,6 +1281,8 @@ export const useEngine = defineStore('engine', () => {
   // ---- 子網（M3-ui-subnet）：全部轉接 features/netrun 與核心的格子；畫面不自己判斷（巡邏、陷阱、追蹤度、能不能做都是引擎的） ----
   /** 這一層看過的標記（名字、位置、種類、處理過了沒有）與視野半徑：畫面用它畫節點的圖示與打勾；沒看過的格子不給 */
   interface NetMarker { id: string; name: string; mark: string; kind: string; at: [number, number]; used: boolean }
+  /** 引擎的標記視圖 → 畫面的一列（只換座標的寫法；名字、種類、處理過了沒有照引擎的） */
+  const markerRowOf = (m: { id: string; mark: string; at: { x: number; y: number }; name?: string; used: boolean; kind: string }): NetMarker => ({ id: m.id, name: m.name ?? '', mark: m.mark, kind: m.kind, at: [m.at.x, m.at.y], used: m.used })
   /** scan：這一層所有標記（含沒看過的），只給測試與除錯對位用；畫面不讀它（任務標記的位置是引擎給的 at、格子的標記讀視圖的 markers） */
   interface NetSheet { sight: number; visible: Set<string>; markers: NetMarker[]; scan: Array<{ id: string; mark: string; at: [number, number] }> }
   const net = {
@@ -1294,10 +1296,9 @@ export const useEngine = defineStore('engine', () => {
       const h = gridHere(game.k, game.state)
       if (!h) return null
       const sight = sightOf(h.sheet.def)
-      const seen = (x: number, y: number): boolean => h.sheetState.seen[y]?.[x] === '1'
-      const markers = (h.sheet.def.cells ?? []).filter((m) => seen(m.at[0], m.at[1])).map((m): NetMarker => ({
-        id: m.id, name: m.name, mark: m.mark, kind: NET_LEGEND[m.mark] ?? 'floor', at: [m.at[0], m.at[1]], used: h.sheetState.cells[`${m.at[0]},${m.at[1]}`]?.used === true,
-      }))
+      // 名字、種類、處理過了沒有：全是引擎視圖的欄位（netrunView().markers；沒有在竄網的一趟，例如群落，問 sites 的 markersOfSheet）；沒看過的（kind 是 unknown）不給
+      const view = (netrunView(game.k, game.state)?.markers ?? sitesFx.markersOfSheet(h.sheet.def, h.sheetState.seen, h.sheetState.cells, h.sheet))
+      const markers = view.filter((m) => m.kind !== 'unknown').map(markerRowOf)
       const visible = new Set<string>()
       for (const key of h.sheet.visibleFrom({ x: h.at.x, y: h.at.y }, sight)) visible.add(key)
       return { sight, visible, markers, scan: sitesFx.markersScan(h.sheet.def).map((m) => ({ id: m.id, mark: m.mark, at: [m.at[0], m.at[1]] as [number, number] })) }
@@ -1341,7 +1342,7 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 要地與任務區域（M6-ui-sites）：全部轉接 features/sites 與核心的格子；看得到哪幾格、陷阱的 DC、藏貨、重擺、任務標記的位置都是引擎的，畫面只讀 ----
   /** 這一層看過的標記（含處理過了沒有）與現在看得到的格子；視野半徑是引擎 gridView 的 sight（地圖預設與光線的回答） */
-  interface SiteMarkerRow { id: string; name: string; mark: string; kind: string | null; at: [number, number]; used: boolean }
+  type SiteMarkerRow = NetMarker
   interface SiteSheet { sight: number; visible: Set<string>; markers: SiteMarkerRow[]; scan: Array<{ id: string; mark: string; at: [number, number] }> }
   /** 任務標記問引擎的 place：要地、任務區域、固定子網都只寫那一處與站的這一層（block 還是門外的街區，不給） */
   const placeQuery = (): { site?: string; area?: string; net?: string; floor: string } | null => {
@@ -1366,10 +1367,9 @@ export const useEngine = defineStore('engine', () => {
       if (!h) return null
       const sight = game.gridView()?.sight ?? sightOf(h.sheet.def)
       const seen = (x: number, y: number): boolean => h.sheetState.seen[y]?.[x] === '1'
-      const defs = h.sheet.def.cells ?? []
-      const markers = defs.filter((m) => seen(m.at[0], m.at[1])).map((m): SiteMarkerRow => ({
-        id: m.id, name: m.name, mark: m.mark, kind: typeof m.kind === 'string' ? m.kind : null, at: [m.at[0], m.at[1]], used: h.sheetState.cells[`${m.at[0]},${m.at[1]}`]?.used === true,
-      }))
+      // 標記：引擎的 siteView／areaView 的 markers（name、kind、used 都是它的）；沒看過的（kind 是 unknown）不給
+      const list = (sitesFx.siteView(game.k, game.state) ?? sitesFx.areaView(game.k, game.state))?.markers ?? sitesFx.markersOfSheet(h.sheet.def, h.sheetState.seen, h.sheetState.cells, h.sheet)
+      const markers = list.filter((m) => m.kind !== 'unknown').map(markerRowOf)
       const visible = new Set<string>()
       for (const key of h.sheet.visibleFrom({ x: h.at.x, y: h.at.y }, sight)) visible.add(key)
       return { sight, visible, markers, scan: sitesFx.markersScan(h.sheet.def).map((m) => ({ id: m.id, mark: m.mark, at: [m.at[0], m.at[1]] as [number, number] })) }
@@ -2431,8 +2431,6 @@ export const useEngine = defineStore('engine', () => {
   interface MechBuy { route: mechFx.RouteId; key: string; pilot?: string; pay?: 'cred' | 'cash'; haggle?: boolean }
   /** 換裝的候選：背包裡這一格放得下的東西，每一件帶引擎說現在放不放得進去的原因（放得進去是 null） */
   interface RefitChoice { item: string; name: string; qty: number; grade: number | null; block: string | null }
-  /** 戰鬥選項的一句話（機甲部位：引擎 mech 的 hullPartDesc；沒有的選項是 null）。引擎的 pick 選項自己有 hint.desc 時以它為準 */
-  const pickDesc = (key: string, value: string | number | boolean): string | null => (key === 'hull_part' && typeof value === 'string' ? mechFx.hullPartDesc(game.k, value) : null)
   const garage = {
     /** 機庫：每一具一列（引擎的 ownView：骨架、級、機師、在哪、耐久、狀態、能不能啟動的五項） */
     list: (): mechFx.OwnMechView[] => ask(() => mechFx.ownView(game.k, game.state), []),
@@ -3009,19 +3007,14 @@ export const useEngine = defineStore('engine', () => {
 
   // ---- 任務線（M6-ui-quest）：全部轉接 features/quest；標記的位置與狀態、日誌、牆報、視窗的選項與原因、能不能做都是引擎的 ----
   const quest = {
-    /** 這一塊街區的任務標記：問引擎的 questMarkers（不指定設施的一次、每個設施標記各一次）；位置的對應在 lib/questView 的 markerLayout */
+    /** 這一塊街區的任務標記：只問引擎的 questMarkers 一次（不帶設施，設施上的點也在裡面；位置是它的 at，對位在 lib/questView 的 markerLayout） */
     markerSet: (): QuestMarkerSet => {
       void state.value
       const w = worldView(game.k, game.state)
-      if (!w.block) return { block: [], byFacility: {}, boards: [] }
+      if (!w.block) return { block: [], boards: [] }
       const place = { ...(w.district ? { district: w.district.id } : {}), block: w.block.id }
-      const byFacility: QuestMarkerSet['byFacility'] = {}
-      for (const f of w.facilities) {
-        const list = questFx.questMarkers(game.k, game.state, { ...place, facility: f.marker }).filter((m) => m.where.facility === f.marker)
-        if (list.length > 0) byFacility[f.marker] = list
-      }
       const boards = w.facilities.filter((f) => game.k.content.get<{ id: string; board?: boolean }>('facility_type', f.type)?.board === true).map((f) => f.marker)
-      return { block: questFx.questMarkers(game.k, game.state, place), byFacility, boards }
+      return { block: questFx.questMarkers(game.k, game.state, place), boards }
     },
     /** 日誌：依線分組（引擎的 questLog） */
     log: (): questFx.QuestLogGroup[] => { void state.value; return questFx.questLog(game.k, game.state) },
@@ -3093,5 +3086,5 @@ export const useEngine = defineStore('engine', () => {
     titleOf: (id: string): string => { const e = questFx.questEntry(game.k, id); return typeof e?.title === 'string' && e.title ? e.title : id },
   }
 
-  return { pickDesc, state, feed, ai, demoMode, newGameSeq, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
+  return { state, feed, ai, demoMode, newGameSeq, quest, garage, adult, away, shop, idol, media, social, channel, live, opinion, curtain, unreg, auction, repair, body, contract, malware, tuning, lure, training, craft, dye, partyRows, hostilityTop, hostilityRows, world, net, sites, reef, wreck, deep, colony, evergleam, outside, dive, maze, transit, people, event, fixer, commission, scene, deck, trade, bills, work, rest, home, placeName, skills, gear, battle, inBattle, defeat, pendingDefeat, blockOf, battleOptions, battleMode, battleLayer, netBattle, mechOf, statusName, skillAdminCost, night, startBattle, startEncounter, encounters, battleAct, battleNext, finishBattle, retryBattle, rewindToStage, acceptDefeat: acceptDefeatNow, defeatFlow, sceneGate, eventInline, hostEvent, contentName, hasCharacter, pc, money, timeLabel, log, busy, chainSteps, canUndo, undoWhy, clock, newGame, createCharacter, creation, act, retryStep, useRules, reroll, stepActions, rewind, setAi, aiSources, setAiSources, save, checkSave, load, undo, commit, ledger }
 })

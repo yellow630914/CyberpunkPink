@@ -163,7 +163,7 @@ export function useBattle(opts: BattleOpts) {
   const chosenTarget = ref<BattleTarget | null>(null)
   const picked = ref<Record<string, unknown>>({})
   const selAction = computed(() => (selId.value ? actionOf(selId.value) ?? null : null))
-  const flow = computed(() => (selAction.value ? pickFlow(selAction.value, { target: chosenTarget.value, pick: picked.value }, engine.pickDesc) : null))
+  const flow = computed(() => (selAction.value ? pickFlow(selAction.value, { target: chosenTarget.value, pick: picked.value }) : null))
   const tkey = (t: BattleTarget): string => ('unit' in t ? `u:${t.unit}` : 'overlay' in t ? `o:${t.overlay}` : 'node' in t ? `n:${t.node}` : `s:${t.side}:${t.slot}`)
   const tmap = computed(() => new Map((selAction.value?.targets ?? []).map((t) => [tkey(t.target), t])))
   const treason = computed(() => new Map((flow.value?.targets ?? []).map((t) => [tkey(t.target), t.reason])))

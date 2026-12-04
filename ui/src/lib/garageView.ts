@@ -1,5 +1,6 @@
 // 機甲整備的整理（M6-ui-garage）：只排字與排版，沒有修理費、耐久上限、回合數、成功率的算式（那些全是引擎的 garageView、repairQuote 等）。
 import { formatTime, fromMinutes } from '@engine/src'
+import { fmt } from './price'
 import type { GarageView, MechWhere, OwnMechView, SpiritSubView, StartCheck } from '@engine/src/features/mech'
 
 export const WHERE_NAME: Record<MechWhere, string> = { carried: '背在身上', vehicle: '在車上', garage: '在車庫', yard: '在整備坑', seized: '被扣押' }
@@ -50,19 +51,22 @@ export function previewRows(a: GarageView, b: GarageView): PreviewRow[] {
 
 /** 大修（或修理）要換的零件清單：同一種合併成一列、數量。只排列引擎配好的 parts（背包的零件、殘件、缺），不判斷夠不夠 */
 type QuoteParts = import('@engine/src/features/mech').OverhaulQuote['self']['parts']
-export interface PartRow { key: string; label: string; grade: number; brand: string | null; qty: number; by: 'part' | 'scrap' | null; name: string | null }
+/** price：引擎給的這一件的參考價（不進總價）；用背包或殘件的是那一件的目錄價，缺的是內容裡最便宜的一件；引擎沒給就是 null */
+export interface PartRow { key: string; label: string; grade: number; brand: string | null; qty: number; by: 'part' | 'scrap' | null; name: string | null; price: number | null }
 export function partRows(parts: QuoteParts): PartRow[] {
   const rows = new Map<string, PartRow>()
   for (const p of parts) {
     const label = p.need.label.replace(/（第 \d+ 件）$/, '')
-    const key = [label, p.need.grade, p.need.brand ?? '', p.by ?? 'none', p.name ?? ''].join('|')
+    const key = [label, p.need.grade, p.need.brand ?? '', p.by ?? 'none', p.name ?? '', p.price ?? ''].join('|')
     const row = rows.get(key)
     if (row) row.qty += 1
-    else rows.set(key, { key, label, grade: p.need.grade, brand: p.need.brand ?? null, qty: 1, by: p.by, name: p.name ?? null })
+    else rows.set(key, { key, label, grade: p.need.grade, brand: p.need.brand ?? null, qty: 1, by: p.by, name: p.name ?? null, price: p.price ?? null })
   }
   return [...rows.values()]
 }
 export const partSource = (r: PartRow): string => (r.by === 'part' ? `背包：${r.name ?? '零件'}` : r.by === 'scrap' ? `用殘件${r.name ? `：${r.name}` : ''}` : '缺')
+/** 每一件的價：缺的寫「最便宜的一件 C$N」；沒有 price 的不顯示（null） */
+export const partPriceText = (r: PartRow): string | null => (r.price === null ? null : r.by === null ? `最便宜的一件 C$${fmt(r.price)}` : `C$${fmt(r.price)}`)
 
 // ---- 崑崙器靈訂閱（使用者 2026-12-04 裁決 5；引擎的 spirit_sub）----
 

@@ -1,6 +1,7 @@
 import type { Change, Report } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
 import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime } from '@engine/src'
+import { enemyCoefOf, type DiffTable } from './difficulty'
 
 /**
  * 把引擎的東西轉成畫面要的樣子（純函式，不寫規則）：
@@ -216,12 +217,13 @@ export const FILTER_ROWS: ReadonlyArray<{ k: FilterKey; name: string; hint: stri
 })
 export type UiFilterFlags = { [K in FilterKey]?: boolean }
 
-export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; customDiff?: { dc: number }; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
+export function rulesFromUi(s: { difficulty?: string; traitPoints?: number; customDiff?: DiffTable; fastTravel?: boolean; rosterDeath?: boolean } & UiFilterFlags): Record<string, unknown> {
   const D: Record<string, string> = { 故事: 'story', 簡單: 'easy', 普通: 'normal', 困難: 'hard', 傳奇: 'legend', 自訂: 'custom' }
   const out: Record<string, unknown> = {}
   if (s.difficulty && D[s.difficulty]) out.difficulty = D[s.difficulty]
   if (s.traitPoints !== undefined) out.startPerkPoints = s.traitPoints
-  if (s.difficulty === '自訂' && s.customDiff) out.dcOffset = s.customDiff.dc
+  // 自訂難度：三樣都送引擎的存檔規則（夾值是引擎的 sanitizeRules）
+  if (s.difficulty === '自訂' && s.customDiff) { out.dcOffset = s.customDiff.dc; out.enemyCoef = enemyCoefOf(s.customDiff); out.prOffset = s.customDiff.pr }
   // 內容篩選：關掉的題材是引擎存檔規則的 contentOff（題材的 id：條目與傾向標籤的 tags 對得上它就不出現）
   const off = (Object.keys(FILTER_TAGS) as FilterKey[]).filter((k) => s[k] === false).flatMap((k) => [...FILTER_TAGS[k]])
   if (off.length) out.contentOff = off

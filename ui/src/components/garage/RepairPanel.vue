@@ -6,7 +6,7 @@ import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
 import { useUi } from '../../stores/ui'
 import type { GarageView } from '@engine/src/features/mech'
-import { SERVICE_LABEL, chanceText, gradeName, minutesText, partRows, partSource } from '../../lib/garageView'
+import { SERVICE_LABEL, chanceText, gradeName, minutesText, partPriceText, partRows, partSource } from '../../lib/garageView'
 
 /**
  * 修理與大修、緊急處理：兩欄估價（自己修：錢、板材、時間、DC 與成功率；送修：錢、板材、時間），可以只修一部分。
@@ -79,11 +79,11 @@ const overhaul = (how: 'self' | 'shop') => say(e.garage.overhaul(props.view.id, 
         <ReasonButton sm pri :reason="oh.shop.block" data-overhaul-go @go="overhaul('shop')">送修大修</ReasonButton>
       </div>
     </div>
-    <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>致動器、電源、機械神經元各一件，加上修滿要的板材（每 20 點一件）。背包有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用都是引擎的估價（兩欄的零件相同，只有費用與時間不同）。</Hint></p>
+    <p class="h" style="margin-top: var(--space-4)">要換的零件<Hint>致動器、電源、機械神經元各一件，加上修滿要的板材（每 20 點一件）。背包有的先用，沒有的用機甲殘件（一件抵兩件）；缺的要先買或做。清單與費用都是引擎的估價（兩欄的零件相同，只有費用與時間不同）。每件旁的價是參考價，不進總價；缺的那件寫內容裡最便宜的一件。</Hint></p>
     <ul class="parts" data-overhaul-parts>
       <li v-for="r in partRows(oh.shop.parts)" :key="r.key" :class="{ miss: !r.by }" data-part-row>
         <span class="grow">{{ r.label }}<small>（{{ gradeName(r.grade) }} 級以上<template v-if="r.brand">・限{{ r.brand }}</template>）</small></span>
-        <b class="mono">×{{ r.qty }}</b><small>{{ partSource(r) }}</small>
+        <b class="mono">×{{ r.qty }}</b><small>{{ partSource(r) }}</small><small v-if="partPriceText(r)" class="price" data-part-price>{{ partPriceText(r) }}</small>
       </li>
     </ul>
     <div class="kv" data-oh-cost><span>修理費（修 {{ oh.shop.points }} 點）</span><b><MoneyTag kind="acc" :amount="oh.shop.repair" :size="12" /></b></div>

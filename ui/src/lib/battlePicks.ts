@@ -16,21 +16,15 @@ export interface PickFlow {
   input: BattleInput
 }
 
-/** describe：引擎沒有在選項的 hint 上給 desc 時，問別的功能要這個選項的一句話（例：機甲部位問 mech 的 hullPartDesc）；有給的以選項自己的為準 */
-export type PickDescribe = (key: string, value: string | number | boolean) => string | null
+/** 選項的提示（效果的一句話等）：照引擎給的 hint（hint.desc 就是說明，例：機甲部位的 hullPartPick）；介面不自己寫說明 */
+const hintOf = (o: { hint?: Record<string, unknown> }): { hint?: Record<string, unknown> } => (o.hint ? { hint: o.hint } : {})
 
-function hintOf(key: string, o: { value: string | number | boolean; hint?: Record<string, unknown> }, describe?: PickDescribe): { hint?: Record<string, unknown> } {
-  if (o.hint && typeof o.hint.desc === 'string') return { hint: o.hint }
-  const desc = describe?.(key, o.value) ?? null
-  return desc ? { hint: { ...(o.hint ?? {}), desc } } : o.hint ? { hint: o.hint } : {}
-}
-
-export function pickFlow(action: BattleActionOption, choice: PickChoice, describe?: PickDescribe): PickFlow {
+export function pickFlow(action: BattleActionOption, choice: PickChoice): PickFlow {
   const picks: PickView[] = []
   for (const p of action.picks) {
     const options = p.options.filter((o) => pickApplies(o, choice.target)).map((o): PickOptionView => ({
       value: o.value, label: o.label, reason: o.blocks.length ? o.blocks.join('\n') : null,
-      selected: choice.pick[p.key] === o.value, ...(o.at ? { at: o.at } : {}), ...hintOf(p.key, o, describe),
+      selected: choice.pick[p.key] === o.value, ...(o.at ? { at: o.at } : {}), ...hintOf(o),
     }))
     if (options.length) picks.push({ key: p.key, label: p.label, kind: p.kind, required: p.required, options })
   }

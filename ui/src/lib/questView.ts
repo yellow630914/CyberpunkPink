@@ -5,8 +5,8 @@ import type { QuestLogEntry, QuestLogGroup, QuestMarker } from '@engine/src/feat
  * 只做對位與分組：標記的狀態、順序（開啟點在前、回報點在後、再照 since 新的在上）、期限緊不緊（urgent）、能不能做都是引擎給的，這裡不自己算。
  */
 
-/** 這一塊街區的任務標記（store 問引擎的結果）：block 是不指定設施的、byFacility 是指定在某個設施標記上的（鍵是設施的標記 id）、boards 是牆報板設施的標記 */
-export interface QuestMarkerSet { block: QuestMarker[]; byFacility: Record<string, QuestMarker[]>; boards: string[] }
+/** 這一塊街區的任務標記（store 只問引擎一次、不帶設施；設施上的點也在 block 裡，位置是它的 at）：boards 是牆報板設施的標記 */
+export interface QuestMarkerSet { block: QuestMarker[]; boards: string[] }
 
 /** 同一格上的任務標記：一個圖示加數字角標；items 照引擎的順序 */
 export interface MarkerGroup {
@@ -28,15 +28,8 @@ export interface MarkerLayout {
 
 const rank = (m: QuestMarker): number => (m.role === 'start' ? 0 : 1)
 
-/** 同一個任務點的標記是同一個：身分是 開頭／回報、線、點（問街區與問設施各回一次時只留一次） */
-const sameMarker = (a: QuestMarker, b: QuestMarker): boolean => a === b || (a.role === b.role && a.quest === b.quest && (a.node ?? '') === (b.node ?? ''))
-
-/** store 問出來的一組標記攤成一串（同一個任務點只留一次：照 role、quest、node 去重，先到的留下，順序照引擎） */
-export function markersOf(set: QuestMarkerSet): QuestMarker[] {
-  const out: QuestMarker[] = []
-  for (const m of [...set.block, ...Object.values(set.byFacility).flat()]) if (!out.some(o => sameMarker(o, m))) out.push(m)
-  return out
-}
+/** store 問出來的一組標記攤成一串（引擎只問一次，順序照引擎） */
+export const markersOf = (set: QuestMarkerSet): QuestMarker[] => [...set.block]
 
 /**
  * 把標記放到這張圖的格子上：位置是引擎給的 QuestMarker.at（地圖、層、格子），這裡只照 at 對位，不自己找設施、牆報板、第一個 E。

@@ -62,11 +62,12 @@ export function facilityIcons(block: { facilities?: Record<string, { icon?: stri
 
 // ---- 「這裡」 ----
 
-export interface HereItem { id: string; name: string; reason: string | null }
+/** auto：引擎說「站上這一格就自動做」（GridUse.auto；介面在走上來時代按一次，block 不是 null 不代按） */
+export interface HereItem { id: string; name: string; reason: string | null; auto: boolean }
 
 /** 站著的這一格能做的事：引擎一項一項給的（設施的、各功能的），灰掉的帶引擎的原因。 */
 export function hereItems(grid: GridView | null): HereItem[] {
-  return (grid?.here.uses ?? []).map(u => ({ id: u.id, name: u.name, reason: u.block }))
+  return (grid?.here.uses ?? []).map(u => ({ id: u.id, name: u.name, reason: u.block, auto: u.auto === true }))
 }
 
 // ---- 城市地圖 ----

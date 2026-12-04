@@ -71,8 +71,21 @@ async function runUse(id: string) {
 }
 const opts = computed<HereOption[]>(() => hereItems(grid.value).map(i => ({
   id: i.id, name: i.name, reason: i.reason, run: () => { void runUse(i.id) },
-  ...(i.id === 'sites.loot' || i.id === 'sites.rest' ? { auto: true } : {}),
+  ...(i.auto ? { auto: true } : {}),
 })))
+/**
+ * 引擎標了 auto 的用途（GridUse.auto；例：翻找、短休）：玩家走上那一格時代按一次。只有「位置變了」才按（開畫面、讀檔回來不按）；
+ * block 不是 null 的不按（已經翻過了、現在休息不了）。做的結果是引擎的報告；擋下的原因不吵（它本來就是灰的）。
+ */
+let lastAt = ''
+watch(() => grid.value?.at, at => {
+  const key = at ? `${head.value?.floor.index ?? 0}:${at[0]},${at[1]}` : ''
+  const moved = lastAt !== '' && key !== '' && key !== lastAt
+  lastAt = key
+  if (!moved) return
+  const auto = hereItems(grid.value).find(i => i.auto && i.reason === null)
+  if (auto) void runUse(auto.id)
+}, { immediate: true })
 function onEnter() {
   const msg = pressE(opts.value)
   if (msg) ui.toast(msg, 'warn')
