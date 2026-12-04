@@ -2506,7 +2506,13 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 ### 15.6 世界包可以帶的東西
 
 - 1.2 節的各種內容種類與規則表，照各自的欄位；**不能改**框架裡的設定（現實與內海兩層世界、粉牆與牆外、橋與沉溺、大潮崩、城市的基本氛圍、題材的底線，[UI](../art/UI.md) 15.2.3）。
-- 世界書條目 `lore_entry`（登記者 `lore`，M7 預定）：⚠ 暫定能帶（[PROMPTS](PROMPTS.md) 第 9 節）。條目自己的成人旗標照舊；包的 `adult` 只是提醒，不會自動讓條目變成人專用。
+- 世界書條目 `lore_entry`（登記者 `lore`，`engine/src/features/lore/`）：⚠ 暫定能帶（[PROMPTS](PROMPTS.md) 第 9 節）。條目自己的成人旗標照舊；包的 `adult` 只是提醒，不會自動讓條目變成人專用。同一個 `uid` 整筆取代（寫在包的 `content.lore_entry`）。暫定讀法（細節在 PROMPTS 9.2～9.6、13.1～13.3）：
+  - `keysecondary` 有寫時要再命中其中一個（酒館的 AND_ANY）。
+  - 變體與 `gate` 的旗標讀 `state.flags`：`world:xxx` 就是同名的鍵；`filter:no_<題材>` 成立是 `state.rules.contentOff` 含該題材。
+  - 依層看 `state.location.subnet`：有子網算網內（`net`），否則是現實（`meat`）。
+  - 預算超出時，同一組從第一條放不下開始，後面全部標 `over_budget`；繁簡折疊只收常見字。
+  - 提示詞組的 `Promptset.lore`（`overrides`／`added`）與任務的 `lore`（`modes`／`match`／`maxChars`）見 PROMPTS 13.2、13.3；狀態判斷順序見 PROMPTS 9.6。
+  - `tasks` 的 `任務:槽`（例：`narrate:pitch`）對 `text:槽` 與 `intent:槽` 都成立。
 - 不帶：提示詞組（那是 AI 工坊的，[PROMPTS](PROMPTS.md) 2.6）、玩家的設定、存檔。音檔不進包（M7 聲音那一組的決定，之後補）。
 
 ### 15.7 樣本

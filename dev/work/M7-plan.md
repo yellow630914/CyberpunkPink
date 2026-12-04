@@ -706,3 +706,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - M7-names（使用者要求）：每一種內容都可以寫 name；欄位表 151 張都有必填（editorRequired）名稱；規則包與基本世界補 89 筆名稱；不變式 1451～1453。
 - 使用者決定 rogue_ai、product、note 都留（DECISIONS）。
 - 第 36 張（image-providers）還沒派；第 11 步先派 21、22，36 接在後面。
+
+### 第 11 步：M7-prompt-data、M7-lore 完成（2026-12-04）
+
+- 文件同步把 PROMPTS 第 5 節對照程式：各任務規格寫了但程式沒送的標籤標「（還沒接）」（清單見 PROMPTS 第 5 節開頭與各任務）；注入配方 `recipe` 存得住但 build 沒照它挑資料；relate 一般的鏈 AI 半邊沒接；pr_move、commission_gen、npc_act、flavor_*、npc_news、Agent 支線整個任務沒登記。**待開一張「任務輸入補接」工單**（架構師；接在第 24 張之後，和 28 錯開 compose.ts）。
