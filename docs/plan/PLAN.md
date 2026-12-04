@@ -31,6 +31,8 @@
 | 3 | EVENTS_CITY、ADULT_EVENTS、LURE_EVENTS、DEFEAT_EVENTS | 故事（事件） |
 | 4 | QUESTS、BOND_QUESTS、STORY_QUESTS、COMMISSION_TEMPLATES、COMMISSION_MAPS、GUIDES | 故事（任務、委託、指南） |
 
+- 第 1 批發現、留給第 4 批一起修：SITES 12.3 與 DISTRICTS 1.3／手工量寫「模板 24 張」，COMMISSION_MAPS 實際是 30 個（第 26～31 節的女僕咖啡廳、社宅、塔的服務層、潛艙店、遊艇、驛站）；SITES 12.3 的表要補這六列、24 改 30。
+
 ## 2. 世界編輯器與匯入
 
 - 所有內容一律走編輯器的路徑匯入：`content/`、`world/` 與 `gear/ITEMS` 這些文件的本質是一個**世界包**（基本世界），匯入時和玩家做的世界包走同一套驗證、同一套資料格式（[DATA](../systems/DATA.md)）。
