@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { Feature } from '../../src'
 import { closeMap, gridHere, isRideMapKind } from '../../src'
 import * as home from '../../src/features/home'
+import * as npcs from '../../src/features/npcs'
 import * as transit from '../../src/features/transit'
 import type { Game } from '../../src/shell/game'
 import { HAND, HOME_SETUPS, makeCityGame, peopleOf, personOf, standAt, testWorld } from '../../src/testkit'
@@ -142,7 +143,8 @@ describe('丑 4：乘客', () => {
     const ids = (): string[] => peopleOf(g).filter((p) => p.by === 'transit').map((p) => p.id)
     const a = ids()
     expect(a).toHaveLength(cap)
-    expect(a.every((id) => RIDERS.some((r) => r.id === id))).toBe(true)
+    // 回答的人：這個檔的假回答者，或 npcs 的真回答者（M6-people 子：街上沒寫設施的人也會上車；id 是 NPC id）
+    expect(a.every((id) => RIDERS.some((r) => r.id === id) || npcs.npcOf(g.k, g.state, id) !== undefined)).toBe(true)
     expect(ids()).toEqual(a)
     expect(transit.passengersOf(g.k, g.state).map((p) => p.id)).toEqual(a)
   })

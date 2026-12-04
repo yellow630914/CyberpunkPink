@@ -1740,6 +1740,21 @@ M5 的核心接縫（2026-11-26；dev/adr/0020「實作補記：M5-core-seams」
 | 1343 | **家裡的人的格子在他那一間，晚上睡覺的人在床那一格；擺家具只讓站在那一格的人換位**：`personSpot` 用 `pickCell(['home/cell', who, 日子, 時段])` 在 `roomOf` 給的那一間的 `standCells`（套上家具的補丁）挑；晚上住戶與過夜的訪客在他的床的格子（床是家具的第 i 格，同居與同床的訪客是主角那一張；沒有床位退到他那一間的地板）；派遣的家務沒有 NPC 資料用 `home:staff:<編號>`，白天在家、晚上不在；`PersonView.at` 與 presence 同一份；`peopleOn` 只回答自己開的、那一處是自己的家的實例 | ADR 0023 P12 | `tests/features/M6-people-ride-home.test.ts`「丑 8」；`M6-people-ride-home.impl.test.ts` |
 | 1344 | **explore 不碰車廂**：`ride` 地圖上 explore 的 `onEnter`、`arrive`、`passRule('door_locked')`、`usesOf` 都不作用（和網內、家同一個做法，守門加 `isRideMapKind`）；transit 的 `usesOf` 在車廂上不列「搭車」 | ADR 0023 P11 | `tests/features/M6-people-ride-home.test.ts`「丑 5」 |
 
+## M6 收尾「NPC 站在格子上」・子（dev/work/M6-people.md 子組，cpp-feature；dev/adr/0023 P1～P9 與文末「實作補記：M6-people・子」；使用者 2026-12-04 NPC 格子制、遠端傳訊）
+
+| # | 不變式 | 出處 | 哪裡驗 |
+|---|---|---|---|
+| 1330 | **只寫區的出沒同一時刻只在一塊街區，同一時段同一個人的格子不變**：出沒表只寫區的，每個（人、日子、時段）用 `pickBlock(種子, ['npcs/block', id, 日, 時段], 那一區的街區)` 解析成恰好一塊（`resolveHaunt`），再用 `pickCell` 取一個候選格；任何種子、任何時段，站遍那一區每塊街區，同一個人只在其中一塊出現；`whereNow` 與格子上看到他的那一塊一致；不在任何地方是 null | ADR 0023 P1、P2 | `tests/features/M6-npc-people.test.ts`「1330」 |
+| 1331 | **`npc_near` 成立時 `npc_here` 一定成立；隊友兩個都成立**：在格子圖上 `npc_here` 是「這張圖上有他（不論距離）」、`npc_near` 是切比雪夫 ≤ `NEAR_RANGE`；不在格子圖上兩個都照出沒表（`hauntHere`）；隊伍裡的人永遠都成立 | ADR 0023 P7 | `tests/features/M6-npc-people.test.ts`「1331」；`tests/features/M6-people-npcs.test.ts` |
+| 1332 | **在格子圖上，npcs 的每一種互動與指定 NPC 為對象的行動都要相鄰**：`interactBlock` 先問 `nearBlock`（寫出距離、「不在這裡」、「不在你看得到的地方」），斜角相鄰、同一格可以；掛點 `action.target` 的回答（招募、自由行動指定對象……）同一套，行動自己的條件先問；事件視窗、成人場景進行中不問；`far_kinds`（規則表）與 `npcs.msg.` 開頭的行動不問；被擋時狀態不動、`act` 回 `refused` | ADR 0023 P6、P7 | `tests/features/M6-npc-people.test.ts`「1332」 |
+| 1333 | **附近的人：near 都相鄰而且至少有一件做得到的事，其餘看得到的在 folded 並有原因，看不到的不列**：`nearbyPeople` 回 `{ near, folded }` 兩邊加起來等於 `gridPeople` 裡 `seen` 的人，同距離照 `gridPeople` 的順序；折疊的原因是「在 N 格外」、具名 NPC 第一項的原因、或「現在沒有可以和他做的事。」；具名 NPC 帶 `known`、`affinity`、`rel`；不在格子圖上時對得上出沒表的全部在 near（dist 0、at [-1,-1]） | ADR 0023 P8 | `tests/features/M6-npc-people.test.ts`「1333」；`tests/features/M6-people-npcs.test.ts` |
+| 1334 | **遠端傳訊（`npcs.msg.chat`／`news`／`meet`）：認識的人不在身邊也能傳訊，當面的互動不因此放行**：只在資料有 `npc_chat` 時存在；不認識的人三種都灰掉（「還不認識」）；傳訊聊天的親密度是聊天的 `msg.chat_pct`%（預設一半）、每天一次並也算當天的聊天；問近況揭開一則「最近去過哪」；約見面成功後他到期（`msg.meet_hours`，預設 6 小時）之前在主角現在（或指定）的街區（npc_state `約見面:<街區>`，`whereIs` 先看它），到期恢復出沒表；失聯的人傳不了；話題只開規則表 `msg.topic_acts` 列的入口（預設 `quest.talk`），交件與回報灰掉並寫「這要當面說。」 | 使用者 2026-12-04（遠端傳訊）；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「1334」 |
+| 1335 | **乘客：回答 `transit.passengers` 只回街上、在那幾區、沒寫設施、不在隊伍的人，同一站兩次一樣、下一站換一批** | ADR 0023 P11 | `tests/features/M6-npc-people.test.ts`「第 8 項」 |
+| 1336 | **請教與上課問相鄰，帶夥伴打工只要同一處**：`can_teach`／`can_tutor` 的上課那一步同一處但不相鄰是「<名字>不在旁邊：要站到他旁邊才能上課。」、不在同一處是舊句子；夥伴打工與其他「身邊」的條件照舊用 `npc_here` | ADR 0023 P7；M6-people 第 9、10 項 | `tests/features/M6-npc-people.test.ts`「第 9、10 項」 |
+| 1337 | **任務話題可以遠端談，回報照舊相鄰**：`talkQuest(k, state, quest, { remote: true })` 認識的人在別處也成立、不認識丟「你還不認識這個人，沒辦法傳訊。」；不帶 `remote` 照舊要在場；起點是 NPC 且沒有設施時任務標記指向人（`{ kind: 'npc', id, name }`） | M6-people 第 7 項；使用者 2026-12-04 | `tests/features/M6-npc-people.test.ts`「任務話題」；`tests/features/M6-quest-start.test.ts` |
+| 1338 | **規則表 `npc_interact_rule` 多 `far_kinds`（文字陣列，預設空）與 `msg { chat_pct, meet_hours, minutes, max_minutes, topic_acts }`**：格式有檢查（多的鍵、型別不對都有問題），預設值與 `engine/data/rules/npc_interact_rules.json` 一樣 | DATA；ADR 0023 補記 | `tests/features/M6-npc-people.test.ts`「規則表」；`tests/data` |
+| 1339 | **拿掉 npcs 街上沒有人、自由行動不被擋**：沒有 npcs 時 `gridPeople` 沒有人、`action.target` 沒有回答者 | ADR 0023 P4 | `tests/features/M6-npc-people.test.ts`「拿掉 npcs」 |
+
 ## M6 收尾「崑崙器靈訂閱」（使用者 2026-12-04 裁決 5；CRAFTING 15.2；cpp-feature；dev/adr/0022 文末「實作補記：器靈訂閱」）
 
 | # | 不變式 | 出處 | 哪裡驗 |

@@ -21,6 +21,10 @@
 //   掛鉤 report.before（照 8.1 節記一筆共同記憶，記成那份報告的最後一筆變更）、time.passed（順序 16：自己的日子與名單的變動）、rewind.keep（記憶留著）；
 //   報告 npc.life（downtime；有變化時一份，出事的帶 npc_life 的觸發點）、npc.memory（玩家的操作）；狀態 state.ext.npcs 多 memories、memSeq、news。
 
+// M6-people・子（dev/adr/0023 P1～P9 與文末補記）：街上的人站在格子上（cells.ts：k.grid.peopleOn 回答、npcSame／npcNear、nearBlock；model.ts：resolveHaunt／npcsHere／hauntHere）、
+//   條件 npc_here（同一處）與 npc_near（相鄰）、掛點 action.target 的回答（interact.ts）、附近的人 nearbyPeople（nearby.ts）、掛點 transit.passengers 的回答（cells.ts）、
+//   遠端傳訊三種行動 npcs.msg.chat／news／meet（msg.ts；認識的人不在身邊也能傳訊，當面的互動仍要相鄰）；規則表 npc_interact_rule 多 far_kinds 與 msg。
+
 import type { Actor, Change, Condition, ConditionCtx, Effect, Feature, GameState, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, ContentError, Rng, clone, hash32, isRecord, isSafeInt, isValidTime, meterOf } from '../../core'
 import { installCells } from './cells'

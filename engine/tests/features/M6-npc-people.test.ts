@@ -184,14 +184,16 @@ describe('1333：附近的人的 near 都相鄰而且至少有一件做得到的
     }
   })
 
-  it('具名的人相鄰、但每一件事都被擋住（今天已經被拒絕、資料只剩聊天）：折疊，why 是第一項的原因', () => {
-    const g = lane(world((c) => { c.action_kind = (c.action_kind ?? []).filter((e) => !String(e.id).startsWith('npc_') || e.id === 'npc_chat' || e.id === 'npc_recruit') }))
+  it('沒有 NPC 資料的人（別的功能回答的）相鄰但沒有一件做得到的事：折疊，why 是「現在沒有可以和他做的事。」；有一件就展開', () => {
+    const g = lane()
+    let uses: Array<{ id: string; name: string; block: string | null }> = []
+    g.k.grid.peopleOn('test_rogue', () => [{ id: 'test:r1', name: '路過的人', at: [2, 1], role: 'rogue', uses }] as never)
     standOn(g, 1, 1)
-    expect(nearby(g).near.map((p) => p.id)).toContain(M6_HEBO)
-    g.commit({ kind: 'system', action: 'test.closed', location: {}, party: [], timeline: [], changes: [{ op: 'npcs.did', npc: M6_HEBO, what: 'closed', day: g.state.time.day }], outcome: { result: 'ok', summary: '被拒絕。' } })
-    const view = nearby(g)
-    expect(view.near.map((p) => p.id)).not.toContain(M6_HEBO)
-    expect(view.folded.find((p) => p.id === M6_HEBO)).toMatchObject({ npc: true, why: '何伯今天不想再談了。', near: true })
+    expect(nearby(g).folded.find((p) => p.id === 'test:r1')).toMatchObject({ npc: false, near: true, why: npcs.NO_ACTION_WHY })
+    uses = [{ id: 'talk', name: '搭話', block: null }]
+    expect(nearby(g).near.find((p) => p.id === 'test:r1')).toMatchObject({ npc: false, near: true })
+    uses = [{ id: 'talk', name: '搭話', block: '現在不行。' }]
+    expect(nearby(g).folded.find((p) => p.id === 'test:r1')?.why).toBe(npcs.NO_ACTION_WHY)
   })
 
   it('具名的人帶關係摘要（known、affinity、rel）；不認識的 known 是 false', () => {
@@ -242,9 +244,11 @@ describe('第 9、10 項：請教與上課問相鄰；帶夥伴打工只要同�
   it('兩格外上課被擋（「不在旁邊：要站到他旁邊才能上課。」），站到旁邊就沒有這一條；不在同一處是舊句子', async () => {
     const g = lane()
     standAt(g, M6_BLOCKS.lane, 'E1')
-    const coach = personOf(g, 'npc_coach')!
-    expect(coach, '教頭站在雜貨店 F2').toBeDefined()
-    const opts = (): string[] => (g.k.hooks as unknown as Rec, require_teach(g, 'npc_coach'))
+    g.commit({ kind: 'system', action: 'test.meet', location: {}, party: [], timeline: [], changes: npcs.meetChanges(g.k, g.state, 'npc_coach'), outcome: { result: 'ok', summary: '認識了。' } })
+    expect(personOf(g, 'npc_coach'), '教頭站在雜貨店 F2').toBeDefined()
+    expect(personOf(g, 'npc_coach')!.near).toBe(false)
+    g.state.actors[g.state.pc!]!.skills.negotiate = 4 // 上課要先到 4 級（再往上才輪到老師）
+    const opts = (): string[] => abilitiesTeach(g, 'npc_coach')
     expect(opts().join('；')).toContain('不在旁邊：要站到他旁邊才能上課。')
     meet(g, 'npc_coach')
     expect(opts().join('；')).not.toContain('不在旁邊')
@@ -265,11 +269,6 @@ describe('第 9、10 項：請教與上課問相鄰；帶夥伴打工只要同�
     expect(problems.join('；')).not.toContain('不在你身邊')
   })
 })
-
-/** abilities 的 teachOptions 對這位老師的每一條問題（兩邊功能不互相 import：測試才同時用兩個）。 */
-function require_teach(g: Game, npcId: string): string[] {
-  return abilitiesTeach(g, npcId)
-}
 
 // =================================================================================================================================
 // 二、任務：談那件事（遠端）

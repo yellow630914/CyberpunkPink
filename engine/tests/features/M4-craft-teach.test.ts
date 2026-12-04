@@ -472,7 +472,8 @@ describe('NPC 的互動選單：請教', () => {
 
   it('人不在這裡時那一項灰掉並寫原因；沒裝 abilities 時沒有這一項', () => {
     const g = make()
-    expect(row(g, 'npc_far')).toMatchObject({ ok: false, reason: '他不在這裡：要在同一個地方才做得到。' })
+    // M6-people 子：請教的擋改用 nearBlock（和互動選單同一句：「<名字>不在這裡。」），不再是舊的「他不在這裡：要在同一個地方才做得到。」
+    expect(row(g, 'npc_far')).toMatchObject({ ok: false, reason: '遠方的老師不在這裡。' })
     const { game } = makeGame({
       features: [STUBS, actionsFeature, lewdFeature, securityFeature, npcsFeature], content: [{ id: 'p', content: baseContent() } as unknown as ContentPack], seed: 7,
       patch: { time: { day: 3, hour: 10, minute: 0 } } as never,
