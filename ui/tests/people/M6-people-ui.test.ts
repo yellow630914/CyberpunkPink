@@ -28,6 +28,7 @@ import homeScreenSrc from '../../src/screens/HomeScreen.vue?raw'
 import homeViewSrc from '../../src/lib/homeView.ts?raw'
 import homeLibSrc from '../../src/lib/home.ts?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
+import blockGridSrc from '../../src/lib/useBlockGrid.ts?raw'
 import subnetSrc from '../../src/screens/SubnetScreen.vue?raw'
 import outsideSrc from '../../src/screens/OutsideScreen.vue?raw'
 import rideSrc from '../../src/components/RidePanel.vue?raw'
@@ -211,7 +212,7 @@ describe('地圖畫人（GridMap；不變式 1347）', () => {
 
   it('位置全來自引擎的 at：沒有決定位置的亂數', () => {
     for (const src of [mainSrc, homeScreenSrc, subnetSrc, outsideSrc, rideSrc, nearbySrc, rowSrc]) expect(src).not.toContain('Math.random')
-    for (const src of [mainSrc, homeScreenSrc, subnetSrc, outsideSrc, rideSrc]) expect(src).toMatch(/gridTokens\(/)
+    for (const src of [mainSrc + blockGridSrc, homeScreenSrc, subnetSrc, outsideSrc, rideSrc]) expect(src).toMatch(/gridTokens\(/)
   })
 })
 

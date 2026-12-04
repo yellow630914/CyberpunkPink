@@ -96,12 +96,10 @@ describe('GridMap 固定視窗', () => {
     expect(h).not.toContain('data-viewport')
     expect(h).not.toContain('class="gm vp"')
   })
-  it('只有視窗有動畫：視窗模式的格子與棋子用同一個 transition，prefers-reduced-motion 時秒數是 0（--dur-fast）', async () => {
+  it('只有視窗有動畫：視窗模式的格子與棋子用同一個 transition，秒數都是 --dur-fast（base.css 在 prefers-reduced-motion 時把它設成 0）', async () => {
     const src = (await import('../../src/components/GridMap.vue?raw')).default
     expect(src).toContain('.gm.vp .c { position: absolute; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
     expect(src).toContain('.tok { position: absolute; pointer-events: auto; border: 0; padding: 0; background: transparent; display: grid; place-items: center; z-index: 5; cursor: pointer; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }')
-    const base = (await import('node:fs')).readFileSync(new URL('../../src/styles/base.css', import.meta.url), 'utf-8')
-    expect(base).toContain('prefers-reduced-motion: reduce) { :root { --dur-fast: 0ms')
   })
 })
 

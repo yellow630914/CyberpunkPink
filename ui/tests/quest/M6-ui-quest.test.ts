@@ -23,6 +23,7 @@ import QuestCellPopover from '../../src/components/quest/QuestCellPopover.vue'
 import QuestMarkerList from '../../src/components/quest/QuestMarkerList.vue'
 import gridMapSrc from '../../src/components/GridMap.vue?raw'
 import mainSrc from '../../src/screens/MainScreen.vue?raw'
+import blockGridSrc from '../../src/lib/useBlockGrid.ts?raw'
 import storeSrc from '../../src/stores/engine.ts?raw'
 import questViewSrc from '../../src/lib/questView.ts?raw'
 import questDialogSrc from '../../src/dialogs/QuestDialog.vue?raw'
@@ -545,8 +546,9 @@ describe('不劇透、示意模式與規則不進元件（1、7）', () => {
     // 畫面（MainScreen）不直接問引擎、不自己組位置：用 store 的 markerSet 與 lib 的 markerLayout
     expect(mainSrc).not.toMatch(/questMarkers/)
     expect(mainSrc).not.toMatch(/^import \{[^}]*\} from '@engine\/src\/features\/quest'/m)
-    expect(mainSrc).toContain('e.quest.markerSet()')
-    expect(mainSrc).toContain('markerLayout(')
+    // 街區圖的資料整理搬到 lib/useBlockGrid（主畫面與完整地圖對話框共用）
+    expect(blockGridSrc).toContain('e.quest.markerSet()')
+    expect(blockGridSrc).toContain('markerLayout(')
     // 標記只在 store 問引擎（questMarkers 的呼叫）：街區只問一次（不帶設施，M7-gaps-ui）；要地與任務區域一次、固定子網一次（M6-ui-sites）
     expect(storeSrc.match(/questFx\.questMarkers\(/g)!.length).toBe(3)
     // lib 只有型別匯入（沒有規則）
