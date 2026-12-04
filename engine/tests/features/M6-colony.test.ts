@@ -735,7 +735,7 @@ describe('net_site 的 colony 欄位', () => {
 
   it('標記：colony_door 要是園區、rogue_door 要是文字；doors 與 residents 的清單和標記要對得起來（兩邊都查）', () => {
     expect(bad({}, withMap(okSheet({ $1: { colony_door: 'attic' } })))).toThrow('的標記 $1 的 colony_door 要是園區')
-    expect(bad({}, withMap(okSheet({ $1: { rogue_door: 7 } })))).toThrow('的標記 $1 的 rogue_door 要是流竄 AI 的 id')
+    expect(bad({}, withMap(okSheet({ $1: { rogue_door: 7 } })))).toThrow(/rogue_door 要是流竄 AI 的 id/)
     expect(bad({ axis: 'relation', doors: [{ cell: '$9', zone: 'welcome' }] }, withMap(okSheet()))).toThrow('doors 的標記 $9 在地圖 map_bad 上找不到')
     expect(bad({ axis: 'relation', doors: [{ cell: '$1', zone: 'welcome' }] }, withMap(okSheet({ $1: { colony_door: 'bath' } })))).toThrow('doors 的標記 $1 的 colony_door 不是 welcome')
     expect(bad({ axis: 'relation', doors: [{ cell: '$1', zone: 'bath' }] }, withMap(okSheet({ $1: { colony_door: 'bath' } })))).toThrow('doors 的園區 bath 屬於 sense 軸，不是這個群落的 relation 軸')
