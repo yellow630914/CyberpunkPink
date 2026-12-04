@@ -7,10 +7,9 @@
 
 import { clone, isRecord } from '../../core'
 import type { SchemaRoot } from './check'
-import { checkEntry, resolveNode, typesOf, whenHolds } from './check'
+import { checkEntry, checkNode, resolveNode, typesOf, whenHolds } from './check'
 import type { FieldNode, FieldTable } from './types'
 import type { FormField } from './form'
-import { checkNode } from './check'
 
 /** 一格的空白值；undefined 表示這一格不寫。 */
 function blankOf(root: SchemaRoot, raw: FieldNode, depth: number): unknown {
@@ -82,8 +81,9 @@ export function blankField(root: SchemaRoot, field: FieldNode | FormField, o: Bl
   else if (n.$ref === 'cpp:requires' && meta.dialect !== undefined) value = meta.dialect === 'condition' ? { kind: 'all', of: [] } : {}
   else value = blankOf(root, raw, 0)
   if (value === null && o.notNull) {
+    const pick = n.enum?.find((x) => x !== null)
     const t = typesOf(n).find((x) => x !== 'null')
-    value = t === undefined ? null : blankOf(root, { ...n, type: t, default: undefined } as FieldNode, 0)
+    value = pick !== undefined ? pick : t === undefined ? null : blankOf(root, { ...n, type: t, default: undefined, enum: undefined, const: undefined } as FieldNode, 0)
   }
   if (value === undefined) return undefined
   if (checkNode(root, n, value).length === 0) return value

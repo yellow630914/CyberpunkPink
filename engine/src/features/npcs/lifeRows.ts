@@ -27,6 +27,22 @@ export const LIFE_CATCHUP_RANGE = [0, 30] as const
 export const LIFE_INTIMATE_RANGE = [0, 100] as const
 
 export const WHO_KINDS = ['runner', 'citizen', 'staff'] as const
+
+/** who 比對時看的樣子：id、身分類（NPC 資料的 kind；沒有資料的角色沒有）、是不是行者（資料是 runner，或沒有資料但走路數的角色）。 */
+export interface WhoSubject {
+  id: string
+  kind?: string
+  runner: boolean
+}
+
+/**
+ * who 的哪幾個值對上這個人（照 who 的順序）：寫了這個人的 id，或寫了身分類而他是那一類（runner 看 runner，citizen、staff 看資料的 kind）。
+ * 沒寫 who 回空陣列（「所有人」由呼叫端自己判斷）；不是字串的值略過。執行時（life.ts）與世界編輯器的「誰會擲」（reach.ts）共用這一條。
+ */
+export function whoHits(who: unknown, s: WhoSubject): string[] {
+  const list = typeof who === 'string' ? [who] : Array.isArray(who) ? who.filter((w): w is string => typeof w === 'string') : []
+  return list.filter((w) => w === s.id || ((WHO_KINDS as readonly string[]).includes(w) && (w === 'runner' ? s.runner : s.kind === w)))
+}
 /** p 的式子可以看的值：他勢力的對頭的最高敵對值、沉溺、對主角的親密度 */
 export const P_SOURCES = ['rival_hostility', 'sink', 'affinity'] as const
 export type PSource = (typeof P_SOURCES)[number]

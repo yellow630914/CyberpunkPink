@@ -6,6 +6,7 @@ import Hint from '../Hint.vue'
 
 /** 共用區塊（城市常駐、成人場景規則、戰敗規則）、變數的預設值（城市、貨幣、語言）、內容界線（只讀）。 */
 const ws = useWorkshop()
+const varTag = (id: string): string => `{{${id}}}`
 const NAMES: Record<string, string> = { city: '城市常駐條目', adult_scene: '成人場景規則', defeat: '戰敗規則' }
 const VAR_NAMES: Record<string, string> = { city: '城市', currency: '貨幣', language: '輸出語言' }
 const blockKeys = computed(() => [...new Set([...Object.keys(ws.ctx.defaults.shared), ...Object.keys(ws.draft.shared)])])
@@ -34,7 +35,7 @@ function varInput(k: string, e: Event): void {
     </div>
     <p class="setgrp">變數的預設值</p>
     <div class="grid2" style="--col-min: 260px">
-      <label v-for="k in varKeys" :key="k" class="fld" :class="{ chg: ws.draft.vars[k] !== undefined }"><span>{{ VAR_NAMES[k] ?? k }} <span class="mono">{{ '{{' + k + '}}' }}</span></span>
+      <label v-for="k in varKeys" :key="k" class="fld" :class="{ chg: ws.draft.vars[k] !== undefined }"><span>{{ VAR_NAMES[k] ?? k }} <span class="mono">{{ varTag(k) }}</span></span>
         <input class="inp" :value="ws.draft.vars[k] ?? ws.ctx.defaults.vars[k] ?? ''" :data-var="k" @input="varInput(k, $event)"></label>
     </div>
     <p class="setgrp">內容界線<Hint title="內容界線">由內容篩選產生，這裡只讀：篩選關掉的題材會把對應的一句列進每一份請求。要改去設定的內容篩選。</Hint></p>

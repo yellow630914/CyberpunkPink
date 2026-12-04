@@ -156,6 +156,11 @@ export class EffectRegistry {
     return [...this.defs.keys()]
   }
 
+  /** 每一種效果是誰註冊的、AI 與玩家的結果能不能用（照註冊的順序；世界編輯器的種類清單用，M7-engine-followups 第 5 項）。唯讀。 */
+  list(): Array<{ kind: string; owner: string; ai: boolean }> {
+    return [...this.defs.values()].map((d) => ({ kind: d.kind, owner: d.owner, ai: d.ai !== false }))
+  }
+
   /** AI 與玩家要的結果可以用的種類（EVENTS 2.4 節的封閉清單；給 AI 的提示與驗證的錯誤訊息用）。 */
   aiKinds(): string[] {
     return [...this.defs].filter(([, d]) => d.ai !== false).map(([kind]) => kind)

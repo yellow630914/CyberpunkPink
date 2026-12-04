@@ -1,6 +1,7 @@
 // studio/world：「用在哪」（UI 15.2.3）。範圍照 UI 15.2.3 的暫定：
 //   旗標：條件的 flags、flags_none、flags_any、{ kind: 'flag' } 是讀；結果的 set_flags、效果的 flag、later 的 flags 是寫（含 story: 旗標；名字不帶 story: 前綴，引擎加）；
 //   計數器：條件的 counters、counters_any、{ kind: 'counter' } 是讀；結果的 counters、效果的 counters 是寫；
+//     有人讀寫、世界裡卻沒有 counter 那一筆宣告的，列在 UsageIndex.undeclaredCounters 與 EntryUsage.undeclaredCounters（M7-engine-followups 第 3 項；DATA 14.8）；
 //   引用：欄位表 x-cpp.ref 指到的（讀欄位表走過去），加上 later 的 npc 與 event；反查「誰引用我」；
 //   later 與 feed：它排出去的世界結果與貼文，以及它自己會不會被別的內容的 later 排出來（later.event）。
 // 不讀欄位表以外的格式知識：條件與效果寫在哪個鍵底下照 DATA 第 4、14 節（requires、set_flags、counters、effects、later、feed）；沒有欄位表的種類（還沒寫）照樣掃得出旗標、計數器、later 與 feed，只是沒有欄位表的引用。
@@ -202,6 +203,20 @@ export interface WorldRef {
   path: string
 }
 
+/** 有人讀或寫、世界裡卻沒有宣告（內容種類 counter 沒有那一筆）的劇情計數器。 */
+export interface UndeclaredCounter {
+  /** 計數器的 id（不帶 story: 前綴） */
+  name: string
+  writers: WorldRef[]
+  readers: WorldRef[]
+  /** 給寫內容的人看的一句提醒 */
+  msg: string
+}
+
+/** 沒宣告的計數器的提醒句。 */
+export const undeclaredCounterMsg = (name: string): string =>
+  `劇情計數器「${name}」沒有宣告（世界裡沒有 counter 的這一筆）：推它的效果與任務線載入時會被擋下，讀它的條件永遠照 0 算。到「劇情計數器」新增一筆 id 是 ${name} 的宣告，或改用已經宣告的計數器。`
+
 export interface UsageIndex {
   view: WorldView
   tables: Readonly<Record<string, FieldTable>>
@@ -215,6 +230,8 @@ export interface UsageIndex {
   usedBy: Map<string, WorldRef[]>
   /** 被 later.event 排出來的事件 id → 誰排的 */
   scheduledBy: Map<string, WorldRef[]>
+  /** 有人讀寫、卻沒有宣告的計數器（照 id 排） */
+  undeclaredCounters: UndeclaredCounter[]
 }
 
 const push = <K>(m: Map<K, WorldRef[]>, key: K, r: WorldRef): void => void (m.get(key) ?? m.set(key, []).get(key)!).push(r)
@@ -232,6 +249,7 @@ function addScan(idx: UsageIndex, kind: string, id: string, scan: EntryScan): vo
 export function buildUsage(view: WorldView, tables: Readonly<Record<string, FieldTable>>): UsageIndex {
   const idx: UsageIndex = {
     view, tables, scans: new Map(), flagWriters: new Map(), flagReaders: new Map(), counterWriters: new Map(), counterReaders: new Map(), usedBy: new Map(), scheduledBy: new Map(),
+    undeclaredCounters: [],
   }
   for (const [kind, list] of Object.entries(view.kinds)) {
     for (const e of list) {
@@ -240,8 +258,16 @@ export function buildUsage(view: WorldView, tables: Readonly<Record<string, Fiel
       addScan(idx, kind, e.id, scan)
     }
   }
+  const names = [...new Set([...idx.counterWriters.keys(), ...idx.counterReaders.keys()])].filter((n) => !isDeclared(view, n)).sort()
+  idx.undeclaredCounters = names.map((name) => ({ name, writers: [...(idx.counterWriters.get(name) ?? [])], readers: [...(idx.counterReaders.get(name) ?? [])], msg: undeclaredCounterMsg(name) }))
   return idx
 }
+
+/**
+ * 世界裡有沒有這個計數器的宣告（內容種類 counter 生效的那一筆；被玩家的包拿掉的不算）。
+ * 名字帶冒號的（`{ kind: 'counter', key: 'sleeps:3' }` 這種功能自己的計數器，不是劇情計數器）不需要宣告，算有。
+ */
+const isDeclared = (view: WorldView, name: string): boolean => name.includes(':') || findEntry(view, 'counter', name) !== undefined
 
 /** 一個旗標（或計數器）和別的內容的關係：誰也寫它、誰讀它（不含這一筆自己）。 */
 export interface NameLinks {
@@ -271,6 +297,8 @@ export interface EntryUsage {
   scheduledBy: WorldRef[]
   /** 讀的旗標裡沒有任何地方寫得出來的（載入檢查要求被讀的旗標有地方寫；介面提醒用） */
   unwrittenFlags: string[]
+  /** 這一筆讀或寫、世界裡卻沒有宣告的計數器（照 id 排；提醒句用 undeclaredCounterMsg） */
+  undeclaredCounters: string[]
 }
 
 function group(uses: readonly NameUse[], writers: Map<string, WorldRef[]>, readers: Map<string, WorldRef[]>, self: { kind: string; id: string }): NameLinks[] {
@@ -306,5 +334,8 @@ export function usageOf(idx: UsageIndex, kind: string, id: string, entry?: Conte
     laters: scan.laters, feeds: scan.feeds,
     scheduledBy: (idx.scheduledBy.get(id) ?? []).filter((r) => kind === 'event' && !(r.kind === kind && r.id === id)),
     unwrittenFlags: reads.flags.filter((l) => l.writers.length === 0 && !ownWrites.has(l.name)).map((l) => l.name),
+    // 編輯中的那一筆自己就是計數器的宣告時，它的 id 也算宣告了
+    undeclaredCounters: [...new Set([...scan.countersRead, ...scan.countersWritten].map((u) => u.name))]
+      .filter((n) => !isDeclared(idx.view, n) && !(kind === 'counter' && n === id)).sort(),
   }
 }

@@ -55,15 +55,15 @@ export const useWorkshop = defineStore('workshop', () => {
   /** 草稿和上次存的樣子不一樣 */
   const dirty = computed(() => !sameJson(draft.value, saved.value))
 
+  /** 記在記憶體裡的清單（畫面立刻看到）並排進寫入佇列；存不了照樣留在記憶體。 */
   function persist(id: string, set: Promptset): Promise<void> {
+    const row: StoredPromptset = { id, set: copy(set), savedAt: new Date().toISOString() }
+    sets.value = sets.value.some((r) => r.id === id) ? sets.value.map((r) => (r.id === id ? row : r)) : [...sets.value, row]
     writing = writing
-      .then(() => storage.put(id, set))
-      .then(() => { storageNote.value = null; return refreshList() })
+      .then(() => storage.put(id, row.set))
+      .then(() => { storageNote.value = null })
       .catch(() => { storageNote.value = '這個瀏覽器存不了提示詞組（私密視窗或擋掉了網站資料）：這一次照樣用得到，但關掉頁面就沒了。' })
     return writing
-  }
-  async function refreshList(): Promise<void> {
-    sets.value = await storage.list()
   }
   /** 等寫入做完（測試與匯出前用） */
   const flush = (): Promise<void> => writing
@@ -94,6 +94,7 @@ export const useWorkshop = defineStore('workshop', () => {
     if (rows.length === 0) {
       const first = freshBlank(DEFAULT_NAME)
       rows = [{ id: freshSetId(new Set()), set: first, savedAt: new Date().toISOString() }]
+      sets.value = []
       await persist(rows[0]!.id, first)
     } else sets.value = rows
     const want = readActive()
@@ -155,6 +156,7 @@ export const useWorkshop = defineStore('workshop', () => {
       saved.value = { ...copy(saved.value), name: next }
       draft.value = { ...copy(draft.value), name: next }
       settings.s.promptSet = next
+      eng.prompts.use(saved.value)
       await persist(id, saved.value)
     } else await persist(id, { ...copy(row.set), name: next })
     return null
@@ -174,8 +176,8 @@ export const useWorkshop = defineStore('workshop', () => {
       const why = leaveBlock()
       if (why) return why
     }
+    sets.value = sets.value.filter((r) => r.id !== id)
     try { await storage.remove(id) } catch { storageNote.value = '這個瀏覽器刪不掉存起來的提示詞組。' }
-    await refreshList()
     if (id === activeId.value) {
       const next = sets.value[0]
       if (next) adopt(next.id, next.set)

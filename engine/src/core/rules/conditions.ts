@@ -51,6 +51,11 @@ export class ConditionRegistry {
     return [...this.defs.keys()]
   }
 
+  /** 每一種條件是誰註冊的（照註冊的順序；all、any、not 是結構，不在裡面；世界編輯器的種類清單用，M7-engine-followups 第 5 項）。唯讀。 */
+  list(): Array<{ kind: string; owner: string }> {
+    return [...this.defs.values()].map((d) => ({ kind: d.kind, owner: d.owner }))
+  }
+
   /** 格式檢查（內容載入時用）。 */
   validate(raw: unknown, path = 'requires'): string[] {
     if (!isRecord(raw)) return [`${path}：要是一個物件`]

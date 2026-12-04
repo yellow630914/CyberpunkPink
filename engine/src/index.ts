@@ -2,6 +2,7 @@
 export * from './core'
 export * from './shell'
 // 畫面常用的幾個功能的常數與換算（畫面不深路徑 import 功能的內部檔；DIRECTION_MAX 在 shell 那邊已經匯出）
-export { INTERVIEW_SKILLS, NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE, bridgeParamEffect, paramStatId, treeTierOf } from './features'
+export { INTERVIEW_SKILLS, NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE, bridgeParamEffect, lifeRowReach, paramStatId, treeTierOf } from './features'
+export type { LifeReach, LifeReachNpc, ReachView } from './features'
 // 世界編輯器與 AI 工坊的純函式（studio；欄位表的驗證器、表單模型……）
 export * from './studio'

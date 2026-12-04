@@ -6,6 +6,7 @@ import Hint from '../Hint.vue'
 
 /** 文風（PROMPTS 6.6）：開關、順序、內容、套用到哪些任務、成人向；可以新增自己的。預設的文風不能刪，只能關或恢復預設。 */
 const ws = useWorkshop()
+const STYLE_VAR = '{{style}}'
 const rows = () => styleRows(ws.draft, ws.ctx.defaults)
 const appliesText = (a: string[]): string => a.join('、')
 function setApplies(id: string, v: string): void { ws.edit((s) => withStyle(s, ws.ctx.defaults, id, { applies: v.split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean) })) }
@@ -18,7 +19,7 @@ function add(): void {
 
 <template>
   <div data-styles>
-    <p class="setgrp">文風<Hint title="文風">開著的文風合成 {{ '{{style}}' }}，放在硬規則的最後。套用到可以寫分類（{{ STYLE_CATEGORIES.join('、') }}）或任務的鍵。寫正文的預設匯入開著時，內建的文風自動停用。</Hint></p>
+    <p class="setgrp">文風<Hint title="文風">開著的文風合成 {{ STYLE_VAR }}，放在硬規則的最後。套用到可以寫分類（{{ STYLE_CATEGORIES.join('、') }}）或任務的鍵。寫正文的預設匯入開著時，內建的文風自動停用。</Hint></p>
     <p v-if="rows().length === 0" class="empty-note">沒有文風。</p>
     <div v-for="(r, i) in rows()" :id="`style-${r.id}`" :key="r.id" class="sec" :class="{ chg: r.changed.length > 0 || r.mine }" :data-style="r.id">
       <div class="sech">

@@ -68,8 +68,11 @@ export type { DcMod, InteractExtra, InteractKind, InteractRules, InteractionView
 export type { GenOpts } from './generate'
 export { NEWS_MAX, TRIGGER_WHATS, lifeDraft, lifeProblems, lifeSettings, lifeSubjects, newsOf, setLifeSettings } from './life'
 export type { LifeDeps, LifeSettings } from './life'
-export { BANNED_EFFECTS, CONDITION_IDS, DEFAULT_INTIMATE_AT, DEFAULT_LIFE_ROWS, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_FLAG_PREFIX, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, P_SOURCES, WHO_KINDS, conditionsOf, defaultRows, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf } from './lifeRows'
-export type { LifeResult, LifeRow, PFormula, PSource } from './lifeRows'
+export { BANNED_EFFECTS, CONDITION_IDS, DEFAULT_INTIMATE_AT, DEFAULT_LIFE_ROWS, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_FLAG_PREFIX, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, P_SOURCES, WHO_KINDS, conditionsOf, defaultRows, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf, whoHits } from './lifeRows'
+export type { LifeResult, LifeRow, PFormula, PSource, WhoSubject } from './lifeRows'
+// 世界編輯器的「誰會擲」（M7-engine-followups 第 2 項）：engine/src/index.ts 從 features 匯出給介面
+export { lifeRowReach } from './reach'
+export type { LifeReach, LifeReachNpc, ReachView } from './reach'
 export { PROTECT_FLAG } from './churn'
 export { DEFAULT_LIFE_RULES, LIFE_RULE_KIND, lifeRules } from './lifeRules'
 export type { LifeRules, MemoryRules } from './lifeRules'

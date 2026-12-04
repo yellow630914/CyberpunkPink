@@ -23,7 +23,7 @@ import { ATTR_IDS, ActionBlocked, DAILY_AT_MINUTE, MINUTES_PER_DAY, Rng, clone, 
 import type { LifeOut } from './churn'
 import { churnTick, newChurn } from './churn'
 import type { LifeRow, LifeResult, PFormula } from './lifeRows'
-import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, WHO_KINDS, conditionsOf, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf, usesSelf, withSelf } from './lifeRows'
+import { DEFAULT_INTIMATE_AT, LIFE_CATCHUP_RANGE, LIFE_EVERY_RANGE, LIFE_INTIMATE_RANGE, LIFE_ROW_KIND, conditionsOf, lifeRowCrossProblems, lifeRowProblems, lifeRowsOf, usesSelf, whoHits, withSelf } from './lifeRows'
 import { LIFE_RULE_KIND, lifeRuleProblems, lifeRules } from './lifeRules'
 import { registerMemory } from './memory'
 import type { LifeSettingsPatch, NewsItem, Npc, PathRow } from './model'
@@ -186,10 +186,10 @@ function chanceOf(k: Kernel, state: GameState, row: LifeRow, s: Sim, affinity: n
   return f.base + f.per * Math.floor(v / f.step)
 }
 
-/** 這一列的 who 對不對得上這個人（沒寫是所有人；寫了 id 或身分類，陣列是任一個）。 */
+/** 這一列的 who 對不對得上這個人（沒寫是所有人；寫了 id 或身分類，陣列是任一個；比對照 whoHits，世界編輯器的 lifeRowReach 用同一條）。 */
 function whoMatches(who: LifeRow['who'], s: Sim): boolean {
   if (who === undefined) return true
-  return (Array.isArray(who) ? who : [who]).some((w) => w === s.id || ((WHO_KINDS as readonly string[]).includes(w) && (w === 'runner' ? s.runner : s.npc?.kind === w)))
+  return whoHits(who, { id: s.id, ...(s.npc ? { kind: s.npc.kind } : {}), runner: s.runner }).length > 0
 }
 
 /** 每一列要抽的數（順序固定：機率、錢、升階、受傷天數、沉溺量、義體的屬性）：條件成不成立都先抽好，不影響下一列。 */
