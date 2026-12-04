@@ -9,7 +9,7 @@ import { richText } from '../../lib/skillView'
 /**
  * 戰鬥外的預備與姿態（SKILLS 1.11；M7-deferred-entry）：技能樹對話框最上面一塊，學會了預備技能或姿態才出現。
  * 只編排：能不能預備（要先裝上、要選人、每件委託的次數、戰鬥中）與能不能開姿態都是引擎的 prepBlock、stanceBlock，灰掉時原因逐字用引擎的；
- * 預備好的是引擎記在角色身上的（prepared）；預備與開姿態走 stores/engine.ts 的 abilities.prep、abilities.stance，報告進紀錄。
+ * 預備好的是引擎記在角色身上的，剩多久（left）與提示（hint）是引擎的 prepView 寫好的，畫面照抄；預備與開姿態走 stores/engine.ts 的 abilities.prep、abilities.stance，報告進紀錄。
  */
 const e = useEngine()
 const ui = useUi()
@@ -20,7 +20,6 @@ const people = computed(() => e.abilities.prep.people())
 const current = computed(() => e.abilities.stance.current())
 /** 每個要選人的預備各自選的人 */
 const who = reactive<Record<string, string>>({})
-const SCOPE: Record<string, string> = { next_battle: '下一場戰鬥帶進去，用掉就清', commission: '同一件委託裡一直有效' }
 const costOf = (slot: number | undefined): string => (slot ? `花 ${slot} 個時段` : '不花時段')
 const textOf = (ab: { text: string; prep?: { text?: string } | null }): string => ab.prep?.text ?? ab.text
 
@@ -44,7 +43,7 @@ function toggleStance(id: string): void {
       <div class="col" data-prep-list>
         <p class="h2">預備</p>
         <article v-for="ab in preps" :key="ab.id" class="item cut-sm" :data-prep="ab.id">
-          <header><b>{{ ab.name }}</b><small class="k">{{ costOf(ab.prep?.slot) }}・{{ SCOPE[ab.prep?.scope ?? ''] ?? '' }}</small></header>
+          <header><b>{{ ab.name }}</b><small class="k">{{ costOf(ab.prep?.slot) }}</small></header>
           <p class="txt"><template v-for="(t, i) in richText(textOf(ab))" :key="i"><b v-if="t.bold">{{ t.text }}</b><template v-else>{{ t.text }}</template></template></p>
           <div class="go">
             <label v-if="ab.prep?.target === 'person'" class="pick">
@@ -77,8 +76,10 @@ function toggleStance(id: string): void {
         <p class="h2">現在準備好的</p>
         <ul v-if="prepared.length" class="plist">
           <li v-for="p in prepared" :key="p.id" :data-prepared="p.id">
-            <b>{{ p.name }}</b>
-            <small class="k">{{ SCOPE[p.scope] ?? p.scope }}<template v-if="p.targetName">・對象 {{ p.targetName }}</template><template v-if="p.key">・綁在委託 {{ p.key }}</template></small>
+            <b>{{ p.name }}</b><Hint :title="p.name">{{ p.hint }}</Hint>
+            <small class="k" data-prepared-left>{{ p.left }}</small>
+            <small v-if="p.targetName" class="k">對象 {{ p.targetName }}</small>
+            <small v-if="p.keyNow && p.keyLabel" class="k">綁在 {{ p.keyLabel }}</small>
           </li>
         </ul>
         <div v-else class="empty-note" data-prepared-none>沒有準備好的東西。</div>

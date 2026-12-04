@@ -28,8 +28,8 @@ import type { QuestMarkerSet } from '../lib/questView'
 import type { DissectOption } from '@engine/src/features/enemies'
 import type { BlueprintEntry, PartEntry } from '@engine/src/features/gear'
 import type { GearLookup } from '../lib/gearView'
-import { abilitiesOf, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
-import type { AbilityEntry, AbilityState, PathEntry, PrepInput } from '@engine/src/features/abilities'
+import { abilitiesOf, prepView, prep as abilityPrep, prepBlock as abilityPrepBlock, stance as abilityStance, stanceBlock as abilityStanceBlock, usesOf as abilityUses, capacityOf, applyLoadout, loadoutMinutes, loadoutBlock as abilityLoadoutBlock, learn as abilityLearn, learnBlock as abilityLearnBlock, resonanceOn, treeTier, TREE_XP, skillUpBlock, skillUpCost, skillUpDraft, respecBlock, respecDraft, respecQuote, SKILL_UP_ACTION, RESPEC_ACTION } from '@engine/src/features/abilities'
+import type { AbilityEntry, AbilityState, PathEntry, PrepInput, PrepView } from '@engine/src/features/abilities'
 import { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from '@engine/src/features/arena'
 import type { ArenaOptions, ArenaQuote, ArenaView, EnterOpts } from '@engine/src/features/arena'
 import { acceptDefeat, chooseDefeatOption, defeatOf, defeatView, retryDefeat, skipDefeat, stageDefeat, watchDefeat } from '@engine/src/features/defeat'
@@ -1629,13 +1629,6 @@ export const useEngine = defineStore('engine', () => {
 
   const transit = {
     view: (): TransitView => { void state.value; return transitView(game.k, game.state) },
-    /** 這一站（現在這塊街區）的區域狀態加給掃橋的強度（臨檢 +1、戒嚴 +2、鬆懈 −1；引擎的 districtMods）與鎮溺隊清查的門檻；線本身的 scan 另外在線上。總強度夾 0～3 是引擎上車時算的 */
-    stationScan: (): { scan: number; sinkCheck: number | null } => {
-      void state.value
-      const v = worldView(game.k, game.state)
-      const m = districtMods(game.k, game.state, { ...(v.district ? { district: v.district.id } : {}), ...(v.block ? { block: v.block.id } : {}) })
-      return { scan: m.scan, sinkCheck: m.sink_check }
-    },
     /** 上車的原因（可以上車回傳 null） */
     boardBlock: (input: BoardInput): string | null => { void state.value; return game.blockOf('commit:transit.board') ?? transitBoardBlock(game.k, game.state, input) },
     board: (input: BoardInput) => commitDrafts(() => transitBoard(game.k, game.state, input)),
@@ -2567,12 +2560,8 @@ export const useEngine = defineStore('engine', () => {
         const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
         return (mine?.learned ?? []).flatMap((id) => { const ab = game.k.content.get<AbilityEntry>('ability', id); return ab && ab.kind === 'prep' ? [ab] : [] })
       },
-      /** 現在預備好、等著帶進戰鬥的（引擎記在角色身上的 prepared：哪個技能、算哪一種、綁哪件委託、選了誰） */
-      prepared: () => {
-        void state.value
-        const mine = game.state.pc ? abilitiesOf(game.state, game.state.pc) : null
-        return (mine?.prepared ?? []).map((p) => ({ ...p, name: game.k.content.get<AbilityEntry>('ability', p.id)?.name ?? p.id, targetName: p.target !== undefined ? game.state.actors[p.target]?.name ?? p.target : null }))
-      },
+      /** 現在預備好、等著帶進戰鬥的（引擎的 prepView：名字、剩多久 left、提示 hint、綁哪件委託、選了誰；畫面照抄） */
+      prepared: (): PrepView[] => { void state.value; return game.state.pc ? prepView(game.k, game.state, game.state.pc) : [] },
       /** 預備時要選的人（prep.target 是 person 的）：附近的人（引擎的 nearbyPeople 的 near） */
       people: (): Array<{ id: string; name: string }> => { void state.value; return ask(() => nearbyPeople(game.k, game.state).near.map((n) => ({ id: n.id, name: n.name })), []) },
       /** 預備時算在哪一件委託：進行中的那件（引擎的 commissionView）；沒有是 undefined */
