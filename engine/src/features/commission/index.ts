@@ -41,9 +41,9 @@ export {
   commissionMapProblems, commissionProblems, commissionRules, dcBaseOf, effectsFor, encounterAfter, gradeOf, netFx, netRules, opinionFaceRules, readRun, ruleProblems, stageName,
 } from './model'
 export type {
-  AuxOutcome, AuxResult, AuxState, BranchDef, BranchKind, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
+  AuxOutcome, AuxResult, AuxState, BranchDef, BranchKind, AftermathRule, CommissionEntry, CommissionRules, NetRules, OpenSpec, OpinionFaceRules, OpinionRecord, OpinionSetupDef, RunPick, Face, FaceDef, GoalDef, LinkDef, LinkEffect, Need, Rank, RouteEntry, Run, RunLink, RunSetup, StageDef, StageEffects, Step,
 } from './model'
-export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
+export { RATINGS, XP_EFFECT, HOSTILITY_EFFECT, DISTRICT_STATE_EFFECT, aftermathEffects, RETREAT_REWIND, failedOf, fallout, forecast, netEnd, opinionEnd, rate, retreatEnd, xpFor } from './close'
 export type { CloseForecast, FailedMark, Fallout, Rating, RatingParts } from './close'
 export { AIRGAP_TEXT, LIVE_STEALTH_TEXT, achieved, branchViews, breathe, breatheBlock, checkGoal, chooseBranch, chooseFace, enterDraft, faceViews, finish, goalView, milestone, playScene, replay, retreat } from './run'
 export type { BranchInput, BranchView, FaceView, GoalView } from './run'

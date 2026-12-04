@@ -596,6 +596,61 @@
         "readonly": true
       }
     },
+    "aftermath": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+            "x-cpp": {
+              "label": "區域狀態",
+              "ref": "district_state"
+            }
+          },
+          "faces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["meat", "net", "opinion"]
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "路線走了哪幾面",
+              "help": "路線裡有任何一段走了這幾面之一才算；沒寫不限"
+            }
+          },
+          "target_class": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["corp", "street", "public"]
+            },
+            "minItems": 1,
+            "x-cpp": {
+              "label": "目標勢力的類別",
+              "help": "目標勢力的類別在這幾個之內才算；沒寫不限（有寫而沒有目標勢力不算）"
+            }
+          },
+          "days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "x-cpp": {
+              "label": "持續幾天",
+              "help": "沒寫照那種狀態自己的 days"
+            }
+          }
+        },
+        "required": ["state"]
+      },
+      "x-cpp": {
+        "label": "委託的餘波",
+        "help": "委託的餘波（DOWNTIME 6.1 節、COMMISSIONS 第 8 節）：做完時照路線與目標勢力，在委託的那一區加區域狀態；依序看每一條。暫定預設：走了現實、目標是街頭勢力 → gang_war",
+        "readonly": true
+      }
+    },
     "net_watchers": {
       "type": "array",
       "x-cpp": {

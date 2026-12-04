@@ -2,6 +2,7 @@
 // 輿論面（M5-commission-opinion）：face.opinion 交回之後記進 Run.opinion、給連動與警戒與敵對值（V38）、決定性的一場沒贏就失敗（V37）；贏了的輿論階段算一個「交涉成功的階段」，走了輿論的路線留下「公開的敵人」。
 // 規格：COMMISSIONS 2.3 節的表（規模與歷練點）、第 8 節；COMBAT_SYSTEM 8.4、8.5 節；SERIES 第 6 節；FACTIONS 6.2 節；CORE_RULES 7.1 節；
 // dev/adr/0016 第一、二節與 G16；dev/work/M2-commission-close.md。
+// 區域狀態的餘波（M7-district-aftermath）：做完時照規則表 aftermath（DOWNTIME 6.1 節「委託的餘波」、COMMISSIONS 第 8 節；dev/adr/0025 第十節第 7 點）在委託的那一區加狀態；失敗與撤退沒有。
 //
 // 純函式：讀狀態、回傳數字或報告草稿；不碰登錄表（登記在 index.ts）。報酬、付法、分帳、街頭信譽不在這裡：
 // M2-fixer 聽 activity.end 自己算，這裡只把評價（rating）與進來時的 terms 交出去。
@@ -13,9 +14,9 @@
 //      在那一份裡發 activity.end（outcome failed）；記號留著（pending 變成 false），其餘的都回去了。
 // 沒有 fails_commission：不回退。人留在這個階段，地圖關掉、回到選分支之前（遭遇下次選分支時重新放），警戒與拿到的連動留著。
 
-import type { ActivityEndMerged, ActivityEndReturn, Change, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
-import { clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
-import type { OpinionRecord, Run } from './model'
+import type { ActivityEndMerged, ActivityEndReturn, Change, Effect, GameState, Kernel, Origin, ReportDraft, ReportRewind } from '../../core'
+import { DISTRICT_STATE_KIND, clone, effectCtx, endActivity, isRecord, meterOf } from '../../core'
+import type { OpinionRecord, RouteEntry, Run } from './model'
 import { ACTIVITY, DEFAULT_NET_RULES, FAILED_EXT, OPINION_LINKS, SCALE_STAGES, TRACE_MIN, clamp, commissionRules, gradeOf, isLast, netRules, opinionFaceRules, readRun, runChange } from './model'
 import type { CommissionRules, NetRules } from './model'
 
@@ -24,6 +25,9 @@ export const RATINGS = ['C', 'B', 'A', 'S'] as const
 export type Rating = (typeof RATINGS)[number]
 /** 從 B 起算 */
 const BASE_RATING = 1
+
+/** 區域狀態的效果種類（核心；沒有人註冊時餘波略過） */
+export const DISTRICT_STATE_EFFECT = 'district_state'
 
 /** 給歷練點的效果種類：還沒有人註冊（abilities 的功能沒裝或還沒做）時只在結果裡帶數字，不寫進狀態。 */
 export const XP_EFFECT = 'xp'
@@ -95,6 +99,25 @@ export function fallout(run: Run, rules: CommissionRules, netR: NetRules = DEFAU
   const net = faction !== null ? Math.min(netR.net_hostility_max, Math.ceil(Math.max(0, trace) / netR.net_hostility_step)) + located : 0
   const watchers = netR.net_watcher_hostility > 0 ? netR.net_watchers.map((f) => ({ faction: f, delta: netR.net_watcher_hostility })) : []
   return { faction, delta: meat + net, reality: real.length, assault, net: { stages, trace, located, delta: net }, watchers }
+}
+
+// ---- 委託的餘波 ----
+
+/**
+ * 委託的餘波（DOWNTIME 6.1 節）：照 commissionRules(k).aftermath 的順序，每一條——狀態查不到略過；faces 有寫而路線沒有任何一段走了那幾面略過；
+ * target_class 有寫而沒有目標勢力、或它的 class 不在裡面略過；對上的回一筆 district_state（區是委託的區、source commission；days 有寫才帶）。
+ */
+export function aftermathEffects(k: Kernel, _state: GameState, info: { district: string; route: RouteEntry[]; target_faction?: string }): Effect[] {
+  const out: Effect[] = []
+  const target = info.target_faction !== undefined && info.target_faction !== 'none' && info.target_faction.trim() ? info.target_faction : undefined
+  const cls = target !== undefined ? k.content.get<{ class?: string }>('faction', target)?.class : undefined
+  for (const rule of commissionRules(k).aftermath) {
+    if (!k.content.has(DISTRICT_STATE_KIND, rule.state)) continue
+    if (rule.faces && !info.route.some((r) => rule.faces!.includes(r.face))) continue
+    if (rule.target_class && (cls === undefined || !rule.target_class.includes(cls))) continue
+    out.push({ kind: DISTRICT_STATE_EFFECT, state: rule.state, district: info.district, source: 'commission', ...(rule.days !== undefined ? { days: rule.days } : {}) } as Effect)
+  }
+  return out
 }
 
 // ---- 歷練點 ----
@@ -171,6 +194,19 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
       lines.push(...res.lines)
     }
   }
+  // 委託的餘波：委託的那一區加區域狀態（內建的來源；DOWNTIME 6.1 節）
+  const aftermath: string[] = []
+  if (k.effects.has(DISTRICT_STATE_EFFECT) && run.def.district) {
+    const fx = aftermathEffects(k, state, { district: run.def.district, route: run.route, ...(run.def.target_faction ? { target_faction: run.def.target_faction } : {}) })
+    if (fx.length > 0 && k.effects.validate(fx, ctx).length === 0) {
+      const res = k.effects.resolve(fx, ctx)
+      if (res.errors.length === 0) {
+        changes.push(...res.changes)
+        lines.push(...res.lines)
+        aftermath.push(...fx.map((e) => (e as { state: string }).state))
+      }
+    }
+  }
   const reward = opinionReward(k, state, run)
   if (reward) {
     changes.push(...reward.changes)
@@ -178,7 +214,7 @@ export function settleDone(k: Kernel, state: GameState, run: Run): { changes: Ch
   }
   return {
     changes, lines,
-    result: { rating, rating_parts: parts, xp, ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
+    result: { rating, rating_parts: parts, xp, ...(aftermath.length > 0 ? { aftermath } : {}), ...(reward ? { opinion_reward: reward.info } : {}), hostility: { faction: fall.faction, delta: fall.delta, reality: fall.reality, assault: fall.assault, ...(fall.net ? { net: fall.net, watchers: fall.watchers } : {}) } },
   }
 }
 

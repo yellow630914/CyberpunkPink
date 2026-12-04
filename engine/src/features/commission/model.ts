@@ -6,7 +6,7 @@
 // 輿論面（M5-commission-opinion）：副本的 opinion_setup 加上這一面的 rounds、opponent、分支的 open 交給 face.opinion；每一場的結果記在 Run.opinion。
 
 import type { CheckRoll, ContentEntry, GameState, GameTime, Kernel, Origin } from '../../core'
-import { UNIT_RANKS, clone, isRecord, isSafeInt } from '../../core'
+import { UNIT_RANKS, clone, isId, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'commission'
 /** state.ext 的鍵 */
@@ -185,6 +185,20 @@ export interface CommissionEntry extends ContentEntry {
 
 // ---- 規則 ----
 
+/** 委託的餘波的一條（DOWNTIME 6.1 節「委託的餘波」；M7-district-aftermath）：做完時對上的話，委託的那一區加區域狀態 state */
+export interface AftermathRule {
+  /** 區域狀態的 id（district_state；資料沒有那一種就略過） */
+  state: string
+  /** 路線裡有任何一段走了這幾面之一才算；沒寫不限 */
+  faces?: Array<'meat' | 'net' | 'opinion'>
+  /** 目標勢力的類別（faction.class）在這幾個之內才算；沒寫不限（有寫而沒有目標勢力不算） */
+  target_class?: string[]
+  /** 持續幾天；沒寫照那種狀態自己的 days */
+  days?: number
+}
+
+export const AFTERMATH_CLASSES = ['corp', 'street', 'public'] as const
+
 export interface CommissionRules {
   /** 每個階段在城裡算幾分鐘（COMMISSIONS 6.2 節、G2：120） */
   stage_minutes: number
@@ -226,6 +240,8 @@ export interface CommissionRules {
   rating_links: number
   rating_alert: number
   rating_peak: number
+  /** 委託的餘波（DOWNTIME 6.1 節、COMMISSIONS 第 8 節）：做完時照路線與目標勢力，在委託的那一區加區域狀態；依序看每一條 */
+  aftermath: AftermathRule[]
 }
 
 /**
@@ -286,6 +302,8 @@ export const DEFAULT_COMMISSION_RULES: CommissionRules = {
   xp_small: 20, xp_medium: 35, xp_large: 60, hostility_base: 5, hostility_per_assault: 3, hostility_max: 15, rating_links: 3, rating_alert: 60, rating_peak: 100,
   aux_skills: { meat: ['firearms', 'brawl', 'stealth', 'athletics'], net: ['interface'], opinion: ['perform', 'negotiate'] },
   aux_bonus: { strong: 4, mid: 2, weak: 0, none: 0 },
+  // 暫定：COMMISSIONS 第 8 節「有階段走了現實：目擊者、監視畫面」＋ DOWNTIME 6.1 節的例子（在舊港殺了胭脂堂的人 → 舊港「火拼」）
+  aftermath: [{ state: 'gang_war', faces: ['meat'], target_class: ['street'] }],
 }
 
 type NumericRule = 'stage_minutes' | 'stealth_fail_alert' | 'leak_alert' | 'check_fail_alert' | 'dc_base' | 'dc_per_grade' | 'reinforce_count' | 'hard_alert' | 'hard_grade_up' | 'pressure_at' | 'aux_pressure' | 'aux_rest' | 'aux_injured_days'
@@ -299,6 +317,18 @@ const RULE_FIELDS: Array<[NumericRule, number, number]> = [
 const AUX_FACES = ['meat', 'net', 'opinion'] as const
 const AUX_BONUS_KEYS = ['strong', 'mid', 'weak', 'none'] as const
 
+/** 餘波一條的格式問題；訊息都以 `aftermath ` 開頭（commissionRules 用第一個空格前的字判斷哪一欄壞了） */
+function aftermathProblems(a: unknown, no: number): string[] {
+  const at = `aftermath 第 ${no} 條`
+  if (!isRecord(a)) return [`${at}要是物件`]
+  const p: string[] = []
+  if (!isId(a.state)) p.push(`${at}的 state 要是區域狀態的 id`)
+  if (a.faces !== undefined && !(Array.isArray(a.faces) && a.faces.length > 0 && a.faces.every((f) => (AUX_FACES as readonly string[]).includes(f as string)))) p.push(`${at}的 faces 只能寫 meat、net、opinion`)
+  if (a.target_class !== undefined && !(Array.isArray(a.target_class) && a.target_class.length > 0 && a.target_class.every((c) => (AFTERMATH_CLASSES as readonly string[]).includes(c as string)))) p.push(`${at}的 target_class 只能寫 corp、street、public`)
+  if (a.days !== undefined && !(isSafeInt(a.days) && a.days >= 1 && a.days <= 60)) p.push(`${at}的 days 要是 1～60 的整數`)
+  return p
+}
+
 export function ruleProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   for (const [key, lo, hi] of [...RULE_FIELDS, ...NET_RULE_FIELDS, ...OPINION_RULE_FIELDS]) if (e[key] !== undefined && !(isSafeInt(e[key]) && e[key] >= lo && e[key] <= hi)) p.push(`${key} 要是 ${lo}～${hi} 的整數`)
@@ -311,6 +341,10 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     if (!isRecord(b) || Object.keys(b).some((x) => !(AUX_BONUS_KEYS as readonly string[]).includes(x)) || Object.values(b).some((v) => !(isSafeInt(v) && v >= 0 && v <= 20))) p.push('aux_bonus 要是 { strong?, mid?, weak?, none? }，每一項是 0～20 的整數')
   }
   if (e.net_watchers !== undefined && !isTextList(e.net_watchers)) p.push('net_watchers 要是勢力 id 的陣列')
+  if (e.aftermath !== undefined) {
+    if (!Array.isArray(e.aftermath)) p.push('aftermath 要是陣列')
+    else e.aftermath.forEach((a, i) => p.push(...aftermathProblems(a, i + 1)))
+  }
   return p
 }
 
@@ -329,6 +363,9 @@ export function commissionRules(k: Pick<Kernel, 'content'>): CommissionRules {
   out.aux_bonus = { ...DEFAULT_COMMISSION_RULES.aux_bonus }
   if (e.aux_skills !== undefined && !bad.has('aux_skills')) for (const [f, v] of Object.entries(e.aux_skills as Record<string, string[]>)) out.aux_skills[f as 'meat'] = [...v]
   if (e.aux_bonus !== undefined && !bad.has('aux_bonus')) Object.assign(out.aux_bonus, e.aux_bonus)
+  // 餘波：寫了而且合格就整張換掉，否則用預設
+  out.aftermath = clone(DEFAULT_COMMISSION_RULES.aftermath)
+  if (e.aftermath !== undefined && !bad.has('aftermath')) out.aftermath = clone(e.aftermath as AftermathRule[])
   return out
 }
 
