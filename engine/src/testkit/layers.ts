@@ -295,8 +295,31 @@ export function checkActionModes(files: Record<string, string>): M3Violation[] {
   return scanActionDefs(files).filter((d) => !d.modes).map((d) => ({ file: d.file, rule: 'action-modes' as const, message: `${d.file}：戰鬥行動 ${d.id} 沒有寫 modes（沒寫就是每一個戰場都有；現實與內海的行動要各寫自己的戰場）` }))
 }
 
-const GRID_GUARD = /\b(?:isNetMapKind|inRun|hereOf|isMazeInstance)\s*\(/
-const GRID_HOOKS = /\bk\.grid\.(onEnter|usesOf|onMark)\s*\(/g
+/**
+ * 地圖的處理函式一開頭「先看是哪一個世界的地圖」用的函式（M3：網內與迷宮館；M6-people-core：街區、家、車廂與「主角所在街區的地圖」；dev/adr/0023 P13）。
+ * 訊息照這張表列出來。
+ */
+export const GRID_GUARD_FUNCTIONS = ['isNetMapKind', 'inRun', 'hereOf', 'isMazeInstance', 'isStreetMapKind', 'isHomeMapKind', 'isRideMapKind', 'isBlockMapHere'] as const
+const GRID_GUARD = new RegExp(`\\b(?:${GRID_GUARD_FUNCTIONS.join('|')})\\s*\\(`)
+const GRID_HOOKS = /\bk\.grid\.(onEnter|usesOf|onMark|peopleOn)\s*\(/g
+/** 一定受檢的功能（M3）：netrun、maze、explore。 */
+export const GRID_GUARDED_FEATURES = ['netrun', 'maze', 'explore'] as const
+
+/**
+ * 地圖守門要查的功能（dev/work/M6-people-core.md 格甲一第 9 項）：GRID_GUARDED_FEATURES，加上任何註冊 k.grid.peopleOn 的功能
+ * （掃 features/<功能>/ 的原始碼，去掉註解與字串之後出現 `k.grid.peopleOn(` 的就列入；照名字排序，去重）。
+ * 回答「誰站在這張圖上」的功能一定要守門（只在自己的地圖上回答），所以它的每一個 k.grid 處理函式都一起查。
+ */
+export function gridGuardFeatures(files: Record<string, string>): string[] {
+  const extra = new Set<string>()
+  for (const [file, src] of Object.entries(files)) {
+    const l = layerOf(file)
+    if (l?.layer !== 6 || !l.feature || !file.endsWith('.ts') || /\.(test|spec)\.ts$/.test(file)) continue
+    if (/\bk\.grid\.peopleOn\s*\(/.test(blankStrings(stripComments(src)))) extra.add(l.feature)
+  }
+  const fixed: string[] = [...GRID_GUARDED_FEATURES]
+  return [...fixed, ...[...extra].filter((f) => !fixed.includes(f)).sort()]
+}
 
 /** 從 code[at]（一個 '(' 或 '{'）起，找到配對的右括號的位置；找不到是 -1。 */
 function matchClose(code: string, at: number): number {
@@ -331,12 +354,14 @@ function splitArgs(args: string): string[] {
 }
 
 /**
- * 地圖的處理函式（k.grid 的 onEnter、usesOf、onMark）一開頭就先看這是哪一個世界的地圖：現實的街區與房間、還是網內的生成地圖
- * （isNetMapKind、這一趟的行程 inRun、迷宮館的 hereOf／isMazeInstance）。不先看的話，同一個功能的處理函式會在另一個世界的地圖上作用。
+ * 地圖的處理函式（k.grid 的 onEnter、usesOf、onMark、peopleOn）一開頭就先看這是哪一個世界的地圖：現實的街區與房間、還是網內的生成地圖
+ * （GRID_GUARD_FUNCTIONS：isNetMapKind、這一趟的行程 inRun、迷宮館的 hereOf／isMazeInstance、isStreetMapKind、isHomeMapKind、isRideMapKind、isBlockMapHere）。
+ * 不先看的話，同一個功能的處理函式會在另一個世界的地圖上作用（「誰站在這張圖上」會把人放到別人的地圖上）。
  * 看的範圍：處理函式的前 600 個字；處理函式只是呼叫同一個功能裡的另一個函式時（例：usesOf(OWNER, (ctx, m) => usesAt(k, ctx, m))），看那個函式的前 600 個字。
- * features 是要查的功能（資料夾名字）；每一個都要掃到至少一個 k.grid 的註冊（名字寫錯不會變成什麼都沒掃）。
+ * features 是要查的功能（資料夾名字；沒給是 gridGuardFeatures(files)：netrun、maze、explore 加上註冊 peopleOn 的功能）；
+ * 每一個都要掃到至少一個 k.grid 的註冊（名字寫錯不會變成什麼都沒掃）。
  */
-export function checkGridWorldGuards(files: Record<string, string>, features: readonly string[]): M3Violation[] {
+export function checkGridWorldGuards(files: Record<string, string>, features: readonly string[] = gridGuardFeatures(files)): M3Violation[] {
   const out: M3Violation[] = []
   for (const f of features) {
     const mine = Object.entries(files).filter(([p]) => p.startsWith(`features/${f}/`) && p.endsWith('.ts') && !/\.(test|spec)\.ts$/.test(p))
@@ -360,7 +385,7 @@ export function checkGridWorldGuards(files: Record<string, string>, features: re
         let body = arrow >= 0 ? handler.slice(arrow + 2, arrow + 2 + 600) : (bodyOf(handler) ?? '')
         const call = /^\s*\(?\s*([A-Za-z_$][\w$]*)\s*\(/.exec(body)
         if (!GRID_GUARD.test(body) && call) body = bodyOf(call[1]!) ?? body
-        if (!GRID_GUARD.test(body.slice(0, 600))) out.push({ file, rule: 'grid-world', message: `${file}：k.grid.${m[1]} 的處理函式一開頭沒有先看是哪個世界的地圖（isNetMapKind、inRun、hereOf、isMazeInstance 其中一個）` })
+        if (!GRID_GUARD.test(body.slice(0, 600))) out.push({ file, rule: 'grid-world', message: `${file}：k.grid.${m[1]} 的處理函式一開頭沒有先看是哪個世界的地圖（${GRID_GUARD_FUNCTIONS.join('、')} 其中一個）` })
       }
     }
     if (seen === 0) out.push({ file: `features/${f}/`, rule: 'grid-world', message: `features/${f}/ 底下找不到任何 k.grid 的處理函式可以掃（功能的名字寫錯了？）` })

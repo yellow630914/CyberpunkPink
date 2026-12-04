@@ -14,6 +14,8 @@ import { counterDef, isFlagName, questEntries, questRules, storyFlag } from './m
 export interface ConvertOpts {
   /** 要不要查看別的內容的項目（預設 true） */
   refs?: boolean
+  /** 這份結果屬於哪個任務點：結果裡的 dress 效果沒寫 until 就預設到這個任務點結束，並帶上 quest、node（DATA 14.4；M6 收尾丙 9） */
+  at?: { quest: string; node: string }
 }
 
 export interface ConvertedRequires { conditions: Condition[]; problems: string[] }
@@ -360,6 +362,12 @@ function validateEffects(k: Kernel, effects: Effect[], path: string): string[] {
 export interface ConvertedEffects { effects: Effect[]; problems: string[] }
 
 /** 效果的陣列（任務點結果的 effects、結局的 reward.effects、on_expire）：每一筆轉好；refs 時查種類有沒有人註冊與它自己的參數。 */
+/** 任務點結果裡的 dress：沒寫 until 就是「這個任務點結束」，自動帶 quest、node（寫了的不動）。 */
+export function dressAt(e: Effect, at: { quest: string; node: string }): Effect {
+  if (e.kind !== 'dress') return e
+  return { ...e, ...(e.until === undefined ? { until: 'node' } : {}), ...(e.quest === undefined ? { quest: at.quest } : {}), ...(e.node === undefined ? { node: at.node } : {}) }
+}
+
 export function convertEffects(k: Kernel, raw: unknown, opts: ConvertOpts & { path?: string } = {}): ConvertedEffects {
   const path = opts.path ?? 'effects'
   if (raw === undefined) return { effects: [], problems: [] }
@@ -369,7 +377,7 @@ export function convertEffects(k: Kernel, raw: unknown, opts: ConvertOpts & { pa
   raw.forEach((r, i) => {
     const c = convertEffect(r, `${path}[${i}]`)
     problems.push(...c.problems)
-    if (c.effect) effects.push(c.effect)
+    if (c.effect) effects.push(opts.at ? dressAt(c.effect, opts.at) : c.effect)
   })
   if (opts.refs !== false) {
     effects.forEach((e, i) => { if (!k.effects.has(e.kind)) problems.push(`${path}[${i}].kind：效果 ${e.kind} 還沒有人註冊（對應的功能沒裝，或打錯了）`) })

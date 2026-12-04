@@ -9,10 +9,11 @@ import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, Report } from '../../src'
 import { attachActivityEnd, clone, endActivity, storyCounter } from '../../src'
 import {
-  ACT_ACTION, NO_NETFIGHT, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
+  ACT_ACTION, NO_PLAY, NODE_ACTION, NODE_TAG, END_TAG, OPEN_ACTION, actNode, availability, deadlineView, hereMatches, leaveNode, openNode, parseUseId, questFeature, questLog, questMarkers, questUses,
   storyFlag, tick, useId, windowOf, windowView,
 } from '../../src/features/quest'
 import { acceptDefeat, defeatFeature } from '../../src/features/defeat'
+import { NET_LEGEND } from '../../src'
 import { TEST_COMBAT, TEST_SERIALIZE, enemyUnit, makeGame, stateHash } from '../../src/testkit'
 import { questEntry } from '../../src/features/quest/model'
 
@@ -304,6 +305,42 @@ describe('story：開了就結算（DATA 14.6；W36）', () => {
     expect(tags(rs, END_TAG)[0]!.data).toEqual({ quest: 'fx_t', ending: 'good' })
     expect(rs[0]!.outcome.result).toBe('success:good')
     expect(questLog(g.k, g.state)[0]!.quests[0]!.status).toBe('done')
+  })
+
+  it('結局寫 failed: true：線記成 closed、why 是 failed（不是 done），日誌是 closed／failed，報酬照給；quest.end 一拍帶 failed', () => {
+    const g = rig({ quests: [line([story('a', { success: { complete: 'lost' } })], { endings: [{ id: 'done' }, { id: 'lost', title: '敗了', failed: true, reward: { set_flags: ['fx_end_lost'] } }] })] })
+    begin(g)
+    const rs = open(g, 'a')
+    expect(ending(g)).toBeUndefined()
+    expect(store(g).closed.fx_t).toMatchObject({ why: 'failed' })
+    expect(store(g).active.fx_t).toBeUndefined()
+    expect(flagOn(g, 'fx_end_lost')).toBe(true)
+    expect(store(g).log.at(-1)).toMatchObject({ kind: 'closed', branch: 'failed' })
+    expect(tags(rs, END_TAG)[0]!.data).toEqual({ quest: 'fx_t', ending: 'lost', failed: true })
+    expect(JSON.stringify(questLog(g.k, g.state))).toContain('任務失敗')
+  })
+
+  it('alt：選項寫 goes: alt 才走第三種結果（沒寫的選項照走 success）；alt 可以帶 complete', () => {
+    const node = (): Rec => ({
+      id: 'c', title: '岔路', kind: 'choice', at: HOME,
+      options: [
+        { label: '照做', success: { set_flags: ['fx_plain'] }, alt: { set_flags: ['fx_alt_no'] } },
+        { label: '另闢', goes: 'alt', success: { set_flags: ['fx_plain'] }, alt: { set_flags: ['fx_alt'], complete: 'bad' } },
+      ],
+    })
+    const g = rig({ quests: [line([node()])] })
+    begin(g)
+    open(g, 'c')
+    act(g, '照做')
+    expect(flagOn(g, 'fx_plain')).toBe(true)
+    expect(flagOn(g, 'fx_alt_no')).toBe(false)
+    const h = rig({ quests: [line([node()])] })
+    begin(h)
+    open(h, 'c')
+    act(h, '另闢')
+    expect(flagOn(h, 'fx_alt')).toBe(true)
+    expect(flagOn(h, 'fx_plain')).toBe(false)
+    expect(ending(h)).toBe('bad')
   })
 
   it('complete: true 走預設結局（id 叫 done、沒有就第一個）', () => {
@@ -831,7 +868,45 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     expect(g.state.ext.qr_commission).toBeTruthy()
   })
 
-  it('玩法沒有裝：點灰掉，原因「這一步要的玩法沒有裝。」；開得了視窗的 choice 也一樣；netfight 沒有入口（NO_NETFIGHT）；commission 的 variants 由 M6-legend 做（這裡只看它列得出來）', () => {
+  it('netfight：直接開一場內海戰（mode net、ext 對回任務點）；打贏結算 success、逃跑／拔線視窗關掉任務點還開著', async () => {
+    const g = rig({ quests: [line([{ id: 'n', title: '內海', kind: 'netfight', at: HOME, netfight: { foes: [{ en: 'en_thug', n: 2 }], grade: 1 }, success: { set_flags: ['fx_won'] } }])] })
+    begin(g)
+    open(g, 'n')
+    act(g)
+    const b = g.state.battle!
+    expect(b.mode).toBe('net')
+    expect(b.origin.ext).toMatchObject({ by: 'quest', quest: 'fx_t', node: 'n' })
+    expect(windowOf(g.state)).toMatchObject({ node: 'n', step: 'wait', launched: 'battle' })
+    g.state.battle!.result = { outcome: 'win', text: '' } as never
+    await g.finishBattle()
+    expect(flagOn(g, 'fx_won')).toBe(true)
+    expect(nodes(g).n).toBe('done')
+    expect(windowOf(g.state)).toBeNull()
+    const h = rig({ quests: [line([{ id: 'n', title: '內海', kind: 'netfight', at: HOME, netfight: { foes: [{ en: 'en_thug' }], grade: 1 }, success: { set_flags: ['fx_won'] } }])] })
+    begin(h)
+    open(h, 'n')
+    act(h)
+    h.state.battle!.result = { outcome: 'jack_out', text: '' } as never
+    await h.finishBattle()
+    expect(windowOf(h.state)).toBeNull()
+    expect(nodes(h).n).toBe('open')
+  })
+
+  it('combat.map：special_map 的名字進戰鬥的 place，地圖定義的 battle { cover, field } 成為開戰的遮蔽與場地；查不到的地圖載入就擋', () => {
+    const map = { id: 'sm_dock', name: '碼頭', kind: 'subnet', size: [3, 3], sheets: [{ id: 's', name: '圖', size: [3, 3], layout: ['###', '#E#', '###'], legend: { ...NET_LEGEND }, cells: [{ id: 'E1', at: [1, 1], mark: 'E', name: '入口' }] }], battle: { cover: 'dense', field: { dark: true } } }
+    const stub: ContentPack = { id: 'sm', content: { special_map: [map] } } as unknown as ContentPack
+    const features = [STUBS, questFeature, TEST_COMBAT, toyActivity('opinion'), toyActivity('commission')]
+    const g = makeGame({ features, content: [SUPPORT, stub, { id: 'q', content: { quest: [line([op(), { id: 'f', title: '打一場', kind: 'combat', at: HOME, combat: { foes: [{ en: 'en_thug' }], grade: 1, map: 'sm_dock' }, success: { set_flags: ['fx_won'] } }])] } } as unknown as ContentPack] }).game
+    g.state.location = { district: 'd_old', block: 'blk_home' } as never
+    begin(g)
+    open(g, 'f')
+    act(g)
+    expect(g.state.battle!.origin.place).toBe('碼頭')
+    expect(g.state.battle!.field).toMatchObject({ dark: true })
+    expect(g.state.battle!.origin.ext).toMatchObject({ map: 'sm_dock' })
+  })
+
+  it('玩法沒有裝：點灰掉，原因「這一步要的玩法沒有裝。」；開得了視窗的 choice 也一樣；netfight 不再灰掉（直接開內海戰，M6 收尾修正批・丙）；commission 的 variants 由 M6-legend 做（這裡只看它列得出來）', () => {
     const g = rig({
       quests: [line([
         op({ id: 'o' }), cm({ id: 'm' }),
@@ -841,7 +916,7 @@ describe('opinion 與 commission：玩法活動的交回（DATA 14.4）', () => 
     })
     begin(g)
     const reasons = Object.fromEntries(uses(g).map((u) => [u.name, u.block]))
-    expect(reasons['任務：內海']).toBe(NO_NETFIGHT)
+    expect(reasons['任務：內海']).toBeNull()
     expect(reasons['任務：委託']).toBeNull()
     expect(reasons['任務：輿論戰']).toBeNull()
     expect(reasons['任務：傳奇']).toBeNull()

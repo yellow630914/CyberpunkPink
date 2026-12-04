@@ -239,8 +239,8 @@ describe('M3 每一張都適用的規定', () => {
     expect(checkActionModes(real).map((v) => v.file)).toEqual(['features/netcombat/bad.ts'])
   })
 
-  it('第 7 條（地圖）：netrun、maze、explore 的 k.grid 處理函式（onEnter、usesOf、onMark）一開頭就先看是哪個世界的地圖', () => {
-    expect(checkGridWorldGuards(readTree(SRC), ['netrun', 'maze', 'explore']).map((v) => v.message)).toEqual([])
+  it('第 7 條（地圖）：netrun、maze、explore 與任何註冊 k.grid.peopleOn 的功能，k.grid 處理函式（onEnter、usesOf、onMark、peopleOn）一開頭就先看是哪個世界的地圖', () => {
+    expect(checkGridWorldGuards(readTree(SRC)).map((v) => v.message)).toEqual([])
   })
 
   it('第 7 條（地圖）的反例：沒先看的處理函式抓得到（內嵌的、轉給同一個功能裡別的函式的、直接給函式名的）；先看了的不算；寫錯功能名字抓得到', () => {

@@ -39,16 +39,16 @@ export {
   acceptIntro, acceptPost, autoCandidates, autoDraft, bondPool, boardUses, enteredLines, introText, introView, knockDoor, knockUses, onBoard, onReport, parseKnockId, placeOfState, rogueDoorOf, skipIntro, talkQuest, topicRows,
 } from './triggers'
 export type { IntroView, TopicRow } from './triggers'
-export { applyPosted, boardPosts, postedChanges, questLog, questMarkers, whereOf } from './views'
-export type { BoardPost, DoneNodeView, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
+export { applyPosted, boardPosts, postedChanges, questLog, questMarkers, questOrphans, whereOf } from './views'
+export type { BoardPost, DoneNodeView, MarkerAt, MissedNodeView, OpenNodeView, QuestLogEntry, QuestLogGroup, QuestMarker, QuestPlace, QuestWhere } from './views'
 export {
   ACT_ACTION, CLOSED_ACTION, DEADLINE_ACTION, DEADLINE_TAG, END_TAG, LEAVE_ACTION, NODE_ACTION, NODE_TAG, OPEN_ACTION, POSTED_ACTION, QUEST_ACTIVITY, SEEN_ACTION,
-  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, tick, useId, windowOf, windowView,
+  actNode, currentMapKind, leaveNode, openNode, parseUseId, questUses, seeQuest, tick, useId, windowOf, windowView,
 } from './run'
 export type { CheckView, WindowOptionView, WindowView } from './run'
 export { deadlineView, remainingDays } from './deadline'
 export type { DeadlineView } from './deadline'
-export { availability, hereMatches, NO_NETFIGHT, NO_PLAY } from './nodes'
+export { availability, hereMatches, NO_PLAY } from './nodes'
 export { NO_VARIANT, legendHint, pickVariant, pickedOf, variantCoverageProblems, variantsOf } from './legend'
 export type { Variant } from './legend'
 

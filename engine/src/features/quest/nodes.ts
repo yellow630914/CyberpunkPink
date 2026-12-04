@@ -22,7 +22,6 @@ export type ActionKind = (typeof ACTION_KINDS)[number]
 /** 動作要的玩法沒有裝時給玩家看的原因。 */
 export const NO_PLAY = '這一步要的玩法沒有裝。'
 /** 內海戰鬥的任務點：netcombat 沒有「由活動單獨開一場」的入口（M6-quest-run 回報），先灰掉。 */
-export const NO_NETFIGHT = '這一步的內海戰鬥還沒有入口。'
 
 export interface CompiledOption {
   raw: Raw
@@ -184,12 +183,11 @@ export function hereMatches(k: Kernel, state: GameState, at: unknown, mapKind: s
   return true
 }
 
-/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 沒有入口；其餘一定有。沒問題是 null。 */
+/** 這個動作要的玩法有沒有裝：opinion 與 commission 要有人登記那種活動；netfight 開的是核心的內海戰場（一定有）；其餘一定有。沒問題是 null。 */
 export function playBlock(k: Kernel, kind: string | null): string | null {
   if (kind === 'opinion' || kind === 'commission') {
     if (!k.activity.get(kind)) return NO_PLAY
   }
-  if (kind === 'netfight') return NO_NETFIGHT
   return null
 }
 

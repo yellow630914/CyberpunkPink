@@ -992,7 +992,7 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
     expect(boardPosts(g.k, g.state, here)).toEqual([])
     flag(g, 'oth_open')
     const posts = boardPosts(g.k, g.state, here)
-    expect(posts).toEqual([{ quest: 'oth_post', text: '找人幫忙搬貨', district: 'd_old', since: 1440 + 9 * 60 }])
+    expect(posts).toEqual([{ quest: 'oth_post', text: '找人幫忙搬貨', district: 'd_old', since: 1440 + 9 * 60, block: null }])
     // 寫了 block 的貼文只出現在那一塊
     expect(boardPosts(g.k, g.state, { district: 'd_old', block: 'blk_home' }).map((p) => p.quest)).toEqual(['oth_b', 'oth_post'])
     expect(boardPosts(g.k, g.state, { district: 'd_nowhere' })).toEqual([])

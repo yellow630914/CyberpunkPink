@@ -166,6 +166,41 @@ function pooled(run: Run, scope: Scope, point: string): EventEntry[] {
   return got
 }
 
+/** 這個範圍現在擲得了嗎：副本進行中只放 in_commission 的、每天的件數沒滿、沒在冷卻。collect 與 previewScope 共用。 */
+function scopeOpen(d: DirectorState, commission: boolean, scope: Scope, at: GameTime): boolean {
+  if (commission && !scope.in_commission) return false
+  if (scope.daily_cap !== null && scopeCountToday(d, scope.id, at.day) >= scope.daily_cap) return false
+  return minutesOf(at) >= (d.scopes[scope.id]?.until ?? 0)
+}
+
+/** 這個範圍、這個觸發點的候選與權重（過了內容篩選、重複天數、where、when、requires；權重 0 的拿掉）。collect 與 previewScope 共用。 */
+function weightedPool(k: Kernel, state: GameState, scope: Scope, point: string, at: GameTime, where: Record<string, unknown> | undefined, exclude: ReadonlySet<string>, extra: readonly EventEntry[]): Array<{ e: EventEntry; w: number }> {
+  const pool = eligibleEvents(k, state, scope, point, { ...(where ? { where } : {}), at, exclude, ...(extra.length > 0 ? { extra } : {}) })
+  return pool.map((e) => ({ e, w: eventWeight(k, state, e) })).filter((x) => x.w > 0)
+}
+
+/** 掛點 director.preview 的回答：照 collect 同一條篩選、不擲骰，這一個範圍的這一個觸發點現在的機率與候選（權重比）。 */
+export interface ScopePreview { chance: number; events: Array<{ id: string; name: string; weight_pct: number }> }
+
+export function previewScope(k: Kernel, state: GameState, scopeId: string, point: string, where?: Record<string, unknown>): ScopePreview {
+  const none: ScopePreview = { chance: 0, events: [] }
+  const scope = scopeOf(k, scopeId)
+  const prob = scope?.triggers[point]
+  if (!scope || prob === undefined) return none
+  const d = directorOf(state)
+  const commission = k.activity.active(state).some((a) => a.kind === 'commission')
+  if (!scopeOpen(d, commission, scope, state.time)) return none
+  const queued = new Set([...d.deferred, ...d.notices].map((q) => q.event))
+  const weighted = weightedPool(k, state, scope, point, state.time, where, queued, poolEvents(k, state, scope, point))
+  const total = weighted.reduce((n, x) => n + x.w, 0)
+  if (total <= 0) return none
+  const nameOf = (e: EventEntry): string => (typeof e.name === 'string' && e.name.trim() ? e.name : typeof e.title === 'string' && e.title.trim() ? e.title : typeof e.text === 'string' && e.text.trim() ? e.text : e.id)
+  const events = weighted
+    .map(({ e, w }) => ({ id: e.id, name: nameOf(e), weight_pct: Math.round((w / total) * 1000) / 10 }))
+    .sort((a, b) => b.weight_pct - a.weight_pct || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return { chance: prob, events }
+}
+
 function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[] {
   const { k, state, d } = run
   const out: Candidate[] = []
@@ -189,18 +224,14 @@ function collect(run: Run, scopes: Scope[], pass: Pass, now: number): Candidate[
     for (const scope of scopes) {
       const prob = scope.triggers[trigger.point]
       if (prob === undefined || got.has(scope.id)) continue
-      if (!allowedHere(run, scope)) continue
-      if (scope.daily_cap !== null && scopeCountToday(d, scope.id, pass.at.day) >= scope.daily_cap) continue
-      if (now < (d.scopes[scope.id]?.until ?? 0)) continue
+      if (!scopeOpen(d, run.commission, scope, pass.at)) continue
       // 所有亂數用「存檔種子＋時間＋觸發點＋範圍」：回退之後重來會得到同樣的結果
       const rng = deriveRng(state.rng, `director/${now}/${trigger.point}/${scope.id}`)
       if (!rng.chance(prob)) continue
       // 篩選後一件都沒有：當作沒發生，不吃冷卻。已經當成「長出來」放行的這一回合不再抽第二次
       const taken = out.filter((c) => c.forced)
       const exclude = taken.length > 0 ? new Set([...queued, ...taken.map((c) => c.event.id)]) : queued
-      const extra = pooled(run, scope, trigger.point)
-      const pool = eligibleEvents(k, state, scope, trigger.point, { ...where, at: pass.at, exclude, ...(extra.length > 0 ? { extra } : {}) })
-      const weighted = pool.map((e) => ({ e, w: eventWeight(k, state, e) })).filter((x) => x.w > 0)
+      const weighted = weightedPool(k, state, scope, trigger.point, pass.at, trigger.where, exclude, pooled(run, scope, trigger.point))
       if (weighted.length === 0) continue
       const event = rng.weighted(weighted, (x) => x.w).e
       got.add(scope.id)

@@ -3,12 +3,13 @@
 // 加上牆報貼文「第一次成立」的記錄：每天 08:00 寫進 state.ext.quest.posted（run.ts 的 tick 呼叫 applyPosted），視圖只讀。
 
 import type { ContentEntry, GameState, GameTime, Kernel } from '../../core'
-import { compareText, isRecord, tagsAllowed, toMinutes } from '../../core'
+import type { SheetDef } from '../../core'
+import { compareText, isRecord, markersInLayout, tagsAllowed, toMinutes } from '../../core'
 import { deadlineView } from './deadline'
 import type { DeadlineView } from './deadline'
 import { blockedFlags } from './exclusive'
 import type { ClosedWhy, LineId, QuestEntry, QuestStore } from './model'
-import { LINES, LINE_NAME, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
+import { LINES, LINE_NAME, START_ACTION, peekStore, questEntries, questEntry, readStore, storeChange } from './model'
 import { availability, compiledNode, nodeList } from './nodes'
 import { startBlock } from './start'
 
@@ -56,13 +57,13 @@ function netEntry(k: Kernel, id: string): { kind: string; e: Raw } | null {
 }
 
 /** 這一處的地圖（special_map）的圖與樓層的資料：site、area 讀 floors 與 map；固定子網讀 map；群落讀 colony.map（沒有就讀 map）。 */
-function floorSource(k: Kernel, kind: 'site' | 'area' | 'net', id: string): { floors: Raw[]; sheets: Raw[] } | null {
+function floorSource(k: Kernel, kind: 'site' | 'area' | 'net', id: string): { floors: Raw[]; sheets: Raw[]; mapId: string | null } | null {
   const hit = kind === 'net' ? netEntry(k, id)?.e : k.content.hasKind(kind) ? asRec(k.content.get(kind, id)) : null
   if (!hit) return null
   const colony = asRec(hit.colony)
   const mapId = typeof colony?.map === 'string' ? colony.map : hit.map
   const map = typeof mapId === 'string' && k.content.hasKind('special_map') ? asRec(k.content.get('special_map', mapId)) : null
-  return { floors: Array.isArray(hit.floors) ? hit.floors.filter(isRecord) : [], sheets: Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [] }
+  return { floors: Array.isArray(hit.floors) ? hit.floors.filter(isRecord) : [], sheets: Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [], mapId: map && typeof mapId === 'string' ? mapId : null }
 }
 
 /** at.floor（整數第幾層、圖的 id、或它們的陣列）換成圖的 id 的清單；沒寫 floor 是 null（不限哪一層）。查不到的整數／id 原樣（字串）或略過（整數）。 */
@@ -153,6 +154,8 @@ export interface QuestLogEntry {
   day: number | null
   /** 有沒有沒看過的日誌條目 */
   new: boolean
+  /** 這條線的日誌條目是不是都看過了（new 的反面；動作 seeQuest 之後是 true，存進存檔） */
+  seen: boolean
   /** 完成的：結局的 id 與名字 */
   ending?: { id: string; title: string }
   /** 停住的：白話的原因 */
@@ -167,7 +170,7 @@ export interface QuestLogEntry {
 
 export interface QuestLogGroup { line: LineId; name: string; quests: QuestLogEntry[] }
 
-const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限到了，沒趕上', failed: '沒有成功' }
+const WHY: Record<ClosedWhy, string> = { missed: '已錯過', expired: '期限到了，沒趕上', failed: '任務失敗' }
 
 const titleOf = (e: QuestEntry): string => (typeof e.title === 'string' && e.title.trim() ? e.title : e.id)
 const nodeOf = (e: QuestEntry, id: string): Raw | undefined => (Array.isArray(e.nodes) ? e.nodes.find((n) => isRecord(n) && n.id === id) : undefined)
@@ -195,10 +198,13 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
     groups.set(row.line, list)
     void e
   }
-  const base = (e: QuestEntry): Pick<QuestLogEntry, 'id' | 'title' | 'summary' | 'line' | 'new'> => ({
+  const base = (e: QuestEntry): Pick<QuestLogEntry, 'id' | 'title' | 'summary' | 'line' | 'new' | 'seen'> => {
+    const fresh = store.log.some((x) => x.quest === e.id && !x.seen)
+    return {
     id: e.id, title: titleOf(e), summary: typeof e.summary === 'string' ? e.summary : '', line: (LINES as readonly unknown[]).includes(e.line) ? (e.line as LineId) : 'other',
-    new: store.log.some((x) => x.quest === e.id && !x.seen),
-  })
+      new: fresh, seen: !fresh,
+    }
+  }
   const missedNodes = (e: QuestEntry, nodes: Record<string, string>): MissedNodeView[] => Object.entries(nodes)
     .filter(([, st]) => st === 'closed')
     .map(([nid]) => ({ node: nid, title: (nodeOf(e, nid)?.title as string | undefined) ?? nid, why: '已錯過' }))
@@ -252,9 +258,18 @@ export function questLog(k: Kernel, state: GameState): QuestLogGroup[] {
   return out
 }
 
+/** 失效的進度（讀檔時內容裡已經沒有的線或任務點，由 orphanChanges 搬走的）：一筆一句的資料；node 是整條線不見時的 null。 */
+export function questOrphans(state: Pick<GameState, 'ext'>): Array<{ quest: string; node: string | null; from: 'active' | 'done' | 'closed' }> {
+  return peekStore(state).orphans.map((o) => ({ quest: o.quest, node: o.node ?? null, from: o.from }))
+}
+
 // ---- 牆報 ----
 
-export interface BoardPost { quest: string; text: string; district: string; block?: string; since: number }
+/**
+ * block：這則現在接不了的原因（一句完整的話；接得了是 null；和 GridUse.block 同一個慣例）：開頭的條件沒成立（startBlock），或視窗、活動擋著（接的時候會被擋的那一句）。畫面照它灰掉「接」。
+ * pinned：貼文只貼在某一塊街區時那塊街區的 id（原本叫 block；M6 收尾丙 8 讓出名字）；整區的沒有。
+ */
+export interface BoardPost { quest: string; text: string; district: string; pinned?: string; since: number; block: string | null }
 
 const boardStart = (e: QuestEntry): Raw | null => (isRecord(e.start) && e.start.kind === 'board' ? e.start : null)
 
@@ -274,8 +289,9 @@ export function boardPosts(k: Kernel, state: GameState, place: QuestPlace): Boar
     if (!s || !boardHere(s, place) || startBlock(k, state, e.id) !== null) continue
     const district = typeof s.district === 'string' ? s.district : (place.district ?? '')
     out.push({
-      quest: e.id, text: typeof s.text === 'string' ? s.text : '', district, ...(typeof s.block === 'string' ? { block: s.block } : {}),
+      quest: e.id, text: typeof s.text === 'string' ? s.text : '', district, ...(typeof s.block === 'string' ? { pinned: s.block } : {}),
       since: Object.prototype.hasOwnProperty.call(store.posted, e.id) ? (store.posted[e.id] as number) : now,
+      block: k.activity.blockOf(state, `commit:${START_ACTION}`),
     })
   }
   return out.sort((a, b) => b.since - a.since || compareText(a.quest, b.quest))
@@ -315,7 +331,14 @@ export interface QuestMarker {
   status: 'available' | 'active' | 'urgent'
   priority: 'quest'
   title: string
+  /**
+   * 格子座標（任務點在格子圖上時；M6 收尾丙 8）：map 是 special_map 的 id、sheet 是那張圖（層）、x、y 是格子。
+   * 街區與橋接區：設施的格子（start.facility／at.facility、牆報板、流竄 AI 的門）；要地、區域、固定子網與群落：where.marker 那一格，沒寫是這一層掃描順序第一個 E。
+   * 查不到格子（沒有設施、npc 跟著走、圖不在）沒有這個欄位。
+   */
+  at?: MarkerAt
 }
+export interface MarkerAt { map: string; sheet: string; x: number; y: number }
 
 /** 固定子網與群落（要標的 net）；網內的街區不是（照舊不標）。 */
 const isNetPlace = (k: Kernel, id: string): boolean => netEntry(k, id) !== null
@@ -335,6 +358,55 @@ function placeIs(k: Kernel, place: QuestPlace, where: QuestWhere | null, at: unk
   if (where.kind !== 'block' && where.kind !== 'bridge' && where.kind !== 'net') return false
   if (place.block !== where.id) return false
   return where.facility === undefined || place.facility === where.facility
+}
+
+/** 一張圖（sheet）上找格子：先看 cells 的 id（標記）、再看版面掃描出來的 id；沒給 marker 時取第一個 E（沒有 E 取 cells 第一個）。 */
+function cellOn(sheet: Raw, marker?: string): [number, number] | null {
+  const cells = (Array.isArray(sheet.cells) ? sheet.cells : []).filter(isRecord).filter((c) => Array.isArray(c.at) && c.at.length === 2 && typeof c.at[0] === 'number' && typeof c.at[1] === 'number') as unknown as Array<{ id?: unknown; at: [number, number]; mark?: unknown; rogue_door?: unknown }>
+  if (marker !== undefined) {
+    const m = cells.find((c) => c.id === marker)
+    if (m) return m.at
+    const scanned = Array.isArray(sheet.layout) ? markersInLayout(sheet as unknown as SheetDef).find((c) => c.id === marker) : undefined
+    return scanned ? scanned.at : null
+  }
+  const first = cells.find((c) => c.mark === 'E') ?? cells[0]
+  return first ? first.at : null
+}
+
+const sheetsOf = (map: Raw | null): Raw[] => (Array.isArray(map?.sheets) ? (map!.sheets as unknown[]).filter(isRecord) : [])
+
+/** 這個標記在格子圖上的座標（QuestMarker.at）；放不到格子上是 undefined。 */
+function markerAt(k: Kernel, place: QuestPlace, where: QuestWhere, rawAt: unknown): MarkerAt | undefined {
+  const out = (map: string, sheet: Raw, pt: [number, number] | null): MarkerAt | undefined => (pt ? { map, sheet: String(sheet.id), x: pt[0], y: pt[1] } : undefined)
+  if (where.kind === 'site' || where.kind === 'area' || where.kind === 'net') {
+    const kind = where.kind
+    const src = floorSource(k, kind, where.id)
+    if (!src?.mapId) return undefined
+    const wanted = place.floor ?? floorIds(k, kind, where.id, isRecord(rawAt) ? rawAt.floor : undefined)?.[0]
+    const sheet = src.sheets.find((x) => x.id === wanted) ?? src.sheets[0]
+    return sheet ? out(src.mapId, sheet, cellOn(sheet, where.marker)) : undefined
+  }
+  // 街區、橋接區、牆報、流竄 AI 的門：都在這一塊街區的圖上
+  if (place.block === undefined || !k.content.hasKind('block')) return undefined
+  const block = asRec(k.content.get('block', place.block))
+  const mapId = typeof block?.map === 'string' ? block.map : null
+  const map = mapId && k.content.hasKind('special_map') ? asRec(k.content.get('special_map', mapId)) : null
+  const sheet = sheetsOf(map)[0]
+  if (!mapId || !sheet) return undefined
+  if (where.kind === 'board') {
+    const fac = asRec(block?.facilities) ?? {}
+    const board = Object.entries(fac).find(([, f]) => {
+      const type = isRecord(f) && typeof f.type === 'string' ? f.type : null
+      return type !== null && k.content.hasKind('facility_type') && (asRec(k.content.get('facility_type', type)) as { board?: unknown } | null)?.board === true
+    })
+    return board ? out(mapId, sheet, cellOn(sheet, board[0])) : undefined
+  }
+  if (where.kind === 'rogue') {
+    const door = (Array.isArray(sheet.cells) ? sheet.cells : []).find((c) => isRecord(c) && c.rogue_door === where.id) as { at?: unknown } | undefined
+    return door && Array.isArray(door.at) && door.at.length === 2 ? out(mapId, sheet, door.at as [number, number]) : undefined
+  }
+  if ((where.kind === 'block' || where.kind === 'bridge') && where.facility !== undefined) return out(mapId, sheet, cellOn(sheet, where.facility))
+  return undefined
 }
 
 /**
@@ -377,7 +449,10 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
         if (typeof s.rogue === 'string' && place.rogue_doors?.includes(s.rogue) && place.block !== undefined) where = { kind: 'rogue', id: s.rogue, name: nameOf(k, 'rogue_ai', s.rogue) }
         break
     }
-    if (where) out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e) })
+    if (where) {
+      const at = markerAt(k, place, where, s.kind === 'npc' ? s.where : s.kind === 'block' ? { where: 'block', block: s.block, ...(typeof s.facility === 'string' ? { facility: s.facility } : {}) } : undefined)
+      out.push({ quest: e.id, role: 'start', where, status: 'available', priority: 'quest', title: titleOf(e), ...(at ? { at } : {}) })
+    }
   }
   // 回報點
   const since = new Map<string, number>()
@@ -400,7 +475,8 @@ export function questMarkers(k: Kernel, state: GameState, place: QuestPlace): Qu
       }
       if (!where) continue
       const dl = c.deadline ? deadlineView(k, state, a, c.id, c.deadline) : null
-      out.push({ quest: qid, node: c.id, role: 'report', where, status: dl?.urgent ? 'urgent' : 'active', priority: 'quest', title: `${titleOf(e)}：${c.title}` })
+      const cell = markerAt(k, place, where, at)
+      out.push({ quest: qid, node: c.id, role: 'report', where, status: dl?.urgent ? 'urgent' : 'active', priority: 'quest', title: `${titleOf(e)}：${c.title}`, ...(cell ? { at: cell } : {}) })
       since.set(`${qid}:${c.id}`, a.since)
     }
   }

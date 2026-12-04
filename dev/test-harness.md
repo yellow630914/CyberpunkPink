@@ -55,6 +55,12 @@
   - `M6_SETUPS`（選項 `{ seed?, ai?, without?, world? }`；`world` 換一份改過的 `m6World()`）：`mech_duel`（回傳 `setup: MECH_DUEL`：徒步四人〔I 級、生命 400〕對女武神＋戰姬機咲，由測試 `startBattle`）、`mech_own`（第 13 天；主角、喬、路人各一具背著的標準機，第 1 天取得；`MECH_OWN_BATTLE` 是三人對兩個一碰就倒的精英）、`quest_demo`（四號塔巷子的樓長室，何伯在、線還沒開頭）、`dress_shift`（咖啡店；主角穿白襯衫與百褶裙、喬在名冊與隊上）、`reef_wall`（兩人各一副甲板、潛入中、站在暗礁的水道口、買好水道圖、沉溺 50）、`deep_two`（沉溺 55，從牆開進深海第一個海域）、`evergleam_door`（沉溺 65，在門町的園門前；`COLONY_CELLS` 是入口、園門、居民的門）、`site_floors`（後巷；灰塔的入口在 F1；任務線早上 08:00 自動開頭；主角帶一副甲板，事件的 `move { net }` 用）、`chute`（後巷；滑道的投口在 F2；背包有頭燈）。`M6_SETUP_NAMES`、`M6_PC`、`M6_PILOTS`、`M6_BLOCKS`、`M6_QUEST`、`M6_HEBO`、`M6_SITE`、`M6_CHUTE`、`M6_NET_MAP`、`M6_COLONY`、`FERRY_CELLS` 是常數。
   - 網內的小工具：`clearNetLayer(game, last?)`（這一層的遭遇打贏〔守閘門的優先、走得到旁邊的才打〕、走到閘門、往下一層或通過；最後一層由首領收掉這一趟的〔永晝園的接待員〕就不走閘門）、`winNetFoe`、`walkNet(game, cell)`（走到一格，路上撞上的戰鬥打完；一般地圖也能用）。
   - 報告前綴：`M6_ACTION_PREFIXES` ＝ M5 的加 `M6_NEW_PREFIXES`（`mech`、`quest`、`later`、`reef`、`wreck`、`deep`、`colony`、`evergleam`、`sites`）。
+- M6 收尾「NPC 站在格子上」加的（`src/testkit/people.ts`；dev/work/M6-people-core.md 格甲一第 9 項；dev/adr/0023 P13）：站在格子上的人是推導的（核心的 `gridPeople`，回答者是各功能的 `k.grid.peopleOn`），測試要「站到某個人旁邊」用這三個：
+  - **`standOn(game, x, y)`**：同一張圖、同一張 sheet 只換座標（提交一份 `test.stand`：看過的格子跟著記、`map.at`）；不走路，所以不觸發進格的掛點與標記、不換圖、不改 `location`（站上 F 不算進了設施）。那一格要走得上去，不在格子圖上丟錯。活動進行中照樣可以（第一次用到時替這一局的 kernel 放行 `commit:test.stand`，戰鬥與等著選的戰敗照擋）。
+  - **`peopleOf(game)`**（就是 `gridPeople`）與 `personOf(game, id)`（找不到是 undefined）：這一刻站在這張圖上的人，含 `by`、`dist`、`near`、`seen`。
+  - **`meet(game, id)`**：在 `gridPeople` 找到他（找不到丟「<id> 不在這張圖上」），照 `approachOf` 的 `to` 用 `standOn` 站過去（已經相鄰不動；走不到丟錯），回傳站好之後的他（`near` 一定是 true）。
+  - **舊測試因為「要相鄰」而紅**（子組做完之後：在格子圖上聊天、送禮、交涉、主動行動指定 NPC、任務的「談那件事」都要站在旁邊）：在互動之前加一行 `meet(game, id)`，**不要改互動的預期**。
+  - `HOME_FLAT`、`HOME_FLAT_CONTENT`（`worldHome.ts`）：住宅街 F2 沒有版面圖的小單位 `r_smoke_flat`（一級、最高二級），不在 `HOME_CONTENT` 裡，要的測試放進 `content`。
 
 ## 2. 探針介面
 - 在 L3～L5 開唯讀的觀察點：提交報告前後、每一個掛鉤被呼叫時、登錄表註冊時、任務鏈每一步的狀態變化。
@@ -93,6 +99,8 @@
 - M4 加的（`tests/core/layers.test.ts`「M4 每一張都適用的規定」；dev/work/M4-plan.md 規定第 3、4 條）：十四個新功能資料夾（`cyberware`、`craft`、`medical`、`drugs`、`sink`、`lure`、`malware`、`tuning`、`contract`、`nightclass`、`arena`、`curtain`、`unreg`、`auction`）都只 import 核心（`checkCoreOnlyImports`）、都在總表 `FEATURES` 裡、沒有一處讀寫別的功能的 `state.ext.<鍵>`、彼此沒有互相 import。
 
 - M6 加的（`tests/smoke/m6-layers.test.ts`；dev/work/M6-smoke.md 第 4 點）：`mech`、`quest`、`later`、`wreck`、`deep`、`colony`、`evergleam`、`sites` 只 import 核心、彼此不 import、都在 `FEATURES`；`checkExtReads` 對它們沒有違規、`EXT_READ_EXCEPTIONS` 沒有 M6 的（M6 不需要例外；網內地圖實例的 `ext.net` 由 netrun 寫、deep 與 evergleam 只讀格式，是地圖實例的資料，不算）；對照組：假的別的功能讀它們的鍵會被抓到。
+
+- M6 收尾「NPC 站在格子上」加的（`tests/core/layers.test.ts`「第 7 條」、`tests/core/M6-people-core.test.ts`「格甲一 9」；dev/adr/0023 P13）：第 7 條（地圖）的掛點多 `peopleOn`，守門函式多認 `isStreetMapKind`、`isHomeMapKind`、`isRideMapKind`、`isBlockMapHere`（`GRID_GUARD_FUNCTIONS`）；受檢的功能由 `gridGuardFeatures(files)` 算：`GRID_GUARDED_FEATURES`（netrun、maze、explore）加上程式碼裡有 `k.grid.peopleOn(` 的功能（註解與字串裡的不算），它的 `onEnter`、`usesOf`、`onMark` 也一起查。`checkGridWorldGuards(files)` 不給清單時就用它。
 
 ## 6. 四種測試
 

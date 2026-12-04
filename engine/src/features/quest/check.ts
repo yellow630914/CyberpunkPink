@@ -26,7 +26,7 @@ const isNodeId = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9
 const knownTag = (t: string): boolean => (CONTENT_TAGS as readonly string[]).includes(t) || /^(ai|rogue|tendency):.+/.test(t)
 
 const NODE_KEYS = ['id', 'title', 'kind', 'at', 'requires', 'allies', 'dress', 'key', 'tags', 'adult_scene', 'deadline', 'feed', 'later', 'text', 'grade', 'success', 'fail', 'alt', 'extra', 'check', 'options', 'combat', 'netfight', 'opinion', 'commission', 'variants']
-const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra']
+const OPTION_KEYS = ['label', 'requires', 'allies', 'tags', 'adult_scene', 'text', 'check', 'combat', 'netfight', 'opinion', 'success', 'fail', 'alt', 'extra', 'goes']
 const START_KEYS = ['kind', 'requires', 'notice', 'npc', 'where', 'block', 'facility', 'text', 'district', 'rogue', 'weight', 'when']
 const ENTRY_KEYS = ['id', 'title', 'summary', 'line', 'tags', 'start', 'nodes', 'endings', 'exclusive', 'missable', 'repeatable']
 const ACTION_BY_KIND: Record<string, string | undefined> = { check: 'check', combat: 'combat', netfight: 'netfight', opinion: 'opinion', commission: 'commission' }
@@ -83,11 +83,13 @@ interface Ctx {
   rules: ReturnType<typeof questRules>
   endingIds: Set<string>
   c: CompiledQuest
+  /** 正在檢查的任務點 id（結果裡的 dress 預設到這個任務點結束用；不在任務點裡是 undefined） */
+  node?: string
 }
 
 /** 一個結果：轉好、查 delta 與 complete；收集寫的旗標與推的計數器。 */
 function takeOutcome(x: Ctx, raw: unknown, path: string, opts: { expire?: boolean; tags?: string[] } = {}): Outcome {
-  const r = convertOutcome(x.k, raw, { refs: x.refs, path, ...(opts.expire ? { expire: true } : {}) })
+  const r = convertOutcome(x.k, raw, { refs: x.refs, path, ...(opts.expire ? { expire: true } : {}), ...(x.node !== undefined ? { at: { quest: x.id, node: x.node } } : {}) })
   x.p.push(...r.problems)
   const o = r.outcome
   for (const f of outcomeFlags(o)) x.c.writes.add(f)
@@ -198,7 +200,11 @@ function checkProblems(x: Ctx, raw: unknown, path: string): void {
       if (!isSafeInt(d.dc)) x.p.push(`${path}.dc_if[${i}].dc：要是整數`)
     })
   }
-  for (const key of Object.keys(raw)) if (!['attr', 'skill', 'dc', 'dc_if'].includes(key)) x.p.push(`${path}.${key}：不認得（check 只有 attr、skill、dc、dc_if）`)
+  if (raw.alt_on !== undefined) {
+    const list = Array.isArray(raw.alt_on) ? raw.alt_on : [raw.alt_on]
+    if (list.length === 0 || !list.every((d) => d === 'critical' || d === 'fumble')) x.p.push(`${path}.alt_on：要是 critical 或 fumble（或兩個的陣列）`)
+  }
+  for (const key of Object.keys(raw)) if (!['attr', 'skill', 'dc', 'dc_if', 'alt_on'].includes(key)) x.p.push(`${path}.${key}：不認得（check 只有 attr、skill、dc、dc_if、alt_on）`)
 }
 
 function commissionProblems(x: Ctx, raw: unknown, path: string): void {
@@ -299,6 +305,12 @@ function optionProblems(x: Ctx, raw: unknown, path: string, nodeTags: string[], 
   const actions = (['check', 'combat', 'netfight', 'opinion'] as const).filter((a) => raw[a] !== undefined)
   if (actions.length > 1) x.p.push(`${path}：一個選項最多接一個動作（拿到 ${actions.join('、')}）`)
   for (const a of actions) actionProblems(x, a, raw[a], `${path}.${a}`)
+  if (raw.goes !== undefined) {
+    if (raw.goes !== 'alt') x.p.push(`${path}.goes：只能是 alt（這個選項直接走第三種結果）`)
+    else if (raw.alt === undefined) x.p.push(`${path}.goes：寫了 alt 才導得過去`)
+    else if (actions.length > 0) x.p.push(`${path}.goes：接了動作的選項由動作決定結果（檢定用 check.alt_on）`)
+  }
+  if (isRecord(raw.check) && raw.check.alt_on !== undefined && raw.alt === undefined) x.p.push(`${path}.check.alt_on：寫了 alt 才導得過去`)
   if (raw.adult_scene !== undefined && !isRecord(raw.adult_scene)) x.p.push(`${path}.adult_scene：要是成人場景的格式（when、gate、nature、role、goal、circles、start_position）`)
   const adult = raw.adult_scene !== undefined
   if (adult && tags.length === 0 && nodeTags.length === 0 && !(isTextList(x.entry.tags) && x.entry.tags.length > 0)) x.p.push(`${path}.adult_scene：帶成人場景的選項要有對應的標籤（選項、任務點或線的 tags）`)
@@ -325,7 +337,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
   if (raw.dress !== undefined && !isRecord(raw.dress)) x.p.push(`${path}.dress：要是效果 dress 的格式（物件）`)
   else if (raw.dress !== undefined && x.refs) {
     const e = convertEffect({ kind: 'dress', ...(raw.dress as Raw) }, `${path}.dress`)
-    if (e.effect && x.k.effects.has('dress')) x.p.push(...convertOutcome(x.k, { effects: [e.effect] }, { refs: true, path: `${path}.dress` }).problems.map((m) => m.replace('.effects[0]', '')))
+    if (e.effect && x.k.effects.has('dress')) x.p.push(...convertOutcome(x.k, { effects: [e.effect] }, { refs: true, path: `${path}.dress`, at: { quest: x.id, node: id } }).problems.map((m) => m.replace('.effects[0]', '')))
   }
   if (raw.key !== undefined && typeof raw.key !== 'boolean') x.p.push(`${path}.key：要是 true 或 false`)
   const tags = tagList(x, raw.tags, `${path}.tags`)
@@ -368,6 +380,7 @@ function nodeProblems(x: Ctx, raw: unknown, i: number, seenIds: Set<string>, dea
     else if (tags.length === 0 && !(isTextList(x.entry.tags) && x.entry.tags.length > 0) && !optionTags.some((t) => t.length > 0)) x.p.push(`${path}.adult_scene：帶成人場景的任務點要有對應的標籤（任務點或線的 tags）`)
   }
   outcomeFields(x, raw, path, [], refs)
+  if (isRecord(raw.check) && raw.check.alt_on !== undefined && raw.alt === undefined) x.p.push(`${path}.check.alt_on：寫了 alt 才導得過去`)
   if ((kind === 'story' || kind === 'check' || kind === 'combat' || kind === 'netfight' || kind === 'opinion' || (kind === 'commission' && raw.variants === undefined)) && raw.success === undefined) x.p.push(`${path}.success：kind 是 ${String(kind)} 的任務點要寫 success`)
   for (const t of tags) x.c.tags.add(t)
   for (const ts of optionTags) for (const t of ts) x.c.tags.add(t)
@@ -481,7 +494,8 @@ export function compileQuest(k: Kernel, entry: Raw, refs: boolean): CompiledQues
     else { seenEnding.add(e.id); endingIds.add(e.id) }
     if (e.title !== undefined && typeof e.title !== 'string') x.p.push(`endings[${i}].title：要是字串`)
     if (e.summary !== undefined && typeof e.summary !== 'string') x.p.push(`endings[${i}].summary：要是字串`)
-    for (const key of Object.keys(e)) if (!['id', 'title', 'summary', 'reward'].includes(key)) x.p.push(`endings[${i}].${key}：不認得（結局只有 id、title、summary、reward）`)
+    if (e.failed !== undefined && typeof e.failed !== 'boolean') x.p.push(`endings[${i}].failed：要是 true 或 false`)
+    for (const key of Object.keys(e)) if (!['id', 'title', 'summary', 'reward', 'failed'].includes(key)) x.p.push(`endings[${i}].${key}：不認得（結局只有 id、title、summary、reward、failed）`)
   })
 
   c.startRequires = startProblems(x, entry.start)
@@ -492,7 +506,9 @@ export function compileQuest(k: Kernel, entry: Raw, refs: boolean): CompiledQues
     const seen = new Set<string>()
     const deadlines: string[] = []
     entry.nodes.forEach((n, i) => {
+      x.node = isRecord(n) && isNodeId(n.id) ? n.id : undefined
       const cn = nodeProblems(x, n, i, seen, deadlines)
+      x.node = undefined
       if (cn) c.nodes.push(cn)
     })
     if (deadlines.length > 1) x.p.push(`nodes：一條線最多一個任務點帶 deadline（拿到 ${deadlines.join('、')}；DATA 14.5）`)

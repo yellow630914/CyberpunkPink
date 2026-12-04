@@ -565,6 +565,29 @@ export interface EpisodePreview {
   lines: string[]
   /** 播完可以直接開輿論戰（獨家） */
   scoop: boolean
+  /**
+   * 這一集可能抽到的事件（導演的掛點 director.preview 回答；channel 不 import 導演，掛點沒人回答就是空陣列）：chance 是整件事的機率（百分比，一位小數）＝範圍的機率 × 它在候選裡的權重比。
+   * 播出前還不知道評價（grade），寫了 where.grade 的事件算不進來。
+   */
+  events: Array<{ id: string; name: string; chance: number }>
+}
+
+/** 範圍 channel 在 episode 這個觸發點抽事件（資料慣例：event_scopes.json 的 channel）。 */
+export const EPISODE_SCOPE = 'channel'
+
+/** 問導演：這一集會抽到哪些事件（掛點 director.preview；沒有人回答、回答的格式不對都是空陣列）。 */
+function episodeEvents(k: Kernel, state: GameState, plan: Pick<Plan, 'show' | 'tier' | 'host'>): EpisodePreview['events'] {
+  if (!plan.show || plan.host === null) return []
+  const where = { show: plan.show.id, adult: plan.tier, host: plan.host }
+  for (const { result } of askHook(k, 'director.preview', { state, scope: EPISODE_SCOPE, point: EPISODE_TRIGGER, where })) {
+    const r = result as { chance?: unknown; events?: unknown } | undefined
+    if (!r || typeof r.chance !== 'number' || !Array.isArray(r.events)) continue
+    return r.events.flatMap((e: unknown) => {
+      const x = e as { id?: unknown; name?: unknown; weight_pct?: unknown }
+      return typeof x?.id === 'string' && typeof x.weight_pct === 'number' ? [{ id: x.id, name: typeof x.name === 'string' ? x.name : x.id, chance: Math.round((r.chance as number) * x.weight_pct * 10) / 10 }] : []
+    })
+  }
+  return []
 }
 
 /** 開一集之前先看：算式的每一項、難度、四種評價的機率與各自的結果、擋下的原因。 */
@@ -579,6 +602,7 @@ export function episodePreview(k: Kernel, state: GameState, input: EpisodeInput)
     chance: rollOk ? gradeChances(plan.roll!.bonus, plan.roll!.dc) : null,
     results: rollOk ? (Object.fromEntries(GRADES.map((g) => [g, resultOf(k, state, plan, g)])) as Record<Grade, EpisodeResult>) : null,
     options: plan.options, risk: plan.risk, lines: plan.lines, scoop: plan.show?.scoop === true && plan.materials.length > 0,
+    events: episodeEvents(k, state, plan),
   }
 }
 

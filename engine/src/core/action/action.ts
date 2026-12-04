@@ -17,6 +17,7 @@ import { DEGREE_NAME, checkParts, computeDegree, dcFor, makeCheck, verdictOf } f
 import type { Effect, ResolvedEffects } from '../rules/effects'
 import { askedMatches } from '../rules/effects'
 import { areaGrade } from '../rules/grades'
+import { actionTargetBlock } from '../state/hooks'
 import type { ActionKindDef, ActionRegistry, HintCtx } from './kinds'
 
 /** 判定的 DC 預設在參考值 ±3 之內（AI_TASKS 4.1 節）。 */
@@ -118,6 +119,9 @@ export function prepareAction(k: ActionKernel, state: GameState, input: ActionIn
   if (!state.pc || !state.actors[state.pc]) throw new ActionBlocked('還沒有主角。')
   const blocked = def.block?.(state, input)
   if (blocked) throw new ActionBlocked(blocked)
+  // 指定了對象：問掛點 action.target（dev/adr/0023 P6；對象是主角、隊友或沒有對象時不問，沒有人回答時和以前一樣）
+  const far = actionTargetBlock(k, state, input)
+  if (far) throw new ActionBlocked(far)
   const actor = state.pc
   const attr = input.attr ?? def.attr
   const skill = input.skill ?? def.skill

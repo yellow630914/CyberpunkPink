@@ -86,6 +86,41 @@ export interface GridUse {
 }
 export type UseProvider = (ctx: GridCtx, marker: MarkerDef) => GridUse[]
 
+/**
+ * 一個站在格子上的人（k.grid.peopleOn 的回答；dev/adr/0023 P4）。位置是推導的（P1）：同一份狀態一定回同一份，不存檔。
+ * 主角與隊友（state.party）不是 presence：他們和主角是同一個棋子、永遠算在旁邊；回答者自己排除他們（核心也會丟掉）。
+ */
+export interface Presence {
+  /**
+   * 這個人的 id：NPC 的 id；沒有 NPC 資料的人用 `<owner>:<自己的編號>`（例 `netrun:s2/p1`、`home:staff:s1`）。
+   * 同一張圖上同一個 id 只算一個（照註冊順序取第一個，同一個回答者自己回重複的也一樣）。
+   */
+  id: string
+  /** 給玩家看的名字 */
+  name: string
+  /** 站在這一張圖（ctx.sheet）的哪一格：[x, y]，圖內的整數座標。可以站在走不上去的格子上（床、節點）；人不擋路，可以好幾個人同一格 */
+  at: [number, number]
+  /**
+   * 給畫面挑圖示與分組的字；核心不解讀。現在用到的：npc（街上與設施裡的 NPC）、resident（住戶）、visitor（訪客）、staff（家務的人）、
+   * passenger（車上的乘客）、net（網內的人節點）、rogue（渡口的流竄 AI）。
+   */
+  role?: string
+  /**
+   * 當面能做的事（交涉、快駭、搭話）。不在旁邊（切比雪夫 > NEAR_RANGE）的人，核心把每一件 block 是 null 的換成「要站到<name>旁邊才行。」
+   * （原本就有原因的保留原本的），所以「要相鄰」由核心一處保證。具名 NPC 的互動選單由 npcs 給，不放這裡。
+   */
+  uses?: GridUse[]
+  /** 回答的功能自己認得的東西（netrun 的節點標記 id）：畫面做 uses 時原樣傳回給那個功能 */
+  ref?: string
+}
+
+/**
+ * 「誰站在這張圖上」的回答者（k.grid.peopleOn；dev/adr/0023 P4）。ctx 是主角現在這一張圖（ctx.sheet、ctx.at 是主角的位置、ctx.instance 是這份實例）。
+ * 只回**這一張圖**上的人；不是自己的地圖（種類、實例不對）回 []：處理函式的第一行先守門（isStreetMapKind、isHomeMapKind、isRideMapKind、
+ * isBlockMapHere、isNetMapKind……；分層檢查會查）。純函式：只讀狀態，不改（嚴格模式下 gridPeople 會比對）。
+ */
+export type PeopleProvider = (ctx: GridSheetCtx) => Presence[] | void
+
 export interface GridKernel extends RulesKernel {
   grid: GridRegistry
 }
@@ -97,6 +132,7 @@ export class GridRegistry {
   private uses: Array<{ owner: string; fn: UseProvider }> = []
   private sheets: Array<{ owner: string; fn: SheetHook }> = []
   private lights: Array<{ owner: string; fn: LightRule }> = []
+  private people: Array<{ owner: string; fn: PeopleProvider }> = []
 
   constructor(private probe: Probe) {}
 
@@ -162,5 +198,21 @@ export class GridRegistry {
 
   lightRules(): LightRule[] {
     return this.lights.map((x) => x.fn)
+  }
+
+  /**
+   * 誰站在這張圖上（dev/adr/0023 P4）：街上的 NPC（npcs）、家裡的人（home）、車上的乘客（transit）、網內的人節點（netrun）、渡口的流竄 AI（colony）。
+   * 同一個 owner 再註冊是取代（照註冊的位置不變）。核心照它算的是 people.ts 的 gridPeople。見 PeopleProvider。
+   */
+  peopleOn(owner: string, fn: PeopleProvider): void {
+    const at = this.people.findIndex((x) => x.owner === owner)
+    if (at >= 0) this.people[at] = { owner, fn }
+    else this.people.push({ owner, fn })
+    this.reg('grid.people', owner, owner)
+  }
+
+  /** 每一個「誰站在這張圖上」的回答者與它的 owner（照註冊的順序）。 */
+  peopleProviders(): Array<{ owner: string; fn: PeopleProvider }> {
+    return this.people.map((x) => ({ ...x }))
   }
 }

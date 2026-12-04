@@ -24,7 +24,7 @@ export {
 export type { BodyField, BodyOption } from './lookBody'
 export {
   PRIVATE_DETAILS, PRIVATE_GROUPS, PRIVATE_GROUP_KEYS, PRIVATE_TEXT_MAX,
-  adultLookText, isLegacyPrivate, normalizePrivate, privateBlock, privateGroupsOf, privateOf, privateOptions, privateText, readPrivate,
+  PRIVATE_ACTION, adultLookText, isLegacyPrivate, normalizePrivate, privateBlock, privateDraft, privateGroupsOf, privateOf, privateOptions, privateText, readPrivate,
 } from './lookPrivate'
 export type { PrivateGroupKey, PrivateGroupOption, PrivateGroupTable, PrivateOptions } from './lookPrivate'
 export { DEFAULT_GEAR_KINDS, LIFEPATH_TABLES, creationLimits } from './model'

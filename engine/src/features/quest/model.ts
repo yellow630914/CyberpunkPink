@@ -13,6 +13,8 @@ export const EXT = 'quest'
 export const QUEST_KIND = 'quest'
 export const RULE_KIND = 'story_rule'
 export const COUNTER_KIND = 'counter'
+/** 一條線開頭的報告 action（triggers.ts 發；牆報貼文的「接」灰掉原因看 commit:<它> 的活動擋，views.ts 也要用）。 */
+export const START_ACTION = 'quest.start'
 
 /** 旗標的鍵前綴（DATA 14.7）：資料裡寫名稱，引擎加 story:。 */
 export const STORY_FLAG_PREFIX = 'story:'
@@ -211,9 +213,9 @@ export interface QuestEntry extends ContentEntry {
 }
 
 /** 結局的陣列；沒寫視為 [{ id: 'done' }]（DATA 14.2）。 */
-export function endingsOf(e: QuestEntry): Array<{ id: string; title?: string; summary?: string; reward?: unknown }> {
+export function endingsOf(e: QuestEntry): Array<{ id: string; title?: string; summary?: string; reward?: unknown; failed?: boolean }> {
   const list = Array.isArray(e.endings) ? e.endings.filter(isRecord) : []
-  return (list.length > 0 ? list : [{ id: 'done' }]) as Array<{ id: string; title?: string; summary?: string; reward?: unknown }>
+  return (list.length > 0 ? list : [{ id: 'done' }]) as Array<{ id: string; title?: string; summary?: string; reward?: unknown; failed?: boolean }>
 }
 
 export const questEntries = (k: Pick<Kernel, 'content'>): QuestEntry[] => (k.content.hasKind(QUEST_KIND) ? k.content.list<QuestEntry>(QUEST_KIND) : [])

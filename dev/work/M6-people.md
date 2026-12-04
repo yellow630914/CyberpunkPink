@@ -158,3 +158,4 @@
 
 - **子組加一項：遠端傳訊**（DECISIONS 2026-12-04「NPC 格子制的七點」第 3 點）。不在場的認識的人（關係「認識」以上）可以用「傳訊」互動，只開這幾種：傳訊聊天（照聊天的規則，好感變動減半、每天一次）、問近況、約見面、問話題（任務話題可以聊；要當面的回報與交付不行，原因句「這要當面說。」）。其餘（送禮、主動行動、親密、招募、請教與上課）照相鄰規則。動作前綴 `npcs.msg.*`，走 `npc_interact_rule.far_kinds` 的放行；數字放規則表、暫定。介面那張在「附近的人」之外，關係頁每個人多一個「傳訊」入口。不變式在子組的範圍內。
 - **寅組加兩項**（丁回報留下的）：(1) netrun 宣告掛點 `netrun.descend_block`（問「現在不能往下一層的原因」），`markerUses` 的 `g` 與 `descend` 去問；evergleam 回答帳沒結清（取代 `report.before` 丟 `TOLL_BLOCK`），CYBERSPACE 8.9「帳沒結清不能往下」。(2) 拿掉 reef 的 `big_dc`：`engine/data/rules/reef_rule.json`（或 reef_rules.json）的 `"big_dc"`、程式的鍵、`M6-reef-wreck.test.ts:251` 的斷言（大件不限制之後已無用）。
+- **寅組再加**（丙回報留下的）：`features/director/run.ts` 約 312 行 `director.cast` 帶 `tokens: readTokens(s.tokens)`（之後拿掉 flow 的暫存 `castTokens`）；同檔約 484、543 行的 `${x}。` 串法改核心的 `joinSentences`。

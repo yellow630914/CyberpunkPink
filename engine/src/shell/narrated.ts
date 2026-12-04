@@ -12,7 +12,8 @@ import { clone } from '../core/util/clone'
 import { clipBeats } from './battle'
 import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
 import type { NarrateInput, NarrateOutput } from './ai/freeAction'
-import { avatarTextFor, callsFor, peopleFor } from './ai/people'
+import { bystandersPart } from './ai/freeAction'
+import { avatarTextFor, bystandersFor, callsFor, peopleFor } from './ai/people'
 import type { GateOutput } from './ai/sceneTasks'
 import { sceneAiOf } from './ai/settings'
 import type { EventGateResult } from './ai/eventGate'
@@ -56,6 +57,7 @@ export interface NarratedInput {
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
  * report.people（M6 收尾；shell/ai/people.ts 的 peopleFor）：主角、報告的 actor 與隊伍裡每個人的描述（NPC 的三段描述與關係標籤、主角與夥伴的外觀；
  * 草稿帶 adult 而且篩選開著時外觀含私處）；沒有任何人有描述就沒有這個鍵。
+ * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party），最多 4 位；沒有就沒有這個鍵。
  */
 export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {
   const actor = draft.actor ? state.actors[draft.actor]?.name : undefined
@@ -75,6 +77,7 @@ export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, 
     // 定案的結果：功能自己寫在草稿上的（narration.results）；沒有就是沒有，正文只照報告的摘要與經過寫
     results: draft.narration?.results ?? [],
     ...(direction ? { direction } : {}),
+    ...bystandersPart(bystandersFor(k, state, [...(state.pc ? [state.pc] : []), ...state.party, ...(draft.actor ? [draft.actor] : []), ...draft.party.map((p) => p.id)])),
   }
 }
 

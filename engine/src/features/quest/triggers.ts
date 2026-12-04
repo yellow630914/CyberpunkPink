@@ -17,7 +17,7 @@
 import type { Change, GameState, GridUse, Kernel, Launch, MarkerDef, Report, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, dailyCrossings, gridHere, isRecord, joinSentences, tagsAllowed } from '../../core'
 import type { QuestEntry, QuestStore } from './model'
-import { introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
+import { START_ACTION, introOf, nowMinutes, questEntries, questEntry, questOf, readStore, storeChange } from './model'
 import { availability, compiledNode, hereMatches, nodeList, titleOfEntry } from './nodes'
 import { blockedFlags } from './exclusive'
 import { convertRequires } from './convert'
@@ -29,7 +29,7 @@ import { boardPosts } from './views'
 
 const OWNER = 'quest'
 
-export const START_ACTION = 'quest.start'
+export { START_ACTION }
 export const INTRO_ACTION = 'quest.intro'
 export const SKIP_ACTION = 'quest.skip'
 /** 報告的一拍的 tag（資料慣例）：quest.start data { quest, via }；quest.intro data { quest }；quest.skip data { quest } */

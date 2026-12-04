@@ -5,11 +5,12 @@
 // - 探索不花遊戲裡的時間（副本沒有另外的時鐘；SERIES 第 6 節）：要花時間的由功能在 enter 裡加 time 變更。
 
 import type { BattleSetup } from '../battle/setup'
-import type { Change, GameState, GridPos, Launch, MapInstance, MapPlaceWhere, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SheetState, SpecialMapEntry } from '../types'
+import type { Change, GameState, GridPos, Launch, MapInstance, MapPlaceWhere, ReportDraft, ReportTrigger, SheetDef, SheetState, SpecialMapEntry } from '../types'
 import { clone } from '../util/clone'
 import type { GridDir } from './model'
 import { GRID_DIRS, Sheet, genMapProblems, pointKey, sightOf } from './model'
-import type { GridCtx, GridEffect, GridKernel, GridSheetCtx, GridUse } from './registry'
+import { passBlock } from './pass'
+import type { GridCtx, GridEffect, GridKernel, GridSheetCtx } from './registry'
 
 export class GridBlocked extends Error {
   constructor(public readonly reason: string) {
@@ -135,55 +136,6 @@ export function gridHere(k: GridKernel, state: GameState): (GridCtx & { instance
   const map = instanceDef(k, instance)
   const sheetState = instance.sheets[at.sheet] ?? { seen: [], cells: {}, movers: {} }
   return { k, state, map, sheet: new Sheet(sheetDef(map, at.sheet), sheetState.cells), at, step: 0, last: true, instance, sheetState }
-}
-
-export interface GridView {
-  map: string
-  sheet: string
-  name: string
-  size: [number, number]
-  at: [number, number]
-  /** 這一刻看得多遠（sightHere：圖的預設與照明的回答；M6-sites-core）。畫面要畫「光照得到的範圍」用它 */
-  sight: number
-  /** 每一格：看過的給種類，沒看過的是 null */
-  cells: Array<Array<string | null>>
-  /** 站的這一格的標記與現在能做的事（走到了就列出來，按了才做） */
-  here: { marker: MarkerDef | null; uses: GridUse[]; zone?: string }
-  /** 四個方向走不走得過去；走不過去的寫原因 */
-  moves: Record<GridDir, string | null>
-}
-
-/**
- * 從 ctx.at（現在站的那一格）走進 (x, y) 過不過得去；過得去是 null，否則是原因。
- * 要條件的格子（locked）：問登錄表的放行規則（規則拿到的 ctx.at 就是現在站的那一格，單向的鏈路靠它判斷從哪一邊來），
- * 有一條放行就過；沒有人註冊、或註冊的都不放行又沒說原因時，用那種格子預設的原因（CellTraits.lockedReason，沒寫是「門鎖著。」）。
- */
-function passBlock(ctx: GridCtx, x: number, y: number): string | null {
-  const { sheet } = ctx
-  if (!sheet.inBounds(x, y)) return '那邊沒有路。'
-  const traits = sheet.traitsAt(x, y)
-  if (traits.walk) return null
-  if (!traits.locked) return '那邊走不過去。'
-  const fallback = traits.lockedReason ?? '門鎖著。'
-  const rules = ctx.k.grid.passRules(sheet.kindAt(x, y))
-  if (!rules.length) return fallback
-  const reasons = rules.map((fn) => fn(ctx, x, y))
-  return reasons.some((r) => r === null) ? null : (reasons.find((r) => r) ?? fallback)
-}
-
-/** 給畫面的：現在這一張圖看過的格子、站的位置、這一格能做的事、四個方向能不能走。 */
-export function gridView(k: GridKernel, state: GameState): GridView | null {
-  const here = gridHere(k, state)
-  if (!here) return null
-  const { sheet, at, sheetState } = here
-  const marker = sheet.markerAt(at.x, at.y) ?? null
-  const cells = Array.from({ length: sheet.h }, (_, y) => Array.from({ length: sheet.w }, (_, x) => (sheetState.seen[y]?.[x] === '1' ? sheet.kindAt(x, y) : null)))
-  const zone = sheet.zoneAt(at.x, at.y)
-  return {
-    map: at.map, sheet: at.sheet, name: sheet.def.name, size: [sheet.w, sheet.h], at: [at.x, at.y], sight: sightHere(k, here), cells,
-    here: { marker, uses: marker ? k.grid.listUses(here, marker) : [], ...(zone ? { zone } : {}) },
-    moves: Object.fromEntries(Object.entries(GRID_DIRS).map(([dir, [dx, dy]]) => [dir, passBlock(here, at.x + dx, at.y + dy)])) as Record<GridDir, string | null>,
-  }
 }
 
 /**

@@ -1,6 +1,6 @@
 // 測試基礎建設：M5 第二波（家園、派工、店面）冒煙用的假內容（dev/test-harness.md 第 1 節；dev/work/M5-smoke.md）。載在 makeBodyGame 的 `content` 裡。
 //
-//   區      tw_smoke（地下室區）加一個街區 tw_smoke_homes：F1 是 r_smoke_unit 的門面、F2 是 r_smoke_flat（沒有版面圖的小單位）
+//   區      tw_smoke（地下室區）加一個街區 tw_smoke_homes：F1 是 r_smoke_unit 的門面、F2 是 r_smoke_flat（沒有版面圖的小單位；HOME_FLAT_CONTENT，要的測試自己載）
 //   住處    r_smoke_unit：週租 100、最高三級（一～三級各有版面圖：一級 13×8 兩個房間、二級同一張圖、三級兩張圖＝樓上加一樓店面）、可開酒吧
 //   家具    床、沙發、植物、霓虹招牌、置物箱、保險箱、工作台（機械）、倉庫貨架：物品的 furniture 欄位（DOWNTIME 7.1）
 //
@@ -51,6 +51,18 @@ export const HOME_ITEMS = {
 
 export const HOME_RESIDENCE = 'r_smoke_unit'
 export const HOME_BLOCK = 'tw_smoke_homes'
+
+/**
+ * 沒有版面圖的小單位（F2；一級、最高二級、週租 60）：M6-people 丑組「每個住處每一級都有版面」的驗收用（dev/work/M6-people.md 丑 7）。
+ * 不在 HOME_CONTENT 裡（加進去會多一處可租的住處，既有的冒煙與重播不動）：要的測試把 HOME_FLAT_CONTENT 放進 content。
+ */
+export const HOME_FLAT = 'r_smoke_flat'
+export const HOME_FLAT_CONTENT: ContentPack = {
+  id: 'smoke_home_flat',
+  content: {
+    residence: [{ id: HOME_FLAT, name: '住宅街的小單位', district: 'tw_smoke', block: HOME_BLOCK, facility: 'F2', level: 1, max_level: 2, rent: 60 } as never],
+  },
+}
 
 export const HOME_CONTENT: ContentPack = {
   id: 'smoke_home_content',

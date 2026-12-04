@@ -17,7 +17,7 @@ import type { ActivityEndReturn, AttrId, Change, ClampNote, Condition, Effect, G
 import {
   ASSIST_BONUS, ASSIST_MIN_SKILL, ActionBlocked, DEGREE_NAME, checkParts, clone, computeDegree, dailyCrossings, dcFor, effectCtx, instanceDef, isRecord, joinSentences, rollCheck, tagsAllowed, toMinutes,
 } from '../../core'
-import { convertFeed, convertOutcome, convertRequires, emptyOutcome, requiresHold } from './convert'
+import { convertFeed, convertOutcome, convertRequires, dressAt, emptyOutcome, requiresHold } from './convert'
 import type { Outcome } from './convert'
 import { counterChanges } from './counters'
 import { cityClock, cityEventOn } from './deadline'
@@ -29,7 +29,7 @@ import type { ActiveQuest, QuestStore, QuestWindow } from './model'
 import { endingsOf, introOf, nowMinutes, peekStore, pushLog, questEntry, questRules, readStore, storeChange, storyFlag } from './model'
 import type { ActionKind, CompiledNode, CompiledOption, Raw } from './nodes'
 import {
-  NO_NETFIGHT, alliesMissing, alliesReason, availability, compiledNode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
+  alliesMissing, alliesReason, availability, compiledNode, findNode, hereMatches, nodeAction, nodeList, optionVisible, playBlock, titleOfEntry,
 } from './nodes'
 import type { QuestEntry } from './model'
 import type { QuestWhere } from './views'
@@ -41,6 +41,8 @@ export const ACT_ACTION = 'quest.act'
 export const NODE_ACTION = 'quest.node'
 export const LEAVE_ACTION = 'quest.leave'
 export const SEEN_ACTION = 'quest.seen'
+/** 開出去的活動還在進行時，視窗不能先放著的原因（leaveNode 丟它、視窗視圖的 leaveBlock 給它）。 */
+const WAIT_BLOCK = '這一步已經開出去了，先把它做完。'
 export const CLOSED_ACTION = 'quest.closed'
 export const DEADLINE_ACTION = 'quest.deadline'
 export const POSTED_ACTION = 'quest.posted'
@@ -139,22 +141,23 @@ class Run {
   }
 
   /** 一份結果：旗標 → 計數器 → 效果 → 歷練點 → feed、later。 */
-  outcome(o: Outcome, source: string): void {
+  outcome(o: Outcome, source: string, at?: { quest: string; node: string }): void {
     const k = this.k
     for (const f of o.flags) this.apply([{ op: 'flag', key: storyFlag(f), value: true }])
     if (Object.keys(o.counters).length > 0) this.apply(counterChanges(k, this.work, o.counters, source))
-    const list: Effect[] = clone(o.effects)
+    // 任務點結果裡的 dress：沒寫 until 是這個任務點結束，並帶 quest、node（DATA 14.4）
+    const list: Effect[] = clone(o.effects).map((e) => (at ? dressAt(e, at) : e))
     if (o.xp > 0 && k.effects.has('xp')) list.push({ kind: 'xp', amount: o.xp })
     for (const kind of ['feed', 'later'] as const) if (k.effects.has(kind)) list.push(...o[kind].map((x) => ({ kind, ...clone(x) }) as Effect))
     this.effects(list)
   }
 
   /** extra：結算完之後，帶的標籤沒被關、requires 成立的每一筆再套一次。 */
-  extras(list: CompiledNode['extra'], source: string): void {
+  extras(list: CompiledNode['extra'], source: string, at?: { quest: string; node: string }): void {
     for (const e of list) {
       if (!tagsAllowed(this.work.rules, e.tags)) continue
       if (!requiresHold(this.k, this.work, e.requires)) continue
-      this.outcome(e.outcome, source)
+      this.outcome(e.outcome, source, at)
     }
   }
 }
@@ -170,16 +173,19 @@ function finishEnding(run: Run, entry: QuestEntry, endingId: string): void {
   const reward = e?.reward !== undefined ? convertOutcome(run.k, e.reward, { refs: false }).outcome : emptyOutcome()
   run.outcome(reward, `${entry.id}.ending`)
   const rules = questRules(run.k)
+  // 結局寫明失敗（failed: true）：線記成 closed、why 是 failed（日誌「任務失敗」，和錯過分開）；報酬照給
+  const failed = e?.failed === true
   run.store((s) => {
     const a = s.active[entry.id]
     if (!a) return
-    s.done[entry.id] = { ending: endingId, day: run.work.time.day, picks: { ...a.picks } }
+    if (failed) s.closed[entry.id] = { why: 'failed', day: run.work.time.day }
+    else s.done[entry.id] = { ending: endingId, day: run.work.time.day, picks: { ...a.picks } }
     delete s.active[entry.id]
     if (s.window?.quest === entry.id) delete s.window
-    pushLog(s, rules, { day: run.work.time.day, quest: entry.id, node: null, kind: 'ending', branch: endingId })
+    pushLog(s, rules, failed ? { day: run.work.time.day, quest: entry.id, node: null, kind: 'closed', branch: 'failed' } : { day: run.work.time.day, quest: entry.id, node: null, kind: 'ending', branch: endingId })
   })
   run.beats.push({
-    layer: 'meat', text: `「${titleOfEntry(entry)}」走到了結局${e?.title ? `：${e.title}` : ''}。`, tag: END_TAG, data: { quest: entry.id, ending: endingId },
+    layer: 'meat', text: `「${titleOfEntry(entry)}」${failed ? '失敗了' : '走到了結局'}${e?.title ? `：${e.title}` : ''}。`, tag: END_TAG, data: { quest: entry.id, ending: endingId, ...(failed ? { failed: true } : {}) },
   })
 }
 
@@ -191,21 +197,24 @@ function settledVariant(k: Kernel, state: GameState, l: Loaded): Variant | null 
   return list.find((v) => v.id === id) ?? pickVariant(k, state, list)
 }
 
-const sceneWhen = (when: unknown, branch: 'success' | 'fail'): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch === 'success')
+type Branch = 'success' | 'fail' | 'alt'
+const sceneWhen = (when: unknown, branch: Branch): boolean => when === 'always' || (when === 'fail' ? branch === 'fail' : branch !== 'fail')
 
 /** 結算一個任務點的一支（success 或 fail）：照 DATA 14.6 的順序，寫進進度。 */
-function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: 'success' | 'fail'): { ending: string | null } {
+function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: Branch): { ending: string | null } {
   const k = run.k
   const holder = opt ?? l.c
-  let out = holder[branch]
+  // alt（第三種結局）：只有選項或檢定明確導向才走；沒寫 alt 結果時當成功
+  let out = branch === 'alt' ? holder.alt ?? holder.success : holder[branch]
   const qid = l.entry.id
   // 傳奇終幕（M6-legend）：做完的那一版（進入時記的 picked）的 ending 就是結局；節點自己寫的 success 照樣先結算
   const variant = branch === 'success' && !opt && l.c.variants ? settledVariant(k, run.work, l) : null
   if (variant?.ending) out = { ...(out ?? emptyOutcome()), complete: variant.ending }
   const source = `${qid}.${l.c.id}`
   const picked = opt?.label ?? null
-  if (out) run.outcome(out, source)
-  run.extras([...(opt?.extra ?? []), ...l.c.extra], source)
+  const at = { quest: qid, node: l.c.id }
+  if (out) run.outcome(out, source, at)
+  run.extras([...(opt?.extra ?? []), ...l.c.extra], source, at)
   // 任務點自己的 feed、later 欄位（走完這一點之後出現／結算時排）
   const mine: Effect[] = []
   for (const kind of ['feed', 'later'] as const) {
@@ -222,7 +231,7 @@ function settleNode(run: Run, l: Loaded, opt: CompiledOption | null, branch: 'su
     if (s.window?.quest === qid && s.window.node === l.c.id) delete s.window
     pushLog(s, rules, { day: run.work.time.day, quest: qid, node: l.c.id, kind: 'node', branch: picked })
   })
-  const line = out?.text ?? (branch === 'success' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
+  const line = out?.text ?? (branch !== 'fail' ? `${l.c.title}：做完了。` : `${l.c.title}：沒有成功。`)
   run.beats.push({
     layer: 'meat', ...(run.work.pc ? { actor: run.work.pc } : {}), text: line, tag: NODE_TAG, data: { quest: qid, node: l.c.id, branch: picked, outcome: branch },
   })
@@ -421,26 +430,44 @@ function checkView(k: Kernel, state: GameState, l: Loaded, raw: Raw, team: boole
 
 // ---- 做這一步 ----
 
-const ACTIVITY_OF: Record<string, string> = { combat: 'battle', opinion: 'opinion', commission: 'commission' }
+const ACTIVITY_OF: Record<string, string> = { combat: 'battle', netfight: 'battle', opinion: 'opinion', commission: 'commission' }
 
 /** 開出去的活動的 origin：做完交回時照 by 與 ext 對回這一個任務點。 */
 function originOf(l: Loaded, opt: CompiledOption | null, more: Record<string, unknown> = {}): Launch['origin'] {
   return { by: OWNER, ref: `${l.entry.id}.${l.c.id}`, ext: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), ...more } }
 }
 
-function fightLaunch(l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw): Launch {
-  const c = isRecord(raw.combat) ? raw.combat : {}
+/** combat.map（special_map 的 id）：場地的名字進戰鬥的 place；地圖定義裡選填的 battle { cover, field } 是這個場地開打的遮蔽與場地效果。 */
+function mapPart(k: Kernel, id: unknown): Record<string, unknown> {
+  if (!isText(id) || !k.content.hasKind('special_map')) return {}
+  const m = k.content.get<{ id: string; name?: string; battle?: { cover?: unknown; field?: unknown } }>('special_map', id)
+  if (!m) return {}
+  const b = isRecord(m.battle) ? m.battle : {}
+  return {
+    place: typeof m.name === 'string' ? m.name : id,
+    ...(typeof b.cover === 'string' || isRecord(b.cover) ? { cover: clone(b.cover) } : {}), ...(isRecord(b.field) ? { field: clone(b.field) } : {}),
+  }
+}
+
+/**
+ * combat 與 netfight：戰鬥在人現在站的地方開（任務點要先到要地就先走 move 效果，開戰不傳送）。
+ * combat 是現實戰（meat），netfight 直接開一場內海戰（net，不靠潛網；打完回到任務點，掉線照 jack_out 算脫離）。
+ */
+function fightLaunch(k: Kernel, l: Loaded, state: GameState, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight'): Launch {
+  const c = isRecord(raw[kind]) ? raw[kind] as Raw : {}
   const foes: Array<Record<string, unknown>> = []
   for (const f of Array.isArray(c.foes) ? c.foes.filter(isRecord) : []) {
     const n = typeof f.n === 'number' && f.n >= 1 ? Math.floor(f.n) : 1
     for (let i = 0; i < n; i++) foes.push({ from: 'enemy', id: f.en })
   }
   const grade = typeof c.grade === 'number' ? c.grade : typeof l.c.raw.grade === 'number' ? l.c.raw.grade : undefined
+  const map = kind === 'combat' ? mapPart(k, c.map) : {}
+  const { place, ...rest } = map
   return {
     kind: 'battle',
     setup: {
-      mode: 'meat', allies: state.party.map((id) => ({ from: 'actor', id })), foes,
-      ...(grade !== undefined ? { grade } : {}), origin: { escapable: true },
+      mode: kind === 'netfight' ? 'net' : 'meat', allies: state.party.map((id) => ({ from: 'actor', id })), foes,
+      ...(grade !== undefined ? { grade } : {}), ...rest, origin: { escapable: true, ...(place !== undefined ? { place } : {}) },
     },
     origin: originOf(l, opt, { ...(isText(c.defeat) ? { defeat_event: c.defeat } : {}), ...(isText(c.map) ? { map: c.map } : {}) }),
   }
@@ -450,7 +477,7 @@ function fightLaunch(l: Loaded, state: GameState, opt: CompiledOption | null, ra
 export function actNode(k: Kernel, state: GameState, option?: string): ReportDraft {
   const w = windowOf(state)
   if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
-  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked('這一步已經開出去了，先把它做完。')
+  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked(WAIT_BLOCK)
   const l = load(k, state, w.quest, w.node)
   const blocked = blockedFlags(l.entry, state)
   const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
@@ -468,13 +495,12 @@ export function actNode(k: Kernel, state: GameState, option?: string): ReportDra
   if (why) throw new ActionBlocked(why)
   const team = (opt ? opt.allies : l.c.allies).length > 0 || l.c.allies.length > 0
 
-  if (kind === null) return settleDraft(k, state, l, opt, 'success', [], [])
+  if (kind === null) return settleDraft(k, state, l, opt, opt?.raw.goes === 'alt' && opt.alt ? 'alt' : 'success', [], [])
   if (kind === 'check') return checkDraft(k, state, l, opt, raw, team)
-  if (kind === 'combat' || kind === 'opinion' || kind === 'commission') return launchDraft(k, state, l, opt, raw, kind)
-  throw new ActionBlocked(NO_NETFIGHT)
+  return launchDraft(k, state, l, opt, raw, kind)
 }
 
-function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: 'success' | 'fail', pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
+function settleDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, branch: Branch, pre: Change[], beats: TimelineBeat[], head = ''): ReportDraft {
   const run = new Run(k, state, true)
   run.beats.push(...beats)
   if (pre.length > 0) run.apply(pre)
@@ -497,6 +523,9 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   }]
   const rng: Change = { op: 'rng', advance: 1 }
   const holder = opt ?? l.c
+  // 檢定明確導向 alt：check.alt_on 寫了這一次的結果（critical、fumble）而且這裡有寫 alt
+  const altOn = Array.isArray(raw.check) ? [] : isRecord(raw.check) ? ([] as unknown[]).concat(raw.check.alt_on ?? []) : []
+  if (holder.alt && altOn.includes(roll.degree)) return settleDraft(k, state, l, opt, 'alt', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
   if (ok || holder.fail) return settleDraft(k, state, l, opt, ok ? 'success' : 'fail', [rng], beats, `${DEGREE_NAME[roll.degree]}。`)
   // 沒有寫 fail：任務點還開著，這一次花 retry_hours 小時，可以再試
   const hours = questRules(k).retry_hours
@@ -506,10 +535,10 @@ function checkDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption 
   return draft(state, ACT_ACTION, 'retry', `${DEGREE_NAME[roll.degree]}。這一次沒成功，花了 ${hours} 小時，可以再試一次。`, run)
 }
 
-function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'opinion' | 'commission'): ReportDraft {
+function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption | null, raw: Raw, kind: 'combat' | 'netfight' | 'opinion' | 'commission'): ReportDraft {
   let launch: Launch
   let variant: Variant | null = null
-  if (kind === 'combat') launch = fightLaunch(l, state, opt, raw)
+  if (kind === 'combat' || kind === 'netfight') launch = fightLaunch(k, l, state, opt, raw, kind)
   else if (kind === 'opinion') {
     const o = isRecord(raw.opinion) ? raw.opinion : {}
     launch = { kind: 'opinion', setup: clone(isRecord(o.setup) ? o.setup : {}), origin: originOf(l, opt) }
@@ -525,7 +554,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
     const a = s.active[l.entry.id]
     if (variant && a) a.picked[l.c.id] = variant.id
   })
-  const verb = kind === 'combat' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
+  const verb = kind === 'combat' || kind === 'netfight' ? '動手了' : kind === 'opinion' ? '開始了這一場輿論戰' : '接下了這件委託'
   const text = `${opt ? `${opt.label}。` : ''}${l.c.title}：${verb}。`
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: ACT_ACTION, data: { quest: l.entry.id, node: l.c.id, ...(opt ? { option: opt.label } : {}), action: kind } })
   run.launch.push(launch)
@@ -538,7 +567,7 @@ function launchDraft(k: Kernel, state: GameState, l: Loaded, opt: CompiledOption
 export function leaveNode(k: Kernel, state: GameState): ReportDraft {
   const w = windowOf(state)
   if (!w) throw new ActionBlocked('現在沒有開著的任務點。')
-  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked('這一步已經開出去了，先把它做完。')
+  if (w.step === 'wait' && !staleWait(k, state, w)) throw new ActionBlocked(WAIT_BLOCK)
   const run = new Run(k, state, true)
   run.store((s) => { delete s.window })
   const entry = questEntry(k, w.quest)
@@ -546,6 +575,23 @@ export function leaveNode(k: Kernel, state: GameState): ReportDraft {
   const text = `你先放下了「${node ? compiledNode(k, node).title : w.node}」，之後再來。`
   run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: LEAVE_ACTION, data: { quest: w.quest, node: w.node } })
   return draft(state, LEAVE_ACTION, 'leave', text, run)
+}
+
+// ---- 日誌看過 ----
+
+/**
+ * 日誌「看過」（報告 quest.seen、system）：這條線的日誌條目全部標成看過（存進 ext.quest；questLog 的 new 變 false、seen 變 true）。
+ * 找不到線、或這條線沒有沒看過的條目丟 ActionBlocked（畫面先看 questLog 的 new）。
+ */
+export function seeQuest(k: Kernel, state: GameState, quest: string): ReportDraft {
+  const entry = questEntry(k, quest)
+  if (!entry) throw new ActionBlocked('找不到這條任務線。')
+  if (!peekStore(state).log.some((x) => x.quest === quest && !x.seen)) throw new ActionBlocked('這條任務線的日誌都看過了。')
+  const run = new Run(k, state, true)
+  run.store((s) => { for (const x of s.log) if (x.quest === quest) x.seen = true })
+  const text = `你翻過「${titleOfEntry(entry)}」的日誌。`
+  run.beats.push({ layer: 'meat', ...(state.pc ? { actor: state.pc } : {}), text, tag: SEEN_ACTION, data: { quest } })
+  return draft(state, SEEN_ACTION, 'seen', text, run, { kind: 'system' })
 }
 
 // ---- 視窗的畫面資料 ----
@@ -579,6 +625,8 @@ export interface WindowView {
   action: { kind: ActionKind; locked: string | null; check?: CheckView; retry?: string } | null
   /** 可以先離開 */
   can_leave: boolean
+  /** 不能先離開的原因（一句完整的話）；能是 null（和 can_leave 同一件事，畫面照它灰掉「先放著」） */
+  leaveBlock: string | null
   /** 傳奇終幕的入口預告（一句話，story_rule.legend_hint；不給數字、不列版本）。其餘的任務點沒有這個欄位 */
   hint?: string
 }
@@ -593,7 +641,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const waiting = w.step === 'wait' && !staleWait(k, state, w)
   const av = availability(k, state, l.entry, l.a, l.c.raw, blocked)
   const miss = alliesMissing(state, l.c.allies)
-  const base = waiting ? '這一步已經開出去了，先把它做完。' : !av.open ? av.reason : miss.length > 0 ? alliesReason(k, miss) : null
+  const base = waiting ? WAIT_BLOCK : !av.open ? av.reason : miss.length > 0 ? alliesReason(k, miss) : null
   const team = l.c.allies.length > 0
   const options: WindowOptionView[] = l.c.kind !== 'choice' ? [] : l.c.options.filter((o) => optionVisible(k, state, o, blocked)).map((o) => {
     const check = o.action === 'check' ? checkView(k, state, l, o.raw, team || o.allies.length > 0) : undefined
@@ -604,7 +652,7 @@ export function windowView(k: Kernel, state: GameState): WindowView | null {
   const retry = kind === 'check' && !l.c.fail ? `再試一次要花 ${questRules(k).retry_hours} 小時。` : undefined
   return {
     quest: w.quest, quest_title: titleOfEntry(l.entry), node: w.node, title: l.c.title, text: nodeText(l), where: whereOf(k, l.c.raw.at), step: waiting ? 'wait' : 'open',
-    allies_missing: miss, options, can_leave: !waiting, ...(l.c.variants ? { hint: legendHint(k) } : {}),
+    allies_missing: miss, options, can_leave: !waiting, leaveBlock: waiting ? WAIT_BLOCK : null, ...(l.c.variants ? { hint: legendHint(k) } : {}),
     action: kind === null ? null : { kind, locked: base ?? playBlock(k, kind), ...(check ? { check } : {}), ...(retry ? { retry } : {}) },
   }
 }
@@ -771,7 +819,7 @@ export function tick(k: Kernel, state: GameState, report: Pick<Report, 'time' | 
     const entry = questEntry(k, it.qid)
     if (!entry || !own(readStore(run.work).active, it.qid)) continue
     const out = it.d.outcome ?? emptyOutcome()
-    run.outcome(out, `${it.qid}.${it.c.id}`)
+    run.outcome(out, `${it.qid}.${it.c.id}`, { quest: it.qid, node: it.c.id })
     run.store((s2) => {
       const a2 = s2.active[it.qid]
       if (!a2) return

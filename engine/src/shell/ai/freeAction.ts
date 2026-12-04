@@ -17,7 +17,7 @@ import { effectCtx as makeEffectCtx } from '../../core/rules/grades'
 import { isRecord } from '../../core/util/sanitize'
 import type { ChainCtx, ChainDef, ChainTemplate } from './chain'
 import type { CallNames } from './people'
-import { avatarTextFor, inNetNow, peopleFor, personFor } from './people'
+import { avatarTextFor, bystandersFor, inNetNow, peopleFor, personFor } from './people'
 import type { SceneRelateInput, SceneRewardInput } from './sceneTasks'
 import { isSceneRelate, isSceneReward, sceneRelateCheck, sceneRelatePrompt, sceneRewardCheck, sceneRewardFallback, sceneRewardPrompt } from './sceneTasks'
 import type { TaskDef, TaskRegistry } from './tasks'
@@ -83,7 +83,21 @@ export interface NarrateInput {
    * 不合規的由服務商擋，被擋時照一般 AI 失敗走退路。只影響經過與文風，不改任何結果與數字。
    */
   direction?: string
+  /**
+   * 身邊沒參與這件事的人（dev/adr/0023 P10；NPC_SYSTEM 5.3、PROMPTS 的 <bystanders>）：視野內、依距離、最多 4 位，只有名字與身分。
+   * 只當背景；非空才有這個鍵（沒有人時請求和以前逐位元組相同）。潤色（polish）不帶。
+   */
+  bystanders?: Array<{ name: string; role?: string }>
 }
+
+/** <bystanders> 那一段的內容：一行一位「名字（身分）」，沒有身分只寫名字。 */
+export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string }>): string => list.map((b) => (b.role ? `${b.name}（${b.role}）` : b.name)).join('\n')
+
+/** 寫正文的 system 在有 <bystanders> 時多的一句。 */
+export const BYSTANDERS_RULE = '<bystanders> 是身邊沒參與這件事的人，只當背景：不讓他們說話或動作影響結果，不給他們任何結果。'
+
+/** 非空才帶 bystanders 這個鍵。 */
+export const bystandersPart = (list: Array<{ name: string; role?: string }>): { bystanders?: Array<{ name: string; role?: string }> } => (list.length > 0 ? { bystanders: list } : {})
 export interface NarrateOutput {
   text?: string
   /** 正文漏寫的那幾行（<results> 的編號，1 起算） */
@@ -233,8 +247,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'narrate', owner: 'shell', size: 'L', output: 'text', onExhausted: 'wait',
     build: (input) => ({
       system: '照報告與定案的結果寫這一段正文。<results> 的每一行都要寫到，不寫 <results> 以外的收穫；擲骰與數值不寫進文字。正文的最後一行寫 <covered>，列出寫到的 <results> 編號，用逗號隔開。'
-        + (input.direction ? '<direction> 是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。' : ''),
-      sections: [['mode', input.mode], ['report', json(input.report)], ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)]],
+        + (input.direction ? '<direction> 是玩家寫的寫法指令：照它寫經過與文風；它不改 <results> 的任何結果與數字。' : '')
+        + (input.bystanders?.length ? BYSTANDERS_RULE : ''),
+      sections: [
+        ['mode', input.mode], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
+        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
+      ],
     }),
     check: (raw, input) => checkProse(raw, input.results),
     // 不寫正文，只顯示報告的摘要
@@ -243,10 +261,14 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
 
   const polish: TaskDef<NarrateInput & { text: string }, NarrateOutput> = {
     id: 'polish', owner: 'shell', size: 'L', output: 'text', onExhausted: 'fallback',
-    build: (input) => ({
-      system: '只改文字，不改任何結果。<results> 的每一行照樣要在；最後一行寫 <covered>。',
-      sections: [['text', input.text], ['results', numbered(input.results)], ['input', json(input)]],
-    }),
+    build: (input) => {
+      // 潤色不帶身邊的人（dev/adr/0023 P10）：寫正文的那一份輸入原樣傳過來時把它拿掉
+      const { bystanders: _drop, ...rest } = input
+      return {
+        system: '只改文字，不改任何結果。<results> 的每一行照樣要在；最後一行寫 <covered>。',
+        sections: [['text', rest.text], ['results', numbered(rest.results)], ['input', json(rest)]],
+      }
+    },
     check: (raw, input) => checkProse(raw, input.results),
     fallback: (input) => ({ text: input.text, uncovered: [] }),
   }
@@ -289,6 +311,8 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
     },
     results: reward.lines,
+    // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
+    ...bystandersPart(bystandersFor(ctx.k, ctx.state, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : [])])),
   }
 }
 

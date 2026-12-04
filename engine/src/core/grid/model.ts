@@ -291,6 +291,15 @@ export const HOME_MAP_KINDS: readonly string[] = ['home']
 export const isHomeMapKind = (kind: unknown): boolean => typeof kind === 'string' && HOME_MAP_KINDS.includes(kind)
 
 /**
+ * 車廂與月台（transit 開；DISTRICTS 1.2.1；dev/adr/0023 P11）：special_map 的 kind 是這一種，就是搭車時站的那張圖（月台、車廂），
+ * 不要求遭遇點。和街區、網內、家的地圖同一個做法：現實的探索在車廂上不作用（explore 自己問 isRideMapKind），transit 只在它開的實例上作用。
+ */
+export const RIDE_MAP_KINDS: readonly string[] = ['ride']
+
+/** 這個種類的地圖是不是車廂（或月台）的地圖。 */
+export const isRideMapKind = (kind: unknown): boolean => typeof kind === 'string' && RIDE_MAP_KINDS.includes(kind)
+
+/**
  * 要地與任務區域的地圖（M6-sites-core；dev/adr/0021 W96、W104）：special_map 的 kind 是這幾種之一，就是要地（多層的固定地圖）或任務區域（地下城式），
  * 不要求遭遇點（遭遇是守衛 G 或任務區域的 M，不是遭遇點）。版面上**不能畫** F（設施）與 X（撤離點），見 specialMapProblems。
  * 和街區、網內、家的地圖同一個做法：用它的功能（sites）自己問 isSiteMapKind。
@@ -307,7 +316,7 @@ const SITE_FORBIDDEN: Record<string, string> = {
 }
 
 export interface SheetCheckOpts {
-  /** 每一張至少要有幾個遭遇點；預設 2（COMMISSION_MAPS 第 1 節），街區地圖、網內的地圖與家的地圖是 0 */
+  /** 每一張至少要有幾個遭遇點；預設 2（COMMISSION_MAPS 第 1 節），街區地圖、網內的地圖、家與車廂的地圖是 0 */
   minSpots?: number
 }
 
@@ -407,7 +416,7 @@ export function specialMapProblems(e: Record<string, unknown>): string[] {
   const ids = sheets.map((s) => s?.id)
   if (new Set(ids).size !== ids.length) p.push('sheets 的 id 不能重複')
   const site = isSiteMapKind(e.kind)
-  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) || site ? { minSpots: 0 } : {}
+  const opts: SheetCheckOpts = isStreetMapKind(e.kind) || isNetMapKind(e.kind) || isHomeMapKind(e.kind) || isRideMapKind(e.kind) || site ? { minSpots: 0 } : {}
   for (const s of sheets) {
     const own = sheetProblems(s, ids as string[], opts)
     p.push(...own)

@@ -9,7 +9,7 @@ import { ActionBlocked, ContentError, effectCtx, fromMinutes, toMinutes } from '
 import { directorFeature, eventRunFeature } from '../../src/features/director'
 import {
   DEFAULT_LIFE_RULES, NEWS_MAX, PROTECT_FLAG, compactMemories, editMemory, forgetMemory, lifeDraft, lifeRules, lifeSubjects, memoriesOf, meetNpc, newsOf, npcOf, npcsFeature, pinMemory,
-  readNpcs, recall, remember, watchNpc, whereIs,
+  readNpcs, recall, remember, setLifeSettings, watchNpc, whereIs,
 } from '../../src/features/npcs'
 import type { Memory } from '../../src/features/npcs'
 import { join, rosterFeature } from '../../src/features/roster'
@@ -801,8 +801,9 @@ describe('自己的日子：擲的項目', () => {
     }
   })
 
-  it('規則換了：每 1 天擲一次、補的上限 2 次', () => {
-    const g = make({ rule: { life: { every_days: 1, max_catchup: 2, sink: { chance: 1, gain: [1, 1] } } } })
+  it('日子的設定（存檔規則 npcLifeEvery、npcLifeCatchup；M6 收尾修正批・丙）換了：每 1 天擲一次、補的上限 2 次（規則內容裡的 every_days、max_catchup 不再當預設）', () => {
+    const g = make({ rule: { life: { sink: { chance: 1, gain: [1, 1] } } } })
+    g.commit(setLifeSettings(g.k, g.state, { npcLifeEvery: 1, npcLifeCatchup: 2 }))
     watch(g, 'npc_ann')
     days(g, 10)
     expect(actor(g, 'npc_ann').sink).toBe(42)

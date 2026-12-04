@@ -105,6 +105,46 @@ export interface HookMap {
    * actor 是東西在誰身上（背包的是 null）；uid 是指名的那一件（有實例資料的）；處理函式只讀，不改狀態。沒有人回答就是可以。
    */
   'item.block': [ItemBlockQuery, string | void]
+  /**
+   * 主動行動指定了一個對象（input.target）時，現在能不能對他做（dev/adr/0023 P6）：prepareAction 在行動自己的 block 之後、擲骰之前問一次（用 actionTargetBlock）。
+   * 不能時回給玩家看的完整一句（例：「何伯在 4 格外：要站到他旁邊才行。」）；可以就不回。第一個非空的原因算數。
+   * 對象沒有、是主角、或在隊伍裡時核心不問。處理函式只讀，不改狀態；沒有人回答就是可以（npcs 沒裝時照常）。
+   * 「這種行動不必當面」（遠端傳訊之類）由回答的功能自己看 kind、tags 放行（npcs 的 far_kinds）。
+   */
+  'action.target': [ActionTargetQuery, string | void]
+}
+
+/** 掛點 action.target 問的事（dev/adr/0023 P6）。 */
+export interface ActionTargetQuery {
+  state: GameState
+  /** 玩家送出的行動（被 action.window 換掉的，是換掉之後的那一個） */
+  input: ActionInput
+  /** 行動種類的 id（等於 input.kind） */
+  kind: string
+  /** 行動種類的標籤（ActionKindDef.tags；沒寫是空的） */
+  tags: readonly string[]
+}
+
+/**
+ * 問掛點 action.target：主動行動指定的對象現在能不能做（dev/adr/0023 P6）。回傳第一個非空的原因（給玩家看的一句），可以時是 null。
+ * input.target 不是非空字串、是主角、或在 state.party 裡時直接回 null（不問：隊友永遠在旁邊）。
+ * k.actions 有的話照 input.kind 找行動種類的 tags 放進 payload（核心的 prepareAction 一定有）；處理函式只讀（嚴格模式照樣檢查，同 itemBlock）。
+ */
+export function actionTargetBlock(
+  k: { hooks: HookBus; strict?: boolean; actions?: { get(kind: string): { tags?: readonly string[] } | undefined } },
+  state: GameState,
+  input: ActionInput,
+): string | null {
+  const target = input.target
+  if (typeof target !== 'string' || !target || target === state.pc || state.party.includes(target)) return null
+  const tags = [...(k.actions?.get(input.kind)?.tags ?? [])]
+  const guard = k.strict ? clone(state) : null
+  const answers = k.hooks.run('action.target', { state, input: clone(input), kind: input.kind, tags })
+  if (guard && !deepEqual(guard, state)) throw new Error(`action.target 的掛鉤直接改了狀態：${diffPaths(guard, state).join('、')}`)
+  for (const { result } of answers) {
+    if (typeof result === 'string' && result.trim()) return result
+  }
+  return null
 }
 
 /** 掛點 item.block 問的事（dev/adr/0022 F3）。 */

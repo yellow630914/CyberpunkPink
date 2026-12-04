@@ -9,9 +9,12 @@
 //   主角與夥伴：外觀（features/creation 的 adultLookText：身體加私處）。私處只在請求走成人路由、而且內容篩選沒有關掉「身體的私密描寫」時給，
 //   其餘用不含私處的 bodyText。外觀的來源：角色的 actor.ext.profile.look（建角寫的），沒有就看 npcs 的那一筆 look（名冊上的夥伴）。
 // 長度照下面的上限截（AI_TASKS 沒有寫這幾欄的上限：暫定，見 dev/adr/0022 甲一的實作補記）。
+//
+// 身邊的人（M6-people-core；dev/adr/0023 P10；NPC_SYSTEM 5.3、PROMPTS 寫正文的 <bystanders>）：核心的 bystandersOf（視野內、依距離、最多 4 位），
+// 名字與身分照下面的上限截；寫正文的輸入非空才帶 bystanders 這個鍵（bystandersFor）。
 
 import type { ActorId, GameState, Kernel } from '../../core'
-import { CONTENT_TAG_INTIMATE_BODY, contentAllowed, isRecord } from '../../core'
+import { CONTENT_TAG_INTIMATE_BODY, bystandersOf, contentAllowed, isRecord } from '../../core'
 import { adultLookText, bodyText } from '../../features/creation'
 import { avatarOf } from '../../features/deck'
 import { callNamesOf, npcDescOf, npcOf, npcView } from '../../features/npcs'
@@ -109,4 +112,19 @@ export function peopleFor(k: Kernel, state: GameState, ids: readonly ActorId[], 
     if (Object.keys(p).length > 0) out.push({ id, name: state.actors[id]!.name, ...p })
   }
   return out
+}
+
+// ---- 身邊的人（M6-people-core）----
+
+/** 給 AI 的人名最多幾個字（暫定：AI_TASKS 沒有寫；和 npc_life 的名字上限 20 同一個數）。 */
+export const PERSON_NAME_MAX = 20
+/** 身分（presence 的 role）最多幾個字（暫定）。 */
+export const PERSON_ROLE_MAX = 20
+
+/**
+ * 寫正文的 <bystanders>（dev/adr/0023 P10）：核心 bystandersOf 的結果（看得到的、不在 exclude 裡的、依距離最多 4 位），名字與身分截在上限內。
+ * exclude 是呼叫的人給的（主角、隊伍、報告裡做事的人與對象）。沒有人是空陣列；呼叫的人非空才放進輸入。
+ */
+export function bystandersFor(k: Kernel, state: GameState, exclude: readonly ActorId[]): Array<{ name: string; role?: string }> {
+  return bystandersOf(k, state, exclude).map((b) => ({ name: clip(b.name, PERSON_NAME_MAX), ...(b.role ? { role: clip(b.role, PERSON_ROLE_MAX) } : {}) }))
 }

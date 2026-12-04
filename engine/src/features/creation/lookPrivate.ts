@@ -9,8 +9,8 @@
 //   - 組字：privateText 是私處一句「大小、類型、細節。」，adultLookText 把它接在 look.body 的描寫（bodyText）之後；只進成人分頁與成人場景的資料，一般的外觀不用。
 // 不做：NPC 生成時抽私處、body_step 改私處、條件讀私處（之後）。
 
-import type { ClampNote, GameState } from '../../core'
-import { clone, isRecord } from '../../core'
+import type { ClampNote, GameState, Kernel, ReportDraft } from '../../core'
+import { ActionBlocked, CONTENT_TAG_INTIMATE_BODY, clone, contentAllowed, isRecord } from '../../core'
 import { bodyText } from './lookBody'
 import type { LookPrivate, LookPrivateGroup } from './model'
 
@@ -224,4 +224,38 @@ export function privateText(priv: unknown, gender?: string): string {
 /** 成人分頁與成人場景用的身體描寫：look.body 的描寫（bodyText）之後接私處一句。look 是整份 look（取裡面的 body 與 private）。 */
 export function adultLookText(look: unknown, gender?: string): string {
   return bodyText(look) + (isRecord(look) ? privateText(look.private, gender) : '')
+}
+
+// ---- 建角之後改私處 ----
+
+/** 動作 creation.private 的報告 action。 */
+export const PRIVATE_ACTION = 'creation.private'
+
+/**
+ * 建角之後改私處（M6 收尾丙 10；介面的「成人」頁）：照 privateBlock 檢查（性別有沒有那一組、詞條在不在清單裡），
+ * 收成要存的樣子（normalizePrivate：text 超過字數上限截斷並提醒），寫進這個人的 actor.ext.profile.look.private（和建角同一個欄位；整份 look 的其他部位不動）。
+ * private 給 null 或空物件是清掉。只有有 profile 的角色（主角）可以改；內容篩選關掉「身體的私密描寫」時不改（不問、不寫）。
+ * 不成立丟 ActionBlocked；回傳報告草稿（kind system、action creation.private），提交由呼叫的人做。
+ */
+export function privateDraft(_k: Pick<Kernel, 'content'>, state: GameState, actor: string, priv: unknown): ReportDraft {
+  const a = own(state.actors, actor) ? state.actors[actor] : undefined
+  if (!a) throw new ActionBlocked('找不到這個角色。')
+  if (!isRecord(a.ext.profile)) throw new ActionBlocked('這個角色沒有外觀的資料，不能改私處。')
+  if (!contentAllowed(state.rules, CONTENT_TAG_INTIMATE_BODY)) throw new ActionBlocked('你把「身體的私密描寫」關掉了，這一項不問、不寫。')
+  const empty = priv === null || (isRecord(priv) && Object.keys(priv).length === 0)
+  const why = empty ? null : privateBlock(priv, a.gender)
+  if (why !== null) throw new ActionBlocked(why)
+  const norm = empty ? { value: undefined, notes: [] as ClampNote[] } : normalizePrivate(priv)
+  const profile = clone(a.ext.profile) as Record<string, unknown>
+  const { private: _old, ...restLook } = isRecord(profile.look) ? profile.look : ({} as Record<string, unknown>)
+  void _old
+  profile.look = { ...restLook, ...(norm.value !== undefined ? { private: norm.value } : {}) }
+  const text = norm.value !== undefined ? '私處的外觀改好了。' : '私處的外觀清掉了。'
+  return {
+    kind: 'system', action: PRIVATE_ACTION, location: clone(state.location), actor, party: [],
+    timeline: [{ layer: 'meat', actor, text, tag: PRIVATE_ACTION }],
+    changes: [{ op: 'actor.ext', id: actor, key: 'profile', value: profile }],
+    ...(norm.notes.length > 0 ? { clamps: norm.notes } : {}),
+    outcome: { result: 'private', summary: text },
+  }
 }
