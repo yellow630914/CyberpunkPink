@@ -659,3 +659,5 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
+
+- 第 2 步 M7-vehicles 回報（2026-12-04）：41/41 綠，不變式 1363～1371（9 條；1372 空出，gaps-feature 回來後一起壓緊）。設計書要改：ITEMS 14.3（機車叫車一律 2 行動點、「停在第 4 格」標之後、`cover_hp`、`mech_carry` 預設）、DATA 7.6 四張表與舊欄位警告、DATA 觸發點／條件／效果清單補 `vehicle_drive`、`vehicle_owned`、`has_vehicle`、`vehicle_grant`；交給 M7-docs。野薔薇改裝折扣與 `trip_min` 交 M7-data-rules。
