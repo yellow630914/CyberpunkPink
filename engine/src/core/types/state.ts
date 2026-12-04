@@ -1,6 +1,7 @@
 // L0 型別：遊戲狀態的骨架。功能自己的狀態放在 ext[功能 id]，形狀由功能定義；核心不認得裡面的東西。
 
 import type { BattleState } from './battle'
+import type { DistrictStateLog } from './district'
 import type { MapsState } from './grid'
 import type { ActorId, AttrId, SkillId } from './ids'
 import type { Report, ReportLocation } from './report'
@@ -218,6 +219,11 @@ export interface GameState {
    * 生圖的鍵用它分開不同的局（DATA 第 16 節）。選填、不升存檔版本：舊存檔沒有，讀的人退回 String(rng.seed)（shell/image/versions.ts 的 runOf）。
    */
   run?: string
+  /**
+   * 區域狀態（DOWNTIME 第 6 節；dev/adr/0025）：別人加上去的與提早結束的。每週隨機的那一份不存（只看種子、區、第幾週，查的時候現算）。
+   * 選填、不升存檔版本：沒有等於空的；只經由變更 district.add、district.end 改（core/rules/district.ts）。
+   */
+  districts?: DistrictStateLog
 }
 
 /** 存檔記的一個世界包：id 與版本。 */

@@ -7,7 +7,7 @@ import {
 } from '@engine/src'
 import type { GroupBy } from '@engine/src'
 import { allFeatures } from '@engine/src/features'
-import { FIELD_TABLES } from '@engine/data/schemas'
+import { FIELD_TABLES } from '@engine/data'
 import { BASE_PACK, CORE_PACK, RULES_PACK } from '@engine/data'
 import { DEMO_PACK_ID, demoPack } from '../data/demo'
 import type { PackStorage, StoredPack } from '../lib/packStore'

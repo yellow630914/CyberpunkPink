@@ -161,3 +161,19 @@ export function dailyCrossings(from: GameTime, to: GameTime): GameTime[] {
 export function weeklyCrossings(from: GameTime, to: GameTime, rules: TimeRules = DEFAULT_TIME_RULES): GameTime[] {
   return crossings(from, to, weeklyRule(rules))
 }
+
+/**
+ * 第幾週（區域狀態的隨機用；DOWNTIME 6.1 節「亂數只看存檔種子、區、第幾週」）：第一個週一 06:00 起是第 1 週，之前是第 0 週。
+ * 和 features/bills、sink、tuning 各自那一份的算法一樣（功能之間不互相 import 所以各寫一份；核心這一份給核心用）。
+ */
+export function weekNumberOf(at: GameTime | number, rules: TimeRules = DEFAULT_TIME_RULES): number {
+  const rule = weeklyRule(rules)
+  const m = typeof at === 'number' ? at : toMinutes(at)
+  return Math.floor((m - rule.offset) / rule.every) + 1
+}
+
+/** 第 week 週開始的那一刻（總分鐘數；週一 06:00）。weekNumberOf(weekStartOf(w)) === w。 */
+export function weekStartOf(week: number, rules: TimeRules = DEFAULT_TIME_RULES): number {
+  const rule = weeklyRule(rules)
+  return (week - 1) * rule.every + rule.offset
+}

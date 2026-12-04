@@ -8,3 +8,11 @@
 - 不改引擎規則；入口需要引擎補的（例如預備的 view、擂台的格子 use）回報，不自己改 engine/。
 - `ui/src/stores/engine.ts` 只加 `abilities.prep`、`abilities.stance`、`arena` 三組轉呼叫。
 - 驗收：自己寫 `ui/tests/deferred/M7-deferred-entry.test.ts`（真引擎）；`npx vitest run tests/deferred tests/editor tests/workshop`；`npx vue-tsc --noEmit`；`npm run build`。不跑全套。截圖（1440 寬，scratchpad）：預備、姿態、擂台對話框。
+
+## 追加（總指揮 2026-12-04；M7-engine-followups 的介面那一半，同一張做完）
+4. 編輯器的空白值改用引擎的 `blankField`（`ui/src/components/editor/blank.ts` 的 `blankFor` 換掉）。
+5. `NpcLifeReach.vue` 改用 `lifeRowReach`（展開身分類包括誰、列出世界裡沒有的 id）。
+6. `ui/src/lib/counterView.ts` 改讀 `UsageIndex.undeclaredCounters`，刪掉介面自己的差集。
+7. 世界包的載入報告改用 `previewWorld`（不必建 Game）。
+8. 開新局改呼叫 `newGame({ packs, setup })`（建角不過時進行中的局完全不動）；換 kernel 之後重新套用綁在 kernel 上的設定（例如 `setSceneMode`）。
+9. `ui/src/lib/chainView.ts` 的 `CHAIN_NAMES` 改讀引擎（鏈的名字；引擎沒有就回報）。
