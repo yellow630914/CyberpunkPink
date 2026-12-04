@@ -167,7 +167,8 @@ export function readTaskLore(v: unknown): TaskLore {
 
 /** 登錄表的條目加上提示詞組的覆寫與新增，回傳這一份請求要看的全部條目（讀的人不改傳進來的東西）。 */
 export function applyOverrides(base: Array<Record<string, unknown>>, ov: unknown): LoreEntry[] {
-  const raws = base.map((e) => ({ ...e, ...(isText((e as { name?: unknown }).name) ? { name: (e as { name?: unknown }).name } : {}) }))
+  // name 在登錄表裡是讀得到、列舉不到的（核心的 hideName），展開會掉，所以另外帶
+  const raws: Array<Record<string, unknown>> = base.map((e) => ({ ...e, ...(isText(e.name) ? { name: e.name } : {}) }))
   if (isRecord(ov)) {
     const find = (p: Record<string, unknown>): number => raws.findIndex((e) => (isInt(p.uid) && e.uid === p.uid) || (isText(p.id) && e.id === p.id))
     for (const p of Array.isArray(ov.overrides) ? ov.overrides : []) {
