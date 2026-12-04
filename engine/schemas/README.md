@@ -17,8 +17,8 @@
 | `minimum`、`maximum`、`minLength`、`maxLength`、`pattern` | 範圍與格式；`pattern` 是 JavaScript 的正規式，比對字串的任一處（要整串比就寫 `^…$`） |
 | `items`、`minItems`、`maxItems` | 陣列的一筆、筆數 |
 | `properties`、`required`、`additionalProperties` | 物件。`additionalProperties` 沒寫＝**多的鍵照收**；`false`＝不收；一個欄位表＝自己取名的鍵（地圖、計數器） |
-| `oneOf` | 只用來分「這一格可以是 A 或 B」；有好幾個種類時，每一支用 `const` 的 `kind`（或 `op`）分開 |
-| `$ref` | 只能指 `#/$defs/<名>`，或三個共用的 `cpp:effects`、`cpp:requires`、`cpp:text`；可以和 `x-cpp`、`description`、`default` 寫在一起 |
+| `oneOf` | 只用來分「這一格可以是 A 或 B」；剛好一支合格才算。有好幾個種類時，每一支用 `const` 的 `kind`、或各自必填的鍵分開，並寫 `additionalProperties: false` |
+| `$ref` | 只能指 `#/$defs/<名>`，或三個共用的 `cpp:effects`、`cpp:requires`、`cpp:text`；旁邊可以再寫別的關鍵字（兩邊都要過），`x-cpp` 合起來、寫在旁邊的優先 |
 | `$defs` | 只能放在最外層 |
 | `description`、`default`、`examples` | 說明、預設值（`blankEntry` 用）、例子（照欄位表要合格） |
 
@@ -86,7 +86,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 ## 寫法的建議
 
 - `validate` 多鍵照收（只警告舊欄位）的，最外層不要寫 `additionalProperties: false`。
-- 有好幾種寫法的（任務的開頭、被動效果），用 `oneOf`，每一支 `const` 一個 `kind`；表單畫成 json，即時檢查照選到的那一支。
+- 有好幾種寫法的（任務的開頭、被動效果），用 `oneOf`；表單畫成 json，即時檢查照選到的那一支。表單要一格一格畫的（任務點、選項），寫成平的一格、列出全部的鍵。
 - 載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），寫 `lenient`。
 
 ## 完整的例子：`engine/data/schemas/vehicle.json`

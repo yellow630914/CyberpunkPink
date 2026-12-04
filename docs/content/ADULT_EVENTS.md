@@ -112,7 +112,7 @@
   2. 向她們打聽伊甸園最近在找誰（街頭直覺 13）。成功：一則情報、蜜糖會好感 +1；失敗：她們說休假不談公事，親密度 −1。
   3. 跟她們走（誘惑 13）。大成功：蜜糖會好感 +3、四十二番街豔名 +2、體悟 +3；成功：蜜糖會好感 +2；失敗：只有一位跟你上樓，另外兩位先走了（circles 縮成兩人）。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]（三人版本再加一圈 [[$c]] 或併進同一圈，最多四人）、`start_position`=夾在中間。
-     百合（yuri）：照常（她們本來就是女性）。男性主角（masc）：照常。看對方：蜜糖會的姐姐們是帶人、寵人的引導型，由她們帶；$c 是生成的人時，沒有支配傾向就照開場公式。
+     百合（yuri）：照常（她們本來就是女性）。男性主角（masc）：照常。看對方：蜜糖會的姐姐們習慣主導、照顧對方，由她們主導；$c 是生成的人時，沒有支配傾向就照開場公式。
 - **篩選**：`tendency:群與融合` 關掉時只剩一位，circles 是兩人。`futa_partner`、`femboy_partner` 關掉時 $c 不登場。夜課的「三王一后」「一手一個」在這一場用得到。
 
 ### 伊甸園的星探（`ev_ad_recog_eden_scout`）
@@ -856,7 +856,7 @@
   2. 讓 $a 跟她打招呼（交涉 10）。成功：nora 好感 +2、一則傳聞；失敗：她以為你們在笑她，nora 好感 −1。
   3. 在步道盡頭的牆邊停下來（誘惑 10）。成功：親密度 +4、`tendency` 野外 +1。
      `adult_scene`：when=success、gate=ai、nature=mutual（契約時 contract）、role=guest（主角被牽時 bound，主角牽人時 holder）、goal=none、circles=[[$pc,$a]]、`start_position`=靠牆。
-     男性主角（masc）：照常；牽與被牽照上面的 role（bound、holder）。
+     男性主角（masc）：照常；主角被牽著或牽著對方，照上面的 role（bound、holder）。
   4. 邀她一起（誘惑 13）。成功：nora 好感 +3、三人的親密度各 +2。
      `adult_scene`：when=success、gate=ai、nature=mutual、role=guest、goal=none、circles=[[$pc,$a,$b]]。
 - **篩選**：整件帶 `tendency:支配` 或 `tendency:服從`（看誰牽誰）；選項 3 另帶 `tendency:野外`；選項 4 另帶 `tendency:群與融合` 與 `tendency:獸`。$a 是契約人或持約人時帶 `contract_dom`，關掉時只在戀人或夥伴之間出現。夜課「牽著走」「靠牆」在這一場用得到。

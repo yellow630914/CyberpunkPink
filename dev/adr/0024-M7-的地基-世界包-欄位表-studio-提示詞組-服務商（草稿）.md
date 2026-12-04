@@ -796,7 +796,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
   - `order` 給表單排序；沒寫的照宣告的順序排在後面。
 - 種類的 `x-cpp` 必填 `category`、`group`、`label`、`edit`、`order`；`prefix`、`title` 選填（任務的 id 前綴可以由 `story_rule` 擴充，所以 `quest` 不寫 `prefix`）。
 - `additionalProperties` 沒寫＝多的鍵照收（JSON Schema 的原意）。很多 `validate` 對多的鍵只警告（舊欄位），最外層就不寫 `false`。
-- `$ref` 可以和 `x-cpp`、`description`、`default` 寫在一起：先照 `$ref` 指的那一格，`x-cpp` 以寫在 `$ref` 旁邊的為準。
+- `$ref` 旁邊可以再寫別的關鍵字（2020-12 的讀法：`$ref` 指的那一格與旁邊的都要過）；`x-cpp` 兩邊合起來，寫在 `$ref` 旁邊的優先。
 - `pattern` 照 JavaScript 的 `RegExp.test`，不自動加 `^…$`。
 - `fieldTableProblems(table, name?)`：工單寫一個參數；多一個選填的檔名，`kind` 和檔名不同時回報。回 `EntryProblem[]`（`{ path, msg }`），和 `checkEntry` 同一個形狀。
 
@@ -818,7 +818,7 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - `vehicle`：M7-vehicles 已經做完，用它，不必改用 `faction`。最外層不寫 `additionalProperties: false`（`validate` 對舊欄位 `summon_ap`、`leg_time_min`、`chase` 只警告）。`traits` 是物件的陣列、引擎只存不讀，用 json 元件。
 - `item`：
   - `available`、`use` 是有 `properties` 的物件（group）。
-  - `effects` 是被動效果，用 `oneOf` 五支（`passive_attr`、`passive_stat`、`passive_check`、`passive_mod`、`passive_tag`，每一支用 `const` 的 `op` 分）。
+  - `effects` 是被動效果，用 `oneOf` 五支（`passive_attr`、`passive_stat`、`passive_check`、`passive_mod`、`passive_tag`；每一支 `additionalProperties: false`，用各自必填的鍵 `attr`、`stat`、`check`、`mod`、`unit_tag` 分開）。
   - `effects` 寫 `lenient`：`validate` 只查是陣列、只有飾品能寫；每一筆的格式由 gear 在 `ready` 查。
   - `use.effects` 是 `cpp:effects` 的 battle。
 - `quest`：
