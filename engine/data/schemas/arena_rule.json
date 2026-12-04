@@ -116,6 +116,16 @@
         "label": "報名費",
         "readonly": true
       }
+    },
+    "daily": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "x-cpp": {
+        "label": "每天幾個對手",
+        "help": "每個擂台每天從擂台的常客（arena_foe）抽幾個當今天的對手；預設 5。",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -141,7 +151,8 @@
         "min": 0.5,
         "max": 3
       },
-      "fee": 0
+      "fee": 0,
+      "daily": 5
     }
   ]
 }

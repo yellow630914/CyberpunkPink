@@ -7,8 +7,8 @@
 
 import type { BattleSetup, BattleUnitInit, GameState, Kernel, ReportDraft, TimelineBeat, WeaponClassEntry } from '../../core'
 import { ActionBlocked, areaGrade, attrMod, clone, formatAmount, modeOf, unitFromActor, weaponFromClass } from '../../core'
-import type { ArenaRules } from './model'
-import { ENTER_ACTION, OWNER, arenaHere, arenaRules, isText, readArena } from './model'
+import type { ArenaRules, ArenaToday } from './model'
+import { ENTER_ACTION, OWNER, arenaFilterBlock, arenaHere, arenaRules, arenaToday, isText, readArena } from './model'
 
 export interface EnterOpts {
   /** 對手：敵人的 id，或角色的 id（state.actors 裡的人） */
@@ -64,7 +64,12 @@ function baseProblems(k: Kernel, state: GameState): string[] {
     const act = k.activity.blockOf(state, `commit:${ENTER_ACTION}`)
     if (act) p.push(act)
   }
-  if (!arenaHere(k, state)) p.push('這裡不是感官擂台。')
+  const here = arenaHere(k, state)
+  if (!here) p.push('這裡不是感官擂台。')
+  else {
+    const off = arenaFilterBlock(state, here)
+    if (off) p.push(off)
+  }
   if (unbridged(state, pc)) p.push('你沒有橋，沒有感載可以比，擂台不收你。')
   return p
 }
@@ -259,21 +264,31 @@ export interface ArenaRow {
   /** 現在不能報名的原因（一條一句）；能是 null */
   block: string | null
   quote: ArenaQuote | null
+  /** 這一列是今天的哪一個對手（arenaToday 的那一列：名字、介紹、今天打的級別）；呼叫的人自己給 foes 時是 null */
+  today: ArenaToday | null
 }
 
 export interface ArenaView {
   options: ArenaOptions
-  /** 呼叫的人給的每個對手：報價與不能的原因 */
+  /** 每個對手：報價與不能的原因。沒給 foes 時是今天的對手（today），給了就是給的那幾個 */
   rows: ArenaRow[]
+  /** 今天的對手（arenaToday；不在擂台是空的） */
+  today: ArenaToday[]
 }
 
-/** 畫面的資料：這裡的擂台、你的戰績、給的每個對手各自的報價（押 stake，沒給是 0）。純函式。 */
+/**
+ * 畫面的資料：這裡的擂台、你的戰績、每個對手各自的報價（押 stake，沒給是 0）。純函式。
+ * 沒給 foes：列今天的對手（arenaToday），每一列用那個對手今天的級別報價（給了 grade 就用 grade）。給了 foes：照舊列給的那幾個（擂台的邀約之類）。
+ */
 export function arenaView(k: Kernel, state: GameState, o: { foes?: string[]; stake?: number; grade?: number } = {}): ArenaView {
+  const today = arenaToday(k, state)
+  const row = (foe: string, grade: number | undefined, t: ArenaToday | null): ArenaRow => {
+    const p = plan(k, state, { foe, stake: o.stake ?? 0, ...(grade !== undefined ? { grade } : {}) })
+    return { foe, block: p.problems[0] ?? null, quote: p.quote, today: t }
+  }
   return {
     options: arenaOptions(k, state),
-    rows: (o.foes ?? []).map((foe) => {
-      const p = plan(k, state, { foe, stake: o.stake ?? 0, ...(o.grade !== undefined ? { grade: o.grade } : {}) })
-      return { foe, block: p.problems[0] ?? null, quote: p.quote }
-    }),
+    rows: o.foes !== undefined ? o.foes.map((foe) => row(foe, o.grade, null)) : today.map((t) => row(t.foe, o.grade ?? t.grade, t)),
+    today,
   }
 }

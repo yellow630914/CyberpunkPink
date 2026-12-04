@@ -121,7 +121,7 @@
       "type": "object",
       "x-cpp": {
         "label": "競技場",
-        "help": "{ grades }。",
+        "help": "{ grades, stake_max?, tags? }：場次的級別（1～5）、一場最多押多少、題材標籤（內容篩選，玩家關掉其中一個就不開給他報名）。",
         "widget": "json"
       }
     },

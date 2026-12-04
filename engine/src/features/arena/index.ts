@@ -3,35 +3,47 @@
 // 場邊的下注、線上版、轉播、擂台的對手與邀約事件的內容是資料或之後的事，不在這裡。
 //
 // 接上核心的地方：
-//   內容  arena_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_ARENA_RULES）；設施種類的欄位 arena: { grades, stake_max? }（facility_type；ready 時查格式）
+//   內容  arena_rule（規則表，overridable；id: default；model.ts 的 DEFAULT_ARENA_RULES）；arena_foe（擂台的常客，每天抽 daily 個當今天的對手）；
+//         設施種類的欄位 arena: { grades, stake_max?, tags? }（facility_type；ready 時查格式）
 //   條件  at_facility（問腳下是不是擂台；沒有人註冊就沒有擂台）
+//   格子  站在擂台那一格設施上：項目 arena.enter（報名；不能報名時帶 arenaBlock 的原因）
 //   戰鬥  掛點 overload（第一次過載就分出勝負）、battle.result（自然分出的結果記輸贏）、onEnd（丟掉開打前的快照：輸了也不走戰敗的三選一）
 //   掛點  activity.end（kind battle、origin.by arena：結算押的錢與豔名）、report.after（寫 arena.result）
 //   狀態  state.ext.arena：{ wins, losses, announce }（形狀見 model.ts；只經由報告裡的 ext 變更寫）
 // 報告：arena.enter（報名，帶 launch 開戰）、arena.result（帶觸發點 arena_result，where.won 是 'true' 或 'false'；輸的一方的後續交給事件與場景的 scene_gate）。
-// 對外：arenaOptions、arenaBlock、enterBlock、enterProblems、enterQuote、enterDraft、arenaView、arenaRules、oddsOf、readArena。
+// 對外：arenaOptions、arenaBlock、enterBlock、enterProblems、enterQuote、enterDraft、arenaView、arenaToday、arenaRules、oddsOf、readArena。
+// 內容篩選：擂台的 tags、對手的 tags 有一個被玩家關掉，擂台不開給他報名、那個對手不會被抽到（LEWD_SYSTEM 第 9 節）。
 //
 // 不碰別的功能：和 work 不互相 import；豔名只經由效果 fame（用登錄表跑，沒有量表就不加）。
 
-import type { ContentEntry, Feature, Kernel } from '../../core'
+import type { ContentEntry, Feature, GridUse, Kernel } from '../../core'
 import { ContentError } from '../../core'
-import { FACILITY_TYPE_KIND, OWNER, RULE_KIND, facilityFieldProblems, ruleProblems } from './model'
+import type { ArenaFoeEntry } from './model'
+import { ENTER_ACTION, FACILITY_TYPE_KIND, FOE_KIND, OWNER, RULE_KIND, arenaHere, facilityFieldProblems, foeProblems, ruleProblems } from './model'
+import { arenaBlock } from './enter'
 import { announceDraft, installBattle, onBattleEnd } from './settle'
 
 export { arenaBlock, arenaOptions, arenaView, enterBlock, enterDraft, enterProblems, enterQuote, oddsOf } from './enter'
 export type { ArenaOptions, ArenaQuote, ArenaRow, ArenaView, EnterOpts } from './enter'
 export {
   DEFAULT_ARENA_RULES, ENTER_ACTION as ARENA_ENTER_ACTION, EXT as ARENA_EXT, FIELD_KEY as ARENA_FIELD, OWNER as ARENA_OWNER, RESULT_ACTION as ARENA_RESULT_ACTION,
-  RESULT_POINT as ARENA_RESULT_POINT, RULE_KIND as ARENA_RULE_KIND, arenaHere, arenaRules, blankArena, readArena,
+  FOE_KIND as ARENA_FOE_KIND, RESULT_POINT as ARENA_RESULT_POINT, RULE_KIND as ARENA_RULE_KIND, arenaHere, arenaRules, arenaToday, blankArena, readArena,
 } from './model'
-export type { Announce as ArenaAnnounce, ArenaFacility, ArenaOdds, ArenaRules, ArenaState, ArenaWeapon } from './model'
+export type { Announce as ArenaAnnounce, ArenaFacility, ArenaFoeEntry, ArenaOdds, ArenaRules, ArenaState, ArenaToday, ArenaWeapon } from './model'
 
 export const arenaFeature: Feature = {
   id: OWNER,
   install(kernel) {
     const k = kernel as Kernel
     k.content.defineKind({ kind: RULE_KIND, owner: OWNER, overridable: true, validate: ruleProblems })
+    k.content.defineKind({ kind: FOE_KIND, owner: OWNER, validate: foeProblems })
     installBattle(k)
+    // 站在擂台那一格設施上：報名（介面看到 arena.enter 就開擂台的對話框；能不能報名看 block）
+    k.grid.usesOf(OWNER, (ctx, marker): GridUse[] => {
+      if (ctx.state.location.facility !== marker.id) return []
+      const here = arenaHere(k, ctx.state)
+      return here ? [{ id: ENTER_ACTION, name: `報名（${here.name}）`, block: arenaBlock(k, ctx.state) }] : []
+    })
     k.hooks.on('activity.end', OWNER, ({ state, kind, origin, outcome }) => (kind === 'battle' ? onBattleEnd(k, state, origin, outcome) : undefined))
     k.hooks.on('report.after', OWNER, ({ state }) => {
       const draft = announceDraft(state)
@@ -46,6 +58,16 @@ export const arenaFeature: Feature = {
       for (const t of k.content.list<ContentEntry & { arena?: unknown }>(FACILITY_TYPE_KIND)) {
         if (t.arena !== undefined) problems.push(...facilityFieldProblems(t.arena).map((m) => `${FACILITY_TYPE_KIND}/${t.id}：${m}`))
       }
+    }
+    // 擂台的常客：venues 要是有 arena 欄位的設施種類；foe 在有敵人或人物資料時要對得上其中一種（角色只在開打時才看 state.actors）
+    const arenaTypes = new Set(k.content.hasKind(FACILITY_TYPE_KIND) ? k.content.list<ContentEntry & { arena?: unknown }>(FACILITY_TYPE_KIND).filter((t) => t.arena !== undefined).map((t) => t.id) : [])
+    const known = (id: string): boolean | null => {
+      const kinds = ['enemy', 'npc'].filter((kind) => k.content.hasKind(kind))
+      return kinds.length === 0 ? null : kinds.some((kind) => k.content.get(kind, id) !== undefined)
+    }
+    for (const e of k.content.list<ArenaFoeEntry>(FOE_KIND)) {
+      for (const v of e.venues ?? []) if (!arenaTypes.has(v)) problems.push(`${FOE_KIND}/${e.id}：venues 的 ${v} 不是有 arena 欄位的設施種類`)
+      if (known(e.foe) === false) problems.push(`${FOE_KIND}/${e.id}：foe 的 ${e.foe} 不是敵人也不是人物`)
     }
     if (problems.length > 0) throw new ContentError(problems)
   },

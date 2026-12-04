@@ -1,0 +1,133 @@
+{
+  "kind": "arena_foe",
+  "description": "擂台的常客（features/arena/model.ts 的 foeProblems；LEWD_SYSTEM 第 6 節）：每天從這裡照權重抽規則表 daily 個（預設 5）當那個擂台今天的對手，種子與第幾天決定，讀檔重來相同。",
+  "x-cpp": {
+    "category": "world",
+    "group": "設施",
+    "label": "擂台的常客",
+    "edit": "form",
+    "order": 31
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：af_well_ringer。",
+        "order": 0
+      }
+    },
+    "foe": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "對手",
+        "help": "敵人的 id，或常駐擂台的人物 id（開打時要在場上）。",
+        "ref": [
+          "enemy",
+          "npc"
+        ],
+        "order": 1
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "help": "選填：場上叫他的名字；沒寫用敵人或人物的名字。",
+        "widget": "text",
+        "order": 2
+      }
+    },
+    "text": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "介紹",
+        "help": "選填：一句話，列在名字下面。",
+        "widget": "text",
+        "order": 3
+      }
+    },
+    "grades": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 5
+      },
+      "x-cpp": {
+        "label": "場次的級別",
+        "help": "選填：會出現在哪幾級的場次（1～5）；沒寫是那個擂台的每一級。和擂台的級別沒有交集就不會被抽到。",
+        "widget": "json",
+        "order": 4
+      }
+    },
+    "venues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "哪幾種擂台",
+        "help": "選填：設施種類的 id（要有 arena 欄位）；沒寫是每一個擂台。",
+        "widget": "tags",
+        "ref": "facility_type",
+        "order": 5
+      }
+    },
+    "weight": {
+      "type": "number",
+      "x-cpp": {
+        "label": "權重",
+        "help": "選填：大於 0，預設 1；越大越常被抽到。",
+        "order": 6
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "內容標籤",
+        "help": "選填：內容篩選用；玩家關掉其中一個，這個對手不會被抽到。",
+        "widget": "tags",
+        "order": 7
+      }
+    }
+  },
+  "required": [
+    "id",
+    "foe"
+  ],
+  "examples": [
+    {
+      "id": "af_well_ringer",
+      "foe": "en_ring_regular"
+    },
+    {
+      "id": "af_well_champion",
+      "foe": "en_ring_champion",
+      "name": "井底的老將",
+      "text": "在井裡打了十年，沒有人看過她先過載。",
+      "grades": [
+        2,
+        3
+      ],
+      "venues": [
+        "fac_ring"
+      ],
+      "weight": 0.5,
+      "tags": [
+        "tg_pain"
+      ]
+    }
+  ]
+}
