@@ -715,3 +715,64 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - CYBERSPACE 8.9：散場的結算（最深層、沉溺前後、帶走、丟掉）；暫定讀法是上面第 5 項。
 - DATA：`evergleam_rule` 不變；`state.ext.evergleam.last` 的欄位；格子標記視圖的 `name`、`used`、`kind`。
 - BALANCE 7.2：自訂難度的公關點偏移來自存檔規則 `prOffset`，不是規則表的 `custom` 那一項。
+
+## 實作補記：M7-core-pack
+
+不變式 1382～1391。驗收測試是 `engine/tests/core/M7-core-pack.test.ts`（34 條）。給 M7-data-packs 的 pending 測試是 `engine/tests/pending/M7-data-packs.test.ts`（6 條，照預期全紅：`RULES_PACK`、`BASE_PACK` 還沒有）。
+
+**程式放哪。**
+- L2 `core/content/problems.ts`：`ContentProblem`、`parseProblem`、`problemOf`。
+- L2 `core/content/pack.ts`：格式（`WorldPack`、`manifestProblems`、`isWorldPack`、`CONTENT_FORMAT`）、一輪的套用（`applyPlayerPacks`）、歸屬（`attributeProblems`）、排除清單。歸屬只要登錄表（`originOf`、`removedBy`、`refsOf`），所以放 L2。
+- L7 `shell/packs.ts`（新檔，工單沒列）：`buildKernel`、`loadWorld`（整個迴圈）、`LoadReport` 的型別、`packWarnings`、`compareSavePacks`。`game.ts` 已經 1,250 行，另開一檔。
+- 登錄表：`validateEntries`、`refProblems`、`refsOf`、`setEntry`、`removeEntry`、`sourcesOf`、`originOf`、`removedBy`；`load` 多一個選項 `source`，`loadPack` 用包的 id 填。
+
+**探針共用（工單沒列的檔）。** `createKernel(features, { probe })`，一路傳到 `createRulesKernel`、`createStateKernel`（都是選填的參數）。
+- 理由：逐筆剔除每一輪都建新的 kernel，`setPacks` 也換 kernel。探針不共用的話，`packs.loaded` 發在一個沒人開的探針上，換包之後外面拿著的探針也接不到。
+- `GameOptions.probe` 可以傳一個先 `start()` 過的探針。`game.k.probe === game.probe`，換包之後也一樣。
+
+**`Game.k`、`Game.tasks` 改成 getter。** 換包要換 kernel；任務的登錄表登記時抓著 kernel，跟著重建。任務鏈的環境（`chainEnv`）與文字槽（`TextHost`）改用 getter 讀現在的。外面讀 `game.k` 的寫法不變，只是不要一直拿著舊的。
+
+**歸屬的暫定讀法（DATA 15.3 第 2 條）。**
+- 第 0 條：load 階段的問題（格式、年齡、id、重複、沒有種類、拿不掉）在套用時就知道是哪個包的哪個動作，這一輪就不套（被剔除的筆在同一輪就回到前一個版本）。所以 `ContentProblem` 多一個 `op`。
+- 第 1 條：訊息只寫種類的（規則表的「`evergleam_rule：…`」），那一種是可蓋的、而且只有一筆是玩家的包寫的時，就算那一筆（照 testkit `worldFor` 的讀法）。
+- 第 3 條（連鎖）的嫌疑：問題的 `ref`、種類的 `refs(entry)`，加上訊息裡提到、這一輪被玩家的包動過的 id。只認含底線的字，避開 `default` 這類通用的字。功能在 `ready` 自己查引用、種類沒寫 `refs` 的（quest 的 npc、敵人）才接得上。嫌疑有幾個就全部剔除。
+- 第 4 條（整包）**只在這一輪沒有任何逐筆剔除時才做**。逐筆剔除之後，歸屬不了的問題常常跟著消失；同一輪就整包剔除會誤殺。工單的字面是「每一個問題照順序歸屬」，這裡多等一輪。
+- 內建內容自己的引用（`checkRefs`）在套玩家的包之前查，斷了照舊丟「內容的引用斷了」。所以套完之後的 refs 問題一定和玩家的包有關。
+- 玩家的包這一輪什麼都沒套上時，走以前的路（`readyFeatures` 丟出）。內建自己的 `ready` 錯，在有玩家的包時會先把玩家的包一個一個整包剔除，到沒有包時照舊丟出。結果一樣是開不了局，載入報告不會被看到。
+
+**其他工單沒寫死的。**
+- 同一個包裡，先做 `remove` 再做 `set`：又拿掉又寫同一筆時，寫的算數。
+- `remove` 一筆不存在的、或沒有這個種類：那個動作剔除（`partial`），原因「`<kind>/<id>`：沒有這一筆，拿不掉。」。
+- 一個包被剔除到一筆都沒套上：`rejected`，原因「這個包的每一筆都沒有套上。」。它不算疊上了：之後的包的 `needs.packs` 不認它，也不記進存檔。
+- `needs.packs` 每一輪照「已經疊上的包」查。整包被剔除的包，疊在它後面、needs 它的包也不套。
+- `core` 算有 `rules` 與 `base`（`PACK_ALIASES`）：M7-data-packs 拆開之前，DATA 15.7 樣本的 `needs.packs: ['base']` 才成立。
+- 包的 id 照 DATA 15.1 用 `^[a-z0-9][a-z0-9_]*$`，比內容的 `isId` 嚴。工單寫的是 isId。
+- `GameOptions.packs` 裡 `role` 不是 player 的整包不套；id 和內建或前面的包重複的也是。
+- 寫成世界包格式的內建包：manifest 要合格、`role` 是 rules 或 base、不能 `remove`；不合格丟 `ContentError`（「世界包 <id>：…」）。
+- 讀檔之後 `state.packs` 改記現在套上的包。提醒只出一次；之後再存，存的是現在這組。
+- `setPacks` 回傳 `string | null`：失敗（戰鬥對不上、修復丟錯）什麼都不換。
+- `readyFeatures` 的收集模式：功能丟的不是 `ContentError` 的，記成「`<功能>`：`<訊息>`」，沒有 kind，所以歸屬不了。
+
+**和工單不同的地方。**
+- `loadReport.warnings` 是物件的陣列 `{ msg, kind?, id?, pack? }`，不是 `string[]`：介面要知道是哪個包，不必再拆字串。第一次讀 `loadReport` 才算，開局不多花時間。
+- 載入報告多 `rounds`（跑了幾輪）；每一列多 `author`、`adult`（開新局的清單要顯示）。內建包也有一列：舊的 ContentPack 的名字是 id、版本沒寫是 1、角色是 rules；`applied` 是筆數。
+- 存檔的 `packs` 讀檔時清乾淨（`sanitizePackRefs`：壞的筆丟掉，全壞就拿掉欄位）。`validateState` 不查不認得的欄位，所以不必加遷移，存檔版本不升。
+
+**量測（CORE_PACK＋`allFeatures()`，平均五次）。**
+
+| 情形 | 時間 | 輪數 |
+|---|---|---|
+| 沒有玩家的包 | 45 ms | 1 |
+| 50 筆乾淨的 npc | 39 ms | 1 |
+| 45 筆好的、5 筆年齡低於 18 | 75 ms | 2 |
+| 加拿掉兩位出身引用的 npc | 68 ms | 2 |
+| 兩個包連鎖（A 的出身引用 B 寫錯的 npc） | 64 ms | 2 |
+
+- 一般是 1～2 輪。連鎖的深度是 d 時最多 d＋1 輪。
+
+**ready 錯誤訊息沒有照「`<kind>/<id>：`」的（歸屬不了，給 M7 的審查）。**
+- `features/roster` 的 `ready`：「行動 `<id>`：…」。應該是 `action_kind/<id>：`。
+- `features/maze` 的 `ready`：「maze_rule 的 `<id>` 組：比賽甲板…」。應該是 `maze_rule/default：brackets.<id>…`。同一處的「`maze_rule`：寶箱表…」只寫種類，照第 1 條的規則表讀法歸得到。
+- `features/colony` 的 `readyProblems`：「net_site：`<軸>` 這一軸有 N 個群落」「net_site：渡口…有 N 個」。這是跨筆的衝突，`net_site` 又不可蓋，所以整包剔除。要逐筆，得點名後到的那一筆。
+- `features/deep`、`features/evergleam`：「效果 `<id>` 沒有登記」。這是功能沒裝齊，不是內容的錯，歸屬不了是對的。
+- 功能在 `ready` 丟的不是 `ContentError` 的錯，一律歸屬不了。
