@@ -5,7 +5,7 @@
 // |---|---|---|---|---|
 // | A1 | M6 新的效果只有內建能用 | counters、start_quest、mech_grant、mech_strip、mech_auction、dress、undress、npc_desc、later、feed、event_seed、body_step、gate_clear、npc_news、npc_state、reef_chart、wreck_vortex、deep_sediment、evergleam_sediment、net_logout、net_descend 都是 ai: false | ADR 0021 第三～十一節、M6-plan 規定 7；EVENTS 2.4 封閉清單 | 四條非內建的路（AI、開、關而 asked 對得上、關而對不上）× 每一種：整批驗證不過、沒有變更 |
 // | A2 | relation_tag 是 M6 唯一 ai: true 的新效果 | AI 與玩家要的只進待確認（rel_pending）、內建直接寫 | ADR 0021 W46；EVENTS 2.4 | 五條路；不認識的人整筆拿掉；確認才寫 |
-// | A3 | 好感度模板的天花板 | 街坊 60（能升到 60、不能超過） | NPC_SYSTEM 7.4、DATA 第 8 節「怎麼夾」 | 下限 59→+1、剛好 60、60→+1、55→+8；五條路（關而 asked 對得上的那一條見「現況」） |
+// | A3 | 好感度模板的天花板 | 街坊 60（能升到 60、不能超過） | NPC_SYSTEM 7.4、DATA 第 8 節「怎麼夾」；裁決 11、ADR 0022 F4（玩家說不夾值也套） | 下限 59→+1、剛好 60、60→+1、55→+8；五條路（關而 asked 對得上的那一條也夾，並提醒） |
 // | A4 | 沉溺區沒有追蹤度 | AI 或事件給的追蹤度整筆拿掉 | CYBERSPACE 8.1「壓力條的種類」表；ADR 0021 第十節 | 深海裡五條路 × +1、+20、−5；B090（內建的沒有拿掉，見 tests/pending/B090-sink-builtin-trace.test.ts） |
 // | A5 | 自由行動的鏈 × M6 的效果 | reward 夾帶只給內建的效果 → 整批驗證不過、重試帶 <previous_error>、都失敗走退路 | AI_TASKS 2.5、2.6、5.3 | 開與關兩條路；十種對抗模式只打 reward、只打 judge／narrate：劇情計數器、任務線、機甲、排程、穿著都不動；不變式成立；存讀一樣 |
 // | A6 | 拒絕 | 不自動重試、這一步失敗、狀態不動 | AI_TASKS 2.6 | retry 3 也只送 1 次 |
@@ -200,11 +200,15 @@ describe('邊界 A3：好感度模板 street（NPC_SYSTEM 7.4、DATA 第 8 節�
     }
   })
 
-  it('現況（規格待確認，見回報）：設定關、asked 對得上的那一條不受模板夾（55 +8 → 63）——核心的 ceilOf 對 floor 級一律不管（和信譽同一條）', () => {
+  // 原本是「現況（規格待確認）：55 +8 → 63」。使用者 2026-12-04 第 11 題裁決、dev/adr/0022 F4：好感度的模板上限在玩家說不夾值時也套
+  // （核心 MeterDef.ceilAtFloor；npcs 的親密度量表登記 ceilAtFloor 與 ceilNotice，M6 收尾丙組），被夾住時多一句提醒。改成規格的值（M6 收尾甲二）。
+  it('設定關、asked 對得上的那一條也照模板夾（55 +8 → 60），被夾住時提醒「停在 60」（裁決 11；ADR 0022 F4）', () => {
     const g = streetHebo()
     setAff(g, 55)
-    apply(g, 'off', [{ kind: 'affinity', key: M6_HEBO, amount: 8 }])
-    expect(aff(g)).toBe(63)
+    const r = apply(g, 'off', [{ kind: 'affinity', key: M6_HEBO, amount: 8 }])
+    expect(r.errors).toEqual([])
+    expect(aff(g)).toBe(60)
+    expect(r.clamps.map((c) => c.notice).join()).toMatch(/停在 60/)
   })
 })
 
