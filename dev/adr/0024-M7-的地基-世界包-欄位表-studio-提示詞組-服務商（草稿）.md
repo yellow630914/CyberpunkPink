@@ -630,3 +630,41 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - 介面的匯出名稱寫在 `dev/work/M7-ai-providers.md` 文末「pending 測試用到的匯出」：`makeProviders(deps)`、`PROVIDERS`、`connectionHint`、`claudeModelInfo`、`COMPAT_PRESETS`，以及來源的增刪改存讀。
 - 測試用注入的 `fetch` 與 SSE 造假回應，用 `vi.mock` 數 SDK 被載入幾次（用到才載入）。
 - `connectionHint` 的判斷順序照 ElondiaRPG：先看網址壞不壞，再看是不是本機（CORS 那一句），再看 https 頁面連 http，最後其他。
+
+## 實作補記：M7-vehicles
+
+不變式 1363～1371。驗收測試是 `engine/tests/features/M7-vehicles.test.ts`（41 條，從 pending 搬來，預期沒改）。程式在 `engine/src/features/vehicles/`（`model.ts` 型別與格式、規則、存檔的讀與夾值、`specOf`；`shop.ts` 買賣選修改；`stash.ts` 後車廂；`drive.ts` 快速旅行；`view.ts` 視圖；`index.ts` 註冊與匯出），summons 新增 `features/summons/vehicle.ts`。
+
+**存檔怎麼寫。**
+- 選項：(a) 每個動作各登記一個變更 op；(b) 照 home，用核心的 `ext` 變更整份換掉 `state.ext.vehicles`。
+- 決定：(b)，另外只登記兩個 op：`vehicle.add { id, since }`（uid 在套用時才發，所以事件一次給兩台、同一批報告裡買兩台都不會撞號）與 `vehicle.wreck { uid }`（戰後的報告用，名字照工單）。
+- `readVehicles(state, modSlots?)` 每次讀都夾值；`modSlots` 不寫時用預設的 3，功能自己的呼叫一律帶規則表的 `mod_slots`。`seq` 讀進來時取「存的」與「已用 uid（`v<數字>`）」的較大者，所以手改存檔也不會發出重複的 uid。
+
+**叫進戰鬥。**
+- summons 的 `unit.ready` 只在現實（`layerOf === 'meat'`）問 `summons.vehicle`，內海不問。
+- 掛點在 vehicles 這邊用 `k.hooks.on.bind(...)` 以不帶型別的方式註冊（照 npcs 回答 `transit.passengers` 的寫法），所以 vehicles 不靠 summons 的 `declare module` 型別，兩邊真的沒有 import。
+- `vehicle.call` 的 `hp` 檢查改成「第一個數 ≥ 0、第二個數 > 0」，M1、M3 的測試（`[30, 60]`、`[0, 50]`）都成立；`SummonsExt.vehicle` 多一個選填的 `ref`。summons 動了三處：`drones.ts` 的型別一行、`index.ts` 的 `vehicleCall.run` 兩行與 `install` 一行、新檔 `vehicle.ts`。
+- 戰後的「打爛」只看 `battle.cover[side]` 有沒有 `tag === 'vehicle:' + u.id` 而且 `level > 0` 的格子；`summons.vehicle_end` 的 `actor` 在單位沒有角色時傳空字串。
+
+**暫定讀法（工單沒寫死、先這樣做）。**
+- 打爛的車的賣回價是「賣回價 − 修理費，最少 0」；修理費最少 `sell_round`（工單寫「最少 `sell_round`」）。
+- `activeOf`：`active` 指到的；沒有就是第一台資料還在的；再沒有就是第一台（資料不見的），所以「資料不見」的原因句能出現在只有一台壞車的存檔上。視圖的 `active` 回的是這個有效的那一台，不是存檔裡寫的原字。
+- 賣車的原因順序：不在車店、資料不見、後車廂有東西（工單的列表順序是車店、後車廂、資料不見；資料不見的車後車廂的東西本來就拿得出來，所以先說資料不見）。
+- 修理的原因順序：不在修車廠、資料不見、沒打爛、錢不夠。
+- 改裝：一次只能裝或拆一個（`add` 與 `remove` 同時有或都沒有，回「一次只能裝或拆一個改裝。」）；裝的順序是不在店裡、這家不做、（資料不見、打爛）、裝不上、已經裝了、位子滿、錢不夠。拆掉一個改裝後後車廂放不下，只在車資料還在時檢查（資料不見的車算不出上限，一律拆得掉）。
+- 每個動作的 `xxxBlock` 最前面多一條活動的原因（`k.activity.blockOf(state, 'commit:vehicle.<動作>')`），好讓畫面灰掉按鈕；`commit` 本來就會擋，所以結果一樣。
+- 後車廂：背包裡有實例資料但沒有 `data.uid` 的那一疊放不進去（`item` 變更沒辦法指名那一疊，會拿到別疊），回「這一疊…沒有編號，放不進後車廂。」。
+- `driveQuote` 在沒有可開的車（沒有車或資料不見）時是 `null`，打爛的車照樣算；`driveTargets` 這時每一塊的分鐘數是 0、`why` 是灰掉的原因。
+- `vehicle_shop` 的 `id` 不查 `facility_type` 存不存在（world 不一定裝，查了會在沒有 world 的組合上載入失敗）；`vehicle_rule` 的 `repair_at`、`no_drive`、`district_mult` 也只查格式、不查設施與區。
+- 內容 id 前綴照工單強制：`vehicle` 要 `vh_`、`vehicle_mod` 要 `vm_`。
+- `contentWarnings`：`vehicle` 寫了 `summon_ap`、`leg_time_min`、`chase` 各提醒一次；`vehicle_mod.effect` 有引擎不認得的鍵提醒一次。
+
+**網內叫不到車。** `state.location` 沒有分現實與網內的欄位，只靠活動的白名單（網內的活動不放行 `commit:vehicle.`）；`vehicle.call` 本來就只在現實（`modes: ['meat']`）。
+
+**機甲放在車上、車被賣掉或打爛。** 本功能不管：mech 的「卸下」不問 `has_vehicle`，照舊卸得下來；叫不來車的那一場（車打爛、賣掉、沒編隊、浮空車在室內），機甲照舊灰掉「機甲在車上，要先叫車。」。測試 `機甲放在打爛的車上啟動不了` 驗了這一條。
+
+**設計書要跟著改（M7-docs B 段對照）。**
+- ITEMS 14.3：機車寫的「叫車 1 行動點」改成一律 2；沒有編隊的人「開打時停在第 4 格」標「之後」；「掩體耐久」欄是 `cover_hp`；`mech_carry` 預設（機車否，汽車與浮空車是）。
+- DATA 7.6：`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule` 四張欄位表（格式見工單「新的格式與鍵」）；舊欄位 `summon_ap`、`leg_time_min`、`chase` 載入時警告。
+- DATA 的觸發點與效果清單：`vehicle_drive`、`vehicle_grant`；條件清單：`vehicle_owned`、`has_vehicle`。
+- 規則：浮空車只有室外叫得進來（`SheetDef.indoor` 與 `SpecialMapEntry.indoor`，M7-gaps-core 已補）。
