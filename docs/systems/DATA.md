@@ -2621,7 +2621,7 @@ manifest 的欄位（和內容放在同一個 JSON 的最外層）：
 
 ## 17. 聲音的資料
 
-> 引擎那一半已經做完（M7-audio-core）；內建的對照（M7-audio-data）與播放層（M7-audio-player）還沒做。槽、推的表與播放層的行為見 [AUDIO](../art/AUDIO.md)；決定見 DECISIONS「M7 第四批裁決」Q39～Q43。
+> 引擎那一半已經做完（M7-audio-core）；內建的對照（M7-audio-data，`engine/data/rules/audio_assets.json`、`audio_rules.json`，介面音與音效 47 槽各一個合成音、音樂與環境音不寫，出處 `SOURCES_M7_AUDIO`、暫定）也做完了；播放層（M7-audio-player）還沒做。槽、推的表與播放層的行為見 [AUDIO](../art/AUDIO.md)；決定見 DECISIONS「M7 第四批裁決」Q39～Q43。
 
 兩種內容，登記者 `core`（`engine/src/core/content/audio.ts`），都可蓋（世界包同一個 id 整筆取代），在規則包裡。欄位表 `engine/data/schemas/audio_asset.json`、`audio_rule.json`。
 

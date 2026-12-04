@@ -1,0 +1,14 @@
+[
+  {
+    "id": "default",
+    "name": "聲音規則",
+    "fade_ms": 1500,
+    "max_beat_cues": 8,
+    "max_report_cues": 2,
+    "night_segments": ["prime", "late"],
+    "defaults": { "master": 0.8, "bgm": 0.6, "sfx": 0.8, "ui": 0.5, "amb": 0.6 },
+    "max_voices": 8,
+    "decode_cache_mb": 64,
+    "override_cap_mb": 200
+  }
+]

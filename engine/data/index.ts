@@ -116,6 +116,8 @@ import loreEntries from './world/lore_entries.json'
 import mechFrames from './world/mech_frames.json'
 import bodyworkRules from './rules/bodywork.json'
 import bodyworkEvents from './world/bodywork_events.json'
+import audioAssets from './rules/audio_assets.json'
+import audioRules from './rules/audio_rules.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -162,6 +164,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   vehicle: vehicles, vehicle_mod: vehicleMods, vehicle_shop: vehicleShops, vehicle_rule: vehicleRules, lore_entry: loreEntries, mech_frame: mechFrames,
   // M7 身體療程與生殖器手術（dev/work/M7-ts-data.md）：規則表 bodywork_rule；事件併在 event 裡（bodywork_events.json）；出處與暫定見 SOURCES_M7_TS、PROVISIONAL_M7_TS
   bodywork_rule: bodyworkRules,
+  // M7 聲音（dev/work/M7-audio-data.md）：介面音與音效全部是合成音，音樂與環境音不寫（Q41）
+  audio_asset: audioAssets, audio_rule: audioRules,
 }
 
 /**
@@ -578,6 +582,12 @@ export const SOURCES_M7_TS: Record<string, string> = {
   'facility_type/sanatorium': 'CHARACTER 1.4 節（蜜腺療養院）；DATA 第 12 節 bodywork 欄位（現在是空物件 {}）',
   'event_scope/bodywork': 'EVENTS 3.1 節（body_change、bodywork_day）；M7-plan 9.4 U（機率 30～50%）；其餘欄位（repeat_days、daily_cap、lost）規格沒寫，暫定',
   event: 'EVENTS 3.1 節（body_change 與 bodywork_day 的 where）；CHARACTER 1.2 節（十四欄的可選值與級數順序）、1.4 節（每一級的身體感覺、手術、每日事件）。ev_bw_ 開頭的 78 筆是這個專案自己寫的短句，只寫身體的感覺與結果',
+}
+
+/** M7 聲音（dev/work/M7-audio-data.md；docs/art/AUDIO.md 第 5 節）。 */
+export const SOURCES_M7_AUDIO: Record<string, string> = {
+  audio_asset: '暫定：docs/art/AUDIO.md 第 5 節的表；M7 只有合成音（Q41），之後換成真的音檔時要寫授權',
+  audio_rule: '暫定：DEFAULT_AUDIO_RULE（M7-audio-core）；音量照 Q43，其餘數字暫定',
 }
 
 export const PROVISIONAL_M7_TS: Record<string, string[]> = {

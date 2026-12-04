@@ -2157,7 +2157,7 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-audio（聲音的接口；dev/work/M7-audio-core.md、M7-audio-data.md、M7-audio-player.md；dev/adr/0024 D13 與「實作補記：M7-audio-core」；docs/art/AUDIO.md；DATA 第 17 節；DECISIONS「M7 第四批裁決」Q39～Q43）
 
-第 46、47 張的驗收測試還在 pending（做完搬到 `tests/data/M7-audio-data.test.ts`、`../ui/tests/audio/`），搬了之後「哪裡驗」跟著改。
+第 46 張的驗收測試已搬到 `tests/data/M7-audio-data.test.ts`；第 47 張的還在 pending（做完搬到 `../ui/tests/audio/`），搬了之後「哪裡驗」跟著改。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
@@ -2169,5 +2169,5 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1596 | **音樂的情境**：活動照 `k.activity.active` 的順序；戰場的層照 `modeOf`，首領是敵方 `rank: 'boss'` 而且沒有 `out`；設施種類照設施種類的 id 排、問條件 `at_facility` 第一個成立的；住處問 `at_home`；條件沒人登記或丟錯都當成不成立；夜晚是時段在 `night_segments` 裡；區域狀態用 `districtStatesAt`，照 id 排、不重複 | AUDIO 第 3 節 | `tests/shell/M7-audio-core.test.ts`「musicContextOf、musicFor」 |
 | 1597 | **候選的槽的順序**：標題 `bgm_title`、沒有環境音；戰鬥（首領 → 內海 → 現實）不往外找，內海的戰鬥環境音 `amb_net`；活動越內層越先，被別的進行中活動 `over` 的不問，`stop` 之後不往外找（環境音只在那一段寫了才停）；地點：住處 → 設施種類 → 區與夜晚 → 城裡；環境音：室內 `amb_indoor`，室外區域狀態 → 夜晚 → `amb_city`；去掉重複保留第一次；`fade_ms` 照規則表 | AUDIO 第 3 節 | `tests/shell/M7-audio-core.test.ts`「musicContextOf、musicFor」 |
 | 1598 | **清單**：`audioManifest` 先列 `AUDIO_SLOTS`（照順序），再列四族（照族的順序、對象的 id）：對象來自內容，有素材而對象查不到的也列、標 `orphan`；族的 label 換成對象的名字；素材補好預設（音樂與環境音預設循環）；`pack` 是最後寫那一筆的包（世界包同一槽整筆取代後是那個包）；預載群組剛好分完每一槽；製作名單只列有授權而且不全是合成音的，同一個授權、作者、網址併成一列 | AUDIO 2.1、第 4 節；Q42 | `tests/shell/M7-audio-core.test.ts`「audioManifest」「世界包只改對照」 |
-| 1599 | **內建的對照**：規則包裡介面音與音效每一槽一筆合成音（AUDIO 第 5 節的表）、音樂與環境音與四族都不寫；`audio_rule` 等於 `DEFAULT_AUDIO_RULE`；內建的非合成音素材一定寫授權而且不是 NC、ND（只管內建資料，不管世界包與玩家的檔） | Q41；AUDIO 第 5 節 | `tests/pending/M7-audio-data.test.ts`（第 46 張） |
+| 1599 | **內建的對照**：規則包裡介面音與音效每一槽一筆合成音（AUDIO 第 5 節的表）、音樂與環境音與四族都不寫；`audio_rule` 等於 `DEFAULT_AUDIO_RULE`；內建的非合成音素材一定寫授權而且不是 NC、ND（只管內建資料，不管世界包與玩家的檔） | Q41；AUDIO 第 5 節 | `tests/data/M7-audio-data.test.ts`（第 46 張） |
 | 1600 | **播放層**：第一次互動之前不出聲（音效丟掉、音樂記著）；切到背景與靜音時音效丟掉；音量是素材 × 頻道 × 總；音樂與環境音挑候選裡第一個有網址而且放得出來的、同一槽不重來、換槽淡入淡出；一槽的網址玩家換的在最前、讀不到試下一個、全部不行就安靜並警告；合成音只給音效與介面音；同時最多 `max_voices` 個音效（停最舊的）、冷卻內不重響；快取不超過 `decode_cache_mb`（正在放的不丟）；設定存在瀏覽器不進存檔；玩家換的檔不查內容、合計不超過 `override_cap_mb` | Q42、Q43；AUDIO 第 4 節 | `../ui/tests/pending/M7-audio-player.test.ts`（第 47 張；路徑相對於 engine/） |

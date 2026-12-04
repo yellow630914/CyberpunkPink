@@ -1,0 +1,237 @@
+[
+  {
+    "id": "ui_click",
+    "name": "按鈕",
+    "src": "synth:click"
+  },
+  {
+    "id": "ui_confirm",
+    "name": "確定",
+    "src": "synth:confirm"
+  },
+  {
+    "id": "ui_cancel",
+    "name": "取消",
+    "src": "synth:cancel"
+  },
+  {
+    "id": "ui_error",
+    "name": "被擋下",
+    "src": "synth:error"
+  },
+  {
+    "id": "ui_open",
+    "name": "打開視窗",
+    "src": "synth:open"
+  },
+  {
+    "id": "ui_notify",
+    "name": "提醒",
+    "src": "synth:notify"
+  },
+  {
+    "id": "sfx_check_critical",
+    "name": "檢定大成功",
+    "src": "synth:crit_success"
+  },
+  {
+    "id": "sfx_check_success",
+    "name": "檢定成功",
+    "src": "synth:success"
+  },
+  {
+    "id": "sfx_check_fail",
+    "name": "檢定失敗",
+    "src": "synth:fail"
+  },
+  {
+    "id": "sfx_check_fumble",
+    "name": "檢定大失敗",
+    "src": "synth:fumble"
+  },
+  {
+    "id": "sfx_coin",
+    "name": "錢變多",
+    "src": "synth:coin"
+  },
+  {
+    "id": "sfx_pay",
+    "name": "錢變少",
+    "src": "synth:pay"
+  },
+  {
+    "id": "sfx_item_get",
+    "name": "拿到東西",
+    "src": "synth:pickup"
+  },
+  {
+    "id": "sfx_level_up",
+    "name": "升級或特質",
+    "src": "synth:levelup"
+  },
+  {
+    "id": "sfx_battle_start",
+    "name": "開打",
+    "src": "synth:start"
+  },
+  {
+    "id": "sfx_victory",
+    "name": "打贏",
+    "src": "synth:fanfare"
+  },
+  {
+    "id": "sfx_defeat",
+    "name": "打輸",
+    "src": "synth:defeat"
+  },
+  {
+    "id": "sfx_battle_end",
+    "name": "戰鬥結束",
+    "src": "synth:chime"
+  },
+  {
+    "id": "sfx_hit",
+    "name": "命中",
+    "src": "synth:hit"
+  },
+  {
+    "id": "sfx_crit",
+    "name": "要害",
+    "src": "synth:crit"
+  },
+  {
+    "id": "sfx_graze",
+    "name": "擦傷",
+    "src": "synth:graze"
+  },
+  {
+    "id": "sfx_miss",
+    "name": "沒打中",
+    "src": "synth:miss"
+  },
+  {
+    "id": "sfx_cover_hit",
+    "name": "遮蔽擋下",
+    "src": "synth:block"
+  },
+  {
+    "id": "sfx_cover_break",
+    "name": "遮蔽被打掉",
+    "src": "synth:break"
+  },
+  {
+    "id": "sfx_cover_raise",
+    "name": "立起遮蔽",
+    "src": "synth:shield"
+  },
+  {
+    "id": "sfx_down",
+    "name": "敵人倒下",
+    "src": "synth:down"
+  },
+  {
+    "id": "sfx_ally_down",
+    "name": "我方倒下",
+    "src": "synth:ally_down"
+  },
+  {
+    "id": "sfx_load",
+    "name": "感載上升",
+    "src": "synth:pulse"
+  },
+  {
+    "id": "sfx_overload",
+    "name": "過載",
+    "src": "synth:alarm"
+  },
+  {
+    "id": "sfx_heal",
+    "name": "治療",
+    "src": "synth:heal"
+  },
+  {
+    "id": "sfx_reload",
+    "name": "換彈",
+    "src": "synth:reload"
+  },
+  {
+    "id": "sfx_item",
+    "name": "用道具",
+    "src": "synth:pickup"
+  },
+  {
+    "id": "sfx_status",
+    "name": "上狀態",
+    "src": "synth:status"
+  },
+  {
+    "id": "sfx_skill",
+    "name": "技能與支援",
+    "src": "synth:skill"
+  },
+  {
+    "id": "sfx_move",
+    "name": "移動",
+    "src": "synth:whoosh"
+  },
+  {
+    "id": "sfx_flee",
+    "name": "脫離",
+    "src": "synth:whoosh"
+  },
+  {
+    "id": "sfx_reinforce",
+    "name": "增援",
+    "src": "synth:alarm"
+  },
+  {
+    "id": "sfx_summon",
+    "name": "召喚上場",
+    "src": "synth:summon"
+  },
+  {
+    "id": "sfx_summon_down",
+    "name": "召喚物被打掉",
+    "src": "synth:break"
+  },
+  {
+    "id": "sfx_camera",
+    "name": "攝影臂",
+    "src": "synth:beep"
+  },
+  {
+    "id": "sfx_net_shift",
+    "name": "換同步檔位",
+    "src": "synth:pulse"
+  },
+  {
+    "id": "sfx_net_jam",
+    "name": "干擾與扣線",
+    "src": "synth:glitch"
+  },
+  {
+    "id": "sfx_net_trace",
+    "name": "追蹤度上升",
+    "src": "synth:beep"
+  },
+  {
+    "id": "sfx_net_located",
+    "name": "被定位",
+    "src": "synth:alarm"
+  },
+  {
+    "id": "sfx_net_jack_out",
+    "name": "拔線",
+    "src": "synth:chime"
+  },
+  {
+    "id": "sfx_net_admin",
+    "name": "管理行動",
+    "src": "synth:skill"
+  },
+  {
+    "id": "sfx_deep",
+    "name": "深海的地形",
+    "src": "synth:status"
+  }
+]
