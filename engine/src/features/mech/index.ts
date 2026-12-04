@@ -50,7 +50,7 @@ export type { MechMounts, MechState, MechStore, MechUnit, MechWhere } from './ow
 export { grantBlock, grantChanges } from './grant'
 export { hasFormation, loadable, mountedWeapons, pilotSync, pilotTier, readyFor } from './loadout'
 export { STOW_ACTION, TAKE_ACTION, UNSTOW_ACTION, hasVehicle, serviceHere, stowBlock, stowDraft, takeBlock, takeDraft, unstowBlock, unstowDraft } from './carry'
-export { START_CHECKS, hullMax, ownView } from './ownview'
+export { START_CHECKS, hullMax, mechStateOf, ownView } from './ownview'
 export type { OwnMechView, StartCheck } from './ownview'
 // 整備與備援路線（M6-mech-garage）
 export { CLEAR, seizedText } from './own'

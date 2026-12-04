@@ -55,6 +55,8 @@ export interface MechRules extends GarageRules {
   fist: { dice: number; type: DamageType }
   /** 電磁命中讓回灌升幾檔（1） */
   em_step: number
+  /** 電磁升檔的回灌上限（0～100，預設 50）：只管電磁那一檔，不低於本來的；之後仍照 mech_backlash_pct 加減、再夾 backlash_min～max（ADR 0022 補記） */
+  em_cap: number
   /** 回灌的百分比夾在這個範圍（CORE_RULES 第 5 節：10～75） */
   backlash_min: number
   backlash_max: number
@@ -88,7 +90,7 @@ export const DEFAULT_MECH_RULES: MechRules = {
   activate_ap: 3, release_ap: 1, hatch_ap: 2, charge_ap: 1,
   armor_cap: 8, break_load: 15, ally_max: 2,
   fist: { dice: 2, type: 'physical' },
-  em_step: 1, backlash_min: 10, backlash_max: 75, full_ap: 1, full_backlash: 75,
+  em_step: 1, em_cap: 50, backlash_min: 10, backlash_max: 75, full_ap: 1, full_backlash: 75,
   part: { leg: 1, sensor: 0, sensor_hit: -3 },
   heavy_turns: -1,
   hatch_dc: [10, 13, 16, 19, 22],
@@ -100,7 +102,7 @@ export const DEFAULT_MECH_RULES: MechRules = {
   ...DEFAULT_GARAGE_RULES,
 }
 
-const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name', 'copilot_skill', 'copilot_ap', 'copilot_fire_ap', 'twin_seat_ap', ...GARAGE_FIELDS]
+const RULE_FIELDS = ['id', 'activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'fist', 'em_step', 'em_cap', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'part', 'heavy_turns', 'hatch_dc', 'advanced', 'eject_chance', 'pilot', 'pilot_path', 'formation', 'formation_name', 'copilot_skill', 'copilot_ap', 'copilot_fire_ap', 'twin_seat_ap', ...GARAGE_FIELDS]
 const PART_KEYS = ['leg', 'sensor', 'sensor_hit']
 
 export function ruleProblems(e: Record<string, unknown>): string[] {
@@ -119,7 +121,7 @@ export function ruleProblems(e: Record<string, unknown>): string[] {
     }
   }
   if (e.em_step !== undefined && !(isInt(e.em_step) && e.em_step >= 0 && e.em_step <= 3)) p.push('em_step 要是 0～3 的整數（電磁讓回灌升幾檔）')
-  for (const f of ['backlash_min', 'backlash_max', 'full_backlash'] as const) if (e[f] !== undefined && !(isInt(e[f]) && (e[f] as number) >= 0 && (e[f] as number) <= 100)) p.push(`${f} 要是 0～100 的整數（回灌的百分比）`)
+  for (const f of ['backlash_min', 'backlash_max', 'full_backlash', 'em_cap'] as const) if (e[f] !== undefined && !(isInt(e[f]) && (e[f] as number) >= 0 && (e[f] as number) <= 100)) p.push(`${f} 要是 0～100 的整數（回灌的百分比）`)
   if (isInt(e.backlash_min) && isInt(e.backlash_max) && e.backlash_min > e.backlash_max) p.push('backlash_min 不能大於 backlash_max')
   if (e.full_ap !== undefined && !(isInt(e.full_ap) && e.full_ap >= 0 && e.full_ap <= 3)) p.push('full_ap 要是 0～3 的整數（全檔每回合多回的行動點）')
   if (e.heavy_turns !== undefined && !(isInt(e.heavy_turns) && e.heavy_turns >= -9 && e.heavy_turns <= 0)) p.push('heavy_turns 要是 −9～0 的整數（重損時持續回合的加減）')
@@ -160,7 +162,7 @@ export function mechRules(k: Pick<BattleKernel, 'content'>): MechRules {
   if (!e) return out
   Object.assign(out, readGarageRules(e))
   const bad = new Set(ruleProblems(e).map((m) => m.split(/[ .：]/)[0]))
-  for (const f of ['activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'em_step', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'heavy_turns'] as const) {
+  for (const f of ['activate_ap', 'release_ap', 'hatch_ap', 'charge_ap', 'armor_cap', 'break_load', 'ally_max', 'em_step', 'em_cap', 'backlash_min', 'backlash_max', 'full_ap', 'full_backlash', 'heavy_turns'] as const) {
     if (e[f] !== undefined && !bad.has(f)) out[f] = e[f] as number
   }
   if (isRecord(e.fist) && !bad.has('fist')) {
@@ -208,9 +210,11 @@ export interface MechFrame extends ContentEntry {
   stock?: string[]
   /** 招牌：只收格式，解讀在 M6-mech-enemy */
   traits?: unknown[]
+  /** 佔幾台連結量（1～4 的整數，沒寫是 2；鵲橋的「輕連結」寫 1；ADR 0022 F12） */
+  links?: number
 }
 
-const FRAME_FIELDS = ['id', 'kind', 'name', 'brand', 'grade', 'legal', 'price', 'frame_price', 'durability', 'armor_bonus', 'ap_bonus', 'duration', 'hardpoints', 'backlash', 'sync_cap', 'repair_coef', 'series', 'stock', 'traits', 'desc']
+const FRAME_FIELDS = ['id', 'kind', 'name', 'brand', 'grade', 'legal', 'price', 'frame_price', 'durability', 'armor_bonus', 'ap_bonus', 'duration', 'hardpoints', 'backlash', 'sync_cap', 'repair_coef', 'series', 'stock', 'traits', 'links', 'desc']
 const DURATION = /^\d+(\+sync)?(\+\d+)?$/
 
 export function frameProblems(e: Record<string, unknown>): string[] {
@@ -230,6 +234,7 @@ export function frameProblems(e: Record<string, unknown>): string[] {
   if (e.series !== undefined && !isText(e.series)) p.push('series 要是系列的 id（文字）')
   if (e.stock !== undefined && !(Array.isArray(e.stock) && e.stock.every(isText))) p.push('stock 要是機甲武器 id 的陣列')
   if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every((x) => isText(x) || isRecord(x)))) p.push('traits 要是招牌的陣列（字串或物件）')
+  if (e.links !== undefined && !(isInt(e.links) && e.links >= 1 && e.links <= 4)) p.push('links 要是 1～4 的整數')
   return p
 }
 
@@ -356,6 +361,8 @@ export interface MechExt {
   charge?: { side: 'ally' | 'foe'; cells: [number, number]; round: number; weapon: string }
   /** 下來的時候剩的機體耐久（損毀是 0）；時間到、手動解除、損毀、退出都記 */
   left?: number
+  /** 己方啟動時機體的基礎耐久上限（不含這一場才有的加值 mech_hull_battle；寫回算狀態用；ADR 0022 F2）。敵方不記 */
+  base?: number
   /** 損毀時壞掉的那一件掛點武器 */
   broke?: string
   /** 部位：leg 是被打到的腿（要還原的行動點加值與還剩幾個自己的回合）；sensor 是感測頭（命中減到啟動結束或剩幾個回合）；link 是同步鏈路被打中的那一輪 */
@@ -471,7 +478,7 @@ export function advancedBlock(view: Pick<BattleView, 'k'>, u: BattleUnit, action
 /**
  * 回灌的比例（0～1）：型號那一檔的 % ＋ 衍生數值 mech_backlash_pct ＋ 這一輪的電磁升檔，夾在 backlash_min～backlash_max，再除 100（W5）。
  * 全檔而且有全檔同步的 +1 行動點疊在機甲的行動點加值上時（full_ap 大於 0、型號有 ap_bonus）用 full_backlash。
- * 電磁升一檔：用高一檔的百分比（那一檔開不了的往下找最高的一檔），最多到 50%，但不低於本來的（本來就超過 50% 的不受影響）。
+ * 電磁升一檔：用高一檔的百分比（那一檔開不了的往下找最高的一檔），最多到 em_cap（預設 50%），但不低於本來的（本來就超過 50% 的不受影響）。
  */
 export function backlashOf(view: Pick<BattleView, 'k' | 'state'>, u: BattleUnit, frame: MechFrame, gear: SyncGear, em: boolean): number {
   const rules = mechRules(view.k)
@@ -483,7 +490,7 @@ export function backlashOf(view: Pick<BattleView, 'k' | 'state'>, u: BattleUnit,
   let pct = stacked ? rules.full_backlash : down(idx)
   if (!stacked && em && rules.em_step > 0) {
     const stepped = down(Math.min(SYNC_GEARS.length - 1, idx + rules.em_step))
-    pct = Math.max(pct, Math.min(stepped, 50))
+    pct = Math.max(pct, Math.min(stepped, rules.em_cap))
   }
   if (!stacked) pct += statOf(view, u, 'mech_backlash_pct')
   pct = Math.max(rules.backlash_min, Math.min(rules.backlash_max, pct))

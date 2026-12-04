@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { AUX_FACES, AUX_FACE_NAME, HIRE_NAME, WALLET_NAME } from '@engine/src/features/fixer'
 import type { AuxFace, HireOption } from '@engine/src/features/fixer'
 import Hint from '../Hint.vue'
+import StartSummary from '../garage/StartSummary.vue'
 import MoneyTag from '../MoneyTag.vue'
 import ReasonButton from '../ReasonButton.vue'
 import { useEngine } from '../../stores/engine'
@@ -116,6 +117,8 @@ async function go() {
       <p class="h">技能配置・進去之後不能換</p>
       <div class="chips" data-loadout><span v-for="n in labels" :key="n" class="tag">{{ n }}</span><span v-if="!labels.length" class="empty-note">沒有裝技能。</span></div>
       <div class="go left"><button type="button" class="btn sm" @click="ui.openRoot('character', { tab: 'bridge' })">回據點換配置</button></div>
+      <!-- 出發前的檢查（引擎 mech 的 START_CHECKS／ownView）：每具己方機甲能不能啟動、灰掉的原因；沒有機甲不佔位置 -->
+      <StartSummary />
     </section>
 
     <section class="panel cut pad stack">

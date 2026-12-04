@@ -14,7 +14,7 @@ import type { MechFrame } from './model'
 import { durationOf, frameOf, mechRules } from './model'
 import type { MechState, MechUnit, MechWhere } from './own'
 import { STATE_NAME, mechOf, seizedText, upkeepCutBy } from './own'
-import { hullMax } from './ownview'
+import { hullMax, mechStateOf } from './ownview'
 import type { RepairQuote } from './repair'
 import { repairQuote } from './repair'
 import type { UpgradeQuote } from './refit'
@@ -149,6 +149,7 @@ export function garageView(k: Kernel, state: GameState, id: string): GarageView 
   const frame = frameOf(k, m.frame)
   const rules = mechRules(k)
   const max = hullMax(k, state, m)
+  const mstate = mechStateOf(k, state, m)
   const sync = pilotSync(k, state, m.pilot)
   const plates = plateBonus(k, m)
   const half = Math.ceil(max / 2)
@@ -162,7 +163,7 @@ export function garageView(k: Kernel, state: GameState, id: string): GarageView 
   return {
     id: m.id,
     frame: { id: m.frame, name: frame?.name ?? m.frame, brand: frame?.brand ?? null, grade: frame?.grade ?? m.grade, series: frame ? (frame.series ?? frame.id.replace(/_\d+$/, '')) : null, traits: clone(frame?.traits ?? []), repair_coef: frame?.repair_coef ?? 1 },
-    grade: m.grade, pilot: { id: m.pilot, name: nameOf(state, m.pilot), sync }, where: m.where, ...(m.seized ? { seized: { faction: m.seized.faction ?? null, day: m.seized.day, text: seizedText(k, m) } } : {}), state: m.state, state_name: STATE_NAME[m.state],
+    grade: m.grade, pilot: { id: m.pilot, name: nameOf(state, m.pilot), sync }, where: m.where, ...(m.seized ? { seized: { faction: m.seized.faction ?? null, day: m.seized.day, text: seizedText(k, m) } } : {}), state: mstate, state_name: STATE_NAME[mstate],
     overhauled: m.overhauled, unique: m.unique === true, echo: m.echo === true, registered: m.registered === true, upkeep_owed: m.upkeep_owed,
     hull: {
       now: m.durability_now, max, frame: frame?.durability ?? 0, plates, plate_cap: plateCap(k, m.grade), owed_cut: upkeepCutBy(m.upkeep_owed, rules),

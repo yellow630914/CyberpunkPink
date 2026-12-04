@@ -1,6 +1,6 @@
 // L6 功能 mech：修正與掛點。
 //   修正  hit、save：檔位的檢定加減（只在 hull.owner 是 mech 時算）；hit：感測頭被打中的減值；ap_regen：全檔同步每回合多回的行動點（W5）
-//   掛點  attack.before：拿著主砲（charge 特性）的一般射擊擋下（要用主砲齊射）；記下這一擊算不算瞄準過（部位要看）
+//   掛點  attack.before：拿著主砲（charge 特性）的一般射擊擋下（要用主砲齊射）
 //         attack.after：推兩格的武器（push2）再推一格
 //         overload：機師過載 → 停機（W3）
 //         turn.start：機師下一個自己的回合開始 → 恢復（停機與開艙拿掉）；腿與感測頭的持續數過一個回合
@@ -22,9 +22,6 @@ const hullAux = (u: BattleUnit): string[] => {
   const a = u.hull?.ext?.aux
   return Array.isArray(a) ? a.filter((x): x is string => typeof x === 'string') : []
 }
-
-/** 這一擊算不算瞄準過：attack.before 記下（打在機體上的傷害在同一個 BattleRun 裡馬上跟著來）。 */
-const AIMED = new WeakMap<BattleRun, { attacker: string; aimed: boolean }>()
 
 /** 重算這一具的回灌（檔位、電磁升檔、衍生數值都算進去）。 */
 function refreshBacklash(run: BattleRun, u: BattleUnit): void {
@@ -126,11 +123,6 @@ export function installHooks(k: Kernel): void {
     opts.cancelData = { mech: 'charge_first' }
     if (weapon.mag) weapon.mag.now = Math.min(weapon.mag.max, weapon.mag.now + (opts.spend ?? 1))
   }, -100)
-  // 這一擊算不算瞄準過（讓別的處理函式先把 opts.aimed 設好，所以排在最後）
-  k.battle.on('attack.before', OWNER, ({ run, attacker, weapon, opts }) => {
-    AIMED.set(run, { attacker: attacker.id, aimed: !!opts.aimed || weapon.traits.includes('aimed') || !!opts.tags?.includes('aimed') })
-  }, 1000)
-
   // 推兩格的武器：核心的 push 推一格，這裡再推一格
   k.battle.on('attack.after', OWNER, ({ run, attacker, target, weapon, result }) => {
     if (!isMech(attacker) || !weapon.traits.includes('push2') || !result.hit || result.aborted || result.dealt <= 0) return
@@ -174,12 +166,11 @@ export function installHooks(k: Kernel): void {
   })
 
   // 機體吃到一筆傷害：部位（要害才算）與電磁
-  k.battle.on('hull.hit', OWNER, ({ run, unit, by, type, part, crit }) => {
+  k.battle.on('hull.hit', OWNER, ({ run, unit, type, part, crit, aimed }) => {
     if (!isMech(unit)) return
     if (crit) {
-      const aim = AIMED.get(run)
       // 選了部位就是瞄準過的；沒選的，瞄準過的照固定亂數四選一（W2）；一般的要害不算打中部位
-      const chosen = part !== undefined ? part : aim && by && aim.attacker === by.id && aim.aimed ? HULL_PARTS[Math.min(HULL_PARTS.length - 1, Math.floor(run.rand() * HULL_PARTS.length))]![0] : undefined
+      const chosen = part !== undefined ? part : aimed ? HULL_PARTS[Math.min(HULL_PARTS.length - 1, Math.floor(run.rand() * HULL_PARTS.length))]![0] : undefined
       if (chosen !== undefined && chosen in PART_NAME) hitPart(run, unit, chosen)
     }
     if (type === 'em' && unit.hull && unit.hull.owner === OWNER) emStep(run, unit, '被電磁打中')

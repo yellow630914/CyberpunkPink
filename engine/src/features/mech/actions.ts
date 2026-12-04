@@ -71,11 +71,12 @@ export function mountMech(run: BattleRun, u: BattleUnit): void {
   const ext = ensureExt(u)
   for (const key of ['charge', 'em', 'stall', 'left', 'broke', 'shifted_round'] as const) delete ext[key]
   ext.parts = {}
+  if (ready.source === 'own') ext.base = base
   ext.gear = 'standard'
   run.mountHull(u, {
     id: frame.id, name: frame.name, hp: { now, max }, armor, backlash: backlashOf(run, u, frame, 'standard', false), ap: frame.ap_bonus, turns,
-    tags: ['machine', 'hull'], links: 2, owner: OWNER, weapons: weapons.length ? weapons : [fistWeapon(rules, u)],
-    ext: { gear: 'standard', grade: ready.grade, frame: frame.id, base, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
+    tags: ['machine', 'hull'], links: frame.links ?? 2, owner: OWNER, weapons: weapons.length ? weapons : [fistWeapon(rules, u)],
+    ext: { gear: 'standard', grade: ready.grade, frame: frame.id, ...(ready.aux?.length ? { aux: [...ready.aux] } : {}) },
   })
   ext.used = true
 }

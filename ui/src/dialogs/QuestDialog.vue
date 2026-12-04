@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import ReasonButton from '../components/ReasonButton.vue'
@@ -21,23 +21,22 @@ const result = computed(() => eng.quest.result())
 const roll = computed(() => eng.quest.roll())
 const busy = computed(() => eng.busy)
 
-// 結果卡和「等待中」的小視窗都能關：記下關掉的是哪一筆
+// 結果卡能關：記下關掉的是哪一筆
 const closedResult = ref(0)
-const closedWait = ref<string | null>(null)
-const waitKey = computed(() => (win.value ? `${win.value.quest}.${win.value.node}` : null))
-watch(() => win.value?.step, step => { if (step === 'open') closedWait.value = null })
 
 /** 和戰鬥畫面、事件視窗、戰敗的畫面搶不到：那些在最上面時讓出來 */
 const elsewhere = computed(() => eng.inBattle || eng.eventInline > 0 || eng.event.view() !== null)
-const mode = computed<'intro' | 'window' | 'wait' | 'result' | null>(() => {
+// 「等待中」不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：開出去的玩法（委託編輯台、輿論戰頁、戰鬥……）本身就是眼前的畫面，
+// 視窗蓋在它們上面會擋操作；改成角落一張不吃點擊的小卡（badge）
+const mode = computed<'intro' | 'window' | 'result' | null>(() => {
   if (elsewhere.value) return null
   if (intro.value) return 'intro'
-  if (win.value) return win.value.step === 'wait' ? (closedWait.value === waitKey.value ? null : 'wait') : 'window'
+  if (win.value) return win.value.step === 'wait' ? null : 'window'
   if (result.value && result.value.seq > closedResult.value) return 'result'
   return null
 })
-/** 別的玩法佔著畫面（戰鬥、事件）時，任務不蓋住它，只在角落留一張「等待中」的小卡 */
-const badge = computed(() => (elsewhere.value && win.value?.step === 'wait' ? win.value : null))
+/** 任務這一步開出去的玩法進行中：任務不蓋住畫面，只在角落留一張「等待中」的小卡 */
+const badge = computed(() => (win.value?.step === 'wait' ? win.value : null))
 const sub = computed(() => (mode.value === 'intro' ? undefined : win.value?.quest_title ?? (result.value ? eng.quest.titleOf(result.value.quest) : undefined)))
 
 const KIND_NAME: Record<string, string> = { check: '檢定', combat: '戰鬥', netfight: '網內戰鬥', opinion: '輿論戰', commission: '委託' }
@@ -57,7 +56,7 @@ const leave = () => go(() => eng.quest.leave())
 <template>
   <aside v-if="badge" class="qbadge" data-quest-wait-badge aria-live="polite"><i class="spin" aria-hidden="true" /><span>任務等待中：{{ badge.title }}</span></aside>
   <Dialog v-if="mode" :entry-id="0" :locked="mode === 'intro' || mode === 'window'" :title="mode === 'intro' ? intro!.title : mode === 'result' ? '結果' : win!.title" :sub="sub" size="md"
-    @close="mode === 'result' ? (closedResult = result!.seq) : (closedWait = waitKey)">
+    @close="closedResult = result!.seq">
     <template v-if="mode === 'window'" #header><Hint title="任務視窗">這一步要做完才能做別的事；不想現在做，按「先放著」，任務點會一直開著。灰掉的選項會寫為什麼選不了。</Hint></template>
 
     <!-- 街區開頭那一幕 -->
@@ -69,13 +68,7 @@ const leave = () => go(() => eng.quest.leave())
       </div>
     </div>
 
-    <!-- 開出去的玩法進行中 -->
-    <div v-else-if="mode === 'wait'" class="q" data-quest-wait>
-      <p class="wait"><i class="spin" aria-hidden="true" />等待中</p>
-      <p class="text">「{{ win!.title }}」這一步已經開出去了，先把它做完；回來之後這裡會顯示結果。</p>
-    </div>
-
-    <!-- 結果 -->
+        <!-- 結果 -->
     <div v-else-if="mode === 'result'" class="q" data-quest-result>
       <p v-for="(t, i) in result!.texts" :key="i" class="text">{{ t }}</p>
       <p v-if="!result!.texts.length" class="text">這一步做完了。</p>
@@ -140,7 +133,7 @@ const leave = () => go(() => eng.quest.leave())
 .opt .why { color: var(--warn); font-weight: 800; }
 .acts { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 .wait { margin: 0; display: flex; align-items: center; gap: var(--space-3); font-size: var(--fs-section); font-weight: 900; color: var(--ap); }
-.qbadge { position: fixed; left: var(--space-5); bottom: var(--space-5); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
+.qbadge { pointer-events: none; position: fixed; left: var(--space-5); bottom: var(--space-5); z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); background: var(--bg-term); color: var(--ink); font: 800 var(--fs-ui) var(--font); box-shadow: inset 3px 0 0 var(--ap), 4px 4px 0 var(--scrim); }
 .spin { width: 14px; height: 14px; border: 3px solid var(--line-2); border-top-color: var(--ap); border-radius: 50%; animation: qspin 1s linear infinite; }
 @keyframes qspin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }

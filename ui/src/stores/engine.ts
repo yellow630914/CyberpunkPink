@@ -118,7 +118,9 @@ import type { PartyMember } from '../data/types'
 import { DEMO_SCENES, demoBoundChanges, demoBodyChanges, demoHolderChanges, demoCraftChanges, demoNetChanges, demoPack, demoPeopleChanges, demoPartsChanges, demoAuctionChanges, demoSceneChanges, demoStartFeature, withDemoOrigins, demoCurtainChanges, demoMediaChanges, demoChannelChanges, demoHomeChanges, demoMechOwnChanges, demoQuestChanges, demoSinkChanges } from '../data/demo'
 import type { CreationBlock, CreationDraft } from '@engine/src/features/creation'
 import { MAX_KINKS, TABLE_NAME, abilitiesStepBlock, ageBlock, askStep, attrBlock, attrBudget, attrStepBlock, attrTotals, buildCreationReport, creationBlocks, creationCatalog, creationLimits, creationLook, lookTexts, suggestedKit, creationSummary, cyberStepBlock, gearStepBlock, kinkChoices, lifepathProblems, lifepathResults, lifepathRoll, lifepathTables, originView, perkBlock, perkFilterBlock, perkSummary, skillBlock, skillLeft, startMoney } from '@engine/src/features/creation'
-import type { BodyStep, LifepathTable } from '@engine/src/features/creation'
+import type { BodyStep, DerivedLook, LifepathTable } from '@engine/src/features/creation'
+/** 還沒有建角草稿時的外觀（不問引擎）：沒有外露的義體、獸化、風格，也沒有下拉 */
+const EMPTY_LOOK = { cyber: [], beast: [], style: { tags: [], main: null, line: '' }, body: [], private: { groups: [], detail: [] } } as unknown as DerivedLook
 import { NO_BRIDGE_ABILITY, NO_BRIDGE_NOTE } from '@engine/src/features'
 import { debriefOf } from '../lib/scene/sceneView'
 import type { Debrief } from '../lib/scene/sceneView'
@@ -480,7 +482,7 @@ export const useEngine = defineStore('engine', () => {
     /** 出身的建議組合（引擎的 suggestedKit：照點數裁過）；出身沒寫是 has: false */
     suggested: (draft: CreationDraft) => suggestedKit(game.k, cstate(), draft),
     /** 外觀裡推出來的三樣（外露的義體、獸化、風格與穿著）：引擎的 creationLook */
-    look: (draft: CreationDraft) => creationLook(game.k, cstate(), draft),
+    look: (draft: CreationDraft | undefined) => (draft ? creationLook(game.k, cstate(), draft) : EMPTY_LOOK),
     /** 獸化的系（引擎的外觀文字表：預設加上資料蓋掉的） */
     beastLines: (): string[] => Object.keys(lookTexts(game.k).beast_lines),
     /** 出身給畫面顯示用的名字：勢力（id＋短名）、開場名冊（id＋名字） */
@@ -955,10 +957,10 @@ export const useEngine = defineStore('engine', () => {
     of: () => { void state.value; return gearOf(game.state, game.state.pc ?? '') },
     inventory: () => { void state.value; return game.state.inventory },
     /** 這一件能不能穿、帶、戴（可以是 null；slot 只給武器用） */
-    equipBlock: (what: string, slot?: string): string | null => {
+    equipBlock: (what: string, slot?: string, actor?: string): string | null => {
       void state.value
       if (game.state.pc === null) return NO_PC
-      return game.blockOf('commit:gear.equip') ?? gearEquipBlock(game.k, game.state, game.state.pc, what, slot)
+      return game.blockOf('commit:gear.equip') ?? gearEquipBlock(game.k, game.state, actor ?? game.state.pc, what, slot)
     },
     /** 穿上之後會佔哪幾格（照引擎的報告草稿；穿不上是空的）。畫面用它寫「裝到哪一格」 */
     equipSlots: (what: string, slot?: string): string[] => {
@@ -970,8 +972,9 @@ export const useEngine = defineStore('engine', () => {
         return []
       }
     },
-    equip: (what: string, slot?: string): string | null => commitGear((pc) => gearEquip(game.k, game.state, pc, what, slot)),
-    unequip: (what: string): string | null => commitGear((pc) => gearUnequip(game.k, game.state, pc, what)),
+    /** 換上、脫下；給 actor 是替夥伴換（引擎的 equip／unequip 收 actor；鎖與原因句是引擎的）。沒給是主角 */
+    equip: (what: string, slot?: string, actor?: string): string | null => commitGear((pc) => gearEquip(game.k, game.state, actor ?? pc, what, slot)),
+    unequip: (what: string, actor?: string): string | null => commitGear((pc) => gearUnequip(game.k, game.state, actor ?? pc, what)),
     /** 整份換掉快取格；放不下、背包不夠時引擎擋下，回傳它的原因 */
     setQuick: (items: Array<{ item: string; qty: number }>): string | null => commitGear((pc) => gearDraft('gear.quick', '整理快取格。', [{ op: 'gear.quick', id: pc, items }])),
     setCoat: (coat: 'open' | 'closed'): string | null => commitGear((pc) => gearDraft('gear.coat', coat === 'closed' ? '外套扣上了。' : '外套敞開了。', [{ op: 'gear.coat', id: pc, coat }])),

@@ -5,7 +5,7 @@
 import type { GameState, Kernel } from '../../core'
 import { frameOf, mechRules } from './model'
 import type { MechUnit, MechWhere } from './own'
-import { STATE_NAME, mechsOf, pilotMech, upkeepCutBy } from './own'
+import { STATE_NAME, mechsOf, pilotMech, stateFor, upkeepCutBy } from './own'
 import { plateBonus } from './parts'
 import { hasFormation, mountedWeapons, pilotSync } from './loadout'
 
@@ -53,6 +53,15 @@ export function hullMax(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, 
   return Math.max(1, frame.durability + upkeepCutBy(m.upkeep_owed, mechRules(k)) + bonus)
 }
 
+/**
+ * 這一具現在的狀態（ADR 0022 F2）：損毀與「還沒大修」照存檔，其餘一律由現在的耐久與車庫的上限（hullMax）現算——
+ * 欠整備費、板材、技能改了上限之後，存檔裡的 state 可能還是舊的；畫面、修理估價與啟動時的「重損」判斷都讀這個。
+ */
+export function mechStateOf(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, m: MechUnit): MechUnit['state'] {
+  if (m.state === 'wrecked' || !m.overhauled) return m.state
+  return stateFor(m.durability_now, hullMax(k, state, m))
+}
+
 /** 換了骨架、級或掛件之後這一具機體耐久的上限（升級、換骨架、換板材算差多少用）：技能加值與欠費照現在的，骨架與板材照 next。 */
 export function hullMaxWith(k: Pick<Kernel, 'content' | 'stats'>, state: GameState, m: MechUnit, next: Pick<MechUnit, 'frame' | 'grade' | 'mounts'>): number {
   const frame = frameOf(k, next.frame)
@@ -68,6 +77,7 @@ export function ownView(k: Kernel, state: GameState): OwnMechView[] {
   return mechsOf(state).map((m): OwnMechView => {
     const frame = frameOf(k, m.frame)
     const sync = pilotSync(k, state, m.pilot)
+    const mstate = mechStateOf(k, state, m)
     const checks: OwnMechView['checks'] = []
     const check = (key: StartCheck, reason: string | null): void => { checks.push({ key, ok: reason === null, reason }) }
     check('own', m.core === undefined ? '這具骨架沒有接上同步核心。' : m.state === 'wrecked' || m.durability_now === 0 ? '機甲損毀了，要大修。' : !m.overhauled ? '骨架還沒大修，要大修才能啟動。' : null)
@@ -78,7 +88,7 @@ export function ownView(k: Kernel, state: GameState): OwnMechView[] {
     return {
       id: m.id, frame: { id: m.frame, name: frame?.name ?? m.frame, grade: frame?.grade ?? m.grade }, grade: m.grade,
       pilot: { id: m.pilot, name: state.actors[m.pilot]?.name ?? m.pilot }, where: m.where,
-      durability: { now: m.durability_now, max: hullMax(k, state, m) }, state: m.state, state_name: STATE_NAME[m.state],
+      durability: { now: Math.min(m.durability_now, hullMax(k, state, m)), max: hullMax(k, state, m) }, state: mstate, state_name: STATE_NAME[mstate],
       overhauled: m.overhauled, upkeep_owed: m.upkeep_owed, unique: m.unique === true, echo: m.echo === true,
       weapons: mountedWeapons(m), broken: [...m.broken], sync, checks, ready: checks.every((c) => c.ok),
     }

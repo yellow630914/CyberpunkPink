@@ -13,6 +13,7 @@
       "type": "physical"
     },
     "em_step": 1,
+    "em_cap": 50,
     "backlash_min": 10,
     "backlash_max": 75,
     "full_ap": 1,

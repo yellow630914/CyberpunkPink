@@ -103,6 +103,16 @@ describe('敵方機甲：單位卡的機體條', () => {
     expect(model.cells.find((c) => c.side === 'foe' && c.slot === 1)!.unit!.hull).toMatchObject({ name: hull.name, hp: hull.hp, armor: hull.armor, turns: hull.turns, track: 'hp', stalled: false, open: false })
   })
 
+  it('無障礙：單位卡的 aria-label 有機體的耐久（有機甲時）；沒有機甲的單位沒有', async () => {
+    const { e, pinia } = start(setup())
+    toPlayer(e)
+    const hull = unitOf(e, 'foe').hull!
+    const h = clean(await render(pinia, CombatScreen))
+    expect(h).toContain(`機體${hull.name}耐久 ${hull.hp.now}／${hull.hp.max}`)
+    const labels = [...h.matchAll(/data-unit="[^"]*"[^>]*aria-label="([^"]*)"|aria-label="([^"]*)"[^>]*data-unit/g)].map((m) => m[1] ?? m[2] ?? '')
+    expect(labels.filter((l) => l.includes('機體')).length).toBe(1)
+  })
+
   it('停機、開艙各一個標記；被打掉的武器劃掉', async () => {
     const { e, pinia } = start(setup())
     toPlayer(e)

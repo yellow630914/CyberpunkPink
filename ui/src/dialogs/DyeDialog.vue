@@ -15,7 +15,7 @@ import { DEFAULT_SKIN_DYE, PALETTE, bpIcon, colorName, dyeOfColors, gradeOf, hex
  * 從背包的成品、槍店與修車廠的「烤漆與染色」、家裡工作間的「自己染色」打開。
  * 內海的 SKIN 也走同一個引擎草稿（uid 寫 SKIN 的 id；不要錢、不花時間、哪裡都行，顏色記在那個人身上）。
  */
-const props = defineProps<{ entryId: number; stacked?: boolean; where?: 'shop' | 'home' | 'net'; place?: string; uid?: string }>()
+const props = defineProps<{ entryId: number; stacked?: boolean; where?: 'shop' | 'home' | 'net'; place?: string; uid?: string; actor?: string; label?: string }>()
 const ui = useUi()
 const eng = useEngine()
 
@@ -27,6 +27,8 @@ const targets = computed<Target[]>(() => {
     return d && d.info.bp.kind !== 'cyberware' ? [{ uid: stack.data!.uid as string, name: d.info.bp.name, sub: d.info.bp.brand, grade: d.info.bp.grade, icon: bpIcon(d.info.bp.kind), skin: false }] : []
   })
   const skins = (eng.deck.view()?.skins ?? []).map((s) => ({ uid: s.item, name: s.name, sub: s.worn ? 'SKIN・穿著' : 'SKIN', grade: 1, icon: 'ic-skin', skin: true }))
+  // 替夥伴染（關係詳情的穿著區打開）：只有他身上的那一件（uid 與名字由呼叫的人給；顏色、價錢、能不能染是引擎的 dyeDraft，帶 actor）
+  if (props.actor && props.uid) return [{ uid: props.uid, name: props.label ?? props.uid, sub: '夥伴身上', grade: 1, icon: undefined, skin: false }]
   return props.where === 'net' ? [...skins, ...made] : [...made, ...skins]
 })
 const selUid = ref(props.uid ?? targets.value[0]?.uid ?? '')
@@ -43,7 +45,7 @@ watch([selUid, current], () => {
 }, { immediate: true })
 function pick(k: keyof Dye, v: string) { draft[k] = v; touched[k] = true }
 const opts = computed(() => ({
-  uid: selUid.value, by: by.value,
+  uid: selUid.value, by: by.value, ...(props.actor ? { actor: props.actor } : {}),
   ...(touched.primary && draft.primary !== current.value?.primary_color ? { primary_color: draft.primary } : {}),
   ...(touched.secondary && draft.secondary !== current.value?.secondary_color ? { secondary_color: draft.secondary } : {}),
 }))
@@ -55,7 +57,7 @@ function apply() {
   else ui.toast(r.lines[0] ?? `${target.value?.name}換好顏色了。`)
 }
 function resetToFactory() {
-  const r = eng.dye.apply({ uid: selUid.value, by: by.value, primary_color: null, secondary_color: null })
+  const r = eng.dye.apply({ uid: selUid.value, by: by.value, ...(props.actor ? { actor: props.actor } : {}), primary_color: null, secondary_color: null })
   if (r.why) ui.toast(r.why, 'warn')
   else ui.toast(r.lines[0] ?? '換回了出廠的顏色。')
 }

@@ -14,7 +14,7 @@ import type { Change } from '@engine/src'
 import { Game, FakeProvider } from '@engine/src'
 import { CORE_PACK } from '@engine/data'
 import { allFeatures } from '@engine/src/features'
-import { dressDraft, dressView, equipBlock } from '@engine/src/features/gear'
+import { dressDraft, dressView, equipBlock, undressDraft } from '@engine/src/features/gear'
 import { lifeSettings, npcView, relPending } from '@engine/src/features/npcs'
 import { jobsHere, readPartner, shiftBlock } from '@engine/src/features/work'
 import { useEngine } from '../../src/stores/engine'
@@ -268,6 +268,12 @@ describe('打工：帶誰一起與制服', () => {
     expect(busy.ok).toBe(false)
     expect(busy.reason).toContain('忙')
     const dom = clean(await render(pinia, WorkDialog))
+    // 畫面上看得到引擎 here() 的那份工與夥伴的名字（不是只有元件掛得上去）
+    expect(e.work.here().map((x) => x.id)).toContain(DEMO_DINER_JOB)
+    expect(dom).toContain(`data-job="${DEMO_DINER_JOB}"`)
+    expect(text(dom)).toContain(j.name)
+    for (const p of j.partners) expect(text(dom), p.id).toContain(p.name)
+    expect(j.partners.every((p) => p.name.length > 0)).toBe(true)
     expect(dom).toMatch(/data-partners/)
     expect(dom).toMatch(/data-partner="npc_xiaomai"[^>]*aria-disabled="true"|aria-disabled="true"[^>]*data-partner="npc_xiaomai"/)
     expect(dom).toContain(busy.reason!)
@@ -447,6 +453,44 @@ describe('建角第 1 步的身體欄位', () => {
     const block = newGameSrc.slice(newGameSrc.indexOf('const bodyPick'), newGameSrc.indexOf('const bodyDraft') + 400)
     expect(block).not.toMatch(/\.trim\(\)/)
     expect(newGameSrc.slice(newGameSrc.indexOf('data-body>'), newGameSrc.indexOf('data-derived'))).not.toMatch(/maxlength/i)
+  })
+})
+
+
+// ---- 驗收會紅：狀態不同，同一個斷言就要變（M6-fix-ui 己 1c；審查 M2：不成立就一定紅） ----
+
+describe('驗收會紅：畫面真的跟著引擎的狀態走', () => {
+  it('穿著：鎖著時鎖的原因句在畫面上；把鎖解開（引擎的 undressDraft）之後同一個斷言要翻過來', async () => {
+    const { e, pinia } = start()
+    const g0 = oracle(e)
+    const lock = dressDraft(g0.k, g0.state, { actor: e.pc!.id, id: 'test:red', items: [{ item: DEMO_DINER_APRON }], by: 'npc_lian', until: 'manual', reason: '阿蓮要你圍上店裡的圍裙。' })
+    expect(e.ledger(lock.changes)).toBeNull()
+    const select = { select: { group: 'acc', slot: 'neck' } }
+    const locked = clean(await render(pinia, GearTab, select))
+    expect(e.gear.dress()!.slots.find((x) => x.slot === 'neck')!.locked).toBe(true)
+    expect(locked).toMatch(/data-slot-lock/)
+    expect(text(locked)).toContain('阿蓮要你圍上店裡的圍裙。')
+    const g1 = oracle(e)
+    expect(e.ledger(undressDraft(g1.k, g1.state, e.pc!.id, { all: true }).changes)).toBeNull()
+    expect(e.gear.dress()!.slots.every((x) => !x.locked)).toBe(true)
+    const open = clean(await render(pinia, GearTab, select))
+    expect(open).not.toMatch(/data-slot-lock/)
+    expect(text(open)).not.toContain('阿蓮要你圍上店裡的圍裙。')
+    expect(clean(await render(pinia, DressPanel))).not.toMatch(/data-dress-lock/)
+  })
+
+  it('打工：不在餐館時畫面沒有那份工；站到餐館、召集夥伴之後有那份工與夥伴的名字', async () => {
+    const { e, pinia } = start()
+    expect(e.work.here().map((x) => x.id)).not.toContain(DEMO_DINER_JOB)
+    const away = clean(await render(pinia, WorkDialog))
+    expect(away).not.toContain(`data-job="${DEMO_DINER_JOB}"`)
+    await toDiner(e)
+    const j = dinerJob(e)
+    const here = clean(await render(pinia, WorkDialog))
+    expect(here).toContain(`data-job="${DEMO_DINER_JOB}"`)
+    expect(text(here)).toContain(j.name)
+    for (const p of j.partners) expect(text(here)).toContain(p.name)
+    expect(j.partners.length).toBeGreaterThan(0)
   })
 })
 

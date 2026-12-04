@@ -192,7 +192,8 @@ const moreOpen = reactive<Record<string, boolean>>({})
 const toggleMore = (k: string) => { moreOpen[k] = !moreOpen[k] }
 // ---- 私處（成人；選項與性別對應都是引擎的 creationLook.private）----
 const privPick = reactive<Record<string, string>>({})
-const privGroups = computed(() => derived.value.private.groups)
+// 私處的組只看性別：不能走 derived（derived 要整份草稿，草稿又要私處的選擇，會繞成一圈，第一次算的時候草稿是 undefined）
+const privGroups = computed(() => e.creation.look({ gender: basic.gender } as CreationDraft).private.groups)
 // 換性別時清掉不屬於新性別的那一組
 watch(() => privGroups.value.map(x => x.key).join(), () => {
   const keep = new Set(privGroups.value.map(x => x.key))

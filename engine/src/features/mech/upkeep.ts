@@ -10,6 +10,7 @@ import type { Change, GameState, Kernel } from '../../core'
 import { frameName, inRoster, mondayOf, nameOf, upkeepAmount, firstMondayAfter } from './garage_common'
 import { frameOf, mechRules, OWNER } from './model'
 import { mechsOf } from './own'
+import { mechStateOf, hullMax } from './ownview'
 import type { MechUnit } from './own'
 
 export const UPKEEP_PREFIX = 'mech_upkeep:'
@@ -71,7 +72,12 @@ export function upkeepSettled(k: Kernel, state: GameState, lines: SettledLine[])
     const m = mechsOf(state).find((u: MechUnit) => upkeepId(u.id) === l.id)
     if (!m) continue
     const owed = l.unpaid > 0 ? Math.min(cap, m.upkeep_owed + 1) : 0
-    if (owed !== m.upkeep_owed) out.push({ op: 'mech.patch', id: m.id, patch: { upkeep_owed: owed } })
+    if (owed === m.upkeep_owed) continue
+    // 欠費改了上限：同一筆一起寫夾過的耐久與照新上限現算的狀態（ADR 0022 F2；B091）
+    const next = { ...m, upkeep_owed: owed }
+    const max = hullMax(k, state, next)
+    const now = m.state === 'wrecked' || !m.overhauled ? m.durability_now : Math.min(m.durability_now, max)
+    out.push({ op: 'mech.patch', id: m.id, patch: { upkeep_owed: owed, durability_now: now, state: mechStateOf(k, state, { ...next, durability_now: now }) } })
   }
   return out
 }

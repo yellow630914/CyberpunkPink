@@ -420,6 +420,60 @@ describe('日誌（2）', () => {
   })
 })
 
+describe('無障礙與日誌的欄（M6-fix-ui 己 6、7）', () => {
+  it('日誌的任務是按鈕語意（role=button、tabindex=0），紅點有 role=img；沒有線索欄', async () => {
+    const { e, pinia } = start()
+    await toLock(e)
+    const h = clean(await render(pinia, MemoDialog, { entryId: 1, tab: 'quests' }))
+    const card = h.match(/<article[^>]*data-journal-quest[^>]*>/)![0]
+    expect(card).toContain('role="button"')
+    expect(card).toContain('tabindex="0"')
+    expect(h).toMatch(/<i[^>]*data-journal-new[^>]*role="img"|<i[^>]*role="img"[^>]*data-journal-new/)
+    expect(text(h)).not.toContain('線索')
+    expect(h).not.toMatch(/data-journal-clue|data-board-empty="clue"/)
+  })
+
+  it('任務小視窗：aria-modal、Esc 關閉、關掉時焦點還給原本的格子', async () => {
+    const { pinia } = start()
+    const html = clean(await render(pinia, QuestCellPopover, { title: '這一格', covered: [], items: [], canWalk: false }))
+    expect(html).toContain('aria-modal="true"')
+    expect(html).toContain('tabindex="-1"')
+    const focused: string[] = []
+    const opener = { focus: () => focused.push('cell') }
+    ;(globalThis as { document?: unknown }).document = { activeElement: opener }
+    try {
+      const closed: number[] = []
+      const h = mountHeadless(QuestCellPopover, { title: '這一格', covered: [], items: [], canWalk: false, onClose: () => closed.push(1) }, [pinia])
+      expect(h.errors).toEqual([])
+      const other = h.key('Enter')
+      expect(other.defaultPrevented).toBe(false)
+      expect(closed).toEqual([])
+      const esc = h.key('Escape')
+      expect(esc.defaultPrevented).toBe(true)
+      expect(closed).toEqual([1])
+      expect(focused).toEqual([])
+      h.unmount()
+      expect(focused).toEqual(['cell'])
+      // 關掉之後不再聽 Esc
+      h.key('Escape')
+      expect(closed).toEqual([1])
+    } finally {
+      delete (globalThis as { document?: unknown }).document
+    }
+  })
+
+  it('等待中的任務不再蓋住畫面：開出去的玩法進行中只有角落的小卡，沒有視窗', async () => {
+    const { e, pinia } = await toGate()
+    expect((await e.quest.act('硬闖過去')).status).toBe('applied')
+    expect(e.quest.window()).toMatchObject({ step: 'wait' })
+    const h = clean(await render(pinia, QuestDialog))
+    expect(h).toContain('data-quest-wait-badge')
+    expect(h).not.toContain('data-quest-wait>')
+    expect(h).not.toContain('data-quest-window')
+    expect(h).not.toContain('role="dialog"')
+  })
+})
+
 describe('牆報板（3）', () => {
   it('站在牆報板上：任務、委託兩種貼文合在一張（沒有線索欄，裁決 14）；接任務線的貼文呼叫引擎的 acceptPost，接了就撤下', async () => {
     const { e, pinia } = start()

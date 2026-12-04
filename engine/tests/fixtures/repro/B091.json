@@ -1,0 +1,40 @@
+{
+  "id": "B091",
+  "note": "欠整備費改了機體耐久的上限，存檔的 state 沒有跟著：mech_own（m1 標準機，骨架 33）耐久寫成 18、state intact、欠三週（上限 18：這時 18／18 是滿的）→ 下個週一（第 14 天）真的結帳、補付（欠 0，上限回到 33）→ 結算的 mech.patch 一起寫現算的狀態：damaged（18 是 33 的一半以上、沒滿；W83、ADR 0022 F2）。M6 收尾修正批・乙已修。",
+  "seed": 6,
+  "setup": {
+    "named": "m6_mech_own"
+  },
+  "inputs": [
+    {
+      "type": "commit",
+      "changes": [
+        {
+          "op": "mech.patch",
+          "id": "m1",
+          "patch": {
+            "durability_now": 18,
+            "state": "intact",
+            "upkeep_owed": 3
+          }
+        }
+      ]
+    },
+    {
+      "type": "m2",
+      "do": "pass_until",
+      "day": 14,
+      "hour": 7,
+      "minute": 0
+    },
+    {
+      "type": "save_load"
+    }
+  ],
+  "expect": {
+    "paths": {
+      "ext.mech.units.m1.durability_now": 18,
+      "ext.mech.units.m1.state": "damaged"
+    }
+  }
+}

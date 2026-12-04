@@ -2,7 +2,7 @@
 //   mech_grant { frame, grade?, pilot, where?, unique?, overhauled?, weapons? }：寫一具機甲進存檔（ITEMS 14.6「開發用的取得」；夥伴的機甲線、備援路線的報酬接同一個效果）。
 //     overhauled 預設 true、耐久滿、狀態完好、掛的武器照骨架的 stock（weapons 可以另外指定）、since 是現在；where 預設 yard（取得之後落腳在墳場的整備坑）。
 //     機師已經有一具接著核心的、或不是角色：整筆落空，記一行「（人名）已經有一具機甲了。」。
-//   mech_strip { who? }：戰敗被拆體客拆走一件掛點的武器（CRAFTING 15.1「stripped」；who 預設主角）。掛點 defeat.gear 回答這個效果（戰敗拿走裝備的規則關著時從事件裡拿掉）。
+//   mech_strip { who? }：戰敗被拆體客拆走一件掛點的武器（只拆背在身上 where: carried 的那一具）（CRAFTING 15.1「stripped」；who 預設主角）。掛點 defeat.gear 回答這個效果（戰敗拿走裝備的規則關著時從事件裡拿掉）。
 // 狀態只經由變更 mech.put、mech.patch。
 
 import type { Change, ContentEntry, Effect, EffectCtx, GameState, Kernel } from '../../core'
@@ -11,13 +11,14 @@ import type { MechFrame } from './model'
 import { FRAME_KIND, OWNER, WEAPON_KIND } from './model'
 import type { MechUnit, MechWhere } from './own'
 import { WHERES, pilotMech, readMech, stateFor } from './own'
+import { hullMax } from './ownview'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const GRANT_FIELDS = ['kind', 'asked', 'frame', 'grade', 'pilot', 'where', 'unique', 'overhauled', 'weapons']
 const STRIP_FIELDS = ['kind', 'asked', 'who']
 
-type Cx = { content: EffectCtx['content'] }
-const frameIn = (cx: Cx, id: string): MechFrame | undefined => (cx.content.hasKind(FRAME_KIND) ? cx.content.get<MechFrame>(FRAME_KIND, id) : undefined)
+type Cx = { content: EffectCtx['content']; stats: Kernel['stats'] }
+const frameIn = (cx: Pick<Cx, 'content'>, id: string): MechFrame | undefined => (cx.content.hasKind(FRAME_KIND) ? cx.content.get<MechFrame>(FRAME_KIND, id) : undefined)
 const nameOf = (state: Pick<GameState, 'actors'>, id: string): string => state.actors[id]?.name ?? id
 
 interface GrantEffect extends Effect { frame: string; grade?: number; pilot: string; where?: MechWhere; unique?: boolean; overhauled?: boolean; weapons?: string[] }
@@ -29,13 +30,19 @@ function newUnit(cx: Cx, state: GameState, e: GrantEffect, seq: number): MechUni
   if (!frame) return null
   const slots = (list: string[] | undefined, n: number): Array<string | null> => Array.from({ length: n }, (_, i) => list?.[i] ?? null)
   const id = `m${seq}`
-  return {
+  const unit: MechUnit = {
     id, frame: frame.id, grade: e.grade ?? frame.grade, core: `core_${seq}`, pilot: e.pilot, where: e.where ?? 'yard',
-    overhauled: e.overhauled ?? true, durability_now: frame.durability, state: stateFor(frame.durability, frame.durability),
+    overhauled: e.overhauled ?? true, durability_now: frame.durability, state: 'intact',
     mounts: { weapons: slots(e.weapons ?? frame.stock, frame.hardpoints[0]), plates: slots(undefined, frame.hardpoints[1]), aux: slots(undefined, frame.hardpoints[2]) },
     broken: [], upkeep_owed: 0, since: toMinutes(state.time), ...(e.unique ? { unique: true } : {}),
   }
+  // 新機甲是滿的：耐久 ＝ 車庫的上限 hullMax（骨架 ＋ 機師的技能加值；板材空、欠費 0；ADR 0022 F2、B111）
+  const full = hullMax(cx, state, unit)
+  return { ...unit, durability_now: full, state: stateFor(full, full) }
 }
+
+/** pilot 寫 $pc 時換成主角（照 gear 的 dress 效果的寫法；M6-ui-quest 留 (7)）；沒有主角就留著 $pc，grantBlock 會說查不到。 */
+const withPilot = (e: GrantEffect, state: Pick<GameState, 'pc'>): GrantEffect => (e.pilot === '$pc' && state.pc ? { ...e, pilot: state.pc } : e)
 
 /** 給不給得出去：回傳原因（完整的句子）；給得出去是 null。 */
 export function grantBlock(cx: Cx, state: GameState, e: Pick<GrantEffect, 'frame' | 'pilot'>): string | null {
@@ -75,10 +82,10 @@ function grantProblems(raw: Record<string, unknown>, ctx: EffectCtx): string[] {
   return p
 }
 
-/** 拆走哪一件：機師接著核心的那一具，掛著的武器裡固定亂數挑一件；沒有可拆的回傳 null。 */
+/** 拆走哪一件：機師接著核心的那一具而且是背在身上的（where: carried；車上、車庫、整備坑、扣押的不拆；ADR 0022 F11、使用者 2026-12-04），掛著的武器裡固定亂數挑一件；沒有可拆的回傳 null。 */
 function stripPick(state: GameState, who: string): { unit: MechUnit; index: number } | null {
   const unit = pilotMech(state, who)
-  if (!unit) return null
+  if (!unit || unit.where !== 'carried') return null
   const slots = unit.mounts.weapons.map((w, i) => (w ? i : -1)).filter((i) => i >= 0)
   if (!slots.length) return null
   const rng = deriveRng(state.rng, `mech.strip/${unit.id}`)
@@ -89,9 +96,10 @@ export function installGrant(k: Kernel): void {
   k.effects.register<GrantEffect>({
     kind: 'mech_grant', owner: OWNER, ai: false,
     validate: (raw, ctx) => grantProblems(raw, ctx),
-    toChanges: (e, ctx) => grantChanges(ctx, ctx.state, e),
-    describe(e, ctx) {
-      const why = grantBlock(ctx, ctx.state, e)
+    toChanges: (e, ctx) => grantChanges({ content: ctx.content, stats: k.stats }, ctx.state, withPilot(e, ctx.state)),
+    describe(e0, ctx) {
+      const e = withPilot(e0, ctx.state)
+      const why = grantBlock({ content: ctx.content, stats: k.stats }, ctx.state, e)
       return why ?? `${nameOf(ctx.state, e.pilot)}得到一具機甲：${frameIn(ctx, e.frame)?.name ?? e.frame}`
     },
   })

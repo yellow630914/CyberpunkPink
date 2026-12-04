@@ -6,6 +6,7 @@ import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import PartWindow from '../components/PartWindow.vue'
 import DressPanel from './character/DressPanel.vue'
+import PartnerDress from './character/PartnerDress.vue'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
@@ -151,6 +152,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           </div>
         </div>
         <DressPanel v-if="dressable" :actor="sel.id" readonly class="mt" />
+        <PartnerDress v-if="dressable" :actor="sel.id" class="mt" />
         <div class="go">
           <button type="button" class="btn sm" :aria-pressed="sel.watch" data-watch @click="toggleWatch">{{ sel.watch ? '取消關注' : '關注' }}</button>
           <ReasonButton sm :reason="UNOPENED">關係線</ReasonButton>
