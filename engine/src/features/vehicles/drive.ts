@@ -3,7 +3,7 @@
 // 網內（內海）叫不到車：state.location 沒有分現實與網內的欄位，只靠活動的白名單（網內的活動不放行 commit:vehicle.）。
 
 import type { GameState, Kernel, ReportDraft } from '../../core'
-import { ActionBlocked, effectCtx } from '../../core'
+import { ActionBlocked, districtMods, districtStatesAt, effectCtx } from '../../core'
 import { activityBlock, draftOf, storeOf } from './shop'
 import type { OwnedVehicle, VehicleEntry } from './model'
 import { GONE, activeOf, ruleOf, specOfEntry, vehicleEntry, wreckedText } from './model'
@@ -34,7 +34,8 @@ export function driveQuote(k: Kernel, state: GameState, block: string): DriveQuo
   if (!b || !d) return null
   const rule = ruleOf(k)
   const district = b.district ?? ''
-  const minutes = Math.max(1, Math.round(specOfEntry(k, d.owned, d.v).trip * (rule.district_mult[district] ?? 1)))
+  // 再乘出發的地方現在的區域狀態 travel_mult（沙暴、封路……）
+  const minutes = Math.max(1, Math.ceil(Math.round(specOfEntry(k, d.owned, d.v).trip * (rule.district_mult[district] ?? 1)) * districtMods(k, state).travel_mult))
   return { minutes, block: b.id, blockName: b.name, district, districtName: placeOf(k, 'district', district)?.name ?? district }
 }
 
@@ -43,6 +44,13 @@ export function driveBlock(k: Kernel, state: GameState, block: string): string |
   const act = activityBlock(k, state, 'vehicle.drive')
   if (act) return act
   if (!state.rules.fastTravel) return '存檔規則關掉了快速移動，不能開車過去。'
+  // 不能開車與叫車的區域狀態：先看出發地，再看目的地
+  const dest = placeOf(k, 'block', block)
+  const noDrive = [
+    ...districtStatesAt(k, state),
+    ...(dest?.district !== undefined ? districtStatesAt(k, state, { district: dest.district, block: dest.id }) : []),
+  ].find((x) => x.def.no_drive)
+  if (noDrive) return `${noDrive.name}：${noDrive.text}`
   const s = storeOf(k, state)
   if (s.owned.length === 0) return '你沒有車。'
   const o = activeOf(k, s)!

@@ -11,13 +11,17 @@
 //   條件  in_district { districts }、in_block { blocks }、at_facility { types? }
 //   格子  onEnter（只管自己開的實例）：每一格加時間、每 10 格 walk、走上出口換街區（這一段路到出口為止）、走上設施（不擋路；停在最後一格才算到）；usesOf：站在出口上列「前往」（world.go）、設施沒開時列一項灰掉的
 // 報告：world.arrive（到一塊街區；走路本身是核心的 grid.move）。
+// 封橋（bridges.ts；M7-district-move、不變式 1509）：走上通往封住的橋的出口時人停在出口上；出口上多兩個動作與報告
+//   world.pay（付錢過：payBridge，扣過路費再接 world.arrive）、world.force（硬闖：forceBridge，威嚇或交涉擲一次，過了才接 world.arrive）。
+// 走路的分鐘數乘那一塊街區的區域狀態 travel_mult（walkStepMinutes）。
 //
 // location.facility 放的是設施的標記 id（那一塊街區裡的哪一間，例：F1）；設施的種類查 block 的 facilities[標記].type。
 // 觸發點的 where：{ district, block }，走上設施的另外帶 facility（設施的種類）。
 
 import type { Change, Condition, ConditionCtx, Effect, EffectCtx, Feature, GameState, GridCtx, GridEffect, GridKernel, GridUse, Kernel, ReportTrigger } from '../../core'
-import { ContentError, compareText, isSafeInt } from '../../core'
+import { ContentError, compareText, districtMods, formatAmount, isSafeInt } from '../../core'
 import { arrive, planArrive } from './arrive'
+import { FORCE_USE, PAY_USE, exitClosed } from './bridges'
 import type { BlockEntry, DistrictEntry, FacilityTypeEntry } from './model'
 import {
   BLOCK_KIND, CLOSED_REASON, DISTRICT_KIND, EXT, FACILITY_TYPE_KIND, OWNER, WALK_TRIGGER_EVERY,
@@ -26,6 +30,7 @@ import {
 } from './model'
 
 export { arrive, planArrive } from './arrive'
+export { DEFAULT_BRIDGE_DC, DEFAULT_BRIDGE_FEE, FORCE_ACTION, FORCE_USE, PAY_ACTION, PAY_USE, bridgeClosed, bridgeToll, bridgesOf, exitClosed, forceBridge, payBridge } from './bridges'
 export { CLOSED_REASON, DEFAULT_STEP_MINUTES, WALK_TRIGGER_EVERY, facilityOpen, stepMinutes, worldOf, worldProblems } from './model'
 export type { BlockEntry, DistrictEntry, ExitDef, FacilityDef, FacilityTypeEntry, OpenDef, WorldState } from './model'
 
@@ -39,7 +44,11 @@ export interface WorldView {
   /** 現在站的那一間設施（location.facility） */
   facility: { marker: string; name: string; type: string; typeName: string } | null
   /** 這一塊的出口通到哪 */
-  exits: Array<{ marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string }>
+  exits: Array<{
+    marker: string; at: [number, number] | null; to: string; toName: string; toDistrict: string; toKind: 'block' | 'bridge'; arrive: string
+    /** 通往的橋現在被區域狀態封住時：原因、狀態的 id、硬闖的 DC、付錢過的價；沒封是 null */
+    closed: { reason: string; state: string; dc: number; fee: number } | null
+  }>
   /** 這一塊的設施與現在開不開；沒開的 reason 是給玩家看的原因 */
   facilities: Array<{ marker: string; at: [number, number] | null; name: string; type: string; typeName: string; npc?: string; open: boolean; reason: string | null }>
   /** 在街區裡一共走了幾格 */
@@ -67,7 +76,11 @@ export function worldView(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameS
     facility: block && here && state.location.facility ? { marker: state.location.facility, name: here.name, type: here.type, typeName: typeName(k, here.type) } : null,
     exits: block ? Object.entries(exitsOf(block)).map(([marker, x]) => {
       const to = blockEntry(k, x.to)
-      return { marker, at: at(marker), to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive }
+      const c = exitClosed(k, state, x.to)
+      return {
+        marker, at: at(marker), to: x.to, toName: to?.name ?? x.to, toDistrict: to?.district ?? '', toKind: to?.kind ?? 'block', arrive: x.arrive,
+        closed: c ? { reason: c.reason, state: c.state.id, dc: c.dc, fee: c.fee } : null,
+      }
     }) : [],
     facilities: block ? Object.entries(facilitiesOf(block)).map(([marker, f]) => {
       const open = facilityOpen(k, state, f)
@@ -120,12 +133,17 @@ export function cityGraph(k: Pick<Kernel, 'content'>): CityGraph {
 
 // ---- 走路 ----
 
+/** 走一格花幾分鐘：區的 step_minutes（沒寫照 G8）乘那一塊街區現在的區域狀態 travel_mult，向上取整。 */
+export function walkStepMinutes(k: Pick<Kernel, 'content' | 'timeRules'>, state: GameState, block: BlockEntry): number {
+  return Math.ceil(stepMinutes(k, block) * districtMods(k, state, { district: block.district, block: block.id }).travel_mult)
+}
+
 function onEnter(ctx: GridCtx): GridEffect | void {
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return
   const k = ctx.k as GridKernel
   const where = { district: block.district, block: block.id }
-  const changes: Change[] = [{ op: 'time', minutes: stepMinutes(k, block) }, { op: 'world.steps', n: 1 }]
+  const changes: Change[] = [{ op: 'time', minutes: walkStepMinutes(k, ctx.state, block) }, { op: 'world.steps', n: 1 }]
   const triggers: ReportTrigger[] = []
   if ((worldOf(ctx.state).steps + ctx.step) % WALK_TRIGGER_EVERY === 0) triggers.push({ point: 'walk', where })
 
@@ -141,6 +159,9 @@ function onEnter(ctx: GridCtx): GridEffect | void {
 
   if (exit) {
     const to = blockEntry(k, exit.to)
+    // 通往封住的橋：人停在出口上（不換街區）；世界畫面照 worldView 的 closed 列付錢過、硬闖
+    const closed = exitClosed(k, ctx.state, exit.to)
+    if (closed) return { changes, triggers, stop: true, line: closed.reason }
     // 換街區：這一步走到出口為止，到了隔壁那一塊是接著提交的另一份報告（world.arrive）
     return { changes, triggers, followUps: [arrive(k, ctx.state, exit.to, exit.arrive)], stop: true, line: `從出口走向${to?.name ?? exit.to}。` }
   }
@@ -162,7 +183,11 @@ function hereUses(ctx: GridCtx, marker: { id: string }): GridUse[] {
   const block = worldBlockAt(ctx.k, ctx.state, ctx.at.map)
   if (!block) return []
   const exit = exitsOf(block)[marker.id]
-  if (exit) return [{ id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: null }]
+  if (exit) {
+    const closed = exitClosed(ctx.k, ctx.state, exit.to)
+    const go: GridUse = { id: GO_USE, name: `前往${blockEntry(ctx.k, exit.to)?.name ?? exit.to}`, block: closed ? closed.reason : null }
+    return closed ? [go, { id: PAY_USE, name: `付錢過（${formatAmount(closed.fee)}）`, block: null }, { id: FORCE_USE, name: '硬闖', block: null }] : [go]
+  }
   const fac = facilitiesOf(block)[marker.id]
   if (!fac || facilityOpen(ctx.k, ctx.state, fac)) return []
   return [{ id: 'closed', name: '進去', block: CLOSED_REASON }]

@@ -18,6 +18,7 @@
 import type { ContentEntry, Effect, EffectStepCtx, Feature, Kernel, ReportDraft } from '../../core'
 import { ContentError, clone, isRecord, passiveProblems } from '../../core'
 import { installBattle } from './battle'
+import { installLeak } from './leak'
 import { woundPassives } from './passive'
 import {
   AIDED, CLINIC_GRADES, FACILITY_TYPE_KIND, OWNER, RULE_KIND, TREATED, WOUND_NAME, WOUND_PARTS, hasCond, isWoundPart, medicalRules, nowOf, ruleProblems, woundCondition,
@@ -103,6 +104,9 @@ export const medicalFeature: Feature = {
 
     // 戰地手術處理重創：戰鬥的效果 op wound_treat
     installBattle(k)
+
+    // 病歷外流：效果與條件 record_leak（旗標 record_leak:<勢力>；M7-event-effects）
+    installLeak(k)
   },
 
   ready(kernel) {

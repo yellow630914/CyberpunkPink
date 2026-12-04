@@ -6,7 +6,7 @@
 // 錢的算法：起跳在上車時付，每一站的錢在坐那一站時付；沒掃過、沒坐過的不收。目的地只是記號，到了不會自動下車；到終點站（環線沒有）要下車。
 
 import type { ActivityEndMerged, Change, GameState, GridSheetCtx, Kernel, ReportDraft, ReportTrigger, SpecialMapEntry, TimelineBeat } from '../../core'
-import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, deriveRng, districtMods, effectCtx, endActivity, formatAmount, instanceDef, joinSentences, openMap, sightHere } from '../../core'
+import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, deriveRng, districtMods, districtStatesAt, effectCtx, endActivity, formatAmount, instanceDef, joinSentences, openMap, sightHere } from '../../core'
 import type { LineEntry, PayKind, Station, StopDef, Trip } from './model'
 import {
   OWNER, PAY_NAME, RIDE_ACTIVITY, blockInfo, districtInfo, kmBetween, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationKey, stationsOf,
@@ -251,7 +251,7 @@ export function advanceBlock(k: Kernel, state: GameState): string | null {
 }
 
 /**
- * 坐一站（報告 transit.stop）：付這一站的錢、花這條線每站的分鐘、停靠在下一站。
+ * 坐一站（報告 transit.stop）：付這一站的錢、花這條線每站的分鐘（乘那一站的街區現在的區域狀態 travel_mult，向上取整）、停靠在下一站。
  * 帶 transit_stop 的觸發點（where 有線、站、時段）；到了目的地只在摘要提一句，不下車。
  */
 export function advance(k: Kernel, state: GameState): ReportDraft {
@@ -261,7 +261,9 @@ export function advance(k: Kernel, state: GameState): ReportDraft {
   const to = nextIndex(line, trip.at, trip.dir)!
   const stop = line.stops[to]!
   const per = line.fare.per_stop
-  const arrives = timeAfter(state, line.minutes_per_stop)
+  const district = blockInfo(k, stop.block)?.district
+  const minutes = Math.ceil(line.minutes_per_stop * districtMods(k, state, { ...(district !== undefined ? { district } : {}), block: stop.block }).travel_mult)
+  const arrives = timeAfter(state, minutes)
   const atDest = trip.dest === stop.id
   const text = `${line.name}開到了${stop.name}站。${atDest ? '這是你要去的那一站。' : ''}`
   const last = nextIndex(line, to, trip.dir) === null
@@ -269,7 +271,7 @@ export function advance(k: Kernel, state: GameState): ReportDraft {
   const car = ensureCar(k, state, line, trip)
   return draft(
     state, 'transit.stop', text,
-    [...(per > 0 ? [{ op: trip.pay, delta: -per } as Change] : []), { op: 'time', minutes: line.minutes_per_stop }, ...car.changes, { op: 'transit.trip', trip: { ...trip, at: to, rode: trip.rode + 1, paid: trip.paid + per, ...(car.map ? { map: car.map } : {}) } }],
+    [...(per > 0 ? [{ op: trip.pay, delta: -per } as Change] : []), { op: 'time', minutes }, ...car.changes, { op: 'transit.trip', trip: { ...trip, at: to, rode: trip.rode + 1, paid: trip.paid + per, ...(car.map ? { map: car.map } : {}) } }],
     'stopped', `${text}${last ? '終點站，要下車了。' : ''}`,
     { triggers: [{ point: 'transit_stop', where: whereOf(k, line, stop, arrives) }], data: { line: line.id, stop: stop.id, index: to, rode: trip.rode + 1, dest: atDest } },
   )
@@ -397,7 +399,9 @@ export function taxiQuote(k: Kernel, state: GameState, to: string): TaxiQuote | 
   const rules = transitRules(k)
   const districtId = blockInfo(k, station.block)?.district
   const km = kmBetween(rules, state.location.district, districtId)
-  return { station, km, fare: taxiFare(rules, km, districtInfo(k, districtId)?.mult ?? 1), minutes: rules.taxi_minutes, districtId }
+  // 時間乘出發的地方現在的區域狀態 travel_mult（向上取整）
+  const minutes = Math.ceil(rules.taxi_minutes * districtMods(k, state).travel_mult)
+  return { station, km, fare: taxiFare(rules, km, districtInfo(k, districtId)?.mult ?? 1), minutes, districtId }
 }
 
 /** 叫得成嗎：回傳原因或 null。to 是站的 key（stationKey）。 */
@@ -405,6 +409,12 @@ export function taxiBlock(k: Kernel, state: GameState, to: string): string | nul
   if (transitOf(state).trip) return '你在車上，要先下車才能叫計程車。'
   if (!state.rules.fastTravel) return '存檔規則關掉了快速移動，浮空計程車叫不到。'
   const q = taxiQuote(k, state, to)
+  // 不能開車與叫車的區域狀態（抗議、封路……）：先看出發地，再看目的地
+  const noDrive = [
+    ...districtStatesAt(k, state),
+    ...(q?.districtId !== undefined ? districtStatesAt(k, state, { district: q.districtId, block: q.station.block }) : []),
+  ].find((s) => s.def.no_drive)
+  if (noDrive) return `${noDrive.name}：${noDrive.text}`
   if (!q) return `沒有 ${to} 這一站。`
   const rules = transitRules(k)
   const here = stationHere(k, state)

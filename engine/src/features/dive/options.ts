@@ -2,7 +2,7 @@
 // 規格：CYBERSPACE 2.2 節（接入點）、2.3 節（誰能進：有橋的人都能潛入；沒有甲板是訪客，租用的甲板在這裡租）、4.1 節（倒下之後一小時內不能再潛入）。
 
 import type { ContentEntry, GameState, Kernel } from '../../core'
-import { formatAmount, isRecord, toMinutes } from '../../core'
+import { districtStatesAt, formatAmount, isRecord, toMinutes } from '../../core'
 import type { DeckSource, DiveDef } from './model'
 import { BLOCK_KIND, DECK_KIND, FACILITY_TYPE_KIND, diveDefProblems, isText, readDive } from './model'
 
@@ -107,6 +107,9 @@ export function diveOptions(k: Kernel, state: GameState): DiveOptions {
     if (pc && here && state.money.cash < cost) {
       blocks.push(`現金不夠：要付 ${formatAmount(cost)}${deposit > 0 ? `（費用 ${formatAmount(fee)}，租用甲板的押金 ${formatAmount(deposit)}）` : ''}，手上只有 ${formatAmount(state.money.cash)}。`)
     }
+    // 區域狀態斷電：潛艙店或家裡的接入艙不能用（「有獨立電源的除外」現在沒有欄位，不做；M7-district-move）
+    const dark = here ? districtStatesAt(k, state).find((s) => s.def.power_out) : undefined
+    if (dark) blocks.push(`${dark.name}：接入艙沒電。`)
     const act = k.activity.blockOf(state, 'commit:dive.enter')
     if (act) blocks.push(act)
   }

@@ -496,7 +496,7 @@ describe('對外：worldView、cityGraph', () => {
     expect(v.district).toEqual({ id: 'd_hive', name: '蜂巢', grade: 1, price_mult: 1 })
     expect(v.block).toEqual({ id: 'b_market', name: '市場', kind: 'block' })
     expect(v.facility).toBeNull()
-    expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1' }])
+    expect(v.exits).toEqual([{ marker: 'E2', at: [13, 2], to: 'b_tower', toName: '塔下', toDistrict: 'd_hive', toKind: 'block', arrive: 'E1', closed: null }])
     expect(v.facilities).toEqual([
       { marker: 'F1', at: [1, 1], name: '後巷診所', type: 'fac_clinic', typeName: '診所', open: true, reason: null },
       { marker: 'F2', at: [6, 1], name: '中段的小攤', type: 'fac_stall', typeName: '攤販', open: true, reason: null },

@@ -20,7 +20,7 @@ export const WARMTH = 'home_warmth'
 export const WELL_FED = 'well_fed'
 
 const pairOk = (v: unknown): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((x) => isSafeInt(x) && x >= 1 && x <= 20) && (v[0] as number) <= (v[1] as number)
-const unknownFields = (raw: Record<string, unknown>, ok: string[]): string[] =>
+export const unknownFields = (raw: Record<string, unknown>, ok: string[]): string[] =>
   Object.keys(raw).filter((f) => f !== 'kind' && f !== 'asked' && !ok.includes(f)).map((f) => `${f}：沒有這個欄位（可以寫：${ok.join('、')}）`)
 
 const factionName = (k: Pick<Kernel, 'content'>, id: string): string => k.content.get<ContentEntry & { name?: string }>('faction', id)?.name ?? id

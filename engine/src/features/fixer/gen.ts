@@ -581,6 +581,8 @@ interface Ctx {
   seed: string
   /** 這一次抽的亂數標籤（重抽時加 #r 次數）；內海面另用一顆亂數 */
   label: string
+  /** 指定的委託類型（不抽；GenOpts.type） */
+  type?: string
 }
 
 /** 這件委託有 count 個內海階段時各用哪一層（照階段的順序）；超過 4 個往前補第一層。 */
@@ -607,7 +609,9 @@ function build(c: Ctx): Offer | string {
   const { k, state, fixer, rng, rules, reg } = c
   const types = eligibleTypes(k, fixer)
   if (types.length === 0) return '這位中間人的門路裡沒有現在抽得到的類型。'
-  const type = rng.pick(types)
+  // 指定了類型（事件開出來的委託）就用它、不抽；不在抽得到的類型裡不成立
+  const type = c.type === undefined ? rng.pick(types) : types.find((t) => t.id === c.type)
+  if (!type) return `類型 ${c.type} 不是這位中間人現在抽得到的類型。`
   const regT = facesOf(type, reg)
 
   // 等級（±1）、規模（照信譽階）、目標勢力（那一區的勢力）
@@ -960,6 +964,8 @@ export interface GenOpts {
   fixer: FixerEntry
   /** 同一個 seed 永遠生成同一件 */
   seed: string
+  /** 指定委託類型（有寫就用它、不抽；M7-event-effects 的 start_commission）。要是這位中間人現在抽得到的類型，不然生成不成立 */
+  type?: string
 }
 
 export interface GenTrace {
@@ -977,7 +983,7 @@ export function generateTrace(k: Kernel, state: GameState, opts: GenOpts): GenTr
   for (let a = 0; a <= GEN_RETRIES; a++) {
     const label = a === 0 ? opts.seed : `${opts.seed}#r${a}`
     const rng = deriveRng(state.rng, `commission_gen/${label}`)
-    const r = build({ k, state, fixer: opts.fixer, rng, rules: genRules(k), reg: registeredFaces(k), seed: opts.seed, label })
+    const r = build({ k, state, fixer: opts.fixer, rng, rules: genRules(k), reg: registeredFaces(k), seed: opts.seed, label, ...(opts.type !== undefined ? { type: opts.type } : {}) })
     if (typeof r !== 'string') {
       tries.push(null)
       return { offer: r, tries }
@@ -1009,6 +1015,16 @@ export function offersFor(k: Kernel, state: GameState, fixer: FixerEntry, day: n
     if (o) out.push(withReward(k, pinned, fixer, o, seed))
   }
   return out
+}
+
+/**
+ * 事件開給主角的一件指名委託（start_commission；M7-event-effects）：亂數的游標固定在 0（同一份存檔同一刻結果一樣），生成之後和每天的三件一樣過 fixer.reward。
+ * seed 是呼叫的人給的字串；type 有寫就用它、不抽。生成不成回傳 null。
+ */
+export function pushedOffer(k: Kernel, state: GameState, fixer: FixerEntry, seed: string, type?: string): Offer | null {
+  const pinned: GameState = { ...state, rng: { seed: state.rng.seed, cursor: 0 } }
+  const o = generate(k, pinned, { fixer, seed, ...(type !== undefined ? { type } : {}) })
+  return o ? withReward(k, pinned, fixer, o, seed) : null
 }
 
 /**

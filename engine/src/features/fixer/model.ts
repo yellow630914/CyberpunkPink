@@ -558,12 +558,24 @@ export interface TableDay {
   offers: Record<string, TableEntry>
 }
 
+/** 事件開給主角的一件指名委託（start_commission；放在那位中間人的板子最前面，until 是到期的分鐘數） */
+export interface PushedOffer {
+  fixer: string
+  offer: Offer
+  until: number
+  why?: string
+}
+
 export interface FixerState {
   seq: number
   jobs: Job[]
   table: Record<string, TableDay>
   pending: PendingEnd[]
+  /** 指名的委託（沒有的存檔沒有這個欄位） */
+  pushed?: PushedOffer[]
 }
+
+const isPushed = (v: unknown): v is PushedOffer => isRecord(v) && isText(v.fixer) && isRecord(v.offer) && offerProblems(v.offer).length === 0 && isSafeInt(v.until) && (v.why === undefined || typeof v.why === 'string')
 
 export const DEGREES: readonly Degree[] = ['critical', 'success', 'fail', 'fumble']
 /** 放棄這一件委託信譽會掉多少（負數）：出發過了（含撤退回來）用 rep_abandon，還沒出發用 rep_abandon_early。畫面的確認框與 drop 共用。 */
@@ -602,6 +614,7 @@ export function readFixer(state: Pick<GameState, 'ext'>): FixerState {
   return {
     seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0, jobs: Array.isArray(r.jobs) ? r.jobs.filter(isJob).map((j) => normJob(clone(j))) : [], table,
     pending: Array.isArray(r.pending) ? r.pending.filter(isPending).map((x) => clone(x)) : [],
+    ...(Array.isArray(r.pushed) && r.pushed.some(isPushed) ? { pushed: r.pushed.filter(isPushed).map((x) => clone(x)) } : {}),
   }
 }
 

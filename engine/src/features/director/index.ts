@@ -35,6 +35,7 @@ import { runPasses } from './flow'
 import { CAST_TRIGGERS } from './body'
 import { installPreview } from './preview'
 import { registerEventSeed } from './seed'
+import { registerRumor } from './rumor'
 import type { EventEntry } from './model'
 import { EVENT_KIND, MAX_CATCH_UP, OWNER, RULE_KIND, SCOPE_KIND, directorProblems, directorWarnings, eventProblems, noticeBodyProblems, ruleProblems, runBodyChecks, scopeProblems } from './model'
 
@@ -50,6 +51,7 @@ export {
 } from './model'
 export type { DirectorState, DirectorView, EligibleOpts, EventBodyCheck, EventCategory, EventEntry, EventRules, Queued, Scope, ScopeEntry, ScopeState, Seeded, WhereValue } from './model'
 export { EVENT_SEED } from './seed'
+export { RUMOR_HEARD, RUMOR_MAX } from './rumor'
 export type { ScopePreview } from './preview'
 export type { EventLike } from './pool'
 export { SEAM_KINDS } from './seams'
@@ -82,6 +84,9 @@ export const directorFeature: Feature = {
 
     // 效果 event_seed（W42）：讓一件事件「長出來」，下一次它的觸發點出現時直接放行；ai: false
     registerEventSeed(k)
+
+    // 效果 rumor：一則傳聞（暫定佔位，SERIES 的線索池做好之後改成從池子挑；M7-event-effects）
+    registerRumor(k)
 
     // 一個行動的回合結束：這一回合碰到的觸發點。報告帶 rewind 時狀態馬上換成快照那一刻，導演做什麼都不會留下，所以不走
     k.hooks.on('turn.end', OWNER, ({ state, report, reports }) => {

@@ -62,6 +62,7 @@ import { payoutDraft } from './pay'
 import { retreatRefund } from './hire'
 import { repNonCommissionCeil } from './rep'
 import { LINK_KIND, MODIFIER_KIND, TYPE_KIND, genProblems, linkProblems, modifierProblems, offersFor, typeProblems } from './gen'
+import { installPush, pushedFor } from './push'
 
 export {
   AUX_FACES, AUX_FACE_NAME, FAVOR_SIZE_NAME, HIRE_NAME, HIRE_WAYS, RATING_KEYS, auxList,
@@ -70,6 +71,8 @@ export {
   abandonRepOf, activeJobs, favorSizeOf, fixerNetRules, fixerProblems, fixerRules, gradeOf, hiddenUnknowns, jobByRef, jobOf, jobsOf, latestJob, methodOf, offerProblems, opinionRewardOf, readFixer, repBlock, ruleProblems, scoutDc, scoutedOf, tableOf,
 } from './model'
 export { cleanExtra, rewardExtraProblems } from './model'
+export type { PushedOffer } from './model'
+export { PUSH_DAYS, PUSH_WHY_MAX, defaultFixer, pushedFor } from './push'
 export type {
   RewardExtra,
   Aux, AuxEntry, AuxFace, FavorSize, HireCost, HireWay, OpinionReward, PayoutRecord, PendingEnd, Rating,
@@ -122,9 +125,13 @@ export const fixerFeature: Feature = {
     k.content.defineKind({ kind: LINK_KIND, owner: OWNER, validate: linkProblems })
     // 回答自己宣告的掛點 fixer.offers：每個中間人每天三件，同一天回答一樣的東西
     k.hooks.on('fixer.offers', OWNER, ({ state, fixer, day }) => {
-      const offers = offersFor(k, state, fixer, day)
+      // 事件開給主角的指名委託（沒過期的）排在每天的三件前面（push.ts；M7-event-effects）
+      const offers = [...pushedFor(state, fixer.id), ...offersFor(k, state, fixer, day)]
       return offers.length > 0 ? offers : undefined
     })
+
+    // 事件開出委託：變更 fixer.push、效果 start_commission（push.ts；M7-event-effects）
+    installPush(k)
 
     // ---- 街頭信譽 ----
     // 非委託來源（事件、打工、媒體……）的正值最多加到下一階門檻的前一分、不能升階；扣的照扣；玩家明說要而且設定關著的是刻意作弊，不套。
@@ -151,6 +158,8 @@ export const fixerFeature: Feature = {
         const f = fixerState(state)
         f.seq += 1
         f.jobs.push({ ...clone(c.job), seq: f.seq } as Job)
+        // 接下的是一件指名的委託：它不再留在板子上
+        if (f.pushed) f.pushed = f.pushed.filter((p) => !(p.fixer === c.job.fixer && p.offer.id === c.job.id))
         store(state, f)
       },
       describe: (c) => `手上多了一件委託：${c.job.title}`,

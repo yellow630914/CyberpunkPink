@@ -45,6 +45,7 @@ import { furnProblems } from './furn'
 import { layoutProblems } from './layouts'
 import type { Base, ResidenceEntry } from './model'
 import { installPeople, readyPeople } from './peopleInstall'
+import { installSeize } from './seize'
 import { dismissUnpaid, staffLines } from './staff'
 import { hasUse } from './rooms'
 import { installHomePresence } from './presence'
@@ -98,6 +99,7 @@ export type { BringOpts, StayOpts } from './guests'
 export { WEEKLY_ACTION, STAY_ACTION, planPeople, visitChance, visitOddsFor } from './weekly'
 export type { VisitOdds } from './weekly'
 export { WARMTH, WELL_FED, burglePlan } from './peopleInstall'
+export { NEIGHBORHOOD, NEIGHBORHOOD_BAD, NEIGHBORHOOD_GOOD, neighborhoodBand, seizePlan } from './seize'
 export { activeJobs, choreCap, contractPeople, hasJobEffect, jobValue, limitsOf, nightRoom, peopleWhere, residentsOf, roomForResident, roomOf, seatsOf, visitorCap } from './people'
 export type { ActiveJob, ContractPersonAnswer, Placed, PersonKind } from './people'
 export { peopleView } from './peopleView'
@@ -302,6 +304,7 @@ export const homeFeature: Feature = {
     })
     installSleep(k)
     installPeople(k)
+    installSeize(k)
     installHomePresence(k)
     installShop(k, OWNER)
     // home_take：從箱子拿走、用掉（在家組裝要用的料，M5-home-links 接）；人所在的那一處（沒有就是家）。
