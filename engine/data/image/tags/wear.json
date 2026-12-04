@@ -1,0 +1,5 @@
+{
+  "gear.worn": { "any": "cyberpunk clothing, techwear" },
+  "gear.acc": { "any": "accessories, jewelry" },
+  "deck.avatar": { "any": "digital avatar, holographic glow, data stream" }
+}

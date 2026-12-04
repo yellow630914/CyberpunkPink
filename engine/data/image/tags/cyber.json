@@ -1,0 +1,13 @@
+{
+  "cyberware.bridge": { "any": "" },
+  "cyberware.brain": { "any": "" },
+  "cyberware.intimate": { "any": "" },
+  "cyberware.eye": { "any": "cybernetic eye, glowing eye" },
+  "cyberware.ear_throat": { "any": "cybernetic ear, throat implant, neck vents" },
+  "cyberware.torso": { "any": "cybernetic torso, chest plating, circuit lines" },
+  "cyberware.skin": { "any": "synthetic skin, glowing circuit lines on skin" },
+  "cyberware.arm_l": { "any": "cybernetic left arm, mechanical arm" },
+  "cyberware.arm_r": { "any": "cybernetic right arm, mechanical arm" },
+  "cyberware.leg_l": { "any": "cybernetic left leg, mechanical leg" },
+  "cyberware.leg_r": { "any": "cybernetic right leg, mechanical leg" }
+}

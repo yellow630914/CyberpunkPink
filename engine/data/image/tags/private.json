@@ -1,0 +1,7 @@
+{
+  "look.private.penis.size": { "values": { "小": "small penis", "中": "medium penis", "大": "large penis", "巨": "huge penis" } },
+  "look.private.penis.shape": { "values": { "直": "straight penis", "上翹": "upward curved penis", "粗短": "thick short penis", "細長": "long slender penis", "包皮蓋著": "foreskin" } },
+  "look.private.vulva.size": { "values": { "小": "small clitoris", "中": "medium clitoris", "大": "large clitoris", "很大": "very large clitoris" } },
+  "look.private.vulva.shape": { "values": { "小而緊閉": "closed labia", "微微露出": "slightly visible labia", "花瓣狀": "petal-shaped labia", "豐厚": "plump labia" } },
+  "look.private.detail": { "values": { "剃得乾乾淨淨": "shaved", "修成一小撮": "trimmed pubic hair", "自然": "natural pubic hair", "毛很多": "hairy", "雷射除過毛": "hairless", "光滑": "smooth skin", "私處有光紋刺青": "glowing circuit tattoo", "私密義體（感官強化）": "cybernetic implant, glowing parts", "做過的（換了的）": "surgically modified" } }
+}

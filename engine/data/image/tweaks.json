@@ -1,0 +1,6 @@
+[
+  { "id": "subtle", "name": "小幅變化", "text": "subtle variation, slightly different pose and expression, same character and outfit", "strength": 0.35 },
+  { "id": "expression", "name": "換表情", "text": "different facial expression, same pose and outfit", "strength": 0.5 },
+  { "id": "fix", "name": "修正崩壞", "text": "fix anatomy, correct hands and fingers, clean details, best quality", "strength": 0.45 },
+  { "id": "custom", "name": "自己寫一句", "text": "", "strength": 0.5 }
+]
