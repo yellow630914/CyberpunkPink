@@ -17,6 +17,7 @@
 | `tags` | 內容篩選的標籤：流竄 AI 的題材、`pc_unwilling`（主角非自願）、`target_unwilling`（對象非自願）、`contract_dom`（契約支配）、`ntr`、`puppet_amnesia`（人偶晶片的失憶工作）、`blacktape`、`intimate_body`（身體的私密描寫：私處的外觀，第 8 節的 `look.private`；關掉時不問、不寫），以及對象的性別 `male_partner`、`female_partner`、`femboy_partner`（男娘與偽娘）、`trans_partner`、`futa_partner`（全書統一用這組名字）。玩家關掉的標籤，帶著它的內容不出現 |
 | `adult` | 布林值。只給三個地方用：交給 AI 寫正文、產圖的預處理、產圖。規則不因為它而不同 |
 | 文字欄位 | `name`、`desc`、`text` 是給玩家與 AI 看的中文，都要寫成完整的句子 |
+| `name`（名稱） | **每一種內容都可以寫**（不空的文字；M7-names，使用者 2026-12-04「所有編輯器物件都有 id 與名稱」）。引擎載入時 `name` 是選填，有寫就要是不空的文字；規則表、`npc_life` 這類最外層不收多餘欄位的種類也收。`quest` 的名稱是 `title`。規則包與基本世界的每一筆都要寫中文名稱（規則表寫成「<功能>的規則」這類；資料由 M7-names 的 B 段補）；世界編輯器對沒有名稱的筆只**提醒**、不擋存，清單上沒有名稱的顯示 id。欄位表裡名稱欄位的寫法見 1.3 節的 `editorRequired` |
 | AI 回來的文字 | 文字槽（[AI_TASKS](../plan/AI_TASKS.md) 4.8 節）只能改寫資料裡的字串欄位（`ext`、`actor.ext`、`narration` 三種變更），不能動任何數字或布林；功能自己決定哪一格有文字槽，欄位的上限寫在功能的宣告裡。判讀的清單由狀態算，AI 只能從清單裡選；文字槽的限制 `limits`（每欄字數、`lines` 句數）可以是固定的表，也可以是照現在狀態算的函式，`lines` 最少可以是 0（暫定） |
 | 角色的狀況（`Actor.conditions`） | 每一筆 `{ name, until?, … }`；`busy` 多兩個選填欄位：`by`（誰放的：`away` 派工、`home` 店長、`channel` 頻道編制）與 `note`（一句話，最長 40 字，例：「頻道的製作」），變更 `actor.condition` 同樣可以帶；壞的整筆不收，舊檔沒有這兩欄照常讀。核心的 `busyBy(state, id, now)` 回沒過期的 busy 的 `{ by?, note? }`（暫定） |
 | 基本功與屬性 | 用英文 id。屬性：`body` 體格、`reflex` 反應、`tech` 技術、`intellect` 智識、`resolve` 意志、`charm` 魅力。屬性、基本功、勢力與具名 NPC 的 id 表在 1.1 節 |
@@ -327,10 +328,11 @@
 | `additionalProperties` | **沒寫就是多的鍵照收**（和 `validate` 對多餘的欄位只警告的慣例一致）；寫 `false` 是不收；寫成一個欄位表，是自己取名的鍵（例：地圖、計數器） |
 | `oneOf` | 只用來表示「這一格可以是 A 或 B」，剛好一支合格才算。有好幾個種類時，每一支用 `const` 的 `kind`、或各自必填的鍵分開，並寫 `additionalProperties: false` |
 | 最外層 | `kind`（要和檔名一樣，也要是引擎真的有的種類）、`x-cpp`、`type`、`properties`（一定有字串而且必填的 `id`）、`required`、`examples` |
-| 種類的 `x-cpp` | **必填**：`category`（`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`、`rules`、`system` 之一：前十個是 [UI](../art/UI.md) 15.2.2 節編輯器的十類，`rules` 是規則表，`system` 是不給玩家看的）、`group`（15.2.2 節那一列的名字）、`label`（種類的中文名）、`edit`（`form` 表單，也能切 JSON；`json`；`readonly`；`hidden`）、`order`（同一類裡的順序）。**選填**：`prefix`（id 的前綴，例子的 id 要照它；沒有固定前綴的不寫）、`title`（清單上顯示哪一欄，預設 `name`，沒有 `name` 就是 `id`；寫了要是一個真有的欄位） |
-| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`requiredWhen`（條件必填）、`onlyWhen`（只在條件成立時寫；兩個的語意見下面「條件」一段）、`lenient`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面） |
+| 種類的 `x-cpp` | **必填**：`category`（`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`、`rules`、`system` 之一：前十個是 [UI](../art/UI.md) 15.2.2 節編輯器的十類，`rules` 是規則表，`system` 是不給玩家看的）、`group`（15.2.2 節那一列的名字）、`label`（種類的中文名）、`edit`（`form` 表單，也能切 JSON；`json`；`readonly`；`hidden`）、`order`（同一類裡的順序）。**選填**：`prefix`（id 的前綴，例子的 id 要照它；沒有固定前綴的不寫）、`title`（清單上顯示哪一欄，預設 `name`；欄位表沒有 `name` 欄位時，那一筆寫了 `name` 就顯示它，否則是 `id`；寫了要是一個真有的欄位） |
+| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`requiredWhen`（條件必填）、`onlyWhen`（只在條件成立時寫；兩個的語意見下面「條件」一段）、`lenient`、`editorRequired`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面） |
 | `widget`（共 13 種） | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件，底下的欄位一格一格畫）。**沒寫 `widget` 時照格式推**（先把型別裡的 `null` 拿掉再推：`["integer", "null"]` 是 `number`；只有 `null` 的推成 `json`；表單另外標這一格可以清成 `null`）：`cpp:effects` 是 `effects`，`cpp:requires` 是 `requires`，`cpp:text` 是 `longtext`；有 `ref` 的陣列是 `list`；字串的陣列是 `tags`；有 `ref` 是 `ref`；有 `enum` 是 `enum`；有 `oneOf` 或有好幾種型別是 `json`；布林是 `toggle`；數字是 `number`；字串是 `text`；有 `properties` 的物件是 `group` |
 | `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位，**要寫原因**。一致性測試的 (d)、(e)、(g)、(h) 會略過那一格與它底下的每一格。載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），也寫 `lenient` |
+| `editorRequired` | 布林（M7-names）。**只在編輯器要求必填**：這一欄列在同一格的 `required`（表單標必填），但 `validate` 不擋沒寫的，遊戲照樣收。一致性測試的 (d) 拿掉它時不和 `validate` 比；欄位表的即時檢查沒寫它不算錯，世界編輯器報成提醒。只寫在物件的欄位上，而且那一欄要列在 `required`。用在每一種內容的名稱欄位（`name`；`quest` 是 `title`），`validate` 本來就擋的欄位不用寫 |
 | `dialect` | 用 `cpp:effects` 一定要寫 `event` 或 `battle`；用 `cpp:requires` 一定要寫 `story` 或 `condition`；沒寫是欄位表不合格 |
 | 三個共用的 `$ref` | 只查寫法；種類查不查得到是 `validate` 的事。`cpp:text`：給玩家看的文字，不能是空白。`cpp:effects`：效果的陣列；`event`（事件、任務、委託：`["種類", 參數…]` 或 `{ "kind": … }`，種類讀 `k.effects.kinds()`）、`battle`（戰鬥：`{ "op": … }`，種類讀 `k.battle.effectIds()`）。`cpp:requires`：條件；`story`（事件與任務線的鍵值物件：`flags`、`counters`、`rep`……）、`condition`（`{ "kind": … }`，`all`、`any`、`not` 帶 `of`，種類讀 `k.conditions.kinds()`） |
 | 條件 | `requiredWhen` 與 `onlyWhen`：互斥、或看種類才必填的欄位用這兩個鍵，不用 `oneOf` 拆整筆（拆了表單只能畫成 json）。語意見下面「條件」一段 |
@@ -343,14 +345,14 @@
 - 只寫在物件的欄位上（`properties` 底下那一格），不寫在 `$defs`、`items`、`oneOf` 的分支；條件裡的值要過那個兄弟欄位自己的檢查。
 - 範例：`"requiredWhen": { "pressure": ["sink"] }`；`"requiredWhen": [{ "kind": ["art"] }, { "kind": ["secret"], "effects": "absent" }]`；`"requiredWhen": { "modes": "absent", "wage_formula": "absent" }`。
 
-**欄位表本身的檢查**（`fieldTableProblems`，在 meta-schema 之外）：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 自己合格；`dialect` 該寫的有寫；`title` 是一個欄位。
+**欄位表本身的檢查**（`fieldTableProblems`，在 meta-schema 之外）：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 自己合格；`dialect` 該寫的有寫；`title` 是一個欄位；`editorRequired` 只寫在物件的欄位上、那一欄列在 `required`。
 
 **一致性測試**（`engine/tests/data/schemas.test.ts`，失敗寫成「種類（步驟）欄位：原因」）把欄位表和 `validate` 綁在一起：
 
 - (a) 每一個種類都有欄位表，或還在檔頭的 `PENDING`。寫好一張就從 `PENDING` 刪掉；**`PENDING` 只能減**：原始的清單在 `engine/src/testkit/schemas.ts` 的 `PENDING_BASELINE`（cpp-data 改不到），多加的會紅。
 - (b) 欄位表本身合格，`kind` 和檔名一樣，`x-cpp.ref` 指的種類都存在。
 - (c) `examples` 的每一筆都通過 `validate`。
-- (d) 每一筆例子每次拿掉一個 `required`，`validate` 要擋下；**條件成立時拿掉條件必填的欄位**，也要擋下。
+- (d) 每一筆例子每次拿掉一個 `required`，`validate` 要擋下；**條件成立時拿掉條件必填的欄位**，也要擋下。`editorRequired` 的欄位（只在編輯器要求必填）不比。
 - (e) 每一筆例子每一個 `enum` 換成清單外的值，`validate` 要擋下。
 - (f) `engine/data` 裡那個種類的每一筆都通過 `checkEntry`（欄位表不能比真的資料還嚴）。
 - (g) 每一筆例子裡 `additionalProperties: false` 的物件多一個鍵，`validate` 也要擋下。

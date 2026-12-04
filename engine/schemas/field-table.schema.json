@@ -108,6 +108,7 @@
         "labels": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
         "readonly": { "type": "boolean" },
         "lenient": { "type": "string", "minLength": 1, "description": "validate 沒有擋的原因" },
+        "editorRequired": { "type": "boolean", "description": "只在編輯器要求必填：這一欄列在 required，但 validate 不擋沒寫的；一致性測試的 (d) 不拿它和 validate 比，checkEntry 沒寫它只算提醒" },
         "dialect": { "enum": ["event", "battle", "story", "condition"] },
         "order": { "type": "number" },
         "requiredWhen": { "$ref": "#/$defs/when", "description": "條件必填：同一個物件裡別的欄位符合條件時，這一欄要寫" },

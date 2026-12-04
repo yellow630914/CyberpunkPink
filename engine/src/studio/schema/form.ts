@@ -1,7 +1,8 @@
 // studio：給世界編輯器的表單模型（formModel）。只有 x-cpp.edit 是 form 的種類才產生；json、readonly、hidden 回 null（UI 15.2.3）。
 // 每一個欄位：鍵、路徑、中文名、說明、元件（widget；沒寫照格式推）、必填、唯讀（Q3 的 (a)）、順序；有 properties 的物件帶底下的欄位，陣列帶「一筆」的模型。
 // 欄位照 x-cpp.order 排（小的在前；沒寫的照宣告的順序排在寫了的後面）。
-// M7-schema-fix：型別有 null 的標 nullable（元件照拿掉 null 之後的型別推）；requiredWhen、onlyWhen 原樣帶著（介面用 whenHolds 照兄弟欄位的值算），另附一句 whenText。純函式。
+// M7-schema-fix：型別有 null 的標 nullable（元件照拿掉 null 之後的型別推）；requiredWhen、onlyWhen 原樣帶著（介面用 whenHolds 照兄弟欄位的值算），另附一句 whenText。
+// M7-names：x-cpp.editorRequired 的欄位標 required 與 editorRequired（只在編輯器要求；沒寫只是提醒）。純函式。
 
 import type { SchemaRoot } from './check'
 import { childPath, resolveNode, typesOf, valueTypesOf, valueWords, whenList, whenText } from './check'
@@ -21,7 +22,10 @@ export interface FormField {
   label: string
   help?: string
   widget: Widget
+  /** 必填（列在 required；editorRequired 的也是） */
   required: boolean
+  /** 只在編輯器要求必填（x-cpp.editorRequired；M7-names）：表單照樣標必填，沒寫只是提醒、遊戲照樣收 */
+  editorRequired?: true
   readonly: boolean
   /** 排序用：x-cpp.order；沒寫是 Infinity（照宣告的順序排在後面） */
   order: number
@@ -105,7 +109,7 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   const { node: n, meta } = resolveNode(root, raw)
   const widget = widgetOf(root, raw)
   const f: FormField = {
-    key, path, label: meta.label ?? key, widget, required, readonly: meta.readonly === true,
+    key, path, label: meta.label ?? key, widget, required: required || meta.editorRequired === true, readonly: meta.readonly === true,
     order: typeof meta.order === 'number' ? meta.order : Number.POSITIVE_INFINITY, node: n,
   }
   if (meta.help !== undefined) f.help = meta.help
@@ -116,6 +120,7 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   if (values) f.options = values.map((v) => ({ value: v, label: meta.labels?.[String(v)] ?? valueWords(v) }))
   if (meta.dialect !== undefined) f.dialect = meta.dialect
   if (meta.lenient !== undefined) f.lenient = meta.lenient
+  if (meta.editorRequired === true) f.editorRequired = true
   if (typesOf(n).includes('null')) f.nullable = true
   if (parent) {
     if (meta.requiredWhen !== undefined) f.requiredWhen = whenList(meta.requiredWhen).map((c) => ({ ...c }))

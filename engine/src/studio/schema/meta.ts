@@ -4,6 +4,7 @@
 //   kind 和檔名一樣；有必填的 id；$ref 指得到、$defs 都有人用、不繞圈；required 都在 properties 裡；下限不大於上限；pattern 編得過；
 //   enum 不重複、和 type 對得上；labels 的鍵都在 enum 裡；widget 和格式對得上；效果與條件寫了 dialect；default 與每一格的 examples 自己合格；
 //   requiredWhen、onlyWhen 只寫在物件的欄位上、看的是同一個物件裡別的欄位、值那一格收得下、條件必填的不再列在 required（M7-schema-fix）；
+//   editorRequired 只寫在物件的欄位上、那一欄要列在同一格的 required（M7-names）；
 //   最外層的 examples：每一筆照欄位表合格、id 有 prefix、第一筆只寫必填的（含條件成立的條件必填）、
 //   第二筆起合起來每一個欄位都寫到、條件必填的有一筆在條件成立時寫了、只在條件成立時寫的有一筆條件不成立（coverageProblems）；title 是有的欄位。
 // x-cpp.ref 指的種類存不存在要看 kernel，在一致性測試（testkit/schemas.ts）查。純函式。
@@ -106,6 +107,7 @@ function whenProblems(table: FieldTable, n: FieldNode, path: string): EntryProbl
   for (const [key, p] of Object.entries(props)) {
     const meta = resolveNode(table, p).meta
     const at = childPath(childPath(childPath(path, 'properties'), key), 'x-cpp')
+    if (meta.editorRequired === true && !n.required?.includes(key)) out.push({ path: at, msg: `editorRequired 要配 required：${key} 要列在同一格的 required（表單標必填、validate 不擋沒寫的）。` })
     for (const which of ['requiredWhen', 'onlyWhen'] as const) {
       const when = meta[which]
       if (when === undefined) continue
@@ -155,6 +157,9 @@ function nodeProblems(table: FieldTable, n: FieldNode, path: string, used: Set<s
   }
   if ((meta.requiredWhen !== undefined || meta.onlyWhen !== undefined) && !PROPERTY_PATH.test(path)) {
     out.push({ path: at('x-cpp'), msg: 'requiredWhen、onlyWhen 只寫在物件的欄位上（properties 底下那一格；不寫在 $defs、items、oneOf 的分支）。' })
+  }
+  if (meta.editorRequired !== undefined && !PROPERTY_PATH.test(path)) {
+    out.push({ path: at('x-cpp'), msg: 'editorRequired 只寫在物件的欄位上（properties 底下那一格；不寫在 $defs、items、oneOf 的分支）。' })
   }
   out.push(...whenProblems(table, n, path))
   const pairs: Array<[keyof FieldNode, keyof FieldNode]> = [['minimum', 'maximum'], ['minLength', 'maxLength'], ['minItems', 'maxItems']]

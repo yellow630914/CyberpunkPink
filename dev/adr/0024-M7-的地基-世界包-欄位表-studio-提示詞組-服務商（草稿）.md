@@ -967,3 +967,26 @@ M7 要做三件大事：世界編輯器、AI 工坊、酒館預設相容。另�
 - `coverageProblems(table, examples?)` 的第二個參數從一筆改成例子的陣列（預設是欄位表自己的），回的路徑帶 `examples[i]`；`schemaConsistency` 的路徑也帶 `examples[i]`。目前只有測試用到。
 - 介面（世界編輯器）要接：`FormField.nullable`、`requiredWhen`、`onlyWhen`、`whenText`，與 `whenHolds`。
 - DATA 1.3 要跟著改的地方見工單回報（總指揮同步）。
+
+## 實作補記：M7-names
+
+工單 dev/work/M7-names.md 的 A 段（使用者 2026-12-04「所有編輯器物件請確保都有 id 與名稱」）。不變式 1451～1453。驗收測試：`engine/tests/core/M7-names-core.test.ts`、`engine/tests/studio/M7-names-studio.test.ts`；給 B 段（cpp-data）的 `engine/tests/pending/M7-names-data.test.ts`。
+
+**背景。** 每一種內容都要能寫 `name`，可是 14 種的 `validate` 最外層不收多的鍵（12 張規則表：`sync_rule`、`net_enemy_rule`、`mech_rule`、`netcombat_rule`、`mark_rule`、`npc_interact_rule`、`npc_life_rule`、`scene_rule`、`night_rule`、`malware_rule`、`contract_rule`、`lure_rule`；加上 `npc_life`、`quest`），多一個 `name` 就整筆擋下（2026-12-04 拿規則包與基本世界每一筆加上 name 試載入量到的）。有的功能讀規則表時還會**重跑自己的格式檢查**（例：`nightRules` 不合格就整筆不用），所以只讓 `validate` 放行不夠，讀的時候也不能看到它。
+
+**選項。**
+1. 改 14 個 `validate`（與讀的那一頭）各自收 `name`：明白，但要動十幾個功能的檔，新的功能寫了最外層不收多鍵的 `validate` 又會漏。
+2. 核心在 `validate` 之前把 `name` 拿掉：要 name 的種類（物品、人物……）反而讀不到它。
+3. **核心給功能看的那一筆 name 不可列舉**（選這個）：`e.name` 讀得到（要 name 的種類照舊查），Object.keys、for…in、展開、JSON 看不到（最外層不收多鍵的種類不會把它當成多的鍵）；存進登錄表時，validate 不收可列舉 name 的種類，存的那一筆的 name 也不可列舉（讀規則表時重跑格式檢查、照鍵合併預設都看不到它）。功能一行都不用改，之後新的功能也自動收。代價：那幾種的 name 在 `JSON.stringify`、展開之後會不見（`get(...).name` 照樣讀得到）；目前沒有任何地方要讀規則表或 npc_life 的名稱。
+
+**決定。**
+- `NAME_FIELD`、`hideName` 在 `core/content/registry.ts`。`validateEntries`：功能的 `validate` 拿 `hideName(e)`；核心查格式（有寫就要是不空的文字；功能自己已經說了 name 的問題就不重複）。validate 這一層 name 仍是選填——舊測試的假資料不用補，「每一筆都有名稱」由 B 段的資料測試與世界編輯器的提醒管。
+- 存的時候（`load`、`setEntry`、`applyOverlays`）：這一種收不收可列舉的 name，看第一筆有 name、本身合格的那一筆（可列舉的 name 讓 validate 多出問題就是不收），之後記住；快照、還原保留不可列舉的 name。量過：1,184 筆例子與資料，改前改後 validate 的結果完全一樣。
+- 世界編輯器的提醒：名稱那一格 `nameKeyOf`（有 `name` 欄位是 `name`；沒有看 `x-cpp.title`，quest 是 `title`；指 `id` 的不算；都沒有不提醒）。沒寫或空白時 `checkEntryQuick` 報一條 warning（source `schema`、path 是那一格）；同一格已經有錯就不再加。不提醒沒有欄位表、或欄位表沒有名稱欄位的種類：不知道名稱放在哪（B 段之後每一張都有）。
+- 欄位表 `x-cpp.editorRequired`（布林）：名稱欄位要在表單標必填、validate 又不擋時用。選「列在 `required`＋標記」而不是「不列在 `required`、只標記」：工單 B 段的寫法（`name` 一律列在 `required`），表單與介面現有的必填判斷不用改。語意：一致性 (d) 不比；`checkEntry` 沒寫它不算錯（放進 `CheckOptions.soft`，世界編輯器報成提醒）；`formModel` 另標 `editorRequired`。`blankEntry` 不變（照 `required` 填，空白值過不了的換成最小例子的值）。
+- `titleKeyOf`：欄位表沒有 `name` 欄位、也沒寫 `x-cpp.title` 時，那一筆寫了 name 就顯示 name（B 段之前的規則表）。
+
+**後果。**
+- B 段（cpp-data）：每一張欄位表加名稱欄位（validate 不擋的寫 `editorRequired: true`），資料補名稱；`x-cpp.title` 指 `text`、`id` 的三張（`lifepath_entry`、`stream_goal`、`name_pool`）加了 name 之後拿掉 title（pending 測試要求清單顯示名稱）。
+- 功能：不用改。要讀某一種的名稱就讀 `e.name`；不要靠 `JSON.stringify`、展開或 `Object.keys` 去拿。
+- 介面：`FormField.editorRequired`（＊的說明）；提醒照既有的 warning 畫。

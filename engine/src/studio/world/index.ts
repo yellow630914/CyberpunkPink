@@ -3,7 +3,7 @@
 // 全部是純函式；欄位表與功能表由呼叫端放進 WorldContext（studio 不 import 功能、不讀 engine/data）。
 export type { EntryRef, EntryStatus, ProblemSource, WorldContext, WorldEntry, WorldLayer, WorldPackInfo, WorldProblem, WorldView } from './types'
 export {
-  buildView, copyEntry, copyId, dropEntry, emptyPack, entriesOf, findEntry, kindsOfPack, newEntry, putEntry, removeFromPack, replacePack, takenIds, titleKeyOf, titleOf, uniqueId, winnerOf, withEntry,
+  buildView, copyEntry, copyId, dropEntry, emptyPack, entriesOf, findEntry, kindsOfPack, nameKeyOf, newEntry, putEntry, removeFromPack, replacePack, takenIds, titleKeyOf, titleOf, uniqueId, winnerOf, withEntry,
 } from './view'
 export { GROUP_FIELDS, NO_GROUP, PAGE_SIZE, groupOf, groupableOf, listEntries, tabCounts } from './list'
 export type { CategoryTab, GroupBy, KindTab, ListItem, ListOptions, ListPage, ListScope } from './list'

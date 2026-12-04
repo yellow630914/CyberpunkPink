@@ -10,6 +10,7 @@
 //   (h) 只在條件成立時寫（x-cpp.onlyWhen）的欄位，在條件不成立的物件裡多寫它（值拿例子裡別處寫的），validate 也要擋下（M7-schema-fix）。
 //   (f) engine/data 裡那個種類的每一筆，都通過 checkEntry（欄位表不能比真的資料還嚴）。
 // (d)、(e)、(g)、(h) 略過寫了 x-cpp.lenient 的欄位與它底下的每一格（lenient 寫 validate 為什麼沒擋）；同一格同一個欄位只報第一次。
+// (d) 另外略過 x-cpp.editorRequired 的欄位（只在編輯器要求必填，validate 不擋沒寫的；M7-names：每一種內容的名稱）。
 // (a)（每一個種類都有欄位表，還沒有的列在 PENDING）在 pendingProblems。
 
 import type { Kernel } from '../core'
@@ -102,7 +103,8 @@ export function schemaConsistency(k: Pick<Kernel, 'content'>, name: string, tabl
         for (const key of n.required ?? []) {
           if (value[key] === undefined) continue
           const prop = n.properties?.[key]
-          if (prop && resolveNode(t, prop).meta.lenient !== undefined) continue
+          const propMeta = prop ? resolveNode(t, prop).meta : undefined
+          if (propMeta?.lenient !== undefined || propMeta?.editorRequired === true) continue
           if (!blocked(withValue(ex, [...s.at, key], undefined)) && once('d', n, key)) {
             push('d', exampleAt(i, pathText([...s.at, key])), '拿掉這個必填的欄位，validate 沒有擋（要擋；或在欄位表這一格寫 x-cpp.lenient，說明 validate 為什麼沒擋）。')
           }

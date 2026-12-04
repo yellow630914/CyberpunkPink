@@ -39,7 +39,7 @@ const hexOk = computed(() => typeof props.value === 'string' && /^#[0-9a-fA-F]{6
 <template>
   <div v-if="!hidden" class="ff" :class="[{ bad: problems.some(p => p.level === 'error'), bare, nest: f.widget === 'group' || f.widget === 'list' }, `w-${f.widget}`]" :data-path="pathStr">
     <label v-if="!bare" :for="id" class="fl">
-      <span>{{ f.label }}<b v-if="required" class="req" title="必填">＊</b></span>
+      <span>{{ f.label }}<b v-if="required" class="req" :title="f.editorRequired ? '必填（編輯器要求；沒填只是提醒，遊戲照樣收）' : '必填'">＊</b></span>
       <span class="mono t-fine">{{ f.key }}</span>
       <Hint v-if="f.help" :text="f.help" />
       <span v-if="readonly || f.readonly" class="tag">唯讀</span>

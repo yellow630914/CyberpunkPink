@@ -68,12 +68,29 @@ export function findEntry(view: WorldView, kind: string, id: string): WorldEntry
   return view.kinds[kind]?.find((e) => e.id === id)
 }
 
-/** 清單上顯示哪一個欄位（照 formModel 的規則：x-cpp.title，沒寫是 name，沒有 name 欄位是 id）；沒有欄位表的種類：name、title，都沒有就是 id。 */
+const hasText = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0
+
+/**
+ * 清單上顯示哪一個欄位（照 formModel 的規則：x-cpp.title，沒寫是 name，沒有 name 欄位是 id）；
+ * 欄位表沒有 name 欄位、也沒寫 x-cpp.title 時，這一筆有寫 name 就用 name（每一種內容都可以寫 name；M7-names）。
+ * 沒有欄位表的種類：name、title，都沒有就是 id。
+ */
 export function titleKeyOf(table: FieldTable | undefined, entry?: Record<string, unknown>): string {
-  if (table) return table['x-cpp']?.title ?? (table.properties?.name ? 'name' : 'id')
-  if (entry && typeof entry.name === 'string' && entry.name.trim()) return 'name'
-  if (entry && typeof entry.title === 'string' && entry.title.trim()) return 'title'
+  if (table) return table['x-cpp']?.title ?? (table.properties?.name || hasText(entry?.name) ? 'name' : 'id')
+  if (hasText(entry?.name)) return 'name'
+  if (hasText(entry?.title)) return 'title'
   return 'id'
+}
+
+/**
+ * 這一種的「名稱」是哪一個欄位（M7-names）：欄位表有 name 欄位就是 name；沒有就看 x-cpp.title（quest 的 title；指 id 的不算）；
+ * 都沒有、或沒有欄位表是 undefined（不知道名稱放在哪，檢查不提醒）。世界編輯器的檢查對名稱是空的筆報一條提醒（checkEntryQuick）。
+ */
+export function nameKeyOf(table: FieldTable | undefined): string | undefined {
+  if (!table) return undefined
+  if (table.properties?.name) return 'name'
+  const title = table['x-cpp']?.title
+  return title !== undefined && title !== 'id' ? title : undefined
 }
 
 /** 清單上的顯示名：那個欄位是不空的文字（或數字）就用它，否則用 id。 */

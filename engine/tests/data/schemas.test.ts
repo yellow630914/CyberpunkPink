@@ -6,7 +6,7 @@
 //   (b) 欄位表本身合格（fieldTableProblems）、kind 和檔名一樣、x-cpp.ref 指的種類存在
 //   (c) examples 的每一筆都通過那個種類的 validate
 //   (d)、(e)、(g)、(h) 拿 examples 的每一筆變形（lenient 的除外；同一格同一個欄位只報第一次）：
-//   (d) 每次拿掉一個 required、或條件成立時拿掉一個條件必填（requiredWhen），validate 都要擋（沒擋的寫 x-cpp.lenient 與原因）
+//   (d) 每次拿掉一個 required、或條件成立時拿掉一個條件必填（requiredWhen），validate 都要擋（沒擋的寫 x-cpp.lenient 與原因；x-cpp.editorRequired 的名稱欄位不比，M7-names）
 //   (e) 每一個 enum 換成清單外的值，validate 都要擋
 //   (g) additionalProperties: false 的物件多一個鍵，validate 也要擋
 //   (h) 只在條件成立時寫（onlyWhen）的欄位，條件不成立時多寫它，validate 也要擋

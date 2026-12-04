@@ -6,7 +6,7 @@
 - 格式本身（這一頁與 `field-table.schema.json`）歸 cpp-architect。
 - **`validate` 照舊是唯一的真相。** 遊戲載入時不讀欄位表。欄位表和 `validate` 不一致時，一致性測試（`engine/tests/data/schemas.test.ts`）會紅。
 - 檢查與表單的程式在 `engine/src/studio/schema/`：`fieldTableProblems`、`checkEntry`、`blankEntry`、`formModel`。
-- 設計依據：dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」「實作補記：M7-schema-fix」；DATA 1.3；UI 15.2。
+- 設計依據：dev/adr/0024 D1、D3 與文末「實作補記：M7-core-schema」「實作補記：M7-schema-fix」「實作補記：M7-names」；DATA 1.3；UI 15.2。
 
 ## 關鍵字（JSON Schema 2020-12 的子集，其餘一律是錯誤）
 
@@ -40,8 +40,14 @@
   - `category`：`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`（UI 15.2.2 的十類）、`rules`（規則表）、`system`（不給玩家看的）。
   - `group`：UI 15.2.2 那一列的名字。`label`：種類的中文名。`order`：同一類裡的順序。
   - `edit`：`form`（表單，也能切 JSON）、`json`、`readonly`、`hidden`。只有 `form` 產生表單模型。
-  - `prefix`：id 的前綴（例子的 id 要照它）；沒有固定前綴的不寫。`title`：清單上顯示哪一欄，預設 `name`（沒有 `name` 就是 `id`）。
+  - `prefix`：id 的前綴（例子的 id 要照它）；沒有固定前綴的不寫。`title`：清單上顯示哪一欄，預設 `name`（沒有 `name` 欄位時，那一筆寫了 `name` 就顯示它，否則是 `id`）。
 - `properties` 一定有 `id`（字串、必填）。
+
+## 名稱（M7-names）
+
+- **每一種內容都可以寫 `name`**（不空的文字）。核心的內容載入統一收：格式由核心查；功能的 `validate` 看得到 `name` 的值，但不把它當成多的鍵（最外層不收多鍵的規則表、`npc_life` 也收）。`validate` 這一層 `name` 是選填（`quest` 的名稱是 `title`）。
+- 欄位表的名稱欄位：`name`（`quest` 是 `title`），列在 `required`，`x-cpp.label` 寫「名稱」（已經有的照原本的叫法）；`validate` 不擋沒寫的種類，那一格寫 `x-cpp.editorRequired: true`（見下表）。
+- 世界編輯器（`engine/src/studio/world`）：名稱那一格（`nameKeyOf`：欄位表有 `name` 就是 `name`，沒有就看 `x-cpp.title`，指 `id` 的不算）沒寫或是空白，檢查報一條**提醒**（warning），不算錯、不擋存。清單的顯示名沒有名稱時照舊是 `id`。
 
 ## 欄位的 `x-cpp`
 
@@ -53,6 +59,7 @@
 | `labels` | `enum` 每個值的中文名（鍵要在 `enum` 裡） |
 | `readonly` | 唯讀（Q3 的 (a)：規則表裡的數字欄）。底下的欄位跟著唯讀 |
 | `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位：**寫原因**。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 |
+| `editorRequired` | 布林。**只在編輯器要求必填**：這一欄列在同一格的 `required`（表單標必填），但 `validate` 不擋沒寫的（遊戲照樣收）。一致性測試的 (d) 拿掉它時不和 `validate` 比（(e)、(g)、(h) 照跑）；`checkEntry` 沒寫它不算錯，給了 `CheckOptions.soft` 就放進去，世界編輯器報成提醒。只寫在物件的欄位上，而且那一欄要列在 `required`。用在每一種內容的名稱（M7-names）；`validate` 本來就擋的欄位不用寫 |
 | `dialect` | 用 `cpp:effects` 一定要寫 `event` 或 `battle`；用 `cpp:requires` 一定要寫 `story` 或 `condition` |
 | `order` | 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） |
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
@@ -92,7 +99,7 @@
 
 ## 欄位表本身的檢查（`fieldTableProblems`）
 
-meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位；`requiredWhen`、`onlyWhen` 只寫在物件的欄位上、條件不是空的、看的是兄弟不是自己、條件裡的值那一欄收得下、條件必填的不再列在 `required`；最外層的例子照上一節。
+meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人用；`editorRequired` 只寫在物件的欄位上、那一欄列在 `required`；`required` 不重複、都在 `properties`；`minimum` 不比 `maximum` 大；`pattern` 編得過；`enum` 不重複、型別對；`labels` 的鍵在 `enum` 裡；`widget` 和格式對得上；`default` 與欄位的 `examples` 合格；`dialect` 該寫的有寫；`title` 是一個欄位；`requiredWhen`、`onlyWhen` 只寫在物件的欄位上、條件不是空的、看的是兄弟不是自己、條件裡的值那一欄收得下、條件必填的不再列在 `required`；最外層的例子照上一節。
 
 ## 一致性測試（`engine/tests/data/schemas.test.ts`；失敗寫「種類（步驟）欄位：原因」）
 
@@ -100,7 +107,7 @@ meta-schema 之外：`$ref` 指得到、不繞圈、`$defs` 每一個都有人�
 - (b) 欄位表合格、`kind` 和檔名一樣、`x-cpp.ref` 的種類存在。
 - (c) `examples` 每一筆都通過 `validate`。
 - (d)、(e)、(g)、(h) 拿**每一筆例子**變形（同一格同一個欄位只報第一次）：
-- (d) 每次拿掉一個 `required`、或條件成立時拿掉一個條件必填（`requiredWhen`）的欄位，`validate` 要擋。
+- (d) 每次拿掉一個 `required`、或條件成立時拿掉一個條件必填（`requiredWhen`）的欄位，`validate` 要擋（`x-cpp.editorRequired` 的欄位不比）。
 - (e) 每一個 `enum` 換成清單外的值，`validate` 要擋。
 - (g) `additionalProperties: false` 的物件多一個鍵，`validate` 要擋。
 - (h) 只在條件成立時寫（`onlyWhen`）的欄位，在條件不成立的那一筆多寫它（值拿例子裡別處寫的），`validate` 要擋。

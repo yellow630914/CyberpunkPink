@@ -75,6 +75,12 @@ export interface FieldMeta {
   readonly?: boolean
   /** validate 其實沒有擋、但編輯器要提醒的欄位：寫原因。一致性測試的 (d)、(e)、(g)、(h) 略過它與它底下的每一格 */
   lenient?: string
+  /**
+   * 只在編輯器要求必填（M7-names）：這一欄列在那個物件的 required（表單照樣標必填），但 validate 不擋沒寫的（遊戲照樣收）。
+   * 一致性測試的 (d) 拿掉它時不和 validate 比；checkEntry 沒寫它不算錯，放進 CheckOptions.soft（世界編輯器報成提醒）。
+   * 只寫在物件的欄位上，而且那一欄要列在同一格的 required。用在每一種內容的名稱 name（quest 是 title）。
+   */
+  editorRequired?: boolean
   /** cpp:effects、cpp:requires 的寫法 */
   dialect?: Dialect
   /** 表單上的順序（小的在前；沒寫的照宣告的順序排在後面） */

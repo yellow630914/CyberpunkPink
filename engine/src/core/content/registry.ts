@@ -1,5 +1,5 @@
 // L2 內容：內容登錄表。每個領域（屬性、基本功、出身、特質、物品、行動種類……）是一個 kind，各自有驗證。
-// 取代 ElondiaRPG 那個 2,706 行的 data.ts：核心只認得「一筆內容有 id」，其餘由註冊 kind 的人定義。
+// 取代 ElondiaRPG 那個 2,706 行的 data.ts：核心只認得「一筆內容有 id」與每一種都能寫的名稱 name（NAME_FIELD），其餘由註冊 kind 的人定義。
 // 格式錯誤一律擋下：欄位不對、id 重複、引用不存在的東西（GAME_DESIGN 第 3 節第 13 條）。
 // 覆蓋（模組、世界包）照「快照 → 還原 → 套用」：每次都從乾淨的基底重新套，不會越疊越髒。
 
@@ -11,6 +11,42 @@ import type { ContentProblem } from './problems'
 export interface ContentEntry {
   id: string
   [field: string]: unknown
+}
+
+/**
+ * 名稱（M7-names；DATA 第 1 節「name」）：**每一種內容都可以寫 `name`**（不空的文字；validate 這一層選填，編輯器沒寫只提醒）。核心統一收：
+ * - 格式在 validateEntries 查：有寫就要是不空的文字（功能自己已經說了 name 的問題就不重複）。
+ * - 功能的 validate 拿到的那一筆是 hideName 過的：`e.name` 讀得到，但它不是可列舉的鍵（Object.keys、for…in、展開、JSON 都看不到），
+ *   所以最外層不收多鍵的種類（規則表、npc_life、quest……）不會把它當成多的鍵；要 name 的種類（物品、人物……）照舊讀得到、照舊自己查。
+ * - 存進登錄表時：validate 不收「可列舉的 name」的種類，存的那一筆的 name 也是不可列舉的（功能讀規則表時重跑自己的格式檢查、照鍵合併預設，
+ *   都不會看到它；`get(...).name` 照樣讀得到）；其餘種類照原樣存。收不收由那一種第一筆有 name、本身合格的那一筆決定，之後記住（ContentRegistry 的 takesName）。
+ * dev/adr/0024「實作補記：M7-names」。
+ */
+export const NAME_FIELD = 'name'
+
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
+
+/** 有沒有可列舉的 name。 */
+const shownName = (e: object): boolean => Object.getOwnPropertyDescriptor(e, NAME_FIELD)?.enumerable === true
+
+/**
+ * 這一筆的 name 改成不可列舉（`e.name` 讀得到；Object.keys、for…in、展開、JSON 看不到）。回傳新的淺拷貝（鍵的順序照舊、name 拿到最後），
+ * 不改傳進來的；沒有可列舉的 name 原樣回傳。
+ */
+export function hideName<T extends object>(e: T): T {
+  if (!shownName(e)) return e
+  const out: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(e)) if (key !== NAME_FIELD) out[key] = v
+  Object.defineProperty(out, NAME_FIELD, { value: (e as Record<string, unknown>)[NAME_FIELD], enumerable: false, writable: true, configurable: true })
+  return out as T
+}
+
+/** 複製一筆（JSON 的複製），不可列舉的 name 照樣帶過去（JSON 會把它丟掉）。 */
+function copyEntry(e: ContentEntry): ContentEntry {
+  const c = clone(e)
+  const d = Object.getOwnPropertyDescriptor(e, NAME_FIELD)
+  if (d && !d.enumerable) Object.defineProperty(c, NAME_FIELD, { value: d.value, enumerable: false, writable: true, configurable: true })
+  return c
 }
 
 export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
@@ -60,6 +96,8 @@ export class ContentRegistry {
   /** 來源索引：kind → id → 寫過它的包（照順序）；被拿掉的：kind → id → 拿掉它的包 */
   private sources = new Map<string, Map<string, string[]>>()
   private removed = new Map<string, Map<string, string>>()
+  /** 種類 → 它的 validate 收不收可列舉的 name（第一次存有 name 的那一筆時決定；見 NAME_FIELD） */
+  private takesName = new Map<string, boolean>()
   private listeners: Array<(event: { type: 'kind' | 'load'; kind: string; owner: string; count?: number }) => void> = []
 
   onChange(fn: (event: { type: 'kind' | 'load'; kind: string; owner: string; count?: number }) => void): void {
@@ -109,7 +147,10 @@ export class ContentRegistry {
       const one = (msg: string): ContentProblem => ({ stage: 'load', msg, kind, id: e.id as string, ...from })
       if (seen.has(e.id)) problems.push(one(`${at}.id：${e.id} 重複`))
       seen.add(e.id)
-      for (const p of def.validate(e)) problems.push(one(`${kind}/${e.id}：${p}`))
+      // 名稱（NAME_FIELD）：功能看到的 name 讀得到、列舉不到；格式由核心查
+      const own = def.validate(hideName(e))
+      for (const p of own) problems.push(one(`${kind}/${e.id}：${p}`))
+      if (e[NAME_FIELD] !== undefined && !isText(e[NAME_FIELD]) && !own.some((p) => p.includes(NAME_FIELD))) problems.push(one(`${kind}/${e.id}：name 要是不空的文字（這一筆的名稱）`))
       // 年齡的底線（AI_TASKS 2.5 節；使用者 2026-11-25「一律擋下」）：任何內容種類、任何深度的 age 欄位低於 18 都不收。
       // 載入、整包匯入、覆蓋、世界包都走這裡，不靠哪個功能裝了沒裝（B038）
       for (const at of underageAt(e)) problems.push(one(`${kind}/${e.id}：${at} 不能低於 ${MIN_AGE}：所有人物都是成年人`))
@@ -134,7 +175,7 @@ export class ContentRegistry {
     if (problems.length) throw new ContentError(problems)
     const store = this.stores.get(kind)!
     for (const e of entries as ContentEntry[]) {
-      store.set(e.id, clone(e))
+      store.set(e.id, this.stored(kind, e))
       if (opts.source !== undefined) this.noteSource(kind, e.id, opts.source)
     }
     for (const fn of this.listeners) fn({ type: 'load', kind, owner: this.kinds.get(kind)!.owner, count: (entries as unknown[]).length })
@@ -159,7 +200,7 @@ export class ContentRegistry {
   setEntry(kind: string, entry: ContentEntry, source: string): void {
     const store = this.stores.get(kind)
     if (!store) throw new Error(`沒有這個內容種類：${kind}`)
-    store.set(entry.id, clone(entry))
+    store.set(entry.id, this.stored(kind, entry))
     this.noteSource(kind, entry.id, source)
     this.removed.get(kind)?.delete(entry.id)
   }
@@ -173,6 +214,30 @@ export class ContentRegistry {
     if (!row) this.removed.set(kind, (row = new Map()))
     row.set(id, source)
     return true
+  }
+
+  /**
+   * 存進登錄表的那一份（複製）：這個種類的 validate 不收可列舉的 name 時，name 存成不可列舉的（見 NAME_FIELD）。
+   * 收不收看這一種第一筆有 name 的：可列舉的 name 讓 validate 多出問題就是不收；那一筆本身不合格（藏起 name 也有問題）時只決定這一筆、不記住。
+   */
+  private stored(kind: string, e: ContentEntry): ContentEntry {
+    const c = copyEntry(e)
+    if (!shownName(c)) return c
+    let takes = this.takesName.get(kind)
+    if (takes === undefined) {
+      const def = this.kinds.get(kind)!
+      const safe = (x: Record<string, unknown>): string[] | null => {
+        try {
+          return def.validate(x)
+        } catch {
+          return null
+        }
+      }
+      const hidden = safe(hideName(clone(c))), shown = safe(clone(c))
+      takes = hidden !== null && shown !== null && shown.every((p) => hidden.includes(p))
+      if (hidden !== null && hidden.length === 0) this.takesName.set(kind, takes)
+    }
+    return takes ? c : hideName(c)
   }
 
   // ---- 來源索引（DATA 15.4）：每一筆是哪幾個包寫的 ----
@@ -254,13 +319,13 @@ export class ContentRegistry {
 
   /** 把現在的內容記成基底。第一次套覆蓋時自動做。 */
   snapshotBase(): void {
-    this.base = new Map([...this.stores].map(([k, s]) => [k, new Map([...s].map(([id, e]) => [id, clone(e)]))]))
+    this.base = new Map([...this.stores].map(([k, s]) => [k, new Map([...s].map(([id, e]) => [id, copyEntry(e)]))]))
   }
 
   /** 還原到基底（沒有基底就不動）。 */
   restoreBase(): void {
     if (!this.base) return
-    for (const [k, s] of this.base) this.stores.set(k, new Map([...s].map(([id, e]) => [id, clone(e)])))
+    for (const [k, s] of this.base) this.stores.set(k, new Map([...s].map(([id, e]) => [id, copyEntry(e)])))
   }
 
   /**
@@ -282,7 +347,7 @@ export class ContentRegistry {
           problems.push(...errs.map((e) => `覆蓋 ${ov.id}：${e}`))
           continue
         }
-        for (const e of patch.set ?? []) store.set(e.id, clone(e))
+        for (const e of patch.set ?? []) store.set(e.id, this.stored(kind, e))
         for (const id of patch.remove ?? []) store.delete(id)
       }
     }

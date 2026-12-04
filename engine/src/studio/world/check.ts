@@ -1,7 +1,8 @@
 // studio/world：檢查（UI 15.2.3）。
 // 單筆：欄位表（schema 的 checkEntry）、年齡（任何深度的 age 低於 18）、試載入（shell/packs.ts 的 loadWorld：validate、refs、ready 的結果）；
 // 分「這一件」與「這個世界包的其他地方」。整包：試載入整組包，載入報告的問題照包、kind、id 歸到每一筆。
-// 只擋格式錯誤與內容資料的年齡（數值大小不擋）；有錯也可以存，只是這一筆不會在遊戲裡出現。純函式。
+// 只擋格式錯誤與內容資料的年齡（數值大小不擋）；有錯也可以存，只是這一筆不會在遊戲裡出現。
+// 名稱（M7-names）：名稱那一格（nameKeyOf：name，quest 是 title）是空的、與沒寫的 editorRequired 欄位報成提醒（warning），不算錯、不擋存。純函式。
 // 試載入要的功能表由呼叫端放在 WorldContext.features（studio 不 import 功能）。
 
 import type { ContentEntry, WorldPack } from '../../core'
@@ -9,9 +10,10 @@ import { MIN_AGE, isRecord, underageAt } from '../../core'
 import type { LoadReport } from '../../shell/packs'
 import { loadWorld, packWarnings } from '../../shell/packs'
 import type { FieldTable } from '../schema'
-import { checkEntry } from '../schema'
+import type { EntryProblem } from '../schema'
+import { checkEntry, resolveNode } from '../schema'
 import type { WorldContext, WorldProblem, WorldView } from './types'
-import { buildView, entriesOf, kindsOfPack, withEntry } from './view'
+import { buildView, entriesOf, kindsOfPack, nameKeyOf, withEntry } from './view'
 
 /** 問題的索引鍵：`<包>:<種類>/<id>`。 */
 export const entryKey = (pack: string, kind: string, id: string): string => `${pack}:${kind}/${id}`
@@ -52,13 +54,29 @@ export interface CheckWorldOptions {
 
 const errorOf = (p: Omit<WorldProblem, 'level'> & { level?: WorldProblem['level'] }): WorldProblem => ({ level: 'error', ...p })
 
-/** 只照欄位表與年齡檢查一筆（不建 kernel；打字時即時提醒用）。沒有欄位表的種類只查年齡。 */
+/**
+ * 只照欄位表與年齡檢查一筆（不建 kernel；打字時即時提醒用）。沒有欄位表的種類只查年齡。
+ * 另外兩種提醒（level 是 warning、source 是 schema；M7-names）：名稱那一格（nameKeyOf）沒寫或是空白，與沒寫的 editorRequired 欄位；
+ * 同一格已經有問題就不再提醒。
+ */
 export function checkEntryQuick(table: FieldTable | undefined, entry: unknown): WorldProblem[] {
   const out: WorldProblem[] = []
   if (!isRecord(entry)) return [errorOf({ source: 'schema', path: '', msg: '這一筆要是一個物件。' })]
   if (typeof entry.id !== 'string' || entry.id === '') out.push(errorOf({ source: 'schema', path: 'id', msg: 'id 要是不空的文字。' }))
-  if (table) for (const p of checkEntry(table, entry)) out.push(errorOf({ source: 'schema', path: p.path, msg: p.msg }))
+  const soft: EntryProblem[] = []
+  if (table) for (const p of checkEntry(table, entry, { soft })) out.push(errorOf({ source: 'schema', path: p.path, msg: p.msg }))
   for (const path of underageAt(entry)) out.push(errorOf({ source: 'age', path, msg: `${path} 不能低於 ${MIN_AGE}：所有人物都是成年人。` }))
+  const warn = (path: string, msg: string): void => {
+    if (!out.some((p) => p.path === path)) out.push({ level: 'warning', source: 'schema', path, msg })
+  }
+  const nameKey = nameKeyOf(table)
+  const name = nameKey === undefined ? undefined : entry[nameKey]
+  if (nameKey !== undefined && !(typeof name === 'string' && name.trim().length > 0)) {
+    const node = table!.properties[nameKey]
+    const label = node ? resolveNode(table!, node).meta.label : undefined
+    warn(nameKey, `這一筆沒有名稱${label ? `（「${label}」）` : ''}：清單、搜尋與引用的地方只能顯示 id。這是提醒，存得進去，遊戲照樣收。`)
+  }
+  for (const p of soft) warn(p.path, p.msg)
   return out
 }
 
@@ -95,7 +113,7 @@ export function checkWorld(ctx: WorldContext, opts: CheckWorldOptions = {}): Wor
         if (!wanted(pack.id)) continue
         const mine = checkEntryQuick(table, e)
         for (const p of mine) pushTo(byEntry, problems, { ...p, kind, id: e.id, pack: pack.id, op: 'set' })
-        if (mine.length > 0) errors++
+        if (errorCount(mine) > 0) errors++
       }
     }
     const info = view.packs.find((x) => x.id === pack.id)

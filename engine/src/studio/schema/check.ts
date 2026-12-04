@@ -3,6 +3,7 @@
 // 語意照 JSON Schema 2020-12：$ref 與同一格的其他關鍵字一起算；properties 沒列的鍵，additionalProperties 沒寫就收。
 // 共用的 cpp:effects、cpp:requires、cpp:text 只查寫法（結構），種類查不查得到要看 kernel，是 validate 與世界編輯器整包檢查的事。
 // 欄位的 x-cpp.requiredWhen、onlyWhen（M7-schema-fix）也在這裡查：照同一個物件裡別的欄位的值，這一欄要寫、或不能寫。
+// x-cpp.editorRequired（M7-names）的欄位沒寫不算錯（validate 不擋），有給 CheckOptions.soft 就放進去（世界編輯器報成提醒）。
 // 純函式：不改傳進來的東西，不讀 kernel。
 
 import { isRecord } from '../../core'
@@ -16,6 +17,11 @@ export interface SchemaRoot {
 export interface CheckOptions {
   /** 物件多了沒列的鍵（additionalProperties: false）時的說法；at 是那一個鍵的位置，allowed 是這裡收的鍵 */
   unknownKey?: (at: string, key: string, allowed: string[]) => string
+  /**
+   * 沒寫的 x-cpp.editorRequired 欄位（只在編輯器要求必填，validate 不擋；M7-names）放這裡，不算進回傳的問題。沒給就不報。
+   * oneOf 的分支只收挑中的那一支的。
+   */
+  soft?: EntryProblem[]
 }
 
 const TYPE_WORDS: Record<JsonType, string> = { string: '文字', number: '數字', integer: '整數', boolean: 'true 或 false', object: '一個物件', array: '一串（陣列）', null: ' null' }
@@ -99,9 +105,12 @@ export function checkNode(root: SchemaRoot, node: FieldNode, value: unknown, pat
   return c.out
 }
 
-/** 照欄位表驗一筆內容。回傳每一個問題（空的就是合格）；路徑寫成 `traits[1].license_lock`，訊息是給玩家看的句子。 */
-export function checkEntry(table: SchemaRoot & FieldNode, entry: unknown): EntryProblem[] {
-  return checkNode(table, table, entry, '')
+/**
+ * 照欄位表驗一筆內容。回傳每一個問題（空的就是合格）；路徑寫成 `traits[1].license_lock`，訊息是給玩家看的句子。
+ * 沒寫的 editorRequired 欄位不算問題（遊戲照樣收）；要它們就給 opts.soft。
+ */
+export function checkEntry(table: SchemaRoot & FieldNode, entry: unknown, opts: CheckOptions = {}): EntryProblem[] {
+  return checkNode(table, table, entry, '', opts)
 }
 
 const push = (c: Ctx, path: string, msg: string): void => void c.out.push({ path, msg })
@@ -184,8 +193,11 @@ function checkObject(c: Ctx, node: FieldNode, value: Record<string, unknown>, pa
   const props = node.properties ?? {}
   for (const key of node.required ?? []) {
     if (value[key] === undefined) {
-      const label = props[key] ? resolveNode(c.root, props[key]).meta.label : undefined
-      push(c, childPath(path, key), label ? `要填「${label}」。` : '這一格是必填的。')
+      const meta = props[key] ? resolveNode(c.root, props[key]).meta : undefined
+      const label = meta?.label
+      // 只在編輯器要求必填：validate 不擋，不算錯；有給 soft 就報成提醒
+      if (meta?.editorRequired === true) c.opts.soft?.push({ path: childPath(path, key), msg: `${label ? `「${label}」` : '這一格'}沒有填（編輯器要求填；遊戲照樣收）。` })
+      else push(c, childPath(path, key), label ? `要填「${label}」。` : '這一格是必填的。')
     }
   }
   for (const [key, p] of Object.entries(props)) {
@@ -228,18 +240,24 @@ function fits(root: SchemaRoot, node: FieldNode, value: unknown): boolean {
 }
 
 function checkOneOf(c: Ctx, branches: FieldNode[], value: unknown, path: string): void {
+  // 每一支各自收提醒（soft），只把挑中的那一支的交回去
+  const softs: EntryProblem[][] = []
   const results = branches.map((b) => {
-    const sub: Ctx = { root: c.root, out: [], opts: c.opts, depth: c.depth }
+    const soft: EntryProblem[] = []
+    softs.push(soft)
+    const sub: Ctx = { root: c.root, out: [], opts: c.opts.soft ? { ...c.opts, soft } : c.opts, depth: c.depth }
     check(sub, b, value, path)
     return sub.out
   })
   const ok = results.map((r, i) => (r.length === 0 ? i : -1)).filter((i) => i >= 0)
-  if (ok.length === 1) return
+  if (ok.length === 1) return void c.opts.soft?.push(...softs[ok[0]!]!)
   const names = branches.map((b) => nodeName(c.root, b))
   if (ok.length > 1) return push(c, path, `同時符合好幾種寫法（${ok.map((i) => names[i]).join('、')}），分不出是哪一種。`)
   const fitting = branches.map((b, i) => (fits(c.root, b, value) ? i : -1)).filter((i) => i >= 0)
-  if (fitting.length === 1) c.out.push(...results[fitting[0]!]!)
-  else push(c, path, `要是這幾種寫法的其中一種：${names.join('；')}（拿到 ${show(value)}）。`)
+  if (fitting.length === 1) {
+    c.out.push(...results[fitting[0]!]!)
+    c.opts.soft?.push(...softs[fitting[0]!]!)
+  } else push(c, path, `要是這幾種寫法的其中一種：${names.join('；')}（拿到 ${show(value)}）。`)
 }
 
 function checkRef(c: Ctx, node: FieldNode, value: unknown, path: string): void {
