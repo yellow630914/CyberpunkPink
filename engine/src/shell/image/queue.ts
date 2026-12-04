@@ -400,6 +400,11 @@ export class ImageQueue {
     return true
   }
 
+  /** 照新的設定（並行上限）或來源再看一次有沒有可以送的。 */
+  kick(): void {
+    this.pump()
+  }
+
   /** 清掉完成、失敗、取消的。 */
   clearFinished(): number {
     const before = this.jobs.length

@@ -99,14 +99,17 @@ function fieldOf(root: SchemaRoot, key: string, path: string, raw: FieldNode, re
   if (def !== undefined) f.default = def
   if (depth < 8) {
     if (widget === 'group' && n.properties) f.fields = fieldsOf(root, n, path, depth + 1)
-    if (n.items && (widget === 'list' || widget === 'tags')) {
-      const item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
-      if (f.readonly) item.readonly = true
-      f.item = item
-    }
+    if (n.items && (widget === 'list' || widget === 'tags')) f.item = fieldOf(root, '[]', `${path}[]`, n.items, true, depth + 1)
   }
-  if (f.readonly && f.fields) for (const c of f.fields) c.readonly = true
+  if (f.readonly) markReadonly(f)
   return f
+}
+
+/** 唯讀的一格：底下的欄位與陣列的一筆也都唯讀。 */
+function markReadonly(f: FormField): void {
+  f.readonly = true
+  for (const c of f.fields ?? []) markReadonly(c)
+  if (f.item) markReadonly(f.item)
 }
 
 function fieldsOf(root: SchemaRoot, n: FieldNode, path: string, depth: number): FormField[] {

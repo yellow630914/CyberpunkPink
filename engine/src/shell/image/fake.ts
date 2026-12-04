@@ -95,11 +95,10 @@ export class FakeImageProvider implements ImageProvider {
 /** 假的服務的工廠（GameOptions.imageProviders.fake）：每個來源一個，用同一組選項；拿得到建好的那幾個。 */
 export function fakeImageFactory(opts: FakeImageOpts = {}): ImageProviderFactory & { made: FakeImageProvider[] } {
   const made: FakeImageProvider[] = []
-  const f = ((s: ImageSource) => {
+  const make = (s: ImageSource): FakeImageProvider => {
     const p = new FakeImageProvider({ ...opts, source: { ...(opts.source ?? {}), ...s } })
     made.push(p)
     return p
-  }) as ImageProviderFactory & { made: FakeImageProvider[] }
-  f.made = made
-  return f
+  }
+  return Object.assign(make, { made })
 }

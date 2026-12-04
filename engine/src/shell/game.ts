@@ -49,6 +49,9 @@ import { PART_TASK, registerPartTask } from './ai/partTask'
 import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
 import { TextFiller } from './texts'
+import { GameImages } from './image/images'
+import { registerImageTasks } from './image/tasks'
+import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
 import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
 import { Limiter } from './ai/provider'
@@ -92,6 +95,19 @@ export interface GameOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
   /** 嚴格模式：檢查掛鉤有沒有偷改狀態 */
   strict?: boolean
+  /**
+   * 生圖的服務（M7-image-core；PROMPTS 第 10 節）：照 provider id 注入（ui 的 ComfyUI、NovelAI、OpenAI 圖片；測試的 fake）。引擎自己不 import 任何套件。
+   * 沒注入時 Game.images 照樣在，加進佇列的工作直接失敗（「還沒有設定生圖服務。」）
+   */
+  imageProviders?: Partial<Record<ImageProviderId, ImageProviderFactory>>
+  /** 存圖的地方（ui 用 IndexedDB 實作）；沒給用記憶體的 */
+  imageStore?: ImageStore
+  /** 生圖的來源，鍵是來源的名字（有金鑰：不進存檔、不進佇列的快照） */
+  imageSources?: Record<string, ImageSource>
+  /** 生圖的設定（ImageSettings 的原樣；跟著瀏覽器、不進存檔） */
+  imageSettings?: unknown
+  /** 生圖的提示詞（提示詞組的 image 那一塊；M7-core-prompts 之前是 shell/image/prompts.ts 的暫時格式） */
+  imagePrompts?: unknown
 }
 
 /**
@@ -224,6 +240,8 @@ export class Game {
   readonly hub: ProviderHub
   readonly limiter = new Limiter()
   readonly undo = new UndoStack()
+  /** 生圖（M7-image-core）：佇列、版本、自動觸發。佇列與版本不進 GameState、不進存檔、不改遊戲狀態 */
+  readonly images: GameImages
   /** 遊戲狀態。這個物件本身不會換掉（讀檔與回退是把內容換掉），外面可以一直拿著 */
   readonly state: GameState
   settings: AiSettings
@@ -289,6 +307,17 @@ export class Game {
         this.notifyListeners(reports)
       },
     })
+    this.images = new GameImages({
+      get k() { return game.k },
+      get state() { return game.state },
+      get tasks() { return game.tasks },
+      aiSettings: () => this.settings, taskEnv: this.taskEnv, probe: this.probe, now: this.taskEnv.now,
+      ...(opts.sleep ? { sleep: opts.sleep } : {}),
+    }, {
+      ...(opts.imageProviders ? { providers: opts.imageProviders } : {}), ...(opts.imageStore ? { store: opts.imageStore } : {}),
+      ...(opts.imageSources ? { sources: opts.imageSources } : {}), ...(opts.imageSettings !== undefined ? { settings: opts.imageSettings } : {}),
+      ...(opts.imagePrompts !== undefined ? { prompts: opts.imagePrompts } : {}),
+    })
     this.chains.register(freeActionChain())
     this.chains.register(adultActionChain())
     this.chains.register(sceneRoundChain())
@@ -310,6 +339,7 @@ export class Game {
     registerPartTask(k, tasks)
     registerIntentTask(tasks)
     registerTextTask(tasks)
+    registerImageTasks(tasks)
     this._k = k
     this._tasks = tasks
   }
@@ -375,6 +405,8 @@ export class Game {
     this.notifyListeners(reports)
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
     this.textFiller.flush()
+    // 生圖：對帳（讀檔、回退之後插圖工作的報告不在了就取消；別的局的丟掉）與自動觸發
+    this.images.observe(reports)
   }
 
   /**
@@ -383,6 +415,11 @@ export class Game {
    */
   setSources(sources: Record<string, ProviderSource>): void {
     this.hub.setSources(sources)
+  }
+
+  /** 換一組生圖來源（設定頁改了來源；M7-image-core）：清掉建好的服務。介面先用 sanitizeImageSources 清過再傳進來 */
+  setImageSources(sources: Record<string, ImageSource>): void {
+    this.images.setSources(sources)
   }
 
   setAiSettings(raw: unknown): void {
