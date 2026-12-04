@@ -55,16 +55,10 @@ describe('頁簽筆數', () => {
     expect(ed.tabs.map(t => t.label)).toContain('世界')
     expect(ed.tabs.map(t => t.label)).toContain('規則表')
   })
-  it('沒有欄位表的種類歸在「之後」，只能看', () => {
-    const later = ed.allTabs.find(t => t.id === 'later')!
-    expect(later.kinds.length).toBeGreaterThan(0)
-    ed.setCategory('later')
-    const k = later.kinds[0]!
-    ed.select(k.kind, firstOf(k.kind))
-    expect(ed.mode).toBe('json')
-    expect(ed.canEdit).toBe(false)
-    expect(ed.save()).toBeNull()
-    expect(ed.add()).toBe(false)
+  it('每個種類都有欄位表：沒有「之後」的種類，畫面上的「之後」大類不顯示', () => {
+    expect(ed.laterKinds).toEqual([])
+    expect(ed.allTabs.some(t => t.id === 'later')).toBe(false)
+    expect(Object.keys(ed.view.kinds).filter(k => !ed.tables[k])).toEqual([])
   })
   it('有錯的那一筆讓種類與大類亮紅點；存回正確的就熄掉', () => {
     const kind = bigKind().kind
@@ -187,9 +181,10 @@ describe('表單產生', () => {
     if (f.requiredWhen) expect(out).toMatch(new RegExp(`data-path="${f.key}"[^>]*>\\s*<label[^>]*>\\s*<span>${f.label}<b class="req"`))
   })
   it('可以清成空：型別有 null 的欄位多一個「清成空」，清成 null 和不寫是兩件事', async () => {
-    const t = formKinds().find(x => deep(formModel(x)!.fields).some(f => f.nullable && f.path === f.key))!
+    const okField = (f: FormField): boolean => !!f.nullable && !f.readonly && f.path === f.key && ['number', 'text', 'tags'].includes(f.widget)
+    const t = formKinds().find(x => deep(formModel(x)!.fields).some(okField))!
     ed.select(t.kind, firstOf(t.kind))
-    const f = ed.model!.fields.find(x => x.nullable)!
+    const f = ed.model!.fields.find(okField)!
     ed.setField([f.key], f.widget === 'number' ? 3 : f.widget === 'tags' ? ['a'] : 'x')
     expect(await formHtml()).toContain('清成空')
     ed.setField([f.key], null)
@@ -201,13 +196,11 @@ describe('表單產生', () => {
     ed.setField([f.key], undefined)
     expect(Object.keys(ed.draft!)).not.toContain(f.key)
   })
-  it('唯讀往下傳：規則表（readonly）不能改、不能存；標了唯讀的欄位畫成唯讀', async () => {
-    ed.setCategory('later')
-    const k = ed.laterKinds[0]!.kind
-    ed.select(k, firstOf(k))
-    const before = JSON.stringify(ed.draft)
-    ed.setField(['id'], 'x')
-    expect(JSON.stringify(ed.draft)).toBe(before)
+  it('唯讀往下傳：欄位表標了唯讀的欄位（技能 ability 的 meat／use）畫成唯讀、改不動', async () => {
+    ed.select('ability', firstOf('ability'))
+    const ro = deep(ed.model!.fields).filter(f => f.readonly)
+    expect(ro.length).toBeGreaterThan(0)
+    expect(((await formHtml()).match(/class="tag"[^>]*>唯讀/g) ?? []).length).toBeGreaterThan(1)
     // 唯讀的欄位帶「唯讀」標籤
     const f: FormField = { key: 'n', path: 'n', label: '數字', widget: 'number', required: false, readonly: true, order: 1, node: { type: 'number' } }
     const out = await html(FieldRow, { field: f, at: ['n'], value: 3, parent: { n: 3 } })
@@ -435,10 +428,10 @@ describe('⌘K 搜尋', () => {
     expect(ed.sel).toEqual({ kind, id: e.id })
     expect(ed.draft!.id).toBe(e.id)
   })
-  it('跳到「之後」那一類的筆也行（只給 JSON 看）', () => {
-    const k = ed.laterKinds[0]!.kind
-    ed.select(k, firstOf(k))
-    expect(ed.category).toBe('later')
-    expect(ed.mode).toBe('json')
+  it('跳到別的大類的筆：換大類與種類，沒有欄位表的才退回 JSON（現在沒有這種）', () => {
+    ed.select('ability', firstOf('ability'))
+    expect(ed.kind).toBe('ability')
+    expect(ed.category).not.toBe('later')
+    expect(ed.model).not.toBeNull()
   })
 })

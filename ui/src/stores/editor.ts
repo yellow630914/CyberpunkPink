@@ -194,7 +194,7 @@ export const useEditor = defineStore('editor', () => {
     .map((k, i) => ({ kind: k, label: k, group: '之後', order: i, edit: 'readonly', count: view.value.kinds[k]!.length, errors: 0 })))
   const allTabs = computed<Array<{ id: TabCategory; label: string; count: number; errors: number; kinds: KindTab[] }>>(() => [
     ...tabs.value.map(t => ({ id: t.category as TabCategory, label: t.label, count: t.count, errors: t.errors, kinds: t.kinds })),
-    { id: LATER, label: '之後', count: laterKinds.value.reduce((n, k) => n + k.count, 0), errors: 0, kinds: laterKinds.value },
+    ...(laterKinds.value.length ? [{ id: LATER as TabCategory, label: '之後', count: laterKinds.value.reduce((n, k) => n + k.count, 0), errors: 0, kinds: laterKinds.value }] : []),
   ])
   const catTab = computed(() => allTabs.value.find(t => t.id === category.value) ?? allTabs.value[0]!)
   const kindTab = computed(() => catTab.value.kinds.find(k => k.kind === kind.value) ?? null)
