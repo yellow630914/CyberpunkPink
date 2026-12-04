@@ -11,4 +11,6 @@
 8. **任務的樣本情境 `PROMPT_SAMPLES`**（PROMPTS 2.8：每個任務 2～3 個）：格式由架構師定、資料交 cpp-data；介面暫放 `ui/src/data/prompts/samples.ts`（narrate 兩個）。
 9. **`PromptTaskInfo` 帶任務大小**（`TaskDef.size`），給「小任務一鍵指到便宜的來源」（PROMPTS 2.13）。
 10. **任務的世界書範圍**（`Promptset.tasks[鍵].lore.modes`、`maxChars`）的讀取介面，給工坊做編輯入口。
-11. 介面 `ui/src/lib/lorebook.ts` 的 `lineDiff` 改用引擎的 `diffLines`（ComparePage）。
+11. ~~介面 `lineDiff` 改用引擎的 `diffLines`~~：M7-ui-image-a 已做（lorebook.ts 刪掉）。
+12. **（M7-ui-image-a 回報）提示詞組的 `use()` 在新組沒有 `image` 時不重設生圖提示詞**（`engine/src/shell/ai/promptRuntime.ts` 約 132 行，只在 `set.image !== undefined` 才呼叫 `onImage`）：改成沒有 `image` 時 `onImage(undefined)`，讓 `setPrompts` 回到預設；介面目前的繞法（恢復預設時寫 `{}`）可以留著。
+13. **（M7-district-state 回報第 14 項）新效果與條件的參數表**：`district_state` 效果與條件、`neighborhood`、`record_leak` 效果與條件、`rumor`、`home_seize`、`start_commission`，補進 `engine/data/schemas/params/`，讓 M7-data-params 的涵蓋檢查過。
