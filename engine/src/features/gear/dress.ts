@@ -4,17 +4,19 @@
 // 效果 dress { id?, actor?, items?, pick?, fallback_items?, strip?, by, reason?, until, after?, lock?, tags?, quest?, node? }（ai: false）
 //   actor 沒寫是主角；對象要在 state.actors 裡（夥伴、契約人）。不在的整筆落空、記一行（設計書 EVENTS 2.4.2；W92 的「只記外觀覆寫」沒做，見工單回報）。
 //   tags：這個效果所屬事件的標籤（帶 pc_unwilling 而存檔規則關了那個標籤時只換不鎖）；quest、node：until: 'node' 與 'quest' 用，quest-run 的任務點 dress 會帶（或 id 寫 quest:<線>:<點>）。
-// 效果 undress { id } 或 { all: true }，可以帶 actor（ai: false）。
+// 效果 undress { id } 或 { all: true } 或 { prefix }（id 以它開頭的每一把鎖），可以帶 actor 與 except（不算的鎖 id 清單；和 prefix、all 一起寫；ai: false）。
+// 條件 dress_locked { actor?, id?, prefix?, except? }：那個人身上有符合的鎖就成立（id、prefix 擇一）。work 與 contract 用它問「身上還有沒有自己發的鎖」，不必讀 ext.gear。
 // 變更 gear.wardrobe（整份換掉 locks、stash、dress_seq；slots 是要改的格）：只有這個檔與 wardrobe.ts 的算法會產生它。
 // 存檔規則 dressLock：核心的 SaveRules（state.rules.dressLock，預設開；舊存檔的 ext.gear.dress_lock 由核心搬家），改它用 dressLockChange（{ op: 'rules', patch: { dressLock } }）。
 // 期限（W88）：全部在 report.after 一個掛鉤裡看；到期的換回由它回一份 gear.undress 的報告。
 
-import type { ActorId, Change, Effect, EffectCtx, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
+import type { ActorId, Change, Condition, ConditionCtx, Effect, EffectCtx, GameState, Kernel, Report, ReportDraft, TimelineBeat } from '../../core'
 import { ActionBlocked, clone, isRecord, toMinutes } from '../../core'
 import type { Gear, LockUntil, StashEntry, WardrobeLock } from './model'
 import { OWNER, gearFromRaw, gearOf } from './model'
 import { wearingProblems } from './wearing'
 import type { DressSpec, DressView } from './wardrobe'
+import type { UndressWhich } from './wardrobe'
 import { ALL_SLOTS, DESIGN_SLOTS, dressView as viewOf, dropLocks, isAccSlot, normalizeUntil, pickCandidates, planDress, planUndress, quickTrim, wardrobeChange } from './wardrobe'
 
 type Rec = Record<string, unknown>
@@ -42,6 +44,12 @@ export function dressLockChange(_state: GameState, on: boolean): Change {
 }
 
 // ---- 對外的查詢 ----
+
+/** 這個人身上符合的鎖 id（id 或 prefix 擇一；except 是不算的）。 */
+export function lockIdsOf(state: GameState, actor: ActorId, q: { id?: string; prefix?: string; except?: readonly string[] }): string[] {
+  const skip = q.except ?? []
+  return (gearOf(state, actor).locks ?? []).map((l) => l.id).filter((id) => !skip.includes(id) && (q.id !== undefined ? id === q.id : q.prefix !== undefined ? id.startsWith(q.prefix) : true))
+}
 
 export const locksOf = (state: GameState, actor: ActorId): WardrobeLock[] => clone(gearOf(state, actor).locks ?? [])
 export const stashOf = (state: GameState, actor: ActorId): StashEntry[] => clone(gearOf(state, actor).stash ?? [])
@@ -79,7 +87,7 @@ export function dressPick(k: Kernel, state: GameState, spec: DressInput, uid: st
 }
 
 /** 解除（報告 gear.undress）。沒有可以解除的丟 ActionBlocked。 */
-export function undressDraft(k: Kernel, state: GameState, actor: ActorId, which: { id?: string; all?: boolean }): ReportDraft {
+export function undressDraft(k: Kernel, state: GameState, actor: ActorId, which: UndressWhich): ReportDraft {
   const plan = planUndress(k, state, actor, which)
   if (!plan.applied) throw new ActionBlocked('沒有要解除的穿著要求。')
   return draft(state, UNDRESS_ACTION, actor, plan.lines, plan.changes, 'ok')
@@ -323,7 +331,7 @@ export function dressWarnings(k: Kernel): string[] {
     const list = Array.isArray(e.until) ? e.until : [e.until]
     const id = isStr(e.id) ? e.id : undefined
     if (list.includes('manual') && !list.some((u) => u !== 'manual' && u !== 'contract' && u !== 'shift')) {
-      const ok = undress.some((u) => u.all === true || (id !== undefined && u.id === id))
+      const ok = undress.some((u) => u.all === true || (id !== undefined && (u.id === id || (isStr(u.prefix) && id.startsWith(u.prefix)))))
       if (!ok) out.push(`${at}：dress 的 until 只有 manual，可是內容裡沒有對應的 undress（${id ? `id ${id}` : '沒寫 id，只有 undress { all: true } 解得開'}），這一身會一直鎖著。`)
     }
     if (list.includes('contract') && !(id !== undefined && id.startsWith('ct_'))) out.push(`${at}：dress 的 until: contract 要由契約的規矩發（id 是 ct_ 開頭）；這一筆沒有解約的路徑。`)
@@ -351,10 +359,13 @@ export function installDress(k: Kernel): void {
     kind: 'undress', owner: OWNER, ai: false,
     validate(raw) {
       const p: string[] = []
-      for (const key of Object.keys(raw)) if (!['kind', 'id', 'all', 'actor', 'asked'].includes(key)) p.push(`undress 沒有 ${key} 這個欄位（可以寫：id、all、actor）`)
+      for (const key of Object.keys(raw)) if (!['kind', 'id', 'all', 'prefix', 'except', 'actor', 'asked'].includes(key)) p.push(`undress 沒有 ${key} 這個欄位（可以寫：id、all、prefix、except、actor）`)
       if (raw.id !== undefined && !isStr(raw.id)) p.push('id 要是字串')
       if (raw.all !== undefined && raw.all !== true) p.push('all 只能寫 true')
-      if ((raw.id === undefined) === (raw.all === undefined)) p.push('要寫 id 或 all: true，兩個只能寫一個')
+      if (raw.prefix !== undefined && !isStr(raw.prefix)) p.push('prefix 要是字串（id 以它開頭的鎖都解除）')
+      if ([raw.id, raw.all, raw.prefix].filter((v) => v !== undefined).length !== 1) p.push('要寫 id、all: true、prefix 其中一個，只能寫一個')
+      if (raw.except !== undefined && !(Array.isArray(raw.except) && raw.except.every(isStr))) p.push('except 要是鎖 id 的陣列')
+      if (raw.except !== undefined && raw.id !== undefined) p.push('except 只能和 prefix 或 all 一起寫')
       if (raw.actor !== undefined && !isStr(raw.actor)) p.push('actor 要是角色的 id')
       return p
     },
@@ -369,10 +380,33 @@ export function installDress(k: Kernel): void {
     },
   })
 
+  k.conditions.register<Condition & { actor?: string; id?: string; prefix?: string; except?: string[] }>({
+    kind: 'dress_locked', owner: OWNER,
+    validate(raw) {
+      const p: string[] = []
+      for (const key of Object.keys(raw)) if (!['kind', 'actor', 'id', 'prefix', 'except'].includes(key)) p.push(`${key}：沒有這個欄位（可以寫：actor、id、prefix、except）`)
+      if (raw.actor !== undefined && !isStr(raw.actor)) p.push('actor 要是角色的 id')
+      if ((raw.id === undefined) === (raw.prefix === undefined)) p.push('id 與 prefix 要寫一個（只能一個）')
+      if (raw.id !== undefined && !isStr(raw.id)) p.push('id 要是字串')
+      if (raw.prefix !== undefined && !isStr(raw.prefix)) p.push('prefix 要是字串')
+      if (raw.except !== undefined && !(Array.isArray(raw.except) && raw.except.every(isStr))) p.push('except 要是鎖 id 的陣列')
+      return p
+    },
+    test(c, { state, actor }: ConditionCtx) {
+      const who = resolveActor(state, c.actor, actor ?? state.pc ?? '')
+      if (!who || !state.actors[who]) return false
+      return lockIdsOf(state, who, { ...(c.id !== undefined ? { id: c.id } : {}), ...(c.prefix !== undefined ? { prefix: c.prefix } : {}), ...(c.except ? { except: c.except } : {}) }).length > 0
+    },
+    describe: () => '身上還有被要求穿著的衣物',
+  })
+
   k.hooks.on('report.after', OWNER, ({ state, report }) => expiry(k, state, report))
 }
 
-const whichOf = (e: Rec): { id?: string; all?: boolean } => (e.all === true ? { all: true } : { id: e.id as string })
+const whichOf = (e: Rec): UndressWhich => ({
+  ...(e.all === true ? { all: true } : isStr(e.prefix) ? { prefix: e.prefix } : { id: e.id as string }),
+  ...(Array.isArray(e.except) ? { except: e.except as string[] } : {}),
+})
 
 function toSpec(e: Rec, actor: ActorId): DressSpec {
   const list = (v: unknown): Array<{ item: string; slot?: string }> | undefined => (Array.isArray(v) ? (v as Array<{ item: string; slot?: string }>) : undefined)

@@ -582,12 +582,17 @@ function pickText(pick: Rec): string {
   return typeof tag === 'string' ? `${tag}的那一類` : '指定的那一件'
 }
 
-/** 解除（效果 undress）：{ id } 或全部。回傳變更與句子；沒有可以解除的是 applied: false。 */
-export function planUndress(k: Kernel, state: GameState, actor: ActorId, which: { id?: string; all?: boolean }): Plan {
+/** 解除哪幾把鎖：id、全部、或 id 以 prefix 開頭的；except 是不算的鎖 id。 */
+export interface UndressWhich { id?: string; all?: boolean; prefix?: string; except?: readonly string[] }
+
+/** 解除（效果 undress）：{ id }、全部或 { prefix }（except 除外）。回傳變更與句子；沒有可以解除的是 applied: false。 */
+export function planUndress(k: Kernel, state: GameState, actor: ActorId, which: UndressWhich): Plan {
   if (!state.actors[actor]) return { changes: [], lines: [], applied: false, lock: null }
   const before = gearOf(state, actor)
   const g = gearOf(state, actor)
-  const ids = (g.locks ?? []).filter((l) => which.all === true || l.id === which.id).map((l) => l.id)
+  const ids = (g.locks ?? [])
+    .filter((l) => !(which.except ?? []).includes(l.id) && (which.all === true || l.id === which.id || (which.prefix !== undefined && l.id.startsWith(which.prefix))))
+    .map((l) => l.id)
   if (ids.length === 0) return { changes: [], lines: [], applied: false, lock: null }
   const r = dropLocks(k, state, actor, g, ids, 'undress')
   const changes: Change[] = [...r.items, wardrobeChange(actor, before, g)]

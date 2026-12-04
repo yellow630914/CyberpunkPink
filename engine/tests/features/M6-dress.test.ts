@@ -711,7 +711,9 @@ describe('pc_unwilling 與 dress_lock', () => {
     start(g)
     dress(g, { id: 'd1', items: [{ item: 'bp_uni' }], until: { hours: 1 } })
     put(g, [dressLockChange(g.state, false)])
-    expect(g.state.ext.gear).toEqual({ dress_lock: false })
+    // 存檔規則在核心（state.rules.dressLock）；ext.gear 不再記它
+    expect(g.state.rules.dressLock).toBe(false)
+    expect((g.state.ext.gear as Record<string, unknown> | undefined)?.dress_lock).toBeUndefined()
     dress(g, { id: 'd2', items: [{ item: 'bp_skates' }], until: 'manual' })
     expect(locksOf(g.state, 'pc').map((l) => l.id)).toEqual(['d1'])
     expect(holds(g, { item: 'bp_skates' })).toBe(true)

@@ -157,27 +157,52 @@
     "sediment": [
       {
         "name": "這個園區特有的零件",
-        "zone": {}
+        "zone": {
+          "welcome": [
+            "it_wake_up"
+          ],
+          "bath": [
+            "it_coolant_2"
+          ]
+        }
       },
       {
         "name": "這個園區特有的零件",
-        "zone": {}
+        "zone": {
+          "welcome": [
+            "it_bridge_lock"
+          ],
+          "bath": [
+            "it_smoke_1"
+          ]
+        }
       },
       {
         "name": "牆外的構裝",
-        "items": []
+        "items": [
+          "it_script_eraser_3",
+          "it_script_eraser_4"
+        ]
       },
       {
         "name": "夢的樣本",
-        "items": []
+        "items": [
+          "it_wake_up",
+          "it_coolant_2"
+        ]
       },
       {
         "name": "舊平台的 SKIN",
-        "items": []
+        "items": [
+          "it_smoke_1",
+          "it_smoke_2"
+        ]
       },
       {
         "name": "舊母帶",
-        "items": [],
+        "items": [
+          "it_bridge_lock"
+        ],
         "fallback": 4
       }
     ],
