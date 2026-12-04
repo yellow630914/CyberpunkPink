@@ -546,11 +546,11 @@ describe('不變式 1467：prompt_review（請 AI 看一下：讀玩家改過的
     expect((await runPromptReview(newGame(new FakeProvider(), { promptset: REVIEW_SET }).game, { signal: ac2.signal })).status).toBe('cancelled')
   })
 
-  it('不在任何任務鏈上：一般的行動不會問它；補登的任務是 M 級的工具任務、一個登錄表只登一次（kernel 重建之後再補）', async () => {
+  it('不在任何任務鏈上：一般的行動不會問它；任務由 Game 換 kernel 時正式註冊（M7-engine-followups 第 1 項），是 M 級的工具任務、一個登錄表只登一次；ensurePromptReviewTask 留著但什麼都不做', async () => {
     const g = newGame()
     await played(g)
     expect(g.fake!.requestsFor('prompt_review')).toHaveLength(0)
-    expect(g.game.tasks.get('prompt_review')).toBeUndefined()
+    expect(g.game.tasks.get('prompt_review')).toBeDefined()
     ensurePromptReviewTask(g.game)
     ensurePromptReviewTask(g.game)
     const def = g.game.tasks.get('prompt_review')!
