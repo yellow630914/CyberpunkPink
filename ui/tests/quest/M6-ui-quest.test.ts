@@ -338,6 +338,9 @@ describe('選擇、戰鬥、等待中、互斥、結局（4、6）', () => {
     const wait = await render(pinia, QuestDialog)
     expect(clean(wait)).toContain('data-quest-wait-badge')
     expect(text(wait)).toContain('等待中')
+    // 等待中不再是蓋住畫面的視窗（M6-fix-ui 己 11b）：只有角落的小卡
+    expect(clean(wait)).not.toContain('data-quest-window')
+    expect(clean(wait)).not.toContain('role="dialog"')
     const again = await e.quest.act('從後巷繞')
     expect(again.status).toBe('refused')
     expect(again.reason).toContain('這一步已經開出去了')
@@ -460,17 +463,6 @@ describe('無障礙與日誌的欄（M6-fix-ui 己 6、7）', () => {
     } finally {
       delete (globalThis as { document?: unknown }).document
     }
-  })
-
-  it('等待中的任務不再蓋住畫面：開出去的玩法進行中只有角落的小卡，沒有視窗', async () => {
-    const { e, pinia } = await toGate()
-    expect((await e.quest.act('硬闖過去')).status).toBe('applied')
-    expect(e.quest.window()).toMatchObject({ step: 'wait' })
-    const h = clean(await render(pinia, QuestDialog))
-    expect(h).toContain('data-quest-wait-badge')
-    expect(h).not.toContain('data-quest-wait>')
-    expect(h).not.toContain('data-quest-window')
-    expect(h).not.toContain('role="dialog"')
   })
 })
 

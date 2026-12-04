@@ -403,7 +403,7 @@ describe('固定子網', () => {
     expect(subnetSrc).toContain('data-sink-panel')
     expect(subnetSrc).toContain('data-unplug-dc')
     expect(subnetSrc).toContain('data-unplug-block')
-    expect(subnetSrc).toContain('view.unplug.block')
+    expect(subnetSrc).toMatch(/view\.value\?\.unplug\.block/)
     expect(subnetSrc).toContain("view.value?.pressure === 'sink'")
     const view = { pressure: 'sink' } as Pick<NetrunView, 'pressure'>
     expect(view.pressure).toBe('sink')

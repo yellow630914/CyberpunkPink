@@ -177,9 +177,9 @@ npm run preview   # 在本機看建置結果
 
 - **地圖標記**：引擎的標記只有區塊層級的 `where`（街區、設施標記，沒有格子座標），所以 store 的 `quest.markerSet()` 問引擎的 `questMarkers`（不指定設施一次、這塊街區的每個設施標記各一次），`lib/questView.ts` 的 `markerLayout` 照 `where.facility` 對到設施的格子（牆報貼文對到設施種類帶 `board` 的那一格），`GridMap` 只畫 `CellView.quest`（圖示、數字角標、紅）。沒有格子的（人、整個街區、流竄 AI 的門）畫在地圖上方的一條。圖示：開啟點是朝上的三角（`!`）、回報點是圓（`?`），緊急換 `--danger`；任務圖示蓋過設施、出口的圖標。長按（450ms，`GridMap` 的 `press`）或同一格好幾條線時點一下，彈出 `components/quest/QuestCellPopover.vue`：任務清單（開頭在前、回報在後、新的在上，引擎給的順序）加被蓋住的設施與出口名；右欄多一區「任務」，同樣點得到。
 - **「這裡」的項目**：站在設施上，引擎的 `grid.here.uses` 會列「任務：…」（`quest.open:<線>:<點>`）、「看牆報」（`quest.board`）、「敲門」；`MainScreen.runUse` 經 `quest.useOf` 辨認，開視窗、開牆報或敲門。
-- **任務視窗**（`dialogs/QuestDialog.vue`，掛在 `DialogHost`，和事件視窗一樣引擎有開著的就自動打開）：任務點的視窗（標題、地名、正文、選項灰掉帶原因、檢定的基本功與難度與成功率、「先放著」）、街區開頭那一幕（接下來／現在不管）、開出去的玩法進行中的「等待中」（戰鬥或事件在最上面時只留角落一張小卡）、結算之後的結果卡、傳奇終幕的一句預告、任務點 `dress` 的穿著鎖（「這一點要你穿著……」）。結算與擲骰的字從報告的拍子（`quest.node`、`quest.end`、`quest.roll`）撈，記在 store 的 `questResult`、`questRoll`。
+- **任務視窗**（`dialogs/QuestDialog.vue`，掛在 `DialogHost`，和事件視窗一樣引擎有開著的就自動打開）：任務點的視窗（標題、地名、正文、選項灰掉帶原因、檢定的基本功與難度與成功率、「先放著」）、街區開頭那一幕（接下來／現在不管）、開出去的玩法進行中的「等待中」（只留角落一張不吃點擊的小卡，不蓋住畫面）、結算之後的結果卡、傳奇終幕的一句預告、任務點 `dress` 的穿著鎖（「這一點要你穿著……」）。結算與擲骰的字從報告的拍子（`quest.node`、`quest.end`、`quest.roll`）撈，記在 store 的 `questResult`、`questRoll`。
 - **日誌**（備忘錄的「任務」頁籤，`components/quest/QuestJournal.vue`）：依線分組、進行中／已完成／已停住三段；紅點是引擎的 `new` 加畫面端的「看過」（引擎沒有把日誌條目標成看過的入口，`seen` 只能在畫面端記：以進度簽名存在 store 裡，不隨存檔走）；失效的進度（`state.ext.quest.orphans`，引擎沒有視圖，用 `readStore` 讀）放最下面標「已失效」。
-- **牆報板**（`dialogs/BoardDialog.vue`，對話框名 `board`）：任務、委託、線索三欄合在一張。任務的「接」是 `acceptPost`；委託是這一區中間人的案子（引擎的 `board`），「接」打開中間人的店（接案要選付法）；線索還沒有引擎的視圖，這一欄只說沒有。
+- **牆報板**（`dialogs/BoardDialog.vue`，對話框名 `board`）：任務、委託兩欄合在一張（線索欄 2026-12-04 拿掉，裁決 14）。任務的「接」是 `acceptPost`；委託是這一區中間人的案子（引擎的 `board`），「接」打開中間人的店（接案要選付法）。
 - **對話選單**：`TalkDialog` 的互動清單裡 `npc_topic` 的列（話題 id `quest:<線>`）顯示引擎的名字「談那件事」，灰掉的帶引擎的原因，按「談」呼叫 `quest.talk`。
 - **示意線**：`data/demo/quest.ts` 三條線（何伯的鑰匙：npc 開頭、story、check、choice 接 combat、互斥、counters、feed、later、任務點 dress、5 天期限、結局 `mech_grant`；阿蓮的訂貨：block 開頭；牆報的零工：board 開頭）；開頭的條件是旗標 `oth_demo_on`，開新局的選項「示意任務線」（`DemoOpts.quest`、`demoQuestChanges`，只有示意模式開著才出現）寫它；內容載入檢查要求被讀的旗標有地方寫得出來，所以另放一件機率 0 的開關事件。何伯的出沒表改成在自己的樓長室（`people.ts`）。
 - 測試：`tests/quest/M6-ui-quest.test.ts`。
@@ -194,3 +194,16 @@ npm run preview   # 在本機看建置結果
 - **任務標記**：地點畫面與固定子網的子網頁照 `questMarkers`（`place` 帶 `site`／`area`／`net` 與 `floor`）標：有 `where.marker` 標在那一格，沒有標在這一層掃描順序第一個 `E`；任務圖示蓋過格子原本的圖示（UI 3.1 節）。
 - **固定子網**：子網頁標頭讀 `netrunView.fixed`（名字、第幾張／共幾張，在路線上寫「路上（還剩幾層）」）；沉溺區（`pressure: 'sink'`）換成每個人一條沉溺條（超過 100 寫「100＋N」）與拔線 DC；登出區多寫拔線要過的 DC 與擋住的原因（`unplug`）。
 - **示意包**（`data/demo/sites.ts`）：垃圾滑道（三層、黑、離開後重擺：三種遭遇、兩種陷阱、兩種藏貨，用示意包已有的敵人與物品）、四號塔的設備層（兩層的要地，兩個入口：電梯井要旗標、維修口不用）、舊機房（兩層的固定子網與它的潛網點）。頭燈 `it_5e3de4` 在 `data/demo/life.ts` 補了 `light` 標籤。測試：`tests/sites/M6-ui-sites.test.ts`。
+
+## M6 收尾修正批・己【先】（2026-12-04）
+
+只動 `ui/`；規則仍在引擎，下面是這一批改了什麼、留下什麼。測試：`tests/fixui/M6-fix-ui-first.test.ts`（示意包去重、被打爛的街車、小麥的「朋友」、關係標籤下拉、夥伴穿著），其餘跟著各自元件（`tests/quest`、`tests/battle`、`tests/people`）。
+- **M6-ui-people 的 8 條紅（審查 M2）**：根因確認是引擎的 npc_life 補推多天時重複 `roster.leave`（審查 M1），不是畫面。確認方法：把 `engine/src/features/npcs/life.ts` 換回修正前（5c9abb4 之前）的版本、其餘不動，同一份 `M6-ui-people.test.ts` 重跑，剛好 8 條紅（1 條 `npc_ray 不在名冊上`，7 條 SSR 看到空畫面）；`useGame()` 與引擎在一次推進跨過兩個以上的 NPC 日子時整份報告被拒（`ChangeError`），元件的 setup 丟錯、狀態停在半套，畫面就是空的。修正之後 28 條全綠。斷言改強：打工要看得到引擎 `work.here()` 的那份工與夥伴的名字、穿著要看得到鎖的原因句；並加「驗收會紅」兩條（鎖解開、離開餐館之後同一個斷言要翻過來）。
+- **示意包不整筆蓋掉**（`data/demo/core.ts` 的 `coreRow`／`patchCore`）：`mech_rule`（只改 `routes`）、`transit_rule`（`taxi_same_km`、`km`、`no_taxi`）、`event_scope` 的 street／transit（機率、冷卻、擲骰的人）、`net_region` subnet（名字）、`maze_rule`（兩組比賽版與兩張表）、8 位核心 NPC（只加欄位，核心有的鍵一個不蓋）都複製 engine/data 再改要改的鍵；掃描測試把每一筆與核心同 id 的示意資料列出「可以改的鍵」，沒列的鍵要等於核心。`outside.ts` 補的 11 隻敵人拿掉（戊已搬進 `engine/data/world/enemies.json`）；永晝園示意碎片改名（「示意・…」）避免和正式碎片同名。
+- **載具暫留（裁決 12）**：被打爛的街車只在示意模式（`stores/game.ts` 的 `wrecked`，開新局看 `engine.newGameSeq` 重設，讀檔照存檔）；載具的買賣、修理、擲骰仍在介面，`GarageDialog.vue` 與 `data/vehicles.ts` 檔頭寫明「M7 載具工單前的暫留」，`Math.random` 的掃描明列這兩個檔為已知例外。
+- **小麥的「朋友」只在示意模式（裁決 13）**：`demoPeopleChanges(…, { demo })`，只有 `demo.on` 的新局才加。
+- **牆報板沒有線索欄（裁決 14）**：「任務日誌」本身沒有線索欄，空的線索欄在牆報板（`BoardDialog`），拿掉了；等引擎有線索視圖再加。
+- **無障礙**：日誌的任務是 `role="button" tabindex="0"`（Enter／Space）、紅點 `role="img"`；`QuestCellPopover` 有 `aria-modal`、Esc 關閉、打開時焦點移入、關掉時還給原本的元素；戰鬥單位卡的 aria-label 有機體耐久。
+- **其他**：關係標籤下拉被引擎拒絕時整個重畫成引擎的值（`selectKey`）；「等待中」的任務不再是蓋住畫面的視窗，只留角落一張不吃點擊的小卡；委託召集頁掛出發前的機甲檢查（`StartSummary`）；關係詳情的穿著區多夥伴的換上、脫下、染色（`PartnerDress`，`gear.equip／unequip` 多 `actor`、`DyeDialog` 多 `actor`）；斷點 1100px 在 Outside／Site／Subnet／Home 改 1180（UI.md 2.3）。
+- **測試修正**：`M5-ui-away-shop` 的前置把 NPC 日子「幾天擲一次」關掉（nl_poached 在跨週時把忠誠低的 r_ann 挖走，引擎行為正確）；`NewGameScreen` 私處的組只看性別（原本 `derived → draft → privDraft → derived` 繞成一圈，第一次算時草稿是 undefined），`creation.look` 沒有草稿時回空的外觀。
+- **留下的事**：委託貼文的「接」仍打開中間人的店（`fixerAccept` 要選付法，牆報板沒有付法可選）；戰鬥前沒有「準備」畫面（戰鬥從事件、委託階段直接開），出發前檢查只在召集與機甲整備；暫留的 `lib/difficulty.ts`（`scaleEnemy`、`prPoints`、`dcWith`、`applyDifficulty`、`tableFor` 沒人呼叫，只有預設表與夾值被自訂難度對話框用）、`data/vehicles.ts` 的 `carRepairQuote` 是介面裡的規則；`ReefDialog` 的攤位地名要引擎視圖多一個欄位（目前只寫「賣水道圖的攤位」）；其餘 10 個檔仍用 1100px 斷點。
