@@ -23,7 +23,9 @@
 
 import type { Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isRecord } from '../../core'
-import { AREA_KIND, RULE_KIND, areaLight, areaProblems, areaReadyProblems, areaRuleProblems } from './areas'
+import { AREA_KIND, RULE_KIND, areaLight, areaProblems, areaReadyProblems, areaRuleProblems, areaRules } from './areas'
+import { onAlarmStep } from './alarm'
+import { onFloodStep } from './flood'
 import { answerAreaMove, areaInsideUses, areaOnSheet, areaStreetUses, areaUseHere, isAreaSetup, onBattleEnd, onEncounter, onTrap, startArea, thrownAreaDraft } from './areaRun'
 import { insideUses, placeName, startSite, streetUses, thrownDraft, useHere } from './enter'
 import { onSheet } from './floors'
@@ -36,7 +38,11 @@ export * from './model'
 export { markersOfSheet, siteEntries, siteView } from './views'
 export type { MarkerView, SiteEntryRow, SiteView } from './views'
 export * from './areas'
-export { areaBlock, areaWhere, exitAreaDraft, goAreaDraft, lootDraft, restDraft, startArea, thrownAreaDraft } from './areaRun'
+export { areaBlock, areaWhere, campBlock, campDraft, exitAreaDraft, goAreaDraft, lootDraft, restDraft, startArea, thrownAreaDraft } from './areaRun'
+export { alarmLeft } from './alarm'
+export { floodActive, floodBlock, floodedFloors, tideHigh } from './flood'
+export { hazardOf, hazardOnEnter } from './hazard'
+export { genSpecOf, regenMap } from './regen'
 export { refreshMap, refreshRoom, refreshSheet } from './refresh'
 
 export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: string): ReportDraft } = {
@@ -66,6 +72,9 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
     k.grid.onSheet(OWNER, (ctx) => onSheet(k, ctx))
     k.grid.onSheet(OWNER, (ctx) => areaOnSheet(k, ctx))
     k.grid.lightOf(OWNER, (ctx) => areaLight(k, ctx))
+    // 要地入口的警報（每一步花時間、時間到了增援）與任務區域的淹水（擋住通往淹水層的樓梯）：M7-world-gaps
+    k.grid.onEnter(OWNER, (ctx) => onAlarmStep(k, ctx, areaRules(k).alarm_step_minutes))
+    k.grid.onEnter(OWNER, (ctx) => onFloodStep(k, ctx))
     // 任務區域的格子：遭遇 M 踩到開打、陷阱 P 踩到先擲察覺（藏貨 L、安全點 R 是站上去才列的項目）
     k.grid.onMark('M', OWNER, (ctx, marker) => onEncounter(k, ctx, marker))
     k.grid.onMark('P', OWNER, (ctx, marker) => onTrap(k, ctx, marker))

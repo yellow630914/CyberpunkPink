@@ -9,6 +9,8 @@ import type { WorldPack } from '../core/content/pack'
 import { Probe } from '../core/state/probe'
 import { ActionBlocked } from '../core/action/action'
 import type { IntentCtx } from '../core/action/intents'
+import type { FormCtx, FormOut } from '../core/action/forms'
+import { TEXT_FILL_ACTION, numericDiff } from '../core/action/texts'
 import type { ActionInput } from '../core/action/kinds'
 import { battleSetupWithOrigin } from '../core/action/coreActivities'
 import { commitTurnIn } from '../core/action/turn'
@@ -36,10 +38,11 @@ import { ChainRegistry, ChainRun } from './ai/chain'
 import type { SceneInput, SceneSetup } from '../features/scene'
 import { sceneAct, sceneInterrupt, sceneNext, sceneRawOf, sceneSkip } from '../features/scene'
 import type { BattleEndInput } from './battle'
-import { battleEndChain } from './battle'
+import { battleEndChain, clipBeats } from './battle'
 import type { NarratedInput } from './narrated'
 import { NARRATED_CHAIN, NARRATED_GATE_CHAIN, narratedChain } from './narrated'
 import { hasAiGate } from './ai/eventGate'
+import type { NarrateInput, NarrateOutput } from './ai/freeAction'
 import { freeActionChain, registerFreeActionTasks } from './ai/freeAction'
 import type { AdultActionInput, SceneRoundInput, SceneRoundMode } from './ai/sceneChains'
 import { ADULT_ACTION_CHAIN, DIRECTION_MAX, SCENE_ROUND_CHAIN, adultActionChain, aiTurnNeeded, sceneRoundChain } from './ai/sceneChains'
@@ -51,6 +54,8 @@ import { INTENT_TASK, registerIntentTask } from './ai/intentTask'
 import { registerTextTask } from './ai/textTask'
 import { registerPromptReviewTask } from './ai/promptReview'
 import { TextFiller } from './texts'
+import { FormFiller } from './forms'
+import { registerFormTasks, formTaskInput } from './ai/formTask'
 import { GameImages } from './image/images'
 import { registerImageTasks } from './image/tasks'
 import type { ImageProviderFactory, ImageProviderId, ImageSource, ImageStore } from './image/types'
@@ -58,7 +63,7 @@ import { deliverBlock, deliverDraft } from '../features/unreg'
 import type { Provider, ProviderFactory, ProviderId, ProviderSource } from './ai/provider'
 import { Limiter } from './ai/provider'
 import type { AiSettings } from './ai/settings'
-import { ProviderHub, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
+import { ProviderHub, formOn, intentOn, partAiOf, sanitizeAiSettings, sceneAiOf } from './ai/settings'
 import type { TaskEnv } from './ai/tasks'
 import { IDLE_TIMEOUT_MS, TaskRegistry, runTask } from './ai/tasks'
 import { GamePrompts, RECENT_FLOORS, RECENT_RUNS_MAX } from './ai/promptRuntime'
@@ -237,6 +242,33 @@ export interface IntentResult {
   problems?: string[]
 }
 
+/** Game.readForm 的結果：value 一定過得了那張表（AI 交的經過驗證；退路是功能宣告的 fallback，可以是 null：沒有東西）。 */
+export interface FormResult {
+  value: FormOut | null
+  /** ai：AI 交的、驗證過；fallback：用了功能宣告的退路（AI 關著、這張表被關掉、沒有服務商、對象不在了、逾時、被拒絕、驗證不過） */
+  source: 'ai' | 'fallback'
+  /** 走退路是因為 AI 試過了卻沒成（驗證不過的每一條、或失敗的原因）；AI 沒有被問時沒有這個鍵 */
+  problems?: string[]
+}
+
+/** Game.moreText 的模式（PROMPTS 5.2 節；AI_TASKS 3.23 節）：continue 接著寫、rewrite 照意圖重寫。 */
+export type MoreTextMode = 'continue' | 'rewrite'
+
+/** Game.moreText 的結果。 */
+export interface MoreTextResult {
+  /**
+   * applied：寫回去了（report 是那一份 text.fill）；skipped：AI 關著、寫正文被關掉、沒有服務商（不發請求）；failed：AI 試了沒成（problems）；
+   * refused：現在不能做（reason：沒有這份報告、沒有正文可以續寫、鏈還在跑、被活動擋住、重寫沒寫意圖）；stale：回來時那一份已經不在或正文已經換了
+   */
+  status: 'applied' | 'skipped' | 'failed' | 'refused' | 'stale'
+  report?: Report
+  reason?: string
+  problems?: string[]
+}
+
+/** 續寫的時候正文之間的接縫。 */
+export const MORE_TEXT_JOIN = '\n\n'
+
 type Listener = (state: GameState, reports: Report[]) => void
 
 /** Game.audio：聲音的四個唯讀函式（shell/audio）。 */
@@ -294,6 +326,8 @@ export class Game {
   private taskEnv: TaskEnv
   /** 文字槽的背景執行（k.texts；報告的 texts 代辦與 fillTexts；dev/work/M5-core-ai.md） */
   private readonly textFiller: TextFiller
+  /** 填表的背景執行（k.forms；報告的 forms 代辦與 fillForms；dev/adr/0027 第一節） */
+  private readonly formFiller: FormFiller
   /** 任務鏈的環境：套用時的提交走 commitWithLaunch（報告帶的 launch 在同一次提交裡開；開不成整條鏈的套用不成立） */
   private readonly chainEnv: ChainEnv
   /** 建 kernel 要的：功能、內建的包、嚴格模式（換包時用同一組重建） */
@@ -330,20 +364,22 @@ export class Game {
       taskEnv: this.taskEnv, commit: (draft) => this.commitWithLaunch(draft, true),
       track: (run) => this.trackRun(run),
     }
-    this.textFiller = new TextFiller({
+    const fillHost = {
       get k() { return game.k },
       hub: this.hub,
       get tasks() { return game.tasks },
       taskEnv: this.taskEnv,
       // state 在建構的最後才放進來（blankState）：用 getter 讀現在的
       get state() { return game.state },
-      settings: () => this.settings, blockOf: (doing) => this.blockOf(doing), busy: () => this.last?.run.status === 'running',
-      filled: (reports, seqBefore) => {
+      settings: () => this.settings, blockOf: (doing: string) => this.blockOf(doing), busy: () => this.last?.run.status === 'running',
+      filled: (reports: Report[], seqBefore: number) => {
         // 最新一樓的鏈套用之後只有這一份報告接在後面：流水號跟著走，它還能重試（重試把這份寫回去的字也一併收回，重新套用時會再請一次）
         if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
         this.notifyListeners(reports)
       },
-    })
+    }
+    this.textFiller = new TextFiller(fillHost)
+    this.formFiller = new FormFiller(fillHost)
     this.images = new GameImages({
       get k() { return game.k },
       get state() { return game.state },
@@ -391,6 +427,8 @@ export class Game {
     registerPartTask(k, tasks)
     registerIntentTask(tasks)
     registerTextTask(tasks)
+    // 填表（k.forms；dev/adr/0027 第一節）：每一張表一個自己的任務（id 就是表的 id）
+    registerFormTasks(k, tasks)
     registerImageTasks(tasks)
     // 工具類任務（PROMPTS 5.11）：AI 工坊的「請 AI 看一下」（不在任何任務鏈上；studio/prompts 的 runPromptReview 用 Game.prompts.run 跑）
     registerPromptReviewTask(tasks)
@@ -457,7 +495,9 @@ export class Game {
   private notify(reports: Report[]): void {
     this.notifyListeners(reports)
     for (const r of reports) if (r.texts?.length && !r.retracted) this.textFiller.request(r.texts, 'report')
+    for (const r of reports) if (r.forms?.length && !r.retracted) this.formFiller.request(r.forms, 'report')
     this.textFiller.flush()
+    this.formFiller.flush()
     // 生圖：對帳（讀檔、回退之後插圖工作的報告不在了就取消；別的局的丟掉）與自動觸發
     this.images.observe(reports)
   }
@@ -480,7 +520,7 @@ export class Game {
     // 關掉 AI：進行中的步驟被取消
     if (!this.settings.ai && this.last?.run.status === 'running') this.last.run.cancel()
     // 關掉 AI：背景還在寫的字也不要了
-    if (!this.settings.ai) this.textFiller.drop()
+    if (!this.settings.ai) this.dropFills()
   }
 
   /**
@@ -536,7 +576,7 @@ export class Game {
     }
     this.last?.run.cancel()
     this.runs = []
-    this.textFiller.drop()
+    this.dropFills()
     replaceInPlace(this.state, fresh)
     this.undo.clear()
     this.last = null
@@ -567,6 +607,17 @@ export class Game {
     return this.k.activity.blockOf(this.state, doing, draft, launch)
   }
 
+  /** 最新一條鏈正在跑（這時提交會丟錯）。 */
+  private busyNow(): boolean {
+    return this.last?.run.status === 'running'
+  }
+
+  /** 背景補的（文字槽與填表）還在跑的取消、排著的與留著的丟掉：回退、讀檔、開新局、換包、關掉 AI。 */
+  private dropFills(): void {
+    this.textFiller.drop()
+    this.formFiller.drop()
+  }
+
   /** 上一條鏈停在半路（等玩家處理）就做了別的事：那一條作廢，它留的那一步回退也拿掉。 */
   private abandonPaused(): void {
     if (this.last?.run.status !== 'paused') return
@@ -578,7 +629,7 @@ export class Game {
   /** 這一步裡有一份報告帶 rewind、而且做了：回到快照之後不能回退到這之前（和 rewind 一樣），最新的鏈也不能再重試。 */
   private afterRewind(): void {
     this.last?.run.cancel()
-    this.textFiller.drop()
+    this.dropFills()
     this.undo.clear()
     this.last = null
   }
@@ -813,7 +864,7 @@ export class Game {
     const { run, before } = this.last!
     if (run.status === 'applied') {
       // 套用過的最新一樓被收回重來：它（與背景正在替它寫的字）都作廢，重新套用時再請一次
-      this.textFiller.drop()
+      this.dropFills()
       replaceInPlace(this.state, clone(before))
       run.reopen()
       this.last!.seqAfter = null
@@ -938,6 +989,124 @@ export class Game {
   /** 背景的文字槽任務都結束了（測試與要等字的畫面用）。永遠不丟錯。 */
   textsIdle(): Promise<void> {
     return this.textFiller.idle()
+  }
+
+  /**
+   * 填表（讀；dev/adr/0027 第一節）：照功能宣告的表（k.forms）問 AI 一份，唯讀：不改狀態、不提交任何東西、不碰亂數；功能的入口照常收 value（例：接委託的 commission_gen）。
+   * - AI 關著、這張表被設定關掉（formOn）、沒有服務商（成人路由沒有來源也一樣）、對象不在了（input 回 null）：不發請求，直接回功能宣告的 fallback（source: 'fallback'）。
+   * - 否則跑那張表自己的任務：結果過格式與範圍的驗證與 refine，有問題帶著錯誤照設定的次數重試，還是不過、逾時、被拒絕都走 fallback，problems 是那一次失敗的每一條原因。
+   * - 欄位照呼叫當下的狀態算；ctx 是功能自己帶的情境，原樣交給 fields、input、fallback、refine、adult。
+   * 功能的入口收到 value 之後要自己再用 k.forms.check 驗一次（狀態可能在等的時候變了；照 pr_move 的做法）。沒有這張表丟錯。
+   */
+  async readForm(id: string, ctx: FormCtx = {}): Promise<FormResult> {
+    const def = this.k.forms.get(id)
+    if (!def) throw new Error(`沒有 ${id} 這張表`)
+    const state = this.state
+    // 表是唯讀的：fields、input、fallback、adult 都是純函式；嚴格模式替它們把關
+    const changed = this.k.strict ? readGuard(state) : null
+    const fallback = def.fallback(state, ctx)
+    const adult = def.adult?.(state, ctx) === true
+    const input = formTaskInput(def, state, ctx, fallback)
+    const paths = changed?.() ?? []
+    if (paths.length) throw new Error(`填表 ${id} 的 fields／input／fallback／adult 直接改了狀態：${paths.join('、')}`)
+    if (this.k.strict && fallback !== null) {
+      const bad = this.k.forms.check(def, state, ctx, fallback).problems
+      if (bad.length > 0) throw new Error(`填表 ${id} 的 fallback 自己就過不了這張表：${bad.join('；')}`)
+    }
+    const settings = this.settings
+    const live = input !== null && settings.ai && formOn(settings, id) && this.hub.resolve(settings, id, { adult }) !== null
+    if (!live) return { value: fallback, source: 'fallback' }
+    const task = this.tasks.get(id)
+    if (!task) throw new Error(`填表 ${id} 沒有註冊成 AI 任務（表要在功能的 install 登記）`)
+    const out = await runTask(this.taskEnv, task, input, { settings, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    if (out.status === 'done' && out.value) return { value: out.value as FormOut, source: 'ai' }
+    const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+    return { value: fallback, source: 'fallback', ...(problems.length > 0 ? { problems } : {}) }
+  }
+
+  /**
+   * 請外殼替這幾格照表背景填一次（給「純函式的畫面」用；規矩和報告的 forms 代辦一樣）。form 是 k.forms 裡有 apply 的表，refs 是那幾格。
+   * AI 關著、這張表被關掉、那一格不在、正在跑或排著的格子都不發請求；同一格連叫兩次只跑一次。回傳的 Promise 在背景的任務都結束之後才完成（永遠不丟錯）。
+   */
+  fillForms(form: string, refs: string[]): Promise<void> {
+    this.formFiller.request(refs.map((ref) => ({ form, ref })), 'screen')
+    return this.formFiller.idle()
+  }
+
+  /** 背景的填表任務都結束了（測試與要等的畫面用）。永遠不丟錯。 */
+  formsIdle(): Promise<void> {
+    return this.formFiller.idle()
+  }
+
+  /**
+   * 續寫、重寫一份報告的正文（PROMPTS 5.2 節的 continue、rewrite；AI_TASKS 3.23 節；dev/adr/0027 第三節）。不是一條任務鏈：不算一個回合、不推進亂數、
+   * 不進回退步數（和文字槽的寫回一樣，用一份 system 的 text.fill 報告改那一份報告的 narration.text）。結果與數字一個都不動：寫正文收的 <results> 是那一份原本的。
+   * - continue：那一份要已經有正文；新的一段接在後面（MORE_TEXT_JOIN）。direction 選填。
+   * - rewrite：照 direction（玩家的意圖，原樣放進 <direction>，不篩選、不改寫）把整段重寫；沒寫 direction 不收。
+   * AI 關著、寫正文被關掉、沒有服務商：skipped，不發請求。最新一條鏈還在跑、被活動擋住（commit:text.fill）、沒有這份報告：refused。
+   * 回來時那一份不在了或正文已經被換過（又續寫了一次、回退了）：stale，什麼都不寫。
+   */
+  async moreText(reportId: string, o: { mode: MoreTextMode; direction?: string }): Promise<MoreTextResult> {
+    const refuse = (reason: string): MoreTextResult => ({ status: 'refused', reason })
+    if (o?.mode !== 'continue' && o?.mode !== 'rewrite') throw new Error('moreText 的模式只有 continue、rewrite')
+    const report = this.state.reports.find((r) => r.id === reportId && !r.retracted)
+    if (!report) return refuse('找不到這一份報告。')
+    const old = report.narration?.text
+    if (o.mode === 'continue' && !old) return refuse('這一份還沒有正文，沒有東西可以接著寫。')
+    const dir = this.directionFor(o.direction, true)
+    if (o.mode === 'rewrite' && !dir.text) return refuse('重寫要寫一句想怎麼改。')
+    if (this.last?.run.status === 'running') return refuse('上一個行動還在跑，等它結束再寫。')
+    const block = this.blockOf(`commit:${TEXT_FILL_ACTION}`)
+    if (block) return refuse(block)
+    const settings = this.settings
+    const adult = report.adult === true
+    if (!settings.ai || !settings.narrate || this.hub.resolve(settings, 'narrate', { adult }) === null) return { status: 'skipped' }
+    const input: NarrateInput = {
+      mode: o.mode,
+      report: {
+        kind: report.kind, ...(report.action ? { action: report.action } : {}), outcome: report.outcome.result, summary: report.outcome.summary,
+        party: clone(report.party), timeline: clipBeats(report.timeline.map((b) => b.text)), ...(adult ? { adult: true } : {}),
+      },
+      results: [...(report.narration?.results ?? [])],
+      ...(dir.text ? { direction: dir.text } : {}),
+      ...(o.mode === 'continue' ? { written: old! } : {}),
+    }
+    const out = await runTask(this.taskEnv, this.tasks.get('narrate')!, input, { settings, chain: 'more_text', step: o.mode, ...(adult ? { adult: true } : {}) }, { softFail: true })
+    const value = out.value as NarrateOutput | undefined
+    if (out.status !== 'done' || !value?.text) {
+      const problems = out.error ? (out.error.details.length > 0 ? out.error.details : [out.error.message]) : []
+      return { status: 'failed', ...(problems.length > 0 ? { problems } : {}) }
+    }
+    // 回來時：那一份還在、正文沒被換過、現在可以提交
+    const now = this.state.reports.find((r) => r.id === reportId && !r.retracted)
+    if (!now || now.narration?.text !== old) return { status: 'stale' }
+    if (this.busyNow()) return refuse('上一個行動還在跑，等它結束再寫。')
+    const block2 = this.blockOf(`commit:${TEXT_FILL_ACTION}`)
+    if (block2) return refuse(block2)
+    const text = o.mode === 'continue' ? `${old}${MORE_TEXT_JOIN}${value.text}` : value.text
+    const draft: ReportDraft = {
+      kind: 'system', action: TEXT_FILL_ACTION, location: clone(this.state.location), party: [], timeline: [],
+      changes: [{ op: 'narration', report: reportId, text, ...(o.mode === 'rewrite' ? { uncovered: value.uncovered } : {}) }],
+      outcome: { result: 'filled', summary: o.mode === 'continue' ? '正文接著寫了一段。' : '正文照你的意思重寫了。' },
+    }
+    const state = this.state
+    const kept = state.reports.length, seqBefore = state.seq.report
+    const at = state.reports.findIndex((r) => r.id === reportId)
+    // 結果與數字一個都不能動（和文字槽同一個比對）；例外是這一份報告的 uncovered（重寫之後漏寫的那幾行重算）
+    const own = new RegExp(`^reports\\.${at}\\.narration\\.uncovered(\\.|$)`)
+    try {
+      const reports = commitAtomic(this.k, state, (tx) => {
+        const made = tx.commit(draft)
+        const changed = numericDiff(state, tx.work, kept).filter((p) => !own.test(p))
+        if (changed.length > 0) throw new Error(`續寫、重寫動到了數字：${changed.join('、')}`)
+        return made
+      })
+      if (this.last && this.last.seqAfter === seqBefore) this.last.seqAfter = this.state.seq.report
+      this.notifyListeners(reports)
+      return { status: 'applied', report: reports[0]! }
+    } catch (e) {
+      return { status: 'failed', problems: [(e as Error)?.message ?? String(e)] }
+    }
   }
 
   // ---- 戰鬥（COMBAT_SYSTEM；dev/adr/0010、0011）：每一步是一份報告，直接提交；結束時跑 battle_end 這條鏈 ----
@@ -1370,7 +1539,7 @@ export class Game {
   private swapIn(next: GameState, reports: Report[]): void {
     this.last?.run.cancel()
     this.runs = []
-    this.textFiller.drop()
+    this.dropFills()
     replaceInPlace(this.state, next)
     this.undo.clear()
     this.last = null
@@ -1403,7 +1572,7 @@ export class Game {
     if (typeof res === 'string') return res
     this.last?.run.cancel()
     this.runs = []
-    this.textFiller.drop()
+    this.dropFills()
     replaceInPlace(this.state, res.next)
     this.undo.clear()
     this.last = null
@@ -1464,7 +1633,7 @@ export class Game {
     const restored = this.undo.pop(n)
     if (!restored) return false
     this.last?.run.cancel()
-    this.textFiller.drop()
+    this.dropFills()
     this.last = null
     replaceInPlace(this.state, restored)
     this.notify([])

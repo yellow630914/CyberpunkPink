@@ -45,7 +45,16 @@ export interface TextSlotDef {
   adult?(state: GameState, ref: string): boolean
   /** 把 AI 交的字寫回去：只能回 TEXT_CHANGE_OPS 裡的變更，而且不能動任何數字 */
   apply(state: GameState, ref: string, out: TextOut): Change[]
+  /**
+   * 散文槽（dev/adr/0027 第三節；PROMPTS 5.2 節的 event_open、defeat_cliffhanger、pitch……）：寫了，這一格不走通用的 text 任務，
+   * 改走寫正文（narrate）的這個模式——用寫正文的規則、文風與成人路由，input 的 context 當成 <report>。limits 只能有一欄 text、不能有 lines
+   * （寫正文交的是一段字；外殼把它當 { text } 交給 apply）。開關另外看設定的 narrate（寫正文關著時散文槽也不寫）。
+   */
+  narrate?: { mode: string }
 }
+
+/** 散文槽的模式：小寫英文開頭，小寫英數與底線，2～40 字。new 與 polish 不收（那是任務鏈的）。 */
+export const PROSE_MODE_PATTERN = /^[a-z][a-z0-9_]{1,39}$/
 
 /** 文字槽的 apply 可以回傳的變更種類（其他一律整份丟掉）。 */
 export const TEXT_CHANGE_OPS: readonly string[] = ['ext', 'actor.ext', 'narration']
@@ -95,19 +104,27 @@ export function checkTextOut(limits: Record<string, TextLimit>, raw: unknown, o:
       out[key] = s
     }
   }
-  // 名字：清單以外的角色出現在文字裡，只有「被某一個可以出現的名字的出現位置完整蓋住」的出現才算沒事
-  // （可以出現「安娜貝爾」時，裡面的「安娜」不算；可以出現「安娜」時，「安娜貝爾」「小安娜」整個都不算；B045）
-  const allowed = [...new Set(o.names ?? [])].filter((n) => n)
-  const strangers = [...new Set(o.roster ?? [])].filter((n) => n.length >= 2 && !allowed.includes(n))
-  if (strangers.length > 0) {
+  // 名字：清單以外的角色出現在文字裡（strangerNames）
+  if (o.roster && o.roster.length > 0) {
     for (const [key, v] of Object.entries(out)) {
-      const text = (Array.isArray(v) ? v : [v]).join('\n')
-      const covers = allowed.flatMap((a) => occurrences(text, a).map((at): [number, number] => [at, at + a.length]))
-      const hit = strangers.filter((n) => occurrences(text, n).some((at) => !covers.some(([from, to]) => from <= at && at + n.length <= to)))
+      const hit = strangerNames((Array.isArray(v) ? v : [v]).join('\n'), o.names ?? [], o.roster)
       if (hit.length) problems.push(`${key}：不能出現清單以外的角色 ${hit.map((n) => `「${n}」`).join('、')}`)
     }
   }
   return problems.length ? { out: {}, problems } : { out, problems }
+}
+
+/**
+ * 一段字裡出現的「清單以外的角色」（純函式；文字槽與填表共用）：roster 裡、不在 names 裡、至少兩個字的名字，
+ * 只有「被某一個可以出現的名字的出現位置完整蓋住」的出現才算沒事
+ * （可以出現「安娜貝爾」時，裡面的「安娜」不算；可以出現「安娜」時，「安娜貝爾」「小安娜」整個都不算；B045）。照 roster 的順序回傳，不重複。
+ */
+export function strangerNames(text: string, names: readonly string[], roster: readonly string[]): string[] {
+  const allowed = [...new Set(names)].filter((n) => n)
+  const strangers = [...new Set(roster)].filter((n) => n.length >= 2 && !allowed.includes(n))
+  if (strangers.length === 0) return []
+  const covers = allowed.flatMap((a) => occurrences(text, a).map((at): [number, number] => [at, at + a.length]))
+  return strangers.filter((n) => occurrences(text, n).some((at) => !covers.some(([from, to]) => from <= at && at + n.length <= to)))
 }
 
 /** name 在 text 裡每一次出現的起點（會重疊的也算：「安安安」裡的「安安」有兩次）。 */
@@ -219,6 +236,12 @@ export function numericDiff(before: unknown, after: unknown, keptReports: number
   return out
 }
 
+/** 散文槽的限制合不合格：只有一欄 text、沒有 lines。 */
+export function proseLimitsOk(limits: Record<string, TextLimit>): boolean {
+  const keys = Object.keys(limits)
+  return keys.length === 1 && keys[0] === 'text' && limits.text!.lines === undefined
+}
+
 export class TextRegistry {
   private defs = new Map<string, TextSlotDef>()
 
@@ -237,6 +260,12 @@ export class TextRegistry {
       if (bad.length > 0) throw new Error(`文字槽 ${def.id}：${bad[0]}`)
     }
     if (typeof def.input !== 'function' || typeof def.apply !== 'function') throw new Error(`文字槽 ${def.id}：要有 input 與 apply（純函式）`)
+    if (def.narrate !== undefined) {
+      const mode = isRecord(def.narrate) ? def.narrate.mode : undefined
+      if (typeof mode !== 'string' || !PROSE_MODE_PATTERN.test(mode) || mode === 'new' || mode === 'polish') throw new Error(`文字槽 ${def.id}：narrate.mode 要是小寫英數與底線的模式名（不能是 new、polish）`)
+      // 散文槽只有一欄 text、沒有句數（寫正文交一段字）；limits 寫成函式時每一次問的時候外殼再驗
+      if (typeof def.limits !== 'function' && !proseLimitsOk(def.limits)) throw new Error(`文字槽 ${def.id}：散文槽的 limits 只能有一欄 text，而且不能有 lines`)
+    }
     this.defs.set(def.id, def)
     this.probe.emit('core/action/texts', 'registry.register', { registry: 'texts', id: def.id, owner: def.owner })
   }

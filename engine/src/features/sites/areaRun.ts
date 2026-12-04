@@ -7,23 +7,26 @@
 // 重擺的亂數：deriveRng(state.rng, 'sites/area/<id>/<第幾次進去>')，報告帶 { op: 'rng', advance: 1 }：同一個存檔、同一次進去擺出來一樣。
 
 import type { BattleSetup, Change, GameState, GridCtx, GridEffect, GridSheetCtx, GridUse, Kernel, MapInstance, MarkerDef, ReportDraft, ReportTrigger, SheetDef, SpecialMapEntry, TimelineBeat } from '../../core'
-import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, effectCtx, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, toMinutes } from '../../core'
+import { ActionBlocked, DEGREE_NAME, clone, closeMap, deriveRng, districtStates, effectCtx, gridHere, instanceDef, isRecord, isSafeInt, isStreetMapKind, openMap, pointKey, restDone, rollCheck, toMinutes, weekNumberOf } from '../../core'
 import type { AreaEntity, AreaTrap } from './areas'
-import { OPENED, areaFloorId, areaFloorName, areaOf, areaRules, areasOf, isKept, lightingOf, mapOfArea } from './areas'
+import { OPENED, STATE_KEY, WEEK, areaFloorId, areaFloorName, areaMapIdAt, areaOf, areaRules, areasOf, isKept, lightingOf, mapOfArea } from './areas'
 import { NO_STREET, beat, draftOf, endDraft, entryBlock, placeName, revealed } from './enter'
 import type { SiteEntryDef, SiteRun } from './model'
 import { ACTIVITY, ENTER_FLOOR, ACT_ENTER, ACT_FLOOR, ACT_GO, ACT_LEAVE, ACT_THROWN, OWNER, readRun, readSites, sheetOfMap, sitesChange, sitesWithoutRun, spawnOn } from './model'
 import { refreshMap } from './refresh'
+import { regenMap } from './regen'
 
 /** 格子上的項目的 id 前綴（站在街上入口設施；站在 E 離開；站在 L 翻找；站在 R 短休）。 */
 export const USE_AREA = 'sites.area'
 export const USE_EXIT = 'sites.exit'
 export const USE_LOOT = 'sites.loot'
 export const USE_REST = 'sites.rest'
+export const USE_CAMP = 'sites.camp'
 /** 報告的 action */
 export const ACT_TRAP = 'sites.trap'
 export const ACT_LOOT = 'sites.loot'
 export const ACT_REST = 'sites.rest'
+export const ACT_CAMP = 'sites.camp'
 /** 觸發點 */
 export const TRIGGER_OPEN = 'open'
 export const TRIGGER_REST = 'rest'
@@ -85,10 +88,10 @@ export function startArea(k: Kernel, state: GameState, raw: unknown): ReportDraf
   if (!area) throw new ActionBlocked(`沒有「${s.area}」這個任務區域。`)
   const run = readRun(state)
   const inside = run !== null && state.maps.instances[run.map] !== undefined
-  const map = mapOfArea(k, area)
+  // 已經在同一個區裡：不重開，換層（事件的 move { area, floor }）；用現在這一份實例的地圖（每週輪替的圖可能和主圖不同）
+  if (inside && run.kind === 'area' && run.id === area.id) return [floorDraft(k, state, area, instanceDef(k, state.maps.instances[run.map]!), run, s)]
+  const map = k.content.hasKind('special_map') ? k.content.get<SpecialMapEntry>('special_map', areaMapIdAt(k, state, area)) : null
   if (!map) throw new ActionBlocked(`${area.name}的地圖現在打不開。`)
-  // 已經在同一個區裡：不重開，換層（事件的 move { area, floor }）
-  if (inside && run.kind === 'area' && run.id === area.id) return [floorDraft(k, state, area, map, run, s)]
   if (inside) throw new ActionBlocked(`先離開${placeName(k, run)}。`)
   if (s.via === 'street') {
     const why = areaBlock(k, state, area)
@@ -117,35 +120,59 @@ function standOn(k: Kernel, state: GameState, instance: MapInstance, land: { flo
   return [{ op: 'map.sheet', map: instance.id, sheet: land.floor, seen: revealed(k, state, instance, def, pos) }, { op: 'map.at', to: pos }]
 }
 
-/** 開哪一份（W108）：存著的那份還能用就用它，否則（第一次、過期、leave）開一份新的。 */
+/** 現在這一區進行中的指定區域狀態的 key（refresh.mode: state 用）；沒有是 ''。 */
+const stateKeyOf = (k: Kernel, state: GameState, area: AreaEntity): string => {
+  const id = area.refresh.state
+  return id === undefined ? '' : (districtStates(k, state, area.district).find((x) => x.id === id)?.key ?? '')
+}
+
+/**
+ * 開哪一份（W108；M7-world-gaps 加 week、state、regen）：存著的那份還能用就用它，否則（第一次、過期、leave）開一份新的。
+ *   never 不換；leave 每次進去重擺 M、L；days 隔 days 天重擺；week 換了一週就開這一週輪到的圖（不重擺）；
+ *   state 那種區域狀態每新發生一次就重擺（第一次進去用作者的版面）；regen 第一次與每隔 days（預設 1）天整張重新生成。
+ */
 function openArea(k: Kernel, state: GameState, area: AreaEntity, map: SpecialMapEntry, land: { floor: string; at?: string }, visit: number): Opened {
   const sites = readSites(state)
   const mode = area.refresh.mode
   const keptId = sites.kept?.[area.id]
   const kept = keptId !== undefined ? state.maps.instances[keptId] : undefined
   const changes: Change[] = []
+  const week = weekNumberOf(state.time, k.timeRules)
+  const stateKey = mode === 'state' ? stateKeyOf(k, state, area) : ''
   let shuffle = mode === 'leave'
+  let regen = mode === 'regen' && !kept
   if (kept) {
     const opened = kept.ext?.[OPENED]
-    const expired = mode === 'days' && isSafeInt(opened) && state.time.day - opened >= (area.refresh.days ?? 1)
+    const daysLeft = isSafeInt(opened) && state.time.day - opened >= (area.refresh.days ?? 1)
+    const expired =
+      (mode === 'days' && daysLeft) || (mode === 'regen' && (!isSafeInt(opened) || daysLeft)) ||
+      (mode === 'week' && kept.ext?.[WEEK] !== week) ||
+      (mode === 'state' && stateKey !== '' && kept.ext?.[STATE_KEY] !== stateKey)
     if (mode === 'leave' || expired) {
       changes.push(...closeMap(state, kept.id))
-      shuffle = true
+      shuffle = mode === 'leave' || mode === 'days' || mode === 'state'
+      regen = mode === 'regen'
     } else return { changes: standOn(k, state, kept, land), map: kept.id, shuffled: false }
   }
-  const ext: Record<string, unknown> = { grade: area.grade, dc_base: 10 + area.grade * 2, area: area.id, ...(mode === 'days' ? { [OPENED]: state.time.day } : {}) }
+  const ext: Record<string, unknown> = {
+    grade: area.grade, dc_base: 10 + area.grade * 2, area: area.id,
+    ...(mode === 'days' || mode === 'regen' ? { [OPENED]: state.time.day } : {}),
+    ...(mode === 'week' ? { [WEEK]: week } : {}),
+    ...(mode === 'state' ? { [STATE_KEY]: stateKey } : {}),
+  }
   const place = { where: 'area' as const, id: area.id }
   const owner = `${OWNER}:area:${area.id}`
-  if (!shuffle) {
+  if (!shuffle && !regen) {
     const sheet = sheetOfMap(map, land.floor)!
     const spot = spawnOn(sheet, land.at)
     if (spot === null) throw new ActionBlocked(`${sheet.name}沒有地方可以站。`)
-    const o = openMap(k, state, area.map, { owner, sheet: land.floor, at: spot, place, ext })
+    const o = openMap(k, state, map.id, { owner, sheet: land.floor, at: spot, place, ext })
     return { changes: [...changes, ...o.changes], map: o.id, shuffled: false }
   }
   const rng = deriveRng(state.rng, `sites/area/${area.id}/${visit}`)
   const seed = rng.state
-  const def = refreshMap(map, () => rng.next(), areaRules(k).keep_away)
+  const keep = areaRules(k).keep_away
+  const def = regen ? regenMap(area, map, () => rng.next(), keep) : refreshMap(map, () => rng.next(), keep)
   const sheet = sheetOfMap(def, land.floor)!
   const spot = spawnOn(sheet, land.at)
   if (spot === null) throw new ActionBlocked(`${sheet.name}沒有地方可以站。`)
@@ -227,7 +254,7 @@ export function exitAreaDraft(k: Kernel, state: GameState, areaId: string): Repo
   if (!run || !area) throw new ActionBlocked('現在不在這個任務區域裡。')
   const here = gridHere(k, state)
   const marker = here?.sheet.markerAt(here.at.x, here.at.y)
-  const map = mapOfArea(k, area)
+  const map = state.maps.instances[run.map] ? instanceDef(k, state.maps.instances[run.map]!) : mapOfArea(k, area)
   if (!here || here.at.map !== run.map || marker?.mark !== 'E' || here.at.sheet !== (map?.sheets[0]?.id ?? '')) throw new ActionBlocked(`要走到${area.name}的入口（第 1 層）才能離開。`)
   const back = streetChanges(k, state, area)
   const changes: Change[] = [...(isKept(area) ? [] : closeMap(state, run.map)), sitesChange(sitesWithoutRun(state)), ...back]
@@ -395,6 +422,69 @@ export function restDraft(k: Kernel, state: GameState): ReportDraft {
   })
 }
 
+// ---- 長休與營地（M7-world-gaps；SITES 第 11 節「長休要在入口或標了營地的地方」） ----
+//
+// 營地＝第 1 層的入口 E，或標記 kind 是 'camp' 的安全點 R。睡一覺：花 camp_minutes 分鐘、隊上每個人感載與餘韻歸零、生命回上限的 camp_rate、發 rest.done（sleep，spot 'camp'）、
+// 這一週睡了幾次的計數器 +1、觸發點 rest。兩次營地睡一覺之間至少隔 camp_gap_hours 小時（記在 state.ext.sites.camped）。
+// 暫定：這裡不碰 features/rest 的狀態（上次睡的時間、喘口氣的次數）——功能之間不互相 import；睡在營地和睡在別處的間隔各算各的。
+
+/** 營地的安全點標記（R 的 kind；R 的 kind 本來沒有用途） */
+export const CAMP_KIND = 'camp'
+
+/** 站在營地嗎：第 1 層的 E 或 kind 是 camp 的 R；回標記，不是回 null。 */
+function campSpot(k: Kernel, state: GameState): { area: AreaEntity; here: NonNullable<ReturnType<typeof gridHere>>; marker: MarkerDef } | null {
+  const run = areaRun(state)
+  const here = gridHere(k, state)
+  if (!run || !here || here.at.map !== run.map) return null
+  const marker = here.sheet.markerAt(here.at.x, here.at.y)
+  const area = areaOf(k, run.id)
+  if (!area || !marker) return null
+  const inst = state.maps.instances[run.map]
+  const first = (inst ? instanceDef(k, inst) : mapOfArea(k, area))?.sheets[0]?.id
+  if (marker.mark === 'E' && here.at.sheet === first) return { area, here, marker }
+  if (marker.mark === 'R' && marker.kind === CAMP_KIND) return { area, here, marker }
+  return null
+}
+
+/** 現在不能在營地睡一覺的原因（一句完整的話）；能是 null。距上次太近才擋。 */
+export function campBlock(k: Kernel, state: GameState): string | null {
+  const last = readSites(state).camped
+  const gap = areaRules(k).camp_gap_hours * 60
+  if (last !== undefined && gap > 0) {
+    const since = toMinutes(state.time) - last
+    if (since < gap) return `距上次在營地睡一覺才過了 ${Math.max(0, Math.floor(since / 60))} 小時，至少要隔 ${areaRules(k).camp_gap_hours} 小時；累了的話先短休。`
+  }
+  return null
+}
+
+export function campDraft(k: Kernel, state: GameState): ReportDraft {
+  const s = campSpot(k, state)
+  if (!s) throw new ActionBlocked('這裡不是營地：長休要在入口，或標了營地的安全點。')
+  const why = campBlock(k, state)
+  if (why) throw new ActionBlocked(why)
+  const { area, here, marker } = s
+  const rules = areaRules(k)
+  const ids = [...new Set(state.party)].filter((id) => !!state.actors[id])
+  const changes: Change[] = [{ op: 'time', minutes: rules.camp_minutes }]
+  for (const id of ids) {
+    const a = state.actors[id]!
+    if (a.load > 0) changes.push({ op: 'actor.track', id, track: 'load', delta: -a.load })
+    if (a.afterglow > 0) changes.push({ op: 'actor.track', id, track: 'afterglow', delta: -a.afterglow })
+    const max = k.stats.hasStat('max_hp') ? k.stats.stat(state, id, 'max_hp') : 20 + k.stats.effectiveAttr(state, id, 'body') * 2
+    const heal = Math.max(0, Math.min(Math.floor(Math.round(max * rules.camp_rate * 1e6) / 1e6), max - a.hp))
+    if (heal > 0) changes.push({ op: 'actor.track', id, track: 'hp', delta: heal })
+  }
+  const end = toMinutes(state.time) + rules.camp_minutes
+  changes.push({ op: 'counter', key: `sleeps:${weekNumberOf(state.time, k.timeRules)}`, delta: 1 })
+  changes.push(...restDone(k, state, 'sleep', 'camp'))
+  changes.push(sitesChange({ ...readSites(state), camped: end }))
+  const summary = `你在${marker.name}睡了一覺（${Math.round(rules.camp_minutes / 60)} 小時），感載與餘韻都退了。`
+  return draftOf(state, ACT_CAMP, summary, 'camped', changes, {
+    timeline: [beat(state, 'area.camp', summary, { area: area.id, marker: marker.id, minutes: rules.camp_minutes })],
+    triggers: [trigger(TRIGGER_REST, area, here.at.sheet)],
+  })
+}
+
 // ---- 格子上的項目 ----
 
 /** 站在街上入口設施的標記上：每個區一項「進入<區名>」；requires 不成立灰掉。 */
@@ -414,14 +504,18 @@ export function areaInsideUses(k: Kernel, ctx: GridCtx, marker: MarkerDef): Grid
   if (!area) return []
   switch (marker.mark) {
     case 'E': {
-      const map = mapOfArea(k, area)
+      const inst = ctx.state.maps.instances[run.map]
+      const map = inst ? instanceDef(k, inst) : mapOfArea(k, area)
       if (ctx.at.sheet !== map?.sheets[0]?.id) return []
-      return [{ id: `${USE_EXIT}:${area.id}`, name: `離開${area.name}`, block: k.effects.has('move') ? null : NO_STREET }]
+      return [
+        { id: `${USE_EXIT}:${area.id}`, name: `離開${area.name}`, block: k.effects.has('move') ? null : NO_STREET },
+        { id: USE_CAMP, name: '睡一覺', block: campBlock(k, ctx.state) },
+      ]
     }
     case 'L':
       return [{ id: USE_LOOT, name: '翻找', block: used(ctx.state, ctx.at, marker.at[0], marker.at[1]) ? '已經翻過了。' : null, auto: true }]
     case 'R':
-      return [{ id: USE_REST, name: '短休', block: null, auto: true }]
+      return [{ id: USE_REST, name: '短休', block: null, auto: true }, ...(marker.kind === CAMP_KIND ? [{ id: USE_CAMP, name: '睡一覺', block: campBlock(k, ctx.state) }] : [])]
     default:
       return []
   }
@@ -434,6 +528,7 @@ export function areaUseHere(k: Kernel, state: GameState, id: string): ReportDraf
   if (kind === USE_EXIT && a) return exitAreaDraft(k, state, a)
   if (id === USE_LOOT) return lootDraft(k, state)
   if (id === USE_REST) return restDraft(k, state)
+  if (id === USE_CAMP) return campDraft(k, state)
   return null
 }
 

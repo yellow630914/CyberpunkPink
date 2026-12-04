@@ -1,12 +1,17 @@
-// L7 外殼：自由行動的任務鏈（AI_TASKS 3.1 節）與它用到的任務（4.1 節）：judge、reward、narrate、polish。
+// L7 外殼：自由行動的任務鏈（AI_TASKS 3.1 節）與它用到的任務（4.1 節）：judge、reward、relate、narrate、polish。
 //
 //   擲骰 → 判定 → 參考範圍 →（新的人）→ 算回報（驗證、夾值）→（算關係）→ 寫正文（收 <results>、交 <covered>）→（潤色）→ 套用
+//
+// 新的人（dev/adr/0027 第五節）：程式的一步，問掛點 action.new_person（管人的功能生出骨架與名字）；AI 補的細節（flavor_roster）是背景的填表代辦，不在鏈上等。
+// 算關係（M7-ai-wiring）：一般的鏈的 AI 那一半接上了：對象、好感的變化、關係標籤的提議、一則共同記憶，經效果的登錄表驗證與夾值（來源是 ai）。
 //
 // 判定與寫正文之間一定隔著程式；結果的步驟都在寫正文之前；寫正文之後的步驟不交出新的數值。
 // 規則的文字由組裝照段落 id 取（提示詞組 → engine/data/prompts 的預設 → 這裡的退路文字；compose.ts、M7-core-prompts）；
 // build 只給變動後段：每一段一個標籤，其中 <input> 是機器讀的 JSON（假的服務商與測試靠它）。
 
-import type { Change, ClampNote, GameState } from '../../core/types'
+import type { Change, ClampNote, GameState, ReportForm } from '../../core/types'
+import type { NewPersonAnswer } from '../../core/state/hooks'
+import { clone, readGuard } from '../../core/util/clone'
 import type { Kernel } from '../../core/kernel'
 import type { ActionInput } from '../../core/action/kinds'
 import type { ActionPending, Judgment } from '../../core/action/action'
@@ -34,7 +39,7 @@ export const FREE_ACTION_TEMPLATE: ChainTemplate = {
     { id: 'roll', kind: 'code', run: 'roll_check' },
     { id: 'judge', kind: 'ai', task: 'judge', needs: ['roll'] },
     { id: 'hint', kind: 'code', run: 'reward_hint', needs: ['judge'] },
-    { id: 'person', kind: 'ai', task: 'flavor_roster', needs: ['judge'], when: 'new_person' },
+    { id: 'person', kind: 'code', run: 'new_person', needs: ['judge'], when: 'new_person' },
     { id: 'reward', kind: 'ai', task: 'reward', needs: ['judge', 'hint'] },
     { id: 'relate', kind: 'ai', task: 'relate', needs: ['judge', 'person'], when: 'cast_present' },
     { id: 'text', kind: 'ai', task: 'narrate', needs: ['judge', 'person', 'reward', 'relate'], mode: 'new' },
@@ -62,8 +67,13 @@ export interface RewardInput {
 export interface RelateInput {
   cast: Array<{ id: string; name: string } & CallNames>
   report: Record<string, unknown>
+  /**
+   * 驗證與夾值用的狀態（鏈開始時的；dev/adr/0027 第四節）：不放進請求（build 只送 cast 與 report）。
+   * 試跑的樣本沒有它：那時只驗格式，不算變更。
+   */
+  state?: GameState
 }
-/** 算關係交出的定案結果。M2 還沒有 AI 那一半，退路什麼都不記（AI_TASKS 4.1 節 relate 的退路：「一般的鏈不變」）。 */
+/** 算關係交出的定案結果。退路什麼都不記（AI_TASKS 4.1 節 relate 的退路：「一般的鏈不變」）。 */
 export interface RelateOutput {
   changes: Change[]
   lines: string[]
@@ -77,7 +87,78 @@ export function castOf(state: GameState): RelateInput['cast'] {
   return Object.values(state.actors).filter((a) => a.role === 'npc').map((a) => personFor(state, a.id))
 }
 
+/** 算關係一次最多看幾個人（AI_TASKS 4.1 節；超過的照順序截掉）。 */
+export const RELATE_CAST_MAX = 8
+/** 一則共同記憶最多幾個字（npcs 的 memory 效果收 200 字；這裡收得更短，一句話）。 */
+export const RELATE_MEMORY_MAX = 120
+/** 一筆的欄位。 */
+const RELATE_FIELDS = ['id', 'amount', 'tag', 'memory'] as const
+
+/**
+ * 這一次真的在場、有互動的具名 NPC（dev/adr/0027 第四節；暫定）：ids 的順序（行動的對象、隊伍……），去重、只留 role 是 npc 的角色，最多 RELATE_CAST_MAX 位。
+ * 沒參與的旁人（視野內的 bystanders）不算。
+ */
+export function relateCast(state: GameState, ids: readonly (string | undefined)[]): RelateInput['cast'] {
+  const seen = new Set<string>()
+  const out: RelateInput['cast'] = []
+  for (const id of ids) {
+    if (!id || seen.has(id) || state.actors[id]?.role !== 'npc') continue
+    seen.add(id)
+    out.push(personFor(state, id))
+    if (out.length >= RELATE_CAST_MAX) break
+  }
+  return out
+}
+
+/**
+ * 算關係一般的鏈的驗證（PROMPTS 5.4 節；dev/adr/0027 第四節）：只驗格式與範圍，不看字的內容。
+ * raw 是 { items: [{ id, amount?, tag?, memory? }] }：不能有別的欄；id 要在 <cast> 裡、不重複；amount 是整數；tag 是關係標籤的 id（效果 relation_tag 驗）；
+ * memory 是一句話（1～RELATE_MEMORY_MAX 字，超過不截斷、算不過）。每一筆換成效果（affinity、relation_tag、memory；這一局沒有那種效果的欄不收），
+ * 經 k.effects.resolve 驗證與夾值（來源 ai：單次上限、關係標籤只放進待確認）。沒有 state（試跑的樣本）只驗格式。
+ */
+export function relateCheck(k: Kernel, raw: unknown, input: RelateInput): { ok: true; value: RelateOutput; clamps: ClampNote[] } | { ok: false; errors: string[] } {
+  if (!isRecord(raw) || !Array.isArray(raw.items)) return { ok: false, errors: ['items：要是一個陣列'] }
+  const errors: string[] = Object.keys(raw).filter((f) => f !== 'items').map((f) => `${f}：沒有這個欄位，只能有 items`)
+  const ids = new Set(input.cast.map((c) => c.id))
+  const seen = new Set<string>()
+  const effects: Effect[] = []
+  const has = (kind: string): boolean => k.effects.has(kind)
+  raw.items.forEach((it, i) => {
+    const at = `items[${i}]`
+    if (!isRecord(it)) return void errors.push(`${at}：要是一個物件`)
+    for (const f of Object.keys(it)) if (!(RELATE_FIELDS as readonly string[]).includes(f)) errors.push(`${at}.${f}：沒有這個欄位（可以寫：${RELATE_FIELDS.join('、')}）`)
+    if (typeof it.id !== 'string' || !ids.has(it.id)) return void errors.push(`${at}.id：要是 <cast> 裡的人（${[...ids].join('、') || '沒有'}）`)
+    if (seen.has(it.id)) return void errors.push(`${at}.id：${it.id} 重複了，一個人只寫一筆`)
+    seen.add(it.id)
+    if (it.amount !== undefined) {
+      if (typeof it.amount !== 'number' || !Number.isSafeInteger(it.amount)) errors.push(`${at}.amount：要是整數`)
+      else if (it.amount !== 0) {
+        if (has('affinity')) effects.push({ kind: 'affinity', key: it.id, amount: it.amount })
+        else errors.push(`${at}.amount：這一局沒有親密度`)
+      }
+    }
+    if (it.tag !== undefined) {
+      if (typeof it.tag !== 'string' || it.tag.trim() === '') errors.push(`${at}.tag：要是關係標籤的 id`)
+      else if (has('relation_tag')) effects.push({ kind: 'relation_tag', npc: it.id, tag: it.tag })
+      else errors.push(`${at}.tag：這一局沒有關係標籤`)
+    }
+    if (it.memory !== undefined) {
+      const m = typeof it.memory === 'string' ? it.memory.trim() : ''
+      if (m === '') errors.push(`${at}.memory：要是一句話`)
+      else if (Array.from(m).length > RELATE_MEMORY_MAX) errors.push(`${at}.memory：${Array.from(m).length} 字，超過 ${RELATE_MEMORY_MAX} 字`)
+      else if (has('memory')) effects.push({ kind: 'memory', text: m, who: [it.id] })
+      else errors.push(`${at}.memory：這一局沒有共同記憶`)
+    }
+  })
+  if (errors.length > 0) return { ok: false, errors }
+  if (!input.state) return { ok: true, value: { changes: [], lines: [] }, clamps: [] }
+  const resolved = k.effects.resolve(effects, makeEffectCtx(k, input.state, { source: 'ai', clampAsked: true }), 'items')
+  if (resolved.errors.length > 0) return { ok: false, errors: resolved.errors }
+  return { ok: true, value: { changes: resolved.changes, lines: resolved.lines }, clamps: resolved.clamps }
+}
+
 export interface NarrateInput {
+  /** 寫正文的模式（PROMPTS 5.2 節的表：new、continue、rewrite、event_open、defeat_cliffhanger、pitch、deal、combat……；NARRATE_MODES） */
   mode: string
   /** 報告的摘要（寫正文收到的報告）。自由行動是判定的結果；戰鬥是結果與 timeline；每一條鏈各自決定放什麼 */
   report: Record<string, unknown>
@@ -93,7 +174,27 @@ export interface NarrateInput {
    * 只當背景；非空才有這個鍵（沒有人時請求和以前逐位元組相同）。潤色（polish）不帶。
    */
   bystanders?: Array<{ name: string; role?: string }>
+  /** continue 模式：已經寫好的正文（原樣放進 <written>，接著寫；dev/adr/0027 第三節）。有才有這個鍵 */
+  written?: string
+  /** 散文槽（文字槽寫了 narrate）：這一段最多幾個字；超過算驗證不過（會重試）。有才有這個鍵 */
+  max?: number
 }
+
+/**
+ * 寫正文的模式（PROMPTS 5.2 節的表；dev/adr/0027 第三節）：<mode> 那一段送「id：寫法」；表裡沒有的（new、combat、polish……）只送 id（和以前逐位元組相同）。
+ * 寫法是程式的退路文字；預設資料、提示詞組改的是規則的段落，這一句跟著模式走。
+ */
+export const NARRATE_MODES: Readonly<Record<string, string>> = {
+  continue: '接著 <written> 已經寫好的正文往下寫，不重複它、不改任何結果。',
+  rewrite: '照 <direction> 的意思把這一段重寫；<results> 的每一行照樣要在，內容必須和它們一致。',
+  event_open: '把 <report> 裡事件的開頭寫成一段，停在選項之前；不替主角選、不寫之後的事。',
+  defeat_cliffhanger: '寫戰敗之後的前半：停在對方動手之前，不寫結果。',
+  pitch: '用中間人的口吻開口，介紹 <report> 裡的委託；內容照它寫，不加條件、不改報酬。',
+  deal: '寫話裡的角力；選項與結果照程式結算的寫。',
+}
+
+/** <mode> 那一段的內容：表裡有寫法的送「id：寫法」，其餘只送 id。 */
+export const modeLine = (mode: string): string => (Object.hasOwn(NARRATE_MODES, mode) ? `${mode}：${NARRATE_MODES[mode]}` : mode)
 
 /** <bystanders> 那一段的內容：一行一位「名字（身分）」，沒有身分只寫名字。 */
 export const bystanderLines = (list: ReadonlyArray<{ name: string; role?: string }>): string => list.map((b) => (b.role ? `${b.name}（${b.role}）` : b.name)).join('\n')
@@ -160,11 +261,12 @@ const MECHANIC_NUMBERS = [
 ]
 const anyOf = (list: RegExp[], text: string) => list.some((re) => re.test(text))
 
-/** 寫正文與潤色共用的檢查：不能是空的；硬規則 H10（標題、狀態欄）與 H4（骰值、機制的數字）；對照 <covered>。 */
-function checkProse(raw: unknown, results: string[]): { ok: true; value: NarrateOutput; marks: string[] } | { ok: false; errors: string[] } {
+/** 寫正文與潤色共用的檢查：不能是空的；硬規則 H10（標題、狀態欄）與 H4（骰值、機制的數字）；對照 <covered>。max：散文槽的字數上限（超過不截斷，算不過）。 */
+function checkProse(raw: unknown, results: string[], max?: number): { ok: true; value: NarrateOutput; marks: string[] } | { ok: false; errors: string[] } {
   if (typeof raw !== 'string') return { ok: false, errors: ['正文要是文字'] }
   const { text, covered } = splitCovered(raw)
   if (!text) return { ok: false, errors: ['正文是空的'] }
+  if (max !== undefined && Array.from(text).length > max) return { ok: false, errors: [`正文 ${Array.from(text).length} 字，超過這一格的 ${max} 字`] }
   if (anyOf(STATUS_BAR, text)) return { ok: false, errors: ['H10：正文不寫標題、狀態欄、系統訊息'] }
   if (anyOf(DICE_JARGON, text) || anyOf(MECHANIC_NUMBERS, text)) return { ok: false, errors: ['H4：擲骰、DC、傷害與生命、感載的數字不寫進文字，用描寫呈現'] }
   // 對照：少了哪一行，或沒有交 <covered>，標「沒寫到」。不算失敗、不改任何結果
@@ -262,8 +364,8 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
   }
 
-  // 算關係：自由行動與戰鬥結束的鏈在場上有具名的人時都會跑這一步。AI 那一半（submit_relationship）要等關係的記憶與描述有地方存（M2-npc-life 之後），
-  // 所以現在鏈對這個任務固定走退路（relateEnabled 回 false）：什麼都不記，步驟的狀態是 fallback。build 與 check 先寫好格式，AI 那一半接上時只改 relateEnabled 與 check。
+  // 算關係：自由行動與戰鬥結束的鏈在場上有具名的人時都會跑這一步（M7-ai-wiring 接上一般的鏈的 AI 那一半；relateCheck）。
+  // 這一次沒有真的在場的人（relateCast 是空的）時不問 AI，直接走退路（什麼都不記）
   const relate: TaskDef<RelateInput | SceneRelateInput, RelateOutput> = {
     id: 'relate', owner: 'shell', name: '算關係', group: 'turn', size: 'S', output: 'json', onExhausted: 'fallback',
     prompt: {
@@ -275,10 +377,12 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     },
     schema: { name: 'submit_relationship', schema: { type: 'object', required: ['items'], properties: { items: { type: 'array' } } } },
     build: (input) => isSceneRelate(input) ? sceneRelatePrompt(input) : ({
-      sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json(input)]],
+      // 狀態不進請求：只送 cast 與 report（<input> 也一樣）
+      sections: [['report', json(input.report)], ['cast', input.cast.map((c) => `${c.id}：${c.name}`).join('\n') || '（沒有）'], ['input', json({ cast: input.cast, report: input.report })]],
+      who: input.cast.map((c) => c.id),
     }),
-    // 成人場景的收尾（SceneRelateInput）：AI 那一半已經接上，交出每個對象的親密度變化（夾在那一級的範圍裡）；一般的鏈要等關係的記憶與描述有地方存才接
-    check: (raw, input) => (isSceneRelate(input) ? sceneRelateCheck(raw, input) : { ok: false, errors: ['算關係的 AI 那一半還沒接上，只收退路的結果'] }),
+    // 成人場景的收尾（SceneRelateInput）：每個對象的親密度變化（夾在那一級的範圍裡）；一般的鏈：relateCheck（好感、關係標籤的提議、共同記憶）
+    check: (raw, input) => (isSceneRelate(input) ? sceneRelateCheck(raw, input) : relateCheck(k, raw, input)),
     fallback: () => ({ changes: [], lines: [] }),
   }
 
@@ -286,15 +390,16 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
     id: 'narrate', owner: 'shell', name: '寫正文', group: 'turn', size: 'L', output: 'text', onExhausted: 'wait',
     prompt: NARRATE_PROMPT,
     build: (input) => ({
-      on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : [])],
+      on: [...(input.direction ? ['direction'] : []), ...(input.bystanders?.length ? ['bystanders'] : []), ...(input.written !== undefined ? ['written'] : [])],
       sections: [
-        ['mode', input.mode], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
-        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(input)],
+        ['mode', modeLine(input.mode)], ['report', json(input.report)], ...(input.bystanders?.length ? [['bystanders', bystanderLines(input.bystanders)] as [string, string]] : []),
+        ...(input.written !== undefined ? [['written', input.written] as [string, string]] : []),
+        ['results', numbered(input.results)], ...(input.direction ? [['direction', input.direction] as [string, string]] : []), ['input', json(narrateInputJson(input))],
       ],
       // 匯入的酒館預設要的這一步的 user 與 {{char}}（M7-st-chat；匯入沒有生效時不用）
       chat: stChatOf(k, input),
     }),
-    check: (raw, input) => checkProse(raw, input.results),
+    check: (raw, input) => checkProse(raw, input.results, input.max),
     // 不寫正文，只顯示報告的摘要
     fallback: () => ({ uncovered: [] }),
   }
@@ -324,8 +429,17 @@ export function registerFreeActionTasks(k: Kernel, tasks: TaskRegistry): void {
   tasks.register(relate)
 }
 
-/** 算關係這一步要不要問 AI：AI 那一半還沒做，固定不問（見 registerFreeActionTasks 的 relate）。 */
-export const relateEnabled = false
+/** 寫正文的 <input>：已經寫好的正文（written）在自己的段落，不在 <input> 裡重複一次。 */
+function narrateInputJson(input: NarrateInput): Omit<NarrateInput, 'written'> {
+  const { written: _w, ...rest } = input
+  return rest
+}
+
+/**
+ * 算關係這一步要不要問 AI（M7-ai-wiring 接上；dev/adr/0027 第四節）：總開關另外看。這一次沒有真的在場的人時不問（走退路，什麼都不記）。
+ * 沒有獨立的設定開關（算關係是結果任務，和算回報一樣跟著總開關走）。
+ */
+export const relateEnabled = true
 
 /** 角色資料裡的化身描述：只有在內海（進行中的活動是潛入、竄網或面對面的內海戰）才給，現實的正文不帶（M4-followups-2 第 2 項）。 */
 function avatarPart(k: Kernel, state: GameState, id: string): { avatar?: string } {
@@ -337,6 +451,26 @@ function avatarPart(k: Kernel, state: GameState, id: string): { avatar?: string 
 function peoplePart(k: Kernel, state: GameState, ids: string[]): { people?: ReturnType<typeof peopleFor> } {
   const people = peopleFor(k, state, ids)
   return people.length > 0 ? { people } : {}
+}
+
+/** 新的人這一步的結果（掛點 action.new_person 的第一個回答；沒有人回答是 null）。 */
+export type NewPersonResult = NewPersonAnswer | null
+
+/** 自由行動這一次真的在場的人：行動的對象、隊伍（relateCast）。新的人不算（他還不在鏈開始時的狀態裡）。 */
+function freeCast(ctx: ChainCtx): RelateInput['cast'] {
+  const pending = ctx.draft.roll as ActionPending
+  return relateCast(ctx.state, [pending.input.target, ...ctx.state.party])
+}
+
+/** 回報之外的定案結果：新的人、算關係（照這個順序；寫正文的 <results> 與報告的結果都這樣排）。 */
+function extraOf(ctx: ChainCtx): { changes: Change[]; lines: string[]; forms: ReportForm[] } {
+  const person = ctx.draft.person as NewPersonResult | undefined
+  const rel = ctx.draft.relate as RelateOutput | undefined
+  return {
+    changes: [...(person?.changes ?? []), ...(rel?.changes ?? [])],
+    lines: [...(person?.lines ?? []), ...(rel?.lines ?? [])],
+    forms: [...(person?.forms ?? [])],
+  }
 }
 
 function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
@@ -354,7 +488,7 @@ function narrateInput(ctx: ChainCtx, mode: string): NarrateInput {
       // 人物的描述（M6 收尾）：做的人與對象；自由行動不走成人路由，外觀不含私處
       ...peoplePart(ctx.k, ctx.state, [pending.actor, ...(pending.input.target ? [pending.input.target] : [])]),
     },
-    results: reward.lines,
+    results: [...reward.lines, ...extraOf(ctx).lines],
     // 身邊的人（dev/adr/0023 P10）：排除主角、隊伍、做的人與對象；潤色的 build 會拿掉
     ...bystandersPart(bystandersFor(ctx.k, ctx.state, [...(ctx.state.pc ? [ctx.state.pc] : []), ...ctx.state.party, pending.actor, ...(pending.input.target ? [pending.input.target] : [])])),
   }
@@ -375,10 +509,11 @@ export function freeActionChain(): ChainDef {
         return pending
       },
       reward_hint: (ctx) => rewardHint(ctx.k, ctx.state, ctx.draft.roll as ActionPending, (ctx.draft.judge as JudgeOutput).judgment),
+      new_person: (ctx) => newPersonStep(ctx),
     },
     whens: {
-      // 新的人要等名冊與 NPC 的生成（M2）；在那之前即使判定說會帶出新的人也不跑
-      new_person: (ctx) => !!(ctx.draft.judge as JudgeOutput | undefined)?.judgment.newPerson && ctx.k.features.includes('roster'),
+      // 新的人：判定說會帶出新的人，而且有功能回答掛點 action.new_person（npcs；dev/adr/0027 第五節）。沒有人回答時這一步略過，照常結算
+      new_person: (ctx) => !!(ctx.draft.judge as JudgeOutput | undefined)?.judgment.newPerson && ctx.k.hooks.owners('action.new_person').length > 0,
       // 在場有具名的 NPC 才算關係；NPC 與場景在 M2
       cast_present: (ctx) => ctx.k.features.includes('npcs') && Object.values(ctx.state.actors).some((a) => a.role === 'npc'),
     },
@@ -389,14 +524,14 @@ export function freeActionChain(): ChainDef {
         case 'polish': return ctx.settings.narrate && !!(ctx.draft.text as NarrateOutput | undefined)?.text
         // 這種行動算回報只照規則（ActionKindDef.rewardByRules）：不問 AI，直接走退路
         case 'reward': return !rewardByRules(ctx.k, (ctx.draft.roll as ActionPending).input.kind)
-        case 'relate': return relateEnabled
+        case 'relate': return relateEnabled && freeCast(ctx).length > 0
         default: return true
       }
     },
     aiInput: (step, ctx) => {
       const pending = ctx.draft.roll as ActionPending
       if (step.task === 'judge') return { state: ctx.state, pending } satisfies JudgeInput
-      if (step.task === 'relate') return { cast: castOf(ctx.state), report: { action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '' } } satisfies RelateInput
+      if (step.task === 'relate') return relateInputOf(ctx)
       const { judgment } = ctx.draft.judge as JudgeOutput
       // 算回報驗證用的狀態先套上行動的起手變更（ActionKindDef.prelude）
       if (step.task === 'reward') return { state: actionPrelude(ctx.k, ctx.state, pending.input).after, pending, judgment, hint: ctx.draft.hint as Effect[] } satisfies RewardInput
@@ -408,10 +543,53 @@ export function freeActionChain(): ChainDef {
       const pending = ctx.draft.roll as ActionPending
       const judged = ctx.draft.judge as JudgeOutput
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
-      return buildActionReport(ctx.k, ctx.state, {
+      const extra = extraOf(ctx)
+      const draft = buildActionReport(ctx.k, ctx.state, {
         pending, judgment: judged.judgment, reward: ctx.draft.reward as ResolvedEffects, judgeClamps: judged.clamps,
         ...(text?.text ? { text: text.text, uncovered: text.uncovered } : {}),
+        ...(extra.changes.length ? { extraChanges: extra.changes } : {}), ...(extra.lines.length ? { extraLines: extra.lines } : {}),
       })
+      return extra.forms.length ? { ...draft, forms: [...(draft.forms ?? []), ...extra.forms] } : draft
     },
   }
+}
+
+/** 自由行動的算關係收到的：在場的人、這一次的摘要（行動、玩家的原話、判定、回報的結果）、驗證用的狀態（不進請求）。 */
+function relateInputOf(ctx: ChainCtx): RelateInput {
+  const pending = ctx.draft.roll as ActionPending
+  const { judgment } = ctx.draft.judge as JudgeOutput
+  const reward = ctx.draft.reward as ResolvedEffects | undefined
+  return {
+    cast: freeCast(ctx),
+    report: {
+      action: ctx.k.actions.get(pending.input.kind)?.name ?? pending.input.kind, input: pending.input.text ?? '',
+      degree: DEGREE_NAME[judgment.degree], reason: judgment.reason, ...(judgment.twist ? { twist: judgment.twist } : {}),
+      ...(reward?.lines.length ? { results: reward.lines } : {}),
+    },
+    state: ctx.state,
+  }
+}
+
+/**
+ * 新的人（dev/adr/0027 第五節）：問掛點 action.new_person，取第一個回答。回答要有 actor（字串）與 changes（陣列）；格式不對當沒有人回答（丟錯點名是誰）。
+ * 處理函式只讀（嚴格模式替它把關）。回答的 changes、lines、forms 接在這一次行動的報告上（extraOf）。
+ */
+function newPersonStep(ctx: ChainCtx): NewPersonResult {
+  const pending = ctx.draft.roll as ActionPending
+  const { judgment } = ctx.draft.judge as JudgeOutput
+  const changed = ctx.k.strict ? readGuard(ctx.state) : null
+  const answers = ctx.k.hooks.run('action.new_person', {
+    state: ctx.state, input: clone(pending.input), actor: pending.actor, degree: judgment.degree, reason: judgment.reason, twist: judgment.twist,
+  })
+  const paths = changed?.() ?? []
+  if (paths.length) throw new Error(`action.new_person 的掛鉤直接改了狀態：${paths.join('、')}`)
+  for (const { owner, result } of answers) {
+    if (result === undefined || result === null) continue
+    const ok = isRecord(result) && typeof result.actor === 'string' && result.actor !== '' && Array.isArray(result.changes)
+      && (result.lines === undefined || (Array.isArray(result.lines) && result.lines.every((l) => typeof l === 'string')))
+      && (result.forms === undefined || (Array.isArray(result.forms) && result.forms.every((f) => isRecord(f) && typeof f.form === 'string' && f.form !== '' && typeof f.ref === 'string' && f.ref !== '')))
+    if (!ok) throw new Error(`action.new_person（${owner}）回的格式不對：要有 actor（字串）與 changes（陣列），lines、forms 選填`)
+    return clone(result)
+  }
+  return null
 }

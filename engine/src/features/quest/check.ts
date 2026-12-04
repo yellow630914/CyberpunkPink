@@ -2,7 +2,9 @@
 //   questProblems(k, entry, phase)  這一條線的「錯誤」：回傳欄位層級的訊息（不帶「quest/<id>：」，registry 與 ready 會加）。
 //                                   phase 'load'（defineKind 的 validate，內容還沒都進來）只查寫法；'ready'（預設）連同引用別的內容的都查（計數器、npc、敵人、委託、地點、效果的種類……）。
 //   questWarnings(k)                「警告」（Feature.warnings）：收，但列出來。沒有任何任務線時沒有警告。
-// M6 照引擎慣例整批擋（W21）：ready 裡有任何一條錯誤就丟 ContentError。逐筆剔除留給 M7。
+// 照引擎慣例整批擋（W21）：ready 裡有任何一條錯誤就丟 ContentError；每一條錯誤都帶「quest/<線 id>：」前綴。
+// 世界包的逐筆剔除在 M7-core-pack 做完了（shell/game.ts；DATA 15.3）：外殼讀這個前綴，把錯誤歸給那一條線、只剔除那一條（內建的包照舊整批擋下）。
+// 所以這裡不另外做剔除，只要保證每一條 ready 的錯誤都有前綴（M7-world-gaps 的測試核對）。
 //
 // 先把一條線「編譯」一次（compileQuest）：轉好每一處的條件與結果，順便收集寫了哪些旗標、讀了哪些旗標與計數器、各任務點的走法；錯誤與警告都從編譯的結果算。
 

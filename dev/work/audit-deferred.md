@@ -49,10 +49,10 @@
 ## 世界與劇情
 - 系列、線索池與線索事件、城市的大事（MIGRATION F 組；已裁決 M7 之後第一批）；`city_event` 期限永不開。L
 - 指南、動態牆路人模板、稱呼範例、競技場場地四種內容種類沒有。各 S～M
-- 要地 `hazard`（已裁決）、`alarm_minutes`（M6）。S、M
-- 任務區域：長休與營地、每週輪替小圖、淹水漲潮、重新生成；垃圾滑道 area 缺 id（M6）。M
+- ~~要地 `hazard`（已裁決）、`alarm_minutes`（M6）。S、M~~ 已做（M7-world-gaps，B11；暫定）。
+- ~~任務區域：長休與營地、每週輪替小圖、淹水漲潮、重新生成；垃圾滑道 area 缺 id（M6）。M~~ 已做（M7-world-gaps，B11；暫定；垃圾滑道的 `ar_chute` 早已有）。
 - 牆外最小版之後的內容（M6）。L
-- quest/check.ts:5 註解「逐筆剔除留給 M7」要核對（M7-core-pack 可能已做）。S
+- ~~quest/check.ts:5 註解「逐筆剔除留給 M7」要核對~~ 已核對（M7-core-pack 做完了，註解已改；M7-world-gaps 加測試）。
 
 ## 介面
 - 偽造授權、藥泵裝藥沒畫面（M4）。S～M

@@ -65,6 +65,16 @@ export interface ReportText {
   ref: string
 }
 
+/**
+ * 報告上的填表代辦（dev/adr/0027 第一節；和 texts 一樣由外殼在提交之後處理，功能只寫資料）：form 是 k.forms 裡登記、有 apply 的表，
+ * ref 是這一次的對象（一家店今天的貨、一個新認識的人、一個重逢的 NPC……）。AI 開著而且這一張沒被關掉時，外殼背景請 AI 照表填，
+ * 用一份 system 的 form.fill 報告寫回去；AI 關著就是功能原本的（程式退路的）樣子。
+ */
+export interface ReportForm {
+  form: string
+  ref: string
+}
+
 /** 這一回合碰到的觸發點（EVENTS 3.1 的名字）。外殼不做事；事件導演在 turn.end 讀它。 */
 export interface ReportTrigger {
   point: string
@@ -195,6 +205,8 @@ export interface Report {
   triggers?: ReportTrigger[]
   /** 提交之後請 AI 在背景重寫的文字格（k.texts；外殼的 Game 處理，用一份 system 的 text.fill 報告寫回去；AI 關著就是原本的字） */
   texts?: ReportText[]
+  /** 提交之後請 AI 在背景照表填的代辦（k.forms；外殼的 Game 處理，用一份 system 的 form.fill 報告寫回去；AI 關著就不寫） */
+  forms?: ReportForm[]
   /** 這一份是成人場景（GAME_DESIGN 第 9 節的 adult_scene 記號）：寫正文時走成人路由，其餘規則不因它而不同 */
   adult?: boolean
 }

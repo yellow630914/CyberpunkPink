@@ -15,6 +15,10 @@
     "light_sight": 3,
     "lit_sight": 5,
     "rest_minutes": 30,
-    "keep_away": 1
+    "keep_away": 1,
+    "camp_minutes": 480,
+    "camp_rate": 0.1,
+    "camp_gap_hours": 16,
+    "alarm_step_minutes": 1
   }
 ]

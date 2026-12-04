@@ -46,6 +46,10 @@ export interface TaskPrompt {
   /** 換掉這一次的輸出格式那一句（引擎的文字；例：relate 的場景收尾多寫一段格式） */
   output?: string
   /**
+   * 這一次涉及的人（actor id；dev/adr/0027 第六節）：注入配方挑資料用（cast、relations、memories 照它挑）。沒寫就是沒有特定的人
+   */
+  who?: string[]
+  /**
    * 匯入的酒館預設要的這一次（M7-st-chat；只有寫正文與潤色給，stchat.ts 的 stChatOf）：user 是這一步的 user（玩家的原話 → 寫法指令 → 行動摘要），
    * char 是 `{{char}}`（這一次的對象的名字）。匯入沒有生效時不用
    */

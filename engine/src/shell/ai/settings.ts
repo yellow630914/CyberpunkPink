@@ -49,6 +49,11 @@ export interface AiSettings {
    * 現有的 bg_stream_goal、bg_stream_chat、bg_footage_caption 是同名文字槽（stream_goal、stream_chat、footage_caption）的開關，兩邊都開才算開。
    */
   texts?: Record<string, boolean>
+  /**
+   * 填表的開關（k.forms；dev/adr/0027 第一節）：鍵是表的 id，false 時這一張不發請求（讀走退路、填不寫回）。選填：沒寫的當開（用 formOn 讀）。
+   * 現有的 bg_flavor_shop、bg_flavor_roster、bg_npc_news 是同名的表（flavor_shop、flavor_roster、npc_news）的開關，兩邊都開才算開。
+   */
+  forms?: Record<string, boolean>
   bg_flavor_shop: boolean
   bg_flavor_roster: boolean
   bg_npc_news: boolean
@@ -179,9 +184,10 @@ export function sanitizeAiSettings(raw: unknown): AiSettings {
     const m = record(v, (x) => (x === true || x === 1 ? true : x === false || x === 0 ? false : undefined))
     return Object.keys(m).length > 0 ? m : undefined
   }
-  const intents = switches(r.intents), texts = switches(r.texts)
+  const intents = switches(r.intents), texts = switches(r.texts), forms = switches(r.forms)
   if (intents) out.intents = intents
   if (texts) out.texts = texts
+  if (forms) out.forms = forms
   out.polish = record(r.polish, (x) => (x === true || x === 1 ? true : x === false || x === 0 ? false : undefined))
   out.retry = record(r.retry, (x) => (typeof x === 'number' && Number.isFinite(x) ? clamp(Math.round(x), 0, RETRY_MAX) : undefined))
   for (const k of ['src', 'fb', 'adult'] as const) out[k] = record(r[k], (x) => (typeof x === 'string' && x ? x : undefined))
@@ -273,6 +279,16 @@ export const TEXT_SLOT_SWITCH = { stream_goal: 'bg_stream_goal', stream_chat: 'b
 export function textOn(settings: Pick<AiSettings, 'texts' | 'bg_stream_goal' | 'bg_stream_chat' | 'bg_footage_caption'>, id: string): boolean {
   if (settings.texts?.[id] === false) return false
   const legacy = (TEXT_SLOT_SWITCH as Record<string, keyof typeof settings>)[id]
+  return legacy === undefined ? true : settings[legacy] !== false
+}
+
+/** 舊的 bg_ 開關對到的表（AI_TASKS 4.4 節的三個背景任務；dev/adr/0027 第一節）。 */
+export const FORM_SWITCH = { flavor_shop: 'bg_flavor_shop', flavor_roster: 'bg_flavor_roster', npc_news: 'bg_npc_news' } as const
+
+/** 這一張表要不要問 AI（沒寫是要；有舊開關的那三張，舊開關也要開）。總開關另外看（settings.ai）。 */
+export function formOn(settings: Pick<AiSettings, 'forms' | 'bg_flavor_shop' | 'bg_flavor_roster' | 'bg_npc_news'>, id: string): boolean {
+  if (settings.forms?.[id] === false) return false
+  const legacy = (FORM_SWITCH as Record<string, keyof typeof settings>)[id]
   return legacy === undefined ? true : settings[legacy] !== false
 }
 

@@ -147,6 +147,46 @@
         "help": "重擺時離 E、<、>、H、R 的曼哈頓距離要大於這個數",
         "readonly": true
       }
+    },
+    "camp_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440,
+      "x-cpp": {
+        "label": "營地睡一覺花幾分鐘",
+        "help": "在營地（入口，或標了營地的安全點）睡一覺花幾分鐘（M7-world-gaps）",
+        "readonly": true
+      }
+    },
+    "camp_rate": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "x-cpp": {
+        "label": "營地睡一覺的回復率",
+        "help": "回生命上限的幾成（0～1）",
+        "readonly": true
+      }
+    },
+    "camp_gap_hours": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000,
+      "x-cpp": {
+        "label": "營地睡一覺的間隔（小時）",
+        "help": "兩次營地睡一覺之間至少隔幾小時",
+        "readonly": true
+      }
+    },
+    "alarm_step_minutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "警報時走一步花幾分鐘",
+        "help": "要地警報進行中，走一步花幾分鐘（0 是不花；M7-world-gaps）",
+        "readonly": true
+      }
     }
   },
   "required": [
@@ -174,7 +214,11 @@
       "light_sight": 3,
       "lit_sight": 5,
       "rest_minutes": 30,
-      "keep_away": 1
+      "keep_away": 1,
+      "camp_minutes": 480,
+      "camp_rate": 0.1,
+      "camp_gap_hours": 16,
+      "alarm_step_minutes": 1
     }
   ]
 }

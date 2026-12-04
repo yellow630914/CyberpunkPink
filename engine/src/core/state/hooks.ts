@@ -3,7 +3,7 @@
 // 提交當中的掛鉤（report.before、report.after、time.passed、turn.end）拿到的 state 是這次提交的工作副本：
 // 已經包含到目前為止的每一份報告；整串成功才換進正式的狀態，所以不要把它留著以後用。
 
-import type { ActionInput, ActorId, BodyQuery, BodySheet, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
+import type { ActionInput, ActorId, BodyQuery, BodySheet, Change, GameState, GameTime, ImageSubjectPart, ImageSubjectRef, Launch, Origin, Report, ReportDraft, ReportForm, ReportRewind, ReportText, ReportTrigger, TimelineBeat } from '../types'
 import { clone, readGuard } from '../util/clone'
 import type { Probe } from './probe'
 
@@ -45,6 +45,35 @@ export interface ReportBeforeAnswer {
   texts?: ReportText[]
   /** 替這份報告補的觸發點（例：睡醒那份報告補居家的 where；EVENTS 3.1）：接在報告自己的 triggers 後面，格式檢查同上。 */
   triggers?: ReportTrigger[]
+  /** 替這份報告宣告的填表代辦（例：見到久別的 NPC 時的 npc_news；dev/adr/0027 第一節）：接在報告自己的 forms 後面，格式檢查同上（form、ref 都要是非空字串）。 */
+  forms?: ReportForm[]
+}
+
+/**
+ * 自由行動的判定說「這一次帶出一個新的人」（judge 的 new_person；AI_TASKS 3.1 節「新的人」；dev/adr/0027 第五節）時，任務鏈的 new_person 這一步問一次。
+ * 管人的功能（npcs）回答：用固定的亂數（存檔種子＋這一份報告的序號＋行動的對象與文字）生出一個人，回傳把他放進狀態的變更與一句給玩家看的話。
+ * actor 是新的人的 id（變更套上之後 state.actors 裡要有他）。第一個回答的算數；沒有人回答就是這一次沒有新的人（照常結算）。
+ * 處理函式只讀，不改狀態；同一份輸入要得到同一個答案（重擲、重試、種子重播都一樣）。AI 寫的細節（flavor_roster）由回答的功能另外宣告填表代辦。
+ */
+export interface NewPersonQuery {
+  state: GameState
+  input: ActionInput
+  /** 做這個行動的人 */
+  actor: ActorId
+  /** 判定的成功程度（critical、success、fail、fumble）與理由、轉折：給生成挑身分類用 */
+  degree: string
+  reason: string
+  twist: string
+}
+export interface NewPersonAnswer {
+  /** 新的人的 id */
+  actor: ActorId
+  /** 把他放進狀態的變更（接在這一次行動的報告上） */
+  changes: Change[]
+  /** 進結果的句子（例：「你在吧台邊認識了阿凜。」） */
+  lines?: string[]
+  /** 提交之後請 AI 補的填表代辦（flavor_roster） */
+  forms?: ReportForm[]
 }
 
 /**
@@ -99,6 +128,8 @@ export interface HookMap {
    * 處理函式只讀，不改狀態；沒有人回答就什麼都不變。成人場景裡的同一種視窗是 features/scene 宣告的 scene.window。
    */
   'action.window': [{ state: GameState; input: ActionInput }, ActionWindowAnswer | void]
+  /** 判定帶出一個新的人（見 NewPersonQuery）：管人的功能回答；第一個回答的算數。外殼的自由行動鏈的 new_person 這一步問 */
+  'action.new_person': [NewPersonQuery, NewPersonAnswer | void]
   /**
    * 一件物品現在能不能拿去做某件事（dev/adr/0022 F3）：賣、改造、染色、給人、丟掉、寄放之前，處理物品的功能問一次（用 itemBlock）。
    * 不能時回傳給玩家看的完整一句（例：「這件衣服被鎖在身上，不能賣。」）；可以就不回。第一個非空的原因算數。

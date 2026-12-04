@@ -3,16 +3,19 @@
 //
 // 內容種類 area（不 overridable）：
 //   { id, name, district, grade: 1～5, map: special_map 的 id（kind 'area'；1～4 張）, entrance: { block, facility }, requires?: 條件或條件的陣列,
-//     light: 'dark' | 'lit' | 'night', refresh: { mode: 'never' | 'leave' | 'days', days?: 1 以上的整數 },
+//     light: 'dark' | 'lit' | 'night', refresh: { mode: 'never' | 'leave' | 'days' | 'week' | 'state' | 'regen', days?: 1 以上的整數（days、regen）, state?: 區域狀態的 id（state） },
+//     rotate?: special_map 的 id 陣列（只和 week 一起：第一張是 map，每週輪下一張；M7-world-gaps）, flood?: { floors, mode?, tide?, state? }（漲潮與淹水）, gen?: { carve?, counts? }（只和 regen 一起）,
 //     encounters: { <鍵>: { foes, faction?, cover? } }, traps: { <鍵>: { name?, check?: { attr, skill, dc? }, fail: 效果[], fight?: <encounters 的鍵> } },
 //     caches: { <鍵>: { give: 效果[] } | { table: [{ weight, give: 效果[] }] } } }
 //   版面上的 M、P、L 用 cells[].kind 寫它對到 encounters、traps、caches 的哪一個鍵（W104）；R 是安全點；E 是入口（只在第 1 層、恰好一個）。
 // 規則表 area_rule（overridable，id default）：DEFAULT_AREA_RULES。
 
 import type { Condition, ContentEntry, GameState, GridCtx, GridSheetCtx, Kernel, MapInstance, SheetDef, SpecialMapEntry } from '../../core'
-import { ATTR_IDS, blankState, effectCtx, gridHere, isRecord, isSafeInt, pointKey, segmentOf, sightHere } from '../../core'
+import { ATTR_IDS, blankState, weekNumberOf, effectCtx, genSpecProblems, gridHere, isRecord, isSafeInt, pointKey, segmentOf, sightHere } from '../../core'
 import type { SiteFight } from './model'
 import { fightProblems, hasFoeSource, markersScan, readRun, requiresProblems } from './model'
+import { floodActive, floodedFloors } from './flood'
+import { genSpecOf } from './regen'
 import { refreshRoom } from './refresh'
 import type { MarkerView } from './views'
 import { markersOfSheet } from './views'
@@ -21,12 +24,16 @@ export const AREA_KIND = 'area'
 export const RULE_KIND = 'area_rule'
 export const LIGHTS = ['dark', 'lit', 'night'] as const
 export type AreaLight = (typeof LIGHTS)[number]
-export const REFRESH_MODES = ['never', 'leave', 'days'] as const
+/** 刷新的方式（M7-world-gaps 加了 week、state、regen）：never 不重擺；leave 每次進去重擺；days 隔 n 天重擺；week 每週換輪替的下一張圖；state 每次那種區域狀態（例：淹水）新發生就重擺；regen 整張重新生成（days 預設 1）。 */
+export const REFRESH_MODES = ['never', 'leave', 'days', 'week', 'state', 'regen'] as const
 export type RefreshMode = (typeof REFRESH_MODES)[number]
 /** 夜晚的時段（黃金時段與深夜；SITES 第 11 節）。 */
 export const NIGHT_SEGMENTS: readonly string[] = ['prime', 'late']
 /** 地圖實例 ext 的鍵：開這一份的日子（days 的區用） */
 export const OPENED = 'opened'
+/** 地圖實例 ext 的鍵：開這一份是第幾週（week 的區用）、開這一份時進行中的區域狀態的 key（state 的區用）。M7-world-gaps */
+export const WEEK = 'week'
+export const STATE_KEY = 'state_key'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 
@@ -49,15 +56,25 @@ export interface AreaRules {
   rest_minutes: number
   /** 重擺時離 E、<、>、H、R 的曼哈頓距離要大於這個數 */
   keep_away: number
+  /** 營地睡一覺花幾分鐘（M7-world-gaps） */
+  camp_minutes: number
+  /** 營地睡一覺回生命上限的幾成（0～1；和露宿同一個量級） */
+  camp_rate: number
+  /** 兩次營地睡一覺之間至少隔幾小時 */
+  camp_gap_hours: number
+  /** 要地警報進行中，走一步花幾分鐘（0 是不花；M7-world-gaps） */
+  alarm_step_minutes: number
 }
 
 export const DEFAULT_AREA_RULES: AreaRules = {
   trap_dc: 13, dark_dc: 3, trap_check: { attr: 'intellect', skill: 'investigate' },
   light_if: { kind: 'has_item', tag: 'light' }, light_sight: 3, lit_sight: 5, rest_minutes: 30, keep_away: 1,
+  camp_minutes: 480, camp_rate: 0.1, camp_gap_hours: 16, alarm_step_minutes: 1,
 }
 
 const INT_FIELDS: Array<[keyof AreaRules, number, number]> = [
   ['trap_dc', 1, 40], ['dark_dc', 0, 20], ['light_sight', 1, 9], ['lit_sight', 1, 9], ['rest_minutes', 1, 1440], ['keep_away', 0, 10],
+  ['camp_minutes', 1, 1440], ['camp_gap_hours', 0, 1000], ['alarm_step_minutes', 0, 60],
 ]
 
 /** 規則表 area_rule 一筆的格式。 */
@@ -68,6 +85,7 @@ export function areaRuleProblems(k: Pick<Kernel, 'conditions'>, e: Record<string
     const c = e.trap_check
     if (!isRecord(c) || !(ATTR_IDS as readonly string[]).includes(c.attr as string) || !isText(c.skill)) p.push(`trap_check 要是 { attr（${ATTR_IDS.join('、')} 其中一個）, skill }`)
   }
+  if (e.camp_rate !== undefined && !(typeof e.camp_rate === 'number' && Number.isFinite(e.camp_rate) && e.camp_rate >= 0 && e.camp_rate <= 1)) p.push('camp_rate 要是 0～1 的數字')
   if (e.light_if !== undefined) p.push(...k.conditions.validate(e.light_if, 'light_if'))
   return p
 }
@@ -79,6 +97,7 @@ export function areaRules(k: Pick<Kernel, 'content' | 'conditions'>): AreaRules 
   if (!e) return out
   const bad = new Set(areaRuleProblems(k, e).map((m) => m.split(/[ .：]/)[0]))
   for (const [key] of INT_FIELDS) if (e[key] !== undefined && !bad.has(key)) (out[key] as unknown) = e[key]
+  if (e.camp_rate !== undefined && !bad.has('camp_rate')) out.camp_rate = e.camp_rate as number
   if (e.trap_check !== undefined && !bad.has('trap_check')) out.trap_check = { attr: (e.trap_check as { attr: string }).attr, skill: (e.trap_check as { skill: string }).skill }
   if (e.light_if !== undefined && !bad.has('light_if')) out.light_if = e.light_if as Condition
   return out
@@ -92,6 +111,12 @@ export interface AreaTrap {
   fail: unknown[]
   fight?: string
 }
+/** 潮汐：每天漲 per_day 次，每次從週期的開頭起 high_hours 小時是高潮（offset_hours 把開頭往後挪）。 */
+export interface AreaTide { per_day: number; high_hours: number; offset_hours?: number }
+/** 漲潮與淹水（M7-world-gaps；SITES 第 11 節）：floors 是圖的 id；mode 預設 sink（淹水時進不去那幾層），open 是只有淹水時才進得去；淹水＝潮汐在高潮，或區域狀態 state 進行中。 */
+export interface AreaFlood { floors: string[]; mode?: 'sink' | 'open'; tide?: AreaTide; state?: string }
+/** 整張重新生成的參數：每一層挖幾步（預設 [25, 40]）、每一種記號放幾個（預設 R [1,1]、M [1,3]、P [0,1]、L [1,2]；沒有對應資料的鍵就不放）。 */
+export interface AreaGen { carve?: [number, number]; counts?: Partial<Record<'M' | 'P' | 'L' | 'R', [number, number]>> }
 export type AreaCache = { give: unknown[] } | { table: Array<{ weight: number; give: unknown[] }> }
 
 export interface AreaEntity extends ContentEntry {
@@ -102,7 +127,13 @@ export interface AreaEntity extends ContentEntry {
   entrance: { block: string; facility: string }
   requires?: Condition | Condition[]
   light: AreaLight
-  refresh: { mode: RefreshMode; days?: number }
+  refresh: { mode: RefreshMode; days?: number; state?: string }
+  /** 每週輪替的其他小圖（M7-world-gaps；只和 refresh.mode: week 一起）：輪替表是 [map, ...rotate] */
+  rotate?: string[]
+  /** 漲潮與淹水（M7-world-gaps） */
+  flood?: AreaFlood
+  /** 整張重新生成的參數（M7-world-gaps；只和 refresh.mode: regen 一起） */
+  gen?: AreaGen
   encounters: Record<string, SiteFight>
   traps: Record<string, AreaTrap>
   caches: Record<string, AreaCache>
@@ -121,6 +152,17 @@ export function areasOf(k: Pick<Kernel, 'content'>): AreaEntity[] {
 /** 這個區的地圖定義（special_map）。 */
 export function mapOfArea(k: Pick<Kernel, 'content'>, area: Pick<AreaEntity, 'map'>): SpecialMapEntry | null {
   return k.content.hasKind('special_map') ? (k.content.get<SpecialMapEntry>('special_map', area.map) ?? null) : null
+}
+
+/**
+ * 這一刻這個區用哪一張地圖（special_map 的 id）：refresh.mode 是 week 而且寫了 rotate 時，輪替表 [map, ...rotate] 照週數輪（第 n 週用第 (n − 1) mod 長度 張；第 1 週是 map）；
+ * 其餘都是 map。第一個週一 06:00 起是第 1 週，之前是第 0 週（輪到最後一張）。
+ */
+export function areaMapIdAt(k: Pick<Kernel, 'timeRules'>, state: Pick<GameState, 'time'>, area: Pick<AreaEntity, 'map' | 'rotate' | 'refresh'>): string {
+  if (area.refresh.mode !== 'week' || !area.rotate?.length) return area.map
+  const list = [area.map, ...area.rotate]
+  const week = weekNumberOf(state.time, k.timeRules)
+  return list[(((week - 1) % list.length) + list.length) % list.length]!
 }
 
 /** 離開之後存著不關的區（never、days）。 */
@@ -176,6 +218,46 @@ function cacheProblems(v: unknown, at: string): string[] {
   return p
 }
 
+const isRange = (v: unknown, lo: number, hi: number): boolean => Array.isArray(v) && v.length === 2 && isSafeInt(v[0]) && isSafeInt(v[1]) && v[0] >= lo && v[1] >= v[0] && v[1] <= hi
+
+function genProblemsOf(raw: unknown): string[] {
+  if (!isRecord(raw)) return ['gen 要是 { carve?, counts? }']
+  const p = Object.keys(raw).filter((x) => x !== 'carve' && x !== 'counts').map((x) => `gen.${x} 不是 gen 的欄位（只有 carve、counts）`)
+  if (raw.carve !== undefined && !isRange(raw.carve, 1, 500)) p.push('gen.carve 要是 [最少, 最多]，1～500 的整數')
+  if (raw.counts !== undefined) {
+    if (!isRecord(raw.counts)) p.push('gen.counts 要是 { M?, P?, L?, R?: [最少, 最多] }')
+    else {
+      for (const [mark, v] of Object.entries(raw.counts)) {
+        if (!['M', 'P', 'L', 'R'].includes(mark)) p.push(`gen.counts.${mark} 不是記號（只有 M、P、L、R）`)
+        else if (!isRange(v, 0, 9)) p.push(`gen.counts.${mark} 要是 [最少, 最多]，0～9 的整數`)
+      }
+      const r = (raw.counts as Record<string, unknown>).R
+      if (r !== undefined && isRange(r, 0, 9) && (r as number[])[0]! < 1) p.push('gen.counts.R 最少要 1（每一層至少一個安全點）')
+    }
+  }
+  return p
+}
+
+function floodProblems(raw: unknown): string[] {
+  if (!isRecord(raw)) return ['flood 要是 { floors, mode?, tide?, state? }']
+  const p = Object.keys(raw).filter((x) => !['floors', 'mode', 'tide', 'state'].includes(x)).map((x) => `flood.${x} 不是 flood 的欄位（只有 floors、mode、tide、state）`)
+  if (!Array.isArray(raw.floors) || raw.floors.length === 0 || !raw.floors.every(isText)) p.push('flood.floors 要是圖的 id 的陣列，至少一層')
+  if (raw.mode !== undefined && raw.mode !== 'sink' && raw.mode !== 'open') p.push('flood.mode 要是 sink（淹水時進不去）或 open（只有淹水時進得去）')
+  if (raw.tide === undefined && raw.state === undefined) p.push('flood：要寫 tide（潮汐）或 state（區域狀態）至少一樣')
+  if (raw.state !== undefined && !isText(raw.state)) p.push('flood.state 要是區域狀態的 id')
+  if (raw.tide !== undefined) {
+    const t = raw.tide
+    if (!isRecord(t)) p.push('flood.tide 要是 { per_day, high_hours, offset_hours? }')
+    else {
+      for (const x of Object.keys(t)) if (!['per_day', 'high_hours', 'offset_hours'].includes(x)) p.push(`flood.tide.${x} 不是 tide 的欄位（只有 per_day、high_hours、offset_hours）`)
+      if (!(isSafeInt(t.per_day) && t.per_day >= 1 && t.per_day <= 24)) p.push('flood.tide.per_day 要是 1～24 的整數（每天漲幾次）')
+      else if (!(typeof t.high_hours === 'number' && Number.isFinite(t.high_hours) && t.high_hours > 0 && t.high_hours < 24 / t.per_day)) p.push('flood.tide.high_hours 要大於 0、小於一個週期（24 ÷ per_day 小時）')
+      if (t.offset_hours !== undefined && !(typeof t.offset_hours === 'number' && Number.isFinite(t.offset_hours) && t.offset_hours >= 0 && t.offset_hours < 24)) p.push('flood.tide.offset_hours 要是 0～24 之間的數字')
+    }
+  }
+  return p
+}
+
 /** 內容種類 area 一筆的格式（載入時；不查別的內容）。 */
 export function areaProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -187,10 +269,27 @@ export function areaProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
   p.push(...requiresProblems(k, e.requires, 'requires'))
   if (!(LIGHTS as readonly unknown[]).includes(e.light)) p.push(`light 要是 ${LIGHTS.join('、')} 其中一個`)
   const r = e.refresh
-  if (!isRecord(r) || !(REFRESH_MODES as readonly unknown[]).includes(r.mode)) p.push(`refresh 要是 { mode（${REFRESH_MODES.join('、')} 其中一個）, days? }`)
-  else if (r.mode === 'days') {
-    if (!(isSafeInt(r.days) && r.days >= 1)) p.push('refresh.days 要是 1 以上的整數（mode 是 days 時要寫）')
-  } else if (r.days !== undefined) p.push('refresh.days 只能和 mode: days 一起寫')
+  if (!isRecord(r) || !(REFRESH_MODES as readonly unknown[]).includes(r.mode)) p.push(`refresh 要是 { mode（${REFRESH_MODES.join('、')} 其中一個）, days?, state? }`)
+  else {
+    if (r.mode === 'days') {
+      if (!(isSafeInt(r.days) && r.days >= 1)) p.push('refresh.days 要是 1 以上的整數（mode 是 days 時要寫）')
+    } else if (r.mode === 'regen') {
+      if (r.days !== undefined && !(isSafeInt(r.days) && r.days >= 1)) p.push('refresh.days 要是 1 以上的整數（mode 是 regen 時選填，沒寫是 1）')
+    } else if (r.days !== undefined) p.push('refresh.days 只能和 mode: days 一起寫')
+    if (r.mode === 'state') {
+      if (!isText(r.state)) p.push('refresh.state 要是區域狀態的 id（mode 是 state 時要寫）')
+    } else if (r.state !== undefined) p.push('refresh.state 只能和 mode: state 一起寫')
+  }
+  const mode = isRecord(r) ? r.mode : undefined
+  if (e.rotate !== undefined) {
+    if (mode !== 'week') p.push('rotate 只能和 refresh.mode: week 一起寫')
+    if (!Array.isArray(e.rotate) || e.rotate.length === 0 || !e.rotate.every(isText)) p.push('rotate 要是地圖 id（special_map）的陣列，至少一張')
+  }
+  if (e.gen !== undefined) {
+    if (mode !== 'regen') p.push('gen 只能和 refresh.mode: regen 一起寫')
+    p.push(...genProblemsOf(e.gen))
+  }
+  if (e.flood !== undefined) p.push(...floodProblems(e.flood))
   p.push(...recordProblems(e.encounters, 'encounters', fightProblems))
   p.push(...recordProblems(e.traps, 'traps', trapProblems))
   p.push(...recordProblems(e.caches, 'caches', cacheProblems))
@@ -198,6 +297,39 @@ export function areaProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
 }
 
 // ---- 載入之後的檢查（查別的內容） ----
+
+/** 一張地圖（主圖或輪替的圖）的檢查：種類、層數、光、記號的鍵、安全點、入口、重擺放得下。 */
+function mapReadyProblems(
+  area: AreaEntity, mapId: string, map: SpecialMapEntry,
+  encounters: Record<string, unknown>, traps: Record<string, unknown>, caches: Record<string, unknown>, rules: AreaRules,
+): string[] {
+  const p: string[] = []
+  const at = `${AREA_KIND}/${area.id}`
+  if (map.kind !== 'area') p.push(`${at}：地圖 ${mapId} 的 kind 要是 area（拿到 ${String(map.kind)}）`)
+  if (map.sheets.length < 1 || map.sheets.length > 4) p.push(`${at}：地圖 ${mapId} 要有 1～4 張圖（拿到 ${map.sheets.length}）`)
+  map.sheets.forEach((sheet, i) => {
+    const where = `${at}：${sheet.id}`
+    const cells = sheet.cells ?? []
+    if (area.light === 'lit' && sheet.dark === true) p.push(`${where}：light 是 lit 的區，圖不能寫 dark: true`)
+    if (area.light !== 'lit' && sheet.dark !== true) p.push(`${where}：light 是 ${area.light} 的區，每一張圖都要寫 dark: true`)
+    for (const m of cells) {
+      const group = KEYED_MARKS[m.mark]
+      if (!group) continue
+      const table = group === 'encounters' ? encounters : group === 'traps' ? traps : caches
+      if (!isText(m.kind)) p.push(`${where}：${m.id}（${m.mark}）要用 kind 寫它對到 ${group} 的哪一個鍵`)
+      else if (!Object.prototype.hasOwnProperty.call(table, m.kind)) p.push(`${where}：${m.id} 的 kind ${m.kind} 不是 ${group} 的鍵`)
+    }
+    if (!cells.some((m) => m.mark === 'R')) p.push(`${where}：每一層至少要有一個安全點（R）`)
+    const entries = cells.filter((m) => m.mark === 'E').length
+    if (i === 0 && entries !== 1) p.push(`${where}：第 1 層要恰好一個入口（E），拿到 ${entries} 個`)
+    if (i > 0 && entries > 0) p.push(`${where}：只有第 1 層有入口（E），這一層有 ${entries} 個`)
+    if (area.refresh.mode === 'leave' || area.refresh.mode === 'days' || area.refresh.mode === 'state') {
+      const room = refreshRoom(sheet, rules.keep_away)
+      if (room.room < room.movers) p.push(`${where}：重擺放不下（放得下的格子 ${room.room} 個，要搬的遭遇與藏貨 ${room.movers} 個）`)
+    }
+  })
+  return p
+}
 
 /**
  * 載入之後的檢查：地圖存在、種類 area、1～4 張；light 與每張圖的 dark 對得上；每個 M／P／L 的 kind 查得到；fight 查得到；
@@ -234,29 +366,23 @@ export function areaReadyProblems(k: Kernel): string[] {
       p.push(`${at}：map ${area.map} 查不到（special_map）`)
       continue
     }
-    if (map.kind !== 'area') p.push(`${at}：地圖 ${area.map} 的 kind 要是 area（拿到 ${String(map.kind)}）`)
-    if (map.sheets.length < 1 || map.sheets.length > 4) p.push(`${at}：地圖 ${area.map} 要有 1～4 張圖（拿到 ${map.sheets.length}）`)
-    map.sheets.forEach((sheet, i) => {
-      const where = `${at}：${sheet.id}`
-      const cells = sheet.cells ?? []
-      if (area.light === 'lit' && sheet.dark === true) p.push(`${where}：light 是 lit 的區，圖不能寫 dark: true`)
-      if (area.light !== 'lit' && sheet.dark !== true) p.push(`${where}：light 是 ${area.light} 的區，每一張圖都要寫 dark: true`)
-      for (const m of cells) {
-        const group = KEYED_MARKS[m.mark]
-        if (!group) continue
-        const table = group === 'encounters' ? encounters : group === 'traps' ? traps : caches
-        if (!isText(m.kind)) p.push(`${where}：${m.id}（${m.mark}）要用 kind 寫它對到 ${group} 的哪一個鍵`)
-        else if (!Object.prototype.hasOwnProperty.call(table, m.kind)) p.push(`${where}：${m.id} 的 kind ${m.kind} 不是 ${group} 的鍵`)
+    p.push(...mapReadyProblems(area, area.map, map, encounters, traps, caches, rules))
+    for (const id of area.rotate ?? []) {
+      const alt = k.content.hasKind('special_map') ? k.content.get<SpecialMapEntry>('special_map', id) : undefined
+      if (!alt) p.push(`${at}：rotate 的地圖 ${id} 查不到（special_map）`)
+      else p.push(...mapReadyProblems(area, id, alt, encounters, traps, caches, rules))
+    }
+    const sheetIds = map.sheets.map((s) => s.id)
+    for (const f of area.flood?.floors ?? []) if (!sheetIds.includes(f)) p.push(`${at}：flood.floors 的 ${f} 不是地圖 ${area.map} 的層（${sheetIds.join('、')}）`)
+    if (area.flood && area.flood.floors.includes(sheetIds[0]!)) p.push(`${at}：flood.floors 不能包含第 1 層（入口那一層淹了就出不去）`)
+    const stateIds = [area.flood?.state, area.refresh.state].filter((x): x is string => typeof x === 'string')
+    if (k.content.hasKind('district_state')) for (const id of stateIds) if (!k.content.has('district_state', id)) p.push(`${at}：區域狀態 ${id} 查不到（district_state）`)
+    if (area.refresh.mode === 'regen') {
+      for (const sheet of map.sheets) {
+        const bad = genSpecProblems(genSpecOf(area, sheet, 0, map.sheets.length))
+        if (bad.length) p.push(`${at}：${sheet.id} 的生成參數不合格：${bad.join('；')}`)
       }
-      if (!cells.some((m) => m.mark === 'R')) p.push(`${where}：每一層至少要有一個安全點（R）`)
-      const entries = cells.filter((m) => m.mark === 'E').length
-      if (i === 0 && entries !== 1) p.push(`${where}：第 1 層要恰好一個入口（E），拿到 ${entries} 個`)
-      if (i > 0 && entries > 0) p.push(`${where}：只有第 1 層有入口（E），這一層有 ${entries} 個`)
-      if (area.refresh.mode !== 'never') {
-        const room = refreshRoom(sheet, rules.keep_away)
-        if (room.room < room.movers) p.push(`${where}：重擺放不下（放得下的格子 ${room.room} 個，要搬的遭遇與藏貨 ${room.movers} 個）`)
-      }
-    })
+    }
   }
   return p
 }
@@ -317,9 +443,11 @@ export interface AreaView {
   /** 這一刻看得多遠 */
   sight: number
   /** 刷新的方式；nextDay 是下次重擺的日子（days 的區是開的那一天加 days；never 沒有；leave 是每次進去） */
-  refresh: { mode: RefreshMode; days?: number; nextDay: number | null }
+  refresh: { mode: RefreshMode; days?: number; state?: string; nextDay: number | null }
   /** 這一層看過而還沒處理的遭遇與藏貨 */
   pending: { encounters: number; caches: number }
+  /** 漲潮與淹水（M7-world-gaps）：這個區沒有 flood 資料是 null；blocked 是現在被擋的層（圖的 id） */
+  flood: { active: boolean; blocked: string[]; mode: 'sink' | 'open' } | null
   /** 現在站著的標記 */
   standing: string | null
   /** 這一層所有的標記（沒看過的 mark 是 'unknown'；M6 收尾修正批庚 7） */
@@ -349,14 +477,15 @@ export function areaView(k: Kernel, state: GameState): AreaView | null {
   const index = place ? place.sheets.indexOf(here.at.sheet) + 1 : 1
   const l = lightingOf(k, state, area)
   const opened = here.instance.ext?.[OPENED]
-  const nextDay = area.refresh.mode === 'days' && isSafeInt(opened) ? opened + (area.refresh.days ?? 1) : null
+  const nextDay = (area.refresh.mode === 'days' || area.refresh.mode === 'regen') && isSafeInt(opened) ? opened + (area.refresh.days ?? 1) : null
   const marker = here.sheet.markerAt(here.at.x, here.at.y)
   return {
     area: { id: area.id, name: area.name, district: area.district, grade: area.grade },
     floor: { index, count: place?.sheets.length ?? here.map.sheets.length, id: here.at.sheet, name: here.sheet.def.name },
     light: area.light, dark: l.dark, hasLight: l.light, sight: sightHere(k, { ...(here as GridCtx), instance: here.instance }),
-    refresh: { mode: area.refresh.mode, ...(area.refresh.days !== undefined ? { days: area.refresh.days } : {}), nextDay },
+    refresh: { mode: area.refresh.mode, ...(area.refresh.days !== undefined ? { days: area.refresh.days } : {}), ...(area.refresh.state !== undefined ? { state: area.refresh.state } : {}), nextDay },
     pending: pendingOn(here.sheet.def, here.instance),
+    flood: area.flood ? { active: floodActive(k, state, area), blocked: floodedFloors(k, state, area), mode: area.flood.mode ?? 'sink' } : null,
     standing: marker?.id ?? null,
     markers: markersOfSheet(here.sheet.def, here.sheetState.seen, here.sheetState.cells, here.sheet),
   }

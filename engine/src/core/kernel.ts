@@ -5,7 +5,9 @@ import type { ActionKernel } from './action/action'
 import { ActivityRegistry } from './action/activity'
 import { IntentRegistry } from './action/intents'
 import { TextRegistry } from './action/texts'
+import { FORM_FILL_ACTION, FormRegistry } from './action/forms'
 import { PromptVarRegistry } from './action/promptVars'
+import { PromptDataRegistry } from './action/promptData'
 import { registerCoreActivities } from './action/coreActivities'
 import { registerCoreBattleActions } from './battle/actions'
 import { unitTracks } from './battle/field'
@@ -36,10 +38,16 @@ export interface Kernel extends ActionKernel {
   /** 文字槽的登錄表：狀態裡程式寫的一段字，可以在背景被 AI 換成它寫的（報告的 texts 代辦；外殼執行；dev/adr/0020 第十一節） */
   texts: TextRegistry
   /**
-   * 提示詞的登錄表（dev/adr/0024 D4；M7-core-prompts）：vars 是變數字典裡「從遊戲狀態算得出來」的那幾個（PROMPTS 2.9 節）。
-   * 外殼在 Game.useKernel 登記內建的（主角、日期、時刻、時段、所在地）；功能可以加自己的
+   * 填表的登錄表（dev/adr/0027 第一節；M7-ai-wiring）：功能宣告一張表（從清單挑、範圍裡的整數、一段字、幾列同樣的欄），AI 照表交一份，
+   * 引擎只驗格式與範圍；表的 id 就是 AI 任務的 id（commission_gen、npc_act、flavor_roster、flavor_shop、npc_news）。外殼的 Game.readForm 讀、報告的 forms 代辦背景填
    */
-  prompts: { vars: PromptVarRegistry }
+  forms: FormRegistry
+  /**
+   * 提示詞的登錄表（dev/adr/0024 D4；M7-core-prompts）：vars 是變數字典裡「從遊戲狀態算得出來」的那幾個（PROMPTS 2.9 節）。
+   * 外殼在 Game.useKernel 登記內建的（主角、日期、時刻、時段、所在地）；功能可以加自己的。
+   * data 是注入配方的資料種類（PROMPTS 3.2 節；dev/adr/0027 第六節）：每一種一個 rows；任務要哪幾類由外殼的配方決定
+   */
+  prompts: { vars: PromptVarRegistry; data: PromptDataRegistry }
   /** 已經裝上的功能的 id */
   features: string[]
   /** 還沒跑第二段的功能 */
@@ -84,11 +92,14 @@ export function createKernel(features: Feature[] = [], opts: KernelOptions = {})
   base.content.defineKind({ kind: 'special_map', owner: 'core', validate: specialMapProblems })
   const activity = new ActivityRegistry(base.probe)
   registerCoreActivities(activity)
-  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe) }, features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
+  const k: Kernel = Object.assign(base, { actions, battle, activity, grid: new GridRegistry(base.probe), intents: new IntentRegistry(base.probe), texts: new TextRegistry(base.probe), forms: new FormRegistry(base.probe), prompts: { vars: new PromptVarRegistry(base.probe), data: new PromptDataRegistry(base.probe) }, features: [] as string[], pendingReady: [] as Feature[], warners: [] as Feature[] })
   // 區域狀態給 AI 讀（DOWNTIME 第 6 節「AI 只讀」；PROMPTS 2.9 節）：主角所在那一區進行中的狀態，一個一行。get_here 做好之後也從這裡讀
   k.prompts.vars.define({ id: 'district_state', owner: 'core', name: '主角所在那一區正在發生的事（區域狀態，一個一行）', example: '火拼（剩 2 天）：兩個幫派在街上開火，兩成的店拉下鐵門。', volatile: true, value: (s) => districtStateText(k, s) })
   // 閒話給 AI 讀（MEDIA 13.3 節；PROMPTS 2.9 節；dev/adr/0026 7.3 節）：傳到主角所在那一區的最多 3 則，略過玩家關掉的內容標籤
   k.prompts.vars.define({ id: 'buzz', owner: 'core', name: '傳到主角所在那一區的閒話（最多 3 則，一行一則）', example: '聽說有人在碼頭被拍到了。', volatile: true, value: (s) => buzzText(k, s) })
+  // 填表寫回去的那一份 system 報告（form.fill）：戰鬥與等著選的戰敗以外的每一種活動裡都放行（dev/adr/0027 第一節）。
+  // 戰鬥與戰敗裡不放行：那時候回來的就丟掉（填表的觸發點——進店、見到新的人、重逢、接委託——都不在戰鬥裡）
+  activity.allowEverywhere(`commit:${FORM_FILL_ACTION}`, 'core', ['battle', 'defeat'])
   for (const f of features) installFeature(k, f)
   return k
 }

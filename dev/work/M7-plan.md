@@ -659,6 +659,7 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - 2026-12-04：第 39 張 M7-image-comfy 完成：ComfyUI 設定組（Checkpoint、UNet、自訂流程）、LoRA、高解析修復、`/object_info` 檢查、匯入、upload→prompt→history→view、400 翻譯；43 個測試（注入 fetch，未連真機）。三題暫定見 9.9 AH～AJ。
 - 2026-12-04：第 32 張 M7-ai-providers-g 完成：Gemini（@google/genai，延後載入）、Vertex（快速模式金鑰＋服務帳戶 JWT／WebCrypto、token 快取）；27 個測試。待決 9.10 AK。
 - 2026-12-04：第 38 張 M7-ui-image-b 完成：立繪框、正文插圖（插在分鏡段落後、版本切換）、進階模式（審稿、圖生圖、塗遮罩局部重繪）；35 個測試。總指揮另修四個舊的紅燈（px 間距兩處、Math.random 掃描被註解誤觸、內容篩選表多了性別流動、示意包的 vehicle_rule 改用 patchCore）。待決 9.11 AL～AO。
+- 2026-12-04：B11 M7-world-gaps 完成：hazard、警報增援、營地、每週輪替、區域狀態重擺、整張重新生成、淹水與漲潮、quest 逐筆剔除核對；不變式 1640～1653；48 個測試。待決 9.12 AP～AU。
 - 不變式規則（M7 起）：每張交回後總指揮把號段收成連續，下一張從下一個號碼起派，invariants-doc 隨時保持綠。下一個號碼：1363。
 - 第 1 步完成：M7-gaps-core（GridUse.auto、BattleHull.parts、SaveRules.prOffset、BattleCover.tag、室內 indoor／indoorHere）、M7-ai-core（錯誤分類、retry-after、備用模型、served／refusal、任務參數逐欄合併、joinSystem、providers 注入、sanitizeSources、connectionTest）。pending：engine M7-gaps-feature、M7-vehicles，ui M7-ai-providers。已知漏洞：netcombat crowd.ts endRally 設遮蔽 0 沒清 tag（下次碰 crowd 補 delete c.tag）。設計書要改：PROMPTS 2.13、AI_TASKS 8、DATA 9.3/9.4 indoor（併入 M7-docs B 段）。
 - 第 2 步派出：5 M7-vehicles（不變式 1363～1372）、4 M7-gaps-feature（1373～1382）。
@@ -877,3 +878,17 @@ M6-plan「每一張都適用的規定」第 1～12 條照舊。這裡只寫改�
 - AO.（要你動手，不是選擇題）OpenAI 的局部重繪：OpenAI 要「透明處重畫」，我們的遮罩是「白色重畫」，送出前會轉換。只在假服務上驗過；你有 OpenAI 金鑰時請用一張圖試一次局部重繪，看有沒有塗反。其他服務不受影響。
 
 轉給架構師（之後的工單）：引擎沒有「這則紀錄有哪些插圖」的讀取介面（介面現在自己掃，紀錄多時會慢），建議 `Game.images.scenesOf(reportId)` 與按局列出的 `ImageStore.list`；插圖的段落分法依引擎的 `reportParagraphs`。
+
+### 9.12 等使用者：要地與任務區域（M7-world-gaps 回報，2026-12-04；照建議先做，不卡開工）
+
+前因：B11 補上了要地的危險（hazard）與警報增援、任務區域的營地、每週輪替、區域狀態重擺、整張重新生成、淹水漲潮。SITES 有些地方沒寫細，代理照最接近的設計先做：
+
+- AP. 危險（hazard，每進一層擲抵抗）算誰：(a) 只有主角（現在；報告短）／(b) 全隊各擲各的（更有團隊感，但報告變長、要重新平衡）。建議：(a)。
+- AQ. 警報響了以後走路要不要花時間：探索走路本來不花遊戲時間，不花的話玩家站著不動增援永遠不來。(a) 警報期間每步 1 分鐘（現在；可在規則表改）／(b) 永遠不花，增援只靠事件、休息、戰鬥推時間／(c) 每步 2 分鐘以上。建議：(a)。
+- AR. 增援時間要不要讀「那一區的預設值」（SITES 1.3 這樣寫，但區的資料沒有這欄）：(a) 每個入口自己寫，沒寫就沒有警報（現在）／(b) 給區加一個預設增援時間（要動區的內容種類）。建議：(a)，等區的資料要用時再說。
+- AS. 營地「睡一覺」和在別處睡要不要共用間隔：現在各算各的，可以先在營地睡、回街上再睡一次。(a) 各算各的（現在）／(b) 共用（要架構師先補一個共用的睡覺入口）。建議：(b)，已排進架構師的後續單；補好前維持 (a)。
+- AT. 重新生成的預設數字（每層挖 25～40 步、各種格子的數量）與潮汐範例（一天兩次、每次 3 小時）是代理自己訂的。(a) 先照暫定，模擬後再調／(b) 你現在給數字。建議：(a)。
+- AU. 區的內容資料要不要現在就用上這些新欄位（鏽帶荒地邊緣每週輪替、雨季排水道淹水、玻璃岸走私洞漲潮、骨場重新生成）：(a) 等內容批次再填（現在；遊戲裡暫時沒有這些區的變化）／(b) 現在填，要先定各區的樣板圖與數字。建議：(a)。
+
+轉給架構師（後續單）：共用的睡覺入口（AS）；`core/grid/gen.ts` 的出口檢查找不到樓梯，與 `genSpecProblems` 說法不一致（B11 在 regen 繞過了）。
+轉給 B12（介面）：`areaView.flood`、`areaView.refresh.state`、`alarmLeft(state)` 要顯示；新報告 `sites.camp`、`sites.hazard`，新拍子 `site.alarm`、`site.hazard`、`area.camp`。

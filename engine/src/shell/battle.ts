@@ -7,9 +7,9 @@
 
 import type { ReportDraft } from '../core/types'
 import { OUTCOME_NAME, endBattle } from '../core/battle/step'
-import type { ChainDef, ChainTemplate } from './ai/chain'
-import type { NarrateInput, NarrateOutput, RelateInput } from './ai/freeAction'
-import { castOf, relateEnabled } from './ai/freeAction'
+import type { ChainCtx, ChainDef, ChainTemplate } from './ai/chain'
+import type { NarrateInput, NarrateOutput, RelateInput, RelateOutput } from './ai/freeAction'
+import { relateCast, relateEnabled } from './ai/freeAction'
 
 export const BATTLE_END_TEMPLATE: ChainTemplate = {
   chain: 'battle_end',
@@ -36,6 +36,14 @@ export interface BattleEndInput {
   direction?: string
 }
 
+/** 這一場打的具名 NPC（單位帶 actor、角色是 npc；照單位的順序）：算關係的 <cast>。 */
+function fighters(ctx: ChainCtx): RelateInput['cast'] {
+  return relateCast(ctx.state, Object.values(ctx.state.battle?.units ?? {}).map((u) => u.actor))
+}
+
+/** 算關係交出的（走了退路或略過是沒有）。 */
+const relateOf = (ctx: ChainCtx): RelateOutput | undefined => ctx.draft.relate as RelateOutput | undefined
+
 export function battleEndChain(): ChainDef {
   return {
     template: BATTLE_END_TEMPLATE,
@@ -48,12 +56,16 @@ export function battleEndChain(): ChainDef {
       // 算關係要等 NPC 與關係的系統（M2）
       cast_present: (ctx) => ctx.k.features.includes('npcs') && Object.values(ctx.state.battle?.units ?? {}).some((u) => !!u.actor && ctx.state.actors[u.actor]?.role === 'npc'),
     },
-    aiEnabled: (step, ctx) => (step.task === 'narrate' ? ctx.settings.narrate : step.task === 'relate' ? relateEnabled : true),
+    // 算關係（M7-ai-wiring）：這一場有具名的 NPC 打過才問 AI
+    aiEnabled: (step, ctx) => (step.task === 'narrate' ? ctx.settings.narrate : step.task === 'relate' ? relateEnabled && fighters(ctx).length > 0 : true),
     aiInput: (step, ctx) => {
       if (step.task === 'relate') {
         const draft = ctx.draft.settle as ReportDraft
-        const fighters = new Set(Object.values(ctx.state.battle?.units ?? {}).flatMap((u) => (u.actor ? [u.actor] : [])))
-        return { cast: castOf(ctx.state).filter((c) => fighters.has(c.id)), report: { action: '戰鬥', summary: draft.outcome.summary } } satisfies RelateInput
+        return {
+          cast: fighters(ctx),
+          report: { action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, timeline: clipBeats(draft.timeline.map((b) => b.text)) },
+          state: ctx.state,
+        } satisfies RelateInput
       }
       if (step.task !== 'narrate') throw new Error(`戰鬥結束的鏈不認得 ${String(step.task)} 這個任務`)
       const direction = (ctx.input as BattleEndInput | null)?.direction
@@ -63,16 +75,23 @@ export function battleEndChain(): ChainDef {
         mode: step.mode ?? 'combat',
         // result 是結果給人看的名字（勝利、戰敗、脫離、投降）；outcome 是它的 id
         report: { kind: draft.kind, action: '戰鬥', outcome: draft.outcome.result, result: OUTCOME_NAME[draft.outcome.result] ?? draft.outcome.result, summary: draft.outcome.summary, party: draft.party, timeline },
-        results: draft.narration?.results ?? [],
+        // 定案的結果：戰鬥的結算，接著算關係交的（和報告的結果同一個順序）
+        results: [...(draft.narration?.results ?? []), ...(relateOf(ctx)?.lines ?? [])],
         ...(direction ? { direction } : {}),
       } satisfies NarrateInput
     },
     apply: (ctx) => {
       const draft = ctx.draft.settle as ReportDraft
       const text = (ctx.draft.polish as NarrateOutput | undefined) ?? (ctx.draft.text as NarrateOutput | undefined)
+      // 算關係交的變更與句子接在戰鬥的結算後面（沒有就和以前逐位元組相同）
+      const rel = relateOf(ctx)
+      const lines = rel?.lines ?? []
+      const results = [...(draft.narration?.results ?? []), ...lines]
       return {
         ...draft,
-        narration: { ...draft.narration, ...(text?.text ? { text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) } : {}) },
+        ...(rel?.changes.length ? { changes: [...draft.changes, ...rel.changes] } : {}),
+        ...(lines.length ? { outcome: { ...draft.outcome, summary: `${draft.outcome.summary}${lines.map((l) => `${l}。`).join('')}` } } : {}),
+        narration: { ...draft.narration, ...(lines.length ? { results } : {}), ...(text?.text ? { text: text.text, ...(text.uncovered.length ? { uncovered: text.uncovered } : {}) } : {}) },
       }
     },
   }

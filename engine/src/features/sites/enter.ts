@@ -4,9 +4,11 @@
 // 每次進去都重開一份地圖實例（W98）：地圖實例的 ext 照探索的慣例寫（guards、grade、dc_base、origin），探索自己讀。
 // 「人在哪一處」只看地圖實例的 place（placeOf）；state.location 一個字都不動（W95）。
 
-import type { Change, GameState, GridCtx, GridPos, GridUse, Kernel, Launch, MarkerDef, MapInstance, ReportDraft, ReportTrigger, SheetDef } from '../../core'
+import type { Change, GameState, GridCtx, GridPos, GridUse, Kernel, Launch, MarkerDef, MapInstance, ReportDraft, ReportTrigger, SheetDef, TimelineBeat } from '../../core'
 import { ActionBlocked, Sheet, attachActivityEnd, clone, closeMap, effectCtx, endActivity, gridHere, instanceDef, isRecord, isStreetMapKind, openMap, placeOf, sightHere, toMinutes } from '../../core'
 import type { SiteEntity, SiteEntryDef, SiteRun } from './model'
+import { alarmBeat, alarmStart } from './alarm'
+import { hazardOnEnter } from './hazard'
 import {
   ACT_ENTER, ACT_FLOOR, ACT_GATE, ACT_GO, ACT_LEAVE, ACT_THROWN, ACTIVITY, ENTER_FLOOR, OWNER, USE_CROSS, USE_ENTER, USE_LEAVE,
   defaultEntry, floorId, floorName, isStreetFrom, landOf, mapOfSite, readSites, readRun, sheetOfMap, siteOf, sitesChange, sitesOf, sitesWithoutRun, spawnOn,
@@ -61,7 +63,7 @@ interface Landing {
 }
 
 /** 進去的變更：開新的一份實例（站在 landing）、寫 run。 */
-function openChanges(k: Kernel, state: GameState, site: SiteEntity, entry: SiteEntryDef, land: Landing): { changes: Change[]; map: string; floor: string } {
+function openChanges(k: Kernel, state: GameState, site: SiteEntity, entry: SiteEntryDef, land: Landing, withAlarm = false): { changes: Change[]; map: string; floor: string } {
   const map = mapOfSite(k, site)
   const def = map ? sheetOfMap(map, land.floor) : undefined
   if (!map || !def) throw new ActionBlocked(`${site.name}的地圖現在打不開。`)
@@ -73,7 +75,7 @@ function openChanges(k: Kernel, state: GameState, site: SiteEntity, entry: SiteE
     ext: { grade, dc_base: 10 + grade * 2, origin: { sites: { site: site.id } }, guards: guardsOf(site, land.floor) },
   })
   const prev = readSites(state)
-  const run: SiteRun = { kind: 'site', id: site.id, map: opened.id, entry: entry.id, floor: land.floor, since: toMinutes(state.time) }
+  const run: SiteRun = { kind: 'site', id: site.id, map: opened.id, entry: entry.id, floor: land.floor, since: toMinutes(state.time), ...(withAlarm ? alarmStart(state, entry) : {}) }
   return { changes: [...opened.changes, sitesChange({ ...prev, run, seq: prev.seq + 1 })], map: opened.id, floor: land.floor }
 }
 
@@ -149,7 +151,7 @@ export function startSite(k: Kernel, state: GameState, rawSetup: unknown): Repor
   const def = defaultEntry(site)
   const map = mapOfSite(k, site)
   const land = moveLanding(site, def, map, s)
-  return [enterDraft(k, state, site, def, land, null)]
+  return [enterDraft(k, state, site, def, land, null, true)]
 }
 
 /** move 的落腳處：floor 寫了照它（整數或圖的 id）；at 沒寫時：沒寫 floor 是預設入口的 land，寫了 floor 是那一層第一個 E。 */
@@ -188,14 +190,17 @@ function gateDraft(state: GameState, site: SiteEntity, entry: SiteEntryDef): Rep
 }
 
 /** 進去（第 3 項）；from 是地下通道時，換掉的是 prev 那一處（先結束它）。 */
-function enterDraft(k: Kernel, state: GameState, site: SiteEntity, entry: SiteEntryDef, land: Landing, prev: SiteRun | null): ReportDraft {
+function enterDraft(k: Kernel, state: GameState, site: SiteEntity, entry: SiteEntryDef, land: Landing, prev: SiteRun | null, viaMove = false): ReportDraft {
   const changes: Change[] = []
   if (prev) changes.push(...closeMap(state, prev.map))
-  const opened = openChanges(k, state, site, entry, land)
+  const opened = openChanges(k, state, site, entry, land, !viaMove)
   changes.push(...opened.changes)
   const summary = `你從${entry.name}進了${site.name}（${floorName(k, site, opened.floor)}）。`
+  const alarm = viaMove ? null : alarmBeat(state, entry)
+  const hz = hazardOnEnter(k, state, site, opened.floor)
+  changes.push(...(hz?.changes ?? []))
   const d = draftOf(state, ACT_ENTER, summary, 'entered', changes, {
-    timeline: [beat(state, 'site.enter', summary, { site: site.id, entry: entry.id, floor: opened.floor })],
+    timeline: [beat(state, 'site.enter', summary, { site: site.id, entry: entry.id, floor: opened.floor }), ...(alarm ? [alarm] : []), ...(hz?.beats ?? [])],
     triggers: [enterFloor(site, opened.floor)],
   })
   return prev ? endDraft(k, state, prev, 'left', { site: prev.id, entry: prev.entry, to: site.id }, d) : d
@@ -232,8 +237,9 @@ function floorDraft(k: Kernel, state: GameState, site: SiteEntity, run: SiteRun,
   const changed = floor !== run.floor
   const name = floorName(k, site, floor)
   const summary = changed ? `你到了${site.name}的${name}。` : `你在${site.name}的${name}換了個位置。`
-  return draftOf(state, ACT_FLOOR, summary, changed ? 'floor' : 'moved', floorChanges(k, state, site, run, floor, land.at), {
-    timeline: [beat(state, 'site.floor', summary, { site: site.id, floor, from: run.floor })],
+  const hz = changed ? hazardOnEnter(k, state, site, floor) : null
+  return draftOf(state, ACT_FLOOR, summary, changed ? 'floor' : 'moved', [...floorChanges(k, state, site, run, floor, land.at), ...(hz?.changes ?? [])], {
+    timeline: [beat(state, 'site.floor', summary, { site: site.id, floor, from: run.floor }), ...(hz?.beats ?? [])],
     ...(changed ? { triggers: [enterFloor(site, floor)] } : {}),
   })
 }
@@ -255,20 +261,21 @@ export function goDraft(k: Kernel, state: GameState, siteId: string, entryId: st
 // ---- 離開（第 5 項） ----
 
 /** 離開的變更與去處：from 在街上是 move 回那一格；from 是另一處要地是開那一處。 */
-function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: SiteRun): { changes: Change[]; triggers: ReportTrigger[]; to: string } {
+function backChanges(k: Kernel, state: GameState, entry: SiteEntryDef, run: SiteRun): { changes: Change[]; triggers: ReportTrigger[]; to: string; beats: TimelineBeat[] } {
   const gone = closeMap(state, run.map)
   if (isStreetFrom(entry.from)) {
     if (!k.effects.has('move')) throw new ActionBlocked(NO_STREET)
     const res = k.effects.resolve([{ kind: 'move', block: entry.from.block, at: entry.from.facility }], effectCtx(k, state, { source: 'builtin' }))
     if (res.errors.length) throw new ActionBlocked(`回不到街上（${res.errors.join('；')}）。`)
-    return { changes: [...gone, sitesChange(sitesWithoutRun(state)), ...res.changes], triggers: [], to: entry.from.block }
+    return { changes: [...gone, sitesChange(sitesWithoutRun(state)), ...res.changes], triggers: [], to: entry.from.block, beats: [] }
   }
   const other = siteOf(k, entry.from.site)
   const floor = other ? floorId(other, entry.from.floor) : null
   if (!other || !floor) throw new ActionBlocked('通道的另一頭走不回去。')
   const back = defaultEntry(other)
   const opened = openChanges(k, state, other, back, { floor, at: entry.from.at })
-  return { changes: [...gone, ...opened.changes], triggers: [enterFloor(other, floor)], to: other.id }
+  const hz = hazardOnEnter(k, state, other, floor)
+  return { changes: [...gone, ...opened.changes, ...(hz?.changes ?? [])], triggers: [enterFloor(other, floor)], to: other.id, beats: hz?.beats ?? [] }
 }
 
 /** 站在入口（land.at）上離開。 */
@@ -285,7 +292,7 @@ export function leaveDraft(k: Kernel, state: GameState, entryId: string): Report
   const back = backChanges(k, state, entry, run)
   const summary = isStreetFrom(entry.from) ? `你從${entry.name}離開了${site.name}。` : `你從${entry.name}回到另一頭。`
   const d = draftOf(state, ACT_LEAVE, summary, 'left', back.changes, {
-    timeline: [beat(state, 'site.leave', summary, { site: site.id, entry: entry.id, to: back.to })],
+    timeline: [beat(state, 'site.leave', summary, { site: site.id, entry: entry.id, to: back.to }), ...back.beats],
     ...(back.triggers.length ? { triggers: back.triggers } : {}),
   })
   return endDraft(k, state, run, 'left', { site: site.id, entry: entry.id }, d)

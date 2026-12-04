@@ -84,8 +84,14 @@ export function guardHooks<T>(k: StateKernel, state: GameState, names: string, r
  * texts 是 { slot, ref } 的陣列（兩個都是非空字串）、triggers 是 { point, where? } 的陣列（point 非空字串，where 沒有就算了、有的話要是物件）。
  * 回傳問題的清單（每條一句話）；undefined 與空陣列都算沒事。
  */
-export function agendaProblems(texts: unknown, triggers: unknown): string[] {
+export function agendaProblems(texts: unknown, triggers: unknown, forms?: unknown): string[] {
   const p: string[] = []
+  if (forms !== undefined) {
+    if (!Array.isArray(forms)) p.push('forms 要是陣列')
+    else forms.forEach((t: unknown, i) => {
+      if (!isRecord(t) || typeof t.form !== 'string' || !t.form || typeof t.ref !== 'string' || !t.ref) p.push(`forms[${i}] 要有 form 與 ref（都是非空字串）`)
+    })
+  }
   if (texts !== undefined) {
     if (!Array.isArray(texts)) p.push('texts 要是陣列')
     else texts.forEach((t: unknown, i) => {
@@ -148,11 +154,12 @@ function commitTree(k: StateKernel, work: GameState, draft: ReportDraft, depth: 
       // texts、triggers 接在這份報告自己的後面（不去重；格式照 agendaProblems，壞的整份不收，訊息點名是誰回的）
       const answer: ReportBeforeAnswer = Array.isArray(result) ? { changes: result } : result
       d.changes.push(...clone(answer.changes ?? []))
-      if (answer.texts !== undefined || answer.triggers !== undefined) {
-        const bad = agendaProblems(answer.texts, answer.triggers)
+      if (answer.texts !== undefined || answer.triggers !== undefined || answer.forms !== undefined) {
+        const bad = agendaProblems(answer.texts, answer.triggers, answer.forms)
         if (bad.length) throw new ChangeError([`report.before（${owner}）回傳的${bad.join('、')}`])
         if (answer.texts?.length) d.texts = [...(d.texts ?? []), ...clone(answer.texts)]
         if (answer.triggers?.length) d.triggers = [...(d.triggers ?? []), ...clone(answer.triggers)]
+        if (answer.forms?.length) d.forms = [...(d.forms ?? []), ...clone(answer.forms)]
       }
       const lines = (answer as { lines?: string[] }).lines?.filter((l) => typeof l === 'string' && l.length > 0) ?? []
       if (lines.length > 0) {

@@ -120,8 +120,9 @@ export function goodReply(req: AiRequest): FakeReply {
       const say = (max: number, n = 0): string => `${AUTO_TEXT}${n || ''}`.slice(0, max)
       return { json: Object.fromEntries(Object.entries(limits).map(([k, l]) => [k, l.lines ? Array.from({ length: Math.min(l.lines[1], Math.max(1, l.lines[0])) }, (_, i) => say(l.max, i + 1)) : say(l.max)])) }
     }
+    // 一般的鏈（M7-ai-wiring）：交空的清單（什麼都不記；要測變化的用劇本）
     case 'relate':
-      return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : {} }
+      return { json: input.scene ? { items: (input.cast as Array<{ id: string; range: [number, number] }>).map((c) => ({ id: c.id, amount: Math.round((c.range[0] + c.range[1]) / 2) })) } : { items: [] } }
     // 生圖的預處理與分鏡（M7-image-core）
     case 'image_prompt':
       return { json: { positive: input.purpose === 'scene' ? 'fake character' : 'fake portrait' } }
@@ -137,8 +138,33 @@ export function goodReply(req: AiRequest): FakeReply {
       return { json: { suggestions: first === undefined ? [] : [{ block: first, excerpt: '', kind: 'vague', problem: '（假的服務商）這一塊沒說清楚對象與程度。', fix: '（假的服務商）寫明對誰、做到什麼程度。' }] } }
     }
     default:
+      // 填表（dev/adr/0027 第一節）：<input> 有 form 與 fields 的任務，照每一欄交一份合格的（fakeForm）
+      if (typeof input.form === 'string' && input.fields && typeof input.fields === 'object') return { json: fakeForm(input.fields as Record<string, FakeFormField>) }
       return { json: {} }
   }
+}
+
+/** 假的服務商讀的表的一欄（formInputJson 的 fields）。 */
+interface FakeFormLeaf { type: 'pick' | 'int' | 'text'; min?: number; max?: number; from?: Array<{ id: string }>; lines?: [number, number] }
+type FakeFormField = FakeFormLeaf | { type: 'rows'; min: number; max: number; of: Record<string, FakeFormLeaf> }
+
+/**
+ * 自動模式的一份表：pick 挑清單的前幾個（要挑 min 個就挑前 min 個，至少 1 個、不超過上限）；int 交下限；text 交 AUTO_TEXT（截到上限；有句數的交下限那麼多句、至少 1 句）；
+ * rows 交下限那麼多列（至少 1 列、不超過上限），每一列照上面交。
+ */
+export function fakeForm(fields: Record<string, FakeFormField>): Record<string, unknown> {
+  const leaf = (f: FakeFormLeaf): unknown => {
+    if (f.type === 'pick') return (f.from ?? []).slice(0, Math.min(f.max ?? 0, Math.max(f.min ?? 0, 1))).map((o) => o.id)
+    if (f.type === 'int') return f.min ?? 0
+    const say = (n = 0): string => `${AUTO_TEXT}${n || ''}`.slice(0, f.max ?? AUTO_TEXT.length)
+    return f.lines ? Array.from({ length: Math.min(f.lines[1], Math.max(1, f.lines[0])) }, (_, i) => say(i + 1)) : say()
+  }
+  return Object.fromEntries(Object.entries(fields).map(([k, f]) => {
+    if (f.type !== 'rows') return [k, leaf(f)]
+    const rows = f as Extract<FakeFormField, { type: 'rows' }>
+    const n = Math.min(rows.max, Math.max(rows.min, 1))
+    return [k, Array.from({ length: n }, () => Object.fromEntries(Object.entries(rows.of).map(([sub, g]) => [sub, leaf(g)])))]
+  }))
 }
 
 /** 成人場景的對抗劇本（M4-core-scene-ai）：每一個是一個任務交出不合規的回應。不放進 ADVERSARIAL_MODES（那一組會被每個任務的測試逐個跑）。 */

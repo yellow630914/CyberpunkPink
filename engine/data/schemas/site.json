@@ -88,6 +88,91 @@
               "help": "只存、不讀（SITES W100）。",
               "widget": "json"
             }
+          },
+          "hazard": {
+            "type": "object",
+            "properties": {
+              "strain_per_stage": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "x-cpp": {
+                  "label": "感載",
+                  "help": "每進這一層，主角的感載 +這麼多（最多加到上限 − 1）。"
+                }
+              },
+              "resist": {
+                "type": "object",
+                "properties": {
+                  "attr": {
+                    "type": "string",
+                    "enum": [
+                      "body",
+                      "reflex",
+                      "tech",
+                      "intellect",
+                      "resolve",
+                      "charm"
+                    ],
+                    "x-cpp": {
+                      "label": "屬性"
+                    }
+                  },
+                  "skill": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "x-cpp": {
+                      "label": "基本功"
+                    }
+                  },
+                  "dc": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 40,
+                    "x-cpp": {
+                      "label": "DC"
+                    }
+                  }
+                },
+                "required": [
+                  "attr",
+                  "dc"
+                ],
+                "x-cpp": {
+                  "label": "抵抗檢定",
+                  "help": "每進這一層擲一次。"
+                }
+              },
+              "fail": {
+                "type": "object",
+                "properties": {
+                  "immersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10,
+                    "x-cpp": {
+                      "label": "沉溺"
+                    }
+                  },
+                  "load": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "x-cpp": {
+                      "label": "感載"
+                    }
+                  }
+                },
+                "x-cpp": {
+                  "label": "失敗的後果",
+                  "help": "要和抵抗檢定一起寫。"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "層的危害",
+              "help": "只有要地讀；每進一層算一次（SITES 15 節，M7-world-gaps）。至少寫感載或抵抗檢定其中一樣。"
+            }
           }
         },
         "required": [
@@ -292,6 +377,15 @@
               "label": "要先打一場",
               "help": "{ foes, faction?, cover? }。"
             }
+          },
+          "alarm_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "x-cpp": {
+              "label": "警報後增援幾分鐘到",
+              "help": "用這個入口進來（強闖）就拉警報；要地要有 reinforce 才有人趕來。"
+            }
           }
         },
         "required": [
@@ -364,6 +458,49 @@
         "help": "記憶旗標的名字（site:<id>:<事> 的 <事>）。",
         "widget": "tags"
       }
+    },
+    "reinforce": {
+      "type": "object",
+      "properties": {
+        "foes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/unit"
+          },
+          "x-cpp": {
+            "label": "敵人",
+            "help": "至少一個。",
+            "widget": "json"
+          }
+        },
+        "faction": {
+          "type": "string",
+          "pattern": "\\S",
+          "x-cpp": {
+            "label": "勢力",
+            "ref": "faction"
+          }
+        },
+        "cover": {
+          "type": [
+            "string",
+            "object"
+          ],
+          "x-cpp": {
+            "label": "遮蔽配置",
+            "help": "dense、medium、sparse、one_sided 其中一個，或八格逐格寫 { ally, foe }。",
+            "widget": "json"
+          }
+        }
+      },
+      "required": [
+        "foes"
+      ],
+      "x-cpp": {
+        "label": "警報後的增援",
+        "help": "{ foes, faction?, cover? }：警報時間到了，在玩家站的那一格開打。"
+      }
     }
   },
   "required": [
@@ -416,6 +553,18 @@
           "name": "大廳",
           "access": {
             "badge": true
+          },
+          "hazard": {
+            "strain_per_stage": 10,
+            "resist": {
+              "attr": "resolve",
+              "skill": "composure",
+              "dc": 13
+            },
+            "fail": {
+              "immersion": 2,
+              "load": 5
+            }
           }
         },
         {
@@ -452,7 +601,8 @@
             ],
             "faction": "hizakura",
             "cover": "medium"
-          }
+          },
+          "alarm_minutes": 10
         },
         {
           "id": "roof",
@@ -483,7 +633,18 @@
       },
       "memory": [
         "met_guard"
-      ]
+      ],
+      "reinforce": {
+        "foes": [
+          {
+            "from": "enemy",
+            "id": "en_hz_riot",
+            "grade": 3
+          }
+        ],
+        "faction": "hizakura",
+        "cover": "medium"
+      }
     }
   ],
   "$defs": {

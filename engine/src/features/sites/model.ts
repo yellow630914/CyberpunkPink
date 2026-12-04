@@ -11,7 +11,7 @@
 // 狀態 state.ext.sites = { run?: { kind: 'site' | 'area', id, map, entry, floor, since }, seq }：進行中（活動 site）＝ run 在。floor 是圖的 id；seq 是進來過幾次（area 留給 M6-areas）。
 
 import type { Change, Condition, ContentEntry, GameState, Kernel, SheetDef, SpecialMapEntry, UnitRef } from '../../core'
-import { Sheet, isRecord, isSafeInt } from '../../core'
+import { ATTR_IDS, Sheet, isRecord, isSafeInt } from '../../core'
 
 export const OWNER = 'sites'
 export const KIND = 'site'
@@ -37,10 +37,21 @@ export const SITE_ALLOW: readonly string[] = [
   'event.start', 'commit:event.', 'scene.start', 'commit:scene.', 'commit:defeat.', 'commit:gear.', 'commit:drug.', 'commit:medical.', 'chain:free_action',
 ]
 
+/** 層的危害（M7-world-gaps；SITES 15 節）：每進這一層算一次，只有要地讀。 */
+export interface SiteHazard {
+  /** 那一層的感載 +這麼多（夾在感載上限 − 1；沒寫是 0） */
+  strain_per_stage?: number
+  /** 抵抗檢定（擲一次）；沒寫就沒有檢定 */
+  resist?: { attr: string; skill?: string; dc: number }
+  /** 檢定失敗的後果；只有寫了 resist 才有意義 */
+  fail?: { immersion?: number; load?: number }
+}
+
 export interface SiteFloor {
   id: string
   name: string
   access?: unknown
+  hazard?: SiteHazard
 }
 
 export type SiteFrom = { block: string; facility: string } | { site: string; floor: string | number; at: string }
@@ -58,6 +69,8 @@ export interface SiteEntryDef {
   land: { floor: string | number; at: string }
   requires?: Condition | Condition[]
   fight?: SiteFight
+  /** 用這個入口進來（強闖）就拉警報：待滿這麼多分鐘增援趕到（M7-world-gaps；SITES 1.3、15 節） */
+  alarm_minutes?: number
 }
 
 export interface SiteGuard {
@@ -75,6 +88,8 @@ export interface SiteEntity extends ContentEntry {
   entries: SiteEntryDef[]
   guards?: Record<string, Record<string, SiteGuard>>
   memory?: string[]
+  /** 警報之後趕來的增援（M7-world-gaps）；沒寫就是警報響了也沒人來 */
+  reinforce?: SiteFight
 }
 
 export interface SiteRun {
@@ -88,6 +103,8 @@ export interface SiteRun {
   floor: string
   /** 進來的總分鐘 */
   since: number
+  /** 警報（M7-world-gaps）：at 是增援到的那一刻（總分鐘）；done 是已經響過了 */
+  alarm?: { at: number; done?: boolean }
 }
 
 export interface SitesState {
@@ -97,6 +114,8 @@ export interface SitesState {
   kept?: Record<string, string>
   /** 任務區域：每一區進去過幾次（區 id → 次數；重擺的亂數用途照它） */
   visits?: Record<string, number>
+  /** 任務區域：最近一次在營地睡完的那一刻（總分鐘；M7-world-gaps） */
+  camped?: number
 }
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -113,10 +132,13 @@ export function readSites(state: Pick<GameState, 'ext'>): SitesState {
   const ok = isRecord(run) && (run.kind === 'site' || run.kind === 'area') && isText(run.id) && isText(run.map) && isText(run.entry) && isText(run.floor) && typeof run.since === 'number'
   const kept = isRecord(r.kept) ? Object.fromEntries(Object.entries(r.kept).filter((e): e is [string, string] => isText(e[1]))) : {}
   const visits = isRecord(r.visits) ? Object.fromEntries(Object.entries(r.visits).filter((e): e is [string, number] => isSafeInt(e[1]) && e[1] >= 0)) : {}
+  const alarm = ok && isRecord((run as Record<string, unknown>).alarm) ? ((run as Record<string, unknown>).alarm as Record<string, unknown>) : null
+  const alarmOk = alarm !== null && typeof alarm.at === 'number' && Number.isFinite(alarm.at)
   return {
-    ...(ok ? { run: { kind: run.kind as 'site' | 'area', id: run.id as string, map: run.map as string, entry: run.entry as string, floor: run.floor as string, since: run.since as number } } : {}),
+    ...(ok ? { run: { kind: run.kind as 'site' | 'area', id: run.id as string, map: run.map as string, entry: run.entry as string, floor: run.floor as string, since: run.since as number, ...(alarmOk ? { alarm: { at: alarm!.at as number, ...(alarm!.done === true ? { done: true } : {}) } } : {}) } } : {}),
     seq: isSafeInt(r.seq) && r.seq >= 0 ? r.seq : 0,
     ...(Object.keys(kept).length ? { kept } : {}), ...(Object.keys(visits).length ? { visits } : {}),
+    ...(isSafeInt(r.camped) && r.camped >= 0 ? { camped: r.camped } : {}),
   }
 }
 
@@ -228,6 +250,34 @@ export function requiresProblems(k: Pick<Kernel, 'conditions'>, raw: unknown, at
   return k.conditions.validate(raw, at)
 }
 
+const HAZARD_KEYS = ['strain_per_stage', 'resist', 'fail']
+const FAIL_KEYS = ['immersion', 'load']
+
+/** 層的 hazard 格式（M7-world-gaps）：{ strain_per_stage?, resist?: { attr, skill?, dc }, fail?: { immersion?, load? } }，至少寫感載或檢定其中一樣；fail 要和 resist 一起寫。 */
+export function hazardProblems(raw: unknown, at: string): string[] {
+  if (!isRecord(raw)) return [`${at} 要是 { strain_per_stage?, resist?: { attr, skill?, dc }, fail?: { immersion?, load? } }`]
+  const p = Object.keys(raw).filter((x) => !HAZARD_KEYS.includes(x)).map((x) => `${at}.${x} 不是 hazard 的欄位（只有 ${HAZARD_KEYS.join('、')}）`)
+  if (raw.strain_per_stage !== undefined && !(isSafeInt(raw.strain_per_stage) && raw.strain_per_stage >= 0 && raw.strain_per_stage <= 100)) p.push(`${at}.strain_per_stage 要是 0～100 的整數（感載）`)
+  if (raw.strain_per_stage === undefined && raw.resist === undefined) p.push(`${at}：至少要寫 strain_per_stage（感載）或 resist（抵抗檢定）其中一樣`)
+  if (raw.resist !== undefined) {
+    const r = raw.resist
+    if (!isRecord(r) || !(ATTR_IDS as readonly string[]).includes(r.attr as string) || (r.skill !== undefined && !isText(r.skill)) || !(isSafeInt(r.dc) && r.dc >= 1 && r.dc <= 40)) {
+      p.push(`${at}.resist 要是 { attr（${ATTR_IDS.join('、')} 其中一個）, skill?, dc（1～40）}`)
+    }
+  }
+  if (raw.fail !== undefined) {
+    const f = raw.fail
+    if (raw.resist === undefined) p.push(`${at}.fail 要和 resist（抵抗檢定）一起寫`)
+    if (!isRecord(f)) p.push(`${at}.fail 要是 { immersion?, load? }`)
+    else {
+      for (const x of Object.keys(f)) if (!FAIL_KEYS.includes(x)) p.push(`${at}.fail.${x} 不是 fail 的欄位（只有 ${FAIL_KEYS.join('、')}）`)
+      if (f.immersion !== undefined && !(isSafeInt(f.immersion) && f.immersion >= 1 && f.immersion <= 10)) p.push(`${at}.fail.immersion 要是 1～10 的整數（沉溺）`)
+      if (f.load !== undefined && !(isSafeInt(f.load) && f.load >= 1 && f.load <= 100)) p.push(`${at}.fail.load 要是 1～100 的整數（感載）`)
+    }
+  }
+  return p
+}
+
 /** 內容種類 site 一筆的格式（載入時；不查別的內容）。 */
 export function siteProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, unknown>): string[] {
   const p: string[] = []
@@ -241,6 +291,7 @@ export function siteProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
   else {
     e.floors.forEach((f, i) => {
       if (!isRecord(f) || !isText(f.id) || !isText(f.name)) p.push(`floors[${i}] 要是 { id（圖的 id）, name, access? }`)
+      else if (f.hazard !== undefined) p.push(...hazardProblems(f.hazard, `floors[${i}].hazard`))
     })
     floorIds = e.floors.filter(isRecord).map((f) => String(f.id))
     if (new Set(floorIds).size !== floorIds.length) p.push('floors 的 id 不能重複')
@@ -258,6 +309,7 @@ export function siteProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
       if (!isRecord(x.land) || !floorLike(x.land.floor) || !isText(x.land.at)) p.push(`${at}.land 要是 { floor, at }（at 是那一層的 E 標記）`)
       p.push(...requiresProblems(k, x.requires, `${at}.requires`))
       if (x.fight !== undefined) p.push(...fightProblems(x.fight, `${at}.fight`))
+      if (x.alarm_minutes !== undefined && !(isSafeInt(x.alarm_minutes) && x.alarm_minutes >= 1 && x.alarm_minutes <= 1440)) p.push(`${at}.alarm_minutes 要是 1～1440 的整數（強闖後幾分鐘增援到）`)
     })
     if (new Set(ids).size !== ids.length) p.push('entries 的 id 不能重複')
   }
@@ -276,6 +328,7 @@ export function siteProblems(k: Pick<Kernel, 'conditions'>, e: Record<string, un
     }
   }
   if (e.memory !== undefined && !(Array.isArray(e.memory) && e.memory.every(isText))) p.push('memory 要是記憶旗標的名字（字串）的陣列')
+  if (e.reinforce !== undefined) p.push(...fightProblems(e.reinforce, 'reinforce'))
   return p
 }
 
@@ -308,6 +361,7 @@ export function siteReadyProblems(k: Kernel): string[] {
     if (k.content.hasKind('district') && !k.content.has('district', site.district)) p.push(`${at}：district ${site.district} 查不到`)
     if (site.owner !== undefined && k.content.hasKind('faction') && !k.content.has('faction', site.owner)) p.push(`${at}：owner ${site.owner} 查不到（faction）`)
     const foeSource = (from: string): boolean => hasFoeSource(k, from)
+    for (const f of site.reinforce?.foes ?? []) if (!hasFoeSource(k, f.from)) p.push(`${at}：reinforce.foes：沒有「${f.from}」這種單位的來源（還沒有功能註冊它）`)
     site.entries.forEach((e, i) => {
       const where = `${at}：entries[${i}]（${e.id}）`
       const land = floorId(site, e.land.floor)
@@ -360,6 +414,7 @@ export function siteWarnings(k: Pick<Kernel, 'content'>): string[] {
   for (const site of sitesOf(k)) {
     if (site.entries.length < 2) w.push(`要地 ${site.id}（${site.name}）只有 ${site.entries.length} 個入口：SITES 1.3 要求至少兩種，其中一種不用打。`)
     else if (site.entries.every((e) => e.fight !== undefined)) w.push(`要地 ${site.id}（${site.name}）的每個入口都要先打一場：SITES 1.3 要求至少有一種不用打。`)
+    if (site.reinforce === undefined && site.entries.some((e) => e.alarm_minutes !== undefined)) w.push(`要地 ${site.id}（${site.name}）有入口寫了 alarm_minutes 卻沒寫 reinforce：警報響了也不會有人趕來。`)
   }
   return w
 }

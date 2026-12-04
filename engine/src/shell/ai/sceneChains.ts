@@ -166,7 +166,8 @@ export function adultActionChain(): ChainDef {
         case 'judge': return ctx.settings.judge_free
         case 'narrate': return ctx.settings.narrate
         case 'reward': return !rewardByRules(ctx.k, (ctx.draft.roll as ActionPending).input.kind)
-        case 'relate': return relateEnabled
+        // 算關係（M7-ai-wiring）：和自由行動同一條規矩（這一次沒有真的在場的人就不問）
+        case 'relate': return relateEnabled && (free.aiEnabled?.(step, asFree(ctx)) ?? true)
         default: return true
       }
     },

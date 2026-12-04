@@ -4,7 +4,8 @@
 
 import type { GridEffect, GridSheetCtx, Kernel } from '../../core'
 import { clone } from '../../core'
-import { enterFloor } from './enter'
+import { enterFloor, draftOf } from './enter'
+import { hazardOnEnter } from './hazard'
 import { readRun, readSites, siteOf, sitesChange } from './model'
 
 export function onSheet(k: Kernel, ctx: GridSheetCtx & { from: string }): GridEffect | void {
@@ -13,7 +14,10 @@ export function onSheet(k: Kernel, ctx: GridSheetCtx & { from: string }): GridEf
   if (!run || run.kind !== 'site' || run.map !== ctx.instance.id || !place || place.where !== 'site' || !place.sheets.includes(ctx.at.sheet)) return
   const site = siteOf(k, run.id)
   if (!site || ctx.at.sheet === run.floor) return
+  // 層的危害（M7-world-gaps）：換層算一次；擲檢定與後果放在接著提交的一份報告（走路到這一格為止）
+  const hz = hazardOnEnter(k, ctx.state, site, ctx.at.sheet)
   return {
+    ...(hz ? { followUps: [draftOf(ctx.state, 'sites.hazard', hz.line ?? '這一層有東西壓著你。', hz.ok === false ? 'hazard_failed' : 'hazard', hz.changes, { timeline: hz.beats })] } : {}),
     changes: [
       { op: 'map.ext', map: run.map, value: { ...clone(ctx.instance.ext ?? {}), guards: clone(site.guards?.[ctx.at.sheet] ?? {}) } },
       sitesChange({ ...readSites(ctx.state), run: { ...run, floor: ctx.at.sheet } }),
