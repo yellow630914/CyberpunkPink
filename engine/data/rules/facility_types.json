@@ -423,5 +423,20 @@
       "sell"
     ],
     "construct_shop": true
+  },
+  {
+    "id": "used_car_lot",
+    "name": "二手車行",
+    "functions": [
+      "buy",
+      "sell"
+    ]
+  },
+  {
+    "id": "vehicle_mod_shop",
+    "name": "載具改裝",
+    "functions": [
+      "modify"
+    ]
   }
 ]

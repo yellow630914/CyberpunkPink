@@ -1,0 +1,150 @@
+[
+  {
+    "id": "lore_demo_city",
+    "name": "緋夜城",
+    "uid": 9001,
+    "comment": "緋夜城",
+    "key": [],
+    "keysecondary": [],
+    "content": "緋夜城是西岸的港口城市，住著大約七百萬人。日夜的分別只剩廣告的顏色：霓虹把天空染成粉紫，街上的人說話時總帶著一點倦意。巨型企業的勢力比政府大，街頭則是幫派與車族的地盤。這座城市的科技是從情慾產業長出來的，所以感覺、快感與耐受在這裡都是被公開談論的日常話題。",
+    "order": 100,
+    "constant": true,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "constant",
+        "adult": false,
+        "topics": [],
+        "tasks": []
+      }
+    }
+  },
+  {
+    "id": "lore_demo_bridge",
+    "name": "邊緣橋",
+    "uid": 9002,
+    "comment": "邊緣橋",
+    "key": [
+      "邊緣橋",
+      "橋接",
+      "接橋"
+    ],
+    "keysecondary": [],
+    "content": "街上的人叫它「橋」。每個接進神經的東西——義肢的觸覺、網路的資料流、機甲的回饋——都得過這座橋，所以用的時候總帶著一層舒服的底色。管理權限握在誰手上，是這座城市最麻煩的一件事：有人把它看成自己的身體，有人把它看成一份和公司簽的合約。",
+    "order": 100,
+    "constant": false,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "keyword",
+        "adult": false,
+        "topics": [],
+        "tasks": []
+      }
+    }
+  },
+  {
+    "id": "lore_demo_ave42",
+    "name": "四十二番街",
+    "uid": 9003,
+    "comment": "四十二番街",
+    "key": [],
+    "keysecondary": [],
+    "content": "四十二番街貫穿市中心，是整座城市最亮的一條街。夜店的低音從地面傳上來，人偶館的招牌輪流閃著，感官帶的攤販把聲音壓得很低、笑得很甜。白天它像一條睡不醒的大蛇，到了黃金時段才慢慢亮起來。診所就夾在酒吧與攤位之間，沒有人覺得奇怪。",
+    "order": 100,
+    "constant": false,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "district",
+        "adult": false,
+        "topics": [],
+        "tasks": [],
+        "districts": [
+          "ave42"
+        ]
+      }
+    }
+  },
+  {
+    "id": "lore_demo_innersea",
+    "name": "內海",
+    "uid": 9004,
+    "comment": "內海",
+    "key": [],
+    "keysecondary": [],
+    "content": "內海是粉牆裡面的網路：公共的水域，加上一座座設了防的子網。在這裡的人不叫上網，叫下水。水面上很平靜，招牌與廣告浮在上面；往下潛，水就變冷、變暗，每一道防火牆都像一道閘門。潛入的人不管看起來是誰，在水裡都只是一個接著橋的影子。",
+    "order": 100,
+    "constant": false,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "layer",
+        "adult": false,
+        "topics": [],
+        "tasks": [],
+        "layer": "net"
+      }
+    }
+  },
+  {
+    "id": "lore_demo_rustbelt",
+    "name": "鏽帶",
+    "uid": 9005,
+    "comment": "鏽帶",
+    "key": [],
+    "keysecondary": [],
+    "content": "鏽帶在城牆外面，是工廠、回收場與一大片被風吹乾的荒地。這裡的人不怎麼談城裡的事，談的是路況、油價與誰的車昨晚沒回來。機甲的殘骸堆成山，拾荒者在山腳下搭營，傍晚的風帶著鐵鏽與燒焦的塑膠味。",
+    "order": 100,
+    "constant": false,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "district",
+        "adult": false,
+        "topics": [],
+        "tasks": [],
+        "districts": [
+          "rust"
+        ],
+        "variants": [
+          {
+            "flags": [
+              "world:sandstorm_rust"
+            ],
+            "content": "鏽帶被沙暴壓住了。天空是髒黃色的，能見度不到十步，公路封閉，車族把車圍成一圈，等風過去。每個人的靴子與頭髮都沾滿細沙，連說話聲都被悶在布巾後面。"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "lore_demo_vehicles",
+    "name": "車與燒蜜醇",
+    "uid": 9006,
+    "comment": "車與燒蜜醇",
+    "key": [
+      "機車",
+      "重機",
+      "汽車",
+      "皮卡",
+      "浮空車",
+      "載具",
+      "開車",
+      "燒蜜醇"
+    ],
+    "keysecondary": [],
+    "content": "城裡的車全部燒蜜醇。星旗的皮卡耐撞、能載貨，織女的浮空車又快又貴、每一趟都有紀錄，緋櫻的重機是特攻姬的最愛，車族的改裝車在荒地上跑得最遠。每一台車的牌照都綁在車主的橋上，所以沒有登記的車，大家心裡都有數是怎麼來的。",
+    "order": 100,
+    "constant": false,
+    "disable": false,
+    "extensions": {
+      "cpp": {
+        "mode": "keyword",
+        "adult": false,
+        "topics": [],
+        "tasks": []
+      }
+    }
+  }
+]

@@ -73,9 +73,10 @@ describe('A：creation 替主角回答 body.of（41a 第 1 項）', () => {
     })
   })
 
-  it('只替主角回答：別的角色、沒有這個人是 null（M7 只做主角，Q37）', () => {
+  it('只替主角回答：主角有回答；別的角色、沒有這個人是 null（M7 只做主角，Q37）', () => {
     const g = created()
     g.state.actors.npc_x = { ...g.state.actors.pc!, id: 'npc_x', name: '甲', role: 'npc', ext: { profile: { look: { body: { bust_size: '爆' } } } } }
+    expect(bodySheetOf(g.k, g.state, 'pc')).toMatchObject({ who: 'pc', owner: 'creation' })
     expect(bodySheetOf(g.k, g.state, 'npc_x')).toBeNull()
     expect(bodySheetOf(g.k, g.state, 'nobody')).toBeNull()
   })

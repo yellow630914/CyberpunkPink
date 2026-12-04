@@ -1,0 +1,32 @@
+[
+  {
+    "id": "mf_sword_3",
+    "name": "御劍 III",
+    "desc": "崑崙的機甲，裡面有一個劍靈人設的陪伴 AI（器靈）；器靈要訂閱。",
+    "brand": "kunlun",
+    "grade": 3,
+    "legal": "banned",
+    "price": 3960000,
+    "frame_price": 7920,
+    "durability": 45,
+    "armor_bonus": 4,
+    "ap_bonus": 2,
+    "duration": "2+sync",
+    "hardpoints": [
+      2,
+      2,
+      2
+    ],
+    "backlash": [
+      10,
+      20,
+      30,
+      50
+    ],
+    "repair_coef": 1.1,
+    "series": "mf_sword",
+    "traits": [
+      "spirit"
+    ]
+  }
+]

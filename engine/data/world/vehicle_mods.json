@@ -1,0 +1,42 @@
+[
+  {
+    "id": "vm_turbo",
+    "name": "渦輪加壓",
+    "price": 2400,
+    "effect": {
+      "trip_mult": 0.8
+    }
+  },
+  {
+    "id": "vm_rack_big",
+    "name": "大型貨架",
+    "price": 900,
+    "effect": {
+      "trip_mult": 0.9,
+      "cargo_add": 4,
+      "cover_add": 10
+    },
+    "classes": [
+      "motorcycle",
+      "car",
+      "hover"
+    ],
+    "desc": "加掛在車尾的貨架。"
+  },
+  {
+    "id": "vm_trunk",
+    "name": "加大後車廂",
+    "price": 1200,
+    "effect": {
+      "cargo_add": 6
+    }
+  },
+  {
+    "id": "vm_plate",
+    "name": "加厚裝甲板",
+    "price": 1500,
+    "effect": {
+      "cover_add": 20
+    }
+  }
+]

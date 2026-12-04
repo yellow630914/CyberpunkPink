@@ -1,0 +1,38 @@
+[
+  {
+    "id": "default",
+    "name": "載具規則",
+    "sell_mult": 0.325,
+    "sell_round": 10,
+    "district_mult": {},
+    "no_drive": {
+      "motorcycle": [],
+      "car": [],
+      "hover": []
+    },
+    "call_ability": "sk_pilot_formation",
+    "repair_at": [
+      "gas_garage"
+    ],
+    "repair_mult": 0.15,
+    "mod_slots": 3,
+    "mod_discounts": [
+      {
+        "when": {
+          "kind": "any",
+          "of": [
+            {
+              "kind": "flag",
+              "key": "story:rg_roam_end_ride"
+            },
+            {
+              "kind": "flag",
+              "key": "story:fc_rose_end_family"
+            }
+          ]
+        },
+        "mult": 0.8
+      }
+    ]
+  }
+]

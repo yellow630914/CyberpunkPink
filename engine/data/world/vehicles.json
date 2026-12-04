@@ -1,0 +1,257 @@
+[
+  {
+    "id": "vh_street_1",
+    "name": "街車",
+    "class": "motorcycle",
+    "brand": "generic",
+    "grade": 1,
+    "price": 3040,
+    "trip_min": 16,
+    "cargo": 2,
+    "cover_hp": 30,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "蜂巢與舊港滿街都是。好停，鑽得進巷子"
+      }
+    ]
+  },
+  {
+    "id": "vh_yozakura_2",
+    "name": "夜櫻 II",
+    "class": "motorcycle",
+    "brand": "hizakura",
+    "grade": 2,
+    "price": 11250,
+    "trip_min": 10,
+    "cargo": 2,
+    "cover_hp": 35,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "四缸的重機，特攻姬的最愛。騎著它進櫻町，表演與威嚇 +1"
+      }
+    ]
+  },
+  {
+    "id": "vh_yozakura_3",
+    "name": "夜櫻 III",
+    "class": "motorcycle",
+    "brand": "hizakura",
+    "grade": 3,
+    "price": 22500,
+    "trip_min": 10,
+    "cargo": 2,
+    "cover_hp": 40,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "四缸的重機，特攻姬的最愛。騎著它進櫻町，表演與威嚇 +1"
+      }
+    ]
+  },
+  {
+    "id": "vh_howl_2",
+    "name": "咆哮 II",
+    "class": "motorcycle",
+    "brand": "chrome",
+    "grade": 2,
+    "price": 7500,
+    "trip_min": 10,
+    "cargo": 1,
+    "cover_hp": 40,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "無宿眾把重機的底盤改成機械馬的樣子（有鞍有韁，沒有龍頭），輸出改到超過設計值。叫進場的那一回合可以撞敵方第 1 格的人：3d6 物理，推一格（用操縱擲命中）"
+      }
+    ]
+  },
+  {
+    "id": "vh_howl_3",
+    "name": "咆哮 III",
+    "class": "motorcycle",
+    "brand": "chrome",
+    "grade": 3,
+    "price": 15000,
+    "trip_min": 10,
+    "cargo": 1,
+    "cover_hp": 45,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "無宿眾把重機的底盤改成機械馬的樣子（有鞍有韁，沒有龍頭），輸出改到超過設計值。叫進場的那一回合可以撞敵方第 1 格的人：3d6 物理，推一格（用操縱擲命中）"
+      }
+    ]
+  },
+  {
+    "id": "vh_sedan_1",
+    "name": "二手轎車",
+    "class": "car",
+    "brand": "generic",
+    "grade": 1,
+    "price": 12000,
+    "trip_min": 20,
+    "cargo": 8,
+    "cover_hp": 45,
+    "seats": 4,
+    "traits": [
+      {
+        "note": "什麼都普通，就是編隊的那一台。後車廂關起來"
+      }
+    ]
+  },
+  {
+    "id": "vh_mule_2",
+    "name": "騾子 II",
+    "class": "car",
+    "brand": "starbelle",
+    "grade": 2,
+    "price": 27000,
+    "trip_min": 20,
+    "cargo": 16,
+    "cover_hp": 60,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "軍用皮卡，耐撞、能載貨，孤星連開的就是它。車斗載得下一具摺起來的機甲。沒有電子零件，駭不了"
+      }
+    ]
+  },
+  {
+    "id": "vh_mule_3",
+    "name": "騾子 III",
+    "class": "car",
+    "brand": "starbelle",
+    "grade": 3,
+    "price": 54000,
+    "trip_min": 20,
+    "cargo": 16,
+    "cover_hp": 70,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "軍用皮卡，耐撞、能載貨，孤星連開的就是它。車斗載得下一具摺起來的機甲。沒有電子零件，駭不了"
+      }
+    ]
+  },
+  {
+    "id": "vh_rigged_2",
+    "name": "改裝車 II",
+    "class": "car",
+    "brand": "generic",
+    "grade": 2,
+    "price": 24000,
+    "trip_min": 18,
+    "cargo": 10,
+    "cover_hp": 55,
+    "seats": 4,
+    "traits": [
+      {
+        "note": "車族的荒地車，車頂架著備胎與油桶。暗格：後車廂裡有 4 種是暗格（只是文字，引擎不讀）。通常沒有登記"
+      }
+    ]
+  },
+  {
+    "id": "vh_rigged_3",
+    "name": "改裝車 III",
+    "class": "car",
+    "brand": "generic",
+    "grade": 3,
+    "price": 48000,
+    "trip_min": 18,
+    "cargo": 10,
+    "cover_hp": 60,
+    "seats": 4,
+    "traits": [
+      {
+        "note": "車族的荒地車，車頂架著備胎與油桶。暗格：後車廂裡有 4 種是暗格（只是文字，引擎不讀）。通常沒有登記"
+      }
+    ]
+  },
+  {
+    "id": "vh_cloudshuttle_2",
+    "name": "雲梭 II",
+    "class": "hover",
+    "brand": "orihime",
+    "grade": 2,
+    "price": 108000,
+    "trip_min": 8,
+    "cargo": 6,
+    "cover_hp": 40,
+    "seats": 4,
+    "traits": [
+      {
+        "note": "織女的民用浮空車，白色的機身兩側有梭形的燈帶。會飛：只有室外與屋頂的地圖叫得進戰鬥。車廂載得下一具摺起來的機甲"
+      }
+    ]
+  },
+  {
+    "id": "vh_cloudshuttle_3",
+    "name": "雲梭 III",
+    "class": "hover",
+    "brand": "orihime",
+    "grade": 3,
+    "price": 216000,
+    "trip_min": 8,
+    "cargo": 6,
+    "cover_hp": 45,
+    "seats": 4,
+    "traits": [
+      {
+        "note": "織女的民用浮空車，白色的機身兩側有梭形的燈帶。會飛：只有室外與屋頂的地圖叫得進戰鬥。車廂載得下一具摺起來的機甲"
+      }
+    ]
+  },
+  {
+    "id": "vh_yozakura_used",
+    "name": "二手夜櫻",
+    "class": "motorcycle",
+    "brand": "hizakura",
+    "grade": 1,
+    "price": 6750,
+    "trip_min": 12,
+    "cargo": 2,
+    "cover_hp": 30,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "二手車行賣的同款，比新的便宜、跑得慢、車身較舊（暫定的算法：價 ×0.6、一趟 +2 分鐘、掩體 −5）"
+      }
+    ]
+  },
+  {
+    "id": "vh_howl_used",
+    "name": "二手咆哮",
+    "class": "motorcycle",
+    "brand": "chrome",
+    "grade": 1,
+    "price": 4500,
+    "trip_min": 12,
+    "cargo": 1,
+    "cover_hp": 35,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "二手車行賣的同款，比新的便宜、跑得慢、車身較舊（暫定的算法：價 ×0.6、一趟 +2 分鐘、掩體 −5）"
+      }
+    ]
+  },
+  {
+    "id": "vh_mule_used",
+    "name": "二手騾子",
+    "class": "car",
+    "brand": "starbelle",
+    "grade": 1,
+    "price": 16200,
+    "trip_min": 22,
+    "cargo": 16,
+    "cover_hp": 55,
+    "seats": 2,
+    "traits": [
+      {
+        "note": "二手車行賣的同款，比新的便宜、跑得慢、車身較舊（暫定的算法：價 ×0.6、一趟 +2 分鐘、掩體 −5）"
+      }
+    ]
+  }
+]

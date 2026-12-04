@@ -118,7 +118,8 @@ describe('M7-ts-bodywork：功能與規則表', () => {
     expect(BW.courseQuote(away.k, away.state, BUST_HIP)).toBe('這裡沒有做身體療程的地方。')
   })
 
-  it('規則表的格式不對時載入就擋下（例：門檻不是數字、折扣倍率大於 1）', () => {
+  it('規則表的格式不對時載入就擋下（例：門檻不是數字、折扣倍率大於 1）；格式對的照常載入', () => {
+    expect(() => make()).not.toThrow()
     expect(() => make({ rule: { favor: { course: '四十', surgery: 80 } } })).toThrow()
     expect(() => make({ rule: { course: { ...RULE.course, discounts: [{ favor: 60, mult: 1.2 }] } } })).toThrow()
   })

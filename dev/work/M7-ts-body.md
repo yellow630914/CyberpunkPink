@@ -210,7 +210,7 @@
 
 ## 驗收測試
 
-- `engine/tests/pending/M7-ts-body.test.ts`（23 條）全部通過，搬到 `engine/tests/features/M7-ts-body.test.ts`。檔頭的「pending」字樣改掉。
+- `engine/tests/pending/M7-ts-body.test.ts`（25 條；現在 24 條紅，「下拉列得出來的每一種組合都收得下」是防呆、現在就綠）全部通過，搬到 `engine/tests/features/M7-ts-body.test.ts`。檔頭的「pending」字樣改掉。
 - 跑法：`cd engine && npx vitest run --config vitest.pending.config.ts tests/pending/M7-ts-body.test.ts`；搬過去之後 `npx vitest run tests/features/M7-ts-body.test.ts`。
 - 上面「會跟著變的舊測試」全部綠。
 - `npx vitest run tests/core/layers.test.ts`（分層）、`npx tsc --noEmit` 乾淨。

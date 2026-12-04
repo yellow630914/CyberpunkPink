@@ -108,6 +108,12 @@ import netSites from './world/net_sites.json'
 import deepSeas from './world/deep_sea.json'
 import areas from './world/areas.json'
 import arenaFoes from './world/arena_foes.json'
+import vehicleRules from './rules/vehicle_rules.json'
+import vehicles from './world/vehicles.json'
+import vehicleMods from './world/vehicle_mods.json'
+import vehicleShops from './world/vehicle_shops.json'
+import loreEntries from './world/lore_entries.json'
+import mechFrames from './world/mech_frames.json'
 
 /** 還沒有任何功能收的規則表（沒有內容種類，接進 CORE_PACK 會載入失敗）：只放檔案，等有功能認得再接。 */
 export const UNWIRED: Record<string, unknown[]> = { scan_level: scanLevels }
@@ -150,6 +156,8 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
   reef_rule: reefRules, deep_rule: deepRules, construct: constructs, colony_rule: colonyRules, evergleam_rule: evergleamRules, evergleam_zone: evergleamZones, mark_rule: markRules, area_rule: areaRules,
   // M7 區域狀態（dev/work/M7-district-data.md）
   district_state: districtStates, district_state_rule: districtStateRules,
+  // M7 載具、世界書、崑崙骨架（dev/work/M7-data-rules.md）；出處與暫定見 SOURCES_M7_RULES、PROVISIONAL_M7_RULES
+  vehicle: vehicles, vehicle_mod: vehicleMods, vehicle_shop: vehicleShops, vehicle_rule: vehicleRules, lore_entry: loreEntries, mech_frame: mechFrames,
 }
 
 /**
@@ -160,6 +168,7 @@ const CORE_CONTENT: Record<string, ContentEntry[]> = {
 const BASE_KINDS: ReadonlySet<string> = new Set([
   'attribute', 'skill', 'perk', 'faction', 'origin', 'item', 'special_map', 'enemy', 'encounter', 'defeat_event', 'net_site', 'event', 'path', 'ability',
   'maze_table', 'construct', 'npc', 'deep_sea', 'npc_life', 'arena_foe',
+  'vehicle', 'vehicle_mod', 'vehicle_shop', 'lore_entry', 'mech_frame',
 ])
 const pick = (base: boolean): Record<string, ContentEntry[]> => Object.fromEntries(Object.entries(CORE_CONTENT).filter(([kind]) => BASE_KINDS.has(kind) === base))
 
@@ -533,4 +542,26 @@ export const SOURCES_M7_DISTRICT: Record<string, string> = {
   'district_state/sink_sweep': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
   'district_state/raid': '暫定：DOWNTIME 6.2 節狀態表；數字依 ADR 0025 與 M7-district-data 的表',
   district_state_rule: '暫定：DOWNTIME 6.1 節；ADR 0025 第十節（counts [2,5,3]、ai_max_hours 72）；M7-district-data',
+}
+
+/**
+ * M7 載具、世界書、崑崙骨架（dev/work/M7-data-rules.md）。每一批的出處與暫定的格子；規格沒寫的值在工單「規格沒寫或對不上的」列出，由使用者裁決。
+ */
+export const SOURCES_M7_RULES: Record<string, string> = {
+  vehicle: 'ITEMS 14.3（型號表：七款、II～III 各一筆；價格公式「載具基準 × 牌子係數」；牌子 id 照 ITEMS 1.2）；DATA 7.6；M7-vehicles。二手三筆（vh_*_used）的數字表上沒有，暫定算法見 PROVISIONAL_M7_RULES',
+  vehicle_mod: '欄位表 schemas/vehicle_mod.json 的四個例子；ITEMS 14.3 只定機制（詞綴、每台最多 3 個、三種效果），沒有清單，所以名字與價錢暫定；DATA 7.6',
+  vehicle_shop: 'DATA 7.6（vehicle_shop 的 id 就是設施種類的 id）；SITES 薔薇驛一列（加油站、修車廠、載具改裝）與 16.1 節；哪一款在哪一家賣的分法 ITEMS 沒寫，暫定',
+  vehicle_rule: 'DATA 7.6 與 M7-vehicles 的預設（DEFAULT_VEHICLE_RULE）；mod_discounts 的折扣：QUESTS「到哪算哪」結局表「走一趟」（rg_roam_end_ride）與野薔薇「一家人」（fc_rose_end_family），STORY_QUESTS 野薔薇一列，改裝費 ×0.8（暫定）；district_mult 與 no_drive 規格只有例子，不寫',
+  'facility_type/used_car_lot': 'ITEMS 14.3（二手車行是另一家店）、M7-plan 第 9 節 Q11；SITES 16.1 沒有這一種，由 M7-data-rules 補一列；functions 暫定',
+  'facility_type/vehicle_mod_shop': 'SITES 薔薇驛一列的「載具改裝」、ITEMS 14.3（改裝在做改裝的店裝）；SITES 16.1 沒有這一種，由 M7-data-rules 補一列；functions 暫定',
+  lore_entry: 'PROMPTS 9.1～9.6、13.1；WORLD 第 1、3 節、LIFE 5.5（燒蜜醇與車）。六筆示範條目，內容是這個專案自己寫的散文，只示範每一種注入方式與變體；正式條目等拆 world/ 文件時匯入',
+  mech_frame: 'ITEMS 14.2「御劍」一列（崑崙，III 級）、14.1「回灌」（照標準 10／20／30／50）、CRAFTING 15.2（器靈訂閱）；M7-plan 第 9 節 Q13（暫照建議 (a)：示意包加一筆崑崙骨架）。repair_coef 1.1 是 ITEMS 1.2 崑崙的牌子係數（ITEMS 14.2 寫「其他照 1.2 節的牌子係數」）',
+}
+
+export const PROVISIONAL_M7_RULES: Record<string, string[]> = {
+  vehicle: ['vh_yozakura_used', 'vh_howl_used', 'vh_mule_used（級 1、價 ×0.6 捨入到 10、trip_min +2、cover_hp −5，表上沒有二手的數字）'],
+  vehicle_mod: ['vm_turbo', 'vm_rack_big', 'vm_trunk', 'vm_plate（名字、價錢與效果都是欄位表例子）'],
+  vehicle_shop: ['gas_garage（賣的 10 筆新車的分法）', 'used_car_lot', 'vehicle_mod_shop'],
+  vehicle_rule: ['mod_discounts（兩個旗標任一個成立、×0.8）'],
+  mech_frame: ['mf_sword_3（Q13 暫照建議；沒寫 stock）'],
 }

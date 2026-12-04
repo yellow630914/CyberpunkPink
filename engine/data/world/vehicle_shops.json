@@ -1,0 +1,37 @@
+[
+  {
+    "id": "gas_garage",
+    "name": "加油站與修車廠",
+    "sells": [
+      "vh_street_1",
+      "vh_yozakura_2",
+      "vh_yozakura_3",
+      "vh_howl_2",
+      "vh_howl_3",
+      "vh_sedan_1",
+      "vh_mule_2",
+      "vh_mule_3",
+      "vh_rigged_2",
+      "vh_rigged_3"
+    ]
+  },
+  {
+    "id": "used_car_lot",
+    "name": "二手車行",
+    "sells": [
+      "vh_yozakura_used",
+      "vh_howl_used",
+      "vh_mule_used"
+    ]
+  },
+  {
+    "id": "vehicle_mod_shop",
+    "name": "載具改裝",
+    "mods": [
+      "vm_turbo",
+      "vm_rack_big",
+      "vm_trunk",
+      "vm_plate"
+    ]
+  }
+]
