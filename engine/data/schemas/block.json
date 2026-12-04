@@ -1,0 +1,249 @@
+{
+  "kind": "block",
+  "description": "街區（DISTRICTS 1.2；DATA 第 12 節）：一塊街區用一張地圖（special_map 的第一張圖）；版面上的 E 是出口、F 是設施，這裡寫它們是什麼。（出處：DATA 第 12 節、DISTRICTS 1.1～1.4；格式依 features/world/model.ts 的 validate。）",
+  "x-cpp": {
+    "category": "world",
+    "group": "區與街區",
+    "label": "街區",
+    "edit": "form",
+    "order": 20
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：b_hive_1。",
+        "order": 0
+      }
+    },
+    "district": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "區",
+        "help": "所屬的區 id；那個區的 blocks 要列它。",
+        "ref": "district"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "block",
+        "bridge"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "help": "街區或橋接區。",
+        "labels": {
+          "block": "街區",
+          "bridge": "橋接區"
+        }
+      }
+    },
+    "map": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "地圖",
+        "help": "這塊街區用的地圖（special_map 的 id，第一張圖）。",
+        "ref": "special_map"
+      }
+    },
+    "exits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "通到",
+              "help": "隔壁街區的 id；對面也要有通回來的出口。",
+              "ref": "block"
+            }
+          },
+          "arrive": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "到了站在",
+              "help": "對面街區版面上的標記 id。"
+            }
+          }
+        },
+        "required": [
+          "to",
+          "arrive"
+        ],
+        "x-cpp": {
+          "label": "一個出口",
+          "help": "版面上 E 標記的那一格通到哪裡。"
+        }
+      },
+      "x-cpp": {
+        "label": "出口",
+        "help": "{ 標記 id: { to, arrive } }：標記是版面上的 E；不能同時是設施。",
+        "widget": "json"
+      }
+    },
+    "facilities": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "種類",
+              "help": "設施的種類（facility_type 的 id）。",
+              "ref": "facility_type"
+            }
+          },
+          "name": {
+            "$ref": "cpp:text",
+            "x-cpp": {
+              "label": "名字",
+              "widget": "text"
+            }
+          },
+          "npc": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "label": "店員",
+              "help": "站在這裡的 NPC。",
+              "ref": "npc"
+            }
+          },
+          "open": {
+            "type": "object",
+            "properties": {
+              "time": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "dawn",
+                    "morning",
+                    "noon",
+                    "afternoon",
+                    "prime",
+                    "late"
+                  ],
+                  "x-cpp": {
+                    "label": "時段",
+                    "labels": {
+                      "dawn": "清晨",
+                      "morning": "上午",
+                      "noon": "中午",
+                      "afternoon": "下午",
+                      "prime": "黃金時段",
+                      "late": "深夜"
+                    }
+                  }
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "開的時段",
+                  "help": "清晨、上午、中午、下午、黃金時段、深夜。",
+                  "widget": "json"
+                }
+              },
+              "weekday": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "minItems": 1,
+                "x-cpp": {
+                  "label": "開的星期",
+                  "help": "0～6，0 是週一。",
+                  "widget": "json"
+                }
+              }
+            },
+            "x-cpp": {
+              "label": "營業時間",
+              "help": "沒寫就一直開；時段與星期都要符合。"
+            }
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ],
+        "x-cpp": {
+          "label": "一個設施",
+          "help": "版面上 F 標記的那一格是什麼。"
+        }
+      },
+      "x-cpp": {
+        "label": "設施",
+        "help": "{ 標記 id: { type, name, npc?, open? } }：標記是版面上的 F。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "district",
+    "name",
+    "kind",
+    "map"
+  ],
+  "examples": [
+    {
+      "id": "b_hive_1",
+      "district": "hive",
+      "name": "蜂巢一號街",
+      "kind": "block",
+      "map": "map_hive_1"
+    },
+    {
+      "id": "b_hive_2",
+      "district": "hive",
+      "name": "蜂巢二號街",
+      "kind": "bridge",
+      "map": "map_hive_2",
+      "exits": {
+        "E1": {
+          "to": "b_hive_1",
+          "arrive": "E2"
+        }
+      },
+      "facilities": {
+        "F1": {
+          "type": "convenience_store",
+          "name": "二十四小時超商",
+          "npc": "npc_lian",
+          "open": {
+            "time": [
+              "morning",
+              "noon"
+            ],
+            "weekday": [
+              0,
+              1,
+              2
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

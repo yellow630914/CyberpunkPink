@@ -28,6 +28,7 @@ import { installBattle } from './battle'
 import { answerCreation } from './creation'
 import { installEffects } from './effects'
 import { installKinds } from './kinds'
+import { answerSubject } from './subject'
 import { OWNER } from './model'
 import { installSkinLook } from './skin'
 import { installStats } from './stats'
@@ -63,6 +64,8 @@ export const deckFeature: Feature = {
     k.activity.allow('dive', `commit:${AVATAR_ACTION}`, OWNER)
     // 成人場景問身體（M4-scene-net）：內海那一層回答化身開著的部位（不給敏感度的修正，P42）；現實那一層不回答
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('scene.body', OWNER, (({ state, actor, layer }: { state: Parameters<typeof avatarBody>[0]; actor: string; layer: string }) => avatarBody(state, actor, layer)) as never)
+    // 生圖的人物資料（M7-image-subjects）：有化身的人一條
+    k.hooks.on('image.subject', 'deck', ({ state, subject }) => answerSubject(state, subject))
     // 建角的第 9 步（M4-creation-body）：構裝、SKIN、快駭程式（掛點 creation.step 由 features/creation 宣告，這裡只認名字）
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.step', OWNER, ((p: Parameters<typeof answerCreation>[1]) => answerCreation(k, p)) as never)
   },

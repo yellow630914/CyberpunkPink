@@ -36,6 +36,7 @@ import { deckSourceOf, pieceBlueprint } from './deck'
 import { BRIDGE_CATS, bridgeCapacityOf, capStatId } from './bridge'
 import { recallDrafts, recallProblems } from './recall'
 import { cyberPassives, quirkPassives, sceneBody } from './passive'
+import { SUBJECT_FROM, answerSubject } from './subject'
 import { SURGERY_STAT } from './surgery'
 import { installBattle, readyBattle } from './battle'
 import { installEffects, installLockHooks } from './lock'
@@ -185,6 +186,9 @@ export const cyberwareFeature: Feature = {
     on('creation.catalog', OWNER, ((p: Parameters<typeof catalogAnswer>[1]) => catalogAnswer(k, p)) as never)
     on('creation.look', OWNER, ((p: Parameters<typeof lookAnswer>[1]) => lookAnswer(k, p)) as never)
     on('scene.body', OWNER, (({ state, actor, layer }: { state: GameState; actor: string; layer: string }) => sceneBody(k, state, actor, layer)) as never)
+
+    // 生圖的人物資料（M7-image-subjects）：裝著的每一件義體一條
+    k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(k, state, subject))
 
     // 戰鬥（M4-cyber-battle）：loadout 的 implants、開關與修正、藥泵、戰地手術的效果 op、戰鬥結束時寫回
     installBattle(k)

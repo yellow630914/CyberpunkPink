@@ -21,6 +21,8 @@ import { characterFeature } from '../../src/features/character'
 import { deckFeature } from '../../src/features/deck'
 import { equip, gearFeature } from '../../src/features/gear'
 import { HOLDER_NPC, applyEffects, makeActor, makeBodyGame, makeGame } from '../../src/testkit'
+import { npcOf } from '../../src/features/npcs'
+import { NPC_BODY_FIELDS } from '../../src/features/npcs/generate'
 import { MINI_PACK } from '../helpers/miniContent'
 
 const PC: ImageSubjectRef = { kind: 'player', id: 'pc' }
@@ -132,5 +134,47 @@ describe('M7-image-subjects：拿掉其中一個功能不崩', () => {
     expect(() => askSubject(deckOnly.k, deckOnly.state, { kind: 'npc', id: 'npc_nobody' })).not.toThrow()
     const none = makeGame().game
     expect(askSubject(none.k, none.state, PC)).toEqual({ ok: false, reason: '這個人物沒有可以畫的資料。' })
+  })
+})
+
+describe('M7-image-subjects：補的邊界（只讀、不越界、不寫年齡類的詞）', () => {
+  it('生成的 NPC：look.body 十四欄與身材帶都在 facts；年齡照 Actor.age；不標成人', () => {
+    const { game } = makeBodyGame()
+    const base = npcOf(game.k, game.state, HOLDER_NPC)!
+    const body = Object.fromEntries(Object.entries(NPC_BODY_FIELDS).map(([f, list]) => [f, list[0]!]))
+    const gen = { ...base, id: 'npc_gen_t', name: '路人甲', source: 'gen' as const, age: 40, look: { figure: '勻稱', body } }
+    game.commit({ kind: 'system', action: 'test.gen', location: {}, party: [], timeline: [], changes: [{ op: 'npcs.gen', npc: gen } as never], outcome: { result: 'ok', summary: '測試。' } })
+    const sheet = sheetOf(game, { kind: 'npc', id: 'npc_gen_t' })
+    expect(sheet.age).toBe(40)
+    for (const f of Object.keys(NPC_BODY_FIELDS)) expect(sheet.facts).toContainEqual(expect.objectContaining({ key: `look.body.${f}`, value: body[f] }))
+    expect(sheet.facts).toContainEqual(expect.objectContaining({ key: 'look.figure', value: '勻稱' }))
+    expect(sheet.facts.every((x) => x.adult !== true)).toBe(true)
+  })
+
+  it('kind 不對、查不到的人不回答；主角不被 npcs 回答、NPC 不被 creation 回答', () => {
+    const { game } = makeBodyGame()
+    expect(askSubject(game.k, game.state, { kind: 'npc', id: 'npc_nobody' })).toEqual({ ok: false, reason: '這個人物沒有可以畫的資料。' })
+    expect(askSubject(game.k, game.state, { kind: 'vehicle', id: 'pc' })).toEqual({ ok: false, reason: '這個人物沒有可以畫的資料。' })
+    expect(sheetOf(game, PC).from).not.toContain('npcs')
+    expect(sheetOf(game, { kind: 'npc', id: HOLDER_NPC }).from).not.toContain('creation')
+  })
+
+  it('化身只有性別時不回答（性別不從 deck 洩出去）；化身的一條不含成人的標記', () => {
+    const only = makeGame({ features: [deckFeature], pc: { ext: { deck: { avatar: { gender: 'female' } } } } }).game
+    expect(askSubject(only.k, only.state, PC)).toEqual({ ok: false, reason: '這個人物沒有可以畫的資料。' })
+    const g = makeGame({ features: [deckFeature], pc: { ext: { deck: { avatar: { gender: 'female', parts: ['tail', 'extra'], text: '銀色的光紋' } } } } }).game
+    const fact = sheetOf(g, PC).facts.find((x) => x.key === 'deck.avatar')!
+    expect(fact.adult).toBeUndefined()
+    expect(fact.value).toContain('尾')
+    expect(fact.value).toContain('銀色的光紋')
+    expect(fact.value).not.toContain('female')
+  })
+
+  it('義體同一部位兩件：key 不重複（cyberware.<部位>.<第幾件>）', () => {
+    const { game } = makeBodyGame()
+    expect(applyEffects(game, [{ kind: 'cyber_install', blueprint: 'bp_tw_eye' }]).errors).toEqual([])
+    const keys = sheetOf(game, PC).facts.filter((x) => x.key.startsWith('cyberware')).map((x) => x.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(keys.some((x) => /^cyberware\.eye\.1$/.test(x))).toBe(true)
   })
 })

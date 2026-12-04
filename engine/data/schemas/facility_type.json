@@ -1,0 +1,227 @@
+{
+  "kind": "facility_type",
+  "description": "設施的種類（DATA 第 12 節；SITES 第 16 節）：診所、當舖、超商……每一種有哪些功能。別的功能多讀的欄位（睡眠、診所、改裝、拍賣……）照樣放在這一筆；這張欄位表只列常見的幾個，其餘用 JSON 分頁。validate 只要求 name。",
+  "x-cpp": {
+    "category": "world",
+    "group": "設施",
+    "label": "設施種類",
+    "edit": "form",
+    "order": 30
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：clinic、pawn_shop。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "功能",
+        "help": "這種設施能做什麼：buy、sell、work、rest、heal、modify、train、info、travel、job_board、dive……（各功能自己讀）。",
+        "widget": "tags"
+      }
+    },
+    "craft": {
+      "type": "object",
+      "x-cpp": {
+        "label": "代工",
+        "help": "{ by: shop 或 doujin }：這種店能不能代做。",
+        "widget": "json"
+      }
+    },
+    "dye": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "能染色",
+        "help": "服飾店之類。"
+      }
+    },
+    "unreg_desk": {
+      "type": "object",
+      "x-cpp": {
+        "label": "未登錄櫃台",
+        "help": "{ faction }：同人攤等。",
+        "widget": "json"
+      }
+    },
+    "sleep": {
+      "type": "object",
+      "x-cpp": {
+        "label": "住宿",
+        "help": "{ rate, cost, treated }：睡一晚的恢復、價格。",
+        "widget": "json"
+      }
+    },
+    "clinic": {
+      "type": "object",
+      "x-cpp": {
+        "label": "診所",
+        "help": "{ grade }：義體手術的等級。",
+        "widget": "json"
+      }
+    },
+    "tuning": {
+      "type": "object",
+      "x-cpp": {
+        "label": "調校",
+        "help": "{ install, quiet_room }。",
+        "widget": "json"
+      }
+    },
+    "therapy": {
+      "type": "object",
+      "x-cpp": {
+        "label": "療養",
+        "help": "{ kind }。",
+        "widget": "json"
+      }
+    },
+    "detox": {
+      "type": "object",
+      "x-cpp": {
+        "label": "戒斷",
+        "help": "{ favor: { faction, min } }。",
+        "widget": "json"
+      }
+    },
+    "edit": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "剪輯室",
+        "help": "能剪輯影片。"
+      }
+    },
+    "stage": {
+      "type": "object",
+      "x-cpp": {
+        "label": "舞台",
+        "help": "{ size }。",
+        "widget": "json"
+      }
+    },
+    "arena": {
+      "type": "object",
+      "x-cpp": {
+        "label": "競技場",
+        "help": "{ grades }。",
+        "widget": "json"
+      }
+    },
+    "construct_shop": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "構裝店",
+        "help": "能買構裝。"
+      }
+    },
+    "board": {
+      "type": "boolean",
+      "x-cpp": {
+        "label": "有牆報",
+        "help": "是任務牆報的所在。"
+      }
+    },
+    "auction": {
+      "type": "object",
+      "x-cpp": {
+        "label": "拍賣",
+        "help": "{ house: 拍賣行的 id }。",
+        "widget": "json"
+      }
+    },
+    "dive": {
+      "type": "object",
+      "x-cpp": {
+        "label": "潛入",
+        "help": "{ fee?, rental?, deposit?, safe? }：接入點。",
+        "widget": "json"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "examples": [
+    {
+      "id": "pawn_shop",
+      "name": "當舖"
+    },
+    {
+      "id": "clinic_all",
+      "name": "綜合診所",
+      "functions": [
+        "heal",
+        "rest",
+        "sell"
+      ],
+      "craft": {
+        "by": "shop"
+      },
+      "dye": true,
+      "unreg_desk": {
+        "faction": "doujin"
+      },
+      "sleep": {
+        "rate": 0.6,
+        "cost": 50,
+        "treated": true
+      },
+      "clinic": {
+        "grade": "clinic"
+      },
+      "tuning": {
+        "install": true,
+        "quiet_room": true
+      },
+      "therapy": {
+        "kind": "counsel"
+      },
+      "detox": {
+        "favor": {
+          "faction": "honey",
+          "min": 30
+        }
+      },
+      "edit": true,
+      "stage": {
+        "size": "theater"
+      },
+      "arena": {
+        "grades": [
+          1,
+          2,
+          3
+        ]
+      },
+      "construct_shop": true,
+      "board": true,
+      "auction": {
+        "house": "ah_sakura"
+      },
+      "dive": {
+        "fee": 20,
+        "deposit": 100,
+        "safe": 2
+      }
+    }
+  ]
+}

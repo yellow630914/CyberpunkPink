@@ -1,0 +1,147 @@
+{
+  "kind": "district",
+  "description": "區（DISTRICTS 1.1；DATA 第 12 節）：一個區底下有幾塊街區，帶物價倍率、走一格幾分鐘、城市地圖上的位置。（出處：DATA 第 12 節、DISTRICTS 1.1～1.4；格式依 features/world/model.ts 的 validate。）",
+  "x-cpp": {
+    "category": "world",
+    "group": "區與街區",
+    "label": "區",
+    "edit": "form",
+    "order": 10
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "小寫英文、數字與底線，例：hive、sakura。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名字",
+        "widget": "text"
+      }
+    },
+    "grade": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5,
+      "x-cpp": {
+        "label": "等級",
+        "help": "1～5；核心的 areaGrade 讀它。"
+      }
+    },
+    "price_mult": {
+      "type": "number",
+      "x-cpp": {
+        "label": "物價倍率",
+        "help": "大於 0 的數字；沒寫是 1。"
+      }
+    },
+    "step_minutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60,
+      "x-cpp": {
+        "label": "走一格幾分鐘",
+        "help": "1～60；沒寫是 1。"
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 1,
+      "x-cpp": {
+        "label": "街區",
+        "help": "這個區底下的街區 id，至少一塊、不能重複；每一塊街區的 district 要指回這個區。",
+        "ref": "block"
+      }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "x-cpp": {
+        "label": "勢力",
+        "help": "在這一區活動的勢力 id。",
+        "ref": "faction"
+      }
+    },
+    "map_x": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "城市地圖 X",
+        "help": "在城市地圖（1600 × 1000）上的位置，畫面的熱點用，引擎不讀。"
+      }
+    },
+    "map_y": {
+      "type": "number",
+      "minimum": 0,
+      "x-cpp": {
+        "label": "城市地圖 Y",
+        "help": "在城市地圖（1600 × 1000）上的位置，畫面的熱點用，引擎不讀。"
+      }
+    },
+    "security": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "治安",
+        "help": "給玩家看的一句話。"
+      }
+    },
+    "style": {
+      "type": "string",
+      "pattern": "\\S",
+      "x-cpp": {
+        "label": "主場風格",
+        "help": "給玩家看的一句話。"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "grade",
+    "blocks"
+  ],
+  "examples": [
+    {
+      "id": "hive",
+      "name": "蜂巢",
+      "grade": 1,
+      "blocks": [
+        "b_hive_1"
+      ]
+    },
+    {
+      "id": "sakura",
+      "name": "櫻町",
+      "grade": 3,
+      "price_mult": 1.4,
+      "step_minutes": 2,
+      "blocks": [
+        "b_sakura_1",
+        "b_sakura_2"
+      ],
+      "factions": [
+        "hizakura"
+      ],
+      "map_x": 820,
+      "map_y": 410,
+      "security": "緋櫻的保全巡得很勤，連垃圾桶都有編號。",
+      "style": "霓虹與和風招牌疊在一起的高級商店街。"
+    }
+  ]
+}

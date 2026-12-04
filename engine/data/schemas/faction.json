@@ -1,0 +1,77 @@
+{
+  "kind": "faction",
+  "description": "勢力（企業、幫派與其他勢力；CORPORATIONS、GANGS、FACTIONS；core 的 faction）。名字、短名、類別。",
+  "x-cpp": {
+    "category": "world",
+    "group": "勢力",
+    "label": "勢力",
+    "edit": "form",
+    "order": 40
+  },
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,79}$",
+      "description": "id：小寫英文、數字與底線",
+      "x-cpp": {
+        "label": "id",
+        "help": "例：hizakura、honey。",
+        "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "全名",
+        "help": "例：緋櫻重工。",
+        "widget": "text"
+      }
+    },
+    "short": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "短名",
+        "help": "介面、出身與內文裡平常的叫法，例：緋櫻。",
+        "widget": "text"
+      }
+    },
+    "class": {
+      "type": "string",
+      "enum": [
+        "corp",
+        "street",
+        "public"
+      ],
+      "x-cpp": {
+        "label": "類別",
+        "help": "企業、街頭（幫派）或公共機構。",
+        "labels": {
+          "corp": "企業",
+          "street": "街頭",
+          "public": "公共機構"
+        }
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "short",
+    "class"
+  ],
+  "examples": [
+    {
+      "id": "honey",
+      "name": "蜜糖會",
+      "short": "蜜糖會",
+      "class": "street"
+    },
+    {
+      "id": "hizakura",
+      "name": "緋櫻重工",
+      "short": "緋櫻",
+      "class": "corp"
+    }
+  ]
+}

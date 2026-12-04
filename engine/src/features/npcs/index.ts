@@ -34,6 +34,7 @@ import { installInteract, registerInteractions } from './interact'
 import { installLife, lifeProblems } from './life'
 import { installMessages, registerMessages } from './msg'
 import type { Npc, NpcKind, PathRow } from './model'
+import { answerSubject } from './subject'
 import { installDesc } from './desc'
 import { installRel } from './rel'
 import { ceilOf, installTemplates, templateProblems } from './templates'
@@ -587,6 +588,8 @@ export const npcsFeature: Feature = {
     ;(k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void)('creation.step', OWNER, ((p: Parameters<typeof answerLifepath>[1]) => answerLifepath(k, p, { buildActor: (n) => buildActor(k, n) })) as never)
 
     // ---- 登場角色：指定的固定 NPC、主角認識的人（照條件挑）、照當下的區新生成的人 ----
+    // 生圖的人物資料（M7-image-subjects）：NPC 與隊伍成員的名字、年齡、性別、look.body
+    k.hooks.on('image.subject', OWNER, ({ state, subject }) => answerSubject(k, state, subject))
     k.hooks.on('director.cast', OWNER, ({ state, event, role, spec }) => {
       if (typeof spec.npc === 'string') return npcOf(k, state, spec.npc) && spec.npc !== state.pc ? castOf(k, state, spec.npc) : undefined
       if (isRecord(spec.known)) return castKnown(k, state, event, role, spec.known)

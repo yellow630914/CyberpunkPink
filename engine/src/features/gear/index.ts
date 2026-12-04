@@ -27,6 +27,7 @@ import { OWNER, blueprintOf, stackOf } from './model'
 import { armorOf, bodyArmorOf, scanFinds } from './numbers'
 import { wornPassives } from './passive'
 import { RULE_KIND, ruleProblems } from './rules'
+import { SUBJECT_FROM, answerSubject } from './subject'
 import { installTake } from './take'
 import { installWearing } from './wearing'
 import { CAP_STAT, LOAD_STAT, carryCapBase, carryLoadOf, weightPassives } from './weight'
@@ -120,6 +121,8 @@ export const gearFeature: Feature = {
     // 建角的目錄（物品與武器、護甲）與外觀（穿著的風格）：features/creation 宣告掛點，這裡只認名字（M4 收尾修正批）
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.catalog', OWNER, ((p: Parameters<typeof catalogAnswer>[1]) => catalogAnswer(k, p)) as never)
     ;(k.hooks.on.bind(k.hooks) as unknown as AnyHook)('creation.look', OWNER, ((p: Parameters<typeof lookAnswer>[1]) => lookAnswer(k, p)) as never)
+    // 生圖的人物資料（M7-image-subjects）：身上穿著的每一件一條
+    k.hooks.on('image.subject', SUBJECT_FROM, ({ state, subject }) => answerSubject(k, state, subject))
     // 掃橋（EQUIPMENT 6.3 節）：身上攜帶格裡這一級掃得到的武器（掛點 scan.carried 由 security 宣告；兩邊不互相 import）
     k.hooks.on('scan.carried', OWNER, ({ state, actor, strength }) => {
       const out: Array<{ item: string; name: string; legal: string; uid: string }> = []
