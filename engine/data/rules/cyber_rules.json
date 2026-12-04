@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "義體規則",
     "slots": {
       "bridge": 1,
       "brain": 3,

@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "內海敵人規則",
     "form_b_chance": 0.6
   }
 ]

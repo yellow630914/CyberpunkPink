@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "深海規則",
     "region": {
       "id": "deep",
       "name": "深海",

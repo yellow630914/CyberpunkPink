@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "form_b_chance": {
       "type": "number",
       "minimum": 0,
@@ -31,14 +40,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "內海敵人規則"
     },
     {
       "id": "default",
+      "name": "內海敵人規則",
       "form_b_chance": 0.6
     }
   ]

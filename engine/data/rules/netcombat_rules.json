@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "內海戰鬥規則",
     "refill": 2,
     "ap": {
       "attack": 2,

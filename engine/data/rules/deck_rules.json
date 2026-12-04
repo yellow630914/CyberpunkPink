@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "甲板規則",
     "grade_bonus": {
       "1": {
         "hit": 0,

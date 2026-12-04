@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "交通規則",
     "taxi_base": 25,
     "taxi_per_km": 4,
     "taxi_minutes": 10,

@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "打工規則",
     "hours": [
       2,
       4,

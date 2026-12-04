@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "技能規則",
     "loadout_minutes": 30,
     "loadout_facility_types": [
       "tuning_clinic"

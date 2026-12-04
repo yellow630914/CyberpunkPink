@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "carry_base": {
       "type": "number",
       "minimum": 0,
@@ -138,14 +147,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "裝備規則"
     },
     {
       "id": "default",
+      "name": "裝備規則",
       "carry_base": 6,
       "carry_per_body": 1,
       "over_evade": -2,

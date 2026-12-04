@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "activate_ap": {
       "type": "integer",
       "minimum": 0,
@@ -1016,14 +1025,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "機甲規則"
     },
     {
       "id": "default",
+      "name": "機甲規則",
       "activate_ap": 3,
       "release_ap": 1,
       "hatch_ap": 2,

@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "契約規則",
     "kind_weights": {
       "eden": {
         "errand": 2,

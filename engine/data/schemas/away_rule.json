@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "dc_base": {
       "type": "integer",
       "minimum": 0,
@@ -280,14 +289,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "外出規則"
     },
     {
       "id": "default",
+      "name": "外出規則",
       "dc_base": 10,
       "dc_per_grade": 2,
       "aux_bonus": {

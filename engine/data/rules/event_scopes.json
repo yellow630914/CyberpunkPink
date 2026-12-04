@@ -1,6 +1,7 @@
 [
   {
     "id": "street",
+    "name": "街頭事件",
     "triggers": {
       "enter_block": 0.12,
       "walk": 0.06,
@@ -17,6 +18,7 @@
   },
   {
     "id": "transit",
+    "name": "交通事件",
     "triggers": {
       "transit_wait": 0.08,
       "transit_stop": 0.1,
@@ -33,6 +35,7 @@
   },
   {
     "id": "site",
+    "name": "要地事件",
     "triggers": {
       "enter_floor": 0.25,
       "open": 0.1,
@@ -43,6 +46,7 @@
   },
   {
     "id": "net",
+    "name": "子網與內海事件",
     "triggers": {
       "enter_floor": 0.2,
       "open": 0.1,
@@ -56,6 +60,7 @@
   },
   {
     "id": "commission",
+    "name": "委託副本事件",
     "triggers": {
       "stage": 0.3,
       "pressure": 0.15,
@@ -71,6 +76,7 @@
   },
   {
     "id": "contract",
+    "name": "契約指令事件",
     "triggers": {
       "order": 1,
       "holder_order": 1,
@@ -108,6 +114,7 @@
   },
   {
     "id": "home",
+    "name": "家園事件",
     "triggers": {
       "home": 0.1,
       "rest": 0.2,
@@ -123,6 +130,7 @@
   },
   {
     "id": "adult",
+    "name": "成人事件",
     "triggers": {
       "arena_result": 1,
       "foe_sunk": 0.5,
@@ -133,6 +141,7 @@
   },
   {
     "id": "rogue_ai",
+    "name": "流竄 AI 的接觸事件",
     "triggers": {
       "login": 0.15,
       "enter_floor": 0.1,
@@ -149,6 +158,7 @@
   },
   {
     "id": "live",
+    "name": "直播事件",
     "triggers": {
       "live_mid": 0.35
     },
@@ -156,6 +166,7 @@
   },
   {
     "id": "channel",
+    "name": "頻道節目事件",
     "triggers": {
       "episode": 0.2,
       "channel_week": 0.3
@@ -163,6 +174,7 @@
   },
   {
     "id": "work",
+    "name": "打工事件",
     "triggers": {
       "work": 0.15
     },
@@ -170,6 +182,7 @@
   },
   {
     "id": "mascot",
+    "name": "吉祥物的目擊",
     "triggers": {
       "walk": 0.02,
       "transit_stop": 0.05,

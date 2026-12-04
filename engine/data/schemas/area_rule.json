@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "trap_dc": {
       "type": "integer",
       "minimum": 1,
@@ -141,14 +150,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "任務區域規則"
     },
     {
       "id": "default",
+      "name": "任務區域規則",
       "trap_dc": 13,
       "dark_dc": 3,
       "trap_check": {

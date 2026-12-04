@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "裝備規則",
     "carry_base": 6,
     "carry_per_body": 1,
     "over_evade": -2,

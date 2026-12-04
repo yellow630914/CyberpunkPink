@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "醫療規則",
     "aid": {
       "minutes": 10,
       "dc": 13,

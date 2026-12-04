@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "人情規則",
     "price": {
       "small": 300,
       "mid": 1500

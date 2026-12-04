@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "競技場規則",
     "weapon": {
       "class": "neural_melee",
       "dice": 3,

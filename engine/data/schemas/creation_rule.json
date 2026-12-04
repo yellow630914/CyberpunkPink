@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "attr_array": {
       "type": "array",
       "items": {
@@ -189,6 +198,7 @@
   },
   "required": [
     "id",
+    "name",
     "attr_array",
     "attr_free",
     "attr_max",
@@ -204,6 +214,7 @@
   "examples": [
     {
       "id": "default",
+      "name": "建角規則",
       "attr_array": [
         15,
         14,
@@ -225,6 +236,7 @@
     },
     {
       "id": "default",
+      "name": "建角規則",
       "attr_array": [
         15,
         14,

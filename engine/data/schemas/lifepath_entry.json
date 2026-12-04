@@ -6,8 +6,7 @@
     "group": "出身與生命軌跡",
     "label": "生命軌跡",
     "edit": "form",
-    "order": 230,
-    "title": "text"
+    "order": 230
   },
   "type": "object",
   "properties": {
@@ -19,6 +18,15 @@
         "label": "id",
         "help": "例：lp_family_1。",
         "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
       }
     },
     "table": {
@@ -309,6 +317,7 @@
   },
   "required": [
     "id",
+    "name",
     "table",
     "text",
     "result"
@@ -316,12 +325,14 @@
   "examples": [
     {
       "id": "lp_demo_min",
+      "name": "生命軌跡（最小範例）",
       "table": "family",
       "text": "示範選項",
       "result": {}
     },
     {
       "id": "lp_demo_full",
+      "name": "生命軌跡（範例 2）",
       "table": "sex",
       "text": "每個欄位都寫到",
       "texts": {
@@ -370,6 +381,7 @@
     },
     {
       "id": "lp_demo_enemy",
+      "name": "生命軌跡（範例 3）",
       "table": "enemy",
       "text": "敵對值寫在外面",
       "result": {

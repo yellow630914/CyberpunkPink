@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "gates": {
       "type": "array",
       "items": {
@@ -138,15 +147,18 @@
   },
   "required": [
     "id",
+    "name",
     "gates"
   ],
   "examples": [
     {
       "id": "at_demo",
+      "name": "好感度模板（最小範例）",
       "gates": []
     },
     {
       "id": "at_demo_full",
+      "name": "好感度模板（範例 2）",
       "gates": [
         {
           "at": 20,

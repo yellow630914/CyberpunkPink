@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "沉船規則",
     "ship": {
       "name": "無名的船",
       "layers": [

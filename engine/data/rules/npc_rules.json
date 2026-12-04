@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "NPC 規則",
     "age": {
       "min": 18,
       "max": 75,

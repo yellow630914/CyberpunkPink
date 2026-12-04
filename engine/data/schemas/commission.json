@@ -24,7 +24,8 @@
       "x-cpp": {
         "label": "名字",
         "help": "副本的名字。",
-        "widget": "text"
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "kind": {
@@ -521,6 +522,7 @@
   },
   "required": [
     "id",
+    "name",
     "kind",
     "main",
     "scale",
@@ -1347,6 +1349,7 @@
   "examples": [
     {
       "id": "cm_demo_min",
+      "name": "委託副本（最小範例）",
       "kind": "steal_data",
       "main": "meat",
       "scale": "small",
@@ -1726,6 +1729,7 @@
     },
     {
       "id": "cm_demo_opinion",
+      "name": "委託副本（範例 3）",
       "kind": "smear",
       "main": "opinion",
       "scale": "small",

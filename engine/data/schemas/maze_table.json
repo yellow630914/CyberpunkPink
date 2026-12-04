@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "kind": {
       "type": "string",
       "enum": [
@@ -100,12 +109,14 @@
   },
   "required": [
     "id",
+    "name",
     "kind",
     "rows"
   ],
   "examples": [
     {
       "id": "mzt_demo",
+      "name": "迷宮館的表（最小範例）",
       "kind": "prize",
       "rows": [
         {
@@ -116,6 +127,7 @@
     },
     {
       "id": "mzt_full",
+      "name": "迷宮館的表（範例 2）",
       "kind": "chest",
       "rows": [
         {

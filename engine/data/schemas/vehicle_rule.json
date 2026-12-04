@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "sell_mult": {
       "type": "number",
       "minimum": 0,
@@ -174,14 +183,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "載具規則"
     },
     {
       "id": "default",
+      "name": "載具規則",
       "sell_mult": 0.325,
       "sell_round": 10,
       "district_mult": {

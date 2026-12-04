@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "住處規則",
     "buy_weeks": 60,
     "fee_ratio": 0.1,
     "sell_ratio": 0.7,

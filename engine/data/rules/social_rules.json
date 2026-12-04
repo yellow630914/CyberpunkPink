@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "社群規則",
     "minutes": 10,
     "e": {
       "fresh": {

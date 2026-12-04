@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "劇情規則",
     "prefixes": [
       {
         "prefix": "org_",

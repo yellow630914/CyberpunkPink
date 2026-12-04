@@ -24,7 +24,8 @@
       "x-cpp": {
         "label": "名字",
         "help": "中間人的名字；沒寫用 NPC 的名字。",
-        "widget": "text"
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "npc": {
@@ -97,6 +98,7 @@
   },
   "required": [
     "id",
+    "name",
     "npc",
     "district",
     "kinds",
@@ -105,6 +107,7 @@
   "examples": [
     {
       "id": "fx_demo_min",
+      "name": "中間人（最小範例）",
       "npc": "npc_lian",
       "district": "hive",
       "kinds": [

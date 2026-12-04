@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "stage_minutes": {
       "type": "integer",
       "minimum": 0,
@@ -691,14 +700,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "委託規則"
     },
     {
       "id": "default",
+      "name": "委託規則",
       "stage_minutes": 120,
       "stealth_fail_alert": 10,
       "check_fail_alert": 5,

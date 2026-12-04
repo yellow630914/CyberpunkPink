@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "cap_base": {
       "type": "integer",
       "minimum": 0,
@@ -352,14 +361,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "名冊規則"
     },
     {
       "id": "default",
+      "name": "名冊規則",
       "cap_base": 3,
       "cap_per_face": 2,
       "face_path": "fixer",

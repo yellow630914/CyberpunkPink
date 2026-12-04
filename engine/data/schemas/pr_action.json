@@ -23,7 +23,8 @@
       "type": "string",
       "pattern": "\\S",
       "x-cpp": {
-        "label": "name"
+        "label": "名稱",
+        "editorRequired": true
       }
     },
     "cost": {
@@ -91,11 +92,13 @@
   },
   "required": [
     "id",
+    "name",
     "cost"
   ],
   "examples": [
     {
       "id": "release",
+      "name": "公關行動（最小範例）",
       "cost": 1
     },
     {

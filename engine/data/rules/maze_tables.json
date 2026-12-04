@@ -1,6 +1,7 @@
 [
   {
     "id": "mzt_chest",
+    "name": "迷宮館的寶箱",
     "kind": "chest",
     "rows": [
       {
@@ -28,6 +29,7 @@
   },
   {
     "id": "mzt_prize",
+    "name": "迷宮館的獎品表",
     "kind": "prize",
     "rows": [
       {

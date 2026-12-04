@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "NPC 互動規則",
     "affinity_step": 20,
     "favor": {
       "high": 60,

@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "grade_bonus": {
       "type": "object",
       "properties": {
@@ -308,14 +317,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "甲板規則"
     },
     {
       "id": "default",
+      "name": "甲板規則",
       "grade_bonus": {
         "1": {
           "hit": 0,

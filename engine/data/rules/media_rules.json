@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "媒體規則",
     "source_type": {
       "battle": "battle",
       "scene": "intimate",

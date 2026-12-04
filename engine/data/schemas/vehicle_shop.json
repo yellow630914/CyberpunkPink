@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "sells": {
       "type": "array",
       "items": {
@@ -56,17 +65,20 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
       "id": "vs_gas_garage",
+      "name": "修車廠的貨架（最小範例）",
       "sells": [
         "vh_scrap_1"
       ]
     },
     {
       "id": "vs_hive_garage",
+      "name": "修車廠的貨架（範例 2）",
       "sells": [
         "vh_yozakura_2"
       ],
@@ -76,6 +88,7 @@
     },
     {
       "id": "vs_mods_only",
+      "name": "修車廠的貨架（範例 3）",
       "mods": [
         "vm_trunk"
       ]

@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "直播規則",
     "goal_heat": 3,
     "heat_subs": 6,
     "heat_tips": 8,

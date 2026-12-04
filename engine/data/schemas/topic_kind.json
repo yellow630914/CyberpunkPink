@@ -23,7 +23,8 @@
       "type": "string",
       "pattern": "\\S",
       "x-cpp": {
-        "label": "name"
+        "label": "名稱",
+        "editorRequired": true
       }
     },
     "side": {
@@ -98,11 +99,13 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
       "id": "ignite",
+      "name": "議題類型（最小範例）",
       "layout": "street",
       "side": "attack"
     },

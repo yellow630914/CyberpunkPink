@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "交易規則",
     "buy_ratio": 0.4,
     "sell_area_slope": 0.25,
     "discount_cap": 0.3,

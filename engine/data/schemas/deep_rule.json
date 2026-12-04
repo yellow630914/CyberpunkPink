@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "region": {
       "type": "object",
       "properties": {
@@ -809,14 +818,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "深海規則"
     },
     {
       "id": "default",
+      "name": "深海規則",
       "region": {
         "id": "deep",
         "name": "深海",

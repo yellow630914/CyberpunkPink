@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "頻道規則",
     "start_subs": 100,
     "name_max": 20,
     "churn": {

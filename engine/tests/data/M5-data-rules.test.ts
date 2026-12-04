@@ -36,7 +36,8 @@ type Rec = Record<string, unknown>
 const plain = <T>(v: T): unknown => JSON.parse(JSON.stringify(v))
 const game = () => new Game({ features: allFeatures(), content: [CORE_PACK] })
 const rawOf = (g: Game, kind: string, id = 'default'): Rec => {
-  const { id: _id, ...rest } = g.k.content.get(kind, id) as Rec
+  const { id: _id, name: _name, ...rest } = g.k.content.get(kind, id) as Rec
+  if (id !== 'default') return { ...rest, ...(_name === undefined ? {} : { name: _name }) }
   return rest
 }
 const at = (o: unknown, path: string): unknown => path.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Rec)[k] : undefined), o)

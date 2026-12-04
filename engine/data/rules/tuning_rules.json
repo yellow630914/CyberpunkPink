@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "調校規則",
     "slots": 2,
     "install": {
       "price": 300,

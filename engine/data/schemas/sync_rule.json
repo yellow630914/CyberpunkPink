@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "skill": {
       "type": "string",
       "pattern": "\\S",
@@ -303,14 +312,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "同步規則"
     },
     {
       "id": "default",
+      "name": "同步規則",
       "skill": "sync",
       "sink_bonus_at": 60,
       "gears": {

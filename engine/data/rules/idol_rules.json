@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "偶像規則",
     "path": "idol",
     "tiers": [
       20,

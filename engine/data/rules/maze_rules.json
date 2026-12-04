@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "迷宮規則",
     "brackets": {
       "rookie": {
         "name": "新手組",

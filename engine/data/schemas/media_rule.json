@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "source_type": {
       "type": "object",
       "properties": {
@@ -724,14 +733,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "媒體規則"
     },
     {
       "id": "default",
+      "name": "媒體規則",
       "source_type": {
         "battle": "battle",
         "scene": "intimate",

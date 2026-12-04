@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "帳單規則",
     "debt_week": 3,
     "debt_faction": "eden",
     "debt_hostility": 10,

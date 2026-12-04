@@ -6,8 +6,7 @@
     "group": "固定 NPC",
     "label": "名字池",
     "edit": "form",
-    "order": 120,
-    "title": "id"
+    "order": 120
   },
   "type": "object",
   "properties": {
@@ -19,6 +18,15 @@
         "label": "id",
         "help": "例：np_hive。",
         "order": 0
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
       }
     },
     "given": {
@@ -64,17 +72,20 @@
   },
   "required": [
     "id",
+    "name",
     "given"
   ],
   "examples": [
     {
       "id": "np_demo",
+      "name": "名字池（最小範例）",
       "given": [
         "小梅"
       ]
     },
     {
       "id": "np_demo_full",
+      "name": "名字池（範例 2）",
       "given": [
         "小梅",
         "阿志"

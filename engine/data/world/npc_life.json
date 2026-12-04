@@ -1,6 +1,7 @@
 [
   {
     "id": "nl_poached",
+    "name": "被挖走",
     "p": 0.1,
     "requires": [
       {
@@ -22,6 +23,7 @@
   },
   {
     "id": "nl_relation",
+    "name": "有了一段關係",
     "p": 0.05,
     "intimate": true,
     "result": {

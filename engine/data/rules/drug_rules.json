@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "藥物規則",
     "weekly_decay": 10,
     "depend_at": 40,
     "depend_days": 7,

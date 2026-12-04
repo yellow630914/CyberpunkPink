@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "簾後館規則",
     "tiers": [
       {
         "id": "floor",

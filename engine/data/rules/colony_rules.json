@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "群落規則",
     "enter_sink": 50,
     "door_sink": 65,
     "open_zones": [

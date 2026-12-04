@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "loadout_minutes": {
       "type": "integer",
       "minimum": 0,
@@ -246,14 +255,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "技能規則"
     },
     {
       "id": "default",
+      "name": "技能規則",
       "loadout_minutes": 30,
       "loadout_facility_types": [
         "tuning_clinic"

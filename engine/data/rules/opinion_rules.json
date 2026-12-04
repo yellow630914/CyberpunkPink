@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "輿論規則",
     "rounds": 6,
     "short_rounds": 4,
     "open_hand": 3,

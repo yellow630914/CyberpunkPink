@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "pay_cred": {
       "type": "number",
       "minimum": 0,
@@ -806,14 +815,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "中間人規則"
     },
     {
       "id": "default",
+      "name": "中間人規則",
       "pay_cred": 0.85,
       "pay_favor": 0.7,
       "hostility_cred": 2,

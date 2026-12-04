@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "委託規則",
     "stage_minutes": 120,
     "stealth_fail_alert": 10,
     "check_fail_alert": 5,

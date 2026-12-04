@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "kind": {
       "type": "string",
       "enum": [
@@ -147,12 +156,14 @@
   },
   "required": [
     "id",
+    "name",
     "kind",
     "rows"
   ],
   "examples": [
     {
       "id": "ct_demo",
+      "name": "表（最小範例）",
       "kind": "prize",
       "rows": [
         {
@@ -163,6 +174,7 @@
     },
     {
       "id": "ct_full",
+      "name": "表（範例 2）",
       "kind": "order",
       "rows": [
         {

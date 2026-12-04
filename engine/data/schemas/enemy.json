@@ -26,10 +26,8 @@
         "label": "名字",
         "help": "有 base 時可以不寫（沿用 base 的）。",
         "widget": "text",
-        "requiredWhen": {
-          "base": "absent"
-        },
-        "order": 1
+        "order": 1,
+        "editorRequired": true
       }
     },
     "desc": {
@@ -2061,7 +2059,8 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {

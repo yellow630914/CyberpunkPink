@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "NPC 日子規則",
     "memory": {
       "limit": 200,
       "recent": 50,

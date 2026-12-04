@@ -1,6 +1,7 @@
 [
   {
     "id": "nt_atoll_credential",
+    "name": "被遺忘的員工憑證",
     "scope": "net",
     "triggers": [
       "open"
@@ -74,6 +75,7 @@
   },
   {
     "id": "nt_atoll_white_lace",
+    "name": "白蕾絲的巡邏",
     "scope": "net",
     "triggers": [
       "enter_floor"
@@ -175,6 +177,7 @@
   },
   {
     "id": "nt_atoll_pink_lace",
+    "name": "粉蕾絲在勸降",
     "scope": "net",
     "triggers": [
       "enter_floor"
@@ -267,6 +270,7 @@
   },
   {
     "id": "nt_atoll_archive",
+    "name": "檔案庫裡多一個資料夾",
     "scope": "net",
     "triggers": [
       "open"
@@ -359,6 +363,7 @@
   },
   {
     "id": "cm_net_trace30",
+    "name": "系統起疑了",
     "scope": "commission",
     "triggers": [
       "trace"
@@ -447,6 +452,7 @@
   },
   {
     "id": "cm_net_trace60",
+    "name": "對方的潛網者在喊話",
     "scope": "commission",
     "triggers": [
       "trace"
@@ -552,6 +558,7 @@
   },
   {
     "id": "cm_net_trace90",
+    "name": "定位倒數",
     "scope": "commission",
     "triggers": [
       "trace"
@@ -628,6 +635,7 @@
   },
   {
     "id": "nt_colony_stall",
+    "name": "攤子上的東西",
     "scope": "rogue_ai",
     "triggers": [
       "colony_stall"
@@ -679,6 +687,7 @@
   },
   {
     "id": "nt_deep_passing_ai",
+    "name": "路過的流竄 AI",
     "scope": "net",
     "triggers": [
       "deep_sea"
@@ -702,6 +711,7 @@
   },
   {
     "id": "nt_wreck_vortex",
+    "name": "快感漩渦的碎片",
     "scope": "net",
     "triggers": [
       "enter_floor"

@@ -20,6 +20,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "who": {
       "type": [
         "string",
@@ -516,6 +525,7 @@
   },
   "required": [
     "id",
+    "name",
     "p",
     "result"
   ],
@@ -523,11 +533,13 @@
   "examples": [
     {
       "id": "nl_demo_min",
+      "name": "NPC 的日子（最小範例）",
       "p": 0.1,
       "result": {}
     },
     {
       "id": "nl_demo_full",
+      "name": "NPC 的日子（範例 2）",
       "who": [
         "runner",
         "npc_lian"
@@ -612,6 +624,7 @@
     },
     {
       "id": "nl_demo_arrest",
+      "name": "NPC 的日子（範例 3）",
       "p": 0.02,
       "result": {
         "condition": {

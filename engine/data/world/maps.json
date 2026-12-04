@@ -1,6 +1,7 @@
 [
   {
     "id": "map_office_small",
+    "name": "小辦公室",
     "kind": "office_small",
     "size": [
       9,
@@ -319,6 +320,7 @@
   },
   {
     "id": "map_club",
+    "name": "夜店、俱樂部",
     "kind": "club",
     "size": [
       13,
@@ -757,6 +759,7 @@
   },
   {
     "id": "map_wall_ferry",
+    "name": "渡口",
     "kind": "subnet",
     "size": [
       13,
@@ -843,6 +846,7 @@
   },
   {
     "id": "map_chute",
+    "name": "垃圾滑道",
     "kind": "area",
     "size": [
       11,

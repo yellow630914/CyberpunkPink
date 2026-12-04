@@ -205,13 +205,13 @@ describe('M7-schema-fix：補回的五張', () => {
     expect(lenientOf('auction_lot')).toEqual([])
     expect(lenientOf('job')).toEqual([])
     const lot = FIELD_TABLES.auction_lot!
-    expect(lot.required).toEqual(['id', 'kind'])
+    expect(lot.required).toEqual(['id', 'name', 'kind'])
     expect(checkEntry(lot, { id: 'lot_x', kind: 'art' })).toEqual([
       { path: 'item', msg: '「種類」是 藝術品（art），或「種類」是 機密（secret）、沒寫「得標時的效果」時，要填「物品」。' },
       { path: 'market', msg: '「種類」是 藝術品（art）或機密（secret）或契約（contract）時，要填「市價」。' },
     ])
     expect(checkEntry(lot, { id: 'lot_x', kind: 'secret', effects: [{ kind: 'cash', amount: 1 }], market: 10 })).toEqual([])
-    expect(blankEntry(lot)).toEqual({ id: 'new', kind: 'part', part: 'pt_demo' })
+    expect(blankEntry(lot)).toEqual({ id: 'new', name: '拍品（最小範例）', kind: 'part', part: 'pt_demo' })
     const job = FIELD_TABLES.job!
     expect(job.required).not.toContain('wage')
     const withModes = { ...job.examples[1]! }

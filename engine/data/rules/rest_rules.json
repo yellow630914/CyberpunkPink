@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "休息規則",
     "breath_minutes": 60,
     "breath_hp": 2,
     "breath_hp_min": 1,

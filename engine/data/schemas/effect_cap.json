@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "by_grade": {
       "type": "object",
       "properties": {
@@ -72,11 +81,13 @@
   },
   "required": [
     "id",
+    "name",
     "by_grade"
   ],
   "examples": [
     {
       "id": "money",
+      "name": "效果上限（最小範例）",
       "by_grade": {
         "1": 120,
         "2": 360,
@@ -87,6 +98,7 @@
     },
     {
       "id": "money",
+      "name": "效果上限（範例 2）",
       "by_grade": {
         "1": 120,
         "2": 360,

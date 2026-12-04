@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "任務區域規則",
     "trap_dc": 13,
     "dark_dc": 3,
     "trap_check": {

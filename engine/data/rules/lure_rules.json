@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "誘餌規則",
     "open_sink": 65,
     "clue_at": 3,
     "kiss_from": 5,

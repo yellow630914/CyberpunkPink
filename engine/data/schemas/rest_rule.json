@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "breath_minutes": {
       "type": "integer",
       "minimum": 1,
@@ -142,14 +151,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "休息規則"
     },
     {
       "id": "default",
+      "name": "休息規則",
       "breath_minutes": 60,
       "breath_hp": 2,
       "breath_hp_min": 1,

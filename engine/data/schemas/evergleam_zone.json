@@ -56,7 +56,8 @@
       "x-cpp": {
         "label": "名字",
         "help": "園區的名字。",
-        "widget": "text"
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "give": {
@@ -192,11 +193,13 @@
   },
   "required": [
     "id",
+    "name",
     "axis"
   ],
   "examples": [
     {
       "id": "welcome",
+      "name": "永晝園區（最小範例）",
       "axis": "relation"
     },
     {

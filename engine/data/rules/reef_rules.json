@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "暗礁規則",
     "reach": {
       "wall": {
         "legs": 3,

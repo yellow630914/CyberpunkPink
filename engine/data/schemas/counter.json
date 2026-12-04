@@ -25,7 +25,8 @@
       "x-cpp": {
         "label": "名字",
         "help": "給編輯器與（之後的）傳奇讀。",
-        "widget": "text"
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "desc": {
@@ -60,12 +61,14 @@
   },
   "required": [
     "id",
+    "name",
     "min",
     "max"
   ],
   "examples": [
     {
       "id": "demo_min",
+      "name": "劇情計數器（最小範例）",
       "min": 0,
       "max": 5
     },

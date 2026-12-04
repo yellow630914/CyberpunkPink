@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "decay": {
       "type": "integer",
       "minimum": 0,
@@ -442,14 +451,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "竄網規則"
     },
     {
       "id": "default",
+      "name": "竄網規則",
       "decay": 0,
       "t1": 30,
       "t2": 60,

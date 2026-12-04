@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "buy_ratio": {
       "type": "number",
       "minimum": 0,
@@ -578,14 +587,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "交易規則"
     },
     {
       "id": "default",
+      "name": "交易規則",
       "buy_ratio": 0.4,
       "sell_area_slope": 0.25,
       "discount_cap": 0.3,

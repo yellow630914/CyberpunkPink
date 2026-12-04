@@ -45,7 +45,8 @@
       "$ref": "cpp:text",
       "x-cpp": {
         "label": "名字",
-        "widget": "text"
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "desc": {
@@ -215,11 +216,13 @@
   },
   "required": [
     "id",
+    "name",
     "kind"
   ],
   "examples": [
     {
       "id": "lot_demo",
+      "name": "拍品（最小範例）",
       "kind": "part",
       "part": "pt_demo"
     },
@@ -260,6 +263,7 @@
     },
     {
       "id": "lot_cyber",
+      "name": "拍品（範例 3）",
       "kind": "cyberware",
       "blueprint": "bp_demo"
     },
@@ -272,6 +276,7 @@
     },
     {
       "id": "lot_debt",
+      "name": "拍品（範例 5）",
       "kind": "contract",
       "contract": {
         "npc": "npc_lian"
@@ -280,6 +285,7 @@
     },
     {
       "id": "lot_list",
+      "name": "拍品（範例 6）",
       "kind": "secret",
       "effects": [
         {

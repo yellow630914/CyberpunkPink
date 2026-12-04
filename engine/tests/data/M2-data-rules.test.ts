@@ -35,7 +35,8 @@ import shopTypes from '../../data/rules/shop_types.json'
 const game = () => new Game({ features: allFeatures(), content: [CORE_PACK] })
 type Rec = Record<string, unknown>
 const raw = (g: Game, kind: string, id = 'default'): Rec => {
-  const { id: _id, ...rest } = g.k.content.get(kind, id) as Rec
+  const { id: _id, name: _name, ...rest } = g.k.content.get(kind, id) as Rec
+  if (id !== 'default') return { ...rest, ...(_name === undefined ? {} : { name: _name }) }
   return rest
 }
 
@@ -113,7 +114,7 @@ describe('M2-data-rules：資料和功能的預設一致（逐格）', () => {
       // security_rule 的 M4 欄位（掃橋讀人：readers、sink_*、cyber_*）和預設的另一半 DEFAULT_PERSON_RULES 在 M4-data-rules.test.ts 驗；這裡的預設合起來比
       const expected = kind === 'security_rule' ? { ...def, ...(DEFAULT_PERSON_RULES as unknown as Rec) } : def
       expect(kind === 'fixer_rule' || kind === 'event_rule' ? own : raw(g, kind)).toEqual(JSON.parse(JSON.stringify(expected)))
-      expect(JSON.parse(JSON.stringify(resolved))).toEqual(JSON.parse(JSON.stringify(def)))
+      { const { name: _rn, ...resolvedRest } = JSON.parse(JSON.stringify(resolved)) as Rec; expect(resolvedRest).toEqual(JSON.parse(JSON.stringify(def))) }
     })
   }
 

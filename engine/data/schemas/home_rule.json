@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "buy_weeks": {
       "type": "integer",
       "minimum": 1,
@@ -1147,14 +1156,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "住處規則"
     },
     {
       "id": "default",
+      "name": "住處規則",
       "buy_weeks": 60,
       "fee_ratio": 0.1,
       "sell_ratio": 0.7,

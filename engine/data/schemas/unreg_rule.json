@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "cells": {
       "type": "object",
       "properties": {
@@ -1392,14 +1401,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "未登錄規則"
     },
     {
       "id": "default",
+      "name": "未登錄規則",
       "cells": {
         "1": 0.5,
         "2": 1,

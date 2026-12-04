@@ -19,6 +19,14 @@
         "help": "例：ev_work_overload_stage2_vip。資料裡常用的前綴：ev_（街頭）、nt_（內海）、cm_（副本內）。"
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "editorRequired": true
+      }
+    },
     "scope": {
       "type": "string",
       "pattern": "\\S",
@@ -381,6 +389,7 @@
   },
   "required": [
     "id",
+    "name",
     "scope",
     "triggers"
   ],
@@ -1241,6 +1250,7 @@
   "examples": [
     {
       "id": "ev_demo_min",
+      "name": "事件（最小範例）",
       "scope": "street",
       "triggers": [
         "enter_block"
@@ -1255,6 +1265,7 @@
     },
     {
       "id": "ev_demo_full",
+      "name": "事件（範例 2）",
       "scope": "street",
       "triggers": [
         "enter_block",
@@ -1567,6 +1578,7 @@
     },
     {
       "id": "ev_demo_stages",
+      "name": "事件（範例 3）",
       "scope": "work",
       "triggers": [
         "work"
@@ -1613,6 +1625,7 @@
     },
     {
       "id": "ev_demo_versions",
+      "name": "事件（範例 4）",
       "scope": "home",
       "triggers": [
         "home"
@@ -1666,6 +1679,7 @@
     },
     {
       "id": "ev_demo_notice",
+      "name": "事件（範例 5）",
       "scope": "home",
       "triggers": [
         "home"

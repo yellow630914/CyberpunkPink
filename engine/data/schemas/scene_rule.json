@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "ap_regen": {
       "type": "number",
       "x-cpp": {
@@ -1061,14 +1070,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "場景規則"
     },
     {
       "id": "default",
+      "name": "場景規則",
       "ap_regen": 3,
       "fit_start": 20,
       "init_base": 50,

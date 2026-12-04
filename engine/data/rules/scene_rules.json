@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "場景規則",
     "ap_regen": 3,
     "fit_start": 20,
     "init_base": 50,

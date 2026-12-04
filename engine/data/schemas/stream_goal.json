@@ -6,7 +6,6 @@
     "group": "直播目標與亮點模板",
     "label": "直播目標",
     "edit": "form",
-    "title": "text",
     "order": 30
   },
   "type": "object",
@@ -18,6 +17,14 @@
       "x-cpp": {
         "label": "id",
         "help": "例：sg_no_hit。"
+      }
+    },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "editorRequired": true
       }
     },
     "text": {
@@ -158,6 +165,7 @@
   },
   "required": [
     "id",
+    "name",
     "text",
     "scope",
     "check"
@@ -165,6 +173,7 @@
   "examples": [
     {
       "id": "sg_demo_min",
+      "name": "直播目標（最小範例）",
       "text": "打倒一個敵人。",
       "scope": [
         "combat"
@@ -176,6 +185,7 @@
     },
     {
       "id": "sg_demo_full",
+      "name": "直播目標（範例 2）",
       "text": "整場不被打中要害。",
       "scope": [
         "combat",
@@ -192,6 +202,7 @@
     },
     {
       "id": "sg_demo_cap",
+      "name": "直播目標（範例 3）",
       "text": "最多被打倒一次。",
       "scope": [
         "adult"

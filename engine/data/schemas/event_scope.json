@@ -19,6 +19,14 @@
         "help": "例：street、transit、commission、contract。"
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "editorRequired": true
+      }
+    },
     "triggers": {
       "type": "object",
       "additionalProperties": {
@@ -298,17 +306,20 @@
   },
   "required": [
     "id",
+    "name",
     "triggers"
   ],
   "examples": [
     {
       "id": "demo_min",
+      "name": "事件範圍（最小範例）",
       "triggers": {
         "enter_block": 0.1
       }
     },
     {
       "id": "demo_full",
+      "name": "事件範圍（範例 2）",
       "triggers": {
         "enter_block": 0.12,
         "stage": 0.3,

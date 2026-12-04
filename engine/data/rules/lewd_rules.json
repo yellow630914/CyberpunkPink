@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "成人規則",
     "default_bridge": 30,
     "tolerance_per_layer": 40,
     "craving_threshold": 60,

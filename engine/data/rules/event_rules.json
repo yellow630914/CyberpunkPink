@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "事件規則",
     "per_turn": {
       "blocking": 1,
       "notices": 2

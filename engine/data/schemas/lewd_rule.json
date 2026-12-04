@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "default_bridge": {
       "type": "integer",
       "minimum": 0,
@@ -118,14 +127,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "成人規則"
     },
     {
       "id": "default",
+      "name": "成人規則",
       "default_bridge": 30,
       "tolerance_per_layer": 40,
       "craving_threshold": 60,

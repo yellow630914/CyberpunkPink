@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "標記規則",
     "bind": {
       "unbind_ap": 1
     },

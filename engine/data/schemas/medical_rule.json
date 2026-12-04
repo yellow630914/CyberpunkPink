@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "aid": {
       "type": "object",
       "properties": {
@@ -312,14 +321,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "醫療規則"
     },
     {
       "id": "default",
+      "name": "醫療規則",
       "aid": {
         "minutes": 10,
         "dc": 13,

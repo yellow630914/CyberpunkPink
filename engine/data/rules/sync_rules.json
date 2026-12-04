@@ -1,6 +1,7 @@
 [
   {
     "id": "default",
+    "name": "同步規則",
     "skill": "sync",
     "sink_bonus_at": 60,
     "gears": {

@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "weekly_decay": {
       "type": "integer",
       "minimum": 0,
@@ -175,14 +184,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "藥物規則"
     },
     {
       "id": "default",
+      "name": "藥物規則",
       "weekly_decay": 10,
       "depend_at": 40,
       "depend_days": 7,

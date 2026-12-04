@@ -19,6 +19,15 @@
         "order": 0
       }
     },
+    "name": {
+      "$ref": "cpp:text",
+      "x-cpp": {
+        "label": "名稱",
+        "widget": "text",
+        "order": 0.5,
+        "editorRequired": true
+      }
+    },
     "memory": {
       "type": "object",
       "properties": {
@@ -567,14 +576,17 @@
     }
   },
   "required": [
-    "id"
+    "id",
+    "name"
   ],
   "examples": [
     {
-      "id": "default"
+      "id": "default",
+      "name": "NPC 日子規則"
     },
     {
       "id": "default",
+      "name": "NPC 日子規則",
       "memory": {
         "limit": 200,
         "recent": 50,
