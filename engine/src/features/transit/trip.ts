@@ -175,7 +175,7 @@ export function board(k: Kernel, state: GameState, input: BoardInput): ReportDra
   if (typeof plan === 'string') throw new ActionBlocked(plan)
   // 掃描強度 ＝ 線本身的 scan 加那一站的街區現在的區域狀態（臨檢 +1、戒嚴 +2、鬆懈 −1……），夾在 0～3；
   // 鎮溺隊清查（sink_check）時至少 1，而且閘門讀沉溺、到門檻就攔（setup.sink_stop）。DOWNTIME 6.2 節；EQUIPMENT 6.3 節。
-  const district = k.content.get<{ district?: string }>('block', plan.stop.block)?.district
+  const district = blockInfo(k, plan.stop.block)?.district
   const mods = districtMods(k, state, { ...(district !== undefined ? { district } : {}), block: plan.stop.block })
   let scan = Math.min(3, Math.max(0, (plan.line.scan ?? 0) + mods.scan))
   if (mods.sink_check !== null) scan = Math.max(1, scan)

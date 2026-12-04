@@ -11,7 +11,7 @@ import { board } from '../../src/features/transit'
 import { planPerson, readScanSetup } from '../../src/features/security'
 import { eventWeight } from '../../src/features/director'
 import { livePreview } from '../../src/features/live'
-import type { Source } from '../../src/features/social'
+import type { SocialSource as Source } from '../../src/features/social'
 import { numbersOf, socialRules } from '../../src/features/social'
 import { makeWorldGame, testWorld } from '../../src/testkit'
 
