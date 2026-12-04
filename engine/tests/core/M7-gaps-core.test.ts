@@ -3,10 +3,12 @@
 // 2. BattleHull.parts：部位的名稱與說明（掛上的功能寫、核心只存；戰鬥的瞄準讀它填 hint.desc）。
 // 3. SaveRules.prOffset：輿論戰對手的公關點偏移（BALANCE 7.2、7.3；自訂 −3～+3）。
 // 4. BattleCover.tag：誰立的這一格遮蔽（補位跟著走、打成或拆成暴露清掉）。
+// 5. SheetDef.indoor／SpecialMapEntry.indoor 與 indoorHere：室內的圖（DECISIONS M7 第三批第 4 條：浮空車只有室外叫得進來；M7-vehicles 用）。
 // 規格：dev/work/M7-gaps-core.md 第 1～4 項；dev/adr/0024 文末「實作補記：M7-gaps-core」。
 // 跑法：npx vitest run tests/core/M7-gaps-core.test.ts
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Feature, ReportDraft, SheetDef, SpecialMapEntry } from '../../src'
+import { indoorHere, isIndoor, sheetProblems, specialMapProblems } from '../../src'
 import {
   CUSTOM_PR_OFFSET_RANGE, ChangeError, DEFAULT_RULES, DIFFICULTY_PR_OFFSET, GridRegistry, SAVE_VERSION, hullInitProblems, packSave, saveMeta, sanitizeRules, unpackSave, validateState,
 } from '../../src'
@@ -254,5 +256,47 @@ describe('M7-gaps-core 第 4 項：BattleCover.tag（誰立的這一格遮蔽）
     expect(validateState(game.state).join()).toMatch(/tag/)
     ;(game.battle!.cover.ally[0] as Rec).tag = 3
     expect(validateState(game.state).join()).toMatch(/tag/)
+  })
+})
+
+// =================================================================================================================================
+// 第 5 項：室內的圖（indoor）
+// =================================================================================================================================
+
+describe('M7-gaps-core 第 5 項：SheetDef.indoor／SpecialMapEntry.indoor 與 indoorHere（預設室外）', () => {
+  const withIndoor = (map: Rec, sheet: Rec = {}): ContentPack => ({
+    id: 'indoor_maps', content: { special_map: [{ ...MAP, ...map, sheets: [{ ...YARD, ...sheet }] }] } as unknown as ContentPack['content'],
+  })
+
+  it('isIndoor：圖寫了布林用圖的；否則看地圖定義；都沒寫或寫壞是室外', () => {
+    expect(isIndoor(undefined, undefined)).toBe(false)
+    expect(isIndoor({}, {})).toBe(false)
+    expect(isIndoor({ indoor: true }, {})).toBe(true)
+    expect(isIndoor({ indoor: true }, { indoor: false })).toBe(false)
+    expect(isIndoor({}, { indoor: true })).toBe(true)
+    expect(isIndoor({ indoor: 'yes' } as never, { indoor: 1 } as never)).toBe(false)
+  })
+
+  it('indoorHere：不在任何圖上是室外；站在室內的圖上是 true；同一份地圖裡圖自己寫 false 的那一張是室外', () => {
+    const out = makeGame({ content: [MAPS], features: [autoFeature] }).game
+    expect(indoorHere(out.k, out.state)).toBe(false)
+    out.enterMap('map_auto')
+    expect(indoorHere(out.k, out.state)).toBe(false)
+    const inMap = makeGame({ content: [withIndoor({ indoor: true })] }).game
+    inMap.enterMap('map_auto')
+    expect(indoorHere(inMap.k, inMap.state)).toBe(true)
+    const yard = makeGame({ content: [withIndoor({ indoor: true }, { indoor: false })] }).game
+    yard.enterMap('map_auto')
+    expect(indoorHere(yard.k, yard.state)).toBe(false)
+    const room = makeGame({ content: [withIndoor({}, { indoor: true })] }).game
+    room.enterMap('map_auto')
+    expect(indoorHere(room.k, room.state)).toBe(true)
+  })
+
+  it('格式檢查：indoor 不是布林的，地圖與圖各給一句；布林的不給', () => {
+    expect(specialMapProblems({ ...MAP, indoor: 'yes' } as Rec).join()).toMatch(/indoor/)
+    expect(specialMapProblems({ ...MAP, indoor: true } as Rec)).toEqual([])
+    expect(sheetProblems({ ...YARD, indoor: 1 } as never, [], { minSpots: 0 }).join()).toMatch(/indoor/)
+    expect(sheetProblems({ ...YARD, indoor: false }, [], { minSpots: 0 })).toEqual([])
   })
 })

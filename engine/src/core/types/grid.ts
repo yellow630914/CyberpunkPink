@@ -107,6 +107,11 @@ export interface SheetDef {
   dark?: boolean
   /** 這一張圖的視野半徑（1～9），蓋掉核心的預設（平常 5 格、沒有燈 1 格）；沒寫照舊。網內的地圖由區的規則表給（子網是 2 格；dev/adr/0018 N26） */
   sight?: number
+  /**
+   * 這一張圖是不是室內（M7-gaps-core；DECISIONS 2026-12-04 M7 第三批第 4 條：浮空車只有室外的地圖叫得進來）。
+   * 沒寫照地圖定義的 indoor；兩個都沒寫是室外。讀它用 core/grid 的 indoorHere、isIndoor，不要各自讀欄位
+   */
+  indoor?: boolean
 }
 
 /**
@@ -122,6 +127,8 @@ export interface SpecialMapEntry {
   max_maps?: number
   district_weight?: Record<string, number>
   fits?: string[]
+  /** 整份地圖都是室內（每一張圖可以用 SheetDef.indoor 蓋掉）；沒寫是室外（M7-gaps-core） */
+  indoor?: boolean
   sheets: SheetDef[]
 }
 

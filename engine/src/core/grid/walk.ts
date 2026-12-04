@@ -139,6 +139,24 @@ export function gridHere(k: GridKernel, state: GameState): (GridCtx & { instance
 }
 
 /**
+ * 一張圖是不是室內（M7-gaps-core；DECISIONS M7 第三批第 4 條）：圖自己寫了 indoor（布林）用圖的，否則看地圖定義的 indoor；
+ * 都沒寫（或寫壞的值）是室外。生成的地圖（內海、群落）沒有這個欄位，一律室外。
+ */
+export function isIndoor(map: Pick<SpecialMapEntry, 'indoor'> | undefined, sheet: Pick<SheetDef, 'indoor'> | undefined): boolean {
+  if (typeof sheet?.indoor === 'boolean') return sheet.indoor
+  return map?.indoor === true
+}
+
+/**
+ * 人現在站的地方是不是室內：站在一張圖上（state.maps.at）就照 isIndoor 問那一張圖與它的地圖定義；不在任何圖上（沒有格子圖的地方、測試）是室外。
+ * 戰鬥在哪裡打就在人站的地方：開打的那一刻問它（例：載具回答 summons.vehicle 時，浮空車在室內不回答）。唯讀。
+ */
+export function indoorHere(k: GridKernel, state: GameState): boolean {
+  const h = gridHere(k, state)
+  return h ? isIndoor(h.map, h.sheet.def) : false
+}
+
+/**
  * 走一段路：一個方向（走一格），或一個目的地（照最短路一格一格走）。走不過去丟 GridBlocked，附原因。
  * 每走進一格：記下看過的格子 → 進格的掛點（監視器、巡邏）→ 連接格換圖 → 這一格的標記。有東西要停（開打、事件）就停在那一格。
  * 回傳一份報告草稿與接著要提交的報告（由呼叫的人照順序提交）。

@@ -374,6 +374,7 @@ export function sheetProblems(def: SheetDef, siblings: string[] = [], opts: Shee
   })
   if (def.zones !== undefined && !(Array.isArray(def.zones) && def.zones.length === h && def.zones.every((row) => typeof row === 'string' && [...row].length === w))) p.push(`${at}：zones 要和 layout 一樣大`)
   if (def.sight !== undefined && !(Number.isInteger(def.sight) && def.sight >= 1 && def.sight <= 9)) p.push(`${at}：sight（視野的半徑）要是 1～9 的整數`)
+  if (def.indoor !== undefined && typeof def.indoor !== 'boolean') p.push(`${at}：indoor（室內）要是 true 或 false`)
   if (p.length) return p
   // cells、spots、links 的形狀：資料寫壞時回問題清單，不丟例外（GAME_DESIGN 第 3 節第 13 條；B020）
   const shape = sheetShapeProblems(def, at)
@@ -411,6 +412,7 @@ export function sheetProblems(def: SheetDef, siblings: string[] = [], opts: Shee
 export function specialMapProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   if (typeof e.kind !== 'string' || !e.kind) p.push('要有 kind（模板的種類）')
+  if (e.indoor !== undefined && typeof e.indoor !== 'boolean') p.push('indoor（室內）要是 true 或 false')
   if (!Array.isArray(e.sheets) || !e.sheets.length) return [...p, 'sheets 要有至少一張圖']
   const sheets = e.sheets as SheetDef[]
   const ids = sheets.map((s) => s?.id)
