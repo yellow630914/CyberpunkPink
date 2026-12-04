@@ -3066,6 +3066,15 @@ V 級不賣，每一件有名字，份量 3 格、3 條屬性（CRAFTING 5.5 節
 
 - 載具的修理在 [CRAFTING](CRAFTING.md) 15.6 節。
 
+**資料**（M7-data-rules，`engine/data/world/vehicles.json`、`vehicle_mods.json`、`vehicle_shops.json`、`engine/data/rules/vehicle_rules.json`；出處與暫定見 `engine/data/index.ts` 的 `SOURCES_M7_RULES`）：
+
+- 上表的七款，II～III 級各一筆，共 12 筆（`vh_<款>_<級>`，例：`vh_yozakura_2`）；數字原樣照表，`mech_carry` 不寫（用預設）。
+- **二手車行的三筆**（⚠ 暫定）：二手夜櫻、二手咆哮、二手騾子（`vh_<款>_used`）。表上沒有二手的數字，先照一條機械的算法寫：級 1、價 ＝ 同款 II 級 × 0.6 捨入到 10、`trip_min` ＋ 2、`cover_hp` − 5、後車廂同。平衡階段再調。
+- **改裝四種**（⚠ 暫定）：渦輪加壓（一趟 ×0.8，2,400）、大型貨架（一趟 ×0.9、後車廂 +4、掩體 +10，900）、加大後車廂（+6，1,200）、加厚裝甲板（掩體 +20，1,500）；名字與價錢是欄位表的例子。
+- **車店三家**（`vehicle_shop` 的 id 就是設施種類的 id）：`gas_garage` 賣新車 10 筆（七款去掉雲梭）、`used_car_lot`（二手車行，新的設施種類）賣三筆二手、`vehicle_mod_shop`（載具改裝，新的設施種類，薔薇驛）裝四種改裝。**雲梭沒有店賣**（只能用效果 `vehicle_grant` 給；⚠ 等使用者決定在哪裡買），二手車行與載具改裝放在哪個街區也還沒定。
+- **野薔薇的改裝折扣**：`vehicle_rule.mod_discounts` 一條，「走一趟」（`rg_roam_end_ride`）或「一家人」（`fc_rose_end_family`）任何一個旗標成立，改裝費 ×0.8。「一家人」寫的「車與改裝 −20%」，車價的那一半規則表沒有欄位，⚠ 暫時只做改裝。
+- `district_mult`、`no_drive` 沒有寫值（規格只有例子）。
+
 ### 14.4 機甲的武裝
 
 裝在武器掛點上。每一件佔一個掛點；出廠時的主武器與副武器也是這一張表上的東西，可以換。數字照 [COMBAT_SYSTEM](../systems/COMBAT_SYSTEM.md) 第 5 節的原型；彈匣以格計，換彈 1 點行動點。合法一律違禁。

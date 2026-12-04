@@ -1266,6 +1266,8 @@
 | `mod_slots` | 3 | 每台最多幾個改裝（1～6） |
 | `mod_discounts` | `[]` | `[{ when: 條件, mult: 0.1～1 }]`，照順序第一條成立的算數（野薔薇 ×0.8，暫定） |
 
+- **資料**（M7-data-rules）：載具 15 筆（新車 12、二手 3）、改裝 4、車店 3（`gas_garage`、`used_car_lot`、`vehicle_mod_shop`，後兩種是新加的設施種類）、規則表一筆（`mod_discounts` 一條：野薔薇 ×0.8）；細節與暫定見 [ITEMS](../gear/ITEMS.md) 14.3 節「資料」。世界書示範條目六筆（`lore_entry`，`uid` 9001～9006）、崑崙骨架一筆（`mf_sword_3` 御劍 III，Q13 暫照建議）。
+
 **存檔** `state.ext.vehicles`：`{ seq, active?, owned: [{ uid, id, since, cargo, mods, wrecked? }] }`。`uid` 是 `v<seq>`（買或得到時才發）；`active` 是現在開的那一台的 uid；`cargo` 是後車廂（`ItemStack[]`）；`mods` 是裝了哪幾個 `vehicle_mod`（不重複、最多 `mod_slots` 個）；`wrecked: true` 是打爛了還沒修。讀的時候夾值：壞的項目丟掉、重複的去掉、超過上限的截掉；`id` 在內容裡找不到時**留著**（「這台車的資料不見了」：不能開、不能賣、叫不來，後車廂照樣能拿）。
 - **變更**：`vehicle.add { id, since }`（uid 在套用時才發）、`vehicle.wreck { uid }`（標成打爛，戰後報告用）；其餘寫存檔走核心的 `ext` 變更。
 - **報告**：`vehicle.buy`、`vehicle.sell`、`vehicle.pick`、`vehicle.repair`、`vehicle.mod`、`vehicle.drive`（出發與抵達各一份）、`vehicle.stash`（system）。

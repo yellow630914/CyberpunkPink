@@ -68,8 +68,8 @@ describe('欄位表：核心、creation、npcs 三份一致（1576）', () => {
 describe('預設與現在的值：bodyDefault、bodyValue 和 creation 的 defaultValue、currentValue 比（1577）', () => {
   // creation 的 defaultValue、currentValue 沒有匯出：經效果 body_step 的說明句「身體變了：（欄位）從（現在的值）變成（下一個）」讀出現在的值。
   // 有級數的往上一級（已經到頂就往下），形狀類換成清單裡另一個值；沒有現在的值（形狀類沒存）時說明句沒有「從」。
-  // 查表之後核心多了兩格性別的預設（GENDER_BODY_DEFAULTS：男性的臉「偏陽剛」、男娘的胸「平」）：creation 改用核心的是第 41 張，這兩格先列成已知的差別。
-  const KNOWN_DIFF: Record<string, string> = { 'male/face_gender': '中性', 'femboy/bust_size': '中' }
+  // 查表之後核心多了兩格性別的預設（GENDER_BODY_DEFAULTS：男性的臉「偏陽剛」、男娘的胸「平」）：第 41 張（M7-ts-body）讓 creation 改用核心的，兩邊一樣了，已知的差別是空的。
+  const KNOWN_DIFF: Record<string, string> = {}
   const k = makeKernel([creation.creationFeature])
   const nowOf = (state: GameState, f: BodyField, now: string | null): string | null => {
     const graded = isGradedField(f)
@@ -85,7 +85,7 @@ describe('預設與現在的值：bodyDefault、bodyValue 和 creation 的 defau
     return m ? m[1]! : null
   }
 
-  it('十四欄 × 五種性別 × 沒存、存了每一個值：核心算的現在的值等於 creation 的（只差 KNOWN_DIFF 那兩格的預設）', () => {
+  it('十四欄 × 五種性別 × 沒存、存了每一個值：核心算的現在的值等於 creation 的（M7-ts-body 之後沒有已知的差別）', () => {
     for (const gender of GENDERS) {
       const state = makeState({ pc: { gender } })
       const pc = state.actors.pc!

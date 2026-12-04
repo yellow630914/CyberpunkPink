@@ -11,7 +11,7 @@ import { abilitiesStepBlock, askStep, cyberStepBlock, dedupeExt, gearStepBlock, 
 import type { BodyStep } from './body'
 import { LIFEPATH_KIND, TENDENCY_TAG_KIND, askLifepath, entryProblems, lifepathBlock, lifepathEffects, lifepathRefs, lifepathSummary } from './lifepath'
 import type { LifepathEntry, LifepathSummaryRow } from './lifepath'
-import { bodyBlock, bodyDefaults, installBody, normalizeBody } from './lookBody'
+import { bodyBlock, installBody, normalizeBody } from './lookBody'
 import { normalizePrivate, privateBlock } from './lookPrivate'
 import { creationLimits, rule } from './model'
 import { SHEET_OWNER, creationPatch, creationSheet } from './sheet'

@@ -7,7 +7,7 @@
 //   - 效果 body_step { field, dir?, to?, text? }（ai: false；W52）：有級數的欄位用 dir（1 往上、-1 往下，一次一級）、形狀類用 to；到頭的那一筆跳過並記一行「（欄位）已經是（值）了。」；只改主角。
 // 不做：TS 系統（療程、生殖器拆裝、改性別）、NPC 的 body_step（NPC 的 look.body 由 npcs 生成時抽，npcs 自己有一份同樣的欄位表；兩邊的表由測試對齊）。
 
-import type { BodyField, BodySheet, Change, ClampNote, Condition, Effect, GameState, Kernel } from '../../core'
+import type { BodyField, Change, ClampNote, Condition, Effect, GameState, Kernel } from '../../core'
 import {
   BODY_FIELDS, BODY_FIELD_IDS, BODY_FIELD_LABELS, BODY_GRADED, BODY_PARTS, BODY_SHAPES, GENDER_BODY_DEFAULTS,
   bodyIndex, bodyValue, clone, deriveRng, genderBodyChoices, isBodyField, isGender, isGradedField, isRecord, isSafeInt, planBody,

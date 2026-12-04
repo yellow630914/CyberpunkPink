@@ -1,5 +1,5 @@
-// pending：M7-ts-body（dev/work/M7-ts-body.md；M7-plan 第 41 張；cpp-feature）的驗收。現在是紅的：creation 還沒回答身體的掛點，表還沒改用核心的。
-// 介面已經由 M7-ts-core 做好：core/types/body.ts（欄位表、器官、GENDER_BODY_DEFAULTS）、core/rules/body.ts（純函式、性別查表、bodyOf、planBody、bodyPatch）、
+// M7-ts-body（dev/work/M7-ts-body.md；M7-plan 第 41 張）的驗收（原 pending，做完搬到這裡）：creation 替主角回答身體的掛點，表改用核心的，建角與 NPC 生成照性別查表。
+// 介面由 M7-ts-core 做好：core/types/body.ts（欄位表、器官、GENDER_BODY_DEFAULTS）、core/rules/body.ts（純函式、性別查表、bodyOf、planBody、bodyPatch）、
 // 核心掛點 body.of、body.patch、body.block（core/state/hooks.ts）、核心變更 actor.gender。這一張只讓功能回答、改用核心的表，不改核心。
 // 規格：CHARACTER 1.2、1.3；DATA 第 8 節（look.private.organs）；DECISIONS「M7 第四批裁決」「性別照身體查表」「M7 延後項目的處置」第 11 條；dev/adr/0024 D12；不變式 1585～1587（搬到 tests/features 時改 dev/invariants.md 的「哪裡驗」）。
 //
@@ -8,12 +8,12 @@
 //           creation、npcs 的欄位表改從核心匯入（同一個物件）；body_step 改身體之後照表重算性別。
 //   B（41b）建角照性別查表擋（先選性別，再只列這個性別允許的胸與臉）；NPC 生成落在表允許的格子裡。
 //
-// 這一張做完要跟著改的舊測試（照新規則改期望值，不是刪）：
+// 這一張一起改了期望值的舊測試（照新規則改期望值，不是刪）：
 //   - tests/features/M6-body.test.ts「給畫面的下拉」（男性的胸只剩「平」、臉只剩陽剛兩級；預設多了男性的臉「偏陽剛」）；
 //     「男性沒選胸的大小，預設「平」；可以改」（男性的胸不能選「大」了；男性沒寫的臉存「偏陽剛」；男娘沒寫的胸存「平」）；
 //     「不改傳進來的草稿；存讀之後 look.body 還在」（男性多存臉「偏陽剛」）。
 //   - 其他用男性、男娘、TS 建角而且寫了胸或臉的測試，照查表給合法的值（M7-image-subjects 的男性已經是平胸、陽剛）。
-// 跑法：npx vitest run --config vitest.pending.config.ts tests/pending/M7-ts-body.test.ts
+// 跑法：npx vitest run tests/features/M7-ts-body.test.ts
 
 import { describe, expect, it } from 'vitest'
 import type { Change, ContentPack, Game, GenderId, ImageSubjectRef, ReportDraft } from '../../src'
