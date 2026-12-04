@@ -219,6 +219,20 @@ describe('召集：遮蔽升級、每輪灌感載、到施放者的第二個回�
     expect(a.f(1).load!.now).toBe(4)
   })
 
+  it('離場時還原成 0 級的那一格也清掉遮蔽的 tag（直接設回 0 沒有經過 hurtCover）；還原成 1 級以上的留著', () => {
+    const a = arena(idolTeam([lace('minion', { armor: 0 })]), { pop: 40 })
+    turnTo(a, 'a1')
+    doAct(a, 'a1', { action: I('summon') })
+    expect(levels(a)).toEqual([1, 1, 2, 2])
+    // 召集期間有人在這兩格各立了一個有標記的遮蔽（原本 0 級的第 1 格、原本 1 級的第 3 格）
+    a.battle.cover.ally[0]!.tag = 'veh:a'
+    a.battle.cover.ally[2]!.tag = 'veh:b'
+    untilRallyEnds(a)
+    expect(levels(a)).toEqual([0, 0, 1, 1])
+    expect(a.battle.cover.ally[0]!.tag).toBeUndefined()
+    expect(a.battle.cover.ally[2]!.tag).toBe('veh:b')
+  })
+
   it('召集期間我方一格的遮蔽被打壞：離場時那一格不會「還原」成比打壞之後更好的；沒壞的照原本還原（含耐久）', () => {
     const a = arena(idolTeam([lace()], { cover: [0, 1, 1, 2] }), { pop: 40 })
     const hp0 = a.battle.cover.ally.map((c) => c.hp)

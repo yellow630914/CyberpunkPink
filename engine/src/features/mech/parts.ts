@@ -30,7 +30,7 @@ export function partInfo(k: Pick<Kernel, 'content'>, id: string | null | undefin
   return { id, name: text(e.name) ?? id, type: e.type as string, grade: e.grade, brand: text(e.brand), price: typeof e.price === 'number' ? e.price : 0 }
 }
 
-export interface ScrapInfo { id: string; name: string; frame: string; grade: number; brand: string | undefined; price: number }
+export interface ScrapInfo { id: string; name: string; frame: string; grade: number; brand: string | undefined }
 
 /** 一件機甲殘件的資料（物品：kind 是 mech_scrap；grade 寫在物品上，沒寫看骨架）。 */
 export function scrapInfo(k: Pick<Kernel, 'content'>, id: string): ScrapInfo | undefined {
@@ -42,7 +42,7 @@ export function scrapInfo(k: Pick<Kernel, 'content'>, id: string): ScrapInfo | u
   const f = frameOf(k, frame)
   const grade = typeof e.grade === 'number' && Number.isFinite(e.grade) ? e.grade : f?.grade
   if (grade === undefined) return undefined
-  return { id, name: text(e.name) ?? id, frame, grade, brand: f?.brand, price: typeof e.price === 'number' && Number.isFinite(e.price) ? e.price : 0 }
+  return { id, name: text(e.name) ?? id, frame, grade, brand: f?.brand }
 }
 
 /** 骨架價：frame_price，沒寫就是目錄價 × 0.002（ITEMS 14.1），再沒有是 0。 */
@@ -119,6 +119,12 @@ export interface Filled {
   price?: number
 }
 
+/** 一件殘件的目錄價（物品的 price；沒寫是 0）。 */
+function scrapPrice(k: Pick<Kernel, 'content'>, id: string): number {
+  const e = k.content.get<ItemLite>('item', id)
+  return typeof e?.price === 'number' && Number.isFinite(e.price) ? e.price : 0
+}
+
 /** 缺的那一格的參考價：內容的 part 裡能補上它的最便宜那一件的目錄價；沒有能補的是 undefined。 */
 function cheapestFor(k: Pick<Kernel, 'content'>, need: Need): number | undefined {
   if (!k.content.hasKind('part')) return undefined
@@ -160,7 +166,7 @@ export function fillNeeds(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'in
     const open = scraps.find((s) => fits(s) && (half.get(s.id) ?? 0) > 0)
     if (open) {
       half.set(open.id, (half.get(open.id) ?? 0) - 1)
-      filled.push({ need, by: 'scrap', id: open.id, name: open.name, price: open.price })
+      filled.push({ need, by: 'scrap', id: open.id, name: open.name, price: scrapPrice(k, open.id) })
       continue
     }
     const fresh = scraps.find((s) => fits(s) && (left.get(s.id) ?? 0) > 0)
@@ -168,7 +174,7 @@ export function fillNeeds(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'in
       left.set(fresh.id, (left.get(fresh.id) ?? 0) - 1)
       used.set(fresh.id, (used.get(fresh.id) ?? 0) + 1)
       half.set(fresh.id, (half.get(fresh.id) ?? 0) + 1)
-      filled.push({ need, by: 'scrap', id: fresh.id, name: fresh.name, price: fresh.price })
+      filled.push({ need, by: 'scrap', id: fresh.id, name: fresh.name, price: scrapPrice(k, fresh.id) })
       continue
     }
     const ref = cheapestFor(k, need)

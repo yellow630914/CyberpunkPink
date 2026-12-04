@@ -577,7 +577,8 @@ describe('地圖標記的開啟點（W32、W33；DATA 14.11）', () => {
     })
     const markers = (place: Rec) => questMarkers(g.k, g.state, place as never).map((m) => [m.quest, m.where.kind]).sort()
     expect(markers({ district: 'd_old', block: 'blk_home', facility: 'shop' })).toEqual([['fx_b', 'block'], ['fx_n', 'block'], ['fx_p', 'board']])
-    expect(markers({ district: 'd_old', block: 'blk_home', rogue_doors: ['rg_ai'] })).toEqual([['fx_n', 'block'], ['fx_p', 'board'], ['fx_r', 'rogue']])
+    // 只問街區（沒給 facility）：設施上的開啟點 fx_b 也回（M7-gaps-feature 第 3 項）
+    expect(markers({ district: 'd_old', block: 'blk_home', rogue_doors: ['rg_ai'] })).toEqual([['fx_b', 'block'], ['fx_n', 'block'], ['fx_p', 'board'], ['fx_r', 'rogue']])
     expect(markers({ district: 'd_old', block: 'blk_pier' })).toEqual([])
     expect(questMarkers(g.k, g.state, { district: 'd_old', block: 'blk_home', facility: 'shop' }).every((m) => m.role === 'start' && m.status === 'available' && m.priority === 'quest')).toBe(true)
   })

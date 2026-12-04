@@ -226,10 +226,10 @@
 > 這一節是引擎現況的對照，不是新規則：照 `createKernel(allFeatures())` 之後 `content.kindIds()` 與 `content.isOverridable(kind)` 的結果整理（2026-12-04，M6 結束時）。共 147 種：**內容 59 種、可蓋 88 種**，由 57 個登記者（核心或功能）登記。之後增減種類時，這一節要跟著改。
 
 - **內容**：後載入的包只能加新的 id（同一個 id 重複是錯誤）。
-- **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見 M7 的「世界包」一節（⚠ M7 預定，B 段補）。
+- **可蓋**（`isOverridable`，多半是規則表）：後載入的包可以用同一個 id 整筆取代。「可蓋」不等於「規則表」：`quest`、`npc`、`event_scope`、`show`、`counter`、`deep_sea` 這類帶清單內容的也是可蓋的。逐筆剔除與疊的順序見第 15 節「世界包」（⚠ M7 預定）。
 - 括號內是資料裡慣用的 id 前綴（現有資料看得到的才寫；沒寫的種類沒有固定前綴，規則表的 id 多半是 `default`）。第 1 節的前綴表是撰寫新內容時的約定，這裡是實際資料的樣子，兩者有出入時以引擎的 `validate` 為準。
-- **在編輯器的哪一類**（`x-cpp.category`）：⚠ M7 預定。由欄位表（1.3 節）逐種類標明，要等「規則表怎麼編」的裁決（M7-plan Q3）才定，B 段補成一欄。
-- ⚠ M7 預定新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節，M7-vehicles）與世界書 `lore_entry`（登記者 `lore`，M7-lore）。總表現在還沒有它們。
+- **在編輯器的哪一類**（`x-cpp.category`）：見下面 1.2.1 節的對照（⚠ 暫定，M7-plan Q3 照建議）；每個種類實際標哪一類，以欄位表（1.3 節）為準。
+- M7 新增：載具四種（`vehicle`、`vehicle_mod`、`vehicle_shop`、`vehicle_rule`，登記者 `vehicles`，欄位見 7.6 節；M7-vehicles 已實作，上面的表是 M6 結束時的現況，還沒把它們算進去，前三種是內容、`vehicle_rule` 是可蓋）。⚠ 另有世界書 `lore_entry`（登記者 `lore`，M7-lore，預定）。
 
 | 登記者 | 內容 | 可蓋 |
 |---|---|---|
@@ -290,6 +290,27 @@
 | `deep` | — | `deep_rule`、`deep_sea` |
 | `colony` | — | `colony_rule` |
 | `evergleam` | — | `evergleam_rule`、`evergleam_zone` |
+
+### 1.2.1 種類在編輯器的哪一類
+
+> ⚠ 暫定（M7-plan Q3 的 (a)，使用者尚未回覆，照建議）：M7 的編輯器**只編引擎已經有種類的**東西；十類的名字與每一類底下有哪些種類見 [UI](../art/UI.md) 15.2.2 節。**規則表**照 UI 15.2.2 歸到所屬的那一類，但只開放「內容那一部分」（清單、文字、引用），數字欄在欄位表標 `x-cpp.readonly`、唯讀（UI 15.2.3）。UI 15.2.2 列了而引擎沒有種類的七項是「之後（高優先）」（使用者 2026-12-04：M7 之後第一批）。下表是歸類的草稿，欄位表（1.3 節）寫好以後，以欄位表的 `x-cpp.category` 為準。
+
+| 類（`x-cpp.category`） | 種類 |
+|---|---|
+| 世界 `world` | `district`、`block`、`site`、`area`、`facility_type`、`faction`、`transit_line`、`transit_rule`、`curtain_night`、`curtain_table`、`auction_house`、`auction_lot`、`auction_bidder`、`residence`、`special_map`（地圖） |
+| 內海 `net` | `net_map`、`net_site`、`net_region`、`net_facility`、`net_affix`、`maze_table`、`deep_sea`、`evergleam_zone` |
+| 人物 `people` | `npc`、`npc_gen`、`name_pool`、`npc_life`、`night_skill`、`night_resonance`、`position`、`solo_pose`、`tendency_tag`、`rel_tag`、`lifepath_entry`、`origin`、`rogue_ai` |
+| 物品 `items` | `item`、`blueprint`、`part`、`quirk`、`deck`、`construct`、`skin`、`quickhack`、`malware`、`tuning`、`mech_frame`、`mech_weapon`、`unreg_preset`、`shop`、`vehicle`、`vehicle_mod`、`vehicle_shop` |
+| 技能 `skills` | `attribute`、`skill`、`perk`、`path`、`ability` |
+| 敵人 `enemies` | `enemy`、`encounter`、`enemy_trait` |
+| 事件 `events` | `event`、`defeat_event`、`event_scope` |
+| 任務 `quests` | `quest`、`counter`、`commission`、`fixer`、`commission_type`、`commission_modifier`、`commission_link` |
+| 媒體 `media` | `show`、`footage_angle`、`stream_goal`、`stream_template`、`topic`、`pr_opponent`、`opinion_card`、`city_card` |
+| 指南 `guides` | 引擎還沒有這個種類（之後，高優先） |
+| 規則表 `rules` | 其餘所有「可蓋」且帶 `_rule` 的種類（`gear_rule`、`netrun_rule`、`mech_rule`……、`vehicle_rule`）與 `topic_kind`、`pr_action`、`shop_type`、`staff_job`、`home_mod`、`away_job`、`reef_rule` 這類小表：只在編輯器的「規則」頁列出，數字欄唯讀；它們的內容那一部分（例：`deep_sea` 的清單）也可以在上面那一類裡編 |
+| 不進編輯器 `system` | 內部用的、不給玩家看的種類 |
+
+**引擎沒有種類、編輯器標「之後」的七項**（UI 15.2.2）：系列、線索池與線索事件、城市的大事、動態牆的路人模板、稱呼範例、競技場的場地、指南。它們現在在 DATA 沒有格式，要先補引擎的種類與格式才能補這裡；每一項至少一張功能工單（M7 之後第一批）。
 
 ### 1.3 欄位表的格式
 
@@ -2007,6 +2028,20 @@ QUESTS 的七種開頭，每一種怎麼開：
 
 - **介面或存檔寫入的世界旗標（正式清單；使用者 2026-12-04 第二批裁決第 14 題）**：載入檢查要求「被讀的旗標有地方寫得出來」，所以不是任務點、事件、委託結局、戰敗事件、`later` 寫的旗標都要列在這裡，不另外做宣告機制。目前只有一個：`oth_demo_on`（示意模式的「示意任務線」，由開新局的選項直接寫進存檔；示意包的三條線以它為開頭條件；包裡放一件機率 0 的開關事件，只為了讓載入檢查看得到寫入處）。以後介面新增這類旗標，要先加進這份清單。
 
+- **⚠ 現有旗標的盤點（M7-docs B 段，從引擎程式整理；留給使用者確認哪些要進正式清單）**：下面是功能自己在程式裡寫的旗標，不是任務點、事件那一類的資料寫的。引擎的 `story:` 世界旗標只有一個由功能寫：`story:wall_crossed`（`deep` 第一次過牆、`wreck` 沉船帶過牆時寫，14.7 上面的「世界旗標」）。其餘不在 `story:` 底下，AI 與任務檢查碰不到：
+
+  | 旗標（`state.flags` 的鍵） | 誰寫 | 誰讀 |
+  |---|---|---|
+  | `story:wall_crossed` | `deep`、`wreck` | 任務條件、永晝園與牆外的內容 |
+  | `oth_demo_on` | **介面**（開新局的「示意任務線」選項）；包裡有一件機率 0 的開關事件讓載入檢查看得到寫入處 | 示意包的三條任務線的開頭 |
+  | `bill_overdue`、`bill_step` | `bills`（有欠款與逾期的階段） | 事件的條件（時間類：帳單有沒有欠） |
+  | `eden_franchise`、`doujin_stall`、`clinic_license` | `home`（開店的執照與攤位） | 店面的條件 |
+  | `curtain_sponsor`、`curtain_tape:<id>`、`curtain_raided`、`curtain` 的線索前綴 | `curtain` | 簾後館的事件與任務 |
+  | `released:<npc>`、`goal:<id>` | `contract`（契約人放人）、`creation`（生命軌跡的目標） | 事件與 NPC 的條件 |
+  | `lure` 的線索旗標、`roster` 的「沉下去」旗標 | `lure`、`roster` | 各自的事件 |
+
+  ⚠ 要問使用者：上面除了 `story:wall_crossed` 與 `oth_demo_on`，要不要都併進「正式清單」；以及「用在哪」的檢查（UI 15.2.3）要不要把「功能寫的旗標」當成有地方寫得出來。（暫定：只有 `story:` 底下的才要列；其他功能的旗標前綴不歸任務線管。）
+
 ### 14.8 劇情計數器
 
 `data/rules/counters.json`，一個計數器一筆（STORY_QUESTS 1.2 節的四個是內建，世界包可以改範圍、加新的）：
@@ -2199,7 +2234,7 @@ STORY_QUESTS 第 2 節的結構：每條傳奇是一個 `kind: legend` 的系列
 - **走不完與開不了**：同一條線的 `complete` 走不到（沒有任何任務點的結果走得到 `complete`，旗標只有這條線自己寫的要等前面的任務點寫出來）是**錯誤**；任務點永遠開不了（`requires` 讀的旗標只有後面的任務點才寫得出來，互相等待沒有入口）是**警告**。
 - **推超過一半的警告怎麼讀**：以任務點為單位，每個任務點對每個計數器取最大的正推量與最大的負推量（同一個任務點的不同分支取最大，不相加），一條線把這些沿路加總；某個方向合計超過 `(max − min) / 2` 就警告。例：`wall` 是 −6～12，範圍 18，一半是 9；一條線一路推到 +10 會警告。它只是提醒「一條線不該一個人決定結局」，不擋。
 - **`at` 的 `site`、`area`、固定子網**：`placeProblems` 查內容種類 `site`、`area`、`net_map`（與有 `colony` 的 `net_site`），查得到才過；`floor` 要是那張地圖的第幾張或某一張的 id，`marker` 要在那一層的 `cells` 裡、而且要和單一的 `floor` 一起寫。不在這些種類裡的地方改寫 `block` 加 `facility`。
-- **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7**，到時表的寫法才照字面生效。警告兩邊都照舊，收但列出來。
+- **M6 的載入照引擎慣例，整批擋**（暫定，使用者 2026-12-03）：引擎對內容的慣例是有一筆載入錯誤就整批擋住（報告列出全部錯誤，改好再載入）。M6 的任務線照這個慣例，上面表裡「整筆不收」在 M6 先當成「整批擋」；**逐筆剔除（只丟掉那一條線、其他照收）留給 M7 的世界包**（第 15 節），到時表的寫法才照字面生效；內建的包照舊整批擋。警告兩邊都照舊，收但列出來。
 - 存檔載入時的檢查另見 14.10 節的 `orphans` 與 14.8 節的重新夾值。
 - 內建內容與世界包疊加後才檢查一次；世界包可以整條覆寫一條內建的線（同 `id`），覆寫後旗標的讀寫關係重新算。
 
@@ -2254,3 +2289,116 @@ STORY_QUESTS 第 10 節的樣本，改成這一節的欄位（`intimacy` → `af
   "deadline": { "kind": "days", "from": "cp_yuzu_secret", "days": 60,
                 "on_expire": { "set_flags": ["cp_yuzu_taken"], "close": true } } }
 ```
+
+## 15. 世界包
+
+> ⚠ M7 預定（dev/adr/0024 D2、D10；dev/work/M7-core-pack）：這一節是 M7 的設計，引擎還沒有（`engine/src/core/content/pack.ts` 要等 M7-core-pack 才存在）。Q4（世界包存哪、能不能中途換）、Q5（出錯怎麼處理）、Q9（CORE_PACK 拆不拆）使用者尚未回覆，**暫定（M7-plan Q4、Q5、Q9，照建議）**，使用者改了這一節跟著改。
+
+**世界包**是一份 JSON：一個 manifest 加上內容與要拿掉的清單。基本世界本身也是一個世界包（[PLAN](../plan/PLAN.md) 第 2 節）；玩家做的包疊在它上面，改內建的內容會存成這個包裡的整筆覆寫（[UI](../art/UI.md) 15.2 節、15.3 節）。載入的檢查只管格式與引用，不管數值（[GAME_DESIGN](../GAME_DESIGN.md) 第 3 節第 13 條）；年齡低於 18 的人物一律擋下。
+
+### 15.1 包的種類與格式
+
+| `role` | 是什麼 | 誰提供 | 出錯時 |
+|---|---|---|---|
+| `rules` | 規則包：各功能的規則表 | 內建 | 整批擋下 |
+| `base` | 基本世界：區、街區、人物、敵人、事件、任務線等內容 | 內建 | 整批擋下 |
+| `player` | 玩家的包 | 玩家（編輯器匯出，或自己寫） | 逐筆剔除（15.3 節） |
+
+⚠ 暫定（Q9）：把現在的 `CORE_PACK` 拆成 `RULES_PACK`（規則表，可蓋的那一部分）與 `BASE_PACK`（內容）兩個包，各有 manifest；`CORE_PACK` 留作兩者合併的別名，舊的程式與測試不必改。拆開之後編輯器的「來源」與「和內建比較」才有東西對照。現在的 `ContentPack`（`{ id, version?, content }`）照舊能載入，當作內建的規則包。
+
+manifest 的欄位（和內容放在同一個 JSON 的最外層）：
+
+| 欄位 | 型別 | 必填 | 說明 |
+|---|---|---|---|
+| `format` | `'cpp-worldpack'` | 是 | 固定字串 |
+| `id` | string | 是 | 小寫英文、數字、底線；`core`、`rules`、`base` 保留給內建 |
+| `name` | string | 是 | 給玩家看的名字 |
+| `version` | 正整數 | 是 | 包自己的版本；存檔記它（15.5 節） |
+| `role` | `rules`、`base`、`player` | 是 | 見上表 |
+| `author` | string | 否 | 作者 |
+| `adult` | boolean | 否 | 這個包有成人內容。**只給介面提醒**（開新局的清單與匯入時顯示），每一筆內容的成人旗標照舊，篩選照舊（[LEWD_SYSTEM](LEWD_SYSTEM.md) 第 9 節） |
+| `needs` | `{ format?, packs? }` | 否 | `format`：要的內容格式版本（目前是 1）；`packs`：要先疊上哪幾個包（id 的清單） |
+| `content` | `{ [種類]: 筆[] }` | 是 | 照各種類的欄位（1.2 節的種類、各節的表格與 1.3 節的欄位表） |
+| `remove` | `{ [種類]: id[] }` | 否 | 要拿掉的 id（只有 `player` 用得到） |
+
+### 15.2 疊的順序與語意
+
+- **順序**：規則包 → 基本世界 → 玩家的包（照玩家排的順序，後面的蓋前面的）。
+- **內建包**（`rules`、`base`）照現在的 `loadPack`：規則表（1.2 節的「可蓋」）後載入的整筆取代前面的；內容類的 id 重複是錯誤，整批擋下。
+- **玩家的包**：
+  - 同一個 id：**整筆取代**（內容類與規則表都一樣，14.12 節「世界包可以整條覆寫一條內建的線」）。沒有逐欄合併。
+  - 新的 id：加進去。
+  - `remove` 裡的 id：拿掉。玩家的包可以取代或拿掉任何內建的東西，規則包與基本世界都可以，不另外限制；拿掉之後有東西引用它，由 15.3 節的檢查處理。
+- **整個包不套**的情形，原因句寫進載入報告：
+  - manifest 有錯（欄位缺、型別不對、`id` 用了保留字、`version` 不是正整數）。
+  - `needs.format` 比現在的格式新：「這個世界包要較新的遊戲版本。」
+  - `needs.packs` 裡有沒載入的：「這個世界包要先疊上：<名字>。」
+- 疊完之後，內容才檢查一次（14.12 節最後一條：覆寫之後旗標的讀寫關係重新算）。
+
+### 15.3 出錯的處理（逐筆剔除與連鎖剔除）
+
+**內建包**出錯整批擋下，訊息照現在（內建的錯是我們的錯，要在測試裡被看到）。**玩家的包**不讓一筆寫錯就整包不見（[UI](../art/UI.md) 15.2.3「有格式錯誤也可以存，只是這件內容不會在遊戲裡出現」）：
+
+1. 載入分四段，每一段的問題是一筆 `ContentProblem`：`{ stage, msg, kind?, id?, pack?, ref? }`。`stage` 是 `manifest`、`load`（種類的 `validate`，只查寫法與格式）、`refs`（引用的東西查不查得到）、`ready`（功能在全部登記後才查的，訊息用「`<kind>/<id>：`」開頭指名是哪一筆，14.12 節）。
+2. 每個問題歸到「某個包的某一個動作」，然後**用新的內核整個重建一次**（功能的 `ready` 只能跑一次）：
+   1. 這一筆是某個玩家的包寫的：剔除那個包對這一筆的 `set`。
+   2. 引用不到的那一筆，是被某個玩家的包 `remove` 的：剔除那個 `remove`。
+   3. 這一筆是內建的，它引用的那一筆是玩家的包改過的：剔除那個 `set`（**連鎖**）。
+   4. 都歸屬不了：剔除最後一個還在套的玩家的包整包，原因寫「這個包讓內建的內容出錯：<訊息>」。
+3. 有剔除就重來，每一輪至少剔除一樣東西，所以一定會停。輪數上限是玩家的包裡的筆數加包數；超過就把玩家的包全部不套，並在探針留一條警告。
+4. **回到內建**：一筆被剔除之後，回到內建的版本（如果內建有）；引用它的照新的版本重新檢查。
+5. 年齡低於 18 的人物那一筆照舊被擋下，只擋那一筆。
+
+⚠ 代價：開局與換包時要建好幾次內核；M7-core-pack 的回報要量時間。
+
+### 15.4 來源索引
+
+登記表記每一筆是哪幾個包寫的（照順序，內建包記成自己的 id）：
+
+- `sourcesOf(kind, id)`：寫過它的包，照順序。
+- `originOf(kind, id)`：最後寫它的那一個包。
+- `removedBy(kind, id)`：拿掉它的包。
+
+編輯器的「來源」「和內建比較」與載入報告的「這條警告是哪個包造成的」都讀這份索引。
+
+### 15.5 載入報告與存檔
+
+載入報告（`game.loadReport`），畫面見 [UI](../art/UI.md) 15.3 節：
+
+| 欄位 | 內容 |
+|---|---|
+| `packs[]` | 每包一列：`id`、`name`、`version`、`role`、`status`（`ok`、`partial`、`rejected`）、`applied`（套上幾筆）、`excluded[]`（剔除的每一筆：`kind`、`id`、`op`（`set` 或 `remove`）、`problems[]`）、`problems[]`（整包的問題） |
+| `warnings[]` | 內容的警告（14.12 節那一類），每一條加上是哪個包造成的（`originOf`） |
+| `save` | 讀檔時才有：`missing`（存檔記的包現在沒有）、`changed`（版本不同：`from`、`to`） |
+
+- **存檔記下用了哪些包**：`GameState.packs?: Array<{ id, version }>`，開新局時寫入這一局**實際套上**（`ok` 或 `partial`）的玩家包；內建包不記。選填的欄位，不升存檔版本。
+- **世界包本身不進存檔**：⚠ 暫定（Q4）存在瀏覽器（IndexedDB），和存檔分開；開新局時選要疊哪些包、排順序（[UI](../art/UI.md) 15.3 節）。
+- **包不見時**：讀檔時存檔記的包現在沒有，或版本不同，只提醒、不擋；內容照現在載得到的資料讀。引用斷掉的，照各功能的讀檔修復處理（任務線的 `orphans`，14.10 節）；一般的內容引用斷掉照該種類的「失效」處理（物品變成找不到的舊物、人物不見等，由各功能的讀檔修復決定）。
+- **玩到一半換包**：⚠ 暫定（Q4 的 (a)）可以。換的時候提醒一次「換包可能讓進行中的任務、事件失效」；做法是用同一份狀態重建內核，再照讀檔的流程跑一次。
+
+### 15.6 世界包可以帶的東西
+
+- 1.2 節的各種內容種類與規則表，照各自的欄位；**不能改**框架裡的設定（現實與內海兩層世界、粉牆與牆外、橋與沉溺、大潮崩、城市的基本氛圍、題材的底線，[UI](../art/UI.md) 15.2.3）。
+- 世界書條目 `lore_entry`（登記者 `lore`，M7 預定）：⚠ 暫定能帶（[PROMPTS](PROMPTS.md) 第 9 節）。條目自己的成人旗標照舊；包的 `adult` 只是提醒，不會自動讓條目變成人專用。
+- 不帶：提示詞組（那是 AI 工坊的，[PROMPTS](PROMPTS.md) 2.6）、玩家的設定、存檔。音檔不進包（M7 聲音那一組的決定，之後補）。
+
+### 15.7 樣本
+
+```json
+{
+  "format": "cpp-worldpack",
+  "id": "my_pink_alley",
+  "name": "粉紅小巷",
+  "version": 2,
+  "role": "player",
+  "author": "玩家甲",
+  "adult": false,
+  "needs": { "format": 1, "packs": ["base"] },
+  "content": {
+    "npc": [ { "id": "npc_aoi", "name": "葵", "age": 24 } ]
+  },
+  "remove": { "event": ["ev_old_alley_brawl"] }
+}
+```
+
+（`content.npc` 的欄位只是示意，完整的欄位見第 8 節；`role` 是 `player` 時 `needs.packs` 常見寫 `base`。）

@@ -1075,7 +1075,8 @@ describe('三個視圖（DATA 14.11）：純函式，不洩漏還沒成立的東
     expect(ids({ block: 'blk_home', facility: 'board' })).toEqual(['fx_t'])
     flag(g, 'fx_lian_gate')
     expect(ids({ block: 'blk_home', facility: 'board' })).toEqual(['fx_f', 'fx_t'])
-    expect(ids({ block: 'blk_home' })).toEqual(['fx_t'])
+    // 只問街區（沒給 facility）：設施上的 fx_f 也回（M7-gaps-feature 第 3 項）
+    expect(ids({ block: 'blk_home' })).toEqual(['fx_f', 'fx_t'])
     g.state.rules.contentOff = ['ntr']
     expect(ids({ block: 'blk_home', facility: 'board' })).toEqual(['fx_f'])
   })

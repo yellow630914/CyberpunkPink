@@ -10,7 +10,7 @@ import { brandLock, fillNeeds, framePrice, hasTrait, partInfo, plateBonus, plate
 type Rec = Record<string, unknown>
 
 function content(db: Record<string, Record<string, Rec>>) {
-  return { content: { hasKind: (kind: string) => kind in db, get: (kind: string, id: string) => db[kind]?.[id] } } as never
+  return { content: { hasKind: (kind: string) => kind in db, get: (kind: string, id: string) => db[kind]?.[id], list: (kind: string) => Object.values(db[kind] ?? {}) } } as never
 }
 const DB = {
   part: {
