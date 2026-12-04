@@ -464,7 +464,7 @@ messages
 
 **實作對照（以程式為準）**：每個任務的「變動後段」一列，寫的是程式現在實際送進請求的標籤（`engine/src/shell/ai/*.ts` 各任務的 `build`；標籤的出處在 `engine/data/prompts/tasks/*.json` 的 `source` 欄與 `index.ts` 的 `PROMPT_SOURCES`）。規格寫了、程式還沒送的標籤不刪，標「（還沒接）」，將來補程式時照它接；程式送了、規格原本沒寫的，已補在那一列。規則文字（上面的區塊）裡提到的標籤也照這一列讀，標了「還沒接」的在請求裡找不到。
 - 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
-- **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方要等預設資料寫（M7-ai-wiring-data），沒寫的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
+- **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方已寫在預設資料（M7-ai-wiring-data；judge、narrate、relate 與五個填表任務），沒寫 `recipe` 的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
 - **填表的任務（M7-ai-wiring；dev/adr/0027 第一、二節）**：5.7 的 commission_gen，5.8 的 npc_act、flavor_roster、flavor_shop、npc_news 都是功能登記的「表」（`k.forms`），外殼把每一張表註冊成自己的任務（id 就是表的 id）。送的標籤是功能給的各段，加上 `<fields>`（每一欄的種類與範圍）與 `<input>`（機器讀的 JSON）；輸出是每一欄的值，只驗格式與範圍。引擎的接縫已接；各功能的表在細單 M7-ai-wiring-a（commission_gen，已接）、-b（npc_act、flavor_roster、npc_news）、-c（flavor_shop，已接），還沒做完的那幾個任務現在不存在。
@@ -735,7 +735,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 
 #### pr_move（對手的行動）
 
-> 接上（M5-ai-media；判讀 `intent:pr_move`，opinion 登記）：實際走通用的 intent 任務（4.8 節的判讀），送 `<task>`（這一個判讀要做什麼）、`<fields>`（行動與可佔的格子，清單是程式算好的：付得起、條件成立的行動與佔得了的格子）、`<request>`（opinion 寫的情況描述：比分、聲量、風向、對手的名字與強度，只有畫面看得到的東西）、`<input>`；輸出是判讀的 picks（`{ actions, capture }`），不是下面的 `submit_pr_move`。規格的 `<board>`、`<opponent>`、`<legal>`、`<recent>` 沒有獨立送，內容在 `<request>` 與 `<fields>` 裡。預設資料的檔是 `tasks/intent__pr_move.json`（M7-ai-wiring-data）。下面的規則要點照舊。
+> 接上（M5-ai-media；判讀 `intent:pr_move`，opinion 登記）：實際走通用的 intent 任務（4.8 節的判讀），送 `<task>`（這一個判讀要做什麼）、`<fields>`（行動與可佔的格子，清單是程式算好的：付得起、條件成立的行動與佔得了的格子）、`<request>`（opinion 寫的情況描述：比分、聲量、風向、對手的名字與強度，只有畫面看得到的東西）、`<input>`；輸出是判讀的 picks（`{ actions, capture }`），不是下面的 `submit_pr_move`。規格的 `<board>`、`<opponent>`、`<legal>`、`<recent>` 沒有獨立送，內容在 `<request>` 與 `<fields>` 裡。預設資料的檔是 `tasks/intent__pr_move.json`（已接，M7-ai-wiring-data）。下面的規則要點照舊。
 
 照 [OPINION](OPINION.md) 3～5 節：棋盤是 3×3 九個格子，對手不抽牌，每回合用公關點（強度 × 2）在一張固定的行動表上行動，並佔一格。
 

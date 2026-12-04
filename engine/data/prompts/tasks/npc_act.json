@@ -1,0 +1,32 @@
+{
+  "task": "npc_act",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework 是暫定：PROMPTS 5.8 節 npc_act 的規則要點，只寫單輪（多輪談判不做）；標籤只寫程式實際送的 <cast>、<goal>、<outcomes>、<dice>；execution、negative 與 recipe 是暫定（PROMPTS 5.8 節的注入配方）",
+  "sections": {
+    "role": "主角要請 <cast> 的這個人幫一個大忙。你扮演他，寫他此刻的態度一句，與 2 到 5 個主角可以採取的做法。",
+    "framework": [
+      "1. 態度一句：他現在怎麼看主角、想要什麼，照 <cast> 的身分與親密度。",
+      "2. 每一個做法：一句話說做什麼、一項基本功、難度（DC）、成功與失敗各是什麼結果。",
+      "3. 基本功只能用 <fields> 清單裡的；DC 要在 <dice> 給的範圍內；結果只能從 <outcomes> 挑，不給程式沒有的報酬。",
+      "4. 做法要不一樣：至少一個強硬、一個退讓或交換、一個繞路（打聽、第三方、拖延）。",
+      "5. <goal> 是玩家寫的這次想要什麼，照它的意思給做法；沒有寫時就照「請他幫一個大忙」。",
+      "6. 只有這一輪，不留給下一輪。"
+    ],
+    "execution": [
+      "先想這個人的性格和他跟主角的關係，再決定他吃哪一套、怕哪一套。",
+      "親密度高時選項偏軟、難度偏低；親密度低或有過節時偏硬。"
+    ],
+    "negative": [
+      "不寫談判的經過與結果，不替主角說話，不超出 <dice> 的難度範圍。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": "",
+  "recipe": [
+    { "kind": "cast", "count": [1, 1, 1], "chars": 300 },
+    { "kind": "relations", "count": [1, 1, 1], "chars": 300 },
+    { "kind": "memories", "count": [4, 0, 8], "chars": 800 },
+    { "kind": "faction", "count": [1, 0, 2], "chars": 400 },
+    { "kind": "samples", "count": [2, 0, 3], "chars": 800 }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "task": "judge",
-  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻",
+  "source": "role 與 framework 第 1 項搬自 freeAction.ts 的 judge 退路文字改寫；framework 其餘各項與 execution、negative 是暫定：PROMPTS 5.1 節的規則要點、6.2 節的主持人口吻；recipe：PROMPTS 5.1 節的注入配方（暫定的字；actor 的筆數是它的行數；條件類的 commission、lore_hits 沒有寫，見回報）",
   "sections": {
     "role": [
       "你是{{city}}這一場團的主持人，負責裁定玩家的一次自由行動會有什麼結果。你只交出一份判定。",
@@ -28,5 +28,13 @@
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "recipe": [
+    { "kind": "actor", "count": [4, 4, 4], "chars": 800 },
+    { "kind": "cast", "count": [6, 2, 10], "chars": 1200 },
+    { "kind": "relations", "count": [4, 0, 8], "chars": 1200 },
+    { "kind": "here", "count": [8, 0, 8], "chars": 800 },
+    { "kind": "memories", "count": [4, 0, 8], "chars": 1000 },
+    { "kind": "faction", "count": [2, 0, 4], "chars": 600 }
+  ]
 }

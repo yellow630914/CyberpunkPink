@@ -1,0 +1,27 @@
+{
+  "task": "npc_news",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 npc_news 的規則要點（程式一次問一個人，規格寫的是一批）與注入配方；標籤只寫程式實際送的 <person>、<events>；只寫一般版，成人向的變體沒有接",
+  "sections": {
+    "role": "主角又見到一個認識的人。你照 <events> 列的近況，寫一段他這陣子過得怎樣，可以帶他自己的語氣。",
+    "framework": [
+      "1. 一段，三到五句。發生的事只能是 <events> 裡程式擲出來的，照它寫，數字不改。",
+      "2. 不新增事，不新增人；提到別人只能是 <events> 與 <person> 裡已經有的。",
+      "3. 照 <person> 的身分、性格與他和主角的關係寫：熟的人寫得近，不熟的寫得遠。",
+      "4. 不要和 <data> 的記憶互相矛盾。"
+    ],
+    "execution": [
+      "把 <events> 照時間串成一段他自己會說的話或旁人的轉述，結尾可以帶一句他對主角的態度。"
+    ],
+    "negative": [
+      "不加 <events> 以外的大事，不替主角說話，不寫數字以外的新設定。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": "",
+  "recipe": [
+    { "kind": "cast", "count": [6, 1, 10], "chars": 800 },
+    { "kind": "relations", "count": [6, 1, 10], "chars": 1200 },
+    { "kind": "memories", "count": [4, 0, 6], "chars": 500 }
+  ]
+}

@@ -46,7 +46,7 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 
 | 檔 | 對到 `PromptDefaults` 的 | 內容 |
 |---|---|---|
-| `version.json` | `version` | `{ "version": "0.1.0" }`。改了預設的內容就加版本號（玩家的提示詞組記 `basedOn: "defaults@0.1.0"`，三方比較用） |
+| `version.json` | `version` | `{ "version": "0.2.0" }`。改了預設的內容就加版本號（玩家的提示詞組記 `basedOn: "defaults@0.2.0"`，三方比較用） |
 | `shared/hard.json` | `hard` | 硬規則 H1～H4、H6～H17 的全文，**不寫編號**（引擎每一條前面加「H16 」這種編號）。**沒有 H5** |
 | `shared/limits.json` | `limits` | 內容篩選的題材 id → 一句白話（PROMPTS 第 8 節） |
 | `shared/blocks.json` | `shared` | 共用區塊：`city`（城市常駐條目）、`adult_scene`（成人場景規則）、`defeat`（戰敗規則） |
@@ -57,6 +57,26 @@ engine/data/prompts/**/*.json  →  engine/data/prompts/index.ts 組成 PROMPT_D
 | `history/<版本>.json` | `PROMPT_HISTORY` 的一筆 | 舊版的整份（形狀和 `PROMPT_DEFAULTS` 一樣）。第一版沒有，`PROMPT_HISTORY` 是 `[]` |
 | `samples/<任務>.json` | `PROMPT_SAMPLES` | AI 工坊預覽與試跑用的樣本情境（見最後一節；除了 `prompt_review` 每個任務都有） |
 | `index.ts` | 全部 | 照下面抄 |
+
+### 注入配方（recipe）
+
+任務檔可以多一欄 `recipe`：這個任務在 Agent 關時，程式要附進 `<data>` 的資料清單（PROMPTS 3.2 節；dev/adr/0027 第六節）。
+
+```json
+"recipe": [ { "kind": "actor", "count": [4, 4, 4], "chars": 800 }, { "kind": "memories", "count": [4, 0, 8], "chars": 1000 } ]
+```
+
+- 格式：一串 `{ kind, count: [預設, 下限, 上限], chars }`。引擎的 `sanitizeRecipe`（`engine/src/shell/ai/recipe.ts`）會丟掉格式不對的那一筆，驗收測試要求一筆都沒丟：
+  - `kind` 是小寫英數底線；
+  - 三個數字都是整數，`0 ≤ 下限 ≤ 預設 ≤ 上限 ≤ 50`；
+  - `chars`（這一類合計的字數上限）是 1～8000 的整數；
+  - 同一類只寫一次，一個任務最多 24 類。
+- 筆數是那一類登記的清單的「行數」（一行一筆），外殼取前幾行、照 `chars` 截掉後面的。
+- 種類只用 PROMPTS 3.2 節那張表的 id。各任務的筆數照 PROMPTS 第 5 節各任務「注入配方」那一列；沒寫筆數的必要類別，行數多的（例如 `actor`）寫成剛好夠，一行的寫 `[1, 1, 1]`。
+- 下限大於 0 的是必要的類別，玩家關不掉；下限是 0 的是選用的。
+- 玩家怎麼調：提示詞組的 `recipe: { <種類>: { count?, off? } }`。筆數夾在下限與上限之間；`off: true` 只對選用的有效，必要的關不掉。
+- 沒有人登記的種類不送（寫了也沒有作用，之後有功能登記就會送）。現在有人登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags`；fixer 的 `commission`。
+- 沒有 `recipe` 的任務沒有 `<data>`。
 
 ### index.ts
 

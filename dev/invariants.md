@@ -2286,8 +2286,8 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1632 | **npcs 的資料種類**：relations（照 who 的順序，認識的人一行、帶名字與親密度）、memories（和 who 有關、最近的在前、字原樣）、rel_tags（「id：名字」）；都是 npcs 登記的純函式 | PROMPTS 3.2；ADR 0027 第六節 | `engine/tests/features/M7-ai-wiring-b.test.ts`「不變式 1632」 |
 | 1633 | **今天的優惠**（trade 的填表 `flavor_shop`；on_demand、S、`numbers: true`）：欄位 deals 1～3 列（item 從候選挑 1 個，候選 1～20 個；off 0～20；title ≤16；line ≤40）；AI 關著不發請求、沒有優惠；填完每一筆是候選裡的貨、價錢＝一般買價 ×（100 − off）÷ 100 四捨五入（至少 1）、還有 1 個；架上的貨不變；同一天不再問、隔天清掉；同一件貨兩筆 refine 不過；查不到的店 input 是 null | TRADE 第 10 節；PROMPTS 5.8；ADR 0027 第七節 | `tests/features/M7-ai-wiring-c.test.ts`「不變式 1633」 |
 | 1634 | **買優惠**（購物車那一列 `deal: true`）：照優惠的價錢扣錢、只能買 1 個；買過之後那一筆剩 0，再買擋下（原因一句話） | TRADE 第 10 節 | 同上「不變式 1634」 |
-| 1635 | **新任務與 pr_move 的預設資料**：commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 各有一個檔，role、framework 有字、只寫這個任務有的段落；全部功能的局裡每個註冊的任務都有檔；`intent:pr_move` 有檔；五個新任務各有樣本 | PROMPTS 5.7、5.8、13.4；ADR 0027 第一節 | `tests/pending/M7-ai-wiring-data.test.ts`（做完搬到 `data 資料夾的同名檔`）「不變式 1635」 |
-| 1636 | **配方的預設與 relate 的 general**：relate 有 general 段落；judge、narrate、relate 與五個新任務的 recipe 經 `sanitizeRecipe` 一筆都沒少、必要的類別下限至少 1、選用的類別有列；全部功能的局裡，自由行動對著具名的 NPC，算關係的 `<data>` 有 `<rel_tags>`、判定的 `<data>` 有 `<actor>` | PROMPTS 3.2、5.4；ADR 0027 第六節 | 同上「不變式 1636」 |
+| 1635 | **新任務與 pr_move 的預設資料**：commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 各有一個檔，role、framework 有字、只寫這個任務有的段落；全部功能的局裡每個註冊的任務都有檔；`intent:pr_move` 有檔；五個新任務各有樣本 | PROMPTS 5.7、5.8、13.4；ADR 0027 第一節 | `engine/tests/data/M7-ai-wiring-data.test.ts`「不變式 1635」 |
+| 1636 | **配方的預設與 relate 的 general**：relate 有 general 段落；judge、narrate、relate 與五個新任務的 recipe 經 `sanitizeRecipe` 一筆都沒少、必要的類別下限至少 1、選用的類別有列；全部功能的局裡，自由行動對著具名的 NPC，算關係的 `<data>` 有 `<rel_tags>`、判定的 `<data>` 有 `<actor>` | PROMPTS 3.2、5.4；ADR 0027 第六節 | `engine/tests/data/M7-ai-wiring-data.test.ts`「不變式 1636」 |
 | 1637 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
 | 1638 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |
 | 1639 | （保留給 M7-ai-wiring 的後續，還沒用） | — | — |

@@ -4,18 +4,20 @@
 
 import { describe, expect, it } from 'vitest'
 import * as data from '../../data'
+import { CORE_PACK } from '../../data'
 import * as prompts from '../../data/prompts'
 import { PROMPT_DEFAULTS, PROMPT_HISTORY } from '../../data/prompts'
 import {
   COMPOSE_VARS, CONTENT_TAGS, CONTENT_TAG_INFO, HARD_H5_TEXT, HARD_SLOT, IMAGE_H5_RULE, PROMPT_ID_PATTERN, PROMPT_VERSION_PATTERN, STYLE_SLOT, SWITCHABLE_HARD,
   sanitizeImagePrompts, sanitizePromptDefaults, sanitizePromptset, unknownVars,
 } from '../../src'
+import { allFeatures } from '../../src/features'
 import { makeGame } from '../../src/testkit'
 
 type Rec = Record<string, any>
 const RAW = PROMPT_DEFAULTS as unknown as Rec
 const D = sanitizePromptDefaults(PROMPT_DEFAULTS)
-const game = () => makeGame({ promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY }).game
+const game = () => makeGame({ features: allFeatures(), content: [CORE_PACK], promptDefaults: PROMPT_DEFAULTS, promptHistory: PROMPT_HISTORY } as never).game
 
 /** 6.6 節的六種內建文風（id 照 README）。 */
 const STYLES: Record<string, { on: boolean; applies: string[]; adult?: true }> = {

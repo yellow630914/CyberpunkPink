@@ -1,0 +1,109 @@
+{
+  "task": "commission_gen",
+  "samples": [
+    {
+      "id": "courier_two",
+      "name": "兩段的送貨委託：把一只密封箱送到舊港",
+      "input": {
+        "form": "commission_gen",
+        "fields": {
+          "title": {
+            "type": "text",
+            "name": "標題",
+            "max": 24
+          },
+          "brief": {
+            "type": "text",
+            "name": "簡報",
+            "max": 300
+          },
+          "stages": {
+            "type": "rows",
+            "name": "各階段",
+            "min": 2,
+            "max": 2,
+            "of": {
+              "name": {
+                "type": "text",
+                "name": "這一段的名字",
+                "max": 16
+              },
+              "line": {
+                "type": "text",
+                "name": "這一段的一句說明",
+                "max": 60
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "skeleton",
+            "{\"階段數\":2,\"階段\":[{\"名字\":\"取貨\",\"面\":[\"social\",\"stealth\"]},{\"名字\":\"送達\",\"面\":[\"combat\",\"stealth\"]}],\"勢力\":null,\"區\":\"舊港\",\"未知幾項\":1}"
+          ],
+          [
+            "fixer",
+            "中間人：老鯨\n門路：送貨、護送"
+          ],
+          [
+            "template",
+            "標題：送貨：舊港\n簡報：有一只箱子要在天亮前送到舊港。\n階段：取貨→送達"
+          ]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "sweep_three",
+      "name": "三段的清場委託：鏽帶一間廢工廠被佔了",
+      "input": {
+        "form": "commission_gen",
+        "fields": {
+          "title": {
+            "type": "text",
+            "name": "標題",
+            "max": 24
+          },
+          "brief": {
+            "type": "text",
+            "name": "簡報",
+            "max": 300
+          },
+          "stages": {
+            "type": "rows",
+            "name": "各階段",
+            "min": 3,
+            "max": 3,
+            "of": {
+              "name": {
+                "type": "text",
+                "name": "這一段的名字",
+                "max": 16
+              },
+              "line": {
+                "type": "text",
+                "name": "這一段的一句說明",
+                "max": 60
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "skeleton",
+            "{\"階段數\":3,\"階段\":[{\"名字\":\"探路\",\"面\":[\"stealth\"]},{\"名字\":\"清場\",\"面\":[\"combat\",\"tech\"]},{\"名字\":\"回報\",\"面\":[\"social\"]}],\"勢力\":\"無宿眾\",\"區\":\"鏽帶\",\"未知幾項\":2}"
+          ],
+          [
+            "fixer",
+            "中間人：阿鈴\n門路：清場、情報"
+          ],
+          [
+            "template",
+            "標題：清場：鏽帶\n簡報：鏽帶的一間廢工廠被人佔了，要有人去看看。\n階段：探路→清場→回報"
+          ]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

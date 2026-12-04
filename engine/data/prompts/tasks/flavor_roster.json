@@ -1,0 +1,29 @@
+{
+  "task": "flavor_roster",
+  "source": "role 搬自 features/npcs/ai.ts 的表說明改寫（M7-ai-wiring-b）；framework、execution、negative 與 recipe 是暫定：PROMPTS 5.8 節 flavor_roster 的規則要點（H5 那一條不寫）與注入配方、NPC_SYSTEM 4.8 節；標籤只寫程式實際送的 <skeleton>",
+  "sections": {
+    "role": "你替一個程式剛產生的人補上細節：外觀、性格、背景、職業，可以再加一句口癖與一個故事的鉤子。名字、年齡、性別、勢力與任何數字都是 <skeleton> 定好的，不改。",
+    "framework": [
+      "1. 外觀：兩三句，寫一兩個讓人記得住的細節，例如義體、服裝的風格、習慣的小動作。",
+      "2. 性格：兩三句，照 <skeleton> 的個性寫，寫他怎麼說話、怎麼待人。",
+      "3. 背景：兩三句，接得上他的身分、勢力、職業與所在的區。",
+      "4. 職業：一個詞加一句說明；<skeleton> 已經有職業時照它。",
+      "5. 口癖與鉤子可以不寫；寫的話口癖是一句他常掛在嘴邊的話，鉤子是一個之後可以展開的小故事。",
+      "6. 不要和 <data> 列的、最近生成的人寫得一樣。"
+    ],
+    "execution": [
+      "先從 <skeleton> 裡挑一兩個特徵當這個人的核心，再讓外觀、性格、背景互相呼應。"
+    ],
+    "negative": [
+      "不改骨架裡的任何東西，不寫數字，不寫其他的具名角色。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": "",
+  "recipe": [
+    { "kind": "faction", "count": [1, 1, 1], "chars": 400 },
+    { "kind": "samples", "count": [3, 0, 5], "chars": 600 },
+    { "kind": "recent_outputs", "count": [10, 0, 20], "chars": 500 }
+  ]
+}

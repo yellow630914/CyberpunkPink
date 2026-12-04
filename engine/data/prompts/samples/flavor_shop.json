@@ -1,0 +1,133 @@
+{
+  "task": "flavor_shop",
+  "samples": [
+    {
+      "id": "clinic_day",
+      "name": "街角診所的今天",
+      "input": {
+        "form": "flavor_shop",
+        "fields": {
+          "deals": {
+            "type": "rows",
+            "name": "今天的優惠",
+            "min": 1,
+            "max": 3,
+            "of": {
+              "item": {
+                "type": "pick",
+                "name": "貨",
+                "from": [
+                  {
+                    "id": "med_patch",
+                    "name": "急救貼"
+                  },
+                  {
+                    "id": "cable_set",
+                    "name": "傳輸線組"
+                  },
+                  {
+                    "id": "ration_bar",
+                    "name": "口糧條"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "off": {
+                "type": "int",
+                "name": "折扣（%）",
+                "min": 0,
+                "max": 20
+              },
+              "title": {
+                "type": "text",
+                "name": "標題",
+                "max": 16
+              },
+              "line": {
+                "type": "text",
+                "name": "一句話",
+                "max": 40
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "shop",
+            "白鷺診所（藥局，舊港）\n店主：白鷺\n今天的行情：醫療 ×1.1"
+          ],
+          [
+            "candidates",
+            "med_patch：急救貼，一般價 120\ncable_set：傳輸線組，一般價 80\nration_bar：口糧條，一般價 30"
+          ]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "parts_stall",
+      "name": "零件攤的今天",
+      "input": {
+        "form": "flavor_shop",
+        "fields": {
+          "deals": {
+            "type": "rows",
+            "name": "今天的優惠",
+            "min": 1,
+            "max": 3,
+            "of": {
+              "item": {
+                "type": "pick",
+                "name": "貨",
+                "from": [
+                  {
+                    "id": "med_patch",
+                    "name": "急救貼"
+                  },
+                  {
+                    "id": "cable_set",
+                    "name": "傳輸線組"
+                  },
+                  {
+                    "id": "ration_bar",
+                    "name": "口糧條"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "off": {
+                "type": "int",
+                "name": "折扣（%）",
+                "min": 0,
+                "max": 20
+              },
+              "title": {
+                "type": "text",
+                "name": "標題",
+                "max": 16
+              },
+              "line": {
+                "type": "text",
+                "name": "一句話",
+                "max": 40
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "shop",
+            "銹釘零件攤（零件行，鏽帶）\n店主：沒有\n今天的行情：平常"
+          ],
+          [
+            "candidates",
+            "cable_set：傳輸線組，一般價 80\nration_bar：口糧條，一般價 30"
+          ]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

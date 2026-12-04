@@ -24,6 +24,12 @@ import textStreamGoal from './tasks/text__stream_goal.json'
 import textStreamChat from './tasks/text__stream_chat.json'
 import textFootageCaption from './tasks/text__footage_caption.json'
 import intentPostTake from './tasks/intent__post_take.json'
+import intentPrMove from './tasks/intent__pr_move.json'
+import commissionGen from './tasks/commission_gen.json'
+import npcAct from './tasks/npc_act.json'
+import flavorRoster from './tasks/flavor_roster.json'
+import flavorShop from './tasks/flavor_shop.json'
+import npcNews from './tasks/npc_news.json'
 import imagePrompt from './tasks/image_prompt.json'
 import storyboard from './tasks/storyboard.json'
 import promptReview from './tasks/prompt_review.json'
@@ -50,12 +56,18 @@ import sinkSamples from './samples/sink.json'
 import storyboardSamples from './samples/storyboard.json'
 import tendencySamples from './samples/tendency.json'
 import textSamples from './samples/text.json'
+import commissionGenSamples from './samples/commission_gen.json'
+import npcActSamples from './samples/npc_act.json'
+import flavorRosterSamples from './samples/flavor_roster.json'
+import flavorShopSamples from './samples/flavor_shop.json'
+import npcNewsSamples from './samples/npc_news.json'
 
 export const PROMPT_DEFAULTS = {
   version: version.version, hard, limits, shared: blocks, vars, clean,
   tasks: [
     judge, reward, narrate, polish, relate, sceneGate, sceneTurn, sceneTalk, sexRecord, sink, tendency, designPart,
-    intent, intentPostTake, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview,
+    intent, intentPostTake, intentPrMove, text, textStreamGoal, textStreamChat, textFootageCaption, imagePrompt, storyboard, promptReview,
+    commissionGen, npcAct, flavorRoster, flavorShop, npcNews,
   ],
   styles: [neonNoir, terminalLog, lightNovel, darkReal, adultSense, dollHouse],
 }
@@ -63,13 +75,14 @@ export const PROMPT_HISTORY: unknown[] = []
 
 const SAMPLE_FILES = [
   designPartSamples, imagePromptSamples, intentSamples, judgeSamples, narrateSamples, polishSamples, relateSamples, rewardSamples, sceneGateSamples, sceneTalkSamples, sceneTurnSamples, sexRecordSamples, sinkSamples, storyboardSamples, tendencySamples, textSamples,
+  commissionGenSamples, npcActSamples, flavorRosterSamples, flavorShopSamples, npcNewsSamples,
 ]
 /** 任務的樣本情境（PROMPTS 2.8、13.4）：任務 id → 樣本。介面把它交給 studio 的 samplesFor／trialSources。 */
 export const PROMPT_SAMPLES: Record<string, unknown[]> = Object.fromEntries(SAMPLE_FILES.map((f) => [f.task, f.samples]))
 
 /** 每一批資料的出處（JSON 不能寫註解，所以寫在這裡；「暫定」是規格有要點、程式還沒有的，照 PROMPTS 13.4 節先寫一版）。 */
 export const PROMPT_SOURCES: Record<string, string> = {
-  version: 'PROMPTS 13.4 節：預設的版本號；第一版 0.1.0，PROMPT_HISTORY 是空的',
+  version: 'PROMPTS 13.4 節：預設的版本號；第一版 0.1.0，PROMPT_HISTORY 是空的；0.2.0 加五個填表任務、intent:pr_move、各任務的 recipe、relate 的 general（M7-ai-wiring-data）',
   'shared/hard': 'PROMPTS 第 4 節的表（H1～H4、H6～H17；H5 是引擎常數，不寫）改寫成給模型看的一兩句；H16、H17 搬自 promptset.ts 的 HARD_CODE_TEXT 改寫',
   'shared/limits': 'PROMPTS 第 8 節；鍵是 versions.ts 的十二個 CONTENT_TAGS 加內容自己的 restraint、public、contract（ui/src/lib/engineView.ts 的 FILTER_TAGS）；句子（暫定）是白話的「不寫什麼」，不點題材的 id 與名字（不變式 334）',
   'shared/blocks.city': 'PROMPTS 6.1 節（城市總覽、用語對照、感覺的詞彙三條，1,500 字以內）；內容照 WORLD 第 1、5、7 節與 PROMPTS 6.5 節的表（暫定的字）',
@@ -77,7 +90,7 @@ export const PROMPT_SOURCES: Record<string, string> = {
   'shared/blocks.defeat': 'PROMPTS 7.6 節「戰敗規則」的五條（暫定的字）；現在還沒有任務帶它',
   'shared/vars': 'PROMPTS 2.9 節的例子（城市與貨幣照 WORLD 第 7 節）',
   'shared/clean': '搬自 promptset.ts 的 DEFAULT_CLEAN_TAGS（PROMPTS 2.6 節列的例子）',
-  tasks: '各任務檔的 source 欄逐一標明：搬自程式（freeAction.ts、sceneTasks.ts、partTask.ts、intentTask.ts、textTask.ts、image/prompts.ts）改寫，或暫定（PROMPTS 第 5 節、10.3 節的要點）',
+  tasks: '各任務檔的 source 欄逐一標明：搬自程式（freeAction.ts、sceneTasks.ts、partTask.ts、intentTask.ts、textTask.ts、image/prompts.ts）改寫，或暫定（PROMPTS 第 5 節、10.3 節的要點）；commission_gen、npc_act、flavor_roster、flavor_shop、npc_news 與 intent:pr_move 照 PROMPTS 5.7、5.8 節與各功能的 ai.ts／deals.ts；各任務的 recipe 照 PROMPTS 3.2 與各任務「注入配方」一列（M7-ai-wiring-data）',
   styles: 'PROMPTS 6.6 節的六種內建文風；說明文字是暫定',
   samples: 'PROMPTS 2.8 節；13.4 節（samples/<任務>.json）；輸入照各任務的 build 收的型別，情境與名字是暫定的示意（dev/work/M7-prompt-samples.md）；prompt_review 沒有樣本',
 }

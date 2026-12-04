@@ -1,0 +1,101 @@
+{
+  "task": "flavor_roster",
+  "samples": [
+    {
+      "id": "street_vendor",
+      "name": "夜市裡認識的街坊",
+      "input": {
+        "form": "flavor_roster",
+        "fields": {
+          "appearance": {
+            "type": "text",
+            "name": "外觀",
+            "max": 120
+          },
+          "personality": {
+            "type": "text",
+            "name": "性格",
+            "max": 120
+          },
+          "background": {
+            "type": "text",
+            "name": "背景",
+            "max": 120
+          },
+          "job": {
+            "type": "text",
+            "name": "職業",
+            "max": 30
+          },
+          "quirk": {
+            "type": "text",
+            "name": "口癖",
+            "max": 30,
+            "optional": true
+          },
+          "hook": {
+            "type": "text",
+            "name": "鉤子",
+            "max": 60,
+            "optional": true
+          }
+        },
+        "sections": [
+          [
+            "skeleton",
+            "{\"名字\":\"阿凜\",\"性別\":\"female\",\"年齡\":31,\"身分\":\"citizen\",\"職業\":\"攤販\",\"身材\":\"fem\",\"個性\":{\"warm\":2,\"quick\":1},\"外觀\":\"短髮，左耳有一排金屬環\"}"
+          ]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "runner_rustbelt",
+      "name": "鏽帶的行者",
+      "input": {
+        "form": "flavor_roster",
+        "fields": {
+          "appearance": {
+            "type": "text",
+            "name": "外觀",
+            "max": 120
+          },
+          "personality": {
+            "type": "text",
+            "name": "性格",
+            "max": 120
+          },
+          "background": {
+            "type": "text",
+            "name": "背景",
+            "max": 120
+          },
+          "job": {
+            "type": "text",
+            "name": "職業",
+            "max": 30
+          },
+          "quirk": {
+            "type": "text",
+            "name": "口癖",
+            "max": 30,
+            "optional": true
+          },
+          "hook": {
+            "type": "text",
+            "name": "鉤子",
+            "max": 60,
+            "optional": true
+          }
+        },
+        "sections": [
+          [
+            "skeleton",
+            "{\"名字\":\"石川\",\"外號\":\"老鐵\",\"性別\":\"male\",\"年齡\":44,\"身分\":\"runner\",\"勢力\":\"無宿眾\",\"身材\":\"masc\",\"個性\":{\"cold\":2,\"patient\":1},\"外觀\":\"右臂是舊型義肢\"}"
+          ]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

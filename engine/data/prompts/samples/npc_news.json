@@ -1,0 +1,55 @@
+{
+  "task": "npc_news",
+  "samples": [
+    {
+      "id": "bar_friend",
+      "name": "熟識的酒保這陣子",
+      "input": {
+        "form": "npc_news",
+        "fields": {
+          "text": {
+            "type": "text",
+            "name": "近況",
+            "max": 200
+          }
+        },
+        "sections": [
+          [
+            "person",
+            "小蝶（街坊）：親密度 24；常客"
+          ],
+          [
+            "events",
+            "第 12 天：店裡加了一台新的吧檯機\n第 13 天：和房東吵了一架"
+          ]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "rival_runner",
+      "name": "不太熟的行者這陣子",
+      "input": {
+        "form": "npc_news",
+        "fields": {
+          "text": {
+            "type": "text",
+            "name": "近況",
+            "max": 200
+          }
+        },
+        "sections": [
+          [
+            "person",
+            "石川（行者）：親密度 3"
+          ],
+          [
+            "events",
+            "第 20 天：接了一件鏽帶的清場委託"
+          ]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "task": "commission_gen",
+  "source": "role、framework 搬自 features/fixer/ai.ts 的表說明與 rules 改寫（M7-ai-wiring-a）；execution、negative 與 recipe 是暫定：PROMPTS 5.7 節 commission_gen 的規則要點與注入配方；標籤只寫程式實際送的 <skeleton>、<fixer>、<template>（<people>、<places>、<modifiers>、<conditions>、<reward_range> 還沒接，不要求 AI 讀）。recipe 的 commission 一類是暫定（PROMPTS 寫的是 recent_outputs，現在有登記的是 commission）",
+  "sections": {
+    "role": "你替中間人把一件委託寫成玩家看得到的樣子：標題、簡報、每一段的名字與一句說明。委託的種類、階段、報酬與未知都已經由程式定好，你只寫字。",
+    "framework": [
+      "1. 段數和順序照 <skeleton>：階段數、每一段可選的面、勢力與區都不改。",
+      "2. <template> 是程式備好的模板文字（標題、簡報、各段名字），你可以參考它的意思，但要寫成不一樣的說法。",
+      "3. 簡報用 <fixer> 的口吻，只寫中間人知道、肯說的；未知的部分只有「幾項」，不替它編內容。",
+      "4. 報酬、人數、時間這類數字不寫進字裡，畫面會另外顯示。",
+      "5. 勢力與區照 <skeleton> 寫；說法要符合它們在這座城市裡的樣子。",
+      "6. 不要和 <data> 列的、主角手上或最近接過的委託寫成同一件事。"
+    ],
+    "execution": [
+      "先看 <skeleton> 的階段與面，想清楚這件委託從頭到尾在做什麼，再寫標題與簡報，最後逐段寫名字與說明。",
+      "每一段的說明一句話，寫這一段要面對什麼，不預告結果。"
+    ],
+    "negative": [
+      "不新增階段，不改面，不寫報酬與數字，不替委託加程式沒有的條件。"
+    ]
+  },
+  "hard": {},
+  "pre": "",
+  "post": "",
+  "recipe": [
+    { "kind": "faction", "count": [1, 1, 1], "chars": 400 },
+    { "kind": "cast", "count": [1, 1, 1], "chars": 400 },
+    { "kind": "people", "count": [8, 4, 12], "chars": 1600 },
+    { "kind": "places", "count": [8, 4, 12], "chars": 1200 },
+    { "kind": "samples", "count": [2, 1, 3], "chars": 2000 },
+    { "kind": "recent_outputs", "count": [5, 0, 10], "chars": 300 },
+    { "kind": "commission", "count": [5, 0, 10], "chars": 600 }
+  ]
+}

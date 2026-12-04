@@ -1,0 +1,205 @@
+{
+  "task": "npc_act",
+  "samples": [
+    {
+      "id": "friend_favor",
+      "name": "請熟識的酒保幫忙放消息",
+      "input": {
+        "form": "npc_act",
+        "fields": {
+          "attitude": {
+            "type": "text",
+            "name": "態度",
+            "max": 60
+          },
+          "options": {
+            "type": "rows",
+            "name": "做法",
+            "min": 2,
+            "max": 5,
+            "of": {
+              "text": {
+                "type": "text",
+                "name": "做法",
+                "max": 40
+              },
+              "skill": {
+                "type": "pick",
+                "name": "基本功",
+                "from": [
+                  {
+                    "id": "negotiate",
+                    "name": "交涉"
+                  },
+                  {
+                    "id": "intimidate",
+                    "name": "威嚇"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "dc": {
+                "type": "int",
+                "name": "難度",
+                "min": 9,
+                "max": 15
+              },
+              "success": {
+                "type": "pick",
+                "name": "成功的結果",
+                "from": [
+                  {
+                    "id": "agree",
+                    "name": "答應"
+                  },
+                  {
+                    "id": "agree_owe",
+                    "name": "答應，但要你記他一筆人情"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "fail": {
+                "type": "pick",
+                "name": "失敗的結果",
+                "from": [
+                  {
+                    "id": "refuse",
+                    "name": "拒絕"
+                  },
+                  {
+                    "id": "refuse_cold",
+                    "name": "拒絕，而且對你冷淡下來"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "cast",
+            "小蝶（街坊）：親密度 24；常客"
+          ],
+          [
+            "goal",
+            "幫我在店裡放話，說我在找一個賣舊義體的人"
+          ],
+          [
+            "outcomes",
+            "agree：答應\nagree_owe：答應，但要你記他一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
+          ],
+          [
+            "dice",
+            "參考難度 12（可以在 9～15）\n主角的基本功：negotiate 2、intimidate 1"
+          ]
+        ],
+        "fallback": null
+      }
+    },
+    {
+      "id": "stranger_big",
+      "name": "請不熟的攤販讓出一個位子",
+      "input": {
+        "form": "npc_act",
+        "fields": {
+          "attitude": {
+            "type": "text",
+            "name": "態度",
+            "max": 60
+          },
+          "options": {
+            "type": "rows",
+            "name": "做法",
+            "min": 2,
+            "max": 5,
+            "of": {
+              "text": {
+                "type": "text",
+                "name": "做法",
+                "max": 40
+              },
+              "skill": {
+                "type": "pick",
+                "name": "基本功",
+                "from": [
+                  {
+                    "id": "negotiate",
+                    "name": "交涉"
+                  },
+                  {
+                    "id": "intimidate",
+                    "name": "威嚇"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "dc": {
+                "type": "int",
+                "name": "難度",
+                "min": 9,
+                "max": 15
+              },
+              "success": {
+                "type": "pick",
+                "name": "成功的結果",
+                "from": [
+                  {
+                    "id": "agree",
+                    "name": "答應"
+                  },
+                  {
+                    "id": "agree_owe",
+                    "name": "答應，但要你記他一筆人情"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              },
+              "fail": {
+                "type": "pick",
+                "name": "失敗的結果",
+                "from": [
+                  {
+                    "id": "refuse",
+                    "name": "拒絕"
+                  },
+                  {
+                    "id": "refuse_cold",
+                    "name": "拒絕，而且對你冷淡下來"
+                  }
+                ],
+                "min": 1,
+                "max": 1
+              }
+            }
+          }
+        },
+        "sections": [
+          [
+            "cast",
+            "波先生（街坊）：親密度 0"
+          ],
+          [
+            "goal",
+            "（玩家沒有寫，照「請他幫一個大忙」）"
+          ],
+          [
+            "outcomes",
+            "agree：答應\nagree_owe：答應，但要你記他一筆人情\nrefuse：拒絕\nrefuse_cold：拒絕，而且對你冷淡下來"
+          ],
+          [
+            "dice",
+            "參考難度 12（可以在 9～15）\n主角的基本功：negotiate 1"
+          ]
+        ],
+        "fallback": null
+      }
+    }
+  ]
+}

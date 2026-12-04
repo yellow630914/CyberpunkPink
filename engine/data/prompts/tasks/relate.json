@@ -1,6 +1,6 @@
 {
   "task": "relate",
-  "source": "role、scene 搬自 freeAction.ts 的 relate 退路文字與 sceneTasks.ts 的 SCENE_RELATE_RULE 改寫；framework、execution、negative 是暫定：PROMPTS 5.4 節的規則要點",
+  "source": "role、scene 搬自 freeAction.ts 的 relate 退路文字與 sceneTasks.ts 的 SCENE_RELATE_RULE 改寫；framework、execution、negative 是暫定：PROMPTS 5.4 節的規則要點；general 搬自 freeAction.ts 的 RELATE_GENERAL_RULE 改寫（M7-ai-wiring）；recipe：PROMPTS 5.4 節的注入配方與 dev/adr/0027 第四節（rel_tags 的筆數是暫定）",
   "sections": {
     "role": "你讀這一次的結果，判斷在場的具名 NPC 和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。正文還沒寫，之後會照你交的寫。",
     "framework": [
@@ -15,9 +15,24 @@
     ],
     "negative": [
       "不替沒有互動的人加變化，不寫沒有依據的記憶，不超過範圍。"
+    ],
+    "general": [
+      "你讀這一次自由行動或戰鬥的結果，判斷 <cast> 裡的人和主角的關係怎麼變。只算這一次真的有互動的人，每一筆要有依據。",
+      "items 是一串，每一筆一個人：",
+      "id 是 <cast> 裡的 id。",
+      "amount 是好感的變化，整數，在單次上限之內，沒變就不寫。",
+      "tag 是提議的關係標籤，只能用 <data> 的 rel_tags 列出的 id；關係沒變就不寫。",
+      "memory 是一句共同記憶，寫這一次發生了什麼，要對得上 <report> 的結果；沒有值得記的就不寫。",
+      "這一次沒有變化的人不寫；誰都沒有變化就交空的 items。"
     ]
   },
   "hard": {},
   "pre": "",
-  "post": ""
+  "post": "",
+  "recipe": [
+    { "kind": "cast", "count": [8, 1, 8], "chars": 1200 },
+    { "kind": "relations", "count": [8, 1, 8], "chars": 2000 },
+    { "kind": "rel_tags", "count": [12, 1, 20], "chars": 600 },
+    { "kind": "memories", "count": [3, 0, 6], "chars": 1200 }
+  ]
 }
