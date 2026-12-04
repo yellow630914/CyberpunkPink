@@ -1,8 +1,23 @@
 <script setup lang="ts">
+import { onMounted, watch } from 'vue'
 import type { LogEntry } from '../stores/game'
 import type { EngineLogEntry } from '../lib/engineView'
-/** 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。 */
-defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>> }>()
+import { useEngine } from '../stores/engine'
+import { groupAfter } from '../lib/imageView'
+import IllustrateBar from './image/IllustrateBar.vue'
+import SceneFigure from './image/SceneFigure.vue'
+/**
+ * 紀錄（UI.md 3.2 節）：系統行、正文、網內的段落、擲骰行、變化。
+ * illustrate（主畫面才開；M7-ui-image-b）：每一則多一顆「插圖」，圖插在分鏡指定的段落之後（段落照引擎的分法）。
+ */
+const props = defineProps<{ entries: Array<LogEntry | EngineLogEntry>; /** 報告 id → 那一份報告留下的錄影紀錄（引擎的 media；主畫面才給） */ records?: Record<string, Array<{ id: string; got: boolean }>>; illustrate?: boolean }>()
+const eng = useEngine()
+/** 這則紀錄的圖：段落序號（1 起算）→ 圖的鍵 */
+const figuresOf = (e: LogEntry | EngineLogEntry): Map<number, Array<{ key: string; after: number }>> => (props.illustrate ? groupAfter(eng.images.figuresOf(String(e.id)), e.prose.length) : new Map())
+// 打開時（和換局、讀檔之後）一次把這一局所有紀錄的插圖列出來
+onMounted(() => { if (props.illustrate) void eng.images.loadAllScenes() })
+watch(() => eng.state.run, () => { if (props.illustrate) void eng.images.loadAllScenes() })
+const canIllustrate = (e: LogEntry | EngineLogEntry): boolean => !!props.illustrate && !('retracted' in e && e.retracted) && 'kind' in e
 defineEmits<{ (e: 'record', id: string): void }>()
 </script>
 
@@ -11,7 +26,10 @@ defineEmits<{ (e: 'record', id: string): void }>()
     <article v-for="e in entries" :key="e.id" class="entry" :class="{ retracted: 'retracted' in e && e.retracted }">
       <div class="sys">{{ e.time }} · <b>{{ e.place }}</b><span v-if="'retracted' in e && e.retracted" class="tag-retracted">已收回</span></div>
       <div class="prose">
-        <p v-for="(p, i) in e.prose" :key="'p' + i">{{ p }}</p>
+        <template v-for="(p, i) in e.prose" :key="'p' + i">
+          <p>{{ p }}</p>
+          <SceneFigure v-for="f in figuresOf(e).get(i + 1) ?? []" :key="f.key" :img-key="f.key" :after="f.after" />
+        </template>
         <p v-for="(q, i) in e.quotes ?? []" :key="'q' + i" class="say">{{ q }}</p>
         <p v-for="(n, i) in e.net ?? []" :key="'n' + i" class="netp">{{ n }}</p>
       </div>
@@ -24,6 +42,7 @@ defineEmits<{ (e: 'record', id: string): void }>()
           <span v-if="e.roll.twist" class="twist">✦ {{ e.roll.twist }}</span>
         </div>
       </div>
+      <IllustrateBar v-if="canIllustrate(e)" :report-id="String(e.id)" :paragraphs="e.prose.length" />
       <div v-if="'notices' in e && e.notices.length" class="notices">
         <p v-for="(n, i) in e.notices" :key="i">{{ n }}</p>
       </div>

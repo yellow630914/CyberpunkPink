@@ -138,7 +138,8 @@ import { aiSettingsFromUi, logEntryOf, type EngineLogEntry, type UiAiFields } fr
 import { PROVIDERS, loadSources, saveSources, toEngineSources } from '../ai/providers'
 import type { StoredSource } from '../ai/providers'
 import { IMAGE_PROVIDERS, defaultImageStore, defaultStorage as imageStorage, loadImageQueue, loadImageSettings, loadImageSources, saveImageQueue, saveImageSettings, saveImageSources } from '../ai/image'
-import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot } from '@engine/src'
+import type { ImageSettings, ImageSource, ImageJobView, ImageJob, ImagePrompts, ImagePreview, ImagePreviewSpec, ImageQueueSnapshot, ImageVersionMeta, ImageRequest, ImageRef, ImageTweak } from '@engine/src'
+import { parseImageKey, reportParagraphs } from '@engine/src'
 import { sanitizeImageSources, sanitizeImagePrompts } from '@engine/src'
 
 /**
@@ -219,11 +220,117 @@ export const useEngine = defineStore('engine', () => {
   /** 最近一次還原佇列時，這一局沒做完而被暫停的張數（面板的「上次有 N 張沒畫完」；按了繼續或全部丟掉就清掉） */
   const imageRestored = ref(0)
   const imageSourceMap = (): Record<string, ImageSource> => sanitizeImageSources(imageSources.value)
+  // ---- 圖的快取（M7-ui-image-b）：元件同步讀；每一版的 meta、圖的網址、立繪的 stale 都是引擎與存放給的，這裡只存結果 ----
+  interface ImageEntry { versions: ImageVersionMeta[]; stale: boolean; urls: Record<string, string | null> }
+  const imageCache = shallowRef<Record<string, ImageEntry>>({})
+  /** 一則紀錄現在有圖的鍵（照段落排） */
+  const imageScenes = shallowRef<Record<string, string[]>>({})
+  const imageTick = ref(0)
+  const imageUrlMap = new Map<string, string>()
+  const imageDoneSeen = new Set<string>()
+  /** 圖的位元組換成網址：Blob 和位元組都行，別的（假服務的物件）沒有網址 */
+  function blobUrl(data: unknown, mime: string | undefined): string | null {
+    if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null
+    try {
+      if (typeof Blob !== 'undefined' && data instanceof Blob) return URL.createObjectURL(data)
+      if (data instanceof Uint8Array || data instanceof ArrayBuffer) return URL.createObjectURL(new Blob([data as BlobPart], { type: mime ?? 'image/png' }))
+    } catch { /* 做不出網址就畫「無法預覽」 */ }
+    return null
+  }
+  /** 讀這張圖的版本與 stale（圖的位元組要顯示時才讀：ensureImageUrl） */
+  async function loadImageKey(key: string): Promise<void> {
+    const g = game
+    const versions = await g.images.versions(key)
+    const stale = await g.images.stale(key)
+    if (g !== game) return
+    const old = imageCache.value[key]
+    const urls: Record<string, string | null> = {}
+    for (const m of versions) urls[m.version] = old?.urls[m.version] ?? null
+    if (old) for (const m of old.versions) if (!(m.version in urls)) { const u = imageUrlMap.get(m.version); if (u) { try { URL.revokeObjectURL(u) } catch { /* 沒有網址的環境 */ } imageUrlMap.delete(m.version) } }
+    imageCache.value = { ...imageCache.value, [key]: { versions, stale, urls } }
+  }
+  /** 要顯示的那一版：把圖讀出來換成網址（只讀這一版） */
+  async function ensureImageUrl(key: string, version: string): Promise<void> {
+    const g = game
+    const e = imageCache.value[key]
+    if (!e || !(version in e.urls) || e.urls[version]) return
+    const got = await g.images.image(version)
+    if (g !== game) return
+    const u = got ? blobUrl(got.data, got.meta.mime) : null
+    if (!u) return
+    imageUrlMap.set(version, u)
+    const cur = imageCache.value[key]
+    if (cur && version in cur.urls) imageCache.value = { ...imageCache.value, [key]: { ...cur, urls: { ...cur.urls, [version]: u } } }
+  }
+  const sceneAfter = (k: string): number => { const p = parseImageKey(k); return p?.type === 'r' ? p.n : 0 }
+  /** 一次把這一局所有紀錄的插圖鍵列出來（只讀 meta，一趟掃描）；每張圖的版本也進快取 */
+  async function loadImageScenesAll(): Promise<void> {
+    const g = game
+    const metas = await g.images.store.list('')
+    if (g !== game) return
+    const next: Record<string, string[]> = { ...imageScenes.value }
+    const cache = { ...imageCache.value }
+    for (const r of state.value.reports) {
+      const base = g.images.sceneKey(r.id, 0)
+      if (!base) continue
+      const prefix = base.slice(0, -1)
+      const mine = metas.filter((m) => m.key.startsWith(prefix))
+      const keys = [...new Set(mine.map((m) => m.key))].sort((a, b) => sceneAfter(a) - sceneAfter(b))
+      next[r.id] = keys
+      for (const k of keys) {
+        const old = cache[k]
+        const versions = mine.filter((m) => m.key === k).sort((a, b) => a.time - b.time)
+        cache[k] = { versions, stale: false, urls: Object.fromEntries(versions.map((m) => [m.version, old?.urls[m.version] ?? null])) }
+      }
+    }
+    imageScenes.value = next
+    imageCache.value = cache
+  }
+  async function loadImageScenes(reportId: string): Promise<void> {
+    const g = game
+    const base = g.images.sceneKey(reportId, 0)
+    if (!base) { imageScenes.value = { ...imageScenes.value, [reportId]: [] }; return }
+    const prefix = base.slice(0, -1)
+    const keys = [...new Set((await g.images.store.list(prefix)).map((m) => m.key))]
+    if (g !== game) return
+    for (const k of keys) await loadImageKey(k)
+    imageScenes.value = { ...imageScenes.value, [reportId]: keys.sort((a, b) => sceneAfter(a) - sceneAfter(b)) }
+  }
+  /** 工作做完了：重讀那張圖與那則紀錄的插圖清單（每一件只讀一次） */
+  function imageDone(jobs: ImageJobView[]): void {
+    imageTick.value++
+    for (const j of jobs) {
+      if (j.status !== 'done' || !j.key) continue
+      const mark = `${j.id}:${j.version ?? ''}`
+      if (imageDoneSeen.has(mark)) continue
+      imageDoneSeen.add(mark)
+      const k = j.key
+      void loadImageKey(k).then(() => (j.report ? loadImageScenes(j.report) : undefined)).then(() => { imageTick.value++ })
+    }
+  }
+  /** 每次提交之後：已載入的立繪重查 stale（身體變了就提醒；不自動重畫） */
+  function restaleImages(): void {
+    const g = game
+    for (const key of Object.keys(imageCache.value)) {
+      if (parseImageKey(key)?.type !== 'p') continue
+      void g.images.stale(key).then((s) => {
+        const e = imageCache.value[key]
+        if (g === game && e && e.stale !== s) imageCache.value = { ...imageCache.value, [key]: { ...e, stale: s } }
+      })
+    }
+  }
+  function resetImageCache(): void {
+    for (const u of imageUrlMap.values()) { try { URL.revokeObjectURL(u) } catch { /* 沒有網址的環境 */ } }
+    imageUrlMap.clear()
+    imageDoneSeen.clear()
+    imageCache.value = {}
+    imageScenes.value = {}
+  }
   /** 佇列每次變動就存快照（有過工作之後才存，免得新開的局把上一局沒畫完的快照蓋成空的） */
   const watchImageQueue = (g: Game): Game => {
     let had = false
     g.images.on((jobs) => {
-      if (g === game) imageJobs.value = jobs
+      if (g === game) { imageJobs.value = jobs; imageDone(jobs) }
       if (jobs.length > 0 || had) { had = true; saveImageQueue(imageStorage(), g.images.snapshot()) }
     })
     return g
@@ -422,6 +529,7 @@ export const useEngine = defineStore('engine', () => {
     recordQuest(reports)
     rememberRun()
     scheduleDeliver()
+    restaleImages()
   }
   game.subscribe(onCommit)
 
@@ -480,6 +588,7 @@ export const useEngine = defineStore('engine', () => {
       game = build(testContent, false, testFeatures, testProvider)
       imageJobs.value = []
       imageRestored.value = 0
+      resetImageCache()
       packsKey = '[]'
       demoOn = false
       game.subscribe(onCommit)
@@ -3458,6 +3567,63 @@ export const useEngine = defineStore('engine', () => {
     clearFinished: (): number => game.images.clearFinished(),
     /** 佇列的快照（測試與除錯用） */
     snapshot: (): ImageQueueSnapshot => game.images.snapshot(),
+
+    // ---- M7-ui-image-b：立繪框、正文插圖、進階。全是轉呼叫引擎；快取只是讓畫面同步讀 ----
+    /** 工作變動、狀態提交時加一（立繪框據此重查） */
+    tick: (): number => { void state.value; return imageTick.value },
+    /** 立繪的鍵、一則紀錄第 n 段之後那一張的鍵（報告不在是 null） */
+    portraitKey: (subject: { kind: string; id: string }): string => game.images.portraitKey(subject),
+    sceneKey: (reportId: string, n: number): string | null => game.images.sceneKey(reportId, n),
+    /** 讀這張圖的所有版本（meta、網址、stale）進快取 */
+    load: (key: string): Promise<void> => loadImageKey(key),
+    /** 這則紀錄所有的插圖讀進快取 */
+    loadScenes: (reportId: string): Promise<void> => loadImageScenes(reportId),
+    /** 這一局所有紀錄的插圖一次列出（主畫面打開時） */
+    loadAllScenes: (): Promise<void> => loadImageScenesAll(),
+    /** 要顯示哪一版就先讀那一版的圖（換成網址） */
+    ensureUrl: (key: string, version: string): Promise<void> => ensureImageUrl(key, version),
+    /** 同步讀快取（還沒載入是空的） */
+    view: (key: string): { versions: ImageVersionMeta[]; current: ImageVersionMeta | null; stale: boolean } => {
+      const e = imageCache.value[key]
+      return { versions: e?.versions ?? [], current: e?.versions.find((m) => m.current) ?? null, stale: e?.stale ?? false }
+    },
+    /** 一版的圖的網址；沒有（假服務、還沒載入）是 null */
+    urlOf: (key: string, version: string): string | null => imageCache.value[key]?.urls[version] ?? null,
+    /** 這則紀錄現在有圖的 [鍵, 第幾段之後]，照段落排 */
+    scenesOf: (reportId: string): Array<{ key: string; after: number }> => (imageScenes.value[reportId] ?? []).map((key) => {
+      const p = parseImageKey(key)
+      return { key, after: p?.type === 'r' ? p.n : 0 }
+    }),
+    /** 這則紀錄要畫出來的圖：已經有版本的，加上還在排隊、預處理、等你確認、生成、暫停、失敗的那幾張（做完的已經在前一類，取消的不留格子） */
+    figuresOf: (reportId: string): Array<{ key: string; after: number }> => {
+      const out = new Map<string, number>()
+      for (const k of imageScenes.value[reportId] ?? []) out.set(k, sceneAfter(k))
+      for (const j of imageJobs.value) if (j.report === reportId && j.kind === 'scene' && j.key && j.status !== 'done' && j.status !== 'canceled') out.set(j.key, sceneAfter(j.key))
+      return [...out].map(([key, after]) => ({ key, after })).sort((a, b) => a.after - b.after)
+    },
+    /** 這張圖或這則紀錄的工作（含做完的） */
+    jobsFor: (q: { key?: string; report?: string }): ImageJobView[] => imageJobs.value.filter((j) => (q.key !== undefined ? j.key === q.key : true) && (q.report !== undefined ? j.report === q.report : true)),
+    /** 插圖的 after 數的是引擎怎麼分段的：這裡直接問引擎（報告不在是 []） */
+    paragraphs: (reportId: string): string[] => {
+      const r = state.value.reports.find((x) => x.id === reportId)
+      return r ? reportParagraphs(r) : []
+    },
+    /** 微調的預設（提示詞組的 tweaks） */
+    tweaks: (): ImageTweak[] => { void aiTick.value; return game.images.prompts.tweaks },
+    /** 立繪或插圖的設定（尺寸的預設） */
+    sizes: (): ImagePrompts['sizes'] => { void aiTick.value; return game.images.prompts.sizes },
+    setCurrent: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.setCurrent(key, version); await loadImageKey(key); return ok },
+    removeVersion: async (key: string, version: string): Promise<boolean> => { const ok = await game.images.removeVersion(key, version); await loadImageKey(key); return ok },
+    /** 重畫（新種子）：用那一版的提示詞與參數；回工作的 id */
+    redraw: (key: string, version: string, o: { current?: boolean } = {}): Promise<string> => game.images.redraw(key, version, o),
+    tweak: (key: string, version: string, o: Parameters<typeof game.images.tweak>[2] = {}): string => game.images.tweak(key, version, o),
+    studio: (key: string, request: ImageRequest, o: Parameters<typeof game.images.studio>[2] = {}): string => game.images.studio(key, request, o),
+    upload: async (key: string, data: unknown, info: Parameters<typeof game.images.upload>[2]): Promise<string> => { const v = await game.images.upload(key, data, info); await loadImageKey(key); return v },
+    attach: (data: unknown, info: Parameters<typeof game.images.attach>[1]): Promise<ImageRef> => game.images.attach(data, info),
+    /** 立繪的人物資料變了嗎（引擎的 stale；不用快取，要最新的答案時用） */
+    stale: (key: string): Promise<boolean> => game.images.stale(key),
+    /** 重讀這張圖（外面改了 meta 之後） */
+    refresh: (key: string): Promise<void> => loadImageKey(key),
   }
 
   // ---- 聲音（M7-audio-player；AUDIO.md）：全部只轉呼叫 game.audio，哪一拍放哪一槽、候選的順序是引擎的 ----

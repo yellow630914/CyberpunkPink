@@ -16,6 +16,8 @@ export interface ImageDeps {
   pollMs?: number
   /** ComfyUI 最多等幾毫秒（預設 10 分鐘） */
   timeoutMs?: number
+  /** OpenAI 的遮罩轉換（測試換成假的；預設用畫布）：白色要重畫 → 透明要重畫 */
+  convertMask?: (bytes: Uint8Array, mime: string) => Promise<{ bytes: Uint8Array; mime: string }>
 }
 
 export interface CallCtx {

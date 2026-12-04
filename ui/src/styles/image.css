@@ -1,0 +1,14 @@
+/* 生圖的畫面共用的幾個小樣式（M7-ui-image-b）：欄位、輸入框、灰掉的欄位與「這個服務不支援」。全用設計代幣。 */
+.img-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--space-3); min-width: 0; }
+.img-fld { display: grid; gap: var(--space-2); min-width: 0; align-content: start; font-size: var(--fs-fine); font-weight: 800; color: var(--ink-3); }
+.img-fld.wide { grid-column: 1 / -1; }
+.img-fld.off { opacity: .55; }
+.img-fld .why { font-weight: 700; color: var(--ink-3); }
+.img-inp { width: 100%; min-width: 0; font: 500 var(--fs-sm) var(--font); background: var(--bg-term); color: var(--ink); border: 0; box-shadow: inset 0 0 0 2px var(--line); padding: var(--space-3); }
+textarea.img-inp { font-family: var(--mono); line-height: 1.5; resize: vertical; }
+.img-inp:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
+.img-inp:disabled { cursor: not-allowed; }
+.img-note { margin: 0; font-size: var(--fs-fine); color: var(--ink-3); overflow-wrap: anywhere; }
+.img-err { margin: 0; font-size: var(--fs-sm); color: var(--danger); overflow-wrap: anywhere; }
+.img-row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; min-width: 0; }
+.img-row .grow { flex: 1; min-width: 0; }

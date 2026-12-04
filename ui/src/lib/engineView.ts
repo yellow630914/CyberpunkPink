@@ -1,6 +1,6 @@
 import type { Change, Report } from '@engine/src'
 import type { ContentTag, GenderId } from '@engine/src'
-import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime } from '@engine/src'
+import { CONTENT_TAG_INFO, DEGREE_NAME, GENDER_IDS, blankState, contentTagName, createKernel, formatTime, reportParagraphs } from '@engine/src'
 import { enemyCoefOf, type DiffTable } from './difficulty'
 
 /**
@@ -121,9 +121,9 @@ function legacyOr(report: Report, lines: string[]): string[] {
 export function logEntryOf(report: Report, describe: (changes: Change[]) => string[] = plainDescribe, placeName?: (loc: Report['location']) => string): EngineLogEntry {
   const loc = report.location
   const place = placeName ? placeName(loc) : [loc.district, loc.block, loc.facility].filter((x): x is string => !!x).join(' · ')
-  const prose = report.narration?.text
-    ? report.narration.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
-    : [report.outcome.summary]
+  // 段落照引擎的分法（reportParagraphs：換行分）：正文插圖的「第幾段之後」數的就是它（M7-ui-image-b）。空行分段的正文結果和以前一樣
+  const paras = report.narration?.text ? reportParagraphs(report) : []
+  const prose = paras.length > 0 ? paras : [report.outcome.summary]
   const entry: EngineLogEntry = {
     id: report.id,
     kind: report.kind,

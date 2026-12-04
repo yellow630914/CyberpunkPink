@@ -19,6 +19,7 @@ import AdultTab from './character/AdultTab.vue'
 import GearTab from './character/GearTab.vue'
 import GuardPanel from './character/GuardPanel.vue'
 import BodyworkStatus from '../components/body/BodyworkStatus.vue'
+import PortraitFrame from '../components/image/PortraitFrame.vue'
 import { BASIC_SKILLS, ATTRS } from '../data/creation'
 import { useGuides } from '../lib/useGuides'
 
@@ -69,7 +70,8 @@ const sinkNow = computed(() => eng.body.sink())
     <div class="ch">
       <!-- 角色卡 -->
       <aside class="panel cut pad card">
-        <div class="who"><div class="ava" aria-hidden="true" /><div><b>{{ g.character.name }}</b><div class="k" data-trees>{{ openTrees.join('・') || '還沒有開的樹' }}</div></div></div>
+        <div class="who"><div><b>{{ g.character.name }}</b><div class="k" data-trees>{{ openTrees.join('・') || '還沒有開的樹' }}</div></div></div>
+        <PortraitFrame v-if="eng.state.pc" :subject="{ kind: 'player', id: eng.state.pc }" :name="g.character.name" class="pf-card" />
         <div class="kv"><span>歷練點</span><b style="color: var(--ap)" data-xp>{{ myXp }}</b></div>
         <div class="kv"><span>體悟</span><b style="color: var(--a)" data-card-insight>{{ insight }}</b></div>
         <div class="kv"><span>街頭信譽</span><b>{{ g.character.rep }}・{{ g.character.repTitle }}</b></div>
@@ -126,9 +128,7 @@ const sinkNow = computed(() => eng.body.sink())
 <style scoped>
 .ch { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .card .who { display: flex; gap: var(--space-4); align-items: center; margin-bottom: var(--space-3); }
-.card .ava { width: 48px; height: 48px; border-radius: 12px; background: var(--bg-2); position: relative; overflow: hidden; flex: none; }
-.card .ava::before { content: ""; position: absolute; left: 13px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--a); }
-.card .ava::after { content: ""; position: absolute; left: 6px; top: 32px; width: 36px; height: 24px; border-radius: 14px 14px 0 0; background: var(--a); }
+.card .pf-card { width: min(100%, 240px); margin: 0 auto var(--space-4); }
 .mt { margin-top: var(--space-4); }
 .layers { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-3); }
 .layers i { width: 16px; height: 8px; border-radius: 3px; background: var(--bg-2); }

@@ -6,6 +6,7 @@ import { AiError } from '@engine/src'
 import type { ImageCaps, ImageProvider, ImageProviderFactory, ImageRenderOpts, ImageRequest, ImageResult, ImageSource } from '@engine/src'
 import { fromBase64, guarded, loaded, send } from './http'
 import type { CallCtx, ImageDeps } from './http'
+import { canvasMaskConverter } from './mask'
 
 export const OPENAI_IMAGE_DEFAULT_URL = 'https://api.openai.com/v1'
 export const OPENAI_IMAGE_DEFAULT_MODEL = 'gpt-image-1'
@@ -56,7 +57,9 @@ export function makeOpenAiImage(deps: ImageDeps = {}): ImageProviderFactory {
             form.append('image[]', new Blob([img.bytes as BlobPart], { type: img.mime }), `image-${i++}.png`)
           }
           if (req.mask) {
-            const m = await loaded(o, req.mask)
+            // 遮罩約定是「白色是要重畫的地方」；OpenAI 要「透明的地方重畫」，在這裡轉
+            const raw = await loaded(o, req.mask)
+            const m = await (deps.convertMask ?? canvasMaskConverter)(raw.bytes, raw.mime).catch((e: unknown) => { throw new AiError('bad_request', e instanceof Error ? e.message : '遮罩轉換失敗。') })
             form.append('mask', new Blob([m.bytes as BlobPart], { type: m.mime }), 'mask.png')
           }
           res = await send(`${base}/images/edits`, { method: 'POST', headers: auth, body: form }, c) // content-type 讓瀏覽器帶 boundary

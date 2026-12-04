@@ -13,6 +13,7 @@ import { useUi } from '../stores/ui'
 import { failText } from '../lib/lifeView'
 import { FILTERS, UNOPENED, affinityBar, factionOf, favorRows, filterPersons, identityOf, kindName, knownRows, memoryRows, newsRows, personRows } from '../lib/peopleView'
 import type { PersonFilter } from '../lib/peopleView'
+import PortraitFrame from '../components/image/PortraitFrame.vue'
 
 /**
  * 關係（UI 3.9 節，規則 NPC_SYSTEM 第 7、8 節、FAVORS）。左邊名單：親密度條以 0 為中線、階段的名字、人情；
@@ -116,6 +117,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
           </div>
           <div class="affbig"><span class="big-num" :style="{ color: sel.affinity >= 0 ? 'var(--a)' : 'var(--danger)' }">{{ sel.affinity }}</span><small>{{ sel.stageName }}</small></div>
         </div>
+        <PortraitFrame :key="sel.id" :subject="{ kind: 'npc', id: sel.id }" :name="sel.name" small class="rel-por" />
         <div v-if="view?.pending && pendingIndex >= 0" class="pend" data-rel-pending>
           <span class="grow">{{ view.pending.tag === null ? '有人提議清掉你們的關係標籤。' : `有人提議你們的關係是「${pendingName(view.pending.tag)}」。` }}</span>
           <button type="button" class="btn sm pri" data-rel-confirm @click="confirmTag">確認</button>
@@ -226,6 +228,7 @@ const answer = (id: string, a: 'do' | 'refuse') => run(e.people.favorAnswer(id, 
 .meta { display: grid; justify-items: end; gap: var(--space-1); }
 .stage { font-size: var(--fs-sm); color: var(--a); }
 .stage .num { margin-left: var(--space-2); color: var(--ink-3); font-size: var(--fs-fine); }
+.rel-por { width: min(100%, 220px); margin: var(--space-4) 0; }
 .dh { display: flex; gap: var(--space-4); align-items: center; }
 .dh h3 { margin: 0 0 var(--space-1); font-size: var(--fs-section); }
 .dh h3 small { font-size: var(--fs-sm); color: var(--ink-3); font-weight: 600; }

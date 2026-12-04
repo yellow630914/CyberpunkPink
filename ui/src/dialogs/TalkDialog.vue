@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import Dialog from '../components/Dialog.vue'
 import Hint from '../components/Hint.vue'
 import LogView from '../components/LogView.vue'
+import PortraitFrame from '../components/image/PortraitFrame.vue'
 import ReasonButton from '../components/ReasonButton.vue'
 import TrackBar from '../components/TrackBar.vue'
 import TeachPanel from '../components/TeachPanel.vue'
@@ -107,7 +108,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
   <Dialog v-if="npc" :entry-id="entryId" :stacked="stacked" :title="`和${npc.name}說話`" :sub="e.placeName(e.state.location)" size="xl">
     <div class="talk-grid" data-talk>
       <aside class="panel cut pad who">
-        <div class="por"><svg viewBox="0 0 120 150" aria-hidden="true"><circle cx="60" cy="52" r="30" fill="var(--b)" /><path d="M14 150c0-34 20-56 46-56s46 22 46 56z" fill="var(--b)" /><rect x="52" y="118" width="16" height="6" rx="3" fill="var(--a)" /></svg></div>
+        <PortraitFrame :subject="{ kind: 'npc', id: npcId }" :name="npc.name" small class="por" />
         <b class="nm" data-name>{{ npc.name }}</b> <span class="tag">{{ kindName(npc) }}</span>
         <div class="k">{{ npc.age }} 歲・{{ identityOf(npc) }}</div>
         <div class="chips mt"><span v-if="npc.faction" class="tag">{{ factionOf(npc, e.people.look) }}</span></div>
@@ -192,8 +193,7 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 
 <style scoped>
 .talk-grid { display: grid; grid-template-columns: 270px minmax(0, 1fr) 250px; gap: var(--space-4); align-items: stretch; min-height: min(640px, calc(100vh - 140px)); }
-.por { position: relative; height: 150px; background: linear-gradient(180deg, #2A1E36, #1A1322); display: grid; place-items: end center; margin-bottom: var(--space-4); border-radius: 6px; overflow: hidden; }
-.por svg { height: 130px; }
+.por { width: min(100%, 200px); margin: 0 auto var(--space-4); }
 .nm { font-size: var(--fs-section); }
 .mt { margin-top: var(--space-3); }
 .calls { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
@@ -239,5 +239,5 @@ const readRow = computed(() => rows.value.find((r) => r.needs === 'category'))
 .memo small { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; font: 700 var(--fs-tiny) var(--mono); color: var(--ink-3); }
 .imp { display: inline-flex; gap: var(--space-1); } .imp i { width: 6px; height: 6px; border-radius: 50%; background: #45375A; } .imp i.on { background: var(--a); }
 @media (max-width: 1100px) { .talk-grid { grid-template-columns: 250px minmax(0, 1fr); } .mem { grid-column: 1 / -1; } }
-@media (max-width: 720px) { .talk-grid { grid-template-columns: 1fr; min-height: 0; } .talkp { order: -1; } .conv { max-height: 34vh; } .por { height: 110px; } .por svg { height: 100px; } .irow { grid-template-columns: minmax(0, 1fr) auto auto; } .irow .dc { display: none; } }
+@media (max-width: 720px) { .talk-grid { grid-template-columns: 1fr; min-height: 0; } .talkp { order: -1; } .conv { max-height: 34vh; } .por { width: min(100%, 160px); } .irow { grid-template-columns: minmax(0, 1fr) auto auto; } .irow .dc { display: none; } }
 </style>
