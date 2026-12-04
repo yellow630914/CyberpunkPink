@@ -5,7 +5,7 @@ import type { LineEntry, LineKind, PayKind, Period, Station } from './model'
 import {
   blockInfo, districtInfo, fareFor, lineClosed, lineEntry, nextIndex, periodAt, stationHere, stationsOf, stopKey, stopsBetween, terminalOf, transitOf, transitRules,
 } from './model'
-import { advanceBlock, taxiBlock, taxiQuote, waitBlock } from './trip'
+import { advanceBlock, gateScan, taxiBlock, taxiQuote, waitBlock } from './trip'
 
 export interface DirectionView {
   dir: 1 | -1
@@ -24,7 +24,12 @@ export interface StationLineView {
   /** 現在開不開；不開的原因是一句話 */
   open: boolean
   reason: string | null
+  /** 線本身寫的掃描強度（0～3） */
   scan: number
+  /** 這一站閘門現在實際的掃描強度：線的 scan 加這一站街區的區域狀態，夾 0～3；有鎮溺隊清查時至少 1。和上車（transit.board）用同一個函式（gateScan）。 */
+  scanTotal: number
+  /** 鎮溺隊清查的沉溺門檻（到了就被攔）；沒有清查是 null */
+  sinkCheck: number | null
   pay: PayKind[]
   wait: [number, number]
   minutes_per_stop: number
@@ -114,8 +119,9 @@ function stationView(k: Kernel, state: GameState, st: Station): NonNullable<Tran
     if (!line) return []
     const reason = lineClosed(k, state, line)
     const need = line.fare.base + line.fare.per_stop
+    const gate = line.stops[index] ? gateScan(k, state, line, line.stops[index]!) : { scan: line.scan ?? 0, sinkCheck: null }
     return [{
-      id: line.id, name: line.name, kind: line.kind, open: reason === null, reason, scan: line.scan ?? 0, pay: [...line.pay], wait: [line.wait[0], line.wait[1]] as [number, number],
+      id: line.id, name: line.name, kind: line.kind, open: reason === null, reason, scan: line.scan ?? 0, scanTotal: gate.scan, sinkCheck: gate.sinkCheck, pay: [...line.pay], wait: [line.wait[0], line.wait[1]] as [number, number],
       minutes_per_stop: line.minutes_per_stop, fare: { ...line.fare }, directions: directions(line, index), affordable: line.pay.filter((p) => state.money[p] >= need),
     }]
   })

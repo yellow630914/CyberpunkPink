@@ -165,6 +165,19 @@ export function boardChanges(k: Kernel, state: GameState, plan: BoardPlan): { ch
 const dirName = (line: LineEntry, dir: 1 | -1): string => { const t = terminalOf(line, dir); return t ? `${t.name}站` : '環線的下一站（繞一圈）' }
 
 /**
+ * 這一站閘門現在的掃描：強度＝線本身的 scan 加那一站的街區現在的區域狀態（臨檢 +1、戒嚴 +2、鬆懈 −1……），夾在 0～3；
+ * 鎮溺隊清查（sink_check）時至少 1，而且閘門讀沉溺、到門檻就攔（sinkCheck 是門檻，沒有清查是 null）。DOWNTIME 6.2 節；EQUIPMENT 6.3 節。
+ * 上車（board）與車站畫面（transitView 的 scanTotal、sinkCheck）都用這一個，兩邊不會對不上。
+ */
+export function gateScan(k: Kernel, state: GameState, line: LineEntry, stop: StopDef): { scan: number; sinkCheck: number | null } {
+  const district = blockInfo(k, stop.block)?.district
+  const mods = districtMods(k, state, { ...(district !== undefined ? { district } : {}), block: stop.block })
+  let scan = Math.min(3, Math.max(0, (line.scan ?? 0) + mods.scan))
+  if (mods.sink_check !== null) scan = Math.max(1, scan)
+  return { scan, sinkCheck: mods.sink_check }
+}
+
+/**
  * 上車（報告 transit.board）：站在車站上、線開著、付得起；成立之後這一趟開始，人在月台上，下一步是等車。
  * 線寫了 scan 而且有人登記了掃橋（活動 scan）：這一份只帶 launch 一個 scan，沒有扣錢、沒有開始；
  * 強度＝線的 scan ＋ 那一站的街區的區域狀態（districtMods.scan），夾 0～3；有鎮溺隊清查（sink_check）時至少 1、setup 帶 sink_stop。線的 scan 是 0 也可能因為區域狀態而掃。
@@ -173,18 +186,13 @@ const dirName = (line: LineEntry, dir: 1 | -1): string => { const t = terminalOf
 export function board(k: Kernel, state: GameState, input: BoardInput): ReportDraft {
   const plan = planBoard(k, state, input)
   if (typeof plan === 'string') throw new ActionBlocked(plan)
-  // 掃描強度 ＝ 線本身的 scan 加那一站的街區現在的區域狀態（臨檢 +1、戒嚴 +2、鬆懈 −1……），夾在 0～3；
-  // 鎮溺隊清查（sink_check）時至少 1，而且閘門讀沉溺、到門檻就攔（setup.sink_stop）。DOWNTIME 6.2 節；EQUIPMENT 6.3 節。
-  const district = blockInfo(k, plan.stop.block)?.district
-  const mods = districtMods(k, state, { ...(district !== undefined ? { district } : {}), block: plan.stop.block })
-  let scan = Math.min(3, Math.max(0, (plan.line.scan ?? 0) + mods.scan))
-  if (mods.sink_check !== null) scan = Math.max(1, scan)
+  const { scan, sinkCheck } = gateScan(k, state, plan.line, plan.stop)
   if (scan > 0 && k.activity.get(SCAN_KIND)) {
     return draft(state, 'transit.board', `你走向${plan.stop.name}站的閘門。`, [], 'scanning', `你走向${plan.stop.name}站的閘門，要先過掃描。`, {
       extra: {
         launch: [{
           kind: SCAN_KIND,
-          setup: { point: `${plan.line.id}:${plan.stop.id}`, name: `${plan.stop.name}站的閘門`, strength: scan, ...(plan.line.faction !== undefined ? { faction: plan.line.faction } : {}), ...(mods.sink_check !== null ? { sink_stop: mods.sink_check } : {}) },
+          setup: { point: `${plan.line.id}:${plan.stop.id}`, name: `${plan.stop.name}站的閘門`, strength: scan, ...(plan.line.faction !== undefined ? { faction: plan.line.faction } : {}), ...(sinkCheck !== null ? { sink_stop: sinkCheck } : {}) },
           origin: { by: OWNER, ref: BOARD_REF, ext: { line: plan.line.id, dir: plan.dir, pay: plan.pay, ...(plan.dest ? { dest: plan.dest.id } : {}) } },
         }],
       },

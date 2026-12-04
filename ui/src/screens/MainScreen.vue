@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StatusBar from '../components/StatusBar.vue'
 import RetreatPanel from '../components/body/RetreatPanel.vue'
@@ -25,16 +25,16 @@ import HereOptions from '../components/HereOptions.vue'
 import QuestMarkerList from '../components/quest/QuestMarkerList.vue'
 import QuestCellPopover from '../components/quest/QuestCellPopover.vue'
 import type { QuestMarker } from '@engine/src/features/quest'
-import { markerLayout, markersOf } from '../lib/questView'
+import { useBlockGrid } from '../lib/useBlockGrid'
 import LiveBar from '../components/live/LiveBar.vue'
 import LiveLayer from '../components/live/LiveLayer.vue'
 import UndoButton from '../components/live/UndoButton.vue'
 import { pressE, type HereOption } from '../lib/here'
 import { deskOption } from '../lib/partsView'
 import { auctionOption, stageOf } from '../lib/auctionView'
-import { cellInfo, exitList, facilityIcons, fogOf, hereItems } from '../lib/worldView'
+import { exitList, hereItems } from '../lib/worldView'
 import { isSiteUse } from '../lib/siteView'
-import { favorTotals, gridTokens, personCells } from '../lib/peopleView'
+import { favorTotals } from '../lib/peopleView'
 import NearbyPeople from '../components/people/NearbyPeople.vue'
 import PersonRow from '../components/people/PersonRow.vue'
 
@@ -65,35 +65,24 @@ const mobileTab = ref<'map' | 'log' | 'here' | 'tools'>('log')
 const freeText = ref('')
 
 // ---- 街區格子（引擎的 gridView 與 worldView） ----
-const w = computed(() => e.world.view())
-const grid = computed(() => e.world.grid())
-const icons = computed(() => facilityIcons(e.world.entry('block', w.value.block?.id ?? '')))
+const { w, grid, qLayout, pAt, fog, baseCell, cellView, tokens, me, walk } = useBlockGrid()
 const ride = computed(() => e.transit.view().ride)
-/** 任務標記：問引擎（store 的 markerSet），位置是引擎給的 at，對位在 lib/questView 的 markerLayout；地圖元件只畫 */
-const qLayout = computed(() => markerLayout(markersOf(e.quest.markerSet()), e.world.mapKey(), grid.value?.people ?? []))
-/** 地圖上的人（引擎的 gridView().people，只有看得到的）：同一格整理成一個，位置不由畫面挑 */
-const pCells = computed(() => personCells(grid.value?.people ?? []))
-const pAt = computed(() => Object.fromEntries(pCells.value.map(c => [`${c.x},${c.y}`, c])))
-const baseCell = (x: number, y: number): CellView => {
-  if (!grid.value) return { kind: 'void' }
-  const v = cellInfo(x, y, grid.value, w.value, icons.value)
-  const ppl = pAt.value[`${x},${y}`]
-  return ppl && fog(x, y) !== 'hidden' ? { ...v, title: [v.title, `人：${ppl.members.map(m => m.name).join('、')}`].filter(Boolean).join('\n') } : v
-}
-/** 同一格有任務標記時，任務圖示蓋過設施、出口、人的圖示；被蓋住的名字退到格子說明（長按）的後面 */
-function cellView(x: number, y: number): CellView {
-  const base = baseCell(x, y)
-  const q = qLayout.value.cells[`${x},${y}`]
-  if (!q || fog(x, y) === 'hidden') return base
-  return { ...base, quest: { icon: q.icon, count: q.count, urgent: q.urgent }, title: [...q.items.map(m => `${m.role === 'start' ? '開頭' : '回報'}：${m.title}`), ...(base.title ? [base.title] : [])].join('\n') }
-}
-const fog = (x: number, y: number) => (grid.value ? fogOf(x, y, grid.value) : 'hidden')
-/** 棋子：人（同一格一個、多於一人加角標、相鄰的加細框）先畫，主角最後畫在上面（lib/peopleView 的 gridTokens） */
-const tokens = computed<MapToken[]>(() => (grid.value ? gridTokens(grid.value.people, grid.value.at) : []))
+/**
+ * 街區圖是固定大小的視窗（M7-ui-gridmap-viewport）：桌機 15 × 11 格，手機照畫面寬度算（至少 9 × 7）；地圖比視窗大時視窗跟著主角捲動，
+ * 想看整張按「完整地圖」（Shift+M）。視窗怎麼夾在地圖邊上是 GridMap 的事。
+ */
+const scr = ref(typeof window === 'undefined' ? 1280 : window.innerWidth)
+function onResize() { scr.value = window.innerWidth }
+onMounted(() => window.addEventListener('resize', onResize))
+onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+const viewport = computed(() => {
+  if (scr.value > 720) return { w: 15, h: 11 }
+  const cols = Math.max(9, Math.min(15, Math.floor((scr.value - 40) / 30)))
+  return { w: cols, h: Math.max(7, Math.min(11, Math.round(cols * 0.73))) }
+})
 /** 走：一個方向或一個目的地交給引擎（碰到事情它會停）；被擋下把引擎的原因放提示列。 */
 function go(to: [number, number] | 'north' | 'south' | 'east' | 'west') {
-  const r = e.world.walk(to)
-  if (!r.ok) { ui.toast(r.reason ?? '現在走不了。', 'warn'); return }
+  if (!walk(to)) return
   if (w.value.facility && window.innerWidth <= 720) mobileTab.value = 'here'
 }
 /** 一格的說明（長按，或同一格好幾條線時點一下）：任務標記的清單與被圖示蓋住的設施、出口 */
@@ -313,11 +302,12 @@ const jobLine = computed(() => (run.value ? `第 ${Math.min(run.value.stage, run
             <!-- 這裡：現在這一區的區域狀態（DOWNTIME 6.3 節；引擎的 districtStateView） -->
             <DistrictStateTags :rows="districtRows" />
             <span class="grow" />
+            <button type="button" class="btn sm" data-full-map title="看整張街區圖（Shift+M）" @click="ui.open('gridmap')">⤢ 完整地圖<kbd>Shift+M</kbd></button>
             <button type="button" class="btn sm" title="城市地圖（M）" @click="ui.openRoot('city')"><Icon id="ic-fac_metro" :size="16" fit />城市<kbd>M</kbd></button>
             <Hint title="地圖">街區是 13 × 9 的格子；地圖上畫出附近的人，站到人旁邊（含斜角）才能說話，右欄「附近的人」只列現在能互動的人，其他人收在下面（有細框的是現在能說話的；同一格好幾個人畫一個加數字，點那一格列出他們）。點設施走過去：到了右欄「這裡」就列出能做的事，不會自動做；黃框、帶 E 的是預設，按 E 做它。走上邊上的出口就換到隔壁的街區（出口也列在右欄，點了走過去）。看不到的地方蓋著霧，走近才看得見。車站也是設施：走上去按 E 開選站。城市地圖（M）看你在哪裡，從那裡只能叫計程車。鍵盤：方向鍵或 WASD 走一格，E 做腳下的預設選項；不必先點地圖。</Hint>
           </div>
           <div v-if="qLayout.unplaced.length" class="qstrip" data-quest-strip><p class="h">這一塊的任務<Hint title="任務標記">沒有固定格子的任務（找人談、整個街區）列在這裡；有格子的畫在地圖上，三角是可以開始、圓是要去回報，紅色是期限緊了。</Hint></p><QuestMarkerList :items="qLayout.unplaced" @pick="pickMarker" /></div>
-          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
+          <GridMap v-if="grid" :w="grid.size[0]" :h="grid.size[1]" :cell="cellView" :fog="fog" :tokens="tokens" :viewport="viewport" :center="me" :max-cell="30" :label="`${w.block?.name ?? ''}的街區圖`" data-block-map @cell="onCell" @press="onPress" @step="onStep" @enter="onEnter" />
           <div v-else class="empty-note">現在不在街區上。</div>
           <div class="legend"><span><i class="lg fac" />設施</span><span><i class="lg exit" />出口</span><span><i class="lg me" />你</span><span><i class="lg npc" />人</span><span><i class="lg qs" />任務開頭</span><span><i class="lg qr" />任務回報</span></div>
         </section>

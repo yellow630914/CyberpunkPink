@@ -591,7 +591,7 @@ describe('9 整頁', () => {
     expect(count(h, /class="[^"]*\bc-(tree|edit|side)\b/g)).toBe(3)
   })
   it('treeGroups 只列引擎有的；text 與 intent 在沒有登記時不列槽', () => {
-    const t = (key: string, group: PromptTargetInfo['group'], groupName: string): [string, PromptTargetInfo] => [key, { key, task: key.split(':')[0]!, name: key, group, groupName, owner: 'x' }]
+    const t = (key: string, group: PromptTargetInfo['group'], groupName: string): [string, PromptTargetInfo] => [key, { key, task: key.split(':')[0]!, name: key, group, groupName, owner: 'x', size: null }]
     expect(treeGroups({ targets: new Map([t('narrate', 'turn', '每一回合'), t('text:a', 'text', '文字槽'), t('intent:b', 'intent', '判讀')]) })).toEqual([{ name: '每一回合', keys: ['narrate'] }])
   })
 })

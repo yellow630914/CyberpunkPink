@@ -60,6 +60,14 @@ export function buildNovelAiBody(source: ImageSource, req: ImageRequest, seed: n
   return { input: req.positive, model, action, parameters }
 }
 
+/**
+ * 沒給種子時（重畫、圖生圖：引擎刻意拿掉種子要一張新的）由這裡挑一個 32 位元的新種子，回報在結果裡。
+ * 用 crypto.getRandomValues，不用 Math.random：這個數字送到外面的服務、記在圖的版本上，不進遊戲狀態。
+ */
+function newSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]!
+}
+
 export function makeNovelAi(deps: ImageDeps = {}): ImageProviderFactory {
   return (source: ImageSource): ImageProvider => ({
     source,
@@ -69,7 +77,7 @@ export function makeNovelAi(deps: ImageDeps = {}): ImageProviderFactory {
       const c: CallCtx = { deps, baseUrl: source.baseUrl, secret: source.apiKey, signal: o.signal }
       return guarded(async () => {
         if (!source.apiKey) throw new AiError('auth', '還沒有填 NovelAI 的金鑰。')
-        const seed = req.params.seed ?? Math.floor(Math.random() * 4294967295)
+        const seed = req.params.seed ?? newSeed()
         let img: { image: string; mask?: string } | undefined
         if (req.init) {
           img = { image: toBase64((await loaded(o, req.init)).bytes) }

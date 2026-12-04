@@ -39,7 +39,18 @@ const props = withDefaults(defineProps<{
   pad?: boolean
   /** 方向鈕中間那顆的字（預設「E」） */
   padLabel?: string
-}>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: 'E' })
+  /**
+   * 固定視窗（M7-ui-gridmap-viewport）：地圖比視窗大時只畫視窗裡的格子（多畫外面一圈，捲動時滑進來），視窗跟著 center 捲動，
+   * center 盡量在中間、靠邊貼邊不留空白；地圖比視窗小的那一邊照原樣整張置中顯示、不放大。沒給 viewport 就畫整張（家園、子網、地點不受影響）。
+   * 事件的座標（cell、hover、press、path）一律是整張地圖的座標。
+   */
+  viewport?: { w: number; h: number }
+  center?: Point | null
+  /** 登記成這一頁可以走的地圖（鍵盤）；對話框裡的第二張圖不登記（預設登記） */
+  keys?: boolean
+  /** 整張圖的高度上限（CSS 長度，例：「70dvh」）：寬度跟著縮，圖不會高過對話框 */
+  fitHeight?: string
+}>(), { objects: () => [], tokens: () => [], areas: () => [], path: () => [], maxCell: 56, pad: true, padLabel: 'E', keys: true })
 
 const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string): void; (e: 'token', id: string): void; (e: 'hover', p: Point | null): void; (e: 'press', p: Point): void; (e: 'step', d: Point): void; (e: 'enter'): void }>()
 /**
@@ -48,7 +59,7 @@ const emit = defineEmits<{ (e: 'cell', p: Point): void; (e: 'object', id: string
  */
 const ui = useUi()
 const mover = { step: (d: Point) => emit('step', d), interact: () => emit('enter') }
-onMounted(() => ui.setMover(mover))
+onMounted(() => { if (props.keys) ui.setMover(mover) })
 onBeforeUnmount(() => { if (ui.mover === mover) ui.setMover(null) })
 const PAD: Array<{ d: Point; t: string; a: string; c: string }> = [
   { d: { x: 0, y: -1 }, t: '↑', a: '往上走一格（↑ 或 W）', c: 'u' },
@@ -57,19 +68,46 @@ const PAD: Array<{ d: Point; t: string; a: string; c: string }> = [
   { d: { x: 0, y: 1 }, t: '↓', a: '往下走一格（↓ 或 S）', c: 'dn' },
 ]
 
+/** 視窗：vw × vh 格（小地圖是整張），原點 (ox, oy) 是左上那一格；沒給 viewport 就是整張、原點 0,0 */
+const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+const vp = computed(() => {
+  const v = props.viewport
+  if (!v) return { on: false, vw: props.w, vh: props.h, ox: 0, oy: 0 }
+  const vw = Math.min(props.w, Math.max(1, Math.floor(v.w))), vh = Math.min(props.h, Math.max(1, Math.floor(v.h)))
+  const c = props.center ?? { x: Math.floor(props.w / 2), y: Math.floor(props.h / 2) }
+  return { on: true, vw, vh, ox: clampTo(c.x - Math.floor((vw - 1) / 2), 0, props.w - vw), oy: clampTo(c.y - Math.floor((vh - 1) / 2), 0, props.h - vh) }
+})
+/** 要畫的範圍：視窗外多一圈（捲動時滑進來） */
+const span = computed(() => {
+  const { on, ox, oy, vw, vh } = vp.value
+  if (!on) return { x0: 0, y0: 0, x1: props.w, y1: props.h }
+  return { x0: Math.max(0, ox - 1), y0: Math.max(0, oy - 1), x1: Math.min(props.w, ox + vw + 1), y1: Math.min(props.h, oy + vh + 1) }
+})
+const inSpan = (x: number, y: number) => x >= span.value.x0 && x < span.value.x1 && y >= span.value.y0 && y < span.value.y1
 const cells = computed(() => {
   const out: Array<{ x: number; y: number; v: CellView; f: FogState }> = []
-  for (let y = 0; y < props.h; y++) for (let x = 0; x < props.w; x++) out.push({ x, y, v: props.cell(x, y), f: props.fog ? props.fog(x, y) : 'visible' })
+  const s = span.value
+  for (let y = s.y0; y < s.y1; y++) for (let x = s.x0; x < s.x1; x++) out.push({ x, y, v: props.cell(x, y), f: props.fog ? props.fog(x, y) : 'visible' })
   return out
 })
 const fogAt = (x: number, y: number) => (props.fog ? props.fog(x, y) : 'visible')
 const pathSet = computed(() => new Set(props.path.map(p => `${p.x},${p.y}`)))
 const visObjects = computed(() => props.objects.filter(o => {
+  if (vp.value.on && (o.x + o.w <= span.value.x0 || o.x >= span.value.x1 || o.y + o.h <= span.value.y0 || o.y >= span.value.y1)) return false
   for (let dy = 0; dy < o.h; dy++) for (let dx = 0; dx < o.w; dx++) if (fogAt(o.x + dx, o.y + dy) !== 'hidden') return true
   return false
 }))
-const visTokens = computed(() => props.tokens.filter(t => t.kind === 'me' || fogAt(t.x, t.y) === 'visible'))
-const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${(x / props.w) * 100}%`, top: `${(y / props.h) * 100}%`, width: `${(w / props.w) * 100}%`, height: `${(h / props.h) * 100}%` })
+const visTokens = computed(() => props.tokens.filter(t => inSpan(t.x, t.y) && (t.kind === 'me' || fogAt(t.x, t.y) === 'visible')))
+const box = (x: number, y: number, w = 1, h = 1) => ({ left: `${((x - vp.value.ox) / vp.value.vw) * 100}%`, top: `${((y - vp.value.oy) / vp.value.vh) * 100}%`, width: `${(w / vp.value.vw) * 100}%`, height: `${(h / vp.value.vh) * 100}%` })
+/** 視窗模式下的格子：絕對定位（位置跟著原點變，transition 滑動）；縫隙照原本的 gap */
+const cellBox = (x: number, y: number) => {
+  const b = box(x, y)
+  return vp.value.on ? { left: `calc(${b.left} + var(--space-1) / 2)`, top: `calc(${b.top} + var(--space-1) / 2)`, width: `calc(${b.width} - var(--space-1))`, height: `calc(${b.height} - var(--space-1))` } : undefined
+}
+const wrapMax = computed(() => {
+  const px = vp.value.vw * props.maxCell + 'px'
+  return props.fitHeight ? `min(${px}, calc((${props.fitHeight}) * ${vp.value.vw} / ${vp.value.vh}))` : px
+})
 
 function pick(e: MouseEvent) {
   const t = (e.target as HTMLElement).closest('[data-x]') as HTMLElement | null
@@ -96,9 +134,9 @@ function over(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="gm-wrap" :style="{ maxWidth: w * maxCell + 'px' }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
-    <div class="gm" role="grid" :aria-label="label" :style="{ aspectRatio: `${w} / ${h}`, gridTemplateColumns: `repeat(${w}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${h}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
-      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used }]" :style="c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : undefined" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
+  <div class="gm-wrap" :style="{ maxWidth: wrapMax }" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight W A S D E" :aria-label="`${label}：方向鍵或 WASD 走一格，E 互動`">
+    <div class="gm" :class="{ vp: vp.on }" role="grid" :aria-label="label" :data-viewport="vp.on ? `${vp.ox},${vp.oy},${vp.vw},${vp.vh}` : undefined" :style="{ aspectRatio: `${vp.vw} / ${vp.vh}`, gridTemplateColumns: `repeat(${vp.vw}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${vp.vh}, minmax(0, 1fr))` }" @click="pickOrSkip" @pointerdown="down" @pointerup="up" @pointercancel="up" @pointerleave="up" @contextmenu.prevent="up" @mousemove="over" @mouseleave="emit('hover', null)">
+      <div v-for="c in cells" :key="c.x + ',' + c.y" class="c" role="gridcell" :class="['k-' + c.v.kind, 'f-' + c.f, { path: pathSet.has(c.x + ',' + c.y), 'has-q': !!c.v.quest, used: !!c.v.used }]" :style="{ ...(c.v.tint && c.f !== 'hidden' ? { '--tint': c.v.tint } : {}), ...cellBox(c.x, c.y) }" :data-x="c.x" :data-y="c.y" :title="c.f !== 'hidden' ? c.v.title : undefined">
         <template v-if="c.f !== 'hidden'">
           <Icon v-if="c.v.icon && !c.v.quest" :id="c.v.icon" size="78%" fit class="ci" />
           <span v-if="c.v.mark && !c.v.quest" class="mk">{{ c.v.mark }}</span>
@@ -135,6 +173,8 @@ function over(e: MouseEvent) {
 .pb.u { grid-area: 1 / 2; } .pb.l { grid-area: 2 / 1; } .pb.mid { grid-area: 2 / 2; background: var(--a); color: var(--on-a); font-size: var(--fs-sm); } .pb.r { grid-area: 2 / 3; } .pb.dn { grid-area: 3 / 2; }
 [data-skin="net"] .pb { box-shadow: inset 0 0 0 2px var(--o); }
 @media (max-width: 720px) { .pad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 44px); } }
+.gm.vp { overflow: hidden; display: block; }
+.gm.vp .c { position: absolute; transition: left var(--dur-fast) linear, top var(--dur-fast) linear; }
 .gm { position: relative; display: grid; gap: var(--space-1); width: 100%; user-select: none; cursor: pointer; }
 .c { position: relative; border-radius: 3px; background: var(--tile-floor); min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; }
 .c::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--tint, transparent); opacity: .22; pointer-events: none; }
