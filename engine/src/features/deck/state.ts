@@ -27,17 +27,31 @@ export interface Piece {
 }
 
 export interface RawDeck {
-  /** 租的、背包裡裝上的（M3；沒有人掛 deck.source 時才有）、還是腦部的義體（implant） */
-  source: 'rental' | 'own' | 'implant'
+  /** 租的、背包裡裝上的（M3；沒有人掛 deck.source 時才有）、腦部的義體（implant）、還是隊友借的（borrowed；M7-netrun-ext：entry 是帶的人那一副） */
+  source: 'rental' | 'own' | 'implant' | 'borrowed'
   entry: DeckEntry
-  /** 自己那一副在背包裡的編號，或腦部那一件的編號（租的沒有） */
+  /** 自己那一副在背包裡的編號，或腦部那一件的編號（租的、借的沒有） */
   uid?: string
+  /** 借的：帶的人，與借來的那幾件 */
+  from?: string
+  lent?: Lent
+}
+
+/** 帶潛：一個人借出去的構裝（已經對過他現在裝著的、隊伍、被帶的人有沒有自己的甲板）。 */
+export interface Lent {
+  to: string
+  /** 借出去的那幾件（照帶的人的槽順序；快駭程式與超過上限的不算） */
+  pieces: Piece[]
+  /** 借出去的槽數 */
+  slots: number
 }
 
 export interface DeckInfo {
   /** 有沒有甲板 */
   has: boolean
-  source: 'rental' | 'own' | 'implant' | null
+  source: 'rental' | 'own' | 'implant' | 'borrowed' | null
+  /** 借的：帶他的人（M7-netrun-ext） */
+  from?: string
   /** 甲板的內容 id（沒有甲板是 null） */
   deck: string | null
   name: string | null
@@ -85,7 +99,7 @@ function implantOf(k: Pick<Kernel, 'hooks'>, state: GameState, actor: string): {
  * 這個角色用的那一副甲板的內容（還沒算槽數）。順序：租來的 → 腦部的義體（掛點 deck.source 的回答）→ 背包裡 ext.deck.uid 那一副（M3；只在沒有人掛 deck.source 時，
  * 留給不裝義體功能的局）。租的內容查不到就當沒有租；背包裡那一副要真的在背包裡；腦部的義體還在休養（ready 是 false）就當沒有甲板，不退到背包那一副。
  */
-export function rawDeck(k: Pick<Kernel, 'content' | 'hooks'>, state: GameState, actor: string): RawDeck | null {
+export function ownRawDeck(k: Pick<Kernel, 'content' | 'hooks'>, state: GameState, actor: string): RawDeck | null {
   if (!state.actors[actor]) return null
   const ext = extOf(state, actor)
   if (ext.rental) {
@@ -100,6 +114,22 @@ export function rawDeck(k: Pick<Kernel, 'content' | 'hooks'>, state: GameState, 
     const stack = state.inventory.find((s) => s.data?.uid === ext.uid && k.content.has(DECK_KIND, s.id))
     const entry = stack ? k.content.get<DeckEntry>(DECK_KIND, stack.id) : undefined
     if (entry) return { source: 'own', entry, uid: ext.uid }
+  }
+  return null
+}
+
+/**
+ * 這個人用的那一副甲板：自己的（ownRawDeck），沒有就看隊伍裡有沒有人借給他（M7-netrun-ext 第一節「帶潛」；取隊伍順序第一個）。
+ * 借的那一副是帶的人的甲板內容（一份複本：等級、防火牆、RAM 加值都照它）。
+ */
+export function rawDeck(k: Pick<Kernel, 'content' | 'hooks' | 'stats'>, state: GameState, actor: string): RawDeck | null {
+  const own = ownRawDeck(k, state, actor)
+  if (own || !state.actors[actor]) return own
+  for (const id of state.party) {
+    if (id === actor || extOf(state, id).lend?.to !== actor) continue
+    const lent = lentOf(k, state, id)
+    const raw = lent && lent.to === actor ? ownRawDeck(k, state, id) : null
+    if (lent && raw) return { source: 'borrowed', entry: raw.entry, from: id, lent }
   }
   return null
 }
@@ -151,16 +181,17 @@ export function fitScripts(k: Pick<Kernel, 'content'>, state: GameState, list: r
   return out
 }
 
-const stat = (k: Kernel, state: GameState, actor: string, id: string): number => (k.stats.hasStat(id) ? k.stats.stat(state, actor, id) : 0)
+const stat = (k: Pick<Kernel, 'stats'>, state: GameState, actor: string, id: string): number => (k.stats.hasStat(id) ? k.stats.stat(state, actor, id) : 0)
 
 /** 槽裡實際生效的東西（照順序累加，放不下就停）。沒有甲板時沒有槽。 */
-export function activeSlots(k: Kernel, state: GameState, actor: string, capacity: number, deckGrade: number): { equipped: Piece[]; inactive: string[]; used: number } {
+export function activeSlots(k: Pick<Kernel, 'content'>, state: GameState, actor: string, capacity: number, deckGrade: number, skip: ReadonlySet<string> = new Set()): { equipped: Piece[]; inactive: string[]; used: number } {
   const rules = deckRules(k)
   const equipped: Piece[] = []
   const inactive: string[] = []
   let used = 0
   let full = false
   for (const id of extOf(state, actor).slots) {
+    if (skip.has(id)) continue
     const piece = held(state, id) ? describePiece(k, id, deckGrade, rules) : null
     if (!piece) {
       inactive.push(id)
@@ -177,6 +208,38 @@ export function activeSlots(k: Kernel, state: GameState, actor: string, capacity
   return { equipped, inactive, used }
 }
 
+/** 一副自己的甲板的槽：等級、槽數、被佔掉的、能用的。 */
+function slotsOf(k: Pick<Kernel, 'stats'>, state: GameState, actor: string): { grade: number; slotsTotal: number; reserved: number; capacity: number } {
+  const slotsTotal = stat(k, state, actor, 'deck_slots')
+  const reserved = stat(k, state, actor, 'deck_slots_reserved')
+  return { grade: stat(k, state, actor, 'deck_grade'), slotsTotal, reserved, capacity: Math.max(0, slotsTotal - reserved) }
+}
+
+/** 一件東西是不是快駭程式（借來的槽不能裝）。 */
+export const isHackPiece = (p: Piece): boolean => p.kind === 'quickhack' || p.class === 'hack'
+
+/**
+ * 這個人借出去的構裝（M7-netrun-ext 第一節）。要成立：他自己有甲板、被借的人在隊伍裡而且自己沒有甲板；
+ * 借出去的只算他現在還裝著（生效）的那幾件，快駭程式不算，加起來超過 carry_slots 的後面不算。不成立是 null（借出去的不算：照舊沒有人借到）。
+ */
+export function lentOf(k: Pick<Kernel, 'content' | 'hooks' | 'stats'>, state: GameState, lender: string): Lent | null {
+  const lend = extOf(state, lender).lend
+  if (!lend || lend.to === lender || !state.party.includes(lend.to) || !state.actors[lend.to]) return null
+  if (!ownRawDeck(k, state, lender) || ownRawDeck(k, state, lend.to)) return null
+  const base = slotsOf(k, state, lender)
+  const { equipped } = activeSlots(k, state, lender, base.capacity, base.grade)
+  const max = deckRules(k).carry_slots
+  const pieces: Piece[] = []
+  let slots = 0
+  for (const p of equipped) {
+    if (!lend.ids.includes(p.id) || isHackPiece(p)) continue
+    if (slots + p.size > max) break
+    pieces.push(p)
+    slots += p.size
+  }
+  return pieces.length ? { to: lend.to, pieces, slots } : null
+}
+
 /**
  * 一個角色現在的甲板。沒有甲板：has 是 false、槽數 0、沒有裝著的東西、不能帶腳本。
  * 這是 features/deck 唯一算槽與腳本的地方；衍生數值（net_guard、戰鬥的單位）都從這裡讀。
@@ -189,18 +252,27 @@ export function deckOf(k: Kernel, state: GameState, actor: string): DeckInfo {
   }
   if (!raw) return none
   const rules = deckRules(k)
-  const grade = stat(k, state, actor, 'deck_grade')
-  const slotsTotal = stat(k, state, actor, 'deck_slots')
-  const reserved = stat(k, state, actor, 'deck_slots_reserved')
-  const capacity = Math.max(0, slotsTotal - reserved)
-  const { equipped, inactive, used } = activeSlots(k, state, actor, capacity, grade)
-  const scriptLimit = grade + rules.script_extra
   const ext = extOf(state, actor)
+  const skin = ext.skin !== undefined && held(state, ext.skin) && k.content.has(SKIN_KIND, ext.skin) ? ext.skin : null
+  if (raw.source === 'borrowed' && raw.lent && raw.from) {
+    // 借的：等級與防火牆照帶的人的甲板，槽數就是借的槽數，裝著的就是借的那幾件，不能帶腳本
+    const grade = stat(k, state, actor, 'deck_grade')
+    const equipped = raw.lent.pieces.map((p) => describePiece(k, p.id, grade, rules)!)
+    return {
+      has: true, source: 'borrowed', from: raw.from, deck: raw.entry.id, name: raw.entry.name, grade, firewall: stat(k, state, actor, 'deck_firewall'),
+      slotsTotal: raw.lent.slots, reserved: 0, capacity: raw.lent.slots, used: raw.lent.slots, free: 0, equipped, inactive: [], scriptLimit: 0, scripts: [], skin,
+    }
+  }
+  const { grade, slotsTotal, reserved, capacity: full } = slotsOf(k, state, actor)
+  // 借出去的那幾件不算在自己身上，能用的槽也少那幾槽
+  const lent = raw.source === 'borrowed' ? null : lentOf(k, state, actor)
+  const capacity = lent ? Math.max(0, full - lent.slots) : full
+  const { equipped, inactive, used } = activeSlots(k, state, actor, capacity, grade, new Set(lent ? lent.pieces.map((p) => p.id) : []))
+  const scriptLimit = grade + rules.script_extra
   return {
     has: true, source: raw.source, deck: raw.entry.id, name: raw.entry.name, ...(raw.uid !== undefined ? { uid: raw.uid } : {}),
     grade, firewall: stat(k, state, actor, 'deck_firewall'), slotsTotal, reserved, capacity, used, free: Math.max(0, capacity - used),
-    equipped, inactive, scriptLimit, scripts: fitScripts(k, state, ext.scripts, scriptLimit),
-    skin: ext.skin !== undefined && held(state, ext.skin) && k.content.has(SKIN_KIND, ext.skin) ? ext.skin : null,
+    equipped, inactive, scriptLimit, scripts: fitScripts(k, state, ext.scripts, scriptLimit), skin,
   }
 }
 

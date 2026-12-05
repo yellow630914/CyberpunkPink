@@ -67,7 +67,8 @@ export function installBattle(k: Kernel): void {
     if (!unit.actor || !run.state.actors[unit.actor] || unit.ext.deck !== undefined) return
     const info = deckOf(k, run.state, unit.actor)
     if (!info.has) return
-    const wrecked = extOf(run.state, unit.actor).wrecked ?? []
+    // 借來的構裝打爛了，記在帶的人那邊
+    const wrecked = extOf(run.state, info.source === 'borrowed' && info.from ? info.from : unit.actor).wrecked ?? []
     unit.ext.deck = {
       grade: info.grade, firewall: info.firewall,
       slots: info.equipped.filter((p) => p.kind === 'quickhack').map((p) => p.id),

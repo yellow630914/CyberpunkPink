@@ -36,7 +36,7 @@ const itemName = (k: Kernel, id: string): string =>
  * 現在的活動擋不擋這件事：戰鬥中、網內的行程進行中（face.net、netrun）、潛入中（dive）各一句；其他活動（事件、成人場景、副本……）照活動的白名單。
  * what 是「換構裝」「換腳本」這類的動作名；戰鬥以外的活動只有 skin 以外的才擋（allActivities）。
  */
-function activityBlock(k: Kernel, state: GameState, what: string, doing: string, onlyBattle = false): string | null {
+export function activityBlock(k: Kernel, state: GameState, what: string, doing: string, onlyBattle = false): string | null {
   for (const a of k.activity.active(state)) {
     if (a.kind === 'battle') return `戰鬥中不能${what}。`
     if (onlyBattle) continue
@@ -95,6 +95,7 @@ export function installBlock(k: Kernel, state: GameState, actor: string, item: s
   if (doing) return doing
   const info = deckOf(k, state, actor)
   if (!info.has) return '沒有甲板。'
+  if (info.source === 'borrowed') return `借來的槽不能自己換，要請${nameOf(state, info.from ?? '')}收回去。`
   if (pieceKind(k, item) === null) return '這一件不是構裝，也不是快駭程式。'
   if (countItem(state.inventory, item) < 1) return '背包裡沒有這一件。'
   if (extOf(state, actor).slots.includes(item)) return '這一件已經裝在槽裡了。'

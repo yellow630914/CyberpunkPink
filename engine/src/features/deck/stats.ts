@@ -8,7 +8,13 @@ import { CONSTRUCT_KIND, OWNER, deckRules } from './model'
 import { deckOf, rawDeck } from './state'
 
 export function installStats(k: Kernel): void {
-  const fromDeck = (key: 'grade' | 'slots' | 'firewall') => (state: Parameters<typeof rawDeck>[1], actor: string): number => rawDeck(k, state, actor)?.entry[key] ?? 0
+  // 借來的甲板（帶潛）：等級與防火牆讀帶的人現在的數值（一份複本），槽數是借的槽數
+  const fromDeck = (key: 'grade' | 'slots' | 'firewall') => (state: Parameters<typeof rawDeck>[1], actor: string): number => {
+    const raw = rawDeck(k, state, actor)
+    if (!raw) return 0
+    if (raw.source !== 'borrowed' || !raw.from || !raw.lent) return raw.entry[key]
+    return key === 'slots' ? raw.lent.slots : k.stats.stat(state, raw.from, `deck_${key}`)
+  }
   k.stats.defineStat({ id: 'deck_grade', owner: OWNER, name: '甲板等級', base: (state, actor) => fromDeck('grade')(state, actor) })
   k.stats.defineStat({ id: 'deck_slots', owner: OWNER, name: '構裝槽', base: (state, actor) => fromDeck('slots')(state, actor) })
   k.stats.defineStat({ id: 'deck_firewall', owner: OWNER, name: '防火牆', base: (state, actor) => fromDeck('firewall')(state, actor) })
@@ -34,7 +40,7 @@ export function installStats(k: Kernel): void {
   })
   k.stats.defineStat({ id: 'ram_regen', owner: OWNER, name: 'RAM 每回合回復', base: () => deckRules(k).ram_regen })
 
-  // 甲板的 RAM 加值（NETRUNNING 第 1 節）：沒有甲板時沒有 RAM（戰鬥的單位在 unit.ready 拿掉那一池）
+  // 甲板的 RAM 加值（NETRUNNING 第 1 節）：沒有甲板時沒有 RAM（戰鬥的單位在 unit.ready 拿掉那一池）；借來的甲板照帶的人那一副的加值（一份複本，不共用一池）
   for (const key of ['max', 'regen'] as const) {
     k.stats.addStatProvider(key === 'max' ? 'ram_max' : 'ram_regen', OWNER, (state, actor) => {
       const raw = rawDeck(k, state, actor)
