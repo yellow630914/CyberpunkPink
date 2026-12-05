@@ -34,6 +34,8 @@ export function constructWeapon(k: BattleKernel, state: Parameters<BattleKernel[
   })
   const base = diceOf(e.dice)
   if (base !== undefined) w.dice = base + bonus.dice
+  // 構裝自己的遠距骰蓋掉原型的（M7-engine-followups-4）；等級多的骰照樣加
+  if (e.far) w.far = { beyond: e.far.beyond, dice: e.far.dice + bonus.dice }
   if (e.cover_mult !== undefined) w.coverMult = e.cover_mult
   // 內海的武器構裝沒有彈匣，每次攻擊從 RAM 花
   delete w.mag

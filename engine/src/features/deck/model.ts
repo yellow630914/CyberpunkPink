@@ -104,6 +104,8 @@ export interface ConstructEntry extends ContentEntry {
   type?: ConstructWeaponType
   ram?: number
   dice?: number | string
+  /** 遠距骰（M7-engine-followups-4，import-plan T7）：距離超過 beyond 時改用 dice 顆（和 weapon_class、機甲武器的 far 一樣；等級多的骰照樣加） */
+  far?: { beyond: number; dice: number }
   range?: [number, number]
   cover_mult?: number
   traits?: string[]
@@ -399,6 +401,7 @@ export function constructProblems(k: Pick<Kernel, 'battle'>, e: Record<string, u
     if (!(WEAPON_TYPES as readonly unknown[]).includes(e.type)) p.push(`type 只能是 ${WEAPON_TYPES.join('、')}`)
     if (!(isInt(e.ram) && e.ram >= 0)) p.push('ram 要是 0 以上的整數（每次攻擊花幾點 RAM）')
     if (e.dice !== undefined && !parseDice(e.dice)) p.push('dice 要是 1 以上的整數，或「Nd6」')
+    if (e.far !== undefined && !(isRecord(e.far) && isInt(e.far.beyond) && e.far.beyond >= 1 && e.far.beyond <= 7 && isInt(e.far.dice) && e.far.dice >= 1 && e.far.dice <= 30)) p.push('far 要是 { beyond: 1～7, dice: 1～30 }（距離超過 beyond 時改用的骰數）')
     if (e.range !== undefined && !(Array.isArray(e.range) && e.range.length === 2 && e.range.every(isInt) && (e.range[0] as number) >= 1 && (e.range[0] as number) <= (e.range[1] as number) && (e.range[1] as number) <= 7)) p.push('range 要是 [近, 遠]，在 1～7 之間')
     if (e.cover_mult !== undefined && !(isNum(e.cover_mult) && e.cover_mult >= 0)) p.push('cover_mult 要是 0 以上的數字')
     if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是特性的字串陣列')

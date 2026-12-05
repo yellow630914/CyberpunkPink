@@ -438,4 +438,15 @@ describe('探針：偶像', () => {
     void hookNamesOf
     expect(DOC.lines.length).toBeGreaterThan(50)
   })
+
+  // B072（修好之後把 it.fails 改成 it）：dev/bugs/B072-idol-ask-rumor-rejects-from.md
+  it.fails('B072：打聽（ask）在真的遊戲裡要帶回一則傳聞（rumor:heard +1）；現在問的 rumor 效果多帶了 from 欄位，被驗證擋掉', () => {
+    const { game: g } = MEDIA_SETUPS.idol()
+    standAt(g, 'tw_smoke_stage', 'E1')
+    setPop(g, IDOL_BUDDY, 45)
+    setDie(g, IDOL_BUDDY, (n) => n >= 4)
+    const r = g.commit(useGuard(g.k, g.state, { who: IDOL_BUDDY, what: 'ask' }))[0]!
+    expect(g.k.effects.has('rumor')).toBe(true)
+    expect(r.changes.some((c) => c.op === 'counter' && (c as Rec).key === 'rumor:heard')).toBe(true)
+  })
 })
