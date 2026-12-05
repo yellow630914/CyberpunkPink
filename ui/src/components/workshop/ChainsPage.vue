@@ -19,6 +19,8 @@ const s = st.s
 const templates = computed(() => eng.prompts.chains())
 const current = computed(() => templates.value.find((t) => t.chain === ws.chainId) ?? templates.value[0])
 const steps = computed(() => (current.value ? stepsOf(current.value, (task) => ws.label(task).name) : []))
+const uses = computed(() => (current.value ? eng.prompts.chainUses(current.value.chain) : { actions: [], kinds: [], any: false, takes: null }))
+const TAKES = { draft: '功能算好的結果', action: '玩家的行動', none: '引擎自己叫的' } as const
 function pick(x: ChainStep): void {
   if (x.task) ws.selectTask(x.task)
 }
@@ -46,6 +48,14 @@ function stepLimit(k: 'event' | 'hook' | 'other', d: number): void {
     <div class="chips"><button v-for="t in templates" :key="t.chain" type="button" class="tag chainbtn" :class="{ hot: current?.chain === t.chain }" :data-chain="t.chain" @click="ws.chainId = t.chain">{{ chainLabel(t) }}</button></div>
     <template v-if="current">
       <p class="note mt">{{ chainLabel(current) }} <span class="mono">{{ current.chain }}</span>・{{ current.steps.length }} 步{{ current.hooks?.length ? `・Agent 掛點：${current.hooks.join('、')}` : '' }}</p>
+      <p class="note" data-uses>
+        <template v-if="uses.any">用在哪：{{ current.chain === 'free_action' ? '沒有寫鏈的行動' : '沒有登記路由的報告' }}，沒有指定的都走這一條。</template>
+        <template v-else-if="uses.actions.length || uses.kinds.length">
+          用在哪：<span v-if="uses.actions.length" data-uses-actions>報告 <span class="mono">{{ uses.actions.join('、') }}</span></span><span v-if="uses.actions.length && uses.kinds.length">；</span><span v-if="uses.kinds.length" data-uses-kinds>行動 {{ uses.kinds.map((k) => k.name).join('、') }}</span>
+        </template>
+        <template v-else>用在哪：現在沒有功能用它。</template>
+        <span data-takes>・輸入：{{ TAKES[uses.takes ?? 'none'] }}</span>
+      </p>
       <div class="cflow"><ChainFlow :steps="steps" @pick="pick" /></div>
       <ol class="clist" data-steps>
         <li v-for="(x, i) in steps" :key="i" :class="x.kind"><b>{{ x.n }}</b>

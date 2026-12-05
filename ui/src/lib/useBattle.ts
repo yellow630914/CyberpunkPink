@@ -15,6 +15,7 @@ import { NET_SHIFT, adminPanel, beatText, gearPanel, isAdminAction, netUnitOf, s
 import { useAfterBattle } from './useAfterBattle'
 import { useEngine } from '../stores/engine'
 import { useUi } from '../stores/ui'
+import { useSettings } from '../stores/settings'
 
 /**
  * 戰鬥畫面的驅動（現實戰鬥與內海戰鬥共用一組，COMBAT_SYSTEM 第 10 節、dev/adr/0018 第十二節）：
@@ -44,10 +45,14 @@ export function useBattle(opts: BattleOpts) {
   const engine = useEngine()
   const ui = useUi()
   const afterBattle = useAfterBattle()
+  const settings = useSettings()
+  /** 這一行的每回合正文：設定選了每回合一小段、戰鬥還在進行、報告有字才有（戰鬥結束收成一份之後報告沒了，自然沒有） */
+  const proseOf = (id: string): string | null => (settings.s.combatProse === '每回合一小段' && engine.inBattle ? engine.textOf(id) : null)
 
   const hint = ref('')
   const skillOpen = ref(false)
-  const lines = ref<Array<{ t: string; c: string; i?: string }>>([])
+  /** 紀錄的一行；prose 是「開始新回合的那一份報告」的 id：這一行顯示那份報告的正文（有才顯示） */
+  const lines = ref<Array<{ t: string; c: string; i?: string; prose?: string }>>([])
   const settling = ref(false)
   /** 彈幕層（Board 掛上之後給）；沒有掛上時丟掉 */
   let danmaku: ((text: string, kind?: 'hot') => void) | null = null
@@ -130,6 +135,8 @@ export function useBattle(opts: BattleOpts) {
     const reports = r.reports ?? []
     for (const rep of reports) {
       for (const b of rep.timeline) {
+        // 每回合一小段：回合的分隔之前放開始新回合的這份報告的正文（字還沒回來就沒有，由畫面讀報告）
+        if (b.tag === 'round') lines.value.push({ t: '', c: 'prose', prose: rep.id })
         const hull = hullBeat(b)
         const good = b.tag === 'crit' || b.tag === 'down' || b.tag === 'subdue' || b.tag === 'overload' || hull === 'mount'
         const bad = b.tag === 'wound' || hull === 'break'
@@ -359,7 +366,7 @@ export function useBattle(opts: BattleOpts) {
   })
 
   return {
-    route, router, engine, afterBattle, hint, skillOpen, lines, settling, mobile, layout, traceBump, bindDanmaku,
+    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, settling, mobile, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,

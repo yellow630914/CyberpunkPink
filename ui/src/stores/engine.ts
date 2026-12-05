@@ -3438,6 +3438,12 @@ export const useEngine = defineStore('engine', () => {
     preview: (task: string, input: unknown, opts: PromptRunOpts = {}) => { void state.value; return buildPreview(game, task, input, opts) },
     /** 引擎登記的任務鏈模板，照註冊的順序（任務鏈分頁用；ChainRegistry.list） */
     chains: (): ChainTemplate[] => game.chains.list().map((d) => d.template),
+    /** 一條鏈用在哪（M7-chains；dev/adr/0029 第六節）：路由到它的報告 action、行動種類（有名字顯示名字）、是不是收「其餘的」、這條鏈收什麼（draft 功能算好的結果、action 玩家的行動、沒有是引擎自己叫的）。全部是引擎的回答，只轉成畫面的形狀 */
+    chainUses: (chain: string): { actions: string[]; kinds: Array<{ id: string; name: string }>; any: boolean; takes: 'draft' | 'action' | null } => {
+      void state.value
+      const u = game.chainUses(chain)
+      return { actions: u.actions, kinds: u.kinds.map((id) => ({ id, name: game.k.actions.get(id)?.name ?? id })), any: u.any, takes: game.chains.get(chain)?.takes ?? null }
+    },
     // ---- M7-ui-workshop-b：試跑、請 AI 看一下、用量的收集、世界書條目、這一局的 id；全部只轉呼叫（規則與整理是 studio/prompts 的） ----
     /** 可以重跑的輸入：最近五樓的（引擎）加呼叫端給的樣本 */
     trialSources: (task?: string, samples: readonly TrialSample[] = []): TrialSource[] => { void state.value; return engineTrialSources(game, task, { samples }) },

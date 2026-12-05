@@ -70,6 +70,7 @@
 .bt-log p.h { color: var(--ap); font-weight: 800; }
 .bt-log p.r { color: var(--hp); }
 .bt-log p.g { color: var(--ok); }
+.bt-log p.bt-prose { font: var(--fs-sm)/1.7 var(--font); color: var(--ink); padding-left: var(--space-3); box-shadow: inset 2px 0 0 var(--line-2); }
 .bt-end { padding: var(--space-5); box-shadow: inset 4px 0 0 var(--a), inset 0 0 0 2px var(--line); display: grid; gap: var(--space-3); }
 .bt-end h3 { margin: 0; }
 .bt-end.lose { box-shadow: inset 4px 0 0 var(--hp), inset 0 0 0 2px var(--line); }

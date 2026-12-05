@@ -208,16 +208,22 @@
 - **直播中**的報告卡右上角一個「● LIVE 1,240」標籤，正文裡的彈幕句用次要色。
 - **成人場景**的報告卡預設展開；設定可以改成摺疊成一行「（私密的場景）」，點開才顯示（第 15 節）。
 - **AI 關閉**時顯示戰報：`describe` 依報告產生的條列，和那邊相同。
+- **這一份沒有正文**（M7-chains）：喘口氣、輿論戰的每一步、同一個街區裡的移動、委託中的喘口氣併進上一樓，報告沒有正文；紀錄不為它畫空白段落或錯誤，只顯示摘要與結果。
+- **戰鬥中每一回合的一小段**（M7-chains；設定「戰鬥的正文」選每回合一小段）：戰鬥紀錄在每一回合的分隔之前，顯示開始新回合的那份報告的正文（有才顯示，沒回來就不放佔位字）。戰鬥結束時每一步收成一份，這幾段隨之消失，介面不另存。
 - **背景補字不進紀錄**：AI 在背景補字之後提交的 `system` 報告（`action: text.fill`，[AI_TASKS](../plan/AI_TASKS.md) 4.8 節）每一格一份，**紀錄列略過它**；補好的字直接出現在它所屬的畫面上（直播面板的彈幕、素材與片的標題、貼文與動態牆、對手的那句說法、拍賣的鑑定書與口白）（暫定）。
 
 ### 3.3 待處理事件
 
 指令到期、討債上門、名冊上的人出事、戰敗事件、人情被討、頻道的事件等要玩家回應的事。**推算在引擎**：核心的掛點 `pending.list`，每個功能回答自己那一塊；`Game.pendingList()` 回排好的清單，每一列是 `{ id, kind, title, body?, blocking, due, ref?, owner }`，擋路的在前、期限早的在前（M7-engine-followups 第二輪；dev/adr/0030 第二節）。元件只管顯示與「稍後」：「稍後」只記在介面，不寫存檔。示意頁：[背包與日常](../mockups/daily.html) 的「待處理」分頁。
 
-- ⚠ 還沒接齊（暫定）：
-  - 各功能的回答在細單 M7-engine-followups-feature：帳單、契約、戰敗、事件、委託、名冊。人情被討與頻道的事件都是導演的事件，由事件那一列處理。
+- 引擎已有回答（M7-engine-followups-feature；暫定）：
+  - **defeat**：等著選的戰敗一列（`defeat:<戰鬥>`，kind defeat，擋路，ref 是那一場戰鬥）。
+  - **bills**：欠繳一列（`bills:overdue`，期限是下一個週一）；人在副本裡記著還沒結的週一一列（`bills:held`，出了副本就結）。kind bill，不擋路。
+  - **roster**：名冊上的人受傷或被抓，一人一列（`roster:<人>`，kind roster，ref 是那個人）；忙著、躲風頭不算。
+  - **fixer**：做完等入帳的委託（`fixer:end:<委託>`）、還沒過期的指名委託（`fixer:pushed:<中間人>:<offer>`，期限是 until）；kind commission。
+  - **contract**：狀態是 sent 或 doing 的指令（`contract:<指令>`，期限是 deadline）；kind contract。
+  - **director**：開著的事件視窗（擋路）、排隊的擋住型事件（期限是 until）；事件的範圍是 channel 時 kind 是 channel，其餘是 event。人情被討與頻道的事件都是導演的事件，由這兩列處理，favors 與 channel 不另外回答；導演排隊的通知不列（介面另外顯示件數）；債不列。
   - 畫面改讀 `pendingList()` 在介面細單 M7-engine-followups-ui 第 2 項。
-  - 兩張做完之前清單是空的。
 
 - 每件一列：種類的色塊（帳單、人情、名冊、頻道、委託……；引擎的 kind 是 bill、favor、roster、channel、commission、defeat、contract、event）、一句標題、一兩句說明、期限（橘字）、處理或稍後。「處理」照 owner 與 ref 開那個功能的畫面。
 - **擋住行動的**（例如帳單付不出來、戰敗事件）左邊一條紅線，觸發時直接開對話框；其餘的進鈴鐺，鈴鐺上的數字是件數。
@@ -469,7 +475,7 @@
 - **改目的地**：transit 的 `destBlock`、`setDest`（報告 `transit.dest`）只改這一趟的記號，不花時間、不付錢、不擲骰，也不寫正文（M7-engine-followups 第二輪；dev/adr/0030 第六節）。
 - ⚠ 還沒接齊（暫定）：
   - 畫面還沒接「車上能做的」與「點一站改目的地」，在介面細單 M7-engine-followups-ui 第 3 項。
-  - 整理背包、看帶子、開直播、看窗外由各功能回答掛點 `transit.ride_uses`，在功能細單 M7-engine-followups-feature 第二節。看窗外暫定由事件導演回答：一則那一區的傳聞，委託地點之後再說。
+  - 引擎已有各功能的回答（掛點 `transit.ride_uses`；M7-engine-followups-feature；暫定）：`gear.sort` 整理背包（一直都可以，介面打開背包）、`media.tapes` 看帶子（身上沒有素材時灰掉）、`live.start` 開直播（照開播前的檢查，頻道沒開等原因照引擎；車上與月台上都可以）、`director.window` 看窗外（輕軌與渡輪在車上才可以；不花時間、不擲骰，揭開那一站所在區的一則傳聞，同一站同一天看一次；其他線灰掉「這條線看不到外面。」、月台上「車還沒開。」、看過「這一站的窗外你已經看過了。」；做的時候呼叫 director 的 `windowDraft(k, state, { line, kind, stop })`，報告 `director.window`）。委託地點之後再說。
 - 上車的地方是街區圖上的**車站**設施：走過去按 E（或點「這裡」的「搭車」），選線、在路線條上點一站。互動版第三版先快轉到目的地（照每站的時間與車資），車廂與逐站的事件之後補上。
 - **車站的掃描**（使用者 2026-12-04；DOWNTIME 6.2 節）：每一條線自己帶掃描——畫面讀引擎 `transitView().station.lines[]` 的 `scanTotal`（這一站閘門現在的掃描強度：線的 `scan` 加區域狀態，夾 0～3，清查時至少 1；和上車用同一個函式，所以畫面與上車對得上）與 `sinkCheck`（鎮溺隊清查的沉溺門檻，沒有清查是 `null`）。`scanTotal` 大於 0 時寫「進站要過掃描（強度 N）」，0 不寫；`scanTotal` 和線自己的 `scan` 不同時另寫「這站加掃／減掃（區域狀態）」；`sinkCheck` 不是 `null` 時寫「鎮溺隊清查」。畫面不自己加區域狀態、不自己夾值、不自己判斷有沒有清查（介面程式由 M7-engine-followups-2-ui 做）。
 
@@ -1489,8 +1495,8 @@
 
 ## 還沒做（M7-ui-gaps B12b 之後）
 
-- 車上能做的事、點一站改目的地：引擎已有入口（`rideUses`、`destBlock`、`setDest`），畫面還沒接（介面細單 M7-engine-followups-ui 第 3 項）；別的功能的回答在功能細單 M7-engine-followups-feature。
-- 指南收集與「待處理」清單：引擎已有查詢（`Game.guides`、`markGuide`、`pendingList`），畫面還沒接（介面細單第 1、2 項）；存檔外層 `legacy` 的 `guides`、`pending`、`character` 接上之後照 M7-plan §9.16 BX (b) 一起清。
+- 車上能做的事、點一站改目的地：引擎已有入口（`rideUses`、`destBlock`、`setDest`），畫面還沒接（介面細單 M7-engine-followups-ui 第 3 項）；各功能的回答（整理背包、看帶子、開直播、看窗外）引擎已接上。
+- 指南收集與「待處理」清單：引擎已有查詢（`Game.guides`、`markGuide`、`pendingList`；各功能的回答已接上），畫面還沒接（介面細單第 1、2 項）；存檔外層 `legacy` 的 `guides`、`pending`、`character` 接上之後照 M7-plan §9.16 BX (b) 一起清。
 - 中間人的店與機甲整備仍讀示意資料：引擎已有 worldView 的 `functions`、`npc`，fixer 的 `fixersHere`，mech 入口匯出的 `servicesHere`；畫面還沒接（介面細單第 4、5 項）。
 - 角色卡屬性的來源（`k.stats.attrBreakdown`）、帶夥伴的親密度數字（`gain`）、插圖的場景（`images.scenesOf`）、AI 工坊預覽用那一步開始時的狀態（`stepStateOf`）：引擎已有，畫面還沒接（介面細單第 6、7、10、11 項）。
 - 已做：這裡的診所、療養院、修車廠、染色改讀引擎；存檔的紀錄回退與最新一步重試；診所偽造授權；藥泵裝藥。

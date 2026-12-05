@@ -37,7 +37,7 @@ const dm = ref<InstanceType<typeof Danmaku> | null>(null)
 const bt = useBattle({ from: () => props.from, fast: () => !!props.fast, enc: () => props.enc, fallback: !!props.fallback })
 bt.bindDanmaku((text, kind) => dm.value?.push(text, kind))
 const {
-  engine, hint, skillOpen, lines, settling, mobile, layout, traceBump,
+  engine, hint, skillOpen, lines, proseOf, settling, mobile, layout, traceBump,
   battle, options, isNet, view, net, mech, myTurn, over, cur, ring, place, cellOf,
   iconOf, reasonOf, ringItems, systemActions, skillList, gears, trace, admin, inCommission,
   selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, submit, fire, shiftTo, shiftMech, runAction, chanceOf,
@@ -208,7 +208,7 @@ const noBattle = computed(() => !engine.inBattle && !engine.pendingDefeat && !af
         </section>
         <section class="panel cut bt-logp">
           <p class="h">戰鬥紀錄</p>
-          <div class="bt-log" aria-live="polite" data-log><p v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i" :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></div>
+          <div class="bt-log" aria-live="polite" data-log><template v-for="(l, i) in lines.slice().reverse()" :key="lines.length - i"><template v-if="l.prose"><p v-if="proseOf(l.prose)" class="bt-prose" data-round-prose>{{ proseOf(l.prose) }}</p></template><p v-else :class="l.c" :data-beat-icon="l.i"><svg v-if="l.i" class="bt-i bt-li" viewBox="0 0 512 512" aria-hidden="true"><path :d="COMBAT_ICONS[l.i]" /></svg>{{ l.t }}</p></template></div>
         </section>
       </div>
       <LiveLayer />
