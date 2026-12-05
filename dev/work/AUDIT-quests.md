@@ -361,3 +361,50 @@
 - **AJ10（Q18）** AH8 擴大成 13 處（ADULT 另有 6 處 `chain 到選項 N`：138、258、634、815、1119、1259）？建議：照 E23 的做法改，表在 Q18，文件代理這一輪一起套。
 - **AJ11（Q17）** 回頭路的「拉你的人」只能寫成任一位親密度 70 的人，他的沉溺 +10／+5 刪、「七夜過五夜」改成一次 DC 18？建議：照做（任務沒有登場角色，Q5 的代號用不上）。
 - **AJ12（Q14、Q16、Q19）** 擬的拼法與 id：`kasumi`、`tsubaki`、`tetsu`、`<地下層的 id>`、`ev_q_<線>_editor`、小雛的 npc id、各委託 `<線>_c_<名>`。建議：文件代理照擬的寫；轉換時對 NPC 與街區資料，對不上的照 AH4 保留角括號並標 pending。
+
+---
+
+## 套用紀錄（DOC-quests-apply，文件代理，2026-12-05）
+
+照總指揮審定（檔頭）把「改內容」的部分套進設計書；轉換規則（Q2、Q3、Q8、Q9、Q11）與引擎工單 A、D 的部分（Q1、Q5 的引擎）沒有碰。`python3 tools/docs/check.py`：62 個檔案，0 個問題。
+
+| 題 | 改了幾處 | 改在哪 | 備註 |
+|---|---|---|---|
+| Q4／AJ2 流竄 AI 好感 | QUESTS 刪 76 筆 `affinity <流竄 AI>`、LURE_EVENTS 刪 92 筆（含「兩邊 ±N」等 11 處散文）；門檻旗標 `rogue_<id>_close`／`_foe` 共 17 個（QUESTS 結局表、荊棘／媽咪的互斥、借過一下 −30 死對頭） | QUESTS 流竄 AI 兩部、桃桃七號、其他線；LURE_EVENTS 全篇 | 規則：+10 以上寫 `close`，−30 或歸零寫 `foe`，其餘刪；讀的地方：媽咪 ×1.5、借過一下 ×2（E33 `weight_mods`）、LURE 中間人委託機率 +10%；LURE 的小額加減沒有讀者，只刪不立旗標（見 AN1）；人形的 NPC（佐伯遙、墨七、林曉、K 等）照舊；QUESTS 共用的寫法補一條說明 |
+| Q7／AJ4 `bond` 開頭 | BOND_QUESTS 1.1 的說明與 JSON 例各 1、41 條線的開頭行（含澪、蕾諾拉）、一夜情通則 2、個別兩處 | BOND_QUESTS | `start.kind: npc`（她身上的話題），權重與 5 天間隔不寫；「一個存檔只走一次」保留 |
+| Q10／AJ8 長期修正 | 37 處：a 店折扣 7、b 錢的倍率 14、c 權重 8、d 規則加成 8（4615 屬 E10，沒動） | QUESTS、STORY_QUESTS:158 | a 換 `favor`／店主親密度；b 換一次 `cash`／`subs`（金額是估的，見 AN2）；c 旗標加 `weight_mods`；d 換 `dc_if`／perk，沒有讀者的留旗標寫進正文 |
+| AJ6 失敗不寫 `fail` | BOND_QUESTS 1.1 通則 1、一夜情通則 1 | BOND_QUESTS | 平淡分支由不擲的選項代替 |
+| AJ7 退化規則 | BOND_QUESTS 1.4 補 1 條 | BOND_QUESTS | 任務點不標次要題材；替代寫法是 `not content_on` 的選項 |
+| Q12 地點看選項 | 9 處 | QUESTS（pth_pilot ④、pth_ripper ④、pth_netrunner ③、pth_streamer ④、pth_idol ③⑤、cp_jo ④、oth_peach7 ③）、BOND（nb_lulu ②） | cp_jo 的 ③ 已經立了 `cp_jo_testify`／`cp_jo_paid`，不另立 `_pick_`；oth_return ② 在 Q17 |
+| Q13 選項接委託 | 7 處新寫 + 1 處（pilot 戰姬的，併入 Q12）；gunner 護送本來就是「選項立旗標、下一點委託」，沒動 | QUESTS | 旗標 `<線>_pick_<名>`、委託 id `<線>_c_<名>` |
+| Q14 旗標帶參數 | 11 處（含 BOND 2 處） | QUESTS、BOND_QUESTS | 照表；oth_return 的 3 處在 Q17 |
+| Q15 出身 | 7 處＋共通規則 1 | QUESTS 七個開場 | `has_perk origin_<id>` |
+| Q16 區域狀態 | 3 處 | QUESTS | 地下層的 id 保留角括號（AN6） |
+| Q17 回頭路 | 6 處（整節重寫） | QUESTS oth_return | 沉溺 +10／+5 刪、好感減半刪、七夜過五夜改一次 DC 18 |
+| Q18 跳段 | 13 處（DEFEAT 5、ADULT 8） | DEFEAT_EVENTS、ADULT_EVENTS | 加段落或直接寫結果；DEFEAT 的 masc／yuri 版加 `inherit` 行 |
+| Q19 生成的人 | 3 處 | QUESTS | 兩件事件擬 id `ev_q_org_pleasure_editor`、`ev_q_fc_nectar_runaway`；小雛擬 `npc_xiaochu`（AN5） |
+| Q20 擲骰、別人擲、等級的錢 | 13 處（Q17 內 2 處併算） | QUESTS | ITEMS 第 12 節的 1d3、1d6 沒改（不在本單範圍，AN7）；II、III 級的 `cash`／`bill` 固定值待查（AN4） |
+| Q21 暫時狀態 | 7 處 | QUESTS | 內疚旗標靠工單 A 的結尾代號 |
+| Q22 據點報酬 | 4 處（第 5 處 4170 在 Q10 d） | QUESTS | 住處 4 筆交 cpp-data，街區 id 待補 |
+| Q23／AH12 吉祥物 | 4 處 | QUESTS、STORY_QUESTS | `counter { key: mascot, min: N }` |
+| Q24／AH9 | 1 處 | ADULT_EVENTS | 新增 `ev_ad_well_champion` |
+| Q25 | 2 處 | QUESTS | `time +8`、`cp_mugi_trapped3` |
+
+**沒套成的與原因**
+
+- Q4 的 LURE 小額加減（約 90 筆）沒有立旗標：沒有讀者，立了只是多一堆旗標（AN1）。
+- Q10 的 4615（所有區的蠱惑權重 ×1.5）屬 E10，等 G6，維持原文。
+- Q13 的 gunner 本來就是拆好的，沒有改。
+- Q20 的兩處 ITEMS 同步（1d3、1d6）：本單不碰 ITEMS，只改了 QUESTS 這一邊。
+- Q9 的 QUESTS 18 處兩點寫法、Q8、Q2、Q3、Q11：轉換規則，沒改文字。
+
+**問題（AN，每題一個建議）**
+
+- **AN1（Q4）** LURE 的流竄 AI 小額好感（約 90 筆）只刪、不立門檻旗標，要不要補？建議：不補；`close`／`foe` 只在結局與有讀者的地方（媽咪 ×1.5、借過一下 ×2、中間人委託機率）立，之後有讀者再加。
+- **AN2（Q10 b）** 一次 `cash`／`subs` 的金額（房租 200、抽成 800、+20% 的 1,500、訂閱 3,000 等）是估的。建議：平衡時整批對一遍（同 AH5），轉換時不要自己重算。
+- **AN3（Q10 a）** 店折扣換成 `favor`／店主親密度後，縫縫診所的後台勢力 id 查不到。建議：cpp-data 轉換時查；查不到就只寫店主親密度 +50（約 −10%）。
+- **AN4（Q20）** II、III 級報酬的 `cash` 固定值與 II、IV 級手術費的 `bill` 固定值沒有查到表。建議：照 E4 的三個數取中間那一級，由 cpp-data 轉換字典補。
+- **AN5（Q19）** 事件 id（`ev_q_org_pleasure_editor`、`ev_q_fc_nectar_runaway`）與小雛的 npc id（`npc_xiaochu`）是擬的。建議：照擬的寫；事件本體在轉換時由 cpp-data 補進事件資料，npc 補一筆固定 NPC。
+- **AN6（Q16、Q22）** 地下層的街區 id、四筆住處的街區 id 待補。建議：等 G1′，轉換時標 pending。
+- **AN7（Q20）** ITEMS 第 12 節的兩件零件還寫 1d3、1d6（與 QUESTS 已改的 −2、+4 不一致）。建議：下一批文件代理順手改 ITEMS，不另開工單。
+- **AN8（Q18）** DEFEAT 加段落後，masc／yuri 版的 `inherit` 行補了，但各版第三、四段的 `circles` 只寫「同本版上一段」。建議：轉換時照上一段展開，不另寫。
