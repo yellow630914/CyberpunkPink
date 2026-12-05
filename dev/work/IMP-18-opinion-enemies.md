@@ -77,3 +77,7 @@
 - `check-pack --fill-legacy` slice-a、slice-ab-lore：**31 錯**，全是 `commission_type` 的 `goal_*` 直播目標查不到（AL3，等事件轉換）；沒有別的錯。
 - 測試 204 個全過（`鞭` 的測試改用 `干擾`、輿論對手改 30／30）；`check.py` 0 個問題。
 - 問題 AP1：`mirror_foe` 只指 `en_deep_reflection`，V 級倒影進不了鏡潮。建議規則表 `mirror_foe` 收陣列或依深度挑（架構師）；先不處理。
+
+## 總指揮審定 AP1（2026-12-05）
+- AP1：`mirror_foe` 改成依深度挑（IV／V），併入引擎工單 A。
+- `en_drone_patrol`、`en_drone_shield`：下一輪文件改寫用近似（小口徑槍對到現有武器；站位寫固定格），不刪。
