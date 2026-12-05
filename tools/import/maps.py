@@ -585,6 +585,38 @@ def _area_info(doc: md.Doc, h, sheets: list, dist: dict, unresolved: list) -> di
     return e
 
 
+_BATTLE_LINE = re.compile(r'^\s*[-*]\s*\*\*戰鬥\*\*[^`]*`battle:\s*(\{.*?\})`')
+
+
+def _battle_of(doc: md.Doc, a: int, b: int, mid: str, unresolved: list):
+    """一節裡的「- **戰鬥**…`battle: { cover: "medium" }`」那一行（BB2、LAYOUTS 1.1 約定的固定寫法）→ `battle` 物件；沒有回 None。
+
+    物件寫成 JS 風格（鍵不加引號）；只認 `cover`（字串或 { ally, foe }）與 `field`。讀不懂記 unresolved（hold: False，只是不寫 battle）。
+    """
+    found = []
+    for i, l in doc.span(a, b):
+        if doc.fenced[i - 1]:
+            continue
+        m = _BATTLE_LINE.match(l)
+        if m:
+            found.append((i, m.group(1)))
+    if not found:
+        return None
+    if len(found) > 1:
+        unresolved.append({'kind': 'special_map', 'id': mid, 'class': 'ambiguous', 'hold': False, 'line': found[1][0], 'text': found[1][1],
+                           'reason': '同一節有不只一行 `battle:`，只讀第一行'})
+    line, raw = found[0]
+    try:
+        obj = json.loads(re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:', r'\1"\2":', raw))
+    except ValueError:
+        obj = None
+    if not isinstance(obj, dict) or not obj or not set(obj) <= {'cover', 'field'}:
+        unresolved.append({'kind': 'special_map', 'id': mid, 'class': 'field-mismatch', 'hold': False, 'line': line, 'text': raw,
+                           'reason': '`battle:` 後面不是 { cover?, field? } 的物件，這一筆不寫 battle'})
+        return None
+    return obj
+
+
 def _quest_kind(doc: md.Doc, h):
     """### 標題下的第一段若寫「`map_<id>`（`kind: quest`）」→ 'quest'（DRAW-2、AZ1）；其他寫法回 None。"""
     for _, l in doc.span(h.line + 1, h.end):
@@ -636,6 +668,8 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             if s is None:
                 continue
             entries.append({'id': mid, 'name': name, 'kind': kind, 'size': s['size'], 'sheets': [s]})
+            if (bt := _battle_of(doc, h.line + 1, h.end, mid, unresolved)):
+                entries[-1]['battle'] = bt
             sec = parents[h.line]
             src[mid] = {'doc': LAYOUTS, 'section': f'{sec.text} / {h.text}', 'line': h.line}
             raw_exits[h.id] = {'kind': kind, 'line': h.line, 'section': f'{sec.text} / {h.text}', 'rows': _entry_targets(doc, hs, h.line + 1, h.end)}
@@ -664,6 +698,8 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             if not ok or not sheets:
                 continue
             entries.append({'id': mid, 'name': name, 'kind': qk, 'size': sheets[0]['size'], 'sheets': sheets})
+            if (bt := _battle_of(doc, h.line + 1, h.end, mid, unresolved)):
+                entries[-1]['battle'] = bt
             src[mid] = {'doc': LAYOUTS, 'section': f'{parents[h.line].text} / {h.text}', 'line': h.line}
         elif h.level == 2 and h.id and _prefix_kind(h.id) in ('site', 'area'):
             kind = _prefix_kind(h.id)
@@ -684,6 +720,14 @@ def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
             if not ok:
                 continue
             entries.append({'id': mid, 'name': name, 'kind': kind, 'size': sheets[0]['size'], 'sheets': sheets})
+            # battle 是整張地圖一份：各層各讀一次，不同層寫得不一樣就只取第一個、記 unresolved
+            bts = [(x.id, bt) for x in subs if (bt := _battle_of(doc, x.line + 1, x.end, mid, unresolved))]
+            if bts:
+                entries[-1]['battle'] = bts[0][1]
+                for xid, bt in bts[1:]:
+                    if bt != bts[0][1]:
+                        unresolved.append({'kind': 'special_map', 'id': mid, 'class': 'ambiguous', 'hold': False, 'line': h.line, 'text': xid,
+                                           'reason': f'{xid} 層的 battle 和 {bts[0][0]} 層不同，整張地圖只有一份 battle，取 {bts[0][0]} 的'})
             src[mid] = {'doc': LAYOUTS, 'section': h.text, 'line': h.line}
             if kind == 'area':
                 areas.append(_area_info(doc, h, sheets, dist, unresolved))

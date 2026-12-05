@@ -184,6 +184,36 @@ class LayoutsTest(unittest.TestCase):
         self.assertIn('map_br_hive_outer_stairs', v['rejected'])
         self.assertEqual(len(v['entries']), 42)
 
+    def _with(self, edit):
+        text = open(LAYOUTS, encoding='utf-8').read()
+        f = tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8')
+        f.write(edit(text))
+        f.close()
+        try:
+            return maps.convert_layouts(f.name)
+        finally:
+            os.unlink(f.name)
+
+    def test_battle_bb2(self):
+        """BB2：「- **戰鬥**…`battle: { … }`」一行 → special_map.battle；文件裡只有熔爐 f4 有。"""
+        b = {e['id']: e['battle'] for e in self.v['entries'] if 'battle' in e}
+        self.assertEqual(b, {'map_st_forge': {'cover': 'medium'}})
+        self.assertEqual([u for u in self.r['unresolved'] if u['kind'] == 'special_map' and 'battle' in u['reason']], [])
+
+    def test_battle_variants(self):
+        """物件寫法：cover 可以是 { ally, foe }、可帶 field；別的鍵或讀不懂的寫法不寫 battle、記 unresolved（不擋圖）；別的圖加一行也讀得到。"""
+        line = '- **戰鬥**（測試）：`battle: { cover: { ally: [0, 1, 1, 0], foe: [0, 1, 1, 0] }, field: "smoke" }`。\n'
+        def add(t, ln):
+            i = t.index('### 2.1 天井市場')
+            return t[:i] + '### 2.1 天井市場' + t[i + len('### 2.1 天井市場'):].replace('\n', '\n\n' + ln, 1)
+        r = self._with(lambda t: add(t, line))
+        e = next(x for x in r['entries'] if x['id'] == 'map_b_hive_atrium')
+        self.assertEqual(e['battle'], {'cover': {'ally': [0, 1, 1, 0], 'foe': [0, 1, 1, 0]}, 'field': 'smoke'})
+        bad = self._with(lambda t: add(t, '- **戰鬥**：`battle: { speed: 3 }`\n'))
+        e = next(x for x in bad['entries'] if x['id'] == 'map_b_hive_atrium')
+        self.assertNotIn('battle', e)
+        self.assertTrue([u for u in bad['unresolved'] if u['id'] == 'map_b_hive_atrium' and 'battle' in u['reason'] and u['hold'] is False])
+
     def test_doc_ids_and_coverage(self):
         ids = maps.doc_ids()
         self.assertEqual(len([i for i in ids if re.match(r'^map_(br?_|st_|ar_)', i)]), 37)

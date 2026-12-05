@@ -1420,3 +1420,4 @@
 - 2026-12-05（總指揮）：DOC-BA 完成（SITES 11.1 兩個任務區域、爐頂併進熔爐 f4）；BB1～BB5 照建議，BB1 測試數字已改。
 - 2026-12-05（cpp-architect）：M7-red-sweep 完成（dev/work/M7-red-sweep.md、dev/adr/0047）：引擎與 ui 分目錄全跑（含 smoke、probe、repro），紅 19 條逐一查清。測試沒跟上別張的改期望（combat 多 `reveal`、`layers_max`；`buzz_end` 只給內建；構裝 `ram` 收 0；`weak_spot` 插在狀態表中間；四個散文槽；正文在套用之後寫：`textIdle` 與探針的順序；種子重播 m5-commission、m5-media 只重錄 M7 新增的欄位）；不變式的空號補佔位列（M7 收尾重編）；M7-engine-B 的「70 列」是 DOC-layouts-apply 同時改檔的暫態。修引擎 2 處：`run.revive` 的非有限數仍當 1（K11 改走 `rejoin` 後變成照退出時的生命）、副本 `mod_fx` 的 `reinforce`、`checks` 和詞條一樣「至少寫一個」（欄位表補 `requiredWhen` 與例子，DATA 9.1b 補一句）。示意包補流竄 AI 計數器的樣本（IMP-19 加了 42 個 `rogue_`，照 ADR 0042）。計時：mapgen 門檻不變、量三輪取最好的一輪（不變式 151）；ui 單條時限照引擎改 30 秒。
 - 2026-12-05（總指揮）：M7-red-sweep 完成（19 條紅全修，無跳過；ADR 0047）；RS1～RS4 照建議。
+- 2026-12-05（使用者）：性別篩選本機確認 OK。介面音先接到按鈕（UI-SND），方便本機測聲音。
