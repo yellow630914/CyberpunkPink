@@ -325,6 +325,22 @@ describe('B：建角照性別查表（41b；CHARACTER 1.3「建角的順序」�
     expect(creation.creationLook(g.k, g.state, draft({ gender: 'femboy', look: { body: { bust_size: '小' } } as never })).body).toEqual(creation.bodyOptions('femboy', { bust_size: '小' }))
   })
 
+  it('建角下拉的胸與臉（M7-fix-creation-start）：五種性別各自的清單寫死比對；男娘平胸與小胸兩種', () => {
+    const opt = (gender: string, picked: Record<string, string>, f: string) => creation.bodyOptions(gender, picked).find((r) => r.field === f)!.options
+    const FACE = ['陽剛', '偏陽剛', '中性', '偏女性化', '女性化']
+    const BUST = ['平', '小', '中', '大', '巨', '爆']
+    expect([opt('male', {}, 'bust_size'), opt('male', {}, 'face_gender')]).toEqual([['平'], ['陽剛', '偏陽剛']])
+    expect([opt('female', {}, 'bust_size'), opt('female', {}, 'face_gender')]).toEqual([BUST, FACE])
+    expect([opt('femboy', {}, 'bust_size'), opt('femboy', {}, 'face_gender')]).toEqual([['平', '小'], ['中性', '偏女性化', '女性化']])
+    expect([opt('trans_f', {}, 'bust_size'), opt('trans_f', {}, 'face_gender')]).toEqual([['中', '大', '巨', '爆'], FACE])
+    expect([opt('futa', {}, 'bust_size'), opt('futa', {}, 'face_gender')]).toEqual([BUST, FACE])
+    // 男娘：平胸臉中性以上；小胸臉不限
+    expect(opt('femboy', { bust_size: '平' }, 'face_gender')).toEqual(['中性', '偏女性化', '女性化'])
+    expect(opt('femboy', { bust_size: '小' }, 'face_gender')).toEqual(FACE)
+    // 臉選了陽剛，男娘的胸只剩小
+    expect(opt('femboy', { face_gender: '陽剛' }, 'bust_size')).toEqual(['小'])
+  })
+
   it('建角沒寫的胸與臉存這個性別的預設（GENDER_BODY_DEFAULTS）；bodyDefaults 就是它', () => {
     for (const gender of GENDERS) expect(creation.bodyDefaults(gender)).toEqual(GENDER_BODY_DEFAULTS[gender])
     expect(lookOf(created({ gender: 'male' })).body).toEqual({ bust_size: '平', face_gender: '偏陽剛' })
