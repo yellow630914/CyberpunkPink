@@ -4,19 +4,32 @@
 //     所以不多出一份報告，時間用套用時的（也就是這份報告做完之後的）。被收回的報告（retracted）不另外記；回到快照時記憶留著（rewind.keep）。
 //     事件自己用 memory 效果指定的照指定，不再另外自動記一筆。
 // 檢索：recall（8.2 節的分數）。合併：超過 limit 筆時照 8.3 節（先同一天、再十天；最近 50 筆、重要以上、釘選的不動），在加入的那一刻做。
+// 合併的摘要（M7-log-memory；dev/adr/0034 第五節）：合併照舊是程式做的、字先用程式的「合併 N 筆：……等」；合併出來的那一筆排進 merges，
+//     那一份報告宣告填表代辦 memory_merge（npcs/ai.ts），AI 在背景替每一筆寫一句摘要，原樣寫回（npcs.memory.summary）。
+//     AI 關著、失敗、被拒絕就是程式的字；玩家改寫（editMemory）或刪掉那一筆就不再等 AI。
 // 玩家的操作（手動加、改寫與調星等、釘選、刪除）是報告 npc.memory。
 
 import type { Change, Effect, GameState, GameTime, Kernel, ReportDraft } from '../../core'
 import { ActionBlocked, clone, isRecord, isSafeInt, isValidTime, toMinutes } from '../../core'
 import type { MemoryRules } from './lifeRules'
 import { lifeRules } from './lifeRules'
-import type { Memory, MemoryWhere } from './model'
+import type { Memory, MemoryMerge, MemoryWhere } from './model'
 import { AFFINITY, OWNER, affinityStage, ensureNpcs, knows, npcOf, readNpcs } from './model'
 
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
 const WEIGHTS = [1, 2, 3] as const
 const isWeight = (v: unknown): v is 1 | 2 | 3 => v === 1 || v === 2 || v === 3
 const matches = (action: string | undefined, list: string[]): boolean => action !== undefined && list.some((a) => action === a || action.startsWith(`${a}.`))
+
+/** 等 AI 寫摘要的合併最多留幾筆（更舊的拿掉：那幾筆就是程式的字）；一筆最多帶幾句原本的字。 */
+export const MEMORY_MERGE_QUEUE = 8
+export const MEMORY_MERGE_TEXTS = 20
+/** 合併的摘要的填表（npcs/ai.ts）與它的代辦的 ref：一次處理整個佇列，同時只跑一個（跑的時候又有新的合併，跑完再跑一次）。 */
+export const MERGE_FORM = 'memory_merge'
+export const MERGE_REF = 'queue'
+
+/** 等 AI 寫摘要的合併（複製；舊到新）。 */
+export const memoryMergesOf = (state: Pick<GameState, 'ext'>): MemoryMerge[] => clone(readNpcs(state).merges ?? [])
 
 /** 報告的行動是記憶自己或 NPC 日子的：不記（免得自己記自己）。 */
 const SKIP_PREFIX = ['npc.memory', 'npc.life']
@@ -69,8 +82,9 @@ export function recall(k: Pick<Kernel, 'content'>, state: Pick<GameState, 'ext' 
 /**
  * 超過 limit 筆時合併：先把舊的日常記憶（重要程度 1、沒釘選）依同一天合併，還太多就依 bucket_days 天合併；
  * 最近 recent 筆、重要程度 2 以上、釘選的不動。合併出來的一筆標 merged（合併了幾筆），參與人取聯集。回傳新的清單（不改傳進來的）。
+ * onMerge：每合併出一筆叫一次（合併出來的那一筆、被合併的那幾筆照順序）；排等 AI 寫摘要的佇列用。
  */
-export function compactMemories(list: Memory[], rules: MemoryRules, newId: () => string): Memory[] {
+export function compactMemories(list: Memory[], rules: MemoryRules, newId: () => string, onMerge?: (merged: Memory, members: Memory[]) => void): Memory[] {
   if (list.length <= rules.limit) return list
   const dayOf = (m: Memory): number => Math.floor(toMinutes(m.at) / DAY)
   const pass = (items: Memory[], key: (m: Memory) => number): Memory[] => {
@@ -95,6 +109,7 @@ export function compactMemories(list: Memory[], rules: MemoryRules, newId: () =>
       }
       for (const i of idx) drop.add(i)
       replaceAt.set(idx[idx.length - 1]!, merged)
+      onMerge?.(merged, members)
     }
     if (drop.size === 0) return items
     return items.flatMap((m, i) => (replaceAt.has(i) ? [replaceAt.get(i)!] : drop.has(i) ? [] : [m]))
@@ -301,6 +316,12 @@ export function forgetMemory(_k: Kernel, state: GameState, id: string): ReportDr
 // ---- 變更、效果、掛鉤 ----
 
 const sortedUnique = (ids: unknown): string[] => [...new Set((Array.isArray(ids) ? ids : []).filter(isText))].sort()
+const isMerge = (q: unknown): q is MemoryMerge => isRecord(q) && isText(q.id) && Array.isArray(q.texts) && q.texts.every((t) => typeof t === 'string') && Array.isArray(q.who) && q.who.every(isText)
+/** 換掉等摘要的佇列（空的就拿掉這個欄位）。 */
+function setMerges(s: { merges?: MemoryMerge[] }, list: MemoryMerge[]): void {
+  if (list.length > 0) s.merges = list
+  else delete s.merges
+}
 
 export function registerMemory(k: Kernel): void {
   const problemsOfWhere = (w: unknown): string[] => {
@@ -332,7 +353,18 @@ export function registerMemory(k: Kernel): void {
         id: seq(), at: clone(c.at ?? state.time), where: clone(c.where ?? {}), who: sortedUnique(c.who), text: c.text.trim(), weight: c.weight === undefined ? 1 : (c.weight as 1 | 2 | 3),
         ...(c.pinned ? { pinned: true as const } : {}),
       })
-      s.memories = compactMemories(list, lifeRules(k).memory, seq)
+      // 合併出來的排進等 AI 寫摘要的佇列：被合併的那一筆自己也在等的話，換成它原本的那幾句（它不在了）
+      const queue = [...(s.merges ?? [])]
+      s.memories = compactMemories(list, lifeRules(k).memory, seq, (merged, members) => {
+        const texts: string[] = []
+        for (const m of members) {
+          const at = queue.findIndex((q) => q.id === m.id)
+          if (at >= 0) texts.push(...queue.splice(at, 1)[0]!.texts)
+          else texts.push(m.text)
+        }
+        queue.push({ id: merged.id, texts: texts.slice(0, MEMORY_MERGE_TEXTS), who: [...merged.who] })
+      })
+      setMerges(s, queue.slice(-MEMORY_MERGE_QUEUE))
     },
   })
 
@@ -346,7 +378,10 @@ export function registerMemory(k: Kernel): void {
       ...(c.pinned === undefined || typeof c.pinned === 'boolean' ? [] : ['pinned 要是 true 或 false']),
     ],
     apply(state, c) {
-      const m = ensureNpcs(state).memories!.find((x) => x.id === c.id)!
+      const s = ensureNpcs(state)
+      const m = s.memories!.find((x) => x.id === c.id)!
+      // 玩家改寫了：這一筆不再等 AI 的摘要（玩家寫的優先）
+      if (c.text !== undefined) setMerges(s, (s.merges ?? []).filter((q) => q.id !== c.id))
       if (c.text !== undefined) m.text = c.text.trim()
       if (c.weight !== undefined) m.weight = c.weight as 1 | 2 | 3
       if (c.pinned === true) m.pinned = true
@@ -361,15 +396,34 @@ export function registerMemory(k: Kernel): void {
       const s = ensureNpcs(state)
       s.memories = s.memories!.filter((m) => m.id !== c.id)
       if (s.memories.length === 0) delete s.memories
+      setMerges(s, (s.merges ?? []).filter((q) => q.id !== c.id))
     },
   })
 
-  // 回到快照之後把回去之前的記憶整份放回來（rewind.keep）
-  k.changes.register<Change & { memories: Memory[]; seq: number }>({
+  // 合併的摘要（填表 memory_merge 寫回；M7-log-memory）：AI 寫的一句原樣換掉程式的字，這一筆不再等。只收還在等的那幾筆
+  k.changes.register<Change & { id: string; text: string }>({
+    op: 'npcs.memory.summary', owner: OWNER,
+    validate: (state, c) => {
+      const s = readNpcs(state)
+      return [
+        ...(isText(c.id) && (s.memories ?? []).some((m) => m.id === c.id) && (s.merges ?? []).some((q) => q.id === c.id) ? [] : [`記憶 ${String(c.id)} 不在等摘要`]),
+        ...(typeof c.text === 'string' && c.text.length > 0 && c.text.length <= 1000 ? [] : ['text 要是 1～1000 字的字串']),
+      ]
+    },
+    apply(state, c) {
+      const s = ensureNpcs(state)
+      s.memories!.find((m) => m.id === c.id)!.text = c.text
+      setMerges(s, (s.merges ?? []).filter((q) => q.id !== c.id))
+    },
+  })
+
+  // 回到快照之後把回去之前的記憶整份放回來（rewind.keep）；等摘要的佇列一起（M7-log-memory；沒寫 merges 的舊寫法當空的）
+  k.changes.register<Change & { memories: Memory[]; seq: number; merges?: MemoryMerge[] }>({
     op: 'npcs.memory.keep', owner: OWNER,
     validate: (_s, c) => [
       ...(Array.isArray(c.memories) && c.memories.every((m) => isRecord(m) && isText(m.id) && isText(m.text) && isWeight(m.weight) && isValidTime(m.at) && Array.isArray(m.who)) ? [] : ['memories 要是記憶的陣列']),
       ...(isSafeInt(c.seq) && c.seq >= 0 ? [] : ['seq 要是 0 以上的整數']),
+      ...(c.merges === undefined || (Array.isArray(c.merges) && c.merges.every(isMerge)) ? [] : ['merges 要是 { id, texts, who } 的陣列']),
     ],
     apply(state, c) {
       const s = ensureNpcs(state)
@@ -377,6 +431,7 @@ export function registerMemory(k: Kernel): void {
       else delete s.memories
       if (c.seq > 0) s.memSeq = c.seq
       else delete s.memSeq
+      setMerges(s, clone(c.merges ?? []))
     },
   })
 
@@ -403,13 +458,18 @@ export function registerMemory(k: Kernel): void {
 
   k.hooks.on('report.before', OWNER, ({ state, draft }) => {
     const changes = memoryChanges(k, state, draft)
-    return changes.length > 0 ? changes : undefined
+    // 這一份加了記憶、加完會超過上限（會合併）：宣告合併的摘要的填表代辦（AI 關著、沒有合併出東西，外殼那一邊就略過）
+    const adds = [...draft.changes, ...changes].filter((c) => c.op === 'npcs.memory.add').length
+    const merging = adds > 0 && (readNpcs(state).memories?.length ?? 0) + adds > lifeRules(k).memory.limit
+    if (!merging) return changes.length > 0 ? changes : undefined
+    return { changes, forms: [{ form: MERGE_FORM, ref: MERGE_REF }] }
   })
 
   k.hooks.on('rewind.keep', OWNER, ({ current, restored }) => {
     const cur = readNpcs(current)
     const was = readNpcs(restored)
-    if (JSON.stringify(cur.memories ?? []) === JSON.stringify(was.memories ?? []) && (cur.memSeq ?? 0) === (was.memSeq ?? 0)) return undefined
-    return [{ op: 'npcs.memory.keep', memories: clone(cur.memories ?? []), seq: cur.memSeq ?? 0 }]
+    if (JSON.stringify(cur.memories ?? []) === JSON.stringify(was.memories ?? []) && (cur.memSeq ?? 0) === (was.memSeq ?? 0)
+      && JSON.stringify(cur.merges ?? []) === JSON.stringify(was.merges ?? [])) return undefined
+    return [{ op: 'npcs.memory.keep', memories: clone(cur.memories ?? []), seq: cur.memSeq ?? 0, ...(cur.merges?.length ? { merges: clone(cur.merges) } : {}) }]
   })
 }

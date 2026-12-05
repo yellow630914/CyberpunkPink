@@ -539,7 +539,7 @@
 板材換星旗「白鐵」、致動器換星旗的高出力款、神經元換星旗的、不裝外皮。護甲 +2、近戰與後座力控制 +、風格 −1，看起來就是一條軍用義肢。
 
 **一對天然的貓耳**
-設計圖：蜜腺 生體獸耳（II 級）。貓系耳蝸（感測器）＋活體神經＋毛皮「三花」（外皮）＋耳肌（致動器）＋貓系基因譜（軟體）。全生體：沉溺成本零、掃描不到、社交與媒體各 +1、感知 +2（高頻）。下單後三週長好；每週要營養劑；高興的時候它會自己動，鎖不住。一年後成熟度滿了，升到 III 級，多了一條「夜裡聽得見心跳」。
+設計圖：蜜腺 生體獸耳（II 級）。貓系耳蝸（感測器）＋活體神經＋毛皮「三花」（外皮）＋耳肌・苗（致動器）＋貓系基因譜（軟體）。全生體：沉溺成本零、掃描不到、社交與媒體各 +1、感知 +2（高頻）。下單後三週長好；每週要營養劑；高興的時候它會自己動，鎖不住。一年後成熟度滿了，升到 III 級，多了一條「夜裡聽得見心跳」。
 
 **一把自己配的手槍**
 設計圖：織女的通用手槍框（II 級）。星旗的槍管 II（不卡彈）＋崑崙的機構 II（彈匣大）＋崑崙的智慧套件（晶片＋槍靈軟體「小滿」）＋緋櫻的塗裝「櫻吹雪」。三個牌子，沒有套裝加成；槍靈能用但少了全套才有的進階功能。一把會說話、很上鏡、而且可以被駭的槍。
@@ -585,7 +585,7 @@
   },
   "item": {
     "blueprint": "cyb_bio_beast_ear_sprout",
-    "parts": { "sensor": "part_cat_cochlea_sprout", "neuron": "part_live_nerve_sprout", "skin": "part_calico_sprout", "actuator": "part_ear_muscle_bloom", "software": "part_cat_genome_sprout" },
+    "parts": { "sensor": "part_cat_cochlea_sprout", "neuron": "part_live_nerve_sprout", "skin": "part_calico_sprout", "actuator": "part_ear_muscle_seedling", "software": "part_cat_genome_sprout" },
     "quality": "standard", "flaws": [], "all_bio": true
   }
 }
