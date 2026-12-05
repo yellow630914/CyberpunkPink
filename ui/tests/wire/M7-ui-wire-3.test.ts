@@ -226,6 +226,7 @@ describe('2077 mechOf 對藏起來的敵方機體只留主砲的瞄準', () => {
     const e = fight()
     const foe = Object.values(e.battle!.units).find((u) => u.side === 'foe' && u.hull)!
     const v = e.mechOf(foe.id)
+    expect(v).not.toBeNull()
     if (v) {
       expect(v.gear).toBeUndefined()
       expect(v.backlash_pct).toBeUndefined()
