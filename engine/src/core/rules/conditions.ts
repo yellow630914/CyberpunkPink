@@ -118,7 +118,7 @@ function conditionTextProblems(text: unknown): string[] {
   return typeof text === 'string' && text.trim() && Array.from(text).length <= CONDITION_TEXT_MAX ? [] : [`text 要是非空字串，最多 ${CONDITION_TEXT_MAX} 字（給玩家看的說明句）`]
 }
 
-export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<ContentRegistry, 'get'>): void {
+export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<ContentRegistry, 'get'> & Partial<Pick<ContentRegistry, 'bagEntry'>>): void {
   // flag、counter 的說明句不露內部的鍵（dev/adr/0022 F10）：寫了 text 就用它（給玩家看的那一句），沒寫用通用的句子
   reg.register<Condition & { key: string; eq?: FlagValue; text?: string }>({
     kind: 'flag', owner: 'core',
@@ -202,7 +202,8 @@ export function registerCoreConditions(reg: ConditionRegistry, content?: Pick<Co
       return state.inventory.reduce((n, s) => ((c.id === undefined || s.id === c.id) && tagged(s.id) ? n + s.qty : n), 0) >= (c.min ?? 1)
     },
     describe: (c) => {
-      const what = c.id !== undefined ? ((content?.get('item', c.id) ?? content?.get('blueprint', c.id)) as { name?: string } | undefined)?.name ?? c.id : `帶「${c.tag}」標籤的東西`
+      // 名字：背包種類（物品、零件、構裝、SKIN、快駭；M7-engine-D）先找，再找設計圖
+      const what = c.id !== undefined ? ((content?.bagEntry?.(c.id)?.entry ?? content?.get('item', c.id) ?? content?.get('blueprint', c.id)) as { name?: string } | undefined)?.name ?? c.id : `帶「${c.tag}」標籤的東西`
       return `要有${c.min !== undefined && c.min > 1 ? ` ${c.min} 件` : ''}${what}`
     },
   })
