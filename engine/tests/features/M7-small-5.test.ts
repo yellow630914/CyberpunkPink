@@ -4,7 +4,8 @@
 // 跑法：npx vitest run tests/features/M7-small-5.test.ts
 
 import { describe, expect, it } from 'vitest'
-import type { ContentPack, Feature, GameState, Origin, Report } from '../../src'
+import type { ContentPack, Feature, GameState, Launch, Origin, Report, ReportDraft } from '../../src'
+import { applyGate } from '../../src/shell/ai/eventGate'
 import { endActivity, thenOf } from '../../src'
 import { chooseOption, eventBodyProblems, openEventOf } from '../../src/features/director'
 import type { EventBodyFields } from '../../src/features/director'
@@ -121,6 +122,17 @@ describe('不變式 2628：同一個選項可以有 chain 與 adult_scene：先�
     const rs = pick(g, 'maybe')
     expect(rs.map((r) => r.action)).toEqual(['event.close', 'event.open'])
     expect(openEventOf(g.state)!.event).toBe('ev_s5_next')
+  })
+
+  it('AI 判斷不進場景（adult_scene.gate: ai）：origin.then 的那一件改成馬上開；進的話跟著場景（origin 原樣）', () => {
+    const g = full()
+    const then = [{ kind: 'event', setup: { event: 'ev_s5_next', chained: true } }]
+    const scene = { kind: 'scene', setup: { gate: 'ai', with: ['npc_tw_ann'], nature: 'mutual' }, origin: { by: 'director', then } } as unknown as Launch
+    const draft = { kind: 'event', action: 'event.close', location: {}, party: [], timeline: [], changes: [], outcome: { result: 'success', summary: '一句。' }, launch: [scene] } as ReportDraft
+    expect(applyGate(g.k, g.state, draft, { enter: false, reason: '不適合。' }).launch).toEqual(then)
+    const kept = applyGate(g.k, g.state, draft, { enter: true, nature: 'mutual', reason: '好。' }).launch!
+    expect(kept).toHaveLength(1)
+    expect(thenOf(kept[0]!.origin)).toEqual(then)
   })
 
   it('沒有 adult_scene 的 chain 照舊馬上開（不變）', () => {

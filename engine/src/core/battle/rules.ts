@@ -10,6 +10,7 @@ import { ATTR_IDS, DAMAGE_TYPES, UNIT_RANKS } from '../types'
 import type { ContentEntry, ContentRegistry } from '../content/registry'
 import { isRecord } from '../util/sanitize'
 import { battleAttr } from '../rules/sync'
+import { RESIST_CONTROL, RESIST_LURE, TEASE_TAG } from '../rules/tags'
 
 /** 戰鬥的數字（COMBAT_SYSTEM 第 1～7 節；ENEMIES 1.5 節）。每一個戰場各一份，沒寫的用這裡的預設。 */
 export interface BattleNumbers {
@@ -187,6 +188,7 @@ export const WOUND_PARTS = [
  *   ignore_wound_penalty   重傷（生命低於一半）的檢定 −2 對他不算（痛覺編輯器）
  *   implant_hardened       他的義體不會被特殊效果打壞（run.implantStatus 的 off 一律不挑）；寫成 implant_hardened:<種類> 只保護那一種義體（皮下裝甲）
  *   afterglow_double       每層餘韻的正面效果加倍（沉溺 80～99、渴求）：內海的檢定 +1、兩個戰場的「造成的感載 +10%」；現實的檢定 −1 是負面的，不加倍
+ *   afterglow_none         每層餘韻的正面效果一律是 0（冰后的反面；優先於 afterglow_double），負的照算（core/rules/tags.ts 的 AFTERGLOW_NONE；run.afterglowPer 讀）
  *   sink_resist            沉溺每次上升 −1、最少 1（調校的 sink_resist）：戰鬥裡 run.gainSink 與戰後的昏倒 +2、角色的 sink 效果（往上加的那一邊）讀它；
  *                          下限（sink_floor）把沉溺抬上去不算「上升」，不受它影響。和衍生數值 sink_gain（特質）相加（sinkStepOf）
  */
@@ -224,14 +226,16 @@ export const PUMP_JAM = 'pump_jam'
 export const BURST_TAG = 'burst'
 
 /**
- * 抵抗的標籤（M4-followups-2 第 6 項；CORE_RULES 4.3 節沉溺分段的「抵抗誘惑與勸降」「抵抗控制類快駭」）：沉溺的分段、調校、藥給的是被動效果 { check: { tags: ['resist_lure'] } }
- * 這類「抵抗」的加減，由「被打的人」擲檢定（豁免）或「打的人」對他的防守值擲檢定時算：
- *   被打的人自己擲（效果 status 的 save）：這個狀態是控制類（kind: control）就帶 resist_control；save.tags 寫了 persuade（社交勸降）就帶 resist_lure。
- *   對他的防守值擲（效果 check 的 vs: will、firewall）：檢定的標籤對到下表（hack:control 是快駭的控制類，persuade 是勸降），他身上對應標籤的檢定加減就加進他的防守值
+ * 檢定的標籤 → 抵抗標籤（M4-followups-2 第 6 項；CORE_RULES 4.3 節「兩種抵抗」；dev/adr/0060 第三節）。沉溺的分段、調校、藥給的是被動效果
+ * { check: { tags: ['resist_lure'] } } 這類抵抗標籤的加減，由「被打的人」擲檢定（豁免）或「打的人」對他的防守值擲檢定時算：
+ *   被打的人自己擲（狀態的豁免 run.statusSave）：控制類（kind: control）的狀態帶 resist_control；save.tags 寫了這張表的鍵就帶對應的抵抗標籤（persuade、tease → resist_lure）。
+ *   對他的防守值擲（效果 check 的 vs: will、firewall；features/combat）：檢定的標籤對到這張表，他身上對應標籤的檢定加減就加進他的防守值
  *   （抵抗 −2 就是防守 −2，對他的 DC 低 2）。只有單位有對到角色（主角、夥伴、名冊上的人）才有被動效果可讀。
+ *   hack:control 是快駭的控制類，persuade 是勸降，tease 是誘惑攻擊（M7-tuning-core 從 features/combat 搬回；冰后的「抵抗誘惑」）。
+ * 和戰鬥修正 resist（抵抗修正：別人對他擲帶 other 的檢定時，加在 DC 上；技能與狀態寫）是兩件事。
  * 契約指令的抗拒帶 resist_contract，不在這裡（使用者 2026-11-25：沉溺的 −2 不套在契約指令上）。
  */
-export const RESIST_TAGS: Readonly<Record<string, string>> = { 'hack:control': 'resist_control', persuade: 'resist_lure' }
+export const RESIST_TAGS: Readonly<Record<string, string>> = { 'hack:control': RESIST_CONTROL, persuade: RESIST_LURE, [TEASE_TAG]: RESIST_LURE }
 
 /**
  * 沉溺每一次上升的加減（衍生數值；CHARACTER 5.2 節「沉溺每次上升的量 −1（最少 1）」與缺陷的 +1；M7-perk-stats）：features/character 定義（−5～5，基礎 0），
@@ -345,8 +349,9 @@ export const MOD_KINDS = [
    */ 'hit_adv',
   /** 別人打他時的優勢與劣勢（問的是被打的人，other 是攻擊的人）：看錯人囉的鏡像寫 −1（對方取低） */ 'hit_adv_against',
   /**
-   * 抵抗（M7-skill-mech-a K9）：別人對他擲帶 other 的檢定（run.save 的 other：釘住、勸降、快駭、誘惑）時，DC 加幾點（問的是 other，other 是擲骰的人，標籤是這次檢定的標籤）。
-   * 我很清醒：抵抗勸降與釘住 +1 寫成 { resist: 1, tags_any: [persuade, pin] }。他自己擲的豁免不算（那是 save）
+   * 抵抗修正（M7-skill-mech-a K9；CORE_RULES 4.3 節「兩種抵抗」）：別人對他擲帶 other 的檢定（run.save 的 other：釘住、勸降、快駭、誘惑）時，DC 加幾點
+   * （問的是 other，other 是擲骰的人，標籤是這次檢定的標籤）。我很清醒：抵抗勸降與釘住 +1 寫成 { resist: 1, tags_any: [persuade, pin] }。
+   * 他自己擲的豁免不算（那是 save）。和抵抗標籤 resist_*（被動效果 { check: { tags } }；RESIST_TAGS）不是同一件事
    */ 'resist',
   /**
    * 自己造的遮蔽受到的傷害（百分比；M7-skill-mech-a K2，值機的「你造的牆受到的傷害減半」寫 −50）：run.hurtCover 問造那一格的人（BattleCover.by；

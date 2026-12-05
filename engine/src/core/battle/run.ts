@@ -446,8 +446,11 @@ export class BattleRun implements BattleView {
   /**
    * 每層餘韻的一個數字（檢定加減、造成感載的百分比）：帶著標籤 afterglow_double 的人，正的（正面效果）加倍，負的照舊
    * （CORE_RULES 4.3 節 80～99「餘韻的正面效果加倍」；LEWD_SYSTEM 渴求；M4-core-gaps 第 8 項）。
+   * 帶著標籤 afterglow_none 的人，正的一律是 0（冰后「餘韻沒有正面」；優先於 afterglow_double），負的照舊
+   * （M7-tuning-engine E9；M7-tuning-core 從 features/tuning 的戰鬥修正搬回這裡，dev/adr/0060 第二節）。
    */
   afterglowPer(u: BattleUnit, n: number): number {
+    if (n > 0 && u.tags.includes(AFTERGLOW_NONE)) return 0
     return n > 0 && u.tags.includes(AFTERGLOW_DOUBLE) ? n * 2 : n
   }
 
@@ -1326,12 +1329,15 @@ export class BattleRun implements BattleView {
 
   /**
    * 狀態的豁免（applyStatus 用；和效果 status 的 save 同一套）：label 是基本功的名字（沒寫是屬性的名字）；控制類帶 resist_control、
-   * tags 寫了 persuade 的帶 resist_lure（RESIST_TAGS）；給的人不是自己時是「對他擲的」（check.before）。回傳過了沒（過了就沒上身）。
+   * tags 寫了 RESIST_TAGS 的鍵（persuade、tease、hack:control）的帶對應的抵抗標籤；給的人不是自己時是「對他擲的」（check.before）。回傳過了沒（過了就沒上身）。
    */
   private statusSave(target: BattleUnit, rule: BattleStatusRule, sv: StatusSave, by?: BattleUnit): boolean {
     const tags = [...(sv.tags ?? [])]
-    if (rule.kind === 'control' && !tags.includes('resist_control')) tags.push('resist_control')
-    if (tags.includes('persuade') && !tags.includes(RESIST_TAGS.persuade!)) tags.push(RESIST_TAGS.persuade!)
+    if (rule.kind === 'control' && !tags.includes(RESIST_CONTROL)) tags.push(RESIST_CONTROL)
+    for (const t of [...tags]) {
+      const r = RESIST_TAGS[t]
+      if (r && !tags.includes(r)) tags.push(r)
+    }
     const label = sv.skill ? this.k.stats.skillName(sv.skill) : this.k.stats.attrName(sv.attr)
     return this.save(target, sv.attr, sv.skill, sv.dc, label, [], tags, by && by.id !== target.id ? by : undefined).ok
   }
