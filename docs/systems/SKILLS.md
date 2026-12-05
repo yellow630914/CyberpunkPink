@@ -120,7 +120,7 @@
 
 - **技能不直接改三樣東西**：每回合回復的行動點、每回合回復的編輯點、敵人的承受層數。這三樣是戰場的節奏。能動它們的只有招牌技能與少數五階的終極技能，而且要寫明。
 - **每棵樹只有一個終極**可以動上面那三樣。
-- **觸發記號（連段）的寫法範本**：不做專用機制。「先給記號、別招有記號時加成並消耗」寫成三件事：給記號的招用 `status`，給一個 `kind: mark` 的狀態（例：`{ "status": { "id": "mark_combo", "kind": "mark", "turns": 2 } }`）；吃記號的招在效果裡寫 `branch { needs: { status: "mark_combo" }, then: [加成的效果, `unstatus` `mark_combo`] }`（有記號才走這一支，加成之後用 `unstatus` 消耗掉）；沒有記號時照一般的效果。餘韻層數也是同一種用法（DD1 之後記號可以帶層數）。欄位的正式寫法見 [DATA](DATA.md) 第 2 節（AUDIT-dd2 AR13）。
+- **觸發記號（連段）的寫法範本**：不做專用機制。「先給記號、別招有記號時加成並消耗」寫成三件事：（一）給記號的招掛一個 `kind: mark` 的戰鬥狀態：`{ "op": "status", "status": "mark_combo", "turns": 2 }`（`mark_combo` 是 `battle_statuses.json` 裡一列 `kind: mark` 的狀態，名字隨技能取）；（二）吃記號的招用 `branch` 判斷有沒有：`{ "op": "branch", "needs": { "status": "mark_combo" }, "do": [ <加成的效果>, { "op": "unstatus", "status": "mark_combo" } ], "else": [ <沒有記號時的一般效果> ] }`；（三）加成之後用 `unstatus` 把記號消耗掉（寫在 `do` 的最後）。餘韻層數也是同一種用法（DD1 之後記號可以帶層數）。欄位的正式寫法照 `engine/data/schemas/params/battle/` 的 `status`、`branch`、`unstatus`（AUDIT-dd2 AR13）。
 - **RAM 是同一個池**：潛網者的 RAM 加成（上限 +3、回復 +1）在現實的快駭也算。
 - 每個技能至少在一個戰場有效果。在它那棵樹「無」的戰場，那一欄一定是「—」。
 

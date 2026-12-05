@@ -1318,7 +1318,7 @@
          { "link": "master_copy",     "add_card": "card_backup_30s" },
          { "link": "inside_mail",     "add_card": "card_inside_scoop" },
          { "link": "live_footage",    "voice": 3 },
-         { "link": "source_safe",     "named_first_cut_null": true },
+         { "link": "source_safe",     "opponent_pr_first_round": -1 },
          { "link": "source_credible", "wind": 1 },
          { "link": "expose_verified", "opponent_pr_first_round": -1 },
          { "link": "second_source",   "add_card": "card_second_source" },
