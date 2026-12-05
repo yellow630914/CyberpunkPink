@@ -9,7 +9,7 @@ import type { OpTrigger } from './hooks'
 import type { Kernel } from '../../core'
 import type { ActionId, Cell, OnceRule, PrActionEntry, War } from './model'
 import { CELL_NAME, prActions } from './model'
-import { modsOf } from './mods'
+import { boardVars, modsOf } from './mods'
 import type { Run } from './run'
 import type { WhenVars } from './when'
 import { whenHolds } from './when'
@@ -22,9 +22,14 @@ export function prPoints(run: Run): number {
   return Math.max(0, Math.max(1, run.w.foe.strength * 2 + mod) + (run.w.foe_state.pr_mod ?? 0))
 }
 
-export function whenVars(run: Run): WhenVars {
+/**
+ * 對手的 when 看得到的數字。turn 是對手的回合裡給的：還剩幾點公關點（points）、這一回合發過幾次稿（releases）；
+ * 沒給（回合開始之前、收買與找上門的條件、AI 的判讀）points 是一回合的總點數、releases 是 0（M7-engine-followups-5 AC5 (a)）。
+ */
+export function whenVars(run: Run, turn?: { points: number; releases: number }): WhenVars {
   const w = run.w
   return {
+    ...boardVars(w), points: turn?.points ?? prPoints(run), releases: turn?.releases ?? 0,
     round: w.round, wind: w.wind, voice: w.voice.foe, your_voice: w.voice.you, score_gap: scoreOf(w, 'foe') - scoreOf(w, 'you'),
     can_capture: capturable(w, 'foe', run.rules, run.env).length, hand: w.hand.length, cred: run.cred,
   }
@@ -143,7 +148,7 @@ export function foeTurn(run: Run, plan: FoePlan | null = null): void {
     if (cost > pts || (def.min_strength !== undefined && w.foe.strength < def.min_strength)) return false
     if (def.limit?.per === 'turn' && (used[a.do] ?? 0) >= def.limit.n) return false
     if (def.limit?.per === 'war' && (w.used[`war:${a.do}`] ?? 0) >= def.limit.n) return false
-    if (!whenHolds(a.when, whenVars(run))) return false
+    if (!whenHolds(a.when, whenVars(run, { points: pts, releases: used.release ?? 0 }))) return false
     if (!perform(run, a.do, def, cost)) return false
     if (a.do === 'chase' || a.do === 'host') extraCaps++
     pts -= cost
@@ -165,7 +170,7 @@ export function foeTurn(run: Run, plan: FoePlan | null = null): void {
   }
 
   // 佔領：每回合一次的固定動作（追擊多一次）。capture_when 不成立的回合不佔（緋櫻前三回合只發稿存聲量）
-  const hold = w.foe.capture_when !== undefined && !whenHolds(w.foe.capture_when, whenVars(run))
+  const hold = w.foe.capture_when !== undefined && !whenHolds(w.foe.capture_when, whenVars(run, { points: pts, releases: used.release ?? 0 }))
   if (hold) run.note('對手這一回合不佔領，聲量存著。', { tag: 'opinion.foe.capture', data: { cell: null, hold: true } })
   for (let i = 0; i < 1 + extraCaps && !hold && w.turn !== 'ended'; i++) {
     // 推薦位：第一回合的第一次佔領一定搶指定的那一格（any_adjacent：不看相鄰與設防；城市事件鎖住的格子除外）

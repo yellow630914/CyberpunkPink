@@ -544,8 +544,9 @@ describe('對手的公關點與行動表（OPINION 4.4、5.2；V39）', () => {
       })
     }
 
-    it('寫壞的字串被擋：缺比較、不認得的變數與比較、or、結尾的 and、空字串', () => {
-      for (const bad of ['round', 'round >> 3', 'foo > 1', 'round > x', '', '   ', 'round > 1 or wind < 0', 'round > 1 and', 'round = 3', 'round > 1.5']) {
+    // or 從 M7-engine-followups-5 AC5 (a) 起收（不變式 2171）；always 不能和 or 接
+    it('寫壞的字串被擋：缺比較、不認得的變數與比較、always 接 or、結尾的 and、空字串', () => {
+      for (const bad of ['round', 'round >> 3', 'foo > 1', 'round > x', '', '   ', 'always or wind < 0', 'round > 1 and', 'round > 1 or', 'round = 3', 'round > 1.5']) {
         const r = parseWhen(bad)
         expect(r.ok, `「${bad}」`).toBe(false)
       }

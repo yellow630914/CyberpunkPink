@@ -53,6 +53,9 @@ export function captureDraft(k: Kernel, state: GameState, input: CaptureInput): 
   w.voice.you -= def
   w.cells[cell] = { owner: 'you' }
   w.captured++
+  // 對手的 when 看的計數（M7-engine-followups-5 AC5 (a)）：這一回合佔了幾格、其中從它手上搶的幾格
+  w.moves_used['turn:you_captured'] = (w.moves_used['turn:you_captured'] ?? 0) + 1
+  if (was === 'foe') w.moves_used['turn:you_took'] = (w.moves_used['turn:you_took'] ?? 0) + 1
   run.note(`你${was === 'foe' ? '從對手手上搶下' : '佔領'}「${CELL_NAME[cell]}」（花聲量 ${def}，${w.topic.scores[cell] + (w.bonus[cell] ?? 0)} 分；聲量剩 ${w.voice.you}）。`, {
     tag: 'opinion.capture', data: { cell, def, from: was, voice: w.voice.you }, plain: was === 'foe' ? '你從對手手上搶下了一格。' : '你佔下了一格。',
   })
@@ -182,6 +185,8 @@ export function bribeDraft(k: Kernel, state: GameState, input: BribeInput): Repo
   }
   delete w.pending
   delete w.offer
+  // 拒絕過幾次（對手的 when 的 bribe_refused；M7-engine-followups-5 AC5 (a)）
+  w.foe_state.refused = (w.foe_state.refused ?? 0) + 1
   run.note(`你回絕了 C$${price.toLocaleString('en-US')}。`, { tag: 'opinion.bribe', data: { accept: false, price }, plain: '你回絕了對手的價碼。' })
   const played = w.round
   advance(run)

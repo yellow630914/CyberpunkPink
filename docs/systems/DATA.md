@@ -333,7 +333,7 @@
 | `oneOf` | 只用來表示「這一格可以是 A 或 B」，剛好一支合格才算。有好幾個種類時，每一支用 `const` 的 `kind`、或各自必填的鍵分開，並寫 `additionalProperties: false` |
 | 最外層 | `kind`（要和檔名一樣，也要是引擎真的有的種類）、`x-cpp`、`type`、`properties`（一定有字串而且必填的 `id`）、`required`、`examples` |
 | 種類的 `x-cpp` | **必填**：`category`（`world`、`net`、`people`、`items`、`skills`、`enemies`、`events`、`quests`、`media`、`guides`、`rules`、`system` 之一：前十個是 [UI](../art/UI.md) 15.2.2 節編輯器的十類，`rules` 是規則表，`system` 是不給玩家看的）、`group`（15.2.2 節那一列的名字）、`label`（種類的中文名）、`edit`（`form` 表單，也能切 JSON；`json`；`readonly`；`hidden`）、`order`（同一類裡的順序）。**選填**：`prefix`（id 的前綴，例子的 id 要照它；沒有固定前綴的不寫）、`title`（清單上顯示哪一欄，預設 `name`；欄位表沒有 `name` 欄位時，那一筆寫了 `name` 就顯示它，否則是 `id`；寫了要是一個真有的欄位） |
-| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`requiredWhen`（條件必填）、`onlyWhen`（只在條件成立時寫；兩個的語意見下面「條件」一段）、`lenient`、`editorRequired`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面） |
+| 欄位的 `x-cpp` | `label`、`help`（表單上的名字與一句說明）、`widget`、`ref`（值是哪一個或哪幾個種類的 id）、`labels`（`enum` 每個值的中文名，鍵要在 `enum` 裡）、`readonly`（唯讀，規則表裡的數字欄，暫定，M7-plan Q3；底下的欄位跟著唯讀）、`requiredWhen`（條件必填）、`onlyWhen`（只在條件成立時寫；兩個的語意見下面「條件」一段）、`lenient`、`editorRequired`、`dialect`、`order`（表單上的順序，小的在前，沒寫的照宣告的順序排在後面）、`desc`（布林：這一欄是給 AI 的描述欄位，1.4 節）、`suggest`（正整數：建議字數，編輯器提醒、不擋；list 的是每一句；M7-context-core） |
 | `widget`（共 13 種） | `text`、`longtext`、`number`、`enum`、`ref`、`list`、`effects`、`requires`、`json`、`color`、`tags`、`toggle`（布林）、`group`（有 `properties` 的物件，底下的欄位一格一格畫）。**沒寫 `widget` 時照格式推**（先把型別裡的 `null` 拿掉再推：`["integer", "null"]` 是 `number`；只有 `null` 的推成 `json`；表單另外標這一格可以清成 `null`）：`cpp:effects` 是 `effects`，`cpp:requires` 是 `requires`，`cpp:text` 是 `longtext`；有 `ref` 的陣列是 `list`；字串的陣列是 `tags`；有 `ref` 是 `ref`；有 `enum` 是 `enum`；有 `oneOf` 或有好幾種型別是 `json`；布林是 `toggle`；數字是 `number`；字串是 `text`；有 `properties` 的物件是 `group` |
 | `lenient` | `validate` 其實沒有擋、編輯器只提醒的欄位，**要寫原因**。一致性測試的 (d)、(e)、(g)、(h) 會略過那一格與它底下的每一格。載入時只查格式、`ready` 才查引用或內容的欄位（地點、效果的種類），也寫 `lenient` |
 | `editorRequired` | 布林（M7-names）。**只在編輯器要求必填**：這一欄列在同一格的 `required`（表單標必填），但 `validate` 不擋沒寫的，遊戲照樣收。一致性測試的 (d) 拿掉它時不和 `validate` 比；欄位表的即時檢查沒寫它不算錯，世界編輯器報成提醒。只寫在物件的欄位上，而且那一欄要列在 `required`。用在每一種內容的名稱欄位（`name`；`quest` 是 `title`），`validate` 本來就擋的欄位不用寫 |
@@ -369,7 +369,7 @@
 
 ### 1.4 描述欄位（給 AI 的事實）
 
-> （M7-context-design，⚠ 待實作；dev/adr/0036；工單 dev/work/M7-context-core.md、M7-context-features.md、M7-context-data.md、IMP-12-context-convert.md）
+> （M7-context-design；dev/adr/0036。欄位的定義與載入檢查（`engine/src/core/content/desc.ts`）、揭露（`gateHolds`）、欄位表的 `x-cpp.desc`／`x-cpp.suggest` 已實作，M7-context-core；⚠ 待實作：各種描述的回答 M7-context-features、欄位表與資料 M7-context-data、轉換 IMP-12-context-convert）
 
 **是什麼**：某一筆內容（一個人、一個勢力、一個地方）的事實，寫在那一筆自己的欄位裡，在世界編輯器裡改。程式照任務與情況挑幾筆、每筆挑幾個欄位，放在請求的場景層（[PROMPTS](PROMPTS.md) 3.5 節）。事實不寫成世界書條目；世界書只管氛圍與通識（PROMPTS 9.1 節）。
 

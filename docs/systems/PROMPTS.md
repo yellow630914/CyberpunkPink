@@ -281,7 +281,7 @@ AI 工坊是設定裡的一區，所有和 AI 有關的管理都放在這裡。�
 | 錯誤的分類（M7-ai-core） | 見下面的表；自動重試看這個分類 |
 | 不支援結構化輸出時 | **由服務商（不是引擎）處理**：服務商拿掉請求裡的格式參數（Anthropic 的 `output_config.format`、OpenAI 的 `response_format`），改在 system 附一段「只回一個 JSON 物件，不要加說明、不要用程式碼區塊，格式要符合這個 JSON Schema（<名字>）：<Schema>」，回來的字再由引擎解析、驗證。帶 schema 的請求被 400 拒絕時，服務商記下這個來源不支援，之後都走這條路（同一個服務商實例內，不存檔）。**Anthropic 走原始串流事件**（`stream: true`，自己讀 `message_start`、`content_block_*`、`message_delta` 等事件，不用 SDK 的 `messages.stream` 整理器）；伺服器端備援換模型的 `fallback` 區塊也從這些事件讀。**來源的串流關掉時**（`options.stream` 是 false）四家都送不串流的請求（Anthropic、OpenAI 的 `stream: false`；Gemini 的 `generateContent`；Vertex 服務帳戶的 `:generateContent`），整段回來之後照串流的順序交出事件：思考、正文、工具呼叫、結束（用量、實際回答的模型、被拒絕的類別讀同一批欄位） |
 | 記錄每一次請求 | 每次嘗試記 `served`（服務商**實際回答**的模型；有值就記，不只在和請求的模型不同時才記，任務鏈列與用量統計讀它）與 `refusal`（被拒絕時服務商給的類別，任務鏈列顯示「被拒絕（<類別>）」） |
-| 快取分段 | system 最多分成 **3 個快取斷點**（標 `cache` 的分段；超過的拿掉標記，只留前 3 個），對應 3.1 節的斷點①②③；Anthropic 把標了的分段加 `cache_control`，沒有分段時整段 system 標一個斷點。**（M7-context-design，⚠ 待實作；3.4 節）**改成 system 最多 2 個（①②）；user 訊息多 `parts`（每一段的字與要不要標），場景層的最後一塊標場景斷點；整份最多 4 個。相容服務的 `cacheMark` 照 3.4 節的表（模型名稱有 gemini 時只標 system；`on_1h` 只加在 system 的斷點） |
+| 快取分段 | system 最多分成 **2 個快取斷點**（標 `cache` 的分段；超過的拿掉標記，只留前 2 個，`MAX_SYSTEM_BREAKPOINTS`），對應 3.1 節的斷點①②；user 訊息有 `parts`（每一段的字與要不要標），場景層的最後一塊標場景斷點；整份最多 4 個（`MAX_CACHE_BREAKPOINTS`；3.4 節；M7-context-core）。Anthropic 把標了的分段加 `cache_control`，沒有分段時整段 system 標一個斷點。**（M7-context-design，⚠ 待實作，M7-context-ui）**服務商照 `parts` 標場景斷點；相容服務的 `cacheMark` 照 3.4 節的表（模型名稱有 gemini 時只標 system；`on_1h` 只加在 system 的斷點） |
 | 連線測試 | **三項**：一般的文字、結構化輸出、工具調用（`connection_test`；不經過任務佇列、不算用量、不重試、不換備用）。服務商不支援的那一項顯示「不支援」，不算失敗；每一項顯示 ✓／✕、毫秒、錯誤句，並顯示實際回答的模型；每一項最多等 60 秒（逾時算 `timeout`） |
 
 **錯誤的分類**（照 SDK 的錯誤類別與 HTTP 狀態碼，**不比對訊息的文字**）：
@@ -361,10 +361,10 @@ messages
 （Agent 開的工具迴圈）assistant 的工具呼叫 ↔ 工具結果 …… → 快取斷點③跟著最後一則訊息走
 ```
 
-- **三層與場景層（M7-context-design，⚠ 待實作；dev/adr/0036）**：一份請求依「多久變一次」分三層。**每局**是 system（第 1～7 項，斷點①②照舊）；**每場景**是 user 最前面的場景層（第 8 項：地點、勢力、人的描述欄位，寫正文另有依區、依層、關鍵字觸發的世界書；一筆一塊，最後一塊標**場景斷點**）；**每次**是第 9～18 項。原本第 8 項的 `<worldbook>`（觸發的條目）拿掉：觸發的條目改成場景層裡的 `<lore>` 一塊一塊，常駐的照舊在 system 第 3 項。**描述與數字分開**：場景層只放字與不會變的身分（名字、年齡、性別、職業、勢力的名字），好感、親密度、敵對值、沉溺、屬性、價錢、DC 只在每次的那一層（`<cast>`、`<data>` 的 `relations`、`faction` 等）。
-- **system 不隨請求改變（M7-context-design，⚠ 待實作）**：同一個任務、同一個路由、設定沒改時，斷點①之前的字每一次都一樣。system 裡不放跟著這一次請求變的條件區塊（例：寫正文的 `<bystanders>`、`<direction>` 兩句改成一直都在；整條鏈固定的條件如 reward、relate 的 `scene` 可以留，段落宣告 `stable: true`）與每次不同的變數（例：`{{buzz}}` 搬到每次的那一層，`<buzz>` 一段，有才送）；說明場景層標籤的一句由任務的配方決定加不加（配方有場景層的種類就加），不看這一次有沒有內容。
+- **三層與場景層（M7-context-design；dev/adr/0036；M7-context-core）**：一份請求依「多久變一次」分三層。**每局**是 system（第 1～7 項，斷點①②照舊）；**每場景**是 user 最前面的場景層（第 8 項：地點、勢力、人的描述欄位，寫正文另有依區、依層、關鍵字觸發的世界書；一筆一塊，最後一塊標**場景斷點**）；**每次**是第 9～18 項。原本第 8 項的 `<worldbook>`（觸發的條目）拿掉：觸發的條目改成場景層裡的 `<lore>` 一塊一塊，常駐的照舊在 system 第 3 項。**描述與數字分開**：場景層只放字與不會變的身分（名字、年齡、性別、職業、勢力的名字），好感、親密度、敵對值、沉溺、屬性、價錢、DC 只在每次的那一層（`<cast>`、`<data>` 的 `relations`、`faction` 等）。
+- **system 不隨請求改變（M7-context-design；M7-context-core）**：同一個任務、同一個路由、設定沒改時，斷點①之前的字每一次都一樣。system 裡不放跟著這一次請求變的條件區塊（例：寫正文的 `<bystanders>`、`<direction>` 兩句改成一直都在；整條鏈固定的條件如 reward、relate 的 `scene` 可以留，段落宣告 `stable: true`）與每次不同的變數（例：`{{buzz}}` 搬到每次的那一層，`<buzz>` 一段，有才送）；說明場景層標籤的一句由任務的配方決定加不加（配方有場景層的種類就加），不看這一次有沒有內容。
 - **user 訊息的順序**（已實作，M7-core-prompts）：`<worldbook>`（觸發的條目）在最前面，接著是任務的段落（第 9～16 項），然後是 `<notes>`，`<previous_error>` 一定在最後。
-- **匯入的酒館預設生效時**（只有寫正文與潤色；2.6 節「排法」；已實作，M7-st-chat）：system 的第 1 項之前多開頭那一段 system 條目與橋接句（斷點①②的位置不變，H5 仍在最後）；messages 變成多則：前段其餘的條目、對話紀錄與深度注入、`late` 的條目，最後一則 user 是上面第 8～18 項（本次要求）；預填改成的指示排在第 17 項之後、第 18 項之前。**場景層（M7-context-design，⚠ 待實作）**照樣在最後一則 user 的最前面，但不標場景斷點（前面的對話紀錄每次不同，標了也讀不到）。
+- **匯入的酒館預設生效時**（只有寫正文與潤色；2.6 節「排法」；已實作，M7-st-chat）：system 的第 1 項之前多開頭那一段 system 條目與橋接句（斷點①②的位置不變，H5 仍在最後）；messages 變成多則：前段其餘的條目、對話紀錄與深度注入、`late` 的條目，最後一則 user 是上面第 8～18 項（本次要求）；預填改成的指示排在第 17 項之後、第 18 項之前。**場景層（M7-context-design；M7-context-core）**照樣在最後一則 user 的最前面，但不標場景斷點（前面的對話紀錄每次不同，標了也讀不到）。
 - **system 的尾巴是引擎接的**：最後兩行固定是輸出格式那一句（第 6 項）與 H5（第 7 項）。H5 不在玩家可關的開關裡，提示詞組、匯入、預設資料都寫不到也蓋不掉；世界書、自訂與成人區塊都排在它前面，所以蓋不到它。第 4 節的 H5 那一列照同一個意思（硬規則的列表仍列出 H5，位置在 system 最後）。
 - **成人的區塊放在斷點①之後、輸出格式之前**：一般與成人路由的 1～4 一字不差，共用快取。規則裡的 `<style>` 兩條路由都一樣（6.6 節）；成人路由多出來的文風合成 `<adult_style>`，放在成人區塊。
 
@@ -389,25 +389,25 @@ messages
 - **Agent 開時配方照樣注入**，AI 另外可以用查詢工具多查（[AI_TASKS](../plan/AI_TASKS.md) 7.1 節）。查到的結果算進同一份字數預算的「工具結果」那一欄，不擠掉配方的資料。
 - **不支援工具調用的服務商**開了 Agent 時，查詢改成程式預取：照配方的上限多附一輪，排在第 11 項的最後，用和工具結果**同一個格式化函式**排版。所以三種情況送出的資訊排法一致，只是誰去拿的不同。
 - 樣本（同類的零件、同範圍的事件、同類型的委託簡報）一律取**內建資料或玩家已經擁有的東西**，不取 AI 之前生成、還沒驗證過的。
-- **程式預先查好是預設（M7-context-design，⚠ 待實作）**：世界編輯器裡的事實（人、勢力、地方的描述欄位）由程式照任務與情況挑好，放在場景層（3.5 節）。AI 自己用工具查（`search_lore`、`get_character` 查描述欄位）**留給 Agent 模式**（[PLAN](../plan/PLAN.md) 3.1 節），這裡不定細節。
-- **配方的一類多兩個欄位（M7-context-design，⚠ 待實作）**：`each`（一筆最多幾個字）與 `fields`（每一種內容要哪幾個描述欄位，例 `{ "npc": ["personality", "wants"], "faction": ["business"] }`；只對場景層的種類有意義）。一筆超過 `each` 時從後面的欄位整段拿掉，只剩第一欄還超過時截到最後一個句號；整類超過 `chars` 時照挑法的順序拿掉後面的整筆。**玩家能調的**：筆數（下限～上限）、這一類的字數上限、一筆的字數上限、勾哪幾個欄位（只能從登記的欄位裡勾）、關掉（下限是 0 的類別）。
+- **程式預先查好是預設（M7-context-design；挑法 M7-context-core 已實作，各種描述的回答 ⚠ 待實作，M7-context-features）**：世界編輯器裡的事實（人、勢力、地方的描述欄位）由程式照任務與情況挑好，放在場景層（3.5 節）。AI 自己用工具查（`search_lore`、`get_character` 查描述欄位）**留給 Agent 模式**（[PLAN](../plan/PLAN.md) 3.1 節），這裡不定細節。
+- **配方的一類多兩個欄位（M7-context-design；M7-context-core）**：`each`（一筆最多幾個字）與 `fields`（每一種內容要哪幾個描述欄位，例 `{ "npc": ["personality", "wants"], "faction": ["business"] }`；只對場景層的種類有意義）。一筆超過 `each` 時從後面的欄位整段拿掉，只剩第一欄還超過時截到最後一個句號；整類超過 `chars` 時照挑法的順序拿掉後面的整筆。**玩家能調的**：筆數（下限～上限）、這一類的字數上限、一筆的字數上限、勾哪幾個欄位（只能從登記的欄位裡勾）、關掉（下限是 0 的類別）。
 
 **資料的種類**（各任務的配方從這張表選；欄位照 [DATA](DATA.md)）：
 
 | id | 內容 | 對應的查詢 |
 |---|---|---|
-| `actor` | 主角摘要：名字、稱呼、外觀一行（穿著與武器帶著染的主色調與副色調，[EQUIPMENT](../gear/EQUIPMENT.md) 第 9 節）、出身、六屬性與相關的基本功、裝備與快取格、明顯的義體、沉溺分段、餘韻層數。**（M7-context-design，⚠ 待實作）外觀那一行搬到場景層**（`person_desc` 的 `pc`），這裡只留名字、身分與數字 | `get_character('pc')` |
+| `actor` | 主角摘要：名字、稱呼、外觀一行（穿著與武器帶著染的主色調與副色調，[EQUIPMENT](../gear/EQUIPMENT.md) 第 9 節）、出身、六屬性與相關的基本功、裝備與快取格、明顯的義體、沉溺分段、餘韻層數。**外觀那一行搬到場景層**（`person_desc` 的 `pc`；M7-context-core），這裡只留名字、身分與數字 | `get_character('pc')` |
 | `actor_adult` | 主角的成人摘要：橋參數、傾向（軸與標籤）、性經歷摘要、會的體位與夜課技能（只在成人路由） | `get_character('pc','full')`、`get_sex_record` |
-| `cast` | 出場的人：id、名字、一句身分、和主角的關係一行。**（M7-context-design，⚠ 待實作）性格與外觀不放這裡**（現在的程式有帶，改由 `person_desc` 放在場景層） | `get_character` |
+| `cast` | 出場的人：id、名字、一句身分、和主角的關係一行。**性格與外觀不放這裡**（由 `person_desc` 放在場景層；M7-context-core：外殼內建的一行是「id：名字（關係）」） | `get_character` |
 | `cast_adult` | 出場的人的成人摘要：傾向、橋參數、性經歷摘要、會的體位與夜課技能、身上的道具 | 同上（成人路由） |
 | `relations` | 每個人和主角的關係：好感、親密度、關係描述、共同記憶 | `get_relationship` |
 | `memories` | 相關的記憶：照參與者、地點、關鍵字挑 | `search_memories` |
 | `rel_tags` | 關係標籤的清單（一行「id：名字」）：算關係提議標籤時只能用這裡列的（M7-ai-wiring 加的；dev/adr/0027 第四節） | — |
 | `here` | 這一格附近的文字地圖、在場的人、可去的地方 | `get_here` |
 | `faction` | 勢力對主角的好感與敵對值、文化分支、一句公開面貌。**（M7-context-design，⚠ 待實作）只留名字與數字**（好感、敵對值）；公開面貌、文化分支的樣子改由 `faction_desc` 放在場景層 | `get_faction` |
-| `place_desc` **（M7-context-design，⚠ 待實作；場景層）** | 地點的描述欄位：任務給的地點（`where`，例：委託所在的區、店所在的設施）在前；沒給時照主角所在：區 → 街區 → 要地（在要地裡時）→ 設施（站在設施上時）→ 網內的區（在網內時）。欄位照任務的 `fields`（`district`、`block`、`site`、`facility_type`、`net_region`；[DATA](DATA.md) 1.4 節） | 留給 Agent 模式 |
-| `person_desc` **（M7-context-design，⚠ 待實作；場景層）** | 人的描述欄位：主角（任務的 `fields` 有 `pc` 才有）→ 這一次的對象 → 任務給的當事人（照給的順序）→ 在場的人（地圖上看得到的人，照距離，同距離照 id）。固定 NPC 讀 `npc` 的描述欄位（`npc_desc` 改過的照改過的），生成的人讀 flavor，沒有 flavor 時由 `persona` 與外觀組一行；`personality` 沒寫時才帶 `persona.attrs`；`note` 永遠不送；`secret` 揭露之後才有 | 留給 Agent 模式 |
-| `faction_desc` **（M7-context-design，⚠ 待實作；場景層）** | 勢力的描述欄位：任務給的勢力（`factions`，例：對手、牌子）→ 挑到的人的勢力（照人的順序）→ 要地的擁有者 → 所在區的勢力（`district.factions` 的順序）；同一個勢力只算一次 | 留給 Agent 模式 |
+| `place_desc` **（場景層；挑法 M7-context-core 已實作，各種描述的回答 ⚠ 待實作，M7-context-features）** | 地點的描述欄位：任務給的地點（`where`，例：委託所在的區、店所在的設施）在前；沒給時照主角所在：區 → 街區 → 要地（在要地裡時）→ 設施（站在設施上時）→ 網內的區（在網內時）。欄位照任務的 `fields`（`district`、`block`、`site`、`facility_type`、`net_region`；[DATA](DATA.md) 1.4 節） | 留給 Agent 模式 |
+| `person_desc` **（場景層；挑法 M7-context-core 已實作，各種描述的回答 ⚠ 待實作，M7-context-features）** | 人的描述欄位：主角（任務的 `fields` 有 `pc` 才有）→ 這一次的對象 → 任務給的當事人（照給的順序）→ 在場的人（地圖上看得到的人，照距離，同距離照 id）。固定 NPC 讀 `npc` 的描述欄位（`npc_desc` 改過的照改過的），生成的人讀 flavor，沒有 flavor 時由 `persona` 與外觀組一行；`personality` 沒寫時才帶 `persona.attrs`；`note` 永遠不送；`secret` 揭露之後才有 | 留給 Agent 模式 |
+| `faction_desc` **（場景層；挑法 M7-context-core 已實作，各種描述的回答 ⚠ 待實作，M7-context-features）** | 勢力的描述欄位：任務給的勢力（`factions`，例：對手、牌子）→ 挑到的人的勢力（照人的順序）→ 要地的擁有者 → 所在區的勢力（`district.factions` 的順序）；同一個勢力只算一次 | 留給 Agent 模式 |
 | `inventory` | 背包與裝備的摘要，可以只取某一類 | `get_inventory` |
 | `commission` | 進行中的委託：階段、面、分支、連動、壓力條 | `get_commission` |
 | `net` | 子網的節點、追蹤度、控制節點 | `get_net` |
@@ -421,7 +421,7 @@ messages
 | 主資料 | `legal`、`goals`、`highlights`、`record`、`log`、`recent`、`commission`：各任務自己的必要資料，種類固定，只有筆數或字數可調的那幾類標在任務的配方裡 | 對應的 `get_*` |
 | `lore_hits` | 打聽與查詢類的答案池：程式先用 `search_lore` 與 `search_memories` 跑一次 | `search_lore` |
 
-**實作（M7-ai-wiring；dev/adr/0027 第六節）**：每一種資料由擁有它的地方登記（`k.prompts.data`），給一個照挑法排好、一行一筆的清單；外殼照任務的配方取前幾筆、照字數截掉後面的，放進 `<data>`，每一類一個子標籤。配方寫在預設資料 `tasks/<任務>.json` 的 `recipe`：`[{ "kind": 種類, "count": [預設, 下限, 上限], "chars": 字數上限 }]`（**M7-context-design，⚠ 待實作**：場景層的種類另寫 `"each": 一筆的字數上限, "fields": { 內容種類: [欄位] }`）；玩家在提示詞組的 `recipe` 調 `{ <種類>: { count?, off? } }`（**⚠ 待實作**：多 `chars?`、`each?`、`fields?`）。現在登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類還沒有人登記，配方寫了也不送；成人的 `actor_adult`、`cast_adult` 只在成人路由送。Agent 開時的預取與查詢工具還沒接。
+**實作（M7-ai-wiring；dev/adr/0027 第六節）**：每一種資料由擁有它的地方登記（`k.prompts.data`），給一個照挑法排好、一行一筆的清單；外殼照任務的配方取前幾筆、照字數截掉後面的，放進 `<data>`，每一類一個子標籤。配方寫在預設資料 `tasks/<任務>.json` 的 `recipe`：`[{ "kind": 種類, "count": [預設, 下限, 上限], "chars": 字數上限 }]`（場景層的種類另寫 `"each": 一筆的字數上限, "fields": { 內容種類: [欄位] }`；M7-context-core）；玩家在提示詞組的 `recipe` 調 `{ <種類>: { count?, off?, chars?, each?, fields? } }`（`chars`、`each`、`fields` 是 M7-context-core 加的）。現在登記的：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類還沒有人登記，配方寫了也不送；成人的 `actor_adult`、`cast_adult` 只在成人路由送。Agent 開時的預取與查詢工具還沒接。
 
 ### 3.3 字數
 
@@ -438,8 +438,8 @@ messages
 
 ### 3.4 快取
 
-- 斷點①在前段自訂之後，斷點②在成人區塊之後（輸出格式與 H5 在斷點之後，是引擎的常數），斷點③跟著工具迴圈的最後一則訊息走。**（M7-context-design，⚠ 待實作）多一個場景斷點**：在場景層的最後一塊（3.5 節）。
-- **最多 3 個斷點**（2.13 節的「快取分段」）：system 分成 `systemParts`，標 `cache` 的最多留前 3 個。**（M7-context-design，⚠ 待實作）改成 system 最多 2 個（①②）、整份請求最多 4 個**（Anthropic 的上限）：①、②（成人路由）、場景斷點、③（Agent，roadmap）。
+- 斷點①在前段自訂之後，斷點②在成人區塊之後（輸出格式與 H5 在斷點之後，是引擎的常數），斷點③跟著工具迴圈的最後一則訊息走。**多一個場景斷點**（M7-context-core）：在場景層的最後一塊（3.5 節；只有 `scene.cache` 開的任務標）。
+- **斷點的上限**（2.13 節的「快取分段」；M7-context-core）：system 分成 `systemParts`，標 `cache` 的最多留前 2 個（①②，`MAX_SYSTEM_BREAKPOINTS`）；整份請求最多 4 個（`MAX_CACHE_BREAKPOINTS`，Anthropic 的上限）：①、②（成人路由）、場景斷點、③（Agent，roadmap）。
 - 會讓快取失效的改動：任務規則、內容界線（改了篩選）、文風、城市常駐條目、常駐世界書、前段自訂。這些改了之後，下一次請求重建快取一次；用量統計會看到那一次命中率掉下來。場景層換場景或重排時重建一次（3.5 節）。
 - **前段不放會變的東西**：檢查會警告前段自訂裡用了 `{{time}}`、`{{district}}` 這類每次不同的變數，建議移到後段。**（M7-context-design，⚠ 待實作）**檢查擴到整個 system：任務規則裡用了每次不同的變數（含 `{{buzz}}`）或帶 `when`／`unless` 而沒有宣告 `stable` 的條件區塊，也警告。
 
@@ -454,7 +454,9 @@ messages
 
 - **待實測**：場景斷點在實際遊玩的命中率；OpenRouter 上的 Claude 收不收 user 內容陣列裡的 `cache_control`；OpenRouter 上的 Gemini 是不是只認最後一個斷點；DeepSeek 命中的單位與最短長度；OpenAI 要不要帶快取的路由參數。不編數字，用量統計的每層命中率（2.11 節）出來再定。
 
-### 3.5 場景層（M7-context-design，⚠ 待實作；dev/adr/0036）
+### 3.5 場景層（M7-context-design；dev/adr/0036）
+
+> 挑法、一筆一塊、黏著與場景備忘、世界書進場景層已實作（M7-context-core：`engine/src/shell/ai/scene.ts`、`k.prompts.desc`）。⚠ 待實作：各種描述的回答（M7-context-features）、下表各任務的預設（M7-context-data）。
 
 **放什麼**：配方裡標「場景層」的三種（`place_desc`、`person_desc`、`faction_desc`，3.2 節），寫正文另有依區、依層與關鍵字觸發的世界書（第 9 節）。每一筆是一塊，用自己的標籤：`<place id kind name>`、`<faction id name>`、`<person id name>`、`<lore name>`；不包外層的標籤。
 
@@ -527,7 +529,7 @@ messages
 配方的寫法：「種類：挑法，預設筆數（下限～上限），字數上限」。標「必要」的不能調。
 
 **實作對照（以程式為準）**：每個任務的「變動後段」一列，寫的是程式現在實際送進請求的標籤（`engine/src/shell/ai/*.ts` 各任務的 `build`；標籤的出處在 `engine/data/prompts/tasks/*.json` 的 `source` 欄與 `index.ts` 的 `PROMPT_SOURCES`）。規格寫了、程式還沒送的標籤不刪，標「（還沒接）」，將來補程式時照它接；程式送了、規格原本沒寫的，已補在那一列。規則文字（上面的區塊）裡提到的標籤也照這一列讀，標了「還沒接」的在請求裡找不到。
-- 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<worldbook>`（觸發的世界書）、`<notes>`（後段自訂）。**（M7-context-design，⚠ 待實作）**`<worldbook>` 拿掉：觸發的條目改成場景層的 `<lore>`，而且只有開了世界書的任務才有；每個任務的場景層（地點、勢力、人的描述欄位）預設見 3.5 節的表，下面各任務的「注入配方」列只列每次那一層的種類。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
+- 每個任務都有的：`<previous_error>`（自動重試時，一定在最後）、`<notes>`（後段自訂）。原本的 `<worldbook>` 拿掉了（M7-context-core）：觸發的條目改成場景層的 `<lore>`，而且只有開了世界書的任務才有；每個任務的場景層（地點、勢力、人的描述欄位）預設見 3.5 節的表，下面各任務的「注入配方」列只列每次那一層的種類。每個任務的 `<input>` 是機器讀的 JSON（假的服務商與測試讀它），內容和其他標籤重複，這裡不再一一列。
 - **注入配方（接上，M7-ai-wiring；dev/adr/0027 第六節）**：資料的種類登記在核心（`k.prompts.data`），每一類照挑法排好、一行一筆；外殼照預設資料 `tasks/<任務>.json` 的 `recipe`（格式 `[{ kind, count: [預設, 下限, 上限], chars }]`）取前幾筆、照字數截，放進 `<data>`，每一類一個子標籤（例：`<data>` 裡的 `<actor>`、`<rel_tags>`）；玩家在提示詞組調筆數或關掉選用的類別，下限大於 0 的關不掉。現在登記的種類：外殼內建 `actor`、`cast`、`here`、`continuity`；npcs 的 `relations`、`memories`、`rel_tags` 與 fixer 的 `commission`（M7-ai-wiring-b、-a，已接）。其餘種類（`faction`、`inventory`、`samples`、`recent_outputs`……）還沒有人登記，配方寫了也不送。各任務的配方已寫在預設資料（M7-ai-wiring-data；judge、narrate、relate 與五個填表任務），沒寫 `recipe` 的任務沒有 `<data>`。目前主角、對象等資料仍同時放在各任務自己的 `<input>` 與那一列的標籤裡（和配方的 `actor`、`cast` 有重疊，待使用者決定）。
 - 「本次要求」目前只有 `<direction>`（玩家的導演意圖；有寫才送）、寫正文的 `<mode>` 與續寫的 `<written>`；沒有 `<direction>` 的任務，「本次要求」一律是（還沒接）。
 - 程式裡有登記的任務：judge、reward、relate、narrate、polish、scene_gate、scene_turn、scene_talk、sex_record、sink、tendency、design_part、通用的 intent（含 5.7 的 `pr_move`：判讀 `intent:pr_move`，M5 已接）與 text（含 stream_goal、stream_chat、footage_caption 三槽）、生圖的 image_prompt 與 storyboard。
@@ -615,7 +617,7 @@ messages
 
 **報告的種類**各有一行寫法提示（還沒接：程式現在沒有依種類送這一行提示；`gig`、`broadcast`、`deal` 三種由上面同名的模式代替，M7-chains）：`gig` 寫成一場團的尾聲、`combat` 照 timeline 寫到細節、`netrun` 用網內的質感、`broadcast` 寫觀眾的反應與收播、`deal` 寫話裡的角力、`downtime` 短而安靜、`move` 只寫走進新地方的第一眼、`craft` 寫做東西的人與手上的活。
 
-**`{{buzz}}`（暫定；使用者 2026-12-04；dev/adr/0026）**：**（M7-context-design，⚠ 待實作）改成每次的那一層的 `<buzz>` 一段（有才送），execution 那一條只留說明「`<buzz>` 是城裡最近在傳的事……」；寫在 system 會讓每一次請求的快取斷點①都沒中（dev/adr/0036 第四節）。以下是現在的做法：**預設資料把「城裡最近在傳的事」寫在 execution 最後一條（不寫在前段；`direction`、`bystanders` 有沒有才送，放在那兩段會常常沒有），沒有閒話時整句只剩說明、讀得通；成人任務不加。
+**閒話 `buzz`（暫定；使用者 2026-12-04；dev/adr/0026；M7-context-core 改）**：每次的那一層放 `<buzz>` 一段（有才送；預設資料 narrate 寫 `"volatile": ["buzz"]`），execution 最後一條只留說明「`<buzz>`（有才有）是城裡最近在傳的事……」，不寫 `{{buzz}}`：寫在 system 會讓每一次請求的快取斷點①都沒中（dev/adr/0036 第四節）。成人任務不加。
 
 **polish（潤色）**：規格這一節原本沒寫，程式有（`freeAction.ts`）。規則只有「只改文字，不改任何結果」，並帶 `<results>` 每一行照樣要在；輸出照寫正文一樣收 `<covered>`。**實際送的**：`<text>`（要潤的正文）、`<results>`、`<input>`；不帶 `<bystanders>`、`<direction>`。走一般路由，成人場景收尾時用成人的文風；退路是原文照樣留著。
 
@@ -1145,7 +1147,7 @@ NPC 在 scene_turn 選了說話時，一樣跑 scene_talk，說的人換成那�
 | 內容界線 `{{limits}}` | system 第 2 項 | 只讀，由篩選產生（第 8 節） |
 | 文風 `{{style}}` | 寫文字的任務的規則塊裡、硬規則之後（system 第 1 項）；成人向的多出來的在 `<adult_style>`（第 5 項） | 可改（6.6 節） |
 | **城市常駐條目** | system 第 3 項，每個任務都帶 | 可改，可恢復預設 |
-| **用語規定** `style`（M7-context-design，⚠ 待實作；P3） | system 第 3 項、城市常駐之後；只給任務預設資料的 `shared` 寫了 `style` 的任務（預設只有 narrate、polish）。內容是 WORLD 第 7 節「用語對照」與 7.1 節「容易混的詞」的完整版（約 860 字，`lore.style_block.json`）；城市常駐的節錄版照舊 | 可改，可恢復預設 |
+| **用語規定** `style`（M7-context-design；P3。預設資料的 `shared` 的放法 M7-context-core 已實作，這一塊的資料 ⚠ 待實作，M7-context-data） | system 第 3 項、城市常駐之後；只給任務預設資料的 `shared` 寫了 `style` 的任務（預設只有 narrate、polish）。內容是 WORLD 第 7 節「用語對照」與 7.1 節「容易混的詞」的完整版（約 860 字，`lore.style_block.json`）；城市常駐的節錄版照舊 | 可改，可恢復預設 |
 | 正文正則 | 存檔前套在正文上 | 可改（6.8 節） |
 | 成人場景規則、戰敗規則 | 成人路由的 system 第 5 項 | 硬規則以外可改（7.4、7.6 節） |
 
@@ -1397,13 +1399,13 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 方式 | 什麼時候送 | 放哪 |
 |---|---|---|
 | 常駐 | 每次 | 固定前段 |
-| 關鍵字 | 比對文字（9.4 節）命中 `key` | 後段 `<worldbook>`（（M7-context-design，⚠ 待實作；dev/adr/0036）：場景層的 `<lore>`，同一個場景黏著） |
-| 依區 | 主角所在的區（或報告的 `location`）在 `districts` 裡 | 後段（⚠ 待實作：場景層） |
-| 依層 | 現在在網內（`state.location.subnet` 有值）對 `layer: net` 的條目，不在網內對 `layer: meat`（暫定；報告的網內節拍與潛入，外殼組比對文字時另外處理） | 後段 |
+| 關鍵字 | 比對文字（9.4 節）命中 `key` | 場景層的 `<lore>`（同一個場景黏著；M7-context-core，原本是後段 `<worldbook>`） |
+| 依區 | 主角所在的區（或報告的 `location`）在 `districts` 裡 | 場景層 |
+| 依層 | 現在在網內（`state.location.subnet` 有值）對 `layer: net` 的條目，不在網內對 `layer: meat`（暫定；報告的網內節拍與潛入，外殼組比對文字時另外處理） | 場景層 |
 | 停用 | 不送 | — |
 
 - 每個任務收哪幾種方式，寫在那個任務頁的「世界書的範圍」（第 5 節各任務的「世界書」一列是預設）。實作讀 `Promptset.tasks[鍵].lore.modes`：沒寫是全部；不在清單裡的方式，這個任務的條目狀態是 `idle`（13.2 節）。
-- **開關與放的位置（M7-context-design，⚠ 待實作；dev/adr/0036）**：任務設定多 `lore.on`（沒寫是關）與 `lore.form`（`full`／`brief`）。**預設資料只有 narrate 寫 `on: true`、`form: full`**；其他任務預設不帶，玩家可以在 AI 工坊打開，打開時預設 `brief`。關著時這個任務的條目狀態一律是 `idle`，成人常駐也跟著不送（W7）。開著時常駐的放在 system 第 3 項（成人常駐在成人區塊），依區、依層、關鍵字觸發的放在場景層，一條一塊（3.5 節）。城市常駐條目（6.1 節）不是世界書，不受這個開關影響。
+- **開關與放的位置（M7-context-design；dev/adr/0036；開關、放的位置與 `LoreQuery` 的 off、form、keep 是 M7-context-core；短版是世界書功能的事，⚠ 待實作，M7-context-features；預設資料的 narrate ⚠ 待實作，M7-context-data）**：任務設定多 `lore.on`（沒寫是關）與 `lore.form`（`full`／`brief`）。**預設資料只有 narrate 寫 `on: true`、`form: full`**；其他任務預設不帶，玩家可以在 AI 工坊打開，打開時預設 `brief`。關著時這個任務的條目狀態一律是 `idle`，成人常駐也跟著不送（W7）。開著時常駐的放在 system 第 3 項（成人常駐在成人區塊），依區、依層、關鍵字觸發的放在場景層，一條一塊（3.5 節）。城市常駐條目（6.1 節）不是世界書，不受這個開關影響。
 - Agent 開時 AI 還可以用 `search_lore` 自己查；查到的條目照樣受 `adult`、`topics`、`gate`、`tasks` 過濾，並算進 9.6 節的預算。（M7-context-design，⚠ 待實作；dev/adr/0036）AI 自己查留給 Agent 模式（[PLAN](../plan/PLAN.md) 3.1 節），細節到時候再定。
 - **秘密靠 `gate` 保護**：固定 NPC 的秘密、主線的真相、流竄 AI 的細節，拆成「公開」與「揭露後」兩個條目，後者要旗標或沉溺才存在。AI 在玩家發現之前看不到，也就不會說溜嘴。
 
@@ -1433,7 +1435,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 其他常駐 | 3,500（⚠ 待實作：2,000） | 依 `order` 保留前面的；超出的標「超出預算」（`over_budget`），預覽裡看得到 |
 | 依區＋依層 | 2,000（⚠ 待實作：1,000） | 同上 |
 | 關鍵字＋`search_lore` | 5,000（⚠ 待實作：3,000） | 先依命中次數（多的先）、再依 `order`（⚠ 待實作：只照 `order`、再照 uid） |
-| 合計 | 12,000（⚠ 待實作：6,000） | 和那邊的預設相同；玩家可調 |
+| 合計 | 6,000（`LORE_BUDGET`；M7-context-core，原本 12,000） | 和那邊的預設相同；玩家可調 |
 | 成人常駐 | 2,000 | 另計，只在成人路由 |
 
 **（M7-context-design，⚠ 待實作；dev/adr/0036）排序與預算**：每一組都照固定的 `order`、再照 uid 排（照 ElondiaRPG；命中次數每次不同，照它排會讓順序跳、快取沒中）。人物、勢力、區搬進描述欄位、條目照「短、清楚、不帶偏」縮短之後，預算的預設降成上表括號裡的數字（暫定，轉換完再跑一次預算試跑，待實測）。轉換時照類別給 `order`：常駐 0～99、依區與依層 100～199、文化 200～299、世界與日常 300～399、傳聞 400～499、流竄 AI 的蠱惑 500～599。
@@ -1690,7 +1692,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 - `recipe` 的 `kind` 只能是 3.2 節表裡的 id；玩家的修改只存 `count` 與 `maxChars`，以及選用類別的開關。
 - `lore`（暫定讀法，實作在 `engine/src/features/lore/model.ts` 的 `readTaskLore`）：`modes` 是這個任務收哪幾種方式（沒寫是全部；不在清單的回 `idle`；不認得的值略過）；`match` 只是任務頁顯示用的提示，比對的文字由外殼組好放在 `LoreQuery.scan`，引擎不讀它；`maxChars` 是這個任務的世界書合計預算，和 `LoreQuery.budget` 取較小的（負數或非數字略過）。
 - `required` 是必要的類別，玩家看得到、改不了。
-- **（M7-context-design，⚠ 待實作；dev/adr/0036）**多三樣：`lore.on`（沒寫是關；預設資料只有 narrate 寫 `true`）、`lore.form`（`full`／`brief`，沒寫時 `on` 的任務是 `brief`、narrate 寫 `full`）；`scene: { "cache": true }`（同一個場景會連著問的任務：黏著並標場景斷點，3.5 節）；配方裡場景層的種類寫 `each` 與 `fields`，例：`{ "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } }`。
+- **（M7-context-design；dev/adr/0036；M7-context-core）**多五樣：`lore.on`（沒寫是關；預設資料只有 narrate 寫 `true`）、`lore.form`（`full`／`brief`，沒寫時寫正文的任務是 `full`、其他是 `brief`）；`scene: { "cache": true }`（同一個場景會連著問的任務：黏著並標場景斷點，3.5 節）；`volatile`（每次不同的變數 id，變數字典裡標 volatile 的才算：每一個在每次的那一層放自己一段 `<id>`，排在 `<data>` 之後，值是空的不送）；`shared`（共用區塊的鍵，city 與成人的不算：照順序放在 system 的城市常駐之後，各包 `<鍵>`）。配方有場景層的種類或世界書開著時，城市常駐與共用區塊之後另放一句場景層的說明（`shared.scene_note` 可以蓋過）；配方裡場景層的種類寫 `each` 與 `fields`，例：`{ "kind": "person_desc", "count": [4, 0, 8], "chars": 1200, "each": 300, "fields": { "npc": ["personality", "wants", "fears"] } }`。
 
 ### 13.3 一個提示詞組的匯出
 

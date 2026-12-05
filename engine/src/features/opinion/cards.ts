@@ -250,8 +250,25 @@ export function playDraft(k: Kernel, state: GameState, input: PlayInput): Report
     }
   }
 
+  // 對手的 when 看的計數（M7-engine-followups-5 AC5 (a)）：這一回合出了幾張哪一種（turn: 每回合清掉）、整場的假料與水軍（war:）
+  countPlay(w, c, pushed)
+
   const summary = run.beats.map((b) => b.text).join('')
   return run.draft(PLAY_ACTION, busted ? 'busted' : 'played', summary)
+}
+
+/** 出一張牌記進 when 的計數：you_line（往它那邊推的另記 you_apology）、you_fuel、you_fake、you_army、you_mute、you_shift；假料與水軍也記整場的。 */
+function countPlay(w: War, c: { kind: string; means?: string; fake?: boolean }, pushed: number): void {
+  const bump = (key: string) => { w.moves_used[key] = (w.moves_used[key] ?? 0) + 1 }
+  if (c.kind === 'line') {
+    bump('turn:you_line')
+    if (pushed < 0) bump('turn:you_apology')
+  }
+  if (c.kind === 'fuel') bump('turn:you_fuel')
+  if (c.fake) { bump('turn:you_fake'); bump('war:you_fake') }
+  if (c.kind === 'means' && c.means === 'army') { bump('turn:you_army'); bump('war:you_army') }
+  if (c.kind === 'means' && c.means === 'mute') bump('turn:you_mute')
+  if (c.kind === 'means' && c.means === 'shift') bump('turn:you_shift')
 }
 
 /** 被拆穿的反噬：風向往對手那邊、公信力（有人定義這個量表才扣）。 */

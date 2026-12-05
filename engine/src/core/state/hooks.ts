@@ -189,7 +189,7 @@ export interface HookMap {
   /**
    * 組一份 AI 請求時問「這一次要帶哪些世界書條目」（PROMPTS 第 9 節、3.1 節第 4、6、10 項；dev/work/M7-core-prompts.md）。
    * 世界書的功能（features/lore，M7-lore）回答：每一筆是一個條目在這一份請求裡的狀態。外殼（shell/ai/compose.ts）只送狀態是
-   * constant（常駐：system 第 4 項；adult 的放第 6 項，只在成人路由）與 triggered（觸發：messages 的 <worldbook>）的，其餘只給 AI 工坊的預覽看。
+   * constant（常駐：system 第 4 項；adult 的放第 6 項，只在成人路由）與 triggered（觸發：場景層一條一塊 <lore name>；M7-context-core，原本是 <worldbook>）的，其餘只給 AI 工坊的預覽看。
    * 預算、比對、內容篩選、gate、成人與否由回答的功能自己算（budget 是字數上限）；外殼不重算，只在一般路由把標了 adult 的拿掉。
    * 處理函式只讀，不改狀態；同一份輸入要得到同一個答案（試跑與預覽才對得上）。沒有人回答就是沒有世界書。
    */

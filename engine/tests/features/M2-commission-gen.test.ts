@@ -559,7 +559,9 @@ describe('generate：詞條', () => {
     const g3 = setup({ rep: 35, content: [pack({ commission_modifier: [extra] })] })
     for (const o of many(g3, 20)) {
       expect(o.commission.modifiers).toEqual(['md_more'])
-      expect(o.commission.alert_start).toBe(10)
+      // 寫了 stage 的 alert_start 是那一段開始時的加減，寫進 mod_fx（M7-engine-followups-5 GP10；以前併進整件的 alert_start）
+      expect(o.commission.alert_start).toBeUndefined()
+      expect(o.commission.mod_fx).toEqual([{ id: 'md_more', stage: 2, alert_start: 10 }])
       const st = stagesOf(o)
       const normal = genRules(g3.k).encounters[gradeOf(o)]!.normal.length
       expect((st[1]!.faces.meat!.encounter as string[]).length).toBe(normal + 2)

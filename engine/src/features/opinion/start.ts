@@ -207,6 +207,7 @@ export function startDraft(k: Kernel, state: GameState, setup: OpinionSetup, ori
   const pos = layOut(w, kindEntry, yourStart)
   for (const c of pos.you) w.cells[c] = { owner: 'you' }
   for (const c of pos.foe) w.cells[c] = { owner: 'foe' }
+  w.you_start = [...pos.you]
 
   // 牌庫：目錄裡每一種基本牌放 basic 張，加上帶進來的料與開場多給的牌，洗牌
   const deskIds = w.desk.map((s) => s.actor)

@@ -546,3 +546,4 @@ tools/import/
 
 - **委託連動補齊（DOC-links-fill 回報，2026-12-05）**：`commission_link` 進包 49→78；剩 23 列是轉換器不讀陣列寫法。AF1～AF7 總指揮決定：AF1 輿論面一律 `ease` 維持；AF2 轉換器讀陣列（也認舊的「a、b」），併進下一張 cpp-data 工單；AF3 `bought_slot`、`decoy_news` 的 `from` 照代理；AF4 `verified` 統一 [`meat`, `net`]；AF5「大勝才給」先不加欄，只有輿論結果連動用（引擎預設）；AF6、AF7 照代理。
 - **無人機更正**：DOC-items-rewrite 原提案刪 8 筆無人機設計圖，總指揮查證後不刪（它們是玩家取得無人機的來源），見該檔開頭第 3 點。
+- 2026-12-05：DOC-items-gaps 完成（文件代理；AI2～AI4、AI7、AI8）：LEWD 風格表加 id、6 零件代價改「命中 −1」、型表 5 件改設計圖（blueprint 進包 320→325、part 724→719）、沉船帶 4 件構裝補欄（轉換器 `do_construct_v` 還不讀新欄，partial 仍 4）；unresolved 127→114。見 [IMP-16-items-syntax](IMP-16-items-syntax.md) 末尾。

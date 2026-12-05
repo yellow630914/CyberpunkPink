@@ -67,3 +67,37 @@
 - AI7：缺的侵入度、沉溺、價依同級合理值補進文件；收贓參考價照讀成授權價。
 - AI8：沉船帶 4 筆構裝依同級合理值補欄。
 - 另：`test_net_batch` 失敗，網路敵人重轉時一起查。
+
+## 文件補齊紀錄（DOC-items-gaps，文件代理，2026-12-05）
+
+依「總指揮審定 AI1～AI8」只做文件的部分；動的檔：`docs/gear/ITEMS.md`、`docs/systems/LEWD_SYSTEM.md`，沒動程式與字典，沒 commit。
+
+| 項目 | 前 | 後 |
+|---|---|---|
+| unresolved | 127 | **114**（part 6 筆條件代價已清，其餘 105＋9 風格標籤等轉換器讀 id 字典） |
+| blueprint 進包 | 320 | 325（型表 5 件改設計圖，partial 0） |
+| part 進包 | 724 | 719（少 5：搬去設計圖） |
+| construct partial | 4 | 4（文件已補欄，轉換器 `do_construct_v` 還讀舊欄位） |
+| `check.py` | 0 | 0 個問題 |
+
+做了什麼：
+- AI2：LEWD_SYSTEM 第 2 節風格表加 `id` 欄（14 個帶流竄 AI 的＋8 個只是穿著的拆成逐列，共 22）；ITEMS 2.8 節加一句「中文名對 id」。
+- AI3：`part_wide_bore_mod1～3`、`part_wide_bore_max`、`part_hellmouth_mod3`、`part_hellmouth_max` 改「代價：命中 −1」，原句放「說明：近似：…」；2.9 節退格那句拿掉「沒有致動器時命中 −1」。
+- AI4：`part_last_shot`→`wpn_last_shot`、`part_singing_phoenix`→`wpn_singing_phoenix`（基礎欄加「類：手槍」）、`part_open_once_more`→`cyb_open_once_more`（腦）、`part_silver_duty_pack`→`cyb_silver_duty_pack`（軀幹）、`part_who_taught_you`→`cyb_who_taught_you`（腦）；授權＝原收贓價 ÷ 30%，成品價依同級推。
+- AI7：`cyb_no_trace` 移到 13 節的義體表，沉溺 6、侵入、成品 90,000；12 節義體表價欄改「價（成品）」。
+- AI8：沉船帶 4 件拆成四張表（級 V、合法違禁、傷害／距離／RAM／遮蔽、防護 7、行動點 1／RAM 2、管理動作 JSON）；`cs_confession` 改 4d6；`cs_body_iron_maiden` 武器改「刑架」：4d6 神經，距離 1，1 RAM，效果句移到特性；`mf_old_seven` 牌子改「星旗（孤星連改的 M-40）」、`skin_gray_work` 改「無牌（公司配發）」。
+
+### 問題（AK1 起）
+
+| 編號 | 前因 → 後果 | 建議 |
+|---|---|---|
+| AK1 | 13 節沉船帶表欄位已補，但 `do_construct_v` 只讀舊欄（類、屬性、從哪來），4 筆仍 partial。 | cpp-data 小工單：`do_construct_v` 讀級、合法、原型、傷害、距離、RAM、行動點、防護、管理動作；`cs_service_down` 的類欄「（霰彈槍原型）」改讀 `霰彈槍`。 |
+| AK2 | 5 件零件改成設計圖後 id 變了，`tools/import/dict/items.json` 還有舊 `part_` id（`part_last_shot` 等 5 筆）；`cyb_no_trace` 的列也換了表。 | 重跑轉換器後同步字典；其他文件沒有引用舊 id（已 grep）。 |
+| AK3 | 6 件槍管改成無條件命中 −1 後，份量欄仍照原本退 0.5 格（原句是條件式）；字面上命中 −1 退 1 格。 | 數字平衡階段統一：要嘛份量加 0.5，要嘛 2.9 節註明這 6 件照條件式退 0.5。 |
+| AK4 | `cyb_open_once_more`（機甲武器槽）與 `cyb_silver_duty_pack`（急救）是近似成義體；引擎沒有「機甲多一個掛點」「內藏急救包」這兩種義體機能。 | 先當 `_raw` 文字；之後工單 D 決定要不要做機能，不做就留作任務報酬的說明文字。 |
+| AK5 | `cs_confession` 近身 5d6／遠 3d6 改成一律 4d6（近似）。 | 構裝加 `far` 欄（小引擎工作）後再改回分段。 |
+| AK6 | 風格 id 是我擬的（`pinup`、`nightlife`、`xianxia`、`couture`、`ninkyo`、`workwear` 等）；引擎測試只用過 `maid`、`idol`、`sakuramachi`。 | 認可這組 id 後，轉換器依 LEWD 表寫 `style_tag`，並核對引擎 `style_tag` 的現有值。 |
+
+
+## 總指揮審定 AK1～AK6（2026-12-05）
+- 全部照建議。AK1、AK2 併入 IMP-17 轉換器工單；AK3 留平衡階段；AK6 認可代理擬的 22 個風格 id。

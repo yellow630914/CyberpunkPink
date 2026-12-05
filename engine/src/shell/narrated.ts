@@ -57,8 +57,8 @@ export interface NarratedInput {
 
 /**
  * 寫正文收到的輸入：報告的摘要（成人的報告帶 adult）、定案的結果、玩家的寫法指令（有才有）。戰鬥結束與場景結束的鏈也用它。
- * report.people（M6 收尾；shell/ai/people.ts 的 peopleFor）：主角、報告的 actor 與隊伍裡每個人的描述（NPC 的三段描述與關係標籤、主角與夥伴的外觀；
- * 草稿帶 adult 而且篩選開著時外觀含私處）；沒有任何人有描述就沒有這個鍵。
+ * report.people（shell/ai/people.ts 的 peopleFor；M7-context-core）：主角、報告的 actor 與隊伍裡每個人，每人只有 id、名字與關係標籤；
+ * 外觀與描述在場景層（寫正文的 build 照 people 填 who）。
  * bystanders（M6-people-core；dev/adr/0023 P10）：身邊看得到、沒參與這件事的人（排除主角、隊伍、報告的 actor 與 party），最多 4 位；沒有就沒有這個鍵。
  */
 export function narrateInputOf(k: Kernel, state: GameState, draft: ReportDraft, mode: string, direction?: string): NarrateInput {

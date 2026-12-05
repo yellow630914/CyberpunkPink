@@ -3,7 +3,7 @@
 
 import type { OpMod, OpModKind, OpPassive } from './hooks'
 import type { War } from './model'
-import { CELLS, MARK_WAR } from './model'
+import { CELLS, MARK_WAR, ROWS, neighbors, rowOf } from './model'
 import type { WhenVars } from './when'
 import { whenHolds } from './when'
 
@@ -13,7 +13,7 @@ export interface Env {
 }
 export const DEFAULT_ENV: Env = { cred: 50 }
 
-/** when 看得到的數字（can_capture 在修正裡一律是 0）。 */
+/** when 看得到的數字（can_capture 在修正裡一律是 0；points、releases 只有對手的回合裡有，這裡沒有，當 0）。 */
 export function modVars(w: War, env: Env): WhenVars {
   let you = 0
   let foe = 0
@@ -22,7 +22,39 @@ export function modVars(w: War, env: Env): WhenVars {
     if (w.cells[c].owner === 'you') you += s
     else if (w.cells[c].owner === 'foe') foe += s
   }
-  return { round: w.round, wind: w.wind, voice: w.voice.foe, your_voice: w.voice.you, score_gap: foe - you, can_capture: 0, hand: w.hand.length, cred: env.cred }
+  return { ...boardVars(w), round: w.round, wind: w.wind, voice: w.voice.foe, your_voice: w.voice.you, score_gap: foe - you, can_capture: 0, hand: w.hand.length, cred: env.cred }
+}
+
+/** 你這一回合出的牌與佔的格子（turn: 計數）：對手的回合在你結束回合之後、新的一回合清掉之前，所以就是「你剛結束的這一回合」 */
+const TURN_COUNTERS = ['you_line', 'you_fuel', 'you_fake', 'you_army', 'you_mute', 'you_shift', 'you_apology', 'you_captured', 'you_took'] as const
+
+/**
+ * when 多的變數（M7-engine-followups-5 AC5 (a)）：格子、排、強度、起始格、你出的牌與佔的格子、整場的假料與水軍、拒絕收買幾次、是不是被雇來的。
+ * 對手的回合與修正共用；points、releases 由對手的回合給（foe.ts 的 whenVars）。
+ */
+export function boardVars(w: War): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const r of ROWS) { out[`foe_row_${r}`] = 0; out[`you_row_${r}`] = 0 }
+  let foeN = 0
+  let youN = 0
+  for (const c of CELLS) {
+    const o = w.cells[c].owner
+    out[`foe_${c}`] = o === 'foe' ? 1 : 0
+    out[`you_${c}`] = o === 'you' ? 1 : 0
+    if (o === 'foe') { foeN++; out[`foe_row_${rowOf(c)}`]! += 1 }
+    if (o === 'you') { youN++; out[`you_row_${rowOf(c)}`]! += 1 }
+  }
+  out.foe_cells = foeN
+  out.your_cells = youN
+  out.near_your_start = (w.you_start ?? []).some((s) => neighbors(s).some((n) => w.cells[n].owner === 'foe')) ? 1 : 0
+  out.strength = w.foe.strength
+  for (const key of TURN_COUNTERS) out[key] = w.moves_used[`turn:${key}`] ?? 0
+  out.you_fake_war = w.moves_used['war:you_fake'] ?? 0
+  out.you_army_war = w.moves_used['war:you_army'] ?? 0
+  out.bribe_refused = w.foe_state.refused ?? 0
+  const involved = w.topic.involves.factions
+  out.hired = involved.length > 0 && w.foe.faction !== undefined && !involved.includes(w.foe.faction) ? 1 : 0
+  return out
 }
 
 /**

@@ -1,7 +1,8 @@
 // L7 外殼：注入配方（PROMPTS 3.2 節；dev/adr/0027 第六節；dev/work/M7-ai-wiring.md）。
 //
 // 一個任務在 Agent 關時程式附上的資料清單：每一類（資料的種類，k.prompts.data）照它的挑法排好一行一筆，外殼取前「筆數」筆、照「字數上限」截掉後面的，
-// 放進請求的 <data>（PROMPTS 3.1 節第 11 項：在 <worldbook> 與任務開頭的 <protagonist>、<actor>、<cast> 之後，其餘任務的段落之前），每一類一個子標籤。
+// 放進請求的 <data>（PROMPTS 3.1 節第 11 項：在任務開頭的 <protagonist>、<actor>、<cast> 之後，其餘任務的段落之前），每一類一個子標籤。
+// 場景層的三種（place_desc、person_desc、faction_desc）不進 <data>，由 shell/ai/scene.ts 放在 user 最前面（M7-context-core）。
 //
 // 配方從哪裡來（照順序，第一個有的算）：預設資料 tasks/<鍵>.json 的 recipe（鍵是 target，再來是任務的 id）→ 任務的宣告 TaskPromptSpec.recipe。
 // 玩家在提示詞組調（PromptsetTask.recipe）：{ <種類>: { count?: 筆數, off?: true } }。筆數夾在那一類的下限與上限之間；下限大於 0 的類別（必要的）關不掉。
