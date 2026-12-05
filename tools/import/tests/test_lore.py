@@ -150,17 +150,23 @@ class LoreTest(unittest.TestCase):
         a = self.by_ref['NPCS:59']
         self.assertGreater(a['stats']['chars_hold_reveal'], 0)
 
-    def test_districts_pending_not_guessed(self):
+    def test_districts_resolved_from_dict(self):
         ds = [i for i in self.items if i['category'] == 'district']
         self.assertEqual(len(ds), 8)
+        ids = {'蜂巢': 'hive', '四十二番街': 'kabuki42', '櫻町': 'sakuramachi', '冠冕區': 'crown',
+               '舊港': 'oldport', '玻璃岸': 'glass_shore', '鏽帶': 'rustbelt', '地下層': 'under'}
         for i in ds:
-            self.assertEqual(i['districts'], [])
-            self.assertTrue(i['pending_district_id'])
+            self.assertEqual(i['districts'], [ids[i['district_name']]])
+            self.assertEqual(i['disposition'], 'entry')
+            self.assertNotIn('pending_district_id', i)
             self.assertEqual(i['mode'], 'district')
-            self.assertIsNone(i['district_dict']['id'])
-        refs = {sk['ref'] for sk in self.r['skeletons']}
-        self.assertFalse(refs & {i['ref'] for i in ds})
-        self.assertEqual(len([x for x in self.r['rejected'] if x['ref'] in {i['ref'] for i in ds}]), 8)
+            self.assertEqual(i['district_dict']['id'], ids[i['district_name']])
+        sks = {sk['ref']: sk for sk in self.r['skeletons']}
+        for i in ds:
+            self.assertEqual(sks[i['ref']]['extensions']['cpp']['districts'], i['districts'])
+        # J5 (a)：四十二番街一條
+        self.assertEqual(len([i for i in ds if i['district_name'] == '四十二番街']), 1)
+        self.assertEqual(self.r['rejected'], [])
 
     # ---- 表格、規則性文字 ----
     def test_tables_marked_drop(self):
@@ -176,7 +182,7 @@ class LoreTest(unittest.TestCase):
     # ---- 骨架 ----
     def test_skeletons_pass_schema_and_refs(self):
         table = schema.load_schema('lore_entry')
-        self.assertEqual(len(self.r['skeletons']), sum(1 for i in self.items if i['disposition'] == 'entry' and i['category'] != 'district'))
+        self.assertEqual(len(self.r['skeletons']), sum(1 for i in self.items if i['disposition'] == 'entry'))
         for sk in self.r['skeletons']:
             probe = {k: v for k, v in sk.items() if k != 'ref'}
             probe.update(id='lore_probe', uid=1, content='x')

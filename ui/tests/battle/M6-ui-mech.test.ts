@@ -82,7 +82,8 @@ async function board(pinia: ReturnType<typeof createPinia>): Promise<ReturnType<
 beforeEach(() => setActivePinia(createPinia()))
 
 describe('敵方機甲：單位卡的機體條', () => {
-  const setup = () => duel([partyUnit(0, 1)], [hullPilot(1, { mount: { turns: 3 } })])
+  // 敵方的細節要攤開（reveal:foe）才畫得出來：沒攤開的畫比例（M7-ui-wire-3／EA；ui/tests/wire/M7-ui-wire-3.test.ts）
+  const setup = () => duel([partyUnit(0, 1)], [hullPilot(1, { mount: { turns: 3 } })], { field: { 'reveal:foe': true } })
 
   it('機體條的數字和引擎單位的 hull 一樣：名字、耐久、護甲、回灌 %、剩幾回合', async () => {
     const { e, pinia } = start(setup())

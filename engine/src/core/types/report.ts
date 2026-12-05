@@ -2,6 +2,7 @@
 
 import type { CheckRoll, RollPart } from './check'
 import type { ActorId, AttrId, ReportId, SkillId } from './ids'
+import type { TokenTally } from './log'
 import type { GameTime } from './time'
 
 export const REPORT_KINDS = ['gig', 'combat', 'netrun', 'action', 'event', 'broadcast', 'deal', 'social', 'downtime', 'system'] as const
@@ -179,6 +180,11 @@ export interface ReportNarration {
    * 原樣存、不篩選；服務商沒回傳就沒有這個鍵（AI 關著時報告逐位元組和以前一樣）。跟著存檔走；判定的那一段在套用時就寫進來，寫正文的那一段寫完才進來
    */
   thinking?: ReportThinking
+  /**
+   * 這一則用掉的 token（M7-log-memory；dev/adr/0034 第四節）：任務鏈套用之前的每一步（判定……）、寫正文那一段、續寫與重寫、散文槽寫這一份的正文，四種各自加總。
+   * AI 關著、服務商沒回用量就沒有這個鍵。只經由 narration 變更的 usage（往上加）改；跟著報告進封存（LogArchiveEntry.usage）
+   */
+  usage?: TokenTally
 }
 
 /** 報告上存的思考（ReportNarration.thinking）。 */

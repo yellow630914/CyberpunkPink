@@ -295,7 +295,7 @@ def classify(doc_name: str, h: md.Heading, stack: list[md.Heading], blocks: list
     if doc_name == 'DISTRICTS':
         m = re.match(r'^(\d+)\. (.+)$', h.text.strip())
         if h.level == 2 and m and 3 <= int(m.group(1)) <= 10:
-            return {**r, 'category': 'district', 'disposition': 'pending_district_id', 'reason': '區條目：區 id 未定（import-plan 9 節 I1）', 'district_name': m.group(2)}
+            return {**r, 'category': 'district', 'disposition': 'pending_district_id', 'reason': '區條目：區 id 未定（import-plan 9 節 I1；dict/districts.json 沒有這一區的 id）', 'district_name': m.group(2)}
         return {**r, 'category': 'district_misc', 'disposition': 'merge_candidate', 'reason': 'DISTRICTS 的規則、一覽與周邊；每區一條以外的段落'}
     if doc_name == 'CORPORATIONS':
         if h.level == 3 and re.match(r'^[2-6]\.', top_title):
@@ -396,11 +396,17 @@ def build_item(doc: md.Doc, doc_name: str, h: md.Heading, stack: list[md.Heading
     elif c['category'] == 'district':
         keys = []
         mode = 'district'
-        item['districts'] = []
-        item['pending_district_id'] = True
         cand = DISTRICT_DICT['districts'].get(c.get('district_name', ''), {})
+        did = cand.get('id')
+        item['districts'] = [did] if did else []
+        if did:
+            # 區 id 已定案（import-plan I1；dict/districts.json 讀自 DATA 12 節）：出條目骨架。四十二番街一條（J5 (a)）。
+            item['disposition'] = 'entry'
+            item['reason'] = f'區條目：一區一條（3.4）；區 id 取 dict/districts.json（import-plan I1）；四十二番街一條（J5 (a)）'
+        else:
+            item['pending_district_id'] = True
         if cand:
-            item['district_dict'] = {'name': c['district_name'], 'id': cand.get('id'), 'src': cand.get('src')}
+            item['district_dict'] = {'name': c['district_name'], 'id': did, 'src': cand.get('src')}
     elif c['disposition'] in ('merge_candidate',):
         keys = [comment]
         mode = 'keyword'
@@ -465,6 +471,8 @@ def segment_doc(doc_name: str, root: str, seq0: int, unresolved: list[dict]) -> 
 
 def skeleton_of(item: dict) -> dict:
     cpp: dict = {'mode': item['mode']}
+    if item.get('districts'):
+        cpp['districts'] = list(item['districts'])
     e = {'name': item['name'], 'comment': item['comment'], 'key': list(item['key']), 'extensions': {'cpp': cpp}}
     return e
 
@@ -484,7 +492,7 @@ def check_skeletons(items: list[dict]) -> tuple[list[dict], list[dict], list[dic
         problems = schema.check_entry(table, probe)
         if it.get('faction') and it['faction'] not in faction_ids and it['faction'] not in {e['id'] for e in FACTIONS.values()}:
             ref_bad.append({'ref': it['ref'], 'path': 'faction', 'value': it['faction'], 'note': '勢力 id 不在引擎內建的 faction，也不在 dict/factions.json'})
-        if not sk['key']:
+        if not sk['key'] and it['mode'] != 'district':
             problems.append({'path': 'key', 'msg': 'key 是空的（關鍵字模式要有 key）'})
         if problems:
             rejected.append({'ref': it['ref'], 'line': it['line'], 'heading': it['heading'], 'problems': problems})

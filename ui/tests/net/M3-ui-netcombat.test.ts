@@ -45,10 +45,10 @@ const gun = () => netWeapon(30, 4, { id: 'cs_gun', name: '夜巡', class: 'rifle
 const avatar = (i: number, o: Rec = {}) => netAvatar(i, 1, { weapons: [gun()], pools: { ram: { now: 4, max: 10, regen: 2 } }, ext: { net: NET(i === 0 ? { admin: 2 } : {}), deck: DECK }, ...(i === 0 ? { tags: ['netrunner', 'admin'] } : {}), ...o } as never)
 const lace = (o: Rec = {}) => laceUnit('minion', 1, { weapons: [gun()], ext: { net: NET({ sync_max: 'standard' }), deck: DECK }, ...o } as never)
 const raw = (u: unknown) => ({ from: 'unit', unit: u as Rec })
-const setupOf = (o: { allies?: unknown[]; foes?: unknown[]; trace?: number | null; commission?: boolean } = {}): BattleSetup => ({
+const setupOf = (o: { allies?: unknown[]; foes?: unknown[]; trace?: number | null; commission?: boolean; reveal?: boolean } = {}): BattleSetup => ({
   mode: 'net', grade: 1, cover: 'medium',
   allies: (o.allies ?? [0, 1, 2, 3].map((i) => avatar(i))).map(raw), foes: (o.foes ?? [lace(), lace(), lace()]).map(raw),
-  ...(o.trace === null ? {} : { field: { trace: o.trace ?? 20 } }),
+  ...(o.trace === null && !o.reveal ? {} : { field: { ...(o.trace === null ? {} : { trace: o.trace ?? 20 }), ...(o.reveal ? { 'reveal:foe': true } : {}) } }),
   origin: { escapable: true, place: '測試用的子網', ...(o.commission ? { ext: { commission: 'job_1' } } : {}) },
 }) as BattleSetup
 
@@ -382,7 +382,8 @@ describe('標記：閃斷、構裝、被釘住', () => {
   it('把一個單位打到過載：卡片上有閃斷的標', async () => {
     // 蕾絲的感載上限很低、只差 1 點：一擊就過載
     const weak = lace({ load: { now: 21, max: 22 } })
-    const { e, pinia } = start({ foes: [weak, lace(), lace()] })
+    // 敵方的狀態要攤開（reveal:foe）才畫得出來（M7-ui-wire-3／EA）
+    const { e, pinia } = start({ foes: [weak, lace(), lace()], reveal: true })
     let flashed = false
     for (let i = 0; i < 12 && !flashed; i++) {
       const o = e.battleOptions()!

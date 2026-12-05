@@ -9,7 +9,7 @@
 ## 怎麼跑
 
 ```
-# 單元自測（62 個測試，含 lore 18 個）
+# 單元自測（63 個測試，含 lore 18 個）
 python3 -I -m unittest discover -s tools/import/tests -t tools/import
 
 # 字典骨架：從設計書機械取出，寫 dict/*.json 與 out/dict.unresolved.json
@@ -47,8 +47,8 @@ tools/import/
   dict/                 字典（資料，可逐條審）
     levels.json         等級 I～V→1～5、位階→id
     factions.json       勢力全名、短名、英文名→id
-    districts.json      區名、街區名→id（區 id 全部留空，附候選）
-    items.json          物品名→id（全部留空）
+    districts.json      區名、別名→區 id（八個區 id 讀自 DATA 12 節）；街區名→id（只有 SITES 樣本 1 筆）
+    items.json          物品名→id（直接讀 ITEMS 表格第二欄 `id`，1,710 個名字、1,700 個 id）
     enemy.json          ENEMY_ROSTER 的詞對欄位值（武器類型、傷害類型、…）
     enemy_followers.json  跟班（attached／overlay 兵種；舊腳本的 FOLLOWERS）
     enemy_overrides.json  手補的武器（舊腳本的 OVERRIDE_W）
@@ -82,9 +82,9 @@ pack.write_pack('tools/import/out/base.json', p)
 
 字典是 JSON，條目長這樣：`"緋櫻重工": { "id": "hizakura", "kind": "name", "src": "docs/world/FACTIONS.md:13" }`。
 
-1. **補 id**：直接改 `dict/items.json`、`dict/districts.json` 裡 `"id": null` 的那一條，填上 id。`build_dicts.py` 重跑是合併：已經有 id 的不覆蓋，`src` 重算，字典裡有而設計書這次取不到的條目標 `"stale": true`（不刪，讓人決定）。
+1. **補 id**：`factions.json` 重跑是合併：已經有 id 的不覆蓋，`src` 重算，字典裡有而設計書這次取不到的條目標 `"stale": true`（不刪，讓人決定）。**`items.json` 與 `districts.json` 的 id 不手補**：物品 id 直接讀 `docs/gear/ITEMS.md` 各表的 `id` 欄（分類用的粗體列 id 空，略過；一列涵蓋多級的，id 是系列名，資料寫 `<id>_<級>`，見 ITEMS 1.6），區 id 讀 `docs/systems/DATA.md` 12 節「區 id 以這份為準」那一段；要改就改設計書再重跑（`items.json` 整份重寫；`districts.json` 的區條目以設計書為準，設計書沒有而字典有的標 `stale`）。
 2. **加新詞**：在對應字典加一條，`src` 寫你的依據（文件與行號，或「使用者 YYYY-MM-DD 裁決」）。轉換器查不到的詞會在 `unresolved` 多一行，補完重跑就消失。
-3. **不要猜**：設計書沒寫、也查不到的，留 `null` 並在 `unresolved` 回報，不要自己取名。區 id、物品 id 目前就是這樣（見各字典的 `_meta.note`）。
+3. **不要猜**：設計書沒寫、也查不到的，留 `null` 並在 `unresolved` 回報，不要自己取名。
 4. **改了字典要重跑**：`python3 -I tools/import/enemies.py --compare engine/data/world/enemies.json`，再跑測試。
 
 `dict/enemy.json` 的內容（武器類型「近戰→melee」之類）是舊腳本留下的，不是設計書的表；`_meta.note` 寫了。要審的人看那幾行。
@@ -109,7 +109,7 @@ pack.write_pack('tools/import/out/base.json', p)
 |---|---|
 | `lore.todo.json` | `{ _batch, _meta, items[], empty_parents[] }`。給文件代理：每一段一筆，原文逐字切成塊 |
 | `lore.skeleton.json` | `{ _batch, _meta, entries[] }`：`disposition: entry`（且不是區）的機械欄位骨架，過 `lore_entry` 欄位表；沒有 `id`、`uid`、`content`（驗證時用暫時值）；`ref` 對回 todo |
-| `lore.unresolved.json` | `unresolved`（`dict-miss`、`short-key`、`heading-note`、`no-faction-entry`、`no-unit`、`tag-miss`）、`skipped`（不是 `entry` 的段落，附理由）、`rejected`（區條目：區 id 未定）、`ref_problems`、`accounting_problems` |
+| `lore.unresolved.json` | `unresolved`（`dict-miss`、`short-key`、`heading-note`、`no-faction-entry`、`no-unit`、`tag-miss`）、`skipped`（不是 `entry` 的段落，附理由）、`rejected`（區條目：字典沒有區 id 時）、`ref_problems`、`accounting_problems` |
 | `lore.stats.json` | 各分類、各文件、各處置的條數與字數；對 PROMPTS 9.6 的預算粗估 |
 
 **`items[]` 的形狀**：
@@ -140,4 +140,4 @@ stats          chars_all, chars_table_fence, chars_prose_est, chars_hold_reveal,
 
 **成人旗標與題材**：只照原文明確的標示（🔞、`adult`、（成人向）、【成人向】、**成人向**）。八份文件沒有這樣的標示，所以骨架一律不寫 `adult`、`topics`（不是寫 false）。NPCS「傾向」與 CORPORATIONS／GANGS「文化分支」的原文標籤放在 `marks`，沒有轉成題材 id（沒有 id 對照，見工單 IMP-5-lore J2）。
 
-**揭露後**：只標塊，不出條目；旗標 id 要等批 4（第 9 步）。**區條目**：`districts` 留空，不出骨架，進 `rejected` 並寫原因（`lore_entry` 的 district 模式要至少一個區）。
+**揭露後**：只標塊，不出條目；旗標 id 要等批 4（第 9 步）。**區條目**：`districts` 取 `dict/districts.json` 的區 id（I1 定案後），照出骨架（`mode: district`、`key` 空，四十二番街一條，J5 (a)；`ref` 照舊 `DISTRICTS:<行>`）。字典查不到區 id 的才標 `pending_district_id`、進 `rejected`。

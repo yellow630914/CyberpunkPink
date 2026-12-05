@@ -4,6 +4,7 @@ import type { BattleState } from './battle'
 import type { BuzzLog } from './buzz'
 import type { DistrictStateLog } from './district'
 import type { MapsState } from './grid'
+import type { LogArchive } from './log'
 import type { ActorId, AttrId, SkillId } from './ids'
 import type { Report, ReportLocation } from './report'
 import type { GameTime } from './time'
@@ -15,8 +16,10 @@ import type { GameTime } from './time'
  * 第 4 版（M3）：地圖實例可以自己帶定義（maps.instances[].gen：生成的地圖，整份存在實例裡；dev/adr/0018 第五節）。形狀只是多一個選填的欄位，第 3 版讀進來不用補東西。
  * 第 5 版（M6 收尾）：存檔規則多 NPC 的日子三鍵（npcLifeEvery、npcLifeCatchup、npcLifeIntimate）與穿著鎖（dressLock）；
  * 原本放在功能的 ext.npcs.life 與 ext.gear.dress_lock，遷移時搬進 rules（shell/save.ts）。
+ * 第 6 版（M7-log-memory）：多了 logArchive（日誌的封存：更舊的報告整理成精簡的紀錄；dev/adr/0034）。reports 從此只是「最近的完整紀錄」，
+ * 舊版的引擎讀到會看不到封存的那一段，所以升版（舊版讀不了新版）；第 5 版讀進來補一份空的封存。
  */
-export const STATE_VERSION = 5
+export const STATE_VERSION = 6
 
 /** 亂數狀態：種子與游標。每一次要擲骰，從（種子、游標、用途、重擲次數）導出一顆骰子的種子。 */
 export interface RngState {
@@ -190,8 +193,14 @@ export interface GameState {
   flags: Record<string, FlagValue>
   counters: Record<string, number>
   rules: SaveRules
-  /** 紀錄：提交過的報告，照時間順序 */
+  /** 紀錄：提交過的報告，照時間順序。更舊的會被整理進 logArchive（M7-log-memory），所以這裡是「最近的完整紀錄」 */
   reports: Report[]
+  /**
+   * 日誌的封存（第 6 版；dev/adr/0034）：超過保留數量的舊報告整理成的精簡紀錄（舊到新）與它們用掉的 token。
+   * 只由外殼的 Game.archiveLog 改（不是變更、不經報告：這是紀錄的整理，不是遊戲的事）；讀的人一律經 core/state/archive.ts 的 logArchiveOf。
+   * 回退、重試最新一樓、回到快照都保留現在的封存（carryArchive）。
+   */
+  logArchive: LogArchive
   /** 任務鏈的細節 */
   chains: ChainRecordSlot[]
   /** 進行中的戰鬥；沒有在打是 null。現實與內海的戰鬥不同場，同時只有一場 */

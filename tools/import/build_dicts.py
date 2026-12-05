@@ -3,8 +3,8 @@
 
   levels.json     等級 I～V→1～5、位階（雜兵／精英／首領）→ id
   factions.json   勢力全名、短名、英文名 → 勢力 id（FACTIONS 1 的名單；短名見下面的說明）
-  districts.json  區名（DISTRICTS 一覽）→ 區 id（設計書沒有一個統一的 id：留空，附各文件裡出現過的候選）；街區（SITES 的樣本）
-  items.json      物品名（ITEMS 的表格第一欄）→ id（ITEMS 沒有 id 欄：全部留空，等人補）
+  districts.json  區名（DISTRICTS 一覽）與別名 → 區 id（DATA 12 節「區 id 以這份為準」，import-plan I1）；街區（SITES 的樣本）
+  items.json      物品名（ITEMS 表格第一欄）→ id（直接讀 ITEMS 表格第二欄的 `id` 欄，import-plan I2；分類列略過）
 
 規則：
 - 只放能從設計書機械取出的；查不到的 id 留 null，並列在報告（unresolved）。不猜、不補。
@@ -193,6 +193,29 @@ def scan_district_ids() -> dict:
     return dict(sorted(found.items(), key=lambda kv: (-kv[1]['count'], kv[0])))
 
 
+# 區 id：DATA 12 節「區 id 以這份為準」（使用者 2026-12-05，import-plan I1；IMP-doc-ids）。
+# build_districts 會去 DATA 讀那一段；兩邊對不上就列 unresolved。這裡的八組是讀不到時的底。
+DISTRICT_IDS = {'蜂巢': 'hive', '四十二番街': 'kabuki42', '櫻町': 'sakuramachi', '冠冕區': 'crown',
+                '舊港': 'oldport', '玻璃岸': 'glass_shore', '鏽帶': 'rustbelt', '地下層': 'under'}
+DISTRICT_ID_DOC = 'docs/systems/DATA.md'
+# 別名：設計書裡用來叫這一區的另一種說法（只收文件有寫的）
+DISTRICT_ALIASES = {
+    '四十二街': ('四十二番街', 'docs/world/DISTRICTS.md:284（「戰前……路牌寫四十二街」）'),
+    '番街': ('四十二番街', 'docs/world/DISTRICTS.md:284（「街上簡稱『番街』」）'),
+}
+
+
+def district_id_paragraph() -> tuple[dict, int]:
+    """讀 DATA.md「區 id 以這份為準」那一段，取出 `id` 後面接的中文名。回傳 ({中文名: id}, 行號)。"""
+    with open(os.path.join(ROOT, DISTRICT_ID_DOC), encoding='utf-8') as f:
+        for i, l in enumerate(f, 1):
+            if l.startswith('**區 id 以這份為準**'):
+                body = l.split('區 id：', 1)[1]
+                body = body.split('（範例')[0]
+                return {zh: eid for eid, zh in re.findall(r'`([a-z0-9_]+)` ([一-鿿]+)', body)}, i
+    return {}, 0
+
+
 def build_districts() -> tuple[dict, dict, list, dict]:
     path = 'docs/world/DISTRICTS.md'
     doc = load_doc(path)
@@ -201,15 +224,26 @@ def build_districts() -> tuple[dict, dict, list, dict]:
     t = next(t for t in md.tables(doc, sec.line, sec.end, hs) if t.header[0] == '區')
     districts: dict = {}
     unresolved: list = []
+    in_doc, id_line = district_id_paragraph()
+    if not in_doc:
+        unresolved.append({'doc': DISTRICT_ID_DOC, 'line': 0, 'text': '區 id 以這份為準', 'reason': '找不到 DATA 12 節的區 id 段落；區 id 照工具內建的八組（DISTRICT_IDS）'})
+    for zh, eid in in_doc.items():
+        if DISTRICT_IDS.get(zh) != eid:
+            unresolved.append({'doc': DISTRICT_ID_DOC, 'line': id_line, 'text': f'{zh} `{eid}`', 'reason': f'DATA 的區 id 和工具內建的不同（內建：{DISTRICT_IDS.get(zh)}）'})
     for r in t.rows:
         name = r.by.get('區') if r.ok else None
         if not name:
             unresolved.append({'doc': path, 'line': r.line, 'text': '|'.join(r.cells), 'reason': '一覽的列欄數對不上'})
             continue
         head = next((h for h in hs if h.level == 2 and re.match(r'^\d+\. ' + re.escape(name) + r'(：|$)', h.text)), None)
-        districts[name] = {'id': None, 'src': f'{path}:{r.line}', 'section': f'{path}:{head.line}' if head else None}
-        unresolved.append({'doc': path, 'line': r.line, 'text': name, 'reason': '區 id：設計書沒有一個統一的 id（候選見 districts.json 的 candidates）；留空'})
-    # 街區：SITES 的樣本（唯一一筆；其餘街區設計書沒給 id，也沒有街區名單）
+        eid = in_doc.get(name) or DISTRICT_IDS.get(name)
+        districts[name] = {'id': eid, 'kind': 'name', 'src': f'{path}:{r.line}', 'section': f'{path}:{head.line}' if head else None,
+                           'id_src': f'{DISTRICT_ID_DOC}:{id_line}（區 id 以這份為準；import-plan I1）' if name in in_doc else '工具內建（DISTRICT_IDS，抄自 DATA 12 節；那一段這次沒讀到）'}
+        if not eid:
+            unresolved.append({'doc': path, 'line': r.line, 'text': name, 'reason': '區 id：DATA 12 節的區 id 清單沒有這一區'})
+    for alias, (zh, src) in DISTRICT_ALIASES.items():
+        if zh in districts and districts[zh]['id']:
+            districts[alias] = {'id': districts[zh]['id'], 'kind': 'alias', 'of': zh, 'src': src}
     sdoc = load_doc('docs/world/SITES.md')
     blocks: dict = {}
     for f in md.fences(sdoc):
@@ -226,15 +260,23 @@ def build_districts() -> tuple[dict, dict, list, dict]:
 ITEM_TABLE_HEADS = ('名字', '零件', '道具', '設計圖', '飾品', '東西', '名稱', '型號', '藥（街名）', '彈種', '貨物', '工具')
 
 
-def build_items() -> tuple[dict, list]:
+def build_items() -> tuple[dict, list, dict]:
+    """名字 → id：直接讀 ITEMS 表格的 `id` 欄（import-plan I2；IMP-doc-ids）。分類用的粗體列（id 空）略過。"""
     path = 'docs/gear/ITEMS.md'
     doc = load_doc(path)
     hs = md.headings(doc)
     entries: dict = {}
     unresolved: list = []
     dup: dict = {}
+    cats: list = []
+    id_names: dict = {}
+    no_id_tables = 0
     for t in md.tables(doc, hs=hs):
         if t.header[0] not in ITEM_TABLE_HEADS:
+            continue
+        if len(t.header) < 2 or t.header[1] != 'id':
+            no_id_tables += 1
+            unresolved.append({'doc': path, 'line': t.line, 'text': '|'.join(t.header), 'reason': '物品表沒有 id 欄（第二欄不是 id）：這張表的物品不進字典'})
             continue
         for r in t.rows:
             if not r.ok:
@@ -243,15 +285,33 @@ def build_items() -> tuple[dict, list]:
             name = strip_name(r.cells[0])
             if not name:
                 continue
+            iid = r.by['id'].strip().strip('`').strip()
             sec = t.section.text if t.section else ''
+            if not iid:
+                cats.append({'name': name, 'src': f'{path}:{r.line}', 'section': sec})
+                if any(c.strip() for c in r.cells[1:]):
+                    unresolved.append({'doc': path, 'line': r.line, 'text': name, 'reason': 'id 欄空、但同一列別的欄有內容：不像分類列，沒進字典'})
+                continue
+            if not re.fullmatch(r'[a-z][a-z0-9_]*', iid):
+                unresolved.append({'doc': path, 'line': r.line, 'text': f'{name} `{iid}`', 'reason': 'id 不合 [a-z][a-z0-9_]*（ITEMS 1.6）'})
+            id_names.setdefault(iid, {}).setdefault(name, f'{path}:{r.line}')
             if name in entries:
                 dup.setdefault(name, []).append(f'{path}:{r.line}')
+                if entries[name]['id'] != iid:
+                    unresolved.append({'doc': path, 'line': r.line, 'text': f'{name} `{iid}`', 'reason': f'同名在別處的 id 不同（第一次：`{entries[name]["id"]}`，{entries[name]["src"]}）；字典取第一次'})
                 continue
-            entries[name] = {'id': None, 'src': f'{path}:{r.line}', 'section': sec, 'table': t.header[0]}
+            e = {'id': iid, 'src': f'{path}:{r.line}', 'section': sec, 'table': t.header[0]}
+            if r.by.get('級', '').strip():
+                e['grade'] = r.by['級'].strip()
+            entries[name] = e
     for name, locs in dup.items():
         entries[name]['also'] = locs
-    unresolved.append({'doc': path, 'line': 0, 'text': f'{len(entries)} 個物品名', 'reason': 'ITEMS 的表格沒有 id 欄（只有名字）：id 全部留空，要人補（或決定 id 的命名規則）'})
-    return entries, unresolved
+    shared = {i: ns for i, ns in id_names.items() if len(ns) > 1}
+    for i, ns in sorted(shared.items()):
+        unresolved.append({'doc': path, 'line': 0, 'text': f'`{i}` ← {"、".join(ns)}', 'reason': '一個 id 對到不同的名字（IMP-doc-ids 2.1：同一個東西在兩處才共用 id）；請看是不是同一個東西'})
+    meta = {'category_rows_skipped': cats, 'distinct_ids': len(id_names),
+            'ids_with_several_names': {i: sorted(ns) for i, ns in sorted(shared.items())}, 'tables_without_id': no_id_tables}
+    return entries, unresolved, meta
 
 
 def strip_name(s: str) -> str:
@@ -276,29 +336,34 @@ def main() -> int:
 
     de, bl, du, cand = build_districts()
     dmerged, dstale = merge_entries('districts', de)
+    for k, v in de.items():   # 區 id 以設計書為準，不留舊值
+        dmerged[k].update({kk: vv for kk, vv in v.items()})
     bmerged = bl
     write_dict('districts', {'_meta': {
         'name': 'districts', 'tool': TOOL,
         'purpose': '地名 → 區與街區 id。',
-        'sources': '區名＝DISTRICTS 2 一覽；街區＝SITES 15 的 JSON 樣本（只有 1 筆）。',
-        'note': '區 id 全部留空：設計書各處的寫法不一致（見 candidates：同一區出現 sakura／sakuramachi、kabuki42／street42／ave42、rust／rustbelt、oldport／old_port_corp 等），由使用者決定。candidates 只是各文件出現過的字，不是對照。',
+        'sources': '區名＝DISTRICTS 2 一覽；區 id＝DATA 12 節「區 id 以這份為準」（使用者 2026-12-05，import-plan I1，IMP-doc-ids）；別名＝DISTRICTS 4 的敘述；街區＝SITES 15 的 JSON 樣本（只有 1 筆）。',
+        'note': '八個區 id 已定案：hive、kabuki42、sakuramachi、crown、oldport、glass_shore、rustbelt、under。kind=name 是 DISTRICTS 一覽的區名，kind=alias 是別名（of 指向全名）。candidates 是各文件裡寫成區 id 的字的計數（掃描用，看文件有沒有還留著舊寫法；不是對照）。',
         'stale': dstale}, 'districts': dmerged, 'blocks': bmerged, 'candidates': cand})
     report['unresolved']['districts'] = du
 
-    ie, iu = build_items()
-    imerged, istale = merge_entries('items', ie)
+    ie, iu, imeta = build_items()
+    # 物品 id 直接來自 ITEMS 表格，不再合併（沒有人補的值；表改了字典跟著改）
     write_dict('items', {'_meta': {
         'name': 'items', 'tool': TOOL,
         'purpose': '物品名 → item id。',
-        'sources': 'ITEMS 的表格第一欄（名字／零件／道具／設計圖／飾品／東西／名稱／型號／藥（街名）／彈種／貨物／工具）。',
-        'note': 'ITEMS 沒有 id：id 全部是 null，等人補。名字照表格原文（含括號裡的別名，例：急救凝膠（膠））。同名出現在好幾張表的，src 是第一次，also 是其餘。',
-        'stale': istale}, 'entries': imerged})
+        'sources': 'docs/gear/ITEMS.md 各物品表的第一欄（名字）與第二欄 `id`（使用者 2026-12-05 裁決 I2 (b)；IMP-doc-ids 產生）。規則與前綴表在 ITEMS 1.6。',
+        'note': 'id 直接讀表，不自己生。名字照表格原文（含括號裡的別名，例：急救凝膠（膠））。分類用的粗體列（id 空）不進 entries，列在 category_rows_skipped。一列涵蓋好幾級的，id 是系列名，資料寫 `<id>_<級>`（ITEMS 1.6）；grade 是那一列「級」欄的原文。同名出現在好幾張表的，src 是第一次，also 是其餘。',
+        'category_rows_skipped': imeta['category_rows_skipped'],
+        'distinct_ids': imeta['distinct_ids'],
+        'ids_with_several_names': imeta['ids_with_several_names']}, 'entries': ie})
+    imerged = ie
     report['unresolved']['items'] = iu
 
     ids_f = sum(1 for v in merged.values() if v.get('id'))
     print(f'levels：grades 5、ranks 3')
     print(f'factions：{len(merged)} 條（全名 {sum(1 for v in merged.values() if v.get("kind") == "name")}、短名 {sum(1 for v in merged.values() if v.get("kind") == "short")}、英文名 {sum(1 for v in merged.values() if v.get("kind") == "en")}）；有 id {ids_f}；unresolved {len(fu)}')
-    print(f'districts：區 {len(dmerged)}（有 id {sum(1 for v in dmerged.values() if v.get("id"))}）、街區 {len(bmerged)}、候選 id {len(cand)} 個；unresolved {len(du)}')
+    print(f'districts：區與別名 {len(dmerged)}（有 id {sum(1 for v in dmerged.values() if v.get("id"))}）、街區 {len(bmerged)}、候選 id {len(cand)} 個；unresolved {len(du)}')
     print(f'items：{len(imerged)} 條（有 id {sum(1 for v in imerged.values() if v.get("id"))}）；unresolved {len(iu)}')
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
     with open(os.path.join(HERE, 'out', 'dict.unresolved.json'), 'w', encoding='utf-8') as f:

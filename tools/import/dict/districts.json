@@ -3,50 +3,78 @@
     "name": "districts",
     "tool": "tools/import/build_dicts.py",
     "purpose": "地名 → 區與街區 id。",
-    "sources": "區名＝DISTRICTS 2 一覽；街區＝SITES 15 的 JSON 樣本（只有 1 筆）。",
-    "note": "區 id 全部留空：設計書各處的寫法不一致（見 candidates：同一區出現 sakura／sakuramachi、kabuki42／street42／ave42、rust／rustbelt、oldport／old_port_corp 等），由使用者決定。candidates 只是各文件出現過的字，不是對照。",
+    "sources": "區名＝DISTRICTS 2 一覽；區 id＝DATA 12 節「區 id 以這份為準」（使用者 2026-12-05，import-plan I1，IMP-doc-ids）；別名＝DISTRICTS 4 的敘述；街區＝SITES 15 的 JSON 樣本（只有 1 筆）。",
+    "note": "八個區 id 已定案：hive、kabuki42、sakuramachi、crown、oldport、glass_shore、rustbelt、under。kind=name 是 DISTRICTS 一覽的區名，kind=alias 是別名（of 指向全名）。candidates 是各文件裡寫成區 id 的字的計數（掃描用，看文件有沒有還留著舊寫法；不是對照）。",
     "stale": []
   },
   "districts": {
     "蜂巢": {
-      "id": null,
+      "id": "hive",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:221",
-      "section": "docs/world/DISTRICTS.md:250"
+      "section": "docs/world/DISTRICTS.md:250",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "四十二番街": {
-      "id": null,
+      "id": "kabuki42",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:222",
-      "section": "docs/world/DISTRICTS.md:280"
+      "section": "docs/world/DISTRICTS.md:280",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "櫻町": {
-      "id": null,
+      "id": "sakuramachi",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:223",
-      "section": "docs/world/DISTRICTS.md:314"
+      "section": "docs/world/DISTRICTS.md:314",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "冠冕區": {
-      "id": null,
+      "id": "crown",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:224",
-      "section": "docs/world/DISTRICTS.md:347"
+      "section": "docs/world/DISTRICTS.md:347",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "舊港": {
-      "id": null,
+      "id": "oldport",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:225",
-      "section": "docs/world/DISTRICTS.md:380"
+      "section": "docs/world/DISTRICTS.md:380",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "玻璃岸": {
-      "id": null,
+      "id": "glass_shore",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:226",
-      "section": "docs/world/DISTRICTS.md:412"
+      "section": "docs/world/DISTRICTS.md:412",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "鏽帶": {
-      "id": null,
+      "id": "rustbelt",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:227",
-      "section": "docs/world/DISTRICTS.md:442"
+      "section": "docs/world/DISTRICTS.md:442",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
     },
     "地下層": {
-      "id": null,
+      "id": "under",
+      "kind": "name",
       "src": "docs/world/DISTRICTS.md:228",
-      "section": "docs/world/DISTRICTS.md:473"
+      "section": "docs/world/DISTRICTS.md:473",
+      "id_src": "docs/systems/DATA.md:1965（區 id 以這份為準；import-plan I1）"
+    },
+    "四十二街": {
+      "id": "kabuki42",
+      "kind": "alias",
+      "of": "四十二番街",
+      "src": "docs/world/DISTRICTS.md:284（「戰前……路牌寫四十二街」）"
+    },
+    "番街": {
+      "id": "kabuki42",
+      "kind": "alias",
+      "of": "四十二番街",
+      "src": "docs/world/DISTRICTS.md:284（「街上簡稱『番街』」）"
     }
   },
   "blocks": {
@@ -62,51 +90,27 @@
       "count": 9,
       "first": "docs/world/SITES.md:882"
     },
-    "sakura": {
+    "kabuki42": {
+      "count": 8,
+      "first": "docs/world/FACTIONS.md:394"
+    },
+    "sakuramachi": {
+      "count": 7,
+      "first": "docs/systems/DATA.md:1591"
+    },
+    "oldport": {
       "count": 6,
-      "first": "docs/systems/DATA.md:1587"
+      "first": "docs/world/FACTIONS.md:394"
     },
     "glass_shore": {
       "count": 4,
       "first": "docs/world/SITES.md:903"
     },
-    "kabuki42": {
-      "count": 4,
-      "first": "docs/world/SITES.md:903"
-    },
-    "42nd": {
-      "count": 3,
-      "first": "docs/systems/DATA.md:2512"
-    },
-    "oldport": {
-      "count": 3,
-      "first": "docs/systems/DATA.md:1945"
-    },
-    "old_port": {
+    "rustbelt": {
       "count": 2,
-      "first": "docs/systems/DATA.md:669"
+      "first": "docs/systems/DATA.md:1949"
     },
     "crown": {
-      "count": 1,
-      "first": "docs/world/FACTIONS.md:394"
-    },
-    "old_port_corp": {
-      "count": 1,
-      "first": "docs/world/FACTIONS.md:394"
-    },
-    "rust": {
-      "count": 1,
-      "first": "docs/systems/DOWNTIME.md:723"
-    },
-    "rustbelt": {
-      "count": 1,
-      "first": "docs/systems/DATA.md:1945"
-    },
-    "sakuramachi": {
-      "count": 1,
-      "first": "docs/systems/DATA.md:1945"
-    },
-    "street42": {
       "count": 1,
       "first": "docs/world/FACTIONS.md:394"
     }

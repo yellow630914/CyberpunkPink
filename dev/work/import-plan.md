@@ -408,6 +408,7 @@ tools/import/
 
 ## 8. 開工紀錄
 
+- 2026-12-05：IMP-7-dicts 完成（cpp-data；I1、I2 落地）：`build_dicts.py` 直接讀 ITEMS 表格 `id` 欄（1,710 個名字、1,700 個 id、分類列 19 略過），`dict/districts.json` 填入八個區 id（讀 DATA 12 節）與別名；`lore.py` 八個區條目照出骨架（骨架 143→151，J5 (a)，`ref` 不變）；工具測試 63 個全過。引擎 id 比對：items.json 與 constructs.json 的 23 個 id 全部對得上（5 同 id、18 為系列名＋級），世界資料 vehicles／mech_frames 一致；無新的待決。工單 [IMP-7-dicts](IMP-7-dicts.md)。
 - 2026-12-05：IMP-6-rules-kinds 完成（D10／I6 (a)：`attribute`、`skill` 24 筆挪進規則包；工單 [IMP-6-rules-kinds](IMP-6-rules-kinds.md)）。新發現 I7：規則包單獨載入還剩 27 條斷引用（faction、item、enemy），等使用者決定。
 - 2026-12-05：IMP-1-cli 完成（命令列的世界包檢查 `npm run check-pack`、空殼正式包 `engine/packs/base/pack.json`、不變式 2030～2037；[IMP-1-cli](IMP-1-cli.md)）。發現規則包引用 `skill`，見 D10。
 - 2026-12-05：使用者把同時的子代理上限調成四個（M7 收尾兩個、匯入兩個）。派 IMP-1-cli（cpp-feature；第 1 步，命令列的世界包檢查與空殼正式包；invariants 2030–2039）與 IMP-2-lib（cpp-data；第 2 步，tools/import 的共用程式、字典骨架、敵人轉換的起點）。

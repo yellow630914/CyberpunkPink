@@ -55,6 +55,7 @@ export function blankState(seed: number): GameState {
     counters: {},
     rules: { ...DEFAULT_RULES, enemyCoef: JSON.parse(JSON.stringify(NORMAL_ENEMY_COEF)) as EnemyCoefTable, contentOff: [] },
     reports: [],
+    logArchive: { entries: [], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
     chains: [],
     battle: null,
     maps: { instances: {}, at: null, seq: 0 },
