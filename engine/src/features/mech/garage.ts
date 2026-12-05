@@ -123,6 +123,7 @@ const AUX_EFFECT = (k: Kernel, type: string): string | null => {
     case 'actuator': return `迴避 +${a.actuator_evade}`
     case 'power': return `持續 +${a.power_turns} 回合`
     case 'neuron': return `回灌 −${a.neuron_backlash}%`
+    case 'spirit_chip': return '每回合第一次換彈不花行動點（可以被駭）'
     default: return null
   }
 }

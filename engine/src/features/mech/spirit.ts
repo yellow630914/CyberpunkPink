@@ -6,6 +6,8 @@
 //   後果（暫定）  欠著或停掉＝器靈不說話：啟動時招牌 spirit 不生效（命中 +1 沒了、也不是鎖槍的對象）；補付之後下一次啟動就回來。不鎖機甲、不扣耐久上限、不另收錢。
 //   換彈（ITEMS 14.2；M7-gaps-feature 第 7 項） 器靈：每個自己的回合第一次換彈不花行動點（修正 action_ap 回 -base；用過沒記在單位的 mech 資料 reloaded，turn.start 歸零、action.done 記）。
 //                 暫定：器靈沒付（欠著或停掉）時這一項跟著失效，和命中 +1 同一個開關（DECISIONS「崑崙器靈訂閱」第 2 條）；敵方的器靈骨架沒有訂閱，當作有付。
+//   器靈晶片（M7-net-gaps 第 6 項，暫定）輔助槽的 spirit_chip（晶片＋軟體一組一件）：同樣每回合第一次換彈不花行動點，和骨架器靈共用同一個記號 reloaded（兩者不疊）；
+//                 不看訂閱、不給命中 +1、不加 spirit 招牌；hack 的鎖槍認 hull.ext.aux（資料契約）。
 // 掛點 bill.collect、bill.settled 是 features/bills 宣告的：這裡只認名字與格式，不 import。
 
 import type { BattleUnit, Change, GameState, Kernel, RollPart } from '../../core'
@@ -20,6 +22,8 @@ export const SPIRIT_PREFIX = 'mech_spirit:'
 export const spiritId = (unit: string): string => `${SPIRIT_PREFIX}${unit}`
 /** 器靈招牌的 id（hull.ext.traits 裡的 spirit）。 */
 export const SPIRIT_TRAIT = 'spirit'
+/** 輔助槽器靈晶片的零件類型（hull.ext.aux 裡的記號）。 */
+export const CHIP_AUX = 'spirit_chip'
 
 interface SpiritLine {
   id: string
@@ -133,12 +137,20 @@ function spiritSpeaks(k: Pick<Kernel, 'content'>, state: GameState, u: BattleUni
   return true
 }
 
+/** 輔助槽的器靈晶片（CRAFTING 15.4「晶片＋軟體」；M7-net-gaps 第 6 項，暫定：一組讀成一件零件 spirit_chip）：機體還在（沒停機、沒開艙）、hull.ext.aux 有 spirit_chip。不看訂閱、不給命中 +1、不加 spirit 招牌。 */
+function chipSpeaks(u: BattleUnit): boolean {
+  const hull = u.hull
+  if (!hull || !isMech(u) || hull.stalled || hull.open) return false
+  const aux = hull.ext?.aux
+  return Array.isArray(aux) && aux.includes(CHIP_AUX)
+}
+
 export function installSpirit(k: Kernel): void {
   // 花費：換彈（標籤 reload）第一次回 -base（這一次不花行動點）；用過沒由 action.done 記
   k.battle.modifier(`${OWNER}.spirit`, (q): RollPart[] => {
     if (q.kind !== 'action_ap' || !q.tags.includes('reload') || !q.base || q.base <= 0) return []
     const u = q.unit
-    if (q.view.battle.units[u.id] !== u || !spiritSpeaks(q.view.k, q.view.state, u)) return []
+    if (q.view.battle.units[u.id] !== u || !(spiritSpeaks(q.view.k, q.view.state, u) || chipSpeaks(u))) return []
     if (mechExt(u)?.reloaded === true) return []
     return [{ label: '器靈', value: -q.base, source: 'mech' }]
   })

@@ -2,7 +2,7 @@
 //
 //   mech_link       駭同步鏈路：打開著機甲的敵人。防火牆 15 ＋ 機體的級（W：階＝級，快駭的 mech_firewall）。選神經類（感載直接打機師，打不到外接鏈路的人）或控制類
 //                   （狀態 mech_link_jam：到他的下一輪結束不能換檔）；對墳場的殘骸（機體 ext.wreck）成功是狀態 link_down（殘骸停下，enemies 輪詢）。
-//   mech_lock_gun   鎖槍：只對有器靈（spirit）的機甲，選一件可以被鎖（lockable）的武器：狀態 mech_gun_lock（data.weapon 是那一件在 unit.weapons 的位置）。
+//   mech_lock_gun   鎖槍：只對有器靈（招牌 spirit，或輔助槽的 spirit_chip）的機甲，選一件可以被鎖（lockable）的武器：狀態 mech_gun_lock（data.weapon 是那一件在 unit.weapons 的位置）。
 //   mech_push       推檔：把機甲的檔位往上推 steps 檔（狀態 mech_gear_push，data.steps；最高到骨架能開的最深檔）。「這一回合不能換檔」另寫一筆 status mech_link_jam 在快駭的 do 裡。
 //
 // hack 不寫 unit.ext.mech、不碰機體（只用 run.applyStatus 放狀態、run.effects 的 load）：features/mech 讀這幾個狀態去做事（mech/counter.ts）。
@@ -80,12 +80,18 @@ export const hasMechOp = (e: Record<string, unknown>): boolean => mechOpOf(e) !=
 
 // ---- 灰掉的原因 ----
 
+/** 有器靈：招牌有 spirit，或輔助槽裝了器靈晶片（hull.ext.aux 有 spirit_chip；M7-net-gaps 第 6 項，資料契約，不 import mech）。 */
+export function hasSpirit(t: BattleUnit): boolean {
+  const aux = t.hull?.ext?.aux
+  return hullTraitIds(t).includes('spirit') || (Array.isArray(aux) && aux.includes('spirit_chip'))
+}
+
 /** 這一支程式不能打這個目標的原因（不看選的模式與武器）。 */
 export function mechTargetBlocks(op: MechOp, t: BattleUnit): string[] {
   if (!hasMech(t)) return [MECH_REASON.noMech]
   if (hullTraitIds(t).includes('unhackable_frame')) return [MECH_REASON.unhackable]
   if (op === 'hack.mech_lock') {
-    if (!hullTraitIds(t).includes('spirit')) return [MECH_REASON.noSpirit]
+    if (!hasSpirit(t)) return [MECH_REASON.noSpirit]
     if (lockableWeapons(t).length === 0) return [MECH_REASON.noLockable]
   }
   return []

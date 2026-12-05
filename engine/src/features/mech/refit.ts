@@ -106,7 +106,7 @@ function planRefit(k: Kernel, state: GameState, o: RefitOpts): RefitPlan | { why
       const part = partInfo(k, o.item)
       if (!part) return { why: `${o.item} 不是零件。` }
       if (o.slot === 'plates' && part.type !== 'plate') return { why: `${part.name}不是板材，板槽只收板材。` }
-      if (o.slot === 'aux' && !isAuxType(part.type)) return { why: `${part.name}放不進輔助槽（只收感測器、電源、致動器、機械神經元）。` }
+      if (o.slot === 'aux' && !isAuxType(part.type)) return { why: `${part.name}放不進輔助槽（只收感測器、電源、致動器、機械神經元、器靈晶片）。` }
       const cap = m.grade + (hasTrait(frame, mechRules(k).overspec_trait) ? 1 : 0)
       if (part.grade > cap) return { why: `${part.name}是 ${part.grade} 級，高過這具機甲的 ${m.grade} 級。` }
     }

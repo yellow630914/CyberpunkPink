@@ -11,7 +11,7 @@ import { frameOf, mechRules } from './model'
 import type { MechUnit } from './own'
 
 /** 輔助槽認得的四種零件（其他類型放不進去）。 */
-export const AUX_TYPES = ['sensor', 'power', 'actuator', 'neuron'] as const
+export const AUX_TYPES = ['sensor', 'power', 'actuator', 'neuron', 'spirit_chip'] as const
 export type AuxType = (typeof AUX_TYPES)[number]
 export const isAuxType = (v: unknown): v is AuxType => (AUX_TYPES as readonly unknown[]).includes(v)
 
