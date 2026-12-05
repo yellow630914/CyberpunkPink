@@ -276,12 +276,12 @@ const draft = computed<CreationDraft>(() => {
     ...(bridge.value !== undefined ? { bridge: bridge.value } : {}), cyber: cyber.value.map(c => ({ ...c })), abilities: [...abilities.value], gear: gear.value.map(x => ({ ...x })),
   } as CreationDraft
 })
-// 換性別，或改了胸而臉的清單變窄：不在引擎清單裡的選擇拿掉並提醒（選項與預設都跟著引擎走）
+// 換性別，或改了胸而臉的清單變窄：不在引擎清單裡的選擇拿掉並提醒（選項與預設都跟著引擎走；提示的字不說是哪一個改的，兩種都會走到這裡）
 watch(() => [basic.gender, bodyPick.bust_size, bodyPick.face_gender, ...derived.value.body.map(o => o.options.join('|'))], () => {
   const { dropped } = pruneBodyPicks(bodyPick, bodyOptionsFor)
   if (dropped.length === 0) return
   for (const d of dropped) delete bodyPick[d.field]
-  ui.toast(`性別換成「${genderName.value}」之後沒有這些選項，已改回預設：${dropped.map(d => `${d.label}「${d.value}」`).join('、')}。`, 'warn')
+  ui.toast(`照目前的性別「${genderName.value}」與胸的選擇，這些選項不收，已改回預設：${dropped.map(d => `${d.label}「${d.value}」`).join('、')}。`, 'warn')
 })
 /** 下拉照部位分組：胸、腰、臀、大腿、足、手各兩格（引擎的順序）；臉的兩格放在「臉與眼」 */
 const bodyGroups = computed(() => {
@@ -381,7 +381,7 @@ const attrMods = computed(() => eAttrs.map(a => `${a.name} ${totals.value[a.id a
 
 <template>
   <div class="ng">
-    <StatusBar back title="開新局與建角" />
+    <StatusBar back bare title="開新局與建角" />
     <nav class="steps" aria-label="步驟">
       <button v-for="(s, i) in STEPS" :key="String(s.id)" type="button" class="st" :class="{ on: i === stepIdx, done: i < stepIdx }" @click="go(i)">
         <span class="mono">{{ typeof s.id === 'number' ? s.id : i === 0 ? '世' : '篩' }}</span>{{ s.name }}

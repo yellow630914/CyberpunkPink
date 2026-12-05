@@ -29,18 +29,13 @@ watch(tab, (_t, old) => { if (old === 'quests') journal.value?.seeAll() })
 const tabs = computed(() => [{ id: 'notes', label: '筆記' }, { id: 'quests', label: '任務', dot: questDot.value }, { id: 'guides', label: '指南', dot: unseen.value.length > 0 }])
 const CATS = ['基礎', '角色', '委託', '戰鬥', '內海', '媒體', '日常', '成人', '系統']
 const groups = computed(() => CATS.map(c => ({ cat: c, items: GUIDE_LIST.filter(x => x.category === c && g.guides.collected.includes(x.id)) })).filter(x => x.items.length))
-const NOTES = [
-  { t: '藍鯨的帳本', b: '小麥說倉管的信都寄到舊港的第三倉。帳本可能在那裡，不在藍鯨的子網裡。' },
-  { t: '七號塔的公告', b: '緋櫻警備局要清查沒登記的義體。小麥覺得他們在找人。' },
-  { t: '九號塔的封鎖線', b: '那封不能經過郵局的信，收件人在封鎖線外面。' },
-]
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`筆記 ${NOTES.length}・指南 ${g.guides.collected.length}／${GUIDE_LIST.length}`" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="備忘錄" :sub="`指南 ${g.guides.collected.length}／${GUIDE_LIST.length}`" size="lg">
     <template #header><Tabs v-model="tab" :tabs="tabs" /></template>
     <section v-if="tab === 'notes'" class="row-list">
-      <div class="grid2"><div v-for="n in NOTES" :key="n.t" class="lrow note"><div class="grow"><b>{{ n.t }}</b><small>{{ n.b }}</small></div></div></div>
+      <p class="empty-note">還沒有筆記。任務的進度在「任務」頁。</p>
       <p class="h mt">人情</p>
       <div class="grid2"><div v-for="f in favors" :key="f.id" class="lrow"><span class="grow"><b>{{ f.whoName }}</b><small>{{ f.note || f.when }}</small></span><span :class="f.dir === 'owed_by_pc' ? 'warn-t' : 'ok-t'" class="mono">{{ f.dir === 'owed_by_pc' ? '你欠' : '欠你' }}・{{ f.size }}</span></div><div v-if="!favors.length" class="empty-note">沒有人情的往來。</div></div>
     </section>

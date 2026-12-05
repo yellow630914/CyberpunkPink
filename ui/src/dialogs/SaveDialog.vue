@@ -69,7 +69,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 </script>
 
 <template>
-  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="`存檔「夜班之後」・第 ${g.day} 天 ${g.timeLabel}`" size="lg">
+  <Dialog :entry-id="entryId" :stacked="stacked" title="讀檔與存檔" :sub="eng.hasCharacter ? `${g.character.name}・第 ${g.day} 天 ${g.timeLabel}` : '還沒有進行中的局'" size="lg">
     <template #header><Tabs v-model="tab" :tabs="TABS" /></template>
     <section class="panel cut pad">
       <template v-if="tab === 'slots'">
@@ -105,7 +105,7 @@ const fmtTime = (iso?: string) => (iso ? new Date(iso).toLocaleString('zh-TW', {
 
       <template v-else-if="tab === 'snap'">
         <p class="setgrp">委託副本的快照<Hint>每個階段開始時和每場戰鬥開打前各存一個快照。戰敗之後選「重來這場戰鬥」回到開打前；「回到這個階段開始時」委託沒有失敗，可以換一條分支或換一個面再走；撤退回到進入入口的那一刻，委託還在手上。回退時保留紀錄、性經歷記錄與共同記憶，其餘回到那個時間點。</Hint></p>
-        <div v-if="!snaps.length" class="empty-note">現在不在委託副本裡。進入子網（藍鯨的帳本・潛入子網）時會存入口與階段的快照。</div>
+        <div v-if="!snaps.length" class="empty-note">現在不在委託副本裡。進入委託的副本時會存入口與階段的快照。</div>
         <div class="grid2">
         <div v-for="s in snaps" :key="s.id" class="setrow">
           <span class="nm"><span class="kc" :style="{ '--c': s.kind === '戰鬥' ? 'var(--hp)' : s.kind === '入口' ? 'var(--ap)' : 'var(--ram)' }">{{ s.kind }}</span>{{ s.label }}</span>

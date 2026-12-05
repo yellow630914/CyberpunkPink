@@ -74,7 +74,7 @@ function revert(): void {
 
 <template>
   <div class="aw">
-    <StatusBar back title="AI 工坊" />
+    <StatusBar back bare title="AI 工坊" />
     <header class="topbar">
       <b data-set-name>提示詞組「{{ ws.draft.name }}」</b>
       <span v-if="ws.dirty" class="tag warn" data-dirty>有還沒存的改動</span>

@@ -1,4 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import type { Router } from 'vue-router'
+import { entryRedirect } from './lib/entry'
 
 /**
  * 全頁（UI 規則 2）。對話框不在路由裡：它們疊在目前的全頁上（stores/ui.ts）。
@@ -49,3 +51,8 @@ export const router = createRouter({
   ],
   scrollBehavior: () => ({ top: 0 }),
 })
+
+/** 註冊進場守衛（規則在 lib/entry.ts）；hasGame 每次導向時才問（讀檔、開新局之後就變了） */
+export function installEntryGuard(r: Router, hasGame: () => boolean): void {
+  r.beforeEach((to) => entryRedirect(to, hasGame()) ?? true)
+}

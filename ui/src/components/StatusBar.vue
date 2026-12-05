@@ -11,11 +11,18 @@ import MoneyTag from './MoneyTag.vue'
 import Logo from './Logo.vue'
 import Hint from './Hint.vue'
 import { FULL_PAGES } from '../router'
+import { NO_GAME_PAGES } from '../lib/entry'
 
-/** 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。 */
-const props = defineProps<{ title?: string; back?: boolean }>()
+/**
+ * 狀態列（UI.md 3.1 節）：時間、所在、錢、帳單倒數、敵對值最高的兩個、鈴鐺、選單。全頁共用。
+ * bare：不需要一局的頁面（開新局、世界編輯器、AI 工坊）用；這時如果還沒有進行中的局（主角不存在），局裡的資訊（時間、所在、錢、帳單、敵對值、鈴鐺）不顯示，返回鍵回標題，選單只列不需要局的頁面與設定、讀檔。
+ */
+const props = defineProps<{ title?: string; back?: boolean; bare?: boolean }>()
 const g = useGame()
 const eng = useEngine()
+const inGame = computed(() => !props.bare || eng.hasCharacter)
+const pages = computed(() => (inGame.value ? FULL_PAGES : FULL_PAGES.filter(p => NO_GAME_PAGES.includes(p.path))))
+const dialogs = computed(() => (inGame.value ? MENU_DIALOGS : MENU_DIALOGS.filter(d => d.id === 'settings' || d.id === 'saves')))
 const audio = useAudio()
 const toggleMute = () => audio.setSettings({ volumes: { ...audio.settings.volumes }, muted: !audio.settings.muted })
 const imageActive = computed(() => unfinished(eng.images.jobs()))
@@ -32,22 +39,23 @@ function undoStep() {
   ui.menuOpen = false
   if (!eng.undo()) ui.toast('現在回退不了。', 'warn')
 }
-void props
 </script>
 
 <template>
   <header class="status" :class="{ back }">
-    <button v-if="back" type="button" class="btn sm" @click="router.push('/')">← 主畫面</button>
+    <button v-if="back" type="button" class="btn sm" @click="router.push(inGame ? '/' : '/title')">{{ inGame ? '← 主畫面' : '← 標題' }}</button>
     <div v-else class="logo"><Logo /><span class="hide-m">CYBERPUNK PINK</span></div>
     <b v-if="title" class="ttl">{{ title }}</b>
-    <div class="sep hide-m" />
-    <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
-    <div class="sep hide-m" />
-    <div class="st hide-t"><span class="pill hot">{{ g.district.name }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ g.facility.name }}</template></div>
-    <div class="sep hide-t" />
-    <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" class="hide-xs" /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
-    <div class="st hide-m">帳單 <b>{{ g.billIn }} 天</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
-    <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span></div>
+    <template v-if="inGame">
+      <div class="sep hide-m" />
+      <div class="st"><b>第 {{ g.day }} 天</b><span class="hide-m">{{ g.weekday }}</span><b>{{ g.timeLabel }}</b></div>
+      <div class="sep hide-m" />
+      <div class="st hide-t"><span class="pill hot">{{ g.district.name }}</span>{{ g.loc.block }}<template v-if="g.facility">・{{ g.facility.name }}</template></div>
+      <div class="sep hide-t" />
+      <div class="st money-st"><MoneyTag kind="acc" :amount="g.money.acc" /><MoneyTag kind="cash" :amount="g.money.cash" class="hide-xs" /><MoneyTag kind="fav" :amount="favor.owedToYou" class="hide-m" data-favor-owed /><MoneyTag v-if="favor.youOwe" kind="fav" owe :amount="favor.youOwe" data-favor-owe /></div>
+      <div class="st hide-m">帳單 <b>{{ g.billIn }} 天</b><Hint title="每週帳單">每週一收租日結算房租、義體訂閱、債的利息與薪水。付不起的那幾項照順序走下坡路。</Hint></div>
+      <div class="st hide-t">敵對值<span v-for="[f, v] in g.topHostility" :key="f" class="hos">▲{{ f }} {{ v }}</span></div>
+    </template>
     <div class="grow" />
     <button v-if="eng.images.jobs().length > 0" type="button" class="ibtn cut-bg" :aria-label="`生圖佇列 ${imageActive} 張進行中`" title="生圖佇列" data-image-queue-btn @click="ui.openRoot('imagequeue')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" fill="none" stroke-width="2" style="stroke: var(--ink)" /><circle cx="9" cy="10" r="1.8" style="fill: var(--a)" /><path d="M4.5 17l5-4.5 3.5 3 3-2.5 3.5 4" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke: var(--ink)" /></svg>
@@ -56,7 +64,7 @@ void props
     <button type="button" class="ibtn cut-bg" :aria-label="audio.settings.muted ? '取消靜音' : '全部靜音'" :aria-pressed="audio.settings.muted" :title="audio.settings.muted ? '已靜音（點一下取消）' : '靜音'" data-mute-btn @click="toggleMute">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="#F3E9FF" /><template v-if="audio.settings.muted"><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template><template v-else><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="2" stroke-linecap="round" stroke="#F06AA0" /></template></svg>
     </button>
-    <button type="button" class="ibtn cut-bg" :aria-label="`待處理 ${g.pending.length} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
+    <button v-if="inGame" type="button" class="ibtn cut-bg" :aria-label="`待處理 ${g.pending.length} 件`" title="待處理（N）" @click="ui.openRoot('pending')">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6z" fill="#F3E9FF" /><circle cx="12" cy="19.5" r="2.2" fill="#F06AA0" /></svg>
       <span v-if="g.pending.length" class="badge-n" data-badge>{{ g.pending.length }}</span>
     </button>
@@ -66,13 +74,13 @@ void props
       </button>
       <div v-if="ui.menuOpen" class="menu panel" @click.self="ui.menuOpen = false">
         <p class="h">全頁</p>
-        <button v-for="p in FULL_PAGES" :key="p.path" type="button" class="mi" :aria-disabled="p.pending ? 'true' : undefined" @click="p.pending ? ui.toast(p.pending, 'warn') : go(p.path)">
+        <button v-for="p in pages" :key="p.path" type="button" class="mi" :aria-disabled="p.pending ? 'true' : undefined" @click="p.pending ? ui.toast(p.pending, 'warn') : go(p.path)">
           <span>{{ p.name }}</span><small v-if="p.legacy">Demo</small><small v-else-if="p.pending">v3</small>
         </button>
-        <p class="h">回退</p>
-        <button type="button" class="mi" :aria-disabled="eng.undoWhy ? 'true' : undefined" :title="eng.undoWhy || undefined" data-undo @click="undoStep"><span>回退一步</span></button>
+        <template v-if="inGame"><p class="h">回退</p>
+        <button type="button" class="mi" :aria-disabled="eng.undoWhy ? 'true' : undefined" :title="eng.undoWhy || undefined" data-undo @click="undoStep"><span>回退一步</span></button></template>
         <p class="h">對話框</p>
-        <button v-for="d in MENU_DIALOGS" :key="d.id" type="button" class="mi" @click="ui.openRoot(d.id)"><span>{{ d.name }}</span></button>
+        <button v-for="d in dialogs" :key="d.id" type="button" class="mi" @click="ui.openRoot(d.id)"><span>{{ d.name }}</span></button>
       </div>
     </div>
   </header>

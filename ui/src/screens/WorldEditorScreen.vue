@@ -64,7 +64,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <div class="we">
-    <StatusBar back title="世界編輯器" />
+    <StatusBar back bare title="世界編輯器" />
     <header class="topbar">
       <b data-pack-name>世界包「{{ ed.pack.name }}」</b><span class="k">疊在基本世界上・改內建的內容會存成這個包裡的覆寫</span>
       <span class="grow" />
