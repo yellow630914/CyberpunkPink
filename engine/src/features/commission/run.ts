@@ -657,6 +657,21 @@ export function checkGoal(k: Kernel, state: GameState): ReportDraft {
   return draft(state, 'commission.check', ok ? 'done' : 'failed', summary, changes, { timeline: [rollBeat(k, state, r, `在${m.marker.name}動手`)] })
 }
 
+/**
+ * 這件委託的目標（def.target；M7-engine-followups-5 X4）：已經在就不用做什麼；不在就問 director.cast（role target、spec { gen: { faction, id, district } }），
+ * npcs 照給的 id 生一個人。沒有人回答回傳 why。
+ */
+export function targetCast(k: Kernel, state: GameState, def: Pick<CommissionEntry, 'id' | 'target_faction' | 'target' | 'district'>, id: string): { changes: Change[] } | { why: string } {
+  if (state.actors[id]) return { changes: [] }
+  const faction = def.target?.faction ?? def.target_faction
+  const gen = { id, ...(faction ? { faction } : {}), ...(isText(def.district) ? { district: def.district } : {}) }
+  for (const { result } of k.hooks.run('director.cast', { state, event: `commission:${def.id}`, role: 'target', spec: { gen } })) {
+    const r = result as { actor?: unknown; changes?: Change[] } | undefined
+    if (r && r.actor === id) return { changes: clone(r.changes ?? []) }
+  }
+  return { why: '這一段場景的對象還沒有人：沒有功能幫這件委託生出目標。' }
+}
+
 /** 目標是 scene：開那場成人場景（活動 scene）；沒有人登記它就做不了。做完從 activity.end 拿到目的有沒有達成。 */
 export function playScene(k: Kernel, state: GameState): ReportDraft {
   const run = needRun(state)
@@ -665,7 +680,10 @@ export function playScene(k: Kernel, state: GameState): ReportDraft {
   if (run.face !== 'meat' || !goal || goal.kind !== 'scene') throw new ActionBlocked('這一段的目標不是場景。')
   if (run.scene === 'done') throw new ActionBlocked('這一場已經達成目的了。')
   if (!k.activity.get('scene')) throw new ActionBlocked('這一段的場景還沒有開放。')
-  return draft(state, 'commission.scene', 'launch', '你要進行這一段的場景。', [], {
+  // 對象是這件委託的目標、還不在：先請人生出來（M7-engine-followups-5 X4）
+  const cast = run.def.target && goal.with === run.def.target.id ? targetCast(k, state, run.def, goal.with) : { changes: [] }
+  if ('why' in cast) throw new ActionBlocked(cast.why)
+  return draft(state, 'commission.scene', 'launch', '你要進行這一段的場景。', cast.changes, {
     launch: [{
       kind: 'scene', setup: { with: [goal.with], nature: goal.nature ?? 'work', goal: goal.goal },
       origin: { by: 'commission', ref: run.def.id, ext: { commission: run.def.id, stage: run.stage, face: 'meat' } },

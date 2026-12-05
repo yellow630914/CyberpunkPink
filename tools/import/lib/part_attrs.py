@@ -7,6 +7,9 @@
 句子的結構：「。」分句；「；」分條；「，」分小句。「代價：」開頭的那一句，後面所有條都是代價。
 - 好處 → `stats`（數字）、`affinity`（四類親和）、`traits`（字串）、`bridge`（總容量、配分）。
 - 代價 → `drawback`（欄位表要求每個值都小於 0）、`traits`。代價寫成正數的（「重量 +1」「沉溺成本 +1」）放不進 drawback，列進 unparsed，原因寫明。
+- IMP-16（AG1～AG8，ITEMS 2.13 節「條件與機制的固定寫法」）：「說明：」開頭的句子整句略過（AG8，不進包）；卡彈、炸膛、傷害類型、
+  傷害骰少一顆、無視一半護甲、命中後燃燒／失效、無聲 → `fx`（AG1，零件的 fx，引擎組武器時合併）；黑暗不扣、<情境詞>時<基本功> ±N → `effects`（AG2）；
+  「現實、內海、社交、媒體 +N」的 `、` 是四類一起加；括號裡有逗號的份量不誤切；有「…時，」條件前綴而不在 2.13 句型內的整條不寫（不放寬成無條件）。
 - 總容量：寫的是加減之後的數（ITEMS 2.1 節：「表裡『總容量』寫的是加減之後的數，括號裡的『總容量 ±』是牌子的加減」），
   所以沒有正負號的那個數進 `bridge.capacity`，帶正負號的加減不重複記。
 """
@@ -74,7 +77,6 @@ AFFINITY = {'現實': 'meat', '內海': 'net', '社交': 'social', '媒體': 'me
 # 整條就是這個詞（沒有數字）→ stats 的固定值（2.13 節的「寫法」欄）
 FIXED = [
     (r'適用距離往遠延一格', 'range_far', 1),
-    (r'防掃描', 'scan_block', 1),
     (r'出力(?:：能量武器的傷害)?多半顆骰', 'output', 0.5),
     (r'傷害多一顆骰|多一顆骰', 'damage_dice', 1),
     (r'傷害多半顆骰|多半顆骰', 'damage_dice', 0.5),
@@ -87,11 +89,57 @@ TRAITS = {
     '內建錄影': 'recording', '可以傳家': 'heirloom',
 }
 
+# IMP-16：2.13 節「條件與機制的固定寫法」的句型（整條等於這個句子才算；括號裡的份量先拿掉，只留（自然 1））
+SITUATION = {'追逐': 'chase', '講價': 'trade', '內海': 'net', '被注視': 'watched', '抵抗成癮': 'addiction'}
+FX_TYPES = {'電磁': 'em', '熱能': 'thermal'}
+KEEP_PAREN = ('自然 1',)
+
 CAT = {'現實': 'meat', '內海': 'net', '社交': 'social', '媒體': 'media'}
 
 
 def _strip_paren(s: str) -> str:
     return re.sub(r'（[^）]*）', '', s).strip()
+
+
+def _strip_cells(s: str) -> str:
+    """拿掉括號（份量、出處）；（自然 1）留著（卡彈、炸膛的條件）。括號可以巢狀、可以有逗號。"""
+    out, depth, buf = [], 0, ''
+    for ch in s:
+        if ch == '（':
+            if depth == 0:
+                buf = ''
+            depth += 1
+            buf += ch
+        elif ch == '）' and depth:
+            depth -= 1
+            buf += ch
+            if depth == 0:
+                inner = buf[1:-1]
+                if inner in KEEP_PAREN:
+                    out.append(buf)
+                buf = ''
+        elif depth:
+            buf += ch
+        else:
+            out.append(ch)
+    return ''.join(out).strip()
+
+
+def _split_top(s: str, seps: str = '，、') -> list[str]:
+    """在括號外面切（括號裡的逗號不算）。"""
+    out, depth, cur = [], 0, ''
+    for ch in s:
+        if ch == '（':
+            depth += 1
+        elif ch == '）' and depth:
+            depth -= 1
+        if ch in seps and depth == 0:
+            out.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    out.append(cur)
+    return out
 
 
 def _num(sign: str | None, n: str, scale: float = 1) -> float | int:
@@ -117,6 +165,8 @@ class Result:
         self.drawback: dict = {}
         self.traits: list[str] = []
         self.bridge: dict = {}
+        self.fx: dict = {}          # IMP-16（AG1）：武器零件的 fx（combat/fx.ts 的 Fx）
+        self.effects: list[dict] = []   # IMP-16（AG2）：被動效果（rules/passive.ts）
         self.unparsed: list[tuple[str, str]] = []   # (原文, 原因)
         self.cap_mod = False       # 出現帶正負號的總容量
         self.cap_abs = False

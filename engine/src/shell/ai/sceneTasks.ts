@@ -136,7 +136,7 @@ function gateFallback(input: GateInput): GateOutput {
 }
 
 /** 場景層的人（M7-context-core 第 8 項）：照順序取 id、同一個只取一次；預覽的範例輸入可能缺欄位，缺的略過。 */
-function idsOf(list: ReadonlyArray<{ id?: unknown } | undefined> | undefined): string[] {
+function idsOf(list: ReadonlyArray<{ id?: unknown } | null | undefined> | undefined): string[] {
   const out: string[] = []
   for (const x of Array.isArray(list) ? list : []) if (x && typeof x.id === 'string' && x.id !== '' && !out.includes(x.id)) out.push(x.id)
   return out

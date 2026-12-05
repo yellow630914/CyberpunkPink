@@ -277,7 +277,7 @@
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a]]
 - 「把同步退到淺檔，讓她灌不進來。」同步 DC 16｜成功：她的聲音只剩雜音，`load −10`；失敗：退檔被她接住，她換成更深的那一段。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
-- 「跟著她的聲音走，放鬆下來，被她用手與蕾絲愛撫並插入。」無檢定：`bridge 馴化 +1`、`flag ng_hold_music`（之後夜鶯子網的粉蕾絲勸降你 +2）；她很高興，第二段的保全晚一回合到。
+- 「跟著她的聲音走，放鬆下來，被她用手與蕾絲愛撫並插入。」無檢定：`bridge { param: docility, amount: 1 }`、`flag ng_hold_music`（之後夜鶯子網的粉蕾絲勸降你 +2）；她很高興，第二段的保全晚一回合到。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 
 **第二段：誰先到身體旁邊**。現實裡，夜鶯的機房靜音者已經上路；留在現實的人如果夠快，可以先把你的身體搬走。
@@ -326,7 +326,7 @@
 
 **第一段：照顧**。她不灌你，她哄你；每一回合她替你撣掉一點感載，又換上一點別的。
 
-- 「讓她照顧你，被她哄著用手與口愛撫並插入。」無檢定：`load −10`、`afterglow +1`、`bridge 馴化 +1`；第二段的保全照常到。
+- 「讓她照顧你，被她哄著用手與口愛撫並插入。」無檢定：`load −10`、`afterglow +1`、`bridge { param: docility, amount: 1 }`；第二段的保全照常到。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「撒嬌，讓她放鬆手上的蕾絲。」誘惑 DC 16｜成功：她的蕾絲鬆了，第二段的「從裡面切斷」DC −3；失敗：她說客人好可愛，把你抱得更緊。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal stall、circles [[$pc, $a]]
@@ -415,7 +415,7 @@
 
 **第一段：整理儀容**。女僕替你洗、替你穿、替你扣上制服的每一顆扣子，動作一絲不亂；執事站在門口，拿著懷錶計時。
 
-- 「配合她替你洗澡穿衣，之後被她壓在床上做愛。」無檢定：`bridge 馴化 +1`；第二段的「認主」對象鎖定 `$a`。
+- 「配合她替你洗澡穿衣，之後被她壓在床上做愛。」無檢定：`bridge { param: docility, amount: 1 }`；第二段的「認主」對象鎖定 `$a`。
   - `adult_scene`：when always、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
 - 「趁她扣扣子的時候搶她的鑰匙卡。」隱匿 DC 19｜成功：`flag hk_keycard`，第三段多一條「自己走出去」；失敗：她握住你的手腕，說這樣不乖，把你綁在浴室的扶手上繼續整理。
   - `adult_scene`：when fail、gate fixed、nature forced、role none、goal none、circles [[$pc, $a]]
@@ -1655,7 +1655,7 @@
 
 **開場**：你在一輛廂型車的後廂醒來，身下墊著一張防水布，旁邊擺著三個貼滿貼紙的醫療冰桶，其中一個貼著你的名字。你的左手抬不起來，那個位置貼著一塊乾淨的醫療膠帶，原本裝在那裡的東西不見了。
 
-- **被拆**：`item −1～2（裝在身上的義體）`、`lock 相鄰的義體 6 小時`、`sink +1`。
+- **被拆**：`item −1～2（裝在身上的義體）`、`cyber_lock { slot: torso, on: true, hours: 6 }`（相鄰的義體）、`sink +1`。
 - **第一段：攤主**。攤主坐在車門邊，戴著頭燈翻一本手寫的帳，說貨已經收了，你這個人她們不要，天亮前會把你放在路邊。拆件師傅蹲在你旁邊，用放大鏡片看你身上剩下的接口，看得很久。
   - 「問她多少錢能買回來。」交涉 DC 13。成功：開價是那件義體二手價的一半，進第二段，帶著價錢。失敗：開價是全價，進第二段。
   - 「趁她們不注意，把冰桶搶回來。」格鬥 DC 19。大成功：冰桶和車鑰匙都在你手上，`item +1～2（拆走的義體，要改造師裝回去）`、`hostility strippers +3`，事件結束。成功：搶到一個冰桶，`item +1（拆走的其中一件）`、`hostility strippers +2`，被丟下車。失敗：被麻醉槍打中，`time +4`，醒在路邊，事件結束。大失敗：同失敗，另 `item −1（再少一件）`。
@@ -1704,7 +1704,7 @@
 
 **開場**：你在鏽梯一段沒有燈的樓梯間醒來，背靠著牆，右腳的感覺接不上，那裡貼著一塊醫療膠帶。你的口袋裡塞了一張手寫的卡片，上面是一個攤位的編號和「明晚開市」四個字。
 
-- **被拆**：`item −1～2（裝在身上的義體）`、`lock 相鄰的義體 8 小時`、`sink +1`。
+- **被拆**：`item −1～2（裝在身上的義體）`、`cyber_lock { slot: torso, on: true, hours: 8 }`（相鄰的義體）、`sink +1`。
 - **第一段：樓梯間**。卡片背面還有一行字：零件不會等太久。樓梯上面傳來腳步聲，看貨人沒有走遠，他拿著一個夾鏈袋下來，說剛才忘了拍你的接口。
   - 「讓他拍，讓他一邊拍一邊用手摸你的接口。」效果：`flag stripped_discount`（明晚的價錢打七折）、`flag stripped_photos`（你的接口照會在拆體客的群組裡流傳）。`adult_scene`：`{ when: always, gate: ai, nature: trade, role: none, goal: none, circles: [[$pc, $a]] }`
   - 「把他嚇走。」威嚇 DC 16。成功：他把夾鏈袋丟下就跑，袋子裡是你的其中一件，`item +1`。失敗：他說你現在這個樣子沒什麼好怕的。`adult_scene`：`{ when: fail, gate: ai, nature: forced, role: none, goal: none, circles: [[$pc, $a]] }`

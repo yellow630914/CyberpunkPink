@@ -435,7 +435,8 @@ function castGen(k: Kernel, state: GameState, event: string, role: string, spec:
   const district = typeof spec.district === 'string' ? spec.district : state.location.district
   if (!district) return undefined
   const uid = state.seq.uid + 1
-  const id = `tmp_${uid}_${role}`
+  // 發起的人可以指定 id（委託的目標「委託 id_target」；M7-engine-followups-5 X4）；格式不對或已經有人用了照舊用臨時的 id
+  const id = typeof spec.id === 'string' && /^[a-z0-9][a-z0-9_.:-]{0,79}$/.test(spec.id) && !state.actors[spec.id] ? spec.id : `tmp_${uid}_${role}`
   const kind: NpcKind = (NPC_KINDS as readonly unknown[]).includes(spec.kind) ? (spec.kind as NpcKind) : 'citizen'
   const n = generateNpc(k, state, district, `tmp:${event}:${role}:${uid}`, {
     id, kind, taken: takenNames(k, state),
