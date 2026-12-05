@@ -1,6 +1,6 @@
 // L6 功能 director 回答 transit 的「車上能做的事」（掛點 transit.ride_uses；M7-engine-followups-feature 第二節、DISTRICTS 1.2.1、UI 3.14；dev/adr/0030 第六節）：看窗外。
 //   director.window  輕軌與渡輪在車上（phase aboard）才看得到外面：揭開那一站所在區的一則傳聞（效果 rumor，district 是那一站的街區所在的區）；
-//                    同一站同一天只看一次（記在 state.ext.director.window）；不花時間、不擲骰。
+//                    同一站同一天只看一次（記在 state.ext.director.looked）；不花時間、不擲骰。
 //   做不到的原因：這條線看不到外面（地鐵、公車）、車還沒開（在月台上）、這一站的窗外已經看過了。
 // 掛點的型別在 transit 的 declare module 裡，這裡不 import transit：形狀照抄，內容的 transit_line 與 block 只靠 k.content 讀。
 // 活動 ride 放行 commit:director.window（車上的活動：transit 自己的清單沒有它）。
@@ -27,7 +27,7 @@ const keyOf = (state: GameState, at: Pick<WindowAt, 'line' | 'stop'>): string =>
 /** 今天看過的那幾站（舊日子的不算）。 */
 function seenToday(state: GameState): string[] {
   const suffix = `:${state.time.day}`
-  return (directorOf(state).window ?? []).filter((x) => x.endsWith(suffix))
+  return (directorOf(state).looked ?? []).filter((x) => x.endsWith(suffix))
 }
 
 /** 看不了窗外的原因（一句；看得了是 null）。 */
@@ -61,7 +61,7 @@ export function windowDraft(k: Kernel, state: GameState, at: WindowAt): ReportDr
   const r = k.effects.resolve([{ kind: 'rumor', ...(district !== undefined ? { district } : {}) }], effectCtx(k, state, { source: 'builtin' }))
   if (r.errors.length > 0) throw new ActionBlocked('現在聽不到窗外的消息。')
   const d = directorOf(state)
-  d.window = [...seenToday(state), keyOf(state, at)]
+  d.looked = [...seenToday(state), keyOf(state, at)]
   const changes: Change[] = [...r.changes, { op: 'ext', key: EXT, value: clone(d) as unknown as Record<string, unknown> }]
   const text = `你望著窗外。${r.lines.join('')}`
   return {

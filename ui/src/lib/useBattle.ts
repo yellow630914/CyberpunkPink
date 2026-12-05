@@ -366,7 +366,7 @@ export function useBattle(opts: BattleOpts) {
   })
 
   return {
-    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, settling, mobile, layout, traceBump, bindDanmaku,
+    route, router, engine, afterBattle, hint, skillOpen, lines, proseOf, restoreLines, settling, mobile, layout, traceBump, bindDanmaku,
     battle, options, mode, isNet, view, net, netUnit, mech, myTurn, over, cur, ring, keys, place, cellOf,
     iconOf, reasonOf, ringItems, actionOf, systemActions, skillList, gears, trace, admin, inCommission,
     selId, selAction, flow, hit, unitHit, slotHit, stateOf, isFocused, chooseAction, activate, pickOption, cancel, submit, endTurn, fire, shiftTo, shiftMech, runAction, chanceOf,

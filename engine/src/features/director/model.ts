@@ -331,7 +331,7 @@ export interface DirectorState {
   /**
    * 車上「看窗外」看過的站（M7-engine-followups-feature；ride.ts）：`<線>:<站>:<日>`，同一站同一天只看一次；只留今天的。沒有的時候沒有這個欄位。
    */
-  window?: string[]
+  looked?: string[]
 }
 
 /** 一筆「長出來」的事件。 */
@@ -374,9 +374,9 @@ export function directorOf(state: Pick<GameState, 'ext'>): DirectorState {
     const rows = r.seeded.filter((x): x is Seeded => isRecord(x) && isText(x.id) && isSafeInt(x.since)).map((x) => ({ id: x.id, since: x.since }))
     if (rows.length > 0) out.seeded = rows
   }
-  if (Array.isArray(r.window)) {
-    const rows = r.window.filter(isText)
-    if (rows.length > 0) out.window = rows
+  if (Array.isArray(r.looked)) {
+    const rows = r.looked.filter(isText)
+    if (rows.length > 0) out.looked = rows
   }
   if (isRecord(r.in_commission) && isText(r.in_commission.id) && isTextList(r.in_commission.events)) out.in_commission = { id: r.in_commission.id, events: [...r.in_commission.events] }
   return out

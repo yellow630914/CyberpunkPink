@@ -10,10 +10,9 @@ import { clone } from '../../src'
 import { allFeatures } from '../../src/features'
 import { windowBlock, windowDraft } from '../../src/features/director'
 import { arrive } from '../../src/features/world'
-import { board, rideUses, wait, advance } from '../../src/features/transit'
+import { board, rideUses, wait } from '../../src/features/transit'
 import { makeGame } from '../../src/testkit'
 
-type Rec = Record<string, any>
 // M7-engine-followups-feature 的補測：看窗外的報告（同一站同一天一次、只留今天的）、live 在車上與月台上不被活動 ride 擋、media 看帶子的灰掉原因、gear 一直都可以。
 // 結構為主，不看句子的內容。
 
@@ -63,12 +62,9 @@ describe('車上能做的事：補測', () => {
     const game = ride('l_fu_rail', 'aboard')
     expect(row(game, 'director.window').block).toBeNull()
     const before = JSON.stringify(game.state.time)
-    const trip = game.state.ext.transit as Record<string, any>
-    const stop = trip.trip.at as number
-    void stop
     const at = { line: 'l_fu_rail', kind: 'light_rail', stop: 'l_fu_rail_a', phase: 'aboard' }
     const r = game.commit(windowDraft(game.k, game.state, at))
-    expect(r.action).toBe('director.window')
+    expect(r[0]!.action).toBe('director.window')
     expect(JSON.stringify(game.state.time)).toBe(before)
     expect(windowBlock(game.state, at)).toEqual(expect.any(String))
     expect(() => windowDraft(game.k, game.state, at)).toThrow()
@@ -81,10 +77,9 @@ describe('車上能做的事：補測', () => {
     expect(typeof row(ride('l_fu_metro', 'aboard'), 'director.window').block).toBe('string')
     expect(typeof row(ride('l_fu_rail', 'platform'), 'director.window').block).toBe('string')
     const game = ride('l_fu_rail', 'aboard')
-    const here = rideUses(game.k, game.state).find((u) => u.id === 'director.window')!
-    expect(here.block).toBeNull()
-    const at = { line: 'l_fu_rail', kind: 'light_rail', stop: String((game.state.ext.transit as Rec).trip?.stop ?? 'l_fu_rail_a') }
-    void at
+    expect(row(game, 'director.window').block).toBeNull()
+    game.commit(windowDraft(game.k, game.state, { line: 'l_fu_rail', kind: 'light_rail', stop: 'l_fu_rail_a', phase: 'aboard' }))
+    expect(row(game, 'director.window').block).toBe('這一站的窗外你已經看過了。')
   })
 
   it('開直播：月台上與車上都沒被活動 ride 擋（頻道沒開時才有原因，其餘做得到）；整理背包一直可以；看帶子沒有素材時灰掉', () => {

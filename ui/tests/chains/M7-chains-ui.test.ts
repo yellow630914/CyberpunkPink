@@ -6,15 +6,14 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { END_TURN, FakeProvider } from '@engine/src'
-import type { BattleSetup } from '@engine/src'
+import { FakeProvider } from '@engine/src'
+import type { BattleSetup, Report } from '@engine/src'
 import { enemyUnit, partyUnit } from '@engine/src/testkit'
 import { useEngine } from '../../src/stores/engine'
 import { useSettings } from '../../src/stores/settings'
 import { useWorkshop } from '../../src/stores/workshop'
 import { useBattle } from '../../src/lib/useBattle'
 import ChainsPage from '../../src/components/workshop/ChainsPage.vue'
-import CombatScreen from '../../src/screens/CombatScreen.vue'
 
 vi.mock('../../src/router', () => ({ FULL_PAGES: [{ path: '/', name: '主畫面' }], router: {} }))
 
@@ -93,14 +92,15 @@ describe('任務鏈分頁：用在哪', () => {
       expect(h, t.chain).toContain({ draft: '功能算好的結果', action: '玩家的行動', null: '引擎自己叫的' }[String(u.takes) as 'draft' | 'action' | 'null'])
       for (const k of u.kinds) expect(h, `${t.chain}/${k.id}`).toContain(k.name)
     }
-    expect(e.prompts.chainUses('narrated').takes).toBeNull()
+    expect(e.prompts.chainUses('battle_end').takes).toBeNull()
+    expect(e.prompts.chainUses('narrated').takes).toBe('draft')
   })
 })
 
 describe('戰鬥紀錄：每一回合的一小段', () => {
   const setup = (): BattleSetup => ({
     mode: 'meat', grade: 1, cover: { ally: [0, 0, 0, 0], foe: [0, 0, 0, 0] },
-    allies: [partyUnit(0, 1)].map((u) => ({ from: 'unit', unit: u })), foes: [enemyUnit(1, {})].map((u) => ({ from: 'unit', unit: u })),
+    allies: [partyUnit(0, 1)].map((u) => ({ from: 'unit', unit: u })), foes: [enemyUnit('minion', 1)].map((u) => ({ from: 'unit', unit: u })),
     origin: { escapable: false, place: '測試用的停機坪' },
   }) as unknown as BattleSetup
 
@@ -108,7 +108,7 @@ describe('戰鬥紀錄：每一回合的一小段', () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const e = useEngine()
-    e.newGame({ seed: 7 })
+    e.newGame({ seed: 7, testProvider: new FakeProvider() })
     expect(e.createCharacter(DRAFT)).toEqual([])
     return { e, pinia }
   }
@@ -117,52 +117,59 @@ describe('戰鬥紀錄：每一回合的一小段', () => {
     await render(pinia, defineComponent({ setup() { bt = useBattle({ from: () => '/', fast: () => true, enc: () => undefined, fallback: false }); return () => h('div') } }), '/combat')
     return bt
   }
-  function toRoundTwo(e: Eng, bt: ReturnType<typeof useBattle>): string {
+  /** 打到第 2 回合開始（還在戰鬥中，程式代打）；字寫完之後回傳開始新回合的那份報告 */
+  async function toRoundTwo(e: Eng): Promise<Report> {
     e.startBattle(setup())
-    for (let i = 0; i < 200 && e.battle && e.battle.round < 2 && !e.battle.result; i++) {
-      const w = e.battleOptions()?.waiting
-      const r = w === 'ai' ? e.battleNext() : e.battleAct({ action: END_TURN })
-      expect(r.status).toBe('applied')
-      void bt
-    }
+    for (let i = 0; i < 200 && e.battle && e.battle.round < 2 && !e.battle.result; i++) expect(e.battleNext({ anyone: true }).status).toBe('applied')
     expect(e.battle!.round).toBeGreaterThanOrEqual(2)
-    return e.battle!.steps.at(-1)!
+    await e.ai.idle()
+    return [...e.battle!.steps].reverse().map((id) => e.state.reports.find((r) => r.id === id)!).find((r) => r.timeline.some((b) => b.tag === 'round'))!
   }
 
-  it('設定選每回合一小段、報告有字：顯示在回合的分隔之前；沒有字或設定關著都不顯示佔位字', async () => {
+  it('設定選每回合一小段、引擎寫回字：顯示在回合的分隔之前；設定關著或沒有字都不顯示', async () => {
     const { e, pinia } = start()
-    const bt = await probe(pinia)
-    // 用元件的 useBattle 走每一步，紀錄才會有那一行
-    e.startBattle(setup())
-    for (let i = 0; i < 200 && e.battle && e.battle.round < 2 && !e.battle.result; i++) {
-      const r = e.battleOptions()?.waiting === 'ai' ? e.battleNext() : e.battleAct({ action: END_TURN })
-      expect(r.status).toBe('applied')
-      bt.lines.value.push(...(r.reports ?? []).flatMap((rep) => rep.timeline.filter((b) => b.tag === 'round').map(() => ({ t: '', c: 'prose', prose: rep.id }))))
-    }
-    const prose = bt.lines.value.filter((l) => l.prose)
-    expect(prose.length).toBeGreaterThan(0)
-    const id = prose.at(-1)!.prose!
-    const rep = e.state.reports.find((x) => x.id === id)!
-    st().s.combatProse = '每回合一小段'
-    expect(bt.proseOf(id)).toBeNull() // 還沒回來
-    rep.narration = { ...(rep.narration ?? {}), text: '雨打在鐵皮上，第二回合開始。' }
-    expect(bt.proseOf(id)).toBe('雨打在鐵皮上，第二回合開始。')
-    const html = clean(await render(pinia, CombatScreen, '/combat'))
-    expect(html).not.toContain('載入')
     st().s.combatProse = '結束時整場寫一次'
-    expect(bt.proseOf(id)).toBeNull()
+    e.setAi({ useAi: true, combatProse: '結束時整場寫一次' })
+    const off = await toRoundTwo(e)
+    expect(off.narration?.text).toBeUndefined() // 設定關著，引擎不寫
+    let bt = await probe(pinia)
+    bt.restoreLines()
+    expect(bt.proseOf(off.id)).toBeNull()
+
+    // 另開一局，設定打開
+    const g = start()
+    st().s.combatProse = '每回合一小段'
+    g.e.setAi({ useAi: true, combatProse: '每回合一小段' })
+    const rep = await toRoundTwo(g.e)
+    const text = rep.narration?.text
+    expect(typeof text).toBe('string')
+    bt = await probe(g.pinia)
+    bt.restoreLines()
+    const at = bt.lines.value.findIndex((l) => l.prose === rep.id)
+    expect(at).toBeGreaterThan(0)
+    expect(bt.lines.value[at + 1]!.t).toContain('回合')
+    expect(bt.proseOf(rep.id)).toBe(text)
+    // 畫面：這一行有字才畫一段（伺服器端渲染不跑 onMounted，紀錄由上面的 restoreLines 重建，所以檢查元件的樣板）
+    const tpl = (import.meta.glob('../../src/components/combat/BattleBoard.vue', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)['../../src/components/combat/BattleBoard.vue']!
+    expect(tpl).toMatch(/v-if="proseOf\(l\.prose\)"[^>]*data-round-prose|data-round-prose[^>]*>/)
+    expect(tpl).not.toContain('載入中')
+    // 設定改回關著：不顯示
+    st().s.combatProse = '結束時整場寫一次'
+    expect(bt.proseOf(rep.id)).toBeNull()
   })
 
-  it('戰鬥結束之後不再顯示（每一步收成一份）', async () => {
+  it('戰鬥結束之後不再顯示（每一步收成一份，報告沒了）', async () => {
     const { e, pinia } = start()
-    const bt = await probe(pinia)
-    const id = toRoundTwo(e, bt)
     st().s.combatProse = '每回合一小段'
-    const rep = e.state.reports.find((x) => x.id === id)!
-    rep.narration = { text: '一小段' }
-    expect(bt.proseOf(id)).toBe('一小段')
-    ;(e as unknown as { state: { battle: unknown } }).state.battle = null
-    expect(bt.proseOf(id)).toBeNull()
+    e.setAi({ useAi: true, combatProse: '每回合一小段' })
+    const rep = await toRoundTwo(e)
+    const bt = await probe(pinia)
+    expect(bt.proseOf(rep.id)).toBe(rep.narration!.text)
+    for (let i = 0; i < 400 && e.battle && !e.battle.result; i++) e.battleNext({ anyone: true })
+    expect(e.battle!.result).toBeTruthy()
+    await e.finishBattle()
+    expect(e.inBattle).toBe(false)
+    expect(bt.proseOf(rep.id)).toBeNull()
   })
 })
 const st = (): ReturnType<typeof useSettings> => useSettings()
