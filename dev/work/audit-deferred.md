@@ -32,11 +32,11 @@
 - 無名路人、活動小字、NPC 在格子上走動（M6，ADR 0023）。M
 
 ## 媒體
-- 頻道事件佇列（M5）。M
-- 輿論戰決定性一場重來時素材次數不退（M5）。S
-- 簽公司偶像製作費公司出一半（M5）。S
-- 發文的敵對值與親密度後果、傳聞（M5，要先補設計）。M
-- 內海開播追蹤度 `trace_round` 只留欄位（M5）。S
+- ~~頻道事件佇列（M5）~~：M7-media-gaps 做完（引擎：導演的 `director.pending`、頻道的 `channelEvents`；畫面接線另列，見 dev/work/M7-media-gaps.md）。
+- ~~輿論戰決定性一場重來時素材次數不退（M5）~~：M7-media-gaps 做完（`media.refund`；回到階段、撤退、失敗仍不退）。
+- ~~簽公司偶像製作費公司出一半（M5）~~：M7-media-gaps 做完（`cost_mult`、`idol_rule.signed`；人氣記在公司名下與橋權還沒有數字）。
+- ~~發文的敵對值與親密度後果、傳聞（M5，要先補設計）~~：已由 ADR 0026 設計並做完大半（M7-post-core／-media／-social／-readers）；剩下的缺口見 M7-media-gaps 的回報。
+- ~~內海開播追蹤度 `trace_round` 只留欄位（M5）~~：M5-live-houses 早已做完（本條過期）；M7-media-gaps 補回歸測試。
 
 ## 經濟與家園
 - 店面下游：自己的診所折扣與名冊免費、自己的工坊接訂做（M5）。S～M

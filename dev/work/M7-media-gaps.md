@@ -66,7 +66,7 @@ MEDIA 4.3a：「簽公司的偶像（9.4 節）大場地的檔期由公司排，
 
 ### 做法
 
-- `EpisodeAnswer` 加選填 **`cost_mult`**（0～1 的有限數字；形狀不對略過）。多個回答相乘，**只能減、不能加**（夾在 1 以下）。
+- `EpisodeAnswer` 加選填 **`cost_mult`**（0～1 的有限數字；形狀不對略過）。多個回答相乘，**只能減、不能加**（每個回答先各自夾在 1 以下再相乘，想加價的當沒有、不吃掉別人的減免）。
 - channel 的 `planEpisode`：製作費 `cost_base` 不變，付的是 `cost = ceil(cost_base × 乘數)`（捨去的零頭算玩家的，公司出 `company = cost_base − cost`）。預算不夠的原因用**實際要付的那個數字**。`EpisodePreview` 多 `cost_base`、`company`；開一集報告的 `data.cost` 是實付，有減免時多 `cost_base`、`company`（沒減免時 `data` 和以前一樣）。`showOptions` 的 `cost` 也是實付（沒有減免時不變），多 `cost_base`、`company`。`lines` 由回答者提供。
 - idol 的 `episodeAnswer`：上鏡的是偶像、旗標 `sing.flag` 立著、節目在 `signed.shows`（預設 `['concert']`）時多回 `cost_mult: signed.cost_pct / 100`（預設 50）與一句 `lines`（不帶數字）。握手會的回答條件不變（`handshake.shows`、選了才有 `extra_slots` 等）；兩者互相獨立。
 - `idol_rule` 多 `signed: { cost_pct, shows }`：`cost_pct` 0～100 的整數（玩家付的百分比）、`shows` 節目 id 陣列。資料檔、欄位表、`ruleProblems` 同步。

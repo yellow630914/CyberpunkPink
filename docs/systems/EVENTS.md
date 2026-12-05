@@ -540,6 +540,7 @@
 | 伺服器牆在叫你 | 聖堂，沉溺 40 以上 | 聽（沉溺 +2，得到一段牆的資料）；拒絕（定力 16）；拔掉一條線（介面 19） | 拔線成功：牆語者敵對值 +5、一個構裝；拒絕失敗：照聽 |
 
 - **掛點 `director.fight`**（M6 收尾，ADR 0022）：事件的 `fight` 指示開戰時，導演問一次，傳入 `{ state, event }`；人在內海時 netrun 回答 `{ setup }`，戰鬥改成網內戰（`mode: 'net'`），`origin.ext.net` 對回網內的位置（`node` 是 `event:<事件 id>`）。沒人回答就是原本的現實戰鬥。
+- **掛點 `director.pending`**（M7-media-gaps，暫定）：唯讀地問「某個範圍現在有哪些事件在等處理」，傳入 `{ state, scope }`，回答 `{ scope, events }`，每件 `{ id, name, state, trigger, since, until, minutes_left, text? }`：`state` 是 `open`（事件視窗開著；資料裡的事件看事件內容的 `scope`，內嵌的事件看那一筆自己寫的 `scope`；沒有觸發點與時刻，都是 null）、`deferred`（另一個活動佔著而延後的擋住型事件）、`notice`（排隊的通知，帶內文）；`open` 在最前，其餘照排進去的時刻、再照事件 id；已過期與內容查不到的略過。頻道的事件佇列用它（`channelEvents`，MEDIA 4.7 節）；channel 不 import 導演，沒人回答是空的。
 - **掛點 `director.preview`**（M6 收尾）：問「這一集（或這個觸發點）可能抽到哪些事件」，傳入 `{ state, scope, point, where }`，回答每件的機率（百分比）；直播的「這一集可能遇到什麼」預覽用它，channel 不 import 導演，沒人回答是空的。
 - **掛點 `netrun.event_sink`**（M6 收尾，netrun 宣告）：事件在內海沉溺區給的沉溺，先問這個掛點，海況可以讓每一筆正的增量多加 N 點（深海的漲潮；回答 `{ plus, label }`），合計夾在這一來源的上限 6（`hit_cap`）之內；戰敗結算不夾（[CYBERSPACE](CYBERSPACE.md) 8.1 節，使用者 2026-12-04 裁決）。
 
