@@ -24,7 +24,17 @@
 - `fits`：委託的中文名對照 dict/commission_types.json；對不上的詞列進 unresolved，其餘照轉。
 - 圖上的遭遇點場地效果（黑暗、人群）、`indoor`、`legend`、`dark`、`sight`：文件沒有結構化的寫法，不寫。
 
-用法：python3 -I tools/import/maps.py [--out DIR]
+第二個入口 `convert_layouts()`（IMP-20）：讀 docs/content/LAYOUTS.md（DRAW-1 的正式版面；AU2），每一張圖重用同一個 `parse_sheet`。
+  - 街區（`###` 標題帶 `b_` id）→ `map_<id>`，kind `block`；橋接區（`br_`）→ kind `bridge`；sheets 只有一張 `main`（AY6）。
+  - 要地（`##` 標題帶 `st_` id）→ kind `site`、任務區域（`ar_`）→ kind `area`；每個帶 id 的 `###` 是一層（sheet id）。
+  - 讀法容忍多出來的節：不是上面四種的 `##`／`###`（例：DRAW-2 的任務專用地圖）不轉，記進 `skipped`。
+  - 街區與橋接區的入口表「通往」欄 → `exits`（`{ E 標記: { to, arrive } }`），以 LAYOUTS 為準（AY2）；通往還沒畫的街區（AY5）用佔位補對面的 `E`。
+  - 任務區域的 M、P、L 標記名字後面「（`kind`）」→ 標記的 `kind`；區域資料（encounters、traps、caches 的鍵）進 `area.partial.json`（AY7）。
+  - 設施 F 名字後面的「（`kind`）」（例：`landmark`）→ 標記的 `kind`，名字不帶括號。
+  - 交通站：F 的名字是「線名「站名」」→ `stop_markers()` 給 transit.py 填 `stops[].block`、`at`（AY8）。
+
+用法：python3 -I tools/import/maps.py [--out DIR] [--doc COMMISSION_MAPS] [--layouts LAYOUTS]
+  寫 special_map.json（COMMISSION_MAPS 的模板加 LAYOUTS 的圖）、block_exits.json、area.partial.json（IMP-20）
 """
 from __future__ import annotations
 
@@ -476,6 +486,238 @@ def convert(doc_path: str | None = None) -> dict:
     return {'entries': entries, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids}
 
 
+# ---- LAYOUTS（正式版面；IMP-20）----
+
+LAYOUTS = 'docs/content/LAYOUTS.md'
+PREFIX_KIND = (('br_', 'bridge'), ('b_', 'block'), ('st_', 'site'), ('ar_', 'area'))   # br_ 要比 b_ 先比
+_RULER = re.compile(r'^\s+(\d+)\s{3}(\d+)\s*$')
+KINDED_MARKS = ('M', 'P', 'L', 'F')   # 名字後面的「（`kind`）」要拆成標記的 kind（M／P／L 對區域資料的鍵；F 例：landmark）
+_AREA_HEAD = re.compile(r'^(?P<district>[^（(｜]+)(?:[（(](?P<where>[^）)]*)[）)])?')
+
+
+def _prefix_kind(i: str | None):
+    return next((k for pre, k in PREFIX_KIND if i and i.startswith(pre)), None)
+
+
+def _ruler_width(doc: md.Doc, a: int, b: int):
+    """a～b 裡第一個 ```text 圍欄的尺（「   0123456789012   0123456789012」）→ 一邊的格數。"""
+    f = next((x for x in md.fences(doc, a, b) if x.lang == 'text'), None)
+    if f is None or f.line >= len(doc.lines):
+        return None
+    m = _RULER.match(doc.lines[f.line])
+    return len(m.group(1)) if m and len(m.group(1)) == len(m.group(2)) else None
+
+
+def _entry_targets(doc: md.Doc, hs: list, a: int, b: int) -> list:
+    """入口表的每一列 → (E 的 id, 「通往／走它要什麼」欄的原文, 行號)。"""
+    by = {t.header[0]: t for t in md.tables(doc, a, b, hs) if t.header}
+    out = []
+    for r in (by['入口'].rows if '入口' in by else []):
+        if r.ok and len(r.cells) >= 4:
+            out.append((r.cells[0], r.cells[3], r.line))
+    return out
+
+
+def _link_id(cell: str):
+    m = re.match(r'^`([a-z0-9_]+)`$', cell.strip())
+    return m.group(1) if m else None
+
+
+def _kind_marks(sh: dict, unresolved: list, map_id: str, hint: str) -> None:
+    """F、M、P、L 標記的名字「名字（`kind`）」→ 名字、kind。沒有括號的不動；其他標記名字裡有反引號的記一行（不改）。"""
+    for c in sh.get('cells', []):
+        if c['mark'] in KINDED_MARKS:
+            name, kind = _name_kind(c['name'])
+            if kind is None:   # 「名字（說明，`kind`）」→ 名字（說明）、kind
+                m = re.match(r'^(.*?)[（(](.*?)[，,]\s*`([A-Za-z0-9_]+)`[）)]\s*$', c['name'])
+                if m:
+                    name, kind = f'{m.group(1)}（{m.group(2)}）', m.group(3)
+            if kind:
+                c['name'] = name
+                c['kind'] = kind
+        elif c['mark'] != 'E' and '`' in c['name']:
+            unresolved.append({'kind': 'special_map', 'id': map_id, 'class': 'ambiguous', 'hold': False, 'line': 0, 'text': c['name'],
+                               'reason': f'{hint}：{c["id"]} 的名字帶反引號（「（`kind`）」只拆 F、M、P、L），名字原樣留著'})
+
+
+def _area_info(doc: md.Doc, h, sheets: list, dist: dict, unresolved: list) -> dict:
+    """任務區域的標題下第一段「區（哪裡）｜N 層｜光：…（`dark`）｜刷新：…（`never`…）｜…」＋M、P、L 的 kind → area.partial 的一筆（AY7）。"""
+    head = next((l for _, l in doc.span(h.line + 1, h.end) if l.strip()), '')
+    name = re.sub(r'^\d+\.\s*', '', h.title)
+    e: dict = {'id': h.id, 'name': name}
+    st: dict = {}
+    m = _AREA_HEAD.match(head)
+    d = dist.get(m.group('district').strip(), {}).get('id') if m else None
+    if d:
+        e['district'] = d
+    else:
+        st['district'] = f'標題段的區名「{m.group("district").strip() if m else head[:12]}」查不到區 id'
+    e['map'] = f'map_{h.id}'
+    lm = re.search(r'光：[^｜（(]*[（(]`(dark|lit|night)`', head)
+    if lm:
+        e['light'] = lm.group(1)
+    else:
+        st['light'] = '標題段讀不出「光：…（`dark`／`lit`／`night`）」'
+    rm = re.search(r'刷新：[^｜（(]*[（(]`(never|leave|days|week|state|regen)`', head)
+    if rm:
+        e['refresh'] = {'mode': rm.group(1)}
+    else:
+        st['refresh'] = '標題段讀不出「刷新：…（`never`／`leave`…）」'
+    keys: dict[str, dict] = {'encounters': {}, 'traps': {}, 'caches': {}}
+    for sh in sheets:
+        for c in sh.get('cells', []):
+            tgt = {'M': 'encounters', 'P': 'traps', 'L': 'caches'}.get(c['mark'])
+            if tgt:
+                if c.get('kind'):
+                    keys[tgt].setdefault(c['kind'], {})
+                else:
+                    st[f'{c["id"]}'] = f'{sh["id"]} 的 {c["id"]}（{c["name"]}）名字後面沒有「（`kind`）」'
+    for k, v in keys.items():
+        if v:
+            e[k] = v
+    e['_state'] = {**st,
+                   'grade': 'SITES 11 與 LAYOUTS 都沒寫這個區域的等級（`grade` 必填）',
+                   'encounters.<k>.foes': 'M 的鍵只有名字，敵人沒寫（`foes` 必填；SITES 11、ENEMY_ROSTER 沒有對得上這兩個區域的敵人，不猜）',
+                   'traps.<k>.fail': 'P 的鍵只有名字，後果沒寫（`fail` 必填）',
+                   'caches.<k>.give': 'L 的鍵只有名字，裡面的東西沒寫（`give` 或 `table` 必填）',
+                   }
+    e['_src'] = {'doc': LAYOUTS, 'section': h.text, 'line': h.line}
+    return e
+
+
+def convert_layouts(doc_path: str | None = None, root: str = ROOT) -> dict:
+    """LAYOUTS → special_map 的筆（街區、橋接區、要地、任務區域）、exits、區域資料的 partial、F 標記表。見檔頭。"""
+    doc = md.load(doc_path or os.path.join(root, LAYOUTS))
+    hs = md.headings(doc)
+    dist = load_dict('districts')['districts']
+    entries: list[dict] = []
+    src: dict = {}
+    unresolved: list[dict] = []
+    skipped: dict = {}
+    doc_ids: list[str] = []
+    raw_exits: dict[str, dict] = {}   # 街區／橋接區 id → { kind, line, rows: [(E id, 通往, 行號)] }
+    facilities: dict[str, list] = {}  # 街區 id → [{ id, name, kind? }]
+    areas: list[dict] = []
+    parents = {h.line: next((p for p in reversed(hs) if p.level == 2 and p.line < h.line), None) for h in hs if h.level == 3}
+
+    def bad(mid, cls, line, text, reason, hold=True):
+        unresolved.append({'kind': 'special_map', 'id': mid, 'class': cls, 'hold': hold, 'line': line, 'text': text, 'reason': reason})
+
+    def sheet_of(mid, sid, sname, a, b, hint):
+        w = _ruler_width(doc, a, b)
+        if w is None:
+            bad(mid, 'field-mismatch', a, sid, f'{hint}：找不到版面的尺（欄號那一行）')
+            return None
+        sh = parse_sheet(doc, hs, a, b, w, unresolved, mid, hint)
+        if sh is None:
+            return None
+        _kind_marks(sh, unresolved, mid, hint)
+        return {'id': sid, 'name': sname, **sh}
+
+    for h in hs:
+        if h.level == 3 and h.id and (_prefix_kind(h.id) in ('block', 'bridge')) and parents.get(h.line) is not None and parents[h.line].id is None:
+            kind = _prefix_kind(h.id)
+            mid = f'map_{h.id}'
+            doc_ids.append(mid)
+            name = re.sub(r'^\d+\.\d+\s*', '', h.title)
+            s = sheet_of(mid, 'main', name, h.line + 1, h.end, name)
+            if s is None:
+                continue
+            entries.append({'id': mid, 'name': name, 'kind': kind, 'size': s['size'], 'sheets': [s]})
+            sec = parents[h.line]
+            src[mid] = {'doc': LAYOUTS, 'section': f'{sec.text} / {h.text}', 'line': h.line}
+            raw_exits[h.id] = {'kind': kind, 'line': h.line, 'section': f'{sec.text} / {h.text}', 'rows': _entry_targets(doc, hs, h.line + 1, h.end)}
+            if kind == 'block':
+                facilities[h.id] = [{k: c[k] for k in ('id', 'name', 'kind') if k in c} for c in s.get('cells', []) if c['mark'] == 'F']
+        elif h.level == 2 and h.id and _prefix_kind(h.id) in ('site', 'area'):
+            kind = _prefix_kind(h.id)
+            mid = f'map_{h.id}'
+            doc_ids.append(mid)
+            name = re.sub(r'^\d+\.\s*', '', h.title)
+            subs = [x for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id]
+            sheets, ok = [], True
+            for x in subs:
+                s = sheet_of(mid, x.id, re.sub(r'^\d+\.\d+\s*', '', x.title), x.line + 1, x.end, f'{name}／{x.title}')
+                if s is None:
+                    ok = False
+                else:
+                    sheets.append(s)
+            if not subs:
+                bad(mid, 'field-mismatch', h.line, h.title, '底下沒有帶 id 的 ### 樓層')
+                continue
+            if not ok:
+                continue
+            entries.append({'id': mid, 'name': name, 'kind': kind, 'size': sheets[0]['size'], 'sheets': sheets})
+            src[mid] = {'doc': LAYOUTS, 'section': h.text, 'line': h.line}
+            if kind == 'area':
+                areas.append(_area_info(doc, h, sheets, dist, unresolved))
+        elif h.level == 2 and h.id:
+            skipped[h.title] = {'line': h.line, 'ids': [h.id], 'reason': f'本批不轉：id「{h.id}」不是要地（st_）或任務區域（ar_）'}
+    # 不認得的 ##（DRAW-2 的任務專用地圖之類）：底下帶 id 的 ### 整節記一筆，不轉；多出來的節不會讓讀法失敗
+    for h in hs:
+        if h.level == 2 and not h.id:
+            subs = [x for x in hs if x.level == 3 and h.line < x.line <= h.end and x.id and _prefix_kind(x.id) not in ('block', 'bridge')]
+            if subs:
+                skipped[h.title] = {'line': h.line, 'ids': [x.id for x in subs],
+                                    'reason': '本批不轉：這一節的圖 id 不是街區（b_）、橋接區（br_）、要地（st_）、任務區域（ar_）；'
+                                              '多半是 DRAW-2 的任務專用地圖（`kind: quest`），等 LAYOUTS 定稿後另開工單'}
+    exits, placeholders = build_exits(raw_exits, unresolved)
+    # 區域的入口設施：照名字在街區的 F 裡找
+    for a in areas:
+        core = re.sub(r'(的地下|的入口)$', '', a['name'])
+        hits = [(b, f) for b, fs in facilities.items() for f in fs if core and core in f['name']]
+        if len(hits) == 1:
+            a['entrance'] = {'block': hits[0][0], 'facility': hits[0][1]['id']}
+        else:
+            a['_state']['entrance'] = f'照名字「{core}」在街區的 F 裡找到 {len(hits)} 個（要剛好一個），entrance 不寫'
+            unresolved.append({'kind': 'area', 'id': a['id'], 'class': 'ambiguous', 'hold': False, 'line': 0, 'text': core, 'reason': a['_state']['entrance']})
+    return {'entries': entries, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids,
+            'exits': exits, 'placeholders': placeholders, 'areas': areas, 'facilities': facilities, 'raw_exits': raw_exits}
+
+
+def build_exits(raw: dict, unresolved: list):
+    """街區與橋接區的 `exits`（block.exits：{ E 標記: { to, arrive } }）。以 LAYOUTS 入口表為準（AY2）。
+
+    `to` 是對面那張圖的 id；`arrive` 是對面那張圖上指回這一張的 `E`（要剛好一個）。
+    通往還沒畫的街區（AY5）：對面用佔位補一個 `E`（編號照出現的順序 E1、E2…），佔位街區記在 placeholders。
+    """
+    exits: dict[str, dict] = {i: {} for i in raw}
+    ph: dict[str, dict] = {}
+    for i, r in raw.items():
+        for eid, cell, line in r['rows']:
+            to = _link_id(cell)
+            if to is None:
+                unresolved.append({'kind': 'block_exits', 'id': i, 'class': 'field-mismatch', 'hold': False, 'line': line, 'text': cell,
+                                   'reason': f'{eid} 的「通往」欄不是一個 `id`，這個出口不寫'})
+                continue
+            if to in raw:
+                back = [e for e, c, _ in raw[to]['rows'] if _link_id(c) == i]
+                if len(back) != 1:
+                    unresolved.append({'kind': 'block_exits', 'id': i, 'class': 'exit-pair', 'hold': False, 'line': line, 'text': f'{eid} → {to}',
+                                       'reason': f'對面 {to} 有 {len(back)} 個指回 {i} 的出口（要剛好一個），這個出口不寫'})
+                    continue
+                exits[i][eid] = {'to': to, 'arrive': back[0]}
+            elif _prefix_kind(to) in ('block', 'bridge'):
+                p = ph.setdefault(to, {'id': to, 'kind': _prefix_kind(to), 'placeholder': True, 'exits': {}})
+                pe = f'E{len(p["exits"]) + 1}'
+                p['exits'][pe] = {'to': i, 'arrive': eid}
+                exits[i][eid] = {'to': to, 'arrive': pe}
+            else:
+                unresolved.append({'kind': 'block_exits', 'id': i, 'class': 'field-mismatch', 'hold': False, 'line': line, 'text': to,
+                                   'reason': f'{eid} 通往的「{to}」不是街區（b_）或橋接區（br_）的 id，這個出口不寫'})
+    return exits, ph
+
+
+def stop_markers(layouts: dict | None = None) -> dict:
+    """F 的名字 → [{ block, at }]（AY8：交通站的名字是「線名「站名」」，transit.py 用它填 stops[].block、at）。"""
+    r = layouts or convert_layouts()
+    out: dict[str, list] = {}
+    for b, fs in r['facilities'].items():
+        for f in fs:
+            out.setdefault(f['name'], []).append({'block': b, 'at': f['id']})
+    return out
+
+
 def validate(r: dict) -> dict:
     """欄位表檢查；有 hold 的 unresolved 的模板不進包（放進 rejected）。引用：special_map 沒有指向別種的欄位。"""
     table = schema.load_schema('special_map')
@@ -502,23 +744,54 @@ def validate(r: dict) -> dict:
 
 def doc_ids(root: str = ROOT) -> dict:
     doc = md.load(os.path.join(root, DOC))
-    return {h.id: {'line': h.line, 'title': h.title} for h in md.headings(doc) if h.level == 2 and h.id and h.id.startswith('map_')}
+    out = {h.id: {'line': h.line, 'title': h.title} for h in md.headings(doc) if h.level == 2 and h.id and h.id.startswith('map_')}
+    # LAYOUTS（IMP-20）：街區、橋接區、要地、任務區域的圖 id（map_<id>）
+    ldoc = md.load(os.path.join(root, LAYOUTS))
+    for h in md.headings(ldoc):
+        if h.id and _prefix_kind(h.id) and (h.level == 3 and _prefix_kind(h.id) in ('block', 'bridge') or h.level == 2 and _prefix_kind(h.id) in ('site', 'area')):
+            out[f'map_{h.id}'] = {'line': h.line, 'title': h.title}
+    return out
+
+
+def _write_json(path: str, body) -> None:
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(body, f, ensure_ascii=False, indent=2)
+        f.write('\n')
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description='COMMISSION_MAPS → special_map')
+    ap = argparse.ArgumentParser(description='COMMISSION_MAPS 與 LAYOUTS → special_map（加 block_exits、area.partial）')
     ap.add_argument('--out', default=os.path.join(HERE, 'out'))
     ap.add_argument('--doc', default=None)
+    ap.add_argument('--layouts', default=None)
     a = ap.parse_args(argv)
     r = convert(a.doc)
     v = validate(r)
-    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
-    pack.write_kind(a.out, 'special_map', v['entries'], v['src'], batch)
-    with open(os.path.join(a.out, 'special_map.unresolved.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': v['rejected']}, f, ensure_ascii=False, indent=2)
-        f.write('\n')
-    nsheets = sum(len(e['sheets']) for e in v['entries'])
-    print(f'special_map：寫出 {len(v["entries"])} 個模板、{nsheets} 張圖（文件 {len(r["doc_ids"])} 個模板；沒進包 {len(v["rejected"])}；unresolved {len(r["unresolved"])}）→ {a.out}')
+    L = convert_layouts(a.layouts)
+    lv = validate(L)
+    batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved']) + len(L['unresolved'])}
+    pack.write_kind(a.out, 'special_map', v['entries'] + lv['entries'], {**v['src'], **lv['src']}, batch)
+    _write_json(os.path.join(a.out, 'special_map.unresolved.json'),
+                {'_batch': batch, 'unresolved': r['unresolved'] + L['unresolved'], 'skipped': {**r['skipped'], **{'LAYOUTS:' + k: x for k, x in L['skipped'].items()}},
+                 'rejected': {**v['rejected'], **lv['rejected']}})
+    # block_exits：街區與橋接區的 exits（AY2、AY5）；佔位街區照 AY5 補對面的 E
+    ex, exsrc = [], {}
+    for i, e in L['exits'].items():
+        raw = L['raw_exits'][i]
+        ex.append({'id': i, 'kind': raw['kind'], 'map': f'map_{i}', 'exits': e})
+        exsrc[i] = {'doc': LAYOUTS, 'section': raw['section'], 'line': raw['line']}
+    for i, p in L['placeholders'].items():
+        ex.append(p)
+        first = L['raw_exits'][next(iter(p['exits'].values()))['to']]
+        exsrc[i] = {'doc': LAYOUTS, 'section': f'佔位（AY5）：通往這塊還沒畫的街區的橋接區 / {first["section"]}', 'line': first['line']}
+    pack.write_kind(a.out, 'block_exits', ex, exsrc, {**batch, 'note': 'block.exits 的 { E 標記: { to, arrive } }；placeholder 的街區是還沒畫的（AY5），切片 C 的佔位版面照這裡的 E 編號補'})
+    _write_json(os.path.join(a.out, 'area.partial.json'),
+                {'_note': '任務區域（LAYOUTS 的 ar_*）的區域資料，只含機械取得的欄位（AY7：M、P、L 的 kind 成為 encounters、traps、caches 的鍵）；_state 是必填但文件沒寫的欄位，不猜。',
+                 'entries': L['areas']})
+    nsheets = sum(len(e['sheets']) for e in v['entries'] + lv['entries'])
+    print(f'special_map：寫出 {len(v["entries"]) + len(lv["entries"])} 個（COMMISSION_MAPS {len(v["entries"])}＋LAYOUTS {len(lv["entries"])}）、{nsheets} 張圖'
+          f'（文件 {len(r["doc_ids"]) + len(L["doc_ids"])}；沒進包 {len(v["rejected"]) + len(lv["rejected"])}；unresolved {len(r["unresolved"]) + len(L["unresolved"])}）→ {a.out}')
+    print(f'block_exits：{len(L["exits"])} 張圖、{sum(len(e) for e in L["exits"].values())} 個出口；佔位街區 {len(L["placeholders"])}；area.partial：{len(L["areas"])} 筆')
     return 0
 
 

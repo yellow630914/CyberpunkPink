@@ -4,7 +4,9 @@
 文件補了「線的資料」兩張表（DOC-L-fields L7）：欄位表（線 id、名字、`kind`、每站、`wait`、`fare`、`pay`、`scan`、`faction`、`night`、`loop`）與站表（站 id「站名」；`block`、`at` 全是（待街區））。
 轉換器讀這兩張表，（待補）（待平衡）（待街區）、「原文沒寫」的格子不寫：
 
-- `stops[].block`、`stops[].at` 是必填，文件全是（待街區）（要等切片 C）→ **五條線都不進包**，進 rejected、unresolved 標「設計書待街區」。
+- `stops[].block`、`stops[].at` 是必填，DISTRICTS 的站表全是（待街區）。IMP-20（AY8）起照名字到 LAYOUTS 找：街區版面上的設施 `F`
+  名字是「線名「站名」」（例：地鐵紅線「蜂巢天井」），找到剛好一個就把街區 id 寫進 `block`、標記 id 寫進 `at`；
+  找不到（街區還沒畫）、找到好幾個的，這一站不寫，**只要有一站沒填，整條線就不進包**，進 rejected、unresolved 標「設計書待街區」。
 - 其他欄位取表上的值，寫進 `transit_line.partial.json`：id、name、kind、stops（id、name）、minutes_per_stop、wait、fare、pay（只收 cred、cash；渡輪的「人情」不是合法的值，記 unresolved，架構師）、
   scan（強度（待平衡）、原文沒寫的不寫）、faction（待補的不寫）、night（原文沒寫的不寫）、loop。
 - 浮空計程車與自己的車不是線，不轉。`transit_rule` 在規則包，不轉。
@@ -22,7 +24,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from lib import md, pack, pending  # noqa: E402
+from lib import md, pack, pending, schema  # noqa: E402
+import maps  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 DOC = 'docs/world/DISTRICTS.md'
@@ -35,7 +38,9 @@ def _tick(cell: str) -> str:
     return md.strip_md(cell).strip().strip('`').strip()
 
 
-def convert(doc_path: str | None = None) -> dict:
+def convert(doc_path: str | None = None, markers: dict | None = None) -> dict:
+    """markers：F 的名字 → [{block, at}]（`maps.stop_markers()`；沒給就讀 LAYOUTS）。"""
+    markers = maps.stop_markers() if markers is None else markers
     doc = md.load(doc_path or os.path.join(ROOT, DOC))
     hs = md.headings(doc)
     h = next(x for x in hs if x.level == 3 and x.text.startswith('1.2.1'))
@@ -129,8 +134,23 @@ def convert(doc_path: str | None = None) -> dict:
             e['loop'] = lc == '是'
         stops = stops_by.get(lid)
         if stops and len(stops) >= 2:
-            e['stops'] = [{**s_, 'block': None, 'at': None} for s_ in stops]
-            bad('stops[].block、at', 'design-pending', '設計書待街區：每一站的 block、at 都是（待街區）（切片 C 的街區版面）；stops 必填，這條線不進包')
+            e['stops'] = []
+            miss = []
+            for s_ in stops:
+                hit = markers.get(f'{e["name"]}「{s_["name"]}」', [])
+                if len(hit) == 1:
+                    e['stops'].append({**s_, **hit[0]})
+                else:
+                    e['stops'].append({**s_, 'block': None, 'at': None})
+                    miss.append(s_['name'] + ('（找到好幾個）' if hit else ''))
+                    unresolved.append({'kind': 'transit_line', 'id': lid, 'class': 'ambiguous' if hit else 'design-pending', 'hold': True, 'line': r.line,
+                                       'text': f'{e["name"]}「{s_["name"]}」', 'reason': 'LAYOUTS 的街區上找到好幾個同名的設施 F，這一站不寫' if hit else
+                                       'LAYOUTS 的街區上沒有這個站的設施 F（那塊街區還沒畫；設計書待街區），這一站的 block、at 不寫'})
+            e['_found'] = len(stops) - len(miss)
+            if miss:
+                e['_state']['stops[].block、at'] = f'設計書待街區：{len(stops)} 站裡 {len(miss)} 站在 LAYOUTS 找不到設施（{"、".join(miss)}）；stops 的 block、at 必填，這條線不進包'
+            else:
+                e.pop('_found')
         else:
             bad('stops', 'design-pending', '設計書待補：站表讀不出至少兩站')
         lines.append(e)

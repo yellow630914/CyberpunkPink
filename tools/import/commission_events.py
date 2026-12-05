@@ -3,7 +3,8 @@
 
 事件的整批轉換還沒開；這一支先把這四件的轉換規則（dict/commission_events.json）做成可跑、可驗的樣子：
 - 標題、開場文字、選項的短句讀設計書原文；範圍 commission、觸發點 stage、`where`、選項的效果讀字典。
-- 寫不出來的（必定擲到、類型「兩面」、效果的對象）不寫、不猜，進 unresolved（AW1～AW3）。
+- 類型（`category`）讀設計書原文的「**類型**：」（AW2：記者拍到了改成「機會」後，四件都是機會；字典 `category_words`）。
+- 寫不出來的（必定擲到、效果的對象）不寫、不猜，進 unresolved（AW1、AW3）。
 - 輸出 out/event_cm.json＋event_cm.src.json（種類是 event），並合成 out/commission-events.pack.json 給 check-pack。
 
 用法：python3 -I tools/import/commission_events.py [--out DIR]
@@ -58,6 +59,16 @@ def convert(doc_path: str | None = None) -> dict:
                 unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'missing', 'hold': False, 'line': h.line, 'reason': f'設計書找不到選項「{o["label"]}」'})
             opts.append({'id': f'o{i + 1}', 'text': o['label'] + '。', 'outcomes': o['outcomes']})
         e = {'id': spec['id'], 'name': h.title, 'scope': 'commission', 'triggers': ['stage'], 'where': where, 'text': opening, 'options': opts}
+        tb = bs.get('類型')
+        if tb is None:
+            unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'missing', 'hold': False, 'line': h.line, 'reason': '設計書沒有「**類型**：」，category 不寫'})
+        else:
+            word = re.split(r'[；;，,。]', tb.body.strip())[0].strip()
+            code = d['_meta']['category_words'].get(word)
+            if code:
+                e['category'] = code
+            else:
+                unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'dict-miss', 'hold': False, 'line': h.line, 'reason': f'類型「{word}」不是 category 的值（人情、麻煩、機會、傳聞、買賣、慾望），category 不寫'})
         probs = schema.check_entry(schema.load_schema('event'), e)
         if probs:
             unresolved.append({'kind': 'event', 'id': spec['id'], 'class': 'schema', 'hold': True, 'line': h.line, 'reason': '；'.join(f'{p["path"]}：{p["msg"]}' for p in probs)})

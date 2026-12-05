@@ -18,5 +18,8 @@ export default defineConfig({
   // 酒館預設的匯入在 module Worker 裡跑（M7-ui-st）；Worker 用 ES 格式，才能和主程式共用引擎的模組
   worker: { format: 'es' },
   build: { outDir: 'dist', chunkSizeWarningLimit: 800 },
-  test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], exclude: ['**/node_modules/**', 'tests/pending/**'] },
+  // 單條測試與 beforeAll 之類的時限 30 秒，和引擎的主套件一樣（dev/adr/0022 F13；M7-red-sweep）：預設的 5 秒在容器裡
+  // 別的代理同時跑整套時不夠——repro「同一份重現跑兩次」、M6-ui-quest「失敗再試」單獨跑約 3 秒，整套平行跑加上別的負載就超過 5 秒。
+  // 時限只是擋卡死，不是效能的門檻；單條要更久的照舊在那一條或檔頭寫。
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], exclude: ['**/node_modules/**', 'tests/pending/**'], testTimeout: 30_000, hookTimeout: 30_000 },
 })

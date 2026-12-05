@@ -59,7 +59,10 @@ class TestImp19Converters(unittest.TestCase):
         self.assertTrue(all(e['text'] for e in r['entries']))
         self.assertEqual([o['kind'] for o in by['cm_reporter_footage']['options'][0]['outcomes']['any']], ['commission_link', 'commission_link'])
         self.assertEqual(by['cm_reporter_footage']['options'][0]['outcomes']['any'][0]['opinion'], {'voice': 1})
-        self.assertEqual(sum(1 for u in r['unresolved'] if u['class'] == 'not-expressible'), 3)
+        # AW2：四件的「**類型**：」都是機會，照原文寫 category: opportunity
+        self.assertEqual({e['id']: e.get('category') for e in r['entries']}, {i: 'opportunity' for i in by})
+        self.assertEqual(sum(1 for u in r['unresolved'] if u['class'] == 'not-expressible'), 2)   # AW1、AW3；AW2 已不是問題
+        self.assertFalse(any('AW2' in u['reason'] for u in r['unresolved']))
         self.assertEqual([u for u in r['unresolved'] if u['class'] != 'not-expressible'], [])
 
     def test_condition_defs_exist_for_events(self):
