@@ -242,7 +242,8 @@
       }
     },
     {
-      "id": "goal_alert_under_60",
+      "id": "sg_demo_alert",
+      "name": "直播目標（範例 4）",
       "text": "整趟警戒沒有到 60。",
       "scope": [
         "commission"
@@ -256,7 +257,8 @@
       "tip_per_grade": 180
     },
     {
-      "id": "goal_op_major",
+      "id": "sg_demo_op",
+      "name": "直播目標（範例 5）",
       "text": "決定性的輿論戰大勝。",
       "scope": [
         "commission"
