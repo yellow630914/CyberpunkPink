@@ -2247,6 +2247,13 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 1690 | **走動**：`walk.step_minutes`＞0 時站在街上的人（與 `walk.passers` 為真時的路人）每過一步換一格（從時段開頭算），第 0 步與不走動時逐格相同、一步最多走 `range` 格、永遠在候選格裡、同一份狀態同一格；`step_minutes: 0`（預設）不走、設施格上的人不動；`walk.passers: false` 路人不動；`walkCell` 是純函式（候選空回 null） | NPC_SYSTEM 5.2；ADR 0023 P5 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 九」的 1690 |
 | 1691 | **走動之後互動的判斷和畫面一致**：`npcNear`、`nearBlock` 與 `nearbyPeople` 讀同一個（走動後的）位置；走到旁邊（`meet`）之後相鄰 | ADR 0023 P1 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 九」的 1691 |
 | 1692 | **規則表 `npc_street_rule`**：格式不對（不認得的鍵、時段、人數範圍、樣式缺名字或重複、活動沒有字句、走動的數字）載不進來；只寫一部分時沒寫的用內建預設（全關）；條件可寫文字或文字陣列；內建資料（`engine/data/rules/npc_street_rules.json`）合格、打開路人、活動小字與走動（示意資料，暫定） | DATA；NPC_SYSTEM 5.2、5.3 | `tests/features/M7-npc-gaps.test.ts`「M7-npc-gaps 十」與 `tests/data/schemas.test.ts` |
+| 1693 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1694 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1695 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1696 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1697 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1698 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
+| 1699 | （保留給 M7-npc-gaps 的後續，還沒用） | — | — |
 
 ## M7-ai-wiring（推遲功能補接 第 B3 批：填表、散文槽、續寫與重寫、算關係一般的鏈、新的人、注入配方；dev/work/M7-ai-wiring.md 與細單 -a、-b、-c、-data；dev/adr/0027；AI_TASKS 2.7、3.1、3.12、3.14、3.16、3.17、3.19、3.23、4.1、4.3、4.4；PROMPTS 3.1、3.2、5.2、5.4、5.7、5.8。AI 的回應只驗格式與範圍，不看字的內容、不比對詞表（使用者 2026-12-04））
 
