@@ -10,7 +10,8 @@
 //   狀態   state.ext.sites = { run?: { kind, id, map, entry, floor, since }, seq }
 //   活動   site（order 60；放行見 model.ts 的 SITE_ALLOW；start 的 setup：{ site, entry } 或 { site, floor?, at? }）
 //   格子   usesOf（街上的入口、離開、前往另一處）、onSheet（換層）
-//   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來）、director.move（回答 site）
+//   掛鉤   activity.end（入口先打一場：贏了再開一次活動 site）、report.after（戰敗被接受之後被丟出來）、director.move（回答 site）、
+//          director.grade（人在這一趟的地圖上時回答要地或任務區域的等級；M7-engine-H GG-8）
 // 報告：sites.go（點了入口）、sites.gate（入口要先打一場）、sites.enter、sites.floor、sites.leave、sites.thrown；觸發點 enter_floor：where { place: 'site', site, district, floor }。
 // 不碰別的功能：回街上用效果 move（world 註冊；沒有人註冊時離開灰掉）；守衛的格式照探索的地圖實例 ext 慣例寫（guards、grade、dc_base、origin），不 import。
 //
@@ -23,7 +24,7 @@
 
 import type { Feature, GameState, GridUse, Kernel, ReportDraft } from '../../core'
 import { ContentError, isRecord } from '../../core'
-import { AREA_KIND, RULE_KIND, areaLight, areaProblems, areaReadyProblems, areaRuleProblems, areaRules } from './areas'
+import { AREA_KIND, RULE_KIND, areaLight, areaOf, areaProblems, areaReadyProblems, areaRuleProblems, areaRules } from './areas'
 import { onAlarmStep } from './alarm'
 import { installDescribers, siteFieldProblems } from './describe'
 import { onFloodStep } from './flood'
@@ -31,7 +32,7 @@ import { answerAreaMove, areaInsideUses, areaOnSheet, areaStreetUses, areaUseHer
 import { insideUses, placeName, startSite, streetUses, thrownDraft, useHere } from './enter'
 import { onSheet } from './floors'
 import type { SiteEntity } from './model'
-import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteProblems, siteReadyProblems, siteWarnings } from './model'
+import { ACT_THROWN, ACTIVITY, KIND, OWNER, SITE_ALLOW, readRun, siteOf, siteProblems, siteReadyProblems, siteWarnings } from './model'
 import { answerMove } from './move'
 
 export { enterFloor, entryBlock, goDraft, leaveDraft, startSite, thrownDraft } from './enter'
@@ -102,6 +103,8 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
     // 導演宣告的掛點：只認名字與格式（不 import director）
     const onHook = k.hooks.on.bind(k.hooks) as unknown as (name: string, owner: string, fn: (payload: never) => unknown) => void
     onHook('director.move', OWNER, (({ move }: { move: Record<string, unknown> }) => answerMove(k, move) ?? answerAreaMove(k, move)) as never)
+    // director.grade（M7-engine-G GG-8，M7-engine-H 補上）：人站在這一趟要地或任務區域的地圖上時，事件的簡寫戰鬥照那一處的等級
+    onHook('director.grade', OWNER, (({ state }: { state: GameState }) => runGrade(k, state)) as never)
   },
 
   ready(kernel) {
@@ -117,3 +120,11 @@ export const sitesFeature: Feature & { useHere(k: Kernel, state: GameState, id: 
 }
 
 export { ACT_THROWN as SITES_THROWN }
+
+/** director.grade 的回答（GG-8）：這一趟（要地或任務區域）還開著、人站在它的地圖上，回那一處的 grade（1～5）；其餘不回。 */
+export function runGrade(k: Pick<Kernel, 'content'>, state: GameState): { grade: number } | undefined {
+  const run = readRun(state)
+  if (!run || state.maps.at?.map !== run.map) return undefined
+  const grade = run.kind === 'area' ? areaOf(k, run.id)?.grade : siteOf(k, run.id)?.grade
+  return typeof grade === 'number' && Number.isInteger(grade) && grade >= 1 && grade <= 5 ? { grade } : undefined
+}
