@@ -149,9 +149,9 @@
 | `weapons[]` | 每把：傷害骰、傷害類型（五種：`physical` 物理、`thermal` 熱能、`em` 電磁、`neural` 神經、`pleasure` 快感）、適用距離 `[近, 遠]`、穿甲、彈匣（1～4 格）。行動點照 [COMBAT_SYSTEM](COMBAT_SYSTEM.md) 1.3 節的行動表，不另外寫 |
 | `position` | `prefer`（偏好的格，例 `[1, 2]`）、`size`（1 格；無人機是 `overlay`，和人重疊、不佔格）、`cover_use`（0～1，多在乎掩體；沒寫的是 0.5） |
 | `signature[]` | 招牌行動的 id（`abilities.json` 裡標了 `enemy` 的項目） |
-| `ai` | `focus`、`prefer`、`mode`、`flee_below`、`morale`、`never_flee`（第 4 節） |
+| `ai` | `focus`、`prefer`、`mode`、`flee_below`（選填，沒寫是 0）、`morale`、`never_flee`（第 4 節）；換色的蕾絲另有 `prefer_by_color`（第 9 節） |
 | `traits` | 一定帶著的特徵；另外開戰時照 5 節擲 |
-| `defeat` | 打贏時主角的下場（第 6 節的種類 id）；不寫就用勢力的預設 |
+| `defeat` | 打贏時主角的下場：戰敗事件或第 6 節的種類 id（可以寫陣列）、`inherit`（照同場的主人）、`none`（不打敗人）、`disconnect`（斷線，不演事件）、兩段（`{ event, then }`）；寫法見 [DATA](DATA.md) 6.2 節。不寫就用勢力的預設 |
 | `loot[]` | 掉落（第 7 節） |
 | `angel` | 天使急救的會員等級（`none`／`silver`／`gold`／`platinum`），倒下時觸發倒數（5 節） |
 
@@ -211,7 +211,7 @@
 | **嘲諷、掩護** | 照狀態系統，沿用 |
 
 - `floor`、`focus` 的意思和 ElondiaRPG 相同：`focus` 越低，越不受仇恨牽引（發狂的、溺感的、吉祥物是 0.3）。
-- **打法 `mode`** 決定看哪一條軌：`lethal` 看生命，`neural` 看感載，`capture` 看感載並且優先制伏。企業保全預設 `capture`——重傷送醫的人不能馬上簽契約（[CORE_RULES](CORE_RULES.md) 4.2 節）。
+- **打法 `mode`** 決定看哪一條軌：`lethal` 看生命，`neural` 看感載，`capture` 看感載並且優先制伏。企業保全預設 `capture`——重傷送醫的人不能馬上簽契約（[CORE_RULES](CORE_RULES.md) 4.2 節）。另有兩個值（M7-engine-followups-5 U7）：`none` 不攻擊（白蕾絲那一類，只用招牌行動，不算打敗人的人）；`employer` 照雇主的打法（引擎暫時一律當 `lethal`）。
 - **打法會換**：同伴被打死、警戒到 100、首領下令時，`capture` 換成 `lethal`；副本前面的輿論階段大勝時（[COMMISSIONS](COMMISSIONS.md) 第 5 節），全場鎖在 `neural`。
 
 ### 4.2 位置分
@@ -438,12 +438,13 @@
 | 快感漩渦的碎片 | — | — | — | — | **不是敵人，是地形**：在場時每回合全場感載 +6；打不掉，只能離開那個節點 | — |
 | 迷宮館的遊戲敵人 | 1～4 | 照主題 | — | — | 程式生成；打輸只是斷線，不釘線 | 斷線，扣押金 |
 
-- 蕾絲用同一套 AI（第 4 節），預設：白 `prefer: netrunner`、不攻擊、追蹤度到 60 就撤；粉 `mode: capture`、`prefer: overloaded`，並且優先打**同步檔位開得深**的人（回灌 ×1.5～×2）；黑 `prefer: weakest`（看沉溺的反面：沉溺越低的人越先被蝕）。
+- 蕾絲用同一套 AI（第 4 節），預設：白 `prefer: netrunner`、不攻擊（`mode: none`）、追蹤度到 60 就撤；粉 `mode: capture`、`prefer: overloaded`，並且優先打**同步檔位開得深**的人（回灌 ×1.5～×2）；黑 `prefer: weakest`（看沉溺的反面：沉溺越低的人越先被蝕）。會換色的蕾絲寫 `ai.prefer_by_color`（`{ white, pink, black }` 各一個偏好），換了色偏好跟著換。
+- 資料的寫法（[DATA](DATA.md) 6.2 節）：構裝的 `ram` 可以是 0（不花 RAM）；化身（人類潛網者在網內的樣子）可以同時寫 `human: true` 與 `constructs`；開場複製一個入侵者的（例：深層的倒影）寫 `copy`（引擎目前只收格式）。
 - **貞網局的黑蕾絲**與夜鶯的核心機房是黑蕾絲出現的地方（[NETRUNNING](NETRUNNING.md) 第 4 節）；**蕾諾拉**與**粉牆**是具名的首領，只在特殊任務出現。粉牆打贏你的下場是：醒來時不記得為什麼想過去。
 - **永晝園與深海的碎片**（流竄 AI 留下的一小片，`kind: program`）：打感載、不打生命、不釘住；雙形象、位階與效果記號照 [CYBERSPACE](CYBERSPACE.md) 8.7、8.9 節，資料格式與示意在 [DATA](DATA.md) 6.2 節。戰敗走 `polluted`（永晝園用 `df_polluted_evergleam`，深海用 `df_polluted_deep`）。**`enemy_pick` 一律不挑碎片**（碎片不是勢力的制式兵種）：由永晝園與深海各自用 `fragmentsFor(k, state, { axis, zone, lord })` 取過內容篩選的名單，再指名要哪幾筆；原點首領升 `boss` 由發起方（永晝園的遊程）處理。
 - **深海的妖精不是敵人**：牠們不攻擊，只提出交易（[NETRUNNING](NETRUNNING.md) 7.1 節）。
 - **子網的閘門由誰守**：II 級子網的閘門由一隻精英的白蕾絲守（鎖閘門）；閘門守衛是首領，從 III 級起才有。
-- **戰敗**：黑蕾絲、遺魂、殘留的程式與野生的黑蕾絲打贏走 `polluted`；粉蕾絲走 `pinned`；野生的粉蕾絲打贏時放人斷線，不扣線，也沒有戰敗事件；白蕾絲不攻擊，不會讓人戰敗。深海的生物打贏也走 `polluted`，事件用 `df_polluted_deep`（[DEFEAT_EVENTS](../content/DEFEAT_EVENTS.md)）。
+- **戰敗**：黑蕾絲、遺魂、殘留的程式與野生的黑蕾絲打贏走 `polluted`；粉蕾絲走 `pinned`；野生的粉蕾絲打贏時放人斷線，不扣線，也沒有戰敗事件（`defeat: "disconnect"`）；白蕾絲不攻擊，不會讓人戰敗（`defeat: "none"`）。迷宮館的遊戲敵人寫 `{ "disconnect": true, "deposit": true }`；跟著主人行動的寫 `inherit`；先扣線再送實驗室這類兩段的寫 `{ "event": "pinned", "then": "lab" }`。深海的生物打贏也走 `polluted`，事件用 `df_polluted_deep`（[DEFEAT_EVENTS](../content/DEFEAT_EVENTS.md)）。
 - **野生蕾絲的「不扣線」**：釘住與扣線是 [CYBERSPACE](CYBERSPACE.md) 6.7 節的兩個狀態。野生的粉蕾絲在戰鬥中照粉蕾絲的規則釘住人，倒下的人不能斷線；她打贏之後沒有人來收，所以放人斷線，不扣線。
 - **遺魂與殘留的程式分開列**：遺魂是死在那三天的人，維持 2～4 階；殘留的程式是舊網本身，到 5 階。具體的兵種見 [ENEMY_ROSTER](../content/ENEMY_ROSTER.md) 遺魂那一類。
 - 掉落：改造師的「解剖」能從打倒的蕾絲拿到構裝與憑證（[CYBERSPACE](CYBERSPACE.md) 第 5 節）；構裝不走零件的系統。

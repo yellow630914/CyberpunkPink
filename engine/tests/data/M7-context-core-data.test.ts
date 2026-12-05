@@ -19,7 +19,7 @@ describe('W9：narrate 的預設資料', () => {
     expect(sanitizeRecipe(raw)).toHaveLength(raw.length)
     const person = t.recipe!.find((r) => r.kind === 'person_desc')!
     expect(person).toBeDefined()
-    expect(fieldsOf(person)?.pc).toEqual(['look'])
+    expect(fieldsOf(person, undefined)?.pc).toEqual(['look'])
   })
 
   it('照內建的預設資料跑一次自由行動：寫正文的請求在 user 最前面有主角的 <person>（外觀），最後一塊標快取', async () => {

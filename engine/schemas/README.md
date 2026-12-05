@@ -65,7 +65,7 @@
 | `requiredWhen` | **條件必填**：同一個物件裡別的欄位符合條件時，這一欄要寫；不成立時照選填。這一欄不再列在 `required`（見下面「條件」） |
 | `onlyWhen` | **只在條件成立時寫**：不成立時寫了算錯，表單把它藏起來。「只在 X 時寫、那時必填」就兩個都寫同一個條件 |
 | `desc` | 布林。**描述欄位**（給 AI 的事實；DATA 1.4 節、dev/adr/0036、M7-context-core）：世界編輯器放在「描述（給 AI 看的）」一組。欄位表標的描述欄位要和程式登記的描述欄位（`k.prompts.desc` 的 `fields`）一樣，一致性測試比對（M7-context-features） |
-| `suggest` | 正整數。**建議字數**：世界編輯器顯示字數，超過時提醒、不擋（list 的是每一句的字數）。**上限**用 JSON Schema 原本的 `maxLength`（list 用 `maxItems` 與 `items.maxLength`），超過時載入檢查擋下 |
+| `suggest` | 正整數。**建議字數**：世界編輯器顯示字數，超過時提醒、不擋（list 的是每一句的字數）。描述欄位的**上限**也只提醒（M7-plan 9.41 W10）：數字以程式登記的 `DescField.max` 為準（`NPC_DESC_FIELDS`、`FACTION_DESC_FIELDS`、`GamePrompts.describers()`），編輯器照它提醒。JSON Schema 的 `maxLength` 寫**硬上限** 4,000（`DESC_HARD_MAX`；list 寫在 `items.maxLength`，不寫 `maxItems`）：超過才算載入錯誤，而且只丟那一欄 |
 
 ## 條件（`requiredWhen`、`onlyWhen`）
 

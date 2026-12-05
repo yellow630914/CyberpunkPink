@@ -2890,12 +2890,12 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 
 ## M7-context-core（描述欄位的登錄表、場景層、世界書的開關與位置、system 不隨請求變、user 分段與斷點；dev/work/M7-context-core.md、dev/adr/0036、dev/work/M7-context-design.md）
 
-不變式號碼 2200～2218（2219 保留）。測試在 `engine/tests/core/M7-context-core.test.ts`（2201～2203）與 `engine/tests/shell/M7-context-core.test.ts`（其餘）；跟著改的舊不變式：1255、1323、1360、1446、1558。
+不變式號碼 2200～2219。測試在 `engine/tests/core/M7-context-core.test.ts`（2201～2203）、`engine/tests/data/M7-context-core-data.test.ts`（2219）與 `engine/tests/shell/M7-context-core.test.ts`（其餘）；跟著改的舊不變式：1255、1323、1360、1446、1558。
 
 | # | 不變式 | 出處 | 哪裡驗 |
 |---|---|---|---|
 | 2200 | **描述欄位的登錄表 `k.prompts.desc`**：一種描述（`DescribeDef`：kind、owner、role 是 place／person／faction、rank、fields、read，地點有 here，可以有 links）只能登記一次；kind 不合格、role 不對、欄位 id 不合格或重複、`suggest > max`、read／here／links 不是函式都丟錯並點名 kind 與 owner；`byRole` 照 rank 再照 kind；外殼內建 `pc`（person、rank 10）與 `faction`（faction、rank 10、`FACTION_DESC_FIELDS`），功能登記過同一個 kind 就不登記；`GamePrompts.describers()` 照 role 再照 rank；`place_desc`、`person_desc`、`faction_desc` 不能當資料種類的 id | ADR 0036；PROMPTS 3.5；work/M7-context-core 第 1 項 | 「2200」 |
-| 2201 | **npc 與 faction 的描述欄位**：`NPC_DESC_FIELDS`（外觀……認識，14 欄）與 `FACTION_DESC_FIELDS`（10 欄）照 DATA 1.4 節的順序；內容種類的 validate 只看格式與上限（字數用 `Array.from().length`、台詞的句數、秘密 `{ text, gate: { flags?, minSink? } }`、認識的人 `[{ npc: 'npc_…', rel }]` 最多 8 筆），不看建議字數、**不看內容**（含任何字詞都不回錯） | DATA 1.4；ADR 0036 | `tests/core/M7-context-core.test.ts`「2201」 |
+| 2201 | **npc 與 faction 的描述欄位**：`NPC_DESC_FIELDS`（外觀……認識，14 欄）與 `FACTION_DESC_FIELDS`（10 欄）照 DATA 1.4 節的順序；建議字數與上限（含台詞的句數、秘密的字數、認識的人的筆數與關係的字數）**只在編輯器提醒**（`descFieldNotes`：suggest、max 兩級），載入照收、送出時照配方的 `each` 截；載入只擋格式（字串、字串的陣列、秘密 `{ text, gate: { flags?, minSink? } }`、認識的人 `[{ npc: 'npc_…', rel }]`）與硬上限 `DESC_HARD_MAX` 4,000 字（一欄的總字數，字數用 `Array.from().length`），問題帶 `field`（內容種類的 `fieldProblems`）：**只丟那一欄**，玩家的包那一筆照收、拿掉那一欄，載入報告的那一列有 `dropped`、狀態 partial；內建的包與覆蓋照舊整批擋；**不看內容**（含任何字詞都不回錯） | DATA 1.4；ADR 0036；M7-plan 9.41 W10 (b) | `tests/core/M7-context-core.test.ts`「2201」 |
 | 2202 | **揭露 `gateHolds`**：旗標全部成立（undefined、false、0、空字串是不成立；`filter:no_x` 在篩選關掉 x 時成立）而且主角的沉溺到 `minSink`；和世界書的揭露同一套 `flagHolds` | ADR 0036；PROMPTS 9.4 | 同上「2202」 |
 | 2203 | **欄位表的 meta-schema**：`x-cpp.desc` 是布林、`x-cpp.suggest` 是正整數；寫錯被 `fieldTableProblems` 擋 | DATA 1.3 | 同上「2203」 |
 | 2204 | **場景層的挑法**：地點照 `where`（有給就不問 here），沒給照每個地點描述的 here（rank 小的在前）；人照「pc（配方的人那一類 fields 有 `pc` 才挑）→ 任務的 `who` → 看得到的人照距離再照 id」，主角不從 who 與格子挑；勢力照「任務給的 `factions` → 人的 links → 地點由內到外的 links」；同一筆只算一次，再取配方的筆數 | PROMPTS 3.5；work 第 3 項 | `tests/shell/M7-context-core.test.ts`「2204」 |
@@ -2913,4 +2913,4 @@ M6 收尾甲二把這一批（原 1316～1357，含器靈訂閱）重編成接�
 | 2216 | **每一層的字數**：`ComposedPrompt.layers`、`AiRequest.meta.layers`、`AttemptLog.layers`（每一次嘗試）照請求的順序列 system、adult、tail、scene、request（空的不列）；system 那幾層加上分隔等於 system 的字數，scene 與 request 加上分隔等於 messages 的字數 | work 第 9 項 | 同上「2216」 |
 | 2217 | **重現**：同一個存檔、同樣的請求順序，兩個 `Game` 組出的請求逐字相同（場景備忘從空的開始、照同一套規則長） | dev/project.md | 同上「2217」 |
 | 2218 | **描述與世界書的字原樣送**：引擎不掃描、不刪、不改寫、不標記描述欄位與世界書的字（只照字數上限與截字規則）；唯一的例外是既有的年齡限制（H5） | dev/project.md 最高準則 | 「2201」「2206」 |
-| 2219 | （保留給 M7-context-core 的後續，還沒用） | — | — |
+| 2219 | **寫正文的預設資料現在就帶世界書與主角外觀**（W9 (b)）：narrate 的預設資料寫 `lore: { on: true, form: 'full' }`、`scene: { cache: true }`，配方有 `person_desc`（`fields` 有 `pc: ['look']`，另列 npc 的描述欄位，等 npcs 登記描述就會送）；照內建的預設資料跑自由行動，寫正文的 user 最前面有主角的 `<person>`、最後一塊標快取 | M7-plan 9.41 W9 (b)；PROMPTS 3.5 | `tests/data/M7-context-core-data.test.ts` |

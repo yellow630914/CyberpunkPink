@@ -264,7 +264,7 @@
 | 偷它的東西、劫它的貨、救走它要的人 | +3～10 |
 | 沉溺 60 以上 | 鎮溺隊與貞網局每週 +1；80 以上 +2（[CORE_RULES](../systems/CORE_RULES.md) 4.3 節） |
 
-- **區的修正**（[DISTRICTS](DISTRICTS.md) 第 2 節）：冠冕區 ×2；四十二番街 ×0.5（伊甸園與蜜糖會除外）；舊港的企業與市警不加，幫派照加。
+- **區的修正**（[DISTRICTS](DISTRICTS.md) 第 2 節）：冠冕區 ×2；四十二番街 ×0.5（伊甸園與蜜糖會除外）；舊港的企業與市警不加，幫派照加。照**發生的那一區**（主角所在的區）算，只算往上加的；資料的寫法見第 9 節。
 - 敵對值記在**橋 ID** 上。假身分（[LIFE](LIFE.md) 2.3 節）讓檢查哨認不出你，但記名以上的勢力記得你的臉：用假身分時「記名」的效果無效，其他照舊。
 
 ### 6.3 怎麼降
@@ -405,7 +405,12 @@
       "hostility_sources": [ { "on": "crime_in_turf", "delta": [3, 10] } ],
       "hostility_effects": [ { "at": 40, "effect": "checkpoint_stop", "where": "hive_east" } ],
       "rules": [] },
-    { "id": "police", "name": "市警", "kind": "public" }
+    { "id": "police", "name": "市警", "kind": "public", "hostility_mult": { "oldport": 0 } },
+    { "id": "eden", "name": "伊甸園", "hostility_mult": { "kabuki42": 1 } }
+  ],
+  "districts": [
+    { "id": "crown", "hostility_mult": { "*": 2 } },
+    { "id": "kabuki42", "hostility_mult": { "*": 0.5 } }
   ],
   "relations": [
     { "a": "hizakura", "b": "starbelle", "type": "enemy" },
@@ -426,11 +431,11 @@
                  { "min": 80, "name": "自己人", "grade_max": 4 } ] },
     "hostility": { "min": 0, "max": 100, "decay_weekly": 5, "decay_quiet_bonus": 10,
       "bands": [ { "min": 20, "name": "記名" }, { "min": 40, "name": "找麻煩" }, { "min": 60, "name": "追捕" },
-                 { "min": 80, "name": "懸賞" }, { "min": 100, "name": "通緝" } ],
-      "district_mult": { "crown": 2, "kabuki42": 0.5 } },
+                 { "min": 80, "name": "懸賞" }, { "min": 100, "name": "通緝" } ] },
     "linkage": { "enabled": false, "mode": "none" }
   }
 }
 ```
 
-- `district_mult` 是所有勢力共用的區倍率，只能寫正數；沒列的區是 ×1。6.2 節「舊港的企業與市警不加，幫派照加」只對一部分勢力成立，一張共用的表寫不出來，所以舊港**不列**（原本寫 `0`，0 不合正數的規定）；企業與市警在舊港怎麼算，等勢力的好感與敵對值進資料時再定欄位。
+- 區的倍率分勢力（M7-engine-followups-5 GP7；dev/adr/0037）：區寫 `hostility_mult: { "<勢力 id>" 或 "*": 0 以上的倍率 }`，勢力寫 `hostility_mult: { "<區 id>": 0 以上的倍率 }`。敵對值往上加時，照主角所在的區找：**勢力自己寫的 → 區寫給這個勢力的 → 區的 `*` → 1**，再乘區域狀態的 `hostility_mult`（臨檢、戒嚴等，[DOWNTIME](../systems/DOWNTIME.md) 6.2 節）。往下降的不乘。
+- 6.2 節的三條這樣寫：冠冕區 `{ "*": 2 }`；四十二番街 `{ "*": 0.5 }`，伊甸園與蜜糖會各自寫 `{ "kabuki42": 1 }`；舊港的企業與市警各自寫 `{ "oldport": 0 }`（0 是不加），幫派不寫，照 ×1。原本放在 `standing.hostility` 的共用表 `district_mult` 不用了。

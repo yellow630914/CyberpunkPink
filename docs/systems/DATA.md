@@ -377,13 +377,13 @@
 
 - **短、清楚、乾淨的事實**，不是文學段落。每一欄寫幾句完整、看得見的事實（照 [NPCS](../world/NPCS.md) 1.3 節的文字規則），不鋪陳、不寫氣氛句。潤色的標準只有「乾淨、不帶偏」：寫得糟的描述會帶偏玩家的 AI，讓它也寫出糟的文本。
 - **只放字**：型別是 `cpp:text`（台詞是字串的陣列）。不放規則、數字、門檻、價錢（那些是結構欄位與注入的狀態）；不寫各勢力、各區說什麼語言（[CULTURE](../world/CULTURE.md) 8.1 節）。
-- **建議字數與上限**：世界編輯器顯示字數，超過建議字數時提醒（不擋）；超過上限時載入檢查擋下（防止一欄塞進一整篇）。數字都暫定。
+- **建議字數與上限**（M7-plan 9.41 W10 (b)；M7-context-core）：世界編輯器顯示字數，超過建議字數時提醒、超過上限時提醒得更明顯（`descFieldNotes`），**都不擋**：載入照收，送出時照配方的 `each`（一筆的字數上限）截（從後面的欄位整段拿掉，只剩第一欄時截到最後一個句號；PROMPTS 3.5 節）。載入只擋格式（要是字串、字串的陣列、秘密與認識的人的形狀）與**硬上限 4,000 字**（`DESC_HARD_MAX`，一欄的總字數；防止一欄塞進一整篇），而且**只丟那一欄**：玩家的包那一筆照收、拿掉壞的那一欄，載入報告列在那個包的 `dropped`（包的狀態是 partial）；內建的資料照舊整批擋（測試要抓到）。欄位表的 `maxLength` 寫硬上限、`x-cpp.suggest` 寫建議字數。數字都暫定。
 - **不篩選**：玩家或世界包寫的描述原樣送，不掃詞、不改寫。成人路由的分流照舊（`adult_notes` 只在成人路由送；私處的描寫照 [AI_TASKS](../plan/AI_TASKS.md) 2.8 節）。
 - **欄位表**：描述欄位在欄位的 `x-cpp` 寫 `desc: true`（meta-schema 的新鍵，cpp-architect 加），世界編輯器把它們放在「描述（給 AI 看的）」一組。欄位表標的描述欄位和程式登記的描述欄位（`k.prompts.desc`）要一樣，一致性測試比對。
 
 **各種類的描述欄位**（照這個順序送；「建議／上限」是字數）：
 
-| 種類 | 欄位 | 意思 | 建議／上限 |
+| 種類 | 欄位 | 意思 | 建議／上限（都只提醒） |
 |---|---|---|---|
 | `npc` | `appearance` | 外觀：身高與身材、臉、髮、手、身體的部位，照 NPCS 1.2 的順序，寫事實 | 150／400 |
 | | `outfit` | 平常的打扮與隨身的東西 | 80／200 |
@@ -426,7 +426,7 @@
 - **`note`**（「編輯用的備註」）是寫給作者自己看的，**永遠不送給 AI**。
 - **`npc_desc` 效果**（第 4 節）照舊只改 `appearance`、`outfit`、`personality` 三段；送出去的是改過之後的字（`npcDescOf`）。
 - **生成的人**沒有描述欄位：讀 flavor_roster 交的 `actor.ext.flavor`（`appearance`、`personality`、`background`、`job`、`quirk`、`hook`）；沒有 flavor 時由 `persona` 與 `look` 組一行。
-- **住處與行程**是結構欄位（`home`、`haunts`），不另開散文欄位。**認識的人**是結構化的 `knows: [{ npc, rel }]`（P1，人與一句關係；每筆的關係 40 字、最多 8 筆），也算描述欄位（欄位表標 `desc`，配方可以勾），送的時候組成「認識：名字（關係）、……」一行，排在最後。
+- **住處與行程**是結構欄位（`home`、`haunts`），不另開散文欄位。**認識的人**是結構化的 `knows: [{ npc, rel }]`（P1，人與一句關係；每筆的關係 40 字、最多 8 筆，也是只提醒），也算描述欄位（欄位表標 `desc`，配方可以勾），送的時候組成「認識：名字（關係）、……」一行，排在最後。
 - 主角的外觀照舊是 `look`（[AI_TASKS](../plan/AI_TASKS.md) 2.8 節），在寫正文的場景層當作第一個人（`pc`）。
 
 ## 2. 技能（八棵樹）
@@ -930,6 +930,25 @@
 | `constructs[]` | 武器構裝：傷害骰、適用距離、花的 RAM、遮蔽倍率 |
 | `color` | 只有蕾絲：`white`、`pink`、`black`。它只決定行為，不決定數值 |
 | `admin` | 對方的潛網者才有：每回合幾次管理行動 |
+| `constructs[].ram` | 0～6；**0 是不花 RAM**（M7-engine-followups-5 U2） |
+| `ai.flee_below` | 選填，沒寫當 0（不撤退）；現實的敵人也一樣（U4） |
+| `ai.prefer_by_color` | 蕾絲換色時換目標偏好（X7）：`{ "white"?: 偏好, "pink"?: 偏好, "black"?: 偏好 }`，值和 `ai.prefer` 一樣。單位身上的顏色標籤（`lace:<顏色>`）對上哪一個就用哪一個，都沒有用 `ai.prefer`；招牌行動換色時偏好跟著換 |
+| `copy` | 開場複製一個入侵者（U5，例：深層的倒影）：`{ "pick": "intruder", "damage_type"?: 傷害類型 }`。寫了可以不寫 `position`、`weapons`、`constructs`。⚠ 引擎這一批只收格式：單位先站 1～2 格、沒有武器；開場真的複製那個人（武器構裝、同步檔位、站位）待定 |
+| `mode`（與 `ai.mode`） | 多兩個值（U7）：`none` 不攻擊（不能有 `weapons`、`constructs`，只用招牌行動；不算打敗人的人）、`employer` 照雇主（⚠ 暫時一律當 `lethal`）。原文寫「capture／neural」的照它實際的打法寫成一個值 |
+| `human: true` | 化身（人類潛網者在網內的樣子）可以同時寫 `human: true` 與 `constructs`（U10） |
+
+**戰敗欄 `defeat` 的寫法**（現實與內海的敵人通用；M7-engine-followups-5 U11）：
+
+| 寫法 | 意思 |
+|---|---|
+| `"df_x"`、`["df_x", "lab"]` | 戰敗事件的 id **或種類 id**（[ENEMIES](ENEMIES.md) 第 6 節的種類）。先當事件 id 找；找不到就找那個種類的事件：勢力對得上的優先，再來沒寫勢力的，再來第一件 |
+| `"inherit"` | 照同場的主人：自己不提供，同場其他敵人（倒下的也算）寫的算 |
+| `"none"` | 不打敗人：和白蕾絲一樣不算贏的人；只剩牠們站著時照場地的勢力 |
+| `"disconnect"` 或 `{ "disconnect": true, "sink"?: 1～100 或 [最小, 最大], "deposit"?: true }` | 斷線：不演戰敗事件。接受時主角沉溺照 `sink` 加（範圍照骰）；`deposit: true` 的交回去時帶 `deposit: true`（扣押金由開場的人做） |
+| `{ "event": "pinned", "then": "lab" }` | 兩段：先演 `event`；接受之後再開一次戰敗入口演 `then`（開場的人只收第一段） |
+
+- 贏的人寫的有事件也有斷線時，事件優先；全是斷線才斷線。陣列裡不能放 `inherit`、`none`、`disconnect`。
+- 粉、黑兩色走不同的戰敗時，寫成兩個變體（各自的 `defeat`），引擎不分色。
 
 ```json
 {
@@ -1066,10 +1085,27 @@
 | `strength` | 1～3，對應雜兵、精英、首領。每回合的公關點是它 × 2。這個值由委託副本或議題指定；沒有指定時照這場的等級：I～II 是 1，III～IV 是 2，V 是 3，八家主要企業再 +1（最多 3）。對手資料的這一欄**選填**（M7-engine-followups-4，import-plan S1）：引擎的順序是這一場指定的 → 對手資料寫的 → 規則表 `opinion_rule.generic.strength` 照等級（預設 1、1、2、2、3）；「八家主要企業再 +1」引擎還沒做 |
 | `start` | 開場的位置：`opposite` 是玩家的對面，`center` 只有萬華鏡 |
 | `cell_priority` | 它先搶哪些格子：九個格子各一個權重，再乘上這一場的分數 |
-| `actions` | 行動的優先順序，每個寫什麼條件下用 |
+| `actions` | 行動的優先順序，每個寫什麼條件下用（`when` 的文法見下面） |
 | `signature` | 這個勢力的招牌招式 |
 | `once` | 每場一次的行動：收買、找上門，各寫觸發的條件 |
 | `mimic` | 只有「另一個主播」（第一手的潔絲，`pr_jess`）：模擬抽牌，每回合隨機開放幾種行動 |
+
+**`when` 的文法**（`actions[].when`、`once[].when`、`capture_when`；被動修正的 `when` 也用同一套，不能用 `can_capture`）：`always`，或「變數 比較 整數」用 `and` 接、用 `or` 分開（`and` 先算，沒有括號；M7-engine-followups-5 AC5 (a) 起收 `or`）。比較是 `<`、`<=`、`>`、`>=`、`==`。沒算到的變數當 0。
+
+| 變數 | 意思 |
+|---|---|
+| `round`、`wind`、`voice`、`your_voice`、`score_gap`、`can_capture`、`hand`、`cred` | 回合、風向（正的偏你）、它的聲量、你的聲量、它的分數減你的、它這一刻佔得下幾格、你的手牌數、你的公信力 |
+| `strength` | 它的強度 |
+| `points`、`releases` | 它這一回合還剩幾點公關點、發過幾次稿（行動表裡；別處 `points` 是一回合的總點數） |
+| `foe_cells`、`your_cells` | 它、你佔著幾格 |
+| `foe_<格>`、`you_<格>` | 它、你佔著那一格是 1（格子的 id 見下） |
+| `foe_row_<排>`、`you_row_<排>` | 它、你在那一排佔幾格（`circle` 圈子、`main` 主流、`street` 街頭） |
+| `near_your_start` | 它佔著和你的起始格相鄰的格子是 1 |
+| `you_line`、`you_fuel`、`you_fake`、`you_army`、`you_mute`、`you_shift`、`you_apology` | 你剛結束的這一回合出了幾張說法、料、假料、水軍、降流、轉移焦點、往它那邊推的說法（對手的回合在你結束回合之後，所以「你出了 X 之後的下一回合」就是這些） |
+| `you_captured`、`you_took` | 你剛結束的這一回合佔了幾格、其中從它手上搶的幾格 |
+| `you_fake_war`、`you_army_war` | 這一場你出過幾張假料、水軍 |
+| `bribe_refused` | 你拒絕過它幾次收買 |
+| `hired` | 它是被雇來的（議題有涉及勢力、而它的勢力不在裡面）是 1 |
 
 資料裡寫 `murmur` 與 `whisper` 都收，`murmur` 是 `whisper` 的別名（暫定；之後統一寫 `whisper`）。這條別名在九個格子的每一個地方都一樣：輿論戰的議題與開場表的分數鍵、`cells`，以及委託類型 `opinion.target_cell`（嫁禍的格子；欄位表的選項標「街上的耳語（whisper 的別名）」）。滅火的議題類型是 `douse`（舊寫法 `firefight` 作廢）。
 
@@ -1645,15 +1681,39 @@ id 的前綴照 ITEMS 11.9 節現在的寫法是 `cs_`（和構裝同一組；�
 - id 是 `op_major`、`op_minor`、`op_lost` 的三筆是**輿論戰結果連動的共用預設**：類型的 `opinion.results` 沒寫那一列時用它（`op_lost` 通常寫 `trouble`）；一般的挑選不挑。
 - COMMISSION_TEMPLATES 表上的「必要」連動（沒拿到後面的階段做不了）引擎還沒有擋的機制，先照一般的連動進包（GP，見 dev/work/M7-engine-followups-4.md）。
 
-詞條（`commission_modifier`）除了 `name`、`text`、`effect`（`lock_face`、`attached`、`foes_plus`、`alert_start`、`stage`），另有這幾欄（都選填，M7-engine-followups-4，import-plan 的 DOC-L-fields 第 6 項）：
+詞條（`commission_modifier`）除了 `name`、`text`、`effect`（下面「詞條的效果」），另有這幾欄（都選填，M7-engine-followups-4，import-plan 的 DOC-L-fields 第 6 項）：
 
 | 欄位 | 內容 |
 |---|---|
 | `kind` | `trouble` 麻煩、`chance` 機會、`both` 兩面。第一個抽到麻煩時，第二個從機會與兩面裡抽的權重 ×2 |
-| `on`、`face` | 作用在 `all` 全程、`face` 某一面、`stage` 某個階段；某一面的另外寫 `face`。只給簡報與 AI 看，引擎照 `effect` 做（「生成時定哪一個階段」還沒做） |
+| `on`、`face` | 作用在 `all` 全程、`face` 某一面、`stage` 某個階段；某一面的另外寫 `face`。只給簡報與 AI 看，引擎照 `effect` 做（生成時定階段寫在 `effect.stage: "pick"`） |
 | `applies` | 適用：`types`（委託類型 id）、`factions`（目標勢力 id）、`districts`（中間人所在的區）、`grade_min`、`grade_max`。不符合的不進籤筒；每一項沒寫是不限。地圖的條件（俱樂部、戶外……）引擎還不看，寫在 `text` |
 | `weight` | 權重，沒寫是 1、0 是不抽。有任何詞條寫了 `weight` 或 `kind` 時照權重一個一個抽；都沒寫時照舊洗牌（同一個種子的結果不變） |
 | `excludes` | 互斥的詞條 id：同一件不一起抽（寫在任何一邊都算） |
+
+**詞條的效果**（`effect`，全部選填；M7-engine-followups-5 GP10）：
+
+| 鍵 | 值 | 意思 |
+|---|---|---|
+| `stage` | 第幾階段、`"decisive"`（決定性的階段）、`"pick"`（生成時挑一個有那一面的階段） | 下面的鍵作用在哪個階段；沒寫是每個階段（`alert_start` 例外：沒寫是整件委託開始時）。「那一面」：有現實的鍵要現實面，只有追蹤度的鍵要內海面，檢定只寫了一種面的照那一面；放不下的詞條不用 |
+| `lock_face` | `{ "stage": 第幾階段或 "pick", "face": 面 }` | 那個階段**只剩這一面**（別的面選不了）；不能是最後一個階段。`"pick"`：生成時挑一個有兩個面、鎖得上的；`stage` 也寫 `"pick"` 時效果落在鎖的那個階段 |
+| `attached` | `[{ "enemy", "count"?: 1～4 }]` | 遭遇的第一個敵人帶的附屬單位（同 enemies 的 `attached`） |
+| `foes_plus` | 1～4 | 那一段遭遇多幾個雜兵 |
+| `foes_add` | 位階的陣列（1～4 個） | 那一段遭遇多這幾個位階（例：`["elite"]`） |
+| `foes_minus` | 1～4 | 那一段遭遇少幾個（至少留一個；和連動的一起算） |
+| `extra_encounter` | `{ "ranks": 位階的陣列, "faction"?: 勢力 }` | 那一段多一場遭遇，放在那張圖的第二個保全崗（沒有就不放）；沒寫勢力是目標勢力 |
+| `reinforce` | `{ "faction"?: 勢力, "count"?: 0～4 }` | 那一段警戒的增援換勢力或改人數（0 是沒有增援） |
+| `alert_start` | −100～100 | 沒寫 `stage`：整件開始時（加總進副本的 `alert_start`，出發時夾在 0～100）；寫了：那一段開始時加減 |
+| `alert_rise` | −20～20 | 那一段的警戒每次上漲加減（最少 0；下降不動） |
+| `trace_start` | −100～100 | 那一段（內海）追蹤度的起始加減 |
+| `trace_rise` | −10～10 | 那一段追蹤度每次上升加減（先照連動減半，再加減，最少 0） |
+| `checks` | `[{ "skills"?: 基本功的陣列, "face"?: 面, "tier"?: −2～2, "bonus"?: −5～5 }]` | 那一段副本自己擲的檢定（潛行與交涉的分支、`check` 目標）：基本功與面都對得上（沒寫是全部）的，DC 加 `tier × 3`、再減 `bonus`；`tier`、`bonus` 至少寫一個 |
+| `attack` | `{ "bonus": −5～5, "range_min"?: 格數, "range_max"?: 格數 }` | 那一段的現實戰鬥裡我方的命中加減；寫了距離的只在範圍內算 |
+| `also` | `[{ "stage", …上面的鍵（`lock_face`、`also` 除外） }]` | 同一個詞條作用在別的階段的那幾件事 |
+
+- 生成時把階段定好：`attached`、`foes_plus`、`foes_add` 直接加進那一段的遭遇；其餘的寫進副本的 **`mod_fx`**（`[{ "id": 詞條, "stage"?: 第幾階段, …鍵 }]`，沒寫 `stage` 是每個階段），副本把它和連動一起算（畫面的「生效中」列 `mod:<id>`）。手寫的副本也可以直接寫 `mod_fx`。
+- 事件的權重與「必定擲到」不是詞條的鍵：事件的 `where` 寫 `tags: [詞條 id]`（[EVENTS](EVENTS.md) 4.4 節）。
+- 類型的 `decisive` 是 `scene` 而 `with` 寫 `"target"` 時，生成的副本多一個 **`target`**：`{ "id": "<委託 id>_target", "faction": 目標勢力 }`，決定性那一段的 `goal.with` 也換成這個 id；演的時候還沒有這個人，就照這個 id 生一個（X4）。
 
 ### 9.2 直播目標
 
@@ -2231,7 +2291,7 @@ QUESTS 的七種開頭，每一種怎麼開：
 | `area`（任務區域） | `id`、`name`、`district`、`grade`（1～5）；`map`（`special_map` 的 id，`kind: area`，1～4 張，使用者 2026-12-03；第 1 層恰一個 `E`、其餘層沒有 `E`、每層至少一個安全點 `R`）；`entrance`（`{ block, facility }`）；`light`（`dark` \| `lit` \| `night`；`dark` 要和圖上的 `light` 一致）；`refresh`（`{ mode: never \| leave \| days \| week \| state \| regen, days?, state? }`：`days` 要有正整數 n（`regen` 的 `days` 選填，預設 1）；`state` 是區域狀態的 id、`mode: state` 要寫）；`rotate?`（`[special_map 的 id]`，只和 `week` 一起：輪替表是 `[map, ...rotate]`，每一張都照 `map` 的規則檢查）；`gen?`（`{ carve?: [最少, 最多], counts?: { M?, P?, L?, R?: [最少, 最多] } }`，只和 `regen` 一起；樣板圖每一層大小要在 5～41）；`flood?`（`{ floors: [圖的 id], mode?: sink \| open, tide?: { per_day, high_hours, offset_hours? }, state? }`，`tide` 與 `state` 至少一樣、`floors` 不能含第 1 層、`state` 要查得到；SITES 第 11 節）；`requires?`；`encounters?`、`traps?`、`caches?`（可以省略，暫定；鍵對版面上 `M`、`P`、`L` 標記的 `kind`）：`encounters.<k>`＝`{ foes, faction?, cover? }`、`traps.<k>`＝`{ name, check?, fail, fight? }`（`fail` 是資料的效果、`fight` 失敗後接一場）、`caches.<k>`＝`{ give }` 或 `{ table: [{ weight, give }] }`。**`area` 不可 override**。存檔的 `SitesState` 另有 `kept`、`visits`（見 [SITES](../world/SITES.md) 第 11 節） |
 | `area_rule`（規則表，`overridable`，id `default`） | `trap_dc` 13、`dark_dc` 3（暗而沒有光時，察覺陷阱 DC 再加）、`trap_check`（預設 `{ attr: intellect, skill: investigate }`，智識＋調查）、`light_if`（有光的條件，預設 `has_item { tag: light }`，帶 `light` 標籤的物品）、`light_sight` 3、`lit_sight` 5、`rest_minutes` 30、`keep_away` 1（重擺時離 E、樓梯、H、R、連接格要大於這個距離；放不下是載入錯誤）、`camp_minutes` 480（營地睡一覺）、`camp_rate` 0.1（生命回上限的幾成；0～1）、`camp_gap_hours` 16（兩次營地睡一覺之間至少隔幾小時）、`alarm_step_minutes` 1（要地警報進行中走一步花幾分鐘；0 是不花；要地與任務區域共用這張表）|
 | `net_map`（固定子網） | `id`、`name`、`region`（`net_region` 的 id，DC、遮蔽、壓力條照它）、`grade`（1～5）、`faction?`；`map`（`kind` 是網內地圖的種類，手畫、恰好一個 `E`、不收單向鏈路；至少一張，可以只有一個房間，這時沒有閘門，走完任務點就是出口，使用者 2026-12-03）；`foes?`（每張圖、每個 `f` 標記指定的敵人，沒寫的照這一區這一級抽）；`trace?`（起始追蹤度；只在委託發起、有追蹤度的一趟才起作用，非委託的固定子網沒有追蹤度）；`requires?`；`route?`（`{ from: 群落, region, layers: 1～3 }`：從那個群落進來時，前面先接 1～3 層生成的深海路）。圖的 id 不能以 `route_` 開頭。`floor`（任務點 `at`）從固定的第一張起算，前面接的路線那幾層不算，人還在路線上時不成立；事件掛鉤 `enter_floor` 的 `where`，在固定的那幾張上多帶 `net`（`net_map` 的 id）與 `floor`（那一張圖的 id），在路線上的層照原本的寫法。進去之後敵人的規則（寫了 `gate: true` 的守閘門、沒寫時誰守、看不到的陷阱、沒有閘門時的出口）見 [CYBERSPACE](CYBERSPACE.md) 8.10 節 |
-| `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**渡口**（牆邊的群落，CYBERSPACE 8.6 節；M6-wall-colony）：`colony: { wall: true, name, map }`，不寫 `axis`、`doors`、`residents`（寫了是載入錯誤）；整份內容最多一筆 `wall: true`；地圖要有至少 `colony_rule.wall_ais` 個 `rogue_spot` 標記與至少一個 `colony_rest` 標記，`colony_stall` 選填，不能畫 `colony_door`／`rogue_door`；這三種標記的值只能是 `true`。**渡口的 id 不寫死**：程式取內容裡唯一一筆 `colony.wall: true` 的 `net_site`；真資料是 `ns_wall_ferry`（地圖 `map_wall_ferry`、攤子事件 `nt_colony_stall` 都已有資料）；內容裡沒有渡口時，過牆照舊直接進深海。**渡口的觸發點與報告**：`colony`（走進群落）的 `where` 是 `{ axis, site }`，渡口改帶 `{ site, wall: true, ais }`（`ais` 是這次在的流竄 AI）；`colony_ai`（搭話）的 `where` 是 `{ site, rogue }`；`colony_stall`（看看攤子）的 `where` 是 `{ site }`。攤子有沒有回應：內容裡有事件的 `triggers` 含 `colony_stall`、`where.site` 對得上（沒寫算對得上）、篩選沒關、`requires` 成立。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照標記順序）。**拔線**讀渡口那筆 `net_site` 的 `setup.region` 指到的 `net_region.sink.unplug`（沒有這個數字就不用檢定）。活動 `colony` 的 `setup.from` 可為 `'wall'`、`'deep'`；活動 `deep` 的 `setup.from` 可為 `'wall'`、`'colony'`；`deep.end` 報告的 `how` 多一種 `colony`（回渡口）；origin 過牆進渡口是 `{ by: 'wreck', ref: 'wall' }`、從渡口潛入是 `{ by: 'colony', ref: <渡口 id> }`；`colonyView` 在渡口時多 `wall`、`ferry`（畫面已接上，M6-ui-outside：`/outside` 頁）。範圍 `event_scope` 的 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點。**標記的慣例**：`rogue_spot`、`colony_rest`、`colony_stall`（渡口專用）、`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
+| `net_site`（潛網點）的 `colony` 欄位 | 有這個欄位的 `net_site` 就是群落（M6-colony；載入時由群落功能檢查格式）：`colony: { axis, name, map, doors?, residents? }`，不能多寫別的鍵。`axis`：`relation`、`sense`、`body`、`look`（每一軸最多一個群落，同一軸兩個是載入錯誤）；`name`：群落的名字；`map`：群落的地圖（`special_map` 的 id，`kind` 要是網內的地圖，第一張圖要有入口 `E`）；`doors?`：`[{ cell, zone }]`，`cell` 是地圖上標記的 id（整張地圖只有一個），那個標記要寫 `colony_door: <zone>`，`zone` 是 `welcome`、`bath`、`specimen`、`parade` 之一，而且要屬於這個群落的軸；`residents?`：`[{ cell, rogue }]`，`cell` 的標記要寫 `rogue_door: <流竄 AI 的 id>`，`rogue` 要查得到（`rogue_ai`）。寫了 `doors`／`residents` 時，地圖上每個 `colony_door`／`rogue_door` 標記都要列進去。**渡口**（牆邊的群落，CYBERSPACE 8.6 節；M6-wall-colony）：`colony: { wall: true, name, map }`，不寫 `axis`、`doors`、`residents`（寫了是載入錯誤）；整份內容最多一筆 `wall: true`；地圖要有至少 `colony_rule.wall_ais` 個 `rogue_spot` 標記與至少一個 `colony_rest` 標記，`colony_stall` 選填，不能畫 `colony_door`／`rogue_door`；這三種標記的值只能是 `true`（`special_map` 的欄位表也列了這三個選填的鍵，編輯器看得到；M7-engine-followups-5 Y5）。**渡口的 id 不寫死**：程式取內容裡唯一一筆 `colony.wall: true` 的 `net_site`；真資料是 `ns_wall_ferry`（地圖 `map_wall_ferry`、攤子事件 `nt_colony_stall` 都已有資料）；內容裡沒有渡口時，過牆照舊直接進深海。**渡口的觸發點與報告**：`colony`（走進群落）的 `where` 是 `{ axis, site }`，渡口改帶 `{ site, wall: true, ais }`（`ais` 是這次在的流竄 AI）；`colony_ai`（搭話）的 `where` 是 `{ site, rogue }`；`colony_stall`（看看攤子）的 `where` 是 `{ site }`。攤子有沒有回應：內容裡有事件的 `triggers` 含 `colony_stall`、`where.site` 對得上（沒寫算對得上）、篩選沒關、`requires` 成立。第 i 位流竄 AI 站第 i 個 `rogue_spot`（照標記順序）。**拔線**讀渡口那筆 `net_site` 的 `setup.region` 指到的 `net_region.sink.unplug`（沒有這個數字就不用檢定）。活動 `colony` 的 `setup.from` 可為 `'wall'`、`'deep'`；活動 `deep` 的 `setup.from` 可為 `'wall'`、`'colony'`；`deep.end` 報告的 `how` 多一種 `colony`（回渡口）；origin 過牆進渡口是 `{ by: 'wreck', ref: 'wall' }`、從渡口潛入是 `{ by: 'colony', ref: <渡口 id> }`；`colonyView` 在渡口時多 `wall`、`ferry`（畫面已接上，M6-ui-outside：`/outside` 頁）。範圍 `event_scope` 的 `rogue_ai` 已收 `colony`、`colony_ai`、`colony_stall` 三個觸發點。**標記的慣例**：`rogue_spot`、`colony_rest`、`colony_stall`（渡口專用）、`colony_door`（園門：群落只判斷開不開，開了之後走進去是永晝園的事）、`rogue_door`（居民的門：群落只放標記並列出，「敲門」由任務線回答；居民不戰鬥） |
 | `colony_rule`（規則表，`overridable`，id `default`） | `enter_sink` 50（走進群落：隊上每個人的沉溺要到這個數字；0～100）、`door_sink` 65（園門：沒有「有」或「深」標籤時，主角的沉溺到這個數字也開；0～100）、`open_zones`（M6 開的園區，預設 `['welcome', 'bath']`，從 `welcome` 歡迎回來廳〔關係〕、`bath` 湯屋〔感官〕、`specimen` 標本室〔身體〕、`parade` 遊行大道〔扮相〕裡選，不重複；沒列的園區的門一律推不開）。渡口用的兩欄（M6-wall-colony）：`wall_ais` 3（每次走進渡口抽幾位流竄 AI；0～10）、`rest_minutes` 480（渡口的長休格睡一覺花幾分鐘；0～1440）。不能寫別的欄位；壞的欄位退回預設。規則在 [CYBERSPACE](CYBERSPACE.md) 8.6 節「群落的實作」與 8.9 節「怎麼進去」 |
 
 **`at` 載入檢查的問題訊息**（`placeProblems`；先查格式，格式有問題就不查內容）：

@@ -594,7 +594,7 @@ messages
 | 變動後段 | **實際送的**（`freeAction.ts` 的 narrate `build`）：`<worldbook>`（觸發的世界書，組裝接的）、`<mode>`（模式；表裡的模式送「id：寫法」一行，`new`、`polish` 只送 id）、`<report>`（JSON：報告的種類、行動、做的人、玩家原話、化身描述、對象的稱呼、成功程度、評價、理由、轉折、花的分鐘，另有 `people`：做的人與對象的人物描述，一個都沒有時不帶這個鍵；其他的鏈各自決定放什麼）、`<bystanders>`（有才送；一行一人，名字加「（身分）」，system 多一句 `<bystanders>` 的說明；潤色不帶）、`<results>`（定案的結果，編號一行一筆；沒有結果時是「（沒有）」）、`<direction>`（玩家的導演意圖，有寫才送）、`<input>`。**規格寫了、還沒送**：`<protagonist>`（還沒接；主角的名字、化身在 `<report>`）、`<cast>`（還沒接成獨立標籤；出場的人在 `<report>` 的 `people` 與 `target`，配方的 `cast` 在 `<data>` 裡）、`<data>`（注入配方，有配方才送；`continuity` 是其中一類）、報告種類的寫法提示、視角、篇幅、這次的寫法（還沒接）。**續寫**（`continue`）多送 `<written>`（原本的正文，原樣）；**散文槽**（`event_open`、`defeat_cliffhanger`、`pitch`）的 `<report>` 是功能給的上下文，`<results>` 是「（沒有）」 |
 | 輸出 | 串流的正文，最後一行 `<covered>`；**沒有寫入工具**（[AI_TASKS](../plan/AI_TASKS.md) 4.1 節）。關係、性經歷由前面的步驟算好、放在 `<results>`，伏筆由支線處理 |
 | 注入配方 | `actor`：必要。`cast`：報告裡出場的人，預設 8（2～12），1,600 字。`relations`：出場的具名 NPC，每人一行加共同記憶 2 則，預設 6 人（0～10），2,000 字。`memories`：和出場的人與地點有關，預設 6（0～10），1,500 字。`here`：預設開，800 字。`faction`：報告裡出現的勢力，預設 3（0～5），900 字。`continuity`：必要，上一段結尾 300 字（100～800）、沒寫成正文的紀錄 8 行（0～16）。`commission`：在副本裡時，必要。`stream`：直播中，必要。`net`：在內海時，預設開 |
-| 世界書 | 常駐、依區、依層、關鍵字都收；比對報告的 `lore_keys`、地點名、`timeline` 的文字、出場的人與勢力的名字。（M7-context-design，⚠ 待實作）預設資料寫 `lore.on: true`、全文；常駐在 system 第 3 項，依區、依層、關鍵字觸發的在場景層（`<lore>` 一塊一塊，同一個場景黏著，3.5 節）；人、勢力、地方的事實改由場景層的描述欄位 |
+| 世界書 | 常駐、依區、依層、關鍵字都收；比對報告的 `lore_keys`、地點名、`timeline` 的文字、出場的人與勢力的名字。（M7-context-design；M7-context-core、M7-plan 9.41 W9）預設資料寫 `lore.on: true`、全文；常駐在 system 第 3 項，依區、依層、關鍵字觸發的在場景層（`<lore>` 一塊一塊，同一個場景黏著，3.5 節）；人、勢力、地方的事實改由場景層的描述欄位（⚠ 待實作：各種描述的回答 M7-context-features，narrate 地點與勢力的配方 M7-context-data） |
 | 對照 | 程式在套用正則之前取出 `<covered>` 並拿掉。少了哪一行，或沒有交 `<covered>`，任務鏈列標「沒寫到」並列出那幾行；不算失敗、不自動重試、不改結果（[AI_TASKS](../plan/AI_TASKS.md) 4.1 節）。玩家手動重試時，漏掉的那幾行放進 `<previous_error>` |
 | 退路 | 不寫正文，只顯示報告的摘要（那邊的 `describe`，11.1 節） |
 
@@ -1405,7 +1405,7 @@ H4 不准把機制的數字寫進文字，所以給 AI 一份「感覺的詞彙�
 | 停用 | 不送 | — |
 
 - 每個任務收哪幾種方式，寫在那個任務頁的「世界書的範圍」（第 5 節各任務的「世界書」一列是預設）。實作讀 `Promptset.tasks[鍵].lore.modes`：沒寫是全部；不在清單裡的方式，這個任務的條目狀態是 `idle`（13.2 節）。
-- **開關與放的位置（M7-context-design；dev/adr/0036；開關、放的位置與 `LoreQuery` 的 off、form、keep 是 M7-context-core；短版是世界書功能的事，⚠ 待實作，M7-context-features；預設資料的 narrate ⚠ 待實作，M7-context-data）**：任務設定多 `lore.on`（沒寫是關）與 `lore.form`（`full`／`brief`）。**預設資料只有 narrate 寫 `on: true`、`form: full`**；其他任務預設不帶，玩家可以在 AI 工坊打開，打開時預設 `brief`。關著時這個任務的條目狀態一律是 `idle`，成人常駐也跟著不送（W7）。開著時常駐的放在 system 第 3 項（成人常駐在成人區塊），依區、依層、關鍵字觸發的放在場景層，一條一塊（3.5 節）。城市常駐條目（6.1 節）不是世界書，不受這個開關影響。
+- **開關與放的位置（M7-context-design；dev/adr/0036；開關、放的位置與 `LoreQuery` 的 off、form、keep 是 M7-context-core；短版是世界書功能的事，⚠ 待實作，M7-context-features；預設資料的 narrate 已寫 `on: true`、`form: full`，M7-plan 9.41 W9）**：任務設定多 `lore.on`（沒寫是關）與 `lore.form`（`full`／`brief`）。**預設資料只有 narrate 寫 `on: true`、`form: full`**；其他任務預設不帶，玩家可以在 AI 工坊打開，打開時預設 `brief`。關著時這個任務的條目狀態一律是 `idle`，成人常駐也跟著不送（W7）。開著時常駐的放在 system 第 3 項（成人常駐在成人區塊），依區、依層、關鍵字觸發的放在場景層，一條一塊（3.5 節）。城市常駐條目（6.1 節）不是世界書，不受這個開關影響。
 - Agent 開時 AI 還可以用 `search_lore` 自己查；查到的條目照樣受 `adult`、`topics`、`gate`、`tasks` 過濾，並算進 9.6 節的預算。（M7-context-design，⚠ 待實作；dev/adr/0036）AI 自己查留給 Agent 模式（[PLAN](../plan/PLAN.md) 3.1 節），細節到時候再定。
 - **秘密靠 `gate` 保護**：固定 NPC 的秘密、主線的真相、流竄 AI 的細節，拆成「公開」與「揭露後」兩個條目，後者要旗標或沉溺才存在。AI 在玩家發現之前看不到，也就不會說溜嘴。
 
