@@ -601,7 +601,8 @@ describe('2599 過載的紀錄與效果 subdue（K10）', () => {
     expect(last.overloaded).toBe(true)
     const runB = a.run(dice(15))
     const lastB = runB.effects([{ op: 'attack' }], { user: a.ally(1), target: { unit: 'f2' }, source: SRC })
-    expect(lastB.overloaded).toBe(false)
+    // 沒灌滿：不寫 false、拿掉（noteAttack 的形狀照 S11 那條既有測試；overload_extra 讀 undefined）
+    expect(lastB.overloaded).toBeUndefined()
   })
 
   it('「2599」效果 subdue：條件照行動（過載失去回合、近身、束帶）；不成立記一拍不擲；成立擲制伏，bonus 是這一次的加值', () => {

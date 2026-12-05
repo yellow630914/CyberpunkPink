@@ -315,7 +315,7 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
     delete last.crit
     delete last.downed
     last.dealt = 0
-    last.overloaded = false
+    delete last.overloaded
     last.aborted = true
     return
   }
@@ -324,6 +324,8 @@ export function noteAttack(last: BattleEffectLast, r: Pick<AttackResult, 'hit' |
   last.crit = r.crit
   last.downed = r.downed
   last.dealt = r.dealt
-  // 這一擊讓目標過載了（M7-skill-mech-a K10；黑冰的 if: overloaded）
-  last.overloaded = !!r.overloaded
+  // 這一擊讓目標過載了（M7-skill-mech-a K10；黑冰的 if: overloaded）：只在過載時寫 true，沒有就拿掉前一筆留下的。
+  // 不寫 false：enemies 的 overload_extra 把 undefined 讀成「前面沒有會寫過載的效果」（記下來給之後的過載），攻擊沒灌滿時照舊
+  if (r.overloaded) last.overloaded = true
+  else delete last.overloaded
 }
