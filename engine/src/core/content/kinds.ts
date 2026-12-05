@@ -21,6 +21,7 @@
 import { ATTR_IDS } from '../types/ids'
 import { isId, isRecord } from '../util/sanitize'
 import type { ContentEntry, ContentRegistry } from './registry'
+import { fillItem } from './provisional'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -174,7 +175,7 @@ export interface ActionKindEntry extends ContentEntry {
 }
 
 /** 物品的大類（ITEMS；EQUIPMENT 第 4 節）。設計圖、零件與怪癖另有自己的內容種類（core/content/product.ts）；這裡是目錄上的一件東西。drug 是藥（M4；成癮與戒斷由 drugs 功能讀）。 */
-export const ITEM_CATEGORIES = ['weapon', 'armor', 'clothing', 'accessory', 'consumable', 'drug', 'ammo', 'tool', 'part', 'blueprint', 'cargo', 'misc'] as const
+export const ITEM_CATEGORIES = ['weapon', 'armor', 'clothing', 'accessory', 'consumable', 'drug', 'ammo', 'tool', 'part', 'blueprint', 'cargo', 'misc', 'toy'] as const
 /** 合法性（LIFE 3.1 節）：自由、登記、許可、違禁。 */
 export const LEGALITIES = ['free', 'register', 'permit', 'banned'] as const
 /** 戰鬥中用道具時可以選的對象。 */
@@ -314,11 +315,12 @@ export function registerCoreKinds(content: ContentRegistry): void {
     validate: (e) => {
       const p: string[] = []
       if (!isText(e.name)) p.push('要有 name')
-      if (!isText(e.desc)) p.push('要有 desc（完整的句子）')
+      // desc、grade、size、legal 選填：沒寫時載入補暫定值（provisional.ts 的 fillItem；M7-engine-followups-4，待平衡）
+      if (e.desc !== undefined && !isText(e.desc)) p.push('desc 要是完整的句子（選填）')
       if (!(ITEM_CATEGORIES as readonly unknown[]).includes(e.category)) p.push(`category 只能是 ${ITEM_CATEGORIES.join('、')}`)
-      if (!isInt(e.grade) || e.grade < 1 || e.grade > 5) p.push('grade 要是 1～5')
-      if (!isInt(e.size) || e.size < 0 || e.size > 4) p.push('size 要是 0～4')
-      if (!(LEGALITIES as readonly unknown[]).includes(e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
+      if (e.grade !== undefined && (!isInt(e.grade) || e.grade < 1 || e.grade > 5)) p.push('grade 要是 1～5')
+      if (e.size !== undefined && (!isInt(e.size) || e.size < 0 || e.size > 4)) p.push('size 要是 0～4')
+      if (e.legal !== undefined && !(LEGALITIES as readonly unknown[]).includes(e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
       if (e.price !== undefined && !(isInt(e.price) && e.price >= 0)) p.push('price 要是 0 以上的整數')
       if (e.weight !== undefined && !(typeof e.weight === 'number' && e.weight >= 0)) p.push('weight 要是 0 以上的數字')
       if (e.tags !== undefined && !(Array.isArray(e.tags) && e.tags.every(isText))) p.push('tags 要是標籤的陣列')
@@ -339,6 +341,7 @@ export function registerCoreKinds(content: ContentRegistry): void {
       }
       return p
     },
+    fill: fillItem,
     refs: (e) => availableRefs(e.available),
   })
 

@@ -1,0 +1,54 @@
+{
+  "_meta": {
+    "name": "enemy_net",
+    "purpose": "ENEMY_ROSTER 網內類（蕾絲、程式、化身、遊戲角色、深海的生物）的詞對欄位值（IMP-12-net-batch；import-plan I4）。enemies.py／enemies_net.py 啟動時讀它。只收設計書明寫的對應；對不上的詞不收（進 unresolved，不猜）。",
+    "sources": {
+      "kind_rules": "ENEMIES 第 9 節（網內的敵人表）、DATA 6.2（`kind: lace`、`program`；`color`）；化身（有橋的人在網內）沒有專屬的 kind，引擎暫定資料的打撈手與領航人（`en_whisper_salvager`、`en_whisper_navigator`）寫 `human` 加 `constructs`，這裡照同一個寫法（欄位表 `constructs` 說明：內海的兵種寫它、不寫 weapons）",
+      "mod_key": "名單寫的修正詞：護甲、迴避、攻擊、行動點、承受層數、敏感度同 dict/enemy.json；防護→`guard`、RAM→`ram`、沉溺→`sink`（欄位表 `mods`）；防火牆→`evade` 見 ENEMIES 1.5 節『防火牆 ＝ 11 ＋ 等級…（名單照這個寫 `mods.evade`；dev/adr/0018 N19）』",
+      "sync": "DATA 6.2：`sync` 淺 shallow、標準 standard、深 deep、全 full、換檔 shift",
+      "construct_class": "dict/enemy.json 的 weapon_class（近戰、霰彈槍、手槍、衝鋒槍、步槍、狙擊槍、輕機槍、重武器）加『重型』→heavy（和 dict/items_map.json 的 weapon_class 同一個決定，IMP-4）；『鞭』『干擾』沒有對應的 weapon_class，不收"
+    }
+  },
+  "kind_rules": [
+    {"prefix": "蕾絲", "kind": "lace"},
+    {"prefix": "程式", "kind": "program"},
+    {"prefix": "化身", "kind": "human"},
+    {"prefix": "有橋的人", "contains_any": ["內海", "深海", "網內"], "kind": "human"}
+  ],
+  "lace_color": {
+    "白": "white",
+    "粉": "pink",
+    "黑": "black"
+  },
+  "mod_key": {
+    "護甲": "armor",
+    "迴避": "evade",
+    "攻擊": "attack",
+    "行動點": "ap",
+    "防護": "guard",
+    "防火牆": "evade",
+    "RAM": "ram"
+  },
+  "mod_noop": ["照表", "照內海表"],
+  "sync_word": {
+    "淺": "shallow",
+    "標準": "standard",
+    "深": "deep",
+    "全": "full"
+  },
+  "construct_class": {
+    "近戰": "melee",
+    "霰彈槍": "shotgun",
+    "手槍": "pistol",
+    "衝鋒槍": "smg",
+    "步槍": "rifle",
+    "狙擊槍": "sniper",
+    "輕機槍": "lmg",
+    "重武器": "heavy",
+    "重型": "heavy"
+  },
+  "construct_class_unmapped": ["鞭", "干擾"],
+  "mode_enum": ["lethal", "neural", "capture"],
+  "ai_prefer_enum": ["weakest", "overloaded", "leader", "nearest", "netrunner", "bridged"],
+  "construct_id_prefix": "c"
+}

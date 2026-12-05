@@ -13,6 +13,7 @@ import { clone } from '../util/clone'
 import { isRecord } from '../util/sanitize'
 import { LEGALITIES, availableProblems, availableRefs } from './kinds'
 import type { ContentEntry, ContentRegistry } from './registry'
+import { fillBlueprint, fillPart } from './provisional'
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0
@@ -260,8 +261,9 @@ const isIntRecord = (v: unknown, keys?: readonly string[], min?: number): v is R
 
 function cyberwareProblems(e: Record<string, unknown>, p: string[]): void {
   if (!inList(CYBER_SLOTS, e.slot)) p.push(`slot（部位）只能是 ${CYBER_SLOTS.join('、')}`)
-  if (!inList(INVASIVENESS, e.invasiveness)) p.push(`invasiveness（侵入度）只能是 ${INVASIVENESS.join('、')}`)
-  if (!isInt(e.sink_cost) || e.sink_cost < 0) p.push('sink_cost（沉溺成本）要是 0 以上的整數')
+  // 侵入度、沉溺成本選填（沒寫時載入補暫定值，provisional.ts；M7-engine-followups-4）
+  if (e.invasiveness !== undefined && !inList(INVASIVENESS, e.invasiveness)) p.push(`invasiveness（侵入度）只能是 ${INVASIVENESS.join('、')}`)
+  if (e.sink_cost !== undefined && (!isInt(e.sink_cost) || e.sink_cost < 0)) p.push('sink_cost（沉溺成本）要是 0 以上的整數')
   if (e.needs_bridge !== undefined && typeof e.needs_bridge !== 'boolean') p.push('needs_bridge 要是布林值')
   if (e.effects !== undefined && !Array.isArray(e.effects)) p.push('effects 要是陣列')
   if (e.battle !== undefined && !isRecord(e.battle)) p.push('battle 要是一個物件')
@@ -304,15 +306,17 @@ export function blueprintProblems(e: Record<string, unknown>): string[] {
   const p: string[] = []
   const cyber = e.kind === 'cyberware'
   if (!inList(BLUEPRINT_KINDS, e.kind)) p.push(`kind 只能是 ${BLUEPRINT_KINDS.join('、')}`)
-  for (const f of ['name', 'desc', 'brand'] as const) if (!isText(e[f])) p.push(`要有 ${f}${f === 'desc' ? '（完整的句子）' : ''}`)
-  if (!isInt(e.grade) || e.grade < 1 || e.grade > 5) p.push('grade 要是 1～5')
-  if (!inList(LEGALITIES, e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
-  if (!isInt(e.price) || e.price < 0) p.push('price 要是 0 以上的整數')
-  // 義體可以不寫 size 與 weight（當 0）；寫了就要合格
-  if (!(cyber && e.size === undefined) && (!isInt(e.size) || e.size < 0 || e.size > 4)) p.push('size 要是 0～4')
-  if (!(cyber && e.weight === undefined) && (!isNum(e.weight) || e.weight < 0)) p.push('weight 要是 0 以上的數字')
+  for (const f of ['name', 'brand'] as const) if (!isText(e[f])) p.push(`要有 ${f}`)
+  // desc、grade、legal、price、size、weight、optional（武器的 carry、義體的 invasiveness 與 sink_cost）選填：沒寫時載入補暫定值（provisional.ts 的 fillBlueprint；M7-engine-followups-4，待平衡）。
+  // 義體的 size 與 weight 沒寫照舊當 0（不補）
+  if (e.desc !== undefined && !isText(e.desc)) p.push('desc 要是完整的句子（選填）')
+  if (e.grade !== undefined && (!isInt(e.grade) || e.grade < 1 || e.grade > 5)) p.push('grade 要是 1～5')
+  if (e.legal !== undefined && !inList(LEGALITIES, e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
+  if (e.price !== undefined && (!isInt(e.price) || e.price < 0)) p.push('price 要是 0 以上的整數')
+  if (e.size !== undefined && (!isInt(e.size) || e.size < 0 || e.size > 4)) p.push('size 要是 0～4')
+  if (e.weight !== undefined && (!isNum(e.weight) || e.weight < 0)) p.push('weight 要是 0 以上的數字')
   needList(e.require, 'require', p)
-  needList(e.optional, 'optional', p)
+  if (e.optional !== undefined) needList(e.optional, 'optional', p)
   if (e.picky !== undefined && !(Array.isArray(e.picky) && e.picky.every(isText))) p.push('picky 要是零件類型的陣列')
   if (e.price_mult !== undefined && !(isNum(e.price_mult) && e.price_mult > 0)) p.push('price_mult（型係數）要是大於 0 的數字')
   if (e.stock !== undefined) {
@@ -328,7 +332,7 @@ export function blueprintProblems(e: Record<string, unknown>): string[] {
   }
   if (e.kind === 'weapon') {
     if (!isText(e.class)) p.push('武器要寫 class（weapon_class 的 id）')
-    if (!inList(CARRY_SLOTS, e.carry)) p.push(`carry 只能是 ${CARRY_SLOTS.join('、')}`)
+    if (e.carry !== undefined && !inList(CARRY_SLOTS, e.carry)) p.push(`carry 只能是 ${CARRY_SLOTS.join('、')}`)
   }
   if (e.kind === 'armor') {
     if (e.armor !== 0 && e.armor !== 1) p.push('armor（設計圖的基礎護甲）要是 0 或 1')
@@ -351,19 +355,24 @@ export function blueprintProblems(e: Record<string, unknown>): string[] {
   return p
 }
 
-/** 零件的欄位檢查（內容的一筆與內嵌的一筆共用；沒有 bridge 與內嵌專用的欄位）。 */
-function partFieldProblems(e: Record<string, unknown>): string[] {
+/**
+ * 零件的欄位檢查（內容的一筆與內嵌的一筆共用；沒有 bridge 與內嵌專用的欄位）。
+ * provisional：內容的一筆（M7-engine-followups-4）grade、price、legal、weight、size、state、stats 選填，載入時補暫定值（provisional.ts 的 fillPart）；內嵌的一筆不經過登錄表，照舊都要寫。
+ * cells（份量）可以是小數（設計書有 0.5、1.5），以 0.5 為單位。
+ */
+function partFieldProblems(e: Record<string, unknown>, provisional = false): string[] {
+  const opt = (key: string): boolean => provisional && e[key] === undefined
   const p: string[] = []
   for (const f of ['name', 'type', 'brand'] as const) if (!isText(e[f])) p.push(`要有 ${f}`)
   if (!inList(PART_MATERIALS, e.material)) p.push(`material 只能是 ${PART_MATERIALS.join('、')}`)
-  if (!isInt(e.grade) || e.grade < 1 || e.grade > 5) p.push('grade 要是 1～5')
-  if (!isInt(e.price) || e.price < 0) p.push('price 要是 0 以上的整數')
-  if (!inList(LEGALITIES, e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
-  if (!isInt(e.cells) || e.cells < 0) p.push('cells（份量）要是 0 以上的整數')
-  if (!isRecord(e.stats) || !Object.values(e.stats).every(isNum)) p.push('stats 要是「數字的名字 → 數字」')
-  if (!isNum(e.weight) || e.weight < 0) p.push('weight 要是 0 以上的數字')
-  if (!isInt(e.size) || e.size < 0 || e.size > 4) p.push('size 要是 0～4')
-  if (!inList(PART_STATES, e.state)) p.push(`state 只能是 ${PART_STATES.join('、')}`)
+  if (!opt('grade') && (!isInt(e.grade) || e.grade < 1 || e.grade > 5)) p.push('grade 要是 1～5')
+  if (!opt('price') && (!isInt(e.price) || e.price < 0)) p.push('price 要是 0 以上的整數')
+  if (!opt('legal') && !inList(LEGALITIES, e.legal)) p.push(`legal 只能是 ${LEGALITIES.join('、')}`)
+  if (!isNum(e.cells) || e.cells < 0 || !Number.isInteger(e.cells * 2)) p.push('cells（份量）要是 0 以上、以 0.5 為單位的數字')
+  if (!opt('stats') && (!isRecord(e.stats) || !Object.values(e.stats).every(isNum))) p.push('stats 要是「數字的名字 → 數字」')
+  if (!opt('weight') && (!isNum(e.weight) || e.weight < 0)) p.push('weight 要是 0 以上的數字')
+  if (!opt('size') && (!isInt(e.size) || e.size < 0 || e.size > 4)) p.push('size 要是 0～4')
+  if (!opt('state') && !inList(PART_STATES, e.state)) p.push(`state 只能是 ${PART_STATES.join('、')}`)
   if (e.traits !== undefined && !(Array.isArray(e.traits) && e.traits.every(isText))) p.push('traits 要是字串的陣列')
   if (e.affinity !== undefined && !isIntRecord(e.affinity, AFFINITY_KEYS)) p.push(`affinity 要是「${AFFINITY_KEYS.join('、')} → 整數」`)
   if (e.drawback !== undefined && !(isRecord(e.drawback) && Object.values(e.drawback).every((n) => isNum(n) && n < 0))) p.push('drawback 要是「數字的名字 → 負的數字」')
@@ -372,7 +381,7 @@ function partFieldProblems(e: Record<string, unknown>): string[] {
 }
 
 export function partProblems(e: Record<string, unknown>): string[] {
-  const p = partFieldProblems(e)
+  const p = partFieldProblems(e, true)
   if (e.bridge !== undefined) {
     const b = e.bridge
     if (!isRecord(b)) p.push('bridge 要是 { capacity?, split? }')
@@ -402,6 +411,7 @@ export function registerProductKinds(content: ContentRegistry): void {
   content.defineKind<BlueprintEntry>({
     kind: 'blueprint', owner: 'core',
     validate: blueprintProblems,
+    fill: fillBlueprint,
     refs: (e) => [
       ...(e.kind === 'weapon' && e.class ? [['weapon_class', e.class] as [string, string]] : []),
       ...Object.values(e.stock ?? {}).flatMap((v) => (Array.isArray(v) ? v : [v]).map((id): [string, string] => ['part', id])),
@@ -409,7 +419,7 @@ export function registerProductKinds(content: ContentRegistry): void {
       ...availableRefs(e.available),
     ],
   })
-  content.defineKind<PartEntry>({ kind: 'part', owner: 'core', validate: partProblems })
+  content.defineKind<PartEntry>({ kind: 'part', owner: 'core', validate: partProblems, fill: fillPart })
   content.defineKind<QuirkEntry>({ kind: 'quirk', owner: 'core', validate: quirkProblems })
 }
 

@@ -1,6 +1,7 @@
 export * from './registry'
 export * from './kinds'
 export * from './product'
+export * from './provisional'
 export * from './problems'
 export * from './pack'
 export * from './audio'

@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from lib import md, pack, diff, schema, builtin, refs as refs_mod  # noqa: E402
+import enemies_net as NET  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 ROSTER = 'docs/content/ENEMY_ROSTER.md'
@@ -52,6 +53,9 @@ MODKEY = D['mod_key']
 ROMAN = LEVELS['grades']
 RANKS = LEVELS['ranks']
 NEURAL_WORD = D['weapon_class_neural_word']
+
+
+NET_IDS: list[str] = []   # 這一輪轉的網內類（convert 開頭清空；IMP-12）
 
 
 class Unresolved(Exception):
@@ -357,7 +361,7 @@ def table_row(tb: md.Table):
     return None
 
 
-def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list):
+def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list, net: bool = True):
     """回 (entry, skip_reason)。skip_reason 非 None 表示這一筆這一步不轉。"""
     def bad(cls: str, line: int, text: str, reason: str):
         unresolved.append({'kind': 'enemy', 'id': h.id, 'class': cls, 'line': line, 'text': text, 'reason': reason})
@@ -373,8 +377,13 @@ def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list):
         return None, '表頭對不上'
     c = row.by
     kt = c[cols['kind']]
+    nk = NET.kind_of(kt)
+    if nk is not None and not net:
+        return None, f'網內類，這一輪不轉（--no-net；種類欄「{kt}」）'
+    if nk is not None:
+        return convert_net_entry(doc, h, fac, row, c, cols, nk, unresolved)
     if not any(kt.startswith(p) for p in D['convert_kind_prefix']) or any(w in kt for w in D['skip_kind_contains']):
-        return None, f'網內類，本步不轉（種類欄「{kt}」；import-plan 批 2，M1 當時也不轉）'
+        return None, f'種類欄「{kt}」既不是現實類也不是網內類（dict/enemy.json、dict/enemy_net.json 都沒有這一型）；不轉'
     e: dict = {'id': h.id, 'name': h.title, 'faction': fac}
     try:
         rank = RANKS[c[cols['rank']]]
@@ -466,11 +475,119 @@ def convert_entry(doc: md.Doc, h: md.Heading, fac: str, unresolved: list):
     return e, None
 
 
-def convert(doc_path: str | None = None, first: int | None = None, followers: bool = True) -> dict:
+def convert_net_entry(doc: md.Doc, h: md.Heading, fac: str, row, c: dict, cols: dict, nk: tuple, unresolved: list):
+    """網內類（蕾絲、程式、化身、遊戲角色、深海的生物；IMP-12-net-batch，import-plan I4）。回 (entry, None) 或 (None, 略過的原因)。
+    欄位對照見 dict/enemy_net.json 與 enemies_net.py；對不上的詞列進 unresolved（hold 的那筆不進包），不猜。"""
+    kind, color_cell = nk
+    NET_IDS.append(h.id)
+
+    def note(cls: str, line: int, text: str, reason: str, hold: bool):
+        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': cls, 'line': line, 'text': text, 'reason': reason, 'hold': hold})
+
+    def notes(issues, line: int):
+        for cls, text, reason, hold in issues:
+            note(cls, line, text, reason, hold)
+
+    try:
+        rank = RANKS[c[cols['rank']]]
+    except KeyError:
+        note('dict-miss', row.line, c[cols['rank']], f'位階「{c[cols["rank"]]}」不在 dict/levels.json 的 ranks', True)
+        return None, '位階查不到'
+    e: dict = {'id': h.id, 'name': h.title, 'faction': fac, 'rank': rank}
+    try:
+        e['grades'] = grades(c[cols['grades']])
+    except Unresolved as ex:
+        note('field-mismatch', row.line, c[cols['grades']], str(ex), True)
+    e['kind'] = kind
+    if kind == 'lace':
+        col, iss = NET.color_of(color_cell)
+        notes(iss, row.line)
+        if col:
+            e['color'] = col
+    mode, iss = NET.parse_mode(c[cols['mode']])
+    notes(iss, row.line)
+    if mode:
+        e['mode'] = mode
+    bs = md.bullets(doc, h.line + 1, h.end)
+    a_first, _ = top_bullet(bs, 'AI')
+    if a_first is None:
+        note('field-mismatch', h.line, h.text, '沒有「AI」條列', True)
+        a_first = ''
+    if not re.match(r'^(掛在 ?)?\d(～\d)?$', c[cols['position']]):
+        unresolved.append({'kind': 'enemy', 'id': h.id, 'class': 'ambiguous', 'hold': False, 'line': row.line, 'text': c[cols['position']],
+                           'reason': '站位欄有數字以外的說明（掛在、不移動、多半、每回合換……）；照現實類的規則取數字，說明的部分沒有轉'})
+    try:
+        pos = {'prefer': position(c[cols['position']])}
+    except Unresolved as ex:
+        note('field-mismatch', row.line, c[cols['position']], str(ex), True)
+        pos = {}
+    if pos:
+        e['position'] = pos
+    mf, _ = top_bullet(bs, '數值修正')
+    mod_text = mf or ''
+    if mf is None:
+        note('field-mismatch', h.line, h.text, '沒有「數值修正」條列', True)
+    else:
+        md_, iss = NET.parse_mods(mf)
+        notes(iss, next((b.line for b in bs if b.label == '數值修正'), h.line))
+        if md_:
+            e['mods'] = md_
+    wf, ws = top_bullet(bs, '武器')
+    wline = next((b.line for b in bs if b.label == '武器'), h.line)
+    weap_text = ' '.join([wf or ''] + ws)
+    if wf is None and not ws:
+        note('field-mismatch', h.line, h.text, '沒有「武器」條列', True)
+    texts = [mod_text, weap_text, a_first]
+    sync, iss = NET.parse_sync(texts)
+    notes(iss, h.line)
+    if sync:
+        e['sync'] = sync
+    admin = NET.parse_admin(texts)
+    if admin:
+        e['admin'] = admin
+    cons, iss = NET.parse_constructs(wf or '', ws, texts)
+    notes(iss, wline)
+    if cons:
+        e['constructs'] = cons
+    A, iss = NET.parse_ai(a_first)
+    notes(iss, next((b.line for b in bs if b.label == 'AI'), h.line))
+    e['ai'] = A
+    dv, iss = NET.parse_defeat(c[cols['defeat']])
+    notes(iss, row.line)
+    if dv:
+        e['defeat'] = dv
+    sf, ss = top_bullet(bs, '招牌行動')
+    if sf is None and not ss:
+        note('field-mismatch', h.line, h.text, '沒有「招牌行動」條列', True)
+    else:
+        e['signature'] = sig(sf or '', ss)
+        if (sf or '').startswith('沒有') and len(NET.sentences(sf)) > 1:
+            note('residual', next((b.line for b in bs if b.label == '招牌行動'), h.line), '。'.join(NET.sentences(sf)[1:]),
+                 '招牌行動寫「沒有」，後面接的說明（她的基本行動是……）沒有轉', False)
+    lf, _ = top_bullet(bs, '掉落')
+    if lf is None:
+        note('field-mismatch', h.line, h.text, '沒有「掉落」條列', True)
+    else:
+        if lf.startswith('沒有'):
+            lf = '。'.join(NET.sentences(lf)[1:])   # 「沒有。被解剖時……」：第一句是「沒有」，不是一筆掉落
+        e['loot'] = loot(lf) if lf.strip() else []
+    af, _ = top_bullet(bs, '成人場景')
+    if af is not None:
+        e['adult'] = clean_adult(af)
+    df, _ = top_bullet(bs, '樣子')
+    if df is None:
+        note('field-mismatch', h.line, h.text, '沒有「樣子」條列', True)
+    else:
+        e['desc'] = df
+    return e, None
+
+
+def convert(doc_path: str | None = None, first: int | None = None, followers: bool = True, net: bool = True) -> dict:
     """轉整份名單（first 給了就只轉文件順序的前 first 筆「會轉」的）。"""
     doc = md.load(doc_path or os.path.join(ROOT, ROSTER))
     hs = md.headings(doc)
     stop = next((h.line for h in hs if h.level == 2 and h.text.startswith(D['rank_section_stop'].lstrip('# ').strip())), len(doc.lines) + 1)
+    NET_IDS.clear()
     res: list[dict] = []
     src: dict = {}
     unresolved: list[dict] = []
@@ -486,14 +603,14 @@ def convert(doc_path: str | None = None, first: int | None = None, followers: bo
         fac = sec.id if sec is not None and sec.id else 'none'
         sec2 = md.section_of(hs, h.line, 2)
         section = ' / '.join(x for x in (sec2.text if sec2 else '', (f'{sec.title}（{sec.id}）' if sec.id else sec.title) if sec else '', h.text) if x)
-        e, skip = convert_entry(doc, h, fac, unresolved)
+        e, skip = convert_entry(doc, h, fac, unresolved, net)
         if skip is not None:
             skipped[h.id] = {'line': h.line, 'reason': skip}
             continue
         res.append(e)
         src[h.id] = {'doc': ROSTER, 'section': section, 'line': h.line}
     added = attach_followers(res, src) if followers else []
-    return {'entries': res, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids, 'followers_added': added}
+    return {'entries': res, 'src': src, 'unresolved': unresolved, 'skipped': skipped, 'doc_ids': doc_ids, 'followers_added': added, 'net_ids': list(NET_IDS)}
 
 
 EXTRA_REFS = [('faction', ['faction'], {'none'})]   # enemy.faction 沒有 x-cpp.ref，但值是勢力 id（沒有勢力寫 none）
@@ -538,17 +655,20 @@ def main(argv=None) -> int:
     ap.add_argument('--first', type=int, default=None, help='只轉文件順序的前 N 筆')
     ap.add_argument('--compare', default=None, help='和這個 enemies.json 逐欄比對（只比轉出來的那幾筆）')
     ap.add_argument('--doc', default=None)
+    ap.add_argument('--no-net', action='store_true', help='不轉網內類（蕾絲、程式、化身、遊戲角色、深海的生物）；IMP-2 的「前 20 筆和引擎逐欄比對」用這個（引擎的前 20 筆只有現實類）')
     ap.add_argument('--no-followers', action='store_true', help='不掛跟班（attached）與 overlay 兵種（引擎現有的 enemies.json 沒有它們）')
     args = ap.parse_args(argv)
-    r = convert(args.doc, args.first, not args.no_followers)
+    r = convert(args.doc, args.first, not args.no_followers, not args.no_net)
     raw_entries = r['entries']
     v = validate(r)
     os.makedirs(args.out, exist_ok=True)
     batch = {'batch': BATCH, 'date': '2026-12-05', 'tool': TOOL, 'unresolved': len(r['unresolved'])}
     pack.write_kind(args.out, 'enemy', v['entries'], v['src'], batch)
     with open(os.path.join(args.out, 'enemy.unresolved.json'), 'w', encoding='utf-8') as f:
-        json.dump({'_batch': batch, 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': v['rejected']}, f, ensure_ascii=False, indent=2)
+        json.dump({'_batch': batch, 'net_ids': r['net_ids'], 'unresolved': r['unresolved'], 'skipped': r['skipped'], 'rejected': v['rejected']}, f, ensure_ascii=False, indent=2)
         f.write('\n')
+    net_in = [i for i in r['net_ids'] if i in {e['id'] for e in v['entries']}]
+    print(f'enemy：網內類 {len(r["net_ids"])} 筆轉出、{len(net_in)} 筆進包')
     print(f'enemy：寫出 {len(v["entries"])} 筆（文件有 {len(r["doc_ids"])} 個 en_ 標題；轉出 {len(raw_entries)}；略過 {len(r["skipped"])}；跟班 {len(r["followers_added"])}；'
           f'沒過欄位表或引用 {len(v["rejected"])}；unresolved {len(r["unresolved"])}）→ {args.out}')
     code = 0

@@ -248,14 +248,21 @@ class CommissionTemplatesTest(unittest.TestCase):
         self.assertEqual(row['_state'], {'name': 'pending', 'from': 'multi', 'type': 'pending'})
         self.assertEqual(row['to'], 'meat')
         self.assertEqual(commission_templates._branches('潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → （待補）；x'), ({'stealth': 'stealth'}, ['talk']))
+        # 「無」＝這一型沒有那種分支（S5）：不寫那個鍵，也不算待補
+        self.assertEqual(commission_templates._branches('潛行 `stealth` → 無（這一型沒有潛行分支）；交涉 `talk` → `negotiate`（交涉）。'), ({'talk': 'negotiate'}, []))
+        self.assertEqual(commission_templates._branches('潛行 `stealth` → `stealth`（隱匿）；交涉 `talk` → 無（這一型沒有交涉分支）。'), ({'stealth': 'stealth'}, []))
+        self.assertEqual(commission_templates._branches('潛行 `stealth` → 無（x）；交涉 `talk` → 無（y）。'), ({}, []))
 
     def test_goals_with_unknown_events_are_not_written(self):
         from lib import md
         doc = md.load(os.path.join(ROOT, commission_templates.DOC))
         r = commission_templates.convert_goals(doc, md.headings(doc))
         v = commission_templates.validate_simple('stream_goal', r)
-        self.assertEqual(len(v['entries']) + len(v['rejected']), 40)
-        self.assertEqual(len(v['entries']), 2)
+        # 筆數不寫死（文件補了事件、直播目標就會變）：每個 id 不是進包就是有理由，沒過的都是「事件不在引擎認得的清單」
+        self.assertEqual(len(v['entries']) + len(v['rejected']) + len(r['skipped']), len(r['doc_ids']))   # skipped＝文件只登記 id、沒有圍欄的
+        self.assertTrue(v['entries'])
+        for i, x in v['rejected'].items():
+            self.assertTrue(x['problems'], i)
 
 
 class PrOpponentTest(unittest.TestCase):

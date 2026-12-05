@@ -1,6 +1,6 @@
 {
   "kind": "commission_link",
-  "description": "委託的連動（COMMISSIONS 第 6 節、第 9 節；features/fixer/gen.ts 的 linkProblems）：生成委託時，一面做的事怎麼幫到後面另一面（略過、放鬆、開路）。這裡的 effect 只收六個鍵（stage、encounter_half、foes_minus、skip_explore、alert_frozen、alert_start）。",
+  "description": "連動的 id 是全域的（所有類型共用一張表）：同一個意思的連動只寫一筆，兩面都給就把 from 寫成陣列；不同意思撞名時，類型特有的那一筆改名成「<類型 id 去掉 ct_type_>_<原 id>」。id 是 op_major、op_minor、op_lost 的三筆是輿論戰結果連動的共用預設（類型沒寫 opinion.results 時用），一般的挑選不挑它們。",
   "x-cpp": {
     "category": "quests",
     "group": "委託模板",
@@ -28,37 +28,97 @@
       }
     },
     "from": {
-      "type": "string",
-      "enum": [
-        "meat",
-        "net",
-        "opinion"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "meat",
+            "net",
+            "opinion"
+          ],
+          "x-cpp": {
+            "label": "一面",
+            "labels": {
+              "meat": "現實",
+              "net": "內海",
+              "opinion": "輿論"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "meat",
+              "net",
+              "opinion"
+            ],
+            "x-cpp": {
+              "labels": {
+                "meat": "現實",
+                "net": "內海",
+                "opinion": "輿論"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "幾面的陣列（不重複）"
+          }
+        }
       ],
       "x-cpp": {
         "label": "哪一面做了這件事",
-        "help": "哪一面做了這件事就拿到這個連動。",
-        "labels": {
-          "meat": "現實",
-          "net": "內海",
-          "opinion": "輿論"
-        }
+        "help": "哪一面做了這件事就拿到這個連動。兩面都給的寫陣列（例 [\"meat\", \"net\"]）；類型的 gives 再照面限制哪幾個連動給得出來。"
       }
     },
     "to": {
-      "type": "string",
-      "enum": [
-        "meat",
-        "net",
-        "opinion"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "meat",
+            "net",
+            "opinion"
+          ],
+          "x-cpp": {
+            "label": "一面",
+            "labels": {
+              "meat": "現實",
+              "net": "內海",
+              "opinion": "輿論"
+            }
+          }
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": [
+              "meat",
+              "net",
+              "opinion"
+            ],
+            "x-cpp": {
+              "labels": {
+                "meat": "現實",
+                "net": "內海",
+                "opinion": "輿論"
+              }
+            }
+          },
+          "x-cpp": {
+            "label": "幾面的陣列（不重複）"
+          }
+        }
       ],
       "x-cpp": {
         "label": "幫到後面哪一面",
-        "help": "幫到後面哪一面的階段。",
-        "labels": {
-          "meat": "現實",
-          "net": "內海",
-          "opinion": "輿論"
-        }
+        "help": "幫到後面哪一面的階段。兩面都受惠的寫陣列。"
       }
     },
     "type": {
@@ -66,15 +126,17 @@
       "enum": [
         "skip",
         "ease",
-        "open"
+        "open",
+        "trouble"
       ],
       "x-cpp": {
         "label": "種類",
-        "help": "略過 skip、放鬆 ease、開路 open。",
+        "help": "略過 skip（代勞）、放鬆 ease（減壓）、開路 open（目標階段多一條借助它的分支）、麻煩 trouble（不利的結果連動，例 op_lost；只套效果、不開分支，一般的挑選不挑它）。",
         "labels": {
           "skip": "略過",
           "ease": "放鬆",
-          "open": "開路"
+          "open": "開路",
+          "trouble": "麻煩"
         }
       }
     },
@@ -133,6 +195,14 @@
         "label": "連動的效果",
         "help": "只收下面這些鍵。"
       }
+    },
+    "major_only": {
+      "type": "boolean",
+      "const": true,
+      "x-cpp": {
+        "label": "大勝才給",
+        "help": "輿論面給這個連動時，小勝不給（照平手）。只能寫 true。"
+      }
     }
   },
   "required": [
@@ -164,6 +234,20 @@
         "alert_frozen": true,
         "alert_start": -10
       }
+    },
+    {
+      "id": "lk_demo_multi",
+      "name": "示範連動（兩面都給）",
+      "from": [
+        "meat",
+        "net"
+      ],
+      "to": [
+        "meat",
+        "net"
+      ],
+      "type": "ease",
+      "major_only": true
     }
   ]
 }

@@ -220,7 +220,8 @@
             "enum": [
               "skip",
               "ease",
-              "open"
+              "open",
+              "trouble"
             ],
             "x-cpp": {
               "label": "種類",
@@ -228,7 +229,8 @@
               "labels": {
                 "skip": "略過",
                 "ease": "放鬆",
-                "open": "開路"
+                "open": "開路",
+                "trouble": "麻煩"
               }
             }
           },
@@ -357,6 +359,14 @@
             "x-cpp": {
               "label": "連動的效果",
               "help": "只收下面這些鍵。"
+            }
+          },
+          "major_only": {
+            "type": "boolean",
+            "const": true,
+            "x-cpp": {
+              "label": "大勝才給",
+              "help": "輿論面給這個連動時，小勝不給（照平手）。只能寫 true。"
             }
           }
         },
@@ -1688,7 +1698,8 @@
             "controls": [
               "map_office_small:c"
             ]
-          }
+          },
+          "major_only": true
         },
         "lk_cred": {
           "type": "ease",

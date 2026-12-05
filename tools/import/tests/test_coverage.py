@@ -34,7 +34,7 @@ class CoverageTest(unittest.TestCase):
 
     def test_for_kind_from_converter_output(self):
         from enemies import convert, validate
-        r = convert(first=20)
+        r = convert(first=20, net=False)
         v = validate(r)
         with tempfile.TemporaryDirectory() as d:
             pack.write_kind(d, 'enemy', v['entries'], v['src'], {'batch': 2})

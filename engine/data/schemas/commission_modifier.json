@@ -144,6 +144,157 @@
         "label": "機制效果",
         "help": "沒有機制效果就寫空物件。"
       }
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "trouble",
+        "chance",
+        "both"
+      ],
+      "x-cpp": {
+        "label": "種類",
+        "labels": {
+          "trouble": "麻煩",
+          "chance": "機會",
+          "both": "兩面"
+        },
+        "help": "麻煩讓這一趟更難、機會多一條路或少一些敵人、兩面換一種打法。第一個抽到麻煩時，第二個從機會與兩面裡抽的權重 ×2。沒寫不算任何一種。"
+      }
+    },
+    "on": {
+      "type": "string",
+      "enum": [
+        "all",
+        "face",
+        "stage"
+      ],
+      "x-cpp": {
+        "label": "作用在",
+        "labels": {
+          "all": "全程",
+          "face": "某一面",
+          "stage": "指定的階段"
+        },
+        "help": "給簡報與 AI 看；引擎照效果（effect）做。某一面的另外寫 face。"
+      }
+    },
+    "face": {
+      "type": "string",
+      "enum": [
+        "meat",
+        "net",
+        "opinion"
+      ],
+      "x-cpp": {
+        "label": "哪一面",
+        "labels": {
+          "meat": "現實",
+          "net": "內海",
+          "opinion": "輿論"
+        },
+        "help": "作用在某一面（或全程但只在某一面）時寫。"
+      }
+    },
+    "applies": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": "commission_type"
+            }
+          },
+          "x-cpp": {
+            "label": "哪幾型委託",
+            "widget": "tags",
+            "ref": "commission_type",
+            "help": "沒寫是不限。"
+          }
+        },
+        "factions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": "faction"
+            }
+          },
+          "x-cpp": {
+            "label": "目標是哪幾個勢力",
+            "widget": "tags",
+            "ref": "faction",
+            "help": "沒寫是不限。原文寫勢力的種類（企業、市警……）的，展開成勢力的 id。"
+          }
+        },
+        "districts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "x-cpp": {
+              "ref": "district"
+            }
+          },
+          "x-cpp": {
+            "label": "中間人在哪幾區",
+            "widget": "tags",
+            "ref": "district",
+            "help": "沒寫是不限。"
+          }
+        },
+        "grade_min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "最低等級"
+          }
+        },
+        "grade_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "x-cpp": {
+            "label": "最高等級",
+            "help": "不能小於最低等級。"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "x-cpp": {
+        "label": "適用",
+        "help": "不符合的不進籤筒；每一項沒寫是不限。地圖的條件（俱樂部、戶外……）引擎還不看，寫在 text。"
+      }
+    },
+    "weight": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100,
+      "x-cpp": {
+        "label": "權重",
+        "help": "沒寫是 1；0 是不抽。有任何詞條寫了權重或種類時，照權重一個一個抽；都沒寫時照舊洗牌。"
+      }
+    },
+    "excludes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "x-cpp": {
+          "ref": "commission_modifier"
+        }
+      },
+      "x-cpp": {
+        "label": "互斥",
+        "widget": "tags",
+        "ref": "commission_modifier",
+        "help": "同一件不和這幾個詞條一起抽（寫在任何一邊都算）。"
+      }
     }
   },
   "required": [
@@ -177,7 +328,27 @@
         "foes_plus": 1,
         "alert_start": 10,
         "stage": 2
-      }
+      },
+      "kind": "both",
+      "on": "face",
+      "face": "meat",
+      "applies": {
+        "types": [
+          "ct_demo"
+        ],
+        "factions": [
+          "fc_demo"
+        ],
+        "districts": [
+          "d_demo"
+        ],
+        "grade_min": 1,
+        "grade_max": 3
+      },
+      "weight": 3,
+      "excludes": [
+        "mod_demo_min"
+      ]
     }
   ]
 }

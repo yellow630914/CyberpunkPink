@@ -18,7 +18,7 @@ def engine_rows():
 class First20Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.r = enemies.convert(first=20, followers=False)
+        cls.r = enemies.convert(first=20, followers=False, net=False)   # 引擎暫定資料的前 20 筆只有現實類；網內類另在 test_net_batch.py 比
         cls.ref = engine_rows()
 
     def test_twenty_entries_in_document_order_match_engine_order(self):
@@ -58,7 +58,7 @@ class First20Test(unittest.TestCase):
 
 class FollowersTest(unittest.TestCase):
     def test_followers_are_data_driven_and_only_difference(self):
-        r = enemies.convert(first=20, followers=True)
+        r = enemies.convert(first=20, followers=True, net=False)
         rep = diff.compare_entries(r['entries'], engine_rows())
         # 引擎現有的 enemies.json 是跟班加進腳本（M2-enemy-encounter 第 5 項，「只改腳本、不產生資料」）之前產生的，沒有 attached 與 overlay 兵種
         paths = sorted((row['id'], p) for row in rep['rows'] for p, _, _ in row['diffs'])
@@ -106,7 +106,8 @@ class FullRunTest(unittest.TestCase):
 
     def test_matches_engine_except_known_causes(self):
         """整份比對：除了跟班（attached）與設計書改過字的幾處，和引擎一樣。這幾處逐筆列出來，改了名冊或引擎就會在這裡看見。"""
-        rep = diff.compare_entries(self.r['entries'], engine_rows())
+        real = [e for e in self.r['entries'] if e['id'] not in set(self.r['net_ids'])]   # 網內類（IMP-12）另在 test_net_batch.py 比
+        rep = diff.compare_entries(real, engine_rows())
         got = sorted((row['id'], re.sub(r'\[\d+\]', '[]', p)) for row in rep['rows'] for p, _, _ in row['diffs'])
         self.assertEqual(got, sorted([
             ('en_sb_sergeant', 'attached'), ('en_kl_swordmaster', 'attached'), ('en_kd_director', 'attached'), ('en_bs_handler', 'attached'), ('en_dj_dronecircle', 'attached'),

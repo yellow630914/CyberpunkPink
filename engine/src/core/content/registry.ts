@@ -65,6 +65,12 @@ export interface ContentKindDef<T extends ContentEntry = ContentEntry> {
    * 同一個包裡 id 重複照舊擋下。dev/adr/0017。
    */
   overridable?: boolean
+  /**
+   * 載入時補的預設（M7-engine-followups-4；dev/adr/0035）：validate 收下沒寫的欄位，存進登錄表的那一份（複製）交給它補上沒寫的鍵，功能讀到的一定有值。
+   * 直接改傳進來的那一份（已經是複製）；只補沒寫的鍵、不改寫了的。載入、逐筆套用、覆蓋都走 stored()，所以只有這一個入口。
+   * 匯出世界包照包裡原樣（studio 的 exportPack 讀包，不讀登錄表），補的值不會寫回去。
+   */
+  fill?(entry: Record<string, unknown>): void
 }
 
 export class ContentError extends Error {
@@ -222,6 +228,7 @@ export class ContentRegistry {
    */
   private stored(kind: string, e: ContentEntry): ContentEntry {
     const c = copyEntry(e)
+    this.kinds.get(kind)?.fill?.(c as Record<string, unknown>)
     if (!shownName(c)) return c
     let takes = this.takesName.get(kind)
     if (takes === undefined) {

@@ -148,11 +148,42 @@ export interface ModifierEffect {
   alert_start?: number
   stage?: number
 }
+/** 詞條的種類（COMMISSION_TEMPLATES「詞條」共通規則）：麻煩、機會、兩面 */
+export const MODIFIER_KINDS = ['trouble', 'chance', 'both'] as const
+/** 詞條作用在哪裡：全程、某一面、指定的階段（給簡報與 AI 看；引擎照 effect 做） */
+export const MODIFIER_ON = ['all', 'face', 'stage'] as const
+
 export interface ModifierEntry extends ContentEntry {
   name: string
   text: string
   effect: ModifierEffect
+  // ---- 屬性（M7-engine-followups-4，DOC-L-fields 第 3 節第 6 條）：都選填；沒寫的照以前（每個詞條一樣的機會、不分類型） ----
+  /** 種類：trouble 麻煩、chance 機會、both 兩面。第一個抽到麻煩時，第二個從機會與兩面裡抽的權重 ×2 */
+  kind?: (typeof MODIFIER_KINDS)[number]
+  /** 作用在：all 全程、face 某一面（face 寫哪一面）、stage 指定的階段 */
+  on?: (typeof MODIFIER_ON)[number]
+  face?: GenFace
+  /** 適用：哪幾型委託（commission_type 的 id）、目標是哪幾個勢力、中間人在哪幾區、等級的範圍；沒寫的那一項不限。不符合的不進籤筒 */
+  applies?: { types?: string[]; factions?: string[]; districts?: string[]; grade_min?: number; grade_max?: number }
+  /** 權重（沒寫是 1；0 是不抽） */
+  weight?: number
+  /** 互斥：同一件不和這幾個詞條一起抽（寫在任何一邊都算） */
+  excludes?: string[]
 }
+
+const isIdList = (v: unknown): v is string[] => Array.isArray(v) && v.every(isText)
+
+/** 這個詞條這一件抽得到嗎（適用的條件）。 */
+function modifierApplies(m: ModifierEntry, o: { type: string; faction: string; district: string; grade: number }): boolean {
+  const a = m.applies
+  if (!a) return true
+  if (a.types && a.types.length > 0 && !a.types.includes(o.type)) return false
+  if (a.factions && a.factions.length > 0 && !a.factions.includes(o.faction)) return false
+  if (a.districts && a.districts.length > 0 && !a.districts.includes(o.district)) return false
+  return (a.grade_min === undefined || o.grade >= a.grade_min) && (a.grade_max === undefined || o.grade <= a.grade_max)
+}
+
+const modifiersClash = (a: ModifierEntry, b: ModifierEntry): boolean => (a.excludes ?? []).includes(b.id) || (b.excludes ?? []).includes(a.id)
 
 export interface LinkEntry extends ContentEntry {
   name: string
@@ -272,6 +303,21 @@ export function modifierProblems(e: Record<string, unknown>): string[] {
   if (ef.foes_plus !== undefined && !(isSafeInt(ef.foes_plus) && ef.foes_plus >= 1 && ef.foes_plus <= 4)) p.push('effect.foes_plus 要是 1～4 的整數')
   if (ef.alert_start !== undefined && !(isSafeInt(ef.alert_start) && ef.alert_start >= 0 && ef.alert_start <= 100)) p.push('effect.alert_start 要是 0～100 的整數')
   if (ef.stage !== undefined && !(isSafeInt(ef.stage) && ef.stage >= 1)) p.push('effect.stage 要是第幾階段（1 起算）')
+  if (e.kind !== undefined && !(MODIFIER_KINDS as readonly unknown[]).includes(e.kind)) p.push(`kind 只能是 ${MODIFIER_KINDS.join('、')}（麻煩、機會、兩面）`)
+  if (e.on !== undefined && !(MODIFIER_ON as readonly unknown[]).includes(e.on)) p.push(`on 只能是 ${MODIFIER_ON.join('、')}（全程、某一面、指定的階段）`)
+  if (e.face !== undefined && !isFace(e.face)) p.push(`face 只能是 ${GEN_FACES.join('、')}`)
+  if (e.applies !== undefined) {
+    const a = e.applies
+    if (!isRecord(a)) p.push('applies 要是 { types?, factions?, districts?, grade_min?, grade_max? }')
+    else {
+      for (const key of Object.keys(a)) if (!['types', 'factions', 'districts', 'grade_min', 'grade_max'].includes(key)) p.push(`applies.${key} 不是可以用的鍵（types、factions、districts、grade_min、grade_max）`)
+      for (const key of ['types', 'factions', 'districts'] as const) if (a[key] !== undefined && !isIdList(a[key])) p.push(`applies.${key} 要是 id 的陣列`)
+      for (const key of ['grade_min', 'grade_max'] as const) if (a[key] !== undefined && !(isSafeInt(a[key]) && a[key] >= 1 && a[key] <= 5)) p.push(`applies.${key} 要是 1～5 的整數`)
+      if (isSafeInt(a.grade_min) && isSafeInt(a.grade_max) && a.grade_min > a.grade_max) p.push('applies.grade_min 不能大於 grade_max')
+    }
+  }
+  if (e.weight !== undefined && !(typeof e.weight === 'number' && Number.isFinite(e.weight) && e.weight >= 0 && e.weight <= 100)) p.push('weight 要是 0～100 的數字（權重；0 是不抽）')
+  if (e.excludes !== undefined && !isIdList(e.excludes)) p.push('excludes 要是詞條 id 的陣列（互斥）')
   return p
 }
 
@@ -657,11 +703,25 @@ function build(c: Ctx): Offer | string {
   const resultDefaults = Object.fromEntries(validLinks.filter((l) => resultIds.includes(l.id)).map((l) => [l.id, { type: l.type, name: l.name, ...(l.effect ? { effect: clone(l.effect) } : {}), ...(l.major_only ? { major_only: true as const } : {}) }]))
 
   // 詞條 1～2 個：lock_face 把那個階段鎖成一個面（不能讓某個階段沒有玩得了的面，也不能讓「至少一個階段有兩個面」不成立，也不能讓接得上的連動不夠）
-  const mods = k.content.list<ModifierEntry>(MODIFIER_KIND).filter((m) => modifierProblems(m as unknown as Record<string, unknown>).length === 0)
+  // 適用的條件不符合的不進籤筒；權重 0 的不抽（M7-engine-followups-4）
+  const mods = k.content.list<ModifierEntry>(MODIFIER_KIND).filter((m) => modifierProblems(m as unknown as Record<string, unknown>).length === 0
+    && modifierApplies(m, { type: type.id, faction, district: fixer.district, grade }) && (m.weight ?? 1) > 0)
   const chosenMods: ModifierEntry[] = []
   const wantMods = rng.int(MODIFIERS_MIN, MODIFIERS_MAX)
-  for (const m of shuffle(rng, mods)) {
+  // 抽的順序：有詞條寫了權重或種類的照權重一個一個抽（第一個是麻煩時，機會與兩面的權重 ×2）；都沒寫的照舊洗牌（同一個種子的結果和以前一樣）
+  const weighted = mods.some((m) => m.weight !== undefined || m.kind !== undefined)
+  const order: Iterable<ModifierEntry> = weighted ? (function* () {
+    let pool = [...mods]
+    while (pool.length > 0) {
+      const first = chosenMods[0]
+      const m = rng.weighted(pool, (x) => (x.weight ?? 1) * (first?.kind === 'trouble' && x.kind !== undefined && x.kind !== 'trouble' ? 2 : 1))
+      pool = pool.filter((x) => x !== m)
+      yield m
+    }
+  })() : shuffle(rng, mods)
+  for (const m of order) {
     if (chosenMods.length >= wantMods) break
+    if (chosenMods.some((x) => modifiersClash(x, m))) continue
     const ef = m.effect
     if (ef.stage !== undefined && (ef.stage > total || !stages[ef.stage - 1]!.faces.includes('meat'))) continue
     if (ef.lock_face) {
