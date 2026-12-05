@@ -17,8 +17,8 @@
 |---|---|---|
 | U2 | `constructs[].ram` 收 0～6（0 是不花 RAM）。欄位表 minimum 0 | 2150 |
 | U4 | `ai.flee_below` 選填；沒寫當 0（不撤退） | 2151 |
-| U5 | 新欄位 `copy`：`{ "pick": "intruder", "damage_type"?: 傷害類型 }`（開場複製一個入侵者）。寫了 `copy` 就可以不寫 `position`、`weapons`、`constructs`；單位先用預設站位 1～2、沒有武器。**開場真的複製（拿那個人的武器構裝、同步檔位、站位）不在這一批**，見 GQ5 | 2152 |
-| U7 | 打法 `mode`（與 `ai.mode`）多兩個值：`none`（不攻擊：不能有 `weapons`、`constructs`；單位照感載挑目標，只會用招牌行動）、`employer`（照雇主；這一批一律當 `lethal`，見 GQ6）。「capture／neural」由文件改成一個值 | 2153 |
+| U5 | 新欄位 `copy`：`{ "pick": "intruder", "damage_type"?: 傷害類型 }`（開場複製一個入侵者）。寫了 `copy` 就可以不寫 `position`、`weapons`、`constructs`；單位先用預設站位 1～2、沒有武器。**開場真的複製（拿那個人的武器構裝、同步檔位、站位）不在這一批**，見 GQ1 | 2152 |
+| U7 | 打法 `mode`（與 `ai.mode`）多兩個值：`none`（不攻擊：不能有 `weapons`、`constructs`；單位照感載挑目標，只會用招牌行動）、`employer`（照雇主；這一批一律當 `lethal`，見 GQ2）。「capture／neural」由文件改成一個值 | 2153 |
 | U10 | `human: true` 加 `constructs`（化身）維持合法，測試鎖住 | 2154 |
 | X7 | `ai.prefer_by_color`：`{ "pink": "overloaded", "black": "weakest" }`（鍵是蕾絲顏色、值是 `ai.prefer` 的值）。單位的 `ai.prefer_by_tag`（核心）照鍵 `lace:<顏色>` 放；戰鬥 AI 挑目標時，單位身上有那個標籤就用對應的偏好，沒有用 `prefer`。換色的招牌行動換掉 `lace:<顏色>` 標籤時偏好跟著換 | 2155 |
 
@@ -124,7 +124,7 @@
 | 他帶了朋友 | — | 刪：場景的人數與報酬是成人場景與收尾的數字，詞條沒有對應；事件 `cm_ho_plus_one` 照舊必定擲到（`where.tags`） |
 | 客人想被看 | — | 刪：直播算不算偷播、直播目標的數量不是副本的數字（直播的功能讀 `stream_goals`，生成時照類型抽）；要表現就寫事件 |
 | 跟蹤的人 | `{ "stage": "pick", "extra_encounter": { "ranks": ["minion", "minion", "minion"] }, "also": [ { "stage": "decisive", "alert_start": 5 } ] }` | 「那一區的街頭勢力」：`faction` 要寫死一個（或不寫＝目標勢力）；不處理的後果＝決定性那一段警戒 +5 |
-| 子網在維護 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "checks": [ { "face": "net", "tier": -1 } ], "trace_start": -10 }` | 內海鎖掉寫 `face: "meat"`；「之後的內海階段」＝每個階段（GQ12） |
+| 子網在維護 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "checks": [ { "face": "net", "tier": -1 } ], "trace_start": -10 }` | 內海鎖掉寫 `face: "meat"`；「之後的內海階段」＝每個階段（GQ3） |
 | 核心是隔離區 | `{ "lock_face": { "stage": "pick", "face": "meat" } }` | 隔離區本身是模板的 `net.airgap`（生成時照機率做，含鑰匙連動）；詞條只能近似成鎖一段只剩現實 |
 | 有離線的備份 | `{ "lock_face": { "stage": "pick", "face": "meat" }, "also": [ { "stage": "decisive", "foes_add": ["elite"] } ] }` | 還原一次＝決定性多一個精英（原文就這樣算） |
 | 貞網局在掃這一區 | `{ "trace_start": 15 }` | 定位改走 `bridge_lock`：刪（定位的戰敗照子網區域；網內戰敗照贏的人的 `defeat`，貞網局的敵人寫 `bridge_lock` 就對上）；事件 `cm_net_patrol` |
@@ -132,7 +132,7 @@
 | 舊硬體 | `{ "trace_rise": -2, "trace_start": 5 }` | 子網多一層＝追蹤度起始 +5；30 不來白蕾絲：刪（白蕾絲的門檻是區域的規則）；事件 `cm_net_echo` |
 | 登出點只有一個 | `{ "trace_rise": 1 }` | 不能斷線、倒數變短＝追蹤度每次上升 +1（被定位得快） |
 | 牆的聲音 | — | 每段開始的定力檢定＝事件（`where.tags: wall_whisper`，`stage` 觸發點）的檢定與後果（檢定 −2 用事件給的狀態）；決定性多一次「傳播」＝事件 |
-| 輿論面的七個（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像） | — | 輿論戰的開場加減（風向、公關點、議題分數、對手強度、開場格子）詞條改不到（GQ15）；暫時的近似＝輿論面的事件（`where.tags`），或改寫成連動（副本給輿論面的開場表）。偶像的「親衛隊」＝`{ "extra_encounter": { "ranks": ["minion", "minion"], "faction": "<親衛隊的勢力>" }, "stage": "pick" }` |
+| 輿論面的七個（先放話、水軍、律師、熱門、冷門、萬華鏡、偶像） | — | 輿論戰的開場加減（風向、公關點、議題分數、對手強度、開場格子）詞條改不到（GQ6）；暫時的近似＝輿論面的事件（`where.tags`），或改寫成連動（副本給輿論面的開場表）。偶像的「親衛隊」＝`{ "extra_encounter": { "ranks": ["minion", "minion"], "faction": "<親衛隊的勢力>" }, "stage": "pick" }` |
 | 記者在場 | `{ "stage": "pick", "alert_rise": 5 }` | `live_footage`＝事件給連動；`no_exposure`＝事件。刪：敵方不用 `lethal`（打法是敵人資料） |
 | 有人出價更高 | `{ "stage": "decisive", "foes_plus": 2 }` | 拒絕＝決定性預算 +2；接受轉手＝事件（決定性前一段，`where.tags`）的選項 |
 | 同一件事兩邊都發 | `{ "stage": "decisive", "foes_add": ["elite", "minion", "minion"] }` | 輿論的對手換人：刪（對手在生成時照勢力定）；中間人的關係＝事件 |
@@ -183,25 +183,25 @@
 | 4032 | 剩 1 點時 | `points == 1` |
 | 4033 | 你佔了同人圈時 | `you_doujin == 1` |
 | 4055 | 你佔著地下轉播站或同人圈時 | `you_relay == 1 or you_doujin == 1` |
-| 4100 | 你的料打在某個姐妹身上的下一回合 | `you_fuel >= 1`（近似，GQ13） |
+| 4100 | 你的料打在某個姐妹身上的下一回合 | `you_fuel >= 1`（近似，GQ4） |
 | 4101 | 風向偏你 2 以上、而且它佔著帶子街 | `wind >= 2 and foe_tape == 1` |
 | 4122 | 收買被拒絕之前，風向偏你 | `bribe_refused == 0 and wind > 0` |
 | 4123 | 收買被拒絕之後，點數全部拿去發稿 | `bribe_refused >= 1`（放在表的最上面） |
 | 4144、4248 | 點數用不完時 | `always`（放在表的最後；表由上往下掃，前面做不了才輪到） |
-| 4164 | 你出了抹黑櫻町的料之後 | `you_fuel >= 1`（近似，GQ13） |
+| 4164 | 你出了抹黑櫻町的料之後 | `you_fuel >= 1`（近似，GQ4） |
 | 4185、4227 | 它（的一格）被你搶走的那一回合／下一回合 | `you_took >= 1` |
 | 4205 | 它還沒佔到地下轉播站時 | `foe_relay == 0` |
 | 4206 | 它佔著地下轉播站時，每一回合 | `foe_relay == 1` |
-| 4268 | 它被雇用、而且雇主被你打中的下一回合 | `hired == 1 and you_fuel >= 1`（近似，GQ13） |
+| 4268 | 它被雇用、而且雇主被你打中的下一回合 | `hired == 1 and you_fuel >= 1`（近似，GQ4） |
 | 4290 | 點數用不完時，再發稿 | `always`（最後一列） |
 | 4309 | 它還沒佔到同人圈時 | `foe_doujin == 0` |
-| 4332 | 你的料打在它的「上面」身上的下一回合，強度 2 以上 | `you_fuel >= 1 and strength >= 2`（近似，GQ13） |
+| 4332 | 你的料打在它的「上面」身上的下一回合，強度 2 以上 | `you_fuel >= 1 and strength >= 2`（近似，GQ4） |
 | 4353 | 你降流或轉移焦點之後的那一回合 | `you_mute >= 1 or you_shift >= 1` |
 | 4373 | 它還沒佔到牆報時 | `foe_wall == 0` |
 | 4374 | 它佔著牆報時 | `foe_wall == 1` |
 | 4395 | 你用了假素材之後的下一回合 | `you_fake >= 1` |
 | 4423 | 你佔了主流那一排的一格時 | `you_row_main >= 1` |
-| 4445 | 你的料和溺感者有關時 | `you_fuel >= 1`（近似，GQ13） |
+| 4445 | 你的料和溺感者有關時 | `you_fuel >= 1`（近似，GQ4） |
 | 4446 | 你佔了地下轉播站時 | `you_relay == 1` |
 | 4472 | 你剛搶下一格時 | `you_captured >= 1` |
 | 4474 | 她還沒佔著萬華鏡時，搶萬華鏡 | `foe_kaleido == 0`（搶哪一格照 `cell_priority`；「搶」對應 `chase`） |
@@ -209,7 +209,7 @@
 | 4126（找上門） | 被拒絕之後，落後就找上門 | `bribe_refused >= 1 and score_gap < 0` |
 | 4272（收買） | 替雇主開價時才收買 | `hired == 1` |
 | 4401（找上門） | 只有你用了水軍或假素材、而且它落後 4 分以上 | `you_army_war >= 1 and score_gap <= -4 or you_fake_war >= 1 and score_gap <= -4` |
-| 收買「沒寫條件」（11 條） | — | 文法寫得出，是原文沒寫；文件代理定（GQ14） |
+| 收買「沒寫條件」（11 條） | — | 文法寫得出，是原文沒寫；文件代理定（GQ5） |
 
 ### 9.2 招牌招式能不能用現有的 `signature` 寫（只核對，不加效果）
 
